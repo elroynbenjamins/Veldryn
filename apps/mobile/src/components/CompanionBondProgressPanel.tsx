@@ -34,7 +34,7 @@ export function CompanionBondProgressPanel({progress,companionId,claims,traitNam
  const upcomingReward=upcoming===10?traitName:upcoming?value(COMPANION_BOND_ESSENCE_REWARDS[upcoming])+' '+t('Essence'):t('All rewards unlocked');
  const header=<>
   <View style={s.head}>
-   <Text style={s.title}>{t('Bond')} {bond.level}/10</Text>
+   <Text style={[s.title,{color:C.good}]}>{t('Bond')} {bond.level}/10</Text>
    <Text style={s.counter}>{bond.maxed?t('MAX BOND'):t('Level {value0}',{value0:bond.nextLevel??10})}</Text>
   </View>
   <View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:bond.percent}} style={s.track}>
@@ -87,7 +87,7 @@ export function CompanionBondProgressPanel({progress,companionId,claims,traitNam
  </View>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- full:{gap:9},card:{padding:12,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2,gap:6},
+ full:{gap:9},card:{padding:12,borderWidth:1,borderColor:C.good,borderRadius:10,backgroundColor:C.panel2,gap:6},
  pressed:{opacity:.8},head:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  title:{color:C.text,fontWeight:'900',fontSize:15},counter:{color:C.accent,fontWeight:'800',fontSize:11},
  track:{height:9,backgroundColor:C.bg,borderRadius:5,overflow:'hidden'},fill:{height:'100%',backgroundColor:C.good},
@@ -95,15 +95,15 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  remaining:{color:C.info,fontSize:11,fontWeight:'800'},next:{color:C.info,fontSize:11,fontWeight:'800'},
  claimReady:{color:C.good,fontSize:11,fontWeight:'900'},open:{color:C.accent,fontSize:11,fontWeight:'800',marginTop:2},
  section:{color:C.accent,fontWeight:'900',fontSize:11,letterSpacing:.7,marginTop:3},
- hint:{color:C.muted,fontSize:11,lineHeight:16},readyCard:{borderWidth:1,borderColor:C.good,backgroundColor:C.goodSurface,borderRadius:8,padding:10,gap:3},
+ hint:{color:C.muted,fontSize:13,lineHeight:18},readyCard:{borderWidth:1,borderColor:C.good,backgroundColor:C.goodSurface,borderRadius:8,padding:10,gap:3},
  readyTitle:{color:C.good,fontWeight:'900',fontSize:12},milestones:{borderWidth:1,borderColor:C.line,borderRadius:9,overflow:'hidden'},
- milestone:{minHeight:54,paddingHorizontal:9,paddingVertical:8,flexDirection:'row',alignItems:'center',gap:9,borderBottomWidth:1,borderBottomColor:C.line,backgroundColor:C.panel2},
+ milestone:{minHeight:60,paddingHorizontal:9,paddingVertical:8,flexDirection:'row',alignItems:'center',gap:9,borderBottomWidth:1,borderBottomColor:C.line,backgroundColor:C.panel2},
  milestoneReady:{backgroundColor:C.goodSurface},
  levelMark:{width:29,height:29,justifyContent:'center',alignItems:'center',borderColor:C.line,borderWidth:1,borderRadius:6,backgroundColor:C.bg},
  markDone:{borderColor:C.good},markReady:{borderColor:C.accent},markText:{color:C.text,fontWeight:'900',fontSize:12},
- details:{flex:1,minWidth:0},reward:{color:C.text,fontSize:12,fontWeight:'800'},status:{color:C.muted,fontSize:10,fontWeight:'700'},claimed:{color:C.good},
+ details:{flex:1,minWidth:0},reward:{color:C.text,fontSize:14,fontWeight:'800'},status:{color:C.muted,fontSize:12,fontWeight:'700'},claimed:{color:C.good},
  trait:{padding:11,borderRadius:9,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2,gap:4},traitUnlocked:{borderColor:C.good},
- traitTitle:{color:C.accent,fontSize:12,fontWeight:'900'},traitStatus:{color:C.info,fontSize:10,fontWeight:'800'},
+ traitTitle:{color:C.special,fontSize:14,fontWeight:'900'},traitStatus:{color:C.info,fontSize:10,fontWeight:'800'},
  sources:{flexDirection:'row',gap:6,flexWrap:'wrap'},source:{flexGrow:1,flexBasis:'45%',alignItems:'center',padding:8,gap:3,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2,borderRadius:7},
  sourceTitle:{color:C.muted,fontSize:10,fontWeight:'800'},sourceValue:{color:C.good,fontSize:12,fontWeight:'900'},
  });}

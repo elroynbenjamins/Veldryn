@@ -49,3 +49,8 @@ assert.equal(formatImpactRowV2({stat:'healingPower',before:100,after:110,delta:1
 assert.equal(formatImpactRowV2({stat:'abilityDamagePct',before:0,after:.05,delta:.05}).label,OUTPUT_BONUS_LABELS_V2.abilityDamage);
 assert(OUTPUT_BONUS_DESCRIPTIONS_V2.healingAndShielding.includes('shields'));
 assert(OUTPUT_BONUS_DESCRIPTIONS_V2.abilityDamage.includes('damage over time'));
+
+const simpleItem={...p.items[0],affixes:[{id:'speed_pp',unit:'percentage_points',percent:5,grade:80},{id:'ability_power_pct',unit:'relative_percent',percent:6,grade:80}]};
+const simple=inspectionPresentationV2({...p,items:[simpleItem],comparison:null},simpleItem.instanceId)!;
+assert.deepEqual(simple.groups.find(g=>g.title==='Random affixes')!.rows.map(r=>[r.label,r.after]),[['Speed','5%'],['Ability Power','6%']]);
+assert.equal(single.groups.find(g=>g.title==='Random affixes')!.rows[0].label,'Healing & Shielding','Do not reinterpret historical split affixes');

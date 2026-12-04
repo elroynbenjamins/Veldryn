@@ -1,3 +1,6 @@
+import {SIMPLIFIED_CORE_AFFIXES} from '../../../equipment/equipment-crafting-v2-core-roll-policy';
+import {SIMPLIFIED_STAT_GEMS_V2} from '../../../equipment/gems/gem-catalog-v2-review';
+import {GEAR_SLOTS_V2} from '../build-contract';
 import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from '../simplified-speed-policy';
 /** Hidden synthetic marginal equipment calibration; no real mint or CP authority. */
 import {strict as assert} from 'node:assert';
@@ -458,4 +461,27 @@ console.log('SIMPLIFIED_ABILITY_POWER_PRESSURE '+JSON.stringify({
   survivorLosses:rs.filter(r=>r.after.partyAlive<r.before.partyAlive).length
  })),
  limitations:['same seed legacy cursor, not action-stream paired','raw pressure enemies','synthetic additions not attainable gear proof','equal nominal Speed and Ability Power is not equal item budget','realized class effects are not universal per-cast multipliers','hybrid interaction is not a third stat','no approved CP weights']
+}));
+
+// Upper bounds for one canonical random roll + one max-grade stat gem
+// per slot, not a simultaneous loadout or rarity/availability forecast.
+// Source policy explicitly permits the same pool on all core slots.
+// Fixed innates, skills, sets, companions, sync and server caps are separate.
+const socketRollCeiling=1.2;
+const budgetEnvelope=(stat:'speed_pp'|'ability_power_pct')=>{
+ const affix=SIMPLIFIED_CORE_AFFIXES.find(a=>a.id===stat)!;
+ const gem=SIMPLIFIED_STAT_GEMS_V2.find(g=>g.stat===stat)!;
+ const roll=affix.ranges[4][1]/100,socket=gem.values[5]*socketRollCeiling;
+ const slotCount=GEAR_SLOTS_V2.length,rollCeiling=slotCount*roll,socketCeiling=slotCount*socket;
+ return {stat,slotCount,perCopyRoll:roll,perCopySocket:socket,rollCeiling,socketCeiling,nominalUpperEnvelope:rollCeiling+socketCeiling};
+};
+const speedBudget=budgetEnvelope('speed_pp'),powerBudget=budgetEnvelope('ability_power_pct');
+assert.equal(speedBudget.slotCount,10);assert.ok(Math.abs(speedBudget.nominalUpperEnvelope-.432)<1e-9);
+assert.ok(Math.abs(powerBudget.nominalUpperEnvelope-.828)<1e-9);
+console.log('SIMPLIFIED_STAT_BUDGET_ENVELOPE '+JSON.stringify({
+ speed:speedBudget,abilityPower:powerBudget,
+ speedProjection:simplifiedSpeedProjectionQA(speedBudget.nominalUpperEnvelope),
+ scope:'SEPARATE_MATHEMATICAL_CEILINGS_NOT_ATTAINABLE_LOADOUTS',
+ excludes:['fixed innates','skills','sets','companions','sync','temporary effects','server caps','socket availability','rarity probability'],
+ cpApproved:false,releaseEnabled:false
 }));

@@ -194,3 +194,14 @@ assert.throws(()=>scoutingCutoverPreflightReview('foreign',{...rehearsal,account
 const duplicate=structuredClone(rehearsal);duplicate.otherCharacters![1].character.id=duplicate.otherCharacters![0].character.id;
 assert.throws(()=>scoutingCutoverPreflightReview('a',duplicate,1234),/invalid_roster/);
 console.log('PASS five-character migration rehearsal, XP and slot retention, original report drain and nonmutation');
+
+import {sameScoutingFood} from '../src/core/scouting-food-identity-review';
+const provisions=[{itemId:'TRAVEL_RATION',quantity:34},{itemId:'COOKED_MEADOW_PERCH',quantity:1}];
+assert.equal(sameScoutingFood(provisions,[{quantity:1,itemId:'COOKED_MEADOW_PERCH'},{quantity:34,itemId:'TRAVEL_RATION'}]),true);
+assert.equal(sameScoutingFood(provisions,[{itemId:'TRAVEL_RATION',quantity:35},{itemId:'COOKED_MEADOW_PERCH',quantity:1}]),false);
+assert.equal(sameScoutingFood(provisions,[provisions[0],provisions[0]]),false);
+assert.equal(sameScoutingFood([provisions[0],provisions[0]],[provisions[0],provisions[0]]),false);
+assert.equal(sameScoutingFood(provisions,[provisions[0]]),false);
+assert.equal(sameScoutingFood([],[]),true);
+for(const quantity of [-1,0,1.5,NaN,Infinity,Number.MAX_SAFE_INTEGER+1])assert.equal(sameScoutingFood([{itemId:'x',quantity}],[{itemId:'x',quantity}]),false);
+console.log('PASS 12 provision identity assertions');

@@ -8,6 +8,12 @@ on:
       - 'tools/export-eq2-recovered-art.py'
       - 'docs/art/eq2-recovered-masters.json'
       - 'apps/mobile/art-review/eq2-recovered-masters/**'
+      - 'apps/mobile/assets/equipment-2-0/accepted/**'
+      - 'apps/mobile/src/theme/equipment-v2-runtime-art.generated.ts'
+      - 'apps/mobile/src/content/equipment-v2-staged-art-identities.generated.ts'
+      - 'apps/mobile/src/components/ItemArtwork.tsx'
+      - 'apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx'
+      - 'tools/test_equipment_v2_complete_icon_wiring.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,7 +30,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install Pillow==11.3.0
       - run: python tools/export-eq2-recovered-art.py
-      - run: python tools/audit-equipment-v2-bundle.py --json
+      - run: python tools/audit-equipment-v2-bundle.py --root apps/mobile/assets/equipment-2-0/recovered --json
       - uses: actions/upload-artifact@v4
         with:
           name: eq2-recovered-webp-and-registry
@@ -33,3 +39,17 @@ jobs:
             apps/mobile/assets/equipment-2-0/recovered/
             apps/mobile/src/theme/eq2-review-art.generated.ts
             docs/art/eq2-recovered-export-report.json
+  validate-accepted-runtime:
+    if: github.ref == 'refs/heads/review/eq2-icon-recovery-wiring-20261203'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - run: python -m unittest tools.test_equipment_v2_complete_icon_wiring -v
+      - run: python tools/audit-equipment-v2-bundle.py --root apps/mobile/assets/equipment-2-0/accepted --json
+

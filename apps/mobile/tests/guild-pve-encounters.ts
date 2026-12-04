@@ -133,3 +133,21 @@ for(const [rosterSize,cap] of [[1,1000],[2,600],[3,450],[4,280],[13,280]]){
  assert.equal(guildPveView(small,frostNow).canContribute,false);
  assert.equal(guildPveView({...small,personalDamage:cap-1},frostNow).canContribute,true);
 }
+
+// Mid-event rebalance must not revoke already unlocked claims or inflate recorded damage.
+const rebalanced={...cappedEvent,maxHp:2005716,personalCap:308574,earnedMilestone:25};
+const rebalanceView=guildPveView(rebalanced,frostNow);
+assert.equal(rebalanceView.eventDamageCap,561601);
+assert.equal(rebalanceView.canContribute,true);
+assert.equal(rebalanceView.attemptsRemaining,3);
+assert.equal(rebalanceView.milestones[0].ready,true);
+assert.equal(rebalanceView.milestones[1].ready,false);
+assert.equal(guildPveView({...rebalanced,claimed:[25]},frostNow).milestones[0].ready,false);
+assert.equal(guildPveView({...rebalanced,personalDamage:999},frostNow).milestones[0].ready,false);
+
+// Weekly festival reward contract is half of legacy values; integer quantities floor.
+const weeklyFrost={...frostComplete,eventCycleWeekly:true,attemptCap:3,attemptsUsed:0};
+assert.deepEqual(guildPveView(weeklyFrost,frostNow).milestones.map(m=>[m.gold,m.eventCurrency,m.candy,m.bank.gold,m.bank.xp]),[[125,50,0,2500,75],[250,100,0,5000,150],[500,200,1,10000,300]]);
+assert.equal(guildPveView(weeklyFrost,frostNow).attemptsRemaining,3);
+assert.equal(guildPveView({...weeklyFrost,attemptsUsed:3},frostNow).canContribute,false);
+assert.equal(guildPveActivitySummary('event',weeklyFrost.startsAt,true).includes('Three attempts per account'),true);

@@ -1,10 +1,11 @@
 import {StyleSheet,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
+import {statIdentityColor} from '../theme/content-identity';
 
 export type StatIconKind='health'|'currentHealth'|'defense'|'attack'|'power'|'critChance'|'critDamage'|'accuracy'|'evasion'|'haste'|'armor'|'ward'|'tenacity'|'potency'|'penetration'|'readiness'|'slots'|'enhance'|'gems'|'sets'|'guide';
 
-export function StatIcon({kind,size=22,muted=false}:{kind:StatIconKind;size?:number;muted?:boolean}){
- const C=useGameTheme(),color=muted?C.muted:C.accent;
+export function StatIcon({kind,size=22,muted=false,color:override}:{kind:StatIconKind;size?:number;muted?:boolean;color?:string}){
+ const C=useGameTheme(),color=override??(muted?C.muted:statIdentityColor(C,kind));
  const line=Math.max(1.5,size*.085),box={width:size,height:size};
  const stroke={borderColor:color};
  if(kind==='health')return <View accessible={false} style={[s.icon,box]}><View style={[s.heartLeft,{width:size*.42,height:size*.42,borderRadius:size*.21,backgroundColor:color,left:size*.12,top:size*.17}]}/><View style={[s.heartRight,{width:size*.42,height:size*.42,borderRadius:size*.21,backgroundColor:color,right:size*.12,top:size*.17}]}/><View style={[s.heartPoint,{width:size*.5,height:size*.5,backgroundColor:color,left:size*.25,top:size*.29,transform:[{rotate:'45deg'}]}]}/></View>;

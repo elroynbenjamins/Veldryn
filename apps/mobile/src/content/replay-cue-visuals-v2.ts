@@ -2,9 +2,11 @@
 import type {ClassId} from '../core/types';
 import {resolveServerVisualIdentityV2} from './server-skill-visual-identity-v2';
 import {CLASS_EFFECT_COLORS_V2,type SkillEffectShapeV2} from './skill-effects-v2';
-import type {ReplayCueV2,ReplayCueKindV2} from './combat-replay-cues-v2';
+import type {ElementVisualIdV2} from './elemental-effects-v2';
+import type {ReplayCueV2,ReplayCueKindV2,ReplayDamageTypeV2} from './combat-replay-cues-v2';
 export const REACTIVE_VISUAL_NAMES_V2={"IRONWARDEN":["Steady Guard","Last Bastion","Stand Together","Vengeful Rhythm"],"BASTION":["Immovability","Last Refuge","Seismic Guard","Unbroken Line"],"DREADGUARD":["Pain Dividend","Scar Pact","Oppressive Gaze","Predator","Unbroken Will"],"WAYFINDER":["Relentless Arrows","Trail Sense","Second Wind"],"RAVAGER":["Adrenaline","Relentless","Unchained","Kill Sustain"],"HEXWEAVER":["Thread Focus","Void Memory","Calm Mind"],"KNIFE_DANCER":["Endless Dance","Critical Tempo","Countercraft","Exit Wound"],"DAWNKEEPER":["Last Light","Grace"],"STONECALLER":["Echo Flow","Harmonic Circle"]} as const;
 const slug=(name:string)=>name.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+const elements:Partial<Record<ReplayDamageTypeV2,ElementVisualIdV2>>={fire:'fire',ice:'frost',shadow:'shadow',nature:'nature'};
 const outcome:Record<ReplayCueKindV2,{glyph:string;color:string;durationMs:number;shape:SkillEffectShapeV2}>={
  hit:{glyph:'✦',color:'#F4D6A3',durationMs:260,shape:'impact'},
  critical:{glyph:'✷',color:'#FFD36A',durationMs:380,shape:'burst'},
@@ -37,7 +39,8 @@ export function replayCueVisualV2(cue:ReplayCueV2,classId?:ClassId){
  const landed=cue.kind==='hit'||cue.kind==='critical';
  return {...base,color:landed&&skill?.visual?skill.visual.color:base.color,
   shape:landed&&skill?.visual&&['impact','slash','burst','quake','arrow','volley','bolt','chain','flurry'].includes(skill.visual.shape)?skill.visual.shape:base.shape,
-  label:skill?.name??cue.kind,actorId:cue.actorId,targetId:cue.targetId};
+  label:skill?.name??cue.kind,actorId:cue.actorId,targetId:cue.targetId,
+  element:(landed||cue.kind==='periodic_damage')&&cue.damageType&&Object.prototype.hasOwnProperty.call(elements,cue.damageType)?elements[cue.damageType]:undefined};
 }
 
 /** Normalized anchors are a presentation choice, not combat position.

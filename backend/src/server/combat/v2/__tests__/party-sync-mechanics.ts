@@ -211,3 +211,65 @@ console.log('PARTY_SYNC_ROSTER_MULTISET_EVIDENCE '+JSON.stringify({
  rosterMultisets:rosterMultisets.length,partyModePlans:checked,soloModeChecks:rosterMultisets.length*2,
  links:linksSeen.size,cappedPlans:capped,currentDraftScales,releaseApproved:false,
 }));
+
+/** Synthetic final actors only: these probes verify the private authority
+ * and engine mechanics, not production loadout or persisted-run ownership. */
+import {issueSimplifiedPartySyncAuthorityQA,authorizePartySyncV2,type SimplifiedPartySyncScopeQA} from '../party-sync-authority';
+import {SIMPLIFIED_SYNC_RULESET_V2} from '../party-synchronization-simplified-review';
+import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from '../simplified-speed-policy';
+import {enemyV2SnapshotDigest} from '../enemy-engine-authority';
+const simplifiedActor=(classId:ClassIdV2,index:number,speed:number,abilities:AbilityDefinition[]=[]):CombatantDefinition=>{
+ const a=actor(classId,index,abilities),projection=simplifiedSpeedProjectionQA(speed);
+ return {...a,id:'QA_PLAYER_'+a.id,basicAttackMs:1000,tags:['combat-v2','combat-v2-affixes-applied','combat-v2-core-unified-output-v1',SIMPLIFIED_STAT_TAG_V2],stats:{...a.stats,haste:projection.haste},
+  combatV2:{...a.combatV2!,simplifiedStatTotalsQA:{speed,abilityPower:0},equipmentEffects:{accuracyPp:0,evasionPp:projection.evasionPp,penetrationPp:0,wardPp:0,shieldStrengthPct:0,hexPotencyPct:0,abilityDamagePct:0,forgeHealingPowerPct:0}}};
+};
+function simplifiedScope(input:CombatInput,classes:ClassIdV2[]):SimplifiedPartySyncScopeQA{
+ return {ruleset:SIMPLIFIED_SYNC_RULESET_V2,encounterId:'QA_SIMPLIFIED_ENCOUNTER',partyId:'QA_SIMPLIFIED_PARTY',revision:1,seed:input.seed,mode:'party_event',
+  members:classes.map((classId,i)=>({classId,actorId:input.players[i].id,characterId:'QA_CHAR_'+i}))};
+}
+function simplifiedToken(input:CombatInput,classes:ClassIdV2[]){
+ const scope=simplifiedScope(input,classes),expected=enemyV2SnapshotDigest(input);
+ return issueSimplifiedPartySyncAuthorityQA(scope,input,(candidate,digest)=>candidate.ruleset===scope.ruleset&&digest===expected);
+}
+const tempoClasses:ClassIdV2[]=['BASTION','KNIFE_DANCER'];
+const tempoInput:CombatInput={seed:'QA_SYNC_SPEED',players:tempoClasses.map((c,i)=>simplifiedActor(c,i,.18)),enemies:[foe()],maxDurationMs:1800,tickMs:10};
+const tempoToken=simplifiedToken(tempoInput,tempoClasses);
+const tempoTotals=authorizePartySyncV2(tempoInput,tempoToken);
+assert.equal(tempoTotals.get(tempoInput.players[0].id)?.speed_pct,300);
+assert.equal(tempoTotals.get(tempoInput.players[1].id)?.haste_pct,undefined);
+assert.equal(tempoTotals.get(tempoInput.players[1].id)?.evasion_rating_pct,undefined);
+const basicTimes=(r:CombatResult)=>r.events.filter(e=>e.actorId===tempoInput.players[0].id&&e.abilityId==='BASIC'&&['damage','miss'].includes(e.type)).map(e=>e.atMs);
+const speedBefore=basicTimes(simulateCombat(tempoInput)),speedAfter=basicTimes(simulateCombat(tempoInput,undefined,undefined,tempoToken));
+assert.ok(speedBefore.length>=2&&speedAfter.length>=2);
+assert.equal(speedBefore[1]-speedBefore[0],850);
+assert.equal(speedAfter[1]-speedAfter[0],830);
+assert.throws(()=>issueSimplifiedPartySyncAuthorityQA(simplifiedScope(tempoInput,tempoClasses),tempoInput,()=>false),/unverified_scope/);
+assert.throws(()=>authorizePartySyncV2({...tempoInput,seed:'QA_CHANGED'},tempoToken),/input_mismatch/);
+const changedActor={...tempoInput.players[0],stats:{...tempoInput.players[0].stats,attackPower:99999}};
+assert.throws(()=>authorizePartySyncV2({...tempoInput,players:[changedActor,tempoInput.players[1]]},tempoToken),/input_mismatch/);
+const mixed={...tempoInput,players:[tempoInput.players[0],{...tempoInput.players[1],tags:['combat-v2']}]};
+assert.throws(()=>simplifiedToken(mixed,tempoClasses),/simplified_actor/);
+assert.throws(()=>tokenFor(tempoInput,tempoClasses),/mixed_stat_policy/);
+
+// Shattering Force grants +5% generic Penetration. Zero Defense isolates
+// the Ward layer; first-hit comparison avoids changed encounter rotations.
+const penClasses:ClassIdV2[]=['RAVAGER','STONECALLER'];
+for(const damageType of ['shadow','physical','true'] as const){
+ const strike:AbilityDefinition={id:'QA_SYNC_PEN_'+damageType,name:'QA Pen',cooldownMs:99999,castTimeMs:0,priority:100,target:'current_target',effects:[{kind:'damage',coeff:1,damageType}]};
+ const enemy=foe();
+ const warded={...enemy,stats:{...enemy.stats,defense:0},combatV2:{version:2 as const,resource:RESOURCE_BY_CLASS_V2.HEXWEAVER,specializationId:'QA',equipmentEffects:{accuracyPp:0,evasionPp:0,penetrationPp:0,wardPp:.4,shieldStrengthPct:0,hexPotencyPct:0}}};
+ let compared=0;
+ for(let seed=0;seed<12;seed++){
+  const input:CombatInput={seed:'QA_SYNC_WARD_'+seed,players:[simplifiedActor('RAVAGER',0,0,[strike]),simplifiedActor('STONECALLER',1,0)],enemies:[warded],maxDurationMs:100,tickMs:100};
+  const token=simplifiedToken(input,penClasses);
+  assert.equal(authorizePartySyncV2(input,token).get(input.players[0].id)?.penetration_pct,500);
+  const first=(r:CombatResult)=>r.events.find(e=>e.type==='damage'&&e.abilityId===strike.id)?.amount??0;
+  const before=first(simulateCombat(input)),after=first(simulateCombat(input,undefined,undefined,token));
+  if(!before||!after)continue;
+  const expected=damageType==='shadow'?.62/.60:1;
+  assert.ok(Math.abs(after/before-expected)<.003,'Ward penetration affects magical damage once: '+damageType);
+  compared++;
+ }
+ assert.ok(compared>0,'Need successful matched strikes');
+}
+console.log('PASS: simplified synchronization authority, shared Speed cadence and universal Ward penetration');

@@ -138,8 +138,8 @@ var init_faith = __esm({
       { monsterId: "BELLWRAITH", chance: 0.4, min: 4, max: 6 },
       { monsterId: "ASHEN_REVENANT", chance: 0.5, min: 6, max: 10 }
     ];
-    faithBlessingDef = (id2) => FAITH_BLESSINGS.find((b) => b.id === id2);
-    faithBlessingGroup = (blessing) => FAITH_BLESSING_GROUPS.find((group2) => group2.families.includes(blessing.family))?.id;
+    faithBlessingDef = (id) => FAITH_BLESSINGS.find((b) => b.id === id);
+    faithBlessingGroup = (blessing) => FAITH_BLESSING_GROUPS.find((group) => group.families.includes(blessing.family))?.id;
   }
 });
 
@@ -148,8 +148,8 @@ function mealBonusDef(itemId) {
   return MEAL_BONUSES.find((row) => row.itemId === itemId);
 }
 function activeMealBonus(character) {
-  const buff2 = character?.activeMealBuff;
-  return buff2 && buff2.remainingSeconds > 0 ? mealBonusDef(buff2.itemId) : void 0;
+  const buff = character?.activeMealBuff;
+  return buff && buff.remainingSeconds > 0 ? mealBonusDef(buff.itemId) : void 0;
 }
 var MAX_MEAL_BUFF_HOURS, MAX_MEAL_BUFF_SECONDS, MEAL_BONUSES;
 var init_meal_buffs = __esm({
@@ -172,15 +172,15 @@ var init_meal_buffs = __esm({
 function validFaithSelections(raw2, level) {
   const selections = {};
   if (raw2?.selectedBlessingIds && typeof raw2.selectedBlessingIds === "object") {
-    for (const group2 of FAITH_BLESSING_GROUPS) {
-      const blessing = faithBlessingDef(raw2.selectedBlessingIds[group2.id]);
-      if (blessing && blessing.level <= level && faithBlessingGroup(blessing) === group2.id) selections[group2.id] = blessing.id;
+    for (const group of FAITH_BLESSING_GROUPS) {
+      const blessing = faithBlessingDef(raw2.selectedBlessingIds[group.id]);
+      if (blessing && blessing.level <= level && faithBlessingGroup(blessing) === group.id) selections[group.id] = blessing.id;
     }
   } else {
     const blessing = faithBlessingDef(raw2?.selectedBlessingId);
     if (blessing && blessing.level <= level) {
-      const group2 = faithBlessingGroup(blessing);
-      if (group2) selections[group2] = blessing.id;
+      const group = faithBlessingGroup(blessing);
+      if (group) selections[group] = blessing.id;
     }
   }
   return selections;
@@ -200,18 +200,18 @@ var init_faith2 = __esm({
     init_progression();
     MAX_XP = totalXpAtLevel(100);
     faithLevel = (state) => levelFromXp(Array.isArray(state) ? safeFaithXp(state.find((s2) => s2.skillId === "faith")?.xp) : stateFaithXp(state));
-    selectedFaithBlessing = (state, group2) => {
+    selectedFaithBlessing = (state, group) => {
       const raw2 = state.character?.faith;
       if (!raw2) return void 0;
       const selections = validFaithSelections(raw2, faithLevel(state));
       const ids2 = Object.values(selections);
-      return faithBlessingDef(group2 ? selections[group2] : raw2.selectedBlessingId && ids2.includes(raw2.selectedBlessingId) ? raw2.selectedBlessingId : ids2[0]);
+      return faithBlessingDef(group ? selections[group] : raw2.selectedBlessingId && ids2.includes(raw2.selectedBlessingId) ? raw2.selectedBlessingId : ids2[0]);
     };
     selectedFaithBlessings = (state) => {
       const raw2 = state.character?.faith;
       if (!raw2) return [];
       const ids2 = Object.values(validFaithSelections(raw2, faithLevel(state)));
-      return ids2.map((id2) => faithBlessingDef(id2));
+      return ids2.map((id) => faithBlessingDef(id));
     };
   }
 });
@@ -475,9 +475,9 @@ function frostfallRewardsDiscoverable(account, nowMs) {
   const { startsAtMs, endsAtMs } = event, grace = event.graceEndsAtMs ?? endsAtMs + 2 * 864e5;
   return Number.isFinite(startsAtMs) && Number.isFinite(endsAtMs) && Number.isFinite(grace) && startsAtMs < endsAtMs && endsAtMs <= grace && nowMs >= startsAtMs && nowMs < grace;
 }
-function frostfallRewardVisible(account, id2, kind, nowMs) {
+function frostfallRewardVisible(account, id, kind, nowMs) {
   const owned = kind === "companion" ? account.unlockedCombatCompanionIds : account.unlockedCosmeticPetIds;
-  return !!owned?.includes(id2) || frostfallRewardsDiscoverable(account, nowMs);
+  return !!owned?.includes(id) || frostfallRewardsDiscoverable(account, nowMs);
 }
 
 // ../apps/mobile/src/content/combat-companions.ts
@@ -509,8 +509,8 @@ var COMPANION_SANCTUARY_CONFIG = {
   expeditionPens: { maxLevel: 3, goldCosts: [17e3, 32e3, 56e3], essenceCosts: [350, 1150, 1900], materialId: "RUNEBOUND_CORE", materialCosts: [6, 12, 20], description: "Unlocks 1, 2, then 3 simultaneous Sanctuary Companion Expeditions." },
   masteryChamber: { maxLevel: 1, goldCosts: [36e3], essenceCosts: [1400], materialId: "OATHGLASS_FRAGMENT", materialCosts: [18], description: "Required for Prestige Mastery and highest companion progression." }
 };
-var ability = (id2, name, description, cooldownSeconds, target2, kind, baseValue, perLevel, extra = {}) => ({
-  id: id2,
+var ability = (id, name, description, cooldownSeconds, target2, kind, baseValue, perLevel, extra = {}) => ({
+  id,
   name,
   description,
   cooldownSeconds,
@@ -520,8 +520,8 @@ var ability = (id2, name, description, cooldownSeconds, target2, kind, baseValue
 });
 var passive = (kind, value, description, condition) => ({ kind, value, description, condition });
 var req = (type, description, target2, amount) => ({ type, description, target: target2, amount });
-var origin = (id2, name, type = "region") => ({ id: id2, name, type });
-var trait = (id2, name, kind, value, description, condition) => ({ id: id2, name, description, effect: passive(kind, value, description, condition) });
+var origin = (id, name, type = "region") => ({ id, name, type });
+var trait = (id, name, kind, value, description, condition) => ({ id, name, description, effect: passive(kind, value, description, condition) });
 var ASTER = origin("REG_001", "Asterfall");
 var SUNSCAR = origin("REG_SUNSCAR", "Sunscar");
 var FROST = origin("REG_FROSTMARCH", "Frostmarch");
@@ -568,10 +568,10 @@ var REGIONAL_IDENTITY_COPY = {
   UNIT_023: { activeName: "Primal Arc", activeDescription: "An aggressive arc of energy with strong damage and fast combat tempo.", activeKind: "damage", activeValue: 1.14, passiveKind: "haste", passiveValue: 0.03, passiveDescription: "Living Current: naturally faster attack tempo.", bondName: "Chain Surge", bondKind: "damage", bondValue: 0.03, bondDescription: "Bond 10 increases Primal Spark\u2019s damage output." },
   UNIT_024: { activeName: "Regent's Decree", activeDescription: "Restores the weakest ally while maintaining a faster tactical support cycle.", activeKind: "heal", activeValue: 0.06, passiveKind: "haste", passiveValue: 0.02, passiveDescription: "Shade Command: slightly faster support tempo.", bondName: "Royal Veil", bondKind: "damage_reduction", bondValue: 0.02, bondDescription: "Bond 10 adds a small defensive edge to Regent Shade support." }
 };
-var regional = (id2, name, rarity, role2, unlockRequirements, identity, region, materialId, effect2) => {
-  const copy = REGIONAL_IDENTITY_COPY[id2];
+var regional = (id, name, rarity, role2, unlockRequirements, identity, region, materialId, effect2) => {
+  const copy = REGIONAL_IDENTITY_COPY[id];
   return {
-    id: id2,
+    id,
     name,
     description: identity,
     archetype: identity.split("/")[0].trim(),
@@ -580,11 +580,11 @@ var regional = (id2, name, rarity, role2, unlockRequirements, identity, region, 
     origin: region,
     unlockRequirements,
     baseStats: { hp: rarity === "prestige" ? 225 : rarity === "elite" ? 205 : 190, power: role2 === "damage" ? 27 : 18, defense: role2 === "tank" ? 25 : 15, attackSpeed: 2.2 },
-    activeAbility: ability(`${id2}_ACTIVE`, copy?.activeName ?? `${name} Signature`, copy?.activeDescription ?? identity, rarity === "prestige" ? 24 : 20, role2 === "support" ? "Lowest-HP ally" : role2 === "tank" ? "Owner" : "Priority target", copy?.activeKind ?? effect2, copy?.activeValue ?? (effect2 === "damage" ? 1.1 : 0.04), effect2 === "damage" ? 5e-3 : 1e-3),
+    activeAbility: ability(`${id}_ACTIVE`, copy?.activeName ?? `${name} Signature`, copy?.activeDescription ?? identity, rarity === "prestige" ? 24 : 20, role2 === "support" ? "Lowest-HP ally" : role2 === "tank" ? "Owner" : "Priority target", copy?.activeKind ?? effect2, copy?.activeValue ?? (effect2 === "damage" ? 1.1 : 0.04), effect2 === "damage" ? 5e-3 : 1e-3),
     passiveAbility: passive(copy?.passiveKind ?? effect2, copy?.passiveValue ?? (effect2 === "damage" ? 0.035 : 0.025), copy?.passiveDescription ?? `${name} passive reinforces its ${identity.toLowerCase()} identity.`),
-    bondTrait: trait(`${id2}_BOND`, copy?.bondName ?? `${name} Bond Trait`, copy?.bondKind ?? effect2, copy?.bondValue ?? (effect2 === "damage" ? 0.05 : 0.03), copy?.bondDescription ?? `Bond 10 strengthens ${name}'s defining combat interaction.`),
+    bondTrait: trait(`${id}_BOND`, copy?.bondName ?? `${name} Bond Trait`, copy?.bondKind ?? effect2, copy?.bondValue ?? (effect2 === "damage" ? 0.05 : 0.03), copy?.bondDescription ?? `Bond 10 strengthens ${name}'s defining combat interaction.`),
     ascensionMaterialId: materialId,
-    ascensionMaterialCosts: REGIONAL_ASCENSION_MATERIALS[id2],
+    ascensionMaterialCosts: REGIONAL_ASCENSION_MATERIALS[id],
     visual: { pixelSize: "96x96" }
   };
 };
@@ -604,7 +604,7 @@ var REGIONAL_COMPANIONS = [
 ];
 var ALL_COMBAT_COMPANIONS = [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ...GUILD_COMBAT_COMPANIONS, ...EVENT_COMPANIONS];
 var COMBAT_COMPANIONS = EVENTS_RELEASED ? [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ...GUILD_COMBAT_COMPANIONS, ...RELEASED_EVENT_COMPANIONS] : [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ...GUILD_COMBAT_COMPANIONS];
-var combatCompanionDef = (id2) => ALL_COMBAT_COMPANIONS.find((entry2) => entry2.id === id2);
+var combatCompanionDef = (id) => ALL_COMBAT_COMPANIONS.find((entry2) => entry2.id === id);
 
 // ../apps/mobile/src/core/companion-mastery.ts
 var COMPANION_MASTERY_MAX_STAT_BONUS = 0.05;
@@ -42834,11 +42834,11 @@ function equipmentStatsForSetPath(classId, path, base) {
   const neutralAttack = (1 - NEUTRAL_ANCHOR) * base.attack + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.attack;
   const neutralDefense = (1 - NEUTRAL_ANCHOR) * base.defense + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.defense;
   const neutralHpBudget = (1 - NEUTRAL_ANCHOR) * (base.hp / EQUIPMENT_PATH_HP_PER_POINT) + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.hp;
-  const round3 = (value) => Number(value.toFixed(6));
+  const round = (value) => Number(value.toFixed(6));
   return {
-    attack: round3(neutralAttack + sign * budget * shift.attack),
-    defense: round3(neutralDefense + sign * budget * shift.defense),
-    hp: round3((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
+    attack: round(neutralAttack + sign * budget * shift.attack),
+    defense: round(neutralDefense + sign * budget * shift.defense),
+    hp: round((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
   };
 }
 
@@ -43023,9 +43023,9 @@ var itemsById = new Map(ITEMS.map((item) => [item.id, item]));
 if (itemsById.size !== ITEMS.length) throw new Error("Duplicate item IDs in the item catalog");
 var RETIRED_PASSIVE_RECOVERY_GEM_ID = "RENEWAL_SIGIL";
 var RETIRED_RECOVERY_SIGIL = { id: RETIRED_PASSIVE_RECOVERY_GEM_ID, name: "Renewal Sigil", type: "gem", gemTier: 1, value: 560, rarity: "rare", passive: "Retired. Sell for Gold." };
-function itemDef(id2) {
-  const x = id2 === RETIRED_PASSIVE_RECOVERY_GEM_ID ? RETIRED_RECOVERY_SIGIL : itemsById.get(id2);
-  if (!x) throw new Error(`Unknown item ${id2}`);
+function itemDef(id) {
+  const x = id === RETIRED_PASSIVE_RECOVERY_GEM_ID ? RETIRED_RECOVERY_SIGIL : itemsById.get(id);
+  if (!x) throw new Error(`Unknown item ${id}`);
   return x;
 }
 
@@ -43271,7 +43271,7 @@ var ENEMY_FAMILIES = [
   }
 ];
 var FAMILY_BY_MONSTER = new Map(
-  ENEMY_FAMILIES.flatMap((family) => family.monsterIds.map((id2) => [id2, family]))
+  ENEMY_FAMILIES.flatMap((family) => family.monsterIds.map((id) => [id, family]))
 );
 var ORDINARY_MONSTER_IDS = new Set(MONSTERS.filter((monster) => !monster.boss).map((monster) => monster.id));
 
@@ -43291,7 +43291,7 @@ function companionHousingStatMultiplier(tier) {
 }
 function normalizeCompanionHousingTiers(raw2) {
   if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return {};
-  return Object.fromEntries(Object.entries(raw2).filter(([id2, tier]) => id2.length <= 80 && typeof tier === "number" && Number.isInteger(tier) && tier >= 0).slice(0, 150).map(([id2, tier]) => [id2, Math.min(3, tier)]));
+  return Object.fromEntries(Object.entries(raw2).filter(([id, tier]) => id.length <= 80 && typeof tier === "number" && Number.isInteger(tier) && tier >= 0).slice(0, 150).map(([id, tier]) => [id, Math.min(3, tier)]));
 }
 function companionHousingEarnedTier(level) {
   if (!Number.isFinite(level)) return 0;
@@ -43304,11 +43304,11 @@ function companionHousingTier(companionId, tiers2) {
 // ../apps/mobile/src/core/combat-companions.ts
 var STARTER_COMPANION_IDS = ["UNIT_001", "UNIT_002", "UNIT_003"];
 var starterCompanionIds = new Set(STARTER_COMPANION_IDS);
-var isStarterCompanionId = (id2) => typeof id2 === "string" && starterCompanionIds.has(id2);
+var isStarterCompanionId = (id) => typeof id === "string" && starterCompanionIds.has(id);
 var defaultCompanionSanctuary = () => ({ trainingGroundLevel: 0, essenceBasinLevel: 0, bondHallLevel: 0, expeditionPensLevel: 0, masteryChamberLevel: 0 });
 var legacyOwnedCompanionProgress = () => ({ level: 10, xp: 0, ascensionTier: 0, bondLevel: 2, bondXp: 0, bondTraitUnlocked: false });
 var int = (value, min = 0, max = Number.MAX_SAFE_INTEGER) => Math.max(min, Math.min(max, Math.floor(Number(value) || 0)));
-var uniqueKnown = (values) => [...new Set(values.filter((id2) => typeof id2 === "string" && !!combatCompanionDef(id2)))];
+var uniqueKnown = (values) => [...new Set(values.filter((id) => typeof id === "string" && !!combatCompanionDef(id)))];
 function companionXpToNextLevel(rarity, level) {
   if (level >= COMPANION_RARITY_CONFIG[rarity].maxLevel) return 0;
   return Math.max(1, Math.round(COMPANION_LEVEL_CURVE.baseXp * Math.pow(COMPANION_LEVEL_CURVE.xpGrowth, Math.max(0, level - 1)) * COMPANION_RARITY_CONFIG[rarity].xpRequiredMultiplier));
@@ -43322,8 +43322,8 @@ function companionRemainingLifetimeXp(def, level, xp = 0) {
   return Math.max(0, remaining - Math.max(0, Math.floor(xp)));
 }
 function requiredAscensionTierForLevel(def, level) {
-  const caps2 = COMPANION_STAGE_CAPS[def.rarity];
-  for (let tier = 0; tier < 4; tier++) if (level <= caps2[tier]) return tier;
+  const caps = COMPANION_STAGE_CAPS[def.rarity];
+  for (let tier = 0; tier < 4; tier++) if (level <= caps[tier]) return tier;
   return 3;
 }
 function normalizeProgress(def, value, fallback) {
@@ -43334,11 +43334,11 @@ function normalizeProgress(def, value, fallback) {
   let normalizedBondXp = value?.bondCurveVersion === 2 ? Math.max(bondThreshold(bondLevel), rawBondXp) : rebaseLegacyBondXp(bondLevel, rawBondXp);
   while (bondLevel < 10 && normalizedBondXp >= bondThreshold(bondLevel + 1)) bondLevel++;
   if (bondLevel >= 10) normalizedBondXp = bondThreshold(10);
-  const cap2 = COMPANION_STAGE_CAPS[def.rarity][ascensionTier];
-  const safeLevel = Math.min(level, cap2, max), nextXp = companionXpToNextLevel(def.rarity, safeLevel);
+  const cap = COMPANION_STAGE_CAPS[def.rarity][ascensionTier];
+  const safeLevel = Math.min(level, cap, max), nextXp = companionXpToNextLevel(def.rarity, safeLevel);
   return {
     level: safeLevel,
-    xp: safeLevel >= Math.min(cap2, max) ? 0 : Math.min(int(value?.xp ?? fallback.xp), Math.max(0, nextXp - 1)),
+    xp: safeLevel >= Math.min(cap, max) ? 0 : Math.min(int(value?.xp ?? fallback.xp), Math.max(0, nextXp - 1)),
     bankedXp: safeLevel >= max ? 0 : Math.min(int(value?.bankedXp ?? fallback.bankedXp), companionRemainingLifetimeXp(def, safeLevel)),
     ascensionTier,
     bondLevel,
@@ -43372,9 +43372,9 @@ function migrateLegacyCombatCompanionAccount(input) {
   const merged = {};
   for (const source of sources) if (source && typeof source === "object") Object.assign(merged, source);
   const progress = {};
-  for (const id2 of legacyOwned) {
-    const def = combatCompanionDef(id2);
-    progress[id2] = normalizeProgress(def, merged[id2], legacyOwnedCompanionProgress());
+  for (const id of legacyOwned) {
+    const def = combatCompanionDef(id);
+    progress[id] = normalizeProgress(def, merged[id], legacyOwnedCompanionProgress());
   }
   const explicitStarter = isStarterCompanionId(account.starterCombatCompanionId) && legacyOwned.includes(account.starterCombatCompanionId) ? account.starterCombatCompanionId : void 0;
   const legacyStarter = explicitStarter ?? legacyOwned.find(isStarterCompanionId);
@@ -43394,7 +43394,7 @@ function migrateLegacyCombatCompanionAccount(input) {
     companionAssignments: Array.isArray(account.companionAssignments) ? account.companionAssignments.filter((entry2) => entry2 && typeof entry2.assignmentId === "string" && typeof entry2.missionId === "string").slice(-12) : [],
     companionProvingGroundProjection: account.companionProvingGroundProjection && typeof account.companionProvingGroundProjection === "object" ? account.companionProvingGroundProjection : void 0,
     companionCodexProjection: account.companionCodexProjection && typeof account.companionCodexProjection === "object" ? account.companionCodexProjection : void 0,
-    companionPhase2Profile: { favoriteCompanionId: typeof account.companionPhase2Profile?.favoriteCompanionId === "string" ? account.companionPhase2Profile.favoriteCompanionId : void 0, showcaseCompanionIds: Array.isArray(account.companionPhase2Profile?.showcaseCompanionIds) ? uniqueKnown(account.companionPhase2Profile.showcaseCompanionIds).slice(0, 3) : [], showcaseSlotsUnlocked: int(account.companionPhase2Profile?.showcaseSlotsUnlocked ?? (Number(input?.version) === 13 ? 1 : 3), 1, 3) || 1, discoveredCompanionIds: Array.isArray(account.companionPhase2Profile?.discoveredCompanionIds) ? uniqueKnown(account.companionPhase2Profile.discoveredCompanionIds) : [], claimedCodexMilestoneIds: Array.isArray(account.companionPhase2Profile?.claimedCodexMilestoneIds) ? [...new Set(account.companionPhase2Profile.claimedCodexMilestoneIds.filter((id2) => typeof id2 === "string"))].slice(0, 100) : [], codexRewardIds: Array.isArray(account.companionPhase2Profile?.codexRewardIds) ? [...new Set(account.companionPhase2Profile.codexRewardIds.filter((id2) => typeof id2 === "string"))].slice(0, 100) : [], bestCompanionTeamPower: int(account.companionPhase2Profile?.bestCompanionTeamPower) || void 0, highestCompanionTrialFloor: int(account.companionPhase2Profile?.highestCompanionTrialFloor) || void 0 },
+    companionPhase2Profile: { favoriteCompanionId: typeof account.companionPhase2Profile?.favoriteCompanionId === "string" ? account.companionPhase2Profile.favoriteCompanionId : void 0, showcaseCompanionIds: Array.isArray(account.companionPhase2Profile?.showcaseCompanionIds) ? uniqueKnown(account.companionPhase2Profile.showcaseCompanionIds).slice(0, 3) : [], showcaseSlotsUnlocked: int(account.companionPhase2Profile?.showcaseSlotsUnlocked ?? (Number(input?.version) === 13 ? 1 : 3), 1, 3) || 1, discoveredCompanionIds: Array.isArray(account.companionPhase2Profile?.discoveredCompanionIds) ? uniqueKnown(account.companionPhase2Profile.discoveredCompanionIds) : [], claimedCodexMilestoneIds: Array.isArray(account.companionPhase2Profile?.claimedCodexMilestoneIds) ? [...new Set(account.companionPhase2Profile.claimedCodexMilestoneIds.filter((id) => typeof id === "string"))].slice(0, 100) : [], codexRewardIds: Array.isArray(account.companionPhase2Profile?.codexRewardIds) ? [...new Set(account.companionPhase2Profile.codexRewardIds.filter((id) => typeof id === "string"))].slice(0, 100) : [], bestCompanionTeamPower: int(account.companionPhase2Profile?.bestCompanionTeamPower) || void 0, highestCompanionTrialFloor: int(account.companionPhase2Profile?.highestCompanionTrialFloor) || void 0 },
     companionOverflow: typeof account.companionOverflow?.weekKey === "string" ? { weekKey: account.companionOverflow.weekKey, essenceConvertedThisWeek: int(account.companionOverflow.essenceConvertedThisWeek) } : void 0
   };
 }
@@ -43408,24 +43408,24 @@ function legacyEquippedCombatCompanionId(character) {
 function sanitizeCombatCompanionState(state) {
   const migrated = migrateLegacyCombatCompanionAccount(state), owned = uniqueKnown(migrated.unlockedCombatCompanionIds);
   const progress = {};
-  for (const id2 of owned) {
-    const def = combatCompanionDef(id2);
-    progress[id2] = normalizeProgress(def, migrated.combatCompanionProgress[id2], legacyOwnedCompanionProgress());
+  for (const id of owned) {
+    const def = combatCompanionDef(id);
+    progress[id] = normalizeProgress(def, migrated.combatCompanionProgress[id], legacyOwnedCompanionProgress());
   }
   const cleanCharacter = (character) => {
     if (!character) return character;
-    const id2 = legacyEquippedCombatCompanionId(character), def = id2 ? combatCompanionDef(id2) : void 0;
-    const valid = !!id2 && !!def && owned.includes(id2);
-    return { ...character, equippedCombatCompanionId: valid ? id2 : void 0 };
+    const id = legacyEquippedCombatCompanionId(character), def = id ? combatCompanionDef(id) : void 0;
+    const valid = !!id && !!def && owned.includes(id);
+    return { ...character, equippedCombatCompanionId: valid ? id : void 0 };
   };
   const housing = normalizeCompanionHousingTiers(state.account.companionHousingTiers);
   if (state.account.companionHousingMigratedV1 !== true) {
-    for (const [id2, earned] of Object.entries(progress)) housing[id2] = Math.max(housing[id2] ?? 0, companionHousingEarnedTier(earned.level));
+    for (const [id, earned] of Object.entries(progress)) housing[id] = Math.max(housing[id] ?? 0, companionHousingEarnedTier(earned.level));
   }
   return { ...state, character: cleanCharacter(state.character), otherCharacters: (state.otherCharacters ?? []).map((entry2) => ({ ...entry2, character: cleanCharacter(entry2.character) })), account: { ...state.account, ...migrated, unlockedCombatCompanionIds: owned, combatCompanionProgress: progress, companionHousingTiers: housing, companionHousingMigratedV1: true } };
 }
-function progressFor(state, id2) {
-  const progress = state.account.combatCompanionProgress?.[id2];
+function progressFor(state, id) {
+  const progress = state.account.combatCompanionProgress?.[id];
   if (!progress) throw new Error("Combat companion is not owned.");
   return progress;
 }
@@ -43446,11 +43446,11 @@ function companionAbilityValue(def, progress) {
   return Math.min(scaling.maxValue ?? Number.POSITIVE_INFINITY, value);
 }
 function companionCombatContribution(state) {
-  const clean2 = sanitizeCombatCompanionState(state), id2 = clean2.character?.equippedCombatCompanionId;
-  if (!id2) return { outputMultiplier: 1, incomingDamageMultiplier: 1, recoveryMultiplier: 1, directHealingPctPerHour: 0, contributionPct: 0 };
-  if (clean2.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id2) || (clean2.account.companionAssignments ?? []).some((a) => a.status !== "claimed" && a.status !== "cancelled" && a.companionIds.includes(id2))) return { outputMultiplier: 1, incomingDamageMultiplier: 1, recoveryMultiplier: 1, directHealingPctPerHour: 0, contributionPct: 0 };
-  const def = combatCompanionDef(id2), p = progressFor(clean2, id2), rarity = COMPANION_RARITY_CONFIG[def.rarity];
-  const investment = 0.55 + 0.35 * (p.level / rarity.maxLevel) + 0.1 * (p.bondLevel / 10), base = 0.07, bondResonance = p.bondLevel >= 6 ? 1.015 : 1, baseContribution = Math.min(0.12, base * rarity.targetPowerMultiplier * investment * bondResonance), contribution = baseContribution * (1 + companionMasteryBonuses(clean2.account.companionMasteryXp).assistPct) * companionHousingStatMultiplier(companionHousingTier(id2, clean2.account.companionHousingTiers));
+  const clean2 = sanitizeCombatCompanionState(state), id = clean2.character?.equippedCombatCompanionId;
+  if (!id) return { outputMultiplier: 1, incomingDamageMultiplier: 1, recoveryMultiplier: 1, directHealingPctPerHour: 0, contributionPct: 0 };
+  if (clean2.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id) || (clean2.account.companionAssignments ?? []).some((a) => a.status !== "claimed" && a.status !== "cancelled" && a.companionIds.includes(id))) return { outputMultiplier: 1, incomingDamageMultiplier: 1, recoveryMultiplier: 1, directHealingPctPerHour: 0, contributionPct: 0 };
+  const def = combatCompanionDef(id), p = progressFor(clean2, id), rarity = COMPANION_RARITY_CONFIG[def.rarity];
+  const investment = 0.55 + 0.35 * (p.level / rarity.maxLevel) + 0.1 * (p.bondLevel / 10), base = 0.07, bondResonance = p.bondLevel >= 6 ? 1.015 : 1, baseContribution = Math.min(0.12, base * rarity.targetPowerMultiplier * investment * bondResonance), contribution = baseContribution * (1 + companionMasteryBonuses(clean2.account.companionMasteryXp).assistPct) * companionHousingStatMultiplier(companionHousingTier(id, clean2.account.companionHousingTiers));
   const effects = [def.activeAbility.effect.kind, def.passiveAbility.kind, ...p.bondTraitUnlocked ? [def.bondTrait.effect.kind] : []];
   const has3 = (...kinds) => effects.some((kind) => kinds.includes(kind));
   const restorative = has3("heal");
@@ -43620,7 +43620,7 @@ var FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS = 240 * 3600;
 
 // ../apps/mobile/src/content/veilbreak-event.ts
 function veilbreakCompanionMilestones(_classId) {
-  return ["EVT_UNIT_008", "EVT_UNIT_007"].map((id2) => EVENT_COMPANIONS.find((companion) => companion.id === id2)).map((companion, index) => ({ points: index === 0 ? 16e3 : 2e4, reward: { kind: "companion", id: companion.id, name: companion.name, rarity: "epic" } }));
+  return ["EVT_UNIT_008", "EVT_UNIT_007"].map((id) => EVENT_COMPANIONS.find((companion) => companion.id === id)).map((companion, index) => ({ points: index === 0 ? 16e3 : 2e4, reward: { kind: "companion", id: companion.id, name: companion.name, rarity: "epic" } }));
 }
 var gifts = [
   { day: 1, rewardCurrency: 100, rewardPrestige: 0 },
@@ -44489,8 +44489,8 @@ var CombatRng = class {
 var ACTION_STREAM_RNG_QA_V1 = "action-stream-qa-v1";
 var ACTION_STREAM_RNG_QA_V2 = "action-stream-qa-v2-full-range";
 var ActionStreamRngReview = class {
-  constructor(seed, policy2 = ACTION_STREAM_RNG_QA_V1) {
-    this.policy = policy2;
+  constructor(seed, policy = ACTION_STREAM_RNG_QA_V1) {
+    this.policy = policy;
     this.key = utf8(seed);
   }
   policy;
@@ -44507,237 +44507,177 @@ var ActionStreamRngReview = class {
   }
 };
 
-// src/server/combat/enemy-v2-status-rules.ts
-var ENEMY_V2_MAX_DOT_STACKS_PER_SOURCE = 3;
-var ENEMY_V2_MAX_SHIELD_RATIO = 0.1;
-function applyEnemyV2Periodic(existing, next) {
-  const cappedDot = next.kind === "dot" && (next.tag === "bleed" || next.tag === "poison");
-  const cappedHot = next.kind === "hot" && next.tag === "regeneration";
-  if (!cappedDot && !cappedHot)
-    return { entries: [...existing, next], refreshed: false, activeStacks: 1 };
-  const matches = existing.map((entry2, index) => ({ entry: entry2, index })).filter(({ entry: entry2 }) => entry2.sourceId === next.sourceId && entry2.tag === next.tag && entry2.kind === next.kind);
-  const cap2 = cappedHot ? 1 : ENEMY_V2_MAX_DOT_STACKS_PER_SOURCE;
-  if (matches.length < cap2) return {
-    entries: [...existing, next],
-    refreshed: false,
-    activeStacks: matches.length + 1
-  };
-  const oldest = matches.reduce((first, candidate) => candidate.entry.expiresAt < first.entry.expiresAt || candidate.entry.expiresAt === first.entry.expiresAt && candidate.index < first.index ? candidate : first);
-  const entries = [...existing];
-  entries[oldest.index] = next;
-  return { entries, refreshed: true, activeStacks: cap2 };
+// live-edge-v2-disabled:./enemy-v2-status-rules
+function applyEnemyV2Periodic() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
 }
-function applyEnemyV2Modifier(existing, next) {
-  const index = existing.findIndex((entry2) => entry2.sourceId === next.sourceId && entry2.tag === next.tag && entry2.kind === next.kind);
-  if (index < 0) return { entries: [...existing, next], refreshed: false, activeStacks: 1 };
-  const entries = [...existing];
-  entries[index] = next;
-  return { entries, refreshed: true, activeStacks: 1 };
+function applyEnemyV2Modifier() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
 }
-function enemyV2AllowedShieldAmount(maxHp, currentShield, requested) {
-  if (!Number.isFinite(maxHp) || maxHp <= 0 || !Number.isFinite(currentShield) || !Number.isFinite(requested)) return 0;
-  const cap2 = Math.max(0, maxHp) * ENEMY_V2_MAX_SHIELD_RATIO;
-  return Math.max(0, Math.min(requested, cap2 - Math.max(0, currentShield)));
+function enemyV2AllowedShieldAmount() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
 }
 
-// src/server/combat/v2/enemy-engine-authority.ts
-var issued = /* @__PURE__ */ new WeakMap();
-function invalid(suffix) {
-  throw Error("combat_v2_enemy_authority_" + suffix);
-}
-var utf82 = (value) => {
-  const bytes = [];
-  for (const character of value) {
-    let n = character.codePointAt(0);
-    if (n >= 55296 && n <= 57343) n = 65533;
-    if (n < 128) bytes.push(n);
-    else if (n < 2048) bytes.push(192 | n >> 6, 128 | n & 63);
-    else if (n < 65536) bytes.push(224 | n >> 12, 128 | n >> 6 & 63, 128 | n & 63);
-    else bytes.push(240 | n >> 18, 128 | n >> 12 & 63, 128 | n >> 6 & 63, 128 | n & 63);
-  }
-  return new Uint8Array(bytes);
-};
-function enemyV2SnapshotDigest(value) {
-  const visited = /* @__PURE__ */ new WeakSet();
-  const canonical2 = (entry2, depth) => {
-    if (depth > 24) invalid("invalid_combat_input");
-    if (entry2 === null || typeof entry2 === "string" || typeof entry2 === "boolean") return entry2;
-    if (typeof entry2 === "number") {
-      if (!Number.isFinite(entry2)) invalid("nonfinite_combat_input");
-      return entry2;
-    }
-    if (Array.isArray(entry2)) {
-      if (visited.has(entry2) || entry2.length > 1024) invalid("invalid_combat_input");
-      visited.add(entry2);
-      const result = entry2.map((child) => {
-        if (child === void 0) invalid("invalid_combat_input");
-        return canonical2(child, depth + 1);
-      });
-      visited.delete(entry2);
-      return result;
-    }
-    if (entry2 && typeof entry2 === "object") {
-      if (visited.has(entry2) || Object.keys(entry2).length > 256 || Object.getPrototypeOf(entry2) !== Object.prototype && Object.getPrototypeOf(entry2) !== null)
-        invalid("invalid_combat_input");
-      visited.add(entry2);
-      const result = {};
-      for (const key of Object.keys(entry2).sort()) {
-        if (key === "__proto__" || key === "prototype" || key === "constructor") invalid("invalid_combat_input");
-        const child = entry2[key];
-        if (child !== void 0) result[key] = canonical2(child, depth + 1);
-      }
-      visited.delete(entry2);
-      return result;
-    }
-    invalid("invalid_combat_input");
-  };
-  const serialized = JSON.stringify(canonical2(value, 0));
-  if (!serialized || serialized.length > 1e6) invalid("invalid_combat_input");
-  return bytesToHex(sha2562(utf82(serialized)));
-}
-var fingerprint = (input) => enemyV2SnapshotDigest(input);
+// live-edge-v2-disabled:./v2/enemy-engine-authority
 function authorizeEnemyV2EngineExecution(input, authority) {
-  if (authority === void 0) return false;
-  if (!authority || typeof authority !== "object" || !issued.has(authority))
-    invalid("token_not_server_issued");
-  const saved = issued.get(authority);
-  if (input.seed !== saved.seed || input.players.length !== saved.playerIds.length || input.enemies.length !== saved.enemyIds.length || input.players.some((p, i) => p.id !== saved.playerIds[i]) || input.enemies.some((e, i) => e.id !== saved.enemyIds[i]) || fingerprint(input) !== saved.inputDigest)
-    invalid("scope_does_not_match_combat_input");
-  if (!saved.allowPersistedState && input.initialPlayerState && Object.keys(input.initialPlayerState).length > 0 || input.enemyDamageProfile !== void 0 || input.players.some((p) => p.team !== "players" || !p.combatV2 || p.combatV2.version !== 2) || input.enemies.some((e) => e.team !== "enemies" || Boolean(e.boss) !== saved.bossIds.includes(e.id)))
-    invalid("nonfresh_or_nonv2_encounter");
-  return true;
+  if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2))
+    throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return false;
 }
 
-// src/server/combat/v2/skill-catalog.ts
-var CLASS_NAMES_V2 = {
-  IRONWARDEN: "Ironwarden",
-  BASTION: "Bastion",
-  DREADGUARD: "Dreadguard",
-  WAYFINDER: "Wayfinder",
-  RAVAGER: "Ravager",
-  HEXWEAVER: "Hexweaver",
-  KNIFE_DANCER: "Knife Dancer",
-  DAWNKEEPER: "Dawnkeeper",
-  STONECALLER: "Stonecaller"
-};
-var SKILL_CONCEPT_IDENTITY_V2 = { "Ironwarden": { "s": [["Sentinel", "Oathkeeper"], ["Warlord", "Runic Retribution"]], "a": [["Rune Challenge", 9, ["Vow of Steel", "Provocation", "War Cry"]], ["Oathwall", 12, ["Stone Oath", "Shared Oath", "Reflective Oath"]], ["Rune Bash", 7, ["Silencing Rune", "Breaker Rune", "Guarding Rune"]], ["Iron Riposte", 8, ["Unbroken", "Punisher", "Rallying"]], ["Shieldline", 14, ["Hold Fast", "Battle Line", "Bastion Link"]], ["Runic Judgment", 11, ["Execution Seal", "Defiant Seal", "Binding Seal"]]], "p": [["Iron Skin", "Steady Guard", "Last Bastion"], ["Firm Challenge", "Shared Resolve", "Stand Together"], ["Tempered Edge", "Rune Sparks", "Vengeful Rhythm"]] }, "Bastion": { "s": [["Fortress", "Immovable"], ["Guardian", "Sheltering Wall"]], "a": [["Bastion Challenge", 9, ["Anchor", "Defender", "Iron Threat"]], ["Layered Fortress", 12, ["Granite", "Shelter", "Reinforced"]], ["Fortress Rebuff", 8, ["Heavy Rebuff", "Sentry Rebuff", "Crushing Rebuff"]], ["Stone Brace", 10, ["Enduring Brace", "Shared Brace", "Iron Counter"]], ["Bulwark Pulse", 15, ["Deep Foundation", "Wide Rampart", "Renewing Stone"]], ["Citadel Slam", 11, ["Quake", "Unyielding", "Siegebreak"]]], "p": [["Stonehide", "Thick Walls", "Immovability"], ["Cover Line", "Safe Passage", "Last Refuge"], ["Heavy Presence", "Seismic Guard", "Unbroken Line"]] }, "Dreadguard": { "s": [["Bloodbound", "Blood Oath"], ["Harbinger", "Dread Dominion"]], "a": [["Dread Challenge", 9, ["Grim Call", "Blood Call", "Terror Call"]], ["Grim Resolve", 8, ["Sanguine", "Defiance", "Cruel Recovery"]], ["Binding Chain", 7, ["Severing Chain", "Barbed Chain", "Iron Chain"]], ["Soul Rend", 9, ["Blood Rend", "Terror Rend", "Savage Rend"]], ["Dark Mantle", 14, ["Graveguard", "Oppressive", "Bloodveil"]], ["Harbinger Strike", 12, ["Execution Chain", "Unnerving", "Reaper Guard"]]], "p": [["Blood Iron", "Pain Dividend", "Scar Pact"], ["Dark Presence", "Deep Terror", "Oppressive Gaze"], ["Cursed Chain", "Predator", "Unbroken Will"]] }, "Wayfinder": { "s": [["Deadeye", "Perfect Aim"], ["Pathfinder", "Unbroken Trail"]], "a": [["Perfect Quarry", 7, ["Sniper", "Reliable", "Hunting Party"]], ["Windshot", 5, ["Gale", "Piercing", "Swift"]], ["Hunter Mark", 10, ["Weak Point", "Trapper", "Coordinated"]], ["Twin Arrows", 8, ["Volley", "Twin Fang", "Defensive Fire"]], ["Snare Shot", 11, ["Binding", "Predator", "Escape"]], ["Heartseeker", 14, ["Execution", "Hawkeye", "Steady Hand"]]], "p": [["Eagle Eye", "Deadly Window", "True Shot"], ["Quick Nock", "Relentless Arrows", "Unbroken Pace"], ["Lightfoot", "Trail Sense", "Second Wind"]] }, "Ravager": { "s": [["Executioner", "Final Verdict"], ["Berserker", "Unbound Fury"]], "a": [["Crush Guard", 7, ["Shatter", "Maul", "Rallybreak"]], ["Titan Swing", 5, ["Brutal", "Wild", "Guarded"]], ["Bloodrush", 10, ["Reckless", "Measured", "Predatory"]], ["Sunder Blow", 8, ["Armor Break", "Bonebreak", "Seismic"]], ["Overpower", 12, ["Finisher", "Warpath", "Skullguard"]], ["War Cry", 16, ["Slaughter", "Iron Will", "Shared Roar"]]], "p": [["Heavy Hands", "Weak Point", "Merciless"], ["Adrenaline", "Relentless", "Unchained"], ["Scarred", "Steel Nerves", "Kill Sustain"]] }, "Hexweaver": { "s": [["Cursebinder", "Endless Weave"], ["Voidcaller", "Void Surge"]], "a": [["Black Thread", 7, ["Wither", "Rupture", "Deep Hex"]], ["Null Script", 8, ["Silence Script", "Erase Script", "Siphon Script"]], ["Curse of Frailty", 12, ["Withering", "Exposed", "Safeguard"]], ["Arcane Needle", 5, ["Forked", "Focused", "Lingering"]], ["Hex Detonation", 11, ["Voidburst", "Soul Rend", "Corruption"]], ["Veil of Ash", 15, ["Twilight", "Cinder Veil", "Spell Echo"]]], "p": [["Deep Ink", "Long Curse", "Unravel"], ["Spell Force", "Thread Focus", "Void Memory"], ["Shadow Ward", "Arcane Footing", "Calm Mind"]] }, "Knife Dancer": { "s": [["Bladedancer", "Scarlet Crescendo"], ["Shadowblade", "Silent Answer"]], "a": [["Scarlet Loop", 5, ["Flurry", "Red Edge", "Shadow Arc"]], ["Feintstep", 4, ["Ghoststep", "Lunge", "Counterstep"]], ["Blade Flurry", 8, ["Rapid", "Precise", "Shadow"]], ["Twin Fang", 7, ["Venom", "Finisher", "Safe Cut"]], ["Shadow Veil", 14, ["Untouchable", "Assassin", "Smoke Screen"]], ["Final Dance", 12, ["Blood Waltz", "Perfect Finale", "Flow State"]]], "p": [["Quick Steel", "Chain Keeper", "Endless Dance"], ["Fine Edge", "Critical Tempo", "Perfect Point"], ["Light Steps", "Countercraft", "Exit Wound"]] }, "Dawnkeeper": { "s": [["Lightbringer", "Dawn Renewal"], ["Sunwarden", "Solar Covenant"]], "a": [["Dawn Mend", 5, ["Mercy", "Steady Dawn", "Battle Dawn"]], ["Sunthread", 9, ["Golden Thread", "Shared Thread", "Vital Thread"]], ["Sun Smite", 6, ["Searing", "Merciful", "Dazzling"]], ["Beacon of Hope", 13, ["Bastion Sun", "Shared Light", "Renewal"]], ["Purifying Light", 14, ["Cleanse", "Restoration", "Shielded Purity"]], ["Solar Hymn", 17, ["Sanctuary", "War Hymn", "Enduring Hymn"]]], "p": [["Gentle Hands", "Healing Flow", "Last Light"], ["Blessed Shield", "Safe Dawn", "Grace"], ["Burning Hope", "Inspiring Light", "Chorus"]] }, "Stonecaller": { "s": [["Earthwarden", "Living Mountain"], ["Runeshaper", "Ritual Surge"]], "a": [["Resonant Armor", 7, ["Granite", "Conduit", "Electric"]], ["River Stone", 7, ["Spring", "Cleansing Stream", "Mender"]], ["Thunder Totem", 7, ["Storm Drum", "Runic Totem", "Earth Totem"]], ["Earthen Grasp", 10, ["Quake", "Stormbind", "Safeguard"]], ["Seismic Shelter", 14, ["Deep Roots", "Wide Roots", "Living Stone"]], ["Resonance Burst", 16, ["Earth Song", "Storm Song", "River Song"]]], "p": [["Stone Bond", "Earthskin", "Deep Shelter"], ["Clear Tone", "Echo Flow", "Harmonic Circle"], ["Storm Spark", "Static Rhythm", "Thundermark"]] } };
-var idPartV2 = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-var specializationIdV2 = (classId, name) => "v2:spec:" + idPartV2(classId) + ":" + idPartV2(name);
-var skillIdV2 = (classId, name) => "v2:skill:" + idPartV2(classId) + ":" + idPartV2(name);
-var variantIdV2 = (classId, skill2, variant) => skillIdV2(classId, skill2) + ":" + idPartV2(variant);
-var passiveIdV2 = (classId, node) => "v2:passive:" + idPartV2(classId) + ":" + idPartV2(node);
-var capstoneIdV2 = (classId, name) => "v2:capstone:" + idPartV2(classId) + ":" + idPartV2(name);
-var SKILL_IDENTITIES_V2 = Object.entries(CLASS_NAMES_V2).flatMap(([classId, name]) => {
-  const c = SKILL_CONCEPT_IDENTITY_V2[name];
-  return c.a.map(([skillName, seconds, variants]) => ({
-    id: skillIdV2(classId, skillName),
-    classId,
-    name: skillName,
-    cooldownMs: seconds * 1e3,
-    variants: variants.map((variant) => ({ id: variantIdV2(classId, skillName, variant), name: variant }))
-  }));
-});
-var SPECIALIZATIONS_V2 = Object.entries(CLASS_NAMES_V2).flatMap(
-  ([classId, name]) => SKILL_CONCEPT_IDENTITY_V2[name].s.map(([spec, capstone]) => ({
-    id: specializationIdV2(classId, spec),
-    classId,
-    capstoneId: capstoneIdV2(classId, capstone)
-  }))
-);
-var SKILLS_V2 = SKILL_IDENTITIES_V2.map((s2) => {
-  const index = SKILL_CONCEPT_IDENTITY_V2[CLASS_NAMES_V2[s2.classId]].a.findIndex((a) => a[0] === s2.name);
-  const unlockLevel = [1, 1, 10, 20, 30, 40][index];
-  return { id: s2.id, classId: s2.classId, unlockLevel, defaultVariantId: s2.variants[0].id, variantIds: s2.variants.map((v) => v.id) };
-});
-var PASSIVES_V2 = Object.entries(CLASS_NAMES_V2).flatMap(([classId, name]) => {
-  const branches = SKILL_CONCEPT_IDENTITY_V2[name].p;
-  return branches.flatMap((nodes) => nodes.map((node, i) => ({
-    id: passiveIdV2(classId, node),
-    classId,
-    unlockLevel: [10, 20, 30][i],
-    maxRank: 3,
-    ...i > 0 ? { prerequisite: { id: passiveIdV2(classId, nodes[i - 1]), rank: i === 2 ? 2 : 1 } } : {}
-  })));
-});
+// live-edge-v2-disabled:./v2/equipment-trait-engine-authority
+function legacyEquipmentAuthorityDenied(input, authority) {
+  if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return /* @__PURE__ */ new Map();
+}
 
-// src/server/combat/v2/build-contract.ts
-var CLASS_ROLES_V2 = {
-  IRONWARDEN: "tank",
-  BASTION: "tank",
-  DREADGUARD: "tank",
-  WAYFINDER: "damage",
-  RAVAGER: "damage",
-  HEXWEAVER: "damage",
-  KNIFE_DANCER: "damage",
-  DAWNKEEPER: "support",
-  STONECALLER: "support"
+// live-edge-v2-disabled:./v2/party-sync-authority
+function authorizePartySyncV2(input, authority) {
+  if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return /* @__PURE__ */ new Map();
+}
+
+// live-edge-v2-disabled:./v2/tactical-ai
+var CRITICAL_SUPPORT_HP_V2 = 0.3;
+function supportV2(actor) {
+  if (actor?.combatV2) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return false;
+}
+function tankV2(actor) {
+  if (actor?.combatV2) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return false;
+}
+function damageV2(actor) {
+  if (actor?.combatV2) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return false;
+}
+function emergencySupportRankV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function supportTargetsV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function incomingBossPressureV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function predictiveShieldTargetsV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function ordinaryHealSufficientV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function tankProtectionDecisionV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function damageTacticsV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function pureSingleHealV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function coordinatedHealV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function redundantPureShieldV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function sequenceDamageActionV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// live-edge-v2-disabled:./v2/equipment-trait-engine-runtime
+var LegacyEquipmentRuntimeDenied = class {
+  constructor() {
+    throw Error("combat_v2_not_available_in_live_edge_bundle");
+  }
 };
 
-// src/server/combat/v2/party-synchronization.ts
-var pair = (id2, name, a, b, ...bonuses) => ({ id: id2, name, classes: [a, b], bonuses });
-var CATALOG = [
-  pair("radiant_covenant", "Radiant Covenant", "BASTION", "DAWNKEEPER", ["healing_received_pct", 500], ["shield_strength_pct", 400], ["damage_reduction_pct", 300]),
-  pair("umbral_covenant", "Umbral Covenant", "DREADGUARD", "HEXWEAVER", ["dot_strength_pct", 500], ["lifesteal_strength_pct", 400], ["damage_vs_debuffed_pct", 300]),
-  pair("runebound_pact", "Runebound Pact", "IRONWARDEN", "STONECALLER", ["armor_pct", 500], ["ward_strength_pct", 500], ["shield_strength_pct", 300]),
-  pair("predators_instinct", "Predator's Instinct", "WAYFINDER", "KNIFE_DANCER", ["crit_chance_pp", 200], ["crit_damage_pct", 500], ["accuracy_pct", 300]),
-  pair("bloodbound_fury", "Bloodbound Fury", "DREADGUARD", "RAVAGER", ["physical_damage_pct", 300], ["execute_damage_pct", 500], ["lifesteal_strength_pct", 300]),
-  pair("mystic_harmony", "Mystic Harmony", "DAWNKEEPER", "STONECALLER", ["healing_done_pct", 500], ["resource_generation_pct", 1e3], ["harmful_effect_resist_pct", 500]),
-  pair("steel_vanguard", "Steel Vanguard", "IRONWARDEN", "RAVAGER", ["armor_penetration_pct", 400], ["physical_damage_pct", 300]),
-  pair("guardians_vigil", "Guardian's Vigil", "IRONWARDEN", "WAYFINDER", ["accuracy_pct", 400], ["damage_reduction_pct", 300]),
-  pair("sacred_bulwark", "Sacred Bulwark", "IRONWARDEN", "DAWNKEEPER", ["armor_pct", 400], ["healing_received_pct", 400]),
-  pair("unbroken_fortress", "Unbroken Fortress", "BASTION", "STONECALLER", ["shield_strength_pct", 500], ["damage_reduction_pct", 300]),
-  pair("divine_pursuit", "Divine Pursuit", "BASTION", "KNIFE_DANCER", ["haste_pct", 300], ["evasion_rating_pct", 400]),
-  pair("sanctified_hunt", "Sanctified Hunt", "BASTION", "WAYFINDER", ["accuracy_pct", 400], ["damage_vs_shielded_pct", 300]),
-  pair("twilight_accord", "Twilight Accord", "DREADGUARD", "DAWNKEEPER", ["healing_received_pct", 400], ["low_hp_damage_pct", 300]),
-  pair("crimson_veil", "Crimson Veil", "DREADGUARD", "KNIFE_DANCER", ["crit_damage_pct", 500], ["lifesteal_strength_pct", 300]),
-  pair("marked_for_death", "Marked for Death", "WAYFINDER", "HEXWEAVER", ["damage_vs_debuffed_pct", 400], ["accuracy_pct", 300]),
-  pair("shattering_force", "Shattering Force", "RAVAGER", "STONECALLER", ["armor_penetration_pct", 500], ["interrupt_recovery_pct", 300]),
-  pair("ruinous_assault", "Ruinous Assault", "RAVAGER", "HEXWEAVER", ["penetration_pct", 400], ["damage_vs_debuffed_pct", 300]),
-  pair("phantom_curse", "Phantom Curse", "HEXWEAVER", "KNIFE_DANCER", ["dot_strength_pct", 400], ["haste_pct", 300])
-];
-
-// src/server/combat/v2/party-dungeon-persistence-review.ts
-var reverseClass = new Map(
-  Object.entries(CLASS_NAMES_V2).flatMap(([id2, name]) => [
-    [id2, id2],
-    [name.toUpperCase().replace(/ /g, "_"), id2]
-  ])
-);
-
-// src/server/combat/v2/equipment-trait-engine-authority.ts
-var EXECUTABLE_EQUIPMENT_TRAITS_V2 = [
-  "thornbound_riposte",
-  "sword_dance",
-  "echoing_strike",
-  "mending_echo",
-  "restorative_bloom"
-];
-var scoped = /* @__PURE__ */ new WeakMap();
-function fail(why) {
-  throw Error("combat_v2_equipment_trait_" + why);
-}
-var allowed = new Set(EXECUTABLE_EQUIPMENT_TRAITS_V2);
-function authorizeEquipmentV2TraitEngine(input, authority) {
-  if (authority === void 0) return /* @__PURE__ */ new Map();
-  if (!authority || typeof authority !== "object" || !scoped.has(authority))
-    fail("not_server_issued");
-  const scope = scoped.get(authority);
-  if (scope.inputSeed !== input.seed || scope.inputDigest !== enemyV2SnapshotDigest(input) || !scope.allowPersistedState && input.initialPlayerState && Object.keys(input.initialPlayerState).length > 0 || input.enemyDamageProfile !== void 0 || input.players.length !== scope.actors.length || input.players.some((p) => p.team !== "players" || p.combatV2?.version !== 2 || !scope.actors.some((actor) => actor.actorId === p.id)))
-    fail("not_matching_compiled_encounter");
-  return new Map(scope.actors.map((source) => [source.actorId, source]));
+// live-edge-v2-disabled:legacy-blocked-hit-review
+function authorizeEq2PrivateHitQaV22(input, authority) {
+  if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return void 0;
 }
 
-// src/server/combat/v2/party-sync-authority.ts
-var issued2 = /* @__PURE__ */ new WeakMap();
-function reject(s2) {
-  throw Error("party_sync_authority_" + s2);
+// live-edge-v2-disabled:./v2/effect-gem-private-damage-authority
+function authorizePrivateDamageGemReviewV2(input, authority) {
+  if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return void 0;
 }
-function authorizePartySyncV2(input, token) {
-  if (token === void 0) return /* @__PURE__ */ new Map();
-  const saved = issued2.get(token);
-  if (!saved) return reject("not_issued");
-  if (enemyV2SnapshotDigest(input) !== saved.digest) return reject("input_mismatch");
-  return new Map(saved.actorIds.map((id2) => [id2, saved.totals]));
+
+// live-edge-v2-disabled:./v2/solo-potion-review
+function soloPotionReviewPlanV2(input, authority, solo) {
+  if (authority !== void 0 || solo) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return void 0;
+}
+
+// live-edge-v2-disabled:legacy-blocked-choice-review
+function authorizeChoiceEngineV2(input, authority) {
+  if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return /* @__PURE__ */ new Map();
+}
+function choiceDamageMultiplierV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// live-edge-v2-disabled:legacy-blocked-reward-review
+function authorizeDungeonRewardEngineV2(input, authority) {
+  if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return void 0;
+}
+
+// live-edge-v2-disabled:./v2/resource-runtime
+var blocked = () => {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+};
+function initCombatResourceV2(def) {
+  if (def.combatV2) blocked();
+  return void 0;
+}
+function awardCombatResourceV2(state) {
+  if (state.combatV2) blocked();
+  return void 0;
+}
+function spendCombatResourceV2(state, ability3) {
+  if (state.combatV2) blocked();
+  return { ability: ability3 };
+}
+function consumeQueuedCombatBonusV2(state, ability3) {
+  if (state.combatV2) blocked();
+  return ability3;
+}
+
+// live-edge-v2-disabled:./v2/capstone-runtime
+function triggerCapstoneV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// live-edge-v2-disabled:./v2/reactive-passive-runtime
+var blocked2 = () => {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+};
+function triggerReactivePassiveV2() {
+  blocked2();
+}
+function defensiveReactiveTriggerV2() {
+  blocked2();
+}
+function outgoingReactiveMultiplierV2() {
+  blocked2();
+}
+function incomingReactiveMultiplierV2() {
+  blocked2();
+}
+function reactiveDamageFlatReductionV2() {
+  blocked2();
+}
+function reactiveHasteV2() {
+  blocked2();
+}
+function reactiveHealingMultiplierV2() {
+  blocked2();
+}
+function reactiveShieldMultiplierV2() {
+  blocked2();
 }
 
 // src/server/combat/combat-state-query.ts
@@ -44847,8544 +44787,6 @@ function memoizeCombatQuery(query) {
     cache.set(key, value);
     return value;
   };
-}
-
-// src/server/combat/v2/tactical-ai.ts
-var CRITICAL_SUPPORT_HP_V2 = 0.3;
-var supportV2 = (actor) => Boolean(actor.combatV2 && actor.definition.team === "players" && actor.definition.role === "support");
-var supportAbilityV2 = (actor, a) => supportV2(actor) && a.id.includes(":v2:");
-var allyRuleV2 = (rule) => rule === "self" || rule === "lowest_hp_ally" || rule === "lowest_hp_ally_with_dot" || rule === "two_lowest_hp_allies" || rule === "all_allies" || rule === "threatened_ally";
-function criticalSupportTargetsV2(rule, actor, allies, foes, kind) {
-  if (!allyRuleV2(rule)) return [];
-  let candidates = living(allies);
-  if (rule === "self") candidates = candidates.filter((a) => a === actor);
-  if (rule === "lowest_hp_ally_with_dot") {
-    const affected = candidates.filter((a) => a.periodic.some((p) => p.kind === "dot") || a.modifiers.some((m) => m.kind === "debuff"));
-    if (affected.length) candidates = affected;
-  }
-  const sorted = candidates.sort((a, b) => hpPct(a) - hpPct(b) || a.definition.id.localeCompare(b.definition.id));
-  if (rule === "lowest_hp_ally" || rule === "lowest_hp_ally_with_dot") candidates = sorted.slice(0, 1);
-  else if (rule === "two_lowest_hp_allies") candidates = sorted.slice(0, 2);
-  else candidates = sorted;
-  const critical = candidates.filter((a) => hpPct(a) < CRITICAL_SUPPORT_HP_V2 && (kind === "heal" || a.shield <= 0));
-  if (rule === "threatened_ally") {
-    const threatened = threatenedAlly(allies, foes);
-    return threatened && critical.includes(threatened) ? [threatened] : critical.slice(0, 1);
-  }
-  return critical;
-}
-function emergencySupportRankV2(a, actor, allies, foes) {
-  if (!supportAbilityV2(actor, a) || !allyRuleV2(a.target)) return 0;
-  let rank = 0;
-  for (const fx of a.effects) {
-    if (fx.kind !== "heal" && fx.kind !== "shield") continue;
-    if ((fx.coeff ?? 0) <= 0 && (fx.flat ?? 0) <= 0) continue;
-    if (criticalSupportTargetsV2(fx.target ?? a.target, actor, allies, foes, fx.kind).length)
-      rank = Math.max(rank, fx.kind === "heal" ? 2 : 1);
-  }
-  return rank;
-}
-function supportTargetsV2(rule, actor, allies, foes, rng, label, a, fx) {
-  if (supportAbilityV2(actor, a) && (rule === "threatened_ally" || rule === "lowest_hp_ally" || rule === "lowest_hp_ally_with_dot")) {
-    const effects = fx ? [fx] : a.effects.filter((e) => (e.target ?? a.target) === rule);
-    const kind = effects.some((e) => e.kind === "heal") ? "heal" : effects.some((e) => e.kind === "shield") ? "shield" : void 0;
-    if (kind) {
-      const urgent = criticalSupportTargetsV2(rule, actor, allies, foes, kind);
-      if (urgent.length) return urgent;
-    }
-  }
-  return targetsFor(rule, actor, allies, foes, rng, label);
-}
-var SUPPORT_FORECAST_WINDOW_MS_V2 = 1500;
-function incomingBossPressureV2(now, allies, foes, mitigationConstant) {
-  const live = living(allies);
-  const totals = /* @__PURE__ */ new Map();
-  for (const boss4 of foes) {
-    const cast = boss4.casting;
-    if (!boss4.alive || !boss4.definition.boss || !cast || cast.completesAt < now || cast.completesAt - now > SUPPORT_FORECAST_WINDOW_MS_V2) continue;
-    const ability3 = boss4.definition.abilities.find((a) => a.id === cast.abilityId);
-    const anchor = live.find((a) => a.definition.id === cast.targetId);
-    if (!ability3 || !anchor) continue;
-    for (const fx of ability3.effects) {
-      if (fx.kind !== "damage") continue;
-      const rule = fx.target ?? ability3.target;
-      const current = live.find((a) => a.definition.role === "tank") ?? live.reduce((a, b) => (boss4.threat[b.definition.id] ?? 0) > (boss4.threat[a.definition.id] ?? 0) ? b : a, live[0]);
-      const targets = rule === "all_enemies" ? live : rule === "current_target" && current === anchor ? [anchor] : [];
-      for (const target2 of targets) {
-        const mitigation = fx.damageType === "true" ? 0 : defenseMitigation(
-          Math.max(0, target2.definition.stats.defense) * Math.max(0.7, Math.min(1.3, 1 + modifier(target2, "defense_pct", now))),
-          mitigationConstant
-        );
-        const raw2 = (damageAfterMitigation(
-          Math.max(0, boss4.definition.stats.attackPower),
-          fx.coeff ?? 0,
-          mitigation,
-          1
-        ) + (fx.flat ?? 0)) * Math.max(0.1, 1 + modifier(boss4, "damage_done", now)) * Math.max(0.1, 1 + modifier(target2, "damage_taken", now)) * (boss4.definition.alchemyModifiers?.outgoing ?? 1) * (target2.definition.alchemyModifiers?.incoming ?? 1);
-        if (Number.isFinite(raw2) && raw2 > 0) totals.set(target2, (totals.get(target2) ?? 0) + raw2);
-      }
-    }
-  }
-  const net = (target2) => Math.max(0, (totals.get(target2) ?? 0) - target2.shield);
-  return [...totals.keys()].filter((target2) => net(target2) > 0 && (net(target2) >= target2.definition.stats.maxHp * 0.2 || target2.hp >= target2.definition.stats.maxHp * CRITICAL_SUPPORT_HP_V2 && target2.hp - net(target2) < target2.definition.stats.maxHp * CRITICAL_SUPPORT_HP_V2)).sort((a, b) => (a.hp - net(a)) / Math.max(1, a.definition.stats.maxHp) - (b.hp - net(b)) / Math.max(1, b.definition.stats.maxHp) || a.definition.id.localeCompare(b.definition.id));
-}
-function predictiveShieldTargetsV2(a, actor, pressure, allies) {
-  if (!supportAbilityV2(actor, a) || a.castTimeMs !== 0 || !a.effects.some((e) => e.kind === "shield" && !e.target && ((e.coeff ?? 0) > 0 || (e.flat ?? 0) > 0))) return [];
-  if (a.target === "all_allies") return pressure.length ? living(allies) : [];
-  if (a.target === "threatened_ally") return pressure.slice(0, 1);
-  if (a.target === "self") return pressure.includes(actor) ? [actor] : [];
-  return [];
-}
-function ordinaryHealSufficientV2(a, actor, target2, allies, foes, now) {
-  if (!supportAbilityV2(actor, a) || a.target !== "lowest_hp_ally") return false;
-  const direct = a.effects.filter((e) => e.kind === "heal" && (!e.target || e.target === a.target));
-  if (!direct.length || !criticalSupportTargetsV2(a.target, actor, allies, foes, "heal").includes(target2)) return false;
-  const nominal = direct.reduce((n, e) => n + Math.max(0, actor.definition.stats.healingPower * (e.coeff ?? 0) + (e.flat ?? 0)), 0) * Math.max(0, 1 + modifier(target2, "healing_received", now)) * (actor.definition.alchemyModifiers?.healing ?? 1);
-  return Number.isFinite(nominal) && target2.hp + nominal >= target2.definition.stats.maxHp * 0.45;
-}
-var tankV2 = (actor) => Boolean(actor.combatV2 && actor.definition.team === "players" && actor.definition.role === "tank");
-function tankProtectionDecisionV2(actor, ordered, allies, foes, now, mitigationConstant, pressureFor = () => incomingBossPressureV2(now, allies, foes, mitigationConstant)) {
-  if (!tankV2(actor)) return;
-  const pressure = pressureFor();
-  const critical = living(allies).filter((a) => hpPct(a) < CRITICAL_SUPPORT_HP_V2);
-  if (!pressure.length && !critical.length) return;
-  const dangerous = foes.filter((b) => b.alive && b.definition.boss && b.casting && b.casting.completesAt >= now && b.definition.abilities.some((a) => a.id === b.casting.abilityId && a.interruptible) && incomingBossPressureV2(now, allies, [b], mitigationConstant).length > 0).sort((a, b) => a.casting.completesAt - b.casting.completesAt || a.definition.id.localeCompare(b.definition.id));
-  let best;
-  const consider = (ability3, targets, rank, coverage) => {
-    if (!targets.length || coverage <= 0) return;
-    if (!best || rank > best.rank || rank === best.rank && coverage > best.coverage)
-      best = { ability: ability3, targets, rank, coverage };
-  };
-  for (const a of ordered) {
-    if (!a.id.includes(":v2:") || a.castTimeMs !== 0 || (actor.cooldownReadyAt[a.id] ?? 0) > now) continue;
-    const eligible2 = conditionOk(a, actor, allies, foes);
-    if (eligible2 && a.target === "interruptible_casting_enemy" && a.effects.some((e) => e.kind === "interrupt" && (!e.target || e.target === a.target)) && dangerous.length)
-      consider(a, [dangerous[0]], 4, 1);
-    if (!eligible2 && a.aiCondition !== "self_below_50" && a.aiCondition !== "ally_below_80_or_targeted") continue;
-    const effects = a.effects.filter((e) => !e.target || e.target === a.target);
-    const heal2 = effects.some((e) => e.kind === "heal" && ((e.coeff ?? 0) > 0 || (e.flat ?? 0) > 0));
-    const shield = effects.some((e) => e.kind === "shield" && ((e.coeff ?? 0) > 0 || (e.flat ?? 0) > 0));
-    const ward2 = effects.some((e) => e.kind === "buff" && e.tag === "damage_taken" && (e.value ?? 0) < 0 && (e.durationMs ?? 5e3) >= SUPPORT_FORECAST_WINDOW_MS_V2);
-    if (!heal2 && !shield && !ward2) continue;
-    const canProtect = (t) => shield || ward2 && modifier(t, "damage_taken", now) >= 0;
-    const emergency = (t) => critical.includes(t) && (heal2 && eligible2 || shield && t.shield <= 0 || ward2 && modifier(t, "damage_taken", now) >= 0);
-    const predicted = (t) => pressure.includes(t) && canProtect(t);
-    const orderedCritical = [...critical].sort((a2, b) => hpPct(a2) - hpPct(b) || a2.definition.id.localeCompare(b.definition.id));
-    const pool = a.target === "self" ? [actor] : a.target === "all_allies" ? living(allies) : a.target === "threatened_ally" ? [.../* @__PURE__ */ new Set([...orderedCritical, ...pressure])] : [];
-    const urgent = pool.filter(emergency), forecast = pool.filter(predicted);
-    const targets = a.target === "threatened_ally" ? (urgent.length ? urgent : forecast).slice(0, 1) : pool;
-    if (urgent.length) consider(a, targets, heal2 && eligible2 ? 3 : 2, a.target === "threatened_ally" ? 1 : urgent.length);
-    else if (forecast.length) consider(a, targets, 1, a.target === "threatened_ally" ? 1 : forecast.length);
-  }
-  return best;
-}
-var damageV2 = (actor) => Boolean(actor.combatV2 && actor.definition.team === "players" && actor.definition.role === "damage");
-function damageTacticsV2(actor, ordered, allies, foes, now, mitigationConstant) {
-  if (!damageV2(actor)) return;
-  const ready2 = ordered.filter((a) => a.id.includes(":v2:") && a.castTimeMs === 0 && (actor.cooldownReadyAt[a.id] ?? 0) <= now && conditionOk(a, actor, allies, foes));
-  const live = living(foes);
-  if (!ready2.length || !live.length) return;
-  let best;
-  const offer = (ability3, target2, rank, score) => {
-    if (!best || rank > best.rank || rank === best.rank && score > best.coverage)
-      best = { ability: ability3, targets: [target2], rank, coverage: score };
-  };
-  const direct = memoizeCombatQuery((a) => a.effects.filter((e) => e.kind === "damage" && (!e.target || e.target === a.target) && ((e.coeff ?? 0) > 0 || (e.flat ?? 0) > 0)));
-  const current = ready2.filter((a) => a.target === "current_target" && direct(a).length);
-  const strength = memoizeCombatQuery((a) => direct(a).reduce((n, e) => n + Math.max(0, actor.definition.stats.attackPower * (e.coeff ?? 0) + (e.flat ?? 0)), 0));
-  const burst = (a) => a.combatV2?.spend === "all" || Number(a.combatV2?.spend ?? 0) >= 3;
-  const activeVulnerability = (target2) => modifier(target2, "damage_taken", now) > 0;
-  const activeOffense = modifier(actor, "damage_done", now) > 0 || modifier(actor, "crit", now) > 0;
-  const opensVulnerability = (a) => a.effects.some((e) => e.kind === "debuff" && (!e.target || e.target === a.target) && e.tag === "damage_taken" && (e.value ?? 0) > 0 && (e.durationMs ?? 5e3) >= 1e3);
-  const dangerous = live.filter((e) => e.definition.boss && e.casting && e.casting.completesAt >= now && e.definition.abilities.some((a) => a.id === e.casting.abilityId && a.interruptible) && incomingBossPressureV2(now, allies, [e], mitigationConstant).length > 0).sort((a, b) => a.casting.completesAt - b.casting.completesAt || a.definition.id.localeCompare(b.definition.id));
-  if (dangerous.length) {
-    const interrupt = ready2.find((a) => a.target === "interruptible_casting_enemy" && a.effects.some((e) => e.kind === "interrupt" && (!e.target || e.target === a.target)));
-    if (interrupt) return { ability: interrupt, targets: [dangerous[0]], rank: 5, coverage: 1 };
-  }
-  for (const target2 of [...live].sort((a, b) => hpPct(a) - hpPct(b) || a.definition.id.localeCompare(b.definition.id))) {
-    if (!target2.definition.boss && hpPct(target2) < 0.15) {
-      for (const a of current) {
-        if (burst(a)) continue;
-        const nominal = direct(a).reduce((n, e) => n + damageAfterMitigation(
-          actor.definition.stats.attackPower,
-          e.coeff ?? 0,
-          e.damageType === "true" ? 0 : defenseMitigation(target2.definition.stats.defense, mitigationConstant),
-          1
-        ) + (e.flat ?? 0), 0);
-        if (nominal >= target2.hp + target2.shield) offer(a, target2, 4, -strength(a));
-      }
-    }
-    for (const a of current) {
-      const execute = direct(a).some((e) => (e.executeBonus ?? 0) > 0 && hpPct(target2) < (e.executeBelowHpPct ?? 0) || (e.additionalExecuteBonus ?? 0) > 0 && hpPct(target2) < (e.additionalExecuteBelowHpPct ?? 0));
-      if (execute) offer(a, target2, 3, strength(a));
-      if (target2.definition.boss && !activeVulnerability(target2) && opensVulnerability(a) && current.some((other) => other !== a && burst(other) && strength(other) > 0))
-        offer(a, target2, 2, strength(a));
-      if (burst(a) && (activeVulnerability(target2) || activeOffense) && target2.definition.boss)
-        offer(a, target2, 1, strength(a));
-    }
-  }
-  return best;
-}
-function pureSingleHealV2(actor, a) {
-  return supportAbilityV2(actor, a) && a.target === "lowest_hp_ally" && a.effects.length > 0 && a.effects.every((e) => e.kind === "heal" && (!e.target || e.target === a.target)) && a.effects.some((e) => (e.coeff ?? 0) > 0 || (e.flat ?? 0) > 0);
-}
-function pendingNominalHealV2(actor, target2, allies, now) {
-  let total = 0;
-  for (const other of allies) {
-    const cast = other.casting;
-    if (other === actor || !other.alive || !cast || cast.targetId !== target2.definition.id || cast.completesAt < now || cast.completesAt - now > 500) continue;
-    const ability3 = other.definition.abilities.find((a) => a.id === cast.abilityId);
-    if (!ability3 || !pureSingleHealV2(other, ability3)) continue;
-    const nominal = ability3.effects.reduce((n, e) => n + Math.max(0, other.definition.stats.healingPower * (e.coeff ?? 0) + (e.flat ?? 0)), 0) * Math.max(0, 1 + modifier(target2, "healing_received", now)) * (other.definition.alchemyModifiers?.healing ?? 1);
-    if (Number.isFinite(nominal) && nominal > 0) total += nominal;
-  }
-  return total;
-}
-function coordinatedHealV2(actor, a, allies, foes, now, mitigationConstant, pressureFor = () => incomingBossPressureV2(now, allies, foes, mitigationConstant)) {
-  if (!pureSingleHealV2(actor, a)) return;
-  const sorted = living(allies).sort((a2, b) => hpPct(a2) - hpPct(b) || a2.definition.id.localeCompare(b.definition.id));
-  const target2 = sorted[0];
-  if (!target2) return {};
-  const pending = pendingNominalHealV2(actor, target2, allies, now);
-  if (pending <= 0) return { target: target2 };
-  const projected = (target2.hp + pending) / Math.max(1, target2.definition.stats.maxHp);
-  const pressure = pressureFor();
-  if (pressure.includes(target2) || projected < 0.5) return { target: target2 };
-  const alternate = sorted.find((t) => t !== target2 && hpPct(t) < (hpPct(target2) < CRITICAL_SUPPORT_HP_V2 ? CRITICAL_SUPPORT_HP_V2 : 0.5) && !pressure.includes(target2) && (t.hp + pendingNominalHealV2(actor, t, allies, now)) / Math.max(1, t.definition.stats.maxHp) < 0.5);
-  if (alternate) return { target: alternate };
-  if (hpPct(target2) >= CRITICAL_SUPPORT_HP_V2 && projected >= 0.8) return {};
-  return { target: target2 };
-}
-function redundantPureShieldV2(actor, a, allies, foes, now, mitigationConstant, pressureFor = () => incomingBossPressureV2(now, allies, foes, mitigationConstant)) {
-  if (!(supportV2(actor) || tankV2(actor)) || !a.id.includes(":v2:") || a.castTimeMs !== 0 || !a.effects.length || !a.effects.every((e) => e.kind === "shield" && !e.shieldReflectPct && (!e.target || e.target === a.target))) return false;
-  const live = living(allies);
-  const targets = a.target === "self" ? [actor] : a.target === "all_allies" ? live : a.target === "threatened_ally" ? [threatenedAlly(allies, foes) ?? [...live].sort((a2, b) => hpPct(a2) - hpPct(b) || a2.definition.id.localeCompare(b.definition.id))[0]].filter((t) => Boolean(t)) : [];
-  if (!targets.length || !targets.every((t) => hpPct(t) >= CRITICAL_SUPPORT_HP_V2 && t.shield >= t.definition.stats.maxHp * 0.2)) return false;
-  const pressure = pressureFor();
-  return !targets.some((t) => pressure.includes(t));
-}
-var SEQUENCE_HOLD_MS_V2 = 1500;
-function majorSpenderV2(a) {
-  return a.combatV2?.spend === "all" || Number(a.combatV2?.spend ?? 0) >= 3;
-}
-function redundantOwnDamageStatusV2(actor, a, target2, now) {
-  if (a.target !== "current_target" || a.effects.some((e) => e.kind === "interrupt" || (e.consumeOwnedDotFraction ?? 0) > 0 || (e.lifestealPct ?? 0) > 0 || (e.executeBonus ?? 0) > 0 || (e.additionalExecuteBonus ?? 0) > 0 || e.kind !== "damage" && e.kind !== "dot" && e.kind !== "debuff" || e.target && e.target !== a.target)) return false;
-  const status = a.effects.filter((e) => e.kind === "dot" || e.kind === "debuff");
-  if (!status.length) return false;
-  return status.every((e) => e.kind === "dot" ? target2.periodic.some((p) => p.kind === "dot" && p.sourceId === actor.definition.id && p.effectId === a.id && p.tag === (e.tag ?? e.damageType ?? e.kind) && p.expiresAt - now > 1e3 && p.nextTickAt > now && p.nextTickAt <= p.expiresAt) : target2.modifiers.some((m) => m.kind === "debuff" && m.sourceId === actor.definition.id && m.v2SourceAbilityId === a.id && m.tag === (e.tag ?? "generic") && m.value === (e.value ?? 0) && m.expiresAt - now > 1e3));
-}
-function sequenceDamageActionV2(actor, selected2, ordered, foes, now, available, holds) {
-  if (!damageV2(actor) || !actor.combatV2 || !selected2.id.includes(":v2:") || selected2.target !== "current_target") return selected2;
-  const live = living(foes);
-  if (live.length !== 1) return selected2;
-  const target2 = live[0], v2 = actor.combatV2;
-  const window = modifier(target2, "damage_taken", now) > 0 || modifier(actor, "damage_done", now) > 0 || modifier(actor, "crit", now) > 0 || v2.pendingDamageBonus > 0 || v2.pendingCritMultiplierBonus > 0;
-  if (window || hpPct(target2) < 0.35) return selected2;
-  const lowResource = target2.definition.boss && majorSpenderV2(selected2) && v2.stacks < Math.ceil(v2.maxStacks / 2);
-  const refresh = redundantOwnDamageStatusV2(actor, selected2, target2, now);
-  if (!lowResource && !refresh) return selected2;
-  const key = actor.definition.id + ":" + selected2.id;
-  if (now - (holds.get(key) ?? now) >= SEQUENCE_HOLD_MS_V2) return selected2;
-  const alternatives = ordered.filter((a) => a !== selected2 && a.id.includes(":v2:") && a.castTimeMs === 0 && a.target === "current_target" && available(a) && !majorSpenderV2(a) && !redundantOwnDamageStatusV2(actor, a, target2, now) && a.effects.some((e) => (e.kind === "damage" || e.kind === "dot") && ((e.coeff ?? 0) > 0 || (e.flat ?? 0) > 0)) && (!lowResource || !a.combatV2?.spend));
-  const alternative = alternatives[0];
-  if (!alternative) return selected2;
-  if (!holds.has(key)) holds.set(key, now);
-  return alternative;
-}
-
-// src/server/combat/v2/equipment-trait-engine-runtime.ts
-var round = (v) => Math.round(v * 1e6) / 1e6;
-var positive = (v) => Number.isFinite(v) && v >= 0;
-var snapshotTrait = (s2, id2) => s2.traits.some((t) => t.traitId === id2);
-var EquipmentTraitRuntimeV2 = class {
-  constructor(sources, passiveRetaliationBps = /* @__PURE__ */ new Map()) {
-    this.sources = sources;
-    this.passiveRetaliationBps = passiveRetaliationBps;
-    for (const id2 of /* @__PURE__ */ new Set([...sources.keys(), ...passiveRetaliationBps.keys()])) this.states.set(id2, {
-      streak: 0,
-      targetId: null,
-      swordProcAt: -Infinity,
-      echoProcAt: -Infinity,
-      thornProcAt: -Infinity,
-      mendingProcAt: -Infinity,
-      bloomProcAt: -Infinity,
-      lastGlobalTraitProcAt: -Infinity
-    });
-  }
-  sources;
-  passiveRetaliationBps;
-  states = /* @__PURE__ */ new Map();
-  /** Shared across all defenders in the SAME encounter: no four-tank boss cap bypass. */
-  retaliationHistory = [];
-  get(id2) {
-    return this.states.get(id2);
-  }
-  source(id2) {
-    return this.sources.get(id2);
-  }
-  /** A miss breaks a Sword Dance hit streak; no effect is generated. */
-  miss(actorId, abilityId) {
-    const state = this.get(actorId);
-    if (state && abilityId === "BASIC") state.streak = 0;
-  }
-  /** Called only after the actual engine confirms an ORIGINAL direct hit.
-   * Input raw is already Attack, Defense, Crit, Ward and other core modifiers.
-   * Never called for DoT ticks, gem attacks or generated trait hits. */
-  directHit(atMs, actorId, targetId, abilityId, raw2) {
-    const source = this.source(actorId), state = this.get(actorId);
-    if (!source || !state || !positive(raw2) || !Number.isSafeInteger(atMs) || atMs < 0) return { damage: raw2 };
-    if (abilityId === "BASIC") {
-      let adjusted = raw2 * (1 + source.basicAttackDamagePct / 100);
-      if (state.targetId !== targetId) {
-        state.targetId = targetId;
-        state.streak = 0;
-      }
-      state.streak++;
-      if (snapshotTrait(source, "sword_dance") && state.streak >= 3) {
-        state.streak = 0;
-        if (atMs - state.swordProcAt >= 9e3 && atMs - state.lastGlobalTraitProcAt >= 1e3) {
-          state.swordProcAt = atMs;
-          state.lastGlobalTraitProcAt = atMs;
-          const extra = adjusted * 0.05;
-          adjusted += extra;
-          return { damage: round(adjusted), trigger: {
-            traitId: "sword_dance",
-            actorId,
-            targetId,
-            atMs,
-            effect: "bonus_direct_damage",
-            amount: round(extra)
-          } };
-        }
-      }
-      return { damage: round(adjusted) };
-    }
-    if (abilityId.startsWith("V2_") || abilityId.startsWith("GEM_"))
-      return { damage: raw2 };
-    return { damage: round(raw2 * (1 + source.abilityDamagePct / 100)) };
-  }
-  /** Echo is generated from the ACTUAL direct class skill HP damage. */
-  afterDirectSkillHit(atMs, actorId, targetId, abilityId, hpDamage, attackPower) {
-    const source = this.source(actorId), state = this.get(actorId);
-    if (!source || !state || !snapshotTrait(source, "echoing_strike") || abilityId === "BASIC" || abilityId.startsWith("V2_") || abilityId.startsWith("GEM_") || !positive(hpDamage) || hpDamage === 0 || !positive(attackPower) || atMs - state.echoProcAt < 3e4 || atMs - state.lastGlobalTraitProcAt < 1e3) return;
-    const amount = round(Math.min(hpDamage * 0.08, attackPower * 0.2));
-    if (amount <= 0) return;
-    state.echoProcAt = atMs;
-    state.lastGlobalTraitProcAt = atMs;
-    return { traitId: "echoing_strike", actorId, targetId, atMs, effect: "bonus_direct_damage", amount };
-  }
-  /** Rolling shared enemy-specific 5s budget for affix and Thornbound Riposte. */
-  retaliation(atMs, defenderId, attackerId, actualHpLost, defenderMaxHp, attackerMaxHp, isRegionalBoss) {
-    const source = this.source(defenderId), state = this.get(defenderId);
-    const passiveBps = this.passiveRetaliationBps.get(defenderId) ?? 0;
-    if (!state || !source && passiveBps === 0 || !Number.isSafeInteger(passiveBps) || passiveBps < 0 || passiveBps > 500 || !Number.isSafeInteger(atMs) || atMs < 0 || !positive(actualHpLost) || actualHpLost === 0 || !positive(defenderMaxHp) || !positive(attackerMaxHp) || !defenderMaxHp || !attackerMaxHp) return;
-    this.retaliationHistory = this.retaliationHistory.filter((entry2) => atMs - entry2.atMs < 5e3);
-    const thornReady = Boolean(source && snapshotTrait(source, "thornbound_riposte")) && atMs - state.thornProcAt >= 15e3 && atMs - state.lastGlobalTraitProcAt >= 1e3;
-    const gearPct = source?.reflectDamagePct ?? 0;
-    const reflect = actualHpLost * (passiveBps > 0 ? Math.min(8, gearPct + passiveBps / 100) : gearPct) / 100;
-    const thorn = thornReady ? Math.min(actualHpLost * 0.08, defenderMaxHp * 0.015) : 0;
-    const budget = attackerMaxHp * (isRegionalBoss ? 1e-3 : 2e-3);
-    const spent = this.retaliationHistory.filter((entry2) => entry2.attackerId === attackerId).reduce((n, entry2) => n + entry2.amount, 0);
-    const amount = Math.max(0, Math.min(reflect + thorn, defenderMaxHp * 0.015, budget - spent));
-    if (amount <= 0) return;
-    const reflectPart = Math.min(reflect, amount);
-    const thornPart = amount - reflectPart;
-    if (thornPart > 0) {
-      state.thornProcAt = atMs;
-      state.lastGlobalTraitProcAt = atMs;
-    }
-    this.retaliationHistory.push({ atMs, attackerId, amount });
-    return {
-      traitId: thornPart > 0 ? "thornbound_riposte" : gearPct > 0 ? "reflect_damage_affix" : "passive_retaliation",
-      actorId: defenderId,
-      targetId: attackerId,
-      atMs,
-      effect: "retaliation_damage",
-      amount: round(amount)
-    };
-  }
-  /** Direct effective ally heal only. Return two separate secondary actions,
-   * which the real engine must apply outside any direct-heal triggering path. */
-  afterDirectAllyHeal(atMs, sourceId, healedId, otherId, actualHeal, otherMissingHp) {
-    const source = this.source(sourceId), state = this.get(sourceId);
-    if (!source || !state || sourceId === healedId || otherId === healedId || otherId === sourceId || !positive(actualHeal) || actualHeal === 0 || !positive(otherMissingHp) || otherMissingHp === 0) return [];
-    const result = [];
-    if (snapshotTrait(source, "mending_echo") && atMs - state.mendingProcAt >= 24e3 && atMs - state.lastGlobalTraitProcAt >= 1e3) {
-      const amount = round(Math.min(otherMissingHp, actualHeal * 0.08));
-      if (amount > 0) {
-        state.mendingProcAt = atMs;
-        state.lastGlobalTraitProcAt = atMs;
-        result.push({
-          traitId: "mending_echo",
-          actorId: sourceId,
-          targetId: otherId,
-          atMs,
-          effect: "secondary_heal",
-          amount
-        });
-      }
-    }
-    if (snapshotTrait(source, "restorative_bloom") && atMs - state.bloomProcAt >= 26e3 && atMs - state.lastGlobalTraitProcAt >= 1e3) {
-      const amount = round(Math.min(otherMissingHp, actualHeal * 0.05));
-      if (amount > 0) {
-        state.bloomProcAt = atMs;
-        state.lastGlobalTraitProcAt = atMs;
-        result.push({
-          traitId: "restorative_bloom",
-          actorId: sourceId,
-          targetId: otherId,
-          atMs,
-          effect: "secondary_hot",
-          amount
-        });
-      }
-    }
-    return result;
-  }
-};
-
-// src/server/combat/v2/equipment-private-hit-qa-v22.ts
-var policy = "eq2-v22-private-current-hit-qa";
-var brand = Symbol(policy);
-var specs = Object.freeze({
-  "EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_RAVAGER": { pct: 7, below: 0.35, cd: 2e4, physical: false, family: "winterbreaker" },
-  "EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_RAVAGER": { pct: 7, below: 0.35, cd: 2e4, physical: false, family: "winterbreaker" },
-  "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_RAVAGER": { pct: 7, below: 0.35, cd: 2e4, physical: false, family: "winterbreaker" },
-  "eq2_t5_avalanche:6": { pct: 8, below: 0.3, cd: 2e4, physical: true, family: "avalanche" }
-});
-var chargeSpecs = Object.freeze({
-  "eq2_t5_avalanche:4": { pct: 6, window: 6e3, cd: 16e3, trigger: "physical", consume: "basic", count: 1, family: "avalanche_follow_through" },
-  "eq2_combo_t5_glacier_talons:2": { pct: 6, window: 5e3, cd: 14e3, trigger: "physical", consume: "basic", count: 1, family: "glacier_talons" },
-  "eq2_dungeon_rootbound_t2_thornstrider:4": { pct: 6, window: 6e3, cd: 18e3, trigger: "class", consume: "class", count: 2, family: "thornstrider" }
-});
-var defensiveSpecs = Object.freeze({
-  "eq2_dungeon_observatory_t4_helioguard:4": { pct: 5, threshold: 0.06, window: 6e3, cd: 2e4, mode: "next_hit", family: "helioguard" },
-  "eq2_combo_t5_stonewinter_frame:2": { pct: 4, threshold: 0.06, window: 6e3, cd: 18e3, mode: "next_hit", family: "stonewinter" },
-  "eq2_dungeon_shiverlake_t5_rimevanguard:4": { pct: 6, threshold: 0.07, window: 5e3, cd: 22e3, mode: "timed", family: "rimevanguard" },
-  "eq2_t5_rimewatch:6": { pct: 6, threshold: 0, window: 4e3, cd: 3e4, mode: "timed", family: "weather_the_break" }
-});
-var timedSpecs = Object.freeze({
-  "eq2_t1_oathplate:4": { channel: "defense", pct: 3.2, window: 6e3, cd: 18e3, trigger: "hp_loss", threshold: 0.05, family: "oathplate" },
-  "eq2_t2_oathplate:4": { channel: "defense", pct: 3.6, window: 6e3, cd: 18e3, trigger: "hp_loss", threshold: 0.05, family: "oathplate" },
-  "eq2_t3_oathplate:4": { channel: "defense", pct: 4, window: 6e3, cd: 18e3, trigger: "hp_loss", threshold: 0.05, family: "oathplate" },
-  "eq2_t4_oathplate:4": { channel: "defense", pct: 4.4, window: 6e3, cd: 18e3, trigger: "hp_loss", threshold: 0.05, family: "oathplate" },
-  "eq2_t5_oathplate:4": { channel: "defense", pct: 4, window: 6e3, cd: 16e3, trigger: "hp_loss", threshold: 0.05, family: "oathplate" },
-  "EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_IRONWARDEN": { channel: "defense", pct: 4, window: 5e3, cd: 2e4, trigger: "mitigated", threshold: 0, family: "oathguard_riposte" },
-  "EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_IRONWARDEN": { channel: "defense", pct: 4, window: 5e3, cd: 2e4, trigger: "mitigated", threshold: 0, family: "oathguard_riposte" },
-  "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_IRONWARDEN": { channel: "defense", pct: 4, window: 5e3, cd: 2e4, trigger: "mitigated", threshold: 0, family: "oathguard_riposte" },
-  "eq2_t4_bastionmail:4": { channel: "defense", pct: 4, window: 5e3, cd: 14e3, trigger: "mitigated", threshold: 0, family: "braced_formation" },
-  "eq2_combo_t5_runeforge_link:2": { channel: "haste", pct: 2, window: 6e3, cd: 18e3, trigger: "hit_or_heal", threshold: 0, family: "runeforge_momentum" }
-});
-var shieldSpecs = Object.freeze({
-  "eq2_t1_citadel:4": { pct: 3.2, threshold: 0.06, window: 6e3, cd: 24e3, trigger: "loss", family: "citadel_shield" },
-  "eq2_t2_citadel:4": { pct: 3.6, threshold: 0.06, window: 6e3, cd: 24e3, trigger: "loss", family: "citadel_shield" },
-  "eq2_t3_citadel:4": { pct: 4, threshold: 0.06, window: 6e3, cd: 24e3, trigger: "loss", family: "citadel_shield" },
-  "EQ2_SET_GLASSBOUND_BULWARK:4": { pct: 4.5, threshold: 0.06, window: 6e3, cd: 22e3, trigger: "loss", family: "glassbound_bulwark" },
-  "eq2_dungeon_rootbound_t2_heartward:4": { pct: 4, threshold: 0.06, window: 6e3, cd: 22e3, trigger: "loss", family: "heartward" },
-  "eq2_rare_t5_citadel:4": { pct: 6, threshold: 0.08, window: 6e3, cd: 18e3, trigger: "loss", family: "citadel_shield" },
-  "eq2_t4_bastionmail:6": { pct: 5, threshold: 0.35, window: 6e3, cd: 35e3, trigger: "cross_below", family: "hold_the_line" },
-  "eq2_t5_rimewatch:4": { pct: 4, threshold: 0.5, window: 6e3, cd: 24e3, trigger: "below_before", family: "rimeguard" }
-});
-var supportSpecs = Object.freeze({
-  "eq2_t1_brightweave:4": { channel: "shield", pct: 2.4, window: 6e3, cd: 2e4, family: "brightweave" },
-  "eq2_t2_brightweave:4": { channel: "shield", pct: 2.7, window: 6e3, cd: 2e4, family: "brightweave" },
-  "eq2_t3_brightweave:4": { channel: "shield", pct: 3, window: 6e3, cd: 2e4, family: "brightweave" },
-  "eq2_t4_brightweave:4": { channel: "shield", pct: 3.3, window: 6e3, cd: 2e4, family: "brightweave" },
-  "eq2_rare_t5_dawnspire:4": { channel: "shield", pct: 5, window: 6e3, cd: 2e4, family: "sanctuary_thread" },
-  "eq2_t5_dawnweave:4": { channel: "shield", pct: 3, window: 6e3, cd: 18e3, family: "soft_refuge" },
-  "eq2_dungeon_rootbound_t2_lifebloom:4": { channel: "defense", pct: 3, window: 6e3, cd: 2e4, family: "lifebloom" },
-  "eq2_combo_t5_dawnmender_chain:2": { channel: "defense", pct: 3, window: 6e3, cd: 18e3, family: "comforting_thread" }
-});
-var isCurrent = (id2) => typeof id2 === "string" && Object.hasOwn(specs, id2);
-var isCharge = (id2) => typeof id2 === "string" && Object.hasOwn(chargeSpecs, id2);
-var isDefensive = (id2) => typeof id2 === "string" && Object.hasOwn(defensiveSpecs, id2);
-var isTimed = (id2) => typeof id2 === "string" && Object.hasOwn(timedSpecs, id2);
-var isShield = (id2) => typeof id2 === "string" && Object.hasOwn(shieldSpecs, id2);
-var isSupport = (id2) => typeof id2 === "string" && Object.hasOwn(supportSpecs, id2);
-var issued3 = /* @__PURE__ */ new WeakMap();
-var fail2 = (x) => {
-  throw Error("eq2_private_hit_v22_" + x);
-};
-function authorizeEq2PrivateHitQaV22(input, authority) {
-  if (authority === void 0) return void 0;
-  const scope = typeof authority === "object" && authority !== null ? issued3.get(authority) : void 0;
-  if (!scope || scope.digest !== enemyV2SnapshotDigest(input)) return fail2("invalid_authority");
-  const cooldown2 = /* @__PURE__ */ new Map();
-  let shieldState;
-  const supportShields = /* @__PURE__ */ new Map();
-  const supportDefense = /* @__PURE__ */ new Map();
-  const supportHealReceipts = /* @__PURE__ */ new WeakSet();
-  const shieldAbsorbed = /* @__PURE__ */ new WeakSet();
-  const shieldGranted = /* @__PURE__ */ new WeakSet();
-  const namedDirectBreaks = /* @__PURE__ */ new WeakSet();
-  const shieldFor = (ownerId) => scope.supportOnly ? supportShields.get(ownerId) : shieldState?.ownerId === ownerId ? shieldState : void 0;
-  const shieldAvailable = (ownerId, now) => {
-    const state = shieldFor(ownerId);
-    return state && now > state.earnedAt && now < state.expiresAt ? state.remaining : 0;
-  };
-  const timedState = /* @__PURE__ */ new Map();
-  const healReceipts = /* @__PURE__ */ new WeakSet();
-  const earnTimed = (id2, now) => {
-    const s2 = timedSpecs[id2], state = timedState.get(id2);
-    if (now < (cooldown2.get(s2.family) ?? 0) || state && now < state.expiresAt) return false;
-    cooldown2.set(s2.family, now + s2.cd);
-    timedState.set(id2, { earnedAt: now, expiresAt: now + s2.window });
-    return true;
-  };
-  const timedValue = (actorId, now, channel) => {
-    if (!Number.isSafeInteger(now) || now < 0) return { pct: 0, ids: [] };
-    if (scope.supportOnly) {
-      const state = channel === "defense" ? supportDefense.get(actorId) : void 0;
-      return state && now > state.earnedAt && now < state.expiresAt ? { pct: state.pct, ids: [state.id] } : { pct: 0, ids: [] };
-    }
-    if (actorId !== scope.actorId) return { pct: 0, ids: [] };
-    const active3 = scope.ids.filter(isTimed).filter((id2) => {
-      const s2 = timedSpecs[id2], state = timedState.get(id2);
-      return s2.channel === channel && state !== void 0 && now > state.earnedAt && now < state.expiresAt;
-    }).sort((a, b) => timedSpecs[b].pct - timedSpecs[a].pct || a.localeCompare(b));
-    return active3.length ? { pct: timedSpecs[active3[0]].pct, ids: [active3[0]] } : { pct: 0, ids: [] };
-  };
-  const defensiveState = /* @__PURE__ */ new Map();
-  const incomingBefore = /* @__PURE__ */ new WeakSet();
-  const incomingAfter = /* @__PURE__ */ new WeakSet();
-  const eligibleIncoming = (e) => (scope.supportOnly ? scope.playerMaxHp.get(e.targetId) === e.targetMaxHp : e.targetId === scope.actorId) && e.actorId !== e.targetId && e.originalEnemyAbility && e.nontrue && e.sourceAlive && e.targetAlive && !/^(V2_|GEM_|COMPANION_)/.test(e.abilityId) && Number.isSafeInteger(e.now) && e.now >= 0 && [e.targetHp, e.targetMaxHp, e.shield, e.raw].every((n) => Number.isFinite(n) && n >= 0) && e.targetMaxHp > 0 && e.targetHp > 0 && e.targetHp <= e.targetMaxHp && e.raw > 0;
-  const charges = /* @__PURE__ */ new Map();
-  const streak = /* @__PURE__ */ new Map();
-  const beforeReceipts = /* @__PURE__ */ new WeakSet();
-  const afterReceipts = /* @__PURE__ */ new WeakSet();
-  const eligible2 = (e) => e.actorId === scope.actorId && e.actorId !== e.targetId && e.direct && (e.originalClassAbility || e.abilityId === "BASIC") && e.nontrue && e.sourceAlive && e.targetAlive && !/^(V2_|GEM_|COMPANION_)/.test(e.abilityId) && Number.isSafeInteger(e.now) && e.now >= 0 && [e.targetHp, e.targetMaxHp, e.shield, e.raw].every((n) => Number.isFinite(n) && n >= 0) && e.targetMaxHp > 0 && e.targetHp > 0 && e.targetHp <= e.targetMaxHp && e.raw > e.shield;
-  const classHit = (e) => e.originalClassAbility && e.abilityId !== "BASIC";
-  return {
-    shieldAvailable,
-    expireShield(now) {
-      if (shieldState && now >= shieldState.expiresAt) {
-        const expired = { ...shieldState };
-        shieldState = void 0;
-        return expired;
-      }
-      for (const [ownerId, state] of supportShields) if (now >= state.expiresAt) {
-        supportShields.delete(ownerId);
-        return { ...state };
-      }
-      return void 0;
-    },
-    absorbShield(e, unabsorbed) {
-      if (!incomingBefore.has(e) || shieldAbsorbed.has(e) || !eligibleIncoming(e) || !Number.isFinite(unabsorbed) || unabsorbed < 0) return void 0;
-      shieldAbsorbed.add(e);
-      const state = shieldFor(e.targetId);
-      if (unabsorbed === 0 || !state || !shieldAvailable(e.targetId, e.now)) return void 0;
-      const amount = Math.min(unabsorbed, state.remaining), id2 = state.id;
-      state.remaining -= amount;
-      const broken = state.remaining <= 0;
-      if (broken) {
-        if (id2 === "eq2_t5_rimewatch:4" && e.direct) namedDirectBreaks.add(e);
-        if (scope.supportOnly) supportShields.delete(e.targetId);
-        else shieldState = void 0;
-      }
-      return { id: id2, amount, broken };
-    },
-    afterShieldHit(e, actualHpLoss) {
-      if (scope.supportOnly || !incomingAfter.has(e) || !shieldAbsorbed.has(e) || shieldGranted.has(e)) return void 0;
-      shieldGranted.add(e);
-      if (!eligibleIncoming(e) || !e.direct || !Number.isFinite(actualHpLoss) || actualHpLoss <= 0 || actualHpLoss >= e.targetHp) return void 0;
-      if (shieldState && e.now >= shieldState.expiresAt) shieldState = void 0;
-      const afterHp = e.targetHp - actualHpLoss;
-      const candidates = scope.ids.filter(isShield).filter((id3) => {
-        const s3 = shieldSpecs[id3];
-        if (e.now < (cooldown2.get(s3.family) ?? 0) || shieldState?.id === id3) return false;
-        if (s3.trigger === "loss") return actualHpLoss / e.targetMaxHp >= s3.threshold;
-        if (s3.trigger === "cross_below") return e.targetHp / e.targetMaxHp >= s3.threshold && afterHp / e.targetMaxHp < s3.threshold;
-        return e.targetHp / e.targetMaxHp < s3.threshold;
-      }).sort((a, b) => shieldSpecs[b].pct - shieldSpecs[a].pct || a.localeCompare(b));
-      const id2 = candidates[0];
-      if (!id2) return void 0;
-      const s2 = shieldSpecs[id2], amount = e.targetMaxHp * s2.pct / 100;
-      if (shieldState && amount <= shieldState.remaining) return void 0;
-      const replaced = shieldState ? { id: shieldState.id, remaining: shieldState.remaining } : void 0;
-      shieldState = { id: id2, ownerId: e.targetId, earnedAt: e.now, expiresAt: e.now + s2.window, remaining: amount };
-      cooldown2.set(s2.family, e.now + s2.cd);
-      return { id: id2, amount, expiresAt: shieldState.expiresAt, replaced };
-    },
-    timedStat(actorId, now, channel) {
-      return timedValue(actorId, now, channel);
-    },
-    afterSupportHeal(e) {
-      if (!scope.supportOnly || supportHealReceipts.has(e) || e.actorId !== scope.actorId || !e.direct || !e.originalClassHeal || !e.sourceAlive || !e.targetAlive || /^(V2_|GEM_|COMPANION_)/.test(e.abilityId) || !e.abilityId || !Number.isSafeInteger(e.now) || e.now < 0 || scope.playerMaxHp.get(e.targetId) !== e.targetMaxHp || ![e.targetHpBefore, e.targetMaxHp, e.actualHeal].every(Number.isFinite) || e.targetHpBefore <= 0 || e.targetHpBefore >= e.targetMaxHp || e.actualHeal <= 0 || e.actualHeal > e.targetMaxHp - e.targetHpBefore + 1e-9) return [];
-      supportHealReceipts.add(e);
-      const grants = [];
-      const eligible3 = scope.ids.filter(isSupport).filter((id2) => e.now >= (cooldown2.get(supportSpecs[id2].family) ?? 0)).sort((a, b) => supportSpecs[b].pct - supportSpecs[a].pct || a.localeCompare(b));
-      for (const channel of ["shield", "defense"]) {
-        const id2 = eligible3.find((id3) => supportSpecs[id3].channel === channel);
-        if (!id2) continue;
-        const s2 = supportSpecs[id2], expiresAt = e.now + s2.window;
-        if (channel === "shield") {
-          let old = supportShields.get(e.targetId);
-          if (old && e.now >= old.expiresAt) {
-            supportShields.delete(e.targetId);
-            old = void 0;
-          }
-          const amount = e.targetMaxHp * s2.pct / 100;
-          if (old && (old.id === id2 || amount <= old.remaining)) continue;
-          const replaced = old ? { id: old.id, remaining: old.remaining } : void 0;
-          supportShields.set(e.targetId, { id: id2, ownerId: e.targetId, earnedAt: e.now, expiresAt, remaining: amount });
-          grants.push({ channel, id: id2, amount, expiresAt, ...replaced ? { replaced } : {} });
-        } else {
-          const old = supportDefense.get(e.targetId);
-          if (old && e.now < old.expiresAt && s2.pct <= old.pct) continue;
-          supportDefense.set(e.targetId, { id: id2, earnedAt: e.now, expiresAt, pct: s2.pct });
-          grants.push({ channel, id: id2, pct: s2.pct, expiresAt });
-        }
-        cooldown2.set(s2.family, e.now + s2.cd);
-      }
-      return grants;
-    },
-    afterEffectiveHeal(e) {
-      if (healReceipts.has(e) || e.actorId !== scope.actorId || !e.originalClassHeal || /^(V2_|GEM_|COMPANION_)/.test(e.abilityId) || !Number.isSafeInteger(e.now) || e.now < 0 || !Number.isFinite(e.actualHeal) || e.actualHeal <= 0) return [];
-      healReceipts.add(e);
-      return scope.ids.filter(isTimed).filter((id2) => timedSpecs[id2].trigger === "hit_or_heal" && earnTimed(id2, e.now));
-    },
-    beforeIncomingHit(e) {
-      const unchanged = { raw: e.raw, activated: [], reductionPct: 0 };
-      if (!eligibleIncoming(e) || incomingBefore.has(e)) return unchanged;
-      incomingBefore.add(e);
-      const active3 = scope.ids.filter(isDefensive).filter((id2) => {
-        const state = defensiveState.get(id2), s3 = defensiveSpecs[id2];
-        if (!state) return false;
-        if (e.now >= state.expiresAt) {
-          defensiveState.delete(id2);
-          return false;
-        }
-        return e.now > state.earnedAt && (s3.mode === "timed" || e.direct && e.raw > e.shield);
-      }).sort((a, b) => defensiveSpecs[b].pct - defensiveSpecs[a].pct || a.localeCompare(b));
-      const chosen = active3[0];
-      if (!chosen) return unchanged;
-      const s2 = defensiveSpecs[chosen], reductionPct = Math.min(15, s2.pct);
-      if (s2.mode === "next_hit") defensiveState.delete(chosen);
-      return { raw: e.raw * (1 - reductionPct / 100), activated: [chosen], reductionPct };
-    },
-    afterIncomingHit(e, actualHpLoss) {
-      if (!incomingBefore.has(e) || incomingAfter.has(e)) return [];
-      incomingAfter.add(e);
-      if (!eligibleIncoming(e) || !e.direct || !Number.isFinite(actualHpLoss) || actualHpLoss < 0 || actualHpLoss >= e.targetHp) return [];
-      const earned = [];
-      const breakId = "eq2_t5_rimewatch:6";
-      if (scope.ids.includes(breakId) && namedDirectBreaks.has(e) && e.now >= (cooldown2.get(defensiveSpecs[breakId].family) ?? 0)) {
-        const s2 = defensiveSpecs[breakId];
-        defensiveState.set(breakId, { earnedAt: e.now, expiresAt: e.now + s2.window });
-        cooldown2.set(s2.family, e.now + s2.cd);
-        earned.push(breakId);
-      }
-      if (actualHpLoss === 0) return earned;
-      for (const id2 of scope.ids.filter(isDefensive)) {
-        if (id2 === breakId) continue;
-        const s2 = defensiveSpecs[id2], state = defensiveState.get(id2);
-        if (state && e.now >= state.expiresAt) defensiveState.delete(id2);
-        if (defensiveState.has(id2) || e.now < (cooldown2.get(s2.family) ?? 0) || actualHpLoss / e.targetMaxHp < s2.threshold) continue;
-        defensiveState.set(id2, { earnedAt: e.now, expiresAt: e.now + s2.window });
-        cooldown2.set(s2.family, e.now + s2.cd);
-        earned.push(id2);
-      }
-      for (const id2 of scope.ids.filter(isTimed)) {
-        const s2 = timedSpecs[id2];
-        if ((s2.trigger === "hp_loss" && actualHpLoss / e.targetMaxHp >= s2.threshold || s2.trigger === "mitigated" && e.mitigated === true) && earnTimed(id2, e.now)) earned.push(id2);
-      }
-      return earned;
-    },
-    miss(actorId, abilityId) {
-      if (actorId !== scope.actorId || abilityId === "BASIC" || /^(V2_|GEM_|COMPANION_)/.test(abilityId)) return;
-      for (const id2 of scope.ids.filter(isCharge)) if (chargeSpecs[id2].count > 1) streak.delete(id2);
-    },
-    beforeDirectHit(e) {
-      const unchanged = { raw: e.raw, activated: [], bonusPct: 0 };
-      if (!eligible2(e) || beforeReceipts.has(e)) return unchanged;
-      beforeReceipts.add(e);
-      const current = scope.ids.filter(isCurrent).filter((id2) => {
-        const s2 = specs[id2];
-        return classHit(e) && e.targetHp / e.targetMaxHp < s2.below && (!s2.physical || e.physical) && e.now >= (cooldown2.get(s2.family) ?? 0);
-      });
-      const consumed = scope.ids.filter(isCharge).filter((id2) => {
-        const ch = charges.get(id2), s2 = chargeSpecs[id2];
-        if (!ch) return false;
-        if (e.now >= ch.expiresAt) {
-          charges.delete(id2);
-          return false;
-        }
-        return e.now > ch.earnedAt && (s2.consume === "basic" ? e.abilityId === "BASIC" && e.physical : classHit(e) && e.targetId === ch.targetId);
-      });
-      const active3 = [...current, ...consumed];
-      const bonusPct = Math.min(20, current.reduce((n, id2) => n + specs[id2].pct, 0) + consumed.reduce((n, id2) => n + chargeSpecs[id2].pct, 0));
-      for (const id2 of current) cooldown2.set(specs[id2].family, e.now + specs[id2].cd);
-      for (const id2 of consumed) charges.delete(id2);
-      return { raw: e.raw * (1 + bonusPct / 100), activated: active3, bonusPct };
-    },
-    afterDirectHit(e, actualHpLoss) {
-      if (!beforeReceipts.has(e) || afterReceipts.has(e)) return [];
-      afterReceipts.add(e);
-      if (!eligible2(e) || !classHit(e) || !Number.isFinite(actualHpLoss) || actualHpLoss <= 0 || actualHpLoss > e.targetHp) return [];
-      const earned = [];
-      for (const id2 of scope.ids.filter(isCharge)) {
-        const s2 = chargeSpecs[id2], ch = charges.get(id2);
-        if (ch && e.now >= ch.expiresAt) charges.delete(id2);
-        if (charges.has(id2) || e.now < (cooldown2.get(s2.family) ?? 0)) continue;
-        if (s2.trigger === "physical" && !e.physical) continue;
-        if (s2.count > 1) {
-          const prior = streak.get(id2);
-          if (prior?.at === e.now) continue;
-          const count = prior?.targetId === e.targetId ? prior.count + 1 : 1;
-          if (count < s2.count) {
-            streak.set(id2, { targetId: e.targetId, count, at: e.now });
-            continue;
-          }
-          streak.delete(id2);
-        }
-        cooldown2.set(s2.family, e.now + s2.cd);
-        charges.set(id2, { earnedAt: e.now, expiresAt: e.now + s2.window, targetId: e.targetId });
-        earned.push(id2);
-      }
-      for (const id2 of scope.ids.filter(isTimed)) if (timedSpecs[id2].trigger === "hit_or_heal" && earnTimed(id2, e.now)) earned.push(id2);
-      return earned;
-    }
-  };
-}
-
-// src/server/equipment/gems/gem-catalog-v2-review.ts
-var vals2 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
-var EFFECT_GEM_BASELINE_REVIEW_V2 = [
-  { familyId: "effect_momentum", name: "Momentum", category: "damage", values: vals2(18e-4, 22e-4, 26e-4, 31e-4, 36e-4), maxEquippedCopies: 3, baseDescription: "Successful direct attacks build stacking damage for 4s; max 5.", resonance2: "Maximum stacks becomes 6.", resonance3: "Stacks decay one at a time after expiry.", triggerCooldownMs: 500, durationMs: 4e3 },
-  { familyId: "effect_execution", name: "Execution", category: "damage", values: vals2(8e-3, 0.01, 0.012, 0.015, 0.018), maxEquippedCopies: 3, baseDescription: "Increases direct and periodic damage to targets below 30% HP.", resonance2: "Activation threshold becomes 35% HP.", resonance3: "Total Execution bonus is 25% stronger below 15% HP." },
-  { familyId: "effect_opening_strike", name: "Opening Strike", category: "damage", values: vals2(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Increases damage for the first 8s of combat.", resonance2: "Duration becomes 10s.", resonance3: "Refreshes once on a flagged boss phase change.", durationMs: 8e3 },
-  { familyId: "effect_predator", name: "Predator", category: "damage", values: vals2(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Increases damage against Elite and Boss enemies.", resonance2: "Also affects minibosses and Champions.", resonance3: "First hit grants +25% Predator effectiveness for 8s." },
-  { familyId: "effect_critical_surge", name: "Critical Surge", category: "damage", values: vals2(2e-3, 25e-4, 3e-3, 35e-4, 4e-3), maxEquippedCopies: 3, baseDescription: "Critical direct hits grant stacking Haste for 5s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "At max stacks, critical hits refresh the oldest stack.", triggerCooldownMs: 750, durationMs: 5e3 },
-  { familyId: "effect_ruin", name: "Ruin", category: "damage", values: vals2(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Increases damage per different qualifying negative effect; max 2.", resonance2: "Counts up to 3 effects.", resonance3: "A fresh player Mark counts as two effects for 4s." },
-  { familyId: "effect_bulwark", name: "Bulwark", category: "defense", values: vals2(6e-3, 75e-4, 9e-3, 0.0105, 0.012), maxEquippedCopies: 3, baseDescription: "Block or qualifying defensive ability grants damage reduction for 4s.", resonance2: "Duration becomes 5s.", resonance3: "Successful blocks refresh duration.", durationMs: 4e3 },
-  { familyId: "effect_aegis", name: "Aegis", category: "defense", values: vals2(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Increases barriers generated by the player.", resonance2: "Naturally expired barriers heal 5% of unused value.", resonance3: "Maximum barrier cap increases by 5%." },
-  { familyId: "effect_last_stand", name: "Last Stand", category: "defense", values: vals2(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "Once per combat, dropping below 30% HP grants DR for 6s.", resonance2: "Threshold becomes 35% HP.", resonance3: "Duration becomes 8s.", durationMs: 6e3 },
-  { familyId: "effect_retaliation", name: "Retaliation", category: "defense", values: vals2(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "A hit of at least 12% Max HP empowers the next damaging ability.", resonance2: "Trigger threshold becomes 10% Max HP.", resonance3: "Consuming Retaliation restores 1% Max HP.", triggerCooldownMs: 8e3 },
-  { familyId: "effect_unyielding", name: "Unyielding", category: "defense", values: vals2(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Taking damage grants stacking Armor and Ward for 5s; max 4.", resonance2: "Maximum stacks becomes 5.", resonance3: "Stacks last 7s.", triggerCooldownMs: 750, durationMs: 5e3 },
-  { familyId: "effect_mercy", name: "Mercy", category: "support", values: vals2(0.04, 0.05, 0.06, 0.07, 0.08), maxEquippedCopies: 3, baseDescription: "A percentage of effective overhealing becomes an 8s barrier; cap 3% target Max HP.", resonance2: "Barrier cap becomes 4% Max HP.", resonance3: "Barrier duration becomes 10s.", durationMs: 8e3 },
-  { familyId: "effect_benediction", name: "Benediction", category: "support", values: vals2(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Support abilities grant a 10s charge empowering the next direct heal or barrier.", resonance2: "May hold 2 charges.", resonance3: "Consuming a charge grants 2% Haste for 4s.", durationMs: 1e4 },
-  { familyId: "effect_guardians_gift", name: "Guardian's Gift", category: "support", values: vals2(25e-4, 35e-4, 45e-4, 55e-4, 65e-4), maxEquippedCopies: 3, baseDescription: "Barrier applied to another player grants them DR for 4s.", resonance2: "Duration becomes 6s.", resonance3: "Caster receives 50% of the DR.", durationMs: 4e3 },
-  { familyId: "effect_renewal", name: "Renewal", category: "support", values: vals2(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Direct healing leaves additional healing over 4s.", resonance2: "Duration becomes 6s and total Renewal healing +20%.", resonance3: "Up to 2 Renewals may coexist per target.", durationMs: 4e3 },
-  { familyId: "effect_shared_resolve", name: "Shared Resolve", category: "support", values: vals2(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Buffing or shielding another player grants Potency for 6s; max 2.", resonance2: "Duration becomes 8s.", resonance3: "Maximum stacks becomes 3.", durationMs: 6e3 },
-  { familyId: "effect_sustenance", name: "Sustenance", category: "hybrid", values: vals2(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Defeating an enemy restores Max HP.", resonance2: "Elite/Champion kills restore 3x.", resonance3: "25% of overheal becomes a barrier capped at 2% Max HP.", triggerCooldownMs: 3e3 },
-  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", category: "hybrid", values: vals2(5e-3, 65e-4, 8e-3, 95e-4, 0.011), maxEquippedCopies: 3, baseDescription: "Alternating offensive and defensive/support abilities empowers the next opposite-category ability.", resonance2: "Alternation window becomes 12s.", resonance3: "Successful alternation grants 2% Haste for 4s.", triggerCooldownMs: 6e3 },
-  { familyId: "effect_flow", name: "Flow", category: "hybrid", values: vals2(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), maxEquippedCopies: 3, baseDescription: "Different consecutive abilities build Haste for 6s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "Stacks decay one at a time after expiry.", durationMs: 6e3 },
-  { familyId: "effect_opportunist", name: "Opportunist", category: "hybrid", values: vals2(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.", resonance2: "Per-target cooldown becomes 3s.", resonance3: "A critical empowered hit extends the triggering effect by 1s once.", triggerCooldownMs: 4e3 }
-];
-var EFFECT_GEM_REVIEW_MULTIPLIERS_V2 = Object.freeze({
-  effect_momentum: 1.25,
-  effect_execution: 1.5,
-  effect_opening_strike: 1.5,
-  effect_predator: 1.25,
-  effect_critical_surge: 1.25,
-  effect_ruin: 1.25,
-  effect_bulwark: 1.25,
-  effect_aegis: 1.25,
-  effect_last_stand: 1.5,
-  effect_retaliation: 1.5,
-  effect_unyielding: 1.25,
-  effect_mercy: 1.25,
-  effect_benediction: 1.5,
-  effect_guardians_gift: 1.25,
-  effect_renewal: 1.5,
-  effect_shared_resolve: 1.25,
-  effect_sustenance: 1.5,
-  effect_battle_rhythm: 1.5,
-  effect_flow: 1.25,
-  effect_opportunist: 1.5
-});
-function scaledGemValuesV2(values, factor) {
-  return Object.freeze(Object.fromEntries([1, 2, 3, 4, 5].map((g) => [
-    g,
-    Math.round(values[g] * factor * 1e9) / 1e9
-  ])));
-}
-var RETIRED_STAT_GEM_FAMILIES_REVIEW_V2 = Object.freeze(["stat_resolute"]);
-var STAT_GEM_BASELINE_REVIEW_V2 = Object.freeze([
-  { familyId: "stat_might", name: "Might", stat: "power", unit: "percent", values: vals2(4e-3, 5e-3, 65e-4, 8e-3, 0.01) },
-  { familyId: "stat_vitality", name: "Vitality", stat: "maxHp", unit: "percent", values: vals2(6e-3, 8e-3, 0.01, 0.0125, 0.015) },
-  { familyId: "stat_iron", name: "Iron", stat: "armor", unit: "percent", values: vals2(5e-3, 65e-4, 8e-3, 0.01, 0.0125) },
-  { familyId: "stat_ward", name: "Ward", stat: "ward", unit: "percent", values: vals2(5e-3, 65e-4, 8e-3, 0.01, 0.0125) },
-  { familyId: "stat_precision", name: "Precision", stat: "accuracy", unit: "percentage_point", values: vals2(3e-3, 4e-3, 5e-3, 65e-4, 8e-3) },
-  { familyId: "stat_keen", name: "Keen", stat: "critRate", unit: "percentage_point", values: vals2(2e-3, 3e-3, 4e-3, 5e-3, 6e-3) },
-  { familyId: "stat_savage", name: "Savage", stat: "critDamage", unit: "percent", values: vals2(0.01, 0.013, 0.016, 0.02, 0.025) },
-  { familyId: "stat_piercing", name: "Piercing", stat: "penetration", unit: "percentage_point", values: vals2(25e-4, 35e-4, 45e-4, 6e-3, 75e-4) },
-  { familyId: "stat_swift", name: "Swift", stat: "haste", unit: "percent", values: vals2(35e-4, 45e-4, 55e-4, 65e-4, 8e-3) },
-  { familyId: "stat_potent", name: "Potent", stat: "potency", unit: "percent", values: vals2(5e-3, 65e-4, 8e-3, 0.01, 0.012) },
-  { familyId: "stat_elusive", name: "Elusive", stat: "evasion", unit: "percentage_point", values: vals2(2e-3, 25e-4, 3e-3, 4e-3, 5e-3) }
-].map((def) => Object.freeze({ ...def, values: Object.freeze(def.values) })));
-var STAT_GEMS_REVIEW_V2 = Object.freeze(
-  STAT_GEM_BASELINE_REVIEW_V2.map((def) => Object.freeze({ ...def, values: scaledGemValuesV2(def.values, 2) }))
-);
-var EFFECT_GEMS_REVIEW_V2 = Object.freeze(
-  EFFECT_GEM_BASELINE_REVIEW_V2.map((def) => {
-    const factor = EFFECT_GEM_REVIEW_MULTIPLIERS_V2[def.familyId];
-    if (!factor) throw Error("gem_v2_missing_effect_magnitude");
-    return Object.freeze({ ...def, values: scaledGemValuesV2(def.values, factor) });
-  })
-);
-
-// src/server/equipment/gems/gem-catalog-v1.ts
-var vals3 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
-var STAT_GEMS_V1 = [
-  { familyId: "stat_might", name: "Might", stat: "attack", unit: "percent", values: vals3(0.01, 0.015, 0.02, 0.0275, 0.035) },
-  { familyId: "stat_vitality", name: "Vitality", stat: "maxHp", unit: "percent", values: vals3(0.015, 0.02, 0.0275, 0.0375, 0.05) },
-  { familyId: "stat_iron", name: "Iron", stat: "armor", unit: "percent", values: vals3(0.01, 0.015, 0.02, 0.0275, 0.035) },
-  { familyId: "stat_ward", name: "Ward", stat: "ward", unit: "percent", values: vals3(5e-3, 75e-4, 0.01, 0.0125, 0.015) },
-  { familyId: "stat_precision", name: "Precision", stat: "accuracy", unit: "percentage_point", values: vals3(4e-3, 55e-4, 7e-3, 9e-3, 0.011) },
-  { familyId: "stat_keen", name: "Keen", stat: "critRate", unit: "percentage_point", values: vals3(25e-4, 35e-4, 45e-4, 6e-3, 8e-3) },
-  { familyId: "stat_savage", name: "Savage", stat: "critDamage", unit: "percent", values: vals3(0.015, 0.02, 0.025, 0.035, 0.05) },
-  { familyId: "stat_piercing", name: "Piercing", stat: "penetration", unit: "percentage_point", values: vals3(3e-3, 45e-4, 6e-3, 8e-3, 0.01) },
-  { familyId: "stat_swift", name: "Swift", stat: "haste", unit: "percent", values: vals3(5e-3, 7e-3, 9e-3, 0.012, 0.015) },
-  { familyId: "stat_potent", name: "Potent", stat: "potency", unit: "percent", values: vals3(7e-3, 0.01, 0.013, 0.0165, 0.02) },
-  { familyId: "stat_elusive", name: "Elusive", stat: "evasion", unit: "percentage_point", values: vals3(2e-3, 3e-3, 4e-3, 55e-4, 7e-3) },
-  { familyId: "stat_resolute", name: "Resolute", stat: "tenacity", unit: "percent", values: vals3(6e-3, 8e-3, 0.01, 0.013, 0.016) }
-];
-var EFFECT_GEMS_V1 = [
-  { familyId: "effect_momentum", name: "Momentum", category: "damage", values: vals3(18e-4, 22e-4, 26e-4, 31e-4, 36e-4), maxEquippedCopies: 3, baseDescription: "Successful direct attacks build stacking damage for 4s; max 5.", resonance2: "Maximum stacks becomes 6.", resonance3: "Stacks decay one at a time after expiry.", triggerCooldownMs: 500, durationMs: 4e3 },
-  { familyId: "effect_execution", name: "Execution", category: "damage", values: vals3(8e-3, 0.01, 0.012, 0.015, 0.018), maxEquippedCopies: 3, baseDescription: "Increases direct and periodic damage to targets below 30% HP.", resonance2: "Activation threshold becomes 35% HP.", resonance3: "Total Execution bonus is 25% stronger below 15% HP." },
-  { familyId: "effect_opening_strike", name: "Opening Strike", category: "damage", values: vals3(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Increases damage for the first 8s of combat.", resonance2: "Duration becomes 10s.", resonance3: "Refreshes once on a flagged boss phase change.", durationMs: 8e3 },
-  { familyId: "effect_predator", name: "Predator", category: "damage", values: vals3(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Increases damage against Elite and Boss enemies.", resonance2: "Also affects minibosses and Champions.", resonance3: "First hit grants +25% Predator effectiveness for 8s." },
-  { familyId: "effect_critical_surge", name: "Critical Surge", category: "damage", values: vals3(2e-3, 25e-4, 3e-3, 35e-4, 4e-3), maxEquippedCopies: 3, baseDescription: "Critical direct hits grant stacking Haste for 5s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "At max stacks, critical hits refresh the oldest stack.", triggerCooldownMs: 750, durationMs: 5e3 },
-  { familyId: "effect_ruin", name: "Ruin", category: "damage", values: vals3(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Increases damage per different qualifying negative effect; max 2.", resonance2: "Counts up to 3 effects.", resonance3: "A fresh player Mark counts as two effects for 4s." },
-  { familyId: "effect_bulwark", name: "Bulwark", category: "defense", values: vals3(6e-3, 75e-4, 9e-3, 0.0105, 0.012), maxEquippedCopies: 3, baseDescription: "Block or qualifying defensive ability grants damage reduction for 4s.", resonance2: "Duration becomes 5s.", resonance3: "Successful blocks refresh duration.", durationMs: 4e3 },
-  { familyId: "effect_aegis", name: "Aegis", category: "defense", values: vals3(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Increases barriers generated by the player.", resonance2: "Naturally expired barriers heal 5% of unused value.", resonance3: "Maximum barrier cap increases by 5%." },
-  { familyId: "effect_last_stand", name: "Last Stand", category: "defense", values: vals3(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "Once per combat, dropping below 30% HP grants DR for 6s.", resonance2: "Threshold becomes 35% HP.", resonance3: "Duration becomes 8s.", durationMs: 6e3 },
-  { familyId: "effect_retaliation", name: "Retaliation", category: "defense", values: vals3(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "A hit of at least 12% Max HP empowers the next damaging ability.", resonance2: "Trigger threshold becomes 10% Max HP.", resonance3: "Consuming Retaliation restores 1% Max HP.", triggerCooldownMs: 8e3 },
-  { familyId: "effect_unyielding", name: "Unyielding", category: "defense", values: vals3(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Taking damage grants stacking Armor and Ward for 5s; max 4.", resonance2: "Maximum stacks becomes 5.", resonance3: "Stacks last 7s.", triggerCooldownMs: 750, durationMs: 5e3 },
-  { familyId: "effect_mercy", name: "Mercy", category: "support", values: vals3(0.04, 0.05, 0.06, 0.07, 0.08), maxEquippedCopies: 3, baseDescription: "A percentage of effective overhealing becomes an 8s barrier; cap 3% target Max HP.", resonance2: "Barrier cap becomes 4% Max HP.", resonance3: "Barrier duration becomes 10s.", durationMs: 8e3 },
-  { familyId: "effect_benediction", name: "Benediction", category: "support", values: vals3(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Support abilities grant a 10s charge empowering the next direct heal or barrier.", resonance2: "May hold 2 charges.", resonance3: "Consuming a charge grants 2% Haste for 4s.", durationMs: 1e4 },
-  { familyId: "effect_guardians_gift", name: "Guardian's Gift", category: "support", values: vals3(25e-4, 35e-4, 45e-4, 55e-4, 65e-4), maxEquippedCopies: 3, baseDescription: "Barrier applied to another player grants them DR for 4s.", resonance2: "Duration becomes 6s.", resonance3: "Caster receives 50% of the DR.", durationMs: 4e3 },
-  { familyId: "effect_renewal", name: "Renewal", category: "support", values: vals3(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Direct healing leaves additional healing over 4s.", resonance2: "Duration becomes 6s and total Renewal healing +20%.", resonance3: "Up to 2 Renewals may coexist per target.", durationMs: 4e3 },
-  { familyId: "effect_shared_resolve", name: "Shared Resolve", category: "support", values: vals3(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Buffing or shielding another player grants Potency for 6s; max 2.", resonance2: "Duration becomes 8s.", resonance3: "Maximum stacks becomes 3.", durationMs: 6e3 },
-  { familyId: "effect_sustenance", name: "Sustenance", category: "hybrid", values: vals3(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Defeating an enemy restores Max HP.", resonance2: "Elite/Champion kills restore 3x.", resonance3: "25% of overheal becomes a barrier capped at 2% Max HP.", triggerCooldownMs: 3e3 },
-  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", category: "hybrid", values: vals3(5e-3, 65e-4, 8e-3, 95e-4, 0.011), maxEquippedCopies: 3, baseDescription: "Alternating offensive and defensive/support abilities empowers the next opposite-category ability.", resonance2: "Alternation window becomes 12s.", resonance3: "Successful alternation grants 2% Haste for 4s.", triggerCooldownMs: 6e3 },
-  { familyId: "effect_flow", name: "Flow", category: "hybrid", values: vals3(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), maxEquippedCopies: 3, baseDescription: "Different consecutive abilities build Haste for 6s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "Stacks decay one at a time after expiry.", durationMs: 6e3 },
-  { familyId: "effect_opportunist", name: "Opportunist", category: "hybrid", values: vals3(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.", resonance2: "Per-target cooldown becomes 3s.", resonance3: "A critical empowered hit extends the triggering effect by 1s once.", triggerCooldownMs: 4e3 }
-];
-function findStatGem(familyId) {
-  return STAT_GEMS_V1.find((v) => v.familyId === familyId);
-}
-function findEffectGem(familyId) {
-  return EFFECT_GEMS_V1.find((v) => v.familyId === familyId);
-}
-
-// src/server/combat/v2/effect-gem-trigger-review.ts
-var fail3 = (why) => {
-  throw Error("effect_trigger_review_" + why);
-};
-var finite = (x) => Number.isFinite(x) && x >= 0;
-function group(g, family) {
-  if (g.familyId !== family || g.runtimeEnabled !== false || ![1, 2, 3].includes(g.resonance) || g.copies !== g.resonance || !finite(g.totalValue) || g.totalValue <= 0) fail3("scope");
-  return g;
-}
-function reviewPredatorHitV2(g, target2, now, windows, successful) {
-  group(g, "effect_predator");
-  if (!target2.id || !finite(now)) fail3("predator_input");
-  const eligible2 = target2.boss || target2.tags.includes("elite") || g.resonance >= 2 && target2.tags.some((t) => t === "miniboss" || t === "champion");
-  const existing = windows.find((w) => w.targetId === target2.id);
-  const boosted = eligible2 && g.resonance === 3 && !!existing && existing.expiresAt > now;
-  const next = eligible2 && successful && g.resonance === 3 && !existing ? [...windows, { targetId: target2.id, expiresAt: now + 8e3 }] : [...windows];
-  return { eligible: eligible2, bonus: eligible2 ? g.totalValue * (boosted ? 1.25 : 1) : 0, windows: next, boosted };
-}
-function reviewGuardianBarrierV2(g, casterId, recipientId, now, granted, entries) {
-  group(g, "effect_guardians_gift");
-  if (!casterId || !recipientId || !finite(now) || !finite(granted)) fail3("guardian_input");
-  const active3 = entries.filter((e) => e.expiresAt > now);
-  if (casterId === recipientId || granted === 0) return active3;
-  const put = (recipient, value) => {
-    const prior = active3.findIndex((e) => e.casterId === casterId && e.recipientId === recipient);
-    const next = { casterId, recipientId: recipient, value, expiresAt: now + (g.resonance >= 2 ? 6e3 : 4e3) };
-    if (prior >= 0) active3[prior] = next;
-    else active3.push(next);
-  };
-  put(recipientId, g.totalValue);
-  if (g.resonance === 3) put(casterId, g.totalValue * 0.5);
-  return active3;
-}
-function reviewUnyieldingDamageV2(g, now, damage2, state, armor, ward2) {
-  group(g, "effect_unyielding");
-  if (![now, damage2, armor, ward2, state.readyAt].every(finite)) fail3("unyielding_input");
-  const expiries = state.expiries.filter((t) => t > now);
-  let readyAt = state.readyAt;
-  if (damage2 > 0 && now >= readyAt) {
-    if (expiries.length < (g.resonance >= 2 ? 5 : 4)) expiries.push(now + (g.resonance === 3 ? 7e3 : 5e3));
-    readyAt = now + 750;
-  }
-  const fraction = expiries.length * g.totalValue;
-  return { state: { expiries, readyAt }, fraction, armor: armor * (1 + fraction), ward: ward2 * (1 + fraction) };
-}
-function reviewSustenanceKillV2(g, now, readyAt, maxHp, hp, shield, eligibleElite) {
-  group(g, "effect_sustenance");
-  if (![now, readyAt, maxHp, hp, shield].every(finite) || maxHp <= 0 || hp > maxHp) fail3("sustenance_input");
-  if (now < readyAt) return { hp, shield, readyAt, heal: 0, barrier: 0 };
-  const amount = maxHp * g.totalValue * (g.resonance >= 2 && eligibleElite ? 3 : 1);
-  const heal2 = Math.min(maxHp - hp, amount);
-  const barrier = g.resonance === 3 ? Math.min(Math.max(0, maxHp * 0.02 - shield), (amount - heal2) * 0.25) : 0;
-  return { hp: hp + heal2, shield: shield + barrier, readyAt: now + 3e3, heal: heal2, barrier };
-}
-function validateBarrierRows(rows2) {
-  if (new Set(rows2.map((r) => r.id)).size !== rows2.length || rows2.some((r) => !r.id || !r.casterId || !r.recipientId || !finite(r.remaining) || r.remaining <= 0 || !finite(r.expiresAt) || ![0, 0.05].includes(r.expiryHealFraction) || r.origin !== "aegis_authored" && r.origin !== "mercy" || r.origin === "mercy" && r.expiryHealFraction !== 0)) fail3("barrier_rows");
-}
-function grantBarrier(g, origin2, id2, casterId, recipientId, now, requested, cap2, duration, externalShield, rows2, expiryHealFraction) {
-  validateBarrierRows(rows2);
-  if (!id2 || !casterId || !recipientId || rows2.some((r) => r.id === id2) || ![now, requested, cap2, duration, externalShield].every(finite) || duration <= 0 || rows2.some((r) => r.expiresAt <= now)) fail3("barrier_grant_input");
-  const existing = externalShield + rows2.filter((r) => r.recipientId === recipientId).reduce((n, r) => n + r.remaining, 0);
-  const granted = Math.min(requested, Math.max(0, cap2 - existing));
-  const next = granted > 0 ? [...rows2, {
-    id: id2,
-    casterId,
-    recipientId,
-    origin: origin2,
-    remaining: granted,
-    expiresAt: now + duration,
-    expiryHealFraction
-  }] : [...rows2];
-  return { requested, cap: cap2, granted, rows: next, expiresAt: now + duration };
-}
-function reviewAegisBarrierV2(g, input) {
-  group(g, "effect_aegis");
-  if (!finite(input.authoredAmount) || !finite(input.baseCapacity)) fail3("aegis_input");
-  return grantBarrier(
-    g,
-    "aegis_authored",
-    input.id,
-    input.casterId,
-    input.recipientId,
-    input.now,
-    input.authored ? input.authoredAmount * (1 + g.totalValue) : 0,
-    input.baseCapacity * (g.resonance === 3 ? 1.05 : 1),
-    input.durationMs,
-    input.externalShield,
-    input.rows,
-    g.resonance >= 2 ? 0.05 : 0
-  );
-}
-function reviewMercyBarrierV2(g, input) {
-  group(g, "effect_mercy");
-  if (![input.attempted, input.actual, input.maxHp].every(finite) || input.actual > input.attempted || input.maxHp <= 0)
-    fail3("mercy_input");
-  return grantBarrier(
-    g,
-    "mercy",
-    input.id,
-    input.casterId,
-    input.recipientId,
-    input.now,
-    input.authoredDirect ? (input.attempted - input.actual) * g.totalValue : 0,
-    input.maxHp * (g.resonance >= 2 ? 0.04 : 0.03),
-    g.resonance === 3 ? 1e4 : 8e3,
-    input.externalShield,
-    input.rows,
-    0
-  );
-}
-function reviewGemBarrierAbsorptionV2(rows2, recipientId, now, damage2) {
-  validateBarrierRows(rows2);
-  if (!recipientId || !finite(now) || !finite(damage2) || rows2.some((r) => r.expiresAt <= now)) fail3("barrier_absorb_input");
-  let remaining = damage2;
-  const sorted = [...rows2].sort((a, b) => a.expiresAt - b.expiresAt || a.id.localeCompare(b.id));
-  const next = [];
-  for (const r of sorted) {
-    const absorbed = r.recipientId === recipientId ? Math.min(r.remaining, remaining) : 0;
-    remaining -= absorbed;
-    if (r.remaining > absorbed) next.push({ ...r, remaining: r.remaining - absorbed });
-  }
-  return { rows: next, absorbed: damage2 - remaining, remainingDamage: remaining };
-}
-function reviewGemBarrierExpiryV2(rows2, now) {
-  validateBarrierRows(rows2);
-  if (!finite(now)) fail3("barrier_expiry_input");
-  const expired = rows2.filter((r) => r.expiresAt <= now);
-  return {
-    rows: rows2.filter((r) => r.expiresAt > now),
-    expired,
-    heals: expired.filter((r) => r.expiryHealFraction > 0).map((r) => ({
-      recipientId: r.recipientId,
-      casterId: r.casterId,
-      barrierId: r.id,
-      amount: r.remaining * r.expiryHealFraction,
-      mayTriggerEffects: false
-    }))
-  };
-}
-function reviewOpportunistApplicationV2(g, casterId, targetId, effectId, now, freshQualifying, windows) {
-  group(g, "effect_opportunist");
-  if (!casterId || !targetId || !effectId || !finite(now)) fail3("opportunist_input");
-  const previous = windows.find((w) => w.casterId === casterId && w.targetId === targetId);
-  if (!freshQualifying || previous && now < previous.cooldownUntil) return [...windows];
-  return [...windows.filter((w) => w !== previous), {
-    casterId,
-    targetId,
-    effectId,
-    readyUntil: now + 4e3,
-    cooldownUntil: now + (g.resonance >= 2 ? 3e3 : 4e3),
-    consumed: false
-  }];
-}
-function reviewOpportunistHitV2(g, casterId, targetId, now, eligibleDirect, successful, critical, currentEffectId, currentEffectExpiry, windows) {
-  group(g, "effect_opportunist");
-  if (!casterId || !targetId || !finite(now) || !finite(currentEffectExpiry)) fail3("opportunist_hit_input");
-  const entry2 = windows.find((w) => w.casterId === casterId && w.targetId === targetId);
-  const ready2 = !!entry2 && !entry2.consumed && entry2.readyUntil > now && eligibleDirect && successful;
-  const extension = ready2 && critical && g.resonance === 3 && entry2.effectId === currentEffectId && currentEffectExpiry > now ? 1e3 : 0;
-  return {
-    bonus: ready2 ? g.totalValue : 0,
-    extension,
-    effectExpiry: currentEffectExpiry + extension,
-    windows: windows.map((w) => w === entry2 && ready2 ? { ...w, consumed: true } : w)
-  };
-}
-function reviewBulwarkTriggerV2(g, now, expiresAt, trigger) {
-  group(g, "effect_bulwark");
-  if (!finite(now) || !finite(expiresAt)) fail3("bulwark_input");
-  const active3 = expiresAt > now;
-  const refresh = trigger === "defensive_ability" || trigger === "successful_block" && (!active3 || g.resonance === 3);
-  const next = refresh ? now + (g.resonance >= 2 ? 5e3 : 4e3) : expiresAt;
-  return { expiresAt: next, reduction: next > now ? g.totalValue : 0, refreshed: refresh };
-}
-var emptyEffectStackReviewV2 = () => ({
-  expiries: [],
-  readyAt: 0,
-  lastAt: 0,
-  lastActionSequence: -1,
-  previousAbilityId: null
-});
-function reviewEffectStackTransitionV2(g, state, event) {
-  const family = g.familyId;
-  if (!["effect_momentum", "effect_critical_surge", "effect_flow", "effect_shared_resolve"].includes(family))
-    fail3("stack_family");
-  group(g, family);
-  const { now, actionSequence } = event;
-  if (![now, state.lastAt, state.readyAt].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1 || state.expiries.some((x) => !finite(x))) fail3("stack_input");
-  const cap2 = family === "effect_momentum" ? g.resonance >= 2 ? 6 : 5 : family === "effect_shared_resolve" ? g.resonance === 3 ? 3 : 2 : g.resonance >= 2 ? 4 : 3;
-  if (state.expiries.length > cap2) fail3("stack_cap");
-  let expiries = state.expiries.filter((x) => x > now).sort((a, b) => a - b);
-  let readyAt = state.readyAt, lastActionSequence = state.lastActionSequence;
-  let previousAbilityId = state.previousAbilityId, triggered = false;
-  const fresh = actionSequence > lastActionSequence;
-  if (fresh && event.eligible && event.successful) {
-    if (family === "effect_momentum" && event.kind === "direct_hit" && now >= readyAt) {
-      if (expiries.length < cap2) expiries.push(now + 4e3);
-      expiries = expiries.map((_, i) => now + 4e3 + (g.resonance === 3 ? i * 2e3 : 0));
-      readyAt = now + 500;
-      lastActionSequence = actionSequence;
-      triggered = true;
-    } else if (family === "effect_critical_surge" && event.kind === "direct_hit" && event.critical === true && now >= readyAt) {
-      if (expiries.length < cap2) {
-        expiries.push(now + 5e3);
-        triggered = true;
-      } else if (g.resonance === 3) {
-        expiries[0] = now + 5e3;
-        triggered = true;
-      }
-      readyAt = now + 750;
-      lastActionSequence = actionSequence;
-    } else if (family === "effect_flow" && event.kind === "ability") {
-      if (!event.abilityId) fail3("flow_ability_id");
-      const different = previousAbilityId !== null && previousAbilityId !== event.abilityId;
-      previousAbilityId = event.abilityId;
-      lastActionSequence = actionSequence;
-      if (different) {
-        if (expiries.length < cap2) expiries.push(now + 6e3);
-        expiries = expiries.map((_, i) => now + 6e3 + (g.resonance === 3 ? i * 2e3 : 0));
-        triggered = true;
-      }
-    } else if (family === "effect_shared_resolve" && event.kind === "ally_support") {
-      if (expiries.length < cap2) {
-        expiries.push(now + (g.resonance >= 2 ? 8e3 : 6e3));
-        triggered = true;
-      }
-      lastActionSequence = actionSequence;
-    }
-  }
-  expiries.sort((a, b) => a - b);
-  return {
-    state: { expiries, readyAt, lastAt: now, lastActionSequence, previousAbilityId },
-    stacks: expiries.length,
-    bonus: expiries.length * g.totalValue,
-    triggered,
-    unit: family === "effect_momentum" ? "damage_fraction" : family === "effect_shared_resolve" ? "support_output_fraction" : "haste_fraction",
-    releaseEnabled: false
-  };
-}
-function reviewExecutionDamageV2(g, hp, maxHp, eligible2) {
-  group(g, "effect_execution");
-  if (![hp, maxHp].every(finite) || maxHp <= 0 || hp > maxHp) fail3("execution_input");
-  const threshold = g.resonance >= 2 ? 0.35 : 0.3;
-  const ratio = hp / maxHp;
-  return { threshold, bonus: eligible2 && hp > 0 && ratio < threshold ? g.totalValue * (g.resonance === 3 && ratio < 0.15 ? 1.25 : 1) : 0 };
-}
-function reviewOpeningStrikeV2(g, now, state, flaggedBossPhase, eligibleDamage) {
-  group(g, "effect_opening_strike");
-  if (!finite(now) || state && (![state.startedAt, state.expiresAt, state.lastAt].every(finite) || now < state.lastAt))
-    fail3("opening_input");
-  const duration = g.resonance >= 2 ? 1e4 : 8e3;
-  const prior = state ?? { startedAt: now, expiresAt: now + duration, usedPhase: false, lastAt: now };
-  const refresh = g.resonance === 3 && flaggedBossPhase && !prior.usedPhase;
-  const next = {
-    ...prior,
-    lastAt: now,
-    expiresAt: refresh ? Math.max(prior.expiresAt, now + duration) : prior.expiresAt,
-    usedPhase: prior.usedPhase || refresh
-  };
-  return { state: next, bonus: eligibleDamage && now < next.expiresAt ? g.totalValue : 0, refreshed: refresh };
-}
-function reviewRuinDamageV2(g, sourceId, targetId, now, eligibleDamage, rows2) {
-  group(g, "effect_ruin");
-  if (!sourceId || !targetId || !finite(now)) fail3("ruin_input");
-  const cap2 = g.resonance >= 2 ? 3 : 2;
-  const unique = /* @__PURE__ */ new Map();
-  for (const e of rows2) {
-    if (e.sourceId !== sourceId || e.targetId !== targetId || !e.eligible || e.expiresAt <= now) continue;
-    if (!e.effectId || !e.category || !finite(e.appliedAt) || !finite(e.expiresAt) || e.appliedAt > now) fail3("ruin_effect");
-    const freshMark = e.isMark && now - e.appliedAt < 4e3;
-    unique.set(e.category, (unique.get(e.category) ?? false) || freshMark);
-  }
-  const count = Math.min(cap2, unique.size + (g.resonance === 3 ? [...unique.values()].filter(Boolean).length : 0));
-  return { count, cap: cap2, bonus: eligibleDamage ? g.totalValue * count : 0 };
-}
-var emptyRetaliationReviewV2 = () => ({
-  readyUntil: 0,
-  cooldownUntil: 0,
-  healCooldownUntil: 0,
-  lastAt: 0
-});
-function reviewRetaliationTakenV2(g, now, state, maxHp, hpDamage, eligibleHostileHit, alive) {
-  group(g, "effect_retaliation");
-  if (![now, maxHp, hpDamage, state.lastAt, state.readyUntil, state.cooldownUntil, state.healCooldownUntil].every(finite) || now < state.lastAt || maxHp <= 0) fail3("retaliation_input");
-  const threshold = g.resonance >= 2 ? 0.1 : 0.12;
-  const armed = eligibleHostileHit && alive && hpDamage / maxHp >= threshold && now >= state.cooldownUntil;
-  return { state: {
-    ...state,
-    lastAt: now,
-    readyUntil: armed ? now + 8e3 : state.readyUntil,
-    cooldownUntil: armed ? now + 8e3 : state.cooldownUntil
-  }, armed, threshold };
-}
-function reviewRetaliationHitV2(g, now, state, maxHp, hp, eligibleAuthoredDirect, successful, alive) {
-  group(g, "effect_retaliation");
-  if (![now, maxHp, hp, state.lastAt, state.readyUntil, state.cooldownUntil, state.healCooldownUntil].every(finite) || now < state.lastAt || maxHp <= 0 || hp > maxHp) fail3("retaliation_input");
-  const consumed = alive && eligibleAuthoredDirect && successful && state.readyUntil > now;
-  const healReady = consumed && g.resonance === 3 && now >= state.healCooldownUntil;
-  const heal2 = healReady ? Math.min(maxHp - hp, maxHp * 0.01) : 0;
-  return {
-    state: {
-      ...state,
-      lastAt: now,
-      readyUntil: consumed ? 0 : state.readyUntil,
-      healCooldownUntil: healReady ? now + 1e4 : state.healCooldownUntil
-    },
-    consumed,
-    bonus: consumed ? g.totalValue : 0,
-    heal: heal2,
-    mayTriggerEffects: false
-  };
-}
-function reviewLastStandV2(g, now, state, maxHp, beforeHp, afterHp, eligibleHostileDamage) {
-  group(g, "effect_last_stand");
-  if (![now, maxHp, beforeHp, afterHp, state.expiresAt].every(finite) || maxHp <= 0 || beforeHp > maxHp || afterHp > maxHp)
-    fail3("last_stand_input");
-  const threshold = g.resonance >= 2 ? 0.35 : 0.3;
-  const triggered = !state.used && eligibleHostileDamage && afterHp > 0 && afterHp < beforeHp && beforeHp / maxHp >= threshold && afterHp / maxHp < threshold;
-  const next = { used: state.used || triggered, expiresAt: triggered ? now + (g.resonance === 3 ? 8e3 : 6e3) : state.expiresAt };
-  return { state: next, threshold, triggered, reduction: afterHp > 0 && next.expiresAt > now ? g.totalValue : 0 };
-}
-var emptyBenedictionReviewV2 = () => ({
-  expiries: [],
-  hasteUntil: 0,
-  lastActionSequence: -1,
-  lastAt: 0
-});
-function reviewBenedictionActionV2(g, now, state, actionSequence, eligibleSupport, qualifyingHealOrBarrier) {
-  group(g, "effect_benediction");
-  const cap2 = g.resonance >= 2 ? 2 : 1;
-  if (![now, state.lastAt, state.hasteUntil].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1 || state.expiries.length > cap2 || state.expiries.some((x) => !finite(x))) fail3("benediction_input");
-  const expiries = state.expiries.filter((x) => x > now).sort((a, b) => a - b);
-  const fresh = actionSequence > state.lastActionSequence;
-  const consumed = fresh && eligibleSupport && qualifyingHealOrBarrier && expiries.length > 0;
-  if (consumed) expiries.shift();
-  const granted = fresh && eligibleSupport && expiries.length < cap2;
-  if (granted) expiries.push(now + 1e4);
-  const hasteUntil = consumed && g.resonance === 3 ? now + 4e3 : state.hasteUntil;
-  return {
-    state: { expiries, hasteUntil, lastAt: now, lastActionSequence: fresh ? actionSequence : state.lastActionSequence },
-    consumed,
-    granted,
-    bonus: consumed ? g.totalValue : 0,
-    haste: hasteUntil > now ? 0.02 : 0
-  };
-}
-function validateRenewalRows(rows2) {
-  if (new Set(rows2.map((r) => r.id)).size !== rows2.length || rows2.some((r) => !r.id || !r.casterId || !r.targetId || ![r.nextTickAt, r.expiresAt, r.perTick].every(finite) || r.nextTickAt > r.expiresAt || r.perTick <= 0)) fail3("renewal_rows");
-}
-function reviewRenewalApplyV2(g, input) {
-  group(g, "effect_renewal");
-  validateRenewalRows(input.rows);
-  const { id: id2, casterId, targetId, now, actualHeal, rows: rows2 } = input;
-  if (!id2 || !casterId || !targetId || ![now, actualHeal].every(finite) || rows2.some((r) => r.nextTickAt <= now)) fail3("renewal_input");
-  const duration = g.resonance >= 2 ? 6e3 : 4e3, cap2 = g.resonance === 3 ? 2 : 1;
-  if (!input.authoredDirect || actualHeal === 0 || rows2.some((r) => r.id === id2))
-    return { rows: [...rows2], total: 0, granted: false };
-  const total = actualHeal * g.totalValue * (g.resonance >= 2 ? 1.2 : 1);
-  const owned = rows2.filter((r) => r.casterId === casterId && r.targetId === targetId).sort((a, b) => a.expiresAt - b.expiresAt || a.id.localeCompare(b.id));
-  const remove = new Set(owned.slice(0, Math.max(0, owned.length - cap2 + 1)).map((r) => r.id));
-  return { rows: [...rows2.filter((r) => !remove.has(r.id)), {
-    id: id2,
-    casterId,
-    targetId,
-    nextTickAt: now + 2e3,
-    expiresAt: now + duration,
-    perTick: total / (duration / 2e3)
-  }], total, granted: true };
-}
-function reviewRenewalTicksV2(rows2, now) {
-  validateRenewalRows(rows2);
-  if (!finite(now)) fail3("renewal_tick_input");
-  const next = [], heals = [];
-  for (const r of rows2) {
-    let at = r.nextTickAt;
-    while (at <= now && at <= r.expiresAt) {
-      heals.push({ id: r.id, casterId: r.casterId, targetId: r.targetId, at, amount: r.perTick, mayTriggerEffects: false });
-      at += 2e3;
-    }
-    if (at <= r.expiresAt) next.push({ ...r, nextTickAt: at });
-  }
-  heals.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
-  return { rows: next, heals };
-}
-var emptyBattleRhythmReviewV2 = () => ({
-  previous: null,
-  windowUntil: 0,
-  readyAt: 0,
-  hasteUntil: 0,
-  lastActionSequence: -1,
-  lastAt: 0
-});
-function reviewBattleRhythmActionV2(g, now, state, actionSequence, category2, eligible2, successful) {
-  group(g, "effect_battle_rhythm");
-  if (![now, state.lastAt, state.windowUntil, state.readyAt, state.hasteUntil].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1) fail3("rhythm_input");
-  const fresh = actionSequence > state.lastActionSequence;
-  const qualifies = fresh && eligible2 && successful && category2 !== "neutral";
-  const empowered = qualifies && state.previous !== null && state.previous !== category2 && now < state.windowUntil && now >= state.readyAt;
-  const hasteUntil = empowered && g.resonance === 3 ? now + 4e3 : state.hasteUntil;
-  return {
-    state: {
-      previous: qualifies ? category2 : state.previous,
-      windowUntil: qualifies ? now + (g.resonance >= 2 ? 12e3 : 8e3) : state.windowUntil,
-      readyAt: empowered ? now + 6e3 : state.readyAt,
-      hasteUntil,
-      lastAt: now,
-      lastActionSequence: fresh ? actionSequence : state.lastActionSequence
-    },
-    empowered,
-    bonus: empowered ? g.totalValue : 0,
-    haste: hasteUntil > now ? 0.02 : 0
-  };
-}
-
-// src/server/combat/v2/effect-gem-private-damage-authority.ts
-var tokens = /* @__PURE__ */ new WeakMap();
-var fail4 = (why) => {
-  throw Error("private_damage_gem_review_" + why);
-};
-function authorizePrivateDamageGemReviewV2(input, authority, gear) {
-  if (authority === void 0) return void 0;
-  const scope = tokens.get(authority);
-  if (!scope || scope.inputDigest !== enemyV2SnapshotDigest(input) || gear.size !== 4) throw Error("private_damage_gem_review_token_mismatch");
-  const source = gear.get(scope.row.actorId);
-  if (!source || source.equipmentReceiptDigest !== scope.row.digest || JSON.stringify([...source.ownedEquippedInstanceIds].sort()) !== JSON.stringify([...scope.row.worn].sort()) || [...gear.values()].some((g) => g.traits.length || g.basicAttackDamagePct || g.abilityDamagePct || g.reflectDamagePct))
-    fail4("equipment_binding");
-  const row = scope.row, groups = new Map(row.groups.map((g) => [g.familyId, g]));
-  let opening = null, windows = [];
-  const openingGroup = groups.get("effect_opening_strike");
-  if (openingGroup) opening = reviewOpeningStrikeV2(openingGroup, 0, null, false, false).state;
-  const stackFamilies = ["effect_momentum", "effect_critical_surge", "effect_flow"];
-  const stacks = new Map(stackFamilies.map((f) => [f, emptyEffectStackReviewV2()]));
-  let sequence = 0;
-  let statusSequence = 0;
-  const statusIds = /* @__PURE__ */ new WeakMap();
-  let opportunistWindows = [];
-  let retaliation = emptyRetaliationReviewV2();
-  let guardian = [];
-  let unyielding = { expiries: [], readyAt: 0 };
-  let lastStand = { used: false, expiresAt: 0 };
-  let bulwarkUntil = 0;
-  let barriers = [];
-  let renewals = [];
-  let lifecycleSequence = 0;
-  let benediction = emptyBenedictionReviewV2();
-  let sharedResolve = emptyEffectStackReviewV2();
-  let rhythm = emptyBattleRhythmReviewV2();
-  let sustenanceReadyAt = 0;
-  const claimedKills = /* @__PURE__ */ new Set();
-  let recovery = 0;
-  let extension;
-  const ownStatuses = (target2, now) => target2.modifiers.filter((r) => r.kind === "debuff" && r.sourceId === row.actorId && r.expiresAt > now && statusIds.has(r));
-  let action;
-  const isWearer = (a) => a.definition.id === row.actorId && a.definition.team === "players" && a.alive;
-  const isAuthored = (a, id2) => id2.includes(":v2:") && !id2.startsWith("V2_") && !id2.startsWith("GEM_") && a.definition.abilities.some((x) => x.id === id2);
-  const read = (family, now) => (groups.get(family)?.totalValue ?? 0) * stacks.get(family).expiries.filter((t) => t > now).length;
-  const advance = (family, now, seq, kind, abilityId, critical = false) => {
-    const g = groups.get(family);
-    if (!g) return [];
-    const result = reviewEffectStackTransitionV2(g, stacks.get(family), {
-      now,
-      actionSequence: seq,
-      kind,
-      eligible: true,
-      successful: true,
-      critical,
-      abilityId
-    });
-    stacks.set(family, result.state);
-    return result.triggered ? [{ familyId: family, fraction: result.bonus, sequence: seq, stacks: result.stacks }] : [];
-  };
-  const originalEnemyHit = (source2, target2, abilityId) => source2.definition.team === "enemies" && target2.definition.team === "players" && source2.alive && target2.alive && !abilityId.startsWith("V2_") && !abilityId.startsWith("GEM_") && !(source2.definition.phases ?? []).some((p) => p.id === abilityId) && (abilityId === "BASIC" || source2.definition.abilities.some((a) => a.id === abilityId && a.effects.some((e) => e.kind === "damage")));
-  const authoredEffect = (now, source2, target2, id2, kind) => isWearer(source2) && target2.alive && target2.definition.team === "players" && isAuthored(source2, id2) && action?.id === id2 && action.now === now && source2.definition.abilities.some((a) => a.id === id2 && a.effects.some((e) => e.kind === kind));
-  const ownBarrier = (id2) => barriers.filter((x) => x.recipientId === id2).reduce((n, x) => n + x.remaining, 0);
-  const externalBarrier = (target2) => {
-    const external = target2.shield - ownBarrier(target2.definition.id);
-    if (external < -1e-7) fail4("barrier_pool_invariant");
-    return Math.max(0, external);
-  };
-  const sharedFraction = (now) => (groups.get("effect_shared_resolve")?.totalValue ?? 0) * sharedResolve.expiries.filter((t) => t > now).length;
-  const defenseFraction = (now, target2) => isWearer(target2) ? (groups.get("effect_unyielding")?.totalValue ?? 0) * unyielding.expiries.filter((t) => t > now).length : 0;
-  return {
-    defenseFraction,
-    onDefensiveAction(now, actor, abilityId) {
-      const g = groups.get("effect_bulwark");
-      const ability3 = actor.definition.abilities.find((x) => x.id === abilityId);
-      if (!g || !isWearer(actor) || !isAuthored(actor, abilityId) || action?.id !== abilityId || action.now !== now || !ability3?.effects.some((e) => e.kind === "shield" || e.kind === "buff" && (e.tag === "damage_taken" && (e.value ?? 0) < 0 || e.tag === "defense_pct" && (e.value ?? 0) > 0))) return void 0;
-      const next = reviewBulwarkTriggerV2(g, now, bulwarkUntil, "defensive_ability");
-      bulwarkUntil = next.expiresAt;
-      return next.refreshed ? { familyId: g.familyId, fraction: next.reduction, expiresAt: next.expiresAt } : void 0;
-    },
-    // No successful-block hook: shared engine has no independently resolved
-    // block outcome. Never equate evasion, shield absorption or mitigation to block.
-    supportMultiplier(now, source2, target2, abilityId, kind) {
-      if (!authoredEffect(now, source2, target2, abilityId, kind)) return 1;
-      return 1 + (action?.benediction ?? 0) + (action?.shared ?? 0) + (action?.rhythmCategory === "support" ? action.rhythmBonus : 0);
-    },
-    markSupportOutput(now, source2, target2, abilityId, kind, amount) {
-      if (amount > 0 && authoredEffect(now, source2, target2, abilityId, kind) && action) {
-        action.qualifyingOutput = true;
-        if (action.rhythmCategory === "support") action.rhythmSuccessful = true;
-      }
-    },
-    onAllySupport(now, source2, target2, abilityId, kind, amount) {
-      if (amount > 0 && authoredEffect(now, source2, target2, abilityId, kind) && action?.rhythmCategory === "support")
-        action.rhythmSuccessful = true;
-      const g = groups.get("effect_shared_resolve");
-      if (!g || amount <= 0 || source2.definition.id === target2.definition.id || !authoredEffect(now, source2, target2, abilityId, kind) || !action) return void 0;
-      const next = reviewEffectStackTransitionV2(g, sharedResolve, { now, actionSequence: action.sequence, kind: "ally_support", eligible: true, successful: true, abilityId });
-      sharedResolve = next.state;
-      return next.triggered ? { familyId: g.familyId, fraction: next.bonus, stacks: next.stacks, sequence: action.sequence } : void 0;
-    },
-    finishAction(now, actor, abilityId) {
-      if (!isWearer(actor) || !action || action.id !== abilityId || action.now !== now) return void 0;
-      const g = groups.get("effect_benediction"), completed = action;
-      action = void 0;
-      const rhythmGroup = groups.get("effect_battle_rhythm");
-      let rhythmTrace;
-      if (rhythmGroup) {
-        const next2 = reviewBattleRhythmActionV2(
-          rhythmGroup,
-          now,
-          rhythm,
-          completed.sequence,
-          completed.rhythmCategory,
-          completed.rhythmCategory !== "neutral",
-          completed.rhythmSuccessful
-        );
-        rhythm = next2.state;
-        if (next2.empowered) rhythmTrace = { fraction: next2.bonus, sequence: completed.sequence, category: completed.rhythmCategory };
-      }
-      if (!g) return { rhythmTrace, charge: void 0 };
-      const next = reviewBenedictionActionV2(g, now, benediction, completed.sequence, completed.support, completed.qualifyingOutput);
-      benediction = next.state;
-      return { rhythmTrace, charge: next.consumed || next.granted ? { familyId: g.familyId, consumed: next.consumed, granted: next.granted, bonus: next.bonus, charges: next.state.expiries.length, sequence: completed.sequence } : void 0 };
-    },
-    // Own the complete authored barrier only where duration is explicit and
-    // reflection absent. No guessed timer or ownership of an ordinary pool.
-    // Untimed original nonreflective barriers get magnitude only; no invented expiry.
-    // MaxHP capacity is a private QA candidate, not an approved global cap.
-    aegisBarrier(now, source2, target2, abilityId, amount, effect2) {
-      const g = groups.get("effect_aegis");
-      if (!g || !authoredEffect(now, source2, target2, abilityId, "shield") || effect2.shieldReflectPct) return void 0;
-      if (!effect2.durationMs || effect2.durationMs <= 0) return { amount: amount * (1 + g.totalValue), owned: false };
-      const next = reviewAegisBarrierV2(g, {
-        id: "QA_BARRIER_" + ++lifecycleSequence,
-        casterId: row.actorId,
-        recipientId: target2.definition.id,
-        now,
-        authoredAmount: amount,
-        baseCapacity: target2.definition.stats.maxHp,
-        durationMs: effect2.durationMs,
-        externalShield: externalBarrier(target2),
-        rows: barriers,
-        authored: true
-      });
-      barriers = next.rows;
-      return { amount: next.granted, owned: true };
-    },
-    afterHeal(now, source2, target2, abilityId, attempted, actual) {
-      if (!authoredEffect(now, source2, target2, abilityId, "heal")) return { mercy: 0, renewal: 0 };
-      let mercy = 0, renewal = 0;
-      const m = groups.get("effect_mercy");
-      if (m) {
-        const next = reviewMercyBarrierV2(m, {
-          id: "QA_BARRIER_" + ++lifecycleSequence,
-          casterId: row.actorId,
-          recipientId: target2.definition.id,
-          now,
-          attempted,
-          actual,
-          maxHp: target2.definition.stats.maxHp,
-          externalShield: externalBarrier(target2),
-          rows: barriers,
-          authoredDirect: true
-        });
-        barriers = next.rows;
-        mercy = next.granted;
-      }
-      const n = groups.get("effect_renewal");
-      if (n) {
-        const next = reviewRenewalApplyV2(n, { id: "QA_RENEWAL_" + ++lifecycleSequence, casterId: row.actorId, targetId: target2.definition.id, now, actualHeal: actual, authoredDirect: true, rows: renewals });
-        renewals = next.rows;
-        renewal = next.total;
-      }
-      return { mercy, renewal };
-    },
-    absorbOwned(now, target2, totalAbsorbed) {
-      if (totalAbsorbed <= 0 || !barriers.length) return 0;
-      const residual = Math.max(0, totalAbsorbed - externalBarrier(target2));
-      if (residual === 0) return 0;
-      const next = reviewGemBarrierAbsorptionV2(barriers, target2.definition.id, now, residual);
-      barriers = next.rows;
-      return next.absorbed;
-    },
-    tickLifecycle(now) {
-      const expired = reviewGemBarrierExpiryV2(barriers, now), due = reviewRenewalTicksV2(renewals, now);
-      barriers = expired.rows;
-      renewals = due.rows;
-      return { expired: expired.expired, expiryHeals: expired.heals, renewalHeals: due.heals };
-    },
-    // Terminal only: caller confirms original direct HP loss was lethal before
-    // any secondary/reflection path. No periodic, generated or companion kills.
-    onOriginalKill(now, source2, target2, abilityId, originalLethal) {
-      const g = groups.get("effect_sustenance");
-      if (!g || !originalLethal || !isWearer(source2) || source2.hp <= 0 || target2.definition.team !== "enemies" || target2.hp !== 0 || !target2.alive || claimedKills.has(target2.definition.id) || action?.id !== abilityId || action.now !== now || !(abilityId === "BASIC" || isAuthored(source2, abilityId) && source2.definition.abilities.some((a) => a.id === abilityId && a.effects.some((e) => e.kind === "damage")))) return void 0;
-      claimedKills.add(target2.definition.id);
-      if (now < sustenanceReadyAt) return void 0;
-      const elite3 = (target2.definition.tags ?? []).some((t) => t === "elite" || t === "champion");
-      const next = reviewSustenanceKillV2(g, now, sustenanceReadyAt, source2.definition.stats.maxHp, source2.hp, source2.shield, elite3);
-      sustenanceReadyAt = next.readyAt;
-      return { heal: next.heal, barrier: next.barrier, elite: elite3 };
-    },
-    incomingReductions(now, target2) {
-      if (!target2.alive || target2.definition.team !== "players") return [];
-      const rows2 = guardian.filter((x) => x.recipientId === target2.definition.id && x.expiresAt > now).map((x) => ({ familyId: "effect_guardians_gift", fraction: x.value }));
-      const last = groups.get("effect_last_stand");
-      if (last && isWearer(target2) && lastStand.expiresAt > now) rows2.push({ familyId: last.familyId, fraction: last.totalValue });
-      const b = groups.get("effect_bulwark");
-      if (b && isWearer(target2) && bulwarkUntil > now) rows2.push({ familyId: b.familyId, fraction: b.totalValue });
-      return rows2;
-    },
-    afterIncomingDefense(now, source2, target2, abilityId, beforeHp) {
-      if (!isWearer(target2) || !originalEnemyHit(source2, target2, abilityId) || target2.hp <= 0 || beforeHp <= target2.hp) return [];
-      const rows2 = [];
-      const u = groups.get("effect_unyielding");
-      if (u) {
-        const previous = unyielding.expiries.filter((x) => x > now).length;
-        const next = reviewUnyieldingDamageV2(u, now, beforeHp - target2.hp, unyielding, 0, 0);
-        unyielding = next.state;
-        if (next.state.expiries.length > previous) rows2.push({ familyId: u.familyId, fraction: next.fraction, expiresAt: Math.max(...next.state.expiries) });
-      }
-      const l = groups.get("effect_last_stand");
-      if (l) {
-        const next = reviewLastStandV2(l, now, lastStand, target2.definition.stats.maxHp, beforeHp, target2.hp, true);
-        lastStand = next.state;
-        if (next.triggered) rows2.push({ familyId: l.familyId, fraction: next.reduction, expiresAt: next.state.expiresAt });
-      }
-      return rows2;
-    },
-    onBarrier(now, source2, target2, abilityId, granted) {
-      const g = groups.get("effect_guardians_gift");
-      if (!g || !isWearer(source2) || !target2.alive || target2.definition.team !== "players" || source2.definition.id === target2.definition.id || granted <= 0 || !isAuthored(source2, abilityId) || action?.id !== abilityId || action.now !== now || !source2.definition.abilities.some((a) => a.id === abilityId && a.effects.some((e) => e.kind === "shield"))) return [];
-      guardian = reviewGuardianBarrierV2(g, row.actorId, target2.definition.id, now, granted, guardian);
-      return guardian.filter((x) => x.recipientId === target2.definition.id || g.resonance === 3 && x.recipientId === row.actorId).map((x) => ({ familyId: g.familyId, recipientId: x.recipientId, fraction: x.value, expiresAt: x.expiresAt }));
-    },
-    // Engine calls this once at actual authored execution, not cast start,
-    // and once for each basic. No proc or periodic action can register.
-    beginAction(now, actor, abilityId) {
-      if (!isWearer(actor) || !(abilityId === "BASIC" || isAuthored(actor, abilityId))) return [];
-      const ability3 = actor.definition.abilities.find((a) => a.id === abilityId);
-      const support = abilityId !== "BASIC" && !!ability3?.effects.some((e) => ["heal", "shield", "hot", "buff", "cleanse"].includes(e.kind));
-      const b = groups.get("effect_benediction");
-      const offense = !!ability3?.effects.some((e) => e.kind === "damage");
-      const rhythmSupport = !!ability3?.effects.some((e) => e.kind === "heal" || e.kind === "shield" || e.kind === "buff");
-      const rhythmCategory = abilityId === "BASIC" || offense && support ? "neutral" : offense ? "offense" : rhythmSupport ? "support" : "neutral";
-      const g = groups.get("effect_battle_rhythm");
-      const rhythmBonus = g && rhythmCategory !== "neutral" && rhythm.previous !== null && rhythm.previous !== rhythmCategory && now < rhythm.windowUntil && now >= rhythm.readyAt ? g.totalValue : 0;
-      action = {
-        id: abilityId,
-        sequence: ++sequence,
-        now,
-        momentum: read("effect_momentum", now),
-        support,
-        qualifyingOutput: false,
-        benediction: support && b && benediction.expiries.some((t) => t > now) ? b.totalValue : 0,
-        shared: sharedFraction(now),
-        rhythmCategory,
-        rhythmBonus,
-        rhythmSuccessful: false
-      };
-      return abilityId === "BASIC" ? [] : advance("effect_flow", now, sequence, "ability", abilityId);
-    },
-    markRhythmShieldHit(now, source2, target2, abilityId, absorbed) {
-      if (absorbed > 0 && isWearer(source2) && target2.definition.team === "enemies" && isAuthored(source2, abilityId) && action?.id === abilityId && action.now === now && action.rhythmCategory === "offense") action.rhythmSuccessful = true;
-    },
-    afterDirectHit(now, source2, target2, abilityId, critical, actualHpDamage) {
-      if (!isWearer(source2) || target2.definition.team !== "enemies" || actualHpDamage <= 0 || !action || action.id !== abilityId || action.now !== now) return [];
-      if (abilityId !== "BASIC" && !isAuthored(source2, abilityId)) return [];
-      if (action.rhythmCategory === "offense") action.rhythmSuccessful = true;
-      return [
-        ...advance("effect_momentum", now, action.sequence, "direct_hit", abilityId, critical),
-        ...advance("effect_critical_surge", now, action.sequence, "direct_hit", abilityId, critical)
-      ];
-    },
-    haste(now, actor) {
-      if (!isWearer(actor)) return [];
-      return [
-        ...["effect_critical_surge", "effect_flow"].map((familyId) => ({ familyId, fraction: read(familyId, now) })),
-        { familyId: "effect_benediction", fraction: benediction.hasteUntil > now ? 0.02 : 0 },
-        { familyId: "effect_battle_rhythm", fraction: rhythm.hasteUntil > now ? 0.02 : 0 }
-      ].filter((x) => x.fraction > 0);
-    },
-    // Bind identity only to exact modifier objects created by the original
-    // authored engine path. Refresh, cleanse or replacement removes identity.
-    onDebuff(now, actor, target2, abilityId, entry2, fresh) {
-      if (!isWearer(actor) || target2.definition.team !== "enemies" || !isAuthored(actor, abilityId) || action?.id !== abilityId || action.now !== now || entry2.kind !== "debuff" || entry2.sourceId !== row.actorId || !target2.modifiers.includes(entry2) || entry2.expiresAt <= now || entry2.value === 0 || entry2.tag === "generic") return;
-      const effectId = "QA_STATUS_" + ++statusSequence;
-      statusIds.set(entry2, effectId);
-      const g = groups.get("effect_opportunist");
-      if (g) opportunistWindows = reviewOpportunistApplicationV2(g, row.actorId, target2.definition.id, effectId, now, fresh, opportunistWindows);
-    },
-    onIncoming(now, attacker, recipient, abilityId, damage2) {
-      const g = groups.get("effect_retaliation");
-      if (!g || !isWearer(recipient) || recipient.hp <= 0 || attacker.definition.team !== "enemies" || damage2 <= 0 || abilityId.startsWith("V2_") || (attacker.definition.phases ?? []).some((p) => p.id === abilityId) || !(abilityId === "BASIC" || attacker.definition.abilities.some((a) => a.id === abilityId && a.effects.some((e) => e.kind === "damage")))) return false;
-      const next = reviewRetaliationTakenV2(g, now, retaliation, recipient.definition.stats.maxHp, damage2, true, true);
-      retaliation = next.state;
-      return next.armed;
-    },
-    takeRecovery() {
-      const result = recovery;
-      recovery = 0;
-      return result;
-    },
-    takeStatusExtension() {
-      const result = extension;
-      extension = void 0;
-      return result;
-    },
-    onBossPhase(now) {
-      if (openingGroup) opening = reviewOpeningStrikeV2(openingGroup, now, opening, true, false).state;
-    },
-    onSuccessfulHit(now, source2, target2, effect2, abilityId, eventType, critical) {
-      recovery = 0;
-      extension = void 0;
-      if (source2.definition.id !== row.actorId || source2.definition.team !== "players" || target2.definition.team !== "enemies" || !source2.alive || !target2.alive) return [];
-      const direct = eventType === "damage", basic = direct && abilityId === "BASIC";
-      const authored = abilityId.includes(":v2:") && !abilityId.startsWith("V2_") && !abilityId.startsWith("GEM_") && source2.definition.abilities.some((a) => a.id === abilityId && a.effects.some((f) => f.kind === (direct ? "damage" : "dot")));
-      if (!basic && !authored) return [];
-      if (direct && effect2.kind !== "damage" || !direct && effect2.kind !== "dot") return [];
-      const bonuses = [];
-      const put = (familyId, fraction) => {
-        if (fraction > 0) bonuses.push({ familyId, fraction });
-      };
-      if (direct && action?.id === abilityId && action.now === now) {
-        put("effect_momentum", action.momentum);
-        if (!basic && action.rhythmCategory === "offense") put("effect_battle_rhythm", action.rhythmBonus);
-      }
-      const ruin = groups.get("effect_ruin");
-      const statuses = ownStatuses(target2, now);
-      if (ruin) put(ruin.familyId, reviewRuinDamageV2(
-        ruin,
-        row.actorId,
-        target2.definition.id,
-        now,
-        true,
-        statuses.map((s2) => ({
-          sourceId: s2.sourceId,
-          targetId: target2.definition.id,
-          effectId: statusIds.get(s2),
-          category: s2.tag,
-          isMark: s2.tag === "damage_taken",
-          eligible: true,
-          appliedAt: s2.createdAt ?? now,
-          expiresAt: s2.expiresAt
-        }))
-      ).bonus);
-      const opportunist = groups.get("effect_opportunist");
-      if (opportunist && direct && action?.id === abilityId && action.now === now) {
-        const window = opportunistWindows.find((w) => w.targetId === target2.definition.id && w.casterId === row.actorId);
-        const current = statuses.find((s2) => statusIds.get(s2) === window?.effectId);
-        const hit = reviewOpportunistHitV2(
-          opportunist,
-          row.actorId,
-          target2.definition.id,
-          now,
-          true,
-          true,
-          critical,
-          current ? statusIds.get(current) : null,
-          current?.expiresAt ?? 0,
-          opportunistWindows
-        );
-        opportunistWindows = hit.windows;
-        if (current && hit.extension) {
-          extension = { id: statusIds.get(current), tag: current.tag, priorExpiry: current.expiresAt, expiry: hit.effectExpiry };
-          current.expiresAt = hit.effectExpiry;
-        }
-        put(opportunist.familyId, hit.bonus);
-      }
-      const retaliate = groups.get("effect_retaliation");
-      if (retaliate && direct && !basic && authored && action?.id === abilityId && action.now === now) {
-        const hit = reviewRetaliationHitV2(retaliate, now, retaliation, source2.definition.stats.maxHp, source2.hp, true, true, true);
-        retaliation = hit.state;
-        recovery = hit.heal;
-        put(retaliate.familyId, hit.bonus);
-      }
-      const execution = groups.get("effect_execution");
-      if (execution) put(execution.familyId, reviewExecutionDamageV2(execution, target2.hp, target2.definition.stats.maxHp, true).bonus);
-      if (openingGroup) {
-        const next = reviewOpeningStrikeV2(openingGroup, now, opening, false, true);
-        opening = next.state;
-        put(openingGroup.familyId, next.bonus);
-      }
-      const predator = groups.get("effect_predator");
-      if (predator) {
-        const next = reviewPredatorHitV2(predator, {
-          id: target2.definition.id,
-          boss: !!target2.definition.boss,
-          tags: target2.definition.tags ?? []
-        }, now, windows, direct);
-        windows = next.windows;
-        put(predator.familyId, next.bonus);
-      }
-      return bonuses;
-    }
-  };
-}
-
-// src/shared/healing-potion-catalog.ts
-var HEALING_POTION_MAX_HP_FRACTIONS = {
-  DEWLEAF_DRAUGHT: 0.2,
-  RIVERHEART_DRAUGHT: 0.35,
-  OATHBLOOM_DRAUGHT: 0.5
-};
-function healingPotionFraction(itemId) {
-  return Object.prototype.hasOwnProperty.call(HEALING_POTION_MAX_HP_FRACTIONS, itemId) ? HEALING_POTION_MAX_HP_FRACTIONS[itemId] : void 0;
-}
-
-// src/server/combat/v2/solo-potion-review.ts
-var SOLO_POTION_REVIEW_CAP = 3;
-var SOLO_POTION_REVIEW_EVENT = "QA_STORY_HEALING_POTION:";
-function soloPotionReviewPlanV2(input, config, choiceAuthorized) {
-  if (config === void 0) return void 0;
-  const actor = input.players[0], boss4 = input.enemies[0];
-  if (!choiceAuthorized || input.players.length !== 1 || input.enemies.length !== 1 || !actor.id.startsWith("QA_PLAYER_") || !input.seed.startsWith("choice-matrix-") || !boss4.boss || !["BOSS_002", "BOSS_003"].includes(boss4.id) || !actor.combatV2 || input.initialPlayerState !== void 0 || actor.alchemyModifiers !== void 0)
-    throw Error("solo_potion_review_scope");
-  const { itemId, quantity, thresholdPct } = config;
-  const fraction = healingPotionFraction(itemId);
-  if (fraction === void 0 || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > SOLO_POTION_REVIEW_CAP || !Number.isSafeInteger(thresholdPct) || thresholdPct < 10 || thresholdPct > 90)
-    throw Error("solo_potion_review_invalid_stock");
-  let remaining = quantity;
-  return { afterIncomingHit(now, source, target2, hpDamage, events) {
-    if (remaining <= 0 || source.definition.id !== boss4.id || target2.definition.id !== actor.id || !target2.alive || target2.downed || target2.hp <= 0 || hpDamage <= 0 || target2.hp / target2.definition.stats.maxHp > thresholdPct / 100) return;
-    const amount = Math.min(target2.definition.stats.maxHp - target2.hp, Math.ceil(target2.definition.stats.maxHp * fraction));
-    if (amount <= 0) return;
-    target2.hp += amount;
-    remaining--;
-    events.push({
-      atMs: now,
-      type: "heal",
-      actorId: actor.id,
-      targetId: actor.id,
-      abilityId: SOLO_POTION_REVIEW_EVENT + itemId,
-      amount: Number(amount.toFixed(2)),
-      detail: "private_review_consumed_one_equipped_potion"
-    });
-  } };
-}
-
-// src/server/combat/v2/choice-progression-policy.json
-var choice_progression_policy_default = {
-  version: "choice-progression-review-v6-equipment-elements",
-  releaseEnabled: false,
-  starts: {
-    IRONWARDEN: [
-      "defense:1",
-      "defense:2"
-    ],
-    BASTION: [
-      "vitality:1",
-      "vitality:2"
-    ],
-    DREADGUARD: [
-      "shadow:1",
-      "shadow:2"
-    ],
-    WAYFINDER: [
-      "nature:1",
-      "nature:2"
-    ],
-    RAVAGER: [
-      "physical:1",
-      "physical:2"
-    ],
-    HEXWEAVER: [
-      "arcane:1",
-      "arcane:2"
-    ],
-    KNIFE_DANCER: [
-      "physical:3",
-      "physical:4"
-    ],
-    DAWNKEEPER: [
-      "fire:1",
-      "fire:2"
-    ],
-    STONECALLER: [
-      "support:1",
-      "support:2"
-    ]
-  },
-  caps: {
-    physicalDamageBps: 1500,
-    critChanceBps: 300,
-    accuracyFlat: 140,
-    evasionFlat: 140,
-    hasteBps: 600,
-    defenseBps: 1600,
-    maxHpBps: 1800,
-    healingPowerBps: 1800,
-    shieldStrengthBps: 1200,
-    wardBps: 400,
-    fireDamageBps: 1500,
-    fireResistanceBps: 1200,
-    iceDamageBps: 1500,
-    iceResistanceBps: 1200,
-    shadowDamageBps: 1500,
-    shadowResistanceBps: 1200,
-    arcaneDamageBps: 1500,
-    arcaneResistanceBps: 1200,
-    natureDamageBps: 1500,
-    natureResistanceBps: 1200,
-    attackFlat: 100,
-    defenseFlat: 160,
-    maxHpFlat: 500,
-    healingPowerFlat: 100,
-    damageReductionBps: 500,
-    retaliationBps: 500
-  },
-  nodes: [
-    {
-      id: "physical:1",
-      cluster: "physical",
-      ring: 1,
-      spoke: 0,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "physical:5",
-        "physical:2",
-        "physical:6"
-      ]
-    },
-    {
-      id: "physical:2",
-      cluster: "physical",
-      ring: 1,
-      spoke: 1,
-      kind: "small",
-      cost: 1,
-      stat: "physicalDamageBps",
-      amount: 100,
-      neighbors: [
-        "physical:1",
-        "physical:6",
-        "physical:3"
-      ]
-    },
-    {
-      id: "physical:3",
-      cluster: "physical",
-      ring: 1,
-      spoke: 2,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "physical:2",
-        "physical:7",
-        "physical:4",
-        "physical:8"
-      ]
-    },
-    {
-      id: "physical:4",
-      cluster: "physical",
-      ring: 1,
-      spoke: 3,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "physical:3",
-        "physical:8"
-      ]
-    },
-    {
-      id: "physical:5",
-      cluster: "physical",
-      ring: 2,
-      spoke: 0,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "physical:1",
-        "physical:9",
-        "physical:6",
-        "shadow:8"
-      ]
-    },
-    {
-      id: "physical:6",
-      cluster: "physical",
-      ring: 2,
-      spoke: 1,
-      kind: "small",
-      cost: 1,
-      stat: "critChanceBps",
-      amount: 25,
-      neighbors: [
-        "physical:1",
-        "physical:2",
-        "physical:5",
-        "physical:10",
-        "physical:7",
-        "physical:11"
-      ]
-    },
-    {
-      id: "physical:7",
-      cluster: "physical",
-      ring: 2,
-      spoke: 2,
-      kind: "small",
-      cost: 1,
-      stat: "hasteBps",
-      amount: 100,
-      neighbors: [
-        "physical:3",
-        "physical:6",
-        "physical:11",
-        "physical:8"
-      ]
-    },
-    {
-      id: "physical:8",
-      cluster: "physical",
-      ring: 2,
-      spoke: 3,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "physical:3",
-        "physical:4",
-        "physical:7",
-        "physical:12",
-        "fire:5"
-      ]
-    },
-    {
-      id: "physical:9",
-      cluster: "physical",
-      ring: 3,
-      spoke: 0,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "physical:5",
-        "physical:13",
-        "physical:10",
-        "physical:14"
-      ]
-    },
-    {
-      id: "physical:10",
-      cluster: "physical",
-      ring: 3,
-      spoke: 1,
-      kind: "small",
-      cost: 1,
-      stat: "retaliationBps",
-      amount: 100,
-      neighbors: [
-        "physical:6",
-        "physical:9",
-        "physical:14",
-        "physical:11"
-      ]
-    },
-    {
-      id: "physical:11",
-      cluster: "physical",
-      ring: 3,
-      spoke: 2,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "physical:6",
-        "physical:7",
-        "physical:10",
-        "physical:15",
-        "physical:12",
-        "physical:16"
-      ]
-    },
-    {
-      id: "physical:12",
-      cluster: "physical",
-      ring: 3,
-      spoke: 3,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "physical:8",
-        "physical:11",
-        "physical:16"
-      ]
-    },
-    {
-      id: "physical:13",
-      cluster: "physical",
-      ring: 4,
-      spoke: 0,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "physical:9",
-        "physical:17",
-        "physical:14",
-        "shadow:16"
-      ]
-    },
-    {
-      id: "physical:14",
-      cluster: "physical",
-      ring: 4,
-      spoke: 1,
-      kind: "small",
-      cost: 1,
-      stat: "physicalDamageBps",
-      amount: 100,
-      neighbors: [
-        "physical:9",
-        "physical:10",
-        "physical:13",
-        "physical:18",
-        "physical:15",
-        "physical:19"
-      ]
-    },
-    {
-      id: "physical:15",
-      cluster: "physical",
-      ring: 4,
-      spoke: 2,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "physical:11",
-        "physical:14",
-        "physical:19",
-        "physical:16"
-      ]
-    },
-    {
-      id: "physical:16",
-      cluster: "physical",
-      ring: 4,
-      spoke: 3,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "physical:11",
-        "physical:12",
-        "physical:15",
-        "physical:20",
-        "fire:13"
-      ]
-    },
-    {
-      id: "physical:17",
-      cluster: "physical",
-      ring: 5,
-      spoke: 0,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "physical:13",
-        "physical:21",
-        "physical:18",
-        "physical:22"
-      ]
-    },
-    {
-      id: "physical:18",
-      cluster: "physical",
-      ring: 5,
-      spoke: 1,
-      kind: "small",
-      cost: 1,
-      stat: "damageReductionBps",
-      amount: 100,
-      neighbors: [
-        "physical:14",
-        "physical:17",
-        "physical:22",
-        "physical:19"
-      ]
-    },
-    {
-      id: "physical:19",
-      cluster: "physical",
-      ring: 5,
-      spoke: 2,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "physical:14",
-        "physical:15",
-        "physical:18",
-        "physical:23",
-        "physical:20",
-        "physical:24"
-      ]
-    },
-    {
-      id: "physical:20",
-      cluster: "physical",
-      ring: 5,
-      spoke: 3,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "physical:16",
-        "physical:19",
-        "physical:24"
-      ]
-    },
-    {
-      id: "physical:21",
-      cluster: "physical",
-      ring: 6,
-      spoke: 0,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "physical:17",
-        "physical:22",
-        "shadow:24"
-      ]
-    },
-    {
-      id: "physical:22",
-      cluster: "physical",
-      ring: 6,
-      spoke: 1,
-      kind: "small",
-      cost: 1,
-      stat: "physicalDamageBps",
-      amount: 100,
-      neighbors: [
-        "physical:17",
-        "physical:18",
-        "physical:21",
-        "physical:23"
-      ]
-    },
-    {
-      id: "physical:23",
-      cluster: "physical",
-      ring: 6,
-      spoke: 2,
-      kind: "notable",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 12,
-      neighbors: [
-        "physical:19",
-        "physical:22",
-        "physical:24"
-      ]
-    },
-    {
-      id: "physical:24",
-      cluster: "physical",
-      ring: 6,
-      spoke: 3,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "physical:19",
-        "physical:20",
-        "physical:23",
-        "fire:21"
-      ]
-    },
-    {
-      id: "fire:1",
-      cluster: "fire",
-      ring: 1,
-      spoke: 4,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "fire:5",
-        "fire:2",
-        "fire:6"
-      ]
-    },
-    {
-      id: "fire:2",
-      cluster: "fire",
-      ring: 1,
-      spoke: 5,
-      kind: "small",
-      cost: 1,
-      stat: "fireDamageBps",
-      amount: 100,
-      neighbors: [
-        "fire:1",
-        "fire:6",
-        "fire:3"
-      ]
-    },
-    {
-      id: "fire:3",
-      cluster: "fire",
-      ring: 1,
-      spoke: 6,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "fire:2",
-        "fire:7",
-        "fire:4",
-        "fire:8"
-      ]
-    },
-    {
-      id: "fire:4",
-      cluster: "fire",
-      ring: 1,
-      spoke: 7,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "fire:3",
-        "fire:8"
-      ]
-    },
-    {
-      id: "fire:5",
-      cluster: "fire",
-      ring: 2,
-      spoke: 4,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "physical:8",
-        "fire:1",
-        "fire:9",
-        "fire:6"
-      ]
-    },
-    {
-      id: "fire:6",
-      cluster: "fire",
-      ring: 2,
-      spoke: 5,
-      kind: "small",
-      cost: 1,
-      stat: "fireResistanceBps",
-      amount: 100,
-      neighbors: [
-        "fire:1",
-        "fire:2",
-        "fire:5",
-        "fire:10",
-        "fire:7",
-        "fire:11"
-      ]
-    },
-    {
-      id: "fire:7",
-      cluster: "fire",
-      ring: 2,
-      spoke: 6,
-      kind: "small",
-      cost: 1,
-      stat: "hasteBps",
-      amount: 100,
-      neighbors: [
-        "fire:3",
-        "fire:6",
-        "fire:11",
-        "fire:8"
-      ]
-    },
-    {
-      id: "fire:8",
-      cluster: "fire",
-      ring: 2,
-      spoke: 7,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "fire:3",
-        "fire:4",
-        "fire:7",
-        "fire:12",
-        "arcane:5"
-      ]
-    },
-    {
-      id: "fire:9",
-      cluster: "fire",
-      ring: 3,
-      spoke: 4,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "fire:5",
-        "fire:13",
-        "fire:10",
-        "fire:14"
-      ]
-    },
-    {
-      id: "fire:10",
-      cluster: "fire",
-      ring: 3,
-      spoke: 5,
-      kind: "small",
-      cost: 1,
-      stat: "fireDamageBps",
-      amount: 100,
-      neighbors: [
-        "fire:6",
-        "fire:9",
-        "fire:14",
-        "fire:11"
-      ]
-    },
-    {
-      id: "fire:11",
-      cluster: "fire",
-      ring: 3,
-      spoke: 6,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "fire:6",
-        "fire:7",
-        "fire:10",
-        "fire:15",
-        "fire:12",
-        "fire:16"
-      ]
-    },
-    {
-      id: "fire:12",
-      cluster: "fire",
-      ring: 3,
-      spoke: 7,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "fire:8",
-        "fire:11",
-        "fire:16"
-      ]
-    },
-    {
-      id: "fire:13",
-      cluster: "fire",
-      ring: 4,
-      spoke: 4,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "physical:16",
-        "fire:9",
-        "fire:17",
-        "fire:14"
-      ]
-    },
-    {
-      id: "fire:14",
-      cluster: "fire",
-      ring: 4,
-      spoke: 5,
-      kind: "small",
-      cost: 1,
-      stat: "critChanceBps",
-      amount: 25,
-      neighbors: [
-        "fire:9",
-        "fire:10",
-        "fire:13",
-        "fire:18",
-        "fire:15",
-        "fire:19"
-      ]
-    },
-    {
-      id: "fire:15",
-      cluster: "fire",
-      ring: 4,
-      spoke: 6,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "fire:11",
-        "fire:14",
-        "fire:19",
-        "fire:16"
-      ]
-    },
-    {
-      id: "fire:16",
-      cluster: "fire",
-      ring: 4,
-      spoke: 7,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "fire:11",
-        "fire:12",
-        "fire:15",
-        "fire:20",
-        "arcane:13"
-      ]
-    },
-    {
-      id: "fire:17",
-      cluster: "fire",
-      ring: 5,
-      spoke: 4,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "fire:13",
-        "fire:21",
-        "fire:18",
-        "fire:22"
-      ]
-    },
-    {
-      id: "fire:18",
-      cluster: "fire",
-      ring: 5,
-      spoke: 5,
-      kind: "small",
-      cost: 1,
-      stat: "damageReductionBps",
-      amount: 100,
-      neighbors: [
-        "fire:14",
-        "fire:17",
-        "fire:22",
-        "fire:19"
-      ]
-    },
-    {
-      id: "fire:19",
-      cluster: "fire",
-      ring: 5,
-      spoke: 6,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "fire:14",
-        "fire:15",
-        "fire:18",
-        "fire:23",
-        "fire:20",
-        "fire:24"
-      ]
-    },
-    {
-      id: "fire:20",
-      cluster: "fire",
-      ring: 5,
-      spoke: 7,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "fire:16",
-        "fire:19",
-        "fire:24"
-      ]
-    },
-    {
-      id: "fire:21",
-      cluster: "fire",
-      ring: 6,
-      spoke: 4,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "physical:24",
-        "fire:17",
-        "fire:22"
-      ]
-    },
-    {
-      id: "fire:22",
-      cluster: "fire",
-      ring: 6,
-      spoke: 5,
-      kind: "small",
-      cost: 1,
-      stat: "fireDamageBps",
-      amount: 100,
-      neighbors: [
-        "fire:17",
-        "fire:18",
-        "fire:21",
-        "fire:23"
-      ]
-    },
-    {
-      id: "fire:23",
-      cluster: "fire",
-      ring: 6,
-      spoke: 6,
-      kind: "notable",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 12,
-      neighbors: [
-        "fire:19",
-        "fire:22",
-        "fire:24"
-      ]
-    },
-    {
-      id: "fire:24",
-      cluster: "fire",
-      ring: 6,
-      spoke: 7,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "fire:19",
-        "fire:20",
-        "fire:23",
-        "arcane:21"
-      ]
-    },
-    {
-      id: "arcane:1",
-      cluster: "arcane",
-      ring: 1,
-      spoke: 8,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "arcane:5",
-        "arcane:2",
-        "arcane:6"
-      ]
-    },
-    {
-      id: "arcane:2",
-      cluster: "arcane",
-      ring: 1,
-      spoke: 9,
-      kind: "small",
-      cost: 1,
-      stat: "arcaneDamageBps",
-      amount: 100,
-      neighbors: [
-        "arcane:1",
-        "arcane:6",
-        "arcane:3"
-      ]
-    },
-    {
-      id: "arcane:3",
-      cluster: "arcane",
-      ring: 1,
-      spoke: 10,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "arcane:2",
-        "arcane:7",
-        "arcane:4",
-        "arcane:8"
-      ]
-    },
-    {
-      id: "arcane:4",
-      cluster: "arcane",
-      ring: 1,
-      spoke: 11,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "arcane:3",
-        "arcane:8"
-      ]
-    },
-    {
-      id: "arcane:5",
-      cluster: "arcane",
-      ring: 2,
-      spoke: 8,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "fire:8",
-        "arcane:1",
-        "arcane:9",
-        "arcane:6"
-      ]
-    },
-    {
-      id: "arcane:6",
-      cluster: "arcane",
-      ring: 2,
-      spoke: 9,
-      kind: "small",
-      cost: 1,
-      stat: "arcaneResistanceBps",
-      amount: 100,
-      neighbors: [
-        "arcane:1",
-        "arcane:2",
-        "arcane:5",
-        "arcane:10",
-        "arcane:7",
-        "arcane:11"
-      ]
-    },
-    {
-      id: "arcane:7",
-      cluster: "arcane",
-      ring: 2,
-      spoke: 10,
-      kind: "small",
-      cost: 1,
-      stat: "hasteBps",
-      amount: 100,
-      neighbors: [
-        "arcane:3",
-        "arcane:6",
-        "arcane:11",
-        "arcane:8"
-      ]
-    },
-    {
-      id: "arcane:8",
-      cluster: "arcane",
-      ring: 2,
-      spoke: 11,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "arcane:3",
-        "arcane:4",
-        "arcane:7",
-        "arcane:12",
-        "support:5"
-      ]
-    },
-    {
-      id: "arcane:9",
-      cluster: "arcane",
-      ring: 3,
-      spoke: 8,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "arcane:5",
-        "arcane:13",
-        "arcane:10",
-        "arcane:14"
-      ]
-    },
-    {
-      id: "arcane:10",
-      cluster: "arcane",
-      ring: 3,
-      spoke: 9,
-      kind: "small",
-      cost: 1,
-      stat: "arcaneDamageBps",
-      amount: 100,
-      neighbors: [
-        "arcane:6",
-        "arcane:9",
-        "arcane:14",
-        "arcane:11"
-      ]
-    },
-    {
-      id: "arcane:11",
-      cluster: "arcane",
-      ring: 3,
-      spoke: 10,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "arcane:6",
-        "arcane:7",
-        "arcane:10",
-        "arcane:15",
-        "arcane:12",
-        "arcane:16"
-      ]
-    },
-    {
-      id: "arcane:12",
-      cluster: "arcane",
-      ring: 3,
-      spoke: 11,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "arcane:8",
-        "arcane:11",
-        "arcane:16"
-      ]
-    },
-    {
-      id: "arcane:13",
-      cluster: "arcane",
-      ring: 4,
-      spoke: 8,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "fire:16",
-        "arcane:9",
-        "arcane:17",
-        "arcane:14"
-      ]
-    },
-    {
-      id: "arcane:14",
-      cluster: "arcane",
-      ring: 4,
-      spoke: 9,
-      kind: "small",
-      cost: 1,
-      stat: "wardBps",
-      amount: 100,
-      neighbors: [
-        "arcane:9",
-        "arcane:10",
-        "arcane:13",
-        "arcane:18",
-        "arcane:15",
-        "arcane:19"
-      ]
-    },
-    {
-      id: "arcane:15",
-      cluster: "arcane",
-      ring: 4,
-      spoke: 10,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "arcane:11",
-        "arcane:14",
-        "arcane:19",
-        "arcane:16"
-      ]
-    },
-    {
-      id: "arcane:16",
-      cluster: "arcane",
-      ring: 4,
-      spoke: 11,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "arcane:11",
-        "arcane:12",
-        "arcane:15",
-        "arcane:20",
-        "support:13"
-      ]
-    },
-    {
-      id: "arcane:17",
-      cluster: "arcane",
-      ring: 5,
-      spoke: 8,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "arcane:13",
-        "arcane:21",
-        "arcane:18",
-        "arcane:22"
-      ]
-    },
-    {
-      id: "arcane:18",
-      cluster: "arcane",
-      ring: 5,
-      spoke: 9,
-      kind: "small",
-      cost: 1,
-      stat: "critChanceBps",
-      amount: 25,
-      neighbors: [
-        "arcane:14",
-        "arcane:17",
-        "arcane:22",
-        "arcane:19"
-      ]
-    },
-    {
-      id: "arcane:19",
-      cluster: "arcane",
-      ring: 5,
-      spoke: 10,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "arcane:14",
-        "arcane:15",
-        "arcane:18",
-        "arcane:23",
-        "arcane:20",
-        "arcane:24"
-      ]
-    },
-    {
-      id: "arcane:20",
-      cluster: "arcane",
-      ring: 5,
-      spoke: 11,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "arcane:16",
-        "arcane:19",
-        "arcane:24"
-      ]
-    },
-    {
-      id: "arcane:21",
-      cluster: "arcane",
-      ring: 6,
-      spoke: 8,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "fire:24",
-        "arcane:17",
-        "arcane:22"
-      ]
-    },
-    {
-      id: "arcane:22",
-      cluster: "arcane",
-      ring: 6,
-      spoke: 9,
-      kind: "small",
-      cost: 1,
-      stat: "arcaneDamageBps",
-      amount: 100,
-      neighbors: [
-        "arcane:17",
-        "arcane:18",
-        "arcane:21",
-        "arcane:23"
-      ]
-    },
-    {
-      id: "arcane:23",
-      cluster: "arcane",
-      ring: 6,
-      spoke: 10,
-      kind: "notable",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 20,
-      neighbors: [
-        "arcane:19",
-        "arcane:22",
-        "arcane:24"
-      ]
-    },
-    {
-      id: "arcane:24",
-      cluster: "arcane",
-      ring: 6,
-      spoke: 11,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "arcane:19",
-        "arcane:20",
-        "arcane:23",
-        "support:21"
-      ]
-    },
-    {
-      id: "support:1",
-      cluster: "support",
-      ring: 1,
-      spoke: 12,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "support:5",
-        "support:2",
-        "support:6"
-      ]
-    },
-    {
-      id: "support:2",
-      cluster: "support",
-      ring: 1,
-      spoke: 13,
-      kind: "small",
-      cost: 1,
-      stat: "shieldStrengthBps",
-      amount: 100,
-      neighbors: [
-        "support:1",
-        "support:6",
-        "support:3"
-      ]
-    },
-    {
-      id: "support:3",
-      cluster: "support",
-      ring: 1,
-      spoke: 14,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "support:2",
-        "support:7",
-        "support:4",
-        "support:8"
-      ]
-    },
-    {
-      id: "support:4",
-      cluster: "support",
-      ring: 1,
-      spoke: 15,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "support:3",
-        "support:8"
-      ]
-    },
-    {
-      id: "support:5",
-      cluster: "support",
-      ring: 2,
-      spoke: 12,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "arcane:8",
-        "support:1",
-        "support:9",
-        "support:6"
-      ]
-    },
-    {
-      id: "support:6",
-      cluster: "support",
-      ring: 2,
-      spoke: 13,
-      kind: "small",
-      cost: 1,
-      stat: "hasteBps",
-      amount: 100,
-      neighbors: [
-        "support:1",
-        "support:2",
-        "support:5",
-        "support:10",
-        "support:7",
-        "support:11"
-      ]
-    },
-    {
-      id: "support:7",
-      cluster: "support",
-      ring: 2,
-      spoke: 14,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerBps",
-      amount: 100,
-      neighbors: [
-        "support:3",
-        "support:6",
-        "support:11",
-        "support:8"
-      ]
-    },
-    {
-      id: "support:8",
-      cluster: "support",
-      ring: 2,
-      spoke: 15,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "support:3",
-        "support:4",
-        "support:7",
-        "support:12",
-        "nature:5"
-      ]
-    },
-    {
-      id: "support:9",
-      cluster: "support",
-      ring: 3,
-      spoke: 12,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "support:5",
-        "support:13",
-        "support:10",
-        "support:14"
-      ]
-    },
-    {
-      id: "support:10",
-      cluster: "support",
-      ring: 3,
-      spoke: 13,
-      kind: "small",
-      cost: 1,
-      stat: "damageReductionBps",
-      amount: 100,
-      neighbors: [
-        "support:6",
-        "support:9",
-        "support:14",
-        "support:11"
-      ]
-    },
-    {
-      id: "support:11",
-      cluster: "support",
-      ring: 3,
-      spoke: 14,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "support:6",
-        "support:7",
-        "support:10",
-        "support:15",
-        "support:12",
-        "support:16"
-      ]
-    },
-    {
-      id: "support:12",
-      cluster: "support",
-      ring: 3,
-      spoke: 15,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "support:8",
-        "support:11",
-        "support:16"
-      ]
-    },
-    {
-      id: "support:13",
-      cluster: "support",
-      ring: 4,
-      spoke: 12,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "arcane:16",
-        "support:9",
-        "support:17",
-        "support:14"
-      ]
-    },
-    {
-      id: "support:14",
-      cluster: "support",
-      ring: 4,
-      spoke: 13,
-      kind: "small",
-      cost: 1,
-      stat: "shieldStrengthBps",
-      amount: 100,
-      neighbors: [
-        "support:9",
-        "support:10",
-        "support:13",
-        "support:18",
-        "support:15",
-        "support:19"
-      ]
-    },
-    {
-      id: "support:15",
-      cluster: "support",
-      ring: 4,
-      spoke: 14,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "support:11",
-        "support:14",
-        "support:19",
-        "support:16"
-      ]
-    },
-    {
-      id: "support:16",
-      cluster: "support",
-      ring: 4,
-      spoke: 15,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "support:11",
-        "support:12",
-        "support:15",
-        "support:20",
-        "nature:13"
-      ]
-    },
-    {
-      id: "support:17",
-      cluster: "support",
-      ring: 5,
-      spoke: 12,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "support:13",
-        "support:21",
-        "support:18",
-        "support:22"
-      ]
-    },
-    {
-      id: "support:18",
-      cluster: "support",
-      ring: 5,
-      spoke: 13,
-      kind: "small",
-      cost: 1,
-      stat: "wardBps",
-      amount: 100,
-      neighbors: [
-        "support:14",
-        "support:17",
-        "support:22",
-        "support:19"
-      ]
-    },
-    {
-      id: "support:19",
-      cluster: "support",
-      ring: 5,
-      spoke: 14,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "support:14",
-        "support:15",
-        "support:18",
-        "support:23",
-        "support:20",
-        "support:24"
-      ]
-    },
-    {
-      id: "support:20",
-      cluster: "support",
-      ring: 5,
-      spoke: 15,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "support:16",
-        "support:19",
-        "support:24"
-      ]
-    },
-    {
-      id: "support:21",
-      cluster: "support",
-      ring: 6,
-      spoke: 12,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "arcane:24",
-        "support:17",
-        "support:22"
-      ]
-    },
-    {
-      id: "support:22",
-      cluster: "support",
-      ring: 6,
-      spoke: 13,
-      kind: "small",
-      cost: 1,
-      stat: "shieldStrengthBps",
-      amount: 100,
-      neighbors: [
-        "support:17",
-        "support:18",
-        "support:21",
-        "support:23"
-      ]
-    },
-    {
-      id: "support:23",
-      cluster: "support",
-      ring: 6,
-      spoke: 14,
-      kind: "notable",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 5,
-      neighbors: [
-        "support:19",
-        "support:22",
-        "support:24"
-      ]
-    },
-    {
-      id: "support:24",
-      cluster: "support",
-      ring: 6,
-      spoke: 15,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "support:19",
-        "support:20",
-        "support:23",
-        "nature:21"
-      ]
-    },
-    {
-      id: "nature:1",
-      cluster: "nature",
-      ring: 1,
-      spoke: 16,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "nature:5",
-        "nature:2",
-        "nature:6"
-      ]
-    },
-    {
-      id: "nature:2",
-      cluster: "nature",
-      ring: 1,
-      spoke: 17,
-      kind: "small",
-      cost: 1,
-      stat: "natureDamageBps",
-      amount: 100,
-      neighbors: [
-        "nature:1",
-        "nature:6",
-        "nature:3"
-      ]
-    },
-    {
-      id: "nature:3",
-      cluster: "nature",
-      ring: 1,
-      spoke: 18,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "nature:2",
-        "nature:7",
-        "nature:4",
-        "nature:8"
-      ]
-    },
-    {
-      id: "nature:4",
-      cluster: "nature",
-      ring: 1,
-      spoke: 19,
-      kind: "small",
-      cost: 1,
-      stat: "evasionFlat",
-      amount: 7,
-      neighbors: [
-        "nature:3",
-        "nature:8"
-      ]
-    },
-    {
-      id: "nature:5",
-      cluster: "nature",
-      ring: 2,
-      spoke: 16,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "support:8",
-        "nature:1",
-        "nature:9",
-        "nature:6"
-      ]
-    },
-    {
-      id: "nature:6",
-      cluster: "nature",
-      ring: 2,
-      spoke: 17,
-      kind: "small",
-      cost: 1,
-      stat: "natureResistanceBps",
-      amount: 100,
-      neighbors: [
-        "nature:1",
-        "nature:2",
-        "nature:5",
-        "nature:10",
-        "nature:7",
-        "nature:11"
-      ]
-    },
-    {
-      id: "nature:7",
-      cluster: "nature",
-      ring: 2,
-      spoke: 18,
-      kind: "small",
-      cost: 1,
-      stat: "hasteBps",
-      amount: 100,
-      neighbors: [
-        "nature:3",
-        "nature:6",
-        "nature:11",
-        "nature:8"
-      ]
-    },
-    {
-      id: "nature:8",
-      cluster: "nature",
-      ring: 2,
-      spoke: 19,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "nature:3",
-        "nature:4",
-        "nature:7",
-        "nature:12",
-        "ice:5"
-      ]
-    },
-    {
-      id: "nature:9",
-      cluster: "nature",
-      ring: 3,
-      spoke: 16,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "nature:5",
-        "nature:13",
-        "nature:10",
-        "nature:14"
-      ]
-    },
-    {
-      id: "nature:10",
-      cluster: "nature",
-      ring: 3,
-      spoke: 17,
-      kind: "small",
-      cost: 1,
-      stat: "natureDamageBps",
-      amount: 100,
-      neighbors: [
-        "nature:6",
-        "nature:9",
-        "nature:14",
-        "nature:11"
-      ]
-    },
-    {
-      id: "nature:11",
-      cluster: "nature",
-      ring: 3,
-      spoke: 18,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "nature:6",
-        "nature:7",
-        "nature:10",
-        "nature:15",
-        "nature:12",
-        "nature:16"
-      ]
-    },
-    {
-      id: "nature:12",
-      cluster: "nature",
-      ring: 3,
-      spoke: 19,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "nature:8",
-        "nature:11",
-        "nature:16"
-      ]
-    },
-    {
-      id: "nature:13",
-      cluster: "nature",
-      ring: 4,
-      spoke: 16,
-      kind: "small",
-      cost: 1,
-      stat: "evasionFlat",
-      amount: 7,
-      neighbors: [
-        "support:16",
-        "nature:9",
-        "nature:17",
-        "nature:14"
-      ]
-    },
-    {
-      id: "nature:14",
-      cluster: "nature",
-      ring: 4,
-      spoke: 17,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerBps",
-      amount: 100,
-      neighbors: [
-        "nature:9",
-        "nature:10",
-        "nature:13",
-        "nature:18",
-        "nature:15",
-        "nature:19"
-      ]
-    },
-    {
-      id: "nature:15",
-      cluster: "nature",
-      ring: 4,
-      spoke: 18,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "nature:11",
-        "nature:14",
-        "nature:19",
-        "nature:16"
-      ]
-    },
-    {
-      id: "nature:16",
-      cluster: "nature",
-      ring: 4,
-      spoke: 19,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "nature:11",
-        "nature:12",
-        "nature:15",
-        "nature:20",
-        "ice:13"
-      ]
-    },
-    {
-      id: "nature:17",
-      cluster: "nature",
-      ring: 5,
-      spoke: 16,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "nature:13",
-        "nature:21",
-        "nature:18",
-        "nature:22"
-      ]
-    },
-    {
-      id: "nature:18",
-      cluster: "nature",
-      ring: 5,
-      spoke: 17,
-      kind: "small",
-      cost: 1,
-      stat: "critChanceBps",
-      amount: 25,
-      neighbors: [
-        "nature:14",
-        "nature:17",
-        "nature:22",
-        "nature:19"
-      ]
-    },
-    {
-      id: "nature:19",
-      cluster: "nature",
-      ring: 5,
-      spoke: 18,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "nature:14",
-        "nature:15",
-        "nature:18",
-        "nature:23",
-        "nature:20",
-        "nature:24"
-      ]
-    },
-    {
-      id: "nature:20",
-      cluster: "nature",
-      ring: 5,
-      spoke: 19,
-      kind: "small",
-      cost: 1,
-      stat: "evasionFlat",
-      amount: 7,
-      neighbors: [
-        "nature:16",
-        "nature:19",
-        "nature:24"
-      ]
-    },
-    {
-      id: "nature:21",
-      cluster: "nature",
-      ring: 6,
-      spoke: 16,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "support:24",
-        "nature:17",
-        "nature:22"
-      ]
-    },
-    {
-      id: "nature:22",
-      cluster: "nature",
-      ring: 6,
-      spoke: 17,
-      kind: "small",
-      cost: 1,
-      stat: "natureDamageBps",
-      amount: 100,
-      neighbors: [
-        "nature:17",
-        "nature:18",
-        "nature:21",
-        "nature:23"
-      ]
-    },
-    {
-      id: "nature:23",
-      cluster: "nature",
-      ring: 6,
-      spoke: 18,
-      kind: "notable",
-      cost: 1,
-      stat: "evasionFlat",
-      amount: 14,
-      neighbors: [
-        "nature:19",
-        "nature:22",
-        "nature:24"
-      ]
-    },
-    {
-      id: "nature:24",
-      cluster: "nature",
-      ring: 6,
-      spoke: 19,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "nature:19",
-        "nature:20",
-        "nature:23",
-        "ice:21"
-      ]
-    },
-    {
-      id: "ice:1",
-      cluster: "ice",
-      ring: 1,
-      spoke: 20,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "ice:5",
-        "ice:2",
-        "ice:6"
-      ]
-    },
-    {
-      id: "ice:2",
-      cluster: "ice",
-      ring: 1,
-      spoke: 21,
-      kind: "small",
-      cost: 1,
-      stat: "iceDamageBps",
-      amount: 100,
-      neighbors: [
-        "ice:1",
-        "ice:6",
-        "ice:3"
-      ]
-    },
-    {
-      id: "ice:3",
-      cluster: "ice",
-      ring: 1,
-      spoke: 22,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "ice:2",
-        "ice:7",
-        "ice:4",
-        "ice:8"
-      ]
-    },
-    {
-      id: "ice:4",
-      cluster: "ice",
-      ring: 1,
-      spoke: 23,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "ice:3",
-        "ice:8"
-      ]
-    },
-    {
-      id: "ice:5",
-      cluster: "ice",
-      ring: 2,
-      spoke: 20,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "nature:8",
-        "ice:1",
-        "ice:9",
-        "ice:6"
-      ]
-    },
-    {
-      id: "ice:6",
-      cluster: "ice",
-      ring: 2,
-      spoke: 21,
-      kind: "small",
-      cost: 1,
-      stat: "iceResistanceBps",
-      amount: 100,
-      neighbors: [
-        "ice:1",
-        "ice:2",
-        "ice:5",
-        "ice:10",
-        "ice:7",
-        "ice:11"
-      ]
-    },
-    {
-      id: "ice:7",
-      cluster: "ice",
-      ring: 2,
-      spoke: 22,
-      kind: "small",
-      cost: 1,
-      stat: "hasteBps",
-      amount: 100,
-      neighbors: [
-        "ice:3",
-        "ice:6",
-        "ice:11",
-        "ice:8"
-      ]
-    },
-    {
-      id: "ice:8",
-      cluster: "ice",
-      ring: 2,
-      spoke: 23,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "ice:3",
-        "ice:4",
-        "ice:7",
-        "ice:12",
-        "defense:5"
-      ]
-    },
-    {
-      id: "ice:9",
-      cluster: "ice",
-      ring: 3,
-      spoke: 20,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "ice:5",
-        "ice:13",
-        "ice:10",
-        "ice:14"
-      ]
-    },
-    {
-      id: "ice:10",
-      cluster: "ice",
-      ring: 3,
-      spoke: 21,
-      kind: "small",
-      cost: 1,
-      stat: "iceDamageBps",
-      amount: 100,
-      neighbors: [
-        "ice:6",
-        "ice:9",
-        "ice:14",
-        "ice:11"
-      ]
-    },
-    {
-      id: "ice:11",
-      cluster: "ice",
-      ring: 3,
-      spoke: 22,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "ice:6",
-        "ice:7",
-        "ice:10",
-        "ice:15",
-        "ice:12",
-        "ice:16"
-      ]
-    },
-    {
-      id: "ice:12",
-      cluster: "ice",
-      ring: 3,
-      spoke: 23,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "ice:8",
-        "ice:11",
-        "ice:16"
-      ]
-    },
-    {
-      id: "ice:13",
-      cluster: "ice",
-      ring: 4,
-      spoke: 20,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "nature:16",
-        "ice:9",
-        "ice:17",
-        "ice:14"
-      ]
-    },
-    {
-      id: "ice:14",
-      cluster: "ice",
-      ring: 4,
-      spoke: 21,
-      kind: "small",
-      cost: 1,
-      stat: "damageReductionBps",
-      amount: 100,
-      neighbors: [
-        "ice:9",
-        "ice:10",
-        "ice:13",
-        "ice:18",
-        "ice:15",
-        "ice:19"
-      ]
-    },
-    {
-      id: "ice:15",
-      cluster: "ice",
-      ring: 4,
-      spoke: 22,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "ice:11",
-        "ice:14",
-        "ice:19",
-        "ice:16"
-      ]
-    },
-    {
-      id: "ice:16",
-      cluster: "ice",
-      ring: 4,
-      spoke: 23,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "ice:11",
-        "ice:12",
-        "ice:15",
-        "ice:20",
-        "defense:13"
-      ]
-    },
-    {
-      id: "ice:17",
-      cluster: "ice",
-      ring: 5,
-      spoke: 20,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "ice:13",
-        "ice:21",
-        "ice:18",
-        "ice:22"
-      ]
-    },
-    {
-      id: "ice:18",
-      cluster: "ice",
-      ring: 5,
-      spoke: 21,
-      kind: "small",
-      cost: 1,
-      stat: "wardBps",
-      amount: 100,
-      neighbors: [
-        "ice:14",
-        "ice:17",
-        "ice:22",
-        "ice:19"
-      ]
-    },
-    {
-      id: "ice:19",
-      cluster: "ice",
-      ring: 5,
-      spoke: 22,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "ice:14",
-        "ice:15",
-        "ice:18",
-        "ice:23",
-        "ice:20",
-        "ice:24"
-      ]
-    },
-    {
-      id: "ice:20",
-      cluster: "ice",
-      ring: 5,
-      spoke: 23,
-      kind: "small",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 1,
-      neighbors: [
-        "ice:16",
-        "ice:19",
-        "ice:24"
-      ]
-    },
-    {
-      id: "ice:21",
-      cluster: "ice",
-      ring: 6,
-      spoke: 20,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "nature:24",
-        "ice:17",
-        "ice:22"
-      ]
-    },
-    {
-      id: "ice:22",
-      cluster: "ice",
-      ring: 6,
-      spoke: 21,
-      kind: "small",
-      cost: 1,
-      stat: "iceDamageBps",
-      amount: 100,
-      neighbors: [
-        "ice:17",
-        "ice:18",
-        "ice:21",
-        "ice:23"
-      ]
-    },
-    {
-      id: "ice:23",
-      cluster: "ice",
-      ring: 6,
-      spoke: 22,
-      kind: "notable",
-      cost: 1,
-      stat: "healingPowerFlat",
-      amount: 5,
-      neighbors: [
-        "ice:19",
-        "ice:22",
-        "ice:24"
-      ]
-    },
-    {
-      id: "ice:24",
-      cluster: "ice",
-      ring: 6,
-      spoke: 23,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "ice:19",
-        "ice:20",
-        "ice:23",
-        "defense:21"
-      ]
-    },
-    {
-      id: "defense:1",
-      cluster: "defense",
-      ring: 1,
-      spoke: 24,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "defense:5",
-        "defense:2",
-        "defense:6"
-      ]
-    },
-    {
-      id: "defense:2",
-      cluster: "defense",
-      ring: 1,
-      spoke: 25,
-      kind: "small",
-      cost: 1,
-      stat: "damageReductionBps",
-      amount: 100,
-      neighbors: [
-        "defense:1",
-        "defense:6",
-        "defense:3"
-      ]
-    },
-    {
-      id: "defense:3",
-      cluster: "defense",
-      ring: 1,
-      spoke: 26,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "defense:2",
-        "defense:7",
-        "defense:4",
-        "defense:8"
-      ]
-    },
-    {
-      id: "defense:4",
-      cluster: "defense",
-      ring: 1,
-      spoke: 27,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "defense:3",
-        "defense:8"
-      ]
-    },
-    {
-      id: "defense:5",
-      cluster: "defense",
-      ring: 2,
-      spoke: 24,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "ice:8",
-        "defense:1",
-        "defense:9",
-        "defense:6"
-      ]
-    },
-    {
-      id: "defense:6",
-      cluster: "defense",
-      ring: 2,
-      spoke: 25,
-      kind: "small",
-      cost: 1,
-      stat: "retaliationBps",
-      amount: 100,
-      neighbors: [
-        "defense:1",
-        "defense:2",
-        "defense:5",
-        "defense:10",
-        "defense:7",
-        "defense:11"
-      ]
-    },
-    {
-      id: "defense:7",
-      cluster: "defense",
-      ring: 2,
-      spoke: 26,
-      kind: "small",
-      cost: 1,
-      stat: "wardBps",
-      amount: 100,
-      neighbors: [
-        "defense:3",
-        "defense:6",
-        "defense:11",
-        "defense:8"
-      ]
-    },
-    {
-      id: "defense:8",
-      cluster: "defense",
-      ring: 2,
-      spoke: 27,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "defense:3",
-        "defense:4",
-        "defense:7",
-        "defense:12",
-        "vitality:5"
-      ]
-    },
-    {
-      id: "defense:9",
-      cluster: "defense",
-      ring: 3,
-      spoke: 24,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "defense:5",
-        "defense:13",
-        "defense:10",
-        "defense:14"
-      ]
-    },
-    {
-      id: "defense:10",
-      cluster: "defense",
-      ring: 3,
-      spoke: 25,
-      kind: "small",
-      cost: 1,
-      stat: "damageReductionBps",
-      amount: 100,
-      neighbors: [
-        "defense:6",
-        "defense:9",
-        "defense:14",
-        "defense:11"
-      ]
-    },
-    {
-      id: "defense:11",
-      cluster: "defense",
-      ring: 3,
-      spoke: 26,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "defense:6",
-        "defense:7",
-        "defense:10",
-        "defense:15",
-        "defense:12",
-        "defense:16"
-      ]
-    },
-    {
-      id: "defense:12",
-      cluster: "defense",
-      ring: 3,
-      spoke: 27,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "defense:8",
-        "defense:11",
-        "defense:16"
-      ]
-    },
-    {
-      id: "defense:13",
-      cluster: "defense",
-      ring: 4,
-      spoke: 24,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "ice:16",
-        "defense:9",
-        "defense:17",
-        "defense:14"
-      ]
-    },
-    {
-      id: "defense:14",
-      cluster: "defense",
-      ring: 4,
-      spoke: 25,
-      kind: "small",
-      cost: 1,
-      stat: "retaliationBps",
-      amount: 100,
-      neighbors: [
-        "defense:9",
-        "defense:10",
-        "defense:13",
-        "defense:18",
-        "defense:15",
-        "defense:19"
-      ]
-    },
-    {
-      id: "defense:15",
-      cluster: "defense",
-      ring: 4,
-      spoke: 26,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "defense:11",
-        "defense:14",
-        "defense:19",
-        "defense:16"
-      ]
-    },
-    {
-      id: "defense:16",
-      cluster: "defense",
-      ring: 4,
-      spoke: 27,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "defense:11",
-        "defense:12",
-        "defense:15",
-        "defense:20",
-        "vitality:13"
-      ]
-    },
-    {
-      id: "defense:17",
-      cluster: "defense",
-      ring: 5,
-      spoke: 24,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "defense:13",
-        "defense:21",
-        "defense:18",
-        "defense:22"
-      ]
-    },
-    {
-      id: "defense:18",
-      cluster: "defense",
-      ring: 5,
-      spoke: 25,
-      kind: "small",
-      cost: 1,
-      stat: "shieldStrengthBps",
-      amount: 100,
-      neighbors: [
-        "defense:14",
-        "defense:17",
-        "defense:22",
-        "defense:19"
-      ]
-    },
-    {
-      id: "defense:19",
-      cluster: "defense",
-      ring: 5,
-      spoke: 26,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "defense:14",
-        "defense:15",
-        "defense:18",
-        "defense:23",
-        "defense:20",
-        "defense:24"
-      ]
-    },
-    {
-      id: "defense:20",
-      cluster: "defense",
-      ring: 5,
-      spoke: 27,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "defense:16",
-        "defense:19",
-        "defense:24"
-      ]
-    },
-    {
-      id: "defense:21",
-      cluster: "defense",
-      ring: 6,
-      spoke: 24,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "ice:24",
-        "defense:17",
-        "defense:22"
-      ]
-    },
-    {
-      id: "defense:22",
-      cluster: "defense",
-      ring: 6,
-      spoke: 25,
-      kind: "small",
-      cost: 1,
-      stat: "damageReductionBps",
-      amount: 100,
-      neighbors: [
-        "defense:17",
-        "defense:18",
-        "defense:21",
-        "defense:23"
-      ]
-    },
-    {
-      id: "defense:23",
-      cluster: "defense",
-      ring: 6,
-      spoke: 26,
-      kind: "notable",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 14,
-      neighbors: [
-        "defense:19",
-        "defense:22",
-        "defense:24"
-      ]
-    },
-    {
-      id: "defense:24",
-      cluster: "defense",
-      ring: 6,
-      spoke: 27,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "defense:19",
-        "defense:20",
-        "defense:23",
-        "vitality:21"
-      ]
-    },
-    {
-      id: "vitality:1",
-      cluster: "vitality",
-      ring: 1,
-      spoke: 28,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "vitality:5",
-        "vitality:2",
-        "vitality:6"
-      ]
-    },
-    {
-      id: "vitality:2",
-      cluster: "vitality",
-      ring: 1,
-      spoke: 29,
-      kind: "small",
-      cost: 1,
-      stat: "damageReductionBps",
-      amount: 100,
-      neighbors: [
-        "vitality:1",
-        "vitality:6",
-        "vitality:3"
-      ]
-    },
-    {
-      id: "vitality:3",
-      cluster: "vitality",
-      ring: 1,
-      spoke: 30,
-      kind: "small",
-      cost: 1,
-      stat: "evasionFlat",
-      amount: 7,
-      neighbors: [
-        "vitality:2",
-        "vitality:7",
-        "vitality:4",
-        "vitality:8"
-      ]
-    },
-    {
-      id: "vitality:4",
-      cluster: "vitality",
-      ring: 1,
-      spoke: 31,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "vitality:3",
-        "vitality:8"
-      ]
-    },
-    {
-      id: "vitality:5",
-      cluster: "vitality",
-      ring: 2,
-      spoke: 28,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "defense:8",
-        "vitality:1",
-        "vitality:9",
-        "vitality:6"
-      ]
-    },
-    {
-      id: "vitality:6",
-      cluster: "vitality",
-      ring: 2,
-      spoke: 29,
-      kind: "small",
-      cost: 1,
-      stat: "retaliationBps",
-      amount: 100,
-      neighbors: [
-        "vitality:1",
-        "vitality:2",
-        "vitality:5",
-        "vitality:10",
-        "vitality:7",
-        "vitality:11"
-      ]
-    },
-    {
-      id: "vitality:7",
-      cluster: "vitality",
-      ring: 2,
-      spoke: 30,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpBps",
-      amount: 100,
-      neighbors: [
-        "vitality:3",
-        "vitality:6",
-        "vitality:11",
-        "vitality:8"
-      ]
-    },
-    {
-      id: "vitality:8",
-      cluster: "vitality",
-      ring: 2,
-      spoke: 31,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "vitality:3",
-        "vitality:4",
-        "vitality:7",
-        "vitality:12",
-        "shadow:5"
-      ]
-    },
-    {
-      id: "vitality:9",
-      cluster: "vitality",
-      ring: 3,
-      spoke: 28,
-      kind: "small",
-      cost: 1,
-      stat: "evasionFlat",
-      amount: 7,
-      neighbors: [
-        "vitality:5",
-        "vitality:13",
-        "vitality:10",
-        "vitality:14"
-      ]
-    },
-    {
-      id: "vitality:10",
-      cluster: "vitality",
-      ring: 3,
-      spoke: 29,
-      kind: "small",
-      cost: 1,
-      stat: "hasteBps",
-      amount: 100,
-      neighbors: [
-        "vitality:6",
-        "vitality:9",
-        "vitality:14",
-        "vitality:11"
-      ]
-    },
-    {
-      id: "vitality:11",
-      cluster: "vitality",
-      ring: 3,
-      spoke: 30,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "vitality:6",
-        "vitality:7",
-        "vitality:10",
-        "vitality:15",
-        "vitality:12",
-        "vitality:16"
-      ]
-    },
-    {
-      id: "vitality:12",
-      cluster: "vitality",
-      ring: 3,
-      spoke: 31,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "vitality:8",
-        "vitality:11",
-        "vitality:16"
-      ]
-    },
-    {
-      id: "vitality:13",
-      cluster: "vitality",
-      ring: 4,
-      spoke: 28,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "defense:16",
-        "vitality:9",
-        "vitality:17",
-        "vitality:14"
-      ]
-    },
-    {
-      id: "vitality:14",
-      cluster: "vitality",
-      ring: 4,
-      spoke: 29,
-      kind: "small",
-      cost: 1,
-      stat: "damageReductionBps",
-      amount: 100,
-      neighbors: [
-        "vitality:9",
-        "vitality:10",
-        "vitality:13",
-        "vitality:18",
-        "vitality:15",
-        "vitality:19"
-      ]
-    },
-    {
-      id: "vitality:15",
-      cluster: "vitality",
-      ring: 4,
-      spoke: 30,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "vitality:11",
-        "vitality:14",
-        "vitality:19",
-        "vitality:16"
-      ]
-    },
-    {
-      id: "vitality:16",
-      cluster: "vitality",
-      ring: 4,
-      spoke: 31,
-      kind: "small",
-      cost: 1,
-      stat: "evasionFlat",
-      amount: 7,
-      neighbors: [
-        "vitality:11",
-        "vitality:12",
-        "vitality:15",
-        "vitality:20",
-        "shadow:13"
-      ]
-    },
-    {
-      id: "vitality:17",
-      cluster: "vitality",
-      ring: 5,
-      spoke: 28,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "vitality:13",
-        "vitality:21",
-        "vitality:18",
-        "vitality:22"
-      ]
-    },
-    {
-      id: "vitality:18",
-      cluster: "vitality",
-      ring: 5,
-      spoke: 29,
-      kind: "small",
-      cost: 1,
-      stat: "retaliationBps",
-      amount: 100,
-      neighbors: [
-        "vitality:14",
-        "vitality:17",
-        "vitality:22",
-        "vitality:19"
-      ]
-    },
-    {
-      id: "vitality:19",
-      cluster: "vitality",
-      ring: 5,
-      spoke: 30,
-      kind: "small",
-      cost: 1,
-      stat: "evasionFlat",
-      amount: 7,
-      neighbors: [
-        "vitality:14",
-        "vitality:15",
-        "vitality:18",
-        "vitality:23",
-        "vitality:20",
-        "vitality:24"
-      ]
-    },
-    {
-      id: "vitality:20",
-      cluster: "vitality",
-      ring: 5,
-      spoke: 31,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "vitality:16",
-        "vitality:19",
-        "vitality:24"
-      ]
-    },
-    {
-      id: "vitality:21",
-      cluster: "vitality",
-      ring: 6,
-      spoke: 28,
-      kind: "small",
-      cost: 1,
-      stat: "defenseFlat",
-      amount: 4,
-      neighbors: [
-        "defense:24",
-        "vitality:17",
-        "vitality:22"
-      ]
-    },
-    {
-      id: "vitality:22",
-      cluster: "vitality",
-      ring: 6,
-      spoke: 29,
-      kind: "small",
-      cost: 1,
-      stat: "damageReductionBps",
-      amount: 100,
-      neighbors: [
-        "vitality:17",
-        "vitality:18",
-        "vitality:21",
-        "vitality:23"
-      ]
-    },
-    {
-      id: "vitality:23",
-      cluster: "vitality",
-      ring: 6,
-      spoke: 30,
-      kind: "notable",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 20,
-      neighbors: [
-        "vitality:19",
-        "vitality:22",
-        "vitality:24"
-      ]
-    },
-    {
-      id: "vitality:24",
-      cluster: "vitality",
-      ring: 6,
-      spoke: 31,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "vitality:19",
-        "vitality:20",
-        "vitality:23",
-        "shadow:21"
-      ]
-    },
-    {
-      id: "shadow:1",
-      cluster: "shadow",
-      ring: 1,
-      spoke: 32,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "shadow:5",
-        "shadow:2",
-        "shadow:6"
-      ]
-    },
-    {
-      id: "shadow:2",
-      cluster: "shadow",
-      ring: 1,
-      spoke: 33,
-      kind: "small",
-      cost: 1,
-      stat: "shadowDamageBps",
-      amount: 100,
-      neighbors: [
-        "shadow:1",
-        "shadow:6",
-        "shadow:3"
-      ]
-    },
-    {
-      id: "shadow:3",
-      cluster: "shadow",
-      ring: 1,
-      spoke: 34,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "shadow:2",
-        "shadow:7",
-        "shadow:4",
-        "shadow:8"
-      ]
-    },
-    {
-      id: "shadow:4",
-      cluster: "shadow",
-      ring: 1,
-      spoke: 35,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "shadow:3",
-        "shadow:8"
-      ]
-    },
-    {
-      id: "shadow:5",
-      cluster: "shadow",
-      ring: 2,
-      spoke: 32,
-      kind: "small",
-      cost: 1,
-      stat: "evasionFlat",
-      amount: 7,
-      neighbors: [
-        "vitality:8",
-        "shadow:1",
-        "shadow:9",
-        "shadow:6"
-      ]
-    },
-    {
-      id: "shadow:6",
-      cluster: "shadow",
-      ring: 2,
-      spoke: 33,
-      kind: "small",
-      cost: 1,
-      stat: "shadowResistanceBps",
-      amount: 100,
-      neighbors: [
-        "shadow:1",
-        "shadow:2",
-        "shadow:5",
-        "shadow:10",
-        "shadow:7",
-        "shadow:11"
-      ]
-    },
-    {
-      id: "shadow:7",
-      cluster: "shadow",
-      ring: 2,
-      spoke: 34,
-      kind: "small",
-      cost: 1,
-      stat: "hasteBps",
-      amount: 100,
-      neighbors: [
-        "shadow:3",
-        "shadow:6",
-        "shadow:11",
-        "shadow:8"
-      ]
-    },
-    {
-      id: "shadow:8",
-      cluster: "shadow",
-      ring: 2,
-      spoke: 35,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "shadow:3",
-        "shadow:4",
-        "shadow:7",
-        "shadow:12",
-        "physical:5"
-      ]
-    },
-    {
-      id: "shadow:9",
-      cluster: "shadow",
-      ring: 3,
-      spoke: 32,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "shadow:5",
-        "shadow:13",
-        "shadow:10",
-        "shadow:14"
-      ]
-    },
-    {
-      id: "shadow:10",
-      cluster: "shadow",
-      ring: 3,
-      spoke: 33,
-      kind: "small",
-      cost: 1,
-      stat: "shadowDamageBps",
-      amount: 100,
-      neighbors: [
-        "shadow:6",
-        "shadow:9",
-        "shadow:14",
-        "shadow:11"
-      ]
-    },
-    {
-      id: "shadow:11",
-      cluster: "shadow",
-      ring: 3,
-      spoke: 34,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "shadow:6",
-        "shadow:7",
-        "shadow:10",
-        "shadow:15",
-        "shadow:12",
-        "shadow:16"
-      ]
-    },
-    {
-      id: "shadow:12",
-      cluster: "shadow",
-      ring: 3,
-      spoke: 35,
-      kind: "small",
-      cost: 1,
-      stat: "evasionFlat",
-      amount: 7,
-      neighbors: [
-        "shadow:8",
-        "shadow:11",
-        "shadow:16"
-      ]
-    },
-    {
-      id: "shadow:13",
-      cluster: "shadow",
-      ring: 4,
-      spoke: 32,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "vitality:16",
-        "shadow:9",
-        "shadow:17",
-        "shadow:14"
-      ]
-    },
-    {
-      id: "shadow:14",
-      cluster: "shadow",
-      ring: 4,
-      spoke: 33,
-      kind: "small",
-      cost: 1,
-      stat: "critChanceBps",
-      amount: 25,
-      neighbors: [
-        "shadow:9",
-        "shadow:10",
-        "shadow:13",
-        "shadow:18",
-        "shadow:15",
-        "shadow:19"
-      ]
-    },
-    {
-      id: "shadow:15",
-      cluster: "shadow",
-      ring: 4,
-      spoke: 34,
-      kind: "small",
-      cost: 1,
-      stat: "evasionFlat",
-      amount: 7,
-      neighbors: [
-        "shadow:11",
-        "shadow:14",
-        "shadow:19",
-        "shadow:16"
-      ]
-    },
-    {
-      id: "shadow:16",
-      cluster: "shadow",
-      ring: 4,
-      spoke: 35,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "shadow:11",
-        "shadow:12",
-        "shadow:15",
-        "shadow:20",
-        "physical:13"
-      ]
-    },
-    {
-      id: "shadow:17",
-      cluster: "shadow",
-      ring: 5,
-      spoke: 32,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "shadow:13",
-        "shadow:21",
-        "shadow:18",
-        "shadow:22"
-      ]
-    },
-    {
-      id: "shadow:18",
-      cluster: "shadow",
-      ring: 5,
-      spoke: 33,
-      kind: "small",
-      cost: 1,
-      stat: "retaliationBps",
-      amount: 100,
-      neighbors: [
-        "shadow:14",
-        "shadow:17",
-        "shadow:22",
-        "shadow:19"
-      ]
-    },
-    {
-      id: "shadow:19",
-      cluster: "shadow",
-      ring: 5,
-      spoke: 34,
-      kind: "small",
-      cost: 1,
-      stat: "maxHpFlat",
-      amount: 5,
-      neighbors: [
-        "shadow:14",
-        "shadow:15",
-        "shadow:18",
-        "shadow:23",
-        "shadow:20",
-        "shadow:24"
-      ]
-    },
-    {
-      id: "shadow:20",
-      cluster: "shadow",
-      ring: 5,
-      spoke: 35,
-      kind: "small",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 7,
-      neighbors: [
-        "shadow:16",
-        "shadow:19",
-        "shadow:24"
-      ]
-    },
-    {
-      id: "shadow:21",
-      cluster: "shadow",
-      ring: 6,
-      spoke: 32,
-      kind: "small",
-      cost: 1,
-      stat: "evasionFlat",
-      amount: 7,
-      neighbors: [
-        "vitality:24",
-        "shadow:17",
-        "shadow:22"
-      ]
-    },
-    {
-      id: "shadow:22",
-      cluster: "shadow",
-      ring: 6,
-      spoke: 33,
-      kind: "small",
-      cost: 1,
-      stat: "shadowDamageBps",
-      amount: 100,
-      neighbors: [
-        "shadow:17",
-        "shadow:18",
-        "shadow:21",
-        "shadow:23"
-      ]
-    },
-    {
-      id: "shadow:23",
-      cluster: "shadow",
-      ring: 6,
-      spoke: 34,
-      kind: "notable",
-      cost: 1,
-      stat: "accuracyFlat",
-      amount: 14,
-      neighbors: [
-        "shadow:19",
-        "shadow:22",
-        "shadow:24"
-      ]
-    },
-    {
-      id: "shadow:24",
-      cluster: "shadow",
-      ring: 6,
-      spoke: 35,
-      kind: "small",
-      cost: 1,
-      stat: "attackFlat",
-      amount: 1,
-      neighbors: [
-        "shadow:19",
-        "shadow:20",
-        "shadow:23",
-        "physical:21"
-      ]
-    }
-  ],
-  classTrees: {
-    IRONWARDEN: {
-      name: "Iron Bastion",
-      paths: [
-        "Fortification",
-        "Retaliation",
-        "Shieldbreaker"
-      ],
-      focusSectors: [
-        "defense",
-        "vitality",
-        "physical"
-      ],
-      roots: [
-        "defense:1",
-        "defense:2"
-      ],
-      rotationSpokes: 12,
-      overrides: {
-        "physical:9": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "physical:10": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "physical:11": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "physical:12": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:13": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "physical:14": {
-          stat: "retaliationBps",
-          amount: 100
-        },
-        "physical:15": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "physical:16": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "physical:17": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "physical:18": {
-          stat: "shieldStrengthBps",
-          amount: 100
-        },
-        "physical:19": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:20": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "physical:21": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "physical:22": {
-          stat: "physicalDamageBps",
-          amount: 100
-        },
-        "physical:23": {
-          stat: "defenseFlat",
-          amount: 12
-        },
-        "physical:24": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:9": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "defense:10": {
-          stat: "wardBps",
-          amount: 100
-        },
-        "defense:11": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:12": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "defense:13": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:14": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "defense:15": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:16": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "defense:17": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:18": {
-          stat: "retaliationBps",
-          amount: 100
-        },
-        "defense:19": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "defense:20": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:21": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:22": {
-          stat: "shieldStrengthBps",
-          amount: 100
-        },
-        "defense:23": {
-          stat: "attackFlat",
-          amount: 5
-        },
-        "defense:24": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:9": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "vitality:10": {
-          stat: "physicalDamageBps",
-          amount: 100
-        },
-        "vitality:11": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:12": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:13": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "vitality:14": {
-          stat: "wardBps",
-          amount: 100
-        },
-        "vitality:15": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:16": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "vitality:17": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:18": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "vitality:19": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:20": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "vitality:21": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:22": {
-          stat: "retaliationBps",
-          amount: 100
-        },
-        "vitality:23": {
-          stat: "accuracyFlat",
-          amount: 14
-        },
-        "vitality:24": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:1": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:2": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "defense:3": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:4": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:5": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:6": {
-          stat: "retaliationBps",
-          amount: 100
-        },
-        "defense:7": {
-          stat: "wardBps",
-          amount: 100
-        },
-        "defense:8": {
-          stat: "attackFlat",
-          amount: 1
-        }
-      },
-      links: [
-        [
-          "defense:10",
-          "defense:12"
-        ],
-        [
-          "defense:13",
-          "defense:15"
-        ],
-        [
-          "defense:18",
-          "defense:20"
-        ],
-        [
-          "vitality:9",
-          "vitality:11"
-        ],
-        [
-          "vitality:14",
-          "vitality:16"
-        ],
-        [
-          "vitality:17",
-          "vitality:19"
-        ],
-        [
-          "physical:10",
-          "physical:12"
-        ],
-        [
-          "physical:13",
-          "physical:15"
-        ],
-        [
-          "physical:18",
-          "physical:20"
-        ]
-      ]
-    },
-    BASTION: {
-      name: "Citadel",
-      paths: [
-        "Bulwark",
-        "Vitality",
-        "Guardian"
-      ],
-      focusSectors: [
-        "vitality",
-        "defense",
-        "support"
-      ],
-      roots: [
-        "vitality:1",
-        "vitality:2"
-      ],
-      rotationSpokes: 8,
-      overrides: {
-        "support:9": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "support:10": {
-          stat: "shieldStrengthBps",
-          amount: 100
-        },
-        "support:11": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "support:12": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "support:13": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "support:14": {
-          stat: "wardBps",
-          amount: 100
-        },
-        "support:15": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "support:16": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "support:17": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "support:18": {
-          stat: "retaliationBps",
-          amount: 100
-        },
-        "support:19": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "support:20": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "support:21": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "support:22": {
-          stat: "maxHpBps",
-          amount: 100
-        },
-        "support:23": {
-          stat: "defenseFlat",
-          amount: 12
-        },
-        "support:24": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:9": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "defense:10": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "defense:11": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:12": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:13": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:14": {
-          stat: "shieldStrengthBps",
-          amount: 100
-        },
-        "defense:15": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:16": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "defense:17": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:18": {
-          stat: "wardBps",
-          amount: 100
-        },
-        "defense:19": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:20": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:21": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:22": {
-          stat: "retaliationBps",
-          amount: 100
-        },
-        "defense:23": {
-          stat: "healingPowerFlat",
-          amount: 5
-        },
-        "defense:24": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:9": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:10": {
-          stat: "maxHpBps",
-          amount: 100
-        },
-        "vitality:11": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:12": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:13": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "vitality:14": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "vitality:15": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:16": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:17": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:18": {
-          stat: "shieldStrengthBps",
-          amount: 100
-        },
-        "vitality:19": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:20": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "vitality:21": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:22": {
-          stat: "wardBps",
-          amount: 100
-        },
-        "vitality:23": {
-          stat: "maxHpFlat",
-          amount: 20
-        },
-        "vitality:24": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:1": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:2": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "vitality:3": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:4": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:5": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:6": {
-          stat: "retaliationBps",
-          amount: 100
-        },
-        "vitality:7": {
-          stat: "shieldStrengthBps",
-          amount: 100
-        },
-        "vitality:8": {
-          stat: "healingPowerFlat",
-          amount: 1
-        }
-      },
-      links: [
-        [
-          "vitality:9",
-          "vitality:11"
-        ],
-        [
-          "vitality:14",
-          "vitality:16"
-        ],
-        [
-          "vitality:17",
-          "vitality:19"
-        ],
-        [
-          "defense:10",
-          "defense:12"
-        ],
-        [
-          "defense:13",
-          "defense:15"
-        ],
-        [
-          "defense:18",
-          "defense:20"
-        ],
-        [
-          "support:9",
-          "support:11"
-        ],
-        [
-          "support:14",
-          "support:16"
-        ],
-        [
-          "support:17",
-          "support:19"
-        ]
-      ]
-    },
-    DREADGUARD: {
-      name: "Bloodbound Web",
-      paths: [
-        "Bloodguard",
-        "Dread",
-        "Reprisal"
-      ],
-      focusSectors: [
-        "shadow",
-        "vitality",
-        "defense"
-      ],
-      roots: [
-        "shadow:1",
-        "shadow:2"
-      ],
-      rotationSpokes: 4,
-      overrides: {
-        "defense:9": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:10": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "defense:11": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "defense:12": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:13": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:14": {
-          stat: "shadowResistanceBps",
-          amount: 100
-        },
-        "defense:15": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "defense:16": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:17": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "defense:18": {
-          stat: "healingPowerBps",
-          amount: 100
-        },
-        "defense:19": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:20": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:21": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "defense:22": {
-          stat: "shadowDamageBps",
-          amount: 100
-        },
-        "defense:23": {
-          stat: "defenseFlat",
-          amount: 12
-        },
-        "defense:24": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "vitality:9": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:10": {
-          stat: "retaliationBps",
-          amount: 100
-        },
-        "vitality:11": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:12": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "vitality:13": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:14": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "vitality:15": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "vitality:16": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:17": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:18": {
-          stat: "shadowResistanceBps",
-          amount: 100
-        },
-        "vitality:19": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "vitality:20": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:21": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "vitality:22": {
-          stat: "healingPowerBps",
-          amount: 100
-        },
-        "vitality:23": {
-          stat: "maxHpFlat",
-          amount: 20
-        },
-        "vitality:24": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "shadow:9": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "shadow:10": {
-          stat: "shadowDamageBps",
-          amount: 100
-        },
-        "shadow:11": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "shadow:12": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "shadow:13": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "shadow:14": {
-          stat: "retaliationBps",
-          amount: 100
-        },
-        "shadow:15": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "shadow:16": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "shadow:17": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "shadow:18": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "shadow:19": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "shadow:20": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "shadow:21": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "shadow:22": {
-          stat: "shadowResistanceBps",
-          amount: 100
-        },
-        "shadow:23": {
-          stat: "attackFlat",
-          amount: 5
-        },
-        "shadow:24": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "shadow:1": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "shadow:2": {
-          stat: "shadowDamageBps",
-          amount: 100
-        },
-        "shadow:3": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "shadow:4": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "shadow:5": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "shadow:6": {
-          stat: "retaliationBps",
-          amount: 100
-        },
-        "shadow:7": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "shadow:8": {
-          stat: "defenseFlat",
-          amount: 4
-        }
-      },
-      links: [
-        [
-          "shadow:10",
-          "shadow:12"
-        ],
-        [
-          "shadow:13",
-          "shadow:15"
-        ],
-        [
-          "shadow:18",
-          "shadow:20"
-        ],
-        [
-          "vitality:9",
-          "vitality:11"
-        ],
-        [
-          "vitality:14",
-          "vitality:16"
-        ],
-        [
-          "vitality:17",
-          "vitality:19"
-        ],
-        [
-          "defense:10",
-          "defense:12"
-        ],
-        [
-          "defense:13",
-          "defense:15"
-        ],
-        [
-          "defense:18",
-          "defense:20"
-        ]
-      ]
-    },
-    WAYFINDER: {
-      name: "Hunter's Web",
-      paths: [
-        "Marksman",
-        "Skirmisher",
-        "Wild Arrow"
-      ],
-      focusSectors: [
-        "nature",
-        "physical",
-        "ice"
-      ],
-      roots: [
-        "nature:1",
-        "nature:2"
-      ],
-      rotationSpokes: 20,
-      overrides: {
-        "physical:9": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:10": {
-          stat: "natureDamageBps",
-          amount: 100
-        },
-        "physical:11": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "physical:12": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:13": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "physical:14": {
-          stat: "iceDamageBps",
-          amount: 100
-        },
-        "physical:15": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "physical:16": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:17": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "physical:18": {
-          stat: "physicalDamageBps",
-          amount: 100
-        },
-        "physical:19": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:20": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "physical:21": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "physical:22": {
-          stat: "critChanceBps",
-          amount: 25
-        },
-        "physical:23": {
-          stat: "attackFlat",
-          amount: 5
-        },
-        "physical:24": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "nature:9": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "nature:10": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "nature:11": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "nature:12": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "nature:13": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "nature:14": {
-          stat: "natureDamageBps",
-          amount: 100
-        },
-        "nature:15": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "nature:16": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "nature:17": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "nature:18": {
-          stat: "iceDamageBps",
-          amount: 100
-        },
-        "nature:19": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "nature:20": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "nature:21": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "nature:22": {
-          stat: "physicalDamageBps",
-          amount: 100
-        },
-        "nature:23": {
-          stat: "attackFlat",
-          amount: 5
-        },
-        "nature:24": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "ice:9": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "ice:10": {
-          stat: "critChanceBps",
-          amount: 25
-        },
-        "ice:11": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "ice:12": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "ice:13": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "ice:14": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "ice:15": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "ice:16": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "ice:17": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "ice:18": {
-          stat: "natureDamageBps",
-          amount: 100
-        },
-        "ice:19": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "ice:20": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "ice:21": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "ice:22": {
-          stat: "iceDamageBps",
-          amount: 100
-        },
-        "ice:23": {
-          stat: "evasionFlat",
-          amount: 14
-        },
-        "ice:24": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "nature:1": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "nature:2": {
-          stat: "natureDamageBps",
-          amount: 100
-        },
-        "nature:3": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "nature:4": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "nature:5": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "nature:6": {
-          stat: "critChanceBps",
-          amount: 25
-        },
-        "nature:7": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "nature:8": {
-          stat: "maxHpFlat",
-          amount: 5
-        }
-      },
-      links: [
-        [
-          "nature:9",
-          "nature:11"
-        ],
-        [
-          "nature:14",
-          "nature:16"
-        ],
-        [
-          "nature:17",
-          "nature:19"
-        ],
-        [
-          "physical:10",
-          "physical:12"
-        ],
-        [
-          "physical:13",
-          "physical:15"
-        ],
-        [
-          "physical:18",
-          "physical:20"
-        ],
-        [
-          "ice:9",
-          "ice:11"
-        ],
-        [
-          "ice:14",
-          "ice:16"
-        ],
-        [
-          "ice:17",
-          "ice:19"
-        ]
-      ]
-    },
-    RAVAGER: {
-      name: "Warpath",
-      paths: [
-        "Crushing Force",
-        "Fury",
-        "Survivor"
-      ],
-      focusSectors: [
-        "physical",
-        "vitality",
-        "defense"
-      ],
-      roots: [
-        "physical:1",
-        "physical:2"
-      ],
-      rotationSpokes: 0,
-      overrides: {
-        "physical:9": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "physical:10": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "physical:11": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:12": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:13": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "physical:14": {
-          stat: "physicalDamageBps",
-          amount: 100
-        },
-        "physical:15": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "physical:16": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "physical:17": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:18": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "physical:19": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:20": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "physical:21": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "physical:22": {
-          stat: "critChanceBps",
-          amount: 25
-        },
-        "physical:23": {
-          stat: "defenseFlat",
-          amount: 12
-        },
-        "physical:24": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "defense:9": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "defense:10": {
-          stat: "retaliationBps",
-          amount: 100
-        },
-        "defense:11": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:12": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "defense:13": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:14": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "defense:15": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "defense:16": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "defense:17": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:18": {
-          stat: "physicalDamageBps",
-          amount: 100
-        },
-        "defense:19": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "defense:20": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:21": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "defense:22": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "defense:23": {
-          stat: "attackFlat",
-          amount: 5
-        },
-        "defense:24": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:9": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "vitality:10": {
-          stat: "critChanceBps",
-          amount: 25
-        },
-        "vitality:11": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:12": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "vitality:13": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "vitality:14": {
-          stat: "retaliationBps",
-          amount: 100
-        },
-        "vitality:15": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:16": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "vitality:17": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "vitality:18": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "vitality:19": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "vitality:20": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "vitality:21": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "vitality:22": {
-          stat: "physicalDamageBps",
-          amount: 100
-        },
-        "vitality:23": {
-          stat: "accuracyFlat",
-          amount: 14
-        },
-        "vitality:24": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "physical:1": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:2": {
-          stat: "physicalDamageBps",
-          amount: 100
-        },
-        "physical:3": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "physical:4": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:5": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:6": {
-          stat: "critChanceBps",
-          amount: 25
-        },
-        "physical:7": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "physical:8": {
-          stat: "defenseFlat",
-          amount: 4
-        }
-      },
-      links: [
-        [
-          "physical:10",
-          "physical:12"
-        ],
-        [
-          "physical:13",
-          "physical:15"
-        ],
-        [
-          "physical:18",
-          "physical:20"
-        ],
-        [
-          "vitality:9",
-          "vitality:11"
-        ],
-        [
-          "vitality:14",
-          "vitality:16"
-        ],
-        [
-          "vitality:17",
-          "vitality:19"
-        ],
-        [
-          "defense:10",
-          "defense:12"
-        ],
-        [
-          "defense:13",
-          "defense:15"
-        ],
-        [
-          "defense:18",
-          "defense:20"
-        ]
-      ]
-    },
-    HEXWEAVER: {
-      name: "Runic Constellation",
-      paths: [
-        "Arcane Force",
-        "Hexes",
-        "Spellguard"
-      ],
-      focusSectors: [
-        "arcane",
-        "shadow",
-        "fire"
-      ],
-      roots: [
-        "arcane:1",
-        "arcane:2"
-      ],
-      rotationSpokes: 28,
-      overrides: {
-        "fire:9": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "fire:10": {
-          stat: "arcaneDamageBps",
-          amount: 100
-        },
-        "fire:11": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "fire:12": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "fire:13": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "fire:14": {
-          stat: "shadowDamageBps",
-          amount: 100
-        },
-        "fire:15": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "fire:16": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "fire:17": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "fire:18": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "fire:19": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "fire:20": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "fire:21": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "fire:22": {
-          stat: "critChanceBps",
-          amount: 25
-        },
-        "fire:23": {
-          stat: "attackFlat",
-          amount: 5
-        },
-        "fire:24": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "arcane:9": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "arcane:10": {
-          stat: "wardBps",
-          amount: 100
-        },
-        "arcane:11": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "arcane:12": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "arcane:13": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "arcane:14": {
-          stat: "arcaneDamageBps",
-          amount: 100
-        },
-        "arcane:15": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "arcane:16": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "arcane:17": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "arcane:18": {
-          stat: "shadowDamageBps",
-          amount: 100
-        },
-        "arcane:19": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "arcane:20": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "arcane:21": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "arcane:22": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "arcane:23": {
-          stat: "attackFlat",
-          amount: 5
-        },
-        "arcane:24": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "shadow:9": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "shadow:10": {
-          stat: "critChanceBps",
-          amount: 25
-        },
-        "shadow:11": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "shadow:12": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "shadow:13": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "shadow:14": {
-          stat: "wardBps",
-          amount: 100
-        },
-        "shadow:15": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "shadow:16": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "shadow:17": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "shadow:18": {
-          stat: "arcaneDamageBps",
-          amount: 100
-        },
-        "shadow:19": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "shadow:20": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "shadow:21": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "shadow:22": {
-          stat: "shadowDamageBps",
-          amount: 100
-        },
-        "shadow:23": {
-          stat: "evasionFlat",
-          amount: 14
-        },
-        "shadow:24": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "arcane:1": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "arcane:2": {
-          stat: "arcaneDamageBps",
-          amount: 100
-        },
-        "arcane:3": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "arcane:4": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "arcane:5": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "arcane:6": {
-          stat: "shadowDamageBps",
-          amount: 100
-        },
-        "arcane:7": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "arcane:8": {
-          stat: "evasionFlat",
-          amount: 7
-        }
-      },
-      links: [
-        [
-          "arcane:9",
-          "arcane:11"
-        ],
-        [
-          "arcane:14",
-          "arcane:16"
-        ],
-        [
-          "arcane:17",
-          "arcane:19"
-        ],
-        [
-          "shadow:10",
-          "shadow:12"
-        ],
-        [
-          "shadow:13",
-          "shadow:15"
-        ],
-        [
-          "shadow:18",
-          "shadow:20"
-        ],
-        [
-          "fire:9",
-          "fire:11"
-        ],
-        [
-          "fire:14",
-          "fire:16"
-        ],
-        [
-          "fire:17",
-          "fire:19"
-        ]
-      ]
-    },
-    KNIFE_DANCER: {
-      name: "Blade Spiral",
-      paths: [
-        "Precision",
-        "Tempo",
-        "Shadowstep"
-      ],
-      focusSectors: [
-        "physical",
-        "shadow",
-        "nature"
-      ],
-      roots: [
-        "physical:3",
-        "physical:4"
-      ],
-      rotationSpokes: 34,
-      overrides: {
-        "physical:9": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "physical:10": {
-          stat: "critChanceBps",
-          amount: 25
-        },
-        "physical:11": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "physical:12": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:13": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "physical:14": {
-          stat: "physicalDamageBps",
-          amount: 100
-        },
-        "physical:15": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:16": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "physical:17": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "physical:18": {
-          stat: "shadowDamageBps",
-          amount: 100
-        },
-        "physical:19": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:20": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "physical:21": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:22": {
-          stat: "natureDamageBps",
-          amount: 100
-        },
-        "physical:23": {
-          stat: "evasionFlat",
-          amount: 14
-        },
-        "physical:24": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "nature:9": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "nature:10": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "nature:11": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "nature:12": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "nature:13": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "nature:14": {
-          stat: "critChanceBps",
-          amount: 25
-        },
-        "nature:15": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "nature:16": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "nature:17": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "nature:18": {
-          stat: "physicalDamageBps",
-          amount: 100
-        },
-        "nature:19": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "nature:20": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "nature:21": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "nature:22": {
-          stat: "shadowDamageBps",
-          amount: 100
-        },
-        "nature:23": {
-          stat: "attackFlat",
-          amount: 5
-        },
-        "nature:24": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "shadow:9": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "shadow:10": {
-          stat: "natureDamageBps",
-          amount: 100
-        },
-        "shadow:11": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "shadow:12": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "shadow:13": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "shadow:14": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "shadow:15": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "shadow:16": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "shadow:17": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "shadow:18": {
-          stat: "critChanceBps",
-          amount: 25
-        },
-        "shadow:19": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "shadow:20": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "shadow:21": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "shadow:22": {
-          stat: "physicalDamageBps",
-          amount: 100
-        },
-        "shadow:23": {
-          stat: "attackFlat",
-          amount: 5
-        },
-        "shadow:24": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "physical:3": {
-          stat: "evasionFlat",
-          amount: 7
-        },
-        "physical:1": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:2": {
-          stat: "physicalDamageBps",
-          amount: 100
-        },
-        "physical:4": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "physical:5": {
-          stat: "accuracyFlat",
-          amount: 7
-        },
-        "physical:6": {
-          stat: "critChanceBps",
-          amount: 25
-        },
-        "physical:7": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "physical:8": {
-          stat: "evasionFlat",
-          amount: 7
-        }
-      },
-      links: [
-        [
-          "physical:10",
-          "physical:12"
-        ],
-        [
-          "physical:13",
-          "physical:15"
-        ],
-        [
-          "physical:18",
-          "physical:20"
-        ],
-        [
-          "shadow:9",
-          "shadow:11"
-        ],
-        [
-          "shadow:14",
-          "shadow:16"
-        ],
-        [
-          "shadow:17",
-          "shadow:19"
-        ],
-        [
-          "nature:10",
-          "nature:12"
-        ],
-        [
-          "nature:13",
-          "nature:15"
-        ],
-        [
-          "nature:18",
-          "nature:20"
-        ]
-      ]
-    },
-    DAWNKEEPER: {
-      name: "Solar Halo",
-      paths: [
-        "Radiance",
-        "Renewal",
-        "Sunward"
-      ],
-      focusSectors: [
-        "fire",
-        "support",
-        "defense"
-      ],
-      roots: [
-        "fire:1",
-        "fire:2"
-      ],
-      rotationSpokes: 32,
-      overrides: {
-        "fire:9": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "fire:10": {
-          stat: "shieldStrengthBps",
-          amount: 100
-        },
-        "fire:11": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "fire:12": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "fire:13": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "fire:14": {
-          stat: "wardBps",
-          amount: 100
-        },
-        "fire:15": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "fire:16": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "fire:17": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "fire:18": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "fire:19": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "fire:20": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "fire:21": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "fire:22": {
-          stat: "fireDamageBps",
-          amount: 100
-        },
-        "fire:23": {
-          stat: "attackFlat",
-          amount: 5
-        },
-        "fire:24": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "support:9": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "support:10": {
-          stat: "healingPowerBps",
-          amount: 100
-        },
-        "support:11": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "support:12": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "support:13": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "support:14": {
-          stat: "shieldStrengthBps",
-          amount: 100
-        },
-        "support:15": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "support:16": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "support:17": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "support:18": {
-          stat: "wardBps",
-          amount: 100
-        },
-        "support:19": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "support:20": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "support:21": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "support:22": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "support:23": {
-          stat: "defenseFlat",
-          amount: 12
-        },
-        "support:24": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "defense:9": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:10": {
-          stat: "fireDamageBps",
-          amount: 100
-        },
-        "defense:11": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "defense:12": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "defense:13": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:14": {
-          stat: "healingPowerBps",
-          amount: 100
-        },
-        "defense:15": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "defense:16": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:17": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "defense:18": {
-          stat: "shieldStrengthBps",
-          amount: 100
-        },
-        "defense:19": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "defense:20": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:21": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "defense:22": {
-          stat: "wardBps",
-          amount: 100
-        },
-        "defense:23": {
-          stat: "maxHpFlat",
-          amount: 20
-        },
-        "defense:24": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "fire:1": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "fire:2": {
-          stat: "fireDamageBps",
-          amount: 100
-        },
-        "fire:3": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "fire:4": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "fire:5": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "fire:6": {
-          stat: "fireResistanceBps",
-          amount: 100
-        },
-        "fire:7": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "fire:8": {
-          stat: "healingPowerFlat",
-          amount: 1
-        }
-      },
-      links: [
-        [
-          "fire:9",
-          "fire:11"
-        ],
-        [
-          "fire:14",
-          "fire:16"
-        ],
-        [
-          "fire:17",
-          "fire:19"
-        ],
-        [
-          "support:10",
-          "support:12"
-        ],
-        [
-          "support:13",
-          "support:15"
-        ],
-        [
-          "support:18",
-          "support:20"
-        ],
-        [
-          "defense:9",
-          "defense:11"
-        ],
-        [
-          "defense:14",
-          "defense:16"
-        ],
-        [
-          "defense:17",
-          "defense:19"
-        ]
-      ]
-    },
-    STONECALLER: {
-      name: "Rooted Constellation",
-      paths: [
-        "Earthguard",
-        "Restoration",
-        "Stormcraft"
-      ],
-      focusSectors: [
-        "support",
-        "nature",
-        "defense"
-      ],
-      roots: [
-        "support:1",
-        "support:2"
-      ],
-      rotationSpokes: 24,
-      overrides: {
-        "support:9": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "support:10": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "support:11": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "support:12": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "support:13": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "support:14": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "support:15": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "support:16": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "support:17": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "support:18": {
-          stat: "natureDamageBps",
-          amount: 100
-        },
-        "support:19": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "support:20": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "support:21": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "support:22": {
-          stat: "shieldStrengthBps",
-          amount: 100
-        },
-        "support:23": {
-          stat: "attackFlat",
-          amount: 5
-        },
-        "support:24": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "nature:9": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "nature:10": {
-          stat: "healingPowerBps",
-          amount: 100
-        },
-        "nature:11": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "nature:12": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "nature:13": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "nature:14": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "nature:15": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "nature:16": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "nature:17": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "nature:18": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "nature:19": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "nature:20": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "nature:21": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "nature:22": {
-          stat: "natureDamageBps",
-          amount: 100
-        },
-        "nature:23": {
-          stat: "healingPowerFlat",
-          amount: 5
-        },
-        "nature:24": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:9": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:10": {
-          stat: "shieldStrengthBps",
-          amount: 100
-        },
-        "defense:11": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "defense:12": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "defense:13": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "defense:14": {
-          stat: "healingPowerBps",
-          amount: 100
-        },
-        "defense:15": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:16": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "defense:17": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "defense:18": {
-          stat: "damageReductionBps",
-          amount: 100
-        },
-        "defense:19": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "defense:20": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "defense:21": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "defense:22": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "defense:23": {
-          stat: "maxHpFlat",
-          amount: 20
-        },
-        "defense:24": {
-          stat: "attackFlat",
-          amount: 1
-        },
-        "support:1": {
-          stat: "healingPowerFlat",
-          amount: 1
-        },
-        "support:2": {
-          stat: "shieldStrengthBps",
-          amount: 100
-        },
-        "support:3": {
-          stat: "defenseFlat",
-          amount: 4
-        },
-        "support:4": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "support:5": {
-          stat: "maxHpFlat",
-          amount: 5
-        },
-        "support:6": {
-          stat: "hasteBps",
-          amount: 100
-        },
-        "support:7": {
-          stat: "healingPowerBps",
-          amount: 100
-        },
-        "support:8": {
-          stat: "attackFlat",
-          amount: 1
-        }
-      },
-      links: [
-        [
-          "support:10",
-          "support:12"
-        ],
-        [
-          "support:13",
-          "support:15"
-        ],
-        [
-          "support:18",
-          "support:20"
-        ],
-        [
-          "nature:9",
-          "nature:11"
-        ],
-        [
-          "nature:14",
-          "nature:16"
-        ],
-        [
-          "nature:17",
-          "nature:19"
-        ],
-        [
-          "defense:10",
-          "defense:12"
-        ],
-        [
-          "defense:13",
-          "defense:15"
-        ],
-        [
-          "defense:18",
-          "defense:20"
-        ]
-      ]
-    }
-  }
-};
-
-// src/server/combat/v2/choice-progression-engine-authority.ts
-var CHOICE_POLICY_VERSION = choice_progression_policy_default.version;
-var channels = ["physical", "fire", "ice", "shadow", "arcane", "nature"];
-var caps = Object.freeze({ ...choice_progression_policy_default.caps });
-var fail5 = (reason) => {
-  throw Error("combat_v2_choice_" + reason);
-};
-var profiles = choice_progression_policy_default.classTrees;
-var scopedId = (cls, localId) => cls + ":" + localId;
-function classChoiceTreeV2(classId) {
-  if (!Object.hasOwn(CLASS_ROLES_V2, classId)) return fail5("budget_or_class");
-  const profile = profiles[classId], local = new Map(choice_progression_policy_default.nodes.map((n) => [n.id, { ...n, ...profile.overrides[n.id], neighbors: [...n.neighbors] }]));
-  for (const [a, b] of profile.links) {
-    const one = local.get(a), two = local.get(b);
-    if (!one || !two || a === b || one.neighbors.includes(b) || two.neighbors.includes(a)) return fail5("invalid_class_tree");
-    one.neighbors.push(b);
-    two.neighbors.push(a);
-  }
-  const nodes = Object.freeze([...local.values()].map((n) => Object.freeze({ ...n, id: scopedId(classId, n.id), spoke: (n.spoke + profile.rotationSpokes) % 36, neighbors: Object.freeze(n.neighbors.map((v) => scopedId(classId, v))) })));
-  return Object.freeze({ classId, version: CHOICE_POLICY_VERSION, name: profile.name, paths: Object.freeze([...profile.paths]), roots: Object.freeze(profile.roots.map((v) => scopedId(classId, v))), nodes });
-}
-var classTrees = new Map(Object.keys(CLASS_ROLES_V2).map((cls) => {
-  const tree = classChoiceTreeV2(cls);
-  return [cls, { tree, map: new Map(tree.nodes.map((n) => [n.id, n])) }];
-}));
-var issued4 = /* @__PURE__ */ new WeakMap();
-function authorizeChoiceEngineV2(input, token) {
-  if (token === void 0) return /* @__PURE__ */ new Map();
-  const scope = token && issued4.get(token);
-  if (!scope || scope.digest !== enemyV2SnapshotDigest(input)) return fail5("invalid_authority");
-  return new Map(scope.profiles);
-}
-function choiceDamageMultiplierV2(profiles2, sourceId, targetId, type, abilityId) {
-  const profile = profiles2.get(sourceId);
-  if (!profile?.ordinaryIds.includes(abilityId) || abilityId.startsWith("V2_CAPSTONE") || abilityId.startsWith("V2_PASSIVE") || abilityId.startsWith("V2_COUNTER") || abilityId.startsWith("V2_EQUIPMENT") || abilityId.startsWith("GEM_") || abilityId.startsWith("COMPANION_")) return 1;
-  const resolved = type ?? "physical";
-  if (!channels.includes(resolved)) return 1;
-  const ch = resolved;
-  return (1 + (profiles2.get(sourceId)?.outgoing[ch] ?? 0) / 1e4) * (1 - (profiles2.get(targetId)?.resistance[ch] ?? 0) / 1e4) * (1 - (profiles2.get(targetId)?.damageReductionBps ?? 0) / 1e4);
-}
-
-// src/server/combat/v2/dungeon-rewards-v2.ts
-var boon = (id2, name, stat, maxStacks = 3) => ({ id: id2, name, type: "boon", stage: "stat", stat, maxStacks });
-var artifact = (id2, name, stat) => ({ id: id2, name, type: "artifact", stage: "stat", stat, maxStacks: 2 });
-var room = (id2, name) => ({
-  id: id2,
-  name,
-  type: "boon",
-  stage: "room_only",
-  maxStacks: 3
-});
-var deferred = (id2, name, type, mechanic, trigger, cooldownMs, designNote) => ({
-  id: id2,
-  name,
-  type,
-  stage: "needs_engine_hook",
-  maxStacks: type === "artifact" ? 2 : 1,
-  mechanic,
-  trigger,
-  cooldownMs,
-  designNote
-});
-var executable = (id2, name, type, mechanic, trigger, cooldownMs, designNote) => ({
-  id: id2,
-  name,
-  type,
-  stage: "engine_hook",
-  maxStacks: type === "artifact" ? 2 : 1,
-  mechanic,
-  trigger,
-  cooldownMs,
-  designNote
-});
-var DUNGEON_REWARDS_V2 = Object.freeze([
-  // Preserve all nine currently offered 1.0.x boons by ID and broad intent.
-  boon("ROOM_BOON_STRIKE", "Battle Focus", { attack: 0.05 }),
-  boon("ROOM_BOON_WARD", "Stalwart Guard", { defense: 0.05 }),
-  room("ROOM_BOON_RECOVERY", "Second Wind"),
-  boon("ROOM_BOON_FURY", "Berserker Oath", { attack: 0.075, defense: -0.025 }),
-  boon("ROOM_BOON_SWIFT", "Quickstep", { haste: 0.04 }),
-  boon("ROOM_BOON_PRECISION", "Eagle Sight", { crit: 0.025 }),
-  boon("ROOM_BOON_HARMONY", "Healing Chorus", { heal: 0.1 }),
-  // Role-specific Guardian's Pact is applied using its separate rule below.
-  boon("ROOM_BOON_BULWARK", "Guardians Pact", {}),
-  room("ROOM_BOON_RESERVE", "Supplies Cache"),
-  // Seven NEW proposed 2.0 boons: two simple modifiers + five reactive hooks.
-  boon("ROOM_BOON_VANGUARD_STEP", "Vanguard Step", { defense: 0.025, haste: 0.02 }, 2),
-  boon("ROOM_BOON_BATTLE_TRANCE", "Battle Trance", { attack: 0.03, crit: 0.01 }, 2),
-  executable(
-    "ROOM_BOON_BLOODTHIRST",
-    "Bloodthirst",
-    "boon",
-    "bleed",
-    "original_critical_hit",
-    12e3,
-    "One bounded Bleed; cannot proc from DoT, reflect, trait or gem ticks."
-  ),
-  executable(
-    "ROOM_BOON_LAST_STAND",
-    "Last Stand",
-    "boon",
-    "last_stand",
-    "self_below_30pct",
-    45e3,
-    "Once per fight; defensive window after actual direct HP loss."
-  ),
-  executable(
-    "ROOM_BOON_CRIPPLING_BLOWS",
-    "Crippling Blows",
-    "boon",
-    "sunder",
-    "original_direct_hit",
-    18e3,
-    "Short armor debuff, boss resistance and per-target limit."
-  ),
-  deferred(
-    "ROOM_BOON_WARDWEAVE",
-    "Wardweave",
-    "boon",
-    "shield_link",
-    "original_shield",
-    2e4,
-    "Protect another ally, no recursion on generated shields."
-  ),
-  executable(
-    "ROOM_BOON_BURST_WINDOW",
-    "Burst Window",
-    "boon",
-    "burst_window",
-    "original_class_skill",
-    25e3,
-    "Controlled damage window after direct class skill; no proc-on-proc."
-  ),
-  // Eight pre-existing Endurance run artifacts.
-  artifact("RELIC_EMBER_HEART", "Ember Heart", { attack: 0.05 }),
-  artifact("RELIC_IRON_BARK", "Ironbark Idol", { defense: 0.07 }),
-  artifact("RELIC_QUICK_SILVER", "Quicksilver Feather", { haste: 0.04 }),
-  artifact("RELIC_EAGLE_EYE", "Eagle-Eye Lens", { crit: 0.025 }),
-  artifact("RELIC_MOON_WELL", "Moonwell Stone", { heal: 0.1 }),
-  artifact("RELIC_HUNTER_MARK", "Hunters Sigil", { attack: 0.06, enemyKind: "elite" }),
-  artifact("RELIC_BOSS_WARD", "Ward of Ancients", { defense: 0.08, enemyKind: "boss" }),
-  artifact("RELIC_PARTY_OATH", "Oathbound Crest", { attack: 0.04, defense: 0.04, role: "tank_or_support" }),
-  // Six NEW proposed 2.0 artifacts: 2 basic, 4 reactive.
-  artifact("RELIC_ASHEN_SIGIL", "Ashen Sigil", { attack: 0.03, crit: 0.01 }),
-  artifact("RELIC_DAWN_RELIQUARY", "Dawn Reliquary", { heal: 0.06, defense: 0.03, role: "support" }),
-  deferred(
-    "RELIC_THORNBOUND_AEGIS",
-    "Thornbound Aegis",
-    "artifact",
-    "thorn_reflect",
-    "original_direct_hp_loss",
-    15e3,
-    "Must share the EQ2 reflection 5-second enemy budget."
-  ),
-  executable(
-    "RELIC_TEMPORAL_ECHO",
-    "Temporal Echo",
-    "artifact",
-    "temporal_echo",
-    "original_class_skill",
-    3e4,
-    "At most one secondary effect, never an extra skill cast or action."
-  ),
-  deferred(
-    "RELIC_SOUL_LANTERN",
-    "Soul Lantern",
-    "artifact",
-    "soul_lantern",
-    "original_ally_heal",
-    24e3,
-    "Bounded secondary heal on a different ally; no healing loops."
-  ),
-  executable(
-    "RELIC_GLACIAL_CROWN",
-    "Glacial Crown",
-    "artifact",
-    "frostbind",
-    "original_direct_hit",
-    2e4,
-    "Slow on original direct hit; bosses must retain cast counterplay."
-  )
-]);
-var catalog = new Map(DUNGEON_REWARDS_V2.map((row) => [row.id, row]));
-var DUNGEON_REWARD_V2_TOTALS = Object.freeze({
-  boons: DUNGEON_REWARDS_V2.filter((row) => row.type === "boon").length,
-  artifacts: DUNGEON_REWARDS_V2.filter((row) => row.type === "artifact").length,
-  executable: DUNGEON_REWARDS_V2.filter((row) => row.stage === "engine_hook").length,
-  pending: DUNGEON_REWARDS_V2.filter((row) => row.stage === "needs_engine_hook").length
-});
-
-// src/server/combat/v2/dungeon-reward-engine-v2.ts
-var EXECUTABLE_DUNGEON_REWARDS_V2 = Object.freeze([
-  "ROOM_BOON_BLOODTHIRST",
-  "ROOM_BOON_LAST_STAND",
-  "ROOM_BOON_CRIPPLING_BLOWS",
-  "ROOM_BOON_BURST_WINDOW",
-  "RELIC_TEMPORAL_ECHO",
-  "RELIC_GLACIAL_CROWN"
-]);
-var recognized = new Set(EXECUTABLE_DUNGEON_REWARDS_V2);
-var fail6 = (what) => {
-  throw Error("dungeon_v2_engine_" + what);
-};
-var scopes = /* @__PURE__ */ new WeakMap();
-var eligible = (abilityId) => abilityId === "BASIC" || !abilityId.startsWith("V2_") && !abilityId.startsWith("GEM_") && !abilityId.startsWith("COMPANION_");
-var legal = (n) => Number.isFinite(n) && n >= 0;
-var round2 = (n) => Math.round(n * 1e6) / 1e6;
-function authorizeDungeonRewardEngineV2(input, token) {
-  if (token === void 0) return void 0;
-  if (typeof token !== "object" || !scopes.has(token)) fail6("not_server_issued");
-  const scope = scopes.get(token);
-  if (scope.inputDigest !== enemyV2SnapshotDigest(input) || scope.seed !== input.seed || input.players.length !== 1 || input.players[0].id !== scope.actorId || input.players[0].combatV2?.version !== 2 || input.initialPlayerState && Object.keys(input.initialPlayerState).length > 0 || input.enemyDamageProfile !== void 0) fail6("compiled_encounter_mismatch");
-  return new DungeonRewardRuntimeV2(scope.actorId, scope.counts);
-}
-var DungeonRewardRuntimeV2 = class {
-  constructor(actorId, counts) {
-    this.actorId = actorId;
-    this.counts = counts;
-  }
-  actorId;
-  counts;
-  cooldown = /* @__PURE__ */ new Map();
-  lastStandUsed = /* @__PURE__ */ new Set();
-  has(id2) {
-    return (this.counts[id2] ?? 0) > 0;
-  }
-  ready(id2, now, ms, target2) {
-    const key = id2 + ":" + (target2 ?? this.actorId), previous = this.cooldown.get(key) ?? -Infinity;
-    if (now - previous < ms) return false;
-    this.cooldown.set(key, now);
-    return true;
-  }
-  /** ORIGINAL effective direct player damage to a living enemy ONLY.
-   * The caller must attest original ability provenance and exclude generated
-   * trait, gem, passive, reflect, DoT or reward events. */
-  afterOriginalDirectHit(args) {
-    const { now, sourceId, targetId, abilityId, critical, actualHpDamage, attackPower, targetMaxHp, boss: boss4 } = args;
-    if (sourceId !== this.actorId || !Number.isSafeInteger(now) || now < 0 || !legal(actualHpDamage) || actualHpDamage === 0 || !legal(attackPower) || !legal(targetMaxHp) || targetMaxHp === 0 || !eligible(abilityId)) return [];
-    const acts = [];
-    const skill2 = abilityId !== "BASIC";
-    if (critical && this.has("ROOM_BOON_BLOODTHIRST") && this.ready("ROOM_BOON_BLOODTHIRST", now, 12e3, targetId)) {
-      const tick = round2(Math.min(attackPower * 0.04, targetMaxHp * (boss4 ? 3e-4 : 1e-3)));
-      if (tick > 0) acts.push({
-        rewardId: "ROOM_BOON_BLOODTHIRST",
-        kind: "bleed",
-        target: "enemy",
-        amount: tick,
-        durationMs: 3e3,
-        tickMs: 1e3
-      });
-    }
-    if (this.has("ROOM_BOON_CRIPPLING_BLOWS") && this.ready("ROOM_BOON_CRIPPLING_BLOWS", now, 18e3, targetId))
-      acts.push({
-        rewardId: "ROOM_BOON_CRIPPLING_BLOWS",
-        kind: "debuff",
-        target: "enemy",
-        tag: "defense_pct",
-        amount: boss4 ? -0.025 : -0.04,
-        durationMs: 5e3
-      });
-    if (this.has("RELIC_GLACIAL_CROWN") && this.ready("RELIC_GLACIAL_CROWN", now, 2e4, targetId))
-      acts.push({
-        rewardId: "RELIC_GLACIAL_CROWN",
-        kind: "debuff",
-        target: "enemy",
-        tag: "haste",
-        amount: boss4 ? -0.02 : -0.04,
-        durationMs: 4e3
-      });
-    if (skill2 && this.has("ROOM_BOON_BURST_WINDOW") && this.ready("ROOM_BOON_BURST_WINDOW", now, 25e3))
-      acts.push({
-        rewardId: "ROOM_BOON_BURST_WINDOW",
-        kind: "buff",
-        target: "self",
-        tag: "damage_done",
-        amount: 0.05,
-        durationMs: 5e3
-      });
-    if (skill2 && this.has("RELIC_TEMPORAL_ECHO") && this.ready("RELIC_TEMPORAL_ECHO", now, 3e4)) {
-      const stacks = this.counts.RELIC_TEMPORAL_ECHO ?? 1;
-      const bonus = round2(Math.min(
-        actualHpDamage * (stacks === 2 ? 0.06 : 0.04),
-        attackPower * 0.12,
-        targetMaxHp * (boss4 ? 5e-4 : 2e-3)
-      ));
-      if (bonus > 0) acts.push({
-        rewardId: "RELIC_TEMPORAL_ECHO",
-        kind: "secondary_damage",
-        target: "enemy",
-        amount: bonus
-      });
-    }
-    return acts;
-  }
-  /** After enemy-origin direct HP loss crosses 30%, once per combat.
-   * Boss phase hits/telegraphs are explicitly never qualifying inputs. */
-  afterOriginalEnemyHit(args) {
-    const { now, sourceId, targetId, abilityId, hpBeforePct, hpAfterPct, actualHpDamage, boss: boss4 } = args;
-    if (targetId !== this.actorId || sourceId === targetId || !this.has("ROOM_BOON_LAST_STAND") || this.lastStandUsed.has(targetId) || !Number.isSafeInteger(now) || now < 0 || !legal(actualHpDamage) || actualHpDamage === 0 || !legal(hpBeforePct) || !legal(hpAfterPct) || hpBeforePct <= 0.3 || hpAfterPct > 0.3 || hpAfterPct <= 0 || !eligible(abilityId) || boss4 && abilityId !== "BASIC") return [];
-    this.lastStandUsed.add(targetId);
-    return [
-      {
-        rewardId: "ROOM_BOON_LAST_STAND",
-        kind: "buff",
-        target: "self",
-        tag: "defense_pct",
-        amount: 0.1,
-        durationMs: 6e3
-      },
-      {
-        rewardId: "ROOM_BOON_LAST_STAND",
-        kind: "buff",
-        target: "self",
-        tag: "healing_received",
-        amount: 0.1,
-        durationMs: 6e3
-      }
-    ];
-  }
-};
-
-// src/server/combat/v2/reactive-passive-runtime.ts
-var REACTIVE_PASSIVES_V2 = {
-  IRONWARDEN: ["Steady Guard", "Last Bastion", "Stand Together", "Vengeful Rhythm"],
-  BASTION: ["Immovability", "Last Refuge", "Seismic Guard", "Unbroken Line"],
-  DREADGUARD: ["Pain Dividend", "Scar Pact", "Oppressive Gaze", "Predator", "Unbroken Will"],
-  WAYFINDER: ["Relentless Arrows", "Trail Sense", "Second Wind"],
-  RAVAGER: ["Adrenaline", "Relentless", "Unchained", "Kill Sustain"],
-  HEXWEAVER: ["Thread Focus", "Void Memory", "Calm Mind"],
-  KNIFE_DANCER: ["Endless Dance", "Critical Tempo", "Countercraft", "Exit Wound"],
-  DAWNKEEPER: ["Last Light", "Grace"],
-  STONECALLER: ["Echo Flow", "Harmonic Circle"]
-};
-var REACTIVE_PASSIVE_COUNT_V2 = Object.values(REACTIVE_PASSIVES_V2).reduce((n, x) => n + x.length, 0);
-var id = (s2) => s2.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-var clamp3 = (x, min, max) => Math.min(max, Math.max(min, x));
-var cap = (x) => clamp3(x, 0, 0.4);
-var pct = (s2) => s2.hp / Math.max(1, s2.definition.stats.maxHp);
-function passiveRankV2(actor, node) {
-  const meta = actor.definition.combatV2;
-  if (actor.definition.team !== "players" || !meta || !actor.combatV2) return 0;
-  const canonical2 = "v2:passive:" + id(actor.definition.classId ?? "") + ":" + id(node);
-  const rank = meta.passiveRanks?.[canonical2] ?? 0;
-  return Number.isSafeInteger(rank) && rank >= 1 && rank <= 3 ? rank : 0;
-}
-var cdKey = (node) => "passive:" + id(node);
-function ready(actor, node, now, cooldownMs) {
-  const state = actor.combatV2;
-  if (!state) return false;
-  return now >= (state.procCooldownAt[cdKey(node)] ?? -Infinity) + cooldownMs;
-}
-function use(actor, node, now) {
-  if (actor.combatV2) actor.combatV2.procCooldownAt[cdKey(node)] = now;
-}
-function every(actor, node, count) {
-  const state = actor.combatV2;
-  if (!state) return false;
-  const key = "passive_count:" + id(node);
-  state.procCounters[key] = (state.procCounters[key] ?? 0) + 1;
-  return state.procCounters[key] % count === 0;
-}
-var buff = (node, tag, value, durationMs, target2 = "self") => ({ node, target: target2, effect: { kind: "buff", tag, value, durationMs } });
-var debuff = (node, tag, value, durationMs) => ({ node, target: "target", effect: { kind: "debuff", tag, value, durationMs } });
-var heal = (node, flat) => ({ node, target: "self", effect: { kind: "heal", flat: Math.max(0, flat) } });
-var damage = (node, coeff) => ({ node, target: "target", effect: { kind: "damage", coeff, damageType: "physical" } });
-function triggerReactivePassiveV2(actor, trigger, now, ctx = {}) {
-  if (!actor.combatV2 || actor.definition.team !== "players" || !Number.isFinite(now) || now < 0) return [];
-  const rank = (node) => passiveRankV2(actor, node);
-  const stacks = actor.combatV2.stacks;
-  const actions = [];
-  const send = (node, ...rows2) => actions.push(...rows2);
-  switch (trigger) {
-    case "taunt":
-      if (rank("Stand Together")) send(
-        "Stand Together",
-        buff("Stand Together", "damage_taken", -cap(0.01 * rank("Stand Together")), 4e3, "all_allies")
-      );
-      if (rank("Unbroken Line")) send(
-        "Unbroken Line",
-        buff("Unbroken Line", "damage_taken", -cap(0.01 * rank("Unbroken Line")), 4e3)
-      );
-      break;
-    case "interrupt":
-      if (rank("Seismic Guard")) send(
-        "Seismic Guard",
-        debuff("Seismic Guard", "damage_done", -cap(0.01 * rank("Seismic Guard")), 5e3)
-      );
-      if (rank("Unbroken Will")) send(
-        "Unbroken Will",
-        buff("Unbroken Will", "damage_taken", -cap(0.01 * rank("Unbroken Will")), 5e3)
-      );
-      break;
-    case "damage_taken": {
-      const damageTaken = Math.max(0, ctx.amount ?? 0);
-      const heavy = damageTaken >= actor.definition.stats.maxHp * 0.12;
-      if (heavy && rank("Pain Dividend") && ready(actor, "Pain Dividend", now, 8e3)) {
-        use(actor, "Pain Dividend", now);
-        send("Pain Dividend", buff("Pain Dividend", "damage_done", cap(0.01 * rank("Pain Dividend")), 5e3));
-      }
-      if (heavy && rank("Calm Mind") && ready(actor, "Calm Mind", now, 2e4)) {
-        use(actor, "Calm Mind", now);
-        actor.combatV2.pendingDamageBonus = Math.max(actor.combatV2.pendingDamageBonus, 0.01 * rank("Calm Mind"));
-        send("Calm Mind");
-      }
-      if (rank("Second Wind") && (ctx.previousHpPct ?? 1) >= 0.35 && pct(actor) < 0.35 && actor.hp > 0 && ready(actor, "Second Wind", now, 3e4)) {
-        use(actor, "Second Wind", now);
-        send("Second Wind", heal("Second Wind", actor.definition.stats.maxHp * 0.01 * rank("Second Wind")));
-      }
-      break;
-    }
-    case "gain":
-      if (rank("Unchained") && stacks >= actor.combatV2.maxStacks && ready(actor, "Unchained", now, 5e3)) {
-        use(actor, "Unchained", now);
-        send("Unchained", buff("Unchained", "damage_done", cap(0.01 * rank("Unchained")), 5e3));
-      }
-      break;
-    case "spend": {
-      const spent = ctx.spent ?? 0;
-      if (spent >= 3 && rank("Void Memory") && ready(actor, "Void Memory", now, 5e3)) {
-        use(actor, "Void Memory", now);
-        send("Void Memory", buff("Void Memory", "haste", cap(0.01 * rank("Void Memory")), 5e3));
-      }
-      if (spent >= 4 && rank("Harmonic Circle") && ready(actor, "Harmonic Circle", now, 4e3)) {
-        use(actor, "Harmonic Circle", now);
-        send("Harmonic Circle", buff("Harmonic Circle", "haste", cap(8e-3 * rank("Harmonic Circle")), 4e3, "all_allies"));
-      }
-      break;
-    }
-    case "hit": {
-      if (rank("Relentless Arrows")) every(actor, "Relentless Arrows", 5);
-      if (rank("Vengeful Rhythm") && ctx.abilityName === "Iron Riposte" && every(actor, "Vengeful Rhythm", 3))
-        send("Vengeful Rhythm", buff("Vengeful Rhythm", "haste", cap(0.01 * rank("Vengeful Rhythm")), 5e3));
-      if (rank("Critical Tempo") && ctx.critical)
-        send("Critical Tempo", buff("Critical Tempo", "haste", cap(0.01 * rank("Critical Tempo")), 3e3));
-      break;
-    }
-    case "evade":
-      if (rank("Countercraft") && ready(actor, "Countercraft", now, 8e3)) {
-        use(actor, "Countercraft", now);
-        send("Countercraft", damage("Countercraft", 0.3 * (1 + 0.03 * rank("Countercraft"))));
-      }
-      if (rank("Exit Wound")) actor.combatV2.procCounters["passive_ready:exit_wound"] = 1;
-      break;
-    case "kill": {
-      if (rank("Kill Sustain") && ready(actor, "Kill Sustain", now, 1e4)) {
-        const totalKey = "passive_kills_minute";
-        const startedKey = "passive_kills_window_at";
-        if (now - (actor.combatV2.procCooldownAt[startedKey] ?? -Infinity) >= 6e4) {
-          actor.combatV2.procCooldownAt[startedKey] = now;
-          actor.combatV2.procCounters[totalKey] = 0;
-        }
-        if ((actor.combatV2.procCounters[totalKey] ?? 0) < 4) {
-          actor.combatV2.procCounters[totalKey] = (actor.combatV2.procCounters[totalKey] ?? 0) + 1;
-          use(actor, "Kill Sustain", now);
-          send("Kill Sustain", heal("Kill Sustain", actor.definition.stats.maxHp * 5e-3 * rank("Kill Sustain")));
-        }
-      }
-      break;
-    }
-    case "cleanse":
-      if (rank("Grace")) send(
-        "Grace",
-        buff("Grace", "damage_taken", -cap(0.01 * rank("Grace")), 4e3, "target")
-      );
-      break;
-    case "heal":
-    case "shield":
-      break;
-  }
-  return actions;
-}
-function outgoingReactiveMultiplierV2(actor, target2, now) {
-  if (!actor.combatV2) return 1;
-  let result = 1;
-  const r = (node) => passiveRankV2(actor, node);
-  if (r("Endless Dance") && actor.combatV2.stacks >= 4) result *= 1 + 0.01 * r("Endless Dance");
-  if (r("Predator") && (target2.threat[actor.definition.id] ?? 0) > 0) result *= 1 + 0.015 * r("Predator");
-  if (r("Relentless Arrows") && ((actor.combatV2.procCounters["passive_count:relentless_arrows"] ?? 0) + 1) % 5 === 0)
-    result *= 1 + 0.03 * r("Relentless Arrows");
-  if (r("Exit Wound") && actor.combatV2.procCounters["passive_ready:exit_wound"]) {
-    result *= 1 + 0.02 * r("Exit Wound");
-    actor.combatV2.procCounters["passive_ready:exit_wound"] = 0;
-  }
-  return clamp3(result, 1, 1.3);
-}
-function incomingReactiveMultiplierV2(target2, source, now) {
-  if (!target2.combatV2) return 1;
-  const r = (node) => passiveRankV2(target2, node);
-  let mult = 1;
-  if (r("Steady Guard") && target2.shield > 0) mult *= 1 - 0.01 * r("Steady Guard");
-  if (r("Immovability") && pct(target2) > 0.6) mult *= 1 - 7e-3 * r("Immovability");
-  if (r("Trail Sense") && source.modifiers.some((m) => m.kind === "debuff" && m.sourceId === target2.definition.id && m.tag === "damage_taken" && m.expiresAt > now))
-    mult *= 1 - 0.01 * r("Trail Sense");
-  if (r("Oppressive Gaze") && target2.combatV2.stacks >= 4) mult *= 1 - 0.01 * r("Oppressive Gaze");
-  return clamp3(mult, 0.7, 1);
-}
-function reactiveDamageFlatReductionV2(target2, raw2) {
-  const r = passiveRankV2(target2, "Scar Pact");
-  return r && pct(target2) < 0.4 ? Math.min(Math.max(0, raw2), target2.definition.stats.maxHp * 0.01 * r) : 0;
-}
-function reactiveHasteV2(actor) {
-  const r = passiveRankV2(actor, "Adrenaline");
-  return r && actor.combatV2 && actor.combatV2.stacks > 0 ? Math.min(0.03, 0.01 * r) : 0;
-}
-function reactiveResourceSpendMultiplierV2(actor) {
-  const r = (name) => passiveRankV2(actor, name);
-  return clamp3(1 + 0.02 * r("Relentless") + 0.02 * r("Thread Focus") + 0.02 * r("Echo Flow"), 1, 1.18);
-}
-function reactiveHealingMultiplierV2(actor, target2, now) {
-  const rank = passiveRankV2(actor, "Last Light");
-  if (!rank || actor === target2 || pct(target2) >= 0.3 || !ready(actor, "Last Light", now, 15e3)) return 1;
-  use(actor, "Last Light", now);
-  return 1 + 0.03 * rank;
-}
-function defensiveReactiveTriggerV2(target2, now) {
-  const rank = passiveRankV2(target2, "Last Bastion");
-  if (!rank || target2.hp <= 0 || pct(target2) >= 0.35 || !ready(target2, "Last Bastion", now, 3e4)) return [];
-  use(target2, "Last Bastion", now);
-  return [buff("Last Bastion", "damage_taken", -cap(0.02 * rank), 5e3)];
-}
-function reactiveShieldMultiplierV2(actor, target2, now) {
-  const rank = passiveRankV2(actor, "Last Refuge");
-  if (!rank || actor === target2 || pct(target2) >= 0.3 || !ready(actor, "Last Refuge", now, 25e3)) return 1;
-  use(actor, "Last Refuge", now);
-  return 1 + 0.04 * rank;
-}
-
-// src/server/combat/v2/resource-runtime.ts
-var RESOURCE_CAP_V2 = {
-  guard: 3,
-  barrier: 3,
-  dread: 5,
-  focus: 3,
-  fury: 5,
-  threads: 5,
-  rhythm: 5,
-  radiance: 5,
-  resonance: 5
-};
-var TRIGGERS_V2 = {
-  guard: ["taunt", "interrupt", "shield_absorb"],
-  barrier: ["shield_absorb", "shield_granted"],
-  dread: ["taunt", "damage_taken"],
-  focus: ["direct_hit"],
-  fury: ["direct_hit", "damage_taken"],
-  threads: ["periodic_hit"],
-  rhythm: ["direct_hit", "evade"],
-  radiance: ["effective_heal", "shield_granted"],
-  resonance: ["effective_heal", "shield_granted"]
-};
-function initCombatResourceV2(def) {
-  const resource = def.combatV2?.resource;
-  if (def.team !== "players" || !resource || !RESOURCE_CAP_V2[resource]) return void 0;
-  return {
-    resource,
-    stacks: 0,
-    maxStacks: RESOURCE_CAP_V2[resource],
-    lastEarnedAt: {},
-    spentTotal: 0,
-    procCounters: {},
-    procCooldownAt: {},
-    pendingDamageBonus: 0,
-    pendingCritMultiplierBonus: 0,
-    pendingHealingBonus: 0,
-    scheduledTotemAt: []
-  };
-}
-function awardCombatResourceV2(state, trigger, now, sourceId) {
-  const v2 = state.combatV2;
-  if (!v2 || !TRIGGERS_V2[v2.resource].includes(trigger) || !Number.isFinite(now) || now < 0) return;
-  if (!sourceId || /^(GEM_|COMPANION_|V2_CAPSTONE|V2_PASSIVE|V2_TOTEM|V2_COUNTER)/.test(sourceId)) return;
-  const dedup = trigger + ":" + sourceId;
-  if (v2.lastEarnedAt[dedup] === now) return;
-  v2.lastEarnedAt[dedup] = now;
-  if (v2.stacks >= v2.maxStacks) return;
-  const before = v2.stacks;
-  v2.stacks += 1;
-  return {
-    atMs: now,
-    type: "resource_gain",
-    actorId: state.definition.id,
-    abilityId: sourceId,
-    resource: v2.resource,
-    resourceBefore: before,
-    resourceAfter: v2.stacks,
-    detail: trigger
-  };
-}
-function spendCombatResourceV2(state, ability3, now) {
-  const v2 = state.combatV2, config = ability3.combatV2;
-  if (!v2 || !config?.spend) return { ability: ability3 };
-  const requested = config.spend === "all" ? v2.stacks : Math.max(0, Math.min(v2.maxStacks, Math.floor(config.spend)));
-  const spent = Math.min(v2.stacks, requested);
-  if (!spent) return { ability: ability3 };
-  const before = v2.stacks;
-  v2.stacks -= spent;
-  v2.spentTotal += spent;
-  const coeffScale = Math.min(1.6, (1 + spent * Math.max(0, Math.min(0.12, config.bonusPerStack ?? 0.05))) * reactiveResourceSpendMultiplierV2(state));
-  const effects = ability3.effects.map((effect2) => ["damage", "shield", "heal"].includes(effect2.kind) && typeof effect2.coeff === "number" ? { ...effect2, coeff: Math.round(effect2.coeff * coeffScale * 1e6) / 1e6 } : effect2);
-  return { ability: { ...ability3, effects }, event: {
-    atMs: now,
-    type: "resource_spend",
-    actorId: state.definition.id,
-    abilityId: ability3.id,
-    resource: v2.resource,
-    resourceBefore: before,
-    resourceAfter: v2.stacks,
-    detail: "spent:" + spent
-  } };
-}
-function consumeQueuedCombatBonusV2(state, ability3) {
-  const v2 = state.combatV2;
-  if (!v2 || !ability3.effects.length) return ability3;
-  let damage2 = 0, crit = 0;
-  const hasDirect = ability3.effects.some((e) => e.kind === "damage");
-  const hasHeal = ability3.effects.some((e) => e.kind === "heal");
-  if (hasDirect) {
-    damage2 = v2.pendingDamageBonus;
-    crit = v2.pendingCritMultiplierBonus;
-    v2.pendingDamageBonus = 0;
-    v2.pendingCritMultiplierBonus = 0;
-  }
-  const heal2 = hasHeal ? v2.pendingHealingBonus : 0;
-  if (heal2) v2.pendingHealingBonus = 0;
-  if (!damage2 && !crit && !heal2) return ability3;
-  const effects = ability3.effects.map((e) => {
-    if (e.kind === "damage") {
-      return {
-        ...e,
-        coeff: typeof e.coeff === "number" ? Math.round(e.coeff * (1 + damage2) * 1e6) / 1e6 : e.coeff,
-        critMultiplierBonus: Math.max(0, Math.min(0.5, (e.critMultiplierBonus ?? 0) + crit))
-      };
-    }
-    if (e.kind === "heal" && typeof e.coeff === "number")
-      return { ...e, coeff: Math.round(e.coeff * (1 + heal2) * 1e6) / 1e6 };
-    return e;
-  });
-  return { ...ability3, effects };
-}
-
-// src/server/combat/v2/capstone-runtime.ts
-function triggerCapstoneV2(actor, kind, now, ctx = {}) {
-  const v2 = actor.combatV2, full = actor.definition.combatV2?.capstoneId;
-  const empty = { actions: [] };
-  if (!v2 || !full || actor.definition.team !== "players") return empty;
-  const id2 = full.slice(full.lastIndexOf(":") + 1);
-  const count = (key) => v2.procCounters[key] = (v2.procCounters[key] ?? 0) + 1;
-  const can = (cd = 0) => now - (v2.procCooldownAt[id2] ?? -Infinity) >= cd;
-  let effects = [];
-  const buff2 = (tag, value, durationMs, target2 = "self") => ({ target: target2, effect: { kind: "buff", tag, value, durationMs } });
-  const debuff2 = (tag, value, durationMs, target2 = "enemy") => ({ target: target2, effect: { kind: "debuff", tag, value, durationMs } });
-  const shield = (flat, target2 = "self") => ({ target: target2, effect: { kind: "shield", flat: Math.max(0, flat) } });
-  const heal2 = (flat) => ({ target: "self", effect: { kind: "heal", flat: Math.max(0, flat) } });
-  let triggered = false;
-  switch (id2) {
-    case "oathkeeper": {
-      if (kind !== "spend") break;
-      const milestones = Math.floor(v2.spentTotal / 3);
-      if (milestones > (v2.procCounters[id2] ?? 0)) {
-        v2.procCounters[id2] = milestones;
-        triggered = true;
-        effects = [buff2("damage_taken", -0.08, 4e3, "lowest_hp_ally")];
-      }
-      break;
-    }
-    case "runic_retribution":
-      if ((kind === "interrupt" || kind === "spend" && (ctx.spent ?? 0) >= 3) && can(12e3)) {
-        triggered = true;
-        effects = [{ target: "enemy", effect: { kind: "damage", coeff: 1.3, damageType: "physical" } }];
-      }
-      break;
-    case "immovable":
-      if (kind === "shield" && v2.stacks === 3 && can(1e4)) {
-        triggered = true;
-        effects = [shield(actor.definition.stats.maxHp * 0.08)];
-      }
-      break;
-    case "sheltering_wall":
-      if (kind === "shield" && ctx.isPartyShield && (ctx.amount ?? 0) > 0) {
-        if (v2.procCooldownAt[id2] === now)
-          return { actions: [shield((ctx.amount ?? 0) * 0.15, "target")] };
-        if (can(2e4)) {
-          triggered = true;
-          effects = [shield((ctx.amount ?? 0) * 0.15, "target")];
-        }
-      }
-      break;
-    case "blood_oath":
-      if (kind === "spend" && (ctx.spent ?? 0) >= 3 && can(15e3)) {
-        triggered = true;
-        effects = [heal2((actor.definition.stats.maxHp - actor.hp) * 0.05)];
-      }
-      break;
-    case "dread_dominion":
-      if (kind === "gain" && v2.stacks >= 5 && can(12e3)) {
-        triggered = true;
-        effects = [debuff2("damage_done", -0.07, 6e3)];
-      }
-      break;
-    case "perfect_aim":
-      if (kind === "spend" && (ctx.spent ?? 0) >= 3 && can(12e3)) {
-        triggered = true;
-        v2.pendingCritMultiplierBonus = 0.25;
-      }
-      break;
-    case "unbroken_trail":
-      if (kind === "hit" && count("ranged_hits") % 5 === 0) {
-        triggered = true;
-        effects = [buff2("haste", 0.06, 6e3)];
-      }
-      break;
-    case "final_verdict":
-      break;
-    case "unbound_fury":
-      if (kind === "gain" && v2.stacks >= 5 && can(6e3)) {
-        triggered = true;
-        effects = [buff2("haste", 0.07, 6e3), buff2("damage_taken", 0.03, 6e3)];
-      }
-      break;
-    case "endless_weave":
-      break;
-    case "void_surge":
-      if (kind === "spend" && (ctx.spent ?? 0) >= 5 && can(12e3)) {
-        triggered = true;
-        v2.pendingDamageBonus = 0.25;
-      }
-      break;
-    case "scarlet_crescendo":
-      if (kind === "hit" && count("clean_hits") % 5 === 0 && can(1e4)) {
-        triggered = true;
-        v2.pendingDamageBonus = Math.max(v2.pendingDamageBonus, 0.22);
-      }
-      break;
-    case "silent_answer":
-      if (kind === "evade" && can(1e4)) {
-        triggered = true;
-        effects = [
-          { target: "enemy", effect: { kind: "damage", coeff: 0.9, damageType: "physical" } },
-          buff2("damage_taken", -0.03, 3e3)
-        ];
-      }
-      break;
-    case "dawn_renewal":
-      if (kind === "heal" && count("effective_heals") % 5 === 0 && can(15e3)) {
-        triggered = true;
-        v2.pendingHealingBonus = 0.2;
-      }
-      break;
-    case "solar_covenant":
-      if (kind === "heal" && ctx.healedAlly && can(6e3)) {
-        triggered = true;
-        effects = [buff2("damage_done", 0.04, 6e3), buff2("damage_done", 0.04, 6e3, "target")];
-      }
-      break;
-    case "living_mountain":
-      if ((kind === "heal" || kind === "shield") && count("effective_wards") % 3 === 0 && can(12e3)) {
-        triggered = true;
-        effects = [buff2("damage_taken", -0.05, 4e3, "tank")];
-      }
-      break;
-    case "ritual_surge":
-      if (kind === "totem_expires" && can(16e3)) {
-        triggered = true;
-        effects = [buff2("haste", 0.04, 5e3, "all_allies")];
-      }
-      break;
-    default:
-      throw Error("combat_v2_unknown_capstone:" + id2);
-  }
-  if (!triggered) return empty;
-  v2.procCooldownAt[id2] = now;
-  return { actions: effects, event: {
-    atMs: now,
-    type: "capstone_trigger",
-    actorId: actor.definition.id,
-    abilityId: full,
-    detail: kind
-  } };
 }
 
 // src/server/combat/gem-effects-v1.ts
@@ -53520,8 +44922,8 @@ function gemOnAbilityUsedV1(now, actor, ability3) {
     const same = last?.tag === "gem:flow_last:" + ability3.id;
     actor.modifiers = actor.modifiers.filter((row) => !row.tag.startsWith("gem:flow_last:"));
     actor.modifiers.push({ sourceId: actor.definition.id, tag: "gem:flow_last:" + ability3.id, value: 1, expiresAt: FOREVER, createdAt: now, kind: "gem" });
-    const cap2 = flow.resonance >= 2 ? 4 : 3, rows2 = active(actor, "gem:flow", now, actor.definition.id);
-    if (!same && rows2.length < cap2) actor.modifiers.push({ sourceId: actor.definition.id, tag: "gem:flow", value: 1, expiresAt: now + 6e3, createdAt: now, kind: "gem" });
+    const cap = flow.resonance >= 2 ? 4 : 3, rows2 = active(actor, "gem:flow", now, actor.definition.id);
+    if (!same && rows2.length < cap) actor.modifiers.push({ sourceId: actor.definition.id, tag: "gem:flow", value: 1, expiresAt: now + 6e3, createdAt: now, kind: "gem" });
     const refreshed = active(actor, "gem:flow", now, actor.definition.id).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
     for (let i = 0; i < refreshed.length; i++) refreshed[i].expiresAt = now + 6e3 + (flow.resonance >= 3 ? i * 2e3 : 0);
   }
@@ -53541,16 +44943,16 @@ function gemOnDirectHitV1(now, source, target2, abilityId, crit) {
   if (source.definition.team !== "players" || !directAllowed(abilityId)) return { selfHeal: 0 };
   const momentum = gem(source, "effect_momentum");
   if (momentum && !has(source, "gem:momentum_cd", now, source.definition.id)) {
-    const cap2 = momentum.resonance >= 2 ? 6 : 5;
-    addStack(source, source.definition.id, "gem:momentum", 1, now + 4e3, now, cap2);
+    const cap = momentum.resonance >= 2 ? 6 : 5;
+    addStack(source, source.definition.id, "gem:momentum", 1, now + 4e3, now, cap);
     const rows2 = active(source, "gem:momentum", now, source.definition.id).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
     for (let i = 0; i < rows2.length; i++) rows2[i].expiresAt = now + 4e3 + (momentum.resonance >= 3 ? i * 2e3 : 0);
     setOne(source, source.definition.id, "gem:momentum_cd", 1, now + 500, now);
   }
   const surge = gem(source, "effect_critical_surge");
   if (surge && crit && !has(source, "gem:critical_surge_cd", now, source.definition.id)) {
-    const cap2 = surge.resonance >= 2 ? 4 : 3, rows2 = active(source, "gem:critical_surge", now, source.definition.id);
-    if (rows2.length < cap2) addStack(source, source.definition.id, "gem:critical_surge", 1, now + 5e3, now, cap2);
+    const cap = surge.resonance >= 2 ? 4 : 3, rows2 = active(source, "gem:critical_surge", now, source.definition.id);
+    if (rows2.length < cap) addStack(source, source.definition.id, "gem:critical_surge", 1, now + 5e3, now, cap);
     else if (surge.resonance >= 3) {
       rows2.sort((a, b) => a.expiresAt - b.expiresAt)[0].expiresAt = now + 5e3;
     }
@@ -53609,8 +45011,8 @@ function gemOnDirectHealV1(now, source, target2, attempted, actual) {
   const result = { mercyBarrier: 0, renewalTotal: 0, renewalDuration: 0, renewalMax: 1 };
   const mercy = gem(source, "effect_mercy");
   if (mercy && attempted > actual) {
-    const cap2 = target2.definition.stats.maxHp * (mercy.resonance >= 2 ? 0.04 : 0.03), room2 = Math.max(0, cap2 - target2.shield);
-    result.mercyBarrier = Math.min(room2, (attempted - actual) * mercy.totalValue);
+    const cap = target2.definition.stats.maxHp * (mercy.resonance >= 2 ? 0.04 : 0.03), room = Math.max(0, cap - target2.shield);
+    result.mercyBarrier = Math.min(room, (attempted - actual) * mercy.totalValue);
   }
   const renewal = gem(source, "effect_renewal");
   if (renewal && actual > 0) {
@@ -53689,9 +45091,9 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const choiceProfiles = authorizeChoiceEngineV2(input, choiceAuthority);
   const potionReview = soloPotionReviewPlanV2(input, soloPotionReview, choiceAuthority !== void 0 && input.players.length === 1 && input.enemies.length === 1 && choiceProfiles.size === 2 && choiceProfiles.has(input.players[0].id) && choiceProfiles.has(input.enemies[0].id));
   const enemyV2Effects = authorizeEnemyV2EngineExecution(input, enemyV2Authority);
-  const equipmentSources = authorizeEquipmentV2TraitEngine(input, equipmentTraitAuthority);
-  const passiveRetaliation = new Map([...choiceProfiles].filter(([, p]) => p.retaliationBps > 0).map(([id2, p]) => [id2, p.retaliationBps]));
-  const equipmentTraitRuntime = equipmentTraitAuthority || passiveRetaliation.size > 0 ? new EquipmentTraitRuntimeV2(equipmentSources, passiveRetaliation) : void 0;
+  const equipmentSources = legacyEquipmentAuthorityDenied(input, equipmentTraitAuthority);
+  const passiveRetaliation = new Map([...choiceProfiles].filter(([, p]) => p.retaliationBps > 0).map(([id, p]) => [id, p.retaliationBps]));
+  const equipmentTraitRuntime = equipmentTraitAuthority || passiveRetaliation.size > 0 ? new LegacyEquipmentRuntimeDenied(equipmentSources, passiveRetaliation) : void 0;
   const dungeonRewards = authorizeDungeonRewardEngineV2(input, dungeonRewardAuthority);
   if (eq2PrivateHitAuthority !== void 0 && (equipmentTraitAuthority !== void 0 || dungeonRewardAuthority !== void 0 || partySyncAuthority !== void 0 || reviewAiPolicy === "tactical")) throw Error("eq2_private_hit_v22_mixed_authority");
   const eq2PrivateHit = authorizeEq2PrivateHitQaV22(input, eq2PrivateHitAuthority);
@@ -53721,8 +45123,8 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   };
   let runReactive = () => {
   };
-  const resource = (actor, kind, now, id2) => {
-    const event = awardCombatResourceV2(actor, kind, now, id2);
+  const resource = (actor, kind, now, id) => {
+    const event = awardCombatResourceV2(actor, kind, now, id);
     if (event) {
       events.push(event);
       runCapstone(actor, "gain", now);
@@ -53739,7 +45141,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
             atMs: now,
             type: "resource_gain",
             actorId: actor.definition.id,
-            abilityId: id2,
+            abilityId: id,
             resource: actor.combatV2.resource,
             resourceBefore: before,
             resourceAfter: actor.combatV2.stacks,
@@ -53869,7 +45271,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const applyDungeonRewardAction = (now, source, enemy4, action) => {
     const target2 = action.target === "self" ? source : enemy4;
     if (!target2.alive) return;
-    const id2 = "V2_DUNGEON_REWARD:" + action.rewardId;
+    const id = "V2_DUNGEON_REWARD:" + action.rewardId;
     if (action.kind === "secondary_damage") {
       if (target2.definition.team !== "enemies" || source.definition.team !== "players") return;
       const bonus = Math.min(target2.hp, Math.max(0, action.amount));
@@ -53882,7 +45284,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         type: "dungeon_reward_trigger",
         actorId: source.definition.id,
         targetId: target2.definition.id,
-        abilityId: id2,
+        abilityId: id,
         amount: Number(bonus.toFixed(2)),
         detail: "secondary_damage_no_recursive_trigger"
       });
@@ -53890,10 +45292,10 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     }
     if (action.kind === "bleed") {
       if (target2.definition.team !== "enemies" || source.definition.team !== "players" || action.amount <= 0) return;
-      target2.periodic = target2.periodic.filter((p) => !(p.effectId === id2 && p.sourceId === source.definition.id));
+      target2.periodic = target2.periodic.filter((p) => !(p.effectId === id && p.sourceId === source.definition.id));
       target2.periodic.push({
         sourceId: source.definition.id,
-        effectId: id2,
+        effectId: id,
         kind: "dot",
         coeff: 0,
         flat: action.amount,
@@ -53908,14 +45310,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         type: "status_apply",
         actorId: source.definition.id,
         targetId: target2.definition.id,
-        abilityId: id2,
+        abilityId: id,
         statusKind: "dot",
         statusTag: "bleed",
         expiresAtMs: now + (action.durationMs ?? 3e3)
       });
     } else {
       if (!action.tag || !action.durationMs) return;
-      target2.modifiers = target2.modifiers.filter((m) => m.v2CapstoneId !== id2 || m.tag !== action.tag);
+      target2.modifiers = target2.modifiers.filter((m) => m.v2CapstoneId !== id || m.tag !== action.tag);
       target2.modifiers.push({
         sourceId: source.definition.id,
         tag: action.tag,
@@ -53923,14 +45325,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         kind: action.kind === "buff" ? "buff" : "debuff",
         createdAt: now,
         expiresAt: now + action.durationMs,
-        v2CapstoneId: id2
+        v2CapstoneId: id
       });
       events.push({
         atMs: now,
         type: "status_apply",
         actorId: source.definition.id,
         targetId: target2.definition.id,
-        abilityId: id2,
+        abilityId: id,
         statusKind: action.kind === "buff" ? "buff" : "debuff",
         statusTag: action.tag,
         expiresAtMs: now + action.durationMs
@@ -53941,7 +45343,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       type: "dungeon_reward_trigger",
       actorId: source.definition.id,
       targetId: target2.definition.id,
-      abilityId: id2,
+      abilityId: id,
       detail: "original_event_only"
     });
   };
@@ -54238,13 +45640,13 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           detail: "private_qa_defense_earned:" + row.familyId
         });
     if (eq2PrivateHit && eq2Incoming) {
-      for (const id2 of eq2PrivateHit.afterIncomingHit(eq2Incoming, Math.max(0, eq2Incoming.targetHp - target2.hp)))
+      for (const id of eq2PrivateHit.afterIncomingHit(eq2Incoming, Math.max(0, eq2Incoming.targetHp - target2.hp)))
         events.push({
           atMs: now,
           type: "equipment_trait_trigger",
           actorId: target2.definition.id,
           targetId: source.definition.id,
-          abilityId: "V2_QA_DEFENSE_EARN:" + id2,
+          abilityId: "V2_QA_DEFENSE_EARN:" + id,
           detail: "private_qa_defense_earned"
         });
       const grant = eq2PrivateHit.afterShieldHit(eq2Incoming, Math.max(0, eq2Incoming.targetHp - target2.hp));
@@ -54270,13 +45672,13 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     if (eq2PrivateHit && eq2Event) {
-      for (const id2 of eq2PrivateHit.afterDirectHit(eq2Event, dealt))
+      for (const id of eq2PrivateHit.afterDirectHit(eq2Event, dealt))
         events.push({
           atMs: now,
           type: "equipment_trait_trigger",
           actorId: source.definition.id,
           targetId: target2.definition.id,
-          abilityId: "V2_QA_CHARGE:" + id2,
+          abilityId: "V2_QA_CHARGE:" + id,
           detail: "private_qa_charge_earned"
         });
     }
@@ -54337,17 +45739,17 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           detail: "private_qa_retaliation_armed"
         });
       if (privateRecovery > 0 && source.alive && source.hp > 0) {
-        const heal2 = Math.min(privateRecovery, source.definition.stats.maxHp - source.hp);
-        if (heal2 > 0) {
-          source.hp += heal2;
-          source.healingDone += heal2;
+        const heal = Math.min(privateRecovery, source.definition.stats.maxHp - source.hp);
+        if (heal > 0) {
+          source.hp += heal;
+          source.healingDone += heal;
           events.push({
             atMs: now,
             type: "heal",
             actorId: source.definition.id,
             targetId: source.definition.id,
             abilityId: "V2_QA_GEM_RETALIATION",
-            amount: Number(heal2.toFixed(2)),
+            amount: Number(heal.toFixed(2)),
             detail: "private_qa_terminal_recovery"
           });
         }
@@ -54493,17 +45895,17 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (target2.hp <= 0 && target2.alive) {
       const kill = privateDamageGem?.onOriginalKill(now, source, target2, abilityId, privateOriginalLethal);
       if (kill) {
-        const heal2 = Math.min(kill.heal, Math.max(0, source.definition.stats.maxHp - source.hp));
-        if (heal2 > 0) {
-          source.hp += heal2;
-          source.healingDone += heal2;
+        const heal = Math.min(kill.heal, Math.max(0, source.definition.stats.maxHp - source.hp));
+        if (heal > 0) {
+          source.hp += heal;
+          source.healingDone += heal;
           events.push({
             atMs: now,
             type: "heal",
             actorId: source.definition.id,
             targetId: source.definition.id,
             abilityId: "V2_QA_GEM_SUSTENANCE",
-            amount: heal2,
+            amount: heal,
             detail: "private_qa_sustenance_heal"
           });
         }
@@ -54576,12 +45978,12 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         originalClassHeal: authoredClassHeal && source.definition.abilities.some((a) => a.id === abilityId && a.effects.some((e) => e.kind === "heal")),
         actualHeal: actual
       });
-      for (const id2 of earned) events.push({
+      for (const id of earned) events.push({
         atMs: now,
         type: "equipment_trait_trigger",
         actorId: source.definition.id,
         targetId: target2.definition.id,
-        abilityId: "V2_QA_TIMED_EARN:" + id2,
+        abilityId: "V2_QA_TIMED_EARN:" + id,
         detail: "private_qa_timed_heal_earned"
       });
       const supportGrants = eq2PrivateHit.afterSupportHeal({
@@ -55246,8 +46648,8 @@ var COMPANION_AFFINITY_BY_ID = {
   EVT_UNIT_012: "arcane",
   EVT_UNIT_013: "primal"
 };
-function companionAffinityById(id2) {
-  return COMPANION_AFFINITY_BY_ID[id2] ?? "wild";
+function companionAffinityById(id) {
+  return COMPANION_AFFINITY_BY_ID[id] ?? "wild";
 }
 
 // src/server/companions/content.ts
@@ -55340,20 +46742,20 @@ var COMPANION_IDENTITY_PROFILES = {
 var cooldown = (rarity, role2) => 1e3 * (role2 === "damage" ? rarity === "prestige" ? 18 : 20 : rarity === "prestige" ? 22 : 24);
 var target = (role2, kind) => kind === "damage" ? { assistTarget: "current_target", standaloneTarget: "current_target" } : kind === "interrupt" ? { assistTarget: "interruptible_casting_enemy", standaloneTarget: "interruptible_casting_enemy" } : role2 === "tank" ? { assistTarget: "owner", standaloneTarget: "self" } : { assistTarget: "owner", standaloneTarget: "lowest_hp_ally" };
 var effect = (kind) => kind === "damage" ? "damage" : kind === "shield" ? "shield" : kind === "interrupt" ? "interrupt" : kind === "heal" ? "heal" : kind === "mitigation" ? "mitigation" : "utility";
-var COMPANION_SERVER_DEFINITIONS = raw.map(([id2, name, role2, rarity, originId, hp, power, defense, attackSpeed, kind, coeff]) => ({
-  id: id2,
+var COMPANION_SERVER_DEFINITIONS = raw.map(([id, name, role2, rarity, originId, hp, power, defense, attackSpeed, kind, coeff]) => ({
+  id,
   name,
   role: role2,
   rarity,
-  affinity: companionAffinityById(id2),
+  affinity: companionAffinityById(id),
   originId,
   baseStats: { hp, power, defense, attackSpeed },
-  tags: [role2, rarity, originId, companionAffinityById(id2), `affinity:${companionAffinityById(id2)}`],
-  active: { id: `${id2}_ACTIVE`, name: COMPANION_IDENTITY_PROFILES[id2]?.activeName ?? `${name} Signature`, cooldownMs: cooldown(rarity, role2), baseCoeff: coeff, perLevelCoeff: kind === "damage" ? 4e-3 : 6e-4, effectKind: effect(kind), targeting: target(role2, kind) },
-  identity: COMPANION_IDENTITY_PROFILES[id2],
-  visual: rarity === "prestige" ? { rarityFrame: "prestige", summonEffect: "prestige_summon", idleEffect: "prestige_idle", profileFrame: "prestige_profile", masteryMarker: "prestige_mastery", nameplateTreatment: "prestige_nameplate", animationRef: `${id2}_prestige_entry`, rarityIcon: "\u2605", rarityLabel: "Prestige", accessibilityLabel: "Prestige combat companion. Star rarity icon and ornate structured frame.", reducedMotionFallback: "prestige_static_entry" } : rarity === "elite" ? { rarityFrame: "elite", summonEffect: "elite_summon", masteryMarker: "elite_mastery", rarityIcon: "\u25C6\u25C6\u25C6", rarityLabel: "Elite", accessibilityLabel: "Elite combat companion. Triple-diamond rarity icon and distinct structured frame.", reducedMotionFallback: "elite_static_entry" } : rarity === "rare" ? { rarityFrame: "rare", rarityIcon: "\u25C6\u25C6", rarityLabel: "Rare", accessibilityLabel: "Rare combat companion. Double-diamond rarity icon and enhanced frame." } : { rarityFrame: "standard", rarityIcon: "\u25C6", rarityLabel: "Standard", accessibilityLabel: "Standard combat companion. Single-diamond rarity icon and simple frame." }
+  tags: [role2, rarity, originId, companionAffinityById(id), `affinity:${companionAffinityById(id)}`],
+  active: { id: `${id}_ACTIVE`, name: COMPANION_IDENTITY_PROFILES[id]?.activeName ?? `${name} Signature`, cooldownMs: cooldown(rarity, role2), baseCoeff: coeff, perLevelCoeff: kind === "damage" ? 4e-3 : 6e-4, effectKind: effect(kind), targeting: target(role2, kind) },
+  identity: COMPANION_IDENTITY_PROFILES[id],
+  visual: rarity === "prestige" ? { rarityFrame: "prestige", summonEffect: "prestige_summon", idleEffect: "prestige_idle", profileFrame: "prestige_profile", masteryMarker: "prestige_mastery", nameplateTreatment: "prestige_nameplate", animationRef: `${id}_prestige_entry`, rarityIcon: "\u2605", rarityLabel: "Prestige", accessibilityLabel: "Prestige combat companion. Star rarity icon and ornate structured frame.", reducedMotionFallback: "prestige_static_entry" } : rarity === "elite" ? { rarityFrame: "elite", summonEffect: "elite_summon", masteryMarker: "elite_mastery", rarityIcon: "\u25C6\u25C6\u25C6", rarityLabel: "Elite", accessibilityLabel: "Elite combat companion. Triple-diamond rarity icon and distinct structured frame.", reducedMotionFallback: "elite_static_entry" } : rarity === "rare" ? { rarityFrame: "rare", rarityIcon: "\u25C6\u25C6", rarityLabel: "Rare", accessibilityLabel: "Rare combat companion. Double-diamond rarity icon and enhanced frame." } : { rarityFrame: "standard", rarityIcon: "\u25C6", rarityLabel: "Standard", accessibilityLabel: "Standard combat companion. Single-diamond rarity icon and simple frame." }
 }));
-var companionServerDefinition = (id2) => COMPANION_SERVER_DEFINITIONS.find((x) => x.id === id2);
+var companionServerDefinition = (id) => COMPANION_SERVER_DEFINITIONS.find((x) => x.id === id);
 var COMPANION_TECHNIQUE_UNLOCK = { ascensionTier: 2, bondLevel: 7, mode: "any" };
 var CUSTOM_TECHNIQUE_SEEDS = {
   // Preserve legacy technique IDs so no player loses a selected path.
@@ -55520,26 +46922,26 @@ var CUSTOM_TECHNIQUE_SEEDS = {
   ]
 };
 var techniquePair = (def) => {
-  const group2 = `${def.id}:technique`, unlock = COMPANION_TECHNIQUE_UNLOCK, custom = CUSTOM_TECHNIQUE_SEEDS[def.id];
+  const group = `${def.id}:technique`, unlock = COMPANION_TECHNIQUE_UNLOCK, custom = CUSTOM_TECHNIQUE_SEEDS[def.id];
   if (custom?.length === 2) {
     const suffixes = def.role === "tank" ? ["FORTIFIED", "REFLECTIVE"] : def.role === "damage" ? ["EXECUTIONER", "RELENTLESS"] : ["DEEP_RESTORATION", "RAPID_AID"];
-    return custom.map((seed, index) => ({ id: `${def.id}_${suffixes[index]}`, companionId: def.id, name: seed.name, description: seed.description, mutuallyExclusiveGroup: group2, unlock, effects: [...seed.effects] }));
+    return custom.map((seed, index) => ({ id: `${def.id}_${suffixes[index]}`, companionId: def.id, name: seed.name, description: seed.description, mutuallyExclusiveGroup: group, unlock, effects: [...seed.effects] }));
   }
   if (def.role === "tank") return [
-    { id: `${def.id}_FORTIFIED`, companionId: def.id, name: "Fortified Shell", description: "Shield strength +15%.", mutuallyExclusiveGroup: group2, unlock, effects: [{ kind: "shield_strength", value: 0.15 }] },
-    { id: `${def.id}_REFLECTIVE`, companionId: def.id, name: "Reflective Shell", description: "Shield strength -5%, but reflects part of absorbed damage.", mutuallyExclusiveGroup: group2, unlock, effects: [{ kind: "shield_strength", value: -0.05 }, { kind: "reflect", value: 0.12 }] }
+    { id: `${def.id}_FORTIFIED`, companionId: def.id, name: "Fortified Shell", description: "Shield strength +15%.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "shield_strength", value: 0.15 }] },
+    { id: `${def.id}_REFLECTIVE`, companionId: def.id, name: "Reflective Shell", description: "Shield strength -5%, but reflects part of absorbed damage.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "shield_strength", value: -0.05 }, { kind: "reflect", value: 0.12 }] }
   ];
   if (def.role === "damage") return [
-    { id: `${def.id}_EXECUTIONER`, companionId: def.id, name: "Executioner", description: "Higher damage against enemies below 30% HP.", mutuallyExclusiveGroup: group2, unlock, effects: [{ kind: "execute", value: 0.1 }] },
-    { id: `${def.id}_RELENTLESS`, companionId: def.id, name: "Relentless", description: "Smaller damage bonus with a shorter active cooldown.", mutuallyExclusiveGroup: group2, unlock, effects: [{ kind: "damage", value: 0.03 }, { kind: "cooldown", value: -0.08 }] }
+    { id: `${def.id}_EXECUTIONER`, companionId: def.id, name: "Executioner", description: "Higher damage against enemies below 30% HP.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "execute", value: 0.1 }] },
+    { id: `${def.id}_RELENTLESS`, companionId: def.id, name: "Relentless", description: "Smaller damage bonus with a shorter active cooldown.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "damage", value: 0.03 }, { kind: "cooldown", value: -0.08 }] }
   ];
   return [
-    { id: `${def.id}_DEEP_RESTORATION`, companionId: def.id, name: "Deep Restoration", description: "Stronger healing and restoration.", mutuallyExclusiveGroup: group2, unlock, effects: [{ kind: "heal_strength", value: 0.13 }] },
-    { id: `${def.id}_RAPID_AID`, companionId: def.id, name: "Rapid Aid", description: "Slightly weaker effect with a shorter active cooldown.", mutuallyExclusiveGroup: group2, unlock, effects: [{ kind: "heal_strength", value: -0.04 }, { kind: "cooldown", value: -0.12 }] }
+    { id: `${def.id}_DEEP_RESTORATION`, companionId: def.id, name: "Deep Restoration", description: "Stronger healing and restoration.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "heal_strength", value: 0.13 }] },
+    { id: `${def.id}_RAPID_AID`, companionId: def.id, name: "Rapid Aid", description: "Slightly weaker effect with a shorter active cooldown.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "heal_strength", value: -0.04 }, { kind: "cooldown", value: -0.12 }] }
   ];
 };
 var COMPANION_TECHNIQUES = COMPANION_SERVER_DEFINITIONS.flatMap(techniquePair);
-var companionTechnique = (id2) => COMPANION_TECHNIQUES.find((x) => x.id === id2);
+var companionTechnique = (id) => COMPANION_TECHNIQUES.find((x) => x.id === id);
 var COMPANION_RARITY_TARGET = { standard: 1, rare: 1.09, elite: 1.12, prestige: 1.155 };
 var COMPANION_RARITY_MAX_LEVEL = { standard: 20, rare: 25, elite: 30, prestige: 35 };
 var COMPANION_MISSIONS = [
@@ -55564,7 +46966,7 @@ var COMPANION_MISSIONS = [
 
 // src/server/companions/combat-adapter.ts
 var COMMON_MAX_INVESTMENT_MULTIPLIER = 1.5;
-var clamp4 = (value, min, max) => Math.max(min, Math.min(max, value));
+var clamp3 = (value, min, max) => Math.max(min, Math.min(max, value));
 var ROLE_ANCHORS = {
   damage: { hp: 180, power: 22, defense: 12, attackSpeed: 2 },
   tank: { hp: 260, power: 14, defense: 24, attackSpeed: 2.6 },
@@ -55573,19 +46975,19 @@ var ROLE_ANCHORS = {
 function companionBalancedBaseStats(def) {
   const a = ROLE_ANCHORS[def.role], b = def.baseStats;
   return {
-    hp: a.hp * clamp4(b.hp / a.hp, 0.95, 1.05),
-    power: a.power * clamp4(b.power / a.power, 0.95, 1.05),
-    defense: a.defense * clamp4(b.defense / a.defense, 0.95, 1.05),
-    attackSpeed: a.attackSpeed * clamp4(b.attackSpeed / a.attackSpeed, 0.9, 1.1)
+    hp: a.hp * clamp3(b.hp / a.hp, 0.95, 1.05),
+    power: a.power * clamp3(b.power / a.power, 0.95, 1.05),
+    defense: a.defense * clamp3(b.defense / a.defense, 0.95, 1.05),
+    attackSpeed: a.attackSpeed * clamp3(b.attackSpeed / a.attackSpeed, 0.9, 1.1)
   };
 }
 function companionVerifiedHousingStatMultiplier(progress) {
-  return clamp4(Number.isFinite(progress.housingStatMultiplier) ? progress.housingStatMultiplier : 1, 1, 1.03);
+  return clamp3(Number.isFinite(progress.housingStatMultiplier) ? progress.housingStatMultiplier : 1, 1, 1.03);
 }
 function companionInvestmentMultiplier(def, progress) {
   const max = COMPANION_RARITY_MAX_LEVEL[def.rarity];
   const endpoint = COMMON_MAX_INVESTMENT_MULTIPLIER * COMPANION_RARITY_TARGET[def.rarity];
-  const fraction = max <= 1 ? 1 : clamp4((progress.level - 1) / (max - 1), 0, 1);
+  const fraction = max <= 1 ? 1 : clamp3((progress.level - 1) / (max - 1), 0, 1);
   return 1 + (endpoint - 1) * fraction;
 }
 function identityModifiers(def, progress) {
@@ -55612,8 +47014,8 @@ function balancedActiveCoeff(def, progress) {
   const raw2 = def.active.baseCoeff + def.active.perLevelCoeff * Math.max(0, progress.level - 1);
   return def.active.effectKind === "damage" ? 1 + (raw2 - 1) * 0.25 : raw2;
 }
-function companionSignatureEffects(id2) {
-  switch (id2) {
+function companionSignatureEffects(id) {
+  switch (id) {
     case "UNIT_001":
       return [{ kind: "debuff", value: -0.035, durationMs: 5e3, tag: "damage_done" }];
     case "UNIT_002":
@@ -55656,20 +47058,20 @@ function engineEffects(def, progress, context) {
       return [{ kind: "buff", value: -Math.max(0.01, levelCoeff * identity.mitigationMultiplier), durationMs: 5e3, tag: "damage_taken" }];
     case "utility":
     default:
-      if (def.id === "UNIT_012") return [{ kind: "buff", value: clamp4(0.05 * identity.utilityMultiplier * (1 + tDamage), 0.03, 0.07), durationMs: 6e3, tag: "damage_done" }];
-      if (def.role === "support" && context.mode !== "character_assist") return [{ kind: "heal", coeff: clamp4(levelCoeff * 0.18, 0.035, 0.08) * (1 + tHeal) * identity.activeHealMultiplier * identity.utilityMultiplier, tag: "companion_utility" }];
-      return def.role === "support" ? [{ kind: "buff", value: clamp4(levelCoeff * identity.utilityMultiplier, 0.03, 0.07), durationMs: 5e3, tag: "damage_done" }] : [{ kind: "damage", coeff: Math.max(0.05, levelCoeff * identity.activeDamageMultiplier), tag: "companion_active" }];
+      if (def.id === "UNIT_012") return [{ kind: "buff", value: clamp3(0.05 * identity.utilityMultiplier * (1 + tDamage), 0.03, 0.07), durationMs: 6e3, tag: "damage_done" }];
+      if (def.role === "support" && context.mode !== "character_assist") return [{ kind: "heal", coeff: clamp3(levelCoeff * 0.18, 0.035, 0.08) * (1 + tHeal) * identity.activeHealMultiplier * identity.utilityMultiplier, tag: "companion_utility" }];
+      return def.role === "support" ? [{ kind: "buff", value: clamp3(levelCoeff * identity.utilityMultiplier, 0.03, 0.07), durationMs: 5e3, tag: "damage_done" }] : [{ kind: "damage", coeff: Math.max(0.05, levelCoeff * identity.activeDamageMultiplier), tag: "companion_active" }];
   }
 }
 function buildCompanionCombatant(def, progress, context) {
   if (progress.companionId !== def.id) throw new Error("companion_progress_definition_mismatch");
-  const base = companionBalancedBaseStats(def), identity = identityModifiers(def, progress), scale = companionInvestmentMultiplier(def, progress), synergy = clamp4(context.teamSynergyMultiplier ?? 1, 1, 1.06), hasteBonus = clamp4(context.teamHasteBonus ?? 0, 0, 0.06), cooldownChange = effectValue(progress, "cooldown"), target2 = resolvedTarget(def, context);
+  const base = companionBalancedBaseStats(def), identity = identityModifiers(def, progress), scale = companionInvestmentMultiplier(def, progress), synergy = clamp3(context.teamSynergyMultiplier ?? 1, 1, 1.06), hasteBonus = clamp3(context.teamHasteBonus ?? 0, 0, 0.06), cooldownChange = effectValue(progress, "cooldown"), target2 = resolvedTarget(def, context);
   const bond = progress.bondTraitUnlocked ? 1.03 : 1, ascension = 1 + progress.ascensionTier * 6e-3, mastery = Math.min(1.05, Math.max(1, Number.isFinite(progress.masteryStatMultiplier) ? progress.masteryStatMultiplier : 1)), derived = scale * synergy * bond * ascension * mastery * companionVerifiedHousingStatMultiplier(progress);
   const maxHp = Math.round(base.hp * derived), attackPower = Number((base.power * derived).toFixed(2));
   const standalone = context.mode !== "character_assist";
   const healingPower = standalone ? def.role === "support" ? maxHp * 2.5 : def.role === "tank" ? maxHp * 2 : attackPower * 0.35 : base.power * (def.role === "support" ? 0.9 : 0.35) * derived;
   const ability3 = { id: def.active.id, name: def.active.name, cooldownMs: Math.max(3e3, Math.round(def.active.cooldownMs * identity.activeCooldownMultiplier * (1 + cooldownChange))), castTimeMs: 0, target: def.active.effectKind === "interrupt" ? "interruptible_casting_enemy" : def.id === "UNIT_008" ? "lowest_hp_ally_with_dot" : target2.target, exactTargetId: target2.exactTargetId, effects: engineEffects(def, progress, context), priority: def.role === "support" ? 85 : def.role === "tank" ? 80 : 70, aiCondition: def.active.effectKind === "interrupt" ? "target_casting" : def.id === "UNIT_008" ? "ally_below_50_or_dot" : def.active.effectKind === "heal" ? "ally_below_80" : "always", tags: ["combat_companion", def.role, context.mode, ...techniqueEffects(progress).map((x) => `technique:${x.kind}:${x.value}`)] };
-  return { id: def.id, name: def.name, team: "players", role: def.role, level: progress.level, stats: { maxHp, attackPower, healingPower: Number(healingPower.toFixed(2)), defense: Number((base.defense * derived * identity.defenseMultiplier * (1 + clamp4(effectValue(progress, "defense"), -0.15, 0.15))).toFixed(2)), accuracy: Math.min(0.98, 0.84 + progress.level * 2e-3), evasion: Math.min(0.22, 0.04 + (def.role === "damage" ? 0.03 : 0)), critChance: def.role === "damage" ? 0.1 : 0.05, critMultiplier: 1.5, haste: Math.min(0.45, 0.04 + hasteBonus + identity.hasteBonus + Math.max(0, 2.5 - base.attackSpeed) * 0.03 + clamp4(effectValue(progress, "haste"), -0.15, 0.15)) }, basicAttackMs: Math.max(850, Math.round(base.attackSpeed * 1e3)), basicAttackCoeff: (def.role === "damage" ? 0.72 : def.role === "tank" ? 0.46 : 0.4) * identity.basicDamageMultiplier, abilities: [ability3], tags: ["combat_companion", def.rarity, def.originId, context.mode] };
+  return { id: def.id, name: def.name, team: "players", role: def.role, level: progress.level, stats: { maxHp, attackPower, healingPower: Number(healingPower.toFixed(2)), defense: Number((base.defense * derived * identity.defenseMultiplier * (1 + clamp3(effectValue(progress, "defense"), -0.15, 0.15))).toFixed(2)), accuracy: Math.min(0.98, 0.84 + progress.level * 2e-3), evasion: Math.min(0.22, 0.04 + (def.role === "damage" ? 0.03 : 0)), critChance: def.role === "damage" ? 0.1 : 0.05, critMultiplier: 1.5, haste: Math.min(0.45, 0.04 + hasteBonus + identity.hasteBonus + Math.max(0, 2.5 - base.attackSpeed) * 0.03 + clamp3(effectValue(progress, "haste"), -0.15, 0.15)) }, basicAttackMs: Math.max(850, Math.round(base.attackSpeed * 1e3)), basicAttackCoeff: (def.role === "damage" ? 0.72 : def.role === "tank" ? 0.46 : 0.4) * identity.basicDamageMultiplier, abilities: [ability3], tags: ["combat_companion", def.rarity, def.originId, context.mode] };
 }
 function buildOwnedCompanionCombatant(progress, context) {
   const def = companionServerDefinition(progress.companionId);
@@ -55702,8 +47104,8 @@ function companionLevelCap(companionId, ascensionTier) {
 function validateProgressionSnapshot(companionId, input) {
   const rarity = COMPANION_RARITY[companionId];
   if (!rarity) throw new Error("unknown_companion");
-  const ascensionTier = Math.max(0, Math.min(3, Math.floor(input.ascensionTier))), cap2 = companionLevelCap(companionId, ascensionTier);
-  return { level: Math.max(1, Math.min(cap2, RARITY_MAX_LEVEL[rarity], Math.floor(input.level))), xp: Math.max(0, Math.floor(input.xp)), ...input.bankedXp === void 0 ? {} : { bankedXp: Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(input.bankedXp))) }, ascensionTier, bondLevel: Math.max(1, Math.min(10, Math.floor(input.bondLevel))), bondXp: Math.max(0, Math.floor(input.bondXp)), selectedTechniqueId: input.selectedTechniqueId };
+  const ascensionTier = Math.max(0, Math.min(3, Math.floor(input.ascensionTier))), cap = companionLevelCap(companionId, ascensionTier);
+  return { level: Math.max(1, Math.min(cap, RARITY_MAX_LEVEL[rarity], Math.floor(input.level))), xp: Math.max(0, Math.floor(input.xp)), ...input.bankedXp === void 0 ? {} : { bankedXp: Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(input.bankedXp))) }, ascensionTier, bondLevel: Math.max(1, Math.min(10, Math.floor(input.bondLevel))), bondXp: Math.max(0, Math.floor(input.bondXp)), selectedTechniqueId: input.selectedTechniqueId };
 }
 
 // ../apps/mobile/src/core/feature-unlocks.ts
@@ -55727,15 +47129,15 @@ var EARLY_FEATURE_UNLOCKS = {
 
 // ../apps/mobile/src/core/companion-runtime.ts
 function companionOwned(state) {
-  return Object.fromEntries((state.account.unlockedCombatCompanionIds ?? []).flatMap((id2) => {
-    const p = state.account.combatCompanionProgress?.[id2];
-    return p ? [[id2, { ...p, companionId: id2, masteryStatMultiplier: companionMasteryStatMultiplier(state.account.companionMasteryXp), housingStatMultiplier: companionHousingStatMultiplier(companionHousingTier(id2, state.account.companionHousingTiers)) }]] : [];
+  return Object.fromEntries((state.account.unlockedCombatCompanionIds ?? []).flatMap((id) => {
+    const p = state.account.combatCompanionProgress?.[id];
+    return p ? [[id, { ...p, companionId: id, masteryStatMultiplier: companionMasteryStatMultiplier(state.account.companionMasteryXp), housingStatMultiplier: companionHousingStatMultiplier(companionHousingTier(id, state.account.companionHousingTiers)) }]] : [];
   }));
 }
 var companionEquipmentRecipeIds = new Set(RECIPES.filter((recipe2) => itemDef(recipe2.output.itemId).type === "gear").map((recipe2) => recipe2.id));
-function assertCompanionIdle(state, id2, options = {}) {
-  const onExpedition = (state.account.companionAssignments ?? []).some((a) => a.status !== "claimed" && a.status !== "cancelled" && a.companionIds.includes(id2));
-  const inTrial = state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id2) === true;
+function assertCompanionIdle(state, id, options = {}) {
+  const onExpedition = (state.account.companionAssignments ?? []).some((a) => a.status !== "claimed" && a.status !== "cancelled" && a.companionIds.includes(id));
+  const inTrial = state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id) === true;
   if (onExpedition || inTrial && !options.allowActiveTrial) throw new Error("Companion is busy. Finish or abandon its activity first.");
 }
 
@@ -55806,11 +47208,11 @@ var EVENT_PET_COLLECTIBLES = [
 
 // ../apps/mobile/src/content/core-pets.ts
 var CORE_PET_ACTIVE_BPS = { Normal: 200, Rare: 300, Epic: 400, Mythic: 500 };
-var pet = (id2, name, region, target2, rarity, source) => ({
-  id: id2,
+var pet = (id, name, region, target2, rarity, source) => ({
+  id,
   kind: "pet",
   name,
-  bonusFamilyId: id2,
+  bonusFamilyId: id,
   target: target2,
   ownedBps: 50,
   activeBps: CORE_PET_ACTIVE_BPS[rarity],
@@ -55866,17 +47268,17 @@ var CORE_PET_COLLECTIBLES = [
   pet("PET_042", "Heartfire Salamander", "Ashlands", "materialPreservation", "Epic", "Epic discovery while cutting Heartfire Cinderwood")
 ];
 var CORE_PET_IDS = new Set(CORE_PET_COLLECTIBLES.map((row) => row.id));
-function validateCorePetCatalog(catalog3 = CORE_PET_COLLECTIBLES) {
+function validateCorePetCatalog(catalog2 = CORE_PET_COLLECTIBLES) {
   const expected = Array.from({ length: 42 }, (_, index) => `PET_${String(index + 1).padStart(3, "0")}`).sort();
-  const actual = catalog3.map((row) => row.id).sort();
+  const actual = catalog2.map((row) => row.id).sort();
   if (actual.length !== 42) throw new Error(`Canonical core pet catalog must contain 42 pets, got ${actual.length}.`);
   if (actual.join("|") !== expected.join("|")) throw new Error("Canonical core pet IDs must remain PET_001 through PET_042.");
-  for (const row of catalog3) {
+  for (const row of catalog2) {
     const rarity = row.rarity;
     if (row.kind !== "pet" || row.collectionGroup !== "core" || row.ownedBps !== 50 || row.activeBps !== CORE_PET_ACTIVE_BPS[rarity]) throw new Error(`Invalid core pet ${row.id}.`);
   }
   for (const region of ["Asterfall", "Sunscar", "Frostmarch", "Ashlands"]) {
-    const rows2 = catalog3.filter((row) => row.region === region);
+    const rows2 = catalog2.filter((row) => row.region === region);
     const expectedCounts = region === "Asterfall" ? { Normal: 12, Rare: 3, Epic: 2, Mythic: 1 } : { Normal: 2, Rare: 3, Epic: 2, Mythic: 1 };
     for (const [rarity, count] of Object.entries(expectedCounts)) if (rows2.filter((row) => row.rarity === rarity).length !== count) throw new Error(`${region} must contain ${count} ${rarity} pets.`);
   }
@@ -55918,11 +47320,11 @@ var GUILD_PET_COLLECTIBLES = [
 ];
 
 // ../apps/mobile/src/content/dungeon-shop-collectibles-v1.ts
-var reward = (id2, kind, name, target2, region, activeBps) => ({
-  id: id2,
+var reward = (id, kind, name, target2, region, activeBps) => ({
+  id,
   kind,
   name,
-  bonusFamilyId: id2,
+  bonusFamilyId: id,
   target: target2,
   ownedBps: 50,
   activeBps,
@@ -55951,7 +47353,7 @@ var DUNGEON_SHOP_PROFILE_ICONS_V1 = [
 ];
 
 // ../apps/mobile/src/content/collectibles.ts
-var entry = (id2, kind, name, target2, source, activeBps = 200, requiredCharacterLevel, collectionGroup = "profile") => ({ id: id2, kind, name, bonusFamilyId: id2, target: target2, ownedBps: 50, activeBps, source, requiredCharacterLevel, collectionGroup });
+var entry = (id, kind, name, target2, source, activeBps = 200, requiredCharacterLevel, collectionGroup = "profile") => ({ id, kind, name, bonusFamilyId: id, target: target2, ownedBps: 50, activeBps, source, requiredCharacterLevel, collectionGroup });
 var PROFILE_COLLECTIBLES = [
   entry("ironwood-dawn", "background", "Ironwood Dawn", "skillXp", "Reach character level 10", 200, 10, "profile"),
   entry("silverbrook-mist", "background", "Silverbrook Mist", "gatheringYield", "Reach character level 20", 200, 20, "profile"),
@@ -55976,9 +47378,9 @@ var COLLECTIBLES = [
   ...PROFILE_COLLECTIBLES.filter((row) => row.collectionGroup !== "event")
 ];
 var COLLECTIBLE_TARGET_LABELS = { hp: "Maximum HP", attack: "Attack", defense: "Defense", skillXp: "Skill XP", characterXp: "Combat XP", gold: "Ordinary combat Gold", gatheringYield: "Ordinary gathered materials", dropChance: "Ordinary drop chance", actionSpeed: "Combat & Gathering Speed", cookingSpeed: "Cooking speed", herbalismSpeed: "Herbalism speed", healingEffectiveness: "Healing effectiveness", craftingSpeed: "Crafting speed", dungeonReward: "Dungeon reward quantity", fishingSpeed: "Fishing speed", materialPreservation: "Material preservation", guildContribution: "Guild contribution" };
-function validateCollectibleCatalog(catalog3 = COLLECTIBLES) {
+function validateCollectibleCatalog(catalog2 = COLLECTIBLES) {
   const ids2 = /* @__PURE__ */ new Set();
-  for (const row of catalog3) {
+  for (const row of catalog2) {
     if (!row.id || ids2.has(row.id) || row.ownedBps !== 50 || row.activeBps < 200 || !COLLECTIBLE_TARGET_LABELS[row.target]) throw new Error(`Invalid collectible ${row.id}`);
     if (row.kind === "pet" && !row.collectionGroup) throw new Error(`Pet ${row.id} is missing collectionGroup.`);
     ids2.add(row.id);
@@ -56125,9 +47527,9 @@ function collectibleCatalogForState(state, nowMs = Date.now()) {
 }
 var ids = (state, kind) => kind === "pet" ? state.account.unlockedCosmeticPetIds ?? [] : kind === "background" ? state.account.unlockedProfileBackgroundIds ?? [] : state.account.unlockedProfileBorderIds ?? [];
 var selected = (state, kind) => kind === "pet" ? state.character?.selectedCosmeticPetId : kind === "background" ? state.character?.profileBackgroundId : state.character?.profileBorderId;
-function collectionBonusBreakdown(state, catalog3 = collectibleCatalogForState(state)) {
+function collectionBonusBreakdown(state, catalog2 = collectibleCatalogForState(state)) {
   const rows2 = /* @__PURE__ */ new Map();
-  for (const row of catalog3) {
+  for (const row of catalog2) {
     const owned = ids(state, row.kind).includes(row.id), active3 = selected(state, row.kind) === row.id;
     if (!owned) continue;
     const bucket = rows2.get(row.target) ?? { owned: /* @__PURE__ */ new Set(), active: /* @__PURE__ */ new Set(), ownedRaw: 0, activeRaw: 0 };
@@ -56142,8 +47544,8 @@ function collectionBonusBreakdown(state, catalog3 = collectibleCatalogForState(s
     rows2.set(row.target, bucket);
   }
   return [...rows2].map(([target2, row]) => {
-    const cap2 = target2 === "hp" || target2 === "attack" || target2 === "defense" ? 500 : 800;
-    const ownedApplied = Math.min(cap2, row.ownedRaw), activeApplied = Math.min(cap2, row.activeRaw), total = Math.min(target2 === "hp" || target2 === "attack" || target2 === "defense" ? 1e3 : 1500, ownedApplied + activeApplied);
+    const cap = target2 === "hp" || target2 === "attack" || target2 === "defense" ? 500 : 800;
+    const ownedApplied = Math.min(cap, row.ownedRaw), activeApplied = Math.min(cap, row.activeRaw), total = Math.min(target2 === "hp" || target2 === "attack" || target2 === "defense" ? 1e3 : 1500, ownedApplied + activeApplied);
     return { target: target2, ownedRawBps: row.ownedRaw, ownedAppliedBps: ownedApplied, activeRawBps: row.activeRaw, activeAppliedBps: activeApplied, appliedBps: total, suppressedBps: row.ownedRaw + row.activeRaw - total };
   });
 }
@@ -56485,7 +47887,7 @@ var NEUTRAL = Object.freeze({ xpMultiplier: 1, speedMultiplier: 1 });
 var MATCHED = Object.freeze({ xpMultiplier: CLASS_AFFINITY_XP_MULTIPLIER, speedMultiplier: CLASS_AFFINITY_SPEED_MULTIPLIER });
 
 // ../apps/mobile/src/content/class-skills.ts
-var skill = (id2, name, theme) => ({ id: id2, name, theme });
+var skill = (id, name, theme) => ({ id, name, theme });
 var guard = skill("guardcraft", "Guardcraft", "Physical protection");
 var ward = skill("warding", "Warding", "Damage warding");
 var CLASS_SKILLS = {
@@ -56499,7 +47901,7 @@ var CLASS_SKILLS = {
   KNIFE_DANCER: [skill("blade_rhythm", "Blade Rhythm", "Attack rhythm"), skill("precision", "Precision", "Accuracy and evasion")],
   STONECALLER: [skill("resonance", "Resonance", "Support and recovery"), skill("geomancy", "Geomancy", "Protection and resilience")]
 };
-var classSkillsFor = (id2) => CLASS_SKILLS[id2];
+var classSkillsFor = (id) => CLASS_SKILLS[id];
 
 // ../apps/mobile/src/core/item-rarity.ts
 var GEAR_RARITIES = [
@@ -56592,9 +47994,9 @@ function identityNameError(value, min, max, label) {
   if (name.length < min) return `Use at least ${min} characters.`;
   if (name.length > max) return `Use no more than ${max} characters.`;
   if (!SAFE_IDENTITY_NAME.test(name)) return `Use Latin letters, single spaces, apostrophes, or hyphens for ${label}.`;
-  const tokens2 = name.toLocaleLowerCase().split(/[ '-]+/).filter(Boolean), compact = tokens2.join("");
-  if (tokens2.some((token) => RESERVED_NAME_TOKENS.has(token)) || RESERVED_NAME_TOKENS.has(compact)) return "That name is reserved and cannot be used.";
-  if (tokens2.some((token) => OFFENSIVE_NAME_TOKENS.has(token)) || OFFENSIVE_NAME_TOKENS.has(compact)) return "That name is not allowed.";
+  const tokens = name.toLocaleLowerCase().split(/[ '-]+/).filter(Boolean), compact = tokens.join("");
+  if (tokens.some((token) => RESERVED_NAME_TOKENS.has(token)) || RESERVED_NAME_TOKENS.has(compact)) return "That name is reserved and cannot be used.";
+  if (tokens.some((token) => OFFENSIVE_NAME_TOKENS.has(token)) || OFFENSIVE_NAME_TOKENS.has(compact)) return "That name is not allowed.";
   return "";
 }
 function normalizeCharacterName(value) {
@@ -56623,7 +48025,7 @@ var QUICK_NAV_DESTINATIONS = [
   "Settings"
 ];
 var DEFAULT_QUICK_NAV_DESTINATIONS = ["Guild", "Quests", "ResourceCodex", "Party", "Activity"];
-var allowed2 = new Set(QUICK_NAV_DESTINATIONS);
+var allowed = new Set(QUICK_NAV_DESTINATIONS);
 
 // ../apps/mobile/src/core/account-roster.ts
 init_progression();
@@ -56999,18 +48401,18 @@ function equippedCanonicalSocketsV1(state) {
     const instanceId = state.character.equipmentInstanceIds?.[key];
     const instance = instanceId ? instances.find((copy) => copy.id === instanceId && copy.itemId === equipmentItemId && copy.ownerCharacterId === state.character.id) : void 0;
     const raw2 = instance?.enhancement ?? state.character.gearEnhancements?.[equipmentItemId];
-    const valid = (id2, kind) => {
-      if (!id2 || id2 === "RENEWAL_SIGIL") return void 0;
+    const valid = (id, kind) => {
+      if (!id || id === "RENEWAL_SIGIL") return void 0;
       try {
-        const item = itemDef(id2);
-        return item.type === "gem" && (item.gemKind ?? (item.gemEffect ? "effect" : "stat")) === kind ? id2 : void 0;
+        const item = itemDef(id);
+        return item.type === "gem" && (item.gemKind ?? (item.gemEffect ? "effect" : "stat")) === kind ? id : void 0;
       } catch {
         return void 0;
       }
     };
     const ids2 = Array.isArray(raw2?.gemIds) ? raw2.gemIds : [];
-    const selectedStat = valid(raw2?.statGemId, "stat") ?? ids2.find((id2) => valid(id2, "stat"));
-    const selectedEffect = valid(raw2?.effectGemId, "effect") ?? ids2.find((id2) => valid(id2, "effect"));
+    const selectedStat = valid(raw2?.statGemId, "stat") ?? ids2.find((id) => valid(id, "stat"));
+    const selectedEffect = valid(raw2?.effectGemId, "effect") ?? ids2.find((id) => valid(id, "effect"));
     const statGemId = canonicalGemMetaV1(selectedStat ?? "") ? selectedStat : void 0;
     const effectGemId = canonicalGemMetaV1(selectedEffect ?? "") ? selectedEffect : void 0;
     return [{ equipmentItemId, statGemId, effectGemId, statGemRollPercent: normalizeGemRollPercentV1(raw2?.statGemRollPercent), effectGemRollPercent: normalizeGemRollPercentV1(raw2?.effectGemRollPercent) }];
@@ -57031,10 +48433,10 @@ var UPGRADE_TIER_GOLD_MULTIPLIER = Object.freeze({
   T8: 4,
   T9: 5
 });
-function safeGem(id2) {
-  if (typeof id2 !== "string" || !id2 || id2 === "RENEWAL_SIGIL") return void 0;
+function safeGem(id) {
+  if (typeof id !== "string" || !id || id === "RENEWAL_SIGIL") return void 0;
   try {
-    const item = itemDef(id2);
+    const item = itemDef(id);
     return item.type === "gem" ? item : void 0;
   } catch {
     return void 0;
@@ -57051,14 +48453,14 @@ function normalizeEnhancementGemSlots(raw2) {
   if (namedStat && gemSocketKind(namedStat.id) === "stat") statGemId = namedStat.id;
   const namedEffect = safeGem(raw2?.effectGemId);
   if (namedEffect && gemSocketKind(namedEffect.id) === "effect") effectGemId = namedEffect.id;
-  for (const id2 of Array.isArray(raw2?.gemIds) ? raw2.gemIds : []) {
-    const gem2 = safeGem(id2);
+  for (const id of Array.isArray(raw2?.gemIds) ? raw2.gemIds : []) {
+    const gem2 = safeGem(id);
     if (!gem2) continue;
     const kind = gemSocketKind(gem2.id);
     if (kind === "stat" && !statGemId) statGemId = gem2.id;
     if (kind === "effect" && !effectGemId) effectGemId = gem2.id;
   }
-  const gemIds = [statGemId, effectGemId].filter((id2) => Boolean(id2));
+  const gemIds = [statGemId, effectGemId].filter((id) => Boolean(id));
   return {
     statGemId,
     effectGemId,
@@ -57209,8 +48611,8 @@ var EQUIPMENT_SETS = equipment_catalog_t1_t9_v33_default.sets.map((set) => {
     buildFocus: String(set["Build Focus"])
   };
 });
-function equipmentSetDef(id2) {
-  return id2 ? EQUIPMENT_SETS.find((set) => set.id === id2) : void 0;
+function equipmentSetDef(id) {
+  return id ? EQUIPMENT_SETS.find((set) => set.id === id) : void 0;
 }
 function equippedSetPieceCount(equipment, set) {
   return Object.values(equipment).filter((itemId) => itemId && set.itemIds.includes(itemId)).length;
@@ -57366,9 +48768,9 @@ function activeEquipmentBuildStats(state) {
 init_meal_buffs();
 init_progression();
 var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
-function normalizeClassSkills(id2, raw2) {
+function normalizeClassSkills(id, raw2) {
   const rows2 = Array.isArray(raw2) ? raw2 : [];
-  return classSkillsFor(id2).map((d) => {
+  return classSkillsFor(id).map((d) => {
     const entry2 = rows2.find((r) => r?.skillId === d.id);
     const xp = typeof entry2?.xp === "number" && Number.isFinite(entry2.xp) ? Math.max(0, Math.min(MAX_CLASS_SKILL_XP, Math.floor(entry2.xp))) : 0;
     return { skillId: d.id, xp, level: classCombatSkillLevelFromXp(xp) };
@@ -57413,8 +48815,8 @@ var WAVE2_SETS = [
   { id: "crimson-oath", name: "Crimson Oath", borderId: "cosmetic:crimson-oath:oathguard", borderName: "Crimson Oathguard", effectId: "effect_crimson_oath_scarlet_reverence", effectName: "Scarlet Reverence", iconIds: ["cosmetic:crimson-oath:portrait-justicar", "cosmetic:crimson-oath:portrait-knight"], iconNames: ["Crimson Justicar", "Crimson Knight"] }
 ];
 var WAVE2_READY_SET_IDS = ["tideborne", "clockwork", "stormforged", "crimson-oath"];
-function wave2SetFor(kind, id2) {
-  return WAVE2_SETS.find((row) => kind === "border" ? row.borderId === id2 : kind === "effect" ? row.effectId === id2 : row.iconIds.some((icon) => icon === id2));
+function wave2SetFor(kind, id) {
+  return WAVE2_SETS.find((row) => kind === "border" ? row.borderId === id : kind === "effect" ? row.effectId === id : row.iconIds.some((icon) => icon === id));
 }
 
 // ../apps/mobile/src/core/profile-cosmetic-icons.ts
@@ -57427,7 +48829,7 @@ var PROFILE_COSMETIC_PORTRAITS = [
   { id: "cosmetic:amberglass:portrait-vanguard", name: "Amberglass Vanguard", collectionId: "amberglass", presentation: "male", artworkReady: true },
   { id: "cosmetic:briarbound:portrait-ranger", name: "Briarbound Ranger", collectionId: "briarbound", presentation: "female", artworkReady: true },
   { id: "cosmetic:briarbound:portrait-warden", name: "Briarbound Warden", collectionId: "briarbound", presentation: "male", artworkReady: true },
-  ...WAVE2_SETS.filter((row) => WAVE2_READY_SET_IDS.includes(row.id)).flatMap((row) => row.iconIds.map((id2, i) => ({ id: id2, name: row.iconNames[i], collectionId: row.id, presentation: i === 0 ? "female" : "male", artworkReady: true })))
+  ...WAVE2_SETS.filter((row) => WAVE2_READY_SET_IDS.includes(row.id)).flatMap((row) => row.iconIds.map((id, i) => ({ id, name: row.iconNames[i], collectionId: row.id, presentation: i === 0 ? "female" : "male", artworkReady: true })))
 ];
 
 // ../apps/mobile/src/core/profile-icons.ts
@@ -57469,7 +48871,7 @@ var COLLECTION_SETS_V45 = [
     description: "Collect all ten pieces of the V33 Oathbound Rampart set.",
     theme: "combat",
     enabled: true,
-    members: equipmentSetDef("T1_001").itemIds.map((id2) => ({ kind: "item", id: id2, label: itemDef(id2).name })),
+    members: equipmentSetDef("T1_001").itemIds.map((id) => ({ kind: "item", id, label: itemDef(id).name })),
     reward: { kind: "cosmetic_unlock", ref: "COSMETIC_OATHBOUND_RAMPART", label: "Oathbound Rampart display accent" }
   }
 ];
@@ -57495,7 +48897,7 @@ var JOURNAL_TITLES_V42 = [
   { id: "orderbound", name: "Orderbound", description: "A title for long-term consistency on Weekly Orders.", sourceAchievementId: "orderbound_grandmaster" },
   { id: "masterwork_savant", name: "Masterwork Savant", description: "A title for an account that has mastered many distinct profession actions.", sourceAchievementId: "mastery_hall_grandmaster" }
 ];
-var title = (id2) => JOURNAL_TITLES_V42.find((row) => row.id === id2);
+var title = (id) => JOURNAL_TITLES_V42.find((row) => row.id === id);
 var JOURNAL_ACHIEVEMENTS_V42 = [
   ...ladder("combat", "combatant", "Combatant", "combat.total_kills", [100, 1e3, 5e3, 25e3, 1e5], ["Defeat 100 enemies.", "Defeat 1,000 enemies.", "Defeat 5,000 enemies.", "Defeat 25,000 enemies.", "Defeat 100,000 enemies."], title("the_unbroken")),
   ...ladder("skills", "well_rounded", "Well-Rounded", "account.combined_skill_levels", [250, 500, 950, 1600, 2500], ["Reach 250 combined account skill levels.", "Reach 500 combined account skill levels.", "Reach 950 combined account skill levels.", "Reach 1,600 combined account skill levels.", "Reach 2,500 combined account skill levels."], title("master_of_many")),
@@ -57546,8 +48948,8 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
   if (nameError) throw new Error(nameError);
   const equipment = { weapon: c.starterEquipment.weapon };
   let maxHp = c.hp;
-  for (const id2 of Object.values(equipment)) {
-    const d = itemDef(id2);
+  for (const id of Object.values(equipment)) {
+    const d = itemDef(id);
     maxHp += d.hp || 0;
   }
   return {
@@ -57562,9 +48964,9 @@ function effectiveStats(state) {
   if (!c) return { hp: 0, attack: 0, defense: 0, power: 0, critChance: 0, critMultiplier: 1.5, accuracy: 0.84, evasion: 0.04, haste: 0.05, armor: 0, ward: 0, tenacity: 0, potency: 0, penetration: 0, classHealing: 1, abilityDamage: 0, healingPower: 0 };
   let hp = c.hp, attack = c.attack, defense = c.defense;
   let gearAttack = 0, gearDefense = 0;
-  for (const id2 of Object.values(c.equipment)) {
-    if (!id2) continue;
-    const stats6 = enhancedGearStats(state, id2);
+  for (const id of Object.values(c.equipment)) {
+    if (!id) continue;
+    const stats6 = enhancedGearStats(state, id);
     hp += stats6.hp;
     gearAttack += stats6.attack;
     gearDefense += stats6.defense;
@@ -57653,7 +49055,7 @@ function combatPowerRating(state) {
   const withoutGear = statScore(effectiveStats(unequipped), powerLevel);
   const build = player2 - withoutGear;
   const passive2 = withoutGear - base;
-  const id2 = character.equippedCombatCompanionId, def = id2 ? combatCompanionDef(id2) : void 0, progress = id2 ? state.account.combatCompanionProgress?.[id2] : void 0;
+  const id = character.equippedCombatCompanionId, def = id ? combatCompanionDef(id) : void 0, progress = id ? state.account.combatCompanionProgress?.[id] : void 0;
   const contribution = companionCombatContribution(state);
   const rawCompanion = def && progress ? Math.round((def.baseStats.power * 18 + def.baseStats.defense * 10 + def.baseStats.hp * 0.3) * (1 + (progress.level - 1) * 0.025 + progress.ascensionTier * 0.1 + progress.bondLevel * 0.01) * COMPANION_RARITY_CONFIG[def.rarity].targetPowerMultiplier + player2 * contribution.contributionPct) : 0;
   const rating = redistributeCompanionCombatPower(player2, rawCompanion);
@@ -57853,7 +49255,7 @@ function active2(definition, nowMs) {
 }
 var FROSTFALL_EVENT_TIER_LEVELS = [10, 15, 20, 25, 30];
 var FROSTFALL_EVENT_TIER_MARK_MULTIPLIERS = [1, 1.2, 1.45, 1.75, 2.1];
-var isFrostfallEventExpedition = (id2) => id2 === "EVENT_FROSTFALL_AURORA_HOLLOW";
+var isFrostfallEventExpedition = (id) => id === "EVENT_FROSTFALL_AURORA_HOLLOW";
 function eventTierMinLevel(definition, tier) {
   if (!Number.isInteger(tier) || tier < 1 || tier > 5 || !isFrostfallEventExpedition(definition.id) && tier !== 1) throw new Error("invalid_event_tier");
   return isFrostfallEventExpedition(definition.id) ? FROSTFALL_EVENT_TIER_LEVELS[tier - 1] : definition.minLevel;
@@ -58002,6 +49404,51 @@ function publishedDungeonBossVariants(expeditionId) {
 // online/coop-loadout.ts
 import { createHash } from "node:crypto";
 
+// src/server/equipment/gems/gem-catalog-v1.ts
+var vals2 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
+var STAT_GEMS_V1 = [
+  { familyId: "stat_might", name: "Might", stat: "attack", unit: "percent", values: vals2(0.01, 0.015, 0.02, 0.0275, 0.035) },
+  { familyId: "stat_vitality", name: "Vitality", stat: "maxHp", unit: "percent", values: vals2(0.015, 0.02, 0.0275, 0.0375, 0.05) },
+  { familyId: "stat_iron", name: "Iron", stat: "armor", unit: "percent", values: vals2(0.01, 0.015, 0.02, 0.0275, 0.035) },
+  { familyId: "stat_ward", name: "Ward", stat: "ward", unit: "percent", values: vals2(5e-3, 75e-4, 0.01, 0.0125, 0.015) },
+  { familyId: "stat_precision", name: "Precision", stat: "accuracy", unit: "percentage_point", values: vals2(4e-3, 55e-4, 7e-3, 9e-3, 0.011) },
+  { familyId: "stat_keen", name: "Keen", stat: "critRate", unit: "percentage_point", values: vals2(25e-4, 35e-4, 45e-4, 6e-3, 8e-3) },
+  { familyId: "stat_savage", name: "Savage", stat: "critDamage", unit: "percent", values: vals2(0.015, 0.02, 0.025, 0.035, 0.05) },
+  { familyId: "stat_piercing", name: "Piercing", stat: "penetration", unit: "percentage_point", values: vals2(3e-3, 45e-4, 6e-3, 8e-3, 0.01) },
+  { familyId: "stat_swift", name: "Swift", stat: "haste", unit: "percent", values: vals2(5e-3, 7e-3, 9e-3, 0.012, 0.015) },
+  { familyId: "stat_potent", name: "Potent", stat: "potency", unit: "percent", values: vals2(7e-3, 0.01, 0.013, 0.0165, 0.02) },
+  { familyId: "stat_elusive", name: "Elusive", stat: "evasion", unit: "percentage_point", values: vals2(2e-3, 3e-3, 4e-3, 55e-4, 7e-3) },
+  { familyId: "stat_resolute", name: "Resolute", stat: "tenacity", unit: "percent", values: vals2(6e-3, 8e-3, 0.01, 0.013, 0.016) }
+];
+var EFFECT_GEMS_V1 = [
+  { familyId: "effect_momentum", name: "Momentum", category: "damage", values: vals2(18e-4, 22e-4, 26e-4, 31e-4, 36e-4), maxEquippedCopies: 3, baseDescription: "Successful direct attacks build stacking damage for 4s; max 5.", resonance2: "Maximum stacks becomes 6.", resonance3: "Stacks decay one at a time after expiry.", triggerCooldownMs: 500, durationMs: 4e3 },
+  { familyId: "effect_execution", name: "Execution", category: "damage", values: vals2(8e-3, 0.01, 0.012, 0.015, 0.018), maxEquippedCopies: 3, baseDescription: "Increases direct and periodic damage to targets below 30% HP.", resonance2: "Activation threshold becomes 35% HP.", resonance3: "Total Execution bonus is 25% stronger below 15% HP." },
+  { familyId: "effect_opening_strike", name: "Opening Strike", category: "damage", values: vals2(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Increases damage for the first 8s of combat.", resonance2: "Duration becomes 10s.", resonance3: "Refreshes once on a flagged boss phase change.", durationMs: 8e3 },
+  { familyId: "effect_predator", name: "Predator", category: "damage", values: vals2(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Increases damage against Elite and Boss enemies.", resonance2: "Also affects minibosses and Champions.", resonance3: "First hit grants +25% Predator effectiveness for 8s." },
+  { familyId: "effect_critical_surge", name: "Critical Surge", category: "damage", values: vals2(2e-3, 25e-4, 3e-3, 35e-4, 4e-3), maxEquippedCopies: 3, baseDescription: "Critical direct hits grant stacking Haste for 5s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "At max stacks, critical hits refresh the oldest stack.", triggerCooldownMs: 750, durationMs: 5e3 },
+  { familyId: "effect_ruin", name: "Ruin", category: "damage", values: vals2(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Increases damage per different qualifying negative effect; max 2.", resonance2: "Counts up to 3 effects.", resonance3: "A fresh player Mark counts as two effects for 4s." },
+  { familyId: "effect_bulwark", name: "Bulwark", category: "defense", values: vals2(6e-3, 75e-4, 9e-3, 0.0105, 0.012), maxEquippedCopies: 3, baseDescription: "Block or qualifying defensive ability grants damage reduction for 4s.", resonance2: "Duration becomes 5s.", resonance3: "Successful blocks refresh duration.", durationMs: 4e3 },
+  { familyId: "effect_aegis", name: "Aegis", category: "defense", values: vals2(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Increases barriers generated by the player.", resonance2: "Naturally expired barriers heal 5% of unused value.", resonance3: "Maximum barrier cap increases by 5%." },
+  { familyId: "effect_last_stand", name: "Last Stand", category: "defense", values: vals2(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "Once per combat, dropping below 30% HP grants DR for 6s.", resonance2: "Threshold becomes 35% HP.", resonance3: "Duration becomes 8s.", durationMs: 6e3 },
+  { familyId: "effect_retaliation", name: "Retaliation", category: "defense", values: vals2(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "A hit of at least 12% Max HP empowers the next damaging ability.", resonance2: "Trigger threshold becomes 10% Max HP.", resonance3: "Consuming Retaliation restores 1% Max HP.", triggerCooldownMs: 8e3 },
+  { familyId: "effect_unyielding", name: "Unyielding", category: "defense", values: vals2(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Taking damage grants stacking Armor and Ward for 5s; max 4.", resonance2: "Maximum stacks becomes 5.", resonance3: "Stacks last 7s.", triggerCooldownMs: 750, durationMs: 5e3 },
+  { familyId: "effect_mercy", name: "Mercy", category: "support", values: vals2(0.04, 0.05, 0.06, 0.07, 0.08), maxEquippedCopies: 3, baseDescription: "A percentage of effective overhealing becomes an 8s barrier; cap 3% target Max HP.", resonance2: "Barrier cap becomes 4% Max HP.", resonance3: "Barrier duration becomes 10s.", durationMs: 8e3 },
+  { familyId: "effect_benediction", name: "Benediction", category: "support", values: vals2(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Support abilities grant a 10s charge empowering the next direct heal or barrier.", resonance2: "May hold 2 charges.", resonance3: "Consuming a charge grants 2% Haste for 4s.", durationMs: 1e4 },
+  { familyId: "effect_guardians_gift", name: "Guardian's Gift", category: "support", values: vals2(25e-4, 35e-4, 45e-4, 55e-4, 65e-4), maxEquippedCopies: 3, baseDescription: "Barrier applied to another player grants them DR for 4s.", resonance2: "Duration becomes 6s.", resonance3: "Caster receives 50% of the DR.", durationMs: 4e3 },
+  { familyId: "effect_renewal", name: "Renewal", category: "support", values: vals2(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Direct healing leaves additional healing over 4s.", resonance2: "Duration becomes 6s and total Renewal healing +20%.", resonance3: "Up to 2 Renewals may coexist per target.", durationMs: 4e3 },
+  { familyId: "effect_shared_resolve", name: "Shared Resolve", category: "support", values: vals2(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Buffing or shielding another player grants Potency for 6s; max 2.", resonance2: "Duration becomes 8s.", resonance3: "Maximum stacks becomes 3.", durationMs: 6e3 },
+  { familyId: "effect_sustenance", name: "Sustenance", category: "hybrid", values: vals2(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Defeating an enemy restores Max HP.", resonance2: "Elite/Champion kills restore 3x.", resonance3: "25% of overheal becomes a barrier capped at 2% Max HP.", triggerCooldownMs: 3e3 },
+  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", category: "hybrid", values: vals2(5e-3, 65e-4, 8e-3, 95e-4, 0.011), maxEquippedCopies: 3, baseDescription: "Alternating offensive and defensive/support abilities empowers the next opposite-category ability.", resonance2: "Alternation window becomes 12s.", resonance3: "Successful alternation grants 2% Haste for 4s.", triggerCooldownMs: 6e3 },
+  { familyId: "effect_flow", name: "Flow", category: "hybrid", values: vals2(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), maxEquippedCopies: 3, baseDescription: "Different consecutive abilities build Haste for 6s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "Stacks decay one at a time after expiry.", durationMs: 6e3 },
+  { familyId: "effect_opportunist", name: "Opportunist", category: "hybrid", values: vals2(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.", resonance2: "Per-target cooldown becomes 3s.", resonance3: "A critical empowered hit extends the triggering effect by 1s once.", triggerCooldownMs: 4e3 }
+];
+function findStatGem(familyId) {
+  return STAT_GEMS_V1.find((v) => v.familyId === familyId);
+}
+function findEffectGem(familyId) {
+  return EFFECT_GEMS_V1.find((v) => v.familyId === familyId);
+}
+
 // src/server/equipment/gems/gem-runtime-v1.ts
 function effectiveRollPercent(value) {
   return typeof value === "number" && Number.isInteger(value) && value >= 80 && value <= 120 && (value - 80) % 5 === 0 ? value : 100;
@@ -58037,7 +49484,7 @@ init_progression();
 
 // src/server/combat/content/launch-combat.ts
 var stats2 = (maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance = 0.08, haste = 0.05) => ({ maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance, critMultiplier: 1.5, haste });
-var dmg = (id2, name, coeff, cooldownMs, priority, extra = {}) => ({ id: id2, name, cooldownMs, castTimeMs: 0, target: "current_target", priority, effects: [{ kind: "damage", coeff, damageType: "physical" }], ...extra });
+var dmg = (id, name, coeff, cooldownMs, priority, extra = {}) => ({ id, name, cooldownMs, castTimeMs: 0, target: "current_target", priority, effects: [{ kind: "damage", coeff, damageType: "physical" }], ...extra });
 function launchPlayer(classId, level = 25) {
   const scale = level / 25;
   const common = { team: "players", level, basicAttackMs: 2400, basicAttackCoeff: 0.7 };
@@ -58161,10 +49608,10 @@ function compress(value, reference, retention, hardRatio, softThreshold, retainG
   const soft = softThreshold * reference;
   if (safe <= soft) return safe;
   const compressed = soft + (safe - soft) * retention;
-  const cap2 = hardRatio * reference;
-  if (!retainGearTail || compressed <= cap2 || reference <= 0) return Math.min(cap2, compressed);
-  const excess = compressed - cap2;
-  return cap2 + reference * 0.5 * (excess / (reference + excess));
+  const cap = hardRatio * reference;
+  if (!retainGearTail || compressed <= cap || reference <= 0) return Math.min(cap, compressed);
+  const excess = compressed - cap;
+  return cap + reference * 0.5 * (excess / (reference + excess));
 }
 function normalizeCombatInput(source, abilities, syncLevel, reference, config = COOP_NORMALIZATION_V1, visibleLevel) {
   if (!Number.isInteger(source.level) || source.level < 1 || source.level > 100 || !Number.isInteger(syncLevel) || syncLevel < 1 || syncLevel > 100) throw new Error("invalid_snapshot_level");
@@ -58240,16 +49687,16 @@ function deriveOnlineCoopLoadout(accountId, state, version) {
     ...row.statGemId ? [{ id: row.statGemId, rollPercent: row.statGemRollPercent }] : [],
     ...row.effectGemId ? [{ id: row.effectGemId, rollPercent: row.effectGemRollPercent }] : []
   ]);
-  const sockets = equippedGemEntries.map(({ id: id2, rollPercent }, index) => {
-    const meta = canonicalGemMetaV1(id2);
+  const sockets = equippedGemEntries.map(({ id, rollPercent }, index) => {
+    const meta = canonicalGemMetaV1(id);
     if (!meta) throw new Error("invalid_equipped_gem");
     const gem2 = { familyId: meta.familyId, grade: meta.grade, ...rollPercent === void 0 ? {} : { rollPercent } };
     return { equipmentItemId: "equipped_" + index, sockets: meta.kind === "stat" ? { stat: gem2 } : { effect: gem2 } };
   });
   const effectGems = summarizeGemLoadoutV1(sockets).effects;
-  const legalEquipment = Boolean(character.equipment.weapon) && Object.entries(character.equipment).every(([slot, id2]) => {
-    if (!id2) return true;
-    const item = itemDef(id2);
+  const legalEquipment = Boolean(character.equipment.weapon) && Object.entries(character.equipment).every(([slot, id]) => {
+    if (!id) return true;
+    const item = itemDef(id);
     return item.type === "gear" && item.slot === slot && (!item.classRestriction || item.classRestriction === character.classId);
   });
   const capabilities = role2 === "tank" ? ["threat", "defense"] : role2 === "support" ? ["restore", "mitigate", "utility"] : ["damage"];
@@ -58380,38 +49827,38 @@ function withPveIdentity(definition, archetype, mechanics) {
   const existing = (definition.tags ?? []).filter((tag) => !tag.startsWith("pve:archetype:") && !tag.startsWith("pve:mechanic:"));
   return { ...definition, tags: [...existing, archetypeTag(archetype), ...[...new Set(mechanics)].map(mechanicTag)] };
 }
-function pveHeavyStrike(id2, name, damageType, coeff, cooldownMs = 6800, castTimeMs = 700) {
-  return { id: id2, name, cooldownMs, castTimeMs, target: "current_target", priority: 78, effects: [{ kind: "damage", coeff, damageType }] };
+function pveHeavyStrike(id, name, damageType, coeff, cooldownMs = 6800, castTimeMs = 700) {
+  return { id, name, cooldownMs, castTimeMs, target: "current_target", priority: 78, effects: [{ kind: "damage", coeff, damageType }] };
 }
-function pveFocusStrike(id2, name, damageType, coeff, cooldownMs = 7e3) {
-  return { id: id2, name, cooldownMs, castTimeMs: 500, target: "random_enemy", priority: 92, effects: [{ kind: "damage", coeff, damageType, executeBelowHpPct: 0.35, executeBonus: 0.22 }] };
+function pveFocusStrike(id, name, damageType, coeff, cooldownMs = 7e3) {
+  return { id, name, cooldownMs, castTimeMs: 500, target: "random_enemy", priority: 92, effects: [{ kind: "damage", coeff, damageType, executeBelowHpPct: 0.35, executeBonus: 0.22 }] };
 }
-function pveInterruptibleWave(id2, name, damageType, coeff, cooldownMs = 9800, castTimeMs = 1300) {
-  return { id: id2, name, cooldownMs, castTimeMs, target: "all_enemies", priority: 95, interruptible: true, effects: [{ kind: "damage", coeff, damageType }] };
+function pveInterruptibleWave(id, name, damageType, coeff, cooldownMs = 9800, castTimeMs = 1300) {
+  return { id, name, cooldownMs, castTimeMs, target: "all_enemies", priority: 95, interruptible: true, effects: [{ kind: "damage", coeff, damageType }] };
 }
-function pveHex(id2, name, damageType, coeff = 0.62, cooldownMs = 7600) {
-  return { id: id2, name, cooldownMs, castTimeMs: 800, target: "current_target", priority: 92, effects: [{ kind: "damage", coeff, damageType }, { kind: "debuff", tag: "damage_taken", value: 0.07, durationMs: 6e3 }] };
+function pveHex(id, name, damageType, coeff = 0.62, cooldownMs = 7600) {
+  return { id, name, cooldownMs, castTimeMs: 800, target: "current_target", priority: 92, effects: [{ kind: "damage", coeff, damageType }, { kind: "debuff", tag: "damage_taken", value: 0.07, durationMs: 6e3 }] };
 }
-function pveDotWave(id2, name, damageType, coeff = 0.5, cooldownMs = 9800) {
-  return { id: id2, name, cooldownMs, castTimeMs: 1300, target: "all_enemies", priority: 94, interruptible: true, effects: [{ kind: "damage", coeff, damageType }, { kind: "dot", coeff: 0.1, damageType, durationMs: 6e3, tickMs: 2e3 }] };
+function pveDotWave(id, name, damageType, coeff = 0.5, cooldownMs = 9800) {
+  return { id, name, cooldownMs, castTimeMs: 1300, target: "all_enemies", priority: 94, interruptible: true, effects: [{ kind: "damage", coeff, damageType }, { kind: "dot", coeff: 0.1, damageType, durationMs: 6e3, tickMs: 2e3 }] };
 }
-function pveBarrier(id2, name, flat, cooldownMs = 12e3) {
-  return { id: id2, name, cooldownMs, castTimeMs: 0, target: "self", priority: 88, effects: [{ kind: "shield", flat }] };
+function pveBarrier(id, name, flat, cooldownMs = 12e3) {
+  return { id, name, cooldownMs, castTimeMs: 0, target: "self", priority: 88, effects: [{ kind: "shield", flat }] };
 }
-function pveEnrage(id2, name, value = 0.1, cooldownMs = 16e3) {
-  return { id: id2, name, cooldownMs, castTimeMs: 0, target: "self", priority: 70, effects: [{ kind: "buff", tag: "damage_done", value, durationMs: 7e3 }] };
+function pveEnrage(id, name, value = 0.1, cooldownMs = 16e3) {
+  return { id, name, cooldownMs, castTimeMs: 0, target: "self", priority: 70, effects: [{ kind: "buff", tag: "damage_done", value, durationMs: 7e3 }] };
 }
-function pveExecuteStrike(id2, name, damageType, coeff, cooldownMs = 7200) {
-  return { id: id2, name, cooldownMs, castTimeMs: 650, target: "current_target", priority: 90, effects: [{ kind: "damage", coeff, damageType, executeBelowHpPct: 0.35, executeBonus: 0.3 }] };
+function pveExecuteStrike(id, name, damageType, coeff, cooldownMs = 7200) {
+  return { id, name, cooldownMs, castTimeMs: 650, target: "current_target", priority: 90, effects: [{ kind: "damage", coeff, damageType, executeBelowHpPct: 0.35, executeBonus: 0.3 }] };
 }
-function pveAllyMend(id2, name, flat, cooldownMs = 9e3) {
-  return { id: id2, name, cooldownMs, castTimeMs: 850, target: "lowest_hp_ally", priority: 96, aiCondition: "ally_below_80", effects: [{ kind: "heal", flat }] };
+function pveAllyMend(id, name, flat, cooldownMs = 9e3) {
+  return { id, name, cooldownMs, castTimeMs: 850, target: "lowest_hp_ally", priority: 96, aiCondition: "ally_below_80", effects: [{ kind: "heal", flat }] };
 }
-function pveSupportRally(id2, name, value = 0.06, cooldownMs = 14500) {
-  return { id: id2, name, cooldownMs, castTimeMs: 0, target: "all_allies", priority: 72, effects: [{ kind: "buff", tag: "damage_done", value, durationMs: 6e3 }] };
+function pveSupportRally(id, name, value = 0.06, cooldownMs = 14500) {
+  return { id, name, cooldownMs, castTimeMs: 0, target: "all_allies", priority: 72, effects: [{ kind: "buff", tag: "damage_done", value, durationMs: 6e3 }] };
 }
-function pveHealingPressure(id2, name, damageType, coeff = 0.52, cooldownMs = 8200) {
-  return { id: id2, name, cooldownMs, castTimeMs: 750, target: "current_target", priority: 93, effects: [{ kind: "damage", coeff, damageType }, { kind: "debuff", tag: "healing_received", value: -0.25, durationMs: 6e3 }] };
+function pveHealingPressure(id, name, damageType, coeff = 0.52, cooldownMs = 8200) {
+  return { id, name, cooldownMs, castTimeMs: 750, target: "current_target", priority: 93, effects: [{ kind: "damage", coeff, damageType }, { kind: "debuff", tag: "healing_received", value: -0.25, durationMs: 6e3 }] };
 }
 function parseArchetype(tags) {
   const value = tags.find((tag) => tag.startsWith("pve:archetype:"))?.slice("pve:archetype:".length);
@@ -58427,9 +49874,9 @@ function pveEncounterPreview(definitions2) {
   const archetypes = [...new Set(enemies.map((enemy4) => parseArchetype(enemy4.tags ?? [])).filter((value) => Boolean(value)))].slice(0, 2);
   const mechanicIds = [...new Set(enemies.flatMap((enemy4) => parseMechanics(enemy4.tags ?? [])))].slice(0, 4);
   if (!archetypes.length && !mechanicIds.length && !previewEnemies.length) return void 0;
-  const mechanics = mechanicIds.map((id2) => MECHANICS[id2]);
-  const labels2 = [...archetypes.map((id2) => ARCHETYPE_LABEL[id2]), ...mechanics.slice(0, 2).map((item) => item.label)];
-  return { archetypes: archetypes.map((id2) => ({ id: id2, label: ARCHETYPE_LABEL[id2] })), enemies: previewEnemies, mechanics, summary: labels2.join(" \xB7 ") || previewEnemies.map((enemy4) => enemy4.name).join(" \xB7 ") };
+  const mechanics = mechanicIds.map((id) => MECHANICS[id]);
+  const labels2 = [...archetypes.map((id) => ARCHETYPE_LABEL[id]), ...mechanics.slice(0, 2).map((item) => item.label)];
+  return { archetypes: archetypes.map((id) => ({ id, label: ARCHETYPE_LABEL[id] })), enemies: previewEnemies, mechanics, summary: labels2.join(" \xB7 ") || previewEnemies.map((enemy4) => enemy4.name).join(" \xB7 ") };
 }
 function pveBossTelegraph(definitions2) {
   const boss4 = definitions2.find((definition) => definition.team === "enemies" && definition.boss);
@@ -58445,8 +49892,8 @@ function pveBossTelegraph(definitions2) {
 
 // src/server/combat/content/asterfall-encounters.ts
 var s = (maxHp, attackPower, defense, accuracy = 650, evasion = 120) => ({ maxHp, attackPower, healingPower: 0, defense, accuracy, evasion, critChance: 0.04, critMultiplier: 1.5, haste: 0 });
-var enemy = (id2, name, hp, ap, def, abilityCoeff = 1) => withPveIdentity({
-  id: id2,
+var enemy = (id, name, hp, ap, def, abilityCoeff = 1) => withPveIdentity({
+  id,
   name,
   team: "enemies",
   role: "enemy",
@@ -58454,35 +49901,35 @@ var enemy = (id2, name, hp, ap, def, abilityCoeff = 1) => withPveIdentity({
   stats: s(hp, ap, def),
   basicAttackMs: 2800,
   basicAttackCoeff: 0.72,
-  abilities: [{ id: `${id2}_HEAVY`, name: "Heavy Strike", cooldownMs: 7e3, castTimeMs: 700, target: "current_target", priority: 70, effects: [{ kind: "damage", coeff: abilityCoeff, damageType: "physical" }] }]
+  abilities: [{ id: `${id}_HEAVY`, name: "Heavy Strike", cooldownMs: 7e3, castTimeMs: 700, target: "current_target", priority: 70, effects: [{ kind: "damage", coeff: abilityCoeff, damageType: "physical" }] }]
 }, "bruiser", ["heavy_hit"]);
 function variedEnemy(base, archetype, damageType = "nature") {
   if (archetype === "bruiser") return base;
-  const { id: id2, name, stats: stats6 } = base;
+  const { id, name, stats: stats6 } = base;
   let abilities, mechanics;
   switch (archetype) {
     case "assassin":
-      abilities = [pveFocusStrike(`${id2}_HUNT`, `${name} Hunt`, damageType, 0.75, 9e3)];
+      abilities = [pveFocusStrike(`${id}_HUNT`, `${name} Hunt`, damageType, 0.75, 9e3)];
       mechanics = ["focus", "execute"];
       break;
     case "caster":
-      abilities = [pveInterruptibleWave(`${id2}_WAVE`, `${name} Wave`, damageType, 0.37, 11500, 1350)];
+      abilities = [pveInterruptibleWave(`${id}_WAVE`, `${name} Wave`, damageType, 0.37, 11500, 1350)];
       mechanics = ["interrupt", "aoe"];
       break;
     case "guardian":
-      abilities = [pveHeavyStrike(`${id2}_CRUSH`, `${name} Crush`, damageType, 0.78, 7800), pveBarrier(`${id2}_WARD`, `${name} Ward`, Math.round(stats6.maxHp * 0.07), 14500)];
+      abilities = [pveHeavyStrike(`${id}_CRUSH`, `${name} Crush`, damageType, 0.78, 7800), pveBarrier(`${id}_WARD`, `${name} Ward`, Math.round(stats6.maxHp * 0.07), 14500)];
       mechanics = ["heavy_hit", "barrier"];
       break;
     case "hexer":
-      abilities = [pveHex(`${id2}_HEX`, `${name} Hex`, damageType, 0.46, 10500)];
+      abilities = [pveHex(`${id}_HEX`, `${name} Hex`, damageType, 0.46, 10500)];
       mechanics = ["vulnerability"];
       break;
     case "swarm":
-      abilities = [pveDotWave(`${id2}_SPORES`, `${name} Spores`, damageType, 0.19, 14500)];
+      abilities = [pveDotWave(`${id}_SPORES`, `${name} Spores`, damageType, 0.19, 14500)];
       mechanics = ["interrupt", "aoe", "dot"];
       break;
     case "executioner":
-      abilities = [pveExecuteStrike(`${id2}_EXECUTE`, `${name} Execute`, damageType, 0.77, 9e3)];
+      abilities = [pveExecuteStrike(`${id}_EXECUTE`, `${name} Execute`, damageType, 0.77, 9e3)];
       mechanics = ["execute"];
       break;
   }
@@ -58526,9 +49973,9 @@ function lanternPilgrim() {
     abilities: [pveAllyMend("LANTERN_PILGRIM_MEND", "Drowned Benediction", 850, 9e3), pveSupportRally("LANTERN_PILGRIM_RALLY", "Lantern Litany", 0.05, 14500)]
   }, "support", ["sustain"]);
 }
-function bellSentinel(id2 = "BELL_SENTINEL", name = "Bell Sentinel", hp = 12800, ap = 450, def = 840) {
-  const base = enemy(id2, name, hp, ap, def, 1.15);
-  return withPveIdentity({ ...base, abilities: [{ id: `${id2}_TOLL`, name: "Sentinel Toll", cooldownMs: 8e3, castTimeMs: 1100, target: "all_enemies", priority: 90, interruptible: true, effects: [{ kind: "damage", coeff: 0.62, damageType: "shadow" }] }] }, "caster", ["interrupt", "aoe"]);
+function bellSentinel(id = "BELL_SENTINEL", name = "Bell Sentinel", hp = 12800, ap = 450, def = 840) {
+  const base = enemy(id, name, hp, ap, def, 1.15);
+  return withPveIdentity({ ...base, abilities: [{ id: `${id}_TOLL`, name: "Sentinel Toll", cooldownMs: 8e3, castTimeMs: 1100, target: "all_enemies", priority: 90, interruptible: true, effects: [{ kind: "damage", coeff: 0.62, damageType: "shadow" }] }] }, "caster", ["interrupt", "aoe"]);
 }
 var rootBoss = () => withPveIdentity(rootboundHeartBoss(), "bruiser", ["heavy_hit", "aoe", "interrupt", "dot", "enrage"]);
 var bellBoss = () => withPveIdentity(bellWardenBoss(), "caster", ["interrupt", "aoe", "vulnerability"]);
@@ -58553,10 +50000,10 @@ var rootBattleArchetypes = [
   ["guardian", "bruiser"]
   // a shielded sentinel backs up the frontline
 ];
-for (const [index, id2] of rootBattleIds.entries()) {
-  ASTERFALL_ENCOUNTERS[id2] = () => [
-    variedEnemy(enemy(`${id2}_A`, ["Briar Scout", "Root Guardian", "Strangling Vine", "Moss Stalker", "Grove Sentinel"][index], 4800 + index * 350, 310 + index * 14, 560 + index * 35, 0.95 + index * 0.04), rootBattleArchetypes[index][0]),
-    variedEnemy(enemy(`${id2}_B`, ["Sporeling", "Thornling", "Sap Husk", "Briar Hound", "Rootbound Husk"][index], 4100 + index * 300, 300 + index * 12, 520 + index * 30, 0.92 + index * 0.04), rootBattleArchetypes[index][1])
+for (const [index, id] of rootBattleIds.entries()) {
+  ASTERFALL_ENCOUNTERS[id] = () => [
+    variedEnemy(enemy(`${id}_A`, ["Briar Scout", "Root Guardian", "Strangling Vine", "Moss Stalker", "Grove Sentinel"][index], 4800 + index * 350, 310 + index * 14, 560 + index * 35, 0.95 + index * 0.04), rootBattleArchetypes[index][0]),
+    variedEnemy(enemy(`${id}_B`, ["Sporeling", "Thornling", "Sap Husk", "Briar Hound", "Rootbound Husk"][index], 4100 + index * 300, 300 + index * 12, 520 + index * 30, 0.92 + index * 0.04), rootBattleArchetypes[index][1])
   ];
 }
 ASTERFALL_ENCOUNTERS.ROOT_ELITE_BRAMBLE = () => [rootBrambleElite()];
@@ -58571,8 +50018,8 @@ ASTERFALL_ENCOUNTERS.BOSS_EXP_BELL = () => [bellBoss()];
 
 // src/server/combat/content/sunscar-encounters.ts
 var stats3 = (maxHp, attackPower, defense, accuracy = 910, evasion = 220) => ({ maxHp, attackPower, healingPower: 0, defense, accuracy, evasion, critChance: 0.06, critMultiplier: 1.5, haste: 0.03 });
-var strike = (id2, name, coeff, damageType, target2 = "current_target", castTimeMs = 650) => ({ id: id2, name, cooldownMs: target2 === "all_enemies" ? 9500 : 6800, castTimeMs, target: target2, priority: target2 === "all_enemies" ? 90 : 70, interruptible: castTimeMs > 900, effects: [{ kind: "damage", coeff, damageType }] });
-var enemy2 = (id2, name, hp, ap, def, ability3, archetype = "bruiser", mechanics = ["heavy_hit"]) => withPveIdentity({ id: id2, name, team: "enemies", role: "enemy", level: 45, stats: stats3(hp, ap, def), basicAttackMs: 2800, basicAttackCoeff: 0.72, abilities: [ability3] }, archetype, mechanics);
+var strike = (id, name, coeff, damageType, target2 = "current_target", castTimeMs = 650) => ({ id, name, cooldownMs: target2 === "all_enemies" ? 9500 : 6800, castTimeMs, target: target2, priority: target2 === "all_enemies" ? 90 : 70, interruptible: castTimeMs > 900, effects: [{ kind: "damage", coeff, damageType }] });
+var enemy2 = (id, name, hp, ap, def, ability3, archetype = "bruiser", mechanics = ["heavy_hit"]) => withPveIdentity({ id, name, team: "enemies", role: "enemy", level: 45, stats: stats3(hp, ap, def), basicAttackMs: 2800, basicAttackCoeff: 0.72, abilities: [ability3] }, archetype, mechanics);
 var pairs = [
   ["SUN_OBS_BATTLE_01", "Sunstone Custodian", "Amberglass Scribe", "fire", 0],
   ["SUN_OBS_BATTLE_02", "Orrery Scarab", "Solar Watcher", "arcane", 1],
@@ -58582,9 +50029,9 @@ var pairs = [
   ["SUN_MIRAGE_BATTLE_03", "Sunscored Prowler", "Amberglass Asp", "fire", 2]
 ];
 var SUNSCAR_ENCOUNTERS = {};
-for (const [id2, first, second, type, index] of pairs) SUNSCAR_ENCOUNTERS[id2] = () => [
-  enemy2(`${id2}_A`, first, 8300 + index * 450, 3100 + index * 50, 980 + index * 45, strike(`${id2}_A_SWEEP`, "Scouring Wave", 0.92 + index * 0.025, type, "all_enemies", 1050), "caster", ["interrupt", "aoe"]),
-  enemy2(`${id2}_B`, second, 7500 + index * 400, 2900 + index * 45, 920 + index * 40, strike(`${id2}_B_STRIKE`, "Scouring Hit", 0.96 + index * 0.03, type), "bruiser", ["heavy_hit"])
+for (const [id, first, second, type, index] of pairs) SUNSCAR_ENCOUNTERS[id] = () => [
+  enemy2(`${id}_A`, first, 8300 + index * 450, 3100 + index * 50, 980 + index * 45, strike(`${id}_A_SWEEP`, "Scouring Wave", 0.92 + index * 0.025, type, "all_enemies", 1050), "caster", ["interrupt", "aoe"]),
+  enemy2(`${id}_B`, second, 7500 + index * 400, 2900 + index * 45, 920 + index * 40, strike(`${id}_B_STRIKE`, "Scouring Hit", 0.96 + index * 0.03, type), "bruiser", ["heavy_hit"])
 ];
 function eliteIdentity(name) {
   if (name === "Orrery Warden" || name === "Glasshide Warder" || name === "Wellbound Colossus") return { archetype: "guardian", mechanics: ["heavy_hit", "barrier"] };
@@ -58593,13 +50040,13 @@ function eliteIdentity(name) {
   if (name === "Veiled Huntmaster") return { archetype: "assassin", mechanics: ["focus", "execute"] };
   return { archetype: "bruiser", mechanics: ["heavy_hit"] };
 }
-function elite(id2, name, type, index) {
+function elite(id, name, type, index) {
   const hp = 22e3 + index * 1200, ap = 3400 + index * 75, def = 1420 + index * 70, identity = eliteIdentity(name);
-  let abilities = [strike(`${id2}_BURST`, "Focused Burst", 1.22 + index * 0.04, type, "all_enemies", 1150)];
-  if (identity.archetype === "guardian") abilities = [strike(`${id2}_STRIKE`, "Sentinel Crush", 1.05 + index * 0.04, type), pveBarrier(`${id2}_WARD`, "Amberglass Ward", 1800 + index * 180, 12500)];
-  if (identity.archetype === "hexer") abilities = [pveHex(`${id2}_HEX`, "Mirage Hex", type, 0.7, 7200), pveInterruptibleWave(`${id2}_BURST`, "Sphinx Riddleburst", type, 0.55, 10500, 1300)];
-  if (identity.archetype === "assassin") abilities = [pveFocusStrike(`${id2}_HUNT`, "Marked Quarry", type, 1.05, 7e3)];
-  return [withPveIdentity({ id: id2, name, team: "enemies", role: "enemy", level: 45, stats: stats3(hp, ap, def), basicAttackMs: 2800, basicAttackCoeff: 0.72, abilities }, identity.archetype, identity.mechanics)];
+  let abilities = [strike(`${id}_BURST`, "Focused Burst", 1.22 + index * 0.04, type, "all_enemies", 1150)];
+  if (identity.archetype === "guardian") abilities = [strike(`${id}_STRIKE`, "Sentinel Crush", 1.05 + index * 0.04, type), pveBarrier(`${id}_WARD`, "Amberglass Ward", 1800 + index * 180, 12500)];
+  if (identity.archetype === "hexer") abilities = [pveHex(`${id}_HEX`, "Mirage Hex", type, 0.7, 7200), pveInterruptibleWave(`${id}_BURST`, "Sphinx Riddleburst", type, 0.55, 10500, 1300)];
+  if (identity.archetype === "assassin") abilities = [pveFocusStrike(`${id}_HUNT`, "Marked Quarry", type, 1.05, 7e3)];
+  return [withPveIdentity({ id, name, team: "enemies", role: "enemy", level: 45, stats: stats3(hp, ap, def), basicAttackMs: 2800, basicAttackCoeff: 0.72, abilities }, identity.archetype, identity.mechanics)];
 }
 for (const [prefix, names, type] of [
   ["SUN_OBS", ["Orrery Warden", "Solar Archivist", "Glasshide Warder"], "arcane"],
@@ -58607,13 +50054,13 @@ for (const [prefix, names, type] of [
 ]) names.forEach((name, index) => {
   SUNSCAR_ENCOUNTERS[`${prefix}_ELITE_0${index + 1}`] = () => elite(`${prefix}_ELITE_${index + 1}`, name, type, index);
 });
-function boss(id2, name, type, attackPower = 3900) {
+function boss(id, name, type, attackPower = 3900) {
   const hex = name === "The Veiled Sphinx", archetype = hex ? "hexer" : "guardian", mechanics = hex ? ["vulnerability", "interrupt", "aoe", "focus"] : ["heavy_hit", "interrupt", "aoe", "barrier"];
-  const lance = hex ? pveFocusStrike(`${id2}_LANCE`, "Sphinx Pursuit", type, 1.13, 7e3) : strike(`${id2}_LANCE`, "Solar Lance", 1.38, type);
-  const abilities = [lance, { ...strike(`${id2}_NOVA`, "Radiant Collapse", 1, type, "all_enemies", 1450), cooldownMs: 10500, interruptible: true }];
-  if (hex) abilities.push(pveHex(`${id2}_HEX`, "Veiled Verdict", type, 0.53, 9e3));
-  else abilities.push(pveBarrier(`${id2}_WARD`, "Amberglass Ward", 5200, 16e3));
-  const definition = { id: id2, name, team: "enemies", role: "enemy", level: 45, boss: true, stats: stats3(68e3, attackPower, 1650, 940, 180), basicAttackMs: 2600, basicAttackCoeff: 0.78, abilities, phases: [{ id: `${id2}_PHASE_50`, hpPct: 0.5, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.62, damageType: type }, { kind: "debuff", tag: "damage_taken", value: 0.06, durationMs: 7e3 }] }] };
+  const lance = hex ? pveFocusStrike(`${id}_LANCE`, "Sphinx Pursuit", type, 1.13, 7e3) : strike(`${id}_LANCE`, "Solar Lance", 1.38, type);
+  const abilities = [lance, { ...strike(`${id}_NOVA`, "Radiant Collapse", 1, type, "all_enemies", 1450), cooldownMs: 10500, interruptible: true }];
+  if (hex) abilities.push(pveHex(`${id}_HEX`, "Veiled Verdict", type, 0.53, 9e3));
+  else abilities.push(pveBarrier(`${id}_WARD`, "Amberglass Ward", 5200, 16e3));
+  const definition = { id, name, team: "enemies", role: "enemy", level: 45, boss: true, stats: stats3(68e3, attackPower, 1650, 940, 180), basicAttackMs: 2600, basicAttackCoeff: 0.78, abilities, phases: [{ id: `${id}_PHASE_50`, hpPct: 0.5, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.62, damageType: type }, { kind: "debuff", tag: "damage_taken", value: 0.06, durationMs: 7e3 }] }] };
   return [withPveIdentity(definition, archetype, mechanics)];
 }
 SUNSCAR_ENCOUNTERS.BOSS_EXP_SOLAR = () => boss("BOSS_EXP_SOLAR", "The Buried Heliarch", "fire", 4e3);
@@ -58631,31 +50078,31 @@ function normalIdentity(name) {
   if (["Fen Reaver", "Prime Scoria"].includes(name)) return { archetype: "executioner", mechanics: ["heavy_hit", "execute"] };
   return { archetype: "bruiser", mechanics: ["heavy_hit"] };
 }
-function normalAbilities(id2, name, type, index, identity) {
+function normalAbilities(id, name, type, index, identity) {
   const coeff = 0.96 + index * 0.025;
   switch (identity.archetype) {
     case "assassin":
-      return [pveFocusStrike(`${id2}_HUNT`, `${name} Hunt`, type, coeff, 7200)];
+      return [pveFocusStrike(`${id}_HUNT`, `${name} Hunt`, type, coeff, 7200)];
     case "caster":
-      return [pveInterruptibleWave(`${id2}_CAST`, `${name} Channel`, type, 0.46 + index * 0.02, 9800, 1200)];
+      return [pveInterruptibleWave(`${id}_CAST`, `${name} Channel`, type, 0.46 + index * 0.02, 9800, 1200)];
     case "hexer":
-      return [pveHex(`${id2}_HEX`, `${name} Hex`, type, 0.58 + index * 0.02, 7600), pveHealingPressure(`${id2}_MEND_BREAK`, `${name} Withering Rite`, type, 0.42 + index * 0.015, 9e3)];
+      return [pveHex(`${id}_HEX`, `${name} Hex`, type, 0.58 + index * 0.02, 7600), pveHealingPressure(`${id}_MEND_BREAK`, `${name} Withering Rite`, type, 0.42 + index * 0.015, 9e3)];
     case "support":
-      return [pveAllyMend(`${id2}_MEND`, `${name} Mend`, 900 + index * 120, 9200), pveSupportRally(`${id2}_RALLY`, `${name} Rally`, 0.05, 14500)];
+      return [pveAllyMend(`${id}_MEND`, `${name} Mend`, 900 + index * 120, 9200), pveSupportRally(`${id}_RALLY`, `${name} Rally`, 0.05, 14500)];
     case "guardian":
-      return [pveHeavyStrike(`${id2}_CRUSH`, `${name} Crush`, type, 0.92 + index * 0.025, 7200, 700), pveBarrier(`${id2}_WARD`, `${name} Ward`, 700 + index * 120, 13500)];
+      return [pveHeavyStrike(`${id}_CRUSH`, `${name} Crush`, type, 0.92 + index * 0.025, 7200, 700), pveBarrier(`${id}_WARD`, `${name} Ward`, 700 + index * 120, 13500)];
     case "swarm":
-      return [pveDotWave(`${id2}_SWARM`, `${name} Swarm`, type, 0.38 + index * 0.02, 10500)];
+      return [pveDotWave(`${id}_SWARM`, `${name} Swarm`, type, 0.38 + index * 0.02, 10500)];
     case "executioner":
-      return [pveExecuteStrike(`${id2}_EXECUTE`, `${name} Execute`, type, coeff, 7600)];
+      return [pveExecuteStrike(`${id}_EXECUTE`, `${name} Execute`, type, coeff, 7600)];
     case "bruiser":
     default:
-      return [pveHeavyStrike(`${id2}_STRIKE`, `${name} Strike`, type, coeff, 6800, 700)];
+      return [pveHeavyStrike(`${id}_STRIKE`, `${name} Strike`, type, coeff, 6800, 700)];
   }
 }
-var enemy3 = (id2, name, level, hp, attackPower, defense, type, index) => {
+var enemy3 = (id, name, level, hp, attackPower, defense, type, index) => {
   const identity = normalIdentity(name);
-  return withPveIdentity({ id: id2, name, team: "enemies", role: "enemy", level, stats: stats4(hp, attackPower, defense, level), basicAttackMs: 2750, basicAttackCoeff: 0.74, abilities: normalAbilities(id2, name, type, index, identity) }, identity.archetype, identity.mechanics);
+  return withPveIdentity({ id, name, team: "enemies", role: "enemy", level, stats: stats4(hp, attackPower, defense, level), basicAttackMs: 2750, basicAttackCoeff: 0.74, abilities: normalAbilities(id, name, type, index, identity) }, identity.archetype, identity.mechanics);
 };
 function battle(prefix, level, index, type, names, baseHp, baseAttack, baseDefense) {
   return [
@@ -58670,17 +50117,17 @@ function eliteIdentity2(name) {
   if (name === "Rimehorn Alpha") return { archetype: "bruiser", mechanics: ["heavy_hit", "enrage"] };
   return { archetype: "bruiser", mechanics: ["heavy_hit"] };
 }
-function elite2(id2, name, level, type, index, baseHp, baseAttack, baseDefense) {
+function elite2(id, name, level, type, index, baseHp, baseAttack, baseDefense) {
   const hp = baseHp + index * 1700, attackPower = baseAttack + index * 120, defense = baseDefense + index * 95, identity = eliteIdentity2(name);
-  let abilities = [pveHeavyStrike(`${id2}_BLAST`, `${name} Smash`, type, 1.25 + index * 0.04, 7200, 700)];
+  let abilities = [pveHeavyStrike(`${id}_BLAST`, `${name} Smash`, type, 1.25 + index * 0.04, 7200, 700)];
   if (identity.archetype === "guardian") {
     const crush = name === "Rimeplate Guard" ? "Permafrost Crush" : "Crucible Crush", ward2 = name === "Rimeplate Guard" ? "Icebound Ward" : "Furnace Ward";
-    abilities = [pveHeavyStrike(`${id2}_CRUSH`, crush, type, 1.18 + index * 0.04, 7200, 700), pveBarrier(`${id2}_WARD`, ward2, 2400 + index * 220, 13e3)];
+    abilities = [pveHeavyStrike(`${id}_CRUSH`, crush, type, 1.18 + index * 0.04, 7200, 700), pveBarrier(`${id}_WARD`, ward2, 2400 + index * 220, 13e3)];
   }
-  if (identity.archetype === "caster") abilities = [pveDotWave(`${id2}_BLAST`, name === "Choirbreaker" ? "Shattering Chorus" : "Fenfire Deluge", type, 0.82 + index * 0.03, 9800)];
-  if (identity.archetype === "executioner") abilities = [pveExecuteStrike(`${id2}_EXECUTE`, "Blackglass Devour", type, 1.25 + index * 0.04, 7200)];
-  if (name === "Rimehorn Alpha") abilities = [pveHeavyStrike(`${id2}_BLAST`, "Rimehorn Charge", type, 1.22, 7e3, 650), pveEnrage(`${id2}_RAGE`, "Alpha Fury", 0.08, 15e3)];
-  return [withPveIdentity({ id: id2, name, team: "enemies", role: "enemy", level, stats: stats4(hp, attackPower, defense, level), basicAttackMs: 2750, basicAttackCoeff: 0.74, abilities }, identity.archetype, identity.mechanics)];
+  if (identity.archetype === "caster") abilities = [pveDotWave(`${id}_BLAST`, name === "Choirbreaker" ? "Shattering Chorus" : "Fenfire Deluge", type, 0.82 + index * 0.03, 9800)];
+  if (identity.archetype === "executioner") abilities = [pveExecuteStrike(`${id}_EXECUTE`, "Blackglass Devour", type, 1.25 + index * 0.04, 7200)];
+  if (name === "Rimehorn Alpha") abilities = [pveHeavyStrike(`${id}_BLAST`, "Rimehorn Charge", type, 1.22, 7e3, 650), pveEnrage(`${id}_RAGE`, "Alpha Fury", 0.08, 15e3)];
+  return [withPveIdentity({ id, name, team: "enemies", role: "enemy", level, stats: stats4(hp, attackPower, defense, level), basicAttackMs: 2750, basicAttackCoeff: 0.74, abilities }, identity.archetype, identity.mechanics)];
 }
 function bossIdentity(name) {
   if (name === "The Frozen Cantor") return { archetype: "caster", mechanics: ["interrupt", "aoe", "dot", "healing_reduction"] };
@@ -58688,59 +50135,59 @@ function bossIdentity(name) {
   if (name === "The Crucible Prime") return { archetype: "guardian", mechanics: ["heavy_hit", "barrier", "aoe", "enrage"] };
   return { archetype: "bruiser", mechanics: ["heavy_hit", "aoe", "interrupt", "enrage"] };
 }
-function boss2(id2, name, level, type, baseHp, baseAttack, baseDefense) {
+function boss2(id, name, level, type, baseHp, baseAttack, baseDefense) {
   const identity = bossIdentity(name);
   let abilities, phases;
   if (name === "The Bellbeast of Shiverlake") {
     abilities = [
-      pveHeavyStrike(`${id2}_CHARGE`, "Shiverlake Charge", type, 1.4, 6800, 700),
-      pveInterruptibleWave(`${id2}_QUAKE`, "Bellquake", type, 1, 10800, 1450),
-      pveEnrage(`${id2}_FURY`, "Rimehorn Frenzy", 0.08, 17e3)
+      pveHeavyStrike(`${id}_CHARGE`, "Shiverlake Charge", type, 1.4, 6800, 700),
+      pveInterruptibleWave(`${id}_QUAKE`, "Bellquake", type, 1, 10800, 1450),
+      pveEnrage(`${id}_FURY`, "Rimehorn Frenzy", 0.08, 17e3)
     ];
     phases = [
-      { id: `${id2}_PHASE_65`, name: "Cracked Bell", hpPct: 0.65, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.46, damageType: type }, { kind: "debuff", tag: "damage_taken", value: 0.04, durationMs: 5500 }] },
-      { id: `${id2}_PHASE_30`, name: "Winter Stampede", hpPct: 0.3, target: "self", effects: [{ kind: "buff", tag: "damage_done", value: 0.14, durationMs: 3e4 }] }
+      { id: `${id}_PHASE_65`, name: "Cracked Bell", hpPct: 0.65, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.46, damageType: type }, { kind: "debuff", tag: "damage_taken", value: 0.04, durationMs: 5500 }] },
+      { id: `${id}_PHASE_30`, name: "Winter Stampede", hpPct: 0.3, target: "self", effects: [{ kind: "buff", tag: "damage_done", value: 0.14, durationMs: 3e4 }] }
     ];
   } else if (name === "The Frozen Cantor") {
     abilities = [
-      pveHex(`${id2}_VERSE`, "Dissonant Verse", type, 0.8, 7200),
-      pveHealingPressure(`${id2}_WITHER`, "Withering Refrain", type, 0.5, 9e3),
-      pveDotWave(`${id2}_TEMPEST`, "Choir Tempest", type, 0.78, 10800)
+      pveHex(`${id}_VERSE`, "Dissonant Verse", type, 0.8, 7200),
+      pveHealingPressure(`${id}_WITHER`, "Withering Refrain", type, 0.5, 9e3),
+      pveDotWave(`${id}_TEMPEST`, "Choir Tempest", type, 0.78, 10800)
     ];
     phases = [
-      { id: `${id2}_PHASE_60`, name: "First Refrain", hpPct: 0.6, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.44, damageType: type }, { kind: "dot", coeff: 0.08, damageType: type, durationMs: 6e3, tickMs: 2e3 }] },
-      { id: `${id2}_PHASE_30`, name: "Final Refrain", hpPct: 0.3, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.56, damageType: type }, { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 8e3 }] }
+      { id: `${id}_PHASE_60`, name: "First Refrain", hpPct: 0.6, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.44, damageType: type }, { kind: "dot", coeff: 0.08, damageType: type, durationMs: 6e3, tickMs: 2e3 }] },
+      { id: `${id}_PHASE_30`, name: "Final Refrain", hpPct: 0.3, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.56, damageType: type }, { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 8e3 }] }
     ];
   } else if (name === "The Blackglass Fen Prime") {
     abilities = [
-      pveExecuteStrike(`${id2}_EXECUTE`, "Blackglass Execution", type, 1.35, 7e3),
-      pveInterruptibleWave(`${id2}_SHATTER`, "Fen Shatter", type, 1, 10800, 1450),
-      pveHex(`${id2}_BRAND`, "Glassbrand", type, 0.56, 9e3)
+      pveExecuteStrike(`${id}_EXECUTE`, "Blackglass Execution", type, 1.35, 7e3),
+      pveInterruptibleWave(`${id}_SHATTER`, "Fen Shatter", type, 1, 10800, 1450),
+      pveHex(`${id}_BRAND`, "Glassbrand", type, 0.56, 9e3)
     ];
     phases = [
-      { id: `${id2}_PHASE_55`, name: "Cracking Shell", hpPct: 0.55, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.52, damageType: type }, { kind: "debuff", tag: "damage_taken", value: 0.06, durationMs: 7500 }] },
-      { id: `${id2}_PHASE_25`, name: "Devour the Weak", hpPct: 0.25, target: "self", effects: [{ kind: "buff", tag: "damage_done", value: 0.12, durationMs: 3e4 }] }
+      { id: `${id}_PHASE_55`, name: "Cracking Shell", hpPct: 0.55, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.52, damageType: type }, { kind: "debuff", tag: "damage_taken", value: 0.06, durationMs: 7500 }] },
+      { id: `${id}_PHASE_25`, name: "Devour the Weak", hpPct: 0.25, target: "self", effects: [{ kind: "buff", tag: "damage_done", value: 0.12, durationMs: 3e4 }] }
     ];
   } else {
     abilities = [
-      pveHeavyStrike(`${id2}_HAMMER`, "Crucible Hammer", type, 1.35, 7e3, 700),
-      pveInterruptibleWave(`${id2}_COLLAPSE`, "Furnace Collapse", type, 1, 10800, 1450),
-      pveBarrier(`${id2}_WARD`, "Molten Aegis", 7200, 16500),
-      pveEnrage(`${id2}_HEAT`, "Crucible Heat", 0.07, 18e3)
+      pveHeavyStrike(`${id}_HAMMER`, "Crucible Hammer", type, 1.35, 7e3, 700),
+      pveInterruptibleWave(`${id}_COLLAPSE`, "Furnace Collapse", type, 1, 10800, 1450),
+      pveBarrier(`${id}_WARD`, "Molten Aegis", 7200, 16500),
+      pveEnrage(`${id}_HEAT`, "Crucible Heat", 0.07, 18e3)
     ];
     phases = [
-      { id: `${id2}_PHASE_60`, name: "Tempered Shell", hpPct: 0.6, target: "self", effects: [{ kind: "shield", flat: 6500 }] },
-      { id: `${id2}_PHASE_30`, name: "Overheat", hpPct: 0.3, target: "self", effects: [{ kind: "buff", tag: "damage_done", value: 0.15, durationMs: 3e4 }] }
+      { id: `${id}_PHASE_60`, name: "Tempered Shell", hpPct: 0.6, target: "self", effects: [{ kind: "shield", flat: 6500 }] },
+      { id: `${id}_PHASE_30`, name: "Overheat", hpPct: 0.3, target: "self", effects: [{ kind: "buff", tag: "damage_done", value: 0.15, durationMs: 3e4 }] }
     ];
   }
-  const definition = { id: id2, name, team: "enemies", role: "enemy", level, boss: true, stats: stats4(baseHp, baseAttack, baseDefense, level), basicAttackMs: 2650, basicAttackCoeff: 0.8, abilities, phases };
+  const definition = { id, name, team: "enemies", role: "enemy", level, boss: true, stats: stats4(baseHp, baseAttack, baseDefense, level), basicAttackMs: 2650, basicAttackCoeff: 0.8, abilities, phases };
   return [withPveIdentity(definition, identity.archetype, identity.mechanics)];
 }
 var FROSTMARCH_ENCOUNTERS = {};
 var frostBattleNames = [[["Rimewolf", "Shiverling"]], [["Glacier Stalker", "Frostbound Scout"]], [["Lake Warden", "Icefang Hound"]]];
-for (const [index, id2] of ["FROST_LAKE_BATTLE_01", "FROST_LAKE_BATTLE_02", "FROST_LAKE_BATTLE_03"].entries()) FROSTMARCH_ENCOUNTERS[id2] = () => battle(id2, 70, index, "ice", frostBattleNames[index][0], 13500, 5e3, 1450);
+for (const [index, id] of ["FROST_LAKE_BATTLE_01", "FROST_LAKE_BATTLE_02", "FROST_LAKE_BATTLE_03"].entries()) FROSTMARCH_ENCOUNTERS[id] = () => battle(id, 70, index, "ice", frostBattleNames[index][0], 13500, 5e3, 1450);
 var frostChoirNames = [[["Choir Wisp", "Rime Cantor"]], [["Frozen Pilgrim", "Bellbound Shade"]], [["Choir Sentinel", "Glacial Acolyte"]]];
-for (const [index, id2] of ["FROST_CHOIR_BATTLE_01", "FROST_CHOIR_BATTLE_02", "FROST_CHOIR_BATTLE_03"].entries()) FROSTMARCH_ENCOUNTERS[id2] = () => battle(id2, 70, index, "ice", frostChoirNames[index][0], 13900, 5100, 1500);
+for (const [index, id] of ["FROST_CHOIR_BATTLE_01", "FROST_CHOIR_BATTLE_02", "FROST_CHOIR_BATTLE_03"].entries()) FROSTMARCH_ENCOUNTERS[id] = () => battle(id, 70, index, "ice", frostChoirNames[index][0], 13900, 5100, 1500);
 for (const [index, name] of ["Rimehorn Alpha", "Choirbreaker", "Rimeplate Guard"].entries()) {
   FROSTMARCH_ENCOUNTERS[`FROST_LAKE_ELITE_0${index + 1}`] = () => elite2(`FROST_LAKE_ELITE_${index + 1}`, name, 70, "ice", index, 35e3, 5600, 2100);
   FROSTMARCH_ENCOUNTERS[`FROST_CHOIR_ELITE_0${index + 1}`] = () => elite2(`FROST_CHOIR_ELITE_${index + 1}`, name, 70, "ice", index, 35800, 5700, 2150);
@@ -58750,7 +50197,7 @@ FROSTMARCH_ENCOUNTERS.BOSS_EXP_CANTOR = () => boss2("BOSS_EXP_CANTOR", "The Froz
 var ASHLANDS_ENCOUNTERS = {};
 var ashBattleNames = [[["Cinder Mireling", "Blackglass Beetle"]], [["Ember Wraith", "Ashen Marauder"]], [["Fen Reaver", "Glassbone Hound"]], [["Crucible Imp", "Charred Adept"]], [["Molten Pilgrim", "Cinderbound Guard"]], [["Prime Scoria", "Ashen Colossus"]]];
 var ashIds = ["ASH_FEN_BATTLE_01", "ASH_FEN_BATTLE_02", "ASH_FEN_BATTLE_03", "ASH_CRUCIBLE_BATTLE_01", "ASH_CRUCIBLE_BATTLE_02", "ASH_CRUCIBLE_BATTLE_03"];
-for (const [index, id2] of ashIds.entries()) ASHLANDS_ENCOUNTERS[id2] = () => battle(id2, 94, index % 3, "fire", ashBattleNames[index][0], 15500, 6300, 1850);
+for (const [index, id] of ashIds.entries()) ASHLANDS_ENCOUNTERS[id] = () => battle(id, 94, index % 3, "fire", ashBattleNames[index][0], 15500, 6300, 1850);
 for (const [index, name] of ["Cinder Channeler", "Blackglass Devourer", "Forgeplate Custodian"].entries()) {
   ASHLANDS_ENCOUNTERS[`ASH_FEN_ELITE_0${index + 1}`] = () => elite2(`ASH_FEN_ELITE_${index + 1}`, name, 94, "fire", index, 39e3, 7e3, 2500);
   ASHLANDS_ENCOUNTERS[`ASH_CRUCIBLE_ELITE_0${index + 1}`] = () => elite2(`ASH_CRUCIBLE_ELITE_${index + 1}`, name, 94, "fire", index, 41e3, 7200, 2550);
@@ -58801,30 +50248,30 @@ function mechanicsFor(archetype) {
       return ["heavy_hit"];
   }
 }
-function primaryAbilities(id2, name, archetype, scale, damageType, strikeName) {
+function primaryAbilities(id, name, archetype, scale, damageType, strikeName) {
   switch (archetype) {
     case "assassin":
-      return [pveFocusStrike(`${id2}_A_HIT`, strikeName, damageType, 0.96, 6800)];
+      return [pveFocusStrike(`${id}_A_HIT`, strikeName, damageType, 0.96, 6800)];
     case "caster":
-      return [pveInterruptibleWave(`${id2}_A_HIT`, strikeName, damageType, 0.68, 9e3, 1200)];
+      return [pveInterruptibleWave(`${id}_A_HIT`, strikeName, damageType, 0.68, 9e3, 1200)];
     case "swarm":
-      return [pveDotWave(`${id2}_A_HIT`, strikeName, damageType, 0.48, 8500)];
+      return [pveDotWave(`${id}_A_HIT`, strikeName, damageType, 0.48, 8500)];
     case "guardian":
-      return [pveHeavyStrike(`${id2}_A_HIT`, strikeName, damageType, 0.9, 7e3, 650), pveBarrier(`${id2}_A_WARD`, `${name} Ward`, 700 * scale, 12e3)];
+      return [pveHeavyStrike(`${id}_A_HIT`, strikeName, damageType, 0.9, 7e3, 650), pveBarrier(`${id}_A_WARD`, `${name} Ward`, 700 * scale, 12e3)];
     case "hexer":
-      return [pveHex(`${id2}_A_HIT`, strikeName, damageType, 0.62, 7200), pveHealingPressure(`${id2}_A_WITHER`, `${name} Healing Seal`, damageType, 0.4, 9200), pveDotWave(`${id2}_A_CURSE`, `${name} Curse`, damageType, 0.38, 11e3)];
+      return [pveHex(`${id}_A_HIT`, strikeName, damageType, 0.62, 7200), pveHealingPressure(`${id}_A_WITHER`, `${name} Healing Seal`, damageType, 0.4, 9200), pveDotWave(`${id}_A_CURSE`, `${name} Curse`, damageType, 0.38, 11e3)];
     case "executioner":
-      return [pveExecuteStrike(`${id2}_A_HIT`, strikeName, damageType, 1.02, 7e3)];
+      return [pveExecuteStrike(`${id}_A_HIT`, strikeName, damageType, 1.02, 7e3)];
     case "support":
-      return [pveHeavyStrike(`${id2}_A_HIT`, strikeName, damageType, 0.72, 7600, 650), pveEnrage(`${id2}_A_RALLY`, `${name} Rally`, 0.08, 15e3)];
+      return [pveHeavyStrike(`${id}_A_HIT`, strikeName, damageType, 0.72, 7600, 650), pveEnrage(`${id}_A_RALLY`, `${name} Rally`, 0.08, 15e3)];
     case "bruiser":
     default:
-      return [pveHeavyStrike(`${id2}_A_HIT`, strikeName, damageType, 1.02, 6800, 700)];
+      return [pveHeavyStrike(`${id}_A_HIT`, strikeName, damageType, 1.02, 6800, 700)];
   }
 }
-var encounter = (id2, name, level, scale, damageType, strikeName = "Event Strike", waveName = "Event Wave") => {
-  const archetype = archetypeFor(name), primary = withPveIdentity({ id: `${id2}_A`, name, team: "enemies", role: "enemy", level, stats: stats5(6500 * scale, 2800 * scale, 850 * scale, level), basicAttackMs: 2750, basicAttackCoeff: 0.74, abilities: primaryAbilities(id2, name, archetype, scale, damageType, strikeName) }, archetype, mechanicsFor(archetype));
-  const echo = withPveIdentity({ id: `${id2}_B`, name: `${name} Echo`, team: "enemies", role: "enemy", level, stats: stats5(5800 * scale, 2600 * scale, 780 * scale, level), basicAttackMs: 2900, basicAttackCoeff: 0.72, abilities: [pveInterruptibleWave(`${id2}_B_WAVE`, waveName, damageType, 0.72, 9600, 1100)] }, "caster", ["interrupt", "aoe"]);
+var encounter = (id, name, level, scale, damageType, strikeName = "Event Strike", waveName = "Event Wave") => {
+  const archetype = archetypeFor(name), primary = withPveIdentity({ id: `${id}_A`, name, team: "enemies", role: "enemy", level, stats: stats5(6500 * scale, 2800 * scale, 850 * scale, level), basicAttackMs: 2750, basicAttackCoeff: 0.74, abilities: primaryAbilities(id, name, archetype, scale, damageType, strikeName) }, archetype, mechanicsFor(archetype));
+  const echo = withPveIdentity({ id: `${id}_B`, name: `${name} Echo`, team: "enemies", role: "enemy", level, stats: stats5(5800 * scale, 2600 * scale, 780 * scale, level), basicAttackMs: 2900, basicAttackCoeff: 0.72, abilities: [pveInterruptibleWave(`${id}_B_WAVE`, waveName, damageType, 0.72, 9600, 1100)] }, "caster", ["interrupt", "aoe"]);
   return [primary, echo];
 };
 function bossIdentity2(name) {
@@ -58835,35 +50282,35 @@ function bossIdentity2(name) {
   if (name === "The Thornheart Ancient") return { archetype: "bruiser", mechanics: ["heavy_hit", "aoe", "enrage"] };
   return { archetype: "bruiser", mechanics: ["heavy_hit", "aoe", "interrupt", "vulnerability"] };
 }
-var boss3 = (id2, name, level, scale, damageType, lanceName = "Event Lance", novaName = "Event Nova") => {
+var boss3 = (id, name, level, scale, damageType, lanceName = "Event Lance", novaName = "Event Nova") => {
   const identity = bossIdentity2(name);
-  let lance = pveHeavyStrike(`${id2}_LANCE`, lanceName, damageType, 1.4, 6800, 700);
-  let nova = pveInterruptibleWave(`${id2}_NOVA`, novaName, damageType, 1.05, 10800, 1450);
+  let lance = pveHeavyStrike(`${id}_LANCE`, lanceName, damageType, 1.4, 6800, 700);
+  let nova = pveInterruptibleWave(`${id}_NOVA`, novaName, damageType, 1.05, 10800, 1450);
   const extras = [];
-  let phases = [{ id: `${id2}_PHASE_50`, name: "Pressure Break", hpPct: 0.5, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.65, damageType }, { kind: "debuff", tag: "damage_taken", value: 0.06, durationMs: 7500 }] }];
+  let phases = [{ id: `${id}_PHASE_50`, name: "Pressure Break", hpPct: 0.5, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.65, damageType }, { kind: "debuff", tag: "damage_taken", value: 0.06, durationMs: 7500 }] }];
   if (name === "The Hollow Regent") {
-    lance = pveFocusStrike(`${id2}_LANCE`, lanceName, damageType, 1.12, 7e3);
-    nova = pveDotWave(`${id2}_NOVA`, novaName, damageType, 0.82, 10800);
+    lance = pveFocusStrike(`${id}_LANCE`, lanceName, damageType, 1.12, 7e3);
+    nova = pveDotWave(`${id}_NOVA`, novaName, damageType, 0.82, 10800);
     phases = [
-      { id: `${id2}_PHASE_LANTERNS_DIM`, name: "Lanterns Dim", hpPct: 0.7, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.38, damageType: "shadow" }, { kind: "dot", coeff: 0.08, damageType: "shadow", durationMs: 6e3, tickMs: 2e3 }] },
-      { id: `${id2}_PHASE_REGENTS_DECREE`, name: "Regent's Decree", hpPct: 0.35, target: "random_enemy", effects: [{ kind: "damage", coeff: 0.72, damageType: "shadow", executeBelowHpPct: 0.35, executeBonus: 0.25 }] }
+      { id: `${id}_PHASE_LANTERNS_DIM`, name: "Lanterns Dim", hpPct: 0.7, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.38, damageType: "shadow" }, { kind: "dot", coeff: 0.08, damageType: "shadow", durationMs: 6e3, tickMs: 2e3 }] },
+      { id: `${id}_PHASE_REGENTS_DECREE`, name: "Regent's Decree", hpPct: 0.35, target: "random_enemy", effects: [{ kind: "damage", coeff: 0.72, damageType: "shadow", executeBelowHpPct: 0.35, executeBonus: 0.25 }] }
     ];
   }
   if (name === "The Coinbound Captain") {
-    extras.push(pveEnrage(`${id2}_RALLY`, "Gilded Rally", 0.08, 16e3));
+    extras.push(pveEnrage(`${id}_RALLY`, "Gilded Rally", 0.08, 16e3));
     phases = [
-      { id: `${id2}_PHASE_TOLL_DUE`, name: "Toll Is Due", hpPct: 0.7, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.42, damageType: "physical" }, { kind: "debuff", tag: "damage_taken", value: 0.05, durationMs: 6500 }] },
-      { id: `${id2}_PHASE_CAPTAINS_SHARE`, name: "Captain's Share", hpPct: 0.35, target: "self", effects: [{ kind: "buff", tag: "damage_done", value: 0.12, durationMs: 3e4 }, { kind: "buff", tag: "crit", value: 0.06, durationMs: 3e4 }] }
+      { id: `${id}_PHASE_TOLL_DUE`, name: "Toll Is Due", hpPct: 0.7, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.42, damageType: "physical" }, { kind: "debuff", tag: "damage_taken", value: 0.05, durationMs: 6500 }] },
+      { id: `${id}_PHASE_CAPTAINS_SHARE`, name: "Captain's Share", hpPct: 0.35, target: "self", effects: [{ kind: "buff", tag: "damage_done", value: 0.12, durationMs: 3e4 }, { kind: "buff", tag: "crit", value: 0.06, durationMs: 3e4 }] }
     ];
   }
   if (name === "The Rimebell Colossus") {
-    extras.push(pveBarrier(`${id2}_WARD`, "Rimebell Ward", 3200 * scale, 15e3));
+    extras.push(pveBarrier(`${id}_WARD`, "Rimebell Ward", 3200 * scale, 15e3));
     phases = [
-      { id: `${id2}_PHASE_FROZEN_CARAPACE`, name: "Frozen Carapace", hpPct: 0.65, target: "self", effects: [{ kind: "shield", flat: 4200 * scale }] },
-      { id: `${id2}_PHASE_LAST_TOLL`, name: "Last Toll", hpPct: 0.3, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.62, damageType: "ice" }] }
+      { id: `${id}_PHASE_FROZEN_CARAPACE`, name: "Frozen Carapace", hpPct: 0.65, target: "self", effects: [{ kind: "shield", flat: 4200 * scale }] },
+      { id: `${id}_PHASE_LAST_TOLL`, name: "Last Toll", hpPct: 0.3, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.62, damageType: "ice" }] }
     ];
   }
-  const definition = { id: id2, name, team: "enemies", role: "enemy", level, boss: true, stats: stats5(58e3 * scale, 3700 * scale, 1500 * scale, level), basicAttackMs: 2650, basicAttackCoeff: 0.8, abilities: [lance, nova, ...extras], phases };
+  const definition = { id, name, team: "enemies", role: "enemy", level, boss: true, stats: stats5(58e3 * scale, 3700 * scale, 1500 * scale, level), basicAttackMs: 2650, basicAttackCoeff: 0.8, abilities: [lance, nova, ...extras], phases };
   return [withPveIdentity(definition, identity.archetype, identity.mechanics)];
 };
 var EVENT_ENCOUNTERS = {
@@ -58994,8 +50441,8 @@ function possibleDungeonCompanionCounters(dungeonId) {
   const variants = dungeonBossVariantsFor(dungeonId);
   const bossIds = variants.length ? variants.map((variant) => variant.bossId) : [dungeon.bossId];
   const result = /* @__PURE__ */ new Set();
-  for (const id2 of [...route.battle, ...route.elite, ...bossIds]) {
-    const encounter2 = EXPEDITION_ENCOUNTERS[id2]?.();
+  for (const id of [...route.battle, ...route.elite, ...bossIds]) {
+    const encounter2 = EXPEDITION_ENCOUNTERS[id]?.();
     if (!encounter2) continue;
     for (const counter of dungeonCompanionCounterOptions(encounter2)) result.add(counter);
   }
@@ -59974,8 +51421,8 @@ var emotes_default = [
 
 // ../apps/mobile/src/core/chat-emotes.ts
 var rows = emotes_default;
-var catalog2 = new Map(rows.map((row) => [row.id, row]));
-var known = new Set(catalog2.keys());
+var catalog = new Map(rows.map((row) => [row.id, row]));
+var known = new Set(catalog.keys());
 
 // ../apps/mobile/src/dev/debug-tools.ts
 init_progression();
@@ -60323,9 +51770,9 @@ function makeDungeonWeeklyQuestController(services) {
 import { createHash as createHash4 } from "node:crypto";
 
 // src/server/companions/character-assist.ts
-var clamp5 = (n, min, max) => Math.max(min, Math.min(max, n));
-function signatureAssistEffects(id2, maxHp) {
-  switch (id2) {
+var clamp4 = (n, min, max) => Math.max(min, Math.min(max, n));
+function signatureAssistEffects(id, maxHp) {
+  switch (id) {
     case "UNIT_001":
       return [{ kind: "debuff", value: -0.025, durationMs: 4e3, tag: "damage_done" }];
     case "UNIT_002":
@@ -60354,8 +51801,8 @@ function signatureAssistEffects(id2, maxHp) {
 }
 function applyCharacterCompanionAssist(owner, progress) {
   if (!progress) return owner;
-  const policy2 = validateCompanionLoadout({ classId: owner.classId, companionId: progress.companionId, ownedCompanionIds: [progress.companionId] });
-  if (!policy2.ok) throw new Error(policy2.reason);
+  const policy = validateCompanionLoadout({ classId: owner.classId, companionId: progress.companionId, ownedCompanionIds: [progress.companionId] });
+  if (!policy.ok) throw new Error(policy.reason);
   const safe = validateProgressionSnapshot(progress.companionId, progress);
   if (safe.level !== progress.level || safe.ascensionTier !== progress.ascensionTier || safe.bondLevel !== progress.bondLevel) throw new Error("invalid_companion_snapshot");
   const def = companionServerDefinition(progress.companionId);
@@ -60364,7 +51811,7 @@ function applyCharacterCompanionAssist(owner, progress) {
   const value = (kind2) => technique?.companionId === def.id ? technique.effects.filter((e) => e.kind === kind2).reduce((sum, e) => sum + e.value, 0) : 0;
   const identity = def.identity ?? {}, bond = progress.bondTraitUnlocked ? identity.bond ?? {} : {};
   const multiplier = (key) => (identity[key] ?? 1) * (bond[key] ?? 1);
-  const budget = clamp5(0.07 * COMPANION_RARITY_TARGET[def.rarity] * (0.55 + 0.35 * progress.level / COMPANION_RARITY_MAX_LEVEL[def.rarity] + 0.1 * progress.bondLevel / 10) * (1 + value("damage")) * def.active.cooldownMs / active3.cooldownMs, 0.015, 0.12);
+  const budget = clamp4(0.07 * COMPANION_RARITY_TARGET[def.rarity] * (0.55 + 0.35 * progress.level / COMPANION_RARITY_MAX_LEVEL[def.rarity] + 0.1 * progress.bondLevel / 10) * (1 + value("damage")) * def.active.cooldownMs / active3.cooldownMs, 0.015, 0.12);
   const kind = def.active.effectKind, ownerHp = owner.stats.maxHp;
   const baseDamageCoeff = budget * owner.basicAttackCoeff * active3.cooldownMs / Math.max(850, owner.basicAttackMs);
   const effectActive = active3.effects[0];
@@ -60372,7 +51819,7 @@ function applyCharacterCompanionAssist(owner, progress) {
   let effects;
   if (kind === "damage") {
     target2 = "current_target";
-    effects = [{ kind: "damage", coeff: baseDamageCoeff * multiplier("activeDamageMultiplier"), executeBelowHpPct: 0.3, executeBonus: clamp5(effectActive?.executeBonus ?? 0, 0, 0.3), ...def.id === "UNIT_009" ? { bonusVsDebuffed: 0.12 } : {}, tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
+    effects = [{ kind: "damage", coeff: baseDamageCoeff * multiplier("activeDamageMultiplier"), executeBelowHpPct: 0.3, executeBonus: clamp4(effectActive?.executeBonus ?? 0, 0, 0.3), ...def.id === "UNIT_009" ? { bonusVsDebuffed: 0.12 } : {}, tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "interrupt") {
     target2 = "interruptible_casting_enemy";
     condition = "target_casting";
@@ -60380,20 +51827,20 @@ function applyCharacterCompanionAssist(owner, progress) {
   } else if (kind === "shield") {
     target2 = def.id === "UNIT_008" ? "lowest_hp_ally_with_dot" : "self";
     condition = def.id === "UNIT_008" ? "ally_below_50_or_dot" : "always";
-    effects = [{ kind: "shield", flat: ownerHp * budget * 0.67 * (1 + value("shield_strength")) * multiplier("activeShieldMultiplier"), shieldReflectPct: clamp5(effectActive?.shieldReflectPct ?? 0, 0, 0.3), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
+    effects = [{ kind: "shield", flat: ownerHp * budget * 0.67 * (1 + value("shield_strength")) * multiplier("activeShieldMultiplier"), shieldReflectPct: clamp4(effectActive?.shieldReflectPct ?? 0, 0, 0.3), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "heal") {
     target2 = "lowest_hp_ally";
     condition = "ally_below_80";
     effects = [{ kind: "heal", flat: ownerHp * budget * 0.6 * (1 + value("heal_strength")) * multiplier("activeHealMultiplier"), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "mitigation") {
-    effects = [{ kind: "buff", value: -clamp5(def.active.baseCoeff * multiplier("mitigationMultiplier") * (1 + value("shield_strength") * 0.5), 0.035, 0.1), durationMs: 6e3, tag: "damage_taken" }];
+    effects = [{ kind: "buff", value: -clamp4(def.active.baseCoeff * multiplier("mitigationMultiplier") * (1 + value("shield_strength") * 0.5), 0.035, 0.1), durationMs: 6e3, tag: "damage_taken" }];
   } else {
-    effects = [{ kind: "buff", value: clamp5((def.id === "UNIT_012" ? 0.05 : def.active.baseCoeff) * multiplier("utilityMultiplier") * (1 + value("damage")), 0.035, 0.075), durationMs: 6e3, tag: "damage_done" }, ...def.id === "UNIT_012" ? [] : [{ kind: "heal", flat: ownerHp * budget * 0.2 * (1 + value("heal_strength")), tag: "companion_utility_heal" }]];
+    effects = [{ kind: "buff", value: clamp4((def.id === "UNIT_012" ? 0.05 : def.active.baseCoeff) * multiplier("utilityMultiplier") * (1 + value("damage")), 0.035, 0.075), durationMs: 6e3, tag: "damage_done" }, ...def.id === "UNIT_012" ? [] : [{ kind: "heal", flat: ownerHp * budget * 0.2 * (1 + value("heal_strength")), tag: "companion_utility_heal" }]];
   }
   const ability3 = { ...active3, id: `${owner.id}:${def.id}:assist`, name: `${def.name}: ${active3.name}`, target: target2, aiCondition: condition, effects, tags: ["combat_companion", def.id, def.role, `companion_signature:${def.id}`] };
-  const extraHaste = clamp5(value("haste") + (def.id === "UNIT_005" ? 0.015 : 0), -0.15, 0.15);
-  const extraDefense = clamp5(value("defense"), -0.15, 0.15);
-  const stats6 = extraHaste || extraDefense ? { ...owner.stats, haste: clamp5(owner.stats.haste + extraHaste, 0, 0.75), defense: owner.stats.defense * (1 + extraDefense) } : owner.stats;
+  const extraHaste = clamp4(value("haste") + (def.id === "UNIT_005" ? 0.015 : 0), -0.15, 0.15);
+  const extraDefense = clamp4(value("defense"), -0.15, 0.15);
+  const stats6 = extraHaste || extraDefense ? { ...owner.stats, haste: clamp4(owner.stats.haste + extraHaste, 0, 0.75), defense: owner.stats.defense * (1 + extraDefense) } : owner.stats;
   return { ...owner, stats: stats6, abilities: [...owner.abilities, ability3], tags: [...owner.tags ?? [], `companion:${def.id}`] };
 }
 
@@ -60571,12 +52018,12 @@ var COOP_ROOM_MODIFIERS = {
   attrition: { name: "Attrition", description: "Enemies endure longer and can reduce incoming healing." }
 };
 var isCoopRoomModifier = (value) => Object.prototype.hasOwnProperty.call(COOP_ROOM_MODIFIERS, value);
-function applyCoopRoomModifier(enemy4, id2, index, eliteAbilities = false) {
-  if (!eliteAbilities || !id2 || !isCoopRoomModifier(id2) || id2 === "steady") return enemy4;
+function applyCoopRoomModifier(enemy4, id, index, eliteAbilities = false) {
+  if (!eliteAbilities || !id || !isCoopRoomModifier(id) || id === "steady") return enemy4;
   const stats6 = { ...enemy4.stats };
   let basicAttackMs = enemy4.basicAttackMs;
   const abilities = [...enemy4.abilities];
-  switch (id2) {
+  switch (id) {
     case "thorned":
       stats6.maxHp *= 1.006;
       if (index === 0 && eliteAbilities) {
@@ -60707,7 +52154,7 @@ function publicReplay(result, initialPlayerState) {
   }));
   const cues = [], assistSeen = /* @__PURE__ */ new Set(), actionSeen = /* @__PURE__ */ new Set();
   let lastBasicBeatAt = -Infinity;
-  const names = (id2) => id2 ? byId.get(id2)?.name : void 0;
+  const names = (id) => id ? byId.get(id)?.name : void 0;
   const push = (cue2) => cues.push({ ...cue2, states: snapshot() });
   for (const event of result.events) {
     applyEventState(event);
@@ -60803,17 +52250,17 @@ var DUNGEON_ARTIFACTS = {
   RELIC_BOSS_WARD: { name: "Ward of Ancients", description: "+8% defense against bosses." },
   RELIC_PARTY_OATH: { name: "Oathbound Crest", description: "+4% attack and defense for tanks and supports." }
 };
-function isDungeonArtifact(id2) {
-  return Object.prototype.hasOwnProperty.call(DUNGEON_ARTIFACTS, id2);
+function isDungeonArtifact(id) {
+  return Object.prototype.hasOwnProperty.call(DUNGEON_ARTIFACTS, id);
 }
 function rollDungeonArtifact(secret, runId, nodeId, owned) {
-  const catalog3 = Object.keys(DUNGEON_ARTIFACTS);
-  const eligible2 = catalog3.filter((id2) => owned.filter((item) => item === id2).length < 2);
-  const pool = eligible2.length ? eligible2 : catalog3;
+  const catalog2 = Object.keys(DUNGEON_ARTIFACTS);
+  const eligible = catalog2.filter((id) => owned.filter((item) => item === id).length < 2);
+  const pool = eligible.length ? eligible : catalog2;
   return pool[deterministicInt(secret, 0, pool.length - 1, "dungeon-relic-v1", runId, nodeId)];
 }
 function dungeonArtifactBonuses(owned, role2, enemyKind) {
-  const count = (id2) => Math.min(2, owned.filter((item) => item === id2).length);
+  const count = (id) => Math.min(2, owned.filter((item) => item === id).length);
   const oath = role2 === "tank" || role2 === "support" ? count("RELIC_PARTY_OATH") : 0;
   return {
     attack: 1 + count("RELIC_EMBER_HEART") * 0.05 + (enemyKind === "elite" ? count("RELIC_HUNTER_MARK") * 0.06 : 0) + oath * 0.04,
@@ -60826,7 +52273,7 @@ function dungeonArtifactBonuses(owned, role2, enemyKind) {
 
 // src/server/expeditions/boon-generation.ts
 function generateBoonOffer(input) {
-  const pool = (input.eligibleBoonIds ?? LAUNCH_BOON_IDS).filter((id2) => !input.ownedBoonIds.includes(id2));
+  const pool = (input.eligibleBoonIds ?? LAUNCH_BOON_IDS).filter((id) => !input.ownedBoonIds.includes(id));
   const shuffled = deterministicShuffle(input.secret, pool, input.runId, input.characterId, input.nodeIndex, input.contentVersion, "boon-offer");
   return shuffled.slice(0, input.choiceCount ?? 3);
 }
@@ -60858,7 +52305,7 @@ function roomBoonOffers(run, secret) {
   const fresh = active3.filter((choice) => !alreadyChosen.includes(choice.id));
   const pool = fresh.length >= 3 ? fresh : active3;
   const ids2 = generateBoonOffer({ secret, runId: run.id, characterId: run.players[0].id, nodeIndex: current.depth, contentVersion: run.graph.contentVersion, ownedBoonIds: [], eligibleBoonIds: pool.map((choice) => choice.id), choiceCount: 3 });
-  return ids2.map((id2) => ROOM_BOON_CHOICES.find((choice) => choice.id === id2)).filter(Boolean);
+  return ids2.map((id) => ROOM_BOON_CHOICES.find((choice) => choice.id === id)).filter(Boolean);
 }
 function applyRoomBoon(run, boonId) {
   if (RETIRED_SUPPLY_BOONS.has(boonId)) throw new Error("invalid_boon_choice");
@@ -60936,15 +52383,15 @@ function resolveCoopNode(input) {
   let state = { ...input.state, visitedNodeIds: [...input.state.visitedNodeIds, input.node.nodeId] };
   if (COMBAT_KINDS.has(input.node.kind)) {
     const rootbound = input.node.contentId.startsWith("ROOT") || input.node.contentId === "BOSS_EXP_ROOT", balance = input.rootboundBalance ?? ROOTBOUND_COOP_BALANCE_V2;
-    const strikes = Math.min(5, state.boons.filter((id2) => id2 === "ROOM_BOON_STRIKE").length);
-    const wards = Math.min(5, state.boons.filter((id2) => id2 === "ROOM_BOON_WARD").length);
-    const fury = Math.min(3, state.boons.filter((id2) => id2 === "ROOM_BOON_FURY").length);
-    const swift = Math.min(3, state.boons.filter((id2) => id2 === "ROOM_BOON_SWIFT").length);
-    const precision = Math.min(3, state.boons.filter((id2) => id2 === "ROOM_BOON_PRECISION").length);
-    const harmony = Math.min(3, state.boons.filter((id2) => id2 === "ROOM_BOON_HARMONY").length);
-    const bulwark = Math.min(3, state.boons.filter((id2) => id2 === "ROOM_BOON_BULWARK").length);
-    const roomBlessings = Math.min(5, state.boons.filter((id2) => id2.includes(":")).length);
-    const sharedArtifacts = Math.min(5, state.artifacts.filter((id2) => !id2.startsWith("RELIC_")).length);
+    const strikes = Math.min(5, state.boons.filter((id) => id === "ROOM_BOON_STRIKE").length);
+    const wards = Math.min(5, state.boons.filter((id) => id === "ROOM_BOON_WARD").length);
+    const fury = Math.min(3, state.boons.filter((id) => id === "ROOM_BOON_FURY").length);
+    const swift = Math.min(3, state.boons.filter((id) => id === "ROOM_BOON_SWIFT").length);
+    const precision = Math.min(3, state.boons.filter((id) => id === "ROOM_BOON_PRECISION").length);
+    const harmony = Math.min(3, state.boons.filter((id) => id === "ROOM_BOON_HARMONY").length);
+    const bulwark = Math.min(3, state.boons.filter((id) => id === "ROOM_BOON_BULWARK").length);
+    const roomBlessings = Math.min(5, state.boons.filter((id) => id.includes(":")).length);
+    const sharedArtifacts = Math.min(5, state.artifacts.filter((id) => !id.startsWith("RELIC_")).length);
     const curses = Math.min(5, state.curses.length);
     const players = input.players.map((player2) => {
       const multipliers = COOP_CLASS_ABILITY_MULTIPLIERS[player2.classId?.toUpperCase() ?? ""];
@@ -60990,9 +52437,9 @@ function resolveCoopNode(input) {
       if (input.enemyDamageProfile !== "qmode-v1") {
         if (input.enduranceLootVersion === 1) {
           const pool = ROOM_BOON_CHOICES.filter((choice) => !["ROOM_BOON_SUPPLY", "ROOM_BOON_RESERVE", "ROOM_BOON_RECOVERY"].includes(choice.id));
-          const available = pool.filter((choice) => state.boons.filter((id2) => id2 === choice.id).length < 3);
-          const eligible2 = available.length ? available : pool;
-          const selected2 = eligible2[deterministicInt(input.serverSecret, 0, eligible2.length - 1, "dungeon-live-boon-v1", input.runId, input.node.nodeId)];
+          const available = pool.filter((choice) => state.boons.filter((id) => id === choice.id).length < 3);
+          const eligible = available.length ? available : pool;
+          const selected2 = eligible[deterministicInt(input.serverSecret, 0, eligible.length - 1, "dungeon-live-boon-v1", input.runId, input.node.nodeId)];
           awardedBoon = selected2.id;
           state = { ...state, boons: [...state.boons, selected2.id] };
         } else state = { ...state, boons: [...state.boons, `${input.node.contentId}:${roll}`] };
@@ -61068,8 +52515,8 @@ function validateCoopRoster(members) {
   if (!hasExactCoopRoles(members.map((member) => member.role))) throw new Error("invalid_coop_role_composition");
 }
 function hasUniqueDamageClasses(members) {
-  const damage2 = members.filter((member) => member.role === "damage").map((member) => member.classId.trim().toUpperCase());
-  return damage2.length === COOP_ROLE_REQUIREMENT.damage && damage2.every(Boolean) && new Set(damage2).size === damage2.length;
+  const damage = members.filter((member) => member.role === "damage").map((member) => member.classId.trim().toUpperCase());
+  return damage.length === COOP_ROLE_REQUIREMENT.damage && damage.every(Boolean) && new Set(damage).size === damage.length;
 }
 function validateUniqueDamageClasses(members) {
   if (!hasUniqueDamageClasses(members)) throw new Error("duplicate_damage_class");
@@ -61188,18 +52635,18 @@ function validateCoopRouteGraph(graph2, limits) {
   if (!entry2 || entry2.kind !== "entry" || entry2.depth !== 0) throw new Error("invalid_route_entry");
   if (!finalBoss || finalBoss.kind !== "boss" || finalBoss.depth !== graph2.preBossNodeCount + 1 || finalBoss.nextNodeIds.length) throw new Error("invalid_route_boss");
   const visiting = /* @__PURE__ */ new Set(), visited = /* @__PURE__ */ new Set(), bossIds = /* @__PURE__ */ new Set();
-  const visit = (id2, nonBossCount) => {
-    const node = byId.get(id2);
+  const visit = (id, nonBossCount) => {
+    const node = byId.get(id);
     if (!node) throw new Error("missing_route_reference");
-    if (visiting.has(id2)) throw new Error("cyclic_route");
-    if (visited.has(id2) || bossIds.has(id2)) return;
+    if (visiting.has(id)) throw new Error("cyclic_route");
+    if (visited.has(id) || bossIds.has(id)) return;
     if (node.kind === "boss") {
-      const isFinal = id2 === graph2.bossNodeId;
+      const isFinal = id === graph2.bossNodeId;
       if (node.nextNodeIds.length || (isFinal ? nonBossCount !== graph2.preBossNodeCount : !endurance || nonBossCount === 0 || nonBossCount % DUNGEON_ENDURANCE.checkpointInterval !== 0 || node.depth !== nonBossCount + 1 || node.contentId !== finalBoss.contentId)) throw new Error("invalid_route_path_length");
-      bossIds.add(id2);
+      bossIds.add(id);
       return;
     }
-    visiting.add(id2);
+    visiting.add(id);
     if (node.kind !== "entry") nonBossCount++;
     if (node.nextNodeIds.length < 3 && node.depth < graph2.preBossNodeCount) throw new Error("insufficient_route_choices");
     if (node.nextNodeIds.length >= 3) {
@@ -61213,8 +52660,8 @@ function validateCoopRouteGraph(graph2, limits) {
       if (child.depth !== node.depth + 1) throw new Error("route_depth_skip");
       visit(nextId, nonBossCount);
     }
-    visiting.delete(id2);
-    visited.add(id2);
+    visiting.delete(id);
+    visited.add(id);
   };
   visit(graph2.entryNodeId, 0);
   if (visited.size + bossIds.size !== graph2.nodes.length) throw new Error("unreachable_route_node");
@@ -61238,7 +52685,7 @@ function validateCoopRouteGraph(graph2, limits) {
 function coopRouteClientProjection(graph2, revealedNodeIds = [graph2.entryNodeId]) {
   const byId = new Map(graph2.nodes.map((node) => [node.nodeId, node]));
   const visible = new Set(revealedNodeIds);
-  for (const id2 of revealedNodeIds) for (const next of byId.get(id2)?.nextNodeIds ?? []) visible.add(next);
+  for (const id of revealedNodeIds) for (const next of byId.get(id)?.nextNodeIds ?? []) visible.add(next);
   return { ...graph2, nodes: graph2.nodes.filter((node) => visible.has(node.nodeId)).map((node) => structuredClone(node)) };
 }
 
@@ -61274,7 +52721,7 @@ function missingRoles(controllerRole) {
   return roles;
 }
 function recruitEligibleEchoes(input) {
-  const eligible2 = input.profiles.filter(
+  const eligible = input.profiles.filter(
     (profile) => profile.optedIn && profile.sourceAccountId !== input.controllerAccountId && profile.contentVersion === input.contentVersion && profile.publishedAtMs + COOP_ROGUELITE_CONFIG.echoFreshnessMs > input.nowMs && !profile.blockedAccountIds.includes(input.controllerAccountId) && profile.snapshot.readiness.ready && (input.minimumCombatPower === void 0 || (profile.snapshot.combatPower ?? -1) >= input.minimumCombatPower)
   );
   const selected2 = [];
@@ -61282,7 +52729,7 @@ function recruitEligibleEchoes(input) {
   const usedCharacters = /* @__PURE__ */ new Set();
   const usedDamageClasses = new Set(input.controllerRole === "damage" ? [input.controllerClassId.trim().toUpperCase()] : []);
   for (const role2 of missingRoles(input.controllerRole)) {
-    const candidates = deterministicShuffle(input.serverSecret, eligible2.filter((profile) => profile.snapshot.readiness.role === role2 && !usedAccounts.has(profile.sourceAccountId) && !usedCharacters.has(profile.snapshot.characterId) && (role2 !== "damage" || !usedDamageClasses.has(profile.snapshot.classId.trim().toUpperCase()))), "echo-recruit-v2", input.requestId, input.contentVersion, role2, selected2.length);
+    const candidates = deterministicShuffle(input.serverSecret, eligible.filter((profile) => profile.snapshot.readiness.role === role2 && !usedAccounts.has(profile.sourceAccountId) && !usedCharacters.has(profile.snapshot.characterId) && (role2 !== "damage" || !usedDamageClasses.has(profile.snapshot.classId.trim().toUpperCase()))), "echo-recruit-v2", input.requestId, input.contentVersion, role2, selected2.length);
     const chosen = candidates[0];
     if (!chosen) throw new Error(`echo_pool_unavailable:${role2}`);
     selected2.push(chosen);
@@ -61293,15 +52740,15 @@ function recruitEligibleEchoes(input) {
   return Object.freeze(selected2.map((profile) => Object.freeze(structuredClone(profile))));
 }
 function recruitQModeAllies(input) {
-  const eligible2 = input.profiles.filter((echo) => echo.optedIn && echo.sourceAccountId !== input.controllerAccountId && echo.contentVersion === input.contentVersion && echo.publishedAtMs + COOP_ROGUELITE_CONFIG.echoFreshnessMs > input.nowMs && !echo.blockedAccountIds.includes(input.controllerAccountId) && echo.snapshot.readiness.ready && (input.minimumCombatPower === void 0 || (echo.snapshot.combatPower ?? -1) >= input.minimumCombatPower));
+  const eligible = input.profiles.filter((echo) => echo.optedIn && echo.sourceAccountId !== input.controllerAccountId && echo.contentVersion === input.contentVersion && echo.publishedAtMs + COOP_ROGUELITE_CONFIG.echoFreshnessMs > input.nowMs && !echo.blockedAccountIds.includes(input.controllerAccountId) && echo.snapshot.readiness.ready && (input.minimumCombatPower === void 0 || (echo.snapshot.combatPower ?? -1) >= input.minimumCombatPower));
   const desired = input.preferredProfileIds ?? [];
   if (desired.length > 3 || new Set(desired).size !== desired.length) throw new Error("invalid_echo_selection");
-  if (desired.some((id2) => !eligible2.some((profile) => profile.profileId === id2))) throw new Error("social_echo_unavailable");
+  if (desired.some((id) => !eligible.some((profile) => profile.profileId === id))) throw new Error("social_echo_unavailable");
   const team = [], accounts = /* @__PURE__ */ new Set([input.controllerAccountId]), characters = /* @__PURE__ */ new Set();
   const usedDamage = new Set(input.controllerRole === "damage" ? [input.controllerClassId.trim().toUpperCase()] : []);
   for (const role2 of missingRoles(input.controllerRole)) {
-    const legal2 = (snapshot) => snapshot.readiness.ready && snapshot.readiness.role === role2 && !accounts.has(snapshot.accountId) && !characters.has(snapshot.characterId) && (role2 !== "damage" || !usedDamage.has(snapshot.classId.trim().toUpperCase()));
-    const allEligible = eligible2.filter((row) => legal2(row.snapshot));
+    const legal = (snapshot) => snapshot.readiness.ready && snapshot.readiness.role === role2 && !accounts.has(snapshot.accountId) && !characters.has(snapshot.characterId) && (role2 !== "damage" || !usedDamage.has(snapshot.classId.trim().toUpperCase()));
+    const allEligible = eligible.filter((row) => legal(row.snapshot));
     const priority = allEligible.filter((row) => desired.includes(row.profileId));
     const echo = priority.length ? priority[0] : deterministicShuffle(
       input.serverSecret,
@@ -61314,7 +52761,7 @@ function recruitQModeAllies(input) {
     )[0];
     const npc = echo ? void 0 : deterministicShuffle(
       input.serverSecret,
-      input.npcSnapshots.filter(legal2),
+      input.npcSnapshots.filter(legal),
       "npc-recruit-v1",
       input.requestId,
       input.contentVersion,
@@ -61328,7 +52775,7 @@ function recruitQModeAllies(input) {
     characters.add(member.snapshot.characterId);
     if (role2 === "damage") usedDamage.add(member.snapshot.classId.trim().toUpperCase());
   }
-  if (desired.some((id2) => !team.some((ally) => ally.echo?.profileId === id2))) throw new Error("invalid_echo_role_composition");
+  if (desired.some((id) => !team.some((ally) => ally.echo?.profileId === id))) throw new Error("invalid_echo_role_composition");
   return Object.freeze(team.map((row) => Object.freeze(structuredClone(row))));
 }
 
@@ -61457,15 +52904,15 @@ function roomArtifactOffers(run, secret) {
   const current = run.graph.nodes.find((node) => node.nodeId === last.nodeId);
   if (!current || current.kind !== last.result.summary.kind) return [];
   const all = Object.keys(DUNGEON_ARTIFACTS);
-  const newOrUnstacked = all.filter((id2) => run.persistentState.artifacts.filter((owned) => owned === id2).length < 2);
+  const newOrUnstacked = all.filter((id) => run.persistentState.artifacts.filter((owned) => owned === id).length < 2);
   const shuffled = deterministicShuffle(secret, newOrUnstacked.length >= 3 ? newOrUnstacked : all, "dungeon-artifact-draft-v1", run.id, current.nodeId, current.depth, run.graph.contentVersion);
-  return shuffled.slice(0, 3).map((id2) => ({ id: id2, name: DUNGEON_ARTIFACTS[id2].name, description: DUNGEON_ARTIFACTS[id2].description }));
+  return shuffled.slice(0, 3).map((id) => ({ id, name: DUNGEON_ARTIFACTS[id].name, description: DUNGEON_ARTIFACTS[id].description }));
 }
-function applyRoomArtifact(run, id2) {
-  if (!isDungeonArtifact(id2)) throw new Error("invalid_artifact_choice");
+function applyRoomArtifact(run, id) {
+  if (!isDungeonArtifact(id)) throw new Error("invalid_artifact_choice");
   if (run.chosenRoomArtifacts?.[run.currentNodeId]) throw new Error("artifact_already_chosen");
-  run.persistentState = { ...run.persistentState, artifacts: [...run.persistentState.artifacts, id2] };
-  run.chosenRoomArtifacts = { ...run.chosenRoomArtifacts ?? {}, [run.currentNodeId]: id2 };
+  run.persistentState = { ...run.persistentState, artifacts: [...run.persistentState.artifacts, id] };
+  run.chosenRoomArtifacts = { ...run.chosenRoomArtifacts ?? {}, [run.currentNodeId]: id };
 }
 
 // src/server/coop/qmode.ts
@@ -61477,8 +52924,8 @@ var MemoryQModeRunRepository = class {
     return run ? structuredClone(run) : void 0;
   }
   getByRequest(accountId, requestId) {
-    const id2 = this.requests.get(`${accountId}:${requestId}`);
-    return id2 ? this.get(id2) : void 0;
+    const id = this.requests.get(`${accountId}:${requestId}`);
+    return id ? this.get(id) : void 0;
   }
   save(run) {
     this.runs.set(run.id, structuredClone(run));
@@ -61627,17 +53074,17 @@ var VISIBLE_GEM_TAGS = /* @__PURE__ */ new Set([
   "gem:opportunist_ready"
 ]);
 var text = (value) => typeof value === "string" && value.trim() ? value.trim() : void 0;
-var finite2 = (value) => typeof value === "number" && Number.isFinite(value) ? value : void 0;
+var finite = (value) => typeof value === "number" && Number.isFinite(value) ? value : void 0;
 function cue(value, durationMs) {
   if (!value || typeof value !== "object") return void 0;
-  const row = value, at = finite2(row.atMs), type = text(row.type);
+  const row = value, at = finite(row.atMs), type = text(row.type);
   if (at === void 0 || at < 0 || at > durationMs || !type || !TYPES.has(type)) return void 0;
-  const castDuration = finite2(row.durationMs), amount = finite2(row.amount), absorbed = finite2(row.absorbed), actionKind = row.actionKind === "damage" || row.actionKind === "heal" || row.actionKind === "shield" ? row.actionKind : void 0, outcome = row.outcome === "critical" || row.outcome === "miss" ? row.outcome : void 0, gemProc = row.gemProc === true;
+  const castDuration = finite(row.durationMs), amount = finite(row.amount), absorbed = finite(row.absorbed), actionKind = row.actionKind === "damage" || row.actionKind === "heal" || row.actionKind === "shield" ? row.actionKind : void 0, outcome = row.outcome === "critical" || row.outcome === "miss" ? row.outcome : void 0, gemProc = row.gemProc === true;
   const states = (Array.isArray(row.states) ? row.states : []).map((item) => {
     if (!item || typeof item !== "object") return void 0;
-    const s2 = item, id2 = text(s2.id), hp = finite2(s2.hp), shield = finite2(s2.shield);
-    if (!id2 || hp === void 0 || hp < 0 || shield === void 0 || shield < 0) return void 0;
-    return { id: id2, hp: Number(hp.toFixed(2)), shield: Number(shield.toFixed(2)) };
+    const s2 = item, id = text(s2.id), hp = finite(s2.hp), shield = finite(s2.shield);
+    if (!id || hp === void 0 || hp < 0 || shield === void 0 || shield < 0) return void 0;
+    return { id, hp: Number(hp.toFixed(2)), shield: Number(shield.toFixed(2)) };
   }).filter((item) => Boolean(item)).slice(0, 12);
   return {
     atMs: Math.round(at),
@@ -61661,38 +53108,38 @@ function projectCombatReplay(lastResolution) {
   if (!lastResolution) return void 0;
   const summary = lastResolution.result.summary;
   if (summary.kind !== "combat") return void 0;
-  const reason = text(summary.reason), duration = finite2(summary.durationMs);
+  const reason = text(summary.reason), duration = finite(summary.durationMs);
   if (!reason || !REASONS.has(reason) || duration === void 0 || duration < 0) return void 0;
   const combatants = (Array.isArray(summary.replayCombatants) ? summary.replayCombatants : []).map((item) => {
     if (!item || typeof item !== "object") return void 0;
-    const row = item, id2 = text(row.id), name = text(row.name), team = row.team === "players" || row.team === "enemies" ? row.team : void 0, maxHp = finite2(row.maxHp), startHp = finite2(row.startHp), startShield = finite2(row.startShield), boss4 = row.boss === true;
-    if (!id2 || !name || !team || maxHp === void 0 || maxHp <= 0 || startHp === void 0 || startHp < 0 || startHp > maxHp || startShield === void 0 || startShield < 0) return void 0;
-    return { id: id2, name, team, maxHp: Number(maxHp.toFixed(2)), startHp: Number(startHp.toFixed(2)), startShield: Number(startShield.toFixed(2)), boss: boss4 };
+    const row = item, id = text(row.id), name = text(row.name), team = row.team === "players" || row.team === "enemies" ? row.team : void 0, maxHp = finite(row.maxHp), startHp = finite(row.startHp), startShield = finite(row.startShield), boss4 = row.boss === true;
+    if (!id || !name || !team || maxHp === void 0 || maxHp <= 0 || startHp === void 0 || startHp < 0 || startHp > maxHp || startShield === void 0 || startShield < 0) return void 0;
+    return { id, name, team, maxHp: Number(maxHp.toFixed(2)), startHp: Number(startHp.toFixed(2)), startShield: Number(startShield.toFixed(2)), boss: boss4 };
   }).filter((item) => Boolean(item)).slice(0, 12);
   const combatantIds = new Set(combatants.map((item) => item.id));
   const statuses = (Array.isArray(summary.replayStatuses) ? summary.replayStatuses : []).map((item) => {
     if (!item || typeof item !== "object") return void 0;
-    const row = item, targetId = text(row.targetId), sourceId = text(row.sourceId), kind = row.kind === "buff" || row.kind === "debuff" || row.kind === "dot" || row.kind === "hot" ? row.kind : void 0, tag = text(row.tag), label = text(row.label), abilityId = text(row.abilityId), starts = finite2(row.startsAtMs), expires = finite2(row.expiresAtMs);
+    const row = item, targetId = text(row.targetId), sourceId = text(row.sourceId), kind = row.kind === "buff" || row.kind === "debuff" || row.kind === "dot" || row.kind === "hot" ? row.kind : void 0, tag = text(row.tag), label = text(row.label), abilityId = text(row.abilityId), starts = finite(row.startsAtMs), expires = finite(row.expiresAtMs);
     if (!targetId || !combatantIds.has(targetId) || !kind || !tag || !label || starts === void 0 || starts < 0 || starts >= duration || expires === void 0 || expires <= starts) return void 0;
     return { targetId, ...sourceId ? { sourceId } : {}, kind, tag, label, ...abilityId ? { abilityId } : {}, startsAtMs: Math.round(starts), expiresAtMs: Math.round(Math.min(expires, duration)) };
   }).filter((item) => Boolean(item)).slice(0, 96);
   const gemStates = (Array.isArray(summary.replayGemStates) ? summary.replayGemStates : []).map((item) => {
     if (!item || typeof item !== "object") return void 0;
-    const row = item, at = finite2(row.atMs);
+    const row = item, at = finite(row.atMs);
     if (at === void 0 || at < 0 || at > duration) return void 0;
     const states = (Array.isArray(row.states) ? row.states : []).map((state) => {
       if (!state || typeof state !== "object") return void 0;
       const value = state, targetId = text(value.targetId), tag = text(value.tag);
       if (!targetId || !combatantIds.has(targetId) || !tag || !VISIBLE_GEM_TAGS.has(tag)) return void 0;
-      const expiries = (Array.isArray(value.expiriesAtMs) ? value.expiriesAtMs : []).map(finite2).filter((expiry) => expiry !== void 0 && expiry > at).map((expiry) => Math.round(Math.min(expiry, duration))).filter((expiry) => expiry > at).slice(0, 8).sort((a, b) => a - b);
+      const expiries = (Array.isArray(value.expiriesAtMs) ? value.expiriesAtMs : []).map(finite).filter((expiry) => expiry !== void 0 && expiry > at).map((expiry) => Math.round(Math.min(expiry, duration))).filter((expiry) => expiry > at).slice(0, 8).sort((a, b) => a - b);
       if (!expiries.length) return void 0;
       return { targetId, tag, expiriesAtMs: expiries };
     }).filter((state) => Boolean(state)).slice(0, 24);
     return { atMs: Math.round(at), states };
   }).filter((item) => Boolean(item)).slice(0, 128).sort((a, b) => a.atMs - b.atMs);
-  const metric = (value, id2) => {
+  const metric = (value, id) => {
     if (!value || typeof value !== "object") return 0;
-    const raw2 = finite2(value[id2]);
+    const raw2 = finite(value[id]);
     return raw2 !== void 0 && raw2 >= 0 ? Number(raw2.toFixed(2)) : 0;
   };
   const contributions = combatants.filter((item) => item.team === "players").slice(0, 4).map((item) => ({ id: item.id, damage: metric(summary.damage, item.id), healing: metric(summary.healing, item.id), damageTaken: metric(summary.damageTaken, item.id), interrupts: Math.round(metric(summary.interrupts, item.id)) }));
@@ -61716,13 +53163,13 @@ function projectedDungeonCombatMarks(visitedNodeKinds) {
 // src/server/coop/qmode-public-projection.ts
 var encounterPreviewCache = /* @__PURE__ */ new Map();
 var bossTelegraphCache = /* @__PURE__ */ new Map();
-var cachedEncounterPreview = (id2) => {
-  if (!encounterPreviewCache.has(id2)) encounterPreviewCache.set(id2, expeditionEncounterPreview(id2));
-  return encounterPreviewCache.get(id2);
+var cachedEncounterPreview = (id) => {
+  if (!encounterPreviewCache.has(id)) encounterPreviewCache.set(id, expeditionEncounterPreview(id));
+  return encounterPreviewCache.get(id);
 };
-var cachedBossTelegraph = (id2) => {
-  if (!bossTelegraphCache.has(id2)) bossTelegraphCache.set(id2, expeditionBossTelegraph(id2));
-  return bossTelegraphCache.get(id2);
+var cachedBossTelegraph = (id) => {
+  if (!bossTelegraphCache.has(id)) bossTelegraphCache.set(id, expeditionBossTelegraph(id));
+  return bossTelegraphCache.get(id);
 };
 function publicCoopRoomOutcome(nodeId, summary) {
   if (!nodeId || !summary) return void 0;
@@ -61742,28 +53189,28 @@ function publicCoopRoomOutcome(nodeId, summary) {
     curseCount: count("curseCount"),
     ...kind === "merchant_purchase" && typeof summary.offerKind === "string" ? { offerKind: summary.offerKind } : {},
     ...typeof summary.artifactId === "string" && isDungeonArtifact(summary.artifactId) ? { artifactName: DUNGEON_ARTIFACTS[summary.artifactId].name } : {},
-    ...typeof summary.boonId === "string" && ROOM_BOON_CHOICES.some((boon2) => boon2.id === summary.boonId) ? { boonName: ROOM_BOON_CHOICES.find((boon2) => boon2.id === summary.boonId).name } : {}
+    ...typeof summary.boonId === "string" && ROOM_BOON_CHOICES.some((boon) => boon.id === summary.boonId) ? { boonName: ROOM_BOON_CHOICES.find((boon) => boon.id === summary.boonId).name } : {}
   };
 }
 function projectQModeRun(run, mode = "qmode", serverSecret) {
   const current = run.graph.nodes.find((node) => node.nodeId === run.currentNodeId);
   if (!current) throw new Error("invalid_qmode_current_node");
   const currentNode = run.graph.nodes.find((node) => node.nodeId === run.currentNodeId);
-  const bossNode = currentNode?.nextNodeIds.map((id2) => run.graph.nodes.find((node) => node.nodeId === id2)).find((node) => node?.kind === "boss");
+  const bossNode = currentNode?.nextNodeIds.map((id) => run.graph.nodes.find((node) => node.nodeId === id)).find((node) => node?.kind === "boss");
   const revealed = [run.graph.entryNodeId, ...run.persistentState.visitedNodeIds, run.currentNodeId];
   const graph2 = coopRouteClientProjection(run.graph, revealed);
   const visible = new Set(graph2.nodes.map((node) => node.nodeId));
   const bossTelegraph = bossNode && visible.has(bossNode.nodeId) ? cachedBossTelegraph(bossNode.contentId) : void 0;
-  const options = run.phase === "awaiting_choice" ? current.nextNodeIds.filter((id2) => visible.has(id2)).map((id2) => graph2.nodes.find((node) => node.nodeId === id2)).filter(Boolean).map((node) => ({ ...node, ...["battle", "elite", "boss"].includes(node.kind) ? { encounterPreview: cachedEncounterPreview(node.contentId) } : {} })) : [];
+  const options = run.phase === "awaiting_choice" ? current.nextNodeIds.filter((id) => visible.has(id)).map((id) => graph2.nodes.find((node) => node.nodeId === id)).filter(Boolean).map((node) => ({ ...node, ...["battle", "elite", "boss"].includes(node.kind) ? { encounterPreview: cachedEncounterPreview(node.contentId) } : {} })) : [];
   const lastRoomOutcome = publicCoopRoomOutcome(run.lastResolution?.nodeId, run.lastResolution?.result.summary);
   const boonOffers = mode === "qmode" && serverSecret ? roomBoonOffers(run, serverSecret) : [];
   const artifactOffers = mode === "qmode" && serverSecret ? roomArtifactOffers(run, serverSecret) : [];
   const runBuild = run.enduranceRouteVersion === 1 ? {
-    boons: ROOM_BOON_CHOICES.filter((choice) => run.persistentState.boons.includes(choice.id)).map((choice) => ({ id: choice.id, name: choice.name, description: choice.description, stacks: run.persistentState.boons.filter((id2) => id2 === choice.id).length })),
-    artifacts: Object.entries(DUNGEON_ARTIFACTS).filter(([id2]) => run.persistentState.artifacts.includes(id2)).map(([id2, definition]) => ({ id: id2, name: definition.name, description: definition.description, stacks: run.persistentState.artifacts.filter((item) => item === id2).length }))
+    boons: ROOM_BOON_CHOICES.filter((choice) => run.persistentState.boons.includes(choice.id)).map((choice) => ({ id: choice.id, name: choice.name, description: choice.description, stacks: run.persistentState.boons.filter((id) => id === choice.id).length })),
+    artifacts: Object.entries(DUNGEON_ARTIFACTS).filter(([id]) => run.persistentState.artifacts.includes(id)).map(([id, definition]) => ({ id, name: definition.name, description: definition.description, stacks: run.persistentState.artifacts.filter((item) => item === id).length }))
   } : void 0;
   const resolvedNode = run.graph.nodes.find((node) => node.nodeId === run.lastResolution?.nodeId);
-  const visitedCombatKinds = run.persistentState.visitedNodeIds.filter((id2) => run.lastResolution?.result.success !== false || id2 !== run.lastResolution?.nodeId).map((id2) => run.graph.nodes.find((node) => node.nodeId === id2)?.kind ?? "other");
+  const visitedCombatKinds = run.persistentState.visitedNodeIds.filter((id) => run.lastResolution?.result.success !== false || id !== run.lastResolution?.nodeId).map((id) => run.graph.nodes.find((node) => node.nodeId === id)?.kind ?? "other");
   const cappedRun = run.enduranceRouteVersion === 1;
   const combatMarksEarned = cappedRun ? projectedDungeonCombatMarks(visitedCombatKinds) : void 0;
   const lastCombatBase = resolvedNode && (resolvedNode.kind === "elite" || resolvedNode.kind === "battle") ? resolvedNode.kind : void 0;
@@ -61861,15 +53308,15 @@ function createQModeNpcAllies({ minimumLevel, minimumCombatPower, syncLevel, con
   if (![minimumLevel, syncLevel, controllerLevel].every((n) => Number.isInteger(n) && n >= 1 && n <= 100)) throw new Error("invalid_npc_level");
   if (controllerLevel < minimumLevel) throw new Error("character_below_tier_level");
   const level = Math.max(minimumLevel, Math.min(syncLevel, controllerLevel));
-  return CLASSES2.map(({ id: id2, className, name }) => {
-    const role2 = deriveRole(id2), ref = ROOTBOUND_ROLE_REFERENCES[role2], kit = launchPlayer(className, level);
+  return CLASSES2.map(({ id, className, name }) => {
+    const role2 = deriveRole(id), ref = ROOTBOUND_ROLE_REFERENCES[role2], kit = launchPlayer(className, level);
     const powerRatio = minimumCombatPower ? Math.max(1, Math.min(2.2, minimumCombatPower / (minimumLevel <= 10 ? 2500 : 6e3))) : 1;
-    const scale = Math.max(0.55, level / ref.level) * 0.9 * Math.pow(powerRatio, 0.52), accountId = `npc:qmode:${id2}`, characterId = accountId;
+    const scale = Math.max(0.55, level / ref.level) * 0.9 * Math.pow(powerRatio, 0.52), accountId = `npc:qmode:${id}`, characterId = accountId;
     const capabilities = role2 === "tank" ? ["threat", "defense"] : role2 === "support" ? ["restore", "mitigate", "utility"] : ["damage"];
     const record = {
       accountId,
       characterId,
-      classId: id2,
+      classId: id,
       loadoutId: "npc-kit",
       revision: 1,
       characterLevel: level,
@@ -61880,7 +53327,7 @@ function createQModeNpcAllies({ minimumLevel, minimumCombatPower, syncLevel, con
       abilities: structuredClone(kit.abilities),
       stats: {
         characterId,
-        classId: id2,
+        classId: id,
         displayName: name,
         bodyPresentation: "male",
         level,
@@ -61910,7 +53357,7 @@ function createQModeNpcAllies({ minimumLevel, minimumCombatPower, syncLevel, con
 function dungeonRewardState(run) {
   const lastNode = run.lastResolution?.nodeId;
   const last = run.graph.nodes.find((node) => node.nodeId === lastNode);
-  const visited = run.persistentState.visitedNodeIds.filter((id2) => id2 !== run.graph.entryNodeId && id2 !== run.graph.bossNodeId).length;
+  const visited = run.persistentState.visitedNodeIds.filter((id) => id !== run.graph.entryNodeId && id !== run.graph.bossNodeId).length;
   const routeProgress = Math.max(0, Math.min(1, visited / Math.max(1, run.graph.preBossNodeCount)));
   let finalBossHpFraction;
   if (last?.kind === "boss" && run.phase === "failed") {
@@ -61947,7 +53394,7 @@ function validateSocialEchoCandidates(value) {
 }
 function validateSelectedSocialEchoCharacterIds(ids2, candidates, hostClassId, hostRole) {
   if (ids2.length > 3 || new Set(ids2).size !== ids2.length) throw new Error("invalid_echo_selection");
-  const selected2 = ids2.map((id2) => candidates.find((row) => row.characterId === id2));
+  const selected2 = ids2.map((id) => candidates.find((row) => row.characterId === id));
   if (selected2.some((row) => !row)) throw new Error("social_echo_unavailable");
   const seenAccounts = /* @__PURE__ */ new Set(), seenRoles = { tank: hostRole === "tank" ? 1 : 0, damage: hostRole === "damage" ? 1 : 0, support: hostRole === "support" ? 1 : 0 };
   const damageClasses = new Set(hostRole === "damage" ? [hostClassId.toUpperCase()] : []);
@@ -62011,7 +53458,7 @@ var projection = (run, version, seed) => ({ ...projectQModeRun(run, "qmode", see
 function settlement(run, version, seed) {
   const mapBaseMarks = frozenRunBaseMarks(run), last = run.lastResolution;
   const node = run.graph.nodes.find((row) => row.nodeId === last.nodeId);
-  const cleared = run.persistentState.visitedNodeIds.filter((id2) => id2 !== run.graph.bossNodeId).length;
+  const cleared = run.persistentState.visitedNodeIds.filter((id) => id !== run.graph.bossNodeId).length;
   const terminal = run.phase === "completed" || run.phase === "failed";
   return { projection: projection(run, version, seed), enhancedMarks: terminal ? marksForRun(mapBaseMarks, run.tier, run.tierScalingVersion === 2 ? dungeonRewardState(run) : { cleared: run.phase === "completed", routeProgress: cleared / run.graph.preBossNodeCount, reachedFinalBoss: node.kind === "boss" }) : null, assistanceMarks: terminal ? Math.max(1, Math.round(mapBaseMarks * 0.1)) : null };
 }
@@ -62078,23 +53525,23 @@ var OnlineQModeRuntime = class {
       }
     }
     const raw2 = await this.services.rpc("eligible_online_coop_echoes_server_v1", { p_actor_account_id: accountId, p_min_level: minimum });
-    const profiles2 = [];
+    const profiles = [];
     for (const echo of raw2) {
       if (echo.record.accountId !== echo.sourceAccountId) continue;
       try {
-        profiles2.push({ profileId: echo.profileId, sourceAccountId: echo.sourceAccountId, publishedAtMs: echo.publishedAtMs, optedIn: true, contentVersion: content, blockedAccountIds: [], snapshot: freeze(echo.record) });
+        profiles.push({ profileId: echo.profileId, sourceAccountId: echo.sourceAccountId, publishedAtMs: echo.publishedAtMs, optedIn: true, contentVersion: content, blockedAccountIds: [], snapshot: freeze(echo.record) });
       } catch {
         continue;
       }
     }
     const preferredProfileIds = publishedSelections;
-    if (preferredProfileIds.some((id3) => !profiles2.some((profile) => profile.profileId === id3))) throw new GameplayError("social_echo_unavailable", 409);
+    if (preferredProfileIds.some((id2) => !profiles.some((profile) => profile.profileId === id2))) throw new GameplayError("social_echo_unavailable", 409);
     const npcSnapshots = createQModeNpcAllies({ minimumLevel: minimum, syncLevel: Math.min(sync, definition.recommendedLevel), controllerLevel: record.characterLevel });
-    const seed = this.services.randomId() + this.services.randomId(), id2 = this.services.randomId();
+    const seed = this.services.randomId() + this.services.randomId(), id = this.services.randomId();
     const domain = new QModeService(new MemoryQModeRunRepository(), seed);
-    const run = domain.create({ requestId: request.requestId, runId: id2, controllerAccountId: accountId, controllerSnapshot: controller, expeditionId: definition.id, tier: request.tier, contentVersion: content, balanceVersion: REGIONAL_DUNGEON_BALANCE_VERSION, nowMs: game.serverNow, profiles: profiles2, npcSnapshots, preferredProfileIds });
+    const run = domain.create({ requestId: request.requestId, runId: id, controllerAccountId: accountId, controllerSnapshot: controller, expeditionId: definition.id, tier: request.tier, contentVersion: content, balanceVersion: REGIONAL_DUNGEON_BALANCE_VERSION, nowMs: game.serverNow, profiles, npcSnapshots, preferredProfileIds });
     const members = [{ memberKind: "human", snapshot: controller, sourceHash: onlineCoopLoadoutHash(record), profileId: null }, ...run.players.slice(1).map((player2) => {
-      const selected2 = profiles2.find((row) => row.snapshot.characterId === player2.id && run.echoSourceAccountIds.includes(row.sourceAccountId));
+      const selected2 = profiles.find((row) => row.snapshot.characterId === player2.id && run.echoSourceAccountIds.includes(row.sourceAccountId));
       if (selected2) {
         const source = raw2.find((row) => row.profileId === selected2.profileId);
         return { memberKind: "echo", snapshot: selected2.snapshot, sourceHash: onlineCoopLoadoutHash(source.record), profileId: selected2.profileId };
@@ -62103,7 +53550,7 @@ var OnlineQModeRuntime = class {
       if (!npc) throw new Error("qmode_npc_missing");
       return { memberKind: "npc", snapshot: npc, sourceHash: npc.snapshotHash, profileId: null };
     })];
-    return this.services.rpc("start_online_qmode_server_v1", { p_account_id: accountId, p_game_version: game.version, p_request_id: request.requestId, p_request_hash: hash, p_run_id: id2, p_private_state: { run, seed }, p_client_projection: projection(run, 1, seed), p_members: members, p_seed_hash: digest(seed) });
+    return this.services.rpc("start_online_qmode_server_v1", { p_account_id: accountId, p_game_version: game.version, p_request_id: request.requestId, p_request_hash: hash, p_run_id: id, p_private_state: { run, seed }, p_client_projection: projection(run, 1, seed), p_members: members, p_seed_hash: digest(seed) });
   }
   async load(accountId, runId) {
     const loaded = await this.services.rpc("load_online_qmode_server_v1", { p_account_id: accountId, p_run_id: runId });
@@ -62191,35 +53638,35 @@ function compatiblePower(a, b, nowMs) {
 }
 function chooseQuickMatchExpedition(demands, eligibleExpeditionIds, role2, nowMs) {
   if (!eligibleExpeditionIds.length) return null;
-  const eligible2 = new Set(eligibleExpeditionIds), rows2 = new Map(demands.filter((row) => eligible2.has(row.expeditionId)).map((row) => [row.expeditionId, row]));
+  const eligible = new Set(eligibleExpeditionIds), rows2 = new Map(demands.filter((row) => eligible.has(row.expeditionId)).map((row) => [row.expeditionId, row]));
   const required = { tank: 1, damage: 2, support: 1 };
   const completeGroups = (row) => Math.min(Math.floor(row.tank / required.tank), Math.floor(row.damage / required.damage), Math.floor(row.support / required.support));
   let best = null;
   for (let order = 0; order < eligibleExpeditionIds.length; order++) {
-    const id2 = eligibleExpeditionIds[order], row = rows2.get(id2) ?? { expeditionId: id2, tank: 0, damage: 0, support: 0 };
+    const id = eligibleExpeditionIds[order], row = rows2.get(id) ?? { expeditionId: id, tank: 0, damage: 0, support: 0 };
     const before = completeGroups(row), after = { ...row, [role2]: row[role2] + 1 }, afterGroups = completeGroups(after);
     const pressure = role2 === "tank" ? Math.max(0, Math.min(Math.floor(row.damage / 2), row.support) - row.tank) : role2 === "support" ? Math.max(0, Math.min(row.tank, Math.floor(row.damage / 2)) - row.support) : Math.max(0, Math.min(row.tank, row.support) * 2 - row.damage);
     const total = row.tank + row.damage + row.support, oldestWait = row.oldestQueuedAtMs === void 0 ? 0 : Math.max(0, Math.min(3600, Math.floor((nowMs - row.oldestQueuedAtMs) / 1e3)));
     const score = (afterGroups - before) * 1e6 + pressure * 25e3 + Math.min(total, 32) * 500 + oldestWait - order * 1e-3;
-    if (!best || score > best.score) best = { id: id2, score };
+    if (!best || score > best.score) best = { id, score };
   }
   return best?.id ?? eligibleExpeditionIds[0] ?? null;
 }
 function chooseBoundedCoopMatch(tickets, nowMs, maxPerRole = 8, requiredTicketIds = [], canMatch = () => true) {
   if (!Number.isInteger(maxPerRole) || maxPerRole < 1 || maxPerRole > 32 || new Set(requiredTicketIds).size !== requiredTicketIds.length || requiredTicketIds.length > 4) throw new Error("invalid_match_bounds");
-  const eligible2 = tickets.filter((ticket) => ticket.status === "queued" && ticket.heartbeatExpiresAtMs > nowMs && ticket.normalizedReadiness >= COOP_ROGUELITE_CONFIG.normalizedReadinessFloor);
+  const eligible = tickets.filter((ticket) => ticket.status === "queued" && ticket.heartbeatExpiresAtMs > nowMs && ticket.normalizedReadiness >= COOP_ROGUELITE_CONFIG.normalizedReadinessFloor);
   const partitions = /* @__PURE__ */ new Map();
-  for (const ticket of eligible2) {
+  for (const ticket of eligible) {
     const key = queuePartition(ticket);
     partitions.set(key, [...partitions.get(key) ?? [], ticket]);
   }
   let best = null;
   for (const [partition, rows2] of partitions) {
     const top = (role2) => rows2.filter((ticket) => ticket.role === role2).sort((a, b) => Number(requiredTicketIds.includes(b.id)) - Number(requiredTicketIds.includes(a.id)) || ticketScore(b, nowMs) - ticketScore(a, nowMs)).slice(0, maxPerRole);
-    const tanks = top("tank"), damage2 = top("damage"), supports = top("support");
-    for (const tank of tanks) for (const support of supports) for (let first = 0; first < damage2.length - 1; first++) for (let second = first + 1; second < damage2.length; second++) {
-      const set = [tank, damage2[first], damage2[second], support];
-      if (requiredTicketIds.some((id2) => !set.some((ticket) => ticket.id === id2))) continue;
+    const tanks = top("tank"), damage = top("damage"), supports = top("support");
+    for (const tank of tanks) for (const support of supports) for (let first = 0; first < damage.length - 1; first++) for (let second = first + 1; second < damage.length; second++) {
+      const set = [tank, damage[first], damage[second], support];
+      if (requiredTicketIds.some((id) => !set.some((ticket) => ticket.id === id))) continue;
       if (!canMatch(set) || set.some((ticket, index) => set.slice(index + 1).some((other) => !compatiblePower(ticket, other, nowMs)))) continue;
       if (new Set(set.map((ticket) => ticket.accountId)).size !== 4 || new Set(set.map((ticket) => ticket.characterId)).size !== 4) continue;
       if (!hasExactCoopRoles(set.map((ticket) => ticket.role))) continue;
@@ -62245,7 +53692,7 @@ var OnlineLiveReady = class {
     const candidate = chooseBoundedCoopMatch(pool.tickets.filter((ticket) => {
       const def = EXPEDITIONS[ticket.expeditionId];
       return !!def && publishedRegularDungeon(def);
-    }), pool.serverNow, 8, pool.requiredTicketIds, (roster) => !(pool.blockedPairs ?? []).some((pair2) => roster.some((row) => row.accountId === pair2.blocker) && roster.some((row) => row.accountId === pair2.blocked)));
+    }), pool.serverNow, 8, pool.requiredTicketIds, (roster) => !(pool.blockedPairs ?? []).some((pair) => roster.some((row) => row.accountId === pair.blocker) && roster.some((row) => row.accountId === pair.blocked)));
     if (!candidate) return;
     try {
       await this.services.rpc("open_online_live_ready_server_v1", { p_account_id: accountId, p_ticket_ids: candidate.ticketIds, p_check_id: this.services.randomId(), p_refill_id: pool.refillId });
@@ -62366,13 +53813,13 @@ var OnlineLiveQueue = class {
     }
     const record = deriveOnlineCoopLoadout(accountId, game.state, game.version), { readiness } = assessOnlineCoopLoadout(record);
     if (!readiness.ready) throw new GameplayError("role_not_ready");
-    const eligible2 = Object.values(EXPEDITIONS).filter((definition2) => publishedRegularDungeon(definition2) && !regularDungeonEntryError(definition2, game.state, record.characterLevel, record.combatPower) && highestEligibleRegularDungeonTier(definition2, record.characterLevel, record.combatPower) !== void 0).sort((a, b) => b.minLevel - a.minLevel || a.id.localeCompare(b.id));
-    if (!eligible2.length) {
+    const eligible = Object.values(EXPEDITIONS).filter((definition2) => publishedRegularDungeon(definition2) && !regularDungeonEntryError(definition2, game.state, record.characterLevel, record.combatPower) && highestEligibleRegularDungeonTier(definition2, record.characterLevel, record.combatPower) !== void 0).sort((a, b) => b.minLevel - a.minLevel || a.id.localeCompare(b.id));
+    if (!eligible.length) {
       const hasDungeonLevel = Object.values(EXPEDITIONS).some((definition2) => publishedRegularDungeon(definition2) && record.characterLevel >= regularDungeonTierRequiredLevel(definition2, 1));
       throw new GameplayError(hasDungeonLevel ? "dungeon_power_requirement" : "dungeon_level_requirement");
     }
     const demand = await this.services.rpc("online_live_quick_match_demand_server_v1", { p_account_id: accountId });
-    const dungeonId = chooseQuickMatchExpedition(demand.demands, eligible2.map((definition2) => definition2.id), readiness.role, demand.serverNow);
+    const dungeonId = chooseQuickMatchExpedition(demand.demands, eligible.map((definition2) => definition2.id), readiness.role, demand.serverNow);
     const definition = dungeonId ? EXPEDITIONS[dungeonId] : void 0;
     if (!definition) throw new GameplayError("dungeon_unavailable");
     const autoTier = regularDungeonReadyTier(definition, record.characterLevel, readiness.normalizedScore, record.combatPower);
@@ -62450,7 +53897,7 @@ var OnlineLiveRuntime = class {
     if (run.phase !== "awaiting_choice") return void 0;
     const current = run.graph.nodes.find((node) => node.nodeId === run.currentNodeId);
     if (!current || current.nextNodeIds.length < 2) return void 0;
-    return this.services.rpc("ensure_online_live_decision_server_v1", { p_run_id: run.id, p_account_id: accountId, p_revision: loaded.stateVersion, p_option_ids: current.nextNodeIds, p_fallback_option_id: current.nextNodeIds.find((id2) => run.graph.nodes.find((node) => node.nodeId === id2)?.kind === "boss") ?? current.nextNodeIds[0], p_opened_at_ms: loaded.serverNow });
+    return this.services.rpc("ensure_online_live_decision_server_v1", { p_run_id: run.id, p_account_id: accountId, p_revision: loaded.stateVersion, p_option_ids: current.nextNodeIds, p_fallback_option_id: current.nextNodeIds.find((id) => run.graph.nodes.find((node) => node.nodeId === id)?.kind === "boss") ?? current.nextNodeIds[0], p_opened_at_ms: loaded.serverNow });
   }
   decorate(value, decision) {
     if (!decision || !value || typeof value !== "object") return value;
@@ -62476,8 +53923,8 @@ var OnlineLiveRuntime = class {
       constructor(run2) {
         this.run = structuredClone(run2);
       }
-      get(id2) {
-        return this.run.id === id2 ? structuredClone(this.run) : void 0;
+      get(id) {
+        return this.run.id === id ? structuredClone(this.run) : void 0;
       }
       getByRequest() {
         return void 0;
@@ -62500,11 +53947,11 @@ var OnlineLiveRuntime = class {
     const definition = EXPEDITIONS[source.dungeonId];
     if (!definition || !publishedRegularDungeon(definition)) throw new GameplayError("dungeon_unavailable");
     if (source.frozenRoster.some((snapshot) => (snapshot.characterLevel ?? snapshot.normalized.before.level) < regularDungeonTierRequiredLevel(definition, source.tier) || !Number.isFinite(snapshot.combatPower) || snapshot.combatPower < regularDungeonTierRequiredPower(definition, source.tier))) throw new GameplayError("dungeon_power_requirement");
-    const id2 = this.services.randomId(), seed = this.services.randomId() + this.services.randomId();
+    const id = this.services.randomId(), seed = this.services.randomId() + this.services.randomId();
     const domain = new QModeService(new class {
       run;
-      get(id3) {
-        return this.run?.id === id3 ? structuredClone(this.run) : void 0;
+      get(id2) {
+        return this.run?.id === id2 ? structuredClone(this.run) : void 0;
       }
       getByRequest() {
         return void 0;
@@ -62513,9 +53960,9 @@ var OnlineLiveRuntime = class {
         this.run = structuredClone(run2);
       }
     }(), seed);
-    const run = domain.createLive({ requestId: `live-${checkId}`, runId: id2, controllerAccountId: source.frozenRoster[0].accountId, expeditionId: source.dungeonId, tier: source.tier, contentVersion: ONLINE_COOP_BALANCE_VERSION, balanceVersion: REGIONAL_DUNGEON_BALANCE_VERSION, snapshots: source.frozenRoster });
+    const run = domain.createLive({ requestId: `live-${checkId}`, runId: id, controllerAccountId: source.frozenRoster[0].accountId, expeditionId: source.dungeonId, tier: source.tier, contentVersion: ONLINE_COOP_BALANCE_VERSION, balanceVersion: REGIONAL_DUNGEON_BALANCE_VERSION, snapshots: source.frozenRoster });
     const members = source.frozenRoster.map((snapshot) => ({ snapshot, sourceHash: onlineCoopLoadoutHash({ accountId: snapshot.accountId, characterId: snapshot.characterId, classId: snapshot.classId, loadoutId: snapshot.loadoutId, revision: snapshot.revision, characterLevel: snapshot.normalized.before.level, dungeonUnlocked: true, legalEquipment: true, stats: snapshot.normalized.snapshot, abilities: snapshot.normalized.abilities, capabilities: [] }), profileId: null }));
-    const result = await this.services.rpc("start_online_live_server_v1", { p_account_id: accountId, p_check_id: checkId, p_run_id: id2, p_seed_hash: digest2(seed), p_private_state: { run, seed }, p_client_projection: projection2(run, 1), p_members: members });
+    const result = await this.services.rpc("start_online_live_server_v1", { p_account_id: accountId, p_check_id: checkId, p_run_id: id, p_seed_hash: digest2(seed), p_private_state: { run, seed }, p_client_projection: projection2(run, 1), p_members: members });
     return result.runId;
   }
   async load(accountId, runId) {
@@ -62713,23 +54160,23 @@ init_progression();
 import { createHash as createHash8 } from "node:crypto";
 
 // src/server/expeditions/event-boss-mechanics.ts
-var clamp6 = (value, min, max) => Math.max(min, Math.min(max, value));
-var phase = (id2, hpPct2, name, damageType, damageCoeff, debuffTag, debuffValue) => ({
-  id: `${id2}_${name.replace(/[^A-Z0-9]+/gi, "_").toUpperCase()}`,
+var clamp5 = (value, min, max) => Math.max(min, Math.min(max, value));
+var phase = (id, hpPct2, name, damageType, damageCoeff, debuffTag, debuffValue) => ({
+  id: `${id}_${name.replace(/[^A-Z0-9]+/gi, "_").toUpperCase()}`,
   name,
   hpPct: hpPct2,
   target: "all_enemies",
   effects: [{ kind: "damage", coeff: damageCoeff, damageType }, ...debuffTag ? [{ kind: "debuff", tag: debuffTag, value: debuffValue ?? 0, durationMs: 6500 }] : []]
 });
-var selfBuffPhase = (id2, hpPct2, index) => ({
-  id: `${id2}_FERAL_REGROWTH_${index + 1}`,
+var selfBuffPhase = (id, hpPct2, index) => ({
+  id: `${id}_FERAL_REGROWTH_${index + 1}`,
   name: `Feral Regrowth ${index + 1}`,
   hpPct: hpPct2,
   target: "self",
   effects: [{ kind: "buff", tag: "damage_done", value: 0.05, durationMs: 1e4 }, { kind: "buff", tag: "crit", value: 0.04, durationMs: 1e4 }]
 });
-var ability2 = (id2, name, damageType, coeff, cooldownMs, castTimeMs) => ({
-  id: id2,
+var ability2 = (id, name, damageType, coeff, cooldownMs, castTimeMs) => ({
+  id,
   name,
   cooldownMs,
   castTimeMs,
@@ -62739,7 +54186,7 @@ var ability2 = (id2, name, damageType, coeff, cooldownMs, castTimeMs) => ({
   effects: [{ kind: "damage", coeff, damageType }]
 });
 function eventBossMechanicProfile(input) {
-  const count = clamp6(Math.trunc(input.objectiveCount), 0, input.objectiveMax), missing = Math.max(0, input.objectiveMax - count);
+  const count = clamp5(Math.trunc(input.objectiveCount), 0, input.objectiveMax), missing = Math.max(0, input.objectiveMax - count);
   switch (input.eventId) {
     case "EVENT_TURNING_CHRONICLE_VAULT": {
       const thresholds = [0.78, 0.55, 0.32], extra = thresholds.slice(0, missing).map((hp, index) => phase("EVENT_TURNING_BOSS", hp, `Chronicle Fracture ${index + 1}`, "arcane", 0.34, "damage_taken", 0.04));
@@ -62780,7 +54227,7 @@ function eventBossMechanicProfile(input) {
     }
     case "EVENT_FROSTFALL_AURORA_HOLLOW": {
       const thresholds = [0.8, 0.55, 0.3], extra = thresholds.slice(0, missing).map((hp, index) => phase("EVENT_FROSTFALL_BOSS", hp, `Deep Freeze ${index + 1}`, "ice", 0.3, "damage_done", -0.04));
-      const nova = "EVENT_FROSTFALL_BOSS_NOVA", novaMultiplier = clamp6(1 - count * 0.08, 0.7, 1), absoluteZero = count === 0 && input.mechanicStatus === "critical" ? [ability2("EVENT_FROSTFALL_BOSS_ABSOLUTE_ZERO", "Absolute Zero", "ice", 0.72, 17e3, 1800)] : [];
+      const nova = "EVENT_FROSTFALL_BOSS_NOVA", novaMultiplier = clamp5(1 - count * 0.08, 0.7, 1), absoluteZero = count === 0 && input.mechanicStatus === "critical" ? [ability2("EVENT_FROSTFALL_BOSS_ABSOLUTE_ZERO", "Absolute Zero", "ice", 0.72, 17e3, 1800)] : [];
       return { profileId: `frostfall-hearths-${count}-${input.mechanicStatus}`, label: "Deep Freeze", summary: missing ? `${missing} unlit hearth${missing === 1 ? "" : "s"} allow extra Deep Freeze phases. Lit hearths reduce Aurora Shatter by ${Math.round((1 - novaMultiplier) * 100)}%${absoluteZero.length ? "; critical Warmth also enables Absolute Zero." : "."}` : "All Festival Hearths are lit: no extra Deep Freeze phases and Aurora Shatter is reduced by 24%.", tone: missing >= 2 || absoluteZero.length ? "danger" : missing === 1 ? "mixed" : "benefit", tuning: { profileId: `frostfall-hearths-${count}`, addPhases: extra, addAbilities: absoluteZero, abilityDamageMultipliers: { [nova]: novaMultiplier } } };
     }
     default:
@@ -62861,27 +54308,27 @@ function generateFrostfallEnduranceGraph(def, runId, secret) {
 var MemoryEventRunRepository = class {
   runs = /* @__PURE__ */ new Map();
   requests = /* @__PURE__ */ new Map();
-  get(id2) {
-    const run = this.runs.get(id2);
+  get(id) {
+    const run = this.runs.get(id);
     return run ? structuredClone(run) : void 0;
   }
   getByRequest(accountId, requestId) {
-    const id2 = this.requests.get(`${accountId}:${requestId}`);
-    return id2 ? this.get(id2) : void 0;
+    const id = this.requests.get(`${accountId}:${requestId}`);
+    return id ? this.get(id) : void 0;
   }
   save(run) {
     this.runs.set(run.id, structuredClone(run));
     this.requests.set(`${run.accountIds[0]}:${run.requestId}`, run.id);
   }
 };
-var clamp7 = (value, min, max) => Math.max(min, Math.min(max, value));
+var clamp6 = (value, min, max) => Math.max(min, Math.min(max, value));
 var definitionFor = (eventId) => {
   const definition = EVENT_EXPEDITIONS.find((item) => item.id === eventId);
   if (!definition) throw new Error("unknown_event_expedition");
   return definition;
 };
 function eventMechanicProjection(run) {
-  const definition = definitionFor(run.eventId), config = definition.mechanic, value = clamp7(run.mechanic?.value ?? config.startValue, 0, config.maxValue);
+  const definition = definitionFor(run.eventId), config = definition.mechanic, value = clamp6(run.mechanic?.value ?? config.startValue, 0, config.maxValue);
   const status = value <= config.lowThreshold ? "critical" : value >= config.highThreshold ? "strong" : "steady";
   const bossAttackMultiplier = status === "critical" ? config.lowBossAttackMultiplier : status === "strong" ? config.highBossAttackMultiplier : 1;
   const rewardBonus = status === "strong" ? config.highRewardBonus : 0;
@@ -62890,21 +54337,21 @@ function eventMechanicProjection(run) {
   return { id: config.id, label: config.label, description: config.description, value, maxValue: config.maxValue, lowThreshold: config.lowThreshold, highThreshold: config.highThreshold, status, bossAttackMultiplier, rewardBonus, bossEffect };
 }
 function eventObjectiveProjection(run) {
-  const definition = definitionFor(run.eventId), config = definition.objective, count = clamp7(run.objective?.count ?? config.startCount, 0, config.maxCount);
+  const definition = definitionFor(run.eventId), config = definition.objective, count = clamp6(run.objective?.count ?? config.startCount, 0, config.maxCount);
   const completed = count >= config.maxCount;
   let bossAttackMultiplier = 1, bossHpMultiplier = 1, bossDefenseMultiplier = 1, rewardBonus = 0, preBossHealPct = 0, effectText = "";
   const points = count;
   switch (config.effect) {
     case "boss_attack_down":
-      bossAttackMultiplier = clamp7(1 - points * config.perPoint, 0.5, 1);
+      bossAttackMultiplier = clamp6(1 - points * config.perPoint, 0.5, 1);
       effectText = `Boss attack -${Math.round((1 - bossAttackMultiplier) * 100)}% from ${count}/${config.maxCount} ${config.label.toLowerCase()}.`;
       break;
     case "boss_hp_down":
-      bossHpMultiplier = clamp7(1 - points * config.perPoint, 0.5, 1);
+      bossHpMultiplier = clamp6(1 - points * config.perPoint, 0.5, 1);
       effectText = `Boss maximum health -${Math.round((1 - bossHpMultiplier) * 100)}% from ${count}/${config.maxCount} ${config.label.toLowerCase()}.`;
       break;
     case "boss_defense_down":
-      bossDefenseMultiplier = clamp7(1 - points * config.perPoint, 0.5, 1);
+      bossDefenseMultiplier = clamp6(1 - points * config.perPoint, 0.5, 1);
       effectText = `Boss defense -${Math.round((1 - bossDefenseMultiplier) * 100)}% from ${count}/${config.maxCount} ${config.label.toLowerCase()}.`;
       break;
     case "reward_bonus":
@@ -62912,7 +54359,7 @@ function eventObjectiveProjection(run) {
       effectText = `+${rewardBonus} event currency if the run clears with ${count}/${config.maxCount} ${config.label.toLowerCase()}.`;
       break;
     case "preboss_heal":
-      preBossHealPct = clamp7(points * config.perPoint, 0, 0.75);
+      preBossHealPct = clamp6(points * config.perPoint, 0, 0.75);
       effectText = `Surviving party members recover ${Math.round(preBossHealPct * 100)}% max health before the final boss.`;
       break;
   }
@@ -62922,7 +54369,7 @@ function eventSyncLevel(definition, players) {
   const range = definition.levelScaling;
   if (!range) return void 0;
   const average = Math.round(players.reduce((sum, player2) => sum + player2.level, 0) / Math.max(1, players.length));
-  return clamp7(average, range.minLevel, range.maxLevel);
+  return clamp6(average, range.minLevel, range.maxLevel);
 }
 var displayId = (value) => value.replace(/^EVENT_[A-Z]+_BOSS_/, "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
 function eventBossMechanicProjection(run) {
@@ -62956,7 +54403,7 @@ function effectiveEventNode(run, node) {
         next.reactionLabel = "Chronicle Seals stabilized this route";
       } else if (mechanic.status === "critical" && battleLike) {
         next.kind = "elite";
-        next.risk = clamp7(next.risk + 0.12, 0.75, 1.4);
+        next.risk = clamp6(next.risk + 0.12, 0.75, 1.4);
         next.mechanicDelta = (next.mechanicDelta ?? 0) - 2;
         next.encounterAttackMultiplier = 1.08;
         prefix("Temporal Fracture");
@@ -62971,19 +54418,19 @@ function effectiveEventNode(run, node) {
         next.reactionLabel = "Restored vows opened a safe refuge";
       } else if (mechanic.status === "critical" && node.kind === "risk") {
         next.mechanicDelta = (next.mechanicDelta ?? 0) - 4;
-        next.risk = clamp7(next.risk + 0.08, 0.75, 1.4);
+        next.risk = clamp6(next.risk + 0.08, 0.75, 1.4);
         prefix("Fractured Vow");
       }
       break;
     case "EVENT_BLOOMWAKE_THORNHEART_GROVE":
       if (objective.count >= 2 && node.kind === "risk") {
         next.mechanicDelta = Math.min(-1, (next.mechanicDelta ?? 0) + 5);
-        next.risk = clamp7(next.risk - 0.08, 0.75, 1.4);
+        next.risk = clamp6(next.risk - 0.08, 0.75, 1.4);
         prefix("Heartroot-Guided");
       }
       if (mechanic.status === "critical" && battleLike) {
         next.kind = "elite";
-        next.risk = clamp7(next.risk + 0.1, 0.75, 1.4);
+        next.risk = clamp6(next.risk + 0.1, 0.75, 1.4);
         next.encounterAttackMultiplier = 1.08;
         prefix("Feral Bloom");
       }
@@ -63007,12 +54454,12 @@ function effectiveEventNode(run, node) {
       if (objective.count >= 2 && node.kind === "risk") {
         const delta = next.mechanicDelta ?? 0;
         next.mechanicDelta = delta < 0 ? Math.ceil(delta / 2) : delta;
-        next.risk = clamp7(next.risk - 0.08, 0.75, 1.4);
+        next.risk = clamp6(next.risk - 0.08, 0.75, 1.4);
         prefix("Anchored Route");
       }
       if (mechanic.status === "critical" && battleLike) {
         next.kind = "elite";
-        next.risk = clamp7(next.risk + 0.12, 0.75, 1.4);
+        next.risk = clamp6(next.risk + 0.12, 0.75, 1.4);
         next.encounterAttackMultiplier = 1.1;
         prefix("Rift Surge");
       }
@@ -63024,7 +54471,7 @@ function effectiveEventNode(run, node) {
       }
       if (mechanic.status === "critical" && battleLike) {
         next.kind = "elite";
-        next.risk = clamp7(next.risk + 0.12, 0.75, 1.4);
+        next.risk = clamp6(next.risk + 0.12, 0.75, 1.4);
         next.encounterAttackMultiplier = 1.1;
         prefix("Blackout Assault");
       }
@@ -63038,7 +54485,7 @@ function effectiveEventNode(run, node) {
       }
       if (objective.count === 0 && node.kind === "risk") {
         next.mechanicDelta = (next.mechanicDelta ?? 0) - 3;
-        next.risk = clamp7(next.risk + 0.08, 0.75, 1.4);
+        next.risk = clamp6(next.risk + 0.08, 0.75, 1.4);
         prefix("Empty-Wagon Gamble");
       }
       break;
@@ -63049,7 +54496,7 @@ function effectiveEventNode(run, node) {
       }
       if (mechanic.status === "critical" && battleLike) {
         next.kind = "elite";
-        next.risk = clamp7(next.risk + 0.1, 0.75, 1.4);
+        next.risk = clamp6(next.risk + 0.1, 0.75, 1.4);
         next.encounterAttackMultiplier = 1.08;
         prefix("Deep Freeze");
       }
@@ -63057,13 +54504,13 @@ function effectiveEventNode(run, node) {
   }
   return next;
 }
-function healBeforeBoss(state, players, pct2) {
-  if (pct2 <= 0) return state;
+function healBeforeBoss(state, players, pct) {
+  if (pct <= 0) return state;
   const actors = { ...state.actors };
   for (const player2 of players) {
     const current = actors[player2.id];
     if (!current || current.downed || current.hp <= 0) continue;
-    actors[player2.id] = { ...current, hp: Math.min(player2.stats.maxHp, current.hp + player2.stats.maxHp * pct2) };
+    actors[player2.id] = { ...current, hp: Math.min(player2.stats.maxHp, current.hp + player2.stats.maxHp * pct) };
   }
   return { ...state, actors };
 }
@@ -63149,11 +54596,11 @@ var EventExpeditionService = class {
       const definition = definitionFor(run.eventId);
       if (selected2.mechanicDelta) {
         const currentValue = run.mechanic?.value ?? definition.mechanic.startValue;
-        run.mechanic = { id: definition.mechanic.id, value: clamp7(currentValue + selected2.mechanicDelta, 0, definition.mechanic.maxValue) };
+        run.mechanic = { id: definition.mechanic.id, value: clamp6(currentValue + selected2.mechanicDelta, 0, definition.mechanic.maxValue) };
       }
       if (selected2.objectiveDelta) {
         const currentCount = run.objective?.count ?? definition.objective.startCount;
-        run.objective = { id: definition.objective.id, count: clamp7(currentCount + selected2.objectiveDelta, 0, definition.objective.maxCount) };
+        run.objective = { id: definition.objective.id, count: clamp6(currentCount + selected2.objectiveDelta, 0, definition.objective.maxCount) };
       }
     }
     if (!result.success) run.phase = "failed";
@@ -63199,7 +54646,7 @@ function projectOnlineEventRun(run, version, liveEventId, serverNow = Date.now()
   const definition = EVENT_EXPEDITIONS.find((item) => item.id === run.eventId);
   if (!definition) throw new GameplayError("unknown_event_expedition");
   const current = run.graph.nodes.find((node) => node.nodeId === run.currentNodeId);
-  const options = run.phase === "awaiting_choice" && current ? current.nextNodeIds.map((id2) => run.graph.nodes.find((node) => node.nodeId === id2)).filter((node) => Boolean(node)).map((node) => effectiveEventNode(run, node)).map((node) => ({ nodeId: node.nodeId, kind: node.kind, risk: node.risk, rewardTag: node.rewardTag, title: node.title, mechanicDelta: node.mechanicDelta ?? 0, objectiveDelta: node.objectiveDelta ?? 0, reactionLabel: node.reactionLabel, ...["battle", "elite", "boss"].includes(node.kind) ? { encounterPreview: expeditionEncounterPreview(node.contentId, run.syncLevel) } : {} })) : [];
+  const options = run.phase === "awaiting_choice" && current ? current.nextNodeIds.map((id) => run.graph.nodes.find((node) => node.nodeId === id)).filter((node) => Boolean(node)).map((node) => effectiveEventNode(run, node)).map((node) => ({ nodeId: node.nodeId, kind: node.kind, risk: node.risk, rewardTag: node.rewardTag, title: node.title, mechanicDelta: node.mechanicDelta ?? 0, objectiveDelta: node.objectiveDelta ?? 0, reactionLabel: node.reactionLabel, ...["battle", "elite", "boss"].includes(node.kind) ? { encounterPreview: expeditionEncounterPreview(node.contentId, run.syncLevel) } : {} })) : [];
   const mechanic = eventMechanicProjection(run), objective = eventObjectiveProjection(run), bossProfile = eventBossMechanicProjection(run);
   const bossMechanic = bossProfile ? { profileId: bossProfile.profileId, label: bossProfile.label, summary: bossProfile.summary, tone: bossProfile.tone, telegraph: bossProfile.telegraph } : void 0;
   const wasBossExit = run.graph.nodes.some((node) => node.nodeId === run.lastResolution?.nodeId && node.kind === "boss");
@@ -63207,12 +54654,12 @@ function projectOnlineEventRun(run, version, liveEventId, serverNow = Date.now()
   const list = (value) => Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
   const phaseLabels = new Map(bossProfile?.telegraph.phases.map((item) => [item.id, item.label]) ?? []);
   const abilityLabels = new Map(bossProfile?.telegraph.castAbilities.map((item) => [item.id, item.label]) ?? []);
-  const fallback = (id2) => id2.replace(/^EVENT_[A-Z]+_BOSS_/, "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+  const fallback = (id) => id.replace(/^EVENT_[A-Z]+_BOSS_/, "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
   const bossRecap = summary ? {
     durationMs: typeof summary.durationMs === "number" ? summary.durationMs : 0,
     downs: Array.isArray(summary.downs) ? summary.downs.filter((item) => typeof item === "string").length : 0,
-    phasesTriggered: list(summary.bossPhaseIds).map((id2) => phaseLabels.get(id2) ?? fallback(id2)),
-    abilitiesCast: list(summary.bossCastAbilityIds).map((id2) => abilityLabels.get(id2) ?? fallback(id2))
+    phasesTriggered: list(summary.bossPhaseIds).map((id) => phaseLabels.get(id) ?? fallback(id)),
+    abilitiesCast: list(summary.bossCastAbilityIds).map((id) => abilityLabels.get(id) ?? fallback(id))
   } : void 0;
   return {
     runId: run.id,
@@ -63286,17 +54733,17 @@ var OnlineEventExpeditionRuntime = class {
     const freeze = (source, syncLevel = definition.minLevel) => resolveAndFreezeLoadout({ accountId: source.accountId, characterId: source.characterId, loadoutId: source.loadoutId, expectedRevision: source.revision, minLevel: gateLevel, syncLevel, repository: { getOwnedLoadout: () => source } });
     const controllerForRole = freeze(record, isFrostfallEventExpedition(definition.id) ? requiredLevel : definition.minLevel);
     const raw2 = await this.services.rpc("eligible_online_coop_echoes_server_v1", { p_actor_account_id: accountId, p_min_level: gateLevel });
-    const profiles2 = [];
+    const profiles = [];
     for (const echo of raw2) {
       if (echo.record.accountId !== echo.sourceAccountId) continue;
       try {
-        profiles2.push({ profileId: echo.profileId, sourceAccountId: echo.sourceAccountId, publishedAtMs: echo.publishedAtMs, optedIn: true, contentVersion: ONLINE_COOP_BALANCE_VERSION, blockedAccountIds: [], snapshot: freeze(echo.record) });
+        profiles.push({ profileId: echo.profileId, sourceAccountId: echo.sourceAccountId, publishedAtMs: echo.publishedAtMs, optedIn: true, contentVersion: ONLINE_COOP_BALANCE_VERSION, blockedAccountIds: [], snapshot: freeze(echo.record) });
       } catch {
         continue;
       }
     }
     const seed = this.services.randomId() + this.services.randomId();
-    const recruitment = { serverSecret: seed, requestId: request.requestId, controllerAccountId: accountId, controllerRole: controllerForRole.readiness.role, controllerClassId: controllerForRole.classId, contentVersion: ONLINE_COOP_BALANCE_VERSION, nowMs: game.serverNow, profiles: profiles2 };
+    const recruitment = { serverSecret: seed, requestId: request.requestId, controllerAccountId: accountId, controllerRole: controllerForRole.readiness.role, controllerClassId: controllerForRole.classId, contentVersion: ONLINE_COOP_BALANCE_VERSION, nowMs: game.serverNow, profiles };
     const allies = frostfall2 ? recruitQModeAllies({ ...recruitment, npcSnapshots: createQModeNpcAllies({ minimumLevel: requiredLevel, syncLevel: requiredLevel, controllerLevel: record.characterLevel }) }) : recruitEligibleEchoes(recruitment).map((echo) => ({ kind: "echo", snapshot: echo.snapshot, echo }));
     const sourceFor = (ally) => raw2.find((item) => item.profileId === ally.echo?.profileId);
     const selectedSources = allies.flatMap((ally) => {
@@ -63375,7 +54822,7 @@ function rejectClientAuthority(row) {
   for (const key of ["role", "stats", "statSnapshot", "loadoutSnapshot", "normalizedReadiness"]) if (key in row) throw new Error(`client_${key}_forbidden`);
 }
 function parsePreferredEchoCharacterIds(value, mode) {
-  if (mode !== "qmode" || !Array.isArray(value) || value.length > 3 || new Set(value).size !== value.length || value.some((id2) => typeof id2 !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id2))) throw new Error("invalid_echo_selection");
+  if (mode !== "qmode" || !Array.isArray(value) || value.length > 3 || new Set(value).size !== value.length || value.some((id) => typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))) throw new Error("invalid_echo_selection");
   return value;
 }
 function parseCoopRunRequest(value, mode) {
@@ -63492,12 +54939,12 @@ function coopHandler(services) {
         if (Object.keys(row).some((key) => !["requestId", "dungeonId", "note"].includes(key)) || typeof row.requestId !== "string" || typeof row.dungeonId !== "string" || row.note !== void 0 && typeof row.note !== "string") throw new GameplayError("invalid_request");
         return json2(await lfg.publish(accountId, { requestId: row.requestId, dungeonId: row.dungeonId, note: row.note }));
       }
-      const ready2 = path.match(new RegExp("/coop/ready/(" + uuid + ")$"));
-      if (ready2) {
+      const ready = path.match(new RegExp("/coop/ready/(" + uuid + ")$"));
+      if (ready) {
         const service = new OnlineLiveReady(services);
         if (request.method === "GET") {
-          const state2 = await service.load(accountId, ready2[1]);
-          if (state2.status === "committed" && !state2.runId) state2.runId = await liveRuntime.startFromReady(accountId, ready2[1]);
+          const state2 = await service.load(accountId, ready[1]);
+          if (state2.status === "committed" && !state2.runId) state2.runId = await liveRuntime.startFromReady(accountId, ready[1]);
           return json2(state2);
         }
         if (request.method !== "POST") return json2({ error: "method_not_allowed" }, 405);
@@ -63512,8 +54959,8 @@ function coopHandler(services) {
         if (!body2 || typeof body2 !== "object" || Array.isArray(body2) || Object.keys(body2).some((key) => !["requestId", "rosterRevision", "accept"].includes(key))) throw new GameplayError("invalid_request");
         const command = parseCoopReadyCommand(body2);
         if (!/^[a-zA-Z0-9_-]{8,128}$/.test(command.requestId)) throw new GameplayError("invalid_request");
-        const state = await service.respond(accountId, ready2[1], command);
-        if (state.status === "committed" && !state.runId) state.runId = await liveRuntime.startFromReady(accountId, ready2[1]);
+        const state = await service.respond(accountId, ready[1], command);
+        if (state.status === "committed" && !state.runId) state.runId = await liveRuntime.startFromReady(accountId, ready[1]);
         return json2(state);
       }
       const queueRoot = path.endsWith("/coop/queue"), quickQueue = path.endsWith("/coop/quick-queue"), queueCommand = path.match(new RegExp("/coop/queue/(" + uuid + ")/(heartbeat|cancel)$"));
@@ -63529,8 +54976,8 @@ function coopHandler(services) {
           throw new GameplayError("invalid_json");
         }
         if (!body2 || typeof body2 !== "object" || Array.isArray(body2)) throw new GameplayError("invalid_request");
-        const row = body2, allowed4 = quickQueue ? ["requestId", "characterId", "loadoutId", "loadoutRevision"] : queueRoot ? ["requestId", "dungeonId", "tier", "characterId", "loadoutId", "loadoutRevision"] : ["requestId"];
-        if (Object.keys(row).some((key) => !allowed4.includes(key)) || typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId)) throw new GameplayError("invalid_request");
+        const row = body2, allowed3 = quickQueue ? ["requestId", "characterId", "loadoutId", "loadoutRevision"] : queueRoot ? ["requestId", "dungeonId", "tier", "characterId", "loadoutId", "loadoutRevision"] : ["requestId"];
+        if (Object.keys(row).some((key) => !allowed3.includes(key)) || typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId)) throw new GameplayError("invalid_request");
         if (quickQueue) {
           if (typeof row.characterId !== "string" || typeof row.loadoutId !== "string" || typeof row.loadoutRevision !== "number" || !Number.isInteger(row.loadoutRevision)) throw new GameplayError("invalid_request");
           return json2(await queue.quickJoin(accountId, { requestId: row.requestId, characterId: row.characterId, loadoutId: row.loadoutId, loadoutRevision: row.loadoutRevision }));
@@ -63553,8 +55000,8 @@ function coopHandler(services) {
         }
         if (!body2 || typeof body2 !== "object" || Array.isArray(body2)) throw new GameplayError("invalid_request");
         const row = body2;
-        const allowed4 = eventStart ? ["requestId", "eventExpeditionId", "tier", "characterId", "loadoutId", "loadoutRevision", "prelaunchPractice"] : eventRun?.[2] === "choose" ? ["requestId", "decisionId", "decisionRevision", "optionId"] : ["requestId"];
-        if (Object.keys(row).some((key) => !allowed4.includes(key)) || typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId)) throw new GameplayError("invalid_request");
+        const allowed3 = eventStart ? ["requestId", "eventExpeditionId", "tier", "characterId", "loadoutId", "loadoutRevision", "prelaunchPractice"] : eventRun?.[2] === "choose" ? ["requestId", "decisionId", "decisionRevision", "optionId"] : ["requestId"];
+        if (Object.keys(row).some((key) => !allowed3.includes(key)) || typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId)) throw new GameplayError("invalid_request");
         if (eventStart) {
           if (row.prelaunchPractice !== void 0 && row.prelaunchPractice !== true) throw new GameplayError("invalid_request");
           if (row.tier !== void 0 && (!Number.isInteger(row.tier) || Number(row.tier) < 1 || Number(row.tier) > 5)) throw new GameplayError("invalid_event_tier");
@@ -63628,8 +55075,8 @@ function coopHandler(services) {
         throw new GameplayError("invalid_json");
       }
       if (!body || typeof body !== "object" || Array.isArray(body)) throw new GameplayError("invalid_request");
-      const allowed3 = start ? ["requestId", "dungeonId", "tier", "characterId", "loadoutId", "loadoutRevision", "preferredEchoCharacterIds"] : run?.[2] === "merchant" ? ["requestId", "expectedVersion", "offerId"] : run?.[2] === "potion" ? ["requestId"] : run?.[2] === "tonic" ? ["requestId", "potionId"] : run?.[2] === "choose" ? ["requestId", "decisionId", "decisionRevision", "optionId", "boonId"] : ["requestId", "decisionId", "decisionRevision", "optionId"];
-      if (Object.keys(body).some((key) => !allowed3.includes(key))) throw new GameplayError("invalid_request");
+      const allowed2 = start ? ["requestId", "dungeonId", "tier", "characterId", "loadoutId", "loadoutRevision", "preferredEchoCharacterIds"] : run?.[2] === "merchant" ? ["requestId", "expectedVersion", "offerId"] : run?.[2] === "potion" ? ["requestId"] : run?.[2] === "tonic" ? ["requestId", "potionId"] : run?.[2] === "choose" ? ["requestId", "decisionId", "decisionRevision", "optionId", "boonId"] : ["requestId", "decisionId", "decisionRevision", "optionId"];
+      if (Object.keys(body).some((key) => !allowed2.includes(key))) throw new GameplayError("invalid_request");
       if (start) return json2(await runtime.start(accountId, parseCoopRunRequest(body, "qmode")));
       if (run?.[2] === "potion") {
         const row = body;
@@ -63684,8 +55131,8 @@ function compareVersions(a, b) {
   }
   return 0;
 }
-function requiredAppVersion(policy2, now = Date.now()) {
-  return policy2.forceAfterMs !== void 0 && now >= policy2.forceAfterMs && compareVersions(policy2.latestVersion, policy2.minimumVersion) > 0 ? policy2.latestVersion : policy2.minimumVersion;
+function requiredAppVersion(policy, now = Date.now()) {
+  return policy.forceAfterMs !== void 0 && now >= policy.forceAfterMs && compareVersions(policy.latestVersion, policy.minimumVersion) > 0 ? policy.latestVersion : policy.minimumVersion;
 }
 function appPolicyFromRow(data) {
   if (![data.latest_version, data.minimum_version].every((value) => typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value))) throw new Error("invalid_release_policy");
@@ -63708,9 +55155,9 @@ function withReleaseGate(handler, loadPolicies, now = Date.now) {
       if (!rows2.length || platform === "ios" && rows2.length !== 1) throw new Error("release_policy_unavailable");
       const version = request.headers.get("x-app-version") ?? "0.1.0";
       for (const row of rows2) {
-        const policy2 = appPolicyFromRow(row);
-        if (policy2.maintenanceMode) return json3({ error: "app_maintenance", policy: row }, 503);
-        if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, requiredAppVersion(policy2, now())) < 0) return json3({ error: "app_update_required", policy: row }, 426);
+        const policy = appPolicyFromRow(row);
+        if (policy.maintenanceMode) return json3({ error: "app_maintenance", policy: row }, 503);
+        if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, requiredAppVersion(policy, now())) < 0) return json3({ error: "app_update_required", policy: row }, 426);
       }
     } catch {
       return json3({ error: "release_policy_unavailable" }, 503);

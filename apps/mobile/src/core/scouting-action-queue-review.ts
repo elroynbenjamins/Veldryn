@@ -1,4 +1,4 @@
-import type {ScoutingClaimResult,ScoutingDispatchCommand,ScoutingDispatchResult,ScoutingSnapshotProjection} from '../../../../backend/src/server/exploration/scouting-types';
+import type {ScoutingClaimResult,ScoutingDispatchCommand,ScoutingDispatchResult,ScoutingSnapshotProjection,ScoutingResolveCommand,ScoutingResolveResult} from '../../../../backend/src/server/exploration/scouting-types';
 export const SCOUTING_2_ACTIONS_RELEASED=false as const;
 export type ScoutActionScope={accountId:string;characterId:string};
 export type ScoutAction= {kind:'dispatch';command:ScoutingDispatchCommand}|{kind:'claim';assignmentId:string};
@@ -7,6 +7,7 @@ export type ScoutActionStorage={getItem(key:string):Promise<string|null>;setItem
 export type ScoutActionTransport={
  dispatch(characterId:string,command:ScoutingDispatchCommand,requestId:string,accountId:string):Promise<ScoutingDispatchResult>;
  claim(characterId:string,assignmentId:string,requestId:string,accountId:string):Promise<ScoutingClaimResult>;
+ resolve?(characterId:string,command:ScoutingResolveCommand,accountId:string):Promise<ScoutingResolveResult>;
 };
 const id=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9:_-]{1,128}$/.test(v);
 const nonce=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_-]{8,128}$/.test(v);
@@ -44,6 +45,19 @@ export function createScoutActionQueue(storage:ScoutActionStorage,transport:Scou
  const read=(accountId:string)=>storage.getItem(key(accountId)).then(raw=>parsePendingScoutAction(raw,accountId));
  return {
   load:(accountId:string)=>serial(accountId,()=>read(accountId)),
+  resolve:(scope:ScoutActionScope)=>{
+   if(running.has(scope.accountId))return Promise.reject(Error('scouting_action_busy'));
+   running.add(scope.accountId);
+   return serial(scope.accountId,async()=>{
+    const p=await read(scope.accountId);
+    if(!p||!scopeMatches(p,scope)||!transport.resolve)throw Error('scouting_resolution_unavailable');
+    const command:ScoutingResolveCommand=p.action.kind==='dispatch'?{operation:'dispatch',requestId:p.requestId,command:p.action.command}:{operation:'claim',requestId:p.requestId,assignmentId:p.action.assignmentId};
+    const result=await transport.resolve(scope.characterId,command,scope.accountId);
+    if(result.requestId!==p.requestId||result.operation!==command.operation||!['committed','cancelled'].includes(result.outcome)||!scoutSnapshotMatches(scope,result.snapshot))throw Error('scouting_resolution_scope_mismatch');
+    await storage.removeItem(key(scope.accountId));
+    return result;
+   }).finally(()=>running.delete(scope.accountId));
+  },
   run:(scope:ScoutActionScope,action?:ScoutAction)=>{
    if(running.has(scope.accountId))return Promise.reject(Error('scouting_action_busy'));
    running.add(scope.accountId);

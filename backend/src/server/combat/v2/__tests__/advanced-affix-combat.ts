@@ -234,3 +234,19 @@ for(const {skill,event} of probes){
  assert.equal(a,b,'Owner Ability Power must not multiply companion '+event+' '+skill.id);
 }
 console.log('SIMPLIFIED_COMPANION_REVIEW '+JSON.stringify({companionCases,families:COMPANION_SERVER_DEFINITIONS.length,outputIsolationProbes:probes.length,releaseEnabled:false}));
+
+import {issueEq2PrivateHitQaV22} from '../equipment-private-hit-qa-v22';
+// Exercise real event construction, not a forged originalClassAbility flag.
+// Nightglass must never earn a class-trigger from an attached companion cast.
+for(const isCompanion of [false,true]){
+ const spell:AbilityDefinition={...hit,id:isCompanion?'QA_EQ2_HEXWEAVER_PROC:UNIT_001:assist':'QA_NIGHTGLASS_SPELL',
+  tags:isCompanion?['combat_companion','UNIT_001']:[],effects:[{kind:'damage',coeff:1,damageType:'shadow'}]};
+ const a={...simplified(spell,0,.50),id:'QA_EQ2_HEXWEAVER_PROC',classId:'HEXWEAVER',role:'damage' as const,stats:{...simplified(spell).stats,haste:.50,accuracy:100000}};
+ const foe={...enemy(),stats:{...enemy().stats,evasion:0}};
+ const input={...encounter(a,foe,'nightglass-class-provenance'),maxDurationMs:5000};
+ const authority=issueEq2PrivateHitQaV22(input,a.id,['eq2_t5_nightglass:4'],()=>true);
+ const result=simulateCombat(input,undefined,undefined,undefined,authority);
+ assert.ok(result.events.some(e=>e.abilityId===spell.id&&e.type==='damage'&&(e.amount??0)>0));
+ assert.equal(result.events.some(e=>e.type==='equipment_trait_trigger'&&e.abilityId==='V2_QA_TIMED_EARN:eq2_t5_nightglass:4'),!isCompanion);
+}
+console.log('PASS: Nightglass actual class hit provenance excludes attached companion casts');

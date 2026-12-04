@@ -25,6 +25,7 @@ export function milestoneDescriptionV2(m:SetMilestoneV2):string{
 export function characterImpactPresentationV2(payload:CharacterImpactV2|undefined,revision:number,selectedId:string){
  if(!payload||payload.released!==false||payload.setImpact?.releaseEnabled!==false||payload.combatPowerDelta!==null||payload.revision!==revision||payload.selectedId!==selectedId)return null;
  if(!['set_effects_pending','base_and_affix_projection','static_set_candidate_projection','permanent_only_projection'].includes(payload.status))return null;
+ if(!Array.isArray(payload.stats)||!Array.isArray(payload.effects)||!Array.isArray(payload.setImpact.sets)||!Array.isArray(payload.setImpact.pending))return null;
  if(payload.status==='set_effects_pending'&&(payload.stats.length||payload.effects.length))return null;
  if(payload.statPolicy!==undefined&&!['eq2-core-roll-candidate-v1','eq2-core-roll-candidate-v2'].includes(payload.statPolicy))return null;
  const simplified=payload.statPolicy==='eq2-core-roll-candidate-v2';
@@ -42,6 +43,13 @@ export function characterImpactPresentationV2(payload:CharacterImpactV2|undefine
    new Set(pending).size!==pending.length||new Set(conditional).size!==conditional.length||
    JSON.stringify([...conditional].sort())!==JSON.stringify(conditionalIds)||JSON.stringify([...pending].sort())!==JSON.stringify(conditionalIds)||
    sets.some(s=>!s.thresholdsVerified&&Math.max(s.before,s.after)>=2||s.milestones.some(m=>(m.beforeReached||m.afterReached)&&m.staticCandidate===null&&m.conditionalOnly!==true)))return null;
+ }
+ // A full simplified projection must have no outstanding set effects.
+ // Otherwise the same incomplete result could bypass the stricter
+ // permanent-only validation by changing only its status label.
+ if(simplified&&payload.status!=='set_effects_pending'&&payload.status!=='permanent_only_projection'){
+  if(!Array.isArray(pending)||!Array.isArray(conditional)||!Array.isArray(blocking)||pending.length||conditional.length||blocking.length||conditionalIds.length||
+   sets.some(s=>!s.thresholdsVerified&&Math.max(s.before,s.after)>=2||s.milestones.some(m=>(m.beforeReached||m.afterReached)&&m.staticCandidate===null)))return null;
  }
  const focus=payload.focus?.scope==='display_priority_only'&&Array.isArray(payload.focus.priorityStats)?payload.focus:null;
  const retired=new Set(['shieldStrengthPct','hexPotencyPct','tenacityPp']);

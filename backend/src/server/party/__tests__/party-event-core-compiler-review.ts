@@ -1,3 +1,4 @@
+import {readGuildBossViewerReviewV2} from '../../combat/v2/guild-boss-viewer-review';
 import {recordGuildDurableOutcomeReviewV2,type DurableGuildOutcomeReviewV2} from '../../combat/v2/guild-durable-outcome-review';
 import {readIssuedGuildReviewEvidenceV2} from '../../combat/v2/guild-owned-combat-review';
 import {strict as assert} from 'node:assert';
@@ -68,6 +69,17 @@ async function testGroupReaders(){
  await assert.rejects(()=>recordGuildDurableOutcomeReviewV2({...writer,reader:{readFrozenReservation:async()=>({...frozen,verifyFrozen:()=>false})}},true),/persisted_ledger_not_verified/);
  await assert.rejects(()=>recordGuildDurableOutcomeReviewV2({...writer,store:{...writer.store,recordVerified:async(row)=>({...row,resultDigest:row.resultDigest==='f'.repeat(64)?'e'.repeat(64):'f'.repeat(64)})}},true),/invalid_readback/);
  console.log('PASS: independently recompiled reservation outcome, exact digest, frozen source and readback fences');
+ // Viewer scope is derived from a verified principal, never request JSON.
+ const viewRow={...weekScope,requestId:reservation.requestId,state:'settled',creditedDamage:123,combatDigest:reservation.combatDigest};
+ const viewer={...writer,encounterId:scope.encounterId,mode:'read' as const,port:{readVerifiedPrincipal:async()=>({accountId:scope.accountId}),resolveAttemptScope:async()=>weekScope,readScopedReceipt:async()=>viewRow}};
+ const publicReceipt=await readGuildBossViewerReviewV2(viewer,true);
+ assert.deepEqual(publicReceipt,{requestId:reservation.requestId,encounterId:scope.encounterId,state:'settled',creditedDamage:123,claimable:false,rewardGranted:false});
+ await assert.rejects(()=>readGuildBossViewerReviewV2(viewer),/unreleased/);
+ await assert.rejects(()=>readGuildBossViewerReviewV2({...viewer,port:{...viewer.port,readVerifiedPrincipal:async()=>null}},true),/unauthenticated/);
+ await assert.rejects(()=>readGuildBossViewerReviewV2({...viewer,port:{...viewer.port,resolveAttemptScope:async()=>({...weekScope,accountId:'FOREIGN'})}},true),/not_available/);
+ await assert.rejects(()=>readGuildBossViewerReviewV2({...viewer,port:{...viewer.port,readScopedReceipt:async()=>({...viewRow,guildId:'FOREIGN'})}},true),/not_available/);
+ await assert.rejects(()=>readGuildBossViewerReviewV2({...viewer,port:{...viewer.port,readScopedReceipt:async()=>({...viewRow,state:'voided',creditedDamage:123})}},true),/invalid_receipt/);
+ console.log('PASS: private verified viewer and exact receipt scope, no internal digest exposure');
  let partyReads=0;const emptyParty={readFrozen:async()=>{partyReads++;return null;}};
  await assert.rejects(()=>readCompiledPartyVisualReviewV2(emptyParty,scope),/unreleased/);assert.equal(partyReads,0);
  await assert.rejects(()=>readCompiledPartyVisualReviewV2(emptyParty,scope,true),/not_available/);assert.equal(partyReads,1);

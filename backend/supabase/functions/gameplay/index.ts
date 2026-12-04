@@ -49406,7 +49406,7 @@ function activeCompanionMissions(serverNowMs) {
   return { weekKey, definitions: definitions2.slice(0, COMPANION_EXPEDITION_WEEKLY_COUNT) };
 }
 function busyCompanionIds(assignments) {
-  return new Set(assignments.filter((x) => x.status === "active").flatMap((x) => x.companionIds));
+  return new Set(assignments.filter((x) => x.status !== "claimed" && x.status !== "cancelled").flatMap((x) => x.companionIds));
 }
 function rolloverCompanionAssignmentStatuses(assignments, serverNowMs) {
   return assignments.map((a) => a.status === "active" && serverNowMs >= Date.parse(a.endsAt) ? { ...a, status: "completed" } : a);
@@ -50112,7 +50112,7 @@ function idsArg(a) {
   return v;
 }
 function assertCompanionIdle(state, id, options = {}) {
-  const onExpedition = (state.account.companionAssignments ?? []).some((a) => a.status !== "claimed" && a.status !== "cancelled" && a.companionIds.includes(id));
+  const onExpedition = busyCompanionIds(state.account.companionAssignments ?? []).has(id);
   const inTrial = state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id) === true;
   if (onExpedition || inTrial && !options.allowActiveTrial) throw new Error("Companion is busy. Finish or abandon its activity first.");
 }
@@ -50122,7 +50122,7 @@ function executeCompanionActivity(input, type, a, now) {
   if (!state.character) throw new Error("Create a character first.");
   const owned = companionOwned(state), profile = state.account.companionPhase2Profile ?? { showcaseCompanionIds: [], showcaseSlotsUnlocked: 1 };
   const assignments = state.account.companionAssignments ?? [];
-  const busy = new Set(assignments.filter((x) => x.status !== "claimed" && x.status !== "cancelled").flatMap((x) => x.companionIds));
+  const busy = busyCompanionIds(assignments);
   const sequence = (state.account.companionActionSequence ?? 0) + 1, seed = `${state.character.id}:${sequence}:${now}`;
   const trialInput = { progress: state.account.companionTrialProgress, owned, busyCompanionIds: busy, trialsUnlocked: ["tank", "damage", "support"].every((role) => Object.keys(owned).some((id) => companionServerDefinition(id)?.role === role)), serverNowMs: now };
   switch (type) {
@@ -50323,7 +50323,7 @@ function recordCompanionActivity(state, source, target2, units, now) {
   if (source === "boss") next.account.companionBossClears = { ...next.account.companionBossClears, [target2]: (next.account.companionBossClears?.[target2] ?? 0) + units };
   next.account.companionUnlockProgress = counters;
   const id = next.character?.equippedCombatCompanionId;
-  const available = id && !next.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id) && !(next.account.companionAssignments ?? []).some((a) => a.status !== "claimed" && a.status !== "cancelled" && a.companionIds.includes(id));
+  const available = id && !next.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id) && !busyCompanionIds(next.account.companionAssignments ?? []).has(id);
   if (id && available && (source === "combat" || source === "boss")) {
     next = companionMetricMany(next, { [`companions.usage.${id}.${source}_units`]: units, [`companions.usage.${id}.settlements`]: 1 });
     next = awardUse(next, [id], (source === "boss" ? 120 : 9) * units, (source === "boss" ? 60 : 4) * units, now);

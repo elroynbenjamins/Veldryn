@@ -315,10 +315,11 @@ for(let players=1;players<=4;players++)for(let foes=1;foes<=4;foes++){
  for(const width of [240,280,320,360,400,480]){
   const cardWidth=partyLayout.partyVisualCardWidthV2(width);
   assert.ok(cardWidth>=110);
-  const boxes=positions.map(a=>({l:a.x*width-cardWidth/2,r:a.x*width+cardWidth/2,t:a.y*stageHeight-cardHeight/2,b:a.y*stageHeight+cardHeight/2}));
+  const widths=positions.map(a=>partyLayout.partyVisualCardWidthV2(width,foes===1&&a.y<.5));
+  const boxes=positions.map((a,i)=>({l:a.x*width-widths[i]/2,r:a.x*width+widths[i]/2,t:a.y*stageHeight-cardHeight/2,b:a.y*stageHeight+cardHeight/2}));
   for(const [i,b] of boxes.entries()){
    assert.ok(b.l>=-1e-6&&b.r<=width+1e-6&&b.t>=-1e-6&&b.b<=stageHeight+1e-6);
-   const point=partyLayout.partyVisualPortraitPointV2(positions[i],width,stageHeight,cardWidth);
+   const point=partyLayout.partyVisualPortraitPointV2(positions[i],width,stageHeight,widths[i]);
    assert.ok(point.x>b.l&&point.x<b.r&&point.y>b.t&&point.y<b.t+52,'Effect stays centered on portrait header');
   }
   for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
@@ -370,3 +371,34 @@ assert.equal(cardState.projectCombatCardStateV2({...cardSnapshot,hp:0},cardScope
 for(const patch of [{atMs:999},{revision:'other'},{actorId:'other'},{encounterId:'other'},{maxHp:0},{hp:1001},{shield:-1},{buffs:[null]},{debuffs:Array(33).fill('Hex')}])assert.equal(cardState.projectCombatCardStateV2({...cardSnapshot,...patch},cardScope),undefined);
 assert.equal(cardState.projectCombatCardStateV2(undefined,cardScope),undefined);
 console.log('PASS: 96 viewport/roster geometry cases, three-character formation and scoped fixed-size card state');
+
+for(const [kind,amount,expected] of [
+ ['hit',250,'−250'],['critical',1250,'CRIT −1,250'],['heal',120,'+120'],
+ ['shield',180,'Shield +180'],['periodic_damage',9.5,'−9.5'],['periodic_heal',12,'+12'],
+ ['miss',100,'MISS'],['passive',500,undefined],['capstone',500,undefined],['hit',0,undefined],['hit',NaN,undefined]
+])assert.equal(cueVisual.combatFeedbackV2({kind,amount})?.text,expected);
+const feedbackEvent=e(100,'damage',123.5);
+const amountCue=call([feedbackEvent],100,call([feedbackEvent],0).cursor).cues[0];
+assert.equal(amountCue.amount,123.5);assert.equal(cueVisual.replayCueVisualV2(amountCue).feedback.text,'−123.5');
+const dungeonEvents=load('dungeon-replay-events-v2');
+const replayRows=[
+ {atMs:100,type:'cast',actorId:'boss',targetId:'hero',abilityName:'Cast'},
+ {atMs:100,type:'action',actorId:'hero',targetId:'boss',actionKind:'damage',amount:42},
+ {atMs:100,type:'action',actorId:'boss',targetId:'hero',actionKind:'damage',amount:30,outcome:'critical'},
+ {atMs:110,type:'assist',actorId:'hero',targetId:'boss',amount:90},
+ {atMs:120,type:'action',actorId:'boss',targetId:'hero',actionKind:'damage',outcome:'miss',amount:100},
+ {atMs:130,type:'action',actorId:'other',targetId:'hero',actionKind:'damage',amount:10},
+];
+const convert=(index,rows=replayRows)=>dungeonEvents.dungeonReplayEventsV2(rows,index,200,['hero','boss']);
+assert.deepEqual(convert(0),[]);assert.equal(convert(1).length,1);assert.equal(convert(1)[0].amount,42);
+assert.equal(convert(2).length,2);assert.equal(convert(2)[1].critical,true);assert.equal(convert(3).length,2);
+assert.equal(convert(5).length,3);assert.equal(convert(5)[2].type,'miss');assert.equal(convert(5)[2].amount,undefined);
+assert.equal(convert(-1),null);assert.equal(convert(6),null);assert.equal(convert(1,[replayRows[0],{...replayRows[1],atMs:99}]),null);
+const bossWarning=load('combat-boss-warning-v2');
+const warningScope={encounterId:'qa',revision:'r1',serverCursorMs:1000,enemyIds:['boss']};
+const warningInput={encounterId:'qa',revision:'r1',atMs:1000,actorId:'boss',label:'Recorded cast',durationMs:1500,remainingMs:1000,interruptible:true};
+assert.equal(bossWarning.projectCombatBossWarningV2(warningInput,warningScope).remainingMs,1000);
+for(const patch of [{atMs:999},{revision:'r2'},{actorId:'hero'},{encounterId:'other'},{label:''}])assert.equal(bossWarning.projectCombatBossWarningV2({...warningInput,...patch},warningScope),undefined);
+assert.equal(bossWarning.projectCombatBossWarningV2({...warningInput,remainingMs:2000},warningScope).remainingMs,undefined);
+assert.equal(bossWarning.projectCombatBossWarningV2({...warningInput,interruptible:undefined},warningScope).interruptible,undefined);
+console.log('PASS: confirmed floating amounts, exact replay prefix, scoped boss cast warning and wider lone enemy cards');

@@ -15,5 +15,5 @@ export function projectCombatCardStateV2(snapshot:CombatCardStateV2|undefined,sc
   snapshot.maxHp<=0||snapshot.hp<0||snapshot.hp>snapshot.maxHp||snapshot.shield<0||typeof snapshot.downed!=='boolean')return undefined;
  const clean=(rows:readonly string[])=>Array.isArray(rows)&&rows.length<=32&&rows.every(x=>typeof x==='string'&&x.trim()&&x.length<=80)?[...new Set(rows)]:null;
  const buffs=clean(snapshot.buffs),debuffs=clean(snapshot.debuffs);if(!buffs||!debuffs)return undefined;
- return {hp:snapshot.hp,maxHp:snapshot.maxHp,hpRatio:snapshot.hp/snapshot.maxHp,shieldRatio:Math.min(1,snapshot.shield/snapshot.maxHp),downed:snapshot.downed||snapshot.hp===0,buffs,debuffs};
+ return {hp:snapshot.hp,maxHp:snapshot.maxHp,shield:snapshot.shield,hpRatio:snapshot.hp/snapshot.maxHp,shieldRatio:Math.min(1,snapshot.shield/snapshot.maxHp),downed:snapshot.downed||snapshot.hp===0,buffs,debuffs};
 }

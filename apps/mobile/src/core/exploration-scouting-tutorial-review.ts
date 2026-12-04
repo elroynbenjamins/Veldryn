@@ -11,6 +11,16 @@ import type {ScoutingSnapshotProjection} from '../../../../backend/src/server/ex
 
 export const SCOUT_TUTORIAL_RELEASED=false as const;
 export const SCOUT_TUTORIAL_VERSION=2;
+/** Proposed earlier account-wide starter choice for 2.0. This is eligibility
+ * presentation only: the existing authoritative companion_starter command
+ * still requires QST_005 until the coordinated server cutover. */
+export const SCOUTING_STARTER_CHOICE_REVIEW_QUEST='QST_002' as const;
+export function scoutingStarterChoiceReview(host:FirstSessionTutorialHost,account:{starterCombatCompanionId?:string;unlockedCombatCompanionIds:readonly string[]}|undefined){
+ if(!host.character||!account)return 'unverified' as const;
+ if(account.starterCombatCompanionId||account.unlockedCombatCompanionIds.some(id=>['UNIT_001','UNIT_002','UNIT_003'].includes(id)))return 'already_owned' as const;
+ if(host.quests.some(q=>q.questId==='QST_005'&&q.status==='claimed'))return 'legacy_eligible' as const;
+ return ['QST_001',SCOUTING_STARTER_CHOICE_REVIEW_QUEST].every(id=>host.quests.some(q=>q.questId===id&&q.status==='claimed'))?'early_choice_candidate' as const:'locked' as const;
+}
 export const SCOUT_GUIDE_IDS=['scouting2_intro','scouting2_dispatch','scouting2_wait','scouting2_claim','scouting2_practice','scouting2_next','scouting2_owned','scouting2_returning','scouting2_survey','scouting2_elite_discovered'] as const;
 export type ScoutGuideId=typeof SCOUT_GUIDE_IDS[number];
 export type ScoutGuideStep={id:ScoutGuideId;title:string;body:string;hint:string;actionLabel:string;destination:'World';beacon:string;routeId?:string};
@@ -36,7 +46,7 @@ export function scoutingContextualGuide(input:{state:ScoutState;receipts:readonl
  if(!hasAvailable)return;
  const route=SCOUT_ROUTES.find(r=>r.released&&scoutingAvailability(state,r,'survey')==='available');
  if(!route)return;
- return step('scouting2_survey','Look beyond the mapped trail','Send an idle companion on a survey. Surveys can reveal rare discoveries; results are not guaranteed.','Choose a mapped route and review the survey duration before dispatch.','Review surveys','scouting-survey',route.id);
+ return step('scouting2_survey','Look beyond the mapped trail','One idle companion is enough for a survey. Surveys can reveal rare discoveries; results are not guaranteed.','Choose a mapped route and review the survey duration before dispatch.','Review surveys','scouting-survey',route.id);
 }
 export function scoutingGuide(input:{state:ScoutState;receipts:readonly ScoutReceipt[];now:number;ownedCompanionCount:number;acknowledged?:readonly ScoutGuideId[];returningPlayer?:boolean;context?:ScoutContextualEvidence}):ScoutGuideStep|undefined{
  const {state,receipts,now,ownedCompanionCount}=input,seen=new Set(input.acknowledged??[]);
@@ -56,7 +66,7 @@ export function scoutingGuide(input:{state:ScoutState;receipts:readonly ScoutRec
   if(contextual)return contextual;
  }
  const next=SCOUT_ROUTES.find(r=>r.released&&!scoutingPrerequisiteMet(state,r.legacyId)&&scoutingAvailability(state,r,'route')==='available');
- if(next)return step(ownKnown.length===0?'scouting2_dispatch':'scouting2_next',ownKnown.length===0?'Send your first scout':'Discover the next route','Choose a spare companion or the free guide. Route discoveries are guaranteed.','Review the time and dispatch your scout.','Choose scout','scouting-dispatch',next.id);
+ if(next)return step(ownKnown.length===0?'scouting2_dispatch':'scouting2_next',ownKnown.length===0?'Send your first scout':'Discover the next route','One available companion is enough. If your companion is equipped or busy, use the free local guide. Route discoveries are guaranteed.','Review the time and dispatch your scout.','Choose scout','scouting-dispatch',next.id);
  const practice=SCOUT_ROUTES.filter(r=>r.released&&scoutingAvailability(state,r,'practice')==='available').sort((a,b)=>b.xp/b.seconds-a.xp/a.seconds)[0];
  const future=SCOUT_ROUTES.some(r=>r.released&&!scoutingPrerequisiteMet(state,r.legacyId));
  if(future&&practice)return step('scouting2_practice','Train Exploration','Repeat a mapped route to earn Exploration XP. The free guide can train even before companions unlock.','Choose a short practice mission to reach the next requirement.','Start practice','scouting-practice',practice.id);

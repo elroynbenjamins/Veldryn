@@ -38,8 +38,9 @@ export function settleScoutRareReward(frozen:FrozenScoutReward,previous:ScoutBon
  const amount=Math.max(0,Math.min(SCOUT_BONDSTONE_WEEKLY_CAP-used,guaranteed+rare));
  const reward=structuredClone(frozen.reward);
  // Keep the legacy inventory identifier so stored materials remain spendable.
- // Two qualifying guarantee claims can each supply one Sanctuary Material.
- if(guaranteed&&amount>0)reward.materials={...reward.materials,TRIAL_SANCTUARY_MATERIAL:(reward.materials.TRIAL_SANCTUARY_MATERIAL??0)+1};
+ // Grant one material per settled Bondstone, including rare bonuses; a lucky
+ // early roll must not reduce the weekly material budget.
+ if(amount>0)reward.materials={...reward.materials,TRIAL_SANCTUARY_MATERIAL:(reward.materials.TRIAL_SANCTUARY_MATERIAL??0)+amount};
  return {reward:{...reward,bondstones:amount},weekly:{week,used:used+amount}};
 }
 export function applyScoutCompanionProgress(input:{owned:Record<string,OwnedCompanionSnapshot>;reward:CompanionAssignmentReward;companionIds:readonly string[];essence:number;overflow?:CompanionOverflowState;masteryXp?:number;housingTiers?:GameState['account']['companionHousingTiers'];bondHallLevel?:number;now:number}){

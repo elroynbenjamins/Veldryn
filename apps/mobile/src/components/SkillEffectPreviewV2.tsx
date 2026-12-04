@@ -10,7 +10,7 @@ const qualities:readonly EffectQualityV2[]=['off','minimal','standard','enhanced
 const selfShapes:readonly SkillEffectShapeV2[]=['shield','heal','aura','cleanse','dash'];
 const projectileShapes:readonly SkillEffectShapeV2[]=['arrow','volley','bolt','chain'];
 /** Decorative, opt-in skill or capstone demonstration; does not execute an ability. */
-export function SkillEffectPreviewV2({classId,name,variant,capstone=false,status,element}:{classId:ClassId;name:string;variant?:string;capstone?:boolean;status?:StatusVisualIdV2;element?:ElementVisualIdV2}){
+export function SkillEffectPreviewV2({classId,name,variant,capstone=false,status,element,compact=false}:{classId:ClassId;name:string;variant?:string;capstone?:boolean;status?:StatusVisualIdV2;element?:ElementVisualIdV2;compact?:boolean}){
  const C=useGameTheme(),[showVariant,setShowVariant]=useState(true);
  const visual=element?{shape:'burst' as const,color:ELEMENT_PIXEL_ART_V2[element].palette[1],durationMs:480,accent:undefined}:status?statusVisualV2(status):skillVisualV2(classId,name,showVariant?variant:undefined,capstone);
  const [quality,setQuality]=useState<EffectQualityV2>('standard');
@@ -49,7 +49,7 @@ export function SkillEffectPreviewV2({classId,name,variant,capstone=false,status
  return <View style={[s.root,{borderColor:C.line}]}>
   <Text style={[typography.bodyStrong,{color:C.text}]}>{element?name+' · elemental sample':status?name+' · effect sample':capstone?'Capstone animation':showVariant&&variant?variant+' · animation':'Base skill animation'}</Text>
   {variant&&!capstone&&!status&&!element?<Pressable accessibilityRole="button" onPress={()=>setShowVariant(v=>!v)} style={[s.option,{borderColor:C.line}]}><Text style={[typography.caption,{color:C.text}]}>{showVariant?'View base effect':'View selected variant effect'}</Text></Pressable>:null}
-  <View style={s.options}>{qualities.map(q=><Pressable key={q} accessibilityRole="button" accessibilityState={{selected:quality===q}} onPress={()=>setQuality(q)} style={[s.option,{borderColor:quality===q?C.selectionLine:C.line,backgroundColor:quality===q?C.selection:C.panel}]}><Text style={[typography.caption,{color:C.text}]}>{q==='off'?'Off':q==='minimal'?'Minimal':q==='standard'?'Standard':'Enhanced'}</Text></Pressable>)}</View>
+  {!compact?<View style={s.options}>{qualities.map(q=><Pressable key={q} accessibilityRole="button" accessibilityState={{selected:quality===q}} onPress={()=>setQuality(q)} style={[s.option,{borderColor:quality===q?C.selectionLine:C.line,backgroundColor:quality===q?C.selection:C.panel}]}><Text style={[typography.caption,{color:C.text}]}>{q==='off'?'Off':q==='minimal'?'Minimal':q==='standard'?'Standard':'Enhanced'}</Text></Pressable>)}</View>:null}
   <View style={[s.stage,{backgroundColor:C.stage,borderColor:C.line}]} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
    <View style={[s.actor,{left:'18%',borderColor:C.good}]}><View style={[s.head,{backgroundColor:C.good}]}/><View style={[s.body,{backgroundColor:C.good}]}/></View>
    <View style={[s.actor,{right:'18%',borderColor:C.bad}]}><View style={[s.head,{backgroundColor:C.bad}]}/><View style={[s.body,{backgroundColor:C.bad}]}/></View>

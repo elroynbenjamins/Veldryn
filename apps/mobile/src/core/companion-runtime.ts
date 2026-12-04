@@ -90,6 +90,8 @@ export interface CompanionAccountState {
   companionSanctuary?:CompanionSanctuaryState;
   companionAssignments?:CompanionAssignment[];
   companionTrialProgress?:CompanionTrialProgress;
+  /** Older save projection retained only for migration cleanup. */
+  companionTrialProjection?:{activeRunId?:string;teamCompanionIds?:string[]};
   companionTrialsRetiredV2?:boolean;
   /** Preferred Tank, Damage, Support trio for new Trial runs. */
   companionTrialFormationIds?:string[];

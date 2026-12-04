@@ -10,7 +10,7 @@ const hub=read('src/components/PartyHubPanel.tsx');
 const create=read('src/components/PartyCreateSheet.tsx');
 const screen=read('src/screens/SocialScreen.tsx');
 
-assert.match(sql,/short_name ~ '\^\[A-Z\]\{3,5\}\$'/,'only 3–5 ASCII letters are accepted');
+assert.match(sql,/short_name ~ '\^\[A-Z\]\{3,5\}[$]'/,'only 3–5 ASCII letters are accepted');
 assert.match(sql,/create unique index parties_active_short_name_unique_v1/,'the database must own uniqueness');
 assert.match(sql,/status <> 'disbanded'/,'disbanded names may become available');
 assert.match(sql,/v_party\.leader_account_id is distinct from v_uid/,'only party leaders may name');
@@ -37,6 +37,6 @@ assert.match(hub,/That Party name is already taken/,'Party Hub explains duplicat
 assert.match(screen,/onRenameParty=/,'rename is wired in the live Party views');
 assert.match(screen,/shortName=\{shortName\}/,'both Party creation surfaces pass the name');
 const scripts=JSON.parse(read('package.json')).scripts;
-assert.match(scripts['test:v16'],/party-preferences-icons-ui\\.cjs/,'preserve existing Party setting icon coverage');
-assert.match(scripts['test:v16'],/party-short-names-ui-contract\\.cjs/,'include naming regressions alongside icon checks');
+assert.match(scripts['test:v16'],/party-preferences-icons-ui[.]cjs/,'preserve existing Party setting icon coverage');
+assert.match(scripts['test:v16'],/party-short-names-ui-contract[.]cjs/,'include naming regressions alongside icon checks');
 console.log('Party short-name contract checks passed.');

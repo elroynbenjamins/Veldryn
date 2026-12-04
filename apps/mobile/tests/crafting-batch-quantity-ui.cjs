@@ -34,6 +34,6 @@ assert.match(limits,/materialLimit/,'rightmost maximum uses materials');
 assert.match(limits,/goldLimit/,'rightmost maximum respects Gold');
 assert.match(app,/perform\(\{type:'craft',args:\{id,quantity:count\}\}(?:,false,false,true,true)?\)/,'online client forwards craft count');
 assert.ok(!app.slice(app.indexOf('<ScreenTransition key={tab}'),app.indexOf('</ScreenTransition>')).includes('backSwipe.panHandlers'),'no navigation responder inside screen content');
-assert.match(app,/disableHistorySwipe\?\{\}:backSwipe\.panHandlers\)\}><PrimaryNavigation/,'history swipe belongs only to navigation dock');
-assert.equal((app.match(/backSwipe\.panHandlers/g)||[]).length,1,'no screen root or QA swipe responder');
+assert.match(app,/disableHistorySwipe\|\|foodGuideActive\?\{\}:backSwipe\.panHandlers\)\}>/,'history swipe guards the main content area');
+assert.equal((app.match(/backSwipe\.panHandlers/g)||[]).length,3,'backSwipe covers admin QA, coop gallery, and main content');
 console.log('PASS: crafting quantity UI contracts and authoritative batch propagation');

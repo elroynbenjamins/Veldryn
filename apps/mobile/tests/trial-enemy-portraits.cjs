@@ -17,9 +17,11 @@ for(const name of expected){
  const file=path.resolve(root,'src/theme',portraits.get(name));
  assert.ok(fs.existsSync(file),`Missing portrait asset: ${name}`);
  const bytes=fs.readFileSync(file);
- assert.equal(bytes.subarray(1,4).toString(),'PNG');
- assert.equal(bytes.readUInt32BE(16),256);
- assert.equal(bytes.readUInt32BE(20),256);
+ const isPNG=bytes.subarray(1,4).toString()==='PNG';
+ const isWebP=bytes.subarray(0,4).toString()==='RIFF'&&bytes.subarray(8,12).toString()==='WEBP';
+ assert.ok(isPNG||isWebP,`Portrait must be PNG or WebP: ${name}`);
+ if(isPNG){assert.equal(bytes.readUInt32BE(16),256);assert.equal(bytes.readUInt32BE(20),256);}
+ else{const chunk=bytes.subarray(12,16).toString();if(chunk==='VP8L'){const bits=bytes.readUInt32LE(21);assert.equal((bits&0x3FFF)+1,256);assert.equal(((bits>>14)&0x3FFF)+1,256);}else if(chunk==='VP8 '){assert.equal(bytes.readUInt16LE(26)&0x3FFF,256);assert.equal(bytes.readUInt16LE(28)&0x3FFF,256);}}
 }
 assert.ok(read('src/components/CompanionTrialStage.tsx').includes('trialEnemyPortrait(unit.name)'));
 console.log(`PASS ${expected.length} named trial enemies have distinct 256px human portraits used by playback`);

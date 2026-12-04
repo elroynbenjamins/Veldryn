@@ -5107,5 +5107,7 @@ export const TURKISH_COVERAGE = {
   "You settle into a defensive stance.": "Savunma duruşuna geçiyorsun.",
   "You watch the foe from behind your guard.": "Savunmanın arkasından düşmanı izliyorsun.",
   "A shield-led blow connects · {amount}": "Kalkan destekli darbe isabet etti · {amount}",
-  "Your steady attack lands · {amount}": "Kararlı saldırın isabet etti · {amount}"
+  "Your steady attack lands · {amount}": "Kararlı saldırın isabet etti · {amount}",
+  "Expires in {time}": "{time} içinde sona erer",
+  "Gathering speed": "Toplama hızı"
 } as const satisfies Readonly<Record<string,string>>;

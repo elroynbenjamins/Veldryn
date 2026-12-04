@@ -65,7 +65,7 @@ assert.ok(recipeBrowser.includes('},[skillId,state.character?.classId,winterHear
 assert.ok(recipeBrowser.includes('for(const group of matching)'));
 
 const notifications=read('useSocialNotificationCounts.ts'),social=read('social.ts');
-assert.ok(notifications.includes('socialNotificationSnapshot(()=>inFlight.current===request&&activeAccount.current===accountId&&(AppState.currentState==='active'||AppState.currentState===null))'));
+assert.ok(notifications.includes("socialNotificationSnapshot(()=>inFlight.current===request&&activeAccount.current===accountId&&(AppState.currentState==='active'||AppState.currentState===null))"));
 assert.ok(!notifications.includes('incomingFriendRequestCount()'));
 assert.ok(!notifications.includes('socialInvitations()'));
 assert.ok(!notifications.includes('socialChatAttention()'));

@@ -9,10 +9,10 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const sources=[
- ['ultra-luxe-six-set-grant-schema-candidate.sql','31f203e282b5b4e3175840d62eda8342ba29a7c7'],
- ['ultra-luxe-full-set-commit-candidate.sql','69bca1655d6517ffee1fb09c81c8673657ca9bf2'],
- ['ultra-luxe-six-name-authority-candidate.sql','c20a70f537091510d6354723ff7ce78fc3dc3799'],
- ['ultra-luxe-full-set-undo-candidate.sql','189724828c9ea3bed4d3df495c2cf2d44945cde1'],
+ ['ultra-luxe-six-set-grant-schema-candidate.sql','93418da0761918292c3cf12ca20c058f3a78244a'],
+ ['ultra-luxe-full-set-commit-candidate.sql','5f63fe537ed2a63c9c9554dc3c2a0b18062e9172'],
+ ['ultra-luxe-six-name-authority-candidate.sql','4854bd2a327012e91433fd32b3bd0ddceaf76341'],
+ ['ultra-luxe-full-set-undo-candidate.sql','75048be1f4b57cf8e0600a9632386f6532b0619b'],
 ];
 const args=process.argv.slice(2);
 if(args.length>1||args.length===1&&!['--check','--emit'].includes(args[0]))throw Error('Use --check or --emit; no database execution is supported.');

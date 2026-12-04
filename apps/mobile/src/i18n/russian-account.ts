@@ -197,5 +197,7 @@ export const RUSSIAN_ACCOUNT_ROWS = {
   "MOST DAMAGE IN ONE FIGHT": "МАКСИМАЛЬНЫЙ УРОН ЗА БОЙ",
   "Highest total personal damage in a single combat encounter.": "Наибольший личный урон за один бой.",
   "HIGHEST TOTAL PERSONAL DAMAGE IN A SINGLE COMBAT ENCOUNTER.": "НАИБОЛЬШИЙ ЛИЧНЫЙ УРОН ЗА ОДИН БОЙ.",
-  "MOST HEALING IN ONE FIGHT": "МАКСИМАЛЬНОЕ ЛЕЧЕНИЕ ЗА БОЙ"
+  "MOST HEALING IN ONE FIGHT": "МАКСИМАЛЬНОЕ ЛЕЧЕНИЕ ЗА БОЙ",
+  "Expires in {time}": "Истекает через {time}",
+  "Gathering speed": "Скорость сбора"
 } as const satisfies Record<string,string>;

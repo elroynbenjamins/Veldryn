@@ -17,6 +17,6 @@ assert.ok(home.includes('questClaimAttention(state,now)'));
 assert.ok(home.includes('normalizeActivityQueue(state.character?.activityQueue'));
 assert.doesNotMatch(home,/executeGameCommand|claimRewards\(|stopActivity\(|AsyncStorage|supabase/);
 assert.match(game,/const character=state.character;if\(!character\)throw new Error\('No character'\)/);
-assert.match(game,/prepared.character\?\.id!==character.id/);
+assert.match(game,/prepared.character\?\.id!==settledCharacter.id/);
 assert.doesNotMatch(read('App.tsx'),/HomeDashboardV2Review/);
 console.log('PASS: Home visibility, navigation, shared fixture and fail-closed queue guard');

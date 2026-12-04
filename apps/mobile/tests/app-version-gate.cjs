@@ -27,6 +27,7 @@ async function main(){
  const mocks={
   'react-native':{Platform:{OS:'android'},Linking:{}},
   '@react-native-async-storage/async-storage':{getItem:async key=>store.get(key)??null,setItem:async(key,value)=>{store.set(key,value);}},
+  './release-policy-platform':{releasePolicyPlatform:'android',selectReleasePolicyPlatform:(os)=>os==='android'?'android':'other'},
   './supabase':{supabasePublicEndpoint:'https://test.invalid',supabase:{from:()=>{const query={select:()=>query,eq:()=>query,abortSignal:()=>query,maybeSingle:async()=>{reads++;if(offline)throw new Error('offline');return {data:row};}};return query;}}},
   '../app-build':{APP_BUILD_INFO:{version:'0.9.5',releaseChannel:'production'}},
   '../core/app-release-policy':core,
@@ -56,6 +57,7 @@ async function main(){
   '../core/coop-dungeon-browse-cache':{noteCoopEntryMutation:()=>{}},
   // The release-gate harness isolates unrelated dungeon reward parsing.
   '../core/dungeon-reward-display':{parseDungeonCombatMarks:()=>undefined},
+  '../core/compact-gameplay-wire-v1':{COMPACT_WIRE_MODE_V1:'compact-v1',COMPACT_WIRE_HEADER_V1:'x-compact-wire',COMPACT_WIRE_TOKEN_HEADER_V1:'x-compact-token',decodeWireSnapshotV1:()=>null},
   // Real implementation: it is pure and has no imports of its own.
   '../core/stored-json':load('src/core/stored-json.ts',{}),
   '../core/session-pending-store':{SessionPendingStore:class{constructor(storage){this.storage=storage;}read(){return this.storage.read();}write(value){return this.storage.write(value);}}},

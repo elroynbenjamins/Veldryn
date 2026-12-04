@@ -185,7 +185,7 @@ function foregroundTaskLifecycle(){
  let onStatus,removed=0,ticks=0,currentTick,sequence=0;
  const timers=new Map();
  const appState={currentState:'background',addEventListener:(event,listener)=>{
-  assert.equal(event,'change');onStatus=listener;return {remove:()=>{removed++}};
+  assert.equal(event,'change');onStatus=status=>{appState.currentState=status;listener(status);};return {remove:()=>{removed++}};
  }};
  const {runWhileForeground}=load('src/online/foreground-tasks.ts',{'react-native':{AppState:appState}},{
   setInterval:(fn,ms)=>{assert.equal(ms,750);const id=++sequence;timers.set(id,fn);return id;},

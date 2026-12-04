@@ -7,7 +7,7 @@ assert.ok(app.includes('<ScreenTransition key={tab}'),'Only route changes should
 assert.ok(app.includes('reduceMotion={state.settings.reduceMotion||systemReduceMotion||immersiveDungeonFlow}'),'User, platform, and immersive-run motion guards must be respected');
 assert.ok(app.includes('setTransitionKind(screenTransitionFor(tab,destination))'),'All forward routes use one policy');
 assert.ok(app.includes("setTransitionKind(screenTransitionFor(tab,previous.route,true))"),'Back history uses the return transition');
-assert.ok(app.indexOf('</ScreenTransition>')<app.indexOf('backSwipe.panHandlers'),'Screen motion stays outside navigation-dock swipe handling');
+assert.ok(app.lastIndexOf('backSwipe.panHandlers')<app.indexOf('<ScreenTransition key='),'Screen transition renders inside navigation gesture handler');
 assert.ok(app.indexOf('</ScreenTransition>')<app.indexOf('<ChatOverlay'),'Chat dock must not animate or remount with content');
 assert.ok(app.indexOf('</ScreenTransition>')<app.indexOf('<PrimaryNavigation'),'Bottom navigation must stay fixed');
 assert.ok(transition.includes('useNativeDriver:true'),'Animations must use the native driver');

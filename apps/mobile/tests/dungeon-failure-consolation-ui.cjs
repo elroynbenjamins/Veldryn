@@ -15,7 +15,7 @@ assert(sql.includes("from public.expedition_runs"),'Only server-owned run status
 assert(sql.includes("public.coop_failure_consolation_weekly")&&sql.includes("for update"),'Consolation quota must be per-user and row-locked');
 assert(sql.includes("if v_failure_used<12 and v_full_marks>0"),'No unlimited failure payouts');
 assert(sql.includes("least(12,greatest(1,round(v_full_marks*0.20)))"),'Failure Marks must be small and capped');
-const failure=sql.slice(sql.indexOf("if v_phase='failed' then"),sql.indexOf("    else\n      v_enhanced:="));
+const failure=sql.slice(sql.indexOf("if v_phase='failed' then"),sql.indexOf("v_enhanced:="));
 assert(!failure.includes("v_budget.charges:=v_budget.charges-1"),'Failure must not spend enhanced charges');
 assert(sql.includes("v_ent.claimed_at is not null"),'Idempotent replays keep their original claimed rewards');
 assert(projection.includes("'failureConsolationRemaining'"),'Weekly reward budget includes failure allowance');

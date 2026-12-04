@@ -20,6 +20,21 @@ export const supabasePublicKey=key;
 export const iosSmokeSignupMetadata=iosSmokeGuestMetadata(Platform?.OS,process.env.EXPO_PUBLIC_RELEASE_CHANNEL,url,process.env.EXPO_PUBLIC_IOS_SMOKE_RUN_ID);
 // A marked QA binary must never fall back to an untagged signup or production.
 if(process.env.EXPO_PUBLIC_IOS_SMOKE_RUN_ID&&!iosSmokeSignupMetadata)throw new Error('Invalid iOS staging smoke configuration');
+/**
+ * Region the custom Edge Functions run in.
+ *
+ * By default Supabase runs a function in the region nearest the player, but ours make
+ * about ten sequential calls to Auth and the database for one gameplay command. Run from
+ * far away, every one of those calls crosses the world: production logs show a 3.0 s
+ * median per command via Singapore against 1.2 s via Frankfurt. Running the function
+ * beside the database makes those calls local, so the player pays for one long trip.
+ *
+ * Must match the project's database region. Set EXPO_PUBLIC_SUPABASE_FUNCTION_REGION to
+ * another region to move it, or to an empty string to restore nearest-region routing.
+ * Web is left on default routing: `x-region` is not in the functions' CORS allow-list.
+ */
+const functionRegion=process.env.EXPO_PUBLIC_SUPABASE_FUNCTION_REGION??'eu-west-2';
+export const edgeFunctionRegionHeaders:Readonly<Record<string,string>>=Platform.OS!=='web'&&functionRegion?{'x-region':functionRegion}:{};
 
 const secureStorage={
   getItem:(storageKey:string)=>SecureStore.getItemAsync(storageKey),

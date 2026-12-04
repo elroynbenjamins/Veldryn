@@ -9,7 +9,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
-import type {CompanionSanctuaryUpgrade} from '../core/combat-companion-types';
+import type {CompanionAbilityDefinition,CompanionSanctuaryUpgrade} from '../core/combat-companion-types';
 import {visibleCombatCompanions,combatCompanionDef,COMPANION_BOND_ESSENCE_REWARDS,COMPANION_RARITY_CONFIG,COMPANION_SANCTUARY_CONFIG,COMPANION_SANCTUARY_TRAINING_XP_PER_DAY,COMPANION_SANCTUARY_WEEKLY_ESSENCE,COMPANION_STAGE_CAPS} from '../content/combat-companions';
 import {combatCompanionUiModel,companionXpToNextLevel,companionSanctuaryUpgradeCost,companionCombatContribution,companionCanRecruitFromRequirements,sanitizeCombatCompanionState} from '../core/combat-companions';
 import {companionAvailability,companionOwned,companionView,companionEconomy,assertCompanionIdle,companionUnlockFacts,recommendedCompanionMissionTeam,recommendedCompanionTrialTeam,recommendedCompanionTrialStageTeam} from '../core/companion-runtime';
@@ -45,6 +45,8 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {CompanionHero,CompanionDisclosure,CompanionTeamPortraits,CompanionPickerPortrait,companionRarityBorder} from './CompanionPresentation';
 import {UiIcon} from './UiIcon';
 import {ResourceIcon} from './ResourceIcon';
+import {CombatGlyph} from './CombatGlyph';
+import type {CombatGlyphKind} from '../theme/combat-glyph-assets.generated';
 import type {UiIconName} from '../theme/ui-icons';
 import {companionHousingBonuses,companionHousingTier,companionHousingVisual,companionHousingUpgradeAffordability,COMPANION_HOUSING_VISUALS} from '../core/companion-housing';
 import {COMPANION_AFFINITIES,companionAffinity} from '../core/companion-affinities';
@@ -54,6 +56,18 @@ import {SCOUTING_2_UI_CUTOVER_RELEASED} from '../core/exploration-scouting-cutov
 import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 
 const sections=['Collection','Training','Sanctuary','Trials','Expeditions'] as const;
+
+function companionAbilityGlyphs(ability:CompanionAbilityDefinition,cooldownSeconds:number):readonly {kind:CombatGlyphKind;label:string}[]{
+ const target=ability.target.toLowerCase(),rows:{kind:CombatGlyphKind;label:string}[]=[
+  {kind:'cooldown',label:`${cooldownSeconds}s`},
+  {kind:/(all|area|chain|party|team|enemies)/.test(target)?'multi_target':'single_target',label:ability.target},
+ ];
+ if(ability.effect.durationSeconds)rows.push({kind:'duration',label:`${ability.effect.durationSeconds}s`});
+ if(ability.effect.kind==='execute')rows.push({kind:'execute',label:'Execute'});
+ if(ability.effect.kind==='cleanse')rows.push({kind:'cleanse',label:'Cleanse'});
+ if(ability.effect.kind==='chain_damage'&&!rows.some(row=>row.kind==='multi_target'))rows.push({kind:'multi_target',label:'Chain damage'});
+ return rows;
+}
 export type CompanionNavigationState={section:typeof sections[number]|'Codex';selection:string};
 const sectionIcons:Record<typeof sections[number],UiIconName>={Collection:'companions',Training:'training',Sanctuary:'sanctuary',Trials:'trials',Expeditions:'expedition' as UiIconName};
 const trialRoles=['tank','damage','support'] as const;
@@ -300,6 +314,7 @@ const selectedIndex=Math.max(0,roster.findIndex(def=>def.id===selection)),select
       </View>}
     </CompanionDisclosure>
     {model&&selectedCodexEntry?.state!=='unknown'?<CompanionDisclosure key={'abilities:'+selection} title={t('Abilities & Traits')} summary={companionCombatAbilityName(language,model.def.id,model.def.activeAbility.name)}>
+      <View style={s.combatGlyphRow}>{companionAbilityGlyphs(model.def.activeAbility,selectedAbilityCooldown).map((entry,index)=><View key={entry.kind+index} style={s.combatGlyphMeta}><CombatGlyph kind={entry.kind} size={17}/><Text style={s.combatGlyphText}>{companionContent(language,entry.label)}</Text></View>)}</View>
       {([
         {slot:'active',title:companionCombatAbilityName(language,model.def.id,model.def.activeAbility.name),body:t("{value0} · {value1}s cooldown",{value0:companionContent(language,model.def.activeAbility.description),value1:selectedAbilityCooldown})},
         {slot:'passive',title:t('Passive ability'),body:companionContent(language,model.def.passiveAbility.description)},
@@ -420,7 +435,7 @@ const selectedIndex=Math.max(0,roster.findIndex(def=>def.id===selection)),select
 }
 function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);return StyleSheet.create({
  pickerGroup:{gap:6},pickerSummary:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',gap:4},pickerSlots:{flexDirection:'row',gap:5},pickerSlot:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',padding:5,gap:3,borderWidth:1,borderRadius:9,backgroundColor:C.panel2},pickerSlotArt:{width:46,height:46},pickerSlotName:{fontSize:11,lineHeight:15,color:C.text,fontWeight:'700',textAlign:'center'},pickerMeta:{fontSize:12,lineHeight:16,color:C.muted},pickerFilters:{flexDirection:'row',flexWrap:'wrap',gap:4},pickerFilter:{flexGrow:1,alignItems:'center',justifyContent:'center',minHeight:44,paddingHorizontal:7,paddingVertical:4,borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},pickerFilterText:{fontSize:11,lineHeight:15,color:C.text,fontWeight:'700',textAlign:'center'},pickerRow:{minHeight:62,flexDirection:'row',alignItems:'center',gap:8,padding:7,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},pickerSelected:{borderColor:C.accent,backgroundColor:C.selection},pickerUnavailable:{opacity:.65},pickerPower:{alignItems:'flex-end',maxWidth:78,flexShrink:0},pickerMark:{fontSize:17,fontWeight:'700',color:C.muted},pickerFit:{fontSize:11,color:C.info,fontWeight:'700'},pickerCard:{gap:5,padding:8,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2},pickerSuggestion:{flexDirection:'row',gap:4},pickerSuggestionMember:{flex:1,minWidth:0,alignItems:'center',gap:3},pickerSuggestionArt:{width:36,height:36},pickerFooter:{gap:4,paddingTop:8,borderTopWidth:1,borderTopColor:C.line},
- frostfallAbilityRow:{flexDirection:'row',alignItems:'center',gap:8},frostfallAbilityIcon:{width:32,height:32,flexShrink:0},
+ frostfallAbilityRow:{flexDirection:'row',alignItems:'center',gap:8},frostfallAbilityIcon:{width:32,height:32,flexShrink:0},combatGlyphRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:7},combatGlyphMeta:{flexDirection:'row',alignItems:'center',gap:4,minHeight:24},combatGlyphText:{...typography.caption,color:C.muted},
  root:{gap:12},sanctuaryIntro:{gap:3},claimGrid:{gap:8},claimCard:{flexDirection:'row',alignItems:'center',gap:10,minWidth:0,padding:12,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},claimDetails:{flex:1,minWidth:0,gap:3},claimMeta:{alignItems:'flex-end',justifyContent:'center',maxWidth:118,flexShrink:0,gap:2},claimCountdown:{...typography.bodyStrong,color:C.text,textAlign:'right'},claimHint:{...typography.caption,color:C.muted,textAlign:'right'},supplyLine:{flexDirection:'row',alignItems:'center',gap:9},activeCompanion:{flexDirection:'row',alignItems:'center',gap:10,padding:10,borderWidth:1,borderColor:C.accent,borderRadius:12,backgroundColor:C.panel},activeCompanionArt:{width:62,height:62},trialHeader:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},trialIconAction:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},trialTeam:{flexDirection:'row',alignItems:'center',gap:10,padding:10,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2,minHeight:74},trialTeamReady:{borderColor:C.good},trialMiniTeam:{flexDirection:'row',gap:4,alignItems:'center'},trialMiniSlot:{width:39,height:46,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:7,backgroundColor:C.panel,overflow:'hidden'},trialMiniArt:{width:35,height:33},trialMiniRole:{fontSize:9,fontWeight:'900',color:C.accent,lineHeight:11},trialArrow:{fontSize:24,lineHeight:27,color:C.muted},trialNext:{gap:4},trialMore:{minHeight:44,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,borderWidth:1,borderColor:C.line,borderRadius:radii.md},trialMoreText:{...typography.caption,color:C.muted,flex:1},trialExpanded:{gap:10},companionHeader:{gap:3},attentionToggle:{minHeight:44,flexDirection:'row',alignItems:'center',gap:5,paddingVertical:4},resourceBar:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},navigation:{flexDirection:'row',padding:4,borderWidth:1,borderColor:C.line,borderRadius:14,backgroundColor:C.panel2},navigationTab:{flex:1,minWidth:0,minHeight:54,alignItems:'center',justifyContent:'center',gap:4,paddingVertical:7,borderBottomWidth:2,borderBottomColor:'transparent'},navigationSelected:{borderBottomColor:C.accent,backgroundColor:C.selection,borderRadius:10},navigationText:{fontSize:10,lineHeight:14,color:C.muted,textAlign:'center'},navigationTextSelected:{color:C.text,fontWeight:'700'},rosterGrid:{flexDirection:'row',flexWrap:'wrap',gap:10},rosterTile:{width:'48%',flexGrow:1,minWidth:0,padding:12,gap:6,borderWidth:1,borderRadius:12,backgroundColor:C.panel},tileName:{fontSize:13,lineHeight:18,fontWeight:'700',color:C.text},heroAssist:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:6,paddingTop:12,borderTopWidth:1,borderTopColor:C.line},ascent:{gap:8},floorRow:{flexDirection:'row',alignItems:'center',gap:10,padding:12,backgroundColor:C.panel2,borderRadius:10},floorNumber:{fontSize:18,fontWeight:'700',color:C.accent,width:32},floorCopy:{flex:1,color:C.text,fontSize:13},
 
  quartersCard:{padding:11,gap:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel2},

@@ -1,6 +1,6 @@
 import {versionedFetch as fetch} from './versioned-fetch';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {supabase,supabasePublicEndpoint,supabasePublicKey} from './supabase';
+import {supabase,supabasePublicEndpoint,supabasePublicKey,edgeFunctionRegionHeaders} from './supabase';
 
 export interface PendingGuildDonation{
  templateId:string;resourceId:string;amount:number;requestKey:string;
@@ -69,7 +69,7 @@ export async function donateOnlineGuildConstruction(
  try{
   const response=await fetch(`${supabasePublicEndpoint}/functions/v1/gameplay?view=guild-shop&action=donate`,{
    method:'POST',signal:controller.signal,
-   headers:{Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey!,'Content-Type':'application/json'},
+   headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey!,'Content-Type':'application/json'},
    body:JSON.stringify(receipt),
   });
   const result=await response.json();

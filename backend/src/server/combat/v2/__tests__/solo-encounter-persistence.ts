@@ -138,9 +138,10 @@ async function run(){
  await rejects(readSoloVisualReplayV2(service,scope),/visual_replay_disabled/);
  const visual=await readSoloVisualReplayV2(service,scope,true);
  assert.deepEqual(await readSoloVisualReplayV2(service,scope,true),visual);
- assert.equal(visual.focusActorId,prepared.actorId);
+ assert.equal(visual.focusActorId,'player');
  assert.equal(visual.encounterId,scope.encounterId);
- assert.equal(visual.actors[0].id,prepared.actorId);
+ assert.deepEqual(visual.actors,[{id:'player',classId:'IRONWARDEN'},{id:'enemy-1'}]);
+ assert.ok(visual.events.every(e=>['player','enemy-1'].includes(e.actorId)&&(!e.targetId||['player','enemy-1'].includes(e.targetId))));
  assert.ok(visual.events.length>0);
  assert.ok(visual.events.every(e=>['damage','miss','heal','shield','dot_tick','hot_tick','passive_trigger','capstone_trigger'].includes(e.type)));
  assert.ok(visual.events.every(e=>Object.keys(e).every(k=>['atMs','type','actorId','targetId','abilityId','amount','critical'].includes(k))));

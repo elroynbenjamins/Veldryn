@@ -373,7 +373,7 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
 ):CompiledEquipmentAffixesV2&{readonly simplifiedSources:readonly {instanceId:string;id:SimplifiedCoreAffixId;value:number;unit:'relative_percent'|'percentage_points'}[]}{
  if(process.env.NODE_ENV==='production'||!actor.id.startsWith('QA_PLAYER_')||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
   (actor.classId!==principal.classId&&actor.classId!==CLASS_NAMES_V2[principal.classId as ClassIdV2])||actor.level!==principal.level||
-  !Number.isSafeInteger(principal.level)||principal.level<1||principal.level>60||!selected.length||selected.length>10||
+  !Number.isSafeInteger(principal.level)||principal.level<1||principal.level>60||selected.length>10||
   actor.tags?.includes(SIMPLIFIED_STAT_TAG_V2))throw Error('simplified_core_qa_scope');
  const simplifiedSources:{instanceId:string;id:SimplifiedCoreAffixId;value:number;unit:'relative_percent'|'percentage_points'}[]=[];
  const fixedSources:AppliedEquipmentAffixV2[]=[];
@@ -421,7 +421,10 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
   seen.add(key);
  }
  const setTotal=(stat:SimplifiedSetBonusQA['stat'])=>setBonuses.filter(b=>b.stat===stat).reduce((n,b)=>n+b.value,0);
- const rawSpeed=percent(sum('haste_pp')+setTotal('speed')),speed=simplifiedSpeedProjectionQA(rawSpeed),abilityPower=percent(sum('ability_damage_pct')+setTotal('abilityPower'));
+ const skillSpeed=actor.combatV2?.simplifiedSkillSpeedQA??0;
+ if(!finite(skillSpeed)||skillSpeed<0||skillSpeed>1)throw Error('simplified_core_qa_skill_speed');
+ if(!selected.length&&setBonuses.length)throw Error('simplified_core_qa_empty_set_bonus');
+ const rawSpeed=percent(skillSpeed+sum('haste_pp')+setTotal('speed')),speed=simplifiedSpeedProjectionQA(rawSpeed),abilityPower=percent(sum('ability_damage_pct')+setTotal('abilityPower'));
  const effects=compiled.actor.combatV2!.equipmentEffects!;
  const cap=(key:'evasionPp'|'forgeHealingPowerPct',value:number)=>{
   if(value===0)return;
@@ -435,7 +438,7 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
  return {...compiled,simplifiedSources,actor:{...compiled.actor,
   tags:[...compiled.actor.tags!,'combat-v2-core-unified-output-v1',SIMPLIFIED_STAT_TAG_V2],
   stats:{...compiled.actor.stats,haste},
-  combatV2:{...compiled.actor.combatV2!,equipmentEffects:{...effects,
+  combatV2:{...compiled.actor.combatV2!,simplifiedStatTotalsQA:{speed:rawSpeed,abilityPower},equipmentEffects:{...effects,
    evasionPp:speed.evasionPp,abilityDamagePct:abilityPower,forgeHealingPowerPct:abilityPower
   }}
  }};

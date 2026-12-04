@@ -17,8 +17,8 @@ type CueVisual=NonNullable<ReturnType<typeof replayCueVisualV2>>;
 export type ReplayVisualActorV2=CombatPortraitActorV2;
 /** Read-only decoration. Caller owns authentication, immutable replay revision,
  * event stream and cursor. Only mounted in explicitly synthetic QA today. */
-export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality:qualityOverride,anchors:rawAnchors,focusActorId,onActorPress,actorStates,bossWarning,showBossWarning=false,reduceMotionSetting=false,companionAssist,actorStateCursorMs,guildBossArenaKey}:{
- encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;actorStates?:readonly CombatCardStateV2[];actorStateCursorMs?:number;guildBossArenaKey?:GuildBossArenaKeyV2;bossWarning?:BossWarningState;showBossWarning?:boolean;reduceMotionSetting?:boolean;companionAssist?:{encounterId:string;revision:string;atMs:number;actorId:string;companionId:string};
+export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality:qualityOverride,anchors:rawAnchors,focusActorId,onActorPress,actorStates,bossWarning,showBossWarning=false,reduceMotionSetting=false,companionAssist,actorStateCursorMs,guildBossArenaKey,visibleEventCount}:{
+ encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;actorStates?:readonly CombatCardStateV2[];actorStateCursorMs?:number;visibleEventCount?:number;guildBossArenaKey?:GuildBossArenaKeyV2;bossWarning?:BossWarningState;showBossWarning?:boolean;reduceMotionSetting?:boolean;companionAssist?:{encounterId:string;revision:string;atMs:number;actorId:string;companionId:string};
 }){
  const deviceQuality=useCombatEffectQualityV2(),quality=qualityOverride??deviceQuality;
  const [active,setActive]=useState(AppState.currentState==='active'),[systemReduced,setReduced]=useState(true);
@@ -53,7 +53,7 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
   if(scope.current!==key){scope.current=key;previous.current=undefined;stop();setVisuals([]);}
   if(!timeline){previous.current=undefined;stop();setVisuals([]);return;}
   const prior=previous.current;
-  const next=projectReplayCuesV2({encounterId,actorIds:actors.map(a=>a.id),events:timeline,serverCursorMs,foreground:active&&quality!=='off',focusActorId,maxCues:quality==='minimal'?1:4,previous:prior});
+  const next=projectReplayCuesV2({encounterId,actorIds:actors.map(a=>a.id),events:timeline,serverCursorMs,visibleEventCount,foreground:active&&quality!=='off',focusActorId,maxCues:quality==='minimal'?1:4,previous:prior});
   previous.current=next.cursor??undefined;
   if(!next.cursor||!prior||prior.atMs>serverCursorMs||prior.consumed>next.cursor.consumed||!active||quality==='off'){stop();setVisuals([]);return;}
   const resolved=next.cues.map(c=>replayCueVisualV2(c,actorById.get(c.actorId)?.classId)).filter((v):v is CueVisual=>!!v);
@@ -64,7 +64,7 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
   const token=generation.current;
   animation.current=Animated.timing(progress,{toValue:1,duration:Math.max(...batch.map(v=>v.durationMs)),easing:Easing.out(Easing.cubic),useNativeDriver:Platform.OS!=='web',isInteraction:false});
   animation.current.start(({finished})=>{if(finished&&generation.current===token){animation.current=null;setVisuals([]);}});
- },[encounterId,revision,actors,actorById,timeline,anchors,serverCursorMs,quality,focusActorId,active,reduced,progress]);
+ },[encounterId,revision,actors,actorById,timeline,anchors,serverCursorMs,visibleEventCount,quality,focusActorId,active,reduced,progress]);
  const opacity=reduced?1:progress.interpolate({inputRange:[0,.16,.68,1],outputRange:[0,1,1,0]});
  const enemyCount=anchors?.filter(a=>a.y<.5).length??0,allyCount=(anchors?.length??0)-enemyCount;
  const stageHeight=partyVisualStageHeightV2(allyCount,enemyCount);

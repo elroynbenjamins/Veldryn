@@ -2,6 +2,7 @@ import {useMemo,useState} from 'react';
 import {SkillEffectPreviewV2} from './SkillEffectPreviewV2';
 import {CombatReplayCueLayerV2,type ReplayVisualActorV2} from './CombatReplayCueLayerV2';
 import {partyVisualAnchorsV2} from '../content/party-visual-anchors-v2';
+import {coopPortraitActorsV2} from '../content/combat-portrait-policy-v2';
 import {REACTIVE_VISUAL_NAMES_V2} from '../content/replay-cue-visuals-v2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import type {VisualReplayEventV2} from '../content/combat-replay-cues-v2';
@@ -24,10 +25,12 @@ import {bossV2LocalizedCast} from '../content/boss-v2-preview-locales';
 type Tab='encounter'|'traits'|'bosses';
 const QA_EFFECT_ANCHORS=partyVisualAnchorsV2(['qa-player'],['qa-enemy'])!;
 const PARTY_ACTORS:readonly ReplayVisualActorV2[]=[
- {id:'qa-tank',classId:'IRONWARDEN',identity:{kind:'player',name:'Sentinel',profileIconId:'starter:armored-sentinel'}},
- {id:'qa-damage-a',classId:'WAYFINDER',identity:{kind:'player',name:'Ranger',profileIconId:'starter:hooded-ranger',friend:true}},
- {id:'qa-damage-b',classId:'HEXWEAVER',identity:{kind:'player',name:'Hex',profileIconId:'starter:masked-spellcaster',guildMember:true}},
- {id:'qa-support',classId:'DAWNKEEPER',identity:{kind:'echo',name:'Dawn',profileIconId:'starter:dawn-priestess',friend:true,guildMember:true}},
+ ...coopPortraitActorsV2([
+  {memberId:'qa-tank',classId:'IRONWARDEN',role:'tank',name:'Sentinel',echo:false,profileIconId:'starter:armored-sentinel'},
+  {memberId:'qa-damage-a',classId:'WAYFINDER',role:'damage',name:'Ranger',echo:false,profileIconId:'starter:hooded-ranger'},
+  {memberId:'qa-damage-b',classId:'HEXWEAVER',role:'damage',name:'Hex',echo:false,profileIconId:'starter:masked-spellcaster'},
+  {memberId:'qa-support',classId:'DAWNKEEPER',role:'support',name:'Dawn',echo:true,profileIconId:'starter:dawn-priestess'},
+ ],['qa-damage-a','qa-support'],['qa-damage-b','qa-support'])!,
  {id:'qa-boss',identity:{kind:'enemy',name:'The Frozen Cantor'}},
 ];
 const PARTY_ANCHORS=partyVisualAnchorsV2(PARTY_ACTORS.slice(0,4).map(a=>a.id),['qa-boss'])!;

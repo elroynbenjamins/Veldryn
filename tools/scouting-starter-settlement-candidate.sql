@@ -1,12 +1,45 @@
 -- Review candidate ONLY. Do not apply to a hosted database or replace public
 -- dispatch/claim RPCs until reciprocal companion custody and cutover are verified.
--- Initial vertical slice: free guide, first three canonical routes and practice.
--- No companion/team, survey, camp, resource, gold or elite reward is authorized.
+-- Initial vertical slice: guide or starter companion, first three canonical routes and practice.
+-- Survey, camp, resource, gold and elite rewards remain unavailable pending settlement.
 begin;
+-- Inspect the entire persisted roster, not just the active character.
+create or replace function public.scouting_saved_busy_ids_review_v1(s jsonb)
+returns text[] language sql immutable security invoker set search_path=pg_catalog,public,pg_temp as $$
+ select coalesce(array_agg(distinct id) filter(where id is not null),'{}'::text[]) from (
+  select s#>>'{character,equippedCombatCompanionId}' id
+  union all select x#>>'{character,equippedCombatCompanionId}' from jsonb_array_elements(coalesce(s->'otherCharacters','[]')) x
+  union all select jsonb_array_elements_text(coalesce(s#>'{account,companionTrialProgress,season,activeRun,teamCompanionIds}','[]'))
+  union all select jsonb_array_elements_text(coalesce(s#>'{account,companionTrialProjection,teamCompanionIds}','[]')) where nullif(s#>>'{account,companionTrialProjection,activeRunId}','') is not null
+  union all select jsonb_array_elements_text(coalesce(x->'companionIds','[]')) from jsonb_array_elements(coalesce(s#>'{account,companionAssignments}','[]')) x where coalesce(x->>'status','') not in ('claimed','cancelled')
+ ) busy;
+$$;
+create or replace function public.scouting_reserved_ids_review_v1(p_account_id uuid)
+returns text[] language sql stable security invoker set search_path=pg_catalog,public,pg_temp as $$
+ select coalesce(array_agg(distinct id),'{}'::text[]) from public.scouting_assignments_v1 a cross join lateral unnest(a.companion_ids) id
+ where a.account_id=p_account_id and a.status in ('active','completed');
+$$;
+-- All writes to the canonical save row take its row lock. Reject any new
+-- persisted equip/Trial/legacy assignment overlap. A dispatch also advances
+-- the save revision so a command simulated before reservation loses its CAS.
+create or replace function public.scouting_save_custody_review_v1()
+returns trigger language plpgsql security invoker set search_path=pg_catalog,public,pg_temp as $$
+begin
+ if not coalesce((select released from public.scouting_runtime_config_v1 where singleton),false) then return new;end if;
+ if public.scouting_saved_busy_ids_review_v1(new.state)&&public.scouting_reserved_ids_review_v1(new.account_id) then
+  raise exception 'SCOUTING_COMPANION_RESERVED';
+ end if;
+ return new;
+end $$;
+create trigger scouting_save_custody_review_v1 before update of state on public.online_game_states
+ for each row execute function public.scouting_save_custody_review_v1();
+revoke all on function public.scouting_saved_busy_ids_review_v1(jsonb),public.scouting_reserved_ids_review_v1(uuid),public.scouting_save_custody_review_v1() from public,anon,authenticated;
+grant execute on function public.scouting_saved_busy_ids_review_v1(jsonb),public.scouting_reserved_ids_review_v1(uuid),public.scouting_save_custody_review_v1() to service_role;
+
 -- Project readiness from database time without freeing the XP slot or
 -- asserting a payout. The claim transaction still rechecks the deadline.
 create or replace function public.scouting_starter_snapshot_review_v1(p_account_id uuid,p_character_id uuid)
-returns jsonb language sql stable security invoker set search_path=pg_catalog,public,pg_temp as $
+returns jsonb language sql stable security invoker set search_path=pg_catalog,public,pg_temp as $$
  select jsonb_set(public.scouting_snapshot_server_v1(p_account_id,p_character_id),'{assignments}',
   coalesce((select jsonb_agg(jsonb_build_object(
    'assignmentId',a.assignment_id,'characterId',a.character_id,'kind',a.kind,
@@ -14,7 +47,7 @@ returns jsonb language sql stable security invoker set search_path=pg_catalog,pu
    'endsAt',a.ends_at,'companionIds',a.companion_ids,'explorationXp',a.exploration_xp)
    order by a.created_at,a.assignment_id)
    from public.scouting_assignments_v1 a where a.account_id=p_account_id and a.status<>'cancelled'),'[]'::jsonb));
-$;
+$$;
 revoke all on function public.scouting_starter_snapshot_review_v1(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.scouting_starter_snapshot_review_v1(uuid,uuid) to service_role;
 
@@ -27,6 +60,7 @@ declare
  r public.scouting_assignments_v1%rowtype;
  v_route text; v_kind text; v_prior text; v_seconds integer; v_xp bigint;
  v_level integer; v_minutes integer; v_duration_ms bigint; v_replay boolean:=false;
+ v_state jsonb; v_ids text[]; v_id text; v_progress jsonb; v_bonus numeric:=0; v_affinity text;
 begin
  if not coalesce((select released from public.scouting_runtime_config_v1 where singleton),false) then raise exception 'SCOUTING_2_NOT_RELEASED';end if;
  if p_account_id is null or p_character_id is null or p_now is null or not isfinite(p_now)
@@ -34,9 +68,11 @@ begin
  or jsonb_typeof(p_command) is distinct from 'object' then raise exception 'INVALID_REQUEST';end if;
  v_kind:=p_command->>'kind'; v_route:=p_command->>'routeId';
  if v_kind is null or v_kind not in ('route','practice')
- or p_command->'companionIds' is distinct from '[]'::jsonb
+ or jsonb_typeof(p_command->'companionIds') is distinct from 'array'
  or exists(select 1 from jsonb_object_keys(p_command) k where k not in ('kind','routeId','companionIds','trainingMinutes'))
- then raise exception 'STARTER_GUIDE_ONLY';end if;
+ then raise exception 'STARTER_ROUTE_ONLY';end if;
+ select coalesce(array_agg(value order by ord),'{}'::text[]) into v_ids from jsonb_array_elements_text(p_command->'companionIds') with ordinality as x(value,ord);
+ if cardinality(v_ids)>3 or array_position(v_ids,null) is not null or cardinality(v_ids)<>(select count(distinct id) from unnest(v_ids) id) then raise exception 'INVALID_COMPANION_TEAM';end if;
  if v_kind='route' and p_command?'trainingMinutes' then raise exception 'INVALID_DURATION';end if;
  if v_kind='practice' then
   if jsonb_typeof(p_command->'trainingMinutes') is distinct from 'number'
@@ -49,7 +85,8 @@ begin
  when 'scout2:SCOUT_SILVERBROOK' then v_route:='SCOUT_SILVERBROOK';v_prior:='SCOUT_GREENFIELDS';v_level:=1;v_seconds:=72;v_xp:=42;
  when 'scout2:SCOUT_IRONWOOD' then v_route:='SCOUT_IRONWOOD';v_prior:='SCOUT_SILVERBROOK';v_level:=3;v_seconds:=96;v_xp:=68;
  else raise exception 'ROUTE_UNAVAILABLE';end case;
- -- Account row is the common serialization point for dispatch and settlement.
+ -- Save row first, then Exploration row; same order as account migration.
+ select state into strict v_state from public.online_game_states where account_id=p_account_id for update;
  select * into strict a from public.account_exploration_v1 where account_id=p_account_id for update;
  select * into strict c from public.character_scouting_access_v1 where account_id=p_account_id and character_id=p_character_id for update;
  select * into r from public.scouting_assignments_v1 where account_id=p_account_id and request_id=p_request_id;
@@ -59,6 +96,17 @@ begin
  else
   if exists(select 1 from public.scouting_assignments_v1 where account_id=p_account_id and status in('active','completed') and (kind in('route','practice','survey') or exploration_xp>0)) then raise exception 'SCOUT_SLOT_BUSY';end if;
   if a.level<v_level then raise exception 'EXPLORATION_LEVEL';end if;
+  if v_ids&&public.scouting_saved_busy_ids_review_v1(v_state) or v_ids&&public.scouting_reserved_ids_review_v1(p_account_id) then raise exception 'COMPANION_UNAVAILABLE';end if;
+  foreach v_id in array v_ids loop
+   -- Starter roster only until the entire authoritative catalogue is generated.
+   if v_id not in ('UNIT_001','UNIT_002','UNIT_003') then raise exception 'COMPANION_CATALOG_UNAVAILABLE';end if;
+   if not coalesce(v_state#>'{account,unlockedCombatCompanionIds}' ? v_id,false) then raise exception 'COMPANION_NOT_OWNED';end if;
+   v_progress:=v_state#>array['account','combatCompanionProgress',v_id];
+   if jsonb_typeof(v_progress->'level') is distinct from 'number' or jsonb_typeof(v_progress->'bondLevel') is distinct from 'number' then raise exception 'COMPANION_PROGRESS_MISSING';end if;
+   v_affinity:=case v_id when 'UNIT_001' then 'wild' when 'UNIT_002' then 'construct' else 'arcane' end;
+   v_bonus:=v_bonus+least(0.04,greatest(0,(v_progress->>'level')::numeric)*0.001)+least(0.02,greatest(0,(v_progress->>'bondLevel')::numeric)*0.002)+0.04
+     +case when (v_route='SCOUT_SILVERBROOK' and v_affinity='arcane') or (v_route<>'SCOUT_SILVERBROOK' and v_affinity='wild') then 0.03 else 0 end;
+  end loop;
   if v_kind='route' then
    if v_route=any(c.completed_route_ids) then raise exception 'ALREADY_DISCOVERED';end if;
    if v_prior is not null and not (v_prior=any(c.completed_route_ids||c.prerequisite_route_ids)) then raise exception 'PREREQUISITE';end if;
@@ -66,10 +114,11 @@ begin
    if not (v_route=any(c.completed_route_ids||c.prerequisite_route_ids)) then raise exception 'DISCOVER_FIRST';end if;
    v_xp:=floor(v_xp::numeric/v_seconds*v_minutes*60)::bigint;
   end if;
-  v_duration_ms:=greatest(30000,round((case when v_kind='route' then v_seconds*1000 else v_minutes*60000 end)::numeric*1.25/(1+0.02*least(10,a.level/10)))::bigint);
+  v_duration_ms:=greatest(30000,round((case when v_kind='route' then v_seconds*1000 else v_minutes*60000 end)::numeric*(case when cardinality(v_ids)=0 then 1.25 else 1 end)/((1+0.02*least(10,a.level/10))*(1+least(0.20,v_bonus))))::bigint);
   insert into public.scouting_assignments_v1(account_id,assignment_id,request_id,character_id,kind,route_id,companion_ids,training_minutes,started_at,ends_at,status,exploration_xp,quote,policy_version)
-  values(p_account_id,p_request_id,p_request_id,p_character_id,v_kind,v_route,'{}',v_minutes,p_now,p_now+v_duration_ms*interval '1 millisecond','active',v_xp,
+  values(p_account_id,p_request_id,p_request_id,p_character_id,v_kind,v_route,v_ids,v_minutes,p_now,p_now+v_duration_ms*interval '1 millisecond','active',v_xp,
     jsonb_build_object('slice','starter-guide-review-v1','command',p_command),'exploration-2-review-v1') returning * into r;
+  update public.online_game_states set revision=revision+1 where account_id=p_account_id;
  end if;
  return jsonb_build_object('requestId',p_request_id,'idempotentReplay',v_replay,
  'assignment',jsonb_build_object('assignmentId',r.assignment_id,'characterId',r.character_id,'kind',r.kind,'status',r.status,'endsAt',r.ends_at,'companionIds',r.companion_ids,'explorationXp',r.exploration_xp),
@@ -88,11 +137,13 @@ begin
  if p_account_id is null or p_character_id is null or p_now is null or not isfinite(p_now)
  or p_request_id is null or p_request_id !~ '^[A-Za-z0-9_-]{8,128}$'
  or p_assignment_id is null or p_assignment_id !~ '^[A-Za-z0-9_-]{8,128}$' then raise exception 'INVALID_REQUEST';end if;
+ perform 1 from public.online_game_states where account_id=p_account_id for update;
+ if not found then raise exception 'SAVE_MISSING';end if;
  select * into strict a from public.account_exploration_v1 where account_id=p_account_id for update;
  select * into strict c from public.character_scouting_access_v1 where account_id=p_account_id and character_id=p_character_id for update;
  select * into strict r from public.scouting_assignments_v1 where account_id=p_account_id and assignment_id=p_assignment_id for update;
  if r.character_id<>p_character_id or r.quote->>'slice' is distinct from 'starter-guide-review-v1'
- or cardinality(r.companion_ids)<>0 or r.kind not in ('route','practice')
+ or r.kind not in ('route','practice')
  or r.route_id is null or r.route_id not in ('SCOUT_GREENFIELDS','SCOUT_SILVERBROOK','SCOUT_IRONWOOD')
  or r.policy_version<>'exploration-2-review-v1' then raise exception 'OWNER_OR_POLICY_MISMATCH';end if;
  select * into q from public.scouting_claims_v1 where account_id=p_account_id and request_id=p_request_id;
@@ -119,6 +170,7 @@ begin
   insert into public.scouting_claims_v1(account_id,request_id,assignment_id,character_id,exploration_xp_awarded,reward,created_at)
   values(p_account_id,p_request_id,p_assignment_id,p_character_id,v_xp,v_reward,p_now);
   update public.scouting_assignments_v1 set status='claimed',claimed_at=p_now,reward_snapshot=v_reward,updated_at=p_now where account_id=p_account_id and assignment_id=p_assignment_id;
+  update public.online_game_states set revision=revision+1 where account_id=p_account_id;
  end if;
  return jsonb_build_object('requestId',p_request_id,'assignmentId',p_assignment_id,'idempotentReplay',v_replay,'explorationXpAwarded',v_xp,'reward',v_reward,'snapshot',public.scouting_starter_snapshot_review_v1(p_account_id,p_character_id));
 end $$;

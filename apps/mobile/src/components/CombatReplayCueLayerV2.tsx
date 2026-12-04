@@ -3,6 +3,8 @@ import {AccessibilityInfo,Animated,AppState,Easing,Platform,StyleSheet,Text,View
 import type {ClassId} from '../core/types';
 import {projectReplayCuesV2,type VisualReplayCursorV2,type VisualReplayEventV2} from '../content/combat-replay-cues-v2';
 import {replayCueVisualV2,replayVisualAnchorV2,type ReplayActorAnchorV2} from '../content/replay-cue-visuals-v2';
+import {ElementPixelSequenceV2} from './ElementPixelEffectV2';
+import {weaponEffectPixelsV2} from '../content/weapon-effect-pixels-v2';
 import type {EffectQualityV2} from '../content/skill-effects-v2';
 type CueVisual=NonNullable<ReturnType<typeof replayCueVisualV2>>;
 export interface ReplayVisualActorV2{readonly id:string;readonly classId?:ClassId}
@@ -53,21 +55,19 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
    const travel=anchor.travel&&!reduced&&quality!=='minimal';
    const tx=travel?progress.interpolate({inputRange:[0,.55,1],outputRange:[dx,0,0]}):0;
    const ty=travel?progress.interpolate({inputRange:[0,.55,1],outputRange:[dy,0,0]}):0;
-   return <Animated.View key={i} style={[s.positioned,{left:stageWidth*anchor.target.x-20,top:104*anchor.target.y-20,opacity,transform:[{translateX:tx},{translateY:ty},{scale}]}]}><OutcomeArt shape={v.shape} color={v.color} glyph={v.glyph} detailed={quality==='enhanced'&&!reduced}/></Animated.View>;
+   return <Animated.View key={i} style={[s.positioned,{left:stageWidth*anchor.target.x-20,top:104*anchor.target.y-20,opacity,transform:[{translateX:tx},{translateY:ty},{scale}]}]}>{'element' in v&&v.element?<ElementPixelSequenceV2 element={v.element} progress={progress} staticOnly={reduced||quality!=='enhanced'}/>:<OutcomeArt shape={v.shape} color={v.color} glyph={v.glyph} detailed={quality==='enhanced'&&!reduced} direction={dx>0?-1:1}/>}</Animated.View>;
   }):null}
  </View>:null}
  <View style={s.slot} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
   {visuals.map((v,i)=><Animated.View key={i} style={[s.cue,{borderColor:v.color,opacity,transform:[{scale}]}]}><Text numberOfLines={1} style={[s.glyph,{color:v.color}]}>{v.glyph}</Text><Text numberOfLines={1} style={[s.label,{color:v.color}]}>{v.label}</Text></Animated.View>)}
  </View></View>;
 }
-function OutcomeArt({shape,color,glyph,detailed}:{shape:CueVisual['shape'];color:string;glyph:string;detailed:boolean}){
- const projectile=['arrow','volley','bolt','chain'].includes(shape),slash=['slash','flurry'].includes(shape),ring=['shield','heal','rune','burst','quake'].includes(shape);
+function OutcomeArt({shape,color,glyph,detailed,direction}:{shape:CueVisual['shape'];color:string;glyph:string;detailed:boolean;direction:number}){
+ const pixels=weaponEffectPixelsV2(shape),ring=['shield','heal','rune','burst','quake'].includes(shape);
  return <View style={s.art}>
   {ring?<View style={[s.ring,{borderColor:color,borderRadius:shape==='shield'?6:20,transform:[{scaleY:shape==='quake'?.45:1}]}]}/>:null}
-  {projectile?<View style={[s.projectile,{backgroundColor:color}]}/>:null}
-  {slash?<View style={[s.trail,{backgroundColor:color}]}/>:null}
-  <Text style={[s.glyph,{color}]}>{glyph}</Text>
+  {pixels?<View style={[s.pixelArt,{transform:[{scaleX:direction}]}]}>{pixels.flatMap((row,y)=>row.split('').map((p,x)=>p==='.'?null:<View key={y+':'+x} style={{position:'absolute',left:x*4,top:y*4,width:4,height:4,backgroundColor:p==='3'?'#FFF3D6':color,opacity:p==='1'?.45:1}}/>))}</View>:<Text style={[s.glyph,{color}]}>{glyph}</Text>}
   {detailed?<>{[0,1,2,3].map(i=><View key={i} style={[s.pixel,{backgroundColor:color,left:i%2?34:3,top:i<2?3:34}]}/>)}</>:null}
  </View>;
 }
-const s=StyleSheet.create({stage:{height:104,position:'relative',overflow:'hidden',borderRadius:6,backgroundColor:'#101722'},actor:{position:'absolute',height:24,width:24,borderWidth:1,borderColor:'#9BADC5',backgroundColor:'#26374B',borderRadius:4},positioned:{position:'absolute',width:40,height:40},art:{width:40,height:40,alignItems:'center',justifyContent:'center'},ring:{position:'absolute',width:36,height:36,borderWidth:2},projectile:{position:'absolute',width:34,height:3},trail:{position:'absolute',width:5,height:36,transform:[{rotate:'45deg'}]},pixel:{position:'absolute',width:3,height:3},slot:{height:54,flexDirection:'row',alignItems:'center',gap:4,overflow:'hidden'},cue:{flex:1,minWidth:0,maxWidth:110,height:48,borderWidth:1,borderRadius:6,alignItems:'center',justifyContent:'center',paddingHorizontal:3},glyph:{fontSize:18,lineHeight:22},label:{fontSize:10,lineHeight:13}});
+const s=StyleSheet.create({stage:{height:104,position:'relative',overflow:'hidden',borderRadius:6,backgroundColor:'#101722'},actor:{position:'absolute',height:24,width:24,borderWidth:1,borderColor:'#9BADC5',backgroundColor:'#26374B',borderRadius:4},positioned:{position:'absolute',width:40,height:40},art:{width:40,height:40,alignItems:'center',justifyContent:'center'},ring:{position:'absolute',width:36,height:36,borderWidth:2},pixelArt:{width:36,height:36,position:'relative'},pixel:{position:'absolute',width:3,height:3},slot:{height:54,flexDirection:'row',alignItems:'center',gap:4,overflow:'hidden'},cue:{flex:1,minWidth:0,maxWidth:110,height:48,borderWidth:1,borderRadius:6,alignItems:'center',justifyContent:'center',paddingHorizontal:3},glyph:{fontSize:18,lineHeight:22},label:{fontSize:10,lineHeight:13}});

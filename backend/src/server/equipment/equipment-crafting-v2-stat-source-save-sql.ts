@@ -14,6 +14,7 @@ type Row={payload_text:string;signature:string};
 const fail=(s:string):never=>{throw Error('eq2_stat_source_qa_'+s);};
 const same=(a:unknown,b:unknown)=>enemyV2SnapshotDigest(a)===enemyV2SnapshotDigest(b);
 const hex=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const exactKeys=(v:unknown,keys:readonly string[])=>Boolean(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===[...keys].sort().join(','));
 export function createSignedCharacterStatSourcePortQA(key:string):CharacterStatSourcePortQA{
  if(process.env.NODE_ENV==='production'||typeof key!=='string'||key.length<32)return fail('disabled_scope');
  return {async read(sql,scope){
@@ -23,17 +24,16 @@ export function createSignedCharacterStatSourcePortQA(key:string):CharacterStatS
   if(found.length===0)return {saveRevision:scope.saveRevision};
   if(found.length!==1)return fail('duplicate_snapshot');
   const row=found[0];
-  if(typeof row.payload_text!=='string'||row.payload_text.length>524288||!hex(row.signature))return fail('invalid_snapshot');
+  if(typeof row.payload_text!=='string'||Buffer.byteLength(row.payload_text,'utf8')>524288||!hex(row.signature))return fail('invalid_snapshot');
   const expected=createHmac('sha256',key).update('eq2-character-stat-source-qa-v1\0').update(row.payload_text).digest('hex');
   if(!timingSafeEqual(Buffer.from(expected,'hex'),Buffer.from(row.signature,'hex')))return fail('signature');
   const saved=JSON.parse(row.payload_text) as Snapshot;
-  if(!saved||saved.version!=='eq2-character-stat-source-qa-v1'||!same(saved.scope,scope)||
-   !Object.hasOwn(saved,'choice')||!Object.hasOwn(saved,'gems')||!Object.hasOwn(saved,'companion'))return fail('stale_or_foreign_scope');
+  if(!exactKeys(saved,['version','scope','choice','gems','companion'])||saved.version!=='eq2-character-stat-source-qa-v1'||!same(saved.scope,scope))return fail('stale_or_foreign_scope');
   const valid=(source:{accountId:string;characterId:string;revision:number})=>source.accountId===scope.accountId&&source.characterId===scope.characterId&&Number.isSafeInteger(source.revision)&&source.revision>0;
   const choice=saved.choice,gems=saved.gems,companion=saved.companion;
-  if(choice!==null&&(!valid(choice)||choice.classId!==scope.classId||choice.level!==scope.level||choice.actorId!==scope.actorId||choice.policyVersion!==CHOICE_POLICY_VERSION))return fail('choice_identity');
-  if(gems!==null&&(!valid(gems)||gems.policy!==SIMPLIFIED_GEM_POLICY_V2))return fail('gem_identity');
-  if(companion!==null&&(!valid(companion)||companion.equippedCompanionId!==scope.equippedCompanionId))return fail('companion_identity');
+  if(choice!==null&&(!exactKeys(choice,['accountId','characterId','actorId','classId','level','revision','policyVersion','selectedNodeIds'])||!valid(choice)||choice.classId!==scope.classId||choice.level!==scope.level||choice.actorId!==scope.actorId||choice.policyVersion!==CHOICE_POLICY_VERSION))return fail('choice_identity');
+  if(gems!==null&&(!exactKeys(gems,['policy','accountId','characterId','revision','sidecar'])||!valid(gems)||gems.policy!==SIMPLIFIED_GEM_POLICY_V2))return fail('gem_identity');
+  if(companion!==null&&(!exactKeys(companion,['accountId','characterId','revision','equippedCompanionId','ownedCompanionIds','busyCompanionIds','progress'])||!valid(companion)||companion.equippedCompanionId!==scope.equippedCompanionId))return fail('companion_identity');
   // The trusted callback compares the actual compiled input, not a
   // caller-provided digest-shaped string. Capture the signed source
   // snapshot digest to detect later source mutation.

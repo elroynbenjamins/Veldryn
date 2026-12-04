@@ -78,6 +78,15 @@ jobs:
       - run: pnpm --dir ../../backend exec tsc -p tsconfig.exploration-scouting.json
       - run: node ../../backend/.scouting-review-build/server/exploration/__tests__/scouting-application.js
       - run: node ../../backend/.scouting-review-build/server/exploration/__tests__/scouting-elite-combat-review.js
+      - name: Compare all 18 specializations against all six hidden elites
+        run: node ../../backend/.scouting-review-build/server/exploration/__tests__/scouting-elite-balance-matrix-review.js > "${RUNNER_TEMP}/scouting-elite-matrix.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scouting-elite-matrix-${{ github.sha }}
+          path: ${{ runner.temp }}/scouting-elite-matrix.json
+          if-no-files-found: warn
+          retention-days: 14
       - run: node ../../backend/.scouting-review-build/server/exploration/__tests__/scouting-elite-discovery-roll-review.js
       - run: node ../../tools/verify-exploration-scouting-2-release-gate.mjs
       - run: node .core-build/apps/mobile/tests/exploration-scouting-review.js

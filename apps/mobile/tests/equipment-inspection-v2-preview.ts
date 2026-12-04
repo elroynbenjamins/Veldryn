@@ -89,12 +89,12 @@ console.log('PASS: versioned gem inspection, exact copy and revision binding, pe
 
 import {characterStatPresentationV2,type CharacterStatPreviewV2} from '../src/core/character-stat-preview-v2';
 const charIdentity={characterId:'QA_CHAR',revision:2,classId:'HEXWEAVER',level:60};
-const charPreview:CharacterStatPreviewV2={...charIdentity,version:'eq2-character-stat-preview-v2',coverage:'class_skills_exact_gear_static_sets_only',excluded:['choice_nodes','gems','conditional_effects','companions','temporary_effects','party_sync'],pending:[],combatPower:null,releaseEnabled:false,status:'partial_projection',values:{maxHp:1800,attack:250,defense:180,speed:.30,abilityPower:.12,critRate:.15,critDamage:1.6,accuracy:.05,penetration:.04,ward:.03},speedDetails:{effective:.25,evasionPp:.0625}};
+const charPreview:CharacterStatPreviewV2={...charIdentity,version:'eq2-character-stat-preview-v2',coverage:'class_skills_exact_gear_static_sets_only',excluded:['choice_nodes','gems','conditional_effects','companions','temporary_effects','party_sync'],pending:[],combatPower:null,releaseEnabled:false,status:'partial_projection',values:{maxHp:1800,attack:250,defense:180,speed:.30,abilityPower:.12,critRate:.15,critDamage:1.6,accuracy:.05,penetration:.04,ward:.03},speedDetails:{effective:.30,evasionPp:.075}};
 const profile=characterStatPresentationV2(charPreview,charIdentity)!;
 assert.equal(profile.rows.length,10);
 assert.equal(profile.rows.find(r=>r.key==='speed')!.value,'30%');
 assert.equal(profile.rows.find(r=>r.key==='accuracy')!.value,'+5%');
-assert.deepEqual(profile.speedDetails,{effective:'25%',evasion:'6.25 pp'});
+assert.deepEqual(profile.speedDetails,{effective:'30%',evasion:'7.5 pp'});
 assert.equal(characterStatPresentationV2(charPreview,{...charIdentity,revision:3}),null);
 assert.equal(characterStatPresentationV2(charPreview,{...charIdentity,characterId:'QA_OTHER'}),null);
 assert.equal(characterStatPresentationV2({...charPreview,values:{...charPreview.values!,speed:NaN}},charIdentity),null);

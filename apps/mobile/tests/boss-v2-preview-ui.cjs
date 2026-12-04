@@ -222,3 +222,11 @@ assert.match(cueLayer,/enemyArtwork=\{a\.y<\.5\?arenaArt\?\.portrait:undefined\}
 assert.match(groupPanel,/arenaBinding\.revision===replay\.revision/);
 assert.match(combatReview,/guildBossArenaKey="frostfall"/);
 console.log('PASS: explicit scoped guild arena artwork, four bundled themes and fixed shared formation');
+
+assert.match(cueLayer,/prepareReplayTimelineV2\(events\)/);
+assert.match(cueLayer,/validatePartyVisualAnchorsV2\(rawAnchors/);
+assert.match(cueLayer,/map.has\(a.actorId\)/);
+assert.match(groupPanel,/accessibilityState=\{\{selected:focusActorId===a.id\}\}/);
+assert.match(groupPanel,/minHeight:44/);
+assert.match(combatPortrait,/focusLabel='Focused'/);
+console.log('PASS: validated timeline and formation, duplicate state rejection and accessible owned-character focus');

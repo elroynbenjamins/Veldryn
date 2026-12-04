@@ -1,3 +1,4 @@
+import {applySettledIronwoodStoryReview} from '../scouting-ironwood-story-review';
 import assert from 'node:assert/strict';
 import {gameplayHandler,type GameplayServices,GameplayError} from '../gameplay';
 import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
@@ -89,6 +90,44 @@ async function main(){
  assert.equal(state.character!.equippedCombatCompanionId,undefined);
  assert.equal((await earlyRequest({type:'companion_equip',args:{id:'UNIT_003'}},'early-equip')).status,200);
  assert.equal(state.character!.equippedCombatCompanionId,'UNIT_003');
+ // A committed Ironwood receipt opens the existing quest claim, not a second payout.
+ const story=createCharacter(newGame(serverNow),'IRONWARDEN','Ironwood Story');
+ story.character!.level=20;
+ story.quests=story.quests.map(q=>['QST_001','QST_002'].includes(q.questId)?{...q,status:'claimed' as const}:q.questId==='QST_003'?{...q,status:'active' as const,progress:0}:q);
+ const evidence={accountId:'alice',characterId:story.character!.id,settled:true};
+ const beforeStory=JSON.stringify(story);
+ for(const proof of [null,{...evidence,accountId:'bob'},{...evidence,characterId:'other'},{...evidence,settled:false},{...evidence,settled:'true'}]){
+  assert.equal(applySettledIronwoodStoryReview(story,'alice',proof),story);
+ }
+ const locked={...story,quests:story.quests.map(q=>q.questId==='QST_002'?{...q,status:'active' as const}:q)};
+ assert.equal(applySettledIronwoodStoryReview(locked,'alice',evidence),locked);
+ const completed=applySettledIronwoodStoryReview(story,'alice',evidence);
+ assert.equal(JSON.stringify(story),beforeStory);
+ assert.equal(completed.quests.find(q=>q.questId==='QST_003')?.status,'complete');
+ assert.ok(completed.exploredRouteIds?.includes('SCOUT_IRONWOOD'));
+ assert.equal(completed.character!.gold,story.character!.gold);
+ assert.deepEqual(completed.inventory,story.inventory);
+ assert.deepEqual(completed.skills,story.skills);
+ const repeat=applySettledIronwoodStoryReview(completed,'alice',evidence);
+ assert.equal(repeat.exploredRouteIds?.filter(id=>id==='SCOUT_IRONWOOD').length,1);
+ state=structuredClone(story);
+ const storyHandle=gameplayHandler({...services,scoutingIronwoodStoryAuthority:true,rpc:async<T>(name:string,a:Record<string,unknown>):Promise<T>=>{
+  if(name==='scouting_ironwood_story_evidence_review_v1'){assert.equal(a.p_account_id,'alice');assert.equal(a.p_character_id,story.character!.id);return evidence as T;}
+  return services.rpc<T>(name,a);
+ }});
+ const view=await storyHandle(new Request('https://example.invalid/gameplay',{headers:{Authorization:'Bearer alice'}}));
+ assert.equal(view.status,200);
+ assert.equal((await view.json() as {state:GameState}).state.quests.find(q=>q.questId==='QST_003')?.status,'complete');
+ assert.equal(state.quests.find(q=>q.questId==='QST_003')?.status,'active','GET must not mutate persisted state');
+ const claimBody={command:{type:'quest_claim',args:{id:'QST_003'}},requestId:'ironwood-story-claim',expectedVersion:version};
+ const claimStory=()=>storyHandle(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer alice'},body:JSON.stringify(claimBody)}));
+ const storyGold=state.character!.gold,storyCommits=commits;
+ assert.equal((await claimStory()).status,200);
+ assert.equal(state.quests.find(q=>q.questId==='QST_003')?.status,'claimed');
+ assert.equal(state.character!.gold,storyGold+90);
+ assert.equal((await claimStory()).status,200);
+ assert.equal(commits,storyCommits+1);
+ assert.equal(state.character!.gold,storyGold+90);
  console.log('PASS companion/class online authority, lost-response replay, forged costs/XP, frozen co-op assist');
 }
 void main().catch(e=>{console.error(e);process.exitCode=1;});

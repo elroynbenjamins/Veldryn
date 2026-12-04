@@ -6,7 +6,7 @@ import {regionalMonsterPortraitAtlas,REGIONAL_MONSTER_CELL,REGIONAL_MONSTER_SHEE
 import {dungeonEnemyPortraitSource,dungeonEnemyRegionalPortraitCell} from '../theme/dungeon-enemy-art';
 import {dungeonCombatAvatar} from '../core/dungeon-combat-avatars';
 import {dungeonCombatPortraitSource} from '../theme/dungeon-combat-art';
-import {PARTY_CARD_HEIGHT_V2} from '../content/party-visual-anchors-v2';
+import {PARTY_CARD_HEIGHT_V2,partyVisualPortraitSizeV2} from '../content/party-visual-anchors-v2';
 import type {projectCombatCardStateV2} from '../content/combat-card-state-v2';
 import {combatPortraitPolicyV2,type CombatPortraitActorV2} from '../content/combat-portrait-policy-v2';
 /** Render existing bundled portraits only. No account lookup: explicit null
@@ -15,7 +15,7 @@ import {combatPortraitPolicyV2,type CombatPortraitActorV2} from '../content/comb
  */
 export function CombatActorPortraitV2({actor,enemy,focused,width,onPress,state}:{actor:CombatPortraitActorV2;enemy:boolean;focused:boolean;width:number;onPress?:()=>void;state?:ReturnType<typeof projectCombatCardStateV2>}){
  const p=combatPortraitPolicyV2(actor,enemy,focused);
- const size=Math.max(34,Math.min(48,width*.38));
+ const size=partyVisualPortraitSizeV2(width);
  const borderColor=p.focused?'#D9BF78':enemy?'#C87979':'#46596C';
  const artwork=p.kind==='enemy'?dungeonEnemyPortraitSource(p.name):p.kind==='npc'?dungeonCombatPortraitSource(p.classId):undefined;
  const enemyCell=enemy&&!artwork?dungeonEnemyRegionalPortraitCell(p.name):undefined;

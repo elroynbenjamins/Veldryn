@@ -26,3 +26,34 @@ try{
  if(previous===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=previous;
 }
 console.log('PASS: consolidated Party Event exact ten-slot actor compilation, distinct copy ownership and production denial');
+
+import {readCompiledGuildOwnedReviewV2,type FrozenGuildRosterReviewV2} from '../../combat/v2/guild-owned-roster-review';
+import {readCompiledPartyVisualReviewV2} from '../weekly-party-visual-reader-review';
+async function testGroupReaders(){
+ const scope={accountId:'QA_OWNED_ACCOUNT',encounterId:'QA_OWNED_ROSTER'};
+ const guildRows=(['IRONWARDEN','RAVAGER','DAWNKEEPER'] as const).map(classId=>{
+  const f=setup(classId,0,bosses[0],profiles[1]);
+  return {actor:f.actor,build:f.build,equipment:f.runtime,exactTraitReceipts:{...f.signedPort,accountId:scope.accountId}};
+ });
+ const focus=guildRows[0].equipment.characterId;
+ const boss=setup('IRONWARDEN',0,bosses[0],profiles[1]).input.enemies[0];
+ const frozen:FrozenGuildRosterReviewV2={...scope,guildId:'QA_GUILD',revision:1,seed:'QA_GUILD_READER_SEED',maxDurationMs:5000,boss,members:[guildRows[2],guildRows[0],guildRows[1]],verifyFrozen:()=>true};
+ let reads=0;
+ const reader={readFrozen:async(s:typeof scope)=>{reads++;assert.deepEqual(s,scope);return frozen;}};
+ await assert.rejects(()=>readCompiledGuildOwnedReviewV2(reader,scope,focus),/unreleased/);assert.equal(reads,0);
+ const result=await readCompiledGuildOwnedReviewV2(reader,scope,focus,true);
+ assert.equal(reads,1);assert.equal(result.mode,'guild_owned');assert.equal(result.focusActorId,'ally-1');
+ assert.deepEqual(result.actors.slice(0,3).map(a=>'role' in a?a.role:undefined),['tank','damage','support']);
+ assert.ok(result.stateFrames?.length);assert.equal(result.claimable,false);assert.equal(result.rewardGranted,false);
+ const changed=(row:FrozenGuildRosterReviewV2)=>({readFrozen:async()=>row});
+ await assert.rejects(()=>readCompiledGuildOwnedReviewV2(changed({...frozen,accountId:'OTHER'}),scope,focus,true),/frozen_scope_invalid/);
+ await assert.rejects(()=>readCompiledGuildOwnedReviewV2(changed({...frozen,members:[guildRows[0],guildRows[0]]}),scope,focus,true),/duplicate_or_foreign_roster/);
+ await assert.rejects(()=>readCompiledGuildOwnedReviewV2(changed({...frozen,members:[{...guildRows[0],exactTraitReceipts:{...guildRows[0].exactTraitReceipts,accountId:'OTHER'}}]}),scope,focus,true),/source_mismatch/);
+ await assert.rejects(()=>readCompiledGuildOwnedReviewV2(reader,scope,'OTHER',true),/focus_not_owned/);
+ await assert.rejects(()=>readCompiledGuildOwnedReviewV2(changed({...frozen,verifyFrozen:()=>false}),scope,focus,true),/persisted_ledger_not_verified/);
+ let partyReads=0;const emptyParty={readFrozen:async()=>{partyReads++;return null;}};
+ await assert.rejects(()=>readCompiledPartyVisualReviewV2(emptyParty,scope),/unreleased/);assert.equal(partyReads,0);
+ await assert.rejects(()=>readCompiledPartyVisualReviewV2(emptyParty,scope,true),/not_available/);assert.equal(partyReads,1);
+ console.log('PASS: compiled same-account three-character roster reader and private delivery denial cases (synthetic privileged ports)');
+}
+void testGroupReaders().catch(error=>{console.error(error);process.exitCode=1;});

@@ -7,13 +7,20 @@ import {guildSkillsReadHandler,guildSkillsUpgradeHandler,type GuildSkillsService
 declare const Deno:{env:{get(name:string):string|undefined};serve(handler:(request:Request)=>Promise<Response>):void};
 const url=Deno.env.get('SUPABASE_URL')!,serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,anonKey=Deno.env.get('SUPABASE_ANON_KEY')!;
 if(!url||!serviceKey||!anonKey)throw new Error('server_configuration_missing');
+type SessionUser={id?:unknown;app_metadata?:{admin_qa?:unknown;roles?:unknown}};
+// Concurrent handlers for the same token share only the in-flight Auth lookup. The entry is
+// removed as soon as it settles, so later requests still revalidate revoked sessions.
+const sessionLookups=new Map<string,Promise<SessionUser|null>>();
+const sessionUser=(token:string):Promise<SessionUser|null>=>{
+ const pending=sessionLookups.get(token);if(pending)return pending;
+ const lookup=(async()=>{try{const response=await fetch(`${url}/auth/v1/user`,{headers:{apikey:anonKey,Authorization:`Bearer ${token}`}});if(!response.ok)return null;return await response.json() as SessionUser;}finally{sessionLookups.delete(token);}})();
+ sessionLookups.set(token,lookup);return lookup;
+};
 async function authenticatePlayer(token:string){
- const response=await fetch(`${url}/auth/v1/user`,{headers:{apikey:anonKey,Authorization:`Bearer ${token}`}});
- if(!response.ok)return null;
- const user=await response.json();
+ const user=await sessionUser(token);
  if(typeof user?.id!=='string'||!user.id)return null;
- const meta=user.app_metadata;
- return {accountId:user.id as string,adminQa:meta?.admin_qa===true||(Array.isArray(meta?.roles)&&meta.roles.includes('admin_qa'))};
+ const meta=user.app_metadata??{};
+ return {accountId:user.id,adminQa:meta.admin_qa===true||(Array.isArray(meta.roles)&&meta.roles.includes('admin_qa'))};
 }
 const services:GameplayServices={
  // Both opt-in flags require the unified server schema and completed rendering QA.

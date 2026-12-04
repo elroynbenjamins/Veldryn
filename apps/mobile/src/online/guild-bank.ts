@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {versionedFetch as fetch} from './versioned-fetch';
-import {supabase,supabasePublicEndpoint,supabasePublicKey} from './supabase';
+import {supabase,supabasePublicEndpoint,supabasePublicKey,edgeFunctionRegionHeaders} from './supabase';
 
 export interface PendingGuildBankDeposit{
  resourceId:string;amount:number;requestKey:string;
@@ -61,7 +61,7 @@ export async function depositOnlineGuildBank(input:{resourceId:string;amount:num
  try{
   const response=await fetch(supabasePublicEndpoint+'/functions/v1/gameplay?view=guild-shop&action=bank-deposit',{
    method:'POST',signal:abort.signal,
-   headers:{Authorization:'Bearer '+session.access_token,apikey:supabasePublicKey!,'Content-Type':'application/json'},
+   headers:{...edgeFunctionRegionHeaders,Authorization:'Bearer '+session.access_token,apikey:supabasePublicKey!,'Content-Type':'application/json'},
    body:JSON.stringify(request),
   });
   const value=await response.json();

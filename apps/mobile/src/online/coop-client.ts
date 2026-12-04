@@ -1,5 +1,5 @@
 import {versionedFetch as fetch} from './versioned-fetch';
-import {supabase,supabasePublicEndpoint} from './supabase';
+import {supabase,supabasePublicEndpoint,edgeFunctionRegionHeaders} from './supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {noteCoopEntryMutation} from '../core/coop-dungeon-browse-cache';
 import {parseStoredJsonObject} from '../core/stored-json';
@@ -62,7 +62,7 @@ async function request<T>(path:string,method='GET',body?:unknown,expectedAccount
  try{
   let response:Response;
   try{
-   response=await fetch(`${apiBase}${path}`,{method,signal:controller.signal,headers:{Authorization:`Bearer ${session.access_token}`,apikey:process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY??'','Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+   response=await fetch(`${apiBase}${path}`,{method,signal:controller.signal,headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY??'','Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
   }catch(error){
    if(error instanceof Error&&error.name==='AbortError')throw new CoopRequestError('Dungeon request timed out. Try again.');
    throw new CoopRequestError('Could not reach dungeons. Check your connection and try again.');
@@ -92,7 +92,7 @@ export const coopRequestId=()=>`coop-${Date.now()}-${Math.random().toString(36).
 async function publicProfilePower(accountId:string):Promise<{combatPower:number}|null>{
  if(!supabase||!apiBase)throw new Error('Profile score service is not configured.');
  const session=(await supabase.auth.getSession()).data.session;if(!session)throw new Error('Sign in to view player profiles.');
- const response=await fetch(`${apiBase}/coop/profiles/${accountId}/power`,{headers:{Authorization:`Bearer ${session.access_token}`,apikey:process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY??'','Content-Type':'application/json'}});
+ const response=await fetch(`${apiBase}/coop/profiles/${accountId}/power`,{headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY??'','Content-Type':'application/json'}});
  const payload=await response.json();if(!response.ok)throw new Error(payload?.error??'Profile score unavailable.');
  return payload as {combatPower:number}|null;
 }

@@ -1,4 +1,5 @@
 import {strict as assert} from 'node:assert';
+import {readSoloVisualReplayV2} from '../solo-visual-replay';
 import type {CombatantDefinition,CombatStats} from '../../types';
 import {launchPlayer} from '../../content/launch-combat';
 import {prepareSoloEnemyKitsV2} from '../enemy-kit-composer';
@@ -134,6 +135,22 @@ async function run(){
  bound.snapshot.combatInput.enemies[0].stats.attackPower=99999;
  assert.deepEqual(await service.load(scope,true),prepared);
  const second=await service.replay(scope,true);
+ await rejects(readSoloVisualReplayV2(service,scope),/visual_replay_disabled/);
+ const visual=await readSoloVisualReplayV2(service,scope,true);
+ assert.deepEqual(await readSoloVisualReplayV2(service,scope,true),visual);
+ assert.equal(visual.focusActorId,prepared.actorId);
+ assert.equal(visual.encounterId,scope.encounterId);
+ assert.equal(visual.actors[0].id,prepared.actorId);
+ assert.ok(visual.events.length>0);
+ assert.ok(visual.events.every(e=>['damage','miss','heal','shield','dot_tick','hot_tick','passive_trigger','capstone_trigger'].includes(e.type)));
+ assert.ok(visual.events.every(e=>Object.keys(e).every(k=>['atMs','type','actorId','targetId','abilityId','amount','critical'].includes(k))));
+ const json=JSON.stringify(visual);
+ for(const secret of ['combatInput','snapshotDigest','characterFingerprint','equipmentEvidence','accountId','characterId',sourceSeed,scope.accountId,scope.characterId])assert.ok(!json.includes(secret),secret);
+ await rejects(readSoloVisualReplayV2(service,{...scope,accountId:'other'},true),/character_mismatch/);
+ assert.equal(successfulWrites,1);
+ assert.equal(loadFreshCount,1);
+ assert.deepEqual(await service.replay(scope,true),first,'Visual reads must not change canonical replay');
+ console.log('PASS: private display-only replay, deterministic projection, wrong-account denial and no writes');
  assert.deepEqual(first,second,'Exact stored CombatInput replays deterministically');
  assert.ok(first.events.length>1);
  assert.equal(successfulWrites,1,'Replay never creates or updates a row');

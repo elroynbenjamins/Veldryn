@@ -27,7 +27,10 @@
     "src/components/StarterCompanionTutorialHostReview.tsx",
     "tests/starter-handoff-preferences-review.ts",
     "src/screens/WorldScreen.tsx",
-    "src/components/FirstSessionTutorialPopup.tsx"
+    "src/components/FirstSessionTutorialPopup.tsx",
+    "tests/scouting-action-queue-review.ts",
+    "src/screens/CompanionsScreen.tsx",
+    "src/components/ScoutingActionsReview.tsx"
   ],
   "exclude": []
 }

@@ -100,7 +100,7 @@ function applyStats(actor:CombatantDefinition,nodes:Nodes):CombatantDefinition{
 /** Read-only projection of an independently verified active tree. No token,
  * no outgoing/resistance profile or conditional-effect authorization. */
 export function projectSimplifiedChoiceStatsQA(actor:CombatantDefinition,principal:{accountId:string;characterId:string;saveRevision:number},source:ChoicePlayerSource,
- verify:(digest:string)=>boolean):CombatantDefinition{
+ verify:(digest:string,actor:CombatantDefinition)=>boolean):CombatantDefinition{
  if(process.env.NODE_ENV==='production'||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
   !Number.isSafeInteger(principal.saveRevision)||principal.saveRevision<1||!actor.id.startsWith('QA_PLAYER_')||
   actor.team!=='players'||!actor.tags?.includes(SIMPLIFIED_STAT_TAG_V2)||!actor.tags.includes('combat-v2-affixes-applied')||
@@ -110,7 +110,7 @@ export function projectSimplifiedChoiceStatsQA(actor:CombatantDefinition,princip
   source.policyVersion!==CHOICE_POLICY_VERSION||!Number.isSafeInteger(source.revision)||source.revision<1||typeof verify!=='function')return fail('stat_preview_scope');
  const digest=()=>enemyV2SnapshotDigest({actor,principal,source});
  const expected=digest(),nodes=compileChoiceNodesV2(source.classId,source.level,source.selectedNodeIds);
- if(verify(expected)!==true||digest()!==expected)return fail('stat_preview_unverified');
+ if(verify(expected,actor)!==true||digest()!==expected)return fail('stat_preview_unverified');
  const next=applyStats(actor,nodes);
  return {...next,tags:[...next.tags!,'combat-v2-choice-preview-applied']};
 }

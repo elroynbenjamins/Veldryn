@@ -48,3 +48,20 @@ for(const [value,label] of [
  ['gameplayGetSamplesMs','bounded GET latency comparison'],
 ])need(value,label);
 console.log('PASS: isolated candidate alias and account-fence contract');
+
+for(const [value,label] of [
+ ["const iosHeaders={...gameplayHeaders,'x-app-platform':'ios'}",'iOS version header overrides platform only'],
+ ["await probeIosCandidateRead({accountId:session.user.id",'iOS dedicated account binding'],
+ ["await read('gameplay')",'iOS authenticated gameplay read'],
+ ["await read('coop/entry')",'iOS authenticated co-op read'],
+ ["method:'GET',headers:iosHeaders",'read-only iOS probe'],
+ ["ios_version_headers_authenticated_reads",'iOS evidence in success summary'],
+])need(value,label);
+if(smoke.indexOf('await probeIosCandidateRead({accountId:session.user.id')>=smoke.indexOf("const before=await gameplay('GET');"))throw Error('iOS probe must precede settings mutation');
+console.log('PASS: isolated iOS candidate read probe before Android write');
+
+need('if(candidateSuffix)await preflightIndependentIosPolicy','independent iOS policy preflight before auth');
+if(smoke.indexOf('if(candidateSuffix)await preflightIndependentIosPolicy')>=smoke.indexOf('/auth/v1/token?grant_type=password'))throw Error('Policy preflight must precede authentication');
+const policyTest=spawnSync(process.execPath,[path.join(root,'tools','validate-ios-staging-policy-preflight.mjs')],{encoding:'utf8'});
+if(policyTest.status!==0)throw Error(policyTest.stderr||policyTest.error||'iOS preflight tests failed');
+console.log(policyTest.stdout.trim());

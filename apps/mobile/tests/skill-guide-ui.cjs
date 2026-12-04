@@ -16,9 +16,9 @@ function extract(text,pattern,name){
  return JSON.parse(found[1]);
 }
 const ids=extract(copy,/SKILL_GUIDE_IDS=(\[[^\n]+\]) as const;/,'skill IDs');
-const entries=extract(copy,/const COPY:Record<Language,Record<SkillGuideId,readonly \[string,string,string,string,string\]>>=([\s\S]+?);\nexport function/,'guide translations');
+const entries=extract(copy,/const COPY:Record<Language,Record<SkillGuideId,readonly \[string,string,string,string,string\]>>=([\s\S]+?);\r?\nexport function/,'guide translations');
 const keys=extract(ui,/SKILL_GUIDE_UI_KEYS=(\[[^\n]+\]) as const;/,'guide UI keys');
-const labels=extract(ui,/const UI:Record<Language,readonly string\[]>=([\s\S]+?);\nexport function/,'guide UI translations');
+const labels=extract(ui,/const UI:Record<Language,readonly string\[]>=([\s\S]+?);\r?\nexport function/,'guide UI translations');
 assert.equal(ids.length,14,'All 11 skills plus combat and companion systems must be documented');
 assert.equal(new Set(ids).size,14,'Duplicate guide IDs');
 assert.equal(new Set(keys).size,keys.length,'Duplicate UI keys');

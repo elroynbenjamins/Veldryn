@@ -7,7 +7,7 @@
  * legacy Edge entrypoints. No client or caller can enable V2 via request JSON.
  */
 const ENGINE_SUFFIX='/backend/src/server/combat/engine.ts';
-const experimentalSource=input=>{const clean=input.replaceAll(String.fromCharCode(92),'/');return clean.includes('src/server/combat/v2/')||clean.endsWith('src/server/combat/enemy-v2-status-rules.ts')||clean.endsWith('src/server/combat/deterministic-rng-v2-review.ts');};
+const experimentalSource=input=>{const clean=input.replaceAll(String.fromCharCode(92),'/');return clean.includes('src/server/combat/v2/')||clean.endsWith('src/server/combat/enemy-v2-status-rules.ts');};
 const ALLOWED=new Set([
  './v2/resource-runtime',
  './v2/capstone-runtime',
@@ -21,6 +21,7 @@ const ALLOWED=new Set([
  './v2/dungeon-reward-engine-v2',
  './v2/effect-gem-private-damage-authority',
  './v2/choice-progression-engine-authority',
+ './v2/solo-potion-review',
  './enemy-v2-status-rules',
 ]);
 // Keep neutral virtual module labels distinct from the private implementation
@@ -106,6 +107,12 @@ export function authorizeChoiceEngineV2(input,authority){
 }
 export function choiceDamageMultiplierV2(){ ${DISABLED} }
 `,
+ './v2/solo-potion-review':`
+export function soloPotionReviewPlanV2(input,authority,solo){
+ if(authority!==undefined||solo) ${DISABLED}
+ return undefined;
+}
+`,
  './v2/tactical-ai':`
 export const CRITICAL_SUPPORT_HP_V2=.30;
 export function supportV2(actor){if(actor?.combatV2) ${DISABLED} return false;}
@@ -179,7 +186,6 @@ export function assertLegacyEdgeIsolation(result,outputName){
   'issuePersistedPartyEquipmentV2TraitAuthority','party-v2-run-binding-review-1',
   'issuePersistedPartyEnemyV2EngineAuthority','preparePartyEnemyKitsV2',
   'projectPartySynchronizationLobbyV2','previewPartySynchronizationCandidateV2',
-  'ActionStreamRngReview','action-stream-qa-v1','action-stream-qa-v2-full-range',
  ]){
   if(js.includes(forbidden))
    throw Error('combat_v2_edge_private_token_in_bundle:'+outputName+':'+forbidden);

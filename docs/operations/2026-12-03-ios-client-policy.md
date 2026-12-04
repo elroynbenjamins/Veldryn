@@ -1,0 +1,8 @@
+# iOS client release-policy selection — 2026-12-03
+
+RELEASE HOLD. Child of #2298 at d12750a20942a3825ff8af54b0adde5685083da1; do not activate or merge to main. Port five targeted mobile policy/transport/test paths from reviewed #2099 0bf835e677cc3d03b78fa2def279443d672ffd7a. Preserve current main UI contracts and server logic; no profiler or generated bundle imports.
+- One shared selector for database lookup and x-app-platform. Only iOS + staging + EXPO_PUBLIC_IOS_RELEASE_POLICY_V1=true selects ios. All current production, preview and unset-flag builds retain legacy routing; Android always selects android.
+- Explicit iOS uses separate endpoint/platform/channel cache, rejects non-iOS rows (cache, direct reads and server rejections); rejects missing/duplicate rows and missing platform column without channel fallback. Legacy non-iOS channel fallback remains; legacy staging duplicate rows may narrow by channel.
+- App Store native URL plus HTTPS fallback uses prior owner-confirmed ID 6841435363. Actual store listing availability unverified. Android store links unchanged.
+- Port regression harness and app-build mock, add explicit iOS duplicate/missing-row regressions. No EAS environment flag enabled, no credentials/configuration change, no production or staging schema writes, no release deployment.
+- Parent Edge build 47131310325 pending and parent CI queued/in progress at inspection. Keep parent untouched. After build, integrate verified generated artifacts and this client child into final candidate; rerun exact-head native/backend/mobile regressions. Actual authenticated staging smoke must use the final pinned candidate and explicit staging-only policy row; no smoke dispatched here.

@@ -4,7 +4,7 @@ import {Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {chunkedAuthStorage} from '../core/auth-callback';
 import {iosSmokeGuestMetadata} from '../core/ios-smoke-guest';
-import {currentNetworkMetricsRoute,networkRequestCategory,networkRequestMetricsEnabled,recordNetworkRequest} from '../core/network-request-metrics';
+import {currentNetworkMetricsRoute,networkRequestCategory,networkRequestMetricsEnabled,beginNetworkRequestMeasurement} from '../core/network-request-metrics';
 
 declare const process:{env:Record<string,string|undefined>};
 
@@ -48,12 +48,12 @@ const secureStorage={
 const monitoredSupabaseFetch:typeof fetch=(input,init)=>{
  if(!networkRequestMetricsEnabled())return fetch(input,init);
  const source=typeof input==='string'?input:typeof input==='object'&&input&&'url'in input?String(input.url):String(input);
- const category=networkRequestCategory(source),started=Date.now(),originRoute=currentNetworkMetricsRoute();
+ const finish=beginNetworkRequestMeasurement(networkRequestCategory(source),currentNetworkMetricsRoute());
  return fetch(input,init).then(response=>{
-  recordNetworkRequest(category,Date.now()-started,response.ok,originRoute);
+  finish?.(response.ok,response.headers.get('content-length'));
   return response;
  },error=>{
-  recordNetworkRequest(category,Date.now()-started,false,originRoute);
+  finish?.(false);
   throw error;
  });
 };

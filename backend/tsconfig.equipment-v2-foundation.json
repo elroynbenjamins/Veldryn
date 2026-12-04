@@ -14,9 +14,7 @@
     "src/server/combat/v2/solo-reward-disposable-qa-writers.ts",
     "src/server/exploration/scouting-special-missions-review.ts",
     "src/server/exploration/scouting-elite-material-review.ts",
-    "src/types/**/*.d.ts",
-    "src/server/combat/content/launch-combat.ts",
-    "src/server/exploration/scouting-elite-discovery-roll-review.ts"
+    "src/types/**/*.d.ts"
   ],
   "exclude": []
 }

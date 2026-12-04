@@ -1,0 +1,74 @@
+-- Review-only managed staging regression; requires all 24 candidate SQL files and an outer rollback transaction.
+grant veldryn_apple_context_candidate,veldryn_apple_interactive_permanent_candidate,veldryn_apple_interactive_supporter_candidate,veldryn_apple_notification_ingress_candidate,veldryn_apple_notification_queue_candidate,veldryn_apple_supporter_writer_candidate,veldryn_apple_notification_recovery_candidate to postgres with inherit false,set true;
+insert into private.commerce_replay_key_candidate(key_material) values(decode(repeat('a1',32),'hex'));
+do $test$
+declare a uuid:='d38e0000-1212-4c33-9abc-000000000081'; b uuid:='d38e0000-1212-4c33-9abc-000000000082'; sa uuid:='d38e0000-1212-4c33-9abc-000000000083'; sb uuid:='d38e0000-1212-4c33-9abc-000000000084'; ta uuid; tb uuid; n bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint; q bigint; j jsonb; cl jsonb; ev uuid:=gen_random_uuid(); ref_ev uuid:=gen_random_uuid(); rec_id uuid; denied boolean:=false; count_before bigint;
+begin
+ insert into auth.users(id,is_anonymous) values(a,false),(b,false);
+ insert into auth.sessions(id,user_id,not_after) values(sa,a,null),(sb,b,null);
+ insert into private.account_erasure_write_fence_candidate(account_id) values(a),(b);
+ insert into private.account_erasure_serial_gate_candidate(account_id) values(a),(b);
+ execute 'set local role veldryn_apple_context_candidate';
+ select app_account_token into ta from private.apple_current_context_candidate(a,sa);
+ select app_account_token into tb from private.apple_current_context_candidate(b,sb);
+ execute 'reset role';
+ execute 'set local role veldryn_apple_interactive_permanent_candidate';
+ j:=private.apple_commit_permanent_settlement_candidate(a,sa,ta,'Sandbox','vipplus','8801','8801',n-3600000,n-3500000,null);
+ if j->>'disposition' is distinct from 'delivered' then raise exception 'PERMANENT_DELIVERY';end if;
+ execute 'reset role';
+ execute 'set local role veldryn_apple_interactive_supporter_candidate';
+ q:=private.apple_allocate_subscription_request_candidate(a,sa,ta,'8802');
+ j:=private.apple_commit_subscription_candidate(a,sa,ta,'8802',q,'8802',n-3600000,n-3500000,n+3600000,null,n-3400000,1,null,false,true,clock_timestamp());
+ if j->>'disposition' is distinct from 'delivered' then raise exception 'SUB_DELIVERY';end if;
+ execute 'reset role';
+ perform pg_sleep(0.01);
+ execute 'set local role veldryn_apple_notification_ingress_candidate';
+ perform private.apple_accept_notification_candidate(ev,repeat('b',64),n-4000,'DID_RENEW','reconcile_subscription',a,'8802','8803');
+ execute 'reset role';
+ execute 'set local role veldryn_apple_notification_queue_candidate';
+ cl:=private.apple_notification_queue_claim_candidate('reconcile_subscription');
+ execute 'reset role';
+ if cl->>'notificationId' is distinct from ev::text then raise exception 'RENEWAL_CLAIM';end if;
+ execute 'set local role veldryn_apple_supporter_writer_candidate';
+ j:=private.apple_notification_commit_supporter_candidate(ev,1,(cl->>'leaseToken')::uuid,'8803','8803','8802',n-3540000,n-3440000,n+7200000,null,n-3340000,1,null,false,false,floor(extract(epoch from clock_timestamp())*1000)::bigint,repeat('b',64));
+ if j->>'disposition' is distinct from 'delivered' then raise exception 'RENEWAL_DELIVERY';end if;
+ rec_id:=(j->>'receiptId')::uuid;
+ execute 'reset role';
+ select count(*) into count_before from private.commerce_replay_registry_candidate;
+ if count_before<>5 then raise exception 'RENEWAL_IDENTITY_COUNT';end if;
+ execute 'set local role veldryn_apple_notification_queue_candidate';
+ if private.apple_notification_queue_finish_candidate(ev,1,(cl->>'leaseToken')::uuid,'review',null,false,'database_unavailable')<>'review' then raise exception 'QUARANTINE';end if;
+ execute 'reset role';
+ execute 'set local role veldryn_apple_notification_recovery_candidate';
+ j:=private.apple_notification_recover_receipt_candidate(ev);
+ if j->>'status' is distinct from 'recovered' or (j->>'receiptId')::uuid is distinct from rec_id then raise exception 'RECOVERY';end if;
+ execute 'reset role';
+ if (select count(*) from private.commerce_replay_registry_candidate)<>count_before then raise exception 'RECOVERY_RECLAIM';end if;
+ perform pg_sleep(0.01);
+ execute 'set local role veldryn_apple_notification_ingress_candidate';
+ perform private.apple_accept_notification_candidate(ref_ev,repeat('d',64),n-2000,'REFUND','reconcile_subscription',a,'8802','8803');
+ execute 'reset role';
+ execute 'set local role veldryn_apple_notification_queue_candidate';
+ cl:=private.apple_notification_queue_claim_candidate('reconcile_subscription');
+ execute 'reset role';
+ if cl->>'notificationId' is distinct from ref_ev::text then raise exception 'REFUND_CLAIM';end if;
+ execute 'set local role veldryn_apple_supporter_writer_candidate';
+ j:=private.apple_notification_commit_supporter_candidate(ref_ev,1,(cl->>'leaseToken')::uuid,'8803','8803','8802',n-3540000,n-3300000,n+7200000,n-3310000,n-3200000,5,null,false,false,floor(extract(epoch from clock_timestamp())*1000)::bigint,repeat('d',64));
+ if j->>'disposition' is distinct from 'not_entitled' then raise exception 'REFUND';end if;
+ execute 'reset role';
+ if (select supporter from private.commerce_entitlements_v1(a)) or (select count(*) from private.commerce_replay_registry_candidate)<>5 then raise exception 'REFUND_REGISTRY';end if;
+ update private.account_erasure_write_fence_candidate set fenced=true where account_id=a;
+ delete from auth.sessions where user_id=a;
+ if private.commerce_retire_identities_candidate(a)<>5 then raise exception 'RETIRE_COUNT';end if;
+ -- Preserve all real source rows; simulate a previously retired, absent live
+ -- chain by inserting a retired digest for a distinct synthetic identity.
+ insert into private.commerce_replay_registry_candidate(scope,identity_kind,identity_digest,retired_at)
+ values('apple_sandbox','original_transaction',private.commerce_identity_digest_candidate('apple_sandbox','original_transaction','8899'),clock_timestamp());
+ execute 'set local role veldryn_apple_interactive_permanent_candidate';
+ begin perform private.apple_commit_permanent_settlement_candidate(b,sb,tb,'Sandbox','vip','8898','8899',n-10000,n-5000,null);exception when raise_exception then denied:=sqlerrm='COMMERCE_IDENTITY_UNAVAILABLE';end;
+ if not denied then raise exception 'RETIRED_CHAIN_REPLAY';end if;
+ execute 'reset role';
+ if exists(select 1 from private.apple_original_chains_candidate where account_id=b) or exists(select 1 from private.apple_transactions_candidate where account_id=b) then raise exception 'ORPHAN_CHAIN';end if;
+ if exists(select 1 from pg_roles where rolname like 'veldryn_apple_%' and (has_table_privilege(rolname,'private.commerce_replay_key_candidate','SELECT') or has_function_privilege(rolname,'private.commerce_identity_digest_candidate(text,text,text)','EXECUTE') or has_table_privilege(rolname,'private.commerce_replay_registry_candidate','INSERT,UPDATE,DELETE'))) then raise exception 'APPLE_KEY_OR_REGISTRY_ACCESS';end if;
+end $test$;
+select true as assertions_passed,count(*) filter(where retired_at is not null) as retired_identities,(select count(*) from private.apple_notification_receipts_candidate) as receipts from private.commerce_replay_registry_candidate;

@@ -1,0 +1,181 @@
+{
+  "schemaVersion": "eq2-ashlands-region-progression-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "pins": [
+    {
+      "path": "apps/mobile/src/content/world-map.ts",
+      "ref": "014b07ebf6d336be3bff51b12ffeac417843326f",
+      "blob": "02301f4ca3bc00bce3cfd5865008be8a37725907"
+    },
+    {
+      "path": "apps/mobile/src/content/monsters.ts",
+      "ref": "014b07ebf6d336be3bff51b12ffeac417843326f",
+      "blob": "b30deb8c2d0ee0b11ebdba83118ec11a9f6a6e88"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-catalogue-foundation-review-v1.json",
+      "ref": "014b07ebf6d336be3bff51b12ffeac417843326f",
+      "blob": "14a1dd94fa37fb0eb689006cbea77762ad8d483e"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "initialReleaseCombatCap": 60,
+    "initialReleaseFinalBoss": "Frostmarch boss",
+    "futureRegion": "ASHLANDS",
+    "futureCombatRange": [
+      60,
+      75
+    ],
+    "futureBossLevel": 75,
+    "entryRequiresFrostmarchCompletionCandidate": true,
+    "professionAccessIndependentOfCombat": true,
+    "professionLevelRange": null,
+    "legacyRange": [
+      71,
+      90
+    ],
+    "legacyRuntimeUnchanged": true,
+    "level60Boundary": "Frostmarch completion at 60; Ashlands unlock after future expansion only, first new enemy level 61",
+    "t6WearGatesAreCandidates": true,
+    "combatStatsAndXpPending": true,
+    "noFutureBossRegistration": true
+  },
+  "stages": [
+    {
+      "id": "ASHLANDS_REVIEW_BLACKGLASS_MARSH",
+      "name": "Blackglass Marsh",
+      "levels": [
+        61,
+        64
+      ],
+      "focus": "Introductory T6 encounters; Blackglass Core source candidate"
+    },
+    {
+      "id": "ASHLANDS_REVIEW_CINDERWOOD",
+      "name": "Cinderwood Expanse",
+      "levels": [
+        65,
+        68
+      ],
+      "focus": "Mixed physical and elemental counterplay"
+    },
+    {
+      "id": "ASHLANDS_REVIEW_CALDERA",
+      "name": "Caldera Approach",
+      "levels": [
+        69,
+        72
+      ],
+      "focus": "Elite pressure and Cinder Heart source candidate"
+    },
+    {
+      "id": "ASHLANDS_REVIEW_CRUCIBLE",
+      "name": "The Crucible",
+      "levels": [
+        73,
+        75
+      ],
+      "focus": "Late-region encounters and final boss candidate"
+    }
+  ],
+  "encounters": [
+    {
+      "id": "ASHLANDS_REVIEW_MIRELING",
+      "legacyMonsterId": "BLACKGLASS_MIRELING",
+      "name": "Blackglass Mireling",
+      "level": 61,
+      "kind": "normal",
+      "identity": "Armored skirmisher; direct damage and mitigation pressure",
+      "rareDropCandidate": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+      "stats": null,
+      "xp": null,
+      "gold": null,
+      "dropProbability": null,
+      "registered": false
+    },
+    {
+      "id": "ASHLANDS_REVIEW_CINDERSKULK",
+      "legacyMonsterId": null,
+      "name": "Cinderskulk",
+      "level": 64,
+      "kind": "normal",
+      "identity": "Fast evasive foe; precision and sustained damage",
+      "rareDropCandidate": null,
+      "stats": null,
+      "xp": null,
+      "gold": null,
+      "dropProbability": null,
+      "registered": false
+    },
+    {
+      "id": "ASHLANDS_REVIEW_ASHWEAVER",
+      "legacyMonsterId": null,
+      "name": "Ashweaver",
+      "level": 67,
+      "kind": "normal",
+      "identity": "Elemental caster; Ward and interrupt counterplay",
+      "rareDropCandidate": null,
+      "stats": null,
+      "xp": null,
+      "gold": null,
+      "dropProbability": null,
+      "registered": false
+    },
+    {
+      "id": "ASHLANDS_REVIEW_TITAN",
+      "legacyMonsterId": "CINDER_TITAN",
+      "name": "Cinder Titan",
+      "level": 70,
+      "kind": "elite",
+      "identity": "Heavy blows and physical mitigation; telegraphed pressure",
+      "rareDropCandidate": "T6_REVIEW_MAT_CINDER_HEART",
+      "stats": null,
+      "xp": null,
+      "gold": null,
+      "dropProbability": null,
+      "registered": false
+    },
+    {
+      "id": "ASHLANDS_REVIEW_REVENANT",
+      "legacyMonsterId": "ASHEN_REVENANT",
+      "name": "Ashen Revenant",
+      "level": 73,
+      "kind": "elite",
+      "identity": "Alternating direct and elemental pressure; sustained combat",
+      "rareDropCandidate": "T6_REVIEW_MAT_CINDER_HEART",
+      "stats": null,
+      "xp": null,
+      "gold": null,
+      "dropProbability": null,
+      "registered": false
+    },
+    {
+      "id": "ASHLANDS_REVIEW_CRUCIBLE_REGENT",
+      "legacyMonsterId": null,
+      "name": "Crucible Regent",
+      "level": 75,
+      "kind": "regional_boss",
+      "identity": "Multi-phase candidate; readable physical/elemental transitions and counterplay",
+      "rareDropCandidate": null,
+      "stats": null,
+      "xp": null,
+      "gold": null,
+      "dropProbability": null,
+      "registered": false
+    }
+  ],
+  "equipmentWearCandidates": {
+    "standard": 61,
+    "rare": 65,
+    "dungeon": 70
+  },
+  "sourceFence": {
+    "mayTravel": false,
+    "mayEncounter": false,
+    "mayClaim": false,
+    "mayCraft": false,
+    "mayEquip": false,
+    "mayTrade": false
+  }
+}

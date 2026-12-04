@@ -344,8 +344,6 @@ export function compileVerifiedCoreCandidateAffixesQA(
     return {id:a.id,value:a.percent/100};})};
  });
  const compiled=compileAffixesWithSourcePolicy(actor,rows,policy,true,true,fixedInnateSources);
- // Version the interpretation, not the immutable original item rolls.
- // Historical Forge and synthetic replay paths keep their old semantics.
  if(compiled.actor.combatV2?.equipmentEffects?.hexPotencyPct||compiled.actor.combatV2?.equipmentEffects?.shieldStrengthPct)throw Error('core_candidate_qa_retired_output_channel');
  return {...compiled,actor:{...compiled.actor,tags:[...compiled.actor.tags!,'combat-v2-core-unified-output-v1']},fixedInnateSources};
 }

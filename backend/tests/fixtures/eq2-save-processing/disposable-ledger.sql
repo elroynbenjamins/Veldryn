@@ -132,7 +132,7 @@ revoke all on eq2_save_qa.combat_activity_bindings from public;
 
 -- Special mission dispatch QA: trusted fixture facts, not production companion authority.
 create table eq2_save_qa.special_scout_access(account_id text not null,character_id text not null,exploration_level integer not null check(exploration_level between 1 and 100),camp_level integer not null check(camp_level between 1 and 3),discovered_routes jsonb not null check(jsonb_typeof(discovered_routes)='array'),primary key(account_id,character_id),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
-create table eq2_save_qa.special_scout_companions(account_id text not null references eq2_save_qa.accounts(id),companion_id text not null,blocked boolean not null default false,primary key(account_id,companion_id));
+create table eq2_save_qa.special_scout_companions(account_id text not null references eq2_save_qa.accounts(id),companion_id text not null,blocked boolean not null default false,level integer not null default 1 check(level between 1 and 100),bond_level integer not null default 1 check(bond_level between 0 and 100),primary key(account_id,companion_id));
 alter table eq2_save_qa.special_scout_reservations add unique(completion_id,account_id);
 create table eq2_save_qa.special_scout_companion_leases(account_id text not null,companion_id text not null,completion_id text not null,primary key(account_id,companion_id),foreign key(account_id,companion_id) references eq2_save_qa.special_scout_companions(account_id,companion_id),foreign key(completion_id,account_id) references eq2_save_qa.special_scout_reservations(completion_id,account_id));
 create table eq2_save_qa.special_scout_dispatches(account_id text not null,completion_id text not null,fingerprint text not null,receipt jsonb not null check(jsonb_typeof(receipt)='object'),primary key(account_id,completion_id),foreign key(completion_id,account_id) references eq2_save_qa.special_scout_reservations(completion_id,account_id));
@@ -153,3 +153,24 @@ create trigger immutable_special_scout_title before update or delete on eq2_save
 create table eq2_save_qa.faith_activity_jobs(activity_id text primary key references eq2_save_qa.external_activity_leases(activity_id),job jsonb not null check(jsonb_typeof(job)='object'),receipt jsonb check(receipt is null or jsonb_typeof(receipt)='object'));
 alter table eq2_save_qa.faith_activity_jobs enable row level security;
 revoke all on eq2_save_qa.faith_activity_jobs from public;
+
+-- Disposable common companion custody port for other lane owners.
+create table eq2_save_qa.scout_external_custody(account_id text not null,source_id text not null,character_id text not null,lane text not null check(lane in ('legacy','ordinary_camp','training','trial','equipped')),companion_ids jsonb not null check(jsonb_typeof(companion_ids)='array' and jsonb_array_length(companion_ids) between 1 and 3),ends_at_ms bigint check(ends_at_ms>=0),status text not null check(status in ('active','released')),primary key(account_id,source_id),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id),check(lane not in ('legacy','ordinary_camp','training') or ends_at_ms is not null));
+alter table eq2_save_qa.scout_external_custody enable row level security;
+revoke all on eq2_save_qa.scout_external_custody from public;
+create function eq2_save_qa.guard_scout_external_custody() returns trigger language plpgsql set search_path=pg_catalog,eq2_save_qa as $$
+begin
+ if tg_op='DELETE' then raise exception 'custody_immutable'; end if;
+ if old.status<>'active' or new.status<>'released' or (old.account_id,old.source_id,old.character_id,old.lane,old.companion_ids,old.ends_at_ms) is distinct from (new.account_id,new.source_id,new.character_id,new.lane,new.companion_ids,new.ends_at_ms) then raise exception 'custody_immutable'; end if;
+ return new;
+end $$;
+create trigger immutable_scout_external_custody before update or delete on eq2_save_qa.scout_external_custody for each row execute function eq2_save_qa.guard_scout_external_custody();
+
+-- Immutable, synthetic upstream rewarded-survey / elite-victory proof.
+create table eq2_save_qa.scouting_blueprint_roll_proofs(completion_id text primary key,account_id text not null,character_id text not null,source_kind text not null check(source_kind in ('exploration','exploration_elite')),source_target text not null,committed boolean not null,eligible boolean not null,policy text not null,catalogue_digest text not null check(length(catalogue_digest)=64),key_digest text not null check(length(key_digest)=64),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
+create table eq2_save_qa.scouting_blueprint_roll_settlements(completion_id text primary key references eq2_save_qa.scouting_blueprint_roll_proofs(completion_id),foreign key(completion_id) references eq2_save_qa.scouting_blueprint_completions(completion_id));
+alter table eq2_save_qa.scouting_blueprint_roll_proofs enable row level security;
+alter table eq2_save_qa.scouting_blueprint_roll_settlements enable row level security;
+revoke all on eq2_save_qa.scouting_blueprint_roll_proofs,eq2_save_qa.scouting_blueprint_roll_settlements from public;
+create trigger immutable_scout_blueprint_roll_proof before update or delete on eq2_save_qa.scouting_blueprint_roll_proofs for each row execute function eq2_save_qa.guard_scouting_elite_immutable();
+create trigger immutable_scout_blueprint_roll_settlement before update or delete on eq2_save_qa.scouting_blueprint_roll_settlements for each row execute function eq2_save_qa.guard_scouting_elite_immutable();

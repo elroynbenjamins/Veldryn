@@ -1,4 +1,4 @@
-import {itemDef} from '../content/items';
+import {ITEMS,itemDef} from '../content/items';
 
 export const COMPANION_STAMINA_HP_PER_POINT=10;
 export const COMPANION_EXPEDITION_STAMINA=100;
@@ -21,4 +21,19 @@ export function companionExpeditionStaminaCost(durationHours:number){
 export function companionExpeditionProvisionPolicy(durationHours:number){
  const stamina=companionExpeditionStaminaCost(durationHours);
  return {stamina,healingHpEquivalent:stamina*COMPANION_STAMINA_HP_PER_POINT,bondXpBonusPercent:5,rewardBonusPercent:3};
+}
+
+/** Shared food selection validation, independent of wallet or dispatch state. */
+export function scoutingFoodTerms(food:readonly {itemId:string;quantity:number}[]){
+ const fail=()=>{throw Error('invalid_food');};
+ if(!Array.isArray(food)||food.length>ITEMS.length)return fail();
+ const quantities:Record<string,number>={};let hp=0;
+ for(const row of food){
+  if(!row||typeof row.itemId!=='string')return fail();
+  const item=ITEMS.find(i=>i.id===row.itemId);
+  if(!item||item.type!=='food'||!item.heal||Object.prototype.hasOwnProperty.call(quantities,row.itemId)||!Number.isSafeInteger(row.quantity)||row.quantity<1)return fail();
+  quantities[row.itemId]=row.quantity;hp+=item.heal*row.quantity;
+  if(!Number.isSafeInteger(hp))return fail();
+ }
+ return {quantities,healingHp:hp};
 }

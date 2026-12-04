@@ -41,7 +41,6 @@ export function deterministicDraw(key:string,j:Job){
   return fail('entropy_exhausted');
  };
 }
-/** Exact shared QA roll; no gear mint or equip authority. */
 export function deriveCoreAssemblyResult(serviceKey:string,job:Job):Result{
  const p=job,requestId=job.requestId;
   const c=job.contract,t=c.terms;

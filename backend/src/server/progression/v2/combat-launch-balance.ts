@@ -6,7 +6,7 @@ import {combatXpForNextLevelV2,COMBAT_LEVEL_CAP_V2} from './combat-xp-curve';
 export const LAUNCH_BALANCE_VERSION='combat-launch-balance-45-60-v1' as const;
 export const LAUNCH_TIER_WEAR_FLOORS=Object.freeze({1:1,2:13,3:26,4:36,5:45} as const);
 export const LAUNCH_ZONE_BANDS=Object.freeze([
- {id:'ZONE_006',region:'SUNSCAR',min:25,max:30},
+ {id:'ZONE_006',region:'SUNSCAR',min:26,max:30},
  {id:'ZONE_007',region:'SUNSCAR',min:30,max:35},
  {id:'ZONE_008',region:'SUNSCAR',min:33,max:39},
  {id:'ZONE_009',region:'SUNSCAR',min:37,max:42},

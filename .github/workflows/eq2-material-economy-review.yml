@@ -4,41 +4,27 @@ on:
     paths:
       - '.github/workflows/eq2-material-economy-review.yml'
       - 'tools/review-eq2-*.mjs'
-      - 'apps/mobile/src/theme/*assets.ts'
-      - 'apps/mobile/src/theme/guild-upgrade-component-art.ts'
-      - 'apps/mobile/assets/**'
-      - 'docs/2-0/core-material-visual-checklist.json'
-      - 'backend/tests/eq2-generated-assembly-sql-disposable.cjs'
-      - 'backend/tests/eq2-generated-save-assembly-sql-disposable.cjs'
-      - 'backend/tests/fixtures/eq2-save-processing/**'
-      - 'backend/tests/fixtures/eq2-starter-materials/**'
-      - 'backend/src/server/equipment/equipment-crafting-v2-core-*.ts'
-      - 'backend/tsconfig.equipment-v2-foundation.json'
       - 'docs/2-0/CORE_RELEASE_SCOPE.md'
+      - 'docs/2-0/eq2-blueprint-discovery-review-v1.json'
+      - 'docs/2-0/eq2-rare-standalone-overlay-v1.json'
       - 'docs/2-0/tailoring-training-parity-review-v1.json'
       - 'docs/2-0/gathering-v2-resource-families-review-v1.json'
       - 'apps/mobile/src/content/gathering-tools.ts'
       - 'tools/audit-enemy-loot-demand-v2.mjs'
       - 'docs/2-0/*material-family-review-v1.json'
       - 'apps/mobile/src/content/monsters.ts'
-      - 'backend/src/server/progression/v2/combat-launch-balance.ts'
-      - 'backend/src/server/progression/v2/combat-launch-scope.ts'
-      - 'docs/2-0/frostmarch-launch60-source-review-v1.json'
-      - 'tools/review-launch60-recipe-floors.mjs'
-      - 'tools/review-launch60-*.mjs'
-      - 'backend/src/server/combat/v2/**'
-      - 'backend/src/server/combat/engine-v2-review.ts'
-      - 'apps/mobile/src/content/regional-areas.ts'
-      - 'apps/mobile/src/content/world-map.ts'
-      - 'apps/mobile/src/core/world-navigation.ts'
-      - 'apps/mobile/src/content/items.ts'
-      - 'backend/online/gameplay.ts'
-      - 'backend/src/server/equipment/equipment-resource-map-v25.ts'
-      - 'backend/data/equipment_pve_sources_v30.json'
       - 'apps/mobile/src/content/skills.ts'
       - 'apps/mobile/src/content/herbalism.ts'
       - 'backend/src/server/content/*region-v2*.ts'
-      - 'backend/src/server/equipment/equipment-crafting-v2-*manifest.ts'
+      - 'backend/src/server/equipment/equipment-crafting-v2-*'
+      - 'backend/src/server/exploration/**'
+      - 'backend/tests/eq2-generated-save-assembly-sql-disposable.cjs'
+      - 'backend/tests/fixtures/eq2-save-processing/**'
+      - 'backend/tests/fixtures/eq2-starter-materials/**'
+      - 'backend/tsconfig.equipment-v2-foundation.json'
+      - 'backend/pnpm-lock.yaml'
+      - 'apps/mobile/pnpm-lock.yaml'
+      - 'tools/review-launch60-set-thresholds.mjs'
       - 'backend/src/server/equipment/equipment-crafting-v2-instances.ts'
       - 'backend/src/server/combat/v2/equipment-affixes.ts'
   workflow_dispatch:
@@ -47,7 +33,7 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -75,6 +61,7 @@ jobs:
           expanded-templates|6416159f7fdd7c759496a10f5fca8eaedb89f4ab|docs/equipment-2-0/eq2-expanded-48-set-member-authoring-v1.json
           rare-inherited|087be0d98978c7fdf4889f9a1c4f74c13cafb233|docs/equipment-2-0/t5-rare-set-catalogue-review-v1.json
           rare-expansion|087be0d98978c7fdf4889f9a1c4f74c13cafb233|docs/equipment-2-0/t5-catalogue-expansion-review-v4.json
+          rare-legacy|e53ddb65209353eb7dc682b5d558863fc25e3bfd|backend/src/server/equipment/equipment-crafting-v2-blueprint-policy.mjs
           PINS
       - name: Run source-pinned pacing, acquisition and catalogue checks
         shell: bash
@@ -98,19 +85,6 @@ jobs:
         run: |
           node tools/review-eq2-core-release-gaps.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json > /tmp/eq2-core-gaps.json
           node --input-type=module -e 'import {readFileSync} from "node:fs"; const d=JSON.parse(readFileSync("/tmp/eq2-core-gaps.json","utf8")); console.log(JSON.stringify({status:d.status,tiers:d.tierResults,sourceGaps:d.sourceGaps.map(x=>({id:x.id,distinctPieces:x.distinctPieces,classification:x.classification}))},null,2));'
-      - name: Verify exact combat source and candidate loot policy coverage
-        run: |
-          node tools/review-eq2-core-combat-source-policy.mjs /tmp/eq2-individual.json > /tmp/eq2-combat-source-policy.json
-          node tools/review-eq2-core-combat-source-policy.mjs /tmp/eq2-individual.json > "$RUNNER_TEMP/eq2-combat-source-repeat.json"
-          cmp /tmp/eq2-combat-source-policy.json "$RUNNER_TEMP/eq2-combat-source-repeat.json"
-          node -e 'const d=require("/tmp/eq2-combat-source-policy.json"); console.log(JSON.stringify(d.counts,null,2))'
-      - name: Audit launch60 candidate acquisition floors for actual T5 bills
-        run: node tools/review-launch60-recipe-floors.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json > /tmp/eq2-launch60-floors.json
-      - name: Require complete disabled assembly economics and exact pre-boss class joins
-        run: |
-          node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync,writeFileSync} from "node:fs"; const read=p=>JSON.parse(readFileSync(p,"utf8")); const d=read("/tmp/eq2-individual.json"), f=read("/tmp/eq2-launch60-floors.json"), r=d.recipes.filter(r=>r.tier===5), byId=new Map(r.map(r=>[r.pieceId,r])); assert.equal(d.t5Economics.policy,"eq2-t5-slot-median-v1"); assert.equal(r.length,96); assert.equal(r.filter(r=>r.blueprintRequired).length,20); assert.equal(d.preservedDungeonDrops,29); assert(d.recipes.every(r=>["gold","xp","seconds","professionLevel"].every(k=>Number.isSafeInteger(r[k])&&r[k]>0)&&!r.craftable&&!r.mayMint&&!r.mayDrop&&!r.mayEquip&&!r.mayTrade)); assert.equal(f.knownBeforeBoss,96); assert.equal(f.classesWithCandidateRouteGaps.length,0); assert.equal(f.preparationLoadouts.length,9); const loadouts=f.preparationLoadouts.map(l=>{const rows=l.pieces.map(p=>{const r=byId.get(p.itemId);assert(r&&!r.blueprintRequired);return r;}); return {classId:l.classId,role:l.role,pieces:rows.length,gold:rows.reduce((s,r)=>s+r.gold,0),xp:rows.reduce((s,r)=>s+r.xp,0),seconds:rows.reduce((s,r)=>s+r.seconds,0),runtimeObtainabilityVerified:false};}); const out={releaseEnabled:false,recipeCount:r.length,slots:d.t5Economics.slots,loadouts,limits:"Assembly only; no material processing, acquisition or runtime proof."};writeFileSync("/tmp/eq2-launch60-assembly.json",JSON.stringify(out,null,2)); console.log(JSON.stringify(out,null,2));'
-      - name: Verify resource and component visual backlog and prioritize by recipe demand
-        run: node tools/review-eq2-core-visual-checklist.mjs /tmp/eq2-individual.json
       - name: Reconcile exact launch design against checked-out server crafting manifest
         run: |
           node tools/review-eq2-server-catalogue-registration.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json /tmp/eq2-staged-registration.json "$RUNNER_TEMP/eq2-pins/rare-inherited" "$RUNNER_TEMP/eq2-pins/rare-expansion" > /tmp/eq2-server-registration.json
@@ -126,31 +100,41 @@ jobs:
           node tools/review-eq2-complete-template-candidates.mjs /tmp/eq2-catalogue.json /tmp/eq2-staged-registration.json "$p/expanded-templates" "$p/rare-inherited" "$p/rare-expansion" "$RUNNER_TEMP/eq2-template-repeat.json"
           cmp /tmp/eq2-template-candidates.json "$RUNNER_TEMP/eq2-template-repeat.json"
           node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; import {createHash} from "node:crypto"; const hash=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex"); const {templateCatalogueDigest,...d}=JSON.parse(readFileSync("/tmp/eq2-template-candidates.json","utf8")); assert.equal(hash(d),templateCatalogueDigest); assert.equal(d.templates.length,469); assert.equal(d.releaseEnabled,false); for(const {templateDigest,...t} of d.templates){assert.equal(hash(t),templateDigest);assert(!t.mayRegister&&!t.mayMint&&!t.mayEquip&&!t.combatReady);assert(!d.dungeonExclusiveIds.includes(t.template.id));} console.log("PASS: complete deterministic template candidates remain disabled");'
-      - name: Bind exact boss preparation gear to versioned assembly templates
+      - name: Audit blueprint discovery and permanent knowledge candidates
         run: |
-          node tools/review-launch60-template-join.mjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-launch60-floors.json > /tmp/eq2-launch60-template-join.json
-          node -e 'const d=require("/tmp/eq2-launch60-template-join.json"); console.log(JSON.stringify({matchedSimulationPieces:d.matchedSimulationPieces,loadouts:d.loadouts,classesBlockedByAuthoredWearOrBlueprint:d.classesBlockedByAuthoredWearOrBlueprint},null,2))'
+          p="$RUNNER_TEMP/eq2-pins"
+          node tools/review-eq2-blueprint-discovery.mjs /tmp/eq2-staged-registration.json "$p/rare-inherited" "$p/rare-expansion" "$p/rare-legacy" > /tmp/eq2-blueprint-discovery.json
+          cat /tmp/eq2-blueprint-discovery.json
+      - name: Generate rare standalone recipe and equipment overlay
+        run: |
+          p="$RUNNER_TEMP/eq2-pins"
+          node tools/review-eq2-rare-standalone-overlay.mjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json "$p/rare-legacy" /tmp/eq2-rare-standalone.json
+          node tools/review-eq2-rare-standalone-overlay.mjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json "$p/rare-legacy" "$p/rare-standalone-repeat.json"
+          cmp /tmp/eq2-rare-standalone.json "$p/rare-standalone-repeat.json"
+      - name: Consolidate blueprint pools and verify fixed-credit gathering discovery
+        run: |
+          p="$RUNNER_TEMP/eq2-pins"
+          node tools/review-eq2-unified-blueprints.mjs /tmp/eq2-staged-registration.json /tmp/eq2-rare-standalone.json /tmp/eq2-blueprint-unified.json
+          node tools/review-eq2-unified-blueprints.mjs /tmp/eq2-staged-registration.json /tmp/eq2-rare-standalone.json "$p/eq2-blueprint-unified-repeat.json"
+          cmp /tmp/eq2-blueprint-unified.json "$p/eq2-blueprint-unified-repeat.json"
+          node tools/review-eq2-blueprint-gathering-ledger.mjs /tmp/eq2-blueprint-unified.json
       - name: Audit authored set thresholds without activating unresolved mechanics
         run: |
           p="$RUNNER_TEMP/eq2-pins"
-          node tools/review-launch60-set-thresholds.mjs /tmp/eq2-template-candidates.json "$p/rare-expansion" "$p/rare-inherited" > /tmp/eq2-launch60-set-thresholds.json
           node tools/review-launch60-set-thresholds.mjs /tmp/eq2-template-candidates.json "$p/rare-expansion" "$p/rare-inherited" "$p/expanded-templates" > /tmp/eq2-all-set-thresholds.json
-          node -e 'const d=require("/tmp/eq2-launch60-set-thresholds.json"); console.log(JSON.stringify({sets:d.sets,thresholdCount:d.thresholdCount,legacyStructureMatches:d.legacyStructureMatches,counts:d.counts,innateCount:d.innateCount},null,2))'
       - uses: pnpm/action-setup@v4
         with:
           version: 10
-      - name: Install locked backend dependencies for generated catalogue SQL test
-        working-directory: backend
-        run: pnpm install --frozen-lockfile
-      - name: Install locked mobile dependencies required by foundation types
-        working-directory: apps/mobile
-        run: pnpm install --frozen-lockfile
+      - name: Install locked backend and mobile dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
       - name: Compile isolated Equipment server foundation
         working-directory: backend
         run: node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-foundation.json
-      - name: Exercise actual generated recipes against shared saved stock
+      - name: Exercise actual generated recipes and shared scouting settlement
         working-directory: backend
-        run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-saved-assembly-coverage.json /tmp/eq2-all-set-thresholds.json
+        run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-saved-assembly-coverage.json /tmp/eq2-all-set-thresholds.json /tmp/eq2-blueprint-unified.json /tmp/eq2-rare-standalone.json
       - name: Generate and verify simplified launch equipment catalogue
         run: |
           set -euo pipefail

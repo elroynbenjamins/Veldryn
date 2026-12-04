@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {itemDef} from '../content/items';
 import {craftedGearRarityOutcomes} from '../core/crafted-gear-rarity';
@@ -26,6 +26,7 @@ export function ForgeOddsGuide({itemId,forgeLevel=1,alwaysOpen=false,textScale=1
  const [selectedRarity,setSelectedRarity]=useState<ItemRarity>('rare');
  const [quality,setQuality]=useState<number>(LEGACY_CRAFTED_GEAR_QUALITY);
  const [trackWidth,setTrackWidth]=useState(0);
+ const dragOrigin=useRef<{pageX:number;localX:number}|null>(null);
  // Two rarity columns on phones; one column if text must grow substantially.
  const stacked=width<320||Math.max(fontScale,textScale)>=1.3;
  const item=itemDef(itemId);
@@ -117,8 +118,10 @@ export function ForgeOddsGuide({itemId,forgeLevel=1,alwaysOpen=false,textScale=1
        onStartShouldSetResponder={()=>true}
        onMoveShouldSetResponder={()=>true}
        onResponderTerminationRequest={()=>false}
-       onResponderGrant={event=>updateQuality(event.nativeEvent.locationX)}
-       onResponderMove={event=>updateQuality(event.nativeEvent.locationX)}
+       onResponderGrant={event=>{dragOrigin.current={pageX:event.nativeEvent.pageX,localX:event.nativeEvent.locationX};updateQuality(event.nativeEvent.locationX)}}
+       onResponderMove={event=>{const origin=dragOrigin.current;if(origin)updateQuality(origin.localX+event.nativeEvent.pageX-origin.pageX)}}
+       onResponderRelease={()=>{dragOrigin.current=null}}
+       onResponderTerminate={()=>{dragOrigin.current=null}}
        style={s.sliderHit}>
        <View pointerEvents="none" style={[s.sliderTrack,{backgroundColor:C.line}]}>
         <View style={[s.sliderFill,{backgroundColor:C.accent,width:qualityPosition}]}/>

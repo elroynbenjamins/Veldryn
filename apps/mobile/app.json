@@ -13,11 +13,17 @@
         "foregroundImage": "./assets/app-icon-v1/android-foreground-1024.png",
         "backgroundColor": "#101C2C",
         "monochromeImage": "./assets/app-icon-v1/android-monochrome-1024.png"
-      }
+      },
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
     },
     "ios": {
       "bundleIdentifier": "com.elroybenjamins.veldryn",
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "extra": {
       "eas": {

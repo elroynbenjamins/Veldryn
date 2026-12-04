@@ -1,6 +1,8 @@
 import {useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
-import {GATHERING} from '../content/skills';
+import {GATHERING,RECIPES} from '../content/skills';
+import {ALCHEMY_RECIPES} from '../content/alchemy';
+import {HERB_NODES} from '../content/herbalism';
 import {MONSTERS} from '../content/monsters';
 import {WORLD_ZONES} from '../content/world-map';
 import {createCharacter,newGame,startCombat} from '../core/game';
@@ -11,16 +13,17 @@ import {COMBAT_FX} from '../theme/pixel-scene-assets';
 import {CombatAttackSprite} from '../components/CombatAttackSprite';
 import {CombatImpactBurst,type CombatImpactKind} from '../components/CombatImpactBurst';
 import {GatheringScene} from '../components/GatheringScene';
+import {WorkshopScene} from '../components/WorkshopScene';
 import {HuntingPreview} from '../components/HuntingPreview';
 import {PixelFx,type PixelFxName} from '../components/anim/SpriteFrames';
 
 /**
  * Opt-in art review for the generated pixel scenes and combat effects.
  * Memory-only fixtures: no saves, rewards or network. The short action time exists only so
- * a reviewer sees the completion cues (ore pop, log pop, fishing catch) without waiting.
+ * a reviewer sees the completion cues (ore pop, log pop, fishing catch, herb sprig) without waiting.
  */
 const REVIEW_CYCLE_SECONDS=7;
-const SKILLS=['mining','woodcutting','fishing'] as const;
+const SKILLS=['mining','woodcutting','fishing','herbalism','smithing','tailoring','alchemy'] as const;
 const CLASSES:readonly ClassId[]=['IRONWARDEN','BASTION','WAYFINDER','HEXWEAVER','KNIFE_DANCER','STONECALLER','DAWNKEEPER','RAVAGER','DREADGUARD'];
 const IMPACTS:readonly CombatImpactKind[]=['damage','critical','heal','shield','interrupt','down'];
 
@@ -32,7 +35,9 @@ function Review(){
  const [skill,setSkill]=useState<typeof SKILLS[number]>('mining'),[reduceMotion,setReduceMotion]=useState(false),[working,setWorking]=useState(true);
  const [replay,setReplay]=useState(1),[classId,setClassId]=useState<ClassId>('WAYFINDER');
  const startedAt=useMemo(()=>Date.now(),[skill]);
- const nodes=GATHERING.filter(node=>node.skillId===skill&&isGatheringSceneKind(node.skillId));
+ const nodes=[...GATHERING,...HERB_NODES].filter(node=>node.skillId===skill&&isGatheringSceneKind(node.skillId));
+ // One batch per repeatable recipe, shaped like the reservation a real start makes.
+ const batches=(skill==='alchemy'?ALCHEMY_RECIPES:RECIPES.filter(recipe=>recipe.skillId===skill&&recipe.repeatableTraining)).slice(0,10);
  const hunt=useMemo(()=>{
   const now=Date.now(),state=startCombat(createCharacter(newGame(now),classId,'Reviewer'),'MOSS_RAT',now);
   return {...state,settings:{...state.settings,reduceMotion}};
@@ -49,6 +54,14 @@ function Review(){
    return <View key={node.id} style={s.card}>
     <Text style={[s.label,{color:C.muted}]}>{node.name} · {WORLD_ZONES.find(zone=>zone.id===node.zoneId)?.name??node.zoneId}</Text>
     <GatheringScene activity={activity} cycleSeconds={REVIEW_CYCLE_SECONDS} reduceMotion={reduceMotion} working={working}/>
+   </View>;
+  })}
+  {batches.map(recipe=>{
+   const batch={version:1 as const,recipeId:recipe.id,totalBatches:99,remainingBatches:99,inputsPerBatch:recipe.inputs.map(input=>({...input})),goldPerBatch:recipe.gold,outputPerBatch:{...recipe.output},cycleSeconds:REVIEW_CYCLE_SECONDS,xpPerBatch:recipe.xp};
+   const activity=(skill==='alchemy'?{kind:'alchemy',targetId:recipe.id,startedAtMs:startedAt,lastClaimAtMs:startedAt,brew:batch}:{kind:'processing',targetId:recipe.id,startedAtMs:startedAt,lastClaimAtMs:startedAt,processing:{...batch,skillId:skill}}) as unknown as ActiveActivity;
+   return <View key={recipe.id} style={s.card}>
+    <Text style={[s.label,{color:C.muted}]}>{recipe.name}</Text>
+    <WorkshopScene activity={activity} cycleSeconds={REVIEW_CYCLE_SECONDS} reduceMotion={reduceMotion} working={working}/>
    </View>;
   })}
   <Text style={[s.title,{color:C.text}]}>Live hunt</Text>

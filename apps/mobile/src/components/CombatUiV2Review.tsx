@@ -1,5 +1,6 @@
 import {useCombatEffectQualityV2,setCombatEffectQualityV2} from '../storage/combat-effect-preferences-v2';
 import {useMemo,useState} from 'react';
+import {TutorialCueV2} from './TutorialCueV2';
 import {SkillEffectPreviewV2} from './SkillEffectPreviewV2';
 import {CombatReplayCueLayerV2,type ReplayVisualActorV2} from './CombatReplayCueLayerV2';
 import {partyVisualAnchorsV2} from '../content/party-visual-anchors-v2';
@@ -91,7 +92,7 @@ function Meter({label,value,max,color}:{label:string;value:number;max:number;col
  return <View style={s.details}><View style={{height:Math.ceil(24*Math.max(1,fontScale))}}><Text numberOfLines={1} style={[typography.bodyStrong,{color:C.text}]}>{label}</Text></View><View style={{height:Math.ceil(22*Math.max(1,fontScale))}}><Text numberOfLines={1} accessibilityLabel={label+', '+value+' of '+max+', '+percent+'%'} style={[typography.caption,{color:C.text,fontVariant:['tabular-nums']}]}>{value.toLocaleString('en-US')} / {max.toLocaleString('en-US')} · {percent}%</Text></View><View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{min:0,max,now:Math.max(0,Math.min(value,max))}} style={[s.track,{backgroundColor:C.panelRaised}]}><View style={{width:percent+'%' as `${number}%`,height:'100%',backgroundColor:color}}/></View></View>;
 }
 /** Explicitly synthetic HUD frames, not a stored replay or client combat engine. */
-export function CombatUiV2Review({onClose}:{onClose:()=>void}){
+export function CombatUiV2Review({onClose,guided=false}:{onClose:()=>void;guided?:boolean}){
  const C=useGameTheme(),[tab,setTab]=useState<Tab>('encounter'),[frame,setFrame]=useState(0),[classIndex,setClassIndex]=useState(0),[bossId,setBossId]=useState('BOSS_EXP_ROOT'),[expanded,setExpanded]=useState<string|null>(null),[showUnavailable,setShowUnavailable]=useState(false);
  const [statusSample,setStatusSample]=useState<StatusVisualIdV2>('burn');
  const [elementSample,setElementSample]=useState<ElementVisualIdV2>('fire');
@@ -124,7 +125,7 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
   <Text style={[typography.caption,{color:C.muted}]}>Private design review · synthetic HUD frames and pinned upstream mechanics. No encounter, damage, timers or rewards are simulated.</Text>
   <TabsV2<Tab> domain="combat" active={tab} onChange={v=>{setTab(v);setExpanded(null)}} options={[{id:'encounter',label:'Encounter'},{id:'traits',label:'Enemy traits'},{id:'bosses',label:'Boss mechanics',domain:'dungeons'}]}/>
   {tab==='encounter'?<>
-   <SectionV2 title="Combat stage" domain="combat" summary="HUD review">
+   <SectionV2 title="Combat stage" domain="combat" summary="HUD review">{guided?<TutorialCueV2 label="Inspect health and the combat preview"/>:null}
     <View style={[s.stage,{backgroundColor:C.stage,borderColor:C.line}]}>
      <View style={[s.actor,{borderLeftColor:C.good}]}><Text style={[typography.title,{color:C.text}]}>{names[resource.id]}</Text><Meter label="Player health" value={f.hp} max={1000} color={C.good}/><PersistentCombatVisualsV2 snapshot={snapshot} scope={scope}/><Meter label={resource.resource} value={f.resource} max={resource.cap} color={gameplayAccentV2(C,'magic')}/></View>
      <View style={[s.actor,{borderLeftColor:accent}]}><Text style={[typography.title,{color:accent}]}>Example enemy</Text><Meter label="Enemy health" value={f.enemy} max={1800} color={accent}/></View>

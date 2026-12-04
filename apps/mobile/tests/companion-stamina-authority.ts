@@ -2,7 +2,7 @@ import {assert} from './test-assert';
 import {createCharacter,newGame} from '../src/core/game';
 import {executeGameCommand} from '../src/core/game-commands';
 import {unlockCombatCompanion} from '../src/core/combat-companions';
-import {executeCompanionActivity,refreshCompanions} from '../src/core/companion-runtime';
+import {executeCompanionActivity,refreshCompanions,assertCompanionIdle,companionAvailability} from '../src/core/companion-runtime';
 import {companionExpeditionStaminaCost} from '../src/core/companion-provisions';
 import {companionAutoStaminaSelection,companionStaminaSelectionHealingHp} from '../src/core/companion-stamina-selection';
 
@@ -62,3 +62,22 @@ assert.equal(duplicated.inventory.stacks[0].quantity,8);
 assert.equal(duplicated.bank.stacks[0].quantity,8);
 
 console.log('PASS Companion Expedition exact Stamina, mixed inventory/bank dispatch and failure atomicity');
+
+ // A matured but unclaimed report must not permit a second assignment.
+ const original=started.account.companionAssignments!.find(row=>row.missionId===missionId)!;
+ const endedAt=Date.parse(original.endsAt);
+ const matured=refreshCompanions(started,endedAt);
+ assert.equal(matured.account.companionAssignments!.find(row=>row.assignmentId===original.assignmentId)!.status,'completed');
+ assert.equal(companionAvailability(matured,'UNIT_001').status,'expedition');
+ const withFood=structuredClone(matured);
+ withFood.inventory.stacks.push({itemId:'TRAVEL_RATION',quantity:34});
+ let busyFailure='';
+ try{executeCompanionActivity(withFood,'companion_assignment_start',{id:missionId,ids:['UNIT_001'],food:[{itemId:'TRAVEL_RATION',quantity:34}]},endedAt);}catch(error){busyFailure=error instanceof Error?error.message:String(error);}
+ assert.equal(busyFailure,'companion_busy');
+ let equipFailure=false;
+ try{assertCompanionIdle(withFood,'UNIT_001',{allowActiveTrial:true});}catch{equipFailure=true;}
+ assert.equal(equipFailure,true);
+ const collected=executeCompanionActivity(withFood,'companion_assignment_claim',{id:original.assignmentId},endedAt);
+ assert.equal(companionAvailability(collected,'UNIT_001').status,'available');
+ assertCompanionIdle(collected,'UNIT_001',{allowActiveTrial:true});
+ console.log('PASS Completed expedition retains companion custody until original report is collected');

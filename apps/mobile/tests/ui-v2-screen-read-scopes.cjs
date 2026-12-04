@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const ranking=read('src/screens/RankingsScreen.tsx'),roster=read('src/online/online-player-roster.ts'),ach=read('src/online/achievements-client.ts'),dashboard=read('src/components/GuildDashboardCard.tsx'),shop=read('src/online/guild-token-shop.ts'),handler=read('../../backend/online/guild-shop-read.ts');
+assert.ok(ranking.includes('new ShortLivedReadCache<RankingBoardSnapshot>(RANKING_PAGE_TTL_MS,6)'));
+assert.ok(ranking.includes('rankingReadKey(accountId,board,page)')&&ranking.includes('},force)'));
+assert.ok(ranking.includes('pageReads.clear();request.current++')&&ranking.includes('setSnapshotAccount(undefined)'));
+assert.ok(ranking.includes('void load(true)')&&ranking.includes('timer=setInterval(()=>void load(true),60000)'));
+assert.ok(roster.includes('reusableOnlineCount(countStamp.current,accountId,Date.now(),scope.current.details,force)'));
+assert.ok(roster.includes('players:[]')&&roster.includes('pending.current===flight'));
+assert.ok(ach.includes('reads.run(JSON.stringify([session.user.id,epoch]),read)')&&ach.includes('force?read():'));
+assert.ok(ach.includes('finally{generation++;}')&&ach.includes('epoch!==generation'));
+assert.ok(!dashboard.includes('loadOnlineGuildTokenShop')&&dashboard.includes('loadOnlineGuildRewardAttention()'));
+assert.ok(shop.includes('section=attention-v1')&&shop.includes('const old=validateSnapshot(value)'));
+assert.ok(handler.indexOf('if (guildLevel === null)')<handler.indexOf("get('section')==='attention-v1'"));
+assert.ok(handler.includes("readyCount:guildRewardAttentionCount(weekly,events)"));
+console.log('PASS screen-scoped reads, fresh actions, viewer guards and count-only guild Home projection');

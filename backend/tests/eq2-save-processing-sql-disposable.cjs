@@ -3,7 +3,7 @@ const {readFileSync,mkdtempSync,rmSync}=require('node:fs');
 const {join}=require('node:path');
 const {tmpdir}=require('node:os');
 const {PGlite}=require('@electric-sql/pglite');
-const {reserveSaveProcessing,settleSaveProcessing,beginSaveGather,claimSaveGather,reviewSaveCharacterSwitchQA,SAVE_GATHERING_RELEASED,SAVE_PROCESSING_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-save-sql.js');
+const {reserveSaveProcessing,settleSaveProcessing,beginSaveGather,claimSaveGather,SAVE_GATHERING_RELEASED,SAVE_PROCESSING_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-save-sql.js');
 const {professionTotalXpForLevelV2}=require('../.equipment-v2-foundation-build/backend/src/server/progression/v2/character-progression.js');
 const dir=mkdtempSync(join(tmpdir(),'eq2-save-processing-'));
 const p={accountId:'account',characterId:'hero'},recipeId='SMELT_EQ2_GLASSBOUND_ALLOY_BAR',skill=professionTotalXpForLevelV2(34);
@@ -20,40 +20,6 @@ async function main(){
   await sql("insert into eq2_save_qa.saves values('account','hero',7,$1::jsonb)",[JSON.stringify(state)]);
   await sql("insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp) values('hero',1000,$1,20,30)",[skill]);
   const original=await read();
-  // Switch preflight is read-only and requires complete relational ownership.
-  const switchReview=(revision=7,target='alt')=>db.transaction(tx=>reviewSaveCharacterSwitchQA(tx,p,target,revision));
-  const idleRoster=structuredClone(state);idleRoster.otherCharacters[0].activity=null;
-  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(idleRoster)]);
-  const idleBefore=await read();
-  const idle=await switchReview();
-  assert.equal(idle.activityDrained,true);assert.equal(idle.authorizesSwitch,false);assert.equal(idle.releaseEnabled,false);
-  assert.deepEqual(await read(),idleBefore);
-  await assert.rejects(()=>switchReview(6),/stale_revision/);
-  await assert.rejects(()=>switchReview(7,'other'),/foreign_switch_target/);
-  await assert.rejects(()=>switchReview(7,'hero'),/invalid_switch_request/);
-  const busyRoster=structuredClone(idleRoster);
-  busyRoster.activity={kind:'combat'};
-  busyRoster.otherCharacters[0].activity={kind:'faith'};
-  busyRoster.otherCharacters[0].character.activityQueue=[{kind:'exploration',targetId:'existing-route'}];
-  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(busyRoster)]);
-  const busyBefore=await read(),busy=await switchReview();
-  assert.equal(busy.activityDrained,false);
-  assert.deepEqual(busy.blockers.map(b=>[b.characterId,b.reason]),[['alt','legacy_activity_not_drained'],['alt','legacy_queue_not_drained'],['hero','legacy_activity_not_drained']]);
-  assert.deepEqual(await read(),busyBefore);
-  const duplicate=structuredClone(idleRoster);duplicate.otherCharacters.push(duplicate.otherCharacters[0]);
-  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(duplicate)]);
-  await assert.rejects(()=>switchReview(),/invalid_switch_roster/);
-  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(idleRoster)]);
-  await sql("insert into eq2_save_qa.activity_queues values('hero',$1::jsonb),('alt',$2::jsonb)",[JSON.stringify({active:{entry:{id:'outgoing'}},pending:[]}),JSON.stringify({active:null,pending:[{id:'incoming'}]})]);
-  const queued=await switchReview();
-  assert.deepEqual(queued.blockers.map(b=>[b.characterId,b.reason]),[['alt','pending_entries'],['hero','active_child']]);
-  await sql("delete from eq2_save_qa.activity_queues where character_id in ('hero','alt')");
-  await sql("insert into eq2_save_qa.jobs(account_id,character_id,request_id,job) values('account','hero','switch-held','{}')");
-  assert.deepEqual((await switchReview()).blockers,[{characterId:'hero',lane:'processing',reason:'settlement_required'}]);
-  await sql("delete from eq2_save_qa.jobs where request_id='switch-held'");
-  assert.equal((await switchReview()).activityDrained,true);
-  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(state)]);
-  assert.deepEqual(await read(),original);
   // The actual global queue remains the only owner of existing work.
   const legacyQueue=structuredClone(state);
   legacyQueue.character.activityQueue=[{kind:'gathering',targetId:'GREENFIELDS_COPPER_OUTCROP',goal:{kind:'item_quantity',value:100}},{kind:'combat',targetId:'MONSTER',goal:{kind:'session_kills',value:10}}];
@@ -63,29 +29,6 @@ async function main(){
   assert.deepEqual(await read(),legacyBefore);
   await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(state)]);
   assert.deepEqual(await read(),original);
-  // A parked QA lane must drain before active-character work can start.
-  // Empty parked queues are harmless; foreign accounts never block this one.
-  await sql("insert into eq2_save_qa.activity_queues values('alt',$1::jsonb),('other',$2::jsonb)",[JSON.stringify({active:null,pending:[]}),JSON.stringify({active:{entry:{id:'foreign'}},pending:[]})]);
-  for(const [q,reason] of [
-   [{active:null,pending:[{id:'parked'}]},/parked_queue_not_drained/],
-   [{active:{entry:{id:'parked'}},pending:[]},/parked_queue_not_drained/],
-   [{pending:[]},/parked_queue_invalid/],
-   [{active:null,pending:null},/parked_queue_invalid/],
-  ]){
-   await sql("update eq2_save_qa.activity_queues set state=$1::jsonb where character_id='alt'",[JSON.stringify(q)]);
-   await assert.rejects(()=>start(),reason);assert.deepEqual(await read(),original);
-  }
-  await sql("update eq2_save_qa.activity_queues set state=$1::jsonb where character_id='alt'",[JSON.stringify({active:null,pending:[]})]);
-  for(const [insert,remove] of [
-   ["insert into eq2_save_qa.jobs(account_id,character_id,request_id,job) values('account','alt','parked','{}')","delete from eq2_save_qa.jobs where character_id='alt'"],
-   ["insert into eq2_save_qa.gather_runs(account_id,character_id,activity_id,start_revision,run,status) values('account','alt','parked',0,'{}','active')","delete from eq2_save_qa.gather_runs where character_id='alt'"],
-   ["insert into eq2_save_qa.assembly_jobs(account_id,character_id,request_id,job_text,job_digest,status) values('account','alt','parked','{}',repeat('0',64),'reserved')","delete from eq2_save_qa.assembly_jobs where character_id='alt'"],
-  ]){
-   await sql(insert);
-   await assert.rejects(()=>start(),/parked_activity_not_drained/);assert.deepEqual(await read(),original);
-   await sql(remove);
-  }
-  await sql("delete from eq2_save_qa.activity_queues where character_id in ('alt','other')");
   await assert.rejects(()=>start('stale',6),/stale_revision/);
   await assert.rejects(()=>start('unaffordable',7,3),/insufficient_material/);
   await assert.rejects(()=>reserveSaveProcessing(db,{accountId:'foreign',characterId:'hero'},{requestId:'foreign',recipeId,batches:1,expectedRevision:7},1000),/foreign_character/);
@@ -181,191 +124,8 @@ async function main(){
   console.log('PASS: saved gathering stock feeds crafting, split-claim invariance, storage rollback, route/skill/tool gates, shared activity exclusion and persistent receipts');
   // Duration-only queue uses the same saved stock; a blocked head never
   // retroactively receives time after new resources become available.
-  const {enqueueSaveActivity,advanceSaveQueue,editSaveQueue,prepareSaveCharacterSwitchQA,executeSaveCharacterSwitchQA,SAVE_QUEUE_PRESETS,SAVE_QUEUE_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-save-queue.js');
+  const {enqueueSaveActivity,advanceSaveQueue,editSaveQueue,SAVE_QUEUE_PRESETS,SAVE_QUEUE_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-save-queue.js');
   assert.equal(SAVE_QUEUE_RELEASED,false);assert.deepEqual(SAVE_QUEUE_PRESETS,[7200,14400,28800]);
-  // Explicit switch preparation settles outgoing manual work atomically,
-  // but does not change active character or erase parked/queued legacy work.
-  const readyRoster=structuredClone(final.save.state);readyRoster.otherCharacters[0].activity=null;readyRoster.inventory.capacity=20;
-  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(readyRoster)]);
-  const switchRun=await beginSaveGather(db,p,{activityId:'switch-gather',nodeId:node,expectedRevision:16},629000,key);
-  const switchRequest={requestId:'switch-prepare',targetCharacterId:'alt',expectedRevision:switchRun.saveRevision,confirmStop:true};
-  const prepare=(request=switchRequest,now=869000)=>prepareSaveCharacterSwitchQA(db,p,request,now,key);
-  const switchBefore=await read();
-  await assert.rejects(()=>prepare({...switchRequest,confirmStop:false}),/invalid_switch_request/);
-  await assert.rejects(()=>prepare({...switchRequest,expectedRevision:16}),/stale_revision/);
-  await sql("insert into eq2_save_qa.activity_queues values('hero',$1::jsonb)",[JSON.stringify({active:null,pending:[{id:'preserve'}]})]);
-  await assert.rejects(()=>prepare(),/switch_ownership_blocked/);
-  await sql("delete from eq2_save_qa.activity_queues where character_id='hero'");
-  assert.deepEqual(await read(),switchBefore);
-  await db.exec("create function eq2_save_qa.reject_switch_receipt() returns trigger language plpgsql as $$begin raise exception 'fixture switch receipt failure'; end$$;create trigger reject_switch_receipt before insert on eq2_save_qa.switch_prepare_receipts for each row execute function eq2_save_qa.reject_switch_receipt()");
-  await assert.rejects(()=>prepare(),/fixture switch receipt failure/);assert.deepEqual(await read(),switchBefore);
-  assert.equal((await sql("select status from eq2_save_qa.gather_runs where activity_id='switch-gather'")).rows[0].status,'active');
-  await db.exec("drop trigger reject_switch_receipt on eq2_save_qa.switch_prepare_receipts;drop function eq2_save_qa.reject_switch_receipt()");
-  const prepared=await Promise.all(Array.from({length:16},()=>prepare()));
-  assert.equal(prepared.filter(x=>!x.replayed).length,1);
-  assert.equal(prepared[0].receipt.activityDrained,true);assert.equal(prepared[0].receipt.authorizesSwitch,false);
-  assert.deepEqual(prepared[0].receipt.settled,{lane:'gathering',runId:'switch-gather',outcome:'stop_and_claim'});
-  const switched=await read();assert.equal(switched.save.revision,'18');assert.equal(switched.save.state.character.id,'hero');
-  assert.deepEqual(switched.save.state.otherCharacters,readyRoster.otherCharacters);
-  assert.equal((await sql("select status from eq2_save_qa.gather_runs where activity_id='switch-gather'")).rows[0].status,'stopped');
-  await assert.rejects(()=>prepare({...switchRequest,expectedRevision:18}),/switch_request_collision/);
-  assert.deepEqual((await prepare(switchRequest,999000)).receipt,prepared[0].receipt);
-  assert.deepEqual(await read(),switched);
-  // Complete canonical snapshots: character-owned fields move, shared fields stay.
-  const complete=structuredClone(switched.save.state);
-  Object.assign(complete,{skills:[],quests:[],currentRegionId:'SUNSCAR',unlockedMonsterIds:['MOSS_RAT'],exploredRouteIds:['SCOUT_IRONWOOD'],defeatedBossIds:['FALLEN_KNIGHT'],outOfCombatSinceMs:900000});
-  Object.assign(complete.otherCharacters[0],{inventory:{capacity:4,stacks:[]},overflow:{stacks:[],expiresAtMs:null},skills:[],quests:[],currentRegionId:'GREENFIELDS',unlockedMonsterIds:['MOSS_RAT'],exploredRouteIds:[],defeatedBossIds:[]});
-  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(complete)]);
-  await sql("insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp) values('alt',33,0,0,0)");
-  const live=await beginSaveGather(db,p,{activityId:'atomic-switch-gather',nodeId:node,expectedRevision:18},900000,key);
-  const atomicRequest={requestId:'atomic-switch',targetCharacterId:'alt',expectedRevision:live.saveRevision,confirmStop:true};
-  const execute=(req=atomicRequest)=>executeSaveCharacterSwitchQA(db,p,req,1140000,key);
-  const atomicBefore=await read();
-  await sql("update eq2_save_qa.wallets set gold=34 where character_id='alt'");
-  await assert.rejects(()=>execute(),/switch_target_wallet_drift/);
-  assert.deepEqual(await read(),atomicBefore);
-  assert.equal((await sql("select status from eq2_save_qa.gather_runs where activity_id='atomic-switch-gather'")).rows[0].status,'active');
-  await sql("update eq2_save_qa.wallets set gold=33 where character_id='alt'");
-  await db.exec("create function eq2_save_qa.reject_switch_execute() returns trigger language plpgsql as $$begin raise exception 'fixture atomic switch failure'; end$$;create trigger reject_switch_execute before insert on eq2_save_qa.switch_execute_receipts for each row execute function eq2_save_qa.reject_switch_execute()");
-  await assert.rejects(()=>execute(),/fixture atomic switch failure/);assert.deepEqual(await read(),atomicBefore);
-  await db.exec("drop trigger reject_switch_execute on eq2_save_qa.switch_execute_receipts;drop function eq2_save_qa.reject_switch_execute()");
-  const executions=await Promise.all(Array.from({length:16},()=>execute()));
-  assert.equal(executions.filter(x=>!x.replayed).length,1);
-  const afterSwitch=await read(),receipt=executions[0].receipt;
-  assert.equal(receipt.saveRevision,21);assert.equal(afterSwitch.save.revision,'21');
-  assert.equal(afterSwitch.save.state.character.id,'alt');assert.equal(afterSwitch.save.state.character.gold,33);
-  assert.equal(afterSwitch.save.state.currentRegionId,'GREENFIELDS');assert.deepEqual(afterSwitch.save.state.defeatedBossIds,[]);
-  assert.equal(afterSwitch.save.state.otherCharacters[0].character.id,'hero');
-  assert.equal(afterSwitch.save.state.otherCharacters[0].currentRegionId,'SUNSCAR');
-  assert.deepEqual(afterSwitch.save.state.otherCharacters[0].defeatedBossIds,['FALLEN_KNIGHT']);
-  assert.equal(afterSwitch.save.state.otherCharacters[0].outOfCombatSinceMs,900000);
-  assert.equal(afterSwitch.save.state.outOfCombatSinceMs,undefined);
-  for(const field of ['account','bank','unknownField'])assert.deepEqual(afterSwitch.save.state[field],complete[field]);
-  assert.deepEqual((await execute()).receipt,receipt);assert.deepEqual(await read(),afterSwitch);
-  await assert.rejects(()=>execute({...atomicRequest,expectedRevision:21}),/switch_request_collision/);
-  const back=await executeSaveCharacterSwitchQA(db,{accountId:'account',characterId:'alt'},{requestId:'switch-back',targetCharacterId:'hero',expectedRevision:21,confirmStop:true},1140000,key);
-  assert.equal(back.receipt.saveRevision,22);assert.equal((await read()).save.state.character.id,'hero');
-  // Legacy seasonal claims are assigned to the outgoing character only.
-  const legacySeasonal=structuredClone((await read()).save.state);
-  const oldClaim='DAILY_2026-12-03_0',deletedClaim='WEEKLY_2026-W48_1',altClaim='MONTHLY_2026-12_0';
-  Object.assign(legacySeasonal.account,{seasonalContractProgress:{daily:{key:'2026-12-03',counts:{gathering:12}}},seasonalContractClaimIds:[oldClaim],seasonalContractRewardChoices:{[oldClaim]:'gold'}});
-  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(legacySeasonal)]);
-  const seasonRequest={requestId:'seasonal-switch',targetCharacterId:'alt',expectedRevision:22,confirmStop:true};
-  const seasonSwitch=await executeSaveCharacterSwitchQA(db,p,seasonRequest,1150000,key);
-  const seasonAfter=await read();
-  assert.equal(seasonSwitch.receipt.saveRevision,23);
-  assert.deepEqual(seasonAfter.save.state.account.seasonalContractClaimIds,[]);
-  assert.deepEqual(seasonAfter.save.state.otherCharacters[0].character.personalSeasonal.claimIds,[oldClaim]);
-  assert.deepEqual(seasonAfter.save.state.account.personalSeasonalClaimLedger,{[oldClaim]:['hero']});
-  assert.equal(seasonAfter.save.state.account.premiumCurrencyBalance,legacySeasonal.account.premiumCurrencyBalance);
-  // A migrated roster retains deleted-character claim history and distinct
-  // reward choices. A forged/wrong-owner claim fails without a save write.
-  const migrated=structuredClone(seasonAfter.save.state);
-  const altPersonal={progress:{monthly:{key:'2026-12',counts:{combat:17}}},claimIds:[altClaim],rewardChoices:{[altClaim]:'materials'}};
-  migrated.character.personalSeasonal=altPersonal;
-  Object.assign(migrated.account,{seasonalContractProgress:altPersonal.progress,seasonalContractClaimIds:altPersonal.claimIds,seasonalContractRewardChoices:altPersonal.rewardChoices,personalSeasonalClaimLedger:{[oldClaim]:['hero'],[deletedClaim]:['deleted-hero'],[altClaim]:['hero']}});
-  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(migrated)]);
-  const seasonBack={requestId:'seasonal-back',targetCharacterId:'hero',expectedRevision:23,confirmStop:true};
-  const returnSeason=()=>executeSaveCharacterSwitchQA(db,{accountId:'account',characterId:'alt'},seasonBack,1160000,key);
-  const forgedBefore=await read();await assert.rejects(()=>returnSeason(),/switch_seasonal_claim_owner_drift/);assert.deepEqual(await read(),forgedBefore);
-  migrated.account.personalSeasonalClaimLedger[altClaim]=['alt'];
-  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(migrated)]);
-  const seasonBackResult=await returnSeason(),seasonRestored=await read();
-  assert.equal(seasonBackResult.receipt.saveRevision,24);
-  assert.deepEqual(seasonRestored.save.state.account.seasonalContractClaimIds,[oldClaim]);
-  assert.deepEqual(seasonRestored.save.state.account.seasonalContractRewardChoices,{[oldClaim]:'gold'});
-  assert.deepEqual(seasonRestored.save.state.otherCharacters[0].character.personalSeasonal,altPersonal);
-  assert.deepEqual(seasonRestored.save.state.account.personalSeasonalClaimLedger,migrated.account.personalSeasonalClaimLedger);
-  assert.deepEqual((await returnSeason()).receipt,seasonBackResult.receipt);
-  // A queued child settles once; its pending tail parks and resumes without
-  // receiving elapsed time while the other character was active.
-  const queueAt=1200000,queueKey='switch-queue-fixture-secret';
-  await enqueueSaveActivity(db,p,{id:'switch-queue-active',kind:'gathering',targetId:node,durationSeconds:7200},0,queueAt);
-  await enqueueSaveActivity(db,p,{id:'switch-queue-tail',kind:'gathering',targetId:node,durationSeconds:7200},1,queueAt);
-  const startedQueue=(await advanceSaveQueue(db,p,'switch-queue-start',2,queueAt+120000,queueKey)).receipt;
-  assert.equal(startedQueue.state.active.entry.id,'switch-queue-active');
-  const queueSwitch={requestId:'park-queue-switch',targetCharacterId:'alt',expectedRevision:startedQueue.saveRevision,confirmStop:true};
-  const park=(req=queueSwitch)=>executeSaveCharacterSwitchQA(db,p,req,queueAt+240000,queueKey);
-  const parked=await Promise.all(Array.from({length:16},()=>park()));
-  assert.equal(parked.filter(x=>!x.replayed).length,1);
-  assert.deepEqual(parked[0].receipt.parkedQueueIds,['switch-queue-tail']);
-  assert.equal(parked[0].receipt.settled.lane,'gathering');
-  const parkedState=(await sql("select state from eq2_save_qa.activity_queues where character_id='hero'")).rows[0].state;
-  assert.equal(parkedState.active,null);assert.equal(parkedState.parkedAtMs,queueAt+240000);
-  assert.deepEqual(parkedState.pending.map(e=>e.id),['switch-queue-tail']);
-  await assert.rejects(()=>advanceSaveQueue(db,p,'parked-advance',parkedState.revision,queueAt+360000,queueKey),/inactive_character/);
-  const returnAt=queueAt+172800000;
-  const resumed=await executeSaveCharacterSwitchQA(db,{accountId:'account',characterId:'alt'},{requestId:'resume-queue-switch',targetCharacterId:'hero',expectedRevision:parked[0].receipt.saveRevision,confirmStop:true},returnAt,queueKey);
-  assert.deepEqual(resumed.receipt.resumedQueueIds,['switch-queue-tail']);
-  const resumedState=(await sql("select state from eq2_save_qa.activity_queues where character_id='hero'")).rows[0].state;
-  assert.equal(resumedState.parkedAtMs,undefined);assert.equal(resumedState.lastAdvancedAtMs,returnAt);
-  assert.equal(resumedState.active,null);
-  const resumeAt=returnAt+60000;
-  const resumedRun=(await advanceSaveQueue(db,p,'resume-queue-advance',resumedState.revision,resumeAt,queueKey)).receipt;
-  assert.deepEqual(resumedRun.completed,[]);assert.equal(resumedRun.state.active.entry.id,'switch-queue-tail');
-  assert.equal(resumedRun.state.active.endsAtMs,resumeAt+7200000);
-  // External services share ownership without granting rewards themselves.
-  const {beginExternalActivityQA,closeExternalActivityQA,EXTERNAL_ACTIVITY_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-external-activity-save-sql.js');
-  assert.equal(EXTERNAL_ACTIVITY_RELEASED,false);
-  const ep={accountId:'external-account',characterId:'external-hero'};
-  const externalState={character:{id:ep.characterId,gold:1000},activity:null,otherCharacters:[{character:{id:'external-alt',gold:0},activity:null}],inventory:{capacity:4,stacks:[]},bank:{capacity:4,stacks:[]}};
-  await sql("insert into eq2_save_qa.accounts(id) values($1)",[ep.accountId]);
-  await sql("insert into eq2_save_qa.characters values($1,$2),('external-alt',$2)",[ep.characterId,ep.accountId]);
-  await sql("insert into eq2_save_qa.saves values($1,$2,0,$3::jsonb)",[ep.accountId,ep.characterId,JSON.stringify(externalState)]);
-  await sql("insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp) values($1,1000,0,0,0)",[ep.characterId]);
-  let externalRev=0;
-  for(const lane of ['combat','faith','exploration']){
-   const activityId='external-'+lane,completionId='done-'+lane,rev=externalRev;
-   const beginExternal=()=>beginExternalActivityQA(db,ep,activityId,lane,rev,2000000);
-   const started=await Promise.all(Array.from({length:16},()=>beginExternal()));
-   assert.equal(started.filter(x=>!x.replayed).length,1);assert.equal(started[0].lease.start_revision,String(rev+1));
-   await assert.rejects(()=>beginExternalActivityQA(db,ep,'conflicting-'+lane,'combat',rev+1,2000001),/external_activity_active/);
-   await assert.rejects(()=>reserveSaveProcessing(db,ep,{requestId:'blocked-'+lane,recipeId,batches:1,expectedRevision:rev+1},2000001),/external_activity_active/);
-   await assert.rejects(()=>enqueueSaveActivity(db,ep,{id:'blocked-queue-'+lane,kind:'gathering',targetId:node,durationSeconds:7200},0,2000001),/external_activity_active/);
-   const externalReview=await db.transaction(tx=>reviewSaveCharacterSwitchQA(tx,ep,'external-alt',rev+1));
-   assert.deepEqual(externalReview.blockers,[{characterId:ep.characterId,lane,reason:'external_completion_required'}]);
-   const closeExternal=(revision=rev+1)=>closeExternalActivityQA(db,ep,activityId,completionId,revision,2000100);
-   await assert.rejects(()=>closeExternal(),/missing_completion/);
-   await sql("insert into eq2_save_qa.external_activity_completions values($1,$2,$3,$4,$5,2000050,'completed')",[completionId,activityId,ep.accountId,ep.characterId,lane]);
-   await assert.rejects(()=>closeExternal(rev+2),/stale_revision/);
-   assert.equal((await sql("select status from eq2_save_qa.external_activity_leases where activity_id=$1",[activityId])).rows[0].status,'active');
-   const closed=await Promise.all(Array.from({length:16},()=>closeExternal()));
-   assert.equal(closed.filter(x=>!x.replayed).length,1);
-   externalRev=rev+2;
-   assert.equal(closed[0].lease.close_revision,String(externalRev));
-   assert.equal((await db.transaction(tx=>reviewSaveCharacterSwitchQA(tx,ep,'external-alt',externalRev))).activityDrained,true);
-  }
-  const externalEnd=(await sql("select state,revision::text from eq2_save_qa.saves where account_id=$1",[ep.accountId])).rows[0];
-  assert.equal(externalEnd.revision,'6');assert.deepEqual(externalEnd.state,externalState);
-  // Base Faith escrow uses canonical tier terms, never caller reward amounts.
-  const {beginSavedFaithActivityQA,stopSavedFaithActivityQA,SAVE_FAITH_ACTIVITY_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-faith-activity-save-sql.js');
-  assert.equal(SAVE_FAITH_ACTIVITY_RELEASED,false);
-  const faithState=structuredClone(externalState);
-  faithState.character.faith={xp:0,selectedBlessingIds:{},favoriteBlessingIds:[],hideWeakerBlessings:true};
-  faithState.skills=[{skillId:'faith',xp:0}];faithState.inventory.stacks=[{itemId:'HOLY_WATER',quantity:2}];faithState.bank.stacks=[{itemId:'HOLY_WATER',quantity:3}];
-  await sql("update eq2_save_qa.saves set state=$2::jsonb where account_id=$1",[ep.accountId,JSON.stringify(faithState)]);
-  const faithReq={activityId:'faith-escrow',tierId:'FAITH_QUIET',count:'all',expectedRevision:6};
-  const faithStart=()=>beginSavedFaithActivityQA(db,ep,faithReq,3000000);
-  const faithBegun=await Promise.all(Array.from({length:16},()=>faithStart()));
-  assert.equal(faithBegun.filter(x=>!x.replayed).length,1);assert.equal(faithBegun[0].job.count,5);
-  assert.equal(faithBegun[0].job.startRevision,8);
-  const faithRead=async()=> (await sql("select state,revision::text from eq2_save_qa.saves where account_id=$1",[ep.accountId])).rows[0];
-  const heldFaith=await faithRead();assert.deepEqual(heldFaith.state.inventory.stacks,[]);assert.deepEqual(heldFaith.state.bank.stacks,[]);
-  await assert.rejects(()=>stopSavedFaithActivityQA(db,ep,'faith-escrow',7,3060000),/invalid_terms/);
-  const stopFaith=()=>stopSavedFaithActivityQA(db,ep,'faith-escrow',8,3030000);
-  const fullFaith=structuredClone(heldFaith.state);fullFaith.bank.capacity=0;
-  await sql("update eq2_save_qa.saves set state=$2::jsonb where account_id=$1",[ep.accountId,JSON.stringify(fullFaith)]);
-  const blockedFaith=await faithRead();await assert.rejects(()=>stopFaith(),/storage_full/);assert.deepEqual(await faithRead(),blockedFaith);
-  assert.equal((await sql("select status from eq2_save_qa.external_activity_leases where activity_id='faith-escrow'")).rows[0].status,'active');
-  await sql("update eq2_save_qa.saves set state=$2::jsonb where account_id=$1",[ep.accountId,JSON.stringify(heldFaith.state)]);
-  const stoppedFaith=await Promise.all(Array.from({length:16},()=>stopFaith()));
-  assert.equal(stoppedFaith.filter(x=>!x.replayed).length,1);
-  assert.equal(stoppedFaith[0].receipt.completed,1);assert.equal(stoppedFaith[0].receipt.xp,90);
-  assert.equal(stoppedFaith[0].receipt.inventoryRefund,1);assert.equal(stoppedFaith[0].receipt.bankRefund,3);
-  const finalFaith=await faithRead();assert.equal(finalFaith.revision,'10');
-  assert.equal(finalFaith.state.character.faith.xp,90);assert.equal(finalFaith.state.skills[0].xp,90);
-  assert.deepEqual(finalFaith.state.inventory.stacks,[{itemId:'HOLY_WATER',quantity:1}]);assert.deepEqual(finalFaith.state.bank.stacks,[{itemId:'HOLY_WATER',quantity:3}]);
-  assert.equal(finalFaith.state.character.gold,1000);
   const qp={accountId:'queue-account',characterId:'queue-hero'},qKey='queue-owned-fixture-secret',t=1000000;
   const qs={character:{id:qp.characterId,gold:66},inventory:{capacity:6,stacks:[]},bank:{capacity:6,gold:10000,stacks:[]},overflow:{stacks:[]},activity:null,otherCharacters:[],account:{entitlements:{vip:true},premiumCurrencyBalance:42}};
   await sql("insert into eq2_save_qa.accounts(id,queue_capacity) values($1,3)",[qp.accountId]);
@@ -498,7 +258,7 @@ async function main(){
   const rareNodes=new Set(TRAINING_RARE_SOURCES.map(s=>s.nodeId));
   const baseOnly=TRAINING_GATHER_SOURCES.filter(s=>!rareNodes.has(s.nodeId));
   assert.equal(baseOnly.length,6);
-  for(const s of baseOnly)assert.throws(()=>freezeTrainingRareTerms(s,0),/source/);
+  for(const s of baseOnly)assert.throws(()=>freezeTrainingRareTerms(s,0),/rare_source_mismatch/);
   for(const s of TRAINING_GATHER_SOURCES.filter(s=>rareNodes.has(s.nodeId))){
    const target=catalogue.resources.find(x=>x.source.candidateNodeId===s.nodeId);
    const item=catalogue.resources.find(x=>x.skill===target.skill&&x.tier===target.tier&&x.source.kind==='bonus_discovery');

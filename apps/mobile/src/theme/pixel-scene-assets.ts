@@ -10,30 +10,38 @@ export const PIXEL_UNIT=2;
 export const PIXEL_SCENE={width:200,height:56,ground:48} as const;
 
 export const GATHERER_SHEETS={
-  mining:{source:require('../../assets/pixel-scenes-v1/gatherer-mine.png'),frameWidth:48,frameHeight:40,frames:6,durationsMs:[230,170,70,120,120,210],impactFrame:3},
-  woodcutting:{source:require('../../assets/pixel-scenes-v1/gatherer-chop.png'),frameWidth:48,frameHeight:40,frames:6,durationsMs:[260,190,70,140,140,220],impactFrame:3},
-  fishingCast:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-cast.png'),frameWidth:80,frameHeight:48,frames:4,durationsMs:[220,90,150,240]},
-  fishingWait:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-wait.png'),frameWidth:80,frameHeight:48,frames:4,durationsMs:[800,800,800,800]},
-  fishingPull:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-pull.png'),frameWidth:80,frameHeight:48,frames:4,durationsMs:[230,170,220,320]},
+  mining:{source:require('../../assets/pixel-scenes-v1/gatherer-mine.png'),frameWidth:48,frameHeight:40,frames:8,durationsMs:[150,90,190,60,110,90,110,160],impactFrame:4},
+  woodcutting:{source:require('../../assets/pixel-scenes-v1/gatherer-chop.png'),frameWidth:48,frameHeight:40,frames:8,durationsMs:[170,100,200,60,130,90,120,170],impactFrame:4},
+  herbalism:{source:require('../../assets/pixel-scenes-v1/gatherer-harvest.png'),frameWidth:48,frameHeight:40,frames:8,durationsMs:[260,170,190,70,170,200,210,190],impactFrame:3},
+  fishingCast:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-cast.png'),frameWidth:80,frameHeight:48,frames:6,durationsMs:[170,150,80,130,150,220],landFrame:4},
+  fishingWait:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-wait.png'),frameWidth:80,frameHeight:48,frames:6,durationsMs:[800,700,700,800,260,700]},
+  fishingPull:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-pull.png'),frameWidth:80,frameHeight:48,frames:6,durationsMs:[160,110,130,170,200,330]},
 } as const;
 
 export const GATHERING_LAYOUT={
   swing:{left:64,top:11},
   miningContact:{x:100,y:44},
   choppingContact:{x:102,y:39},
+  harvestContact:{x:101,y:48},
+  herb:{left:96,top:29,width:26,height:20},
   rock:{left:98,top:27,width:28,height:22},
   tree:{left:82,top:-5,width:46,height:54},
   fishing:{left:52,top:3},
   bobber:{x:118,y:45},
+  /** Where the line ends on each frame of the catch clip; null while the fish is still under water. */
+  catchHooks:[null,{x:116,y:36},{x:109,y:27},{x:93,y:16},{x:86,y:20},{x:86,y:21}],
+  /** Left edge of the gatherer's boots and the ground row they stand on. */
+  feet:{swing:{x:79,y:48},fishing:{x:67,y:40}},
   waterTop:28,
   caveLamp:{x:40,y:30},
   caveCrystals:[{x:26,y:14},{x:74,y:9},{x:134,y:17},{x:168,y:27}],
 } as const;
 
-export const SCENE_BACKGROUNDS:Record<'cave'|'forest'|'water',Record<PixelBiome,ImageSourcePropType>>={
+export const SCENE_BACKGROUNDS:Record<'cave'|'forest'|'water'|'meadow',Record<PixelBiome,ImageSourcePropType>>={
   cave:{asterfall:require('../../assets/pixel-scenes-v1/bg-cave-asterfall.png'),sunscar:require('../../assets/pixel-scenes-v1/bg-cave-sunscar.png'),frostmarch:require('../../assets/pixel-scenes-v1/bg-cave-frostmarch.png'),ashlands:require('../../assets/pixel-scenes-v1/bg-cave-ashlands.png')},
   forest:{asterfall:require('../../assets/pixel-scenes-v1/bg-forest-asterfall.png'),sunscar:require('../../assets/pixel-scenes-v1/bg-forest-sunscar.png'),frostmarch:require('../../assets/pixel-scenes-v1/bg-forest-frostmarch.png'),ashlands:require('../../assets/pixel-scenes-v1/bg-forest-ashlands.png')},
   water:{asterfall:require('../../assets/pixel-scenes-v1/bg-water-asterfall.png'),sunscar:require('../../assets/pixel-scenes-v1/bg-water-sunscar.png'),frostmarch:require('../../assets/pixel-scenes-v1/bg-water-frostmarch.png'),ashlands:require('../../assets/pixel-scenes-v1/bg-water-ashlands.png')},
+  meadow:{asterfall:require('../../assets/pixel-scenes-v1/bg-meadow-asterfall.png'),sunscar:require('../../assets/pixel-scenes-v1/bg-meadow-sunscar.png'),frostmarch:require('../../assets/pixel-scenes-v1/bg-meadow-frostmarch.png'),ashlands:require('../../assets/pixel-scenes-v1/bg-meadow-ashlands.png')},
 };
 /** Underground pools (for example the Old Mines) fish against a cave wall instead of open sky. */
 export const CAVE_POOL_BACKGROUND:ImageSourcePropType=require('../../assets/pixel-scenes-v1/bg-water-cave.png');
@@ -63,13 +71,69 @@ export const WOOD_NODES:Record<string,{biome:PixelBiome;tree:ImageSourcePropType
   WHITEPINE_LOG:{biome:'frostmarch',tree:require('../../assets/pixel-scenes-v1/tree-whitepine-log.png'),log:require('../../assets/pixel-scenes-v1/log-whitepine-log.png'),chip:'#6a5648',chipLight:'#ead8b8',leaf:'#3f7a6c'},
   CINDERWOOD_LOG:{biome:'ashlands',tree:require('../../assets/pixel-scenes-v1/tree-cinderwood-log.png'),log:require('../../assets/pixel-scenes-v1/log-cinderwood-log.png'),chip:'#3a2c2c',chipLight:'#c98a5a',leaf:'#e0562c'},
 };
+/** A patch of one herb and the single cutting that pops off it. The first four colours are its cut debris. */
+export const HERB_NODES:Record<string,{patch:ImageSourcePropType;sprig:ImageSourcePropType;stem:string;leaf:string;bloom:string;bloomLight:string}>={
+  DEWLEAF:{patch:require('../../assets/pixel-scenes-v1/herb-dewleaf.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-dewleaf.png'),stem:'#3d7a40',leaf:'#5fb04a',bloom:'#bfeaf2',bloomLight:'#ffffff'},
+  RIVER_MINT:{patch:require('../../assets/pixel-scenes-v1/herb-river-mint.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-river-mint.png'),stem:'#2f7a66',leaf:'#49b394',bloom:'#c9a6f0',bloomLight:'#efe0ff'},
+  IRONBLOOM:{patch:require('../../assets/pixel-scenes-v1/herb-ironbloom.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-ironbloom.png'),stem:'#4a5a4a',leaf:'#6f8472',bloom:'#7f9ac0',bloomLight:'#e0edf7'},
+  CAVELICHEN:{patch:require('../../assets/pixel-scenes-v1/herb-cavelichen.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-cavelichen.png'),stem:'#474f5a',leaf:'#69727f',bloom:'#49c2b1',bloomLight:'#b6fff0'},
+  CROWN_SAGE:{patch:require('../../assets/pixel-scenes-v1/herb-crown-sage.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-crown-sage.png'),stem:'#6f8a7a',leaf:'#a9c4b0',bloom:'#f0b63e',bloomLight:'#fff0a8'},
+  OATHBLOSSOM:{patch:require('../../assets/pixel-scenes-v1/herb-oathblossom.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-oathblossom.png'),stem:'#3f6a4a',leaf:'#5f9a6a',bloom:'#8a72c4',bloomLight:'#e0d6f5'},
+  SUNSCALE:{patch:require('../../assets/pixel-scenes-v1/herb-sunscale.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-sunscale.png'),stem:'#9a7a2c',leaf:'#d9a83a',bloom:'#f0763a',bloomLight:'#ffd08a'},
+  FROSTBLOOM:{patch:require('../../assets/pixel-scenes-v1/herb-frostbloom.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-frostbloom.png'),stem:'#5f8aa6',leaf:'#8fbcd6',bloom:'#9fd6ff',bloomLight:'#ffffff'},
+  WINTERMINT:{patch:require('../../assets/pixel-scenes-v1/herb-wintermint.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-wintermint.png'),stem:'#3f7a7a',leaf:'#6fb8b0',bloom:'#ffffff',bloomLight:'#e4f6fc'},
+  ASHEN_MYRRH:{patch:require('../../assets/pixel-scenes-v1/herb-ashen-myrrh.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-ashen-myrrh.png'),stem:'#2a1c1c',leaf:'#54403a',bloom:'#ff7a3c',bloomLight:'#ffd08a'},
+};
+export const SPRIG_SIZE={width:9,height:12} as const;
 export const CHUNK_SIZE={width:10,height:10} as const;
 export const LOG_SIZE={width:13,height:9} as const;
+
+/** Each fish hangs head-up from the hook at its own size and in its own colours. */
+export const FISH_CATCHES:Record<string,{source:ImageSourcePropType;width:number;height:number}>={
+  MEADOW_PERCH:{source:require('../../assets/pixel-scenes-v1/fish-meadow-perch.png'),width:11,height:13},
+  SILVERFIN:{source:require('../../assets/pixel-scenes-v1/fish-silverfin.png'),width:10,height:12},
+  RIVER_EEL:{source:require('../../assets/pixel-scenes-v1/fish-river-eel.png'),width:9,height:20},
+  ROOTSTREAM_TROUT:{source:require('../../assets/pixel-scenes-v1/fish-rootstream-trout.png'),width:11,height:15},
+  OATHSCALE_PIKE:{source:require('../../assets/pixel-scenes-v1/fish-oathscale-pike.png'),width:11,height:20},
+  CAVE_LOACH:{source:require('../../assets/pixel-scenes-v1/fish-cave-loach.png'),width:9,height:14},
+  CROWN_CARP:{source:require('../../assets/pixel-scenes-v1/fish-crown-carp.png'),width:13,height:18},
+  OASIS_CARP:{source:require('../../assets/pixel-scenes-v1/fish-oasis-carp.png'),width:12,height:16},
+  GLASSFIN:{source:require('../../assets/pixel-scenes-v1/fish-glassfin.png'),width:11,height:14},
+  ICEFIN:{source:require('../../assets/pixel-scenes-v1/fish-icefin.png'),width:11,height:16},
+  EMBERFIN:{source:require('../../assets/pixel-scenes-v1/fish-emberfin.png'),width:12,height:19},
+};
+export const FALLBACK_FISH_CATCH={source:require('../../assets/pixel-scenes-v1/fish-generic.png'),width:10,height:12};
+
+/** White sheets are tinted at runtime; the shadow and bird sheets carry their own colour. */
+export const GATHER_FX={
+  spark:{source:require('../../assets/pixel-scenes-v1/fx-impact-spark.png'),frameWidth:16,frameHeight:16,frames:4,durationsMs:[50,60,70,80]},
+  dust:{source:require('../../assets/pixel-scenes-v1/fx-dust-puff.png'),frameWidth:22,frameHeight:10,frames:4,durationsMs:[80,110,140,170]},
+  twinkle:{source:require('../../assets/pixel-scenes-v1/fx-twinkle.png'),frameWidth:7,frameHeight:7,frames:5,durationsMs:[60,70,110,80,70]},
+  fishShadow:{source:require('../../assets/pixel-scenes-v1/fx-fish-shadow.png'),frameWidth:14,frameHeight:6,frames:2,durationsMs:[220,220]},
+  bird:{source:require('../../assets/pixel-scenes-v1/fx-bird.png'),frameWidth:7,frameHeight:4,frames:2,durationsMs:[170,170]},
+} as const;
 
 export const WATER_FX={
   ripple:{source:require('../../assets/pixel-scenes-v1/fx-ripple.png'),frameWidth:20,frameHeight:8,frames:4,durationsMs:[260,260,260,300]},
   splash:{source:require('../../assets/pixel-scenes-v1/fx-splash.png'),frameWidth:10,frameHeight:6,frames:4,durationsMs:[90,110,130,150]},
 } as const;
+
+/** The crafter at the anvil, the sewing table and the cauldron. */
+export const CRAFTER_SHEETS={
+  smithing:{source:require('../../assets/pixel-scenes-v1/crafter-smithing.png'),frameWidth:48,frameHeight:40,frames:8,durationsMs:[160,90,170,60,110,90,110,150],impactFrame:4},
+  tailoring:{source:require('../../assets/pixel-scenes-v1/crafter-tailoring.png'),frameWidth:48,frameHeight:40,frames:6,durationsMs:[260,160,150,160,260,200],impactFrame:1},
+  alchemy:{source:require('../../assets/pixel-scenes-v1/crafter-alchemy.png'),frameWidth:48,frameHeight:40,frames:6,durationsMs:[220,220,220,220,300,220],impactFrame:4},
+} as const;
+/**
+ * One workshop per craft. The work and product tint layers are white and take the colour of whatever is being made;
+ * front means the station is drawn over the crafter (a stirring rod goes into the cauldron).
+ */
+export const WORKSHOPS={
+  smithing:{background:require('../../assets/pixel-scenes-v1/bg-workshop-smithing.png'),station:{source:require('../../assets/pixel-scenes-v1/station-smithing.png'),...{left:93,top:39,width:24,height:10}},work:{source:require('../../assets/pixel-scenes-v1/work-smithing.png'),...{left:95,top:37,width:10,height:3}},product:{tint:require('../../assets/pixel-scenes-v1/product-smithing-tint.png'),line:require('../../assets/pixel-scenes-v1/product-smithing-line.png'),width:11,height:7},contact:{x:98,y:38},fire:{x:163,y:37},window:{x:26,y:12},front:false},
+  tailoring:{background:require('../../assets/pixel-scenes-v1/bg-workshop-tailoring.png'),station:{source:require('../../assets/pixel-scenes-v1/station-tailoring.png'),...{left:92,top:37,width:28,height:12}},work:{source:require('../../assets/pixel-scenes-v1/work-tailoring.png'),...{left:94,top:37,width:20,height:7}},product:{tint:require('../../assets/pixel-scenes-v1/product-tailoring-tint.png'),line:require('../../assets/pixel-scenes-v1/product-tailoring-line.png'),width:11,height:9},contact:{x:98,y:38},fire:{x:38,y:22},window:{x:24,y:10},front:false},
+  alchemy:{background:require('../../assets/pixel-scenes-v1/bg-workshop-alchemy.png'),station:{source:require('../../assets/pixel-scenes-v1/station-alchemy.png'),...{left:90,top:38,width:22,height:11}},work:{source:require('../../assets/pixel-scenes-v1/work-alchemy.png'),...{left:93,top:38,width:16,height:2}},product:{tint:require('../../assets/pixel-scenes-v1/product-alchemy-tint.png'),line:require('../../assets/pixel-scenes-v1/product-alchemy-line.png'),width:9,height:11},contact:{x:100,y:39},fire:{x:30,y:27},window:{x:150,y:10},front:true},
+} as const;
+export const CRAFTER_LAYOUT={left:64,top:11,feet:{x:79,y:48}} as const;
 
 /** White two-layer effect sheets: `tint` takes the theme accent, `core` stays white. */
 export const COMBAT_FX:Record<'slash'|'smash'|'burst'|'crit'|'heal'|'ward'|'bolt',PixelFxSheet>={

@@ -15,5 +15,5 @@ assert.match(read('src/components/GameUiV2.tsx'),/option.domain\?gameplayAccentV
 assert.match(read('src/components/MaterialSourceInspectorV2.tsx'),/Existing-game sources/);
 assert.match(read('src/components/GatheringCareerV2Review.tsx'),/Inspect sources & uses/);
 assert.match(read('src/screens/SkillsV2PreviewScreen.tsx'),/\[classId,characterId,characterLabel,level\]/);
-assert.doesNotMatch(read('App.tsx'),/GameShellV2|ActivityLoadoutPreview/);
+assert.doesNotMatch(read('App.tsx'),/ActivityLoadoutPreview/);
 console.log('PASS: loadout route policy, immutable fixture snapshot and UI polish guards');

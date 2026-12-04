@@ -12,9 +12,9 @@ const ui=read('src/components/MaterialSourceInspectorV2.tsx'),model=read('src/co
 assert.match(model,/path.includes\(id\)\|\|path.length>=12/);assert.match(ui,/No verified source/);assert.match(ui,/Not a separately selectable node/);
 assert.match(read('src/components/EquipmentCraftingV2CataloguePreview.tsx'),/<MaterialRowV2 key=\{input.itemId\}/);
 assert.match(read('src/dev/GameShellV2Review.tsx'),/<CraftingSourcesV2Review/);assert.doesNotMatch(read('App.tsx'),/CraftingSourcesV2Review|MaterialSourceInspectorV2/);
+const catalogue=read('src/components/EquipmentCraftingV2CataloguePreview.tsx');
+assert.doesNotMatch(catalogue,/recipeId|setRecipeId|routes\.length>1/);
+assert.match(catalogue,/const route=routes\[0\]/);
+assert.match(catalogue,/onInspect=\{setMaterial\}/);
+assert.match(catalogue,/returnLabel="Back to recipe"/);
 console.log('PASS: component source browser, single canonical homes, private preview scope');
-
-const equipment=read('src/components/EquipmentCraftingV2CataloguePreview.tsx');
-assert.match(equipment,/const route=routes\[0\];/);
-assert.doesNotMatch(equipment,/recipeId|routes\.length>1/,'No alternate recipe selector');
-assert.match(equipment,/layout\.short\|\|layout\.largeText/,'Short or large-text screens retain fullscreen inspector');

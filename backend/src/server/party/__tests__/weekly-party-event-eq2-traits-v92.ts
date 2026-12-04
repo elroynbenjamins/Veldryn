@@ -652,7 +652,7 @@ assert.ok(!JSON.stringify(ownedReplay).includes('QA_SINGLE_OWNER'));assert.ok(!J
 assert.deepEqual(reviewGuildOwnedCombatV2(owned,true),ownedReplay);
 assert.ok(ownedReplay.stateFrames&&ownedReplay.stateFrames.length>1);
 assert.equal(ownedReplay.stateFrames[0].atMs,0);assert.equal(ownedReplay.stateFrames.at(-1)?.atMs,ownedReplay.durationMs);
-assert.ok(ownedReplay.stateFrames.every(f=>f.states.map(s=>s.actorId).join(',')==='ally-1,ally-2,ally-3,enemy-1'));
+assert.ok(ownedReplay.stateFrames.every(f=>f.states.map((s:{actorId:string})=>s.actorId).join(',')==='ally-1,ally-2,ally-3,enemy-1'));
 const captured:VisualStateFrameReviewV2[]=[];
 const withFrames=simulateFrozenPartyEventEquipmentV92(original,true,captured);
 assert.deepEqual(withFrames,reviewResult,'Visual capture must not alter canonical combat result');

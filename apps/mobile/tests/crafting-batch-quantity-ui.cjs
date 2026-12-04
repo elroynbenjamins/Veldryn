@@ -33,6 +33,7 @@ assert.match(commands,/integer\(a,'quantity',1,999\)/,'server validates craft bo
 assert.match(limits,/materialLimit/,'rightmost maximum uses materials');
 assert.match(limits,/goldLimit/,'rightmost maximum respects Gold');
 assert.match(app,/perform\(\{type:'craft',args:\{id,quantity:count\}\}(?:,false,false,true,true)?\)/,'online client forwards craft count');
-assert.match(app,/tab==='Skills'&&skillsMode==='crafting'&&!!selectedSkill/,'crafting detail screens opt out of history swipe');
-assert.match(app,/disableHistorySwipe\|\|foodGuideActive\?\{\}:backSwipe\.panHandlers/,'crafting history swipe is detached from screen body');
+assert.ok(!app.slice(app.indexOf('<ScreenTransition key={tab}'),app.indexOf('</ScreenTransition>')).includes('backSwipe.panHandlers'),'no navigation responder inside screen content');
+assert.match(app,/disableHistorySwipe\|\|foodGuideActive\?\{\}:backSwipe\.panHandlers\)\}>/,'history swipe guards the main content area');
+assert.equal((app.match(/backSwipe\.panHandlers/g)||[]).length,3,'backSwipe covers admin QA, coop gallery, and main content');
 console.log('PASS: crafting quantity UI contracts and authoritative batch propagation');

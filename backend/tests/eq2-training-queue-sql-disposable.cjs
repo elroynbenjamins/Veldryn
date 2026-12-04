@@ -66,7 +66,40 @@ async function run(){
   const idle=await advance('idle',cap.receipt.state.revision,last+48*3600000+1000);
   assert.equal(await bal(r.input),stock);
   assert.equal(idle.receipt.state.active,null);
-  console.log('PASS: chronological gather-to-process queue, blocked head, 16 retries, 24-hour offline ceiling, restart and ownership');
+  // A blocked head can be retried only at the trusted observation of readiness,
+  // even if the client appended a tail while blocked. Never award the gap.
+  const otherEnqueue=(e,at)=>enqueueTrainingActivity(db,other,e,2,at);
+  const otherAdvance=(id,revision,at)=>advanceTrainingQueue(db,other,id,revision,at,key);
+  const otherBalance=async()=>Number((await db.query("select quantity::text from eq2_starter_qa.balances where character_id='other-hero' and material_id=$1",[r.input])).rows[0]?.quantity??0);
+  const denied=await otherEnqueue(gather('blocked-head',400),t);
+  const deniedAt=t+50000;
+  const stillBlocked=await otherAdvance('denied',denied.state.revision,deniedAt);
+  assert.match(stillBlocked.receipt.state.blocked,/route_unavailable/);
+  const appended=await otherEnqueue(gather('blocked-tail',400),deniedAt);
+  assert.equal(appended.state.blocked,stillBlocked.receipt.state.blocked);
+  await db.query('insert into eq2_starter_qa.training_gather_access values($1,$2,true)',[other.characterId,src.nodeId]);
+  const observedReadyAt=deniedAt+120000;
+  const retried=await otherAdvance('observed-ready',appended.state.revision,observedReadyAt);
+  assert.equal(retried.receipt.state.active.startedAtMs,observedReadyAt);
+  assert.equal(await otherBalance(),0);
+  assert.deepEqual(retried.receipt.completed,[]);
+  assert.equal(retried.receipt.state.pending[0].id,'blocked-tail');
+
+  // A task ending exactly at the 24h eligible boundary must not consume
+  // its next queued entry when the remaining offline time is discarded.
+  const boundaryStart=last+48*3600000+1000;
+  const boundary=await enqueue(gather('boundary',86400),boundaryStart);
+  const tail=await enqueue(process('surviving-tail',7200),boundaryStart);
+  const boundaryResult=await advance('boundary-cap',tail.state.revision,boundaryStart+48*3600000);
+  assert.deepEqual(boundaryResult.receipt.completed,['boundary']);
+  assert.equal(boundaryResult.receipt.state.active,null);
+  assert.equal(boundaryResult.receipt.state.pending.length,1);
+  assert.equal(boundaryResult.receipt.state.pending[0].id,'surviving-tail');
+  assert.equal(boundaryResult.receipt.discardedMs,86400000);
+  const resumed=await advance('boundary-resume',boundaryResult.receipt.state.revision,boundaryStart+48*3600000);
+  assert.equal(resumed.receipt.state.active.entry.id,'surviving-tail');
+  assert.equal(resumed.receipt.state.active.startedAtMs,boundaryStart+48*3600000);
+  console.log('PASS: chronological gather-to-process queue, blocked head without backdating, append fence, 16 retries, 24-hour offline ceiling and surviving tail, restart and ownership');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

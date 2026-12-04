@@ -1,6 +1,6 @@
 import {strict as assert} from 'node:assert';
 import {launchPlayer} from '../../content/launch-combat';
-import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
+import {simulateCombatWithServerAuthoritiesV2} from '../../engine';
 const simulateCombat=(input:Parameters<typeof simulateCombatWithServerAuthoritiesV2>[0])=>
  simulateCombatWithServerAuthoritiesV2(input,{aiPolicy:'tactical'});
 import type {CombatantDefinition} from '../../types';

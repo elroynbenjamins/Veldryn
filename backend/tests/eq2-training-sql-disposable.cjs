@@ -106,12 +106,7 @@ async function run(){
   for(const s of TRAINING_GATHER_SOURCES){
    const ref=gathering.resources.find(r=>r.itemId===s.draftItemId);
    const regional=REGIONAL_GATHER_SOURCES.some(r=>r.nodeId===s.nodeId);
-   if(regional&&['SUNSCALE_BLOOM','WINTERMINT_PATCH'].includes(s.nodeId)){
-    const content=readFileSync(join(root,'apps/mobile/src/content/herbalism.ts'),'utf8');
-    const authored=content.split('\n').find(l=>l.includes("id:'"+s.nodeId+"'"));
-    assert(authored);
-    for(const term of ["itemId:'"+s.itemId+"'","zoneId:'"+s.zoneId+"'","areaId:'"+s.areaId+"'",'unlockLevel:'+s.level+','])assert(authored.includes(term));
-   }else if(regional){
+   if(regional){
     const graph=JSON.parse(readFileSync(join(__dirname,'../../docs/2-0/sunscar-material-family-review-v1.json'),'utf8'));
     const authored=graph.sources.find(r=>r.id===s.itemId);
     assert(authored);assert.equal(authored.source.regionalHook,s.nodeId);assert.equal(authored.source.skill,s.skill);assert.equal(authored.source.level,s.level);

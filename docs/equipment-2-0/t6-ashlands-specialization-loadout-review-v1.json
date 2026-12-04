@@ -1,0 +1,827 @@
+{
+  "schemaVersion": "eq2-ashlands-specialization-loadout-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "pins": [
+    {
+      "path": "docs/equipment-2-0/t6-ordinary-affix-tier-review-v1.json",
+      "ref": "8b5e4769d8fb5f733e6e4a71ee72b5f7a505f077",
+      "blob": "3213dd37b7a349ae3ab69eeb2712f0f2566f4b4c"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-catalogue-foundation-review-v1.json",
+      "ref": "8b5e4769d8fb5f733e6e4a71ee72b5f7a505f077",
+      "blob": "14a1dd94fa37fb0eb689006cbea77762ad8d483e"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-specialized-variants-review-v1.json",
+      "ref": "8b5e4769d8fb5f733e6e4a71ee72b5f7a505f077",
+      "blob": "db80dbaed8979d924055e9ef4a56b1d2c16ae045"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-percentage-progression-review-v1.json",
+      "ref": "8b5e4769d8fb5f733e6e4a71ee72b5f7a505f077",
+      "blob": "abc879785513c09cbce1821762e590024a74c1a5"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "method": "Greedy per-slot same-channel innate selection; one maximum ordinary roll in each eligible occupied slot; set counts derived from selected item IDs. Not a global optimum or legal minted build.",
+    "roleSlotFilter": "class and role or all; original Forge role-weighted exceptions not modeled",
+    "twoHandedOffhandExcluded": true,
+    "oneSameStatPerItem": true,
+    "unmappedChannelsExcluded": [
+      "healing_power_pct",
+      "haste_pct",
+      "penetration_pct"
+    ],
+    "wardAliasReviewOnly": true,
+    "rollCountRarityAndPoolEligibilityUnverified": true,
+    "excludesGemsTalentsCompanionsFaithAndBaseStats": true,
+    "conditionalPeakNotSustained": true,
+    "finalCapsAndDiminishingReturnsUnapproved": true
+  },
+  "rows": [
+    {
+      "classId": "IRONWARDEN",
+      "role": "tank",
+      "channel": "defense_pct",
+      "unit": "relative_percent",
+      "twoHanded": false,
+      "selected": [
+        {
+          "slot": "helmet",
+          "itemId": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_HELMET",
+          "innateBps": 350,
+          "affixBps": 1000,
+          "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL"
+        },
+        {
+          "slot": "chest",
+          "itemId": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CHEST",
+          "innateBps": 350,
+          "affixBps": 1000,
+          "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL"
+        },
+        {
+          "slot": "gloves",
+          "itemId": "EQ2_REVIEW_T6_ASHWARD_GLOVES",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHWARD"
+        },
+        {
+          "slot": "legs",
+          "itemId": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_LEGS",
+          "innateBps": 350,
+          "affixBps": 1000,
+          "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL"
+        },
+        {
+          "slot": "boots",
+          "itemId": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_BOOTS",
+          "innateBps": 350,
+          "affixBps": 1000,
+          "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL"
+        },
+        {
+          "slot": "weapon",
+          "itemId": "EQ2_REVIEW_T6_DUNGEON_WEAPON_IRONWARDEN",
+          "innateBps": 350,
+          "affixBps": 0,
+          "setId": null
+        },
+        {
+          "slot": "offhand",
+          "itemId": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_IRONWARDEN",
+          "innateBps": 350,
+          "affixBps": 1000,
+          "setId": null
+        },
+        {
+          "slot": "cape",
+          "itemId": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CAPE",
+          "innateBps": 350,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL"
+        },
+        {
+          "slot": "amulet",
+          "itemId": "EQ2_REVIEW_T6_FURNACE_LINK_AMULET",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_FURNACE_LINK"
+        },
+        {
+          "slot": "ring",
+          "itemId": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_RING",
+          "innateBps": 350,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL"
+        }
+      ],
+      "emptySlots": [],
+      "activeSetEffects": [
+        {
+          "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL",
+          "pieces": 2,
+          "bps": 360,
+          "kind": "static_review"
+        }
+      ],
+      "ordinaryMaxBps": 5000,
+      "innateBps": 2800,
+      "staticSetBps": 360,
+      "conditionalPeakBps": 0,
+      "staticTotalBps": 8160,
+      "peakTotalBps": 8160
+    },
+    {
+      "classId": "BASTION",
+      "role": "tank",
+      "channel": "max_hp_pct",
+      "unit": "relative_percent",
+      "twoHanded": false,
+      "selected": [
+        {
+          "slot": "helmet",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_HELMET",
+          "innateBps": 350,
+          "affixBps": 1100,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "chest",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CHEST",
+          "innateBps": 350,
+          "affixBps": 1100,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "gloves",
+          "itemId": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_GLOVES",
+          "innateBps": 350,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_MAGMAFORGED_PACT"
+        },
+        {
+          "slot": "legs",
+          "itemId": "EQ2_REVIEW_T6_BASALT_FRAME_LEGS",
+          "innateBps": 0,
+          "affixBps": 1100,
+          "setId": "EQ2_REVIEW_T6_SET_BASALT_FRAME"
+        },
+        {
+          "slot": "boots",
+          "itemId": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_BOOTS",
+          "innateBps": 350,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_MAGMAFORGED_PACT"
+        },
+        {
+          "slot": "weapon",
+          "itemId": "EQ2_REVIEW_T6_VARIANT_WEAPON_BASTION",
+          "innateBps": 420,
+          "affixBps": 0,
+          "setId": null
+        },
+        {
+          "slot": "offhand",
+          "itemId": "EQ2_REVIEW_T6_CRAFT_OFFHAND_BASTION",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": null
+        },
+        {
+          "slot": "cape",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CAPE",
+          "innateBps": 350,
+          "affixBps": 1100,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "amulet",
+          "itemId": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_AMULET",
+          "innateBps": 350,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_MAGMAFORGED_PACT"
+        },
+        {
+          "slot": "ring",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_RING",
+          "innateBps": 350,
+          "affixBps": 1100,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        }
+      ],
+      "emptySlots": [],
+      "activeSetEffects": [
+        {
+          "id": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL",
+          "pieces": 2,
+          "bps": 360,
+          "kind": "static_review"
+        },
+        {
+          "id": "EQ2_REVIEW_T6_SET_MAGMAFORGED_PACT",
+          "pieces": 2,
+          "bps": 360,
+          "kind": "static_review"
+        }
+      ],
+      "ordinaryMaxBps": 5500,
+      "innateBps": 2870,
+      "staticSetBps": 720,
+      "conditionalPeakBps": 0,
+      "staticTotalBps": 9090,
+      "peakTotalBps": 9090
+    },
+    {
+      "classId": "DREADGUARD",
+      "role": "tank",
+      "channel": "attack_pct",
+      "unit": "relative_percent",
+      "twoHanded": true,
+      "selected": [
+        {
+          "slot": "helmet",
+          "itemId": "EQ2_REVIEW_T6_ASHWARD_HELMET",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHWARD"
+        },
+        {
+          "slot": "chest",
+          "itemId": "EQ2_REVIEW_T6_BASALT_FRAME_CHEST",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_BASALT_FRAME"
+        },
+        {
+          "slot": "gloves",
+          "itemId": "EQ2_REVIEW_T6_ASHWARD_GLOVES",
+          "innateBps": 0,
+          "affixBps": 1000,
+          "setId": "EQ2_REVIEW_T6_SET_ASHWARD"
+        },
+        {
+          "slot": "legs",
+          "itemId": "EQ2_REVIEW_T6_BASALT_FRAME_LEGS",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_BASALT_FRAME"
+        },
+        {
+          "slot": "boots",
+          "itemId": "EQ2_REVIEW_T6_ASHWARD_BOOTS",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHWARD"
+        },
+        {
+          "slot": "weapon",
+          "itemId": "EQ2_REVIEW_T6_VARIANT_WEAPON_DREADGUARD",
+          "innateBps": 350,
+          "affixBps": 1000,
+          "setId": null
+        },
+        {
+          "slot": "cape",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CAPE",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_BULWARK"
+        },
+        {
+          "slot": "amulet",
+          "itemId": "EQ2_REVIEW_T6_FURNACE_LINK_AMULET",
+          "innateBps": 0,
+          "affixBps": 1000,
+          "setId": "EQ2_REVIEW_T6_SET_FURNACE_LINK"
+        },
+        {
+          "slot": "ring",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_RING",
+          "innateBps": 0,
+          "affixBps": 1000,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        }
+      ],
+      "emptySlots": [],
+      "activeSetEffects": [],
+      "ordinaryMaxBps": 4000,
+      "innateBps": 350,
+      "staticSetBps": 0,
+      "conditionalPeakBps": 0,
+      "staticTotalBps": 4350,
+      "peakTotalBps": 4350
+    },
+    {
+      "classId": "WAYFINDER",
+      "role": "damage",
+      "channel": "crit_rate_pp",
+      "unit": "percentage_points",
+      "twoHanded": true,
+      "selected": [
+        {
+          "slot": "helmet",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_HELMET",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "chest",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CHEST",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "gloves",
+          "itemId": "EQ2_REVIEW_T6_VARIANT_EMBERSTRIKE_GLOVES",
+          "innateBps": 150,
+          "affixBps": 450,
+          "setId": null
+        },
+        {
+          "slot": "legs",
+          "itemId": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_LEGS",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER"
+        },
+        {
+          "slot": "boots",
+          "itemId": "EQ2_REVIEW_T6_ASHFANG_BOOTS",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHFANG"
+        },
+        {
+          "slot": "weapon",
+          "itemId": "EQ2_REVIEW_T6_CRAFT_WEAPON_WAYFINDER",
+          "innateBps": 0,
+          "affixBps": 450,
+          "setId": null
+        },
+        {
+          "slot": "cape",
+          "itemId": "EQ2_REVIEW_T6_ASHFANG_CAPE",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHFANG"
+        },
+        {
+          "slot": "amulet",
+          "itemId": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_AMULET",
+          "innateBps": 0,
+          "affixBps": 450,
+          "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER"
+        },
+        {
+          "slot": "ring",
+          "itemId": "EQ2_REVIEW_T6_ASHSILK_THREAD_RING",
+          "innateBps": 0,
+          "affixBps": 450,
+          "setId": "EQ2_REVIEW_T6_SET_ASHSILK_THREAD"
+        }
+      ],
+      "emptySlots": [],
+      "activeSetEffects": [
+        {
+          "id": "EQ2_REVIEW_T6_SET_ASHFANG",
+          "pieces": 2,
+          "bps": 165,
+          "kind": "static_review"
+        }
+      ],
+      "ordinaryMaxBps": 1800,
+      "innateBps": 150,
+      "staticSetBps": 165,
+      "conditionalPeakBps": 0,
+      "staticTotalBps": 2115,
+      "peakTotalBps": 2115
+    },
+    {
+      "classId": "RAVAGER",
+      "role": "damage",
+      "channel": "crit_damage_pct",
+      "unit": "relative_percent",
+      "twoHanded": true,
+      "selected": [
+        {
+          "slot": "helmet",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_HELMET",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "chest",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CHEST",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "gloves",
+          "itemId": "EQ2_REVIEW_T6_ASHFANG_GLOVES",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHFANG"
+        },
+        {
+          "slot": "legs",
+          "itemId": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_LEGS",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER"
+        },
+        {
+          "slot": "boots",
+          "itemId": "EQ2_REVIEW_T6_ASHFANG_BOOTS",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHFANG"
+        },
+        {
+          "slot": "weapon",
+          "itemId": "EQ2_REVIEW_T6_CRAFT_WEAPON_RAVAGER",
+          "innateBps": 0,
+          "affixBps": 1500,
+          "setId": null
+        },
+        {
+          "slot": "cape",
+          "itemId": "EQ2_REVIEW_T6_ASHFANG_CAPE",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHFANG"
+        },
+        {
+          "slot": "amulet",
+          "itemId": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_AMULET",
+          "innateBps": 0,
+          "affixBps": 1500,
+          "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER"
+        },
+        {
+          "slot": "ring",
+          "itemId": "EQ2_REVIEW_T6_VARIANT_CALDERA_EDGE_RING",
+          "innateBps": 420,
+          "affixBps": 1500,
+          "setId": null
+        }
+      ],
+      "emptySlots": [],
+      "activeSetEffects": [],
+      "ordinaryMaxBps": 4500,
+      "innateBps": 420,
+      "staticSetBps": 0,
+      "conditionalPeakBps": 0,
+      "staticTotalBps": 4920,
+      "peakTotalBps": 4920
+    },
+    {
+      "classId": "HEXWEAVER",
+      "role": "damage",
+      "channel": "ability_damage_pct",
+      "unit": "relative_percent",
+      "twoHanded": false,
+      "selected": [
+        {
+          "slot": "helmet",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_HELMET",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "chest",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CHEST",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "gloves",
+          "itemId": "EQ2_REVIEW_T6_ASHFANG_GLOVES",
+          "innateBps": 0,
+          "affixBps": 1000,
+          "setId": "EQ2_REVIEW_T6_SET_ASHFANG"
+        },
+        {
+          "slot": "legs",
+          "itemId": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_LEGS",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER"
+        },
+        {
+          "slot": "boots",
+          "itemId": "EQ2_REVIEW_T6_ASHFANG_BOOTS",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHFANG"
+        },
+        {
+          "slot": "weapon",
+          "itemId": "EQ2_REVIEW_T6_DUNGEON_WEAPON_HEXWEAVER",
+          "innateBps": 350,
+          "affixBps": 1000,
+          "setId": null
+        },
+        {
+          "slot": "offhand",
+          "itemId": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_HEXWEAVER",
+          "innateBps": 350,
+          "affixBps": 0,
+          "setId": null
+        },
+        {
+          "slot": "cape",
+          "itemId": "EQ2_REVIEW_T6_ASHFANG_CAPE",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHFANG"
+        },
+        {
+          "slot": "amulet",
+          "itemId": "EQ2_REVIEW_T6_VARIANT_ASHEN_FOCUS",
+          "innateBps": 350,
+          "affixBps": 1000,
+          "setId": null
+        },
+        {
+          "slot": "ring",
+          "itemId": "EQ2_REVIEW_T6_ASHSILK_THREAD_RING",
+          "innateBps": 0,
+          "affixBps": 1000,
+          "setId": "EQ2_REVIEW_T6_SET_ASHSILK_THREAD"
+        }
+      ],
+      "emptySlots": [],
+      "activeSetEffects": [],
+      "ordinaryMaxBps": 4000,
+      "innateBps": 1050,
+      "staticSetBps": 0,
+      "conditionalPeakBps": 0,
+      "staticTotalBps": 5050,
+      "peakTotalBps": 5050
+    },
+    {
+      "classId": "KNIFE_DANCER",
+      "role": "damage",
+      "channel": "evasion_pp",
+      "unit": "percentage_points",
+      "twoHanded": true,
+      "selected": [
+        {
+          "slot": "helmet",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_HELMET",
+          "innateBps": 0,
+          "affixBps": 400,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "chest",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CHEST",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "gloves",
+          "itemId": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_GLOVES",
+          "innateBps": 180,
+          "affixBps": 400,
+          "setId": "EQ2_REVIEW_T6_SET_OBSIDIAN_PURSUIT"
+        },
+        {
+          "slot": "legs",
+          "itemId": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_LEGS",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER"
+        },
+        {
+          "slot": "boots",
+          "itemId": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_BOOTS",
+          "innateBps": 180,
+          "affixBps": 400,
+          "setId": "EQ2_REVIEW_T6_SET_OBSIDIAN_PURSUIT"
+        },
+        {
+          "slot": "weapon",
+          "itemId": "EQ2_REVIEW_T6_VARIANT_WEAPON_KNIFE_DANCER",
+          "innateBps": 180,
+          "affixBps": 0,
+          "setId": null
+        },
+        {
+          "slot": "cape",
+          "itemId": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_CAPE",
+          "innateBps": 180,
+          "affixBps": 400,
+          "setId": "EQ2_REVIEW_T6_SET_OBSIDIAN_PURSUIT"
+        },
+        {
+          "slot": "amulet",
+          "itemId": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_AMULET",
+          "innateBps": 180,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_OBSIDIAN_PURSUIT"
+        },
+        {
+          "slot": "ring",
+          "itemId": "EQ2_REVIEW_T6_ASHSILK_THREAD_RING",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHSILK_THREAD"
+        }
+      ],
+      "emptySlots": [],
+      "activeSetEffects": [
+        {
+          "id": "EQ2_REVIEW_T6_SET_OBSIDIAN_PURSUIT",
+          "pieces": 2,
+          "bps": 165,
+          "kind": "static_review"
+        }
+      ],
+      "ordinaryMaxBps": 1600,
+      "innateBps": 900,
+      "staticSetBps": 165,
+      "conditionalPeakBps": 0,
+      "staticTotalBps": 2665,
+      "peakTotalBps": 2665
+    },
+    {
+      "classId": "DAWNKEEPER",
+      "role": "support",
+      "channel": "class_healing_pct",
+      "unit": "relative_percent",
+      "twoHanded": false,
+      "selected": [
+        {
+          "slot": "helmet",
+          "itemId": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_HELMET",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT"
+        },
+        {
+          "slot": "chest",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CHEST",
+          "innateBps": 0,
+          "affixBps": 1000,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "gloves",
+          "itemId": "EQ2_REVIEW_T6_EMBERWEAVE_GLOVES",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_EMBERWEAVE"
+        },
+        {
+          "slot": "legs",
+          "itemId": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_LEGS",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT"
+        },
+        {
+          "slot": "boots",
+          "itemId": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_BOOTS",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT"
+        },
+        {
+          "slot": "weapon",
+          "itemId": "EQ2_REVIEW_T6_CRAFT_WEAPON_DAWNKEEPER",
+          "innateBps": 0,
+          "affixBps": 1000,
+          "setId": null
+        },
+        {
+          "slot": "offhand",
+          "itemId": "EQ2_REVIEW_T6_CRAFT_OFFHAND_DAWNKEEPER",
+          "innateBps": 0,
+          "affixBps": 1000,
+          "setId": null
+        },
+        {
+          "slot": "cape",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CAPE",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "amulet",
+          "itemId": "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_AMULET",
+          "innateBps": 0,
+          "affixBps": 1000,
+          "setId": "EQ2_REVIEW_T6_SET_EMBERMENDER_CHAIN"
+        },
+        {
+          "slot": "ring",
+          "itemId": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_RING",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT"
+        }
+      ],
+      "emptySlots": [],
+      "activeSetEffects": [],
+      "ordinaryMaxBps": 4000,
+      "innateBps": 0,
+      "staticSetBps": 0,
+      "conditionalPeakBps": 0,
+      "staticTotalBps": 4000,
+      "peakTotalBps": 4000
+    },
+    {
+      "classId": "STONECALLER",
+      "role": "support",
+      "channel": "haste_pp",
+      "unit": "percentage_points",
+      "twoHanded": true,
+      "selected": [
+        {
+          "slot": "helmet",
+          "itemId": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_HELMET",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT"
+        },
+        {
+          "slot": "chest",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CHEST",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "gloves",
+          "itemId": "EQ2_REVIEW_T6_EMBERWEAVE_GLOVES",
+          "innateBps": 0,
+          "affixBps": 450,
+          "setId": "EQ2_REVIEW_T6_SET_EMBERWEAVE"
+        },
+        {
+          "slot": "legs",
+          "itemId": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_LEGS",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT"
+        },
+        {
+          "slot": "boots",
+          "itemId": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_BOOTS",
+          "innateBps": 0,
+          "affixBps": 450,
+          "setId": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT"
+        },
+        {
+          "slot": "weapon",
+          "itemId": "EQ2_REVIEW_T6_CRAFT_WEAPON_STONECALLER",
+          "innateBps": 0,
+          "affixBps": 450,
+          "setId": null
+        },
+        {
+          "slot": "cape",
+          "itemId": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CAPE",
+          "innateBps": 0,
+          "affixBps": 450,
+          "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL"
+        },
+        {
+          "slot": "amulet",
+          "itemId": "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_AMULET",
+          "innateBps": 0,
+          "affixBps": 0,
+          "setId": "EQ2_REVIEW_T6_SET_EMBERMENDER_CHAIN"
+        },
+        {
+          "slot": "ring",
+          "itemId": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_RING",
+          "innateBps": 0,
+          "affixBps": 450,
+          "setId": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT"
+        }
+      ],
+      "emptySlots": [],
+      "activeSetEffects": [],
+      "ordinaryMaxBps": 2250,
+      "innateBps": 0,
+      "staticSetBps": 0,
+      "conditionalPeakBps": 0,
+      "staticTotalBps": 2250,
+      "peakTotalBps": 2250
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import {SCOUTING_2_UI_CUTOVER_RELEASED} from './exploration-scouting-cutover-ui-review';
 import {QUESTS,QuestDef} from '../content/quests';
 import {MONSTERS} from '../content/monsters';
 import {WORLD_ZONES} from '../content/world-map';
@@ -12,11 +13,12 @@ export function questLockHint(state:Pick<GameState,'character'|'quests'>,def:Que
   const index=QUESTS.findIndex(row=>row.id===def.id),previous=index>0?QUESTS[index-1]:undefined;
   return previous?`Claim “${previous.name}” to unlock this objective. Progress is not tracked while locked.`:'Continue the story to unlock this objective.';
 }
-export function questDestination(def:QuestDef):QuestDestination{
+export function questDestination(def:QuestDef,scoutingEnabled:boolean=SCOUTING_2_UI_CUTOVER_RELEASED):QuestDestination{
   const monster=MONSTERS.find(item=>item.id===def.targetId);
   if((def.kind==='kills'||def.kind==='boss')&&monster)return {tab:'World',zoneId:WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id,label:`Visit ${monster.zone}`,hint:`${monster.name} · character level ${monster.unlockLevel}. Collect hunt rewards on Home to update kill objectives.`};
   if(def.kind==='exploration'){
     const route=EXPLORATION_ROUTES.find(row=>row.id===def.targetId),zone=WORLD_ZONES.find(row=>row.id===route?.zoneId);
+    if(scoutingEnabled)return {tab:'Skills',skillId:'exploration',mode:'gathering',label:'Open Exploration',hint:'Map the required route in Exploration with the free guide or an idle companion. Collect the report; personal travel and combat access remain separate.'};
     return {tab:'World',zoneId:route?.zoneId,label:`Travel to ${zone?.name??'the scouting region'}`,hint:`Travel to ${zone?.name??'the scouting region'} first. Then open Skills → Exploration and scout ${route?.name??'the route'} to discover the encounter.`};
   }
   if(def.kind==='equip')return {tab:'Inventory',label:'Open equipment',hint:'Equip gear from Inventory. Items in Bank must be withdrawn first.'};
@@ -27,10 +29,17 @@ export function questDestination(def:QuestDef):QuestDestination{
   if(def.kind==='skillLevel'||def.kind==='craft')return {tab:'Skills',label:'Open skills & crafting',hint:'Gather materials and collect their rewards, or craft eligible recipes, to increase skill XP.'};
   return {tab:'World',label:'Explore Asterfall',hint:'Character XP is awarded when combat rewards are collected on Home.'};
 }
+/** Presentation only: keep canonical quest identity, reward and unlock gates. */
+export function scoutingJournalCopy(def:QuestDef,enabled:boolean=SCOUTING_2_UI_CUTOVER_RELEASED):QuestDef{
+ if(!enabled||def.kind!=='exploration')return def;
+ const route=EXPLORATION_ROUTES.find(r=>r.id===def.targetId);
+ return {...def,description:'Map '+(route?.name??'the required route')+' in Exploration and collect the report.',story:'Send a free local guide or an idle companion to explore. Practice mapped routes to meet the next Exploration level requirement. Collect the report; travel and combat access still have separate requirements.'};
+}
 export function journalEntries(state:GameState,filter:JournalFilter,query:string){
   const search=query.trim().toLowerCase();
   const hasCurrent=state.quests.some(quest=>quest.status==='active'||quest.status==='complete'),nextLocked=state.quests.find(quest=>quest.status==='locked')?.questId;
-  return QUESTS.flatMap((def,index)=>{
+  return QUESTS.flatMap((original,index)=>{
+    const def=scoutingJournalCopy(original);
     const quest=state.quests.find(item=>item.questId===def.id);
     if(!quest)return [];
     const matches=filter==='all'||(filter==='current'?quest.status==='active'||quest.status==='complete'||(!hasCurrent&&quest.questId===nextLocked):quest.status===filter);

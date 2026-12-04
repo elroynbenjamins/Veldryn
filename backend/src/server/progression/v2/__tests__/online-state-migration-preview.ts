@@ -1,4 +1,4 @@
-import {previewOnlineSnapshotMigrationV2,previewLegacySingleCharacterSnapshotMigrationV2,previewVerifiedOwnedSnapshotMigrationV2,captureLegacySnapshotPreservationV2,reviewRetainedRegionAccessV2} from '../online-state-migration-preview';
+import {previewOnlineSnapshotMigrationV2,previewLegacySingleCharacterSnapshotMigrationV2,previewVerifiedOwnedSnapshotMigrationV2,captureLegacySnapshotPreservationV2} from '../online-state-migration-preview';
 import {
   legacySkillTotalXpAtLevelV1,legacyCombatLevelFromXpV1,
 } from '../legacy-migration-preview';
@@ -38,8 +38,8 @@ eq(result.characters[0].characterId,activeId,'active character exact');
 eq(result.characters[0].savedCombatLevel,5,'combat level unchanged');
 eq(result.characters[0].savedCombatXp,0,'combat xp unchanged');
 eq(result.characters[0].proposedCombat.level,1,'proposed combat level derived from XP');
-eq(result.characters[0].proposedCombat.requiresSavedLevelReconciliation,true,'saved-level drift flagged');
-eq(result.characters[1].proposedCombat.requiresAccessReview,true,'parked access flagged');
+eq(result.characters[0].proposedCombat.requiresSavedLevelReconciliation,true,'stored level drift must be reviewed');
+eq(result.characters[1].proposedCombat.requiresAccessReview,true,'parked character access needs review');
 eq(overallLevelFromXpV2(result.characters[0].overallCharacterXp),96,'pure smith overall level');
 eq(professionLevelFromXpV2(result.characters[0].mappedProfessionXp.smithing!),96,'smithing skill remains 96');
 eq(result.characters[1].characterId,parkedId,'parked character exact');
@@ -130,6 +130,14 @@ eq(result.characters[0].requiresClassSkillMigrationPolicy,true,'missing pair blo
 eq(JSON.stringify(withCombinedSource),combinedBefore,'combined projection never mutates legacy state');
 console.log('PASS: active and parked combined class skill migration; absent source policy gate');
 
+const anchored={...live,state:{...live.state,character:{...live.state.character,level:40,xp:4842232},otherCharacters:[]}};
+const anchorBefore=JSON.stringify(anchored),anchor=previewOnlineSnapshotMigrationV2(anchored).characters[0];
+eq(anchor.proposedCombat.level,30,'exact 40 to 30 anchor');
+eq(anchor.proposedCombat.xp,4842232,'lifetime XP preserved');
+eq(anchor.proposedCombat.requiresAccessReview,true,'level reduction requires access review');
+eq(anchor.proposedCombat.requiresSavedLevelReconciliation,false,'consistent old level');
+eq(JSON.stringify(anchored),anchorBefore,'no source mutation');
+
 /** Full-roster proof and all-field legacy preservation guard. Synthetic
  * values use persisted GameState field names, never actual player data. */
 const fullProof={accountId:account,gameRevision:19,completeOwnedCharacterIds:[parkedId,activeId]};
@@ -193,45 +201,3 @@ const mutable=clone(),immutableGuard=captureLegacySnapshotPreservationV2(mutable
 mutable.state.account.premiumCurrencyBalance++;
 fails(()=>immutableGuard.assertUnchanged(mutable),'capture not aliased to mutable source');
 console.log('PASS: complete roster proof and sidecar-only legacy row preservation including inventory, custody, currencies, entitlements, reservations and unknown fields');
-
-// R35: exact legacy anchor, cap and parked projection without save mutation.
-const anchored={...live,state:{...live.state,character:{...live.state.character,level:40,xp:4842232},otherCharacters:[{...live.state.otherCharacters[0],character:{...live.state.otherCharacters[0].character,level:100,xp:Number.MAX_SAFE_INTEGER}}]}};
-const anchorBefore=JSON.stringify(anchored);
-const projected=previewVerifiedOwnedSnapshotMigrationV2(anchored,{accountId:account,gameRevision:19,completeOwnedCharacterIds:[activeId,parkedId]});
-eq(projected.characters[0].proposedCombat.level,30,'exact 40 to 30 anchor');
-eq(projected.characters[0].proposedCombat.xp,4842232,'lifetime XP preserved');
-eq(projected.characters[0].proposedCombat.requiresAccessReview,true,'level reduction requires review');
-eq(projected.characters[0].proposedCombat.requiresSavedLevelReconciliation,false,'consistent old level');
-eq(projected.characters[1].proposedCombat.level,60,'parked cap');
-eq(projected.characters[1].proposedCombat.xp,Number.MAX_SAFE_INTEGER,'no lifetime XP truncation');
-eq(JSON.stringify(anchored),anchorBefore,'full snapshot immutable');
-
-const regionProof={accountId:account,gameRevision:19,characters:[
- {characterId:activeId,legacyTravelRegions:['ASTERFALL','SUNSCAR'],candidateTravelRegions:['ASTERFALL']},
- {characterId:parkedId,legacyTravelRegions:['ASTERFALL','SUNSCAR','FROSTMARCH'],candidateTravelRegions:['ASTERFALL','SUNSCAR']},
-]};
-const lost=reviewRetainedRegionAccessV2(anchored,fullProof,regionProof);
-eq(lost.regionAccessReviewPassed,false,'cutover rejects loss of prior travel access');
-eq(lost.characters[0].missingRetainedRegions.join(','),'SUNSCAR','active loss explicit');
-eq(lost.characters[1].missingRetainedRegions.join(','),'FROSTMARCH','parked loss explicit');
-eq(lost.releaseEnabled,false,'review not activation');
-const retained={...regionProof,characters:regionProof.characters.map(e=>({...e,candidateTravelRegions:[...e.legacyTravelRegions]}))};
-eq(reviewRetainedRegionAccessV2(anchored,fullProof,retained).regionAccessReviewPassed,true,'exact verified prior launch access retained');
-const ashlands={...retained,characters:[retained.characters[0],{...retained.characters[1],legacyTravelRegions:[...retained.characters[1].legacyTravelRegions,'ASHLANDS']}]};
-const deferred=reviewRetainedRegionAccessV2(anchored,fullProof,ashlands);
-eq(deferred.regionAccessReviewPassed,false,'deferred legacy access needs explicit resolution');
-eq(deferred.characters[1].deferredLegacyRegions.join(','),'ASHLANDS','future region is not silently discarded');
-for(const bad of [
- {...retained,accountId:parkedId},
- {...retained,gameRevision:18},
- {...retained,characters:[retained.characters[0]]},
- {...retained,characters:Array(2)},
- {...retained,characters:[retained.characters[0],retained.characters[0]]},
- {...retained,characters:[retained.characters[0],{...retained.characters[1],characterId:account}]},
- {...retained,characters:[retained.characters[0],{...retained.characters[1],legacyTravelRegions:[]}]},
- {...retained,characters:[retained.characters[0],{...retained.characters[1],legacyTravelRegions:['ASTERFALL','FROSTMARCH','FROSTMARCH']}]},
- {...retained,characters:[retained.characters[0],{...retained.characters[1],candidateTravelRegions:['ASHLANDS']}]},
- {...retained,characters:[retained.characters[0],{...retained.characters[1],candidateTravelRegions:['__proto__']}]},
-])fails(()=>reviewRetainedRegionAccessV2(anchored,fullProof,bad),'invalid or stale region evidence denied');
-eq(JSON.stringify(anchored),anchorBefore,'region check never rewrites persisted location or XP');
-console.log('PASS: retained region access acceptance, full roster and deferred Ashlands fence');

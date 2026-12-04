@@ -1,9 +1,11 @@
 import {assert} from './test-assert';
 import {ballisticTracks,clipDurationMs,completedCycles,frameAtElapsed,frameStarts,heldSteps,msUntilNextCycle,sheetOffsetTrack,windowTrack} from '../src/core/sprite-animation';
 import {gatheringSceneBiome,gatheringSceneModel,isGatheringSceneKind,nextFishingPhase} from '../src/core/gathering-scene';
+import {WORKSHOP_DEFAULT_TINT,workshopSceneModel,workshopTint} from '../src/core/workshop-scene';
 import {huntStrikePresentation} from '../src/core/hunt-strike-presentation';
 import {DUNGEON_COMBAT_CLASS_FX} from '../src/core/dungeon-combat-fx';
 import {GATHERING} from '../src/content/skills';
+import {HERB_NODES} from '../src/content/herbalism';
 import {createCharacter,newGame,previewActivityReward,startGathering} from '../src/core/game';
 import {activeGatheringRuntimeProjection} from '../src/core/balance-projection';
 
@@ -58,14 +60,17 @@ assert.equal(previewActivityReward(state,firstBoundary+Math.round(runtime!.cycle
 // ---- scene selection -----------------------------------------------------------------
 assert.equal(gatheringSceneBiome('SUNSCAR'),'sunscar');assert.equal(gatheringSceneBiome('FROSTMARCH'),'frostmarch');assert.equal(gatheringSceneBiome('ASHLANDS'),'ashlands');
 assert.equal(gatheringSceneBiome('IRONWOOD'),'asterfall');assert.equal(gatheringSceneBiome(undefined),'asterfall','unknown regions use the generic temperate scene');
-assert.ok(isGatheringSceneKind('mining')&&isGatheringSceneKind('woodcutting')&&isGatheringSceneKind('fishing'));
-assert.ok(!isGatheringSceneKind('herbalism')&&!isGatheringSceneKind('combat')&&!isGatheringSceneKind(undefined));
-assert.deepEqual(gatheringSceneModel({kind:'mining',targetId:'FROSTIRON_VEIN'}),{kind:'mining',biome:'frostmarch',itemId:'FROSTIRON',cavePool:false});
-assert.deepEqual(gatheringSceneModel({kind:'fishing',targetId:'CAVE_LOACH_POOL'}),{kind:'fishing',biome:'asterfall',itemId:'CAVE_LOACH',cavePool:true});
+assert.ok(isGatheringSceneKind('mining')&&isGatheringSceneKind('woodcutting')&&isGatheringSceneKind('fishing')&&isGatheringSceneKind('herbalism'));
+assert.ok(!isGatheringSceneKind('smithing')&&!isGatheringSceneKind('combat')&&!isGatheringSceneKind(undefined));
+assert.deepEqual(gatheringSceneModel({kind:'mining',targetId:'FROSTIRON_VEIN'}),{kind:'mining',biome:'frostmarch',itemId:'FROSTIRON',underground:false});
+assert.deepEqual(gatheringSceneModel({kind:'fishing',targetId:'CAVE_LOACH_POOL'}),{kind:'fishing',biome:'asterfall',itemId:'CAVE_LOACH',underground:true});
+assert.deepEqual(gatheringSceneModel({kind:'herbalism',targetId:'FROSTBELL_FLOWER'}),{kind:'herbalism',biome:'frostmarch',itemId:'FROSTBLOOM',underground:false});
+assert.equal(gatheringSceneModel({kind:'herbalism',targetId:'CAVELICHEN_COLONY'})?.underground,true,'lichen is picked inside the mine');
+assert.equal(gatheringSceneModel({kind:'mining',targetId:'DEWLEAF_PATCH'}),undefined,'a herb patch is never shown under another skill');
 assert.equal(gatheringSceneModel({kind:'combat',targetId:'MOSS_RAT'}),undefined);
 assert.equal(gatheringSceneModel({kind:'mining',targetId:'GREENWOOD_TREE'}),undefined,'a node is never shown under the wrong skill');
 assert.equal(gatheringSceneModel(null),undefined);
-for(const node of GATHERING.filter(entry=>isGatheringSceneKind(entry.skillId))){
+for(const node of [...GATHERING,...HERB_NODES].filter(entry=>isGatheringSceneKind(entry.skillId))){
   const model=gatheringSceneModel({kind:node.skillId,targetId:node.id});
   assert.ok(model,`every ${node.skillId} node resolves a scene: ${node.id}`);
 }
@@ -90,4 +95,17 @@ assert.equal(huntStrikePresentation(DUNGEON_COMBAT_CLASS_FX.HEXWEAVER).projectil
 assert.equal(huntStrikePresentation(DUNGEON_COMBAT_CLASS_FX.IRONWARDEN).projectile,undefined);
 assert.equal(huntStrikePresentation(undefined).impactFx,'slash','an unknown class falls back to a plain melee strike');
 
-console.log('PASS pixel animation: held frame stepping, pixel-snapped particles, settlement-clock action cues, scene selection, earned fishing catch, class strike timing');
+// Workshop scenes: one per craft, coloured by what the batch makes.
+const smelt={recipeId:'SMELT_COPPER_INGOT',skillId:'smithing',inputsPerBatch:[{itemId:'COPPER_ORE'},{itemId:'GREENWOOD_LOG'}],outputPerBatch:{itemId:'COPPER_INGOT'}};
+assert.deepEqual(workshopSceneModel({kind:'processing',processing:smelt}),{station:'smithing',tint:'#d98a4e',recipeId:'SMELT_COPPER_INGOT'});
+assert.equal(workshopSceneModel({kind:'processing',processing:{...smelt,skillId:'cooking'}}),undefined,'cooking has no workshop art and shows none');
+assert.equal(workshopSceneModel({kind:'processing'}),undefined,'a processing activity without its batch shows nothing');
+assert.equal(workshopSceneModel({kind:'mining',processing:smelt}),undefined);
+assert.equal(workshopSceneModel(null),undefined);
+assert.equal(workshopSceneModel({kind:'alchemy',brew:{recipeId:'BREW_RIMEWARD_DISTILLATE',inputsPerBatch:[{itemId:'WINTERMINT'}],outputPerBatch:{itemId:'RIMEWARD_DISTILLATE'}}})?.tint,'#9fd6ff');
+assert.equal(workshopTint('smithing',{recipeId:'FORGE_RIVETS',inputsPerBatch:[{itemId:'FROSTIRON_INGOT'}],outputPerBatch:{itemId:'RIVET_CRATE'}}),'#9fd6ff','an unnamed product takes the colour of its metal');
+assert.equal(workshopTint('smithing',{recipeId:'FORGE_FITTING',inputsPerBatch:[{itemId:'ASTER_IRON_INGOT'}],outputPerBatch:{itemId:'COPPER_FITTING'}}),'#d98a4e','the product outranks the ingredients');
+assert.equal(workshopTint('tailoring',{recipeId:'MYSTERY'}),WORKSHOP_DEFAULT_TINT.tailoring,'an unknown material keeps the station default');
+for(const tint of [...Object.values(WORKSHOP_DEFAULT_TINT),workshopTint('alchemy',{recipeId:'VIGOR_TONIC'})])assert.ok(/^#[0-9a-f]{6}$/.test(tint));
+
+console.log('PASS pixel animation: workshop scenes, held frame stepping, pixel-snapped particles, settlement-clock action cues, scene selection, earned fishing catch, herbalism scenes, class strike timing');

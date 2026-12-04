@@ -5,7 +5,7 @@ const ui=read('src/components/GameUiV2.tsx'),skills=read('src/screens/SkillsV2Pr
 assert.match(ui,/accessibilityRole="tablist"/);assert.match(ui,/accessibilityRole="tab"/);
 assert.match(ui,/accessibilityState=\{\{selected,disabled:/);
 assert.match(ui,/accessibilityState=\{\{expanded\}\}/);
-assert.match(ui,/minHeight:touchTargetMin/);assert.match(ui,/fontScale>=1.25/);
+assert.match(ui,/minHeight:touchTargetMin/);assert.match(ui,/responsiveColumnsV2\(width,options.length,88,spacing.xs,fontScale,3\)/);assert.match(read('src/ui/responsive-layout-v2.ts'),/minCell\*scale/);
 assert.match(ui,/expanded\?<View style=\{s.details\}>/);
 assert.match(skills,/<StatStripV2/);assert.match(skills,/<TabsV2<Tab>/);
 assert.match(skills,/<DisclosureV2 title="How the resource works"/);

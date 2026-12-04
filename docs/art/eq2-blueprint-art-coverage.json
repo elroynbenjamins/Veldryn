@@ -1,0 +1,140 @@
+{
+  "source": {
+    "commit": "b57b6bcbbd58f0293c6fcb83208d24e7d8bf629c",
+    "path": "docs/2-0/eq2-blueprint-discovery-review-v1.json",
+    "blob": "04a52f4e22e50428fd3839d5175d28cd570eda77"
+  },
+  "fallback": {
+    "path": "apps/mobile/assets/ingredient-icons-v1/astral_script_icon.webp",
+    "blob": "28764a40d2975302b73e2f3495a026e0cf83e419",
+    "status": "existing generic blueprint parchment; not dedicated final artwork"
+  },
+  "rows": [
+    {
+      "id": "EQ2_BP_T2_IRONROOT_GUARD",
+      "tier": 2,
+      "kind": "individual",
+      "sourceStatus": "MISSING_CANONICAL_RECIPE",
+      "pieceIds": [
+        "EQ2_RARE_T2_IRONROOT_GUARD"
+      ],
+      "inLaunchBrowser": false,
+      "dedicatedArt": "source_needed"
+    },
+    {
+      "id": "EQ2_BP_T2_WOODLAND_MENDING",
+      "tier": 2,
+      "kind": "individual",
+      "sourceStatus": "MISSING_CANONICAL_RECIPE",
+      "pieceIds": [
+        "EQ2_RARE_T2_WOODLAND_MENDING"
+      ],
+      "inLaunchBrowser": false,
+      "dedicatedArt": "source_needed"
+    },
+    {
+      "id": "EQ2_BP_T3_MIRAGE_PRECISION",
+      "tier": 3,
+      "kind": "individual",
+      "sourceStatus": "MISSING_CANONICAL_RECIPE",
+      "pieceIds": [
+        "EQ2_RARE_T3_MIRAGE_PRECISION"
+      ],
+      "inLaunchBrowser": false,
+      "dedicatedArt": "source_needed"
+    },
+    {
+      "id": "EQ2_BP_T3_AMBERGLASS_WARD",
+      "tier": 3,
+      "kind": "individual",
+      "sourceStatus": "MISSING_CANONICAL_RECIPE",
+      "pieceIds": [
+        "EQ2_RARE_T3_AMBERGLASS_WARD"
+      ],
+      "inLaunchBrowser": false,
+      "dedicatedArt": "source_needed"
+    },
+    {
+      "id": "EQ2_BP_T4_STEADFAST_ANCHOR",
+      "tier": 4,
+      "kind": "individual",
+      "sourceStatus": "MISSING_CANONICAL_RECIPE",
+      "pieceIds": [
+        "EQ2_RARE_T4_STEADFAST_ANCHOR"
+      ],
+      "inLaunchBrowser": false,
+      "dedicatedArt": "source_needed"
+    },
+    {
+      "id": "EQ2_BP_T4_SPELLTHREAD_ECHO",
+      "tier": 4,
+      "kind": "individual",
+      "sourceStatus": "MISSING_CANONICAL_RECIPE",
+      "pieceIds": [
+        "EQ2_RARE_T4_SPELLTHREAD_ECHO"
+      ],
+      "inLaunchBrowser": false,
+      "dedicatedArt": "source_needed"
+    },
+    {
+      "id": "EQ2_BP_RARE_T5_CITADEL",
+      "tier": 5,
+      "kind": "master",
+      "sourceStatus": "STAGED_GATED_RECIPE",
+      "pieceIds": [
+        "EQ2_RARE_T5_CITADEL_BOOTS",
+        "EQ2_RARE_T5_CITADEL_CAPE",
+        "EQ2_RARE_T5_CITADEL_CHEST",
+        "EQ2_RARE_T5_CITADEL_HELMET",
+        "EQ2_RARE_T5_CITADEL_LEGS",
+        "EQ2_RARE_T5_CITADEL_RING"
+      ],
+      "inLaunchBrowser": true,
+      "dedicatedArt": "source_needed"
+    },
+    {
+      "id": "EQ2_BP_RARE_T5_BLOODSTEEL",
+      "tier": 5,
+      "kind": "master",
+      "sourceStatus": "STAGED_GATED_RECIPE",
+      "pieceIds": [
+        "EQ2_RARE_T5_BLOODSTEEL_AMULET",
+        "EQ2_RARE_T5_BLOODSTEEL_BOOTS",
+        "EQ2_RARE_T5_BLOODSTEEL_GLOVES",
+        "EQ2_RARE_T5_BLOODSTEEL_RING"
+      ],
+      "inLaunchBrowser": true,
+      "dedicatedArt": "source_needed"
+    },
+    {
+      "id": "EQ2_BP_RARE_T5_SHARDRUNNER",
+      "tier": 5,
+      "kind": "master",
+      "sourceStatus": "STAGED_GATED_RECIPE",
+      "pieceIds": [
+        "EQ2_RARE_T5_SHARDRUNNER_AMULET",
+        "EQ2_RARE_T5_SHARDRUNNER_BOOTS",
+        "EQ2_RARE_T5_SHARDRUNNER_CAPE",
+        "EQ2_RARE_T5_SHARDRUNNER_GLOVES"
+      ],
+      "inLaunchBrowser": true,
+      "dedicatedArt": "source_needed"
+    },
+    {
+      "id": "EQ2_BP_RARE_T5_DAWNSPIRE",
+      "tier": 5,
+      "kind": "master",
+      "sourceStatus": "STAGED_GATED_RECIPE",
+      "pieceIds": [
+        "EQ2_RARE_T5_DAWNSPIRE_BOOTS",
+        "EQ2_RARE_T5_DAWNSPIRE_CAPE",
+        "EQ2_RARE_T5_DAWNSPIRE_CHEST",
+        "EQ2_RARE_T5_DAWNSPIRE_GLOVES",
+        "EQ2_RARE_T5_DAWNSPIRE_HELMET",
+        "EQ2_RARE_T5_DAWNSPIRE_RING"
+      ],
+      "inLaunchBrowser": true,
+      "dedicatedArt": "source_needed"
+    }
+  ]
+}

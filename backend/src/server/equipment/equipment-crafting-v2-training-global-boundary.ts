@@ -17,8 +17,6 @@ export function reviewGlobalActivityBoundary(state:unknown){
  if(!s||!c)throw Error('eq2_global_boundary_invalid_save');
  const reasons:string[]=[],pending:PendingReview[]=[];
  if(s.activity!==null)reasons.push('legacy_activity_not_drained');
- const faith=obj(c.faith);
- if(faith?.practice!==undefined&&faith.practice!==null)reasons.push('legacy_faith_reservation');
  if(c.classTraining!==undefined&&c.classTraining!==null)reasons.push('legacy_class_training');
  if(c.activityQueueCombatRecovery!==undefined&&c.activityQueueCombatRecovery!==null)reasons.push('legacy_combat_recovery');
  if(c.activityQueuePausedReason!==undefined&&c.activityQueuePausedReason!==null&&c.activityQueuePausedReason!=='')reasons.push('legacy_queue_paused');

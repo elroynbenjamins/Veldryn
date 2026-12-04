@@ -168,23 +168,3 @@ export function disposableCoreMaterialRewardWritersV2(allowDisposableQaWriters=f
   appendInbox:legacy.appendInbox,
  };
 }
-
-/** Explicit opt-in saved-material handoff. The supplied sink owns the global
- * grant marker and the saved-stock credit on this very transaction.
- * Inject it from the isolated foundation, not from a production route.
- */
-export function disposableSavedMaterialRewardWritersV2(
- allowDisposableQaWriters=false,
- sink?: (tx:{query<Row>(sql:string,params?:unknown[]):Promise<{rows:Row[]}>},scope:TrustedSoloIdentityV2,grant:{kind:'material';resourceId:string;amount:number;grantSourceId:string})=>Promise<CombatV2RewardGrantWriteProof>,
-):CombatV2RewardWriters{
- if(!allowDisposableQaWriters||typeof sink!=='function')return reject('disabled');
- const legacy=disposableQaSoloRewardWritersV2(true);
- return {
-  async applyGrant(tx,scope,grant){
-   if(grant.kind!=='material'||!isCoreCombatMaterial(grant.resourceId))return legacy.applyGrant(tx,scope,grant);
-   const adapter={async query<Row>(sql:string,params?:unknown[]){const result=await tx.query<Row>(sql,params);return {rows:[...result.rows]};}};
-   return sink(adapter,scope,{...grant,kind:'material'});
-  },
-  appendInbox:legacy.appendInbox,
- };
-}

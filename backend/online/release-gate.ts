@@ -1,5 +1,5 @@
 import {appPolicyFromRow,compareVersions,requiredAppVersion} from '../../apps/mobile/src/core/app-release-policy';
-const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Cache-Control':'no-store'};
+const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Cache-Control':'no-store'};
 const json=(body:unknown,status:number)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
 /** Legacy binaries have no version header. Their compatibility baseline is 0.1.0;
  * raising the minimum above that baseline rejects them, including missing headers.
@@ -11,8 +11,15 @@ export function withReleaseGate(handler:(request:Request)=>Promise<Response>,loa
     if(!request.headers.get('authorization')?.match(/^Bearer (\S+)$/i))return json({error:'auth_required'},401);
     try{
       const platform=request.headers.get('x-app-platform');
-      const rows=(await loadPolicies()).filter(row=>!platform||!['android','other'].includes(platform)||row.platform===platform);
-      if(!rows.length)throw new Error('release_policy_unavailable');
+      const policies=await loadPolicies();
+      // iOS is an explicit opt-in compatibility lane. Old clients send
+      // android/other or no platform; adding an iOS policy must not change
+      // the legacy all-platform check for those unclassified requests.
+      // These headers are not device attestation or an authorization boundary.
+      const rows=policies.filter(row=>platform&&['android','other','ios'].includes(platform)
+        ?row.platform===platform
+        :row.platform!=='ios');
+      if(!rows.length||(platform==='ios'&&rows.length!==1))throw new Error('release_policy_unavailable');
       const version=request.headers.get('x-app-version')??'0.1.0';
       for(const row of rows){
         const policy=appPolicyFromRow(row);

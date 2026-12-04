@@ -17,6 +17,7 @@ import type {ClassId,GameState} from '../core/types';
 import {profileBackgroundPreviewById} from '../theme/profile-background-assets';
 import {profileBorderSourceById} from '../theme/profile-border-assets';
 import {petArtSource,petDetailArtSource} from '../theme/pet-art';
+import {activeLiveEvent} from '../core/live-events';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,typography,type ThemeColors} from '../theme/theme';
 
@@ -38,10 +39,11 @@ export function CollectionsScreen({state,onChange,initialCategory='profile_icon'
  const [detailId,setDetailId]=useState<string|null>(null),[width,setWidth]=useState(360),[showBonuses,setShowBonuses]=useState(false),[showSearch,setShowSearch]=useState(false),[showSources,setShowSources]=useState(false);
  const {fontScale}=useWindowDimensions();
  const classId=state.character?.classId??'IRONWARDEN';
- const rows:Entry[]=useMemo(()=>category==='profile_icon'?profileIconCollection(state).map(row=>({...row,kind:'profile_icon',owned:row.unlocked})):collectibleJournal(state).filter(row=>row.kind===category).map(row=>({
+ const activeEventKey=activeLiveEvent(state)?.definition?.visualKey;
+ const rows:Entry[]=useMemo(()=>category==='profile_icon'?profileIconCollection(state).map(row=>({...row,kind:'profile_icon',owned:row.unlocked})):collectibleJournal(state).filter(row=>row.kind===category&&(!row.event||row.owned||row.event===activeEventKey)).map(row=>({
   ...row,kind:category,group:row.collectionGroup??'Collection',bonus:text(COLLECTIBLE_TARGET_LABELS[row.target])+' · '+pct(row.ownedBps)+' '+text('passive')+' / '+pct(row.activeBps)+' '+text('active'),
   art:row.kind==='background'?profileBackgroundPreviewById.get(row.id)?.source:row.kind==='border'?profileBorderSourceById.get(row.id):row.kind==='pet'?petArtSource(row.id):undefined,
- })),[category,state,text,language]);
+ })),[category,state,text,language,activeEventKey]);
  const owned=rows.filter(row=>row.owned).length,progress=rows.length?owned/rows.length:0;
  const groups=['All sources',...new Set(rows.map(row=>row.group))];
  const needle=query.trim().toLocaleLowerCase(language);

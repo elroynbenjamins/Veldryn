@@ -29,7 +29,7 @@ test('Dungeon Finder shows a manual, persistent Guild-style ? guide without bloc
 test('Two-phase walkthrough stays reachable on compact devices, while Guild keeps its original behavior',()=>{
  assert.ok(section.includes('stepThrough=false'), 'Guided mode is opt-in');
  assert.ok(section.includes('stepThrough&&topics.length>1'), 'Guild tabs retain their standard guide');
- assert.ok(section.indexOf('      </ScrollView>\n      {stepThrough&&topics.length>1?')>=0, 'Previous/Next stays outside the scroll area');
+ assert.ok(section.includes('</ScrollView>')&&section.indexOf('</ScrollView>')<section.indexOf('{stepThrough&&topics.length>1?'), 'Previous/Next stays outside the scroll area');
  assert.ok(section.includes('accessibilityRole="progressbar"'), 'Tour exposes its step progress');
  assert.ok(section.includes("topicIndex===topics.length-1?close()"), 'Finishing the final lesson acknowledges the guide');
  assert.ok(section.includes('accessibilityState={{disabled:topicIndex===0}}'), 'Previous is disabled on first lesson');

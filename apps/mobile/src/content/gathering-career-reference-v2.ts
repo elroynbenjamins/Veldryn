@@ -1,6 +1,5 @@
-/** Generated read-only presentation snapshot. Source documents:
- * docs/2-0/gathering-v2-resource-families-review-v1.json (3416f2a95a0d953a423b010727342957e2c85578)
- * docs/2-0/gathering-v2-future-tiers-review-v1.json (28bcdc06dda07112280cc654a5866df9bd077cc6)
+/** Generated read-only presentation snapshot.
+ * Source hashes: 3416f2a95a0d953a423b010727342957e2c85578, 28bcdc06dda07112280cc654a5866df9bd077cc6
  * No work entitlement, resource grant, trade, actual route or final pace implied.
  */
 export type GatheringCareerResourceV2={id:string;name:string;skill:string;tier:number;family:string;kind:string;region:string;uses:readonly string[];sourceLevel:number|null;existing:boolean;seconds:number|null;min:number|null;max:number|null;chance:number|null};

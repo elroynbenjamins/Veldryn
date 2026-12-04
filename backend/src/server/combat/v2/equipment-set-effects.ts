@@ -110,9 +110,6 @@ function applySetStatMath(actor:CombatantDefinition,effects:readonly ApprovedSet
  }
  return {...actor,stats,tags:[...actor.tags!,'combat-v2-sets-applied']};
 }
-/** Separate review-only exact catalogue path. Caller has authenticated source
- * membership and a digest-pinned threshold audit. Never approve a live effect.
- */
 export function applyExactSetStatCandidatesQA(actor:CombatantDefinition,effects:readonly ApprovedSetStatEffectV2[],ceilings:ApprovedSetPolicyV2['ceilings']){
  if(process.env.NODE_ENV==='production'||!actor.id.startsWith('QA_PLAYER_')||actor.team!=='players'||!actor.combatV2||!actor.tags?.includes('combat-v2-gear-base-resolved')||actor.tags.includes('combat-v2-sets-applied')||actor.tags.includes('combat-v2-affixes-applied'))throw Error('eq2_set_candidate_scope');
  for(const k of keys)if(!finite(ceilings[k])||ceilings[k]<=0)throw Error('eq2_set_candidate_ceiling');

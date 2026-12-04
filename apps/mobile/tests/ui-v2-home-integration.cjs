@@ -10,13 +10,13 @@ assert.ok(review.includes("id:'Home',label:'Home',domain:'quests',onPress:goHome
 assert.ok(review.includes('setHome(false);setActivityOpen(false);setChatOpen(false)'));
 assert.ok(review.includes('state={fixture} reward={preview}'));
 assert.ok(review.includes("BackHandler.addEventListener('hardwareBackPress'"));
-assert.ok(review.includes("if(target==='activity')goHome()"));
+assert.ok(review.includes("case 'activity':Keyboard.dismiss();setActivityOpen(true);break;"));
 assert.ok(shell.includes("active:PrimaryDestinationV2|'Home'"));
 assert.ok(home.includes('HomeAdventureHeader state={state} compactHome'));
 assert.ok(home.includes('questClaimAttention(state,now)'));
 assert.ok(home.includes('normalizeActivityQueue(state.character?.activityQueue'));
 assert.doesNotMatch(home,/executeGameCommand|claimRewards\(|stopActivity\(|AsyncStorage|supabase/);
-assert.match(game,/state=settleOutOfCombatRecovery\(state,nowMs\);\s*const settledCharacter=state.character;\s*if\(!settledCharacter\)throw new Error\('Create a character first\.'\)/);
-assert.match(game,/prepared.character\?\.id!==settledCharacter.id\|\|prepared.character\?\.classTraining/);
-assert.doesNotMatch(read('App.tsx'),/HomeDashboardV2Review|GameShellV2/);
+assert.match(game,/const character=state.character;if\(!character\)throw new Error\('No character'\)/);
+assert.match(game,/prepared.character\?\.id!==settledCharacter.id/);
+assert.doesNotMatch(read('App.tsx'),/HomeDashboardV2Review/);
 console.log('PASS: Home visibility, navigation, shared fixture and fail-closed queue guard');

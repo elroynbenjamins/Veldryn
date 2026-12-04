@@ -46,6 +46,8 @@ on:
       - 'apps/mobile/tests/exploration-scouting-cutover-localization-achievements-review.ts'
       - 'backend/src/server/exploration/**'
       - 'backend/tsconfig.exploration-scouting.json'
+      - 'backend/supabase/release-candidates/exploration-guide-settlement-v1.sql'
+      - 'backend/tests/scouting-guide-settlement-disposable.cjs'
       - 'backend/supabase/migrations/20261124123857_exploration_scouting_2_hidden_foundation_v1.sql'
       - 'backend/supabase/migrations/20261124123959_exploration_scouting_2_hidden_foundation_indexes_v1.sql'
       - 'backend/supabase/tests/exploration_scouting_2_hidden_foundation_v1.sql'
@@ -105,8 +107,19 @@ jobs:
       - run: pnpm --dir ../../backend install --frozen-lockfile
       - run: pnpm exec tsc -p tsconfig.exploration-scouting-review.json --outDir .core-build
       - run: pnpm --dir ../../backend exec tsc -p tsconfig.exploration-scouting.json
+      - name: Rehearse guide settlement using actual hidden database schema
+        run: node ../../backend/tests/scouting-guide-settlement-disposable.cjs
       - run: node ../../backend/.scouting-review-build/server/exploration/__tests__/scouting-application.js
       - run: node ../../backend/.scouting-review-build/server/exploration/__tests__/scouting-elite-combat-review.js
+      - name: Compare all 18 specializations against all six hidden elites
+        run: node ../../backend/.scouting-review-build/server/exploration/__tests__/scouting-elite-balance-matrix-review.js > "${RUNNER_TEMP}/scouting-elite-matrix.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scouting-elite-matrix-${{ github.sha }}
+          path: ${{ runner.temp }}/scouting-elite-matrix.json
+          if-no-files-found: warn
+          retention-days: 14
       - run: node ../../backend/.scouting-review-build/server/exploration/__tests__/scouting-elite-discovery-roll-review.js
       - run: node ../../tools/verify-exploration-scouting-2-release-gate.mjs
       - run: node .core-build/apps/mobile/tests/exploration-scouting-review.js

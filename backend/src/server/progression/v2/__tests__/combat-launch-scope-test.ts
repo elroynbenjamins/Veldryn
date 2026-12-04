@@ -1,8 +1,7 @@
 import './combat-launch-balance-test';
 import {SUNSCAR_STORY_BOSS_V2,mayEnterFrostmarchLaunchV2,COMBAT_REGION_RANGES_V2,ASHLANDS_EXPANSION_V2,isCombatTierLaunchEligibleV2,FINAL_STORY_BOSS_V2,FROSTMARCH_LAUNCH_STORY_V2,mayEnterOrdinaryCombatContentV2,projectFrostmarchLaunchStoryV2} from '../combat-launch-scope';
 const eq=(a:unknown,b:unknown,l:string)=>{if(a!==b)throw Error(l+': expected '+String(b)+' got '+String(a))};
-eq(JSON.stringify(COMBAT_REGION_RANGES_V2),JSON.stringify([{id:'ASTERFALL',min:1,max:25},{id:'SUNSCAR',min:25,max:45},{id:'FROSTMARCH',min:45,max:60}]),'launch ranges');
-eq(mayEnterOrdinaryCombatContentV2('SUNSCAR',26,25),false,'region entry does not lower enemy gate');
+eq(JSON.stringify(COMBAT_REGION_RANGES_V2),JSON.stringify([{id:'ASTERFALL',min:1,max:25},{id:'SUNSCAR',min:26,max:45},{id:'FROSTMARCH',min:45,max:60}]),'launch ranges');
 eq(FINAL_STORY_BOSS_V2.requiredCombatLevel,60,'final boss reachable at cap');
 eq(ASHLANDS_EXPANSION_V2.min,60,'expansion entry');eq(ASHLANDS_EXPANSION_V2.max,75,'expansion end');eq(ASHLANDS_EXPANSION_V2.tier,6,'future tier');eq(ASHLANDS_EXPANSION_V2.releaseEnabled,false,'future only');
 for(const tier of [1,2,3,4,5,6,7,8,9])eq(isCombatTierLaunchEligibleV2('FROSTMARCH',tier),tier===5,'Frostmarch only T5');

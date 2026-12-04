@@ -5,7 +5,7 @@ const ok=(v:unknown,m:string)=>{if(!v)throw new Error(m)};
 const home=read('src/components/GuildHomeActions.tsx');
 const screen=read('src/screens/GuildScreen.tsx');
 const wallet=read('src/components/GuildHallSummary.tsx');
-const hierarchy=['{summary}{voteReminder}','THIS WEEK','GUILD ACTIVITY','COMMUNITY','MORE'];
+const hierarchy=['{summary}{voteReminder}','>This week<','>Guild activity<','>Community<','>More<'];
 const pos=hierarchy.map(v=>home.indexOf(v));
 ok(pos.every(v=>v>=0)&&pos.every((v,i)=>i===0||v>pos[i-1]),'Home orders claims and voting before weekly play, activity, community and utilities');
 ok(home.includes('onPress={item.action}')&&home.includes('onPress={onQuests}')&&home.includes('onPress={onChat}')&&home.includes('onPress={onRoster}'),'Every gameplay and community card is interactive');
@@ -13,6 +13,8 @@ ok(home.includes('onRoadmap')&&home.includes('onShop')&&home.includes('canManage
 ok(home.includes('chatUnread>0')&&home.includes('accessibilityRole="button"')&&!home.includes('quickLinks.map'),'Chat attention remains but shortcut clutter is removed');
 const start=screen.indexOf('export function GuildOnlineHome');
 ok(start>=0&&screen.indexOf('<GuildMemberIdentity onRoster=',start)<screen.indexOf('<GuildHomeActions summary=',start),'Guild crest remains above every dashboard card');
+ok(screen.indexOf('{eventAction}',start)>screen.indexOf('<GuildMemberIdentity onRoster=',start)&&screen.indexOf('{eventAction}',start)<screen.indexOf('<GuildHomeActions summary=',start),'Seasonal event follows guild identity and precedes actions');
+ok(wallet.includes('readyItems.map')&&wallet.includes('homeRewardList'),'Reward icons follow actual eligible claim rows');
 ok(screen.includes('voteReminder={voteReminder}')&&screen.includes('votePending={weeklyVotePending}')&&screen.includes("setProgressTab('Projects')"),'Weekly voting appears inside Home and opens Projects');
 ok(screen.includes("onProjects={()=>onNavigateProjectVote?onNavigateProjectVote()"),'Projects shortcut selects Projects, not previously active Skills');
 ok(!screen.slice(0,start).includes("onlineSection==='Home'&&weeklyVotePending?<Pressable"),'Voting reminder is not shown above the crest');

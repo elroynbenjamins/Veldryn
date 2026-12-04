@@ -7,7 +7,7 @@ function load(file,dependencies,globals={}){
  const sandbox={exports:{},Error,Promise,setTimeout,clearTimeout,process:{env:{}},console:{warn:()=>{}},...globals,require:name=>dependencies[name]??(name==='react'?React:name==='react/jsx-runtime'?require(name):{})};
  vm.runInNewContext(code,sandbox);return sandbox.exports;
 }
-const native={Pressable:'Pressable',Text:'Text',ActivityIndicator:'ActivityIndicator',useWindowDimensions:()=>({width:390,height:844,fontScale:1}),StyleSheet:{create:styles=>styles},AppState:{currentState:'active',addEventListener:()=>({remove(){}})}};
+const native={Pressable:'Pressable',Text:'Text',View:'View',ActivityIndicator:'ActivityIndicator',useWindowDimensions:()=>({width:390,height:844,fontScale:1}),StyleSheet:{create:styles=>styles,absoluteFillObject:{position:'absolute',top:0,bottom:0,left:0,right:0}},AppState:{currentState:'active',addEventListener:()=>({remove(){}})}};
 const theme={'../i18n/german-ui-layout':load('src/i18n/german-ui-layout.ts',{}),'../i18n/GameLanguageProvider':{useGameLanguage:()=> 'en'},'../storage/audio':{playSound(){}},'react-native':native,'../theme/ThemeContext':{useGameTheme:()=>({text:'#fff',bg:'#000',good:'#0f0',primaryButtonText:'#fff'})},'../theme/theme':{radii:{},spacing:{},typography:{}}};
 async function buttons(){
  for(const [name,label,busy] of [['GameButton','title','loading'],['SocialActionButton','label','busy']]){
@@ -185,7 +185,7 @@ function foregroundTaskLifecycle(){
  let onStatus,removed=0,ticks=0,currentTick,sequence=0;
  const timers=new Map();
  const appState={currentState:'background',addEventListener:(event,listener)=>{
-  assert.equal(event,'change');onStatus=listener;return {remove:()=>{removed++}};
+  assert.equal(event,'change');onStatus=status=>{appState.currentState=status;listener(status);};return {remove:()=>{removed++}};
  }};
  const {runWhileForeground}=load('src/online/foreground-tasks.ts',{'react-native':{AppState:appState}},{
   setInterval:(fn,ms)=>{assert.equal(ms,750);const id=++sequence;timers.set(id,fn);return id;},

@@ -3,13 +3,12 @@
  * The service must obtain both inputs under the same account lock/snapshot.
  * Never pass a client-submitted save, balance, recipe terms or tool roll.
  */
-import {gatheringToolDef} from '../../../../apps/mobile/src/content/gathering-tools';
-import {processingRecipe,type ProcessingProfession} from './equipment-crafting-v2-training-catalogue';
+import {processingRecipe} from './equipment-crafting-v2-training-catalogue';
 import {professionLevelFromXpV2} from '../progression/v2/character-progression';
 
 export const TRAINING_OWNED_STOCK_RELEASED=false as const;
 type Row={account_id:unknown;character_id:unknown;revision:unknown;state:unknown};
-type Proof={accountId:string;characterId:string;revision:number;walletGold:number;professionXp:Readonly<Partial<Record<ProcessingProfession,number>>>};
+type Proof={accountId:string;characterId:string;revision:number;walletGold:number;professionXp:Readonly<Partial<Record<'smithing'|'tailoring'|'woodcutting'|'alchemy',number>>>};
 type Stack={itemId:string;quantity:number;instanceId?:string};
 type Debit=Readonly<{itemId:string;inventory:number;bank:number}>;
 const fail=(s:string):never=>{throw Error('eq2_owned_stock_'+s);};
@@ -84,31 +83,18 @@ export function inspectOwnedTrainingTools(row:Row,proof:Proof){
   if(!identifier(copy.id)||byId.has(copy.id))return fail('duplicate_tool_copy');
   byId.set(copy.id,copy);
  }
- const definitions={...obj(character.equippedToolIdsByTier??{})};
- // The caller's persisted legacy pointer is only a fallback when a tier map is absent.
- const old=obj(character.equippedToolIds??{});
- for(const [skill,itemId] of Object.entries(old)){
-  if(definitions[skill]!==undefined)continue;
-  const def=gatheringToolDef(typeof itemId==='string'?itemId:undefined);
-  if(!def||def.skillId!==skill)return fail('legacy_tool_mapping_required');
-  definitions[skill]={[def.tier]:def.id};
- }
+ const definitions=obj(character.equippedToolIdsByTier??{});
  const pointers=obj(character.equippedToolInstanceIdsByTier??{});
  const seen=new Set<string>(),stored=new Set<string>();
  const record=(raw:unknown)=>{for(const r of stacks(raw))if(r.instanceId)stored.add(r.instanceId);};
  record(state.inventory);record(state.bank);record(state.overflow);
  if(character.equipmentPouch!==undefined)record(character.equipmentPouch);
- const reservePointers=(c:Record<string,unknown>)=>{
-  for(const tiers of Object.values(obj(c.savedToolInstanceIdsByTier??{})))for(const id of Object.values(obj(tiers)))if(identifier(id))stored.add(id);
- };
- reservePointers(character);
  const parked=state.otherCharacters??[];
  if(!Array.isArray(parked))return fail('invalid_roster');
  for(const raw of parked){
   const p=obj(raw),c=obj(p.character);
   record(p.inventory);record(p.overflow);
   if(c.equipmentPouch!==undefined)record(c.equipmentPouch);
-  reservePointers(c);
   for(const tiers of Object.values(obj(c.equippedToolInstanceIdsByTier??{})))
    for(const id of Object.values(obj(tiers)))if(identifier(id))stored.add(id);
  }
@@ -119,8 +105,6 @@ export function inspectOwnedTrainingTools(row:Row,proof:Proof){
   for(const [key,itemId] of Object.entries(obj(raw))){
    const tier=Number(key),copyId=tierPointers[key];
    if(!Number.isInteger(tier)||tier<1||tier>4||String(tier)!==key||!identifier(itemId))return fail('invalid_tool_slot');
-   const def=gatheringToolDef(itemId);
-   if(!def||def.skillId!==skill||def.tier!==tier)return fail('invalid_tool_slot');
    if(copyId===undefined){result.push(Object.freeze({skill,tier,itemId,copyId:null,sourceRoll:null}));continue;}
    if(!identifier(copyId)||seen.has(copyId)||stored.has(copyId))return fail('tool_custody');
    const copy=byId.get(copyId);
@@ -130,13 +114,20 @@ export function inspectOwnedTrainingTools(row:Row,proof:Proof){
    result.push(Object.freeze({skill,tier,itemId,copyId,sourceRoll:JSON.parse(JSON.stringify(copy)) as Record<string,unknown>}));
   }
  }
- const pointerIds=new Set<string>();
+ const usedPointers=new Set<string>();
  for(const tiers of Object.values(pointers))for(const id of Object.values(obj(tiers))){
-  if(!identifier(id)||!seen.has(id)||pointerIds.has(id))return fail('orphan_tool_pointer');
-  pointerIds.add(id);
+  if(!identifier(id)||!seen.has(id))return fail('orphan_tool_pointer');
+  if(usedPointers.has(id))return fail('tool_custody');
+  usedPointers.add(id);
  }
+ const old=obj(character.equippedToolIds??{});
+ const hasTieredMapping=character.equippedToolIdsByTier!==undefined;
  for(const [skill,itemId] of Object.entries(old)){
-  if(!result.some(r=>r.skill===skill&&r.itemId===itemId))return fail('legacy_tool_mapping_required');
+  if(!identifier(itemId)||!['mining','woodcutting','fishing','herbalism'].includes(skill))return fail('invalid_tool_slot');
+  if(!result.some(r=>r.skill===skill&&r.itemId===itemId)){
+   if(hasTieredMapping)return fail('legacy_tool_mapping_required');
+   result.push(Object.freeze({skill,tier:1,itemId,copyId:null,sourceRoll:null}));
+  }
  }
  return Object.freeze({accountId:proof.accountId,characterId:proof.characterId,expectedRevision:proof.revision,
   tools:Object.freeze(result),conversionRequired:result.length>0,authorizesBonus:false as const});

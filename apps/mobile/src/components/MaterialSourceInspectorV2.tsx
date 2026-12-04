@@ -7,7 +7,7 @@ import {spacing,touchTargetMin,typography} from '../theme/theme';
 import {SectionV2,DisclosureV2} from './GameUiV2';
 import {GameButton} from './GameButton';
 import {ItemIdentityV2} from './ItemIdentityV2';
-import {ItemArtwork} from './ItemArtwork';
+import {ReviewMaterialArtworkV2} from './ReviewMaterialArtworkV2';
 import {itemSourcesReviewV2,pushMaterialReviewV2,readableIdV2} from '../core/item-sources-review-v2';
 import type {CraftingPlanV2} from '../content/crafting-plans-reference-v2';
 import {launchMaterialV2} from '../core/equipment-launch-preview-v2';
@@ -16,7 +16,7 @@ export function MaterialRowV2({itemId,quantity,onInspect,launchCandidate=false}:
  const name=launch?.[1]??data.name;
  const source=launch?launch[4]+' · '+launch[2]:data.resource?(data.resource.kind==='bonus_discovery'?'Rare discovery':readableIdV2(data.resource.skill)):data.recipes.length?data.recipes.map(p=>readableIdV2(p.profession)).filter((v,i,a)=>a.indexOf(v)===i).join(' / '):data.legacyRecipes.length?'Current recipe':data.legacyGathering.length?'Current gathering source':data.legacyMonsters.length?'Current enemy drop':data.legacyDungeons.length?'Current dungeon source':'Source review needed';
  return <Pressable accessibilityRole="button" accessibilityLabel={name+', '+quantity+' required, inspect sources'} onPress={()=>onInspect(itemId)} style={[s.row,{borderColor:C.line}]}>
-  <ItemIdentityV2 name={name} artwork={<ItemArtwork itemId={itemId} size={32}/>} details={[source]} detailDomain={data.resource?'gathering':'crafting'}/><Text style={[typography.bodyStrong,{color:C.text}]}>× {quantity}</Text><Text style={[typography.body,{color:C.muted}]}>›</Text>
+  <ItemIdentityV2 name={name} artwork={<ReviewMaterialArtworkV2 itemId={itemId} size={32}/>} details={[source]} detailDomain={data.resource?'gathering':'crafting'}/><Text style={[typography.bodyStrong,{color:C.text}]}>× {quantity}</Text><Text style={[typography.body,{color:C.muted}]}>›</Text>
  </Pressable>;
 }
 export function CraftingPlanDetailsV2({plan,onInspect}:{plan:CraftingPlanV2;onInspect:(id:string)=>void}){
@@ -30,7 +30,7 @@ export function MaterialSourceInspectorV2({itemId,onClose,returnLabel='Back',lau
  const back=()=>{setNotice('');setUses(false);setLegacy(false);if(path.length>1)setPath(p=>p.slice(0,-1));else onClose();};
  useReviewNestedBackV2(path.length>1,20,back);
  return <View style={s.details}>
-  <View style={s.row}><ItemArtwork itemId={current} size={40}/><Text accessibilityRole="header" style={[typography.title,s.flex,{color:gameplayAccentV2(C,'crafting')}]}>{launch?.[1]??data.name}</Text><GameButton compact tone="secondary" title={path.length>1?'Back':returnLabel} onPress={back}/></View>
+  <View style={s.row}><ReviewMaterialArtworkV2 itemId={current} size={40}/><Text accessibilityRole="header" style={[typography.title,s.flex,{color:gameplayAccentV2(C,'crafting')}]}>{launch?.[1]??data.name}</Text><GameButton compact tone="secondary" title={path.length>1?'Back':returnLabel} onPress={back}/></View>
   <Text style={[typography.caption,{color:C.muted}]}>{path.map(id=>(launchCandidate?launchMaterialV2(id)?.[1]:undefined)??itemSourcesReviewV2(id).name).join(' › ')}</Text>
   <Text style={[typography.caption,{color:C.muted}]}>2.0 catalogue review · sources do not grant access or ownership.</Text>
   {notice?<Text accessibilityLiveRegion="polite" style={[typography.caption,{color:C.text}]}>{notice}</Text>:null}

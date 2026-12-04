@@ -1,0 +1,497 @@
+{
+  "schemaVersion": "eq2-ashlands-production-batch-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "pins": [
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-acquisition-training-review-v1.json",
+      "ref": "7b0eb6c7ff99d698e9e9367fcc00b0d196100798",
+      "blob": "e724fc5ed5aa3d85c41f16b278abc02eab481932"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-art-manifest-review-v1.json",
+      "ref": "7b0eb6c7ff99d698e9e9367fcc00b0d196100798",
+      "blob": "e1d23dac7da0d0f17b66fc560263399a6974ae07"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "artGenerationAuthorized": false,
+    "referenceKitApproved": false,
+    "firstBatchApprovalRequired": true,
+    "noRuntimeChange": true,
+    "keepAssemblyXpParity": true,
+    "componentTrainingParityPreserved": true
+  },
+  "economy": {
+    "ordinaryGroups": [
+      {
+        "profession": "smithing",
+        "count": 36,
+        "median": 2096.3973187633173,
+        "min": 1855.5111364934323,
+        "max": 2428.3435582822085
+      },
+      {
+        "profession": "tailoring",
+        "count": 40,
+        "median": 2218.972001671542,
+        "min": 1249.3292946776287,
+        "max": 2443.512348098785
+      }
+    ],
+    "medianGapPercent": 5.846920419671808,
+    "decision": "Preserve identical assembly XP/hour and component training rates; investigate recipe composition and real acquisition rates before changing XP or inputs.",
+    "setRanges": {
+      "minimumKnownHours": 2.4627777777777777,
+      "maximumKnownHours": 8.898888888888889
+    },
+    "rareTimeExcluded": true
+  },
+  "batches": [
+    {
+      "id": "ASH_ART_01",
+      "name": "Cross-material Style 4 calibration",
+      "gate": "Approved reference kit and pose reconciliation; owner visual approval before later batches",
+      "ids": [
+        "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_HELMET",
+        "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CHEST",
+        "EQ2_REVIEW_T6_ASHFANG_GLOVES",
+        "EQ2_REVIEW_T6_CRAFT_WEAPON_WAYFINDER",
+        "EQ2_REVIEW_T6_EMBERWEAVE_CAPE",
+        "EQ2_REVIEW_T6_CINDERROOT_RING"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_02",
+      "name": "tank equipment 1",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_LEGS",
+        "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CAPE",
+        "EQ2_REVIEW_T6_CINDERPLATE_BASTION_HELMET",
+        "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CHEST",
+        "EQ2_REVIEW_T6_CINDERPLATE_BASTION_LEGS",
+        "EQ2_REVIEW_T6_CINDERPLATE_BASTION_BOOTS",
+        "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CAPE",
+        "EQ2_REVIEW_T6_CINDERPLATE_BASTION_RING"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_03",
+      "name": "tank equipment 2",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_FURNACE_SENTINEL_GLOVES",
+        "EQ2_REVIEW_T6_FURNACE_SENTINEL_BOOTS",
+        "EQ2_REVIEW_T6_FURNACE_SENTINEL_AMULET",
+        "EQ2_REVIEW_T6_FURNACE_SENTINEL_RING",
+        "EQ2_REVIEW_T6_ASHWARD_HELMET",
+        "EQ2_REVIEW_T6_ASHWARD_GLOVES",
+        "EQ2_REVIEW_T6_ASHWARD_BOOTS",
+        "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_HELMET"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_04",
+      "name": "tank equipment 3",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CHEST",
+        "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_LEGS",
+        "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_BOOTS",
+        "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CAPE",
+        "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_RING",
+        "EQ2_REVIEW_T6_MAGMAFORGED_PACT_GLOVES",
+        "EQ2_REVIEW_T6_MAGMAFORGED_PACT_BOOTS",
+        "EQ2_REVIEW_T6_MAGMAFORGED_PACT_AMULET"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_05",
+      "name": "tank equipment 4",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_MAGMAFORGED_PACT_RING",
+        "EQ2_REVIEW_T6_CRAFT_WEAPON_IRONWARDEN",
+        "EQ2_REVIEW_T6_CRAFT_WEAPON_BASTION",
+        "EQ2_REVIEW_T6_CRAFT_WEAPON_DREADGUARD",
+        "EQ2_REVIEW_T6_CRAFT_OFFHAND_IRONWARDEN",
+        "EQ2_REVIEW_T6_CRAFT_OFFHAND_BASTION",
+        "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_HELMET",
+        "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_CAPE"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_06",
+      "name": "tank equipment 5",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_BASALT_FRAME_CHEST",
+        "EQ2_REVIEW_T6_BASALT_FRAME_LEGS",
+        "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_HELMET",
+        "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_CHEST",
+        "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_LEGS",
+        "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_RING",
+        "EQ2_REVIEW_T6_DUNGEON_WEAPON_IRONWARDEN",
+        "EQ2_REVIEW_T6_DUNGEON_WEAPON_BASTION"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_07",
+      "name": "tank equipment 6",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_DUNGEON_WEAPON_DREADGUARD",
+        "EQ2_REVIEW_T6_DUNGEON_OFFHAND_IRONWARDEN",
+        "EQ2_REVIEW_T6_DUNGEON_OFFHAND_BASTION",
+        "EQ2_REVIEW_T6_VARIANT_WEAPON_IRONWARDEN",
+        "EQ2_REVIEW_T6_VARIANT_WEAPON_BASTION",
+        "EQ2_REVIEW_T6_VARIANT_WEAPON_DREADGUARD",
+        "EQ2_REVIEW_T6_VARIANT_BASALT_CROWN",
+        "EQ2_REVIEW_T6_VARIANT_FURNACE_WALKERS"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_08",
+      "name": "tank equipment 7",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_VARIANT_CRUCIBLE_MANTLE",
+        "EQ2_REVIEW_T6_VARIANT_OBSIDIAN_HEART",
+        "EQ2_REVIEW_T6_VARIANT_OATHBOUND_EMBERS_ACCESSORY"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_09",
+      "name": "damage equipment 1",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_ASHFANG_BOOTS",
+        "EQ2_REVIEW_T6_ASHFANG_CAPE",
+        "EQ2_REVIEW_T6_EMBERWIND_HUNTER_HELMET",
+        "EQ2_REVIEW_T6_EMBERWIND_HUNTER_GLOVES",
+        "EQ2_REVIEW_T6_EMBERWIND_HUNTER_AMULET",
+        "EQ2_REVIEW_T6_EMBERWIND_HUNTER_RING",
+        "EQ2_REVIEW_T6_SOOTWOVEN_CHEST",
+        "EQ2_REVIEW_T6_SOOTWOVEN_LEGS"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_10",
+      "name": "damage equipment 2",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_SOOTWOVEN_BOOTS",
+        "EQ2_REVIEW_T6_SOOTWOVEN_CAPE",
+        "EQ2_REVIEW_T6_CRUCIBLE_REAVER_HELMET",
+        "EQ2_REVIEW_T6_CRUCIBLE_REAVER_CHEST",
+        "EQ2_REVIEW_T6_CRUCIBLE_REAVER_LEGS",
+        "EQ2_REVIEW_T6_CRUCIBLE_REAVER_BOOTS",
+        "EQ2_REVIEW_T6_CRUCIBLE_REAVER_AMULET",
+        "EQ2_REVIEW_T6_CRUCIBLE_REAVER_RING"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_11",
+      "name": "damage equipment 3",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_GLOVES",
+        "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_BOOTS",
+        "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_CAPE",
+        "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_AMULET",
+        "EQ2_REVIEW_T6_CRAFT_WEAPON_RAVAGER",
+        "EQ2_REVIEW_T6_CRAFT_WEAPON_HEXWEAVER",
+        "EQ2_REVIEW_T6_CRAFT_WEAPON_KNIFE_DANCER",
+        "EQ2_REVIEW_T6_CRAFT_OFFHAND_HEXWEAVER"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_12",
+      "name": "damage equipment 4",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_CINDER_TALONS_GLOVES",
+        "EQ2_REVIEW_T6_CINDER_TALONS_BOOTS",
+        "EQ2_REVIEW_T6_ASHSILK_THREAD_CAPE",
+        "EQ2_REVIEW_T6_ASHSILK_THREAD_RING",
+        "EQ2_REVIEW_T6_CRUCIBLE_SHARD_GLOVES",
+        "EQ2_REVIEW_T6_CRUCIBLE_SHARD_BOOTS",
+        "EQ2_REVIEW_T6_CRUCIBLE_SHARD_CAPE",
+        "EQ2_REVIEW_T6_CRUCIBLE_SHARD_AMULET"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_13",
+      "name": "damage equipment 5",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_DUNGEON_WEAPON_WAYFINDER",
+        "EQ2_REVIEW_T6_DUNGEON_WEAPON_RAVAGER",
+        "EQ2_REVIEW_T6_DUNGEON_WEAPON_HEXWEAVER",
+        "EQ2_REVIEW_T6_DUNGEON_WEAPON_KNIFE_DANCER",
+        "EQ2_REVIEW_T6_DUNGEON_OFFHAND_HEXWEAVER",
+        "EQ2_REVIEW_T6_VARIANT_WEAPON_WAYFINDER",
+        "EQ2_REVIEW_T6_VARIANT_WEAPON_RAVAGER",
+        "EQ2_REVIEW_T6_VARIANT_WEAPON_HEXWEAVER"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_14",
+      "name": "damage equipment 6",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_VARIANT_WEAPON_KNIFE_DANCER",
+        "EQ2_REVIEW_T6_VARIANT_EMBERSTRIKE_GLOVES",
+        "EQ2_REVIEW_T6_VARIANT_SOOTRUNNER_BOOTS",
+        "EQ2_REVIEW_T6_VARIANT_CALDERA_EDGE_RING",
+        "EQ2_REVIEW_T6_VARIANT_ASHEN_FOCUS",
+        "EQ2_REVIEW_T6_VARIANT_CINDERGLASS_RESONANCE_ACCESSORY"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_15",
+      "name": "support equipment 1",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_EMBERWEAVE_CHEST",
+        "EQ2_REVIEW_T6_EMBERWEAVE_GLOVES",
+        "EQ2_REVIEW_T6_EMBERWEAVE_AMULET",
+        "EQ2_REVIEW_T6_FLAMECANT_HELMET",
+        "EQ2_REVIEW_T6_FLAMECANT_GLOVES",
+        "EQ2_REVIEW_T6_FLAMECANT_BOOTS",
+        "EQ2_REVIEW_T6_CINDERROOT_HELMET",
+        "EQ2_REVIEW_T6_CINDERROOT_CHEST"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_16",
+      "name": "support equipment 2",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_CINDERROOT_LEGS",
+        "EQ2_REVIEW_T6_CINDERROOT_BOOTS",
+        "EQ2_REVIEW_T6_CINDERROOT_CAPE",
+        "EQ2_REVIEW_T6_ASHHIDE_COVENANT_HELMET",
+        "EQ2_REVIEW_T6_ASHHIDE_COVENANT_LEGS",
+        "EQ2_REVIEW_T6_ASHHIDE_COVENANT_BOOTS",
+        "EQ2_REVIEW_T6_ASHHIDE_COVENANT_RING",
+        "EQ2_REVIEW_T6_PHOENIX_CHORUS_HELMET"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_17",
+      "name": "support equipment 3",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_PHOENIX_CHORUS_CHEST",
+        "EQ2_REVIEW_T6_PHOENIX_CHORUS_GLOVES",
+        "EQ2_REVIEW_T6_PHOENIX_CHORUS_BOOTS",
+        "EQ2_REVIEW_T6_PHOENIX_CHORUS_CAPE",
+        "EQ2_REVIEW_T6_PHOENIX_CHORUS_RING",
+        "EQ2_REVIEW_T6_CRAFT_WEAPON_DAWNKEEPER",
+        "EQ2_REVIEW_T6_CRAFT_WEAPON_STONECALLER",
+        "EQ2_REVIEW_T6_CRAFT_OFFHAND_DAWNKEEPER"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_18",
+      "name": "support equipment 4",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_LEGS",
+        "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_AMULET",
+        "EQ2_REVIEW_T6_CRUCIBLE_HYMN_HELMET",
+        "EQ2_REVIEW_T6_CRUCIBLE_HYMN_CHEST",
+        "EQ2_REVIEW_T6_CRUCIBLE_HYMN_CAPE",
+        "EQ2_REVIEW_T6_CRUCIBLE_HYMN_RING",
+        "EQ2_REVIEW_T6_DUNGEON_WEAPON_DAWNKEEPER",
+        "EQ2_REVIEW_T6_DUNGEON_WEAPON_STONECALLER"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_19",
+      "name": "support equipment 5",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_DUNGEON_OFFHAND_DAWNKEEPER",
+        "EQ2_REVIEW_T6_VARIANT_WEAPON_DAWNKEEPER",
+        "EQ2_REVIEW_T6_VARIANT_WEAPON_STONECALLER",
+        "EQ2_REVIEW_T6_VARIANT_PHOENIX_VEIL",
+        "EQ2_REVIEW_T6_VARIANT_MYRRHBOUND_VEST",
+        "EQ2_REVIEW_T6_VARIANT_CINDERROOT_MANTLE",
+        "EQ2_REVIEW_T6_VARIANT_HEARTHSTONE_RING",
+        "EQ2_REVIEW_T6_VARIANT_HEARTHBOUND_GRACE_ACCESSORY"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_20",
+      "name": "all equipment 1",
+      "gate": "Calibration approved; per-item pose and source checks",
+      "ids": [
+        "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_HELMET",
+        "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_RING",
+        "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CHEST",
+        "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CAPE",
+        "EQ2_REVIEW_T6_FURNACE_LINK_GLOVES",
+        "EQ2_REVIEW_T6_FURNACE_LINK_AMULET"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_21",
+      "name": "gathering_tool 1",
+      "gate": "Approved family-specific reference and reuse check",
+      "ids": [
+        "EQ2_REVIEW_T6_TOOL_MINING",
+        "EQ2_REVIEW_T6_TOOL_WOODCUTTING",
+        "EQ2_REVIEW_T6_TOOL_FISHING",
+        "EQ2_REVIEW_T6_TOOL_HERBALISM"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_22",
+      "name": "resource 1",
+      "gate": "Approved family-specific reference and reuse check",
+      "ids": [
+        "T6_REVIEW_MAT_BLACKGLASS_ORE",
+        "T6_REVIEW_MAT_CINDERWOOD_LOG",
+        "T6_REVIEW_MAT_ASHFLAX",
+        "T6_REVIEW_MAT_ASHHIDE",
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD",
+        "T6_REVIEW_MAT_ASHEN_MYRRH",
+        "T6_REVIEW_MAT_BLACKGLASS_CORE",
+        "T6_REVIEW_MAT_CINDER_HEART"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_23",
+      "name": "resource 2",
+      "gate": "Approved family-specific reference and reuse check",
+      "ids": [
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+        "T6_REVIEW_MAT_MYRRH_BINDER",
+        "T6_REVIEW_MAT_EMBERFIN",
+        "T6_REVIEW_MAT_CINDERCRAB"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_24",
+      "name": "resource 3",
+      "gate": "Approved family-specific reference and reuse check",
+      "ids": [
+        "T6_REVIEW_MAT_SMOKESCALE_EEL",
+        "T6_REVIEW_MAT_CALDERA_PEARL",
+        "T6_REVIEW_MAT_EMBERROOT",
+        "T6_REVIEW_MAT_ASH_SAGE",
+        "T6_REVIEW_MAT_PHOENIX_BLOOM",
+        "T6_REVIEW_MAT_BOTANICAL_ESSENCE",
+        "T6_REVIEW_MAT_SULFUR_SALT",
+        "T6_REVIEW_MAT_CINDER_QUARTZ"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_25",
+      "name": "resource 4",
+      "gate": "Approved family-specific reference and reuse check",
+      "ids": [
+        "T6_REVIEW_MAT_CALDERA_RUBY",
+        "T6_REVIEW_MAT_CINDERWOOD_PITCH",
+        "T6_REVIEW_MAT_CHARBARK",
+        "T6_REVIEW_MAT_EMBER_HEARTWOOD"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_26",
+      "name": "profession_output 1",
+      "gate": "Approved family-specific reference and reuse check",
+      "ids": [
+        "T6_REVIEW_PROF_CHARRED_EMBERFIN",
+        "T6_REVIEW_PROF_CALDERA_CHOWDER",
+        "T6_REVIEW_PROF_SMOKESCALE_SKEWERS",
+        "T6_REVIEW_PROF_ASHEN_HERB_BROTH",
+        "T6_REVIEW_PROF_CINDERCRAB_RATION",
+        "T6_REVIEW_PROF_MYRRH_RESTORATIVE",
+        "T6_REVIEW_PROF_CALDERA_WARD_TONIC",
+        "T6_REVIEW_PROF_EMBERFORCE_TONIC"
+      ],
+      "approved": false,
+      "generated": false
+    },
+    {
+      "id": "ASH_ART_27",
+      "name": "profession_output 2",
+      "gate": "Approved family-specific reference and reuse check",
+      "ids": [
+        "T6_REVIEW_PROF_CINDERBLOOM_ELIXIR",
+        "T6_REVIEW_PROF_PHOENIX_INFUSION",
+        "T6_REVIEW_PROF_CINDERGLASS_CATALYST",
+        "T6_REVIEW_PROF_ASHEN_INLAY",
+        "T6_REVIEW_PROF_CALDERA_RUBY_SETTING",
+        "T6_REVIEW_PROF_PEARL_RESONATOR",
+        "T6_REVIEW_PROF_HEARTWOOD_FITTING"
+      ],
+      "approved": false,
+      "generated": false
+    }
+  ],
+  "summary": {
+    "assets": 196,
+    "batches": 27,
+    "calibrationItems": 6,
+    "generated": 0
+  }
+}

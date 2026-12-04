@@ -27,6 +27,7 @@ async function main(){
  const mocks={
   'react-native':{Platform:{OS:'android'},Linking:{}},
   '@react-native-async-storage/async-storage':{getItem:async key=>store.get(key)??null,setItem:async(key,value)=>{store.set(key,value);}},
+  './release-policy-platform':{releasePolicyPlatform:'android',selectReleasePolicyPlatform:(os)=>os==='android'?'android':'other'},
   './supabase':{supabasePublicEndpoint:'https://test.invalid',supabase:{from:()=>{const query={select:()=>query,eq:()=>query,abortSignal:()=>query,maybeSingle:async()=>{reads++;if(offline)throw new Error('offline');return {data:row};}};return query;}}},
   '../app-build':{APP_BUILD_INFO:{version:'0.9.5',releaseChannel:'production'}},
   '../core/app-release-policy':core,
@@ -42,7 +43,7 @@ async function main(){
  await gate.rememberAppPolicy({...row,minimum_version:'1.0.0'});offline=true;assert.equal((await gate.fetchAppVersionGate()).updateRequired,true,'server rejection also persists');
  assert.throws(()=>core.appPolicyFromRow({...row,minimum_version:'bad'}));
  const policy=core.appPolicyFromRow({...row,force_after:new Date(1000).toISOString()});assert.equal(core.evaluateAppPolicy('0.9.5',policy,999).updateRequired,false);assert.equal(core.evaluateAppPolicy('0.9.5',policy,1000).updateRequired,true);assert.equal(core.requiredAppVersion(policy,1000),'1.0.0');
- let sent;const transport=load('src/online/versioned-fetch.ts',{'react-native':mocks['react-native'],'../app-build':mocks['../app-build']},{fetch:async(input,init)=>{sent=init.headers;return new Response(JSON.stringify({error:'app_update_required',policy:row}),{status:426});}});
+ let sent;const transport=load('src/online/versioned-fetch.ts',{'react-native':mocks['react-native'],'../app-build':mocks['../app-build'],'../core/network-request-metrics':{networkRequestMetricsEnabled:()=>false}},{fetch:async(input,init)=>{sent=init.headers;return new Response(JSON.stringify({error:'app_update_required',policy:row}),{status:426});}});
  let blocks=0;const remove=transport.onReleaseBlocked(()=>blocks++);await transport.versionedFetch('https://test.invalid',{headers:{authorization:'Bearer valid'}});assert.equal(sent.get('x-app-version'),'0.9.5');assert.equal(sent.get('x-app-platform'),'android');assert.equal(sent.get('authorization'),'Bearer valid');assert.equal(blocks,1);remove();
  // HTTP 426 must retain durable command receipts for retry after updating.
  class CommandError extends Error{constructor(message,definitive){super(message);this.definitive=definitive;}}
@@ -56,6 +57,7 @@ async function main(){
   '../core/coop-dungeon-browse-cache':{noteCoopEntryMutation:()=>{}},
   // The release-gate harness isolates unrelated dungeon reward parsing.
   '../core/dungeon-reward-display':{parseDungeonCombatMarks:()=>undefined},
+  '../core/compact-gameplay-wire-v1':{COMPACT_WIRE_MODE_V1:'compact-v1',COMPACT_WIRE_HEADER_V1:'x-compact-wire',COMPACT_WIRE_TOKEN_HEADER_V1:'x-compact-token',decodeWireSnapshotV1:()=>null},
   // Real implementation: it is pure and has no imports of its own.
   '../core/stored-json':load('src/core/stored-json.ts',{}),
   '../core/session-pending-store':{SessionPendingStore:class{constructor(storage){this.storage=storage;}read(){return this.storage.read();}write(value){return this.storage.write(value);}}},

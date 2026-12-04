@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
-const {LAUNCH_ZONE_BANDS,LAUNCH_REGIONAL_ENEMY_LEVELS}=require(process.argv[2]??'../backend/dist/server/progression/v2/combat-launch-balance.js');
+const {LAUNCH_ZONE_BANDS,LAUNCH_REGIONAL_ENEMY_LEVELS}=require('../backend/dist/server/progression/v2/combat-launch-balance.js');
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const report=read('docs/2-0/frostmarch-launch60-source-review-v1.json');
 const f=read('docs/2-0/asterfall-frostmarch-material-family-review-v1.json').regions.find(r=>r.region==='Frostmarch');

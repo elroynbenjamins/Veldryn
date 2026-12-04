@@ -1,6 +1,6 @@
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useAuthSession} from '../online/AuthSessionProvider';
-import {COMPANION_TOUR_STEPS,companionTutorialContext} from '../core/companion-tutorial';
+import {companionSectionGuideForScouting,companionTutorialContext} from '../core/companion-tutorial';
 import {companionTutorialText} from '../i18n/companion-tutorial';
 import {SectionGuide} from './SectionGuide';
 import {companionContent,companionMessage,companionTranslator,companionLabel,companionError} from '../i18n/companions';

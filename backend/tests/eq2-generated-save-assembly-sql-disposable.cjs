@@ -6,11 +6,11 @@ const {join}=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 const build='../.equipment-v2-foundation-build/backend/src/server/';
 const {SCOUT_ELITE_MATERIAL_POOLS,SCOUT_ELITE_MATERIAL_POLICY,decideScoutEliteMaterialReview}=require(build+'exploration/scouting-elite-material-review.js');
-const {settleSaveSpecialScoutingQA,reserveSaveSpecialScoutingQA,assertSaveSpecialScoutCompanionIdleQA,claimSaveLandmarkTitleQA,SAVE_SPECIAL_SCOUTING_RELEASED}=require(build+'equipment/equipment-crafting-v2-special-scouting-save-sql.js');
+const {settleSaveSpecialScoutingQA,reserveSaveSpecialScoutingQA,assertSaveSpecialScoutCompanionIdleQA,reserveScoutExternalCustodyQA,releaseScoutExternalCustodyQA,claimSaveLandmarkTitleQA,SAVE_SPECIAL_SCOUTING_RELEASED}=require(build+'equipment/equipment-crafting-v2-special-scouting-save-sql.js');
 const {SPECIAL_SCOUTING_MISSIONS}=require(build+'exploration/scouting-special-missions-review.js');
-const {loadDisabledCoreCatalogue}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
+const {loadDisabledCoreCatalogue,extendDisabledCoreRareCatalogueQA,CORE_RARE_OVERLAY_RELEASED}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
 const {reserveSaveAssemblyQA,claimSaveAssemblyQA}=require(build+'equipment/equipment-crafting-v2-core-assembly-save-sql.js');
-const {acquireSaveBlueprintQA,acquireScoutingBlueprintQA,learnSaveBlueprintQA,SAVE_BLUEPRINTS_RELEASED,SAVE_BLUEPRINT_SOURCE_KINDS}=require(build+'equipment/equipment-crafting-v2-core-blueprint-save-sql.js');
+const {acquireSaveBlueprintQA,acquireScoutingBlueprintQA,learnSaveBlueprintQA,SAVE_BLUEPRINTS_RELEASED,SAVE_BLUEPRINT_SOURCE_KINDS,SCOUT_BLUEPRINT_ROLL_POLICY,SCOUT_BLUEPRINT_OVERLAY_ROLL_POLICY,scoutingBlueprintPoolReviewQA,scoutBlueprintKeyDigestQA,decideScoutingBlueprintRollQA,settleScoutingBlueprintRollQA}=require(build+'equipment/equipment-crafting-v2-core-blueprint-save-sql.js');
 const {settleSaveScoutDiscoveryQA,scoutDiscoveryKeyDigestQA,SAVE_SCOUT_DISCOVERY_RELEASED}=require(build+'equipment/equipment-crafting-v2-scouting-discovery-save-sql.js');
 const {SCOUT_ELITE_DISCOVERY_POLICY,decideEliteDiscoveryReview}=require(build+'exploration/scouting-elite-discovery-roll-review.js');
 const {deliverSaveEquipmentQA,SAVE_EQUIPMENT_DELIVERY_RELEASED}=require(build+'equipment/equipment-crafting-v2-core-delivery-save-sql.js');
@@ -18,7 +18,7 @@ const {CORE_ROLL_VERSION,SIMPLIFIED_CORE_ROLL_VERSION,coreRollCandidateConsisten
 const {beginSaveGather,claimSaveGather}=require(build+'equipment/equipment-crafting-v2-training-save-sql.js');
 const {REGIONAL_GATHER_SOURCES}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
 const {professionTotalXpForLevelV2}=require(build+'progression/v2/character-progression.js');
-const [stagePath,templatePath,reportPath,setAuditPath]=process.argv.slice(2);
+const [stagePath,templatePath,reportPath,setAuditPath,unifiedPoolPath,rareOverlayPath]=process.argv.slice(2);
 assert(reportPath);
 const stageText=readFileSync(stagePath,'utf8'),templateText=readFileSync(templatePath,'utf8');
 const stage=JSON.parse(stageText),templates=JSON.parse(templateText);
@@ -28,6 +28,20 @@ assert([CORE_ROLL_VERSION,SIMPLIFIED_CORE_ROLL_VERSION].includes(rollVersion));
 assert(!simplified||setAuditPath,'V2 set threshold audit required');
 const catalogue=loadDisabledCoreCatalogue(stageText,templateText,{recipeDigest:stage.candidateDigest,templateDigest:templates.templateCatalogueDigest,rollVersion});
 assert.equal(catalogue.count,469);
+if(unifiedPoolPath){
+ const authored=JSON.parse(readFileSync(unifiedPoolPath,'utf8'));
+ const actual=scoutingBlueprintPoolReviewQA();
+ assert.equal(authored.releaseEnabled,false);
+ assert.equal(authored.baseRecipeDigest,stage.candidateDigest);
+ for(const [kind,family] of [['exploration','exploration'],['exploration_elite','hidden_elite']]){
+  const expected=authored.pools.find(x=>x.tier===5&&x.family===family);
+  assert(expected&&!expected.enabled);
+  assert.equal(actual[kind].chancePpm,expected.chancePpm);
+  const normalize=rows=>rows.map(x=>[x.id??x.blueprintId,x.weight]).sort((a,b)=>a[0].localeCompare(b[0]));
+  assert.deepEqual(normalize(actual[kind].entries),normalize(expected.entries));
+  for(const entry of actual[kind].entries)assert.equal(entry.registered,Boolean(catalogue.lookupBlueprint(entry.id)));
+ }
+}
 const p={accountId:'QA_generated-save-account',characterId:'QA_generated-save-hero'},key='generated-save-fixture-only-service-key';
 async function main(){
  const db=new PGlite();await db.waitReady;
@@ -150,6 +164,20 @@ async function main(){
   }
   await q('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',['unknown-elite',p.accountId,p.characterId,'exploration_elite','qa-hidden-elite','settled',rare.recipeId,stage.candidateDigest]);
   await assert.rejects(()=>acquireScoutingBlueprintQA(db,catalogue,p,'unknown-elite'),/unknown_scouting_elite/);
+  // Earlier-region and unreleased sources cannot award launch T5 blueprints.
+  for(const [suffix,kind,target,reason] of [
+   ['early-elite','exploration_elite','SCOUT_ELITE_IRONWOOD','source_tier_mismatch'],
+   ['sun-elite','exploration_elite','SCOUT_ELITE_MIRAGE','source_tier_mismatch'],
+   ['early-route','exploration','scout2:SCOUT_GREENFIELDS','source_tier_mismatch'],
+   ['sun-route','exploration','scout2:SCOUT_SUNSCAR_MIRAGE','source_tier_mismatch'],
+   ['ash-route','exploration','scout2:SCOUT_ASHLANDS','unknown_scouting_route'],
+   ['forged-route','exploration','scout2:FAKE','unknown_scouting_route']
+  ]){
+   await q('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',['blocked-'+suffix,p.accountId,p.characterId,kind,target,'settled',rare.recipeId,stage.candidateDigest]);
+   await assert.rejects(()=>acquireScoutingBlueprintQA(db,catalogue,p,'blocked-'+suffix),new RegExp(reason));
+  }
+  await q('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',['early-no-award',p.accountId,p.characterId,'exploration','scout2:SCOUT_GREENFIELDS','settled',null,stage.candidateDigest]);
+  assert.deepEqual(await acquireScoutingBlueprintQA(db,catalogue,p,'early-no-award'),{awarded:false,copy:null});
   await scoutCompletion('extra-elite-copy',rare.blueprintId,SAVE_BLUEPRINT_SOURCE_KINDS[4]);
   const eliteGrants=await Promise.all(Array.from({length:16},()=>acquireScoutingBlueprintQA(db,catalogue,p,'extra-elite-copy')));
   assert.equal(eliteGrants.filter(x=>!x.replayed).length,1);
@@ -406,13 +434,20 @@ async function main(){
   const dispatchOwner={accountId:'QA_dispatch_account',characterId:'QA_dispatch_hero'};
   await q('insert into eq2_save_qa.accounts(id) values($1)',[dispatchOwner.accountId]);
   await q('insert into eq2_save_qa.characters values($1,$2)',[dispatchOwner.characterId,dispatchOwner.accountId]);
-  const dispatchState={character:{id:dispatchOwner.characterId,gold:1000},inventory:{capacity:100,stacks:[{itemId:'TRAVEL_RATION',quantity:100}]},bank:{capacity:100,stacks:[]},overflow:{stacks:[]},activity:null,account:{},otherCharacters:[]};
+  const dispatchState={character:{id:dispatchOwner.characterId,gold:1000},inventory:{capacity:100,stacks:[{itemId:'TRAVEL_RATION',quantity:100}]},bank:{capacity:100,stacks:[{itemId:'COOKED_MEADOW_PERCH',quantity:25}]},overflow:{stacks:[]},activity:null,account:{},otherCharacters:[]};
   await q('insert into eq2_save_qa.saves values($1,$2,1,$3::jsonb)',[dispatchOwner.accountId,dispatchOwner.characterId,JSON.stringify(dispatchState)]);
   await q('insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp,mining_xp,woodcutting_xp,herbalism_xp) values($1,1000,0,0,0,0,0,0)',[dispatchOwner.characterId]);
   await q('insert into eq2_save_qa.special_scout_access values($1,$2,20,2,$3::jsonb)',[dispatchOwner.accountId,dispatchOwner.characterId,JSON.stringify(['SCOUT_GREENFIELDS','SCOUT_OLD_MINES'])]);
-  await q('insert into eq2_save_qa.special_scout_companions values($1,$2,false)',[dispatchOwner.accountId,'UNIT_001']);
+  await q('insert into eq2_save_qa.special_scout_companions(account_id,companion_id,blocked,level,bond_level) values($1,$2,false,10,1)',[dispatchOwner.accountId,'UNIT_001']);
   const cmd={completionId:'dispatch_001',missionId:'SCOUT_SPECIAL_GREENFIELDS',companionIds:['UNIT_001'],rationCount:34,expectedRevision:1};
   await assert.rejects(()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,{...cmd,rationCount:33},1000),/invalid_request/);
+  const legacyLock={sourceId:'legacy_001',lane:'legacy',companionIds:['UNIT_001'],endsAtMs:1500};
+  await reserveScoutExternalCustodyQA(db,dispatchOwner,legacyLock,1000);
+  await assert.rejects(()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,cmd,2000),/companion_unavailable/);
+  assert.equal((await reserveScoutExternalCustodyQA(db,dispatchOwner,legacyLock,2000)).replayed,true);
+  await assert.rejects(()=>releaseScoutExternalCustodyQA(db,dispatchOwner,legacyLock.sourceId,'trial'),/custody_conflict/);
+  await releaseScoutExternalCustodyQA(db,dispatchOwner,legacyLock.sourceId,'legacy');
+  assert.equal((await releaseScoutExternalCustodyQA(db,dispatchOwner,legacyLock.sourceId,'legacy')).replayed,true);
   const dispatches=await Promise.all(Array.from({length:16},()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,cmd,1000)));
   const dispatch=dispatches[0];assert.equal(dispatches.filter(x=>!x.replayed).length,1);assert.equal(dispatch.revision,2);
   const dispatchRead=async()=>(await q('select state,revision::text from eq2_save_qa.saves where account_id=$1',[dispatchOwner.accountId])).rows[0];
@@ -421,10 +456,41 @@ async function main(){
   const next={...cmd,completionId:'dispatch_002',missionId:'SCOUT_SPECIAL_MINES',expectedRevision:2};
   await assert.rejects(()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,next,dispatch.endsAtMs),/companion_unavailable/);
   await assert.rejects(()=>db.transaction(sql=>assertSaveSpecialScoutCompanionIdleQA(sql,dispatchOwner.accountId,'UNIT_001')),/companion_unavailable/);
+  for(const lane of ['legacy','ordinary_camp','training','trial','equipped']){
+   await assert.rejects(()=>reserveScoutExternalCustodyQA(db,dispatchOwner,{sourceId:'blocked_'+lane,lane,companionIds:['UNIT_001'],endsAtMs:dispatch.endsAtMs+1000},dispatch.endsAtMs),/companion_unavailable/);
+  }
+  // Distinct companions still contend for the same camp, even across lanes.
+  for(const cid of ['UNIT_002','UNIT_003'])await q('insert into eq2_save_qa.special_scout_companions(account_id,companion_id,blocked,level,bond_level) values($1,$2,false,10,1)',[dispatchOwner.accountId,cid]);
+  const campLock={sourceId:'ordinary_002',lane:'ordinary_camp',companionIds:['UNIT_002'],endsAtMs:dispatch.endsAtMs+1000};
+  await reserveScoutExternalCustodyQA(db,dispatchOwner,campLock,1001);
+  await assert.rejects(()=>reserveScoutExternalCustodyQA(db,dispatchOwner,{...campLock,sourceId:'legacy_003',lane:'legacy',companionIds:['UNIT_003']},1001),/camp_full/);
+  await assert.rejects(()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,{...next,companionIds:['UNIT_003']},1001),/camp_full/);
+  // Expiry releases the special mission's camp slot, but its team remains locked.
+  const thirdLock={...campLock,sourceId:'legacy_003',lane:'legacy',companionIds:['UNIT_003']};
+  await reserveScoutExternalCustodyQA(db,dispatchOwner,thirdLock,dispatch.endsAtMs);
+  await releaseScoutExternalCustodyQA(db,dispatchOwner,campLock.sourceId,campLock.lane);
+  await releaseScoutExternalCustodyQA(db,dispatchOwner,thirdLock.sourceId,thirdLock.lane);
+  const beforeDrift=await dispatchRead();
+  await q('delete from eq2_save_qa.special_scout_companion_leases where account_id=$1 and completion_id=$2',[dispatchOwner.accountId,cmd.completionId]);
+  await assert.rejects(()=>settleSaveSpecialScoutingQA(db,dispatchOwner,cmd.completionId,dispatch.endsAtMs),/custody_drift/);
+  assert.deepEqual(await dispatchRead(),beforeDrift);
+  await q('insert into eq2_save_qa.special_scout_companion_leases(account_id,companion_id,completion_id) values($1,$2,$3)',[dispatchOwner.accountId,'UNIT_001',cmd.completionId]);
   const settled=await settleSaveSpecialScoutingQA(db,dispatchOwner,cmd.completionId,dispatch.endsAtMs);assert.equal(settled.revision,3);
   assert.equal((await dispatchRead()).state.character.gold,900);
   await db.transaction(sql=>assertSaveSpecialScoutCompanionIdleQA(sql,dispatchOwner.accountId,'UNIT_001'));
-  const nextDispatch=await reserveSaveSpecialScoutingQA(db,dispatchOwner,{...next,expectedRevision:3},dispatch.endsAtMs);
+  const equippedLock={sourceId:'equipped_001',lane:'equipped',companionIds:['UNIT_001'],endsAtMs:null};
+  await reserveScoutExternalCustodyQA(db,dispatchOwner,equippedLock,dispatch.endsAtMs);
+  await assert.rejects(()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,{...next,expectedRevision:3},dispatch.endsAtMs),/companion_unavailable/);
+  await releaseScoutExternalCustodyQA(db,dispatchOwner,equippedLock.sourceId,'equipped');
+  await assert.rejects(()=>q("update eq2_save_qa.scout_external_custody set status='active' where account_id=$1 and source_id=$2",[dispatchOwner.accountId,equippedLock.sourceId]),/custody_immutable/);
+  assert.ok(dispatch.teamBonus>0&&dispatch.teamBonus<=.2);
+  const mixed={completionId:next.completionId,missionId:next.missionId,companionIds:next.companionIds,expectedRevision:3,food:[{itemId:'TRAVEL_RATION',quantity:10},{itemId:'COOKED_MEADOW_PERCH',quantity:18}]};
+  await assert.rejects(()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,{...mixed,food:[{itemId:'COPPER_ORE',quantity:500}]},dispatch.endsAtMs),/invalid_food/);
+  await assert.rejects(()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,{...mixed,food:[{itemId:'TRAVEL_RATION',quantity:1}]},dispatch.endsAtMs),/missing_stamina/);
+  const nextDispatch=await reserveSaveSpecialScoutingQA(db,dispatchOwner,mixed,dispatch.endsAtMs);
+  const mixedState=(await dispatchRead()).state;
+  assert.equal(mixedState.inventory.stacks.find(x=>x.itemId==='TRAVEL_RATION').quantity,56);
+  assert.equal(mixedState.bank.stacks.find(x=>x.itemId==='COOKED_MEADOW_PERCH').quantity,7);
   assert.equal(nextDispatch.revision,4);assert.equal((await dispatchRead()).state.character.gold,680);
   const titleId='scouting2:landmarks:asterfall:v1';
   await assert.rejects(()=>claimSaveLandmarkTitleQA(db,dispatchOwner,titleId,nextDispatch.endsAtMs),/title_not_earned/);
@@ -438,6 +504,92 @@ async function main(){
   await assert.rejects(()=>claimSaveLandmarkTitleQA(db,foreign,titleId,nextDispatch.endsAtMs),/title_not_earned/);
   await assert.rejects(()=>claimSaveLandmarkTitleQA(db,dispatchOwner,'scouting2:landmarks:realm:v1',nextDispatch.endsAtMs),/title_not_earned/);
   await assert.rejects(()=>q('delete from eq2_save_qa.special_scout_titles where account_id=$1',[dispatchOwner.accountId]),/scouting_elite_evidence_immutable/);
+  // Use the actual pinned 469-recipe catalogue, never a fake recipe ID.
+  const rollKey='qa-blueprint-entropy-key-123456789';
+  const baseRoll={completion_id:'roll_0',account_id:p.accountId,character_id:p.characterId,source_kind:'exploration',source_target:'scout2:SCOUT2_FROST_WYRMSPINE',committed:true,eligible:true,policy:SCOUT_BLUEPRINT_ROLL_POLICY,catalogue_digest:stage.candidateDigest,key_digest:scoutBlueprintKeyDigestQA(rollKey)};
+  for(const [kind,target,allowed] of [['exploration','scout2:SCOUT2_FROST_WYRMSPINE',['EQ2_BP_RARE_T5_SHARDRUNNER','EQ2_BP_RARE_T5_DAWNSPIRE']],['exploration_elite','SCOUT_ELITE_WYRMSPINE',['EQ2_BP_RARE_T5_BLOODSTEEL']]]){
+   const selected=new Map();
+   for(let i=0;i<100000&&selected.size<2;i++){
+    const r={...baseRoll,source_kind:kind,source_target:target,completion_id:'roll_'+kind+'_'+i};
+    const recipe=decideScoutingBlueprintRollQA(catalogue,r,rollKey);
+    if(!selected.has(Boolean(recipe)))selected.set(Boolean(recipe),r);
+    if(recipe)assert.ok(allowed.includes(catalogue.lookup(recipe).terms.blueprintId));
+   }
+   assert.equal(selected.size,2);
+   for(const [awarded,r] of selected){
+    await q('insert into eq2_save_qa.scouting_blueprint_roll_proofs values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[r.completion_id,r.account_id,r.character_id,r.source_kind,r.source_target,r.committed,r.eligible,r.policy,r.catalogue_digest,r.key_digest]);
+    await assert.rejects(()=>settleScoutingBlueprintRollQA(db,catalogue,foreign,r.completion_id,rollKey),/invalid_roll_proof/);
+    await assert.rejects(()=>settleScoutingBlueprintRollQA(db,catalogue,p,r.completion_id,rollKey+'wrong'),/invalid_roll_proof/);
+    const results=await Promise.all(Array.from({length:16},()=>settleScoutingBlueprintRollQA(db,catalogue,p,r.completion_id,rollKey)));
+    assert.equal(results.filter(x=>!x.rollReplayed).length,1);assert.ok(results.every(x=>x.awarded===awarded));
+    if(awarded){assert.ok(results.every(x=>x.copy.copyId===results[0].copy.copyId&&allowed.includes(x.copy.blueprintId)));}
+    else assert.ok(results.every(x=>x.copy===null));
+   }
+  }
+  assert.equal(decideScoutingBlueprintRollQA(catalogue,{...baseRoll,eligible:false},rollKey),null);
+  assert.equal(decideScoutingBlueprintRollQA(catalogue,{...baseRoll,source_target:'scout2:SCOUT_GREENFIELDS'},rollKey),null);
+  assert.throws(()=>decideScoutingBlueprintRollQA(catalogue,{...baseRoll,source_target:'scout2:SCOUT_ASHLANDS'},rollKey),/unknown_roll_source/);
+  assert.throws(()=>decideScoutingBlueprintRollQA(catalogue,{...baseRoll,catalogue_digest:'0'.repeat(64)},rollKey),/catalogue_mismatch/);
+  if(rareOverlayPath){
+   const overlayText=readFileSync(rareOverlayPath,'utf8'),overlay=JSON.parse(overlayText);
+   const pins={overlayDigest:overlay.digest,recipeDigest:stage.candidateDigest,templateDigest:templates.templateCatalogueDigest};
+   const expanded=extendDisabledCoreRareCatalogueQA(catalogue,overlayText,pins);
+   assert.equal(CORE_RARE_OVERLAY_RELEASED,false);assert.equal(expanded.count,481);
+   assert.throws(()=>extendDisabledCoreRareCatalogueQA(catalogue,overlayText,{...pins,overlayDigest:'0'.repeat(64)}),/rare_overlay_digest/);
+   for(const {terms} of stage.recipes)assert.deepEqual(expanded.lookup(terms.recipeId),catalogue.lookup(terms.recipeId));
+   const ready=overlay.rows.filter(x=>x.trait===null),blocked=overlay.rows.filter(x=>x.trait!==null);
+   assert.equal(ready.length,12);assert.equal(blocked.length,6);
+   for(const row of blocked){assert.equal(expanded.lookup(row.terms.recipeId),undefined);assert.equal(expanded.lookupBlueprint(row.terms.blueprintId),undefined);}
+   const owner={accountId:'QA_rare_overlay_account',characterId:'QA_rare_overlay_hero'},stock=new Map();
+   for(const row of ready)for(const input of row.terms.inputs){assert.ok(registered.has(input.itemId),'Unregistered rare material '+input.itemId);stock.set(input.itemId,(stock.get(input.itemId)??0)+input.quantity);}
+   await q('insert into eq2_save_qa.accounts(id) values($1)',[owner.accountId]);
+   await q('insert into eq2_save_qa.characters values($1,$2)',[owner.characterId,owner.accountId]);
+   const rareState={character:{id:owner.characterId,gold:1000000000},inventory:{capacity:100,stacks:[...stock].map(([itemId,quantity])=>({itemId,quantity}))},bank:{capacity:100,stacks:[]},overflow:{stacks:[]},activity:null,account:{},otherCharacters:[]};
+   await q('insert into eq2_save_qa.saves values($1,$2,1,$3::jsonb)',[owner.accountId,owner.characterId,JSON.stringify(rareState)]);
+   await q('insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp,mining_xp,woodcutting_xp,herbalism_xp) values($1,1000000000,$2,$2,0,$2,$2,$2)',[owner.characterId,professionTotalXpForLevelV2(100)]);
+   let rareRev=1,rareNow=1000;
+   for(const [i,row] of ready.entries()){
+    const t=row.terms,c=expanded.lookup(t.recipeId);
+    assert.deepEqual(expanded.lookupBlueprint(t.blueprintId),c);assert.equal(c.template.innate.length,1);assert.equal(c.template.innate[0].scaleWithRarityOrQuality,false);
+    assert.ok(!['hex_potency_pct','shield_strength_pct','class_healing_pct'].includes(c.template.innate[0].stat));
+    const req={recipeId:t.recipeId,requestId:'rare-overlay-'+i,expectedRevision:rareRev};
+    await assert.rejects(()=>reserveSaveAssemblyQA(db,expanded,owner,req,rareNow,key),/blueprint_not_owned/);
+    const source='rare-overlay-source-'+i,kind=row.sourceFamilies.includes('exploration')?'exploration':row.sourceFamilies.includes('hidden_elite')?'exploration_elite':row.sourceFamilies.includes('dungeon_chest')?'dungeon_chest':row.sourceFamilies.includes('world_boss_chest')?'world_boss_chest':'gathering';
+    await q('insert into eq2_save_qa.blueprint_source_proofs values($1,$2,$3,$4,$5,$6,$7,$8,true,true)',[source,owner.accountId,owner.characterId,kind,'qa-rare-overlay',t.recipeId,t.blueprintId,c.catalogueDigest]);
+    const grant=await acquireSaveBlueprintQA(db,expanded,owner,source);
+    await learnSaveBlueprintQA(db,owner,grant.copy.copyId,'rare-learn-'+i);
+    const started=await reserveSaveAssemblyQA(db,expanded,owner,req,rareNow,key);rareRev++;
+    rareNow=started.job.finishesAtMs;
+    const done=await claimSaveAssemblyQA(db,owner,req.requestId,rareRev,rareNow,key);rareRev++;
+    assert.equal(done.result.roll.pieceId,t.pieceId);assert.deepEqual(done.result.innate,c.template.innate);assert.equal(done.result.mayMint,false);assert.equal(done.result.mayEquip,false);
+   }
+   // Both policies coexist. Older rolls retain their exact outcome against
+   // the expanded catalogue; V2 may award authored individual pieces.
+   const v1=baseRoll,v2={...baseRoll,policy:SCOUT_BLUEPRINT_OVERLAY_ROLL_POLICY,catalogue_digest:overlay.digest};
+   assert.equal(decideScoutingBlueprintRollQA(catalogue,v1,rollKey),decideScoutingBlueprintRollQA(expanded,v1,rollKey));
+   assert.throws(()=>decideScoutingBlueprintRollQA(catalogue,v2,rollKey),/catalogue_mismatch/);
+   for(const [kind,target] of [['exploration','scout2:SCOUT2_FROST_WYRMSPINE'],['exploration_elite','SCOUT_ELITE_WYRMSPINE']]){
+    const selected=new Map(),entries=scoutingBlueprintPoolReviewQA()[kind].entries;
+    for(let i=0;i<100000&&selected.size<3;i++){
+     const r={...v2,source_kind:kind,source_target:target,completion_id:'roll_v2_'+kind+'_'+i};
+     const recipe=decideScoutingBlueprintRollQA(expanded,r,rollKey);
+     const contract=recipe?expanded.lookup(recipe):null;
+     const bucket=!contract?'none':contract.catalogueDigest===overlay.digest?'individual':'master';
+     if(contract)assert.ok(entries.some(e=>e.id===contract.terms.blueprintId));
+     if(!selected.has(bucket))selected.set(bucket,r);
+    }
+    assert.equal(selected.size,3);
+    for(const [bucket,r] of selected){
+     await q('insert into eq2_save_qa.scouting_blueprint_roll_proofs values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[r.completion_id,r.account_id,r.character_id,r.source_kind,r.source_target,r.committed,r.eligible,r.policy,r.catalogue_digest,r.key_digest]);
+     const results=await Promise.all(Array.from({length:16},()=>settleScoutingBlueprintRollQA(db,expanded,p,r.completion_id,rollKey)));
+     assert.equal(results.filter(x=>!x.rollReplayed).length,1);assert.ok(results.every(x=>x.awarded===(bucket!=='none')));
+     if(bucket!=='none'){const c=expanded.lookupBlueprint(results[0].copy.blueprintId);assert.equal(c.catalogueDigest,bucket==='individual'?overlay.digest:stage.candidateDigest);}
+     else assert.ok(results.every(x=>x.copy===null));
+    }
+   }
+   report.rareOverlayQA={base:469,additional:12,blockedTraits:6,crafted:12,versionedRolls:true,releaseEnabled:false};
+  }
+  report.scoutingBlueprintRollSettlement=true;
   report.landmarkTitleSettlement=true;
   report.specialMissionDispatch=true;
   report.specialMissionSettlement=true;

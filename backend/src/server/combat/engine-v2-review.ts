@@ -345,8 +345,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       raw*=target.definition.boss?1.08:1.18;
     // Exact Forge Ability Damage applies only to direct original player class abilities.
     // BASIC attacks, trait/gem echoes and capstones cannot borrow this roll.
-    // In the core launch policy, original class DoTs receive their multiplier
-    // once at periodic creation, not here on every tick.
+    // Core class DoTs receive their multiplier once at periodic creation.
     if(v2Encounter&&eventType==='damage'&&source.definition.combatV2&&
        source.definition.team==='players'&&abilityId!=='BASIC'&&
        !abilityId.startsWith('V2_')&&

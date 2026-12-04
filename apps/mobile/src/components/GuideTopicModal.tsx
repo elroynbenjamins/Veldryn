@@ -57,7 +57,7 @@ export function GuideTopicModal({language:languageOverride,definition,visible,on
      const section=action?.companionSection;
      const companionLabel=section?companionTutorialText(language,section==='Collection'?'Open Roster':'Open '+section):undefined;
      const guildLabel=action?.guildSection?guildGuideSectionTitle(language,action.guildSection,({Home:'Guild Home','Activities/Quests':'Guild Quests','Progress/Projects':'Guild Projects',Hall:'Guild Hall',PvE:'Raid Gate'} as const)[action.guildSection]):undefined;
-     const actionLabel=action?(companionLabel??t('Open screen')+': '+(guildLabel??a(action.inventorySection==='gem_pouch'?'Gem Pouch':action.skillId?({faith:'Faith',smithing:'Smithing',enchanting:'Enchanting'} as const)[action.skillId]:action.destination==='Coop'?'Co-op Dungeons':action.destination))):undefined;
+     const actionLabel=action?(companionLabel??t('Open screen')+': '+(guildLabel??a(action.inventorySection==='gem_pouch'?'Gem Pouch':action.skillId?({faith:'Faith',smithing:'Smithing',enchanting:'Enchanting',exploration:'Exploration'} as const)[action.skillId]:action.destination==='Coop'?'Co-op Dungeons':action.destination))):undefined;
      return <View key={index} style={s.step}>
       <View style={s.stepMarker}><Text style={s.number}>{index+1}</Text></View>
       <View style={s.stepCopy}><Text style={s.detail}>{a(step)}</Text>

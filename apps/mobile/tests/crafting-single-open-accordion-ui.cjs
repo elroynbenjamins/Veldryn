@@ -21,7 +21,7 @@ assert.match(card,/if\(controlledExpanded===undefined\)setLocalExpanded\(open\);
 assert.match(card,/const toggleDetails=\(\)=>setExpanded\(value=>!value\)/);
 assert.match(card,/onPress=\{\(\)=>setExpanded\(true\)\}/);
 assert.match(card,/\[wantedQuantity,setWantedQuantity\]=useState\(1\)/,'changing accordion state must not wipe the quantity selection');
-assert.match(skills,/expandedToolId===tool\.id/,'gathering tools also stay one-expanded-at-a-time');
+assert.match(skills,/\[expandedToolId,setExpandedToolId\]=useState/,'gathering tools also stay one-expanded-at-a-time');
 console.log('PASS: crafting recipe accordion has one expanded card, with deep links and quantities preserved');
 
 // Regression: a six-recipe Ready now section must not lose two recipes when

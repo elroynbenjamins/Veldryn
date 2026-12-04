@@ -85,7 +85,8 @@ export function CompanionTrialStage({state,now,floor,teamIds,mode='trial',expect
   startRef.current=Date.now();basePlayheadRef.current=0;setPlayhead(0);setSpeed(1);
  },[fresh,last?.atMs,playback?.durationMs]);
  useEffect(()=>{
-  if(!playback||!fresh||playhead>=playback.durationMs)return;
+  if(!playback||!fresh||state.settings.reduceMotion){if(playback&&fresh&&state.settings.reduceMotion)setPlayhead(playback.durationMs);return;}
+  if(playhead>=playback.durationMs)return;
   const id=setInterval(()=>{
    const next=Math.min(playback.durationMs,basePlayheadRef.current+(Date.now()-startRef.current)*simPerRealMs*speed);
    setPlayhead(next);
@@ -136,7 +137,7 @@ export function CompanionTrialStage({state,now,floor,teamIds,mode='trial',expect
     <View style={s.liveColumn}><Text style={s.sideLabel}>{t("YOUR FORMATION")}</Text>{players.map(unitCard)}</View><View style={s.vs}><Text style={s.vsText}>{t("VS")}</Text></View><View style={s.liveColumn}><Text style={s.sideLabel}>{enemies.some(unit=>unit.boss) ? t("BOSS ENCOUNTER") : t("TRIAL FORMATION")}</Text>{enemies.map(unitCard)}</View></View>
     {activeCompanionSkill?<View accessibilityLiveRegion="polite" style={s.liveSkill}><Text style={s.liveSkillTag}>{dungeonDynamicUiText(language,'COMPANION SKILL')}</Text><Text numberOfLines={1} style={s.liveSkillName}>{activeCompanionSkill}</Text></View>:null}
    {activeCue?<Text numberOfLines={2} accessibilityLiveRegion="polite" style={s.liveCue}>{activeCue}</Text>:null}
-   {!finished?<View style={s.playbackTrack}><View style={[s.playbackFill,{width:`${Math.round(100*playhead/Math.max(1,playback.durationMs))}%` as `${number}%`}]} /></View>:null}
+   {!finished?<View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(100*playhead/Math.max(1,playback.durationMs))}} style={s.playbackTrack}><View style={[s.playbackFill,{width:`${Math.round(100*playhead/Math.max(1,playback.durationMs))}%` as `${number}%`}]} /></View>:null}
    {finished?<CombatOutcomeMoment outcome={last!.won?'victory':'defeat'} title={last!.won?t('VICTORY'):t('DEFEAT')} detail={t("+{value1} Essence · +{value2} Gold{value3}", {value1:last!.essence,value2:last!.gold,value3:last!.bondstones?t(" · +{value0} Bondstones",{value0:last!.bondstones}):''})} reduceMotion={state.settings.reduceMotion}/>:null}
   </Animated.View>;
  }

@@ -109,7 +109,7 @@ function RunningActivityBar({state,nowMs,onOpen,compact=false}:ActiveActivityBar
  </Pressable>;
 }
 function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);return StyleSheet.create({
- compactRoot:{minHeight:30,maxHeight:34,flexDirection:'row',alignItems:'center',gap:7,paddingHorizontal:14,paddingVertical:4,backgroundColor:C.panel,borderBottomWidth:1,borderBottomColor:C.line},
+ compactRoot:{minHeight:44,flexDirection:'row',alignItems:'center',gap:7,paddingHorizontal:14,paddingVertical:4,backgroundColor:C.panel,borderBottomWidth:1,borderBottomColor:C.line},
  compactAccessible:{minHeight:44,maxHeight:undefined,paddingVertical:6},
  compactCombat:{position:'relative',borderBottomColor:C.bad,paddingBottom:6},
  compactSymbol:{fontSize:13,color:C.info,fontWeight:'900'},
@@ -117,7 +117,7 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  compactMeta:{fontSize:10,lineHeight:14,color:C.muted,fontWeight:'700'},
  compactArrow:{fontSize:16,lineHeight:19,color:C.muted},
  recoverButton:{minHeight:44,minWidth:48,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.warning,borderRadius:8,backgroundColor:C.warningSurface},
- root:{minHeight:52,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:5,backgroundColor:C.panel,borderBottomWidth:1},
+ root:{minHeight:48,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:4,backgroundColor:C.panel,borderBottomWidth:1},
  combat:{minHeight:44,borderBottomColor:C.bad,position:'relative',paddingBottom:6},skilling:{borderBottomColor:C.info},pressed:{opacity:.78},
  art:{width:36,height:36,alignItems:'center',justifyContent:'center',borderRadius:9,backgroundColor:C.stage},combatArt:{width:28,height:28,borderRadius:7},
  copy:{flex:1,minWidth:0,gap:2},line:{flexDirection:'row',alignItems:'baseline',gap:8},name:{...typography.bodyStrong,color:C.text,flex:1},

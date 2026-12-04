@@ -30,6 +30,6 @@ assert.match(skills,/gameplayAccentV2\(C,'magic'\)/);
 assert.match(equipment,/gameplayAccentV2\(C,'crafting'\)/);
 assert.match(skills,/useState<number\|null>\(null\)/);
 assert.match(skills,/accessibilityState=\{\{selected:active,disabled\}\}/);
-assert.match(equipment,/accessibilityState=\{\{selected:active\}\}/);
+assert.match(equipment,/accessibilityState=\{\{selected:selected\?\.id===row\.piece\.id\}\}/);
 assert.doesNotMatch(read('App.tsx'),/SkillsV2PreviewScreen|EquipmentCraftingV2CataloguePreview/);
 console.log('PASS: 120 gameplay accent contrast pairs and private pilot wiring');

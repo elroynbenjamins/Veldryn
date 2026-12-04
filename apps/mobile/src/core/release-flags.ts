@@ -43,3 +43,8 @@ export const PROFILE_ANIMATED_COSMETICS_RELEASED=false;
 
 /** Cosmetics catalog is authored but checkout/tab exposure stays hidden until commerce products, server grants, migration and native QA are approved. */
 export const PROFILE_COSMETICS_STORE_RELEASED=false;
+
+/** Staged request-only online account deletion: never expose before authenticated RPC,
+ * privacy/support review, multilingual copy and Android keyboard QA pass.
+ * This does NOT enable destructive user erasure. */
+export const ONLINE_ACCOUNT_DELETION_REQUESTS_RELEASED=false;

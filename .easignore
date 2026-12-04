@@ -1,4 +1,5 @@
 # Dependencies / caches
+.git
 node_modules/
 **/node_modules/
 .pnpm-store/
@@ -43,6 +44,9 @@ output/
 artifacts/
 sites/
 review-screens/
+work/
+design-concepts/
+website/
 .codex-tmp/
 .codex-attachments/
 .wrangler/

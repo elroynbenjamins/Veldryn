@@ -1,0 +1,35 @@
+name: Dungeon creator retention candidate validation
+on:
+  pull_request:
+    paths:
+      - 'docs/operations/account-erasure-dungeon-retention-candidate.sql'
+      - 'backend/tests/fixtures/account-erasure-dungeon-retention-test.sql'
+      - '.github/workflows/account-erasure-dungeon-retention.yml'
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: veldryn_dungeon_retention_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d veldryn_dungeon_retention_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-ci-only
+      PGDATABASE: veldryn_dungeon_retention_ci
+    steps:
+      - uses: actions/checkout@v5
+      - run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/account-erasure-dungeon-retention-test.sql

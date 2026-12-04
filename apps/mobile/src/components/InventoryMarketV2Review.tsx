@@ -1,15 +1,14 @@
 import {useState} from 'react';
-import type {CharacterImpactV2} from '../core/equipment-crafting-v2-impact-preview';
-import {ExactEquipmentInspectionV2} from './ExactEquipmentInspectionV2';
-import {FIXTURE_INSPECTION_V2,type InspectionV2} from '../core/equipment-crafting-v2-inspection-preview';
+import {useReviewNestedBackV2} from './ReviewBackScopeV2';
+import {TutorialCueV2} from './TutorialCueV2';
 import {Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,touchTargetMin} from '../theme/theme';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
-import {GEAR_RARITIES} from '../core/item-rarity';
+import {ItemIdentityV2} from './ItemIdentityV2';
 import {ItemArtwork} from './ItemArtwork';
 import {GameButton} from './GameButton';
-import {SectionV2,StatStripV2,TabsV2} from './GameUiV2';
+import {SectionV2,StatStripV2,TabsV2,FilterChipV2} from './GameUiV2';
 import {MaterialSourceInspectorV2} from './MaterialSourceInspectorV2';
 import {filterMarketPreviewItems,type MarketPreviewCategory,type MarketPreviewSort} from '../core/market-preview-filter';
 import {STOCK_V2,OFFERS_V2,listingIssueV2,purchasePreviewV2,salePreviewV2,type StorageV2,type StockV2,type OfferV2} from '../core/inventory-market-ui-review-v2';
@@ -18,32 +17,29 @@ const wallet=4500;
 const fmt=(n:number)=>n.toLocaleString('en-US');
 const stores:readonly {id:StorageV2;label:string}[]=[{id:'inventory',label:'Inventory'},{id:'bank',label:'Bank'},{id:'equipment',label:'Equipment'},{id:'gems',label:'Gems'}];
 const sorts:readonly {id:MarketPreviewSort;label:string}[]=[{id:'unit',label:'Unit price ↑'},{id:'unit-desc',label:'Unit price ↓'},{id:'lot',label:'Lot total'},{id:'name',label:'Name'}];
-export function InventoryMarketV2Review({initialMode='storage',onClose,inspection=FIXTURE_INSPECTION_V2,impact}:{initialMode?:Mode;onClose:()=>void;inspection?:InspectionV2;impact?:CharacterImpactV2}){
+export function InventoryMarketV2Review({initialMode='storage',onClose,guided=false}:{initialMode?:Mode;onClose:()=>void;guided?:boolean}){
  const C=useGameTheme(),{width,fontScale}=useWindowDimensions(),compact=width<360||fontScale>=1.25;
  const [mode,setMode]=useState<Mode>(initialMode),[store,setStore]=useState<StorageV2>('inventory'),[tab,setTab]=useState<MarketTab>('browse'),[category,setCategory]=useState<MarketPreviewCategory|'All'>('All'),[sort,setSort]=useState<MarketPreviewSort>('unit'),[query,setQuery]=useState('');
  const [stock,setStock]=useState<StockV2|null>(null),[offer,setOffer]=useState<OfferV2|null>(null),[inspect,setInspect]=useState<string|null>(null),[quantity,setQuantity]=useState('100'),[unit,setUnit]=useState('8'),[history,setHistory]=useState(false),[review,setReview]=useState(false);
- const rarity=(value?:string)=>GEAR_RARITIES.find(r=>r.id===value)?.color??C.text;
  const reset=()=>{setStock(null);setOffer(null);setInspect(null);setReview(false);};
  const changeMode=(next:Mode)=>{reset();setMode(next);setQuery('');};
  const selectStock=(item:StockV2)=>{setStock(item);setOffer(null);setQuantity(String(item.asset==='equipment'?1:Math.min(100,item.quantity)));setUnit('8');setReview(false);};
  const selectOffer=(item:OfferV2)=>{setOffer(item);setStock(null);setQuantity(String(item.asset==='resource'?item.minimum:item.amount));setReview(false);};
  const back=()=>{if(inspect)setInspect(null);else if(review)setReview(false);else if(stock||offer)reset();else onClose();};
+ useReviewNestedBackV2(!!(inspect||review||stock||offer),10,back);
  const buy=offer?purchasePreviewV2(offer,quantity,wallet):null,sell=stock?salePreviewV2(stock,quantity,unit):null;
  const needle=query.trim().toLowerCase();
- // Supplied inspection data is a bounded QA read, not a complete inventory.
- const reviewStock:readonly StockV2[]=inspection===FIXTURE_INSPECTION_V2?STOCK_V2:inspection.items.map(i=>({key:i.instanceId,itemId:i.itemId,name:i.name,asset:'equipment',location:i.location==='inventory'?'inventory':'equipment',quantity:1,rarity:i.rarity,quality:i.quality,instanceId:i.instanceId,sourceReviewed:false,protectedBy:i.location==='deferred'?'Deferred · no expiry':i.location==='equipped'?'Currently equipped':'Read-only exact copy'}));
- const owned=reviewStock.filter(i=>i.location===store&&[i.name,i.rarity??'',i.protectedBy??''].join(' ').toLowerCase().includes(needle));
+ const owned=STOCK_V2.filter(i=>i.location===store&&[i.name,i.rarity??'',i.protectedBy??''].join(' ').toLowerCase().includes(needle));
  const listings=filterMarketPreviewItems(OFFERS_V2,category,query,sort).map(i=>OFFERS_V2.find(o=>o.id===i.id)!).filter(Boolean);
- const chip=(title:string,active:boolean,onPress:()=>void)=><Pressable key={title} accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,{borderColor:active?C.selectionLine:C.line,backgroundColor:active?C.selection:C.panel}]}><Text style={[typography.body,{color:active?gameplayAccentV2(C,'inventory'):C.text}]}>{title}</Text></Pressable>;
+ const chip=(title:string,active:boolean,onPress:()=>void)=><FilterChipV2 key={title} label={title} selected={active} onPress={onPress} domain="inventory"/>;
  const text=(label:string,value:string,color=C.text)=><View style={s.row}><Text style={[typography.body,s.flex,{color:C.muted}]}>{label}</Text><Text style={[typography.bodyStrong,{color}]}>{value}</Text></View>;
  const field=(label:string,value:string,change:(v:string)=>void)=><View style={s.details}><Text style={[typography.caption,{color:C.muted}]}>{label}</Text><TextInput accessibilityLabel={label} keyboardType="number-pad" value={value} onChangeText={v=>{change(v);setReview(false)}} style={[s.input,{color:C.text,borderColor:C.lineStrong,backgroundColor:C.inputBg}]}/></View>;
- const itemRow=(item:StockV2)=><Pressable key={item.key} accessibilityRole="button" accessibilityLabel={item.name+', '+item.quantity+(item.quality===undefined?'':', quality '+item.quality)+(item.protectedBy?', '+item.protectedBy:'')} onPress={()=>selectStock(item)} style={[s.entry,{borderColor:C.line}]}><ItemArtwork itemId={item.itemId} size={40}/><View style={s.flex}><Text style={[typography.bodyStrong,{color:rarity(item.rarity)}]}>{item.name}</Text><Text style={[typography.caption,{color:C.muted}]}>{item.asset==='equipment'?(item.rarity??'Equipment')+(item.quality===undefined?'':' · Q'+item.quality):fmt(item.quantity)+' owned'}</Text>{item.protectedBy?<Text style={[typography.caption,{color:C.warning}]}>{item.protectedBy}</Text>:null}</View><Text style={{color:C.muted}}>›</Text></Pressable>;
- return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
+ const itemRow=(item:StockV2)=><Pressable key={item.key} accessibilityRole="button" accessibilityLabel={item.name+', '+item.quantity+(item.quality===undefined?'':', quality '+item.quality)+(item.protectedBy?', '+item.protectedBy:'')} onPress={()=>selectStock(item)} style={[s.entry,{borderColor:C.line}]}><ItemIdentityV2 name={item.name} rarity={item.rarity} quality={item.quality} details={item.asset==='equipment'?['Equipment']:[fmt(item.quantity)+' owned']} warning={item.protectedBy} artwork={<ItemArtwork itemId={item.itemId} size={40}/>}/><Text style={{color:C.muted}}>›</Text></Pressable>;
+ return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
   {inspect?<MaterialSourceInspectorV2 key={inspect} itemId={inspect} onClose={()=>setInspect(null)}/>:<>
   <View style={s.row}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:gameplayAccentV2(C,mode==='storage'?'inventory':'social')}]}>{stock||offer?'Item details':mode==='storage'?'Inventory':'Player Market'}</Text><GameButton compact tone="secondary" title="Back" onPress={back}/></View>
-  <Text style={[typography.caption,{color:C.muted}]}>{inspection===FIXTURE_INSPECTION_V2?'Private fixture · sample stock, offers and prices. No actual ownership.':'Private QA · selected exact copies only, not a complete inventory. Market remains sample data.'}</Text>
-  {stock||offer?<><View style={[s.entry,{borderColor:C.line}]}><ItemArtwork itemId={(stock??offer)!.itemId} size={52}/><View style={s.flex}><Text style={[typography.title,{color:rarity((stock??offer)!.rarity)}]}>{(stock??offer)!.name}</Text><Text style={[typography.caption,{color:C.muted}]}>{(stock??offer)!.asset==='equipment'?'Exact-copy fixture · '+((stock??offer)!.quality===undefined?'quality unavailable':'Q'+(stock??offer)!.quality):'Stack asset'}</Text></View></View>
-   {stock?.asset==='equipment'&&stock.instanceId&&inspection.items.some(i=>i.instanceId===stock.instanceId)?<ExactEquipmentInspectionV2 key={stock.instanceId} payload={inspection} selectedId={stock.instanceId} impact={impact}/>:null}
+  <Text style={[typography.caption,{color:C.muted}]}>Private fixture · sample stock, offers, prices and policy inputs. No transactions or actual ownership.</Text>
+  {stock||offer?<><View style={[s.entry,{borderColor:C.line}]}><ItemIdentityV2 large name={(stock??offer)!.name} rarity={(stock??offer)!.rarity} quality={(stock??offer)!.quality} tier={offer?.tier} details={(stock??offer)!.asset==='equipment'?['Exact-copy fixture',...((stock??offer)!.quality===undefined?['Quality unavailable']:[])]:['Stack asset']} warning={stock?.protectedBy} artwork={<ItemArtwork itemId={(stock??offer)!.itemId} size={52}/>}/></View>
    <GameButton compact tone="secondary" title="Inspect sources & uses" onPress={()=>setInspect((stock??offer)!.itemId)}/>
    {offer&&buy?<SectionV2 title="Purchase review" domain="social">
     {text('Unit price',fmt(offer.unit)+' Gold')}{text('Available',fmt(offer.amount))}
@@ -66,8 +62,8 @@ export function InventoryMarketV2Review({initialMode='storage',onClose,inspectio
   </>:<>
    <TabsV2<Mode> domain="inventory" active={mode} onChange={changeMode} options={[{id:'storage',label:'Storage',domain:'inventory'},{id:'market',label:'Market',domain:'social'}]}/>
    {mode==='storage'?<>
-    <TabsV2<StorageV2> domain="inventory" active={store} onChange={v=>{setStore(v);setQuery('')}} options={stores}/>
-    <StatStripV2 domain="inventory" items={[{label:inspection===FIXTURE_INSPECTION_V2?'Fixture stacks / copies':'Selected QA copies',value:String(reviewStock.filter(i=>i.location===store).length)},{label:'Protected',value:String(reviewStock.filter(i=>i.location===store&&i.protectedBy).length)}]}/>
+    {guided?<TutorialCueV2 label="Open Equipment to inspect gear"/>:null}<TabsV2<StorageV2> domain="inventory" active={store} onChange={v=>{setStore(v);setQuery('')}} options={stores}/>
+    <StatStripV2 domain="inventory" items={[{label:'Fixture stacks / copies',value:String(STOCK_V2.filter(i=>i.location===store).length)},{label:'Protected',value:String(STOCK_V2.filter(i=>i.location===store&&i.protectedBy).length)}]}/>
     <TextInput accessibilityLabel="Find stored items" placeholder="Find stored items…" placeholderTextColor={C.muted} value={query} onChangeText={setQuery} style={[s.input,{color:C.text,borderColor:C.line,backgroundColor:C.inputBg}]}/>
     {owned.map(itemRow)}{!owned.length?<Text style={{color:C.muted}}>No matching items.</Text>:null}
    </>:<>
@@ -77,7 +73,7 @@ export function InventoryMarketV2Review({initialMode='storage',onClose,inspectio
      <View style={s.wrap}>{(['All','Resources','Materials','Gems','Equipment'] as const).map(v=>chip(v,category===v,()=>setCategory(v)))}</View>
      <View style={s.wrap}>{sorts.map(v=>chip(v.label,sort===v.id,()=>setSort(v.id)))}</View>
      <Text style={[typography.caption,{color:C.muted}]}>{listings.length} sample offers · sort by price per unit or entire lot</Text>
-     {listings.map(o=><Pressable key={o.id} accessibilityRole="button" accessibilityLabel={o.name+', '+o.amount+' units, '+o.unit+' Gold per unit'} onPress={()=>selectOffer(o)} style={[s.entry,compact&&s.wrap,{borderColor:C.line}]}><ItemArtwork itemId={o.itemId} size={40}/><View style={s.flex}><Text style={[typography.bodyStrong,{color:rarity(o.rarity)}]}>{o.name}</Text><Text style={[typography.caption,{color:C.muted}]}>{o.asset==='equipment'?(o.rarity??'Equipment')+' · Q'+o.quality:fmt(o.amount)+' available'}</Text></View><View style={s.price}><Text style={[typography.bodyStrong,{color:C.accent}]}>{fmt(o.unit)} Gold / unit</Text><Text style={[typography.caption,{color:C.muted}]}>{fmt(o.unit*o.amount)} whole lot</Text></View></Pressable>)}
+     {listings.map(o=><Pressable key={o.id} accessibilityRole="button" accessibilityLabel={o.name+', '+o.amount+' units, '+o.unit+' Gold per unit'} onPress={()=>selectOffer(o)} style={[s.entry,compact&&s.wrap,{borderColor:C.line}]}><ItemIdentityV2 name={o.name} rarity={o.rarity} quality={o.quality} tier={o.tier} details={o.asset==='equipment'?['Equipment']:[fmt(o.amount)+' available']} artwork={<ItemArtwork itemId={o.itemId} size={40}/>}/><View style={s.price}><Text style={[typography.bodyStrong,{color:C.accent}]}>{fmt(o.unit)} Gold / unit</Text><Text style={[typography.caption,{color:C.muted}]}>{fmt(o.unit*o.amount)} whole lot</Text></View></Pressable>)}
      {!listings.length?<Text style={{color:C.muted}}>No matching sample offers.</Text>:null}
     </>:tab==='sell'?<SectionV2 title="Select stock" domain="inventory" summary="Account-wide listings"><Text style={[typography.caption,{color:C.muted}]}>20 active listing cap in upstream review · only approved sources and original verified EQ2 equipment copies. No listing can be published here.</Text>{STOCK_V2.filter(i=>[i.name,i.location].join(' ').toLowerCase().includes(needle)).map(i=><View key={i.key}>{itemRow(i)}{listingIssueV2(i)?<Text style={[typography.caption,{color:C.warning}]}>{listingIssueV2(i)}</Text>:null}</View>)}</SectionV2>:<SectionV2 title="Market deliveries" domain="social">
      <TabsV2<'pending'|'history'> domain="social" active={history?'history':'pending'} onChange={v=>setHistory(v==='history')} options={[{id:'pending',label:'To claim'},{id:'history',label:'Completed'}]}/>

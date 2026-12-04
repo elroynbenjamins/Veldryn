@@ -189,8 +189,22 @@ jobs:
       - name: Verify iPhone guest entry without creating an account
         env:
           MAESTRO_CLI_NO_ANALYTICS: 'true'
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
         run: |
-          maestro --device "$VELDRYN_SIM_DEVICE" test tests/ios-e2e/guest-entry-readonly.yaml
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/veldryn-ios-smoke"
+          mkdir -p "$evidence/maestro"
+          maestro --device "$VELDRYN_SIM_DEVICE" test --format junit --output "$evidence/maestro/results.xml" --debug-output "$evidence/maestro/debug" tests/ios-e2e/guest-entry-readonly.yaml
+      - name: Capture simulator diagnostics after guest-entry failure
+        if: failure()
+        run: |
+          evidence="$RUNNER_TEMP/veldryn-ios-smoke"
+          mkdir -p "$evidence"
+          xcodebuild -version > "$evidence/xcode-version.txt" || true
+          xcrun simctl list devices booted > "$evidence/booted-devices.txt" || true
+          if [ -n "${VELDRYN_SIM_DEVICE:-}" ]; then
+            xcrun simctl io "$VELDRYN_SIM_DEVICE" screenshot "$evidence/guest-entry-failure.png" || true
+          fi
       - name: Package exact simulator binary for authorized staging gameplay job
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.gameplay_smoke && github.ref == 'refs/heads/main' }}
         run: tar -czf "$RUNNER_TEMP/veldryn-simulator.tar.gz" -C "$(dirname "$VELDRYN_SIM_APP")" "$(basename "$VELDRYN_SIM_APP")"

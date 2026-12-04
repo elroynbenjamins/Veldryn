@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Image,Keyboard,KeyboardAvoidingView,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
+import {SkillEffectPreviewV2} from '../components/SkillEffectPreviewV2';
 import {ConfirmModal} from '../components/ConfirmModal';
 import {CreationLanguagePicker} from '../components/creation/CreationLanguagePicker';
 import {classSkillIcon} from '../theme/class-skill-assets';
@@ -53,6 +54,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
  const [nameTouched,setNameTouched]=useState(false);
  const [nameFocused,setNameFocused]=useState(false);
  const [detailsOpen,setDetailsOpen]=useState(false);
+ const [demoSkill,setDemoSkill]=useState<string|null>(null);
  const [reviewSection,setReviewSection]=useState<'Overview'|'Abilities'|'Builds'>('Overview');
  const [confirming,setConfirming]=useState(false);
  const [saving,setSaving]=useState(false);
@@ -100,7 +102,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
  }
  const selectClass=(nextIndex:number)=>{
   if(submitting.current||!CLASSES[nextIndex]||lockedRoles.includes(CLASSES[nextIndex].role))return;
-  setIndex(nextIndex);setDetailsOpen(false);setReviewSection('Overview');
+  setIndex(nextIndex);setDemoSkill(null);setDetailsOpen(false);setReviewSection('Overview');
  };
  const stepName=step==='class'?t(language,'onboarding.stepClass'):step==='identity'?t(language,'onboarding.stepIdentity'):t(language,'onboarding.stepReview');
  return <KeyboardAvoidingView style={s.screen} behavior={Platform.OS==='ios'?'padding':'height'}>
@@ -177,7 +179,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
        {locked&&<Text style={s.classLockLabel}>{ct(language,'Role already filled')}</Text>}
       </Pressable>;
      })}</View>
-     {cinematic&&candidate?<><View style={s.reviewTabs}>{(['Overview','Abilities','Builds'] as const).map(tab=><Pressable key={tab} accessibilityRole="tab" accessibilityState={{selected:reviewSection===tab}} onPress={()=>setReviewSection(tab)} style={[s.reviewTab,reviewSection===tab&&s.classCardSelected]}><Text style={s.className}>{tab}</Text></Pressable>)}</View><View style={s.detailsPanel}><Text style={s.detailHint}>2.0 design preview · not current combat rules</Text>{reviewSection==='Overview'?<><Text style={s.traits}>{creationText(language,CLASS_COMBAT_TRAITS[selected.id])}</Text><Text style={s.abilityDescription}>{creationText(language,CLASS_PLAYSTYLE[selected.id])}</Text><Text style={s.abilityDescription}>Every role brings value to group content. As you progress, you can create two more characters.</Text></>:reviewSection==='Abilities'?candidate.skills.map(ability=><View key={ability.name} style={s.abilityRow}><View style={s.flex}><Text style={s.abilityName}>{ability.name}</Text><Text style={s.abilityDescription}>{ability.description}</Text></View></View>):<>{candidate.specializations.map(build=><View key={build.name}><Text style={s.abilityName}>{build.name}</Text><Text style={s.abilityDescription}>{build.theme}</Text></View>)}<Text style={s.detailHint}>Future builds remain open. No specialization is chosen here.</Text></>}</View></>:<><Pressable accessibilityRole="button" accessibilityLabel={ct(language,'Ability details')} accessibilityState={{expanded:detailsOpen}} onPress={()=>setDetailsOpen(open=>!open)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
+     {cinematic&&candidate?<><View style={s.reviewTabs}>{(['Overview','Abilities','Builds'] as const).map(tab=><Pressable key={tab} accessibilityRole="tab" accessibilityState={{selected:reviewSection===tab}} onPress={()=>setReviewSection(tab)} style={[s.reviewTab,reviewSection===tab&&s.classCardSelected]}><Text style={s.className}>{tab}</Text></Pressable>)}</View><View style={s.detailsPanel}><Text style={s.detailHint}>2.0 design preview · not current combat rules</Text>{reviewSection==='Overview'?<><Text style={s.traits}>{creationText(language,CLASS_COMBAT_TRAITS[selected.id])}</Text><Text style={s.abilityDescription}>{creationText(language,CLASS_PLAYSTYLE[selected.id])}</Text><Text style={s.abilityDescription}>Every role brings value to group content. As you progress, you can create two more characters.</Text></>:reviewSection==='Abilities'?<>{candidate.skills.map(ability=><Pressable key={ability.name} accessibilityRole="button" accessibilityState={{selected:demoSkill===ability.name}} onPress={()=>setDemoSkill(old=>old===ability.name?null:ability.name)} style={s.abilityRow}><View style={s.flex}><Text style={s.abilityName}>{ability.name}</Text><Text style={s.abilityDescription}>{ability.description}</Text></View><Text style={s.disclosureChevron}>{demoSkill===ability.name?'−':'▶'}</Text></Pressable>)}{candidate.skills.some(ability=>ability.name===demoSkill)&&demoSkill?<SkillEffectPreviewV2 key={selected.id+demoSkill} classId={selected.id} name={demoSkill} compact/>:null}</>:<>{candidate.specializations.map(build=><View key={build.name}><Text style={s.abilityName}>{build.name}</Text><Text style={s.abilityDescription}>{build.theme}</Text></View>)}<Text style={s.detailHint}>Future builds remain open. No specialization is chosen here.</Text></>}</View></>:<><Pressable accessibilityRole="button" accessibilityLabel={ct(language,'Ability details')} accessibilityState={{expanded:detailsOpen}} onPress={()=>setDetailsOpen(open=>!open)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
       <Text style={s.disclosureTitle}>{ct(language,'Encounter abilities')} &amp; {ct(language,'Idle hunting')}</Text>
       <Text style={s.disclosureChevron}>{detailsOpen?'−':'+'}</Text>
      </Pressable>

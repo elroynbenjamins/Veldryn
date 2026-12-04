@@ -13,3 +13,19 @@ export function parseScoutingDispatchBody(input:unknown):{requestId:string;comma
  throw Error('INVALID_SCOUTING_KIND');
 }
 export function parseScoutingClaimBody(input:unknown){const row=object(input);exact(row,['requestId','assignmentId']);return{requestId:requestId(row.requestId),assignmentId:id(row.assignmentId,'assignment_id')}}
+
+export function parseScoutingResolveBody(input:unknown):import('./scouting-types').ScoutingResolveCommand{
+ const row=object(input);
+ if(row.operation==='dispatch'){
+  exact(row,['operation','requestId','command']);
+  const command=object(row.command);
+  if(Object.hasOwn(command,'requestId'))throw Error('INVALID_REQUEST_FIELDS');
+  const parsed=parseScoutingDispatchBody({...command,requestId:row.requestId});
+  return {operation:'dispatch',...parsed};
+ }
+ if(row.operation==='claim'){
+  exact(row,['operation','requestId','assignmentId']);
+  return {operation:'claim',...parseScoutingClaimBody({requestId:row.requestId,assignmentId:row.assignmentId})};
+ }
+ throw Error('INVALID_OPERATION');
+}

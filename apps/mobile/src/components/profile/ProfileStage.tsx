@@ -81,7 +81,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
    <Text numberOfLines={1} style={[s.stripMeta,ownedUltraLuxeTitleColor(state,title,C.dark)?{color:ownedUltraLuxeTitleColor(state,title,C.dark)}:undefined]}>{title}</Text>
   </View>
   <View style={s.chip}><Text style={s.chipText}>{profileT(language,"Expand")} ▾</Text></View>
-  {frame?<ProfileFrameOverlay source={frame} sceneSafe/>:null}
+  {frame?<ProfileFrameOverlay source={frame} sceneSafe borderId={borderArt||directFrame?safe.border:(borderRuntime?.fallbackBorderId??safe.border)}/>:null}
  </Pressable>;
 
  if(dedicated||candidate)return <View style={s.dedicatedRoot}>
@@ -112,7 +112,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
     </View>
    </View>
   </View>
-  {frame?<ProfileFrameOverlay source={frame} sceneSafe/>:null}
+  {frame?<ProfileFrameOverlay source={frame} sceneSafe borderId={borderArt||directFrame?safe.border:(borderRuntime?.fallbackBorderId??safe.border)}/>:null}
   {borderArt?<AnimatedProfileBorderGlows art={borderArt} active={active} reduceMotion={state.settings.reduceMotion}/>:borderRuntime?<ProceduralProfileBorderGlows runtime={borderRuntime} active={active} reduceMotion={state.settings.reduceMotion}/>:null}
   <View style={[s.tools,!!frame&&s.toolsFramed]}>
    {onAudiencePreview?<Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Preview as others see me")} onPress={onAudiencePreview} style={({pressed})=>[s.tool,pressed&&s.pressed]}><Text style={s.toolMark}>◎</Text></Pressable>:null}

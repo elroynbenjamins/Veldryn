@@ -1,5 +1,6 @@
 /** Private 2.0 choice progression. Nothing here mounts a route or verifies real DB ownership. */
 import policy from './choice-progression-policy.json';
+import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from './simplified-speed-policy';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import type {CombatInput,CombatantDefinition,DamageType} from '../types';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
@@ -67,6 +68,25 @@ const mult=(nodes:Nodes,key:string)=>1+get(nodes,key)/10000;
 function applyStats(actor:CombatantDefinition,nodes:Nodes):CombatantDefinition{
  if(!Object.keys(nodes).length)return actor;
  const s=actor.stats;
+ if(actor.tags?.includes(SIMPLIFIED_STAT_TAG_V2)){
+  const meta=actor.combatV2,t=meta?.simplifiedStatTotalsQA,e=meta?.equipmentEffects;
+  if(process.env.NODE_ENV==='production'||!actor.id.startsWith('QA_PLAYER_')||!meta||!t||!e)return fail('simplified_actor_scope');
+  if(e.evasionPp!==simplifiedSpeedProjectionQA(t.speed).evasionPp||e.abilityDamagePct!==t.abilityPower||e.forgeHealingPowerPct!==t.abilityPower||e.shieldStrengthPct!==0)return fail('simplified_actor_projection');
+  // Existing authenticated selection and original per-channel ceilings
+  // remain unchanged; each earned node contributes once. Conversion
+  // matches the provisional permanent skill-tree ratio (14 rating = 1%).
+  const round=(n:number)=>Math.round(n*100000)/100000;
+  const speed=round(t.speed+get(nodes,'hasteBps')/10000+get(nodes,'evasionFlat')/1400);
+  const abilityPower=round(t.abilityPower+(get(nodes,'shieldStrengthBps')+get(nodes,'healingPowerBps'))/10000);
+  if(abilityPower<0||abilityPower>1)return fail('simplified_output_cap');
+  const projected=simplifiedSpeedProjectionQA(speed),prior=simplifiedSpeedProjectionQA(t.speed);
+  return {...actor,stats:{...s,maxHp:(s.maxHp+get(nodes,'maxHpFlat'))*mult(nodes,'maxHpBps'),attackPower:s.attackPower+get(nodes,'attackFlat'),
+   defense:(s.defense+get(nodes,'defenseFlat'))*mult(nodes,'defenseBps'),healingPower:s.healingPower+get(nodes,'healingPowerFlat'),
+   accuracy:s.accuracy+get(nodes,'accuracyFlat'),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,
+   haste:round(s.haste+projected.haste-prior.haste)},
+   combatV2:{...meta,simplifiedStatTotalsQA:{speed,abilityPower},equipmentEffects:{...e,
+    wardPp:Math.min(1,e.wardPp+get(nodes,'wardBps')/10000),evasionPp:projected.evasionPp,abilityDamagePct:abilityPower,forgeHealingPowerPct:abilityPower}}};
+ }
  return {...actor,stats:{...s,maxHp:(s.maxHp+get(nodes,'maxHpFlat'))*mult(nodes,'maxHpBps'),attackPower:s.attackPower+get(nodes,'attackFlat'),defense:(s.defense+get(nodes,'defenseFlat'))*mult(nodes,'defenseBps'),healingPower:(s.healingPower+get(nodes,'healingPowerFlat'))*mult(nodes,'healingPowerBps'),accuracy:s.accuracy+get(nodes,'accuracyFlat'),evasion:s.evasion+get(nodes,'evasionFlat'),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,haste:s.haste+get(nodes,'hasteBps')/10000},
   // Ward and shield modifiers combine with the existing verified equipment
   // effects in the same channel, rather than installing a second Ward pass.

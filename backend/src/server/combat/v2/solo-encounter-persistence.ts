@@ -6,7 +6,7 @@
  * character ownership + online game/build revision checks, one atomic insert,
  * immutable stored readback, and no SQL endpoint callable by client JWTs.
  */
-import type {CombatInput,CombatResult,CombatantDefinition} from '../types';
+import type {CombatInput,CombatResult,CombatantDefinition,DamageType} from '../types';
 import {simulateCombat} from '../engine-v2-review';
 import {enemyV2SnapshotDigest,issueEnemyV2EngineAuthority} from './enemy-engine-authority';
 import {verifyPersistedEnemyKitsV2,
@@ -204,7 +204,7 @@ export class SoloEncounterPersistenceServiceV2 {
  /** Pair the replay with the SAME validated immutable snapshot. Settlement
   * must not combine an earlier load with a separately loaded replay. */
  async replayBound(
-  scope:TrustedSoloIdentityV2,serverEnabled=false,
+  scope:TrustedSoloIdentityV2,serverEnabled=false,visualDamageTypes?:Map<number,DamageType>,
  ):Promise<{readonly snapshot:StoredSoloEncounterV2;readonly result:CombatResult}>{
   if(!serverEnabled)fail('feature_disabled');
   validateScope(scope);
@@ -221,6 +221,6 @@ export class SoloEncounterPersistenceServiceV2 {
    playerIds:input.players.map(p=>p.id),
    enemyIds:kit.enemyIds,bossIds:kit.bossIds,
   },input,(_evidence,digest)=>digest===enemyV2SnapshotDigest(input));
-  return {snapshot,result:simulateCombat(input,authority)};
+  return {snapshot,result:simulateCombat(input,authority,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,visualDamageTypes)};
  }
 }

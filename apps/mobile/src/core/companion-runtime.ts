@@ -89,6 +89,8 @@ export interface CompanionAccountState {
   companionSanctuary?:CompanionSanctuaryState;
   companionAssignments?:CompanionAssignment[];
   companionTrialProgress?:CompanionTrialProgress;
+  /** Compatibility projection from older saved Trial state; not a new entitlement. */
+  companionTrialProjection?:{activeRunId?:string;teamCompanionIds?:string[]};
   /** Preferred Tank, Damage, Support trio for new Trial runs. */
   companionTrialFormationIds?:string[];
   /** Last accepted one-tap Trial request; prevents a replayed request from granting rewards twice. */

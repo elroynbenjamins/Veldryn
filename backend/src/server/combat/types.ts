@@ -25,6 +25,9 @@ export interface CombatV2LoadoutMeta {
   specializationId:string;
   capstoneId?:string;
   passiveRanks?:Readonly<Record<string,number>>;
+  /** Private versioned stat assembly evidence; never a client input. */
+  simplifiedSkillSpeedQA?:number;
+  simplifiedStatTotalsQA?:Readonly<{speed:number;abilityPower:number}>;
 }
 export interface CombatV2State {
   resource:CombatV2Resource;

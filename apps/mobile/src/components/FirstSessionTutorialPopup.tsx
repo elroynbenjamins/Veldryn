@@ -23,7 +23,8 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
  const t=(value:string)=>creationText(language,value);
  if(!step)return null;
  const required=step.id==='food_setup';
- const prepare=step.id==='ironwood_prepare';
+ // The 2.0 World handoff replaces the legacy Ironwood preparation panel.
+ const prepare=step.id==='ironwood_prepare'&&step.highlightBeacon!=='scouting-overview';
  const rows=prepare?tutorialPreparationProgress(state):[];
  const nextSkill=rows.find(row=>!row.practiced)?.skillId;
  const level=state.character?.level??0;

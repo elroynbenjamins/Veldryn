@@ -1,12 +1,13 @@
 import type {GameState} from './types';
 import {COLLECTIBLES,type CollectibleDefinition,type CollectibleKind,type CollectibleTarget} from '../content/collectibles';
 import {earlyFeatureUnlocked} from './feature-unlocks';
-import {FROSTFALL_PETS} from '../content/event-collectible-content-active';
+import {FROSTFALL_PETS,FROSTFALL_PROFILE_COLLECTIBLES} from '../content/event-collectible-content-active';
 import {frostfallRewardVisible} from './frostfall-reward-visibility';
-/** Account-specific catalog: owned winter pets retain their bonuses after the festival. */
+/** Account-specific catalog: owned winter collectibles retain their bonuses after the festival. */
 export function collectibleCatalogForState(state:GameState,nowMs=Date.now()):readonly CollectibleDefinition[]{
- const frostfallIds=new Set(FROSTFALL_PETS.map(row=>row.id));
- return [...COLLECTIBLES.filter(row=>!frostfallIds.has(row.id)),...FROSTFALL_PETS.filter(row=>frostfallRewardVisible(state.account,row.id,'pet',nowMs))];
+ const winter=[...FROSTFALL_PETS,...FROSTFALL_PROFILE_COLLECTIBLES];
+ const frostfallIds=new Set(winter.map(row=>row.id));
+ return [...COLLECTIBLES.filter(row=>!frostfallIds.has(row.id)),...winter.filter(row=>frostfallRewardVisible(state.account,row.id,row.kind,nowMs))];
 }
 export interface CollectionBonusRow{target:CollectibleTarget;ownedRawBps:number;ownedAppliedBps:number;activeRawBps:number;activeAppliedBps:number;appliedBps:number;suppressedBps:number}
 const ids=(state:GameState,kind:CollectibleKind)=>kind==='pet'?(state.account.unlockedCosmeticPetIds??[]):kind==='background'?(state.account.unlockedProfileBackgroundIds??[]):(state.account.unlockedProfileBorderIds??[]);

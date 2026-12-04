@@ -4,7 +4,7 @@ import {professionLevelFromXpV2} from '../progression/v2/character-progression';
 import {coreDigest,CORE_ASSEMBLY_VERSION,type CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
 import {hasLearnedSaveBlueprintQA} from './equipment-crafting-v2-core-blueprint-save-sql';
 import {stageClaimEquipmentCopyQA,type SaveEquipmentDeliveryReceipt} from './equipment-crafting-v2-core-delivery-save-sql';
-import {CORE_ROLL_VERSION} from './equipment-crafting-v2-core-roll-policy';
+import {CORE_ROLL_VERSION,SIMPLIFIED_CORE_ROLL_VERSION} from './equipment-crafting-v2-core-roll-policy';
 import {deriveCoreAssemblyResult,type Job,type Result} from './equipment-crafting-v2-core-assembly-sql';
 import {lockSaveTrainingOwner,readSaveTrainingSnapshot,take,credit,write,queueAccess,assertNoSaveAssembly} from './equipment-crafting-v2-training-save-sql';
 import type {StarterSqlDatabase,StarterSqlTransaction} from './equipment-crafting-v2-starter-material-sql-adapter';
@@ -31,7 +31,7 @@ async function load(sql:StarterSqlTransaction,p:StarterPrincipal,requestId:strin
  const row=(await sql.query<Row>('select job_text,job_digest,status,result_text,claim_revision::text,cancel_text,delivery_text from eq2_save_qa.assembly_jobs where account_id=$1 and request_id=$2 for update',[p.accountId,requestId])).rows[0];
  if(!row)return null;
  const job=JSON.parse(row.job_text) as Accepted;
- if(coreDigest(job)!==row.job_digest||job.accountId!==p.accountId||job.characterId!==p.characterId||job.requestId!==requestId||job.contract.version!==CORE_ASSEMBLY_VERSION||job.contract.rollVersion!==CORE_ROLL_VERSION)return fail('invalid_accepted_contract');
+ if(coreDigest(job)!==row.job_digest||job.accountId!==p.accountId||job.characterId!==p.characterId||job.requestId!==requestId||job.contract.version!==CORE_ASSEMBLY_VERSION||(job.contract.rollVersion!==CORE_ROLL_VERSION&&job.contract.rollVersion!==SIMPLIFIED_CORE_ROLL_VERSION))return fail('invalid_accepted_contract');
  return {row,job};
 }
 export async function reserveSaveAssemblyQA(db:StarterSqlDatabase,catalogue:CoreCatalogue,p:StarterPrincipal,request:{recipeId:string;requestId:string;expectedRevision:number},now:number,key:string,queueManaged=false){
@@ -45,7 +45,7 @@ export async function reserveSaveAssemblyQA(db:StarterSqlDatabase,catalogue:Core
   const v=await readSaveTrainingSnapshot(sql,p);if(v.revision!==request.expectedRevision)return fail('stale_revision');
   if((await sql.query("select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null union all select 1 from eq2_save_qa.gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)return fail('active_activity');
   const contract=catalogue.lookup(request.recipeId);if(!contract)return fail('unknown_recipe');
-  const t=contract.terms;if(t.recipeId!==request.recipeId||contract.version!==CORE_ASSEMBLY_VERSION||contract.rollVersion!==CORE_ROLL_VERSION)return fail('invalid_contract');
+  const t=contract.terms;if(t.recipeId!==request.recipeId||contract.version!==CORE_ASSEMBLY_VERSION||(contract.rollVersion!==CORE_ROLL_VERSION&&contract.rollVersion!==SIMPLIFIED_CORE_ROLL_VERSION))return fail('invalid_contract');
   if(professionLevelFromXpV2(t.profession==='smithing'?v.smithingXp:v.tailoringXp)<t.professionLevel)return fail('profession_level');
   if(t.blueprintId&&!await hasLearnedSaveBlueprintQA(sql,p.accountId,t.blueprintId))return fail('blueprint_not_owned');
   if(v.gold<t.gold)return fail('insufficient_gold');

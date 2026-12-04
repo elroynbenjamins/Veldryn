@@ -118,3 +118,18 @@ assert.equal(retries.get('accountA/guildA/charA',{...stale,attemptsUsed:1},live)
 retries.confirm('accountA/guildA/charA',stale.id,next);
 assert.equal(retries.get('accountA/guildA/charA',{...stale,attemptsUsed:1},live)!==next,true);
 console.log('PASS raid receipt validation, monotonic settlement, retry scope and stale ACK recovery');
+
+// Regression: production Frostfall raid reached its personal cap with 3 attempts unused.
+const cappedEvent={...frostRow,characterLevel:54,rosterSize:13,maxHp:668572,damage:321807,personalDamage:187201,attemptsUsed:6};
+assert.equal(guildPveView(cappedEvent,frostNow).eventDamageCap,187201);
+assert.equal(guildPveView(cappedEvent,frostNow).attemptsRemaining,3);
+assert.equal(guildPveView(cappedEvent,frostNow).damageCapReached,true);
+assert.equal(guildPveView(cappedEvent,frostNow).canContribute,false);
+assert.equal(guildPveView(cappedEvent,frostNow).milestones[0].ready,true);
+assert.equal(guildPveView({...cappedEvent,personalDamage:187200},frostNow).canContribute,true);
+for(const [rosterSize,cap] of [[1,1000],[2,600],[3,450],[4,280],[13,280]]){
+ const small={...cappedEvent,maxHp:1000,rosterSize,personalDamage:cap};
+ assert.equal(guildPveView(small,frostNow).eventDamageCap,cap);
+ assert.equal(guildPveView(small,frostNow).canContribute,false);
+ assert.equal(guildPveView({...small,personalDamage:cap-1},frostNow).canContribute,true);
+}

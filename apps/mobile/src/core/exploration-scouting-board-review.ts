@@ -36,3 +36,27 @@ export function scoutingBoardReview(state:ScoutState,authority:ScoutAuthority,re
  return {specialMissions,landmarks,landmarkMilestones:specialScoutingMilestones(state.accountId,landmarkEvidence,claimedCollectionIds),elites,collection,released:SCOUT_BOARD_RELEASED,level:state.explorationLevel,xp:state.explorationXp,gatheringBonus:explorationGatheringSpeedBonus(state.explorationLevel),speedBonus:explorationScoutingSpeedMultiplier(state.explorationLevel)-1,camp,routes,missions,active:[...active,...campActive]};
 }
 export type ScoutingBoardReview=ReturnType<typeof scoutingBoardReview>;
+
+/** Tutorial navigation only. An unavailable target must never produce a dispatch or claim command. */
+export const SCOUT_BOARD_TABS=['Routes','Missions','Reports','Collection'] as const;
+export type ScoutBoardTab=typeof SCOUT_BOARD_TABS[number];
+export function scoutingBoardTutorialTarget(board:ScoutingBoardReview,guide:{beacon:string;routeId?:string}):{tab:ScoutBoardTab;routeId?:string}|undefined{
+ switch(guide.beacon){
+ case 'scouting-overview':case 'scouting-team':return {tab:'Routes'};
+ case 'scouting-dispatch':case 'scouting-practice':case 'scouting-survey':{
+  const route=board.routes.find(r=>r.id===guide.routeId);
+  if(!route||board.camp.xpSlotBusy)return;
+  if(guide.beacon==='scouting-dispatch'&&route.discovery!=='available')return;
+  if(guide.beacon==='scouting-practice'&&route.practice!=='available')return;
+  if(guide.beacon==='scouting-survey'&&(!route.discovered||route.requiredLevel>board.level))return;
+  return {tab:'Routes',routeId:route.id};
+ }
+ case 'scouting-active':case 'scouting-claim':
+  if(!board.active.some(a=>a.kind==='training'&&!a.otherCharacter&&(guide.beacon==='scouting-active'||a.claimable)))return;
+  return {tab:'Reports'};
+ case 'scouting-collection':
+  if(!board.elites.some(e=>e.name!==null))return;
+  return {tab:'Collection'};
+ default:return;
+ }
+}

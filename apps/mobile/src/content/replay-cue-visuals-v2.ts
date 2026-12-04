@@ -1,0 +1,41 @@
+/** Visual-only outcome and activation cues. No inferred proc outcome. */
+import type {ClassId} from '../core/types';
+import {resolveServerVisualIdentityV2} from './server-skill-visual-identity-v2';
+import {CLASS_EFFECT_COLORS_V2,type SkillEffectShapeV2} from './skill-effects-v2';
+import type {ReplayCueV2,ReplayCueKindV2} from './combat-replay-cues-v2';
+export const REACTIVE_VISUAL_NAMES_V2={"IRONWARDEN":["Steady Guard","Last Bastion","Stand Together","Vengeful Rhythm"],"BASTION":["Immovability","Last Refuge","Seismic Guard","Unbroken Line"],"DREADGUARD":["Pain Dividend","Scar Pact","Oppressive Gaze","Predator","Unbroken Will"],"WAYFINDER":["Relentless Arrows","Trail Sense","Second Wind"],"RAVAGER":["Adrenaline","Relentless","Unchained","Kill Sustain"],"HEXWEAVER":["Thread Focus","Void Memory","Calm Mind"],"KNIFE_DANCER":["Endless Dance","Critical Tempo","Countercraft","Exit Wound"],"DAWNKEEPER":["Last Light","Grace"],"STONECALLER":["Echo Flow","Harmonic Circle"]} as const;
+const slug=(name:string)=>name.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+const outcome:Record<ReplayCueKindV2,{glyph:string;color:string;durationMs:number;shape:SkillEffectShapeV2}>={
+ hit:{glyph:'✦',color:'#F4D6A3',durationMs:260,shape:'impact'},
+ critical:{glyph:'✷',color:'#FFD36A',durationMs:380,shape:'burst'},
+ miss:{glyph:'—',color:'#AAB7CA',durationMs:240,shape:'mark'},
+ heal:{glyph:'+',color:'#94E6B1',durationMs:380,shape:'heal'},
+ shield:{glyph:'⬡',color:'#8AC7FF',durationMs:380,shape:'shield'},
+ periodic_damage:{glyph:'·',color:'#F07891',durationMs:200,shape:'impact'},
+ periodic_heal:{glyph:'+',color:'#94E6B1',durationMs:200,shape:'heal'},
+ passive:{glyph:'◇',color:'#D1B4F7',durationMs:300,shape:'rune'},
+ capstone:{glyph:'✧',color:'#FFE29A',durationMs:480,shape:'rune'}
+};
+export function replayCueVisualV2(cue:ReplayCueV2,classId?:ClassId){
+ const base=outcome[cue.kind];if(!base)return undefined;
+ const identity=classId&&cue.abilityId?resolveServerVisualIdentityV2(classId,cue.abilityId):undefined;
+ if(cue.kind==='passive'){
+  if(!classId||!cue.abilityId)return undefined;
+  const names:readonly string[]=REACTIVE_VISUAL_NAMES_V2[classId]??[];
+  const name=names.find(n=>cue.abilityId==='V2_PASSIVE:'+n||cue.abilityId==='v2:passive:'+slug(classId)+':'+slug(n));
+  if(!name)return undefined;
+  return {...base,color:CLASS_EFFECT_COLORS_V2[classId],label:name,targetId:cue.actorId};
+ }
+ if(cue.kind==='capstone'){
+  if(identity?.kind!=='capstone')return undefined;
+  return {...base,color:identity.visual?.color??base.color,label:identity.name,targetId:cue.actorId};
+ }
+ // Confirmed outcome governs the effect; a compound skill's name never
+ // overrides a miss, heal or shield. Skill identity supplies class tint only
+ // for direct landed damage.
+ const skill=identity?.kind==='skill'?identity:undefined;
+ const landed=cue.kind==='hit'||cue.kind==='critical';
+ return {...base,color:landed&&skill?.visual?skill.visual.color:base.color,
+  shape:landed&&skill?.visual&&['impact','slash','burst','quake','arrow','volley','bolt','chain','flurry'].includes(skill.visual.shape)?skill.visual.shape:base.shape,
+  label:skill?.name??cue.kind,targetId:cue.targetId};
+}

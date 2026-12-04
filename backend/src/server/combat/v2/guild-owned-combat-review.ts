@@ -8,6 +8,7 @@ import type {CombatInput,CombatResult} from '../types';
 import {simulateCombat} from '../engine-v2-review';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {issueEquipmentV2TraitAuthority,type VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
+import {visualFrameDigestV2,type VisualStateFrameReviewV2} from './visual-state-frames-review';
 import {projectGroupVisualReviewV2} from './group-visual-replay-review';
 import {CLASS_NAMES_V2} from './skill-catalog';
 import type {ClassIdV2} from './build-contract';
@@ -58,15 +59,16 @@ export function reviewGuildOwnedCombatV2(input:{witness:GuildOwnedRosterWitnessV
  }
  if(seenActors.has(combat.enemies[0].id)||!seenCharacters.has(focusCharacterId)||w.combatDigest!==enemyV2SnapshotDigest(combat))fail('scope_mismatch');
  const frozenDigest=enemyV2SnapshotDigest({witness:w,sources});
- const execute=()=>{
+ const execute=(frames:VisualStateFrameReviewV2[])=>{
   const authority=issueEquipmentV2TraitAuthority(combat,sources,(verified,inputDigest)=>
    inputDigest===w.combatDigest&&port.verifyFrozen(w,verified,enemyV2SnapshotDigest({witness:w,sources:verified}))===true);
   if(enemyV2SnapshotDigest({witness:w,sources})!==frozenDigest||enemyV2SnapshotDigest(combat)!==w.combatDigest)fail('frozen_source_modified');
-  const result=simulateCombat(combat,undefined,authority);
+  const result=simulateCombat(combat,undefined,authority,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,frames);
   if(enemyV2SnapshotDigest({witness:w,sources})!==frozenDigest||enemyV2SnapshotDigest(combat)!==w.combatDigest)fail('frozen_source_modified');
   return result;
  };
- const first=execute(),second=execute();
- if(resultDigest(first)!==resultDigest(second))fail('replay_diverged');
- return projectGroupVisualReviewV2(combat,first,w.roster.findIndex(m=>m.characterId===focusCharacterId),'guild_owned',true);
+ const firstFrames:VisualStateFrameReviewV2[]=[],secondFrames:VisualStateFrameReviewV2[]=[];
+ const first=execute(firstFrames),second=execute(secondFrames);
+ if(resultDigest(first)!==resultDigest(second)||visualFrameDigestV2(firstFrames)!==visualFrameDigestV2(secondFrames))fail('replay_diverged');
+ return projectGroupVisualReviewV2(combat,first,w.roster.findIndex(m=>m.characterId===focusCharacterId),'guild_owned',true,firstFrames);
 }

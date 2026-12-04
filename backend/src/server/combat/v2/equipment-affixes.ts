@@ -374,20 +374,30 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
   !Number.isSafeInteger(principal.level)||principal.level<1||principal.level>60||!selected.length||selected.length>10||
   actor.tags?.includes(SIMPLIFIED_STAT_TAG_V2))throw Error('simplified_core_qa_scope');
  const simplifiedSources:{instanceId:string;id:SimplifiedCoreAffixId;value:number;unit:'relative_percent'|'percentage_points'}[]=[];
+ const fixedSources:AppliedEquipmentAffixV2[]=[];
  const rows:TrustedEquipmentItemAffixesV2[]=selected.map(s=>{
   const r=readVerified(s.candidateId);
   if(!r||r.candidateId!==s.candidateId||r.accountId!==principal.accountId||r.characterId!==principal.characterId||
    r.equippedSlot!==s.slot||r.mayMint!==false||r.mayEquip!==false)throw Error('simplified_core_qa_custody');
   const c=lookup(r.roll.recipeId);
-  // Current pinned catalogue is a base identity reference only. Fixed innates
-  // and set effects require explicit source reauthoring before this path.
-  if(!c||c.version!=='eq2-core-assembly-candidate-v1'||c.rollVersion!=='eq2-core-roll-candidate-v1'||
-   c.identity.pieceId!==r.roll.pieceId||c.template.template.slot!==s.slot||c.template.innate.length||
-   c.terms.blueprintRequired||
+  // Require the new versioned authored template, never a V1 template alias.
+  if(!c||c.version!=='eq2-core-assembly-candidate-v1'||c.rollVersion!=='eq2-core-roll-candidate-v2'||
+   c.identity.pieceId!==r.roll.pieceId||c.template.template.slot!==s.slot||
    (c.template.template.role!=='all'&&c.template.template.role!==actor.role)||
    (c.template.template.classRestriction&&c.template.template.classRestriction!==principal.classId)||
    principal.level<c.terms.wearLevelCandidate||
    !simplifiedCoreRollCandidateConsistent(r.roll,c.identity))throw Error('simplified_core_qa_contract');
+  const fixedIds=new Set<string>();
+  for(const a of c.template.innate){
+   if(!c.terms.blueprintRequired||!c.terms.blueprintId||a.scaleWithRarityOrQuality!==false||!finite(a.value)||a.value<=0||a.value>100||
+    !Array.isArray(a.blockers)||a.blockers.length||fixedIds.has(a.stat))throw Error('simplified_core_qa_innate_blocked');
+   const id=(a.stat==='speed_pp'?'haste_pp':a.stat==='ability_power_pct'?'ability_damage_pct':a.stat) as EquipmentAffixIdV2;
+   const def=EQUIPMENT_AFFIXES_V2[id];
+   if(!def||def.unit!==a.unit||def.runtime!=='supported'||!def.slots.includes(s.slot)||
+    ['tenacity_pp','hex_potency_pct','shield_strength_pct','evasion_pp','forge_healing_power_pct','class_healing_pct'].includes(id))
+    throw Error('simplified_core_qa_innate_blocked');
+   fixedIds.add(a.stat);fixedSources.push({instanceId:r.candidateId,id,value:percent(a.value/100),unit:def.unit});
+  }
   const affixes=r.roll.affixes.map(a=>{
    const id=simplifiedInternalAffixId(a.id),def=EQUIPMENT_AFFIXES_V2[id];
    if(!def||def.unit!==a.unit||def.runtime!=='supported')throw Error('simplified_core_qa_affix');
@@ -398,9 +408,9 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
  });
  // Keep the existing rarity, slot, cap and duplicate-copy validators.
  // Each new roll occupies one roll slot, not two projected engine channels.
- const compiled=compileAffixesWithSourcePolicy(actor,rows,policy,true,true);
- const sum=(id:SimplifiedCoreAffixId)=>simplifiedSources.filter(a=>a.id===id).reduce((n,a)=>n+a.value,0);
- const rawSpeed=percent(sum('speed_pp')),speed=simplifiedSpeedProjectionQA(rawSpeed),abilityPower=percent(sum('ability_power_pct'));
+ const compiled=compileAffixesWithSourcePolicy(actor,rows,policy,true,true,fixedSources);
+ const sum=(id:EquipmentAffixIdV2)=>compiled.sources.filter(a=>a.id===id).reduce((n,a)=>n+a.value,0);
+ const rawSpeed=percent(sum('haste_pp')),speed=simplifiedSpeedProjectionQA(rawSpeed),abilityPower=percent(sum('ability_damage_pct'));
  const effects=compiled.actor.combatV2!.equipmentEffects!;
  const cap=(key:'evasionPp'|'forgeHealingPowerPct',value:number)=>{
   if(value===0)return;

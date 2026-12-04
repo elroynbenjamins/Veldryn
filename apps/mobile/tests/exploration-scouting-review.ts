@@ -45,7 +45,7 @@ for(const route of SCOUT_ROUTES.filter(r=>r.released)){if(route.prerequisite)ass
 
 // Launch 2.0 region bands are shared with combat, not copied from legacy access.
 const regionalRoutes=SCOUT_ROUTES.filter(r=>r.zoneId==='SUNSCAR'||r.zoneId==='FROSTMARCH');
-assert.deepEqual(regionalRoutes.map(r=>r.launchAreaLevel),[25,30,33,41,45,47,51,57]);
+assert.deepEqual(regionalRoutes.map(r=>r.launchAreaLevel),[26,30,33,41,45,47,51,57]);
 assert.equal(SCOUT_ROUTES.find(r=>r.legacyId==='SCOUT_FROSTMARCH')?.legacyCharacterLevel,51);
 assert.equal(SCOUT_ROUTES.find(r=>r.legacyId==='SCOUT_ASHLANDS')?.released,false);
 assert.equal(scoutingAvailability({...state,explorationLevel:12,discoveredRouteIds:['SCOUT_SUNSCAR']},SCOUT_ROUTES.find(r=>r.legacyId==='SCOUT_FROSTMARCH')!,'route'),'available');

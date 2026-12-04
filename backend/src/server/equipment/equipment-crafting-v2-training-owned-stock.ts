@@ -114,11 +114,20 @@ export function inspectOwnedTrainingTools(row:Row,proof:Proof){
    result.push(Object.freeze({skill,tier,itemId,copyId,sourceRoll:JSON.parse(JSON.stringify(copy)) as Record<string,unknown>}));
   }
  }
- for(const tiers of Object.values(pointers))for(const id of Object.values(obj(tiers)))
+ const usedPointers=new Set<string>();
+ for(const tiers of Object.values(pointers))for(const id of Object.values(obj(tiers))){
   if(!identifier(id)||!seen.has(id))return fail('orphan_tool_pointer');
+  if(usedPointers.has(id))return fail('tool_custody');
+  usedPointers.add(id);
+ }
  const old=obj(character.equippedToolIds??{});
+ const hasTieredMapping=character.equippedToolIdsByTier!==undefined;
  for(const [skill,itemId] of Object.entries(old)){
-  if(!result.some(r=>r.skill===skill&&r.itemId===itemId))return fail('legacy_tool_mapping_required');
+  if(!identifier(itemId)||!['mining','woodcutting','fishing','herbalism'].includes(skill))return fail('invalid_tool_slot');
+  if(!result.some(r=>r.skill===skill&&r.itemId===itemId)){
+   if(hasTieredMapping)return fail('legacy_tool_mapping_required');
+   result.push(Object.freeze({skill,tier:1,itemId,copyId:null,sourceRoll:null}));
+  }
  }
  return Object.freeze({accountId:proof.accountId,characterId:proof.characterId,expectedRevision:proof.revision,
   tools:Object.freeze(result),conversionRequired:result.length>0,authorizesBonus:false as const});

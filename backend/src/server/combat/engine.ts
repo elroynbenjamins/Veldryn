@@ -587,8 +587,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       if(outcome){
         const bonus=Math.min(source.hp,outcome.amount);
         if(bonus>0){source.hp-=bonus;source.damageTaken+=bonus;target.damageDone+=bonus;
-          events.push({atMs:now,type:'equipment_trait_trigger',actorId:target.definition.id,
-            targetId:source.definition.id,abilityId:'V2_EQUIPMENT_TRAIT:'+outcome.traitId,
+          events.push({atMs:now,type:outcome.traitId==='passive_retaliation'?'passive_trigger':'equipment_trait_trigger',actorId:target.definition.id,
+            targetId:source.definition.id,abilityId:outcome.traitId==='passive_retaliation'?'V2_PASSIVE:RETALIATION':'V2_EQUIPMENT_TRAIT:'+outcome.traitId,
             amount:Math.round(bonus*100)/100,detail:'retaliation_no_recursive_trigger'});
           if(source.hp<=0&&source.alive){source.alive=false;
             events.push({atMs:now,type:'death',targetId:source.definition.id,

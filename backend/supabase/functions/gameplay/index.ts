@@ -47628,10 +47628,10 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           target2.damageDone += bonus;
           events.push({
             atMs: now,
-            type: "equipment_trait_trigger",
+            type: outcome.traitId === "passive_retaliation" ? "passive_trigger" : "equipment_trait_trigger",
             actorId: target2.definition.id,
             targetId: source.definition.id,
-            abilityId: "V2_EQUIPMENT_TRAIT:" + outcome.traitId,
+            abilityId: outcome.traitId === "passive_retaliation" ? "V2_PASSIVE:RETALIATION" : "V2_EQUIPMENT_TRAIT:" + outcome.traitId,
             amount: Math.round(bonus * 100) / 100,
             detail: "retaliation_no_recursive_trigger"
           });

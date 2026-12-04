@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {levelFromXp} from '../src/core/progression';
 import {reserveScout,scoutClaimPreview,SCOUT_ROUTES,type ScoutAuthority,type ScoutState,type ScoutReceipt} from '../src/core/exploration-scouting-review';
-import {firstSessionScoutingReview,scoutingGuide,scoutingContextualGuide,scoutingStoryRecovery,normalizeScoutingGuideAcknowledgements,SCOUT_TUTORIAL_RELEASED,SCOUTING_COMPANION_TOUR} from '../src/core/exploration-scouting-tutorial-review';
+import {firstSessionScoutingReview,scoutingGuide,scoutingContextualGuide,scoutingStoryRecovery,scoutingStarterChoiceReview,normalizeScoutingGuideAcknowledgements,SCOUT_TUTORIAL_RELEASED,SCOUTING_COMPANION_TOUR} from '../src/core/exploration-scouting-tutorial-review';
 import {firstSessionTutorialStep,type FirstSessionTutorialHost} from '../src/core/first-session-tutorial';
 import {tutorialActionV2} from '../src/core/contextual-guidance-v2';
 const authority:ScoutAuthority={owned:{},legacyAssignments:[],equipped:new Set(),trialLocked:new Set(),unavailable:new Set()};
@@ -113,3 +113,26 @@ assert.equal(scoutingStoryRecovery({...recovery,snapshot:discoveredSnapshot,host
 assert.equal(scoutingStoryRecovery({...recovery,host:{...host,quests:host.quests.filter(q=>q.questId!=='QST_002')}}).status,'not_applicable');
 assert.equal(host.quests.find(q=>q.questId==='QST_003')?.status,'active');
 console.log('PASS snapshot-based Scouting tutorial restart recovery and authoritative story boundaries');
+
+// All three starter roles are equally eligible for basic discovery and surveys;
+// the only companion can remain equipped while the free guide runs the story.
+const noStarter={unlockedCombatCompanionIds:[] as string[]};
+assert.equal(scoutingStarterChoiceReview(host,noStarter),'early_choice_candidate');
+assert.equal(scoutingStarterChoiceReview({...host,quests:host.quests.filter(q=>q.questId!=='QST_002')},noStarter),'locked');
+assert.equal(scoutingStarterChoiceReview(host,undefined),'unverified');
+assert.equal(scoutingStarterChoiceReview({...host,quests:[...host.quests,{questId:'QST_005',status:'claimed',progress:1}]},noStarter),'legacy_eligible');
+for(const id of ['UNIT_001','UNIT_002','UNIT_003']){
+ assert.equal(scoutingStarterChoiceReview(host,{...noStarter,starterCombatCompanionId:id}),'already_owned');
+ assert.equal(scoutingStarterChoiceReview(host,{unlockedCombatCompanionIds:[id]}),'already_owned');
+ const solo:ScoutAuthority={...authority,owned:{[id]:{...owned.UNIT_001,companionId:id}}};
+ const dispatchInput={state:initial,authority:solo,receipts:[],routeId:'scout2:SCOUT_GREENFIELDS',kind:'route' as const,companionIds:[id],requestId:'solo_'+id,now};
+ const discovery=reserveScout(dispatchInput);
+ assert.equal(discovery.loanedGuide,false);assert.deepEqual(discovery.companionIds,[id]);
+ const surveyInput={...dispatchInput,state:mapped,kind:'survey' as const,requestId:'survey_'+id,trainingMinutes:5 as const};
+ assert.equal(reserveScout(surveyInput).companionIds.length,1);
+ assert.throws(()=>reserveScout({...surveyInput,companionIds:[]}),/companion_required/);
+ const equipped={...solo,equipped:new Set([id])};
+ assert.throws(()=>reserveScout({...dispatchInput,authority:equipped}),/companion_unavailable/);
+ assert.equal(reserveScout({...dispatchInput,authority:equipped,companionIds:[]}).loanedGuide,true);
+}
+console.log('PASS candidate early starter choice and one-companion role-neutral scouting');

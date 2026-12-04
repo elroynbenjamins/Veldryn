@@ -1,11 +1,16 @@
-import {COMPANION_PROVING_GROUNDS,companionServerDefinition} from './content';
+import {COMPANION_PROVING_GROUNDS,COMPANION_PROVING_GROUNDS_2,companionServerDefinition} from './content';
 import type {CompanionRarity} from './policy';
 import {companionTrialWeekKey} from './trial-season';
 import type {CompanionProvingGroundChallengeDefinition,CompanionProvingGroundEvent,CompanionProvingGroundState,OwnedCompanionSnapshot} from './domain';
 
 const RARITY_ORDER:Record<CompanionRarity,number>={standard:0,rare:1,elite:2,prestige:3};
 export const COMPANION_PROVING_GROUND_WEEKLY_COUNT=3;
-export function activeCompanionProvingGroundChallenges(serverNowMs:number){const weekKey=companionTrialWeekKey(serverNowMs),hash=[...weekKey].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,17),start=hash%COMPANION_PROVING_GROUNDS.length,definitions:Array<CompanionProvingGroundChallengeDefinition>=[];for(let i=0;i<Math.min(COMPANION_PROVING_GROUND_WEEKLY_COUNT,COMPANION_PROVING_GROUNDS.length);i++)definitions.push(COMPANION_PROVING_GROUNDS[(start+i)%COMPANION_PROVING_GROUNDS.length]);return {weekKey,definitions};}
+export function companionProvingGroundRotation(weekKey:string,legacy=false){
+ const pool=legacy?COMPANION_PROVING_GROUNDS:COMPANION_PROVING_GROUNDS_2,hash=[...weekKey].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,17),start=hash%pool.length,definitions:CompanionProvingGroundChallengeDefinition[]=[];
+ for(let i=0;i<Math.min(COMPANION_PROVING_GROUND_WEEKLY_COUNT,pool.length);i++)definitions.push(pool[(start+i)%pool.length]);
+ return definitions;
+}
+export function activeCompanionProvingGroundChallenges(serverNowMs:number){const weekKey=companionTrialWeekKey(serverNowMs);return {weekKey,definitions:companionProvingGroundRotation(weekKey)};}
 export function newCompanionProvingGroundState(serverNowMs:number):CompanionProvingGroundState{return {weekKey:companionTrialWeekKey(serverNowMs),progress:{},completedIds:[],claimedIds:[]};}
 export function rolloverCompanionProvingGroundState(state:CompanionProvingGroundState|undefined,serverNowMs:number){const weekKey=companionTrialWeekKey(serverNowMs);return !state||state.weekKey!==weekKey?{state:newCompanionProvingGroundState(serverNowMs),rolled:true}:{state,rolled:false};}
 function eventMembers(event:CompanionProvingGroundEvent,owned:Record<string,OwnedCompanionSnapshot>){return event.companionIds.map(id=>({def:companionServerDefinition(id),progress:owned[id]})).filter((x):x is {def:NonNullable<ReturnType<typeof companionServerDefinition>>;progress:OwnedCompanionSnapshot}=>!!x.def&&!!x.progress);}

@@ -15,8 +15,8 @@ type CueVisual=NonNullable<ReturnType<typeof replayCueVisualV2>>;
 export type ReplayVisualActorV2=CombatPortraitActorV2;
 /** Read-only decoration. Caller owns authentication, immutable replay revision,
  * event stream and cursor. Only mounted in explicitly synthetic QA today. */
-export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality='standard',anchors,focusActorId,onActorPress,actorStates,bossWarning,showBossWarning=false,reduceMotionSetting=false}:{
- encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;actorStates?:readonly CombatCardStateV2[];bossWarning?:BossWarningState;showBossWarning?:boolean;reduceMotionSetting?:boolean;
+export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality='standard',anchors,focusActorId,onActorPress,actorStates,bossWarning,showBossWarning=false,reduceMotionSetting=false,companionAssist}:{
+ encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;actorStates?:readonly CombatCardStateV2[];bossWarning?:BossWarningState;showBossWarning?:boolean;reduceMotionSetting?:boolean;companionAssist?:{encounterId:string;revision:string;atMs:number;actorId:string;companionId:string};
 }){
  const [active,setActive]=useState(AppState.currentState==='active'),[systemReduced,setReduced]=useState(true);
  const reduced=reduceMotionSetting||systemReduced;
@@ -36,7 +36,7 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
   return()=>{mounted=false;motion.remove();app.remove();stop();};
  },[progress]);
  useEffect(()=>{
-  const key=JSON.stringify([encounterId,revision,quality,focusActorId,actors.map(a=>[a.id,a.classId])]);
+  const key=JSON.stringify([encounterId,revision,quality,reduced,focusActorId,actors.map(a=>[a.id,a.classId])]);
   if(scope.current!==key){scope.current=key;previous.current=undefined;stop();setVisuals([]);}
   const prior=previous.current;
   const next=projectReplayCuesV2({encounterId,actorIds:actors.map(a=>a.id),events,serverCursorMs,foreground:active&&quality!=='off',focusActorId,maxCues:quality==='minimal'?1:4,previous:prior});
@@ -66,7 +66,7 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
  {showBossWarning?<CombatBossWarningV2 warning={warning}/>:null}
  {anchors?<View style={[s.stage,{height:stageHeight}]} onLayout={e=>setStageWidth(e.nativeEvent.layout.width)}>
   <View pointerEvents="none" style={[s.midline,{top:middle}]}/>
-  {stageWidth>0?anchors.map(a=>{const actor=actors.find(v=>v.id===a.id),feedback=feedbackByActor.get(a.id),actorWidth=cardWidth(a);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:stageHeight*a.y-PARTY_CARD_HEIGHT_V2/2}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} focused={a.id===focusActorId} width={actorWidth} feedback={feedback?{...feedback,opacity:feedbackOpacity,lift:feedbackLift}:undefined} state={projectCombatCardStateV2(actorStates?.find(v=>v.actorId===a.id),{encounterId,revision,actorId:a.id,serverCursorMs})} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}
+  {stageWidth>0?anchors.map(a=>{const actor=actors.find(v=>v.id===a.id),feedback=feedbackByActor.get(a.id),actorWidth=cardWidth(a);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:stageHeight*a.y-PARTY_CARD_HEIGHT_V2/2}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} focused={a.id===focusActorId} width={actorWidth} companionAssistId={companionAssist?.encounterId===encounterId&&companionAssist.revision===revision&&companionAssist.atMs===serverCursorMs&&companionAssist.actorId===a.id&&a.y>.5?companionAssist.companionId:undefined} feedback={feedback?{...feedback,opacity:feedbackOpacity,lift:feedbackLift}:undefined} state={projectCombatCardStateV2(actorStates?.find(v=>v.actorId===a.id),{encounterId,revision,actorId:a.id,serverCursorMs})} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}
   <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
   {stageWidth>0?visuals.map((v,i)=>{const anchor=replayVisualAnchorV2(v,anchors);if(!anchor)return null;
    const sourcePoint=partyVisualPortraitPointV2(anchor.source,stageWidth,stageHeight,cardWidth(anchor.source)),targetPoint=partyVisualPortraitPointV2(anchor.target,stageWidth,stageHeight,cardWidth(anchor.target));

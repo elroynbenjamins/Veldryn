@@ -21,6 +21,7 @@ import {CLASS_RESOURCE_REFERENCE_V2,COMBAT_TRAIT_REFERENCE_V2,BOSS_CAST_REFERENC
 import {BOSS_V2_PRESENTATION_IDS} from '../content/boss-v2-replay-preview';
 import {bossV2LocalizedCast} from '../content/boss-v2-preview-locales';
 type Tab='encounter'|'traits'|'bosses';
+const QA_EFFECT_ANCHORS=[{id:'qa-player',x:.23,y:.5},{id:'qa-enemy',x:.77,y:.5}] as const;
 const statusSamples:Readonly<Record<StatusVisualIdV2,string>>={burn:'Burning',poison:'Poison',frost:'Frost',bleed:'Bleeding',barrier:'Barrier',healing:'Healing',ward:'Elemental Ward',stun:'Stun',hex:'Hex',haste:'Haste',cleanse:'Cleanse'};
 const names:Record<string,string>={IRONWARDEN:'Ironwarden',BASTION:'Bastion',DREADGUARD:'Dreadguard',WAYFINDER:'Wayfinder',RAVAGER:'Ravager',HEXWEAVER:'Hexweaver',KNIFE_DANCER:'Knife Dancer',DAWNKEEPER:'Dawnkeeper',STONECALLER:'Stonecaller'};
 const bosses:Record<string,string>={BOSS_EXP_ROOT:'Rootbound Heart',BOSS_EXP_BELL:'Bell-Warden',BOSS_EXP_SOLAR:'The Buried Heliarch',BOSS_EXP_SPHINX:'The Veiled Sphinx',BOSS_EXP_BELLBEAST:'The Bellbeast of Shiverlake',BOSS_EXP_CANTOR:'The Frozen Cantor'};
@@ -72,7 +73,7 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
     </View>
     <CombatCastSlotV2 active={f.cast} title={f.cast?'Example incoming cast':'No incoming cast'} timing={f.cast?'Interruptible · fixture':'Waiting for enemy action'} detail={f.cast?'Interrupt if available. Otherwise guard and recover.':'No cast warning in this frame.'} fallback="Illustrative warning · no live cast timer or action."/>
     <Text style={[typography.caption,{color:C.muted}]}>Recorded-outcome cue fixture · advance adjacent frames to preview</Text>
-    <CombatReplayCueLayerV2 encounterId="qa-fixture" revision={resource.id} actors={cueActors} events={cueEvents} serverCursorMs={frame*1000} quality={cueQuality}/>
+    <CombatReplayCueLayerV2 encounterId="qa-fixture" revision={resource.id} actors={cueActors} anchors={QA_EFFECT_ANCHORS} events={cueEvents} serverCursorMs={frame*1000} quality={cueQuality}/>
     <View style={s.wrap}>{(['off','minimal','standard','enhanced'] as const).map(q=>chip('Effects '+q,cueQuality===q,()=>setCueQuality(q)))}</View>
     <Text style={[typography.caption,{color:C.muted}]}>QA frames (not live combat)</Text><View style={s.wrap}>{frames.map((x,i)=>chip(x.label,frame===i,()=>setFrame(i)))}</View>
    </SectionV2>

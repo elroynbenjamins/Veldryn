@@ -2,18 +2,41 @@
  * The tutorial is a projection of authoritative evidence, not a progression command. */
 import {firstSessionTutorialStep,type FirstSessionTutorialHost,type FirstSessionTutorialStep} from './first-session-tutorial';
 import {COMPANION_TOUR_STEPS} from './companion-tutorial';
-import {SCOUT_ROUTES,scoutingAvailability,scoutingPrerequisiteMet,type ScoutState,type ScoutReceipt} from './exploration-scouting-review';
+import {SCOUT_ROUTES,scoutingAvailability,scoutingPrerequisiteMet,scoutingReservedCompanionIds,type ScoutState,type ScoutReceipt,type ScoutAuthority} from './exploration-scouting-review';
+
+import {companionServerDefinition} from '../../../../backend/src/server/companions/content';
+import {SCOUTING_ELITES,scoutingEliteAccessReview,type EliteDiscoveryEvidence,type EliteCharacterAccess} from '../../../../backend/src/server/exploration/scouting-elite-review';
 
 export const SCOUT_TUTORIAL_RELEASED=false as const;
 export const SCOUT_TUTORIAL_VERSION=2;
-export const SCOUT_GUIDE_IDS=['scouting2_intro','scouting2_dispatch','scouting2_wait','scouting2_claim','scouting2_practice','scouting2_next','scouting2_owned','scouting2_returning'] as const;
+export const SCOUT_GUIDE_IDS=['scouting2_intro','scouting2_dispatch','scouting2_wait','scouting2_claim','scouting2_practice','scouting2_next','scouting2_owned','scouting2_returning','scouting2_survey','scouting2_elite_discovered'] as const;
 export type ScoutGuideId=typeof SCOUT_GUIDE_IDS[number];
 export type ScoutGuideStep={id:ScoutGuideId;title:string;body:string;hint:string;actionLabel:string;destination:'World';beacon:string;routeId?:string};
 const step=(id:ScoutGuideId,title:string,body:string,hint:string,actionLabel:string,beacon:string,routeId?:string):ScoutGuideStep=>({id,title,body,hint,actionLabel,destination:'World',beacon,routeId});
 export function normalizeScoutingGuideAcknowledgements(value:unknown):ScoutGuideId[]{
  return Array.isArray(value)?[...new Set(value.filter((id):id is ScoutGuideId=>typeof id==='string'&&(SCOUT_GUIDE_IDS as readonly string[]).includes(id)))]:[];
 }
-export function scoutingGuide(input:{state:ScoutState;receipts:readonly ScoutReceipt[];now:number;ownedCompanionCount:number;acknowledged?:readonly ScoutGuideId[];returningPlayer?:boolean}):ScoutGuideStep|undefined{
+/** Optional contextual learning only after the starter story is settled.
+ * Trusted review caller supplies current account custody and settled survey evidence.
+ * This never dispatches, claims, unlocks combat or exposes an undiscovered elite. */
+export type ScoutContextualEvidence={starterStoryClaimed:boolean;authority:ScoutAuthority;eliteEvidence?:readonly EliteDiscoveryEvidence[];eliteAccess?:EliteCharacterAccess};
+export function scoutingContextualGuide(input:{state:ScoutState;receipts:readonly ScoutReceipt[];acknowledged?:readonly ScoutGuideId[];context:ScoutContextualEvidence}):ScoutGuideStep|undefined{
+ const {state,receipts,context}=input,seen=new Set(input.acknowledged??[]);
+ if(!state.accountId||!state.characterId||!context.starterStoryClaimed)return;
+ if(receipts.some(r=>r.accountId===state.accountId&&r.status==='active')||(context.authority.campAssignments??[]).some(a=>a.accountId===state.accountId&&a.status==='active'&&a.explorationXp>0))return;
+ if(!seen.has('scouting2_elite_discovered')){
+  const discovered=SCOUTING_ELITES.some(e=>{const status=scoutingEliteAccessReview(e.id,state.accountId,state.characterId,context.eliteEvidence??[],context.eliteAccess).status;return status!=='undiscovered'&&status!=='unknown';});
+  if(discovered)return step('scouting2_elite_discovered','A hidden encounter was discovered','Your survey revealed an unusual encounter. Check the discovery in Exploration; combat level and travel requirements still apply.','Review the discovery before attempting combat.','View discoveries','scouting-collection');
+ }
+ if(seen.has('scouting2_survey'))return;
+ const reserved=scoutingReservedCompanionIds(state.accountId,context.authority,receipts);
+ const hasAvailable=Object.entries(context.authority.owned).some(([id,owned])=>owned.companionId===id&&!!companionServerDefinition(id)&&!reserved.has(id));
+ if(!hasAvailable)return;
+ const route=SCOUT_ROUTES.find(r=>r.released&&scoutingAvailability(state,r,'survey')==='available');
+ if(!route)return;
+ return step('scouting2_survey','Look beyond the mapped trail','Send an idle companion on a survey. Surveys can reveal rare discoveries; results are not guaranteed.','Choose a mapped route and review the survey duration before dispatch.','Review surveys','scouting-survey',route.id);
+}
+export function scoutingGuide(input:{state:ScoutState;receipts:readonly ScoutReceipt[];now:number;ownedCompanionCount:number;acknowledged?:readonly ScoutGuideId[];returningPlayer?:boolean;context?:ScoutContextualEvidence}):ScoutGuideStep|undefined{
  const {state,receipts,now,ownedCompanionCount}=input,seen=new Set(input.acknowledged??[]);
  if(!state.accountId||!state.characterId)return;
  const active=receipts.find(r=>r.accountId===state.accountId&&r.characterId===state.characterId&&r.status==='active');
@@ -25,6 +48,11 @@ export function scoutingGuide(input:{state:ScoutState;receipts:readonly ScoutRec
  if(receipts.some(r=>r.accountId===state.accountId&&r.status==='active'))return; // Another character owns the account slot; no duplicate dispatch hint.
  if(input.returningPlayer&&(ownKnown.length>0||(state.retainedPrerequisiteRouteIds?.length??0)>0)&&!seen.has('scouting2_returning'))return step('scouting2_returning','Exploration has changed','Your mapped routes and Exploration XP are preserved. Companion Expeditions are moving into Scouting.','Review existing discoveries; old assignments retain their original claims.','Open Exploration','scouting-overview');
  if(ownKnown.length===0&&!(state.retainedPrerequisiteRouteIds?.length)&&!seen.has('scouting2_intro'))return step('scouting2_intro','Meet your first scout','Scouting finds routes while your character continues other activities. A free local guide is available for basic discovery and practice.','Open World → Exploration → Scouting.','Open Exploration','scouting-overview');
+ if(input.context){
+  if((input.context.authority.campAssignments??[]).some(a=>a.accountId===state.accountId&&a.status==='active'&&a.explorationXp>0))return;
+  const contextual=scoutingContextualGuide({...input,context:input.context});
+  if(contextual)return contextual;
+ }
  const next=SCOUT_ROUTES.find(r=>r.released&&!scoutingPrerequisiteMet(state,r.legacyId)&&scoutingAvailability(state,r,'route')==='available');
  if(next)return step(ownKnown.length===0?'scouting2_dispatch':'scouting2_next',ownKnown.length===0?'Send your first scout':'Discover the next route','Choose a spare companion or the free guide. Route discoveries are guaranteed.','Review the time and dispatch your scout.','Choose scout','scouting-dispatch',next.id);
  const practice=SCOUT_ROUTES.filter(r=>r.released&&scoutingAvailability(state,r,'practice')==='available').sort((a,b)=>b.xp/b.seconds-a.xp/a.seconds)[0];

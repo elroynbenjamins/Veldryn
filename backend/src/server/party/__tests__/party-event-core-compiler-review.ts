@@ -66,7 +66,7 @@ async function testGroupReaders(){
  await assert.rejects(()=>recordGuildDurableOutcomeReviewV2({...writer,store:{...writer.store,readReservation:async()=>({...reservation,accountId:'FOREIGN'})}},true),/reservation_mismatch/);
  await assert.rejects(()=>recordGuildDurableOutcomeReviewV2({...writer,reader:{readFrozenReservation:async()=>({...frozen,seed:'QA_OTHER_SEED'})}},true),/outcome_mismatch/);
  await assert.rejects(()=>recordGuildDurableOutcomeReviewV2({...writer,reader:{readFrozenReservation:async()=>({...frozen,verifyFrozen:()=>false})}},true),/persisted_ledger_not_verified/);
- await assert.rejects(()=>recordGuildDurableOutcomeReviewV2({...writer,store:{...writer.store,recordVerified:async(row)=>({...row,bossFinalHp:0})}},true),/invalid_readback/);
+ await assert.rejects(()=>recordGuildDurableOutcomeReviewV2({...writer,store:{...writer.store,recordVerified:async(row)=>({...row,resultDigest:row.resultDigest==='f'.repeat(64)?'e'.repeat(64):'f'.repeat(64)})}},true),/invalid_readback/);
  console.log('PASS: independently recompiled reservation outcome, exact digest, frozen source and readback fences');
  let partyReads=0;const emptyParty={readFrozen:async()=>{partyReads++;return null;}};
  await assert.rejects(()=>readCompiledPartyVisualReviewV2(emptyParty,scope),/unreleased/);assert.equal(partyReads,0);

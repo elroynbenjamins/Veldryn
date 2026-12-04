@@ -143,3 +143,9 @@ console.log('PASS: opt-in local tutorial and bounded elemental playback integrat
 
 assert.match(combatReview,/focusActorId="qa-player"/);
 assert.match(cueLayer,/focusActorId,maxCues:/);
+
+
+assert.match(combatReview,/encounterId="qa-party-fixture"/);
+assert.match(combatReview,/focusActorId=\{partyFocus\}/);
+assert.match(combatReview,/anchors=\{PARTY_ANCHORS\}/);
+assert.match(combatReview,/No real party or combat session/);

@@ -10,7 +10,7 @@ const {settleSaveSpecialScoutingQA,reserveSaveSpecialScoutingQA,assertSaveSpecia
 const {SPECIAL_SCOUTING_MISSIONS}=require(build+'exploration/scouting-special-missions-review.js');
 const {loadDisabledCoreCatalogue}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
 const {reserveSaveAssemblyQA,claimSaveAssemblyQA}=require(build+'equipment/equipment-crafting-v2-core-assembly-save-sql.js');
-const {acquireSaveBlueprintQA,acquireScoutingBlueprintQA,learnSaveBlueprintQA,SAVE_BLUEPRINTS_RELEASED,SAVE_BLUEPRINT_SOURCE_KINDS,SCOUT_BLUEPRINT_ROLL_POLICY,scoutBlueprintKeyDigestQA,decideScoutingBlueprintRollQA,settleScoutingBlueprintRollQA}=require(build+'equipment/equipment-crafting-v2-core-blueprint-save-sql.js');
+const {acquireSaveBlueprintQA,acquireScoutingBlueprintQA,learnSaveBlueprintQA,SAVE_BLUEPRINTS_RELEASED,SAVE_BLUEPRINT_SOURCE_KINDS,SCOUT_BLUEPRINT_ROLL_POLICY,scoutingBlueprintPoolReviewQA,scoutBlueprintKeyDigestQA,decideScoutingBlueprintRollQA,settleScoutingBlueprintRollQA}=require(build+'equipment/equipment-crafting-v2-core-blueprint-save-sql.js');
 const {settleSaveScoutDiscoveryQA,scoutDiscoveryKeyDigestQA,SAVE_SCOUT_DISCOVERY_RELEASED}=require(build+'equipment/equipment-crafting-v2-scouting-discovery-save-sql.js');
 const {SCOUT_ELITE_DISCOVERY_POLICY,decideEliteDiscoveryReview}=require(build+'exploration/scouting-elite-discovery-roll-review.js');
 const {deliverSaveEquipmentQA,SAVE_EQUIPMENT_DELIVERY_RELEASED}=require(build+'equipment/equipment-crafting-v2-core-delivery-save-sql.js');
@@ -18,12 +18,26 @@ const {coreRollCandidateConsistent}=require(build+'equipment/equipment-crafting-
 const {beginSaveGather,claimSaveGather}=require(build+'equipment/equipment-crafting-v2-training-save-sql.js');
 const {REGIONAL_GATHER_SOURCES}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
 const {professionTotalXpForLevelV2}=require(build+'progression/v2/character-progression.js');
-const [stagePath,templatePath,reportPath,setAuditPath]=process.argv.slice(2);
+const [stagePath,templatePath,reportPath,setAuditPath,unifiedPoolPath]=process.argv.slice(2);
 assert(reportPath);
 const stageText=readFileSync(stagePath,'utf8'),templateText=readFileSync(templatePath,'utf8');
 const stage=JSON.parse(stageText),templates=JSON.parse(templateText);
 const catalogue=loadDisabledCoreCatalogue(stageText,templateText,{recipeDigest:stage.candidateDigest,templateDigest:templates.templateCatalogueDigest});
 assert.equal(catalogue.count,469);
+if(unifiedPoolPath){
+ const authored=JSON.parse(readFileSync(unifiedPoolPath,'utf8'));
+ const actual=scoutingBlueprintPoolReviewQA();
+ assert.equal(authored.releaseEnabled,false);
+ assert.equal(authored.baseRecipeDigest,stage.candidateDigest);
+ for(const [kind,family] of [['exploration','exploration'],['exploration_elite','hidden_elite']]){
+  const expected=authored.pools.find(x=>x.tier===5&&x.family===family);
+  assert(expected&&!expected.enabled);
+  assert.equal(actual[kind].chancePpm,expected.chancePpm);
+  const normalize=rows=>rows.map(x=>[x.id??x.blueprintId,x.weight]).sort((a,b)=>a[0].localeCompare(b[0]));
+  assert.deepEqual(normalize(actual[kind].entries),normalize(expected.entries));
+  for(const entry of actual[kind].entries)assert.equal(entry.registered,Boolean(catalogue.lookupBlueprint(entry.id)));
+ }
+}
 const p={accountId:'QA_generated-save-account',characterId:'QA_generated-save-hero'},key='generated-save-fixture-only-service-key';
 async function main(){
  const db=new PGlite();await db.waitReady;

@@ -135,6 +135,8 @@ const pools:Readonly<Record<ScoutKind,{chancePpm:number;entries:readonly Entry[]
  exploration:{chancePpm:8000,entries:[master('SHARDRUNNER'),master('DAWNSPIRE'),individual('WEAPON_DREADGUARD'),individual('WEAPON_HEXWEAVER'),individual('WEAPON_STONECALLER'),individual('RIMEHUNTER_PENDANT')]},
  exploration_elite:{chancePpm:2500,entries:[master('BLOODSTEEL'),individual('WEAPON_IRONWARDEN'),individual('WEAPON_DREADGUARD'),individual('WEAPON_RAVAGER'),individual('WEAPON_KNIFE_DANCER')]},
 };
+/** Read-only snapshot for cross-check against the generated authoring artifact. */
+export function scoutingBlueprintPoolReviewQA(){return structuredClone(pools);}
 type RollProof={completion_id:string;account_id:string;character_id:string;source_kind:ScoutKind;source_target:string;committed:boolean;eligible:boolean;policy:string;catalogue_digest:string;key_digest:string};
 export const scoutBlueprintKeyDigestQA=(key:string)=>createHash('sha256').update(key).digest('hex');
 /** Internal deterministic roll from frozen completion evidence, not a client API.

@@ -16,7 +16,15 @@ on:
       - 'apps/mobile/src/content/skills.ts'
       - 'apps/mobile/src/content/herbalism.ts'
       - 'backend/src/server/content/*region-v2*.ts'
-      - 'backend/src/server/equipment/equipment-crafting-v2-*manifest.ts'
+      - 'backend/src/server/equipment/equipment-crafting-v2-*'
+      - 'backend/src/server/exploration/**'
+      - 'backend/tests/eq2-generated-save-assembly-sql-disposable.cjs'
+      - 'backend/tests/fixtures/eq2-save-processing/**'
+      - 'backend/tests/fixtures/eq2-starter-materials/**'
+      - 'backend/tsconfig.equipment-v2-foundation.json'
+      - 'backend/pnpm-lock.yaml'
+      - 'apps/mobile/pnpm-lock.yaml'
+      - 'tools/review-launch60-set-thresholds.mjs'
       - 'backend/src/server/equipment/equipment-crafting-v2-instances.ts'
       - 'backend/src/server/combat/v2/equipment-affixes.ts'
   workflow_dispatch:
@@ -25,7 +33,7 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -110,6 +118,23 @@ jobs:
           node tools/review-eq2-unified-blueprints.mjs /tmp/eq2-staged-registration.json /tmp/eq2-rare-standalone.json "$p/eq2-blueprint-unified-repeat.json"
           cmp /tmp/eq2-blueprint-unified.json "$p/eq2-blueprint-unified-repeat.json"
           node tools/review-eq2-blueprint-gathering-ledger.mjs /tmp/eq2-blueprint-unified.json
+      - name: Audit authored set thresholds without activating unresolved mechanics
+        run: |
+          p="$RUNNER_TEMP/eq2-pins"
+          node tools/review-launch60-set-thresholds.mjs /tmp/eq2-template-candidates.json "$p/rare-expansion" "$p/rare-inherited" "$p/expanded-templates" > /tmp/eq2-all-set-thresholds.json
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: Install locked backend and mobile dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Compile isolated Equipment server foundation
+        working-directory: backend
+        run: node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-foundation.json
+      - name: Exercise actual generated recipes and shared scouting settlement
+        working-directory: backend
+        run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-saved-assembly-coverage.json /tmp/eq2-all-set-thresholds.json /tmp/eq2-blueprint-unified.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

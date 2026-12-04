@@ -96,21 +96,21 @@ export function FrostfallLightExchange({state,refresh,onCommand,gameplayBusy=fal
  };
  if(!hasLights&&!pending&&!notice&&!error)return null;
  const tokenIcon=liveEventVisuals('frostfall').commonCurrencyIcon;
- const tokenArtwork=tokenIcon?<Image source={tokenIcon} accessible={false} fadeDuration={0} resizeMode="contain" style={{width:28,height:28}}/>:null;
+ const tokenArtwork=tokenIcon?<Image source={tokenIcon} accessible={false} fadeDuration={0} resizeMode="contain" style={{width:24,height:24}}/>:null;
  const fmt=(n:number)=>n.toLocaleString(language);
  const payoutMode=pending?'tokens':quote?.mode;
  const payoutQuantity=pending?pending.quantity:chosen;
  const amountPreview=(amount:number,mode:Mode)=>(
-  <View style={{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:C.panel2,borderRadius:8,borderWidth:1,borderColor:C.line,padding:8}}>
-   <View style={{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:6}}><ItemArtwork itemId={ITEM} size={28}/><View style={{flex:1}}><Text style={{color:C.text,fontSize:17,fontWeight:'800',fontVariant:['tabular-nums']}}>{fmt(amount)}</Text><Text style={{color:C.muted,fontSize:11}}>{gl('Christmas Lights')}</Text></View></View>
+  <View style={{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:C.panel2,borderRadius:8,borderWidth:1,borderColor:C.line,padding:6}}>
+   <View style={{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:6}}><ItemArtwork itemId={ITEM} size={24}/><View style={{flex:1}}><Text style={{color:C.text,fontSize:17,fontWeight:'800',fontVariant:['tabular-nums']}}>{fmt(amount)}</Text><Text style={{color:C.muted,fontSize:11}}>{gl('Christmas Lights')}</Text></View></View>
    <Text accessible={false} style={{color:C.muted,fontSize:17}}>→</Text>
-   <View style={{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:6}}>{mode==='tokens'?tokenArtwork:<GoldIcon size={28}/>}<View style={{flex:1}}><Text style={{color:C.accent,fontSize:17,fontWeight:'800',fontVariant:['tabular-nums']}}>{fmt(mode==='tokens'?amount/2:amount)}</Text><Text style={{color:C.muted,fontSize:11}}>{gl(mode==='tokens'?'Frostbell Tokens':'Gold')}</Text></View></View>
+   <View style={{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:6}}>{mode==='tokens'?tokenArtwork:<GoldIcon size={24}/>}<View style={{flex:1}}><Text style={{color:C.accent,fontSize:17,fontWeight:'800',fontVariant:['tabular-nums']}}>{fmt(mode==='tokens'?amount/2:amount)}</Text><Text style={{color:C.muted,fontSize:11}}>{gl(mode==='tokens'?'Frostbell Tokens':'Gold')}</Text></View></View>
   </View>);
  return <Panel accentColor={C.lineStrong}>
-  <View style={{flexDirection:'row',alignItems:'center',gap:8}}><ItemArtwork itemId={ITEM} size={36}/><View style={{flex:1,minWidth:0}}><Text accessibilityRole="header" style={{color:C.text,fontSize:15,fontWeight:'800'}}>{gl('Winter Hearth Exchange')}</Text>{quote?.mode==='tokens'||quote?.mode==='gold'?<Text style={{color:C.muted,fontSize:12}}>{quote.mode==='tokens'?gl('10 Christmas Lights')+' → '+gl('5 Frostbell Tokens'):gl('1 Christmas Light')+' → '+gl('1 Gold')}</Text>:null}</View></View>
+  <View style={{flexDirection:'row',alignItems:'center',gap:8}}><ItemArtwork itemId={ITEM} size={28}/><View style={{flex:1,minWidth:0}}><Text accessibilityRole="header" style={{color:C.text,fontSize:15,fontWeight:'800'}}>{gl('Winter Hearth Exchange')}</Text>{quote?.mode==='tokens'||quote?.mode==='gold'?<Text style={{color:C.muted,fontSize:12}}>{quote.mode==='tokens'?gl('10 Christmas Lights')+' → '+gl('5 Frostbell Tokens'):gl('1 Christmas Light')+' → '+gl('1 Gold')}</Text>:null}</View></View>
   {notice?<Text accessibilityLiveRegion="polite" style={{color:C.good,fontSize:13,fontWeight:'700'}}>{notice}</Text>:null}
   {error?<Text accessibilityRole="alert" style={{color:C.warning,fontSize:12}}>{gl(error)}</Text>:null}
-  {pending?<><Text style={{color:C.warning,fontSize:12,fontWeight:'700'}}>{gl('Saved exchange')}{pending.characterId!==characterId?' · '+gl('Saved exchange from another character.'):''}</Text>{amountPreview(pending.quantity,'tokens')}<GameButton title={gl('Retry saved exchange')} loading={busy} disabled={busy||gameplayBusy||!ready} onPress={()=>redeem()}/></>:null}
+  {pending?<><Text style={{color:C.warning,fontSize:12,fontWeight:'700'}}>{gl('Saved exchange')}{pending.characterId!==characterId?' · '+gl('Saved exchange from another character.'):''}</Text>{amountPreview(pending.quantity,'tokens')}<GameButton compact title={gl('Retry saved exchange')} loading={busy} disabled={busy||gameplayBusy||!ready} onPress={()=>redeem()}/></>:null}
   {!pending&&quoteLoading&&!quote?<View style={{flexDirection:'row',alignItems:'center',gap:8}}><ActivityIndicator color={C.accent} size="small"/><Text accessibilityLiveRegion="polite" style={{color:C.muted,fontSize:12}}>{gl('Loading exchange…')}</Text></View>:null}
   {!pending&&quoteError?<><Text accessibilityRole="alert" style={{color:C.warning,fontSize:12}}>{gl(quoteError)}</Text><GameButton compact tone="secondary" title={gl('Refresh exchange')} disabled={busy||gameplayBusy||quoteLoading} onPress={()=>setRefreshNonce(v=>v+1)}/></>:null}
   {!pending&&quote?.mode==='closed'?<Text style={{color:C.muted,fontSize:12}}>{gl('Exchange surplus Christmas Lights after your guild completes Winter Hearth, or during the final claim window.')}{' '+gl('The gold exchange opens after Frostfall claims close.')}</Text>:null}
@@ -119,7 +119,7 @@ export function FrostfallLightExchange({state,refresh,onCommand,gameplayBusy=fal
    {max>0&&payoutMode&&payoutMode!=='closed'?<>
     <View style={{flexDirection:'row',alignItems:'center',gap:6}}>{[step,step*5,max].filter((v,i,a)=>v<=max&&a.indexOf(v)===i).map(v=><GameButton key={v} style={{flex:1}} compact tone="secondary" selected={chosen===v} title={v===max?gl('Max'):fmt(v)} accessibilityLabel={v===max?gl('Max')+' '+fmt(v):fmt(v)} disabled={busy||gameplayBusy||quoteLoading||!ready} onPress={()=>setQuantity(v)}/>)}</View>
     {amountPreview(payoutQuantity,payoutMode)}
-    <GameButton title={gl('Exchange')} loading={busy} disabled={busy||gameplayBusy||quoteLoading||!ready} onPress={()=>redeem()}/>
+    <GameButton compact title={gl('Exchange')} loading={busy} disabled={busy||gameplayBusy||quoteLoading||!ready} onPress={()=>redeem()}/>
    </>:<Text style={{color:C.muted,fontSize:12}}>{gl(quote.mode==='tokens'&&quote.tokenLightsRemaining<10?'Your seasonal exchange limit has been reached.':quote.mode==='tokens'&&quote.stock>0?'At least 10 unlocked Christmas Lights are needed.':'No unlocked Christmas Lights.')}</Text>}
   </>:null}
  </Panel>;

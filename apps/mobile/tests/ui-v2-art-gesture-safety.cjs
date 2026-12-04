@@ -18,5 +18,9 @@ assert.match(art,/<EquipmentArtwork item=\{item\} size=\{size\} compact framed=\
 assert.doesNotMatch(art,/scale:size\/48/);
 assert.match(activity,/smallSkillIcons\[id\]:undefined\)\?\?skillIcons\[id\]/);
 assert.doesNotMatch(activity,/\?\? skillIcons.cooking/);
-assert.match(material,/<ItemArtwork itemId=\{itemId\} size=\{32\}/);
+assert.match(material,/<ReviewMaterialArtworkV2 itemId=\{itemId\} size=\{32\}/);
+const reviewArt=read('src/components/ReviewMaterialArtworkV2.tsx');
+assert.match(reviewArt,/Object\.prototype\.hasOwnProperty\.call\(eq2MaterialReviewArtworkById,itemId\)/);
+assert.match(reviewArt,/<ItemArtwork itemId=\{itemId\} size=\{size\}/);
+assert.doesNotMatch(art,/eq2MaterialReviewArtworkById/);
 console.log('PASS: navigation dock owns history gestures; content drags and exact artwork remain isolated');

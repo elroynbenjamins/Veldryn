@@ -1,0 +1,1066 @@
+{
+  "scope": "Source registry audit only: exact key declarations, not binary/native verification",
+  "catalogueCount": 80,
+  "rows": [
+    {
+      "id": "AMBERGLASS",
+      "name": "Amberglass",
+      "tier": 4,
+      "source": "gather",
+      "existingRegistry": [
+        "ingredient-assets",
+        "regional-resource-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 21,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "ASTER_IRON_INGOT",
+      "name": "Aster-Iron Ingot",
+      "tier": 2,
+      "source": "smithing",
+      "existingRegistry": [
+        "crafted-item-assets",
+        "ingredient-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 50,
+      "recursiveRecipeCount": 74,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "ASTER_IRON_ORE",
+      "name": "Aster-Iron Ore",
+      "tier": 2,
+      "source": "existing gather definition",
+      "existingRegistry": [
+        "resource-assets",
+        "asterfall-ore-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 74,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "ASTRAL_SCRIPT",
+      "name": "Astral Script",
+      "tier": 4,
+      "source": "hunt candidate",
+      "existingRegistry": [
+        "resource-assets",
+        "ingredient-assets",
+        "arcane-material-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 25,
+      "recursiveRecipeCount": 25,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "CHARBARK",
+      "name": "Charbark",
+      "tier": 3,
+      "source": "gather",
+      "existingRegistry": [
+        "regional-resource-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 26,
+      "recursiveRecipeCount": 59,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "COPPER_INGOT",
+      "name": "Copper Ingot",
+      "tier": 1,
+      "source": "smithing",
+      "existingRegistry": [
+        "crafted-item-assets",
+        "ingredient-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 45,
+      "recursiveRecipeCount": 45,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "COPPER_ORE",
+      "name": "Copper Ore",
+      "tier": 1,
+      "source": "existing gather definition",
+      "existingRegistry": [
+        "resource-assets",
+        "asterfall-ore-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 45,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "DUNEWOOD",
+      "name": "Dunewood",
+      "tier": 3,
+      "source": "gather",
+      "existingRegistry": [
+        "regional-resource-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 161,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_AMBER_FOCUS",
+      "name": "Amber Focus",
+      "tier": 4,
+      "source": "smithing",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 21,
+      "recursiveRecipeCount": 21,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_ASH_FEATHER",
+      "name": "Ash Feather",
+      "tier": 3,
+      "source": "hunt candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 1,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_DUNE_ARMOR_LINING",
+      "name": "Dune Armor Lining",
+      "tier": 3,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 29,
+      "recursiveRecipeCount": 29,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_DUNE_BOWSTRING",
+      "name": "Dune Bowstring",
+      "tier": 3,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 17,
+      "recursiveRecipeCount": 17,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_DUNE_CLOTH",
+      "name": "Dune Cloth",
+      "tier": 3,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 69,
+      "recursiveRecipeCount": 98,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_DUNE_FIBRE",
+      "name": "Dune Fibre",
+      "tier": 3,
+      "source": "gather candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "archive_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 161,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_DUNE_RESIN",
+      "name": "Dune Resin",
+      "tier": 3,
+      "source": "alchemy",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 54,
+      "recursiveRecipeCount": 54,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_FEATHER_FLETCHING",
+      "name": "Heatproof Fletching",
+      "tier": 3,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 1,
+      "recursiveRecipeCount": 1,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_FROSTBOUND_INSIGNIA",
+      "name": "Frostbound Insignia",
+      "tier": 5,
+      "source": "frostmarch enemy candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 6,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_FROSTCLOTH",
+      "name": "Frostcloth",
+      "tier": 5,
+      "source": "frostmarch enemy candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 68,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_FROSTFLAX",
+      "name": "Frostflax",
+      "tier": 5,
+      "source": "unresolved gather candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 43,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_FROSTFLAX_WEAVE",
+      "name": "Frostflax Weave",
+      "tier": 5,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 42,
+      "recursiveRecipeCount": 43,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_FROSTIRON_FASTENING",
+      "name": "Frostiron Fastening",
+      "tier": 5,
+      "source": "smithing",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 9,
+      "recursiveRecipeCount": 9,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_FROSTSALT",
+      "name": "Frostsalt",
+      "tier": 5,
+      "source": "unresolved gather candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 18,
+      "recursiveRecipeCount": 51,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_GLASSBOUND_ALLOY_BAR",
+      "name": "Glassbound Alloy Bar",
+      "tier": 4,
+      "source": "smithing",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 35,
+      "recursiveRecipeCount": 35,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_GLASSBOUND_DUST",
+      "name": "Glassbound Dust",
+      "tier": 4,
+      "source": "gather candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "archive_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 56,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_GLASSBOUND_PLATE",
+      "name": "Glassbound Plate",
+      "tier": 4,
+      "source": "hunt candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 53,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_GLASSBOUND_RIVETS",
+      "name": "Glassbound Rivets",
+      "tier": 4,
+      "source": "smithing",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 53,
+      "recursiveRecipeCount": 53,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_GREENWOOD_PLANK",
+      "name": "Greenwood Plank",
+      "tier": 1,
+      "source": "woodcutting",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "archive_needed",
+      "directRecipeCount": 72,
+      "recursiveRecipeCount": 72,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_HARDENED_SUNSCAR_LEATHER",
+      "name": "Hardened Sunscar Leather",
+      "tier": 4,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "archive_needed",
+      "directRecipeCount": 32,
+      "recursiveRecipeCount": 32,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_HORN_INLAY",
+      "name": "Snowhorn Inlay",
+      "tier": 5,
+      "source": "smithing",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 4,
+      "recursiveRecipeCount": 4,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_INSIGNIA_SETTING",
+      "name": "Frostbound Insignia Setting",
+      "tier": 5,
+      "source": "smithing",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 6,
+      "recursiveRecipeCount": 6,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_INSULATED_LINING",
+      "name": "Insulated Lining",
+      "tier": 5,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 68,
+      "recursiveRecipeCount": 68,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_IRONWOOD_FASTENING",
+      "name": "Ironwood Fastening",
+      "tier": 2,
+      "source": "smithing",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 74,
+      "recursiveRecipeCount": 74,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_IRONWOOD_PLANK",
+      "name": "Ironwood Plank",
+      "tier": 2,
+      "source": "woodcutting",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "archive_needed",
+      "directRecipeCount": 47,
+      "recursiveRecipeCount": 94,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_MIRAGE_ESSENCE",
+      "name": "Mirage Essence",
+      "tier": 4,
+      "source": "hunt candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 61,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_MIRAGE_THREAD",
+      "name": "Mirage Thread",
+      "tier": 4,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 61,
+      "recursiveRecipeCount": 61,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_MOSS_CLOTH",
+      "name": "Moss Cloth",
+      "tier": 1,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "archive_needed",
+      "directRecipeCount": 43,
+      "recursiveRecipeCount": 43,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_MOSS_RAT_PELT",
+      "name": "Moss Rat Pelt",
+      "tier": 1,
+      "source": "legacy enemy candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 53,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_NEEDLEFANG_PELT",
+      "name": "Needlefang Pelt",
+      "tier": 5,
+      "source": "frostmarch enemy candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 17,
+      "recursiveRecipeCount": 17,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_REED_BINDING",
+      "name": "Reed Binding",
+      "tier": 3,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 17,
+      "recursiveRecipeCount": 17,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_RIMECAP_FOCUS",
+      "name": "Rimecap Focus",
+      "tier": 5,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 6,
+      "recursiveRecipeCount": 6,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_RIMECAP_HEART",
+      "name": "Rimecap Heart",
+      "tier": 5,
+      "source": "frostmarch enemy candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 6,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_RIMEFANG_CLASP",
+      "name": "Rimefang Clasp",
+      "tier": 5,
+      "source": "smithing",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 4,
+      "recursiveRecipeCount": 4,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_RIMEWOLF_HIDE",
+      "name": "Rimewolf Hide",
+      "tier": 5,
+      "source": "frostmarch enemy candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 26,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_RIMEWOLF_LEATHER",
+      "name": "Rimewolf Leather",
+      "tier": 5,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 23,
+      "recursiveRecipeCount": 26,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_RIME_ESSENCE",
+      "name": "Rime Essence",
+      "tier": 5,
+      "source": "frostmarch enemy candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 6,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_RIME_FANG",
+      "name": "Rime Fang",
+      "tier": 5,
+      "source": "frostmarch enemy candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 4,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_SALT_TEMPERED_PLATE",
+      "name": "Salt-Tempered Plate",
+      "tier": 5,
+      "source": "smithing",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 33,
+      "recursiveRecipeCount": 33,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_SHELL_LAMINATE",
+      "name": "Shell Laminate",
+      "tier": 3,
+      "source": "smithing",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 26,
+      "recursiveRecipeCount": 26,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_SNOWHORN_FUR",
+      "name": "Snowhorn Fur",
+      "tier": 5,
+      "source": "frostmarch enemy candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 68,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_SNOWHORN_HORN",
+      "name": "Snowhorn Horn",
+      "tier": 5,
+      "source": "frostmarch enemy candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 4,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_SOULWEAVE_CLOTH",
+      "name": "Soulweave Cloth",
+      "tier": 4,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "archive_needed",
+      "directRecipeCount": 14,
+      "recursiveRecipeCount": 14,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_SOUL_FIBRE",
+      "name": "Soul Fibre",
+      "tier": 4,
+      "source": "gather candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "archive_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 14,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_STARTER_SOFT_LEATHER",
+      "name": "Starter Soft Leather",
+      "tier": 1,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 53,
+      "recursiveRecipeCount": 53,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_SUNSCAR_HIDE",
+      "name": "Sunscar Hide",
+      "tier": 3,
+      "source": "hunt candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "archive_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 119,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_SUNSCAR_LEATHER",
+      "name": "Sunscar Leather",
+      "tier": 3,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "archive_needed",
+      "directRecipeCount": 84,
+      "recursiveRecipeCount": 119,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_SUNSCAR_SCALE",
+      "name": "Sunscar Shell Scale",
+      "tier": 3,
+      "source": "hunt candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 26,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_THORN_CLOTH",
+      "name": "Thorn Cloth",
+      "tier": 2,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "archive_needed",
+      "directRecipeCount": 20,
+      "recursiveRecipeCount": 20,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_THORN_FIBRE",
+      "name": "Thorn Fibre",
+      "tier": 2,
+      "source": "unresolved gather candidate",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "archive_needed",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 20,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_TREATED_DUNEWOOD",
+      "name": "Treated Dunewood",
+      "tier": 3,
+      "source": "woodcutting",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 46,
+      "recursiveRecipeCount": 72,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_VENOM_TREATED_GRIP",
+      "name": "Venom-Treated Grip",
+      "tier": 3,
+      "source": "alchemy",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 1,
+      "recursiveRecipeCount": 1,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "EQ2_WHITEPINE_PLANK",
+      "name": "Whitepine Plank",
+      "tier": 5,
+      "source": "woodcutting",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 40,
+      "recursiveRecipeCount": 42,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_WINTER_OIL",
+      "name": "Winter Oil",
+      "tier": 5,
+      "source": "alchemy",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 21,
+      "recursiveRecipeCount": 54,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_WISP_POLISH",
+      "name": "Wisp Polish",
+      "tier": 1,
+      "source": "alchemy",
+      "existingRegistry": [],
+      "acceptedHandoff": false,
+      "status": "art_source_needed",
+      "directRecipeCount": 73,
+      "recursiveRecipeCount": 73,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "EQ2_WOLF_LEATHER",
+      "name": "Wolf Leather",
+      "tier": 2,
+      "source": "tailoring",
+      "existingRegistry": [],
+      "acceptedHandoff": true,
+      "status": "archive_needed",
+      "directRecipeCount": 53,
+      "recursiveRecipeCount": 53,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "FROSTIRON",
+      "name": "Frostiron",
+      "tier": 5,
+      "source": "frostmarch gather candidate",
+      "existingRegistry": [
+        "ingredient-assets",
+        "regional-resource-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 57,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "FROSTIRON_INGOT",
+      "name": "Frostiron Ingot",
+      "tier": 5,
+      "source": "smithing",
+      "existingRegistry": [
+        "crafted-item-assets",
+        "ingredient-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 48,
+      "recursiveRecipeCount": 57,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "GREENWOOD_LOG",
+      "name": "Greenwood Log",
+      "tier": 1,
+      "source": "existing gather definition",
+      "existingRegistry": [
+        "resource-assets",
+        "asterfall-gathering-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 126,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "IRONWOOD_FANG",
+      "name": "Ironwood Fang",
+      "tier": 2,
+      "source": "legacy enemy candidate",
+      "existingRegistry": [
+        "ingredient-assets",
+        "misc-item-assets",
+        "asterfall-ingredient-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 74,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "IRONWOOD_LOG",
+      "name": "Ironwood Log",
+      "tier": 2,
+      "source": "existing gather definition",
+      "existingRegistry": [
+        "resource-assets",
+        "asterfall-gathering-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 94,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "MIRAGE_BLOOM",
+      "name": "Mirage Bloom",
+      "tier": 4,
+      "source": "gather",
+      "existingRegistry": [
+        "regional-resource-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 14,
+      "recursiveRecipeCount": 61,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "MOSS_FIBER",
+      "name": "Moss Fibre",
+      "tier": 1,
+      "source": "legacy enemy candidate",
+      "existingRegistry": [
+        "ingredient-assets",
+        "asterfall-ingredient-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 43,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "SAFFRON_REED",
+      "name": "Saffron Reed",
+      "tier": 3,
+      "source": "gather",
+      "existingRegistry": [
+        "regional-resource-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 17,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "SCORPION_VENOM",
+      "name": "Scorpion Venom",
+      "tier": 3,
+      "source": "hunt candidate",
+      "existingRegistry": [
+        "resource-assets",
+        "regional-resource-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 1,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "SUNSCALE",
+      "name": "Sunscale Bloom",
+      "tier": 3,
+      "source": "gather candidate",
+      "existingRegistry": [
+        "resource-assets",
+        "consumable-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 35,
+      "recursiveRecipeCount": 71,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "SUNSTONE_INGOT",
+      "name": "Sunstone Ingot",
+      "tier": 3,
+      "source": "smithing",
+      "existingRegistry": [
+        "crafted-item-assets",
+        "ingredient-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 47,
+      "recursiveRecipeCount": 126,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "SUNSTONE_ORE",
+      "name": "Sunstone Ore",
+      "tier": 3,
+      "source": "gather",
+      "existingRegistry": [
+        "ingredient-assets",
+        "regional-resource-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "accepted_runtime_art",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 126,
+      "acceptedRuntime": true
+    },
+    {
+      "id": "WHITEPINE_LOG",
+      "name": "Whitepine Log",
+      "tier": 5,
+      "source": "frostmarch gather candidate",
+      "existingRegistry": [
+        "resource-assets",
+        "regional-resource-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 61,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "WINTERMINT",
+      "name": "Wintermint",
+      "tier": 5,
+      "source": "frostmarch gather candidate",
+      "existingRegistry": [
+        "regional-resource-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 22,
+      "recursiveRecipeCount": 76,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "WISP_DUST",
+      "name": "Wisp Dust",
+      "tier": 1,
+      "source": "legacy enemy candidate",
+      "existingRegistry": [
+        "ingredient-assets",
+        "asterfall-ingredient-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 73,
+      "acceptedRuntime": false
+    },
+    {
+      "id": "WOLF_PELT",
+      "name": "Wolf Pelt",
+      "tier": 2,
+      "source": "legacy enemy candidate",
+      "existingRegistry": [
+        "ingredient-assets",
+        "misc-item-assets",
+        "asterfall-ingredient-assets"
+      ],
+      "acceptedHandoff": false,
+      "status": "existing_exact_id",
+      "directRecipeCount": 0,
+      "recursiveRecipeCount": 53,
+      "acceptedRuntime": false
+    }
+  ],
+  "priority": [
+    "EQ2_WISP_POLISH",
+    "EQ2_INSULATED_LINING",
+    "EQ2_SNOWHORN_FUR",
+    "EQ2_MIRAGE_THREAD",
+    "EQ2_WINTER_OIL",
+    "EQ2_MOSS_RAT_PELT",
+    "EQ2_STARTER_SOFT_LEATHER",
+    "EQ2_GLASSBOUND_RIVETS",
+    "EQ2_FROSTSALT",
+    "EQ2_FROSTFLAX",
+    "EQ2_FROSTFLAX_WEAVE",
+    "EQ2_WHITEPINE_PLANK",
+    "EQ2_SALT_TEMPERED_PLATE",
+    "EQ2_RIMEWOLF_HIDE",
+    "EQ2_AMBER_FOCUS",
+    "EQ2_DUNE_BOWSTRING",
+    "EQ2_REED_BINDING",
+    "EQ2_NEEDLEFANG_PELT",
+    "EQ2_FROSTBOUND_INSIGNIA",
+    "EQ2_INSIGNIA_SETTING",
+    "EQ2_RIMECAP_FOCUS",
+    "EQ2_RIMECAP_HEART",
+    "EQ2_HORN_INLAY",
+    "EQ2_RIME_FANG",
+    "EQ2_RIMEFANG_CLASP",
+    "EQ2_SNOWHORN_HORN",
+    "EQ2_ASH_FEATHER",
+    "EQ2_FEATHER_FLETCHING"
+  ]
+}

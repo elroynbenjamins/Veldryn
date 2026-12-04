@@ -13,6 +13,15 @@ on:
       - 'apps/mobile/tests/equipment-browser-v2-preview.ts'
       - 'apps/mobile/tsconfig.equipment-v2-preview.json'
       - 'tools/audit-eq2-browser-art.cjs'
+      - 'tools/audit-eq2-launch-material-art.cjs'
+      - 'tools/audit-eq2-blueprint-art.cjs'
+      - 'apps/mobile/src/components/ReviewBlueprintArtworkV2.tsx'
+      - 'docs/art/eq2-*-*.json'
+      - 'apps/mobile/src/theme/eq2-*.ts'
+      - 'apps/mobile/src/components/ReviewMaterialArtworkV2.tsx'
+      - 'apps/mobile/src/components/MaterialSourceInspectorV2.tsx'
+      - 'apps/mobile/src/components/CraftingSourcesV2Review.tsx'
+      - 'apps/mobile/tests/ui-v2-art-gesture-safety.cjs'
       - 'docs/art/equipment-2-0-generation-queue.json'
       - 'apps/mobile/assets/equipment-2-0/**'
       - '.github/workflows/equipment-v2-browser-preview.yml'
@@ -58,6 +67,11 @@ jobs:
           done < "$dir/pins.txt"
           node tools/build-eq2-ui-catalogue.mjs "$dir" "$RUNNER_TEMP/eq2-ui-regenerated.ts"
           cmp apps/mobile/src/content/equipment-v2-launch-preview.generated.ts "$RUNNER_TEMP/eq2-ui-regenerated.ts"
+      - name: Verify resource coverage and private renderer contracts
+        run: |
+          node ../../tools/audit-eq2-launch-material-art.cjs
+          node ../../tools/audit-eq2-blueprint-art.cjs
+          node tests/ui-v2-art-gesture-safety.cjs
       - name: Report exact-ID artwork coverage for the compiled browser
         run: node ../../tools/audit-eq2-browser-art.cjs > eq2-browser-art-coverage.json
       - uses: actions/upload-artifact@v4

@@ -88,9 +88,7 @@ const rows=scope.map(j=>{
 assert.equal(rows.length,84);
 const examples=rows.flatMap((r:typeof rows[number])=>r.examples);
 assert.equal(examples.length,1680);
-console.log(JSON.stringify({releaseEnabled:false,policy:'eq2-core-roll-candidate-v1',exactItems:rows.length,cases:examples.length,compiledCases,innateBlockedCases,negativeCases,slotCompatibleCases:examples.filter((e:typeof examples[number])=>e.slotCompatible).length,slotRejectedCases:examples.filter((e:typeof examples[number])=>!e.slotCompatible).length,
- currentFixtureDifferences:{commonAffixCount:{matrix:0,core:1},rareMultiplier:{matrix:1.05,core:V2_SERVER_RARITY_BASE_MULTIPLIER.rare},quality75Multiplier:coreQualityMultiplier(75)},
- rows,limits:'QA-only affix compiler with synthetic custody; no persisted assembly claim, actual equip authority, or full encounter. Only explicit slot/unit-compatible fixed innates compile; unresolved authored innate items fail closed. Generic slot policy unchanged.'},null,2));
+
 
 // V2 simplified rolls are independent of historical V1 receipts and draw
 // order. Exercise real ordinary generated templates, not invented item IDs.
@@ -133,4 +131,6 @@ for(const j of scope){
  }
 }
 assert(simplifiedCases>0);
-console.log('SIMPLIFIED_CORE_ROLL_COMPATIBILITY '+JSON.stringify({cases:simplifiedCases,affixes:SIMPLIFIED_CORE_AFFIXES.map(a=>a.id),releaseEnabled:false,scope:'ordinary source-linked T5 templates, no innate or set activation'}));
+console.log(JSON.stringify({releaseEnabled:false,policy:'eq2-core-roll-candidate-v1',exactItems:rows.length,cases:examples.length,compiledCases,innateBlockedCases,negativeCases,slotCompatibleCases:examples.filter((e:typeof examples[number])=>e.slotCompatible).length,slotRejectedCases:examples.filter((e:typeof examples[number])=>!e.slotCompatible).length,
+ currentFixtureDifferences:{commonAffixCount:{matrix:0,core:1},rareMultiplier:{matrix:1.05,core:V2_SERVER_RARITY_BASE_MULTIPLIER.rare},quality75Multiplier:coreQualityMultiplier(75)},
+ simplified:{cases:simplifiedCases,affixes:SIMPLIFIED_CORE_AFFIXES.map(a=>a.id),releaseEnabled:false,scope:'ordinary source-linked T5 templates, no innate or set activation'},rows,limits:'QA-only affix compiler with synthetic custody; no persisted assembly claim, actual equip authority, or full encounter. Only explicit slot/unit-compatible fixed innates compile; unresolved authored innate items fail closed. Generic slot policy unchanged.'},null,2));

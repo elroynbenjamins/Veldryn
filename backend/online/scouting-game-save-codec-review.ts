@@ -15,12 +15,12 @@ const same=isDeepStrictEqual;
 const amount=(n:number)=>{if(!Number.isSafeInteger(n)||n<0)return fail('invalid_amount');return n;};
 const foodIds=new Set(ITEMS.filter(i=>i.type==='food').map(i=>i.id));
 const gathered=new Set(GATHERING.map(r=>r.itemId));
-type History=Pick<ScoutLedger,'training'|'camps'|'claims'|'companionXp'|'bondXp'>;
+type History=Pick<ScoutLedger,'training'|'camps'|'claims'|'companionXp'|'bondXp'|'specialMissions'|'specialClaims'>;
 export type ScoutingDurableHistory={version:1;ledger:History;surveys:ScoutingTransactionState['surveys'];surveyOutcomes:ScoutingTransactionState['surveyOutcomes'];claims:ScoutingTransactionState['claims'];claimRequests:ScoutingTransactionState['claimRequests'];cancelledRequests?:ScoutingTransactionState['cancelledRequests']};
-export const emptyScoutingHistory=():ScoutingDurableHistory=>({version:1,ledger:{training:[],camps:[],claims:[],companionXp:{},bondXp:{}},surveys:{},surveyOutcomes:{},claims:{},claimRequests:[],cancelledRequests:[]});
+export const emptyScoutingHistory=():ScoutingDurableHistory=>({version:1,ledger:{training:[],camps:[],claims:[],companionXp:{},bondXp:{},specialMissions:[],specialClaims:[]},surveys:{},surveyOutcomes:{},claims:{},claimRequests:[],cancelledRequests:[]});
 export function durableScoutingHistory(s:ScoutingTransactionState):ScoutingDurableHistory{
- const {training,camps,claims,companionXp,bondXp}=s.ledger;
- return {version:1,ledger:{training,camps,claims,companionXp,bondXp},surveys:s.surveys,surveyOutcomes:s.surveyOutcomes,claims:s.claims,claimRequests:s.claimRequests,cancelledRequests:s.cancelledRequests??[]};
+ const {training,camps,claims,companionXp,bondXp,specialMissions=[],specialClaims=[]}=s.ledger;
+ return {version:1,ledger:{training,camps,claims,companionXp,bondXp,specialMissions,specialClaims},surveys:s.surveys,surveyOutcomes:s.surveyOutcomes,claims:s.claims,claimRequests:s.claimRequests,cancelledRequests:s.cancelledRequests??[]};
 }
 export function canonicalScoutingWallet(s:GameState,gold:number){
  const materials:Record<string,number>={};
@@ -37,7 +37,7 @@ export function loadScoutingGameReview(s:GameState,account:AccountExploration,ch
  const equipped=new Set(roster.flatMap(c=>c.equippedCombatCompanionId?[c.equippedCombatCompanionId]:[]));
  const trialLocked=new Set(s.account.companionTrialProgress?.season.activeRun?.teamCompanionIds??[]);
  if(s.account.companionTrialProjection?.activeRunId)for(const id of s.account.companionTrialProjection.teamCompanionIds??[])trialLocked.add(id);
- const ledger:ScoutLedger={...history.ledger,account,characters,wallets:{[active]:canonicalScoutingWallet(s,walletGold)},
+ const ledger:ScoutLedger={...history.ledger,specialMissions:history.ledger.specialMissions??[],specialClaims:history.ledger.specialClaims??[],account,characters,wallets:{[active]:canonicalScoutingWallet(s,walletGold)},
   authority:{owned:companionOwned(s),legacyAssignments:s.account.companionAssignments??[],equipped,trialLocked,unavailable:new Set()},
   pensLevel:s.account.companionSanctuary?.expeditionPensLevel??0,essence:amount(s.account.companionEssence??0),bondstones:amount(s.account.bondstones??0),
   bondstoneWeek:s.account.companionAssignmentBondstoneWeek?{week:s.account.companionAssignmentBondstoneWeek,used:amount(s.account.companionAssignmentBondstones??0)}:undefined,
@@ -55,6 +55,7 @@ export function applyScoutingGameReview(game:GameState,before:ScoutingTransactio
  const materials={...(game.account.companionMaterials??{})};
  let inventory=game.inventory.stacks.map(x=>({...x})),bank=game.bank.stacks.map(x=>({...x}));
  const loot:{itemId:string;quantity:number}[]=[];
+ const specialLoot=new Set((a.specialClaims??[]).filter(r=>!(b.specialClaims??[]).some(p=>p.requestId===r.requestId)).flatMap(r=>r.materials.map(m=>m.itemId)));
  for(const itemId of new Set([...Object.keys(w.materials),...Object.keys(next.materials)])){
   const delta=amount(next.materials[itemId]??0)-amount(w.materials[itemId]??0);
   if(delta<0){
@@ -65,7 +66,7 @@ export function applyScoutingGameReview(game:GameState,before:ScoutingTransactio
    for(const stacks of [inventory,bank])for(const stack of stacks)if(stack.itemId===itemId&&stack.instanceId===undefined&&left){const take=Math.min(left,stack.quantity);stack.quantity-=take;left-=take;}
    if(left)return fail('material_debit_conflict');
   }else if(delta>0){
-   if(gathered.has(itemId)||foodIds.has(itemId))loot.push({itemId,quantity:delta});
+   if(gathered.has(itemId)||foodIds.has(itemId)||specialLoot.has(itemId))loot.push({itemId,quantity:delta});
    else materials[itemId]=amount((materials[itemId]??0)+delta);
   }
  }

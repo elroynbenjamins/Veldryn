@@ -22,7 +22,7 @@ function load(name){
  mod.filename=file;
  mod.paths=NodeModule._nodeModulePaths(path.dirname(file));
  mod.require=(id)=>{
-  if(['./boss-v2-preview-locales','./skills-v2-preview','./skills-v2-preview-descriptions','./skill-effects-v2'].includes(id))return load(id.slice(2));
+  if(['./boss-v2-preview-locales','./skills-v2-preview','./skills-v2-preview-descriptions','./skill-effects-v2','./server-skill-visual-identity-v2'].includes(id))return load(id.slice(2));
   throw Error('Unapproved runtime import: '+id);
  };
  // Compile only the two checked-in fixed-id content modules, not app routes.
@@ -197,3 +197,25 @@ assert.deepEqual(status.projectPersistentVisualsV2({...snapshot,shield:0,periodi
 for(const patch of [{atMs:999},{actorId:'enemy'},{encounterId:'other'},{alive:false},{downed:true},{shield:-1},{periodic:[{kind:'dot',expiresAt:NaN}]}])assert.deepEqual(status.projectPersistentVisualsV2({...snapshot,...patch},scope),[]);
 assert.deepEqual(status.projectPersistentVisualsV2({...snapshot,periodic:[{kind:'dot',damageType:'shadow',expiresAt:2000}],modifiers:[],shield:0},scope),['dot']);
 console.log('PASS: 162 exact compiled variant IDs, 18 capstones, 81 passive identities, scoped persistent status snapshots');
+
+
+const cueVisual=load('replay-cue-visuals-v2');
+const cue=(kind,abilityId)=>({kind,abilityId,index:0,atMs:100,actorId:'hero',targetId:'boss'});
+let reactiveCount=0;
+for(const [classId,names] of Object.entries(cueVisual.REACTIVE_VISUAL_NAMES_V2)){
+ for(const name of names){
+  const visual=cueVisual.replayCueVisualV2(cue('passive','V2_PASSIVE:'+name),classId);
+  assert.equal(visual.label,name);assert.equal(visual.targetId,'hero');assert.equal(visual.shape,'rune');reactiveCount++;
+ }
+}
+assert.equal(reactiveCount,31);
+assert.equal(cueVisual.replayCueVisualV2(cue('passive','V2_PASSIVE:Second Wind'),'IRONWARDEN'),undefined);
+assert.equal(cueVisual.replayCueVisualV2(cue('passive','V2_PASSIVE:forged'),'IRONWARDEN'),undefined);
+assert.equal(cueVisual.replayCueVisualV2(cue('capstone','v2:capstone:ironwarden:oathkeeper'),'IRONWARDEN').targetId,'hero');
+assert.equal(cueVisual.replayCueVisualV2(cue('capstone','v2:capstone:ironwarden:oathkeeper'),'BASTION'),undefined);
+for(const [kind,shape] of [['hit','impact'],['miss','mark'],['heal','heal'],['shield','shield']]){
+ assert.equal(cueVisual.replayCueVisualV2(cue(kind,'IW_WARD:v2:0'),'IRONWARDEN').shape,shape);
+}
+const actualPassive=[e(100,'passive_trigger',undefined,{abilityId:'V2_PASSIVE:Last Bastion'})];
+assert.equal(call(actualPassive,100,call(actualPassive,0).cursor).cues[0].kind,'passive');
+console.log('PASS: 31 class-scoped reactive identities, actual event ID, confirmed outcome precedence and capstone guard');

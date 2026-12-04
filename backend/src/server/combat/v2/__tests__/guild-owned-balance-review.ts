@@ -1,4 +1,4 @@
-import {GUILD_BOSS_REWARD_REFERENCE_V2,halveGuildEventRewardReviewV2,participationCoverageReviewV2} from '../guild-boss-reward-calibration-review';
+import {GUILD_BOSS_REWARD_REFERENCE_V2,halveGuildEventRewardReviewV2,participationCoverageReviewV2,participationSensitivityV2,guildBossMilestoneReviewV2} from '../guild-boss-reward-calibration-review';
 /** Synthetic calibration only. Actual compiled ten-slot builds; no live
  * guild kit, player sample, reward, artificial roster multiplier or payout.
  * Emit all results instead of asserting an unmeasured tuning target. */
@@ -48,9 +48,21 @@ const median=(xs:number[])=>{const s=[...xs].sort((a,b)=>a-b),mid=Math.floor(s.l
 const groups=Array.from(new Set(samples.map(s=>s.region+':'+s.profile)));
 for(const group of groups){
  const rows=samples.filter(s=>s.region+':'+s.profile===group);
- for(const size of [1,2,3]){const r=rows.filter(s=>s.size===size);console.log(JSON.stringify({group,size,count:r.length,medianDamage:median(r.map(x=>x.netDamage)),zeroDamage:r.filter(x=>x.netDamage===0).length,medianSurvivors:median(r.map(x=>x.survivors)),medianDurationMs:median(r.map(x=>x.durationMs)),participationCoverage:participationCoverageReviewV2(r.map(x=>x.netDamage))}));}
+ for(const size of [1,2,3]){const r=rows.filter(s=>s.size===size);console.log(JSON.stringify({group,size,count:r.length,medianDamage:median(r.map(x=>x.netDamage)),zeroDamage:r.filter(x=>x.netDamage===0).length,medianSurvivors:median(r.map(x=>x.survivors)),medianDurationMs:median(r.map(x=>x.durationMs)),participationCoverage:participationCoverageReviewV2(r.map(x=>x.netDamage)),sensitivity:participationSensitivityV2(r.map(x=>x.netDamage))}));}
+}
+// Match every trio to its own solo/duo cases, not across gear or opponents.
+for(const trio of samples.filter(s=>s.size===3)){
+ const matched=samples.filter(s=>s.region===trio.region&&s.profile===trio.profile&&s.lineup===trio.lineup&&s.seed===trio.seed);
+ assert.equal(matched.length,7);
+ const bestSolo=Math.max(...matched.filter(s=>s.size===1).map(s=>s.netDamage));
+ const bestDuo=Math.max(...matched.filter(s=>s.size===2).map(s=>s.netDamage));
+ console.log(JSON.stringify({comparison:'matched',region:trio.region,profile:trio.profile,lineup:trio.lineup,seed:trio.seed,bestSolo,bestDuo,trio:trio.netDamage,trioToSolo:bestSolo>0?trio.netDamage/bestSolo:null,trioToDuo:bestDuo>0?trio.netDamage/bestDuo:null}));
 }
 for(const row of samples)console.log(JSON.stringify(row));
+assert.deepEqual(participationSensitivityV2([0,333,334,1000],[1000,250]).map(x=>x.referenceFloor),[250,1000]);
+const milestones=guildBossMilestoneReviewV2({bossMaxHp:10000,bossRemainingHp:5000,personalCredit:1000,participationFloor:1000,claimed:[25]});
+assert.deepEqual(milestones.map(m=>[m.reached,m.claimed,m.participationMet,m.claimable]),[[true,true,true,false],[true,false,true,false],[false,false,true,false]]);
+assert.throws(()=>guildBossMilestoneReviewV2({bossMaxHp:10000,bossRemainingHp:9000,personalCredit:1001,participationFloor:1000,claimed:[]}),/invalid/);
 const rewards=GUILD_BOSS_REWARD_REFERENCE_V2.map(r=>halveGuildEventRewardReviewV2(r));
 assert.equal(rewards.reduce((sum,r)=>sum+r.personalGold,0),875);
 assert.equal(rewards.reduce((sum,r)=>sum+r.eventCurrency,0),350);

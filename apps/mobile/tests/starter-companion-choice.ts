@@ -103,3 +103,26 @@ const thirdReload=parseSaveBackup(createSaveBackup(supportThird));
 equal(thirdReload.account.starterThirdCombatCompanionId,'UNIT_002','resolved third-companion reward survives save normalization');
 
 console.log('PASS: unrestricted starter choice with guided follow-up roles');
+
+ // Coordinated 2.0 policy: server caller opts in, never the command payload.
+ const early=createCharacter(newGame(now),'IRONWARDEN','Early Starter');
+ early.quests=early.quests.map(q=>['QST_001','QST_002'].includes(q.questId)?{...q,status:'claimed' as const}:q);
+ equal(starterCombatCompanionChoicePending(early),false,'legacy policy remains unchanged');
+ equal(starterCombatCompanionChoicePending(early,true),true);
+ throws(()=>executeGameCommand(early,{type:'companion_starter',args:{id:'UNIT_003'}},now),/companion_system_locked/,'default server policy stays locked');
+ const incomplete={...early,quests:early.quests.map(q=>q.questId==='QST_002'?{...q,status:'complete' as const}:q)};
+ throws(()=>executeGameCommand(incomplete,{type:'companion_starter',args:{id:'UNIT_003'}},now,{earlyStarterChoice:true}),/companion_system_locked/,'unclaimed quest cannot qualify');
+ for(const id of ['UNIT_001','UNIT_002','UNIT_003']){
+  const selected=executeGameCommand(early,{type:'companion_starter',args:{id}},now,{earlyStarterChoice:true}).state;
+  equal(selected.account.starterCombatCompanionId,id);
+  deepEqual(selected.account.unlockedCombatCompanionIds,[id]);
+  equal(selected.character?.equippedCombatCompanionId,id);
+  equal(starterCombatCompanionChoicePending(selected,true),false);
+  throws(()=>executeGameCommand(selected,{type:'companion_starter',args:{id:'UNIT_001'}},now,{earlyStarterChoice:true}),/already been chosen/,'one choice per account');
+  const unequipped=executeGameCommand(selected,{type:'companion_unequip'},now,{earlyStarterChoice:true}).state;
+  equal(unequipped.character?.equippedCombatCompanionId,undefined);
+  equal(executeGameCommand(unequipped,{type:'companion_equip',args:{id}},now,{earlyStarterChoice:true}).state.character?.equippedCombatCompanionId,id);
+  throws(()=>executeGameCommand(selected,{type:'companion_training'},now,{earlyStarterChoice:true}),/companion_system_locked/,'advanced sanctuary remains locked');
+  equal(parseSaveBackup(createSaveBackup(selected)).account.starterCombatCompanionId,id);
+ }
+ console.log('PASS trusted 2.0 early starter policy and narrow command permissions');

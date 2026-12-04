@@ -32,7 +32,7 @@ export function characterImpactPresentationV2(payload:CharacterImpactV2|undefine
  const all=[...payload.stats,...payload.effects];
  if(simplified&&payload.status!=='set_effects_pending'&&(all.length!==10||new Set(all.map(r=>r.stat)).size!==10||all.some(r=>!Object.hasOwn(simpleLabels,r.stat))))return null;
  if([...payload.stats,...payload.effects].some(r=>![r.before,r.after,r.delta].every(Number.isFinite)||Math.abs(r.after-r.before-r.delta)>0.000011))return null;
- const sets=payload.setImpact.sets.map(s=>({...s,name:s.setId.replace(/^(EQ2_SET_|eq2_(?:rare_|combo_|dungeon_)?t[1-5]_)/,'').replace(/_/g,' '),milestones:s.milestones.map(m=>({...m,description:milestoneDescriptionV2(m)}))}));
+ const sets=payload.setImpact.sets.map((s:SetImpactV2)=>({...s,name:s.setId.replace(/^(EQ2_SET_|eq2_(?:rare_|combo_|dungeon_)?t[1-5]_)/,'').replace(/_/g,' '),milestones:s.milestones.map(m=>({...m,description:milestoneDescriptionV2(m)}))}));
  if(sets.some(s=>s.milestones.some(m=>m.appliedLive!==false||m.beforeReached!==(s.before>=m.pieces)||m.afterReached!==(s.after>=m.pieces)||m.change!==(m.beforeReached===m.afterReached?'unchanged':m.afterReached?'gained':'lost'))))return null;
  // Partial projection must enumerate every omitted reached conditional
  // threshold; never accept unknown or unresolved permanent effects.

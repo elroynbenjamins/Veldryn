@@ -6,3 +6,13 @@ export function weaponEffectPixelsV2(shape:string){
  if(!Object.prototype.hasOwnProperty.call(WEAPON_EFFECT_PIXELS_V2,shape))return undefined;
  return WEAPON_EFFECT_PIXELS_V2[shape as WeaponEffectPixelIdV2];
 }
+
+/** Horizontal runs reduce native view count and are cached once per motif. */
+const runsByShape=Object.fromEntries(Object.entries(WEAPON_EFFECT_PIXELS_V2).map(([id,rows])=>{
+ const runs:{x:number;y:number;width:number;tone:string}[]=[];
+ rows.forEach((row,y)=>{for(let x=0;x<row.length;){const tone=row[x];let end=x+1;while(end<row.length&&row[end]===tone)end++;if(tone!=='.')runs.push({x,y,width:end-x,tone});x=end;}});
+ return [id,runs] as const;
+}));
+export function weaponEffectRunsV2(shape:string){
+ return Object.prototype.hasOwnProperty.call(runsByShape,shape)?runsByShape[shape]:undefined;
+}

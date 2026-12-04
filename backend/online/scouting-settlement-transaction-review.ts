@@ -5,12 +5,24 @@
 import {randomBytes} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {parseScoutingClaimBody,parseScoutingDispatchBody,parseScoutingResolveBody} from '../src/server/exploration/scouting-api-contracts';
-import {dispatchTrainingReview,dispatchCampReview,claimScoutingReview,type ScoutLedger} from '../../apps/mobile/src/core/exploration-scouting-settlement-review';
+import {dispatchTrainingReview,dispatchCampReview,claimScoutingReview,dispatchSpecialScoutingReview,claimSpecialScoutingReview,type ScoutLedger} from '../../apps/mobile/src/core/exploration-scouting-settlement-review';
 import {SCOUT_ROUTES} from '../../apps/mobile/src/core/exploration-scouting-review';
 import {SCOUT_ELITE_DISCOVERY_POLICY,decideEliteDiscoveryReview,type FrozenEliteSurvey} from '../src/server/exploration/scouting-elite-discovery-roll-review';
 import type {EliteDiscoveryEvidence} from '../src/server/exploration/scouting-elite-review';
 import type {ScoutingAssignmentProjection,ScoutingSnapshotProjection,ScoutingDispatchResult,ScoutingClaimResult,ScoutingResolveCommand,ScoutingResolveResult} from '../src/server/exploration/scouting-types';
 import {scoutingCampOverview} from '../../apps/mobile/src/core/exploration-scouting-economy-review';
+import {SPECIAL_SCOUTING_MISSIONS,specialScoutingCollection} from '../src/server/exploration/scouting-special-missions-review';
+import {ITEMS} from '../../apps/mobile/src/content/items';
+const specialMission=(id:string)=>SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===id);
+const allCamps=(l:ScoutLedger)=>[...l.camps,...(l.specialMissions??[])];
+function dispatchCampOrSpecial(s:ScoutingTransactionState,accountId:string,characterId:string,command:Extract<import('../src/server/exploration/scouting-types').ScoutingDispatchCommand,{kind:'camp'}>,requestId:string,now:number,seed:()=>string){
+ const special=specialMission(command.missionId);
+ if(!special)return dispatchCampReview(s.ledger,accountId,characterId,{...command,requestId},now,seed);
+ if(command.earnExplorationXp)throw Error('special_mission_rewards_only');
+ // Never credit an item that is absent from the shipping item catalogue.
+ if(special.materials.some(r=>!ITEMS.some(i=>i.id===r.itemId)))throw Error('special_mission_material_catalogue_unavailable');
+ return dispatchSpecialScoutingReview(s.ledger,accountId,characterId,{...command,requestId},now);
+}
 type SurveyTerms=Omit<FrozenEliteSurvey,'settled'> & {secret:string};
 type PublicClaim={assignmentId:string;explorationXpAwarded:number;reward:Record<string,unknown>|null};
 type ClaimIdentity={requestId:string;characterId:string;assignmentId:string};
@@ -28,13 +40,13 @@ export function projectScoutingTransactionReview(s:ScoutingTransactionState,acco
  const status=(r:{status:'active'|'claimed';endsAt:number}):ScoutingAssignmentProjection['status']=>r.status==='claimed'?'claimed':r.endsAt<=now?'completed':'active';
  const assignments:ScoutingAssignmentProjection[]=[
   ...l.training.map(r=>({assignmentId:r.requestId,characterId:r.characterId,kind:r.kind,routeId:r.routeId,status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.xp})),
-  ...l.camps.map(r=>({assignmentId:r.assignmentId,characterId:r.characterId,kind:'camp' as const,missionId:r.missionId,status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.explorationXp})),
+  ...allCamps(l).map(r=>({assignmentId:r.assignmentId,characterId:r.characterId,kind:'camp' as const,missionId:r.missionId,status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.explorationXp})),
  ];
- const camp=scoutingCampOverview(c,{...l.authority,campAssignments:l.camps},l.training,l.pensLevel,now);
+ const camp=scoutingCampOverview(c,{...l.authority,campAssignments:allCamps(l)},l.training,l.pensLevel,now);
  return {account:{accountId:a.accountId,xp:a.xp,level:a.level,creditedDiscoveryIds:[...a.creditedDiscoveryIds],retainedSlots:a.retainedSlots},
  character:{characterId,retainedRegionIds:[...c.visitedZoneIds],retainedAreaIds:[...(s.retainedAreaIdsByCharacter?.[characterId]??[])],discoveredRouteIds:[...c.discoveredRouteIds],retainedPrerequisiteRouteIds:[...(c.retainedPrerequisiteRouteIds??[])]},
  assignments,camp:{level:l.pensLevel,capacity:camp.capacity,active:camp.active},legacyReports:l.authority.legacyAssignments.filter(x=>x.status!=='claimed'&&x.status!=='cancelled').length,
- eliteDiscoveries:Object.values(s.surveyOutcomes).flatMap(e=>e?.accountId===accountId&&e.settled&&e.discovered?[{eliteId:e.eliteId,routeId:e.routeId,completionId:e.completionId}]:[])};
+ eliteDiscoveries:Object.values(s.surveyOutcomes).flatMap(e=>e?.accountId===accountId&&e.settled&&e.discovered?[{eliteId:e.eliteId,routeId:e.routeId,completionId:e.completionId}]:[]),landmarks:specialScoutingCollection(accountId,(l.specialClaims??[]).map(r=>r.landmark)).filter(r=>r.discovered).map(r=>({id:r.id,name:r.name!,description:r.description!}))};
 }
 type DispatchReviewResult=ScoutingDispatchResult&{assignmentId:string;endsAt:number;companionIds:string[];explorationXp:number;status:'active'|'claimed'};
 function publicDispatch(s:ScoutingTransactionState,accountId:string,characterId:string,requestId:string,now:number,existing:boolean):DispatchReviewResult{
@@ -54,9 +66,9 @@ export class ScoutingSettlementTransactionReview{
   return this.store.transact(accountId,(s,now)=>{
    own(s,accountId,characterId,now);
    if(cancelled(s,'dispatch',requestId))throw Error('scouting_request_cancelled');
-   const existing=s.ledger.training.some(r=>r.requestId===requestId)||s.ledger.camps.some(r=>r.requestId===requestId);
+   const existing=s.ledger.training.some(r=>r.requestId===requestId)||allCamps(s.ledger).some(r=>r.requestId===requestId);
    if(command.kind==='camp'){
-    const r=dispatchCampReview(s.ledger,accountId,characterId,{...command,requestId},now,this.seed);
+    const r=dispatchCampOrSpecial(s,accountId,characterId,command,requestId,now,this.seed);
     const next={...s,ledger:r.ledger};
     return {state:next,value:publicDispatch(next,accountId,characterId,requestId,now,existing)};
    }
@@ -87,11 +99,11 @@ export class ScoutingSettlementTransactionReview{
    }
    let committed=false;
    if(action.operation==='dispatch'){
-    const existing=s.ledger.training.find(r=>r.requestId===action.requestId)??s.ledger.camps.find(r=>r.requestId===action.requestId);
+    const existing=s.ledger.training.find(r=>r.requestId===action.requestId)??allCamps(s.ledger).find(r=>r.requestId===action.requestId);
     if(existing){
      if(existing.characterId!==characterId)throw Error('owner_mismatch');
      // Reuse the canonical replay validation; existing receipts never debit or draw again.
-     if(action.command.kind==='camp')dispatchCampReview(s.ledger,accountId,characterId,{...action.command,requestId:action.requestId},now,()=>{throw Error('unexpected_resolution_draw')});
+     if(action.command.kind==='camp')dispatchCampOrSpecial(s,accountId,characterId,action.command,action.requestId,now,()=>{throw Error('unexpected_resolution_draw')});
      else dispatchTrainingReview(s.ledger,accountId,characterId,{...action.command,requestId:action.requestId},now);
      committed=true;
     }
@@ -110,14 +122,20 @@ export class ScoutingSettlementTransactionReview{
   return this.store.transact<ScoutingClaimResult>(accountId,(s,now)=>{
    own(s,accountId,characterId,now);
    if(cancelled(s,'claim',requestId))throw Error('scouting_request_cancelled');
-   const assignment=s.ledger.training.find(r=>r.requestId===assignmentId)??s.ledger.camps.find(r=>r.requestId===assignmentId);
+   const assignment=s.ledger.training.find(r=>r.requestId===assignmentId)??allCamps(s.ledger).find(r=>r.requestId===assignmentId);
    if(!assignment||assignment.accountId!==accountId||assignment.characterId!==characterId)throw Error('owner_mismatch');
    const prior=s.claimRequests.find(r=>r.requestId===requestId);
    if(prior&&(prior.characterId!==characterId||prior.assignmentId!==assignmentId))throw Error('claim_request_conflict');
    const binding={requestId,characterId,assignmentId};
    const existing=Object.hasOwn(s.claims,assignmentId)?s.claims[assignmentId]:undefined;
    if(existing){const next=prior?s:{...s,claimRequests:[...s.claimRequests,binding]};return {state:next,value:{...structuredClone(existing),requestId,idempotentReplay:true,snapshot:projectScoutingTransactionReview(next,accountId,characterId,now)}};}
-   if(prior||s.ledger.claims.some(r=>r.requestId===assignmentId))throw Error('claim_receipt_inconsistent');
+   if(prior||s.ledger.claims.some(r=>r.requestId===assignmentId)||(s.ledger.specialClaims??[]).some(r=>r.requestId===assignmentId))throw Error('claim_receipt_inconsistent');
+   if((s.ledger.specialMissions??[]).some(r=>r.requestId===assignmentId)){
+    const settled=claimSpecialScoutingReview(s.ledger,accountId,characterId,assignmentId,now);
+    const receipt:PublicClaim={assignmentId,explorationXpAwarded:0,reward:{materials:structuredClone(settled.claim.materials),landmark:structuredClone(settled.claim.landmark)}};
+    const next={...s,ledger:settled.ledger,claims:{...s.claims,[assignmentId]:receipt},claimRequests:[...s.claimRequests,binding]};
+    return {state:next,value:{...structuredClone(receipt),requestId,idempotentReplay:false,snapshot:projectScoutingTransactionReview(next,accountId,characterId,now)}};
+   }
    const settled=claimScoutingReview(s.ledger,accountId,characterId,assignmentId,now);
    let surveyOutcomes=s.surveyOutcomes;let discovery:EliteDiscoveryEvidence|null=null;
    if('kind' in assignment&&assignment.kind==='survey'){

@@ -54,8 +54,10 @@ const GUILD_EVENTS:readonly VisualReplayEventV2[]=[
 function fixtureCardStates(actors:readonly ReplayVisualActorV2[],encounterId:string,revision:string,frame:number):readonly CombatCardStateV2[]{
  return actors.map((a,i)=>{
   const enemy=a.identity?.kind==='enemy',maxHp=enemy?10000:1000;
-  const hp=enemy?maxHp-[0,420,940][frame]:i===0?[1000,740,860][frame]:i===1?[1000,1000,820][frame]:1000;
-  return {encounterId,revision,actorId:a.id,atMs:frame*1000,hp,maxHp,shield:!enemy&&i===0&&frame===1?180:0,buffs:!enemy&&i===0&&frame===1?['Barrier']:[],debuffs:!enemy&&i===1&&frame===2?['Frost']:[],downed:false};
+  const guild=encounterId==='qa-guild-fixture';
+  const hp=enemy?maxHp-(guild?[0,420,940]:[0,37,79])[frame]:guild?(i===0?[1000,740,860][frame]:i===1?[1000,1000,820][frame]:1000):(i===0?[1000,974,974][frame]:i===2?[1000,1000,994][frame]:1000);
+  const shield=!enemy&&i===0&&frame>0?(guild?180:25):0;
+  return {encounterId,revision,actorId:a.id,atMs:frame*1000,hp,maxHp,shield,buffs:shield>0?['Barrier']:[],debuffs:[],downed:false};
  });
 }
 const PARTY_EVENTS:readonly VisualReplayEventV2[]=[

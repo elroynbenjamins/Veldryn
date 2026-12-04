@@ -40,7 +40,7 @@ import {ProfileIcon} from '../ProfileIcon';
 import {RegionArtwork} from '../RegionArtwork';
 
 /** The customization stage: always on screen while browsing, so a tap's effect is visible.
- * Collapses to a single strip once the wardrobe is scrolled, and expands again on demand. */
+ * Collapses to a single strip on demand, with the preference owned by the customization screen. */
 export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailing,active=true,managedPrivateName}:{
  state:GameState;collapsed:boolean;onToggle:()=>void;onAudiencePreview?:()=>void;trailing?:string;active?:boolean;managedPrivateName?:{style?:PlayerNameStylePreference};
 }){
@@ -73,14 +73,14 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
  const title=character.profileTitle??profileT(language,"New Adventurer");
  const art=scene?<CardBackground sources={newBackground?.variants??personalBackgroundVariants.get(safeBackground)??{wide:scene.source,square:scene.source}}/>:base?<RegionArtwork regionId={base.region}/>:null;
 
- if(collapsed)return <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Expand the profile stage")} onPress={onToggle} style={({pressed})=>[s.strip,pressed&&s.pressed]}>
+ if(collapsed)return <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Expand the profile stage")} accessibilityState={{expanded:false}} onPress={onToggle} style={({pressed})=>[s.strip,pressed&&s.pressed]}>
   <View style={[s.stripArt,!!frame&&s.stripArtFramed]}><ProfileBorderBackdrop borderId={borderArt||directFrame?character.profileBorderId:(borderRuntime?.fallbackBorderId??character.profileBorderId)} source={frame} existingInset={5}>{art}<View style={s.stripScrim}/>{effectArt?<ProfileSceneEffect art={effectArt} active={false} reduceMotion/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={false} reduceMotion/>:null}</ProfileBorderBackdrop></View>
   <ProfileIcon id={character.profileIconId} classId={character.classId} size={38} style={[s.stripIcon,!!frame&&s.stripIconFramed]}/>
   <View style={s.stripCopy}>
    <PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion numberOfLines={1} style={s.stripName}/>
    <Text numberOfLines={1} style={[s.stripMeta,ownedUltraLuxeTitleColor(state,title,C.dark)?{color:ownedUltraLuxeTitleColor(state,title,C.dark)}:undefined]}>{title}</Text>
   </View>
-  <View style={s.chip}><Text style={s.chipText}>{profileT(language,"Expand")} ▾</Text></View>
+  <View style={s.chip}><Text style={s.chipText}>{profileT(language,"Expand")}</Text><View accessible={false} style={[s.chevron,s.chevronDown]}/></View>
   {frame?<ProfileFrameOverlay source={frame} sceneSafe borderId={borderArt||directFrame?safe.border:(borderRuntime?.fallbackBorderId??safe.border)}/>:null}
  </Pressable>;
 
@@ -88,7 +88,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
   <ProfileScenePreview state={state} backgroundId={backgroundId} active={active}/>
   <View style={s.dedicatedTools}>
    {onAudiencePreview?<Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Preview as others see me")} onPress={onAudiencePreview} style={({pressed})=>[s.tool,pressed&&s.pressed]}><Text style={s.toolMark}>◎</Text></Pressable>:null}
-   <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Collapse the profile stage")} onPress={onToggle} style={({pressed})=>[s.tool,pressed&&s.pressed]}><Text style={s.toolMark}>▴</Text></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Collapse the profile stage")} accessibilityState={{expanded:true}} onPress={onToggle} style={({pressed})=>[s.tool,pressed&&s.pressed]}><View accessible={false} style={[s.chevron,s.chevronUp]}/></Pressable>
   </View>
  </View>;
  return <View style={s.root}>
@@ -116,7 +116,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
   {borderArt?<AnimatedProfileBorderGlows art={borderArt} active={active} reduceMotion={state.settings.reduceMotion}/>:borderRuntime?<ProceduralProfileBorderGlows runtime={borderRuntime} active={active} reduceMotion={state.settings.reduceMotion}/>:null}
   <View style={[s.tools,!!frame&&s.toolsFramed]}>
    {onAudiencePreview?<Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Preview as others see me")} onPress={onAudiencePreview} style={({pressed})=>[s.tool,pressed&&s.pressed]}><Text style={s.toolMark}>◎</Text></Pressable>:null}
-   <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Collapse the profile stage")} onPress={onToggle} style={({pressed})=>[s.tool,pressed&&s.pressed]}><Text style={s.toolMark}>▴</Text></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Collapse the profile stage")} accessibilityState={{expanded:true}} onPress={onToggle} style={({pressed})=>[s.tool,pressed&&s.pressed]}><View accessible={false} style={[s.chevron,s.chevronUp]}/></Pressable>
   </View>
  </View>;
 }
@@ -132,6 +132,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  toolsFramed:{top:18,right:58},
  tool:{width:44,height:44,alignItems:'center',justifyContent:'center',borderRadius:radii.sm,borderWidth:1,borderColor:C.dark?'rgba(185,192,198,.44)':'rgba(40,46,52,.28)',backgroundColor:C.dark?'rgba(3,4,5,.62)':'rgba(255,255,255,.72)'},
  toolMark:{fontSize:15,lineHeight:18,color:C.text,fontWeight:'800'},
+ chevron:{width:10,height:10,borderRightWidth:2,borderBottomWidth:2,borderColor:C.text},
+ chevronUp:{transform:[{rotate:'225deg'}],marginTop:4},
+ chevronDown:{width:7,height:7,borderColor:C.info,transform:[{rotate:'45deg'}],marginBottom:3},
  pressed:{opacity:.72},
  pet:{position:'absolute',width:58,height:58,zIndex:3},
  identity:{position:'absolute',left:12,right:12,bottom:10,flexDirection:'row',alignItems:'flex-end',gap:10,zIndex:2},
@@ -152,6 +155,6 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  stripCopy:{flex:1,minWidth:0},
  stripName:{...typography.bodyStrong,color:C.text},
  stripMeta:{fontSize:10,lineHeight:13,color:C.muted},
- chip:{paddingHorizontal:8,paddingVertical:4,borderRadius:99,borderWidth:1,borderColor:C.info,backgroundColor:C.infoSurface},
+ chip:{flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:8,paddingVertical:4,borderRadius:99,borderWidth:1,borderColor:C.info,backgroundColor:C.infoSurface},
  chipText:{fontSize:9.5,color:C.info,fontWeight:'900',letterSpacing:.5},
 });}

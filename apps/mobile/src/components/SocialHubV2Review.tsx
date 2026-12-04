@@ -37,7 +37,7 @@ export function SocialHubV2Review({mode,onClose,onOpenPartyEvents}:{mode:Mode;on
  const tabs:readonly {id:Tab;label:string}[]=[{id:'overview',label:'Overview'},...(isGuild?[{id:'projects' as const,label:'Projects'}]:[{id:'contracts' as const,label:'Contracts'}]),{id:'members',label:'Members'},{id:'recruitment',label:'Recruitment'}];
  const jump=(t:Tab)=>{setTab(t);setExpanded(false)};
  const row=(label:string,detail:string,onPress?:()=>void)=><Pressable key={label} disabled={!onPress} accessibilityRole={onPress?'button':undefined} onPress={onPress} style={[s.entry,{borderColor:C.line}]}><View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{label}</Text><Text style={[typography.caption,{color:C.muted}]}>{detail}</Text></View>{onPress?<Text style={{color:accent}}>›</Text>:null}</Pressable>;
- return <ScrollView contentContainerStyle={s.root}>
+ return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}>
   {isGuild?<GuildBoardHero compact title={joined?'Stormwatch':'Guilds'} subtitle={joined?'Example guild · level 8':'Discover or create a guild'} onBack={onClose} backLabel="Back to World social"/>:<ScreenHeadingV2 title={joined?'Party · STW':'Parties'} domain="social" onBack={onClose} backLabel="Back to World social"/>}
   <Text style={[typography.caption,{color:C.muted}]}>Private fixture · not your guild, party or actual progress.</Text>
   <View style={s.row}><Text style={[typography.caption,s.flex,{color:C.muted}]}>Review membership state</Text><GameButton compact tone="secondary" title={joined?'Member':'Not joined'} onPress={()=>{setJoined(v=>!v);jump('overview')}}/></View>

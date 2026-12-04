@@ -62,11 +62,11 @@ for(const marker of [
  "ui('Inspect {name} combat details'",
  "ui('{count} stacks'",
  "ui('Effect Gem proc')",
- "...effectDescriptions,gemProc?ui('Effect Gem proc')", // all effects are announced, so no 'N more' label
+ "const helpfulA11y=", // full effect names, stack counts and gem proc announced even when visually truncated
  "ui('BARRIER +{amount}'",
  "ui('FOCUS → {target}'",
  "ui(boss?'Boss {name}':'Dungeon enemy {name}'",
  "localizedDungeonEffectLabel(language,status)",
 ])assert.ok(combat.includes(marker),'Dungeon combat UI missing localization: '+marker);
-assert.ok(combat.includes('statusCode(status)'),'Combat gem status codes must remain intact');
+assert.ok(combat.includes('map(s=>label(s,true))')&&combat.includes("spoken.join(' - ')")&&combat.includes('localizedDungeonEffectLabel(language,status)'),'Full localized status names and stack counts must remain accessible');
 console.log('PASS: 46 Guild and 13 Dungeon combat keys x 7 target locales; placeholder parity, UI wiring, unknown server copy and authoritative replay values');

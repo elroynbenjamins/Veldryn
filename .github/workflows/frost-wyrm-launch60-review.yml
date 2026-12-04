@@ -8,6 +8,7 @@ on:
       - 'backend/src/server/progression/v2/**'
       - 'backend/src/server/combat/**'
       - 'docs/2-0/choice-equipment-*.json'
+      - 'tools/review-launch60-frost-tuning.mjs'
       - '.github/workflows/frost-wyrm-launch60-review.yml'
   workflow_dispatch:
 concurrency:
@@ -66,6 +67,22 @@ jobs:
       - name: Summarize matched class preparation across potion allowances
         if: matrix.pressure == 10000
         run: node tools/review-launch60-potion-matrix.mjs frost-wyrm-launch60.log regional-*.log > regional-preparation.json
+      - name: Evaluate fixed Frost Wyrm health and damage profiles across matched seeds
+        if: matrix.boss == 'frost-wyrm' && matrix.pressure == 10000
+        env:
+          FROST_WYRM_LAUNCH_REVIEW: '1'
+          FROST_WYRM_PRESSURE_BPS: '10000'
+          SOLO_POTION_REVIEW_PROFILE: riverheart3
+        run: |
+          set -euo pipefail
+          mkdir -p frost-tuning
+          for profile in baseline hp80 attack80 hp85attack90 hp90attack85; do
+            for seed in 0 1 2 3 4; do
+              FROST_WYRM_TUNING_PROFILE="$profile" REGIONAL_LAUNCH_SEED_INDEX="$seed" node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js > "frost-tuning/$profile-$seed.log"
+            done
+          done
+          node tools/review-launch60-frost-tuning.mjs frost-tuning/*.log > frost-tuning-summary.json
+          node -e 'const d=require("./frost-tuning-summary.json"); console.log(JSON.stringify(d.summary.map(p=>({profile:p.profile,classesWithRobustBuild:p.classesWithRobustBuild,missing:p.missing,totalWins:p.totalWins,totalCases:p.totalCases,medianDamageVictoryMs:p.medianDamageVictoryMs})),null,2))'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -74,3 +91,5 @@ jobs:
             frost-wyrm-launch60.log
             regional-*.log
             regional-preparation.json
+            frost-tuning/*.log
+            frost-tuning-summary.json

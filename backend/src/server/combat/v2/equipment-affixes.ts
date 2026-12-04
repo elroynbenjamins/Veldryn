@@ -14,7 +14,7 @@ import {CLASS_NAMES_V2} from './skill-catalog';
 import {v2ServerPiece,v2ServerRecipeAndPiece} from '../../equipment/equipment-crafting-v2-manifest';
 import {v2ServerCreateExactTemplate,v2ServerExactTemplateConsistent,
  type V2ExactEquipmentTemplate} from '../../equipment/equipment-crafting-v2-instances';
-import {coreRollCandidateConsistent} from '../../equipment/equipment-crafting-v2-core-roll-policy';
+import {coreRollCandidateConsistent,simplifiedCoreRollCandidateConsistent,simplifiedInternalAffixId,type SimplifiedCoreRollCandidate,type SimplifiedCoreAffixId} from '../../equipment/equipment-crafting-v2-core-roll-policy';
 import {V2_SERVER_AFFIX_RANGES,type V2Affix} from '../../equipment/equipment-crafting-v2-rolls';
 import type {V2DraftItem} from '../../equipment/equipment-crafting-v2-transaction';
 export type EquipmentAffixIdV2=
@@ -345,4 +345,76 @@ export function compileVerifiedCoreCandidateAffixesQA(
  // Historical Forge and synthetic replay paths keep their old semantics.
  if(compiled.actor.combatV2?.equipmentEffects?.hexPotencyPct||compiled.actor.combatV2?.equipmentEffects?.shieldStrengthPct)throw Error('core_candidate_qa_retired_output_channel');
  return {...compiled,actor:{...compiled.actor,tags:[...compiled.actor.tags!,'combat-v2-core-unified-output-v1']},fixedInnateSources};
+}
+
+/** Simplified stat policy is explicit and never selected by a legacy item ID.
+ * Speed is full value up to 20%, half marginal value thereafter. Evasion
+ * receives 25% of effective Speed as probability points, not rating points.
+ * This is a conservative starting balance hypothesis, not a final cap. */
+export const SIMPLIFIED_STAT_TAG_V2='combat-v2-core-simplified-stats-v2' as const;
+export function simplifiedSpeedProjectionQA(raw:number){
+ if(!finite(raw)||raw<0||raw>1)throw Error('simplified_speed_out_of_range');
+ const effective=percent(Math.min(raw,.20)+Math.max(0,raw-.20)*.50);
+ return {haste:effective,evasionPp:percent(effective*.25)};
+}
+export type SimplifiedCoreReceiptQA={
+ accountId:string;characterId:string;candidateId:string;equippedSlot:GearSlotV2;
+ roll:SimplifiedCoreRollCandidate;mayMint:false;mayEquip:false;
+};
+export function compileVerifiedSimplifiedCoreAffixesQA(
+ actor:CombatantDefinition,
+ principal:Parameters<typeof compileVerifiedCoreCandidateAffixesQA>[1],
+ selected:readonly {candidateId:string;slot:GearSlotV2}[],
+ lookup:Parameters<typeof compileVerifiedCoreCandidateAffixesQA>[3],
+ readVerified:(id:string)=>SimplifiedCoreReceiptQA|undefined,
+ policy:ServerAffixPolicyV2,
+):CompiledEquipmentAffixesV2&{readonly simplifiedSources:readonly {instanceId:string;id:SimplifiedCoreAffixId;value:number;unit:'relative_percent'|'percentage_points'}[]}{
+ if(process.env.NODE_ENV==='production'||!actor.id.startsWith('QA_PLAYER_')||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
+  (actor.classId!==principal.classId&&actor.classId!==CLASS_NAMES_V2[principal.classId as ClassIdV2])||actor.level!==principal.level||
+  !Number.isSafeInteger(principal.level)||principal.level<1||principal.level>60||!selected.length||selected.length>10||
+  actor.tags?.includes(SIMPLIFIED_STAT_TAG_V2))throw Error('simplified_core_qa_scope');
+ const simplifiedSources:{instanceId:string;id:SimplifiedCoreAffixId;value:number;unit:'relative_percent'|'percentage_points'}[]=[];
+ const rows:TrustedEquipmentItemAffixesV2[]=selected.map(s=>{
+  const r=readVerified(s.candidateId);
+  if(!r||r.candidateId!==s.candidateId||r.accountId!==principal.accountId||r.characterId!==principal.characterId||
+   r.equippedSlot!==s.slot||r.mayMint!==false||r.mayEquip!==false)throw Error('simplified_core_qa_custody');
+  const c=lookup(r.roll.recipeId);
+  // Current pinned catalogue is a base identity reference only. Fixed innates
+  // and set effects require explicit source reauthoring before this path.
+  if(!c||c.version!=='eq2-core-assembly-candidate-v1'||c.rollVersion!=='eq2-core-roll-candidate-v1'||
+   c.identity.pieceId!==r.roll.pieceId||c.template.template.slot!==s.slot||c.template.innate.length||
+   c.terms.blueprintRequired||
+   (c.template.template.role!=='all'&&c.template.template.role!==actor.role)||
+   (c.template.template.classRestriction&&c.template.template.classRestriction!==principal.classId)||
+   principal.level<c.terms.wearLevelCandidate||
+   !simplifiedCoreRollCandidateConsistent(r.roll,c.identity))throw Error('simplified_core_qa_contract');
+  const affixes=r.roll.affixes.map(a=>{
+   const id=simplifiedInternalAffixId(a.id),def=EQUIPMENT_AFFIXES_V2[id];
+   if(!def||def.unit!==a.unit||def.runtime!=='supported')throw Error('simplified_core_qa_affix');
+   simplifiedSources.push({instanceId:r.candidateId,id:a.id,value:percent(a.percent/100),unit:a.unit});
+   return {id,value:a.percent/100};
+  });
+  return {instanceId:r.candidateId,slot:s.slot,tier:'T'+r.roll.tier,rarity:r.roll.rarity,quality:r.roll.quality,affixes};
+ });
+ // Keep the existing rarity, slot, cap and duplicate-copy validators.
+ // Each new roll occupies one roll slot, not two projected engine channels.
+ const compiled=compileAffixesWithSourcePolicy(actor,rows,policy,true,true);
+ const sum=(id:SimplifiedCoreAffixId)=>simplifiedSources.filter(a=>a.id===id).reduce((n,a)=>n+a.value,0);
+ const rawSpeed=percent(sum('speed_pp')),speed=simplifiedSpeedProjectionQA(rawSpeed),abilityPower=percent(sum('ability_power_pct'));
+ const effects=compiled.actor.combatV2!.equipmentEffects!;
+ const cap=(key:'evasionPp'|'forgeHealingPowerPct',value:number)=>{
+  if(value===0)return;
+  const max=policy.maxAdvancedEffects?.[key];
+  if(!finite(max)||max<0||max>1||value>max+1e-9)throw Error('simplified_core_qa_effect_cap:'+key);
+ };
+ cap('evasionPp',speed.evasionPp);cap('forgeHealingPowerPct',abilityPower);
+ const haste=percent(actor.stats.haste+speed.haste);
+ if(haste>policy.maxFinalHaste)throw Error('simplified_core_qa_speed_cap');
+ return {...compiled,simplifiedSources,actor:{...compiled.actor,
+  tags:[...compiled.actor.tags!,'combat-v2-core-unified-output-v1',SIMPLIFIED_STAT_TAG_V2],
+  stats:{...compiled.actor.stats,haste},
+  combatV2:{...compiled.actor.combatV2!,equipmentEffects:{...effects,
+   evasionPp:speed.evasionPp,abilityDamagePct:abilityPower,forgeHealingPowerPct:abilityPower
+  }}
+ }};
 }

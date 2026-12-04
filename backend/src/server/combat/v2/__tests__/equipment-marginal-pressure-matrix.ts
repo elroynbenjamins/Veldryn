@@ -181,14 +181,29 @@ function reviewOutputDelta(input:CombatInput,compiled:readonly CombatantDefiniti
 // one wearer's Speed allocation at a time. No CP or new authority.
 const speedLevels=[.30,.50,.75,1] as const;
 const speedRows:{classId:ClassIdV2;spec:number;boss:string;party:number;nominal:number;effective:number;before:Measurement;after:Measurement;basicBefore:number;basicAfter:number;castBefore:number;castAfter:number}[]=[];
+// Both internal output lanes represent ONE player-facing Ability Power
+// investment. Equal nominal probes are sensitivity tests, not equal
+// equipment cost or approved Combat Power weights.
+const powerLevels=[.05,.10,.20] as const;
+type CanonicalArm='ability_power'|'speed_5pct'|'hybrid';
+type CanonicalMeasurement=Measurement&{classDamage:number;classHealing:number;classShields:number};
+type CanonicalRow={classId:ClassIdV2;spec:number;boss:string;party:number;arm:CanonicalArm;speed:number;abilityPower:number;before:CanonicalMeasurement;after:CanonicalMeasurement;interaction?:Record<string,number>};
+const canonicalRows:CanonicalRow[]=[];
+function canonicalMeasure(r:CombatResult,i:number):CanonicalMeasurement{
+ const actor=r.players[i].definition,ids=new Set(actor.abilities.map(a=>a.id));
+ const own=r.events.filter(e=>e.actorId===actor.id&&e.abilityId&&ids.has(e.abilityId));
+ const sum=(kinds:readonly string[])=>own.filter(e=>kinds.includes(e.type)).reduce((n,e)=>n+(e.amount??0),0);
+ return {...measure(r,i),classDamage:sum(['damage','dot_tick']),classHealing:sum(['heal','hot_tick']),classShields:sum(['shield'])};
+}
+const canonicalMetrics=['dps','healing','shieldGranted','absorbed','partyHp','partyAlive','victory','incomingHpDamage','classDamage','classHealing','classShields'] as const satisfies readonly (keyof CanonicalMeasurement)[];
 function reviewSpeedPressure(input:CombatInput,compiled:readonly CombatantDefinition[],ids:readonly ClassIdV2[],spec:number,boss:string,party:number){
- const replay=(index=-1,nominal=0)=>{
+ const replay=(index=-1,nominal=0,abilityPower=0)=>{
   const players=compiled.map((a,i)=>{
-   const raw=i===index?nominal:0,projection=simplifiedSpeedProjectionQA(raw);
+   const raw=i===index?nominal:0,power=i===index?abilityPower:0,projection=simplifiedSpeedProjectionQA(raw);
    const e=a.combatV2!.equipmentEffects!;
    assert.ok(e&&Number.isFinite(a.stats.haste)&&e.evasionPp===0&&(e.abilityDamagePct??0)===0&&(e.forgeHealingPowerPct??0)===0);
    return {...a,tags:[...(a.tags??[]),launchTag,SIMPLIFIED_STAT_TAG_V2],stats:{...a.stats,haste:a.stats.haste+projection.haste},
-    combatV2:{...a.combatV2!,simplifiedStatTotalsQA:{speed:raw,abilityPower:0},equipmentEffects:{...e,evasionPp:projection.evasionPp,abilityDamagePct:0,forgeHealingPowerPct:0}}};
+    combatV2:{...a.combatV2!,simplifiedStatTotalsQA:{speed:raw,abilityPower:power},equipmentEffects:{...e,evasionPp:projection.evasionPp,abilityDamagePct:power,forgeHealingPowerPct:power}}};
   });
   return simulateCombatWithServerAuthoritiesV2({...input,players},{aiPolicy:'tactical'});
  };
@@ -198,6 +213,7 @@ function reviewSpeedPressure(input:CombatInput,compiled:readonly CombatantDefini
   return {basic:events.filter(e=>e.abilityId==='BASIC'&&['damage','miss'].includes(e.type)).length,
    casts:events.filter(e=>e.type==='cast_start').length};
  };
+ const speed30=new Map<number,CombatResult>();
  for(const [i,classId] of ids.entries())for(const nominal of speedLevels){
   const next=replay(i,nominal),before=measure(baseline,i),after=measure(next,i),a=counts(baseline,i),b=counts(next,i),effective=simplifiedSpeedProjectionQA(nominal).haste;
   assert.ok([...Object.values(before),...Object.values(after)].every(Number.isFinite));
@@ -205,6 +221,29 @@ function reviewSpeedPressure(input:CombatInput,compiled:readonly CombatantDefini
   assert.equal(next.players[i].definition.combatV2?.equipmentEffects?.evasionPp,simplifiedSpeedProjectionQA(nominal).evasionPp);
   for(let j=0;j<compiled.length;j++)if(j!==i)assert.deepEqual(next.players[j].definition,baseline.players[j].definition);
   speedRows.push({classId,spec,boss,party,nominal,effective,before,after,basicBefore:a.basic,basicAfter:b.basic,castBefore:a.casts,castAfter:b.casts});
+  if(nominal===.30)speed30.set(i,next);
+ }
+ for(const [i,classId] of ids.entries()){
+  const before=canonicalMeasure(baseline,i);
+  const add=(arm:CanonicalArm,speed:number,abilityPower:number)=>{
+   const next=replay(i,speed,abilityPower),after=canonicalMeasure(next,i);
+   assert.ok([...Object.values(before),...Object.values(after)].every(Number.isFinite));
+   const a=next.players[i].definition,e=a.combatV2!.equipmentEffects!;
+   assert.deepEqual(a.combatV2?.simplifiedStatTotalsQA,{speed,abilityPower});
+   assert.equal(e.abilityDamagePct,abilityPower);assert.equal(e.forgeHealingPowerPct,abilityPower);
+   assert.equal(e.evasionPp,simplifiedSpeedProjectionQA(speed).evasionPp);
+   assert.deepEqual(a.abilities,baseline.players[i].definition.abilities);
+   for(let j=0;j<compiled.length;j++)if(j!==i)assert.deepEqual(next.players[j].definition,baseline.players[j].definition);
+   const row:CanonicalRow={classId,spec,boss,party,arm,speed,abilityPower,before,after};
+   canonicalRows.push(row);return row;
+  };
+  add('speed_5pct',.05,0);
+  const isolated=powerLevels.map(power=>add('ability_power',0,power));
+  const hybrid=add('hybrid',.30,.10),speedOnly=canonicalMeasure(speed30.get(i)!,i),powerOnly=isolated.find(r=>r.abilityPower===.10)!.after;
+  // Difference-in-differences, diagnostic only: cumulative realized output
+  // is affected by timing, RNG and encounter duration. Do not price it as
+  // a third independent stat or assert that all realized gains are positive.
+  hybrid.interaction=Object.fromEntries(canonicalMetrics.map(k=>[k,hybrid.after[k]-speedOnly[k]-powerOnly[k]+before[k]]));
  }
 }
 const fixedReference=new Map(bosses.map(boss=>{
@@ -386,4 +425,37 @@ console.log('SIMPLIFIED_SPEED_PRESSURE '+JSON.stringify({
  survivorLosses:rs.filter(r=>r.after.partyAlive<r.before.partyAlive).length
  })),
  caveats:['synthetic Speed stress levels, not attainable gear proof','compiled kit retains intrinsic stats','raw pressure enemy, no authored boss mechanics','legacy RNG cursor may diverge','cast starts exclude instant abilities','not final CP or integrated balance']
+}));
+
+assert.equal(canonicalRows.length,3*2*6*4*5);
+assert.equal(canonicalRows.filter(r=>r.arm==='ability_power').length,432);
+assert.equal(canonicalRows.filter(r=>r.arm==='speed_5pct').length,144);
+assert.equal(canonicalRows.filter(r=>r.arm==='hybrid').length,144);
+assert.equal(new Set(canonicalRows.map(r=>r.classId+'|'+r.spec)).size,18);
+assert.equal(new Set(canonicalRows.map(r=>r.boss)).size,6);
+assert.equal(new Set(canonicalRows.map(r=>[r.classId,r.spec,r.boss,r.party,r.arm,r.speed,r.abilityPower].join('|'))).size,canonicalRows.length);
+const canonicalGroups=new Map<string,CanonicalRow[]>();
+for(const row of canonicalRows){
+ const key=[CLASS_ROLES_V2[row.classId],row.classId,row.spec,row.arm,row.speed,row.abilityPower].join('|');
+ const group=canonicalGroups.get(key)??[];group.push(row);canonicalGroups.set(key,group);
+}
+console.log('SIMPLIFIED_ABILITY_POWER_PRESSURE '+JSON.stringify({
+ scope:'COMPILED_KIT_REPLAY_CANONICAL_OUTPUT_SENSITIVITY',
+ comparisons:canonicalRows.length,additionalSimulationCount:canonicalRows.length,sharedBaselineReplays:36,
+ isolatedPowerComparisons:432,matchedLowSpeedComparisons:144,hybridComparisons:144,cpApproved:false,releaseEnabled:false,
+ byClassSpec:[...canonicalGroups].map(([key,rs])=>({key,cases:rs.length,
+  outcomes:canonicalMetrics.map(metric=>{
+   const deltas=rs.map(r=>r.after[metric]-r.before[metric]);
+   const interactions=rs.flatMap(r=>r.interaction?[r.interaction[metric]]:[]);
+   return {metric,mean:deltas.reduce((n,x)=>n+x,0)/rs.length,min:Math.min(...deltas),max:Math.max(...deltas),
+    negative:deltas.filter(x=>x< -1e-6).length,zero:deltas.filter(x=>Math.abs(x)<=1e-6).length,positive:deltas.filter(x=>x>1e-6).length,
+    ...(interactions.length?{meanInteraction:interactions.reduce((n,x)=>n+x,0)/interactions.length}:{})};
+  }),
+  classDamageExposure:rs.filter(r=>r.before.classDamage>0).length,
+  classHealingExposure:rs.filter(r=>r.before.classHealing>0).length,
+  classShieldExposure:rs.filter(r=>r.before.classShields>0).length,
+  victoryLosses:rs.filter(r=>r.after.victory<r.before.victory).length,
+  survivorLosses:rs.filter(r=>r.after.partyAlive<r.before.partyAlive).length
+ })),
+ limitations:['same seed legacy cursor, not action-stream paired','raw pressure enemies','synthetic additions not attainable gear proof','equal nominal Speed and Ability Power is not equal item budget','realized class effects are not universal per-cast multipliers','hybrid interaction is not a third stat','no approved CP weights']
 }));

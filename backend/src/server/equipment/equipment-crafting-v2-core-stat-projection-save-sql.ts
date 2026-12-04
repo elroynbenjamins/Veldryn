@@ -10,7 +10,7 @@ import {issueClassOnlyActorV2,type ApprovedClassBaselinePolicyV2} from '../comba
 import {compileServerSkillBuildV2} from '../combat/v2/skill-effects';
 import type {BuildSelectionV2} from '../combat/v2/build-contract';
 import {reviewEquipmentStatFocusQA} from './equipment-crafting-v2-stat-focus';
-import {compileVerifiedCoreCandidateAffixesQA,compileVerifiedSimplifiedCoreAffixesQA,compileTrustedEquipmentAffixesV2,type ServerAffixPolicyV2} from '../combat/v2/equipment-affixes';
+import {compileVerifiedCoreCandidateAffixesQA,compileVerifiedSimplifiedCoreAffixesQA,compileTrustedEquipmentAffixesV2,type ServerAffixPolicyV2,type SimplifiedSetBonusQA} from '../combat/v2/equipment-affixes';
 import {applyExactSetStatCandidatesQA,type ApprovedSetPolicyV2,type ApprovedSetStatEffectV2} from '../combat/v2/equipment-set-effects';
 import {projectSetImpactQA,type SetImpactAuditQA} from './equipment-crafting-v2-core-set-impact';
 import {coreDigest,type CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
@@ -54,7 +54,7 @@ function configuration(items:readonly Evidence[],classId:ClassIdV2,level:number)
  }
  if(seen.has('offhand')&&items.find(e=>e.view.slot==='weapon')?.view.hands!=='one')return fail('incompatible_hands');
 }
-function compile(base:CombatantDefinition,p:StarterPrincipal,classId:ClassIdV2,level:number,items:readonly Evidence[],catalogue:CoreCatalogue,policy:ServerAffixPolicyV2,setRules:readonly ApprovedSetStatEffectV2[]=[],setCeilings?:ApprovedSetPolicyV2['ceilings']){
+function compile(base:CombatantDefinition,p:StarterPrincipal,classId:ClassIdV2,level:number,items:readonly Evidence[],catalogue:CoreCatalogue,policy:ServerAffixPolicyV2,setRules:readonly ApprovedSetStatEffectV2[]=[],setCeilings?:ApprovedSetPolicyV2['ceilings'],simplifiedSetRules:readonly SimplifiedSetBonusQA[]=[]){
  configuration(items,classId,level);
  const byId=new Map(items.map(e=>[e.view.instanceId,e]));
  for(const e of items){const c=catalogue.lookup(e.roll.recipeId);if(!c||coreDigest(c)!==coreDigest(e.contract))return fail('catalogue_mismatch');}
@@ -71,8 +71,9 @@ function compile(base:CombatantDefinition,p:StarterPrincipal,classId:ClassIdV2,l
   if(items.some(e=>e.roll.version!=='eq2-core-roll-candidate-v2'))return fail('mixed_roll_policy');
   return compileVerifiedSimplifiedCoreAffixesQA(actor,{...p,classId,level},items.map(e=>({candidateId:e.view.instanceId,slot:e.view.slot as GearSlotV2})),id=>catalogue.lookup(id),id=>{
    const e=byId.get(id);return e&&e.roll.version==='eq2-core-roll-candidate-v2'?{...p,candidateId:id,equippedSlot:e.view.slot as GearSlotV2,roll:e.roll,mayMint:false,mayEquip:false}:undefined;
-  },policy).actor;
+  },policy,simplifiedSetRules).actor;
  }
+ if(simplifiedSetRules.length)return fail('mixed_roll_policy');
  return compileVerifiedCoreCandidateAffixesQA(actor,{...p,classId,level},items.map(e=>({candidateId:e.view.instanceId,slot:e.view.slot as GearSlotV2})),id=>catalogue.lookup(id),id=>{
   const e=byId.get(id);return e&&e.roll.version==='eq2-core-roll-candidate-v1'?{...p,candidateId:id,equippedSlot:e.view.slot as GearSlotV2,roll:e.roll,mayMint:false,mayEquip:false}:undefined;
  },policy).actor;
@@ -108,13 +109,14 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
   configuration(before,classId,level);configuration(after,classId,level);
   for(const e of evidence){const contract=catalogue.lookup(e.roll.recipeId);if(!contract||coreDigest(contract)!==coreDigest(e.contract))return fail('catalogue_mismatch');}
   const member=(e:Evidence)=>({itemId:e.view.itemId,slot:e.view.slot,setId:e.view.setId,recipeCatalogueDigest:e.contract.catalogueDigest,templateCatalogueDigest:e.contract.templateCatalogueDigest});
+  if(setReview&&simplified!==(setReview.audit.rollPolicy==='eq2-core-roll-candidate-v2'))return fail('set_roll_policy_mismatch');
   const impact=projectSetImpactQA(before.map(member),after.map(member),setReview?.audit);
   const setChanges=impact.sets.filter(s=>s.before!==s.after).map(({setId,before,after})=>({setId,before,after}));
   const setImpact={sets:impact.sets,pending:impact.pending,releaseEnabled:false as const};
   if(!impact.canPreviewStatic)return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,status:'set_effects_pending' as const,stats:[],effects:[],combatPowerDelta:null,released:false as const};
-  const hasStatic=impact.beforeRules.length>0||impact.afterRules.length>0;
+  const hasStatic=impact.beforeRules.length>0||impact.afterRules.length>0||impact.beforeSimplifiedRules.length>0||impact.afterSimplifiedRules.length>0;
   if(hasStatic&&!setReview)return fail('missing_set_review');
-  const old=compile(actor,p,classId,level,before,catalogue,policy,impact.beforeRules,setReview?.ceilings),next=compile(actor,p,classId,level,after,catalogue,policy,impact.afterRules,setReview?.ceilings);
+  const old=compile(actor,p,classId,level,before,catalogue,policy,impact.beforeRules,setReview?.ceilings,impact.beforeSimplifiedRules),next=compile(actor,p,classId,level,after,catalogue,policy,impact.afterRules,setReview?.ceilings,impact.afterSimplifiedRules);
   const stats=keys.filter(k=>!simplified||!['healingPower','evasion','haste'].includes(k)).map(stat=>({stat,before:old.stats[stat],after:next.stats[stat],delta:round(next.stats[stat]-old.stats[stat])}));
   const ae=old.combatV2?.equipmentEffects??{},be=next.combatV2?.equipmentEffects??{};
   const internalEffects=([...new Set([...Object.keys(ae),...Object.keys(be)])] as (keyof typeof ae)[]).map(stat=>{const before=Number(ae[stat]??0),after=Number(be[stat]??0);return {stat,before,after,delta:round(after-before)};});
@@ -123,7 +125,7 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
   // strength or baseline evasion into the displayed roll totals.
   const sourceTotal=(items:readonly Evidence[],id:string)=>round(items.reduce((sum,e)=>sum+e.roll.affixes.filter(a=>a.id===id).reduce((n,a)=>n+a.percent/100,0)+e.view.innate.filter(a=>a.stat===id).reduce((n,a)=>n+a.value/100,0),0));
   const effectRow=(stat:string,a:number,b:number)=>({stat,before:a,after:b,delta:round(b-a)});
-  const effects=simplified?[...internalEffects.filter(r=>['accuracyPp','penetrationPp','wardPp'].includes(r.stat)),effectRow('speed',sourceTotal(before,'speed_pp'),sourceTotal(after,'speed_pp')),effectRow('abilityPower',sourceTotal(before,'ability_power_pct'),sourceTotal(after,'ability_power_pct'))]:internalEffects;
+  const effects=simplified?[...internalEffects.filter(r=>['accuracyPp','penetrationPp','wardPp'].includes(r.stat)),effectRow('speed',round(sourceTotal(before,'speed_pp')+impact.beforeSimplifiedRules.filter(r=>r.stat==='speed').reduce((n,r)=>n+r.value,0)),round(sourceTotal(after,'speed_pp')+impact.afterSimplifiedRules.filter(r=>r.stat==='speed').reduce((n,r)=>n+r.value,0))),effectRow('abilityPower',round(sourceTotal(before,'ability_power_pct')+impact.beforeSimplifiedRules.filter(r=>r.stat==='abilityPower').reduce((n,r)=>n+r.value,0)),round(sourceTotal(after,'ability_power_pct')+impact.afterSimplifiedRules.filter(r=>r.stat==='abilityPower').reduce((n,r)=>n+r.value,0)))]:internalEffects;
   return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,status:hasStatic?'static_set_candidate_projection' as const:'base_and_affix_projection' as const,stats,effects,combatPowerDelta:null,released:false as const};
  });
 }

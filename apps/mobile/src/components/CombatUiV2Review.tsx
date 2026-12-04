@@ -21,6 +21,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {spacing,typography,touchTargetMin} from '../theme/theme';
 import {GameButton} from './GameButton';
+import {CombatGlyph} from './CombatGlyph';
 import {SectionV2,DisclosureV2,StatStripV2,TabsV2} from './GameUiV2';
 import {CLASS_RESOURCE_REFERENCE_V2,COMBAT_TRAIT_REFERENCE_V2,BOSS_CAST_REFERENCE_V2} from '../content/combat-ui-reference-v2';
 import {BOSS_V2_PRESENTATION_IDS} from '../content/boss-v2-replay-preview';
@@ -164,4 +165,4 @@ export function CombatUiV2Review({onClose,guided=false}:{onClose:()=>void;guided
   </SectionV2>}
  </ScrollView>;
 }
-const s=StyleSheet.create({root:{padding:spacing.md,gap:spacing.md},row:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:spacing.sm},flex:{flex:1,minWidth:0},details:{gap:spacing.xs},track:{height:10,borderRadius:6,overflow:'hidden'},stage:{padding:spacing.md,borderWidth:1,borderRadius:8,gap:spacing.md},actor:{borderLeftWidth:3,paddingLeft:spacing.sm,gap:spacing.sm},alert:{borderLeftWidth:3,padding:spacing.md,gap:spacing.xs},wrap:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},chip:{minHeight:touchTargetMin,padding:spacing.sm,borderWidth:1,borderRadius:6,justifyContent:'center'},effect:{minHeight:touchTargetMin,justifyContent:'center',paddingLeft:spacing.sm,borderLeftWidth:3}});
+const s=StyleSheet.create({root:{padding:spacing.md,gap:spacing.md},row:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:spacing.sm},glyphMeta:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:spacing.xs},flex:{flex:1,minWidth:0},details:{gap:spacing.xs},track:{height:10,borderRadius:6,overflow:'hidden'},stage:{padding:spacing.md,borderWidth:1,borderRadius:8,gap:spacing.md},actor:{borderLeftWidth:3,paddingLeft:spacing.sm,gap:spacing.sm},alert:{borderLeftWidth:3,padding:spacing.md,gap:spacing.xs},wrap:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},chip:{minHeight:touchTargetMin,padding:spacing.sm,borderWidth:1,borderRadius:6,justifyContent:'center'},effect:{minHeight:touchTargetMin,justifyContent:'center',paddingLeft:spacing.sm,borderLeftWidth:3}});

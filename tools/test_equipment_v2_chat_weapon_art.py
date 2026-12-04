@@ -1,0 +1,48 @@
+from __future__ import annotations
+
+from hashlib import sha256
+from pathlib import Path
+import re
+import unittest
+
+from PIL import Image
+
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "apps/mobile/assets/equipment-2-0/weapons-chat"
+REGISTRY = ROOT / "apps/mobile/src/theme/equipment-v2-weapon-art.generated.ts"
+
+
+class ChatWeaponArtContract(unittest.TestCase):
+    def test_unique_assets_use_canonical_canvas_and_safe_inset(self):
+        files = sorted(ASSETS.glob("*.webp"))
+        self.assertEqual(len(files), 99)
+        hashes: set[str] = set()
+        for path in files:
+            data = path.read_bytes()
+            self.assertNotIn(sha256(data).hexdigest(), hashes, path.name)
+            hashes.add(sha256(data).hexdigest())
+            with Image.open(path) as image:
+                self.assertEqual(image.size, (192, 192), path.name)
+                self.assertIn("A", image.getbands(), path.name)
+                bounds = image.convert("RGBA").getchannel("A").getbbox()
+                self.assertIsNotNone(bounds, path.name)
+                assert bounds is not None
+                self.assertGreaterEqual(bounds[0], 26, path.name)
+                self.assertGreaterEqual(bounds[1], 26, path.name)
+                self.assertLessEqual(bounds[2], 166, path.name)
+                self.assertLessEqual(bounds[3], 166, path.name)
+                self.assertLessEqual(len(data), 32 * 1024, path.name)
+
+    def test_registry_preserves_all_accepted_identities_without_duplicate_file(self):
+        source = REGISTRY.read_text(encoding="utf-8")
+        identities = re.findall(r'^  "([A-Z0-9_]+)": require', source, re.MULTILINE)
+        referenced = re.findall(r"weapons-chat/([A-Z0-9_]+\.webp)'\)", source)
+        self.assertEqual(len(identities), 100)
+        self.assertEqual(set(referenced), {path.name for path in ASSETS.glob("*.webp")})
+        self.assertIn("T4_IRONWARDEN_GLASSBOUND_WARDBLADE", identities)
+        self.assertIn("T4_IRONWARDEN_GLASSBOUND_WARDBLADE_DIAGONAL", identities)
+
+
+if __name__ == "__main__":
+    unittest.main()

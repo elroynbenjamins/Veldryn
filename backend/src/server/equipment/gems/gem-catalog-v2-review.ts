@@ -75,3 +75,22 @@ export const EFFECT_GEMS_REVIEW_V2:readonly EffectGemDefinition[]=Object.freeze(
  }));
 export function findStatGemReviewV2(familyId:string){return STAT_GEMS_REVIEW_V2.find(v=>v.familyId===familyId);}
 export function findEffectGemReviewV2(familyId:string){return EFFECT_GEMS_REVIEW_V2.find(v=>v.familyId===familyId);}
+
+/** New launch stat gem policy. Do not reinterpret a historical gem receipt
+ * implicitly. Exact gem family IDs remain stable except Elusive is retired
+ * from the new pool; legacy ownership/exchange requires a migration decision. */
+export const SIMPLIFIED_GEM_POLICY_V2='gem-balance-simplified-stats-v2' as const;
+export type SimplifiedGemStatV2='attack_pct'|'max_hp_pct'|'defense_pct'|'ward_pp'|'accuracy_pp'|'crit_rate_pp'|'crit_damage_pct'|'penetration_pp'|'speed_pp'|'ability_power_pct';
+const simplifiedGemStats:Readonly<Record<string,SimplifiedGemStatV2>>=Object.freeze({
+ stat_might:'attack_pct',stat_vitality:'max_hp_pct',stat_iron:'defense_pct',stat_ward:'ward_pp',
+ stat_precision:'accuracy_pp',stat_keen:'crit_rate_pp',stat_savage:'crit_damage_pct',stat_piercing:'penetration_pp',
+ stat_swift:'speed_pp',stat_potent:'ability_power_pct'
+});
+export const SIMPLIFIED_STAT_GEMS_V2=Object.freeze(STAT_GEMS_REVIEW_V2.filter(d=>Object.hasOwn(simplifiedGemStats,d.familyId)).map(d=>{
+ const stat=simplifiedGemStats[d.familyId];
+ return Object.freeze({familyId:d.familyId,name:d.name,stat,
+  unit:stat.endsWith('_pp')?'percentage_points' as const:'relative_percent' as const,
+  values:d.values,policy:SIMPLIFIED_GEM_POLICY_V2,releaseEnabled:false as const});
+}));
+export const SIMPLIFIED_RETIRED_STAT_GEMS_V2=Object.freeze(['stat_elusive','stat_resolute']);
+export function findSimplifiedStatGemV2(familyId:string){return SIMPLIFIED_STAT_GEMS_V2.find(d=>d.familyId===familyId);}

@@ -1,5 +1,7 @@
 -- REVIEW / staging rehearsal first. Production apply no earlier than 2026-12-07 00:00 UTC.
 -- Execute as migration owner. Preserve existing receipts, damage, claims and treasury awards.
+-- Install before the first new weekly encounter is created, or reconcile it separately.
+-- Existing weekly encounters, including claim-only rows, must not be rebalanced.
 begin;
 set local lock_timeout = '5s';
 do $guard$
@@ -29,6 +31,15 @@ do $patch$
 declare src text; old text; new text;
 begin
  src:=pg_get_functiondef('public.create_guild_pve_encounter_v2(uuid,text,text,text,timestamptz,timestamptz,timestamptz,text)'::regprocedure);
+ if position('v_weekly_active' in src)=0 and exists(
+  select 1 from public.guild_pve_encounters_v1
+  where kind='weekly' and starts_at>=timestamptz '2026-12-07 00:00:00+00'
+ ) then
+  raise exception 'New weekly encounter already created; reconcile explicitly before cutover';
+ end if;
+ if position('frostfall_hp_tripled' in src)>0 and position('v_weekly_active' in src)=0 then
+  raise exception 'Earlier Frostfall-only patch detected; reconcile create function';
+ end if;
  if position('frostfall_hp_tripled' in src)=0 then
   -- Weekly scaling uses the same server-owned activity definition as seasonal raids:
   -- level >=10 and at least three distinct presence buckets in the previous 7 days.

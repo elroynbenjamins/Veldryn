@@ -102,3 +102,52 @@ const activeBoard=scoutingBoardReview(specialStart.ledger.characters.c1,{...spec
 assert.equal(activeBoard.specialMissions[0].requirement,'mission_active');
 const completedBoard=scoutingBoardReview(specialPaid.ledger.characters.c1,specialPaid.ledger.authority,[],2,specialStart.receipt.endsAt,specialPaid.ledger.account,[],[],undefined,[specialPaid.claim.landmark]);
 assert.equal(completedBoard.specialMissions[0].requirement,'already_discovered');
+
+import {ScoutingSettlementTransactionReview,type ScoutingTransactionState,type ScoutingTransactionStore} from '../../../backend/online/scouting-settlement-transaction-review';
+async function transactionReview(){
+ let clock=20000000,draws=0,commits=0;
+ let persisted:ScoutingTransactionState={ledger:structuredClone({...specialLedger,characters:{...specialLedger.characters,c1:{...specialLedger.characters.c1,discoveredRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK','SCOUT_IRONWOOD']}},authority:{...specialLedger.authority,owned:{...specialLedger.authority.owned,UNIT_004:{companionId:'UNIT_004',level:5,xp:0,ascensionTier:0,bondLevel:1,bondXp:0,bondTraitUnlocked:false}}}}),surveys:{},surveyOutcomes:{},claims:{},claimRequests:[]};
+ // Disposable serialized fixture. The real adapter must also lock the canonical
+ // save row and persist all these effects in the same commit.
+ let chain=Promise.resolve();
+ const store:ScoutingTransactionStore={transact<T>(id:string,work:(state:ScoutingTransactionState,now:number)=>{state:ScoutingTransactionState;value:T}){
+  const next=chain.then(()=>{assert.equal(id,'a');const result=work(structuredClone(persisted),clock);persisted=structuredClone(result.state);commits++;return structuredClone(result.value);});
+  chain=next.then(()=>{},()=>{});return next;
+ }};
+ const disabled=new ScoutingSettlementTransactionReview(store);
+ assert.throws(()=>disabled.dispatch('a','c1',{}),/CLOSED/);
+ const engine=new ScoutingSettlementTransactionReview(store,true,()=>{draws++;return 'server-only-review-seed-000000000000001';});
+ const survey={kind:'survey',requestId:'survey_100',routeId:'scout2:SCOUT_IRONWOOD',companionIds:['UNIT_004'],trainingMinutes:60};
+ const surveyStart=await engine.dispatch('a','c1',survey);
+ assert.equal(draws,1);assert.equal('secret' in surveyStart,false);
+ assert.equal((await engine.dispatch('a','c1',survey)).idempotentReplay,true);
+ assert.equal(draws,1);
+ await assert.rejects(engine.dispatch('a','c1',{...survey,trainingMinutes:120}),/nonce_conflict/);
+ await assert.rejects(engine.claim('a','c2',{assignmentId:survey.requestId,requestId:'claim_100'}),/owner_mismatch/);
+ await assert.rejects(engine.claim('a','c1',{assignmentId:survey.requestId,requestId:'claim_100'}),/not_ready/);
+ assert.equal(Object.keys(persisted.surveyOutcomes).length,0);
+ clock=surveyStart.endsAt;
+ const priorXp=persisted.ledger.account.xp;
+ const claims=await Promise.all([engine.claim('a','c1',{assignmentId:survey.requestId,requestId:'claim_100'}),engine.claim('a','c1',{assignmentId:survey.requestId,requestId:'claim_101'})]);
+ assert.equal(claims[0].idempotentReplay,false);assert.equal(claims[1].idempotentReplay,true);
+ assert.equal(persisted.ledger.account.xp,priorXp+claims[0].explorationXpAwarded);
+ assert.ok(Object.hasOwn(persisted.surveyOutcomes,survey.requestId));
+ assert.deepEqual(claims[0].reward,claims[1].reward);
+ assert.equal(draws,1);
+ const campBody={...mission,kind:'camp',requestId:'camp_100'};
+ const campStart=await engine.dispatch('a','c1',campBody);
+ assert.equal(draws,2);assert.equal('frozen' in campStart,false);
+ const goldAfterDebit=persisted.ledger.wallets.c1.gold;
+ await engine.dispatch('a','c1',campBody);
+ assert.equal(persisted.ledger.wallets.c1.gold,goldAfterDebit);assert.equal(draws,2);
+ clock=campStart.endsAt;
+ await assert.rejects(engine.claim('a','c1',{assignmentId:campBody.requestId,requestId:'claim_100'}),/claim_request_conflict/);
+ const claim=await engine.claim('a','c1',{assignmentId:campBody.requestId,requestId:'claim_102'});
+ assert.ok(claim.reward?.companionReward);
+ const settledLedger=structuredClone(persisted.ledger);
+ await engine.claim('a','c1',{assignmentId:campBody.requestId,requestId:'claim_103'});
+ assert.deepEqual(persisted.ledger,settledLedger);
+ assert.ok(commits>0);
+ console.log('PASS transactional review coordinator: nonstarter roster, frozen survey, camp costs, scoped and concurrent receipt replay');
+}
+void transactionReview().catch(e=>{console.error(e);process.exitCode=1;});

@@ -8,6 +8,7 @@ import React,{useEffect,useState} from 'react';
 import {StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {SectionV2,DisclosureV2} from './GameUiV2';
 import {CombatCastSlotV2} from './CombatHudStableV2';
+import {BossCastTellV2} from './ElementPixelEffectV2';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography} from '../theme/theme';
@@ -56,6 +57,7 @@ export function BossV2CounterplayPreview({
     Preview only · server replay
    </Text>
   </View>
+  <BossCastTellV2 state={state}/>
   <CombatCastSlotV2 active={!!current&&!!activeName&&current.remainingMs>0}
    title={activeName??words.idleCast} timing={current&&activeName?(current.remainingMs>0?words.remaining+' '+sec(current.remainingMs):words.resolving):words.idleTiming}
    detail={current?bossV2LocalizedCast(current.abilityId,locale)?.counter??words.idleTiming:words.idleTiming}

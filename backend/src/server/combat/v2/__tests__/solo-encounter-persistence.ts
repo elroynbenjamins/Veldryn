@@ -1,5 +1,6 @@
 import {strict as assert} from 'node:assert';
-import type {CombatantDefinition,CombatStats} from '../../types';
+import {readSoloVisualReplayV2} from '../solo-visual-replay';
+import type {CombatantDefinition,CombatStats,DamageType} from '../../types';
 import {launchPlayer} from '../../content/launch-combat';
 import {prepareSoloEnemyKitsV2} from '../enemy-kit-composer';
 import {enemyV2SnapshotDigest} from '../enemy-engine-authority';
@@ -134,6 +135,37 @@ async function run(){
  bound.snapshot.combatInput.enemies[0].stats.attackPower=99999;
  assert.deepEqual(await service.load(scope,true),prepared);
  const second=await service.replay(scope,true);
+ await rejects(readSoloVisualReplayV2(service,scope),/visual_replay_disabled/);
+ const damageSidecar=new Map<number,DamageType>();
+ const typed=await service.replayBound(scope,true,damageSidecar);
+ assert.deepEqual(typed.result,first,'Sidecar capture must preserve canonical result exactly');
+ assert.ok(damageSidecar.size>0,'Basic attacks must emit explicit physical damage metadata');
+ for(const [index,damageType] of damageSidecar){assert.ok(['damage','dot_tick'].includes(first.events[index].type));assert.ok(['physical','fire','ice','shadow','arcane','nature','true'].includes(damageType));}
+ const visual=await readSoloVisualReplayV2(service,scope,true);
+ assert.ok(visual.events.some(e=>'damageType' in e&&e.damageType==='physical'));
+ assert.deepEqual(await readSoloVisualReplayV2(service,scope,true),visual);
+ assert.equal(visual.focusActorId,'player');
+ assert.equal(visual.encounterId,scope.encounterId);
+ assert.deepEqual(visual.actors,[{id:'player',classId:'IRONWARDEN'},{id:'enemy-1'}]);
+ assert.ok(visual.events.every(e=>['player','enemy-1'].includes(e.actorId)&&(!e.targetId||['player','enemy-1'].includes(e.targetId))));
+ assert.ok(visual.events.length>0);
+ // Projection stress fixture, not a persisted or paid combat result.
+ const longEvents=Array.from({length:5000},()=>({atMs:0,type:'damage' as const,actorId:prepared.actorId,targetId:prepared.combatInput.enemies[0].id,amount:1}));
+ const longReader={replayBound:async()=>({snapshot:prepared,result:{...first,events:longEvents}})};
+ const longVisual=await readSoloVisualReplayV2(longReader,scope,true);
+ assert.equal(longVisual.events.length,5000);assert.match(longVisual.revision,/^[a-f0-9]{64}$/);
+ assert.equal((await readSoloVisualReplayV2(longReader,scope,true)).revision,longVisual.revision);
+ const changedReader={replayBound:async()=>({snapshot:prepared,result:{...first,events:longEvents.map((e,i)=>i===4999?{...e,amount:2}:e)}})};
+ assert.notEqual((await readSoloVisualReplayV2(changedReader,scope,true)).revision,longVisual.revision);
+ assert.ok(visual.events.every(e=>['damage','miss','heal','shield','dot_tick','hot_tick','passive_trigger','capstone_trigger'].includes(e.type)));
+ assert.ok(visual.events.every(e=>Object.keys(e).every(k=>['atMs','type','actorId','targetId','abilityId','amount','critical','damageType'].includes(k))));
+ const json=JSON.stringify(visual);
+ for(const secret of ['combatInput','snapshotDigest','characterFingerprint','equipmentEvidence','accountId','characterId',sourceSeed,scope.accountId,scope.characterId])assert.ok(!json.includes(secret),secret);
+ await rejects(readSoloVisualReplayV2(service,{...scope,accountId:'other'},true),/character_mismatch/);
+ assert.equal(successfulWrites,1);
+ assert.equal(loadFreshCount,1);
+ assert.deepEqual(await service.replay(scope,true),first,'Visual reads must not change canonical replay');
+ console.log('PASS: private display-only replay, deterministic projection, wrong-account denial and no writes');
  assert.deepEqual(first,second,'Exact stored CombatInput replays deterministically');
  assert.ok(first.events.length>1);
  assert.equal(successfulWrites,1,'Replay never creates or updates a row');

@@ -45,6 +45,8 @@ jobs:
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Install backend dependencies for mobile checks
         run: pnpm --dir ../../backend install --frozen-lockfile --prefer-offline
+      - name: Verify bundled guild artwork references
+        run: node tests/guild-art-release-preflight.cjs
       - name: Validate Inventory storage controls
         run: node tests/inventory-storage-management-ui.cjs
       - name: Validate approved compact item inspect

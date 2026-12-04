@@ -25,11 +25,11 @@ const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v
 const same=(a:GuildWeekScopeV2,b:GuildWeekScopeV2)=>a.accountId===b.accountId&&a.guildId===b.guildId&&a.encounterId===b.encounterId&&a.weekKey===b.weekKey;
 function validate(s:GuildWeekReviewStateV2){
  if(!s||!s.scope||![s.scope.accountId,s.scope.guildId,s.scope.encounterId,s.scope.weekKey].every(id)||typeof s.eligible!=='boolean'||typeof s.open!=='boolean'||!count(s.bossMaxHp)||s.bossMaxHp===0||!count(s.bossRemainingHp)||s.bossRemainingHp>s.bossMaxHp||!count(s.contribution)||!count(s.attemptsUsed)||s.attemptsUsed>GUILD_WEEKLY_ATTEMPT_CAP_V2||!Array.isArray(s.attempts)||s.attempts.length>s.attemptsUsed)fail('invalid_state');
- const requests=new Set<string>(),numbers=new Set<number>();
+ const requests=new Set<string>(),numbers=new Set<number>(),combatDigests=new Set<string>();
  for(const a of s.attempts){
-  if(!a||!same(a,s.scope)||!id(a.requestId)||!digest(a.combatDigest)||!count(a.attemptNumber)||a.attemptNumber<1||a.attemptNumber>s.attemptsUsed||requests.has(a.requestId)||numbers.has(a.attemptNumber)||!['reserved','settled'].includes(a.state))fail('invalid_attempt');
+  if(!a||!same(a,s.scope)||!id(a.requestId)||!digest(a.combatDigest)||!count(a.attemptNumber)||a.attemptNumber<1||a.attemptNumber>s.attemptsUsed||requests.has(a.requestId)||numbers.has(a.attemptNumber)||combatDigests.has(a.combatDigest)||!['reserved','settled'].includes(a.state))fail('invalid_attempt');
   if(a.state==='settled'&&(!digest(a.resultDigest)||!count(a.creditedDamage)||a.creditedDamage>s.bossMaxHp)||a.state==='reserved'&&(a.resultDigest!==undefined||a.creditedDamage!==undefined))fail('invalid_receipt');
-  requests.add(a.requestId);numbers.add(a.attemptNumber);
+  requests.add(a.requestId);numbers.add(a.attemptNumber);combatDigests.add(a.combatDigest);
  }
 }
 function gate(qaEnabled:boolean){if(!qaEnabled||process.env.NODE_ENV==='production')fail('unreleased');}
@@ -40,6 +40,7 @@ export function reserveGuildWeeklyReviewV2(state:GuildWeekReviewStateV2,request:
  if(!request||!request.scope||!same(state.scope,request.scope)||!id(request.requestId)||!digest(request.combatDigest))return fail('invalid_request');
  const prior=state.attempts.find(a=>a.requestId===request.requestId);
  if(prior){if(prior.combatDigest!==request.combatDigest)fail('request_conflict');return {state,receipt:prior,newlyReserved:false};}
+ if(state.attempts.some(a=>a.combatDigest===request.combatDigest))fail('combat_already_reserved');
  if(!state.eligible||!state.open||state.bossRemainingHp===0)fail('unavailable');
  if(state.attempts.some(a=>a.state==='reserved'))fail('attempt_in_progress');
  if(state.attemptsUsed>=GUILD_WEEKLY_ATTEMPT_CAP_V2)fail('attempt_cap');

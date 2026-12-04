@@ -90,6 +90,22 @@ async function main(){
  assert.equal(state.character!.equippedCombatCompanionId,undefined);
  assert.equal((await earlyRequest({type:'companion_equip',args:{id:'UNIT_003'}},'early-equip')).status,200);
  assert.equal(state.character!.equippedCombatCompanionId,'UNIT_003');
+ // The gateway must fence instant Trial fights too, not just persistent equip.
+ let reserved:unknown=['UNIT_003'];
+ const custodyHandle=gameplayHandler({...services,earlyStarterChoiceAuthority:true,scoutingCustodyAuthority:true,rpc:async<T>(name:string,a:Record<string,unknown>):Promise<T>=>{
+  if(name==='scouting_reserved_ids_review_v1'){assert.equal(a.p_account_id,'alice');return reserved as T;}
+  return services.rpc<T>(name,a);
+ }});
+ const custodyRequest=(command:unknown,id:string)=>custodyHandle(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer alice'},body:JSON.stringify({command,requestId:id,expectedVersion:version})}));
+ const beforeCustody=commits;
+ assert.equal((await custodyRequest({type:'companion_equip',args:{id:'UNIT_003'}},'scout-equip-lock')).status,400);
+ assert.equal((await custodyRequest({type:'companion_trial_fight',args:{requestId:'trial-scout-lock',ids:['UNIT_001','UNIT_002','UNIT_003']}},'scout-trial-lock')).status,400);
+ assert.equal(commits,beforeCustody);
+ reserved=null;
+ assert.equal((await custodyRequest({type:'companion_equip',args:{id:'UNIT_003'}},'scout-custody-unavailable')).status,503);
+ assert.equal(commits,beforeCustody);
+ reserved=[];
+ assert.equal((await custodyRequest({type:'companion_unequip'},'scout-custody-unlock')).status,200);
  // A committed Ironwood receipt opens the existing quest claim, not a second payout.
  const story=createCharacter(newGame(serverNow),'IRONWARDEN','Ironwood Story');
  story.character!.level=20;

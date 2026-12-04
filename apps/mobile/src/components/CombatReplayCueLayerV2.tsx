@@ -4,7 +4,7 @@ import type {ClassId} from '../core/types';
 import {projectReplayCuesV2,type VisualReplayCursorV2,type VisualReplayEventV2} from '../content/combat-replay-cues-v2';
 import {replayCueVisualV2,replayVisualAnchorV2,type ReplayActorAnchorV2} from '../content/replay-cue-visuals-v2';
 import {ElementPixelSequenceV2} from './ElementPixelEffectV2';
-import {weaponEffectPixelsV2} from '../content/weapon-effect-pixels-v2';
+import {weaponEffectRunsV2} from '../content/weapon-effect-pixels-v2';
 import type {EffectQualityV2} from '../content/skill-effects-v2';
 type CueVisual=NonNullable<ReturnType<typeof replayCueVisualV2>>;
 export interface ReplayVisualActorV2{readonly id:string;readonly classId?:ClassId}
@@ -63,10 +63,10 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
  </View></View>;
 }
 function OutcomeArt({shape,color,glyph,detailed,direction}:{shape:CueVisual['shape'];color:string;glyph:string;detailed:boolean;direction:number}){
- const pixels=weaponEffectPixelsV2(shape),ring=['shield','heal','rune','burst','quake'].includes(shape);
+ const pixels=weaponEffectRunsV2(shape),ring=['shield','heal','rune','burst','quake'].includes(shape);
  return <View style={s.art}>
   {ring?<View style={[s.ring,{borderColor:color,borderRadius:shape==='shield'?6:20,transform:[{scaleY:shape==='quake'?.45:1}]}]}/>:null}
-  {pixels?<View style={[s.pixelArt,{transform:[{scaleX:direction}]}]}>{pixels.flatMap((row,y)=>row.split('').map((p,x)=>p==='.'?null:<View key={y+':'+x} style={{position:'absolute',left:x*4,top:y*4,width:4,height:4,backgroundColor:p==='3'?'#FFF3D6':color,opacity:p==='1'?.45:1}}/>))}</View>:<Text style={[s.glyph,{color}]}>{glyph}</Text>}
+  {pixels?<View style={[s.pixelArt,{transform:[{scaleX:direction}]}]}>{pixels.map(run=><View key={run.y+':'+run.x} style={{position:'absolute',left:run.x*4,top:run.y*4,width:run.width*4,height:4,backgroundColor:run.tone==='3'?'#FFF3D6':color,opacity:run.tone==='1'?.45:1}}/>)}</View>:<Text style={[s.glyph,{color}]}>{glyph}</Text>}
   {detailed?<>{[0,1,2,3].map(i=><View key={i} style={[s.pixel,{backgroundColor:color,left:i%2?34:3,top:i<2?3:34}]}/>)}</>:null}
  </View>;
 }

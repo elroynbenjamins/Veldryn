@@ -23,10 +23,14 @@ export function DungeonReplayFormationV2({run,replay,cueIndex,revision,reduceMot
  const timeline=useMemo(()=>roster?prepareDungeonTimelineV2(replay.cues,replay.durationMs,roster.actors.map(a=>a.id)):null,[roster,replay.cues,replay.durationMs]);
  if(!roster||!timeline||!Number.isInteger(cueIndex)||cueIndex<0||cueIndex>=replay.cues.length)return null;
  const cue=replay.cues[cueIndex],serverCursorMs=cue.atMs,encounterId=run.runId+':'+replay.nodeId;
+ // Status intervals are time-only; the current cue cannot establish which
+ // same-timestamp action applied them. Hide unknown status lanes until the
+ // last cue at that timestamp rather than revealing a future application.
+ const statusesKnown=replay.cues[cueIndex+1]?.atMs!==serverCursorMs;
  const states:CombatCardStateV2[]=roster.actors.flatMap(a=>{
   const state=playbackCombatantState(replay,cueIndex,a.id);
   if(!state)return [];
-  const statuses=playbackCombatantStatuses(replay,cueIndex,a.id);
+  const statuses=statusesKnown?playbackCombatantStatuses(replay,cueIndex,a.id):[];
   return [{encounterId,revision,actorId:a.id,atMs:serverCursorMs,hp:state.hp,maxHp:state.maxHp,shield:state.shield,downed:state.hp===0,buffs:statuses.filter(s=>s.kind==='buff'||s.kind==='hot').map(s=>s.label),debuffs:statuses.filter(s=>s.kind==='debuff'||s.kind==='dot').map(s=>s.label)}];
  });
  const owner=cue.type==='assist'?run.roleSlots.find(s=>s.memberId===cue.actorId):undefined;

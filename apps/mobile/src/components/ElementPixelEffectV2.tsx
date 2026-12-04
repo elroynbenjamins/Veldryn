@@ -16,7 +16,7 @@ export function ElementPixelSequenceV2({element,progress,staticOnly}:{element:El
  const frames:readonly ElementFrameV2[]=[0,1,2];
  const weights=[[1,1,0,0],[0,0,1,0],[0,0,0,1]];
  return <View style={s.art} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-  {frames.map(frame=><Animated.View key={frame} style={[StyleSheet.absoluteFillObject,{opacity:progress.interpolate({inputRange:[0,.18,.48,1],outputRange:weights[frame]})}]}><ElementPixelEffectV2 element={element} frame={frame}/></Animated.View>)}
+  {frames.map(frame=><Animated.View key={frame} style={[s.fill,{opacity:progress.interpolate({inputRange:[0,.18,.48,1],outputRange:weights[frame]})}]}><ElementPixelEffectV2 element={element} frame={frame}/></Animated.View>)}
  </View>;
 }
 /** Uses only the validated current cast projection supplied by the existing replay host.
@@ -30,4 +30,4 @@ export function BossCastTellV2({state,sampleId}:{state?:BossV2ReplayView;sampleI
   {art?<View style={[s.frame,art.frame==='shield'&&s.shield,art.frame==='mirror'&&s.mirror,art.frame==='fracture'&&s.fracture,art.frame==='wave'&&s.wave,art.frame==='mark'&&s.mark,art.frame==='burst'&&s.burst]}><ElementPixelEffectV2 element={art.element}/></View>:null}
  </View>;
 }
-const s=StyleSheet.create({art:{width:36,height:36,position:'relative'},slot:{height:58,alignItems:'center',justifyContent:'center'},frame:{width:50,height:50,borderWidth:2,borderColor:'#9BADC5',alignItems:'center',justifyContent:'center'},shield:{borderRadius:8,borderColor:'#79BA75'},mirror:{borderStyle:'dashed',borderColor:'#D1B4F7'},fracture:{borderColor:'#8DDCFF',transform:[{rotate:'8deg'}]},wave:{borderRadius:25,borderColor:'#A4B5FF'},mark:{borderStyle:'dotted',borderColor:'#D1B4F7'},burst:{borderRadius:25,borderColor:'#F8CB62'}});
+const s=StyleSheet.create({fill:{position:'absolute',top:0,right:0,bottom:0,left:0},art:{width:36,height:36,position:'relative'},slot:{height:58,alignItems:'center',justifyContent:'center'},frame:{width:50,height:50,borderWidth:2,borderColor:'#9BADC5',alignItems:'center',justifyContent:'center'},shield:{borderRadius:8,borderColor:'#79BA75'},mirror:{borderStyle:'dashed',borderColor:'#D1B4F7'},fracture:{borderColor:'#8DDCFF',transform:[{rotate:'8deg'}]},wave:{borderRadius:25,borderColor:'#A4B5FF'},mark:{borderStyle:'dotted',borderColor:'#D1B4F7'},burst:{borderRadius:25,borderColor:'#F8CB62'}});

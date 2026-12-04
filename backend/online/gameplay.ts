@@ -30,6 +30,8 @@ export interface GameplayServices{
  earlyStarterChoiceAuthority?:boolean;
  /** Default-off until the receipt query, shared custody and coordinated release are verified. */
  scoutingIronwoodStoryAuthority?:boolean;
+ /** Default-off until the shared save-row custody candidate passes integrated validation. */
+ scoutingCustodyAuthority?:boolean;
  /** Optional trusted, authenticated account and source-release loader. Absent = hard off.
   * Never wire this to client data or a schedule-only calendar. */
  remembranceAuthority?:(accountId:string)=>Promise<Pick<TrustedRemembranceContext,'accountCreatedAtMs'|'releasedSourceEventIds'>&{festivalReleased?:boolean}>;
@@ -173,6 +175,22 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const committed=await services.rpc<{response:unknown;requestHash:string}|null>(receiptRpc,{p_account_id:accountId,p_request_id:body.requestId});
    if(committed){if(committed.requestHash===requestHash){await recordOutcome('replayed');return json(committed.response);}await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}
    await recordOutcome('conflict');return json({error:'stale_state',state,version:loaded.version,serverNow:loaded.serverNow,accountId},409);
+  }
+  if(services.scoutingCustodyAuthority===true&&command.type.startsWith('companion_')){
+   const reserved=await services.rpc<unknown>('scouting_reserved_ids_review_v1',{p_account_id:accountId});
+   if(!Array.isArray(reserved)||reserved.some(id=>typeof id!=='string'))throw new GameplayError('scouting_custody_unavailable',503);
+   if(reserved.length){
+    // Transient Trial fights may start and finish without leaving an active run
+    // in the saved state. Fence them before simulation as well as at commit.
+    // The dispatch transaction advances the save revision to defeat stale CAS.
+    const safe=['companion_unequip','companion_assignment_claim','companion_trial_abandon','companion_essence'];
+    const args=command.args??{};
+    if(!safe.includes(command.type)){
+     const selected=[...(typeof args.id==='string'?[args.id]:[]),...(Array.isArray(args.ids)?args.ids:[])];
+     const implicitTeam=command.type==='companion_trial_fight'||command.type==='companion_trial_floor'||command.type==='companion_training'||command.type==='companion_special';
+     if(implicitTeam||selected.length===0||selected.some(id=>reserved.includes(id)))throw new GameplayError('scouting_companion_reserved');
+    }
+   }
   }
   if(command.type==='roster_delete'){
    const characterId=(command.args as {id:string}).id;

@@ -22,7 +22,7 @@ import {CLASS_RESOURCE_REFERENCE_V2,COMBAT_TRAIT_REFERENCE_V2,BOSS_CAST_REFERENC
 import {BOSS_V2_PRESENTATION_IDS} from '../content/boss-v2-replay-preview';
 import {bossV2LocalizedCast} from '../content/boss-v2-preview-locales';
 type Tab='encounter'|'traits'|'bosses';
-const QA_EFFECT_ANCHORS=[{id:'qa-player',x:.23,y:.5},{id:'qa-enemy',x:.77,y:.5}] as const;
+const QA_EFFECT_ANCHORS=partyVisualAnchorsV2(['qa-player'],['qa-enemy'])!;
 const PARTY_ACTORS:readonly ReplayVisualActorV2[]=[{id:'qa-tank',classId:'IRONWARDEN'},{id:'qa-damage-a',classId:'WAYFINDER'},{id:'qa-damage-b',classId:'HEXWEAVER'},{id:'qa-support',classId:'DAWNKEEPER'},{id:'qa-boss'}];
 const PARTY_ANCHORS=partyVisualAnchorsV2(PARTY_ACTORS.slice(0,4).map(a=>a.id),['qa-boss'])!;
 const PARTY_EVENTS:readonly VisualReplayEventV2[]=[

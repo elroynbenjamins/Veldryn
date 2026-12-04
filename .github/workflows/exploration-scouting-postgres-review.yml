@@ -5,6 +5,8 @@ on:
       - 'tools/exploration-scouting-postgres-review*'
       - 'tools/scouting-starter-settlement-candidate*'
       - 'tools/scouting-full-settlement-*'
+      - 'tools/scouting-achievement-settlement-review.sql'
+      - 'apps/mobile/src/core/scouting-food-identity-review.ts'
       - 'backend/online/scouting-*review.ts'
       - 'backend/supabase/migrations/20261124123857_exploration_scouting_2_hidden_foundation_v1.sql'
       - '.github/workflows/exploration-scouting-postgres-review.yml'

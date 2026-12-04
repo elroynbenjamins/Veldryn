@@ -1,3 +1,4 @@
+import {projectSimplifiedGemInspectionQA} from '../simplified-gem-inspection-review';
 import {SIMPLIFIED_STAT_GEMS_V2,SIMPLIFIED_GEM_POLICY_V2,EFFECT_GEMS_REVIEW_V2,simplifiedGemPresentationReviewV2} from '../../../equipment/gems/gem-catalog-v2-review';
 import type {SimplifiedCoreGemSourceQA} from '../simplified-core-gem-sources';
 import {reviewSimplifiedRatingInputsQA} from '../role-rating-candidate-review';
@@ -198,6 +199,14 @@ for(const j of scope){
      assert.deepEqual(projected.actor,base.actor,'effect gems must not alter permanent stat totals');
      const evidence=projected.simplifiedGemEvidence!;
      assert.equal(evidence.actorDigest,enemyV2SnapshotDigest(projected.actor));
+     const inspection=projectSimplifiedGemInspectionQA(evidence,receipt.candidateId);
+     assert.equal(inspection.revision,2);assert.equal(inspection.instanceId,receipt.candidateId);
+     assert.equal(inspection.stat?.label,'Speed');assert.equal(inspection.stat?.value,.016);
+     assert.equal(inspection.effect?.gemId,gemId);assert.equal(inspection.effect?.copies,1);
+     assert.deepEqual(inspection.effect?.resonance.map(r=>r.copies),[2,3]);
+     assert.throws(()=>projectSimplifiedGemInspectionQA(evidence,'QA_UNKNOWN'),/simplified_gem_inspection_scope/);
+     assert.throws(()=>projectSimplifiedGemInspectionQA({...evidence,effects:undefined},receipt.candidateId),/simplified_gem_inspection_scope/);
+
      assert.equal(evidence.effects?.effectSources.length,1);
      assert.equal(evidence.effects?.effectResonanceReview.families[0].familyId,gem.familyId);
      assert.equal(evidence.effects?.effectResonanceReview.families[0].totalValue,Math.round(gem.values[5]*1.2*1e9)/1e9);

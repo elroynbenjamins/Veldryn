@@ -2,9 +2,10 @@
  * The authenticated host must supply the expected encounter and server cursor.
  */
 import type {ClassId} from '../core/types';
-import type {VisualReplayEventV2} from './combat-replay-cues-v2';
+import type {VisualReplayEventV2,ReplayDamageTypeV2} from './combat-replay-cues-v2';
 import type {ReplayActorAnchorV2} from './replay-cue-visuals-v2';
 const classes:readonly ClassId[]=['IRONWARDEN','BASTION','DREADGUARD','WAYFINDER','RAVAGER','HEXWEAVER','KNIFE_DANCER','DAWNKEEPER','STONECALLER'];
+const damageTypes:readonly ReplayDamageTypeV2[]=['physical','fire','ice','shadow','arcane','nature','true'];
 const types=new Set(['damage','miss','heal','shield','dot_tick','hot_tick','passive_trigger','capstone_trigger']);
 const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const record=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
@@ -38,7 +39,8 @@ export function validateSoloVisualReplayV2(raw:unknown,expectedEncounterId:strin
    e.targetId!==undefined&&(!safeId(e.targetId)||!ids.has(e.targetId))||
    e.abilityId!==undefined&&!safeId(e.abilityId)||
    e.amount!==undefined&&(typeof e.amount!=='number'||!Number.isFinite(e.amount)||e.amount<=0)||
-   e.critical!==undefined&&(e.type!=='damage'||typeof e.critical!=='boolean'))return null;
+   e.critical!==undefined&&(e.type!=='damage'||typeof e.critical!=='boolean')||
+   e.damageType!==undefined&&((e.type!=='damage'&&e.type!=='dot_tick')||typeof e.damageType!=='string'||!damageTypes.includes(e.damageType as ReplayDamageTypeV2)))return null;
   const activation=e.type==='passive_trigger'||e.type==='capstone_trigger';
   if(!activation&&(!e.targetId||e.type!=='miss'&&e.amount===undefined))return null;
   last=e.atMs;
@@ -47,7 +49,8 @@ export function validateSoloVisualReplayV2(raw:unknown,expectedEncounterId:strin
    ...(typeof e.targetId==='string'?{targetId:e.targetId}:{}),
    ...(typeof e.abilityId==='string'?{abilityId:e.abilityId}:{}),
    ...(typeof e.amount==='number'?{amount:e.amount}:{}),
-   ...(e.critical===true?{critical:true}:{})});
+   ...(e.critical===true?{critical:true}:{}),
+   ...(typeof e.damageType==='string'?{damageType:e.damageType as ReplayDamageTypeV2}:{})});
  }
  return {version:1,encounterId:expectedEncounterId,revision:raw.revision,focusActorId:'player',actors,events,durationMs:raw.durationMs};
 }

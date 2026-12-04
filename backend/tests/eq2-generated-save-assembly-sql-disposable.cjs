@@ -420,6 +420,13 @@ async function main(){
    const foreign=JSON.stringify({...sourceSnapshot,choice:{...sourceSnapshot.choice,accountId:'QA_FOREIGN'}});
    await q('update eq2_save_qa.character_stat_source_snapshots set payload_text=$1,signature=$2',[foreign,sign(foreign)]);
    await assert.rejects(()=>project(signedPort),/eq2_stat_source_qa_choice_identity/);
+   const extra=JSON.stringify({...sourceSnapshot,unexpected:'client supplied'});
+   await q('update eq2_save_qa.character_stat_source_snapshots set payload_text=$1,signature=$2',[extra,sign(extra)]);
+   await assert.rejects(()=>project(signedPort),/eq2_stat_source_qa_stale_or_foreign_scope/);
+   const injected=JSON.stringify({...sourceSnapshot,gems:{...sourceSnapshot.gems,unknownPolicy:true}});
+   await q('update eq2_save_qa.character_stat_source_snapshots set payload_text=$1,signature=$2',[injected,sign(injected)]);
+   await assert.rejects(()=>project(signedPort),/eq2_stat_source_qa_gem_identity/);
+
    await q('delete from eq2_save_qa.character_stat_source_snapshots where account_id=$1 and character_id=$2',[p.accountId,p.characterId]);
    assert.deepEqual(await read(),companionBefore);
    assert.equal(verified.reactiveSetEvidence.revision,revision);

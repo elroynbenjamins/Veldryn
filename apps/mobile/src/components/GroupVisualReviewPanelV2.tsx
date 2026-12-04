@@ -1,3 +1,4 @@
+import type {GuildBossArenaKeyV2} from '../theme/guild-boss-arena-art-v2';
 import {useMemo,useState} from 'react';
 import {StyleSheet,Text,View} from 'react-native';
 import {CombatReplayCueLayerV2} from './CombatReplayCueLayerV2';
@@ -7,8 +8,8 @@ import type {EffectQualityV2} from '../content/skill-effects-v2';
 /** Private host adapter for a verified review output. No HTTP, rewards or
  * independently advancing replay clock. Holds the last recorded engine sample.
  */
-export function GroupVisualReviewPanelV2({payload,expectedEncounterId,expectedRevision,serverCursorMs,quality,reduceMotion=false,portraitBinding}:{
- payload:unknown;expectedEncounterId:string;expectedRevision:string;serverCursorMs:number;quality?:EffectQualityV2;reduceMotion?:boolean;portraitBinding?:GroupPortraitBindingV2;
+export function GroupVisualReviewPanelV2({payload,expectedEncounterId,expectedRevision,serverCursorMs,quality,reduceMotion=false,portraitBinding,arenaBinding}:{
+ payload:unknown;expectedEncounterId:string;expectedRevision:string;serverCursorMs:number;quality?:EffectQualityV2;reduceMotion?:boolean;portraitBinding?:GroupPortraitBindingV2;arenaBinding?:{encounterId:string;revision:string;key:GuildBossArenaKeyV2};
 }){
  const replay=useMemo(()=>validateGroupVisualReviewV2(payload,{encounterId:expectedEncounterId,revision:expectedRevision}),[payload,expectedEncounterId,expectedRevision]);
  const actors=useMemo(()=>replay?attachGroupPortraitsV2(replay,portraitBinding):[],[replay,portraitBinding]);
@@ -21,7 +22,7 @@ export function GroupVisualReviewPanelV2({payload,expectedEncounterId,expectedRe
  return <View style={s.root}>
   <Text style={s.note}>Private engine replay · no rewards</Text>
   <Text style={s.note}>{sample?.statusesKnown?'Recorded state · '+(sample.atMs/1000).toFixed(1)+'s':states?'Final recorded health and shields · statuses not provided':'State unavailable at this frame'}</Text>
-  <CombatReplayCueLayerV2 encounterId={replay.encounterId} revision={replay.revision} actors={actors} focusActorId={replay.focusActorId} anchors={anchors} events={replay.events} serverCursorMs={serverCursorMs} actorStates={states} actorStateCursorMs={sample?.atMs} quality={quality} reduceMotionSetting={reduceMotion} onActorPress={actorId=>setInspected({revision:replay.revision,actorId})}/>
+  <CombatReplayCueLayerV2 encounterId={replay.encounterId} revision={replay.revision} actors={actors} guildBossArenaKey={replay.mode==='guild_owned'&&arenaBinding?.encounterId===replay.encounterId&&arenaBinding.revision===replay.revision?arenaBinding.key:undefined} focusActorId={replay.focusActorId} anchors={anchors} events={replay.events} serverCursorMs={serverCursorMs} actorStates={states} actorStateCursorMs={sample?.atMs} quality={quality} reduceMotionSetting={reduceMotion} onActorPress={actorId=>setInspected({revision:replay.revision,actorId})}/>
   <GameModalSurface visible={!!actor} onClose={()=>setInspected(null)} reduceMotion={reduceMotion}><GameModalHeader title={actor?.identity?.name??'Combatant'} onClose={()=>setInspected(null)}/>
    {actor?<View style={s.details}><Text style={s.text}>{actor.classId??'Enemy'}{actor.role?' · '+actor.role:''}</Text>
    <Text style={s.text}>{state?'Health: '+state.hp+' / '+state.maxHp:'Health unavailable at this frame'}</Text>

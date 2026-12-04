@@ -316,7 +316,11 @@ for(let players=1;players<=4;players++)for(let foes=1;foes<=4;foes++){
   const cardWidth=partyLayout.partyVisualCardWidthV2(width);
   assert.ok(cardWidth>=110);
   const boxes=positions.map(a=>({l:a.x*width-cardWidth/2,r:a.x*width+cardWidth/2,t:a.y*stageHeight-cardHeight/2,b:a.y*stageHeight+cardHeight/2}));
-  for(const b of boxes)assert.ok(b.l>=-1e-6&&b.r<=width+1e-6&&b.t>=-1e-6&&b.b<=stageHeight+1e-6);
+  for(const [i,b] of boxes.entries()){
+   assert.ok(b.l>=-1e-6&&b.r<=width+1e-6&&b.t>=-1e-6&&b.b<=stageHeight+1e-6);
+   const point=partyLayout.partyVisualPortraitPointV2(positions[i],width,stageHeight,cardWidth);
+   assert.ok(point.x>b.l&&point.x<b.r&&point.y>b.t&&point.y<b.t+52,'Effect stays centered on portrait header');
+  }
   for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
    const a=boxes[i],b=boxes[j];assert.ok(a.r<=b.l||b.r<=a.l||a.b<=b.t||b.b<=a.t,'No overlapping cards');
   }

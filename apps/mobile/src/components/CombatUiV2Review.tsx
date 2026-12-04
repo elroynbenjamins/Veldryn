@@ -74,7 +74,7 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
     </View>
     <CombatCastSlotV2 active={f.cast} title={f.cast?'Example incoming cast':'No incoming cast'} timing={f.cast?'Interruptible · fixture':'Waiting for enemy action'} detail={f.cast?'Interrupt if available. Otherwise guard and recover.':'No cast warning in this frame.'} fallback="Illustrative warning · no live cast timer or action."/>
     <Text style={[typography.caption,{color:C.muted}]}>Recorded-outcome cue fixture · advance adjacent frames to preview</Text>
-    <CombatReplayCueLayerV2 encounterId="qa-fixture" revision={resource.id} actors={cueActors} anchors={QA_EFFECT_ANCHORS} events={cueEvents} serverCursorMs={frame*1000} quality={cueQuality}/>
+    <CombatReplayCueLayerV2 encounterId="qa-fixture" revision={resource.id} actors={cueActors} focusActorId="qa-player" anchors={QA_EFFECT_ANCHORS} events={cueEvents} serverCursorMs={frame*1000} quality={cueQuality}/>
     <View style={s.wrap}>{(['off','minimal','standard','enhanced'] as const).map(q=>chip('Effects '+q,cueQuality===q,()=>setCueQuality(q)))}</View>
     <Text style={[typography.caption,{color:C.muted}]}>QA frames (not live combat)</Text><View style={s.wrap}>{frames.map((x,i)=>chip(x.label,frame===i,()=>setFrame(i)))}</View>
    </SectionV2>

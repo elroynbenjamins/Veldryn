@@ -13,7 +13,8 @@ create table legacy_export (
  check(resolved_at is null or resolved_at>=created_at)
 );
 create table legacy_week_mapping (
- encounter_id text primary key,week_key text not null,
+ encounter_id text not null,week_key text not null,
+ primary key(encounter_id,week_key),
  starts_at timestamptz not null,ends_at timestamptz not null,
  check(ends_at>starts_at)
 );
@@ -24,19 +25,25 @@ begin
  -- Offline only: exclusive freeze against new reservations/settlements.
  lock table account_week,boss,attempt,legacy_attempt,legacy_export,legacy_week_mapping in access exclusive mode;
  if exists(select 1 from attempt) then raise exception 'IMPORT_AFTER_CUTOVER'; end if;
- if exists(select 1 from legacy_export e left join legacy_week_mapping w using(encounter_id)
- where w.encounter_id is null or e.created_at<w.starts_at or e.created_at>=w.ends_at) then raise exception 'LEGACY_WEEK_MAPPING_REQUIRED'; end if;
+ -- A seasonal encounter can span multiple UTC weeks. Reject overlap and gaps
+ -- for actual attempts; exactly one half-open interval must match each row.
+ if exists(select 1 from legacy_week_mapping a join legacy_week_mapping b
+ on a.encounter_id=b.encounter_id and a.week_key<b.week_key
+ and a.starts_at<b.ends_at and b.starts_at<a.ends_at) then raise exception 'LEGACY_WEEK_OVERLAP'; end if;
+ if exists(select 1 from legacy_export e where (select count(*) from legacy_week_mapping w
+ where w.encounter_id=e.encounter_id and e.created_at>=w.starts_at and e.created_at<w.ends_at)<>1)
+ then raise exception 'LEGACY_WEEK_MAPPING_REQUIRED'; end if;
  -- Canonical JSON-array identity avoids ambiguous concatenation; no hash collision.
- if exists(select 1 from legacy_export e join legacy_week_mapping w using(encounter_id)
+ if exists(select 1 from legacy_export e join legacy_week_mapping w on w.encounter_id=e.encounter_id and e.created_at>=w.starts_at and e.created_at<w.ends_at
  join legacy_attempt a on a.source_id=jsonb_build_array(e.encounter_id,e.account_id,e.request_id)::text
  where (a.account_id,a.week_key,a.pending) is distinct from (e.account_id,w.week_key,e.resolved_at is null))
  then raise exception 'LEGACY_IMPORT_CONFLICT'; end if;
  insert into account_week(account_id,week_key)
- select distinct e.account_id,w.week_key from legacy_export e join legacy_week_mapping w using(encounter_id)
+ select distinct e.account_id,w.week_key from legacy_export e join legacy_week_mapping w on w.encounter_id=e.encounter_id and e.created_at>=w.starts_at and e.created_at<w.ends_at
  on conflict do nothing;
  insert into legacy_attempt(source_id,account_id,week_key,pending)
  select jsonb_build_array(e.encounter_id,e.account_id,e.request_id)::text,e.account_id,w.week_key,e.resolved_at is null
- from legacy_export e join legacy_week_mapping w using(encounter_id)
+ from legacy_export e join legacy_week_mapping w on w.encounter_id=e.encounter_id and e.created_at>=w.starts_at and e.created_at<w.ends_at
  on conflict(source_id) do nothing;
  get diagnostics imported=row_count;
  return imported;

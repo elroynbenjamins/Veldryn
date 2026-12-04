@@ -22,7 +22,7 @@ function load(name){
  mod.filename=file;
  mod.paths=NodeModule._nodeModulePaths(path.dirname(file));
  mod.require=(id)=>{
-  if(['./boss-v2-preview-locales','./skills-v2-preview','./skills-v2-preview-descriptions','./skill-effects-v2','./server-skill-visual-identity-v2','./party-visual-anchors-v2','./combat-portrait-policy-v2'].includes(id))return load(id.slice(2));
+  if(['./boss-v2-preview-locales','./skills-v2-preview','./skills-v2-preview-descriptions','./skill-effects-v2','./server-skill-visual-identity-v2','./party-visual-anchors-v2','./combat-portrait-policy-v2','./combat-replay-cues-v2'].includes(id))return load(id.slice(2));
   throw Error('Unapproved runtime import: '+id);
  };
  // Compile only the two checked-in fixed-id content modules, not app routes.
@@ -470,3 +470,23 @@ for(let a=1;a<=4;a++)for(let b=1;b<=4;b++){
  assert.equal(formationPolicy.validatePartyVisualAnchorsV2(anchors.map((v,i)=>i===0?{...v,id:ids[1]}:v),ids),null);
 }
 console.log('PASS: prepared replay parity across 5000 rows, rewind, duplicate ticks, immutable timeline and 16 canonical formations');
+
+const dungeonPreparedModule=load('dungeon-replay-events-v2');
+const denseRows=Array.from({length:5000},(_,i)=>({atMs:Math.floor(i/4)*100,type:i%5===0?'cast':'action',actorId:'hero',targetId:'boss',actionKind:'damage',amount:i+1}));
+const dungeonPrepared=dungeonPreparedModule.prepareDungeonTimelineV2(denseRows,125000,['hero','boss']);
+assert.ok(dungeonPrepared);assert.equal(dungeonPrepared.events.length,4000);
+assert.equal(timelineModule.prepareReplayTimelineV2(dungeonPrepared.events),dungeonPrepared.events);
+let prefixCursor,boundCursor;
+for(const i of [0,1,2,3,4,5,6,7,10,499,1000,4999,0,1,2]){
+ const oldPrefix=dungeonPreparedModule.dungeonReplayEventsV2(denseRows,i,125000,['hero','boss']);
+ assert.deepEqual(dungeonPrepared.events.slice(0,dungeonPrepared.visibleCounts[i]),oldPrefix);
+ const base={...cueInput,serverCursorMs:denseRows[i].atMs};
+ const prefix=timelineModule.projectReplayCuesV2({...base,events:oldPrefix,previous:prefixCursor});
+ const bounded=timelineModule.projectReplayCuesV2({...base,events:dungeonPrepared.events,visibleEventCount:dungeonPrepared.visibleCounts[i],previous:boundCursor});
+ assert.deepEqual(bounded,prefix);
+ prefixCursor=prefix.cursor;boundCursor=bounded.cursor;
+}
+assert.equal(timelineModule.projectReplayCuesV2({...cueInput,events:dungeonPrepared.events,visibleEventCount:4001,serverCursorMs:0}).cursor,null);
+assert.equal(dungeonPreparedModule.prepareDungeonTimelineV2([{...denseRows[0],atMs:100},denseRows[1]],125000,['hero','boss']),null);
+assert.equal(groupReview.validateGroupVisualReviewV2({...groupFixture,actors:groupFixture.actors.map((a,i)=>i===0?{...a,classId:'RAVAGER'}:a)},groupScope),null);
+console.log('PASS: prepared dungeon cue-index parity and class-role identity fence');

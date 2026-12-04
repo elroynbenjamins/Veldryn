@@ -115,11 +115,12 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
   const impact=projectSetImpactQA(before.map(member),after.map(member),setReview?.audit);
   const setChanges=impact.sets.filter(s=>s.before!==s.after).map(({setId,before,after})=>({setId,before,after}));
   const setImpact={sets:impact.sets,pending:impact.pending,releaseEnabled:false as const};
-  if(!impact.canPreviewStatic)return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,status:'set_effects_pending' as const,stats:[],effects:[],combatPowerDelta:null,released:false as const};
+  const statPolicy=simplified?'eq2-core-roll-candidate-v2' as const:'eq2-core-roll-candidate-v1' as const;
+  if(!impact.canPreviewStatic)return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,statPolicy,status:'set_effects_pending' as const,stats:[],effects:[],combatPowerDelta:null,released:false as const};
   const hasStatic=impact.beforeRules.length>0||impact.afterRules.length>0||impact.beforeSimplifiedRules.length>0||impact.afterSimplifiedRules.length>0;
   if(hasStatic&&!setReview)return fail('missing_set_review');
   const old=compile(actor,p,classId,level,before,catalogue,policy,impact.beforeRules,setReview?.ceilings,impact.beforeSimplifiedRules,simplified),next=compile(actor,p,classId,level,after,catalogue,policy,impact.afterRules,setReview?.ceilings,impact.afterSimplifiedRules,simplified);
-  const stats=keys.filter(k=>!simplified||!['healingPower','evasion','haste'].includes(k)).map(stat=>({stat,before:old.stats[stat],after:next.stats[stat],delta:round(next.stats[stat]-old.stats[stat])}));
+  const stats=keys.filter(k=>!simplified||!['healingPower','evasion','haste','accuracy'].includes(k)).map(stat=>({stat,before:old.stats[stat],after:next.stats[stat],delta:round(next.stats[stat]-old.stats[stat])}));
   const ae=old.combatV2?.equipmentEffects??{},be=next.combatV2?.equipmentEffects??{};
   const internalEffects=([...new Set([...Object.keys(ae),...Object.keys(be)])] as (keyof typeof ae)[]).map(stat=>{const before=Number(ae[stat]??0),after=Number(be[stat]??0);return {stat,before,after,delta:round(after-before)};});
   // Consume canonical totals from the verified compiler; never reconstruct
@@ -128,6 +129,6 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
   if(simplified&&(!totalsBefore||!totalsAfter))return fail('missing_simplified_totals');
   const effectRow=(stat:string,a:number,b:number)=>({stat,before:a,after:b,delta:round(b-a)});
   const effects=simplified?[...internalEffects.filter(r=>['accuracyPp','penetrationPp','wardPp'].includes(r.stat)),effectRow('speed',totalsBefore!.speed,totalsAfter!.speed),effectRow('abilityPower',totalsBefore!.abilityPower,totalsAfter!.abilityPower)]:internalEffects;
-  return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,status:hasStatic?'static_set_candidate_projection' as const:'base_and_affix_projection' as const,stats,effects,combatPowerDelta:null,released:false as const};
+  return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,statPolicy,status:hasStatic?'static_set_candidate_projection' as const:'base_and_affix_projection' as const,stats,effects,combatPowerDelta:null,released:false as const};
  });
 }

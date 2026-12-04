@@ -22,11 +22,25 @@ export function freezeScoutCompanionReward(input:{missionId:string;assignmentId:
  const result=claimCompanionAssignment({assignment,owned:input.owned,serverNowMs:input.endsAt,bondstonesClaimedThisWeek:0});
  return {missionId:m.id,missionVersion:m.missionVersion,companionIds:[...input.companionIds],grade:result.assignment.performanceGrade!,reward:structuredClone(result.reward)};
 }
+// 2.0: two guaranteed Bondstones per account/week through qualifying scouting,
+// plus at most one bonus from the original rare roll. Legacy assignments retain
+// their old claim rules and must share the authoritative account/week counter.
+export const SCOUT_BONDSTONE_WEEKLY_GUARANTEE=2;
+export const SCOUT_BONDSTONE_WEEKLY_CAP=3;
+export const SCOUT_BONDSTONE_MIN_DURATION_MS=2*3600_000;
 export type ScoutBondstoneWeek={week:string;used:number};
 export function settleScoutRareReward(frozen:FrozenScoutReward,previous:ScoutBondstoneWeek|undefined,now:number){
  const week=companionTrialWeekKey(now),used=previous?.week===week?Math.max(0,Math.floor(previous.used)):0;
- const amount=used>=1?0:Math.min(1,frozen.reward.bondstones);
- return {reward:{...structuredClone(frozen.reward),bondstones:amount},weekly:{week,used:used+amount}};
+ const mission=companionMission(frozen.missionId);
+ const qualifies=!!mission&&mission.missionVersion===frozen.missionVersion&&mission.durationMs>=SCOUT_BONDSTONE_MIN_DURATION_MS;
+ const guaranteed=qualifies&&used<SCOUT_BONDSTONE_WEEKLY_GUARANTEE?1:0;
+ const rare=Math.min(1,Math.max(0,frozen.reward.bondstones));
+ const amount=Math.max(0,Math.min(SCOUT_BONDSTONE_WEEKLY_CAP-used,guaranteed+rare));
+ const reward=structuredClone(frozen.reward);
+ // Keep the legacy inventory identifier so stored materials remain spendable.
+ // Two qualifying guarantee claims can each supply one Sanctuary Material.
+ if(guaranteed&&amount>0)reward.materials={...reward.materials,TRIAL_SANCTUARY_MATERIAL:(reward.materials.TRIAL_SANCTUARY_MATERIAL??0)+1};
+ return {reward:{...reward,bondstones:amount},weekly:{week,used:used+amount}};
 }
 export function applyScoutCompanionProgress(input:{owned:Record<string,OwnedCompanionSnapshot>;reward:CompanionAssignmentReward;companionIds:readonly string[];essence:number;overflow?:CompanionOverflowState;masteryXp?:number;housingTiers?:GameState['account']['companionHousingTiers'];bondHallLevel?:number;now:number}){
  const owned={...input.owned};let essence=input.essence+input.reward.companionEssence,overflow=input.overflow;

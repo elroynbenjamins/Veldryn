@@ -14,6 +14,7 @@ DO $test$
 DECLARE
  a uuid:='00000000-0000-0000-0000-000000000001'; c uuid:='00000000-0000-0000-0000-000000000002';
  d uuid:='00000000-0000-0000-0000-000000000003'; b uuid:='00000000-0000-0000-0000-000000000004';
+ e uuid:='00000000-0000-0000-0000-000000000005'; f uuid:='00000000-0000-0000-0000-000000000006';
  t timestamptz:='2026-01-01 00:00:00+00'; x jsonb; blocked boolean;
  green jsonb:='{"kind":"route","routeId":"scout2:SCOUT_GREENFIELDS","companionIds":[]}';
  silver jsonb:='{"kind":"route","routeId":"scout2:SCOUT_SILVERBROOK","companionIds":[]}';
@@ -91,6 +92,20 @@ BEGIN
  PERFORM public.scouting_starter_claim_review_v1(b,b,'scout_001','scoutclaim1',t+interval '60 seconds');
  IF cardinality(public.scouting_reserved_ids_review_v1(b))<>0 OR (SELECT revision FROM public.online_game_states WHERE account_id=b)<>2 THEN RAISE EXCEPTION 'claim custody release';END IF;
  UPDATE public.online_game_states SET state=jsonb_set(state,'{character,equippedCombatCompanionId}','"UNIT_001"') WHERE account_id=b;
+ -- Returning player: aggregate XP once, preserve owned slots and retain
+ -- only the character's own actual route evidence.
+ INSERT INTO auth.users VALUES(e);
+ INSERT INTO public.online_game_states(account_id,state) VALUES(e,jsonb_build_object(
+ 'character',jsonb_build_object('id',e,'level',15),
+ 'currentRegionId','IRONWOOD','exploredRouteIds',jsonb_build_array('SCOUT_GREENFIELDS','SCOUT_IRONWOOD'),
+ 'skills',jsonb_build_array(jsonb_build_object('skillId','exploration','xp',500)),
+ 'account',jsonb_build_object('unlockedCharacterSlots',4),
+ 'otherCharacters',jsonb_build_array(jsonb_build_object('character',jsonb_build_object('id',f,'level',5),'currentRegionId','SILVERBROOK','exploredRouteIds',jsonb_build_array('SCOUT_GREENFIELDS'),'skills',jsonb_build_array(jsonb_build_object('skillId','exploration','xp',200))))));
+ x:=public.scouting_initialize_review_v1(e,t);
+ IF (x->>'xp')::bigint<>700 OR (x->>'retainedSlots')::integer<>4 OR (x->>'characters')::integer<>2 THEN RAISE EXCEPTION 'legacy migration values';END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.character_scouting_access_v1 WHERE account_id=e AND character_id=e AND 'SCOUT_IRONWOOD'=ANY(completed_route_ids)) OR EXISTS(SELECT 1 FROM public.character_scouting_access_v1 WHERE account_id=e AND character_id=f AND 'SCOUT_IRONWOOD'=ANY(completed_route_ids)) THEN RAISE EXCEPTION 'legacy character discovery scope';END IF;
+ x:=public.scouting_initialize_review_v1(e,t);
+ IF x->>'alreadyMigrated'<>'true' OR (x->>'xp')::bigint<>700 THEN RAISE EXCEPTION 'legacy migration replay';END IF;
  IF has_function_privilege('authenticated','public.scouting_starter_dispatch_review_v1(uuid,uuid,jsonb,text,timestamptz)','EXECUTE') OR has_function_privilege('anon','public.scouting_starter_claim_review_v1(uuid,uuid,text,text,timestamptz)','EXECUTE') THEN RAISE EXCEPTION 'client privileges';END IF;
 END $test$;
 ROLLBACK;

@@ -60,6 +60,14 @@ create table outcome (
  primary key(account_id,week_key,request_id),
  foreign key(account_id,week_key,request_id) references attempt
 );
+-- Freeze inserted evidence; retry reads the same durable row.
+create function immutable_review_row() returns trigger language plpgsql
+set search_path=guild_weekly_review,pg_catalog as $
+begin raise exception 'IMMUTABLE_REVIEW_ROW'; end $;
+create trigger immutable_outcome before update or delete on outcome
+for each row execute function immutable_review_row();
+create trigger immutable_legacy before update or delete on legacy_attempt
+for each row execute function immutable_review_row();
 create table contribution (
  encounter_id text not null references boss, account_id text not null,
  credited_damage bigint not null check(credited_damage>=0),
@@ -91,6 +99,7 @@ begin
  if not exists(select 1 from eligible where encounter_id=b.encounter_id and account_id=p_account) then raise exception 'INELIGIBLE'; end if;
  if exists(select 1 from legacy_attempt where account_id=p_account and week_key=p_week and pending)
  or exists(select 1 from attempt where account_id=p_account and week_key=p_week and state='reserved') then raise exception 'IN_PROGRESS'; end if;
+ if exists(select 1 from attempt where account_id=p_account and week_key=p_week and combat_digest=p_digest) then raise exception 'COMBAT_ALREADY_RESERVED'; end if;
  if used(p_account,p_week)>=3 then raise exception 'CAP'; end if;
  insert into attempt(account_id,week_key,request_id,encounter_id,guild_id,combat_digest)
  values(p_account,p_week,p_request,b.encounter_id,b.guild_id,p_digest) returning * into a;

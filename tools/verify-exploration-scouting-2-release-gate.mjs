@@ -54,3 +54,9 @@ if(!sqlCandidate.includes("current_database()<>'scouting_review_ci'"))throw Erro
 if(!read('backend/online/scouting-settlement-transaction-review.ts').includes('private readonly enabled=false'))throw Error('Review transaction must stay disabled by default');
 if(!read('backend/src/server/exploration/scouting-http-handler-review.ts').includes('enabled=false'))throw Error('Review HTTP route must stay disabled by default');
 console.log('PASS hidden Scouting action, tutorial, cutover, transaction and HTTP fences');
+
+for(const path of ['backend/online/scouting-sql-store-review.ts','backend/online/scouting-sql-repository-review.ts','tools/scouting-full-settlement-storage-review.sql']){
+ if(!read(path).includes('scouting_review_ci'))throw Error('Full Scouting candidate lost disposable database fence: '+path);
+}
+if(!read('backend/online/scouting-sql-repository-review.ts').includes('enabled=false'))throw Error('Full Scouting repository enabled by default');
+console.log('PASS full settlement candidate database and repository fences');

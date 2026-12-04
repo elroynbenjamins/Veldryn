@@ -86,8 +86,13 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
  return db.transaction(async sql=>{
   await lockSaveTrainingOwner(sql,p);
   const v=await readSaveTrainingSnapshot(sql,p),c=obj(v.state.character),classId=c.classId as ClassIdV2,level=c.level as number;
+  const equipment=c.equipment==null?{}:obj(c.equipment),instances=c.equipmentInstanceIds==null?{}:obj(c.equipmentInstanceIds);
+  const occupied=[...new Set([...Object.keys(equipment),...Object.keys(instances)])].filter(s=>equipment[s]!=null||instances[s]!=null);
+  if(occupied.some(s=>!slots.includes(s)||typeof equipment[s]!=='string'||!instance(instances[s])))return fail('legacy_or_invalid_equipment');
+  const wornIds=occupied.map(s=>instances[s] as string);
+  if(new Set(wornIds).size!==wornIds.length||wornIds.includes(candidateId))return fail('duplicate_or_already_equipped');
   // Determine the exact candidate policy from the owner-locked receipt before compiling skills.
-  const evidence=await readExactEquipmentEvidenceQA(sql,p,v.state,[candidateId,...Object.values(c.equipmentInstanceIds==null?{}:obj(c.equipmentInstanceIds)).filter(instance)],key);
+  const evidence=await readExactEquipmentEvidenceQA(sql,p,v.state,[candidateId,...wornIds],key);
   const simplified=evidence[0].roll.version==='eq2-core-roll-candidate-v2';
   const baseline='classPolicy' in baselineInput?savedBaselineQA(p,v.revision,c,classId,level,baselineInput,simplified):baselineInput;
   const actor=baseline.actor;
@@ -95,11 +100,6 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
    !actor.id.startsWith('QA_PLAYER_')||actor.level!==level||actor.team!=='players'||actor.role!==CLASS_ROLES_V2[classId]||(actor.classId!==classId&&actor.classId!==CLASS_NAMES_V2[classId])||
    !actor.tags?.includes('combat-v2-class-base-only')||!actor.tags.includes('combat-v2')||actor.tags.some(t=>t.includes('gear-base-resolved')||t.includes('affixes-applied')||t.includes('set-bonus'))||!actor.combatV2||actor.combatV2.equipmentEffects||actor.alchemyModifiers||(actor.effectGems?.length??0)>0||keys.some(k=>!finite(actor.stats[k])||actor.stats[k]<0))return fail('baseline_mismatch');
   const rawFocus=reviewEquipmentStatFocusQA(classId,actor.combatV2?.specializationId??null);
-  const equipment=c.equipment==null?{}:obj(c.equipment),instances=c.equipmentInstanceIds==null?{}:obj(c.equipmentInstanceIds);
-  const occupied=[...new Set([...Object.keys(equipment),...Object.keys(instances)])].filter(s=>equipment[s]!=null||instances[s]!=null);
-  if(occupied.some(s=>!slots.includes(s)||typeof equipment[s]!=='string'||!instance(instances[s])))return fail('legacy_or_invalid_equipment');
-  const wornIds=occupied.map(s=>instances[s] as string);
-  if(new Set(wornIds).size!==wornIds.length||wornIds.includes(candidateId))return fail('duplicate_or_already_equipped');
   const candidate=evidence[0],before=evidence.slice(1);
   if(before.length!==wornIds.length||before.some((e,i)=>e.view.instanceId!==wornIds[i]))return fail('custody_mismatch');
   if(evidence.some(e=>e.roll.version!==candidate.roll.version))return fail('mixed_roll_policy');

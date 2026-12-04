@@ -237,3 +237,12 @@ assert.match(dungeonFormation,/statusesKnown\?playbackCombatantStatuses/);
 assert.match(dungeonHost,/const ordered=useMemo/);
 assert.match(cueLayer,/priorBoundTimeline.current!==timeline/);
 console.log('PASS: reused dungeon timeline, exact cue boundary and conservative same-timestamp status handling');
+
+const displaySettings=read('src/screens/SettingsScreen.tsx');
+assert.match(displaySettings,/showCombatEffectSettings=__DEV__&&process.env.EXPO_PUBLIC_COMBAT_FORMATION_V2_REVIEW==='1'/);
+assert.match(displaySettings,/showCombatEffectSettings\?<View>/);
+assert.match(displaySettings,/combatEffectQuality===quality/);
+assert.match(displaySettings,/setCombatEffectQualityV2\(quality\)/);
+assert.match(displaySettings,/Reduced motion takes priority/);
+assert.match(cueLayer,/reduceMotionSetting\|\|systemReduced/);
+console.log('PASS: shared device quality selector stays gated with reduced-motion precedence');

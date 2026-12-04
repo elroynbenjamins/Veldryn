@@ -2,6 +2,15 @@
 import type {ImageSourcePropType} from 'react-native';
 
 export const equipmentV2WeaponArtworkByArtId:Readonly<Record<string,ImageSourcePropType>>={
+  "STARTER_BASIC_BOW": require('../../assets/equipment-2-0/weapons-chat/STARTER_BASIC_BOW.webp'),
+  "STARTER_BASIC_CHAINED_WEAPON": require('../../assets/equipment-2-0/weapons-chat/STARTER_BASIC_CHAINED_WEAPON.webp'),
+  "STARTER_BASIC_MACE": require('../../assets/equipment-2-0/weapons-chat/STARTER_BASIC_MACE.webp'),
+  "STARTER_BASIC_MAIN_HAND_BLADE": require('../../assets/equipment-2-0/weapons-chat/STARTER_BASIC_MAIN_HAND_BLADE.webp'),
+  "STARTER_BASIC_STAFF": require('../../assets/equipment-2-0/weapons-chat/STARTER_BASIC_STAFF.webp'),
+  "STARTER_BASIC_SWORD": require('../../assets/equipment-2-0/weapons-chat/STARTER_BASIC_SWORD.webp'),
+  "STARTER_BASIC_TOWER_SHIELD": require('../../assets/equipment-2-0/weapons-chat/STARTER_BASIC_TOWER_SHIELD.webp'),
+  "STARTER_BASIC_TWO_HANDED_WEAPON": require('../../assets/equipment-2-0/weapons-chat/STARTER_BASIC_TWO_HANDED_WEAPON.webp'),
+  "STARTER_BASIC_WAND": require('../../assets/equipment-2-0/weapons-chat/STARTER_BASIC_WAND.webp'),
   "T2_ROOTBOUND_HEARTWARD_BRIARWALL_SHIELD": require('../../assets/equipment-2-0/weapons-chat/T2_ROOTBOUND_HEARTWARD_BRIARWALL_SHIELD.webp'),
   "T2_ROOTBOUND_HEARTWARD_ROOTCOIL_SCOURGE": require('../../assets/equipment-2-0/weapons-chat/T2_ROOTBOUND_HEARTWARD_ROOTCOIL_SCOURGE.webp'),
   "T2_ROOTBOUND_HEARTWARD_ROOTGUARD_BUCKLER": require('../../assets/equipment-2-0/weapons-chat/T2_ROOTBOUND_HEARTWARD_ROOTGUARD_BUCKLER.webp'),
@@ -105,6 +114,15 @@ export const equipmentV2WeaponArtworkByArtId:Readonly<Record<string,ImageSourceP
 };
 
 export const equipmentV2WeaponArtIdByItemId:Readonly<Partial<Record<string,string>>>={
+  basic_bow: "STARTER_BASIC_BOW",
+  basic_chained_weapon: "STARTER_BASIC_CHAINED_WEAPON",
+  basic_mace: "STARTER_BASIC_MACE",
+  basic_main_hand_blade: "STARTER_BASIC_MAIN_HAND_BLADE",
+  basic_staff: "STARTER_BASIC_STAFF",
+  basic_sword: "STARTER_BASIC_SWORD",
+  basic_tower_shield: "STARTER_BASIC_TOWER_SHIELD",
+  basic_two_handed_weapon: "STARTER_BASIC_TWO_HANDED_WEAPON",
+  basic_wand: "STARTER_BASIC_WAND",
   EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_BASTION: "T5_BASTION_RIMEVANGUARD_TOWER_SHIELD",
   EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_DAWNKEEPER: "T5_DAWNKEEPER_FROSTHYMN_PILGRIM_RELIC",
   EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_HEXWEAVER: "T5_FROSTMARCH_NIGHTGLASS_ORACLE_LENS",

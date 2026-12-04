@@ -38,9 +38,10 @@ class EquipmentV2RuntimeRegistryTests(unittest.TestCase):
 
     def test_equipment_renderer_prefers_exact_icons_without_changing_legacy_fallback(self):
         shared=EQUIPMENT_ARTWORK.read_text(encoding="utf-8")
-        self.assertIn("hasEquipmentV2RuntimeArtwork(item.id)||hasStarterWeaponArtwork(item.id)",shared)
+        self.assertIn("equipmentV2WeaponArtworkSource(item.id)",shared)
         self.assertIn("equipmentV2RuntimeArtworkSource(item.id)",shared)
-        self.assertLess(shared.index("if(eq2Artwork)return"),shared.index("if(hasStarterWeaponArtwork(item.id))return"))
+        self.assertLess(shared.index("if(weaponArt)return"),shared.index("if(eq2Artwork)return"))
+        self.assertIn('source={weaponArt} resizeMode="contain" fadeDuration={0}',shared)
         self.assertIn('source={eq2Artwork} resizeMode="contain" fadeDuration={0}',shared)
         self.assertIn("[s.frame,frameStyle]",shared)
         self.assertIn("equipmentArtworkLayout(slotIndex",shared)

@@ -2,7 +2,8 @@ import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import {IdentityArtwork} from './SocialIdentity';
 import {classEmblemIconArtwork} from '../theme/class-emblem-assets';
 import {uiIcons} from '../theme/ui-icons';
-import {dungeonEnemyPortraitSource} from '../theme/dungeon-enemy-art';
+import {regionalMonsterPortraitAtlas,REGIONAL_MONSTER_CELL,REGIONAL_MONSTER_SHEET_SIZE} from '../theme/monster-assets';
+import {dungeonEnemyPortraitSource,dungeonEnemyRegionalPortraitCell} from '../theme/dungeon-enemy-art';
 import {dungeonCombatAvatar} from '../core/dungeon-combat-avatars';
 import {dungeonCombatPortraitSource} from '../theme/dungeon-combat-art';
 import {combatPortraitPolicyV2,type CombatPortraitActorV2} from '../content/combat-portrait-policy-v2';
@@ -15,11 +16,13 @@ export function CombatActorPortraitV2({actor,enemy,focused,width,onPress}:{actor
  const size=Math.max(24,Math.min(36,width-6));
  const borderColor=p.focused?'#D9BF78':enemy?'#C87979':'#46596C';
  const artwork=p.kind==='enemy'?dungeonEnemyPortraitSource(p.name):p.kind==='npc'?dungeonCombatPortraitSource(p.classId):undefined;
+ const enemyCell=enemy&&!artwork?dungeonEnemyRegionalPortraitCell(p.name):undefined;
+ const atlasSize=size/REGIONAL_MONSTER_CELL*REGIONAL_MONSTER_SHEET_SIZE;
  const role=dungeonCombatAvatar(p.classId)?.role;
  const roleLabel=role==='tank'?'Tank':role==='damage'?'Damage':role==='support'?'Support':'';
  const label=[p.name,p.classId,roleLabel,p.kind==='echo'?'Echo':undefined,p.kind==='npc'?'NPC':undefined,p.friend?'Friend':undefined,p.guildMember?'Guild member':undefined,p.focused?'You':undefined].filter(Boolean).join(', ');
  const body=<><View style={[s.portrait,{width:size+4,height:size+4,borderColor}]}>
-  {p.kind==='player'||p.kind==='echo'?<IdentityArtwork name={p.name} profileIconId={p.profileIconId??null} className={p.classId} size={size}/>:<Image accessible={false} source={artwork??(enemy?uiIcons.dungeon:uiIcons.account)} resizeMode="contain" style={{width:size,height:size}}/>}
+  {p.kind==='player'||p.kind==='echo'?<IdentityArtwork name={p.name} profileIconId={p.profileIconId??null} className={p.classId} size={size}/>:enemyCell?<View style={{width:size,height:size,overflow:'hidden'}}><Image accessible={false} source={regionalMonsterPortraitAtlas} resizeMode="stretch" style={{position:'absolute',width:atlasSize,height:atlasSize,left:-enemyCell.column*size,top:-enemyCell.row*size}}/></View>:<Image accessible={false} source={artwork??(enemy?uiIcons.dungeon:uiIcons.account)} resizeMode="contain" style={{width:size,height:size}}/>}
   {p.classId?<View style={s.classBadge}><Image accessible={false} source={classEmblemIconArtwork[p.classId]} resizeMode="contain" style={s.classIcon}/></View>:null}
   <View style={s.relationships}>
    {p.friend?<View style={[s.badge,{borderColor:'#8DBDF5'}]}><Image accessible={false} source={uiIcons.friends} style={s.badgeIcon}/></View>:null}

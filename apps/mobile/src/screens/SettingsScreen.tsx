@@ -1,4 +1,3 @@
-import {useCombatEffectQualityV2,setCombatEffectQualityV2} from '../storage/combat-effect-preferences-v2';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useGameplayText} from '../i18n/gameplay';
 import {accountDuration} from '../i18n/account';
@@ -79,7 +78,6 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
  const [travelPreferenceBusy,setTravelPreferenceBusy]=useState(false);
  const travelPreferenceBusyRef=useRef(false);
  const [hapticsOn,setHapticsOn]=useHapticsPreference();
- const effectQuality=useCombatEffectQualityV2();
  const reminderScope=online?(state.account.longTermAccountScopeId||state.character?.id||String(state.createdAtMs)):'';
  const [reminderPreference,setReminderPreference]=useState<{scope:string;status:'loading'|'ready'|'saving'|'error';enabled:boolean}>({scope:'',status:'loading',enabled:false});
  const [reminderRetry,setReminderRetry]=useState(0);
@@ -251,11 +249,6 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
 
       <Text style={[s.title,{color:theme.text}]}>{t(state.settings.language,'settings.accessibility')}</Text>
       <Text style={[s.muted,{color:theme.muted}]}>{a("Text size follows your device settings.")}</Text>
-      {__DEV__&&process.env.EXPO_PUBLIC_COMBAT_FORMATION_V2_REVIEW==='1'?<>
-        <Text style={[s.settingLabel,{color:theme.text}]}>{a("Combat effects (2.0 preview)")}</Text>
-        <Text style={[s.muted,{color:theme.muted}]}>{a("Device preference for 2.0 combat previews. Health and status information remain visible.")}</Text>
-        <View style={s.choices}>{(['off','minimal','standard','enhanced'] as const).map(q=><SettingChip key={q} label={a(q==='off'?'Off':q==='minimal'?'Minimal':q==='standard'?'Standard':'Enhanced')} selected={effectQuality===q} onPress={()=>void setCombatEffectQualityV2(q)}/>)}</View>
-      </>:null}
       <SettingToggle language={language} label={a("Reduced motion")} description={a("Disable repeating combat and progress effects.")} value={state.settings.reduceMotion} onValueChange={value=>update({reduceMotion:value})}/>
       <SettingToggle language={language} label={a("Haptic feedback")} description={a("Vibrate on big combat moments, such as boss specials and finishing blows.")} value={hapticsOn} onValueChange={setHapticsOn}/>
     </Panel>

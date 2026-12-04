@@ -28,7 +28,7 @@ export const equipmentV2WeaponArtworkByArtId:Readonly<Record<string,ImageSourceP
   "T4_HEXWEAVER_GLASSBOUND_HEXROD": require('../../assets/equipment-2-0/weapons-chat/T4_HEXWEAVER_GLASSBOUND_HEXROD.webp'),
   "T4_HEXWEAVER_GLASSBOUND_THREAD_FOCUS": require('../../assets/equipment-2-0/weapons-chat/T4_HEXWEAVER_GLASSBOUND_THREAD_FOCUS.webp'),
   "T4_IRONWARDEN_GLASSBOUND_GUARDIAN_SHIELD": require('../../assets/equipment-2-0/weapons-chat/T4_IRONWARDEN_GLASSBOUND_GUARDIAN_SHIELD.webp'),
-  "T4_IRONWARDEN_GLASSBOUND_WARDBLADE": require('../../assets/equipment-2-0/weapons-chat/T4_IRONWARDEN_GLASSBOUND_WARDBLADE.webp'),
+  "T4_IRONWARDEN_GLASSBOUND_WARDBLADE": require('../../assets/equipment-2-0/weapons-chat/T4_IRONWARDEN_GLASSBOUND_WARDBLADE_DIAGONAL.webp'),
   "T4_IRONWARDEN_GLASSBOUND_WARDBLADE_DIAGONAL": require('../../assets/equipment-2-0/weapons-chat/T4_IRONWARDEN_GLASSBOUND_WARDBLADE_DIAGONAL.webp'),
   "T4_OBSERVATORY_HELIARCH_SOLAR_AEGIS": require('../../assets/equipment-2-0/weapons-chat/T4_OBSERVATORY_HELIARCH_SOLAR_AEGIS.webp'),
   "T4_OBSERVATORY_HELIARCH_SOLAR_CHAIN_SCOURGE": require('../../assets/equipment-2-0/weapons-chat/T4_OBSERVATORY_HELIARCH_SOLAR_CHAIN_SCOURGE.webp'),

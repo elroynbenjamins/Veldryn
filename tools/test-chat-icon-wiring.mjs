@@ -14,8 +14,10 @@ const catalog=read('apps/mobile/src/content/equipment-v2-launch-preview.generate
 
 const weaponAssets=fs.readdirSync(weaponDir).filter(x=>x.endsWith('.webp')).sort();
 const weaponRequires=[...weaponRegistry.matchAll(/weapons-chat\/([A-Z0-9_]+\.webp)'\)/g)].map(x=>x[1]).sort();
-assert.equal(weaponAssets.length,100);
-assert.deepEqual(weaponRequires,weaponAssets);
+const weaponArtIds=[...weaponRegistry.matchAll(/^  "([A-Z0-9_]+)": require/gm)].map(x=>x[1]);
+assert.equal(weaponAssets.length,99);
+assert.equal(weaponArtIds.length,100);
+assert.deepEqual([...new Set(weaponRequires)].sort(),weaponAssets);
 
 const itemIds=[...weaponRegistry.matchAll(/^  (EQ2_[A-Z0-9_]+): "[A-Z0-9_]+",$/gm)].map(x=>x[1]);
 assert.equal(itemIds.length,61);
@@ -34,5 +36,14 @@ const combatGlyph=read('apps/mobile/src/components/CombatGlyph.tsx');
 assert.match(combatGlyph,/combatGlyphSource\(kind\)/);
 assert.match(read('apps/mobile/src/components/creation/ClassCombatOverview.tsx'),/<CombatGlyph kind="cooldown"/);
 assert.match(read('apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'),/<CombatGlyph kind="cooldown"/);
+const companionPanel=read('apps/mobile/src/components/CombatCompanionPanel.tsx');
+for(const kind of ['single_target','multi_target','duration','execute','cleanse'])assert.match(companionPanel,new RegExp(`['"]${kind}['"]`));
+const syncReference=read('apps/mobile/src/components/ClassSyncReferenceV2.tsx');
+assert.match(syncReference,/lifesteal_strength_pct:'life_steal'/);
+assert.match(syncReference,/execute_damage_pct:'execute'/);
+const combatReview=read('apps/mobile/src/components/CombatUiV2Review.tsx');
+assert.match(combatReview,/<CombatGlyph kind="cast_time"/);
+assert.match(combatReview,/<CombatGlyph kind="duration"/);
+assert.match(combatReview,/<CombatGlyph kind="cleanse"/);
 
-console.log('Chat icon wiring validated: 100 weapon assets, 61 live item bindings, 12 combat glyphs.');
+console.log('Chat icon wiring validated: 100 weapon identities, 99 unique assets, 61 live item bindings, 12 combat glyphs.');

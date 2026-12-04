@@ -230,3 +230,10 @@ assert.match(groupPanel,/accessibilityState=\{\{selected:focusActorId===a.id\}\}
 assert.match(groupPanel,/minHeight:44/);
 assert.match(combatPortrait,/focusLabel='Focused'/);
 console.log('PASS: validated timeline and formation, duplicate state rejection and accessible owned-character focus');
+
+assert.match(dungeonFormation,/prepareDungeonTimelineV2\(replay.cues,replay.durationMs/);
+assert.match(dungeonFormation,/visibleEventCount=\{timeline.visibleCounts\[cueIndex\]\}/);
+assert.match(dungeonFormation,/statusesKnown\?playbackCombatantStatuses/);
+assert.match(dungeonHost,/const ordered=useMemo/);
+assert.match(cueLayer,/priorBoundTimeline.current!==timeline/);
+console.log('PASS: reused dungeon timeline, exact cue boundary and conservative same-timestamp status handling');

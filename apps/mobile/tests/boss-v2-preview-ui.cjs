@@ -189,3 +189,13 @@ assert.match(cueLayer,/<CombatBossWarningV2 warning=\{warning\}/);
 assert.match(cueLayer,/reduceMotionSetting\|\|systemReduced/);
 assert.doesNotMatch(dungeonFormation,/\bfetch\(|setTimeout|setInterval|Date\.now|supabase\./);
 console.log('PASS: gated real dungeon replay host, fixed warning and feedback lanes, recorded companion owner cameo');
+
+const groupPanel=read('src/components/GroupVisualReviewPanelV2.tsx');
+assert.match(groupPanel,/validateGroupVisualReviewV2\(payload/);
+assert.match(groupPanel,/groupVisualFinalStatesV2\(replay,serverCursorMs\)/);
+assert.match(groupPanel,/GameModalSurface/);
+assert.match(groupPanel,/Intermediate health, shields and statuses not provided/);
+assert.doesNotMatch(groupPanel,/\bfetch\(|setTimeout|setInterval|supabase\./);
+assert.match(cueLayer,/actorById.get/);
+assert.match(cueLayer,/stateById.get/);
+console.log('PASS: private group replay panel, fixed inspection modal and indexed visual lookups');

@@ -3,6 +3,7 @@ import {IdentityArtwork} from './SocialIdentity';
 import {classEmblemIconArtwork} from '../theme/class-emblem-assets';
 import {uiIcons} from '../theme/ui-icons';
 import {dungeonEnemyPortraitSource} from '../theme/dungeon-enemy-art';
+import {dungeonCombatAvatar} from '../core/dungeon-combat-avatars';
 import {dungeonCombatPortraitSource} from '../theme/dungeon-combat-art';
 import {combatPortraitPolicyV2,type CombatPortraitActorV2} from '../content/combat-portrait-policy-v2';
 /** Render existing bundled portraits only. No account lookup: explicit null
@@ -14,7 +15,9 @@ export function CombatActorPortraitV2({actor,enemy,focused,width,onPress}:{actor
  const size=Math.max(24,Math.min(36,width-6));
  const borderColor=p.focused?'#D9BF78':enemy?'#C87979':'#46596C';
  const artwork=p.kind==='enemy'?dungeonEnemyPortraitSource(p.name):p.kind==='npc'?dungeonCombatPortraitSource(p.classId):undefined;
- const label=[p.name,p.classId,p.kind==='echo'?'Echo':undefined,p.kind==='npc'?'NPC':undefined,p.friend?'Friend':undefined,p.guildMember?'Guild member':undefined,p.focused?'You':undefined].filter(Boolean).join(', ');
+ const role=dungeonCombatAvatar(p.classId)?.role;
+ const roleLabel=role==='tank'?'Tank':role==='damage'?'Damage':role==='support'?'Support':'';
+ const label=[p.name,p.classId,roleLabel,p.kind==='echo'?'Echo':undefined,p.kind==='npc'?'NPC':undefined,p.friend?'Friend':undefined,p.guildMember?'Guild member':undefined,p.focused?'You':undefined].filter(Boolean).join(', ');
  const body=<><View style={[s.portrait,{width:size+4,height:size+4,borderColor}]}>
   {p.kind==='player'||p.kind==='echo'?<IdentityArtwork name={p.name} profileIconId={p.profileIconId??null} className={p.classId} size={size}/>:<Image accessible={false} source={artwork??(enemy?uiIcons.dungeon:uiIcons.account)} resizeMode="contain" style={{width:size,height:size}}/>}
   {p.classId?<View style={s.classBadge}><Image accessible={false} source={classEmblemIconArtwork[p.classId]} resizeMode="contain" style={s.classIcon}/></View>:null}
@@ -22,7 +25,7 @@ export function CombatActorPortraitV2({actor,enemy,focused,width,onPress}:{actor
    {p.friend?<View style={[s.badge,{borderColor:'#8DBDF5'}]}><Image accessible={false} source={uiIcons.friends} style={s.badgeIcon}/></View>:null}
    {p.guildMember?<View style={[s.badge,{borderColor:'#BCA0ED'}]}><Image accessible={false} source={uiIcons.guild} style={s.badgeIcon}/></View>:null}
   </View>
- </View><Text numberOfLines={1} style={[s.name,p.focused&&s.self]}>{p.name}</Text><Text numberOfLines={1} style={s.kind}>{p.kind==='echo'?'Echo':p.kind==='npc'?'NPC':''}</Text></>;
+ </View><Text numberOfLines={1} style={[s.name,p.focused&&s.self]}>{p.name}</Text><Text numberOfLines={1} style={s.kind}>{p.kind==='echo'?'Echo':p.kind==='npc'?'NPC':roleLabel}</Text></>;
  return onPress?<Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[s.slot,{width}]}>{body}</Pressable>:<View accessible accessibilityLabel={label} style={[s.slot,{width}]}>{body}</View>;
 }
 const s=StyleSheet.create({

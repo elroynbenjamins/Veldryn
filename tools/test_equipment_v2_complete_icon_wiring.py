@@ -11,8 +11,9 @@ STAGED=ROOT/"apps/mobile/src/content/equipment-v2-staged-art-identities.generate
 LAUNCH=ROOT/"apps/mobile/src/content/equipment-v2-launch-preview.generated.ts"
 ITEM_ARTWORK=ROOT/"apps/mobile/src/components/ItemArtwork.tsx"
 CATALOGUE=ROOT/"apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx"
-EXPECTED_TOTAL=264
-EXPECTED_LAUNCH_BOUND=202
+EXPECTED_ASSETS=264
+EXPECTED_RUNTIME_KEYS=277
+EXPECTED_LAUNCH_BOUND=215
 EXPECTED_STAGED=62
 
 class CompleteEquipmentV2IconWiring(unittest.TestCase):
@@ -27,10 +28,11 @@ class CompleteEquipmentV2IconWiring(unittest.TestCase):
 
     def test_all_accepted_icons_are_statically_registered_once(self):
         assets={p.stem for p in ASSETS.glob("*.webp")}
-        self.assertEqual(len(assets),EXPECTED_TOTAL)
-        self.assertEqual(set(self.registered),assets)
-        self.assertEqual(set(self.registered),set(self.registered.values()))
-        self.assertEqual(len(set(re.findall(r"require\('([^']+)'\)",self.registry))),EXPECTED_TOTAL)
+        self.assertEqual(len(assets),EXPECTED_ASSETS)
+        self.assertEqual(len(self.registered),EXPECTED_RUNTIME_KEYS)
+        self.assertEqual(set(self.registered.values()),assets)
+        self.assertEqual(len(set(self.registered.values())),EXPECTED_ASSETS)
+        self.assertEqual(len(set(re.findall(r"require\('([^']+)'\)",self.registry))),EXPECTED_ASSETS)
 
     def test_every_registered_id_is_launch_bound_or_explicitly_staged(self):
         launch_ids=set(re.findall(r'^\["(EQ2_[A-Z0-9_]+)"',self.launch,re.M))

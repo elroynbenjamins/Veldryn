@@ -267,6 +267,20 @@ export const equipmentV2RuntimeArtworkById: Readonly<Partial<Record<string,Image
   EQ2_WORLDBOSS_WOODCUTTING_ROOTBOUND_HARVESTER_OFFHAND: require('../../assets/equipment-2-0/accepted/EQ2_WORLDBOSS_WOODCUTTING_ROOTBOUND_HARVESTER_OFFHAND.webp'),
   EQ2_WORLDBOSS_WOODCUTTING_ROOTBOUND_HARVESTER_RING: require('../../assets/equipment-2-0/accepted/EQ2_WORLDBOSS_WOODCUTTING_ROOTBOUND_HARVESTER_RING.webp'),
   EQ2_WORLDBOSS_WOODCUTTING_ROOTBOUND_HARVESTER_WEAPON: require('../../assets/equipment-2-0/accepted/EQ2_WORLDBOSS_WOODCUTTING_ROOTBOUND_HARVESTER_WEAPON.webp'),
+  // Canonical launch aliases for accepted Shiverlake masters whose archived names used a different token order.
+  EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_AMULET: require('../../assets/equipment-2-0/accepted/EQ2_DUNGEON_T5_CANTORSHARD_AMULET.webp'),
+  EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_BOOTS: require('../../assets/equipment-2-0/accepted/EQ2_DUNGEON_T5_CANTORSHARD_BOOTS.webp'),
+  EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_GLOVES: require('../../assets/equipment-2-0/accepted/EQ2_DUNGEON_T5_CANTORSHARD_GLOVES.webp'),
+  EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CAPE: require('../../assets/equipment-2-0/accepted/EQ2_DUNGEON_T5_FROSTHYMN_CAPE.webp'),
+  EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CHEST: require('../../assets/equipment-2-0/accepted/EQ2_DUNGEON_T5_FROSTHYMN_CHEST.webp'),
+  EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_RING: require('../../assets/equipment-2-0/accepted/EQ2_DUNGEON_T5_FROSTHYMN_RING.webp'),
+  EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_CHEST: require('../../assets/equipment-2-0/accepted/EQ2_DUNGEON_T5_RIMEVANGUARD_CHEST.webp'),
+  EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_HELMET: require('../../assets/equipment-2-0/accepted/EQ2_DUNGEON_T5_RIMEVANGUARD_HELMET.webp'),
+  EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_LEGS: require('../../assets/equipment-2-0/accepted/EQ2_DUNGEON_T5_RIMEVANGUARD_LEGS.webp'),
+  EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CAPE: require('../../assets/equipment-2-0/accepted/EQ2_DUNGEON_T5_BELLWAKE_MANTLE.webp'),
+  EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CHEST: require('../../assets/equipment-2-0/accepted/EQ2_DUNGEON_T5_BELLWAKE_CHEST.webp'),
+  EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_HELMET: require('../../assets/equipment-2-0/accepted/EQ2_DUNGEON_T5_BELLWAKE_HELMET.webp'),
+  EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_RING: require('../../assets/equipment-2-0/accepted/EQ2_DUNGEON_T5_BELLWAKE_RING.webp'),
 };
 
 export function equipmentV2RuntimeArtworkSource(itemId:string):ImageSourcePropType|undefined{

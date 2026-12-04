@@ -255,7 +255,11 @@ async function main(){
   const catalogue=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../../docs/2-0/gathering-v2-resource-families-review-v1.json'),'utf8'));
   const {rareDiscoveryBasisPoints}=await import('../../tools/gathering-v2-resource-review.mjs');
   assert.equal(TRAINING_RARE_SOURCES.length,15);assert.equal(TRAINING_GATHER_SOURCES.length,21);
-  for(const s of TRAINING_GATHER_SOURCES){
+  const rareNodes=new Set(TRAINING_RARE_SOURCES.map(s=>s.nodeId));
+  const baseOnly=TRAINING_GATHER_SOURCES.filter(s=>!rareNodes.has(s.nodeId));
+  assert.equal(baseOnly.length,6);
+  for(const s of baseOnly)assert.throws(()=>freezeTrainingRareTerms(s,0),/rare_source_mismatch/);
+  for(const s of TRAINING_GATHER_SOURCES.filter(s=>rareNodes.has(s.nodeId))){
    const target=catalogue.resources.find(x=>x.source.candidateNodeId===s.nodeId);
    const item=catalogue.resources.find(x=>x.skill===target.skill&&x.tier===target.tier&&x.source.kind==='bonus_discovery');
    for(const bps of [0,200,350,500,2000]){

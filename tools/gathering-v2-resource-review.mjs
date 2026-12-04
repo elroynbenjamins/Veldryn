@@ -84,7 +84,7 @@ export function rareDiscoveryBasisPoints(target,rare,methodRareBps=10000,rareBon
  if(target.source.kind!=='targeted_node'||rare.source.kind!=='bonus_discovery'||target.skill!==rare.skill||target.tier!==rare.tier)throw Error('rare_source_mismatch');
  const reference=target.preview.rareReferenceSeconds??target.preview.seconds;
  if(!Number.isSafeInteger(reference)||reference<target.preview.seconds||!Number.isSafeInteger(methodRareBps)||methodRareBps<0||!Number.isSafeInteger(rareBonusBps)||rareBonusBps<0)throw Error('invalid_rare_policy');
- return Math.min(10000,Math.round(rare.preview.bonusChance*target.preview.seconds/reference*methodRareBps*(1+rareBonusBps/10000)));
+ return Math.min(10000,Math.round(Math.round(rare.preview.bonusChance*10000)*target.preview.seconds/reference*(methodRareBps/10000)*(1+rareBonusBps/10000)));
 }
 // Expected values are illustration only, not a simulator, RNG, or a grant.
 // Legacy-node pace is deliberately NOT replaced; these are new balance candidates.

@@ -22,7 +22,8 @@
     "src/components/ExplorationScoutingOnlineReview.tsx",
     "src/screens/SkillsScreen.tsx",
     "tests/scouting-story-recovery-loader-review.ts",
-    "src/online/use-scouting-story-recovery-review.ts"
+    "src/online/use-scouting-story-recovery-review.ts",
+    "src/components/StarterCompanionHandoffReview.tsx"
   ],
   "exclude": []
 }

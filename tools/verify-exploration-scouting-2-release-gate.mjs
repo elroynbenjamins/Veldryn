@@ -39,3 +39,18 @@ for(const token of ['released boolean not null default false','values(true,false
 }
 if(!indexMigration.includes('achievement_claims_achievement_idx_v1'))throw Error('Exploration foundation index migration missing');
 console.log('Exploration 2.0 migration/release static checks passed ('+required.length+')');
+
+const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+// This verifier is for the hidden review branch, not the final release.
+for(const [path,flag] of [
+ ['apps/mobile/src/core/scouting-action-queue-review.ts','SCOUTING_2_ACTIONS_RELEASED'],
+ ['apps/mobile/src/core/exploration-scouting-tutorial-review.ts','SCOUT_TUTORIAL_RELEASED'],
+ ['apps/mobile/src/core/exploration-scouting-cutover-ui-review.ts','SCOUTING_2_UI_CUTOVER_RELEASED'],
+]){
+ if(!new RegExp('export const '+flag+'\\s*=\\s*false\\b').test(read(path)))throw Error('Hidden Scouting flag changed: '+flag);
+}
+const sqlCandidate=read('tools/scouting-starter-settlement-candidate.sql');
+if(!sqlCandidate.includes("current_database()<>'scouting_review_ci'"))throw Error('Disposable SQL guard missing');
+if(!read('backend/online/scouting-settlement-transaction-review.ts').includes('private readonly enabled=false'))throw Error('Review transaction must stay disabled by default');
+if(!read('backend/src/server/exploration/scouting-http-handler-review.ts').includes('enabled=false'))throw Error('Review HTTP route must stay disabled by default');
+console.log('PASS hidden Scouting action, tutorial, cutover, transaction and HTTP fences');

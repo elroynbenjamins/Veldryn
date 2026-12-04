@@ -13,3 +13,8 @@ export interface ScoutingSnapshotProjection{account:ScoutingAccountProjection;ch
 export interface ScoutingDispatchResult{requestId:string;idempotentReplay:boolean;assignment:ScoutingAssignmentProjection;snapshot:ScoutingSnapshotProjection}
 export interface ScoutingClaimResult{requestId:string;assignmentId:string;idempotentReplay:boolean;explorationXpAwarded:number;reward:Record<string,unknown>|null;snapshot:ScoutingSnapshotProjection}
 export interface ScoutingMigrationResult{accountId:string;alreadyMigrated:boolean;xp:number;level:number;retainedSlots:number;characters:number}
+
+/** A resolution cancels only an uncommitted request identity, never an assignment.
+ * The server serializes it against the original mutation before returning proof. */
+export type ScoutingResolveCommand={operation:'dispatch';requestId:string;command:ScoutingDispatchCommand}|{operation:'claim';requestId:string;assignmentId:string};
+export interface ScoutingResolveResult{requestId:string;operation:'dispatch'|'claim';outcome:'committed'|'cancelled';snapshot:ScoutingSnapshotProjection}

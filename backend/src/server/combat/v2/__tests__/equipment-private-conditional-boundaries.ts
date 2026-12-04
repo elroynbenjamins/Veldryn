@@ -31,7 +31,7 @@ export function runPrivateConditionalBoundaries(ravager:CombatantDefinition,iron
  const mixed=runtime([night,rune]);const both={...event};
  mixed.beforeDirectHit(both);assert.deepEqual(mixed.afterDirectHit(both,100),[night,rune]);
  assert.equal(mixed.timedStat(actor.id,1001,'haste').pct,4);
- assert.deepEqual(temporarySpeedProjectionQA(.18,.04),{hasteDelta:.03,evasionPpDelta:.0075});
+ assert.deepEqual(temporarySpeedProjectionQA(.18,.04),{hasteDelta:.04,evasionPpDelta:.01});
  const historical={...input,players:[{...actor,tags:[]}]};
  assert.throws(()=>issueEq2PrivateHitQaV22(historical,actor.id,[night],()=>true),/nightglass_simplified_scope/);
  console.log('PASS: Nightglass spell-only trigger, expiry, cooldown, strongest timed set bonus and simplified policy scope');

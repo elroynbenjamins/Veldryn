@@ -7,6 +7,9 @@ on:
       - 'backend/src/server/progression/v2/combat-launch-balance.ts'
       - 'apps/mobile/src/core/exploration-scouting-tutorial-review.ts'
       - 'apps/mobile/tests/exploration-scouting-tutorial-review.ts'
+      - 'apps/mobile/src/core/scouting-story-recovery-loader-review.ts'
+      - 'apps/mobile/src/online/use-scouting-story-recovery-review.ts'
+      - 'apps/mobile/tests/scouting-story-recovery-loader-review.ts'
       - 'apps/mobile/src/core/exploration-scouting-missions-review.ts'
       - 'apps/mobile/tests/exploration-scouting-missions-review.ts'
       - 'apps/mobile/src/core/exploration-scouting-cutover-review.ts'
@@ -82,6 +85,7 @@ jobs:
       - run: node ../../tools/verify-exploration-scouting-2-release-gate.mjs
       - run: node .core-build/apps/mobile/tests/exploration-scouting-review.js
       - run: node .core-build/apps/mobile/tests/exploration-scouting-tutorial-review.js
+      - run: node .core-build/apps/mobile/tests/scouting-story-recovery-loader-review.js
 
       - run: node .core-build/apps/mobile/tests/exploration-scouting-missions-review.js
 

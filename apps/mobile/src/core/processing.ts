@@ -131,7 +131,10 @@ export function normalizeProcessingBatch(value:unknown,targetId:string):Processi
   const inputsValid=!!p&&!!recipe&&Array.isArray(p.inputsPerBatch)&&(
     (p.inputsPerBatch.length===recipe.inputs.length&&recipe.inputs.every(input=>
       p.inputsPerBatch.filter(saved=>saved.itemId===input.itemId&&integer(saved.quantity,1,10000)).length===1))
-    ||(!!legacy&&p.inputsPerBatch.length===1&&p.inputsPerBatch[0]?.itemId===legacy.itemId&&p.inputsPerBatch[0]?.quantity===legacy.quantity));
+    ||(!!legacy&&p.inputsPerBatch.length===1&&p.inputsPerBatch[0]?.itemId===legacy.itemId&&p.inputsPerBatch[0]?.quantity===legacy.quantity)
+    // Live v77 Tailoring runs reserved Moss Fiber before the Copper Ore change.
+    ||(targetId==='CRAFT_FROSTFALL_CHRISTMAS_LIGHTS_TAILORING_2026'&&p.inputsPerBatch.length===3&&
+      [{itemId:'MOSS_FIBER',quantity:8},{itemId:'DEWLEAF',quantity:4},{itemId:'WISP_DUST',quantity:1}].every(input=>p.inputsPerBatch.filter(saved=>saved.itemId===input.itemId&&saved.quantity===input.quantity).length===1)));
   const valid=!!p&&!!recipe&&p.version===1&&p.recipeId===targetId&&p.skillId===recipe.skillId&&integer(p.totalBatches,1,MAX_PROCESSING_BATCHES)&&integer(p.remainingBatches,1,p.totalBatches)&&
     integer(p.goldPerBatch,0,100000)&&Number.isFinite(p.cycleSeconds)&&p.cycleSeconds>=1&&p.cycleSeconds<=86400&&Number.isFinite(p.xpPerBatch)&&p.xpPerBatch>=0&&p.xpPerBatch<=100000&&
     p.outputPerBatch?.itemId===recipe.output.itemId&&integer(p.outputPerBatch?.quantity,1,10000)&&inputsValid&&

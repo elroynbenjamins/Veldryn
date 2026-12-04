@@ -313,3 +313,41 @@ its exact merge-base contents to remove our preview-specific Settings edit
 without overriding main's newer UI. Shared local quality preference and the
 private preview controls remain. Reattach the public Display selector to
 the consolidated settings implementation after review.
+
+
+## Isolated PostgreSQL settlement rehearsal
+
+The SQL in `backend/review/sql/guild-weekly-settlement-review.sql` implements
+an independent PostgreSQL ledger for nonpaying settlement review. It refuses
+database names other than `veldryn_guild_review`, creates its own schema,
+revokes public access, and is intentionally outside production migrations.
+The hidden CI workflow provisions a fresh disposable PostgreSQL 16 service.
+
+- Account/week row lock precedes shared boss row lock; one pending reservation
+  per account/week and unique immutable request and combat digest keys.
+- Boss identity is bound to a single week. Legacy attempts retain canonical
+  source IDs, pending flags and account/week assignment. Existing usage above
+  three stays exhausted; new week is independent. This is a fixture import
+  contract, NOT a verified migration of existing production rows. A pending
+  legacy receipt requires reconciliation before the eventual migration.
+- Persisted outcome rows bind request, frozen combat digest, result digest
+  and boss HP loss. Updates/deletes are rejected. Only the test operator
+  inserts these rows; no independently certified engine result writer,
+  privileged production storage adapter or real authorization is present.
+- Settlement uses one database transaction for attempt status, shared boss
+  HP and personal credited contribution; exact terminal retries return the
+  stored receipt without requiring an in-memory engine object. The proposed
+  defeated-target refund is preserved. No reward writes.
+- Separate PostgreSQL connections in the regression script attempt duplicate
+  reservation and simultaneous settlement, then assert total credited damage
+  equals the shared HP loss, one voided reservation is refunded, and retries
+  do not apply another delta. Additional fixtures exercise zero damage,
+  fourth-attempt denial, legacy over-cap and pending usage, week rollover,
+  reservation rollback, settlement rollback and immutable outcome evidence.
+
+Source and CI wiring were read back from GitHub. PostgreSQL was unavailable
+in the current execution environment, so SQL syntax/runtime, locking and
+rollback assertions are NOT yet confirmed passing. The workflow must execute
+before treating this as database validation. No hosted database changes,
+production schema migration, authenticated delivery, durable verified outcome
+writer, balance/reward changes, or device testing took place in this pass.

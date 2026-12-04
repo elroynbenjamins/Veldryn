@@ -14,7 +14,7 @@ export interface SimplifiedCoreGemSourceQA{
  readonly characterId:string;
  readonly revision:number;
  readonly sidecar:V2GemSidecarState;
- readonly verifyPersisted:(digest:string,revision:number)=>boolean;
+ readonly verifyPersisted:(digest:string,revision:number,copies:readonly SimplifiedCoreReceiptQA[])=>boolean;
 }
 export function readSimplifiedCoreGemSourcesQA(principal:{accountId:string;characterId:string},copies:readonly SimplifiedCoreReceiptQA[],source:SimplifiedCoreGemSourceQA,effectReviewOnly=false){
  const fail=(reason:string):never=>{throw Error('simplified_core_gem_qa_'+reason);};
@@ -29,7 +29,7 @@ export function readSimplifiedCoreGemSourcesQA(principal:{accountId:string;chara
  const snapshot=()=>enemyV2SnapshotDigest({policy:source.policy,accountId:source.accountId,characterId:source.characterId,revision:source.revision,
   copies:[...copies].sort((a,b)=>a.candidateId.localeCompare(b.candidateId)),sidecar:source.sidecar});
  const revision=source.revision,digest=snapshot(),verify=source.verifyPersisted;
- if(verify(digest,revision)!==true||source.verifyPersisted!==verify||snapshot()!==digest)return fail('unverified_snapshot');
+ if(verify(digest,revision,copies)!==true||source.verifyPersisted!==verify||snapshot()!==digest)return fail('unverified_snapshot');
  const effectSources:EffectGemReviewCopyV2[]=[];
  const sources:{instanceId:string;gemId:string;stat:NonNullable<ReturnType<typeof findSimplifiedStatGemV2>>['stat'];value:number;unit:'percentage_points'|'relative_percent'}[]=[];
  for(const slot of source.sidecar.slots){

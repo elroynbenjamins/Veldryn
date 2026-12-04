@@ -1,3 +1,5 @@
+import {SIMPLIFIED_STAT_GEMS_V2,SIMPLIFIED_GEM_POLICY_V2} from '../../../equipment/gems/gem-catalog-v2-review';
+import type {SimplifiedCoreGemSourceQA} from '../simplified-core-gem-sources';
 import {reviewSimplifiedRatingInputsQA} from '../role-rating-candidate-review';
 /** Test-only generated equipment compatibility. Do not mount in gameplay. */
 import assert from 'node:assert/strict';
@@ -100,7 +102,7 @@ assert.deepEqual(simplifiedSpeedProjectionQA(.40),{haste:.30,evasionPp:.075});
 assert.throws(()=>simplifiedSpeedProjectionQA(-.1),/simplified_speed_out_of_range/);
 const simplifiedText=readFileSync(simplifiedTemplatePath,'utf8');
 const simplifiedCatalogue=loadDisabledCoreCatalogue(stageText,simplifiedText,{...expected,templateDigest:JSON.parse(simplifiedText).templateCatalogueDigest,rollVersion:'eq2-core-roll-candidate-v2'});
-let simplifiedCases=0,simplifiedRareCases=0,simplifiedBlocked=0;
+let simplifiedCases=0,simplifiedRareCases=0,simplifiedBlocked=0,simplifiedGemCases=0;
 for(const j of scope){
  const c=simplifiedCatalogue.lookup(j.recipeId)!;
  assert.equal(c.rollVersion,'eq2-core-roll-candidate-v2');
@@ -142,6 +144,47 @@ for(const j of scope){
    // saved set audit tests separately verify actual threshold crossings.
    const withSet=(bonuses:typeof rules)=>compileVerifiedSimplifiedCoreAffixesQA(actor,principal,selected,id=>simplifiedCatalogue.lookup(id),id=>id===receipt.candidateId?receipt:undefined,policy,bonuses);
    const boosted=withSet(rules);
+   // Exact source fixture for the accepted V2 copy. Test all ten families
+   // at both grade and roll endpoints. No live socket ledger is issued.
+   const socket=(gemId:string,rollPercent:number):SimplifiedCoreGemSourceQA=>({
+    policy:SIMPLIFIED_GEM_POLICY_V2,accountId:principal.accountId,characterId:principal.characterId,revision:1,
+    sidecar:{slots:[{instanceId:receipt.candidateId,stat:{gemId,rollPercent}}],
+     receipts:[{requestId:'QA_SOCKET',fingerprint:'gem:'+receipt.candidateId+':'+gemId,instanceId:receipt.candidateId,socket:'stat',gemId,source:'gem_pouch',rollPercent,burnedGemId:null,version:1}]},
+    verifyPersisted:(digest,revision)=>/^[a-f0-9]{64}$/.test(digest)&&revision===1
+   });
+   const compileGem=(source:SimplifiedCoreGemSourceQA)=>compileVerifiedSimplifiedCoreAffixesQA(actor,principal,selected,id=>simplifiedCatalogue.lookup(id),id=>id===receipt.candidateId?receipt:undefined,policy,rules,source);
+   const r5=(v:number)=>Math.round(v*100000)/100000;
+   for(const gem of SIMPLIFIED_STAT_GEMS_V2)for(const grade of [1,5] as const)for(const rollPercent of [80,120]){
+    const source=socket('gem:'+gem.familyId+':g'+grade,rollPercent),result=compileGem(source);
+    const v=gem.values[grade]*rollPercent/100;
+    assert.equal(result.simplifiedGemEvidence?.sources.length,1);
+    assert.equal(result.simplifiedGemEvidence?.sources[0].stat,gem.stat);
+    assert.equal(result.simplifiedGemEvidence?.sources[0].value,Math.round(v*1e9)/1e9);
+    assert.deepEqual(result.simplifiedSources,boosted.simplifiedSources);
+    const actual=result.actor.stats,prior=boosted.actor.stats,ae=result.actor.combatV2!.equipmentEffects!,be=boosted.actor.combatV2!.equipmentEffects!;
+    if(gem.stat==='speed_pp'){
+     const speed=simplifiedSpeedProjectionQA(r5(expectedSpeed+.03+v));
+     assert.equal(actual.haste,speed.haste);assert.equal(ae.evasionPp,speed.evasionPp);
+    }else if(gem.stat==='ability_power_pct'){
+     assert.equal(ae.abilityDamagePct,r5(expectedPower+.03+v));assert.equal(ae.forgeHealingPowerPct,ae.abilityDamagePct);
+    }else if(gem.stat==='attack_pct')assert.equal(actual.attackPower,r5(prior.attackPower+actor.stats.attackPower*v));
+    else if(gem.stat==='defense_pct')assert.equal(actual.defense,r5(prior.defense+actor.stats.defense*v));
+    else if(gem.stat==='max_hp_pct')assert.equal(actual.maxHp,r5(prior.maxHp+actor.stats.maxHp*v));
+    else if(gem.stat==='crit_rate_pp')assert.equal(actual.critChance,r5(prior.critChance+v));
+    else if(gem.stat==='crit_damage_pct')assert.equal(actual.critMultiplier,r5(prior.critMultiplier+actor.stats.critMultiplier*v));
+    else if(gem.stat==='accuracy_pp')assert.equal(ae.accuracyPp,r5(be.accuracyPp+v));
+    else if(gem.stat==='ward_pp')assert.equal(ae.wardPp,r5(be.wardPp+v));
+    else if(gem.stat==='penetration_pp')assert.equal(ae.penetrationPp,r5(be.penetrationPp+v));
+    assert.deepEqual(result,compileGem(source));
+    simplifiedGemCases++;
+   }
+   const swift=socket('gem:stat_swift:g5',100);
+   assert.throws(()=>compileGem({...swift,accountId:'QA_FOREIGN'}),/simplified_core_gem_qa_scope/);
+   assert.throws(()=>compileGem({...swift,verifyPersisted:()=>false}),/unverified_snapshot/);
+   assert.throws(()=>compileGem(socket('gem:stat_swift:g5',125)),/invalid_v2_installed_gem/);
+   assert.throws(()=>compileGem(socket('gem:stat_elusive:g5',100)),/retired_requires_migration/);
+   assert.throws(()=>compileGem({...swift,sidecar:{...swift.sidecar,slots:[...swift.sidecar.slots,...swift.sidecar.slots]}}),/invalid_v2_gem_copy_sockets/);
+
    const cpInputs=reviewSimplifiedRatingInputsQA(boosted.actor);
    assert.equal(Object.keys(cpInputs.values).length,10);
    assert.equal(cpInputs.values.speed,simplifiedSpeedProjectionQA(expectedSpeed+.03).haste);
@@ -160,6 +203,7 @@ for(const j of scope){
 }
 assert.equal(simplifiedCases+simplifiedBlocked,84*2*9);
 assert(simplifiedRareCases>0);
+assert.equal(simplifiedGemCases,64*10*2*2);
 console.log(JSON.stringify({releaseEnabled:false,policy:'eq2-core-roll-candidate-v1',exactItems:rows.length,cases:examples.length,compiledCases,innateBlockedCases,negativeCases,slotCompatibleCases:examples.filter((e:typeof examples[number])=>e.slotCompatible).length,slotRejectedCases:examples.filter((e:typeof examples[number])=>!e.slotCompatible).length,
  currentFixtureDifferences:{commonAffixCount:{matrix:0,core:1},rareMultiplier:{matrix:1.05,core:V2_SERVER_RARITY_BASE_MULTIPLIER.rare},quality75Multiplier:coreQualityMultiplier(75)},
- simplified:{cases:simplifiedCases,rareCases:simplifiedRareCases,blockedCases:simplifiedBlocked,affixes:SIMPLIFIED_CORE_AFFIXES.map(a=>a.id),releaseEnabled:false,scope:'source-linked T5 ordinary and blueprint templates; fixed innates only, no set activation'},rows,limits:'QA-only affix compiler with synthetic custody; no persisted assembly claim, actual equip authority, or full encounter. Only explicit slot/unit-compatible fixed innates compile; unresolved authored innate items fail closed. Generic slot policy unchanged.'},null,2));
+ simplified:{gemCases:simplifiedGemCases,cases:simplifiedCases,rareCases:simplifiedRareCases,blockedCases:simplifiedBlocked,affixes:SIMPLIFIED_CORE_AFFIXES.map(a=>a.id),releaseEnabled:false,scope:'source-linked T5 ordinary and blueprint templates; fixed innates only, no set activation'},rows,limits:'QA-only affix compiler with synthetic custody; no persisted assembly claim, actual equip authority, or full encounter. Only explicit slot/unit-compatible fixed innates compile; unresolved authored innate items fail closed. Generic slot policy unchanged.'},null,2));

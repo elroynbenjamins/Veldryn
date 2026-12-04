@@ -117,3 +117,16 @@ assert.match(cueVisuals,/V2_PASSIVE:/);
 assert.doesNotMatch(cueLayer,/fetch\s*\(|setInterval|setTimeout|Date\.now|AsyncStorage|supabase\./);
 for(const screen of [app,combat,worldBoss])assert.doesNotMatch(screen,/CombatReplayCueLayerV2|replay-cue-visuals-v2/);
 console.log('PASS: private bounded cue renderer, static accessibility fallback and production isolation');
+
+
+const creation=read('src/screens/ClassSelectScreen.tsx');
+assert.match(creation,/CINEMATIC_CLASS_REVIEW=__DEV__&&/);
+assert.match(creation,/cinematic&&candidate/);
+assert.match(creation,/name=\{demoSkill\} compact/);
+assert.equal((creation.match(/<SkillEffectPreviewV2 /g)||[]).length,1);
+assert.match(cueLayer,/height:104/);
+assert.match(cueLayer,/replayVisualAnchorV2\(v,anchors\)/);
+assert.match(cueLayer,/quality==='enhanced'&&!reduced/);
+assert.match(combatReview,/anchors=\{QA_EFFECT_ANCHORS\}/);
+assert.doesNotMatch(renderer,/StyleSheet\.absoluteFillObject/);
+console.log('PASS: fixed positioned stage, enhanced particles, dev-only compact creation demonstration');

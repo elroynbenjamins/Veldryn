@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {levelFromXp} from '../src/core/progression';
 import {reserveScout,scoutClaimPreview,SCOUT_ROUTES,type ScoutAuthority,type ScoutState,type ScoutReceipt} from '../src/core/exploration-scouting-review';
-import {firstSessionScoutingReview,scoutingGuide,normalizeScoutingGuideAcknowledgements,SCOUT_TUTORIAL_RELEASED,SCOUTING_COMPANION_TOUR} from '../src/core/exploration-scouting-tutorial-review';
+import {firstSessionScoutingReview,scoutingGuide,scoutingContextualGuide,normalizeScoutingGuideAcknowledgements,SCOUT_TUTORIAL_RELEASED,SCOUTING_COMPANION_TOUR} from '../src/core/exploration-scouting-tutorial-review';
 import {firstSessionTutorialStep,type FirstSessionTutorialHost} from '../src/core/first-session-tutorial';
 import {tutorialActionV2} from '../src/core/contextual-guidance-v2';
 const authority:ScoutAuthority={owned:{},legacyAssignments:[],equipped:new Set(),trialLocked:new Set(),unavailable:new Set()};
@@ -56,3 +56,33 @@ assert.equal(firstSessionScoutingReview({...host,quests:host.quests.map(q=>q.que
 assert.ok(SCOUTING_COMPANION_TOUR.some(s=>s.section==='Scouting'));
 assert.ok(!SCOUTING_COMPANION_TOUR.some(s=>String(s.section)==='Expeditions'));
 console.log('PASS scouting tutorial: complete guide-only starter route chain, versioned acknowledgment, returning players, existing quest claims');
+
+// Contextual optional learning must not interrupt the starter story or promise rare discoveries.
+const owned={UNIT_001:{companionId:'UNIT_001',level:10,xp:0,ascensionTier:0 as const,bondLevel:1,bondXp:0,bondTraitUnlocked:false}};
+const surveyAuthority:ScoutAuthority={...authority,owned};
+const mapped:ScoutState={...state,explorationLevel:8,discoveredRouteIds:['SCOUT_GREENFIELDS','SCOUT_IRONWOOD']};
+const context={starterStoryClaimed:true,authority:surveyAuthority};
+const optional={state:mapped,receipts:[] as ScoutReceipt[],context};
+const survey=scoutingContextualGuide(optional)!;
+assert.equal(survey.id,'scouting2_survey');
+assert.match(survey.body,/not guaranteed/);
+assert.equal(survey.routeId,'scout2:SCOUT_GREENFIELDS');
+assert.equal(scoutingContextualGuide({...optional,context:{...context,starterStoryClaimed:false}}),undefined);
+assert.equal(scoutingContextualGuide({...optional,context:{...context,authority}}),undefined);
+assert.equal(scoutingContextualGuide({...optional,context:{...context,authority:{...surveyAuthority,equipped:new Set(['UNIT_001'])}}}),undefined);
+assert.equal(scoutingContextualGuide({...optional,state:{...mapped,discoveredRouteIds:[],retainedPrerequisiteRouteIds:['SCOUT_GREENFIELDS']}}),undefined);
+assert.equal(scoutingContextualGuide({...optional,acknowledged:['scouting2_survey']}),undefined);
+assert.equal(scoutingContextualGuide({...optional,receipts:[{...first,characterId:'other'}]}),undefined);
+const camp={accountId:'a',characterId:'other',assignmentId:'camp_01',missionId:'MISSION_SCOUT_2H',companionIds:['UNIT_001'],endsAt:now-1,status:'active' as const,explorationXp:100};
+assert.equal(scoutingContextualGuide({...optional,context:{...context,authority:{...surveyAuthority,campAssignments:[camp]}}}),undefined);
+const elite={accountId:'a',characterId:'c',eliteId:'SCOUT_ELITE_IRONWOOD',routeId:'SCOUT_IRONWOOD',completionId:'survey_01',settled:true,discovered:true,kind:'survey' as const,explorationLevelAtDispatch:8,companionCount:1};
+const eliteGuide=scoutingContextualGuide({...optional,context:{...context,eliteEvidence:[elite]}})!;
+assert.equal(eliteGuide.id,'scouting2_elite_discovered');
+assert.equal(eliteGuide.beacon,'scouting-collection');
+assert.doesNotMatch(JSON.stringify(eliteGuide),/Thornfang Alpha|Hidden wolf den/);
+assert.equal(scoutingContextualGuide({...optional,context:{...context,eliteEvidence:[{...elite,settled:false}]}})?.id,'scouting2_survey');
+assert.equal(scoutingContextualGuide({...optional,context:{...context,eliteEvidence:[{...elite,accountId:'foreign'}]}})?.id,'scouting2_survey');
+assert.equal(scoutingContextualGuide({...optional,context:{...context,eliteEvidence:[{...elite,explorationLevelAtDispatch:7}]}})?.id,'scouting2_survey');
+assert.equal(scoutingGuide({...optional,now,ownedCompanionCount:1})?.id,'scouting2_survey');
+assert.deepEqual(normalizeScoutingGuideAcknowledgements(['scouting2_survey','scouting2_elite_discovered','scouting2_survey']),['scouting2_survey','scouting2_elite_discovered']);
+console.log('PASS contextual survey guidance and settled elite introduction');

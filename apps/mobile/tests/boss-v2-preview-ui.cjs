@@ -210,3 +210,15 @@ assert.match(effectPreferences,/!loaded&&valid\(saved\)/);
 assert.match(cueLayer,/qualityOverride\?\?deviceQuality/);
 assert.match(groupPanel,/attachGroupPortraitsV2\(replay,portraitBinding\)/);
 console.log('PASS: shared device quality and scoped profile presentation wiring');
+
+const guildArenaArt=read('src/theme/guild-boss-arena-art-v2.ts');
+assert.match(guildArenaArt,/Object\.prototype\.hasOwnProperty\.call\(art,key\)/);
+assert.match(guildArenaArt,/guild_fallen_oathbreaker/);
+assert.match(guildArenaArt,/guild_granite_moss_troll/);
+assert.match(guildArenaArt,/guild_veilbound_revenant/);
+assert.match(guildArenaArt,/frostfall_wide_v2\.webp/);
+assert.match(cueLayer,/enemyCount===1\?guildBossArenaArtV2/);
+assert.match(cueLayer,/enemyArtwork=\{a\.y<\.5\?arenaArt\?\.portrait:undefined\}/);
+assert.match(groupPanel,/arenaBinding\.revision===replay\.revision/);
+assert.match(combatReview,/guildBossArenaKey="frostfall"/);
+console.log('PASS: explicit scoped guild arena artwork, four bundled themes and fixed shared formation');

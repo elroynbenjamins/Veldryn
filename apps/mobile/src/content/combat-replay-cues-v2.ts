@@ -33,12 +33,12 @@ function cueKind(e:VisualReplayEventV2):ReplayCueKindV2|undefined{
  * The caller must reset the cursor on replay replacement or lifecycle changes
  * that occurred without a projection call.
  */
-export function projectReplayCuesV2(input:{encounterId:string;actorIds:readonly string[];events:readonly VisualReplayEventV2[];serverCursorMs:number;foreground:boolean;focusActorId?:string;previous?:VisualReplayCursorV2}):{cursor:VisualReplayCursorV2|null;cues:readonly ReplayCueV2[]}{
- const {encounterId,actorIds,events,serverCursorMs,foreground,focusActorId,previous}=input;
+export function projectReplayCuesV2(input:{encounterId:string;actorIds:readonly string[];events:readonly VisualReplayEventV2[];serverCursorMs:number;foreground:boolean;focusActorId?:string;maxCues?:1|4;previous?:VisualReplayCursorV2}):{cursor:VisualReplayCursorV2|null;cues:readonly ReplayCueV2[]}{
+ const {encounterId,actorIds,events,serverCursorMs,foreground,focusActorId,maxCues=REPLAY_CUE_CAP_V2,previous}=input;
  const empty={cursor:null,cues:[]} as const;
  if(!encounterId||!safeInt(serverCursorMs)||!Array.isArray(events)||events.length>5000||!Array.isArray(actorIds)||actorIds.length===0||actorIds.length>32)return empty;
  const actors=new Set(actorIds);
- if(focusActorId!==undefined&&!actors.has(focusActorId))return empty;
+ if((maxCues!==1&&maxCues!==4)||focusActorId!==undefined&&!actors.has(focusActorId))return empty;
  if(actors.size!==actorIds.length||actorIds.some(id=>typeof id!=='string'||!id))return empty;
  let count=0,last=-1;
  for(const e of events){
@@ -62,8 +62,8 @@ export function projectReplayCuesV2(input:{encounterId:string;actorIds:readonly 
   const rank=(c:ReplayCueV2)=>c.targetId===focusActorId?(
    ['hit','critical','periodic_damage','heal','shield','periodic_heal'].includes(c.kind)?3:2
   ):c.actorId===focusActorId?2:1;
-  const picked=[...cues].sort((a,b)=>rank(b)-rank(a)||b.index-a.index).slice(0,REPLAY_CUE_CAP_V2).sort((a,b)=>a.index-b.index);
+  const picked=[...cues].sort((a,b)=>rank(b)-rank(a)||b.index-a.index).slice(0,maxCues).sort((a,b)=>a.index-b.index);
   return {cursor,cues:picked};
  }
- return {cursor,cues:cues.slice(-REPLAY_CUE_CAP_V2)};
+ return {cursor,cues:cues.slice(-maxCues)};
 }

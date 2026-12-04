@@ -30,12 +30,23 @@ declare src text; old text; new text;
 begin
  src:=pg_get_functiondef('public.create_guild_pve_encounter_v2(uuid,text,text,text,timestamptz,timestamptz,timestamptz,text)'::regprocedure);
  if position('frostfall_hp_tripled' in src)=0 then
+  -- Weekly scaling uses the same server-owned activity definition as seasonal raids:
+  -- level >=10 and at least three distinct presence buckets in the previous 7 days.
+  -- Keep the fixed roster eligibility and do not touch earlier weekly encounters.
+  old:='v_weeks numeric;';
+  new:='v_weeks numeric;v_weekly_active integer;v_hp_multiplier numeric:=1;';
+  if position(old in src)=0 then raise exception 'Unexpected create declarations';end if;
+  src:=replace(src,old,new);
+  old:='v_weeks:=greatest(1,least(4,extract(epoch from p_end-p_start)/604800));';
+  new:=old||' if p_kind=''weekly'' and p_start>=timestamptz ''2026-12-07 00:00:00+00'' then v_weekly_active:=public.guild_pve_event_active_count_v1(p_guild,p_start);v_bracket:=case when v_weekly_active<=5 then 5 when v_weekly_active<=8 then 8 when v_weekly_active<=12 then 12 when v_weekly_active<=16 then 16 else 20 end;v_hp_multiplier:=case when v_weekly_active<=3 then 1.5 when v_weekly_active<=6 then 2 when v_weekly_active<=10 then 2.5 else 3 end;end if;';
+  if position(old in src)=0 then raise exception 'Unexpected weekly duration calculation';end if;
+  src:=replace(src,old,new);
   old:='max_hp,roster_size,personal_cap,daily_cap)';
   new:='max_hp,roster_size,personal_cap,daily_cap,frostfall_hp_tripled)';
   if position(old in src)=0 then raise exception 'Unexpected create column signature';end if;
   src:=replace(src,old,new);
   old:='ceil(v_bracket*15000*v_weeks),v_bracket,ceil(30000*v_weeks),6000)';
-  new:='ceil(v_bracket*15000*v_weeks)*(case when p_kind=''event'' and p_event=''EVT_ANNUAL_012_2026'' and p_start=timestamptz ''2026-12-03 00:00:00+00'' then 3 else 1 end),v_bracket,ceil(30000*v_weeks)*(case when p_kind=''event'' and p_event=''EVT_ANNUAL_012_2026'' and p_start=timestamptz ''2026-12-03 00:00:00+00'' then 3 else 1 end),6000,(p_kind=''event'' and coalesce(p_event,'''')=''EVT_ANNUAL_012_2026'' and p_start=timestamptz ''2026-12-03 00:00:00+00''))';
+  new:='ceil(ceil(v_bracket*15000*v_weeks)*(case when p_kind=''event'' and p_event=''EVT_ANNUAL_012_2026'' and p_start=timestamptz ''2026-12-03 00:00:00+00'' then 3 else v_hp_multiplier end)),v_bracket,ceil(ceil(30000*v_weeks)*(case when p_kind=''event'' and p_event=''EVT_ANNUAL_012_2026'' and p_start=timestamptz ''2026-12-03 00:00:00+00'' then 3 else v_hp_multiplier end)),6000,(p_kind=''event'' and coalesce(p_event,'''')=''EVT_ANNUAL_012_2026'' and p_start=timestamptz ''2026-12-03 00:00:00+00''))';
   if position(old in src)=0 then raise exception 'Unexpected create balance expression';end if;
   execute replace(src,old,new);
  end if;

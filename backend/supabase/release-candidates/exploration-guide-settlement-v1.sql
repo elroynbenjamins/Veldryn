@@ -212,3 +212,40 @@ end $$;
 -- Existing RPC grants are preserved by CREATE OR REPLACE; restate explicitly.
 revoke all on function public.scouting_dispatch_server_v1(uuid,uuid,jsonb,text,timestamptz),public.scouting_claim_server_v1(uuid,uuid,text,text,timestamptz) from public,anon,authenticated;
 grant execute on function public.scouting_dispatch_server_v1(uuid,uuid,jsonb,text,timestamptz),public.scouting_claim_server_v1(uuid,uuid,text,text,timestamptz) to service_role;
+
+-- Backward-compatible tutorial projection. No private reward snapshot or quote exposed.
+create or replace function public.scouting_snapshot_server_v1(p_account_id uuid,p_character_id uuid)
+returns jsonb
+language plpgsql
+security invoker
+set search_path=public,pg_temp
+as $$
+declare
+ v_account public.account_exploration_v1%rowtype;
+ v_access public.character_scouting_access_v1%rowtype;
+ v_state jsonb;
+ v_camp_level integer:=0;
+ v_active integer:=0;
+ v_legacy integer:=0;
+ v_assignments jsonb:='[]'::jsonb;
+begin
+ select * into strict v_account from public.account_exploration_v1 where account_id=p_account_id;
+ select * into strict v_access from public.character_scouting_access_v1 where account_id=p_account_id and character_id=p_character_id;
+ select state into v_state from public.online_game_states where account_id=p_account_id;
+ v_camp_level:=greatest(0,least(3,coalesce((v_state#>>'{account,companionSanctuary,expeditionPensLevel}')::integer,0)));
+ select count(*) into v_active from public.scouting_assignments_v1 where account_id=p_account_id and kind='camp' and status='active' and ends_at>clock_timestamp();
+ select count(*) into v_legacy
+ from jsonb_array_elements(case when jsonb_typeof(v_state#>'{account,companionAssignments}')='array' then v_state#>'{account,companionAssignments}' else '[]'::jsonb end) a
+ where coalesce(a->>'status','') in('active','completed');
+ select coalesce(jsonb_agg(jsonb_build_object(
+  'assignmentId',assignment_id,'characterId',character_id,'kind',kind,'status',case when status='active' and ends_at<=clock_timestamp() then 'completed' else status end,'endsAt',ends_at,'routeId',case when route_id is null then null when route_id like 'scout2:%' then route_id else 'scout2:'||route_id end,'missionId',mission_id,
+  'companionIds',companion_ids,'explorationXp',exploration_xp) order by created_at),'[]'::jsonb)
+ into v_assignments from public.scouting_assignments_v1 where account_id=p_account_id and status<>'cancelled';
+ return jsonb_build_object(
+  'account',jsonb_build_object('accountId',v_account.account_id,'xp',v_account.xp,'level',v_account.level,'creditedDiscoveryIds',v_account.credited_discovery_ids,'retainedSlots',v_account.retained_slots),
+  'character',jsonb_build_object('characterId',v_access.character_id,'retainedRegionIds',v_access.retained_region_ids,'retainedAreaIds',v_access.retained_area_ids,'discoveredRouteIds',v_access.completed_route_ids,'prerequisiteRouteIds',v_access.prerequisite_route_ids),
+  'assignments',v_assignments,
+  'camp',jsonb_build_object('level',v_camp_level,'capacity',v_camp_level,'active',v_active),
+  'legacyReports',v_legacy);
+end $$;
+

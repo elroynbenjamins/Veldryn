@@ -16,7 +16,7 @@ export function tutorialPreparationProgress(state:Pick<FirstSessionTutorialHost,
   return {skillId,practiced:!!skill&&(skill.level>1||skill.xp>0)};
  });
 }
-export type FirstSessionTutorialId='food_setup'|'food_primary'|'first_hunt'|'first_hunt_collect'|'first_skill'|'first_skill_collect'|'ironwood_hunt'|'ironwood_prepare'|'ironwood_travel'|'ironwood_scout'|'ironwood_scout_collect'|'gear_check'|'level_ten'|'core_loop_complete'|'claim_qst001'|'claim_qst002'|'claim_qst003'|'claim_qst004'|'claim_qst005';
+export type FirstSessionTutorialId='scouting2_open'|'food_setup'|'food_primary'|'first_hunt'|'first_hunt_collect'|'first_skill'|'first_skill_collect'|'ironwood_hunt'|'ironwood_prepare'|'ironwood_travel'|'ironwood_scout'|'ironwood_scout_collect'|'gear_check'|'level_ten'|'core_loop_complete'|'claim_qst001'|'claim_qst002'|'claim_qst003'|'claim_qst004'|'claim_qst005';
 export type FirstSessionTutorialDestination='World'|'Combat'|'Skills'|'Inventory'|'More'|'Home'|'Quests';
 export interface FirstSessionTutorialStep{
  id:FirstSessionTutorialId;questId:string;eyebrow:string;title:string;body:string;hint:string;actionLabel:string;
@@ -40,7 +40,7 @@ const STEPS:readonly FirstSessionTutorialStep[]=[
  {id:'level_ten',questId:'QST_005',eyebrow:'YOUR NEXT MILESTONE',title:'Reach character Level 10',body:'This objective uses your character level, not the total of your skill levels.',hint:'Continue safe hunts and collect combat rewards. Better equipment and food help you keep going.',actionLabel:'Show World',destination:'World',highlightPrimary:'World'},
  ...(['QST_001','QST_002','QST_003','QST_004','QST_005'] as const).map((questId,index):FirstSessionTutorialStep=>({id:`claim_qst00${index+1}` as FirstSessionTutorialId,questId,eyebrow:'OBJECTIVE COMPLETE',title:'Claim your story reward',body:'You have finished this objective. Claim its reward to continue the story.',hint:'Open the Asterfall Journal and claim the completed story quest.',actionLabel:'Open Asterfall Journal',destination:'Quests'})),
 ];
-const IDS=new Set<string>([...STEPS.map(row=>row.id),'ironwood_hunt','core_loop_complete','food_primary']);
+const IDS=new Set<string>(['scouting2_open',...STEPS.map(row=>row.id),'ironwood_hunt','core_loop_complete','food_primary']);
 export function normalizeFirstSessionTutorialCompleted(value:unknown):FirstSessionTutorialId[]{
  return Array.isArray(value)?[...new Set(value.filter((id):id is FirstSessionTutorialId=>typeof id==='string'&&IDS.has(id)))]:[];
 }
@@ -73,3 +73,12 @@ export function replayFirstSessionTutorialStep(state:FirstSessionTutorialHost,co
  return firstSessionTutorialStep(state,completed.filter(id=>id==='food_setup'||id==='food_primary'));
 }
 export function firstSessionTutorialSteps(){return STEPS;}
+
+/** Cutover entry only. Once on Exploration, authoritative reports drive the
+ * contextual guide; opening or dismissing it never completes QST_003. */
+export function firstSessionTutorialForScoutingCutover(state:FirstSessionTutorialHost,completed:readonly string[],enabled:boolean,replay=false):FirstSessionTutorialStep|undefined{
+ const prior=replay?replayFirstSessionTutorialStep(state,completed):firstSessionTutorialStep(state,completed);
+ if(!enabled||!state.character||!['QST_001','QST_002'].every(id=>state.quests.some(q=>q.questId===id&&q.status==='claimed'))||!state.quests.some(q=>q.questId==='QST_003'&&q.status==='active'))return prior;
+ if(!replay&&completed.includes('scouting2_open'))return undefined;
+ return {id:'scouting2_open',questId:'QST_003',eyebrow:'EXPLORATION',title:'Map the trail to Ironwood',body:'Send a free local guide from Exploration. Collect each route report and practice to unlock the Ironwood trail. No companion is required.',hint:'Open Exploration to see your next step. Scouting has its own timer; your character can continue other activities.',actionLabel:'Open Exploration',destination:'Skills',highlightPrimary:'Skills'};
+}

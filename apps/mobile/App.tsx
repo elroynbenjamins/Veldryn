@@ -178,7 +178,8 @@ import {EVENTS_RELEASED,RANKINGS_RELEASED} from './src/core/release-flags';
 import {onlineConfigured} from './src/online/supabase';
 import {newlyUnlockedProfileRewards} from './src/core/profile-customization';
 import {clearProfileAttentionKeys,loadProfileAttentionKeys} from './src/storage/profile-attention';
-import {firstSessionTutorialStep,replayFirstSessionTutorialStep,type FirstSessionTutorialId} from './src/core/first-session-tutorial';
+import {firstSessionTutorialForScoutingCutover,type FirstSessionTutorialId} from './src/core/first-session-tutorial';
+import {SCOUTING_2_UI_CUTOVER_RELEASED} from './src/core/exploration-scouting-cutover-ui-review';
 import {MAIN_SCREEN_TOUR,mainScreenTourStep} from './src/core/main-screen-tour';
 import {TutorialHighlightProvider} from './src/components/TutorialBeacon';
 import {completeFirstSessionTutorialStep,loadFirstSessionTutorialCompleted} from './src/storage/first-session-tutorial';
@@ -566,8 +567,8 @@ function VeldrynApp(){
   },[online.snapshot,online.foregroundRevision,online.loading,online.busy,online.pending,auth.session?.user.id]);
   useEffect(()=>{stateRef.current=state},[state]);
   useEffect(()=>{const characterId=state?.character?.id;setTutorialCompleted([]);setTutorialDismissedId(undefined);setTutorialReplay(false);setTutorialLoadedCharacterId(undefined);if(!characterId)return;let active=true;void loadFirstSessionTutorialCompleted(characterId).then(ids=>{if(active){setTutorialCompleted(current=>[...new Set([...current,...ids])]);setTutorialLoadedCharacterId(characterId);}});return()=>{active=false};},[state?.character?.id]);
-  const tutorialStep=useMemo(()=>state?.character&&tutorialLoadedCharacterId===state.character.id?firstSessionTutorialStep(state,tutorialCompleted):undefined,[state,tutorialCompleted,tutorialLoadedCharacterId]);
-  const replayTutorialStep=useMemo(()=>state?.character&&tutorialLoadedCharacterId===state.character.id?replayFirstSessionTutorialStep(state,tutorialCompleted):undefined,[state,tutorialCompleted,tutorialLoadedCharacterId]);
+  const tutorialStep=useMemo(()=>state?.character&&tutorialLoadedCharacterId===state.character.id?firstSessionTutorialForScoutingCutover(state,tutorialCompleted,SCOUTING_2_UI_CUTOVER_RELEASED):undefined,[state,tutorialCompleted,tutorialLoadedCharacterId]);
+  const replayTutorialStep=useMemo(()=>state?.character&&tutorialLoadedCharacterId===state.character.id?firstSessionTutorialForScoutingCutover(state,tutorialCompleted,SCOUTING_2_UI_CUTOVER_RELEASED,true):undefined,[state,tutorialCompleted,tutorialLoadedCharacterId]);
   const visibleTutorialStep=tutorialReplay?replayTutorialStep:tutorialStep?.id===tutorialDismissedId?undefined:tutorialStep;
   useEffect(()=>{if(tutorialReplay&&!replayTutorialStep)setTutorialReplay(false);},[tutorialReplay,replayTutorialStep]);
   const foodGuideActive=tutorialStep?.id==='food_setup'&&tutorialDismissedId==='food_setup';
@@ -1281,7 +1282,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     void completeFirstSessionTutorialStep(characterId,step.id).then(ids=>{if(stateRef.current?.character?.id===characterId)setTutorialCompleted(current=>[...new Set([...current,...ids])]);});
     if(step.id==='ironwood_prepare'&&!skill){setGoalMonsterId(undefined);setTab('Combat');return;}
     if(step.id==='ironwood_travel'){setGoalRegionId('IRONWOOD');setTab('World');return;}
-    if(skill||step.id==='ironwood_scout'){
+    if(skill||step.id==='ironwood_scout'||step.id==='scouting2_open'){
       const skillId=skill??'exploration';
       toolRecipeReturnRef.current=null;setGoalActionId(step.id==='ironwood_scout'?'SCOUT_IRONWOOD':undefined);setGoalRecipeId(undefined);
       if(tab!=='Skills')setTab('Skills');

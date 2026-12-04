@@ -1,0 +1,72 @@
+/** HIDDEN same-account Guild Boss roster rehearsal.
+ * This is a separate new encounter contract, NOT the live aggregate guild raid.
+ * No attempt reservation, boss HP decrement, contribution or rewards.
+ * A privileged host must independently verify the frozen encounter + ownership
+ * and exact worn-copy receipts. The injected QA verifier is not that host.
+ */
+import type {CombatInput,CombatResult} from '../types';
+import {simulateCombat} from '../engine-v2-review';
+import {enemyV2SnapshotDigest} from './enemy-engine-authority';
+import {issueEquipmentV2TraitAuthority,type VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
+import {projectGroupVisualReviewV2} from './group-visual-replay-review';
+import {CLASS_NAMES_V2} from './skill-catalog';
+import type {ClassIdV2} from './build-contract';
+export const GUILD_OWNED_COMBAT_REVIEW_RELEASED=false;
+export interface GuildOwnedRosterWitnessV2{
+ readonly source:'guild-owned-boss-review-v2';readonly accountId:string;readonly encounterId:string;readonly guildId:string;
+ readonly revision:number;readonly combatDigest:string;
+ readonly roster:readonly {characterId:string;actorId:string;receiptRevision:number;equipmentReceiptDigest:string}[];
+}
+export interface GuildOwnedCombatReviewPortV2{
+ readonly verifyFrozen:(w:GuildOwnedRosterWitnessV2,s:readonly VerifiedV2EquipmentEffectSource[],digest:string)=>boolean;
+}
+const fail=(why:string):never=>{throw Error('guild_owned_v2_'+why);};
+const id=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9:_-]{1,128}$/.test(v);
+const digest=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const positiveInt=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
+const roles:readonly string[]=['tank','damage','support'];
+const resultDigest=(r:CombatResult)=>{
+ const eventChunks:string[]=[];
+ for(let i=0;i<r.events.length;i+=256)eventChunks.push(enemyV2SnapshotDigest(r.events.slice(i,i+256)));
+ const states=(rows:CombatResult['players'])=>rows.map(s=>({id:s.definition.id,hp:s.hp,shield:s.shield,alive:s.alive,downed:s.downed,damageDone:s.damageDone,healingDone:s.healingDone,damageTaken:s.damageTaken,interrupts:s.interrupts}));
+ return enemyV2SnapshotDigest({durationMs:r.durationMs,reason:r.reason,victory:r.victory,players:states(r.players),enemies:states(r.enemies),eventChunks});
+};
+export function reviewGuildOwnedCombatV2(input:{witness:GuildOwnedRosterWitnessV2;combat:CombatInput;sources:readonly VerifiedV2EquipmentEffectSource[];port:GuildOwnedCombatReviewPortV2;focusCharacterId:string},qaEnabled=false){
+ if(!qaEnabled||GUILD_OWNED_COMBAT_REVIEW_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
+ if(!input)fail('invalid_input');
+ const {witness:w,combat,sources,port,focusCharacterId}=input;
+ if(!w||w.source!=='guild-owned-boss-review-v2'||!id(w.accountId)||!id(w.encounterId)||!id(w.guildId)||!positiveInt(w.revision)||!digest(w.combatDigest)||
+  !Array.isArray(w.roster)||w.roster.length<1||w.roster.length>3||!Array.isArray(sources)||sources.length!==w.roster.length||
+  !combat||!Array.isArray(combat.players)||combat.players.length!==w.roster.length||!Array.isArray(combat.enemies)||combat.enemies.length!==1||
+  combat.enemies[0].team!=='enemies'||combat.enemies[0].role!=='enemy'||combat.enemies[0].boss!==true||
+  !positiveInt(combat.maxDurationMs)||combat.maxDurationMs>180000||typeof combat.seed!=='string'||!combat.seed||
+  Object.keys(combat).some(k=>!['seed','players','enemies','maxDurationMs'].includes(k))||
+  !port||typeof port.verifyFrozen!=='function'||!id(focusCharacterId))fail('invalid_frozen_encounter');
+ const seenCharacters=new Set<string>(),seenActors=new Set<string>(),seenRoles=new Set<string>(),copies=new Set<string>();
+ let lastRole=-1;
+ for(let i=0;i<w.roster.length;i++){
+  const m=w.roster[i],s=sources[i],a=combat.players[i],roleIndex=roles.indexOf(a.role);
+  const classId=(Object.keys(CLASS_NAMES_V2) as ClassIdV2[]).find(cid=>cid===a.classId||CLASS_NAMES_V2[cid]===a.classId);
+  if(!m||!s||!classId||a.team!=='players'||a.combatV2?.version!==2||
+   !id(m.characterId)||!id(m.actorId)||!positiveInt(m.receiptRevision)||!digest(m.equipmentReceiptDigest)||
+   m.actorId!==a.id||m.actorId!==s.actorId||m.characterId!==s.characterId||w.accountId!==s.accountId||
+   m.receiptRevision!==s.revision||m.equipmentReceiptDigest!==s.equipmentReceiptDigest||
+   seenCharacters.has(m.characterId)||seenActors.has(m.actorId)||roleIndex<0||roleIndex<=lastRole||seenRoles.has(a.role)||
+   !Array.isArray(s.ownedEquippedInstanceIds))fail('ownership_or_role_mismatch');
+  for(const copy of s.ownedEquippedInstanceIds){if(!id(copy)||copies.has(copy))fail('duplicate_equipped_copy');copies.add(copy);}
+  seenCharacters.add(m.characterId);seenActors.add(m.actorId);seenRoles.add(a.role);lastRole=roleIndex;
+ }
+ if(seenActors.has(combat.enemies[0].id)||!seenCharacters.has(focusCharacterId)||w.combatDigest!==enemyV2SnapshotDigest(combat))fail('scope_mismatch');
+ const frozenDigest=enemyV2SnapshotDigest({witness:w,sources});
+ const execute=()=>{
+  const authority=issueEquipmentV2TraitAuthority(combat,sources,(verified,inputDigest)=>
+   inputDigest===w.combatDigest&&port.verifyFrozen(w,verified,enemyV2SnapshotDigest({witness:w,sources:verified}))===true);
+  if(enemyV2SnapshotDigest({witness:w,sources})!==frozenDigest||enemyV2SnapshotDigest(combat)!==w.combatDigest)fail('frozen_source_modified');
+  const result=simulateCombat(combat,undefined,authority);
+  if(enemyV2SnapshotDigest({witness:w,sources})!==frozenDigest||enemyV2SnapshotDigest(combat)!==w.combatDigest)fail('frozen_source_modified');
+  return result;
+ };
+ const first=execute(),second=execute();
+ if(resultDigest(first)!==resultDigest(second))fail('replay_diverged');
+ return projectGroupVisualReviewV2(combat,first,w.roster.findIndex(m=>m.characterId===focusCharacterId),'guild_owned',true);
+}

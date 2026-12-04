@@ -285,3 +285,24 @@ for(let count=1;count<=4;count++){
  assert.ok(positions.every(a=>a.x>=.1&&a.x<=.9&&a.y>=.15&&a.y<=.85));
 }
 console.log('PASS: bounded solo transport decoder, invalid scope/event rejection and 1–4 enemy layout');
+
+
+const typedFixture={...soloFixture,events:[{...soloFixture.events[0],damageType:'fire'}]};
+assert.equal(soloVisual.validateSoloVisualReplayV2(typedFixture,'qa-solo').events[0].damageType,'fire');
+assert.equal(soloVisual.validateSoloVisualReplayV2({...typedFixture,events:[{...typedFixture.events[0],damageType:'invalid'}]},'qa-solo'),null);
+assert.equal(soloVisual.validateSoloVisualReplayV2({...typedFixture,events:[{...typedFixture.events[0],type:'heal'}]},'qa-solo'),null);
+const partyLayout=load('party-visual-anchors-v2');
+for(let players=1;players<=4;players++)for(let foes=1;foes<=4;foes++){
+ const party=Array.from({length:players},(_,i)=>'p'+i),enemies=Array.from({length:foes},(_,i)=>'e'+i);
+ const positions=partyLayout.partyVisualAnchorsV2(party,enemies);
+ assert.equal(positions.length,players+foes);
+ assert.equal(new Set(positions.map(a=>a.x+':'+a.y)).size,players+foes);
+ assert.deepEqual(positions.map(a=>a.id),[...party,...enemies]);
+ assert.ok(positions.slice(0,players).every(a=>a.x>=.1&&a.x<.5));
+ assert.ok(positions.slice(players).every(a=>a.x>.5&&a.x<=.9));
+ assert.deepEqual(partyLayout.partyVisualAnchorsV2(party,enemies),positions);
+}
+assert.equal(partyLayout.partyVisualAnchorsV2(['p'],['p']),null);
+assert.equal(partyLayout.partyVisualAnchorsV2([],['e']),null);
+assert.equal(partyLayout.partyVisualAnchorsV2(['p'],['a','b','c','d','e']),null);
+console.log('PASS: explicit damage type transport, 16 stable party layouts and duplicate roster rejection');

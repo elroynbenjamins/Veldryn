@@ -446,3 +446,27 @@ assert.equal(groupReview.attachGroupPortraitsV2(sampled,{...portraitsBinding,rev
 assert.equal(groupReview.attachGroupPortraitsV2(sampled,{...portraitsBinding,members:[portraitsBinding.members[0],portraitsBinding.members[0]]}),sampled.actors);
 assert.equal(groupReview.attachGroupPortraitsV2(sampled,{...portraitsBinding,members:[{...portraitsBinding.members[0],actorId:'enemy-1'}]}),sampled.actors);
 console.log('PASS: recorded sampled health and status timestamps, malformed timeline rejection and scoped cosmetic binding');
+
+const timelineModule=load('combat-replay-cues-v2');
+const testEvents=Array.from({length:5000},(_,i)=>({atMs:Math.floor(i/3)*100,type:'damage',actorId:'hero',targetId:'boss',amount:i+1}));
+const preparedTimeline=timelineModule.prepareReplayTimelineV2(testEvents);
+assert.ok(preparedTimeline&&Object.isFrozen(preparedTimeline)&&preparedTimeline.every(Object.isFrozen));
+const cueInput={encounterId:'qa-perf',actorIds:['hero','boss'],foreground:true,focusActorId:'hero'};
+let prevA,prevB;
+for(const t of [0,100,200,500,500,1200,30000,166600,100,200]){
+ const slow=timelineModule.projectReplayCuesV2({...cueInput,events:testEvents,serverCursorMs:t,previous:prevA});
+ const fast=timelineModule.projectReplayCuesV2({...cueInput,events:preparedTimeline,serverCursorMs:t,previous:prevB});
+ assert.deepEqual(fast,slow);prevA=slow.cursor;prevB=fast.cursor;
+}
+testEvents[0].atMs=99999;assert.equal(preparedTimeline[0].atMs,0);
+assert.equal(timelineModule.prepareReplayTimelineV2(testEvents),null);
+assert.equal(timelineModule.prepareReplayTimelineV2(Array(5001).fill({atMs:0,type:'miss'})),null);
+const formationPolicy=load('party-visual-anchors-v2');
+for(let a=1;a<=4;a++)for(let b=1;b<=4;b++){
+ const players=Array.from({length:a},(_,i)=>'p'+i),enemies=Array.from({length:b},(_,i)=>'e'+i);
+ const ids=[...players,...enemies],anchors=formationPolicy.partyVisualAnchorsV2(players,enemies);
+ assert.deepEqual(formationPolicy.validatePartyVisualAnchorsV2(anchors,ids),anchors);
+ assert.equal(formationPolicy.validatePartyVisualAnchorsV2(anchors.map((v,i)=>i===0?{...v,x:0}:v),ids),null);
+ assert.equal(formationPolicy.validatePartyVisualAnchorsV2(anchors.map((v,i)=>i===0?{...v,id:ids[1]}:v),ids),null);
+}
+console.log('PASS: prepared replay parity across 5000 rows, rewind, duplicate ticks, immutable timeline and 16 canonical formations');

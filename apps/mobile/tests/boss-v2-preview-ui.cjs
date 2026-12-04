@@ -108,7 +108,7 @@ const cueLayer=read('src/components/CombatReplayCueLayerV2.tsx');
 const cueVisuals=read('src/content/replay-cue-visuals-v2.ts');
 assert.match(combatReview,/<CombatReplayCueLayerV2 encounterId="qa-fixture"/);
 assert.match(cueLayer,/height:54/);
-assert.match(cueLayer,/quality==='minimal'\?-1:-4/);
+assert.match(cueLayer,/maxCues:quality==='minimal'\?1:4/);
 assert.match(cueLayer,/useNativeDriver:Platform.OS!=='web'/);
 assert.match(cueLayer,/previous.current=undefined/);
 assert.match(cueLayer,/motion.remove\(\);app.remove\(\);stop\(\)/);
@@ -140,3 +140,6 @@ assert.match(cueLayer,/weaponEffectRunsV2\(shape\)/);
 assert.match(cueLayer,/staticOnly=\{reduced\|\|quality!=='enhanced'\}/);
 assert.match(combatReview,/damageType:'fire'/);
 console.log('PASS: opt-in local tutorial and bounded elemental playback integration');
+
+assert.match(combatReview,/focusActorId="qa-player"/);
+assert.match(cueLayer,/focusActorId,maxCues:/);

@@ -39,7 +39,7 @@ export function ExactEquipmentInspectionV2({payload,selectedId,impact,gems}:{pay
    </View>
    <View style={[s.item,{borderColor:C.line,backgroundColor:C.panel2}]}>
     <Text style={[typography.caption,{color:C.muted}]}>Effect socket</Text>
-    {sockets.effect?<><View style={s.line}><GemArtwork itemId={sockets.effect.gemId} size={36} framed={false}/><View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{sockets.effect.title}</Text><Text style={[typography.caption,{color:C.text}]}>{sockets.effect.description}</Text><Text style={[typography.caption,{color:C.muted}]}>Resonance · {sockets.effect.copies}/3 matching gems</Text></View></View>
+    {sockets.effect?<><View style={s.line}><GemArtwork itemId={sockets.effect.gemId} size={36} framed={false}/><View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{sockets.effect.title}</Text><Text style={[typography.bodyStrong,{color:C.good}]}>{sockets.effect.bonus}</Text><Text style={[typography.caption,{color:C.text}]}>{sockets.effect.description}</Text><Text style={[typography.caption,{color:C.muted}]}>Resonance · {sockets.effect.copies}/3 matching gems</Text></View></View>
      {showGemDetails?<>{sockets.effect.resonance.map(r=><Text key={r.copies} style={[typography.caption,{color:r.active?C.good:C.muted}]}>{r.active?'Reached':'Locked'} · {r.copies} gems: {r.text}</Text>)}{sockets.effect.limitations.map((v,i)=><Text key={i} style={[typography.caption,{color:C.warning}]}>{v}</Text>)}</>:null}</>:<Text style={[typography.caption,{color:C.muted}]}>Empty</Text>}
    </View>
    {sockets.stat||sockets.effect?<GameButton compact tone="secondary" title={showGemDetails?'Hide gem details':'Gem details'} onPress={()=>setShowGemDetails(v=>!v)}/>:null}

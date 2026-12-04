@@ -10,6 +10,7 @@ import {useMemo} from 'react';
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
+ "Limited attempts; damage counts as contribution.":["Limited attempts; damage counts as contribution.","Begrenzte Versuche; verursachter Schaden zählt als Beitrag.","Intentos limitados; el daño cuenta como contribución.","Beperkte pogingen; toegebrachte schade telt als bijdrage.","Tentativi limitati; il danno inflitto conta come contributo.","Tentatives limitées ; les dégâts infligés comptent comme contribution."],
  "Custom duration (hours)":["Custom duration (hours)","Eigene Dauer (Stunden)","Duración personalizada (horas)","Eigen duur (uren)","Durata personalizzata (ore)","Durée personnalisée (heures)"],
  "Queue · current task 4h":["Queue · current task 4h","Einreihen · aktuelle Aufgabe 4 h","En cola · tarea actual 4 h","In wachtrij · huidige taak 4 u","In coda · attività attuale 4 h","Mettre en file · tâche actuelle 4 h"],
  "Batches to craft":["Batches to craft","Herzustellende Chargen","Lotes a fabricar","Te maken batches","Lotti da produrre","Lots à fabriquer"],

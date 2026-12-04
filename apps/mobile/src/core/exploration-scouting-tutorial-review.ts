@@ -7,6 +7,8 @@ import {SCOUT_ROUTES,scoutingAvailability,scoutingPrerequisiteMet,scoutingReserv
 import {companionServerDefinition} from '../../../../backend/src/server/companions/content';
 import {SCOUTING_ELITES,scoutingEliteAccessReview,type EliteDiscoveryEvidence,type EliteCharacterAccess} from '../../../../backend/src/server/exploration/scouting-elite-review';
 
+import type {ScoutingSnapshotProjection} from '../../../../backend/src/server/exploration/scouting-types';
+
 export const SCOUT_TUTORIAL_RELEASED=false as const;
 export const SCOUT_TUTORIAL_VERSION=2;
 export const SCOUT_GUIDE_IDS=['scouting2_intro','scouting2_dispatch','scouting2_wait','scouting2_claim','scouting2_practice','scouting2_next','scouting2_owned','scouting2_returning','scouting2_survey','scouting2_elite_discovered'] as const;
@@ -74,6 +76,33 @@ export function firstSessionScoutingReview(host:FirstSessionTutorialHost,scout:{
  const guide=scoutingGuide(scout);
  if(!guide)return undefined;
  return {id:guide.id==='scouting2_claim'||guide.id==='scouting2_wait'?'ironwood_scout_collect':'ironwood_scout',questId:'QST_003',eyebrow:'COMPANION SCOUTING',title:guide.title,body:guide.body,hint:guide.hint,actionLabel:guide.actionLabel,destination:'World',highlightPrimary:'World',highlightBeacon:guide.beacon};
+}
+/** Restore the active story handoff from a freshly fetched authenticated snapshot.
+ * This is display-only, not an RPC or a quest settlement. The caller must bind the
+ * quest host and snapshot to the same current account/character and discard stale requests.
+ * Elapsed time is a cue to refresh, not proof of settlement. */
+export type ScoutStoryRecovery={status:'unverified'|'not_applicable'|'story_claim_ready'|'story_claimed'|'story_locked'|'story_sync_required'|'report_ready'|'report_waiting'|'assignment_elsewhere'|'choose_route';assignmentId?:string};
+export function scoutingStoryRecovery(input:{accountId:string;characterId:string;host:FirstSessionTutorialHost;snapshot?:ScoutingSnapshotProjection;nowMs:number}):ScoutStoryRecovery{
+ const {accountId,characterId,host,snapshot,nowMs}=input;
+ if(!accountId||!characterId||!host.character||!snapshot||snapshot.account.accountId!==accountId||snapshot.character.characterId!==characterId||!Number.isSafeInteger(nowMs)||nowMs<0)return {status:'unverified'};
+ const prior=['QST_001','QST_002'].every(id=>host.quests.some(q=>q.questId===id&&q.status==='claimed'));
+ const q=host.quests.find(q=>q.questId==='QST_003');
+ if(!prior||!q)return {status:'not_applicable'};
+ if(q.status==='claimed')return {status:'story_claimed'};
+ if(q.status==='complete')return {status:'story_claim_ready'};
+ if(q.status==='locked')return {status:'story_locked'};
+ if(snapshot.character.discoveredRouteIds.includes('SCOUT_IRONWOOD'))return {status:'story_sync_required'};
+ // The account-wide XP slot remains occupied until claim, including completed assignments.
+ const pending=snapshot.assignments.filter(a=>(a.status==='active'||a.status==='completed')&&a.explorationXp>0);
+ if(pending.length>1)return {status:'unverified'};
+ const a=pending[0];
+ if(!a)return {status:'choose_route'};
+ if(a.characterId!==characterId)return {status:'assignment_elsewhere'};
+ const ends=Date.parse(a.endsAt);
+ if(!a.assignmentId||!Number.isFinite(ends))return {status:'unverified'};
+ if(a.status==='completed')return {status:'report_ready',assignmentId:a.assignmentId};
+ // If an active server assignment is overdue, ask for a refresh instead of inferring completion.
+ return {status:ends<=nowMs?'story_sync_required':'report_waiting',assignmentId:a.assignmentId};
 }
 export const SCOUTING_STORY_COPY={questId:'QST_003',description:'Send a scout to trace Ironwood paths and discover the Ironwood Wolf encounter.',story:'The wardens have found wolf tracks. Send a local guide or spare companion ahead to map the trail. Collect the report to reveal the route; travel and combat still have their own requirements.',objectiveRouteId:'SCOUT_IRONWOOD'} as const;
 export const SCOUTING_COMPANION_TOUR=COMPANION_TOUR_STEPS.map(s=>s.section==='Expeditions'?{...s,section:'Scouting' as const,title:'Send companions scouting',body:'Exploration and Expeditions now share a scouting board. Assign idle companions to routes and surveys while your character trains.',hint:'Open World → Exploration → Scouting. Review availability, duration and rewards before dispatching; collect reports there.',action:'Open Exploration'}:s.section==='Sanctuary'?{...s,body:'Build facilities for daily XP, weekly Essence and scouting capacity. Housing improves individual companions.'}:s);

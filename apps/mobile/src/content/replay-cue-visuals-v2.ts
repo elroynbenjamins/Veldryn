@@ -24,11 +24,11 @@ export function replayCueVisualV2(cue:ReplayCueV2,classId?:ClassId){
   const names:readonly string[]=REACTIVE_VISUAL_NAMES_V2[classId]??[];
   const name=names.find(n=>cue.abilityId==='V2_PASSIVE:'+n||cue.abilityId==='v2:passive:'+slug(classId)+':'+slug(n));
   if(!name)return undefined;
-  return {...base,color:CLASS_EFFECT_COLORS_V2[classId],label:name,targetId:cue.actorId};
+  return {...base,color:CLASS_EFFECT_COLORS_V2[classId],label:name,actorId:cue.actorId,targetId:cue.actorId};
  }
  if(cue.kind==='capstone'){
   if(identity?.kind!=='capstone')return undefined;
-  return {...base,color:identity.visual?.color??base.color,label:identity.name,targetId:cue.actorId};
+  return {...base,color:identity.visual?.color??base.color,label:identity.name,actorId:cue.actorId,targetId:cue.actorId};
  }
  // Confirmed outcome governs the effect; a compound skill's name never
  // overrides a miss, heal or shield. Skill identity supplies class tint only
@@ -37,5 +37,18 @@ export function replayCueVisualV2(cue:ReplayCueV2,classId?:ClassId){
  const landed=cue.kind==='hit'||cue.kind==='critical';
  return {...base,color:landed&&skill?.visual?skill.visual.color:base.color,
   shape:landed&&skill?.visual&&['impact','slash','burst','quake','arrow','volley','bolt','chain','flurry'].includes(skill.visual.shape)?skill.visual.shape:base.shape,
-  label:skill?.name??cue.kind,targetId:cue.targetId};
+  label:skill?.name??cue.kind,actorId:cue.actorId,targetId:cue.targetId};
+}
+
+/** Normalized anchors are a presentation choice, not combat position.
+ * No assumed fallback target: unknown or duplicate anchors suppress the effect.
+ */
+export interface ReplayActorAnchorV2{readonly id:string;readonly x:number;readonly y:number}
+export function replayVisualAnchorV2(visual:{actorId:string;targetId?:string;shape:SkillEffectShapeV2},anchors:readonly ReplayActorAnchorV2[]){
+ if(!visual.targetId||anchors.length>32||new Set(anchors.map(a=>a.id)).size!==anchors.length||
+  anchors.some(a=>!a.id||!Number.isFinite(a.x)||!Number.isFinite(a.y)||a.x<.1||a.x>.9||a.y<.15||a.y>.85))return undefined;
+ const target=anchors.find(a=>a.id===visual.targetId),source=anchors.find(a=>a.id===visual.actorId);
+ if(!target||!source)return undefined;
+ const travel=['arrow','volley','bolt','chain'].includes(visual.shape)&&source.id!==target.id;
+ return {source,target,travel};
 }

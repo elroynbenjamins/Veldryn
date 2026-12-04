@@ -48,7 +48,7 @@ export const GAME_GUIDE_STEPS:Record<GameGuideId,readonly string[]>={
 /** Read-only navigation actions for individual guide steps. Never start, buy, equip or claim. */
 export type GameGuideCompanionSection='Collection'|'Training'|'Sanctuary'|'Trials'|'Expeditions'|'Codex';
 export type GameGuideGuildSection='Home'|'Activities/Quests'|'Progress/Projects'|'Hall'|'PvE';
-export type GameGuideAction={destination:GameGuideDestination;inventorySection?:'gem_pouch';guildSection?:GameGuideGuildSection;companionSection?:GameGuideCompanionSection;skillId?:'faith'|'smithing'|'enchanting'};
+export type GameGuideAction={destination:GameGuideDestination;inventorySection?:'gem_pouch';guildSection?:GameGuideGuildSection;companionSection?:GameGuideCompanionSection;skillId?:'faith'|'smithing'|'enchanting'|'exploration'};
 const GUIDE_ACTIONS:Partial<Record<GameGuideId,readonly (GameGuideAction|undefined)[]>>={
  guilds:[{destination:'Guild',guildSection:'Home'},{destination:'Guild',guildSection:'Activities/Quests'},{destination:'Guild',guildSection:'Hall'},{destination:'Guild',guildSection:'PvE'}],
  coop_dungeons:[{destination:'Coop'}],

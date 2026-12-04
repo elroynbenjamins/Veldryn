@@ -12,7 +12,7 @@ import type {AbilityDefinition,CombatInput,CombatStats,CombatantDefinition,Damag
 import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SKILLS_V2,SPECIALIZATIONS_V2,variantIdV2} from '../skill-catalog';
 import {CLASS_ROLES_V2,GEAR_SLOTS_V2,type ClassIdV2,type GearSlotV2,type EquipmentInstanceV2} from '../build-contract';
 import {choiceClassStatsAtLevelV2} from '../choice-progression-class-curve';
-import {CHOICE_POLICY_VERSION,type ChoicePlayerSource} from '../choice-progression-engine-authority';
+import {CHOICE_POLICY_VERSION,compileChoiceNodesV2,type ChoicePlayerSource} from '../choice-progression-engine-authority';
 import {simulateUnifiedEquipmentCombatV2,type TrustedEquipmentRuntimeV2,type CoreCandidateEncounterQA} from '../unified-equipment-encounter';
 import type {VerifiedSkillBuildV2} from '../skill-effects';
 import type {ServerAffixPolicyV2,TrustedEquipmentItemAffixesV2,SimplifiedCoreReceiptQA} from '../equipment-affixes';
@@ -194,6 +194,14 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
        assert.equal(inputs.cp,null);
        assert.ok(Number.isFinite(p.definition.combatV2?.simplifiedSkillSpeedQA));
        assert.ok(inputs.sourceEvidence.nominalSpeed>=inputs.sourceEvidence.skillSpeed);
+       const nodes=compileChoiceNodesV2(classId,level,choice?.ids??[]);
+       const original=baseline.combat.players[0].definition.combatV2!.simplifiedStatTotalsQA!;
+       const round5=(n:number)=>Math.round(n*100000)/100000;
+       assert.equal(inputs.sourceEvidence.nominalSpeed,round5(original.speed+(nodes.hasteBps??0)/10000+(nodes.evasionFlat??0)/1400));
+       assert.equal(inputs.values.abilityPower,round5(original.abilityPower+((nodes.shieldStrengthBps??0)+(nodes.healingPowerBps??0))/10000));
+       assert.equal(p.definition.combatV2?.equipmentEffects?.shieldStrengthPct,0);
+       assert.equal(after.evasion,base.evasion);
+
 
        assert.equal(evidence.simplifiedAffixSources?.length,selectedSlots.length);
        assert.equal(p.definition.combatV2?.equipmentEffects?.abilityDamagePct,p.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct);

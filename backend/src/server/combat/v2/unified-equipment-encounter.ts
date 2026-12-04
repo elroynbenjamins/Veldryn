@@ -128,6 +128,7 @@ export interface EquipmentEncounterEvidenceV2 {
  readonly affixSources:readonly AppliedEquipmentAffixV2[];
  /** Canonical V2 roll identities, never count the internal projection again. */
  readonly simplifiedAffixSources?:ReturnType<typeof compileVerifiedSimplifiedCoreAffixesQA>['simplifiedSources'];
+ readonly simplifiedGemEvidence?:ReturnType<typeof compileVerifiedSimplifiedCoreAffixesQA>['simplifiedGemEvidence'];
  readonly elementalGear?:ElementalGearEvidenceV2;
  readonly composition?:PowerCompositionDiagnosticV2;
  readonly powerAttribution?:ReturnType<typeof reviewPowerAttributionV2>;
@@ -165,6 +166,7 @@ export interface CoreCandidateEncounterQA {
  readonly readVerified:Parameters<typeof compileVerifiedCoreCandidateAffixesQA>[4];
  /** Explicit versioned V2 receipt port; V1 reader must return undefined. */
  readonly readSimplifiedVerified?:Parameters<typeof compileVerifiedSimplifiedCoreAffixesQA>[4];
+ readonly gemSource?:Parameters<typeof compileVerifiedSimplifiedCoreAffixesQA>[7];
 }
 export interface UnifiedEncounterReviewOptionsV2 {
  readonly coreCandidateQA?:CoreCandidateEncounterQA;
@@ -240,6 +242,7 @@ function compileEquippedActor(
  // Only an explicit isolated solo port may supply universal roll evidence.
  let affixes:ReturnType<typeof compileTrustedEquipmentAffixesV2>;
  let simplifiedAffixSources:EquipmentEncounterEvidenceV2['simplifiedAffixSources'];
+ let simplifiedGemEvidence:EquipmentEncounterEvidenceV2['simplifiedGemEvidence'];
  if(coreCandidateQA){
   const q=coreCandidateQA,p=q.principal;
   if(p.characterId!==runtime.characterId||p.classId!==build.verified.classId||
@@ -272,9 +275,10 @@ function compileEquippedActor(
    if(rolls.length!==boundRolls.length||boundRolls.some(a=>!rolls.some(b=>b.id===a.id&&Math.abs(b.value-a.percent/100)<1e-9)))
     throw Error('core_candidate_qa_affix_binding');
   }
+  if(q.gemSource&&!q.readSimplifiedVerified)throw Error('simplified_core_qa_gem_policy');
   if(q.readSimplifiedVerified){
-   const simplified=compileVerifiedSimplifiedCoreAffixesQA(set.actor,p,selected,q.lookup,q.readSimplifiedVerified,runtime.affixPolicy);
-   affixes=simplified;simplifiedAffixSources=simplified.simplifiedSources;
+   const simplified=compileVerifiedSimplifiedCoreAffixesQA(set.actor,p,selected,q.lookup,q.readSimplifiedVerified,runtime.affixPolicy,[],q.gemSource);
+   affixes=simplified;simplifiedAffixSources=simplified.simplifiedSources;simplifiedGemEvidence=simplified.simplifiedGemEvidence;
   }else affixes=compileVerifiedCoreCandidateAffixesQA(set.actor,p,selected,q.lookup,q.readVerified,runtime.affixPolicy);
  }else affixes=compileTrustedEquipmentAffixesV2(
   set.actor,ids.map(id=>runtime.affixesByInstanceId[id]),runtime.affixPolicy,true);
@@ -293,6 +297,7 @@ function compileEquippedActor(
     baseSources:base.sources,
     setEffects:set.applied,affixSources:affixes.sources,
     ...(simplifiedAffixSources?{simplifiedAffixSources}:{}),
+    ...(simplifiedGemEvidence?{simplifiedGemEvidence}:{}),
     ...(powerAttribution?{composition:powerAttribution.composition,powerAttribution}:{}),},
  };
 }

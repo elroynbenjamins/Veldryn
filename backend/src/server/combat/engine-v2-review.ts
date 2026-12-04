@@ -4,8 +4,7 @@ import { CombatRng,ActionStreamRngReview,ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_R
 import {applyEnemyV2Periodic,applyEnemyV2Modifier,enemyV2AllowedShieldAmount} from './enemy-v2-status-rules';
 import {authorizeEnemyV2EngineExecution,type EnemyV2EngineAuthority} from './v2/enemy-engine-authority';
 import {authorizeEquipmentV2TraitEngine,type EquipmentV2TraitEngineAuthority} from './v2/equipment-trait-engine-authority';
-import {authorizePartySyncV2,type PartySyncAuthorityV2} from './v2/party-sync-authority';
-import type {SyncStatV2} from './v2/party-synchronization';
+import {authorizePartySyncV2,type PartySyncAuthorityV2,type PartySyncRuntimeStatV2} from './v2/party-sync-authority';
 import {CRITICAL_SUPPORT_HP_V2,supportV2,tankV2,damageV2,emergencySupportRankV2,supportTargetsV2,incomingBossPressureV2,predictiveShieldTargetsV2,ordinaryHealSufficientV2,tankProtectionDecisionV2,damageTacticsV2,pureSingleHealV2,coordinatedHealV2,redundantPureShieldV2,sequenceDamageActionV2} from './v2/tactical-ai';
 import {EquipmentTraitRuntimeV2} from './v2/equipment-trait-engine-runtime';
 import {soloPotionReviewPlanV2,type SoloPotionReviewV2} from './v2/solo-potion-review';
@@ -105,7 +104,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     throw Error('private_damage_gem_review_engine_scope');
   const privateDamageGem=authorizePrivateDamageGemReviewV2(input,privateDamageGemAuthority,equipmentSources);
   const actionRng=rngReviewPolicy!==undefined?new ActionStreamRngReview(input.seed,rngReviewPolicy):undefined;
-  const sync=(a:CombatantState,k:SyncStatV2)=>(syncSources.get(a.definition.id)?.[k]??0)/10000;
+  const sync=(a:CombatantState,k:PartySyncRuntimeStatV2)=>(syncSources.get(a.definition.id)?.[k]??0)/10000;
   const maxMs=input.maxDurationMs ?? 180_000; const tick=input.tickMs ?? 100; const mitigationConstant=input.mitigationConstant ?? 1200; const accuracyScale=input.accuracyScale ?? 1400;
   const players=input.players.map(def=>init(def,input.initialPlayerState?.[def.id])), enemies=input.enemies.map(def=>init(def)), all=[...players,...enemies];
   const v2Encounter=players.some(player=>Boolean(player.definition.combatV2));
@@ -179,7 +178,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(raw===undefined)return 0;
     const set=(eq2PrivateHit?.timedStat(actor.definition.id,now,'haste').pct??0)/100;
     const gem=privateDamageGem?.haste(now,actor).reduce((n,r)=>n+r.fraction,0)??0;
-    const temporary=gemEffectiveHasteV1(actor,now)-actor.definition.stats.haste+set+gem+statusHaste(actor,now);
+    const temporary=gemEffectiveHasteV1(actor,now)-actor.definition.stats.haste+set+gem+statusHaste(actor,now)+sync(actor,'speed_pct');
     return temporarySpeedProjectionQA(raw,temporary).evasionPpDelta;
   };
   const spend=(actor:CombatantState,ability:AbilityDefinition,now:number)=>{
@@ -397,7 +396,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       // fraction of Ward. Physical-only sync and legacy ability penetration
       // stay on Defense; historical replays retain the old Ward semantics.
       const wardPenetration=source.definition.tags?.includes('combat-v2-core-simplified-stats-v2')&&source.definition.team==='players'&&source.definition.combatV2
-        ?clamp(sourceGear?.penetrationPp??0,0,1):0;
+        ?clamp((sourceGear?.penetrationPp??0)+sync(source,'penetration_pct'),0,1):0;
       const effectiveWard=clamp(targetGear.wardPp*(1+sync(target,'ward_strength_pct'))*(1+privateDefense),0,1);
       raw*=1-effectiveWard*(1-wardPenetration);
     }
@@ -948,7 +947,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     const raw=nominalSpeed(actor);
     // Preserve historical arithmetic and existing source log order exactly.
     const multiplier=raw===undefined?1+gemHaste+setHaste+privateHaste+status:
-      1+actor.definition.stats.haste+temporarySpeedProjectionQA(raw,gemHaste-actor.definition.stats.haste+setHaste+privateHaste+status).hasteDelta;
+      1+actor.definition.stats.haste+temporarySpeedProjectionQA(raw,gemHaste-actor.definition.stats.haste+setHaste+privateHaste+status+sync(actor,'speed_pct')).hasteDelta;
     return Math.max(.25,multiplier)*(1+sync(actor,'haste_pct'));
   };
   for(let now=0; now<=maxMs; now+=tick){

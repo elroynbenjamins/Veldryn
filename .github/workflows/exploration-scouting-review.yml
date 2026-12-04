@@ -7,6 +7,14 @@ on:
       - 'backend/src/server/progression/v2/combat-launch-balance.ts'
       - 'apps/mobile/src/core/exploration-scouting-tutorial-review.ts'
       - 'apps/mobile/tests/exploration-scouting-tutorial-review.ts'
+      - 'apps/mobile/src/core/scouting-story-recovery-loader-review.ts'
+      - 'apps/mobile/src/online/use-scouting-story-recovery-review.ts'
+      - 'apps/mobile/tests/scouting-story-recovery-loader-review.ts'
+      - 'apps/mobile/src/core/starter-handoff-preferences-review.ts'
+      - 'apps/mobile/src/storage/starter-handoff-preferences-review.ts'
+      - 'apps/mobile/src/storage/use-starter-handoff-preference-review.ts'
+      - 'apps/mobile/src/components/StarterCompanionTutorialHostReview.tsx'
+      - 'apps/mobile/tests/starter-handoff-preferences-review.ts'
       - 'apps/mobile/src/core/exploration-scouting-missions-review.ts'
       - 'apps/mobile/tests/exploration-scouting-missions-review.ts'
       - 'apps/mobile/src/core/exploration-scouting-cutover-review.ts'
@@ -45,9 +53,30 @@ on:
       - 'tools/verify-exploration-scouting-2-release-gate.mjs'
       - 'apps/mobile/src/components/CombatCompanionPanel.tsx'
       - 'apps/mobile/src/online/scouting-client.ts'
+      - 'apps/mobile/src/core/scouting-action-queue-review.ts'
+      - 'apps/mobile/src/components/ScoutingActionsReview.tsx'
+      - 'apps/mobile/src/i18n/scouting-actions-review.ts'
+      - 'apps/mobile/tests/scouting-action-queue-review.ts'
+      - 'apps/mobile/tests/scouting-resolution-review.ts'
+      - 'apps/mobile/src/components/ScoutingCampActionsReview.tsx'
+      - 'apps/mobile/src/i18n/scouting-missions-review.ts'
+      - 'backend/online/scouting-sql-store-review.ts'
+      - 'backend/online/scouting-runtime-review.ts'
+      - 'apps/mobile/src/core/scouting-food-identity-review.ts'
+      - 'backend/src/server/achievements/supabase-achievement-repository.ts'
+      - 'backend/online/scouting-sql-repository-review.ts'
+      - 'backend/online/scouting-game-save-codec-review.ts'
+      - 'apps/mobile/src/screens/CompanionsScreen.tsx'
+      - 'backend/online/scouting-settlement-transaction-review.ts'
+      - 'backend/online/scouting-cutover-preflight-review.ts'
+      - 'apps/mobile/tests/exploration-account-settlement-review.ts'
       - 'apps/mobile/src/core/exploration-scouting-online-review.ts'
       - 'apps/mobile/src/components/ExplorationScoutingOnlineReview.tsx'
       - 'apps/mobile/src/screens/SkillsScreen.tsx'
+      - 'apps/mobile/src/screens/WorldScreen.tsx'
+      - 'apps/mobile/src/components/FirstSessionTutorialPopup.tsx'
+      - 'apps/mobile/src/core/starter-companion-handoff-review.ts'
+      - 'apps/mobile/App.tsx'
       - 'apps/mobile/tests/exploration-scouting-online-review.ts'
       - 'backend/src/server/exploration/scouting-http-application.ts'
       - 'apps/mobile/tests/exploration-scouting-review.ts'
@@ -82,6 +111,8 @@ jobs:
       - run: node ../../tools/verify-exploration-scouting-2-release-gate.mjs
       - run: node .core-build/apps/mobile/tests/exploration-scouting-review.js
       - run: node .core-build/apps/mobile/tests/exploration-scouting-tutorial-review.js
+      - run: node .core-build/apps/mobile/tests/scouting-story-recovery-loader-review.js
+      - run: node .core-build/apps/mobile/tests/starter-handoff-preferences-review.js
 
       - run: node .core-build/apps/mobile/tests/exploration-scouting-missions-review.js
 
@@ -106,3 +137,5 @@ jobs:
       - run: node .core-build/apps/mobile/tests/exploration-scouting-cutover-localization-achievements-review.js
 
       - run: node .core-build/apps/mobile/tests/exploration-scouting-online-review.js
+      - run: node .core-build/apps/mobile/tests/scouting-action-queue-review.js
+      - run: node .core-build/apps/mobile/tests/scouting-resolution-review.js

@@ -3,6 +3,12 @@ on:
   pull_request:
     paths:
       - 'tools/exploration-scouting-postgres-review*'
+      - 'tools/scouting-starter-settlement-candidate*'
+      - 'tools/scouting-full-settlement-*'
+      - 'tools/scouting-achievement-settlement-review.sql'
+      - 'apps/mobile/src/core/scouting-food-identity-review.ts'
+      - 'backend/online/scouting-*review.ts'
+      - 'backend/supabase/migrations/20261124123857_exploration_scouting_2_hidden_foundation_v1.sql'
       - '.github/workflows/exploration-scouting-postgres-review.yml'
   workflow_dispatch:
 permissions:
@@ -36,3 +42,12 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - run: psql -X -v ON_ERROR_STOP=1 -f tools/exploration-scouting-postgres-review.sql
       - run: node tools/exploration-scouting-postgres-review.mjs
+      - run: psql -X -v ON_ERROR_STOP=1 -f tools/scouting-starter-settlement-candidate-test.sql
+      - run: psql -X -v ON_ERROR_STOP=1 -f tools/scouting-full-settlement-postgres-fixture.sql
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile exec tsc -p tsconfig.exploration-scouting-review.json --outDir .core-build
+      - run: node tools/scouting-full-settlement-postgres-review.mjs

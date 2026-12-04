@@ -1,3 +1,4 @@
+import {applySettledIronwoodStoryReview} from './scouting-ironwood-story-review';
 import {executeUltraLuxeFullSetCommand,FullSetCommandError} from './ultra-luxe-full-set-command';
 import {ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_REQUEST_PREFIX,canonicalUltraLuxeCollection} from '../../apps/mobile/src/core/ultra-luxe-full-set-command';
 import {reconcileAccountProfileIcon} from '../../apps/mobile/src/core/profile-icons';
@@ -25,6 +26,14 @@ export interface GameplayServices{
  /** Only enable after the verified grant-aware RPC migration is installed. Server configuration, not client input. */
  ultraLuxeGrantAuthority?:boolean;
  ultraLuxeFullSetAuthority?:boolean;
+ /** Coordinated 2.0 server release policy. Never derive from client payload, save, or QA status. */
+ earlyStarterChoiceAuthority?:boolean;
+ /** Default-off until the receipt query, shared custody and coordinated release are verified. */
+ scoutingIronwoodStoryAuthority?:boolean;
+ /** Default-off until the shared save-row custody candidate passes integrated validation. */
+ scoutingCustodyAuthority?:boolean;
+ /** Trusted coordinated cutover; default preserves legacy dispatch. */
+ scoutingLegacyDispatchClosed?:boolean;
  /** Optional trusted, authenticated account and source-release loader. Absent = hard off.
   * Never wire this to client data or a schedule-only calendar. */
  remembranceAuthority?:(accountId:string)=>Promise<Pick<TrustedRemembranceContext,'accountCreatedAtMs'|'releasedSourceEventIds'>&{festivalReleased?:boolean}>;
@@ -132,7 +141,11 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   const trustedState=request.method==='POST'
     ?snapshotEarnedLegacySeasonalClaims(storedState,loaded.serverNow)
     :storedState;
-  const state=reconcileAccountProfileIcon(restoreCumulativeMonsterUnlocks(ensurePersonalSeasonalState(trustedState)));
+  let state=reconcileAccountProfileIcon(restoreCumulativeMonsterUnlocks(ensurePersonalSeasonalState(trustedState)));
+  if(services.scoutingIronwoodStoryAuthority===true&&!adminQa&&loaded.state&&state.character&&loaded.characterId===state.character.id){
+   const evidence=await services.rpc<unknown>('scouting_ironwood_story_evidence_review_v1',{p_account_id:accountId,p_character_id:state.character.id});
+   state=applySettledIronwoodStoryReview(state,accountId,evidence);
+  }
   state.account.longTermAccountScopeId=accountId;
   state.account.guildMember=loaded.guildMember;
   // Retain an already-ended event's server-issued timestamps for one-time
@@ -165,6 +178,27 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    if(committed){if(committed.requestHash===requestHash){await recordOutcome('replayed');return json(committed.response);}await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}
    await recordOutcome('conflict');return json({error:'stale_state',state,version:loaded.version,serverNow:loaded.serverNow,accountId},409);
   }
+  if(services.scoutingLegacyDispatchClosed===true&&(command.type==='companion_assignment_start'||command.type==='explore'||(command.type==='queue_add'&&command.args?.kind==='exploration'))){
+   // Old reports retain their original claim handler. Existing foreground and
+   // queued Exploration must be drained before this policy is enabled.
+   throw new GameplayError('legacy_exploration_dispatch_closed');
+  }
+  if(services.scoutingCustodyAuthority===true&&command.type.startsWith('companion_')){
+   const reserved=await services.rpc<unknown>('scouting_reserved_ids_review_v1',{p_account_id:accountId});
+   if(!Array.isArray(reserved)||reserved.some(id=>typeof id!=='string'))throw new GameplayError('scouting_custody_unavailable',503);
+   if(reserved.length){
+    // Transient Trial fights may start and finish without leaving an active run
+    // in the saved state. Fence them before simulation as well as at commit.
+    // The dispatch transaction advances the save revision to defeat stale CAS.
+    const safe=['companion_unequip','companion_assignment_claim','companion_trial_abandon','companion_essence'];
+    const args=command.args??{};
+    if(!safe.includes(command.type)){
+     const selected=[...(typeof args.id==='string'?[args.id]:[]),...(Array.isArray(args.ids)?args.ids:[])];
+     const implicitTeam=command.type==='companion_trial_fight'||command.type==='companion_trial_floor'||command.type==='companion_training'||command.type==='companion_special';
+     if(implicitTeam||selected.length===0||selected.some(id=>reserved.includes(id)))throw new GameplayError('scouting_companion_reserved');
+    }
+   }
+  }
   if(command.type==='roster_delete'){
    const characterId=(command.args as {id:string}).id;
    const guard=await services.rpc<{blocked:boolean;reason?:string}>('character_delete_coop_guard_server_v1',{p_account_id:accountId,p_character_id:characterId});
@@ -183,7 +217,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     const next=redeemRemembranceReward(state,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
     result={state:migrateRetiredCompanionSupplies(next),activity:next.activity,contributions:[]};
    }catch(e){throw new GameplayError(e instanceof Error?e.message:'remembrance_rejected');}
-  }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
+  }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
   // Translate verified actions using the same current content as the simulation, never client weights.
   const contributions=(adminQa?[]:result.contributions).map(event=>{
    let metric='',units=event.units;

@@ -30,10 +30,13 @@ const templates=source.templates.map(t=>{
   assert(!seen.has(stat),'Multiple innates collapse to same stat: '+t.template.id+':'+stat);
   seen.add(stat);
   if(stat===a.stat)return a;
-  // Preserve unit, magnitude and unresolved slot blockers. Never silently
-  // approve a previously blocked innate or add the two old channels.
-  converted.push({itemId:t.template.id,from:a.stat,to:stat,value:a.value,blockers:a.blockers,...(evadeBoot?{balanceReview:'Speed also increases cadence; evasion contribution is now 0.5 pp'}:{})});
-  return {...a,stat,simplifiedFrom:a.stat,...(evadeBoot?{simplifiedBalanceReview:true}:{})};
+  // Resolve only the old split-channel slot blocker for these exact
+  // reauthored items whose new representative explicitly allows the slot.
+  // Never clear other blockers or add the old channels together.
+  const allowedSlots=stat==='speed_pp'?['gloves','boots','cape','ring','weapon']:['weapon','gloves','amulet','ring'];
+  const blockers=a.blockers.filter(b=>b!=='authored_innate_slot_policy_required'||!allowedSlots.includes(t.template.slot));
+  converted.push({itemId:t.template.id,from:a.stat,to:stat,value:a.value,originalBlockers:a.blockers,blockers,...(evadeBoot?{balanceReview:'Speed also increases cadence; evasion contribution is now 0.5 pp'}:{})});
+  return {...a,stat,blockers,simplifiedFrom:a.stat,...(evadeBoot?{simplifiedBalanceReview:true}:{})};
  });
  const next={...body,innate,previousTemplateDigest:oldDigest};
  return {...next,templateDigest:digest(next)};

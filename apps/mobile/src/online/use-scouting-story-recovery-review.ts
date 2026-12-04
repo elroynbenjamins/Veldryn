@@ -11,7 +11,7 @@ export function useScoutingStoryRecoveryReview(input:{enabled:boolean;accountId:
  // being accepted by a later view of A. No previous snapshot is rendered.
  const [entry,setEntry]=useState<{owner:object;load:ScoutRecoveryLoad}>();
  const owner=useMemo(()=>({scope,enabled}),[scope,enabled]);
- const loader=useMemo(()=>createScoutRecoveryLoader(scoutingClient.snapshot,load=>setEntry({owner,load})),[owner]);
+ const loader=useMemo(()=>createScoutRecoveryLoader(characterId=>scoutingClient.snapshot(characterId,owner.scope.accountId),load=>setEntry({owner,load})),[owner]);
  useEffect(()=>{
   if(enabled)void loader.refresh(scope);
   return ()=>loader.invalidate();

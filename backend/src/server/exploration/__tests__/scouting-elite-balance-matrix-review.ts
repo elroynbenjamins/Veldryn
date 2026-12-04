@@ -65,7 +65,9 @@ for(const e of SCOUTING_ELITES){
   assert(unlocked.length>=2);
   const player=compileServerSkillBuildV2(true,{actor,verified:{classId,level,ownedInstanceIds:new Set<string>()},selected:{specializationId:spec.id,equipment:{},activeSkills:unlocked.map(s=>({skillId:s.id,variantId:s.defaultVariantId})),talentRanks:{},signaturePassiveIds:[],capstoneId:level>=50?spec.capstoneId:null},ownedItemsById:{},setsById:{}});
   for(const seedIndex of seedIndices){
-   const seed='scout-balance-v1:'+e.id+':'+classId+':'+spec.id+':'+seedIndex;
+   // Every specialization faces the same three seeds/kit configurations.
+   // Action-specific RNG can still diverge as the combat paths diverge.
+   const seed='scout-balance-v1:'+e.id+':'+seedIndex;
    const serverSeed='qa-private-kit:'+seed;
    const normalKit=prepareSoloEnemyKitsV2([base],{ruleset:ENEMY_V2_RULESET,serverSeed,encounterId:'qa_normal_'+e.id+'_'+seedIndex,region,equipmentTier:tier,eliteEnemyIds:[]});
    const evidence=[{accountId:'qa_account',characterId:'qa_discovery',eliteId:e.id,routeId:e.routeId,completionId:'qa_survey_'+e.id,settled:true,discovered:true,kind:'survey' as const,explorationLevelAtDispatch:e.explorationLevel,companionCount:1}];
@@ -80,9 +82,20 @@ for(const e of SCOUTING_ELITES){
 }
 assert.equal(rows.length,324);
 assert.equal(new Set(rows.map(r=>[r.eliteId,r.classId,r.specId,r.seedIndex].join('|'))).size,324);
+function summarize(group:readonly Row[]){
+ const wins=group.filter(r=>r.elite.victory),normalWins=group.filter(r=>r.normal.victory);
+ const median=(values:number[])=>{if(!values.length)return null;const xs=values.sort((a,b)=>a-b),mid=Math.floor(xs.length/2);return xs.length%2?xs[mid]:round((xs[mid-1]+xs[mid])/2);};
+ return {matched:group.length,normalWins:normalWins.length,eliteWins:wins.length,
+  eliteDefeats:group.filter(r=>r.elite.reason==='wipe').length,eliteTimeouts:group.filter(r=>r.elite.reason==='timeout').length,
+  bothWin:group.filter(r=>r.normal.victory&&r.elite.victory).length,normalOnly:group.filter(r=>r.normal.victory&&!r.elite.victory).length,eliteOnly:group.filter(r=>!r.normal.victory&&r.elite.victory).length,neitherWins:group.filter(r=>!r.normal.victory&&!r.elite.victory).length,
+  medianNormalWinMs:median(normalWins.map(r=>r.normal.durationMs)),medianEliteWinMs:median(wins.map(r=>r.elite.durationMs)),
+  medianEliteVictoryHpPct:median(wins.map(r=>r.elite.heroHpPct)),signatureCasts:group.reduce((n,r)=>n+r.elite.signatureCasts,0)};
+}
 const summaries=SCOUTING_ELITES.map(e=>{
  const matched=rows.filter(r=>r.eliteId===e.id);
  assert.equal(matched.length,54);
- return {eliteId:e.id,name:e.name,level:e.combatLevel,matched:matched.length,normalWins:matched.filter(r=>r.normal.victory).length,eliteWins:matched.filter(r=>r.elite.victory).length,eliteTimeouts:matched.filter(r=>r.elite.reason==='timeout').length,signatureCasts:matched.reduce((n,r)=>n+r.elite.signatureCasts,0),roles:['tank','damage','support'].map(role=>{const group=matched.filter(r=>r.role===role);return {role,matched:group.length,normalWins:group.filter(r=>r.normal.victory).length,eliteWins:group.filter(r=>r.elite.victory).length};})};
+ const bySpec=SPECIALIZATIONS_V2.map(s=>({classId:s.classId,specId:s.id,...summarize(matched.filter(r=>r.specId===s.id))}));
+ assert(bySpec.every(s=>s.matched===3&&s.bothWin+s.normalOnly+s.eliteOnly+s.neitherWins===3));
+ return {eliteId:e.id,name:e.name,level:e.combatLevel,...summarize(matched),roles:['tank','damage','support'].map(role=>({role,...summarize(matched.filter(r=>r.role===role))})),specializations:bySpec};
 });
 console.log(JSON.stringify({version:'scouting-elite-sensitivity-v1',releaseEnabled:false,syntheticGear:true,syntheticEnemyBase:true,potions:0,talentAllocation:false,matchedPairs:rows.length,combatRuns:rows.length*2+108,summaries,rows},null,2));

@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {createRequire} from 'node:module';
+import {createInterface} from 'node:readline';
+const require=createRequire(import.meta.url);
+if(process.env.PGDATABASE!=='scouting_review_ci'||process.env.PGHOST!=='127.0.0.1')throw Error('disposable database only');
+const {createScoutingSqlRepositoryReview}=require('../apps/mobile/.core-build/backend/online/scouting-sql-repository-review.js');
+const {newGame,createCharacter}=require('../apps/mobile/.core-build/apps/mobile/src/core/game.js');
+const {totalXpAtLevel}=require('../apps/mobile/.core-build/apps/mobile/src/core/progression.js');
+const {defaultCompanionSanctuary}=require('../apps/mobile/.core-build/apps/mobile/src/core/combat-companions.js');
+// Test-only pinned psql transport; no package dependency or hosted credentials.
+// All parameters are fixed synthetic fixture values or trusted engine outputs.
+const literal=v=>{
+ if(v===null)return 'NULL';
+ if(typeof v==='number'&&Number.isSafeInteger(v))return String(v);
+ if(typeof v==='string')return "E'"+v.replaceAll('\\','\\\\').replaceAll("'","''")+"'";
+ if(Array.isArray(v)&&v.every(x=>typeof x==='string'))return 'ARRAY['+v.map(literal).join(',')+']::text[]';
+ throw Error('unsupported fixture SQL parameter');
+};
+function connection(){
+ const proc=spawn('psql',['-X','-qAt','-v','ON_ERROR_STOP=1'],{stdio:['pipe','pipe','pipe']});
+ let pending,serial=0,stderr='';
+ proc.stderr.on('data',d=>{stderr+=d.toString()});
+ const lines=createInterface({input:proc.stdout});
+ lines.on('line',line=>{
+  if(!pending)return;
+  if(line===pending.marker){const p=pending;pending=undefined;p.resolve(p.lines.join('\n'));}else pending.lines.push(line);
+ });
+ const stopped=new Promise(resolve=>proc.once('close',code=>{if(pending){pending.reject(Error(stderr||'psql exited '+code));pending=undefined;}resolve(code)}));
+ proc.on('error',error=>{if(pending){pending.reject(error);pending=undefined;}});
+ const send=sql=>new Promise((resolve,reject)=>{
+  if(pending||proc.exitCode!==null)return reject(Error('connection unavailable'));
+  const marker='SCOUT_QA_END_'+(++serial);
+  pending={marker,lines:[],resolve,reject};
+  proc.stdin.write(sql+'\n\\echo '+marker+'\n');
+ });
+ return {send,async close(){if(proc.exitCode===null)proc.stdin.end('\\q\n');await stopped;}};
+}
+let failSave=false;
+const db={async transaction(fn){
+ const con=connection();
+ try{
+  await con.send('BEGIN;');
+  const sql={async query(statement,params=[]){
+   if(failSave&&statement.startsWith('update public.online_game_states set state='))throw Error('injected_save_failure');
+   const expanded=statement.replace(/\$(\d+)/g,(_,n)=>{const index=Number(n)-1;if(index<0||index>=params.length)throw Error('missing SQL parameter');return literal(params[index]);});
+   const data=await con.send("WITH q AS ("+expanded+") SELECT coalesce(json_agg(q),'[]'::json) FROM q;");
+   return {rows:JSON.parse(data)};
+  }};
+  const result=await fn(sql);await con.send('COMMIT;');return result;
+ }catch(error){try{await con.send('ROLLBACK;')}catch{/* failed connection already rolled back */}throw error;}
+ finally{await con.close();}
+}};
+const A='00000000-0000-4000-8000-000000000101',C='00000000-0000-4000-8000-000000000102';
+const read=async(sql,params=[])=>db.transaction(tx=>tx.query(sql,params).then(r=>r.rows));
+const state=createCharacter(newGame(Date.now()),'IRONWARDEN','Scouting QA');
+state.character.id=C;state.character.gold=1000;delete state.character.equippedCombatCompanionId;
+state.account.longTermAccountScopeId=A;
+state.account.unlockedCombatCompanionIds=['UNIT_001'];
+state.account.combatCompanionProgress={UNIT_001:{companionId:'UNIT_001',level:10,xp:0,ascensionTier:0,bondLevel:1,bondXp:0,bondTraitUnlocked:false}};
+state.account.companionSanctuary={...defaultCompanionSanctuary(),expeditionPensLevel:2};
+state.skills=state.skills.map(s=>s.skillId==='exploration'?{...s,level:20,xp:totalXpAtLevel(20)}:s);
+state.exploredRouteIds=['SCOUT_GREENFIELDS'];
+state.inventory.stacks=[{itemId:'TRAVEL_RATION',quantity:10}];
+state.bank.stacks=[{itemId:'TRAVEL_RATION',quantity:90}];
+await db.transaction(async sql=>{
+ await sql.query('insert into auth.users(id) values($1) returning id',[A]);
+ await sql.query('insert into public.characters(id,account_id,gold) values($1,$2,1000) returning id',[C,A]);
+ await sql.query('insert into public.character_wallets(character_id,gold) values($1,1000) returning character_id',[C]);
+ await sql.query('insert into public.online_game_states(account_id,character_id,state) values($1,$2,$3::jsonb) returning account_id',[A,C,JSON.stringify(state)]);
+});
+const repo=createScoutingSqlRepositoryReview(db,true);
+const closed=createScoutingSqlRepositoryReview(db);
+assert.throws(()=>closed.snapshot(A,C),/UNAVAILABLE/);
+await repo.migrateAccount({accountId:A,nowMs:0});
+assert.equal((await repo.snapshot(A,C)).account.level,20);
+const camp={accountId:A,characterId:C,requestId:'camp_real_001',nowMs:0,command:{kind:'camp',missionId:'MISSION_SCOUT_2H',companionIds:['UNIT_001'],earnExplorationXp:true,food:[{itemId:'TRAVEL_RATION',quantity:34}]}};
+const saved=async()=>{const [r]=await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]);const [w]=await read('select gold::text as gold from public.character_wallets where character_id=$1',[C]);return {...r,wallet:Number(w.gold)}};
+const initial=await saved();
+failSave=true;
+try{await assert.rejects(repo.dispatch(camp),/injected_save_failure/);}finally{failSave=false;}
+assert.deepEqual(await saved(),initial);
+assert.equal((await read('select assignment_id from public.scouting_assignments_v1 where account_id=$1',[A])).length,0);
+assert.equal((await read('select account_id from scouting_qa.full_history_v1 where account_id=$1',[A])).length,0);
+const started=await Promise.all([repo.dispatch(camp),repo.dispatch(camp)]);
+assert.equal(started.filter(r=>!r.idempotentReplay).length,1);
+assert.deepEqual(started[0].assignment,started[1].assignment);
+const debited=await saved();
+assert.equal(debited.wallet,700);
+assert.equal(debited.state.character.gold,700);
+assert.equal(debited.state.inventory.stacks.filter(x=>x.itemId==='TRAVEL_RATION').reduce((n,x)=>n+x.quantity,0),0);
+assert.equal(debited.state.bank.stacks.find(x=>x.itemId==='TRAVEL_RATION').quantity,66);
+assert.equal(Number(debited.revision),Number(initial.revision)+1);
+await assert.rejects(read("update public.online_game_states set state=jsonb_set(state,'{character,equippedCombatCompanionId}','\"UNIT_001\"') where account_id=$1 returning revision",[A]),/SCOUTING_COMPANION_RESERVED/);
+await assert.rejects(repo.claim({accountId:A,characterId:C,assignmentId:camp.requestId,requestId:'claim_real_001',nowMs:0}),/not_ready/);
+// Advance ONLY this disposable fixture's persisted receipt timestamps,
+// preserving its frozen duration/reward; do not inject client time.
+await db.transaction(async sql=>{
+ const [{payload}]=(await sql.query('select payload from scouting_qa.full_history_v1 where account_id=$1 for update',[A])).rows;
+ const r=payload.ledger.camps[0],duration=r.endsAt-r.startedAt;r.endsAt=Date.now()-1000;r.startedAt=r.endsAt-duration;
+ await sql.query('update scouting_qa.full_history_v1 set payload=$2::jsonb where account_id=$1 returning account_id',[A,JSON.stringify(payload)]);
+ await sql.query('update public.scouting_assignments_v1 set started_at=$3,ends_at=$4 where account_id=$1 and assignment_id=$2 returning assignment_id',[A,camp.requestId,new Date(r.startedAt).toISOString(),new Date(r.endsAt).toISOString()]);
+});
+assert.equal((await repo.snapshot(A,C)).assignments[0].status,'completed');
+const claim={accountId:A,characterId:C,assignmentId:camp.requestId,requestId:'claim_real_001',nowMs:0};
+const paid=await Promise.all([repo.claim(claim),repo.claim(claim)]);
+assert.equal(paid.filter(r=>!r.idempotentReplay).length,1);
+assert.deepEqual(paid[0].reward,paid[1].reward);
+const after=await saved(),reward=paid[0].reward.companionReward;
+assert.equal(after.wallet,700+reward.gold);
+assert.equal(after.state.character.gold,after.wallet);
+assert.equal(Number(after.revision),Number(debited.revision)+1);
+assert.equal((await read('select assignment_id from public.scouting_claims_v1 where account_id=$1',[A])).length,1);
+assert.equal((await repo.resolve({accountId:A,characterId:C,command:{operation:'claim',requestId:claim.requestId,assignmentId:camp.requestId}})).outcome,'committed');
+const route={accountId:A,characterId:C,requestId:'survey_real_001',nowMs:0,command:{kind:'survey',routeId:'scout2:SCOUT_GREENFIELDS',companionIds:['UNIT_001'],trainingMinutes:5}};
+assert.equal((await repo.resolve({accountId:A,characterId:C,command:{operation:'dispatch',requestId:route.requestId,command:route.command}})).outcome,'cancelled');
+await assert.rejects(repo.dispatch(route),/scouting_request_cancelled/);
+console.log('PASS real disposable PostgreSQL candidate: full camp, canonical wallet and provisions, cross-connection replay, rollback, custody and cancellation');

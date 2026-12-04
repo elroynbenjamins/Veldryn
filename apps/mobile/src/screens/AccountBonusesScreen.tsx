@@ -3,6 +3,7 @@ import {useMemo} from 'react';
 import {ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import {accountBonusOverview} from '../core/account-bonuses';
+import {frostfallRedeemFactor} from '../core/winter-hearth-bonus-windows';
 import {Panel} from '../components/Panel';
 import {radii,spacing,typography,equipmentTheme,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -13,18 +14,25 @@ function duration(seconds:number){
 }
 function pct(value:number){return value.toFixed(value>=10?0:2)+'%'}
 
-export function AccountBonusesScreen({state}:{state:GameState}){
+export function AccountBonusesScreen({state,nowMs=Date.now()}:{state:GameState;nowMs?:number}){
  const language=state.settings.language;
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
 
   const C=useGameTheme(),equipmentColors=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
  const overview=accountBonusOverview(state);
  const permanentSources=overview.sources.filter(row=>row.scope!=='temporary');
+ const frostfall=state.frostfallRedeemWindow;
+ const frostfallRemaining=frostfall&&frostfallRedeemFactor(frostfall,nowMs)>1?Math.max(0,(Date.parse(frostfall.endsAt)-nowMs)/1000):0;
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <Text style={s.kicker}>{a("ACCOUNT & CHARACTER")}</Text>
   <Text accessibilityRole="header" style={s.heading}>{a("Bonuses")}</Text>
   <Text style={s.copy}>{a("A single view of modifiers that are actually active in gameplay right now. Collection ownership is account-wide; selected Faith and permanent boost sources follow the active character.")}</Text>
 
+  {frostfallRemaining>0?<Panel>
+   <View style={s.headRow}><View style={s.flex}><Text style={s.section}>{a("TEMPORARY BOOST")} · {a("ACCOUNT")}</Text><Text style={s.title}>Frostfall 2026</Text></View><Text style={s.temporary}>+10%</Text></View>
+   <Text style={s.name}>{a("Skill XP")} · {a("Gathering speed")}</Text>
+   <Text style={s.copy}>{a("Expires in {time}",{time:accountDuration(language,frostfallRemaining)})}</Text>
+  </Panel>:null}
   {overview.temporary?<Panel>
    <View style={s.headRow}><View style={s.flex}><Text style={s.section}>{a("TEMPORARY BOOST")}</Text><Text style={s.title}>{a(overview.temporary.label)}</Text></View><Text style={s.temporary}>+{pct(overview.temporary.percent)}</Text></View>
    <Text style={s.copy}>{a('{time} qualifying activity time remaining. The timer only consumes time from eligible activities.',{time:accountDuration(language,overview.temporary.remainingSeconds)})}</Text>

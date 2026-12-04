@@ -30,7 +30,10 @@
     "src/components/FirstSessionTutorialPopup.tsx",
     "tests/scouting-action-queue-review.ts",
     "src/screens/CompanionsScreen.tsx",
-    "src/components/ScoutingActionsReview.tsx"
+    "src/components/ScoutingActionsReview.tsx",
+    "tests/scouting-resolution-review.ts",
+    "src/components/ScoutingCampActionsReview.tsx",
+    "../../backend/online/scouting-sql-repository-review.ts"
   ],
   "exclude": []
 }

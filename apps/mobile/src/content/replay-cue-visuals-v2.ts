@@ -49,7 +49,7 @@ export function replayCueVisualV2(cue:ReplayCueV2,classId?:ClassId){
 export interface ReplayActorAnchorV2{readonly id:string;readonly x:number;readonly y:number}
 export function replayVisualAnchorV2(visual:{actorId:string;targetId?:string;shape:SkillEffectShapeV2},anchors:readonly ReplayActorAnchorV2[]){
  if(!visual.targetId||anchors.length>32||new Set(anchors.map(a=>a.id)).size!==anchors.length||
-  anchors.some(a=>!a.id||!Number.isFinite(a.x)||!Number.isFinite(a.y)||a.x<.1||a.x>.9||a.y<.15||a.y>.85))return undefined;
+  anchors.some(a=>!a.id||!Number.isFinite(a.x)||!Number.isFinite(a.y)||a.x<.1||a.x>.9||a.y<.1||a.y>.9))return undefined;
  const target=anchors.find(a=>a.id===visual.targetId),source=anchors.find(a=>a.id===visual.actorId);
  if(!target||!source)return undefined;
  const travel=['arrow','volley','bolt','chain'].includes(visual.shape)&&source.id!==target.id;

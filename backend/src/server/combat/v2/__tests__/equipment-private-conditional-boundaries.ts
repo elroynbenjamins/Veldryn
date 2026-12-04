@@ -1,3 +1,4 @@
+import {SIMPLIFIED_STAT_TAG_V2,temporarySpeedProjectionQA} from '../simplified-speed-policy';
 /** The exact same boundary suite runs against simple isolated fixtures and real
  * original Forge compiled actors. Neither confers ownership of candidate sets.
  */
@@ -5,6 +6,37 @@ import {strict as assert} from 'node:assert';
 import type {CombatInput,CombatantDefinition} from '../../types';
 import {issueEq2PrivateHitQaV22,authorizeEq2PrivateHitQaV22,type Eq2PrivateHitIdV22} from '../equipment-private-hit-qa-v22';
 export function runPrivateConditionalBoundaries(ravager:CombatantDefinition,ironwarden:CombatantDefinition,boss:CombatantDefinition){
+ // Source-specific Nightglass candidate: actual private event boundaries,
+ // not equipment membership or full combat authorization.
+ {
+ const actor:CombatantDefinition={...ravager,id:'QA_EQ2_HEXWEAVER_NIGHTGLASS',classId:'HEXWEAVER',role:'damage',tags:[...(ravager.tags??[]),SIMPLIFIED_STAT_TAG_V2]};
+ const input:CombatInput={seed:'QA_NIGHTGLASS_SPEED',players:[actor],enemies:[boss]};
+ const night='eq2_t5_nightglass:4' as const, rune='eq2_combo_t5_runeforge_link:2' as const;
+ const runtime=(ids:readonly Eq2PrivateHitIdV22[])=>authorizeEq2PrivateHitQaV22(input,issueEq2PrivateHitQaV22(input,actor.id,ids,()=>true))!;
+ const r=runtime([night]);
+ const event={now:1000,actorId:actor.id,targetId:boss.id,abilityId:'AUTHORED_SPELL',originalClassAbility:true,direct:true,physical:false,nontrue:true,sourceAlive:true,targetAlive:true,targetHp:500,targetMaxHp:1000,shield:0,raw:100};
+ const fire=(e:typeof event,loss=100)=>{r.beforeDirectHit(e);return r.afterDirectHit(e,loss);};
+ for(const change of [{physical:true},{direct:false},{nontrue:false},{originalClassAbility:false},{abilityId:'BASIC'},{abilityId:'GEM_X'},{shield:100}]){
+  assert.deepEqual(fire({...event,...change}),[]);
+ }
+ assert.deepEqual(fire({...event},0),[]);
+ assert.deepEqual(fire(event),[night]);
+ assert.deepEqual(r.afterDirectHit(event,100),[]);
+ assert.equal(r.timedStat(actor.id,1000,'haste').pct,0);
+ assert.equal(r.timedStat(actor.id,1001,'haste').pct,4);
+ assert.equal(r.timedStat(actor.id,6999,'haste').pct,4);
+ assert.equal(r.timedStat(actor.id,7000,'haste').pct,0);
+ assert.deepEqual(fire({...event,now:18999}),[]);
+ assert.deepEqual(fire({...event,now:19000}),[night]);
+ const mixed=runtime([night,rune]);const both={...event};
+ mixed.beforeDirectHit(both);assert.deepEqual(mixed.afterDirectHit(both,100),[night,rune]);
+ assert.equal(mixed.timedStat(actor.id,1001,'haste').pct,4);
+ assert.deepEqual(temporarySpeedProjectionQA(.18,.04),{hasteDelta:.04,evasionPpDelta:.01});
+ const historical={...input,players:[{...actor,tags:[]}]};
+ assert.throws(()=>issueEq2PrivateHitQaV22(historical,actor.id,[night],()=>true),/nightglass_simplified_scope/);
+ console.log('PASS: Nightglass spell-only trigger, expiry, cooldown, strongest timed set bonus and simplified policy scope');
+ }
+
 // V22 isolated event boundary tests (not reported as full combat runs).
 {
  const compiled={actor:ravager};

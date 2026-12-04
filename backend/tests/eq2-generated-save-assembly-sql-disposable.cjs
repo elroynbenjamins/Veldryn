@@ -301,7 +301,56 @@ async function main(){
    const wired=await projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,baseline,policy,{audit,ceilings});
    assert.deepEqual(wired.effects,projection.effects);
    assert.deepEqual(await read(),beforeProjection);
-   report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,staticThresholdGainLossCases:14,releaseEnabled:false};
+   const {projectSaveCharacterStatsQA}=require(build+'equipment/equipment-crafting-v2-core-stat-projection-save-sql.js');
+   const {SPECIALIZATIONS_V2,SKILL_IDENTITIES_V2,CLASS_NAMES_V2}=require(build+'combat/v2/skill-catalog.js');
+   const {launchPlayer}=require(build+'combat/content/launch-combat.js');
+   const spec=SPECIALIZATIONS_V2.find(s=>s.classId===cls),skills=SKILL_IDENTITIES_V2.filter(s=>s.classId===cls).slice(0,2);
+   const saved=structuredClone(ready);
+   saved.character.equipmentV2SkillBuildQA={specializationId:spec.id,activeSkills:skills.map(s=>({skillId:s.id,variantId:s.variants[0].id})),talentRanks:{},signaturePassiveIds:[],capstoneId:null};
+   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(saved)]);
+   const fixtureActor=launchPlayer(CLASS_NAMES_V2[cls],60);
+   const classPolicy={version:'synthetic-class-profile-qa',profiles:{[cls]:{classId:cls,minLevel:1,maxLevel:60,statsAtLevel:()=>({...baseline.actor.stats}),basicAttackMs:2400,basicAttackCoeff:1,abilities:fixtureActor.abilities}}};
+   const snapshot=await read();
+   const profile=await projectSaveCharacterStatsQA(db,catalogue,p,key,{classPolicy},policy,{audit,ceilings});
+   assert.equal(profile.status,'partial_projection');assert.equal(profile.characterId,p.characterId);assert.equal(profile.revision,revision);
+   assert.equal(Object.keys(profile.values).length,10);assert.equal(profile.combatPower,null);
+   assert.deepEqual(await read(),snapshot);
+   // Disposable-only custody arrangement; no production equip operation.
+   const worn=structuredClone(saved),slot=authored.template.slot;
+   worn.inventory.stacks=worn.inventory.stacks.filter(x=>x.instanceId!==choice.instanceId);
+   worn.character.equipment[slot]=choice.itemId;
+   worn.character.equipmentInstanceIds[slot]=choice.instanceId;
+   await q("update eq2_save_qa.equipment_copies set location='equipped' where candidate_id=$1",[choice.instanceId]);
+   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(worn)]);
+   const wornBefore=await read();
+   const equipped=await projectSaveCharacterStatsQA(db,catalogue,p,key,{classPolicy},policy,{audit,ceilings});
+   const {CHOICE_POLICY_VERSION,classChoiceTreeV2,compileChoiceNodesV2}=require(build+'combat/v2/choice-progression-engine-authority.js');
+   const {SIMPLIFIED_GEM_POLICY_V2}=require(build+'equipment/gems/gem-catalog-v2-review.js');
+   const roots=classChoiceTreeV2(cls).roots.slice(0,1),nodes=compileChoiceNodesV2(cls,60,roots);
+   const gemId='gem:stat_swift:g5',effectId='gem:effect_flow:g5';
+   const sourcePort={read:async(_tx,scope)=>{
+    assert.deepEqual(scope.wornIds,[choice.instanceId]);assert.equal(scope.saveRevision,revision);
+    return {saveRevision:revision,choice:{source:{...p,actorId:scope.actorId,classId:cls,level:60,revision:3,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:roots},verify:digest=>/^[a-f0-9]{64}$/.test(digest)},
+     gems:{policy:SIMPLIFIED_GEM_POLICY_V2,...p,revision:2,verifyPersisted:(digest,r)=>/^[a-f0-9]{64}$/.test(digest)&&r===2,
+      sidecar:{slots:[{instanceId:choice.instanceId,stat:{gemId,rollPercent:100},effect:{gemId:effectId,rollPercent:100}}],
+       receipts:[{requestId:'QA_PROFILE_SWIFT',fingerprint:'gem:'+choice.instanceId+':'+gemId,instanceId:choice.instanceId,socket:'stat',gemId,source:'gem_pouch',rollPercent:100,burnedGemId:null,version:1},
+        {requestId:'QA_PROFILE_FLOW',fingerprint:'gem:'+choice.instanceId+':'+effectId,instanceId:choice.instanceId,socket:'effect',gemId:effectId,source:'gem_pouch',rollPercent:100,burnedGemId:null,version:2}]}}};
+   }};
+   const project=port=>projectSaveCharacterStatsQA(db,catalogue,p,key,{classPolicy},policy,{audit,ceilings},port);
+   const combined=await project(sourcePort),r5=n=>Math.round(n*100000)/100000;
+   assert.deepEqual(combined.supplemental,{choiceRevision:3,gemRevision:2});
+   assert.equal(combined.values.speed,r5(equipped.values.speed+.016+(nodes.hasteBps??0)/10000+(nodes.evasionFlat??0)/1400));
+   assert.equal(combined.values.abilityPower,r5(equipped.values.abilityPower+((nodes.healingPowerBps??0)+(nodes.shieldStrengthBps??0))/10000));
+   assert(combined.excluded.includes('effect_gem_triggers'));assert(!combined.excluded.includes('gems'));assert(!combined.excluded.includes('choice_nodes'));
+   await assert.rejects(()=>project({read:async()=>({saveRevision:revision-1})}),/supplemental_revision/);
+   await assert.rejects(()=>project({read:async(tx,scope)=>{const a=await sourcePort.read(tx,scope);return {...a,choice:{...a.choice,verify:()=>false}};}}),/stat_preview_unverified/);
+   await assert.rejects(()=>project({read:async(tx,scope)=>{const a=await sourcePort.read(tx,scope);return {...a,gems:{...a.gems,characterId:'QA_FOREIGN'}};}}),/simplified_core_gem_qa_scope/);
+   assert.deepEqual(await read(),wornBefore);
+   await q("update eq2_save_qa.equipment_copies set location='inventory' where candidate_id=$1",[choice.instanceId]);
+
+   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(ready)]);
+   assert.deepEqual(await read(),beforeProjection);
+   report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,staticThresholdGainLossCases:14,currentCharacterProjection:true,supplementalCurrentCharacterProjection:true,releaseEnabled:false};
    writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
    return;
   }

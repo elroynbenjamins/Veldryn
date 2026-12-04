@@ -4,6 +4,7 @@
 import type {CombatInput,CombatantState,AbilityEffect} from '../types';
 import type {VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
+import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from './simplified-speed-policy';
 import {reviewEffectGemResonanceV2,type EffectGemReviewCopyV2} from './effect-gem-resonance-review';
 import {reviewExecutionDamageV2,reviewOpeningStrikeV2,reviewPredatorHitV2,
  emptyEffectStackReviewV2,reviewEffectStackTransitionV2,
@@ -36,7 +37,7 @@ interface Projection {
  readonly deferredEffectSources:readonly EffectGemReviewCopyV2[];
  readonly equippedInstanceIds:readonly string[];
 }
-type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly EffectTriggerReviewGroupV2[]};
+type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly EffectTriggerReviewGroupV2[];simplifiedOwner?:{accountId:string;characterId:string;revision:number}};
 const tokens=new WeakMap<object,{inputDigest:string;row:Row}>();
 const supported=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_retaliation','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark','effect_aegis','effect_mercy','effect_renewal','effect_benediction','effect_shared_resolve','effect_sustenance','effect_battle_rhythm']);
 const fail=(why:string):never=>{throw Error('private_damage_gem_review_'+why);};
@@ -61,13 +62,58 @@ export function issuePrivateDamageGemAuthorityV2<P extends Projection>(input:Com
  const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
  tokens.set(token,{inputDigest,row});return token;
 }
+/** Minimal shared-engine evidence shape, separate from legacy Forge.
+ * The caller must independently verify the full receipt and actor digest.
+ * Existing four-player engine gates, one-wearer limit and neutral trait
+ * binding remain mandatory; no production or persistence activation. */
+interface SimplifiedProjectionQA {
+ readonly policy:'gem-balance-simplified-stats-v2';
+ readonly digest:string;
+ readonly actorDigest:string;
+ readonly accountId:string;
+ readonly characterId:string;
+ readonly revision:number;
+ readonly equippedInstanceIds:readonly string[];
+ readonly effects?:{
+  readonly effectSources:readonly EffectGemReviewCopyV2[];
+  readonly effectResonanceReview:ReturnType<typeof reviewEffectGemResonanceV2>;
+ };
+ readonly releaseEnabled:false;
+}
+export function issueSimplifiedEffectGemAuthorityQA<P extends SimplifiedProjectionQA>(input:CombatInput,actorId:string,p:P,
+ verifyPersisted:(projection:P,inputDigest:string)=>boolean):PrivateDamageGemAuthorityV2{
+ if(process.env.NODE_ENV==='production'||typeof verifyPersisted!=='function'||!p||p.policy!=='gem-balance-simplified-stats-v2'||p.releaseEnabled!==false||
+  !p.accountId.startsWith('QA_')||!p.characterId.startsWith('QA_')||!Number.isSafeInteger(p.revision)||p.revision<1||
+  !/^[a-f0-9]{64}$/.test(p.digest)||!p.effects||input.players.length!==4||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
+  input.players.some(a=>a.team!=='players'||!a.id.startsWith('QA_PLAYER_')||a.combatV2?.version!==2||
+   !a.tags?.includes(SIMPLIFIED_STAT_TAG_V2)||!a.tags.includes('combat-v2-affixes-applied')||a.effectGems?.length||a.alchemyModifiers))return fail('simplified_scope');
+ const actor=input.players.find(a=>a.id===actorId);
+ if(!actor||enemyV2SnapshotDigest(actor)!==p.actorDigest)return fail('simplified_actor_binding');
+ for(const a of input.players){
+  const t=a.combatV2?.simplifiedStatTotalsQA,e=a.combatV2?.equipmentEffects;
+  if(!t||!e||!Number.isFinite(t.speed)||t.speed<0||t.speed>1||!Number.isFinite(t.abilityPower)||t.abilityPower<0||t.abilityPower>1||
+   e.evasionPp!==simplifiedSpeedProjectionQA(t.speed).evasionPp||e.abilityDamagePct!==t.abilityPower||e.forgeHealingPowerPct!==t.abilityPower||
+   e.shieldStrengthPct!==0||e.hexPotencyPct!==0||(e.tenacityPp??0)!==0)return fail('simplified_actor_projection');
+ }
+ const verified=reviewEffectGemResonanceV2(p.effects.effectSources,p.equippedInstanceIds);
+ if(JSON.stringify(verified)!==JSON.stringify(p.effects.effectResonanceReview)||!verified.families.length||verified.families.some(g=>!supported.has(g.familyId)))return fail('unsupported_or_invalid_family');
+ const inputDigest=enemyV2SnapshotDigest(input),projectionDigest=enemyV2SnapshotDigest(p);
+ let accepted=false;
+ try{accepted=verifyPersisted(p,inputDigest)===true;}catch{}
+ if(!accepted||inputDigest!==enemyV2SnapshotDigest(input)||projectionDigest!==enemyV2SnapshotDigest(p))return fail('not_verified');
+ const row:Row={actorId,digest:p.digest,worn:[...p.equippedInstanceIds],groups:JSON.parse(JSON.stringify(verified.families)) as EffectTriggerReviewGroupV2[],
+  simplifiedOwner:{accountId:p.accountId,characterId:p.characterId,revision:p.revision}};
+ const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
+ tokens.set(token,{inputDigest,row});return token;
+}
 export function authorizePrivateDamageGemReviewV2(input:CombatInput,
  authority:PrivateDamageGemAuthorityV2|undefined,gear:ReadonlyMap<string,VerifiedV2EquipmentEffectSource>){
  if(authority===undefined)return undefined;
  const scope=tokens.get(authority);
  if(!scope||scope.inputDigest!==enemyV2SnapshotDigest(input)||gear.size!==4)throw Error('private_damage_gem_review_token_mismatch');
  const source=gear.get(scope.row.actorId);
- if(!source||source.equipmentReceiptDigest!==scope.row.digest||
+ const owner=scope.row.simplifiedOwner;
+ if(!source||(owner&&(source.accountId!==owner.accountId||source.characterId!==owner.characterId||source.revision!==owner.revision))||source.equipmentReceiptDigest!==scope.row.digest||
   JSON.stringify([...source.ownedEquippedInstanceIds].sort())!==JSON.stringify([...scope.row.worn].sort())||
   [...gear.values()].some(g=>g.traits.length||g.basicAttackDamagePct||g.abilityDamagePct||g.reflectDamagePct))
   fail('equipment_binding');

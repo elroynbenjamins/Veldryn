@@ -3,6 +3,7 @@
  */
 import type {CombatInput} from '../types';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
+import {SIMPLIFIED_STAT_TAG_V2} from './simplified-speed-policy';
 const policy='eq2-v22-private-current-hit-qa' as const;
 const brand:unique symbol=Symbol(policy);
 export type Eq2PrivateHitAuthorityV22=Readonly<{readonly [brand]:true}>;
@@ -34,6 +35,9 @@ const timedSpecs=Object.freeze({
  'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_IRONWARDEN':{channel:'defense',pct:4,window:5000,cd:20000,trigger:'mitigated',threshold:0,family:'oathguard_riposte'},
  'eq2_t4_bastionmail:4':{channel:'defense',pct:4,window:5000,cd:14000,trigger:'mitigated',threshold:0,family:'braced_formation'},
  'eq2_combo_t5_runeforge_link:2':{channel:'haste',pct:2,window:6000,cd:18000,trigger:'hit_or_heal',threshold:0,family:'runeforge_momentum'},
+ // The authored Nightglass 4-piece trigger is a successful direct spell hit.
+ // Internal haste channel projects to Speed only for a tagged simplified actor.
+ 'eq2_t5_nightglass:4':{channel:'haste',pct:4,window:6000,cd:18000,trigger:'spell_hit',threshold:0,family:'fractured_tempo'},
 } as const);
 // Source-authored self shields only. Hybrid Bellwake and ally/cleanse
 // shields require their other outputs/target provenance before execution.
@@ -87,6 +91,8 @@ export function issueEq2PrivateHitQaV22(input:CombatInput,actorId:string,ids:rea
     (exactIds.includes('eq2_t5_rimewatch:6')&&!exactIds.includes('eq2_t5_rimewatch:4')))return fail('fixture_scope');
  const actor=input.players.find(x=>x.id===actorId);
  const supportOnly=exactIds.every(isSupport);
+ const nightglass=exactIds.includes('eq2_t5_nightglass:4');
+ if(nightglass&&(process.env.NODE_ENV==='production'||!actor?.tags?.includes(SIMPLIFIED_STAT_TAG_V2)||!['HEXWEAVER','Hexweaver'].includes(actor.classId??'')||!actor.id.startsWith('QA_EQ2_HEXWEAVER_')||actor.role!=='damage'||exactIds.some(id=>id!=='eq2_t5_nightglass:4'&&id!=='eq2_combo_t5_runeforge_link:2')))return fail('nightglass_simplified_scope');
  const playerMaxHp=new Map(input.players.map(p=>[p.id,p.stats.maxHp]));
  if(!actor||actor.combatV2?.version!==2||actor.team!=='players'||
  input.enemyDamageProfile!==undefined||input.initialPlayerState!==undefined)return fail('fixture_scope');
@@ -101,7 +107,7 @@ export function issueEq2PrivateHitQaV22(input:CombatInput,actorId:string,ids:rea
    !p.id.startsWith('QA_EQ2_')||!Number.isFinite(p.stats.maxHp)||p.stats.maxHp<=0))return fail('fixture_scope');
  }else if(input.players.length!==1||!((actor.id.startsWith('QA_EQ2_RAVAGER_')&&exactIds.every(id=>isCurrent(id)||isCharge(id)||id==='eq2_combo_t5_runeforge_link:2'))||
  (actor.id.startsWith('QA_EQ2_IRONWARDEN_')&&exactIds.every(id=>isDefensive(id)||isTimed(id)||isShield(id)))||
- (actor.id.startsWith('QA_EQ2_DAWNKEEPER_')&&exactIds.every(id=>id==='eq2_combo_t5_runeforge_link:2'))))return fail('fixture_scope');
+ (actor.id.startsWith('QA_EQ2_DAWNKEEPER_')&&exactIds.every(id=>id==='eq2_combo_t5_runeforge_link:2'))||nightglass))return fail('fixture_scope');
  const digest=enemyV2SnapshotDigest(input);
  if(typeof verifyFixture!=='function'||verifyFixture(digest)!==true)fail('fixture_unverified');
  const token=Object.freeze({[brand]:true}) as Eq2PrivateHitAuthorityV22;
@@ -354,7 +360,10 @@ export function authorizeEq2PrivateHitQaV22(input:CombatInput,authority?:Eq2Priv
     charges.set(id,{earnedAt:e.now,expiresAt:e.now+s.window,targetId:e.targetId});
     earned.push(id);
    }
-   for(const id of scope.ids.filter(isTimed))if(timedSpecs[id].trigger==='hit_or_heal'&&earnTimed(id,e.now))earned.push(id);
+   for(const id of scope.ids.filter(isTimed)){
+    const trigger=timedSpecs[id].trigger;
+    if((trigger==='hit_or_heal'||trigger==='spell_hit'&&!e.physical)&&earnTimed(id,e.now))earned.push(id);
+   }
    return earned;
   },
  };

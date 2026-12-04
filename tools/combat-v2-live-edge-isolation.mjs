@@ -173,6 +173,7 @@ export function assertLegacyEdgeIsolation(result,outputName){
   'issueDungeonRewardEngineAuthorityV2','dungeon-reward-reactive-hidden-v1',
   'issueEq2PrivateHitQaV22','eq2-v22-private-current-hit-qa',
   'issuePrivateDamageGemAuthorityV2','private-damage-gem-review-v2-20261126',
+  'issueSimplifiedEffectGemAuthorityQA',
   'private_damage_gem_review_token_mismatch',
   'prepareChoiceEncounterV2','choice-progression-review-v1','choice-progression-review-v2-spiderweb','choice-progression-review-v3-class-webs','choice-progression-review-v4-tier-calibration','choice-progression-review-v5-elemental-polish','choice-progression-review-v6-equipment-elements','compileElementalGearV2','choice-elemental-equipment-v1','applyChoiceElementalVariantV2','choice_elemental_variant_identity',
   'issuePartySyncAuthorityV2','party_sync_authority_',

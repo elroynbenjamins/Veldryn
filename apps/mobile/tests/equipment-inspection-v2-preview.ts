@@ -68,3 +68,45 @@ assert.equal(characterImpactPresentationV2({...canonical,effects:[...canonical.e
 assert.equal(characterImpactPresentationV2({...canonical,effects:[...canonical.effects.slice(0,4),canonical.effects[0]]},1,'fixture-b'),null);
 assert.equal(characterImpactPresentationV2({...canonical,stats:canonical.stats.slice(1)},1,'fixture-b'),null);
 assert.equal(characterImpactPresentationV2(focused,1,'fixture-b')!.simplified,false);
+
+import {simplifiedGemInspectionPresentationV2,type SimplifiedGemInspectionV2} from '../src/core/simplified-gem-inspection-v2';
+const gemFixture:SimplifiedGemInspectionV2={version:'eq2-simplified-gem-inspection-v2',revision:1,instanceId:'fixture-b',releaseEnabled:false,
+ stat:{gemId:'gem:stat_swift:g5',name:'Swift',label:'Speed',stat:'speed_pp',unit:'percentage_points',value:.016,description:'Act faster and gain evasion.'},
+ effect:{gemId:'gem:effect_flow:g5',name:'Flow',description:'Different abilities build Speed.',value:.00375,copies:2,resonance:[{copies:2,text:'Maximum stacks becomes 4.'},{copies:3,text:'Stacks decay one at a time.'}],limitations:[]}};
+const gems=simplifiedGemInspectionPresentationV2(gemFixture,1,'fixture-b')!;
+assert.equal(gems.stat?.title,'Swift V');assert.equal(gems.stat?.bonus,'+1.6% Speed');
+assert.deepEqual(gems.effect?.resonance.map(r=>r.active),[true,false]);
+assert.equal(gems.effect?.bonus,'0.375% Speed per stack');
+assert.equal(simplifiedGemInspectionPresentationV2({...gemFixture,effect:{...gemFixture.effect!,gemId:'gem:effect_unknown:g5'}},1,'fixture-b'),null);
+assert.equal(simplifiedGemInspectionPresentationV2(gemFixture,2,'fixture-b'),null);
+assert.equal(simplifiedGemInspectionPresentationV2(gemFixture,1,'fixture-a'),null);
+assert.equal(simplifiedGemInspectionPresentationV2({...gemFixture,stat:{...gemFixture.stat!,gemId:'gem:stat_elusive:g5'}},1,'fixture-b'),null);
+assert.equal(simplifiedGemInspectionPresentationV2({...gemFixture,stat:{...gemFixture.stat!,value:NaN}},1,'fixture-b'),null);
+assert.equal(simplifiedGemInspectionPresentationV2({...gemFixture,effect:{...gemFixture.effect!,resonance:[{copies:2,text:'Two'}]}},1,'fixture-b'),null);
+assert.deepEqual(simplifiedGemInspectionPresentationV2({...gemFixture,stat:null,effect:null},1,'fixture-b'),{stat:null,effect:null});
+assert.equal(simplifiedGemInspectionPresentationV2(undefined,1,'fixture-b'),null);
+console.log('PASS: versioned gem inspection, exact copy and revision binding, permanent stat units, resonance and explicit empty sockets');
+
+import {characterStatPresentationV2,type CharacterStatPreviewV2} from '../src/core/character-stat-preview-v2';
+const charIdentity={characterId:'QA_CHAR',revision:2,classId:'HEXWEAVER',level:60};
+const charPreview:CharacterStatPreviewV2={...charIdentity,version:'eq2-character-stat-preview-v2',coverage:'class_skills_exact_gear_static_sets_only',excluded:['choice_nodes','gems','conditional_effects','companions','temporary_effects','party_sync'],pending:[],combatPower:null,releaseEnabled:false,status:'partial_projection',values:{maxHp:1800,attack:250,defense:180,speed:.30,abilityPower:.12,critRate:.15,critDamage:1.6,accuracy:.05,penetration:.04,ward:.03},speedDetails:{effective:.30,evasionPp:.075}};
+const profile=characterStatPresentationV2(charPreview,charIdentity)!;
+assert.equal(profile.rows.length,10);
+assert.equal(profile.rows.find(r=>r.key==='speed')!.value,'30%');
+assert.equal(profile.rows.find(r=>r.key==='accuracy')!.value,'+5%');
+assert.deepEqual(profile.speedDetails,{effective:'30%',evasion:'7.5 pp'});
+assert.equal(characterStatPresentationV2(charPreview,{...charIdentity,revision:3}),null);
+assert.equal(characterStatPresentationV2(charPreview,{...charIdentity,characterId:'QA_OTHER'}),null);
+assert.equal(characterStatPresentationV2({...charPreview,values:{...charPreview.values!,speed:NaN}},charIdentity),null);
+assert.equal(characterStatPresentationV2({...charPreview,excluded:[]},charIdentity),null);
+assert.equal(characterStatPresentationV2({...charPreview,status:'set_effects_pending',values:null,speedDetails:null},charIdentity)?.rows.length,0);
+console.log('PASS: canonical character stat preview, nominal/effective distinction and stale snapshot rejection');
+
+const withSources:CharacterStatPreviewV2={...charPreview,supplemental:{choiceRevision:3,gemRevision:2},excluded:['conditional_effects','companions','temporary_effects','party_sync','choice_scoped_effects','effect_gem_triggers']};
+const sourced=characterStatPresentationV2(withSources,charIdentity)!;
+assert(sourced.included.includes('Choice-tree stats'));assert(sourced.included.includes('Stat gems'));
+assert(sourced.missing.includes('Effect gem triggers'));assert(!sourced.missing.includes('Gems'));
+assert.equal(characterStatPresentationV2({...withSources,supplemental:{choiceRevision:0,gemRevision:2}},charIdentity),null);
+assert.equal(characterStatPresentationV2({...withSources,excluded:[...withSources.excluded,'gems']},charIdentity),null);
+assert.equal(characterStatPresentationV2({...withSources,supplemental:{choiceRevision:null,gemRevision:2}},charIdentity),null);
+console.log('PASS: independent source revisions and truthful included/excluded coverage');

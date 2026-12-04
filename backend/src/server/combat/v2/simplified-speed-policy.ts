@@ -3,7 +3,11 @@ export const SIMPLIFIED_STAT_TAG_V2='combat-v2-core-simplified-stats-v2' as cons
 const round=(n:number)=>Math.round(n*100000)/100000;
 export function simplifiedSpeedProjectionQA(raw:number){
  if(!Number.isFinite(raw)||raw<0||raw>1)throw Error('simplified_speed_out_of_range');
- const effective=round(Math.min(raw,.20)+Math.max(0,raw-.20)*.50);
+ // Full value through 50%; marginal effectiveness then tapers linearly
+ // from 100% to 50% over the existing 50–100% nominal review domain.
+ // Integrate the marginal curve so there is no abrupt breakpoint.
+ const excess=Math.max(0,raw-.50);
+ const effective=round(raw-.50*excess*excess);
  return {haste:effective,evasionPp:round(effective*.25)};
 }
 /** Reproject the combined nominal Speed while buffs are active. Negative

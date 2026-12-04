@@ -79,6 +79,9 @@ export function reviewSimplifiedRatingInputsQA(actor:CombatantDefinition){
  if(!t||!e||!finite(t.speed)||!finite(t.abilityPower)||t.speed<0||t.speed>1||t.abilityPower<0||t.abilityPower>1)return fail('simplified_totals');
  validate(actor.stats);
  const speed=simplifiedSpeedProjectionQA(t.speed);
+ const skillSpeed=actor.combatV2?.simplifiedSkillSpeedQA??0;
+ if(!finite(skillSpeed)||skillSpeed<0||skillSpeed>t.speed||!finite(e.evasionPp)||!finite(e.abilityDamagePct)||!finite(e.forgeHealingPowerPct))return fail('simplified_invalid_projection');
+
  if(Math.abs(e.evasionPp-speed.evasionPp)>1e-6||Math.abs((e.abilityDamagePct??0)-t.abilityPower)>1e-6||Math.abs((e.forgeHealingPowerPct??0)-t.abilityPower)>1e-6||
   e.hexPotencyPct!==0||e.shieldStrengthPct!==0||(e.tenacityPp??0)!==0)return fail('simplified_projection_mismatch');
  const values={maxHp:actor.stats.maxHp,attack:actor.stats.attackPower,defense:actor.stats.defense,
@@ -86,7 +89,7 @@ export function reviewSimplifiedRatingInputsQA(actor:CombatantDefinition){
   ward:e.wardPp,penetration:e.penetrationPp,speed:speed.haste,abilityPower:t.abilityPower};
  if(Object.values(values).some(v=>!finite(v)||v<0)||[values.accuracy,values.ward,values.penetration].some(v=>v>1))return fail('simplified_invalid_stat');
  return {version:'eq2-simplified-rating-inputs-v2' as const,values,
-  sourceEvidence:{nominalSpeed:t.speed,skillSpeed:actor.combatV2?.simplifiedSkillSpeedQA??0},
+  sourceEvidence:{nominalSpeed:t.speed,skillSpeed},
   limitations:['accuracy_is_bonus_not_universal_hit_chance','intrinsic_class_and_skill_output_requires_trained_reference','conditional_effects_and_gems_not_priced','no_approved_weights'] as const,
   cp:null,cpApproved:false as const,canGateContent:false as const,releaseEnabled:false as const};
 }

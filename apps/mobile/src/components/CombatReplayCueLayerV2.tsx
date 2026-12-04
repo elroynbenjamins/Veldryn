@@ -1,3 +1,4 @@
+import {useCombatEffectQualityV2} from '../storage/combat-effect-preferences-v2';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {AccessibilityInfo,Animated,AppState,Easing,Platform,StyleSheet,Text,View} from 'react-native';
 import {projectCombatCardStateV2,type CombatCardStateV2} from '../content/combat-card-state-v2';
@@ -15,9 +16,10 @@ type CueVisual=NonNullable<ReturnType<typeof replayCueVisualV2>>;
 export type ReplayVisualActorV2=CombatPortraitActorV2;
 /** Read-only decoration. Caller owns authentication, immutable replay revision,
  * event stream and cursor. Only mounted in explicitly synthetic QA today. */
-export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality='standard',anchors,focusActorId,onActorPress,actorStates,bossWarning,showBossWarning=false,reduceMotionSetting=false,companionAssist,actorStateCursorMs}:{
+export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality:qualityOverride,anchors,focusActorId,onActorPress,actorStates,bossWarning,showBossWarning=false,reduceMotionSetting=false,companionAssist,actorStateCursorMs}:{
  encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;actorStates?:readonly CombatCardStateV2[];actorStateCursorMs?:number;bossWarning?:BossWarningState;showBossWarning?:boolean;reduceMotionSetting?:boolean;companionAssist?:{encounterId:string;revision:string;atMs:number;actorId:string;companionId:string};
 }){
+ const deviceQuality=useCombatEffectQualityV2(),quality=qualityOverride??deviceQuality;
  const [active,setActive]=useState(AppState.currentState==='active'),[systemReduced,setReduced]=useState(true);
  const reduced=reduceMotionSetting||systemReduced;
  const [stageWidth,setStageWidth]=useState(0);

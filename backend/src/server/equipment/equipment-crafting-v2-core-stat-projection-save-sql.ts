@@ -1,3 +1,5 @@
+import {hasPrivateConditionalDefinitionQA} from '../combat/v2/equipment-private-hit-qa-v22';
+import {projectSimplifiedCompanionAssistQA,type SimplifiedCompanionSourceQA} from '../companions/simplified-character-assist-review';
 import {projectSimplifiedChoiceStatsQA,type ChoicePlayerSource} from '../combat/v2/choice-progression-engine-authority';
 import type {SimplifiedCoreGemSourceQA} from '../combat/v2/simplified-core-gem-sources';
 import type {StarterSqlTransaction} from './equipment-crafting-v2-starter-material-sql-adapter';
@@ -69,6 +71,9 @@ function compile(base:CombatantDefinition,p:StarterPrincipal,classId:ClassIdV2,l
  for(const {view:v} of items){stats.attackPower=round(stats.attackPower+v.baseStats.attack);stats.defense=round(stats.defense+v.baseStats.defense);stats.maxHp=round(stats.maxHp+v.baseStats.hp);}
  if(keys.some(k=>!finite(stats[k])||stats[k]<0)||stats.maxHp<=0)return fail('invalid_base_stats');
  const baseActor={...base,stats,tags:[...base.tags!,'combat-v2-gear-base-resolved']};
+ // Reached static rules must never silently disappear when a trusted cap
+ // policy is missing. This also protects the current-loadout preview.
+ if(setRules.length&&!setCeilings)return fail('missing_static_set_ceilings');
  const actor=setRules.length&&setCeilings?applyExactSetStatCandidatesQA(baseActor,setRules,setCeilings):baseActor;
  // A mixed historical/simplified loadout is not a valid projected build.
  if(simplified){
@@ -119,9 +124,9 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
   if(setReview&&simplified!==(setReview.audit.rollPolicy==='eq2-core-roll-candidate-v2'))return fail('set_roll_policy_mismatch');
   const impact=projectSetImpactQA(before.map(member),after.map(member),setReview?.audit);
   const setChanges=impact.sets.filter(s=>s.before!==s.after).map(({setId,before,after})=>({setId,before,after}));
-  const setImpact={sets:impact.sets,pending:impact.pending,releaseEnabled:false as const};
+  const setImpact={sets:impact.sets,pending:impact.pending,conditionalPending:impact.conditionalPending,blockingPending:impact.blockingPending,releaseEnabled:false as const};
   const statPolicy=simplified?'eq2-core-roll-candidate-v2' as const:'eq2-core-roll-candidate-v1' as const;
-  if(!impact.canPreviewStatic)return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,statPolicy,status:'set_effects_pending' as const,stats:[],effects:[],combatPowerDelta:null,released:false as const};
+  if(!impact.canPreviewStatic&&!(simplified&&impact.canPreviewPermanent))return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,statPolicy,status:'set_effects_pending' as const,stats:[],effects:[],combatPowerDelta:null,released:false as const};
   const hasStatic=impact.beforeRules.length>0||impact.afterRules.length>0||impact.beforeSimplifiedRules.length>0||impact.afterSimplifiedRules.length>0;
   if(hasStatic&&!setReview)return fail('missing_set_review');
   const old=compile(actor,p,classId,level,before,catalogue,policy,impact.beforeRules,setReview?.ceilings,impact.beforeSimplifiedRules,simplified),next=compile(actor,p,classId,level,after,catalogue,policy,impact.afterRules,setReview?.ceilings,impact.afterSimplifiedRules,simplified);
@@ -134,7 +139,7 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
   if(simplified&&(!totalsBefore||!totalsAfter))return fail('missing_simplified_totals');
   const effectRow=(stat:string,a:number,b:number)=>({stat,before:a,after:b,delta:round(b-a)});
   const effects=simplified?[...internalEffects.filter(r=>['accuracyPp','penetrationPp','wardPp'].includes(r.stat)),effectRow('speed',totalsBefore!.speed,totalsAfter!.speed),effectRow('abilityPower',totalsBefore!.abilityPower,totalsAfter!.abilityPower)]:internalEffects;
-  return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,statPolicy,status:hasStatic?'static_set_candidate_projection' as const:'base_and_affix_projection' as const,stats,effects,combatPowerDelta:null,released:false as const};
+  return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,statPolicy,status:impact.conditionalPending.length?'permanent_only_projection' as const:hasStatic?'static_set_candidate_projection' as const:'base_and_affix_projection' as const,stats,effects,combatPowerDelta:null,released:false as const};
  });
 }
 
@@ -144,10 +149,11 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
  * Allocation and socket revisions are independent from save revision.
  * No HTTP payload or user-supplied verifier is accepted. */
 export type CharacterStatSourcePortQA={
- read:(sql:StarterSqlTransaction,scope:Readonly<{accountId:string;characterId:string;saveRevision:number;classId:ClassIdV2;level:number;actorId:string;wornIds:readonly string[]}>)=>Promise<{
+ read:(sql:StarterSqlTransaction,scope:Readonly<{accountId:string;characterId:string;saveRevision:number;classId:ClassIdV2;level:number;actorId:string;wornIds:readonly string[];equippedCompanionId:string|null}>)=>Promise<{
   saveRevision:number;
-  choice?:{source:ChoicePlayerSource;verify:(digest:string)=>boolean}|null;
+  choice?:{source:ChoicePlayerSource;verify:(digest:string,actor:CombatantDefinition)=>boolean}|null;
   gems?:SimplifiedCoreGemSourceQA|null;
+  companion?:{source:SimplifiedCompanionSourceQA;verify:(digest:string,actor:CombatantDefinition,caps:{maxFinalHaste:number;maxEvasionPp:number})=>boolean}|null;
  }>;
 };
 /** Owner-locked current-build read, separate from replacement preview.
@@ -171,22 +177,39 @@ export async function projectSaveCharacterStatsQA(db:StarterSqlDatabase,catalogu
   const members=worn.map(e=>({itemId:e.view.itemId,slot:e.view.slot,setId:e.view.setId,recipeCatalogueDigest:e.contract.catalogueDigest,templateCatalogueDigest:e.contract.templateCatalogueDigest}));
   if(setReview&&setReview.audit.rollPolicy!=='eq2-core-roll-candidate-v2')return fail('set_roll_policy_mismatch');
   const impact=projectSetImpactQA(members,members,setReview?.audit);
-  const sourceScope=Object.freeze({...p,saveRevision:v.revision,classId,level,actorId:base.id,wornIds:Object.freeze([...ids].sort())});
+  // Derived ONLY after exact owned copies, custody, recipe digests,
+  // wear level, slots and hands are verified under the save lock.
+  const reachedConditionalSets=impact.sets.flatMap(set=>set.milestones.filter(m=>m.afterReached&&m.conditionalOnly).map(m=>{
+   const thresholdId=set.setId+':'+m.pieces;
+   return {thresholdId,requiredPieces:m.pieces,wornCopies:worn.filter(e=>e.view.setId===set.setId).map(e=>({instanceId:e.view.instanceId,itemId:e.view.itemId,slot:e.view.slot,rollDigest:coreDigest(e.roll)})).sort((a,b)=>a.instanceId.localeCompare(b.instanceId)),privateDefinitionExists:hasPrivateConditionalDefinitionQA(thresholdId),mayExecute:false as const};
+  }));
+  const reactiveBody={accountId:p.accountId,characterId:p.characterId,revision:v.revision,rollPolicy:'eq2-core-roll-candidate-v2',recipeDigest:setReview?.audit.recipeDigest??null,templateDigest:setReview?.audit.templateDigest??null,reached:reachedConditionalSets,blocked:impact.blockingPending,releaseEnabled:false as const};
+  const reactiveSetEvidence={...reactiveBody,digest:coreDigest(reactiveBody)};
+  const equippedCompanionId=c.equippedCombatCompanionId??null;
+  if(equippedCompanionId!==null&&(typeof equippedCompanionId!=='string'||!equippedCompanionId))return fail('invalid_companion_selection');
+  const sourceScope=Object.freeze({...p,saveRevision:v.revision,classId,level,actorId:base.id,wornIds:Object.freeze([...ids].sort()),equippedCompanionId});
   const supplemental=sourcePort?await sourcePort.read(sql,sourceScope):undefined;
   if(sourcePort&&(!supplemental||supplemental.saveRevision!==v.revision))return fail('supplemental_revision');
-  const choice=supplemental?.choice??undefined,gems=supplemental?.gems??undefined;
+  const choice=supplemental?.choice??undefined,gems=supplemental?.gems??undefined,companion=supplemental?.companion??undefined;
+  if(companion&&companion.source.equippedCompanionId!==equippedCompanionId)return fail('companion_selection_mismatch');
   // Independent source ledger revisions are not conflated with save CAS.
-  const excluded=['conditional_effects','companions','temporary_effects','party_sync','choice_scoped_effects','effect_gem_triggers'];
+  const excluded=['conditional_effects','temporary_effects','party_sync','choice_scoped_effects','effect_gem_triggers'];
+  excluded.push(companion?'companion_active_assists':'companions');
   if(!choice)excluded.push('choice_nodes');
   if(!gems)excluded.push('gems');
   const common={version:'eq2-character-stat-preview-v2' as const,characterId:p.characterId,revision:v.revision,classId,level,
    coverage:'class_skills_exact_gear_static_sets_only' as const,excluded,
-   supplemental:{choiceRevision:choice?.source.revision??null,gemRevision:gems?.revision??null},
-   pending:impact.pending,combatPower:null,releaseEnabled:false as const};
-  if(!impact.canPreviewStatic)return {...common,status:'set_effects_pending' as const,values:null,speedDetails:null};
+   supplemental:{choiceRevision:choice?.source.revision??null,gemRevision:gems?.revision??null,companionRevision:companion?.source.revision??null},
+   pending:impact.pending,conditionalPending:impact.conditionalPending,reactiveSetEvidence,combatPower:null,releaseEnabled:false as const};
+  if(!impact.canPreviewPermanent)return {...common,status:'set_effects_pending' as const,values:null,speedDetails:null,companionDetails:null};
   const equipped=compile(base,p,classId,level,worn,catalogue,policy,impact.beforeRules,setReview?.ceilings,impact.beforeSimplifiedRules,true,gems);
-  const actor=choice?projectSimplifiedChoiceStatsQA(equipped,sourceScope,choice.source,choice.verify):equipped;
-  // Apply the shared final limits after choice allocations too.
+  const chosen=choice?projectSimplifiedChoiceStatsQA(equipped,sourceScope,choice.source,choice.verify):equipped;
+  // Only permanent companion effects enter the ten-stat panel. The
+  // appended assist itself is intentionally not valued as a stat.
+  const projectedCompanion=companion?projectSimplifiedCompanionAssistQA(chosen,sourceScope,companion.source,
+   {maxFinalHaste:policy.maxFinalHaste,maxEvasionPp:policy.maxAdvancedEffects?.evasionPp??0},companion.verify):undefined;
+  const actor=projectedCompanion?.actor??chosen;
+  // Apply shared final limits after choice allocations and companion bonuses.
   if(actor.stats.haste>policy.maxFinalHaste||actor.stats.critChance>policy.maxFinalCritChance||actor.stats.critMultiplier>policy.maxFinalCritMultiplier)return fail('supplemental_stat_cap');
   const e=actor.combatV2?.equipmentEffects;
   for(const k of ['evasionPp','wardPp','abilityDamagePct','forgeHealingPowerPct'] as const){
@@ -194,7 +217,9 @@ export async function projectSaveCharacterStatsQA(db:StarterSqlDatabase,catalogu
    if(value>0&&(!finite(max)||value>max+1e-9))return fail('supplemental_effect_cap');
   }
   const rating=reviewSimplifiedRatingInputsQA(actor),nominal=rating.sourceEvidence.nominalSpeed;
+  const ce=projectedCompanion?.evidence;
   return {...common,status:'partial_projection' as const,values:{...rating.values,speed:nominal},
+   companionDetails:ce?{companionId:ce.companionId,speedDelta:ce.speedDelta,defenseDelta:ce.defenseDelta}:null,
    speedDetails:{effective:simplifiedSpeedProjectionQA(nominal).haste,evasionPp:simplifiedSpeedProjectionQA(nominal).evasionPp}};
  });
 }

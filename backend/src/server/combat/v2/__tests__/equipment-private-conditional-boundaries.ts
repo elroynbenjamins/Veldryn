@@ -37,6 +37,52 @@ export function runPrivateConditionalBoundaries(ravager:CombatantDefinition,iron
  console.log('PASS: Nightglass spell-only trigger, expiry, cooldown, strongest timed set bonus and simplified policy scope');
  }
 
+// Astral Rime: one charge on a successful spell hit, consumed by a
+// later spell even if its target changes. Winterroot: strictly below
+// 50% before healing, another ally only. Both are private QA candidates.
+{
+ const actor:CombatantDefinition={...ravager,id:'QA_EQ2_HEXWEAVER_ASTRAL',classId:'HEXWEAVER',role:'damage',tags:[...(ravager.tags??[]),SIMPLIFIED_STAT_TAG_V2]};
+ const input:CombatInput={seed:'QA_ASTRAL',players:[actor],enemies:[boss]};
+ const id='eq2_combo_t5_astral_rime:2' as const;
+ const r=authorizeEq2PrivateHitQaV22(input,issueEq2PrivateHitQaV22(input,actor.id,[id],()=>true))!;
+ const event={now:1000,actorId:actor.id,targetId:boss.id,abilityId:'AUTHORED_SPELL',originalClassAbility:true,direct:true,physical:false,nontrue:true,sourceAlive:true,targetAlive:true,targetHp:500,targetMaxHp:1000,shield:0,raw:100};
+ const fire=(e:typeof event,loss=100)=>{r.beforeDirectHit(e);return r.afterDirectHit(e,loss);};
+ assert.deepEqual(fire({...event,physical:true}),[]);
+ assert.deepEqual(fire({...event},0),[]);
+ assert.deepEqual(fire(event),[id]);
+ assert.deepEqual(r.afterDirectHit(event,100),[]);
+ assert.equal(r.beforeDirectHit({...event}).bonusPct,0);
+ for(const change of [{physical:true},{direct:false},{nontrue:false},{originalClassAbility:false},{abilityId:'GEM_X'},{shield:100}])assert.equal(r.beforeDirectHit({...event,now:1001,...change}).bonusPct,0);
+ assert.equal(r.beforeDirectHit({...event,now:1002,targetId:'OTHER_ENEMY'}).bonusPct,5);
+ assert.equal(r.beforeDirectHit({...event,now:1003}).bonusPct,0);
+ assert.deepEqual(fire({...event,now:16999}),[]);
+ assert.deepEqual(fire({...event,now:17000}),[id]);
+ assert.equal(r.beforeDirectHit({...event,now:23000}).bonusPct,0);
+ const historical={...input,players:[{...actor,tags:[]}]};
+ assert.throws(()=>issueEq2PrivateHitQaV22(historical,actor.id,[id],()=>true),/astral_simplified_scope/);
+}
+{
+ const actor:CombatantDefinition={...ravager,id:'QA_EQ2_DAWNKEEPER_WINTERROOT',classId:'DAWNKEEPER',role:'support',tags:[...(ravager.tags??[]),SIMPLIFIED_STAT_TAG_V2]};
+ const ally:CombatantDefinition={...ironwarden,id:'QA_EQ2_IRONWARDEN_ALLY',stats:{...ironwarden.stats,maxHp:1000}};
+ const input:CombatInput={seed:'QA_WINTERROOT',players:[actor,ally],enemies:[boss]};
+ const id='eq2_t5_winterroot:4' as const;
+ const r=authorizeEq2PrivateHitQaV22(input,issueEq2PrivateHitQaV22(input,actor.id,[id],()=>true))!;
+ const e={now:1000,actorId:actor.id,targetId:ally.id,abilityId:'AUTHORED_HEAL',originalClassHeal:true,direct:true,sourceAlive:true,targetAlive:true,targetHpBefore:499,targetMaxHp:1000,actualHeal:100};
+ for(const change of [{targetHpBefore:500},{direct:false},{originalClassHeal:false},{actualHeal:0},{targetId:actor.id,targetMaxHp:actor.stats.maxHp,targetHpBefore:actor.stats.maxHp*.4}]){
+  assert.deepEqual(r.afterSupportHeal({...e,...change}),[]);
+ }
+ const grant=r.afterSupportHeal(e);
+ assert.equal(grant.length,1);assert.equal(grant[0].channel,'shield');assert.equal(grant[0].id,id);
+ if(grant[0].channel==='shield')assert.equal(grant[0].amount,40);
+ assert.deepEqual(r.afterSupportHeal(e),[]);
+ assert.equal(r.shieldAvailable(ally.id,1000),0);assert.equal(r.shieldAvailable(ally.id,1001),40);assert.equal(r.shieldAvailable(ally.id,7000),0);
+ assert.deepEqual(r.afterSupportHeal({...e,now:20999}),[]);
+ assert.equal(r.afterSupportHeal({...e,now:21000}).length,1);
+ const historical={...input,players:[{...actor,tags:[]},ally]};
+ assert.throws(()=>issueEq2PrivateHitQaV22(historical,actor.id,[id],()=>true),/winterroot_simplified_scope/);
+}
+console.log('PASS: Astral Rime spell charge and Winterroot low-health ally shield boundaries');
+
 // V22 isolated event boundary tests (not reported as full combat runs).
 {
  const compiled={actor:ravager};

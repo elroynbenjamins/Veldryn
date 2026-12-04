@@ -297,6 +297,31 @@ async function main(){
     assert.equal(gain.canPreviewStatic,true);assert.deepEqual(gain.afterSimplifiedRules,expected);assert.deepEqual(gain.beforeSimplifiedRules,[]);
     assert.deepEqual(loss.beforeSimplifiedRules,expected);assert.deepEqual(loss.afterSimplifiedRules,[]);
    }
+   const member=(row,m)=>({itemId:m.id,slot:m.slot,setId:row.setId,recipeCatalogueDigest:stage.candidateDigest,templateCatalogueDigest:templates.templateCatalogueDigest});
+   const conditionalIds=new Set(),blockedIds=new Set();
+   for(const row of auditBody.rows.filter(s=>s.members.every(m=>!m.dungeonExclusive))){
+    const members=row.members.map(m=>member(row,m));
+    const full=projectSetImpactQA(members,members,audit);
+    for(const id of full.conditionalPending)conditionalIds.add(id);
+    for(const id of full.blockingPending)blockedIds.add(id);
+    assert.deepEqual([...full.conditionalPending,...full.blockingPending].sort(),[...full.pending].sort());
+    assert.equal(full.canPreviewStatic,full.pending.length===0);
+    assert.equal(full.canPreviewPermanent,full.blockingPending.length===0);
+   }
+   assert.equal(conditionalIds.size,26);
+   assert(blockedIds.has('eq2_combo_t5_frostclasp_aegis:2'));
+   assert([...blockedIds].some(id=>id.startsWith('eq2_t1_')));
+   const night=audit.lookup('eq2_t5_nightglass'),nightPieces=night.members.slice(0,4).map(m=>member(night,m));
+   for(const [before,after] of [[nightPieces.slice(0,3),nightPieces],[nightPieces,nightPieces.slice(0,3)]]){
+    const projection=projectSetImpactQA(before,after,audit);
+    assert.equal(projection.canPreviewStatic,false);assert.equal(projection.canPreviewPermanent,true);
+    assert.deepEqual(projection.conditionalPending,['eq2_t5_nightglass:4']);
+    assert.deepEqual(projection.blockingPending,[]);
+    assert.deepEqual(projection.afterSimplifiedRules,[{thresholdId:'eq2_t5_nightglass:2',stat:'abilityPower',value:.03}]);
+    assert(projection.sets[0].milestones.find(m=>m.pieces===4).conditionalOnly);
+   }
+   assert.equal(projectSetImpactQA([],nightPieces,undefined).canPreviewPermanent,false);
+   console.log('PASS: 26 authored conditional thresholds remain separate from unverified permanent effects');
    const ceilings=Object.fromEntries(Object.keys(baseline.actor.stats).map(k=>[k,100000]));
    const wired=await projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,baseline,policy,{audit,ceilings});
    assert.deepEqual(wired.effects,projection.effects);
@@ -338,7 +363,7 @@ async function main(){
    }};
    const project=port=>projectSaveCharacterStatsQA(db,catalogue,p,key,{classPolicy},policy,{audit,ceilings},port);
    const combined=await project(sourcePort),r5=n=>Math.round(n*100000)/100000;
-   assert.deepEqual(combined.supplemental,{choiceRevision:3,gemRevision:2});
+   assert.deepEqual(combined.supplemental,{choiceRevision:3,gemRevision:2,companionRevision:null});
    assert.equal(combined.values.speed,r5(equipped.values.speed+.016+(nodes.hasteBps??0)/10000+(nodes.evasionFlat??0)/1400));
    assert.equal(combined.values.abilityPower,r5(equipped.values.abilityPower+((nodes.healingPowerBps??0)+(nodes.shieldStrengthBps??0))/10000));
    assert(combined.excluded.includes('effect_gem_triggers'));assert(!combined.excluded.includes('gems'));assert(!combined.excluded.includes('choice_nodes'));
@@ -346,11 +371,122 @@ async function main(){
    await assert.rejects(()=>project({read:async(tx,scope)=>{const a=await sourcePort.read(tx,scope);return {...a,choice:{...a.choice,verify:()=>false}};}}),/stat_preview_unverified/);
    await assert.rejects(()=>project({read:async(tx,scope)=>{const a=await sourcePort.read(tx,scope);return {...a,gems:{...a.gems,characterId:'QA_FOREIGN'}};}}),/simplified_core_gem_qa_scope/);
    assert.deepEqual(await read(),wornBefore);
+   const companionPort=progress=>({read:async(tx,scope)=>{
+    const original=await sourcePort.read(tx,scope);
+    return {...original,companion:{source:{...p,revision:4,equippedCompanionId:progress?.companionId??null,ownedCompanionIds:progress?[progress.companionId]:[],busyCompanionIds:[],progress},verify:digest=>/^[a-f0-9]{64}$/.test(digest)}};
+   }});
+   const emptyCompanion=await project(companionPort(null));
+   assert.deepEqual(emptyCompanion.values,combined.values);
+   assert.deepEqual(emptyCompanion.companionDetails,{companionId:null,speedDelta:0,defenseDelta:0});
+   assert.equal(emptyCompanion.supplemental.companionRevision,4);
+   const wisp={companionId:'UNIT_005',level:10,xp:0,ascensionTier:0,bondLevel:1,bondXp:0,bondTraitUnlocked:false};
+   await assert.rejects(()=>project(companionPort(wisp)),/companion_selection_mismatch/);
+   const withCompanion=structuredClone(worn);withCompanion.character.equippedCombatCompanionId=wisp.companionId;
+   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(withCompanion)]);
+   const companionBefore=await read(),assisted=await project(companionPort(wisp));
+   assert.equal(assisted.values.speed,r5(combined.values.speed+.015));
+   assert.equal(assisted.values.abilityPower,combined.values.abilityPower);
+   assert.deepEqual(assisted.companionDetails,{companionId:wisp.companionId,speedDelta:.015,defenseDelta:0});
+   assert(assisted.excluded.includes('companion_active_assists'));assert(!assisted.excluded.includes('companions'));
+   await assert.rejects(()=>project({read:async(tx,scope)=>{const a=await companionPort(wisp).read(tx,scope);return {...a,companion:{...a.companion,source:{...a.companion.source,busyCompanionIds:[wisp.companionId]}}};}}),/companion_busy/);
+   assert.deepEqual(await read(),companionBefore);
+   const {createSignedCharacterStatSourcePortQA}=require(build+'equipment/equipment-crafting-v2-stat-source-save-sql.js');
+   const {createHmac}=require('node:crypto');
+   const statKey='QA-stat-source-independent-signing-key-only';
+   const signedPort=createSignedCharacterStatSourcePortQA(statKey);
+   const missing=await project(signedPort);
+   assert.equal(missing.supplemental.choiceRevision,null);assert.equal(missing.supplemental.gemRevision,null);assert.equal(missing.supplemental.companionRevision,null);
+   let signedScope,sourceSnapshot;
+   await project({read:async(tx,scope)=>{
+    const a=await companionPort(wisp).read(tx,scope);
+    signedScope=scope;
+    const {verifyPersisted,...gemSource}=a.gems;
+    sourceSnapshot={version:'eq2-character-stat-source-qa-v1',scope,choice:a.choice.source,gems:gemSource,companion:a.companion.source};
+    return a;
+   }});
+   const signedText=JSON.stringify(sourceSnapshot);
+   const sign=text=>createHmac('sha256',statKey).update('eq2-character-stat-source-qa-v1\0').update(text).digest('hex');
+   const signature=sign(signedText);
+   await q('insert into eq2_save_qa.character_stat_source_snapshots(account_id,character_id,payload_text,signature) values($1,$2,$3,$4)',[p.accountId,p.characterId,signedText,signature]);
+   const signedBefore=await read(),verified=await project(signedPort);
+   assert.deepEqual(verified.values,assisted.values);assert.deepEqual(verified.companionDetails,assisted.companionDetails);
+   assert.deepEqual(verified.supplemental,{choiceRevision:3,gemRevision:2,companionRevision:4});
+   assert.deepEqual(await read(),signedBefore);
+   await q('update eq2_save_qa.character_stat_source_snapshots set signature=$1',['0'.repeat(64)]);
+   await assert.rejects(()=>project(signedPort),/eq2_stat_source_qa_signature/);
+   const stale=JSON.stringify({...sourceSnapshot,scope:{...signedScope,saveRevision:revision-1}});
+   await q('update eq2_save_qa.character_stat_source_snapshots set payload_text=$1,signature=$2',[stale,sign(stale)]);
+   await assert.rejects(()=>project(signedPort),/eq2_stat_source_qa_stale_or_foreign_scope/);
+   const foreign=JSON.stringify({...sourceSnapshot,choice:{...sourceSnapshot.choice,accountId:'QA_FOREIGN'}});
+   await q('update eq2_save_qa.character_stat_source_snapshots set payload_text=$1,signature=$2',[foreign,sign(foreign)]);
+   await assert.rejects(()=>project(signedPort),/eq2_stat_source_qa_choice_identity/);
+   const extra=JSON.stringify({...sourceSnapshot,unexpected:'client supplied'});
+   await q('update eq2_save_qa.character_stat_source_snapshots set payload_text=$1,signature=$2',[extra,sign(extra)]);
+   await assert.rejects(()=>project(signedPort),/eq2_stat_source_qa_stale_or_foreign_scope/);
+   const injected=JSON.stringify({...sourceSnapshot,gems:{...sourceSnapshot.gems,unknownPolicy:true}});
+   await q('update eq2_save_qa.character_stat_source_snapshots set payload_text=$1,signature=$2',[injected,sign(injected)]);
+   await assert.rejects(()=>project(signedPort),/eq2_stat_source_qa_gem_identity/);
+
+   await q('delete from eq2_save_qa.character_stat_source_snapshots where account_id=$1 and character_id=$2',[p.accountId,p.characterId]);
+   assert.deepEqual(await read(),companionBefore);
+   assert.equal(verified.reactiveSetEvidence.revision,revision);
+   const {digest:reactiveDigest,...reactiveBody}=verified.reactiveSetEvidence;
+   assert.equal(coreDigest(reactiveBody),reactiveDigest);assert.equal(reactiveBody.releaseEnabled,false);
    await q("update eq2_save_qa.equipment_copies set location='inventory' where candidate_id=$1",[choice.instanceId]);
 
    await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(ready)]);
    assert.deepEqual(await read(),beforeProjection);
-   report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,staticThresholdGainLossCases:14,currentCharacterProjection:true,supplementalCurrentCharacterProjection:true,releaseEnabled:false};
+   // Reconcile progression against all actual persisted fixture rolls, not
+   // guessed rarity/quality or role weights. Keep base-stat dimensions and
+   // canonical affix units separate. Compare matching authored profiles.
+   const {deriveCoreAssemblyResult}=require(build+'equipment/equipment-crafting-v2-core-assembly-sql.js');
+   const {exactCopy}=require(build+'equipment/equipment-crafting-v2-core-delivery-save-sql.js');
+   const progressionRows=(await q(`select c.candidate_id,c.exact_text,c.exact_digest,j.job_text,j.job_digest,j.result_text
+    from eq2_save_qa.equipment_copies c join eq2_save_qa.assembly_jobs j on j.account_id=c.account_id and j.request_id=c.assembly_request_id
+    where c.account_id=$1 and c.character_id=$2 and j.status='completed' order by c.candidate_id`,[p.accountId,p.characterId])).rows;
+   assert.equal(progressionRows.length,469);
+   const profileGroups=new Map(),tierCells=new Map(),baseKeys=['attack','defense','hp'];
+   for(const row of progressionRows){
+    const job=JSON.parse(row.job_text),result=deriveCoreAssemblyResult(key,job),copy=exactCopy(job,result);
+    assert.equal(coreDigest(job),row.job_digest);assert.equal(coreDigest(result),coreDigest(JSON.parse(row.result_text)));
+    assert.equal(copy.text,row.exact_text);assert.equal(copy.digest,row.exact_digest);assert.equal(copy.candidateId,row.candidate_id);
+    const contract=catalogue.lookup(job.contract.identity.recipeId);assert.equal(coreDigest(contract),coreDigest(job.contract));
+    const t=contract.template.template,base=contract.template.baseStats;
+    for(const k of baseKeys)assert.equal(result.baseStats[k],Math.round(base[k]*result.roll.baseStatMultiplier*100)/100);
+    const cellKey=[t.tier,t.role,t.slot].join('|'),cell=tierCells.get(cellKey)??{copies:0,base:Object.fromEntries(baseKeys.map(k=>[k,[]])),affixes:{}};
+    cell.copies++;
+    for(const k of baseKeys)cell.base[k].push(base[k]);
+    for(const a of result.roll.affixes){
+     const key=a.id+':'+a.unit,values=cell.affixes[key]??[];values.push(a.percent);cell.affixes[key]=values;
+    }
+    tierCells.set(cellKey,cell);
+    if(!contract.terms.blueprintRequired){
+     const key=[t.role,t.slot,t.profile,t.classRestriction??'',t.hands??''].join('|'),group=profileGroups.get(key)??[];
+     group.push({tier:t.tier,id:t.id,base,wear:contract.terms.wearLevelCandidate,gold:contract.terms.gold,seconds:contract.terms.seconds});
+     profileGroups.set(key,group);
+    }
+   }
+   const describe=values=>({count:values.length,min:Math.min(...values),max:Math.max(...values),mean:values.reduce((n,x)=>n+x,0)/values.length});
+   const steps=[];
+   for(const [key,group] of profileGroups)for(let tier=1;tier<5;tier++){
+    const before=group.filter(r=>r.tier===tier),after=group.filter(r=>r.tier===tier+1);
+    // Compare unique matching profiles only; do not infer item equivalence
+    // when several alternatives or a missing tier exist.
+    if(before.length!==1||after.length!==1)continue;
+    const a=before[0],b=after[0];
+    steps.push({key,from:a.id,to:b.id,tierFrom:tier,tierTo:tier+1,
+     baseDelta:Object.fromEntries(baseKeys.map(k=>[k,b.base[k]-a.base[k]])),
+     wearLevelDelta:b.wear-a.wear,goldDelta:b.gold-a.gold,craftTimeDelta:b.seconds-a.seconds,
+     decreasingBase:baseKeys.filter(k=>b.base[k]<a.base[k])});
+   }
+   const progressionReview={scope:'469_VERIFIED_QA_COPY_REPLAY_NO_CP',copies:progressionRows.length,profileSteps:steps,
+    tierRoleSlot:[...tierCells].map(([key,c])=>({key,copies:c.copies,authoredBase:Object.fromEntries(Object.entries(c.base).map(([k,v])=>[k,describe(v)])),observedRolls:Object.fromEntries(Object.entries(c.affixes).map(([k,v])=>[k,describe(v)]))})),
+    lowerBaseSteps:steps.filter(r=>r.decreasingBase.length),cpApproved:false,releaseEnabled:false};
+   assert.equal(progressionReview.tierRoleSlot.reduce((n,c)=>n+c.copies,0),469);
+   assert.deepEqual(await read(),beforeProjection);
+   console.log('EQ2_VERIFIED_PROGRESSION_REVIEW '+JSON.stringify(progressionReview));
+   report.progressionReview=progressionReview;
+   report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,staticThresholdGainLossCases:14,currentCharacterProjection:true,supplementalCurrentCharacterProjection:true,companionCurrentCharacterProjection:true,signedStatSources:true,reactiveSetOwnershipEvidence:true,releaseEnabled:false};
    writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
    return;
   }

@@ -1,3 +1,6 @@
+import {SIMPLIFIED_CORE_AFFIXES} from '../../../equipment/equipment-crafting-v2-core-roll-policy';
+import {SIMPLIFIED_STAT_GEMS_V2} from '../../../equipment/gems/gem-catalog-v2-review';
+import {GEAR_SLOTS_V2} from '../build-contract';
 import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from '../simplified-speed-policy';
 /** Hidden synthetic marginal equipment calibration; no real mint or CP authority. */
 import {strict as assert} from 'node:assert';
@@ -181,14 +184,31 @@ function reviewOutputDelta(input:CombatInput,compiled:readonly CombatantDefiniti
 // one wearer's Speed allocation at a time. No CP or new authority.
 const speedLevels=[.30,.50,.75,1] as const;
 const speedRows:{classId:ClassIdV2;spec:number;boss:string;party:number;nominal:number;effective:number;before:Measurement;after:Measurement;basicBefore:number;basicAfter:number;castBefore:number;castAfter:number}[]=[];
+// Both internal output lanes represent ONE player-facing Ability Power
+// investment. Equal nominal probes are sensitivity tests, not equal
+// equipment cost or approved Combat Power weights.
+const powerLevels=[.05,.10,.20] as const;
+type CanonicalArm='ability_power'|'speed_5pct'|'hybrid';
+type CanonicalMeasurement=Measurement&{classDamage:number;classHealing:number;classShields:number};
+type CanonicalRow={classId:ClassIdV2;spec:number;boss:string;party:number;arm:CanonicalArm;speed:number;abilityPower:number;before:CanonicalMeasurement;after:CanonicalMeasurement;interaction?:Record<string,number>};
+const canonicalRows:CanonicalRow[]=[];
+const speedRecoveryOutliers:unknown[]=[];
+
+function canonicalMeasure(r:CombatResult,i:number):CanonicalMeasurement{
+ const actor=r.players[i].definition,ids=new Set(actor.abilities.map(a=>a.id));
+ const own=r.events.filter(e=>e.actorId===actor.id&&e.abilityId&&ids.has(e.abilityId));
+ const sum=(kinds:readonly string[])=>own.filter(e=>kinds.includes(e.type)).reduce((n,e)=>n+(e.amount??0),0);
+ return {...measure(r,i),classDamage:sum(['damage','dot_tick']),classHealing:sum(['heal','hot_tick']),classShields:sum(['shield'])};
+}
+const canonicalMetrics=['dps','healing','shieldGranted','absorbed','partyHp','partyAlive','victory','incomingHpDamage','classDamage','classHealing','classShields'] as const satisfies readonly (keyof CanonicalMeasurement)[];
 function reviewSpeedPressure(input:CombatInput,compiled:readonly CombatantDefinition[],ids:readonly ClassIdV2[],spec:number,boss:string,party:number){
- const replay=(index=-1,nominal=0)=>{
+ const replay=(index=-1,nominal=0,abilityPower=0)=>{
   const players=compiled.map((a,i)=>{
-   const raw=i===index?nominal:0,projection=simplifiedSpeedProjectionQA(raw);
+   const raw=i===index?nominal:0,power=i===index?abilityPower:0,projection=simplifiedSpeedProjectionQA(raw);
    const e=a.combatV2!.equipmentEffects!;
    assert.ok(e&&Number.isFinite(a.stats.haste)&&e.evasionPp===0&&(e.abilityDamagePct??0)===0&&(e.forgeHealingPowerPct??0)===0);
    return {...a,tags:[...(a.tags??[]),launchTag,SIMPLIFIED_STAT_TAG_V2],stats:{...a.stats,haste:a.stats.haste+projection.haste},
-    combatV2:{...a.combatV2!,simplifiedStatTotalsQA:{speed:raw,abilityPower:0},equipmentEffects:{...e,evasionPp:projection.evasionPp,abilityDamagePct:0,forgeHealingPowerPct:0}}};
+    combatV2:{...a.combatV2!,simplifiedStatTotalsQA:{speed:raw,abilityPower:power},equipmentEffects:{...e,evasionPp:projection.evasionPp,abilityDamagePct:power,forgeHealingPowerPct:power}}};
   });
   return simulateCombatWithServerAuthoritiesV2({...input,players},{aiPolicy:'tactical'});
  };
@@ -198,6 +218,7 @@ function reviewSpeedPressure(input:CombatInput,compiled:readonly CombatantDefini
   return {basic:events.filter(e=>e.abilityId==='BASIC'&&['damage','miss'].includes(e.type)).length,
    casts:events.filter(e=>e.type==='cast_start').length};
  };
+ const speed30=new Map<number,CombatResult>();
  for(const [i,classId] of ids.entries())for(const nominal of speedLevels){
   const next=replay(i,nominal),before=measure(baseline,i),after=measure(next,i),a=counts(baseline,i),b=counts(next,i),effective=simplifiedSpeedProjectionQA(nominal).haste;
   assert.ok([...Object.values(before),...Object.values(after)].every(Number.isFinite));
@@ -205,6 +226,34 @@ function reviewSpeedPressure(input:CombatInput,compiled:readonly CombatantDefini
   assert.equal(next.players[i].definition.combatV2?.equipmentEffects?.evasionPp,simplifiedSpeedProjectionQA(nominal).evasionPp);
   for(let j=0;j<compiled.length;j++)if(j!==i)assert.deepEqual(next.players[j].definition,baseline.players[j].definition);
   speedRows.push({classId,spec,boss,party,nominal,effective,before,after,basicBefore:a.basic,basicAfter:b.basic,castBefore:a.casts,castAfter:b.casts});
+  if(after.healing<before.healing-1e-6||after.shieldGranted<before.shieldGranted-1e-6||after.victory<before.victory||after.partyAlive<before.partyAlive){
+   speedRecoveryOutliers.push({classId,spec,boss,party,seed:input.seed,nominal,effective,before:recoveryBreakdown(baseline,i),after:recoveryBreakdown(next,i),
+    basicAttempts:{before:a.basic,after:b.basic},castStarts:{before:a.casts,after:b.casts},
+    healingPerSecondDelta:after.healing-before.healing,shieldGrantDelta:after.shieldGranted-before.shieldGranted});
+  }
+  if(nominal===.30)speed30.set(i,next);
+ }
+ for(const [i,classId] of ids.entries()){
+  const before=canonicalMeasure(baseline,i);
+  const add=(arm:CanonicalArm,speed:number,abilityPower:number)=>{
+   const next=replay(i,speed,abilityPower),after=canonicalMeasure(next,i);
+   assert.ok([...Object.values(before),...Object.values(after)].every(Number.isFinite));
+   const a=next.players[i].definition,e=a.combatV2!.equipmentEffects!;
+   assert.deepEqual(a.combatV2?.simplifiedStatTotalsQA,{speed,abilityPower});
+   assert.equal(e.abilityDamagePct,abilityPower);assert.equal(e.forgeHealingPowerPct,abilityPower);
+   assert.equal(e.evasionPp,simplifiedSpeedProjectionQA(speed).evasionPp);
+   assert.deepEqual(a.abilities,baseline.players[i].definition.abilities);
+   for(let j=0;j<compiled.length;j++)if(j!==i)assert.deepEqual(next.players[j].definition,baseline.players[j].definition);
+   const row:CanonicalRow={classId,spec,boss,party,arm,speed,abilityPower,before,after};
+   canonicalRows.push(row);return row;
+  };
+  add('speed_5pct',.05,0);
+  const isolated=powerLevels.map(power=>add('ability_power',0,power));
+  const hybrid=add('hybrid',.30,.10),speedOnly=canonicalMeasure(speed30.get(i)!,i),powerOnly=isolated.find(r=>r.abilityPower===.10)!.after;
+  // Difference-in-differences, diagnostic only: cumulative realized output
+  // is affected by timing, RNG and encounter duration. Do not price it as
+  // a third independent stat or assert that all realized gains are positive.
+  hybrid.interaction=Object.fromEntries(canonicalMetrics.map(k=>[k,hybrid.after[k]-speedOnly[k]-powerOnly[k]+before[k]]));
  }
 }
 const fixedReference=new Map(bosses.map(boss=>{
@@ -387,3 +436,101 @@ console.log('SIMPLIFIED_SPEED_PRESSURE '+JSON.stringify({
  })),
  caveats:['synthetic Speed stress levels, not attainable gear proof','compiled kit retains intrinsic stats','raw pressure enemy, no authored boss mechanics','legacy RNG cursor may diverge','cast starts exclude instant abilities','not final CP or integrated balance']
 }));
+
+assert.equal(canonicalRows.length,3*2*6*4*5);
+assert.equal(canonicalRows.filter(r=>r.arm==='ability_power').length,432);
+assert.equal(canonicalRows.filter(r=>r.arm==='speed_5pct').length,144);
+assert.equal(canonicalRows.filter(r=>r.arm==='hybrid').length,144);
+assert.equal(new Set(canonicalRows.map(r=>r.classId+'|'+r.spec)).size,18);
+assert.equal(new Set(canonicalRows.map(r=>r.boss)).size,6);
+assert.equal(new Set(canonicalRows.map(r=>[r.classId,r.spec,r.boss,r.party,r.arm,r.speed,r.abilityPower].join('|'))).size,canonicalRows.length);
+const canonicalGroups=new Map<string,CanonicalRow[]>();
+for(const row of canonicalRows){
+ const key=[CLASS_ROLES_V2[row.classId],row.classId,row.spec,row.arm,row.speed,row.abilityPower].join('|');
+ const group=canonicalGroups.get(key)??[];group.push(row);canonicalGroups.set(key,group);
+}
+console.log('SIMPLIFIED_ABILITY_POWER_PRESSURE '+JSON.stringify({
+ scope:'COMPILED_KIT_REPLAY_CANONICAL_OUTPUT_SENSITIVITY',
+ comparisons:canonicalRows.length,additionalSimulationCount:canonicalRows.length,sharedBaselineReplays:36,
+ isolatedPowerComparisons:432,matchedLowSpeedComparisons:144,hybridComparisons:144,cpApproved:false,releaseEnabled:false,
+ byClassSpec:[...canonicalGroups].map(([key,rs])=>({key,cases:rs.length,
+  outcomes:canonicalMetrics.map(metric=>{
+   const deltas=rs.map(r=>r.after[metric]-r.before[metric]);
+   const interactions=rs.flatMap(r=>r.interaction?[r.interaction[metric]]:[]);
+   return {metric,mean:deltas.reduce((n,x)=>n+x,0)/rs.length,min:Math.min(...deltas),max:Math.max(...deltas),
+    negative:deltas.filter(x=>x< -1e-6).length,zero:deltas.filter(x=>Math.abs(x)<=1e-6).length,positive:deltas.filter(x=>x>1e-6).length,
+    ...(interactions.length?{meanInteraction:interactions.reduce((n,x)=>n+x,0)/interactions.length}:{})};
+  }),
+  classDamageExposure:rs.filter(r=>r.before.classDamage>0).length,
+  classHealingExposure:rs.filter(r=>r.before.classHealing>0).length,
+  classShieldExposure:rs.filter(r=>r.before.classShields>0).length,
+  victoryLosses:rs.filter(r=>r.after.victory<r.before.victory).length,
+  survivorLosses:rs.filter(r=>r.after.partyAlive<r.before.partyAlive).length
+ })),
+ limitations:['same seed legacy cursor, not action-stream paired','raw pressure enemies','synthetic additions not attainable gear proof','equal nominal Speed and Ability Power is not equal item budget','realized class effects are not universal per-cast multipliers','hybrid interaction is not a third stat','no approved CP weights']
+}));
+
+// Upper bounds for one canonical random roll + one max-grade stat gem
+// per slot, not a simultaneous loadout or rarity/availability forecast.
+// Source policy explicitly permits the same pool on all core slots.
+// Fixed innates, skills, sets, companions, sync and server caps are separate.
+const socketRollCeiling=1.2;
+const budgetEnvelope=(stat:'speed_pp'|'ability_power_pct')=>{
+ const affix=SIMPLIFIED_CORE_AFFIXES.find(a=>a.id===stat)!;
+ const gem=SIMPLIFIED_STAT_GEMS_V2.find(g=>g.stat===stat)!;
+ const roll=affix.ranges[4][1]/100,socket=gem.values[5]*socketRollCeiling;
+ const slotCount=GEAR_SLOTS_V2.length,rollCeiling=slotCount*roll,socketCeiling=slotCount*socket;
+ return {stat,slotCount,perCopyRoll:roll,perCopySocket:socket,rollCeiling,socketCeiling,nominalUpperEnvelope:rollCeiling+socketCeiling};
+};
+const speedBudget=budgetEnvelope('speed_pp'),powerBudget=budgetEnvelope('ability_power_pct');
+assert.equal(speedBudget.slotCount,10);assert.ok(Math.abs(speedBudget.nominalUpperEnvelope-.432)<1e-9);
+assert.ok(Math.abs(powerBudget.nominalUpperEnvelope-.828)<1e-9);
+console.log('SIMPLIFIED_STAT_BUDGET_ENVELOPE '+JSON.stringify({
+ speed:speedBudget,abilityPower:powerBudget,
+ speedProjection:simplifiedSpeedProjectionQA(speedBudget.nominalUpperEnvelope),
+ scope:'SEPARATE_MATHEMATICAL_CEILINGS_NOT_ATTAINABLE_LOADOUTS',
+ excludes:['fixed innates','skills','sets','companions','sync','temporary effects','server caps','socket availability','rarity probability'],
+ cpApproved:false,releaseEnabled:false
+}));
+
+// CP preparation, not CP assignment. Compare equal *nominal* 5pp
+// investments on exactly the same class/spec/party/boss baseline. Do not
+// combine damage, protection and recovery into a guessed utility target.
+const pairKey=(r:CanonicalRow)=>[r.classId,r.spec,r.boss,r.party].join('|');
+const matchedPower=new Map(canonicalRows.filter(r=>r.arm==='ability_power'&&r.abilityPower===.05).map(r=>[pairKey(r),r]));
+const lowSpeed=canonicalRows.filter(r=>r.arm==='speed_5pct');
+assert.equal(lowSpeed.length,144);assert.equal(matchedPower.size,144);
+assert.equal(new Set(lowSpeed.map(pairKey)).size,144);
+const ratingEvidenceGroups=new Map<string,{speed:CanonicalRow;power:CanonicalRow}[]>();
+for(const speed of lowSpeed){
+ const power=matchedPower.get(pairKey(speed));assert.ok(power,'missing matched 5pp power arm');
+ assert.deepEqual(speed.before,power.before);
+ assert.equal(speed.speed,.05);assert.equal(speed.abilityPower,0);
+ assert.equal(power.speed,0);assert.equal(power.abilityPower,.05);
+ const key=[CLASS_ROLES_V2[speed.classId],speed.classId,speed.spec].join('|');
+ const group=ratingEvidenceGroups.get(key)??[];group.push({speed,power});ratingEvidenceGroups.set(key,group);
+}
+assert.equal(ratingEvidenceGroups.size,18);
+const pricedMetrics=['dps','classDamage','classHealing','classShields','partyAlive','partyHp','victory','incomingHpDamage'] as const;
+const summarizePairedMetric=(group:{speed:CanonicalRow;power:CanonicalRow}[],metric:typeof pricedMetrics[number])=>{
+ const polarity=metric==='incomingHpDamage'?-1:1;
+ const pairs=group.map(({speed,power})=>({base:speed.before[metric],speed:polarity*(speed.after[metric]-speed.before[metric]),power:polarity*(power.after[metric]-power.before[metric])}));
+ const mean=(values:number[])=>values.length?values.reduce((n,x)=>n+x,0)/values.length:null;
+ const exposure=pairs.filter(p=>p.base>1e-6);
+ return {metric,cases:pairs.length,positiveBaselineCases:exposure.length,
+  speedMeanPerNominalPp:mean(pairs.map(p=>p.speed/5)),powerMeanPerNominalPp:mean(pairs.map(p=>p.power/5)),
+  speedMeanRelativePercentPerNominalPp:mean(exposure.map(p=>p.speed/p.base*100/5)),
+  powerMeanRelativePercentPerNominalPp:mean(exposure.map(p=>p.power/p.base*100/5)),
+  speedHigher:pairs.filter(p=>p.speed-p.power>1e-6).length,powerHigher:pairs.filter(p=>p.power-p.speed>1e-6).length,
+  tied:pairs.filter(p=>Math.abs(p.speed-p.power)<=1e-6).length};
+};
+console.log('CANONICAL_CP_PAIRED_EVIDENCE '+JSON.stringify({
+ version:'eq2-canonical-cp-paired-evidence-v1',scope:'SYNTHETIC_5PP_MATCHED_NOMINAL_NOT_ITEM_BUDGET',
+ comparedStats:['speed','abilityPower'],pairedCases:lowSpeed.length,classSpecs:ratingEvidenceGroups.size,
+ byClassSpec:[...ratingEvidenceGroups].map(([key,group])=>({key,cases:group.length,metrics:pricedMetrics.map(metric=>summarizePairedMetric(group,metric))})),
+ weights:null,cp:null,cpApproved:false,canGateContent:false,releaseEnabled:false,
+ blockers:['action-stream paired verified encounters','attainable item-budget comparisons','all ten canonical stats','conditional effects and companion valuation','cross-role and held-out validation']
+}));
+
+console.log('SIMPLIFIED_SPEED_RECOVERY_OUTLIERS '+JSON.stringify({scope:'CUMULATIVE_RECOVERY_DIAGNOSTIC_NO_CP',cases:speedRecoveryOutliers.length,
+ rows:speedRecoveryOutliers,limitations:['no new simulation','effective healing per second and total shield grants are different units','per-grant observations reflect targeting, combat duration and rotation','same seed legacy cursor may diverge','no balance coefficient change implied']}));

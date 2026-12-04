@@ -14,6 +14,7 @@ const specs=Object.freeze({
  'eq2_t5_avalanche:6':{pct:8,below:.30,cd:20000,physical:true,family:'avalanche'},
 } as const);
 const chargeSpecs=Object.freeze({
+ 'eq2_combo_t5_astral_rime:2':{pct:5,window:6000,cd:16000,trigger:'spell',consume:'spell',count:1,family:'echoing_spellglass'},
  'eq2_t5_avalanche:4':{pct:6,window:6000,cd:16000,trigger:'physical',consume:'basic',count:1,family:'avalanche_follow_through'},
  'eq2_combo_t5_glacier_talons:2':{pct:6,window:5000,cd:14000,trigger:'physical',consume:'basic',count:1,family:'glacier_talons'},
  'eq2_dungeon_rootbound_t2_thornstrider:4':{pct:6,window:6000,cd:18000,trigger:'class',consume:'class',count:2,family:'thornstrider'},
@@ -58,6 +59,7 @@ const supportSpecs=Object.freeze({
  'eq2_t4_brightweave:4':{channel:'shield',pct:3.3,window:6000,cd:20000,family:'brightweave'},
  'eq2_rare_t5_dawnspire:4':{channel:'shield',pct:5,window:6000,cd:20000,family:'sanctuary_thread'},
  'eq2_t5_dawnweave:4':{channel:'shield',pct:3,window:6000,cd:18000,family:'soft_refuge'},
+ 'eq2_t5_winterroot:4':{channel:'shield',pct:4,window:6000,cd:20000,family:'shelter_bloom'},
  'eq2_dungeon_rootbound_t2_lifebloom:4':{channel:'defense',pct:3,window:6000,cd:20000,family:'lifebloom'},
  'eq2_combo_t5_dawnmender_chain:2':{channel:'defense',pct:3,window:6000,cd:18000,family:'comforting_thread'},
 } as const);
@@ -74,6 +76,10 @@ const isDefensive=(id:unknown):id is DefensiveId=>typeof id==='string'&&Object.h
 const isTimed=(id:unknown):id is TimedId=>typeof id==='string'&&Object.hasOwn(timedSpecs,id);
 const isShield=(id:unknown):id is ShieldId=>typeof id==='string'&&Object.hasOwn(shieldSpecs,id);
 const isSupport=(id:unknown):id is SupportId=>typeof id==='string'&&Object.hasOwn(supportSpecs,id);
+/** Census only: a runtime definition is NOT ownership or class scope. */
+export function hasPrivateConditionalDefinitionQA(id:unknown):id is Eq2PrivateHitIdV22{
+ return isCurrent(id)||isCharge(id)||isDefensive(id)||isTimed(id)||isShield(id)||isSupport(id);
+}
 const family=(id:Eq2PrivateHitIdV22)=>isCurrent(id)?specs[id].family:isCharge(id)?chargeSpecs[id].family:isDefensive(id)?defensiveSpecs[id].family:isTimed(id)?timedSpecs[id].family:isShield(id)?shieldSpecs[id].family:supportSpecs[id as SupportId].family;
 type Scope={digest:string;actorId:string;ids:readonly Eq2PrivateHitIdV22[];supportOnly:boolean;playerMaxHp:ReadonlyMap<string,number>};
 const issued=new WeakMap<object,Scope>();
@@ -92,7 +98,10 @@ export function issueEq2PrivateHitQaV22(input:CombatInput,actorId:string,ids:rea
  const actor=input.players.find(x=>x.id===actorId);
  const supportOnly=exactIds.every(isSupport);
  const nightglass=exactIds.includes('eq2_t5_nightglass:4');
- if(nightglass&&(process.env.NODE_ENV==='production'||!actor?.tags?.includes(SIMPLIFIED_STAT_TAG_V2)||!['HEXWEAVER','Hexweaver'].includes(actor.classId??'')||!actor.id.startsWith('QA_EQ2_HEXWEAVER_')||actor.role!=='damage'||exactIds.some(id=>id!=='eq2_t5_nightglass:4'&&id!=='eq2_combo_t5_runeforge_link:2')))return fail('nightglass_simplified_scope');
+ const astral=exactIds.includes('eq2_combo_t5_astral_rime:2');
+ const winterroot=exactIds.includes('eq2_t5_winterroot:4');
+ if(winterroot&&(process.env.NODE_ENV==='production'||!actor?.tags?.includes(SIMPLIFIED_STAT_TAG_V2)))return fail('winterroot_simplified_scope');
+ if((nightglass||astral)&&(process.env.NODE_ENV==='production'||!actor?.tags?.includes(SIMPLIFIED_STAT_TAG_V2)||!['HEXWEAVER','Hexweaver'].includes(actor.classId??'')||!actor.id.startsWith('QA_EQ2_HEXWEAVER_')||actor.role!=='damage'||exactIds.some(id=>id!=='eq2_t5_nightglass:4'&&id!=='eq2_combo_t5_runeforge_link:2'&&id!=='eq2_combo_t5_astral_rime:2')))return fail(nightglass?'nightglass_simplified_scope':'astral_simplified_scope');
  const playerMaxHp=new Map(input.players.map(p=>[p.id,p.stats.maxHp]));
  if(!actor||actor.combatV2?.version!==2||actor.team!=='players'||
  input.enemyDamageProfile!==undefined||input.initialPlayerState!==undefined)return fail('fixture_scope');
@@ -107,7 +116,7 @@ export function issueEq2PrivateHitQaV22(input:CombatInput,actorId:string,ids:rea
    !p.id.startsWith('QA_EQ2_')||!Number.isFinite(p.stats.maxHp)||p.stats.maxHp<=0))return fail('fixture_scope');
  }else if(input.players.length!==1||!((actor.id.startsWith('QA_EQ2_RAVAGER_')&&exactIds.every(id=>isCurrent(id)||isCharge(id)||id==='eq2_combo_t5_runeforge_link:2'))||
  (actor.id.startsWith('QA_EQ2_IRONWARDEN_')&&exactIds.every(id=>isDefensive(id)||isTimed(id)||isShield(id)))||
- (actor.id.startsWith('QA_EQ2_DAWNKEEPER_')&&exactIds.every(id=>id==='eq2_combo_t5_runeforge_link:2'))||nightglass))return fail('fixture_scope');
+ (actor.id.startsWith('QA_EQ2_DAWNKEEPER_')&&exactIds.every(id=>id==='eq2_combo_t5_runeforge_link:2'))||nightglass||astral))return fail('fixture_scope');
  const digest=enemyV2SnapshotDigest(input);
  if(typeof verifyFixture!=='function'||verifyFixture(digest)!==true)fail('fixture_unverified');
  const token=Object.freeze({[brand]:true}) as Eq2PrivateHitAuthorityV22;
@@ -242,7 +251,8 @@ export function authorizeEq2PrivateHitQaV22(input:CombatInput,authority?:Eq2Priv
      e.actualHeal>e.targetMaxHp-e.targetHpBefore+1e-9)return [];
    supportHealReceipts.add(e);
    const grants:Eq2PrivateSupportGrantV28[]=[];
-   const eligible=scope.ids.filter(isSupport).filter(id=>e.now>=(cooldown.get(supportSpecs[id].family)??0))
+   const eligible=scope.ids.filter(isSupport).filter(id=>e.now>=(cooldown.get(supportSpecs[id].family)??0)&&
+    (id!=='eq2_t5_winterroot:4'||(e.targetId!==scope.actorId&&e.targetHpBefore/e.targetMaxHp<.50)))
     .sort((a,b)=>supportSpecs[b].pct-supportSpecs[a].pct||a.localeCompare(b));
    for(const channel of ['shield','defense'] as const){
     const id=eligible.find(id=>supportSpecs[id].channel===channel);if(!id)continue;
@@ -331,7 +341,7 @@ export function authorizeEq2PrivateHitQaV22(input:CombatInput,authority?:Eq2Priv
     if(e.now>=ch.expiresAt){charges.delete(id);return false;}
     // At same simulation timestamp, even another component of a multi-hit
     // ability cannot spend the newly earned charge. No miss/absorbed consumption.
-    return e.now>ch.earnedAt&&(s.consume==='basic'?e.abilityId==='BASIC'&&e.physical:classHit(e)&&e.targetId===ch.targetId);
+    return e.now>ch.earnedAt&&(s.consume==='basic'?e.abilityId==='BASIC'&&e.physical:s.consume==='spell'?classHit(e)&&!e.physical:classHit(e)&&e.targetId===ch.targetId);
    });
    const active:Eq2PrivateHitIdV22[]=[...current,...consumed];
    const bonusPct=Math.min(20,current.reduce((n,id)=>n+specs[id].pct,0)+consumed.reduce((n,id)=>n+chargeSpecs[id].pct,0));
@@ -348,7 +358,7 @@ export function authorizeEq2PrivateHitQaV22(input:CombatInput,authority?:Eq2Priv
     const s=chargeSpecs[id],ch=charges.get(id);
     if(ch&&e.now>=ch.expiresAt)charges.delete(id);
     if(charges.has(id)||e.now<(cooldown.get(s.family)??0))continue;
-    if(s.trigger==='physical'&&!e.physical)continue;
+    if(s.trigger==='physical'&&!e.physical||s.trigger==='spell'&&e.physical)continue;
     if(s.count>1){
      const prior=streak.get(id);
      if(prior?.at===e.now)continue; // one qualifying action per tick, conservative

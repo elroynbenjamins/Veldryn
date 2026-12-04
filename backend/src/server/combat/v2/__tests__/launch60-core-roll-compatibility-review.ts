@@ -99,10 +99,14 @@ assert.deepEqual(simplifiedSpeedProjectionQA(.40),{haste:.30,evasionPp:.075});
 assert.throws(()=>simplifiedSpeedProjectionQA(-.1),/simplified_speed_out_of_range/);
 const simplifiedText=readFileSync(simplifiedTemplatePath,'utf8');
 const simplifiedCatalogue=loadDisabledCoreCatalogue(stageText,simplifiedText,{...expected,templateDigest:JSON.parse(simplifiedText).templateCatalogueDigest,rollVersion:'eq2-core-roll-candidate-v2'});
-let simplifiedCases=0;
+let simplifiedCases=0,simplifiedRareCases=0,simplifiedBlocked=0;
 for(const j of scope){
  const c=simplifiedCatalogue.lookup(j.recipeId)!;
- if(c.terms.blueprintRequired||c.template.innate.length)continue;
+ assert.equal(c.rollVersion,'eq2-core-roll-candidate-v2');
+ const old=catalogue.lookup(j.recipeId)!;
+ assert.notEqual(c.identity.templateDigest,old.identity.templateDigest);
+ assert.deepEqual(c.template.baseStats,old.template.baseStats);
+ assert.equal(c.identity.recipeTermsDigest,old.identity.recipeTermsDigest);
  const slot=c.template.template.slot as GearSlotV2;
  const classId=(c.template.template.classRestriction??Object.keys(CLASS_ROLES_V2).find(k=>CLASS_ROLES_V2[k as ClassIdV2]===c.template.template.role)) as ClassIdV2;
  assert(CLASS_ROLES_V2[classId]);
@@ -118,21 +122,24 @@ for(const j of scope){
    basicAttackMs:2400,basicAttackCoeff:1,abilities:[],tags:['combat-v2-gear-base-resolved'],combatV2:{version:2,resource:'fury',specializationId:'QA_SPEC'}};
   const receipt={accountId:principal.accountId,characterId:principal.characterId,candidateId:'QA_SIMPLE_'+j.id,equippedSlot:slot,roll:r,mayMint:false as const,mayEquip:false as const};
   const selected=[{candidateId:receipt.candidateId,slot}];
-  const compile=(p=principal)=>compileVerifiedSimplifiedCoreAffixesQA(actor,p,selected,id=>catalogue.lookup(id),id=>id===receipt.candidateId?receipt:undefined,policy);
+  const compile=(p=principal)=>compileVerifiedSimplifiedCoreAffixesQA(actor,p,selected,id=>simplifiedCatalogue.lookup(id),id=>id===receipt.candidateId?receipt:undefined,policy);
+  if(c.template.innate.some(a=>a.blockers.length)){assert.throws(()=>compile(),/simplified_core_qa_innate_blocked/);simplifiedBlocked++;continue;}
   const out=compile(),value=r.affixes[0].percent/100,effects=out.actor.combatV2!.equipmentEffects!;
   assert.equal(out.simplifiedSources.length,1);assert.equal(out.simplifiedSources[0].id,r.affixes[0].id);
   assert(out.actor.tags?.includes('combat-v2-core-simplified-stats-v2'));
   assert.equal(effects.abilityDamagePct,effects.forgeHealingPowerPct);
-  if(r.affixes[0].id==='ability_power_pct')assert(Math.abs(effects.abilityDamagePct!-value)<1e-8);
-  else assert.equal(effects.abilityDamagePct,0);
-  if(r.affixes[0].id==='speed_pp'){
-   assert.deepEqual({haste:out.actor.stats.haste,evasionPp:effects.evasionPp},simplifiedSpeedProjectionQA(value));
-  }else assert.equal(effects.evasionPp,0);
+  const fixed=(id:string)=>c.template.innate.filter(a=>a.stat===id).reduce((n,a)=>n+a.value/100,0);
+  const expectedPower=fixed('ability_power_pct')+(r.affixes[0].id==='ability_power_pct'?value:0);
+  const expectedSpeed=fixed('speed_pp')+(r.affixes[0].id==='speed_pp'?value:0);
+  assert(Math.abs(effects.abilityDamagePct!-expectedPower)<1e-8);
+  assert.deepEqual({haste:out.actor.stats.haste,evasionPp:effects.evasionPp},simplifiedSpeedProjectionQA(Math.round(expectedSpeed*100000)/100000));
+  assert.equal(out.sources.length,1+c.template.innate.length);
   assert.deepEqual(out,compile());assert.throws(()=>compile({...principal,accountId:'QA_FOREIGN'}),/simplified_core_qa_custody/);
-  simplifiedCases++;
+  simplifiedCases++;if(c.terms.blueprintRequired)simplifiedRareCases++;
  }
 }
-assert(simplifiedCases>0);
+assert.equal(simplifiedCases+simplifiedBlocked,84*2*9);
+assert(simplifiedRareCases>0);
 console.log(JSON.stringify({releaseEnabled:false,policy:'eq2-core-roll-candidate-v1',exactItems:rows.length,cases:examples.length,compiledCases,innateBlockedCases,negativeCases,slotCompatibleCases:examples.filter((e:typeof examples[number])=>e.slotCompatible).length,slotRejectedCases:examples.filter((e:typeof examples[number])=>!e.slotCompatible).length,
  currentFixtureDifferences:{commonAffixCount:{matrix:0,core:1},rareMultiplier:{matrix:1.05,core:V2_SERVER_RARITY_BASE_MULTIPLIER.rare},quality75Multiplier:coreQualityMultiplier(75)},
- simplified:{cases:simplifiedCases,affixes:SIMPLIFIED_CORE_AFFIXES.map(a=>a.id),releaseEnabled:false,scope:'ordinary source-linked T5 templates, no innate or set activation'},rows,limits:'QA-only affix compiler with synthetic custody; no persisted assembly claim, actual equip authority, or full encounter. Only explicit slot/unit-compatible fixed innates compile; unresolved authored innate items fail closed. Generic slot policy unchanged.'},null,2));
+ simplified:{cases:simplifiedCases,rareCases:simplifiedRareCases,blockedCases:simplifiedBlocked,affixes:SIMPLIFIED_CORE_AFFIXES.map(a=>a.id),releaseEnabled:false,scope:'source-linked T5 ordinary and blueprint templates; fixed innates only, no set activation'},rows,limits:'QA-only affix compiler with synthetic custody; no persisted assembly claim, actual equip authority, or full encounter. Only explicit slot/unit-compatible fixed innates compile; unresolved authored innate items fail closed. Generic slot policy unchanged.'},null,2));

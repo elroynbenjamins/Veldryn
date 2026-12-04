@@ -1,6 +1,8 @@
 import {useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from '../components/GameButton';
+import {NavigationLinework,navigationLinework} from '../components/NavigationLinework';
+import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
 import {compareReleaseVersions,formatReleaseNoteDate,releaseNoteCategories,type ReleaseNote,type ReleaseNoteCategory} from '../core/release-notes';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,type ThemeColors} from '../theme/theme';
@@ -33,6 +35,23 @@ const categoryLabels:Record<DisplayCategory,string>={
   'UI & Quality of Life':'UI & Quality of Life','Server & Performance':'Server & Performance',
   'Bug Fixes':'Bug Fixes','Release highlights':'Release highlights',
 };
+
+type CategoryVisual={glyph:keyof typeof navigationLinework;domain:GameplayDomainV2|'good'|'accent'};
+const categoryVisuals:Record<DisplayCategory,CategoryVisual>={
+  'Loot & Drop Rates':{glyph:'supplies',domain:'inventory'},
+  'Economy & Gold':{glyph:'roadmapPlayerMarket',domain:'quests'},
+  'Combat & Skills':{glyph:'roadmapGuildPvp',domain:'combat'},
+  'Crafting & Gathering':{glyph:'roadmapTier5',domain:'crafting'},
+  'Equipment & Companions':{glyph:'companions',domain:'companions'},
+  'Content & Events':{glyph:'events',domain:'events'},
+  'UI & Quality of Life':{glyph:'settings',domain:'social'},
+  'Server & Performance':{glyph:'bonuses',domain:'dungeons'},
+  'Bug Fixes':{glyph:'bug',domain:'good'},
+  'Release highlights':{glyph:'journal',domain:'accent'},
+};
+function categoryColor(C:ThemeColors,domain:CategoryVisual['domain']){
+  return domain==='good'||domain==='accent'?C[domain]:gameplayAccentV2(C,domain);
+}
 
 export function patchNoteSections(note:ReleaseNote):DisplaySection[]{
   if(note.details?.some(section=>section.entries.length))return note.details.filter(section=>section.entries.length);
@@ -100,14 +119,14 @@ export function DetailedPatchNotesScreen({
       </View>
     </View>:null}
     {selectedNote?<ReleaseDetails key={selectedNote.version} note={selectedNote} upcoming={selectedIsUpcoming}
-      latestVersion={latestVersion} onUpdate={onUpdate} s={s}/>
+      latestVersion={latestVersion} onUpdate={onUpdate} s={s} C={C}/>
       :<View style={s.emptyCard}><Text style={s.emptyTitle}>No release notes available</Text>
         <Text style={s.subtitle}>Published release notes will appear here.</Text></View>}
   </ScrollView>;
 }
 
-function ReleaseDetails({note,upcoming,latestVersion,onUpdate,s}:{
-  note:ReleaseNote;upcoming:boolean;latestVersion?:string;onUpdate?:()=>void|Promise<void>;s:ReturnType<typeof makeStyles>;
+function ReleaseDetails({note,upcoming,latestVersion,onUpdate,s,C}:{
+  note:ReleaseNote;upcoming:boolean;latestVersion?:string;onUpdate?:()=>void|Promise<void>;s:ReturnType<typeof makeStyles>;C:ThemeColors;
 }){
   const sections=useMemo(()=>patchNoteSections(note),[note]);
   const structured=!!note.details?.some(section=>section.entries.length);
@@ -127,7 +146,6 @@ function ReleaseDetails({note,upcoming,latestVersion,onUpdate,s}:{
       <Text accessibilityRole="header" style={s.releaseTitle}>{note.title}</Text>
       <Text style={s.releaseMeta}>v{note.version}{date?' · '+date:''}{upcoming?' · Update available':''}</Text>
       <Text style={s.releaseIntro}>{count} {structured?'changes':'recorded highlights'} · {sections.length} {sections.length===1?'category':'categories'}</Text>
-      {!structured?<Text style={s.archiveNote}>Archived highlights, grouped by topic. Exact historical values are not available in these notes.</Text>:null}
     </View>
     {sections.length?<View style={s.notesArea}>
       <View style={s.changesHeader}>
@@ -139,23 +157,29 @@ function ReleaseDetails({note,upcoming,latestVersion,onUpdate,s}:{
       </View>
       {sections.map(section=>{
         const open=expanded.has(section.category);
-        return <View key={section.category} style={[s.categoryCard,open&&s.categoryOpen]}>
+        const visual=categoryVisuals[section.category];
+        const color=categoryColor(C,visual.domain);
+        return <View key={section.category} style={[s.categoryCard,open&&{borderColor:color+'80'}]}>
           <Pressable accessibilityRole="button" accessibilityState={{expanded:open}}
             accessibilityLabel={categoryLabels[section.category]+', '+section.entries.length+' entries'}
             onPress={()=>toggle(section.category)} style={({pressed})=>[s.categoryHead,pressed&&s.pressed]}>
-            <View style={[s.categoryAccent,open&&s.categoryAccentOpen]}/>
-            <Text style={[s.categoryTitle,open&&s.categoryTitleOpen]}>{categoryLabels[section.category]}</Text>
-            <Text style={s.categoryTotal}>{section.entries.length}</Text>
-            <View style={[s.chevron,open&&s.chevronOpen]} />
+            <View style={[s.categoryAccent,{backgroundColor:color}]} accessible={false}/>
+            <View style={[s.categoryGlyph,{backgroundColor:color+'18'}]} accessible={false} pointerEvents="none">
+              <NavigationLinework name={visual.glyph} size={22} color={color}/>
+            </View>
+            <Text style={s.categoryTitle}>{categoryLabels[section.category]}</Text>
+            <Text style={[s.categoryTotal,{color}]}>{section.entries.length}</Text>
+            <View style={[s.chevron,open&&s.chevronOpen,open&&{borderColor:color}]} />
           </Pressable>
           {open?<View style={s.entryList}>
             {section.entries.map((entry,index)=><View key={index} style={[s.entry,index>0&&s.entryDivider]}>
-              <View style={s.bullet}/><Text selectable style={s.entryText}>{entry}</Text>
+              <View style={[s.bullet,{backgroundColor:color}]}/><Text selectable style={s.entryText}>{entry}</Text>
             </View>)}
           </View>:null}
         </View>;
       })}
     </View>:null}
+    {!structured?<Text style={s.archiveNote}>Archived highlights · Exact historical values are unavailable.</Text>:null}
     {upcoming&&onUpdate?<View style={s.updateCard}>
       <View style={s.flex}><Text style={s.updateTitle}>Update available{latestVersion?' · v'+latestVersion:''}</Text>
         <Text style={s.updateText}>Install the latest version to play with these changes.</Text></View>
@@ -165,7 +189,7 @@ function ReleaseDetails({note,upcoming,latestVersion,onUpdate,s}:{
 }
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
-  root:{padding:spacing.md,gap:12,paddingBottom:24},
+  root:{padding:spacing.md,gap:8,paddingBottom:24},
   topRow:{flexDirection:'row',alignItems:'center'},
   backButton:{minHeight:40,flexDirection:'row',alignItems:'center',gap:4,paddingRight:12},
   backIcon:{fontSize:25,lineHeight:28,color:C.accent},backText:{fontSize:13,fontWeight:'700',color:C.accent},
@@ -180,27 +204,25 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   versionTextSelected:{color:C.text},
   versionUnderline:{position:'absolute',bottom:3,height:2,width:16,borderRadius:1,backgroundColor:'transparent'},
   versionUnderlineSelected:{backgroundColor:C.accent},
-  releaseHero:{gap:5,padding:12,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panelRaised},
+  releaseHero:{gap:4,padding:10,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panelRaised},
   releaseTitle:{fontSize:18,fontWeight:'800',color:C.text},
   releaseMeta:{fontSize:11,fontWeight:'700',color:C.accentSoft},
   releaseIntro:{fontSize:12,lineHeight:17,color:C.muted},
-  archiveNote:{fontSize:11,lineHeight:16,color:C.muted},
+  archiveNote:{fontSize:11,lineHeight:16,color:C.muted,paddingHorizontal:2},
   notesArea:{gap:6},changesHeader:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6,flexWrap:'wrap'},
   expandButton:{minHeight:44,justifyContent:'center',paddingHorizontal:4},expandText:{fontSize:12,fontWeight:'700',color:C.accent},
   categoryCard:{borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
-  categoryOpen:{borderColor:C.selectionLine},
-  categoryHead:{minHeight:48,paddingHorizontal:11,paddingVertical:10,flexDirection:'row',alignItems:'center',gap:9},
-  categoryAccent:{width:3,height:18,borderRadius:2,backgroundColor:C.line},
-  categoryAccentOpen:{backgroundColor:C.accent},
-  categoryTitle:{flex:1,fontSize:13,lineHeight:18,fontWeight:'700',color:C.text},
-  categoryTitleOpen:{color:C.accentSoft},
-  categoryTotal:{fontSize:11,fontWeight:'700',color:C.muted,fontVariant:['tabular-nums']},
-  chevron:{height:8,width:8,borderRightWidth:1.5,borderBottomWidth:1.5,borderColor:C.muted,transform:[{rotate:'45deg'}],marginRight:2,marginTop:-4},
-  chevronOpen:{transform:[{rotate:'225deg'}],marginTop:4,borderColor:C.accent},
+  categoryHead:{minHeight:48,paddingHorizontal:10,paddingVertical:7,flexDirection:'row',alignItems:'center',gap:8},
+  categoryAccent:{width:3,height:26,borderRadius:2,flexShrink:0},
+  categoryGlyph:{width:32,height:32,borderRadius:7,alignItems:'center',justifyContent:'center',flexShrink:0},
+  categoryTitle:{flex:1,minWidth:0,fontSize:13,lineHeight:18,fontWeight:'700',color:C.text},
+  categoryTotal:{fontSize:11,fontWeight:'700',flexShrink:0,fontVariant:['tabular-nums']},
+  chevron:{height:8,width:8,borderRightWidth:1.5,borderBottomWidth:1.5,borderColor:C.muted,transform:[{rotate:'45deg'}],marginRight:2,marginTop:-4,flexShrink:0},
+  chevronOpen:{transform:[{rotate:'225deg'}],marginTop:4},
   entryList:{paddingHorizontal:12,paddingBottom:3,borderTopWidth:1,borderTopColor:C.line},
   entry:{flexDirection:'row',alignItems:'flex-start',gap:8,paddingVertical:10},
   entryDivider:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
-  bullet:{width:4,height:4,borderRadius:2,backgroundColor:C.accent,marginTop:8},
+  bullet:{width:4,height:4,borderRadius:2,marginTop:8},
   entryText:{flex:1,fontSize:13,lineHeight:19,color:C.text},
   flex:{flex:1,minWidth:0},
   updateCard:{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:radii.md,borderWidth:1,borderColor:C.info,backgroundColor:C.infoSurface},

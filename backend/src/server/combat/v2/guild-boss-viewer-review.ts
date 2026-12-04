@@ -27,7 +27,7 @@ export async function readGuildBossViewerReviewV2(input:{encounterId:string;requ
  const raw=await input.port.readScopedReceipt(exact,requestId);
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return fail('not_available');
  const row=raw as Record<string,unknown>;
- if(row.accountId!==accountId||row.encounterId!==encounterId||row.guildId!==exact.guildId||row.weekKey!==exact.weekKey||row.requestId!==requestId||!['reserved','settled','voided'].includes(String(row.state)))return fail('not_available');
+ if(row.accountId!==accountId||row.encounterId!==encounterId||row.guildId!==exact.guildId||row.weekKey!==exact.weekKey||row.requestId!==requestId||(row.state!=='reserved'&&row.state!=='settled'&&row.state!=='voided'))return fail('not_available');
  if(row.state==='reserved'){if(row.creditedDamage!==undefined&&row.creditedDamage!==null)return fail('invalid_receipt');}
  else if(typeof row.creditedDamage!=='number'||!Number.isSafeInteger(row.creditedDamage)||row.creditedDamage<0||row.state==='voided'&&row.creditedDamage!==0)return fail('invalid_receipt');
  // Never return raw account/guild IDs, frozen combat digest or internal proof.

@@ -126,3 +126,24 @@ console.log('PASS: unrestricted starter choice with guided follow-up roles');
   equal(parseSaveBackup(createSaveBackup(selected)).account.starterCombatCompanionId,id);
  }
  console.log('PASS trusted 2.0 early starter policy and narrow command permissions');
+
+import {starterHandoffReview} from '../src/core/starter-companion-handoff-review';
+import {starterHandoffText} from '../src/i18n/starter-companion-handoff-review';
+const scopedEarly={...early,account:{...early.account,longTermAccountScopeId:'tutorial-test'},quests:early.quests.map(q=>q.questId==='QST_003'?{...q,status:'active' as const}:q)};
+const handoff={enabled:true,scope:{accountId:'tutorial-test',characterId:scopedEarly.character!.id},state:scopedEarly,introAcknowledged:false,scoutingStarted:false};
+equal(starterHandoffReview(handoff).kind,'choose');
+equal(starterHandoffReview({...handoff,enabled:false}).kind,'hidden');
+equal(starterHandoffReview({...handoff,scope:{...handoff.scope,accountId:'foreign'}}).kind,'hidden');
+equal(starterHandoffReview({...handoff,scope:{...handoff.scope,characterId:'foreign'}}).kind,'hidden');
+equal(starterHandoffReview({...handoff,scoutingStarted:true}).kind,'hidden');
+for(const id of ['UNIT_001','UNIT_002','UNIT_003']){
+ const selected=chooseStarterCombatCompanion(scopedEarly,id,now,true);
+ const next={...handoff,state:selected};
+ deepEqual(starterHandoffReview(next),{kind:'introduce',companionId:id,equipped:true});
+ equal(starterHandoffReview({...next,introAcknowledged:true}).kind,'hidden');
+ deepEqual(starterHandoffReview({...next,state:{...selected,character:{...selected.character!,equippedCombatCompanionId:undefined}}}),{kind:'introduce',companionId:id,equipped:false});
+ equal(starterHandoffReview({...next,state:{...selected,account:{...selected.account,unlockedCombatCompanionIds:[]}}}).kind,'hidden');
+ equal(starterHandoffReview({...next,state:{...selected,quests:selected.quests.map(q=>q.questId==='QST_003'?{...q,status:'claimed' as const}:q)}}).kind,'hidden');
+}
+for(const language of ['en','de','es','nl','it','fr','ru','tr'] as const)equal(Object.values(starterHandoffText(language)).every(Boolean),true);
+console.log('PASS scoped starter handoff, optional navigation and localized copy');

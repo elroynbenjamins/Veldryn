@@ -62,8 +62,8 @@ create table outcome (
 );
 -- Freeze inserted evidence; retry reads the same durable row.
 create function immutable_review_row() returns trigger language plpgsql
-set search_path=guild_weekly_review,pg_catalog as $
-begin raise exception 'IMMUTABLE_REVIEW_ROW'; end $;
+set search_path=guild_weekly_review,pg_catalog as $$
+begin raise exception 'IMMUTABLE_REVIEW_ROW'; end $$;
 create trigger immutable_outcome before update or delete on outcome
 for each row execute function immutable_review_row();
 create trigger immutable_legacy before update or delete on legacy_attempt

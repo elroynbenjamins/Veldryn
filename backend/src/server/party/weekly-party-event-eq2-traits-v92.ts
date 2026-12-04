@@ -10,6 +10,7 @@
  * supplied later by a privileged, transactional DB adapter, NEVER by HTTP
  * input. No existing Party event / solo/dungeon entrypoint imports this file.
  */
+import type {VisualStateFrameReviewV2} from '../combat/v2/visual-state-frames-review';
 import {simulateCombat} from '../combat/engine-v2-review';
 import type {CombatInput,CombatResult} from '../combat/types';
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
@@ -272,7 +273,7 @@ export function simulateCompiledPartyEventEquipmentV92(input:{
  readonly witness:FrozenPartyEventV92Witness;
  readonly boss:CombatantDefinition;
  readonly ports:VerifiedPartyEventV92Ports;
-},qaEnabled=false):CombatResult{
+},qaEnabled=false,visualFrames?:VisualStateFrameReviewV2[]):CombatResult{
  if(!qaEnabled||PARTY_EVENT_EQ2_TRAIT_V92_RELEASED||
   process.env.NODE_ENV==='production')fail('unreleased');
  const {prepared,witness,boss,ports}=input;
@@ -338,5 +339,5 @@ export function simulateFrozenPartyEventEquipmentV92(input:{
  // The entire witness + equipped source is bound to one verifier decision.
  // QA-only returned evidence has no grant or reward authority.
  if(witnessDigest.length!==64)fail('snapshot_digest_invalid');
- return simulateCombat(combat,undefined,traitAuthority);
+ return simulateCombat(combat,undefined,traitAuthority,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,visualFrames);
 }

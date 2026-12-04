@@ -10,7 +10,7 @@ const {settleSaveSpecialScoutingQA,reserveSaveSpecialScoutingQA,assertSaveSpecia
 const {SPECIAL_SCOUTING_MISSIONS}=require(build+'exploration/scouting-special-missions-review.js');
 const {loadDisabledCoreCatalogue}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
 const {reserveSaveAssemblyQA,claimSaveAssemblyQA}=require(build+'equipment/equipment-crafting-v2-core-assembly-save-sql.js');
-const {acquireSaveBlueprintQA,acquireScoutingBlueprintQA,learnSaveBlueprintQA,SAVE_BLUEPRINTS_RELEASED,SAVE_BLUEPRINT_SOURCE_KINDS}=require(build+'equipment/equipment-crafting-v2-core-blueprint-save-sql.js');
+const {acquireSaveBlueprintQA,acquireScoutingBlueprintQA,learnSaveBlueprintQA,SAVE_BLUEPRINTS_RELEASED,SAVE_BLUEPRINT_SOURCE_KINDS,SCOUT_BLUEPRINT_ROLL_POLICY,scoutBlueprintKeyDigestQA,decideScoutingBlueprintRollQA,settleScoutingBlueprintRollQA}=require(build+'equipment/equipment-crafting-v2-core-blueprint-save-sql.js');
 const {settleSaveScoutDiscoveryQA,scoutDiscoveryKeyDigestQA,SAVE_SCOUT_DISCOVERY_RELEASED}=require(build+'equipment/equipment-crafting-v2-scouting-discovery-save-sql.js');
 const {SCOUT_ELITE_DISCOVERY_POLICY,decideEliteDiscoveryReview}=require(build+'exploration/scouting-elite-discovery-roll-review.js');
 const {deliverSaveEquipmentQA,SAVE_EQUIPMENT_DELIVERY_RELEASED}=require(build+'equipment/equipment-crafting-v2-core-delivery-save-sql.js');
@@ -447,6 +447,33 @@ async function main(){
   await assert.rejects(()=>claimSaveLandmarkTitleQA(db,foreign,titleId,nextDispatch.endsAtMs),/title_not_earned/);
   await assert.rejects(()=>claimSaveLandmarkTitleQA(db,dispatchOwner,'scouting2:landmarks:realm:v1',nextDispatch.endsAtMs),/title_not_earned/);
   await assert.rejects(()=>q('delete from eq2_save_qa.special_scout_titles where account_id=$1',[dispatchOwner.accountId]),/scouting_elite_evidence_immutable/);
+  // Use the actual pinned 469-recipe catalogue, never a fake recipe ID.
+  const rollKey='qa-blueprint-entropy-key-123456789';
+  const baseRoll={completion_id:'roll_0',account_id:p.accountId,character_id:p.characterId,source_kind:'exploration',source_target:'scout2:SCOUT2_FROST_WYRMSPINE',committed:true,eligible:true,policy:SCOUT_BLUEPRINT_ROLL_POLICY,catalogue_digest:stage.candidateDigest,key_digest:scoutBlueprintKeyDigestQA(rollKey)};
+  for(const [kind,target,allowed] of [['exploration','scout2:SCOUT2_FROST_WYRMSPINE',['EQ2_BP_RARE_T5_SHARDRUNNER','EQ2_BP_RARE_T5_DAWNSPIRE']],['exploration_elite','SCOUT_ELITE_WYRMSPINE',['EQ2_BP_RARE_T5_BLOODSTEEL']]]){
+   const selected=new Map();
+   for(let i=0;i<100000&&selected.size<2;i++){
+    const r={...baseRoll,source_kind:kind,source_target:target,completion_id:'roll_'+kind+'_'+i};
+    const recipe=decideScoutingBlueprintRollQA(catalogue,r,rollKey);
+    if(!selected.has(Boolean(recipe)))selected.set(Boolean(recipe),r);
+    if(recipe)assert.ok(allowed.includes(catalogue.lookup(recipe).terms.blueprintId));
+   }
+   assert.equal(selected.size,2);
+   for(const [awarded,r] of selected){
+    await q('insert into eq2_save_qa.scouting_blueprint_roll_proofs values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[r.completion_id,r.account_id,r.character_id,r.source_kind,r.source_target,r.committed,r.eligible,r.policy,r.catalogue_digest,r.key_digest]);
+    await assert.rejects(()=>settleScoutingBlueprintRollQA(db,catalogue,foreign,r.completion_id,rollKey),/invalid_roll_proof/);
+    await assert.rejects(()=>settleScoutingBlueprintRollQA(db,catalogue,p,r.completion_id,rollKey+'wrong'),/invalid_roll_proof/);
+    const results=await Promise.all(Array.from({length:16},()=>settleScoutingBlueprintRollQA(db,catalogue,p,r.completion_id,rollKey)));
+    assert.equal(results.filter(x=>!x.rollReplayed).length,1);assert.ok(results.every(x=>x.awarded===awarded));
+    if(awarded){assert.ok(results.every(x=>x.copy.copyId===results[0].copy.copyId&&allowed.includes(x.copy.blueprintId)));}
+    else assert.ok(results.every(x=>x.copy===null));
+   }
+  }
+  assert.equal(decideScoutingBlueprintRollQA(catalogue,{...baseRoll,eligible:false},rollKey),null);
+  assert.equal(decideScoutingBlueprintRollQA(catalogue,{...baseRoll,source_target:'scout2:SCOUT_GREENFIELDS'},rollKey),null);
+  assert.throws(()=>decideScoutingBlueprintRollQA(catalogue,{...baseRoll,source_target:'scout2:SCOUT_ASHLANDS'},rollKey),/unknown_roll_source/);
+  assert.throws(()=>decideScoutingBlueprintRollQA(catalogue,{...baseRoll,catalogue_digest:'0'.repeat(64)},rollKey),/catalogue_mismatch/);
+  report.scoutingBlueprintRollSettlement=true;
   report.landmarkTitleSettlement=true;
   report.specialMissionDispatch=true;
   report.specialMissionSettlement=true;

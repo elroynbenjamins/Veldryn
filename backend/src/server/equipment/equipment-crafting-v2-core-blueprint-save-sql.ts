@@ -3,6 +3,7 @@
  * A committed source proof must be persisted by an authorized upstream
  * service; the disposable fixture simulates that boundary only.
  */
+import {createHash,createHmac} from 'node:crypto';
 import {coreDigest,CORE_ASSEMBLY_VERSION,type CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
 import {SCOUTING_ELITES} from '../exploration/scouting-elite-review';
 import {EXPLORATION_ROUTES} from '../../../../apps/mobile/src/content/exploration';
@@ -70,6 +71,10 @@ export async function acquireScoutingBlueprintQA(db:StarterSqlDatabase,catalogue
  valid(p,completionId);
  return db.transaction(async sql=>{
   await lockSaveTrainingOwner(sql,p);
+  return acquireLockedScoutingBlueprintQA(sql,catalogue,p,completionId);
+ });
+}
+async function acquireLockedScoutingBlueprintQA(sql:StarterSqlTransaction,catalogue:CoreCatalogue,p:StarterPrincipal,completionId:string){
   type Completion={completion_id:string;account_id:string;character_id:string;source_kind:'exploration'|'exploration_elite';source_target:string;status:string;recipe_id:string|null;catalogue_digest:string};
   const r=one((await sql.query<Completion>('select * from eq2_save_qa.scouting_blueprint_completions where completion_id=$1 for update',[completionId])).rows,'missing_scouting_completion');
   if(r.account_id!==p.accountId||r.character_id!==p.characterId||r.status!=='settled'||!id(r.source_target)||!['exploration','exploration_elite'].includes(r.source_kind))return fail('invalid_scouting_completion');
@@ -86,7 +91,6 @@ export async function acquireScoutingBlueprintQA(db:StarterSqlDatabase,catalogue
   const stored=one((await sql.query<Source>('select * from eq2_save_qa.blueprint_source_proofs where source_id=$1 for update',[sourceId])).rows,'missing_source');
   if(JSON.stringify([stored.source_id,stored.account_id,stored.character_id,stored.source_kind,stored.source_target,stored.recipe_id,stored.blueprint_id,stored.catalogue_digest,stored.committed,stored.awarded])!==JSON.stringify(proof))return fail('source_collision');
   return {awarded:true as const,...await acquireLockedBlueprintQA(sql,catalogue,p,sourceId)};
- });
 }
 /** Only the first copy is consumed. Additional copies remain unlearned,
  * with future trading eligibility metadata but no live trading permission.
@@ -116,4 +120,68 @@ export async function hasLearnedSaveBlueprintQA(sql:StarterSqlTransaction,accoun
   join eq2_save_qa.blueprint_source_proofs s on s.source_id=c.source_id and s.account_id=c.account_id and s.blueprint_id=c.blueprint_id
   where b.account_id=$1 and b.blueprint_id=$2 and b.revoked=false and c.learn_request_id is not null and s.committed=true and s.awarded=true for update of b,c,s`,[accountId,blueprintId]);
  return r.rows.length===1;
+}
+
+/** T5 subset of the authored unified pool (tools/review-eq2-unified-blueprints.mjs).
+ * Keep all planned entry weights even while individual recipes are unregistered.
+ * An unavailable entry produces no drop, not a reroll or an inflated master rate.
+ * Other tiers currently have no registered blueprint recipes. QA only. */
+export const SCOUT_BLUEPRINT_ROLL_POLICY='eq2-scouting-blueprint-t5-v1' as const;
+type ScoutKind='exploration'|'exploration_elite';
+type Entry={id:string;weight:number;registered:boolean};
+const master=(id:string):Entry=>({id:'EQ2_BP_RARE_T5_'+id,weight:1,registered:true});
+const individual=(id:string):Entry=>({id:'EQ2_BP_RARE_T5_'+id,weight:3,registered:false});
+const pools:Readonly<Record<ScoutKind,{chancePpm:number;entries:readonly Entry[]}>>={
+ exploration:{chancePpm:8000,entries:[master('SHARDRUNNER'),master('DAWNSPIRE'),individual('WEAPON_DREADGUARD'),individual('WEAPON_HEXWEAVER'),individual('WEAPON_STONECALLER'),individual('RIMEHUNTER_PENDANT')]},
+ exploration_elite:{chancePpm:2500,entries:[master('BLOODSTEEL'),individual('WEAPON_IRONWARDEN'),individual('WEAPON_DREADGUARD'),individual('WEAPON_RAVAGER'),individual('WEAPON_KNIFE_DANCER')]},
+};
+type RollProof={completion_id:string;account_id:string;character_id:string;source_kind:ScoutKind;source_target:string;committed:boolean;eligible:boolean;policy:string;catalogue_digest:string;key_digest:string};
+export const scoutBlueprintKeyDigestQA=(key:string)=>createHash('sha256').update(key).digest('hex');
+/** Internal deterministic roll from frozen completion evidence, not a client API.
+ * eligible means a committed rewarded survey or an authorized elite victory,
+ * not simply that the player is present in the region. */
+export function decideScoutingBlueprintRollQA(catalogue:CoreCatalogue,r:RollProof,serverKey:string){
+ if(!id(r.completion_id)||!id(r.account_id)||!id(r.character_id)||!id(r.source_target)||r.committed!==true||typeof r.eligible!=='boolean'||r.policy!==SCOUT_BLUEPRINT_ROLL_POLICY||!['exploration','exploration_elite'].includes(r.source_kind)||typeof serverKey!=='string'||serverKey.length<32||r.key_digest!==scoutBlueprintKeyDigestQA(serverKey))return fail('invalid_roll_proof');
+ const ceiling=scoutBlueprintSourceCeiling(r.source_kind,r.source_target);
+ if(ceiling===undefined)return fail('unknown_roll_source');
+ const pool=pools[r.source_kind];
+ // Validate against the pinned loaded base catalogue even on a no-drop.
+ const contracts=new Map<string,NonNullable<ReturnType<CoreCatalogue['lookup']>>>();
+ for(const e of pool.entries.filter(e=>e.registered)){
+  const c=catalogue.lookupBlueprint?.(e.id);
+  if(!c||c.version!==CORE_ASSEMBLY_VERSION||c.catalogueDigest!==r.catalogue_digest||c.terms.tier!==5||!c.terms.blueprintRequired||c.terms.blueprintId!==e.id)return fail('catalogue_mismatch');
+  contracts.set(e.id,c);
+ }
+ if(!r.eligible||ceiling!==5)return null;
+ const draw=createHmac('sha256',serverKey).update(JSON.stringify([r.policy,r.account_id,r.character_id,r.completion_id,r.source_kind,r.source_target,r.catalogue_digest])).digest();
+ if(draw.readUInt32BE(0)>=Math.floor(pool.chancePpm*0x100000000/1000000))return null;
+ let ticket=Math.floor(draw.readUInt32BE(4)/0x100000000*pool.entries.reduce((n,e)=>n+e.weight,0));
+ for(const e of pool.entries){
+  if(ticket<e.weight)return e.registered?contracts.get(e.id)!.terms.recipeId:null;
+  ticket-=e.weight;
+ }
+ return fail('invalid_pool');
+}
+/** Fixture proof -> immutable completion -> physical blueprint copy.
+ * All writes and the existing copy grant share the account lock/transaction.
+ * No real survey/elite victory writer is connected; never enable as a client RPC. */
+export async function settleScoutingBlueprintRollQA(db:StarterSqlDatabase,catalogue:CoreCatalogue,p:StarterPrincipal,completionId:string,serverKey:string){
+ valid(p,completionId);
+ return db.transaction(async sql=>{
+  await lockSaveTrainingOwner(sql,p);
+  const proof=one((await sql.query<RollProof>('select * from eq2_save_qa.scouting_blueprint_roll_proofs where completion_id=$1 for update',[completionId])).rows,'missing_roll_proof');
+  if(proof.completion_id!==completionId||proof.account_id!==p.accountId||proof.character_id!==p.characterId)return fail('invalid_roll_proof');
+  if(typeof serverKey!=='string'||serverKey.length<32||proof.key_digest!==scoutBlueprintKeyDigestQA(serverKey))return fail('invalid_roll_proof');
+  const prior=(await sql.query<{account_id:string;character_id:string;source_kind:string;source_target:string;status:string;catalogue_digest:string}>('select account_id,character_id,source_kind,source_target,status,catalogue_digest from eq2_save_qa.scouting_blueprint_completions where completion_id=$1 for update',[completionId])).rows[0];
+  const recorded=(await sql.query('select 1 from eq2_save_qa.scouting_blueprint_roll_settlements where completion_id=$1',[completionId])).rows.length===1;
+  if(prior){
+   if(!recorded||prior.account_id!==p.accountId||prior.character_id!==p.characterId||prior.source_kind!==proof.source_kind||prior.source_target!==proof.source_target||prior.status!=='settled'||prior.catalogue_digest!==proof.catalogue_digest)return fail('roll_collision');
+   return {rollReplayed:true,...await acquireLockedScoutingBlueprintQA(sql,catalogue,p,completionId)};
+  }
+  if(recorded)return fail('roll_collision');
+  const recipe=decideScoutingBlueprintRollQA(catalogue,proof,serverKey);
+  await sql.query('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',[completionId,p.accountId,p.characterId,proof.source_kind,proof.source_target,'settled',recipe,proof.catalogue_digest]);
+  await sql.query('insert into eq2_save_qa.scouting_blueprint_roll_settlements(completion_id) values($1)',[completionId]);
+  return {rollReplayed:false,...await acquireLockedScoutingBlueprintQA(sql,catalogue,p,completionId)};
+ });
 }

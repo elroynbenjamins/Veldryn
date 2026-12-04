@@ -15,7 +15,7 @@ const fail=(s:string):never=>{throw Error('eq2_core_catalogue_'+s);};
 const pos=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
 const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Z0-9_]{1,128}$/.test(s);
 const digest=(s:unknown):s is string=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
-export interface CoreCatalogue {lookup(recipeId:string):CoreContract|undefined;count:number}
+export interface CoreCatalogue {lookup(recipeId:string):CoreContract|undefined;lookupBlueprint?(blueprintId:string):CoreContract|undefined;count:number}
 export function loadDisabledCoreCatalogue(stageText:string,templatesText:string,expected:{recipeDigest:string;templateDigest:string}):CoreCatalogue{
  const stage=JSON.parse(stageText) as Stage,templates=JSON.parse(templatesText) as Templates;
  const {candidateDigest,...stageBody}=stage,{templateCatalogueDigest,...templateBody}=templates;
@@ -41,5 +41,7 @@ export function loadDisabledCoreCatalogue(stageText:string,templatesText:string,
   byRecipe.set(t.recipeId,{version:CORE_ASSEMBLY_VERSION,rollVersion:CORE_ROLL_VERSION,catalogueDigest:candidateDigest,templateCatalogueDigest,terms:t,template:p,identity:{recipeId:t.recipeId,pieceId:t.pieceId,tier:t.tier,templateDigest,recipeTermsDigest:r.termsDigest}});
  }
  if(rare!==20||bp.size!==4)fail('invalid_blueprint_coverage');
- return Object.freeze({count:byRecipe.size,lookup(recipeId:string){const c=byRecipe.get(recipeId);return c?structuredClone(c):undefined;}});
+ const byBlueprint=new Map<string,CoreContract>();
+ for(const c of [...byRecipe.values()].sort((a,b)=>a.terms.recipeId.localeCompare(b.terms.recipeId)))if(c.terms.blueprintId&&!byBlueprint.has(c.terms.blueprintId))byBlueprint.set(c.terms.blueprintId,c);
+ return Object.freeze({count:byRecipe.size,lookup(recipeId:string){const c=byRecipe.get(recipeId);return c?structuredClone(c):undefined;},lookupBlueprint(blueprintId:string){const c=byBlueprint.get(blueprintId);return c?structuredClone(c):undefined;}});
 }

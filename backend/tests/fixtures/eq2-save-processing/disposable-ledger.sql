@@ -165,3 +165,12 @@ begin
  return new;
 end $$;
 create trigger immutable_scout_external_custody before update or delete on eq2_save_qa.scout_external_custody for each row execute function eq2_save_qa.guard_scout_external_custody();
+
+-- Immutable, synthetic upstream rewarded-survey / elite-victory proof.
+create table eq2_save_qa.scouting_blueprint_roll_proofs(completion_id text primary key,account_id text not null,character_id text not null,source_kind text not null check(source_kind in ('exploration','exploration_elite')),source_target text not null,committed boolean not null,eligible boolean not null,policy text not null,catalogue_digest text not null check(length(catalogue_digest)=64),key_digest text not null check(length(key_digest)=64),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
+create table eq2_save_qa.scouting_blueprint_roll_settlements(completion_id text primary key references eq2_save_qa.scouting_blueprint_roll_proofs(completion_id),foreign key(completion_id) references eq2_save_qa.scouting_blueprint_completions(completion_id));
+alter table eq2_save_qa.scouting_blueprint_roll_proofs enable row level security;
+alter table eq2_save_qa.scouting_blueprint_roll_settlements enable row level security;
+revoke all on eq2_save_qa.scouting_blueprint_roll_proofs,eq2_save_qa.scouting_blueprint_roll_settlements from public;
+create trigger immutable_scout_blueprint_roll_proof before update or delete on eq2_save_qa.scouting_blueprint_roll_proofs for each row execute function eq2_save_qa.guard_scouting_elite_immutable();
+create trigger immutable_scout_blueprint_roll_settlement before update or delete on eq2_save_qa.scouting_blueprint_roll_settlements for each row execute function eq2_save_qa.guard_scouting_elite_immutable();

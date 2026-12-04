@@ -62105,11 +62105,8 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       const response = { guildProjectEffort, guildPveEffort, state: restoreCumulativeMonsterUnlocks(result.state), version: loaded.version + 1, serverNow: loaded.serverNow, accountId, reward: result.reward, activity: result.activity, message: result.message, won: result.won, storyBossBattle: result.storyBossBattle, upgrade: result.upgrade, forgeResults: result.forgeResults };
       const commitRpc = privateGrants ? "commit_online_game_ultra_luxe_v1" : "commit_online_game_guild_pve_v1";
       const committed = await services2.rpc(commitRpc, { p_account_id: accountId, p_expected_version: loaded.version, p_expected_gold: loaded.walletGold, p_request_id: body.requestId, p_request_hash: requestHash, p_response: response, p_contributions: contributions, ...privateGrants ? { p_expected_grants: trustedCollectionIds } : {}, ...command.type === "roster_delete" ? { p_deleted_character_id: command.args.id } : {} });
-      if (contributions.length > 0) try {
-        await services2.rpc("guild_quest_record_contributions_v1", { p_account_id: accountId, p_contributions: contributions.map((e) => ({ ...e, units: e.questUnits ?? e.units })) });
-      } catch {
-      }
-      await recordOutcome("committed");
+      const questTelemetry = contributions.length > 0 ? services2.rpc("guild_quest_record_contributions_v1", { p_account_id: accountId, p_contributions: contributions.map((e) => ({ ...e, units: e.questUnits ?? e.units })) }).catch(() => void 0) : Promise.resolve();
+      await Promise.all([questTelemetry, recordOutcome("committed")]);
       return json(committed);
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error";
@@ -63477,13 +63474,27 @@ var url = Deno.env.get("SUPABASE_URL");
 var serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 var anonKey = Deno.env.get("SUPABASE_ANON_KEY");
 if (!url || !serviceKey || !anonKey) throw new Error("server_configuration_missing");
+var sessionLookups = /* @__PURE__ */ new Map();
+var sessionUser = (token) => {
+  const pending = sessionLookups.get(token);
+  if (pending) return pending;
+  const lookup = (async () => {
+    try {
+      const response = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anonKey, Authorization: `Bearer ${token}` } });
+      if (!response.ok) return null;
+      return await response.json();
+    } finally {
+      sessionLookups.delete(token);
+    }
+  })();
+  sessionLookups.set(token, lookup);
+  return lookup;
+};
 async function authenticatePlayer(token) {
-  const response = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anonKey, Authorization: `Bearer ${token}` } });
-  if (!response.ok) return null;
-  const user = await response.json();
+  const user = await sessionUser(token);
   if (typeof user?.id !== "string" || !user.id) return null;
-  const meta = user.app_metadata;
-  return { accountId: user.id, adminQa: meta?.admin_qa === true || Array.isArray(meta?.roles) && meta.roles.includes("admin_qa") };
+  const meta = user.app_metadata ?? {};
+  return { accountId: user.id, adminQa: meta.admin_qa === true || Array.isArray(meta.roles) && meta.roles.includes("admin_qa") };
 }
 var services = {
   // Both opt-in flags require the unified server schema and completed rendering QA.

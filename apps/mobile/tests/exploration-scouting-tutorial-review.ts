@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {levelFromXp} from '../src/core/progression';
 import {reserveScout,scoutClaimPreview,SCOUT_ROUTES,type ScoutAuthority,type ScoutState,type ScoutReceipt} from '../src/core/exploration-scouting-review';
-import {firstSessionScoutingReview,scoutingGuide,scoutingContextualGuide,normalizeScoutingGuideAcknowledgements,SCOUT_TUTORIAL_RELEASED,SCOUTING_COMPANION_TOUR} from '../src/core/exploration-scouting-tutorial-review';
+import {firstSessionScoutingReview,scoutingGuide,scoutingContextualGuide,scoutingStoryRecovery,normalizeScoutingGuideAcknowledgements,SCOUT_TUTORIAL_RELEASED,SCOUTING_COMPANION_TOUR} from '../src/core/exploration-scouting-tutorial-review';
 import {firstSessionTutorialStep,type FirstSessionTutorialHost} from '../src/core/first-session-tutorial';
 import {tutorialActionV2} from '../src/core/contextual-guidance-v2';
 const authority:ScoutAuthority={owned:{},legacyAssignments:[],equipped:new Set(),trialLocked:new Set(),unavailable:new Set()};
@@ -86,3 +86,30 @@ assert.equal(scoutingContextualGuide({...optional,context:{...context,eliteEvide
 assert.equal(scoutingGuide({...optional,now,ownedCompanionCount:1})?.id,'scouting2_survey');
 assert.deepEqual(normalizeScoutingGuideAcknowledgements(['scouting2_survey','scouting2_elite_discovered','scouting2_survey']),['scouting2_survey','scouting2_elite_discovered']);
 console.log('PASS contextual survey guidance and settled elite introduction');
+
+// Simulate restoring tutorial state after process restart using a server snapshot.
+import type {ScoutingSnapshotProjection} from '../../../backend/src/server/exploration/scouting-types';
+const snapshot:ScoutingSnapshotProjection={account:{accountId:'a',xp:0,level:1,creditedDiscoveryIds:[],retainedSlots:1},character:{characterId:'c',retainedRegionIds:['GREENFIELDS'],retainedAreaIds:[],discoveredRouteIds:[]},assignments:[],camp:{level:0,capacity:0,active:0},legacyReports:0};
+const recovery={accountId:'a',characterId:'c',host,snapshot,nowMs:1000};
+assert.equal(scoutingStoryRecovery(recovery).status,'choose_route');
+assert.equal(scoutingStoryRecovery({...recovery,snapshot:undefined}).status,'unverified');
+assert.equal(scoutingStoryRecovery({...recovery,accountId:'foreign'}).status,'unverified');
+assert.equal(scoutingStoryRecovery({...recovery,characterId:'other'}).status,'unverified');
+const assignment:ScoutingSnapshotProjection['assignments'][number]={assignmentId:'saved_report',characterId:'c',kind:'route',status:'active',endsAt:new Date(2000).toISOString(),companionIds:[],explorationXp:100};
+const withAssignment={...snapshot,assignments:[assignment]};
+assert.deepEqual(scoutingStoryRecovery({...recovery,snapshot:withAssignment}),{status:'report_waiting',assignmentId:'saved_report'});
+assert.deepEqual(scoutingStoryRecovery({...recovery,snapshot:withAssignment,nowMs:2000}),{status:'report_refresh_required',assignmentId:'saved_report'});
+assert.deepEqual(scoutingStoryRecovery({...recovery,snapshot:{...snapshot,assignments:[{...assignment,status:'completed'}]},nowMs:2000}),{status:'report_ready',assignmentId:'saved_report'});
+assert.equal(scoutingStoryRecovery({...recovery,snapshot:{...snapshot,assignments:[{...assignment,characterId:'other',status:'completed'}]}}).status,'assignment_elsewhere');
+assert.equal(scoutingStoryRecovery({...recovery,snapshot:{...snapshot,assignments:[assignment,{...assignment,assignmentId:'duplicate'}]}}).status,'unverified');
+assert.equal(scoutingStoryRecovery({...recovery,snapshot:{...snapshot,assignments:[{...assignment,status:'claimed'}]}}).status,'choose_route');
+assert.equal(scoutingStoryRecovery({...recovery,snapshot:{...snapshot,account:{...snapshot.account,creditedDiscoveryIds:['SCOUT_IRONWOOD']}}}).status,'choose_route');
+const discoveredSnapshot={...snapshot,character:{...snapshot.character,discoveredRouteIds:['SCOUT_IRONWOOD']}};
+assert.equal(scoutingStoryRecovery({...recovery,snapshot:discoveredSnapshot}).status,'story_sync_required');
+const storyHost=(status:'complete'|'claimed'|'locked'):FirstSessionTutorialHost=>({...host,quests:host.quests.map(q=>q.questId==='QST_003'?{...q,status}:q)});
+assert.equal(scoutingStoryRecovery({...recovery,snapshot:discoveredSnapshot,host:storyHost('complete')}).status,'story_claim_ready');
+assert.equal(scoutingStoryRecovery({...recovery,snapshot:discoveredSnapshot,host:storyHost('claimed')}).status,'story_claimed');
+assert.equal(scoutingStoryRecovery({...recovery,snapshot:discoveredSnapshot,host:storyHost('locked')}).status,'story_locked');
+assert.equal(scoutingStoryRecovery({...recovery,host:{...host,quests:host.quests.filter(q=>q.questId!=='QST_002')}}).status,'not_applicable');
+assert.equal(host.quests.find(q=>q.questId==='QST_003')?.status,'active');
+console.log('PASS snapshot-based Scouting tutorial restart recovery and authoritative story boundaries');

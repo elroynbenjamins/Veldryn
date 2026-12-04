@@ -223,8 +223,7 @@ function acacia(c,x,baseY,height,width,trunk,leaf,leafDark){
   c.ellipse(x+3,baseY-height+1,width/2,2.2,leafDark);c.ellipse(x+2,baseY-height,width/2-1,1.4,leaf);
 }
 
-/** `meadow` opens the treeline into rolling fields: the herbalist's backdrop. */
-export function forestBackground(biome,meadow=false){
+export function forestBackground(biome){
   const p=BIOMES[biome].wood,c=new PixelCanvas(SCENE.width,SCENE.height),W=SCENE.width,groundY=SCENE.ground-3;
   gradient(c,0,34,[p.skyTop,p.skyBottom,p.skyBottom]);
   if(biome==='sunscar'){c.ellipse(150,13,6,6,'#fff4c8');c.ellipse(150,13,4,4,'#ffffff');}
@@ -240,16 +239,11 @@ export function forestBackground(biome,meadow=false){
     ridge(c,36,4,23,40,p.mid,groundY,2);ridge(c,41,3,17,90,p.near,groundY,3);
     for(const x of [22,58,134,176])acacia(c,x,groundY,12+((x*7)%5),13,'#7a5230',p.tuft,'#8f9a4a');
   }else if(biome==='frostmarch'){
-    for(let i=0;i<13;i++){const x=4+i*16+Math.floor(noise(i,1,21)*8);if(!meadow||i%3===0)pine(c,x,groundY,15+Math.floor(noise(i,2,21)*7),11,'#4a3a30',p.mid,p.groundLight);}
-    if(meadow)ridge(c,39,3,21,50,mix(p.far,p.ground,.5),groundY,6);
-    else for(let i=0;i<8;i++){const x=10+i*26+Math.floor(noise(i,3,22)*10);pine(c,x,groundY,22+Math.floor(noise(i,4,22)*7),15,'#3a2c26',p.near,p.groundLight);}
+    for(let i=0;i<13;i++){const x=4+i*16+Math.floor(noise(i,1,21)*8);pine(c,x,groundY,15+Math.floor(noise(i,2,21)*7),11,'#4a3a30',p.mid,p.groundLight);}
+    for(let i=0;i<8;i++){const x=10+i*26+Math.floor(noise(i,3,22)*10);pine(c,x,groundY,22+Math.floor(noise(i,4,22)*7),15,'#3a2c26',p.near,p.groundLight);}
   }else if(biome==='ashlands'){
     ridge(c,37,4,19,30,p.mid,groundY,2);
     for(const x of [14,40,70,128,152,186])deadTree(c,x,groundY,13+((x*5)%8),p.near);
-  }else if(meadow){
-    // Rolling fields with a few scattered trees instead of a wall of forest.
-    ridge(c,35,4,27,60,mix(p.far,p.groundLight,.35),groundY,2);ridge(c,40,3,19,20,mix(p.mid,p.ground,.55),groundY,3);
-    for(const [x,h] of [[14,13],[52,10],[96,15],[150,11],[184,14]])roundTree(c,x,groundY-1,h,12,'#5a4630',p.mid,p.far);
   }else{
     for(let i=0;i<14;i++){const x=2+i*15+Math.floor(noise(i,1,31)*8);roundTree(c,x,groundY,14+Math.floor(noise(i,2,31)*6),12,'#5a4630',p.mid,p.far);}
     for(let i=0;i<9;i++){const x=8+i*23+Math.floor(noise(i,3,32)*9);roundTree(c,x,groundY,20+Math.floor(noise(i,4,32)*7),16,'#4a3826',p.near,p.mid);}
@@ -268,32 +262,15 @@ export function forestBackground(biome,meadow=false){
     c.set(x,y,p.tuft);c.set(x-1,y+1,p.tuft);c.set(x+1,y+1,p.tuft);
     if(biome==='asterfall'&&noise(i,72,13)>.72)c.set(x,y-1,noise(i,73,13)>.5?'#fff2a8':'#ffb3c7');
   }
-  // A meadow is thick with wildflowers, each a stem and a two-pixel head.
-  if(meadow&&biome!=='ashlands')for(let i=0;i<34;i++){
-    const x=3+Math.floor(noise(i,74,29)*(W-6)),y=groundY+Math.floor(noise(i,75,29)*6),tone=['#fff2a8','#ffb3c7','#d9c2ff','#ffffff'][Math.floor(noise(i,76,29)*4)];
-    if(x>60&&x<122)continue;
-    c.set(x,y,p.groundDark);c.set(x,y-1,tone);if(noise(i,77,29)>.5)c.set(x+1,y-1,tone);
-  }
   for(const [x,w] of [[4,15],[168,20],[142,10]]){
     c.ellipse(x+w/2,groundY-1,w/2,4,p.near);c.ellipse(x+w/2-1,groundY-2,w/2-2,2.6,p.mid);
     if(biome==='frostmarch')c.rect(Math.round(x+w/4),groundY-5,Math.round(w/2),1,p.groundLight);
   }
   // The day's work: a stack of cut logs, an old stump, and whatever grows in the litter.
   const bark=mix(p.dirt,INK,.12),barkDark=mix(p.dirt,INK,.45),heart=mix(p.dirt,'#f6e0b0',.72),heartDark=mix(p.dirt,'#f6e0b0',.4);
-  if(meadow){
-    // A drying rack hung with bundles, and a split-rail fence at the field's edge.
-    const post='#6b4c30',postLight='#8a6844';
-    for(const x of [26,44]){c.rect(x,groundY-9,2,12,post);c.rect(x,groundY-9,1,12,postLight);}
-    c.rect(24,groundY-9,24,1,postLight);c.rect(24,groundY-8,24,1,post);
-    for(const [x,tone] of [[30,p.tuft],[35,p.leaf],[40,p.tuft]]){c.rect(x,groundY-7,2,4,tone);c.rect(x,groundY-7,2,1,'#d6c08a');c.set(x,groundY-3,mix(tone,INK,.3));}
-    for(const x of [140,156,172]){c.rect(x,groundY-5,2,8,post);c.rect(x,groundY-5,1,8,postLight);}
-    c.rect(138,groundY-3,38,1,postLight);c.rect(138,groundY,38,1,post);
-    if(biome==='frostmarch'){c.rect(24,groundY-10,24,1,p.groundLight);c.rect(138,groundY-4,38,1,p.groundLight);}
-  }else{
-    logPile(c,28,groundY+4,bark,barkDark,heart,heartDark);
-    stump(c,134,groundY+3,bark,barkDark,heart,heartDark);
-    if(biome==='frostmarch'){c.rect(29,groundY-6,14,1,p.groundLight);c.rect(135,groundY-3,6,1,p.groundLight);}
-  }
+  logPile(c,28,groundY+4,bark,barkDark,heart,heartDark);
+  stump(c,134,groundY+3,bark,barkDark,heart,heartDark);
+  if(biome==='frostmarch'){c.rect(29,groundY-6,14,1,p.groundLight);c.rect(135,groundY-3,6,1,p.groundLight);}
   if(biome==='asterfall')for(const [x,y] of [[20,groundY+4],[56,groundY+5],[150,groundY+5],[188,groundY+3]]){c.rect(x,y-1,3,1,'#d8473c');c.set(x+1,y-2,'#d8473c');c.set(x,y-1,'#ffffff');c.set(x+1,y,'#f0e6d0');}
   for(const [x,y] of [[12,groundY+6],[118,groundY+6],[160,groundY+4],[70,groundY+7]]){c.rect(x,y,3,2,mix(p.groundDark,'#8b95a3',.6));c.rect(x,y,2,1,mix(p.groundLight,'#c4ccd6',.6));}
   // A dark fringe along the bottom edge frames the scene and pushes the ground back.
@@ -563,81 +540,4 @@ export function fishShadowFrames(){
 export function birdFrames(){
   const rows=[['x.....x','.xx.xx.','...x...','.......'],['.......','..xxx..','xx.x.xx','.......']];
   return rows.map(frame=>{const c=new PixelCanvas(7,4);c.stamp(0,0,frame,{x:[38,42,56,235]});return c;});
-}
-
-// ---------------------------------------------------------------- herbs
-/**
- * Every herb the game lets you pick. `style` is the plant's habit; the colours are its own.
- * A patch is a few plants of one species; the sprig is the single cutting that pops off it.
- */
-export const HERBS={
-  DEWLEAF:{style:'leafy',stem:'#3d7a40',leaf:'#5fb04a',leafLight:'#a6e06a',bloom:'#bfeaf2',bloomLight:'#ffffff'},
-  RIVER_MINT:{style:'spike',stem:'#2f7a66',leaf:'#49b394',leafLight:'#9ee6cc',bloom:'#c9a6f0',bloomLight:'#efe0ff'},
-  IRONBLOOM:{style:'flower',stem:'#4a5a4a',leaf:'#6f8472',leafLight:'#a3b8a6',bloom:'#7f9ac0',bloomLight:'#e0edf7'},
-  CAVELICHEN:{style:'lichen',stem:'#474f5a',leaf:'#69727f',leafLight:'#8b95a3',bloom:'#49c2b1',bloomLight:'#b6fff0'},
-  CROWN_SAGE:{style:'spike',stem:'#6f8a7a',leaf:'#a9c4b0',leafLight:'#e0f0e2',bloom:'#f0b63e',bloomLight:'#fff0a8'},
-  OATHBLOSSOM:{style:'flower',stem:'#3f6a4a',leaf:'#5f9a6a',leafLight:'#9ad0a0',bloom:'#8a72c4',bloomLight:'#e0d6f5'},
-  SUNSCALE:{style:'rosette',stem:'#9a7a2c',leaf:'#d9a83a',leafLight:'#fff0a0',bloom:'#f0763a',bloomLight:'#ffd08a'},
-  FROSTBLOOM:{style:'bell',stem:'#5f8aa6',leaf:'#8fbcd6',leafLight:'#d7ebf6',bloom:'#9fd6ff',bloomLight:'#ffffff'},
-  WINTERMINT:{style:'spike',stem:'#3f7a7a',leaf:'#6fb8b0',leafLight:'#d6f6f0',bloom:'#ffffff',bloomLight:'#e4f6fc'},
-  ASHEN_MYRRH:{style:'shrub',stem:'#2a1c1c',leaf:'#54403a',leafLight:'#7a625a',bloom:'#ff7a3c',bloomLight:'#ffd08a'},
-};
-export const HERB_PATCH={width:26,height:20};
-export const HERB_SPRIG={width:9,height:12};
-
-/** One plant, rooted at (x, baseY) and `height` pixels tall. */
-function herbPlant(c,h,x,baseY,height,lean){
-  const topX=x+lean,topY=baseY-height;
-  if(h.style==='lichen'){
-    c.ellipse(x,baseY-2,4.5,2.6,h.stem);c.ellipse(x-1,baseY-3,3.2,1.6,h.leaf);c.rect(x-3,baseY-4,3,1,h.leafLight);
-    for(const [dx,dy] of [[-2,-3],[1,-4],[3,-2],[-3,-1],[0,-2]]){c.set(x+dx,baseY+dy,h.bloom);if((dx+dy)%2===0)c.set(x+dx,baseY+dy-1,h.bloomLight);}
-    return;
-  }
-  if(h.style==='rosette'){
-    c.rect(x,baseY-3,1,3,h.stem);
-    c.ellipse(x,baseY-3,4,1.6,h.stem);c.ellipse(x,baseY-4,3,1.4,h.leaf);c.rect(x-1,baseY-5,3,1,h.leafLight);
-    c.rect(x-1,baseY-7,3,2,h.bloom);c.set(x,baseY-8,h.bloom);c.set(x,baseY-7,h.bloomLight);
-    for(const dx of [-4,4])c.set(x+dx,baseY-4,h.leafLight);
-    return;
-  }
-  c.line(x,baseY,topX,topY,h.stem);
-  if(h.style==='shrub'){
-    c.line(x,baseY-3,x-3,baseY-height+2,h.stem);c.line(x,baseY-4,x+3,baseY-height+1,h.stem);
-    for(const [dx,dy] of [[-3,-height+2],[3,-height+1],[lean,-height],[-1,-5],[2,-6]]){c.set(x+dx,baseY+dy,h.bloom);c.set(x+dx,baseY+dy-1,h.bloomLight);}
-    c.set(x-1,baseY-2,h.leafLight);c.set(x+1,baseY-3,h.leaf);
-    return;
-  }
-  // Paired leaves up the stem, broad for leafy herbs and narrow for the rest.
-  for(let step=2;step<height-1;step+=2){
-    const sx=Math.round(x+lean*step/height),y=baseY-step,side=step%4===2?-1:1,broad=h.style==='leafy'?2:1;
-    for(let i=1;i<=broad;i++)c.set(sx+side*i,y-(i-1),i===broad?h.leafLight:h.leaf);
-    c.set(sx-side,y,h.leaf);
-  }
-  if(h.style==='leafy'){
-    c.ellipse(topX,topY,2.4,1.5,h.leaf);c.rect(topX-1,topY-1,2,1,h.leafLight);c.set(topX+1,topY,h.bloom);c.set(topX+1,topY-1,h.bloomLight);
-  }else if(h.style==='spike'){
-    for(let i=0;i<4;i++){c.set(topX,topY+i,i%2?h.bloom:h.bloomLight);if(i>0)c.set(topX+(i%2?1:-1),topY+i,h.bloom);}
-  }else if(h.style==='flower'){
-    c.rect(topX-1,topY-1,3,3,h.bloom);c.set(topX,topY,h.bloomLight);c.set(topX-1,topY-1,h.bloomLight);
-    c.clear(topX+1,topY+1);c.set(topX+1,topY+1,h.stem);
-  }else if(h.style==='bell'){
-    // The stem arches over and the bell hangs from its tip.
-    c.set(topX+1,topY,h.stem);c.set(topX+2,topY+1,h.stem);
-    c.rect(topX+1,topY+2,3,2,h.bloom);c.set(topX+2,topY+4,h.bloom);c.set(topX+1,topY+2,h.bloomLight);c.set(topX+2,topY+2,h.bloomLight);
-  }
-}
-export function herbPatch(herbId){
-  const h=HERBS[herbId],c=new PixelCanvas(HERB_PATCH.width,HERB_PATCH.height),base=HERB_PATCH.height-2;
-  const low=h.style==='lichen'||h.style==='rosette';
-  for(const [x,height,lean] of low?[[6,0,0],[14,0,0],[21,0,0]]:[[4,9,-1],[9,13,1],[14,10,0],[19,14,-1],[23,8,1]])herbPlant(c,h,x,base,height,lean);
-  if(!low){
-    // Low foliage ties the stems into one clump.
-    for(let x=2;x<HERB_PATCH.width-1;x++)if(noise(x,3,herbId.length)>.3)c.set(x,base-(noise(x,4,herbId.length)>.6?1:0),noise(x,5,herbId.length)>.5?h.leaf:h.stem);
-  }
-  return c.outline(INK);
-}
-export function herbSprig(herbId){
-  const h=HERBS[herbId],c=new PixelCanvas(HERB_SPRIG.width,HERB_SPRIG.height);
-  herbPlant(c,h,4,HERB_SPRIG.height-2,h.style==='lichen'||h.style==='rosette'?0:7,0);
-  return c.outline(INK);
 }

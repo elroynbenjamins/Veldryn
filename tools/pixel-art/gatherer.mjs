@@ -1,8 +1,7 @@
 // The gatherer: one small side-view adventurer rigged from stamped body parts plus
 // procedurally posed arms and tools, so every frame of every action shares proportions.
 // Each skill dresses the same person for the job: a lamp helmet and pack for the mine, a
-// knit cap, plaid and a kindling carrier for the woods, a straw hat, vest and creel for the water,
-// a hood, apron and gathering basket for the meadow.
+// knit cap, plaid and a kindling carrier for the woods, a straw hat, vest and creel for the water.
 import {PixelCanvas} from './canvas.mjs';
 
 export const GATHERER_PALETTE={
@@ -30,7 +29,6 @@ const OUTFITS={
   miner:{t:'#56688c',T:'#7c90b5',d:'#3a4866',g:'#9a6e44',a:'#b5503a',A:'#e07a5c'},
   woodcutter:{t:'#a63d34',T:'#d0604c',d:'#6e2628',o:'#3f6a4a',O:'#62936a',a:'#e8dcc0',A:'#ffffff',g:'#9a6e44'},
   angler:{t:'#3f7f6d',T:'#58a58c',d:'#2a574e',o:'#d6b866',O:'#f3dc94',a:'#a63d34'},
-  forager:{t:'#7a8a4a',T:'#a3b56a',d:'#55632f',o:'#6a4a7a',O:'#8f6aa3',a:'#e8dcc0',A:'#ffffff',v:'#d9c9a0',V:'#f0e6c8',q:'#a8834e',Q:'#d6b47a'},
 };
 
 const HEAD=[
@@ -63,15 +61,6 @@ const HEADWEAR={
     '..aaaaaa..',
     'oOOOOOooooo',
   ],
-  // A soft hood, pushed back far enough to show the face.
-  forager:[
-    '..ooooo...',
-    '.oOOOooo..',
-    '.oOOoooo..',
-    '.oooo.....',
-    '.ooo......',
-    '.oo.......',
-  ],
 };
 const TORSO={
   miner:[
@@ -96,17 +85,6 @@ const TORSO={
     'tTdTTdttd',
     '.tdTtdtd.',
   ],
-  forager:[
-    '..oOOo...',
-    '.tTTTttt.',
-    'tTvVVvttd',
-    'tTvVVvttd',
-    'tTvVVvttd',
-    'tTvVVvttd',
-    'bbbbBBbbb',
-    'tTvVVvttd',
-    '.tvVvvtd.',
-  ],
   angler:[
     '..tTTt...',
     '.vVTTvvt.',
@@ -124,8 +102,6 @@ const PACK={
   miner:{dx:-3,dy:0,rows:['.QQQ','qQQq','qqqq','qQqq','qqqq','.qq.']},
   woodcutter:{dx:-3,dy:-2,rows:['W.w.','WwW.','wWw.','qQQq','qqqq','qQqq','.qq.']},
   angler:{dx:-3,dy:4,rows:['.bb.','qQQq','qqQq','.qq.']},
-  // A wicker basket with the morning's cuttings poking out of the top.
-  forager:{dx:-4,dy:-1,rows:['.T.t.','tTtT.','qQqQq','QqQqQ','qQqQq','QqQqQ','.qqq.']},
 };
 const LEGS=[
   '.ppp.PPP.',
@@ -173,14 +149,6 @@ function drawTool(canvas,P,tool,grip,angle){
     const upper=at(11);canvas.line(upper[0],upper[1],tip[0],tip[1],P.W);
     return {tip:[Math.round(tip[0]),Math.round(tip[1])]};
   }
-  if(tool==='sickle'){
-    // A short one-handed handle and a crescent blade that hooks back toward the stem.
-    const butt=at(-2),neck=at(4);canvas.line(butt[0],butt[1],neck[0],neck[1],P.w);canvas.set(butt[0],butt[1],P.W);
-    const points=[at(4,0),at(7,-3),at(10,-3),at(12,-1),at(12,2)];
-    for(let i=0;i<points.length-1;i++)canvas.line(points[i][0],points[i][1],points[i+1][0],points[i+1][1],i<2?P.m:P.M);
-    const inner=at(9,-2);canvas.set(inner[0],inner[1],P.n);
-    return {tip:at(12,2).map(Math.round),strike:at(11,3).map(Math.round)};
-  }
   const butt=at(-3),neck=at(14);
   canvas.thickLine(butt[0],butt[1],neck[0],neck[1],2,P.w);
   canvas.line(butt[0],butt[1],neck[0],neck[1],P.W);
@@ -205,11 +173,10 @@ function arm(canvas,P,from,to,sleeve){
   canvas.rect(Math.round(to[0])-1,Math.round(to[1])-1,2,2,P.g);
 }
 
-const ROLE_OF={pickaxe:'miner',axe:'woodcutter',rod:'angler',sickle:'forager'};
+const ROLE_OF={pickaxe:'miner',axe:'woodcutter',rod:'angler'};
 
 /**
- * `reach` sends the free hand somewhere else (steadying a stem) instead of onto the tool handle.
- * @param {{tool:'pickaxe'|'axe'|'rod'|'sickle',angle:number,grip:[number,number],lean?:number,drop?:number,bent?:boolean,headTilt?:number,reach?:[number,number]}} pose
+ * @param {{tool:'pickaxe'|'axe'|'rod',angle:number,grip:[number,number],lean?:number,drop?:number,bent?:boolean,headTilt?:number}} pose
  * @returns {{canvas:PixelCanvas,tip:[number,number],strike?:number[]}}
  */
 export function drawGatherer(width,height,pose,extra){
@@ -219,8 +186,8 @@ export function drawGatherer(width,height,pose,extra){
   const bodyX=BODY_X+lean,headX=bodyX+(pose.headTilt??0)+(lean>0?1:0);
   const shoulderBack=[bodyX+2,torsoTop+2],shoulderFront=[bodyX+6,torsoTop+2];
   const u=[Math.cos(rad(pose.angle)),Math.sin(rad(pose.angle))];
-  const gripBack=pose.grip,gripFront=pose.reach?pose.grip:[pose.grip[0]+u[0]*4,pose.grip[1]+u[1]*4];
-  arm(canvas,P,shoulderBack,pose.reach??gripBack,P.d);
+  const gripBack=pose.grip,gripFront=[pose.grip[0]+u[0]*4,pose.grip[1]+u[1]*4];
+  arm(canvas,P,shoulderBack,gripBack,P.d);
   const pack=PACK[role];
   // The pack trails the body by a pixel when the weight shifts, a little secondary motion.
   canvas.stamp(bodyX+pack.dx-(lean>1?1:0),torsoTop+pack.dy,pack.rows,P);
@@ -283,24 +250,6 @@ export function choppingFrames(){
     {angle:-50,grip:[24,24]},
   ],3);
   return {frames:frames.map(f=>f.canvas),durationsMs:[170,100,200,60,130,90,120,170],impactFrame:4,contact:frames[4].strike,frame:SWING_FRAME};
-}
-
-/** Herbalism: ready, bend, crouch and steady the stem, cut, hold, lift the sprig, tuck it away, settle. */
-export function harvestFrames(){
-  const poses=[
-    {angle:-62,grip:[24,25]},
-    {angle:-20,grip:[26,27],lean:1,drop:1,reach:[27,30]},
-    {angle:-4,grip:[28,29],lean:2,drop:3,bent:true,reach:[33,31],headTilt:1},
-    {angle:24,grip:[28,30],lean:2,drop:3,bent:true,reach:[34,31],headTilt:1},
-    {angle:36,grip:[27,30],lean:2,drop:3,bent:true,reach:[34,30],headTilt:1},
-    {angle:-10,grip:[26,28],lean:1,drop:2,bent:true,reach:[31,26]},
-    {angle:-50,grip:[24,26],drop:1,reach:[21,24]},
-    {angle:-62,grip:[24,25]},
-  ];
-  const frames=poses.map((pose,index)=>drawGatherer(SWING_FRAME.width,SWING_FRAME.height,{tool:'sickle',...pose},index===3
-    ?(canvas,P)=>smear(canvas,P,pose.grip,poses[2].angle-22,pose.angle+6,12)
-    :undefined));
-  return {frames:frames.map(f=>f.canvas),durationsMs:[260,170,190,70,170,200,210,190],impactFrame:3,contact:frames[3].strike,frame:SWING_FRAME};
 }
 
 const FISH_FRAME={width:80,height:48};

@@ -1,7 +1,6 @@
 import {useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {GATHERING} from '../content/skills';
-import {HERB_NODES} from '../content/herbalism';
 import {MONSTERS} from '../content/monsters';
 import {WORLD_ZONES} from '../content/world-map';
 import {createCharacter,newGame,startCombat} from '../core/game';
@@ -18,10 +17,10 @@ import {PixelFx,type PixelFxName} from '../components/anim/SpriteFrames';
 /**
  * Opt-in art review for the generated pixel scenes and combat effects.
  * Memory-only fixtures: no saves, rewards or network. The short action time exists only so
- * a reviewer sees the completion cues (ore pop, log pop, fishing catch, herb sprig) without waiting.
+ * a reviewer sees the completion cues (ore pop, log pop, fishing catch) without waiting.
  */
 const REVIEW_CYCLE_SECONDS=7;
-const SKILLS=['mining','woodcutting','fishing','herbalism'] as const;
+const SKILLS=['mining','woodcutting','fishing'] as const;
 const CLASSES:readonly ClassId[]=['IRONWARDEN','BASTION','WAYFINDER','HEXWEAVER','KNIFE_DANCER','STONECALLER','DAWNKEEPER','RAVAGER','DREADGUARD'];
 const IMPACTS:readonly CombatImpactKind[]=['damage','critical','heal','shield','interrupt','down'];
 
@@ -33,7 +32,7 @@ function Review(){
  const [skill,setSkill]=useState<typeof SKILLS[number]>('mining'),[reduceMotion,setReduceMotion]=useState(false),[working,setWorking]=useState(true);
  const [replay,setReplay]=useState(1),[classId,setClassId]=useState<ClassId>('WAYFINDER');
  const startedAt=useMemo(()=>Date.now(),[skill]);
- const nodes=[...GATHERING,...HERB_NODES].filter(node=>node.skillId===skill&&isGatheringSceneKind(node.skillId));
+ const nodes=GATHERING.filter(node=>node.skillId===skill&&isGatheringSceneKind(node.skillId));
  const hunt=useMemo(()=>{
   const now=Date.now(),state=startCombat(createCharacter(newGame(now),classId,'Reviewer'),'MOSS_RAT',now);
   return {...state,settings:{...state.settings,reduceMotion}};

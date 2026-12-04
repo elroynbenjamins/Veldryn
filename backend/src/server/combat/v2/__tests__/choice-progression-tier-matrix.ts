@@ -1,3 +1,4 @@
+import {reviewSimplifiedRatingInputsQA} from '../role-rating-candidate-review';
 /** Private matched-seed sensitivity matrix. All gear and foes are synthetic.
  * No item grants, canonical gear claim, live balance or public CP. */
 import {strict as assert} from 'node:assert';
@@ -188,6 +189,12 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
       assert.equal(evidence.baseSources.length,selectedSlots.length);
       if(simplifiedCore){
        assert.ok(p.definition.tags?.includes('combat-v2-core-simplified-stats-v2'));
+       const inputs=reviewSimplifiedRatingInputsQA(p.definition);
+       assert.equal(Object.keys(inputs.values).length,10);
+       assert.equal(inputs.cp,null);
+       assert.ok(Number.isFinite(p.definition.combatV2?.simplifiedSkillSpeedQA));
+       assert.ok(inputs.sourceEvidence.nominalSpeed>=inputs.sourceEvidence.skillSpeed);
+
        assert.equal(evidence.simplifiedAffixSources?.length,selectedSlots.length);
        assert.equal(p.definition.combatV2?.equipmentEffects?.abilityDamagePct,p.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct);
        assert.ok(evidence.simplifiedAffixSources?.every(a=>!['haste_pp','ability_damage_pct','forge_healing_power_pct','evasion_pp'].includes(a.id)));

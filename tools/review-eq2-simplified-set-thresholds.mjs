@@ -49,4 +49,7 @@ const rows=old.rows.map(s=>({...s,members:s.members.map(m=>({...m,innate:templat
 assert.equal(changed.filter(r=>r.kind==='STATIC').length,7);
 assert.equal(changed.filter(r=>r.kind==='TIMED_RUNTIME_PENDING').length,2);
 assert.equal(rows.reduce((n,s)=>n+s.thresholds.length,0),old.thresholdCount);
-writeFileSync(outputPath,JSON.stringify({...old,rollPolicy:templates.rollPolicy,templateCatalogueDigest,previousTemplateCatalogueDigest:old.templateCatalogueDigest,rows,simplifiedReauthoring:{changed,releaseEnabled:false,limitations:'Static candidates only; timed effects require shared Speed runtime. Original scoped heal/barrier effects unchanged; structural and historical drafts pending.'}},null,2)+'\n');
+const thresholds=rows.flatMap(s=>s.thresholds);
+const counts=Object.fromEntries([...new Set(thresholds.map(t=>t.kind))].map(k=>[k,thresholds.filter(t=>t.kind===k).length]));
+const innate=rows.flatMap(s=>s.members.flatMap(m=>m.innate.map(i=>({itemId:m.id,dungeonExclusive:m.dungeonExclusive,...i}))));
+writeFileSync(outputPath,JSON.stringify({...old,counts,innate,innateCount:innate.length,rollPolicy:templates.rollPolicy,templateCatalogueDigest,previousTemplateCatalogueDigest:old.templateCatalogueDigest,rows,simplifiedReauthoring:{changed,releaseEnabled:false,limitations:'Static candidates only; timed effects require shared Speed runtime. Original scoped heal/barrier effects unchanged; structural and historical drafts pending.'}},null,2)+'\n');

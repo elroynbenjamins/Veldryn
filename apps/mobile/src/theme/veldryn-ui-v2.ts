@@ -39,7 +39,7 @@ export const VELDRYN_UI_V2={
   "primaryButtonBorder": "#9BB9E9",
   "primaryButtonText": "#FFFFFF",
   "secondaryButton": "#212936",
-  "secondaryButtonBorder": "#72839A",
+  "secondaryButtonBorder": "#8496AD",
   "secondaryButtonText": "#EEF2F7",
   "dangerButton": "#40252D",
   "dangerButtonBorder": "#F39AA3",

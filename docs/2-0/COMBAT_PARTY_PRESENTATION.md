@@ -351,3 +351,37 @@ rollback assertions are NOT yet confirmed passing. The workflow must execute
 before treating this as database validation. No hosted database changes,
 production schema migration, authenticated delivery, durable verified outcome
 writer, balance/reward changes, or device testing took place in this pass.
+
+
+## Three critical settlement follow-ups
+
+1. Corrected malformed dollar-quoted SQL blocks found by source inspection.
+   The disposable PostgreSQL workflow now also exercises the locked outcome
+   writer and legacy importer. Source delimiter checks are clean. PostgreSQL
+   execution remains queued/unverified, not a passed database test.
+2. `recordGuildDurableOutcomeReviewV2` accepts a server-owned reservation,
+   reloads its exact request-scoped frozen roster (not current builds),
+   recompiles and performs the existing deterministic engine review, and
+   checks engine-issued account/guild/encounter/digest/HP evidence before
+   the immutable first-write/identical-retry port. SQL
+   `record_verified_review_outcome` locks account/week then shared boss,
+   compares the reserved digest, refuses conflicting result rows, and returns
+   the stored row. The TypeScript store/reader ports still require real
+   privileged persistence implementations; SQL fixtures invoke the SQL
+   writer separately, not through an authenticated engine-to-DB connection.
+   The private review cannot certify a production outcome.
+3. `guild-weekly-legacy-import-review.sql` imports the historical composite
+   encounter/account/request key from a consistent export with explicitly
+   supplied encounter-to-week mapping and timestamps. It preserves pending
+   and over-cap attempts, rejects unknown/out-of-window mappings and
+   conflicting repeated imports, and is only permitted before new attempts
+   exist. The fixture imports eight old rows, verifies a zero-row exact retry,
+   and tests conflicts, cap preservation and independent next week.
+   No live export or migration was performed; week mapping must be approved
+   from actual event records and pending attempts reconciled before cutover.
+
+Direct execution of fetched outcome-writer logic with TypeScript annotations
+removed and mocked compiler/evidence/storage passed 12 checks. Engine-backed
+regression assertions added to the existing compiled ten-slot suite remain
+unexecuted here. SQL fixtures and workflows remain private; no hosted schema,
+reward, gameplay or device changes.

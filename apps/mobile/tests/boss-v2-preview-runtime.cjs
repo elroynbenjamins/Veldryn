@@ -282,7 +282,7 @@ for(let count=1;count<=4;count++){
  const positions=soloVisual.soloVisualAnchorsV2(validated);
  assert.equal(positions.length,count+1);
  assert.equal(new Set(positions.map(a=>a.x+':'+a.y)).size,count+1);
- assert.ok(positions.every(a=>a.x>=.1&&a.x<=.9&&a.y>=.15&&a.y<=.85));
+ assert.ok(positions.every(a=>a.x>=.1&&a.x<=.9&&a.y>=.1&&a.y<=.9));
 }
 console.log('PASS: bounded solo transport decoder, invalid scope/event rejection and 1–4 enemy layout');
 
@@ -298,17 +298,37 @@ for(let players=1;players<=4;players++)for(let foes=1;foes<=4;foes++){
  assert.equal(positions.length,players+foes);
  assert.equal(new Set(positions.map(a=>a.x+':'+a.y)).size,players+foes);
  assert.deepEqual(positions.map(a=>a.id),[...party,...enemies]);
- assert.ok(positions.slice(0,players).every(a=>a.y===.77&&a.x>=.1&&a.x<=.9));
- assert.ok(positions.slice(players).every(a=>a.y===.23&&a.x>=.1&&a.x<=.9));
+ assert.ok(positions.slice(0,players).every(a=>a.y>.5&&a.x>=.1&&a.x<=.9));
+ assert.ok(positions.slice(players).every(a=>a.y<.5&&a.x>=.1&&a.x<=.9));
  assert.deepEqual(partyLayout.partyVisualAnchorsV2(party,enemies),positions);
- for(const row of [positions.slice(0,players),positions.slice(players)])assert.ok(Math.abs(row.reduce((n,a)=>n+a.x,0)/row.length-.5)<1e-9);
+ const stageHeight=partyLayout.partyVisualStageHeightV2(players,foes);
+ const cardHeight=partyLayout.PARTY_CARD_HEIGHT_V2;
+ for(const team of [positions.slice(0,players),positions.slice(players)]){
+  const rows=[...new Set(team.map(a=>a.y))];
+  assert.equal(rows.length,team.length>2?2:1);
+  for(const y of rows){
+   const row=team.filter(a=>a.y===y);
+   assert.ok(row.length<=2);
+   assert.ok(Math.abs(row.reduce((n,a)=>n+a.x,0)/row.length-.5)<1e-9);
+  }
+ }
+ for(const width of [240,280,320,360,400,480]){
+  const cardWidth=partyLayout.partyVisualCardWidthV2(width);
+  assert.ok(cardWidth>=110);
+  const boxes=positions.map(a=>({l:a.x*width-cardWidth/2,r:a.x*width+cardWidth/2,t:a.y*stageHeight-cardHeight/2,b:a.y*stageHeight+cardHeight/2}));
+  for(const b of boxes)assert.ok(b.l>=-1e-6&&b.r<=width+1e-6&&b.t>=-1e-6&&b.b<=stageHeight+1e-6);
+  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+   const a=boxes[i],b=boxes[j];assert.ok(a.r<=b.l||b.r<=a.l||a.b<=b.t||b.b<=a.t,'No overlapping cards');
+  }
+ }
+ for(const a of positions)assert.ok(cueVisual.replayVisualAnchorV2({actorId:party[0],targetId:a.id,shape:'impact'},positions),'Every outer anchor accepts visual cues');
 }
 assert.equal(partyLayout.partyVisualAnchorsV2(['p'],['p']),null);
 assert.equal(partyLayout.partyVisualAnchorsV2([],['e']),null);
 assert.equal(partyLayout.partyVisualAnchorsV2(['p'],['a','b','c','d','e']),null);
 console.log('PASS: explicit damage type transport, 16 stable party layouts and duplicate roster rejection');
 
-assert.deepEqual(soloVisual.soloVisualAnchorsV2(parsed),[{id:'player',x:.5,y:.77},{id:'enemy-1',x:.5,y:.23}]);
+assert.deepEqual(soloVisual.soloVisualAnchorsV2(parsed),partyLayout.partyVisualAnchorsV2(['player'],['enemy-1']));
 console.log('PASS: enemies above allies, centered portrait formations');
 
 
@@ -334,3 +354,15 @@ for(const profileIconId of [null,undefined,'__proto__','constructor','toString',
 assert.equal(portraits.coopPortraitActorsV2([portraitSlot,portraitSlot]),null);
 assert.equal(portraits.coopPortraitActorsV2([{...portraitSlot,memberId:undefined}]),null);
 console.log('PASS: shared player, friend, guild, Echo, NPC and enemy portraits; safe class fallback and stable roster identity');
+
+const three=partyLayout.partyVisualAnchorsV2(['tank','damage','support'],['boss']);
+assert.equal(three[0].y,three[1].y);assert.equal(three[2].x,.5);assert.ok(three[2].y>three[0].y);
+const cardState=load('combat-card-state-v2');
+const cardScope={encounterId:'qa-guild-fixture',revision:'guild-fixture-1',actorId:'tank',serverCursorMs:1000};
+const cardSnapshot={encounterId:cardScope.encounterId,revision:cardScope.revision,actorId:'tank',atMs:1000,hp:740,maxHp:1000,shield:180,buffs:['Barrier','Barrier'],debuffs:['Frost'],downed:false};
+const cardView=cardState.projectCombatCardStateV2(cardSnapshot,cardScope);
+assert.equal(cardView.hpRatio,.74);assert.equal(cardView.shieldRatio,.18);assert.deepEqual(cardView.buffs,['Barrier']);
+assert.equal(cardState.projectCombatCardStateV2({...cardSnapshot,hp:0},cardScope).downed,true);
+for(const patch of [{atMs:999},{revision:'other'},{actorId:'other'},{encounterId:'other'},{maxHp:0},{hp:1001},{shield:-1},{buffs:[null]},{debuffs:Array(33).fill('Hex')}])assert.equal(cardState.projectCombatCardStateV2({...cardSnapshot,...patch},cardScope),undefined);
+assert.equal(cardState.projectCombatCardStateV2(undefined,cardScope),undefined);
+console.log('PASS: 96 viewport/roster geometry cases, three-character formation and scoped fixed-size card state');

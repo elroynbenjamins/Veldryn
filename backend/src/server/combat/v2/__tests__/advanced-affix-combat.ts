@@ -3,6 +3,7 @@ import {launchPlayer} from '../../content/launch-combat';
 import {simulateCombat} from '../../engine-v2-review';
 import type {CombatantDefinition,CombatV2EquipmentEffects,AbilityDefinition} from '../../types';
 import {RESOURCE_BY_CLASS_V2} from '../resource-runtime';
+import {simplifiedSpeedProjectionQA,SIMPLIFIED_STAT_TAG_V2} from '../equipment-affixes';
 
 const zero:CombatV2EquipmentEffects={
  accuracyPp:0,evasionPp:0,penetrationPp:0,wardPp:0,
@@ -132,3 +133,50 @@ const responses=probes.map(({skill,event,key})=>{
  return {skill:skill.id,event,channel:key,samples};
 });
 console.log('UNIFIED_OUTPUT_RESPONSE '+JSON.stringify({scope:'SYNTHETIC_ISOLATED_CORE_OUTPUT',cpApproved:false,releaseEnabled:false,responses}));
+
+// The isolated engine response is downstream of the new source compiler.
+// Test the effective channels together, including hybrid abilities and Ward.
+const simplified=(ability:AbilityDefinition,abilityPower=0,speed=0,penetration=0):CombatantDefinition=>{
+ const projection=simplifiedSpeedProjectionQA(speed);
+ const a=core({abilityDamagePct:abilityPower,forgeHealingPowerPct:abilityPower,evasionPp:projection.evasionPp,penetrationPp:penetration},ability);
+ return {...a,tags:[...a.tags!,SIMPLIFIED_STAT_TAG_V2],stats:{...a.stats,haste:projection.haste}};
+};
+for(const {skill,event} of probes){
+ const measure=(value:number)=>{
+  const a=simplified(skill,value);
+  return simulateCombat(encounter(a,enemy(),'simplified-response-'+skill.id)).events
+   .filter(e=>e.type===event&&e.actorId===a.id&&e.abilityId===skill.id).reduce((n,e)=>n+(e.amount??0),0);
+ };
+ const a=measure(0),b=measure(.10);
+ assert(a>0&&b>a,'Simplified Ability Power scales '+event+' '+skill.id);
+}
+const hybrid:AbilityDefinition={...hit,id:'TEST_HYBRID',effects:[...hit.effects,{kind:'shield',coeff:1,target:'self'}]};
+const hybrid0=simulateCombat(encounter(simplified(hybrid),enemy(),'hybrid-ability'));
+const hybrid10=simulateCombat(encounter(simplified(hybrid,.10),enemy(),'hybrid-ability'));
+for(const kind of ['damage','shield'] as const){
+ const first=(r:ReturnType<typeof simulateCombat>)=>r.events.find(e=>e.type===kind&&e.abilityId===hybrid.id)?.amount??0;
+ assert(first(hybrid0)>0&&Math.abs(first(hybrid10)/first(hybrid0)-1.10)<.002,'Hybrid output scales once per effect: '+kind);
+}
+const basicSpeed=(value:number)=>{
+ const a=simplified(hit,0,value);
+ return simulateCombat(encounter({...a,abilities:[],basicAttackMs:1500},enemy(),'simplified-speed')).events
+  .filter(e=>e.actorId===a.id&&e.abilityId==='BASIC'&&['damage','miss'].includes(e.type)).length;
+};
+assert(basicSpeed(.40)>basicSpeed(0),'Speed increases basic action frequency');
+const basicPower=(value:number)=>{
+ const a=simplified(hit,value);
+ return simulateCombat(encounter({...a,abilities:[],basicAttackMs:1500},enemy(),'simplified-basic-power')).events;
+};
+assert.deepEqual(basicPower(.20),basicPower(0),'Ability Power cannot scale ordinary attacks');
+const wardedEnemy:CombatantDefinition={...enemy(),stats:{...enemy().stats,defense:0},
+ combatV2:{version:2,resource:RESOURCE_BY_CLASS_V2.HEXWEAVER,specializationId:'synthetic-enemy',equipmentEffects:{...zero,wardPp:.40}}};
+for(const damageType of ['shadow','physical','true'] as const){
+ const skill:AbilityDefinition={...hit,id:'TEST_PEN_'+damageType,effects:[{kind:'damage',coeff:1,damageType}]};
+ const first=(a:CombatantDefinition)=>simulateCombat(encounter(a,wardedEnemy,'simplified-pen-'+damageType)).events
+  .find(e=>e.type==='damage'&&e.actorId===a.id&&e.abilityId===skill.id)?.amount??0;
+ const base=first(simplified(skill)),boost=first(simplified(skill,0,0,.25));
+ assert(base>0);
+ assert(Math.abs(boost/base-(damageType==='shadow'?.70/.60:1))<.003,'Ward penetration applies only to magic: '+damageType);
+ assert.equal(first(core({penetrationPp:.25},skill)),first(core({},skill)),'Historical Ward remains unchanged');
+}
+console.log('PASS: simplified Ability Power output, hybrid single scaling, basic attack isolation, Speed cadence and Ward penetration');

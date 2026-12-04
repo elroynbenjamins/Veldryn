@@ -1,3 +1,5 @@
+import {reviewSimplifiedRatingInputsQA} from '../combat/v2/role-rating-candidate-review';
+import {simplifiedSpeedProjectionQA} from '../combat/v2/simplified-speed-policy';
 /** Isolated saved EQ2 replacement projection. No client-supplied baseline,
  * policy, equipment snapshot or CP. The service provides an independently
  * verified class+skill-only actor for this exact saved revision.
@@ -130,5 +132,37 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
   const effectRow=(stat:string,a:number,b:number)=>({stat,before:a,after:b,delta:round(b-a)});
   const effects=simplified?[...internalEffects.filter(r=>['accuracyPp','penetrationPp','wardPp'].includes(r.stat)),effectRow('speed',totalsBefore!.speed,totalsAfter!.speed),effectRow('abilityPower',totalsBefore!.abilityPower,totalsAfter!.abilityPower)]:internalEffects;
   return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,statPolicy,status:hasStatic?'static_set_candidate_projection' as const:'base_and_affix_projection' as const,stats,effects,combatPowerDelta:null,released:false as const};
+ });
+}
+
+/** Owner-locked current-build read, separate from replacement preview.
+ * Intentionally limited to class, saved skill build, exact V2 gear and
+ * verified static sets. No inferred gems, choice nodes or live CP. */
+export async function projectSaveCharacterStatsQA(db:StarterSqlDatabase,catalogue:CoreCatalogue,p:StarterPrincipal,key:string,baselineSource:SavedBaselineSource,policy:ServerAffixPolicyV2,setReview?:{audit:SetImpactAuditQA;ceilings:ApprovedSetPolicyV2['ceilings']}){
+ if(process.env.NODE_ENV==='production'||!p.accountId.startsWith('QA_')||!p.characterId.startsWith('QA_')||typeof key!=='string'||key.length<32)return fail('disabled_scope');
+ return db.transaction(async sql=>{
+  await lockSaveTrainingOwner(sql,p);
+  const v=await readSaveTrainingSnapshot(sql,p),c=obj(v.state.character),classId=c.classId as ClassIdV2,level=c.level as number;
+  const equipment=c.equipment==null?{}:obj(c.equipment),instances=c.equipmentInstanceIds==null?{}:obj(c.equipmentInstanceIds);
+  const occupied=[...new Set([...Object.keys(equipment),...Object.keys(instances)])].filter(s=>equipment[s]!=null||instances[s]!=null);
+  if(occupied.some(s=>!slots.includes(s)||typeof equipment[s]!=='string'||!instance(instances[s])))return fail('legacy_or_invalid_equipment');
+  const ids=occupied.map(s=>instances[s] as string);
+  if(new Set(ids).size!==ids.length)return fail('duplicate_equipment');
+  const worn=ids.length?await readExactEquipmentEvidenceQA(sql,p,v.state,ids,key):[];
+  if(worn.length!==ids.length||worn.some((e,i)=>e.roll.version!=='eq2-core-roll-candidate-v2'||e.view.instanceId!==ids[i]||e.view.location!=='equipped'||instances[e.view.slot]!==e.view.instanceId||equipment[e.view.slot]!==e.view.itemId))return fail('custody_or_roll_policy');
+  configuration(worn,classId,level);
+  for(const e of worn){const contract=catalogue.lookup(e.roll.recipeId);if(!contract||coreDigest(contract)!==coreDigest(e.contract))return fail('catalogue_mismatch');}
+  const base=savedBaselineQA(p,v.revision,c,classId,level,baselineSource,true).actor;
+  const members=worn.map(e=>({itemId:e.view.itemId,slot:e.view.slot,setId:e.view.setId,recipeCatalogueDigest:e.contract.catalogueDigest,templateCatalogueDigest:e.contract.templateCatalogueDigest}));
+  if(setReview&&setReview.audit.rollPolicy!=='eq2-core-roll-candidate-v2')return fail('set_roll_policy_mismatch');
+  const impact=projectSetImpactQA(members,members,setReview?.audit);
+  const common={version:'eq2-character-stat-preview-v2' as const,characterId:p.characterId,revision:v.revision,classId,level,
+   coverage:'class_skills_exact_gear_static_sets_only' as const,excluded:['choice_nodes','gems','conditional_effects','companions','temporary_effects','party_sync'] as const,
+   pending:impact.pending,combatPower:null,releaseEnabled:false as const};
+  if(!impact.canPreviewStatic)return {...common,status:'set_effects_pending' as const,values:null,speedDetails:null};
+  const actor=compile(base,p,classId,level,worn,catalogue,policy,impact.beforeRules,setReview?.ceilings,impact.beforeSimplifiedRules,true);
+  const rating=reviewSimplifiedRatingInputsQA(actor),nominal=rating.sourceEvidence.nominalSpeed;
+  return {...common,status:'partial_projection' as const,values:{...rating.values,speed:nominal},
+   speedDetails:{effective:simplifiedSpeedProjectionQA(nominal).haste,evasionPp:simplifiedSpeedProjectionQA(nominal).evasionPp}};
  });
 }

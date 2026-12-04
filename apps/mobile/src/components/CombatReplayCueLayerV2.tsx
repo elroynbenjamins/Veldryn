@@ -15,14 +15,15 @@ type CueVisual=NonNullable<ReturnType<typeof replayCueVisualV2>>;
 export type ReplayVisualActorV2=CombatPortraitActorV2;
 /** Read-only decoration. Caller owns authentication, immutable replay revision,
  * event stream and cursor. Only mounted in explicitly synthetic QA today. */
-export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality='standard',anchors,focusActorId,onActorPress,actorStates,bossWarning,showBossWarning=false,reduceMotionSetting=false,companionAssist}:{
- encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;actorStates?:readonly CombatCardStateV2[];bossWarning?:BossWarningState;showBossWarning?:boolean;reduceMotionSetting?:boolean;companionAssist?:{encounterId:string;revision:string;atMs:number;actorId:string;companionId:string};
+export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality='standard',anchors,focusActorId,onActorPress,actorStates,bossWarning,showBossWarning=false,reduceMotionSetting=false,companionAssist,actorStateCursorMs}:{
+ encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;actorStates?:readonly CombatCardStateV2[];actorStateCursorMs?:number;bossWarning?:BossWarningState;showBossWarning?:boolean;reduceMotionSetting?:boolean;companionAssist?:{encounterId:string;revision:string;atMs:number;actorId:string;companionId:string};
 }){
  const [active,setActive]=useState(AppState.currentState==='active'),[systemReduced,setReduced]=useState(true);
  const reduced=reduceMotionSetting||systemReduced;
  const [stageWidth,setStageWidth]=useState(0);
  const actorById=useMemo(()=>new Map(actors.map(a=>[a.id,a])),[actors]);
  const stateById=useMemo(()=>new Map(actorStates?.map(a=>[a.actorId,a])??[]),[actorStates]);
+ const stateCursor=actorStateCursorMs===undefined?serverCursorMs:Number.isSafeInteger(actorStateCursorMs)&&actorStateCursorMs>=0&&actorStateCursorMs<=serverCursorMs?actorStateCursorMs:-1;
  const [visuals,setVisuals]=useState<readonly CueVisual[]>([]);
  const progress=useRef(new Animated.Value(0)).current;
  const animation=useRef<Animated.CompositeAnimation|null>(null);
@@ -68,7 +69,7 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
  {showBossWarning?<CombatBossWarningV2 warning={warning}/>:null}
  {anchors?<View style={[s.stage,{height:stageHeight}]} onLayout={e=>setStageWidth(e.nativeEvent.layout.width)}>
   <View pointerEvents="none" style={[s.midline,{top:middle}]}/>
-  {stageWidth>0?anchors.map(a=>{const actor=actorById.get(a.id),feedback=feedbackByActor.get(a.id),actorWidth=cardWidth(a);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:stageHeight*a.y-PARTY_CARD_HEIGHT_V2/2}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} focused={a.id===focusActorId} width={actorWidth} companionAssistId={companionAssist?.encounterId===encounterId&&companionAssist.revision===revision&&companionAssist.atMs===serverCursorMs&&companionAssist.actorId===a.id&&a.y>.5?companionAssist.companionId:undefined} feedback={feedback?{...feedback,opacity:feedbackOpacity,lift:feedbackLift}:undefined} state={projectCombatCardStateV2(stateById.get(a.id),{encounterId,revision,actorId:a.id,serverCursorMs})} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}
+  {stageWidth>0?anchors.map(a=>{const actor=actorById.get(a.id),feedback=feedbackByActor.get(a.id),actorWidth=cardWidth(a);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:stageHeight*a.y-PARTY_CARD_HEIGHT_V2/2}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} focused={a.id===focusActorId} width={actorWidth} companionAssistId={companionAssist?.encounterId===encounterId&&companionAssist.revision===revision&&companionAssist.atMs===serverCursorMs&&companionAssist.actorId===a.id&&a.y>.5?companionAssist.companionId:undefined} feedback={feedback?{...feedback,opacity:feedbackOpacity,lift:feedbackLift}:undefined} state={projectCombatCardStateV2(stateById.get(a.id),{encounterId,revision,actorId:a.id,serverCursorMs:stateCursor})} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}
   <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
   {stageWidth>0?visuals.map((v,i)=>{const anchor=replayVisualAnchorV2(v,anchors);if(!anchor)return null;
    const sourcePoint=partyVisualPortraitPointV2(anchor.source,stageWidth,stageHeight,cardWidth(anchor.source)),targetPoint=partyVisualPortraitPointV2(anchor.target,stageWidth,stageHeight,cardWidth(anchor.target));

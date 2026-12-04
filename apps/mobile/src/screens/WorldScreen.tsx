@@ -25,6 +25,7 @@ type Props={
   onTravel:(regionId:string)=>void;
   onOpenCombat:(zoneId?:string)=>void;
   onOpenSkills:(areaId?:string)=>void;
+  onOpenDungeon:()=>void;
   onRegionalRewardsChanged?:()=>Promise<void>|void;
   goalRegionId?:string;
   travelObjective?:WorkingTowardDestination;
@@ -34,7 +35,7 @@ type Props={
   scoutingReview?:{state:GameState;accountId:string;nowMs:number;openRequest?:number;onGameplayRefresh?:()=>void;onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean};
 };
 
-export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegionalRewardsChanged,goalRegionId,travelObjective,travelBusy=false,onStartTravelObjective,onCancelTravelObjective,scoutingReview}:Props){
+export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDungeon,onRegionalRewardsChanged,goalRegionId,travelObjective,travelBusy=false,onStartTravelObjective,onCancelTravelObjective,scoutingReview}:Props){
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const p=(text:string)=>progressionText(language,text);
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -59,7 +60,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegional
   const frostmarchProgress=serverFrostmarchProgress??frostmarchProgressFromState(state);
   const extraContent=!!storyRegion||(sunscar&&!!onRegionalRewardsChanged)||frostmarch;
 
-  // World is only for regions, combat, gathering, and exploration.
+  // Region activities stay here; the chapter header links to the existing dungeon hub.
   return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     {travelObjective&&onStartTravelObjective&&onCancelTravelObjective?<ContextualTravelCard state={state} destination={travelObjective} busy={travelBusy} onTravel={onTravel} onStart={onStartTravelObjective} onCancel={onCancelTravelObjective}/>:null}
     {scoutingReady&&scoutingReview?<View style={s.extraWrap}>
@@ -68,7 +69,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegional
     </View>:null}
     <WorldChapterNavigator
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}
-        onTravel={onTravel} onOpenCombat={onOpenCombat} onOpenSkills={onOpenSkills}
+        onTravel={onTravel} onOpenCombat={onOpenCombat} onOpenSkills={onOpenSkills} onOpenDungeon={onOpenDungeon}
       >
       {extraContent?<View style={s.extraWrap}>
         <Pressable accessibilityRole="button" accessibilityState={{expanded:expandedProgress}}

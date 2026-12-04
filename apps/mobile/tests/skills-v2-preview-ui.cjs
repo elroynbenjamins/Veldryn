@@ -77,3 +77,12 @@ assert.match(masteryProjection,/evidence.classId!==classId/);
 assert.doesNotMatch(mastery,/\bonCommand\b|\bfetch\(|\bAsyncStorage\b|supabase\./);
 assert.doesNotMatch(app,/CombinedClassMasteryV2|combined-class-mastery-preview-v2/);
 console.log('PASS: hidden single mastery UI, unchanged tab IDs, exact scope and unavailable evidence guard');
+
+assert.match(screen,/accessibilityLabel="Stats, open stat tree"/);
+assert.match(screen,/disabled=\{!scopedTree\} onPress=\{\(\)=>setShowPassiveTree\(true\)\}/);
+assert.match(screen,/accessibilityLabel="Abilities, open ability choices" onPress=\{\(\)=>setTab\('skills'\)\}/);
+const account=fs.readFileSync(path.join(root,'src/screens/MoreScreen.tsx'),'utf8');
+assert.match(account,/const accountDomains:Record<MoreDestination,GameplayDomainV2>/);
+assert.match(account,/tint=gameplayAccentV2\(C,accountDomains\[id\]\)/);
+assert.doesNotMatch(account,/items:\[[^\]]*'Arena'/);
+console.log('PASS: private combat shortcuts and Account semantic identity contract');

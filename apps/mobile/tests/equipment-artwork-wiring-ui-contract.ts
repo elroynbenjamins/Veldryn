@@ -51,15 +51,16 @@ for(const sheetPath of sheetPaths){
   ok(size!.width/5===size!.height/2,'Equipment sheet '+sheetPath+' must use square cells, got '+(size!.width/5)+'x'+(size!.height/2));
 }
 
-const starterWeapon=fs.readFileSync('src/components/StarterWeaponArtwork.tsx','utf8');
 const classCreation=fs.readFileSync('src/screens/ClassSelectScreen.tsx','utf8');
 const equipment=fs.readFileSync('src/components/EquipmentArtwork.tsx','utf8');
+const weaponRegistry=fs.readFileSync('src/theme/equipment-v2-weapon-art.generated.ts','utf8');
 const inventoryArtwork=fs.readFileSync('src/components/ItemArtwork.tsx','utf8');
 const equipmentPreview=fs.readFileSync('src/components/EquipmentPreview.tsx','utf8');
-ok(starterWeapon.includes('starterWeaponArtworkLayout(itemId,size)'),'Starter sprite must use the safe shared crop geometry');
-ok(starterWeapon.includes("frame:{overflow:'hidden'}"),'Atlas crops must stay clipped to their preview frame');
 ok(classCreation.includes('classEmblemArtwork[selected.id]')&&!classCreation.includes('StarterWeaponArtwork'),'Creation uses class emblems without displaying starting equipment');
-ok(equipment.includes('<StarterWeaponArtwork itemId={item.id} size={size}/>'),'Equipped items use the same fitted starter weapon rendering');
+for(const starterId of ['basic_sword','basic_tower_shield','basic_chained_weapon','basic_bow','basic_two_handed_weapon','basic_wand','basic_main_hand_blade','basic_mace','basic_staff']){
+  ok(weaponRegistry.includes(starterId+': "STARTER_'),'Every starter item resolves through the individual 2.0 weapon registry: '+starterId);
+}
+ok(equipment.includes('if(weaponArt)return')&&equipment.includes('source={weaponArt} resizeMode="contain"'),'Equipped starter items use contained individual 2.0 weapon artwork');
 ok(inventoryArtwork.includes('<EquipmentArtwork item={item} size={size} compact framed={false}/>'),'Inventory thumbnails reuse the shared starter weapon artwork');
 ok(equipmentPreview.includes('<EquipmentArtwork item={item} rarity={rarity.id} size={gearSize} framed={false}/>')&&equipmentPreview.includes('const gearSize='),'Responsive equipment previews reuse the same safe crop while sizing artwork for smaller phones');
 

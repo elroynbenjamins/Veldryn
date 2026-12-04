@@ -22,6 +22,7 @@ type Props={
   onTravel:(regionId:string)=>void;
   onOpenCombat:(areaId?:string)=>void;
   onOpenSkills:(areaId?:string)=>void;
+  onOpenDungeon:()=>void;
 };
 
 /** A single row inside a chapter's zone list. */
@@ -70,7 +71,7 @@ function chapterAvailability(chapter:WorldChapterGroup,state:GameState){
  * Chapter-level navigation. The current chapter shows its zones always expanded;
  * other chapters are one compact row each.
  */
-export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTravel,onOpenCombat,onOpenSkills,children}:Props){
+export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTravel,onOpenCombat,onOpenSkills,onOpenDungeon,children}:Props){
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const t=(key:ProgressionKey,params?:Record<string,string|number>)=>progressionT(language,key,params);
   const p=(text:string)=>progressionText(language,text);
@@ -100,8 +101,13 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
       <View style={s.currentHero}>
         <ZoneSceneArtwork regionId={current.id}/><View pointerEvents="none" style={s.currentShade}/>
         <View style={s.flex}>
-          <View style={s.currentHeading}><Text style={s.eyebrow}>{p('Chapter')} {currentChapter.numeral}</Text><Text accessibilityRole="header" style={s.worldHeading}>{p('World')}</Text></View>
-          <Text style={s.currentTitle}>{p(currentChapter.name)}</Text>
+          <View style={s.currentHeading}>
+            <View style={s.flex}>
+              <Text style={s.eyebrow}>{p('Chapter')} {currentChapter.numeral}</Text>
+              <Text accessibilityRole="header" style={s.currentTitle}>{p(currentChapter.name)}</Text>
+            </View>
+            <GameButton compact tone="secondary" style={s.dungeonShortcut} title={p('Dungeon')} accessibilityLabel={p('Open Dungeons')} testID="world-header-dungeon" onPress={onOpenDungeon}/>
+          </View>
           <Text style={s.meta}>{p(current.name)} · {t('Hunts {ready}/{total} · Gather {gatherReady}/{gatherTotal}',{
             ready:summary.combatReady,total:summary.combatTotal,gatherReady:summary.gatheringReady,gatherTotal:summary.gatheringTotal,
           })}</Text>
@@ -224,7 +230,7 @@ function styles(C:ThemeColors){
     /* Current chapter: hero header + always-visible zone list, in one bordered card. */
     current:{borderWidth:1,borderRadius:13,backgroundColor:C.panel,overflow:'hidden'},
     currentHero:{flexDirection:'row',alignItems:'center',padding:12,minHeight:88,position:'relative',overflow:'hidden'},
-    currentShade:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(0,0,0,.62)':'rgba(255,255,255,.86)'},currentHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:4},worldHeading:{fontSize:12,fontWeight:'800',color:C.text},
+    currentShade:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(0,0,0,.62)':'rgba(255,255,255,.86)'},currentHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},dungeonShortcut:{flexShrink:0,maxWidth:'45%'},
     eyebrow:{fontSize:9,fontWeight:'800',letterSpacing:.9,color:equipmentColors.goldSoft},
     currentTitle:{fontSize:19,lineHeight:24,fontWeight:'800',color:C.text,marginTop:2},
     meta:{fontSize:12,lineHeight:17,color:C.text,marginTop:3},

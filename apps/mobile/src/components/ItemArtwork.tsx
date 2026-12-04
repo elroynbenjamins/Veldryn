@@ -10,7 +10,6 @@ import {hasResourceArtwork} from '../theme/resource-assets';
 import {UiIcon} from './UiIcon';
 import {GemArtwork} from './GemArtwork';
 import {hasGemArtworkV1,hasRawGemArtworkV1} from '../theme/gem-assets';
-import {equipmentV2RuntimeArtworkSource} from '../theme/equipment-v2-runtime-art.generated';
 /** Known items use their artwork. Uncatalogued materials retain a neutral bag marker and a text name. */
 export const ItemArtwork=memo(function ItemArtwork({itemId,size=40}:{itemId:string;size?:number}){
  const eq2Artwork=equipmentV2RuntimeArtworkSource(itemId);

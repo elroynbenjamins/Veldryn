@@ -24,6 +24,13 @@ if(which==='all'||which==='woodcutting'){
     rows.push(scene(S.forestBackground(wood.biome),[[S.tree(id),left+chop.contact[0]-S.TREE.trunkLeft-1,ground+1-S.TREE.height],[frame,left,top]]));
   }
 }
+if(which==='all'||which==='herbalism'){
+  const harvest=G.harvestFrames(),left=64,top=ground-FEET,biomeOf={SUNSCALE:'sunscar',FROSTBLOOM:'frostmarch',WINTERMINT:'frostmarch',ASHEN_MYRRH:'ashlands'};
+  Object.keys(S.HERBS).forEach((id,index)=>{
+    const frame=harvest.frames[index%harvest.frames.length],biome=biomeOf[id]??'asterfall';
+    rows.push(scene(id==='CAVELICHEN'?S.caveBackground('asterfall'):S.forestBackground(biome,true),[[S.herbPatch(id),left+harvest.contact[0]-5,ground+1-S.HERB_PATCH.height],[frame,left,top]]));
+  });
+}
 if(which==='all'||which==='fishing'){
   const fishing=G.fishingFrames(),clips=[...fishing.cast.frames,...fishing.wait.frames,...fishing.pull.frames];
   const biomes=[...Object.keys(S.BIOMES),'cave'];
@@ -45,7 +52,7 @@ if(which==='catch'){
 if(which==='sheets'){
   const {sheet}=await import('./canvas.mjs');
   const mine=G.miningFrames(),chop=G.choppingFrames(),fishing=G.fishingFrames();
-  for(const frames of [mine.frames,chop.frames,fishing.cast.frames,fishing.wait.frames,fishing.pull.frames]){
+  for(const frames of [G.harvestFrames().frames,mine.frames,chop.frames,fishing.cast.frames,fishing.wait.frames,fishing.pull.frames]){
     const strip=sheet(frames),c=new PixelCanvas(S.SCENE.width*2+4,strip.height);
     c.rect(0,0,c.width,c.height,'#5a6472');c.blit(strip,0,0);rows.push(c);
   }

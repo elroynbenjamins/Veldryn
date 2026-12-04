@@ -487,3 +487,44 @@ separate. No numerical boss tuning or reward eligibility change is
 justified before actual measured outputs and approved live reward data.
 No public routes, production database changes, deployment or device
 validation in this pass.
+
+
+## Consolidation and exact dungeon replay follow-up
+
+Reconciled the only overlapping engine file with main's newer stat/cadence
+implementation. Reapplied only the optional presentation sidecars; canonical
+combat result and main's new cadence logic remain unchanged by those hooks.
+Created a two-parent merge commit `4a5aaddb54454167534edfa006ff4b650915728d`
+on this feature branch from pinned main
+`d865d24a68717b27b170301fa81b4db8214b708f`. Compared the merge tree with
+that main commit before advancing the feature ref: exactly the expected
+58 feature paths, zero commits behind pinned main. No write to main.
+
+The dev-only dungeon comparison prepares one immutable action timeline
+and cue-index visibility counts. Binary timestamp search is capped by the
+exact displayed cue count, so later same-timestamp actions are never
+revealed early. Prepared arrays are reused, the host memoizes ordered
+roster, and replacement of a bounded replay resets visual history.
+Reduced-motion effects clear on cursor or consumed-index changes.
+Time-only status intervals are hidden during ambiguous same-timestamp
+intermediate cues rather than guessing which action applied them. This is
+conservative presentation behavior; no production dungeon playback changes
+beyond stable roster memoization.
+
+Backend group/guild review and mobile group decoder now check class/role
+against the catalog. Solo display projection chunks the revision digest
+for more than 1024 events (up to 5000); shorter streams keep the original
+revision calculation. The canonical combat receipt format is unchanged.
+
+Direct execution of fetched pure source with TS annotations removed:
+37 dungeon prepared/prefix parity checks (5000 input cues, 4000 visible
+actions, equal timestamps, rewind, malformed order, immutable copy).
+Five solo projection checks using a mocked bounded digest passed, including
+5000 rows, repeat revision, late-event change, short-replay compatibility
+and over-cap rejection. Added actual compiled runtime/UI and backend
+regression assertions; their execution is still required.
+
+Balance matrix results, current deployed reward verification, SQL concurrency,
+authenticated production storage, and signed native testing remain open.
+Do not tune rewards/balance without measured evidence; keep 5x5 guild Raid
+in 2.8. No production deployment or database changes.

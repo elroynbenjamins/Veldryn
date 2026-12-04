@@ -310,3 +310,27 @@ console.log('PASS: explicit damage type transport, 16 stable party layouts and d
 
 assert.deepEqual(soloVisual.soloVisualAnchorsV2(parsed),[{id:'player',x:.5,y:.77},{id:'enemy-1',x:.5,y:.23}]);
 console.log('PASS: enemies above allies, centered portrait formations');
+
+
+const portraits=load('combat-portrait-policy-v2');
+const portraitSlot={memberId:'member-a',name:'Test Ally',classId:'WAYFINDER',role:'damage',echo:false,profileIconId:'starter:armored-sentinel'};
+const [friendGuild]=portraits.coopPortraitActorsV2([portraitSlot],['member-a'],['member-a']);
+const playerPortrait=portraits.combatPortraitPolicyV2(friendGuild,false,true);
+assert.equal(playerPortrait.kind,'player');assert.equal(playerPortrait.profileIconId,'starter:armored-sentinel');
+assert.equal(playerPortrait.classId,'WAYFINDER');assert.equal(playerPortrait.role,'damage');
+assert.equal(playerPortrait.friend,true);assert.equal(playerPortrait.guildMember,true);assert.equal(playerPortrait.focused,true);
+const [echoPortrait]=portraits.coopPortraitActorsV2([{...portraitSlot,echo:true}],['member-a'],['member-a']);
+assert.equal(echoPortrait.identity.kind,'echo');assert.equal(echoPortrait.identity.profileIconId,portraitSlot.profileIconId);
+const [npcPortrait]=portraits.coopPortraitActorsV2([{...portraitSlot,echo:true,npc:true}],['member-a'],['member-a']);
+assert.equal(npcPortrait.identity.kind,'npc');assert.equal(npcPortrait.identity.profileIconId,undefined);assert.equal(npcPortrait.identity.friend,false);assert.equal(npcPortrait.identity.guildMember,false);
+const enemyPortrait=portraits.combatPortraitPolicyV2(friendGuild,true,true);
+assert.equal(enemyPortrait.kind,'enemy');assert.equal(enemyPortrait.classId,undefined);assert.equal(enemyPortrait.profileIconId,undefined);assert.equal(enemyPortrait.friend,false);assert.equal(enemyPortrait.guildMember,false);assert.equal(enemyPortrait.focused,false);
+const [stranger]=portraits.coopPortraitActorsV2([portraitSlot],['other'],['other']);
+assert.equal(stranger.identity.profileIconId,portraitSlot.profileIconId);assert.equal(stranger.identity.friend,false);assert.equal(stranger.identity.guildMember,false);
+for(const profileIconId of [null,undefined,'__proto__','constructor','toString','class:constructor','https://invalid.test/image']){
+ const [fallback]=portraits.coopPortraitActorsV2([{...portraitSlot,profileIconId}]);
+ assert.equal(fallback.identity.profileIconId,undefined);assert.equal(fallback.classId,'WAYFINDER');
+}
+assert.equal(portraits.coopPortraitActorsV2([portraitSlot,portraitSlot]),null);
+assert.equal(portraits.coopPortraitActorsV2([{...portraitSlot,memberId:undefined}]),null);
+console.log('PASS: shared player, friend, guild, Echo, NPC and enemy portraits; safe class fallback and stable roster identity');

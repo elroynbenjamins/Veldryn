@@ -106,6 +106,18 @@ async function main(){
  assert.equal(commits,beforeCustody);
  reserved=[];
  assert.equal((await custodyRequest({type:'companion_unequip'},'scout-custody-unlock')).status,200);
+ // Coordinated cutover blocks fresh legacy dispatch but does not close
+ // unrelated commands or change the default live behavior.
+ const cutoverHandle=gameplayHandler({...services,scoutingLegacyDispatchClosed:true,earlyStarterChoiceAuthority:true});
+ const cutoverRequest=(command:unknown,id:string)=>cutoverHandle(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer alice'},body:JSON.stringify({command,requestId:id,expectedVersion:version})}));
+ const beforeCutover=commits;
+ for(const [command,id] of [[{type:'explore',args:{id:'SCOUT_GREENFIELDS'}},'scout-legacy-explore'],[{type:'queue_add',args:{kind:'exploration',id:'SCOUT_GREENFIELDS'}},'scout-legacy-queue'],[{type:'companion_assignment_start',args:{id:'MISSION_SCOUT_2H',ids:['UNIT_003'],food:[]}},'scout-legacy-mission']] as const){
+  const rejected=await cutoverRequest(command,id);
+  assert.equal(rejected.status,400);
+  assert.equal((await rejected.json() as {error:string}).error,'legacy_exploration_dispatch_closed');
+ }
+ assert.equal(commits,beforeCutover);
+ assert.equal((await cutoverRequest({type:'companion_equip',args:{id:'UNIT_003'}},'scout-unrelated-equip')).status,200);
  // A committed Ironwood receipt opens the existing quest claim, not a second payout.
  const story=createCharacter(newGame(serverNow),'IRONWARDEN','Ironwood Story');
  story.character!.level=20;

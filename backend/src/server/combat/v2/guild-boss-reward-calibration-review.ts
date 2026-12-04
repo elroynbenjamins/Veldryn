@@ -36,5 +36,5 @@ export function participationSensitivityV2(samples:readonly number[],floors:read
 export function guildBossMilestoneReviewV2(input:{bossMaxHp:number;bossRemainingHp:number;personalCredit:number;participationFloor:number;claimed:readonly number[]}){
  if(!input||![input.bossMaxHp,input.bossRemainingHp,input.personalCredit,input.participationFloor].every(count)||input.bossMaxHp===0||input.participationFloor===0||input.bossRemainingHp>input.bossMaxHp||input.personalCredit>input.bossMaxHp-input.bossRemainingHp||!Array.isArray(input.claimed)||input.claimed.length>3||new Set(input.claimed).size!==input.claimed.length||input.claimed.some(p=>![25,50,100].includes(p)))throw Error('guild_reward_milestone_review_invalid');
  const sharedLoss=input.bossMaxHp-input.bossRemainingHp;
- return [25,50,100].map(percent=>({percent,reached:BigInt(sharedLoss)*100n>=BigInt(input.bossMaxHp)*BigInt(percent),claimed:input.claimed.includes(percent),participationMet:input.personalCredit>=input.participationFloor,claimable:false as const}));
+ return [25,50,100].map(percent=>({percent,reached:BigInt(sharedLoss)*BigInt(100)>=BigInt(input.bossMaxHp)*BigInt(percent),claimed:input.claimed.includes(percent),participationMet:input.personalCredit>=input.participationFloor,claimable:false as const}));
 }

@@ -3,6 +3,7 @@
 import {reserveScout,scoutClaimPreview,scoutingReservedCompanionIds,type ScoutAuthority,type ScoutReceipt,type ScoutState,type ScoutKind,type ScoutCampAssignment,type ScoutTrainingMinutes} from './exploration-scouting-review';
 import {scoutingMissionQuote} from './exploration-scouting-missions-review';
 import {scoutingCampOverview,scoutingProvisionQuote} from './exploration-scouting-economy-review';
+import {sameScoutingFood} from './scouting-food-identity-review';
 import {creditAccountExploration,projectAccountExploration,type AccountExploration} from './exploration-account-review';
 import type {CompanionStaminaFoodSelection} from './companion-stamina-selection';
 import {freezeScoutCompanionReward,settleScoutRareReward,applyScoutCompanionProgress,type FrozenScoutReward,type ScoutBondstoneWeek} from './exploration-scouting-companion-reward-review';
@@ -27,7 +28,7 @@ const fail=(s:string):never=>{throw Error(s)};
 const nonce=(id:string)=>/^[A-Za-z0-9_-]{8,128}$/.test(id);
 // JSONB does not preserve object property order. Compare semantic provision
 // quantities, not serialized object key order, on durable retries.
-const sameFood=(a:readonly CompanionStaminaFoodSelection[],b:readonly CompanionStaminaFoodSelection[])=>a.length===b.length&&a.every(row=>b.some(other=>other.itemId===row.itemId&&other.quantity===row.quantity));
+
 const add=(a:number,b:number)=>{const n=a+b;if(!Number.isSafeInteger(n)||n<0)return fail('invalid_balance');return n;};
 function owned(ledger:ScoutLedger,accountId:string,characterId:string){
  const state=ledger.characters[characterId];if(accountId!==ledger.account.accountId||state?.accountId!==accountId||state.characterId!==characterId)return fail('owner_mismatch');
@@ -55,7 +56,7 @@ export function dispatchCampReview(l:ScoutLedger,accountId:string,characterId:st
  if(!nonce(request.requestId)||l.training.some(t=>t.requestId===request.requestId)||(l.specialMissions??[]).some(t=>t.requestId===request.requestId))return fail('nonce_conflict');
  const prior=l.camps.find(c=>c.requestId===request.requestId);
  if(prior){
-  if(prior.characterId!==characterId||prior.missionId!==request.missionId||prior.earnExplorationXp!==request.earnExplorationXp||JSON.stringify(prior.companionIds)!==JSON.stringify(request.companionIds)||!sameFood(prior.food,request.food))return fail('nonce_conflict');
+  if(prior.characterId!==characterId||prior.missionId!==request.missionId||prior.earnExplorationXp!==request.earnExplorationXp||JSON.stringify(prior.companionIds)!==JSON.stringify(request.companionIds)||!sameScoutingFood(prior.food,request.food))return fail('nonce_conflict');
   return {ledger:l,receipt:publicCampReceipt(prior)};
  }
  const q=scoutingMissionQuote({state,authority:auth(l),receipts:l.training,missionId:request.missionId,companionIds:request.companionIds,pensLevel:l.pensLevel,now,earnExplorationXp:request.earnExplorationXp});
@@ -75,7 +76,7 @@ export function dispatchSpecialScoutingReview(l:ScoutLedger,accountId:string,cha
  const state=owned(l,accountId,characterId),rows=l.specialMissions??[];
  if(!nonce(request.requestId)||!Number.isSafeInteger(now)||now<0||l.training.some(t=>t.requestId===request.requestId)||l.camps.some(t=>t.requestId===request.requestId))return fail('invalid_request');
  const prior=rows.find(r=>r.requestId===request.requestId);
- if(prior){if(prior.characterId!==characterId||prior.missionId!==request.missionId||JSON.stringify(prior.companionIds)!==JSON.stringify(request.companionIds)||!sameFood(prior.food,request.food))return fail('nonce_conflict');return {ledger:l,receipt:structuredClone(prior)};}
+ if(prior){if(prior.characterId!==characterId||prior.missionId!==request.missionId||JSON.stringify(prior.companionIds)!==JSON.stringify(request.companionIds)||!sameScoutingFood(prior.food,request.food))return fail('nonce_conflict');return {ledger:l,receipt:structuredClone(prior)};}
  const m=SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===request.missionId);
  const route=m&&SCOUT_ROUTES.find(r=>r.legacyId===m.routeId&&r.released);
  if(!m||!route)return fail('mission_unavailable');

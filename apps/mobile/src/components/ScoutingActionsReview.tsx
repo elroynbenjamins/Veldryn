@@ -15,6 +15,7 @@ import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 import {ScoutingCampActionsReview} from './ScoutingCampActionsReview';
 import {SCOUTING_ELITES} from '../../../../backend/src/server/exploration/scouting-elite-review';
 import {SCOUT_OPTIONAL_MISSIONS} from '../core/exploration-scouting-missions-review';
+import {SPECIAL_SCOUTING_MISSIONS} from '../../../../backend/src/server/exploration/scouting-special-missions-review';
 import {useGameTheme} from '../theme/ThemeContext';
 
 // Never discard an uncertain nonce without an authoritative response.
@@ -69,14 +70,14 @@ function ScopedActions({state,scope,snapshot,onRefresh}:Props){
   <View style={s.row}>{(['Routes','Missions','Reports','Collection'] as const).map(t=>button(scoutingReviewText(language,t),()=>setTab(t),busy,t===tab,t))}</View>
   {tab==='Reports'?<View style={s.root}>
    {running.map(a=><View key={a.assignmentId} style={s.root}>
-    <Text style={[s.heading,{color:C.text}]}>{a.routeId?routes.find(r=>r.id===a.routeId||r.legacyId===a.routeId)?.name??a.routeId:a.missionId?SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===a.missionId)?.name??a.missionId:a.kind}</Text>
+    <Text style={[s.heading,{color:C.text}]}>{a.routeId?routes.find(r=>r.id===a.routeId||r.legacyId===a.routeId)?.name??a.routeId:a.missionId?SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===a.missionId)?.name??SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===a.missionId)?.name??a.missionId:a.kind}</Text>
     <Text style={{color:C.muted}}>{a.characterId!==scope.characterId?copy.other:a.status==='completed'?copy.claim:copy.waiting}</Text>
     {a.characterId===scope.characterId&&a.status==='completed'?button(copy.claim,()=>void run({kind:'claim',assignmentId:a.assignmentId}),busy,false,a.assignmentId):null}
    </View>)}
    {button(copy.refresh,onRefresh,busy)}
   </View>:null}
   {tab==='Missions'?<ScoutingCampActionsReview state={state} snapshot={snapshot} available={available} trainingBusy={trainingBusy} busy={busy} onSend={command=>void run({kind:'dispatch',command})}/>:null}
-  {tab==='Collection'?<View style={s.root}><Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Account discoveries')} · {snapshot.account.creditedDiscoveryIds.length}/{routes.length}</Text>{routes.map(r=><Text key={r.id} style={{color:snapshot.account.creditedDiscoveryIds.includes(r.legacyId)?C.good:C.muted}}>{r.name} · {snapshot.account.creditedDiscoveryIds.includes(r.legacyId)?missionCopy.discovered:missionCopy.hidden}</Text>)}{SCOUTING_ELITES.filter(e=>snapshot.eliteDiscoveries?.some(d=>d.eliteId===e.id&&d.routeId===e.routeId)).map(e=><View key={e.id} style={s.root}><Text style={[s.heading,{color:C.good}]}>{e.name}</Text><Text style={{color:C.muted}}>{e.location}</Text></View>)}</View>:null}
+  {tab==='Collection'?<View style={s.root}><Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Account discoveries')} · {snapshot.account.creditedDiscoveryIds.length}/{routes.length}</Text>{routes.map(r=><Text key={r.id} style={{color:snapshot.account.creditedDiscoveryIds.includes(r.legacyId)?C.good:C.muted}}>{r.name} · {snapshot.account.creditedDiscoveryIds.includes(r.legacyId)?missionCopy.discovered:missionCopy.hidden}</Text>)}{SCOUTING_ELITES.filter(e=>snapshot.eliteDiscoveries?.some(d=>d.eliteId===e.id&&d.routeId===e.routeId)).map(e=><View key={e.id} style={s.root}><Text style={[s.heading,{color:C.good}]}>{e.name}</Text><Text style={{color:C.muted}}>{e.location}</Text></View>)}{snapshot.landmarks?.map(m=><View key={m.id} style={s.root}><Text style={[s.heading,{color:C.good}]}>{m.name}</Text><Text style={{color:C.muted}}>{m.description}</Text></View>)}</View>:null}
   {tab==='Routes'&&trainingBusy?<Text style={{color:C.muted}}>{copy.waiting}</Text>:null}
   {tab==='Routes'&&!trainingBusy&&route?<View style={s.root}>
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{copy.route}</Text>

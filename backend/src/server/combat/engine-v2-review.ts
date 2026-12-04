@@ -75,7 +75,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   if(choiceAuthority!==undefined&&(dungeonRewardAuthority!==undefined||eq2PrivateHitAuthority!==undefined||partySyncAuthority!==undefined||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined))
     throw Error('combat_v2_mixed_choice_review_authority');
   const choiceProfiles=authorizeChoiceEngineV2(input,choiceAuthority);
-  const potionReview=soloPotionReviewPlanV2(input,soloPotionReview,choiceAuthority!==undefined&&choiceProfiles.size===1);
+  // Choice profiles include enemies as well as players; a solo boss has two.
+  const potionReview=soloPotionReviewPlanV2(input,soloPotionReview,choiceAuthority!==undefined&&input.players.length===1&&input.enemies.length===1&&choiceProfiles.size===2&&choiceProfiles.has(input.players[0].id)&&choiceProfiles.has(input.enemies[0].id));
   const enemyV2Effects=authorizeEnemyV2EngineExecution(input,enemyV2Authority);
   // No token -> no equipment trait runtime actions, preserving every legacy
   // and previously compiled V2 run. Exact-token validation is server-owned.

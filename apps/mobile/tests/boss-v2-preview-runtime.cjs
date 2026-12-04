@@ -219,3 +219,17 @@ for(const [kind,shape] of [['hit','impact'],['miss','mark'],['heal','heal'],['sh
 const actualPassive=[e(100,'passive_trigger',undefined,{abilityId:'V2_PASSIVE:Last Bastion'})];
 assert.equal(call(actualPassive,100,call(actualPassive,0).cursor).cues[0].kind,'passive');
 console.log('PASS: 31 class-scoped reactive identities, actual event ID, confirmed outcome precedence and capstone guard');
+
+
+const anchors=[{id:'hero',x:.23,y:.5},{id:'boss',x:.77,y:.5}];
+const shot=cueVisual.replayCueVisualV2(cue('hit','WF_SHOT:v2:0'),'WAYFINDER');
+assert.equal(shot.shape,'arrow');
+assert.deepEqual(cueVisual.replayVisualAnchorV2(shot,anchors),{source:anchors[0],target:anchors[1],travel:true});
+const miss=cueVisual.replayCueVisualV2(cue('miss','WF_SHOT:v2:0'),'WAYFINDER');
+assert.equal(cueVisual.replayVisualAnchorV2(miss,anchors).travel,false);
+const passive=cueVisual.replayCueVisualV2(cue('passive','V2_PASSIVE:Last Bastion'),'IRONWARDEN');
+assert.deepEqual(cueVisual.replayVisualAnchorV2(passive,anchors),{source:anchors[0],target:anchors[0],travel:false});
+assert.equal(cueVisual.replayVisualAnchorV2(shot,[anchors[0]]),undefined);
+assert.equal(cueVisual.replayVisualAnchorV2(shot,[...anchors,anchors[0]]),undefined);
+assert.equal(cueVisual.replayVisualAnchorV2(shot,[anchors[0],{...anchors[1],x:NaN}]),undefined);
+console.log('PASS: positioned replay cues, projectile travel, miss and activation placement, invalid anchors');

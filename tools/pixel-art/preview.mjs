@@ -31,6 +31,16 @@ if(which==='all'||which==='herbalism'){
     rows.push(scene(id==='CAVELICHEN'?S.caveBackground('asterfall'):S.forestBackground(biome,true),[[S.herbPatch(id),left+harvest.contact[0]-5,ground+1-S.HERB_PATCH.height],[frame,left,top]]));
   });
 }
+if(which==='all'||which==='workshop'){
+  const X=await import('./workshop.mjs'),layout=X.workshopLayout();
+  const tinted=(sprite,hex)=>{const c=new PixelCanvas(sprite.width,sprite.height),[r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));for(let y=0;y<sprite.height;y++)for(let x=0;x<sprite.width;x++){const a=sprite.alpha(x,y);if(a)c.set(x,y,[r,g,b,a]);}return c;};
+  const stations={smithing:[X.anvil(),X.workBar(),['#ffb04a','#9fd6ff']],tailoring:[X.sewingTable(),X.workCloth(),['#b5485a','#5fb04a']],alchemy:[X.cauldron(),X.workBrew(),['#49c2b1','#c9423a']]};
+  for(const [kind,[station,work,tones]] of Object.entries(stations))tones.forEach((tone,index)=>{
+    const spot=layout[kind],clip=layout.clips[kind],sprite=clip.frames[index?clip.impactFrame:0],front=kind==='alchemy';
+    const parts=[[station,spot.station.left,spot.station.top],[tinted(work,tone),spot.work.left,spot.work.top]];
+    rows.push(scene(X.workshopBackground(kind),front?[[sprite,X.CRAFTER.left,X.CRAFTER.top],...parts]:[...parts,[sprite,X.CRAFTER.left,X.CRAFTER.top]]));
+  });
+}
 if(which==='all'||which==='fishing'){
   const fishing=G.fishingFrames(),clips=[...fishing.cast.frames,...fishing.wait.frames,...fishing.pull.frames];
   const biomes=[...Object.keys(S.BIOMES),'cave'];
@@ -51,8 +61,8 @@ if(which==='catch'){
 }
 if(which==='sheets'){
   const {sheet}=await import('./canvas.mjs');
-  const mine=G.miningFrames(),chop=G.choppingFrames(),fishing=G.fishingFrames();
-  for(const frames of [G.harvestFrames().frames,mine.frames,chop.frames,fishing.cast.frames,fishing.wait.frames,fishing.pull.frames]){
+  const mine=G.miningFrames(),chop=G.choppingFrames(),fishing=G.fishingFrames(),X=await import('./workshop.mjs');
+  for(const frames of [X.smithingFrames().frames,X.tailoringFrames().frames,X.alchemyFrames().frames,G.harvestFrames().frames,mine.frames,chop.frames,fishing.cast.frames,fishing.wait.frames,fishing.pull.frames]){
     const strip=sheet(frames),c=new PixelCanvas(S.SCENE.width*2+4,strip.height);
     c.rect(0,0,c.width,c.height,'#5a6472');c.blit(strip,0,0);rows.push(c);
   }

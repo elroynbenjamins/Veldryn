@@ -35,26 +35,26 @@ export function GatheringScene({activity,cycleSeconds,reduceMotion=false,working
   const Scene=model.kind==='fishing'?FishingScene:model.kind==='herbalism'?HarvestScene:SwingScene;
   return <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none"
     onLayout={event=>{const next=Math.round(event.nativeEvent.layout.width);setWidth(current=>current===next?current:next);}}
-    style={[s.window,{height:PIXEL_SCENE.height*unit},style]}>
+    style={[sceneStyles.window,{height:PIXEL_SCENE.height*unit},style]}>
     <View style={{width:PIXEL_SCENE.width*unit,height:PIXEL_SCENE.height*unit}}>
       <Scene key={model.kind+':'+model.itemId} model={model} unit={unit} motion={motion} clock={clock} startedAtMs={activity.startedAtMs}/>
     </View>
   </View>;
 }
 
-type SceneProps={model:GatheringSceneModel;unit:number;motion:boolean;clock:{lastClaimAtMs:number;progressFraction?:number;cycleSeconds:number};startedAtMs:number};
+export type SceneProps={model:GatheringSceneModel;unit:number;motion:boolean;clock:{lastClaimAtMs:number;progressFraction?:number;cycleSeconds:number};startedAtMs:number};
 
-function Layer({source,left,top,width,height,unit,style}:{source:ImageSourcePropType;left:number;top:number;width:number;height:number;unit:number;style?:any}){
+export function Layer({source,left,top,width,height,unit,style}:{source:ImageSourcePropType;left:number;top:number;width:number;height:number;unit:number;style?:any}){
   return <Animated.Image source={source} fadeDuration={0} resizeMode="stretch" style={[{position:'absolute',left:left*unit,top:top*unit,width:width*unit,height:height*unit},style]}/>;
 }
 /** One flat-colour art pixel (or a small block of them). */
-function Pixel({x,y,size=1,width,color,unit,opacity,translateX,translateY}:{x:number;y:number;size?:number;width?:number;color:string;unit:number;opacity?:any;translateX?:any;translateY?:any}){
+export function Pixel({x,y,size=1,width,color,unit,opacity,translateX,translateY}:{x:number;y:number;size?:number;width?:number;color:string;unit:number;opacity?:any;translateX?:any;translateY?:any}){
   const transform=[...(translateX!==undefined?[{translateX}]:[]),...(translateY!==undefined?[{translateY}]:[])];
   return <Animated.View style={{position:'absolute',left:x*unit,top:y*unit,width:(width??size)*unit,height:size*unit,backgroundColor:color,opacity,transform}}/>;
 }
 
 /** A soft contact shadow that plants the gatherer on the ground. */
-function GroundShadow({feet,unit}:{feet:{x:number;y:number};unit:number}){
+export function GroundShadow({feet,unit}:{feet:{x:number;y:number};unit:number}){
   return <>
     <Pixel x={feet.x-2} y={feet.y} width={13} color="#000000" unit={unit} opacity={.2}/>
     <Pixel x={feet.x} y={feet.y+1} width={9} color="#000000" unit={unit} opacity={.14}/>
@@ -222,7 +222,7 @@ function YieldPop({source,size,x,y,travel,accent,unit,clock,enabled}:{source:Ima
 
 // ------------------------------------------------------------------ ambient layers
 /** A pixel drifting along a straight path during one window of the ambient loop. */
-function Drifter({ambient,unit,color,x,y,dx,dy,from,to,size=1}:{ambient:Progress;unit:number;color:string;x:number;y:number;dx:number;dy:number;from:number;to:number;size?:number}){
+export function Drifter({ambient,unit,color,x,y,dx,dy,from,to,size=1}:{ambient:Progress;unit:number;color:string;x:number;y:number;dx:number;dy:number;from:number;to:number;size?:number}){
   const tracks=useMemo(()=>{
     const samples=Math.max(2,Math.min(14,Math.max(Math.abs(dx),Math.abs(dy)))),starts=[0],xs=[0],ys=[0],alpha=[0];
     for(let i=0;i<samples;i++){
@@ -235,7 +235,7 @@ function Drifter({ambient,unit,color,x,y,dx,dy,from,to,size=1}:{ambient:Progress
   return <Pixel x={x} y={y} size={size} color={color} unit={unit} opacity={track(ambient,tracks.opacity)}
     translateX={track(ambient,tracks.x)} translateY={track(ambient,tracks.y)}/>;
 }
-function Blink({ambient,unit,color,x,y,from,to,size=1,width,opacity=1}:{ambient:Progress;unit:number;color:string;x:number;y:number;from:number;to:number;size?:number;width?:number;opacity?:number}){
+export function Blink({ambient,unit,color,x,y,from,to,size=1,width,opacity=1}:{ambient:Progress;unit:number;color:string;x:number;y:number;from:number;to:number;size?:number;width?:number;opacity?:number}){
   const visible=useMemo(()=>windowTrack(from,to,opacity),[from,to,opacity]);
   return <Pixel x={x} y={y} size={size} width={width} color={color} unit={unit} opacity={track(ambient,visible)}/>;
 }
@@ -387,12 +387,12 @@ function FishingScene({model,unit,motion,clock,startedAtMs}:SceneProps){
 }
 
 /** Plays a small sheet during one window of a longer progress value, hidden outside it. */
-function FxWindow({sheet,source,from,to,x,y,unit,tint,opacity:strength=1}:{sheet:PixelSpriteSheet;source:Progress;from:number;to:number;x:number;y:number;unit:number;tint?:string;opacity?:number}){
+export function FxWindow({sheet,source,from,to,x,y,unit,tint,opacity:strength=1}:{sheet:PixelSpriteSheet;source:Progress;from:number;to:number;x:number;y:number;unit:number;tint?:string;opacity?:number}){
   const local=useMemo(()=>track(source,{inputRange:[from,to],outputRange:[0,1]}),[source,from,to]);
   const opacity=useMemo(()=>track(source,windowTrack(from,to,strength)),[source,from,to,strength]);
   return <Animated.View style={{position:'absolute',left:x*unit,top:y*unit,opacity}}><SpriteFrames sheet={sheet} progress={local} unit={unit} tintColor={tint}/></Animated.View>;
 }
 
-const s=StyleSheet.create({
+export const sceneStyles=StyleSheet.create({
   window:{width:'100%',overflow:'hidden',alignItems:'center',borderRadius:8,borderWidth:1,borderColor:'#1a1520',backgroundColor:'#10161d'},
 });

@@ -2,7 +2,9 @@
 // procedurally posed arms and tools, so every frame of every action shares proportions.
 // Each skill dresses the same person for the job: a lamp helmet and pack for the mine, a
 // knit cap, plaid and a kindling carrier for the woods, a straw hat, vest and creel for the water,
-// a hood, apron and gathering basket for the meadow.
+// a hood, apron and gathering basket for the meadow. The same person works the crafting benches:
+// headband and leather apron at the anvil, beret and waistcoat at the sewing table, pointed hat
+// and robe over the cauldron.
 import {PixelCanvas} from './canvas.mjs';
 
 export const GATHERER_PALETTE={
@@ -30,6 +32,9 @@ const OUTFITS={
   miner:{t:'#56688c',T:'#7c90b5',d:'#3a4866',g:'#9a6e44',a:'#b5503a',A:'#e07a5c'},
   woodcutter:{t:'#a63d34',T:'#d0604c',d:'#6e2628',o:'#3f6a4a',O:'#62936a',a:'#e8dcc0',A:'#ffffff',g:'#9a6e44'},
   angler:{t:'#3f7f6d',T:'#58a58c',d:'#2a574e',o:'#d6b866',O:'#f3dc94',a:'#a63d34'},
+  smith:{t:'#b9b2a4',T:'#dcd6c8',d:'#8a8478',v:'#6e4a2c',V:'#9a6e44',o:'#a63d34',O:'#d0604c',g:'#5a4030'},
+  tailor:{t:'#5a6aa8',T:'#8090cc',d:'#3c4878',v:'#3a2c3c',V:'#5a4860',o:'#8a2c3a',O:'#b5485a'},
+  alchemist:{t:'#5a3a7a',T:'#8460a8',d:'#3a2452',o:'#3a2452',O:'#6a4690',a:'#f0cc5a',A:'#fff0a8'},
   forager:{t:'#7a8a4a',T:'#a3b56a',d:'#55632f',o:'#6a4a7a',O:'#8f6aa3',a:'#e8dcc0',A:'#ffffff',v:'#d9c9a0',V:'#f0e6c8',q:'#a8834e',Q:'#d6b47a'},
 };
 
@@ -63,6 +68,27 @@ const HEADWEAR={
     '..aaaaaa..',
     'oOOOOOooooo',
   ],
+  // A sweat band knotted at the back.
+  smith:[
+    '..........',
+    '..........',
+    'ooOOOooooo',
+    'o.oooooooo',
+  ],
+  tailor:[
+    '..........',
+    '.ooooooo..',
+    'oOOOOoooo.',
+    '.oooooooo.',
+  ],
+  // Stamped a row higher than the others (see HEADWEAR_LIFT) so the point clears the brim.
+  alchemist:[
+    '.....oo...',
+    '....oOo...',
+    '...oOOoo..',
+    '..aaAaaa..',
+    'ooOOOOooooo',
+  ],
   // A soft hood, pushed back far enough to show the face.
   forager:[
     '..ooooo...',
@@ -73,7 +99,41 @@ const HEADWEAR={
     '.oo.......',
   ],
 };
+const HEADWEAR_LIFT={alchemist:1};
 const TORSO={
+  smith:[
+    '..tTTt...',
+    '.tTvVttt.',
+    'tTvVVvttd',
+    'tTvVVvttd',
+    'tTvVVvttd',
+    'tTvVVvttd',
+    'bbbbBBbbb',
+    'tTvVVvttd',
+    '.tvVvvtd.',
+  ],
+  tailor:[
+    '..tTTt...',
+    '.vVTTvvt.',
+    'vVVTTvvvd',
+    'vVVTtvvvd',
+    'vVVTtvvvd',
+    'vVvTtvvvd',
+    'bbbbBBbbb',
+    'tTTTTtttd',
+    '.tTTtttd.',
+  ],
+  alchemist:[
+    '..tTTt...',
+    '.tTaattt.',
+    'tTTaatttd',
+    'tTTaatttd',
+    'tTTaatttd',
+    'tTTaatttd',
+    'aaaaAAaaa',
+    'tTTTTtttd',
+    '.tTTtttd.',
+  ],
   miner:[
     '..aAAa...',
     '.tTaAttt.',
@@ -121,6 +181,8 @@ const TORSO={
 };
 // Carried on the back; stamped before the torso so the body overlaps it.
 const PACK={
+  // Nobody carries a pack indoors.
+  smith:{dx:0,dy:0,rows:[]},tailor:{dx:0,dy:0,rows:[]},alchemist:{dx:0,dy:0,rows:[]},
   miner:{dx:-3,dy:0,rows:['.QQQ','qQQq','qqqq','qQqq','qqqq','.qq.']},
   woodcutter:{dx:-3,dy:-2,rows:['W.w.','WwW.','wWw.','qQQq','qqqq','qQqq','.qq.']},
   angler:{dx:-3,dy:4,rows:['.bb.','qQQq','qqQq','.qq.']},
@@ -173,6 +235,22 @@ function drawTool(canvas,P,tool,grip,angle){
     const upper=at(11);canvas.line(upper[0],upper[1],tip[0],tip[1],P.W);
     return {tip:[Math.round(tip[0]),Math.round(tip[1])]};
   }
+  if(tool==='hammer'){
+    const butt=at(-2),neck=at(9);canvas.thickLine(butt[0],butt[1],neck[0],neck[1],2,P.w);canvas.line(butt[0],butt[1],neck[0],neck[1],P.W);
+    fillPolygon(canvas,[at(7,-3),at(11,-3),at(11,3),at(7,3)],P.m);
+    const faceA=at(7,3),faceB=at(11,3);canvas.line(faceA[0],faceA[1],faceB[0],faceB[1],P.M);
+    const backA=at(7,-3),backB=at(11,-3);canvas.line(backA[0],backA[1],backB[0],backB[1],P.n);
+    return {tip:at(9,0).map(Math.round),strike:at(9,4).map(Math.round)};
+  }
+  if(tool==='needle'){
+    const tip=at(4);canvas.line(grip[0],grip[1],tip[0],tip[1],P.M);
+    return {tip:tip.map(Math.round)};
+  }
+  if(tool==='stirrer'){
+    const butt=at(-2),tip=at(14);canvas.line(butt[0],butt[1],tip[0],tip[1],P.w);
+    const upper=at(5);canvas.line(butt[0],butt[1],upper[0],upper[1],P.W);
+    return {tip:tip.map(Math.round)};
+  }
   if(tool==='sickle'){
     // A short one-handed handle and a crescent blade that hooks back toward the stem.
     const butt=at(-2),neck=at(4);canvas.line(butt[0],butt[1],neck[0],neck[1],P.w);canvas.set(butt[0],butt[1],P.W);
@@ -205,11 +283,11 @@ function arm(canvas,P,from,to,sleeve){
   canvas.rect(Math.round(to[0])-1,Math.round(to[1])-1,2,2,P.g);
 }
 
-const ROLE_OF={pickaxe:'miner',axe:'woodcutter',rod:'angler',sickle:'forager'};
+const ROLE_OF={pickaxe:'miner',axe:'woodcutter',rod:'angler',sickle:'forager',hammer:'smith',needle:'tailor',stirrer:'alchemist'};
 
 /**
  * `reach` sends the free hand somewhere else (steadying a stem) instead of onto the tool handle.
- * @param {{tool:'pickaxe'|'axe'|'rod'|'sickle',angle:number,grip:[number,number],lean?:number,drop?:number,bent?:boolean,headTilt?:number,reach?:[number,number]}} pose
+ * @param {{tool:'pickaxe'|'axe'|'rod'|'sickle'|'hammer'|'needle'|'stirrer',angle:number,grip:[number,number],lean?:number,drop?:number,bent?:boolean,headTilt?:number,reach?:[number,number]}} pose
  * @returns {{canvas:PixelCanvas,tip:[number,number],strike?:number[]}}
  */
 export function drawGatherer(width,height,pose,extra){
@@ -227,7 +305,7 @@ export function drawGatherer(width,height,pose,extra){
   canvas.stamp(BODY_X,legsTop,pose.bent?LEGS_BENT:LEGS,P);
   canvas.stamp(bodyX,torsoTop,TORSO[role],P);
   canvas.stamp(headX,headTop,HEAD,P);
-  canvas.stamp(headX-1,headTop-1,HEADWEAR[role],P);
+  canvas.stamp(headX-1,headTop-1-(HEADWEAR_LIFT[role]??0),HEADWEAR[role],P);
   const tool=drawTool(canvas,P,pose.tool,gripBack,pose.angle);
   arm(canvas,P,shoulderFront,gripFront,P.t);
   canvas.outline(INK);
@@ -237,7 +315,7 @@ export function drawGatherer(width,height,pose,extra){
 }
 
 /** A two-tone motion smear along the arc the tool head just travelled. */
-function smear(canvas,P,grip,fromAngle,toAngle,radius){
+export function smear(canvas,P,grip,fromAngle,toAngle,radius){
   const steps=Math.max(6,Math.round(Math.abs(toAngle-fromAngle)/6));
   for(let i=0;i<=steps;i++){
     const angle=rad(fromAngle+(toAngle-fromAngle)*i/steps),fade=i/steps;
@@ -247,7 +325,7 @@ function smear(canvas,P,grip,fromAngle,toAngle,radius){
   }
 }
 
-const SWING_FRAME={width:48,height:40};
+export const SWING_FRAME={width:48,height:40};
 function swingClip(tool,poses,smearFrame){
   const frames=poses.map((pose,index)=>drawGatherer(SWING_FRAME.width,SWING_FRAME.height,{tool,...pose},index===smearFrame
     ?(canvas,P)=>smear(canvas,P,pose.grip,poses[index-1].angle,pose.angle,tool==='pickaxe'?16:17)

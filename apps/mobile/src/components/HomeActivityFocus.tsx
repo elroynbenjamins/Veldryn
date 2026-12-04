@@ -18,6 +18,7 @@ import {ActivityCard} from './ActivityCard';
 import {GameButton} from './GameButton';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import {GatheringScene} from './GatheringScene';
+import {WorkshopScene} from './WorkshopScene';
 import {HuntingPreview} from './HuntingPreview';
 import {isGatheringSceneKind} from '../core/gathering-scene';
 import type {GameCommand} from '../core/game-commands';
@@ -107,6 +108,7 @@ export function HomeActivityFocus(props:Props){
     </View>
    </View>
    {isGatheringSceneKind(kind)?<GatheringScene activity={activity} cycleSeconds={props.gatheringCycleSeconds??props.cycleSeconds} reduceMotion={props.reduceMotion} working={!stopped&&!capped}/>:null}
+   {kind==='processing'||kind==='alchemy'?<WorkshopScene activity={activity} reduceMotion={props.reduceMotion} working={!stopped&&!capped&&(activity.processing??activity.brew)?.remainingBatches!==0}/>:null}
    {kind==='combat'&&monster&&props.gameState?<HuntingPreview state={props.gameState} monster={monster} regionId={WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id??'GREENFIELDS'} sceneOnly/>:null}
    {stop?<Text accessibilityRole="alert" style={[s.warning,{color:C.bad}]}>{gl(stop.title)} · {gl(preview.stoppedReason??'')}</Text>:null}
    <View style={s.progressHead}><Text style={s.meta}>{stopped?gl('ACTIVITY STOPPED'):capped?gl('OFFLINE STORAGE FULL'):gl('NEXT ACTION')}</Text><Text style={s.time}>{stopped||capped?'—':remaining+'s'}</Text></View>

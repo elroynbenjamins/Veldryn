@@ -7,6 +7,8 @@ import {questClaimAttention} from '../core/quest-claim-attention';
 import {activityQueueCapacity,normalizeActivityQueue} from '../core/activity-queue';
 import {HomeAdventureHeader} from './HomeAdventureHeader';
 import {GatheringScene} from './GatheringScene';
+import {WorkshopScene} from './WorkshopScene';
+import {workshopSceneModel} from '../core/workshop-scene';
 import {HuntingPreview} from './HuntingPreview';
 import {HomeWorkSceneV2} from './HomeWorkSceneV2';
 import {isGatheringSceneKind,gatheringSceneModel} from '../core/gathering-scene';
@@ -28,6 +30,7 @@ export function HomeActivitySceneV2({state,reward,paused=false}:{state:GameState
  const working=!stopped&&!capped&&!paused&&!completed;
  const monster=activity.kind==='combat'?MONSTERS.find(m=>m.id===activity.targetId):undefined;
  if(isGatheringSceneKind(activity.kind)&&gatheringSceneModel(activity))return <GatheringScene activity={activity} cycleSeconds={activityCycleSeconds(state)} reduceMotion={state.settings.reduceMotion} working={working}/>;
+ if(workshopSceneModel(activity))return <WorkshopScene activity={activity} reduceMotion={state.settings.reduceMotion} working={working}/>;
  if(monster)return <HuntingPreview state={state} monster={monster} regionId={WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id??state.currentRegionId??'GREENFIELDS'} sceneOnly paused={!working} showVitals/>;
  return <HomeWorkSceneV2 state={state} working={working}/>;
 }

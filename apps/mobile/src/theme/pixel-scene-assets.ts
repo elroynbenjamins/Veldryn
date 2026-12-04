@@ -118,6 +118,23 @@ export const WATER_FX={
   splash:{source:require('../../assets/pixel-scenes-v1/fx-splash.png'),frameWidth:10,frameHeight:6,frames:4,durationsMs:[90,110,130,150]},
 } as const;
 
+/** The crafter at the anvil, the sewing table and the cauldron. */
+export const CRAFTER_SHEETS={
+  smithing:{source:require('../../assets/pixel-scenes-v1/crafter-smithing.png'),frameWidth:48,frameHeight:40,frames:8,durationsMs:[160,90,170,60,110,90,110,150],impactFrame:4},
+  tailoring:{source:require('../../assets/pixel-scenes-v1/crafter-tailoring.png'),frameWidth:48,frameHeight:40,frames:6,durationsMs:[260,160,150,160,260,200],impactFrame:1},
+  alchemy:{source:require('../../assets/pixel-scenes-v1/crafter-alchemy.png'),frameWidth:48,frameHeight:40,frames:6,durationsMs:[220,220,220,220,300,220],impactFrame:4},
+} as const;
+/**
+ * One workshop per craft. The work and product tint layers are white and take the colour of whatever is being made;
+ * front means the station is drawn over the crafter (a stirring rod goes into the cauldron).
+ */
+export const WORKSHOPS={
+  smithing:{background:require('../../assets/pixel-scenes-v1/bg-workshop-smithing.png'),station:{source:require('../../assets/pixel-scenes-v1/station-smithing.png'),...{left:93,top:39,width:24,height:10}},work:{source:require('../../assets/pixel-scenes-v1/work-smithing.png'),...{left:95,top:37,width:10,height:3}},product:{tint:require('../../assets/pixel-scenes-v1/product-smithing-tint.png'),line:require('../../assets/pixel-scenes-v1/product-smithing-line.png'),width:11,height:7},contact:{x:98,y:38},fire:{x:163,y:37},window:{x:26,y:12},front:false},
+  tailoring:{background:require('../../assets/pixel-scenes-v1/bg-workshop-tailoring.png'),station:{source:require('../../assets/pixel-scenes-v1/station-tailoring.png'),...{left:92,top:37,width:28,height:12}},work:{source:require('../../assets/pixel-scenes-v1/work-tailoring.png'),...{left:94,top:37,width:20,height:7}},product:{tint:require('../../assets/pixel-scenes-v1/product-tailoring-tint.png'),line:require('../../assets/pixel-scenes-v1/product-tailoring-line.png'),width:11,height:9},contact:{x:98,y:38},fire:{x:38,y:22},window:{x:24,y:10},front:false},
+  alchemy:{background:require('../../assets/pixel-scenes-v1/bg-workshop-alchemy.png'),station:{source:require('../../assets/pixel-scenes-v1/station-alchemy.png'),...{left:90,top:38,width:22,height:11}},work:{source:require('../../assets/pixel-scenes-v1/work-alchemy.png'),...{left:93,top:38,width:16,height:2}},product:{tint:require('../../assets/pixel-scenes-v1/product-alchemy-tint.png'),line:require('../../assets/pixel-scenes-v1/product-alchemy-line.png'),width:9,height:11},contact:{x:100,y:39},fire:{x:30,y:27},window:{x:150,y:10},front:true},
+} as const;
+export const CRAFTER_LAYOUT={left:64,top:11,feet:{x:79,y:48}} as const;
+
 /** White two-layer effect sheets: `tint` takes the theme accent, `core` stays white. */
 export const COMBAT_FX:Record<'slash'|'smash'|'burst'|'crit'|'heal'|'ward'|'bolt',PixelFxSheet>={
   slash:{tint:require('../../assets/pixel-scenes-v1/fx-slash-tint.png'),core:require('../../assets/pixel-scenes-v1/fx-slash-core.png'),frameSize:32,frames:5},

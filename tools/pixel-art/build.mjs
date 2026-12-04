@@ -13,6 +13,7 @@ import {sheet} from './canvas.mjs';
 import {FALLBACK_FISH,FISH,miningFrames,choppingFrames,fishSprite,fishingFrames,harvestFrames} from './gatherer.mjs';
 import {BIOMES,CAVE_CRYSTALS,HERBS,HERB_PATCH,HERB_SPRIG,herbPatch,herbSprig,ORES,ROCK,SCENE,TREE,WOODS,birdFrames,caveBackground,dustPuffFrames,fishShadowFrames,forestBackground,impactSparkFrames,logPiece,oreChunk,oreRock,rippleFrames,splashFrames,tree,twinkleFrames,watersideBackground} from './scenes.mjs';
 import {FX_SHEETS,arrow} from './fx.mjs';
+import {CRAFTER,WORKSHOP_POINTS,anvil,cauldron,clothBolt,flask,ingot,sewingTable,workBar,workBrew,workCloth,workshopBackground,workshopLayout} from './workshop.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const assetDir=path.join(root,'apps/mobile/assets/pixel-scenes-v1');
@@ -147,6 +148,33 @@ push(`export const WATER_FX={`);
 push(`  ripple:${clip('fx-ripple',ripple,[260,260,260,300],{width:ripple[0].width,height:ripple[0].height})},`);
 push(`  splash:${clip('fx-splash',splash,[90,110,130,150],{width:splash[0].width,height:splash[0].height})},`);
 push(`} as const;`);
+push(``);
+
+// ------------------------------------------------------------------ workshops
+const shop=workshopLayout(),SHOP_KINDS=['smithing','tailoring','alchemy'];
+const shopArt={
+  smithing:{station:anvil(),work:workBar(),product:ingot(),front:false},
+  tailoring:{station:sewingTable(),work:workCloth(),product:clothBolt(),front:false},
+  alchemy:{station:cauldron(),work:workBrew(),product:flask(),front:true},
+};
+const at=(spot,sprite)=>`{left:${spot.left},top:${spot.top},width:${sprite.width},height:${sprite.height}}`;
+push(`/** The crafter at the anvil, the sewing table and the cauldron. */`);
+push(`export const CRAFTER_SHEETS={`);
+for(const kind of SHOP_KINDS)push(`  ${kind}:${clip(`crafter-${kind}`,shop.clips[kind].frames,shop.clips[kind].durationsMs,{width:48,height:40},`,impactFrame:${shop.clips[kind].impactFrame}`)},`);
+push(`} as const;`);
+push(`/**`);
+push(` * One workshop per craft. The work and product tint layers are white and take the colour of whatever is being made;`);
+push(` * front means the station is drawn over the crafter (a stirring rod goes into the cauldron).`);
+push(` */`);
+push(`export const WORKSHOPS={`);
+for(const kind of SHOP_KINDS){
+  const art=shopArt[kind],spot=shop[kind],points=WORKSHOP_POINTS[kind];
+  push(`  ${kind}:{background:${emit(`bg-workshop-${kind}`,workshopBackground(kind))},station:{source:${emit(`station-${kind}`,art.station)},...${at(spot.station,art.station)}},work:{source:${emit(`work-${kind}`,art.work)},...${at(spot.work,art.work)}},`
+    +`product:{tint:${emit(`product-${kind}-tint`,art.product.tint)},line:${emit(`product-${kind}-line`,art.product.line)},width:${art.product.tint.width},height:${art.product.tint.height}},`
+    +`contact:{x:${spot.contact[0]},y:${spot.contact[1]}},fire:{x:${points.fire[0]},y:${points.fire[1]}},window:{x:${points.window[0]},y:${points.window[1]}},front:${art.front}},`);
+}
+push(`} as const;`);
+push(`export const CRAFTER_LAYOUT={left:${CRAFTER.left},top:${CRAFTER.top},feet:{x:${CRAFTER.left+15},y:${groundY}}} as const;`);
 push(``);
 
 // ------------------------------------------------------------------ combat effects

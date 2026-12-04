@@ -22,7 +22,7 @@ function load(name){
  mod.filename=file;
  mod.paths=NodeModule._nodeModulePaths(path.dirname(file));
  mod.require=(id)=>{
-  if(['./boss-v2-preview-locales','./skills-v2-preview','./skills-v2-preview-descriptions','./skill-effects-v2','./server-skill-visual-identity-v2','./party-visual-anchors-v2'].includes(id))return load(id.slice(2));
+  if(['./boss-v2-preview-locales','./skills-v2-preview','./skills-v2-preview-descriptions','./skill-effects-v2','./server-skill-visual-identity-v2','./party-visual-anchors-v2','./combat-portrait-policy-v2'].includes(id))return load(id.slice(2));
   throw Error('Unapproved runtime import: '+id);
  };
  // Compile only the two checked-in fixed-id content modules, not app routes.
@@ -425,3 +425,24 @@ for(const id of Object.keys(cachedElements.ELEMENT_PIXEL_ART_V2))for(const frame
  const runs=cachedElements.pixelRunsV2(id,frame);assert.equal(runs,cachedElements.pixelRunsV2(id,frame));assert.ok(Object.isFrozen(runs));assert.ok(runs.every(Object.isFrozen));
 }
 console.log('PASS: nonpaying group decoder, final-only actor state and immutable 18-frame cache');
+
+const frameRows=groupFixture.finalStates.map(s=>({...s,buffs:['Haste'],debuffs:['Burn']}));
+const sampledFixture={...groupFixture,stateFrames:[{atMs:0,states:frameRows.map(s=>({...s,hp:1000,shield:0,buffs:[],debuffs:[]}))},{atMs:500,states:frameRows},{atMs:1000,states:frameRows}]};
+const sampled=groupReview.validateGroupVisualReviewV2(sampledFixture,groupScope);
+assert.ok(sampled);assert.equal(groupReview.groupVisualSampleV2(sampled,499).atMs,0);
+assert.equal(groupReview.groupVisualSampleV2(sampled,499).states[0].hp,1000);
+assert.equal(groupReview.groupVisualSampleV2(sampled,999).atMs,500);
+assert.equal(groupReview.groupVisualSampleV2(sampled,999).states[0].atMs,500);
+assert.deepEqual(groupReview.groupVisualSampleV2(sampled,999).states[0].debuffs,['Burn']);
+assert.equal(groupReview.groupVisualSampleV2(sampled,1000).atMs,1000);
+assert.equal(groupReview.groupVisualSampleV2(sampled,1001),undefined);
+for(const stateFrames of [[],[{atMs:1,states:frameRows}],sampledFixture.stateFrames.slice(0,2),[sampledFixture.stateFrames[0],sampledFixture.stateFrames[0],sampledFixture.stateFrames[2]],[sampledFixture.stateFrames[0],{atMs:1000,states:frameRows.map((s,i)=>i===0?{...s,hp:1}:s)}]])assert.equal(groupReview.validateGroupVisualReviewV2({...sampledFixture,stateFrames},groupScope),null);
+const portraitsBinding={...groupScope,members:[{actorId:'ally-1',name:'My tank',profileIconId:'starter:armored-sentinel',friend:true,guildMember:true}]};
+const boundOwned=groupReview.attachGroupPortraitsV2(sampled,portraitsBinding);
+assert.equal(boundOwned[0].identity.profileIconId,'starter:armored-sentinel');assert.equal(boundOwned[0].classId,'IRONWARDEN');assert.equal(boundOwned[0].role,'tank');assert.equal(boundOwned[0].identity.friend,false);
+const boundParty=groupReview.attachGroupPortraitsV2({...sampled,mode:'party_event'},portraitsBinding);
+assert.equal(boundParty[0].identity.friend,true);assert.equal(boundParty[0].identity.guildMember,true);
+assert.equal(groupReview.attachGroupPortraitsV2(sampled,{...portraitsBinding,revision:'wrong'}),sampled.actors);
+assert.equal(groupReview.attachGroupPortraitsV2(sampled,{...portraitsBinding,members:[portraitsBinding.members[0],portraitsBinding.members[0]]}),sampled.actors);
+assert.equal(groupReview.attachGroupPortraitsV2(sampled,{...portraitsBinding,members:[{...portraitsBinding.members[0],actorId:'enemy-1'}]}),sampled.actors);
+console.log('PASS: recorded sampled health and status timestamps, malformed timeline rejection and scoped cosmetic binding');

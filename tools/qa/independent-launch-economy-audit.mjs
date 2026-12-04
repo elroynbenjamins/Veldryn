@@ -2,7 +2,7 @@
 // Read-only launch catalogue audit. No game state, network, grants or DB access.
 import {readFileSync} from 'node:fs';
 import {strict as assert} from 'node:assert';
-const root=new URL('../',import.meta.url);
+const root=new URL('../../',import.meta.url);
 const file=readFileSync(new URL('apps/mobile/src/content/equipment-v2-launch-preview.generated.ts',root),'utf8');
 const parts=file.split('export const LAUNCH_MATERIALS_V2');
 assert.equal(parts.length,2);

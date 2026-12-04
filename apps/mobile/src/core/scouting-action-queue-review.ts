@@ -22,7 +22,7 @@ function validAction(value:unknown):value is ScoutAction{
  const c=a.command;
  if(c.kind==='route')return id(c.routeId);
  if(c.kind==='practice'||c.kind==='survey')return id(c.routeId)&&validMinutes(c.trainingMinutes)&&(c.kind!=='survey'||c.companionIds.length>0);
- return c.kind==='camp'&&id(c.missionId)&&c.companionIds.length>0&&typeof c.earnExplorationXp==='boolean'&&Array.isArray(c.food)&&c.food.every(f=>id(f.itemId)&&Number.isSafeInteger(f.quantity)&&f.quantity>0&&f.quantity<=9999);
+ return c.kind==='camp'&&id(c.missionId)&&c.companionIds.length>0&&typeof c.earnExplorationXp==='boolean'&&Array.isArray(c.food)&&c.food.every(f=>!!f&&id(f.itemId)&&Number.isSafeInteger(f.quantity)&&f.quantity>0&&f.quantity<=9999);
 }
 export function parsePendingScoutAction(raw:string|null,accountId:string):PendingScoutAction|undefined{
  if(raw===null)return;
@@ -33,7 +33,7 @@ export function parsePendingScoutAction(raw:string|null,accountId:string):Pendin
 export function createScoutActionQueue(storage:ScoutActionStorage,transport:ScoutActionTransport,newId:()=>string,isDefinitiveRejection:(error:unknown)=>boolean=()=>false){
  // One queue per account, not character; a switched character must not replace
  // an uncertain account-wide reservation. Serializes all mounted consumers.
- const chains=new Map<string,Promise<void>>();
+ const chains=new Map<string,Promise<void>>(),running=new Set<string>();
  const key=(a:string)=>'scouting.pending.v1:'+encodeURIComponent(a);
  const serial=<T>(a:string,fn:()=>Promise<T>)=>{
   const run=(chains.get(a)??Promise.resolve()).then(fn);
@@ -44,7 +44,10 @@ export function createScoutActionQueue(storage:ScoutActionStorage,transport:Scou
  const read=(accountId:string)=>storage.getItem(key(accountId)).then(raw=>parsePendingScoutAction(raw,accountId));
  return {
   load:(accountId:string)=>serial(accountId,()=>read(accountId)),
-  run:(scope:ScoutActionScope,action?:ScoutAction)=>serial(scope.accountId,async()=>{
+  run:(scope:ScoutActionScope,action?:ScoutAction)=>{
+   if(running.has(scope.accountId))return Promise.reject(Error('scouting_action_busy'));
+   running.add(scope.accountId);
+   return serial(scope.accountId,async()=>{
    if(!id(scope.accountId)||!id(scope.characterId))throw Error('scouting_scope_invalid');
    let p=await read(scope.accountId);
    if(p&&!scopeMatches(scope,p))throw Error('scouting_pending_other_character');
@@ -70,6 +73,7 @@ export function createScoutActionQueue(storage:ScoutActionStorage,transport:Scou
    }
    await storage.removeItem(key(scope.accountId));
    return result;
-  }),
+   }).finally(()=>running.delete(scope.accountId));
+  },
  };
 }

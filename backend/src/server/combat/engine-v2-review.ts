@@ -1,10 +1,10 @@
+import {SIMPLIFIED_STAT_TAG_V2,temporarySpeedProjectionQA} from './v2/simplified-speed-policy';
 import { clamp, defenseMitigation, damageAfterMitigation, hitChance, roleAdjustedAttackPower } from './calculations';
 import { CombatRng,ActionStreamRngReview,ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2,type ActionStreamRngReviewPolicy } from './deterministic-rng-v2-review';
 import {applyEnemyV2Periodic,applyEnemyV2Modifier,enemyV2AllowedShieldAmount} from './enemy-v2-status-rules';
 import {authorizeEnemyV2EngineExecution,type EnemyV2EngineAuthority} from './v2/enemy-engine-authority';
 import {authorizeEquipmentV2TraitEngine,type EquipmentV2TraitEngineAuthority} from './v2/equipment-trait-engine-authority';
-import {authorizePartySyncV2,type PartySyncAuthorityV2} from './v2/party-sync-authority';
-import type {SyncStatV2} from './v2/party-synchronization';
+import {authorizePartySyncV2,type PartySyncAuthorityV2,type PartySyncRuntimeStatV2} from './v2/party-sync-authority';
 import {CRITICAL_SUPPORT_HP_V2,supportV2,tankV2,damageV2,emergencySupportRankV2,supportTargetsV2,incomingBossPressureV2,predictiveShieldTargetsV2,ordinaryHealSufficientV2,tankProtectionDecisionV2,damageTacticsV2,pureSingleHealV2,coordinatedHealV2,redundantPureShieldV2,sequenceDamageActionV2} from './v2/tactical-ai';
 import {EquipmentTraitRuntimeV2} from './v2/equipment-trait-engine-runtime';
 import {soloPotionReviewPlanV2,type SoloPotionReviewV2} from './v2/solo-potion-review';
@@ -104,7 +104,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     throw Error('private_damage_gem_review_engine_scope');
   const privateDamageGem=authorizePrivateDamageGemReviewV2(input,privateDamageGemAuthority,equipmentSources);
   const actionRng=rngReviewPolicy!==undefined?new ActionStreamRngReview(input.seed,rngReviewPolicy):undefined;
-  const sync=(a:CombatantState,k:SyncStatV2)=>(syncSources.get(a.definition.id)?.[k]??0)/10000;
+  const sync=(a:CombatantState,k:PartySyncRuntimeStatV2)=>(syncSources.get(a.definition.id)?.[k]??0)/10000;
   const maxMs=input.maxDurationMs ?? 180_000; const tick=input.tickMs ?? 100; const mitigationConstant=input.mitigationConstant ?? 1200; const accuracyScale=input.accuracyScale ?? 1400;
   const players=input.players.map(def=>init(def,input.initialPlayerState?.[def.id])), enemies=input.enemies.map(def=>init(def)), all=[...players,...enemies];
   const v2Encounter=players.some(player=>Boolean(player.definition.combatV2));
@@ -167,6 +167,19 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     for(const row of rows)events.push({atMs:now,type:'gem_state',actorId:actor.definition.id,abilityId,
       amount:row.fraction,detail:'private_qa_haste_gem:'+row.familyId});
     return rows.reduce((n,r)=>n+r.fraction,0);
+  };
+  // Permanent Speed was already projected by the exact-copy compiler.
+  // Read active sources without triggering or logging effects on hit queries.
+  const nominalSpeed=(actor:CombatantState)=>actor.definition.team==='players'&&actor.definition.tags?.includes(SIMPLIFIED_STAT_TAG_V2)
+    ?actor.definition.combatV2?.simplifiedStatTotalsQA?.speed:undefined;
+  const statusHaste=(actor:CombatantState,now:number)=>v2Encounter?Math.max(-.2,Math.min(.2,modifier(actor,'haste',now)+reactiveHasteV2(actor))):0;
+  const temporaryEvasion=(actor:CombatantState,now:number)=>{
+    const raw=nominalSpeed(actor);
+    if(raw===undefined)return 0;
+    const set=(eq2PrivateHit?.timedStat(actor.definition.id,now,'haste').pct??0)/100;
+    const gem=privateDamageGem?.haste(now,actor).reduce((n,r)=>n+r.fraction,0)??0;
+    const temporary=gemEffectiveHasteV1(actor,now)-actor.definition.stats.haste+set+gem+statusHaste(actor,now)+sync(actor,'speed_pct');
+    return temporarySpeedProjectionQA(raw,temporary).evasionPpDelta;
   };
   const spend=(actor:CombatantState,ability:AbilityDefinition,now:number)=>{
     const queued=consumeQueuedCombatBonusV2(actor,ability);
@@ -266,7 +279,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     const targetGear=v2Encounter?target.definition.combatV2?.equipmentEffects:undefined;
     const hc=clamp(hitChance(source.definition.stats.accuracy*(1+sync(source,'accuracy_pct')),
       target.definition.stats.evasion*(1+sync(target,'evasion_rating_pct'))+v2Evasion,accuracyScale)+
-      (sourceGear?.accuracyPp??0)-(targetGear?.evasionPp??0),0,1);
+      (sourceGear?.accuracyPp??0)-(targetGear?.evasionPp??0)-temporaryEvasion(target,now),0,1);
     if((actionRoll?actionRoll('hit'):rng.next(`${now}:${source.definition.id}:${abilityId}:hit`))>hc){if(eventType==='damage'){if(source.definition.team==='players'){if(!abilityId.startsWith('V2_COUNTER:')){equipmentTraitRuntime?.miss(source.definition.id,abilityId);eq2PrivateHit?.miss(source.definition.id,abilityId);}}events.push({atMs:now,type:'miss',actorId:source.definition.id,targetId:target.definition.id,abilityId});if(source.definition.team==='enemies'){resource(target,'evade',now,abilityId);
       if(!abilityId.startsWith('V2_')){
         runCapstone(target,'evade',now,source);runReactive(target,'evade',now,source);
@@ -378,7 +391,13 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     // non-true damage, including DoT ticks. Physical and true bypass it.
     if(v2Encounter&&targetGear&&effect.damageType&&
        effect.damageType!=='physical'&&effect.damageType!=='true'){
-      raw*=1-clamp(targetGear.wardPp*(1+sync(target,'ward_strength_pct'))*(1+privateDefense),0,1);
+      // In the simplified core policy generic Penetration also ignores a
+      // fraction of Ward. Physical-only sync and legacy ability penetration
+      // stay on Defense; historical replays retain the old Ward semantics.
+      const wardPenetration=source.definition.tags?.includes('combat-v2-core-simplified-stats-v2')&&source.definition.team==='players'&&source.definition.combatV2
+        ?clamp((sourceGear?.penetrationPp??0)+sync(source,'penetration_pct'),0,1):0;
+      const effectiveWard=clamp(targetGear.wardPp*(1+sync(target,'ward_strength_pct'))*(1+privateDefense),0,1);
+      raw*=1-effectiveWard*(1-wardPenetration);
     }
     if(choiceAuthority!==undefined)raw*=choiceDamageMultiplierV2(choiceProfiles,source.definition.id,target.definition.id,effect.damageType,abilityId);
     raw*=1-sync(target,'damage_reduction_pct');
@@ -922,6 +941,14 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       abilityId:'V2_QA_TIMED:'+active.ids.join('+'),amount:active.pct,detail:'private_qa_timed_haste_used'});
     return active.pct/100;
   };
+  const cadence=(actor:CombatantState,now:number,abilityId:string)=>{
+    const gemHaste=gemEffectiveHasteV1(actor,now),setHaste=eq2Haste(actor,now),privateHaste=privateGemHaste(now,actor,abilityId),status=statusHaste(actor,now);
+    const raw=nominalSpeed(actor);
+    // Preserve historical arithmetic and existing source log order exactly.
+    const multiplier=raw===undefined?1+gemHaste+setHaste+privateHaste+status:
+      1+actor.definition.stats.haste+temporarySpeedProjectionQA(raw,gemHaste-actor.definition.stats.haste+setHaste+privateHaste+status+sync(actor,'speed_pct')).hasteDelta;
+    return Math.max(.25,multiplier)*(1+sync(actor,'haste_pct'));
+  };
   for(let now=0; now<=maxMs; now+=tick){
     if(privateDamageGem){
       const life=privateDamageGem.tickLifecycle(now);
@@ -1088,8 +1115,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
         else if(ab)ab=sequenceDamageActionV2(actor,ab,ordered,foes,now,available,sequenceHoldsV2);
       }
       if(ab){ const coordinated=healPlanFor(ab);
-        const ts=predictiveTargets??(coordinated?.target?[coordinated.target]:tacticalAi?supportTargetsV2(ab.target,actor,allies,foes,rng,`${now}:${ab.id}:select`,ab):targetsFor(ab.target,actor,allies,foes,rng,`${now}:${ab.id}:select`)); const t=ts[0]; if(t){ sequenceHoldsV2.delete(actor.definition.id+':'+ab.id); actor.cooldownReadyAt[ab.id]=now+Math.round(ab.cooldownMs/(Math.max(.25,1+gemEffectiveHasteV1(actor,now)+eq2Haste(actor,now)+privateGemHaste(now,actor,ab.id)+(v2Encounter?Math.max(-.2,Math.min(.2,modifier(actor,'haste',now)+reactiveHasteV2(actor))):0))*(1+sync(actor,'haste_pct')))); if(ab.castTimeMs>0){actor.casting={abilityId:ab.id,completesAt:now+ab.castTimeMs,targetId:t.definition.id};events.push({atMs:now,type:'cast_start',actorId:actor.definition.id,targetId:t.definition.id,abilityId:ab.id});}else{gemOnAbilityUsedV1(now,actor,ab);emitGemState(now);const executed=spend(actor,ab,now);for(const fx of executed.effects){for(const x of (fx.target&&!(((tacticalAi&&(tankV2(actor)||damageV2(actor)))&&predictiveTargets||coordinated?.target)&&fx.target===ab.target)?(tacticalAi?supportTargetsV2(fx.target,actor,allies,foes,rng,`${now}:${ab.id}:effect`,ab,fx):targetsFor(fx.target,actor,allies,foes,rng,`${now}:${ab.id}:effect`)):ts)){if(x.alive)applyEffect(now,actor,x,fx,ab.id);}}finishPrivateGemAction(now,actor,ab.id);} continue; } }
-      if(actor.nextBasicAt<=now){ const t=chooseEnemy(actor,foes,rng,`${now}:${actor.definition.id}:basic`); if(t){beginPrivateGemAction(now,actor,'BASIC');applyDamage(now,actor,t,{kind:'damage',coeff:actor.definition.basicAttackCoeff,damageType:'physical',threatMultiplier:actor.definition.role==='tank'?2.5:1},'BASIC');finishPrivateGemAction(now,actor,'BASIC');actor.nextBasicAt=now+Math.round(actor.definition.basicAttackMs/(Math.max(.25,1+gemEffectiveHasteV1(actor,now)+eq2Haste(actor,now)+privateGemHaste(now,actor,'BASIC')+(v2Encounter?Math.max(-.2,Math.min(.2,modifier(actor,'haste',now)+reactiveHasteV2(actor))):0))*(1+sync(actor,'haste_pct'))));} }
+        const ts=predictiveTargets??(coordinated?.target?[coordinated.target]:tacticalAi?supportTargetsV2(ab.target,actor,allies,foes,rng,`${now}:${ab.id}:select`,ab):targetsFor(ab.target,actor,allies,foes,rng,`${now}:${ab.id}:select`)); const t=ts[0]; if(t){ sequenceHoldsV2.delete(actor.definition.id+':'+ab.id); actor.cooldownReadyAt[ab.id]=now+Math.round(ab.cooldownMs/cadence(actor,now,ab.id)); if(ab.castTimeMs>0){actor.casting={abilityId:ab.id,completesAt:now+ab.castTimeMs,targetId:t.definition.id};events.push({atMs:now,type:'cast_start',actorId:actor.definition.id,targetId:t.definition.id,abilityId:ab.id});}else{gemOnAbilityUsedV1(now,actor,ab);emitGemState(now);const executed=spend(actor,ab,now);for(const fx of executed.effects){for(const x of (fx.target&&!(((tacticalAi&&(tankV2(actor)||damageV2(actor)))&&predictiveTargets||coordinated?.target)&&fx.target===ab.target)?(tacticalAi?supportTargetsV2(fx.target,actor,allies,foes,rng,`${now}:${ab.id}:effect`,ab,fx):targetsFor(fx.target,actor,allies,foes,rng,`${now}:${ab.id}:effect`)):ts)){if(x.alive)applyEffect(now,actor,x,fx,ab.id);}}finishPrivateGemAction(now,actor,ab.id);} continue; } }
+      if(actor.nextBasicAt<=now){ const t=chooseEnemy(actor,foes,rng,`${now}:${actor.definition.id}:basic`); if(t){beginPrivateGemAction(now,actor,'BASIC');applyDamage(now,actor,t,{kind:'damage',coeff:actor.definition.basicAttackCoeff,damageType:'physical',threatMultiplier:actor.definition.role==='tank'?2.5:1},'BASIC');finishPrivateGemAction(now,actor,'BASIC');actor.nextBasicAt=now+Math.round(actor.definition.basicAttackMs/cadence(actor,now,'BASIC'));} }
     }
   }
   // Hidden action-stream QA checks terminal kills on the final action tick.

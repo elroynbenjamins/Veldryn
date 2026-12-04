@@ -41,7 +41,58 @@ const all=authored.map(s=>{
  });
  return {setId:s.setId,role:s.role,legacyStructureMatches:sameStructure,thresholds,members,mayActivate:false};
 });
+// Preserve the T5-only report when called by existing consumers. The
+// saved comparison requests full launch coverage explicitly.
+if(earlierPath){
+ const earlier=pin(earlierPath,'561ee4af93935b6f9dac3b5a0243dbea678e4d6a');
+ const grouped=new Map();
+ for(const m of earlier.members){const group=grouped.get(m.setId)??[];group.push(m);grouped.set(m.setId,group);}
+ assert.equal(grouped.size,48);assert.equal(earlier.members.length,204);
+ const member=(id,slot,setId,tier,role)=>{
+  const t=map.get(id);assert(t,'missing template '+id);assert.equal(t.template.setId,setId);assert.equal(t.template.slot,slot);assert.equal(t.template.tier,tier);assert.equal(t.template.role,role);
+  return {id,slot,dungeonExclusive:false,innate:t.innate,mayEquip:false};
+ };
+ for(const [setId,group] of grouped){
+  const first=group[0],known=families.get('eq2_t5_'+first.familyId);
+  assert(known);assert.equal(known.role,first.role);assert.equal(setId,'eq2_t'+first.tier+'_'+first.familyId);
+  assert.deepEqual(group.map(m=>m.slot).sort(),[...known.slots].sort());
+  assert(group.every(m=>m.tier===first.tier&&m.role===first.role&&m.familyId===first.familyId));
+  all.push({setId,role:first.role,legacyStructureMatches:true,thresholds:known.thresholds.map(pieces=>({pieces,original:{pieces,effect:'Effect not authored or approved'},kind:'STRUCTURAL_EFFECT_PENDING',statCandidate:null,reauthored:null,mayActivate:false})),members:group.map(m=>member(m.id,m.slot,setId,m.tier,m.role)),mayActivate:false});
+ }
+ // Historical set definitions remain a distinct namespace. Numeric UI
+ // drafts are retained for review, NOT promoted to static combat rules.
+ const historicalBytes=readFileSync(new URL('../apps/mobile/src/content/equipment-v2-catalog.ts',import.meta.url));
+ assert.equal(createHash('sha1').update('blob '+historicalBytes.length+'\0').update(historicalBytes).digest('hex'),'b3f631b9d1918a913ea62ca9abadc3be355f4dcc');
+ const raw=historicalBytes.toString('utf8'),start=raw.indexOf('=[',raw.indexOf('export const EQUIPMENT_V2_SETS'))+1,end=raw.indexOf(';\nexport const EQUIPMENT_V2_STANDALONE',start);
+ const historical=JSON.parse(raw.slice(start,end));assert.equal(historical.length,15);
+ for(const s of historical){
+  const members=s.pieces.map(m=>member(m.id,m.slot,s.id,s.tier,s.role));
+  all.push({setId:s.id,role:s.role,legacyStructureMatches:false,thresholds:s.bonuses.map(b=>({pieces:b.pieces,original:b,kind:'HISTORICAL_DRAFT_PENDING',statCandidate:null,reauthored:null,mayActivate:false})),members,mayActivate:false});
+ }
+ assert.equal(all.length,86);assert.equal(new Set(all.map(s=>s.setId)).size,all.length);
+ const included=all.flatMap(s=>s.members.filter(m=>!m.dungeonExclusive).map(m=>m.id));
+ assert.equal(new Set(included).size,included.length);
+ assert.deepEqual([...included].sort(),templates.templates.filter(t=>t.template.setId).map(t=>t.template.id).sort());
+}
+// Inventory existing narrow private QA definitions by exact set/threshold
+// identity, never by similar names. Presence is not behavior, scope, or
+// production authority; other adapters may contain additional candidates.
+const privateAdapter=readFileSync(new URL('../backend/src/server/combat/v2/equipment-private-hit-qa-v22.ts',import.meta.url),'utf8');
+const privateIds=new Set([...privateAdapter.matchAll(/^\s*'([^']+:\d+)':\{/gm)].map(m=>m[1]));
+const reactiveRows=all.flatMap(s=>s.thresholds.filter(t=>t.kind==='REACTIVE_ENGINE_REQUIRED').map(t=>{
+ const key=s.setId+':'+t.pieces;
+ const existingPrivateDefinition=privateIds.has(key);
+ const dungeonExclusive=s.members.every(m=>m.dungeonExclusive);
+ const disposition=t.reauthored?'REAUTHORED_POLICY_PENDING':dungeonExclusive?'DUNGEON_SOURCE_SEPARATE':existingPrivateDefinition?'EXACT_PRIVATE_QA_DEFINITION':'NO_EXACT_MATCH_IN_PRIVATE_ADAPTER';
+ return {key,name:t.original.name,role:s.role,pieces:t.pieces,existingPrivateDefinition,dungeonExclusive,disposition,mayActivate:false};
+}));
+assert.equal(reactiveRows.length,28,'pinned T5 reactive scope changed');
+assert.equal(new Set(reactiveRows.map(r=>r.key)).size,reactiveRows.length);
+const reactiveReview={scope:'T5_PINNED_REACTIVE_THRESHOLDS_EXACT_PRIVATE_ADAPTER_LOOKUP',total:reactiveRows.length,
+ counts:Object.fromEntries([...new Set(reactiveRows.map(r=>r.disposition))].map(k=>[k,reactiveRows.filter(r=>r.disposition===k).length])),
+ rows:reactiveRows,mayActivate:false,
+ limitations:'Exact private source definitions only, not verified behavioral equivalence, all-class support, persisted authority or live set activation. No match here does not prove no other implementation.'};
 const thresholds=all.flatMap(s=>s.thresholds);
 const counts=Object.fromEntries([...new Set(thresholds.map(t=>t.kind))].map(k=>[k,thresholds.filter(t=>t.kind===k).length]));
 const innate=all.flatMap(s=>s.members.flatMap(m=>m.innate.map(i=>({itemId:m.id,dungeonExclusive:m.dungeonExclusive,...i}))));
-console.log(JSON.stringify({releaseEnabled:false,sets:all.length,thresholdCount:thresholds.length,legacyStructureMatches:all.filter(s=>s.legacyStructureMatches).map(s=>s.setId),counts,innateCount:innate.length,innate,rows:all,limitations:'Static candidates are exact text/typed-source mappings only; no approval, activation or inferred event behavior. Authored haste, advanced channels and reactive effects require separate validation. Dungeon rewards excluded from crafting.'},null,2));
+console.log(JSON.stringify({releaseEnabled:false,recipeCatalogueDigest:templates.recipeCandidateDigest,templateCatalogueDigest:templates.templateCatalogueDigest,sets:all.length,thresholdCount:thresholds.length,legacyStructureMatches:all.filter(s=>s.legacyStructureMatches).map(s=>s.setId),counts,reactiveReview,innateCount:innate.length,innate,rows:all,limitations:'Static candidates are exact text/typed-source mappings only; no approval, activation or inferred event behavior. Authored haste, advanced channels and reactive effects require separate validation. Dungeon rewards excluded from crafting.'},null,2));

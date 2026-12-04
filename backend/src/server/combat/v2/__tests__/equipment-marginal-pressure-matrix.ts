@@ -6,6 +6,7 @@ import type {ReadyCheckRecord,ReadyRosterMember} from '../../../coop/ready-check
 import {CLASS_ROLES_V2,type ClassIdV2,type GearSlotV2} from '../build-contract';
 import {CLASS_NAMES_V2} from '../skill-catalog';
 import {launchPlayer} from '../../content/launch-combat';
+import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
 import {ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
 import {simulateUnifiedEquipmentPersistedPartyCombatV2,type TrustedPersistedPartyExecutionV2,type TrustedEquipmentRuntimeV2} from '../unified-equipment-encounter';
 import {selectReviewSkillLoadoutV2} from '../ability-counterplay-strategies';
@@ -101,6 +102,78 @@ type Row={classId:ClassIdV2;spec:number;boss:string;arm:Arm;before:Measurement;a
 const rows:Row[]=[];
 const ratingTrials:RatingTrialQA[]=[];
 const advancedTrials:AdvancedObservationQA[]=[];
+// Targeted launch-output comparison only. Reuse compiled class kits and stat
+// snapshots from the existing matrix; do not manufacture a persisted receipt
+// or modify any runtime compiler. Both arms omit private enemy/trait/sync
+// authority and use the same raw pressure enemy and legacy RNG cursor.
+const outputChannels=['abilityDamagePct','forgeHealingPowerPct'] as const;
+type OutputChannel=typeof outputChannels[number];
+const outputRows:{classId:ClassIdV2;spec:number;boss:string;party:number;channel:OutputChannel;historical:Measurement;historicalBase:Measurement;unified:Measurement;unifiedBase:Measurement;selectedEffects:string[];historicalOutput:number;unifiedOutput:number;historicalBaseOutput:number;unifiedBaseOutput:number}[]=[];
+const launchTag='combat-v2-core-unified-output-v1';
+// Only log genuinely negative cumulative recovery cases; do not rerun
+// encounters or infer caster-specific absorption from party-level events.
+const recoveryOutliers:unknown[]=[];
+function recoveryBreakdown(result:CombatResult,i:number){
+ const actor=result.players[i].definition;
+ const byGrant=new Map<string,{count:number;amount:number;min:number;max:number}>();
+ const ownIds=new Set(actor.abilities.map(a=>a.id));
+ const grants=result.events.filter(e=>e.actorId===actor.id&&e.abilityId&&ownIds.has(e.abilityId)&&['shield','heal','hot_tick'].includes(e.type));
+ for(const e of grants){
+  const key=[e.type,e.abilityId,e.targetId].join('|'),value=e.amount??0;
+  const g=byGrant.get(key)??{count:0,amount:0,min:Infinity,max:0};
+  g.count++;g.amount+=value;g.min=Math.min(g.min,value);g.max=Math.max(g.max,value);byGrant.set(key,g);
+ }
+ const party=measure(result,i);
+ return {durationMs:result.durationMs,victory:party.victory,partyAlive:party.partyAlive,
+  partyHpFraction:party.partyHp,partyAbsorption:party.absorbed,
+  partyRemainingShield:result.players.reduce((n,p)=>n+p.shield,0),
+  actorHpFraction:party.hpFraction,actorHealing:party.healing,
+  shieldGranted:party.shieldGranted,
+  grants:[...byGrant].sort(([a],[b])=>a.localeCompare(b)).map(([key,g])=>({key,...g,mean:g.amount/g.count})),
+  firstGrants:grants.slice(0,8).map(e=>({atMs:e.atMs,type:e.type,abilityId:e.abilityId,targetId:e.targetId,amount:e.amount??0}))};
+}
+function outputAmount(result:CombatResult,i:number,channel:OutputChannel){
+ const actor=result.players[i].definition;
+ const kinds=channel==='abilityDamagePct'?['damage','dot']:['heal','hot','shield'];
+ const eventKinds=channel==='abilityDamagePct'?['damage','dot_tick']:['heal','hot_tick','shield'];
+ const ids=new Set(actor.abilities.filter(a=>a.effects.some(e=>kinds.includes(e.kind))).map(a=>a.id));
+ return result.events.filter(e=>e.actorId===actor.id&&e.abilityId&&ids.has(e.abilityId)&&eventKinds.includes(e.type)).reduce((n,e)=>n+(e.amount??0),0);
+}
+function reviewOutputDelta(input:CombatInput,compiled:readonly CombatantDefinition[],ids:readonly ClassIdV2[],spec:number,boss:string,party:number){
+ assert.ok(compiled.every(a=>a.combatV2&&outputChannels.every(k=>(a.combatV2!.equipmentEffects?.[k]??0)===0)&&
+  (a.combatV2.equipmentEffects?.hexPotencyPct??0)===0&&(a.combatV2.equipmentEffects?.shieldStrengthPct??0)===0&&
+  !a.tags?.includes(launchTag)));
+ const replay=(unified:boolean,index=-1,channel:OutputChannel='abilityDamagePct')=>{
+  const players=compiled.map((a,i)=>{
+   const effects=a.combatV2!.equipmentEffects!;
+   assert.ok(effects);
+   return {...a,tags:unified?[...(a.tags??[]),launchTag]:a.tags,combatV2:{...a.combatV2!,equipmentEffects:{...effects,...(i===index?{[channel]:.05}:{})}}};
+  });
+  return simulateCombatWithServerAuthoritiesV2({...input,players},{aiPolicy:'tactical'});
+ };
+ const historicalBase=replay(false),unifiedBase=replay(true);
+ // With neither output nor retired channels active, the semantics switch
+ // alone must not alter actual combat events.
+ assert.deepEqual(unifiedBase.events,historicalBase.events);
+ for(const [i,classId] of ids.entries())for(const channel of outputChannels){
+  const historical=replay(false,i,channel),unified=replay(true,i,channel);
+  assert.ok(unified.players.every(p=>p.definition.tags?.includes(launchTag)));
+  assert.equal(unified.players[i].definition.combatV2?.equipmentEffects?.[channel],.05);
+  assert.deepEqual(historical.players[i].definition.stats,unified.players[i].definition.stats);
+  const a=compiled[i];
+  const relevant=channel==='abilityDamagePct'?['damage','dot']:['heal','hot','shield'];
+  const selectedEffects=[...new Set(a.abilities.flatMap(s=>s.effects.map(e=>e.kind)).filter(k=>relevant.includes(k)))].sort();
+  const measurements=[measure(historical,i),measure(historicalBase,i),measure(unified,i),measure(unifiedBase,i)] as const;
+  const outputs=[outputAmount(historical,i,channel),outputAmount(unified,i,channel),outputAmount(historicalBase,i,channel),outputAmount(unifiedBase,i,channel)] as const;
+  assert.ok(measurements.flatMap(x=>Object.values(x)).every(Number.isFinite));
+  assert.ok(outputs.every(x=>Number.isFinite(x)&&x>=0));
+  if(channel==='forgeHealingPowerPct'&&outputs[1]<outputs[3]-1e-6){
+   recoveryOutliers.push({classId,spec,boss,party,seed:input.seed,selectedEffects,
+    baseline:recoveryBreakdown(unifiedBase,i),boosted:recoveryBreakdown(unified,i)});
+  }
+  outputRows.push({classId,spec,boss,party,channel,historical:measurements[0],historicalBase:measurements[1],unified:measurements[2],unifiedBase:measurements[3],selectedEffects,historicalOutput:outputs[0],unifiedOutput:outputs[1],historicalBaseOutput:outputs[2],unifiedBaseOutput:outputs[3]});
+ }
+}
 const fixedReference=new Map(bosses.map(boss=>{
  const roster=classes.map(c=>launchPlayer(CLASS_NAMES_V2[c],boss.level));
  return [boss.id,{averageHp:roster.reduce((n,p)=>n+p.stats.maxHp,0)/roster.length,
@@ -150,6 +223,7 @@ for(const [partyIndex,ids] of parties.entries())for(const spec of [0,1] as const
   assert.equal(base.combat.events[0].detail,ACTION_STREAM_RNG_QA_V2);
   assert.ok(base.equipmentEvidence.every(e=>e.baseSources.length===10&&e.affixSources.length===0));
   if(seedIndex===0&&partyIndex===0)assert.deepEqual(base,run(initial));
+  if(seedIndex===0)reviewOutputDelta(input,base.combat.players.map(p=>p.definition),ids,spec,boss.id,partyIndex);
   for(const [i,classId] of ids.entries())for(const arm of arms){
    const variant=vary(initial[i],arm),gear=initial.map((g,j)=>j===i?variant:g);
    const next=run(gear);
@@ -222,3 +296,34 @@ assert.ok(advancedReview.channels.every(c=>c.trials>0),'Each advanced channel mu
 assert.equal(advancedReview.mixedTrialsExcluded,0);
 for(const retired of ['tenacityPp','hexPotencyPct','shieldStrengthPct'])assert.equal(advancedReview.channels.find(c=>c.channel===retired)!.eligibleForLaunchValuation,false);
 console.log('ADVANCED_CHANNEL_CALIBRATION '+JSON.stringify(advancedReview));
+assert.equal(outputRows.length,3*2*6*4*2);
+assert.equal(new Set(outputRows.map(r=>r.classId+'|'+r.spec)).size,18);
+assert.equal(new Set(outputRows.map(r=>r.boss)).size,6);
+assert.equal(new Set(outputRows.map(r=>[r.classId,r.spec,r.boss,r.party,r.channel].join('|'))).size,outputRows.length);
+const outputGroups=new Map<string,typeof outputRows>();
+for(const row of outputRows){
+ const key=[row.classId,row.spec,row.channel].join('|');
+ const group=outputGroups.get(key)??[];group.push(row);outputGroups.set(key,group);
+}
+console.log('UNIFIED_CLASS_OUTPUT_DELTA '+JSON.stringify({
+ scope:'COMPILED_KIT_REPLAY_SYNTHETIC_GEAR_NO_PRIVATE_AUTHORITIES',
+ comparisons:outputRows.length,simulationCount:3*2*6*(2+4*2*2),bonusPct:5,seedIndex:0,
+ rng:'legacy_cursor_same_seed_not_action_stream_paired',cpApproved:false,releaseEnabled:false,
+ byClassSpec:[...outputGroups].map(([key,rs])=>({key,cases:rs.length,
+ selectedEffects:[...new Set(rs.flatMap(r=>r.selectedEffects))].sort(),
+ noSelectedEffect:rs.filter(r=>!r.selectedEffects.length).length,
+ noUnifiedBaselineOutput:rs.filter(r=>r.unifiedBaseOutput===0).length,
+ historicalDelta:rs.reduce((n,r)=>n+r.historicalOutput-r.historicalBaseOutput,0)/rs.length,
+ unifiedDelta:rs.reduce((n,r)=>n+r.unifiedOutput-r.unifiedBaseOutput,0)/rs.length,
+ historicalVictoryLosses:rs.filter(r=>r.historical.victory<r.historicalBase.victory).length,
+ unifiedVictoryLosses:rs.filter(r=>r.unified.victory<r.unifiedBase.victory).length,
+ unifiedSurvivorLosses:rs.filter(r=>r.unified.partyAlive<r.unifiedBase.partyAlive).length,
+ unifiedMeanShieldDelta:rs.reduce((n,r)=>n+r.unified.shieldGranted-r.unifiedBase.shieldGranted,0)/rs.length,
+ unifiedMeanHealingDelta:rs.reduce((n,r)=>n+r.unified.healing-r.unifiedBase.healing,0)/rs.length,
+ unifiedMeanDpsDelta:rs.reduce((n,r)=>n+r.unified.dps-r.unifiedBase.dps,0)/rs.length,
+ })),
+ recoveryOutlierCount:recoveryOutliers.length,
+ caveats:['synthetic ten-slot gear, not exact core rolls','raw pressure enemy, no authored boss mechanics','legacy RNG cursor may diverge after changed outcomes','output is realized after combat, not raw multiplier','not final CP or integrated balance']
+}));
+
+console.log('UNIFIED_RECOVERY_OUTLIERS '+JSON.stringify({scope:'CUMULATIVE_EFFECT_DIAGNOSTIC_NOT_CP',cases:recoveryOutliers,limitations:['Grant amounts are recorded by ability and recipient; party absorption is not caster attribution.','Cast timing, target selection, reactive effects, encounter duration and RNG may differ. No coefficient change implied.']}));

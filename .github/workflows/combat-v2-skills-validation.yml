@@ -110,6 +110,8 @@ jobs:
         run: node backend/dist/server/combat/v2/__tests__/action-stream-rng-review.js
       - name: Verify named Synchronization authority and deterministic combat mechanics
         run: node backend/dist/server/combat/v2/__tests__/party-sync-mechanics.js
+      - name: Validate canonical simplified Synchronization roster plans
+        run: node backend/dist/server/combat/v2/__tests__/party-synchronization-simplified-review.js
       - name: Validate source-owned affix ranges and typed combat modifiers
         run: node backend/dist/server/combat/v2/__tests__/equipment-affixes.js
       - name: Validate approved quality and rarity scaling policy

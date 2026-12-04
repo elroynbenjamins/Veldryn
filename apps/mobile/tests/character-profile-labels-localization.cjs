@@ -78,8 +78,12 @@ for(const id of [...expectedHelp,...extraHelp]){
   assert.ok(statHelpText(language,id).trim());
   if(language!=='en')assert.notEqual(statHelpText(language,id),statHelpText('en',id));
  }
- if(expectedHelp.includes(id))assert.ok(character.includes('helpId="'+id+'"'),'Character help missing '+id);
+ // Legacy Power help remains readable for old gear and saved effects, but
+ // the redundant standalone Character stat must not be presented.
+ if(expectedHelp.includes(id)&&id!=='power')assert.ok(character.includes('helpId="'+id+'"'),'Character help missing '+id);
 }
+assert.ok(!character.includes('helpId="power"')&&!character.includes('displayStat(model.stats.power)'),'Standalone Power must not appear in Character stats');
+assert.ok(character.includes("profileT(language,'Combat Power')"),'Keep canonical Combat Power visible');
 const helpRowSource=source('components/StatRow.tsx'),compareHelpSource=source('components/EquipmentPreview.tsx');
 assert.ok(helpRowSource.includes('accessibilityState={{expanded}}')&&helpRowSource.includes('statHelpText(language,helpId)'));
 const disclosure=source('components/StatHelpDisclosure.tsx'),inspect=source('components/ItemQuickInspect.tsx');

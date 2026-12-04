@@ -3,6 +3,8 @@
  * authored-output scope need explicit migration/runtime approval. */
 import type {reviewFrozenForgeSocketsV2} from './frozen-forge-socket-review';
 import {FORGE_SOCKET_MECHANICS_REVIEW_V2} from './frozen-forge-socket-review';
+import {findSimplifiedStatGemV2,SIMPLIFIED_GEM_POLICY_V2,SIMPLIFIED_RETIRED_STAT_GEMS_V2} from '../../equipment/gems/gem-catalog-v2-review';
+import {simplifiedSpeedProjectionQA} from './equipment-affixes';
 import {SOCKET_CAP_GENTLE_V2,diminishingSocketContributionV2,inspectSocketStackingCapReviewV2} from './socket-stacking-cap-review';
 
 export const UTILITY_GEM_REVIEW_V2='swift-additive-potent-authored-output-20261126' as const;
@@ -53,4 +55,35 @@ export function reviewUtilityGemSemanticsV2(projection:ReturnType<typeof reviewF
   excluded:['basic_attacks','companion_actions','trait_or_gem_procs','lifesteal','status_duration','buff_magnitude','crowd_control'],
   requiresMigrationApproval:true as const,canExecuteCombat:false as const,
   cpApproved:false as const,releaseEnabled:false as const};
+}
+
+/** Explicit review of a verified historical socket source under the new
+ * stat policy. No ownership migration or live socket activation. Retired
+ * families stay blocked, rather than silently exchanging existing gems. */
+export function reviewSimplifiedSocketSourcesQA(projection:ReturnType<typeof reviewFrozenForgeSocketsV2>,equipment:{speed:number;abilityPower:number}){
+ if(process.env.NODE_ENV==='production')throw Error('simplified_socket_qa_disabled');
+ // Existing verifier checks worn copies, unique stat sockets and raw units.
+ inspectSocketStackingCapReviewV2(projection,SOCKET_CAP_GENTLE_V2);
+ if(![equipment.speed,equipment.abilityPower].every(v=>Number.isFinite(v)&&v>=0&&v<=1))throw Error('simplified_socket_equipment_totals');
+ const sources:{instanceId:string;gemId:string;stat:NonNullable<ReturnType<typeof findSimplifiedStatGemV2>>['stat'];value:number;unit:'percentage_points'|'relative_percent'}[]=[];
+ const retired:{instanceId:string;gemId:string;reason:'explicit_migration_required'}[]=[];
+ for(const row of projection.gemSources){
+  const match=/^gem:([a-z0-9_]+):g([1-5])$/.exec(row.gemId);
+  if(!match||Number(match[2])!==row.grade||!Number.isFinite(row.rollPercent)||row.rollPercent<=0)throw Error('simplified_socket_identity');
+  if(SIMPLIFIED_RETIRED_STAT_GEMS_V2.includes(match[1])){retired.push({instanceId:row.instanceId,gemId:row.gemId,reason:'explicit_migration_required'});continue;}
+  const def=findSimplifiedStatGemV2(match[1]);
+  if(!def)throw Error('simplified_socket_missing_family');
+  const value=round(def.values[row.grade]*row.rollPercent/100);
+  if(value!==row.fraction)throw Error('simplified_socket_source_mismatch');
+  sources.push({instanceId:row.instanceId,gemId:row.gemId,stat:def.stat,value,unit:def.unit});
+ }
+ const totals=Object.fromEntries([...new Set(sources.map(r=>r.stat))].map(stat=>[stat,round(sources.filter(r=>r.stat===stat).reduce((n,r)=>n+r.value,0))]));
+ const speedRaw=round(equipment.speed+(totals.speed_pp??0));
+ const abilityPower=round(equipment.abilityPower+(totals.ability_power_pct??0));
+ if(abilityPower>1)throw Error('simplified_socket_output_cap');
+ const speed=simplifiedSpeedProjectionQA(speedRaw);
+ return {policy:SIMPLIFIED_GEM_POLICY_V2,sourceDigest:projection.digest,sources,retired,totals,
+  speed:{raw:speedRaw,...speed},abilityPower,
+  derivedOutput:{abilityDamagePct:abilityPower,forgeHealingPowerPct:abilityPower},
+  canApplyStats:false as const,canExecuteCombat:false as const,cpApproved:false as const,releaseEnabled:false as const};
 }

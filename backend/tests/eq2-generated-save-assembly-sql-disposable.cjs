@@ -14,7 +14,7 @@ const {acquireSaveBlueprintQA,acquireScoutingBlueprintQA,learnSaveBlueprintQA,SA
 const {settleSaveScoutDiscoveryQA,scoutDiscoveryKeyDigestQA,SAVE_SCOUT_DISCOVERY_RELEASED}=require(build+'equipment/equipment-crafting-v2-scouting-discovery-save-sql.js');
 const {SCOUT_ELITE_DISCOVERY_POLICY,decideEliteDiscoveryReview}=require(build+'exploration/scouting-elite-discovery-roll-review.js');
 const {deliverSaveEquipmentQA,SAVE_EQUIPMENT_DELIVERY_RELEASED}=require(build+'equipment/equipment-crafting-v2-core-delivery-save-sql.js');
-const {coreRollCandidateConsistent}=require(build+'equipment/equipment-crafting-v2-core-roll-policy.js');
+const {CORE_ROLL_VERSION,SIMPLIFIED_CORE_ROLL_VERSION,coreRollCandidateConsistent,simplifiedCoreRollCandidateConsistent,SIMPLIFIED_CORE_AFFIXES}=require(build+'equipment/equipment-crafting-v2-core-roll-policy.js');
 const {beginSaveGather,claimSaveGather}=require(build+'equipment/equipment-crafting-v2-training-save-sql.js');
 const {REGIONAL_GATHER_SOURCES}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
 const {professionTotalXpForLevelV2}=require(build+'progression/v2/character-progression.js');
@@ -22,7 +22,11 @@ const [stagePath,templatePath,reportPath,setAuditPath,unifiedPoolPath,rareOverla
 assert(reportPath);
 const stageText=readFileSync(stagePath,'utf8'),templateText=readFileSync(templatePath,'utf8');
 const stage=JSON.parse(stageText),templates=JSON.parse(templateText);
-const catalogue=loadDisabledCoreCatalogue(stageText,templateText,{recipeDigest:stage.candidateDigest,templateDigest:templates.templateCatalogueDigest});
+const rollVersion=process.env.EQ2_TEST_ROLL_POLICY??CORE_ROLL_VERSION;
+const simplified=rollVersion===SIMPLIFIED_CORE_ROLL_VERSION;
+assert([CORE_ROLL_VERSION,SIMPLIFIED_CORE_ROLL_VERSION].includes(rollVersion));
+assert(!simplified||setAuditPath,'V2 set threshold audit required');
+const catalogue=loadDisabledCoreCatalogue(stageText,templateText,{recipeDigest:stage.candidateDigest,templateDigest:templates.templateCatalogueDigest,rollVersion});
 assert.equal(catalogue.count,469);
 if(unifiedPoolPath){
  const authored=JSON.parse(readFileSync(unifiedPoolPath,'utf8'));
@@ -197,7 +201,9 @@ async function main(){
    assert.equal(claim.delivery.revision,revision);assert.equal(claim.delivery.candidateId,claim.result.candidateId);
    autoDeliveries.push({assemblyRequestId:request.requestId,claimRevision:revision-1,claimAt:now-1,delivery:claim.delivery});
    const r=claim.result;assert.equal(r.ownerCharacterId,p.characterId);assert(!r.mayMint&&!r.mayEquip);assert.equal(r.xpAwarded,t.xp);
-   assert(coreRollCandidateConsistent(r.roll,catalogue.lookup(t.recipeId).identity));
+   assert.equal(r.roll.version,rollVersion);
+   assert((simplified?simplifiedCoreRollCandidateConsistent:coreRollCandidateConsistent)(r.roll,catalogue.lookup(t.recipeId).identity));
+   if(simplified)assert(r.roll.affixes.every(a=>SIMPLIFIED_CORE_AFFIXES.some(d=>d.id===a.id)));
    assert(!candidateIds.has(r.candidateId));candidateIds.add(r.candidateId);tiers[t.tier-1]++;
    gold-=t.gold;if(t.profession==='smithing')smith+=t.xp;else tailor+=t.xp;
   }
@@ -283,13 +289,50 @@ async function main(){
   const policy={limits:Object.fromEntries(Object.keys(EQUIPMENT_AFFIXES_V2).map(id=>[id,{min:0,max:1}])),countsByTierRarity:Object.fromEntries([1,2,3,4,5].flatMap(t=>CORE_RARITY_BANDS.map(b=>['T'+t+':'+b.rarity,t>=3?b.affixesHighTier:b.affixesLowTier]))),maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10,maxAdvancedEffects:{accuracyPp:1,evasionPp:1,penetrationPp:1,wardPp:1,shieldStrengthPct:1,hexPotencyPct:1,abilityDamagePct:1,forgeHealingPowerPct:1,tenacityPp:0}};
   const beforeProjection=await read();
   const projection=await projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,baseline,policy);
-  assert.equal(projection.status,'base_and_affix_projection');assert.equal(projection.stats.length,9);assert.equal(projection.combatPowerDelta,null);
+  assert.equal(projection.status,'base_and_affix_projection');assert.equal(projection.stats.length,simplified?5:9);assert.equal(projection.combatPowerDelta,null);
   assert.deepEqual(await read(),beforeProjection);
   const exact=JSON.parse((await q('select exact_text from eq2_save_qa.equipment_copies where candidate_id=$1',[choice.instanceId])).rows[0].exact_text);
   // No attack affix in core rolls: exact stored attack added only once.
   assert.equal(projection.stats.find(r=>r.stat==='attackPower').delta,exact.baseStats.attack);
   await assert.rejects(()=>projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,{...baseline,revision:revision-1},policy),/baseline_mismatch/);
   await assert.rejects(()=>projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,{...baseline,actor:{...baseline.actor,tags:[...baseline.actor.tags,'combat-v2-gear-base-resolved']}},policy),/baseline_mismatch/);
+  if(simplified){
+   assert.equal(exact.rollVersion,rollVersion);
+   assert.equal(projection.statPolicy,rollVersion);
+   assert.equal(projection.stats.length+projection.effects.length,10);
+   assert.equal(new Set([...projection.stats,...projection.effects].map(r=>r.stat)).size,10);
+   assert(!projection.stats.some(r=>r.stat==='accuracy'));
+   assert.equal(projection.effects.filter(r=>r.stat==='speed').length,1);
+   assert.equal(projection.effects.filter(r=>r.stat==='abilityPower').length,1);
+   assert(![...projection.stats,...projection.effects].some(r=>['haste','evasion','evasionPp','healingPower','abilityDamagePct','forgeHealingPowerPct'].includes(r.stat)));
+   const expected=id=>Math.round(exact.roll.affixes.filter(a=>a.id===id).reduce((n,a)=>n+a.percent/100,0)*100000)/100000;
+   assert.equal(projection.effects.find(r=>r.stat==='speed').after,expected('speed_pp'));
+   assert.equal(projection.effects.find(r=>r.stat==='abilityPower').after,expected('ability_power_pct'));
+   const {inspectSaveEquipmentQA}=require(build+'equipment/equipment-crafting-v2-core-inspection-save-sql.js');
+   const inspected=await inspectSaveEquipmentQA(db,p,[choice.instanceId],key);
+   assert.deepEqual(inspected.items[0].affixes,exact.roll.affixes);
+   assert.deepEqual(await read(),beforeProjection);
+   const {coreDigest}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
+   const {loadSetImpactAuditQA,projectSetImpactQA}=require(build+'equipment/equipment-crafting-v2-core-set-impact.js');
+   const auditText=readFileSync(setAuditPath,'utf8'),auditBody=JSON.parse(auditText);
+   const audit=loadSetImpactAuditQA(auditText,coreDigest(auditBody),stage.candidateDigest,templates.templateCatalogueDigest);
+   const expectedRules={'eq2_t5_snowveil':['speed',.02],'eq2_t5_whitefang':['speed',.03],'eq2_t5_nightglass':['abilityPower',.03],'eq2_t5_dawnweave':['abilityPower',.03],'eq2_t5_stormthread':['speed',.03],'eq2_rare_t5_shardrunner':['speed',.02],'eq2_rare_t5_dawnspire':['abilityPower',.04]};
+   for(const [setId,[stat,value]] of Object.entries(expectedRules)){
+    const row=audit.lookup(setId);assert(row);
+    const members=row.members.slice(0,2).map(m=>({itemId:m.id,slot:m.slot,setId,recipeCatalogueDigest:stage.candidateDigest,templateCatalogueDigest:templates.templateCatalogueDigest}));
+    const expected=[{thresholdId:setId+':2',stat,value}];
+    const gain=projectSetImpactQA(members.slice(0,1),members,audit),loss=projectSetImpactQA(members,members.slice(0,1),audit);
+    assert.equal(gain.canPreviewStatic,true);assert.deepEqual(gain.afterSimplifiedRules,expected);assert.deepEqual(gain.beforeSimplifiedRules,[]);
+    assert.deepEqual(loss.beforeSimplifiedRules,expected);assert.deepEqual(loss.afterSimplifiedRules,[]);
+   }
+   const ceilings=Object.fromEntries(Object.keys(baseline.actor.stats).map(k=>[k,100000]));
+   const wired=await projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,baseline,policy,{audit,ceilings});
+   assert.deepEqual(wired.effects,projection.effects);
+   assert.deepEqual(await read(),beforeProjection);
+   report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,staticThresholdGainLossCases:14,releaseEnabled:false};
+   writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
+   return;
+  }
   if(setAuditPath){
    const {coreDigest}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
    const {loadSetImpactAuditQA,projectSetImpactQA}=require(build+'equipment/equipment-crafting-v2-core-set-impact.js');

@@ -49,3 +49,22 @@ assert.equal(formatImpactRowV2({stat:'healingPower',before:100,after:110,delta:1
 assert.equal(formatImpactRowV2({stat:'abilityDamagePct',before:0,after:.05,delta:.05}).label,OUTPUT_BONUS_LABELS_V2.abilityDamage);
 assert(OUTPUT_BONUS_DESCRIPTIONS_V2.healingAndShielding.includes('shields'));
 assert(OUTPUT_BONUS_DESCRIPTIONS_V2.abilityDamage.includes('damage over time'));
+
+const simpleItem={...p.items[0],affixes:[{id:'speed_pp',unit:'percentage_points',percent:5,grade:80},{id:'ability_power_pct',unit:'relative_percent',percent:6,grade:80}]};
+const simple=inspectionPresentationV2({...p,items:[simpleItem],comparison:null},simpleItem.instanceId)!;
+assert.deepEqual(simple.groups.find(g=>g.title==='Random affixes')!.rows.map(r=>[r.label,r.after]),[['Speed','5%'],['Ability Power','6%']]);
+assert.equal(single.groups.find(g=>g.title==='Random affixes')!.rows[0].label,'Healing & Shielding','Do not reinterpret historical split affixes');
+
+const canonicalRow=(stat:string,before:number,after:number)=>({stat,before,after,delta:after-before});
+const canonical:CharacterImpactV2={...focused,statPolicy:'eq2-core-roll-candidate-v2',
+ stats:[canonicalRow('maxHp',1000,1100),canonicalRow('attackPower',100,95),canonicalRow('defense',90,100),canonicalRow('critChance',.05,.05),canonicalRow('critMultiplier',1.5,1.5)],
+ effects:[canonicalRow('accuracyPp',.02,.03),canonicalRow('wardPp',.04,.05),canonicalRow('penetrationPp',.02,.02),canonicalRow('speed',.18,.22),canonicalRow('abilityPower',.05,.07)]};
+const canonicalView=characterImpactPresentationV2(canonical,1,'fixture-b')!;
+assert.equal(canonicalView.simplified,true);assert.equal(canonicalView.ordered.length,10);
+assert.equal(canonicalView.ordered.find(r=>r.stat==='attackPower')!.label,'Attack');
+assert.equal(canonicalView.ordered.find(r=>r.stat==='speed')!.after,'22%');
+assert.equal(canonicalView.ordered.find(r=>r.stat==='attackPower')!.direction,'loss');
+assert.equal(characterImpactPresentationV2({...canonical,effects:[...canonical.effects,canonicalRow('evasionPp',0,0)]},1,'fixture-b'),null);
+assert.equal(characterImpactPresentationV2({...canonical,effects:[...canonical.effects.slice(0,4),canonical.effects[0]]},1,'fixture-b'),null);
+assert.equal(characterImpactPresentationV2({...canonical,stats:canonical.stats.slice(1)},1,'fixture-b'),null);
+assert.equal(characterImpactPresentationV2(focused,1,'fixture-b')!.simplified,false);

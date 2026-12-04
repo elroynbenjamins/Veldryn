@@ -1,6 +1,5 @@
 import {Image} from 'react-native';
 import {memo} from 'react';
-import {Image} from 'react-native';
 import {equipmentV2RuntimeArtworkSource} from '../theme/equipment-v2-runtime-art.generated';
 import {itemDef} from '../content/items';
 import {EquipmentArtwork,hasEquipmentArtwork} from './EquipmentArtwork';

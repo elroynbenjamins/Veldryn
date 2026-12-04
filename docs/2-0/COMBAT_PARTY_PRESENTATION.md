@@ -434,3 +434,56 @@ Group host may supply matching encounter/revision arena key only for owned
 guild review. No new raster bytes, network requests or geometry changes.
 Added static UI assertions; device rendering and full CI are not verified.
 No production balance, rewards, assets or deployment modified.
+
+
+## Ten-pass Guild Boss follow-up
+
+1. Rechecked CI and main divergence; the 336-case engine matrix and
+   disposable PostgreSQL workflow were still pending/queued. Earlier iOS
+   simulator job was cancelled. No claim of measured full-engine balance.
+2. Matched each trio to its exact same-lineup, region, equipment profile
+   and specialization/seed solo and duo subsets. Report best solo, best
+   duo, trio net loss and ratios (null if denominator is zero).
+3. Reward eligibility sensitivity now evaluates 250/500/1000/1500
+   contribution thresholds as diagnostics, not approved entitlement rules.
+   Exact shared milestone boundaries use integer arithmetic; personal
+   credited damage cannot exceed shared loss, claimed milestones are
+   unique, and all candidates remain nonclaimable.
+4. Added the private verified-principal receipt boundary
+   `guild-boss-viewer-review.ts`: derives account from a verified host
+   principal, resolves guild/week/encounter on the server, rejects wrong
+   scope and returns only a sanitized nonpaying receipt. Optional
+   recomputation uses the exact frozen reservation writer. It is not a
+   deployed route or implementation of authentication/storage ports.
+5. Disposable SQL protects reservation identity and terminal receipt
+   against updates/deletes and provides an exact account/guild/week/
+   encounter/request receipt reader. Added SQL regression assertions for
+   wrong guild/account and terminal mutation. Execution still pending.
+6. Replay timeline preparation copies/validates/freezes the bounded event
+   list once for an immutable event-array reference and revision. Prepared
+   streams use binary-search cursor and freshness bounds instead of
+   scanning the entire stream at each playback tick. Legacy direct
+   projector calls retain original validation. Appends/replacements must
+   provide a new event-array reference; a changed encounter/revision resets
+   the cursor. No timing/network/authority changes.
+7. Validate exact canonical formation before layout; reject duplicate,
+   nonfinite, foreign or noncanonical anchors; reset effects when geometry
+   changes. Valid 1–4 by 1–4 formations are unchanged.
+8. Duplicate, unknown, oversized actor state rows now invalidate the card
+   state map rather than silently selecting a conflicting record.
+9. Owned group panel exposes wrapping 44dp focus chips with selected
+   accessibility state. Focus is local to the revision and changes only
+   presentation; accessibility uses "Focused", not misleading "You" for
+   whichever owned character is selected.
+10. Added runtime/UI/engine and SQL assertions to existing suites. Direct
+    focused execution of fetched logic after TS annotation removal passed
+    82 checks: 14 timeline (including 5000-row parity and rewind),
+    48 canonical/invalid formation, 10 reward and 10 viewer scope.
+    Viewer dependencies were mocked. This does not execute full engine,
+    TypeScript build, SQL, React Native or physical device tests.
+
+The approved 2.0 Guild Boss and later 2.8 guild-wide 5×5 Raid remain
+separate. No numerical boss tuning or reward eligibility change is
+justified before actual measured outputs and approved live reward data.
+No public routes, production database changes, deployment or device
+validation in this pass.

@@ -19,7 +19,10 @@ permissions:
   contents: read
 jobs:
   export:
-    if: github.ref == 'refs/heads/review/eq2-icon-recovery-wiring-20261203'
+    # Historical source-recovery rehearsal only. The accepted runtime batch is
+    # checked in and validated by the job below; do not let an old cropped
+    # source master obscure its exact-head result on every push.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/review/eq2-icon-recovery-wiring-20261203'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

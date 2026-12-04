@@ -23,7 +23,13 @@ import {BOSS_V2_PRESENTATION_IDS} from '../content/boss-v2-replay-preview';
 import {bossV2LocalizedCast} from '../content/boss-v2-preview-locales';
 type Tab='encounter'|'traits'|'bosses';
 const QA_EFFECT_ANCHORS=partyVisualAnchorsV2(['qa-player'],['qa-enemy'])!;
-const PARTY_ACTORS:readonly ReplayVisualActorV2[]=[{id:'qa-tank',classId:'IRONWARDEN'},{id:'qa-damage-a',classId:'WAYFINDER'},{id:'qa-damage-b',classId:'HEXWEAVER'},{id:'qa-support',classId:'DAWNKEEPER'},{id:'qa-boss'}];
+const PARTY_ACTORS:readonly ReplayVisualActorV2[]=[
+ {id:'qa-tank',classId:'IRONWARDEN',identity:{kind:'player',name:'Sentinel',profileIconId:'starter:armored-sentinel'}},
+ {id:'qa-damage-a',classId:'WAYFINDER',identity:{kind:'player',name:'Ranger',profileIconId:'starter:hooded-ranger',friend:true}},
+ {id:'qa-damage-b',classId:'HEXWEAVER',identity:{kind:'player',name:'Hex',profileIconId:'starter:masked-spellcaster',guildMember:true}},
+ {id:'qa-support',classId:'DAWNKEEPER',identity:{kind:'echo',name:'Dawn',profileIconId:'starter:dawn-priestess',friend:true,guildMember:true}},
+ {id:'qa-boss',identity:{kind:'enemy',name:'The Frozen Cantor'}},
+];
 const PARTY_ANCHORS=partyVisualAnchorsV2(PARTY_ACTORS.slice(0,4).map(a=>a.id),['qa-boss'])!;
 const PARTY_EVENTS:readonly VisualReplayEventV2[]=[
  {atMs:900,type:'damage',actorId:'qa-boss',targetId:'qa-tank',amount:40,damageType:'physical'},
@@ -60,12 +66,14 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
  const [elementSample,setElementSample]=useState<ElementVisualIdV2>('fire');
  const [cueQuality,setCueQuality]=useState<EffectQualityV2>('standard');
  const [partyFrame,setPartyFrame]=useState(0),[partyFocus,setPartyFocus]=useState('qa-tank');
+ const [inspectedActor,setInspectedActor]=useState<string|null>(null);
+ const inspectedParty=PARTY_ACTORS.find(a=>a.id===inspectedActor);
  const f=frames[frame],resource=CLASS_RESOURCE_REFERENCE_V2[classIndex],accent=gameplayAccentV2(C,'combat');
  const scope={encounterId:'qa-fixture',actorId:'qa-player',serverCursorMs:frame*1000};
  const snapshot:StatusSnapshotV2={...scope,atMs:scope.serverCursorMs,alive:true,downed:false,shield:f.effects.some(e=>e.id==='barrier')?100:0,periodic:f.effects.filter(e=>e.id==='poison'||e.id==='bleed').map(e=>({kind:'dot' as const,tag:e.id,expiresAt:5000})),modifiers:f.effects.filter(e=>e.id==='hex'||e.id==='ward').map(e=>({kind:e.kind==='beneficial'?'buff' as const:'debuff' as const,tag:e.id==='ward'?'elemental_ward':e.id,expiresAt:5000}))};
  const firstBaseId=Object.keys(SERVER_BASE_VISUAL_IDS_V2[resource.id])[0];
  const identity=resolveServerVisualIdentityV2(resource.id,firstBaseId+':v2:0');
- const cueActors=useMemo(()=>[{id:'qa-player',classId:resource.id},{id:'qa-enemy'}],[resource.id]);
+ const cueActors=useMemo<readonly ReplayVisualActorV2[]>(()=>[{id:'qa-player',classId:resource.id,identity:{kind:'player',name:'You'}},{id:'qa-enemy',identity:{kind:'enemy',name:'Moss Rat'}}],[resource.id]);
  const cueEvents=useMemo<readonly VisualReplayEventV2[]>(()=>{
   const abilityId=firstBaseId+':v2:0',capstone=skillsV2PreviewFor(resource.id).specializations[0].capstone.toLowerCase().replace(/[^a-z0-9]+/g,'_');
   return [
@@ -96,9 +104,10 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
     <Text style={[typography.caption,{color:C.muted}]}>QA frames (not live combat)</Text><View style={s.wrap}>{frames.map((x,i)=>chip(x.label,frame===i,()=>setFrame(i)))}</View>
    </SectionV2>
    <SectionV2 title="Party effects review" domain="combat">
-    <Text style={[typography.caption,{color:C.muted}]}>Four-player fixture · choose a viewpoint, then advance a frame. No real party or combat session.</Text>
+    <Text style={[typography.caption,{color:C.muted}]}>Four-player fixture · choose a viewpoint, then advance a frame. No real party or combat session. Profile icons and relationships are illustrative.</Text>
     <View style={s.wrap}>{PARTY_ACTORS.slice(0,4).map(a=>chip(a.classId?names[a.classId]:a.id,partyFocus===a.id,()=>{setPartyFocus(a.id);setPartyFrame(0);}))}</View>
-    <CombatReplayCueLayerV2 encounterId="qa-party-fixture" revision="party-fixture-1" actors={PARTY_ACTORS} focusActorId={partyFocus} anchors={PARTY_ANCHORS} events={PARTY_EVENTS} serverCursorMs={partyFrame*1000} quality={cueQuality}/>
+    <CombatReplayCueLayerV2 encounterId="qa-party-fixture" revision="party-fixture-1" actors={PARTY_ACTORS} focusActorId={partyFocus} anchors={PARTY_ANCHORS} events={PARTY_EVENTS} serverCursorMs={partyFrame*1000} quality={cueQuality} onActorPress={setInspectedActor}/>
+    {inspectedParty?<View style={[s.actor,{borderLeftColor:accent}]}><Text style={[typography.bodyStrong,{color:C.text}]}>{inspectedParty.identity?.name??inspectedParty.id}</Text><Text style={[typography.caption,{color:C.muted}]}>{[inspectedParty.classId?names[inspectedParty.classId]:'Enemy',inspectedParty.identity?.kind==='echo'?'Echo':null,inspectedParty.identity?.friend?'Friend':null,inspectedParty.identity?.guildMember?'Guild member':null].filter(Boolean).join(' · ')}</Text><GameButton compact tone="secondary" title="Close details" onPress={()=>setInspectedActor(null)}/></View>:null}
     <View style={s.wrap}>{[0,1,2].map(n=>chip('Frame '+n,partyFrame===n,()=>setPartyFrame(n)))}</View>
    </SectionV2>
    <SectionV2 title="Status effects" domain="magic"><CombatEffectsSlotV2 effects={f.effects}/><Text style={[typography.caption,{color:C.muted}]}>Illustrative effect samples, not active encounter statuses.</Text><View style={s.wrap}>{(Object.keys(statusSamples) as StatusVisualIdV2[]).map(id=>chip(statusSamples[id],statusSample===id,()=>setStatusSample(id)))}</View><SkillEffectPreviewV2 classId={resource.id} name={statusSamples[statusSample]} status={statusSample}/></SectionV2>

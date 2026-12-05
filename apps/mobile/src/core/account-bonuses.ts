@@ -5,7 +5,7 @@ import {COLLECTIBLE_TARGET_LABELS} from '../content/collectibles';
 import {BUYABLE_PERMANENT_BOOSTS} from '../content/permanent-boosts';
 import {selectedFaithBlessing} from './faith';
 import {faithBlessingEffectLabel} from '../content/faith';
-import {dailySupplyBoostLabel,dailySupplyActiveLabels,dailySupplyQueued} from './daily-supplies';
+import {dailySupplyBoostLabel,dailySupplyActiveLabels} from './daily-supplies';
 import {eventCandyStatus} from './live-events';
 import {activeMealBonus} from './meal-buffs';
 import {frostfallRedeemFactor,winterHearthBonusesAt} from './winter-hearth-bonus-windows';
@@ -99,9 +99,9 @@ export function accountBonusOverview(state:GameState,nowMs=Date.now()):AccountBo
  }
  const active=dailySupplyActiveLabels(state);
  const temporary=active[0]?{label:dailySupplyBoostLabel(active[0].type),percent:active[0].bonus*100,remainingSeconds:active[0].remainingSeconds}:undefined;
- for(const entry of active)sources.push({id:'daily-supplies:'+entry.type,label:'Supply Journey · '+entry.label,detail:'+'+Math.round(entry.bonus*100)+'% · '+Math.ceil(entry.remainingSeconds/60)+' minutes of matching activity',scope:'temporary'});
+ for(const entry of active)sources.push({id:'daily-supplies:'+entry.type+':'+Math.round(entry.bonus*100),label:'Supply Journey · '+entry.label,detail:'+'+Math.round(entry.bonus*100)+'% · '+Math.ceil(entry.remainingSeconds/60)+' minutes of matching activity',scope:'temporary'});
 
- const temporaries:TemporaryBonusRow[]=active.map(entry=>({id:'supply:'+entry.type,label:entry.label,source:'Supply',clock:'activity',remainingSeconds:entry.remainingSeconds,queuedSeconds:(dailySupplyQueued(state)[entry.type]??[]).reduce((sum,row)=>sum+row.remainingSeconds,0),effects:[{label:entry.label,percent:entry.bonus*100}]}));
+ const temporaries:TemporaryBonusRow[]=active.map(entry=>({id:'supply:'+entry.type+':'+Math.round(entry.bonus*100),label:entry.label,source:'Supply',clock:'activity',remainingSeconds:entry.remainingSeconds,effects:[{label:entry.label,percent:entry.bonus*100}]}));
  for(const kind of ['skill','combat','pet'] as const){
   const status=eventCandyStatus(state,nowMs,kind);
   if(!status.active||!status.candy)continue;
@@ -121,8 +121,11 @@ export function accountBonusOverview(state:GameState,nowMs=Date.now()):AccountBo
   const effects=[{label:'Gathering Speed',percent:bonus.gatheringSpeedBps/100},{label:'Skill XP',percent:bonus.skillXpBps/100},{label:'Combat XP',percent:bonus.combatXpBps/100}].filter(e=>e.percent>0);
   if(window&&effects.length)temporaries.push({id:'guild:winter-hearth',label:'Winter Hearth',source:'Guild event',clock:'real',remainingSeconds:(Date.parse(window.endsAt)-nowMs)/1000,effects});
  }
- const factors=new Map<string,number>();
- for(const row of temporaries)for(const effect of row.effects)factors.set(effect.label,(factors.get(effect.label)??1)*(1+effect.percent/100));
- const combinedTemporary=Array.from(factors,([label,factor])=>({label,percent:Math.round((factor-1)*10000)/100}));
+ const additive=new Map<string,number>(),otherFactors=new Map<string,number>();
+ for(const row of temporaries)for(const effect of row.effects){
+  if(row.id.startsWith('supply:')||row.id.startsWith('candy:'))additive.set(effect.label,(additive.get(effect.label)??0)+effect.percent);
+  else otherFactors.set(effect.label,(otherFactors.get(effect.label)??1)*(1+effect.percent/100));
+ }
+ const combinedTemporary=[...new Set([...additive.keys(),...otherFactors.keys()])].map(label=>({label,percent:Math.round(((1+(additive.get(label)??0)/100)*(otherFactors.get(label)??1)-1)*10000)/100}));
  return {modifiers,sources,temporaries,combinedTemporary,...(temporary?{temporary}:{})};
 }

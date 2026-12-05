@@ -6,6 +6,7 @@ import {unlockCombatCompanion,equipCombatCompanion} from '../../../apps/mobile/s
 import {deriveOnlineCoopLoadout} from '../coop-loadout';
 import {resolveAndFreezeLoadout} from '../../src/server/coop/loadout-snapshots';
 import {combatantFromVerifiedSnapshot} from '../../src/server/combat/snapshot-adapter';
+import {characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import type {GameState} from '../../../apps/mobile/src/core/types';
 async function main(){
  let state=createCharacter(newGame(0),'IRONWARDEN','Companion Hero');state=unlockCombatCompanion(state,'UNIT_001',0);state.character!.gold=100000;state.account.companionEssence=10000;
@@ -120,7 +121,7 @@ async function main(){
  assert.equal((await cutoverRequest({type:'companion_equip',args:{id:'UNIT_003'}},'scout-unrelated-equip')).status,200);
  // A committed Ironwood receipt opens the existing quest claim, not a second payout.
  const story=createCharacter(newGame(serverNow),'IRONWARDEN','Ironwood Story');
- story.character!.level=20;
+ story.character!.xp=characterTotalXpAtLevel(20);story.character!.level=20;
  story.quests=story.quests.map(q=>['QST_001','QST_002'].includes(q.questId)?{...q,status:'claimed' as const}:q.questId==='QST_003'?{...q,status:'active' as const,progress:0}:q);
  const evidence={accountId:'alice',characterId:story.character!.id,settled:true};
  const beforeStory=JSON.stringify(story);

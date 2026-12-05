@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react';
-import {Pressable,StyleSheet,Text,View} from 'react-native';
+import {Platform,Pressable,StyleSheet,Text,View} from 'react-native';
 import {openAppReview} from '../app-review';
 import {accountText} from '../i18n/account';
 import type {Language} from '../i18n/languages';
@@ -11,10 +11,10 @@ export function RateAppCard({language}:{language:Language}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),[error,setError]=useState(false);
  const a=(text:string)=>accountText(language,text);
  return <View style={s.root}>
-  <Pressable accessibilityRole="link" accessibilityLabel={a('Rate VELDRYN')} accessibilityHint={a('Leave a review on Google Play')} onPress={()=>{setError(false);void openAppReview().catch(()=>setError(true));}} style={({pressed})=>[s.card,pressed&&s.pressed]}>
+  <Pressable accessibilityRole="link" accessibilityLabel={a('Rate VELDRYN')} accessibilityHint={a(Platform.OS==='ios'?'Leave a review on the App Store':'Leave a review on Google Play')} onPress={()=>{setError(false);void openAppReview().catch(()=>setError(true));}} style={({pressed})=>[s.card,pressed&&s.pressed]}>
    <Text style={s.title}>{a('Rate VELDRYN')}</Text><Text accessible={false} style={s.stars}>☆ ☆ ☆ ☆ ☆</Text><UiIcon name="next" size={18}/>
   </Pressable>
-  {error?<Text accessibilityRole="alert" style={s.error}>{a('Could not open Google Play. Please try again.')}</Text>:null}
+  {error?<Text accessibilityRole="alert" style={s.error}>{a(Platform.OS==='ios'?'Could not open the App Store. Please try again.':'Could not open Google Play. Please try again.')}</Text>:null}
  </View>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({

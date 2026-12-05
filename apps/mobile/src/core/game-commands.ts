@@ -148,7 +148,7 @@ export function validateSettingsPatch(value:unknown):SettingsPatch{
   const v=row[key];let valid=false;
   switch(key){
    case 'language':valid=SUPPORTED_LANGUAGES.some(id=>id===v);break;
-   case 'uiTheme':valid=['obsidian','ember','ivory'].some(id=>id===v);break;
+   case 'uiTheme':valid=['obsidian','onyx','ember','ivory'].some(id=>id===v);break;
    case 'numberMode':valid=v==='abbreviated'||v==='exact';break;
    case 'reduceMotion':case 'stopCombatWhenOutOfFood':case 'autoTravelQueuedActivities':case 'autoJoinWorldChat':valid=typeof v==='boolean';break;
    case 'textScale':valid=[1,1.15,1.3,1.5].some(n=>n===v);break;
@@ -175,7 +175,7 @@ export function validateGameSettings(value:unknown):GameState['settings']{
  const {retiredChatSetting:_retiredChatSetting,...settingsRow}=row;
  const keys=Object.keys(game.newGame(0).settings);if(Object.keys(settingsRow).some(key=>!keys.includes(key)))throw new Error('invalid_settings');
  const defaults=game.newGame(0).settings,result={...defaults,...settingsRow} as GameState['settings'];
- oneOf(result.language,SUPPORTED_LANGUAGES);oneOf(result.numberMode,['abbreviated','exact']);oneOf(result.uiTheme??'obsidian',['obsidian','ember','ivory']);
+ oneOf(result.language,SUPPORTED_LANGUAGES);oneOf(result.numberMode,['abbreviated','exact']);oneOf(result.uiTheme??'obsidian',['obsidian','onyx','ember','ivory']);
  if(![1,1.15,1.3,1.5].includes(result.textScale)||!Number.isFinite(result.autoEatThresholdPct)||result.autoEatThresholdPct<0||result.autoEatThresholdPct>100)throw new Error('invalid_settings');
  for(const key of ['reduceMotion','stopCombatWhenOutOfFood','autoTravelQueuedActivities','autoJoinWorldChat'] as const)if(typeof result[key]!=='boolean')throw new Error('invalid_settings');
  if(![1,2,3,4].includes(result.defaultWorldChat??0)||![1,2,3].includes(result.chatDockLines??0)||!Array.isArray(result.quickNavDestinations)||result.quickNavDestinations.length>8||result.quickNavDestinations.some(id=>!QUICK_NAV_DESTINATIONS.some(destination=>destination===id)&&!['Home','Character','Skills','World','Inventory','More','Account','Empty','ResourceCodex','Activity','Forge','Pets','Collections','Events'].includes(id)))throw new Error('invalid_settings');
@@ -201,7 +201,7 @@ export function settingsForOnlineCommand(value:GameState['settings']):GameState[
  const projected=Object.fromEntries(Object.entries(defaults).map(([key,fallback])=>[key,source[key]??fallback])) as GameState['settings'];
  if(!SUPPORTED_LANGUAGES.some(language=>language===projected.language))projected.language=defaults.language;
  if(!(['abbreviated','exact'] as const).includes(projected.numberMode))projected.numberMode=defaults.numberMode;
- if(!(['obsidian','ember','ivory'] as const).includes(projected.uiTheme??'obsidian'))projected.uiTheme=defaults.uiTheme;
+ if(!(['obsidian','onyx','ember','ivory'] as const).includes(projected.uiTheme??'obsidian'))projected.uiTheme=defaults.uiTheme;
  if(![1,1.15,1.3,1.5].includes(projected.textScale))projected.textScale=defaults.textScale;
  if(!Number.isFinite(projected.autoEatThresholdPct)||projected.autoEatThresholdPct<0||projected.autoEatThresholdPct>100)projected.autoEatThresholdPct=defaults.autoEatThresholdPct;
  for(const key of ['reduceMotion','stopCombatWhenOutOfFood','autoTravelQueuedActivities','autoJoinWorldChat'] as const)if(typeof projected[key]!=='boolean')projected[key]=defaults[key]??false;

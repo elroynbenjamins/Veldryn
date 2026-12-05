@@ -22,7 +22,7 @@ const classStageArt=require('../../assets/card-backgrounds/kingdom_approach_wide
 
 type Step='welcome'|'class'|'identity'|'review';
 const CREATION_STEPS:readonly Exclude<Step,'welcome'>[]=['class','identity','review'];
-const THEME_IDS=['obsidian','ember','ivory'] as const;
+const THEME_IDS=['obsidian','onyx','ember','ivory'] as const;
 // Creation APIs still expect a body value on existing saves and live services.
 // Appearance is not a selectable character-creation feature.
 const LEGACY_BODY:BodyPresentation='male';

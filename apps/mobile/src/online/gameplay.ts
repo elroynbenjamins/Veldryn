@@ -1,3 +1,4 @@
+import {COMPACT_WIRE_MODE_V1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_TOKEN_HEADER_V1,decodeWireSnapshotV1,type WireBaselineV1} from '../core/compact-gameplay-wire-v1';
 import {ULTRA_LUXE_FULL_SET_COMMAND} from '../core/ultra-luxe-full-set-command';
 import {versionedFetch as fetch} from './versioned-fetch';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -12,18 +13,38 @@ const url=process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key=process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 export function createOnlineGameRepository(accountId:string){
  const pendingKey=`veldryn.online.pending.${accountId}`;
- async function request(body?:PendingGameCommand):Promise<OnlineSnapshot>{
+ const compactEnabled=process.env.EXPO_PUBLIC_GAMEPLAY_COMPACT_WIRE_V1==='true';
+ let wireBaseline:WireBaselineV1|null=null,wireGeneration=0;
+ async function request(body?:PendingGameCommand,allowCompact=true):Promise<OnlineSnapshot>{
   if(!supabase||!url||!key)throw new Error('Online services are not configured.');
   const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;
-  if(!session||session.user.id!==accountId)throw new Error('Please sign in again.');
+  if(!session||session.user.id!==accountId){wireBaseline=null;wireGeneration++;throw new Error('Please sign in again.');}
+  const generation=++wireGeneration,negotiated=compactEnabled&&allowCompact&&body?.command?.type!==ULTRA_LUXE_FULL_SET_COMMAND;
+  const base=negotiated?wireBaseline:null;
+  // Any failed/ambiguous command must recover via its original full receipt.
+  if(body)wireBaseline=null;
+  const compactHeaders:Record<string,string>=negotiated?{[COMPACT_WIRE_HEADER_V1]:COMPACT_WIRE_MODE_V1,...(base?{[COMPACT_WIRE_TOKEN_HEADER_V1]:base.token}:{})}:{};
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
-  try{const response=await fetch(`${url}/functions/v1/gameplay`,{method:body?'POST':'GET',signal:controller.signal,headers:{Authorization:`Bearer ${session.access_token}`,apikey:key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  try{const response=await fetch(`${url}/functions/v1/gameplay`,{method:body?'POST':'GET',signal:controller.signal,headers:{Authorization:`Bearer ${session.access_token}`,apikey:key,'Content-Type':'application/json',...compactHeaders},body:body?JSON.stringify(body):undefined});
    const payload=await response.json();if(!response.ok)throw new OnlineCommandError(payload.error??payload.message??'Online service unavailable.',response.status>=400&&response.status<500&&![408,426,429].includes(response.status));if(body?.command?.type===ULTRA_LUXE_FULL_SET_COMMAND){
     if(!payload?.gameplay||payload.gameplay.accountId!==accountId||payload.nameSelection?.accountId!==accountId||typeof payload.replayed!=='boolean')throw new Error('Full set readback unavailable. Retry the pending action.');
     return {...payload.gameplay,ultraLuxeNameSelection:payload.nameSelection,ultraLuxeFullSetReplayed:payload.replayed} as OnlineSnapshot;
    }
-   return payload as OnlineSnapshot;
-  }finally{clearTimeout(timeout);}
+   if(!negotiated){
+    if(compactEnabled){if(payload?.snapshotDeltaV1!==undefined)throw Error('unexpected_compact_snapshot');return decodeWireSnapshotV1(payload,accountId,null,!!body).snapshot as unknown as OnlineSnapshot;}
+    return payload as OnlineSnapshot;
+   }
+   try{
+    const decoded=decodeWireSnapshotV1(payload,accountId,base,!!body);
+    if(generation===wireGeneration)wireBaseline=decoded.baseline;
+    return decoded.snapshot as unknown as OnlineSnapshot;
+   }catch(error){
+    if(generation===wireGeneration)wireBaseline=null;
+    // One ordinary GET may recover a lost baseline. Never automatically resend a POST.
+    if(!body){clearTimeout(timeout);return request(undefined,false);}
+    throw error;
+   }
+  }catch(error){if(generation===wireGeneration)wireBaseline=null;throw error;}finally{clearTimeout(timeout);}
  }
  const durablePending=new SessionPendingStore<PendingGameCommand>({
   read:async()=>{const raw=await AsyncStorage.getItem(pendingKey),value=parseStoredJsonObject<PendingGameCommand>(raw);if(raw&&!value)await AsyncStorage.removeItem(pendingKey);return value;},

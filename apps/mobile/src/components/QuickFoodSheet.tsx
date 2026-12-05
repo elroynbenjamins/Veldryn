@@ -119,8 +119,8 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
   <ScrollView style={s.foodScroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.foodList}>
    {section==='food'?<>
     <View style={s.autoCard}>
-     <View style={s.cardHeading}><Text style={s.queueTitle}>{accountText(language,'AUTO-EAT')}</Text><Pressable accessibilityRole="button" accessibilityLabel={gt('Food auto-heals during ordinary hunts. Selected healing potions trigger at this threshold during boss fights instead.')} accessibilityState={{expanded:showAutoHelp}} onPress={()=>setShowAutoHelp(value=>!value)} style={s.infoAction}><Text style={s.infoText}>?</Text></Pressable></View>
-     {showAutoHelp?<Text style={s.queueHint}>{gt('Food auto-heals during ordinary hunts. Selected healing potions trigger at this threshold during boss fights instead.')}</Text>:null}
+     <View style={s.cardHeading}><Text style={s.queueTitle}>{accountText(language,'AUTO-EAT')}</Text><Pressable accessibilityRole="button" accessibilityLabel={gt('Food auto-heals at this threshold during ordinary hunts. Bosses and dungeons never use food.')} accessibilityState={{expanded:showAutoHelp}} onPress={()=>setShowAutoHelp(value=>!value)} style={s.infoAction}><Text style={s.infoText}>?</Text></Pressable></View>
+     {showAutoHelp?<Text style={s.queueHint}>{gt('Food auto-heals at this threshold during ordinary hunts. Bosses and dungeons never use food.')}</Text>:null}
      <View style={s.thresholds}>{([20,40,60,80] as const).map(threshold=><Pressable key={threshold} accessibilityRole="radio" accessibilityState={{selected:state.settings.autoEatThresholdPct===threshold,disabled:busy}} disabled={busy} onPress={()=>updateSettings({autoEatThresholdPct:threshold})} style={({pressed})=>[s.threshold,state.settings.autoEatThresholdPct===threshold&&s.thresholdSelected,pressed&&s.pressed]}><Text style={[s.thresholdText,state.settings.autoEatThresholdPct===threshold&&s.thresholdTextSelected]}>{threshold}%</Text></Pressable>)}</View>
      <Pressable accessibilityRole="switch" accessibilityState={{checked:state.settings.stopCombatWhenOutOfFood,disabled:busy}} disabled={busy} onPress={()=>updateSettings({stopCombatWhenOutOfFood:!state.settings.stopCombatWhenOutOfFood})} style={({pressed})=>[s.safetyRow,pressed&&s.pressed]}>
       <Text style={s.safetyTitle}>{gt('Stop combat when out of food')}</Text><View style={[s.switchTrack,state.settings.stopCombatWhenOutOfFood&&s.switchTrackOn]}><View style={[s.switchThumb,state.settings.stopCombatWhenOutOfFood&&s.switchThumbOn]}/></View>
@@ -178,19 +178,19 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
     </View>
    </>:<>
     <View style={s.queueCard}>
-     <Text style={s.queueTitle}>{gt('BOSS HEALING POTIONS')}</Text>
-     <Text style={s.queueHint}>{gt('Food is disabled in bosses and dungeons. Boss fights use your selected Alchemy healing potion (up to 5 per fight); dungeon runs have their own limited potion charges.')}</Text>
+     <Text style={s.queueTitle}>{gt('DUNGEON HEALING POTIONS')}</Text>
+     <Text style={s.queueHint}>{gt('Boss fights allow no food or healing potions. Dungeon runs use your selected Alchemy healing potion with their own limited charges.')}</Text>
      {selectedPotion&&!healingPotions.some(stack=>stack.itemId===selectedPotion.id)?<View style={[s.rotationRow,s.primaryRow]}>
       <ItemArtwork itemId={selectedPotion.id} size={34}/>
       <View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('SELECTED')}</Text><Text style={s.foodName} numberOfLines={1}>{selectedPotion.name}</Text><Text style={s.foodHeal}>×0 {gt('carried')}</Text></View>
-      <Pressable accessibilityRole="button" accessibilityLabel={gt('Clear boss potion choice')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:'none'}})} style={[s.iconAction,busy&&s.iconDisabled]}><Text style={[s.iconActionText,{color:C.bad}]}>×</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon potion choice')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:'none'}})} style={[s.iconAction,busy&&s.iconDisabled]}><Text style={[s.iconActionText,{color:C.bad}]}>×</Text></Pressable>
      </View>:null}
      {healingPotions.map(stack=>{
       const potion=potionDef(stack.itemId)!,selected=potion.id===selectedPotionId;
       return <View key={potion.id} style={[s.rotationRow,selected&&s.primaryRow]}>
        <ItemArtwork itemId={potion.id} size={34}/>
        <View style={s.foodCopy}>{selected?<Text style={s.queueEyebrow}>{gt('SELECTED')}</Text>:null}<Text style={s.foodName} numberOfLines={1}>{potion.name}</Text><Text style={s.foodHeal}>×{stack.quantity} · {potion.effect.kind==='healing'?Math.round(potion.effect.maxHpFraction*100):0}% {gt('max HP per charge')}</Text></View>
-       {selected?<Pressable accessibilityRole="button" accessibilityLabel={gt('Clear boss potion choice')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:'none'}})} style={[s.iconAction,busy&&s.iconDisabled]}><Text style={[s.iconActionText,{color:C.bad}]}>×</Text></Pressable>:<GameButton compact title={gt('Select for bosses')} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:potion.id}})} style={s.potionSelect}/>}
+       {selected?<Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon potion choice')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:'none'}})} style={[s.iconAction,busy&&s.iconDisabled]}><Text style={[s.iconActionText,{color:C.bad}]}>×</Text></Pressable>:<GameButton compact title={gt('Select for dungeons')} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:potion.id}})} style={s.potionSelect}/>}
       </View>;
      })}
      {!healingPotions.length?<Text style={s.empty}>{gt('No healing potions carried. Brew them in Alchemy or withdraw from Bank.')}</Text>:null}

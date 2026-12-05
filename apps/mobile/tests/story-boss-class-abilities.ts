@@ -20,7 +20,7 @@ for(const cls of CLASSES){
  const repeated=previewFallenKnightBattle(state,now,'story');
  assert.equal(JSON.stringify(replay),JSON.stringify(repeated),'Boss combat must be deterministic for '+cls.id);
  assert.ok(replay.events.length>3,'Story boss must resolve real hits '+cls.id);
- assert.ok(replay.potionConsumed<=5&&replay.foodConsumed===0,'Named class skill cannot consume food or extra potions: '+cls.id);
+ assert.ok(replay.potionConsumed===0&&replay.foodConsumed===0,'Boss fights never consume food or healing potions: '+cls.id);
  assert.ok(replay.durationMs<=100_000&&replay.finalBossHp>=0&&replay.finalBossHp<=replay.bossMaxHp,'Keep original boss phase and time bounds: '+cls.id);
  assert.ok(replay.finalPlayerHp>=0&&replay.finalPlayerHp<=replay.playerMaxHp,'Class skill cannot over-heal: '+cls.id);
  const ability=HUNT_CLASS_TECHNIQUES[cls.id];
@@ -35,8 +35,7 @@ for(const cls of CLASSES){
  }else if(defensive.has(cls.id)){
   assert.ok(skills.every(e=>e.type==='class_skill'&&(e.skillKind==='heal'||e.skillKind==='shield')),'Support and tank skills must be resolved, not cosmetic attack banners: '+cls.id);
  }
- const potions=replay.events.filter(e=>e.type==='heal');
- assert.equal(potions.length,replay.potionConsumed,'Class healing must never be counted as a potion: '+cls.id);
+ assert.equal(replay.events.filter(e=>e.type==='heal').length,0,'Boss fights never drink healing potions, even with stock equipped: '+cls.id);
  assert.ok(replay.events.every(e=>Number.isFinite(e.playerHp)&&Number.isFinite(e.bossHp)&&e.playerHp>=0&&e.bossHp>=0),'All class snapshots must have finite HP: '+cls.id);
  labels.push(cls.id+':'+skills.length);
 }

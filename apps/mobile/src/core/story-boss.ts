@@ -43,8 +43,10 @@ export interface FallenKnightPlayerSnapshot{
   damageMultiplier:number;
   actionSpeedMultiplier:number;
   incomingDamageMultiplier:number;
-  potionHeal:number;
-  potionQuantity:number;
+  /** Legacy compatibility; boss encounters never drink healing potions. */
+  potionHeal?:number;
+  /** Legacy compatibility; boss encounters never drink healing potions. */
+  potionQuantity?:number;
   autoEatThresholdPct:number;
 }
 
@@ -60,6 +62,7 @@ export interface FallenKnightBattleResult{
   finalPlayerHp:number;
   /** Compatibility field; food is never consumed by a boss encounter. */
   foodConsumed:number;
+  /** Compatibility field; healing potions are never consumed by a boss encounter. */
   potionConsumed:number;
   phasesReached:(1|2|3)[];
   events:StoryBossEvent[];
@@ -79,8 +82,8 @@ export interface FallenKnightBattleResult{
 
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 const FALLEN_KNIGHT_MAX_DURATION_MS=100_000;
-/** Boss fights use limited Alchemy healing potions, never ordinary food. */
-export const FALLEN_KNIGHT_MAX_POTION_UNITS=5;
+/** Boss fights allow no healing potions; a buff tonic is the only boss consumable. */
+export const FALLEN_KNIGHT_MAX_POTION_UNITS=0;
 /** Legacy compatibility: no food charges are permitted in boss encounters. */
 export const FALLEN_KNIGHT_MAX_FOOD_UNITS=0;
 
@@ -93,7 +96,7 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
   if(!monster)throw new Error('fallen_knight_missing');
   const bossSecondary=regionalEnemySecondaryStats(monster);
   const bossMaxHp=monster.hp,playerMaxHp=Math.max(1,Math.round(player.maxHp));
-  let bossHp=bossMaxHp,playerHp=clamp(Math.round(player.currentHp||playerMaxHp),1,playerMaxHp),potionLeft=clamp(Math.floor(player.potionQuantity),0,FALLEN_KNIGHT_MAX_POTION_UNITS),potionConsumed=0;
+  let bossHp=bossMaxHp,playerHp=clamp(Math.round(player.currentHp||playerMaxHp),1,playerMaxHp);
   let phase=1,phaseWardUntilMs=0,rngIndex=0,bossAttackCount=0;
   // Boss techniques use the same authored identities as ordinary hunts and
   // dungeons, but cooldowns are anchored to this encounter's own clock.
@@ -111,19 +114,6 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
   let nextPlayerAt=650,nextBossAt=1800;
   const push=(event:Omit<StoryBossEvent,'playerHp'|'bossHp'|'phase'>)=>events.push({...event,playerHp:Math.max(0,Math.round(playerHp)),bossHp:Math.max(0,Math.round(bossHp)),phase:phase as 1|2|3});
   push({atMs:0,type:'battle_start',label:'The Fallen Knight raises the oathglass blade.'});
-
-  const maybePotion=(atMs:number)=>{
-    const threshold=clamp(player.autoEatThresholdPct,10,90)/100;
-    if(player.potionHeal<=0)return;
-    // No more than one potion after a boss hit, with a strict fight-wide cap.
-    if(playerHp>0&&playerHp/playerMaxHp<=threshold&&potionLeft>0){
-      const healed=Math.min(playerMaxHp-playerHp,Math.max(1,Math.round(player.potionHeal)));
-      if(healed>0){
-        playerHp+=healed;potionLeft--;potionConsumed++;
-        push({atMs:atMs+40,type:'heal',label:'Healing potion',amount:healed});
-      }
-    }
-  };
 
   const enterPhase=(atMs:number,next:2|3)=>{
     phase=next;phasesReached.push(next);
@@ -241,7 +231,6 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
         push({atMs:now+1,type:'class_skill',label:classAbility!.name,
           abilityId:classAbility!.id,skillKind:'shield',amount:prevented});
       }
-      maybePotion(now);
     }
     nextBossAt+=attackInterval;
   }
@@ -260,7 +249,7 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
   return {
     bossId:'FALLEN_KNIGHT',bossName:'Fallen Knight',mode,won,
     durationMs:Math.min(FALLEN_KNIGHT_MAX_DURATION_MS,now+450),
-    bossMaxHp,playerMaxHp,finalBossHp:Math.max(0,Math.round(bossHp)),finalPlayerHp:Math.max(0,Math.round(playerHp)),foodConsumed:0,potionConsumed,
+    bossMaxHp,playerMaxHp,finalBossHp:Math.max(0,Math.round(bossHp)),finalPlayerHp:Math.max(0,Math.round(playerHp)),foodConsumed:0,potionConsumed:0,
     phasesReached,events,
     player:{hitChance:playerHitChance,critChance:clamp(player.critChance,0,.75),attackIntervalMs:playerAttackIntervalMs},
     boss:{accuracy:bossSecondary.accuracy,evasion:bossSecondary.evasion,critChance:bossSecondary.critChance,critMultiplier:bossSecondary.critMultiplier,haste:bossSecondary.haste},

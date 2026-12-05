@@ -1,6 +1,6 @@
 import {assert} from './test-assert';
 import {CLASSES} from '../src/content/classes';
-import {effectiveStats,fallenKnightGearReadiness,previewFallenKnightBattle} from '../src/core/game';
+import {challengeFallenKnight,effectiveStats,fallenKnightGearReadiness,previewFallenKnightBattle} from '../src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import {FALLEN_KNIGHT_MAX_POTION_UNITS} from '../src/core/story-boss';
 import {characterTotalXpAtLevel} from '../src/core/progression';
@@ -45,13 +45,17 @@ for(const cls of CLASSES){
  const rematch=previewFallenKnightBattle(fullT2,nowMs,'rematch');
  for(const b of [t2,t1,rematch]){
   assert.equal(b.foodConsumed,0,label+' boss never consumes food');
-  assert.ok(b.potionConsumed<=FALLEN_KNIGHT_MAX_POTION_UNITS,label+' capped boss potions');
-  assert.ok(b.potionConsumed<=b.events.filter(e=>e.type==='boss_hit').length,label+' at most one potion per boss hit');
+  assert.equal(FALLEN_KNIGHT_MAX_POTION_UNITS,0,'boss healing potion allowance is zero');
+  assert.equal(b.potionConsumed,0,label+' boss never drinks healing potions');
+  assert.ok(b.events.every(e=>e.type!=='heal'),label+' boss timeline has no potion heals');
   assert.ok(b.durationMs<=100_000,label+' boss duration is bounded');
   assert.ok(b.bossMaxHp>0&&b.playerMaxHp>0);
  }
  const potionless=at25({...fullT2,inventory:{...fullT2.inventory,stacks:[{itemId:road.foodId,quantity:500}]}});
- assert.equal(previewFallenKnightBattle(potionless,nowMs,'story').potionConsumed,0,label+' food does not substitute for boss potions');
+ assert.equal(JSON.stringify(previewFallenKnightBattle(potionless,nowMs,'story')),JSON.stringify(t2),label+' carrying healing potions does not change the boss outcome');
+ const attempt=challengeFallenKnight(fullT2,nowMs);
+ assert.deepEqual(attempt.state.inventory.stacks.filter(s=>s.itemId==='RIVERHEART_DRAUGHT'),[{itemId:'RIVERHEART_DRAUGHT',quantity:12}],label+' boss attempt leaves healing potion stock untouched');
+ assert.ok(!/potion/i.test(attempt.message),label+' boss result never mentions potions');
  assert.ok(t2.player.attackIntervalMs<=t1.player.attackIntervalMs,label+' T2 attack interval is no slower');
  // Vary deterministic encounter seeds so one favorable animation/RNG
  // sequence does not conceal an impossible checkpoint for a particular class.
@@ -62,5 +66,5 @@ for(const cls of CLASSES){
  assert.ok(t1WinsOf12<=2,label+' basic T1 must not trivialize first boss');
  report[label]={fullT2Won:t2.won,fullT1Won:t1.won,fullT2Potions:t2.potionConsumed,fullT1Potions:t1.potionConsumed,fullT2BossHp:t2.finalBossHp,fullT1BossHp:t1.finalBossHp,t2WinsOf12,t1WinsOf12};
 }
-console.log('PASS Fallen Knight T2 readiness, nine classes, no boss food and bounded potion healing');
+console.log('PASS Fallen Knight T2 readiness, nine classes, no boss food and no boss healing potions');
 console.log(JSON.stringify(report));

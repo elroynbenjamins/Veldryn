@@ -43,6 +43,8 @@ for(const id of Object.keys(HUNT_CLASS_TECHNIQUES) as ClassId[]){
  const last=cues[cues.length-1];
  assert.equal(last.playerHp,settled.finalPlayerHp,'Playback player HP must match actual settlement: '+id);
  assert.equal(last.bossHp,settled.finalBossHp,'Playback enemy HP must match actual settlement: '+id);
+ assert.equal(settled.potionConsumed,0,'Legacy potion snapshot fields never heal in a boss fight: '+id);
+ assert.ok(settled.events.every(e=>e.type!=='heal'),'Boss settlement has no potion heal events: '+id);
  assert.ok(cues.every(e=>e.playerHp>=0&&e.playerHp<=settled.playerMaxHp&&e.bossHp>=0&&e.bossHp<=settled.bossMaxHp),'No HP over/underflow: '+id);
  assert.ok(cues.every((e,i)=>i===0||e.atMs>=cues[i-1].atMs),'Combat cues remain chronological: '+id);
  assert.equal(JSON.stringify(settled.events),original,'Presentation must not alter settlement for '+id);

@@ -42,9 +42,9 @@ const closed={...state,account:{...state.account,liveEvent:{...runtime,enabled:f
 ok(eventShopOffers(closed,sale).length===0,'Disabled event cannot expose the sale');
 
 const charged={...state,account:{...state.account,eventCandyChargesById:{[id+':candy:skill']:130,[id+':candy:combat']:130,[id+':candy:pet']:6,[id+':candy:companion']:2}}};
-ok(eventCandies(liveEventDef(id)!,sale-1).find(x=>x.kind==='skill')?.maxSeconds===36000,'Old cap before Christmas');
+ok(eventCandies(liveEventDef(id)!,sale-1).find(x=>x.kind==='skill')?.maxSeconds===240*3600,'240h cap before Christmas');
 ok(eventCandies(liveEventDef(id)!,sale).find(x=>x.kind==='pet')?.maxSeconds===36000,'Pet duration cap unchanged');
-rejects(()=>consumeEventCandy(charged,sale-1,'skill',undefined,2),'No bulk use before sale');
+ok(eventCandyStatus(consumeEventCandy(charged,sale-1,'skill',undefined,2),sale-1,'skill').remainingSeconds===4*3600,'Bulk use before sale');
 const early=consumeEventCandy(charged,sale-1,'skill');
 ok(eventCandyWindow(early,'skill')!.endsAtMs===sale-1+7200000,'Existing pre-sale activation retains original duration');
 ok(frostfallCandyActivationMaximum(charged,'skill',sale)===120,'120 charges fit the 240-hour cap');

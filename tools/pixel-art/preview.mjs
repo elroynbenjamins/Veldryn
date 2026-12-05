@@ -34,7 +34,7 @@ if(which==='all'||which==='herbalism'){
 if(which==='all'||which==='workshop'){
   const X=await import('./workshop.mjs'),layout=X.workshopLayout();
   const tinted=(sprite,hex)=>{const c=new PixelCanvas(sprite.width,sprite.height),[r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));for(let y=0;y<sprite.height;y++)for(let x=0;x<sprite.width;x++){const a=sprite.alpha(x,y);if(a)c.set(x,y,[r,g,b,a]);}return c;};
-  const stations={smithing:[X.anvil(),X.workBar(),['#ffb04a','#9fd6ff']],tailoring:[X.sewingTable(),X.workCloth(),['#b5485a','#5fb04a']],alchemy:[X.cauldron(),X.workBrew(),['#49c2b1','#c9423a']]};
+  const stations={smithing:[X.anvil(),X.workBar(),['#ffb04a','#9fd6ff']],tailoring:[X.sewingTable(),X.workCloth(),['#b5485a','#5fb04a']],alchemy:[X.cauldron(),X.workBrew(),['#49c2b1','#c9423a']],cooking:[X.stove(),X.workFood(),['#e0a070','#c2553a']],enchanting:[X.plinth(),X.workCrystal(),['#8fd6ff','#f0cc5a']]};
   for(const [kind,[station,work,tones]] of Object.entries(stations))tones.forEach((tone,index)=>{
     const spot=layout[kind],clip=layout.clips[kind],sprite=clip.frames[index?clip.impactFrame:0],front=kind==='alchemy';
     const parts=[[station,spot.station.left,spot.station.top],[tinted(work,tone),spot.work.left,spot.work.top]];
@@ -62,7 +62,7 @@ if(which==='catch'){
 if(which==='sheets'){
   const {sheet}=await import('./canvas.mjs');
   const mine=G.miningFrames(),chop=G.choppingFrames(),fishing=G.fishingFrames(),X=await import('./workshop.mjs');
-  for(const frames of [X.smithingFrames().frames,X.tailoringFrames().frames,X.alchemyFrames().frames,G.harvestFrames().frames,mine.frames,chop.frames,fishing.cast.frames,fishing.wait.frames,fishing.pull.frames]){
+  for(const frames of [X.cookingFrames().frames,X.enchantingFrames().frames,X.smithingFrames().frames,X.tailoringFrames().frames,X.alchemyFrames().frames,G.harvestFrames().frames,mine.frames,chop.frames,fishing.cast.frames,fishing.wait.frames,fishing.pull.frames]){
     const strip=sheet(frames),c=new PixelCanvas(S.SCENE.width*2+4,strip.height);
     c.rect(0,0,c.width,c.height,'#5a6472');c.blit(strip,0,0);rows.push(c);
   }

@@ -4,7 +4,7 @@
  * this registry intentionally never treats those as XP-driven profession skills.
  * Additional trainable professions can appear under 'other' without a hub redesign.
  */
-export type SkillNavigatorCategory='combat'|'gathering'|'crafting'|'other'|'companions';
+export type SkillNavigatorCategory='combat'|'gathering'|'crafting'|'other';
 export type SkillNavigatorRoute='combat'|'discipline'|'skill'|'overview'|'companion-mastery'|'sanctuary';
 
 export interface SkillNavigatorEntry{
@@ -17,7 +17,7 @@ export interface SkillNavigatorEntry{
  xp?:number;
 }
 
-export const SKILL_NAVIGATOR_CATEGORIES:readonly SkillNavigatorCategory[]=['combat','gathering','crafting','other','companions'];
+export const SKILL_NAVIGATOR_CATEGORIES:readonly SkillNavigatorCategory[]=['combat','gathering','crafting','other'];
 
 const GATHERING_SKILLS=new Set(['mining','woodcutting','fishing','herbalism']);
 const CRAFTING_SKILLS=new Set(['smithing','cooking','alchemy','tailoring','enchanting','forge']);

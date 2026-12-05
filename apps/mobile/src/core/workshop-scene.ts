@@ -3,10 +3,12 @@
  * the bench takes. Presentation only: derived from the batch's own recipe, never from
  * anything the scene animates, and it grants or predicts nothing.
  */
-export type WorkshopStation='smithing'|'tailoring'|'alchemy';
+export type WorkshopStation='smithing'|'tailoring'|'alchemy'|'cooking'|'enchanting';
+const STATIONS:readonly string[]=['smithing','tailoring','alchemy','cooking','enchanting'];
+export function isWorkshopStation(skill:string|undefined):skill is WorkshopStation{return !!skill&&STATIONS.includes(skill);}
 export interface WorkshopSceneModel{
   station:WorkshopStation;
-  /** Colour of the metal on the anvil, the cloth on the table or the brew in the cauldron. */
+  /** Colour of the metal on the anvil, the cloth on the table, the brew, the food in the pan or the crystal. */
   tint:string;
   /** Identifies the batch so the scene restarts when the recipe changes. */
   recipeId:string;
@@ -16,13 +18,15 @@ type Stack={itemId:string};
 type Batch={recipeId:string;skillId?:string;inputsPerBatch?:readonly Stack[];outputPerBatch?:Stack|readonly Stack[]};
 type CraftingActivity={kind:string;brew?:Batch;processing?:Batch};
 
-export const WORKSHOP_DEFAULT_TINT:Readonly<Record<WorkshopStation,string>>={smithing:'#c8ccd4',tailoring:'#c9b79a',alchemy:'#6fd08a'};
+export const WORKSHOP_DEFAULT_TINT:Readonly<Record<WorkshopStation,string>>={smithing:'#c8ccd4',tailoring:'#c9b79a',alchemy:'#6fd08a',cooking:'#e0a070',enchanting:'#8fd6ff'};
 
 /** Material keywords in priority order: the first one found in a recipe names its colour. */
 const TINTS:Readonly<Record<WorkshopStation,readonly (readonly [string,string])[]>>={
   smithing:[
     ['COPPER','#d98a4e'],['ASTER_IRON','#aab4c4'],['OATHSTONE','#8f7fd0'],['SUNSTONE','#f2b53c'],['FROSTIRON','#9fd6ff'],
     ['BLACKGLASS','#6a5a94'],['ECHO_QUARTZ','#b9a6f0'],['CHRISTMAS','#e0524f'],['TIMBER','#b0875a'],
+    // Bows, staves and hafts: wooden work takes the colour of its timber.
+    ['WHITEPINE','#d9c9a4'],['PINE','#d9c9a4'],['DUNEWOOD','#d2a56b'],['CROWNWOOD','#b98b52'],['IRONWOOD','#8f7a4a'],['WOOD','#a8794a'],['LOG','#a8794a'],
   ],
   tailoring:[
     ['MOSS','#7fae5a'],['SUNSCALE','#d9a83a'],['ECHO','#b9a6f0'],['FROST','#bfe0f5'],['RIME','#bfe0f5'],['ASH','#7a6a6a'],['CINDER','#c2553a'],
@@ -36,6 +40,11 @@ const TINTS:Readonly<Record<WorkshopStation,readonly (readonly [string,string])[
     ['WINTERMINT','#e4f6fc'],['CINDERHEART','#ff7a3c'],['ASHEN_MYRRH','#ff7a3c'],
     ['VIGOR','#f08a3a'],['WARD','#5aa0e0'],['HARMONY','#8fd08a'],['DRAUGHT','#e0524f'],
   ],
+  cooking:[
+    ['EMBER','#e0683a'],['SPICED','#d9843a'],['IRONWOOD','#a8794a'],['STEW','#b0683a'],['GLASSFIN','#bfe6ee'],['ICEFISH','#cfe8f5'],['SILVERFIN','#c9d2dc'],
+    ['CROWN_CARP','#e8b84a'],['OASIS_CARP','#e0a45a'],['OATHSCALE','#a08ad0'],['RIVER_EEL','#7a8a5a'],['CAVE_LOACH','#9a8a7a'],['TROUT','#e08a7a'],['PERCH','#c9c06a'],['EMBERFIN','#e0683a'],
+  ],
+  enchanting:[['RADIANT','#f0cc5a'],['REGIONAL','#8fd6ff'],['DUST','#c9a6f0']],
 };
 
 /**
@@ -52,13 +61,19 @@ export function workshopTint(station:WorkshopStation,batch:Batch):string{
   return WORKSHOP_DEFAULT_TINT[station];
 }
 
-/** Cooking and enchanting have no workshop art yet, so they show no scene rather than a wrong one. */
+/** The scene for one recipe, whatever is running it. */
+export function workshopSceneForRecipe(recipe:{id:string;skillId:string;inputs?:readonly Stack[];output?:Stack}|undefined):WorkshopSceneModel|undefined{
+  if(!recipe||!isWorkshopStation(recipe.skillId))return undefined;
+  return {station:recipe.skillId,tint:workshopTint(recipe.skillId,{recipeId:recipe.id,inputsPerBatch:recipe.inputs,outputPerBatch:recipe.output}),recipeId:recipe.id};
+}
+
+/** A batch for a craft without workshop art shows no scene rather than a wrong one. */
 export function workshopSceneModel(activity:CraftingActivity|null|undefined):WorkshopSceneModel|undefined{
   if(!activity)return undefined;
   if(activity.kind==='alchemy'&&activity.brew)return {station:'alchemy',tint:workshopTint('alchemy',activity.brew),recipeId:activity.brew.recipeId};
   if(activity.kind==='processing'&&activity.processing){
     const skill=activity.processing.skillId;
-    if(skill==='smithing'||skill==='tailoring')return {station:skill,tint:workshopTint(skill,activity.processing),recipeId:activity.processing.recipeId};
+    if(isWorkshopStation(skill)&&skill!=='alchemy')return {station:skill,tint:workshopTint(skill,activity.processing),recipeId:activity.processing.recipeId};
   }
   return undefined;
 }

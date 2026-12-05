@@ -119,3 +119,11 @@ export function completedCycles(clock:CycleClock,nowMs:number):number{
   const banked=Math.max(0,Math.min(1,clock.progressFraction??0))*cycleMs;
   return Math.floor((Math.max(0,nowMs-clock.lastClaimAtMs)+banked)/cycleMs);
 }
+
+/**
+ * Whether a looping 0..1 value passed `at` between two samples. A value that went
+ * backwards has wrapped into the next iteration, so a cue on either side of the seam counts.
+ */
+export function loopCueCrossed(previous:number,value:number,at:number):boolean{
+  return value>=previous?previous<at&&value>=at:at>previous||at<=value;
+}

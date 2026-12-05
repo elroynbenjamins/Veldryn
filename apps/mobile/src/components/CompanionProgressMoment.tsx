@@ -3,8 +3,7 @@ import {companionContent,companionMessage,companionTranslator,companionLabel,com
 import {useEffect,useMemo,useRef} from 'react';
 import {playSound} from '../storage/audio';
 import {Animated,StyleSheet,Text,View} from 'react-native';
-import {radii,spacing,typography} from '../theme/theme';
-
+import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
 const HEADINGS=[
@@ -28,9 +27,10 @@ function presentation(message:string){
 }
 
 export function CompanionProgressMoment({message,reduceMotion=false}:{message:string;reduceMotion?:boolean}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage(),t=companionTranslator(language),label=(value:string)=>companionLabel(language,value);
 
- const C=useGameTheme(),value=useRef(new Animated.Value(1)).current,copy=useMemo(()=>presentation(message),[message]);
+ const value=useRef(new Animated.Value(1)).current,copy=useMemo(()=>presentation(message),[message]);
  const tone=copy.heading==='ASCENSION COMPLETE'||copy.heading==='PRESTIGE MASTERY COMPLETE'?C.warning:copy.heading==='TECHNIQUE UPDATED'?C.special:C.good;
  const surface=copy.heading==='ASCENSION COMPLETE'||copy.heading==='PRESTIGE MASTERY COMPLETE'?C.warningSurface:copy.heading==='TECHNIQUE UPDATED'?C.specialSurface:C.goodSurface;
  useEffect(()=>{if(message)playSound('unlock');},[message]);
@@ -47,7 +47,7 @@ export function CompanionProgressMoment({message,reduceMotion=false}:{message:st
  </Animated.View>;
 }
 
-const s=StyleSheet.create({
+const makeStyles=(_C:ThemeColors)=>StyleSheet.create({
  card:{minHeight:72,flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:spacing.md,borderWidth:1,borderRadius:radii.md,},
  iconShell:{width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',borderWidth:1,},
  icon:{fontSize:22,fontWeight:'900'},

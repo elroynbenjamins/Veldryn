@@ -13,6 +13,8 @@ import {RegionalStoryLeadsPanel} from '../components/RegionalStoryLeadsPanel';
 import {frostmarchProgressFromState,type RegionProgressV21} from '../core/region-content-v21';
 import {loadActiveFrostmarchContentVersionV21,loadFrostmarchProgressV21} from '../online/regional-content-v21';
 import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
+import {LineworkIcon} from '../components/LineworkIcon';
 import {ExplorationScoutingOnlineReview} from '../components/ExplorationScoutingOnlineReview';
 import {SCOUT_TUTORIAL_RELEASED} from '../core/exploration-scouting-tutorial-review';
 import {SCOUTING_2_UI_CUTOVER_RELEASED} from '../core/exploration-scouting-cutover-ui-review';
@@ -39,6 +41,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const p=(text:string)=>progressionText(language,text);
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+  const explorationAccent=gameplayAccentV2(C,'gathering'),storyAccent=gameplayAccentV2(C,'quests');
   const currentId=currentRegionId(state);
   const sunscar=currentId==='SUNSCAR',frostmarch=currentId==='FROSTMARCH';
   const storyRegion=currentId==='SUNSCAR'||currentId==='FROSTMARCH'||currentId==='ASHLANDS'?currentId:undefined;
@@ -63,22 +66,22 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
   // Region activities stay here; the chapter header links to the existing dungeon hub.
   return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     {travelObjective&&onStartTravelObjective&&onCancelTravelObjective?<ContextualTravelCard state={state} destination={travelObjective} busy={travelBusy} onTravel={onTravel} onStart={onStartTravelObjective} onCancel={onCancelTravelObjective}/>:null}
-    {scoutingReady&&scoutingReview?<View style={s.extraWrap}>
-      <Pressable accessibilityRole="button" accessibilityState={{expanded:scoutingOpen||starterStory}} onPress={()=>setScoutingOpen(open=>!open)} disabled={starterStory} style={s.extraToggle}><View style={s.flex}><Text style={s.extraTitle}>{scoutingReviewText(language,'Exploration')}</Text><Text style={s.extraHint}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text></View><Text style={s.extraChevron}>{scoutingOpen||starterStory?'⌃':'⌄'}</Text></Pressable>
+    {scoutingReady&&scoutingReview?<View style={[s.extraWrap,{borderColor:explorationAccent}]}>
+      <Pressable accessibilityRole="button" accessibilityState={{expanded:scoutingOpen||starterStory}} onPress={()=>setScoutingOpen(open=>!open)} disabled={starterStory} style={s.extraToggle}><LineworkIcon name="expedition" size={24} tint={explorationAccent}/><View style={s.flex}><Text style={[s.extraTitle,{color:explorationAccent}]}>{scoutingReviewText(language,'Exploration')}</Text><Text style={s.extraHint}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text></View><Text style={[s.extraChevron,{color:explorationAccent}]}>{scoutingOpen||starterStory?'⌃':'⌄'}</Text></Pressable>
       {scoutingOpen||starterStory?<View style={s.extraContent}><ExplorationScoutingOnlineReview state={scoutingReview.state} accountId={scoutingReview.accountId} nowMs={scoutingReview.nowMs} onGameplayRefresh={scoutingReview.onGameplayRefresh} starterTutorial={{onCommand:scoutingReview.onCommand,onOpenCombat:scoutingReview.onOpenCombat}}/></View>:null}
     </View>:null}
     <WorldChapterNavigator
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}
         onTravel={onTravel} onOpenCombat={onOpenCombat} onOpenSkills={onOpenSkills} onOpenDungeon={onOpenDungeon}
       >
-      {extraContent?<View style={s.extraWrap}>
+      {extraContent?<View style={[s.extraWrap,{borderColor:storyAccent}]}>
         <Pressable accessibilityRole="button" accessibilityState={{expanded:expandedProgress}}
           onPress={()=>setExpandedProgress(open=>!open)} style={({pressed})=>[s.extraToggle,pressed&&s.pressed]}>
-          <View style={s.flex}>
-            <Text style={s.extraTitle}>{p('Regional story & progress')}</Text>
+          <LineworkIcon name="journal" size={24} tint={storyAccent}/><View style={s.flex}>
+            <Text style={[s.extraTitle,{color:storyAccent}]}>{p('Regional story & progress')}</Text>
             <Text style={s.extraHint}>{p('Story, rewards and region achievements')}</Text>
           </View>
-          <Text style={s.extraChevron}>{expandedProgress?'⌃':'⌄'}</Text>
+          <Text style={[s.extraChevron,{color:storyAccent}]}>{expandedProgress?'⌃':'⌄'}</Text>
         </Pressable>
         {expandedProgress?<View style={s.extraContent}>
           {storyRegion?<RegionalStoryLeadsPanel state={state} regionId={storyRegion} onOpenCombat={()=>onOpenCombat()}/>:null}

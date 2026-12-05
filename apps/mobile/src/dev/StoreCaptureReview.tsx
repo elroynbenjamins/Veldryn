@@ -34,7 +34,7 @@ import {GuildIdentityReview} from './GuildIdentityReview';
 import {ProfileIdentityReview} from './ProfileIdentityReview';
 import type {GuildChatMessage} from '../online/social';
 import {MONSTERS} from '../content/monsters';
-import {C} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 
 const now=Date.now();
 const noop=()=>{};
@@ -66,6 +66,7 @@ function fixture(){
  return state;
 }
 export default function StoreCaptureReview(){
+ const C=useGameTheme();
  const [state,setState]=useState(fixture);
  const equipPreview=(id:string)=>setState(current=>{const slot=itemDef(id).slot;if(!slot||!current.character)return current;const previous=current.character.equipment[slot];return {...current,character:{...current.character,equipment:{...current.character.equipment,[slot]:id}},inventory:{...current.inventory,stacks:[...current.inventory.stacks.filter(stack=>stack.itemId!==id),...(previous?[{itemId:previous,quantity:1}]:[])]}}});
  const [previewDecision,setPreviewDecision]=useState<'accepted'|'declined'>();
@@ -95,7 +96,7 @@ export default function StoreCaptureReview(){
   {screen==='skills'&&<SkillsScreen {...sharedSkills} state={{...state,currentRegionId:'OLD_MINES'}} initialMode="gathering" initialSkill={selectedSkill}/>}
   {screen==='crafting'&&<SkillsScreen {...sharedSkills} initialMode={selectedSkill==='faith'?'faith':'crafting'} initialSkill={selectedSkill==='mining'?'smithing':selectedSkill}/>}
   {screen==='companions'&&<CompanionsScreen state={state} language="en" now={now} onCommand={command} onCreate={noop}/>}
-  {screen==='world'&&<WorldScreen state={state} onTravel={noop} onOpenCombat={noop} onOpenSkills={noop}/>}
+  {screen==='world'&&<WorldScreen state={state} onTravel={noop} onOpenCombat={noop} onOpenSkills={noop} onOpenDungeon={noop}/>}
   {screen==='guild-identity'&&<GuildIdentityReview state={state}/>}
   {screen==='profile-identity'&&<ProfileIdentityReview state={state}/>}
   {screen==='social'&&<View style={{padding:16,gap:16}}>

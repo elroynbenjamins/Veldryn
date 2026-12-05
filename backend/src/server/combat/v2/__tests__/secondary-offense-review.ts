@@ -4,15 +4,10 @@
  * proc, heal, barrier and stored stats retain their original semantics. */
 import type {CombatantDefinition} from '../../types';
 import {roleAdjustedAttackPower} from '../../calculations';
+import {SECONDARY_OFFENSE_RATES_V2} from '../secondary-offense';
 import {CLASS_NAMES_V2} from '../skill-catalog';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
-export const SECONDARY_OFFENSE_REVIEW_V2={
- BASTION:{defense:.20,hp:0,healing:0},
- IRONWARDEN:{defense:.15,hp:.01,healing:0},
- DREADGUARD:{defense:0,hp:.03,healing:0},
- DAWNKEEPER:{defense:0,hp:0,healing:.35},
- STONECALLER:{defense:.10,hp:0,healing:.20},
-} as const;
+export const SECONDARY_OFFENSE_REVIEW_V2=SECONDARY_OFFENSE_RATES_V2;
 export type SecondaryOffenseArm='baseline'|'approved_start'|'sensitivity_double';
 export function secondaryOffenseAmountV2(classId:ClassIdV2,actor:CombatantDefinition,arm:SecondaryOffenseArm){
  if(actor.team!=='players'||actor.role!==CLASS_ROLES_V2[classId]||

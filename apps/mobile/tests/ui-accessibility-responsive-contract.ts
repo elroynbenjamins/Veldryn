@@ -176,7 +176,7 @@ const previewPath=eventResponsive.slice(eventResponsive.indexOf('if(previewDefin
 ok(previewPath.includes('previewOnly onBuy={async()=>{}}')&&!previewPath.includes('onCommand(')&&!previewPath.includes('onChange(')&&!previewPath.includes('setLocalEventEnabled'),'Private event previews must remain separate from the gameplay command and save paths');
 ok(eventShop.includes("{previewOnly?<GameButton title={gl('Preview only')} disabled onPress={()=>{}}/>:")&&eventShop.includes('canBuy:!previewOnly'),'Preview offers must be inspectable without any purchase action or affordability eligibility');
 const playerProfileModal=read('src/components/PlayerProfileCard.tsx');
-ok(playerProfileModal.includes('ScrollView')&&playerProfileModal.includes("card:{width:'100%',maxWidth:460,maxHeight:'92%'")&&playerProfileModal.includes('scroll:{flexShrink:1}'),'Profile cards must scroll inside a bounded dialog on short screens');
+ok(playerProfileModal.includes('ScrollView')&&playerProfileModal.includes('<GameModalSurface')&&playerProfileModal.includes("card:{maxWidth:460")&&playerProfileModal.includes('scroll:{flexShrink:1}'),'Profile cards must scroll inside a bounded dialog on short screens');
 
 const top=read('src/components/GameTopBar.tsx');
 ok(top.includes('accessibilityRole="button"')&&top.includes('style={({pressed})=>[styles.hpBlock'),'Top-bar health must be exposed as one readable recovery action');

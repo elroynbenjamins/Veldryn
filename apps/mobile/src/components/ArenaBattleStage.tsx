@@ -3,12 +3,15 @@ import {useEffect,useMemo,useRef} from 'react';
 import {Animated,Easing,StyleSheet,Text,View} from 'react-native';
 import {CLASSES} from '../content/classes';
 import type {CharacterState,ClassId,GameState} from '../core/types';
-import {C,spacing,typography} from '../theme/theme';
+import {spacing,typography,type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 import {CharacterPortraitSelection} from './CharacterVisual';
 
 type ArenaFighter={character:CharacterState;label?:string;companionId?:string};
+type Styles=ReturnType<typeof makeStyles>;
 
 export function ArenaBattleStage({attackers,defenders,reduceMotion=false}:{attackers:ArenaFighter[];defenders:ArenaFighter[];reduceMotion?:boolean}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const st=useSocialText();
  const pulse=useRef(new Animated.Value(0)).current;
  useEffect(()=>{
@@ -29,15 +32,15 @@ export function ArenaBattleStage({attackers,defenders,reduceMotion=false}:{attac
  return <View style={s.stage}>
   <View style={s.header}><View><Text style={s.kicker}>{st("ARENA FORMATION")}</Text><Text style={s.title}>{st("3v3 combat preview")}</Text></View><Text style={s.live}>{reduceMotion?st("REDUCED MOTION"):st("LIVE FX")}</Text></View>
   <View style={s.field}>
-   <View style={s.team}>{defenderRows.map((fighter,index)=><ArenaProfile key={fighter.character.id} fighter={fighter} side="defender" lane={index} pulse={pulse}/>)}</View>
+   <View style={s.team}>{defenderRows.map((fighter,index)=><ArenaProfile key={fighter.character.id} fighter={fighter} side="defender" lane={index} pulse={pulse} s={s}/>)}</View>
    <View style={s.centerLine}><Animated.View pointerEvents="none" style={[s.flash,{opacity:flashOpacity}]}/><Animated.View pointerEvents="none" style={[s.slash,{transform:[{scaleX:slashScale},{rotate:'-18deg'}]}]}/><Text style={s.vs}>VS</Text><Text style={s.round}>{st("ROUND 1 · FRONT LANE")}</Text></View>
-   <View style={s.team}>{attackerRows.map((fighter,index)=><ArenaProfile key={fighter.character.id} fighter={fighter} side="attacker" lane={index} pulse={pulse}/>)}</View>
+   <View style={s.team}>{attackerRows.map((fighter,index)=><ArenaProfile key={fighter.character.id} fighter={fighter} side="attacker" lane={index} pulse={pulse} s={s}/>)}</View>
   </View>
   <Text style={s.note}>Training preview only. Ranked combat will replace the top row with the server-frozen opponent snapshot when the authenticated Arena service is enabled.</Text>
  </View>;
 }
 
-function ArenaProfile({fighter,side,lane,pulse}:{fighter:ArenaFighter;side:'attacker'|'defender';lane:number;pulse:Animated.Value}){
+function ArenaProfile({fighter,side,lane,pulse,s}:{fighter:ArenaFighter;side:'attacker'|'defender';lane:number;pulse:Animated.Value;s:Styles}){
  const st=useSocialText();
  const className=CLASSES.find(def=>def.id===fighter.character.classId)?.name??fighter.character.classId;
  const strike=pulse.interpolate({inputRange:[0,.2,.45,1],outputRange:[0,side==='attacker'?lane===0?8:lane===1?4:1:-8,0,0]});
@@ -52,7 +55,7 @@ function ArenaProfile({fighter,side,lane,pulse}:{fighter:ArenaFighter;side:'atta
  </Animated.View>;
 }
 
-const s=StyleSheet.create({
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({
  stage:{backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:14,overflow:'hidden'},
  header:{padding:12,flexDirection:'row',alignItems:'flex-end',justifyContent:'space-between',gap:8},kicker:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:1},title:{...typography.title,color:C.text},live:{...typography.caption,color:C.good,fontWeight:'900',letterSpacing:.6},
  field:{padding:10,gap:8,backgroundColor:'#101b2a'},team:{flexDirection:'row',gap:6},profile:{flex:1,minWidth:0,alignItems:'center'},portrait:{width:'100%',height:92,borderRadius:12,overflow:'hidden',alignItems:'center',justifyContent:'flex-end',borderWidth:1,position:'relative'},defenderPortrait:{borderColor:'#b96c78',backgroundColor:'rgba(76,28,45,.55)'},attackerPortrait:{borderColor:'#6ea6c7',backgroundColor:'rgba(28,60,82,.55)'},image:{width:74,height:92},impact:{...StyleSheet.absoluteFill,backgroundColor:'#fff1ad'},name:{...typography.caption,color:C.text,fontWeight:'900',textAlign:'center',marginTop:4},className:{fontSize:9,lineHeight:12,color:C.muted,textAlign:'center'},companion:{fontSize:8,lineHeight:11,color:'#ffd36e',fontWeight:'800',textAlign:'center'},companionMuted:{fontSize:8,lineHeight:11,color:C.muted,textAlign:'center'},

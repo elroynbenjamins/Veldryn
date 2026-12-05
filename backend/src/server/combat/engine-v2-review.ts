@@ -1,4 +1,5 @@
 import {SIMPLIFIED_STAT_TAG_V2,temporarySpeedProjectionQA} from './v2/simplified-speed-policy';
+import {secondaryOffenseAttackPowerV2} from './v2/secondary-offense';
 import {captureVisualStateFrameV2,type VisualStateFrameReviewV2} from './v2/visual-state-frames-review';
 import { clamp, defenseMitigation, damageAfterMitigation, hitChance, roleAdjustedAttackPower } from './calculations';
 import { CombatRng,ActionStreamRngReview,ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2,type ActionStreamRngReviewPolicy } from './deterministic-rng-v2-review';
@@ -318,7 +319,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     const varianceRoll=actionRoll?actionRoll('var'):rng.next(`${now}:${abilityId}:var`);
     const variance=qmodeStrike?.925+varianceRoll*.20:.95+varianceRoll*.10;
     const heavyHit=qmodeStrike&&!crit&&rng.next(`${now}:${source.definition.id}:${target.definition.id}:${abilityId}:heavy`)*2<.04;
-    const roleAttack=roleAdjustedAttackPower({team:source.definition.team,role:source.definition.role,attackPower:source.definition.stats.attackPower,defense:source.definition.stats.defense,maxHp:source.definition.stats.maxHp,healingPower:source.definition.stats.healingPower});
+    // Tagged 2.0 tanks/supports add Defense, HP and healing power to offense; untagged actors keep the legacy role rule.
+    const roleAttack=secondaryOffenseAttackPowerV2(source.definition);
     const isMarked=v2Encounter&&Boolean(source.definition.combatV2)&&target.modifiers.some(m=>
       m.kind==='debuff'&&m.sourceId===source.definition.id&&m.tag==='damage_taken'&&m.expiresAt>now);
     const critBoost=v2Encounter&&Boolean(source.definition.combatV2)?clamp(effect.critMultiplierBonus??0,0,.50)+

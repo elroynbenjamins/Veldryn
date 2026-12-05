@@ -1,13 +1,16 @@
+import {useMemo} from 'react';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
 import {StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import {regionalStoryLeads,nextRegionalStoryLead} from '../core/regional-story-leads';
-import {C,equipmentColors,radii,spacing,typography} from '../theme/theme';
+import {equipmentColors,radii,spacing,typography,type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 import {GameButton} from './GameButton';
 
 const regionLabel:Record<string,string>={SUNSCAR:'SUNSCAR',FROSTMARCH:'FROSTMARCH',ASHLANDS:'ASHLANDS'};
 export function RegionalStoryLeadsPanel({state,regionId,onOpenCombat}:{state:GameState;regionId:'SUNSCAR'|'FROSTMARCH'|'ASHLANDS';onOpenCombat:()=>void}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const t=(key:ProgressionKey,params?:Record<string,string|number>)=>progressionT(language,key,params);
   const p=(text:string)=>progressionText(language,text);
@@ -32,7 +35,7 @@ export function RegionalStoryLeadsPanel({state,regionId,onOpenCombat}:{state:Gam
   </View>}
  </View>;
 }
-const s=StyleSheet.create({
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({
  root:{gap:spacing.sm,padding:spacing.md,borderWidth:1,borderColor:C.line,borderRadius:radii.lg,backgroundColor:C.panel},
  eyebrow:{...typography.caption,color:equipmentColors.goldSoft,fontWeight:'900',letterSpacing:1},
  title:{...typography.title,color:C.text},copy:{...typography.body,color:C.muted,lineHeight:19},

@@ -41,6 +41,9 @@ export interface GameplayServices{
  rpc<T>(name:string,args:Record<string,unknown>):Promise<T>;
  randomId():string;randomRoll():number;
  compactSnapshotWireV1?:boolean;
+ /** Optional host hook (EdgeRuntime.waitUntil) that keeps best-effort telemetry alive after the response.
+  * Absent = telemetry is awaited before responding, as before. Never pass authoritative writes to it. */
+ background?(work:Promise<unknown>):void;
 }
 export class GameplayError extends Error{constructor(message:string,readonly status=400){super(message);}}
 interface LoadedGame {frostfallRedeemWindow?:unknown;ultraLuxeCollectionIds?:unknown;state:GameState|null;version:number;serverNow:number;characterId:string|null;walletGold:number|null;guildMember:boolean;liveEvent?:GameState['account']['liveEvent'];communityProgress:Record<string,number>}
@@ -62,9 +65,11 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
  if(!['GET','POST'].includes(request.method))return json({error:'method_not_allowed'},405);
  const startedAt=Date.now();let telemetryCommandType:string|undefined;
+ // Telemetry never decides the response. With a host hook it finishes after the reply is sent.
+ const afterResponse=(work:Promise<unknown>):Promise<unknown>|undefined=>{if(!services.background)return work;services.background(work);return undefined;};
  const recordOutcome=(outcome:'committed'|'replayed'|'conflict'|'rejected'|'retryable_failure')=>{
   if(!telemetryCommandType)return;
-  return services.rpc('record_online_command_outcome_server_v1',{p_outcome:outcome,p_command_type:telemetryCommandType,p_latency_ms:Math.max(0,Date.now()-startedAt)}).catch(()=>{});
+  return afterResponse(services.rpc('record_online_command_outcome_server_v1',{p_outcome:outcome,p_command_type:telemetryCommandType,p_latency_ms:Math.max(0,Date.now()-startedAt)}).catch(()=>{}));
  };
  try{
   const bearer=request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
@@ -258,7 +263,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   // The action is already committed. Quest telemetry must not invalidate it, and neither it nor
   // the outcome metric depends on the other, so they are sent together instead of in sequence.
   const questTelemetry=contributions.length>0?services.rpc('guild_quest_record_contributions_v1',{p_account_id:accountId,p_contributions:contributions.map(e=>({...e,units:(e as typeof e&{questUnits?:number}).questUnits??e.units}))}).catch(()=>undefined):Promise.resolve();
-  await Promise.all([questTelemetry,recordOutcome('committed')]);
+  await Promise.all([afterResponse(questTelemetry),recordOutcome('committed')]);
   return json(committed);
  }catch(error){const message=error instanceof Error?error.message:'server_error';const conflict=/stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);const status=conflict?409:error instanceof GameplayError||error instanceof FullSetCommandError?error.status:503;await recordOutcome(conflict?'conflict':status===503?'retryable_failure':'rejected');return json({error:status===503?'Server temporarily unavailable. Retry the pending action.':message},status);}
 };}

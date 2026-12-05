@@ -13,7 +13,7 @@ import {sheet} from './canvas.mjs';
 import {FALLBACK_FISH,FISH,miningFrames,choppingFrames,fishSprite,fishingFrames,harvestFrames} from './gatherer.mjs';
 import {BIOMES,CAVE_CRYSTALS,HERBS,HERB_PATCH,HERB_SPRIG,herbPatch,herbSprig,ORES,ROCK,SCENE,TREE,WOODS,birdFrames,caveBackground,dustPuffFrames,fishShadowFrames,forestBackground,impactSparkFrames,logPiece,oreChunk,oreRock,rippleFrames,splashFrames,tree,twinkleFrames,watersideBackground} from './scenes.mjs';
 import {FX_SHEETS,arrow} from './fx.mjs';
-import {CRAFTER,WORKSHOP_POINTS,anvil,cauldron,clothBolt,flask,ingot,sewingTable,workBar,workBrew,workCloth,workshopBackground,workshopLayout} from './workshop.mjs';
+import {CRAFTER,WORKSHOP_POINTS,anvil,cauldron,clothBolt,dish,flask,gem,ingot,plinth,sewingTable,stove,workBar,workBrew,workCloth,workCrystal,workFood,workshopBackground,workshopLayout} from './workshop.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const assetDir=path.join(root,'apps/mobile/assets/pixel-scenes-v1');
@@ -151,14 +151,16 @@ push(`} as const;`);
 push(``);
 
 // ------------------------------------------------------------------ workshops
-const shop=workshopLayout(),SHOP_KINDS=['smithing','tailoring','alchemy'];
+const shop=workshopLayout(),SHOP_KINDS=['smithing','tailoring','alchemy','cooking','enchanting'];
 const shopArt={
   smithing:{station:anvil(),work:workBar(),product:ingot(),front:false},
   tailoring:{station:sewingTable(),work:workCloth(),product:clothBolt(),front:false},
   alchemy:{station:cauldron(),work:workBrew(),product:flask(),front:true},
+  cooking:{station:stove(),work:workFood(),product:dish(),front:false},
+  enchanting:{station:plinth(),work:workCrystal(),product:gem(),front:false},
 };
 const at=(spot,sprite)=>`{left:${spot.left},top:${spot.top},width:${sprite.width},height:${sprite.height}}`;
-push(`/** The crafter at the anvil, the sewing table and the cauldron. */`);
+push(`/** The crafter at the anvil, the sewing table, the cauldron, the range and the rune plinth. */`);
 push(`export const CRAFTER_SHEETS={`);
 for(const kind of SHOP_KINDS)push(`  ${kind}:${clip(`crafter-${kind}`,shop.clips[kind].frames,shop.clips[kind].durationsMs,{width:48,height:40},`,impactFrame:${shop.clips[kind].impactFrame}`)},`);
 push(`} as const;`);

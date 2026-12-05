@@ -4,6 +4,10 @@ import type {Language} from './languages';
  * Does not translate technical category ids or ability route identifiers.
  */
 const rows={
+ 'Class Mastery':{en:'Class Mastery',de:'Klassenmeisterschaft',es:'Maestría de clase',nl:'Klassemeesterschap',it:'Maestria di classe',fr:'Maîtrise de classe',ru:'Мастерство класса',tr:'Sınıf ustalığı'},
+ 'Stats':{en:'Stats',de:'Werte',es:'Estadísticas',nl:'Statistieken',it:'Statistiche',fr:'Statistiques',ru:'Характеристики',tr:'Nitelikler'},
+ 'Abilities':{en:'Abilities',de:'Fähigkeiten',es:'Habilidades',nl:'Vaardigheden',it:'Abilità',fr:'Capacités',ru:'Способности',tr:'Yetenekler'},
+ 'Combat progress unavailable':{en:'Combat progress unavailable',de:'Kampffortschritt nicht verfügbar',es:'Progreso de combate no disponible',nl:'Gevechtsvoortgang niet beschikbaar',it:'Progressi di combattimento non disponibili',fr:'Progression de combat indisponible',ru:'Прогресс боя недоступен',tr:'Savaş ilerlemesi kullanılamıyor'},
  'Filter':{en:'Filter',de:'Filter',es:'Filtrar',nl:'Filter',it:'Filtra',fr:'Filtrer',ru:'Фильтр',tr:'Filtre'},
  'Other':{en:'Other',de:'Sonstige',es:'Otros',nl:'Overig',it:'Altro',fr:'Autres',ru:'Другое',tr:'Diğer'},
  'No matching skills':{en:'No matching skills',de:'Keine passenden Fertigkeiten',es:'No hay habilidades coincidentes',nl:'Geen overeenkomende vaardigheden',it:'Nessuna abilità corrispondente',fr:'Aucune compétence correspondante',ru:'Подходящие навыки не найдены',tr:'Eşleşen beceri bulunamadı'},

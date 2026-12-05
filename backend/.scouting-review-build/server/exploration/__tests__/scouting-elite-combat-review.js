@@ -1,0 +1,36 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const node_assert_1 = require("node:assert");
+const scouting_elite_review_1 = require("../scouting-elite-review");
+const scouting_elite_combat_review_1 = require("../scouting-elite-combat-review");
+const enemy_kit_composer_1 = require("../../combat/v2/enemy-kit-composer");
+const engine_v2_review_1 = require("../../combat/engine-v2-review");
+const stats = { maxHp: 1000, attackPower: 80, healingPower: 0, defense: 40, accuracy: 900, evasion: 50, critChance: .05, critMultiplier: 1.5, haste: 0 };
+for (const e of scouting_elite_review_1.SCOUTING_ELITES) {
+    const base = { id: e.baseEnemyId, name: 'fixture', level: e.combatLevel, team: 'enemies', role: 'enemy', stats: { ...stats }, basicAttackMs: 2400, basicAttackCoeff: .8, abilities: [], tags: ['pve:archetype:bruiser'] };
+    const evidence = [{ accountId: 'a', characterId: 'alt', eliteId: e.id, routeId: e.routeId, completionId: 'survey_001', settled: true, discovered: true, kind: 'survey', explorationLevelAtDispatch: e.explorationLevel, companionCount: 1 }];
+    const access = { accountId: 'a', characterId: 'c', combatLevel: e.combatLevel, zoneIds: [e.zoneId], areaIds: e.areaId ? [e.areaId] : [] };
+    const args = { eliteId: e.id, accountId: 'a', characterId: 'c', evidence, access, loadCanonicalBase: () => base, encounterId: 'qa_' + e.id, serverSeed: 'private-fixture-seed-123456' };
+    const first = (0, scouting_elite_combat_review_1.prepareScoutingEliteCombatReview)(args);
+    node_assert_1.strict.deepEqual(first, (0, scouting_elite_combat_review_1.prepareScoutingEliteCombatReview)(args));
+    node_assert_1.strict.equal(first.baseEnemy.id, e.id);
+    node_assert_1.strict.equal(first.baseEnemy.level, e.combatLevel);
+    node_assert_1.strict.equal(first.mayEnter, false);
+    node_assert_1.strict.equal(first.kit.preview[0].kind, 'elite');
+    node_assert_1.strict.equal(first.baseEnemy.abilities.filter(a => a.id === e.id + '_SIGNATURE').length, 1);
+    node_assert_1.strict.ok(first.baseEnemy.stats.maxHp > base.stats.maxHp);
+    node_assert_1.strict.deepEqual(base.stats, stats);
+    node_assert_1.strict.equal(base.abilities.length, 0);
+    node_assert_1.strict.ok(!JSON.stringify(first.preview).includes(args.serverSeed));
+    const verified = (0, enemy_kit_composer_1.verifyPersistedEnemyKitsV2)([first.baseEnemy], { ...first.kit, source: 'server-persisted-v2', revision: 1 });
+    node_assert_1.strict.deepEqual(verified.enemies, first.kit.preparedEnemies);
+    const player = { id: 'hero', name: 'QA hero', level: e.combatLevel, team: 'players', role: 'damage', stats: { ...stats, maxHp: 20000, attackPower: 100, defense: 100 }, basicAttackMs: 1500, basicAttackCoeff: 1, abilities: [] };
+    const fight = { seed: 'qa-combat-123', players: [player], enemies: [...verified.enemies], maxDurationMs: 120000 };
+    const one = (0, engine_v2_review_1.simulateCombat)(fight), two = (0, engine_v2_review_1.simulateCombat)(fight);
+    node_assert_1.strict.deepEqual(one, two);
+    node_assert_1.strict.ok(one.events.some(x => x.abilityId === e.id + '_SIGNATURE' && x.type === 'cast_start'));
+    node_assert_1.strict.throws(() => (0, scouting_elite_combat_review_1.prepareScoutingEliteCombatReview)({ ...args, evidence: [] }), /access_denied/);
+    node_assert_1.strict.throws(() => (0, scouting_elite_combat_review_1.prepareScoutingEliteCombatReview)({ ...args, loadCanonicalBase: () => ({ ...base, id: 'wrong' }) }), /invalid_base/);
+    node_assert_1.strict.throws(() => (0, scouting_elite_combat_review_1.prepareScoutingEliteCombatReview)({ ...args, loadCanonicalBase: () => first.kit.preparedEnemies[0] }), /invalid_base/);
+}
+console.log('PASS six hidden elite candidates, deterministic kit and engine review, discovery gates');

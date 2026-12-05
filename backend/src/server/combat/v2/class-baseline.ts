@@ -12,6 +12,7 @@ import type {AbilityDefinition,CombatantDefinition,CombatStats} from '../types';
 import {CLASS_NAMES_V2} from './skill-catalog';
 import {CLASS_ROLES_V2,type ClassIdV2,type VerifiedCharacterV2} from './build-contract';
 import {RESOURCE_BY_CLASS_V2} from './resource-runtime';
+import {SECONDARY_OFFENSE_TAG_V2} from './secondary-offense-tag';
 
 export interface ApprovedClassProfileV2 {
  readonly classId:ClassIdV2;
@@ -22,6 +23,8 @@ export interface ApprovedClassProfileV2 {
  readonly basicAttackMs:number;
  readonly basicAttackCoeff:number;
  readonly abilities:readonly AbilityDefinition[];
+ /** Opt this class into 2.0 secondary offense (secondary-offense.ts). Default off. */
+ readonly secondaryOffense?:boolean;
 }
 export interface ApprovedClassBaselinePolicyV2 {
  readonly version:string;
@@ -100,7 +103,7 @@ export function issueClassOnlyActorV2(
   basicAttackMs:profile.basicAttackMs,
   basicAttackCoeff:profile.basicAttackCoeff,
   abilities:profile.abilities.map(cloneAbility),
-  tags:['combat-v2-class-base-only'],
+  tags:profile.secondaryOffense===true?['combat-v2-class-base-only',SECONDARY_OFFENSE_TAG_V2]:['combat-v2-class-base-only'],
   combatV2:{
    version:2,resource:RESOURCE_BY_CLASS_V2[classId],
    specializationId:'pending_server_validated_build',

@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
-import {ActivityIndicator,Image,Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {ActivityIndicator,Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {GameModalSurface} from '../GameModalSurface';
 import type {GameState} from '../../core/types';
 import {combatCompanionDef} from '../../content/combat-companions';
 import {canEquipCompanion,classCompanionRole} from '../../core/combat-companions';
@@ -63,9 +64,7 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
   catch(reason){setError(reason instanceof Error?reason.message:st('Could not equip companion. Try again.'));}
   finally{setPending(false);setPendingId(undefined);}
  };
- return <Modal visible={visible} animationType="fade" transparent onRequestClose={dismiss}>
-  <View style={s.overlay}>
-   <View style={s.sheet}>
+ return <GameModalSurface visible={visible} onClose={dismiss} presentation="dialog" surfaceStyle={s.sheet}>
     <View style={s.header}>
      <View style={s.grow}><Text accessibilityRole="header" style={s.title}>{st('Choose dungeon companion')}</Text>
       <Text style={s.hint}>{st('Your choice applies before joining. Echoes already shared will not change.')}</Text>
@@ -110,13 +109,10 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
      </Pressable>
     </ScrollView>
     <Text style={s.foot} accessibilityLiveRegion="polite">{pending||busy?st('Saving companion…'):st('Trial companions can assist. Expedition companions remain unavailable.')}</Text>
-   </View>
-  </View>
- </Modal>;
+ </GameModalSurface>;
 }
 const makeStyles=(C:CoopColors)=>StyleSheet.create({
- overlay:{flex:1,backgroundColor:'rgba(0,0,0,.74)',justifyContent:'center',paddingHorizontal:12,paddingVertical:24},
- sheet:{maxHeight:'88%',borderRadius:14,backgroundColor:C.surface,borderColor:C.lineStrong,borderWidth:1,padding:12,gap:10},
+ sheet:{backgroundColor:C.surface,padding:12,gap:10},
  header:{flexDirection:'row',alignItems:'flex-start',gap:10},grow:{flex:1,minWidth:0},title:{color:C.gold,fontSize:16,fontWeight:'800'},
  hint:{fontSize:11,color:C.textSecondary,lineHeight:16},summary:{gap:3,paddingHorizontal:2},summaryText:{fontSize:12,fontWeight:'700',color:C.text},close:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'},
  closeText:{fontSize:26,color:C.text},scroll:{flexGrow:0},items:{gap:7,paddingVertical:4},

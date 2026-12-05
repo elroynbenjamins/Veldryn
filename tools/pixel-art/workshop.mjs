@@ -172,9 +172,13 @@ export const WORKSHOP_POINTS={
   smithing:{fire:[163,37],window:[26,12]},
   tailoring:{fire:[38,22],window:[24,10]},
   alchemy:{fire:[30,27],window:[150,10]},
+  cooking:{fire:[168,37],window:[24,10]},
+  enchanting:{fire:[40,24],window:[156,10]},
 };
 
 export function workshopBackground(kind){
+  if(kind==='cooking')return kitchen();
+  if(kind==='enchanting')return study();
   const c=new PixelCanvas(SCENE.width,SCENE.height),W=SCENE.width,floorY=SCENE.ground-2;
   if(kind==='smithing'){
     // Rough stone, a brick forge with a hood, a tool rack and a quench barrel.
@@ -287,15 +291,181 @@ export function workshopBackground(kind){
 
 /** Where each station stands, derived from the clip's own contact point. */
 export function workshopLayout(){
-  const smith=smithingFrames(),tailor=tailoringFrames(),brew=alchemyFrames();
+  const smith=smithingFrames(),tailor=tailoringFrames(),brew=alchemyFrames(),cook=cookingFrames(),charm=enchantingFrames();
+  const fry=scenePoint(cook.contact),focus=scenePoint(charm.contact);
   const hit=scenePoint(smith.contact),stitch=scenePoint(tailor.contact),drop=scenePoint(brew.contact);
   // Every station stands on the floor; the clips are posed so the tool meets its top.
   const onFloor=height=>SCENE.ground+1-height;
   const anvilAt={left:hit[0]-5,top:onFloor(10)},tableAt={left:stitch[0]-6,top:onFloor(12)},potAt={left:drop[0]-10,top:onFloor(11)};
   return {
-    clips:{smithing:smith,tailoring:tailor,alchemy:brew},
+    clips:{smithing:smith,tailoring:tailor,alchemy:brew,cooking:cook,enchanting:charm},
+    cooking:{contact:fry,station:{left:fry[0]-15,top:onFloor(12)},work:{left:fry[0]-4,top:onFloor(12)}},
+    enchanting:{contact:focus,station:{left:focus[0]-8,top:onFloor(13)},work:{left:focus[0]-3,top:focus[1]-4}},
     smithing:{contact:hit,station:anvilAt,work:{left:hit[0]-3,top:anvilAt.top-2}},
     tailoring:{contact:stitch,station:tableAt,work:{left:stitch[0]-4,top:tableAt.top}},
     alchemy:{contact:drop,station:potAt,work:{left:potAt.left+3,top:potAt.top}},
   };
 }
+
+// ---------------------------------------------------------------- kitchen and enchanter's study
+/** Cooking: work the spatula under the food, flip it, settle it back in the pan. */
+export function cookingFrames(){
+  const pan=[35,26];
+  const poses=[
+    {angle:52,grip:[27,21]},
+    {angle:44,grip:[28,22],lean:1},
+    {angle:24,grip:[29,22],lean:1,headTilt:1},
+    {angle:-12,grip:[28,19]},
+    {angle:30,grip:[28,21],lean:1},
+    {angle:55,grip:[27,22]},
+  ];
+  const frames=poses.map(pose=>frame({tool:'spatula',...pose}));
+  return {frames:frames.map(f=>f.canvas),durationsMs:[240,180,130,170,200,240],impactFrame:3,contact:pan};
+}
+/** Enchanting: draw the wand back, gather, and cast at the crystal with the free hand held out to steady it. */
+export function enchantingFrames(){
+  const crystal=[38,17],steady=[30,24];
+  const poses=[
+    {angle:-30,grip:[26,22]},
+    {angle:-58,grip:[25,20],lean:-1},
+    {angle:-82,grip:[25,18],lean:-1,headTilt:-1},
+    {angle:-24,grip:[27,19],lean:1},
+    {angle:-8,grip:[28,20],lean:1},
+    {angle:-16,grip:[27,21]},
+  ];
+  const frames=poses.map((pose,index)=>frame({tool:'wand',...pose,reach:steady},(canvas,P,tool)=>{
+    // The wand tip flares on the cast and for a beat after it.
+    if(index>=4){canvas.set(tool.tip[0]+1,tool.tip[1]-1,P.A);canvas.set(tool.tip[0]+2,tool.tip[1],P.A);if(index===4)canvas.set(tool.tip[0]+1,tool.tip[1]+1,P.a);}
+  }));
+  return {frames:frames.map(f=>f.canvas),durationsMs:[260,180,220,90,260,200],impactFrame:4,contact:crystal};
+}
+
+/** An iron range with a lit firebox and a pan on the hob. The food sits in the pan's top rows. */
+export function stove(){
+  const c=new PixelCanvas(24,12);
+  c.rect(1,3,22,9,IRON_DARK);c.rect(1,3,22,1,IRON_LIGHT);c.rect(2,4,20,1,IRON);c.rect(21,4,2,8,'#22252b');
+  c.rect(5,6,12,5,'#2a1c1c');c.rect(5,6,12,1,IRON);for(const [x,y,tone] of [[7,9,'#ff7a3c'],[9,8,'#ffd08a'],[11,9,'#ff7a3c'],[13,8,'#ffb04a'],[14,10,'#ff7a3c'],[8,10,'#c2553a']])c.set(x,y,tone);
+  c.set(19,7,IRON_LIGHT);c.set(19,9,IRON_LIGHT);
+  // The pan and its handle.
+  c.rect(9,1,12,2,'#2e323a');c.rect(9,1,12,1,IRON);c.rect(3,1,6,1,WOOD);c.set(3,1,WOOD_LIGHT);
+  return c.outline(INK);
+}
+/** Whatever is frying. */
+export function workFood(){const c=new PixelCanvas(8,2);c.rect(1,0,6,1,WHITE());c.rect(0,1,8,1,WHITE(215));c.set(2,0,WHITE(150));c.set(6,1,WHITE(160));return c;}
+/** A served dish: the food takes the tint, the bowl is ink. */
+export function dish(){
+  return product(11,8,(c,w)=>{c.rect(3,1,5,1,w);c.rect(2,2,7,2,w);},line=>{
+    line.rect(0,4,11,1,[240,232,214,255]);line.rect(1,5,9,2,[204,192,166,255]);line.rect(1,5,9,1,[226,216,192,255]);line.rect(3,7,5,1,[138,128,112,255]);
+    line.set(4,1,WHITE(150));
+  });
+}
+
+const STONE='#5a5f78',STONE_LIGHT='#8088a6',STONE_DARK='#3a3e54',RUNE='#8fd6ff';
+/** A rune-cut plinth. The crystal hangs in the air above it. */
+export function plinth(){
+  const c=new PixelCanvas(16,13);
+  c.rect(2,0,12,2,STONE);c.rect(2,0,12,1,STONE_LIGHT);c.rect(4,2,8,8,STONE);c.rect(4,2,2,8,STONE_LIGHT);c.rect(10,2,2,8,STONE_DARK);
+  c.rect(1,10,14,3,STONE);c.rect(1,10,14,1,STONE_LIGHT);c.rect(12,11,3,2,STONE_DARK);
+  for(const [x,y] of [[7,3],[8,4],[7,5],[6,6],[7,7],[8,7]])c.set(x,y,RUNE);
+  return c.outline(INK);
+}
+/** The crystal being charged. */
+export function workCrystal(){
+  const c=new PixelCanvas(7,9),rows=[1,3,5,7,7,5,5,3,1];
+  rows.forEach((w,y)=>{const x=(7-w)/2;c.rect(x,y,w,1,WHITE(225));c.set(x,y,WHITE());if(w>3)c.set(x+w-1,y,WHITE(150));});
+  c.rect(2,2,1,3,WHITE());c.set(3,1,WHITE());
+  return c;
+}
+export function gem(){
+  return product(9,9,(c,w)=>{[3,5,7,7,5,3,1].forEach((width,y)=>c.rect((9-width)/2,y+1,width,1,w));},line=>{
+    line.set(3,2,WHITE(210));line.set(2,3,WHITE(210));line.set(3,3,WHITE(130));line.set(6,4,[26,21,32,70]);line.set(5,5,[26,21,32,70]);line.set(4,6,[26,21,32,70]);
+  });
+}
+
+function fringe(c){
+  const W=c.width;
+  for(let x=0;x<W;x++){const edge=Math.max(0,1-Math.min(x,W-1-x)/30),h=Math.floor(edge*3.4+noise(x,91,17)*.9);if(h>0)for(let y=SCENE.height-h;y<SCENE.height;y++)c.set(x,y,mix(c.get(x,y),INK,.55));}
+  return c;
+}
+function kitchen(){
+  const c=new PixelCanvas(SCENE.width,SCENE.height),W=SCENE.width,floorY=SCENE.ground-2;
+  // Warm plaster over a half-timbered frame.
+  for(let y=0;y<floorY;y++)for(let x=0;x<W;x++)c.set(x,y,noise(x>>2,y>>2,21)>.8?'#e2cfa4':noise(x,y,22)>.985?'#b89c6c':'#d2bd90');
+  c.rect(0,0,W,3,WOOD_DARK);c.rect(0,2,W,1,WOOD);for(const x of [0,58,134])c.rect(x,3,2,floorY-3,WOOD_DARK);
+  for(let y=floorY-12;y<floorY;y++)for(let x=0;x<W;x++)c.set(x,y,(y-floorY+12)%4===0||(x+(Math.floor((y-floorY+12)/4)%2?4:0))%8===0?'#8a7a66':'#b8a88c');
+  c.rect(0,floorY-13,W,1,WOOD);
+  windowPane(c,18,7,13,11,'#8fcbe6','#dff2f4',WOOD_DARK,WOOD);
+  lightShaft(c,20,19,12,16,'#f4e6b8',floorY);
+  // Pans and ladles on a rail.
+  c.rect(70,8,52,1,IRON_LIGHT);
+  for(const [x,kind] of [[75,0],[84,1],[93,0],[103,2],[113,1]]){
+    c.rect(x,9,1,3,IRON);
+    if(kind===0){c.ellipse(x,15,3.4,3,'#b0683a');c.ellipse(x-.5,14.5,2.2,1.8,'#d98a4e');}
+    else if(kind===1){c.rect(x,12,1,5,WOOD);c.rect(x-1,17,3,2,IRON_LIGHT);}
+    else{c.ellipse(x,15,3,3,IRON_DARK);c.ellipse(x-.5,14.5,1.8,1.6,IRON);}
+  }
+  // Strings of garlic and peppers.
+  for(const [x,tone,light] of [[44,'#efe6d2','#ffffff'],[51,'#c2352c','#f0624a']]){c.rect(x,3,1,3,'#d6c08a');for(let i=0;i<4;i++){c.rect(x-1+(i%2),6+i*3,2,2,tone);c.set(x-1+(i%2),6+i*3,light);}}
+  // The bread oven: a brick dome with a glowing mouth and a flue.
+  const brick='#a2573f',brickLight='#c9785a',brickDark='#6a3226';
+  c.rect(160,0,8,12,brickDark);c.rect(161,0,2,12,brick);
+  for(let y=10;y<floorY;y++)for(let x=144;x<190;x++){
+    const half=23,dx=Math.abs(x-167),top=10+Math.round(Math.max(0,(dx/half)**3)*14);
+    if(y<top)continue;
+    const row=Math.floor(y/3),edge=(x+(row%2?3:0))%7===0||y%3===0;
+    c.set(x,y,edge?brickDark:noise(x>>2,row,23)>.72?brickLight:brick);
+  }
+  c.ellipse(168,37,9,7,'#1c1210');c.rect(159,37,19,floorY-37,'#1c1210');
+  glow(c,168,38,7,'#c2452a',.9);glow(c,168,39,4,'#ff9a3c',.9);c.rect(165,39,6,2,'#ffd08a');c.rect(166,38,3,1,'#fff2c4');
+  c.rect(156,floorY-1,25,1,brickLight);
+  // Shelf of jars and a loaf.
+  shelf(c,62,26,34);
+  for(const [x,h,tone] of [[64,5,'#c9a24a'],[69,4,'#8a5a3a'],[74,6,'#7fae5a'],[80,4,'#c2352c'],[86,5,'#e8dcc0']]){c.rect(x,26-h,4,h,tone);c.rect(x,26-h,4,1,mix(tone,'#ffffff',.4));c.rect(x,26-h-1,4,1,WOOD_LIGHT);c.rect(x+3,26-h,1,h,mix(tone,INK,.3));}
+  // Prep table with vegetables.
+  c.rect(20,33,30,2,WOOD);c.rect(20,33,30,1,WOOD_LIGHT);for(const x of [22,46]){c.rect(x,35,2,floorY-35,WOOD);c.rect(x+1,35,1,floorY-35,WOOD_DARK);}
+  c.ellipse(27,31,3,2,'#e07a3a');c.set(26,30,'#ffb04a');c.rect(26,28,2,1,'#5fb04a');c.ellipse(35,31,2.6,2,'#c2352c');c.set(34,30,'#f0624a');c.rect(40,29,6,4,'#d9b06a');c.rect(40,29,6,1,'#f0d08a');
+  // Terracotta tiles.
+  for(let y=floorY;y<SCENE.height;y++)for(let x=0;x<W;x++){
+    const row=Math.floor((y-floorY)/3),edge=(x+(row%2?6:0))%12===0||(y-floorY)%3===0;
+    c.set(x,y,y===floorY?'#d09a6a':edge?'#6a3a2a':noise(x>>3,row,24)>.7?'#b8683e':'#a2573a');
+  }
+  glow(c,168,floorY+3,12,'#c9785a',.4);
+  return fringe(c);
+}
+function study(){
+  const c=new PixelCanvas(SCENE.width,SCENE.height),W=SCENE.width,floorY=SCENE.ground-2;
+  // Midnight stone, cut in large blocks.
+  for(let y=0;y<floorY;y++)for(let x=0;x<W;x++){
+    const row=Math.floor(y/8),offset=row%2?8:0,edge=(x+offset)%16===0||y%8===0;
+    c.set(x,y,edge?'#1c1e34':noise(Math.floor((x+offset)/16),row,31)>.7?'#34385a':'#2a2d4a');
+  }
+  c.rect(0,0,W,3,'#14152a');c.rect(0,2,W,1,'#3a3e64');
+  // A tall window on a night sky.
+  windowPane(c,150,6,13,13,'#141a3c','#2c3a7a','#14152a','#4a4e7a');
+  for(const [x,y] of [[152,8],[158,11],[154,15],[160,7]])c.set(x,y,'#ffffff');c.set(156,9,'#fff2a8');
+  lightShaft(c,150,20,12,-14,'#3a4470',floorY);
+  // A rune circle carved into the wall behind the plinth.
+  for(let a=0;a<360;a+=3){const r=rad(a);c.set(102+Math.cos(r)*15,20+Math.sin(r)*13,a%24<15?'#5f86c6':'#3a4a86');if(a%45===0)c.set(102+Math.cos(r)*11,20+Math.sin(r)*9.5,RUNE);}
+  for(let a=0;a<360;a+=6){const r=rad(a);c.set(102+Math.cos(r)*8,20+Math.sin(r)*7,'#3a4a86');}
+  for(const [x,y] of [[102,8],[102,32],[88,20],[116,20]]){c.set(x,y,RUNE);c.set(x,y+1,'#5f86c6');}
+  // Bookshelves.
+  c.rect(170,6,26,floorY-6,'#2c2030');c.rect(170,6,26,1,'#5a4460');c.rect(170,6,1,floorY-6,'#5a4460');
+  const spines=['#8a2c3a','#3c4878','#5a4a2a','#3f6a4a','#6a4690','#b0883a'];
+  for(const y of [8,18,28,38]){
+    let x=172;for(let i=0;x<194;i++){const w=2+((i*7+y)%2),h=6+((i*5+y)%3),tone=spines[(i+y)%spines.length];c.rect(x,y+9-h,w,h,tone);c.set(x,y+9-h,mix(tone,'#ffffff',.35));x+=w+((i+y)%4===0?1:0);}
+    c.rect(171,y+9,24,1,'#5a4460');
+  }
+  // A reading desk with candles and an open tome.
+  c.rect(24,31,34,2,'#3a2a3c');c.rect(24,31,34,1,'#5a4460');for(const x of [26,54]){c.rect(x,33,2,floorY-33,'#3a2a3c');c.rect(x+1,33,1,floorY-33,'#241a28');}
+  glow(c,40,25,12,'#3c3a5c',.6);glow(c,40,25,6,'#5c5470',.7);
+  for(const [x,h] of [[39,5],[43,3]]){c.rect(x,31-h,2,h,'#f0e6d0');c.set(x,31-h-1,'#ffc24a');c.set(x,31-h-2,'#fff2a8');}
+  c.rect(28,29,8,2,'#e8dcc0');c.rect(32,29,1,2,'#8a7a5a');c.rect(28,29,8,1,'#ffffff');c.rect(48,27,3,4,'#8f7fd0');c.set(48,27,'#e0d6f5');
+  // Flagstones with a faint circle under the plinth.
+  for(let y=floorY;y<SCENE.height;y++)for(let x=0;x<W;x++){
+    const row=Math.floor((y-floorY)/4),edge=(x+(row%2?10:0))%21===0||(y-floorY)%4===0;
+    c.set(x,y,y===floorY?'#5a5f8a':edge?'#16172c':noise(x>>3,row,32)>.7?'#34385a':'#2a2d48');
+  }
+  for(let a=0;a<360;a+=4){const r=rad(a);const x=102+Math.cos(r)*20,y=floorY+4+Math.sin(r)*3;if(y>floorY)c.set(x,y,a%16<10?'#5f86c6':'#3a4a86');}
+  return fringe(c);
+}
+const rad=degrees=>degrees*Math.PI/180;

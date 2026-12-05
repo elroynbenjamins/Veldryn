@@ -53243,6 +53243,13 @@ var REMEMBRANCE_CATALOG_2026 = Object.freeze([
   ...frostfall.map(([kind, rewardId]) => Object.freeze({ kind, rewardId, sourceEventId: "EVT_ANNUAL_012_2026" }))
 ]);
 
+// online/party-event-canonical-source-packet-v44.ts
+var APPROVED_SCOUTS = Object.freeze([
+  "GREENWOOD_TREE",
+  "GREENFIELDS_COPPER_OUTCROP",
+  "DEWLEAF_PATCH"
+]);
+
 // online/gameplay.ts
 init_progression();
 var GameplayError = class extends Error {

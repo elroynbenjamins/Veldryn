@@ -44006,9 +44006,9 @@ var COMPANION_BOND_CONFIG = {
 };
 var COMPANION_ASCENSION_BASE_COST = {
   1: { gold: 650, companionEssence: 90, bondstones: 1, materialQuantity: 4 },
-  2: { gold: 1900, companionEssence: 240, bondstones: 3, materialQuantity: 9 },
-  3: { gold: 4800, companionEssence: 560, bondstones: 7, materialQuantity: 16 },
-  mastery: { gold: 9e3, companionEssence: 950, bondstones: 12, materialQuantity: 24 }
+  2: { gold: 1900, companionEssence: 240, bondstones: 2, materialQuantity: 9 },
+  3: { gold: 4800, companionEssence: 560, bondstones: 4, materialQuantity: 16 },
+  mastery: { gold: 9e3, companionEssence: 950, bondstones: 8, materialQuantity: 24 }
 };
 var COMPANION_SANCTUARY_CONFIG = {
   trainingGround: { maxLevel: 3, goldCosts: [3600, 10400, 24e3], essenceCosts: [120, 320, 720], materialId: "ASTER_IRON_INGOT", materialCosts: [8, 16, 28], description: "Provides passive Companion XP on long-timer claims." },
@@ -48542,6 +48542,12 @@ var COMPANION_PROVING_GROUNDS = [
   { id: "PG_AGAINST_ODDS", name: "Against the Odds", description: "Clear a Companion Trial floor below its recommended Companion Team Power.", eventTypes: ["trial_floor_clear", "trial_boss_clear"], targetCount: 1, condition: { belowRecommendedPower: true }, rewards: { companionEssence: 90, gold: 2100, bondstones: 0 } },
   { id: "PG_MIXED_COMPANY", name: "Mixed Company", description: "Clear Companion Trials with one Standard, one Rare and one Elite/Prestige.", eventTypes: ["trial_floor_clear", "trial_boss_clear"], targetCount: 3, condition: { rarityMix: ["standard", "rare", "elite"] }, rewards: { companionEssence: 150, gold: 3400, bondstones: 1 } }
 ];
+var COMPANION_PROVING_GROUNDS_2 = [
+  ...COMPANION_PROVING_GROUNDS.filter((def) => def.eventTypes.some((type) => type === "battle_complete" || type === "boss_defeat" || type === "dungeon_complete")),
+  { id: "PG_2_FIELD_PARTNER", name: "Field Partner", description: "Complete 12 battles with a Support Companion.", eventTypes: ["battle_complete"], targetCount: 12, condition: { requiredCompanionRole: "support" }, rewards: { companionEssence: 110, gold: 2600, bondstones: 1 } },
+  { id: "PG_2_FRONTLINE", name: "Frontline Ally", description: "Defeat a boss with a Tank Companion.", eventTypes: ["boss_defeat"], targetCount: 1, condition: { requiredCompanionRole: "tank" }, rewards: { companionEssence: 90, gold: 2100, bondstones: 0 } },
+  { id: "PG_2_VETERAN", name: "Veteran Company", description: "Complete 10 battles with a Companion at Bond Level 5 or higher.", eventTypes: ["battle_complete"], targetCount: 10, condition: { minBondLevel: 5 }, rewards: { companionEssence: 150, gold: 3400, bondstones: 1 } }
+];
 var COMPANION_CODEX_MILESTONES = [
   { id: "CODEX_COLLECTOR_I", name: "Companion Collector I", description: "Own 5 Combat Companions.", requirement: { type: "owned_total", count: 5 }, reward: { companionEssence: 120, rewardIds: ["PROFILE_BADGE_COMPANION_COLLECTOR_I"] } },
   { id: "CODEX_COLLECTOR_II", name: "Companion Collector II", description: "Own 15 Combat Companions.", requirement: { type: "owned_total", count: 15 }, reward: { companionEssence: 200, rewardIds: ["PROFILE_BACKGROUND_COMPANION_GALLERY"], showcaseSlots: 2 } },
@@ -48557,27 +48563,27 @@ var COMPANION_CODEX_MILESTONES = [
 ];
 var COMPANION_SPECIAL_CHALLENGES = [
   { id: "CHALLENGE_OATHGLASS_KNIGHTLING", name: "Oathglass Reflection Trial", bossId: "BOSS_COMPANION_OATHGLASS", rewardCompanionId: "UNIT_012", recommendedTeamPower: 3800, teamRestrictions: [{ type: "affinity_unique" }], requirements: [
-    { type: "trial_floor", amount: 20, description: "Reach Companion Trial Floor 20." },
+    { type: "mastery", target: "COMPANION_MISSIONS:REG_001", amount: 6, legacyTrialFloor: 20, description: "Complete 6 Asterfall companion scouting assignments (previous Trial milestone also counts)." },
     { type: "boss_clear_count", target: "FALLEN_KNIGHT", amount: 10, description: "Defeat the Fallen Knight 10 times." },
     { type: "companion_owned", target: "UNIT_007", amount: 1, description: "Own Gloamknife Shade." },
     { type: "companion_bond_total", amount: 18, originId: "REG_001", description: "Reach 18 total Bond across Asterfall companions." }
   ] },
   { id: "CHALLENGE_TYRANTS_HEIR", name: "Tyrant's Heir Trial", bossId: "BOSS_COMPANION_TYRANT_HEIR", rewardCompanionId: "UNIT_016", recommendedTeamPower: 3950, teamRestrictions: [{ type: "require_affinity", affinity: "primal", count: 1 }, { type: "require_affinity", affinity: "radiant", count: 1 }], requirements: [
-    { type: "trial_floor", amount: 20, description: "Reach Companion Trial Floor 20." },
+    { type: "mastery", target: "COMPANION_MISSIONS:REG_SUNSCAR", amount: 8, legacyTrialFloor: 20, description: "Complete 8 Sunscar companion scouting assignments (previous Trial milestone also counts)." },
     { type: "companion_owned", target: "UNIT_013", description: "Own Dune Stalker." },
     { type: "companion_owned", target: "UNIT_014", description: "Own Oasis Djinnling." },
     { type: "companion_owned", target: "UNIT_015", description: "Own Solar Scarab." },
     { type: "companion_bond_total", amount: 18, originId: "REG_SUNSCAR", description: "Reach 18 total Bond across Sunscar companions." }
   ] },
   { id: "CHALLENGE_WYRM_ECHO", name: "Wyrm Echo Trial", bossId: "BOSS_COMPANION_WYRM_ECHO", rewardCompanionId: "UNIT_020", recommendedTeamPower: 4200, teamRestrictions: [{ type: "require_affinity", affinity: "wild", count: 1 }, { type: "require_affinity", affinity: "arcane", count: 1 }], requirements: [
-    { type: "trial_floor", amount: 25, description: "Reach Companion Trial Floor 25." },
+    { type: "mastery", target: "COMPANION_MISSIONS:REG_FROSTMARCH", amount: 10, legacyTrialFloor: 25, description: "Complete 10 Frostmarch companion scouting assignments (previous Trial milestone also counts)." },
     { type: "companion_owned", target: "UNIT_017", description: "Own Rime Wolf Pup." },
     { type: "companion_owned", target: "UNIT_018", description: "Own Bell Sprite." },
     { type: "companion_owned", target: "UNIT_019", description: "Own Choir Golem." },
     { type: "companion_bond_total", amount: 18, originId: "REG_FROSTMARCH", description: "Reach 18 total Bond across Frostmarch companions." }
   ] },
   { id: "CHALLENGE_REGENT_SHADE", name: "Regent Shade Trial", bossId: "BOSS_COMPANION_REGENT_SHADE", rewardCompanionId: "UNIT_024", recommendedTeamPower: 4400, teamRestrictions: [{ type: "affinity_diversity", count: 3 }], requirements: [
-    { type: "trial_floor", amount: 30, description: "Reach Companion Trial Floor 30." },
+    { type: "mastery", target: "COMPANION_MISSIONS:REG_ASHLANDS", amount: 12, legacyTrialFloor: 30, description: "Complete 12 Ashlands companion scouting assignments (previous Trial milestone also counts)." },
     { type: "companion_owned", target: "UNIT_021", description: "Own Obsidian Drakelet." },
     { type: "companion_owned", target: "UNIT_022", description: "Own Forge Custodian." },
     { type: "companion_owned", target: "UNIT_023", description: "Own Primal Spark." },
@@ -48585,7 +48591,7 @@ var COMPANION_SPECIAL_CHALLENGES = [
   ] },
   { id: "CHALLENGE_ASHEN_SUNWYRM_FUTURE", name: "Ashen Sunwyrm Challenge", bossId: "BOSS_COMPANION_ASHEN_SUNWYRM", rewardCompanionId: "FUTURE_ASHEN_SUNWYRM", recommendedTeamPower: 4350, requirements: [
     { type: "region_completion", target: "REG_SUNSCAR", description: "Complete Sunscar story progression." },
-    { type: "trial_floor", amount: 25, description: "Reach Companion Trial Floor 25." },
+    { type: "mastery", target: "COMPANION_MISSIONS:REG_SUNSCAR", amount: 10, legacyTrialFloor: 25, description: "Complete 10 Sunscar companion scouting assignments (previous Trial milestone also counts)." },
     { type: "boss_clear_count", target: "SUNSCAR_REGIONAL_BOSS", amount: 15, description: "Defeat the Sunscar regional boss 15 times." },
     { type: "companion_bond_total", amount: 18, originId: "REG_SUNSCAR", description: "Reach 18 total Bond across Sunscar companions." }
   ] }
@@ -49417,7 +49423,7 @@ function companionUnlockRequirementSatisfied(r, f) {
     case "currency_cost":
       return f.companionEssence >= (r.amount ?? 0);
     case "mastery":
-      return !!r.target && (f.mastery[r.target] ?? 0) >= (r.amount ?? 1);
+      return typeof r.legacyTrialFloor === "number" && r.legacyTrialFloor > 0 && f.highestTrialFloor >= r.legacyTrialFloor || !!r.target && (f.mastery[r.target] ?? 0) >= (r.amount ?? 1);
     case "reputation":
       return !!r.target && (f.reputation[r.target] ?? 0) >= (r.amount ?? 1);
     case "event_challenge":
@@ -49503,10 +49509,14 @@ function claimCompanionCodexMilestone(input) {
 // src/server/companions/proving-grounds.ts
 var RARITY_ORDER2 = { standard: 0, rare: 1, elite: 2, prestige: 3 };
 var COMPANION_PROVING_GROUND_WEEKLY_COUNT = 3;
+function companionProvingGroundRotation(weekKey, legacy = false) {
+  const pool = legacy ? COMPANION_PROVING_GROUNDS : COMPANION_PROVING_GROUNDS_2, hash3 = [...weekKey].reduce((n, c) => n * 31 + c.charCodeAt(0) >>> 0, 17), start = hash3 % pool.length, definitions2 = [];
+  for (let i = 0; i < Math.min(COMPANION_PROVING_GROUND_WEEKLY_COUNT, pool.length); i++) definitions2.push(pool[(start + i) % pool.length]);
+  return definitions2;
+}
 function activeCompanionProvingGroundChallenges(serverNowMs) {
-  const weekKey = companionTrialWeekKey(serverNowMs), hash3 = [...weekKey].reduce((n, c) => n * 31 + c.charCodeAt(0) >>> 0, 17), start = hash3 % COMPANION_PROVING_GROUNDS.length, definitions2 = [];
-  for (let i = 0; i < Math.min(COMPANION_PROVING_GROUND_WEEKLY_COUNT, COMPANION_PROVING_GROUNDS.length); i++) definitions2.push(COMPANION_PROVING_GROUNDS[(start + i) % COMPANION_PROVING_GROUNDS.length]);
-  return { weekKey, definitions: definitions2 };
+  const weekKey = companionTrialWeekKey(serverNowMs);
+  return { weekKey, definitions: companionProvingGroundRotation(weekKey) };
 }
 function newCompanionProvingGroundState(serverNowMs) {
   return { weekKey: companionTrialWeekKey(serverNowMs), progress: {}, completedIds: [], claimedIds: [] };
@@ -49561,10 +49571,6 @@ function claimCompanionProvingGroundChallenge(input) {
 }
 
 // src/server/companions/projection.ts
-function projectCompanionTrial(progress, serverNowMs, teamPower) {
-  const rolled = rolloverCompanionTrialSeason(progress, serverNowMs), info = companionTrialResetInfo(serverNowMs), season2 = rolled.progress.season;
-  return { progress: rolled.progress, expiredRunId: rolled.expiredRunId, projection: { seasonKey: season2.seasonKey, title: info.title, serverNow: info.serverNow, startsAt: info.startsAt, endsAt: info.endsAt, timezone: "UTC", remainingMs: info.remainingMs, notice: info.notice, currentFloor: season2.currentFloor, checkpointFloor: season2.checkpointFloor, currentSeasonHighestFloor: season2.currentSeasonHighestFloor, lifetimeHighestFloor: rolled.progress.lifetime.lifetimeHighestFloor, activeRunId: season2.activeRun?.runId, teamPower } };
-}
 function projectCompanionProvingGrounds(state, serverNowMs) {
   const rolled = rolloverCompanionProvingGroundState(state, serverNowMs), active2 = activeCompanionProvingGroundChallenges(serverNowMs);
   return { state: rolled.state, projection: { weekKey: rolled.state.weekKey, serverNow: new Date(serverNowMs).toISOString(), challengeIds: active2.definitions.map((x) => x.id), progress: { ...rolled.state.progress }, completedIds: [...rolled.state.completedIds], claimedIds: [...rolled.state.claimedIds] } };
@@ -49594,6 +49600,62 @@ function resolveSpecialCompanionChallenge(input, executor) {
   if (!result.victory) return { result, unlockedCompanionId: void 0 };
   const target2 = companionServerDefinition(checked.challenge.rewardCompanionId);
   return { result, unlockedCompanionId: target2?.id, completionKey: checked.challenge.id };
+}
+
+// src/server/companions/retirement-v2.ts
+var RETIRED_TRIAL_COMMANDS = /* @__PURE__ */ new Set([
+  "companion_trial_start",
+  "companion_trial_fight",
+  "companion_trial_floor",
+  "companion_trial_resolve_floor",
+  "companion_trial_formation",
+  "companion_trial_abandon",
+  "companion_monthly"
+]);
+function assertCompanionTrialCommandEnabled(type) {
+  if (RETIRED_TRIAL_COMMANDS.has(type)) throw Error("companion_trials_retired");
+}
+function prepareCompanionTrialRetirement(input) {
+  if (!Number.isSafeInteger(input.now) || input.now < 0) throw Error("invalid_retirement_time");
+  let trialProgress = input.trialProgress, provingGround = input.provingGround;
+  const reward3 = { gold: 0, companionEssence: 0, bondstones: 0, materials: {}, rewardIds: [] };
+  const monthlyClaimIds = [], weeklyClaimIds = [];
+  const releasedCompanionIds = [...new Set(trialProgress?.season.activeRun?.teamCompanionIds ?? [])];
+  function add(r) {
+    reward3.gold += r.gold;
+    reward3.companionEssence += r.companionEssence;
+    reward3.bondstones += r.bondstones;
+    for (const [id, n] of Object.entries(r.materials ?? {})) reward3.materials[id] = (reward3.materials[id] ?? 0) + n;
+    reward3.rewardIds = [.../* @__PURE__ */ new Set([...reward3.rewardIds, ...r.rewardIds ?? []])];
+  }
+  if (trialProgress) {
+    const season2 = trialProgress.season;
+    const claims = new Set(season2.monthlyChallengeClaims ?? []);
+    if (!input.alreadyMigrated && /^\d{4}-(0[1-9]|1[0-2])$/.test(season2.seasonKey) && season2.seasonKey <= companionTrialSeasonKey(input.now)) {
+      const eligible = companionTrialSeasonDefinition(season2.seasonKey).specialChallenges;
+      for (const id of eligible) {
+        if (season2.monthlyChallengeCompletion?.[id] !== true || claims.has(id)) continue;
+        const def = COMPANION_WEEKLY_CHALLENGES.find((d) => d.id === id);
+        if (!def) continue;
+        add(def.rewards);
+        claims.add(id);
+        monthlyClaimIds.push(id);
+      }
+    }
+    trialProgress = { ...trialProgress, season: { ...season2, activeRun: void 0, currentFloor: season2.checkpointFloor, monthlyChallengeClaims: [...claims] } };
+  }
+  if (provingGround && !input.alreadyMigrated && /^\d{4}-\d{2}-\d{2}$/.test(provingGround.weekKey) && provingGround.weekKey <= companionTrialWeekKey(input.now)) {
+    const claimed = new Set(provingGround.claimedIds);
+    for (const def of companionProvingGroundRotation(provingGround.weekKey, true)) {
+      if (!provingGround.completedIds.includes(def.id) || claimed.has(def.id)) continue;
+      add(def.rewards);
+      claimed.add(def.id);
+      weeklyClaimIds.push(def.id);
+      if (input.hasEventCompanion) reward3.materials.EVENT_BONDBLOOM = (reward3.materials.EVENT_BONDBLOOM ?? 0) + 1;
+    }
+    provingGround = { ...provingGround, claimedIds: [...claimed] };
+  }
+  return { trialProgress, provingGround, reward: reward3, monthlyClaimIds, weeklyClaimIds, releasedCompanionIds, migrated: true };
 }
 
 // ../apps/mobile/src/core/companion-provisions.ts
@@ -49813,9 +49875,17 @@ function recoverVerifiedEquipmentCrafts(state) {
   if (recorded <= current) return state;
   return { ...state, account: { ...state.account, companionUnlockProgress: { ...state.account.companionUnlockProgress, EQUIPMENT_CRAFTS: recorded } } };
 }
+function migrateCompanionTrialsV2(state, now) {
+  if (!state.character) return state;
+  if (state.account.companionTrialsRetiredV2 && !state.account.companionTrialProgress?.season.activeRun && !state.account.companionTrialProjection?.activeRunId && !state.account.companionTrialProjection?.teamCompanionIds?.length) return state;
+  const migrated = prepareCompanionTrialRetirement({ trialProgress: state.account.companionTrialProgress, provingGround: state.account.companionProvingGround, now, alreadyMigrated: state.account.companionTrialsRetiredV2, hasEventCompanion: Object.keys(companionOwned(state)).some((id) => companionServerDefinition(id)?.originId.startsWith("EVENT_")) });
+  const next = reward(state, migrated.reward), profile = next.account.companionPhase2Profile;
+  const last = state.account.companionLastBattle;
+  return { ...next, account: { ...next.account, companionTrialsRetiredV2: true, companionTrialProjection: void 0, companionTrialProgress: migrated.trialProgress, companionProvingGround: migrated.provingGround, companionBattleReadyAtMs: last && (last.mode === "trial" || last.title.startsWith("Trial Floor ")) ? 0 : next.account.companionBattleReadyAtMs, ...migrated.reward.rewardIds.length ? { companionPhase2Profile: { ...profile, showcaseCompanionIds: profile?.showcaseCompanionIds ?? [], codexRewardIds: [.../* @__PURE__ */ new Set([...profile?.codexRewardIds ?? [], ...migrated.reward.rewardIds])] } } : {} } };
+}
 function refreshCompanions(state, now) {
-  let next = reconcileCombatCompanionUnlocks(recoverVerifiedEquipmentCrafts(state), now);
-  next = { ...next, account: { ...next.account, companionSchemaVersion: 1, companionAssignments: rolloverCompanionAssignmentStatuses(next.account.companionAssignments ?? [], now), companionTrialProgress: projectCompanionTrial(next.account.companionTrialProgress, now).progress, companionProvingGround: projectCompanionProvingGrounds(next.account.companionProvingGround, now).state } };
+  let next = reconcileCombatCompanionUnlocks(recoverVerifiedEquipmentCrafts(migrateCompanionTrialsV2(state, now)), now);
+  next = { ...next, account: { ...next.account, companionSchemaVersion: 1, companionAssignments: rolloverCompanionAssignmentStatuses(next.account.companionAssignments ?? [], now), companionTrialProgress: next.account.companionTrialProgress, companionProvingGround: projectCompanionProvingGrounds(next.account.companionProvingGround, now).state } };
   return reconcileCompanionDiscoveries(next);
 }
 function claimCompanionTraining(input, now) {
@@ -49854,6 +49924,7 @@ function assertCompanionIdle(state, id, options = {}) {
   if (onExpedition || inTrial && !options.allowActiveTrial) throw new Error("Companion is busy. Finish or abandon its activity first.");
 }
 function executeCompanionActivity(input, type, a, now) {
+  assertCompanionTrialCommandEnabled(type);
   if (!earlyFeatureUnlocked(input, "companions")) throw new Error("companion_system_locked");
   let state = refreshCompanions(structuredClone(input), now);
   if (!state.character) throw new Error("Create a character first.");

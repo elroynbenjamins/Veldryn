@@ -195,6 +195,26 @@ combination. The TypeScript now fails closed too, with a
 `stack_rarity_claim_invalid` blocker, and the static test gained TS/SQL
 behavioural parity cases so this class of divergence cannot return silently.
 
+### Scope decision 2026-12-06: no price graphs on the first Market screen
+
+The owner decided that the first released Market screen ships **without price
+history graphs**. Players get the offer list and the locked-offer state; the
+7/30/90-day median chart is deferred past first release, not cancelled.
+
+Nothing was deleted, because nothing was wired up: `MarketPriceHistoryChart` was
+already authored-and-unmounted, `private.market_completed_price_chart_v13` has no
+client caller, and its EXECUTE grant is revoked from `anon` and `authenticated`.
+So this decision is recorded rather than implemented — the point of writing it
+down is that the chart must **not** be picked up as "nearly done UI" when the
+listing transport finally lands. The settlement ledger
+(`private.market_completed_sale_history_v13`) keeps recording completed sales
+either way, so deferring the graph loses no history; the data will already be
+there whenever the screen is wanted.
+
+Anyone mounting the chart later must re-check the thin-day suppression (a UTC day
+needs at least three completed sales from three distinct buyers **and** sellers)
+before it can show real player prices — the suppression is the privacy and
+manipulation control, not a cosmetic filter.
 ### Still outstanding before any trading
 
 1. Disposable PG17 run of the full 25-migration chain and the new gate test.

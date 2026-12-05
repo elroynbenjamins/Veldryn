@@ -158,7 +158,6 @@ export interface TrustedChoiceReviewPortV2{
  readonly enemies:readonly ChoiceEnemySource[];
  readonly verify:Parameters<typeof prepareChoiceEncounterV2>[3];
 }
-import type {SoloPotionReviewV2} from './solo-potion-review';
 /** Explicit disposable solo-only review port, never live inventory authority. */
 export interface CoreCandidateEncounterQA {
  readonly principal:Parameters<typeof compileVerifiedCoreCandidateAffixesQA>[1];
@@ -170,7 +169,6 @@ export interface CoreCandidateEncounterQA {
 }
 export interface UnifiedEncounterReviewOptionsV2 {
  readonly coreCandidateQA?:CoreCandidateEncounterQA;
- readonly soloPotionReview?:SoloPotionReviewV2;
  readonly choice?:TrustedChoiceReviewPortV2;
  readonly synchronizationMode?:SyncModeV2;
  readonly synchronization?:TrustedPartySyncRehearsalV2;
@@ -457,7 +455,7 @@ export function simulateUnifiedEquipmentCombatV2(
       dungeonRewardPort.verifyPersisted):undefined;
   return {
     combat:simulateCombatWithServerAuthoritiesV2(finalInput,{
-     enemy:authority,equipmentTrait:traitAuthority,dungeonReward:rewardAuthority,aiPolicy:review?.aiPolicy,choice:choice.authority,soloPotionReview:review?.soloPotionReview,
+     enemy:authority,equipmentTrait:traitAuthority,dungeonReward:rewardAuthority,aiPolicy:review?.aiPolicy,choice:choice.authority,
     }),
     enemyMechanicLabels:proof.preview.flatMap(p=>[
       ...p.abilityNames.map(name=>p.enemyId+': '+name),
@@ -480,7 +478,7 @@ export function simulateUnifiedEquipmentCombatV2(
   throw Error('combat_v2_sync_rehearsal_roster_mismatch');
  const syncAuthority=rehearsal?issuePartySyncAuthorityV2(rehearsal.scope,finalInput,rehearsal.verifyPersisted):undefined;
  return {
-  combat:simulateCombatWithServerAuthoritiesV2(finalInput,{partySync:syncAuthority,aiPolicy:review?.aiPolicy,choice:choice.authority,soloPotionReview:review?.soloPotionReview}),
+  combat:simulateCombatWithServerAuthoritiesV2(finalInput,{partySync:syncAuthority,aiPolicy:review?.aiPolicy,choice:choice.authority}),
   enemyMechanicLabels:enemies.mechanicLabels,
   equipmentEvidence:evidence,
   ...(synchronizationReview?{synchronizationReview}:{}),

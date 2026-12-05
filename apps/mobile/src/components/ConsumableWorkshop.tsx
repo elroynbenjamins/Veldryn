@@ -61,7 +61,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
   const potion=potionDef(recipe.output.itemId);
   if(!potion)return gl(output.passive??'Equipment infusion material');
   const effect=potion.effect;
-  if(effect.kind==='healing')return gt('Restores {percent}% maximum HP in boss fights or between dungeon rooms.',{percent:Math.round(effect.maxHpFraction*100)});
+  if(effect.kind==='healing')return gt('Restores {percent}% maximum HP between dungeon rooms.',{percent:Math.round(effect.maxHpFraction*100)});
   // One prepared tonic remains active for the entire dungeon run.
   if(effect.healingStrengthFraction>0||effect.shieldStrengthFraction>0)
    return gt('+{damage}% damage · +{strength}% healing and shielding for the full dungeon run.',{damage:Math.round(effect.damageDealtFraction*100),strength:Math.round(effect.healingStrengthFraction*100)});
@@ -157,7 +157,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
      {count(recipe)>0?<Text style={[s.caption,{color:C.text}]}>{gt('Selected')}: {chosen(recipe)*recipe.output.quantity} {gt('items')} · {chosen(recipe)*recipe.gold} {gt('Gold')} · +{Math.floor(chosen(recipe)*professionActionPace(state,recipe,'batch').xpPerAction)} {gt('XP')} · {timeLabel(chosen(recipe)*professionActionPace(state,recipe,'batch').cycleSeconds)}</Text>:<Text style={[s.caption,{color:C.warning}]}>{activity?gt('Stop the current activity to release reserved materials before starting another recipe.'):missingReason(recipe)}</Text>}
     <IngredientList inputs={recipe.inputs.map(input=>({...input,quantity:input.quantity*Math.max(1,chosen(recipe)),inventory:state.inventory.stacks.filter(stack=>stack.itemId===input.itemId).reduce((total,stack)=>total+stack.quantity,0),bank:state.bank.stacks.filter(stack=>stack.itemId===input.itemId).reduce((total,stack)=>total+stack.quantity,0)}))} numberMode={state.settings.numberMode} showStorage/>
     <Pressable accessibilityRole="button" disabled={busy||activeId===recipe.id||count(recipe)<1} accessibilityState={{disabled:busy||activeId===recipe.id||count(recipe)<1}} onPress={()=>start(recipe)} style={[s.primary,{backgroundColor:C.accent,opacity:(busy||activeId===recipe.id||count(recipe)<1)?0.5:1}]}><Text style={[s.bold,{color:C.panel}]}>{activeId===recipe.id?gt('Active'):count(recipe)<1?missingReason(recipe):gt('Brew')+' '+chosen(recipe)+' '+gt('batches')}</Text></Pressable>
-     {potionDef(recipe.output.itemId)?.effect.kind==='healing'?<Text style={[s.caption,{color:C.info}]}>{gt('Healing potions work in boss fights and between dungeon rooms. Food is disabled there. Choose a potion from the HP menu.')}</Text>:null}
+     {potionDef(recipe.output.itemId)?.effect.kind==='healing'?<Text style={[s.caption,{color:C.info}]}>{gt('Healing potions work between dungeon rooms, where food is disabled. Boss fights allow no healing potions. Choose a potion from the HP menu.')}</Text>:null}
   </View>
  );
  const renderPotionRow=(recipe:Recipe)=>{
@@ -191,7 +191,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
   {busy?<Text accessibilityLiveRegion="polite" style={[s.caption,{color:C.info}]}>{gt('Starting…')}</Text>:null}
   {error?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[s.caption,{color:C.bad}]}>{error}</Text>:null}
   {potionList?<View style={s.potionList}>
-    <Text style={[s.caption,{color:C.muted}]}>{gt('Draughts heal in boss fights and dungeons. Select one buff tonic per dungeon run. It lasts the full run and is consumed even on failure.')}</Text>
+    <Text style={[s.caption,{color:C.muted}]}>{gt('Draughts heal between dungeon rooms, never in boss fights. Select one buff tonic per dungeon run. It lasts the full run and is consumed even on failure.')}</Text>
     {([1,2,3] as const).map(tier=>{
       const rows=recipes.filter(recipe=>potionDef(recipe.output.itemId)?.tier===tier);
       return rows.length?<View key={tier} style={s.potionTierGroup}>
@@ -231,7 +231,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
         {count(detail)>0?<CraftQuantitySelector key={detail.id} value={chosen(detail)} max={count(detail)} onChange={value=>setSelectedBatches(prev=>({...prev,[detail.id]:value}))} disabled={busy||activeId===detail.id} unit={gt('batches')} limitLabel={gt('Maximum production')+': '+count(detail)}/>:null}
          {count(detail)>0?<Text style={[s.caption,{color:C.text}]}>{gt('Selected')}: {chosen(detail)*detail.output.quantity} {gt('items')} · {chosen(detail)*detail.gold} {gt('Gold')} ·  +{formatGameNumber(Math.min(detailXp?.remainingToCap??0,Math.floor((detailXp?.rawXpPerBatch??0)*chosen(detail)+1e-9)),state.settings.numberMode,language)} {gt('XP')} · {timeLabel(chosen(detail)*professionActionPace(state,detail,'batch').cycleSeconds)}</Text>:<Text style={[s.caption,{color:C.warning}]}>{activity?gt('Stop the current activity to release reserved materials before starting another recipe.'):missingReason(detail)}</Text>}
         <IngredientList inputs={detail.inputs.map(r=>({...r,quantity:r.quantity*Math.max(1,chosen(detail)),inventory:state.inventory.stacks.filter(s=>s.itemId===r.itemId).reduce((n,s)=>n+s.quantity,0),bank:state.bank.stacks.filter(s=>s.itemId===r.itemId).reduce((n,s)=>n+s.quantity,0)}))} numberMode={state.settings.numberMode} showStorage/>
-        {skillId==='alchemy'&&potionDef(detail.output.itemId)?.effect.kind==='healing'?<Text style={[s.caption,{color:C.info}]}>{gt('Healing potions work in boss fights and between dungeon rooms. Food is disabled there. Choose a potion from the HP menu.')}</Text>:null}
+        {skillId==='alchemy'&&potionDef(detail.output.itemId)?.effect.kind==='healing'?<Text style={[s.caption,{color:C.info}]}>{gt('Healing potions work between dungeon rooms, where food is disabled. Boss fights allow no healing potions. Choose a potion from the HP menu.')}</Text>:null}
       </ScrollView>
       <Pressable accessibilityRole="button" accessibilityState={{disabled:busy||count(detail)<1||activeId===detail.id,busy}} disabled={busy||count(detail)<1||activeId===detail.id} onPress={()=>start(detail)} style={[s.primary,{backgroundColor:C.accent,opacity:(busy||count(detail)<1)?0.5:1}]}><Text style={[s.bold,{color:C.panel}]}>{activeId===detail.id?gt('Active'):busy?gt('Starting…'):skillId==='cooking'?gt('Start Cooking'):gt('Start Brewing')}</Text></Pressable>
       {error?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[s.caption,{color:C.bad}]}>{error}</Text>:null}

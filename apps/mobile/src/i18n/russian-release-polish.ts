@@ -220,7 +220,7 @@ export const RUSSIAN_RELEASE_POLISH_ROWS = {
   "Deals {percent}% more damage for the full dungeon run.": "Наносит на {percent}% больше урона в течение всего забега.",
   "Takes {percent}% less damage for the full dungeon run.": "Получает на {percent}% меньше урона в течение всего забега.",
   "+{damage}% damage · +{strength}% healing and shielding for the full dungeon run.": "+{damage}% урона · +{strength}% лечения и щитов в течение всего забега.",
-  "Draughts heal in boss fights and dungeons. Select one buff tonic per dungeon run. It lasts the full run and is consumed even on failure.": "Зелья лечат в боях с боссами и в подземельях. Выберите один усиливающий тоник на забег. Он действует весь забег и расходуется даже при неудаче.",
+  "Draughts heal between dungeon rooms, never in boss fights. Select one buff tonic per dungeon run. It lasts the full run and is consumed even on failure.": "Зелья лечат между комнатами подземелий, но не в боях с боссами. Выберите один усиливающий тоник на забег. Он действует весь забег и расходуется даже при неудаче.",
   "Weapon swaps keep your hunt running. Health is not restored.": "Смена оружия не прерывает охоту. Здоровье не восстанавливается.",
   "No spare equipment in Inventory or Equipment Pouch.": "В инвентаре и сумке снаряжения нет запасных предметов.",
   "Showing last verified standings. Retry to update.": "Показан последний проверенный рейтинг. Повторите, чтобы обновить.",

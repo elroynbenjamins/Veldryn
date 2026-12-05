@@ -1516,7 +1516,7 @@ export function selectHealingPotion(state:GameState,itemId:string):GameState{
 export function usePotion(state:GameState,itemId:string):GameState{
  if(!state.character)throw new Error('Create a character first.');
  const potion=potionDef(itemId);if(!potion)throw new Error('Unknown potion.');
- if(potion.effect.kind==='healing')throw new Error('Select a healing potion under the HP bar for boss fights and dungeons.');
+ if(potion.effect.kind==='healing')throw new Error('Select a healing potion under the HP bar for dungeons. Boss fights allow no healing potions.');
  // Only the authoritative co-op dungeon preparation transaction may consume tonics.
  // Never spend one locally or allow it to buff hunts/story bosses.
  throw new Error('Tonics are dungeon-only. Select one before the first dungeon room. It lasts the full run, even if the run fails.');
@@ -1959,7 +1959,6 @@ export function fallenKnightPlayerSnapshot(state:GameState):FallenKnightPlayerSn
   const character=state.character;if(!character)throw new Error('No character');
   const stats=effectiveStats(state),multipliers=characterPermanentMultipliers(state),companion=companionCombatContribution(state),style=classCombatStyle(character.classId);
   const effectGems=equippedEffectGemBonuses(state),baseCritChance=CLASSES.find(def=>def.id===character.classId)?.role==='Damage'?.10:.05,setCombat=equipmentSetCombatModifiers(state,baseCritChance,.84);
-  const potionId=character.equippedHealingPotionId,potion=potionDef(potionId),potionQuantity=potion?.effect.kind==='healing'?stackQty(state.inventory.stacks,potionId):0;
   const prep=character.preparation?preparationEffects(character.preparation):undefined,gear=fallenKnightGearReadiness(state);
   return {
     name:character.name,classId:character.classId,classSkillLevel:characterClassSkills(character)[0]?.level??1,maxHp:stats.hp,currentHp:Math.max(1,Math.min(stats.hp,character.currentHp||stats.hp)),
@@ -1970,7 +1969,8 @@ export function fallenKnightPlayerSnapshot(state:GameState):FallenKnightPlayerSn
     // Do not apply them again through actionSpeedMultiplier.
     actionSpeedMultiplier:Math.max(.65,style.speedMultiplier*multipliers.combatSpeedMultiplier*companion.outputMultiplier*(1+effectGems.combat_speed))*gear.actionSpeedMultiplier,
     incomingDamageMultiplier:Math.max(.45,style.damageTakenMultiplier*multipliers.incomingDamageMultiplier*companion.incomingDamageMultiplier*(1-effectGems.damage_reduction)*Math.max(.5,1-stats.ward)*(prep?.damage??1))*gear.incomingDamageMultiplier,
-    potionHeal:potion?.effect.kind==='healing'?Math.ceil(stats.hp*potion.effect.maxHpFraction*multipliers.healingEffectivenessMultiplier):0,potionQuantity,autoEatThresholdPct:state.settings.autoEatThresholdPct,
+    // Boss encounters never drink healing potions; the snapshot carries no potion stock.
+    autoEatThresholdPct:state.settings.autoEatThresholdPct,
   };
 }
 
@@ -1998,9 +1998,9 @@ export function challengeFallenKnightRematch(state:GameState,nowMs:number):{stat
   if(!state.character)throw new Error('No character');
   const weekly=fallenKnightWeeklyStatus(state,nowMs);
   if(weekly.remaining<=0)throw new Error('Fallen Knight weekly rematches are complete. Rewards reset with the next UTC week.');
-  const battle=previewFallenKnightBattle(state,nowMs,'rematch'),potionId=state.character.equippedHealingPotionId,stats=effectiveStats(state);
-  let inventory=state.inventory.stacks;
-  if(battle.potionConsumed&&potionId)inventory=consume(inventory,potionId,battle.potionConsumed);
+  const battle=previewFallenKnightBattle(state,nowMs,'rematch'),stats=effectiveStats(state);
+  // Boss attempts never spend healing potions or food from inventory.
+  const inventory=state.inventory.stacks;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
   const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(stats.hp,battle.finalPlayerHp||1))};
   const attemptMetrics={...(state.account.longTermMetrics??{})};
@@ -2040,14 +2040,14 @@ export function challengeFallenKnight(state:GameState,nowMs=Date.now()):{state:G
   if(state.character.level<rebasedCombatLevelFromLegacyLevel(25))return {state,won:false,message:`Reach level ${rebasedCombatLevelFromLegacyLevel(25)} first.`};
   if(state.defeatedBossIds.includes('FALLEN_KNIGHT'))return challengeFallenKnightRematch(state,nowMs);
   const q14=state.quests.find(q=>q.questId==='QST_014');if(q14 && q14.status==='locked')return {state,won:false,message:'Advance the Asterfall questline before challenging the Fallen Knight.'};
-  const battle=previewFallenKnightBattle(state,nowMs),potionId=state.character.equippedHealingPotionId;
-  let inventory=state.inventory.stacks;
-  if(battle.potionConsumed&&potionId)inventory=consume(inventory,potionId,battle.potionConsumed);
+  const battle=previewFallenKnightBattle(state,nowMs);
+  // Boss attempts never spend healing potions or food from inventory.
+  const inventory=state.inventory.stacks;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
   const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(effectiveStats(state).hp,battle.finalPlayerHp||1))};
   if(!battle.won){
     const next={...state,inventory:{...state.inventory,stacks:inventory},character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
-    return {state:next,won:false,battle,message:`Fallen Knight repelled you after ${Math.max(1,Math.round(battle.durationMs/1000))}s. ${battle.potionConsumed?battle.potionConsumed+' healing potions used. ':''}Upgrade gear, improve class progression or select stronger healing potions before the next attempt.`};
+    return {state:next,won:false,battle,message:`Fallen Knight repelled you after ${Math.max(1,Math.round(battle.durationMs/1000))}s. Upgrade gear and improve class progression before the next attempt.`};
   }
   const xp=state.character.xp+3000;
   const storyDrops=fallenKnightDropRoll(state,`${state.character.id}:FALLEN_KNIGHT_STORY_DROP:${nowMs}`);

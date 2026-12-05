@@ -10,7 +10,9 @@ assert.match(modal,/potionsUsedSoFar=visible\.filter\(event=>event\.type==='heal
 assert.match(modal,/potionsUsedSoFar>0\?/,'Potion usage stays hidden until the first potion actually plays');
 assert.match(modal,/phasesReachedSoFar=Math\.min\(3,1\+visible\.filter\(event=>event\.type==='phase'\)\.length\)/,'Phase count advances only on played phase events');
 assert.doesNotMatch(modal,/\{battle\.potionConsumed\}|\{battle\.phasesReached\.length\}/,'Live feed must not reveal final simulated totals');
-assert.match(simulation,/push\(\{atMs:atMs\+40,type:'heal'/,'Potion usage has a distinct timeline event');
+// Boss fights allow no healing potions; the modal keeps the heal cue only for legacy replays.
+assert.doesNotMatch(simulation,/type:'heal'|Healing potion|potionLeft|maybePotion/,'Boss simulation never drinks healing potions');
+assert.match(simulation,/potionConsumed:0,/,'potionConsumed stays an always-0 compatibility field');
 assert.doesNotMatch(modal,/ACC\s*\{|battle\.(?:player\.(?:hitChance|critChance)|boss\.(?:accuracy|critChance))/, 'Live battle should not display accuracy or critical chance for either combatant');
 assert.match(modal,/damageEvent\.critical/, 'Actual critical hits retain their combat feedback');
-console.log('PASS story boss combat feed shows only elapsed potions and phases');
+console.log('PASS story boss combat feed shows only elapsed phases and never boss potions');

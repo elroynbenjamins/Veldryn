@@ -47818,12 +47818,6 @@ function authorizePrivateDamageGemReviewV2(input, authority) {
   return void 0;
 }
 
-// live-edge-v2-disabled:./v2/solo-potion-review
-function soloPotionReviewPlanV2(input, authority, solo) {
-  if (authority !== void 0 || solo) throw Error("combat_v2_not_available_in_live_edge_bundle");
-  return void 0;
-}
-
 // live-edge-v2-disabled:legacy-blocked-choice-review
 function authorizeChoiceEngineV2(input, authority) {
   if (authority !== void 0 || input?.players?.some((player) => player.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
@@ -48298,12 +48292,11 @@ var VISIBLE_GEM_STATE_TAGS = /* @__PURE__ */ new Set([
   "gem:haste_bonus",
   "gem:opportunist_ready"
 ]);
-function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority, soloPotionReview) {
+function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority) {
   if (!input.players.length || !input.enemies.length) throw new Error("combat_requires_both_teams");
   if (choiceAuthority !== void 0 && (dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || partySyncAuthority !== void 0 || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0))
     throw Error("combat_v2_mixed_choice_review_authority");
   const choiceProfiles = authorizeChoiceEngineV2(input, choiceAuthority);
-  const potionReview = soloPotionReviewPlanV2(input, soloPotionReview, choiceAuthority !== void 0 && input.players.length === 1 && input.enemies.length === 1 && choiceProfiles.size === 2 && choiceProfiles.has(input.players[0].id) && choiceProfiles.has(input.enemies[0].id));
   const enemyV2Effects = authorizeEnemyV2EngineExecution(input, enemyV2Authority);
   const equipmentSources = legacyEquipmentAuthorityDenied(input, equipmentTraitAuthority);
   const passiveRetaliation = new Map([...choiceProfiles].filter(([, p]) => p.retaliationBps > 0).map(([id, p]) => [id, p.retaliationBps]));
@@ -49105,7 +49098,6 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     if (target2.reflectiveShields) target2.reflectiveShields = target2.reflectiveShields.filter((s) => s.remaining > 0);
-    potionReview?.afterIncomingHit(now, source, target2, dealt, events);
     if (target2.hp <= 0 && target2.alive) {
       const kill = privateDamageGem?.onOriginalKill(now, source, target2, abilityId, privateOriginalLethal);
       if (kill) {
@@ -58033,7 +58025,6 @@ function regionalSecondaryExchange(player, monster, basePlayerCritChance = 0.05)
 // ../apps/mobile/src/core/story-boss.ts
 var clamp8 = (value, min, max) => Math.max(min, Math.min(max, value));
 var FALLEN_KNIGHT_MAX_DURATION_MS = 1e5;
-var FALLEN_KNIGHT_MAX_POTION_UNITS = 5;
 function mitigation(defense) {
   return clamp8(defense / Math.max(1, defense + 110), 0, 0.72);
 }
@@ -58042,7 +58033,7 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   if (!monster) throw new Error("fallen_knight_missing");
   const bossSecondary = regionalEnemySecondaryStats(monster);
   const bossMaxHp = monster.hp, playerMaxHp = Math.max(1, Math.round(player.maxHp));
-  let bossHp = bossMaxHp, playerHp = clamp8(Math.round(player.currentHp || playerMaxHp), 1, playerMaxHp), potionLeft = clamp8(Math.floor(player.potionQuantity), 0, FALLEN_KNIGHT_MAX_POTION_UNITS), potionConsumed = 0;
+  let bossHp = bossMaxHp, playerHp = clamp8(Math.round(player.currentHp || playerMaxHp), 1, playerMaxHp);
   let phase = 1, phaseWardUntilMs = 0, rngIndex = 0, bossAttackCount = 0;
   const classId = Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES, player.classId) ? player.classId : void 0;
   const classAbility = classId ? HUNT_CLASS_TECHNIQUES[classId] : void 0;
@@ -58058,19 +58049,6 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   let nextPlayerAt = 650, nextBossAt = 1800;
   const push = (event) => events.push({ ...event, playerHp: Math.max(0, Math.round(playerHp)), bossHp: Math.max(0, Math.round(bossHp)), phase });
   push({ atMs: 0, type: "battle_start", label: "The Fallen Knight raises the oathglass blade." });
-  const maybePotion = (atMs) => {
-    const threshold = clamp8(player.autoEatThresholdPct, 10, 90) / 100;
-    if (player.potionHeal <= 0) return;
-    if (playerHp > 0 && playerHp / playerMaxHp <= threshold && potionLeft > 0) {
-      const healed = Math.min(playerMaxHp - playerHp, Math.max(1, Math.round(player.potionHeal)));
-      if (healed > 0) {
-        playerHp += healed;
-        potionLeft--;
-        potionConsumed++;
-        push({ atMs: atMs + 40, type: "heal", label: "Healing potion", amount: healed });
-      }
-    }
-  };
   const enterPhase = (atMs, next) => {
     phase = next;
     phasesReached.push(next);
@@ -58207,7 +58185,6 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
           amount: prevented
         });
       }
-      maybePotion(now);
     }
     nextBossAt += attackInterval;
   }
@@ -58232,7 +58209,7 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
     finalBossHp: Math.max(0, Math.round(bossHp)),
     finalPlayerHp: Math.max(0, Math.round(playerHp)),
     foodConsumed: 0,
-    potionConsumed,
+    potionConsumed: 0,
     phasesReached,
     events,
     player: { hitChance: playerHitChance, critChance: clamp8(player.critChance, 0, 0.75), attackIntervalMs: playerAttackIntervalMs },
@@ -59609,7 +59586,7 @@ function usePotion(state, itemId) {
   if (!state.character) throw new Error("Create a character first.");
   const potion = potionDef(itemId);
   if (!potion) throw new Error("Unknown potion.");
-  if (potion.effect.kind === "healing") throw new Error("Select a healing potion under the HP bar for boss fights and dungeons.");
+  if (potion.effect.kind === "healing") throw new Error("Select a healing potion under the HP bar for dungeons. Boss fights allow no healing potions.");
   throw new Error("Tonics are dungeon-only. Select one before the first dungeon room. It lasts the full run, even if the run fails.");
 }
 function discardPreparation(state) {
@@ -60077,7 +60054,6 @@ function fallenKnightPlayerSnapshot(state) {
   if (!character) throw new Error("No character");
   const stats4 = effectiveStats(state), multipliers = characterPermanentMultipliers(state), companion = companionCombatContribution(state), style = classCombatStyle(character.classId);
   const effectGems = equippedEffectGemBonuses(state), baseCritChance = CLASSES.find((def) => def.id === character.classId)?.role === "Damage" ? 0.1 : 0.05, setCombat = equipmentSetCombatModifiers(state, baseCritChance, 0.84);
-  const potionId = character.equippedHealingPotionId, potion = potionDef(potionId), potionQuantity = potion?.effect.kind === "healing" ? stackQty2(state.inventory.stacks, potionId) : 0;
   const prep = character.preparation ? preparationEffects(character.preparation) : void 0, gear = fallenKnightGearReadiness(state);
   return {
     name: character.name,
@@ -60101,8 +60077,7 @@ function fallenKnightPlayerSnapshot(state) {
     // Do not apply them again through actionSpeedMultiplier.
     actionSpeedMultiplier: Math.max(0.65, style.speedMultiplier * multipliers.combatSpeedMultiplier * companion.outputMultiplier * (1 + effectGems.combat_speed)) * gear.actionSpeedMultiplier,
     incomingDamageMultiplier: Math.max(0.45, style.damageTakenMultiplier * multipliers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (prep?.damage ?? 1)) * gear.incomingDamageMultiplier,
-    potionHeal: potion?.effect.kind === "healing" ? Math.ceil(stats4.hp * potion.effect.maxHpFraction * multipliers.healingEffectivenessMultiplier) : 0,
-    potionQuantity,
+    // Boss encounters never drink healing potions; the snapshot carries no potion stock.
     autoEatThresholdPct: state.settings.autoEatThresholdPct
   };
 }
@@ -60127,9 +60102,8 @@ function challengeFallenKnightRematch(state, nowMs) {
   if (!state.character) throw new Error("No character");
   const weekly = fallenKnightWeeklyStatus(state, nowMs);
   if (weekly.remaining <= 0) throw new Error("Fallen Knight weekly rematches are complete. Rewards reset with the next UTC week.");
-  const battle = previewFallenKnightBattle(state, nowMs, "rematch"), potionId = state.character.equippedHealingPotionId, stats4 = effectiveStats(state);
-  let inventory = state.inventory.stacks;
-  if (battle.potionConsumed && potionId) inventory = consume2(inventory, potionId, battle.potionConsumed);
+  const battle = previewFallenKnightBattle(state, nowMs, "rematch"), stats4 = effectiveStats(state);
+  const inventory = state.inventory.stacks;
   const postFightCharacter = { ...state.character, preparation: void 0, currentHp: Math.max(1, Math.min(stats4.hp, battle.finalPlayerHp || 1)) };
   const attemptMetrics = { ...state.account.longTermMetrics ?? {} };
   attemptMetrics["companions.fallen_knight_rematch_attempts"] = (attemptMetrics["companions.fallen_knight_rematch_attempts"] ?? 0) + 1;
@@ -60169,13 +60143,12 @@ function challengeFallenKnight(state, nowMs = Date.now()) {
   if (state.defeatedBossIds.includes("FALLEN_KNIGHT")) return challengeFallenKnightRematch(state, nowMs);
   const q14 = state.quests.find((q2) => q2.questId === "QST_014");
   if (q14 && q14.status === "locked") return { state, won: false, message: "Advance the Asterfall questline before challenging the Fallen Knight." };
-  const battle = previewFallenKnightBattle(state, nowMs), potionId = state.character.equippedHealingPotionId;
-  let inventory = state.inventory.stacks;
-  if (battle.potionConsumed && potionId) inventory = consume2(inventory, potionId, battle.potionConsumed);
+  const battle = previewFallenKnightBattle(state, nowMs);
+  const inventory = state.inventory.stacks;
   const postFightCharacter = { ...state.character, preparation: void 0, currentHp: Math.max(1, Math.min(effectiveStats(state).hp, battle.finalPlayerHp || 1)) };
   if (!battle.won) {
     const next2 = { ...state, inventory: { ...state.inventory, stacks: inventory }, character: postFightCharacter, activity: null, outOfCombatSinceMs: nowMs, outOfCombatRegenRemainder: void 0 };
-    return { state: next2, won: false, battle, message: `Fallen Knight repelled you after ${Math.max(1, Math.round(battle.durationMs / 1e3))}s. ${battle.potionConsumed ? battle.potionConsumed + " healing potions used. " : ""}Upgrade gear, improve class progression or select stronger healing potions before the next attempt.` };
+    return { state: next2, won: false, battle, message: `Fallen Knight repelled you after ${Math.max(1, Math.round(battle.durationMs / 1e3))}s. Upgrade gear and improve class progression before the next attempt.` };
   }
   const xp = state.character.xp + 3e3;
   const storyDrops = fallenKnightDropRoll(state, `${state.character.id}:FALLEN_KNIGHT_STORY_DROP:${nowMs}`);

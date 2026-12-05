@@ -97,7 +97,7 @@ for(const scenarioId of SELECTED){
    for(let seed=0;seed<BOSS_SEEDS;seed++){
     const battle=previewFallenKnightBattle(prepared,Date.UTC(2026,10,12,12,0,0)+seed*93_001,'story');
     assert(battle.foodConsumed===0,'food used in boss');
-    assert(battle.potionConsumed<=5,'potion cap broken');
+    assert(battle.potionConsumed===0,'boss fights never drink healing potions');
     const outcome={
      won:battle.won,durationMs:battle.durationMs,potions:battle.potionConsumed,
      bossHpFraction:battle.finalBossHp/Math.max(1,battle.bossMaxHp),

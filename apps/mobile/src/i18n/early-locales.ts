@@ -1539,25 +1539,25 @@ export const EARLY_LOCALE_ROWS={
     "ПОДДЕРЖКА",
     "DESTEK"
   ],
-  "BOSS HEALING POTIONS": [
-    "ЛЕЧЕБНЫЕ ЗЕЛЬЯ ДЛЯ БОССОВ",
-    "BOSS İYİLEŞTİRME İKSİRLERİ"
+  "DUNGEON HEALING POTIONS": [
+    "ЛЕЧЕБНЫЕ ЗЕЛЬЯ ДЛЯ ПОДЗЕМЕЛИЙ",
+    "ZİNDAN İYİLEŞTİRME İKSİRLERİ"
   ],
-  "Selected for bosses": [
-    "Выбрано для боссов",
-    "Bosslar için seçildi"
+  "Selected for dungeons": [
+    "Выбрано для подземелий",
+    "Zindanlar için seçildi"
   ],
-  "Select for bosses": [
-    "Выбрать для боссов",
-    "Bosslar için seç"
+  "Select for dungeons": [
+    "Выбрать для подземелий",
+    "Zindanlar için seç"
   ],
   "No healing potions carried. Brew them in Alchemy or withdraw from Bank.": [
     "При себе нет лечебных зелий. Создайте их в Алхимии или возьмите из банка.",
     "Yanında iyileştirme iksiri yok. Simya ile üret veya Bankadan al."
   ],
-  "Clear boss potion choice": [
-    "Сбросить выбор зелья для босса",
-    "Boss iksiri seçimini temizle"
+  "Clear dungeon potion choice": [
+    "Сбросить выбор зелья для подземелий",
+    "Zindan iksiri seçimini temizle"
   ],
   "Health is full": [
     "Здоровье полное",
@@ -2179,9 +2179,9 @@ export const EARLY_LOCALE_ROWS={
     "Участник",
     "Üye"
   ],
-  "Restores {percent}% maximum HP in boss fights or between dungeon rooms.": [
-    "Восстанавливает {percent}% максимального здоровья в бою с боссом или между комнатами подземелья.",
-    "Boss savaşında veya zindan odaları arasında azami canın %{percent} kadarını yeniler."
+  "Restores {percent}% maximum HP between dungeon rooms.": [
+    "Восстанавливает {percent}% максимального здоровья между комнатами подземелья.",
+    "Zindan odaları arasında azami canın %{percent} kadarını yeniler."
   ],
   "Deals {percent}% more damage for {count} ordinary encounters.": [
     "Урон +{percent}% на {count} обычных боёв.",
@@ -2195,9 +2195,9 @@ export const EARLY_LOCALE_ROWS={
     "Урон +{damage}% · Лечение и щиты +{strength}% на {count} обычных боёв.",
     "{count} normal karşılaşma boyunca hasar +%{damage} · İyileştirme ve kalkanlar +%{strength}."
   ],
-  "Healing potions work in boss fights and between dungeon rooms. Food is disabled there. Choose a potion from the HP menu.": [
-    "Лечебные зелья используются в боях с боссами и между комнатами подземелий. Еда там не лечит. Выберите зелье в меню здоровья.",
-    "İyileştirme iksirleri boss savaşlarında ve zindan odaları arasında kullanılabilir. Yiyecek orada iyileştirmez. İksiri Can menüsünden seç."
+  "Healing potions work between dungeon rooms, where food is disabled. Boss fights allow no healing potions. Choose a potion from the HP menu.": [
+    "Лечебные зелья используются между комнатами подземелий, где еда не лечит. В боях с боссами лечебные зелья запрещены. Выберите зелье в меню здоровья.",
+    "İyileştirme iksirleri yiyeceğin kapalı olduğu zindan odaları arasında kullanılabilir. Boss savaşlarında iyileştirme iksiri kullanılamaz. İksiri Can menüsünden seç."
   ],
   "Restores {hp} HP per food": [
     "Восстанавливает {hp} здоровья за порцию",

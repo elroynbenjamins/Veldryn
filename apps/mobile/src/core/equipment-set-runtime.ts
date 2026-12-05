@@ -16,11 +16,11 @@ const STAT_KEY_BY_LABEL:Record<string,EquipmentSetStatKey>={
   'max hp':'maxHp',armor:'armor',ward:'ward',tenacity:'tenacity',haste:'haste',power:'power',accuracy:'accuracy',
   penetration:'penetration',potency:'potency','crit rate':'critRate','crit damage':'critDamage',evasion:'evasion',
 };
-const STATIC_BONUS_RE=/\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/gi;
+const STATIC_BONUS_RE=/\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Speed|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/gi;
 
 /** T1–T4 have always-on 6pc bonuses; T5+ retain conditional hooks. */
 export function isLiveSixPieceBonus(set:Pick<EquipmentSetDef,'tier'|'sixPiece'>):boolean{
-  return /^T[1-4]$/.test(set.tier)&&/^\+\d+(?:\.\d+)?% (Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)$/.test(set.sixPiece);
+  return /^T[1-4]$/.test(set.tier)&&/^\+\d+(?:\.\d+)?% (Max HP|Armor|Ward|Tenacity|Haste|Speed|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)$/.test(set.sixPiece);
 }
 export function emptyEquipmentSetStats():EquipmentSetStats{return {...EMPTY_STATS};}
 
@@ -65,6 +65,12 @@ export function parseEquipmentSetStaticBonus(text:string):Partial<EquipmentSetSt
     if(match[2].toLowerCase()==='ability power'){
       const value=Number(match[1])/100;
       if(Number.isFinite(value)){result.abilityDamage=(result.abilityDamage??0)+value;result.healingPower=(result.healingPower??0)+value;}
+      continue;
+    }
+    // Speed is haste plus a quarter as much evasion, as in the simplified Combat 2.0 Speed projection.
+    if(match[2].toLowerCase()==='speed'){
+      const value=Number(match[1])/100;
+      if(Number.isFinite(value)){result.haste=(result.haste??0)+value;result.evasion=(result.evasion??0)+value*.25;}
       continue;
     }
     const key=STAT_KEY_BY_LABEL[match[2].toLowerCase()],value=Number(match[1])/100;

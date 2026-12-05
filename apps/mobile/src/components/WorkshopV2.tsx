@@ -358,24 +358,25 @@ function RoleLabel({role,C}:{role:string;C:ThemeColors}){
  return <Text style={{color:C[meta.tone] as string}}>{meta.glyph} {meta.label}</Text>;
 }
 /** Set bonus stats in the order they unlock, each named once. */
-type SetStat='Max HP'|'Armor'|'Ward'|'Tenacity'|'Evasion'|'Haste'|'Potency'|'Ability Power'|'Accuracy'|'Penetration'|'Crit Rate'|'Crit Damage';
-const SET_STAT_RE=/Max HP|Armor|Ward|Tenacity|Evasion|Haste|Potency|Ability Power|Accuracy|Penetration|Crit Rate|Crit Damage/gi;
+/** The simplified Combat 2.0 set stats (set content folds retired Power, Potency, Haste, Evasion and Tenacity into these). */
+type SetStat='Max HP'|'Armor'|'Ward'|'Speed'|'Ability Power'|'Accuracy'|'Penetration'|'Crit Rate'|'Crit Damage';
+const SET_STAT_RE=/Max HP|Armor|Ward|Speed|Ability Power|Accuracy|Penetration|Crit Rate|Crit Damage/gi;
 /** Set rows summarise bonuses in at most two plain groups ("Health and reduced damage"); exact stats live on the set page. */
-type SetGroup='health'|'reduced'|'attack'|'crit'|'healing'|'haste';
+type SetGroup='health'|'reduced'|'attack'|'crit'|'power'|'speed';
 const STAT_GROUP:Record<SetStat,SetGroup>={
- 'Max HP':'health',Armor:'reduced',Ward:'reduced',Tenacity:'reduced',Evasion:'reduced',
- Accuracy:'attack',Penetration:'attack','Ability Power':'attack','Crit Rate':'crit','Crit Damage':'crit',
- Potency:'healing',Haste:'haste',
+ 'Max HP':'health',Armor:'reduced',Ward:'reduced',Accuracy:'attack',Penetration:'attack','Crit Rate':'crit','Crit Damage':'crit',
+ 'Ability Power':'power',Speed:'speed',
 };
-/** Listed in this order, so the role-defining group leads: tank → health + reduced damage, damage → attack + critical damage. */
+/** Listed in this order, so the role-defining group leads: tank → health + reduced damage, damage → attack + critical damage,
+ * support → health + ability power. */
 const GROUP_META:readonly [SetGroup,string,keyof ThemeColors][]=[
  ['health','Health','good'],['reduced','Reduced damage','info'],['attack','Attack','warning'],['crit','Critical damage','warning'],
- ['healing','Healing','good'],['haste','Haste','good'],
+ ['power','Ability power','warning'],['speed','Speed','good'],
 ];
 /** Exact stat names, used when a set grants two stats or fewer. */
 const STAT_NAME:Record<SetStat,string>={
- 'Max HP':'Health',Armor:'Armor',Ward:'Ward',Tenacity:'Tenacity',Evasion:'Evasion',Accuracy:'Accuracy',Penetration:'Penetration',
- 'Ability Power':'Ability power','Crit Rate':'Critical chance','Crit Damage':'Critical damage',Potency:'Healing',Haste:'Haste',
+ 'Max HP':'Health',Armor:'Armor',Ward:'Ward',Speed:'Speed',Accuracy:'Accuracy',Penetration:'Penetration',
+ 'Ability Power':'Ability power','Crit Rate':'Critical chance','Crit Damage':'Critical damage',
 };
 const groupRank=(st:SetStat)=>GROUP_META.findIndex(([g])=>g===STAT_GROUP[st]);
 /** Up to two parts: the exact stats when there are two or fewer, otherwise the two leading groups. */
@@ -386,8 +387,9 @@ function setSummary(stats:readonly SetStat[]):readonly [string,string,keyof Them
  // Three stats in one group would read as a single word: name the first two instead.
  return groups.size<2?exact(stats.slice(0,2)):GROUP_META.filter(([g])=>groups.has(g)).slice(0,2);
 }
-const OFFENCE=new Set<SetStat>(['Ability Power','Accuracy','Penetration','Crit Rate','Crit Damage']);
-const GUARD=new Set<SetStat>(['Max HP','Armor','Ward','Tenacity','Evasion','Potency']);
+/** Ability Power and Speed serve every role, so only these two sides make a set Hybrid. */
+const OFFENCE=new Set<SetStat>(['Accuracy','Penetration','Crit Rate','Crit Damage']);
+const GUARD=new Set<SetStat>(['Max HP','Armor','Ward']);
 function setBonusStats(set:WorkshopSetV2):SetStat[]{
  const out:SetStat[]=[];
  for(const b of set.bonuses??[])for(const m of b.label.matchAll(SET_STAT_RE)){
@@ -400,10 +402,10 @@ function setRole(set:WorkshopSetV2,stats:readonly SetStat[]):RoleKey{
  if(set.role==='all'||stats.some(st=>OFFENCE.has(st))&&stats.some(st=>GUARD.has(st)))return 'hybrid';
  return set.role in ROLE_META?set.role as RoleKey:'any';
 }
-/** Stat colours match the roles: offence orange, protection blue, health and sustain green. */
+/** Stat colours match the roles: offence orange, protection blue, health and speed green. */
 function statTone(stat:string,C:ThemeColors){
- if(/Max HP|Potency|Haste/i.test(stat))return C.good;
- if(/Armor|Ward|Tenacity|Evasion/i.test(stat))return C.info;
+ if(/Max HP|Speed/i.test(stat))return C.good;
+ if(/Armor|Ward/i.test(stat))return C.info;
  if(/Ability Power|Accuracy|Penetration|Crit/i.test(stat))return C.warning;
  return C.text;
 }

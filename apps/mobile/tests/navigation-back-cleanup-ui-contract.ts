@@ -18,7 +18,7 @@ ok(app.includes("tab==='Store'&&<StoreScreen")&&!app.includes("setSettingsSectio
 ok(app.includes("if(destination==='Skills'&&selectedSkill)")&&app.includes('setSelectedSkill(undefined);setGoalActionId(undefined);setGoalRecipeId(undefined);'),'Re-selecting the Skills tab must restore the skill hub');
 ok(app.includes("if(tab==='Skills'&&selectedSkill&&!skillsOpenedAsLink)"),'Android back-navigation for Skills should remain available');
 ok(!app.includes('s.backBar')&&!app.includes('s.backButton')&&!app.includes('s.backTitle'),'All secondary screens, including Store and Codex, omit the redundant global Back/title bar');
-ok(app.includes('<PrimaryNavigation destinations={primaryTabs}')&&app.includes('backSwipe.panHandlers'),'Bottom tabs and edge-swipe Back navigation remain available');
+ok(app.includes('<PrimaryNavigation destinations={primaryTabs}')&&app.includes('backSwipe.panHandlers'),'Bottom tabs and dock-only edge-swipe Back navigation remain available');
 ok(companionPanel.includes("const sections=['Collection','Training','Sanctuary','Trials','Expeditions']")&&companionPanel.includes('accessibilityRole="tablist"'),'The Companion internal tab navigation must remain available');
 ok(companionScreen.includes('<CombatCompanionPanel state={state}')&&app.includes("BackHandler.addEventListener('hardwareBackPress',()=>foodGuideActive||goBack())"),'Removing the visible Back bar must preserve Companion content and Android hardware Back behavior');
 console.log('PASS: back-button cleanup retains skill/settings navigation and Android Back.');

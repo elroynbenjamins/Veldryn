@@ -56,7 +56,7 @@ ok(skills.includes('navigatorTop:')&&skills.includes('navigatorLevelRow:')&&skil
 ok(!skills.includes('Tap to open'),'Skills cards must not waste a line on redundant tap instructions');
 ok(!skills.includes('TRAINING FOCUS · RECOMMENDED')&&!skills.includes('skillTrainingFocus(state)'),'Skills navigator must not force a training recommendation');
 ok(skills.includes("gt('NEXT LV {level} · {title}',{level:milestone.nextLevel,title:gl(milestone.next[0].title)})")&&skills.includes('skillMilestoneOverview(state,skillRow.skillId)'),"Skill cards must preview their next meaningful authored unlock instead of showing XP progress alone");
-ok(skills.includes('navigatorToolbar:')&&skills.includes('categoryPickerOpen')&&skills.includes('<SearchField style={hubStyles.navigatorSearch}'),'Skills navigator must use a single-row category picker and search');
+ok(skills.includes('navigatorToolbar:')&&!skills.includes('categoryPickerOpen')&&skills.includes('<SearchField style={hubStyles.navigatorSearch}'),'Skills navigator must use a single search row with no category picker');
 
 ok(!skills.includes('<SkillMilestoneStrip'),'Skill detail screens must stay focused without milestone panels');
 

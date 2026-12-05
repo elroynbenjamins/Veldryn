@@ -3,7 +3,6 @@ import {localizedItemName} from '../i18n/starter-item-names';
 import {accountText} from '../i18n/account';
 import {RecipeCard} from '../components/RecipeCard';
 import {SearchField} from '../components/SearchField';
-import {UiIcon} from '../components/UiIcon';
 import {LineworkIcon} from '../components/LineworkIcon';
 import {projectCombatSkillHubV2,type CombatSkillHubV2Host} from '../core/combat-skill-hub-v2';
 import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
@@ -211,12 +210,8 @@ function makeHubStyles(C:ThemeColors){return StyleSheet.create({
  navigatorHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  navigatorTotal:{...typography.caption,color:C.accent,fontWeight:'900'},
  navigatorToolbar:{flexDirection:'row',alignItems:'center',gap:8},
- navigatorFilter:{minHeight:48,width:'42%',maxWidth:180,minWidth:100,borderWidth:1,borderColor:C.lineStrong,borderRadius:10,backgroundColor:C.panel,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:4,paddingHorizontal:10},
- navigatorFilterText:{...typography.bodyStrong,color:C.text,flex:1,minWidth:0},
  navigatorChevron:{fontSize:17,color:C.muted},
  navigatorSearch:{flex:1,minWidth:0},
- navigatorSearchToggle:{minHeight:48,minWidth:48,justifyContent:'center',alignItems:'center',borderRadius:10,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel},
- navigatorSearchWide:{width:'100%',flex:undefined},
  navigatorRow:{width:'48%',minWidth:138,minHeight:122,padding:10,gap:6,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel,justifyContent:'space-between'},
  navigatorTop:{flexDirection:'row',alignItems:'center',gap:9},
  navigatorCopy:{flex:1,minWidth:0,gap:2},
@@ -227,15 +222,10 @@ function makeHubStyles(C:ThemeColors){return StyleSheet.create({
  navigatorHint:{...typography.caption,color:C.muted,fontSize:10,flexShrink:1},
  navigatorSection:{gap:7},
  navigatorEmpty:{padding:18,gap:10,alignItems:'center',borderColor:C.line,borderWidth:1,borderRadius:10,backgroundColor:C.panel},
- navigatorOption:{minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12,paddingHorizontal:12,paddingVertical:9,borderBottomWidth:1,borderBottomColor:C.line},
- navigatorOptionSelected:{backgroundColor:C.selection},
- navigatorOptionText:{...typography.bodyStrong,color:C.text},
- navigatorOptionMeta:{...typography.caption,color:C.muted},
- navigatorOptionList:{maxHeight:'70%'},
  navigatorOverview:{gap:12,paddingBottom:12,paddingTop:8}
 });}
 const SKILL_CATEGORY_DOMAINS:Record<SkillNavigatorCategory,GameplayDomainV2>={combat:'combat',gathering:'gathering',crafting:'crafting',other:'inventory'};
-const SKILL_CATEGORY_GLYPHS={all:'filter',combat:'arena',gathering:'expedition',crafting:'roadmapTier5',other:'skills'} as const;
+const SKILL_CATEGORY_GLYPHS={combat:'skillCombat',gathering:'skillGathering',crafting:'skillCrafting',other:'skillOther'} as const;
 function skillEntryDomain(entry:SkillNavigatorEntry):GameplayDomainV2{return entry.id==='exploration'?'gathering':entry.id==='faith'?'magic':entry.route==='companion-mastery'||entry.route==='sanctuary'?'companions':SKILL_CATEGORY_DOMAINS[entry.category];}
 
 function SkillHub({state,now,onSelect,onCombat,combatV2,onCommand,initialMasteryInfoOpen=false,onMasteryClosed}:{state:GameState;now:number;onSelect:(id:string)=>void;onCombat?:()=>void;combatV2?:CombatSkillHubV2Host;onCommand:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMasteryInfoOpen?:boolean;onMasteryClosed?:()=>void}){
@@ -244,16 +234,12 @@ function SkillHub({state,now,onSelect,onCombat,combatV2,onCommand,initialMastery
  const n=(key:Parameters<typeof skillNavigatorText>[1])=>skillNavigatorText(language,key);
  const C=useGameTheme(),hubStyles=useMemo(()=>makeHubStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
- const narrowNavigator=width<380||fontScale>=1.3||state.settings.textScale>=1.3||(language==='de'&&width<=400);
  const stackCards=width<350||fontScale>=1.25||state.settings.textScale>=1.25||(language==='de'&&width<=380);
- const [searchExpanded,setSearchExpanded]=useState(false);
  const [classSkillId,setClassSkillId]=useState<string>();
  const [overviewSkillId,setOverviewSkillId]=useState<string|null>(null);
- const [category,setCategory]=useState<'all'|SkillNavigatorCategory>('all');
- const [categoryPickerOpen,setCategoryPickerOpen]=useState(false);
  const [collapsedGroups,setCollapsedGroups]=useState<Partial<Record<SkillNavigatorCategory,boolean>>>({});
  const [searchQuery,setSearchQuery]=useState('');
- const forceGroupsOpen=category!=='all'||searchQuery.trim().length>0;
+ const forceGroupsOpen=searchQuery.trim().length>0;
  const [trainingInfoOpen,setTrainingInfoOpen]=useState(false);
  const [masteryInfoOpen,setMasteryInfoOpen]=useState(initialMasteryInfoOpen);
  const closeMasteryInfo=()=>{setMasteryInfoOpen(false);if(initialMasteryInfoOpen)onMasteryClosed?.();};
@@ -291,11 +277,9 @@ function SkillHub({state,now,onSelect,onCombat,combatV2,onCommand,initialMastery
  const categoryLabels:Record<SkillNavigatorCategory,string>={
   combat:gl('Combat'),gathering:gl('Gathering'),crafting:gl('Crafting'),other:n('Other')
  };
- const categoryOptions=[{id:'all' as const,label:gl('All'),count:allEntries.length},
-  ...SKILL_NAVIGATOR_CATEGORIES.map(id=>({id,label:categoryLabels[id],count:allEntries.filter(row=>row.category===id).length})).filter(option=>option.count>0)];
  const groups=SKILL_NAVIGATOR_CATEGORIES.map(id=>({
   id,label:categoryLabels[id],rows:filterSkillNavigatorEntries(allEntries,id,searchQuery,language)
- })).filter(group=>(category==='all'||category===group.id)&&group.rows.length>0);
+ })).filter(group=>group.rows.length>0);
  const visibleCount=groups.reduce((sum,group)=>sum+group.rows.length,0);
  const overviewSkill=allEntries.find(entry=>entry.id===overviewSkillId&&entry.route==='overview');
  const overviewProgress=overviewSkill?.xp!==undefined?progressWithinLevel(overviewSkill.xp,overviewSkill.level??1):undefined;
@@ -309,7 +293,7 @@ function SkillHub({state,now,onSelect,onCombat,combatV2,onCommand,initialMastery
    default:onSelect(entry.id);
   }
  };
- const categoryAccent=(id:'all'|SkillNavigatorCategory)=>id==='all'?C.accent:gameplayAccentV2(C,SKILL_CATEGORY_DOMAINS[id]);
+ const categoryAccent=(id:SkillNavigatorCategory)=>gameplayAccentV2(C,SKILL_CATEGORY_DOMAINS[id]);
  const renderEntry=(entry:SkillNavigatorEntry)=>{
   const accent=gameplayAccentV2(C,skillEntryDomain(entry));
   if(entry.id==='class-combat-v2'&&combatV2){
@@ -361,19 +345,9 @@ function SkillHub({state,now,onSelect,onCombat,combatV2,onCommand,initialMastery
  return <><ScrollView contentContainerStyle={hubStyles.hub} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
   <View style={hubStyles.navigatorHeader}><Text accessibilityRole="header" style={hubStyles.hubTitle}>{gt('Skills')}</Text><Text style={hubStyles.navigatorTotal}>{gt('SKILL TOTAL')} {combatV2&&!combinedCombat?'—':total.toLocaleString(language)}</Text></View>
   <View style={hubStyles.navigatorToolbar}>
-   <Pressable accessibilityRole="button" accessibilityLabel={n('Filter')+': '+(category==='all'?gl('All'):categoryLabels[category])}
-    accessibilityState={{expanded:categoryPickerOpen}} onPress={()=>setCategoryPickerOpen(true)} style={({pressed})=>[hubStyles.navigatorFilter,pressed&&hubStyles.cardPressed]}>
-    <LineworkIcon name={SKILL_CATEGORY_GLYPHS[category]} size={18} tint={categoryAccent(category)}/><Text numberOfLines={language==='de'?undefined:1} style={[hubStyles.navigatorFilterText,{color:categoryAccent(category),flex:1,minWidth:0}]}>{category==='all'?gl('All'):categoryLabels[category]}</Text><Text style={hubStyles.navigatorChevron}>⌄</Text>
-   </Pressable>
-   {narrowNavigator?<Pressable accessibilityRole="button" accessibilityLabel={sharedText(language,'Search')}
-    accessibilityState={{expanded:searchExpanded}} onPress={()=>setSearchExpanded(open=>!open)}
-    style={({pressed})=>[hubStyles.navigatorSearchToggle,pressed&&hubStyles.cardPressed]}>
-     <UiIcon name="search" size={22}/>
-    </Pressable>:<SearchField style={hubStyles.navigatorSearch} value={searchQuery} onChangeText={setSearchQuery}
-     placeholder={sharedText(language,'Search')} accessibilityLabel={sharedText(language,'Search')}/>}
+   <SearchField style={hubStyles.navigatorSearch} value={searchQuery} onChangeText={setSearchQuery}
+    placeholder={sharedText(language,'Search')} accessibilityLabel={sharedText(language,'Search')}/>
   </View>
-  {narrowNavigator&&searchExpanded?<SearchField style={hubStyles.navigatorSearchWide} value={searchQuery}
-   onChangeText={setSearchQuery} placeholder={sharedText(language,'Search')} accessibilityLabel={sharedText(language,'Search')}/>:null}
   {visibleCount?<View style={hubStyles.navigatorSection}>
    {groups.map(group=>{
     const expanded=forceGroupsOpen||!collapsedGroups[group.id],accent=categoryAccent(group.id);
@@ -389,18 +363,9 @@ function SkillHub({state,now,onSelect,onCombat,combatV2,onCommand,initialMastery
     {expanded?<View style={hubStyles.cardGrid}>{group.rows.map(renderEntry)}</View>:null}
    </View>})}
   </View>:<View style={hubStyles.navigatorEmpty}><Text style={hubStyles.hubSub}>{n('No matching skills')}</Text>
-   <GameButton compact title={gt('Clear filters')} tone="secondary" onPress={()=>{setCategory('all');setSearchQuery('');}}/>
+   <GameButton compact title={sharedText(language,'Clear search')} tone="secondary" onPress={()=>setSearchQuery('')}/>
   </View>}
  </ScrollView>
- <GameModalSurface visible={categoryPickerOpen} presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={()=>setCategoryPickerOpen(false)}>
-  <GameModalHeader title={gt('Skills')} eyebrow={n('Filter').toLocaleUpperCase(language)} onClose={()=>setCategoryPickerOpen(false)}/>
-  <ScrollView style={hubStyles.navigatorOptionList} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-   {categoryOptions.map(option=><Pressable key={option.id} accessibilityRole="button" accessibilityLabel={option.label} accessibilityState={{selected:category===option.id}}
-    onPress={()=>{setCategory(option.id);setCategoryPickerOpen(false);}} style={[hubStyles.navigatorOption,category===option.id&&hubStyles.navigatorOptionSelected]}>
-     <LineworkIcon name={SKILL_CATEGORY_GLYPHS[option.id]} size={23} tint={categoryAccent(option.id)}/><Text style={[hubStyles.navigatorOptionText,{color:categoryAccent(option.id),flex:1,minWidth:0}]}>{option.label}</Text><Text style={hubStyles.navigatorOptionMeta}>{option.count}{category===option.id?' ✓':''}</Text>
-   </Pressable>)}
-  </ScrollView>
- </GameModalSurface>
  <GameModalSurface visible={!!overviewSkill} presentation="dialog" reduceMotion={state.settings.reduceMotion} onClose={()=>setOverviewSkillId(null)}>
   <GameModalHeader eyebrow={n('Skill overview').toLocaleUpperCase(language)} title={overviewSkill?.name??gt('Skills')} onClose={()=>setOverviewSkillId(null)}/>
   {overviewSkill?<View style={hubStyles.navigatorOverview}>

@@ -187,6 +187,8 @@ export interface GameState {
   settings:{language:Language;uiTheme?:UiThemeId;numberMode:'abbreviated'|'exact';reduceMotion:boolean;textScale:1|1.15|1.3|1.5;autoEatThresholdPct:number;stopCombatWhenOutOfFood:boolean;autoTravelQueuedActivities?:boolean;autoJoinWorldChat?:boolean;defaultWorldChat?:1|2|3|4;chatDockLines?:1|2|3;chatEmoteTrayIds?:string[];quickNavDestinations?:QuickNavDestination[];favoriteItemIds?:string[];lockedItemIds?:string[];seenItemIds?:string[];};
 }
 export interface RewardBundle {
+  /** XP before the event-candy bonus; Supply XP uses this common base, not candy-enhanced XP. */
+  supplyXpBase?:number;
   /** Verified active combat time; excludes time after an injury stops the hunt. */
   combatEffort?:{startsAtMs:number;endsAtMs:number};
     goalReached?:boolean;

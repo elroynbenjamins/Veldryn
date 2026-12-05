@@ -20,6 +20,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.elroybenjamins.veldryn",
+      "supportsTablet": false,
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false

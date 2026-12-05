@@ -1,0 +1,79 @@
+import type {ClassId,GearSlot} from '../core/types';
+import type {ItemRarity} from '../core/item-rarity';
+import {LAUNCH_PIECES_V2} from './equipment-v2-launch-preview.generated';
+import {workshopProfileV2,workshopStatsV2} from '../core/workshop-v2';
+import {eq2BlueprintKnowledgeId,eq2RuntimeSetId} from './equipment-v2-ids';
+
+/** Live Equipment 2.0 gear, recipes and master blueprints, generated from the launch catalogue.
+ *
+ * - Item stats are the neutral (Q50, Common) roll of the 2.0 foundation model, so a crafted
+ *   instance's quality (×0.75–1.25) and 2.0 rarity multiplier apply on top exactly as the
+ *   Workshop shows them.
+ * - Pieces in a set carry `equipmentSetId = eq2RuntimeSetId(tier, setId)` for the set runtime;
+ *   every piece carries `equipmentTier` so bonus rolls work for singles too.
+ * - Blueprint recipes use the live knowledge-unlock pattern (requiredKnowledgeId + knowledgeItemId):
+ *   the first reserved craft consumes one blueprint and teaches the whole set permanently.
+ */
+
+export interface Eq2GearItemDef{
+ id:string;name:string;type:'gear';slot:GearSlot;attack:number;defense:number;hp:number;readiness:number;value:number;
+ rarity:ItemRarity;requiredLevel:number;equipmentTier:number;classRestriction?:ClassId;equipmentSetId?:string;
+}
+export interface Eq2BlueprintItemDef{id:string;name:string;type:'quest';value:number;rarity:ItemRarity;knowledgeUnlockId:string;passive:string}
+export interface Eq2GearRecipe{
+ id:string;name:string;skillId:'smithing'|'tailoring';level:number;xp:number;gold:number;seconds:number;
+ inputs:{itemId:string;quantity:number}[];output:{itemId:string;quantity:number};characterLevel:number;
+ classId?:ClassId;requiredKnowledgeId?:string;knowledgeItemId?:string;
+}
+
+const round=(n:number)=>Math.round(n);
+const pieces=LAUNCH_PIECES_V2.map(([id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel,recipe])=>
+ ({id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel:wearLevel??1,recipe}));
+
+export const EQ2_GEAR_ITEMS:Eq2GearItemDef[]=pieces.map(p=>{
+ const stats=workshopStatsV2({tier:p.tier,slot:p.slot,profile:workshopProfileV2(p)},50);
+ return {
+  id:p.id,name:p.name,type:'gear',slot:p.slot,attack:round(stats.attack),defense:round(stats.defense),hp:round(stats.hp),
+  readiness:Math.max(1,Math.ceil(p.wearLevel/4)),value:Math.max(10,p.wearLevel*p.tier*12),
+  // Base rarity is Common: the Forge's 2.0 roll supplies the instance rarity.
+  rarity:'common',requiredLevel:p.wearLevel,equipmentTier:p.tier,
+  ...(p.classRestriction?{classRestriction:p.classRestriction}:{}),
+  ...(p.setId?{equipmentSetId:eq2RuntimeSetId(p.tier,p.setId)}:{}),
+ };
+});
+
+const blueprintSets=new Map<string,{setName:string;tier:number;pieces:number}>();
+for(const p of pieces){const bp=p.recipe?.[6];if(!bp)continue;const row=blueprintSets.get(bp);
+ blueprintSets.set(bp,{setName:p.setName??p.name,tier:p.tier,pieces:(row?.pieces??0)+1});}
+
+export const EQ2_BLUEPRINT_ITEMS:Eq2BlueprintItemDef[]=[...blueprintSets].map(([id,row])=>({
+ id,name:`${row.setName} Blueprint`,type:'quest',value:0,rarity:'epic',knowledgeUnlockId:eq2BlueprintKnowledgeId(id),
+ passive:`Master blueprint. Crafting any ${row.setName} piece learns all ${row.pieces} pieces for your account and uses this copy.`,
+}));
+
+export const EQ2_GEAR_RECIPES:Eq2GearRecipe[]=pieces.flatMap(p=>{
+ if(!p.recipe)return [];
+ const [,profession,level,gold,xp,seconds,blueprintId,inputs]=p.recipe;
+ return [{
+  id:'CRAFT_'+p.id,name:p.name,skillId:profession,level,xp,gold,seconds,
+  inputs:inputs.map(([itemId,quantity])=>({itemId,quantity})),output:{itemId:p.id,quantity:1},
+  characterLevel:1,...(p.classRestriction?{classId:p.classRestriction}:{}),
+  ...(blueprintId?{requiredKnowledgeId:eq2BlueprintKnowledgeId(blueprintId),knowledgeItemId:blueprintId}:{}),
+ }];
+});
+
+/** Master blueprints drop from Frostmarch hunts (rolled only while unknown and unowned). */
+export const EQ2_BLUEPRINT_MONSTER_DROPS:Readonly<Record<string,{itemId:string;chance:number;min:number;max:number}[]>>={
+ WYRMSPINE_GUARDIAN:[{itemId:'EQ2_BP_RARE_T5_CITADEL',chance:.004,min:1,max:1}],
+ STORMGLASS_COLOSSUS:[{itemId:'EQ2_BP_RARE_T5_CITADEL',chance:.005,min:1,max:1}],
+ RIME_BERSERKER:[{itemId:'EQ2_BP_RARE_T5_BLOODSTEEL',chance:.004,min:1,max:1}],
+ CHOIR_DEFILER:[{itemId:'EQ2_BP_RARE_T5_BLOODSTEEL',chance:.005,min:1,max:1}],
+ FROSTNEEDLE_BROOD:[{itemId:'EQ2_BP_RARE_T5_SHARDRUNNER',chance:.004,min:1,max:1}],
+ LAKEBOUND_SPECTER:[{itemId:'EQ2_BP_RARE_T5_SHARDRUNNER',chance:.004,min:1,max:1}],
+ BELLWRAITH:[{itemId:'EQ2_BP_RARE_T5_DAWNSPIRE',chance:.004,min:1,max:1}],
+ CHOIR_HUNTER:[{itemId:'EQ2_BP_RARE_T5_DAWNSPIRE',chance:.004,min:1,max:1}],
+};
+export function eq2BlueprintSources(blueprintId:string):string[]{
+ return Object.entries(EQ2_BLUEPRINT_MONSTER_DROPS).filter(([,drops])=>drops.some(d=>d.itemId===blueprintId)).map(([monsterId])=>monsterId);
+}
+export const isEq2ItemId=(id:string)=>id.startsWith('EQ2_');

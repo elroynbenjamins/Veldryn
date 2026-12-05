@@ -4,7 +4,6 @@ import {confirmUltraLuxeFullSetReadback,ultraLuxeFullSetEquipped,ultraLuxeFullSe
 import type {OnlineSnapshot} from '../../core/online-game-repository';
 import {quickCosmeticSets,quickSetEquipped,quickSetSelection,undoQuickSet} from '../../core/profile-quick-set-equip';
 import {ownedUltraLuxeTitleColor} from '../../core/ultra-luxe-titles';
-import {AscendantBlessingPicker} from './AscendantBlessingPicker';
 import {profileT,profileText,profileSourceText} from '../../i18n/profile';
 import {useGameLanguage} from '../../i18n/GameLanguageProvider';
 import {memo,useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
@@ -339,7 +338,6 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
    </View>}
   </>:null}
 
-  {chip==='pet'?<AscendantBlessingPicker state={state} slot="pet" onChange={onChange}/>:chip==='scene'?<AscendantBlessingPicker state={state} slot="background" onChange={onChange}/>:null}
   <ProfileUnlockSheet row={sheet} reduceMotion={state.settings.reduceMotion||!active} tryingOn={!!sheet&&tryOn?.id===sheet.id&&tryOn?.kind===sheet.kind}
    artwork={sheet?artwork(sheet,70):null} onClose={()=>setSheet(null)}
    onTryOn={()=>{setTryOn(current=>current&&sheet&&current.id===sheet.id&&current.kind===sheet.kind?null:sheet);setSheet(null)}}

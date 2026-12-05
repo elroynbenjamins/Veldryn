@@ -56,7 +56,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
   const primaryId='TRAVEL_RATION',backupId='COOKED_MEADOW_PERCH';
   const hasPrimary=equippedFoodId===primaryId&&tutorial.primaryConfirmed,hasBackup=hasPrimary&&queuedFoodIds.includes(backupId);
   const phase=hasBackup?'threshold':hasPrimary?'backup':'primary';
-  const phaseNumber=phase==='primary'?2:phase==='backup'?3:4;
+  const phaseNumber=phase==='primary'?1:phase==='backup'?2:3;
   const copy=(key:string)=>creationText(language,key),target='starter-food-action',reduceMotion=tutorial.reduceMotion;
   const itemName=(id:string)=>itemDef(id).name;
   const count=(id:string)=>foods.find(stack=>stack.itemId===id)?.quantity??0;
@@ -66,8 +66,8 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
   return <GameModalSurface visible onClose={()=>{if(!busy)onClose();}} dismissOnBackdrop={false} reduceMotion={reduceMotion} surfaceStyle={s.surface}>
    <GameModalHeader eyebrow={copy('PREPARE FOR COMBAT')} title={gt('Food & potions')} onClose={()=>{if(!busy)onClose();}} closeDisabled={busy}/>
    <View style={[s.queueCard,{borderColor:C.selectionLine,backgroundColor:C.selection,gap:6}]}>
-    <View style={s.cardHeading}><Text style={[s.queueTitle,{color:C.accent}]}>{copy('Set up automatic healing')}</Text><Text style={s.queueCount}>{phaseNumber} / 4</Text></View>
-    <View accessibilityRole="progressbar" accessibilityLabel={copy('Set up automatic healing')} accessibilityValue={{min:1,max:4,now:phaseNumber}} style={{flexDirection:'row',gap:4}}>{[1,2,3,4].map(n=><View key={n} style={{flex:1,height:4,borderRadius:2,backgroundColor:n<phaseNumber?C.good:n===phaseNumber?C.accent:C.line}}/>)}</View>
+    <View style={s.cardHeading}><Text style={[s.queueTitle,{color:C.accent}]}>{copy('Set up automatic healing')}</Text><Text style={s.queueCount}>{phaseNumber} / 3</Text></View>
+    <View accessibilityRole="progressbar" accessibilityLabel={copy('Set up automatic healing')} accessibilityValue={{min:1,max:3,now:phaseNumber}} style={{flexDirection:'row',gap:4}}>{[1,2,3].map(n=><View key={n} style={{flex:1,height:4,borderRadius:2,backgroundColor:n<phaseNumber?C.good:n===phaseNumber?C.accent:C.line}}/>)}</View>
     <Text accessibilityLiveRegion="polite" style={{color:C.text,fontSize:13,lineHeight:19}}>{copy(phase==='primary'?'Select your Travel Rations as primary food.':phase==='backup'?'Add Cooked Meadow Perch as a backup. It takes over when your primary food runs out.':'Choose when to auto-eat. We recommend 40% HP for your first hunts.')}</Text>
    </View>
    {error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}

@@ -35,13 +35,15 @@ export interface V2AuthoritativeReadiness{
  projection:V2DraftSnapshot|null;
 }
 const MATERIAL_IDS=new Set(ITEMS.filter(item=>item.type==='material').map(item=>item.id));
+const KNOWN_IDS=new Set(ITEMS.map(item=>item.id));
 const safe=(n:number)=>Number.isSafeInteger(n)&&n>=0;
 function projectStacks(stacks:readonly ItemStack[]){
  const materials:Record<string,number>={};
  let invalid=false;
  for(const stack of stacks){
   if(!stack||typeof stack.itemId!=='string'||!safe(stack.quantity)||stack.quantity<1){invalid=true;continue;}
-  if(stack.itemId.startsWith('EQ2_')){invalid=true;continue;}
+  // Live 2.0 ids are registered items; only unregistered EQ2 ids remain reserved.
+  if(stack.itemId.startsWith('EQ2_')&&!KNOWN_IDS.has(stack.itemId)){invalid=true;continue;}
   if(!MATERIAL_IDS.has(stack.itemId))continue;
   if(stack.instanceId!==undefined){invalid=true;continue;}
   const next=(materials[stack.itemId]??0)+stack.quantity;

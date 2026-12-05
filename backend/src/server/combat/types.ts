@@ -103,6 +103,8 @@ export interface AbilityEffect {
   target?: TargetRule;
   coeff?: number;
   flat?: number;
+  /** Enemy-authored DoT only: each tick also deals this fraction of the target's max HP (0-0.05). */
+  targetMaxHpPct?: number;
   damageType?: DamageType;
   durationMs?: number;
   tickMs?: number;

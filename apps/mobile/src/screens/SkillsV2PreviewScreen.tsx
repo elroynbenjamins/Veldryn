@@ -24,6 +24,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {CombatGlyph} from '../components/CombatGlyph';
+import {SkillIconV2} from '../components/SkillIconV2';
 
 type Tab='overview'|'skills'|'talents'|'stats'|'builds';
 type Draft={
@@ -198,7 +199,7 @@ export function SkillsV2PreviewScreen({
     accessibilityLabel={skill.name+', '+(equipped?'equipped':'unequipped')+', base cooldown '+skill.cooldownSeconds+' seconds'}
     onPress={()=>setExpanded(expanded===index?null:index)}
     style={s.skillHeading}>
-    <View style={s.iconSquare}><Text style={s.iconText}>{String(index+1).padStart(2,'0')}</Text></View>
+    <View style={s.iconSquare}><SkillIconV2 classId={classId} name={skill.name} variant={skill.variants[variantIndex]} size={38} locked={!unlocked}/></View>
     <View style={s.flex}>
      <Text style={s.skillName}>{skill.name}</Text>
      <View style={s.timingRow}><CombatGlyph kind="cooldown" size={17}/><Text style={s.subtitle}>Base {skill.cooldownSeconds}s cooldown · {unlocked?'Available':'Unlocks Lv '+UNLOCK_SKILL[index]}</Text></View>
@@ -225,6 +226,7 @@ export function SkillsV2PreviewScreen({
   <SectionV2 title="Specialization" domain="magic">
    {level>=10?<View style={[s.specRow,compact&&s.specStack]}>
     {data.specializations.map((spec,i)=><View key={spec.name} style={s.specCell}>
+     <View style={s.specIdentity}><SkillIconV2 classId={classId} name={spec.capstone} capstone size={34} locked={level<50}/><Text style={s.skillName}>{spec.capstone}</Text></View>
      <Chip title={spec.name} hint={'Capstone: '+spec.capstone} active={draft.specialization===i}
        onPress={()=>{setDraft(current=>({...current,specialization:i}));setNotice('Specialization changed in preview only.');}} C={C}/>
      <Text style={s.helper}>{spec.theme}</Text>
@@ -241,6 +243,7 @@ export function SkillsV2PreviewScreen({
       onPress={()=>{setSelectedSlot(i);if(index!==null&&index!==undefined)navSkill(index);else setTab('skills');}}
       style={[s.slotRow,selectedSlot===i&&s.selectedSlot]}>
       <Text style={s.slotNumber}>{i+1}</Text>
+      {skill?<View style={s.slotIcon}><SkillIconV2 classId={classId} name={skill.name} variant={skill.variants[draft.variants[index!]??0]} size={30}/></View>:null}
       <View style={s.flex}><Text style={s.skillName}>{skill?.name??'Empty slot'}</Text>
        {skill?<View style={s.timingRow}><CombatGlyph kind="cooldown" size={15}/><Text style={s.mutedSmall}>{skill.variants[draft.variants[index!]??0]+' · base '+skill.cooldownSeconds+'s'}</Text></View>:<Text style={s.mutedSmall}>Choose a skill</Text>}
       </View><Text style={s.mutedSmall}>Edit</Text>
@@ -414,9 +417,10 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  slotNumber:{color:C.accent,...typography.bodyStrong,minWidth:24,textAlign:'center'},
  skillCard:{gap:8,borderBottomWidth:1,borderColor:C.line,paddingBottom:spacing.sm},
  skillHeading:{flexDirection:'row',alignItems:'center',minHeight:56,gap:10},
- iconSquare:{width:40,height:40,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,
-   borderRadius:6,alignItems:'center',justifyContent:'center'},
+ iconSquare:{width:40,height:40,alignItems:'center',justifyContent:'center'},
  iconText:{...typography.bodyStrong,color:gameplayAccentV2(C,'magic')},
+ slotIcon:{width:32,height:32,alignItems:'center',justifyContent:'center'},
+ specIdentity:{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'},
  stateText:{...typography.caption,fontWeight:'800'},
  detail:{gap:6,borderTopWidth:1,borderColor:C.line,paddingTop:8},
  variantChoice:{gap:4,paddingBottom:7,borderBottomWidth:1,borderColor:C.line},

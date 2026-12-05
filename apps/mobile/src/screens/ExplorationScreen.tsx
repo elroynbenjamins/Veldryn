@@ -1,6 +1,6 @@
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
-import React,{useMemo,useState} from 'react';
+import {useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
@@ -52,7 +52,7 @@ export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state
   const explorationReady=level>=route.requiredExplorationLevel;
   const prerequisite=unmetScoutingPrerequisite(route,explored);
   const ready=here&&zoneAvailable&&characterReady&&explorationReady&&!prerequisite;
-  const statusLabel=discovered?t('MAPPED'):!zoneAvailable?t('In Development'):!characterReady?'CHAR LV '+route.requiredLevel:!explorationReady?'EXP LV '+route.requiredExplorationLevel:prerequisite?p('PRIOR SURVEY'):!here?t('TRAVEL'):t('READY');
+  const statusLabel=discovered?t('MAPPED'):!zoneAvailable?t('In Development'):!characterReady?p('Char Lv')+' '+route.requiredLevel:!explorationReady?p('Exp Lv')+' '+route.requiredExplorationLevel:prerequisite?p('PRIOR SURVEY'):!here?t('TRAVEL'):t('READY');
   return {id:route.id,name:route.name,zoneId:route.zoneId,areaId:route.areaId,areaName:area?.name,requiredLevel:route.requiredLevel,requiredExplorationLevel:route.requiredExplorationLevel,unlockZoneId:route.unlockZoneId,unlockMonsterId:route.unlockMonsterId,seconds:route.seconds,xp:route.xp,discovered,available:zoneAvailable,ready,statusLabel,prerequisiteName:prerequisite?.name};
  });
 
@@ -224,7 +224,7 @@ function CollectionTab({routes,discoveredCount,totalRoutes,s,C,p,t}:{routes:Rout
       <Text style={[s.discoveryName,!r.discovered&&{color:C.disabled}]}>{r.discovered?r.name:p('Undiscovered route')}</Text>
       <Text style={s.discoveryMeta}>{r.areaName?p(r.areaName)+' · ':''}{p('Exp Lv')} {r.requiredExplorationLevel}</Text>
      </View>
-     {r.discovered&&<Text style={{color:C.special,fontSize:9,fontWeight:'900'}}>{t('MAPPED')}</Text>}
+     {r.discovered&&<Text style={s.mappedBadge}>{t('MAPPED')}</Text>}
     </View>)}
    </View>;
   })}
@@ -333,5 +333,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
 
  achievementRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
  achievementName:{...typography.bodyStrong,color:C.text,fontSize:13},
- achievementProgress:{fontSize:12,fontWeight:'700'}
+ achievementProgress:{fontSize:12,fontWeight:'700'},
+
+ mappedBadge:{color:C.special,fontSize:9,fontWeight:'900'}
 });}

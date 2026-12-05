@@ -781,7 +781,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   const applyEffect=(now:number, source:CombatantState,target:CombatantState,effect:AbilityEffect,abilityId:string)=>{
     if(effect.kind==='damage')return applyDamage(now,source,target,effect,abilityId);
     if(effect.kind==='heal')return applyHeal(now,source,target,effect,abilityId);
-    if(effect.kind==='shield'){if(v2Encounter&&!target.alive)return;const requested=Math.max(0,(source.definition.stats.healingPower*(effect.coeff??0)+(effect.flat??0))*gemShieldMultiplierV1(source,now)*(source.definition.alchemyModifiers?.shielding??1)*
+    if(effect.kind==='shield'){if(v2Encounter&&!target.alive)return;const requested=Math.max(0,1+modifier(target,'shield_received',now))*Math.max(0,(source.definition.stats.healingPower*(effect.coeff??0)+(effect.flat??0))*gemShieldMultiplierV1(source,now)*(source.definition.alchemyModifiers?.shielding??1)*
       thresholdSupportMultiplier(source,target,abilityId,effect.shieldBelowHpPct,effect.shieldBonus)*
       (source.combatV2?reactiveShieldMultiplierV2(source,target,now):1)*
       (v2Encounter?(source.definition.tags?.includes('combat-v2-core-unified-output-v1')?
@@ -823,7 +823,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       const harmfulResist=effect.kind==='dot'&&source.definition.team==='enemies'&&target.definition.team==='players'
         ?sync(target,'harmful_effect_resist_pct'):0;
       const periodic:CombatantState['periodic'][number]={sourceId:source.definition.id,effectId:abilityId,kind:effect.kind,
-        coeff:(effect.coeff??0)*(1+periodicDamageBonus)*(1-harmfulResist),flat:(effect.flat??0)*(1+periodicDamageBonus)*(1-harmfulResist),
+        coeff:(effect.coeff??0)*(1+periodicDamageBonus)*(1-harmfulResist),flat:((effect.flat??0)+(effect.kind==='dot'&&source.definition.team==='enemies'?target.definition.stats.maxHp*clamp(effect.targetMaxHpPct??0,0,.05):0))*(1+periodicDamageBonus)*(1-harmfulResist),
         damageType:effect.damageType,tag:effect.tag??effect.damageType??effect.kind,
         nextTickAt:now+(effect.tickMs??1000),expiresAt,tickMs:effect.tickMs??1000,
         ...(source.combatV2&&abilityId.includes(':v2:')?{v2AppliedAtMs:now}:{})};

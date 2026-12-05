@@ -22,6 +22,7 @@ import {ItemArtwork} from './ItemArtwork';
 import {IngredientList} from './IngredientList';
 import {CraftQuantitySelector} from './CraftQuantitySelector';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
+import {isEq2GearRecipeId} from '../content/equipment-v2-ids';
 
 type Skill='cooking'|'alchemy';
 type Props={state:GameState;skillId:Skill;preferredRecipeId?:string;onStart:(id:string,batches:number)=>Promise<unknown>};
@@ -68,7 +69,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
    return gt('Takes {percent}% less damage for the full dungeon run.',{percent:Math.round(effect.damageReductionFraction*100)});
   return gt('Deals {percent}% more damage for the full dungeon run.',{percent:Math.round(effect.damageDealtFraction*100)});
  };
- const all=useMemo(()=>RECIPES.filter(r=>r.skillId===skillId&&!r.noviceSetId).sort((a,b)=>a.level-b.level),[skillId]);
+ const all=useMemo(()=>RECIPES.filter(r=>r.skillId===skillId&&!r.noviceSetId&&!isEq2GearRecipeId(r.id)).sort((a,b)=>a.level-b.level),[skillId]);
  const groups=categories[skillId],preferred=all.find(r=>r.id===preferredRecipeId)??all.find(r=>r.output.itemId===preferredRecipeId);
  const detailKey=(recipe:Recipe)=>recipe.skillId==='alchemy'&&!!potionDef(recipe.output.itemId)?recipe.output.itemId:recipe.id;
  const [category,setCategory]=useState<string>(preferred?categoryOf(preferred):groups[0]);

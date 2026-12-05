@@ -87,7 +87,6 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
           {storyRegion?<RegionalStoryLeadsPanel state={state} regionId={storyRegion} onOpenCombat={()=>onOpenCombat()}/>:null}
           {sunscar&&onRegionalRewardsChanged?<RegionalCombatPanel state={state} onRewardsChanged={onRegionalRewardsChanged}/>:null}
           {frostmarch?<RegionalJournalPanel name="Frostmarch" progress={frostmarchProgress}/>:null}
-
         </View>:null}
       </View>:null}
     </WorldChapterNavigator>

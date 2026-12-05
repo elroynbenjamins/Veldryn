@@ -21,5 +21,20 @@ alter table eq2_save_qa.characters enable row level security;
 alter table eq2_save_qa.saves enable row level security;
 alter table eq2_save_qa.wallets enable row level security;
 alter table eq2_save_qa.jobs enable row level security;
+alter table eq2_save_qa.accounts add column queue_capacity integer not null default 2 check(queue_capacity in (2,3));
+create table eq2_save_qa.activity_queues(character_id text primary key references eq2_save_qa.characters(id),state jsonb not null check(jsonb_typeof(state)='object'));
+create table eq2_save_qa.activity_queue_entries(character_id text not null references eq2_save_qa.characters(id),entry_id text not null,expected_revision bigint not null check(expected_revision>=0),entry jsonb not null,primary key(character_id,entry_id));
+create table eq2_save_qa.activity_queue_receipts(character_id text not null references eq2_save_qa.characters(id),request_id text not null,expected_revision bigint not null check(expected_revision>=0),receipt jsonb not null,primary key(character_id,request_id));
+alter table eq2_save_qa.activity_queues enable row level security;
+alter table eq2_save_qa.activity_queue_entries enable row level security;
+alter table eq2_save_qa.activity_queue_receipts add column operation text not null default 'advance' check(operation in ('advance','edit')),add column fingerprint text,add check((operation='advance' and fingerprint is null) or (operation='edit' and fingerprint is not null));
+alter table eq2_save_qa.activity_queue_receipts enable row level security;
+-- QA-only source proof; production must verify authenticated grant and custody.
+create table eq2_save_qa.gather_tool_proofs(character_id text not null references eq2_save_qa.characters(id),skill text not null check(skill in ('mining','woodcutting','fishing')),tier integer not null check(tier between 1 and 4),item_id text not null,copy_id text,source_roll jsonb,primary key(character_id,skill,tier),check((copy_id is null and source_roll is null) or (copy_id is not null and jsonb_typeof(source_roll)='object')));
+create unique index eq2_save_qa_unique_tool_proof on eq2_save_qa.gather_tool_proofs(copy_id) where copy_id is not null;
+alter table eq2_save_qa.gather_tool_proofs enable row level security;
+-- Explicit disposable source registration; never use a client-supplied rare ID.
+create table eq2_save_qa.gather_rare_sources(node_id text primary key,item_id text not null,catalogue_blob text not null check(length(catalogue_blob)=40));
+alter table eq2_save_qa.gather_rare_sources enable row level security;
 revoke all on all tables in schema eq2_save_qa from public;
 commit;

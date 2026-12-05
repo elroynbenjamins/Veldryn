@@ -37,13 +37,15 @@ assert.equal(tools.authorizesBonus,false);assert.equal(tools.conversionRequired,
 assert.deepEqual(tools.tools[0].sourceRoll,row.state.account.craftedGatheringToolInstances[0]);
 assert.equal(tools.tools[0].copyId,'tool-copy');
 const changes=[
+ (r:any)=>r.state.character.savedToolInstanceIdsByTier={mining:{1:'tool-copy'}},
+ (r:any)=>{r.state.character.equippedToolIdsByTier={mining:{2:'COPPER_PICKAXE'}};r.state.character.equippedToolInstanceIdsByTier={};},
  (r:any)=>r.state.account.craftedGatheringToolInstances[0].ownerCharacterId='foreign',
  (r:any)=>r.state.account.craftedGatheringToolInstances[0].itemId='different',
  (r:any)=>r.state.account.craftedGatheringToolInstances.push(r.state.account.craftedGatheringToolInstances[0]),
  (r:any)=>r.state.bank.stacks.push({itemId:'COPPER_PICKAXE',quantity:1,instanceId:'tool-copy'}),
  (r:any)=>r.state.character.equippedToolInstanceIdsByTier.mining[2]='tool-copy',
  (r:any)=>r.state.otherCharacters.push({character:{equippedToolInstanceIdsByTier:{mining:{1:'tool-copy'}}},inventory:{stacks:[]},overflow:{stacks:[]}}),
- (r:any)=>r.state.character.equippedToolIdsByTier={},
+ (r:any)=>r.state.character.equippedToolIdsByTier={mining:{}},
  (r:any)=>r.state.account.craftedGatheringToolInstances=[],
 ];
 for(const change of changes){const r=clone();change(r);assert.throws(()=>inspectOwnedTrainingTools(r,proof),/tool_/);}
@@ -51,3 +53,7 @@ const legacy=clone();legacy.state.character.equippedToolInstanceIdsByTier={};
 assert.equal(inspectOwnedTrainingTools(legacy,proof).tools[0].sourceRoll,null);
 assert.equal(JSON.stringify(row),before);
 console.log('PASS: persisted stock/wallet reservation projection, exact tool custody and legacy evidence; no live writes or bonus grants');
+
+const oldSingle=clone();delete oldSingle.state.character.equippedToolIdsByTier;oldSingle.state.character.equippedToolInstanceIdsByTier={};
+assert.equal(inspectOwnedTrainingTools(oldSingle,proof).tools[0].itemId,'COPPER_PICKAXE');
+assert.equal(inspectOwnedTrainingTools(oldSingle,proof).tools[0].copyId,null);

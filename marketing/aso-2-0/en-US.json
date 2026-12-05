@@ -1,0 +1,38 @@
+{
+  "status": "draft-release-gated",
+  "locale": "en-US",
+  "targetVersion": "2.0",
+  "googlePlay": {
+    "title": "Veldryn: Idle MMORPG",
+    "shortDescription": "Train skills, craft gear and conquer co-op dungeons in a pixel-art idle MMORPG.",
+    "fullDescription": "Enter Veldryn, an online idle MMORPG where every battle, crafted item and skill level brings you closer to your next adventure.\n\nBuild powerful characters, master interconnected professions, discover equipment and conquer cooperative dungeons. Your adventure continues while you're away.\n\nIDLE PROGRESSION, REAL ADVENTURE\nTrain skills, gather resources and battle monsters through AFK progression. Return to collect rewards, improve your equipment and plan your next adventure.\n\nCHOOSE YOUR CLASS\nChoose a Tank, Damage or Support class and develop your own character build. Unlock additional characters as you progress and explore different playstyles.\n\nMASTER GATHERING AND CRAFTING\nMine ores, cut wood, fish and gather herbs. Turn resources into equipment, potions and meals. Discover new recipes and improve your gear.\n\nCONQUER DUNGEONS TOGETHER\nForm a party with other adventurers, combine your roles, challenge bosses and discover valuable loot.\n\nEXPLORE A PIXEL-ART FANTASY WORLD\nJourney through Asterfall, Sunscar and Frostmarch. Discover enemies, complete quests and unlock challenging regions as your characters grow stronger.\n\nCOLLECT COMPANIONS AND PETS\nRecruit companions, strengthen your roster, discover pets and personalize your adventurer with collectible cosmetics.\n\nJOIN A GUILD\nChat with other adventurers, contribute to guild projects and work together toward shared goals.\n\nYOUR ADVENTURE, YOUR PACE\nWhether you enjoy incremental skill progression, crafting, character builds, rare loot or multiplayer adventures, Veldryn offers a fantasy RPG that fits your schedule.\n\nStart your journey. Build your heroes. Discover Veldryn.",
+    "category": "Role Playing",
+    "whatsNew": "Veldryn 2.0 brings redesigned character progression, combat, equipment and exploration, alongside an updated mobile experience. Discover new ways to build your heroes and prepare for your next adventure."
+  },
+  "appStore": {
+    "name": "Veldryn: Idle MMORPG",
+    "subtitle": "AFK RPG, Loot & Co-op Dungeons",
+    "keywords": "online,fantasy,pixel,crafting,skills,guild,quest,boss,raid,incremental,hero,leveling,adventure,gear",
+    "promotionalText": "Build your hero, craft powerful gear and conquer co-op dungeons. Train skills and explore a pixel-art fantasy realm, even when you're away.",
+    "description": "A fantasy MMORPG that fits your life.\n\nWelcome to Veldryn, a pixel-art idle RPG where your heroes keep progressing while you're away.\n\nChoose your class, discover equipment, master professions and team up with other adventurers. From your first crafted weapon to your next challenging dungeon, every achievement is another step in your adventure.\n\nDISCOVER VELDRYN\n• Tank, Damage and Support classes.\n• Character builds, equipment bonuses and gems.\n• Idle combat, gathering and skill progression.\n• Interconnected crafting and profession systems.\n• Rare equipment and collectible loot.\n• Cooperative dungeons and boss encounters.\n• Companions, pets and collectible cosmetics.\n• Guild projects and multiplayer chat.\n• Pixel-art fantasy environments.\n\nPLAY AT YOUR OWN PACE\nSet your next activity and return to collect rewards, gather materials, strengthen your heroes and prepare for new challenges.\n\nBUILD YOUR OWN ADVENTURE\nBecome a powerful fighter, a dedicated crafter or an adventurer who does a little of everything. Develop additional characters as you progress.\n\nYour heroes. Your journey. Your Veldryn.",
+    "primaryCategory": "Games",
+    "suggestedSubcategories": [
+      "Role Playing",
+      "Adventure"
+    ]
+  },
+  "conditionalClaims": [
+    "Nine classes",
+    "Ability and stat trees",
+    "Rare crafting blueprints",
+    "Companion-assisted Exploration 2.0",
+    "Redesigned combat and equipment"
+  ],
+  "excludedUntilReleased": [
+    "Player Market",
+    "Future World Boss expansion",
+    "Guild Raid",
+    "Companion Trials",
+    "Gifting VIP"
+  ]
+}

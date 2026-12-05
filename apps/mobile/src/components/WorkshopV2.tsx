@@ -51,7 +51,7 @@ export function WorkshopV2({state,onExit,exitLabel='Back',notice,forge:actions}:
  const title=v.screen==='codex'?'Workshop':v.screen==='set'&&set?set.shortName:piece?.name??'Workshop';
  return <View style={s.root}>
   <View style={s.head}><ScreenHeadingV2 title={title} domain="crafting" onBack={back} backLabel={v.screen==='codex'?exitLabel:'Back'}/>{notice&&v.screen==='codex'?<Text style={[typography.caption,{color:C.muted}]}>{notice}</Text>:null}</View>
-  <ScrollView key={(v.material??'')+v.screen+(v.screen==='codex'?'':v.screen==='set'?v.setId:v.pieceId)} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+  <ScrollView key={(v.material??'')+v.screen+(v.screen==='codex'?'':v.screen==='set'?v.setId:v.pieceId)} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    {v.screen==='codex'&&forge?<ForgeQueue forge={forge} s={s} C={C}/>:null}
    {v.screen==='codex'?<Codex v={v} go={go} tiers={tiers} player={player} s={s} C={C} accent={accent}/>:null}
    {v.screen==='set'&&set?<SetPage set={set} player={player} s={s} C={C} open={id=>go({screen:'piece',pieceId:id,from:'set',quality:42})}/>:null}
@@ -80,7 +80,7 @@ function Codex({v,go,tiers,player,s,C,accent}:{v:View_;go:(p:Partial<View_>)=>vo
   <View style={s.banner}>
    <Text style={[typography.hero,{color:C.text}]}>{tier.region}</Text>
    <Text style={[typography.caption,{color:C.muted}]}>Tier {tier.tier} · Craft from Lv {tier.professionLevel} · Wear from Lv {tier.wearLevel}</Text>
-   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail}>
+   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>
     {tiers.map(t=><Pressable key={t.tier} accessibilityRole="button" accessibilityLabel={'Tier '+t.tier+', '+t.region} accessibilityState={{selected:t.tier===v.tier}} onPress={()=>go({tier:t.tier,tab:'sets'})}
      style={({pressed})=>[s.tierChip,{borderColor:t.tier===v.tier?accent:C.line,backgroundColor:t.tier===v.tier?C.accentSurface:C.panel2},pressed&&s.pressed]}>
      <Text style={[typography.bodyStrong,{color:t.tier===v.tier?accent:C.text}]}>T{t.tier}</Text><Text style={[s.tiny,{color:C.muted}]}>{t.region}</Text>{Math.max(player.smithing,player.tailoring)<t.professionLevel?<Text style={[s.tiny,{color:C.bad}]}>Lv {t.professionLevel}</Text>:null}

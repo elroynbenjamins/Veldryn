@@ -162,13 +162,45 @@ two existing V12 lifecycle fixtures were updated for the new gate (synthetic
 snapshots now carry `xp`, and the synthetic Forge item gets a synthetic T1 policy
 row inside the rollback), and that change is likewise unverified.
 
+### Locked-offer UI (2026-12-05)
+
+The policy now lives in `apps/mobile/src/core/market-acquisition-policy-v16.ts`,
+beside `player-market-readiness.ts`, and `backend/online/market-acquisition-policy-v16.ts`
+re-exports it and adds the coverage audit. The client and the server therefore read
+**one** table; the only remaining copy of the requirement formula is the SQL one,
+which the static parity test pins to the TypeScript branch for branch.
+
+- `apps/mobile/src/core/market-offer-lock-state-v16.ts` turns a requirement into a
+  single display state, so a screen performs no level, tier or rarity math:
+  `market_closed`, `not_tradable`, `unreleased`, `policy_pending`,
+  `class_conflict`, `requires_level`, `can_buy`. Precedence puts states the player
+  cannot act on above ones they can work toward, so a locked offer never
+  advertises `Requires Character Lv. 52` for an item that is not tradable or not
+  released. `purchaseDisabled` is permanently true, and while
+  `PLAYER_MARKET_RELEASED` is false every offer resolves to `market_closed`.
+- `marketCanBuyNowOffersV16` backs the browse filter and is deliberately narrower
+  than the badge: it keeps only offers with a complete policy whose level the buyer
+  meets, and a forged buyer level empties it rather than widening it.
+  `marketOfferLockSummaryV16` gives a browse header its per-state counts.
+- `apps/mobile/src/components/MarketOfferLockBadge.tsx` renders the state. Authored
+  and **unmounted**, like `MarketPriceHistoryChart`; it never renders an enabled
+  purchase control.
+- `apps/mobile/tests/market-offer-lock-state-v16.ts`, with paths and a test step
+  added to `.github/workflows/hidden-market-foundation-validation.yml`.
+
+**Drift caught by this work:** the TypeScript resolver ignored an instance rarity
+passed for a stack SKU and returned its source gate, while
+`private.market_acquisition_requirement_v16` already failed closed on that
+combination. The TypeScript now fails closed too, with a
+`stack_rarity_claim_invalid` blocker, and the static test gained TS/SQL
+behavioural parity cases so this class of divergence cannot return silently.
+
 ### Still outstanding before any trading
 
 1. Disposable PG17 run of the full 25-migration chain and the new gate test.
-2. Mobile locked-offer UI (`Requires Character Lv. N`, class conflict,
-   `Unreleased`, `Not tradeable` as separate states) reading this policy rather
-   than duplicating UI math.
+2. Mounting the locked-offer badge, which needs the authenticated listing and
+   item-detail transport that the V12 gate still blocks.
 3. Owner decisions: T5+ market tier floors, and reviewed override entries for
    Frozen Heart and Gem Dust.
-4. Everything the V12 launch-readiness gate still blocks (protected gateway,
-   abuse controls, release switch, live rollout) is unchanged by this work.
+4. Everything else the V12 launch-readiness gate blocks (protected gateway, abuse
+   controls, release switch, live rollout) is unchanged by this work.

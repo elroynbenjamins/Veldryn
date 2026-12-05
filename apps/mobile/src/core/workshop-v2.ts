@@ -2,7 +2,7 @@ import type {ClassId,GameState,GearSlot} from './types';
 import type {LaunchProfessionV2} from '../content/equipment-v2-launch-preview-types';
 import {EQUIPMENT_V2_PIECES} from '../content/equipment-v2-catalog';
 import {eq2SetByCatalogueId} from '../content/equipment-v2-sets';
-import {eq2BlueprintKnowledgeId} from '../content/equipment-v2-ids';
+import {eq2BlueprintKnowledgeId,isEq2LivePiece} from '../content/equipment-v2-ids';
 import {
  EQUIPMENT_V2_AFFIX_RANGES,EQUIPMENT_V2_HP_PER_BUDGET_POINT,EQUIPMENT_V2_PROFILES,EQUIPMENT_V2_RARITIES,
  EQUIPMENT_V2_T1_SLOT_BUDGET,EQUIPMENT_V2_TIER_BUDGET_FACTOR,equipmentV2QualityMultiplier,
@@ -15,7 +15,7 @@ import {defaultLaunchPreviewFiltersV2,launchMaterialV2,launchPreviewItemsV2,type
  * recipes, the 2.0 rarity table and the set bonuses shown here. Stats are the Common base roll.
  */
 export type WorkshopProfessionV2=LaunchProfessionV2|'all';
-export type WorkshopTabV2='sets'|'rare'|'singles'|'drops';
+export type WorkshopTabV2='sets'|'rare'|'weapons'|'drops';
 export type WorkshopPieceV2=LaunchPreviewPieceV2&{profile:EquipmentV2Profile};
 export type WorkshopSetBonusV2={pieces:number;label:string};
 export type WorkshopSetV2={id:string;name:string;shortName:string;tier:number;role:WorkshopPieceV2['role'];profession:LaunchProfessionV2;
@@ -50,7 +50,7 @@ const catalogues=new Map<string,Catalogue>();
 function catalogue(classId:ClassId|undefined):Catalogue{
  const key=classId??'',hit=catalogues.get(key);
  if(hit)return hit;
- const load=(acquisition:'craft'|'dungeon')=>launchPreviewItemsV2({...defaultLaunchPreviewFiltersV2,classScope:'compatible',acquisition},classId).map(p=>({...p,profile:workshopProfileV2(p)}));
+ const load=(acquisition:'craft'|'dungeon')=>launchPreviewItemsV2({...defaultLaunchPreviewFiltersV2,classScope:'compatible',acquisition},classId).filter(isEq2LivePiece).map(p=>({...p,profile:workshopProfileV2(p)}));
  const craft=load('craft'),drops=load('dungeon');
  const made:Catalogue={craft,drops,byId:new Map([...craft,...drops].map(p=>[p.id,p] as const)),codex:new Map()};
  catalogues.set(key,made);
@@ -94,9 +94,9 @@ function buildCodex(tier:number,profession:WorkshopProfessionV2,classId?:ClassId
    professionLevel:Math.max(...ps.map(p=>p.recipe?.professionLevel??0)),wearLevel:first.wearLevel,rareBlueprint:ps.some(p=>!!p.recipe?.blueprintId),
    pieces:[...ps].sort((a,b)=>SLOT_ORDER.indexOf(a.slot)-SLOT_ORDER.indexOf(b.slot)),bonuses:setBonuses(id,ps.map(p=>p.id))};
  });
- const singles=[...pieces.filter(p=>!p.setId)].sort(bySlotThenName);
+ const weapons=[...pieces.filter(p=>!p.setId)].sort(bySlotThenName);
  const drops=profession==='all'?[...catalogue(classId).drops.filter(p=>p.tier===tier)].sort(bySlotThenName):[];
- return {sets:sets.filter(s=>!s.rareBlueprint),rare:sets.filter(s=>s.rareBlueprint),singles,drops};
+ return {sets:sets.filter(s=>!s.rareBlueprint),rare:sets.filter(s=>s.rareBlueprint),weapons,drops};
 }
 const SLOT_ORDER:readonly GearSlot[]=['helmet','chest','legs','gloves','boots','cape','weapon','offhand','amulet','ring'];
 const bySlotThenName=(a:WorkshopPieceV2,b:WorkshopPieceV2)=>SLOT_ORDER.indexOf(a.slot)-SLOT_ORDER.indexOf(b.slot)||a.name.localeCompare(b.name);

@@ -33,10 +33,11 @@ for(const {tier} of tiers){
   if(set.bonuses){authoredBonusSets++;assert.ok(set.bonuses.every((b,i,a)=>b.pieces>=2&&b.pieces<=set.pieces.length&&(!i||a[i-1].pieces<b.pieces)));}
   for(const p of set.pieces)assert.ok(EQUIPMENT_V2_PROFILES[p.slot].includes(p.profile),'profile allowed for '+p.id);
  }
- assert.ok(codex.singles.every(p=>!p.setId&&p.recipe));
+ assert.ok(codex.weapons.every(p=>!p.setId&&p.recipe&&(p.slot==='weapon'||p.slot==='offhand')),'only weapons and off-hands are craftable without a set');
+ assert.ok([...codex.sets,...codex.rare].flatMap(s=>s.pieces).every(p=>!!p.setId));
  for(const p of codex.drops){drops++;assert.equal(p.recipe,null);assert.equal(workshopRecipeV2(p,player()),null);assert.equal(workshopPieceV2(p.id,cls),p);}
  const smith=workshopCodexV2(tier,'smithing',cls);
- assert.ok([...smith.sets,...smith.rare,...smith.singles].every(x=>('pieces' in x?x.pieces[0]:x).recipe?.profession==='smithing'));
+ assert.ok([...smith.sets,...smith.rare,...smith.weapons].every(x=>('pieces' in x?x.pieces[0]:x).recipe?.profession==='smithing'));
  assert.equal(smith.drops.length,0,'drops are not filed under a profession');
 }
 assert.ok(authoredBonusSets>0,'historically authored set bonuses are surfaced');

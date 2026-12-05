@@ -100,11 +100,11 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
  const level=professionLevel(player,scope);
  const tier=tiers.find(t=>t.tier===v.tier)??tiers[0];
  const codex=useMemo(()=>workshopCodexV2(v.tier,v.profession,player.classId),[v.tier,v.profession,player.classId]);
- const tabs=([['sets','Sets',codex.sets.length],['rare','Blueprints',codex.rare.length],['singles','Singles',codex.singles.length],['drops','Drops',codex.drops.length]] as const)
+ const tabs=([['sets','Sets',codex.sets.length],['rare','Blueprints',codex.rare.length],['weapons','Weapons',codex.weapons.length],['drops','Drops',codex.drops.length]] as const)
   .filter(([id,,n])=>id==='sets'||n>0).map(([id,label,n])=>({id:id as WorkshopTabV2,label,count:n}));
  const tab:WorkshopTabV2=tabs.some(t=>t.id===v.tab)?v.tab:'sets';
  const list=tab==='sets'?codex.sets:tab==='rare'?codex.rare:[];
- const loose=tab==='singles'?codex.singles:tab==='drops'?codex.drops:[];
+ const loose=tab==='weapons'?codex.weapons:tab==='drops'?codex.drops:[];
  const sorted=[...list].sort((a,b)=>Number(locked(a,player))-Number(locked(b,player))||b.pieces.length-a.pieces.length||a.name.localeCompare(b.name));
  return <>
   <View style={[s.banner,{borderLeftColor:tierTone(tier.tier,C)}]}>
@@ -134,7 +134,7 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
   {tab==='rare'?<Text style={[typography.caption,s.note,{color:C.muted}]}>Blueprint sets unlock with their blueprint, a rare drop from Frostmarch hunts. One copy teaches the whole set.</Text>:null}
   {sorted.map(set=><SetRow key={set.id} set={set} player={player} s={s} C={C} onPress={()=>go({screen:'set',setId:set.id})}/>)}
   {loose.map(p=><PieceRow key={p.id} piece={p} player={player} s={s} C={C} name={p.name} onPress={()=>go({screen:'piece',pieceId:p.id,from:'codex',quality:42})}/>)}
-  {(tab==='singles'||tab==='drops'?loose.length:sorted.length)===0?<Text style={[typography.body,s.empty,{color:C.muted,borderColor:C.line}]}>{'Nothing to craft at this tier'+(scope?' for '+cap(scope):'')+'.'}</Text>:null}
+  {(tab==='weapons'||tab==='drops'?loose.length:sorted.length)===0?<Text style={[typography.body,s.empty,{color:C.muted,borderColor:C.line}]}>{'Nothing to craft at this tier'+(scope?' for '+cap(scope):'')+'.'}</Text>:null}
  </>;
 }
 

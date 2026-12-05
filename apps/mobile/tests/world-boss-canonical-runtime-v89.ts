@@ -362,7 +362,8 @@ for(let slotCount=1;slotCount<=5;slotCount++)for(const [index,activity] of activ
 const routeContext={slotCount:3,autoSwitch:true,activity:'mining',bindings:routeBindings,availablePresets:routePresets};
 assert.equal(reviewActivityLoadoutRoute({...routeContext,autoSwitch:false}).decision,'manual');
 assert.equal(reviewActivityLoadoutRoute({...routeContext,activity:'faith'}).decision,'manual');
-assert.equal(reviewActivityLoadoutRoute({...routeContext,activity:'herbalism'}).decision,'manual');
+// Current main routes herbalism like the other gathering categories; with no binding it is unassigned.
+assert.equal(reviewActivityLoadoutRoute({...routeContext,activity:'herbalism'}).decision,'unassigned');
 assert.equal(reviewActivityLoadoutRoute({...routeContext,availablePresets:[]}).decision,'missing');
 assert.equal(reviewActivityLoadoutRoute({...routeContext,bindings:[]}).decision,'unassigned');
 let duplicateRouteRejected=false;

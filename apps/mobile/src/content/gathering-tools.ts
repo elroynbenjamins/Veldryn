@@ -1,5 +1,5 @@
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../core/progression';
-import type {GatheringSkillId} from '../core/types';
+import type {GatheringSkillId,GatheringToolTier} from '../core/types';
 import {increasedCraftingGoldCost,roundEquipmentCraftingGoldCost} from './crafting-gold-cost';
 
 export interface GatheringToolBlueprintDef{
@@ -9,8 +9,8 @@ export interface GatheringToolBlueprintDef{
   dropChance:number;
 }
 export interface GatheringToolDef{
-  id:string;name:string;skillId:GatheringSkillId;tier:1|2|3|4;
-  /** Standalone action-time reduction. Equipped tiers contribute additively, capped at 60% total. */
+  id:string;name:string;skillId:GatheringSkillId;tier:GatheringToolTier;
+  /** Standalone action-time reduction. Equipped tiers contribute additively, capped at 75% total. */
   actionTimeMultiplier:number;
   /** Required level in the tool's own gathering skill to equip and craft it. */
   unlockLevel:number;
@@ -19,7 +19,7 @@ export interface GatheringToolDef{
   icon:string;
   blueprint?:GatheringToolBlueprintDef;
   recipe:{xp:number;gold:number;seconds:number;inputs:{itemId:string;quantity:number}[]};
-  rarity:'common'|'uncommon'|'rare'|'epic';value:number;
+  rarity:'common'|'uncommon'|'rare'|'epic'|'legendary';value:number;
 }
 
 /** Existing -25% blueprint adjustment plus a further -50% for faster combat.
@@ -39,7 +39,7 @@ export function roundDownToolBlueprintDropChance(chance:number):number{
  * multiplier and apply to both Gold and every material input. Starter tools
  * remain blueprint-free; craft duration, output and unlocks stay unchanged. */
 export const TOOL_CRAFT_COST_MULTIPLIER_BY_TIER:Readonly<Record<GatheringToolDef['tier'],number>>={
- 1:3,2:5,3:7,4:9,
+ 1:3,2:5,3:7,4:9,5:11,
 };
 /** The prior +3 XP stays, then an additional 75% applies, rounded UP to 10 XP.
  * E.g. previous 105 XP → 108 → 189 → 190 Smithing XP. */
@@ -65,7 +65,8 @@ const blueprint=(itemId:string,knowledgeId:string,sourceMonsterId:string,dropCha
 });
 
 export const GATHERING_TOOLS:GatheringToolDef[]=[
-  // Each tier is a permanent additive upgrade: 10% + 15% + 15% + 20% = 60% maximum reduction.
+  // Each tier is a permanent additive upgrade: 10% + 15% + 15% + 20% + 15% = 75% maximum reduction.
+  // Herbalism has no tools by design.
   // Tier 1 is always learnable, but still requires early investment in the relevant gathering skill.
   tool({id:'COPPER_PICKAXE',name:'Copper Pickaxe',skillId:'mining',tier:1,actionTimeMultiplier:.9,unlockLevel:3,requiredCharacterLevel:16,icon:'⛏',rarity:'common',value:120,recipe:{xp:110,gold:120,seconds:120,inputs:[{itemId:'COPPER_INGOT',quantity:8},{itemId:'GREENWOOD_LOG',quantity:14}]}}),
   tool({id:'GREENWOOD_HATCHET',name:'Greenwood Hatchet',skillId:'woodcutting',tier:1,actionTimeMultiplier:.9,unlockLevel:3,requiredCharacterLevel:3,icon:'🪓',rarity:'common',value:110,recipe:{xp:105,gold:110,seconds:114,inputs:[{itemId:'GREENWOOD_LOG',quantity:24},{itemId:'MOSS_FIBER',quantity:12}]}}),
@@ -85,6 +86,11 @@ export const GATHERING_TOOLS:GatheringToolDef[]=[
   tool({id:'FROSTIRON_PICKAXE',name:'Frostiron Pickaxe',skillId:'mining',tier:4,actionTimeMultiplier:.8,unlockLevel:46,requiredCharacterLevel:46,icon:'⛏',rarity:'epic',value:3600,blueprint:blueprint('BP_FROSTIRON_PICKAXE','tool_recipe:FROSTIRON_PICKAXE','BELLWRAITH',.009),recipe:{xp:2400,gold:8500,seconds:960,inputs:[{itemId:'FROSTIRON',quantity:32},{itemId:'RIMEGLASS',quantity:12},{itemId:'REINFORCED_FITTING',quantity:10}]}}),
   tool({id:'FROSTIRON_HATCHET',name:'Frostiron Hatchet',skillId:'woodcutting',tier:4,actionTimeMultiplier:.8,unlockLevel:46,requiredCharacterLevel:46,icon:'🪓',rarity:'epic',value:3550,blueprint:blueprint('BP_FROSTIRON_HATCHET','tool_recipe:FROSTIRON_HATCHET','FROSTWOLF',.008),recipe:{xp:2350,gold:8300,seconds:948,inputs:[{itemId:'FROSTIRON',quantity:30},{itemId:'RIMEGLASS',quantity:10},{itemId:'CHOIR_BLOOM',quantity:4}]}}),
   tool({id:'RIMEGLASS_ROD',name:'Rimeglass Fishing Rod',skillId:'fishing',tier:4,actionTimeMultiplier:.8,unlockLevel:46,requiredCharacterLevel:46,icon:'🎣',rarity:'epic',value:3500,blueprint:blueprint('BP_RIMEGLASS_ROD','tool_recipe:RIMEGLASS_ROD','LAKEBOUND_SPECTER',.008),recipe:{xp:2300,gold:8100,seconds:936,inputs:[{itemId:'FROSTIRON',quantity:22},{itemId:'RIMEGLASS',quantity:14},{itemId:'CHOIR_BLOOM',quantity:4}]}}),
+  // Tier 5 is the Frostmarch mastery tool: Frostmarch nodes are authored for slower base gathering, so the full
+  // five-tier set brings them back to normal pacing, while earlier regions simply gather faster.
+  tool({id:'DAWNFORGED_PICKAXE',name:'Dawnforged Pickaxe',skillId:'mining',tier:5,actionTimeMultiplier:.85,unlockLevel:56,requiredCharacterLevel:56,icon:'⛏',rarity:'legendary',value:6200,blueprint:blueprint('BP_DAWNFORGED_PICKAXE','tool_recipe:DAWNFORGED_PICKAXE','WYRMSPINE_GUARDIAN',.008),recipe:{xp:2900,gold:10500,seconds:1140,inputs:[{itemId:'FROSTIRON',quantity:36},{itemId:'RIMEGLASS',quantity:16},{itemId:'EQ2_FROSTSALT',quantity:8},{itemId:'REINFORCED_FITTING',quantity:12}]}}),
+  tool({id:'DAWNFORGED_HATCHET',name:'Dawnforged Hatchet',skillId:'woodcutting',tier:5,actionTimeMultiplier:.85,unlockLevel:56,requiredCharacterLevel:56,icon:'🪓',rarity:'legendary',value:6100,blueprint:blueprint('BP_DAWNFORGED_HATCHET','tool_recipe:DAWNFORGED_HATCHET','RIME_STALKER',.008),recipe:{xp:2850,gold:10300,seconds:1128,inputs:[{itemId:'FROSTIRON',quantity:34},{itemId:'WHITEPINE_LOG',quantity:24},{itemId:'RIMEGLASS',quantity:12},{itemId:'CHOIR_BLOOM',quantity:6}]}}),
+  tool({id:'DAWNFORGED_ROD',name:'Dawnforged Fishing Rod',skillId:'fishing',tier:5,actionTimeMultiplier:.85,unlockLevel:56,requiredCharacterLevel:56,icon:'🎣',rarity:'legendary',value:6000,blueprint:blueprint('BP_DAWNFORGED_ROD','tool_recipe:DAWNFORGED_ROD','CHOIR_HUNTER',.008),recipe:{xp:2800,gold:10100,seconds:1116,inputs:[{itemId:'WHITEPINE_LOG',quantity:26},{itemId:'RIMEGLASS',quantity:16},{itemId:'ICEFIN',quantity:20},{itemId:'CHOIR_BLOOM',quantity:6}]}}),
 ];
 
 export const TOOL_ITEMS=GATHERING_TOOLS.map(entry=>({id:entry.id,name:entry.name,type:'tool' as const,value:entry.value,rarity:entry.rarity,toolSkillId:entry.skillId,toolTier:entry.tier,actionTimeMultiplier:entry.actionTimeMultiplier}));

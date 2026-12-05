@@ -119,9 +119,9 @@ for(const set of sets){
  mockWidth=319;assert(JSON.stringify(VerifiedCandidateShowcase(props)).includes('Fallback'));
  mockWidth=340;mockFontScale=1.1;assert(JSON.stringify(VerifiedCandidateShowcase(props)).includes('Fallback'));mockFontScale=1;
  mockSize={width:340,height:205};
- assert.equal(count(VerifiedCandidateBorderEffects({id:set.border,active:true}),'Animated.Image'),6);
+ assert.equal(count(VerifiedCandidateBorderEffects({id:set.border,active:true}),'Animated.Image'),12,'six rail glints, each over one premium halo');
  assert.equal(count(VerifiedCandidateBorderEffects({id:set.border,active:true,reduceMotion:true}),'Animated.Image'),0);
  assert.equal(count(VerifiedCandidateBorderEffects({id:set.border,active:false}),'Animated.Image'),0);
 }
 assert(motionCalls.some(([active,reduced])=>active&&reduced)&&motionCalls.some(([active])=>!active));
-console.log('PASS: verified native route mock, portrait/badge shelf, static fallback, six-node standard rails; '+checks+' interpolated perimeter samples');
+console.log('PASS: verified native route mock, portrait/badge shelf, static fallback, six-glint standard rails with premium halos; '+checks+' interpolated perimeter samples');

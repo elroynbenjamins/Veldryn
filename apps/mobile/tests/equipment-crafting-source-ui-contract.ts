@@ -27,7 +27,7 @@ ok(!skills.includes('GENERATED_COMPLETE_SET_RECIPES'),'Pre-V33 generated equipme
 ok(!skills.includes('TAILOR_MOSSWRAP_GLOVES')&&!skills.includes('CRAFT_TRACKER_CHEST'),'Legacy profession/class-set gear recipes must not remain in the active recipe catalog');
 ok(novice.includes('EQUIPMENT_CRAFT_SKILL_BY_CLASS[set.classId]'),'Novice equipment must follow the same Smithing/Tailoring class map');
 
-ok(smithingCollection.includes('nextEquipmentTierGoal(skillId')&&smithingCollection.includes('nextTier.remainingXp'),'Both Smithing and Tailoring crafting headers must surface the same next-tier XP milestone');
+ok(smithingCollection.includes('nextEq2TierGoal(skillId')&&smithingCollection.includes('nextTier.remainingXp'),'Both Smithing and Tailoring crafting headers must surface the same Workshop (2.0) next-tier XP milestone');
 ok(smithingCollection.includes('craftingDetailText(language')&&craftingTranslations.includes("'Next equipment tier':"),'Next equipment tier cue must be localized');
 ok(tierProgression.includes('isReleasedEquipmentTier')&&tierProgression.includes('totalXpAtLevel'),'Tier goals must use released recipes and cumulative profession XP');
 ok(path.includes('workingTowardItemSource'),'Equipment crafting planner must reuse shared source navigation');

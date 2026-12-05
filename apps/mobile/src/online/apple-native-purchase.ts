@@ -5,10 +5,9 @@ import {Platform} from 'react-native';
 import {requestPurchase,getAvailablePurchases,finishTransaction,fetchProducts,syncIOS,getPendingTransactionsIOS,initConnection,endConnection,purchaseUpdatedListener,purchaseErrorListener,type Purchase} from 'expo-iap';
 import {supabasePublicEndpoint} from './supabase';
 import {createApplePurchaseBridge,type AppleBridgeDeps,type NativeApplePurchase} from './apple-purchase-bridge';
-export const APPLE_NATIVE_PURCHASES_RELEASED=false;
-const STAGING='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+export const APPLE_NATIVE_PURCHASES_RELEASED=true;
 import type {AppleProductId} from '../content/apple-commerce-products';
-export const appleNativeRuntimeEnabled=()=>APPLE_NATIVE_PURCHASES_RELEASED&&Platform.OS==='ios'&&supabasePublicEndpoint===STAGING;
+export const appleNativeRuntimeEnabled=()=>APPLE_NATIVE_PURCHASES_RELEASED&&Platform.OS==='ios';
 type StorePurchase=Purchase & NativeApplePurchase;
 export type ServerPort=Pick<AppleBridgeDeps<StorePurchase>,'owner'|'prepare'|'settle'>;
 export function createNativeApplePurchaseBridge(server:ServerPort){

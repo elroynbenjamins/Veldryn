@@ -3752,6 +3752,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Forge supports up to {active} active slots and {waiting} waiting jobs.": "В кузнице доступно до {active} активных ячеек и {waiting} заказов в ожидании.",
   "EQUIPMENT FORGE": "КУЗНИЦА СНАРЯЖЕНИЯ",
   "Crafting Queue": "Очередь изготовления",
+  "Workshop": "Мастерская",
   "FINISHED": "ГОТОВО",
   "Finished · ready to claim": "Готово · можно забрать",
   "Rarity revealed on claim": "Редкость откроется при получении",

@@ -16,6 +16,7 @@ const expected={
   OATHSTONE_HATCHET:'oathstone-hatchet',FROSTIRON_HATCHET:'frostiron-hatchet',
   REEDLINE_ROD:'reedline-rod',IRONWOOD_ROD:'ironwood-rod',
   OATHSCALE_ROD:'oathscale-rod',RIMEGLASS_ROD:'rimeglass-rod',
+  DAWNFORGED_PICKAXE:'dawnforged-pickaxe',DAWNFORGED_HATCHET:'dawnforged-hatchet',DAWNFORGED_ROD:'dawnforged-rod',
 };
 for(const [id,name] of Object.entries(expected)){
   assert.ok(source.includes(id+":require('../../assets/tools/individual/"+name+".png')"),'distinct static require for '+id);
@@ -25,7 +26,7 @@ for(const [id,name] of Object.entries(expected)){
   assert.equal(png.readUInt32BE(20),256,'height '+id);
   assert.equal(png[25],6,'RGBA transparent icon '+id);
 }
-assert.equal(fs.readdirSync(assets).filter(name=>name.endsWith('.png')).length,12,'no missing/duplicate images');
+assert.equal(fs.readdirSync(assets).filter(name=>name.endsWith('.png')).length,15,'no missing/duplicate images');
 for(const name of ['gathering-tools-v1.png','gathering-tools-v2.webp','gathering-tools-v3.png']){
   assert.equal(fs.existsSync(path.join(legacyAssets,name)),false,'obsolete shared atlas removed: '+name);
 }
@@ -33,4 +34,4 @@ assert.ok(artwork.includes('gatheringToolImages[itemId]'),'component uses direct
 assert.ok(artwork.includes('resizeMode="contain"'),'tool icon keeps its full shape');
 assert.ok(!artwork.includes('gatheringToolArtworkLayout'),'no atlas crop geometry');
 assert.ok(itemArtwork.includes('hasGatheringToolArtwork(itemId)'),'all tool views use individual assets');
-console.log('PASS 12 standalone gathering-tool PNGs and direct UI rendering');
+console.log('PASS 15 standalone gathering-tool PNGs and direct UI rendering');

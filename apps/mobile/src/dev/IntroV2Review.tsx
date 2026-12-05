@@ -3,7 +3,6 @@ import {AccessibilityInfo,Animated,BackHandler,Image,Platform,Pressable,ScrollVi
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {CLASSES,type ClassDef} from '../content/classes';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
-import {classSelectionDetails} from '../core/class-selection';
 import {CHARACTER_SLOT_THRESHOLDS,MAX_NEW_ACCOUNT_CHARACTERS} from '../core/account-roster';
 import type {ClassId} from '../core/types';
 import {firstSessionTutorialStep,type FirstSessionTutorialHost} from '../core/first-session-tutorial';
@@ -11,7 +10,7 @@ import {tutorialActionV2} from '../core/contextual-guidance-v2';
 import {SkillEffectPreviewV2} from '../components/SkillEffectPreviewV2';
 import {IntroEquipmentLessonV2} from './IntroEquipmentLessonV2';
 import {classEmblemArtwork,classEmblemIconArtwork} from '../theme/class-emblem-assets';
-import {classSkillIcon} from '../theme/class-skill-assets';
+import {SkillIconV2} from '../components/SkillIconV2';
 import {GENERAL_STARTUP_SCENE,startupWordmark} from '../theme/startup-art';
 
 type Role=ClassDef['role'];
@@ -26,7 +25,6 @@ const ROLE_GLYPH:Record<Role,string>={Tank:'◆',Damage:'⚔',Support:'✚'};
 const ROLE_COLOR:Record<Role,string>={Tank:'#9bc8f5',Damage:'#f1b58a',Support:'#a6deb1'};
 const BEST_USE:Record<ClassId,string>={IRONWARDEN:'Party protection · Boss interrupts',BASTION:'Heavy boss hits · Party shields',DREADGUARD:'Long encounters · Self-sustain',WAYFINDER:'Ranged sustained damage · Solo combat',RAVAGER:'Heavy melee · Defense breaking',HEXWEAVER:'Damage over time · Spell interrupts',KNIFE_DANCER:'Critical strikes · Evasion',DAWNKEEPER:'Party healing · Recovery',STONECALLER:'Party shielding · Enemy vulnerability'};
 // Review-only thematic reuse; these are not dedicated per-ability illustrations.
-const V2_ABILITY_ICON_REUSE:Readonly<Record<string,string>>={"Iron Riposte":"guardcraft","Shieldline":"warding","Runic Judgment":"might","Stone Brace":"guardcraft","Bulwark Pulse":"warding","Citadel Slam":"breaking","Soul Rend":"hexcraft","Dark Mantle":"warding","Harbinger Strike":"might","Hunter Mark":"tracking","Twin Arrows":"marksmanship","Snare Shot":"tracking","Heartseeker":"precision","Bloodrush":"might","Sunder Blow":"breaking","Overpower":"might","War Cry":"guardcraft","Curse of Frailty":"hexcraft","Arcane Needle":"spellcraft","Hex Detonation":"hexcraft","Veil of Ash":"warding","Blade Flurry":"blade_rhythm","Twin Fang":"precision","Shadow Veil":"warding","Final Dance":"blade_rhythm","Beacon of Hope":"sanctity","Purifying Light":"restoration","Solar Hymn":"sanctity","Earthen Grasp":"geomancy","Seismic Shelter":"geomancy","Resonance Burst":"resonance"};
 const classById=(id:ClassId)=>CLASSES.find(c=>c.id===id)!;
 const art=GENERAL_STARTUP_SCENE.source;
 const wideArt=require('../../assets/card-backgrounds/kingdom_approach_wide_v2.webp');
@@ -73,7 +71,7 @@ function Intro(){
  const [gatherDemo,setGatherDemo]=useState<GatheringDemo>('idle'),[gatherChoice,setGatherChoice]=useState(0);
  const [accountMode,setAccountMode]=useState<'entry'|'signin'|'register'>('entry');
  const [skill,setSkill]=useState(0),[build,setBuild]=useState(0),[allSkills,setAllSkills]=useState(false),[section,setSection]=useState<ClassSection>('Overview');
- const def=classById(id),preview=skillsV2PreviewFor(id),legacyArt=classSelectionDetails(id).abilities;
+ const def=classById(id),preview=skillsV2PreviewFor(id);
  const available=canCreate(roster,role,total),columns=width<340||fontScale>1.3?2:role==='Damage'?4:role==='Support'?2:3;
  const chooseRole=(next:Role)=>{setRole(next);setId(CLASSES.find(x=>x.role===next)!.id);setSkill(0);setBuild(0);setAllSkills(false);setSection('Overview');};
  const chooseClass=(next:ClassId)=>{setId(next);setSkill(0);setBuild(0);setAllSkills(false);};
@@ -102,7 +100,7 @@ function Intro(){
  <View style={s.panel}><Text style={s.label}>Solo &amp; party play</Text><View style={[s.row,fontScale>1.3&&s.stack]}><View style={s.flex}><Text style={s.name}>Solo</Text><Text style={s.note}>{ROLE_SOLO[role]}</Text></View><View style={s.flex}><Text style={s.name}>In a party</Text><Text style={s.note}>{ROLE_PARTY[role]}</Text></View></View></View>
  <Text style={s.label}>Role strengths</Text><View style={s.row}>{ROLES.map(r=>{const score=def.roleRatings[r.toLowerCase() as keyof ClassDef['roleRatings']];return <View key={r} style={s.flex}><Text style={s.note}>{r}</Text><View accessible accessibilityLabel={r+' '+score+' out of 5'} style={s.bars}>{[1,2,3,4,5].map(n=><View key={n} style={[s.bar,n<=score&&{backgroundColor:ROLE_COLOR[r]}]}/>)}</View></View>;})}</View>
  </>}
- {section==='Abilities'&&<><Text style={s.label}>Signature abilities</Text><View style={s.grid}>{preview.skills.slice(0,allSkills?preview.skills.length:3).map((a,i)=>{const icon=classSkillIcon(legacyArt.find(x=>x.name===a.name)?.icon??V2_ABILITY_ICON_REUSE[a.name]??'');return <Pressable key={a.name} accessibilityRole="button" accessibilityState={{selected:i===skill}} onPress={()=>setSkill(i)} style={[s.skillCard,{width:fontScale>1.3?'48%':'31.5%'},i===skill&&s.selected]}>{icon?<Image accessible={false} source={icon} style={s.skillIcon}/>:<Text style={s.skillGlyph}>✦</Text>}<Text style={s.tabText}>{a.name}</Text></Pressable>;})}</View><View style={s.panel}><Text style={s.name}>{currentSkill.name}</Text><Text style={s.body}>{currentSkill.description}</Text><Text style={s.note}>2.0 candidate · {currentSkill.cooldownSeconds}s base cooldown</Text></View><RoleDemo key={id} role={role} id={id}/><Pressable accessibilityRole="button" accessibilityState={{expanded:allSkills}} onPress={()=>{if(allSkills&&skill>=3)setSkill(0);setAllSkills(v=>!v);}} style={s.disclosure}><Text style={s.link}>{allSkills?'Show fewer abilities':'Explore all '+preview.skills.length+' abilities'}</Text></Pressable>
+ {section==='Abilities'&&<><Text style={s.label}>Signature abilities</Text><View style={s.grid}>{preview.skills.slice(0,allSkills?preview.skills.length:3).map((a,i)=><Pressable key={a.name} accessibilityRole="button" accessibilityState={{selected:i===skill}} onPress={()=>setSkill(i)} style={[s.skillCard,{width:fontScale>1.3?'48%':'31.5%'},i===skill&&s.selected]}><SkillIconV2 classId={id} name={a.name} size={34}/><Text style={s.tabText}>{a.name}</Text></Pressable>)}</View><View style={s.panel}><Text style={s.name}>{currentSkill.name}</Text><Text style={s.body}>{currentSkill.description}</Text><Text style={s.note}>2.0 candidate · {currentSkill.cooldownSeconds}s base cooldown</Text></View><RoleDemo key={id} role={role} id={id}/><Pressable accessibilityRole="button" accessibilityState={{expanded:allSkills}} onPress={()=>{if(allSkills&&skill>=3)setSkill(0);setAllSkills(v=>!v);}} style={s.disclosure}><Text style={s.link}>{allSkills?'Show fewer abilities':'Explore all '+preview.skills.length+' abilities'}</Text></Pressable>
  </>}
  {section==='Builds'&&<><Text style={s.label}>Possible builds · optional</Text><View style={s.row}>{preview.specializations.map((b,i)=><Pressable key={b.name} accessibilityRole="button" accessibilityState={{selected:i===build}} onPress={()=>setBuild(i)} style={[s.tab,i===build&&s.selected]}><Text style={s.tabText}>{b.name}</Text></Pressable>)}</View><View style={s.panel}><Text style={s.body}>{currentBuild.theme}</Text><Text style={s.note}>Explore later through progression. No build is locked in here.</Text></View>
  </>}

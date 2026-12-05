@@ -16,8 +16,10 @@ export interface EquipmentV2LegacyAudit{
  safeToAutoMigrate:boolean;
  issues:readonly string[];
 }
-const isV2=(itemId:string)=>itemId.startsWith('EQ2_');
-const legacyGearIds=new Set(ITEMS.filter(item=>item.type==='gear').map(item=>item.id));
+const liveItemIds=new Set(ITEMS.map(item=>item.id));
+/** Equipment 2.0 is live: registered EQ2 pieces are ordinary gear; only unregistered EQ2 ids are reserved. */
+const isV2=(itemId:string)=>itemId.startsWith('EQ2_')&&!liveItemIds.has(itemId);
+const legacyGearIds=new Set(ITEMS.filter(item=>item.type==='gear'&&!item.id.startsWith('EQ2_')).map(item=>item.id));
 export function equipmentV2LegacyPreservationAudit(state:GameState):EquipmentV2LegacyAudit{
  const records=state.account.craftedGearInstances??[];
  const idSet=new Set(records.map(row=>row.id));

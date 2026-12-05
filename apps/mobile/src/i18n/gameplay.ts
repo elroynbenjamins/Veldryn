@@ -173,7 +173,7 @@ const common={
  "Speed rolls":["Speed rolls","Tempo-Boni","Bonos de velocidad","Snelheidsbonussen","Bonus velocità","Bonus de vitesse"],
  "points":["points","Punkte","puntos","punten","punti","points"],
  "Effective":["Effective","Effektiv","Efectivo","Effectief","Effettivo","Effectif"],
- "Only active copies count. Skill XP rolls stack additively within this skill, capped at +60%. Gathering speed is capped at 80%.":["Only active copies count. Skill XP rolls stack additively within this skill, capped at +60%. Gathering speed is capped at 80%.","Nur aktive Exemplare zählen. Fertigkeits-EP addieren sich bis +60 %. Sammeltempo ist auf 80 % begrenzt.","Solo cuentan las herramientas activas. Las bonificaciones aleatorias de EXP de esta habilidad se suman hasta un máximo de +60 %. La velocidad de recolección tiene un límite del 80 %.","Alleen actieve exemplaren tellen. Vaardigheids-XP telt op tot +60%. Verzamelsnelheid is begrensd op 80%.","Contano solo le copie attive. I bonus PE si sommano fino a +60%. La velocità di raccolta ha un limite dell’80%.","Seules les copies actives comptent. Les bonus d’XP s’ajoutent jusqu’à +60 %. La vitesse de collecte est plafonnée à 80 %."],
+ "Only active copies count. Skill XP rolls stack additively within this skill, capped at +60%. Gathering speed is capped at 85%.":["Only active copies count. Skill XP rolls stack additively within this skill, capped at +60%. Gathering speed is capped at 85%.","Nur aktive Exemplare zählen. Fertigkeits-EP addieren sich bis +60 %. Sammeltempo ist auf 85 % begrenzt.","Solo cuentan las herramientas activas. Las bonificaciones aleatorias de EXP de esta habilidad se suman hasta un máximo de +60 %. La velocidad de recolección tiene un límite del 85 %.","Alleen actieve exemplaren tellen. Vaardigheids-XP telt op tot +60%. Verzamelsnelheid is begrensd op 85%.","Contano solo le copie attive. I bonus PE si sommano fino a +60%. La velocità di raccolta ha un limite dell’85%.","Seules les copies actives comptent. Les bonus d’XP s’ajoutent jusqu’à +60 %. La vitesse de collecte est plafonnée à 85 %."],
  // Gathering-tool inspection labels: typed and translated alongside the released compact UI.
  "BASE STATS":["BASE STATS","GRUNDWERTE","ESTADÍSTICAS BASE","BASISSTATISTIEKEN","STATISTICHE BASE","STATS DE BASE"],
  "Equipment base stats":["Equipment base stats","Grundwerte der Ausrüstung","Estadísticas base del equipo","Basisstatistieken uitrusting","Statistiche base equipaggiamento","Stats de base de l'équipement"],
@@ -1349,6 +1349,7 @@ const crafting={
 "Forge supports up to {active} active slots and {waiting} waiting jobs.":["Forge supports up to {active} active slots and {waiting} waiting jobs.","Die Schmiede bietet bis zu {active} aktive Plätze und {waiting} Wartelistenaufträge.","La forja admite hasta {active} espacios activos y {waiting} trabajos en espera.","De smederij heeft maximaal {active} actieve plekken en {waiting} wachtopdrachten.","La forgia supporta fino a {active} slot attivi e {waiting} lavori in attesa.","La forge accepte jusqu’à {active} emplacements actifs et {waiting} travaux en attente."],
 "EQUIPMENT FORGE":["EQUIPMENT FORGE","AUSRÜSTUNGSSCHMIEDE","FORJA DE EQUIPO","UITRUSTINGSSMEDERIJ","FORGIA EQUIPAGGIAMENTO","FORGE D’ÉQUIPEMENT"],
 "Crafting Queue":["Crafting Queue","Herstellungswarteschlange","Cola de fabricación","Ambachtswachtrij","Coda creazione","File de fabrication"],
+"Workshop":["Workshop","Werkstatt","Taller","Werkplaats","Officina","Atelier"],
 "ACTIVE":["ACTIVE","AKTIV","ACTIVO","ACTIEF","ATTIVO","ACTIF"],
 "FINISHED":["FINISHED","FERTIG","TERMINADO","VOLTOOID","TERMINATO","TERMINÉ"],
 "Finished · ready to claim":["Finished · ready to claim","Fertig · abholbereit","Terminado · Listo para reclamar","Voltooid · klaar om op te halen","Terminato · pronto da ritirare","Terminé · prêt à récupérer"],
@@ -2027,7 +2028,7 @@ const toolVaultEarlyLocales={
  "Speed rolls":["Бонусы скорости","Hız Bonusları"],
  "points":["пунктов","puan"],
  "Effective":["Эффективно","Etkin"],
- "Only active copies count. Skill XP rolls stack additively within this skill, capped at +60%. Gathering speed is capped at 80%.":["Учитываются только активные копии. Опыт навыка суммируется до +60%. Скорость сбора ограничена 80%.","Yalnızca etkin kopyalar sayılır. Beceri XP bonusları +%60’a kadar toplanır. Toplama hızı %80 ile sınırlıdır."],
+ "Only active copies count. Skill XP rolls stack additively within this skill, capped at +60%. Gathering speed is capped at 85%.":["Учитываются только активные копии. Опыт навыка суммируется до +60%. Скорость сбора ограничена 85%.","Yalnızca etkin kopyalar sayılır. Beceri XP bonusları +%60’a kadar toplanır. Toplama hızı %85 ile sınırlıdır."],
 } as const;
 for(const [english,pair] of Object.entries(toolVaultEarlyLocales)){
  gameplayCatalogs.ru[english as GameplayKey]=pair[0];

@@ -8,6 +8,8 @@ import {TOOL_BLUEPRINT_ITEMS,TOOL_ITEMS} from './gathering-tools';
 import {HERB_ITEMS} from './herbalism';
 import {ALCHEMY_EQUIPMENT_INFUSION_ITEMS,POTION_ITEMS} from './alchemy';
 import {EQUIPMENT_ITEMS_V33} from './equipment-items-v33';
+import {EQ2_MATERIAL_ITEMS} from './equipment-v2-materials';
+import {EQ2_BLUEPRINT_ITEMS,EQ2_GEAR_ITEMS} from './equipment-v2-items';
 import {GEM_ITEMS_V1,RAW_GEM_ITEMS_V1,type MobileGemGradeV1} from './gems-v1';
 export interface ItemDef {
   id:string; name:string; guildOnly?:boolean; type:'material'|'gear'|'quest'|'food'|'tool'|'gem'|'potion'; slot?:GearSlot;
@@ -15,7 +17,7 @@ export interface ItemDef {
   toolSkillId?:GatheringSkillId;toolTier?:number;actionTimeMultiplier?:number;
   rarity?:ItemRarity; passive?:string; knowledgeUnlockId?:string;
   value:number; salvage?:{itemId:string;quantity:number};
-  classRestriction?:ClassId; requiredLevel?:number; noviceSetId?:string; equipmentSetId?:string; rawGemFamilyId?:string; rawGemGrade?:MobileGemGradeV1;
+  classRestriction?:ClassId; requiredLevel?:number; noviceSetId?:string; equipmentSetId?:string; /** Equipment 2.0 tier (1–5); used where no `T<n>_` set id exists. */ equipmentTier?:number; rawGemFamilyId?:string; rawGemGrade?:MobileGemGradeV1;
   gemStat?:GemStat; gemPercent?:number; gemTier?:MobileGemGradeV1; gemKind?:GemSocketKind; gemEffect?:GemEffectId; gemEffectValue?:number;
   /** Canonical five-grade gem identity. Legacy shards/sigils omit these fields and remain migration-compatible. */
   gemFamilyId?:string; gemGrade?:MobileGemGradeV1;
@@ -156,7 +158,7 @@ const BASE_ITEMS:ItemDef[]=[
 {id:'FALLEN_KNIGHT_SIGIL',name:'Fallen Knight Sigil',type:'quest',value:0},
 
 ];
-export const ITEMS:ItemDef[]=[...BASE_ITEMS.map(item=>item.requiredLevel===undefined?item:{...item,requiredLevel:rebaseLevel(item.requiredLevel)}),...GUILD_COMPONENT_ITEMS,...CROSS_PROFESSION_COMPONENT_ITEMS,...EQUIPMENT_ITEMS_V33,
+export const ITEMS:ItemDef[]=[...BASE_ITEMS.map(item=>item.requiredLevel===undefined?item:{...item,requiredLevel:rebaseLevel(item.requiredLevel)}),...GUILD_COMPONENT_ITEMS,...CROSS_PROFESSION_COMPONENT_ITEMS,...EQUIPMENT_ITEMS_V33,...EQ2_MATERIAL_ITEMS,...EQ2_GEAR_ITEMS,...EQ2_BLUEPRINT_ITEMS,
  // Keep the seasonal item definition available for save/settlement compatibility; presentation and writes are server-window gated.
  {id:'FROSTFALL_CHRISTMAS_LIGHTS_2026',name:'Christmas Lights',type:'material',value:0,rarity:'rare',passive:'Seasonal lights for your guild Winter Hearth Christmas Market. Redeem surplus at the Winter Hearth Exchange in Events.'},
 ];

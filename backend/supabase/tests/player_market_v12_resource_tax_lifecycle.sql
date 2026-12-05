@@ -33,14 +33,14 @@ begin
     (v_sc,100),(v_bc,500);
   insert into public.online_game_states(account_id,character_id,revision,state) values
     (v_seller,v_sc,5,jsonb_build_object(
-      'version',11,'character',jsonb_build_object('id',v_sc::text,'gold',100),
+      'version',11,'character',jsonb_build_object('id',v_sc::text,'gold',100,'xp',0),
       'inventory',jsonb_build_object('capacity',30,'stacks',jsonb_build_array(
         jsonb_build_object('itemId','COPPER_ORE','quantity',50))),
       'bank',jsonb_build_object('capacity',50,'stacks','[]'::jsonb),
       'settings',jsonb_build_object('lockedItemIds','[]'::jsonb,
         'favoriteItemIds','[]'::jsonb))),
     (v_buyer,v_bc,7,jsonb_build_object(
-      'version',11,'character',jsonb_build_object('id',v_bc::text,'gold',500),
+      'version',11,'character',jsonb_build_object('id',v_bc::text,'gold',500,'xp',0),
       'inventory',jsonb_build_object('capacity',30,'stacks','[]'::jsonb),
       'bank',jsonb_build_object('capacity',50,'stacks','[]'::jsonb),
       'settings',jsonb_build_object('lockedItemIds','[]'::jsonb,

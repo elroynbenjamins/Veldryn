@@ -1,0 +1,20 @@
+import type {ImageSourcePropType} from 'react-native';
+import {STANDARD_SET_SCENES} from '../core/profile-standard-scenes';
+
+type DeliveredArt={thumb:ImageSourcePropType;wide:ImageSourcePropType;square:ImageSourcePropType};
+export type StandardSceneArt=DeliveredArt&{id:string;name:string};
+
+/** Register delivered scene art here, keyed by sceneId (see core/profile-standard-scenes).
+ * Template (majority of existing scenes, lossless webp): 320x180 thumb in assets/profile-backgrounds/,
+ * 1672x941 wide and 1254x1254 square in assets/card-backgrounds/. Brief: docs/roadmap/standard-set-scene-art-brief.md
+ * Example:
+ *  ['cosmetic:tideborne:scene',{thumb:require('../../assets/profile-backgrounds/scene_tideborne.webp'),
+ *   wide:require('../../assets/card-backgrounds/scene_tideborne_wide_v2.webp'),square:require('../../assets/card-backgrounds/scene_tideborne_square_v2.webp')}],
+ * An unregistered scene stays out of every wardrobe and preview list. */
+const DELIVERED_ART=new Map<string,DeliveredArt>([
+]);
+
+export const STANDARD_SCENE_ART:readonly StandardSceneArt[]=STANDARD_SET_SCENES.flatMap(row=>{
+ const art=DELIVERED_ART.get(row.sceneId);
+ return art?[{id:row.sceneId,name:row.sceneName,...art}]:[];
+});

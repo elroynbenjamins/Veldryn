@@ -27,8 +27,7 @@ export interface FirstSessionTutorialStep{
  highlightBeacon?:string;
 }
 const STEPS:readonly FirstSessionTutorialStep[]=[
- {id:'food_setup',questId:'QST_001',eyebrow:'PREPARE FOR COMBAT',title:'Set up automatic healing',body:'You have received 10 Travel Rations and 10 Cooked Meadow Perch. Food restores health automatically during ordinary hunts.',hint:'Tap the HP bar at the top of the screen and follow the highlighted actions.',actionLabel:'Show HP bar',destination:'Combat'},
- {id:'first_hunt',questId:'QST_001',eyebrow:'FIRST HUNT',title:'Make the road safer',body:'Start with 5 Moss Rats. Your character handles the fight once you start the hunt.',hint:'Open Combat, choose Moss Rat in Greenfields, then start the hunt.',actionLabel:'Show Combat',destination:'Combat'},
+ {id:'first_hunt',questId:'QST_001',eyebrow:'FIRST HUNT',title:'Make the road safer',body:'Start with 5 Moss Rats. Your character handles the fight once you start the hunt. Set up your food rotation along the way — it keeps you healed automatically.',hint:'Open Combat, choose Moss Rat in Greenfields, then start the hunt. The food setup opens automatically before your first fight.',actionLabel:'Show Combat',destination:'Combat'},
  {id:'first_hunt_collect',questId:'QST_001',eyebrow:'YOUR HUNT IS RUNNING',title:'Collect your progress',body:'Hunt rewards update your XP, items and quest progress when collected.',hint:'Use Collect on the activity screen when rewards are available. Keep hunting until all 5 rats are counted.',actionLabel:'Show activity',destination:'Home'},
  {id:'first_skill',questId:'QST_002',eyebrow:'ONE GATHERING SKILL',title:'Learn from the land',body:'Reach level 2 in an available guided gathering skill.',hint:'Open Skills, choose an available gathering activity and start it. Collect its rewards to gain skill XP.',actionLabel:'Show Skills',destination:'Skills',highlightPrimary:'Skills'},
  {id:'first_skill_collect',questId:'QST_002',eyebrow:'GATHERING IS RUNNING',title:'Turn rewards into skill XP',body:'The activity can continue while you explore other screens.',hint:'Collect gathering rewards on the activity screen to update your skill level.',actionLabel:'Show activity',destination:'Home'},
@@ -51,7 +50,6 @@ export function firstSessionTutorialStep(state:FirstSessionTutorialHost,complete
  if(!questId)return undefined; // No extra Account tour on top of the QST_005 feature unlocks.
  const quest=state.quests.find(row=>row.questId===questId);
  if(!quest||quest.status==='locked')return undefined;
- if(questId==='QST_001'&&quest.status==='active'&&quest.progress===0&&!state.activity&&state.character.starterFoodTutorial&&!completed.includes('food_setup')&&['TRAVEL_RATION','COOKED_MEADOW_PERCH'].every(id=>state.inventory?.stacks.some(stack=>stack.itemId===id&&stack.quantity>0)))return STEPS.find(row=>row.id==='food_setup');
  let id:FirstSessionTutorialId;
  if(quest.status==='complete')id=`claim_qst00${sequence.indexOf(questId)+1}` as FirstSessionTutorialId;
  else if(questId==='QST_001')id=state.activity?.kind==='combat'&&state.activity.targetId==='MOSS_RAT'?'first_hunt_collect':'first_hunt';
@@ -68,6 +66,13 @@ export function tutorialObjectiveProgress(state:FirstSessionTutorialHost,step:Fi
  const raw=quest.status==='complete'||quest.status==='claimed'?required:quest.progress;
  const current=Math.max(0,Math.min(required,Number.isFinite(raw)?raw:0));
  return {current,target:required};
+}
+/** True when the food tutorial should auto-open on the combat screen (before the first hunt). */
+export function shouldAutoOpenFoodTutorial(state:FirstSessionTutorialHost,completed:readonly string[]):boolean{
+ if(!state.character?.starterFoodTutorial)return false;
+ if(completed.includes('food_setup'))return false;
+ if(state.activity)return false;
+ return ['TRAVEL_RATION','COOKED_MEADOW_PERCH'].every(id=>state.inventory?.stacks.some(stack=>stack.itemId===id&&stack.quantity>0));
 }
 export function replayFirstSessionTutorialStep(state:FirstSessionTutorialHost,completed:readonly string[]){
  return firstSessionTutorialStep(state,completed.filter(id=>id==='food_setup'||id==='food_primary'));

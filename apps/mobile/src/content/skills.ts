@@ -7,6 +7,8 @@ import {TOOL_RECIPES} from './gathering-tools';
 import {ALCHEMY_RECIPES} from './alchemy';
 import {V33_EQUIPMENT_RECIPES} from './equipment-recipes-v33';
 import {increasedCraftingGoldCost} from './crafting-gold-cost';
+import {EQ2_MINING_NODES,EQ2_PROCESSING_RECIPES} from './equipment-v2-materials';
+import {EQ2_GEAR_RECIPES} from './equipment-v2-items';
 export interface GatherDef{id:string;skillId:'mining'|'woodcutting'|'fishing'|'herbalism';name:string;unlockLevel:number;seconds:number;xp:number;itemId:string;min:number;max:number;zoneId:string;areaId?:string;difficultyMultiplier:number;recommendedToolTier:number;}
 export const GATHERING:GatherDef[]=([
 // Starting-region mining keeps early enchanting materials accessible before Old Mines unlocks at rebased Character Level 13.
@@ -47,18 +49,19 @@ export const GATHERING:GatherDef[]=([
 {id:'SHIVERLAKE_ICEFISH_POOL',skillId:'fishing',name:'Shiverlake Icefin Pool',unlockLevel:59,seconds:75,xp:228,itemId:'ICEFIN',min:1,max:1,zoneId:'FROSTMARCH',areaId:'ZONE_013'},
 {id:'EMBERFIN_POOL',skillId:'fishing',name:'Emberfin Mire',unlockLevel:72,seconds:84,xp:340,itemId:'EMBERFIN',min:1,max:1,zoneId:'ASHLANDS'},
 {id:'EMBERFIN_DEEPWATER',skillId:'fishing',name:'Emberfin Deepwater',unlockLevel:86,seconds:98,xp:470,itemId:'EMBERFIN',min:1,max:1,zoneId:'ASHLANDS'},
+...EQ2_MINING_NODES,
 // The 24-hour AFK window is generous; each gathering cycle is therefore
 // stretched by a noticeable amount to avoid rapid early skill acceleration.
 ] as Omit<GatherDef,'difficultyMultiplier'|'recommendedToolTier'>[]).map(activity=>{
   const difficultyMultiplier=activity.unlockLevel>=15?1.5:activity.unlockLevel>=7?1.2:1;
-  const recommendedToolTier=activity.unlockLevel>=46?4:activity.unlockLevel>=20?3:activity.unlockLevel>=10?2:1;
+  const recommendedToolTier=activity.unlockLevel>=56?5:activity.unlockLevel>=46?4:activity.unlockLevel>=20?3:activity.unlockLevel>=10?2:1;
   const xpMultiplier=activity.unlockLevel>=15?1.45:activity.unlockLevel>=7?1.35:1;
   return {...activity,seconds:Math.ceil(activity.seconds*2),xp:Math.round(activity.xp*xpMultiplier),difficultyMultiplier,recommendedToolTier};
 });
 
 export interface Recipe{id:string;name:string;skillId:'smithing'|'cooking'|'alchemy'|'tailoring'|'enchanting';level:number;xp:number;gold:number;seconds:number;repeatableTraining?:boolean;inputs:{itemId:string;quantity:number}[];output:{itemId:string;quantity:number};classId?:ClassId;noviceSetId?:string;characterLevel?:number;requiresCraftedItemId?:string;requiredKnowledgeId?:string;knowledgeItemId?:string;v33EquipmentTier?:string;v33Region?:string;v33SetId?:string;v33Path?:string;}
 /** Tool and forge catalogs already convert their character levels at source. */
-const REBASED_CHARACTER_LEVEL_RECIPES=new Set([...TOOL_RECIPES,...V33_EQUIPMENT_RECIPES].map(recipe=>recipe.id));
+const REBASED_CHARACTER_LEVEL_RECIPES=new Set([...TOOL_RECIPES,...V33_EQUIPMENT_RECIPES,...EQ2_GEAR_RECIPES].map(recipe=>recipe.id));
 export const RECIPES:Recipe[]=[
 ...(GUILD_COMPONENT_CRAFTING_RELEASED?GUILD_COMPONENT_RECIPES:[]),
 ...CROSS_PROFESSION_COMPONENT_RECIPES,
@@ -73,6 +76,10 @@ export const RECIPES:Recipe[]=[
 // compatibility. Presentation layers apply their release gate separately.
 ...(V33_EQUIPMENT_RECIPES as Recipe[]),
 ...(TOOL_RECIPES as Recipe[]),
+// Equipment 2.0 component processing: authored at final gold cost.
+...(EQ2_PROCESSING_RECIPES as Recipe[]),
+// Equipment 2.0 gear: timed Forge recipes; blueprint sets use the knowledge-unlock pattern.
+...(EQ2_GEAR_RECIPES as Recipe[]),
 ...([
 {id:'SMELT_COPPER_INGOT',name:'Smelt Copper Ingot',skillId:'smithing',level:1,xp:100,gold:30,seconds:36,repeatableTraining:true,inputs:[{itemId:'COPPER_ORE',quantity:10},{itemId:'GREENWOOD_LOG',quantity:2}],output:{itemId:'COPPER_INGOT',quantity:5}},
 {id:'SMELT_ASTER_IRON_INGOT',name:'Smelt Aster-Iron Ingot',skillId:'smithing',level:8,xp:165,gold:50,seconds:42,repeatableTraining:true,inputs:[{itemId:'ASTER_IRON_ORE',quantity:8},{itemId:'IRONWOOD_LOG',quantity:2}],output:{itemId:'ASTER_IRON_INGOT',quantity:4}},

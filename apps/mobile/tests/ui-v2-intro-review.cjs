@@ -41,13 +41,15 @@ assert.match(src,/Preview sign in/);
 assert.match(src,/accountMode!=='entry'/);
 assert.doesNotMatch(src,/\bTextInput\b/);
 const design=JSON.parse(read('src/content/skills-v2-preview.ts').match(/SKILLS_V2_DESIGN_CATALOGUE=(\{.*\}) as const;/)[1]);
-const reuse=JSON.parse(src.match(/V2_ABILITY_ICON_REUSE:Readonly<Record<string,string>>=(\{.*\});/)[1]);
-const legacy=read('src/core/class-selection.ts');
-const names=[...legacy.matchAll(/name:'([^']+)',cooldownMs/g)].map(x=>x[1]);
+// Every 2.0 ability now draws its own procedural mark, so the review screen no
+// longer reuses discipline artwork for the abilities that had none of their own.
 const abilities=Object.values(design).flatMap(x=>x.a.map(a=>a[0]));
 assert.equal(abilities.length,54);
-assert.deepEqual(Object.keys(reuse).sort(),abilities.filter(n=>!names.includes(n)).sort());
-for(const icon of Object.values(reuse))assert.ok(fs.existsSync(path.join(__dirname,'../assets/class-skill-icons-v1',icon+'.webp')),icon);
+assert.match(src,/<SkillIconV2 classId=\{id\} name=\{a\.name\} size=\{34\}\/>/);
+assert.doesNotMatch(src,/V2_ABILITY_ICON_REUSE/);
+assert.doesNotMatch(src,/classSkillIcon/);
+const glyphs=read('src/content/skill-icon-glyphs-v2.ts');
+for(const name of abilities)assert.ok(glyphs.includes("'"+name+"':["),'2.0 ability has an icon: '+name);
 assert.match(src,/firstSessionTutorialStep\(tutorialHost\(foodDemo==='prepared',foodChoice,huntDemo,gatherDemo,gatherChoice\)\)/);
 assert.match(src,/tutorialActionV2\(tutorialStep\)/);
 assert.match(src,/setNewlyCreated\(true\);setFoodDemo\('closed'\)/);

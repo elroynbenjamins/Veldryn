@@ -203,9 +203,7 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
           const zones=zonesForChapter(chapter);
           const goal=chapter.id===goalChapter?.id;
           return <View key={chapter.id} style={[s.dest,goal&&s.destGoal,development&&s.destDev]}>
-            <View style={s.destThumb}><ZoneSceneArtwork regionId={chapter.artRegionId} muted={!access}/>
-              {!access&&!development?<View style={s.lockedTag}><Text style={s.lockedText}>{level>=range.min?t('SCOUT'):t('Level {level}',{level:range.min})}</Text></View>:null}
-            </View>
+            <View style={s.destThumb}><ZoneSceneArtwork regionId={chapter.artRegionId} muted={!access}/>{!access&&!development?<View style={s.lockedTag}><Text style={s.lockedText}>{level>=range.min?t('SCOUT'):t('Level {level}',{level:range.min})}</Text></View>:null}</View>
             <View style={s.flex}>
               <View style={s.destHeadRow}>
                 <Text numberOfLines={1} style={[s.destName,development&&s.destNameDev]}>{p('Chapter')} {chapter.numeral} · {p(chapter.name)}</Text>

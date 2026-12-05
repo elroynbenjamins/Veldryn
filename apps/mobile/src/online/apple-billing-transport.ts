@@ -3,11 +3,10 @@ import {Platform} from 'react-native';
 import {supabase,supabasePublicEndpoint} from './supabase';
 import {APPLE_NATIVE_PURCHASES_RELEASED,type ServerPort} from './apple-native-purchase';
 import type {AppleOwner,AppleSku,AppleContext,AppleReceipt} from './apple-purchase-bridge';
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const same=(a:AppleOwner,b:AppleOwner)=>a.accountId===b.accountId&&a.sessionId===b.sessionId;
-function client(){if(!APPLE_NATIVE_PURCHASES_RELEASED||Platform.OS!=='ios'||supabasePublicEndpoint!==STAGE||!supabase)throw Error('APPLE_BILLING_DISABLED');return supabase}
+function client(){if(!APPLE_NATIVE_PURCHASES_RELEASED||Platform.OS!=='ios'||!supabase)throw Error('APPLE_BILLING_DISABLED');return supabase}
 async function credential(){
  const c=client(),{data,error}=await c.auth.getSession();
  if(error||!data.session||data.session.user.is_anonymous)throw Error('APPLE_SESSION_REQUIRED');

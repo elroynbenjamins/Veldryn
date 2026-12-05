@@ -42,15 +42,10 @@ export function profileBackdropTopInset(borderId:string|undefined,width:number,h
  * scale the permitted ornament envelope down, never up. Top and bottom corners
  * reserve the same ornament envelope so inward crystal tips are not cut off. */
 export const PROFILE_SCENE_SAFE_LAYOUT={sideAnchor:46,bottomAnchor:28,stageBottomAnchor:31,petSize:58,contentGap:8,sideRail:18,horizontalRail:24,topCorner:40,bottomCorner:40,referenceWidth:300,referenceHeight:205} as const;
-/** Frostfall's unusually deep crest and corner decorations need to fit the
- * safe stencil before clipping, including on wider public profiles. Preserve
- * the established geometry of every other cosmetic (including Gloamward). */
-export function profileSceneFrameCorner(width:number,height:number,borderId?:string|null,requestedCorner?:number){
- const corner=requestedCorner??profileFrameCorner(width,height);
- if(borderId!=='frame_frostfall_aurora_bellframe')return corner;
+/** Every frame, including the slim refined Aurora Bellframe, shares the standard corner geometry. */
+export function profileSceneFrameCorner(width:number,height:number,_borderId?:string|null,requestedCorner?:number){
  if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return 0;
- const l=PROFILE_SCENE_SAFE_LAYOUT,scale=Math.min(1,width/l.referenceWidth,height/l.referenceHeight);
- return Math.min(corner,l.horizontalRail*scale);
+ return requestedCorner??profileFrameCorner(width,height);
 }
 export function profileSceneContentAnchors(surfaceInset:number,compactStage=false){
  const l=PROFILE_SCENE_SAFE_LAYOUT;

@@ -75,3 +75,13 @@ ok(eventCandyStatus(used,sale,'skill').remainingSeconds===200*3600,'Canonical ga
 rejects(()=>validateGameCommand({type:'event_purchase',args:{id:skill,quantity:101}}),'Server validates purchase quantity');
 rejects(()=>validateGameCommand({type:'event_candy',args:{kind:'skill',quantity:121}}),'Server validates activation quantity');
 console.log('PASS Frostfall Christmas sale: time, stock, price, other candies, bulk and offline carryover');
+
+// A character switch must not hide an activated account-wide timed candy.
+const swapped={...normalized,character:{...normalized.character!,id:'account-candy-other-character',activeEventCandy:undefined,activeEventCandies:undefined}};
+ok(eventCandyWindow(swapped,'skill')?.endsAtMs===eventCandyWindow(normalized,'skill')?.endsAtMs,'Account-wide candy survives character switching');
+ok(eventCandyWindow(swapped,'combat')?.endsAtMs===eventCandyWindow(normalized,'combat')?.endsAtMs,'Combat candy shares the account clock');
+const legacy={...boosted,account:{...boosted.account,activeEventCandies:undefined},character:{...boosted.character!,activeEventCandies:boosted.account.activeEventCandies}};
+const migrated=normalizeSave(legacy);
+ok(eventCandyWindow(migrated,'skill')?.endsAtMs===eventCandyWindow(boosted,'skill')?.endsAtMs,'Legacy timer migrates with original expiry');
+ok(!migrated.character?.activeEventCandies,'Legacy candy mirrors cleared');
+ok(eventCandyWindow(normalizeSave(migrated),'skill')?.endsAtMs===eventCandyWindow(migrated,'skill')?.endsAtMs,'Migration is idempotent');

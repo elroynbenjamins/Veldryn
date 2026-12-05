@@ -48,6 +48,10 @@ export interface FallenKnightPlayerSnapshot{
   /** Legacy compatibility; boss encounters never drink healing potions. */
   potionQuantity?:number;
   autoEatThresholdPct:number;
+  /** Buff tonic healing strength (1 = no tonic). Scales class restoration only. */
+  tonicHealingMultiplier?:number;
+  /** Buff tonic shield strength (1 = no tonic). Scales class guard prevention only. */
+  tonicShieldMultiplier?:number;
 }
 
 export interface FallenKnightBattleResult{
@@ -107,6 +111,7 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
   const armorBreak=classId==='RAVAGER'?clamp(player.armorPenetration??0,0,.05):0;
   const hexPower=classId==='HEXWEAVER'?clamp(player.hexPotency??0,0,.05):0;
   const classHealingScale=clamp(player.classHealingMultiplier??1,1,1.2);
+  const tonicHealing=clamp(player.tonicHealingMultiplier??1,1,1.25),tonicShield=clamp(player.tonicShieldMultiplier??1,1,1.25);
   let nextClassReadyAtMs=0,fortressFollowup=false,hexMarkPending=false;
   const phasesReached:(1|2|3)[]=[1],events:StoryBossEvent[]=[];
   const playerHitChance=clamp(player.accuracy-bossSecondary.evasion,.55,.99);
@@ -198,11 +203,11 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
       // a single actual boss hit, with at most one small Bastion follow-up.
       if(defensive&&classId!=='DAWNKEEPER'){
         const guardPct=classId==='IRONWARDEN'?.055:classId==='BASTION'?.065:classId==='DREADGUARD'?.05:.06;
-        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.09,guardPct*classScale)));
+        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.09*tonicShield,guardPct*classScale*tonicShield)));
         prevented=incoming-amount;
         if(classId==='BASTION')fortressFollowup=true;
       }else if(fortressFollowup&&classId==='BASTION'&&!defensive){
-        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.04,.025*classScale)));
+        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.04*tonicShield,.025*classScale*tonicShield)));
         prevented=incoming-amount;
         fortressFollowup=false;
       }
@@ -212,7 +217,7 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
         const restorationPct=classId==='DAWNKEEPER'?.12:classId==='DREADGUARD'?.3:classId==='STONECALLER'?.2:0;
         const restorationBase=classId==='DAWNKEEPER'?amount:prevented;
         if(playerHp>0&&restorationPct>0){
-          const healBudget=Math.floor(restorationBase*(classId==='DAWNKEEPER'?Math.min(.18,restorationPct*classScale*classHealingScale):restorationPct*classScale*classHealingScale));
+          const healBudget=Math.floor(restorationBase*(classId==='DAWNKEEPER'?Math.min(.18,restorationPct*classScale*classHealingScale):restorationPct*classScale*classHealingScale)*tonicHealing);
           restored=Math.max(0,Math.min(playerMaxHp-playerHp,healBudget));
           if(restored>0)playerHp+=restored;
         }

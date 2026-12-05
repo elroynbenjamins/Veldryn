@@ -32,6 +32,7 @@ function fixture(){
  const client={
   async query(sql,args){
    calls.push([sql,args]);
+   if(sql.includes('current_user::text'))return {rows:state.identity??[{role_name:'veldryn_apple_supporter_writer_candidate',login_name:'veldryn_apple_supporter_writer_login'}]};
    if(sql==='COMMIT'){if(state.failCommit)throw Error('SECRET_COMMIT_FAILURE');
     return {command:state.commit}}
    if(sql.includes('apple_notification_commit_supporter_candidate')){
@@ -45,7 +46,7 @@ function fixture(){
  const pool={connect:async()=>client};
  const probe={inspect:async()=>{calls.push(['provider']);
   if(state.probeError)throw Error('SECRET_APPLE');return state.proof}};
- const config={enabled:true,supabaseUrl:stage,workerReleased:true,
+ const config={enabled:true,supabaseUrl:stage,workerReleased:true,writerIdentityVerified:true,
   providerVerified:true,verifierReady:true,supporterConfirmed:true,
   subscriptionSettlementVerified:true};
  const create=()=>createAppleNotificationSupporterSettlement({
@@ -142,10 +143,25 @@ test('provider/DB failure and ambiguous COMMIT never report durably committed',a
 });
 test('stage and server-only Supporter gates are mandatory; no production payment activation',()=>{
  const x=fixture();
- for(const patch of [{enabled:false},{workerReleased:false},{verifierReady:false},
+ for(const patch of [{enabled:false},{workerReleased:false},{writerIdentityVerified:false},{verifierReady:false},
   {providerVerified:false},{supporterConfirmed:false},{subscriptionSettlementVerified:false},
   {supabaseUrl:'https://example.invalid'}]){
   assert.throws(()=>createAppleNotificationSupporterSettlement({
    config:{...x.config,...patch},pool:x.pool,probe:x.probe}),/DISABLED/);
+ }
+});
+
+test('settlement requires the exact writer role AND login before any mutation',async()=>{
+ for(const identity of [[],[{role_name:'postgres',login_name:'postgres'}],
+  [{role_name:'veldryn_apple_supporter_writer_candidate',login_name:'postgres'}],
+  [{role_name:'postgres',login_name:'veldryn_apple_supporter_writer_login'}],
+  [{role_name:'veldryn_apple_notification_preflight_candidate',login_name:'veldryn_apple_notification_preflight_login'}],
+  [{role_name:'veldryn_apple_supporter_writer_candidate',login_name:'veldryn_apple_supporter_writer_login'},{}]]){
+  const x=fixture();x.state.identity=identity;
+  await assert.rejects(x.create()(task,owner),/UNAVAILABLE/);
+  assert.ok(!x.calls.some(c=>String(c[0]).includes('apple_notification_commit_supporter_candidate')));
+  assert.ok(!x.calls.some(c=>c[0]==='COMMIT'));
+  assert.ok(x.calls.some(c=>c[0]==='ROLLBACK'));
+  assert.deepEqual(x.calls.at(-1),['release',true]);
  }
 });

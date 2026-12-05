@@ -57,7 +57,7 @@ function check(task,owner,snapshot,now){
 }
 export function createAppleNotificationSupporterSettlement({config,pool,probe,now=Date.now}){
  if(config?.enabled!==true||config.supabaseUrl!==STAGE||
-  config.workerReleased!==true||config.providerVerified!==true||
+  config.workerReleased!==true||config.writerIdentityVerified!==true||config.providerVerified!==true||
   config.verifierReady!==true||config.supporterConfirmed!==true||
   config.subscriptionSettlementVerified!==true||
   typeof pool?.connect!=='function'||typeof probe?.inspect!=='function'||
@@ -72,6 +72,11 @@ export function createAppleNotificationSupporterSettlement({config,pool,probe,no
   try{
    client=await pool.connect();
    await client.query('BEGIN');began=true;
+   // A separate pool object alone does not establish a restricted principal.
+   const identity=await client.query('select current_user::text as role_name, session_user::text as login_name');
+   if(identity?.rows?.length!==1||
+    identity.rows[0]?.role_name!=='veldryn_apple_supporter_writer_candidate'||
+    identity.rows[0]?.login_name!=='veldryn_apple_supporter_writer_login')fail();
    await client.query("SET LOCAL statement_timeout = '10s'");
    await client.query("SET LOCAL lock_timeout = '3s'");
    const response=await client.query(SQL,args);

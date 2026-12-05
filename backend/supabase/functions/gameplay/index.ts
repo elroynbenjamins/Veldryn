@@ -44151,6 +44151,9 @@ function eq2RuntimeSetId(tier, catalogueSetId) {
 function eq2BlueprintKnowledgeId(blueprintId) {
   return "KNOW_" + blueprintId.toUpperCase();
 }
+function isEq2LivePiece(piece) {
+  return !!piece.setId || piece.slot === "weapon" || piece.slot === "offhand";
+}
 
 // ../apps/mobile/src/content/equipment-v2-sets.ts
 var AFFIX_LABEL = {
@@ -44266,7 +44269,7 @@ function workshopStatsV2(piece, quality) {
 
 // ../apps/mobile/src/content/equipment-v2-items.ts
 var round = (n) => Math.round(n);
-var pieces = LAUNCH_PIECES_V2.map(([id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 }));
+var pieces = LAUNCH_PIECES_V2.map(([id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
   const stats4 = workshopStatsV2({ tier: p.tier, slot: p.slot, profile: workshopProfileV2(p) }, 50);
   return {

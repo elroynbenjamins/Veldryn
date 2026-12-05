@@ -8,6 +8,8 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {GameModalSurface,GameModalHeader} from './GameModalSurface';
 import {MaterialRowV2,MaterialSourceInspectorV2} from './MaterialSourceInspectorV2';
+import {ItemIdentityV2} from './ItemIdentityV2';
+import {FilterChipV2} from './GameUiV2';
 import type {ThemeColors} from '../theme/theme';
 
 /** Detached internal preview only. No public route, item grant, purchase or craft command.
@@ -43,7 +45,7 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
  const change=<K extends FilterKey>(key:K,value:EquipmentBrowserFiltersV2[K])=>{
   setFilters(prev=>({...prev,[key]:value}));setExpandedFilter(null);setSetBonusesOpen(false);
  };
- const chip=(label:string,active:boolean,onPress:()=>void,key=label)=><Pressable key={key} accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,active&&s.active]}><Text style={s.label}>{label}</Text></Pressable>;
+ const chip=(label:string,active:boolean,onPress:()=>void,key=label)=><FilterChipV2 key={key} label={label} selected={active} onPress={onPress} domain="crafting"/>;
  const field=(key:FilterKey,label:string,value:string,choices:ReactNode)=><View key={key} style={[s.field,stacked&&s.fullField]}>
   <Pressable accessibilityRole="button" accessibilityLabel={label+': '+value} accessibilityState={{expanded:expandedFilter===key}} onPress={()=>setExpandedFilter(old=>old===key?null:key)} style={s.fieldButton}><Text style={s.note}>{label}</Text><Text style={s.label}>{value} {expandedFilter===key?'⌃':'⌄'}</Text></Pressable>
   {expandedFilter===key?<View style={s.chips}>{choices}</View>:null}
@@ -67,12 +69,12 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
   </View>}
    ListEmptyComponent={<Text style={s.note}>No matching equipment. Change the filters.</Text>}
    renderItem={({item:row})=>row.kind==='item'?<Pressable accessibilityRole="button" accessibilityState={{selected:selected?.id===row.piece.id}} onPress={()=>selectItem(row.piece.id)} style={[s.item,selected?.id===row.piece.id&&s.active]}>
-    {artwork(row.piece.id,row.piece.slot,52)}<View style={s.copy}><Text style={s.label}>{row.piece.name}</Text><Text style={s.note}>T{row.piece.tier} · {slotNames[row.piece.slot]} · {equipmentBrowserClassV2(row.piece)?className(equipmentBrowserClassV2(row.piece)!):'Universal'}</Text><Text style={s.note}>{row.piece.setId?'Set piece':'Standalone'} · {row.piece.role}</Text></View><Text style={s.label}>›</Text>
+    <ItemIdentityV2 name={row.piece.name} tier={row.piece.tier} details={[slotNames[row.piece.slot],equipmentBrowserClassV2(row.piece)?className(equipmentBrowserClassV2(row.piece)!):'Universal',row.piece.setId?'Set piece':'Standalone',row.piece.role]} artwork={artwork(row.piece.id,row.piece.slot,52)}/><Text style={s.label}>›</Text>
    </Pressable>:<View style={s.panel}><Text style={s.label}>{row.group.set.name} · T{row.group.set.tier}</Text><Text style={s.note}>{row.group.set.pieces.length} actual pieces · {row.group.matchingIds.length} matching</Text><View style={s.chips}>{row.group.members.map(({piece,entry})=><Pressable key={piece.id} disabled={!entry||!row.group.matchingIds.includes(piece.id)} accessibilityRole="button" accessibilityState={{selected:selected?.id===piece.id,disabled:!entry||!row.group.matchingIds.includes(piece.id)}} onPress={()=>selectItem(piece.id)} style={[s.member,selected?.id===piece.id&&s.active,!row.group.matchingIds.includes(piece.id)&&s.unmatched]}>{artwork(piece.id,piece.slot,48)}<Text style={s.note}>{slotNames[piece.slot]}</Text></Pressable>)}</View></View>}
   />
   <GameModalSurface visible={inspectOpen&&!!selected} onClose={()=>{if(material){setMaterial(null);return;}setInspectOpen(false)}} surfaceStyle={s.inspectSurface}>
    {selected?<><GameModalHeader title={selected.name} onClose={()=>{setMaterial(null);setInspectOpen(false)}}/><ScrollView style={s.inspectScroll} contentContainerStyle={s.inspectContent} keyboardShouldPersistTaps="handled">{material?<MaterialSourceInspectorV2 key={material} itemId={material} returnLabel="Back to recipe" onClose={()=>setMaterial(null)}/>:<View style={s.panel}>
-    <View style={s.item}>{artwork(selected.id,selected.slot,72)}<View style={s.copy}><Text style={s.label}>{slotNames[selected.slot]}</Text><Text style={s.note}>T{selected.tier} · {slotNames[selected.slot]} · {selected.role}</Text><Text style={s.note}>{equipmentBrowserClassV2(selected)?className(equipmentBrowserClassV2(selected)!):'Universal equipment'}</Text></View></View>
+    <View style={s.item}><ItemIdentityV2 name={slotNames[selected.slot]} tier={selected.tier} details={[selected.role,equipmentBrowserClassV2(selected)?className(equipmentBrowserClassV2(selected)!):'Universal equipment']} artwork={artwork(selected.id,selected.slot,64)}/></View>
     {route?<View style={s.panel}><Text style={s.label}>Draft recipe · {className(route.profession)}</Text><Text style={s.note}>{route.gold} Gold · {route.xp} XP · {route.seconds}s · Lv {route.professionLevel} profession / Lv {route.characterLevel} character</Text>{route.inputs.map(input=><MaterialRowV2 key={input.itemId} itemId={input.itemId} quantity={input.quantity} onInspect={setMaterial}/>)}</View>:null}
     {selectedSet?<View style={s.panel}><Text style={s.label}>{selectedSet.set.name} · {selectedSet.set.pieces.length} pieces</Text><View style={s.chips}>{selectedSet.members.map(({piece})=><View key={piece.id} style={s.member}>{artwork(piece.id,piece.slot,48)}<Text style={s.note}>{slotNames[piece.slot]}</Text></View>)}</View><Pressable accessibilityRole="button" accessibilityState={{expanded:setBonusesOpen}} onPress={()=>setSetBonusesOpen(v=>!v)} style={s.fieldButton}><Text style={s.label}>Set bonuses {setBonusesOpen?'−':'+'}</Text></Pressable>{setBonusesOpen?selectedSet.set.bonuses.map((b,i)=><Text key={i} style={s.note}>{b.pieces} pieces · +{b.percent}% {b.affix}</Text>):null}</View>:null}
     {onInspect?<Pressable accessibilityRole="button" onPress={()=>{setInspectOpen(false);onInspect(selected.id);}} style={s.chip}><Text style={s.label}>Inspect draft item ›</Text></Pressable>:null}

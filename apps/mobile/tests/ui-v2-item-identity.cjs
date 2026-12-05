@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const id=read('src/components/ItemIdentityV2.tsx'),ui=read('src/components/GameUiV2.tsx'),inv=read('src/components/InventoryMarketV2Review.tsx'),gear=read('src/components/ChoiceLoadoutGearV2.tsx'),craft=read('src/components/EquipmentCraftingV2CataloguePreview.tsx'),mat=read('src/components/MaterialSourceInspectorV2.tsx');
+assert.match(id,/GEAR_RARITIES.find/);assert.match(id,/meta\?\.label/);assert.match(id,/C.dark\?meta.color:meta.lightTextColor/);
+assert.match(id,/typeof quality==='number'&&Number.isFinite\(quality\)&&quality>=0&&quality<=100/);assert.match(id,/filter\(Boolean\).join/);assert.doesNotMatch(id,/\bitemRarity\(/);
+assert.match(ui,/accessibilityState=\{\{selected,disabled\}\}/);assert.match(ui,/filterChip:\{minHeight:touchTargetMin/);
+assert.equal((inv.match(/<ItemIdentityV2/g)||[]).length,3);assert.match(inv,/key=\{item.key\}/);assert.match(inv,/<FilterChipV2/);
+assert.match(gear,/keyExtractor=\{o=>o.instanceId\}/);assert.match(gear,/changeGearDraftV2\(draft,options,slot,id\)/);assert.match(gear,/onSave\(draft\)/);assert.match(gear,/\['primary','bonus','innate'\]/);
+assert.match(craft,/const route=routes\[0\]/);assert.doesNotMatch(craft,/setRecipeId/);assert.match(craft,/<MaterialRowV2 key=\{input.itemId\}/);assert.match(craft,/<FilterChipV2/);
+assert.match(mat,/pushMaterialReviewV2\(path,id\)/);assert.match(mat,/detailDomain=\{data.resource\?'gathering':'crafting'\}/);
+assert.doesNotMatch(read('App.tsx'),/ItemIdentityV2|FilterChipV2/);
+console.log('PASS: shared item identity, accessible filters, exact-copy selection, single recipe and source inspection');

@@ -1,3 +1,4 @@
+import {rarityMeta} from '../core/item-rarity';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {BackHandler,Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState,GearSlot} from '../core/types';
@@ -41,6 +42,8 @@ export type WorkshopForgeActionsV2={
 };
 type Forge=WorkshopForgeActionsV2&{state:GameState};
 type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';quality:number};
+/** Blueprint sets are the rare sets of a tier: they wear the Rare gear colour on their name, border and badge. */
+const rareSetTone=(C:ThemeColors)=>{const m=rarityMeta('rare');return {fg:C.dark?m.color:m.lightTextColor,bg:m.surface};};
 const RARITY_LABEL:Record<string,string>={common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary',mythic:'Mythic'};
 
 export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=false,onScreenChange}:{
@@ -143,17 +146,19 @@ const locked=(set:WorkshopSetV2,p:WorkshopPlayerV2)=>set.rareBlueprint||(set.pro
 /** Set rows name what the bonuses do; the 2pc/4pc/6pc steps and their numbers live on the set page. */
 function SetRow({set,player,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlayerV2;s:S;C:ThemeColors;onPress:()=>void}){
  const owned=set.pieces.filter(p=>player.owns(p.id)).length,prof=set.profession==='smithing'?player.smithing:player.tailoring;
- const badge=set.rareBlueprint?{label:'BLUEPRINT',fg:C.special,bg:C.specialSurface}:prof<set.professionLevel?{label:'🔒 LV '+set.professionLevel,fg:C.muted,bg:C.panel2}:owned?{label:owned+'/'+set.pieces.length+' OWNED',fg:C.good,bg:C.goodSurface}:null;
+ const rare=set.rareBlueprint?rareSetTone(C):null;
+ const badge=rare?{label:'RARE · BLUEPRINT',fg:rare.fg,bg:rare.bg}:prof<set.professionLevel?{label:'🔒 LV '+set.professionLevel,fg:C.muted,bg:C.panel2}:owned?{label:owned+'/'+set.pieces.length+' OWNED',fg:C.good,bg:C.goodSurface}:null;
  const thumbs=[...new Map(set.pieces.map(p=>[p.slot,p])).values()].slice(0,3);
- const stats=setBonusStats(set),role=setRole(set,stats),summary=setSummary(stats);
- return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+ROLE_META[role].label+' set, '+set.pieces.length+' pieces'+(summary.length?', '+summary.map(([,label])=>label.toLowerCase()).join(' and '):'')} onPress={onPress} style={({pressed})=>[s.card,s.row,s.setCard,pressed&&s.pressed]}>
-  <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={[s.thumb,i>0&&s.thumbFan,{zIndex:3-i}]}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
+ const bonuses=set.bonuses??[];
+ return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+(rare?'rare ':'')+cap(set.role)+' set, '+set.pieces.length+' pieces'} onPress={onPress} style={({pressed})=>[s.card,s.row,rare&&{borderColor:rare.fg},pressed&&s.pressed]}>
+  <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={s.thumb}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
   <View style={s.flex}>
-   <View style={s.rowTight}>
-    <Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{set.shortName}</Text>
-    <Text numberOfLines={1} style={[typography.caption,{color:C.muted}]}><RoleLabel role={role} C={C}/> · {set.pieces.length} pc</Text>
-   </View>
-   {summary.length?<Text numberOfLines={1} style={[typography.caption,s.statLine]}>{summary.map(([g,label,tone],i)=><Text key={g}>{i?<Text style={{color:C.muted}}> and </Text>:null}<Text style={{color:C[tone] as string}}>{i?label.toLowerCase():label}</Text></Text>)}</Text>:null}
+   <Text numberOfLines={1} style={[typography.bodyStrong,{color:rare?rare.fg:C.text}]}>{set.shortName}</Text>
+   <Text style={[typography.caption,{color:C.muted}]}><Text style={{color:profColor(set.profession,C)}}>{cap(set.profession)}</Text> · <RoleLabel role={set.role} C={C}/> · {set.pieces.length} pc</Text>
+   {bonuses.length?<View style={s.miniChips}>
+    {bonuses.slice(0,2).map(b=><Text key={b.pieces} style={[s.miniChip,{color:C.text,backgroundColor:C.panel2}]}><Text style={{color:C.muted}}>{b.pieces}pc </Text><Text style={{color:bonusTone(b.label,C)}}>{b.label}</Text></Text>)}
+    {bonuses.length>2?<Text style={[s.miniChip,{color:C.muted,backgroundColor:C.panel2}]}>+{bonuses.length-2}</Text>:null}
+   </View>:null}
   </View>
   {badge?<Text style={[s.badge,{color:badge.fg,backgroundColor:badge.bg}]}>{badge.label}</Text>:null}
  </Pressable>;
@@ -166,7 +171,7 @@ function SetPage({set,player,s,C,open}:{set:WorkshopSetV2;player:WorkshopPlayerV
   <View style={[s.card,s.gap]}>
    <Text style={[typography.bodyStrong,{color:C.text}]}><Text style={{color:profColor(set.profession,C)}}>{cap(set.profession)}</Text> · <RoleLabel role={setRole(set,setBonusStats(set))} C={C}/> set · <Text style={{color:tierTone(set.tier,C)}}>T{set.tier}</Text></Text>
    <Text style={[typography.caption,{color:C.muted}]}>Tier {set.tier} · Craft at Lv {set.professionLevel} · Wear from Lv {set.wearLevel??'—'} · {set.pieces.length} pieces · {owned} owned</Text>
-   {set.rareBlueprint?<Text style={[s.notice,{color:C.special,backgroundColor:C.specialSurface}]}>Needs its blueprint, a rare drop from Frostmarch hunts. One copy teaches the whole set. You can still compare stats.</Text>
+   {set.rareBlueprint?<Text style={[s.notice,{color:rareSetTone(C).fg,backgroundColor:rareSetTone(C).bg}]}>Rare set. Needs its blueprint, a rare drop from Frostmarch hunts. One copy teaches the whole set. You can still compare stats.</Text>
     :prof<set.professionLevel?<Text style={[s.notice,{color:C.muted,backgroundColor:C.panel2}]}>🔒 Needs {cap(set.profession)} Lv {set.professionLevel} (you are Lv {prof}). You can still compare stats.</Text>:null}
    <Text style={[typography.bodyStrong,{color:C.text}]}>Set bonus</Text>
    {set.bonuses?set.bonuses.map(b=>{const on=owned>=b.pieces;return <View key={b.pieces} style={[s.bonusRow,{backgroundColor:on?C.goodSurface:C.panel2}]}>

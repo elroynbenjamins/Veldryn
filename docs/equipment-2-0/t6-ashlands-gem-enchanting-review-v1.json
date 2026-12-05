@@ -1,0 +1,661 @@
+{
+  "schemaVersion": "eq2-ashlands-gem-enchanting-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "pins": [
+    {
+      "path": "backend/src/server/equipment/gems/gem-catalog-v1.ts",
+      "ref": "616b581ad5d392506d4004c7a4f35f7f17f627b8",
+      "blob": "9616731c27ffe7925e75b5242116e3725f63afb4"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-gem-sidecar-types.ts",
+      "ref": "616b581ad5d392506d4004c7a4f35f7f17f627b8",
+      "blob": "69c1c9b4fc162eedcc242ace1befd95cb0c9d664"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-profession-expansion-review-v1.json",
+      "ref": "616b581ad5d392506d4004c7a4f35f7f17f627b8",
+      "blob": "2b6513e725ac0f837ef39b1cbad08208a8246447"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-specialization-loadout-review-v1.json",
+      "ref": "616b581ad5d392506d4004c7a4f35f7f17f627b8",
+      "blob": "68e3b9e7ca77c62f3444a9e66c18319202b3904d"
+    },
+    {
+      "path": "backend/src/server/equipment/gems/gem-catalog-v1.ts",
+      "ref": "dc8a52495e22ffa391d8c7bdff284900424f97b5",
+      "blob": "807b8b8a88dffbb331db95e7622900c5eb2dc87e"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "gearTierIndependentGemGrades": true,
+    "grades": [
+      "Cut",
+      "Polished",
+      "Refined",
+      "Flawless",
+      "Radiant"
+    ],
+    "noGrade6": true,
+    "noResoluteInNewPool": true,
+    "legacyReceiptsUnchanged": true,
+    "noNewGemFamilies": true,
+    "currentBranchVersusEarlierReviewConflict": true,
+    "canonicalMagnitudeApprovalPending": true,
+    "doNotDoubleCurrentValues": true,
+    "effectMagnitudeReconciliationPending": true,
+    "effectExecutionDisabled": true,
+    "effectCopiesPerFamily": 3,
+    "oneStatAndOneEffectSocketMaximumPerPhysicalCopy": true,
+    "actualSocketEligibilityPending": true,
+    "mergeRatesAndCostsUnchanged": true,
+    "dropRateUnchanged": true,
+    "roll120PercentAssumptionSource": "PR 1874 diagnostic; not new roll authority",
+    "mixedUnitMappingsExcluded": true,
+    "enchantingNotExtraStatLayer": true,
+    "sharedCapsPending": true
+  },
+  "statFamilies": [
+    {
+      "id": "stat_might",
+      "stat": "attack",
+      "unit": "percent",
+      "values": [
+        0.01,
+        0.015,
+        0.02,
+        0.0275,
+        0.035
+      ],
+      "maxCopies": null,
+      "previousReviewValues": [
+        0.008,
+        0.01,
+        0.013,
+        0.016,
+        0.02
+      ],
+      "differenceAtGrade5": 0.015,
+      "perfectGrade5PerSocket": 0.042
+    },
+    {
+      "id": "stat_vitality",
+      "stat": "maxHp",
+      "unit": "percent",
+      "values": [
+        0.015,
+        0.02,
+        0.0275,
+        0.0375,
+        0.05
+      ],
+      "maxCopies": null,
+      "previousReviewValues": [
+        0.012,
+        0.016,
+        0.02,
+        0.025,
+        0.03
+      ],
+      "differenceAtGrade5": 0.02,
+      "perfectGrade5PerSocket": 0.06
+    },
+    {
+      "id": "stat_iron",
+      "stat": "armor",
+      "unit": "percent",
+      "values": [
+        0.01,
+        0.015,
+        0.02,
+        0.0275,
+        0.035
+      ],
+      "maxCopies": null,
+      "previousReviewValues": [
+        0.01,
+        0.013,
+        0.016,
+        0.02,
+        0.025
+      ],
+      "differenceAtGrade5": 0.01,
+      "perfectGrade5PerSocket": 0.042
+    },
+    {
+      "id": "stat_ward",
+      "stat": "ward",
+      "unit": "percent",
+      "values": [
+        0.005,
+        0.0075,
+        0.01,
+        0.0125,
+        0.015
+      ],
+      "maxCopies": null,
+      "previousReviewValues": [
+        0.01,
+        0.013,
+        0.016,
+        0.02,
+        0.025
+      ],
+      "differenceAtGrade5": -0.01,
+      "perfectGrade5PerSocket": 0.018
+    },
+    {
+      "id": "stat_precision",
+      "stat": "accuracy",
+      "unit": "percentage_point",
+      "values": [
+        0.004,
+        0.0055,
+        0.007,
+        0.009,
+        0.011
+      ],
+      "maxCopies": null,
+      "previousReviewValues": [
+        0.006,
+        0.008,
+        0.01,
+        0.013,
+        0.016
+      ],
+      "differenceAtGrade5": -0.005,
+      "perfectGrade5PerSocket": 0.0132
+    },
+    {
+      "id": "stat_keen",
+      "stat": "critRate",
+      "unit": "percentage_point",
+      "values": [
+        0.0025,
+        0.0035,
+        0.0045,
+        0.006,
+        0.008
+      ],
+      "maxCopies": null,
+      "previousReviewValues": [
+        0.004,
+        0.006,
+        0.008,
+        0.01,
+        0.012
+      ],
+      "differenceAtGrade5": -0.004,
+      "perfectGrade5PerSocket": 0.0096
+    },
+    {
+      "id": "stat_savage",
+      "stat": "critDamage",
+      "unit": "percent",
+      "values": [
+        0.015,
+        0.02,
+        0.025,
+        0.035,
+        0.05
+      ],
+      "maxCopies": null,
+      "previousReviewValues": [
+        0.02,
+        0.026,
+        0.032,
+        0.04,
+        0.05
+      ],
+      "differenceAtGrade5": 0,
+      "perfectGrade5PerSocket": 0.06
+    },
+    {
+      "id": "stat_piercing",
+      "stat": "penetration",
+      "unit": "percentage_point",
+      "values": [
+        0.003,
+        0.0045,
+        0.006,
+        0.008,
+        0.01
+      ],
+      "maxCopies": null,
+      "previousReviewValues": [
+        0.005,
+        0.007,
+        0.009,
+        0.012,
+        0.015
+      ],
+      "differenceAtGrade5": -0.005,
+      "perfectGrade5PerSocket": 0.012
+    },
+    {
+      "id": "stat_swift",
+      "stat": "haste",
+      "unit": "percent",
+      "values": [
+        0.005,
+        0.007,
+        0.009,
+        0.012,
+        0.015
+      ],
+      "maxCopies": null,
+      "previousReviewValues": [
+        0.007,
+        0.009,
+        0.011,
+        0.013,
+        0.016
+      ],
+      "differenceAtGrade5": -0.001,
+      "perfectGrade5PerSocket": 0.018
+    },
+    {
+      "id": "stat_potent",
+      "stat": "potency",
+      "unit": "percent",
+      "values": [
+        0.007,
+        0.01,
+        0.013,
+        0.0165,
+        0.02
+      ],
+      "maxCopies": null,
+      "previousReviewValues": [
+        0.01,
+        0.013,
+        0.016,
+        0.02,
+        0.024
+      ],
+      "differenceAtGrade5": -0.004,
+      "perfectGrade5PerSocket": 0.024
+    },
+    {
+      "id": "stat_elusive",
+      "stat": "evasion",
+      "unit": "percentage_point",
+      "values": [
+        0.002,
+        0.003,
+        0.004,
+        0.0055,
+        0.007
+      ],
+      "maxCopies": null,
+      "previousReviewValues": [
+        0.004,
+        0.005,
+        0.006,
+        0.008,
+        0.01
+      ],
+      "differenceAtGrade5": -0.003,
+      "perfectGrade5PerSocket": 0.0084
+    }
+  ],
+  "effectFamilies": [
+    {
+      "id": "effect_momentum",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.0018,
+        0.0022,
+        0.0026,
+        0.0031,
+        0.0036
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_execution",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.008,
+        0.01,
+        0.012,
+        0.015,
+        0.018
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_opening_strike",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.007,
+        0.009,
+        0.011,
+        0.013,
+        0.015
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_predator",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.008,
+        0.01,
+        0.012,
+        0.014,
+        0.016
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_critical_surge",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.002,
+        0.0025,
+        0.003,
+        0.0035,
+        0.004
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_ruin",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.0025,
+        0.003,
+        0.0035,
+        0.004,
+        0.005
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_bulwark",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.006,
+        0.0075,
+        0.009,
+        0.0105,
+        0.012
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_aegis",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.01,
+        0.0125,
+        0.015,
+        0.0175,
+        0.02
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_last_stand",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.015,
+        0.019,
+        0.023,
+        0.027,
+        0.032
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_retaliation",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.015,
+        0.019,
+        0.023,
+        0.027,
+        0.032
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_unyielding",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.0015,
+        0.002,
+        0.0025,
+        0.003,
+        0.0035
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_mercy",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.04,
+        0.05,
+        0.06,
+        0.07,
+        0.08
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_benediction",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.008,
+        0.01,
+        0.012,
+        0.014,
+        0.016
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_guardians_gift",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.0025,
+        0.0035,
+        0.0045,
+        0.0055,
+        0.0065
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_renewal",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.01,
+        0.0125,
+        0.015,
+        0.0175,
+        0.02
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_shared_resolve",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.0025,
+        0.003,
+        0.0035,
+        0.004,
+        0.005
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_sustenance",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.0015,
+        0.002,
+        0.0025,
+        0.003,
+        0.0035
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_battle_rhythm",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.005,
+        0.0065,
+        0.008,
+        0.0095,
+        0.011
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_flow",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.001,
+        0.0015,
+        0.002,
+        0.0025,
+        0.003
+      ],
+      "maxCopies": 3
+    },
+    {
+      "id": "effect_opportunist",
+      "stat": null,
+      "unit": null,
+      "values": [
+        0.007,
+        0.009,
+        0.011,
+        0.013,
+        0.015
+      ],
+      "maxCopies": 3
+    }
+  ],
+  "projections": [
+    {
+      "classId": "IRONWARDEN",
+      "channel": "defense_pct",
+      "socketFamily": "stat_iron",
+      "occupiedSlots": 10,
+      "assumedStatSockets": 10,
+      "rawGearBps": 8160,
+      "rawGemBps": 4200,
+      "rawCombinedBps": 12360,
+      "assumption": "one eligible stat socket per occupied piece, all Radiant at 120% roll; eligibility and roll legality not established"
+    },
+    {
+      "classId": "BASTION",
+      "channel": "max_hp_pct",
+      "socketFamily": "stat_vitality",
+      "occupiedSlots": 10,
+      "assumedStatSockets": 10,
+      "rawGearBps": 9090,
+      "rawGemBps": 6000,
+      "rawCombinedBps": 15090,
+      "assumption": "one eligible stat socket per occupied piece, all Radiant at 120% roll; eligibility and roll legality not established"
+    },
+    {
+      "classId": "DREADGUARD",
+      "channel": "attack_pct",
+      "socketFamily": "stat_might",
+      "occupiedSlots": 9,
+      "assumedStatSockets": 9,
+      "rawGearBps": 4350,
+      "rawGemBps": 3780,
+      "rawCombinedBps": 8130,
+      "assumption": "one eligible stat socket per occupied piece, all Radiant at 120% roll; eligibility and roll legality not established"
+    },
+    {
+      "classId": "WAYFINDER",
+      "channel": "crit_rate_pp",
+      "socketFamily": "stat_keen",
+      "occupiedSlots": 9,
+      "assumedStatSockets": 9,
+      "rawGearBps": 2115,
+      "rawGemBps": 864,
+      "rawCombinedBps": 2979,
+      "assumption": "one eligible stat socket per occupied piece, all Radiant at 120% roll; eligibility and roll legality not established"
+    },
+    {
+      "classId": "KNIFE_DANCER",
+      "channel": "evasion_pp",
+      "socketFamily": "stat_elusive",
+      "occupiedSlots": 9,
+      "assumedStatSockets": 9,
+      "rawGearBps": 2665,
+      "rawGemBps": 756,
+      "rawCombinedBps": 3421,
+      "assumption": "one eligible stat socket per occupied piece, all Radiant at 120% roll; eligibility and roll legality not established"
+    }
+  ],
+  "enchantingComponentUses": [
+    {
+      "componentId": "T6_REVIEW_PROF_CINDERGLASS_CATALYST",
+      "purpose": "gem_refining_input_candidate",
+      "directCombatStatGrant": false,
+      "additionalSocketGrant": false,
+      "affixReroll": false,
+      "recipeBinding": null,
+      "registered": false
+    },
+    {
+      "componentId": "T6_REVIEW_PROF_ASHEN_INLAY",
+      "purpose": "socket_service_material_candidate",
+      "directCombatStatGrant": false,
+      "additionalSocketGrant": false,
+      "affixReroll": false,
+      "recipeBinding": null,
+      "registered": false
+    },
+    {
+      "componentId": "T6_REVIEW_PROF_CALDERA_RUBY_SETTING",
+      "purpose": "rare_stat_gem_processing_candidate",
+      "directCombatStatGrant": false,
+      "additionalSocketGrant": false,
+      "affixReroll": false,
+      "recipeBinding": null,
+      "registered": false
+    },
+    {
+      "componentId": "T6_REVIEW_PROF_PEARL_RESONATOR",
+      "purpose": "rare_effect_gem_processing_candidate",
+      "directCombatStatGrant": false,
+      "additionalSocketGrant": false,
+      "affixReroll": false,
+      "recipeBinding": null,
+      "registered": false
+    }
+  ]
+}

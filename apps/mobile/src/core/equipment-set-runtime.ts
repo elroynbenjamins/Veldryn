@@ -16,11 +16,11 @@ const STAT_KEY_BY_LABEL:Record<string,EquipmentSetStatKey>={
   'max hp':'maxHp',armor:'armor',ward:'ward',tenacity:'tenacity',haste:'haste',power:'power',accuracy:'accuracy',
   penetration:'penetration',potency:'potency','crit rate':'critRate','crit damage':'critDamage',evasion:'evasion',
 };
-const STATIC_BONUS_RE=/\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/gi;
+const STATIC_BONUS_RE=/\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/gi;
 
 /** T1–T4 have always-on 6pc bonuses; T5+ retain conditional hooks. */
 export function isLiveSixPieceBonus(set:Pick<EquipmentSetDef,'tier'|'sixPiece'>):boolean{
-  return /^T[1-4]$/.test(set.tier)&&/^\+\d+(?:\.\d+)?% (Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)$/.test(set.sixPiece);
+  return /^T[1-4]$/.test(set.tier)&&/^\+\d+(?:\.\d+)?% (Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)$/.test(set.sixPiece);
 }
 export function emptyEquipmentSetStats():EquipmentSetStats{return {...EMPTY_STATS};}
 
@@ -61,6 +61,12 @@ export function equippedEquipmentBonusStats(state:GameState):Partial<EquipmentSe
 export function parseEquipmentSetStaticBonus(text:string):Partial<EquipmentSetStats>{
   const result:Partial<EquipmentSetStats>={};
   for(const match of String(text??'').matchAll(STATIC_BONUS_RE)){
+    // Ability Power raises both ability damage and ability healing/shields.
+    if(match[2].toLowerCase()==='ability power'){
+      const value=Number(match[1])/100;
+      if(Number.isFinite(value)){result.abilityDamage=(result.abilityDamage??0)+value;result.healingPower=(result.healingPower??0)+value;}
+      continue;
+    }
     const key=STAT_KEY_BY_LABEL[match[2].toLowerCase()],value=Number(match[1])/100;
     if(key&&Number.isFinite(value))result[key]=(result[key]??0)+value;
   }
@@ -171,8 +177,8 @@ export function activeEquipmentBuildStats(state:GameState):EquipmentSetStats{
     critRate:sets.critRate+(pp.critRate??0)+rolled('critRate'),
     critDamage:(.5+sets.critDamage)*(1+(p.critDamage??0))-.5+rolled('critDamage'),
     evasion:sets.evasion+(pp.evasion??0)+rolled('evasion'),
-    abilityDamage:rolled('abilityDamage'),
-    healingPower:rolled('healingPower'),
+    abilityDamage:sets.abilityDamage+rolled('abilityDamage'),
+    healingPower:sets.healingPower+rolled('healingPower'),
   };
 }
 

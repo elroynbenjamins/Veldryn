@@ -102,6 +102,10 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
   const bossMaxHp=monster.hp,playerMaxHp=Math.max(1,Math.round(player.maxHp));
   let bossHp=bossMaxHp,playerHp=clamp(Math.round(player.currentHp||playerMaxHp),1,playerMaxHp);
   let phase=1,phaseWardUntilMs=0,rngIndex=0,bossAttackCount=0;
+  // Integer HP gates. Story hits clamp to these exact values, so phase entry must
+  // compare against the same integers: a ratio check (bossHp/max<=.65) never
+  // fires when max*.65 is fractional and would freeze the boss at the gate.
+  const phase2GateHp=Math.ceil(bossMaxHp*.65),phase3GateHp=Math.ceil(bossMaxHp*.30);
   // Boss techniques use the same authored identities as ordinary hunts and
   // dungeons, but cooldowns are anchored to this encounter's own clock.
   const classId=Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES,player.classId)?player.classId as ClassId:undefined;
@@ -154,8 +158,8 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
         const rolledAmount=Math.max(1,Math.round(base*variance*player.damageMultiplier*(1+hexPower)*bossWard*
           (critical?player.critMultiplier:1)*(1+Math.min(.05,bonus*classScale)+markedBonus)));
         let nextBossHp=Math.max(0,bossHp-rolledAmount);
-        if(mode==='story'&&phase===1&&nextBossHp<=bossMaxHp*.65)nextBossHp=Math.max(1,Math.ceil(bossMaxHp*.65));
-        else if(mode==='story'&&phase===2&&nextBossHp<=bossMaxHp*.30)nextBossHp=Math.max(1,Math.ceil(bossMaxHp*.30));
+        if(mode==='story'&&phase===1&&nextBossHp<=phase2GateHp)nextBossHp=Math.max(1,phase2GateHp);
+        else if(mode==='story'&&phase===2&&nextBossHp<=phase3GateHp)nextBossHp=Math.max(1,phase3GateHp);
         const amount=Math.max(1,bossHp-nextBossHp);
         bossHp=nextBossHp;
         const castName=offensive?classAbility!.name:undefined;
@@ -169,9 +173,8 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
           if(classId==='HEXWEAVER')hexMarkPending=true;
           if(classId==='KNIFE_DANCER')nextPlayerAt-=Math.min(140,Math.round(playerAttackIntervalMs*.055));
         }
-        const hpPct=bossHp/bossMaxHp;
-        if(phase===1&&hpPct<=.65&&bossHp>0)enterPhase(now,2);
-        else if(phase===2&&hpPct<=.30&&bossHp>0)enterPhase(now,3);
+        if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
+        else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
       }
       nextPlayerAt+=playerAttackIntervalMs;
       continue;

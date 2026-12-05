@@ -46,6 +46,8 @@ on:
       - 'backend/apple-signed-data/notification-permanent-settlement.mjs'
       - 'backend/apple-signed-data/notification-permanent-settlement.test.mjs'
       - 'docs/operations/apple-notification-permanent-atomic-candidate.sql'
+      - 'docs/operations/apple-notification-permanent-writer-grants-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-permanent-writer-grants.test.sql'
       - 'backend/tests/fixtures/apple-notification-permanent-atomic.test.sql'
       - 'backend/apple-signed-data/provider-api.mjs'
       - 'backend/apple-signed-data/provider-api.test.mjs'
@@ -100,6 +102,8 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-worker-lease.test.sql
       - name: Validate atomic VIP and VIP+ purchase/refund settlement and receipt
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-permanent-atomic.test.sql
+      - name: Validate permanent writer role privileges, RLS and function-only purchase/refund
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-permanent-writer-grants.test.sql
       - name: Validate atomic Supporter renewals, grace, refunds and badge progress
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-supporter-atomic.test.sql
       - name: Validate committed-only notification receipt recovery without replay

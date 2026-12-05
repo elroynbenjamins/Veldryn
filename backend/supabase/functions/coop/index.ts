@@ -44420,27 +44420,28 @@ var AFFIX_LABEL = {
   armor: "Armor",
   maxHp: "Max HP",
   ward: "Ward",
-  tenacity: "Tenacity",
   critRate: "Crit Rate",
   critDamage: "Crit Damage",
-  haste: "Haste",
   penetration: "Penetration",
   accuracy: "Accuracy",
-  potency: "Potency",
-  evasion: "Evasion",
-  power: "Power",
-  // The runtime has no ability-damage or healing-power set stat: they map to Power and Potency.
-  abilityDamage: "Power",
-  healingPower: "Potency"
+  power: "Ability Power",
+  abilityDamage: "Ability Power",
+  healingPower: "Ability Power",
+  potency: "Ability Power",
+  haste: "Speed",
+  evasion: "Speed",
+  tenacity: "Armor"
 };
+var RETIRED = { power: "Ability Power", potency: "Ability Power", haste: "Speed", evasion: "Speed", tenacity: "Armor" };
+var simplifyStats = (text4) => text4.replace(/(%\s+)(Power|Potency|Haste|Evasion|Tenacity)\b/gi, (_m, pre, stat) => pre + RETIRED[stat.toLowerCase()]);
 var ROLE_STATS = {
   tank: ["Armor", "Max HP", "Ward"],
-  damage: ["Accuracy", "Power", "Crit Damage"],
-  support: ["Potency", "Max HP", "Haste"],
-  all: ["Max HP", "Armor", "Power"]
+  damage: ["Accuracy", "Ability Power", "Crit Damage"],
+  support: ["Ability Power", "Max HP", "Speed"],
+  all: ["Max HP", "Armor", "Ability Power"]
 };
 var TIER_PERCENT = [0, 1, 1.5, 2.5, 4, 6];
-var STAT_WEIGHT = { "Crit Rate": 0.5, "Crit Damage": 1.5, Evasion: 0.8 };
+var STAT_WEIGHT = { "Crit Rate": 0.5, "Crit Damage": 1.5 };
 var pct = (n) => Math.max(0.5, Math.round(n * 10) / 10);
 var text = (percent, stat) => `+${pct(percent * (STAT_WEIGHT[stat] ?? 1))}% ${stat}`;
 var classIdByName3 = {
@@ -44454,8 +44455,8 @@ var classIdByName3 = {
   "Knife Dancer": "KNIFE_DANCER",
   Stonecaller: "STONECALLER"
 };
-var STAT_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
-var canon = (label) => Object.values(AFFIX_LABEL).find((v) => v.toLowerCase() === label.toLowerCase()) ?? label;
+var STAT_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
+var canon = (label) => RETIRED[label.toLowerCase()] ?? Object.values(AFFIX_LABEL).find((v) => v.toLowerCase() === label.toLowerCase()) ?? label;
 var HISTORICAL_T5 = /* @__PURE__ */ new Map();
 for (const set of equipment_catalog_t1_t9_v33_default.sets.filter((s2) => s2.Tier === "T5")) {
   const classId = classIdByName3[String(set.Class)];
@@ -44504,7 +44505,8 @@ var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
   ...row.classId ? { classId: row.classId } : {},
   itemIds: row.itemIds,
   region: row.name.split(" ")[0],
-  bonusTiers: authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId))
+  // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
+  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId))).map((b) => ({ ...b, text: simplifyStats(b.text) }))
 }));
 var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
 
@@ -44797,7 +44799,7 @@ var MONSTERS_RAW = [
   { id: "FROSTNEEDLE_BROOD", name: "Frostneedle Brood", level: 64, hp: 2080, attack: 135, defense: 81, xp: 1510, gold: 80, secondsPerKill: 52, unlockLevel: 63, zone: "Frostmarch", areaId: "ZONE_012", regionalAreaAutoUnlock: true, drops: [{ itemId: "WHITEPINE_LOG", chance: 0.35, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.3, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }] },
   { id: "CHOIR_DEFILER", name: "Choir Defiler", level: 70, hp: 2530, attack: 160, defense: 96, xp: 1910, gold: 99, secondsPerKill: 60, unlockLevel: 69, zone: "Frostmarch", areaId: "ZONE_013", regionalAreaAutoUnlock: true, drops: [{ itemId: "RIMEGLASS", chance: 0.35, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.19, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.13, min: 1, max: 1 }] },
   { id: "STORMGLASS_COLOSSUS", name: "Stormglass Colossus", level: 75, hp: 3230, attack: 175, defense: 127, xp: 2400, gold: 124, secondsPerKill: 66, unlockLevel: 74, zone: "Frostmarch", areaId: "ZONE_015", regionalAreaAutoUnlock: true, drops: [{ itemId: "FROSTIRON", chance: 0.51, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.38, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.22, min: 1, max: 1 }] },
-  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 18e4, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
+  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 75e3, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
 ];
 var toolBlueprintItemIds = new Set(TOOL_BLUEPRINT_ITEMS.map((blueprint2) => blueprint2.id));
 var MONSTER_TIME_SCALE = 1.95;
@@ -50429,9 +50431,9 @@ var STAT_KEY_BY_LABEL = {
   "crit damage": "critDamage",
   evasion: "evasion"
 };
-var STATIC_BONUS_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/gi;
+var STATIC_BONUS_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Speed|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/gi;
 function isLiveSixPieceBonus(set) {
-  return /^T[1-4]$/.test(set.tier) && /^\+\d+(?:\.\d+)?% (Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)$/.test(set.sixPiece);
+  return /^T[1-4]$/.test(set.tier) && /^\+\d+(?:\.\d+)?% (Max HP|Armor|Ward|Tenacity|Haste|Speed|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)$/.test(set.sixPiece);
 }
 function emptyEquipmentSetStats() {
   return { ...EMPTY_STATS };
@@ -50464,6 +50466,22 @@ function equippedEquipmentBonusStats(state) {
 function parseEquipmentSetStaticBonus(text4) {
   const result = {};
   for (const match of String(text4 ?? "").matchAll(STATIC_BONUS_RE)) {
+    if (match[2].toLowerCase() === "ability power") {
+      const value2 = Number(match[1]) / 100;
+      if (Number.isFinite(value2)) {
+        result.abilityDamage = (result.abilityDamage ?? 0) + value2;
+        result.healingPower = (result.healingPower ?? 0) + value2;
+      }
+      continue;
+    }
+    if (match[2].toLowerCase() === "speed") {
+      const value2 = Number(match[1]) / 100;
+      if (Number.isFinite(value2)) {
+        result.haste = (result.haste ?? 0) + value2;
+        result.evasion = (result.evasion ?? 0) + value2 * 0.25;
+      }
+      continue;
+    }
     const key = STAT_KEY_BY_LABEL[match[2].toLowerCase()], value = Number(match[1]) / 100;
     if (key && Number.isFinite(value)) result[key] = (result[key] ?? 0) + value;
   }
@@ -50542,8 +50560,8 @@ function activeEquipmentBuildStats(state) {
     critRate: sets.critRate + (pp.critRate ?? 0) + rolled("critRate"),
     critDamage: (0.5 + sets.critDamage) * (1 + (p.critDamage ?? 0)) - 0.5 + rolled("critDamage"),
     evasion: sets.evasion + (pp.evasion ?? 0) + rolled("evasion"),
-    abilityDamage: rolled("abilityDamage"),
-    healingPower: rolled("healingPower")
+    abilityDamage: sets.abilityDamage + rolled("abilityDamage"),
+    healingPower: sets.healingPower + rolled("healingPower")
   };
 }
 
@@ -50814,20 +50832,22 @@ function redistributeCompanionCombatPower(personal, companion) {
   const reallocated = companion - reweightedCompanion;
   return { total, player: personal + reallocated, companion: reweightedCompanion, reallocated };
 }
+var COMBAT_POWER_LEVEL_WEIGHT = 17;
+var COMBAT_POWER_BOOST = 1.04;
 var statScore = (stats6, level) => Math.max(0, Math.round(
-  stats6.attack * 18 + stats6.defense * 11 + stats6.hp * 0.7 + (stats6.power ?? 0) * 4 + level * 12 + (stats6.critChance ?? 0) * 220 + (stats6.critMultiplier ?? 1.5) * 18 + (stats6.accuracy ?? 0.84) * 45 + (stats6.evasion ?? 0.04) * 50 + (stats6.haste ?? 0.05) * 150 + (stats6.armor ?? 0) * 110 + (stats6.ward ?? 0) * 140 + (stats6.tenacity ?? 0) * 60 + (stats6.potency ?? 0) * 80 + (stats6.penetration ?? 0) * 135 + Math.max(0, (stats6.classHealing ?? 1) - 1) * 80
+  COMBAT_POWER_BOOST * (stats6.attack * 18 + stats6.defense * 11 + stats6.hp * 0.7 + (stats6.power ?? 0) * 4 + level * COMBAT_POWER_LEVEL_WEIGHT + (stats6.critChance ?? 0) * 220 + (stats6.critMultiplier ?? 1.5) * 18 + (stats6.accuracy ?? 0.84) * 45 + (stats6.evasion ?? 0.04) * 50 + (stats6.haste ?? 0.05) * 150 + (stats6.armor ?? 0) * 110 + (stats6.ward ?? 0) * 140 + (stats6.tenacity ?? 0) * 60 + (stats6.potency ?? 0) * 80 + (stats6.penetration ?? 0) * 135 + Math.max(0, (stats6.classHealing ?? 1) - 1) * 80)
 ));
 function combatPowerRating(state) {
   const character = state.character;
   if (!character) return { total: 0, player: 0, companion: 0, rows: [] };
-  const powerLevel = legacyCharacterLevelFromXp(character.xp);
+  const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats6 = effectiveStats(state), player2 = statScore(stats6, powerLevel);
   const role2 = CLASSES.find((def2) => def2.id === character.classId)?.role;
   const base = statScore({
     hp: character.hp,
     attack: character.attack,
     defense: character.defense,
-    power: Math.round(character.attack * 1.5 + character.defense * 0.8 + character.hp * 0.08 + powerLevel * 2.5),
+    power: Math.round(character.attack * 1.5 + character.defense * 0.8 + character.hp * 0.08 + powerLevel * 3.5),
     critChance: role2 === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,

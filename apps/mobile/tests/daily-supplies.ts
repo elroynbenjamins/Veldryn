@@ -139,3 +139,12 @@ const quietNoBank={...quietClaim,account:{...quietClaim.account,dailySupplies:{.
 home=dailySuppliesHomeSummary(quietNoBank,t0+1000);
 ok(!home.visible&&!home.canClaim,'Home should hide after claiming when the vault and active list are empty');
 console.log(JSON.stringify({status:'PASS',milestones,regularCounts,convertedLegacy:dailySupplyBank(migrated).gathering_speed?.length,coveredSeconds:coverage.consumedSeconds}));
+
+// Cross-source addition: a candy-enhanced reward of 110 is still based on 100 XP.
+let additive=withAccountBoost(create('Additive XP'),'skill_xp',.2,7200);
+additive.account.dailySupplies.queued={skill_xp:[{type:'skill_xp',bonus:.1,seconds:7200,remainingSeconds:7200}]};
+equal(previewDailySupplyTimedReward(additive,{xp:110,supplyXpBase:100,gold:0,items:[],kills:1,elapsedSeconds:3600},'skill').reward.xp,140,'20% + 10% Supply + 10% candy = 40%, not compounded');
+const same=withAccountBoost(create('Identical XP'),'skill_xp',.1,3600);
+same.account.dailySupplies.queued={skill_xp:[{type:'skill_xp',bonus:.1,seconds:7200,remainingSeconds:7200}]};
+equal(previewDailySupplyTimedReward(same,{xp:110,supplyXpBase:100,gold:0,items:[],kills:1,elapsedSeconds:3600},'skill').reward.xp,120,'10% candy and 10% Supply add to 20%; identical Supply extends duration');
+equal(dailySupplyCoverage(same,'skill_xp',7200).consumedSeconds,7200,'Identical strength extends one activity timer');

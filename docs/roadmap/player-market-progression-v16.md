@@ -72,3 +72,103 @@ The rarity addition applies to buying a market listing, not a retroactive change
 - Existing V12/V15 hidden-market synthetic lifecycle, tax, pricing, cancellation, delivery and zero-activation assertions remain green.
 
 **Next engineering task:** introduce a private, data-driven item acquisition-policy catalog and read-only eligibility preview, then wire it to both purchase RPCs plus claim and mobile locked-offer UI, under rollback-only integration tests. The owner-approved T1–T4 equipment floors and rarity offsets can now be used in hidden test-only policy; T5+ market floors and item-specific resource source-tier mapping still need review before trading is enabled.
+## V16 implementation status (2026-12-05) — hidden policy catalog and enforcement landed
+
+Both halves of the engineering task above are now implemented, **hidden and
+fail-closed**. `MARKET_ACQUISITION_POLICY_RELEASED_V16` is `false`, every preview
+carries `approved:false` and `canBuyNow:false`, the SQL objects are private and
+ungranted, and `market_runtime_guard_v1` / `market_equipment_guard_v8` are
+untouched. No item became tradable, no price or lot was approved, and no release
+flag changed.
+
+- `backend/online/market-acquisition-policy-v16.ts` — the policy catalog and
+  read-only eligibility preview.
+- `backend/supabase/migrations/20261205120000_market_acquisition_level_policy_private_v16.sql`
+  — private policy tables and the gate inside both purchase RPCs and both buyer
+  claim paths.
+- Tests: `backend/online/tests/market-acquisition-policy-v16.ts`,
+  `backend/tests/market-acquisition-v16-sql-static.cjs` (both in
+  `npm run test:market-readiness`) and
+  `backend/supabase/tests/player_market_v16_acquisition_level_gate.sql`
+  (rollback-only, in `run_market_v12_full_stack_ci.sh`).
+
+### Equipment
+
+Owner-approved floors T1 6 / T2 18 / T3 30 / T4 52 and premiums 0/0/2/4/6/8, with
+`max(exact item.requiredLevel, approved market tier floor) + rarity premium`. The
+worked examples (T1 Common 6, T2 Rare 20, T3 Epic 34, T4 Legendary 58, T4 Mythic 60)
+and a monotonic approved ladder are asserted. T5–T9 carry **recorded suggestions
+only** (`ownerApproved:false`, and a SQL `null` floor under a CHECK that forbids an
+approved tier without one), so T5 fails closed even at level 100 and cannot inherit
+its old level-40 equipment floor; T6+ fails on both tier approval and release.
+Coverage: 1620 catalog pieces, 720 policy-complete, 900 fail-closed.
+
+### Stack SKUs — owner decision 2026-12-05
+
+A stack's market purchase requirement is now the authored gate of its **cheapest
+released source**, in the rebased character scale. This replaces the provisional
+1/10/20/30 ladder in this document, which predated the XP rebase and did not match
+live content: Sunscar's released gate is **26**, not 20, and Frostmarch's is **51**,
+not 40. Rarity adds nothing to a stack — a rare gem is not Mythic gear.
+
+`deriveMarketSourceEvidenceV16` derives sources from authored content only:
+gathering and herb nodes via their **zone's** rebased character gate (never their
+profession `unlockLevel`), monster drops via the rebased monster unlock level,
+mining essence via its zone, dungeon rewards via the dungeon's minimum level, and
+processed materials via the hardest input of their recipe, with cycle and depth
+guards.
+
+Of the 35 V10 draft corridors, 27 resolve a gate and 8 fail closed. Resolved
+examples: Copper Ore / Copper Ingot 1, Wisp Dust 2, Ironwood Log 6, Aster-Iron
+Ingot 13, Dunewood / Sunstone Ore / Amberglass 26, Astral Script 32, Glassbound
+Core 38, Frostiron / Frostiron Ingot / Rimeglass 51, Choir Bloom 60.
+
+Fail-closed, with no policy row at all: Blackglass Ore/Ingot/Core, Cinder Heart,
+Cinderwood Log, Regent Sigil (Ashlands is still `inDevelopment` — correct), plus
+**Frozen Heart** (Frostmarch boss drop, authored only in
+`backend/src/server/equipment/equipment-resource-map-v25.ts`, not in client content)
+and **Gem Dust** (a salvage output, not a gather, drop or recipe output). Those two
+need an owner-reviewed entry in `MARKET_RESOURCE_SOURCE_OVERRIDES_V16`, which is
+deliberately empty so an unmapped SKU never inherits a guessed level.
+
+### Server enforcement
+
+`private.market_assert_acquisition_level_v16` is called exactly once in
+`market_purchase_stack_offer_v3`, `market_purchase_equipment_offer_v9`,
+`market_claim_purchase_delivery_v4` and `market_claim_equipment_purchase_v9` —
+after the release guard, the account locks, the idempotency receipt, the revision
+fence and the reloaded offer/custody row, and **before** any Gold, delivery,
+receipt, hold or offer mutation. The static test asserts that ordering per
+function. It raises the stable `market_level_required`; the seller's offer stays
+active and a blocked claim leaves the delivery `pending`.
+
+The buyer level is derived from stored XP, never from a `character.level` field:
+`private.character_level_xp_thresholds_v16` holds the 100 cumulative thresholds
+generated from `characterTotalXpAtLevel`, so the server does not re-derive the
+curve with its own float rounding, and the static test asserts every threshold
+against the TypeScript curve. Equipment uses the **persisted rolled rarity** of
+the escrowed receipt (`exact_receipt->>'rarity'`) or of the delivery receipt at
+claim; stacks pass no rarity at all, and a rarity claim on a stack fails closed.
+Claims additionally re-check the chosen recipient, so a purchase cannot be routed
+to an ineligible character.
+
+**Verification gap:** the migration and the new rollback-only SQL test have NOT
+been run against PostgreSQL 17 — the Docker daemon was unavailable on the
+authoring machine. The TypeScript catalog, the SQL/catalog parity test and the
+call-ordering assertions all pass, but
+`backend/supabase/tests/run_market_v12_full_stack_ci.sh` must be run on disposable
+PG17 before this migration is trusted or applied anywhere, including staging. The
+two existing V12 lifecycle fixtures were updated for the new gate (synthetic
+snapshots now carry `xp`, and the synthetic Forge item gets a synthetic T1 policy
+row inside the rollback), and that change is likewise unverified.
+
+### Still outstanding before any trading
+
+1. Disposable PG17 run of the full 25-migration chain and the new gate test.
+2. Mobile locked-offer UI (`Requires Character Lv. N`, class conflict,
+   `Unreleased`, `Not tradeable` as separate states) reading this policy rather
+   than duplicating UI math.
+3. Owner decisions: T5+ market tier floors, and reviewed override entries for
+   Frozen Heart and Gem Dust.
+4. Everything the V12 launch-readiness gate still blocks (protected gateway,
+   abuse controls, release switch, live rollout) is unchanged by this work.

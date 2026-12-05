@@ -48,7 +48,7 @@ export function createErasureSessionRevoker({store,verifyBearer,admin}){
  };
 }
 
-// Candidate PostgreSQL store. Use only a trusted dedicated autocommit pool.
+// Candidate PostgreSQL store. Use only the dedicated restricted executor autocommit pool.
 // Proof issuance and independent verification of all writer paths remain
 // separate release gates. No role, credential, or provider call here.
 export function createErasureSessionPostgresStore({autocommitPool,newEvidenceId}){
@@ -60,12 +60,12 @@ export function createErasureSessionPostgresStore({autocommitPool,newEvidenceId}
  };
  const args=l=>{if(!validLease(l))throw Error('SESSION_LEASE_INVALID');return [l.accountId,l.requestId,l.revision,l.token];};
  return Object.freeze({
-  observe:l=>read('select private.erasure_session_observe_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid) as observation',args(l),'observation'),
-  reserveCommitted:(l,s)=>{if(!uuid(s))throw Error('SESSION_ID_INVALID');return read('select private.erasure_session_reserve_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::uuid) as reservation',[...args(l),s],'reservation');},
+  observe:l=>read('select private.erasure_session_worker_observe_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid) as observation',args(l),'observation'),
+  reserveCommitted:(l,s)=>{if(!uuid(s))throw Error('SESSION_ID_INVALID');return read('select private.erasure_session_worker_reserve_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::uuid) as reservation',[...args(l),s],'reservation');},
   async recordVerified(l,e){
    if(e?.serverVerified!==true||e.sessionsRevoked!==true||e.staleJwtWritesDenied!==true||e.operationKey!==l.operationKey||e.revision!==l.revision)return false;
    const eid=newEvidenceId();if(!uuid(eid))throw Error('SESSION_EVIDENCE_INVALID');
-   return await read('select private.erasure_session_record_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::uuid) as recorded',[...args(l),eid],'recorded')===true;
+   return await read('select private.erasure_session_worker_record_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::uuid) as recorded',[...args(l),eid],'recorded')===true;
   }
  });
 }

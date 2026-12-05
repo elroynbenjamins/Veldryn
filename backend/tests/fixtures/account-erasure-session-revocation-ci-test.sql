@@ -5,6 +5,7 @@
 \ir ../../../docs/operations/account-erasure-worker-candidate.sql
 create table auth.refresh_tokens(id bigint generated always as identity primary key,user_id text,session_id uuid);
 \ir ../../../docs/operations/account-erasure-session-revocation-store-candidate.sql
+\ir ../../../docs/operations/account-erasure-session-executor-candidate.sql
 do $test$
 declare
  a uuid:='00000000-0000-4000-8000-000000000002';
@@ -120,3 +121,29 @@ begin
   or has_function_privilege(x,'private.erasure_session_reconcile_record_candidate(uuid,uuid,bigint,uuid)','EXECUTE')) then raise exception 'UNSAFE_SESSION_GRANT';end if;
 end $test$;
 select true as session_revocation_and_reconciliation_assertions_passed;
+
+-- Execute under the actual restricted role, after the successful synthetic
+-- reconciliation. Stale leases cannot obtain a fresh observation or mutate.
+set role veldryn_erasure_session_executor_candidate;
+do $executor$
+declare a uuid:='00000000-0000-4000-8000-000000000002';
+ r uuid:='00000000-0000-4000-8000-000000000022';
+ t uuid:=gen_random_uuid(); s uuid:='00000000-0000-4000-8000-000000000012';
+begin
+ if private.erasure_session_worker_observe_candidate(a,r,1,t) is not null or
+ private.erasure_session_worker_reserve_candidate(a,r,1,t,s) is not null or
+ private.erasure_session_worker_record_candidate(a,r,1,t,gen_random_uuid()) is distinct from false
+ then raise exception 'RESTRICTED_STALE_LEASE_ACCEPTED';end if;
+ begin perform private.erasure_claim_candidate();raise exception 'unexpected success';
+ exception when insufficient_privilege then null;end;
+ begin perform private.erasure_session_reconcile_observe_candidate(a,r,1);raise exception 'unexpected success';
+ exception when insufficient_privilege then null;end;
+ begin perform 1 from private.erasure_session_proof_candidate;raise exception 'unexpected success';
+ exception when insufficient_privilege then null;end;
+ begin delete from private.erasure_session_reservation_candidate where account_id=a;raise exception 'unexpected success';
+ exception when insufficient_privilege then null;end;
+ begin perform 1 from auth.sessions;raise exception 'unexpected success';
+ exception when insufficient_privilege then null;end;
+end $executor$;
+reset role;
+select true as restricted_executor_assertions_passed;

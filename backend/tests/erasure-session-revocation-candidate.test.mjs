@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createErasureSessionRevoker} from '../supabase/functions/_shared/erasure-session-revocation-candidate.mjs';
+import {createErasureSessionRevoker,createErasureSessionPostgresStore} from '../supabase/functions/_shared/erasure-session-revocation-candidate.mjs';
 const a='00000000-0000-4000-8000-000000000001',r='00000000-0000-4000-8000-000000000002',t='00000000-0000-4000-8000-000000000003',s='00000000-0000-4000-8000-000000000004',id='00000000-0000-4000-8000-000000000005';
 const lease={accountId:a,requestId:r,token:t,revision:7,step:'revoke_sessions',operationKey:a+':'+r+':revoke_sessions'};
 function fixture(){
@@ -22,3 +22,23 @@ test('provider success without independent refresh-token absence never advances'
 test('uncommitted worker acknowledgment is not success',async()=>{const f=fixture();f.store.recordVerified=async()=>false;assert.equal((await run(f)).status,'review_required');});
 test('wrong lease or malformed reservation never invokes provider',async()=>{const f=fixture();assert.equal((await run(f,{lease:{...lease,step:'delete_auth'},bearer:'a.b.c'})).status,'review_required');f.store.reserveCommitted=async()=>({...lease,sessionId:s,reservationId:'bad',reserved:true});assert.equal((await run(f)).status,'review_required');assert.deepEqual(f.calls,[]);});
 test('fence lost after reservation blocks dispatch',async()=>{const f=fixture();let reads=0;f.store.observe=async()=>({...f.proof,leaseCurrent:++reads===1,sessionsAbsent:false,refreshTokensAbsent:false});assert.equal((await run(f)).status,'review_required');assert.deepEqual(f.calls,['reserve']);});
+
+test('postgres store uses only restricted gateways and parameterized bound lease',async()=>{
+ const calls=[];const responses=[{observation:{...lease}},{reservation:{reservationId:id}},{recorded:true}];
+ const store=createErasureSessionPostgresStore({autocommitPool:{query:async(sql,args)=>{calls.push([sql,args]);return {rows:[responses.shift()]};}},newEvidenceId:()=>id});
+ assert.deepEqual(await store.observe(lease),lease);
+ assert.deepEqual(await store.reserveCommitted(lease,s),{reservationId:id});
+ assert.equal(await store.recordVerified(lease,{serverVerified:true,sessionsRevoked:true,staleJwtWritesDenied:true,operationKey:lease.operationKey,revision:7}),true);
+ assert.deepEqual(calls,[
+ ['select private.erasure_session_worker_observe_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid) as observation',[a,r,7,t]],
+ ['select private.erasure_session_worker_reserve_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::uuid) as reservation',[a,r,7,t,s]],
+ ['select private.erasure_session_worker_record_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::uuid) as recorded',[a,r,7,t,id]]
+ ]);
+});
+test('postgres store rejects unexpected result shape and wrong evidence binding',async()=>{
+ let count=0;const store=createErasureSessionPostgresStore({autocommitPool:{query:async()=>{count++;return {rows:[{}]};}},newEvidenceId:()=>id});
+ assert.equal(await store.recordVerified(lease,{serverVerified:true,sessionsRevoked:true,staleJwtWritesDenied:true,operationKey:lease.operationKey,revision:8}),false);
+ assert.equal(count,0);
+ await assert.rejects(store.observe(lease),/SESSION_STORE_INVALID_RESULT/);
+ assert.equal(count,1);
+});

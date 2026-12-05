@@ -83,38 +83,35 @@
         "toolId": "GREENWOOD_HATCHET",
         "ingredient": "MOSS_FIBER",
         "replacement": "EQ2_MOSS_CLOTH",
-        "rawPerComponent": 4
+        "rawPerComponent": 4,
+        "removedRaw": 8,
+        "componentQuantity": 1
       },
       {
         "toolId": "REEDLINE_ROD",
         "ingredient": "MOSS_FIBER",
         "replacement": "EQ2_MOSS_CLOTH",
-        "rawPerComponent": 4
+        "rawPerComponent": 4,
+        "removedRaw": 8,
+        "componentQuantity": 1
       }
     ],
     "futureCoreToolUsage": [
       {
-        "tier": 2,
-        "component": "EQ2_THORN_CLOTH",
-        "purpose": "handle grips and rod wraps"
-      },
-      {
         "tier": 3,
         "component": "EQ2_DUNE_CLOTH",
         "purpose": "tool wraps and straps"
-      },
-      {
-        "tier": 4,
-        "component": "EQ2_SOULWEAVE_CLOTH",
-        "purpose": "reinforced tool bindings"
-      },
-      {
-        "tier": 5,
-        "component": "EQ2_FROSTFLAX_WEAVE",
-        "purpose": "insulated tool grips"
       }
     ],
-    "rule": "Replace appropriate raw ingredients in the one existing or future canonical tool bill; do not stack a universal cloth tax on every tool, add alternative recipes, or add combat-gated mandatory training. Final tool bills and recurring non-equipment demand still require authoring."
+    "rule": "Replace selected raw inputs, preserve positive quantities of prior inputs, and keep only one canonical bill per output. Never add a universal cloth tax, change accepted jobs, or gate basic training on combat, Guild membership or Market. Actual consumption remains release-gated.",
+    "canonicalOverlay": {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-fabric-utility.ts",
+      "policy": "eq2-fabric-utility-v1",
+      "toolConsumers": 6,
+      "guildConstructionConsumers": 4,
+      "status": "REVIEW_ONLY_NOT_AUTHORIZED",
+      "notes": "Partial substitutions preserve existing recipe identities, output, tool unlocks, blueprint requirements and guild construction targets. Full concrete bill verification is in Equipment foundation CI. Guild construction is finite, not an endlessly recurring stock sink."
+    }
   },
   "calibration": {
     "smithingSourceBaseline": "existing_node_definitions",

@@ -21,7 +21,7 @@ import {professionMasteryMultipliers} from './profession-mastery-v40';
 import {applyTrustedLongTermProgression} from './long-term-progression-runtime';
 import {accountEntitlementBenefits,entitlementStorageCapacity} from './account-entitlements';
 import {tryStoreEquipmentInPouch,equipmentPouchForCharacter} from './equipment-pouch';
-import {activeDailySupplyBoosts,commitDailySupplyTimedBoost,dailySupplyQueued,migrateLegacyDailySupplies} from './daily-supplies';
+import {activeDailySupplyBoosts,commitDailySupplyTimedBoost,dailySupplyCurrentBonus,dailySupplyNextBoundary,migrateLegacyDailySupplies} from './daily-supplies';
 
 export const BASE_EQUIPMENT_CRAFT_SLOTS=3;
 export const MAX_EQUIPMENT_CRAFT_SLOTS=7;
@@ -205,9 +205,9 @@ export function advanceForgeSupply(state:GameState,nowMs:number):GameState{
       break;
     }
     const supplyBoost=primaryCrafting?undefined:activeDailySupplyBoosts(current).crafting_speed;
-    const bonus=supplyBoost?.bonus??0,speed=1+bonus;
+    const bonus=supplyBoost?dailySupplyCurrentBonus(current,'crafting_speed'):0,speed=1+bonus;
     const timeUntilCompletion=Math.max(1,Math.ceil(Math.min(...running.map(job=>(job.completesAtMs-clock)/speed))));
-    const chargeMs=supplyBoost?Math.max(1,Math.ceil(supplyBoost.remainingSeconds*1000)):Infinity;
+    const chargeMs=supplyBoost?Math.max(1,Math.ceil(dailySupplyNextBoundary(current,'crafting_speed')*1000)):Infinity;
     const delta=Math.min(nowMs-clock,timeUntilCompletion,chargeMs);
     if(delta<=0||!Number.isFinite(delta))throw new Error('invalid_forge_progress_delta');
     const runningIds=new Set(running.map(job=>job.id));

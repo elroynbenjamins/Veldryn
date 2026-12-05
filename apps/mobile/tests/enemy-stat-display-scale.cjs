@@ -16,7 +16,7 @@ assert.doesNotMatch(monsters,/DISPLAY_STAT_MULTIPLIER/, 'monster combat stats re
 assert.match(cards,/HP \{displayStat\(monster\.hp\)\} · ATK \{displayStat\(monster\.attack\)\} · DEF \{displayStat\(monster\.defense\)\}/,
   'enemy cards, including compact inspections, show cosmetic-scaled HP ATK DEF');
 assert.match(cards,/displayStat\(readiness\.recommendedPower\)/, 'enemy readiness power shares character UI scale');
-assert.match(intro,/hp:displayStat\(monster\.hp\)/, 'chapter-boss intro shows scaled boss HP');
+assert.match(intro,/hp:formatCompact\(displayStat\(monster\.hp\)\)/,'chapter-boss intro shows scaled boss HP');
 assert.match(battle,/current=\{displayStat\(fight\?\.enemyHp\?\?view\.enemyHp\)\}/,
   'live enemy health from raw hit projection is scaled once');
 assert.match(battle,/current=\{displayStat\(fight\?\.playerHp\?\?state\.character!\.currentHp\)\}/,

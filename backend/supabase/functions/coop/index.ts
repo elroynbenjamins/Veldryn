@@ -43315,10 +43315,15 @@ var EQ2_MINING_NODES = [
   { id: "EQ2_MIRAGE_GLASS_DRIFT", skillId: "mining", name: "Glassbound Dust Drift", unlockLevel: 34, seconds: 54, xp: 120, itemId: "EQ2_GLASSBOUND_DUST", min: 1, max: 2, zoneId: "SUNSCAR", areaId: "ZONE_008" },
   { id: "EQ2_FROSTSALT_CRUST", skillId: "mining", name: "Frostsalt Crust", unlockLevel: 46, seconds: 62, xp: 180, itemId: "EQ2_FROSTSALT", min: 1, max: 2, zoneId: "FROSTMARCH", areaId: "ZONE_011" }
 ];
+var EQ2_WOODCUTTING_NODES = [
+  { id: "EQ2_CHARBARK_STAND", skillId: "woodcutting", name: "Charbark Stand", unlockLevel: 33, seconds: 53, xp: 108, itemId: "CHARBARK", min: 1, max: 1, zoneId: "SUNSCAR", areaId: "ZONE_007" }
+];
 var EQ2_HERB_NODES = [
   { id: "EQ2_THORN_FIBRE_TANGLE", name: "Thorn Fibre Tangle", itemId: "EQ2_THORN_FIBRE", zoneId: "IRONWOOD", unlockLevel: 8, seconds: 40, xp: 20 },
   { id: "EQ2_DUNE_FIBRE_TUFT", name: "Dune Fibre Tufts", itemId: "EQ2_DUNE_FIBRE", zoneId: "SUNSCAR", areaId: "ZONE_006", unlockLevel: 26, seconds: 92, xp: 215 },
   { id: "EQ2_SOUL_FIBRE_BED", name: "Soul Fibre Bed", itemId: "EQ2_SOUL_FIBRE", zoneId: "SUNSCAR", areaId: "ZONE_007", unlockLevel: 34, seconds: 104, xp: 245 },
+  { id: "EQ2_SAFFRON_REED_BED", name: "Saffron Reed Bed", itemId: "SAFFRON_REED", zoneId: "SUNSCAR", areaId: "ZONE_008", unlockLevel: 32, seconds: 100, xp: 235 },
+  { id: "EQ2_MIRAGE_BLOOM_PATCH", name: "Mirage Bloom Patch", itemId: "MIRAGE_BLOOM", zoneId: "SUNSCAR", areaId: "ZONE_008", unlockLevel: 36, seconds: 108, xp: 255 },
   { id: "EQ2_FROSTFLAX_FIELD", name: "Frostflax Field", itemId: "EQ2_FROSTFLAX", zoneId: "FROSTMARCH", areaId: "ZONE_011", unlockLevel: 46, seconds: 118, xp: 310 }
 ];
 var EQ2_MONSTER_DROPS = {
@@ -45206,12 +45211,13 @@ var GATHERING = [
   { id: "SHIVERLAKE_ICEFISH_POOL", skillId: "fishing", name: "Shiverlake Icefin Pool", unlockLevel: 59, seconds: 75, xp: 228, itemId: "ICEFIN", min: 1, max: 1, zoneId: "FROSTMARCH", areaId: "ZONE_013" },
   { id: "EMBERFIN_POOL", skillId: "fishing", name: "Emberfin Mire", unlockLevel: 72, seconds: 84, xp: 340, itemId: "EMBERFIN", min: 1, max: 1, zoneId: "ASHLANDS" },
   { id: "EMBERFIN_DEEPWATER", skillId: "fishing", name: "Emberfin Deepwater", unlockLevel: 86, seconds: 98, xp: 470, itemId: "EMBERFIN", min: 1, max: 1, zoneId: "ASHLANDS" },
-  ...EQ2_MINING_NODES
+  ...EQ2_MINING_NODES,
+  ...EQ2_WOODCUTTING_NODES
   // The 24-hour AFK window is generous; each gathering cycle is therefore
   // stretched by a noticeable amount to avoid rapid early skill acceleration.
 ].map((activity) => {
   const difficultyMultiplier = activity.unlockLevel >= 15 ? 1.5 : activity.unlockLevel >= 7 ? 1.2 : 1;
-  const recommendedToolTier = activity.unlockLevel >= 56 ? 5 : activity.unlockLevel >= 46 ? 4 : activity.unlockLevel >= 20 ? 3 : activity.unlockLevel >= 10 ? 2 : 1;
+  const recommendedToolTier = activity.unlockLevel >= 46 ? 4 : activity.unlockLevel >= 20 ? 3 : activity.unlockLevel >= 10 ? 2 : 1;
   const xpMultiplier = activity.unlockLevel >= 15 ? 1.45 : activity.unlockLevel >= 7 ? 1.35 : 1;
   return { ...activity, seconds: Math.ceil(activity.seconds * 2), xp: Math.round(activity.xp * xpMultiplier), difficultyMultiplier, recommendedToolTier };
 });
@@ -45738,7 +45744,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation, varia
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -45819,7 +45825,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash, _key) {
     super();
@@ -45887,7 +45893,7 @@ var HMAC = class extends Hash {
 var hmac = (hash, key, message) => new HMAC(hash, key).update(message).digest();
 hmac.create = (hash, key) => new HMAC(hash, key);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -46007,7 +46013,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -46147,7 +46153,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts

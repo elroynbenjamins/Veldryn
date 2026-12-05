@@ -18,6 +18,7 @@ import {equipmentTheme,radii,typography,type ThemeColors} from '../theme/theme';
 import {GameModalSurface,GameModalHeader} from './GameModalSurface';
 import {EquipmentArtwork} from './EquipmentArtwork';
 import {GameButton} from './GameButton';
+import {SelectMark} from './StateMark';
 import {itemDef} from '../content/items';
 import {itemRarity,rarityMeta,rarityNameColor,GEAR_RARITIES} from '../core/item-rarity';
 import {equipmentComparison} from '../core/equipment-comparison';
@@ -167,7 +168,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
        {candidateSet?<Text numberOfLines={1} style={s.meta}>{candidateSet.path+' · '+candidateSet.buildFocus}</Text>:null}
       </View>
       <View style={s.choiceEnd}><Text style={[s.choiceDelta,{color:changeColor(C,choice.powerDelta)}]}>{signedCombatPower(choice.powerDelta,language)}</Text><Text style={s.powerLabel}>CP</Text></View>
-      <Text style={[s.selectDot,active&&s.selectActive]}>{active?'●':'○'}</Text>
+      <SelectMark state={active?'on':'off'} size={16} color={equipmentTheme(C).goldSoft}/>
      </Pressable>
    }):null):<View style={s.empty}><Text style={s.note}>{gt('No spare equipment in Inventory or Equipment Pouch.')}</Text><GameButton compact tone="secondary" title={gl('Open Inventory')} onPress={()=>{close();onInventory?.()}} disabled={!onInventory}/></View>}
    {!choosing&&selected&&trade?<View style={s.preview}>
@@ -236,8 +237,8 @@ function makeStyles(C:ThemeColors){
   choiceEnd:{alignItems:'flex-end',minWidth:38},
   choiceDelta:{...typography.bodyStrong,fontWeight:'900'},
   powerLabel:{fontSize:9,fontWeight:'900',color:C.muted},
-  selectDot:{fontSize:14,color:C.muted,marginRight:1},
-  selectActive:{color:E.goldSoft},
+  
+  
   preview:{padding:10,gap:9,borderRadius:radii.md,borderWidth:1,borderColor:C.lineStrong,backgroundColor:E.panel},
   previewHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   previewPower:{...typography.bodyStrong,fontWeight:'900'},

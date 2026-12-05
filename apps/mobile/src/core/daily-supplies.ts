@@ -311,10 +311,10 @@ export function previewDailySupplyTimedReward(state:GameState,reward:RewardBundl
   const qualifyingSeconds=Math.min(Math.max(0,reward.elapsedSeconds),Math.max(0,reward.qualifyingActivitySeconds??reward.elapsedSeconds));
   if(qualifyingSeconds<=0)continue;
   const coverage=dailySupplyCoverage(state,type,qualifyingSeconds),consumedSeconds=coverage.consumedSeconds,averageBonus=coverage.weightedBonusSeconds/Math.max(1,qualifyingSeconds),remainders={...(active.remainders??{})};
-  if(type==='combat_xp')next.xp+=bonusInteger(reward.xp,'xp:combat',1,remainders,averageBonus);
+  if(type==='combat_xp')next.xp+=bonusInteger(reward.supplyXpBase??reward.xp,'xp:combat',1,remainders,averageBonus);
   else if(type==='skill_xp'){
    if(reward.classSkillXp?.length)next.classSkillXp=reward.classSkillXp.map(row=>({...row,xp:row.xp+bonusInteger(row.xp,'class:'+row.skillId,1,remainders,averageBonus)}));
-   else{const extra=bonusInteger(reward.xp,'xp:skill',1,remainders,averageBonus);next.xp+=extra;if(reward.faithXp!==undefined)next.faithXp=(reward.faithXp??0)+extra;}
+   else{const extra=bonusInteger(reward.supplyXpBase??reward.xp,'xp:skill',1,remainders,averageBonus);next.xp+=extra;if(reward.faithXp!==undefined)next.faithXp=(reward.faithXp??0)+extra;}
   }
   updates[type]={consumedSeconds,nextRemainders:remainders};
  }
@@ -344,12 +344,12 @@ export function commitDailySupplyTimedBoost(state:GameState,result:Pick<DailySup
  return changed?{...canonical,account:{...canonical.account,dailySupplies:{...current,active,queued}}}:canonical;
 }
 /** Instant recipes have no waiting clock to accelerate; do not consume Crafting Speed for them. */
-export function applyDailySupplyCraft(state:GameState,input:{seconds:number;outputQuantity:number;xp:number;outputEligible:boolean}){
+export function applyDailySupplyCraft(state:GameState,input:{seconds:number;outputQuantity:number;xp:number;outputEligible:boolean;supplyXpBase?:number}){
  if(!state.character||input.seconds<=0)return {state,outputQuantity:input.outputQuantity,xp:input.xp,bonusQuantity:0,bonusXp:0};
  const active=activeDailySupplyBoosts(state).skill_xp;
  if(!active)return {state,outputQuantity:input.outputQuantity,xp:input.xp,bonusQuantity:0,bonusXp:0};
  const coverage=dailySupplyCoverage(state,'skill_xp',input.seconds),consumedSeconds=coverage.consumedSeconds,remainders={...(active.remainders??{})};
- const bonusXp=bonusInteger(input.xp,'craft:xp',1,remainders,coverage.weightedBonusSeconds/input.seconds);
+ const bonusXp=bonusInteger(input.supplyXpBase??input.xp,'craft:xp',1,remainders,coverage.weightedBonusSeconds/input.seconds);
  return {state:commitDailySupplyTimedBoost(state,{consumedSeconds:0,nextRemainders:{},updates:{skill_xp:{consumedSeconds,nextRemainders:remainders}}}),outputQuantity:input.outputQuantity,xp:input.xp+bonusXp,bonusQuantity:0,bonusXp};
 }
 export function dailySupplyActivityMode(activity:ActiveActivity|null|undefined):'combat'|'gathering'|'skill'|'crafting'|undefined{

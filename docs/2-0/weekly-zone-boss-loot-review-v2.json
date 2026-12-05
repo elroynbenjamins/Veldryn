@@ -1,0 +1,117 @@
+{
+  "schema": "weekly-zone-boss-loot-review-v2",
+  "releaseEnabled": false,
+  "mayGrant": false,
+  "sourcePins": [
+    {
+      "ref": "b03ccb2e8c3bd36a53b5cc4dcdf885ace543c59b",
+      "path": "docs/2-0/asterfall-frostmarch-material-family-review-v1.json",
+      "blob": "f10622e84ed48980abf3b0b31b12dc09667bcba5"
+    },
+    {
+      "ref": "b03ccb2e8c3bd36a53b5cc4dcdf885ace543c59b",
+      "path": "docs/2-0/sunscar-material-family-review-v1.json",
+      "blob": "7e68f98b8dd2488a724168ebc89701e2c264d66a"
+    },
+    {
+      "ref": "b03ccb2e8c3bd36a53b5cc4dcdf885ace543c59b",
+      "path": "apps/mobile/src/content/equipment-v2-expansion.ts",
+      "blob": "fc2e7f86940062131dbc3cb73475acef73f02d7a"
+    },
+    {
+      "ref": "49e8202594390dafddc70236b716714689791dc2",
+      "path": "apps/mobile/src/content/equipment-v2-t5-review.ts",
+      "blob": "25e6a0fe7f2992b1a9984d3a6f25ff89b1c0e29c"
+    },
+    {
+      "ref": "b57b6bcbbd58f0293c6fcb83208d24e7d8bf629c",
+      "path": "docs/2-0/eq2-blueprint-discovery-review-v1.json",
+      "blob": "04a52f4e22e50428fd3839d5175d28cd570eda77"
+    }
+  ],
+  "weeklyCapPerCharacterPerBoss": 3,
+  "guaranteedMaterialQuantity": 2,
+  "rareMaterialQuantity": 1,
+  "rateBps": {
+    "rareMaterial": 2500,
+    "gem": 1200,
+    "equipment": 800,
+    "blueprint": 200,
+    "pet": 10
+  },
+  "gemPityAt": 12,
+  "equipmentPityAt": 15,
+  "blueprintPityAt": null,
+  "petPityAt": null,
+  "blueprintSourceAuthorized": false,
+  "petIdentityBound": false,
+  "goldAndXpAmounts": null,
+  "rows": [
+    {
+      "bossId": "FALLEN_KNIGHT",
+      "tier": 2,
+      "materialIds": [
+        "WOLF_PELT",
+        "IRONWOOD_FANG"
+      ],
+      "rareMaterialIds": [
+        "RUNEBOUND_CORE"
+      ],
+      "gearIds": [
+        "EQ2_EXP_T2_TANK_RING",
+        "EQ2_EXP_T2_DAMAGE_AMULET",
+        "EQ2_EXP_T2_SUPPORT_RING"
+      ],
+      "blueprintCandidates": [
+        "EQ2_BP_T2_IRONROOT_GUARD",
+        "EQ2_BP_T2_WOODLAND_MENDING"
+      ],
+      "gemGrade": 2
+    },
+    {
+      "bossId": "BOSS_002",
+      "tier": 4,
+      "materialIds": [
+        "EQ2_GLASSBOUND_PLATE",
+        "EQ2_MIRAGE_ESSENCE"
+      ],
+      "rareMaterialIds": [
+        "ASTRAL_SCRIPT"
+      ],
+      "gearIds": [
+        "EQ2_EXP_T4_TANK_RING",
+        "EQ2_EXP_T4_DAMAGE_LEGS",
+        "EQ2_EXP_T4_SUPPORT_AMULET"
+      ],
+      "blueprintCandidates": [
+        "EQ2_BP_T4_STEADFAST_ANCHOR",
+        "EQ2_BP_T4_SPELLTHREAD_ECHO"
+      ],
+      "gemGrade": 3
+    },
+    {
+      "bossId": "BOSS_003",
+      "tier": 5,
+      "materialIds": [
+        "EQ2_FROSTCLOTH",
+        "EQ2_RIMEWOLF_HIDE"
+      ],
+      "rareMaterialIds": [
+        "EQ2_FROSTBOUND_INSIGNIA",
+        "EQ2_RIME_FANG"
+      ],
+      "gearIds": [
+        "EQ2_COMBO_T5_FROSTCLASP_AEGIS_CAPE",
+        "EQ2_COMBO_T5_GLACIER_TALONS_BOOTS",
+        "EQ2_COMBO_T5_DAWNMENDER_CHAIN_AMULET"
+      ],
+      "blueprintCandidates": [
+        "EQ2_BP_RARE_T5_CITADEL",
+        "EQ2_BP_RARE_T5_BLOODSTEEL",
+        "EQ2_BP_RARE_T5_SHARDRUNNER",
+        "EQ2_BP_RARE_T5_DAWNSPIRE"
+      ],
+      "gemGrade": 4
+    }
+  ]
+}

@@ -71,3 +71,9 @@ assert.match(world,/explorationAccent=gameplayAccentV2\(C,'gathering'\),storyAcc
 assert.match(world,/name="expedition" size=\{24\} tint=\{explorationAccent\}/);
 assert.match(world,/name="journal" size=\{24\} tint=\{storyAccent\}/);
 console.log('PASS: World dropdowns reuse exploration and story identity colors');
+
+assert.match(core,/SKILL_NAVIGATOR_CATEGORIES:readonly SkillNavigatorCategory\[\]=\['combat','gathering','crafting','other'\]/,'only four skill categories');
+assert.match(screen,/category:'other',route:'companion-mastery'/,'Companion Mastery belongs to Other');
+assert.match(screen,/entry\.route==='companion-mastery'\|\|entry\.route==='sanctuary'\?'companions'/,'companion cards retain their own palette');
+assert.doesNotMatch(screen,/category:'companions'/,'no separate companion skill section');
+console.log('PASS: Companion Mastery consolidated into Other without losing its route or palette');

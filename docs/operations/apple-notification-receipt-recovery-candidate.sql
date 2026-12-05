@@ -26,10 +26,14 @@ begin
   or v_event.transaction_id is null
  then raise exception 'RECOVERY_NOTIFICATION_INVALID';end if;
 
- -- Account fence precedes task/receipt/ledger locks, matching the writers.
- -- Do not finalize receipt recovery while account deletion is active.
+ -- The independent account serial gate precedes task/receipt/ledger
+ -- locks, matching BOTH Apple settlement and trusted deletion begin.
+ -- Do not lock/update the deletion fence from the Apple worker.
+ -- Acquired by SECURITY INVOKER helper; the gate row remains locked
+ -- until the caller's PostgreSQL transaction COMMIT/ROLLBACK.
+ perform private.apple_settlement_account_guard_candidate(v_event.account_id);
  select fenced into v_fenced from private.account_erasure_write_fence_candidate
- where account_id=v_event.account_id for update;
+ where account_id=v_event.account_id;
  if not found or v_fenced then raise exception 'RECOVERY_ACCOUNT_FENCED';end if;
  select is_anonymous into v_anonymous from auth.users
  where id=v_event.account_id for share;

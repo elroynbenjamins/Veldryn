@@ -11,6 +11,7 @@ create schema private;
 create table auth.users(id uuid primary key,is_anonymous boolean not null);
 create table private.account_erasure_write_fence_candidate(
  account_id uuid primary key,fenced boolean not null);
+\i docs/operations/apple-erasure-serialization-gate-candidate.sql
 create table private.apple_notification_inbox_candidate(
  notification_id uuid primary key,state text not null,task_kind text not null,
  account_id uuid,original_transaction_id text,transaction_id text);
@@ -39,6 +40,8 @@ insert into auth.users values
 insert into private.account_erasure_write_fence_candidate values
  ('00000000-0000-4000-8000-000000000001',false),
  ('00000000-0000-4000-8000-000000000002',false);
+insert into private.account_erasure_serial_gate_candidate(account_id)
+ values('00000000-0000-4000-8000-000000000001');
 insert into private.apple_account_bindings_candidate values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003');
 insert into private.apple_notification_inbox_candidate values
@@ -87,6 +90,11 @@ declare
  account uuid:='00000000-0000-4000-8000-000000000001';
  answer jsonb; denied boolean;
 begin
+ if has_function_privilege('veldryn_apple_settlement_lock_candidate',
+    'private.apple_notification_recover_receipt_candidate(uuid)','EXECUTE') or
+    has_table_privilege('veldryn_apple_settlement_lock_candidate',
+    'private.apple_notification_tasks_candidate','UPDATE')
+ then raise exception 'LOCK_ROLE_CAN_ACK_NOTIFICATIONS';end if;
  if has_function_privilege('anon',
   'private.apple_notification_recover_receipt_candidate(uuid)','EXECUTE') or
    has_function_privilege('authenticated',
@@ -108,6 +116,19 @@ begin
  then raise exception 'MISSING_RECEIPT_REDISPATCHED';end if;
 
  -- No ledger effect may be repeated: stored exact receipt closes review.
+ -- Committed receipts are not permission to bypass missing account locks.
+ delete from private.account_erasure_serial_gate_candidate where account_id=account;
+ denied:=false;
+ begin
+  perform private.apple_notification_recover_receipt_candidate(vip);
+ exception when raise_exception then
+  if sqlerrm<>'APPLE_SERIAL_GATE_MISSING' then raise;end if;
+  denied:=true;
+ end;
+ if not denied or
+  (select state from private.apple_notification_tasks_candidate where notification_id=vip)<>'review'
+ then raise exception 'RECOVERY_BYPASSED_MISSING_GATE';end if;
+ insert into private.account_erasure_serial_gate_candidate(account_id) values(account);
  answer:=private.apple_notification_recover_receipt_candidate(vip);
  if answer->>'status' is distinct from 'recovered' or
   (select state from private.apple_notification_tasks_candidate
@@ -181,6 +202,7 @@ begin
  delete from private.apple_notification_receipts_candidate
  where notification_id=supporter and revision=2;
 
+ perform private.account_erasure_serial_gate_begin_candidate(account);
  update private.account_erasure_write_fence_candidate
  set fenced=true where account_id=account;
  denied:=false;

@@ -9,6 +9,7 @@ create schema private;
 create table auth.users(id uuid primary key,is_anonymous boolean not null);
 create table auth.sessions(id uuid primary key,user_id uuid not null,not_after timestamptz);
 create table private.account_erasure_write_fence_candidate(account_id uuid primary key,fenced boolean not null);
+\i docs/operations/apple-erasure-serialization-gate-candidate.sql
 create table private.account_commerce_entitlements_v1(
  account_id uuid primary key,vip boolean default false,vip_plus boolean default false,
  supporter_active boolean default false,supporter_expires_at timestamptz
@@ -45,6 +46,8 @@ insert into auth.users values ('00000000-0000-4000-8000-000000000001',false),
 insert into private.account_erasure_write_fence_candidate values
  ('00000000-0000-4000-8000-000000000001',false),
  ('00000000-0000-4000-8000-000000000002',false);
+insert into private.account_erasure_serial_gate_candidate(account_id)
+ values('00000000-0000-4000-8000-000000000001');
 insert into private.apple_account_bindings_candidate values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003');
 insert into private.account_commerce_entitlements_v1(
@@ -75,6 +78,14 @@ declare
  active_expires bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint+3600000;
  v_badge private.supporter_badge_progress_v2%rowtype;
 begin
+ if has_function_privilege('veldryn_apple_settlement_lock_candidate',
+  'private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)',
+  'EXECUTE') or
+   has_table_privilege('veldryn_apple_settlement_lock_candidate',
+     'private.apple_subscription_requests_candidate','INSERT') or
+   has_table_privilege('veldryn_apple_settlement_lock_candidate',
+     'private.apple_notification_receipts_candidate','INSERT')
+ then raise exception 'LOCK_ROLE_IS_A_SUPPORTER_WRITER';end if;
  if has_function_privilege('authenticated',
   'private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)',
   'EXECUTE') or has_function_privilege('service_role',
@@ -119,6 +130,22 @@ begin
     exists(select 1 from private.apple_notification_receipts_candidate)
  then raise exception 'REJECTED_SUPPORTER_CHANGED_LEDGER';end if;
 
+ -- No account gate => no Supporter time, badge or receipt may advance.
+ delete from private.account_erasure_serial_gate_candidate where account_id=a;
+ denied:=false;
+ begin
+  perform private.apple_notification_commit_supporter_candidate(
+   active_id,1,(claim->>'leaseToken')::uuid,
+   '1002','1002','1001',purchase_ms,signed_ms,active_expires,
+   null,renew_ms,1,null,false,true,observed_ms,repeat('a',64));
+ exception when raise_exception then
+  if sqlerrm<>'APPLE_SERIAL_GATE_MISSING' then raise;end if;
+  denied:=true;
+ end;
+ if not denied then raise exception 'MISSING_GATE_SETTLED_SUPPORTER';end if;
+ if exists(select 1 from private.apple_transactions_candidate)
+ then raise exception 'MISSING_GATE_CHANGED_SUPPORTER_LEDGER';end if;
+ insert into private.account_erasure_serial_gate_candidate(account_id) values(a);
  proof:=private.apple_notification_commit_supporter_candidate(
   active_id,1,(claim->>'leaseToken')::uuid,
   '1002','1002','1001',purchase_ms,signed_ms,active_expires,
@@ -228,6 +255,7 @@ begin
   fenced_id,repeat('e',64),now_ms-1000,'DID_RENEW',
   'reconcile_subscription',a,'8001','8002');
  claim:=private.apple_notification_claim_kind_candidate('reconcile_subscription');
+ perform private.account_erasure_serial_gate_begin_candidate(a);
  update private.account_erasure_write_fence_candidate
  set fenced=true where account_id=a;
  denied:=false;

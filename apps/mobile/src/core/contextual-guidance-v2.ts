@@ -2,12 +2,11 @@ import type {FirstSessionTutorialStep} from './first-session-tutorial';
 import type {GameGuideId} from './onboarding';
 export type GuidanceTargetV2='food'|'activity'|'combat'|'gathering'|'crafting'|'inventory'|'quests'|'regions'|'scouting'|'faith'|'guild'|'party'|'companions'|'dungeons'|'events'|'mastery'|'forge'|'account'|'home';
 export function tutorialActionV2(step:FirstSessionTutorialStep):{target:GuidanceTargetV2;label:string;hint:string;required:boolean}{
- const base={required:step.id==='food_setup'};
+ const base={required:false};
  // Background Scouting has its own report board, not the foreground activity collector.
  // Explicit review beacons distinguish these steps from the legacy exploration activity.
  if((step.id==='ironwood_scout'||step.id==='ironwood_scout_collect')&&step.highlightBeacon?.startsWith('scouting-'))return {...base,target:'scouting',label:step.actionLabel,hint:step.hint};
  switch(step.id){
-  case 'food_setup':return {...base,target:'food',label:'Show HP control',hint:'Tap the highlighted HP control, then choose a food item.'};
   case 'first_hunt_collect':case 'first_skill_collect':case 'ironwood_scout_collect':return {...base,target:'activity',label:'Open current activity',hint:step.id==='ironwood_scout_collect'?'Collect the completed scouting route from the activity overview.':step.hint};
   case 'ironwood_scout':return {...base,target:'scouting',label:'Open scouting',hint:'World → Exploration → Scouting. Choose Trace Ironwood paths.'};
   case 'ironwood_travel':return {...base,target:'regions',label:'Open regions',hint:'World → Exploration → Regions & travel. Select Ironwood Forest.'};

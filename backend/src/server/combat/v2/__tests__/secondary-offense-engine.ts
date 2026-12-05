@@ -3,7 +3,8 @@
 import {strict as assert} from 'node:assert';
 import {roleAdjustedAttackPower} from '../../calculations';
 import type {CombatantDefinition} from '../../types';
-import {SECONDARY_OFFENSE_TAG_V2,secondaryOffenseAttackPowerV2,secondaryOffenseConvertedV2} from '../secondary-offense';
+import {SECONDARY_OFFENSE_TAG_V2,secondaryOffenseAttackPowerV2,secondaryOffenseConvertedV2,secondaryOffenseScaleV2} from '../secondary-offense';
+import {SECONDARY_OFFENSE_SCALE_TAG_PREFIX_V2} from '../secondary-offense-tag';
 import {HUNT_BALANCE_CANDIDATE_V2,candidateClassStatsAtLevelV2,candidateHuntEnemyStatsV2} from '../hunt-balance-candidate';
 const actor=(classId:string,role:'tank'|'damage'|'support',tagged:boolean,stats:Partial<CombatantDefinition['stats']>={}):CombatantDefinition=>({
  id:'P',name:'P',classId,team:'players',role,level:40,basicAttackMs:2000,basicAttackCoeff:1,abilities:[],
@@ -22,6 +23,13 @@ for(const [id,role] of [['BASTION','tank'],['IRONWARDEN','tank'],['DREADGUARD','
  const huge=secondaryOffenseAttackPowerV2(actor(id,role,true,{defense:1e9,maxHp:1e9,healingPower:1e9}));
  assert.ok(huge>=value&&huge<=on.stats.attackPower*2+1e-9);
 }
+// Optional scale tag multiplies the converted offense; malformed or out-of-range scales are ignored.
+{const base=actor('BASTION','tank',true),scaled={...base,tags:[...base.tags!,SECONDARY_OFFENSE_SCALE_TAG_PREFIX_V2+'15000']};
+ assert.equal(secondaryOffenseScaleV2(scaled),1.5);
+ assert.ok(Math.abs(secondaryOffenseAttackPowerV2(scaled)-secondaryOffenseAttackPowerV2(base)*1.5)<1e-9);
+ for(const bad of ['abc','99999999','-1','1.5'])assert.equal(secondaryOffenseScaleV2({...base,tags:[...base.tags!,SECONDARY_OFFENSE_SCALE_TAG_PREFIX_V2+bad]}),1);
+ const untagged={...actor('BASTION','tank',false)};untagged.tags=[...untagged.tags!,SECONDARY_OFFENSE_SCALE_TAG_PREFIX_V2+'15000'];
+ assert.equal(secondaryOffenseAttackPowerV2(untagged),legacy(untagged),'scale without the opt-in tag does nothing');}
 // Damage classes, enemies and uncompiled actors are unaffected.
 const ravager=actor('RAVAGER','damage',true);
 assert.equal(secondaryOffenseAttackPowerV2(ravager),ravager.stats.attackPower);

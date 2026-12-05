@@ -1,0 +1,106 @@
+import type {ItemRarity} from '../core/item-rarity';
+import {LAUNCH_MATERIALS_V2} from './equipment-v2-launch-preview.generated';
+
+/** Live Equipment 2.0 materials.
+ *
+ * The launch catalogue names 80 inputs; 24 are long-standing live resources. The 56 `EQ2_` ids are
+ * registered here, each with a real way to get it:
+ *  - gather: herbalism fibre beds and mining drifts in the catalogue's region and level band;
+ *  - hunt: drops on the live monster that matches the catalogue's (backend) enemy source;
+ *  - process: smithing/tailoring processing (planks are sawn at the smithy) and alchemy brews.
+ *
+ * Kept free of imports from items/skills/monsters so those catalogues can include it without cycles.
+ */
+
+type MaterialTuple=(typeof LAUNCH_MATERIALS_V2)[number];
+const EQ2_TUPLES:readonly MaterialTuple[]=LAUNCH_MATERIALS_V2.filter(row=>row[0].startsWith('EQ2_'));
+
+const TIER_VALUE=[0,6,14,40,90,160] as const;
+const TIER_RARITY:readonly ItemRarity[]=['common','common','common','uncommon','uncommon','rare'];
+const crafted=(row:MaterialTuple)=>!!row[8]?.length;
+
+export interface Eq2MaterialItemDef{id:string;name:string;type:'material';value:number;rarity:ItemRarity;passive:string}
+export const EQ2_MATERIAL_ITEMS:Eq2MaterialItemDef[]=EQ2_TUPLES.map(row=>{
+ const [id,name,region,tier]=row;
+ const inputValue=crafted(row)?(row[8]??[]).reduce((sum,[,q])=>sum+q,0):1;
+ return {id,name,type:'material',value:Math.round(TIER_VALUE[tier]*(crafted(row)?Math.max(2,inputValue*.8):1)),
+  rarity:TIER_RARITY[tier]??'common',passive:`Equipment 2.0 crafting material from ${region}.`};
+});
+export const EQ2_MATERIAL_IDS:ReadonlySet<string>=new Set(EQ2_MATERIAL_ITEMS.map(item=>item.id));
+
+/** Processing lane by catalogue profession; the level band follows the material's tier. */
+const TIER_PROCESS=[
+ null,
+ {level:1,xp:60,gold:20,seconds:40},
+ {level:8,xp:130,gold:40,seconds:48},
+ {level:26,xp:340,gold:160,seconds:150},
+ {level:34,xp:470,gold:260,seconds:200},
+ {level:46,xp:820,gold:560,seconds:360},
+] as const;
+const verb:Record<string,string>={smithing:'Forge',tailoring:'Weave',woodcutting:'Saw',alchemy:'Brew'};
+
+export interface Eq2ProcessingRecipe{id:string;name:string;skillId:'smithing'|'tailoring';level:number;xp:number;gold:number;seconds:number;repeatableTraining:true;inputs:{itemId:string;quantity:number}[];output:{itemId:string;quantity:number}}
+export interface Eq2AlchemyRecipe{id:string;name:string;skillId:'alchemy';level:number;xp:number;gold:number;seconds:number;inputs:{itemId:string;quantity:number}[];output:{itemId:string;quantity:number}}
+
+const processRows=EQ2_TUPLES.filter(crafted);
+const recipeFor=(row:MaterialTuple)=>{
+ const [id,name,,tier,profession]=row,band=TIER_PROCESS[tier]!;
+ return {id:'EQ2_PROCESS_'+id.slice(4),name:`${verb[profession]??'Make'} ${name}`,level:band.level,xp:band.xp,gold:band.gold,seconds:band.seconds,
+  inputs:(row[8]??[]).map(([itemId,quantity])=>({itemId,quantity})),output:{itemId:id,quantity:row[7]??1}};
+};
+/** Planks ("woodcutting") are sawn at the smithy so every Forge lane stays in one processing queue. */
+export const EQ2_PROCESSING_RECIPES:Eq2ProcessingRecipe[]=processRows.filter(row=>row[4]!=='alchemy').map(row=>({
+ ...recipeFor(row),skillId:row[4]==='tailoring'?'tailoring':'smithing',repeatableTraining:true,
+}));
+export const EQ2_ALCHEMY_RECIPES:Eq2AlchemyRecipe[]=processRows.filter(row=>row[4]==='alchemy').map(row=>({...recipeFor(row),skillId:'alchemy'}));
+
+/** Raw gathering nodes for catalogue "gather candidate" materials. */
+export const EQ2_MINING_NODES=[
+ {id:'EQ2_MIRAGE_GLASS_DRIFT',skillId:'mining' as const,name:'Glassbound Dust Drift',unlockLevel:34,seconds:54,xp:120,itemId:'EQ2_GLASSBOUND_DUST',min:1,max:2,zoneId:'SUNSCAR',areaId:'ZONE_008'},
+ {id:'EQ2_FROSTSALT_CRUST',skillId:'mining' as const,name:'Frostsalt Crust',unlockLevel:46,seconds:62,xp:180,itemId:'EQ2_FROSTSALT',min:1,max:2,zoneId:'FROSTMARCH',areaId:'ZONE_011'},
+];
+export const EQ2_HERB_NODES=[
+ {id:'EQ2_THORN_FIBRE_TANGLE',name:'Thorn Fibre Tangle',itemId:'EQ2_THORN_FIBRE',zoneId:'IRONWOOD',unlockLevel:8,seconds:40,xp:20},
+ {id:'EQ2_DUNE_FIBRE_TUFT',name:'Dune Fibre Tufts',itemId:'EQ2_DUNE_FIBRE',zoneId:'SUNSCAR',areaId:'ZONE_006',unlockLevel:26,seconds:92,xp:215},
+ {id:'EQ2_SOUL_FIBRE_BED',name:'Soul Fibre Bed',itemId:'EQ2_SOUL_FIBRE',zoneId:'SUNSCAR',areaId:'ZONE_007',unlockLevel:34,seconds:104,xp:245},
+ {id:'EQ2_FROSTFLAX_FIELD',name:'Frostflax Field',itemId:'EQ2_FROSTFLAX',zoneId:'FROSTMARCH',areaId:'ZONE_011',unlockLevel:46,seconds:118,xp:310},
+];
+
+/** Hunt sources: catalogue enemy candidates mapped onto the live monster roster by region and theme.
+ * Chances are authored before the monster table's ordinary-material normalisation (×0.5, ×0.95). */
+export const EQ2_MONSTER_DROPS:Readonly<Record<string,{itemId:string;chance:number;min:number;max:number}[]>>={
+ MOSS_RAT:[{itemId:'EQ2_MOSS_RAT_PELT',chance:.45,min:1,max:1}],
+ ROADSIDE_BOAR:[{itemId:'EQ2_MOSS_RAT_PELT',chance:.20,min:1,max:1}],
+ VENOM_WEAVER:[{itemId:'EQ2_THORN_FIBRE',chance:.30,min:1,max:2}],
+ SUNSCAR_SCORPION:[{itemId:'EQ2_SUNSCAR_SCALE',chance:.40,min:1,max:1},{itemId:'EQ2_SUNSCAR_HIDE',chance:.30,min:1,max:1}],
+ SAFFRON_MARAUDER:[{itemId:'EQ2_ASH_FEATHER',chance:.35,min:1,max:1},{itemId:'EQ2_SUNSCAR_HIDE',chance:.30,min:1,max:1}],
+ DUSTVEIL_RUNNER:[{itemId:'EQ2_ASH_FEATHER',chance:.35,min:1,max:1},{itemId:'EQ2_SUNSCAR_HIDE',chance:.40,min:1,max:1}],
+ DUNE_ORACLE:[{itemId:'EQ2_MIRAGE_ESSENCE',chance:.20,min:1,max:1}],
+ GLASS_DUNE_STRIDER:[{itemId:'EQ2_SUNSCAR_SCALE',chance:.40,min:1,max:1}],
+ SANDPLATE_JUGGERNAUT:[{itemId:'EQ2_SUNSCAR_SCALE',chance:.45,min:1,max:2}],
+ MIRAGE_SHADE:[{itemId:'EQ2_MIRAGE_ESSENCE',chance:.35,min:1,max:1}],
+ PRISM_HEXER:[{itemId:'EQ2_MIRAGE_ESSENCE',chance:.35,min:1,max:1}],
+ GLASSBOUND_SENTINEL:[{itemId:'EQ2_GLASSBOUND_PLATE',chance:.35,min:1,max:1}],
+ OBSERVATORY_KEEPER:[{itemId:'EQ2_GLASSBOUND_DUST',chance:.30,min:1,max:2}],
+ ROYAL_SANDGUARD:[{itemId:'EQ2_GLASSBOUND_PLATE',chance:.35,min:1,max:1}],
+ CROWN_EXECUTIONER:[{itemId:'EQ2_GLASSBOUND_PLATE',chance:.30,min:1,max:1}],
+ FROSTWOLF:[{itemId:'EQ2_RIMEWOLF_HIDE',chance:.40,min:1,max:1},{itemId:'EQ2_RIME_FANG',chance:.25,min:1,max:1}],
+ ICEBOUND_RAIDER:[{itemId:'EQ2_SNOWHORN_FUR',chance:.35,min:1,max:2},{itemId:'EQ2_SNOWHORN_HORN',chance:.25,min:1,max:1}],
+ RIME_BERSERKER:[{itemId:'EQ2_SNOWHORN_FUR',chance:.35,min:1,max:2},{itemId:'EQ2_SNOWHORN_HORN',chance:.25,min:1,max:1}],
+ BELLWRAITH:[{itemId:'EQ2_FROSTCLOTH',chance:.35,min:1,max:1},{itemId:'EQ2_FROSTBOUND_INSIGNIA',chance:.20,min:1,max:1}],
+ CHOIR_HUNTER:[{itemId:'EQ2_FROSTCLOTH',chance:.30,min:1,max:1},{itemId:'EQ2_FROSTBOUND_INSIGNIA',chance:.25,min:1,max:1}],
+ LAKEBOUND_SPECTER:[{itemId:'EQ2_FROSTCLOTH',chance:.30,min:1,max:1},{itemId:'EQ2_FROSTBOUND_INSIGNIA',chance:.20,min:1,max:1}],
+ FROSTNEEDLE_BROOD:[{itemId:'EQ2_NEEDLEFANG_PELT',chance:.40,min:1,max:1}],
+ RIME_STALKER:[{itemId:'EQ2_RIMECAP_HEART',chance:.30,min:1,max:1},{itemId:'EQ2_RIME_ESSENCE',chance:.30,min:1,max:1}],
+ SNOW_TREANT:[{itemId:'EQ2_RIMECAP_HEART',chance:.25,min:1,max:1},{itemId:'EQ2_RIME_ESSENCE',chance:.30,min:1,max:1}],
+};
+
+/** Every EQ2 material must have at least one source: a node, a monster drop or a recipe. */
+export function eq2MaterialSourceGaps():string[]{
+ const sourced=new Set<string>([
+  ...EQ2_MINING_NODES.map(n=>n.itemId),...EQ2_HERB_NODES.map(n=>n.itemId),
+  ...Object.values(EQ2_MONSTER_DROPS).flat().map(d=>d.itemId),
+  ...EQ2_PROCESSING_RECIPES.map(r=>r.output.itemId),...EQ2_ALCHEMY_RECIPES.map(r=>r.output.itemId),
+ ]);
+ return [...EQ2_MATERIAL_IDS].filter(id=>!sourced.has(id));
+}

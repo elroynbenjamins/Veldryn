@@ -9,7 +9,7 @@ export const versionedFetch:typeof fetch=async(input,init)=>{
   const headers=new Headers(input instanceof Request?input.headers:undefined);
   new Headers(init?.headers).forEach((value,key)=>headers.set(key,value));
   headers.set('x-app-version',APP_BUILD_INFO.version);
-  headers.set('x-app-platform',Platform.OS==='android'?'android':'other');
+  headers.set('x-app-platform',Platform.OS==='android'?'android':Platform.OS==='ios'?'ios':'other');
   const capture=networkRequestMetricsEnabled();
   const category=capture?networkRequestCategory(typeof input==='string'?input:input instanceof Request?input.url:String(input)):'';
   const finish=capture?beginNetworkRequestMeasurement(category,currentNetworkMetricsRoute()):undefined;

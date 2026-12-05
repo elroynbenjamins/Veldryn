@@ -7,7 +7,7 @@ import {roleAdjustedAttackPower} from '../calculations';
 import type {CombatantDefinition} from '../types';
 import {CLASS_NAMES_V2} from './skill-catalog';
 import type {ClassIdV2} from './build-contract';
-import {SECONDARY_OFFENSE_TAG_V2} from './secondary-offense-tag';
+import {SECONDARY_OFFENSE_SCALE_BPS_RANGE_V2,SECONDARY_OFFENSE_SCALE_TAG_PREFIX_V2,SECONDARY_OFFENSE_TAG_V2} from './secondary-offense-tag';
 export {SECONDARY_OFFENSE_TAG_V2};
 export const SECONDARY_OFFENSE_RATES_V2={
  BASTION:{defense:.20,hp:0,healing:0},
@@ -29,6 +29,13 @@ export function secondaryOffenseConvertedV2(attackPower:number,raw:number):numbe
  const knee=attackPower*.5;
  return raw<=knee?raw:knee+knee*(1-Math.exp(-(raw-knee)/knee));
 }
+/** Scale from the optional companion tag; 1 when absent or malformed. */
+export function secondaryOffenseScaleV2(actor:CombatantDefinition):number{
+ const tag=actor.tags?.find(t=>t.startsWith(SECONDARY_OFFENSE_SCALE_TAG_PREFIX_V2));
+ if(!tag)return 1;
+ const bps=Number(tag.slice(SECONDARY_OFFENSE_SCALE_TAG_PREFIX_V2.length));
+ return Number.isSafeInteger(bps)&&bps>=SECONDARY_OFFENSE_SCALE_BPS_RANGE_V2[0]&&bps<=SECONDARY_OFFENSE_SCALE_BPS_RANGE_V2[1]?bps/10000:1;
+}
 export function secondaryOffenseAttackPowerV2(actor:CombatantDefinition):number{
  const {attackPower,defense,maxHp,healingPower}=actor.stats;
  const legacy=roleAdjustedAttackPower({team:actor.team,role:actor.role,attackPower,defense,maxHp,healingPower});
@@ -36,5 +43,5 @@ export function secondaryOffenseAttackPowerV2(actor:CombatantDefinition):number{
  const rates=actor.classId?byClass.get(actor.classId):undefined;
  if(!rates||![attackPower,defense,maxHp,healingPower].every(n=>Number.isFinite(n)&&n>=0))return legacy;
  const raw=rates.defense*defense+rates.hp*maxHp+rates.healing*healingPower;
- return Math.max(legacy,attackPower+secondaryOffenseConvertedV2(attackPower,raw));
+ return Math.max(legacy,(attackPower+secondaryOffenseConvertedV2(attackPower,raw))*secondaryOffenseScaleV2(actor));
 }

@@ -113,12 +113,11 @@ for(const [w,h] of [[260,190],[340,205],[480,286],[320,168],[320,58]]){
 const frostFrame='frame_frostfall_aurora_bellframe';
 for(const [w,h] of [[260,190],[340,205],[480,286],[320,168],[320,58],[280,120],[640,360]]){
  const corner=profileSceneFrameCorner(w,h,frostFrame);
- const scale=Math.min(1,w/safe.referenceWidth,h/safe.referenceHeight);
- ok(corner>0&&corner<=safe.horizontalRail*scale,'Frostfall ornaments fit the rail envelope before slicing');
+ equal(corner,profileFrameCorner(w,h),'refined slim Aurora Bellframe uses the shared corner geometry');
  equal(profileSceneFrameCorner(w,h,'frame_gloamward'),profileFrameCorner(w,h),'Veilbreak geometry is unchanged');
  equal(profileSceneFrameCorner(w,h,undefined,15),15,'explicit sizing of other frames remains unchanged');
  const clipped=profileSceneFrameSegments(w,h,16/9,corner);
- for(const [x,y] of [[.5,.28],[.5,.03],[.5,.97],[.5,.77],[.05,.5],[.95,.5],[.14,.20],[.86,.80]]){
+ for(const [x,y] of [[.5,.06],[.5,.09],[.5,.90],[.05,.5],[.95,.5],[.05,.13],[.95,.87]]){
   ok(clipped.some(p=>{const dx=x*p.imageWidth+p.imageLeft,dy=y*p.imageHeight+p.imageTop;return dx>=-1e-6&&dy>=-1e-6&&dx<=p.width+1e-6&&dy<=p.height+1e-6;}),'Frostfall ornament landmark stays visible at '+w+'x'+h+' ('+x+','+y+')');
  }
 }

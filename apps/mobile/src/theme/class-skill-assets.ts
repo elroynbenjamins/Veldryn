@@ -1,5 +1,4 @@
 import type {ImageSourcePropType} from 'react-native';
-import type {ClassId} from '../core/types';
 
 export const classSkillIcons={
  guardcraft:require('../../assets/class-skill-icons-v1/guardcraft.webp'),
@@ -18,34 +17,8 @@ export const classSkillIcons={
  geomancy:require('../../assets/class-skill-icons-v1/geomancy.webp'),
 } satisfies Record<string,ImageSourcePropType>;
 
-const ironwardenRuneShield=require('../../assets/class-skill-icons-v2/ironwarden-rune-shield.png');
-const bastionFortress=require('../../assets/class-skill-icons-v2/bastion-fortress.png');
-const wayfinderArc=require('../../assets/class-skill-icons-v2/wayfinder-arc.png');
-const dawnkeeperSunward=require('../../assets/class-skill-icons-v2/dawnkeeper-sunward.png');
-
-const v2ClassSkillIcons:Record<ClassId,ImageSourcePropType>={
- IRONWARDEN:ironwardenRuneShield,
- BASTION:bastionFortress,
- DREADGUARD:classSkillIcons.breaking,
- WAYFINDER:wayfinderArc,
- RAVAGER:classSkillIcons.might,
- HEXWEAVER:classSkillIcons.hexcraft,
- KNIFE_DANCER:classSkillIcons.blade_rhythm,
- DAWNKEEPER:dawnkeeperSunward,
- STONECALLER:classSkillIcons.resonance,
-};
-
-const v2SkillOverrides:Record<string,ImageSourcePropType>={
- 'IRONWARDEN:Rune Challenge':classSkillIcons.guardcraft,
- 'IRONWARDEN:Oathwall':ironwardenRuneShield,
- 'IRONWARDEN:Rune Bash':classSkillIcons.might,
-};
-
 export function classSkillIcon(skillId:string):ImageSourcePropType|undefined{
  return classSkillIcons[skillId as keyof typeof classSkillIcons];
 }
 
-export function classV2SkillIcon(classId:ClassId,name:string):ImageSourcePropType{
- return v2SkillOverrides[`${classId}:${name}`]??v2ClassSkillIcons[classId];
-}
 

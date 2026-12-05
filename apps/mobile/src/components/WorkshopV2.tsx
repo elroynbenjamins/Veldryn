@@ -1,0 +1,352 @@
+import {useEffect,useMemo,useState,type ReactNode} from 'react';
+import {BackHandler,Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import type {GameState,GearSlot} from '../core/types';
+import {
+ WORKSHOP_QUALITY_PRESETS_V2,WORKSHOP_SLOT_LABELS_V2,workshopBonusStatsV2,workshopCodexV2,workshopDurationV2,workshopOddsV2,
+ workshopPercentV2,workshopPieceV2,workshopPlayerV2,workshopRecipeV2,workshopSetV2,workshopStatsV2,workshopSumStatsV2,workshopTiersV2,
+ type WorkshopPieceV2,type WorkshopPlayerV2,type WorkshopProfessionV2,type WorkshopSetV2,type WorkshopTabV2,
+} from '../core/workshop-v2';
+import type {EquipmentV2BaseStats} from '../core/equipment-crafting-v2-foundation';
+import {equipmentV2RuntimeArtworkById} from '../theme/equipment-v2-runtime-art.generated';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
+import {useGameTheme} from '../theme/ThemeContext';
+import {radii,spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
+import {DisclosureV2,FilterChipV2,ScreenHeadingV2,TabsV2} from './GameUiV2';
+import {ReviewMaterialArtworkV2} from './ReviewMaterialArtworkV2';
+import {MaterialSourceInspectorV2} from './MaterialSourceInspectorV2';
+import {eq2MaterialReviewArtworkById} from '../theme/eq2-material-review-art.generated';
+import {hasResourceArtwork} from '../theme/resource-assets';
+import {hasGemArtworkV1,hasRawGemArtworkV1} from '../theme/gem-assets';
+import {equipmentCraftAvailability,equipmentCraftQueueModel} from '../core/equipment-crafting-queue';
+import {eq2BlueprintSources} from '../content/equipment-v2-items';
+import {MONSTERS} from '../content/monsters';
+
+/** Workshop 2.0: Codex (sets per tier, Forge queue) → Set (pieces, stats, set bonus) → Piece (stats, recipe, odds, Craft).
+ * Crafting reserves a timed Forge job through the shared craft action; the result's rarity and quality are
+ * rolled when it is claimed. Stats show the Common base roll only, never a rarity picker.
+ */
+export type WorkshopForgeActionsV2={
+ now:number;
+ onCraft:(recipeId:string,quantity:number)=>Promise<unknown>;
+ onClaimCraft:(jobId:string)=>void;
+ onClaimAllCrafts:()=>void;
+};
+type Forge=WorkshopForgeActionsV2&{state:GameState};
+type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';quality:number};
+const RARITY_LABEL:Record<string,string>={common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary',mythic:'Mythic'};
+
+export function WorkshopV2({state,onExit,exitLabel='Back',notice,forge:actions}:{state:GameState;onExit:()=>void;exitLabel?:string;notice?:string;forge?:WorkshopForgeActionsV2}){
+ const forge:Forge|undefined=actions?{...actions,state}:undefined;
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),accent=gameplayAccentV2(C,'crafting');
+ const player=useMemo(()=>workshopPlayerV2(state),[state]);
+ const tiers=useMemo(()=>workshopTiersV2(player.classId),[player.classId]);
+ const [v,setV]=useState<View_>(()=>({screen:'codex',tier:startTier(tiers,player),profession:'all',tab:'sets',quality:42}));
+ const go=(patch:Partial<View_>)=>setV(old=>({...old,...patch}));
+ const set=v.setId?workshopSetV2(v.setId,player.classId):undefined;
+ const piece=v.pieceId?workshopPieceV2(v.pieceId,player.classId):undefined;
+ const back=()=>v.material?go({material:undefined}):v.screen==='piece'?go({screen:v.from==='set'&&set?'set':'codex'}):v.screen==='set'?go({screen:'codex'}):onExit();
+ const nested=!!v.material||v.screen!=='codex';
+ // Android back walks Material → Piece → Set → Codex before leaving the Workshop.
+ useEffect(()=>{if(!nested)return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{back();return true;});return()=>sub.remove();});
+ const title=v.screen==='codex'?'Workshop':v.screen==='set'&&set?set.shortName:piece?.name??'Workshop';
+ return <View style={s.root}>
+  <View style={s.head}><ScreenHeadingV2 title={title} domain="crafting" onBack={back} backLabel={v.screen==='codex'?exitLabel:'Back'}/>{notice&&v.screen==='codex'?<Text style={[typography.caption,{color:C.muted}]}>{notice}</Text>:null}</View>
+  <ScrollView key={(v.material??'')+v.screen+(v.screen==='codex'?'':v.screen==='set'?v.setId:v.pieceId)} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+   {v.screen==='codex'&&forge?<ForgeQueue forge={forge} s={s} C={C}/>:null}
+   {v.screen==='codex'?<Codex v={v} go={go} tiers={tiers} player={player} s={s} C={C} accent={accent}/>:null}
+   {v.screen==='set'&&set?<SetPage set={set} player={player} s={s} C={C} open={id=>go({screen:'piece',pieceId:id,from:'set',quality:42})}/>:null}
+   {v.material?<MaterialSourceInspectorV2 itemId={v.material} launchCandidate returnLabel="Back" onClose={()=>go({material:undefined})}/>
+    :v.screen==='piece'&&piece?<PiecePage piece={piece} player={player} forge={forge} quality={v.quality} setQuality={q=>go({quality:q})} openMaterial={id=>go({material:id})} s={s} C={C}/>:null}
+  </ScrollView>
+ </View>;
+}
+
+function startTier(tiers:ReturnType<typeof workshopTiersV2>,p:WorkshopPlayerV2){
+ const best=Math.max(p.smithing,p.tailoring);
+ return [...tiers].reverse().find(t=>t.professionLevel<=best)?.tier??1;
+}
+
+type S=ReturnType<typeof makeStyles>;
+function Codex({v,go,tiers,player,s,C,accent}:{v:View_;go:(p:Partial<View_>)=>void;tiers:ReturnType<typeof workshopTiersV2>;player:WorkshopPlayerV2;s:S;C:ThemeColors;accent:string}){
+ const tier=tiers.find(t=>t.tier===v.tier)??tiers[0];
+ const codex=useMemo(()=>workshopCodexV2(v.tier,v.profession,player.classId),[v.tier,v.profession,player.classId]);
+ const tabs=([['sets','Sets',codex.sets.length],['rare','Blueprints',codex.rare.length],['singles','Singles',codex.singles.length],['drops','Drops',codex.drops.length]] as const)
+  .filter(([id,,n])=>id==='sets'||n>0).map(([id,label,n])=>({id:id as WorkshopTabV2,label:label+' '+n}));
+ const tab:WorkshopTabV2=tabs.some(t=>t.id===v.tab)?v.tab:'sets';
+ const list=tab==='sets'?codex.sets:tab==='rare'?codex.rare:[];
+ const loose=tab==='singles'?codex.singles:tab==='drops'?codex.drops:[];
+ const sorted=[...list].sort((a,b)=>Number(locked(a,player))-Number(locked(b,player))||b.pieces.length-a.pieces.length||a.name.localeCompare(b.name));
+ return <>
+  <View style={s.banner}>
+   <Text style={[typography.hero,{color:C.text}]}>{tier.region}</Text>
+   <Text style={[typography.caption,{color:C.muted}]}>Tier {tier.tier} · Craft from Lv {tier.professionLevel} · Wear from Lv {tier.wearLevel}</Text>
+   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>
+    {tiers.map(t=><Pressable key={t.tier} accessibilityRole="button" accessibilityLabel={'Tier '+t.tier+', '+t.region} accessibilityState={{selected:t.tier===v.tier}} onPress={()=>go({tier:t.tier,tab:'sets'})}
+     style={({pressed})=>[s.tierChip,{borderColor:t.tier===v.tier?accent:C.line,backgroundColor:t.tier===v.tier?C.accentSurface:C.panel2},pressed&&s.pressed]}>
+     <Text style={[typography.bodyStrong,{color:t.tier===v.tier?accent:C.text}]}>T{t.tier}</Text><Text style={[s.tiny,{color:C.muted}]}>{t.region}</Text>{Math.max(player.smithing,player.tailoring)<t.professionLevel?<Text style={[s.tiny,{color:C.bad}]}>Lv {t.professionLevel}</Text>:null}
+    </Pressable>)}
+   </ScrollView>
+  </View>
+  <View style={s.chips}>
+   {([['all','All'],['smithing','Smithing · Lv '+player.smithing],['tailoring','Tailoring · Lv '+player.tailoring]] as const).map(([id,label])=><FilterChipV2 key={id} label={label} selected={v.profession===id} onPress={()=>go({profession:id})} domain="crafting"/>)}
+  </View>
+  <TabsV2 domain="crafting" active={tab} onChange={next=>go({tab:next})} options={tabs}/>
+  {tab==='drops'?<Text style={[typography.caption,s.note,{color:C.muted}]}>Found in dungeons at this tier. These can't be crafted.</Text>:null}
+  {tab==='rare'?<Text style={[typography.caption,s.note,{color:C.muted}]}>Blueprint sets unlock after you find their blueprint, a rare drop from chests, exploration and gathering.</Text>:null}
+  {sorted.map(set=><SetRow key={set.id} set={set} player={player} s={s} C={C} onPress={()=>go({screen:'set',setId:set.id})}/>)}
+  {loose.map(p=><PieceRow key={p.id} piece={p} player={player} s={s} C={C} name={p.name} onPress={()=>go({screen:'piece',pieceId:p.id,from:'codex',quality:42})}/>)}
+  {(tab==='singles'||tab==='drops'?loose.length:sorted.length)===0?<Text style={[typography.body,s.empty,{color:C.muted,borderColor:C.line}]}>Nothing to craft here for this profession.</Text>:null}
+ </>;
+}
+
+const locked=(set:WorkshopSetV2,p:WorkshopPlayerV2)=>set.rareBlueprint||(set.profession==='smithing'?p.smithing:p.tailoring)<set.professionLevel;
+
+function SetRow({set,player,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlayerV2;s:S;C:ThemeColors;onPress:()=>void}){
+ const owned=set.pieces.filter(p=>player.owns(p.id)).length,prof=set.profession==='smithing'?player.smithing:player.tailoring;
+ const badge=set.rareBlueprint?{label:'BLUEPRINT',fg:C.special,bg:C.specialSurface}:prof<set.professionLevel?{label:'LV '+set.professionLevel,fg:C.bad,bg:C.badSurface}:owned?{label:owned+'/'+set.pieces.length+' OWNED',fg:C.good,bg:C.goodSurface}:null;
+ const thumbs=[...new Map(set.pieces.map(p=>[p.slot,p])).values()].slice(0,3);
+ const bonuses=set.bonuses??[];
+ return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+cap(set.role)+' set, '+set.pieces.length+' pieces'} onPress={onPress} style={({pressed})=>[s.card,s.row,pressed&&s.pressed]}>
+  <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={s.thumb}><Art id={p.id} slot={p.slot} size={32} C={C}/></View>)}</View>
+  <View style={s.flex}>
+   <Text numberOfLines={1} style={[typography.bodyStrong,{color:C.text}]}>{set.shortName}</Text>
+   <Text style={[typography.caption,{color:C.muted}]}><Text style={{color:profColor(set.profession,C)}}>{cap(set.profession)}</Text> · {cap(set.role==='all'?'any role':set.role)} · {set.pieces.length} pc</Text>
+   {bonuses.length?<View style={s.miniChips}>
+    {bonuses.slice(0,2).map(b=><Text key={b.pieces} style={[s.miniChip,{color:C.accent,backgroundColor:C.panel2}]}>{b.pieces}pc {b.label}</Text>)}
+    {bonuses.length>2?<Text style={[s.miniChip,{color:C.muted,backgroundColor:C.panel2}]}>+{bonuses.length-2}</Text>:null}
+   </View>:null}
+  </View>
+  {badge?<Text style={[s.badge,{color:badge.fg,backgroundColor:badge.bg}]}>{badge.label}</Text>:null}
+ </Pressable>;
+}
+
+function SetPage({set,player,s,C,open}:{set:WorkshopSetV2;player:WorkshopPlayerV2;s:S;C:ThemeColors;open:(id:string)=>void}){
+ const owned=set.pieces.filter(p=>player.owns(p.id)).length,prof=set.profession==='smithing'?player.smithing:player.tailoring;
+ const total=workshopSumStatsV2(set.pieces.map(p=>workshopStatsV2(p,42)));
+ return <>
+  <View style={[s.card,s.gap]}>
+   <Text style={[typography.bodyStrong,{color:profColor(set.profession,C)}]}>{cap(set.profession)} · {cap(set.role==='all'?'any role':set.role)} set</Text>
+   <Text style={[typography.caption,{color:C.muted}]}>Tier {set.tier} · Craft at Lv {set.professionLevel} · Wear from Lv {set.wearLevel??'—'} · {set.pieces.length} pieces · {owned} owned</Text>
+   {set.rareBlueprint?<Text style={[s.notice,{color:C.special,backgroundColor:C.specialSurface}]}>Needs its blueprint, a rare drop from Frostmarch hunts. One copy teaches the whole set. You can still compare stats.</Text>
+    :prof<set.professionLevel?<Text style={[s.notice,{color:C.bad,backgroundColor:C.badSurface}]}>Needs {cap(set.profession)} Lv {set.professionLevel} (you are Lv {prof}). You can still compare stats.</Text>:null}
+   {set.wearLevel&&player.characterLevel<set.wearLevel?<Text style={[s.notice,{color:C.warning,backgroundColor:C.warningSurface}]}>You are Lv {player.characterLevel}. Wear these from Lv {set.wearLevel}.</Text>:null}
+   <Text style={[typography.bodyStrong,{color:C.text}]}>Set bonus</Text>
+   {set.bonuses?set.bonuses.map(b=>{const on=owned>=b.pieces;return <View key={b.pieces} style={[s.bonusRow,{backgroundColor:on?C.goodSurface:C.panel2}]}>
+    <Text style={[s.badge,{color:C.accent,backgroundColor:C.accentSurface}]}>{b.pieces}pc</Text>
+    <Text style={[typography.body,s.flex,{color:C.text}]}>{b.label}</Text>
+    <Text style={[typography.caption,{color:on?C.good:C.muted}]}>{on?'Active':Math.min(owned,b.pieces)+'/'+b.pieces}</Text>
+   </View>;}):<Text style={[typography.caption,{color:C.muted}]}>Set bonus not decided yet for this set.</Text>}
+  </View>
+  <Text style={[s.sectionLabel,{color:C.muted}]}>PIECES · TYPICAL COMMON ROLL</Text>
+  {set.pieces.map(p=><PieceRow key={p.id} piece={p} player={player} s={s} C={C} name={WORKSHOP_SLOT_LABELS_V2[p.slot]} onPress={()=>open(p.id)}/>)}
+  <View style={[s.card,s.gap,{backgroundColor:C.stage}]}>
+   <Text style={[typography.bodyStrong,{color:C.text}]}>Full set total</Text>
+   <StatChips stats={total} s={s} C={C}/>
+   <Text style={[typography.caption,{color:C.muted}]}>{set.pieces.length} pieces, typical Common roll, before set bonus and bonus stats.</Text>
+  </View>
+ </>;
+}
+
+function PieceRow({piece,player,s,C,name,onPress}:{piece:WorkshopPieceV2;player:WorkshopPlayerV2;s:S;C:ThemeColors;name:string;onPress:()=>void}){
+ const r=piece.recipe,own=player.owns(piece.id);
+ return <Pressable accessibilityRole="button" accessibilityLabel={piece.name+(own?', owned':'')} onPress={onPress} style={({pressed})=>[s.card,s.row,pressed&&s.pressed]}>
+  <View style={[s.artBox,{borderColor:own?C.good:C.line}]}><Art id={piece.id} slot={piece.slot} size={44} C={C}/></View>
+  <View style={s.flex}>
+   <View style={s.rowTight}><Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{name}</Text>{own?<Text style={[s.badge,{color:C.good,backgroundColor:C.goodSurface}]}>OWNED</Text>:null}</View>
+   <StatChips stats={workshopStatsV2(piece,42)} s={s} C={C}/>
+   <Text style={[s.tiny,{color:C.muted}]}>{r?r.gold.toLocaleString()+' g · '+workshopDurationV2(r.seconds)+' · '+r.inputs.length+(r.inputs.length===1?' material':' materials'):WORKSHOP_SLOT_LABELS_V2[piece.slot]+' · dungeon drop'+(piece.wearLevel?' · wear Lv '+piece.wearLevel:'')}</Text>
+  </View>
+  <Text style={[typography.title,{color:C.disabled}]}>›</Text>
+ </Pressable>;
+}
+
+function PiecePage({piece,player,forge,quality,setQuality,openMaterial,s,C}:{piece:WorkshopPieceV2;player:WorkshopPlayerV2;forge?:Forge;quality:number;setQuality:(q:number)=>void;openMaterial:(id:string)=>void;s:S;C:ThemeColors}){
+ const recipe=workshopRecipeV2(piece,player),stats=workshopStatsV2(piece,quality),max=workshopStatsV2(piece,100),odds=workshopOddsV2(),bonus=workshopBonusStatsV2(piece);
+ const [oddsOpen,setOddsOpen]=useState(false);
+ const req=(ok:boolean,label:string)=><Text key={label} style={[s.badge,{color:ok?C.good:C.bad,backgroundColor:ok?C.goodSurface:C.badSurface}]}>{label}</Text>;
+ return <>
+  <View style={s.row}>
+   <View style={[s.artBox,s.artLarge]}><Art id={piece.id} slot={piece.slot} size={80} C={C}/></View>
+   <View style={[s.flex,s.gapSm]}>
+    <Text style={[typography.caption,{color:C.muted}]}>T{piece.tier} {WORKSHOP_SLOT_LABELS_V2[piece.slot]} · {cap(piece.role==='all'?'any role':piece.role)} · {recipe?cap(recipe.profession):'Dungeon drop'}{piece.setName?' · '+piece.setName:''}</Text>
+    <View style={s.miniChips}>
+     {recipe?req(recipe.profLevel>=recipe.professionLevel,cap(recipe.profession)+' '+recipe.professionLevel):null}
+     {piece.wearLevel?req(player.characterLevel>=piece.wearLevel,'Wear Lv '+piece.wearLevel):null}
+     {recipe?.blueprintId?req(recipe.blueprintKnown||recipe.blueprintOwned,recipe.blueprintKnown?'Blueprint known':recipe.blueprintOwned?'Blueprint owned':'Blueprint'):null}
+    </View>
+   </View>
+  </View>
+
+  <View style={[s.card,s.gap]}>
+   <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>Stats</Text><Text style={[typography.caption,{color:C.muted}]}>Common · Q{quality}</Text></View>
+   <View style={s.chips}>{WORKSHOP_QUALITY_PRESETS_V2.map(p=><FilterChipV2 key={p.quality} label={p.label+' Q'+p.quality} selected={quality===p.quality} onPress={()=>setQuality(p.quality)} domain="crafting"/>)}</View>
+   {STAT_KEYS.filter(k=>max[k]>0).map(k=><View key={k} style={s.gapXs}>
+    <View style={s.rowBetween}><Text style={[typography.body,{color:C.muted}]}>{STAT_META[k].label}</Text><Text style={[typography.bodyStrong,{color:C.text,fontVariant:['tabular-nums']}]}>{Math.round(stats[k])}</Text></View>
+    <View style={[s.bar,{backgroundColor:C.panel2}]}><View style={{height:'100%',borderRadius:3,width:(stats[k]/max[k]*100)+'%' as `${number}%`,backgroundColor:statColor(k,C)}}/></View>
+   </View>)}
+   <Text style={[typography.caption,{color:C.muted}]}>Typical is the most common quality. Higher rarity raises these stats (up to ×1.85) and adds more bonus stats.</Text>
+  </View>
+
+  {recipe?<RecipeCard recipe={recipe} player={player} openMaterial={openMaterial} s={s} C={C}/>
+   :<View style={[s.card,s.gapXs]}><Text style={[typography.bodyStrong,{color:C.text}]}>How to get it</Text><Text style={[typography.body,{color:C.muted}]}>Dungeon drop at Tier {piece.tier}. It can't be crafted.</Text></View>}
+
+  <View style={[s.card,s.gap]}>
+   <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>Bonus stats</Text><Text style={[typography.caption,{color:C.muted}]}>1 random at Common</Text></View>
+   <View style={s.miniChips}>{bonus.map(b=><Text key={b.affix} style={[s.statChip,{color:C.text,backgroundColor:C.panel2}]}>{b.label} <Text style={{color:C.muted}}>{b.range}</Text></Text>)}</View>
+  </View>
+
+  {recipe?<DisclosureV2 title="Craft odds" summary={'Common '+workshopPercentV2(odds.rarities[0].chance)+' · Rare or better '+workshopPercentV2(odds.rareOrBetter)+' · Q75+ '+workshopPercentV2(odds.goodOrBetter)} expanded={oddsOpen} onToggle={()=>setOddsOpen(o=>!o)}>
+   <View style={s.gapXs}>
+    {odds.rarities.map(r=><View key={r.rarity} style={s.rowBetween}><Text style={[typography.body,{color:C.text}]}>{RARITY_LABEL[r.rarity]}</Text><Text style={[typography.bodyStrong,{color:C.muted,fontVariant:['tabular-nums']}]}>{workshopPercentV2(r.chance)}</Text></View>)}
+    <Text style={[typography.caption,{color:C.muted}]}>Every craft rolls rarity and quality (Q0–Q100) separately. Quality changes base stats from ×0.75 to ×1.25.</Text>
+   </View>
+  </DisclosureV2>:null}
+
+  {recipe?<View style={[s.card,s.gapXs,{borderColor:recipe.blockers.length?C.warning:C.good}]}>
+   {recipe.blockers.length?recipe.blockers.map(b=><Text key={b} style={[typography.body,{color:C.warning}]}>• {b}</Text>)
+    :<Text style={[typography.bodyStrong,{color:C.good}]}>You have everything for this craft.</Text>}
+   {recipe.blueprintId&&!recipe.blueprintKnown?<Text style={[typography.caption,{color:C.muted}]}>{blueprintHint(recipe.blueprintId,recipe.blueprintOwned)}</Text>:null}
+   {recipe.wearNote?<Text style={[typography.caption,{color:C.muted}]}>{recipe.wearNote}</Text>:null}
+   {forge?<CraftButton forge={forge} pieceId={piece.id} gold={recipe.gold} seconds={recipe.seconds} s={s} C={C}/>:null}
+  </View>:null}
+ </>;
+}
+
+function blueprintHint(blueprintId:string,owned:boolean){
+ if(owned)return 'Your first craft from this set uses the blueprint and teaches every piece for good.';
+ const names=eq2BlueprintSources(blueprintId).map(id=>MONSTERS.find(m=>m.id===id)?.name??id);
+ return 'Rare drop from '+(names.length?names.join(', '):'Frostmarch hunts')+'. One copy teaches the whole set.';
+}
+
+function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:string;gold:number;seconds:number;s:S;C:ThemeColors}){
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState<{text:string;tone:'good'|'bad'}|null>(null);
+ const availability=equipmentCraftAvailability(forge.state,'CRAFT_'+pieceId,forge.now);
+ const disabled=busy||!availability.ready;
+ const craft=async()=>{
+  setBusy(true);setMessage(null);
+  try{await forge.onCraft('CRAFT_'+pieceId,1);setMessage({text:'Added to the Forge. Claim it from the Workshop when it is ready.',tone:'good'});}
+  catch(error){setMessage({text:error instanceof Error?error.message:'Could not start this craft.',tone:'bad'});}
+  finally{setBusy(false);}
+ };
+ return <View style={s.gapXs}>
+  <Pressable accessibilityRole="button" accessibilityState={{disabled,busy}} accessibilityLabel={'Craft for '+gold.toLocaleString()+' gold'} disabled={disabled} onPress={()=>void craft()}
+   style={({pressed})=>[s.craftButton,{backgroundColor:disabled?C.panel2:C.primaryButton},pressed&&s.pressed]}>
+   <Text style={[typography.bodyStrong,{color:disabled?C.disabled:C.primaryButtonText}]}>{busy?'Starting…':'Craft · '+gold.toLocaleString()+' g · '+workshopDurationV2(seconds)}</Text>
+  </Pressable>
+  {!availability.ready&&!busy?<Text style={[typography.caption,{color:C.muted}]}>{availability.reason}</Text>:null}
+  {message?<Text accessibilityLiveRegion="polite" style={[typography.caption,{color:message.tone==='good'?C.good:C.bad}]}>{message.text}</Text>:null}
+ </View>;
+}
+
+function ForgeQueue({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
+ const model=equipmentCraftQueueModel(forge.state,forge.now);
+ if(!model.jobs.length)return null;
+ const jobs=[...model.jobs].sort((a,b)=>Number(b.ready)-Number(a.ready)||a.completesAtMs-b.completesAtMs).slice(0,4);
+ return <View style={[s.card,s.gapSm]}>
+  <View style={s.rowBetween}>
+   <Text style={[typography.bodyStrong,{color:C.text}]}>Forge</Text>
+   <Text style={[typography.caption,{color:C.muted}]}>{[model.active?model.active+' crafting':'',model.waiting?model.waiting+' waiting':'',model.ready?model.ready+' ready':''].filter(Boolean).join(' · ')}</Text>
+  </View>
+  {jobs.map(job=><View key={job.id} style={s.rowBetween}>
+   <Text numberOfLines={1} style={[typography.body,s.flex,{color:C.text}]}>{job.name}</Text>
+   {job.ready?<Pressable accessibilityRole="button" accessibilityLabel={'Claim '+job.name} onPress={()=>forge.onClaimCraft(job.id)} style={({pressed})=>[s.claimChip,{borderColor:C.good},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.good}]}>Claim</Text></Pressable>
+    :<Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>{job.waiting?'Starts in '+workshopDurationV2(job.startInSeconds):workshopDurationV2(job.remainingSeconds)}</Text>}
+  </View>)}
+  {model.ready>1?<Pressable accessibilityRole="button" onPress={forge.onClaimAllCrafts} style={({pressed})=>[s.craftButton,{backgroundColor:C.goodSurface},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.good}]}>Claim all {model.ready}</Text></Pressable>:null}
+ </View>;
+}
+
+type RecipeView=NonNullable<ReturnType<typeof workshopRecipeV2>>;
+function RecipeCard({recipe,player,openMaterial,s,C}:{recipe:RecipeView;player:WorkshopPlayerV2;openMaterial:(id:string)=>void;s:S;C:ThemeColors}){
+ const [openInput,setOpenInput]=useState<string|null>(null);
+ return <View style={[s.card,s.gap]}>
+   <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>Recipe</Text><Text style={[typography.caption,{color:recipe.missing?C.warning:C.good}]}>{recipe.missing?recipe.missing+' missing':'All materials on hand'}</Text></View>
+   <View style={s.strip}>
+    <Stat label="Gold" value={recipe.gold.toLocaleString()} tone={player.gold<recipe.gold?C.bad:C.accent} s={s} C={C}/>
+    <Stat label="Time" value={workshopDurationV2(recipe.seconds)} tone={C.text} s={s} C={C}/>
+    <Stat label={cap(recipe.profession)+' XP'} value={'+'+recipe.xp.toLocaleString()} tone={C.good} s={s} C={C}/>
+   </View>
+   {recipe.inputs.map(i=>{const open=openInput===i.itemId;return <View key={i.itemId} style={[s.inputWrap,{borderTopColor:C.line}]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={i.name+', have '+i.have+' of '+i.need} accessibilityState={{expanded:open}} onPress={()=>setOpenInput(open?null:i.itemId)} style={({pressed})=>[s.inputRow,pressed&&s.pressed]}>
+     <MaterialIcon itemId={i.itemId} name={i.name} size={24} box={30} C={C}/>
+     <View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{i.name}</Text><Text style={[s.tiny,{color:C.muted}]}>{i.source}{i.region?' · '+i.region:''}</Text></View>
+     <View style={s.right}><Text style={[typography.bodyStrong,{color:i.missing?C.warning:C.good,fontVariant:['tabular-nums']}]}>{i.have} / {i.need}</Text><Text style={[s.tiny,{color:C.muted}]}>{i.missing?'need '+i.missing:'ready'}</Text></View>
+     <Text style={[typography.body,{color:C.disabled}]}>{open?'⌃':'⌄'}</Text>
+    </Pressable>
+    {open?<View style={[s.parts,{backgroundColor:C.stage}]}>{i.parts.length?<Text style={[s.tiny,{color:C.muted}]}>Made from</Text>:null}{i.parts.map(p=><View key={p.itemId} style={s.rowTight}>
+     <MaterialIcon itemId={p.itemId} name={p.name} size={16} box={22} C={C}/>
+     <Text style={[typography.caption,s.flex,{color:C.text}]}>{p.name}</Text>
+     <Text style={[typography.caption,{color:i.missing&&p.have<Math.ceil(p.perOutput*i.missing)?C.warning:C.muted}]}>{i.missing?p.have+' / '+Math.ceil(p.perOutput*i.missing):fmtPer(p.perOutput)+' each'}</Text>
+    </View>)}
+     <Pressable accessibilityRole="button" accessibilityLabel={'Where to get '+i.name} onPress={()=>openMaterial(i.itemId)} style={({pressed})=>[s.linkRow,pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.accent}]}>Where to get it ›</Text></Pressable>
+    </View>:null}
+   </View>;})}
+  </View>;
+}
+
+const STAT_KEYS=['attack','defense','hp'] as const;
+const STAT_META={attack:{label:'Attack',short:'Atk',glyph:'⚔'},defense:{label:'Defense',short:'Def',glyph:'⛨'},hp:{label:'Health',short:'HP',glyph:'♥'}} as const;
+const statColor=(k:typeof STAT_KEYS[number],C:ThemeColors)=>k==='attack'?C.warning:k==='defense'?C.info:C.good;
+function StatChips({stats,s,C}:{stats:EquipmentV2BaseStats;s:S;C:ThemeColors}){
+ return <View style={s.miniChips}>{STAT_KEYS.filter(k=>stats[k]>=.5).map(k=><Text key={k} accessibilityLabel={Math.round(stats[k])+' '+STAT_META[k].label} style={[s.statChip,{color:statColor(k,C),backgroundColor:C.stage}]}>{STAT_META[k].glyph} {Math.round(stats[k])} {STAT_META[k].short}</Text>)}</View>;
+}
+function Stat({label,value,tone,s,C}:{label:string;value:string;tone:string;s:S;C:ThemeColors}){
+ return <View style={[s.stat,{backgroundColor:C.stage}]}><Text style={[typography.bodyStrong,{color:tone,fontVariant:['tabular-nums']}]}>{value}</Text><Text style={[s.tiny,{color:C.muted}]}>{label}</Text></View>;
+}
+function Art({id,slot,size,C}:{id:string;slot:GearSlot;size:number;C:ThemeColors}):ReactNode{
+ const src=Object.prototype.hasOwnProperty.call(equipmentV2RuntimeArtworkById,id)?equipmentV2RuntimeArtworkById[id]:undefined;
+ return src?<Image source={src} resizeMode="contain" fadeDuration={0} style={{width:size,height:size}}/>:<Text style={{color:C.disabled,fontSize:size>=60?14:10,fontWeight:'800',letterSpacing:.5}}>{size>=60?WORKSHOP_SLOT_LABELS_V2[slot]:SLOT_SHORT[slot]}</Text>;
+}
+const SLOT_SHORT:Record<GearSlot,string>={helmet:'HLM',chest:'CHT',gloves:'GLV',legs:'LEG',boots:'BTS',weapon:'WPN',offhand:'OFF',cape:'CPE',amulet:'AMU',ring:'RNG'};
+/** Real art where the client has it; otherwise a small typed glyph so materials stay distinguishable. */
+const MAT_GLYPHS:readonly [RegExp,string,keyof ThemeColors][]=[[/fasten|rivet|clasp|buckle|strap|binding/i,'◎','warning'],[/lining|padd|quilt/i,'▦','special'],[/ingot|\bbar\b/i,'▰','text'],[/plate|scale|mail/i,'▣','info'],[/plank|log|wood|pine|bark|timber/i,'≡','accent'],[/weave|cloth|linen|silk|flax|thread|wool|fabric/i,'▤','info'],[/hide|leather|pelt|fur/i,'◗','accentSoft'],[/gem|glass|crystal|shard|amber|jewel|quartz/i,'◆','special'],[/ore|iron|stone|rock/i,'▲','muted'],[/resin|sap|oil|venom|essence|ink|dye|wax|polish/i,'●','warning'],[/fiber|reed|bloom|mint|herb|moss|leaf|petal/i,'✿','good'],[/fin|carp|fish|eel/i,'≈','info']];
+function MaterialIcon({itemId,name,size,box,C}:{itemId:string;name:string;size:number;box:number;C:ThemeColors}){
+ const real=Object.prototype.hasOwnProperty.call(eq2MaterialReviewArtworkById,itemId)||hasResourceArtwork(itemId)||hasGemArtworkV1(itemId)||hasRawGemArtworkV1(itemId);
+ const g=MAT_GLYPHS.find(([re])=>re.test(name));
+ return <View accessible={false} style={{width:box,height:box,borderRadius:7,borderWidth:1,borderColor:C.line,backgroundColor:C.stage,alignItems:'center',justifyContent:'center'}}>
+  {real?<ReviewMaterialArtworkV2 itemId={itemId} size={size}/>:<Text style={{fontSize:Math.round(size*.7),lineHeight:size,color:g?C[g[2]] as string:C.muted}}>{g?g[1]:'■'}</Text>}
+ </View>;
+}
+const profColor=(p:string,C:ThemeColors)=>p==='smithing'?C.warning:C.info;
+const cap=(t:string)=>t[0].toUpperCase()+t.slice(1);
+const fmtPer=(n:number)=>String(Math.round(n*100)/100);
+
+function makeStyles(C:ThemeColors){return StyleSheet.create({
+ root:{flex:1,minHeight:0,backgroundColor:C.bg},
+ head:{paddingHorizontal:spacing.md,paddingTop:spacing.sm},
+ content:{padding:spacing.md,gap:spacing.sm,paddingBottom:spacing.xl*2},
+ banner:{gap:spacing.xs,padding:spacing.md,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panelRaised},
+ rail:{gap:spacing.xs,paddingTop:spacing.sm},
+ tierChip:{minWidth:72,minHeight:touchTargetMin+4,borderWidth:1,borderRadius:radii.md,alignItems:'center',justifyContent:'center',paddingHorizontal:spacing.sm},
+ chips:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},
+ card:{padding:spacing.md,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
+ row:{flexDirection:'row',alignItems:'center',gap:spacing.sm},
+ rowTight:{flexDirection:'row',alignItems:'center',gap:spacing.xs},
+ rowBetween:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:spacing.sm},
+ gap:{gap:spacing.sm},gapSm:{gap:spacing.xs},gapXs:{gap:spacing.xs},
+ flex:{flex:1,minWidth:0},shrink:{flexShrink:1},right:{alignItems:'flex-end'},
+ pressed:{opacity:.75},
+ thumbs:{flexDirection:'row',gap:3},
+ thumb:{width:34,height:34,borderRadius:radii.md,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.stage,alignItems:'center',justifyContent:'center',overflow:'hidden'},
+ artBox:{width:52,height:52,borderRadius:radii.md,borderWidth:1,backgroundColor:C.stage,alignItems:'center',justifyContent:'center',overflow:'hidden'},
+ artLarge:{width:92,height:92,borderRadius:radii.lg,borderColor:C.lineStrong},
+ miniChips:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs,alignItems:'center',marginTop:2},
+ miniChip:{fontSize:11,lineHeight:15,fontWeight:'700',paddingHorizontal:6,paddingVertical:2,borderRadius:radii.sm,overflow:'hidden'},
+ statChip:{fontSize:12,lineHeight:16,fontWeight:'700',paddingHorizontal:7,paddingVertical:3,borderRadius:radii.sm,overflow:'hidden'},
+ badge:{fontSize:10,lineHeight:14,fontWeight:'800',letterSpacing:.4,paddingHorizontal:6,paddingVertical:3,borderRadius:radii.sm,overflow:'hidden'},
+ tiny:{fontSize:11,lineHeight:15},
+ note:{paddingHorizontal:spacing.xs},
+ notice:{...typography.caption,padding:spacing.sm,borderRadius:radii.md,overflow:'hidden'},
+ bonusRow:{flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingHorizontal:spacing.sm,paddingVertical:6,borderRadius:radii.md},
+ sectionLabel:{fontSize:12,fontWeight:'800',letterSpacing:.8,marginTop:spacing.xs,paddingHorizontal:spacing.xs},
+ empty:{padding:spacing.lg,borderWidth:1,borderStyle:'dashed',borderRadius:radii.lg,textAlign:'center'},
+ bar:{height:6,borderRadius:3,overflow:'hidden'},
+ strip:{flexDirection:'row',gap:spacing.xs},
+ stat:{flex:1,alignItems:'center',paddingVertical:spacing.sm,borderRadius:radii.md},
+ inputWrap:{borderTopWidth:1,paddingTop:spacing.xs},
+ inputRow:{flexDirection:'row',alignItems:'center',gap:spacing.sm,minHeight:touchTargetMin},
+ linkRow:{minHeight:touchTargetMin,justifyContent:'center'},
+ craftButton:{minHeight:touchTargetMin,borderRadius:radii.md,alignItems:'center',justifyContent:'center',paddingHorizontal:spacing.md},
+ claimChip:{minHeight:36,minWidth:touchTargetMin,borderWidth:1,borderRadius:radii.md,alignItems:'center',justifyContent:'center',paddingHorizontal:spacing.sm},
+ parts:{marginLeft:38,marginTop:spacing.xs,padding:spacing.sm,borderRadius:radii.md,gap:spacing.xs},
+});}

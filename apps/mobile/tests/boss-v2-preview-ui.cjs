@@ -122,7 +122,7 @@ console.log('PASS: private bounded cue renderer, static accessibility fallback a
 const creation=read('src/screens/ClassSelectScreen.tsx');
 assert.match(creation,/CINEMATIC_CLASS_REVIEW=__DEV__&&/);
 assert.match(creation,/cinematic&&candidate/);
-assert.match(creation,/classV2SkillIcon\(selected\.id,ability\.name\)/);
+assert.match(creation,/<SkillIconV2 classId=\{selected\.id\} name=\{ability\.name\}/);
 assert.equal((creation.match(/<SkillEffectPreviewV2 /g)||[]).length,0);
 assert.match(cueLayer,/partyVisualStageHeightV2\(allyCount,enemyCount\)/);
 assert.match(cueLayer,/height:stageHeight/);

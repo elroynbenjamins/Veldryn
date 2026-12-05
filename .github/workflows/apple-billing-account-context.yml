@@ -8,6 +8,8 @@ on:
       - 'backend/apple-signed-data/verified-session.test.mjs'
       - 'backend/apple-signed-data/billing-handler.mjs'
       - 'docs/operations/apple-server-context-candidate.sql'
+      - 'docs/operations/apple-server-context-grants-candidate.sql'
+      - 'docs/operations/apple-erasure-serialization-gate-candidate.sql'
       - 'backend/tests/fixtures/apple-billing-account-context.test.sql'
       - '.github/workflows/apple-billing-account-context.yml'
 permissions:

@@ -10,13 +10,18 @@ const appAccountToken='00000000-0000-4000-8000-000000000003';
 const now=1800000000000;
 const identity={accountId,sessionId,expiresAtMs:now+3600000,signatureVerified:true,recoveryVerified:true,isAnonymous:false};
 const row={app_account_token:appAccountToken,vip:true,vip_plus:false,supporter:true};
-const config={enabled:true,supabaseUrl:stage,supporterConfirmed:true,
+const config={enabled:true,supabaseUrl:stage,supporterConfirmed:true,contextIdentityVerified:true,
  providerVerified:true,ledgerVerified:true,notificationWorkerReady:true,
  checkoutReleased:true,restoreReleased:true,subscriptionSettlementVerified:true};
 function fixture(){
  const state={row:{...row},identity:{...identity},config:{...config},calls:[],throws:false};
- const db={query:async(sql,args)=>{state.calls.push({sql,args});if(state.throws)throw Error('private');
-  return {rows:[state.row]}}};
+ const db={connect:async()=>({query:async(sql,args)=>{
+  if(sql.includes('current_user::text'))return {rows:state.dbIdentity??[{role_name:'veldryn_apple_context_candidate',login_name:'veldryn_apple_context_login'}]};
+  if(sql==='COMMIT')return {command:state.commit??'COMMIT'};
+  if(!sql.includes('private.apple_current_context_candidate'))return {command:sql};
+  state.calls.push({sql,args});if(state.throws)throw Error('private');
+  return {rows:[state.row]};
+ },release(){}})};
  const port=(c=state.config)=>createAppleBillingAccountPort({
   config:c,db,verifySession:async credential=>{assert.equal(credential,'verified.jwt.token');return state.identity},
   now:()=>now});
@@ -94,4 +99,18 @@ test('existing billing handler context uses the verified account-bound port with
  f.state.identity={...identity,sessionId:'00000000-0000-4000-8000-000000000099'};
  const switched=await handleAppleBilling(req({action:'context'}),deps);
  assert.equal(switched.status,200,'new session is validated separately and must not reuse stale token');
+});
+
+test('wrong context role and ambiguous commit fail closed',async()=>{
+ const f=fixture();
+ for(const dbIdentity of [[],[{role_name:'postgres',login_name:'postgres'}],
+  [{role_name:'veldryn_apple_context_candidate',login_name:'postgres'}],
+  [{role_name:'veldryn_apple_interactive_permanent_candidate',login_name:'veldryn_apple_interactive_permanent_login'}]]){
+  f.state.dbIdentity=dbIdentity;
+  assert.equal(await f.port().sessions.resolve('verified.jwt.token'),null);
+ }
+ assert.equal(f.state.calls.length,0);
+ f.state.dbIdentity=undefined;f.state.commit='ROLLBACK';
+ assert.equal(await f.port().sessions.resolve('verified.jwt.token'),null);
+ assert.throws(()=>f.port({...config,contextIdentityVerified:false}),/APPLE_CONTEXT_DISABLED/);
 });

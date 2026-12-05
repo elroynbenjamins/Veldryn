@@ -52,7 +52,7 @@ export function useSocialNotificationCounts(pollEnabled=true){
     request.refreshAgain=false;
     try{
       const loadGuildCounts=async()=>{
-        const mine=await myGuild().catch(()=>undefined);
+        const mine=await myGuild(!forceGuildRead).catch(()=>undefined);
         // Do not start dependent reads after the owning account has changed.
         if(inFlight.current!==request||activeAccount.current!==accountId||(mine&&mine.account_id!==accountId))return null;
         // Start both guild reads as soon as membership is known, rather than

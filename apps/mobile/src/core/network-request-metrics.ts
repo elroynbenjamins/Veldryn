@@ -3,7 +3,7 @@
  * never URLs, query parameters, identities, payloads, or auth tokens.
  * Websocket frames, native purchases and non-Supabase traffic aren't counted.
  */
-export interface NetworkRequestSummary{route:string;operation:string;count:number;failures:number;totalMs:number;maxMs:number;}
+export interface NetworkRequestSummary{route:string;operation:string;count:number;failures:number;totalMs:number;maxMs:number;reportedResponseBytes:number;responsesWithLength:number;}
 const buckets=new Map<string,NetworkRequestSummary>();
 let activeRoute='Startup';
 let enabled=false;
@@ -26,7 +26,7 @@ export function networkRequestCategory(url:string):string{
  if(url.includes('/storage/v1/'))return 'storage';
  return 'other';
 }
-export function recordNetworkRequest(operation:string,elapsedMs:number,successful:boolean,route=activeRoute){
+export function recordNetworkRequest(operation:string,elapsedMs:number,successful:boolean,route=activeRoute,contentLength?:string|null){
  if(!enabled)return;
  const safeRoute=SAFE_ROUTES.has(route)?route:'Other';
  const safeOperation=/^(rpc:|function:)[a-zA-Z0-9_-]+$/.test(operation)||['auth','rest:table','storage','other'].includes(operation)?operation:'other';
@@ -34,16 +34,19 @@ export function recordNetworkRequest(operation:string,elapsedMs:number,successfu
  let row=buckets.get(key);
  if(!row){
   if(buckets.size>=LIMIT)buckets.delete(buckets.keys().next().value!);
-  row={route:safeRoute,operation:safeOperation,count:0,failures:0,totalMs:0,maxMs:0};
+  row={route:safeRoute,operation:safeOperation,count:0,failures:0,totalMs:0,maxMs:0,reportedResponseBytes:0,responsesWithLength:0};
   buckets.set(key,row);
  }
  const elapsed=Math.max(0,Math.min(600_000,Math.round(Number(elapsedMs)||0)));
  row.count++;row.totalMs+=elapsed;row.maxMs=Math.max(row.maxMs,elapsed);
  if(!successful)row.failures++;
+ // A missing header is unknown, not zero. Never clone or read a response body for diagnostics.
+ if(typeof contentLength==='string'&&/^\d+$/.test(contentLength)){const bytes=Number(contentLength);if(Number.isSafeInteger(bytes)){row.reportedResponseBytes+=bytes;row.responsesWithLength++;}}
 }
 export function networkRequestSnapshot(){
  const rows=[...buckets.values()].map(row=>({...row}));
  const count=rows.reduce((sum,row)=>sum+row.count,0),failures=rows.reduce((sum,row)=>sum+row.failures,0);
- return {count,failures,rows:rows.sort((a,b)=>b.count-a.count||a.route.localeCompare(b.route))};
+ const reportedResponseBytes=rows.reduce((sum,row)=>sum+row.reportedResponseBytes,0),responsesWithLength=rows.reduce((sum,row)=>sum+row.responsesWithLength,0);
+ return {count,failures,reportedResponseBytes,responsesWithLength,rows:rows.sort((a,b)=>b.count-a.count||a.route.localeCompare(b.route))};
 }
 export function resetNetworkRequestMetrics(){buckets.clear();}

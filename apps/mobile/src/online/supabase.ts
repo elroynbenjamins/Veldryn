@@ -35,7 +35,7 @@ const monitoredSupabaseFetch:typeof fetch=(input,init)=>{
  const source=typeof input==='string'?input:typeof input==='object'&&input&&'url'in input?String(input.url):String(input);
  const category=networkRequestCategory(source),started=Date.now(),originRoute=currentNetworkMetricsRoute();
  return fetch(input,init).then(response=>{
-  recordNetworkRequest(category,Date.now()-started,response.ok,originRoute);
+  recordNetworkRequest(category,Date.now()-started,response.ok,originRoute,response.headers.get('content-length'));
   return response;
  },error=>{
   recordNetworkRequest(category,Date.now()-started,false,originRoute);

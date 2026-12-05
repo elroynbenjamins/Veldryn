@@ -42548,6 +42548,674 @@ var TOOL_RECIPES = GATHERING_TOOLS.map((entry2) => ({
 var gatheringToolDef = (id) => id ? GATHERING_TOOLS.find((entry2) => entry2.id === id) : void 0;
 var gatheringToolsFor = (skillId) => GATHERING_TOOLS.filter((entry2) => entry2.skillId === skillId);
 
+// ../apps/mobile/src/content/equipment-v2-launch-preview.generated.ts
+var LAUNCH_PIECES_V2 = [
+  ["EQ2_EXP_T1_DAMAGE_AMULET", "Fieldborn Keeneye Charm", 1, "amulet", "damage", null, null, null, "t1_t4_craft_review", 2, ["EQ2_EXP_T1_DAMAGE_AMULET_FOUNDATION", "smithing", 1, 200, 107, 78, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_EXP_T1_DAMAGE_HELMET", "Fieldborn Scout Cowl", 1, "helmet", "damage", null, null, null, "t1_t4_craft_review", 2, ["EQ2_EXP_T1_DAMAGE_HELMET_FOUNDATION", "tailoring", 1, 300, 140, 102, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_EXP_T1_DAMAGE_LEGS", "Fieldborn Prowler Legwraps", 1, "legs", "damage", null, null, null, "t1_t4_craft_review", 2, ["EQ2_EXP_T1_DAMAGE_LEGS_FOUNDATION", "tailoring", 1, 300, 165, 120, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_STARTER_SOFT_LEATHER", 3]]]],
+  ["EQ2_EXP_T1_DAMAGE_RING", "Fieldborn Quickstrike Ring", 1, "ring", "damage", null, null, null, "t1_t4_craft_review", 2, ["EQ2_EXP_T1_DAMAGE_RING_FOUNDATION", "smithing", 1, 200, 91, 66, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_EXP_T1_SUPPORT_BOOTS", "Fieldborn Softstep Boots", 1, "boots", "support", null, null, null, "t1_t4_craft_review", 2, ["EQ2_EXP_T1_SUPPORT_BOOTS_FOUNDATION", "tailoring", 1, 300, 124, 90, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_EXP_T1_SUPPORT_CHEST", "Fieldborn Herbalist Vest", 1, "chest", "support", null, null, null, "t1_t4_craft_review", 2, ["EQ2_EXP_T1_SUPPORT_CHEST_FOUNDATION", "tailoring", 1, 400, 198, 144, null, [["EQ2_GREENWOOD_PLANK", 2], ["EQ2_MOSS_CLOTH", 3], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_EXP_T1_SUPPORT_LEGS", "Fieldborn Caretaker Trousers", 1, "legs", "support", null, null, null, "t1_t4_craft_review", 2, ["EQ2_EXP_T1_SUPPORT_LEGS_FOUNDATION", "tailoring", 1, 300, 165, 120, null, [["EQ2_GREENWOOD_PLANK", 2], ["EQ2_MOSS_CLOTH", 3], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_EXP_T1_SUPPORT_RING", "Fieldborn Shelter Signet", 1, "ring", "support", null, null, null, "t1_t4_craft_review", 2, ["EQ2_EXP_T1_SUPPORT_RING_FOUNDATION", "smithing", 1, 200, 91, 66, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_EXP_T1_TANK_AMULET", "Fieldborn Anchor Pendant", 1, "amulet", "tank", null, null, null, "t1_t4_craft_review", 2, ["EQ2_EXP_T1_TANK_AMULET_FOUNDATION", "smithing", 1, 200, 107, 78, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_EXP_T1_TANK_BOOTS", "Fieldborn Ironmarch Boots", 1, "boots", "tank", null, null, null, "t1_t4_craft_review", 2, ["EQ2_EXP_T1_TANK_BOOTS_FOUNDATION", "smithing", 1, 300, 124, 90, null, [["COPPER_INGOT", 2], ["EQ2_GREENWOOD_PLANK", 1], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_EXP_T1_TANK_CAPE", "Fieldborn Weatherworn Mantle", 1, "cape", "tank", null, null, null, "t1_t4_craft_review", 2, ["EQ2_EXP_T1_TANK_CAPE_FOUNDATION", "smithing", 1, 300, 140, 102, null, [["COPPER_INGOT", 2], ["EQ2_GREENWOOD_PLANK", 1], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_EXP_T1_TANK_GLOVES", "Fieldborn Watcher's Grips", 1, "gloves", "tank", null, null, null, "t1_t4_craft_review", 2, ["EQ2_EXP_T1_TANK_GLOVES_FOUNDATION", "smithing", 1, 200, 116, 84, null, [["COPPER_INGOT", 2], ["EQ2_GREENWOOD_PLANK", 1], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_FIELDBORN_ACOLYTE_AMULET", "Fieldborn Acolyte Amulet", 1, "amulet", "support", null, "EQ2_SET_FIELDBORN_ACOLYTE", "Fieldborn Acolyte", "t1_t4_craft_review", 2, ["EQ2_FIELDBORN_ACOLYTE_AMULET_FOUNDATION", "tailoring", 1, 200, 113, 78, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_FIELDBORN_ACOLYTE_CAPE", "Fieldborn Acolyte Cape", 1, "cape", "support", null, "EQ2_SET_FIELDBORN_ACOLYTE", "Fieldborn Acolyte", "t1_t4_craft_review", 2, ["EQ2_FIELDBORN_ACOLYTE_CAPE_FOUNDATION", "tailoring", 1, 300, 147, 102, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_FIELDBORN_GUARD_CHEST", "Fieldborn Guard Chest", 1, "chest", "tank", null, "EQ2_SET_FIELDBORN_GUARD", "Fieldborn Guard", "t1_t4_craft_review", 2, ["EQ2_FIELDBORN_GUARD_CHEST_FOUNDATION", "smithing", 1, 400, 208, 144, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_FIELDBORN_GUARD_HELMET", "Fieldborn Guard Helmet", 1, "helmet", "tank", null, "EQ2_SET_FIELDBORN_GUARD", "Fieldborn Guard", "t1_t4_craft_review", 2, ["EQ2_FIELDBORN_GUARD_HELMET_FOUNDATION", "smithing", 1, 300, 147, 102, null, [["COPPER_INGOT", 2], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_FIELDBORN_TRAIL_BOOTS", "Fieldborn Trail Boots", 1, "boots", "damage", null, "EQ2_SET_FIELDBORN_TRAIL", "Fieldborn Trail", "t1_t4_craft_review", 2, ["EQ2_FIELDBORN_TRAIL_BOOTS_FOUNDATION", "tailoring", 1, 300, 130, 90, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_FIELDBORN_TRAIL_GLOVES", "Fieldborn Trail Gloves", 1, "gloves", "damage", null, "EQ2_SET_FIELDBORN_TRAIL", "Fieldborn Trail", "t1_t4_craft_review", 2, ["EQ2_FIELDBORN_TRAIL_GLOVES_FOUNDATION", "tailoring", 1, 200, 121, 84, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_BLACKSCRIPT_BOOTS", "Fieldborn Blackscript Boots", 1, "boots", "damage", null, "eq2_t1_blackscript", "Fieldborn Blackscript", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BLACKSCRIPT_BOOTS_FOUNDATION_REVIEW", "tailoring", 1, 300, 141, 100, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_BLACKSCRIPT_CAPE", "Fieldborn Blackscript Mantle", 1, "cape", "damage", null, "eq2_t1_blackscript", "Fieldborn Blackscript", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BLACKSCRIPT_CAPE_FOUNDATION_REVIEW", "tailoring", 1, 300, 152, 113, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_BLACKSCRIPT_CHEST", "Fieldborn Blackscript Chestpiece", 1, "chest", "damage", null, "eq2_t1_blackscript", "Fieldborn Blackscript", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BLACKSCRIPT_CHEST_FOUNDATION_REVIEW", "tailoring", 1, 400, 214, 159, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_STARTER_SOFT_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T1_BLACKSCRIPT_LEGS", "Fieldborn Blackscript Legguards", 1, "legs", "damage", null, "eq2_t1_blackscript", "Fieldborn Blackscript", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BLACKSCRIPT_LEGS_FOUNDATION_REVIEW", "tailoring", 1, 300, 179, 132, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_STARTER_SOFT_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T1_BLOODSTEEL_AMULET", "Fieldborn Bloodsteel Pendant", 1, "amulet", "tank", null, "eq2_t1_bloodsteel", "Fieldborn Bloodsteel", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BLOODSTEEL_AMULET_FOUNDATION_REVIEW", "smithing", 1, 200, 116, 86, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_BLOODSTEEL_BOOTS", "Fieldborn Bloodsteel Boots", 1, "boots", "tank", null, "eq2_t1_bloodsteel", "Fieldborn Bloodsteel", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BLOODSTEEL_BOOTS_FOUNDATION_REVIEW", "smithing", 1, 300, 134, 100, null, [["COPPER_INGOT", 2], ["EQ2_GREENWOOD_PLANK", 1], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_LAUNCH_T1_BLOODSTEEL_GLOVES", "Fieldborn Bloodsteel Gloves", 1, "gloves", "tank", null, "eq2_t1_bloodsteel", "Fieldborn Bloodsteel", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BLOODSTEEL_GLOVES_FOUNDATION_REVIEW", "smithing", 1, 200, 126, 93, null, [["COPPER_INGOT", 2], ["EQ2_GREENWOOD_PLANK", 1], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_LAUNCH_T1_BLOODSTEEL_RING", "Fieldborn Bloodsteel Ring", 1, "ring", "tank", null, "eq2_t1_bloodsteel", "Fieldborn Bloodsteel", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BLOODSTEEL_RING_FOUNDATION_REVIEW", "smithing", 1, 200, 99, 73, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_BREAKERFORGE_AMULET", "Fieldborn Breakerforge Pendant", 1, "amulet", "damage", null, "eq2_t1_breakerforge", "Fieldborn Breakerforge", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BREAKERFORGE_AMULET_FOUNDATION_REVIEW", "smithing", 1, 200, 116, 86, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_BREAKERFORGE_BOOTS", "Fieldborn Breakerforge Boots", 1, "boots", "damage", null, "eq2_t1_breakerforge", "Fieldborn Breakerforge", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BREAKERFORGE_BOOTS_FOUNDATION_REVIEW", "smithing", 1, 300, 141, 100, null, [["COPPER_INGOT", 2], ["EQ2_GREENWOOD_PLANK", 1], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_LAUNCH_T1_BREAKERFORGE_CHEST", "Fieldborn Breakerforge Chestpiece", 1, "chest", "damage", null, "eq2_t1_breakerforge", "Fieldborn Breakerforge", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BREAKERFORGE_CHEST_FOUNDATION_REVIEW", "smithing", 1, 400, 214, 159, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_BREAKERFORGE_HELMET", "Fieldborn Breakerforge Helm", 1, "helmet", "damage", null, "eq2_t1_breakerforge", "Fieldborn Breakerforge", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BREAKERFORGE_HELMET_FOUNDATION_REVIEW", "tailoring", 1, 300, 152, 113, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_BREAKERFORGE_LEGS", "Fieldborn Breakerforge Legguards", 1, "legs", "damage", null, "eq2_t1_breakerforge", "Fieldborn Breakerforge", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BREAKERFORGE_LEGS_FOUNDATION_REVIEW", "smithing", 1, 300, 179, 132, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_BREAKERFORGE_RING", "Fieldborn Breakerforge Ring", 1, "ring", "damage", null, "eq2_t1_breakerforge", "Fieldborn Breakerforge", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BREAKERFORGE_RING_FOUNDATION_REVIEW", "smithing", 1, 200, 99, 73, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_BRIGHTWEAVE_AMULET", "Fieldborn Brightweave Pendant", 1, "amulet", "support", null, "eq2_t1_brightweave", "Fieldborn Brightweave", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BRIGHTWEAVE_AMULET_FOUNDATION_REVIEW", "smithing", 1, 200, 123, 86, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_BRIGHTWEAVE_CAPE", "Fieldborn Brightweave Mantle", 1, "cape", "support", null, "eq2_t1_brightweave", "Fieldborn Brightweave", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BRIGHTWEAVE_CAPE_FOUNDATION_REVIEW", "tailoring", 1, 300, 159, 113, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_BRIGHTWEAVE_CHEST", "Fieldborn Brightweave Chestpiece", 1, "chest", "support", null, "eq2_t1_brightweave", "Fieldborn Brightweave", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BRIGHTWEAVE_CHEST_FOUNDATION_REVIEW", "tailoring", 1, 400, 214, 159, null, [["EQ2_GREENWOOD_PLANK", 2], ["EQ2_MOSS_CLOTH", 3], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_BRIGHTWEAVE_GLOVES", "Fieldborn Brightweave Gloves", 1, "gloves", "support", null, "eq2_t1_brightweave", "Fieldborn Brightweave", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_BRIGHTWEAVE_GLOVES_FOUNDATION_REVIEW", "tailoring", 1, 200, 126, 93, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_CITADEL_BOOTS", "Fieldborn Citadel Boots", 1, "boots", "tank", null, "eq2_t1_citadel", "Fieldborn Citadel", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_CITADEL_BOOTS_FOUNDATION_REVIEW", "smithing", 1, 300, 134, 100, null, [["COPPER_INGOT", 2], ["EQ2_GREENWOOD_PLANK", 1], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_LAUNCH_T1_CITADEL_CAPE", "Fieldborn Citadel Mantle", 1, "cape", "tank", null, "eq2_t1_citadel", "Fieldborn Citadel", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_CITADEL_CAPE_FOUNDATION_REVIEW", "smithing", 1, 300, 152, 113, null, [["COPPER_INGOT", 2], ["EQ2_GREENWOOD_PLANK", 1], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_LAUNCH_T1_CITADEL_CHEST", "Fieldborn Citadel Chestpiece", 1, "chest", "tank", null, "eq2_t1_citadel", "Fieldborn Citadel", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_CITADEL_CHEST_FOUNDATION_REVIEW", "smithing", 1, 400, 225, 159, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_CITADEL_HELMET", "Fieldborn Citadel Helm", 1, "helmet", "tank", null, "eq2_t1_citadel", "Fieldborn Citadel", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_CITADEL_HELMET_FOUNDATION_REVIEW", "smithing", 1, 300, 159, 113, null, [["COPPER_INGOT", 2], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_CITADEL_LEGS", "Fieldborn Citadel Legguards", 1, "legs", "tank", null, "eq2_t1_citadel", "Fieldborn Citadel", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_CITADEL_LEGS_FOUNDATION_REVIEW", "smithing", 1, 300, 179, 132, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_CITADEL_RING", "Fieldborn Citadel Ring", 1, "ring", "tank", null, "eq2_t1_citadel", "Fieldborn Citadel", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_CITADEL_RING_FOUNDATION_REVIEW", "smithing", 1, 200, 99, 73, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_ECHOHIDE_BOOTS", "Fieldborn Echohide Boots", 1, "boots", "support", null, "eq2_t1_echohide", "Fieldborn Echohide", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_ECHOHIDE_BOOTS_FOUNDATION_REVIEW", "tailoring", 1, 300, 134, 100, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_ECHOHIDE_HELMET", "Fieldborn Echohide Helm", 1, "helmet", "support", null, "eq2_t1_echohide", "Fieldborn Echohide", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_ECHOHIDE_HELMET_FOUNDATION_REVIEW", "tailoring", 1, 300, 152, 113, null, [["EQ2_GREENWOOD_PLANK", 2], ["EQ2_MOSS_CLOTH", 2], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_ECHOHIDE_LEGS", "Fieldborn Echohide Legguards", 1, "legs", "support", null, "eq2_t1_echohide", "Fieldborn Echohide", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_ECHOHIDE_LEGS_FOUNDATION_REVIEW", "tailoring", 1, 300, 179, 132, null, [["EQ2_GREENWOOD_PLANK", 2], ["EQ2_MOSS_CLOTH", 3], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_ECHOHIDE_RING", "Fieldborn Echohide Ring", 1, "ring", "support", null, "eq2_t1_echohide", "Fieldborn Echohide", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_ECHOHIDE_RING_FOUNDATION_REVIEW", "smithing", 1, 200, 99, 73, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_HORIZON_AMULET", "Fieldborn Horizon Pendant", 1, "amulet", "damage", null, "eq2_t1_horizon", "Fieldborn Horizon", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_HORIZON_AMULET_FOUNDATION_REVIEW", "smithing", 1, 200, 116, 86, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_HORIZON_GLOVES", "Fieldborn Horizon Gloves", 1, "gloves", "damage", null, "eq2_t1_horizon", "Fieldborn Horizon", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_HORIZON_GLOVES_FOUNDATION_REVIEW", "tailoring", 1, 200, 131, 93, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_HORIZON_HELMET", "Fieldborn Horizon Helm", 1, "helmet", "damage", null, "eq2_t1_horizon", "Fieldborn Horizon", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_HORIZON_HELMET_FOUNDATION_REVIEW", "tailoring", 1, 300, 152, 113, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_HORIZON_RING", "Fieldborn Horizon Ring", 1, "ring", "damage", null, "eq2_t1_horizon", "Fieldborn Horizon", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_HORIZON_RING_FOUNDATION_REVIEW", "smithing", 1, 200, 99, 73, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_OATHPLATE_CAPE", "Fieldborn Oathplate Mantle", 1, "cape", "tank", null, "eq2_t1_oathplate", "Fieldborn Oathplate", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_OATHPLATE_CAPE_FOUNDATION_REVIEW", "smithing", 1, 300, 152, 113, null, [["COPPER_INGOT", 2], ["EQ2_GREENWOOD_PLANK", 1], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_LAUNCH_T1_OATHPLATE_CHEST", "Fieldborn Oathplate Chestpiece", 1, "chest", "tank", null, "eq2_t1_oathplate", "Fieldborn Oathplate", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_OATHPLATE_CHEST_FOUNDATION_REVIEW", "smithing", 1, 400, 225, 159, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_OATHPLATE_HELMET", "Fieldborn Oathplate Helm", 1, "helmet", "tank", null, "eq2_t1_oathplate", "Fieldborn Oathplate", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_OATHPLATE_HELMET_FOUNDATION_REVIEW", "smithing", 1, 300, 159, 113, null, [["COPPER_INGOT", 2], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_OATHPLATE_LEGS", "Fieldborn Oathplate Legguards", 1, "legs", "tank", null, "eq2_t1_oathplate", "Fieldborn Oathplate", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_OATHPLATE_LEGS_FOUNDATION_REVIEW", "smithing", 1, 300, 179, 132, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_QUICKSTEP_BOOTS", "Fieldborn Quickstep Boots", 1, "boots", "damage", null, "eq2_t1_quickstep", "Fieldborn Quickstep", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_QUICKSTEP_BOOTS_FOUNDATION_REVIEW", "tailoring", 1, 300, 141, 100, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_QUICKSTEP_CAPE", "Fieldborn Quickstep Mantle", 1, "cape", "damage", null, "eq2_t1_quickstep", "Fieldborn Quickstep", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_QUICKSTEP_CAPE_FOUNDATION_REVIEW", "tailoring", 1, 300, 152, 113, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_QUICKSTEP_GLOVES", "Fieldborn Quickstep Gloves", 1, "gloves", "damage", null, "eq2_t1_quickstep", "Fieldborn Quickstep", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_QUICKSTEP_GLOVES_FOUNDATION_REVIEW", "tailoring", 1, 200, 131, 93, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_ROOTSHIELD_BOOTS", "Fieldborn Rootshield Boots", 1, "boots", "support", null, "eq2_t1_rootshield", "Fieldborn Rootshield", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_ROOTSHIELD_BOOTS_FOUNDATION_REVIEW", "tailoring", 1, 300, 134, 100, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_ROOTSHIELD_CAPE", "Fieldborn Rootshield Mantle", 1, "cape", "support", null, "eq2_t1_rootshield", "Fieldborn Rootshield", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_ROOTSHIELD_CAPE_FOUNDATION_REVIEW", "tailoring", 1, 300, 159, 113, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_ROOTSHIELD_CHEST", "Fieldborn Rootshield Chestpiece", 1, "chest", "support", null, "eq2_t1_rootshield", "Fieldborn Rootshield", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_ROOTSHIELD_CHEST_FOUNDATION_REVIEW", "tailoring", 1, 400, 214, 159, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_STARTER_SOFT_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T1_ROOTSHIELD_HELMET", "Fieldborn Rootshield Helm", 1, "helmet", "support", null, "eq2_t1_rootshield", "Fieldborn Rootshield", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_ROOTSHIELD_HELMET_FOUNDATION_REVIEW", "tailoring", 1, 300, 152, 113, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_ROOTSHIELD_LEGS", "Fieldborn Rootshield Legguards", 1, "legs", "support", null, "eq2_t1_rootshield", "Fieldborn Rootshield", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_ROOTSHIELD_LEGS_FOUNDATION_REVIEW", "tailoring", 1, 300, 179, 132, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_STARTER_SOFT_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T1_ROOTSHIELD_RING", "Fieldborn Rootshield Ring", 1, "ring", "support", null, "eq2_t1_rootshield", "Fieldborn Rootshield", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_ROOTSHIELD_RING_FOUNDATION_REVIEW", "smithing", 1, 200, 99, 73, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_STORMTHREAD_BOOTS", "Fieldborn Stormthread Boots", 1, "boots", "support", null, "eq2_t1_stormthread", "Fieldborn Stormthread", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_STORMTHREAD_BOOTS_FOUNDATION_REVIEW", "tailoring", 1, 300, 134, 100, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_STORMTHREAD_GLOVES", "Fieldborn Stormthread Gloves", 1, "gloves", "support", null, "eq2_t1_stormthread", "Fieldborn Stormthread", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_STORMTHREAD_GLOVES_FOUNDATION_REVIEW", "tailoring", 1, 200, 126, 93, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_STORMTHREAD_HELMET", "Fieldborn Stormthread Helm", 1, "helmet", "support", null, "eq2_t1_stormthread", "Fieldborn Stormthread", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_STORMTHREAD_HELMET_FOUNDATION_REVIEW", "tailoring", 1, 300, 152, 113, null, [["EQ2_GREENWOOD_PLANK", 2], ["EQ2_MOSS_CLOTH", 2], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T1_VIGILHIDE_BOOTS", "Fieldborn Vigilhide Boots", 1, "boots", "tank", null, "eq2_t1_vigilhide", "Fieldborn Vigilhide", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_VIGILHIDE_BOOTS_FOUNDATION_REVIEW", "tailoring", 1, 300, 134, 100, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_VIGILHIDE_GLOVES", "Fieldborn Vigilhide Gloves", 1, "gloves", "tank", null, "eq2_t1_vigilhide", "Fieldborn Vigilhide", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_VIGILHIDE_GLOVES_FOUNDATION_REVIEW", "tailoring", 1, 200, 126, 93, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T1_VIGILHIDE_HELMET", "Fieldborn Vigilhide Helm", 1, "helmet", "tank", null, "eq2_t1_vigilhide", "Fieldborn Vigilhide", "t1_t4_craft_review", 2, ["EQ2_LAUNCH_T1_VIGILHIDE_HELMET_FOUNDATION_REVIEW", "tailoring", 1, 300, 159, 113, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_OFFHAND_T1_BASTION", "Fieldborn Tower Shield", 1, "offhand", "tank", "BASTION", null, null, "t1_t4_craft_review", 2, ["EQ2_OFFHAND_T1_BASTION_FOUNDATION", "smithing", 1, 400, 190, 138, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_OFFHAND_T1_DAWNKEEPER", "Fieldborn Dawn Aegis", 1, "offhand", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 2, ["EQ2_OFFHAND_T1_DAWNKEEPER_FOUNDATION", "smithing", 1, 400, 190, 138, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_OFFHAND_T1_HEXWEAVER", "Fieldborn Hex Focus", 1, "offhand", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 2, ["EQ2_OFFHAND_T1_HEXWEAVER_FOUNDATION", "tailoring", 1, 400, 190, 138, null, [["EQ2_GREENWOOD_PLANK", 3], ["EQ2_MOSS_CLOTH", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_OFFHAND_T1_IRONWARDEN", "Fieldborn Guardian Shield", 1, "offhand", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 2, ["EQ2_OFFHAND_T1_IRONWARDEN_FOUNDATION", "smithing", 1, 400, 190, 138, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_SOLO_FIELDBORN_GUARD_SIGNET", "Fieldborn Guard Signet", 1, "ring", "tank", null, null, null, "t1_t4_craft_review", 2, ["EQ2_SOLO_FIELDBORN_GUARD_SIGNET_FOUNDATION", "smithing", 1, 200, 91, 66, null, [["COPPER_INGOT", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_SOLO_FIELDBORN_HUNTER_VEST", "Fieldborn Hunter Vest", 1, "chest", "damage", null, null, null, "t1_t4_craft_review", 2, ["EQ2_SOLO_FIELDBORN_HUNTER_VEST_FOUNDATION", "tailoring", 1, 400, 198, 144, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_STARTER_SOFT_LEATHER", 3]]]],
+  ["EQ2_SOLO_FIELDBORN_LONGSTRIDE_CAPE", "Fieldborn Longstride Cape", 1, "cape", "damage", null, null, null, "t1_t4_craft_review", 2, ["EQ2_SOLO_FIELDBORN_LONGSTRIDE_CAPE_FOUNDATION", "tailoring", 1, 300, 140, 102, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_SOLO_FIELDBORN_MEND_GLOVES", "Fieldborn Mend Gloves", 1, "gloves", "support", null, null, null, "t1_t4_craft_review", 2, ["EQ2_SOLO_FIELDBORN_MEND_GLOVES_FOUNDATION", "tailoring", 1, 200, 116, 84, null, [["EQ2_GREENWOOD_PLANK", 1], ["EQ2_MOSS_CLOTH", 2], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_SOLO_FIELDBORN_PRAYER_HOOD", "Fieldborn Prayer Hood", 1, "helmet", "support", null, null, null, "t1_t4_craft_review", 2, ["EQ2_SOLO_FIELDBORN_PRAYER_HOOD_FOUNDATION", "tailoring", 1, 300, 140, 102, null, [["EQ2_GREENWOOD_PLANK", 2], ["EQ2_MOSS_CLOTH", 2], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_SOLO_FIELDBORN_STEEL_GREAVES", "Fieldborn Steel Greaves", 1, "legs", "tank", null, null, null, "t1_t4_craft_review", 2, ["EQ2_SOLO_FIELDBORN_STEEL_GREAVES_FOUNDATION", "smithing", 1, 300, 165, 120, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_WEAPON_T1_BASTION", "Fieldborn Citadel Shieldblade", 1, "weapon", "tank", "BASTION", null, null, "t1_t4_craft_review", 2, ["EQ2_WEAPON_T1_BASTION_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_WEAPON_T1_DAWNKEEPER", "Fieldborn Dawnkeeper Mace", 1, "weapon", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 2, ["EQ2_WEAPON_T1_DAWNKEEPER_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_WEAPON_T1_DREADGUARD", "Fieldborn Chained Scourge", 1, "weapon", "tank", "DREADGUARD", null, null, "t1_t4_craft_review", 2, ["EQ2_WEAPON_T1_DREADGUARD_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_WEAPON_T1_HEXWEAVER", "Fieldborn Hexweaver Wand", 1, "weapon", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 2, ["EQ2_WEAPON_T1_HEXWEAVER_FOUNDATION", "tailoring", 1, 500, 223, 162, null, [["EQ2_GREENWOOD_PLANK", 3], ["EQ2_MOSS_CLOTH", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_WEAPON_T1_IRONWARDEN", "Fieldborn Oathbound Sword", 1, "weapon", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 2, ["EQ2_WEAPON_T1_IRONWARDEN_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_WEAPON_T1_KNIFE_DANCER", "Fieldborn Knife Dancer Blades", 1, "weapon", "damage", "KNIFE_DANCER", null, null, "t1_t4_craft_review", 2, ["EQ2_WEAPON_T1_KNIFE_DANCER_FOUNDATION", "tailoring", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_WEAPON_T1_RAVAGER", "Fieldborn Ravager Greatblade", 1, "weapon", "damage", "RAVAGER", null, null, "t1_t4_craft_review", 2, ["EQ2_WEAPON_T1_RAVAGER_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_WEAPON_T1_STONECALLER", "Fieldborn Stonecaller Staff", 1, "weapon", "support", "STONECALLER", null, null, "t1_t4_craft_review", 2, ["EQ2_WEAPON_T1_STONECALLER_FOUNDATION", "tailoring", 1, 500, 223, 162, null, [["EQ2_GREENWOOD_PLANK", 3], ["EQ2_MOSS_CLOTH", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_WEAPON_T1_WAYFINDER", "Fieldborn Wayfinder Bow", 1, "weapon", "damage", "WAYFINDER", null, null, "t1_t4_craft_review", 2, ["EQ2_WEAPON_T1_WAYFINDER_FOUNDATION", "tailoring", 1, 500, 223, 162, null, [["EQ2_GREENWOOD_PLANK", 3], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_ALT_T2_DAMAGE_GLOVES", "Ironwood Scoutline Grips", 2, "gloves", "damage", null, null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_T2_DAMAGE_GLOVES_FOUNDATION", "tailoring", 8, 900, 305, 168, null, [["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_ALT_T2_DAMAGE_RING", "Ironwood Thornmark Ring", 2, "ring", "damage", null, null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_T2_DAMAGE_RING_FOUNDATION", "smithing", 8, 700, 239, 132, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_ALT_T2_SUPPORT_AMULET", "Ironwood Spiritseed Pendant", 2, "amulet", "support", null, null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_T2_SUPPORT_AMULET_FOUNDATION", "smithing", 8, 800, 283, 156, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_ALT_T2_SUPPORT_CHEST", "Ironwood Groveward Vest", 2, "chest", "support", null, null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_T2_SUPPORT_CHEST_FOUNDATION", "tailoring", 8, 1500, 522, 288, null, [["EQ2_IRONWOOD_PLANK", 4], ["EQ2_THORN_CLOTH", 7], ["EQ2_WISP_POLISH", 2]]]],
+  ["EQ2_ALT_T2_TANK_BOOTS", "Ironwood Hearthstep Boots", 2, "boots", "tank", null, null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_T2_TANK_BOOTS_FOUNDATION", "smithing", 8, 900, 326, 180, null, [["ASTER_IRON_INGOT", 5], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_ALT_T2_TANK_CHEST", "Ironwood Deepplate Cuirass", 2, "chest", "tank", null, null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_T2_TANK_CHEST_FOUNDATION", "smithing", 8, 1500, 522, 288, null, [["ASTER_IRON_INGOT", 8], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_EXP_T2_DAMAGE_AMULET", "Ironwood Arrowcrest Pendant", 2, "amulet", "damage", null, null, null, "t1_t4_craft_review", 12, ["EQ2_EXP_T2_DAMAGE_AMULET_FOUNDATION", "smithing", 8, 800, 283, 156, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_EXP_T2_DAMAGE_BOOTS", "Ironwood Pathfinder Boots", 2, "boots", "damage", null, null, null, "t1_t4_craft_review", 12, ["EQ2_EXP_T2_DAMAGE_BOOTS_FOUNDATION", "tailoring", 8, 900, 326, 180, null, [["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 4]]]],
+  ["EQ2_EXP_T2_DAMAGE_LEGS", "Ironwood Ambusher Leggings", 2, "legs", "damage", null, null, null, "t1_t4_craft_review", 12, ["EQ2_EXP_T2_DAMAGE_LEGS_FOUNDATION", "tailoring", 8, 1300, 435, 240, null, [["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 3], ["EQ2_WOLF_LEATHER", 5]]]],
+  ["EQ2_EXP_T2_SUPPORT_CAPE", "Ironwood Restorative Cloak", 2, "cape", "support", null, null, null, "t1_t4_craft_review", 12, ["EQ2_EXP_T2_SUPPORT_CAPE_FOUNDATION", "tailoring", 8, 1100, 370, 204, null, [["EQ2_IRONWOOD_PLANK", 3], ["EQ2_THORN_CLOTH", 5], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_EXP_T2_SUPPORT_LEGS", "Ironwood Groveweave Trousers", 2, "legs", "support", null, null, null, "t1_t4_craft_review", 12, ["EQ2_EXP_T2_SUPPORT_LEGS_FOUNDATION", "tailoring", 8, 1300, 435, 240, null, [["EQ2_IRONWOOD_PLANK", 3], ["EQ2_THORN_CLOTH", 6], ["EQ2_WISP_POLISH", 2]]]],
+  ["EQ2_EXP_T2_SUPPORT_RING", "Ironwood Sanctum Ring", 2, "ring", "support", null, null, null, "t1_t4_craft_review", 12, ["EQ2_EXP_T2_SUPPORT_RING_FOUNDATION", "smithing", 8, 700, 239, 132, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_EXP_T2_TANK_AMULET", "Ironwood Rootbound Pendant", 2, "amulet", "tank", null, null, null, "t1_t4_craft_review", 12, ["EQ2_EXP_T2_TANK_AMULET_FOUNDATION", "smithing", 8, 800, 283, 156, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_EXP_T2_TANK_GLOVES", "Ironwood Thornwall Gauntlets", 2, "gloves", "tank", null, null, null, "t1_t4_craft_review", 12, ["EQ2_EXP_T2_TANK_GLOVES_FOUNDATION", "smithing", 8, 900, 305, 168, null, [["ASTER_IRON_INGOT", 4], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_EXP_T2_TANK_RING", "Ironwood Watchsignet", 2, "ring", "tank", null, null, null, "t1_t4_craft_review", 12, ["EQ2_EXP_T2_TANK_RING_FOUNDATION", "smithing", 8, 700, 239, 132, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_IRONWOOD_MENDER_AMULET", "Ironwood Mender Amulet", 2, "amulet", "support", null, "EQ2_SET_IRONWOOD_MENDER", "Ironwood Mender", "t1_t4_craft_review", 12, ["EQ2_IRONWOOD_MENDER_AMULET_FOUNDATION", "tailoring", 8, 800, 297, 156, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_IRONWOOD_MENDER_GLOVES", "Ironwood Mender Gloves", 2, "gloves", "support", null, "EQ2_SET_IRONWOOD_MENDER", "Ironwood Mender", "t1_t4_craft_review", 12, ["EQ2_IRONWOOD_MENDER_GLOVES_FOUNDATION", "tailoring", 8, 900, 320, 168, null, [["EQ2_IRONWOOD_PLANK", 2], ["EQ2_THORN_CLOTH", 4], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_IRONWOOD_MENDER_HELMET", "Ironwood Mender Helmet", 2, "helmet", "support", null, "EQ2_SET_IRONWOOD_MENDER", "Ironwood Mender", "t1_t4_craft_review", 12, ["EQ2_IRONWOOD_MENDER_HELMET_FOUNDATION", "tailoring", 8, 1100, 388, 204, null, [["EQ2_IRONWOOD_PLANK", 3], ["EQ2_THORN_CLOTH", 6], ["EQ2_WISP_POLISH", 2]]]],
+  ["EQ2_IRONWOOD_SENTINEL_BOOTS", "Ironwood Sentinel Boots", 2, "boots", "tank", null, "EQ2_SET_IRONWOOD_SENTINEL", "Ironwood Sentinel", "t1_t4_craft_review", 12, ["EQ2_IRONWOOD_SENTINEL_BOOTS_FOUNDATION", "smithing", 8, 900, 343, 180, null, [["ASTER_IRON_INGOT", 5], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_IRONWOOD_SENTINEL_CHEST", "Ironwood Sentinel Chest", 2, "chest", "tank", null, "EQ2_SET_IRONWOOD_SENTINEL", "Ironwood Sentinel", "t1_t4_craft_review", 12, ["EQ2_IRONWOOD_SENTINEL_CHEST_FOUNDATION", "smithing", 8, 1500, 548, 288, null, [["ASTER_IRON_INGOT", 8], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_IRONWOOD_SENTINEL_LEGS", "Ironwood Sentinel Legs", 2, "legs", "tank", null, "EQ2_SET_IRONWOOD_SENTINEL", "Ironwood Sentinel", "t1_t4_craft_review", 12, ["EQ2_IRONWOOD_SENTINEL_LEGS_FOUNDATION", "smithing", 8, 1300, 457, 240, null, [["ASTER_IRON_INGOT", 7], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_IRONWOOD_STALKER_CAPE", "Ironwood Stalker Cape", 2, "cape", "damage", null, "EQ2_SET_IRONWOOD_STALKER", "Ironwood Stalker", "t1_t4_craft_review", 12, ["EQ2_IRONWOOD_STALKER_CAPE_FOUNDATION", "tailoring", 8, 1100, 388, 204, null, [["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 4]]]],
+  ["EQ2_IRONWOOD_STALKER_GLOVES", "Ironwood Stalker Gloves", 2, "gloves", "damage", null, "EQ2_SET_IRONWOOD_STALKER", "Ironwood Stalker", "t1_t4_craft_review", 12, ["EQ2_IRONWOOD_STALKER_GLOVES_FOUNDATION", "tailoring", 8, 900, 320, 168, null, [["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_IRONWOOD_STALKER_HELMET", "Ironwood Stalker Helmet", 2, "helmet", "damage", null, "EQ2_SET_IRONWOOD_STALKER", "Ironwood Stalker", "t1_t4_craft_review", 12, ["EQ2_IRONWOOD_STALKER_HELMET_FOUNDATION", "tailoring", 8, 1100, 388, 204, null, [["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T2_BLACKSCRIPT_BOOTS", "Ironwood Blackscript Boots", 2, "boots", "damage", null, "eq2_t2_blackscript", "Ironwood Blackscript", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BLACKSCRIPT_BOOTS_FOUNDATION_REVIEW", "tailoring", 8, 1e3, 353, 199, null, [["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T2_BLACKSCRIPT_CAPE", "Ironwood Blackscript Mantle", 2, "cape", "damage", null, "eq2_t2_blackscript", "Ironwood Blackscript", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BLACKSCRIPT_CAPE_FOUNDATION_REVIEW", "tailoring", 8, 1200, 420, 225, null, [["EQ2_IRONWOOD_PLANK", 3], ["EQ2_THORN_CLOTH", 5], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_BLACKSCRIPT_CHEST", "Ironwood Blackscript Chestpiece", 2, "chest", "damage", null, "eq2_t2_blackscript", "Ironwood Blackscript", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BLACKSCRIPT_CHEST_FOUNDATION_REVIEW", "tailoring", 8, 1700, 564, 317, null, [["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 3], ["EQ2_WOLF_LEATHER", 6]]]],
+  ["EQ2_LAUNCH_T2_BLACKSCRIPT_LEGS", "Ironwood Blackscript Legguards", 2, "legs", "damage", null, "eq2_t2_blackscript", "Ironwood Blackscript", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BLACKSCRIPT_LEGS_FOUNDATION_REVIEW", "tailoring", 8, 1500, 470, 264, null, [["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 3], ["EQ2_WOLF_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T2_BLOODSTEEL_AMULET", "Ironwood Bloodsteel Pendant", 2, "amulet", "tank", null, "eq2_t2_bloodsteel", "Ironwood Bloodsteel", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BLOODSTEEL_AMULET_FOUNDATION_REVIEW", "smithing", 8, 900, 306, 172, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_BLOODSTEEL_BOOTS", "Ironwood Bloodsteel Boots", 2, "boots", "tank", null, "eq2_t2_bloodsteel", "Ironwood Bloodsteel", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BLOODSTEEL_BOOTS_FOUNDATION_REVIEW", "smithing", 8, 1e3, 353, 199, null, [["ASTER_IRON_INGOT", 5], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T2_BLOODSTEEL_GLOVES", "Ironwood Bloodsteel Gloves", 2, "gloves", "tank", null, "eq2_t2_bloodsteel", "Ironwood Bloodsteel", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BLOODSTEEL_GLOVES_FOUNDATION_REVIEW", "smithing", 8, 1e3, 330, 185, null, [["ASTER_IRON_INGOT", 4], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T2_BLOODSTEEL_RING", "Ironwood Bloodsteel Ring", 2, "ring", "tank", null, "eq2_t2_bloodsteel", "Ironwood Bloodsteel", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BLOODSTEEL_RING_FOUNDATION_REVIEW", "smithing", 8, 800, 259, 146, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_BREAKERFORGE_AMULET", "Ironwood Breakerforge Pendant", 2, "amulet", "damage", null, "eq2_t2_breakerforge", "Ironwood Breakerforge", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BREAKERFORGE_AMULET_FOUNDATION_REVIEW", "smithing", 8, 900, 306, 172, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_BREAKERFORGE_BOOTS", "Ironwood Breakerforge Boots", 2, "boots", "damage", null, "eq2_t2_breakerforge", "Ironwood Breakerforge", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BREAKERFORGE_BOOTS_FOUNDATION_REVIEW", "smithing", 8, 1e3, 353, 199, null, [["ASTER_IRON_INGOT", 5], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T2_BREAKERFORGE_CHEST", "Ironwood Breakerforge Chestpiece", 2, "chest", "damage", null, "eq2_t2_breakerforge", "Ironwood Breakerforge", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BREAKERFORGE_CHEST_FOUNDATION_REVIEW", "smithing", 8, 1700, 564, 317, null, [["ASTER_IRON_INGOT", 8], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T2_BREAKERFORGE_HELMET", "Ironwood Breakerforge Helm", 2, "helmet", "damage", null, "eq2_t2_breakerforge", "Ironwood Breakerforge", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BREAKERFORGE_HELMET_FOUNDATION_REVIEW", "smithing", 8, 1200, 420, 225, null, [["ASTER_IRON_INGOT", 6], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T2_BREAKERFORGE_LEGS", "Ironwood Breakerforge Legguards", 2, "legs", "damage", null, "eq2_t2_breakerforge", "Ironwood Breakerforge", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BREAKERFORGE_LEGS_FOUNDATION_REVIEW", "smithing", 8, 1500, 470, 264, null, [["ASTER_IRON_INGOT", 7], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T2_BREAKERFORGE_RING", "Ironwood Breakerforge Ring", 2, "ring", "damage", null, "eq2_t2_breakerforge", "Ironwood Breakerforge", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BREAKERFORGE_RING_FOUNDATION_REVIEW", "smithing", 8, 800, 259, 146, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_BRIGHTWEAVE_AMULET", "Ironwood Brightweave Pendant", 2, "amulet", "support", null, "eq2_t2_brightweave", "Ironwood Brightweave", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BRIGHTWEAVE_AMULET_FOUNDATION_REVIEW", "smithing", 8, 900, 306, 172, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_BRIGHTWEAVE_CAPE", "Ironwood Brightweave Mantle", 2, "cape", "support", null, "eq2_t2_brightweave", "Ironwood Brightweave", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BRIGHTWEAVE_CAPE_FOUNDATION_REVIEW", "tailoring", 8, 1200, 400, 225, null, [["EQ2_IRONWOOD_PLANK", 3], ["EQ2_THORN_CLOTH", 5], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_BRIGHTWEAVE_CHEST", "Ironwood Brightweave Chestpiece", 2, "chest", "support", null, "eq2_t2_brightweave", "Ironwood Brightweave", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BRIGHTWEAVE_CHEST_FOUNDATION_REVIEW", "tailoring", 8, 1700, 564, 317, null, [["EQ2_IRONWOOD_PLANK", 4], ["EQ2_THORN_CLOTH", 7], ["EQ2_WISP_POLISH", 2]]]],
+  ["EQ2_LAUNCH_T2_BRIGHTWEAVE_GLOVES", "Ironwood Brightweave Gloves", 2, "gloves", "support", null, "eq2_t2_brightweave", "Ironwood Brightweave", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_BRIGHTWEAVE_GLOVES_FOUNDATION_REVIEW", "tailoring", 8, 1e3, 346, 185, null, [["EQ2_IRONWOOD_PLANK", 2], ["EQ2_THORN_CLOTH", 4], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_CITADEL_BOOTS", "Ironwood Citadel Boots", 2, "boots", "tank", null, "eq2_t2_citadel", "Ironwood Citadel", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_CITADEL_BOOTS_FOUNDATION_REVIEW", "smithing", 8, 1e3, 353, 199, null, [["ASTER_IRON_INGOT", 5], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T2_CITADEL_CAPE", "Ironwood Citadel Mantle", 2, "cape", "tank", null, "eq2_t2_citadel", "Ironwood Citadel", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_CITADEL_CAPE_FOUNDATION_REVIEW", "smithing", 8, 1200, 400, 225, null, [["ASTER_IRON_INGOT", 5], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T2_CITADEL_CHEST", "Ironwood Citadel Chestpiece", 2, "chest", "tank", null, "eq2_t2_citadel", "Ironwood Citadel", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_CITADEL_CHEST_FOUNDATION_REVIEW", "smithing", 8, 1700, 564, 317, null, [["ASTER_IRON_INGOT", 8], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T2_CITADEL_HELMET", "Ironwood Citadel Helm", 2, "helmet", "tank", null, "eq2_t2_citadel", "Ironwood Citadel", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_CITADEL_HELMET_FOUNDATION_REVIEW", "smithing", 8, 1200, 400, 225, null, [["ASTER_IRON_INGOT", 6], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T2_CITADEL_LEGS", "Ironwood Citadel Legguards", 2, "legs", "tank", null, "eq2_t2_citadel", "Ironwood Citadel", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_CITADEL_LEGS_FOUNDATION_REVIEW", "smithing", 8, 1500, 494, 264, null, [["ASTER_IRON_INGOT", 7], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T2_CITADEL_RING", "Ironwood Citadel Ring", 2, "ring", "tank", null, "eq2_t2_citadel", "Ironwood Citadel", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_CITADEL_RING_FOUNDATION_REVIEW", "smithing", 8, 800, 259, 146, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_ECHOHIDE_BOOTS", "Ironwood Echohide Boots", 2, "boots", "support", null, "eq2_t2_echohide", "Ironwood Echohide", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_ECHOHIDE_BOOTS_FOUNDATION_REVIEW", "tailoring", 8, 1e3, 353, 199, null, [["EQ2_IRONWOOD_PLANK", 3], ["EQ2_THORN_CLOTH", 5], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_ECHOHIDE_HELMET", "Ironwood Echohide Helm", 2, "helmet", "support", null, "eq2_t2_echohide", "Ironwood Echohide", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_ECHOHIDE_HELMET_FOUNDATION_REVIEW", "tailoring", 8, 1200, 420, 225, null, [["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T2_ECHOHIDE_LEGS", "Ironwood Echohide Legguards", 2, "legs", "support", null, "eq2_t2_echohide", "Ironwood Echohide", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_ECHOHIDE_LEGS_FOUNDATION_REVIEW", "tailoring", 8, 1500, 470, 264, null, [["EQ2_IRONWOOD_PLANK", 3], ["EQ2_THORN_CLOTH", 6], ["EQ2_WISP_POLISH", 2]]]],
+  ["EQ2_LAUNCH_T2_ECHOHIDE_RING", "Ironwood Echohide Ring", 2, "ring", "support", null, "eq2_t2_echohide", "Ironwood Echohide", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_ECHOHIDE_RING_FOUNDATION_REVIEW", "smithing", 8, 800, 259, 146, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_HORIZON_AMULET", "Ironwood Horizon Pendant", 2, "amulet", "damage", null, "eq2_t2_horizon", "Ironwood Horizon", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_HORIZON_AMULET_FOUNDATION_REVIEW", "smithing", 8, 900, 306, 172, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_HORIZON_GLOVES", "Ironwood Horizon Gloves", 2, "gloves", "damage", null, "eq2_t2_horizon", "Ironwood Horizon", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_HORIZON_GLOVES_FOUNDATION_REVIEW", "tailoring", 8, 1e3, 330, 185, null, [["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T2_HORIZON_HELMET", "Ironwood Horizon Helm", 2, "helmet", "damage", null, "eq2_t2_horizon", "Ironwood Horizon", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_HORIZON_HELMET_FOUNDATION_REVIEW", "tailoring", 8, 1200, 420, 225, null, [["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T2_HORIZON_RING", "Ironwood Horizon Ring", 2, "ring", "damage", null, "eq2_t2_horizon", "Ironwood Horizon", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_HORIZON_RING_FOUNDATION_REVIEW", "smithing", 8, 800, 259, 146, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_OATHPLATE_CAPE", "Ironwood Oathplate Mantle", 2, "cape", "tank", null, "eq2_t2_oathplate", "Ironwood Oathplate", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_OATHPLATE_CAPE_FOUNDATION_REVIEW", "smithing", 8, 1200, 400, 225, null, [["ASTER_IRON_INGOT", 5], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T2_OATHPLATE_CHEST", "Ironwood Oathplate Chestpiece", 2, "chest", "tank", null, "eq2_t2_oathplate", "Ironwood Oathplate", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_OATHPLATE_CHEST_FOUNDATION_REVIEW", "smithing", 8, 1700, 564, 317, null, [["ASTER_IRON_INGOT", 8], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T2_OATHPLATE_HELMET", "Ironwood Oathplate Helm", 2, "helmet", "tank", null, "eq2_t2_oathplate", "Ironwood Oathplate", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_OATHPLATE_HELMET_FOUNDATION_REVIEW", "smithing", 8, 1200, 400, 225, null, [["ASTER_IRON_INGOT", 6], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_LAUNCH_T2_OATHPLATE_LEGS", "Ironwood Oathplate Legguards", 2, "legs", "tank", null, "eq2_t2_oathplate", "Ironwood Oathplate", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_OATHPLATE_LEGS_FOUNDATION_REVIEW", "smithing", 8, 1500, 494, 264, null, [["ASTER_IRON_INGOT", 7], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T2_QUICKSTEP_BOOTS", "Ironwood Quickstep Boots", 2, "boots", "damage", null, "eq2_t2_quickstep", "Ironwood Quickstep", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_QUICKSTEP_BOOTS_FOUNDATION_REVIEW", "tailoring", 8, 1e3, 353, 199, null, [["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T2_QUICKSTEP_CAPE", "Ironwood Quickstep Mantle", 2, "cape", "damage", null, "eq2_t2_quickstep", "Ironwood Quickstep", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_QUICKSTEP_CAPE_FOUNDATION_REVIEW", "tailoring", 8, 1200, 420, 225, null, [["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T2_QUICKSTEP_GLOVES", "Ironwood Quickstep Gloves", 2, "gloves", "damage", null, "eq2_t2_quickstep", "Ironwood Quickstep", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_QUICKSTEP_GLOVES_FOUNDATION_REVIEW", "tailoring", 8, 1e3, 330, 185, null, [["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T2_ROOTSHIELD_BOOTS", "Ironwood Rootshield Boots", 2, "boots", "support", null, "eq2_t2_rootshield", "Ironwood Rootshield", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_ROOTSHIELD_BOOTS_FOUNDATION_REVIEW", "tailoring", 8, 1e3, 353, 199, null, [["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T2_ROOTSHIELD_CAPE", "Ironwood Rootshield Mantle", 2, "cape", "support", null, "eq2_t2_rootshield", "Ironwood Rootshield", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_ROOTSHIELD_CAPE_FOUNDATION_REVIEW", "tailoring", 8, 1200, 400, 225, null, [["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T2_ROOTSHIELD_CHEST", "Ironwood Rootshield Chestpiece", 2, "chest", "support", null, "eq2_t2_rootshield", "Ironwood Rootshield", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_ROOTSHIELD_CHEST_FOUNDATION_REVIEW", "tailoring", 8, 1700, 564, 317, null, [["EQ2_IRONWOOD_PLANK", 4], ["EQ2_THORN_CLOTH", 7], ["EQ2_WISP_POLISH", 2]]]],
+  ["EQ2_LAUNCH_T2_ROOTSHIELD_HELMET", "Ironwood Rootshield Helm", 2, "helmet", "support", null, "eq2_t2_rootshield", "Ironwood Rootshield", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_ROOTSHIELD_HELMET_FOUNDATION_REVIEW", "tailoring", 8, 1200, 420, 225, null, [["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T2_ROOTSHIELD_LEGS", "Ironwood Rootshield Legguards", 2, "legs", "support", null, "eq2_t2_rootshield", "Ironwood Rootshield", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_ROOTSHIELD_LEGS_FOUNDATION_REVIEW", "tailoring", 8, 1500, 470, 264, null, [["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 3], ["EQ2_WOLF_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T2_ROOTSHIELD_RING", "Ironwood Rootshield Ring", 2, "ring", "support", null, "eq2_t2_rootshield", "Ironwood Rootshield", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_ROOTSHIELD_RING_FOUNDATION_REVIEW", "smithing", 8, 800, 259, 146, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_STORMTHREAD_BOOTS", "Ironwood Stormthread Boots", 2, "boots", "support", null, "eq2_t2_stormthread", "Ironwood Stormthread", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_STORMTHREAD_BOOTS_FOUNDATION_REVIEW", "tailoring", 8, 1e3, 353, 199, null, [["EQ2_IRONWOOD_PLANK", 3], ["EQ2_THORN_CLOTH", 5], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_STORMTHREAD_GLOVES", "Ironwood Stormthread Gloves", 2, "gloves", "support", null, "eq2_t2_stormthread", "Ironwood Stormthread", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_STORMTHREAD_GLOVES_FOUNDATION_REVIEW", "tailoring", 8, 1e3, 346, 185, null, [["EQ2_IRONWOOD_PLANK", 2], ["EQ2_THORN_CLOTH", 4], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_LAUNCH_T2_STORMTHREAD_HELMET", "Ironwood Stormthread Helm", 2, "helmet", "support", null, "eq2_t2_stormthread", "Ironwood Stormthread", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_STORMTHREAD_HELMET_FOUNDATION_REVIEW", "tailoring", 8, 1200, 420, 225, null, [["EQ2_IRONWOOD_PLANK", 3], ["EQ2_THORN_CLOTH", 6], ["EQ2_WISP_POLISH", 2]]]],
+  ["EQ2_LAUNCH_T2_VIGILHIDE_BOOTS", "Ironwood Vigilhide Boots", 2, "boots", "tank", null, "eq2_t2_vigilhide", "Ironwood Vigilhide", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_VIGILHIDE_BOOTS_FOUNDATION_REVIEW", "tailoring", 8, 1e3, 353, 199, null, [["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T2_VIGILHIDE_GLOVES", "Ironwood Vigilhide Gloves", 2, "gloves", "tank", null, "eq2_t2_vigilhide", "Ironwood Vigilhide", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_VIGILHIDE_GLOVES_FOUNDATION_REVIEW", "tailoring", 8, 1e3, 330, 185, null, [["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T2_VIGILHIDE_HELMET", "Ironwood Vigilhide Helm", 2, "helmet", "tank", null, "eq2_t2_vigilhide", "Ironwood Vigilhide", "t1_t4_craft_review", 12, ["EQ2_LAUNCH_T2_VIGILHIDE_HELMET_FOUNDATION_REVIEW", "tailoring", 8, 1200, 400, 225, null, [["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 2], ["EQ2_WOLF_LEATHER", 5]]]],
+  ["EQ2_OFFHAND_T2_BASTION", "Ironwood Tower Shield", 2, "offhand", "tank", "BASTION", null, null, "t1_t4_craft_review", 12, ["EQ2_OFFHAND_T2_BASTION_FOUNDATION", "smithing", 8, 1400, 500, 276, null, [["ASTER_IRON_INGOT", 7], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 3]]]],
+  ["EQ2_OFFHAND_T2_DAWNKEEPER", "Ironwood Dawn Aegis", 2, "offhand", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 12, ["EQ2_OFFHAND_T2_DAWNKEEPER_FOUNDATION", "smithing", 8, 1400, 500, 276, null, [["ASTER_IRON_INGOT", 7], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 3]]]],
+  ["EQ2_OFFHAND_T2_HEXWEAVER", "Ironwood Hex Focus", 2, "offhand", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 12, ["EQ2_OFFHAND_T2_HEXWEAVER_FOUNDATION", "tailoring", 8, 1400, 500, 276, null, [["EQ2_IRONWOOD_PLANK", 6], ["EQ2_THORN_CLOTH", 2], ["EQ2_WISP_POLISH", 3]]]],
+  ["EQ2_OFFHAND_T2_IRONWARDEN", "Ironwood Guardian Shield", 2, "offhand", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 12, ["EQ2_OFFHAND_T2_IRONWARDEN_FOUNDATION", "smithing", 8, 1400, 500, 276, null, [["ASTER_IRON_INGOT", 7], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 3]]]],
+  ["EQ2_SOLO_IRONWOOD_AIMSTONE_RING", "Ironwood Aimstone Ring", 2, "ring", "damage", null, null, null, "t1_t4_craft_review", 12, ["EQ2_SOLO_IRONWOOD_AIMSTONE_RING_FOUNDATION", "smithing", 8, 700, 239, 132, null, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_SOLO_IRONWOOD_BASTION_CAPE", "Ironwood Bastion Cape", 2, "cape", "tank", null, null, null, "t1_t4_craft_review", 12, ["EQ2_SOLO_IRONWOOD_BASTION_CAPE_FOUNDATION", "smithing", 8, 1100, 370, 204, null, [["ASTER_IRON_INGOT", 5], ["EQ2_IRONWOOD_FASTENING", 1], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_SOLO_IRONWOOD_CARETAKER_BOOTS", "Ironwood Caretaker Boots", 2, "boots", "support", null, null, null, "t1_t4_craft_review", 12, ["EQ2_SOLO_IRONWOOD_CARETAKER_BOOTS_FOUNDATION", "tailoring", 8, 900, 326, 180, null, [["EQ2_IRONWOOD_PLANK", 3], ["EQ2_THORN_CLOTH", 5], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_SOLO_IRONWOOD_DUELIST_VEST", "Ironwood Duelist Vest", 2, "chest", "damage", null, null, null, "t1_t4_craft_review", 12, ["EQ2_SOLO_IRONWOOD_DUELIST_VEST_FOUNDATION", "tailoring", 8, 1500, 522, 288, null, [["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 3], ["EQ2_WOLF_LEATHER", 6]]]],
+  ["EQ2_SOLO_IRONWOOD_IRONCAP", "Ironwood Ironcap", 2, "helmet", "tank", null, null, null, "t1_t4_craft_review", 12, ["EQ2_SOLO_IRONWOOD_IRONCAP_FOUNDATION", "smithing", 8, 1100, 370, 204, null, [["ASTER_IRON_INGOT", 6], ["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_SOLO_IRONWOOD_VERDANT_ROBES", "Ironwood Verdant Robes", 2, "chest", "support", null, null, null, "t1_t4_craft_review", 12, ["EQ2_SOLO_IRONWOOD_VERDANT_ROBES_FOUNDATION", "tailoring", 8, 1500, 522, 288, null, [["EQ2_IRONWOOD_PLANK", 4], ["EQ2_THORN_CLOTH", 7], ["EQ2_WISP_POLISH", 2]]]],
+  ["EQ2_WEAPON_T2_BASTION", "Ironwood Citadel Shieldblade", 2, "weapon", "tank", "BASTION", null, null, "t1_t4_craft_review", 12, ["EQ2_WEAPON_T2_BASTION_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_WEAPON_T2_DAWNKEEPER", "Ironwood Dawnkeeper Mace", 2, "weapon", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 12, ["EQ2_WEAPON_T2_DAWNKEEPER_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_WEAPON_T2_DREADGUARD", "Ironwood Chained Scourge", 2, "weapon", "tank", "DREADGUARD", null, null, "t1_t4_craft_review", 12, ["EQ2_WEAPON_T2_DREADGUARD_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_WEAPON_T2_HEXWEAVER", "Ironwood Hexweaver Wand", 2, "weapon", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 12, ["EQ2_WEAPON_T2_HEXWEAVER_FOUNDATION", "tailoring", 8, 1700, 587, 324, null, [["EQ2_IRONWOOD_PLANK", 8], ["EQ2_THORN_CLOTH", 2], ["EQ2_WISP_POLISH", 3]]]],
+  ["EQ2_WEAPON_T2_IRONWARDEN", "Ironwood Oathbound Sword", 2, "weapon", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 12, ["EQ2_WEAPON_T2_IRONWARDEN_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_WEAPON_T2_KNIFE_DANCER", "Ironwood Knife Dancer Blades", 2, "weapon", "damage", "KNIFE_DANCER", null, null, "t1_t4_craft_review", 12, ["EQ2_WEAPON_T2_KNIFE_DANCER_FOUNDATION", "tailoring", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_WEAPON_T2_RAVAGER", "Ironwood Ravager Greatblade", 2, "weapon", "damage", "RAVAGER", null, null, "t1_t4_craft_review", 12, ["EQ2_WEAPON_T2_RAVAGER_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_WEAPON_T2_STONECALLER", "Ironwood Stonecaller Staff", 2, "weapon", "support", "STONECALLER", null, null, "t1_t4_craft_review", 12, ["EQ2_WEAPON_T2_STONECALLER_FOUNDATION", "tailoring", 8, 1700, 587, 324, null, [["EQ2_IRONWOOD_PLANK", 8], ["EQ2_THORN_CLOTH", 2], ["EQ2_WISP_POLISH", 3]]]],
+  ["EQ2_WEAPON_T2_WAYFINDER", "Ironwood Wayfinder Bow", 2, "weapon", "damage", "WAYFINDER", null, null, "t1_t4_craft_review", 12, ["EQ2_WEAPON_T2_WAYFINDER_FOUNDATION", "tailoring", 8, 1700, 587, 324, null, [["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 8], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_ALT_T3_DAMAGE_BOOTS", "Sunscar Glassstep Boots", 3, "boots", "damage", null, null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_T3_DAMAGE_BOOTS_FOUNDATION", "tailoring", 20, 3800, 525, 315, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_ALT_T3_DAMAGE_GLOVES", "Sunscar Thornstrike Wraps", 3, "gloves", "damage", null, null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_T3_DAMAGE_GLOVES_FOUNDATION", "tailoring", 20, 3500, 490, 294, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_ALT_T3_SUPPORT_AMULET", "Sunscar Miragesong Charm", 3, "amulet", "support", null, null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_T3_SUPPORT_AMULET_FOUNDATION", "smithing", 20, 3300, 455, 273, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_ALT_T3_SUPPORT_HELMET", "Sunscar Veilguard Hood", 3, "helmet", "support", null, null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_T3_SUPPORT_HELMET_FOUNDATION", "tailoring", 20, 4300, 595, 357, null, [["EQ2_DUNE_BOWSTRING", 3], ["EQ2_DUNE_CLOTH", 7], ["SUNSCALE", 2]]]],
+  ["EQ2_ALT_T3_TANK_CHEST", "Sunscar Duneplate Cuirass", 3, "chest", "tank", null, null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_T3_TANK_CHEST_FOUNDATION", "smithing", 20, 6e3, 840, 504, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 4], ["SUNSTONE_INGOT", 9]]]],
+  ["EQ2_ALT_T3_TANK_RING", "Sunscar Quartzguard Signet", 3, "ring", "tank", null, null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_T3_TANK_RING_FOUNDATION", "smithing", 20, 2800, 385, 231, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_EXP_T3_DAMAGE_AMULET", "Sunscar Glassfang Talisman", 3, "amulet", "damage", null, null, null, "t1_t4_craft_review", 26, ["EQ2_EXP_T3_DAMAGE_AMULET_FOUNDATION", "smithing", 20, 3300, 455, 273, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_EXP_T3_DAMAGE_CAPE", "Sunscar Sandstalker Mantle", 3, "cape", "damage", null, null, null, "t1_t4_craft_review", 26, ["EQ2_EXP_T3_DAMAGE_CAPE_FOUNDATION", "tailoring", 20, 4300, 595, 357, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_EXP_T3_DAMAGE_RING", "Sunscar Scorpion Ring", 3, "ring", "damage", null, null, null, "t1_t4_craft_review", 26, ["EQ2_EXP_T3_DAMAGE_RING_FOUNDATION", "smithing", 20, 2800, 385, 231, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_EXP_T3_SUPPORT_GLOVES", "Sunscar Wellspring Wraps", 3, "gloves", "support", null, null, null, "t1_t4_craft_review", 26, ["EQ2_EXP_T3_SUPPORT_GLOVES_FOUNDATION", "tailoring", 20, 3500, 490, 294, null, [["EQ2_DUNE_BOWSTRING", 2], ["EQ2_DUNE_CLOTH", 5], ["SUNSCALE", 2]]]],
+  ["EQ2_EXP_T3_SUPPORT_LEGS", "Sunscar Lifebloom Leggings", 3, "legs", "support", null, null, null, "t1_t4_craft_review", 26, ["EQ2_EXP_T3_SUPPORT_LEGS_FOUNDATION", "tailoring", 20, 5e3, 700, 420, null, [["EQ2_DUNE_BOWSTRING", 3], ["EQ2_DUNE_CLOTH", 8], ["SUNSCALE", 3]]]],
+  ["EQ2_EXP_T3_SUPPORT_RING", "Sunscar Renewal Signet", 3, "ring", "support", null, null, null, "t1_t4_craft_review", 26, ["EQ2_EXP_T3_SUPPORT_RING_FOUNDATION", "smithing", 20, 2800, 385, 231, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_EXP_T3_TANK_AMULET", "Sunscar Oathstone Pendant", 3, "amulet", "tank", null, null, null, "t1_t4_craft_review", 26, ["EQ2_EXP_T3_TANK_AMULET_FOUNDATION", "smithing", 20, 3300, 455, 273, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_EXP_T3_TANK_BOOTS", "Sunscar Dunesentinel Boots", 3, "boots", "tank", null, null, null, "t1_t4_craft_review", 26, ["EQ2_EXP_T3_TANK_BOOTS_FOUNDATION", "smithing", 20, 3800, 525, 315, null, [["EQ2_DUNE_CLOTH", 1], ["EQ2_SUNSCAR_LEATHER", 2], ["EQ2_TREATED_DUNEWOOD", 3], ["SUNSTONE_INGOT", 6]]]],
+  ["EQ2_EXP_T3_TANK_LEGS", "Sunscar Stonewarden Greaves", 3, "legs", "tank", null, null, null, "t1_t4_craft_review", 26, ["EQ2_EXP_T3_TANK_LEGS_FOUNDATION", "smithing", 20, 5e3, 700, 420, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 3], ["SUNSTONE_INGOT", 8]]]],
+  ["EQ2_LAUNCH_T3_BLACKSCRIPT_BOOTS", "Sunscar Blackscript Boots", 3, "boots", "damage", null, "eq2_t3_blackscript", "Sunscar Blackscript", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BLACKSCRIPT_BOOTS_FOUNDATION_REVIEW", "tailoring", 20, 4400, 567, 347, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T3_BLACKSCRIPT_CAPE", "Sunscar Blackscript Mantle", 3, "cape", "damage", null, "eq2_t3_blackscript", "Sunscar Blackscript", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BLACKSCRIPT_CAPE_FOUNDATION_REVIEW", "tailoring", 20, 4900, 643, 393, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T3_BLACKSCRIPT_CHEST", "Sunscar Blackscript Chestpiece", 3, "chest", "damage", null, "eq2_t3_blackscript", "Sunscar Blackscript", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BLACKSCRIPT_CHEST_FOUNDATION_REVIEW", "tailoring", 20, 6900, 953, 555, null, [["EQ2_DUNE_BOWSTRING", 4], ["EQ2_DUNE_CLOTH", 9], ["SUNSCALE", 3]]]],
+  ["EQ2_LAUNCH_T3_BLACKSCRIPT_LEGS", "Sunscar Blackscript Legguards", 3, "legs", "damage", null, "eq2_t3_blackscript", "Sunscar Blackscript", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BLACKSCRIPT_LEGS_FOUNDATION_REVIEW", "tailoring", 20, 5800, 794, 463, null, [["EQ2_DUNE_BOWSTRING", 3], ["EQ2_DUNE_CLOTH", 8], ["SUNSCALE", 3]]]],
+  ["EQ2_LAUNCH_T3_BLOODSTEEL_AMULET", "Sunscar Bloodsteel Pendant", 3, "amulet", "tank", null, "eq2_t3_bloodsteel", "Sunscar Bloodsteel", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BLOODSTEEL_AMULET_FOUNDATION_REVIEW", "smithing", 20, 3800, 492, 301, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T3_BLOODSTEEL_BOOTS", "Sunscar Bloodsteel Boots", 3, "boots", "tank", null, "eq2_t3_bloodsteel", "Sunscar Bloodsteel", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BLOODSTEEL_BOOTS_FOUNDATION_REVIEW", "smithing", 20, 4400, 567, 347, null, [["EQ2_DUNE_CLOTH", 1], ["EQ2_SUNSCAR_LEATHER", 2], ["EQ2_TREATED_DUNEWOOD", 3], ["SUNSTONE_INGOT", 6]]]],
+  ["EQ2_LAUNCH_T3_BLOODSTEEL_GLOVES", "Sunscar Bloodsteel Gloves", 3, "gloves", "tank", null, "eq2_t3_bloodsteel", "Sunscar Bloodsteel", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BLOODSTEEL_GLOVES_FOUNDATION_REVIEW", "smithing", 20, 4e3, 557, 324, null, [["EQ2_DUNE_CLOTH", 1], ["EQ2_SUNSCAR_LEATHER", 2], ["EQ2_TREATED_DUNEWOOD", 2], ["SUNSTONE_INGOT", 5]]]],
+  ["EQ2_LAUNCH_T3_BLOODSTEEL_RING", "Sunscar Bloodsteel Ring", 3, "ring", "tank", null, "eq2_t3_bloodsteel", "Sunscar Bloodsteel", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BLOODSTEEL_RING_FOUNDATION_REVIEW", "smithing", 20, 3200, 416, 255, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T3_BREAKERFORGE_AMULET", "Sunscar Breakerforge Pendant", 3, "amulet", "damage", null, "eq2_t3_breakerforge", "Sunscar Breakerforge", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BREAKERFORGE_AMULET_FOUNDATION_REVIEW", "smithing", 20, 3800, 492, 301, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T3_BREAKERFORGE_BOOTS", "Sunscar Breakerforge Boots", 3, "boots", "damage", null, "eq2_t3_breakerforge", "Sunscar Breakerforge", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BREAKERFORGE_BOOTS_FOUNDATION_REVIEW", "tailoring", 20, 4400, 567, 347, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T3_BREAKERFORGE_CHEST", "Sunscar Breakerforge Chestpiece", 3, "chest", "damage", null, "eq2_t3_breakerforge", "Sunscar Breakerforge", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BREAKERFORGE_CHEST_FOUNDATION_REVIEW", "smithing", 20, 6900, 953, 555, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 4], ["SUNSTONE_INGOT", 9]]]],
+  ["EQ2_LAUNCH_T3_BREAKERFORGE_HELMET", "Sunscar Breakerforge Helm", 3, "helmet", "damage", null, "eq2_t3_breakerforge", "Sunscar Breakerforge", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BREAKERFORGE_HELMET_FOUNDATION_REVIEW", "tailoring", 20, 4900, 643, 393, null, [["EQ2_DUNE_BOWSTRING", 3], ["EQ2_DUNE_CLOTH", 7], ["SUNSCALE", 2]]]],
+  ["EQ2_LAUNCH_T3_BREAKERFORGE_LEGS", "Sunscar Breakerforge Legguards", 3, "legs", "damage", null, "eq2_t3_breakerforge", "Sunscar Breakerforge", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BREAKERFORGE_LEGS_FOUNDATION_REVIEW", "smithing", 20, 5800, 794, 463, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 3], ["SUNSTONE_INGOT", 8]]]],
+  ["EQ2_LAUNCH_T3_BREAKERFORGE_RING", "Sunscar Breakerforge Ring", 3, "ring", "damage", null, "eq2_t3_breakerforge", "Sunscar Breakerforge", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BREAKERFORGE_RING_FOUNDATION_REVIEW", "smithing", 20, 3200, 416, 255, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T3_BRIGHTWEAVE_AMULET", "Sunscar Brightweave Pendant", 3, "amulet", "support", null, "eq2_t3_brightweave", "Sunscar Brightweave", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BRIGHTWEAVE_AMULET_FOUNDATION_REVIEW", "smithing", 20, 3800, 492, 301, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T3_BRIGHTWEAVE_CAPE", "Sunscar Brightweave Mantle", 3, "cape", "support", null, "eq2_t3_brightweave", "Sunscar Brightweave", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BRIGHTWEAVE_CAPE_FOUNDATION_REVIEW", "tailoring", 20, 4900, 675, 393, null, [["EQ2_DUNE_BOWSTRING", 3], ["EQ2_DUNE_CLOTH", 6], ["SUNSCALE", 2]]]],
+  ["EQ2_LAUNCH_T3_BRIGHTWEAVE_CHEST", "Sunscar Brightweave Chestpiece", 3, "chest", "support", null, "eq2_t3_brightweave", "Sunscar Brightweave", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BRIGHTWEAVE_CHEST_FOUNDATION_REVIEW", "tailoring", 20, 6900, 908, 555, null, [["EQ2_DUNE_BOWSTRING", 4], ["EQ2_DUNE_CLOTH", 9], ["SUNSCALE", 3]]]],
+  ["EQ2_LAUNCH_T3_BRIGHTWEAVE_GLOVES", "Sunscar Brightweave Gloves", 3, "gloves", "support", null, "eq2_t3_brightweave", "Sunscar Brightweave", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_BRIGHTWEAVE_GLOVES_FOUNDATION_REVIEW", "tailoring", 20, 4e3, 530, 324, null, [["EQ2_DUNE_BOWSTRING", 2], ["EQ2_DUNE_CLOTH", 5], ["SUNSCALE", 2]]]],
+  ["EQ2_LAUNCH_T3_CITADEL_BOOTS", "Sunscar Citadel Boots", 3, "boots", "tank", null, "eq2_t3_citadel", "Sunscar Citadel", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_CITADEL_BOOTS_FOUNDATION_REVIEW", "smithing", 20, 4400, 567, 347, null, [["EQ2_DUNE_CLOTH", 1], ["EQ2_SUNSCAR_LEATHER", 2], ["EQ2_TREATED_DUNEWOOD", 3], ["SUNSTONE_INGOT", 6]]]],
+  ["EQ2_LAUNCH_T3_CITADEL_CAPE", "Sunscar Citadel Mantle", 3, "cape", "tank", null, "eq2_t3_citadel", "Sunscar Citadel", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_CITADEL_CAPE_FOUNDATION_REVIEW", "smithing", 20, 4900, 675, 393, null, [["EQ2_DUNE_CLOTH", 1], ["EQ2_SUNSCAR_LEATHER", 2], ["EQ2_TREATED_DUNEWOOD", 3], ["SUNSTONE_INGOT", 6]]]],
+  ["EQ2_LAUNCH_T3_CITADEL_CHEST", "Sunscar Citadel Chestpiece", 3, "chest", "tank", null, "eq2_t3_citadel", "Sunscar Citadel", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_CITADEL_CHEST_FOUNDATION_REVIEW", "smithing", 20, 6900, 908, 555, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 4], ["SUNSTONE_INGOT", 9]]]],
+  ["EQ2_LAUNCH_T3_CITADEL_HELMET", "Sunscar Citadel Helm", 3, "helmet", "tank", null, "eq2_t3_citadel", "Sunscar Citadel", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_CITADEL_HELMET_FOUNDATION_REVIEW", "smithing", 20, 4900, 643, 393, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 2], ["EQ2_TREATED_DUNEWOOD", 3], ["SUNSTONE_INGOT", 7]]]],
+  ["EQ2_LAUNCH_T3_CITADEL_LEGS", "Sunscar Citadel Legguards", 3, "legs", "tank", null, "eq2_t3_citadel", "Sunscar Citadel", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_CITADEL_LEGS_FOUNDATION_REVIEW", "smithing", 20, 5800, 756, 463, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 3], ["SUNSTONE_INGOT", 8]]]],
+  ["EQ2_LAUNCH_T3_CITADEL_RING", "Sunscar Citadel Ring", 3, "ring", "tank", null, "eq2_t3_citadel", "Sunscar Citadel", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_CITADEL_RING_FOUNDATION_REVIEW", "smithing", 20, 3200, 416, 255, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T3_ECHOHIDE_BOOTS", "Sunscar Echohide Boots", 3, "boots", "support", null, "eq2_t3_echohide", "Sunscar Echohide", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_ECHOHIDE_BOOTS_FOUNDATION_REVIEW", "tailoring", 20, 4400, 596, 347, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T3_ECHOHIDE_HELMET", "Sunscar Echohide Helm", 3, "helmet", "support", null, "eq2_t3_echohide", "Sunscar Echohide", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_ECHOHIDE_HELMET_FOUNDATION_REVIEW", "tailoring", 20, 4900, 643, 393, null, [["EQ2_DUNE_BOWSTRING", 3], ["EQ2_DUNE_CLOTH", 7], ["SUNSCALE", 2]]]],
+  ["EQ2_LAUNCH_T3_ECHOHIDE_LEGS", "Sunscar Echohide Legguards", 3, "legs", "support", null, "eq2_t3_echohide", "Sunscar Echohide", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_ECHOHIDE_LEGS_FOUNDATION_REVIEW", "tailoring", 20, 5800, 756, 463, null, [["EQ2_DUNE_BOWSTRING", 3], ["EQ2_DUNE_CLOTH", 8], ["SUNSCALE", 3]]]],
+  ["EQ2_LAUNCH_T3_ECHOHIDE_RING", "Sunscar Echohide Ring", 3, "ring", "support", null, "eq2_t3_echohide", "Sunscar Echohide", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_ECHOHIDE_RING_FOUNDATION_REVIEW", "smithing", 20, 3200, 416, 255, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T3_HORIZON_AMULET", "Sunscar Horizon Pendant", 3, "amulet", "damage", null, "eq2_t3_horizon", "Sunscar Horizon", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_HORIZON_AMULET_FOUNDATION_REVIEW", "smithing", 20, 3800, 492, 301, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T3_HORIZON_GLOVES", "Sunscar Horizon Gloves", 3, "gloves", "damage", null, "eq2_t3_horizon", "Sunscar Horizon", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_HORIZON_GLOVES_FOUNDATION_REVIEW", "tailoring", 20, 4e3, 530, 324, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T3_HORIZON_HELMET", "Sunscar Horizon Helm", 3, "helmet", "damage", null, "eq2_t3_horizon", "Sunscar Horizon", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_HORIZON_HELMET_FOUNDATION_REVIEW", "tailoring", 20, 4900, 643, 393, null, [["EQ2_DUNE_CLOTH", 4], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 6]]]],
+  ["EQ2_LAUNCH_T3_HORIZON_RING", "Sunscar Horizon Ring", 3, "ring", "damage", null, "eq2_t3_horizon", "Sunscar Horizon", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_HORIZON_RING_FOUNDATION_REVIEW", "smithing", 20, 3200, 416, 255, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T3_OATHPLATE_CAPE", "Sunscar Oathplate Mantle", 3, "cape", "tank", null, "eq2_t3_oathplate", "Sunscar Oathplate", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_OATHPLATE_CAPE_FOUNDATION_REVIEW", "smithing", 20, 4900, 675, 393, null, [["EQ2_DUNE_CLOTH", 1], ["EQ2_SUNSCAR_LEATHER", 2], ["EQ2_TREATED_DUNEWOOD", 3], ["SUNSTONE_INGOT", 6]]]],
+  ["EQ2_LAUNCH_T3_OATHPLATE_CHEST", "Sunscar Oathplate Chestpiece", 3, "chest", "tank", null, "eq2_t3_oathplate", "Sunscar Oathplate", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_OATHPLATE_CHEST_FOUNDATION_REVIEW", "smithing", 20, 6900, 908, 555, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 4], ["SUNSTONE_INGOT", 9]]]],
+  ["EQ2_LAUNCH_T3_OATHPLATE_HELMET", "Sunscar Oathplate Helm", 3, "helmet", "tank", null, "eq2_t3_oathplate", "Sunscar Oathplate", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_OATHPLATE_HELMET_FOUNDATION_REVIEW", "smithing", 20, 4900, 643, 393, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 2], ["EQ2_TREATED_DUNEWOOD", 3], ["SUNSTONE_INGOT", 7]]]],
+  ["EQ2_LAUNCH_T3_OATHPLATE_LEGS", "Sunscar Oathplate Legguards", 3, "legs", "tank", null, "eq2_t3_oathplate", "Sunscar Oathplate", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_OATHPLATE_LEGS_FOUNDATION_REVIEW", "smithing", 20, 5800, 756, 463, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 3], ["SUNSTONE_INGOT", 8]]]],
+  ["EQ2_LAUNCH_T3_QUICKSTEP_BOOTS", "Sunscar Quickstep Boots", 3, "boots", "damage", null, "eq2_t3_quickstep", "Sunscar Quickstep", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_QUICKSTEP_BOOTS_FOUNDATION_REVIEW", "tailoring", 20, 4400, 567, 347, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T3_QUICKSTEP_CAPE", "Sunscar Quickstep Mantle", 3, "cape", "damage", null, "eq2_t3_quickstep", "Sunscar Quickstep", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_QUICKSTEP_CAPE_FOUNDATION_REVIEW", "tailoring", 20, 4900, 643, 393, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T3_QUICKSTEP_GLOVES", "Sunscar Quickstep Gloves", 3, "gloves", "damage", null, "eq2_t3_quickstep", "Sunscar Quickstep", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_QUICKSTEP_GLOVES_FOUNDATION_REVIEW", "tailoring", 20, 4e3, 530, 324, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T3_ROOTSHIELD_BOOTS", "Sunscar Rootshield Boots", 3, "boots", "support", null, "eq2_t3_rootshield", "Sunscar Rootshield", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_ROOTSHIELD_BOOTS_FOUNDATION_REVIEW", "tailoring", 20, 4400, 596, 347, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T3_ROOTSHIELD_CAPE", "Sunscar Rootshield Mantle", 3, "cape", "support", null, "eq2_t3_rootshield", "Sunscar Rootshield", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_ROOTSHIELD_CAPE_FOUNDATION_REVIEW", "tailoring", 20, 4900, 675, 393, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T3_ROOTSHIELD_CHEST", "Sunscar Rootshield Chestpiece", 3, "chest", "support", null, "eq2_t3_rootshield", "Sunscar Rootshield", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_ROOTSHIELD_CHEST_FOUNDATION_REVIEW", "tailoring", 20, 6900, 908, 555, null, [["EQ2_DUNE_CLOTH", 5], ["EQ2_DUNE_RESIN", 3], ["EQ2_SUNSCAR_LEATHER", 8]]]],
+  ["EQ2_LAUNCH_T3_ROOTSHIELD_HELMET", "Sunscar Rootshield Helm", 3, "helmet", "support", null, "eq2_t3_rootshield", "Sunscar Rootshield", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_ROOTSHIELD_HELMET_FOUNDATION_REVIEW", "tailoring", 20, 4900, 643, 393, null, [["EQ2_DUNE_CLOTH", 4], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 6]]]],
+  ["EQ2_LAUNCH_T3_ROOTSHIELD_LEGS", "Sunscar Rootshield Legguards", 3, "legs", "support", null, "eq2_t3_rootshield", "Sunscar Rootshield", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_ROOTSHIELD_LEGS_FOUNDATION_REVIEW", "tailoring", 20, 5800, 756, 463, null, [["EQ2_DUNE_CLOTH", 4], ["EQ2_DUNE_RESIN", 3], ["EQ2_SUNSCAR_LEATHER", 7]]]],
+  ["EQ2_LAUNCH_T3_ROOTSHIELD_RING", "Sunscar Rootshield Ring", 3, "ring", "support", null, "eq2_t3_rootshield", "Sunscar Rootshield", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_ROOTSHIELD_RING_FOUNDATION_REVIEW", "smithing", 20, 3200, 416, 255, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T3_STORMTHREAD_BOOTS", "Sunscar Stormthread Boots", 3, "boots", "support", null, "eq2_t3_stormthread", "Sunscar Stormthread", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_STORMTHREAD_BOOTS_FOUNDATION_REVIEW", "tailoring", 20, 4400, 596, 347, null, [["EQ2_DUNE_BOWSTRING", 3], ["EQ2_DUNE_CLOTH", 6], ["SUNSCALE", 2]]]],
+  ["EQ2_LAUNCH_T3_STORMTHREAD_GLOVES", "Sunscar Stormthread Gloves", 3, "gloves", "support", null, "eq2_t3_stormthread", "Sunscar Stormthread", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_STORMTHREAD_GLOVES_FOUNDATION_REVIEW", "tailoring", 20, 4e3, 530, 324, null, [["EQ2_DUNE_BOWSTRING", 2], ["EQ2_DUNE_CLOTH", 5], ["SUNSCALE", 2]]]],
+  ["EQ2_LAUNCH_T3_STORMTHREAD_HELMET", "Sunscar Stormthread Helm", 3, "helmet", "support", null, "eq2_t3_stormthread", "Sunscar Stormthread", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_STORMTHREAD_HELMET_FOUNDATION_REVIEW", "tailoring", 20, 4900, 643, 393, null, [["EQ2_DUNE_BOWSTRING", 3], ["EQ2_DUNE_CLOTH", 7], ["SUNSCALE", 2]]]],
+  ["EQ2_LAUNCH_T3_VIGILHIDE_BOOTS", "Sunscar Vigilhide Boots", 3, "boots", "tank", null, "eq2_t3_vigilhide", "Sunscar Vigilhide", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_VIGILHIDE_BOOTS_FOUNDATION_REVIEW", "tailoring", 20, 4400, 567, 347, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T3_VIGILHIDE_GLOVES", "Sunscar Vigilhide Gloves", 3, "gloves", "tank", null, "eq2_t3_vigilhide", "Sunscar Vigilhide", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_VIGILHIDE_GLOVES_FOUNDATION_REVIEW", "tailoring", 20, 4e3, 557, 324, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T3_VIGILHIDE_HELMET", "Sunscar Vigilhide Helm", 3, "helmet", "tank", null, "eq2_t3_vigilhide", "Sunscar Vigilhide", "t1_t4_craft_review", 26, ["EQ2_LAUNCH_T3_VIGILHIDE_HELMET_FOUNDATION_REVIEW", "tailoring", 20, 4900, 643, 393, null, [["EQ2_DUNE_CLOTH", 4], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 6]]]],
+  ["EQ2_OFFHAND_T3_BASTION", "Sunscar Tower Shield", 3, "offhand", "tank", "BASTION", null, null, "t1_t4_craft_review", 26, ["EQ2_OFFHAND_T3_BASTION_FOUNDATION", "smithing", 20, 5800, 805, 483, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 4], ["SUNSTONE_INGOT", 8]]]],
+  ["EQ2_OFFHAND_T3_DAWNKEEPER", "Sunscar Dawn Aegis", 3, "offhand", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 26, ["EQ2_OFFHAND_T3_DAWNKEEPER_FOUNDATION", "smithing", 20, 5800, 805, 483, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 4], ["SUNSTONE_INGOT", 8]]]],
+  ["EQ2_OFFHAND_T3_HEXWEAVER", "Sunscar Hex Focus", 3, "offhand", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 26, ["EQ2_OFFHAND_T3_HEXWEAVER_FOUNDATION", "tailoring", 20, 5800, 805, 483, null, [["EQ2_DUNE_CLOTH", 4], ["EQ2_DUNE_RESIN", 3], ["EQ2_TREATED_DUNEWOOD", 7]]]],
+  ["EQ2_OFFHAND_T3_IRONWARDEN", "Sunscar Guardian Shield", 3, "offhand", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 26, ["EQ2_OFFHAND_T3_IRONWARDEN_FOUNDATION", "smithing", 20, 5800, 805, 483, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 4], ["SUNSTONE_INGOT", 8]]]],
+  ["EQ2_SOLO_SUNSCAR_DUELIST_BOOTS", "Sunscar Duelist Boots", 3, "boots", "damage", null, null, null, "t1_t4_craft_review", 26, ["EQ2_SOLO_SUNSCAR_DUELIST_BOOTS_FOUNDATION", "tailoring", 20, 3800, 525, 315, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_SOLO_SUNSCAR_GATEHELM", "Sunscar Gatehelm", 3, "helmet", "tank", null, null, null, "t1_t4_craft_review", 26, ["EQ2_SOLO_SUNSCAR_GATEHELM_FOUNDATION", "smithing", 20, 4300, 595, 357, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 2], ["EQ2_TREATED_DUNEWOOD", 3], ["SUNSTONE_INGOT", 7]]]],
+  ["EQ2_SOLO_SUNSCAR_GUARDIAN_RING", "Sunscar Guardian Ring", 3, "ring", "tank", null, null, null, "t1_t4_craft_review", 26, ["EQ2_SOLO_SUNSCAR_GUARDIAN_RING_FOUNDATION", "smithing", 20, 2800, 385, 231, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_SOLO_SUNSCAR_RUNESILK_VEST", "Sunscar Runesilk Vest", 3, "chest", "support", null, null, null, "t1_t4_craft_review", 26, ["EQ2_SOLO_SUNSCAR_RUNESILK_VEST_FOUNDATION", "tailoring", 20, 6e3, 840, 504, null, [["EQ2_DUNE_BOWSTRING", 4], ["EQ2_DUNE_CLOTH", 9], ["SUNSCALE", 3]]]],
+  ["EQ2_SOLO_SUNSCAR_SPELLTHREAD_HOOD", "Sunscar Spellthread Hood", 3, "helmet", "damage", null, null, null, "t1_t4_craft_review", 26, ["EQ2_SOLO_SUNSCAR_SPELLTHREAD_HOOD_FOUNDATION", "tailoring", 20, 4300, 595, 357, null, [["EQ2_DUNE_BOWSTRING", 3], ["EQ2_DUNE_CLOTH", 7], ["SUNSCALE", 2]]]],
+  ["EQ2_SOLO_SUNSCAR_WELLSPRING_AMULET", "Sunscar Wellspring Amulet", 3, "amulet", "support", null, null, null, "t1_t4_craft_review", 26, ["EQ2_SOLO_SUNSCAR_WELLSPRING_AMULET_FOUNDATION", "smithing", 20, 3300, 455, 273, null, [["EQ2_DUNE_RESIN", 1], ["SUNSCALE", 2], ["SUNSTONE_INGOT", 2]]]],
+  ["EQ2_SUNSCAR_BREAKSTEEL_CHEST", "Sunscar Breaksteel Chest", 3, "chest", "damage", null, "EQ2_SET_SUNSCAR_BREAKSTEEL", "Sunscar Breaksteel", "t1_t4_craft_review", 26, ["EQ2_SUNSCAR_BREAKSTEEL_CHEST_FOUNDATION", "smithing", 20, 6e3, 882, 504, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 4], ["SUNSTONE_INGOT", 9]]]],
+  ["EQ2_SUNSCAR_BREAKSTEEL_GLOVES", "Sunscar Breaksteel Gloves", 3, "gloves", "damage", null, "EQ2_SET_SUNSCAR_BREAKSTEEL", "Sunscar Breaksteel", "t1_t4_craft_review", 26, ["EQ2_SUNSCAR_BREAKSTEEL_GLOVES_FOUNDATION", "smithing", 20, 3500, 515, 294, null, [["EQ2_DUNE_CLOTH", 1], ["EQ2_SUNSCAR_LEATHER", 2], ["EQ2_TREATED_DUNEWOOD", 2], ["SUNSTONE_INGOT", 5]]]],
+  ["EQ2_SUNSCAR_BREAKSTEEL_LEGS", "Sunscar Breaksteel Legs", 3, "legs", "damage", null, "EQ2_SET_SUNSCAR_BREAKSTEEL", "Sunscar Breaksteel", "t1_t4_craft_review", 26, ["EQ2_SUNSCAR_BREAKSTEEL_LEGS_FOUNDATION", "smithing", 20, 5e3, 735, 420, null, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 3], ["SUNSTONE_INGOT", 8]]]],
+  ["EQ2_SUNSCAR_THORNHIDE_CAPE", "Sunscar Thornhide Cape", 3, "cape", "tank", null, "EQ2_SET_SUNSCAR_THORNHIDE", "Sunscar Thornhide", "t1_t4_craft_review", 26, ["EQ2_SUNSCAR_THORNHIDE_CAPE_FOUNDATION", "tailoring", 20, 4300, 625, 357, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_SUNSCAR_THORNHIDE_CHEST", "Sunscar Thornhide Chest", 3, "chest", "tank", null, "EQ2_SET_SUNSCAR_THORNHIDE", "Sunscar Thornhide", "t1_t4_craft_review", 26, ["EQ2_SUNSCAR_THORNHIDE_CHEST_FOUNDATION", "tailoring", 20, 6e3, 882, 504, null, [["EQ2_DUNE_CLOTH", 5], ["EQ2_DUNE_RESIN", 3], ["EQ2_SUNSCAR_LEATHER", 8]]]],
+  ["EQ2_SUNSCAR_THORNHIDE_GLOVES", "Sunscar Thornhide Gloves", 3, "gloves", "tank", null, "EQ2_SET_SUNSCAR_THORNHIDE", "Sunscar Thornhide", "t1_t4_craft_review", 26, ["EQ2_SUNSCAR_THORNHIDE_GLOVES_FOUNDATION", "tailoring", 20, 3500, 515, 294, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_SUNSCAR_WILDROOT_BOOTS", "Sunscar Wildroot Boots", 3, "boots", "support", null, "EQ2_SET_SUNSCAR_WILDROOT", "Sunscar Wildroot", "t1_t4_craft_review", 26, ["EQ2_SUNSCAR_WILDROOT_BOOTS_FOUNDATION", "tailoring", 20, 3800, 551, 315, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_SUNSCAR_WILDROOT_CAPE", "Sunscar Wildroot Cape", 3, "cape", "support", null, "EQ2_SET_SUNSCAR_WILDROOT", "Sunscar Wildroot", "t1_t4_craft_review", 26, ["EQ2_SUNSCAR_WILDROOT_CAPE_FOUNDATION", "tailoring", 20, 4300, 625, 357, null, [["EQ2_DUNE_CLOTH", 3], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_SUNSCAR_WILDROOT_HELMET", "Sunscar Wildroot Helmet", 3, "helmet", "support", null, "EQ2_SET_SUNSCAR_WILDROOT", "Sunscar Wildroot", "t1_t4_craft_review", 26, ["EQ2_SUNSCAR_WILDROOT_HELMET_FOUNDATION", "tailoring", 20, 4300, 625, 357, null, [["EQ2_DUNE_CLOTH", 4], ["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 6]]]],
+  ["EQ2_WEAPON_T3_BASTION", "Sunscar Citadel Shieldblade", 3, "weapon", "tank", "BASTION", null, null, "t1_t4_craft_review", 26, ["EQ2_WEAPON_T3_BASTION_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_WEAPON_T3_DAWNKEEPER", "Sunscar Dawnkeeper Mace", 3, "weapon", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 26, ["EQ2_WEAPON_T3_DAWNKEEPER_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_WEAPON_T3_DREADGUARD", "Sunscar Chained Scourge", 3, "weapon", "tank", "DREADGUARD", null, null, "t1_t4_craft_review", 26, ["EQ2_WEAPON_T3_DREADGUARD_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_WEAPON_T3_HEXWEAVER", "Sunscar Hexweaver Wand", 3, "weapon", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 26, ["EQ2_WEAPON_T3_HEXWEAVER_FOUNDATION", "tailoring", 20, 6800, 945, 567, null, [["EQ2_DUNE_CLOTH", 6], ["EQ2_DUNE_RESIN", 3], ["EQ2_TREATED_DUNEWOOD", 9]]]],
+  ["EQ2_WEAPON_T3_IRONWARDEN", "Sunscar Oathbound Sword", 3, "weapon", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 26, ["EQ2_WEAPON_T3_IRONWARDEN_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_WEAPON_T3_KNIFE_DANCER", "Sunscar Knife Dancer Blades", 3, "weapon", "damage", "KNIFE_DANCER", null, null, "t1_t4_craft_review", 26, ["EQ2_WEAPON_T3_KNIFE_DANCER_FOUNDATION", "tailoring", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_WEAPON_T3_RAVAGER", "Sunscar Ravager Greatblade", 3, "weapon", "damage", "RAVAGER", null, null, "t1_t4_craft_review", 26, ["EQ2_WEAPON_T3_RAVAGER_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_WEAPON_T3_STONECALLER", "Sunscar Stonecaller Staff", 3, "weapon", "support", "STONECALLER", null, null, "t1_t4_craft_review", 26, ["EQ2_WEAPON_T3_STONECALLER_FOUNDATION", "tailoring", 20, 6800, 945, 567, null, [["EQ2_DUNE_CLOTH", 6], ["EQ2_DUNE_RESIN", 3], ["EQ2_TREATED_DUNEWOOD", 9]]]],
+  ["EQ2_WEAPON_T3_WAYFINDER", "Sunscar Wayfinder Bow", 3, "weapon", "damage", "WAYFINDER", null, null, "t1_t4_craft_review", 26, ["EQ2_WEAPON_T3_WAYFINDER_FOUNDATION", "tailoring", 20, 6800, 945, 567, null, [["EQ2_DUNE_BOWSTRING", 5], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 9], ["SUNSCALE", 2]]]],
+  ["EQ2_ALT_T4_DAMAGE_BOOTS", "Glassbound Nightglass Boots", 4, "boots", "damage", null, null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_T4_DAMAGE_BOOTS_FOUNDATION", "tailoring", 34, 7500, 806, 495, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 4], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 7]]]],
+  ["EQ2_ALT_T4_DAMAGE_RING", "Glassbound Whirlcrest Band", 4, "ring", "damage", null, null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_T4_DAMAGE_RING_FOUNDATION", "smithing", 34, 5500, 591, 363, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_ALT_T4_SUPPORT_CHEST", "Glassbound Starloom Robe", 4, "chest", "support", null, null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_T4_SUPPORT_CHEST_FOUNDATION", "tailoring", 34, 12e3, 1290, 792, null, [["EQ2_MIRAGE_THREAD", 8], ["EQ2_REED_BINDING", 3], ["EQ2_SOULWEAVE_CLOTH", 8], ["MIRAGE_BLOOM", 4]]]],
+  ["EQ2_ALT_T4_SUPPORT_RING", "Glassbound Dawnthread Ring", 4, "ring", "support", null, null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_T4_SUPPORT_RING_FOUNDATION", "smithing", 34, 5500, 591, 363, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_ALT_T4_TANK_CAPE", "Glassbound Hearthward Cloak", 4, "cape", "tank", null, null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_T4_TANK_CAPE_FOUNDATION", "smithing", 34, 8500, 914, 561, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 8], ["EQ2_GLASSBOUND_RIVETS", 4], ["EQ2_HARDENED_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_ALT_T4_TANK_HELMET", "Glassbound Oathplate Helm", 4, "helmet", "tank", null, null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_T4_TANK_HELMET_FOUNDATION", "smithing", 34, 8500, 914, 561, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 10], ["EQ2_GLASSBOUND_RIVETS", 5], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_EXP_T4_DAMAGE_LEGS", "Glassbound Razorwind Legguards", 4, "legs", "damage", null, null, null, "t1_t4_craft_review", 40, ["EQ2_EXP_T4_DAMAGE_LEGS_FOUNDATION", "tailoring", 34, 1e4, 1075, 660, null, [["CHARBARK", 3], ["EQ2_MIRAGE_THREAD", 5], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 9]]]],
+  ["EQ2_EXP_T4_SUPPORT_AMULET", "Glassbound Starweave Pendant", 4, "amulet", "support", null, null, null, "t1_t4_craft_review", 40, ["EQ2_EXP_T4_SUPPORT_AMULET_FOUNDATION", "smithing", 34, 6500, 699, 429, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_EXP_T4_TANK_RING", "Glassbound Citadel Signet", 4, "ring", "tank", null, null, null, "t1_t4_craft_review", 40, ["EQ2_EXP_T4_TANK_RING_FOUNDATION", "smithing", 34, 5500, 591, 363, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_GLASSBOUND_BULWARK_BOOTS", "Glassbound Bulwark Boots", 4, "boots", "tank", null, "EQ2_SET_GLASSBOUND_BULWARK", "Glassbound Bulwark", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_BULWARK_BOOTS_FOUNDATION", "smithing", 34, 7500, 847, 495, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 8], ["EQ2_GLASSBOUND_RIVETS", 4], ["EQ2_HARDENED_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_GLASSBOUND_BULWARK_CHEST", "Glassbound Bulwark Chest", 4, "chest", "tank", null, "EQ2_SET_GLASSBOUND_BULWARK", "Glassbound Bulwark", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_BULWARK_CHEST_FOUNDATION", "smithing", 34, 12e3, 1355, 792, null, [["ASTRAL_SCRIPT", 1], ["EQ2_DUNE_ARMOR_LINING", 4], ["EQ2_GLASSBOUND_ALLOY_BAR", 12], ["EQ2_GLASSBOUND_RIVETS", 6], ["EQ2_HARDENED_SUNSCAR_LEATHER", 6]]]],
+  ["EQ2_GLASSBOUND_BULWARK_HELMET", "Glassbound Bulwark Helmet", 4, "helmet", "tank", null, "EQ2_SET_GLASSBOUND_BULWARK", "Glassbound Bulwark", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_BULWARK_HELMET_FOUNDATION", "smithing", 34, 8500, 959, 561, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 10], ["EQ2_GLASSBOUND_RIVETS", 5], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_GLASSBOUND_BULWARK_LEGS", "Glassbound Bulwark Legs", 4, "legs", "tank", null, "EQ2_SET_GLASSBOUND_BULWARK", "Glassbound Bulwark", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_BULWARK_LEGS_FOUNDATION", "smithing", 34, 1e4, 1129, 660, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 10], ["EQ2_GLASSBOUND_RIVETS", 5], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_GLASSBOUND_DAWNSHIELD_CAPE", "Glassbound Dawnshield Cape", 4, "cape", "support", null, "EQ2_SET_GLASSBOUND_DAWNSHIELD", "Glassbound Dawnshield", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_DAWNSHIELD_CAPE_FOUNDATION", "smithing", 34, 8500, 959, 561, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 8], ["EQ2_GLASSBOUND_RIVETS", 4], ["EQ2_HARDENED_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_GLASSBOUND_DAWNSHIELD_GLOVES", "Glassbound Dawnshield Gloves", 4, "gloves", "support", null, "EQ2_SET_GLASSBOUND_DAWNSHIELD", "Glassbound Dawnshield", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_DAWNSHIELD_GLOVES_FOUNDATION", "smithing", 34, 7e3, 790, 462, null, [["EQ2_DUNE_ARMOR_LINING", 2], ["EQ2_GLASSBOUND_ALLOY_BAR", 7], ["EQ2_GLASSBOUND_RIVETS", 3], ["EQ2_HARDENED_SUNSCAR_LEATHER", 3]]]],
+  ["EQ2_GLASSBOUND_LIFEWOVEN_BOOTS", "Glassbound Lifewoven Boots", 4, "boots", "support", null, "EQ2_SET_GLASSBOUND_LIFEWOVEN", "Glassbound Lifewoven", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_LIFEWOVEN_BOOTS_FOUNDATION", "tailoring", 34, 7500, 847, 495, null, [["EQ2_MIRAGE_THREAD", 5], ["EQ2_REED_BINDING", 2], ["EQ2_SOULWEAVE_CLOTH", 5], ["MIRAGE_BLOOM", 3]]]],
+  ["EQ2_GLASSBOUND_LIFEWOVEN_CHEST", "Glassbound Lifewoven Chest", 4, "chest", "support", null, "EQ2_SET_GLASSBOUND_LIFEWOVEN", "Glassbound Lifewoven", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_LIFEWOVEN_CHEST_FOUNDATION", "tailoring", 34, 12e3, 1355, 792, null, [["EQ2_MIRAGE_THREAD", 8], ["EQ2_REED_BINDING", 3], ["EQ2_SOULWEAVE_CLOTH", 8], ["MIRAGE_BLOOM", 4]]]],
+  ["EQ2_GLASSBOUND_LIFEWOVEN_HELMET", "Glassbound Lifewoven Helmet", 4, "helmet", "support", null, "EQ2_SET_GLASSBOUND_LIFEWOVEN", "Glassbound Lifewoven", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_LIFEWOVEN_HELMET_FOUNDATION", "tailoring", 34, 8500, 959, 561, null, [["EQ2_MIRAGE_THREAD", 6], ["EQ2_REED_BINDING", 2], ["EQ2_SOULWEAVE_CLOTH", 6], ["MIRAGE_BLOOM", 3]]]],
+  ["EQ2_GLASSBOUND_LIFEWOVEN_LEGS", "Glassbound Lifewoven Legs", 4, "legs", "support", null, "EQ2_SET_GLASSBOUND_LIFEWOVEN", "Glassbound Lifewoven", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_LIFEWOVEN_LEGS_FOUNDATION", "tailoring", 34, 1e4, 1129, 660, null, [["EQ2_MIRAGE_THREAD", 7], ["EQ2_REED_BINDING", 3], ["EQ2_SOULWEAVE_CLOTH", 7], ["MIRAGE_BLOOM", 3]]]],
+  ["EQ2_GLASSBOUND_RETALIATOR_CAPE", "Glassbound Retaliator Cape", 4, "cape", "tank", null, "EQ2_SET_GLASSBOUND_RETALIATOR", "Glassbound Retaliator", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_RETALIATOR_CAPE_FOUNDATION", "smithing", 34, 8500, 959, 561, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 8], ["EQ2_GLASSBOUND_RIVETS", 4], ["EQ2_HARDENED_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_GLASSBOUND_RETALIATOR_GLOVES", "Glassbound Retaliator Gloves", 4, "gloves", "tank", null, "EQ2_SET_GLASSBOUND_RETALIATOR", "Glassbound Retaliator", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_RETALIATOR_GLOVES_FOUNDATION", "smithing", 34, 7e3, 790, 462, null, [["EQ2_DUNE_ARMOR_LINING", 2], ["EQ2_GLASSBOUND_ALLOY_BAR", 7], ["EQ2_GLASSBOUND_RIVETS", 3], ["EQ2_HARDENED_SUNSCAR_LEATHER", 3]]]],
+  ["EQ2_GLASSBOUND_SHADOWSTEP_BOOTS", "Glassbound Shadowstep Boots", 4, "boots", "damage", null, "EQ2_SET_GLASSBOUND_SHADOWSTEP", "Glassbound Shadowstep", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_SHADOWSTEP_BOOTS_FOUNDATION", "tailoring", 34, 7500, 847, 495, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 4], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 7]]]],
+  ["EQ2_GLASSBOUND_SHADOWSTEP_CHEST", "Glassbound Shadowstep Chest", 4, "chest", "damage", null, "EQ2_SET_GLASSBOUND_SHADOWSTEP", "Glassbound Shadowstep", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_SHADOWSTEP_CHEST_FOUNDATION", "tailoring", 34, 12e3, 1355, 792, null, [["CHARBARK", 3], ["EQ2_MIRAGE_THREAD", 6], ["EQ2_SHELL_LAMINATE", 4], ["EQ2_SUNSCAR_LEATHER", 10]]]],
+  ["EQ2_GLASSBOUND_SHADOWSTEP_GLOVES", "Glassbound Shadowstep Gloves", 4, "gloves", "damage", null, "EQ2_SET_GLASSBOUND_SHADOWSTEP", "Glassbound Shadowstep", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_SHADOWSTEP_GLOVES_FOUNDATION", "tailoring", 34, 7e3, 790, 462, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 3], ["EQ2_SHELL_LAMINATE", 2], ["EQ2_SUNSCAR_LEATHER", 6]]]],
+  ["EQ2_GLASSBOUND_SHADOWSTEP_HELMET", "Glassbound Shadowstep Helmet", 4, "helmet", "damage", null, "EQ2_SET_GLASSBOUND_SHADOWSTEP", "Glassbound Shadowstep", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_SHADOWSTEP_HELMET_FOUNDATION", "tailoring", 34, 8500, 959, 561, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 5], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 8]]]],
+  ["EQ2_GLASSBOUND_SPELLWEAVE_AMULET", "Glassbound Spellweave Amulet", 4, "amulet", "damage", null, "EQ2_SET_GLASSBOUND_SPELLWEAVE", "Glassbound Spellweave", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_SPELLWEAVE_AMULET_FOUNDATION", "tailoring", 34, 6500, 734, 429, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_GLASSBOUND_SPELLWEAVE_CAPE", "Glassbound Spellweave Cape", 4, "cape", "damage", null, "EQ2_SET_GLASSBOUND_SPELLWEAVE", "Glassbound Spellweave", "t1_t4_craft_review", 40, ["EQ2_GLASSBOUND_SPELLWEAVE_CAPE_FOUNDATION", "tailoring", 34, 8500, 959, 561, null, [["EQ2_MIRAGE_THREAD", 5], ["EQ2_REED_BINDING", 2], ["EQ2_SOULWEAVE_CLOTH", 5], ["MIRAGE_BLOOM", 3]]]],
+  ["EQ2_LAUNCH_T4_BLACKSCRIPT_BOOTS", "Glassbound Blackscript Boots", 4, "boots", "damage", null, "eq2_t4_blackscript", "Glassbound Blackscript", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BLACKSCRIPT_BOOTS_FOUNDATION_REVIEW", "tailoring", 34, 8900, 871, 545, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 4], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 7]]]],
+  ["EQ2_LAUNCH_T4_BLACKSCRIPT_CAPE", "Glassbound Blackscript Mantle", 4, "cape", "damage", null, "eq2_t4_blackscript", "Glassbound Blackscript", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BLACKSCRIPT_CAPE_FOUNDATION_REVIEW", "tailoring", 34, 1e4, 988, 618, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 4], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 7]]]],
+  ["EQ2_LAUNCH_T4_BLACKSCRIPT_CHEST", "Glassbound Blackscript Chestpiece", 4, "chest", "damage", null, "eq2_t4_blackscript", "Glassbound Blackscript", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BLACKSCRIPT_CHEST_FOUNDATION_REVIEW", "tailoring", 34, 14200, 1464, 872, null, [["EQ2_MIRAGE_THREAD", 8], ["EQ2_REED_BINDING", 3], ["EQ2_SOULWEAVE_CLOTH", 8], ["MIRAGE_BLOOM", 4]]]],
+  ["EQ2_LAUNCH_T4_BLACKSCRIPT_LEGS", "Glassbound Blackscript Legguards", 4, "legs", "damage", null, "eq2_t4_blackscript", "Glassbound Blackscript", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BLACKSCRIPT_LEGS_FOUNDATION_REVIEW", "tailoring", 34, 11800, 1161, 727, null, [["CHARBARK", 3], ["EQ2_MIRAGE_THREAD", 5], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 9]]]],
+  ["EQ2_LAUNCH_T4_BLOODSTEEL_AMULET", "Glassbound Bloodsteel Pendant", 4, "amulet", "tank", null, "eq2_t4_bloodsteel", "Glassbound Bloodsteel", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BLOODSTEEL_AMULET_FOUNDATION_REVIEW", "smithing", 34, 7700, 755, 472, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_LAUNCH_T4_BLOODSTEEL_BOOTS", "Glassbound Bloodsteel Boots", 4, "boots", "tank", null, "eq2_t4_bloodsteel", "Glassbound Bloodsteel", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BLOODSTEEL_BOOTS_FOUNDATION_REVIEW", "smithing", 34, 8900, 915, 545, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 8], ["EQ2_GLASSBOUND_RIVETS", 4], ["EQ2_HARDENED_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T4_BLOODSTEEL_GLOVES", "Glassbound Bloodsteel Gloves", 4, "gloves", "tank", null, "eq2_t4_bloodsteel", "Glassbound Bloodsteel", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BLOODSTEEL_GLOVES_FOUNDATION_REVIEW", "smithing", 34, 8300, 814, 509, null, [["EQ2_DUNE_ARMOR_LINING", 2], ["EQ2_GLASSBOUND_ALLOY_BAR", 7], ["EQ2_GLASSBOUND_RIVETS", 3], ["EQ2_HARDENED_SUNSCAR_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T4_BLOODSTEEL_RING", "Glassbound Bloodsteel Ring", 4, "ring", "tank", null, "eq2_t4_bloodsteel", "Glassbound Bloodsteel", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BLOODSTEEL_RING_FOUNDATION_REVIEW", "smithing", 34, 6500, 639, 400, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_LAUNCH_T4_BREAKERFORGE_AMULET", "Glassbound Breakerforge Pendant", 4, "amulet", "damage", null, "eq2_t4_breakerforge", "Glassbound Breakerforge", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BREAKERFORGE_AMULET_FOUNDATION_REVIEW", "smithing", 34, 7700, 793, 472, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_LAUNCH_T4_BREAKERFORGE_BOOTS", "Glassbound Breakerforge Boots", 4, "boots", "damage", null, "eq2_t4_breakerforge", "Glassbound Breakerforge", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BREAKERFORGE_BOOTS_FOUNDATION_REVIEW", "smithing", 34, 8900, 871, 545, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 8], ["EQ2_GLASSBOUND_RIVETS", 4], ["EQ2_HARDENED_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T4_BREAKERFORGE_CHEST", "Glassbound Breakerforge Chestpiece", 4, "chest", "damage", null, "eq2_t4_breakerforge", "Glassbound Breakerforge", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BREAKERFORGE_CHEST_FOUNDATION_REVIEW", "smithing", 34, 14200, 1464, 872, null, [["ASTRAL_SCRIPT", 1], ["EQ2_DUNE_ARMOR_LINING", 4], ["EQ2_GLASSBOUND_ALLOY_BAR", 12], ["EQ2_GLASSBOUND_RIVETS", 6], ["EQ2_HARDENED_SUNSCAR_LEATHER", 6]]]],
+  ["EQ2_LAUNCH_T4_BREAKERFORGE_HELMET", "Glassbound Breakerforge Helm", 4, "helmet", "damage", null, "eq2_t4_breakerforge", "Glassbound Breakerforge", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BREAKERFORGE_HELMET_FOUNDATION_REVIEW", "smithing", 34, 1e4, 1036, 618, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 10], ["EQ2_GLASSBOUND_RIVETS", 5], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T4_BREAKERFORGE_LEGS", "Glassbound Breakerforge Legguards", 4, "legs", "damage", null, "eq2_t4_breakerforge", "Glassbound Breakerforge", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BREAKERFORGE_LEGS_FOUNDATION_REVIEW", "smithing", 34, 11800, 1161, 727, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 10], ["EQ2_GLASSBOUND_RIVETS", 5], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T4_BREAKERFORGE_RING", "Glassbound Breakerforge Ring", 4, "ring", "damage", null, "eq2_t4_breakerforge", "Glassbound Breakerforge", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BREAKERFORGE_RING_FOUNDATION_REVIEW", "smithing", 34, 6500, 639, 400, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_LAUNCH_T4_BRIGHTWEAVE_AMULET", "Glassbound Brightweave Pendant", 4, "amulet", "support", null, "eq2_t4_brightweave", "Glassbound Brightweave", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BRIGHTWEAVE_AMULET_FOUNDATION_REVIEW", "smithing", 34, 7700, 755, 472, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_LAUNCH_T4_BRIGHTWEAVE_CAPE", "Glassbound Brightweave Mantle", 4, "cape", "support", null, "eq2_t4_brightweave", "Glassbound Brightweave", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BRIGHTWEAVE_CAPE_FOUNDATION_REVIEW", "tailoring", 34, 1e4, 988, 618, null, [["EQ2_MIRAGE_THREAD", 5], ["EQ2_REED_BINDING", 2], ["EQ2_SOULWEAVE_CLOTH", 5], ["MIRAGE_BLOOM", 3]]]],
+  ["EQ2_LAUNCH_T4_BRIGHTWEAVE_CHEST", "Glassbound Brightweave Chestpiece", 4, "chest", "support", null, "eq2_t4_brightweave", "Glassbound Brightweave", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BRIGHTWEAVE_CHEST_FOUNDATION_REVIEW", "tailoring", 34, 14200, 1394, 872, null, [["EQ2_MIRAGE_THREAD", 8], ["EQ2_REED_BINDING", 3], ["EQ2_SOULWEAVE_CLOTH", 8], ["MIRAGE_BLOOM", 4]]]],
+  ["EQ2_LAUNCH_T4_BRIGHTWEAVE_GLOVES", "Glassbound Brightweave Gloves", 4, "gloves", "support", null, "eq2_t4_brightweave", "Glassbound Brightweave", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_BRIGHTWEAVE_GLOVES_FOUNDATION_REVIEW", "tailoring", 34, 8300, 854, 509, null, [["EQ2_MIRAGE_THREAD", 4], ["EQ2_REED_BINDING", 2], ["EQ2_SOULWEAVE_CLOTH", 4], ["MIRAGE_BLOOM", 2]]]],
+  ["EQ2_LAUNCH_T4_CITADEL_BOOTS", "Glassbound Citadel Boots", 4, "boots", "tank", null, "eq2_t4_citadel", "Glassbound Citadel", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_CITADEL_BOOTS_FOUNDATION_REVIEW", "smithing", 34, 8900, 915, 545, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 8], ["EQ2_GLASSBOUND_RIVETS", 4], ["EQ2_HARDENED_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T4_CITADEL_CAPE", "Glassbound Citadel Mantle", 4, "cape", "tank", null, "eq2_t4_citadel", "Glassbound Citadel", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_CITADEL_CAPE_FOUNDATION_REVIEW", "smithing", 34, 1e4, 988, 618, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 8], ["EQ2_GLASSBOUND_RIVETS", 4], ["EQ2_HARDENED_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T4_CITADEL_CHEST", "Glassbound Citadel Chestpiece", 4, "chest", "tank", null, "eq2_t4_citadel", "Glassbound Citadel", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_CITADEL_CHEST_FOUNDATION_REVIEW", "smithing", 34, 14200, 1464, 872, null, [["ASTRAL_SCRIPT", 1], ["EQ2_DUNE_ARMOR_LINING", 4], ["EQ2_GLASSBOUND_ALLOY_BAR", 12], ["EQ2_GLASSBOUND_RIVETS", 6], ["EQ2_HARDENED_SUNSCAR_LEATHER", 6]]]],
+  ["EQ2_LAUNCH_T4_CITADEL_HELMET", "Glassbound Citadel Helm", 4, "helmet", "tank", null, "eq2_t4_citadel", "Glassbound Citadel", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_CITADEL_HELMET_FOUNDATION_REVIEW", "smithing", 34, 1e4, 988, 618, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 10], ["EQ2_GLASSBOUND_RIVETS", 5], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T4_CITADEL_LEGS", "Glassbound Citadel Legguards", 4, "legs", "tank", null, "eq2_t4_citadel", "Glassbound Citadel", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_CITADEL_LEGS_FOUNDATION_REVIEW", "smithing", 34, 11800, 1220, 727, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 10], ["EQ2_GLASSBOUND_RIVETS", 5], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T4_CITADEL_RING", "Glassbound Citadel Ring", 4, "ring", "tank", null, "eq2_t4_citadel", "Glassbound Citadel", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_CITADEL_RING_FOUNDATION_REVIEW", "smithing", 34, 6500, 639, 400, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_LAUNCH_T4_ECHOHIDE_BOOTS", "Glassbound Echohide Boots", 4, "boots", "support", null, "eq2_t4_echohide", "Glassbound Echohide", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_ECHOHIDE_BOOTS_FOUNDATION_REVIEW", "tailoring", 34, 8900, 915, 545, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 4], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 7]]]],
+  ["EQ2_LAUNCH_T4_ECHOHIDE_HELMET", "Glassbound Echohide Helm", 4, "helmet", "support", null, "eq2_t4_echohide", "Glassbound Echohide", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_ECHOHIDE_HELMET_FOUNDATION_REVIEW", "tailoring", 34, 1e4, 1036, 618, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 5], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 8]]]],
+  ["EQ2_LAUNCH_T4_ECHOHIDE_LEGS", "Glassbound Echohide Legguards", 4, "legs", "support", null, "eq2_t4_echohide", "Glassbound Echohide", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_ECHOHIDE_LEGS_FOUNDATION_REVIEW", "tailoring", 34, 11800, 1220, 727, null, [["CHARBARK", 3], ["EQ2_MIRAGE_THREAD", 5], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 9]]]],
+  ["EQ2_LAUNCH_T4_ECHOHIDE_RING", "Glassbound Echohide Ring", 4, "ring", "support", null, "eq2_t4_echohide", "Glassbound Echohide", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_ECHOHIDE_RING_FOUNDATION_REVIEW", "smithing", 34, 6500, 639, 400, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_LAUNCH_T4_HORIZON_AMULET", "Glassbound Horizon Pendant", 4, "amulet", "damage", null, "eq2_t4_horizon", "Glassbound Horizon", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_HORIZON_AMULET_FOUNDATION_REVIEW", "smithing", 34, 7700, 793, 472, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_LAUNCH_T4_HORIZON_GLOVES", "Glassbound Horizon Gloves", 4, "gloves", "damage", null, "eq2_t4_horizon", "Glassbound Horizon", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_HORIZON_GLOVES_FOUNDATION_REVIEW", "tailoring", 34, 8300, 854, 509, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 3], ["EQ2_SHELL_LAMINATE", 2], ["EQ2_SUNSCAR_LEATHER", 6]]]],
+  ["EQ2_LAUNCH_T4_HORIZON_HELMET", "Glassbound Horizon Helm", 4, "helmet", "damage", null, "eq2_t4_horizon", "Glassbound Horizon", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_HORIZON_HELMET_FOUNDATION_REVIEW", "tailoring", 34, 1e4, 1036, 618, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 5], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 8]]]],
+  ["EQ2_LAUNCH_T4_HORIZON_RING", "Glassbound Horizon Ring", 4, "ring", "damage", null, "eq2_t4_horizon", "Glassbound Horizon", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_HORIZON_RING_FOUNDATION_REVIEW", "smithing", 34, 6500, 639, 400, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_LAUNCH_T4_OATHPLATE_CAPE", "Glassbound Oathplate Mantle", 4, "cape", "tank", null, "eq2_t4_oathplate", "Glassbound Oathplate", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_OATHPLATE_CAPE_FOUNDATION_REVIEW", "smithing", 34, 1e4, 988, 618, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 8], ["EQ2_GLASSBOUND_RIVETS", 4], ["EQ2_HARDENED_SUNSCAR_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T4_OATHPLATE_CHEST", "Glassbound Oathplate Chestpiece", 4, "chest", "tank", null, "eq2_t4_oathplate", "Glassbound Oathplate", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_OATHPLATE_CHEST_FOUNDATION_REVIEW", "smithing", 34, 14200, 1464, 872, null, [["ASTRAL_SCRIPT", 1], ["EQ2_DUNE_ARMOR_LINING", 4], ["EQ2_GLASSBOUND_ALLOY_BAR", 12], ["EQ2_GLASSBOUND_RIVETS", 6], ["EQ2_HARDENED_SUNSCAR_LEATHER", 6]]]],
+  ["EQ2_LAUNCH_T4_OATHPLATE_HELMET", "Glassbound Oathplate Helm", 4, "helmet", "tank", null, "eq2_t4_oathplate", "Glassbound Oathplate", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_OATHPLATE_HELMET_FOUNDATION_REVIEW", "smithing", 34, 1e4, 988, 618, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 10], ["EQ2_GLASSBOUND_RIVETS", 5], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T4_OATHPLATE_LEGS", "Glassbound Oathplate Legguards", 4, "legs", "tank", null, "eq2_t4_oathplate", "Glassbound Oathplate", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_OATHPLATE_LEGS_FOUNDATION_REVIEW", "smithing", 34, 11800, 1220, 727, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 10], ["EQ2_GLASSBOUND_RIVETS", 5], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5]]]],
+  ["EQ2_LAUNCH_T4_QUICKSTEP_BOOTS", "Glassbound Quickstep Boots", 4, "boots", "damage", null, "eq2_t4_quickstep", "Glassbound Quickstep", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_QUICKSTEP_BOOTS_FOUNDATION_REVIEW", "tailoring", 34, 8900, 871, 545, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 4], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 7]]]],
+  ["EQ2_LAUNCH_T4_QUICKSTEP_CAPE", "Glassbound Quickstep Mantle", 4, "cape", "damage", null, "eq2_t4_quickstep", "Glassbound Quickstep", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_QUICKSTEP_CAPE_FOUNDATION_REVIEW", "tailoring", 34, 1e4, 988, 618, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 4], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 7]]]],
+  ["EQ2_LAUNCH_T4_QUICKSTEP_GLOVES", "Glassbound Quickstep Gloves", 4, "gloves", "damage", null, "eq2_t4_quickstep", "Glassbound Quickstep", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_QUICKSTEP_GLOVES_FOUNDATION_REVIEW", "tailoring", 34, 8300, 854, 509, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 3], ["EQ2_SHELL_LAMINATE", 2], ["EQ2_SUNSCAR_LEATHER", 6]]]],
+  ["EQ2_LAUNCH_T4_ROOTSHIELD_BOOTS", "Glassbound Rootshield Boots", 4, "boots", "support", null, "eq2_t4_rootshield", "Glassbound Rootshield", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_ROOTSHIELD_BOOTS_FOUNDATION_REVIEW", "tailoring", 34, 8900, 915, 545, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 4], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 7]]]],
+  ["EQ2_LAUNCH_T4_ROOTSHIELD_CAPE", "Glassbound Rootshield Mantle", 4, "cape", "support", null, "eq2_t4_rootshield", "Glassbound Rootshield", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_ROOTSHIELD_CAPE_FOUNDATION_REVIEW", "tailoring", 34, 1e4, 988, 618, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 4], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 7]]]],
+  ["EQ2_LAUNCH_T4_ROOTSHIELD_CHEST", "Glassbound Rootshield Chestpiece", 4, "chest", "support", null, "eq2_t4_rootshield", "Glassbound Rootshield", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_ROOTSHIELD_CHEST_FOUNDATION_REVIEW", "tailoring", 34, 14200, 1394, 872, null, [["CHARBARK", 3], ["EQ2_MIRAGE_THREAD", 6], ["EQ2_SHELL_LAMINATE", 4], ["EQ2_SUNSCAR_LEATHER", 10]]]],
+  ["EQ2_LAUNCH_T4_ROOTSHIELD_HELMET", "Glassbound Rootshield Helm", 4, "helmet", "support", null, "eq2_t4_rootshield", "Glassbound Rootshield", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_ROOTSHIELD_HELMET_FOUNDATION_REVIEW", "tailoring", 34, 1e4, 1036, 618, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 5], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 8]]]],
+  ["EQ2_LAUNCH_T4_ROOTSHIELD_LEGS", "Glassbound Rootshield Legguards", 4, "legs", "support", null, "eq2_t4_rootshield", "Glassbound Rootshield", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_ROOTSHIELD_LEGS_FOUNDATION_REVIEW", "tailoring", 34, 11800, 1220, 727, null, [["CHARBARK", 3], ["EQ2_MIRAGE_THREAD", 5], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 9]]]],
+  ["EQ2_LAUNCH_T4_ROOTSHIELD_RING", "Glassbound Rootshield Ring", 4, "ring", "support", null, "eq2_t4_rootshield", "Glassbound Rootshield", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_ROOTSHIELD_RING_FOUNDATION_REVIEW", "smithing", 34, 6500, 639, 400, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_LAUNCH_T4_STORMTHREAD_BOOTS", "Glassbound Stormthread Boots", 4, "boots", "support", null, "eq2_t4_stormthread", "Glassbound Stormthread", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_STORMTHREAD_BOOTS_FOUNDATION_REVIEW", "tailoring", 34, 8900, 915, 545, null, [["EQ2_MIRAGE_THREAD", 5], ["EQ2_REED_BINDING", 2], ["EQ2_SOULWEAVE_CLOTH", 5], ["MIRAGE_BLOOM", 3]]]],
+  ["EQ2_LAUNCH_T4_STORMTHREAD_GLOVES", "Glassbound Stormthread Gloves", 4, "gloves", "support", null, "eq2_t4_stormthread", "Glassbound Stormthread", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_STORMTHREAD_GLOVES_FOUNDATION_REVIEW", "tailoring", 34, 8300, 854, 509, null, [["EQ2_MIRAGE_THREAD", 4], ["EQ2_REED_BINDING", 2], ["EQ2_SOULWEAVE_CLOTH", 4], ["MIRAGE_BLOOM", 2]]]],
+  ["EQ2_LAUNCH_T4_STORMTHREAD_HELMET", "Glassbound Stormthread Helm", 4, "helmet", "support", null, "eq2_t4_stormthread", "Glassbound Stormthread", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_STORMTHREAD_HELMET_FOUNDATION_REVIEW", "tailoring", 34, 1e4, 1036, 618, null, [["EQ2_MIRAGE_THREAD", 6], ["EQ2_REED_BINDING", 2], ["EQ2_SOULWEAVE_CLOTH", 6], ["MIRAGE_BLOOM", 3]]]],
+  ["EQ2_LAUNCH_T4_VIGILHIDE_BOOTS", "Glassbound Vigilhide Boots", 4, "boots", "tank", null, "eq2_t4_vigilhide", "Glassbound Vigilhide", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_VIGILHIDE_BOOTS_FOUNDATION_REVIEW", "tailoring", 34, 8900, 915, 545, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 4], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 7]]]],
+  ["EQ2_LAUNCH_T4_VIGILHIDE_GLOVES", "Glassbound Vigilhide Gloves", 4, "gloves", "tank", null, "eq2_t4_vigilhide", "Glassbound Vigilhide", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_VIGILHIDE_GLOVES_FOUNDATION_REVIEW", "tailoring", 34, 8300, 814, 509, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 3], ["EQ2_SHELL_LAMINATE", 2], ["EQ2_SUNSCAR_LEATHER", 6]]]],
+  ["EQ2_LAUNCH_T4_VIGILHIDE_HELMET", "Glassbound Vigilhide Helm", 4, "helmet", "tank", null, "eq2_t4_vigilhide", "Glassbound Vigilhide", "t1_t4_craft_review", 40, ["EQ2_LAUNCH_T4_VIGILHIDE_HELMET_FOUNDATION_REVIEW", "tailoring", 34, 1e4, 988, 618, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 5], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 8]]]],
+  ["EQ2_OFFHAND_T4_BASTION", "Glassbound Tower Shield", 4, "offhand", "tank", "BASTION", null, null, "t1_t4_craft_review", 40, ["EQ2_OFFHAND_T4_BASTION_FOUNDATION", "smithing", 34, 11500, 1236, 759, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 10], ["EQ2_GLASSBOUND_RIVETS", 4], ["EQ2_TREATED_DUNEWOOD", 5]]]],
+  ["EQ2_OFFHAND_T4_DAWNKEEPER", "Glassbound Dawn Aegis", 4, "offhand", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 40, ["EQ2_OFFHAND_T4_DAWNKEEPER_FOUNDATION", "smithing", 34, 11500, 1236, 759, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 10], ["EQ2_GLASSBOUND_RIVETS", 4], ["EQ2_TREATED_DUNEWOOD", 5]]]],
+  ["EQ2_OFFHAND_T4_HEXWEAVER", "Glassbound Hex Focus", 4, "offhand", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 40, ["EQ2_OFFHAND_T4_HEXWEAVER_FOUNDATION", "tailoring", 34, 11500, 1236, 759, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 3], ["EQ2_MIRAGE_THREAD", 5], ["EQ2_REED_BINDING", 3], ["EQ2_TREATED_DUNEWOOD", 9]]]],
+  ["EQ2_OFFHAND_T4_IRONWARDEN", "Glassbound Guardian Shield", 4, "offhand", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 40, ["EQ2_OFFHAND_T4_IRONWARDEN_FOUNDATION", "smithing", 34, 11500, 1236, 759, null, [["EQ2_DUNE_ARMOR_LINING", 3], ["EQ2_GLASSBOUND_ALLOY_BAR", 10], ["EQ2_GLASSBOUND_RIVETS", 4], ["EQ2_TREATED_DUNEWOOD", 5]]]],
+  ["EQ2_SOLO_GLASSBOUND_CLARITY_RING", "Glassbound Clarity Ring", 4, "ring", "support", null, null, null, "t1_t4_craft_review", 40, ["EQ2_SOLO_GLASSBOUND_CLARITY_RING_FOUNDATION", "smithing", 34, 5500, 591, 363, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_SOLO_GLASSBOUND_DEVOTION_CAPE", "Glassbound Devotion Cape", 4, "cape", "support", null, null, null, "t1_t4_craft_review", 40, ["EQ2_SOLO_GLASSBOUND_DEVOTION_CAPE_FOUNDATION", "tailoring", 34, 8500, 914, 561, null, [["EQ2_MIRAGE_THREAD", 5], ["EQ2_REED_BINDING", 2], ["EQ2_SOULWEAVE_CLOTH", 5], ["MIRAGE_BLOOM", 3]]]],
+  ["EQ2_SOLO_GLASSBOUND_EMBER_RING", "Glassbound Ember Ring", 4, "ring", "damage", null, null, null, "t1_t4_craft_review", 40, ["EQ2_SOLO_GLASSBOUND_EMBER_RING_FOUNDATION", "smithing", 34, 5500, 591, 363, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_SOLO_GLASSBOUND_FORTRESS_AMULET", "Glassbound Fortress Amulet", 4, "amulet", "tank", null, null, null, "t1_t4_craft_review", 40, ["EQ2_SOLO_GLASSBOUND_FORTRESS_AMULET_FOUNDATION", "smithing", 34, 6500, 699, 429, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 2], ["EQ2_GLASSBOUND_RIVETS", 2], ["EQ2_MIRAGE_THREAD", 1]]]],
+  ["EQ2_SOLO_GLASSBOUND_SWIFTGUARD_CAPE", "Glassbound Swiftguard Cape", 4, "cape", "damage", null, null, null, "t1_t4_craft_review", 40, ["EQ2_SOLO_GLASSBOUND_SWIFTGUARD_CAPE_FOUNDATION", "tailoring", 34, 8500, 914, 561, null, [["CHARBARK", 2], ["EQ2_MIRAGE_THREAD", 4], ["EQ2_SHELL_LAMINATE", 3], ["EQ2_SUNSCAR_LEATHER", 7]]]],
+  ["EQ2_SOLO_GLASSBOUND_WARD_GLOVES", "Glassbound Ward Gloves", 4, "gloves", "tank", null, null, null, "t1_t4_craft_review", 40, ["EQ2_SOLO_GLASSBOUND_WARD_GLOVES_FOUNDATION", "smithing", 34, 7e3, 753, 462, null, [["EQ2_DUNE_ARMOR_LINING", 2], ["EQ2_GLASSBOUND_ALLOY_BAR", 7], ["EQ2_GLASSBOUND_RIVETS", 3], ["EQ2_HARDENED_SUNSCAR_LEATHER", 3]]]],
+  ["EQ2_WEAPON_T4_BASTION", "Glassbound Citadel Shieldblade", 4, "weapon", "tank", "BASTION", null, null, "t1_t4_craft_review", 40, ["EQ2_WEAPON_T4_BASTION_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_WEAPON_T4_DAWNKEEPER", "Glassbound Dawnkeeper Mace", 4, "weapon", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 40, ["EQ2_WEAPON_T4_DAWNKEEPER_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_WEAPON_T4_DREADGUARD", "Glassbound Chained Scourge", 4, "weapon", "tank", "DREADGUARD", null, null, "t1_t4_craft_review", 40, ["EQ2_WEAPON_T4_DREADGUARD_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_WEAPON_T4_HEXWEAVER", "Glassbound Hexweaver Wand", 4, "weapon", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 40, ["EQ2_WEAPON_T4_HEXWEAVER_FOUNDATION", "tailoring", 34, 13500, 1451, 891, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 5], ["EQ2_MIRAGE_THREAD", 7], ["EQ2_REED_BINDING", 5], ["EQ2_TREATED_DUNEWOOD", 12]]]],
+  ["EQ2_WEAPON_T4_IRONWARDEN", "Glassbound Oathbound Sword", 4, "weapon", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 40, ["EQ2_WEAPON_T4_IRONWARDEN_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_WEAPON_T4_KNIFE_DANCER", "Glassbound Knife Dancer Blades", 4, "weapon", "damage", "KNIFE_DANCER", null, null, "t1_t4_craft_review", 40, ["EQ2_WEAPON_T4_KNIFE_DANCER_FOUNDATION", "tailoring", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_WEAPON_T4_RAVAGER", "Glassbound Ravager Greatblade", 4, "weapon", "damage", "RAVAGER", null, null, "t1_t4_craft_review", 40, ["EQ2_WEAPON_T4_RAVAGER_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_WEAPON_T4_STONECALLER", "Glassbound Stonecaller Staff", 4, "weapon", "support", "STONECALLER", null, null, "t1_t4_craft_review", 40, ["EQ2_WEAPON_T4_STONECALLER_FOUNDATION", "tailoring", 34, 13500, 1451, 891, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 5], ["EQ2_MIRAGE_THREAD", 7], ["EQ2_REED_BINDING", 5], ["EQ2_TREATED_DUNEWOOD", 12]]]],
+  ["EQ2_WEAPON_T4_WAYFINDER", "Glassbound Wayfinder Bow", 4, "weapon", "damage", "WAYFINDER", null, null, "t1_t4_craft_review", 40, ["EQ2_WEAPON_T4_WAYFINDER_FOUNDATION", "tailoring", 34, 13500, 1451, 891, null, [["EQ2_FEATHER_FLETCHING", 6], ["EQ2_SUNSCAR_LEATHER", 7], ["EQ2_TREATED_DUNEWOOD", 12], ["EQ2_VENOM_TREATED_GRIP", 5]]]],
+  ["EQ2_COMBO_T5_ASTRAL_RIME_CAPE", "Astral Rime Mantle", 5, "cape", "damage", null, "eq2_combo_t5_astral_rime", "Astral Rime", "craft_candidate", 52, ["EQ2_COMBO_T5_ASTRAL_RIME_CAPE_FOUNDATION_REVIEW", "tailoring", 43, 10600, 1168, 707, null, [["EQ2_FROSTFLAX_WEAVE", 7], ["EQ2_INSULATED_LINING", 5], ["WINTERMINT", 2]]]],
+  ["EQ2_COMBO_T5_ASTRAL_RIME_RING", "Astral Rime Ring", 5, "ring", "damage", null, "eq2_combo_t5_astral_rime", "Astral Rime", "craft_candidate", 52, ["EQ2_COMBO_T5_ASTRAL_RIME_RING_FOUNDATION_REVIEW", "tailoring", 43, 7500, 767, 480, null, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_COMBO_T5_DAWNMENDER_CHAIN_AMULET", "Dawnmender Chain Amulet", 5, "amulet", "support", null, "eq2_combo_t5_dawnmender_chain", "Dawnmender Chain", "craft_candidate", 52, ["EQ2_COMBO_T5_DAWNMENDER_CHAIN_AMULET_FOUNDATION_REVIEW", "tailoring", 43, 8900, 906, 566, null, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_COMBO_T5_DAWNMENDER_CHAIN_LEGS", "Dawnmender Chain Legguards", 5, "legs", "support", null, "eq2_combo_t5_dawnmender_chain", "Dawnmender Chain", "craft_candidate", 52, ["EQ2_COMBO_T5_DAWNMENDER_CHAIN_LEGS_FOUNDATION_REVIEW", "tailoring", 43, 13600, 1393, 872, null, [["EQ2_FROSTFLAX_WEAVE", 9], ["EQ2_INSULATED_LINING", 7], ["WINTERMINT", 3]]]],
+  ["EQ2_COMBO_T5_FROSTCLASP_AEGIS_CAPE", "Frostclasp Aegis Mantle", 5, "cape", "tank", null, "eq2_combo_t5_frostclasp_aegis", "Frostclasp Aegis", "craft_candidate", 52, ["EQ2_COMBO_T5_FROSTCLASP_AEGIS_CAPE_FOUNDATION_REVIEW", "smithing", 43, 10600, 1168, 707, null, [["EQ2_INSULATED_LINING", 3], ["EQ2_SALT_TEMPERED_PLATE", 5], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 3]]]],
+  ["EQ2_COMBO_T5_FROSTCLASP_AEGIS_HELMET", "Frostclasp Aegis Helm", 5, "helmet", "tank", null, "eq2_combo_t5_frostclasp_aegis", "Frostclasp Aegis", "craft_candidate", 52, ["EQ2_COMBO_T5_FROSTCLASP_AEGIS_HELMET_FOUNDATION_REVIEW", "smithing", 43, 11500, 1186, 742, null, [["EQ2_INSULATED_LINING", 4], ["EQ2_SALT_TEMPERED_PLATE", 6], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 4]]]],
+  ["EQ2_COMBO_T5_GLACIER_TALONS_BOOTS", "Glacier Talons Boots", 5, "boots", "damage", null, "eq2_combo_t5_glacier_talons", "Glacier Talons", "craft_candidate", 52, ["EQ2_COMBO_T5_GLACIER_TALONS_BOOTS_FOUNDATION_REVIEW", "tailoring", 43, 10200, 1045, 654, null, [["EQ2_FROSTFLAX_WEAVE", 3], ["EQ2_INSULATED_LINING", 4], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEWOLF_LEATHER", 3]]]],
+  ["EQ2_COMBO_T5_GLACIER_TALONS_GLOVES", "Glacier Talons Gloves", 5, "gloves", "damage", null, "eq2_combo_t5_glacier_talons", "Glacier Talons", "craft_candidate", 52, ["EQ2_COMBO_T5_GLACIER_TALONS_GLOVES_FOUNDATION_REVIEW", "tailoring", 43, 9500, 977, 611, null, [["EQ2_FROSTFLAX_WEAVE", 3], ["EQ2_INSULATED_LINING", 3], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEWOLF_LEATHER", 3]]]],
+  ["EQ2_COMBO_T5_RUNEFORGE_LINK_AMULET", "Runeforge Link Amulet", 5, "amulet", "all", null, "eq2_combo_t5_runeforge_link", "Runeforge Link", "craft_candidate", 52, ["EQ2_COMBO_T5_RUNEFORGE_LINK_AMULET_FOUNDATION_REVIEW", "smithing", 43, 8900, 906, 566, null, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_COMBO_T5_RUNEFORGE_LINK_GLOVES", "Runeforge Link Gloves", 5, "gloves", "all", null, "eq2_combo_t5_runeforge_link", "Runeforge Link", "craft_candidate", 52, ["EQ2_COMBO_T5_RUNEFORGE_LINK_GLOVES_FOUNDATION_REVIEW", "smithing", 43, 9500, 977, 611, null, [["EQ2_INSULATED_LINING", 3], ["EQ2_SALT_TEMPERED_PLATE", 4], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 3]]]],
+  ["EQ2_COMBO_T5_STONEWINTER_FRAME_CHEST", "Stonewinter Frame Chestpiece", 5, "chest", "tank", null, "eq2_combo_t5_stonewinter_frame", "Stonewinter Frame", "craft_candidate", 52, ["EQ2_COMBO_T5_STONEWINTER_FRAME_CHEST_FOUNDATION_REVIEW", "smithing", 43, 16300, 1673, 1046, null, [["EQ2_INSULATED_LINING", 5], ["EQ2_SALT_TEMPERED_PLATE", 7], ["EQ2_WHITEPINE_PLANK", 3], ["FROSTIRON_INGOT", 5]]]],
+  ["EQ2_COMBO_T5_STONEWINTER_FRAME_LEGS", "Stonewinter Frame Legguards", 5, "legs", "tank", null, "eq2_combo_t5_stonewinter_frame", "Stonewinter Frame", "craft_candidate", 52, ["EQ2_COMBO_T5_STONEWINTER_FRAME_LEGS_FOUNDATION_REVIEW", "smithing", 43, 13600, 1393, 872, null, [["EQ2_INSULATED_LINING", 4], ["EQ2_SALT_TEMPERED_PLATE", 6], ["EQ2_WHITEPINE_PLANK", 3], ["FROSTIRON_INGOT", 4]]]],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_AMULET", "Shiverlake Cantorshard Amulet", 5, "amulet", "damage", null, "eq2_dungeon_shiverlake_t5_cantorshard", "Shiverlake Cantorshard", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_BOOTS", "Shiverlake Cantorshard Boots", 5, "boots", "damage", null, "eq2_dungeon_shiverlake_t5_cantorshard", "Shiverlake Cantorshard", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_CAPE", "Shiverlake Cantorshard Mantle", 5, "cape", "damage", null, "eq2_dungeon_shiverlake_t5_cantorshard", "Shiverlake Cantorshard", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_GLOVES", "Shiverlake Cantorshard Gloves", 5, "gloves", "damage", null, "eq2_dungeon_shiverlake_t5_cantorshard", "Shiverlake Cantorshard", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CAPE", "Shiverlake Frosthymn Mantle", 5, "cape", "support", null, "eq2_dungeon_shiverlake_t5_frosthym", "Shiverlake Frosthymn", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CHEST", "Shiverlake Frosthymn Chestpiece", 5, "chest", "support", null, "eq2_dungeon_shiverlake_t5_frosthym", "Shiverlake Frosthymn", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_HELMET", "Shiverlake Frosthymn Helm", 5, "helmet", "support", null, "eq2_dungeon_shiverlake_t5_frosthym", "Shiverlake Frosthymn", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_RING", "Shiverlake Frosthymn Ring", 5, "ring", "support", null, "eq2_dungeon_shiverlake_t5_frosthym", "Shiverlake Frosthymn", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_BASTION", "Frostmarch Tower Shield", 5, "offhand", "tank", "BASTION", null, null, "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_DAWNKEEPER", "Frostmarch Dawn Aegis", 5, "offhand", "support", "DAWNKEEPER", null, null, "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_HEXWEAVER", "Frostmarch Hex Focus", 5, "offhand", "damage", "HEXWEAVER", null, null, "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_IRONWARDEN", "Frostmarch Guardian Shield", 5, "offhand", "tank", "IRONWARDEN", null, null, "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_CHEST", "Shiverlake Rimevanguard Chestpiece", 5, "chest", "tank", null, "eq2_dungeon_shiverlake_t5_rimevanguard", "Shiverlake Rimevanguard", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_HELMET", "Shiverlake Rimevanguard Helm", 5, "helmet", "tank", null, "eq2_dungeon_shiverlake_t5_rimevanguard", "Shiverlake Rimevanguard", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_LEGS", "Shiverlake Rimevanguard Legguards", 5, "legs", "tank", null, "eq2_dungeon_shiverlake_t5_rimevanguard", "Shiverlake Rimevanguard", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_RING", "Shiverlake Rimevanguard Ring", 5, "ring", "tank", null, "eq2_dungeon_shiverlake_t5_rimevanguard", "Shiverlake Rimevanguard", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_BASTION", "Frostmarch Tower's Response shieldblade", 5, "weapon", "tank", "BASTION", null, null, "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_DAWNKEEPER", "Frostmarch Aegis Light mace", 5, "weapon", "support", "DAWNKEEPER", null, null, "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_DREADGUARD", "Frostmarch Scourge Reprisal chained scourge", 5, "weapon", "tank", "DREADGUARD", null, null, "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_HEXWEAVER", "Frostmarch Echo Sigil wand", 5, "weapon", "damage", "HEXWEAVER", null, null, "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_IRONWARDEN", "Frostmarch Oathguard's Riposte sword", 5, "weapon", "tank", "IRONWARDEN", null, null, "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_KNIFE_DANCER", "Frostmarch Froststep Blade paired blades", 5, "weapon", "damage", "KNIFE_DANCER", null, null, "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_RAVAGER", "Frostmarch Winterbreaker greatblade", 5, "weapon", "damage", "RAVAGER", null, null, "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_STONECALLER", "Frostmarch Spirit's Shelter staff", 5, "weapon", "support", "STONECALLER", null, null, "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_WAYFINDER", "Frostmarch Farshot Resolve bow", 5, "weapon", "damage", "WAYFINDER", null, null, "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CAPE", "Shiverlake Bellwake Mantle", 5, "cape", "all", null, "eq2_dungeon_t5_shiverlake_bellwake", "Shiverlake Bellwake", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CHEST", "Shiverlake Bellwake Chestpiece", 5, "chest", "all", null, "eq2_dungeon_t5_shiverlake_bellwake", "Shiverlake Bellwake", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_HELMET", "Shiverlake Bellwake Helm", 5, "helmet", "all", null, "eq2_dungeon_t5_shiverlake_bellwake", "Shiverlake Bellwake", "dungeon_drop_candidate", 56, null],
+  ["EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_RING", "Shiverlake Bellwake Ring", 5, "ring", "all", null, "eq2_dungeon_t5_shiverlake_bellwake", "Shiverlake Bellwake", "dungeon_drop_candidate", 56, null],
+  ["EQ2_LAUNCH_T5_AVALANCHE_AMULET", "Frostmarch Avalanche Amulet", 5, "amulet", "damage", null, "eq2_t5_avalanche", "Frostmarch Avalanche", "craft_candidate", 52, ["EQ2_LAUNCH_T5_AVALANCHE_AMULET_FOUNDATION_REVIEW", "smithing", 42, 8900, 906, 566, null, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T5_AVALANCHE_BOOTS", "Frostmarch Avalanche Boots", 5, "boots", "damage", null, "eq2_t5_avalanche", "Frostmarch Avalanche", "craft_candidate", 52, ["EQ2_LAUNCH_T5_AVALANCHE_BOOTS_FOUNDATION_REVIEW", "smithing", 42, 10200, 1045, 654, null, [["EQ2_INSULATED_LINING", 3], ["EQ2_SALT_TEMPERED_PLATE", 5], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 3]]]],
+  ["EQ2_LAUNCH_T5_AVALANCHE_CHEST", "Frostmarch Avalanche Chestpiece", 5, "chest", "damage", null, "eq2_t5_avalanche", "Frostmarch Avalanche", "craft_candidate", 52, ["EQ2_LAUNCH_T5_AVALANCHE_CHEST_FOUNDATION_REVIEW", "smithing", 42, 16300, 1673, 1046, null, [["EQ2_INSULATED_LINING", 5], ["EQ2_SALT_TEMPERED_PLATE", 7], ["EQ2_WHITEPINE_PLANK", 3], ["FROSTIRON_INGOT", 5]]]],
+  ["EQ2_LAUNCH_T5_AVALANCHE_HELMET", "Frostmarch Avalanche Helm", 5, "helmet", "damage", null, "eq2_t5_avalanche", "Frostmarch Avalanche", "craft_candidate", 52, ["EQ2_LAUNCH_T5_AVALANCHE_HELMET_FOUNDATION_REVIEW", "smithing", 42, 11500, 1186, 742, null, [["EQ2_INSULATED_LINING", 4], ["EQ2_SALT_TEMPERED_PLATE", 6], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 4]]]],
+  ["EQ2_LAUNCH_T5_AVALANCHE_LEGS", "Frostmarch Avalanche Legguards", 5, "legs", "damage", null, "eq2_t5_avalanche", "Frostmarch Avalanche", "craft_candidate", 52, ["EQ2_LAUNCH_T5_AVALANCHE_LEGS_FOUNDATION_REVIEW", "smithing", 42, 13600, 1393, 872, null, [["EQ2_INSULATED_LINING", 4], ["EQ2_SALT_TEMPERED_PLATE", 6], ["EQ2_WHITEPINE_PLANK", 3], ["FROSTIRON_INGOT", 4]]]],
+  ["EQ2_LAUNCH_T5_AVALANCHE_RING", "Frostmarch Avalanche Ring", 5, "ring", "damage", null, "eq2_t5_avalanche", "Frostmarch Avalanche", "craft_candidate", 52, ["EQ2_LAUNCH_T5_AVALANCHE_RING_FOUNDATION_REVIEW", "smithing", 42, 7500, 767, 480, null, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T5_DAWNWEAVE_AMULET", "Frostmarch Dawnweave Amulet", 5, "amulet", "support", null, "eq2_t5_dawnweave", "Frostmarch Dawnweave", "craft_candidate", 52, ["EQ2_LAUNCH_T5_DAWNWEAVE_AMULET_FOUNDATION_REVIEW", "tailoring", 42, 8900, 906, 566, null, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T5_DAWNWEAVE_CAPE", "Frostmarch Dawnweave Mantle", 5, "cape", "support", null, "eq2_t5_dawnweave", "Frostmarch Dawnweave", "craft_candidate", 52, ["EQ2_LAUNCH_T5_DAWNWEAVE_CAPE_FOUNDATION_REVIEW", "tailoring", 42, 10600, 1168, 707, null, [["EQ2_FROSTFLAX_WEAVE", 7], ["EQ2_INSULATED_LINING", 5], ["WINTERMINT", 2]]]],
+  ["EQ2_LAUNCH_T5_DAWNWEAVE_CHEST", "Frostmarch Dawnweave Chestpiece", 5, "chest", "support", null, "eq2_t5_dawnweave", "Frostmarch Dawnweave", "craft_candidate", 52, ["EQ2_LAUNCH_T5_DAWNWEAVE_CHEST_FOUNDATION_REVIEW", "tailoring", 42, 16300, 1673, 1046, null, [["EQ2_FROSTFLAX_WEAVE", 11], ["EQ2_INSULATED_LINING", 8], ["WINTERMINT", 3]]]],
+  ["EQ2_LAUNCH_T5_DAWNWEAVE_GLOVES", "Frostmarch Dawnweave Gloves", 5, "gloves", "support", null, "eq2_t5_dawnweave", "Frostmarch Dawnweave", "craft_candidate", 52, ["EQ2_LAUNCH_T5_DAWNWEAVE_GLOVES_FOUNDATION_REVIEW", "tailoring", 42, 9500, 977, 611, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_INSULATED_LINING", 4], ["WINTERMINT", 2]]]],
+  ["EQ2_LAUNCH_T5_ECHOHIDE_BOOTS", "Frostmarch Echohide Boots", 5, "boots", "support", null, "eq2_t5_echohide", "Frostmarch Echohide", "craft_candidate", 52, ["EQ2_LAUNCH_T5_ECHOHIDE_BOOTS_FOUNDATION_REVIEW", "tailoring", 42, 10200, 1045, 654, null, [["EQ2_FROSTFLAX_WEAVE", 3], ["EQ2_INSULATED_LINING", 4], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEWOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T5_ECHOHIDE_HELMET", "Frostmarch Echohide Helm", 5, "helmet", "support", null, "eq2_t5_echohide", "Frostmarch Echohide", "craft_candidate", 52, ["EQ2_LAUNCH_T5_ECHOHIDE_HELMET_FOUNDATION_REVIEW", "tailoring", 42, 11500, 1186, 742, null, [["EQ2_FROSTFLAX_WEAVE", 4], ["EQ2_INSULATED_LINING", 5], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEWOLF_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T5_ECHOHIDE_LEGS", "Frostmarch Echohide Legguards", 5, "legs", "support", null, "eq2_t5_echohide", "Frostmarch Echohide", "craft_candidate", 52, ["EQ2_LAUNCH_T5_ECHOHIDE_LEGS_FOUNDATION_REVIEW", "tailoring", 42, 13600, 1393, 872, null, [["EQ2_FROSTFLAX_WEAVE", 4], ["EQ2_INSULATED_LINING", 5], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T5_ECHOHIDE_RING", "Frostmarch Echohide Ring", 5, "ring", "support", null, "eq2_t5_echohide", "Frostmarch Echohide", "craft_candidate", 52, ["EQ2_LAUNCH_T5_ECHOHIDE_RING_FOUNDATION_REVIEW", "tailoring", 42, 7500, 767, 480, null, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T5_FARWIND_AMULET", "Frostmarch Farwind Amulet", 5, "amulet", "damage", null, "eq2_t5_farwind", "Frostmarch Farwind", "craft_candidate", 52, ["EQ2_LAUNCH_T5_FARWIND_AMULET_FOUNDATION_REVIEW", "tailoring", 42, 8900, 906, 566, null, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T5_FARWIND_GLOVES", "Frostmarch Farwind Gloves", 5, "gloves", "damage", null, "eq2_t5_farwind", "Frostmarch Farwind", "craft_candidate", 52, ["EQ2_LAUNCH_T5_FARWIND_GLOVES_FOUNDATION_REVIEW", "tailoring", 42, 9500, 977, 611, null, [["EQ2_FROSTFLAX_WEAVE", 3], ["EQ2_INSULATED_LINING", 3], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEWOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T5_FARWIND_HELMET", "Frostmarch Farwind Helm", 5, "helmet", "damage", null, "eq2_t5_farwind", "Frostmarch Farwind", "craft_candidate", 52, ["EQ2_LAUNCH_T5_FARWIND_HELMET_FOUNDATION_REVIEW", "tailoring", 42, 11500, 1186, 742, null, [["EQ2_FROSTFLAX_WEAVE", 4], ["EQ2_INSULATED_LINING", 5], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEWOLF_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T5_FARWIND_RING", "Frostmarch Farwind Ring", 5, "ring", "damage", null, "eq2_t5_farwind", "Frostmarch Farwind", "craft_candidate", 52, ["EQ2_LAUNCH_T5_FARWIND_RING_FOUNDATION_REVIEW", "tailoring", 42, 7500, 767, 480, null, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T5_NIGHTGLASS_BOOTS", "Frostmarch Nightglass Boots", 5, "boots", "damage", null, "eq2_t5_nightglass", "Frostmarch Nightglass", "craft_candidate", 52, ["EQ2_LAUNCH_T5_NIGHTGLASS_BOOTS_FOUNDATION_REVIEW", "tailoring", 42, 10200, 1045, 654, null, [["EQ2_FROSTFLAX_WEAVE", 7], ["EQ2_INSULATED_LINING", 5], ["WINTERMINT", 2]]]],
+  ["EQ2_LAUNCH_T5_NIGHTGLASS_CAPE", "Frostmarch Nightglass Mantle", 5, "cape", "damage", null, "eq2_t5_nightglass", "Frostmarch Nightglass", "craft_candidate", 52, ["EQ2_LAUNCH_T5_NIGHTGLASS_CAPE_FOUNDATION_REVIEW", "tailoring", 42, 10600, 1168, 707, null, [["EQ2_FROSTFLAX_WEAVE", 7], ["EQ2_INSULATED_LINING", 5], ["WINTERMINT", 2]]]],
+  ["EQ2_LAUNCH_T5_NIGHTGLASS_CHEST", "Frostmarch Nightglass Chestpiece", 5, "chest", "damage", null, "eq2_t5_nightglass", "Frostmarch Nightglass", "craft_candidate", 52, ["EQ2_LAUNCH_T5_NIGHTGLASS_CHEST_FOUNDATION_REVIEW", "tailoring", 42, 16300, 1673, 1046, null, [["EQ2_FROSTFLAX_WEAVE", 11], ["EQ2_INSULATED_LINING", 8], ["WINTERMINT", 3]]]],
+  ["EQ2_LAUNCH_T5_NIGHTGLASS_LEGS", "Frostmarch Nightglass Legguards", 5, "legs", "damage", null, "eq2_t5_nightglass", "Frostmarch Nightglass", "craft_candidate", 52, ["EQ2_LAUNCH_T5_NIGHTGLASS_LEGS_FOUNDATION_REVIEW", "tailoring", 42, 13600, 1393, 872, null, [["EQ2_FROSTFLAX_WEAVE", 9], ["EQ2_INSULATED_LINING", 7], ["WINTERMINT", 3]]]],
+  ["EQ2_LAUNCH_T5_OATHPLATE_CAPE", "Frostmarch Oathplate Mantle", 5, "cape", "tank", null, "eq2_t5_oathplate", "Frostmarch Oathplate", "craft_candidate", 52, ["EQ2_LAUNCH_T5_OATHPLATE_CAPE_FOUNDATION_REVIEW", "smithing", 42, 10600, 1168, 707, null, [["EQ2_INSULATED_LINING", 3], ["EQ2_SALT_TEMPERED_PLATE", 5], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 3]]]],
+  ["EQ2_LAUNCH_T5_OATHPLATE_CHEST", "Frostmarch Oathplate Chestpiece", 5, "chest", "tank", null, "eq2_t5_oathplate", "Frostmarch Oathplate", "craft_candidate", 52, ["EQ2_LAUNCH_T5_OATHPLATE_CHEST_FOUNDATION_REVIEW", "smithing", 42, 16300, 1673, 1046, null, [["EQ2_INSULATED_LINING", 5], ["EQ2_SALT_TEMPERED_PLATE", 7], ["EQ2_WHITEPINE_PLANK", 3], ["FROSTIRON_INGOT", 5]]]],
+  ["EQ2_LAUNCH_T5_OATHPLATE_HELMET", "Frostmarch Oathplate Helm", 5, "helmet", "tank", null, "eq2_t5_oathplate", "Frostmarch Oathplate", "craft_candidate", 52, ["EQ2_LAUNCH_T5_OATHPLATE_HELMET_FOUNDATION_REVIEW", "smithing", 42, 11500, 1186, 742, null, [["EQ2_INSULATED_LINING", 4], ["EQ2_SALT_TEMPERED_PLATE", 6], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 4]]]],
+  ["EQ2_LAUNCH_T5_OATHPLATE_LEGS", "Frostmarch Oathplate Legguards", 5, "legs", "tank", null, "eq2_t5_oathplate", "Frostmarch Oathplate", "craft_candidate", 52, ["EQ2_LAUNCH_T5_OATHPLATE_LEGS_FOUNDATION_REVIEW", "smithing", 42, 13600, 1393, 872, null, [["EQ2_INSULATED_LINING", 4], ["EQ2_SALT_TEMPERED_PLATE", 6], ["EQ2_WHITEPINE_PLANK", 3], ["FROSTIRON_INGOT", 4]]]],
+  ["EQ2_LAUNCH_T5_RIMEBRAND_AMULET", "Frostmarch Rimebrand Amulet", 5, "amulet", "tank", null, "eq2_t5_rimebrand", "Frostmarch Rimebrand", "craft_candidate", 52, ["EQ2_LAUNCH_T5_RIMEBRAND_AMULET_FOUNDATION_REVIEW", "smithing", 42, 8900, 906, 566, null, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T5_RIMEBRAND_BOOTS", "Frostmarch Rimebrand Boots", 5, "boots", "tank", null, "eq2_t5_rimebrand", "Frostmarch Rimebrand", "craft_candidate", 52, ["EQ2_LAUNCH_T5_RIMEBRAND_BOOTS_FOUNDATION_REVIEW", "smithing", 42, 10200, 1045, 654, null, [["EQ2_INSULATED_LINING", 3], ["EQ2_SALT_TEMPERED_PLATE", 5], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 3]]]],
+  ["EQ2_LAUNCH_T5_RIMEBRAND_GLOVES", "Frostmarch Rimebrand Gloves", 5, "gloves", "tank", null, "eq2_t5_rimebrand", "Frostmarch Rimebrand", "craft_candidate", 52, ["EQ2_LAUNCH_T5_RIMEBRAND_GLOVES_FOUNDATION_REVIEW", "smithing", 42, 9500, 977, 611, null, [["EQ2_INSULATED_LINING", 3], ["EQ2_SALT_TEMPERED_PLATE", 4], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 3]]]],
+  ["EQ2_LAUNCH_T5_RIMEBRAND_RING", "Frostmarch Rimebrand Ring", 5, "ring", "tank", null, "eq2_t5_rimebrand", "Frostmarch Rimebrand", "craft_candidate", 52, ["EQ2_LAUNCH_T5_RIMEBRAND_RING_FOUNDATION_REVIEW", "smithing", 42, 7500, 767, 480, null, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T5_RIMEWATCH_BOOTS", "Frostmarch Rimewatch Boots", 5, "boots", "tank", null, "eq2_t5_rimewatch", "Frostmarch Rimewatch", "craft_candidate", 52, ["EQ2_LAUNCH_T5_RIMEWATCH_BOOTS_FOUNDATION_REVIEW", "smithing", 42, 10200, 1045, 654, null, [["EQ2_INSULATED_LINING", 3], ["EQ2_SALT_TEMPERED_PLATE", 5], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 3]]]],
+  ["EQ2_LAUNCH_T5_RIMEWATCH_CAPE", "Frostmarch Rimewatch Mantle", 5, "cape", "tank", null, "eq2_t5_rimewatch", "Frostmarch Rimewatch", "craft_candidate", 52, ["EQ2_LAUNCH_T5_RIMEWATCH_CAPE_FOUNDATION_REVIEW", "smithing", 42, 10600, 1168, 707, null, [["EQ2_INSULATED_LINING", 3], ["EQ2_SALT_TEMPERED_PLATE", 5], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 3]]]],
+  ["EQ2_LAUNCH_T5_RIMEWATCH_CHEST", "Frostmarch Rimewatch Chestpiece", 5, "chest", "tank", null, "eq2_t5_rimewatch", "Frostmarch Rimewatch", "craft_candidate", 52, ["EQ2_LAUNCH_T5_RIMEWATCH_CHEST_FOUNDATION_REVIEW", "smithing", 42, 16300, 1673, 1046, null, [["EQ2_INSULATED_LINING", 5], ["EQ2_SALT_TEMPERED_PLATE", 7], ["EQ2_WHITEPINE_PLANK", 3], ["FROSTIRON_INGOT", 5]]]],
+  ["EQ2_LAUNCH_T5_RIMEWATCH_HELMET", "Frostmarch Rimewatch Helm", 5, "helmet", "tank", null, "eq2_t5_rimewatch", "Frostmarch Rimewatch", "craft_candidate", 52, ["EQ2_LAUNCH_T5_RIMEWATCH_HELMET_FOUNDATION_REVIEW", "smithing", 42, 11500, 1186, 742, null, [["EQ2_INSULATED_LINING", 4], ["EQ2_SALT_TEMPERED_PLATE", 6], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 4]]]],
+  ["EQ2_LAUNCH_T5_RIMEWATCH_LEGS", "Frostmarch Rimewatch Legguards", 5, "legs", "tank", null, "eq2_t5_rimewatch", "Frostmarch Rimewatch", "craft_candidate", 52, ["EQ2_LAUNCH_T5_RIMEWATCH_LEGS_FOUNDATION_REVIEW", "smithing", 42, 13600, 1393, 872, null, [["EQ2_INSULATED_LINING", 4], ["EQ2_SALT_TEMPERED_PLATE", 6], ["EQ2_WHITEPINE_PLANK", 3], ["FROSTIRON_INGOT", 4]]]],
+  ["EQ2_LAUNCH_T5_RIMEWATCH_RING", "Frostmarch Rimewatch Ring", 5, "ring", "tank", null, "eq2_t5_rimewatch", "Frostmarch Rimewatch", "craft_candidate", 52, ["EQ2_LAUNCH_T5_RIMEWATCH_RING_FOUNDATION_REVIEW", "smithing", 42, 7500, 767, 480, null, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_LAUNCH_T5_SNOWVEIL_BOOTS", "Frostmarch Snowveil Boots", 5, "boots", "tank", null, "eq2_t5_snowveil", "Frostmarch Snowveil", "craft_candidate", 52, ["EQ2_LAUNCH_T5_SNOWVEIL_BOOTS_FOUNDATION_REVIEW", "tailoring", 42, 10200, 1045, 654, null, [["EQ2_FROSTFLAX_WEAVE", 3], ["EQ2_INSULATED_LINING", 4], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEWOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T5_SNOWVEIL_GLOVES", "Frostmarch Snowveil Gloves", 5, "gloves", "tank", null, "eq2_t5_snowveil", "Frostmarch Snowveil", "craft_candidate", 52, ["EQ2_LAUNCH_T5_SNOWVEIL_GLOVES_FOUNDATION_REVIEW", "tailoring", 42, 9500, 977, 611, null, [["EQ2_FROSTFLAX_WEAVE", 3], ["EQ2_INSULATED_LINING", 3], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEWOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T5_SNOWVEIL_HELMET", "Frostmarch Snowveil Helm", 5, "helmet", "tank", null, "eq2_t5_snowveil", "Frostmarch Snowveil", "craft_candidate", 52, ["EQ2_LAUNCH_T5_SNOWVEIL_HELMET_FOUNDATION_REVIEW", "tailoring", 42, 11500, 1186, 742, null, [["EQ2_FROSTFLAX_WEAVE", 4], ["EQ2_INSULATED_LINING", 5], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEWOLF_LEATHER", 4]]]],
+  ["EQ2_LAUNCH_T5_STORMTHREAD_BOOTS", "Frostmarch Stormthread Boots", 5, "boots", "support", null, "eq2_t5_stormthread", "Frostmarch Stormthread", "craft_candidate", 52, ["EQ2_LAUNCH_T5_STORMTHREAD_BOOTS_FOUNDATION_REVIEW", "tailoring", 42, 10200, 1045, 654, null, [["EQ2_FROSTFLAX_WEAVE", 7], ["EQ2_INSULATED_LINING", 5], ["WINTERMINT", 2]]]],
+  ["EQ2_LAUNCH_T5_STORMTHREAD_GLOVES", "Frostmarch Stormthread Gloves", 5, "gloves", "support", null, "eq2_t5_stormthread", "Frostmarch Stormthread", "craft_candidate", 52, ["EQ2_LAUNCH_T5_STORMTHREAD_GLOVES_FOUNDATION_REVIEW", "tailoring", 42, 9500, 977, 611, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_INSULATED_LINING", 4], ["WINTERMINT", 2]]]],
+  ["EQ2_LAUNCH_T5_STORMTHREAD_HELMET", "Frostmarch Stormthread Helm", 5, "helmet", "support", null, "eq2_t5_stormthread", "Frostmarch Stormthread", "craft_candidate", 52, ["EQ2_LAUNCH_T5_STORMTHREAD_HELMET_FOUNDATION_REVIEW", "tailoring", 42, 11500, 1186, 742, null, [["EQ2_FROSTFLAX_WEAVE", 9], ["EQ2_INSULATED_LINING", 6], ["WINTERMINT", 2]]]],
+  ["EQ2_LAUNCH_T5_WHITEFANG_BOOTS", "Frostmarch Whitefang Boots", 5, "boots", "damage", null, "eq2_t5_whitefang", "Frostmarch Whitefang", "craft_candidate", 52, ["EQ2_LAUNCH_T5_WHITEFANG_BOOTS_FOUNDATION_REVIEW", "tailoring", 42, 10200, 1045, 654, null, [["EQ2_FROSTFLAX_WEAVE", 3], ["EQ2_INSULATED_LINING", 4], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEWOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T5_WHITEFANG_CAPE", "Frostmarch Whitefang Mantle", 5, "cape", "damage", null, "eq2_t5_whitefang", "Frostmarch Whitefang", "craft_candidate", 52, ["EQ2_LAUNCH_T5_WHITEFANG_CAPE_FOUNDATION_REVIEW", "tailoring", 42, 10600, 1168, 707, null, [["EQ2_FROSTFLAX_WEAVE", 3], ["EQ2_INSULATED_LINING", 4], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEWOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T5_WHITEFANG_GLOVES", "Frostmarch Whitefang Gloves", 5, "gloves", "damage", null, "eq2_t5_whitefang", "Frostmarch Whitefang", "craft_candidate", 52, ["EQ2_LAUNCH_T5_WHITEFANG_GLOVES_FOUNDATION_REVIEW", "tailoring", 42, 9500, 977, 611, null, [["EQ2_FROSTFLAX_WEAVE", 3], ["EQ2_INSULATED_LINING", 3], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEWOLF_LEATHER", 3]]]],
+  ["EQ2_LAUNCH_T5_WINTERROOT_BOOTS", "Frostmarch Winterroot Boots", 5, "boots", "support", null, "eq2_t5_winterroot", "Frostmarch Winterroot", "craft_candidate", 52, ["EQ2_LAUNCH_T5_WINTERROOT_BOOTS_FOUNDATION_REVIEW", "tailoring", 42, 10200, 1045, 654, null, [["EQ2_FROSTFLAX_WEAVE", 7], ["EQ2_INSULATED_LINING", 5], ["WINTERMINT", 2]]]],
+  ["EQ2_LAUNCH_T5_WINTERROOT_CAPE", "Frostmarch Winterroot Mantle", 5, "cape", "support", null, "eq2_t5_winterroot", "Frostmarch Winterroot", "craft_candidate", 52, ["EQ2_LAUNCH_T5_WINTERROOT_CAPE_FOUNDATION_REVIEW", "tailoring", 42, 10600, 1168, 707, null, [["EQ2_FROSTFLAX_WEAVE", 7], ["EQ2_INSULATED_LINING", 5], ["WINTERMINT", 2]]]],
+  ["EQ2_LAUNCH_T5_WINTERROOT_CHEST", "Frostmarch Winterroot Chestpiece", 5, "chest", "support", null, "eq2_t5_winterroot", "Frostmarch Winterroot", "craft_candidate", 52, ["EQ2_LAUNCH_T5_WINTERROOT_CHEST_FOUNDATION_REVIEW", "tailoring", 42, 16300, 1673, 1046, null, [["EQ2_FROSTFLAX_WEAVE", 11], ["EQ2_INSULATED_LINING", 8], ["WINTERMINT", 3]]]],
+  ["EQ2_LAUNCH_T5_WINTERROOT_HELMET", "Frostmarch Winterroot Helm", 5, "helmet", "support", null, "eq2_t5_winterroot", "Frostmarch Winterroot", "craft_candidate", 52, ["EQ2_LAUNCH_T5_WINTERROOT_HELMET_FOUNDATION_REVIEW", "tailoring", 42, 11500, 1186, 742, null, [["EQ2_FROSTFLAX_WEAVE", 9], ["EQ2_INSULATED_LINING", 6], ["WINTERMINT", 2]]]],
+  ["EQ2_LAUNCH_T5_WINTERROOT_LEGS", "Frostmarch Winterroot Legguards", 5, "legs", "support", null, "eq2_t5_winterroot", "Frostmarch Winterroot", "craft_candidate", 52, ["EQ2_LAUNCH_T5_WINTERROOT_LEGS_FOUNDATION_REVIEW", "tailoring", 42, 13600, 1393, 872, null, [["EQ2_FROSTFLAX_WEAVE", 9], ["EQ2_INSULATED_LINING", 7], ["WINTERMINT", 3]]]],
+  ["EQ2_LAUNCH_T5_WINTERROOT_RING", "Frostmarch Winterroot Ring", 5, "ring", "support", null, "eq2_t5_winterroot", "Frostmarch Winterroot", "craft_candidate", 52, ["EQ2_LAUNCH_T5_WINTERROOT_RING_FOUNDATION_REVIEW", "tailoring", 42, 7500, 767, 480, null, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_OFFHAND_T5_BASTION", "Frostmarch Tower Shield", 5, "offhand", "all", "BASTION", null, null, "craft_candidate", 52, ["EQ2_OFFHAND_T5_BASTION_FOUNDATION_REVIEW", "smithing", 44, 13200, 1483, 911, null, [["EQ2_FROSTIRON_FASTENING", 4], ["EQ2_INSULATED_LINING", 3], ["EQ2_WHITEPINE_PLANK", 5], ["FROSTIRON_INGOT", 7]]]],
+  ["EQ2_OFFHAND_T5_DAWNKEEPER", "Frostmarch Dawn Aegis", 5, "offhand", "all", "DAWNKEEPER", null, null, "craft_candidate", 52, ["EQ2_OFFHAND_T5_DAWNKEEPER_FOUNDATION_REVIEW", "smithing", 44, 13200, 1483, 911, null, [["EQ2_FROSTIRON_FASTENING", 4], ["EQ2_INSULATED_LINING", 3], ["EQ2_WHITEPINE_PLANK", 5], ["FROSTIRON_INGOT", 7]]]],
+  ["EQ2_OFFHAND_T5_HEXWEAVER", "Frostmarch Hex Focus", 5, "offhand", "all", "HEXWEAVER", null, null, "craft_candidate", 52, ["EQ2_OFFHAND_T5_HEXWEAVER_FOUNDATION_REVIEW", "tailoring", 44, 13200, 1483, 911, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_WHITEPINE_PLANK", 9], ["EQ2_WINTER_OIL", 5]]]],
+  ["EQ2_OFFHAND_T5_IRONWARDEN", "Frostmarch Guardian Shield", 5, "offhand", "all", "IRONWARDEN", null, null, "craft_candidate", 52, ["EQ2_OFFHAND_T5_IRONWARDEN_FOUNDATION_REVIEW", "smithing", 44, 13200, 1483, 911, null, [["EQ2_FROSTIRON_FASTENING", 4], ["EQ2_INSULATED_LINING", 3], ["EQ2_WHITEPINE_PLANK", 5], ["FROSTIRON_INGOT", 7]]]],
+  ["EQ2_RARE_T5_BLOODSTEEL_AMULET", "Frostmarch Bloodsteel Pendant", 5, "amulet", "tank", null, "eq2_rare_t5_bloodsteel", "Frostmarch Bloodsteel", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_BLOODSTEEL_AMULET_FOUNDATION_REVIEW", "smithing", 48, 8900, 906, 566, "EQ2_BP_RARE_T5_BLOODSTEEL", [["EQ2_FROSTSALT", 1], ["EQ2_HORN_INLAY", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_RARE_T5_BLOODSTEEL_BOOTS", "Frostmarch Bloodsteel Boots", 5, "boots", "tank", null, "eq2_rare_t5_bloodsteel", "Frostmarch Bloodsteel", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_BLOODSTEEL_BOOTS_FOUNDATION_REVIEW", "smithing", 48, 10200, 1045, 654, "EQ2_BP_RARE_T5_BLOODSTEEL", [["EQ2_HORN_INLAY", 1], ["EQ2_INSULATED_LINING", 3], ["EQ2_SALT_TEMPERED_PLATE", 5], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 3]]]],
+  ["EQ2_RARE_T5_BLOODSTEEL_GLOVES", "Frostmarch Bloodsteel Gloves", 5, "gloves", "tank", null, "eq2_rare_t5_bloodsteel", "Frostmarch Bloodsteel", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_BLOODSTEEL_GLOVES_FOUNDATION_REVIEW", "smithing", 48, 9500, 977, 611, "EQ2_BP_RARE_T5_BLOODSTEEL", [["EQ2_HORN_INLAY", 1], ["EQ2_INSULATED_LINING", 3], ["EQ2_SALT_TEMPERED_PLATE", 4], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 3]]]],
+  ["EQ2_RARE_T5_BLOODSTEEL_RING", "Frostmarch Bloodsteel Ring", 5, "ring", "tank", null, "eq2_rare_t5_bloodsteel", "Frostmarch Bloodsteel", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_BLOODSTEEL_RING_FOUNDATION_REVIEW", "smithing", 48, 7500, 767, 480, "EQ2_BP_RARE_T5_BLOODSTEEL", [["EQ2_FROSTSALT", 1], ["EQ2_HORN_INLAY", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_RARE_T5_CITADEL_BOOTS", "Frostmarch Citadel Boots", 5, "boots", "tank", null, "eq2_rare_t5_citadel", "Frostmarch Citadel", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_CITADEL_BOOTS_FOUNDATION_REVIEW", "smithing", 48, 10200, 1045, 654, "EQ2_BP_RARE_T5_CITADEL", [["EQ2_INSIGNIA_SETTING", 1], ["EQ2_INSULATED_LINING", 3], ["EQ2_SALT_TEMPERED_PLATE", 5], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 3]]]],
+  ["EQ2_RARE_T5_CITADEL_CAPE", "Frostmarch Citadel Mantle", 5, "cape", "tank", null, "eq2_rare_t5_citadel", "Frostmarch Citadel", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_CITADEL_CAPE_FOUNDATION_REVIEW", "smithing", 48, 10600, 1168, 707, "EQ2_BP_RARE_T5_CITADEL", [["EQ2_INSIGNIA_SETTING", 1], ["EQ2_INSULATED_LINING", 3], ["EQ2_SALT_TEMPERED_PLATE", 5], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 3]]]],
+  ["EQ2_RARE_T5_CITADEL_CHEST", "Frostmarch Citadel Chestpiece", 5, "chest", "tank", null, "eq2_rare_t5_citadel", "Frostmarch Citadel", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_CITADEL_CHEST_FOUNDATION_REVIEW", "smithing", 48, 16300, 1673, 1046, "EQ2_BP_RARE_T5_CITADEL", [["EQ2_INSIGNIA_SETTING", 1], ["EQ2_INSULATED_LINING", 5], ["EQ2_SALT_TEMPERED_PLATE", 7], ["EQ2_WHITEPINE_PLANK", 3], ["FROSTIRON_INGOT", 5]]]],
+  ["EQ2_RARE_T5_CITADEL_HELMET", "Frostmarch Citadel Helm", 5, "helmet", "tank", null, "eq2_rare_t5_citadel", "Frostmarch Citadel", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_CITADEL_HELMET_FOUNDATION_REVIEW", "smithing", 48, 11500, 1186, 742, "EQ2_BP_RARE_T5_CITADEL", [["EQ2_INSIGNIA_SETTING", 1], ["EQ2_INSULATED_LINING", 4], ["EQ2_SALT_TEMPERED_PLATE", 6], ["EQ2_WHITEPINE_PLANK", 2], ["FROSTIRON_INGOT", 4]]]],
+  ["EQ2_RARE_T5_CITADEL_LEGS", "Frostmarch Citadel Legguards", 5, "legs", "tank", null, "eq2_rare_t5_citadel", "Frostmarch Citadel", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_CITADEL_LEGS_FOUNDATION_REVIEW", "smithing", 48, 13600, 1393, 872, "EQ2_BP_RARE_T5_CITADEL", [["EQ2_INSIGNIA_SETTING", 1], ["EQ2_INSULATED_LINING", 4], ["EQ2_SALT_TEMPERED_PLATE", 6], ["EQ2_WHITEPINE_PLANK", 3], ["FROSTIRON_INGOT", 4]]]],
+  ["EQ2_RARE_T5_CITADEL_RING", "Frostmarch Citadel Ring", 5, "ring", "tank", null, "eq2_rare_t5_citadel", "Frostmarch Citadel", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_CITADEL_RING_FOUNDATION_REVIEW", "smithing", 48, 7500, 767, 480, "EQ2_BP_RARE_T5_CITADEL", [["EQ2_FROSTSALT", 1], ["EQ2_INSIGNIA_SETTING", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_RARE_T5_DAWNSPIRE_BOOTS", "Frostmarch Dawnspire Boots", 5, "boots", "support", null, "eq2_rare_t5_dawnspire", "Frostmarch Dawnspire", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_DAWNSPIRE_BOOTS_FOUNDATION_REVIEW", "tailoring", 48, 10200, 1045, 654, "EQ2_BP_RARE_T5_DAWNSPIRE", [["EQ2_FROSTFLAX_WEAVE", 7], ["EQ2_INSULATED_LINING", 5], ["EQ2_RIMECAP_FOCUS", 1], ["WINTERMINT", 2]]]],
+  ["EQ2_RARE_T5_DAWNSPIRE_CAPE", "Frostmarch Dawnspire Mantle", 5, "cape", "support", null, "eq2_rare_t5_dawnspire", "Frostmarch Dawnspire", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_DAWNSPIRE_CAPE_FOUNDATION_REVIEW", "tailoring", 48, 10600, 1168, 707, "EQ2_BP_RARE_T5_DAWNSPIRE", [["EQ2_FROSTFLAX_WEAVE", 7], ["EQ2_INSULATED_LINING", 5], ["EQ2_RIMECAP_FOCUS", 1], ["WINTERMINT", 2]]]],
+  ["EQ2_RARE_T5_DAWNSPIRE_CHEST", "Frostmarch Dawnspire Chestpiece", 5, "chest", "support", null, "eq2_rare_t5_dawnspire", "Frostmarch Dawnspire", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_DAWNSPIRE_CHEST_FOUNDATION_REVIEW", "tailoring", 48, 16300, 1673, 1046, "EQ2_BP_RARE_T5_DAWNSPIRE", [["EQ2_FROSTFLAX_WEAVE", 11], ["EQ2_INSULATED_LINING", 8], ["EQ2_RIMECAP_FOCUS", 1], ["WINTERMINT", 3]]]],
+  ["EQ2_RARE_T5_DAWNSPIRE_GLOVES", "Frostmarch Dawnspire Gloves", 5, "gloves", "support", null, "eq2_rare_t5_dawnspire", "Frostmarch Dawnspire", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_DAWNSPIRE_GLOVES_FOUNDATION_REVIEW", "tailoring", 48, 9500, 977, 611, "EQ2_BP_RARE_T5_DAWNSPIRE", [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_INSULATED_LINING", 4], ["EQ2_RIMECAP_FOCUS", 1], ["WINTERMINT", 2]]]],
+  ["EQ2_RARE_T5_DAWNSPIRE_HELMET", "Frostmarch Dawnspire Helm", 5, "helmet", "support", null, "eq2_rare_t5_dawnspire", "Frostmarch Dawnspire", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_DAWNSPIRE_HELMET_FOUNDATION_REVIEW", "tailoring", 48, 11500, 1186, 742, "EQ2_BP_RARE_T5_DAWNSPIRE", [["EQ2_FROSTFLAX_WEAVE", 9], ["EQ2_INSULATED_LINING", 6], ["EQ2_RIMECAP_FOCUS", 1], ["WINTERMINT", 2]]]],
+  ["EQ2_RARE_T5_DAWNSPIRE_RING", "Frostmarch Dawnspire Ring", 5, "ring", "support", null, "eq2_rare_t5_dawnspire", "Frostmarch Dawnspire", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_DAWNSPIRE_RING_FOUNDATION_REVIEW", "tailoring", 48, 7500, 767, 480, "EQ2_BP_RARE_T5_DAWNSPIRE", [["EQ2_FROSTSALT", 1], ["EQ2_RIMECAP_FOCUS", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_RARE_T5_SHARDRUNNER_AMULET", "Frostmarch Shardrunner Amulet", 5, "amulet", "damage", null, "eq2_rare_t5_shardrunner", "Frostmarch Shardrunner", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_SHARDRUNNER_AMULET_FOUNDATION_REVIEW", "tailoring", 48, 8900, 906, 566, "EQ2_BP_RARE_T5_SHARDRUNNER", [["EQ2_FROSTSALT", 1], ["EQ2_RIMEFANG_CLASP", 1], ["EQ2_WINTER_OIL", 2], ["FROSTIRON_INGOT", 2]]]],
+  ["EQ2_RARE_T5_SHARDRUNNER_BOOTS", "Frostmarch Shardrunner Boots", 5, "boots", "damage", null, "eq2_rare_t5_shardrunner", "Frostmarch Shardrunner", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_SHARDRUNNER_BOOTS_FOUNDATION_REVIEW", "tailoring", 48, 10200, 1045, 654, "EQ2_BP_RARE_T5_SHARDRUNNER", [["EQ2_FROSTFLAX_WEAVE", 3], ["EQ2_INSULATED_LINING", 4], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEFANG_CLASP", 1], ["EQ2_RIMEWOLF_LEATHER", 3]]]],
+  ["EQ2_RARE_T5_SHARDRUNNER_CAPE", "Frostmarch Shardrunner Mantle", 5, "cape", "damage", null, "eq2_rare_t5_shardrunner", "Frostmarch Shardrunner", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_SHARDRUNNER_CAPE_FOUNDATION_REVIEW", "tailoring", 48, 10600, 1168, 707, "EQ2_BP_RARE_T5_SHARDRUNNER", [["EQ2_FROSTFLAX_WEAVE", 3], ["EQ2_INSULATED_LINING", 4], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEFANG_CLASP", 1], ["EQ2_RIMEWOLF_LEATHER", 3]]]],
+  ["EQ2_RARE_T5_SHARDRUNNER_GLOVES", "Frostmarch Shardrunner Gloves", 5, "gloves", "damage", null, "eq2_rare_t5_shardrunner", "Frostmarch Shardrunner", "rare_blueprint_craft_candidate", 56, ["EQ2_RARE_T5_SHARDRUNNER_GLOVES_FOUNDATION_REVIEW", "tailoring", 48, 9500, 977, 611, "EQ2_BP_RARE_T5_SHARDRUNNER", [["EQ2_FROSTFLAX_WEAVE", 3], ["EQ2_INSULATED_LINING", 3], ["EQ2_NEEDLEFANG_PELT", 2], ["EQ2_RIMEFANG_CLASP", 1], ["EQ2_RIMEWOLF_LEATHER", 3]]]],
+  ["EQ2_WEAPON_T5_BASTION", "Frostmarch Bastion Shieldblade", 5, "weapon", "all", "BASTION", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_BASTION_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_WEAPON_T5_DAWNKEEPER", "Frostmarch Dawnkeeper Mace", 5, "weapon", "all", "DAWNKEEPER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_DAWNKEEPER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_WEAPON_T5_DREADGUARD", "Frostmarch Dreadguard Chained Scourge", 5, "weapon", "all", "DREADGUARD", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_DREADGUARD_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_WEAPON_T5_HEXWEAVER", "Frostmarch Hexweaver Wand", 5, "weapon", "all", "HEXWEAVER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_HEXWEAVER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
+  ["EQ2_WEAPON_T5_IRONWARDEN", "Frostmarch Ironwarden Oathblade", 5, "weapon", "all", "IRONWARDEN", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_IRONWARDEN_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_WEAPON_T5_RAVAGER", "Frostmarch Ravager Greatblade", 5, "weapon", "all", "RAVAGER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_RAVAGER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_WEAPON_T5_STONECALLER", "Frostmarch Stonecaller Staff", 5, "weapon", "all", "STONECALLER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_STONECALLER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
+  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
+];
+var LAUNCH_MATERIALS_V2 = [
+  ["AMBERGLASS", "Amberglass", "Sunscar", 4, "gather", ["Buried Observatory"], 36, null, null],
+  ["ASTER_IRON_INGOT", "Aster-Iron Ingot", "Asterfall", 2, "smithing", [], null, 4, [["ASTER_IRON_ORE", 8], ["IRONWOOD_LOG", 2]]],
+  ["ASTER_IRON_ORE", "Aster-Iron Ore", "Asterfall", 2, "existing gather definition", ["ASTER_IRON_VEIN"], 8, null, null],
+  ["ASTRAL_SCRIPT", "Astral Script", "Sunscar", 4, "hunt candidate", ["SUNMON_012", "SUNMON_014"], null, null, null],
+  ["CHARBARK", "Charbark", "Sunscar", 3, "gather", ["Scorchwind Flats"], 33, null, null],
+  ["COPPER_INGOT", "Copper Ingot", "Asterfall", 1, "smithing", [], null, 5, [["COPPER_ORE", 10], ["GREENWOOD_LOG", 2]]],
+  ["COPPER_ORE", "Copper Ore", "Asterfall", 1, "existing gather definition", ["GREENFIELDS_COPPER_OUTCROP"], 1, null, null],
+  ["DUNEWOOD", "Dunewood", "Sunscar", 3, "gather", ["Saffron Gate"], 26, null, null],
+  ["EQ2_AMBER_FOCUS", "Amber Focus", "Sunscar", 4, "smithing", [], null, 1, [["AMBERGLASS", 2], ["EQ2_GLASSBOUND_DUST", 2], ["EQ2_MIRAGE_ESSENCE", 1]]],
+  ["EQ2_ASH_FEATHER", "Ash Feather", "Sunscar", 3, "hunt candidate", ["SUNMON_007"], null, null, null],
+  ["EQ2_DUNE_ARMOR_LINING", "Dune Armor Lining", "Sunscar", 3, "tailoring", [], null, 1, [["EQ2_DUNE_CLOTH", 2], ["EQ2_SUNSCAR_LEATHER", 1]]],
+  ["EQ2_DUNE_BOWSTRING", "Dune Bowstring", "Sunscar", 3, "tailoring", [], null, 1, [["EQ2_DUNE_FIBRE", 3], ["SUNSCALE", 2]]],
+  ["EQ2_DUNE_CLOTH", "Dune Cloth", "Sunscar", 3, "tailoring", [], null, 1, [["EQ2_DUNE_FIBRE", 4]]],
+  ["EQ2_DUNE_FIBRE", "Dune Fibre", "Sunscar", 3, "gather candidate", ["Saffron Gate"], 26, null, null],
+  ["EQ2_DUNE_RESIN", "Dune Resin", "Sunscar", 3, "alchemy", [], null, 1, [["DUNEWOOD", 1], ["SUNSCALE", 2]]],
+  ["EQ2_FEATHER_FLETCHING", "Heatproof Fletching", "Sunscar", 3, "tailoring", [], null, 1, [["EQ2_ASH_FEATHER", 2], ["EQ2_DUNE_FIBRE", 3]]],
+  ["EQ2_FROSTBOUND_INSIGNIA", "Frostbound Insignia", "Frostmarch", 5, "frostmarch enemy candidate", ["FRMON_003"], null, null, null],
+  ["EQ2_FROSTCLOTH", "Frostcloth", "Frostmarch", 5, "frostmarch enemy candidate", ["FRMON_003"], null, null, null],
+  ["EQ2_FROSTFLAX", "Frostflax", "Frostmarch", 5, "unresolved gather candidate", [], 46, null, null],
+  ["EQ2_FROSTFLAX_WEAVE", "Frostflax Weave", "Frostmarch", 5, "tailoring", [], null, 1, [["EQ2_FROSTFLAX", 3]]],
+  ["EQ2_FROSTIRON_FASTENING", "Frostiron Fastening", "Frostmarch", 5, "smithing", [], null, 1, [["EQ2_RIMEWOLF_LEATHER", 1], ["FROSTIRON_INGOT", 1]]],
+  ["EQ2_FROSTSALT", "Frostsalt", "Frostmarch", 5, "unresolved gather candidate", [], 46, null, null],
+  ["EQ2_GLASSBOUND_ALLOY_BAR", "Glassbound Alloy Bar", "Sunscar", 4, "smithing", [], null, 1, [["EQ2_GLASSBOUND_DUST", 3], ["SUNSTONE_ORE", 2]]],
+  ["EQ2_GLASSBOUND_DUST", "Glassbound Dust", "Sunscar", 4, "gather candidate", ["Buried Observatory"], 34, null, null],
+  ["EQ2_GLASSBOUND_PLATE", "Glassbound Plate", "Sunscar", 4, "hunt candidate", ["SUNMON_011", "SUNMON_013"], null, null, null],
+  ["EQ2_GLASSBOUND_RIVETS", "Glassbound Rivets", "Sunscar", 4, "smithing", [], null, 1, [["EQ2_GLASSBOUND_PLATE", 1], ["SUNSTONE_INGOT", 2]]],
+  ["EQ2_GREENWOOD_PLANK", "Greenwood Plank", "Asterfall", 1, "woodcutting", [], null, 1, [["GREENWOOD_LOG", 3]]],
+  ["EQ2_HARDENED_SUNSCAR_LEATHER", "Hardened Sunscar Leather", "Sunscar", 4, "tailoring", [], null, 1, [["CHARBARK", 2], ["EQ2_GLASSBOUND_DUST", 1], ["EQ2_SUNSCAR_LEATHER", 2]]],
+  ["EQ2_HORN_INLAY", "Snowhorn Inlay", "Frostmarch", 5, "smithing", [], null, 1, [["EQ2_SNOWHORN_HORN", 1], ["EQ2_WHITEPINE_PLANK", 1]]],
+  ["EQ2_INSIGNIA_SETTING", "Frostbound Insignia Setting", "Frostmarch", 5, "smithing", [], null, 1, [["EQ2_FROSTBOUND_INSIGNIA", 1], ["FROSTIRON_INGOT", 1]]],
+  ["EQ2_INSULATED_LINING", "Insulated Lining", "Frostmarch", 5, "tailoring", [], null, 1, [["EQ2_FROSTCLOTH", 1], ["EQ2_SNOWHORN_FUR", 3]]],
+  ["EQ2_IRONWOOD_FASTENING", "Ironwood Fastening", "Asterfall", 2, "smithing", [], null, 1, [["ASTER_IRON_INGOT", 1], ["EQ2_IRONWOOD_PLANK", 1], ["IRONWOOD_FANG", 1]]],
+  ["EQ2_IRONWOOD_PLANK", "Ironwood Plank", "Asterfall", 2, "woodcutting", [], null, 1, [["IRONWOOD_LOG", 3]]],
+  ["EQ2_MIRAGE_ESSENCE", "Mirage Essence", "Sunscar", 4, "hunt candidate", ["SUNMON_008", "SUNMON_010"], null, null, null],
+  ["EQ2_MIRAGE_THREAD", "Mirage Thread", "Sunscar", 4, "tailoring", [], null, 1, [["EQ2_DUNE_FIBRE", 4], ["EQ2_MIRAGE_ESSENCE", 1], ["MIRAGE_BLOOM", 1]]],
+  ["EQ2_MOSS_CLOTH", "Moss Cloth", "Asterfall", 1, "tailoring", [], null, 1, [["MOSS_FIBER", 4]]],
+  ["EQ2_MOSS_RAT_PELT", "Moss Rat Pelt", "Asterfall", 1, "legacy enemy candidate", ["MOSS_RAT"], 1, null, null],
+  ["EQ2_NEEDLEFANG_PELT", "Needlefang Pelt", "Frostmarch", 5, "frostmarch enemy candidate", ["FRMON_005"], null, null, null],
+  ["EQ2_REED_BINDING", "Reed Binding", "Sunscar", 3, "tailoring", [], null, 1, [["EQ2_DUNE_FIBRE", 3], ["SAFFRON_REED", 2]]],
+  ["EQ2_RIMECAP_FOCUS", "Rimecap Focus", "Frostmarch", 5, "tailoring", [], null, 1, [["EQ2_FROSTFLAX_WEAVE", 1], ["EQ2_RIMECAP_HEART", 1], ["EQ2_RIME_ESSENCE", 1]]],
+  ["EQ2_RIMECAP_HEART", "Rimecap Heart", "Frostmarch", 5, "frostmarch enemy candidate", ["FRMON_006"], null, null, null],
+  ["EQ2_RIMEFANG_CLASP", "Rimefang Clasp", "Frostmarch", 5, "smithing", [], null, 1, [["EQ2_RIME_FANG", 1], ["FROSTIRON_INGOT", 1]]],
+  ["EQ2_RIMEWOLF_HIDE", "Rimewolf Hide", "Frostmarch", 5, "frostmarch enemy candidate", ["FRMON_002"], null, null, null],
+  ["EQ2_RIMEWOLF_LEATHER", "Rimewolf Leather", "Frostmarch", 5, "tailoring", [], null, 1, [["EQ2_RIMEWOLF_HIDE", 3]]],
+  ["EQ2_RIME_ESSENCE", "Rime Essence", "Frostmarch", 5, "frostmarch enemy candidate", ["FRMON_006"], null, null, null],
+  ["EQ2_RIME_FANG", "Rime Fang", "Frostmarch", 5, "frostmarch enemy candidate", ["FRMON_002"], null, null, null],
+  ["EQ2_SALT_TEMPERED_PLATE", "Salt-Tempered Plate", "Frostmarch", 5, "smithing", [], null, 1, [["EQ2_FROSTSALT", 1], ["EQ2_WINTER_OIL", 1], ["FROSTIRON_INGOT", 2]]],
+  ["EQ2_SHELL_LAMINATE", "Shell Laminate", "Sunscar", 3, "smithing", [], null, 1, [["EQ2_SUNSCAR_SCALE", 2], ["EQ2_TREATED_DUNEWOOD", 1], ["SUNSTONE_INGOT", 2]]],
+  ["EQ2_SNOWHORN_FUR", "Snowhorn Fur", "Frostmarch", 5, "frostmarch enemy candidate", ["FRMON_001"], null, null, null],
+  ["EQ2_SNOWHORN_HORN", "Snowhorn Horn", "Frostmarch", 5, "frostmarch enemy candidate", ["FRMON_001"], null, null, null],
+  ["EQ2_SOULWEAVE_CLOTH", "Soulweave Cloth", "Sunscar", 4, "tailoring", [], null, 1, [["EQ2_SOUL_FIBRE", 5]]],
+  ["EQ2_SOUL_FIBRE", "Soul Fibre", "Sunscar", 4, "gather candidate", ["ZONE_007"], 34, null, null],
+  ["EQ2_STARTER_SOFT_LEATHER", "Starter Soft Leather", "Asterfall", 1, "tailoring", [], null, 1, [["EQ2_MOSS_RAT_PELT", 2]]],
+  ["EQ2_SUNSCAR_HIDE", "Sunscar Hide", "Sunscar", 3, "hunt candidate", ["SUNMON_001", "SUNMON_006"], null, null, null],
+  ["EQ2_SUNSCAR_LEATHER", "Sunscar Leather", "Sunscar", 3, "tailoring", [], null, 1, [["EQ2_SUNSCAR_HIDE", 3]]],
+  ["EQ2_SUNSCAR_SCALE", "Sunscar Shell Scale", "Sunscar", 3, "hunt candidate", ["SUNMON_003", "SUNMON_004", "SUNMON_005"], null, null, null],
+  ["EQ2_THORN_CLOTH", "Thorn Cloth", "Asterfall", 2, "tailoring", [], null, 1, [["EQ2_THORN_FIBRE", 4]]],
+  ["EQ2_THORN_FIBRE", "Thorn Fibre", "Asterfall", 2, "unresolved gather candidate", [], 8, null, null],
+  ["EQ2_TREATED_DUNEWOOD", "Treated Dunewood", "Sunscar", 3, "woodcutting", [], null, 1, [["DUNEWOOD", 4]]],
+  ["EQ2_VENOM_TREATED_GRIP", "Venom-Treated Grip", "Sunscar", 3, "alchemy", [], null, 1, [["CHARBARK", 1], ["EQ2_SUNSCAR_LEATHER", 1], ["SCORPION_VENOM", 1]]],
+  ["EQ2_WHITEPINE_PLANK", "Whitepine Plank", "Frostmarch", 5, "woodcutting", [], null, 1, [["WHITEPINE_LOG", 4]]],
+  ["EQ2_WINTER_OIL", "Winter Oil", "Frostmarch", 5, "alchemy", [], null, 1, [["WHITEPINE_LOG", 1], ["WINTERMINT", 2]]],
+  ["EQ2_WISP_POLISH", "Wisp Polish", "Asterfall", 1, "alchemy", [], null, 1, [["GREENWOOD_LOG", 1], ["WISP_DUST", 2]]],
+  ["EQ2_WOLF_LEATHER", "Wolf Leather", "Asterfall", 2, "tailoring", [], null, 1, [["WOLF_PELT", 3]]],
+  ["FROSTIRON", "Frostiron", "Frostmarch", 5, "frostmarch gather candidate", [], 46, null, null],
+  ["FROSTIRON_INGOT", "Frostiron Ingot", "Frostmarch", 5, "smithing", [], null, 3, [["FROSTIRON", 6], ["WHITEPINE_LOG", 4]]],
+  ["GREENWOOD_LOG", "Greenwood Log", "Asterfall", 1, "existing gather definition", ["GREENWOOD_TREE"], 1, null, null],
+  ["IRONWOOD_FANG", "Ironwood Fang", "Asterfall", 2, "legacy enemy candidate", ["IRONWOOD_WOLF"], 7, null, null],
+  ["IRONWOOD_LOG", "Ironwood Log", "Asterfall", 2, "existing gather definition", ["IRONWOOD_TREE"], 7, null, null],
+  ["MIRAGE_BLOOM", "Mirage Bloom", "Sunscar", 4, "gather", ["Mirage Basin"], 36, null, null],
+  ["MOSS_FIBER", "Moss Fibre", "Asterfall", 1, "legacy enemy candidate", ["MOSS_RAT"], 1, null, null],
+  ["SAFFRON_REED", "Saffron Reed", "Sunscar", 3, "gather", ["Mirage Basin"], 32, null, null],
+  ["SCORPION_VENOM", "Scorpion Venom", "Sunscar", 3, "hunt candidate", ["SUNMON_005"], null, null, null],
+  ["SUNSCALE", "Sunscale Bloom", "Sunscar", 3, "gather candidate", ["Saffron Gate"], 26, null, null],
+  ["SUNSTONE_INGOT", "Sunstone Ingot", "Sunscar", 3, "smithing", [], null, 3, [["DUNEWOOD", 4], ["SUNSTONE_ORE", 6]]],
+  ["SUNSTONE_ORE", "Sunstone Ore", "Sunscar", 3, "gather", ["Scorchwind Flats"], 26, null, null],
+  ["WHITEPINE_LOG", "Whitepine Log", "Frostmarch", 5, "frostmarch gather candidate", [], 48, null, null],
+  ["WINTERMINT", "Wintermint", "Frostmarch", 5, "frostmarch gather candidate", [], 49, null, null],
+  ["WISP_DUST", "Wisp Dust", "Asterfall", 1, "legacy enemy candidate", ["FIELD_WISP"], 2, null, null],
+  ["WOLF_PELT", "Wolf Pelt", "Asterfall", 2, "legacy enemy candidate", ["IRONWOOD_WOLF"], 7, null, null]
+];
+
+// ../apps/mobile/src/content/equipment-v2-materials.ts
+var EQ2_TUPLES = LAUNCH_MATERIALS_V2.filter((row) => row[0].startsWith("EQ2_"));
+var TIER_VALUE = [0, 6, 14, 40, 90, 160];
+var TIER_RARITY = ["common", "common", "common", "uncommon", "uncommon", "rare"];
+var crafted = (row) => !!row[8]?.length;
+var EQ2_MATERIAL_ITEMS = EQ2_TUPLES.map((row) => {
+  const [id, name, region, tier] = row;
+  const inputValue = crafted(row) ? (row[8] ?? []).reduce((sum, [, q2]) => sum + q2, 0) : 1;
+  return {
+    id,
+    name,
+    type: "material",
+    value: Math.round(TIER_VALUE[tier] * (crafted(row) ? Math.max(2, inputValue * 0.8) : 1)),
+    rarity: TIER_RARITY[tier] ?? "common",
+    passive: `Equipment 2.0 crafting material from ${region}.`
+  };
+});
+var EQ2_MATERIAL_IDS = new Set(EQ2_MATERIAL_ITEMS.map((item) => item.id));
+var TIER_PROCESS = [
+  null,
+  { level: 1, xp: 60, gold: 20, seconds: 40 },
+  { level: 8, xp: 130, gold: 40, seconds: 48 },
+  { level: 26, xp: 340, gold: 160, seconds: 150 },
+  { level: 34, xp: 470, gold: 260, seconds: 200 },
+  { level: 46, xp: 820, gold: 560, seconds: 360 }
+];
+var verb = { smithing: "Forge", tailoring: "Weave", woodcutting: "Saw", alchemy: "Brew" };
+var processRows = EQ2_TUPLES.filter(crafted);
+var recipeFor = (row) => {
+  const [id, name, , tier, profession] = row, band = TIER_PROCESS[tier];
+  return {
+    id: "EQ2_PROCESS_" + id.slice(4),
+    name: `${verb[profession] ?? "Make"} ${name}`,
+    level: band.level,
+    xp: band.xp,
+    gold: band.gold,
+    seconds: band.seconds,
+    inputs: (row[8] ?? []).map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })),
+    output: { itemId: id, quantity: row[7] ?? 1 }
+  };
+};
+var EQ2_PROCESSING_RECIPES = processRows.filter((row) => row[4] !== "alchemy").map((row) => ({
+  ...recipeFor(row),
+  skillId: row[4] === "tailoring" ? "tailoring" : "smithing",
+  repeatableTraining: true
+}));
+var EQ2_ALCHEMY_RECIPES = processRows.filter((row) => row[4] === "alchemy").map((row) => ({ ...recipeFor(row), skillId: "alchemy" }));
+var EQ2_MINING_NODES = [
+  { id: "EQ2_MIRAGE_GLASS_DRIFT", skillId: "mining", name: "Glassbound Dust Drift", unlockLevel: 34, seconds: 54, xp: 120, itemId: "EQ2_GLASSBOUND_DUST", min: 1, max: 2, zoneId: "SUNSCAR", areaId: "ZONE_008" },
+  { id: "EQ2_FROSTSALT_CRUST", skillId: "mining", name: "Frostsalt Crust", unlockLevel: 46, seconds: 62, xp: 180, itemId: "EQ2_FROSTSALT", min: 1, max: 2, zoneId: "FROSTMARCH", areaId: "ZONE_011" }
+];
+var EQ2_HERB_NODES = [
+  { id: "EQ2_THORN_FIBRE_TANGLE", name: "Thorn Fibre Tangle", itemId: "EQ2_THORN_FIBRE", zoneId: "IRONWOOD", unlockLevel: 8, seconds: 40, xp: 20 },
+  { id: "EQ2_DUNE_FIBRE_TUFT", name: "Dune Fibre Tufts", itemId: "EQ2_DUNE_FIBRE", zoneId: "SUNSCAR", areaId: "ZONE_006", unlockLevel: 26, seconds: 92, xp: 215 },
+  { id: "EQ2_SOUL_FIBRE_BED", name: "Soul Fibre Bed", itemId: "EQ2_SOUL_FIBRE", zoneId: "SUNSCAR", areaId: "ZONE_007", unlockLevel: 34, seconds: 104, xp: 245 },
+  { id: "EQ2_FROSTFLAX_FIELD", name: "Frostflax Field", itemId: "EQ2_FROSTFLAX", zoneId: "FROSTMARCH", areaId: "ZONE_011", unlockLevel: 46, seconds: 118, xp: 310 }
+];
+var EQ2_MONSTER_DROPS = {
+  MOSS_RAT: [{ itemId: "EQ2_MOSS_RAT_PELT", chance: 0.45, min: 1, max: 1 }],
+  ROADSIDE_BOAR: [{ itemId: "EQ2_MOSS_RAT_PELT", chance: 0.2, min: 1, max: 1 }],
+  VENOM_WEAVER: [{ itemId: "EQ2_THORN_FIBRE", chance: 0.3, min: 1, max: 2 }],
+  SUNSCAR_SCORPION: [{ itemId: "EQ2_SUNSCAR_SCALE", chance: 0.4, min: 1, max: 1 }, { itemId: "EQ2_SUNSCAR_HIDE", chance: 0.3, min: 1, max: 1 }],
+  SAFFRON_MARAUDER: [{ itemId: "EQ2_ASH_FEATHER", chance: 0.35, min: 1, max: 1 }, { itemId: "EQ2_SUNSCAR_HIDE", chance: 0.3, min: 1, max: 1 }],
+  DUSTVEIL_RUNNER: [{ itemId: "EQ2_ASH_FEATHER", chance: 0.35, min: 1, max: 1 }, { itemId: "EQ2_SUNSCAR_HIDE", chance: 0.4, min: 1, max: 1 }],
+  DUNE_ORACLE: [{ itemId: "EQ2_MIRAGE_ESSENCE", chance: 0.2, min: 1, max: 1 }],
+  GLASS_DUNE_STRIDER: [{ itemId: "EQ2_SUNSCAR_SCALE", chance: 0.4, min: 1, max: 1 }],
+  SANDPLATE_JUGGERNAUT: [{ itemId: "EQ2_SUNSCAR_SCALE", chance: 0.45, min: 1, max: 2 }],
+  MIRAGE_SHADE: [{ itemId: "EQ2_MIRAGE_ESSENCE", chance: 0.35, min: 1, max: 1 }],
+  PRISM_HEXER: [{ itemId: "EQ2_MIRAGE_ESSENCE", chance: 0.35, min: 1, max: 1 }],
+  GLASSBOUND_SENTINEL: [{ itemId: "EQ2_GLASSBOUND_PLATE", chance: 0.35, min: 1, max: 1 }],
+  OBSERVATORY_KEEPER: [{ itemId: "EQ2_GLASSBOUND_DUST", chance: 0.3, min: 1, max: 2 }],
+  ROYAL_SANDGUARD: [{ itemId: "EQ2_GLASSBOUND_PLATE", chance: 0.35, min: 1, max: 1 }],
+  CROWN_EXECUTIONER: [{ itemId: "EQ2_GLASSBOUND_PLATE", chance: 0.3, min: 1, max: 1 }],
+  FROSTWOLF: [{ itemId: "EQ2_RIMEWOLF_HIDE", chance: 0.4, min: 1, max: 1 }, { itemId: "EQ2_RIME_FANG", chance: 0.25, min: 1, max: 1 }],
+  ICEBOUND_RAIDER: [{ itemId: "EQ2_SNOWHORN_FUR", chance: 0.35, min: 1, max: 2 }, { itemId: "EQ2_SNOWHORN_HORN", chance: 0.25, min: 1, max: 1 }],
+  RIME_BERSERKER: [{ itemId: "EQ2_SNOWHORN_FUR", chance: 0.35, min: 1, max: 2 }, { itemId: "EQ2_SNOWHORN_HORN", chance: 0.25, min: 1, max: 1 }],
+  BELLWRAITH: [{ itemId: "EQ2_FROSTCLOTH", chance: 0.35, min: 1, max: 1 }, { itemId: "EQ2_FROSTBOUND_INSIGNIA", chance: 0.2, min: 1, max: 1 }],
+  CHOIR_HUNTER: [{ itemId: "EQ2_FROSTCLOTH", chance: 0.3, min: 1, max: 1 }, { itemId: "EQ2_FROSTBOUND_INSIGNIA", chance: 0.25, min: 1, max: 1 }],
+  LAKEBOUND_SPECTER: [{ itemId: "EQ2_FROSTCLOTH", chance: 0.3, min: 1, max: 1 }, { itemId: "EQ2_FROSTBOUND_INSIGNIA", chance: 0.2, min: 1, max: 1 }],
+  FROSTNEEDLE_BROOD: [{ itemId: "EQ2_NEEDLEFANG_PELT", chance: 0.4, min: 1, max: 1 }],
+  RIME_STALKER: [{ itemId: "EQ2_RIMECAP_HEART", chance: 0.3, min: 1, max: 1 }, { itemId: "EQ2_RIME_ESSENCE", chance: 0.3, min: 1, max: 1 }],
+  SNOW_TREANT: [{ itemId: "EQ2_RIMECAP_HEART", chance: 0.25, min: 1, max: 1 }, { itemId: "EQ2_RIME_ESSENCE", chance: 0.3, min: 1, max: 1 }]
+};
+
 // ../apps/mobile/src/content/alchemy.ts
 var MAX_ALCHEMY_BATCHES = 1e4;
 var COMBAT_POTION_CRAFT_COST_MULTIPLIER = 5;
@@ -42619,7 +43287,9 @@ var ALCHEMY_RECIPES = [
   { id: "REFINE_OATHGLASS_TO_GLASSBOUND_BINDER", name: "Refine Oathglass into Glassbound Binder", skillId: "alchemy", level: 34, seconds: 160, xp: 700, gold: 95, inputs: [{ itemId: "OATHGLASS_SOLVENT", quantity: 1 }, { itemId: "SUNSTONE_ORE", quantity: 4 }, { itemId: "GLASSBOUND_CORE", quantity: 1 }], output: { itemId: "GLASSBOUND_BINDER", quantity: 1 } },
   { id: "BREW_SUNFUSED_FIXATIVE", name: "Sunfused Fixative", skillId: "alchemy", level: 49, seconds: 165, xp: 950, gold: 110, inputs: [{ itemId: "SUNSCALE", quantity: 3 }, { itemId: "AMBERGLASS", quantity: 2 }, { itemId: "SCORPION_VENOM", quantity: 2 }], output: { itemId: "SUNFUSED_FIXATIVE", quantity: 1 } },
   { id: "BREW_RIMEWARD_DISTILLATE", name: "Rimeward Distillate", skillId: "alchemy", level: 76, seconds: 195, xp: 1750, gold: 220, inputs: [{ itemId: "WINTERMINT", quantity: 3 }, { itemId: "RIMEGLASS", quantity: 2 }, { itemId: "RIME_RESIN", quantity: 3 }], output: { itemId: "RIMEWARD_DISTILLATE", quantity: 1 } },
-  { id: "BREW_CINDERHEART_ELIXIR", name: "Cinderheart Elixir", skillId: "alchemy", level: 96, seconds: 225, xp: 3e3, gold: 420, inputs: [{ itemId: "ASHEN_MYRRH", quantity: 4 }, { itemId: "BLACKGLASS_CORE", quantity: 2 }, { itemId: "CINDER_HEART", quantity: 1 }], output: { itemId: "CINDERHEART_ELIXIR", quantity: 1 } }
+  { id: "BREW_CINDERHEART_ELIXIR", name: "Cinderheart Elixir", skillId: "alchemy", level: 96, seconds: 225, xp: 3e3, gold: 420, inputs: [{ itemId: "ASHEN_MYRRH", quantity: 4 }, { itemId: "BLACKGLASS_CORE", quantity: 2 }, { itemId: "CINDER_HEART", quantity: 1 }], output: { itemId: "CINDERHEART_ELIXIR", quantity: 1 } },
+  // Equipment 2.0 alchemical components (Wisp Polish, Dune Resin, Winter Oil, Venom-Treated Grip).
+  ...EQ2_ALCHEMY_RECIPES
 ].map((recipe2) => {
   const combatPotion = POTIONS.some((potion) => potion.id === recipe2.output.itemId);
   const costMultiplier = combatPotion ? COMBAT_POTION_CRAFT_COST_MULTIPLIER : 1;
@@ -42645,6 +43315,1010 @@ var POTION_ITEMS = POTIONS.map((potion) => ({
 var ALCHEMY_EQUIPMENT_INFUSION_ITEMS = ALCHEMY_EQUIPMENT_INFUSIONS.map((infusion) => ({ id: infusion.id, name: infusion.name, type: "material", value: infusion.value, rarity: infusion.rarity, passive: infusion.description }));
 var potionDef = (id) => POTIONS.find((p) => p.id === id);
 var alchemyRecipeDef = (id) => ALCHEMY_RECIPES.find((recipe2) => recipe2.id === id) ?? ALCHEMY_RECIPES.find((recipe2) => recipe2.output.itemId === id);
+
+// ../apps/mobile/src/core/equipment-crafting-v2-foundation.ts
+var EQUIPMENT_V2_HP_PER_BUDGET_POINT = 4;
+var EQUIPMENT_V2_TIER_BUDGET_FACTOR = 1.08;
+var EQUIPMENT_V2_T1_SLOT_BUDGET = {
+  helmet: 6,
+  chest: 11,
+  gloves: 5.5,
+  legs: 8,
+  boots: 5.75,
+  cape: 6.25,
+  weapon: 9,
+  offhand: 10,
+  amulet: 6,
+  ring: 5.5
+};
+var EQUIPMENT_V2_PROFILES = {
+  helmet: ["defense", "health", "defense_health"],
+  chest: ["defense", "health", "defense_health"],
+  gloves: ["attack", "attack_defense"],
+  legs: ["defense", "health", "defense_health"],
+  boots: ["attack", "defense", "attack_health", "defense_health"],
+  cape: ["health", "attack_health", "defense_health"],
+  weapon: ["attack", "attack_defense", "attack_health"],
+  offhand: ["attack", "defense", "attack_defense", "defense_health"],
+  amulet: ["attack", "health", "attack_health"],
+  ring: ["attack", "health", "attack_health"]
+};
+function equipmentV2QualityMultiplier(quality) {
+  if (!Number.isInteger(quality) || quality < 0 || quality > 100) throw new Error("Quality must be an integer 0..100");
+  return 0.75 + quality * 5e-3;
+}
+
+// ../apps/mobile/src/content/equipment-v2-expansion.ts
+var EQUIPMENT_V2_EXPANDED_STANDALONES = [
+  { "id": "EQ2_EXP_T1_TANK_GLOVES", "tier": 1, "name": "Fieldborn Watcher's Grips", "role": "tank", "material": "steel", "slot": "gloves", "profile": "attack_defense" },
+  { "id": "EQ2_EXP_T1_TANK_BOOTS", "tier": 1, "name": "Fieldborn Ironmarch Boots", "role": "tank", "material": "steel", "slot": "boots", "profile": "defense" },
+  { "id": "EQ2_EXP_T1_TANK_CAPE", "tier": 1, "name": "Fieldborn Weatherworn Mantle", "role": "tank", "material": "mail", "slot": "cape", "profile": "defense_health" },
+  { "id": "EQ2_EXP_T1_TANK_AMULET", "tier": 1, "name": "Fieldborn Anchor Pendant", "role": "tank", "material": "jewelry", "slot": "amulet", "profile": "health" },
+  { "id": "EQ2_EXP_T1_DAMAGE_HELMET", "tier": 1, "name": "Fieldborn Scout Cowl", "role": "damage", "material": "leather", "slot": "helmet", "profile": "health" },
+  { "id": "EQ2_EXP_T1_DAMAGE_LEGS", "tier": 1, "name": "Fieldborn Prowler Legwraps", "role": "damage", "material": "leather", "slot": "legs", "profile": "defense" },
+  { "id": "EQ2_EXP_T1_DAMAGE_AMULET", "tier": 1, "name": "Fieldborn Keeneye Charm", "role": "damage", "material": "jewelry", "slot": "amulet", "profile": "attack" },
+  { "id": "EQ2_EXP_T1_DAMAGE_RING", "tier": 1, "name": "Fieldborn Quickstrike Ring", "role": "damage", "material": "jewelry", "slot": "ring", "profile": "attack" },
+  { "id": "EQ2_EXP_T1_SUPPORT_CHEST", "tier": 1, "name": "Fieldborn Herbalist Vest", "role": "support", "material": "cloth", "slot": "chest", "profile": "health" },
+  { "id": "EQ2_EXP_T1_SUPPORT_LEGS", "tier": 1, "name": "Fieldborn Caretaker Trousers", "role": "support", "material": "cloth", "slot": "legs", "profile": "defense_health" },
+  { "id": "EQ2_EXP_T1_SUPPORT_BOOTS", "tier": 1, "name": "Fieldborn Softstep Boots", "role": "support", "material": "cloth", "slot": "boots", "profile": "defense_health" },
+  { "id": "EQ2_EXP_T1_SUPPORT_RING", "tier": 1, "name": "Fieldborn Shelter Signet", "role": "support", "material": "jewelry", "slot": "ring", "profile": "health" },
+  { "id": "EQ2_EXP_T2_TANK_GLOVES", "tier": 2, "name": "Ironwood Thornwall Gauntlets", "role": "tank", "material": "steel", "slot": "gloves", "profile": "attack_defense" },
+  { "id": "EQ2_EXP_T2_TANK_AMULET", "tier": 2, "name": "Ironwood Rootbound Pendant", "role": "tank", "material": "jewelry", "slot": "amulet", "profile": "health" },
+  { "id": "EQ2_EXP_T2_TANK_RING", "tier": 2, "name": "Ironwood Watchsignet", "role": "tank", "material": "jewelry", "slot": "ring", "profile": "health" },
+  { "id": "EQ2_EXP_T2_DAMAGE_LEGS", "tier": 2, "name": "Ironwood Ambusher Leggings", "role": "damage", "material": "leather", "slot": "legs", "profile": "defense" },
+  { "id": "EQ2_EXP_T2_DAMAGE_BOOTS", "tier": 2, "name": "Ironwood Pathfinder Boots", "role": "damage", "material": "leather", "slot": "boots", "profile": "attack_health" },
+  { "id": "EQ2_EXP_T2_DAMAGE_AMULET", "tier": 2, "name": "Ironwood Arrowcrest Pendant", "role": "damage", "material": "jewelry", "slot": "amulet", "profile": "attack" },
+  { "id": "EQ2_EXP_T2_SUPPORT_LEGS", "tier": 2, "name": "Ironwood Groveweave Trousers", "role": "support", "material": "cloth", "slot": "legs", "profile": "defense_health" },
+  { "id": "EQ2_EXP_T2_SUPPORT_CAPE", "tier": 2, "name": "Ironwood Restorative Cloak", "role": "support", "material": "cloth", "slot": "cape", "profile": "health" },
+  { "id": "EQ2_EXP_T2_SUPPORT_RING", "tier": 2, "name": "Ironwood Sanctum Ring", "role": "support", "material": "jewelry", "slot": "ring", "profile": "health" },
+  { "id": "EQ2_EXP_T3_TANK_LEGS", "tier": 3, "name": "Sunscar Stonewarden Greaves", "role": "tank", "material": "steel", "slot": "legs", "profile": "defense_health" },
+  { "id": "EQ2_EXP_T3_TANK_BOOTS", "tier": 3, "name": "Sunscar Dunesentinel Boots", "role": "tank", "material": "steel", "slot": "boots", "profile": "defense" },
+  { "id": "EQ2_EXP_T3_TANK_AMULET", "tier": 3, "name": "Sunscar Oathstone Pendant", "role": "tank", "material": "jewelry", "slot": "amulet", "profile": "health" },
+  { "id": "EQ2_EXP_T3_DAMAGE_CAPE", "tier": 3, "name": "Sunscar Sandstalker Mantle", "role": "damage", "material": "leather", "slot": "cape", "profile": "attack_health" },
+  { "id": "EQ2_EXP_T3_DAMAGE_AMULET", "tier": 3, "name": "Sunscar Glassfang Talisman", "role": "damage", "material": "jewelry", "slot": "amulet", "profile": "attack" },
+  { "id": "EQ2_EXP_T3_DAMAGE_RING", "tier": 3, "name": "Sunscar Scorpion Ring", "role": "damage", "material": "jewelry", "slot": "ring", "profile": "attack" },
+  { "id": "EQ2_EXP_T3_SUPPORT_GLOVES", "tier": 3, "name": "Sunscar Wellspring Wraps", "role": "support", "material": "cloth", "slot": "gloves", "profile": "attack_defense" },
+  { "id": "EQ2_EXP_T3_SUPPORT_LEGS", "tier": 3, "name": "Sunscar Lifebloom Leggings", "role": "support", "material": "cloth", "slot": "legs", "profile": "defense_health" },
+  { "id": "EQ2_EXP_T3_SUPPORT_RING", "tier": 3, "name": "Sunscar Renewal Signet", "role": "support", "material": "jewelry", "slot": "ring", "profile": "health" },
+  { "id": "EQ2_EXP_T4_TANK_RING", "tier": 4, "name": "Glassbound Citadel Signet", "role": "tank", "material": "jewelry", "slot": "ring", "profile": "health" },
+  { "id": "EQ2_EXP_T4_DAMAGE_LEGS", "tier": 4, "name": "Glassbound Razorwind Legguards", "role": "damage", "material": "leather", "slot": "legs", "profile": "defense" },
+  { "id": "EQ2_EXP_T4_SUPPORT_AMULET", "tier": 4, "name": "Glassbound Starweave Pendant", "role": "support", "material": "jewelry", "slot": "amulet", "profile": "health" },
+  { "id": "EQ2_ALT_T2_TANK_CHEST", "tier": 2, "name": "Ironwood Deepplate Cuirass", "role": "tank", "material": "steel", "slot": "chest", "profile": "defense" },
+  { "id": "EQ2_ALT_T2_TANK_BOOTS", "tier": 2, "name": "Ironwood Hearthstep Boots", "role": "tank", "material": "steel", "slot": "boots", "profile": "defense_health" },
+  { "id": "EQ2_ALT_T2_DAMAGE_GLOVES", "tier": 2, "name": "Ironwood Scoutline Grips", "role": "damage", "material": "leather", "slot": "gloves", "profile": "attack_defense" },
+  { "id": "EQ2_ALT_T2_DAMAGE_RING", "tier": 2, "name": "Ironwood Thornmark Ring", "role": "damage", "material": "jewelry", "slot": "ring", "profile": "attack_health" },
+  { "id": "EQ2_ALT_T2_SUPPORT_CHEST", "tier": 2, "name": "Ironwood Groveward Vest", "role": "support", "material": "cloth", "slot": "chest", "profile": "defense_health" },
+  { "id": "EQ2_ALT_T2_SUPPORT_AMULET", "tier": 2, "name": "Ironwood Spiritseed Pendant", "role": "support", "material": "jewelry", "slot": "amulet", "profile": "attack_health" },
+  { "id": "EQ2_ALT_T3_TANK_CHEST", "tier": 3, "name": "Sunscar Duneplate Cuirass", "role": "tank", "material": "steel", "slot": "chest", "profile": "defense" },
+  { "id": "EQ2_ALT_T3_TANK_RING", "tier": 3, "name": "Sunscar Quartzguard Signet", "role": "tank", "material": "jewelry", "slot": "ring", "profile": "attack_health" },
+  { "id": "EQ2_ALT_T3_DAMAGE_GLOVES", "tier": 3, "name": "Sunscar Thornstrike Wraps", "role": "damage", "material": "leather", "slot": "gloves", "profile": "attack_defense" },
+  { "id": "EQ2_ALT_T3_DAMAGE_BOOTS", "tier": 3, "name": "Sunscar Glassstep Boots", "role": "damage", "material": "leather", "slot": "boots", "profile": "defense" },
+  { "id": "EQ2_ALT_T3_SUPPORT_HELMET", "tier": 3, "name": "Sunscar Veilguard Hood", "role": "support", "material": "cloth", "slot": "helmet", "profile": "defense_health" },
+  { "id": "EQ2_ALT_T3_SUPPORT_AMULET", "tier": 3, "name": "Sunscar Miragesong Charm", "role": "support", "material": "jewelry", "slot": "amulet", "profile": "attack_health" },
+  { "id": "EQ2_ALT_T4_TANK_HELMET", "tier": 4, "name": "Glassbound Oathplate Helm", "role": "tank", "material": "steel", "slot": "helmet", "profile": "defense_health" },
+  { "id": "EQ2_ALT_T4_TANK_CAPE", "tier": 4, "name": "Glassbound Hearthward Cloak", "role": "tank", "material": "mail", "slot": "cape", "profile": "health" },
+  { "id": "EQ2_ALT_T4_DAMAGE_BOOTS", "tier": 4, "name": "Glassbound Nightglass Boots", "role": "damage", "material": "leather", "slot": "boots", "profile": "defense" },
+  { "id": "EQ2_ALT_T4_DAMAGE_RING", "tier": 4, "name": "Glassbound Whirlcrest Band", "role": "damage", "material": "jewelry", "slot": "ring", "profile": "attack_health" },
+  { "id": "EQ2_ALT_T4_SUPPORT_CHEST", "tier": 4, "name": "Glassbound Starloom Robe", "role": "support", "material": "cloth", "slot": "chest", "profile": "defense_health" },
+  { "id": "EQ2_ALT_T4_SUPPORT_RING", "tier": 4, "name": "Glassbound Dawnthread Ring", "role": "support", "material": "jewelry", "slot": "ring", "profile": "attack_health" }
+];
+
+// ../apps/mobile/src/content/equipment-v2-catalog.ts
+var EQUIPMENT_V2_SETS = [
+  {
+    "id": "EQ2_SET_FIELDBORN_GUARD",
+    "tier": 1,
+    "name": "Fieldborn Guard",
+    "role": "tank",
+    "material": "steel",
+    "pieces": [
+      {
+        "id": "EQ2_FIELDBORN_GUARD_HELMET",
+        "slot": "helmet",
+        "profile": "defense_health"
+      },
+      {
+        "id": "EQ2_FIELDBORN_GUARD_CHEST",
+        "slot": "chest",
+        "profile": "defense"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "armor",
+        "percent": 1
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_FIELDBORN_TRAIL",
+    "tier": 1,
+    "name": "Fieldborn Trail",
+    "role": "damage",
+    "material": "leather",
+    "pieces": [
+      {
+        "id": "EQ2_FIELDBORN_TRAIL_GLOVES",
+        "slot": "gloves",
+        "profile": "attack"
+      },
+      {
+        "id": "EQ2_FIELDBORN_TRAIL_BOOTS",
+        "slot": "boots",
+        "profile": "attack_health"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "accuracy",
+        "percent": 0.6
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_FIELDBORN_ACOLYTE",
+    "tier": 1,
+    "name": "Fieldborn Acolyte",
+    "role": "support",
+    "material": "cloth",
+    "pieces": [
+      {
+        "id": "EQ2_FIELDBORN_ACOLYTE_CAPE",
+        "slot": "cape",
+        "profile": "health"
+      },
+      {
+        "id": "EQ2_FIELDBORN_ACOLYTE_AMULET",
+        "slot": "amulet",
+        "profile": "attack_health"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "potency",
+        "percent": 1
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_IRONWOOD_SENTINEL",
+    "tier": 2,
+    "name": "Ironwood Sentinel",
+    "role": "tank",
+    "material": "steel",
+    "pieces": [
+      {
+        "id": "EQ2_IRONWOOD_SENTINEL_CHEST",
+        "slot": "chest",
+        "profile": "defense_health"
+      },
+      {
+        "id": "EQ2_IRONWOOD_SENTINEL_LEGS",
+        "slot": "legs",
+        "profile": "defense_health"
+      },
+      {
+        "id": "EQ2_IRONWOOD_SENTINEL_BOOTS",
+        "slot": "boots",
+        "profile": "defense"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "armor",
+        "percent": 1.5
+      },
+      {
+        "pieces": 3,
+        "affix": "maxHp",
+        "percent": 1.5
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_IRONWOOD_STALKER",
+    "tier": 2,
+    "name": "Ironwood Stalker",
+    "role": "damage",
+    "material": "leather",
+    "pieces": [
+      {
+        "id": "EQ2_IRONWOOD_STALKER_HELMET",
+        "slot": "helmet",
+        "profile": "health"
+      },
+      {
+        "id": "EQ2_IRONWOOD_STALKER_GLOVES",
+        "slot": "gloves",
+        "profile": "attack"
+      },
+      {
+        "id": "EQ2_IRONWOOD_STALKER_CAPE",
+        "slot": "cape",
+        "profile": "attack_health"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "critRate",
+        "percent": 0.6
+      },
+      {
+        "pieces": 3,
+        "affix": "accuracy",
+        "percent": 1
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_IRONWOOD_MENDER",
+    "tier": 2,
+    "name": "Ironwood Mender",
+    "role": "support",
+    "material": "cloth",
+    "pieces": [
+      {
+        "id": "EQ2_IRONWOOD_MENDER_HELMET",
+        "slot": "helmet",
+        "profile": "health"
+      },
+      {
+        "id": "EQ2_IRONWOOD_MENDER_GLOVES",
+        "slot": "gloves",
+        "profile": "attack_defense"
+      },
+      {
+        "id": "EQ2_IRONWOOD_MENDER_AMULET",
+        "slot": "amulet",
+        "profile": "health"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "potency",
+        "percent": 1.5
+      },
+      {
+        "pieces": 3,
+        "affix": "ward",
+        "percent": 1
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_SUNSCAR_THORNHIDE",
+    "tier": 3,
+    "name": "Sunscar Thornhide",
+    "role": "tank",
+    "material": "leather",
+    "pieces": [
+      {
+        "id": "EQ2_SUNSCAR_THORNHIDE_CHEST",
+        "slot": "chest",
+        "profile": "defense_health"
+      },
+      {
+        "id": "EQ2_SUNSCAR_THORNHIDE_GLOVES",
+        "slot": "gloves",
+        "profile": "attack_defense"
+      },
+      {
+        "id": "EQ2_SUNSCAR_THORNHIDE_CAPE",
+        "slot": "cape",
+        "profile": "health"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "maxHp",
+        "percent": 2
+      },
+      {
+        "pieces": 3,
+        "affix": "tenacity",
+        "percent": 1.5
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_SUNSCAR_BREAKSTEEL",
+    "tier": 3,
+    "name": "Sunscar Breaksteel",
+    "role": "damage",
+    "material": "steel",
+    "pieces": [
+      {
+        "id": "EQ2_SUNSCAR_BREAKSTEEL_CHEST",
+        "slot": "chest",
+        "profile": "defense"
+      },
+      {
+        "id": "EQ2_SUNSCAR_BREAKSTEEL_LEGS",
+        "slot": "legs",
+        "profile": "defense_health"
+      },
+      {
+        "id": "EQ2_SUNSCAR_BREAKSTEEL_GLOVES",
+        "slot": "gloves",
+        "profile": "attack"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "penetration",
+        "percent": 1.5
+      },
+      {
+        "pieces": 3,
+        "affix": "abilityDamage",
+        "percent": 1.5
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_SUNSCAR_WILDROOT",
+    "tier": 3,
+    "name": "Sunscar Wildroot",
+    "role": "support",
+    "material": "leather",
+    "pieces": [
+      {
+        "id": "EQ2_SUNSCAR_WILDROOT_HELMET",
+        "slot": "helmet",
+        "profile": "health"
+      },
+      {
+        "id": "EQ2_SUNSCAR_WILDROOT_BOOTS",
+        "slot": "boots",
+        "profile": "attack_health"
+      },
+      {
+        "id": "EQ2_SUNSCAR_WILDROOT_CAPE",
+        "slot": "cape",
+        "profile": "attack_health"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "haste",
+        "percent": 1
+      },
+      {
+        "pieces": 3,
+        "affix": "potency",
+        "percent": 2
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_GLASSBOUND_BULWARK",
+    "tier": 4,
+    "name": "Glassbound Bulwark",
+    "role": "tank",
+    "material": "steel",
+    "pieces": [
+      {
+        "id": "EQ2_GLASSBOUND_BULWARK_HELMET",
+        "slot": "helmet",
+        "profile": "defense"
+      },
+      {
+        "id": "EQ2_GLASSBOUND_BULWARK_CHEST",
+        "slot": "chest",
+        "profile": "defense_health"
+      },
+      {
+        "id": "EQ2_GLASSBOUND_BULWARK_LEGS",
+        "slot": "legs",
+        "profile": "defense_health"
+      },
+      {
+        "id": "EQ2_GLASSBOUND_BULWARK_BOOTS",
+        "slot": "boots",
+        "profile": "defense"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "armor",
+        "percent": 2.5
+      },
+      {
+        "pieces": 4,
+        "affix": "ward",
+        "percent": 2
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_GLASSBOUND_RETALIATOR",
+    "tier": 4,
+    "name": "Glassbound Retaliator",
+    "role": "tank",
+    "material": "mail",
+    "pieces": [
+      {
+        "id": "EQ2_GLASSBOUND_RETALIATOR_GLOVES",
+        "slot": "gloves",
+        "profile": "attack_defense"
+      },
+      {
+        "id": "EQ2_GLASSBOUND_RETALIATOR_CAPE",
+        "slot": "cape",
+        "profile": "defense_health"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "tenacity",
+        "percent": 1.5
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_GLASSBOUND_SHADOWSTEP",
+    "tier": 4,
+    "name": "Glassbound Shadowstep",
+    "role": "damage",
+    "material": "leather",
+    "pieces": [
+      {
+        "id": "EQ2_GLASSBOUND_SHADOWSTEP_HELMET",
+        "slot": "helmet",
+        "profile": "health"
+      },
+      {
+        "id": "EQ2_GLASSBOUND_SHADOWSTEP_CHEST",
+        "slot": "chest",
+        "profile": "defense_health"
+      },
+      {
+        "id": "EQ2_GLASSBOUND_SHADOWSTEP_GLOVES",
+        "slot": "gloves",
+        "profile": "attack"
+      },
+      {
+        "id": "EQ2_GLASSBOUND_SHADOWSTEP_BOOTS",
+        "slot": "boots",
+        "profile": "attack_health"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "haste",
+        "percent": 1.2
+      },
+      {
+        "pieces": 4,
+        "affix": "critDamage",
+        "percent": 2.5
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_GLASSBOUND_SPELLWEAVE",
+    "tier": 4,
+    "name": "Glassbound Spellweave",
+    "role": "damage",
+    "material": "cloth",
+    "pieces": [
+      {
+        "id": "EQ2_GLASSBOUND_SPELLWEAVE_CAPE",
+        "slot": "cape",
+        "profile": "attack_health"
+      },
+      {
+        "id": "EQ2_GLASSBOUND_SPELLWEAVE_AMULET",
+        "slot": "amulet",
+        "profile": "attack"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "abilityDamage",
+        "percent": 2
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_GLASSBOUND_LIFEWOVEN",
+    "tier": 4,
+    "name": "Glassbound Lifewoven",
+    "role": "support",
+    "material": "cloth",
+    "pieces": [
+      {
+        "id": "EQ2_GLASSBOUND_LIFEWOVEN_HELMET",
+        "slot": "helmet",
+        "profile": "health"
+      },
+      {
+        "id": "EQ2_GLASSBOUND_LIFEWOVEN_CHEST",
+        "slot": "chest",
+        "profile": "health"
+      },
+      {
+        "id": "EQ2_GLASSBOUND_LIFEWOVEN_LEGS",
+        "slot": "legs",
+        "profile": "defense_health"
+      },
+      {
+        "id": "EQ2_GLASSBOUND_LIFEWOVEN_BOOTS",
+        "slot": "boots",
+        "profile": "defense_health"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "potency",
+        "percent": 2.5
+      },
+      {
+        "pieces": 4,
+        "affix": "healingPower",
+        "percent": 2
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_GLASSBOUND_DAWNSHIELD",
+    "tier": 4,
+    "name": "Glassbound Dawnshield",
+    "role": "support",
+    "material": "steel",
+    "pieces": [
+      {
+        "id": "EQ2_GLASSBOUND_DAWNSHIELD_GLOVES",
+        "slot": "gloves",
+        "profile": "attack_defense"
+      },
+      {
+        "id": "EQ2_GLASSBOUND_DAWNSHIELD_CAPE",
+        "slot": "cape",
+        "profile": "defense_health"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "maxHp",
+        "percent": 2
+      }
+    ]
+  }
+];
+var EQUIPMENT_V2_STANDALONE = [
+  {
+    "id": "EQ2_SOLO_FIELDBORN_STEEL_GREAVES",
+    "tier": 1,
+    "name": "Fieldborn Steel Greaves",
+    "role": "tank",
+    "material": "steel",
+    "slot": "legs",
+    "profile": "defense"
+  },
+  {
+    "id": "EQ2_SOLO_FIELDBORN_GUARD_SIGNET",
+    "tier": 1,
+    "name": "Fieldborn Guard Signet",
+    "role": "tank",
+    "material": "jewelry",
+    "slot": "ring",
+    "profile": "health"
+  },
+  {
+    "id": "EQ2_SOLO_FIELDBORN_HUNTER_VEST",
+    "tier": 1,
+    "name": "Fieldborn Hunter Vest",
+    "role": "damage",
+    "material": "leather",
+    "slot": "chest",
+    "profile": "defense_health"
+  },
+  {
+    "id": "EQ2_SOLO_FIELDBORN_LONGSTRIDE_CAPE",
+    "tier": 1,
+    "name": "Fieldborn Longstride Cape",
+    "role": "damage",
+    "material": "leather",
+    "slot": "cape",
+    "profile": "attack_health"
+  },
+  {
+    "id": "EQ2_SOLO_FIELDBORN_PRAYER_HOOD",
+    "tier": 1,
+    "name": "Fieldborn Prayer Hood",
+    "role": "support",
+    "material": "cloth",
+    "slot": "helmet",
+    "profile": "health"
+  },
+  {
+    "id": "EQ2_SOLO_FIELDBORN_MEND_GLOVES",
+    "tier": 1,
+    "name": "Fieldborn Mend Gloves",
+    "role": "support",
+    "material": "cloth",
+    "slot": "gloves",
+    "profile": "attack_defense"
+  },
+  {
+    "id": "EQ2_SOLO_IRONWOOD_IRONCAP",
+    "tier": 2,
+    "name": "Ironwood Ironcap",
+    "role": "tank",
+    "material": "steel",
+    "slot": "helmet",
+    "profile": "defense"
+  },
+  {
+    "id": "EQ2_SOLO_IRONWOOD_BASTION_CAPE",
+    "tier": 2,
+    "name": "Ironwood Bastion Cape",
+    "role": "tank",
+    "material": "mail",
+    "slot": "cape",
+    "profile": "defense_health"
+  },
+  {
+    "id": "EQ2_SOLO_IRONWOOD_DUELIST_VEST",
+    "tier": 2,
+    "name": "Ironwood Duelist Vest",
+    "role": "damage",
+    "material": "leather",
+    "slot": "chest",
+    "profile": "defense_health"
+  },
+  {
+    "id": "EQ2_SOLO_IRONWOOD_AIMSTONE_RING",
+    "tier": 2,
+    "name": "Ironwood Aimstone Ring",
+    "role": "damage",
+    "material": "jewelry",
+    "slot": "ring",
+    "profile": "attack"
+  },
+  {
+    "id": "EQ2_SOLO_IRONWOOD_VERDANT_ROBES",
+    "tier": 2,
+    "name": "Ironwood Verdant Robes",
+    "role": "support",
+    "material": "cloth",
+    "slot": "chest",
+    "profile": "health"
+  },
+  {
+    "id": "EQ2_SOLO_IRONWOOD_CARETAKER_BOOTS",
+    "tier": 2,
+    "name": "Ironwood Caretaker Boots",
+    "role": "support",
+    "material": "cloth",
+    "slot": "boots",
+    "profile": "defense_health"
+  },
+  {
+    "id": "EQ2_SOLO_SUNSCAR_GATEHELM",
+    "tier": 3,
+    "name": "Sunscar Gatehelm",
+    "role": "tank",
+    "material": "steel",
+    "slot": "helmet",
+    "profile": "defense"
+  },
+  {
+    "id": "EQ2_SOLO_SUNSCAR_GUARDIAN_RING",
+    "tier": 3,
+    "name": "Sunscar Guardian Ring",
+    "role": "tank",
+    "material": "jewelry",
+    "slot": "ring",
+    "profile": "health"
+  },
+  {
+    "id": "EQ2_SOLO_SUNSCAR_DUELIST_BOOTS",
+    "tier": 3,
+    "name": "Sunscar Duelist Boots",
+    "role": "damage",
+    "material": "leather",
+    "slot": "boots",
+    "profile": "attack_health"
+  },
+  {
+    "id": "EQ2_SOLO_SUNSCAR_SPELLTHREAD_HOOD",
+    "tier": 3,
+    "name": "Sunscar Spellthread Hood",
+    "role": "damage",
+    "material": "cloth",
+    "slot": "helmet",
+    "profile": "health"
+  },
+  {
+    "id": "EQ2_SOLO_SUNSCAR_RUNESILK_VEST",
+    "tier": 3,
+    "name": "Sunscar Runesilk Vest",
+    "role": "support",
+    "material": "cloth",
+    "slot": "chest",
+    "profile": "health"
+  },
+  {
+    "id": "EQ2_SOLO_SUNSCAR_WELLSPRING_AMULET",
+    "tier": 3,
+    "name": "Sunscar Wellspring Amulet",
+    "role": "support",
+    "material": "jewelry",
+    "slot": "amulet",
+    "profile": "health"
+  },
+  {
+    "id": "EQ2_SOLO_GLASSBOUND_WARD_GLOVES",
+    "tier": 4,
+    "name": "Glassbound Ward Gloves",
+    "role": "tank",
+    "material": "steel",
+    "slot": "gloves",
+    "profile": "attack_defense"
+  },
+  {
+    "id": "EQ2_SOLO_GLASSBOUND_FORTRESS_AMULET",
+    "tier": 4,
+    "name": "Glassbound Fortress Amulet",
+    "role": "tank",
+    "material": "jewelry",
+    "slot": "amulet",
+    "profile": "health"
+  },
+  {
+    "id": "EQ2_SOLO_GLASSBOUND_SWIFTGUARD_CAPE",
+    "tier": 4,
+    "name": "Glassbound Swiftguard Cape",
+    "role": "damage",
+    "material": "leather",
+    "slot": "cape",
+    "profile": "attack_health"
+  },
+  {
+    "id": "EQ2_SOLO_GLASSBOUND_EMBER_RING",
+    "tier": 4,
+    "name": "Glassbound Ember Ring",
+    "role": "damage",
+    "material": "jewelry",
+    "slot": "ring",
+    "profile": "attack"
+  },
+  {
+    "id": "EQ2_SOLO_GLASSBOUND_DEVOTION_CAPE",
+    "tier": 4,
+    "name": "Glassbound Devotion Cape",
+    "role": "support",
+    "material": "cloth",
+    "slot": "cape",
+    "profile": "health"
+  },
+  {
+    "id": "EQ2_SOLO_GLASSBOUND_CLARITY_RING",
+    "tier": 4,
+    "name": "Glassbound Clarity Ring",
+    "role": "support",
+    "material": "jewelry",
+    "slot": "ring",
+    "profile": "health"
+  }
+];
+var EQUIPMENT_V2_PIECES = [
+  ...EQUIPMENT_V2_SETS.flatMap((set) => set.pieces.map((piece) => ({
+    ...piece,
+    name: set.name + " " + piece.slot[0].toUpperCase() + piece.slot.slice(1),
+    setId: set.id,
+    tier: set.tier,
+    role: set.role,
+    material: set.material
+  }))),
+  ...EQUIPMENT_V2_STANDALONE.map((piece) => ({ ...piece })),
+  ...EQUIPMENT_V2_EXPANDED_STANDALONES.map((piece) => ({ ...piece }))
+];
+
+// ../apps/mobile/src/content/equipment-v2-ids.ts
+function eq2RuntimeSetId(tier, catalogueSetId) {
+  return "T" + tier + "_" + catalogueSetId.toUpperCase();
+}
+function eq2BlueprintKnowledgeId(blueprintId) {
+  return "KNOW_" + blueprintId.toUpperCase();
+}
+
+// ../apps/mobile/src/content/equipment-v2-sets.ts
+var AFFIX_LABEL = {
+  armor: "Armor",
+  maxHp: "Max HP",
+  ward: "Ward",
+  tenacity: "Tenacity",
+  critRate: "Crit Rate",
+  critDamage: "Crit Damage",
+  haste: "Haste",
+  penetration: "Penetration",
+  accuracy: "Accuracy",
+  potency: "Potency",
+  evasion: "Evasion",
+  power: "Power",
+  // The runtime has no ability-damage or healing-power set stat: they map to Power and Potency.
+  abilityDamage: "Power",
+  healingPower: "Potency"
+};
+var ROLE_STATS = {
+  tank: ["Armor", "Max HP", "Ward"],
+  damage: ["Accuracy", "Power", "Crit Damage"],
+  support: ["Potency", "Max HP", "Haste"],
+  all: ["Max HP", "Armor", "Power"]
+};
+var TIER_PERCENT = [0, 1, 1.5, 2.5, 4, 6];
+var STAT_WEIGHT = { "Crit Rate": 0.5, "Crit Damage": 1.5, Evasion: 0.8 };
+var pct = (n) => Math.max(0.5, Math.round(n * 10) / 10);
+var text = (percent, stat) => `+${pct(percent * (STAT_WEIGHT[stat] ?? 1))}% ${stat}`;
+var classIdByName2 = {
+  Ironwarden: "IRONWARDEN",
+  Bastion: "BASTION",
+  Dreadguard: "DREADGUARD",
+  Dawnkeeper: "DAWNKEEPER",
+  Wayfinder: "WAYFINDER",
+  Ravager: "RAVAGER",
+  Hexweaver: "HEXWEAVER",
+  "Knife Dancer": "KNIFE_DANCER",
+  Stonecaller: "STONECALLER"
+};
+var STAT_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
+var canon = (label) => Object.values(AFFIX_LABEL).find((v) => v.toLowerCase() === label.toLowerCase()) ?? label;
+var HISTORICAL_T5 = /* @__PURE__ */ new Map();
+for (const set of equipment_catalog_t1_t9_v33_default.sets.filter((s) => s.Tier === "T5")) {
+  const classId = classIdByName2[String(set.Class)];
+  if (!classId) continue;
+  const six = STAT_RE.exec(String(set["6pc Bonus v33"]));
+  const list = HISTORICAL_T5.get(classId) ?? [];
+  list.push({ two: String(set["2pc Bonus v33"]), four: String(set["4pc Bonus v33"]), six: six ? `+${six[1]}% ${canon(six[2])}` : "" });
+  HISTORICAL_T5.set(classId, list);
+}
+var ROLE_RANK = { tank: 0, support: 0, damage: 1, all: 0 };
+function thresholds(count) {
+  const steps = [2, 4, 6].filter((n) => n <= count);
+  if (count > 2 && !steps.includes(count) && count < 6) steps.push(count);
+  return steps;
+}
+function authoredTiers(setId, itemIds2) {
+  const authored = EQUIPMENT_V2_SETS.find((s) => s.id === setId);
+  if (!authored || !authored.bonuses.length || authored.pieces.length !== itemIds2.length || !authored.pieces.every((p) => itemIds2.includes(p.id))) return null;
+  return [...authored.bonuses].sort((a, b) => a.pieces - b.pieces).map((b) => ({ pieces: b.pieces, text: `+${b.percent}% ${AFFIX_LABEL[b.affix] ?? "Max HP"}` }));
+}
+function historicalTiers(classId, role, count) {
+  if (!classId) return null;
+  const list = HISTORICAL_T5.get(classId);
+  const row = list?.[Math.min(list.length - 1, ROLE_RANK[role])];
+  if (!row || !STAT_RE.test(row.two)) return null;
+  const texts = [row.two, row.four, row.six || row.four];
+  return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
+}
+function generatedTiers(tier, role, count) {
+  const base = TIER_PERCENT[tier] ?? 1, stats4 = ROLE_STATS[role];
+  return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats4[Math.min(i, 2)]) }));
+}
+var grouped = /* @__PURE__ */ new Map();
+for (const [id, name, tier, , role, classRestriction, setId, setName] of LAUNCH_PIECES_V2) {
+  if (!setId) continue;
+  const row = grouped.get(setId) ?? { name: setName ?? name, tier, role, ...classRestriction ? { classId: classRestriction } : {}, itemIds: [] };
+  row.itemIds.push(id);
+  grouped.set(setId, row);
+}
+var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
+  id: eq2RuntimeSetId(row.tier, catalogueSetId),
+  catalogueSetId,
+  name: row.name,
+  tier: row.tier,
+  role: row.role,
+  ...row.classId ? { classId: row.classId } : {},
+  itemIds: row.itemIds,
+  region: row.name.split(" ")[0],
+  bonusTiers: authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length)
+}));
+var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
+
+// ../apps/mobile/src/core/workshop-v2.ts
+var ROLE_PROFILE_ORDER = {
+  tank: ["defense_health", "defense", "health", "attack_defense"],
+  damage: ["attack", "attack_health", "attack_defense"],
+  support: ["health", "attack_health", "defense_health"],
+  all: ["attack_defense", "defense_health", "attack_health", "attack", "defense", "health"]
+};
+var catalogueProfiles = new Map(EQUIPMENT_V2_PIECES.map((p) => [p.id, p.profile]));
+function workshopProfileV2(piece) {
+  const allowed3 = EQUIPMENT_V2_PROFILES[piece.slot], known2 = catalogueProfiles.get(piece.id);
+  if (known2 && allowed3.includes(known2)) return known2;
+  return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed3.includes(p)) ?? allowed3[0];
+}
+function workshopStatsV2(piece, quality) {
+  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality);
+  const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
+  return { attack: total * split[0], defense: total * split[1], hp: total * split[2] * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
+}
+
+// ../apps/mobile/src/content/equipment-v2-items.ts
+var round = (n) => Math.round(n);
+var pieces = LAUNCH_PIECES_V2.map(([id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 }));
+var EQ2_GEAR_ITEMS = pieces.map((p) => {
+  const stats4 = workshopStatsV2({ tier: p.tier, slot: p.slot, profile: workshopProfileV2(p) }, 50);
+  return {
+    id: p.id,
+    name: p.name,
+    type: "gear",
+    slot: p.slot,
+    attack: round(stats4.attack),
+    defense: round(stats4.defense),
+    hp: round(stats4.hp),
+    readiness: Math.max(1, Math.ceil(p.wearLevel / 4)),
+    value: Math.max(10, p.wearLevel * p.tier * 12),
+    // Base rarity is Common: the Forge's 2.0 roll supplies the instance rarity.
+    rarity: "common",
+    requiredLevel: p.wearLevel,
+    equipmentTier: p.tier,
+    ...p.classRestriction ? { classRestriction: p.classRestriction } : {},
+    ...p.setId ? { equipmentSetId: eq2RuntimeSetId(p.tier, p.setId) } : {}
+  };
+});
+var blueprintSets = /* @__PURE__ */ new Map();
+for (const p of pieces) {
+  const bp = p.recipe?.[6];
+  if (!bp) continue;
+  const row = blueprintSets.get(bp);
+  blueprintSets.set(bp, { setName: p.setName ?? p.name, tier: p.tier, pieces: (row?.pieces ?? 0) + 1 });
+}
+var EQ2_BLUEPRINT_ITEMS = [...blueprintSets].map(([id, row]) => ({
+  id,
+  name: `${row.setName} Blueprint`,
+  type: "quest",
+  value: 0,
+  rarity: "epic",
+  knowledgeUnlockId: eq2BlueprintKnowledgeId(id),
+  passive: `Master blueprint. Crafting any ${row.setName} piece learns all ${row.pieces} pieces for your account and uses this copy.`
+}));
+var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
+  if (!p.recipe) return [];
+  const [, profession, level, gold, xp, seconds, blueprintId, inputs] = p.recipe;
+  return [{
+    id: "CRAFT_" + p.id,
+    name: p.name,
+    skillId: profession,
+    level,
+    xp,
+    gold,
+    seconds,
+    inputs: inputs.map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })),
+    output: { itemId: p.id, quantity: 1 },
+    characterLevel: 1,
+    ...p.classRestriction ? { classId: p.classRestriction } : {},
+    ...blueprintId ? { requiredKnowledgeId: eq2BlueprintKnowledgeId(blueprintId), knowledgeItemId: blueprintId } : {}
+  }];
+});
+var EQ2_BLUEPRINT_MONSTER_DROPS = {
+  WYRMSPINE_GUARDIAN: [{ itemId: "EQ2_BP_RARE_T5_CITADEL", chance: 4e-3, min: 1, max: 1 }],
+  STORMGLASS_COLOSSUS: [{ itemId: "EQ2_BP_RARE_T5_CITADEL", chance: 5e-3, min: 1, max: 1 }],
+  RIME_BERSERKER: [{ itemId: "EQ2_BP_RARE_T5_BLOODSTEEL", chance: 4e-3, min: 1, max: 1 }],
+  CHOIR_DEFILER: [{ itemId: "EQ2_BP_RARE_T5_BLOODSTEEL", chance: 5e-3, min: 1, max: 1 }],
+  FROSTNEEDLE_BROOD: [{ itemId: "EQ2_BP_RARE_T5_SHARDRUNNER", chance: 4e-3, min: 1, max: 1 }],
+  LAKEBOUND_SPECTER: [{ itemId: "EQ2_BP_RARE_T5_SHARDRUNNER", chance: 4e-3, min: 1, max: 1 }],
+  BELLWRAITH: [{ itemId: "EQ2_BP_RARE_T5_DAWNSPIRE", chance: 4e-3, min: 1, max: 1 }],
+  CHOIR_HUNTER: [{ itemId: "EQ2_BP_RARE_T5_DAWNSPIRE", chance: 4e-3, min: 1, max: 1 }]
+};
 
 // ../apps/mobile/src/content/skills.ts
 var GATHERING = [
@@ -42683,7 +44357,8 @@ var GATHERING = [
   { id: "ICEFISH_POOL", skillId: "fishing", name: "Icefin Pool", unlockLevel: 46, seconds: 66, xp: 188, itemId: "ICEFIN", min: 1, max: 1, zoneId: "FROSTMARCH", areaId: "ZONE_011" },
   { id: "SHIVERLAKE_ICEFISH_POOL", skillId: "fishing", name: "Shiverlake Icefin Pool", unlockLevel: 59, seconds: 75, xp: 228, itemId: "ICEFIN", min: 1, max: 1, zoneId: "FROSTMARCH", areaId: "ZONE_013" },
   { id: "EMBERFIN_POOL", skillId: "fishing", name: "Emberfin Mire", unlockLevel: 72, seconds: 84, xp: 340, itemId: "EMBERFIN", min: 1, max: 1, zoneId: "ASHLANDS" },
-  { id: "EMBERFIN_DEEPWATER", skillId: "fishing", name: "Emberfin Deepwater", unlockLevel: 86, seconds: 98, xp: 470, itemId: "EMBERFIN", min: 1, max: 1, zoneId: "ASHLANDS" }
+  { id: "EMBERFIN_DEEPWATER", skillId: "fishing", name: "Emberfin Deepwater", unlockLevel: 86, seconds: 98, xp: 470, itemId: "EMBERFIN", min: 1, max: 1, zoneId: "ASHLANDS" },
+  ...EQ2_MINING_NODES
   // The 24-hour AFK window is generous; each gathering cycle is therefore
   // stretched by a noticeable amount to avoid rapid early skill acceleration.
 ].map((activity) => {
@@ -42692,7 +44367,7 @@ var GATHERING = [
   const xpMultiplier = activity.unlockLevel >= 15 ? 1.45 : activity.unlockLevel >= 7 ? 1.35 : 1;
   return { ...activity, seconds: Math.ceil(activity.seconds * 2), xp: Math.round(activity.xp * xpMultiplier), difficultyMultiplier, recommendedToolTier };
 });
-var REBASED_CHARACTER_LEVEL_RECIPES = new Set([...TOOL_RECIPES, ...V33_EQUIPMENT_RECIPES].map((recipe2) => recipe2.id));
+var REBASED_CHARACTER_LEVEL_RECIPES = new Set([...TOOL_RECIPES, ...V33_EQUIPMENT_RECIPES, ...EQ2_GEAR_RECIPES].map((recipe2) => recipe2.id));
 var RECIPES = [
   ...GUILD_COMPONENT_CRAFTING_RELEASED ? GUILD_COMPONENT_RECIPES : [],
   ...CROSS_PROFESSION_COMPONENT_RECIPES,
@@ -42727,6 +44402,10 @@ var RECIPES = [
   // compatibility. Presentation layers apply their release gate separately.
   ...V33_EQUIPMENT_RECIPES,
   ...TOOL_RECIPES,
+  // Equipment 2.0 component processing: authored at final gold cost.
+  ...EQ2_PROCESSING_RECIPES,
+  // Equipment 2.0 gear: timed Forge recipes; blueprint sets use the knowledge-unlock pattern.
+  ...EQ2_GEAR_RECIPES,
   ...[
     { id: "SMELT_COPPER_INGOT", name: "Smelt Copper Ingot", skillId: "smithing", level: 1, xp: 100, gold: 30, seconds: 36, repeatableTraining: true, inputs: [{ itemId: "COPPER_ORE", quantity: 10 }, { itemId: "GREENWOOD_LOG", quantity: 2 }], output: { itemId: "COPPER_INGOT", quantity: 5 } },
     { id: "SMELT_ASTER_IRON_INGOT", name: "Smelt Aster-Iron Ingot", skillId: "smithing", level: 8, xp: 165, gold: 50, seconds: 42, repeatableTraining: true, inputs: [{ itemId: "ASTER_IRON_ORE", quantity: 8 }, { itemId: "IRONWOOD_LOG", quantity: 2 }], output: { itemId: "ASTER_IRON_INGOT", quantity: 4 } },
@@ -43337,18 +45016,18 @@ function usesDamageDrivenHunts(zone) {
   return Object.prototype.hasOwnProperty.call(SEARCH_RANGES, zone);
 }
 var clamp3 = (v, low, high) => Math.max(low, Math.min(high, Number.isFinite(v) ? v : low));
-var round = (v) => Math.round(v * 1e3) / 1e3;
+var round2 = (v) => Math.round(v * 1e3) / 1e3;
 function regionalHuntPlan(options) {
   const range = SEARCH_RANGES[options.zone];
   if (!range) throw new Error("Damage-driven hunt is not enabled in this region");
   const seed = options.seed, monsterHp = Math.max(1, Math.ceil(options.monsterHp));
-  const searchSeconds = round((range[0] + (range[1] - range[0]) * random01(seed + ":search", 0)) * clamp3(options.environmentTimeMultiplier, 0.5, 2));
-  const interval = round(clamp3(2.5 / (clamp3(options.tempo, 0.35, 3) * clamp3(1 + options.haste, 0.65, 2)), 1, 5));
-  const enemyInterval = round(clamp3(3.5 / clamp3(1 + options.enemyHaste, 0.65, 2), 2, 5));
+  const searchSeconds = round2((range[0] + (range[1] - range[0]) * random01(seed + ":search", 0)) * clamp3(options.environmentTimeMultiplier, 0.5, 2));
+  const interval = round2(clamp3(2.5 / (clamp3(options.tempo, 0.35, 3) * clamp3(1 + options.haste, 0.65, 2)), 1, 5));
+  const enemyInterval = round2(clamp3(3.5 / clamp3(1 + options.enemyHaste, 0.65, 2), 2, 5));
   const strikes = [];
   let enemyHp = monsterHp, finishSeconds = searchSeconds + interval;
   for (let i = 0; i < 1e4; i++) {
-    const atSeconds = round(searchSeconds + (i + 1) * interval);
+    const atSeconds = round2(searchSeconds + (i + 1) * interval);
     const landed = random01(seed + ":accuracy", i) < clamp3(options.hitChance, 0.55, 0.99);
     const critical = landed && random01(seed + ":critical", i) < clamp3(options.critChance, 0, 0.65);
     const spread = 0.9 + random01(seed + ":variance", i) * 0.2;
@@ -43360,10 +45039,10 @@ function regionalHuntPlan(options) {
   }
   if (enemyHp > 0) throw new Error("Ordinary hunt exceeded the safe attack count");
   for (let i = 1; searchSeconds + i * enemyInterval < finishSeconds - 1e-6; i++) {
-    strikes.push({ actor: "enemy", atSeconds: round(searchSeconds + i * enemyInterval), damage: 0, critical: false });
+    strikes.push({ actor: "enemy", atSeconds: round2(searchSeconds + i * enemyInterval), damage: 0, critical: false });
   }
   strikes.sort((a, b) => a.atSeconds - b.atSeconds || (a.actor === "enemy" ? -1 : 1));
-  return { cycleSeconds: finishSeconds, searchSeconds, fightSeconds: round(finishSeconds - searchSeconds), strikes, enemyAttackCount: strikes.filter((hit) => hit.actor === "enemy").length };
+  return { cycleSeconds: finishSeconds, searchSeconds, fightSeconds: round2(finishSeconds - searchSeconds), strikes, enemyAttackCount: strikes.filter((hit) => hit.actor === "enemy").length };
 }
 
 // ../apps/mobile/src/core/combat-progression-pacing.ts
@@ -44308,6 +45987,7 @@ var HERB_NODES = [
   { id: "ASTRAL_SAGE", name: "Observatory Astral Sage", itemId: "SUNSCALE", zoneId: "SUNSCAR", areaId: "ZONE_010", unlockLevel: 43, seconds: 124, xp: 305 },
   { id: "WHITEPINE_FROSTBELL", name: "Whitepine Frostbell Thicket", itemId: "FROSTBLOOM", zoneId: "FROSTMARCH", areaId: "ZONE_012", unlockLevel: 53, seconds: 132, xp: 340 },
   { id: "ASHEN_MYRRH_GROVE", name: "Ashen Myrrh Grove", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 71, seconds: 145, xp: 440 },
+  ...EQ2_HERB_NODES,
   { id: "ASHEN_MYRRH_CROWN", name: "Ashen Myrrh Crown", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 86, seconds: 164, xp: 560 }
 ].map((node) => ({ ...node, skillId: "herbalism", min: 1, max: 1, difficultyMultiplier: 1, recommendedToolTier: 0 }));
 var HERB_ITEMS = [
@@ -44359,16 +46039,16 @@ function equipmentStatsForSetPath(classId, path, base) {
   const neutralAttack = (1 - NEUTRAL_ANCHOR) * base.attack + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.attack;
   const neutralDefense2 = (1 - NEUTRAL_ANCHOR) * base.defense + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.defense;
   const neutralHpBudget = (1 - NEUTRAL_ANCHOR) * (base.hp / EQUIPMENT_PATH_HP_PER_POINT) + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.hp;
-  const round2 = (value) => Number(value.toFixed(6));
+  const round3 = (value) => Number(value.toFixed(6));
   return {
-    attack: round2(neutralAttack + sign * budget * shift.attack),
-    defense: round2(neutralDefense2 + sign * budget * shift.defense),
-    hp: round2((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
+    attack: round3(neutralAttack + sign * budget * shift.attack),
+    defense: round3(neutralDefense2 + sign * budget * shift.defense),
+    hp: round3((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
   };
 }
 
 // ../apps/mobile/src/content/equipment-items-v33.ts
-var classIdByName2 = { Ironwarden: "IRONWARDEN", Bastion: "BASTION", Dreadguard: "DREADGUARD", Dawnkeeper: "DAWNKEEPER", Wayfinder: "WAYFINDER", Ravager: "RAVAGER", Hexweaver: "HEXWEAVER", "Knife Dancer": "KNIFE_DANCER", Stonecaller: "STONECALLER" };
+var classIdByName3 = { Ironwarden: "IRONWARDEN", Bastion: "BASTION", Dreadguard: "DREADGUARD", Dawnkeeper: "DAWNKEEPER", Wayfinder: "WAYFINDER", Ravager: "RAVAGER", Hexweaver: "HEXWEAVER", "Knife Dancer": "KNIFE_DANCER", Stonecaller: "STONECALLER" };
 var slotByName2 = { Helmet: "helmet", Chest: "chest", Gloves: "gloves", Legs: "legs", Boots: "boots", Weapon: "weapon", "Off-hand": "offhand", Cape: "cape", Amulet: "amulet", Ring: "ring" };
 var rarityByTier = { T1: "common", T2: "uncommon", T3: "rare", T4: "rare", T5: "epic", T6: "epic", T7: "legendary", T8: "legendary", T9: "mythic" };
 var slotWeight = {
@@ -44386,7 +46066,7 @@ var slotWeight = {
 var EQUIPMENT_ITEMS_V33 = equipment_catalog_t1_t9_v33_default.pieces.map((piece) => {
   const tier = String(piece.Tier), slot = slotByName2[String(piece.Slot)], level = Math.max(1, Number(piece["Req Level"]), TIER_CHARACTER_LEVEL_FLOOR[tier] ?? 1);
   const weight = slotWeight[slot], scale = Number(tier.slice(1));
-  const classId = classIdByName2[String(piece.Class)];
+  const classId = classIdByName3[String(piece.Class)];
   if (!classId || !weight) throw new Error("Invalid V33 equipment class or slot: " + String(piece["Piece ID"]));
   const pathStats = equipmentStatsForSetPath(classId, String(piece.Path), {
     attack: weight.attack * scale,
@@ -44402,7 +46082,7 @@ var EQUIPMENT_ITEMS_V33 = equipment_catalog_t1_t9_v33_default.pieces.map((piece)
     readiness: Math.max(1, Math.ceil(level / 4)),
     value: Math.max(10, level * scale * 12),
     rarity: rarityByTier[tier] ?? "common",
-    classRestriction: classIdByName2[String(piece.Class)],
+    classRestriction: classIdByName3[String(piece.Class)],
     requiredLevel: rebasedCombatLevelFromLegacyLevel(level),
     equipmentSetId: String(piece["Set ID"])
   };
@@ -44541,6 +46221,9 @@ var ITEMS = [
   ...GUILD_COMPONENT_ITEMS,
   ...CROSS_PROFESSION_COMPONENT_ITEMS,
   ...EQUIPMENT_ITEMS_V33,
+  ...EQ2_MATERIAL_ITEMS,
+  ...EQ2_GEAR_ITEMS,
+  ...EQ2_BLUEPRINT_ITEMS,
   // Keep the seasonal item definition available for save/settlement compatibility; presentation and writes are server-window gated.
   { id: "FROSTFALL_CHRISTMAS_LIGHTS_2026", name: "Christmas Lights", type: "material", value: 0, rarity: "rare", passive: "Seasonal lights for your guild Winter Hearth Christmas Market. Redeem surplus at the Winter Hearth Exchange in Events." }
 ];
@@ -44653,7 +46336,12 @@ var REGIONAL_CHAPTER_NEW_MONSTER_IDS = /* @__PURE__ */ new Set([
   "CHOIR_DEFILER",
   "STORMGLASS_COLOSSUS"
 ]);
-var PREPARED_MONSTERS = MONSTERS_RAW.map((monster) => ({ ...monster, ...REGIONAL_25_LEVEL_REBALANCE[monster.id] ?? {} }));
+var PREPARED_MONSTERS = MONSTERS_RAW.map((monster) => ({
+  ...monster,
+  ...REGIONAL_25_LEVEL_REBALANCE[monster.id] ?? {},
+  // Equipment 2.0 hunt materials join each monster's authored loot before normalisation.
+  drops: [...monster.drops, ...EQ2_MONSTER_DROPS[monster.id] ?? [], ...EQ2_BLUEPRINT_MONSTER_DROPS[monster.id] ?? []]
+}));
 var MONSTERS = PREPARED_MONSTERS.map((monster) => {
   const holyWater = HOLY_WATER_SOURCES.find((source) => source.monsterId === monster.id);
   const advancedScale = ADVANCED_MONSTER_REGIONS.has(monster.zone) ? ADVANCED_REGION_MONSTER_MULTIPLIER : 1;
@@ -46761,14 +48449,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const visibleGemStates = (now) => {
     const rows2 = [];
     for (const state of all) {
-      const grouped = /* @__PURE__ */ new Map();
+      const grouped2 = /* @__PURE__ */ new Map();
       for (const modifier2 of state.modifiers) {
         if (modifier2.kind !== "gem" || modifier2.expiresAt <= now || !VISIBLE_GEM_STATE_TAGS.has(modifier2.tag)) continue;
-        const expiries = grouped.get(modifier2.tag) ?? [];
+        const expiries = grouped2.get(modifier2.tag) ?? [];
         expiries.push(modifier2.expiresAt);
-        grouped.set(modifier2.tag, expiries);
+        grouped2.set(modifier2.tag, expiries);
       }
-      for (const [tag, expiries] of grouped) rows2.push({ targetId: state.definition.id, tag, expiriesAtMs: expiries.sort((a, b) => a - b) });
+      for (const [tag, expiries] of grouped2) rows2.push({ targetId: state.definition.id, tag, expiriesAtMs: expiries.sort((a, b) => a - b) });
     }
     return rows2.sort((a, b) => a.targetId.localeCompare(b.targetId) || a.tag.localeCompare(b.tag));
   };
@@ -49108,9 +50796,9 @@ function claimMonthlyCompanionChallenge(progress, challengeId, serverNowMs) {
 // src/server/companions/assignments.ts
 var companionExpeditionPenCapacity = (level) => level <= 0 ? 0 : Math.min(3, Math.max(1, Math.floor(level)));
 var COMPANION_EXPEDITION_WEEKLY_COUNT = 6;
-function rotationHash(text2) {
+function rotationHash(text3) {
   let h = 2166136261 >>> 0;
-  for (const ch of text2) {
+  for (const ch of text3) {
     h ^= ch.charCodeAt(0);
     h = Math.imul(h, 16777619) >>> 0;
   }
@@ -49148,9 +50836,9 @@ function busyCompanionIds(assignments) {
 function rolloverCompanionAssignmentStatuses(assignments, serverNowMs) {
   return assignments.map((a) => a.status === "active" && serverNowMs >= Date.parse(a.endsAt) ? { ...a, status: "completed" } : a);
 }
-function hash(text2) {
+function hash(text3) {
   let h = 2166136261 >>> 0;
-  for (const ch of text2) {
+  for (const ch of text3) {
     h ^= ch.charCodeAt(0);
     h = Math.imul(h, 16777619) >>> 0;
   }
@@ -50260,7 +51948,7 @@ function settleExpiredEventCandies(state, nowMs) {
   const runtime = state.account.liveEvent;
   if (!runtime?.enabled || nowMs < runtime.startsAtMs) return state;
   const charges = state.account.eventCandyChargesById ?? {}, receipts = state.account.eventShopPurchaseCounts ?? {};
-  const grouped = /* @__PURE__ */ new Map();
+  const grouped2 = /* @__PURE__ */ new Map();
   for (const [key, amount] of Object.entries(charges)) {
     if (!Number.isSafeInteger(amount) || amount <= 0) continue;
     const boundary = key.lastIndexOf(":candy:");
@@ -50272,12 +51960,12 @@ function settleExpiredEventCandies(state, nowMs) {
     if (ownEvent ? nowMs < claimEnd : nowMs < runtime.startsAtMs) continue;
     const receiptKey = `${id}:candy:expired_to_essence_v1`;
     if (receipts[receiptKey]) continue;
-    grouped.set(id, [...grouped.get(id) ?? [], key]);
+    grouped2.set(id, [...grouped2.get(id) ?? [], key]);
   }
-  if (!grouped.size) return state;
+  if (!grouped2.size) return state;
   const nextCharges = { ...charges }, nextReceipts = { ...receipts };
   let essence = 0;
-  for (const [id, keys] of grouped) {
+  for (const [id, keys] of grouped2) {
     const receiptKey = `${id}:candy:expired_to_essence_v1`;
     let quantity2 = 0;
     for (const key of keys) {
@@ -51733,14 +53421,14 @@ function eligibleOrdinaryIngredient(itemId) {
   const ingredient = itemDef(itemId);
   return ingredient.type === "material" && ["common", "uncommon"].includes(itemRarity(ingredient));
 }
-function equipmentSalvageRewards(itemId, crafted) {
+function equipmentSalvageRewards(itemId, crafted2) {
   const dust = equipmentSalvageReward(itemId);
   if (!dust) return [];
-  if (!crafted || crafted.acquireSource !== "craft" || crafted.itemId !== itemId) return [dust];
+  if (!crafted2 || crafted2.acquireSource !== "craft" || crafted2.itemId !== itemId) return [dust];
   const recipe2 = v33EquipmentRecipeForItem(itemId);
   if (!recipe2) return [dust];
-  const rarityBps = crafted.rarity === "rare" ? 250 : ["epic", "legendary", "mythic"].includes(crafted.rarity) ? 500 : 0;
-  const quality = crafted.quality;
+  const rarityBps = crafted2.rarity === "rare" ? 250 : ["epic", "legendary", "mythic"].includes(crafted2.rarity) ? 500 : 0;
+  const quality = crafted2.quality;
   const qualityBps = typeof quality === "number" && Number.isInteger(quality) && quality >= 0 && quality <= 100 ? quality >= 90 ? 500 : quality >= 70 ? 250 : 0 : 0;
   const percentBps = Math.min(3e3, 2e3 + rarityBps + qualityBps);
   const materials = recipe2.inputs.filter((input) => eligibleOrdinaryIngredient(input.itemId)).map((input) => ({ itemId: input.itemId, quantity: Math.floor(input.quantity * percentBps / 1e4) })).filter((input) => input.quantity > 0);
@@ -52916,13 +54604,13 @@ function isGemPouchItemId(itemId) {
 function normalizeGemPouch(raw2) {
   const value = raw2 && typeof raw2 === "object" && !Array.isArray(raw2) ? raw2 : {};
   const capacity = [GEM_POUCH_BASE_CAPACITY, ...GEM_POUCH_UPGRADES.map((t) => t.capacity)].includes(Number(value.capacity)) ? Number(value.capacity) : GEM_POUCH_BASE_CAPACITY;
-  const grouped = /* @__PURE__ */ new Map();
+  const grouped2 = /* @__PURE__ */ new Map();
   for (const stack of Array.isArray(value.stacks) ? value.stacks : []) {
     if (!stack || typeof stack.itemId !== "string" || !isGemPouchItemId(stack.itemId) || stack.instanceId !== void 0 || !Number.isSafeInteger(stack.quantity) || stack.quantity <= 0) continue;
-    const next = (grouped.get(stack.itemId) ?? 0) + stack.quantity;
-    if (Number.isSafeInteger(next)) grouped.set(stack.itemId, next);
+    const next = (grouped2.get(stack.itemId) ?? 0) + stack.quantity;
+    if (Number.isSafeInteger(next)) grouped2.set(stack.itemId, next);
   }
-  return { capacity, stacks: [...grouped].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })) };
+  return { capacity, stacks: [...grouped2].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })) };
 }
 function gemPouch(state) {
   return normalizeGemPouch(state.account.gemPouch);
@@ -53125,9 +54813,21 @@ var forgeRarityRolls = [
   { rarity: "uncommon", chance: CRAFTED_UNCOMMON_CHANCE },
   { rarity: "common", chance: CRAFTED_COMMON_CHANCE }
 ];
-function forgeOdds(bonusPercent) {
+var EQ2_RARITY_ROLLS = [
+  { rarity: "mythic", chance: 1e-3, statMultiplier: 1.85 },
+  { rarity: "legendary", chance: 4e-3, statMultiplier: 1.65 },
+  { rarity: "epic", chance: 0.015, statMultiplier: 1.42 },
+  { rarity: "rare", chance: 0.05, statMultiplier: 1.25 },
+  { rarity: "uncommon", chance: 0.13, statMultiplier: 1.1 },
+  { rarity: "common", chance: 0.8, statMultiplier: 1 }
+];
+var isEq2GearId = (itemId) => itemId.startsWith("EQ2_");
+function rollTable(itemId) {
+  return isEq2GearId(itemId) ? EQ2_RARITY_ROLLS : forgeRarityRolls;
+}
+function forgeOdds(bonusPercent, rolls = forgeRarityRolls) {
   const factor = 1 + ([0, 5, 10, 15].includes(bonusPercent) ? bonusPercent : 0) / 100;
-  const elevated = forgeRarityRolls.map((row) => ({ rarity: row.rarity, chance: row.rarity === "common" ? 0 : row.rarity === "uncommon" ? row.chance : row.chance * factor }));
+  const elevated = rolls.map((row) => ({ rarity: row.rarity, chance: row.rarity === "common" ? 0 : row.rarity === "uncommon" ? row.chance : row.chance * factor }));
   const sum = elevated.reduce((total, row) => total + row.chance, 0);
   return elevated.map((row) => row.rarity === "common" ? { ...row, chance: 1 - sum } : row);
 }
@@ -53137,7 +54837,7 @@ function craftedGearRarity(itemId, roll, bonusPercent = 0) {
   if (item.type !== "gear") throw new Error("Crafted rarity only applies to equipment");
   const sample = Math.floor(roll * 1e6);
   let cutoff = 0;
-  for (const outcome of forgeOdds(bonusPercent)) {
+  for (const outcome of forgeOdds(bonusPercent, rollTable(itemId))) {
     cutoff += Math.round(outcome.chance * 1e6);
     if (sample < cutoff) return outcome.rarity;
   }
@@ -53147,6 +54847,7 @@ var CRAFTED_HIGHER_TIER_RARITY_UPLIFT_RETENTION = 0.75;
 function craftedRarityStatMultiplier(itemId, rarity) {
   const item = itemDef(itemId);
   if (item.type !== "gear") throw new Error("Forged rarity requires equipment");
+  if (isEq2GearId(itemId)) return EQ2_RARITY_ROLLS.find((row) => row.rarity === rarity)?.statMultiplier ?? 1;
   const rolled = rarityMeta(rarity).statMultiplier;
   const catalogBase = rarityMeta(itemRarity(item)).statMultiplier;
   const beforeRecentBuff = Math.max(1, rolled / catalogBase);
@@ -53500,7 +55201,7 @@ function weaponBonusConfig(itemId, rarity, version = WEAPON_BONUS_ROLL_VERSION) 
   } catch {
     return void 0;
   }
-  const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? 0);
+  const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
   if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 || version !== 7 && !role) return void 0;
   const count = tier >= 5 || (version === 7 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
@@ -53584,7 +55285,7 @@ function equipmentBonusConfig(itemId, rarity, version = EQUIPMENT_BONUS_ROLL_VER
   } catch {
     return void 0;
   }
-  const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? 0);
+  const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
   if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 || version !== 6 && !role) return void 0;
   const count = tier >= 5 || (version === 6 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
@@ -54389,8 +56090,32 @@ var EQUIPMENT_SETS = equipment_catalog_t1_t9_v33_default.sets.map((set) => {
     buildFocus: String(set["Build Focus"])
   };
 });
+var EQ2_EQUIPMENT_SETS = EQ2_SETS.map((set) => {
+  const palette = paletteByTier["T" + set.tier] ?? paletteByTier.T1, text3 = (n) => set.bonusTiers.find((b) => b.pieces === n)?.text ?? "";
+  return {
+    id: set.id,
+    name: set.name,
+    classId: set.classId,
+    itemIds: set.itemIds,
+    twoPiece: text3(2),
+    fourPiece: text3(4),
+    sixPiece: text3(6),
+    eightPiece: "",
+    tenPiece: "",
+    source: `${set.region} \xB7 Equipment 2.0`,
+    accent: set.classId ? CLASS_ICON_ACCENT[set.classId] : palette.accent,
+    surface: palette.surface,
+    tier: "T" + set.tier,
+    region: set.region,
+    path: set.role,
+    buildFocus: set.role,
+    requiredLevel: 1,
+    bonusTiers: set.bonusTiers
+  };
+});
+var setsById = new Map([...EQUIPMENT_SETS, ...EQ2_EQUIPMENT_SETS].map((set) => [set.id, set]));
 function equipmentSetDef(id) {
-  return id ? EQUIPMENT_SETS.find((set) => set.id === id) : void 0;
+  return id ? setsById.get(id) : void 0;
 }
 function equippedSetPieceCount(equipment, set) {
   return Object.values(equipment).filter((itemId) => itemId && set.itemIds.includes(itemId)).length;
@@ -54460,9 +56185,9 @@ function equippedEquipmentBonusStats(state) {
   }
   return stats4;
 }
-function parseEquipmentSetStaticBonus(text2) {
+function parseEquipmentSetStaticBonus(text3) {
   const result = {};
-  for (const match of String(text2 ?? "").matchAll(STATIC_BONUS_RE)) {
+  for (const match of String(text3 ?? "").matchAll(STATIC_BONUS_RE)) {
     const key = STAT_KEY_BY_LABEL[match[2].toLowerCase()], value = Number(match[1]) / 100;
     if (key && Number.isFinite(value)) result[key] = (result[key] ?? 0) + value;
   }
@@ -54471,13 +56196,17 @@ function parseEquipmentSetStaticBonus(text2) {
 function addStats(target2, source) {
   for (const key of Object.keys(EMPTY_STATS)) target2[key] += source[key] ?? 0;
 }
-function equipmentSetStaticStatsForCount(set, pieces) {
+function equipmentSetStaticStatsForCount(set, pieces2) {
   const stats4 = emptyEquipmentSetStats();
-  if (pieces >= 2) addStats(stats4, parseEquipmentSetStaticBonus(set.twoPiece));
-  if (pieces >= 4) addStats(stats4, parseEquipmentSetStaticBonus(set.fourPiece));
-  if (pieces >= 6 && isLiveSixPieceBonus(set)) addStats(stats4, parseEquipmentSetStaticBonus(set.sixPiece));
-  if (pieces >= 8) addStats(stats4, parseEquipmentSetStaticBonus(set.eightPiece));
-  if (pieces >= 10) addStats(stats4, parseEquipmentSetStaticBonus(set.tenPiece));
+  if (set.bonusTiers) {
+    for (const step of set.bonusTiers) if (pieces2 >= step.pieces) addStats(stats4, parseEquipmentSetStaticBonus(step.text));
+    return stats4;
+  }
+  if (pieces2 >= 2) addStats(stats4, parseEquipmentSetStaticBonus(set.twoPiece));
+  if (pieces2 >= 4) addStats(stats4, parseEquipmentSetStaticBonus(set.fourPiece));
+  if (pieces2 >= 6 && isLiveSixPieceBonus(set)) addStats(stats4, parseEquipmentSetStaticBonus(set.sixPiece));
+  if (pieces2 >= 8) addStats(stats4, parseEquipmentSetStaticBonus(set.eightPiece));
+  if (pieces2 >= 10) addStats(stats4, parseEquipmentSetStaticBonus(set.tenPiece));
   return stats4;
 }
 function activeEquipmentSetRuntime(state) {
@@ -54498,18 +56227,18 @@ function activeEquipmentSetRuntime(state) {
   for (const setId of setIds) {
     const set = equipmentSetDef(setId);
     if (!set) continue;
-    const pieces = equippedSetPieceCount(state.character.equipment, set);
-    const staticStats = equipmentSetStaticStatsForCount(set, pieces);
+    const pieces2 = equippedSetPieceCount(state.character.equipment, set);
+    const staticStats = equipmentSetStaticStatsForCount(set, pieces2);
     addStats(total, staticStats);
     activeSets.push({
       setId: set.id,
       setName: set.name,
       tier: set.tier,
-      pieces,
-      activeThresholds: [2, 4, 6, 8, 10].filter((value) => pieces >= value),
+      pieces: pieces2,
+      activeThresholds: (set.bonusTiers ? set.bonusTiers.map((step) => step.pieces) : [2, 4, 6, 8, 10]).filter((value) => pieces2 >= value),
       staticStats,
-      sixPieceText: pieces >= 6 ? set.sixPiece : void 0,
-      sixPieceStatus: pieces >= 6 ? isLiveSixPieceBonus(set) ? "active" : "trigger-hook-pending" : "locked"
+      sixPieceText: pieces2 >= 6 ? set.sixPiece : void 0,
+      sixPieceStatus: pieces2 >= 6 ? set.bonusTiers || isLiveSixPieceBonus(set) ? "active" : "trigger-hook-pending" : "locked"
     });
   }
   return { stats: total, activeSets: activeSets.sort((a, b) => b.pieces - a.pieces || a.setId.localeCompare(b.setId)) };
@@ -59665,8 +61394,8 @@ function validateStart(state, recipe2) {
   if (tool2) {
     const gathering = state.skills.find((row) => row.skillId === tool2.skillId);
     if (!gathering || gathering.level < tool2.unlockLevel) throw new Error(`Requires ${tool2.skillId} level ${tool2.unlockLevel}`);
-    if (tool2.blueprint && !(state.account.unlockedKnowledgeIds ?? []).includes(tool2.blueprint.knowledgeId) && combinedQuantity2(state, tool2.blueprint.itemId) < 1) throw new Error(`Requires ${itemDef(tool2.blueprint.itemId).name}`);
   }
+  if (recipe2.requiredKnowledgeId && recipe2.knowledgeItemId && !(state.account.unlockedKnowledgeIds ?? []).includes(recipe2.requiredKnowledgeId) && combinedQuantity2(state, recipe2.knowledgeItemId) < 1) throw new Error(`Requires ${itemDef(recipe2.knowledgeItemId).name}`);
   const skill2 = state.skills.find((row) => row.skillId === recipe2.skillId);
   if (!skill2 || skill2.level < recipe2.level) throw new Error(`Requires ${recipe2.skillId} level ${recipe2.level}`);
   if (state.character.gold < recipe2.gold) throw new Error(`Need ${recipe2.gold} gold`);
@@ -59786,12 +61515,12 @@ function startEquipmentCraft(state, recipeId, nowMs) {
   if (ready.length >= MAX_READY_EQUIPMENT_CRAFTS) throw new Error("Claim finished equipment before starting more crafts");
   if (active2.length >= slots2.capacity && waiting.length >= MAX_WAITING_EQUIPMENT_CRAFTS) throw new Error(`Equipment crafting backlog is full (${MAX_WAITING_EQUIPMENT_CRAFTS}/${MAX_WAITING_EQUIPMENT_CRAFTS})`);
   projected = { ...projected, character: { ...projected.character, gold: projected.character.gold - recipe2.gold } };
-  const tool2 = gatheringToolDef(recipe2.output.itemId), blueprint2 = tool2?.blueprint;
-  if (blueprint2 && !(projected.account.unlockedKnowledgeIds ?? []).includes(blueprint2.knowledgeId)) {
-    projected = consumeAcross2(projected, blueprint2.itemId, 1);
+  const knowledgeId = recipe2.requiredKnowledgeId, blueprintItemId = recipe2.knowledgeItemId;
+  if (knowledgeId && blueprintItemId && !(projected.account.unlockedKnowledgeIds ?? []).includes(knowledgeId)) {
+    projected = consumeAcross2(projected, blueprintItemId, 1);
     projected = { ...projected, account: {
       ...projected.account,
-      unlockedKnowledgeIds: [.../* @__PURE__ */ new Set([...projected.account.unlockedKnowledgeIds ?? [], blueprint2.knowledgeId])]
+      unlockedKnowledgeIds: [.../* @__PURE__ */ new Set([...projected.account.unlockedKnowledgeIds ?? [], knowledgeId])]
     } };
   }
   for (const input of recipe2.inputs) projected = consumeAcross2(projected, input.itemId, input.quantity);
@@ -61984,10 +63713,10 @@ function debugPrepareDungeonLab(state) {
   let next = debugSetLevel(state, 100);
   const c = requireCharacter(next), set = noviceSetFor(c.classId), equipment = { ...c.equipment };
   for (const slot of set.slots) equipment[slot] = noviceItemId(c.classId, slot);
-  const crafted = [.../* @__PURE__ */ new Set([...c.craftedNoviceItemIds ?? [], ...set.slots.map((slot) => noviceItemId(c.classId, slot))])];
+  const crafted2 = [.../* @__PURE__ */ new Set([...c.craftedNoviceItemIds ?? [], ...set.slots.map((slot) => noviceItemId(c.classId, slot))])];
   next = {
     ...next,
-    character: { ...c, equipment, craftedNoviceItemIds: crafted, currentHp: Math.max(c.currentHp, c.hp) },
+    character: { ...c, equipment, craftedNoviceItemIds: crafted2, currentHp: Math.max(c.currentHp, c.hp) },
     unlockedMonsterIds: MONSTERS.map((monster) => monster.id)
   };
   return next;
@@ -62286,7 +64015,7 @@ function validateGameCommand(value) {
   }
   return { type: row.type, args };
 }
-function text(args, key, max = 100) {
+function text2(args, key, max = 100) {
   const value = args[key];
   if (typeof value !== "string" || !value.trim() || value.length > max) throw new Error(`invalid_${key}`);
   return value.trim();
@@ -62440,13 +64169,13 @@ function executeGameCommand(previous, value, now, options = {}) {
   if (command.type === "idle_rules_set" && !earlyFeatureUnlocked(state, "contracts")) throw new Error("contract_board_locked");
   if (command.type.startsWith("event_") && !earlyFeatureUnlocked(state, "events")) throw new Error("events_locked");
   const companionMetricBefore = command.type.startsWith("companion_") ? companionCommandEconomySnapshot(state) : void 0;
-  if (command.type === "companion_equip") assertCompanionIdle(state, text(a, "id"), { allowActiveTrial: true });
-  if (["companion_level", "companion_ascend", "companion_master"].includes(command.type)) assertCompanionIdle(state, text(a, "id"));
+  if (command.type === "companion_equip") assertCompanionIdle(state, text2(a, "id"), { allowActiveTrial: true });
+  if (["companion_level", "companion_ascend", "companion_master"].includes(command.type)) assertCompanionIdle(state, text2(a, "id"));
   if (command.type === "event_candy") {
     const kind = oneOf(a.kind, ["skill", "combat", "companion", "pet"]);
     if (a.companionId !== void 0) {
       if (kind !== "companion") throw new Error("invalid_companion_target");
-      text(a, "companionId", 80);
+      text2(a, "companionId", 80);
     }
   }
   switch (command.type) {
@@ -62482,26 +64211,26 @@ function executeGameCommand(previous, value, now, options = {}) {
       break;
     }
     case "faith_practice": {
-      const tierId = text(a, "tierId");
+      const tierId = text2(a, "tierId");
       state = reserveFaithPractice(state, tierId, Math.max(1, affordableFaithPracticeCount(state, tierId)), now);
       break;
     }
     case "faith_blessing": {
-      state = updateFaithPreference(state, "blessing", text(a, "id"));
+      state = updateFaithPreference(state, "blessing", text2(a, "id"));
       if (state.character) state.character.currentHp = Math.min(state.character.currentHp, effectiveStats(state).hp);
       break;
     }
     case "faith_favorite":
-      state = updateFaithPreference(state, "favorite", text(a, "id"), a.enabled === true);
+      state = updateFaithPreference(state, "favorite", text2(a, "id"), a.enabled === true);
       break;
     case "faith_hide":
       state = updateFaithPreference(state, "hide", void 0, a.enabled === true);
       break;
     case "alchemy_start":
-      state = beginAlchemyBatch(state, text(a, "id"), now, a.batchMode === "selected" ? integer(a, "batches", 1, 1e4) : void 0);
+      state = beginAlchemyBatch(state, text2(a, "id"), now, a.batchMode === "selected" ? integer(a, "batches", 1, 1e4) : void 0);
       break;
     case "processing_start":
-      state = beginProcessingBatch(state, text(a, "id"), now, a.batchMode === "selected" ? integer(a, "batches", 1, 1e4) : void 0);
+      state = beginProcessingBatch(state, text2(a, "id"), now, a.batchMode === "selected" ? integer(a, "batches", 1, 1e4) : void 0);
       break;
     case "class_focus": {
       const focus = oneOf(a.focus, ["balanced", "primary", "secondary"]);
@@ -62524,31 +64253,31 @@ function executeGameCommand(previous, value, now, options = {}) {
       state = executeCompanionActivity(state, command.type, a, now);
       break;
     case "companion_starter":
-      state = chooseStarterCombatCompanion(state, text(a, "id"), now, options.earlyStarterChoice === true);
+      state = chooseStarterCombatCompanion(state, text2(a, "id"), now, options.earlyStarterChoice === true);
       message = "Starter companion recruited";
       break;
     case "companion_recruit":
-      state = recruitEligibleCombatCompanion(state, text(a, "id"), now);
+      state = recruitEligibleCombatCompanion(state, text2(a, "id"), now);
       message = "Companion recruited";
       break;
     case "companion_equip":
-      state = equipCombatCompanion(state, text(a, "id"));
+      state = equipCombatCompanion(state, text2(a, "id"));
       break;
     case "companion_unequip":
       state = unequipCombatCompanion(state);
       break;
     case "companion_housing_upgrade":
-      state = upgradeCompanionHousing(sanitizeCombatCompanionState(state), text(a, "id"));
+      state = upgradeCompanionHousing(sanitizeCombatCompanionState(state), text2(a, "id"));
       message = "Companion quarters upgraded";
       break;
     case "companion_level":
-      state = purchaseCompanionLevel(state, text(a, "id"));
+      state = purchaseCompanionLevel(state, text2(a, "id"));
       break;
     case "companion_ascend":
-      state = ascendCombatCompanion(state, text(a, "id"));
+      state = ascendCombatCompanion(state, text2(a, "id"));
       break;
     case "companion_master":
-      state = masterPrestigeCompanion(state, text(a, "id"));
+      state = masterPrestigeCompanion(state, text2(a, "id"));
       break;
     case "companion_upgrade": {
       const id = oneOf(a.id, ["trainingGround", "essenceBasin", "bondHall", "expeditionPens", "masteryChamber"]);
@@ -62580,23 +64309,23 @@ function executeGameCommand(previous, value, now, options = {}) {
       state = executeCompanionActivity(state, command.type, a, now);
       break;
     case "create":
-      state = createCharacter(state, text(a, "classId"), text(a, "name", 20), oneOf(a.body ?? "male", ["male", "female"]));
+      state = createCharacter(state, text2(a, "classId"), text2(a, "name", 20), oneOf(a.body ?? "male", ["male", "female"]));
       if (options.characterId) state.character.id = options.characterId;
       break;
     case "roster_create": {
-      state = createAccountCharacter(state, text(a, "classId"), text(a, "name", 20), oneOf(a.body ?? "male", ["male", "female"]), now);
+      state = createAccountCharacter(state, text2(a, "classId"), text2(a, "name", 20), oneOf(a.body ?? "male", ["male", "female"]), now);
       if (options.characterId && state.character) state.character.id = options.characterId;
       break;
     }
     case "roster_switch":
-      state = switchAccountCharacter(state, text(a, "id"), now);
+      state = switchAccountCharacter(state, text2(a, "id"), now);
       break;
     case "roster_delete":
-      state = deleteAccountCharacter(state, text(a, "id"), text(a, "confirmation", 80), now);
+      state = deleteAccountCharacter(state, text2(a, "id"), text2(a, "confirmation", 80), now);
       break;
     case "arena_slot": {
       const index = integer(a, "index", 0, 2);
-      state = setArenaSquadSlot(state, index, a.characterId === void 0 ? void 0 : text(a, "characterId", 80));
+      state = setArenaSquadSlot(state, index, a.characterId === void 0 ? void 0 : text2(a, "characterId", 80));
       break;
     }
     case "claim":
@@ -62610,19 +64339,19 @@ function executeGameCommand(previous, value, now, options = {}) {
       if (a.handoffTargetId !== void 0 && !handoffGoal) throw new Error("Handoff activity was not selected.");
       if (handoffGoal && a.keepCurrentRunning === true) throw new Error("Choose either a stop goal or keep running, not both.");
       if (handoffGoal) {
-        const targetId = text(a, "handoffTargetId");
+        const targetId = text2(a, "handoffTargetId");
         if (state.character?.activityQueue?.length || !currentActivityNeedsQueueHandoff(state)) throw new Error("The current activity already has a handoff or the queue changed. Refresh and try again.");
         const issue = currentActivityHandoffGoalIssue(state, targetId, handoffGoal);
         if (issue) throw new Error(issue);
       }
-      const queued = enqueueActivity(state, { kind, targetId: text(a, "id"), ...combatTacticId ? { combatTacticId } : {}, ...huntGoalId ? { huntGoalId } : {}, ...faithPracticeCount ? { faithPracticeCount } : {}, ...(kind === "alchemy" || kind === "processing") && a.count !== void 0 ? { craftBatchCount: integer(a, "count", 1, 1e4) } : {}, ...goal ? { goal } : {} });
+      const queued = enqueueActivity(state, { kind, targetId: text2(a, "id"), ...combatTacticId ? { combatTacticId } : {}, ...huntGoalId ? { huntGoalId } : {}, ...faithPracticeCount ? { faithPracticeCount } : {}, ...(kind === "alchemy" || kind === "processing") && a.count !== void 0 ? { craftBatchCount: integer(a, "count", 1, 1e4) } : {}, ...goal ? { goal } : {} });
       const source = queued.activity;
       if (handoffGoal && !source) throw new Error("Current activity ended before setting its handoff.");
       state = handoffGoal && source ? { ...queued, activity: { ...source, queueManaged: true, queueGoal: handoffGoal, queueGoalCompletedAtMs: void 0, startedAtMs: now, ...source.kind === "combat" ? { sessionKills: 0, sessionChampions: 0 } : {} } } : queued;
       break;
     }
     case "queue_set_goal": {
-      const goal = normalizeActivityQueueGoal(a.goal), id = text(a, "id");
+      const goal = normalizeActivityQueueGoal(a.goal), id = text2(a, "id");
       if (!goal) throw new Error("invalid_queue_goal");
       const goalIssue = currentActivityHandoffGoalIssue(state, id, goal);
       if (goalIssue) throw new Error(goalIssue);
@@ -62647,17 +64376,17 @@ function executeGameCommand(previous, value, now, options = {}) {
     case "start": {
       const kind = oneOf(a.kind, ["combat", "gathering"]), tacticId = a.tacticId === void 0 ? void 0 : oneOf(a.tacticId, COMBAT_TACTIC_IDS), goalId = a.goalId === void 0 ? void 0 : oneOf(a.goalId, HUNT_GOAL_IDS);
       if (kind !== "combat" && (tacticId || goalId)) throw new Error("invalid_combat_activity_option");
-      state = transitionActivity(state, now, { kind, id: text(a, "id"), ...tacticId ? { tacticId } : {}, ...goalId ? { goalId } : {} }).state;
+      state = transitionActivity(state, now, { kind, id: text2(a, "id"), ...tacticId ? { tacticId } : {}, ...goalId ? { goalId } : {} }).state;
       break;
     }
     case "explore":
-      state = startExploration(state, text(a, "id"), now);
+      state = startExploration(state, text2(a, "id"), now);
       break;
     case "stop":
       state = stopActivity(state, now);
       break;
     case "travel":
-      state = travelToRegion(state, text(a, "id"), now).state;
+      state = travelToRegion(state, text2(a, "id"), now).state;
       break;
     case "boss": {
       const result = challengeFallenKnight(state, now);
@@ -62669,7 +64398,7 @@ function executeGameCommand(previous, value, now, options = {}) {
       break;
     }
     case "craft": {
-      const id = text(a, "id"), count = a.quantity === void 0 ? 1 : integer(a, "quantity", 1, 999), timed = timedEquipmentRecipe(id);
+      const id = text2(a, "id"), count = a.quantity === void 0 ? 1 : integer(a, "quantity", 1, 999), timed = timedEquipmentRecipe(id);
       if (isTimedProcessingRecipe(id)) throw new Error("Repeatable processing must be started as a timed batch.");
       if (!timed && count > 1) {
         const recipe2 = recipeDef(id), kind = recipe2 ? itemDef(recipe2.output.itemId).type : void 0;
@@ -62686,7 +64415,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     }
     case "craft_claim": {
       if (options.randomRoll === void 0) throw new Error("trusted_random_required");
-      const result = claimForgeJob(state, text(a, "id", 160), now, options.randomRoll);
+      const result = claimForgeJob(state, text2(a, "id", 160), now, options.randomRoll);
       state = result.state;
       if (result.kind === "equipment") {
         state = recordCompanionActivity(state, "crafting", result.recipe.output.itemId, 1, now);
@@ -62715,33 +64444,33 @@ function executeGameCommand(previous, value, now, options = {}) {
       break;
     }
     case "craft_cancel": {
-      const result = cancelEquipmentCraft(state, text(a, "id", 160), now);
+      const result = cancelEquipmentCraft(state, text2(a, "id", 160), now);
       state = result.state;
       message = `Materials returned: ${result.refundedInputs.map((row) => `${row.quantity}\xD7 ${itemDef(row.itemId).name}`).join(", ") || "none"} \xB7 0 Gold returned`;
       break;
     }
     case "craft_move": {
-      state = moveWaitingEquipmentCraft(state, text(a, "id", 160), oneOf(a.direction, ["up", "down"]), now);
+      state = moveWaitingEquipmentCraft(state, text2(a, "id", 160), oneOf(a.direction, ["up", "down"]), now);
       message = "Forge backlog priority updated";
       break;
     }
     case "craft_prerequisites": {
-      const id = text(a, "id"), result = craftEquipmentPrerequisites(state, id, now);
+      const id = text2(a, "id"), result = craftEquipmentPrerequisites(state, id, now);
       state = result.state;
       message = `${result.crafted.reduce((sum, row) => sum + row.batches, 0)} prerequisite batch${result.crafted.reduce((sum, row) => sum + row.batches, 0) === 1 ? "" : "es"} crafted`;
       break;
     }
     case "use_potion":
-      state = usePotion(state, text(a, "id"));
+      state = usePotion(state, text2(a, "id"));
       break;
     case "select_healing_potion":
-      state = selectHealingPotion(state, text(a, "id"));
+      state = selectHealingPotion(state, text2(a, "id"));
       break;
     case "discard_preparation":
       state = discardPreparation(state);
       break;
     case "gear_link_legacy":
-      state = linkLegacyCraftedGearInstance(state, text(a, "instanceId", 180), oneOf(a.from, ["inventory", "bank"]), integer(a, "stackIndex", 0, 1e3));
+      state = linkLegacyCraftedGearInstance(state, text2(a, "instanceId", 180), oneOf(a.from, ["inventory", "bank"]), integer(a, "stackIndex", 0, 1e3));
       message = "Legacy Forge copy linked to its existing rarity and quality record";
       break;
     case "gear_autosell": {
@@ -62752,25 +64481,25 @@ function executeGameCommand(previous, value, now, options = {}) {
     }
     case "gear_equip": {
       const healthBeforeSwap = state.activity?.kind === "combat" ? state.character?.currentHp : void 0;
-      state = equipCraftedGearInstance(state, text(a, "instanceId", 180));
+      state = equipCraftedGearInstance(state, text2(a, "instanceId", 180));
       if (healthBeforeSwap !== void 0 && state.character) state.character.currentHp = Math.min(healthBeforeSwap, effectiveStats(state).hp);
       message = "Equipment copy equipped";
       break;
     }
     case "gear_unequip":
-      state = unequipCraftedGearInstance(state, text(a, "instanceId", 180));
+      state = unequipCraftedGearInstance(state, text2(a, "instanceId", 180));
       message = "Equipment copy unequipped";
       break;
     case "gear_move":
-      state = moveCraftedGearInstance(state, text(a, "instanceId", 180), oneOf(a.to, ["inventory", "bank", "equipment_pouch"]));
+      state = moveCraftedGearInstance(state, text2(a, "instanceId", 180), oneOf(a.to, ["inventory", "bank", "equipment_pouch"]));
       message = "Equipment copy transferred";
       break;
     case "equipment_pouch_move":
-      state = moveLegacyEquipmentPouchStack(state, text(a, "itemId"), integer(a, "quantity", 1, 100), oneOf(a.from, ["inventory", "bank", "equipment_pouch"]), oneOf(a.to, ["inventory", "bank", "equipment_pouch"]));
+      state = moveLegacyEquipmentPouchStack(state, text2(a, "itemId"), integer(a, "quantity", 1, 100), oneOf(a.from, ["inventory", "bank", "equipment_pouch"]), oneOf(a.to, ["inventory", "bank", "equipment_pouch"]));
       message = "Equipment moved";
       break;
     case "equipment_pouch_equip":
-      state = equipItemFromEquipmentPouch(state, text(a, "itemId"));
+      state = equipItemFromEquipmentPouch(state, text2(a, "itemId"));
       message = "Equipment equipped from Equipment Pouch";
       break;
     case "equipment_pouch_upgrade":
@@ -62791,50 +64520,50 @@ function executeGameCommand(previous, value, now, options = {}) {
     }
     case "gear_lock": {
       if (typeof a.locked !== "boolean") throw new Error("invalid_locked");
-      state = setCraftedGearInstanceLock(state, text(a, "instanceId", 180), a.locked);
+      state = setCraftedGearInstanceLock(state, text2(a, "instanceId", 180), a.locked);
       message = a.locked ? "Equipment copy locked" : "Equipment copy unlocked";
       break;
     }
     case "gear_sell":
-      state = disposeCraftedGearInstance(state, text(a, "instanceId", 180), "sell");
+      state = disposeCraftedGearInstance(state, text2(a, "instanceId", 180), "sell");
       message = "Equipment copy sold";
       break;
     case "gear_salvage":
-      state = disposeCraftedGearInstance(state, text(a, "instanceId", 180), "salvage");
+      state = disposeCraftedGearInstance(state, text2(a, "instanceId", 180), "salvage");
       message = "Equipment copy salvaged";
       break;
     case "equip":
-      state = equipItem(state, text(a, "id"));
+      state = equipItem(state, text2(a, "id"));
       break;
     case "unequip":
       state = unequipItem(state, oneOf(a.slot, ["weapon", "offhand", "helmet", "chest", "legs", "boots", "gloves", "cape", "amulet", "ring"]));
       break;
     case "food":
-      state = equipFood(state, text(a, "id"));
+      state = equipFood(state, text2(a, "id"));
       break;
     case "food_queue":
       state = setAutoEatFoodQueue(state, a.ids);
       break;
     case "eat":
-      state = eatFood(state, a.id === void 0 ? void 0 : text(a, "id"));
+      state = eatFood(state, a.id === void 0 ? void 0 : text2(a, "id"));
       break;
     case "meal_bonus": {
       const prior = state.character;
-      state = retimeReservedMealCraft(eatMealForBonus(state, text(a, "id")), prior);
+      state = retimeReservedMealCraft(eatMealForBonus(state, text2(a, "id")), prior);
       message = "Meal bonus activated";
       break;
     }
     case "sell":
-      state = sellItem(state, text(a, "id"), a.quantity === void 0 ? 1 : integer(a, "quantity"));
+      state = sellItem(state, text2(a, "id"), a.quantity === void 0 ? 1 : integer(a, "quantity"));
       break;
     case "salvage":
-      state = salvageItem(state, text(a, "id"));
+      state = salvageItem(state, text2(a, "id"));
       break;
     case "bank_sell":
-      state = sellBankItem(state, text(a, "id"), integer(a, "quantity"));
+      state = sellBankItem(state, text2(a, "id"), integer(a, "quantity"));
       break;
     case "bank_salvage":
-      state = salvageBankItem(state, text(a, "id"));
+      state = salvageBankItem(state, text2(a, "id"));
       break;
     case "bank_gold_deposit":
       state = depositGoldToBank(state, integer(a, "amount"));
@@ -62843,10 +64572,10 @@ function executeGameCommand(previous, value, now, options = {}) {
       state = withdrawGoldFromBank(state, integer(a, "amount"));
       break;
     case "deposit":
-      state = depositToBank(state, text(a, "id"), integer(a, "quantity"));
+      state = depositToBank(state, text2(a, "id"), integer(a, "quantity"));
       break;
     case "withdraw":
-      state = withdrawFromBank(state, text(a, "id"), integer(a, "quantity"));
+      state = withdrawFromBank(state, text2(a, "id"), integer(a, "quantity"));
       break;
     case "deposit_materials":
       state = depositAllMaterials(state);
@@ -62869,7 +64598,7 @@ function executeGameCommand(previous, value, now, options = {}) {
       message = "Gem Pouch capacity upgraded";
       break;
     case "gem_pouch_sell": {
-      const itemId = text(a, "itemId"), quantity2 = integer(a, "quantity");
+      const itemId = text2(a, "itemId"), quantity2 = integer(a, "quantity");
       state = sellPouchGem(state, itemId, quantity2);
       message = "Gems sold from Gem Pouch";
       break;
@@ -62886,10 +64615,10 @@ function executeGameCommand(previous, value, now, options = {}) {
       state = claimOverflowToBank(state);
       break;
     case "equip_tool":
-      state = equipGatheringTool(state, text(a, "id"), now, a.instanceId === void 0 ? void 0 : text(a, "instanceId", TOOL_INSTANCE_ID_MAX));
+      state = equipGatheringTool(state, text2(a, "id"), now, a.instanceId === void 0 ? void 0 : text2(a, "instanceId", TOOL_INSTANCE_ID_MAX));
       break;
     case "tool_vault_save":
-      state = saveGatheringToolReserve(state, text(a, "id"), a.instanceId === void 0 ? void 0 : text(a, "instanceId", TOOL_INSTANCE_ID_MAX), now);
+      state = saveGatheringToolReserve(state, text2(a, "id"), a.instanceId === void 0 ? void 0 : text2(a, "instanceId", TOOL_INSTANCE_ID_MAX), now);
       message = "Tool saved to its reserve slot";
       break;
     case "tool_vault_activate":
@@ -62903,13 +64632,13 @@ function executeGameCommand(previous, value, now, options = {}) {
       break;
     }
     case "tool_move":
-      state = moveGatheringToolCopy(state, text(a, "instanceId", TOOL_INSTANCE_ID_MAX), oneOf(a.to, ["inventory", "bank"]));
+      state = moveGatheringToolCopy(state, text2(a, "instanceId", TOOL_INSTANCE_ID_MAX), oneOf(a.to, ["inventory", "bank"]));
       break;
     case "tool_sell":
-      state = sellGatheringToolCopy(state, text(a, "instanceId", TOOL_INSTANCE_ID_MAX));
+      state = sellGatheringToolCopy(state, text2(a, "instanceId", TOOL_INSTANCE_ID_MAX));
       break;
     case "unequip_tool": {
-      const toolId = text(a, "id"), tool2 = gatheringToolDef(toolId);
+      const toolId = text2(a, "id"), tool2 = gatheringToolDef(toolId);
       if (!tool2) throw new Error("Not a gathering tool");
       state = unequipGatheringTool(state, tool2.skillId, now, toolId, oneOf(a.to ?? "inventory", ["inventory", "bank"]));
       break;
@@ -62919,66 +64648,66 @@ function executeGameCommand(previous, value, now, options = {}) {
       break;
     case "upgrade": {
       if (options.randomRoll === void 0) throw new Error("trusted_random_required");
-      const result = attemptEquipmentUpgrade(state, text(a, "id"), options.randomRoll);
+      const result = attemptEquipmentUpgrade(state, text2(a, "id"), options.randomRoll);
       state = result.state;
       upgrade = result.result;
       break;
     }
     case "socket": {
       if (options.randomRoll === void 0) throw new Error("trusted_random_required");
-      state = socketGem(state, text(a, "id"), text(a, "gemId"), options.randomRoll);
+      state = socketGem(state, text2(a, "id"), text2(a, "gemId"), options.randomRoll);
       break;
     }
     case "replace_socket": {
       if (options.randomRoll === void 0) throw new Error("trusted_random_required");
-      state = replaceGem(state, text(a, "id"), text(a, "gemId"), options.randomRoll);
+      state = replaceGem(state, text2(a, "id"), text2(a, "gemId"), options.randomRoll);
       break;
     }
     case "unsocket":
-      state = unsocketGem(state, text(a, "id"), integer(a, "index", 0, 1));
+      state = unsocketGem(state, text2(a, "id"), integer(a, "index", 0, 1));
       break;
     case "gem_combine": {
-      const familyId = text(a, "familyId", 80), grade = integer(a, "grade", 1, 4);
+      const familyId = text2(a, "familyId", 80), grade = integer(a, "grade", 1, 4);
       const result = startGemCombine(state, gemCombineRecipeIdV1(familyId, grade), now);
       state = result.state;
       message = result.waiting ? "Gem combination added to forge backlog" : "Gem combination started";
       break;
     }
     case "gem_refine": {
-      const familyId = text(a, "familyId", 80), grade = integer(a, "grade", 1, 5);
+      const familyId = text2(a, "familyId", 80), grade = integer(a, "grade", 1, 5);
       const result = startGemRefinement(state, gemRefineRecipeIdV1(familyId, grade), now);
       state = result.state;
       message = result.waiting ? "Gem refinement added to forge backlog" : "Gem refinement started";
       break;
     }
     case "gem_research": {
-      const familyId = text(a, "familyId", 80);
+      const familyId = text2(a, "familyId", 80);
       state = researchEffectGemV1(state, familyId);
       message = "Effect Gem recipe researched";
       break;
     }
     case "gem_dismantle": {
-      const gemId = text(a, "gemId", 120), quantity2 = integer(a, "quantity", 1, 999);
+      const gemId = text2(a, "gemId", 120), quantity2 = integer(a, "quantity", 1, 999);
       state = dismantleGemV1(state, gemId, quantity2);
       message = `Dismantled ${quantity2} gem${quantity2 === 1 ? "" : "s"} into Gem Dust`;
       break;
     }
     case "resonance_cache_claim": {
-      state = claimResonanceCacheV1(state, text(a, "familyId", 80), now);
+      state = claimResonanceCacheV1(state, text2(a, "familyId", 80), now);
       message = "Resonance Cache claimed";
       break;
     }
     case "profile_icon":
-      state = selectProfileIcon(state, text(a, "id"));
+      state = selectProfileIcon(state, text2(a, "id"));
       break;
     case "loadout_save":
       state = saveCharacterLoadout(state, integer(a, "index", 0, characterLoadoutSlotCount(state) - 1), typeof a.name === "string" ? a.name : void 0, now);
       break;
     case "loadout_apply":
-      state = applyCharacterLoadout(state, text(a, "id"));
+      state = applyCharacterLoadout(state, text2(a, "id"));
       break;
     case "loadout_delete":
-      state = deleteCharacterLoadout(state, text(a, "id"));
+      state = deleteCharacterLoadout(state, text2(a, "id"));
       break;
     case "goals_set": {
       if (!state.character) throw new Error("character_required");
@@ -62993,7 +64722,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     }
     case "daily_supplies_claim": {
       const choice = a.choiceType === void 0 ? void 0 : oneOf(a.choiceType, DAILY_SUPPLY_BOOST_TYPES);
-      const result = claimDailySupplies(state, text(a, "characterId"), now, choice);
+      const result = claimDailySupplies(state, text2(a, "characterId"), now, choice);
       state = result.state;
       message = result.status.reward.kind === "milestone" ? "Supply Blessing banked account-wide." : "Daily Supplies boost banked account-wide.";
       break;
@@ -63005,13 +64734,13 @@ function executeGameCommand(previous, value, now, options = {}) {
       break;
     }
     case "quest":
-      state = claimQuest(state, text(a, "id"));
+      state = claimQuest(state, text2(a, "id"));
       break;
     case "seasonal":
-      state = claimSeasonalContract(state, oneOf(a.period, ["daily", "weekly", "monthly"]), text(a, "id"), now, a.choiceId === void 0 ? void 0 : text(a, "choiceId", 100));
+      state = claimSeasonalContract(state, oneOf(a.period, ["daily", "weekly", "monthly"]), text2(a, "id"), now, a.choiceId === void 0 ? void 0 : text2(a, "choiceId", 100));
       break;
     case "monthly_quest_milestone":
-      state = claimMonthlyQuestMilestone(state, text(a, "month", 7), integer(a, "threshold", 30, 100), text(a, "characterId", 100), oneOf(a.skillId, ["mining", "woodcutting", "fishing", "herbalism", "smithing", "cooking", "alchemy", "exploration", "tailoring", "enchanting", "faith"]), now);
+      state = claimMonthlyQuestMilestone(state, text2(a, "month", 7), integer(a, "threshold", 30, 100), text2(a, "characterId", 100), oneOf(a.skillId, ["mining", "woodcutting", "fishing", "herbalism", "smithing", "cooking", "alchemy", "exploration", "tailoring", "enchanting", "faith"]), now);
       break;
     case "settings":
       state = { ...state, settings: validateGameSettings(a.settings) };
@@ -63042,7 +64771,7 @@ function executeGameCommand(previous, value, now, options = {}) {
       break;
     }
     case "inventory_preference": {
-      const id = text(a, "id", 120), kind = oneOf(a.kind, ["lock", "favorite", "seen"]);
+      const id = text2(a, "id", 120), kind = oneOf(a.kind, ["lock", "favorite", "seen"]);
       if (typeof a.enabled !== "boolean" || kind === "seen" && a.enabled !== true) throw new Error("invalid_inventory_preference");
       itemDef(id);
       const key = kind === "lock" ? "lockedItemIds" : kind === "favorite" ? "favoriteItemIds" : "seenItemIds";
@@ -63098,22 +64827,22 @@ function executeGameCommand(previous, value, now, options = {}) {
       state = claimAllEventMilestones(state, now);
       break;
     case "event_discovery":
-      state = claimEventDiscovery(state, text(a, "id"), now);
+      state = claimEventDiscovery(state, text2(a, "id"), now);
       break;
     case "event_reward":
-      state = claimEventReward(state, text(a, "id"), now);
+      state = claimEventReward(state, text2(a, "id"), now);
       break;
     case "event_accept":
-      state = acceptEventContract(state, text(a, "id"), now);
+      state = acceptEventContract(state, text2(a, "id"), now);
       break;
     case "event_objective":
-      state = recordSeasonalActivity(claimEventObjective(state, text(a, "id"), now), "event", 1, now);
+      state = recordSeasonalActivity(claimEventObjective(state, text2(a, "id"), now), "event", 1, now);
       break;
     case "event_weekly":
-      state = recordSeasonalActivity(claimEventWeeklyObjective(state, text(a, "id"), now), "event", 1, now);
+      state = recordSeasonalActivity(claimEventWeeklyObjective(state, text2(a, "id"), now), "event", 1, now);
       break;
     case "event_project":
-      state = chooseEventProject(state, text(a, "id"), now);
+      state = chooseEventProject(state, text2(a, "id"), now);
       break;
     case "event_contribute":
       state = contributeEventCurrency(state, integer(a, "quantity"), now);
@@ -63122,13 +64851,13 @@ function executeGameCommand(previous, value, now, options = {}) {
       state = claimEventCommunityMilestone(state, integer(a, "percent", 1, 100), now);
       break;
     case "event_purchase":
-      state = purchaseEventOffer(state, text(a, "id"), now, a.quantity === void 0 ? 1 : integer(a, "quantity", 1, 100));
+      state = purchaseEventOffer(state, text2(a, "id"), now, a.quantity === void 0 ? 1 : integer(a, "quantity", 1, 100));
       break;
     case "event_light_gold":
-      state = redeemFrostfallLightGold(state, text(a, "characterId"), integer(a, "quantity", 1, 1e3), now);
+      state = redeemFrostfallLightGold(state, text2(a, "characterId"), integer(a, "quantity", 1, 1e3), now);
       break;
     case "event_candy":
-      state = consumeEventCandy(state, now, oneOf(a.kind, ["skill", "combat", "companion", "pet"]), a.companionId === void 0 ? void 0 : text(a, "companionId", 80), a.quantity === void 0 ? 1 : integer(a, "quantity", 1, 120));
+      state = consumeEventCandy(state, now, oneOf(a.kind, ["skill", "combat", "companion", "pet"]), a.companionId === void 0 ? void 0 : text2(a, "companionId", 80), a.quantity === void 0 ? 1 : integer(a, "quantity", 1, 120));
       break;
     default:
       throw new Error("invalid_command");
@@ -63368,10 +65097,15 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
     if (!["GET", "POST"].includes(request.method)) return json({ error: "method_not_allowed" }, 405);
     const startedAt = Date.now();
     let telemetryCommandType;
+    const afterResponse = (work) => {
+      if (!services2.background) return work;
+      services2.background(work);
+      return void 0;
+    };
     const recordOutcome = (outcome) => {
       if (!telemetryCommandType) return;
-      return services2.rpc("record_online_command_outcome_server_v1", { p_outcome: outcome, p_command_type: telemetryCommandType, p_latency_ms: Math.max(0, Date.now() - startedAt) }).catch(() => {
-      });
+      return afterResponse(services2.rpc("record_online_command_outcome_server_v1", { p_outcome: outcome, p_command_type: telemetryCommandType, p_latency_ms: Math.max(0, Date.now() - startedAt) }).catch(() => {
+      }));
     };
     try {
       const bearer = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
@@ -63572,7 +65306,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       const commitRpc = privateGrants ? "commit_online_game_ultra_luxe_v1" : "commit_online_game_guild_pve_v1";
       const committed = await services2.rpc(commitRpc, { p_account_id: accountId, p_expected_version: loaded.version, p_expected_gold: loaded.walletGold, p_request_id: body.requestId, p_request_hash: requestHash, p_response: response, p_contributions: contributions, ...privateGrants ? { p_expected_grants: trustedCollectionIds } : {}, ...command.type === "roster_delete" ? { p_deleted_character_id: command.args.id } : {} });
       const questTelemetry = contributions.length > 0 ? services2.rpc("guild_quest_record_contributions_v1", { p_account_id: accountId, p_contributions: contributions.map((e) => ({ ...e, units: e.questUnits ?? e.units })) }).catch(() => void 0) : Promise.resolve();
-      await Promise.all([questTelemetry, recordOutcome("committed")]);
+      await Promise.all([afterResponse(questTelemetry), recordOutcome("committed")]);
       return json(committed);
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error";
@@ -65000,6 +66734,7 @@ var services = {
     }
     return body;
   },
+  background: typeof EdgeRuntime !== "undefined" && typeof EdgeRuntime?.waitUntil === "function" ? (work) => EdgeRuntime.waitUntil(work) : void 0,
   randomId: () => crypto.randomUUID(),
   randomRoll: () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
 };

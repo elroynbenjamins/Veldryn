@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import {ITEMS,itemDef} from '../src/content/items';
+import {recipeDef} from '../src/content/skills';
+import {MONSTERS} from '../src/content/monsters';
+import {HERB_NODES} from '../src/content/herbalism';
+import {GATHERING} from '../src/content/skills';
+import {ALCHEMY_RECIPES} from '../src/content/alchemy';
+import {LAUNCH_PIECES_V2,LAUNCH_MATERIALS_V2} from '../src/content/equipment-v2-launch-preview.generated';
+import {EQ2_MATERIAL_IDS,eq2MaterialSourceGaps} from '../src/content/equipment-v2-materials';
+import {EQ2_BLUEPRINT_ITEMS,EQ2_GEAR_RECIPES} from '../src/content/equipment-v2-items';
+import {EQ2_SETS} from '../src/content/equipment-v2-sets';
+import {equipmentSetDef} from '../src/content/equipment-sets';
+import {eq2BlueprintKnowledgeId,eq2RuntimeSetId} from '../src/content/equipment-v2-ids';
+import {EQ2_RARITY_ROLLS,craftedGearRarity,craftedGearRarityOutcomes,craftedRarityStatMultiplier} from '../src/core/crafted-gear-rarity';
+import {EQUIPMENT_V2_RARITIES} from '../src/core/equipment-crafting-v2-foundation';
+import {createCharacter,newGame} from '../src/core/game';
+import {claimEquipmentCraft,equipmentCraftingQueue,startEquipmentCraft} from '../src/core/equipment-crafting-queue';
+import {craftedGearInstances,normalizeCraftedGearInstances} from '../src/core/crafted-gear-instances';
+import {activeEquipmentSetRuntime} from '../src/core/equipment-set-runtime';
+import {equipmentBonusConfig} from '../src/core/equipment-bonus-rolls';
+import {processingRecipeDef} from '../src/core/processing';
+import type {GameState} from '../src/core/types';
+import {totalXpAtLevel} from '../src/core/progression';
+
+// 1. Materials: every catalogue input is a live item, and every new EQ2 material has a source.
+for(const [id] of LAUNCH_MATERIALS_V2)assert.doesNotThrow(()=>itemDef(id),'material registered: '+id);
+assert.equal(EQ2_MATERIAL_IDS.size,LAUNCH_MATERIALS_V2.filter(r=>r[0].startsWith('EQ2_')).length);
+assert.deepEqual(eq2MaterialSourceGaps(),[],'every EQ2 material has a node, drop or recipe');
+assert.ok(GATHERING.some(n=>n.itemId==='EQ2_FROSTSALT')&&HERB_NODES.some(n=>n.itemId==='EQ2_DUNE_FIBRE'),'gather nodes live');
+assert.ok(MONSTERS.find(m=>m.id==='FROSTWOLF')!.drops.some(d=>d.itemId==='EQ2_RIMEWOLF_HIDE'),'hunt drops live');
+assert.ok(processingRecipeDef('EQ2_PROCESS_GREENWOOD_PLANK'),'planks are a processing recipe');
+assert.ok(ALCHEMY_RECIPES.some(r=>r.output.itemId==='EQ2_WISP_POLISH'),'alchemy components are brewable');
+
+// 2. Pieces and recipes: every catalogue piece is gear; every craftable piece has a Forge recipe.
+let craftable=0;
+for(const [id,,tier,slot,,,setId,,,,recipe] of LAUNCH_PIECES_V2){
+ const item=itemDef(id);
+ assert.equal(item.type,'gear');assert.equal(item.slot,slot);assert.equal(item.equipmentTier,tier);
+ if(setId)assert.equal(item.equipmentSetId,eq2RuntimeSetId(tier,setId));
+ if(recipe){craftable++;const r=recipeDef('CRAFT_'+id)!;assert.ok(r,'recipe for '+id);assert.equal(r.output.itemId,id);
+  for(const input of r.inputs)assert.doesNotThrow(()=>itemDef(input.itemId));}
+}
+assert.equal(EQ2_GEAR_RECIPES.length,craftable);
+assert.ok(equipmentBonusConfig(LAUNCH_PIECES_V2.find(p=>!p[6]&&p[3]!=='weapon')![0],'common'),'singles roll bonus stats too');
+
+// 3. Rarity: the 2.0 design table drives EQ2 pieces; legacy gear keeps its own table.
+assert.deepEqual(EQ2_RARITY_ROLLS.map(r=>r.chance).reverse(),EQUIPMENT_V2_RARITIES.map(r=>r.chance),'Forge table = design table');
+const eq2Id=LAUNCH_PIECES_V2.find(p=>p[2]===1&&p[10])![0];
+for(const [roll,rarity] of [[0,'mythic'],[.000999,'mythic'],[.001,'legendary'],[.004999,'legendary'],[.005,'epic'],[.019999,'epic'],[.02,'rare'],[.069999,'rare'],[.07,'uncommon'],[.199999,'uncommon'],[.2,'common'],[.999999,'common']] as const)
+ assert.equal(craftedGearRarity(eq2Id,roll),rarity,'roll '+roll);
+assert.ok(Math.abs(craftedGearRarityOutcomes(eq2Id).reduce((n,r)=>n+r.chance,0)-1)<1e-12);
+assert.deepEqual((['common','uncommon','rare','epic','legendary','mythic'] as const).map(r=>craftedRarityStatMultiplier(eq2Id,r)),[1,1.1,1.25,1.42,1.65,1.85]);
+
+// 4. Forge: start → claim a T1 2.0 piece with a trusted roll; the instance survives normalisation.
+const recipe=recipeDef('CRAFT_'+eq2Id)!;
+let state:GameState=createCharacter(newGame(0),'IRONWARDEN','Forge Crafter','male');
+const stocked=(s:GameState,stacks:{itemId:string;quantity:number}[])=>({...s,inventory:{...s.inventory,capacity:200,stacks:[...s.inventory.stacks,...stacks]}});
+state=stocked({...state,character:{...state.character!,level:60,gold:5_000_000},skills:state.skills.map(r=>r.skillId==='smithing'||r.skillId==='tailoring'?{...r,level:99,xp:totalXpAtLevel(99)}:r)},recipe.inputs.map(i=>({...i})));
+const started=startEquipmentCraft(state,recipe.id,1000);state=started.state;
+const job=equipmentCraftingQueue(state)[0];
+const claim=claimEquipmentCraft(state,job.id,job.completesAtMs,.01);state=claim.state;
+assert.equal(claim.result.rarity,'epic','trusted .01 roll is Epic on the 2.0 table');
+const instance=craftedGearInstances(state).find(i=>i.itemId===eq2Id);
+assert.ok(instance,'EQ2 instance persisted');
+assert.ok(normalizeCraftedGearInstances(state.account.craftedGearInstances).some(i=>i.itemId===eq2Id),'EQ2 instance survives normalisation');
+
+// 5. Set bonuses: every 2.0 set resolves in the live runtime and stacks by piece count.
+assert.equal(EQ2_SETS.length,89);
+for(const set of EQ2_SETS){
+ assert.ok(set.bonusTiers.length>0,'bonus for '+set.id);
+ assert.ok(set.bonusTiers.every((b,i,a)=>b.pieces>=2&&b.pieces<=set.itemIds.length&&(!i||a[i-1].pieces<b.pieces)&&/^\+\d+(\.\d+)?% [A-Za-z ]+$/.test(b.text)),set.id);
+ assert.equal(equipmentSetDef(set.id)?.itemIds.length,set.itemIds.length);
+}
+const big=EQ2_SETS.find(s=>s.itemIds.length>=6&&s.bonusTiers.length>=3)!;
+const wear=(n:number)=>{const equipment:Record<string,string>={};for(const id of big.itemIds.slice(0,n))equipment[itemDef(id).slot!]=id;
+ return activeEquipmentSetRuntime({...state,character:{...state.character!,equipment}}).activeSets.find(s=>s.setId===big.id);};
+assert.deepEqual(wear(2)!.activeThresholds,[2]);assert.deepEqual(wear(4)!.activeThresholds,[2,4]);assert.deepEqual(wear(6)!.activeThresholds,[2,4,6]);
+const sum=(n:number)=>Object.values(wear(n)!.staticStats).reduce((a,b)=>a+b,0);
+assert.ok(sum(2)>0&&sum(4)>sum(2)&&sum(6)>sum(4),'set bonuses stack at 2/4/6');
+
+// 6. Blueprints: drop from monsters, gate the recipe, learn on first craft and keep the copy afterwards.
+assert.equal(EQ2_BLUEPRINT_ITEMS.length,4);
+for(const bp of EQ2_BLUEPRINT_ITEMS){
+ assert.equal(itemDef(bp.id).knowledgeUnlockId,eq2BlueprintKnowledgeId(bp.id));
+ assert.ok(MONSTERS.some(m=>m.drops.some(d=>d.itemId===bp.id&&d.chance>0&&d.chance<.01)),'blueprint drops: '+bp.id);
+}
+const bpRecipe=EQ2_GEAR_RECIPES.find(r=>r.knowledgeItemId)!,bpId=bpRecipe.knowledgeItemId!;
+let bpState=stocked(state,bpRecipe.inputs.map(i=>({itemId:i.itemId,quantity:i.quantity*2})));
+assert.throws(()=>startEquipmentCraft(bpState,bpRecipe.id,job.completesAtMs+1),/Blueprint/);
+bpState=stocked(bpState,[{itemId:bpId,quantity:1}]);
+bpState=startEquipmentCraft(bpState,bpRecipe.id,job.completesAtMs+1).state;
+assert.ok(bpState.account.unlockedKnowledgeIds?.includes(bpRecipe.requiredKnowledgeId!),'first craft learns the blueprint');
+assert.ok(!bpState.inventory.stacks.some(s=>s.itemId===bpId),'learning consumes one copy');
+assert.doesNotThrow(()=>startEquipmentCraft(bpState,bpRecipe.id,job.completesAtMs+2),'known blueprint needs no copy');
+const sibling=EQ2_GEAR_RECIPES.find(r=>r.knowledgeItemId===bpId&&r.id!==bpRecipe.id)!;
+assert.equal(sibling.requiredKnowledgeId,bpRecipe.requiredKnowledgeId,'one blueprint teaches the whole set');
+assert.ok(ITEMS.filter(i=>i.id.startsWith('EQ2_')).length>500);
+console.log('eq2-crafting OK',{craftable,sets:EQ2_SETS.length,materials:EQ2_MATERIAL_IDS.size,instance:instance!.rarity});

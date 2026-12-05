@@ -14,6 +14,8 @@
  *   VELDRYN_V2_SIM_ARMS=unallocated,offense,defense,utility
  *   VELDRYN_V2_SIM_LEVEL_OFFSET=-2    player level relative to hunt level
  *   VELDRYN_V2_SIM_DETAIL=1           include every case row
+ *   VELDRYN_V2_SIM_BOSS_AIDS=0        story bosses without the potion and companion (candidate profile)
+ *   VELDRYN_V2_SIM_PARTY=0            skip the four-player dungeon rows (candidate profile)
  *   VELDRYN_V2_SIM_PROFILE=candidate  candidate (default: tuned 2.0 hunt balance) or baseline (untuned, shipped monster stats)
  */
 import {createRequire} from 'node:module';
@@ -52,7 +54,7 @@ if(process.argv.includes('--check')){
  for(const c of out.cases)for(const k of ['fightSeconds','killsPerHour','hpLostPctPerKill','dps','xpPerHour'])if(!Number.isFinite(c[k])||c[k]<0)fail(k+' invalid in '+c.monsterId+'/'+c.spec);
  if(!out.cases.some(c=>c.winRate===1&&c.dps>0))fail('no winning fight at all');
  // The frozen candidate must keep every spec winning the sampled at-level hunts in ordinary gear.
- const tuned=JSON.parse(run({...scope,VELDRYN_V2_SIM_PROFILE:'candidate',VELDRYN_V2_SIM_CLASSES:'',VELDRYN_V2_SIM_GEAR:'q75-common',VELDRYN_V2_SIM_ARMS:'unallocated,offense,defense'}));
+ const tuned=JSON.parse(run({...scope,VELDRYN_V2_SIM_MONSTERS:scope.VELDRYN_V2_SIM_MONSTERS+',FALLEN_KNIGHT,BOSS_003,PARTY',VELDRYN_V2_SIM_PARTY_TIERS:'1,5',VELDRYN_V2_SIM_PROFILE:'candidate',VELDRYN_V2_SIM_CLASSES:'',VELDRYN_V2_SIM_GEAR:'q25-common,q75-common',VELDRYN_V2_SIM_ARMS:'unallocated,offense,defense'}));
  if(tuned.totals.failures!==0)fail('candidate rejected: '+tuned.failures[0]);
  for(const m of tuned.monsters){const g=m.gear['q75-common'];
   if(g.specsWinningAllSeeds!==18)fail('candidate: '+m.id+' only '+g.specsWinningAllSeeds+'/18 specs win');
@@ -60,5 +62,22 @@ if(process.argv.includes('--check')){
   for(const role of ['tank','support']){const ratio=g.byRole[role].killsPerHour/g.byRole.damage.killsPerHour;
    if(!(ratio>=.6&&ratio<=1.1))fail('candidate: '+m.id+' '+role+' clears at '+ratio.toFixed(2)+'x damage classes');}
   if(g.medianHpLostPctPerKill>20)fail('candidate: '+m.id+' costs '+g.medianHpLostPctPerKill+'% HP per kill');}
- console.log('PASS: combat-v2-hunt-sim deterministic over '+out.totals.fights+' real-engine fights; candidate wins all sampled hunts.');
+ if(tuned.storyBosses.length!==2)fail('candidate: story bosses missing');
+ for(const b of tuned.storyBosses){const g=b.gear['q75-common'];
+  if(g.specsWinningAllSeeds!==18)fail('candidate: '+b.id+' only '+g.specsWinningAllSeeds+'/18 specs win');
+  if(g.medianFightSeconds<50||g.medianFightSeconds>130)fail('candidate: '+b.id+' median fight '+g.medianFightSeconds+'s');
+  // A wall, not a formality: the potion gets drunk, weak gear does not carry every spec, yet no role is shut out.
+  if(!g.bySpec.some(c=>c.potions>0)||!g.bySpec.some(c=>c.companionDamageSharePct>0))fail('candidate: '+b.id+' potion or companion unused');
+  for(const role of ['tank','damage','support'])if(!g.bySpec.some(c=>c.role===role&&c.potions>0))fail('candidate: '+b.id+' never makes a '+role+' drink the potion');
+  const weak=b.gear['q25-common'];
+  if(weak.specsWinningAllSeeds>=18)fail('candidate: '+b.id+' is no wall in weak gear');
+  if(weak.specsWinningAllSeeds<6)fail('candidate: '+b.id+' shuts out weak gear ('+weak.specsWinningAllSeeds+'/18)');}
+ const partyRows=tuned.partyDungeons.filter(r=>r.comp==='standard'&&r.gear==='q75-common');
+ if(tuned.partyDungeons.some(r=>r.comp!=='standard'||r.runs!==72))fail('candidate: dungeons must be the 36 tank + two damage + healer parties');
+ if(partyRows.length!==4)fail('candidate: party dungeon rows missing');
+ for(const r of partyRows){const where='T'+r.tier+' '+r.encounter;
+  if(r.wins!==r.runs||r.deathsPerRun>.1)fail('candidate: party '+where+' wins '+r.wins+'/'+r.runs+', deaths '+r.deathsPerRun);
+  const [lo,hi]=r.encounter==='pack'?[20,55]:[60,130];
+  if(r.medianSeconds<lo||r.medianSeconds>hi)fail('candidate: party '+where+' lasts '+r.medianSeconds+'s');}
+ console.log('PASS: combat-v2-hunt-sim deterministic over '+out.totals.fights+' real-engine fights; candidate wins all sampled hunts, story bosses and party dungeons.');
 }else process.stdout.write(run({}));

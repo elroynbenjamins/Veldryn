@@ -56,7 +56,7 @@ function bandForTier(tier:number):2|3|5|7|9|undefined{
 export function equipmentBonusConfig(itemId:string,rarity:ItemRarity,version:EquipmentBonusRollVersion=EQUIPMENT_BONUS_ROLL_VERSION){
   let item:ReturnType<typeof itemDef>;
   try{item=itemDef(itemId);}catch{return undefined;}
-  const tier=Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??0);
+  const tier=Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0);
   const role=CLASSES.find(c=>c.id===item.classRestriction)?.role;
   if(item.type!=='gear'||!item.slot||!ELIGIBLE_SLOTS.has(item.slot)||tier<1||tier>9||(tier===1&&version!==5&&version!==6)||(version!==6&&!role))return undefined;
   const count=tier>=5||((version===6||tier>=3)&&HIGH_RARITIES.includes(rarity))?2:1;

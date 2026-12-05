@@ -12,7 +12,7 @@ import type {AbilityDefinition,CombatantDefinition,CombatStats} from '../types';
 import {CLASS_NAMES_V2} from './skill-catalog';
 import {CLASS_ROLES_V2,type ClassIdV2,type VerifiedCharacterV2} from './build-contract';
 import {RESOURCE_BY_CLASS_V2} from './resource-runtime';
-import {SECONDARY_OFFENSE_TAG_V2} from './secondary-offense-tag';
+import {SECONDARY_OFFENSE_SCALE_BPS_RANGE_V2,SECONDARY_OFFENSE_SCALE_TAG_PREFIX_V2,SECONDARY_OFFENSE_TAG_V2} from './secondary-offense-tag';
 
 export interface ApprovedClassProfileV2 {
  readonly classId:ClassIdV2;
@@ -25,6 +25,8 @@ export interface ApprovedClassProfileV2 {
  readonly abilities:readonly AbilityDefinition[];
  /** Opt this class into 2.0 secondary offense (secondary-offense.ts). Default off. */
  readonly secondaryOffense?:boolean;
+ /** With secondaryOffense: scale on the resulting offense in basis points (10000 = unchanged). */
+ readonly secondaryOffenseScaleBps?:number;
 }
 export interface ApprovedClassBaselinePolicyV2 {
  readonly version:string;
@@ -75,7 +77,9 @@ export function issueClassOnlyActorV2(
  if(typeof profile.statsAtLevel!=='function'||
     !Number.isSafeInteger(profile.basicAttackMs)||profile.basicAttackMs<400||
     !finite(profile.basicAttackCoeff)||profile.basicAttackCoeff<0||profile.basicAttackCoeff>5||
-    !Array.isArray(profile.abilities)||profile.abilities.length<2)
+    !Array.isArray(profile.abilities)||profile.abilities.length<2||
+    profile.secondaryOffenseScaleBps!==undefined&&(profile.secondaryOffense!==true||!Number.isSafeInteger(profile.secondaryOffenseScaleBps)||
+     profile.secondaryOffenseScaleBps<SECONDARY_OFFENSE_SCALE_BPS_RANGE_V2[0]||profile.secondaryOffenseScaleBps>SECONDARY_OFFENSE_SCALE_BPS_RANGE_V2[1]))
    reject('invalid_profile');
  const stats=profile.statsAtLevel(verified.level);
  if(!stats||statKeys.some(key=>!finite(stats[key])||stats[key]<0)||
@@ -103,7 +107,8 @@ export function issueClassOnlyActorV2(
   basicAttackMs:profile.basicAttackMs,
   basicAttackCoeff:profile.basicAttackCoeff,
   abilities:profile.abilities.map(cloneAbility),
-  tags:profile.secondaryOffense===true?['combat-v2-class-base-only',SECONDARY_OFFENSE_TAG_V2]:['combat-v2-class-base-only'],
+  tags:profile.secondaryOffense===true?['combat-v2-class-base-only',SECONDARY_OFFENSE_TAG_V2,
+    ...(profile.secondaryOffenseScaleBps===undefined?[]:[SECONDARY_OFFENSE_SCALE_TAG_PREFIX_V2+profile.secondaryOffenseScaleBps])]:['combat-v2-class-base-only'],
   combatV2:{
    version:2,resource:RESOURCE_BY_CLASS_V2[classId],
    specializationId:'pending_server_validated_build',

@@ -2,6 +2,8 @@ import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../core/progress
 import {HOLY_WATER_ID,HOLY_WATER_SOURCES} from './faith';
 import {mobileRawGemItemIdV1} from './gems-v1';
 import {itemDef} from './items';
+import {EQ2_MONSTER_DROPS} from './equipment-v2-materials';
+import {EQ2_BLUEPRINT_MONSTER_DROPS} from './equipment-v2-items';
 import {TOOL_BLUEPRINT_ITEMS,TOOL_BLUEPRINT_DROP_MULTIPLIER,roundDownToolBlueprintDropChance} from './gathering-tools';
 export interface MonsterDef {id:string;name:string;level:number;hp:number;attack:number;defense:number;xp:number;gold:number;secondsPerKill:number;unlockLevel:number;zone:string;areaId?:string;regionalAreaAutoUnlock?:boolean;boss?:boolean;drops:{itemId:string;chance:number;min:number;max:number}[];}
 
@@ -113,7 +115,9 @@ export const REGIONAL_CHAPTER_NEW_MONSTER_IDS:ReadonlySet<string>=new Set([
  'DUSTVEIL_RUNNER','SANDPLATE_JUGGERNAUT','PRISM_HEXER','CROWN_EXECUTIONER',
  'RIME_BERSERKER','FROSTNEEDLE_BROOD','CHOIR_DEFILER','STORMGLASS_COLOSSUS',
 ]);
-const PREPARED_MONSTERS:MonsterDef[]=MONSTERS_RAW.map(monster=>({...monster,...(REGIONAL_25_LEVEL_REBALANCE[monster.id]??{})}));
+const PREPARED_MONSTERS:MonsterDef[]=MONSTERS_RAW.map(monster=>({...monster,...(REGIONAL_25_LEVEL_REBALANCE[monster.id]??{}),
+  // Equipment 2.0 hunt materials join each monster's authored loot before normalisation.
+  drops:[...monster.drops,...(EQ2_MONSTER_DROPS[monster.id]??[]),...(EQ2_BLUEPRINT_MONSTER_DROPS[monster.id]??[])]}));
 export const MONSTERS:MonsterDef[]=PREPARED_MONSTERS.map(monster=>{
   const holyWater=HOLY_WATER_SOURCES.find(source=>source.monsterId===monster.id);
   const advancedScale=ADVANCED_MONSTER_REGIONS.has(monster.zone)?ADVANCED_REGION_MONSTER_MULTIPLIER:1;

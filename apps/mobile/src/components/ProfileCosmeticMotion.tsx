@@ -3,7 +3,7 @@ import {Animated,Easing,Image,StyleSheet,View,type ImageSourcePropType,type Layo
 import {profileFrameSegments,profileSceneFrameSegments,profileSceneGlowBounds,profileSceneArtworkGlowBounds} from '../core/profile-frame-layout';
 import {sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,isStandardCosmeticMotion,samplePresentedCosmeticGlow,signatureFrameTimeline,signatureSceneFrameTimeline,ambientFrameTimeline,standardTrackInterpolation,type MotionTrack,standardOrnamentFrame,cosmeticViewportVisible,MOTION_STEPS as steps} from '../core/profile-cosmetic-motion-v2';
 import type {CosmeticRenderArt} from '../theme/profile-cosmetic-render-art';
-import {usesArtworkGlowAnchors,type ProfileCosmeticRuntime,type ProfileParticleKind} from '../theme/profile-cosmetic-runtime-v1';
+import {isPremiumCosmeticMotion,usesArtworkGlowAnchors,type ProfileCosmeticRuntime,type ProfileParticleKind} from '../theme/profile-cosmetic-runtime-v1';
 import {useCosmeticMotionPolicy,LOOP_NATIVE_DRIVER} from './anim/motion';
 const SW=768,SH=432;
 const SIGNATURE_ATLAS={
@@ -37,7 +37,16 @@ const WAVE2_AMBIENT={
  stormforged:require('../../assets/profile-cosmetics-ambient/lightning-branch.png'),
  'crimson-oath':require('../../assets/profile-cosmetics-ambient/scarlet-petal.png'),
 } as const;
+// Premium collections use their own authored Ascendant sprites, never procedural shapes.
+const PREMIUM_PARTICLES={
+ celestial:require('../../assets/ascendant/celestial/celestial_star.webp'),
+ draconic:require('../../assets/ascendant/draconic/ember.webp'),
+ abyssal:require('../../assets/ascendant/abyssal/abyssal_mote.webp'),
+ paradox:require('../../assets/ascendant/paradox/paradox_glint.webp'),
+} as const;
+const PREMIUM_HALO=require('../../assets/ascendant/shared/soft_glow.webp') as ImageSourcePropType;
 function ambientParticle(profile:Parameters<typeof isStandardCosmeticMotion>[0],index:number):ImageSourcePropType|undefined{
+ if(isPremiumCosmeticMotion(profile))return PREMIUM_PARTICLES[profile];
  if(profile==='tideborne'&&index>=0&&index<=2)return WAVE2_AMBIENT.tideborne;
  if(profile==='clockwork'&&(index===0||index===3))return WAVE2_AMBIENT.clockwork;
  if(profile==='stormforged'&&(index===0||index===1))return WAVE2_AMBIENT.stormforged;
@@ -179,22 +188,26 @@ const ParticleShape=memo(function ParticleShape({kind,accent,soft,size,detail=fa
  if(kind==='firefly')return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}><View style={{position:'absolute',width:size,height:size,borderRadius:99,backgroundColor:soft,opacity:.20}}/><View style={{width:size*.34,height:size*.34,borderRadius:99,backgroundColor:accent}}/></View>;
  return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}><View style={{position:'absolute',width:size*.78,height:size*.12,borderRadius:99,backgroundColor:soft}}/><View style={{position:'absolute',width:size*.12,height:size*.78,borderRadius:99,backgroundColor:soft}}/><View style={{width:size*.42,height:size*.42,backgroundColor:accent,transform:[{rotate:'45deg'}]}}/></View>;
 });
+const PremiumGlowCore=memo(function PremiumGlowCore({runtime,size}:{runtime:ProfileCosmeticRuntime;size:number}){
+ if(!isPremiumCosmeticMotion(runtime.motionProfile))return null;
+ return <><Image source={PREMIUM_HALO} fadeDuration={0} resizeMode="stretch" style={{position:'absolute',width:size,height:size,tintColor:runtime.softAccent}}/><Image source={PREMIUM_HALO} fadeDuration={0} resizeMode="stretch" style={{position:'absolute',width:size*.62,height:size*.62,tintColor:runtime.accent}}/><Image source={PREMIUM_PARTICLES[runtime.motionProfile]} fadeDuration={0} resizeMode="contain" style={{width:size*.78,height:size*.78}}/></>;
+});
 export const ProceduralProfileBorderGlows=memo(function ProceduralProfileBorderGlows({runtime,active,reduceMotion:requestedReduceMotion=false}:{runtime:ProfileCosmeticRuntime;active:boolean;reduceMotion?:boolean}){
  const {reduced:reduceMotion,running}=useCosmeticMotionPolicy(active,requestedReduceMotion);
  const [size,setSize]=useState({width:0,height:0}),{clock,entryOpacity}=useClock(running&&size.width>0&&size.height>0,12000);
  const artworkAnchors=usesArtworkGlowAnchors(runtime.motionProfile);
  const glows=useMemo(()=>!active||(!running&&!reduceMotion)||!size.width||!size.height?[]:runtime.glows.map((g,index)=>{
-  const diameter=Math.min(g.size,Math.max(4,size.width*.035));
+  const diameter=Math.min(isPremiumCosmeticMotion(runtime.motionProfile)?g.size*1.3:g.size,Math.max(4,size.width*(isPremiumCosmeticMotion(runtime.motionProfile)?.045:.035)));
   const samples=reduceMotion?[]:steps.map(f=>samplePresentedCosmeticGlow(runtime.motionProfile,f,g.periodMs,g.phaseMs,g.peakOpacity,g.x,g.y));
   const scale=reduceMotion||!artworkAnchors?1:clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.scale)});
   const bounds=artworkAnchors?profileSceneArtworkGlowBounds(size.width,size.height,g.x,g.y,diameter):profileSceneGlowBounds(size.width,size.height,g.x,g.y,diameter);
   const ornament=reduceMotion||!bounds?undefined:signatureSprite(runtime.motionProfile,index,bounds.width,clock,true);
   return {g,scale,ornament,opacity:reduceMotion?g.peakOpacity*.28:clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.opacity)}),bounds};
  }),[active,running,reduceMotion,clock,runtime,size.width,size.height,artworkAnchors]);
- const crystal=runtime.motionProfile==='gloamward'||runtime.motionProfile==='frostbound';
+ const crystal=runtime.motionProfile==='gloamward'||runtime.motionProfile==='frostbound',premium=isPremiumCosmeticMotion(runtime.motionProfile);
  if(!active)return null;
  return <Animated.View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill,{zIndex:11,opacity:reduceMotion?1:entryOpacity}]} onLayout={({nativeEvent:{layout}})=>setSize(old=>old.width===layout.width&&old.height===layout.height?old:{width:layout.width,height:layout.height})}>
-  {glows.map(({opacity,scale,bounds,ornament},i)=>{if(!bounds)return null;const d=bounds.width;return <Animated.View key={i} style={{position:'absolute',left:bounds.x,top:bounds.y,width:d,height:d,borderRadius:99,opacity,transform:[{scale}],backgroundColor:artworkAnchors?runtime.softAccent+'66':runtime.softAccent,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{ornament?<SignatureSpriteFrame sprite={ornament} size={d}/>:<View style={{width:d*.46,height:d*.46,borderRadius:crystal?1:99,backgroundColor:runtime.accent,transform:crystal?[{rotate:'45deg'}]:undefined}}/>}</Animated.View>})}
+  {glows.map(({opacity,scale,bounds,ornament},i)=>{if(!bounds)return null;const d=bounds.width;return <Animated.View key={i} style={{position:'absolute',left:bounds.x,top:bounds.y,width:d,height:d,borderRadius:99,opacity,transform:[{scale}],backgroundColor:premium?'transparent':artworkAnchors?runtime.softAccent+'66':runtime.softAccent,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{ornament?<SignatureSpriteFrame sprite={ornament} size={d}/>:premium?<PremiumGlowCore runtime={runtime} size={d}/>:<View style={{width:d*.46,height:d*.46,borderRadius:crystal?1:99,backgroundColor:runtime.accent,transform:crystal?[{rotate:'45deg'}]:undefined}}/>}</Animated.View>})}
  </Animated.View>;
 });
 export const ProceduralProfileSceneEffect=memo(function ProceduralProfileSceneEffect({runtime,active,reduceMotion:requestedReduceMotion=false}:{runtime:ProfileCosmeticRuntime;active:boolean;reduceMotion?:boolean}){

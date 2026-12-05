@@ -19,10 +19,22 @@ const forgeRarityRolls:ReadonlyArray<{rarity:ItemRarity;chance:number}>=[
   {rarity:'common',chance:CRAFTED_COMMON_CHANCE},
 ];
 const order:ItemRarity[]=['common','uncommon','rare','epic','legendary','mythic'];
+
+/** Equipment 2.0 Forge table (EQ2_ pieces only). Rarity scales the piece directly by these multipliers. */
+export const EQ2_RARITY_ROLLS:ReadonlyArray<{rarity:ItemRarity;chance:number;statMultiplier:number}>=[
+  {rarity:'mythic',chance:.001,statMultiplier:1.85},
+  {rarity:'legendary',chance:.004,statMultiplier:1.65},
+  {rarity:'epic',chance:.015,statMultiplier:1.42},
+  {rarity:'rare',chance:.05,statMultiplier:1.25},
+  {rarity:'uncommon',chance:.13,statMultiplier:1.10},
+  {rarity:'common',chance:.80,statMultiplier:1},
+];
+export const isEq2GearId=(itemId:string)=>itemId.startsWith('EQ2_');
+function rollTable(itemId:string){return isEq2GearId(itemId)?EQ2_RARITY_ROLLS:forgeRarityRolls;}
 /** Raise Rare+ odds proportionally, taking the difference from Common. */
-function forgeOdds(bonusPercent:number){
+function forgeOdds(bonusPercent:number,rolls:ReadonlyArray<{rarity:ItemRarity;chance:number}>=forgeRarityRolls){
  const factor=1+([0,5,10,15].includes(bonusPercent)?bonusPercent:0)/100;
- const elevated=forgeRarityRolls.map(row=>({rarity:row.rarity,chance:row.rarity==='common'?0:row.rarity==='uncommon'?row.chance:row.chance*factor}));
+ const elevated=rolls.map(row=>({rarity:row.rarity,chance:row.rarity==='common'?0:row.rarity==='uncommon'?row.chance:row.chance*factor}));
  const sum=elevated.reduce((total,row)=>total+row.chance,0);
  return elevated.map(row=>row.rarity==='common'?{...row,chance:1-sum}:row);
 }
@@ -35,7 +47,7 @@ export function craftedGearRarity(itemId:string,roll:number,bonusPercent=0):Item
   // Integer buckets avoid floating-point drift at exact rarity cutoffs (e.g. 0.009).
   const sample=Math.floor(roll*1_000_000);
   let cutoff=0;
-  for(const outcome of forgeOdds(bonusPercent)){
+  for(const outcome of forgeOdds(bonusPercent,rollTable(itemId))){
     cutoff+=Math.round(outcome.chance*1_000_000);
     if(sample<cutoff)return outcome.rarity;
   }
@@ -47,7 +59,7 @@ export function craftedGearRarityOutcomes(itemId:string,bonusPercent=0):Array<{r
   const item=itemDef(itemId);
   if(item.type!=='gear')throw new Error('Forge rarity odds require equipment');
   return order.map(rarity=>{
-    const chance=forgeOdds(bonusPercent).find(outcome=>outcome.rarity===rarity)!.chance;
+    const chance=forgeOdds(bonusPercent,rollTable(itemId)).find(outcome=>outcome.rarity===rarity)!.chance;
     return {rarity,chance,statMultiplier:craftedRarityStatMultiplier(itemId,rarity)};
   });
 }
@@ -59,6 +71,7 @@ export const CRAFTED_HIGHER_TIER_RARITY_UPLIFT_RETENTION=.75;
 export function craftedRarityStatMultiplier(itemId:string,rarity:ItemRarity){
   const item=itemDef(itemId);
   if(item.type!=='gear')throw new Error('Forged rarity requires equipment');
+  if(isEq2GearId(itemId))return EQ2_RARITY_ROLLS.find(row=>row.rarity===rarity)?.statMultiplier??1;
   const rolled=rarityMeta(rarity).statMultiplier;
   const catalogBase=rarityMeta(itemRarity(item)).statMultiplier;
   const beforeRecentBuff=Math.max(1,rolled/catalogBase);

@@ -11,6 +11,7 @@ import {hasAsterfallOreArtwork} from './asterfall-ore-assets';
 import {hasAsterfallGatheringArtwork} from './asterfall-gathering-assets';
 import {hasArcaneMaterialArtwork} from './arcane-material-assets';
 import {hasRegionalResourceArtwork} from './regional-resource-assets';
+import {eq2IconById} from './eq2-icons.generated';
 
 /** Canonical gathering yields with production-ready transparent pixel artwork. */
 export const resourceIconSourceById:Readonly<Partial<Record<string,ImageSourcePropType>>>={
@@ -87,5 +88,6 @@ export const resourceIconSourceById:Readonly<Partial<Record<string,ImageSourcePr
   SCORPION_VENOM:require('../../assets/ingredient-icons-v1/scorpion_venom.webp'),
 };
 
-export function resourceIconSource(itemId:string){return resourceIconSourceById[itemId]??guildUpgradeComponentArtwork(itemId);}
+/** Equipment 2.0 materials and blueprints fall back to their generated icons (tools/pixel-art/eq2-icons.mjs). */
+export function resourceIconSource(itemId:string){return resourceIconSourceById[itemId]??guildUpgradeComponentArtwork(itemId)??(Object.prototype.hasOwnProperty.call(eq2IconById,itemId)?eq2IconById[itemId]:undefined);}
 export function hasResourceArtwork(itemId:string){return !!crossProfessionIconCell(itemId)||hasConsumableArtwork(itemId)||hasMiscItemArtwork(itemId)||hasAsterfallIngredientArtwork(itemId)||hasAsterfallOreArtwork(itemId)||hasAsterfallGatheringArtwork(itemId)||hasArcaneMaterialArtwork(itemId)||hasRegionalResourceArtwork(itemId)||!!resourceIconSource(itemId);}

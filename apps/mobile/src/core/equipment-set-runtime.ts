@@ -89,6 +89,7 @@ export interface EquipmentSetRuntimeSummary{
 
 export function equipmentSetStaticStatsForCount(set:EquipmentSetDef,pieces:number){
   const stats=emptyEquipmentSetStats();
+  if(set.bonusTiers){for(const step of set.bonusTiers)if(pieces>=step.pieces)addStats(stats,parseEquipmentSetStaticBonus(step.text));return stats;}
   if(pieces>=2)addStats(stats,parseEquipmentSetStaticBonus(set.twoPiece));
   if(pieces>=4)addStats(stats,parseEquipmentSetStaticBonus(set.fourPiece));
   if(pieces>=6&&isLiveSixPieceBonus(set))addStats(stats,parseEquipmentSetStaticBonus(set.sixPiece));
@@ -116,10 +117,10 @@ export function activeEquipmentSetRuntime(state:GameState):EquipmentSetRuntimeSu
     addStats(total,staticStats);
     activeSets.push({
       setId:set.id,setName:set.name,tier:set.tier,pieces,
-      activeThresholds:[2,4,6,8,10].filter(value=>pieces>=value),
+      activeThresholds:(set.bonusTiers?set.bonusTiers.map(step=>step.pieces):[2,4,6,8,10]).filter(value=>pieces>=value),
       staticStats,
       sixPieceText:pieces>=6?set.sixPiece:undefined,
-      sixPieceStatus:pieces>=6?(isLiveSixPieceBonus(set)?'active':'trigger-hook-pending'):'locked',
+      sixPieceStatus:pieces>=6?(set.bonusTiers||isLiveSixPieceBonus(set)?'active':'trigger-hook-pending'):'locked',
     });
   }
   return {stats:total,activeSets:activeSets.sort((a,b)=>b.pieces-a.pieces||a.setId.localeCompare(b.setId))};

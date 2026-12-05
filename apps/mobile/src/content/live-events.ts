@@ -28,7 +28,7 @@ export interface LiveEventDef{
 }
 
 /** Shared event utility consumable. Names and visuals vary per event; balance does not. */
-export function eventCandies(definition:Pick<LiveEventDef,'id'|'name'|'visualKey'>,nowMs?:number):EventCandyDef[]{
+export function eventCandies(definition:Pick<LiveEventDef,'id'|'name'|'visualKey'>,_nowMs?:number):EventCandyDef[]{
   const names:Partial<Record<LiveEventVisualKey,string>>={harvestwake:'Harvest Taffy',veilbreak:'Gloam Candy',frostfall:'Frostmint',turning_of_the_age:'Chronicle Chew',heartbond:'Heartberry Drop',bloomwake:'Bloom Sugar',suncrest:'Sunflare Toffee',starfall:'Starshine Candy',merchant_guild:'Guild Caramel'};
   const base=names[definition.visualKey]??`${definition.name} Candy`;
   const timedMax=FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS;

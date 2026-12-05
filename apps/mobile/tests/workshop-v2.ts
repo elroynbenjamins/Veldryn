@@ -5,6 +5,10 @@ import {
  workshopBonusStatsV2,workshopCodexV2,workshopOddsV2,workshopPieceV2,workshopPlayerV2,workshopQualityChanceV2,
  workshopRecipeV2,workshopSetV2,workshopStatsV2,workshopTiersV2,
 } from '../src/core/workshop-v2';
+import {defaultLaunchPreviewFiltersV2,launchPreviewItemsV2} from '../src/core/equipment-launch-preview-v2';
+import {EQ2_RARE_SET_MATERIAL} from '../src/content/equipment-v2-ids';
+import {itemDef} from '../src/content/items';
+import {recipeDef} from '../src/content/skills';
 
 const cls='IRONWARDEN' as const;
 const player=(over:{smithing?:number;tailoring?:number;level?:number;gold?:number;stacks?:{itemId:string;quantity:number}[];equipment?:Record<string,string>}={})=>workshopPlayerV2({
@@ -45,7 +49,7 @@ assert.ok(drops>0,'dungeon drops are listed');
 assert.ok(workshopCodexV2(5,'all',cls).rare.length>0,'T5 has blueprint sets');
 
 // Stats: T1–T4 match the foundation model; T5 extends the same linear budget.
-const t4=workshopCodexV2(4,'all',cls).sets[0].pieces[0];
+const t4=workshopCodexV2(4,'all',cls).sets.find(s=>!s.rare)!.pieces[0];
 assert.deepEqual(workshopStatsV2(t4,50),equipmentV2PreviewBaseStats(4,t4.slot,t4.profile,50,1));
 const t5=workshopStatsV2({...t4,tier:5},50),base=equipmentV2PreviewBaseStats(4,t4.slot,t4.profile,50,1);
 for(const k of ['attack','defense','hp'] as const)assert.ok(Math.abs(t5[k]-base[k]*5/4)<1e-9);
@@ -77,3 +81,36 @@ assert.ok(player({stacks:[{itemId:piece.id,quantity:1}]}).owns(piece.id));
 // Bonus stats come from the piece's role pool with Common ranges.
 for(const b of workshopBonusStatsV2(piece))assert.match(b.range,/^\+\d+(\.\d)?–\d+(\.\d)?%$/);
 console.log('workshop-v2 OK',{tiers:tiers.map(t=>t.region).join('/'),authoredBonusSets,drops});
+
+// Rare sets: one six-piece set per role in T1-T4, stronger and costlier than an ordinary set.
+const rawPieces=launchPreviewItemsV2({...defaultLaunchPreviewFiltersV2,classScope:"compatible",acquisition:"craft"},cls);
+for(const tier of [1,2,3,4]){
+ const codex=workshopCodexV2(tier,'all',cls),rare=codex.sets.filter(s=>s.rare),plain=codex.sets.filter(s=>!s.rare);
+ assert.deepEqual(rare.map(s=>s.role).sort(),['damage','support','tank'],'T'+tier+' has one rare set per role');
+ assert.ok(rare.every(s=>s.pieces.length===6&&!s.rareBlueprint&&s.pieces.every(p=>p.rare)));
+ assert.ok(plain.length>0&&plain.every(s=>s.pieces.every(p=>!p.rare)));
+ const material=EQ2_RARE_SET_MATERIAL[tier];
+ assert.doesNotThrow(()=>itemDef(material.itemId));
+ for(const set of rare){
+  for(const p of set.pieces){
+   const raw=rawPieces.find(x=>x.id===p.id)!.recipe!,r=p.recipe!;
+   assert.equal(r.gold,Math.round(raw.gold*1.5));
+   assert.equal(r.inputs.length,raw.inputs.length+1);
+   assert.ok(raw.inputs.every(i=>i.itemId!==material.itemId),'the rare drop is not an ordinary input of '+p.id);
+   assert.ok(raw.inputs.every((i,n)=>r.inputs[n].itemId===i.itemId&&r.inputs[n].quantity===Math.ceil(i.quantity*1.5)));
+   assert.deepEqual(r.inputs[r.inputs.length-1],material);
+   const mine=workshopStatsV2(p,50),ordinary=workshopStatsV2({...p,rare:false},50);
+   for(const k of ['attack','defense','hp'] as const)assert.ok(Math.abs(mine[k]-ordinary[k]*1.06)<1e-9);
+   const live=itemDef(p.id),recipe=recipeDef('CRAFT_'+p.id)!;
+   assert.equal(live.attack,Math.round(mine.attack));assert.equal(live.defense,Math.round(mine.defense));assert.equal(live.hp,Math.round(mine.hp));
+   assert.deepEqual(recipe.inputs,r.inputs.map(i=>({itemId:i.itemId,quantity:i.quantity})),'Forge recipe matches the Workshop for '+p.id);
+   assert.equal(recipe.gold,r.gold);
+   assert.equal(workshopRecipeV2(p,player())!.inputs.find(i=>i.itemId===material.itemId)!.source,'Rare hunt drop');
+  }
+  const peer=plain.find(s=>s.role===set.role&&s.id.startsWith("eq2_t")&&s.pieces.length>=2)!;
+  const pctOf=(label:string)=>Number(/\+([\d.]+)%/.exec(label)![1]);
+  assert.ok(pctOf(set.bonuses![0].label)>pctOf(peer.bonuses![0].label),'rare set bonus beats an ordinary '+set.role+' set at T'+tier);
+ }
+}
+assert.equal(workshopCodexV2(5,'all',cls).sets.filter(s=>s.rare).length,0,'T5 rare sets stay blueprint sets');
+console.log('workshop-v2 rare sets OK');

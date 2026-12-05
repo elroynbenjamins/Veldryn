@@ -2,7 +2,7 @@ import type {ClassId,GameState,GearSlot} from './types';
 import type {LaunchProfessionV2} from '../content/equipment-v2-launch-preview-types';
 import {EQUIPMENT_V2_PIECES} from '../content/equipment-v2-catalog';
 import {eq2SetByCatalogueId} from '../content/equipment-v2-sets';
-import {eq2BlueprintKnowledgeId,isEq2LivePiece} from '../content/equipment-v2-ids';
+import {EQ2_RARE_SET_MATERIAL,EQ2_RARE_SET_STAT_MULTIPLIER,eq2BlueprintKnowledgeId,eq2RareSetRecipe,isEq2LivePiece,isEq2RareSet} from '../content/equipment-v2-ids';
 import {
  EQUIPMENT_V2_AFFIX_RANGES,EQUIPMENT_V2_HP_PER_BUDGET_POINT,EQUIPMENT_V2_PROFILES,EQUIPMENT_V2_RARITIES,
  EQUIPMENT_V2_T1_SLOT_BUDGET,EQUIPMENT_V2_TIER_BUDGET_FACTOR,equipmentV2QualityMultiplier,
@@ -16,10 +16,11 @@ import {defaultLaunchPreviewFiltersV2,launchMaterialV2,launchPreviewItemsV2,type
  */
 export type WorkshopProfessionV2=LaunchProfessionV2|'all';
 export type WorkshopTabV2='sets'|'rare'|'weapons'|'drops';
-export type WorkshopPieceV2=LaunchPreviewPieceV2&{profile:EquipmentV2Profile};
+/** `rare` marks a piece of a T1-T4 rare set: its stats and recipe already include the rare-set rules. */
+export type WorkshopPieceV2=LaunchPreviewPieceV2&{profile:EquipmentV2Profile;rare:boolean};
 export type WorkshopSetBonusV2={pieces:number;label:string};
 export type WorkshopSetV2={id:string;name:string;shortName:string;tier:number;role:WorkshopPieceV2['role'];profession:LaunchProfessionV2;
- professionLevel:number;wearLevel:number|null;rareBlueprint:boolean;pieces:readonly WorkshopPieceV2[];bonuses:readonly WorkshopSetBonusV2[]|null};
+ professionLevel:number;wearLevel:number|null;rareBlueprint:boolean;rare:boolean;pieces:readonly WorkshopPieceV2[];bonuses:readonly WorkshopSetBonusV2[]|null};
 
 export const WORKSHOP_QUALITY_PRESETS_V2=[{quality:42,label:'Typical'},{quality:75,label:'Good'},{quality:100,label:'Max'}] as const;
 export const WORKSHOP_SLOT_LABELS_V2:Readonly<Record<GearSlot,string>>={helmet:'Helmet',chest:'Chest',gloves:'Gloves',legs:'Legs',boots:'Boots',weapon:'Weapon',offhand:'Off-hand',cape:'Cape',amulet:'Amulet',ring:'Ring'};
@@ -50,7 +51,10 @@ const catalogues=new Map<string,Catalogue>();
 function catalogue(classId:ClassId|undefined):Catalogue{
  const key=classId??'',hit=catalogues.get(key);
  if(hit)return hit;
- const load=(acquisition:'craft'|'dungeon')=>launchPreviewItemsV2({...defaultLaunchPreviewFiltersV2,classScope:'compatible',acquisition},classId).filter(isEq2LivePiece).map(p=>({...p,profile:workshopProfileV2(p)}));
+ const load=(acquisition:'craft'|'dungeon')=>launchPreviewItemsV2({...defaultLaunchPreviewFiltersV2,classScope:'compatible',acquisition},classId).filter(isEq2LivePiece).map(p=>{
+  const rare=isEq2RareSet(p.setId);
+  return {...p,profile:workshopProfileV2(p),rare,recipe:rare&&p.recipe?eq2RareSetRecipe(p.tier,p.recipe):p.recipe};
+ });
  const craft=load('craft'),drops=load('dungeon');
  const made:Catalogue={craft,drops,byId:new Map([...craft,...drops].map(p=>[p.id,p] as const)),codex:new Map()};
  catalogues.set(key,made);
@@ -91,7 +95,7 @@ function buildCodex(tier:number,profession:WorkshopProfessionV2,classId?:ClassId
  const sets:WorkshopSetV2[]=[...groups].map(([id,ps])=>{
   const first=ps[0],name=first.setName??id;
   return {id,name,shortName:region&&name.startsWith(region+' ')?name.slice(region.length+1):name,tier,role:first.role,profession:first.recipe!.profession,
-   professionLevel:Math.max(...ps.map(p=>p.recipe?.professionLevel??0)),wearLevel:first.wearLevel,rareBlueprint:ps.some(p=>!!p.recipe?.blueprintId),
+   professionLevel:Math.max(...ps.map(p=>p.recipe?.professionLevel??0)),wearLevel:first.wearLevel,rareBlueprint:ps.some(p=>!!p.recipe?.blueprintId),rare:isEq2RareSet(id),
    pieces:[...ps].sort((a,b)=>SLOT_ORDER.indexOf(a.slot)-SLOT_ORDER.indexOf(b.slot)),bonuses:setBonuses(id,ps.map(p=>p.id))};
  });
  const weapons=[...pieces.filter(p=>!p.setId)].sort(bySlotThenName);
@@ -110,11 +114,13 @@ export function workshopSetV2(setId:string,classId?:ClassId){
 export function workshopPieceV2(pieceId:string,classId?:ClassId){return catalogue(classId).byId.get(pieceId);}
 
 /** Common base roll at the given quality. */
-export function workshopStatsV2(piece:Pick<WorkshopPieceV2,'tier'|'slot'|'profile'>,quality:number):EquipmentV2BaseStats{
- const total=EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot]*piece.tier*EQUIPMENT_V2_TIER_BUDGET_FACTOR*equipmentV2QualityMultiplier(quality);
+export function workshopStatsV2(piece:Pick<WorkshopPieceV2,'tier'|'slot'|'profile'>&{rare?:boolean},quality:number):EquipmentV2BaseStats{
+ const total=EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot]*piece.tier*EQUIPMENT_V2_TIER_BUDGET_FACTOR*equipmentV2QualityMultiplier(quality)*(piece.rare?EQ2_RARE_SET_STAT_MULTIPLIER:1);
  const p=piece.profile,split=p==='attack'?[1,0,0]:p==='defense'?[0,1,0]:p==='health'?[0,0,1]:p==='attack_defense'?[.6,.4,0]:p==='attack_health'?[.6,0,.4]:[0,2/3,1/3];
  return {attack:total*split[0],defense:total*split[1],hp:total*split[2]*EQUIPMENT_V2_HP_PER_BUDGET_POINT};
 }
+/** Display name of the rare hunt drop a rare set of this tier needs, if the tier has rare sets. */
+export function workshopRareMaterialV2(tier:number){const m=EQ2_RARE_SET_MATERIAL[tier];return m?{...m,name:readable(m.itemId)}:null;}
 export function workshopSumStatsV2(list:readonly EquipmentV2BaseStats[]):EquipmentV2BaseStats{
  return list.reduce((a,b)=>({attack:a.attack+b.attack,defense:a.defense+b.defense,hp:a.hp+b.hp}),{attack:0,defense:0,hp:0});
 }
@@ -136,7 +142,8 @@ export function workshopRecipeV2(piece:WorkshopPieceV2,player:WorkshopPlayerV2){
  const inputs=r.inputs.map(({itemId,quantity})=>{
   const m=launchMaterialV2(itemId),have=player.have(itemId),missing=Math.max(0,quantity-have);
   const parts=(m?.[8]??[]).map(([id,q])=>({itemId:id,name:launchMaterialV2(id)?.[1]??readable(id),perOutput:q/(m?.[7]||1),have:player.have(id)}));
-  return {itemId,name:m?.[1]??readable(itemId),need:quantity,have,missing,source:sourceLabel(m?.[4]),region:m?.[2]??null,parts};
+  const rareDrop=piece.rare&&itemId===EQ2_RARE_SET_MATERIAL[piece.tier]?.itemId;
+  return {itemId,name:m?.[1]??readable(itemId),need:quantity,have,missing,source:rareDrop?'Rare hunt drop':sourceLabel(m?.[4]),region:m?.[2]??null,parts};
  });
  const missing=inputs.reduce((n,i)=>n+i.missing,0);
  const profLevel=r.profession==='smithing'?player.smithing:player.tailoring;

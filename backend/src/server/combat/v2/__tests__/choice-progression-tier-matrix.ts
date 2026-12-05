@@ -1,13 +1,18 @@
 /** Private matched-seed sensitivity matrix. All gear and foes are synthetic.
  * No item grants, canonical gear claim, live balance or public CP. */
 import {strict as assert} from 'node:assert';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {loadDisabledCoreCatalogue,type CoreContract} from '../../../equipment/equipment-crafting-v2-core-catalogue';
+import {CORE_AFFIXES,CORE_RARITY_BANDS,previewCoreRoll} from '../../../equipment/equipment-crafting-v2-core-roll-policy';
+import {V2_SERVER_RARITY_BASE_MULTIPLIER} from '../../../equipment/equipment-crafting-v2-rolls';
 import {launchPlayer} from '../../content/launch-combat';
 import type {AbilityDefinition,CombatInput,CombatStats,CombatantDefinition,DamageType} from '../../types';
 import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SKILLS_V2,SPECIALIZATIONS_V2,variantIdV2} from '../skill-catalog';
 import {CLASS_ROLES_V2,GEAR_SLOTS_V2,type ClassIdV2,type GearSlotV2,type EquipmentInstanceV2} from '../build-contract';
 import {choiceClassStatsAtLevelV2} from '../choice-progression-class-curve';
 import {CHOICE_POLICY_VERSION,type ChoicePlayerSource} from '../choice-progression-engine-authority';
-import {simulateUnifiedEquipmentCombatV2,type TrustedEquipmentRuntimeV2} from '../unified-equipment-encounter';
+import {simulateUnifiedEquipmentCombatV2,type TrustedEquipmentRuntimeV2,type CoreCandidateEncounterQA} from '../unified-equipment-encounter';
 import type {VerifiedSkillBuildV2} from '../skill-effects';
 import type {ServerAffixPolicyV2,TrustedEquipmentItemAffixesV2} from '../equipment-affixes';
 import type {StoredEquipmentInstanceV2,EquipmentBaseDefinitionV2} from '../equipment-base-stats';
@@ -19,17 +24,41 @@ import {chooseReviewPath,PATHS,type PathKind} from './choice-progression-paths-r
 import {loadCandidateEquipmentV2} from './choice-equipment-budget-matrix';
 import {candidateLoadoutV2} from './choice-equipment-budget-review';
 import {SOLO_POTION_REVIEW_EVENT,type SoloPotionReviewV2} from '../solo-potion-review';
-import {frostWyrmLaunchCandidateV2,sandTyrantLaunchCandidateV2} from './frost-wyrm-launch-balance-review';
+import {frostWyrmLaunchCandidateV2,sandTyrantLaunchCandidateV2,FROST_WYRM_TUNING_PROFILES_V2} from './frost-wyrm-launch-balance-review';
 const launchMode=process.env.FROST_WYRM_LAUNCH_REVIEW==='1'||process.env.SAND_TYRANT_LAUNCH_REVIEW==='1';
 const sandMode=process.env.SAND_TYRANT_LAUNCH_REVIEW==='1';
 const pressureBps=Number(process.env.FROST_WYRM_PRESSURE_BPS??'10000');
-const launchBoss=launchMode?(sandMode?sandTyrantLaunchCandidateV2(pressureBps):frostWyrmLaunchCandidateV2(pressureBps)):undefined;
+const tuningProfile=(process.env.FROST_WYRM_TUNING_PROFILE??'baseline') as keyof typeof FROST_WYRM_TUNING_PROFILES_V2;
+const seedIndex=Number(process.env.REGIONAL_LAUNCH_SEED_INDEX??'0');
+if(!Number.isSafeInteger(seedIndex)||seedIndex<0||seedIndex>4||!launchMode&&seedIndex!==0||tuningProfile!=='baseline'&&(!launchMode||sandMode))throw Error('invalid_regional_sensitivity_scope');
+const launchBoss=launchMode?(sandMode?sandTyrantLaunchCandidateV2(pressureBps):frostWyrmLaunchCandidateV2(pressureBps,tuningProfile)):undefined;
 const potionProfile=process.env.SOLO_POTION_REVIEW_PROFILE??'none';
-const potionProfiles:Readonly<Record<string,SoloPotionReviewV2>>={riverheart1:{itemId:'RIVERHEART_DRAUGHT',quantity:1,thresholdPct:50},riverheart3:{itemId:'RIVERHEART_DRAUGHT',quantity:3,thresholdPct:50},oathbloom3:{itemId:'OATHBLOOM_DRAUGHT',quantity:3,thresholdPct:50}};
+const potionProfiles:Readonly<Record<string,SoloPotionReviewV2>>={riverheart1:{itemId:'RIVERHEART_DRAUGHT',quantity:1,thresholdPct:50},riverheart2:{itemId:'RIVERHEART_DRAUGHT',quantity:2,thresholdPct:50},riverheart3:{itemId:'RIVERHEART_DRAUGHT',quantity:3,thresholdPct:50},oathbloom1:{itemId:'OATHBLOOM_DRAUGHT',quantity:1,thresholdPct:50},oathbloom2:{itemId:'OATHBLOOM_DRAUGHT',quantity:2,thresholdPct:50},oathbloom3:{itemId:'OATHBLOOM_DRAUGHT',quantity:3,thresholdPct:50}};
 if(potionProfile!=='none'&&(!launchMode||!Object.hasOwn(potionProfiles,potionProfile)))throw Error('invalid_solo_potion_profile');
 const soloPotionReview=potionProfile==='none'?undefined:potionProfiles[potionProfile];
 const sourceMode=launchMode||process.env.CHOICE_SOURCE_EQUIPMENT_REVIEW==='1';
 const sourcePieces=sourceMode?loadCandidateEquipmentV2():[];
+const exactCore=process.env.REGIONAL_LAUNCH_GEAR_POLICY==='core-roll-v1';
+if(exactCore&&(!launchMode||sandMode||process.env.NODE_ENV==='production'))throw Error('core_roll_qa_frost_only');
+const coreData=exactCore?(()=>{
+ const stageText=readFileSync(process.env.EQ2_STAGE_PATH!,'utf8'),templatesText=readFileSync(process.env.EQ2_TEMPLATE_PATH!,'utf8');
+ const stage=JSON.parse(stageText),templates=JSON.parse(templatesText);
+ const catalogue=loadDisabledCoreCatalogue(stageText,templatesText,{recipeDigest:stage.candidateDigest,templateDigest:templates.templateCatalogueDigest});
+ const byPiece=new Map<string,string>(stage.recipes.map((r:{terms:{pieceId:string;recipeId:string}})=>[r.terms.pieceId,r.terms.recipeId]));
+ return {catalogue,byPiece};
+})():undefined;
+const qualityDraw=(q:number)=>{for(let n=0;n<1000000;n+=100)if(Math.floor(Math.pow(n/1000000,1.25)*101)===q)return n;throw Error('core_roll_qa_quality_sample');};
+function fixedCoreRoll(c:CoreContract,classId:string,quality:number,rarity:'common'|'rare'){
+ const index=CORE_RARITY_BANDS.findIndex(b=>b.rarity===rarity);
+ const rarityDraw=CORE_RARITY_BANDS.slice(0,index).reduce((n,b)=>n+b.buckets,0);
+ // Fixed loadout per class/profile across encounter seeds. Conditional
+ // rarity and quality are controlled test factors, not acquisition odds.
+ const h=createHash('sha256').update('launch60-core-gear-v1|'+classId+'|'+c.terms.pieceId+'|'+quality+'|'+rarity).digest();
+ let draw=0;const r=previewCoreRoll(c.identity,max=>{
+  const n=draw++;return n===0?rarityDraw:n===1?qualityDraw(quality):h.readUInt32BE((n-2)*4)%max;
+ });
+ assert.equal(r.quality,quality);assert.equal(r.rarity,rarity);return r;
+}
 const tiers:readonly (1|2|3|4|5)[]=launchMode?(sandMode?[4]:[5]):[1,2,3,4,5];
 const levels=launchMode?[10,25,40,45,60]:[10,25,40,55,75]; // candidate checkpoints, NOT wear gates
 const scale=[1,1.8,2.7,3.8,5.2] as const;
@@ -85,6 +114,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
    for(const {quality,rarity} of gearProfiles){
     const equipment:Partial<Record<GearSlotV2,string>>={},ownedItemsById:Record<string,EquipmentInstanceV2>={};
     const instancesById:Record<string,StoredEquipmentInstanceV2>={},definitionsByItemId:Record<string,EquipmentBaseDefinitionV2>={},affixesByInstanceId:Record<string,TrustedEquipmentItemAffixesV2>={};
+    const receipts=new Map<string,NonNullable<ReturnType<CoreCandidateEncounterQA['readVerified']>>>();
     const sourceLoadout=sourceMode?candidateLoadoutV2(sourcePieces,classId,tier):[];
     const selectedSlots=sourceMode?sourceLoadout.map(x=>x.piece.slot):GEAR_SLOTS_V2;
     for(const slot of selectedSlots){
@@ -96,18 +126,30 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      // One modest, slot-valid 3% candidate affix per rare piece. No perfect rolls, mythic or next-tier gear.
      const affixId=slot==='weapon'||slot==='gloves'||slot==='amulet'||slot==='ring'?'attack_pct':slot==='cape'?'max_hp_pct':'defense_pct';
      affixesByInstanceId[id]={instanceId:id,slot,tier:gearTier,rarity,quality,affixes:rarity==='rare'?[{id:affixId,value:.03}]:[]};
+     if(coreData){
+      const recipeId=coreData.byPiece.get(itemId),c=recipeId&&coreData.catalogue.lookup(recipeId);
+      assert(c&&!c.terms.blueprintRequired&&c.template.innate.length===0&&c.template.template.slot===slot);
+      const r=fixedCoreRoll(c,classId,quality,rarity),b=c.template.baseStats;
+      ownedItemsById[id]={...ownedItemsById[id],requiredLevel:c.terms.wearLevelCandidate};
+      definitionsByItemId[itemId]={itemId,tier:gearTier,slot,statSource:'authored-unscaled-v2',primaryStats:{...(b.attack?{attackPower:b.attack}:{}),...(b.defense?{defense:b.defense}:{}),...(b.hp?{maxHp:b.hp}:{})}};
+      affixesByInstanceId[id]={instanceId:id,slot,tier:gearTier,rarity,quality,affixes:r.affixes.map(a=>({id:a.id,value:a.percent/100}))};
+      receipts.set(id,{accountId:'QA_ACCOUNT',characterId,candidateId:id,equippedSlot:slot,roll:r,mayMint:false,mayEquip:false});
+     }
     }
     const build:VerifiedSkillBuildV2={actor,verified:{classId,level,ownedInstanceIds:new Set(Object.values(equipment).filter((id):id is string=>typeof id==='string'))},selected:{
      specializationId:spec.id,equipment,activeSkills:selectedSkills,
      talentRanks:{},signaturePassiveIds:[],capstoneId:level>=50?spec.capstoneId:null},ownedItemsById,setsById:{}};
+    const coreCandidateQA:CoreCandidateEncounterQA|undefined=coreData?{principal:{accountId:'QA_ACCOUNT',characterId,classId,level},lookup:id=>coreData.catalogue.lookup(id),readVerified:id=>receipts.get(id)}:undefined;
+    const multipliers=exactCore?{common:V2_SERVER_RARITY_BASE_MULTIPLIER.common,rare:V2_SERVER_RARITY_BASE_MULTIPLIER.rare}:{common:1,rare:1.05};
+    const limits=exactCore?{...affixLimits,...Object.fromEntries(CORE_AFFIXES.map(a=>[a.id,{min:a.ranges[4][0]/100,max:a.ranges[4][1]/100}]))}:affixLimits;
     const runtime:TrustedEquipmentRuntimeV2={actorId:actor.id,characterId,
      classBaselinePolicy:{version:'choice-matrix-independent-synthetic-role-stats',profiles:{[classId]:{classId,minLevel:1,maxLevel:75,
        statsAtLevel:()=>({...classStats}),basicAttackMs:actor.basicAttackMs,basicAttackCoeff:actor.basicAttackCoeff,abilities:actor.abilities}}},
      instancesById,definitionsByItemId,affixesByInstanceId,
-     basePolicy:{rarityMultipliers:{common:1,rare:1.05},qualityMultiplier:equipmentQualityMultiplierV2,ceilings},
-     rarityPolicy:{version:'fixture-rarity',order:['common','rare'],multipliers:{common:1,rare:1.05}},
+     basePolicy:{rarityMultipliers:multipliers,qualityMultiplier:equipmentQualityMultiplierV2,ceilings},
+     rarityPolicy:{version:exactCore?'eq2-core-roll-candidate-v1':'fixture-rarity',order:['common','rare'],multipliers},
      setsPolicy:{effectsByThreshold:{},ceilings},
-     affixPolicy:{limits:affixLimits,countsByTierRarity:{[`${gearTier}:common`]:0,[`${gearTier}:rare`]:1},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10}};
+     affixPolicy:{limits,countsByTierRarity:{[`${gearTier}:common`]:exactCore?1:0,[`${gearTier}:rare`]:1},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10,...(exactCore?{maxAdvancedEffects:{accuracyPp:1,evasionPp:1,penetrationPp:1,wardPp:1,shieldStrengthPct:1,hexPotencyPct:1,abilityDamagePct:1,forgeHealingPowerPct:1,tenacityPp:0}}:{})}};
     for(const kind of kinds){
      const region=tier<=2?'asterfall':tier<=4?'sunscar':'frostmarch';
      const elementalProfile=candidateEnemyElementsV2(region,tier,kind);
@@ -119,10 +161,10 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      const enemy:CombatantDefinition=launchBoss?launchBoss.enemy:{id:'QA_ENEMY',name:'Synthetic '+kind,team:'enemies',role:'enemy',level,
       stats:{maxHp:450*m*pressure,attackPower:18*m*Math.sqrt(pressure),defense:35*m*pressure,healingPower:0,accuracy:450,evasion:200,critChance:0,critMultiplier:1.5,haste:0},
       basicAttackMs:2500,basicAttackCoeff:.65,abilities:[enemySkill],boss:kind==='boss'};
-     const input:CombatInput={seed:'choice-matrix-'+classId+'-'+spec.id+'-'+tier+'-'+kind,players:[actor],enemies:[enemy],maxDurationMs:launchMode?180000:kind==='normal'?30000:60000};
+     const input:CombatInput={seed:'choice-matrix-'+classId+'-'+spec.id+'-'+tier+'-'+kind+(seedIndex?'-seed-'+seedIndex:''),players:[actor],enemies:[enemy],maxDurationMs:launchMode?180000:kind==='normal'?30000:60000};
      const run=(ids:readonly string[])=>{
       const source:ChoicePlayerSource={actorId:actor.id,accountId:'QA_ACCOUNT',characterId,classId,level,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:ids};
-      return simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,undefined,{soloPotionReview,choice:{
+      return simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,undefined,{soloPotionReview,coreCandidateQA,choice:{
        players:[source],enemies:[{actorId:enemy.id,kitId:'QA_SYNTHETIC_KIT',revision:1,resistanceBps:elementalProfile.resistanceBps}],verify:()=>true}});
      };
      const baseline=run([]),base=baseline.combat.players[0].definition.stats;
@@ -173,6 +215,16 @@ if(launchMode){
   return {classId,spec:s.id,wins:group.filter(r=>r.victory).length,paths:group.map(r=>({arm:r.arm,reason:r.reason,victory:r.victory,durationMs:r.durationMs,hpRemaining:r.remainingHpPct,enemyRemaining:r.remainingEnemyPct,potionsUsed:r.potionsUsed,potionHealing:r.potionHealing}))};
  }));
  const classesWithoutWin=Object.keys(CLASS_ROLES_V2).filter(c=>!optimized.some(r=>r.classId===c&&r.victory));
+ // Report all matched allocated builds, not just rare Q75 winners. A common
+ // baseline class failure must remain visible even if a rare build wins.
+ const preparationRows=rows.filter(r=>r.arm!=='unallocated').map(r=>({
+  classId:r.classId,spec:r.spec,role:r.role,quality:r.quality,rarity:r.rarity,arm:r.arm,
+  victory:r.victory,reason:r.reason,durationMs:r.durationMs,hpRemaining:r.remainingHpPct,
+  enemyRemaining:r.remainingEnemyPct,potionsUsed:r.potionsUsed,potionHealing:r.potionHealing,
+ }));
+ assert.equal(preparationRows.length,162);
+ const commonQ75ClassesWithoutWin=Object.keys(CLASS_ROLES_V2).filter(c=>!preparationRows.some(r=>r.classId===c&&r.quality===75&&r.rarity==='common'&&r.victory));
+ console.log('REGIONAL_LAUNCH_PREPARATION '+JSON.stringify({boss:launchBoss!.enemy.id,pressureBps,tuningProfile,seedIndex,gearPolicy:exactCore?'core-roll-v1':'synthetic-v1',setEffectsEnabled:false,potionProfile,potionConfig:soloPotionReview??null,commonQ75ClassesWithoutWin,rows:preparationRows,sourceAuthorityVerified:false,releaseBalanceApproved:false}));
  console.log((sandMode?'SAND_TYRANT_LAUNCH_REVIEW ':'FROST_WYRM_LAUNCH_REVIEW ')+JSON.stringify({pressureBps:launchBoss!.pressureBps,potionProfile,potionConfig:soloPotionReview??null,totalPotionsUsed:rows.reduce((n,r)=>n+r.potionsUsed,0),totalPotionHealing:round(rows.reduce((n,r)=>n+r.potionHealing,0)),boss:launchBoss!.enemy.id,stats:launchBoss!.enemy.stats,cases:rows.length,profiles:['Q25 common','Q75 common','Q75 rare + one 3% affix per slot'].map((profile,i)=>{const group=rows.filter(r=>r.quality===(i===0?25:75)&&r.rarity===(i===2?'rare':'common'));return {profile,cases:group.length,potionsUsed:group.reduce((n,r)=>n+r.potionsUsed,0),wins:group.filter(r=>r.victory).length,wipes:group.filter(r=>r.reason==='wipe').length,unallocatedWins:group.filter(r=>r.victory&&r.arm==='unallocated').length,medianVictoryMs:group.filter(r=>r.victory).map(r=>r.durationMs).sort((a,b)=>a-b)[Math.floor(group.filter(r=>r.victory).length/2)]??null};}),optimizedCases:optimized.length,optimizedWins:optimized.filter(r=>r.victory).length,classesWithoutWin,bySpec,releaseBalanceApproved:false}));
 }
 const mean=(a:number[])=>round(a.reduce((n,x)=>n+x,0)/Math.max(1,a.length));

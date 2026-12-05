@@ -26,7 +26,7 @@ export function WorldEncounterHubV2({initialMode,onClose,bossRaw,partyRaw,expect
  const boss=expectedAccountId&&readTimeMs!==undefined?decodeWorldBossReadOnlyStatusV46(bossRaw,expectedAccountId,readTimeMs):null;
  const party=readTimeMs!==undefined?decodePartyEventReadTransportV39(partyRaw,readTimeMs).event:null;
  const isBoss=initialMode==='boss',domain=isBoss?'dungeons':'social';
- return <ScrollView contentContainerStyle={s.root}>
+ return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}>
   <View style={s.row}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:gameplayAccentV2(C,domain)}]}>{isBoss?'World bosses':'Party events'}</Text><GameButton compact tone="secondary" title="Back" onPress={onClose}/></View>
   <Text style={[typography.caption,{color:C.muted}]}>Private read-only review · no authenticated event feed or actions connected in the shell.</Text>
   <TabsV2<Tab> domain={domain} active={tab} onChange={v=>{setTab(v);setExpanded(null)}} options={[{id:'overview',label:'Overview'},{id:'prepare',label:'Preparation'},{id:'rewards',label:'Rewards'}]}/>

@@ -34,7 +34,7 @@ import {GuildIdentityReview} from './GuildIdentityReview';
 import {ProfileIdentityReview} from './ProfileIdentityReview';
 import type {GuildChatMessage} from '../online/social';
 import {MONSTERS} from '../content/monsters';
-import {C} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 
 const now=Date.now();
 const noop=()=>{};
@@ -66,6 +66,7 @@ function fixture(){
  return state;
 }
 export default function StoreCaptureReview(){
+ const C=useGameTheme();
  const [state,setState]=useState(fixture);
  const equipPreview=(id:string)=>setState(current=>{const slot=itemDef(id).slot;if(!slot||!current.character)return current;const previous=current.character.equipment[slot];return {...current,character:{...current.character,equipment:{...current.character.equipment,[slot]:id}},inventory:{...current.inventory,stacks:[...current.inventory.stacks.filter(stack=>stack.itemId!==id),...(previous?[{itemId:previous,quantity:1}]:[])]}}});
  const [previewDecision,setPreviewDecision]=useState<'accepted'|'declined'>();

@@ -44,6 +44,6 @@ export function GameButton({title,onPress,disabled=false,loading=false,selected,
   </Pressable>;
 }
 const s=StyleSheet.create({
-  button:{minHeight:touchTargetPreferred,minWidth:0,maxWidth:'100%',paddingHorizontal:spacing.md,paddingVertical:10,justifyContent:'center',alignItems:'center',flexDirection:'row',gap:8,borderWidth:1,borderRadius:radii.sm},compact:{minHeight:touchTargetMin,paddingHorizontal:spacing.sm,paddingVertical:7,borderRadius:radii.sm},
+  button:{minHeight:touchTargetPreferred,minWidth:0,maxWidth:'100%',paddingHorizontal:spacing.md,paddingVertical:10,justifyContent:'center',alignItems:'center',flexDirection:'row',gap:8,borderWidth:1,borderRadius:radii.md},compact:{minHeight:touchTargetMin,paddingHorizontal:spacing.sm,paddingVertical:7,borderRadius:radii.md},
   spinner:{position:'absolute',top:0,bottom:0,left:0,right:0,alignItems:'center',justifyContent:'center'},pressed:{opacity:.76},disabled:{opacity:.45},label:{...typography.bodyStrong,textAlign:'center',flexShrink:1,includeFontPadding:false,textAlignVertical:'center'},compactGermanLabel:{fontSize:13,lineHeight:19},
 });

@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {companionContent} from '../i18n/companions';
@@ -15,10 +15,12 @@ import {
 import {Panel} from './Panel';
 import {GameButton} from './GameButton';
 import {StatBar} from './StatBar';
-import {C,radii,spacing,typography} from '../theme/theme';
+import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 
 /** Second layer of monster mastery; individual families expand on demand. */
 export function EnemyFamilyMasteryPanel({state}:{state:GameState}){
+ const C=useGameTheme(),styles=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage(),t=(value:string)=>companionContent(language,value);
  const num=(value:number)=>formatLocalizedNumber(language,value);
  const percent=(value:number)=>formatLocalizedNumber(language,value*100,{minimumFractionDigits:0,maximumFractionDigits:2});
@@ -106,7 +108,7 @@ export function EnemyFamilyMasteryPanel({state}:{state:GameState}){
  </Panel>;
 }
 
-const styles=StyleSheet.create({
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({
  title:{...typography.title,color:C.text},
  heading:{flexDirection:'row',alignItems:'center',gap:8,minHeight:34},
  grow:{flex:1,minWidth:0},

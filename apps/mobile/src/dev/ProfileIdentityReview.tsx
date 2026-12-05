@@ -4,11 +4,12 @@ import {Pressable,ScrollView,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import {ProfileScenePreview} from '../components/ProfileScenePreview';
 import {PublicProfileScene} from '../components/PublicProfileScene';
-import {C} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 import {CardBackground} from '../components/CardBackground';
 import {guildBackgroundSources} from '../theme/card-background-assets';
 
 export function ProfileIdentityReview({state}:{state:GameState}){
+ const C=useGameTheme();
  const [width,setWidth]=useState(400),[showGuild,setShowGuild]=useState(true),[longName,setLongName]=useState(false);
  const [showFormats,setShowFormats]=useState(false);
  const guild=showGuild?{name:longName?'Wardens of the Silver':'The Bloomwardens',tag:'BLM',tagColorId:'tag_emerald',nameColorId:'name_emerald',bannerId:'world_tree_green',level:12,frameId:'silver_fellowship',backgroundId:'forest_sanctum',motto:'Together, we keep the wilds safe.'}:null;

@@ -4,6 +4,8 @@ import {withReleaseGate,releasePolicyLoader} from './release-gate';
 import {regionalCombatHandlerV1} from './regional-combat';
 import {guildShopReadHandler,guildShopDailyClaimHandler,guildShopPurchaseHandler,guildShopEventClaimHandler,guildConstructionDonationHandler,guildBankDepositHandler,guildShopWeeklyClaimHandler,type GuildShopReadServices} from './guild-shop-read';
 import {guildSkillsReadHandler,guildSkillsUpgradeHandler,type GuildSkillsServices} from './guild-skills-read';
+// Supabase Edge keeps the worker alive for promises passed here after the response is sent.
+declare const EdgeRuntime:{waitUntil?(work:Promise<unknown>):void}|undefined;
 declare const Deno:{env:{get(name:string):string|undefined};serve(handler:(request:Request)=>Promise<Response>):void};
 const url=Deno.env.get('SUPABASE_URL')!,serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,anonKey=Deno.env.get('SUPABASE_ANON_KEY')!;
 if(!url||!serviceKey||!anonKey)throw new Error('server_configuration_missing');
@@ -29,6 +31,7 @@ const services:GameplayServices={
  ultraLuxeFullSetAuthority:Deno.env.get('ULTRA_LUXE_FULL_SET_AUTHORITY')==='true',
  authenticate:async token=>(await authenticatePlayer(token))?.accountId??null,
  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{const response=await fetch(`${url}/rest/v1/rpc/${name}`,{method:'POST',headers:{apikey:serviceKey,Authorization:`Bearer ${serviceKey}`,'Content-Type':'application/json'},body:JSON.stringify(args)});const body=await response.json();if(!response.ok){if(body.code==='P0001')throw new GameplayError(body.message);if(body.code==='23505')throw new GameplayError('This character name is already used on your account.');throw new Error('database_unavailable');}return body as T;},
+ background:typeof EdgeRuntime!=='undefined'&&typeof EdgeRuntime?.waitUntil==='function'?work=>EdgeRuntime!.waitUntil!(work):undefined,
  randomId:()=>crypto.randomUUID(),randomRoll:()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,
 };
 // Off until the reviewed service-only RPCs and storage are installed and tested.

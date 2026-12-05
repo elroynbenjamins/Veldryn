@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useMemo,useState} from 'react';
 import {StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
 import {Panel} from './Panel';
@@ -7,10 +7,12 @@ import {MONSTERS} from '../content/monsters';
 import {noviceItemId,noviceSetFor} from '../content/novice-sets';
 import {debugAddGold,debugAddItem,debugAddXp,debugAdvanceActivity,debugDefeatFallenKnight,debugPrepareDungeonLab,debugPrepareEquipmentLab,debugPrepareFullQaSandbox,debugSetLevel,debugUnlockMonster} from '../dev/debug-tools';
 import {GameState} from '../core/types';
-import {C} from '../theme/theme';
+import {type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 import {debugCombatBalanceProbe} from '../dev/debug-tools';
 import {activeLiveEvent,applyEventDrops,eventLifecycle,setLocalEventEnabled} from '../core/live-events';
 export function DeveloperTools({state,onChange,onOpenCoopUiGallery}:{state:GameState;onChange:(next:GameState)=>void;onOpenCoopUiGallery?:()=>void}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [notice,setNotice]=useState('');
  const liveEvent=eventLifecycle(state);
  const simulate=(seconds:number)=>{try{const samples=debugCombatBalanceProbe(state,seconds);console.log('[combat-balance]',JSON.stringify(samples,null,2));setNotice(`Logged ${samples.length} combat simulation rows`);}catch(e){setNotice(e instanceof Error?e.message:'Action failed')}}
@@ -35,4 +37,4 @@ export function DeveloperTools({state,onChange,onOpenCoopUiGallery}:{state:GameS
   <GameButton title="Complete event contracts" disabled={!activeLiveEvent(state)} onPress={()=>{const event=activeLiveEvent(state);if(event)run('Event contracts completed',s=>({...s,account:{...s.account,eventActivityById:{...(s.account.eventActivityById??{}),[event.definition.id]:{combat:300,gathering:180,crafting:12,boss:1}}}}))}}/>
  </View>{notice?<Text style={s.notice}>{notice}</Text>:null}</Panel>;
 }
-const s=StyleSheet.create({title:{color:C.text,fontSize:18,fontWeight:'900'},warn:{color:C.muted,lineHeight:20,marginTop:6},qaHint:{color:C.muted,lineHeight:18,fontSize:12,paddingHorizontal:2},grid:{gap:8,marginTop:12},notice:{color:C.good,marginTop:10,fontWeight:'700'}});
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({title:{color:C.text,fontSize:18,fontWeight:'900'},warn:{color:C.muted,lineHeight:20,marginTop:6},qaHint:{color:C.muted,lineHeight:18,fontSize:12,paddingHorizontal:2},grid:{gap:8,marginTop:12},notice:{color:C.good,marginTop:10,fontWeight:'700'}});

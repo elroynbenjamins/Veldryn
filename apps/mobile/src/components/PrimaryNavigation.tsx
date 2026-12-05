@@ -8,7 +8,7 @@ import {navigationText} from '../i18n/navigation';
 
 export type NavigationBadge=number|'dot';
 
-export function PrimaryNavigation<T extends PrimaryNavigationDestination>({destinations,active,labelFor,onNavigate,badges,guidedDestination,reduceMotion=false}:{destinations:readonly T[];active?:T;labelFor:(destination:T)=>string;onNavigate:(destination:T)=>void;badges?:Partial<Record<T,NavigationBadge>>;guidedDestination?:T;reduceMotion?:boolean}){
+export function PrimaryNavigation<T extends PrimaryNavigationDestination>({destinations,active,labelFor,onNavigate,accentFor,badges,guidedDestination,reduceMotion=false}:{destinations:readonly T[];active?:T;labelFor:(destination:T)=>string;onNavigate:(destination:T)=>void;/** Per-tab accent for the selected marker, icon and label; the theme's selection colour when absent. */accentFor?:(destination:T)=>string;badges?:Partial<Record<T,NavigationBadge>>;guidedDestination?:T;reduceMotion?:boolean}){
  const language=useGameLanguage();
  const C=useGameTheme();
  const {width}=useWindowDimensions();
@@ -28,10 +28,10 @@ export function PrimaryNavigation<T extends PrimaryNavigationDestination>({desti
   return()=>{loop.stop();pulse.setValue(0);};
  },[guidedDestination,reduceMotion,pulse]);
  const guidedOpacity=pulse.interpolate({inputRange:[0,1],outputRange:[0.35,1]});
- return <View accessibilityRole="tablist" style={[s.nav,{paddingBottom:bottomInset,backgroundColor:C.navBg,borderColor:C.line}]}>{destinations.map(item=>{const selected=active===item,guided=guidedDestination===item,label=labelFor(item),badge=badges?.[item],badgeLabel=badge==='dot'?navigationText(language,'new activity'):typeof badge==='number'&&badge>0?navigationText(language,'{count} notifications',{count:badge}):'';return <Pressable key={item} accessibilityRole="tab" testID={'primary-'+item} accessibilityState={{selected}} accessibilityLabel={badgeLabel?`${label}, ${badgeLabel}`:label} onPress={()=>onNavigate(item)} style={({pressed})=>[s.item,compactGermanNav&&s.compactGermanItem,guided&&[s.guided,{borderColor:C.accent}],pressed&&s.pressed]}>
+ return <View accessibilityRole="tablist" style={[s.nav,{paddingBottom:bottomInset,backgroundColor:C.navBg,borderColor:C.line}]}>{destinations.map(item=>{const selected=active===item,accent=accentFor?.(item)??C.selectionLine,guided=guidedDestination===item,label=labelFor(item),badge=badges?.[item],badgeLabel=badge==='dot'?navigationText(language,'new activity'):typeof badge==='number'&&badge>0?navigationText(language,'{count} notifications',{count:badge}):'';return <Pressable key={item} accessibilityRole="tab" testID={'primary-'+item} accessibilityState={{selected}} accessibilityLabel={badgeLabel?`${label}, ${badgeLabel}`:label} onPress={()=>onNavigate(item)} style={({pressed})=>[s.item,compactGermanNav&&s.compactGermanItem,guided&&[s.guided,{borderColor:C.accent}],pressed&&s.pressed]}>
   {guided?<Animated.View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill,s.guidedHalo,{borderColor:C.accent,opacity:guidedOpacity}]}/>:null}
-  {selected&&<View pointerEvents="none" style={[s.mark,{backgroundColor:C.selectionLine}]}/>}<View style={s.iconShell}><PrimaryNavigationIcon destination={item} active={selected} size={28}/>{badge!==undefined&&badge!==0?<View style={[s.badge,{borderColor:C.navBg,backgroundColor:C.notification},badge==='dot'&&s.dotBadge]}><Text style={[s.badgeText,{color:C.notificationText}]}>{badge==='dot'?'':typeof badge==='number'?(badge>99?'99+':badge):''}</Text></View>:null}</View>
-  <Text numberOfLines={2} textBreakStrategy="balanced" android_hyphenationFrequency="normal" style={[s.label,{color:selected?C.selectionLine:C.muted,fontWeight:selected?'800':'600'}]}>{label}</Text>
+  {selected&&<View pointerEvents="none" style={[s.mark,{backgroundColor:accent}]}/>}<View style={s.iconShell}><PrimaryNavigationIcon destination={item} active={selected} size={28} tint={accentFor?accent:undefined}/>{badge!==undefined&&badge!==0?<View style={[s.badge,{borderColor:C.navBg,backgroundColor:C.notification},badge==='dot'&&s.dotBadge]}><Text style={[s.badgeText,{color:C.notificationText}]}>{badge==='dot'?'':typeof badge==='number'?(badge>99?'99+':badge):''}</Text></View>:null}</View>
+  <Text numberOfLines={2} textBreakStrategy="balanced" android_hyphenationFrequency="normal" style={[s.label,{color:selected?accent:C.muted,fontWeight:selected?'800':'600'}]}>{label}</Text>
  </Pressable>})}</View>;
 }
 const s=StyleSheet.create({

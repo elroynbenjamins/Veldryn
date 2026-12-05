@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {AccessibilityInfo,Animated,AppState,Easing,Platform} from 'react-native';
-import {msUntilNextCycle,type CycleClock} from '../../core/sprite-animation';
+import {loopCueCrossed,msUntilNextCycle,type CycleClock} from '../../core/sprite-animation';
 
 /**
  * Shared motion policy for decorative animation.
@@ -95,6 +95,27 @@ export function useLoopProgress(durationMs:number,enabled:boolean):Animated.Valu
     return()=>loop.stop();
   },[value,durationMs,enabled]);
   return value;
+}
+
+/**
+ * Calls `onCue` each time a looping progress value passes `at` (0..1).
+ *
+ * The cue is read off the animation's own value rather than a separate timer, so a sound
+ * tied to a sprite frame cannot drift away from it however long the loop runs, and it
+ * re-aligns by itself after a dropped frame or a resumed app.
+ */
+export function useLoopCue(progress:Animated.Value,at:number,enabled:boolean,onCue:()=>void){
+  const callback=useRef(onCue);callback.current=onCue;
+  useEffect(()=>{
+    if(!enabled)return;
+    let previous=0;
+    const id=progress.addListener(({value})=>{
+      const crossed=loopCueCrossed(previous,value,at);
+      previous=value;
+      if(crossed)callback.current();
+    });
+    return()=>progress.removeListener(id);
+  },[progress,at,enabled]);
 }
 
 /**

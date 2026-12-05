@@ -55,7 +55,8 @@ export async function handleAppleNotificationHttp(request,deps){
    verifier:deps.verifier,lookupBinding:deps.lookupBinding,inbox:deps.inbox
   });
   // Only an affirmed durable PostgreSQL COMMIT (or matching already-committed
-  // duplicate) receives HTTP 200. On uncertainty Apple must retry.
+  // duplicate) receives HTTP 200. In production Apple retries non-2xx;
+  // Sandbox does not retry, so recover missed events via Notification History.
   return verified?.durablyAccepted===true?respond(200):respond(503,'APPLE_INBOX_UNAVAILABLE');
  }catch{return respond(503,'APPLE_INBOX_UNAVAILABLE')}
 }

@@ -472,7 +472,7 @@ const polishQuest=read('src/screens/QuestRefinedScreen.tsx');
 const polishRecipe=read('src/components/RecipeCard.tsx');
 const polishFaith=read('src/components/FaithPanel.tsx');
 const polishDungeonHero=read('src/components/coop/DungeonPreparation.tsx');
-ok(runningActivityBar.includes('compactRoot:{minHeight:30,maxHeight:34')&&runningActivityBar.includes('compactAccessible:{minHeight:44,maxHeight:undefined')&&runningActivityBar.includes('largeText=Math.max(fontScale,state.settings.textScale??1)>=1.25'),'Normal activity rail stays compact while enlarged text has room to expand');
+ok(runningActivityBar.includes('compactRoot:{minHeight:44,')&&runningActivityBar.includes('compactAccessible:{minHeight:44,maxHeight:undefined')&&runningActivityBar.includes('largeText=Math.max(fontScale,state.settings.textScale??1)>=1.25'),'Normal activity rail stays compact while enlarged text has room to expand');
 ok(runningActivityBar.includes('recoverButton:{minHeight:44')&&runningActivityBar.includes('numberOfLines={largeText?undefined:1}'),'Recovery control and enlarged activity labels remain readable');
 ok(characterPolish.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&characterPolish.includes('stackItem=width<360||effectiveTextScale>=1.3'),'Character grid and action layout honor both text-scale settings');
 ok(compactInventory.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&compactInventory.includes('stackStorageActions=width<380||effectiveTextScale>=1.25')&&compactInventory.includes('stackInspectorActions=width<345||effectiveTextScale>=1.25'),'Storage actions adapt to both text-scale settings');

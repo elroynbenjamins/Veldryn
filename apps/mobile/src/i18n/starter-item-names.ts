@@ -2,6 +2,7 @@ import type {Language} from './languages';
 import {itemDef} from '../content/items';
 import {germanCoverageText} from './german-coverage';
 import {expandedItemNamesA} from './expanded-item-names-a';
+import {equipmentV2MaterialNames} from './equipment-v2-material-names';
 import {expandedItemNamesB} from './expanded-item-names-b';
 import {alchemyItemNames} from './alchemy-item-names';
 
@@ -422,7 +423,7 @@ export const starterItemNames={
 
 /** Consolidated presentation registry; the original 41-row export is retained for compatibility. */
 export const seasonalItemNames={FROSTFALL_CHRISTMAS_LIGHTS_2026:{en:'Christmas Lights',de:'Weihnachtslichter',es:'Luces navideñas',nl:'Kerstverlichting',it:'Luci di Natale',fr:'Guirlandes lumineuses de Noël',ru:'Рождественские огни',tr:'Noel Işıkları'}} as const satisfies Record<string,Record<Language,string>>;
-export const allItemNames={...starterItemNames,...expandedItemNamesA,...expandedItemNamesB,...alchemyItemNames,...seasonalItemNames} as const;
+export const allItemNames={...starterItemNames,...expandedItemNamesA,...expandedItemNamesB,...alchemyItemNames,...equipmentV2MaterialNames,...seasonalItemNames} as const;
 
 export function localizedItemName(language:Language,itemId:string):string{
  // A reward from a newer server may not yet exist in this client's catalog.

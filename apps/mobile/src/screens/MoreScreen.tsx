@@ -33,7 +33,7 @@ const sections:ReadonlyArray<{id:AccountModuleId;label:string;icon:MoreDestinati
   {id:'account',label:'Knowledge & account',icon:'ResourceCodex',domain:'inventory',items:['Bestiary','ResourceCodex','SkillGuide','Store','Settings']},
 ];
 // Device-session presentation only; never written to a character or server save.
-let rememberedModules:ReadonlySet<AccountModuleId>=new Set(['adventure']);
+let rememberedModules:ReadonlySet<AccountModuleId>=new Set<AccountModuleId>(['adventure']);
 let rememberedUnlocksOpen=false;
 
 function iconForDestination(id:MoreDestination):QuickNavDestination{
@@ -51,8 +51,8 @@ function iconForDestination(id:MoreDestination):QuickNavDestination{
 }
 const customAccountIcons:Partial<Record<MoreDestination,keyof typeof navigationLinework>>={Activity:'roster',Profile:'identity',NewUnlocks:'unlocks',AccountBonuses:'bonuses',DailySupplies:'supplies',RewardsInbox:'inbox',Rankings:'trophy',Arena:'arena',Collections:'collection',ResourceCodex:'codex',MasteryHall:'mastery',Store:'store'};
 const accountDomains:Record<MoreDestination,GameplayDomainV2>={Dungeon:'dungeons',Home:'inventory',Party:'social',Recruitment:'social',Activity:'magic',DailySupplies:'quests',AccountBonuses:'magic',RewardsInbox:'quests',NewUnlocks:'events',Quests:'quests',Companions:'companions',Skills:'gathering',Events:'events',Friends:'social',Guild:'social',Settings:'inventory',Arena:'combat',Rankings:'combat',Collections:'events',ResourceCodex:'crafting',SkillGuide:'quests',Profile:'magic',MasteryHall:'gathering',AdventurersJournal:'quests',Bestiary:'combat',WorldMilestones:'quests',Store:'inventory'};
-function MoreIcon({id,size=28,muted=false}:{id:MoreDestination;size?:number;muted?:boolean}){
- const C=useGameTheme(),tint=gameplayAccentV2(C,accountDomains[id]),custom=customAccountIcons[id];return custom?<LineworkIcon name={custom} size={size} muted={muted} tint={tint}/>:<ThemedNavigationIcon destination={iconForDestination(id)} size={size} muted={muted} tint={tint}/>;
+function MoreIcon({id,size=28,muted=false,tintOverride}:{id:MoreDestination;size?:number;muted?:boolean;tintOverride?:string}){
+ const C=useGameTheme(),tint=tintOverride??gameplayAccentV2(C,accountDomains[id]),custom=customAccountIcons[id];return custom?<LineworkIcon name={custom} size={size} muted={muted} tint={tint}/>:<ThemedNavigationIcon destination={iconForDestination(id)} size={size} muted={muted} tint={tint}/>;
 }
 function itemMeta(language:GameState['settings']['language'],id:MoreDestination){
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
@@ -180,7 +180,7 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
           <Text style={s.guildClaimDetail}>{a('Open Guild Projects to claim')}</Text></View>
         <AttentionCount count={guildProjectRewardCount} label={a('Guild Project rewards ready')}/><UiIcon name="next" size={18}/>
       </Pressable>:null}
-      {attentionDestinations.length>0?<View style={s.attentionQuickRow}>{attentionDestinations.slice(0,3).map(id=>{const meta=itemMeta(language,id),alert=attentionLabel(id);return <Pressable key={id} accessibilityRole="button" accessibilityLabel={meta.title+', '+alert} onPress={()=>onNavigate(id)} style={({pressed})=>[s.attentionQuick,{borderLeftColor:gameplayAccentV2(C,accountDomains[id]),borderLeftWidth:2},singleColumn&&s.attentionQuickWide,pressed&&s.pressed]}><MoreIcon id={id} size={23}/><Text numberOfLines={language==='de'?undefined:1} style={s.quickTitle}>{meta.title}</Text>{attention(id)}</Pressable>})}</View>:null}
+      {attentionDestinations.length>0?<View style={s.attentionQuickRow}>{attentionDestinations.slice(0,3).map(id=>{const meta=itemMeta(language,id),alert=attentionLabel(id);return <Pressable key={id} accessibilityRole="button" accessibilityLabel={meta.title+', '+alert} onPress={()=>onNavigate(id)} style={({pressed})=>[s.attentionQuick,{borderLeftColor:gameplayAccentV2(C,accountDomains[id]),borderLeftWidth:2},singleColumn&&s.attentionQuickWide,pressed&&s.modulePressed]}><MoreIcon id={id} size={23}/><Text style={s.quickTitle}>{meta.title}</Text>{attention(id)}<UiIcon name="next" size={16}/></Pressable>})}</View>:null}
     </View>:null}
 
     <View style={s.modules}>
@@ -196,7 +196,7 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
             accessibilityHint={summary} accessibilityState={{expanded}}
             onPress={()=>toggleSection(section.id)}
             style={({pressed})=>[s.moduleHeader,{borderLeftColor:tint},pressed&&s.modulePressed]}>
-            <View style={[s.moduleIcon,{borderColor:tint}]}><MoreIcon id={section.icon} size={26}/></View>
+            <View style={[s.moduleIcon,{borderColor:tint}]}><MoreIcon id={section.icon} size={26} tintOverride={tint}/></View>
             <View style={s.flex}><Text style={[s.moduleTitle,{color:tint}]}>{a(section.label)}</Text>
               <Text numberOfLines={singleColumn?undefined:2} style={s.moduleSummary}>{summary}</Text></View>
             {pending>0?<AttentionCount count={pending} label={a('NEEDS ATTENTION')}/>:<Text style={s.moduleCount}>{items.length}</Text>}
@@ -275,14 +275,14 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   releaseTitle:{...typography.bodyStrong,color:C.text,flex:1},
   section:{gap:6,marginTop:4},
   sectionLabel:{...typography.caption,color:C.accentSoft,fontWeight:'900',letterSpacing:.7},
-  attentionRail:{gap:8,padding:9,borderWidth:1,borderColor:C.info,borderRadius:radii.md,backgroundColor:C.infoSurface},
+  attentionRail:{gap:6,padding:8,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.md,backgroundColor:C.panel},
   guildClaimAction:{minHeight:55,flexDirection:'row',alignItems:'center',gap:9,padding:10,borderWidth:1,borderColor:C.selectionLine,borderRadius:10,backgroundColor:C.panel},
   guildClaimTitle:{fontSize:12,fontWeight:'800',color:C.text},
   guildClaimDetail:{fontSize:10,color:C.muted,marginTop:3},
   attentionQuickRow:{flexDirection:'row',flexWrap:'wrap',gap:6},
-  attentionQuick:{flex:1,minWidth:132,minHeight:44,flexDirection:'row',alignItems:'center',gap:7,padding:8,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
+  attentionQuick:{flex:1,minWidth:0,flexBasis:'100%',minHeight:44,flexDirection:'row',alignItems:'center',gap:7,padding:8,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
   attentionQuickWide:{flexBasis:'100%'},
-  quickTitle:{flex:1,minWidth:0,fontSize:11,color:C.text,fontWeight:'800'},
+  quickTitle:{flex:1,minWidth:0,fontSize:12,color:C.text,fontWeight:'800'},
   title:{...typography.bodyStrong,color:C.text,fontSize:12.5},
   unlockRow:{minHeight:48,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:12,paddingVertical:8,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
   unlockIcon:{width:27,height:27,alignItems:'center',justifyContent:'center',borderRadius:8,backgroundColor:C.panel2,opacity:.72},

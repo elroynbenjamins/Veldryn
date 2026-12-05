@@ -1729,8 +1729,16 @@ export const accountTranslationRows = {
 
 export type AccountKey=keyof typeof accountTranslationRows;
 const languages:readonly Language[]=['en','de','es','nl','it','fr','ru','tr'];
+// Newly introduced module labels support all eight UI languages without altering the six-column legacy contract.
+const accountModuleExtraLocales:Partial<Record<AccountKey,readonly [string,string]>>={
+  'Adventure':['Приключения','Macera'],
+  'Social':['Общение','Sosyal'],
+  'Rewards & bonuses':['Награды и бонусы','Ödüller ve bonuslar'],
+  'Character & collection':['Персонаж и коллекция','Karakter ve koleksiyon'],
+  'Knowledge & account':['Знания и аккаунт','Bilgi ve hesap'],
+};
 export const accountCatalogs=Object.fromEntries(languages.map((language,index)=>[
-  language,Object.fromEntries(Object.entries(accountTranslationRows).map(([key,row])=>[key,row[index]??row[0]])),
+  language,Object.fromEntries(Object.entries(accountTranslationRows).map(([key,row])=>[key,row[index]??accountModuleExtraLocales[key as AccountKey]?.[index-6]??row[0]])),
 ])) as Record<Language,Record<AccountKey,string>>;
 export const accountT=createTranslator<AccountKey>(accountCatalogs);
 

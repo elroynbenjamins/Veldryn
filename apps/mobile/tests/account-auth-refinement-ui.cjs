@@ -146,7 +146,10 @@ const destinations=moduleRows.flatMap(row=>[...row[2].matchAll(/'([^']+)'/g)].ma
 assert.equal(destinations.length,24,'All existing module destinations including gated Rankings');
 assert.equal(new Set(destinations).size,destinations.length,'No duplicate destinations in modules');
 assert.ok(!destinations.includes('Arena')&&!destinations.includes('WorldMilestones'),'Hidden features remain absent');
-assert.ok(account.includes("new Set(['adventure'])")&&account.includes('rememberedModules=next')&&account.includes('useState(rememberedModules)'),'First entry opens Adventure and navigation preserves expanded modules');
+assert.ok(account.includes("new Set<AccountModuleId>(['adventure'])")&&account.includes('rememberedModules=next')&&account.includes('useState(rememberedModules)'),'First entry opens Adventure and navigation preserves expanded modules');
 assert.ok(account.includes('section.items.filter(visibleDestination)')&&account.includes('const pending=items.filter(id=>!!attentionLabel(id)).length'),'Counts derive from accessible destinations');
 assert.ok(account.includes('testID="account-unlocks-ahead"')&&account.includes('lockedItems.map(id=>'),'Every upcoming unlock remains discoverable');
 assert.ok(account.includes('onPress={onOpenGuildProjects}')&&account.includes('onPress={()=>onNavigate(id)}'),'Existing reward and destination routes preserved');
+
+assert.ok(account.includes('tintOverride={tint}')&&account.includes('borderLeftColor:tint'),'Module icon and accent agree with the gameplay palette');
+assert.ok(account.includes('modulePressed:{opacity:.72}')&&account.includes('flexBasis:\'100%\',minHeight:44'),'Attention rows do not shift on press and remain full-width');

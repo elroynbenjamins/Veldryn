@@ -31,7 +31,7 @@ const SQL='select private.apple_accept_notification_candidate($1::uuid,$2::text,
  * A COMMIT failure is always ambiguous: discard the connection and let
  * Apple's retry reconcile using the unique UUID/digest identity. */
 export function createAppleNotificationInbox({config,pool}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGE||typeof pool?.connect!=='function')
+ if(config?.enabled!==true||config.supabaseUrl!==STAGE||config.ingressIdentityVerified!==true||typeof pool?.connect!=='function')
   fail('NOTIFICATION_INBOX_DISABLED');
  return Object.freeze({
   async persist(plan){
@@ -40,6 +40,11 @@ export function createAppleNotificationInbox({config,pool}){
    try{
     connection=await pool.connect();
     await connection.query('BEGIN');opened=true;
+    const identity=await connection.query('select current_user::text as role_name, session_user::text as login_name');
+    if(identity?.rows?.length!==1||
+     identity.rows[0]?.role_name!=='veldryn_apple_notification_ingress_candidate'||
+     identity.rows[0]?.login_name!=='veldryn_apple_notification_ingress_login')
+     fail('NOTIFICATION_INBOX_UNAVAILABLE');
     await connection.query("SET LOCAL statement_timeout = '10s'");
     await connection.query("SET LOCAL lock_timeout = '3s'");
     const row=await connection.query(SQL,args);

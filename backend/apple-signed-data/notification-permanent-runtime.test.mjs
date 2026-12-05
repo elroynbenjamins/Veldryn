@@ -19,13 +19,16 @@ function fixture(){
  const calls=[];
  const state={task:{...task},ownerKnown:true,ownerFenced:false,
   signedTx:{...tx},settlementCommit:'COMMIT',providerFailure:false,preflightFailure:false};
- const config={enabled:true,supabaseUrl:stage,workerReleased:true,preflightVerified:true,writerIdentityVerified:true,queueIdentityVerified:true,
+ const config={enabled:true,supabaseUrl:stage,workerReleased:true,preflightVerified:true,writerIdentityVerified:true,queueIdentityVerified:true,readerIdentityVerified:true,
   permanentSettlementVerified:true,providerVerified:true,verifierReady:true};
- const db={query:async(sql,args)=>{
+ const db={connect:async()=>({query:async(sql,args)=>{
+  if(sql.includes('current_user::text'))return {rows:state.readerIdentity??[{role_name:'veldryn_apple_notification_reader_candidate',login_name:'veldryn_apple_notification_reader_login'}]};
+  if(sql==='COMMIT')return {command:'COMMIT'};
+  if(!sql.includes('private.apple_notification_owner_'))return {command:sql};
   calls.push(['ownerRead',args]);
-  return {rows:state.ownerKnown?[{account_id:accountId,
-   app_account_token:token,fenced:state.ownerFenced,is_anonymous:false}]:[]}
- }};
+  return {rows:state.ownerKnown?[{account_id:accountId,app_account_token:token,
+   fenced:state.ownerFenced,is_anonymous:false}]:[]};
+ },release(){}})};
  const pool={connect:async()=>{let kind='';return {
   async query(sql,args){
    if(sql.includes('current_user::text'))return {rows:state.queueIdentity??[{role_name:'veldryn_apple_notification_queue_candidate',login_name:'veldryn_apple_notification_queue_login'}]};
@@ -177,4 +180,10 @@ test('incorrect queue identity fails before claim, owner lookup or settlement',a
  const x=fixture();x.state.queueIdentity=[{role_name:'postgres',login_name:'postgres'}];
  await assert.rejects(x.create().runOnce(),/QUEUE_UNAVAILABLE/);
  assert.ok(!x.calls.some(c=>['claim','ownerRead','settlement','finish'].includes(c[0])));
+});
+
+test('wrong reader identity cannot reach Apple provider or settlement',async()=>{
+ const x=fixture();x.state.readerIdentity=[{role_name:'postgres',login_name:'postgres'}];
+ assert.deepEqual(await x.create().runOnce(),{status:'review'});
+ assert.ok(!x.calls.some(c=>['ownerRead','providerTx','settlement'].includes(c[0])));
 });

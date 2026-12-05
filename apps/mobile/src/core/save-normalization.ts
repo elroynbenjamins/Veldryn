@@ -1,5 +1,5 @@
 import {normalizeSkillAffinitySnapshot} from './class-skill-affinities';
-import {frostfallChristmasTimer,FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS} from '../content/frostfall-christmas-sale';
+import {FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS} from '../content/frostfall-christmas-sale';
 import {QUESTS} from '../content/quests';
 import {GameState} from './types';
 import {CLASSES} from '../content/classes';
@@ -191,7 +191,7 @@ export function normalizeSave(input:any):GameState{
     ,activeDailySupplyBoost:normalizeActiveDailySupplyBoost(input.character.activeDailySupplyBoost)
     ,activeMealBuff:normalizeMealBuff(input.character.activeMealBuff)
     ,activeDailySupplyBoosts:activeDailySupplyBoosts(input.character)
-    ,activeEventCandy:(input.character.activeEventCandy&&typeof input.character.activeEventCandy==='object'&&typeof input.character.activeEventCandy.eventId==='string'&&typeof input.character.activeEventCandy.itemId==='string'&&Number.isFinite(Number(input.character.activeEventCandy.remainingSeconds))&&Number(input.character.activeEventCandy.remainingSeconds)>0?{eventId:input.character.activeEventCandy.eventId,itemId:input.character.activeEventCandy.itemId,remainingSeconds:Math.min(frostfallChristmasTimer(input.character.activeEventCandy.eventId,input.character.activeEventCandy.itemId,'skill',Number(input.character.activeEventCandy.lastUpdatedAtMs))?FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS:36000,Math.max(1,Math.floor(Number(input.character.activeEventCandy.remainingSeconds)))),lastUpdatedAtMs:Math.max(0,Math.floor(Number(input.character.activeEventCandy.lastUpdatedAtMs??0)))}:undefined)
+    ,activeEventCandy:(input.character.activeEventCandy&&typeof input.character.activeEventCandy==='object'&&typeof input.character.activeEventCandy.eventId==='string'&&typeof input.character.activeEventCandy.itemId==='string'&&Number.isFinite(Number(input.character.activeEventCandy.remainingSeconds))&&Number(input.character.activeEventCandy.remainingSeconds)>0?{eventId:input.character.activeEventCandy.eventId,itemId:input.character.activeEventCandy.itemId,remainingSeconds:Math.min(FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS,Math.max(1,Math.floor(Number(input.character.activeEventCandy.remainingSeconds)))),lastUpdatedAtMs:Math.max(0,Math.floor(Number(input.character.activeEventCandy.lastUpdatedAtMs??0)))}:undefined)
     ,activeEventCandies:input.character.activeEventCandies
   };})():null;
   const seasonIds=['spring','summer','autumn','winter'],weatherIds=['clear','rain','mist','storm','bloomwind','heatwave','harvest_wind','snow','frost'];

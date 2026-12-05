@@ -164,10 +164,10 @@ test('T1/T2/T3 potions include Damage, Defense, Support and Healing with shared 
   }
  }
 });
-test('Tonics are dungeon-only: ordinary use cannot consume an item or grant old preparation buffs',()=>{
+test('Tonics are never drunk on their own: ordinary use cannot consume an item or grant old preparation buffs',()=>{
  const state=fresh();state.inventory.stacks.push({itemId:'VIGOR_TONIC',quantity:1},{itemId:'WARD_TONIC',quantity:1},{itemId:'HARMONY_TONIC',quantity:1});
  const before=JSON.stringify(state);
- for(const id of ['VIGOR_TONIC','WARD_TONIC','HARMONY_TONIC'])throws(()=>usePotion(state,id),'dungeon-only');
+ for(const id of ['VIGOR_TONIC','WARD_TONIC','HARMONY_TONIC'])throws(()=>usePotion(state,id),'HP menu');
  equal(JSON.stringify(state),before,'no ordinary tonic use consumes resources');
  const old={itemId:'OATH_WARD_TONIC',remainingEncounters:30};
  const buff=preparationEffects(old);

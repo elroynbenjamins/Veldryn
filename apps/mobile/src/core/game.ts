@@ -1517,9 +1517,9 @@ export function usePotion(state:GameState,itemId:string):GameState{
  if(!state.character)throw new Error('Create a character first.');
  const potion=potionDef(itemId);if(!potion)throw new Error('Unknown potion.');
  if(potion.effect.kind==='healing')throw new Error('Select a healing potion under the HP bar for dungeons. Boss fights allow no healing potions.');
- // Only the authoritative co-op dungeon preparation transaction may consume tonics.
- // Never spend one locally or allow it to buff hunts/story bosses.
- throw new Error('Tonics are dungeon-only. Select one before the first dungeon room. It lasts the full run, even if the run fails.');
+ // Tonics are spent only by the dungeon preparation transaction or a boss
+ // attempt (challengeFallenKnight); never on their own, and never for hunts.
+ throw new Error('Tonics are not drunk on their own. Choose one in the HP menu; one is used at the start of your next dungeon run or boss attempt.');
 }
 export function discardPreparation(state:GameState):GameState{return state.character?.preparation?{...state,character:{...state.character,preparation:undefined}}:state;}
 export function unequipItem(state:GameState,slot:GearSlot):GameState{if(!state.character)return state;const old=state.character.equipment[slot];if(!old)return state;if(state.character.equipmentInstanceIds?.[slot])throw new Error('Choose the exact equipped copy before unequipping uniquely identified gear');const eq={...state.character.equipment};delete eq[slot];const next={...state,inventory:{...state.inventory,stacks:stackItems(state.inventory.stacks,[{itemId:old,quantity:1}])},character:{...state.character,equipment:eq}} as GameState;next.character!.currentHp=Math.min(effectiveStats(next).hp,next.character!.currentHp);return next}

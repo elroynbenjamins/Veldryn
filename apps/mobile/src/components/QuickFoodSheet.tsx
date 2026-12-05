@@ -196,8 +196,8 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
      {!healingPotions.length?<Text style={s.empty}>{gt('No healing potions carried. Brew them in Alchemy or withdraw from Bank.')}</Text>:null}
     </View>
     <View style={s.queueCard}>
-     <Text style={s.queueTitle}>{gt('DUNGEON TONICS')}</Text>
-     <Text style={s.queueHint}>{gt('Choose one buff tonic for your next dungeon. Selection is free; it is consumed before the first room, lasts the run, and is not refunded on failure. Tonics do not affect hunts or bosses.')}</Text>
+     <Text style={s.queueTitle}>{gt('BUFF TONICS')}</Text>
+     <Text style={s.queueHint}>{gt('Choose one buff tonic for your next dungeon run or boss attempt. Selection is free; one is consumed per run or attempt, even on failure. Tonics do not affect hunts.')}</Text>
      {selectedTonic&&tonicCount(selectedTonic.id)===0?<View style={[s.rotationRow,s.primaryRow]}>
       <ItemArtwork itemId={selectedTonic.id} size={34}/>
       <View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('SELECTED')}</Text><Text style={s.foodName} numberOfLines={1}>{selectedTonic.name}</Text><Text style={s.foodHeal}>{gt('Out of stock · brew or withdraw from Bank')}</Text></View>

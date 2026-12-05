@@ -10,7 +10,7 @@ assert.ok(review.includes("id:'Home',label:'Home',domain:'quests',onPress:goHome
 assert.ok(review.includes('setHome(false);setActivityOpen(false);setChatOpen(false)'));
 assert.ok(review.includes('state={fixture} reward={preview}'));
 assert.ok(review.includes("BackHandler.addEventListener('hardwareBackPress'"));
-assert.ok(review.includes("case 'activity':goHome();setActivityOpen(true);break;"));
+assert.ok(review.includes("case 'activity':Keyboard.dismiss();setActivityOpen(true);break;"));
 assert.ok(shell.includes("active:PrimaryDestinationV2|'Home'"));
 assert.ok(home.includes('HomeAdventureHeader state={state} compactHome'));
 assert.ok(home.includes('questClaimAttention(state,now)'));

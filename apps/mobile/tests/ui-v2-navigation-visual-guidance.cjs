@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const nav=read('src/ui/review-navigation-v2.ts'),shell=read('src/dev/GameShellV2Review.tsx'),chrome=read('src/components/GameShellV2.tsx'),cue=read('src/components/TutorialCueV2.tsx'),nested=read('src/components/ReviewBackScopeV2.tsx');
+assert.match(shell,/pushReviewRouteV2\(history.current,current,route\)/);assert.match(shell,/setQuery\(route.query\)/);assert.match(shell,/scrollTo\(\{y:restoreOffset.current,animated:false\}\)/);
+assert.ok(shell.indexOf('Keyboard.isVisible()')<shell.indexOf('nestedBack.handle()'));assert.ok(shell.indexOf('nestedBack.handle()')<shell.indexOf('popReviewRouteV2(history.current)'));
+assert.match(shell,/const subscription=BackHandler.addEventListener/);assert.match(shell,/return\(\)=>subscription.remove\(\)/);
+assert.match(chrome,/health.onPress/);assert.match(chrome,/cue==='food'\?<TutorialCueV2 label="Tap HP"/);assert.match(shell,/setPracticeFood\(item.id\)/);assert.match(shell,/Practice selection only/);
+assert.match(cue,/pointerEvents="none"/);assert.doesNotMatch(cue,/Animated|setInterval|setTimeout/);
+assert.match(nested,/b.priority-a.priority/);assert.match(nested,/entries.current.delete\(entry\)/);
+assert.match(read('src/components/MaterialSourceInspectorV2.tsx'),/useReviewNestedBackV2\(path.length>1,20,back\)/);
+assert.match(read('src/components/InventoryMarketV2Review.tsx'),/useReviewNestedBackV2\(!!\(inspect\|\|review\|\|stock\|\|offer\),10,back\)/);
+assert.match(read('src/components/GoalsHubV2Review.tsx'),/guideQuestId===id\?<TutorialCueV2/);
+assert.match(read('src/components/WorldProgressionV2Review.tsx'),/guided===r.id\?'Inspect scouting requirements'/);
+assert.doesNotMatch(read('App.tsx'),/ReviewBackScopeV2|TutorialCueV2|review-navigation-v2/);
+(async()=>{
+ const {stripTypeScriptTypes}=require('node:module');
+ const {pushReviewRouteV2,popReviewRouteV2}=await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(nav)).toString('base64'));
+ const source={home:false,active:'Account',section:'settings',detail:'guide',query:'',context:'standard',dungeonMode:'solo',shopPhase:'active',cue:null,scrollY:120};
+ const dest={...source,active:'World',section:'combat',detail:'combat',query:'',scrollY:0};
+ assert.equal(pushReviewRouteV2([],source,source).length,0);
+ const stack=pushReviewRouteV2([],source,dest);assert.equal(stack.length,1);assert.deepEqual(popReviewRouteV2(stack).route,source);assert.deepEqual(popReviewRouteV2(stack).history,[]);
+ const search={...source,detail:null,query:'copper',scrollY:284};const restored=popReviewRouteV2(pushReviewRouteV2([],search,dest)).route;assert.equal(restored.query,'copper');assert.equal(restored.scrollY,284);
+ let bounded=[];for(let i=0;i<40;i++)bounded=pushReviewRouteV2(bounded,{...source,query:String(i)},dest);assert.equal(bounded.length,24);assert.equal(popReviewRouteV2(bounded).route.query,'39');assert.equal(popReviewRouteV2([]).route,undefined);
+ console.log('PASS: navigation history, deepest inline back and non-blocking tutorial cues');
+})().catch(error=>{console.error(error);process.exitCode=1;});

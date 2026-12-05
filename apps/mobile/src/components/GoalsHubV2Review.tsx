@@ -1,5 +1,6 @@
 /** Private UI 2.0 goals review: local progress examples only. No claims, purchases or dispatch. */
 import {useState} from 'react';
+import {TutorialCueV2} from './TutorialCueV2';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {SectionV2,TabsV2,StatStripV2,ScreenHeadingV2,ProgressLineV2,DisclosureV2} from './GameUiV2';
 import {createCharacter,newGame} from '../core/game';
@@ -22,7 +23,7 @@ function fixture(now:number){
  const state=createCharacter(newGame(now),'IRONWARDEN','Goals Review','female');
  return {...state,quests:state.quests.map(q=>q.questId===QUESTS[0]?.id?{...q,status:'claimed' as const,progress:QUESTS[0].required}:q.questId===QUESTS[1]?.id?{...q,status:'complete' as const,progress:QUESTS[1].required}:q)};
 }
-export function GoalsHubV2Review({mode,state:providedState,onClose,onOpenDungeon,onOpenShop}:{mode:Mode;state?:GameState;onClose:()=>void;onOpenDungeon:()=>void;onOpenShop:(phase:'active'|'claiming')=>void}){
+export function GoalsHubV2Review({mode,state:providedState,onClose,onOpenDungeon,onOpenShop,guideQuestId}:{mode:Mode;guideQuestId?:string;state?:GameState;onClose:()=>void;onOpenDungeon:()=>void;onOpenShop:(phase:'active'|'claiming')=>void}){
  const C=useGameTheme(),domain=mode==='events'?'events':'quests',accent=gameplayAccentV2(C,domain);
  const [now]=useState(()=>Date.now()),[localState]=useState(()=>fixture(now)),[tab,setTab]=useState<QuestTab>('story'),[filter,setFilter]=useState<QuestFilter>('current'),[selected,setSelected]=useState<string|null>(null),[phase,setPhase]=useState<Phase>('active'),[rewardHelp,setRewardHelp]=useState(false);
  const state=providedState??localState;
@@ -33,7 +34,7 @@ export function GoalsHubV2Review({mode,state:providedState,onClose,onOpenDungeon
  const event=eventLifecycle(eventState,now);
  const note=(v:string)=><Text style={[typography.caption,{color:C.muted}]}>{v}</Text>;
  const body=(v:string)=><Text style={[typography.body,{color:C.text}]}>{v}</Text>;
- const row=(id:string,title:string,detail:string,status:string,current?:number,max?:number)=><Pressable accessibilityRole="button" accessibilityState={{expanded:selected===id}} accessibilityLabel={title+', '+status+', '+detail} onPress={()=>setSelected(old=>old===id?null:id)} style={({pressed})=>[s.row,{borderColor:C.line},pressed&&{opacity:.72}]}><View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{title}</Text>{note(detail)}{current!==undefined&&max!==undefined?<ProgressLineV2 label={title} current={current} max={max} domain={domain} complete={status==='Ready'}/>:null}</View><Text style={[typography.caption,{color:status==='Ready'?C.good:C.muted,flexShrink:1}]}>{status}</Text><Text accessible={false} style={{color:accent}}>{selected===id?'−':'+'}</Text></Pressable>;
+ const row=(id:string,title:string,detail:string,status:string,current?:number,max?:number)=><Pressable accessibilityRole="button" accessibilityState={{expanded:selected===id}} accessibilityLabel={title+', '+status+', '+detail} accessibilityHint={guideQuestId===id?'Open your objective':undefined} onPress={()=>setSelected(old=>old===id?null:id)} style={({pressed})=>[s.row,{borderColor:guideQuestId===id?C.accent:C.line,backgroundColor:guideQuestId===id?C.accentSurface:undefined},pressed&&{opacity:.72}]}><View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{title}</Text>{note(detail)}{guideQuestId===id?<TutorialCueV2 label="Open your objective"/>:null}{current!==undefined&&max!==undefined?<ProgressLineV2 label={title} current={current} max={max} domain={domain} complete={status==='Ready'}/>:null}</View><Text style={[typography.caption,{color:status==='Ready'?C.good:C.muted,flexShrink:1}]}>{status}</Text><Text accessible={false} style={{color:accent}}>{selected===id?'−':'+'}</Text></Pressable>;
  return <ScrollView contentContainerStyle={s.root}>
   <ScreenHeadingV2 title={mode==='quests'?'Quests':mode==='journal'?'Journal':'Seasonal events'} domain={domain} onBack={onClose} backLabel="Back to World"/>
   {note('Private review · local progress, not your account')}

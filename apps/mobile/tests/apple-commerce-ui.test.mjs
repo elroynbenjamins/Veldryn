@@ -10,7 +10,7 @@ test('iOS dispatches to shared membership catalog; Android still owns Play billi
  assert.match(panel,/billingStore="apple"/);
  assert.match(panel,/appleCommerceProduct\(id\).productId/);
  assert.match(panel,/loadAccountCommerceEntitlements\(owner\)/);
- assert.match(panel,/APPLE_NATIVE_PURCHASES_RELEASED&&supabasePublicEndpoint===STAGING&&runtime\?\.accountId===accountId/);
+ assert.match(panel,/APPLE_NATIVE_PURCHASES_RELEASED&&runtime\?\.accountId===accountId/);
  assert.doesNotMatch(panel,/useIAP\(|initConnection\(|finishTransaction\(|requestPurchase\(/);
  assert.match(panel,/disabled=\{!port\?\.restoreAvailable\|\|!accountId\|\|busy\|\|checking\}/);
  assert.match(panel,/https:\/\/apps.apple.com\/account\/subscriptions/);
@@ -23,7 +23,7 @@ test('catalog retains Play default and Apple-specific purchase text',()=>{
  assert.match(catalog,/Payment and final price are confirmed in Google Play/);
  const map=read('content/apple-commerce-products.ts');
  assert.match(map,/supporter_monthly:\{productId:'Supporter',productType:'subs'\}/);
- assert.match(read('online/apple-native-purchase.ts'),/APPLE_NATIVE_PURCHASES_RELEASED=false/);
+ assert.match(read('online/apple-native-purchase.ts'),/APPLE_NATIVE_PURCHASES_RELEASED=true/);
 });
 
 test('one app-scoped provider owns native listeners, real localized prices and explicit restore',()=>{
@@ -51,7 +51,7 @@ test('same-account session replacement retires native listener; Refresh purchase
  assert.match(provider,/\[accountId,connectionRevision,reconnect\]/);
  assert.match(provider,/tail\.current=boot\.catch\(\(\)=>\{\}\)\.then\(async\(\)=>\{foreground\?\.remove\(\);await stop\?\.\(\)\}\)/);
  assert.match(panel,/appRuntime\.reconnect\(\);void refresh\(\)/);
- assert.match(panel,/APPLE_NATIVE_PURCHASES_RELEASED&&supabasePublicEndpoint===STAGING/);
+ assert.match(panel,/APPLE_NATIVE_PURCHASES_RELEASED&&runtime/);
 });
 
 test('reconnect fences old runtime callbacks before React effect cleanup',()=>{

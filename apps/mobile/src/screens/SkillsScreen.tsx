@@ -226,7 +226,7 @@ function makeHubStyles(C:ThemeColors){return StyleSheet.create({
  navigatorOptionList:{maxHeight:'70%'},
  navigatorOverview:{gap:12,paddingBottom:12,paddingTop:8}
 });}
-const SKILL_CATEGORY_DOMAINS:Record<SkillNavigatorCategory,GameplayDomainV2>={combat:'combat',gathering:'gathering',crafting:'crafting',other:'magic',companions:'companions'};
+const SKILL_CATEGORY_DOMAINS:Record<SkillNavigatorCategory,GameplayDomainV2>={combat:'combat',gathering:'gathering',crafting:'crafting',other:'inventory',companions:'companions'};
 const SKILL_CATEGORY_GLYPHS={all:'filter',combat:'arena',gathering:'expedition',crafting:'roadmapTier5',other:'skills',companions:'companions'} as const;
 function skillEntryDomain(entry:SkillNavigatorEntry):GameplayDomainV2{return entry.id==='exploration'?'gathering':entry.id==='faith'?'magic':SKILL_CATEGORY_DOMAINS[entry.category];}
 
@@ -244,8 +244,8 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
  const [category,setCategory]=useState<'all'|SkillNavigatorCategory>('all');
  const [categoryPickerOpen,setCategoryPickerOpen]=useState(false);
  const [collapsedGroups,setCollapsedGroups]=useState<Partial<Record<SkillNavigatorCategory,boolean>>>({});
- const forceGroupsOpen=category!=='all'||searchQuery.trim().length>0;
  const [searchQuery,setSearchQuery]=useState('');
+ const forceGroupsOpen=category!=='all'||searchQuery.trim().length>0;
  const [trainingInfoOpen,setTrainingInfoOpen]=useState(false);
  const [masteryInfoOpen,setMasteryInfoOpen]=useState(initialMasteryInfoOpen);
  const closeMasteryInfo=()=>{setMasteryInfoOpen(false);if(initialMasteryInfoOpen)onMasteryClosed?.();};

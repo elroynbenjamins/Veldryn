@@ -227,9 +227,9 @@ function makeHubStyles(C:ThemeColors){return StyleSheet.create({
  navigatorOptionList:{maxHeight:'70%'},
  navigatorOverview:{gap:12,paddingBottom:12,paddingTop:8}
 });}
-const SKILL_CATEGORY_DOMAINS:Record<SkillNavigatorCategory,GameplayDomainV2>={combat:'combat',gathering:'gathering',crafting:'crafting',other:'inventory',companions:'companions'};
-const SKILL_CATEGORY_GLYPHS={all:'filter',combat:'arena',gathering:'expedition',crafting:'roadmapTier5',other:'skills',companions:'companions'} as const;
-function skillEntryDomain(entry:SkillNavigatorEntry):GameplayDomainV2{return entry.id==='exploration'?'gathering':entry.id==='faith'?'magic':SKILL_CATEGORY_DOMAINS[entry.category];}
+const SKILL_CATEGORY_DOMAINS:Record<SkillNavigatorCategory,GameplayDomainV2>={combat:'combat',gathering:'gathering',crafting:'crafting',other:'inventory'};
+const SKILL_CATEGORY_GLYPHS={all:'filter',combat:'arena',gathering:'expedition',crafting:'roadmapTier5',other:'skills'} as const;
+function skillEntryDomain(entry:SkillNavigatorEntry):GameplayDomainV2{return entry.id==='exploration'?'gathering':entry.id==='faith'?'magic':entry.route==='companion-mastery'||entry.route==='sanctuary'?'companions':SKILL_CATEGORY_DOMAINS[entry.category];}
 
 function SkillHub({state,now,onSelect,onCombat,combatV2,onCommand,initialMasteryInfoOpen=false,onMasteryClosed}:{state:GameState;now:number;onSelect:(id:string)=>void;onCombat?:()=>void;combatV2?:CombatSkillHubV2Host;onCommand:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMasteryInfoOpen?:boolean;onMasteryClosed?:()=>void}){
  const {gt,gl,language}=useGameplayText();
@@ -278,11 +278,11 @@ function SkillHub({state,now,onSelect,onCombat,combatV2,onCommand,initialMastery
    category,route:skillNavigatorRouteFor(row.skillId)};
  });
  const companionRows:SkillNavigatorEntry[]=[
-  {id:'companion-mastery',name:gl('Companion Mastery'),subtitle:n('Account-wide companion skill'),category:'companions',route:'companion-mastery',level:mastery.level,xp:mastery.xp}
+  {id:'companion-mastery',name:gl('Companion Mastery'),subtitle:n('Account-wide companion skill'),category:'other',route:'companion-mastery',level:mastery.level,xp:mastery.xp}
  ];
  const allEntries=[...combatRows,...professionRows,...companionRows];
  const categoryLabels:Record<SkillNavigatorCategory,string>={
-  combat:gl('Combat'),gathering:gl('Gathering'),crafting:gl('Crafting'),other:n('Other'),companions:gl('Companions')
+  combat:gl('Combat'),gathering:gl('Gathering'),crafting:gl('Crafting'),other:n('Other')
  };
  const categoryOptions=[{id:'all' as const,label:gl('All'),count:allEntries.length},
   ...SKILL_NAVIGATOR_CATEGORIES.map(id=>({id,label:categoryLabels[id],count:allEntries.filter(row=>row.category===id).length})).filter(option=>option.count>0)];

@@ -21,6 +21,7 @@ import {companionTrialStageTeamMatchup} from '../../../../backend/src/shared/com
 import {companionTrialMonthlyHazard} from '../../../../backend/src/shared/companion-trial-monthly-hazards';
 import {COMPANION_SPECIAL_CHALLENGES,COMPANION_WEEKLY_CHALLENGES,companionMission,companionTrialRecommendedPower,companionServerDefinition,companionTrialSeasonDefinition} from '../../../../backend/src/server/companions/content';
 import {resolveSpecialCompanionChallenge} from '../../../../backend/src/server/companions/special-challenges';
+import {prepareCompanionTrialRetirement,assertCompanionTrialCommandEnabled} from '../../../../backend/src/server/companions/retirement-v2';
 import {COMPANION_STAMINA_HP_PER_POINT,companionExpeditionStaminaCost,companionFoodHealingHp} from './companion-provisions';
 import {itemDef} from '../content/items';
 import {routeRewards} from './game';
@@ -89,6 +90,9 @@ export interface CompanionAccountState {
   companionSanctuary?:CompanionSanctuaryState;
   companionAssignments?:CompanionAssignment[];
   companionTrialProgress?:CompanionTrialProgress;
+  /** Older save projection retained only for migration cleanup. */
+  companionTrialProjection?:{activeRunId?:string;teamCompanionIds?:string[]};
+  companionTrialsRetiredV2?:boolean;
   /** Preferred Tank, Damage, Support trio for new Trial runs. */
   companionTrialFormationIds?:string[];
   /** Last accepted one-tap Trial request; prevents a replayed request from granting rewards twice. */
@@ -208,9 +212,18 @@ function recoverVerifiedEquipmentCrafts(state:GameState):GameState {
   if(recorded<=current)return state;
   return {...state,account:{...state.account,companionUnlockProgress:{...state.account.companionUnlockProgress,EQUIPMENT_CRAFTS:recorded}}};
 }
+/** Apply the migration on a canonical save and persist economy + claim markers together. */
+export function migrateCompanionTrialsV2(state:GameState,now:number):GameState {
+ if(!state.character)return state;
+ if(state.account.companionTrialsRetiredV2&&!state.account.companionTrialProgress?.season.activeRun&&!state.account.companionTrialProjection?.activeRunId&&!state.account.companionTrialProjection?.teamCompanionIds?.length)return state;
+ const migrated=prepareCompanionTrialRetirement({trialProgress:state.account.companionTrialProgress,provingGround:state.account.companionProvingGround,now,alreadyMigrated:state.account.companionTrialsRetiredV2,hasEventCompanion:Object.keys(companionOwned(state)).some(id=>companionServerDefinition(id)?.originId.startsWith('EVENT_'))});
+ const next=reward(state,migrated.reward),profile=next.account.companionPhase2Profile;
+ const last=state.account.companionLastBattle;
+ return {...next,account:{...next.account,companionTrialsRetiredV2:true,companionTrialProjection:undefined,companionTrialProgress:migrated.trialProgress,companionProvingGround:migrated.provingGround,companionBattleReadyAtMs:last&&(last.mode==='trial'||last.title.startsWith('Trial Floor '))?0:next.account.companionBattleReadyAtMs,...(migrated.reward.rewardIds.length?{companionPhase2Profile:{...profile,showcaseCompanionIds:profile?.showcaseCompanionIds??[],codexRewardIds:[...new Set([...(profile?.codexRewardIds??[]),...migrated.reward.rewardIds])]}}:{})}};
+}
 export function refreshCompanions(state:GameState,now:number):GameState {
-  let next=reconcileCombatCompanionUnlocks(recoverVerifiedEquipmentCrafts(state),now);
-  next={...next,account:{...next.account,companionSchemaVersion:1,companionAssignments:rolloverCompanionAssignmentStatuses(next.account.companionAssignments??[],now),companionTrialProgress:projectCompanionTrial(next.account.companionTrialProgress,now).progress,companionProvingGround:projectCompanionProvingGrounds(next.account.companionProvingGround,now).state}};
+  let next=reconcileCombatCompanionUnlocks(recoverVerifiedEquipmentCrafts(migrateCompanionTrialsV2(state,now)),now);
+  next={...next,account:{...next.account,companionSchemaVersion:1,companionAssignments:rolloverCompanionAssignmentStatuses(next.account.companionAssignments??[],now),companionTrialProgress:next.account.companionTrialProgress,companionProvingGround:projectCompanionProvingGrounds(next.account.companionProvingGround,now).state}};
   return reconcileCompanionDiscoveries(next);
 }
 export function companionView(state:GameState,now:number){
@@ -313,6 +326,7 @@ export function assertCompanionIdle(state:GameState,id:string,options:{allowActi
 }
 /** Synchronous domain entry point called only inside the existing trusted game transaction online. */
 export function executeCompanionActivity(input:GameState,type:string,a:Record<string,unknown>,now:number):GameState {
+  assertCompanionTrialCommandEnabled(type);
   if(!earlyFeatureUnlocked(input,'companions'))throw new Error('companion_system_locked');
   let state=refreshCompanions(structuredClone(input),now);if(!state.character)throw new Error('Create a character first.');
   const owned=companionOwned(state),profile=state.account.companionPhase2Profile??{showcaseCompanionIds:[],showcaseSlotsUnlocked:1};

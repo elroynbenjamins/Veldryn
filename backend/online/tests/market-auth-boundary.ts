@@ -74,6 +74,20 @@ async function main(){
   assert.equal(buy.operation.kind,'buy');
   assert.equal(buy.actorAccountId,actor);
 
+  // Worker-owned automatic expiry keys cannot be supplied by a client,
+  // even for receipt recovery. Colon-free client keys remain unchanged.
+  const workerKey='auto-expire:equipment:10000000-0000-4000-8000-000000000003';
+  const target='10000000-0000-4000-8000-000000000003';
+  for(const [operation,fields] of [
+    ['publish',{holdId:target,unitPrice:50,quantity:1}],
+    ['cancel',{offerId:target}],
+    ['buy',{offerId:target,unitPrice:50,quantity:1,buyerRevision:0,sellerRevision:0}],
+    ['claim',{deliveryId:target,deliveryKind:'returned',destination:'inventory'}],
+    ['receipt_status',{}],
+  ] as const){
+    await denied(()=>req(operation,'POST',{...fields,requestKey:workerKey}),'market_invalid_request');
+  }
+
   await denied(()=>req('inbox','GET',undefined,''),'auth_required');
   await denied(()=>req('inbox','GET',undefined,'invalid'),'invalid_session');
   await denied(()=>req('publish','POST',{
@@ -115,6 +129,30 @@ async function main(){
   await denied(()=>new Request(path+'&action=buy',{
     method:'POST',headers:{authorization:'Bearer valid','content-type':'application/json'},
     body:JSON.stringify({pad:'€'.repeat(1000)}),
+  }),'market_request_too_large');
+  // A chunked body without Content-Length must stop reading once over cap.
+  let produced=0,cancelled=false;
+  const stream=new ReadableStream<Uint8Array>({
+    pull(controller){
+      produced++;
+      controller.enqueue(new Uint8Array(1024).fill(120));
+      if(produced===100)controller.close();
+    },
+    cancel(){cancelled=true;},
+  });
+  const streamed=new Request(path+'&action=buy',{
+    method:'POST',headers:{authorization:'Bearer valid'},body:stream,
+    duplex:'half',
+  } as RequestInit & {duplex:'half'});
+  await denied(()=>streamed,'market_request_too_large');
+  assert(cancelled,'oversized stream must be cancelled');
+  assert(produced<100,'oversized body must not be fully buffered');
+  await denied(()=>new Request(path+'&action=buy',{
+    method:'POST',headers:{authorization:'Bearer valid'},
+    body:new Uint8Array([0x7b,0xff,0x7d]),
+  }),'market_invalid_json');
+  await denied(()=>new Request(path+'&action=buy',{
+    method:'POST',headers:{authorization:'Bearer valid','content-length':'2049'},body:'{}',
   }),'market_request_too_large');
   assert(authenticationCalls>=10);
   console.log('PASS: hidden market auth boundary never mounts or calls RPC; strict request binding rejects actor spoofing');

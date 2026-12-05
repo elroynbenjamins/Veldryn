@@ -26,14 +26,16 @@ export function createMarketSqlReadServicesV26(
 ):MarketReadServices{
   const token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1]??'';
   const fetchImpl=configuration.fetchImpl??fetch;
-  const root=configuration.supabaseUrl.replace(/\/+$/,'');
-  if(!/^https:\/\//.test(root)||!configuration.anonKey)
+  const parsed=new URL(configuration.supabaseUrl);
+  if(parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.search||parsed.hash||parsed.pathname!=='/'||!configuration.anonKey)
     throw new Error('market_config_missing');
-
+  const root=parsed.origin;
+  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  let verifiedActor:string|null=null;
   const rpc=async(args:RpcPayload):Promise<unknown>=>{
-    if(!token)throw new MarketRequestError('auth_required',401);
+    if(!token||!verifiedActor)throw new MarketRequestError('auth_required',401);
     const result=await fetchImpl(root+'/rest/v1/rpc/'+SUPPORTED_MARKET_RPC,{
-      method:'POST',
+      method:'POST',redirect:'error',cache:'no-store',
       headers:{...jsonHeaders,apikey:configuration.anonKey,
         Authorization:'Bearer '+token},
       body:JSON.stringify(args),
@@ -59,21 +61,23 @@ export function createMarketSqlReadServicesV26(
 
   return {
     authenticate:async(candidate:string)=>{
+      verifiedActor=null;
       if(!token||candidate!==token)return null;
       try{
         const result=await fetchImpl(root+'/auth/v1/user',{
-          method:'GET',headers:{apikey:configuration.anonKey,
+          method:'GET',redirect:'error',cache:'no-store',headers:{apikey:configuration.anonKey,
             Authorization:'Bearer '+candidate},
         });
         if(!result.ok)return null;
         const user=await result.json();
-        return typeof user?.id==='string'?user.id:null;
+        verifiedActor=typeof user?.id==='string'&&uuid.test(user.id)?user.id:null;
+        return verifiedActor;
       }catch{return null;}
     },
     // The durable per-account per-minute bucket is checked atomically by
     // the private V26 SQL routine, within the same RPC transaction as data
     // retrieval. Never mistake this local advisory for a real limiter.
-    allowRead:async()=>true,
+    allowRead:async actorAccountId=>verifiedActor!==null&&actorAccountId===verifiedActor,
     readBrowse:(filters:MarketBrowseOperation)=>rpc({
       p_action:'browse',
       p_kind:filters.assetKind,
@@ -85,8 +89,9 @@ export function createMarketSqlReadServicesV26(
       p_limit:filters.limit,
       p_offset:filters.offset,
     }),
-    readInbox:(_actorAccountId:string,history:boolean,offset:number)=>rpc({
-      p_action:'inbox',p_history:history,p_offset:offset,
-    }),
+    readInbox:async(actorAccountId:string,history:boolean,offset:number)=>{
+      if(!verifiedActor||actorAccountId!==verifiedActor)throw new MarketRequestError('invalid_session',401);
+      return rpc({p_action:'inbox',p_history:history,p_offset:offset});
+    },
   };
 }

@@ -13,7 +13,7 @@ import {eventCandyWindow} from './live-events';
 import {candyXpAtCompletion,seasonalActionXpFactor,seasonalActionXpAverage} from './seasonal-action-xp';
 import {WINTER_HEARTH_GUILD_RELEASED} from './release-flags';
 import {winterHearthLightRecipeAvailable,isWinterHearthLightRecipe,winterHearthCraftSettlementWindow,WINTER_HEARTH_2026_ID,winterHearthCraftWeekEndMs,winterHearthCompletedBatchAllowance,recordWinterHearthCompletedBatches} from './winter-hearth-2026';
-import {winterHearthGatheringTimeline} from './winter-hearth-bonus-windows';
+import {winterHearthGatheringTimeline,winterHearthXpFactorForActionTimes} from './winter-hearth-bonus-windows';
 import {professionActionPace} from './profession-action-pace';
 import {captureSkillAffinity,activeSkillAffinity,affinityXpRemainderKey,settleAffinitySkillXp} from './class-skill-affinities';
 import {CLASSES} from '../content/classes';
@@ -1146,7 +1146,7 @@ function processingTimedPreview(state:GameState,nowMs:number){
  const window=processingSettlementWindow(state,nowMs),elapsed=window.elapsedSeconds;
  const raw=dailySupplyAdjustTimedCraftReward(state,previewProcessingReward(state,dailySupplyCraftWorkSeconds(state,elapsed),timedCraftXpFactor(state)),elapsed);
  const capReached=isWinterHearthLightRecipe(state.activity!.processing!.recipeId)&&!!raw.nextProcessingRemaining&&(raw.craftingActions??0)>=winterHearthCompletedBatchAllowance(state,state.activity!.startedAtMs);
- return {window:capReached?{...window,expired:true,weeklyExpired:true}:window,raw:{...raw,...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])}};
+ return {window:capReached?{...window,expired:true,weeklyExpired:true}:window,raw:{...raw,...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])}}
 }
 export function previewActivityReward(state:GameState,nowMs:number,rateReview?:GatheringRateReview):RewardBundle{
   if(state.character?.classTraining)return settleClassDrills(state,nowMs,offlineCapSeconds(state)).reward;

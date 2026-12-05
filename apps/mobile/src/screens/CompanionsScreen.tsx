@@ -13,6 +13,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {companionArtSource} from '../theme/companion-art';
 import type {Language} from '../i18n';
 import {earlyFeatureUnlockProgress} from '../core/feature-unlocks';
+import {CompanionPickerPortrait,companionRoleTone} from '../components/CompanionPresentation';
 
 export function CompanionsScreen({state,language: _language,now,onCommand,onOpenScouting,onNavigateSource,initialNavigation,onNavigationChange}:{state:GameState;language:Language;now:number;onCommand:(command:GameCommand)=>Promise<void>;onCreate:()=>void;onOpenScouting?:()=>boolean;onNavigateSource?:(source:CompanionMaterialSourceTarget)=>void;initialNavigation?:CompanionNavigationState;onNavigationChange?:(navigation:CompanionNavigationState)=>void}){
  const language=useGameLanguage(),t=companionTranslator(language);

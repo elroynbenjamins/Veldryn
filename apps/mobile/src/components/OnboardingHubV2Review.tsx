@@ -21,7 +21,7 @@ export function OnboardingHubV2Review({state,dismissed,onDismiss,onClose,onOpenT
  const step=firstSessionTutorialStep(state),visible=step&&(step.id==='food_setup'||dismissed!==step.id);
  const needle=query.trim().toLowerCase(),rows=GAME_GUIDE.filter(g=>(needle?[g.title,g.summary,g.unlockHint].join(' ').toLowerCase().includes(needle):GAME_GUIDE_CATEGORIES[g.id]===category)&&(!availableOnly||g.unlock(state)));
  const note=(v:string)=><Text style={[typography.caption,{color:C.muted}]}>{v}</Text>;
- return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
+ return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <ScreenHeadingV2 title="Game guide" domain="quests" onBack={onClose} backLabel="Back to Account"/>
   {note('Private review · current local character and unlock state. No quest progress is changed.')}
   <SectionV2 title="Your next step" domain="quests">

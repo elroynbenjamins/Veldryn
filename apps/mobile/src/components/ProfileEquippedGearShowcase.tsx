@@ -24,15 +24,15 @@ const slotLabels:Record<GearSlot,string>={
  weapon:'Weapon',offhand:'Offhand',cape:'Cape',amulet:'Amulet',ring:'Ring',
 };
 
-function GearIcon({item,rarity,unknown=false}:{item?:ItemDef;rarity?:ProfileEquippedGear['rarity'];unknown?:boolean}){
+function GearIcon({item,rarity,unknown=false,size=38}:{item?:ItemDef;rarity?:ProfileEquippedGear['rarity'];unknown?:boolean;size?:number}){
  const C=useGameTheme();
- return item?<EquipmentArtwork item={item} rarity={rarity??itemRarity(item)} size={38} framed={false}/>:
- <View style={[icon.empty,{borderColor:C.line,backgroundColor:unknown?C.warningSurface:'transparent'}]}>
+ return item?<EquipmentArtwork item={item} rarity={rarity??itemRarity(item)} size={size} framed={false}/>:
+ <View style={[icon.empty,{width:size,height:size,borderColor:C.line,backgroundColor:unknown?C.warningSurface:'transparent'}]}>
   <Text style={[icon.emptyMark,{color:unknown?C.warning:C.disabled}]}>{unknown?'?':'◇'}</Text>
  </View>;
 }
 const icon=StyleSheet.create({
- empty:{width:38,height:38,alignItems:'center',justifyContent:'center',borderWidth:1,borderStyle:'dashed',borderRadius:5},
+ empty:{alignItems:'center',justifyContent:'center',borderWidth:1,borderStyle:'dashed',borderRadius:5},
  emptyMark:{fontSize:20,lineHeight:25,fontWeight:'700'},
 });
 
@@ -52,7 +52,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
  // Use the measured panel rather than device width: this also works in narrow chat sheets.
  const availableWidth=panelWidth||width-54;
  const columns=profileGearColumnCount(availableWidth,fontScale);
- const tileWidth=columns===5?'18.5%':columns===4?'23.8%':'31.5%';
+ const tileWidth=Math.max(1,Math.floor((availableWidth-(columns-1)*4)/columns));
  const equipped=useMemo(()=>new Map(gear.map(row=>[row.slot,row])),[gear]);
  // Close stale inspection if the viewed player's gear or equipped copy changes.
  const signature=JSON.stringify(gear);
@@ -80,15 +80,16 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
     const description=entry?(def?localizedItemName(language,def.id):entry.itemId):profileT(language,'Empty');
     return <Pressable key={slot} accessibilityRole={entry?'button':'text'} accessibilityLabel={name+': '+description}
      disabled={!entry} onPress={()=>setSelectedSlot(slot)}
-     style={({pressed})=>[s.slot,{width:tileWidth},meta&&{borderColor:meta.color,backgroundColor:meta.surface},pressed&&s.pressed]}>
-     <Text style={s.slotName}>{name}</Text>
-     <GearIcon item={def} rarity={entry?.rarity} unknown={!!entry&&!def}/>
-     <View style={s.slotFoot}>
+     style={({pressed})=>[s.slot,{width:tileWidth},pressed&&s.pressed]}>
+     <View style={[s.slotFrame,{width:tileWidth,height:tileWidth},meta&&{borderColor:meta.color,backgroundColor:meta.surface}]}>
+     <GearIcon item={def} rarity={entry?.rarity} unknown={!!entry&&!def} size={Math.max(1,Math.min(38,tileWidth-8))}/>
+     <View pointerEvents="none" style={s.slotFoot}>
       {entry?.rank?<Text style={s.rankText}>+{entry.rank}</Text>:null}
       {entry?.statGemId?<Text style={s.statGemMark}>S</Text>:null}
       {entry?.effectGemId?<Text style={s.effectGemMark}>E</Text>:null}
       {entry?.gemIds?.some(id=>id!==entry.statGemId&&id!==entry.effectGemId)?<Text style={s.legacyGemMark}>G</Text>:null}
-     </View>
+     </View></View>
+     <Text style={s.slotName}>{name}</Text>
     </Pressable>;
    })}
   </View>
@@ -140,9 +141,10 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  pill:{paddingHorizontal:7,paddingVertical:4,borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.panel},
  count:{fontSize:9,color:C.text,fontWeight:'800'},
  grid:{flexDirection:'row',flexWrap:'wrap',columnGap:4,rowGap:5,alignItems:'stretch'},
- slot:{minHeight:79,alignItems:'center',justifyContent:'space-between',gap:3,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel,paddingHorizontal:2,paddingVertical:5},
+ slot:{alignItems:'center',gap:3},
+ slotFrame:{position:'relative',aspectRatio:1,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel,overflow:'hidden'},
  slotName:{fontSize:8,lineHeight:11,fontWeight:'800',color:C.muted,textAlign:'center'},
- slotFoot:{minHeight:12,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},
+ slotFoot:{position:'absolute',bottom:2,left:2,right:2,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},
  rankText:{fontSize:8,fontWeight:'900',color:C.accent},
  statGemMark:{fontSize:8,fontWeight:'900',color:C.info},
  effectGemMark:{fontSize:8,fontWeight:'900',color:C.special},

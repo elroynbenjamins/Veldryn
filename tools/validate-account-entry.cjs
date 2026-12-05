@@ -44,7 +44,7 @@ function makeHarness({user = null, recovering = false, apple = false} = {}) {
     Keyboard: {metrics: () => undefined, dismiss: () => {calls.keyboard++;}, addListener: (event, listener) => {assert.ok(['keyboardDidShow','keyboardDidHide','keyboardWillShow','keyboardWillHide'].includes(event)); assert.equal(typeof listener,'function'); return {remove: () => {}};}},
     Alert: {alert: () => {throw new Error('Account-entry confirmation must use the visible in-game dialog.');}},
     Linking: {openURL: async () => {calls.external++;}, canOpenURL: async () => true},
-    AccessibilityInfo: {announceForAccessibility: () => {}, setAccessibilityFocus: () => {}},
+    AccessibilityInfo: {announceForAccessibility: () => {}, setAccessibilityFocus: () => {}, isReduceMotionEnabled: async () => false, addEventListener: () => ({remove: () => {}})},
     Dimensions: {get: () => ({width: 390, height: 844, scale: 1, fontScale: 1})},
     useWindowDimensions: () => ({width: 390, height: 844, fontScale: 1}),
   };

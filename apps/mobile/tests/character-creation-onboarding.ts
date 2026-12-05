@@ -42,8 +42,8 @@ assert.ok(creation.includes('backgroundColor:C.badSurface'),'save errors use the
 assert.ok(welcome.includes('WELCOME TO ASTERFALL'));
 assert.ok(welcome.includes("row.id==='QST_001'"),'first objective follows the quest catalog');
 assert.ok(welcome.includes('creationText(language,firstObjective.description)'));
-assert.ok(shell.includes('ScrollView')&&shell.includes('useSafeAreaInsets'));
-assert.ok(shell.includes('accessibilityViewIsModal'));
+assert.ok(shell.includes('ScrollView')&&shell.includes('<GameModalSurface visible onClose={onClose} presentation="dialog"'));
+assert.ok(shell.includes('reduceMotion={reduceMotion}'));
 assert.ok(shell.includes('reduceMotion=true'),'explanations default to no animation');
 assert.ok(!shell.includes('setTimeout'),'explanations are never auto-dismissed');
 assert.ok(app.includes('setCreationWelcome({name,classId:id})'));

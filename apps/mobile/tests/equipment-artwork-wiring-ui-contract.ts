@@ -51,16 +51,32 @@ for(const sheetPath of sheetPaths){
   ok(size!.width/5===size!.height/2,'Equipment sheet '+sheetPath+' must use square cells, got '+(size!.width/5)+'x'+(size!.height/2));
 }
 
-const starterWeapon=fs.readFileSync('src/components/StarterWeaponArtwork.tsx','utf8');
 const classCreation=fs.readFileSync('src/screens/ClassSelectScreen.tsx','utf8');
 const equipment=fs.readFileSync('src/components/EquipmentArtwork.tsx','utf8');
+const weaponRegistry=fs.readFileSync('src/theme/equipment-v2-weapon-art.generated.ts','utf8');
 const inventoryArtwork=fs.readFileSync('src/components/ItemArtwork.tsx','utf8');
 const equipmentPreview=fs.readFileSync('src/components/EquipmentPreview.tsx','utf8');
-ok(starterWeapon.includes('starterWeaponArtworkLayout(itemId,size)'),'Starter sprite must use the safe shared crop geometry');
-ok(starterWeapon.includes("frame:{overflow:'hidden'}"),'Atlas crops must stay clipped to their preview frame');
 ok(classCreation.includes('classEmblemArtwork[selected.id]')&&!classCreation.includes('StarterWeaponArtwork'),'Creation uses class emblems without displaying starting equipment');
-ok(equipment.includes('<StarterWeaponArtwork itemId={item.id} size={size}/>'),'Equipped items use the same fitted starter weapon rendering');
+for(const starterId of ['basic_sword','basic_tower_shield','basic_chained_weapon','basic_bow','basic_two_handed_weapon','basic_wand','basic_main_hand_blade','basic_mace','basic_staff']){
+  ok(weaponRegistry.includes(starterId+': "STARTER_'),'Every starter item resolves through the individual 2.0 weapon registry: '+starterId);
+}
+ok(equipment.includes('if(weaponArt)return')&&equipment.includes('source={weaponArt} resizeMode="contain"'),'Equipped starter items use contained individual 2.0 weapon artwork');
 ok(inventoryArtwork.includes('<EquipmentArtwork item={item} size={size} compact framed={false}/>'),'Inventory thumbnails reuse the shared starter weapon artwork');
 ok(equipmentPreview.includes('<EquipmentArtwork item={item} rarity={rarity.id} size={gearSize} framed={false}/>')&&equipmentPreview.includes('const gearSize='),'Responsive equipment previews reuse the same safe crop while sizing artwork for smaller phones');
 
 console.log('PASS: authored equipment sheets resolve every current catalogue piece, including Thornmaw Assault');
+
+// Square icon frames must remain independent of text and overlay badges.
+const characterScreen=fs.readFileSync('src/screens/CharacterScreen.tsx','utf8');
+const equipmentSlot=fs.readFileSync('src/components/EquipmentSlot.tsx','utf8');
+const profileGear=fs.readFileSync('src/components/ProfileEquippedGearShowcase.tsx','utf8');
+const noviceWorkshop=fs.readFileSync('src/components/NoviceWorkshop.tsx','utf8');
+const quickInspect=fs.readFileSync('src/components/ItemQuickInspect.tsx','utf8');
+const gatheringTool=fs.readFileSync('src/components/GatheringToolArtwork.tsx','utf8');
+ok(characterScreen.includes('{width:slotSize}')&&characterScreen.includes('{height:slotSize}')&&characterScreen.includes('width:Math.max(32,slotSize-12),height:Math.max(32,slotSize-12)'),'Character equipment tiles and icon interiors remain square');
+ok(equipment.includes('width:size,height:size')&&gatheringTool.includes('width:size,height:size'),'Equipment and gathering tool artwork frames have equal dimensions');
+ok(equipmentSlot.includes('width:frameSize,height:frameSize')&&equipmentSlot.includes('artSize=frameSize-8'),'Shared slots keep a square icon frame with symmetric artwork inset');
+ok(equipmentSlot.includes('}</View>\n    <Text style={s.slotLabel}')&&equipmentSlot.includes('rankBadge:{position:\'absolute\'')&&equipmentSlot.includes('socketBadge:{position:\'absolute\''),'Shared slot labels are outside the frame and badges are overlays');
+ok(profileGear.includes('Math.floor((availableWidth-(columns-1)*4)/columns)')&&profileGear.includes('width:tileWidth,height:tileWidth')&&profileGear.includes('slotFoot:{position:\'absolute\''),'Profile gear uses measured equal sides and overlay indicators');
+ok(noviceWorkshop.includes('<EquipmentArtwork item={item} size={62}/><Text style={s.slotLabel}')&&!noviceWorkshop.includes('slotIcon:{width:62,height:70'),'Crafting slot label stays outside square artwork frame');
+ok(quickInspect.includes('artBox:{width:60,height:60')&&quickInspect.includes('<EquipmentArtwork item={item} size={56} framed={false}/>'),'Quick inspect artwork fits its square frame without clipping');

@@ -22,6 +22,7 @@ import {invalidatePlayerIdentity} from '../online/player-identity-cache';
 import {useProfileExtensionDraft} from '../online/useProfileExtensionDraft';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {useProfileStagePreference} from '../storage/profile-stage-preference';
 
 /** Legacy callers still ask for 'Appearance'; it resolves to the Look tab. */
 export type Section='Look'|'Identity'|'Showcase'|'Appearance';
@@ -44,7 +45,7 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
  const [appearanceDirty,setAppearanceDirty]=useState(false),[nameInputDirty,setNameInputDirty]=useState(false);
  const [appearancePreview,setAppearancePreview]=useState<GameState|null>(null);
  const [previewOpen,setPreviewOpen]=useState(false);
- const [expanded,setExpanded]=useState(false);
+ const [expanded,toggleExpanded]=useProfileStagePreference();
  const [chip,setChip]=useState<ChipKind>('icon');
  const [choice,setChoice]=useState<ProfilePreviewChoice|null>(null);
  const [notice,setNotice]=useState<ProfileEquipNotice|null>(null),[headerHeight,setHeaderHeight]=useState(0);
@@ -59,7 +60,7 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
   });
  };
  useEffect(()=>()=>{if(restoreFrame.current!==null)cancelAnimationFrame(restoreFrame.current)},[]);
- const openTab=(next:Tab)=>{if(next===tab)return;setTab(next);setExpanded(false);restorePosition(next==='Look'?next+':'+chip:next)};
+ const openTab=(next:Tab)=>{if(next===tab)return;setTab(next);restorePosition(next==='Look'?next+':'+chip:next)};
  const openCategory=(next:ChipKind)=>{if(next===chip)return;setChip(next);setChoice(null);restorePosition('Look:'+next)};
 
  const draft=useProfileExtensionDraft(state.character?.id);
@@ -101,7 +102,7 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
     <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Preview as others see me")} onPress={()=>setPreviewOpen(true)} style={s.previewAction}><Text style={s.previewText}>{profileT(language,"PREVIEW")}</Text></Pressable>
     {dirty?<Text style={s.pillTextDirty}>{profileT(language,"UNSAVED CHANGES")}</Text>:null}
    </View>
-   <ProfileStage managedPrivateName={onEquipUltraLuxe?{style:verifiedNames.style}:undefined} state={previewState} collapsed={collapsed} active={!previewOpen} onToggle={()=>setExpanded(value=>!value)} onAudiencePreview={()=>setPreviewOpen(true)}/>
+   <ProfileStage managedPrivateName={onEquipUltraLuxe?{style:verifiedNames.style}:undefined} state={previewState} collapsed={collapsed} active={!previewOpen} onToggle={toggleExpanded} onAudiencePreview={()=>setPreviewOpen(true)}/>
    <View accessibilityRole="tablist" style={s.tabs}>
     {TABS.map(value=><Pressable key={value} accessibilityRole="tab" accessibilityState={{selected:tab===value}} onPress={()=>openTab(value)}
       style={({pressed})=>[s.tab,tab===value&&s.tabOn,pressed&&s.pressed]}>

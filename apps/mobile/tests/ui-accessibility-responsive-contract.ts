@@ -93,15 +93,15 @@ ok(companionTrainingTouch.includes('tab:{flex:1,minHeight:44')&&companionTrainin
 
 const account=read('src/screens/MoreScreen.tsx');
 ok(account.includes('useWindowDimensions')&&account.includes('singleColumn=width<350||fontScale>=1.25'),'Account hub must stack on narrow phones or large text');
-ok(account.includes("tileWide:{flexBasis:'100%',minWidth:0}"),'Account tiles must support a full-width responsive mode');
-ok(account.includes('accessibilityHint={locked?reason:meta.description}'),'Account tiles must expose their description or lock reason without depending on truncated visual copy');
+ok(account.includes('moduleRowTitle:{flex:1,minWidth:0')&&account.includes('numberOfLines={singleColumn?undefined:2}'),'Module rows wrap at narrow widths and large text sizes');
+ok(account.includes('accessibilityHint={meta.description}')&&account.includes('<Text style={s.unlockReason}>{reason}</Text>'),'Account rows expose descriptions and locked destinations expose full reasons');
 ok(account.includes('attentionLabel=(id:MoreDestination)'),'Account attention must be announced on the parent navigation tile');
 
 const world=read('src/screens/WorldScreen.tsx');
 ok(!world.includes('WORLD BOSSES')&&!world.includes('WORLD_BOSS_PREVIEWS'),'World must not show inactive World Boss preview cards');
 
-ok(account.includes("inDevelopment=id==='Arena'")&&account.includes('disabled={inDevelopment||locked}'),'Arena entry must remain visibly disabled while the mode is in development');
-ok(account.includes('IN DEVELOPMENT'),'Account hub must label disabled future destinations');
+ok(account.includes("items:['Party','Recruitment','Friends','Guild','Rankings']")&&account.includes("id!=='Rankings'||RANKINGS_RELEASED"),'Unreleased Arena is omitted and Rankings remains release-gated');
+ok(account.includes('lockedItems.map(id=>')&&account.includes('accessibilityState={{expanded:unlocksOpen}}'),'Locked destinations have a separate expandable, non-actionable list');
 
 const guildFuture=read('src/screens/GuildScreen.tsx');
 const guildNavigation=read('src/components/GuildNavigation.tsx');
@@ -176,7 +176,7 @@ const previewPath=eventResponsive.slice(eventResponsive.indexOf('if(previewDefin
 ok(previewPath.includes('previewOnly onBuy={async()=>{}}')&&!previewPath.includes('onCommand(')&&!previewPath.includes('onChange(')&&!previewPath.includes('setLocalEventEnabled'),'Private event previews must remain separate from the gameplay command and save paths');
 ok(eventShop.includes("{previewOnly?<GameButton title={gl('Preview only')} disabled onPress={()=>{}}/>:")&&eventShop.includes('canBuy:!previewOnly'),'Preview offers must be inspectable without any purchase action or affordability eligibility');
 const playerProfileModal=read('src/components/PlayerProfileCard.tsx');
-ok(playerProfileModal.includes('ScrollView')&&playerProfileModal.includes("card:{width:'100%',maxWidth:460,maxHeight:'92%'")&&playerProfileModal.includes('scroll:{flexShrink:1}'),'Profile cards must scroll inside a bounded dialog on short screens');
+ok(playerProfileModal.includes('ScrollView')&&playerProfileModal.includes('<GameModalSurface')&&playerProfileModal.includes("card:{maxWidth:460")&&playerProfileModal.includes('scroll:{flexShrink:1}'),'Profile cards must scroll inside a bounded dialog on short screens');
 
 const top=read('src/components/GameTopBar.tsx');
 ok(top.includes('accessibilityRole="button"')&&top.includes('style={({pressed})=>[styles.hpBlock'),'Top-bar health must be exposed as one readable recovery action');

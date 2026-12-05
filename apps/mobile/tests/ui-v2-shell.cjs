@@ -20,6 +20,6 @@ assert.match(app,/GameShellV2/);
 assert.match(app,/GameThemeScope/);
 assert.match(app,/!immersiveDungeonFlow&&<GameTopBar/);
 assert.match(app,/GameShellV2 hideHeader/);
-assert.match(app,/{!uiV2Enabled&&<View/);
+assert.match(app,/{!uiV2Shell&&<View/);
 assert.match(read('index.js'),/__DEV__&&process.env.EXPO_PUBLIC_VISUAL_QA==='1'[\s\S]*?ui-v2-shell/);
 console.log('PASS: proposed system directory, context visibility, private shell wiring');

@@ -11,6 +11,7 @@ export interface CompanionAttentionSummary{
  sanctuaryClaims:number;
  codexClaims:number;
  monthlyTrialClaims:number;
+ weeklyCompanionClaims?:number;
  recentUnlocks:number;
 }
 
@@ -39,13 +40,12 @@ export function companionAttentionSummary(state:GameState,now:number):CompanionA
  const sanctuaryClaims=(sanctuary?.trainingGroundLevel&&sanctuary.lastTrainingClaimAtMs!==undefined&&now-sanctuary.lastTrainingClaimAtMs>=86_400_000?1:0)
   +(sanctuary?.essenceBasinLevel&&sanctuary.lastEssenceClaimAtMs!==undefined&&now-sanctuary.lastEssenceClaimAtMs>=7*86_400_000?1:0);
  const codexClaims=view.codex.milestones.filter(row=>row.complete&&!row.claimed).length;
- const monthlyCompletion=view.trial.progress.season.monthlyChallengeCompletion??{};
- const monthlyClaims=new Set(view.trial.progress.season.monthlyChallengeClaims??[]);
- const monthlyTrialClaims=Object.entries(monthlyCompletion).filter(([id,complete])=>complete&&!monthlyClaims.has(id)).length;
+ const monthlyTrialClaims=0; // compatibility field; retired claims are settled by migration
+ const weeklyCompanionClaims=view.weekly.definitions.filter(def=>view.proving.state.completedIds.includes(def.id)&&!view.proving.state.claimedIds.includes(def.id)).length;
  // Ascension is optional progression, not a claimable reward. Never keep the
  // Account / Companion urgent badge lit simply because a tier is available.
- const total=expeditionClaims+bondRewards+sanctuaryClaims+codexClaims+monthlyTrialClaims+recentUnlocks;
- return {total,hasAttention:total>0,expeditionClaims,bondRewards,ascensions,sanctuaryClaims,codexClaims,monthlyTrialClaims,recentUnlocks};
+ const total=expeditionClaims+bondRewards+sanctuaryClaims+codexClaims+weeklyCompanionClaims+recentUnlocks;
+ return {total,hasAttention:total>0,expeditionClaims,bondRewards,ascensions,sanctuaryClaims,codexClaims,monthlyTrialClaims,weeklyCompanionClaims,recentUnlocks};
 }
 
 export function companionAttentionLabels(summary:CompanionAttentionSummary){
@@ -54,7 +54,7 @@ export function companionAttentionLabels(summary:CompanionAttentionSummary){
   summary.bondRewards?summary.bondRewards+' Bond reward'+(summary.bondRewards===1?'':'s'):undefined,
   summary.sanctuaryClaims?summary.sanctuaryClaims+' Sanctuary claim'+(summary.sanctuaryClaims===1?'':'s'):undefined,
   summary.codexClaims?summary.codexClaims+' Codex reward'+(summary.codexClaims===1?'':'s'):undefined,
-  summary.monthlyTrialClaims?summary.monthlyTrialClaims+' Trial reward'+(summary.monthlyTrialClaims===1?'':'s'):undefined,
+  summary.weeklyCompanionClaims?summary.weeklyCompanionClaims+' weekly companion reward'+(summary.weeklyCompanionClaims===1?'':'s'):undefined,
   summary.recentUnlocks?summary.recentUnlocks+' new companion'+(summary.recentUnlocks===1?'':'s'):undefined,
  ].filter((value):value is string=>!!value);
 }

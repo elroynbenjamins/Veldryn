@@ -16,7 +16,7 @@ REGISTRY = ROOT / "apps/mobile/src/theme/equipment-v2-weapon-art.generated.ts"
 class ChatWeaponArtContract(unittest.TestCase):
     def test_unique_assets_use_canonical_canvas_and_safe_inset(self):
         files = sorted(ASSETS.glob("*.webp"))
-        self.assertEqual(len(files), 99)
+        self.assertEqual(len(files), 108)
         hashes: set[str] = set()
         for path in files:
             data = path.read_bytes()
@@ -38,10 +38,11 @@ class ChatWeaponArtContract(unittest.TestCase):
         source = REGISTRY.read_text(encoding="utf-8")
         identities = re.findall(r'^  "([A-Z0-9_]+)": require', source, re.MULTILINE)
         referenced = re.findall(r"weapons-chat/([A-Z0-9_]+\.webp)'\)", source)
-        self.assertEqual(len(identities), 100)
+        self.assertEqual(len(identities), 109)
         self.assertEqual(set(referenced), {path.name for path in ASSETS.glob("*.webp")})
         self.assertIn("T4_IRONWARDEN_GLASSBOUND_WARDBLADE", identities)
         self.assertIn("T4_IRONWARDEN_GLASSBOUND_WARDBLADE_DIAGONAL", identities)
+        self.assertEqual(len([identity for identity in identities if identity.startswith("STARTER_")]), 9)
 
 
 if __name__ == "__main__":

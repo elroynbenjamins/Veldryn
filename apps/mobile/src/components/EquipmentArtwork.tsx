@@ -8,7 +8,6 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {itemRarity,rarityMeta,type ItemRarity} from '../core/item-rarity';
 import {equipmentArtworkScaleBySet,equipmentArtworkSetByItemId,equipmentSheetBySet} from '../theme/equipment-assets';
 import {equipmentV2RuntimeArtworkSource,hasEquipmentV2RuntimeArtwork} from '../theme/equipment-v2-runtime-art.generated';
-import {hasStarterWeaponArtwork,StarterWeaponArtwork} from './StarterWeaponArtwork';
 import {EQUIPMENT_ATLAS_COLUMNS,EQUIPMENT_ATLAS_ROWS,equipmentArtworkLayout} from '../core/equipment-artwork-layout';
 import {equipmentV2WeaponArtworkSource} from '../theme/equipment-v2-weapon-art.generated';
 
@@ -27,7 +26,7 @@ export function equipmentSheetCellAspect(sheet:ImageSourcePropType){
 
 export function hasEquipmentArtwork(item:ItemDef){
   const setId=equipmentArtworkSetByItemId[item.id];
-  return hasEquipmentV2RuntimeArtwork(item.id)||hasStarterWeaponArtwork(item.id)||Boolean(setId&&equipmentSheetBySet[setId]&&item.slot&&slots.includes(item.slot as typeof slots[number]));
+  return Boolean(equipmentV2WeaponArtworkSource(item.id))||hasEquipmentV2RuntimeArtwork(item.id)||Boolean(setId&&equipmentSheetBySet[setId]&&item.slot&&slots.includes(item.slot as typeof slots[number]));
 }
 
 export function EquipmentArtwork({item,rarity,compact=false,framed=true,size:requestedSize}:{item:ItemDef;rarity?:ItemRarity;compact?:boolean;framed?:boolean;size?:number}){
@@ -39,8 +38,8 @@ export function EquipmentArtwork({item,rarity,compact=false,framed=true,size:req
   const slotIndex=item.slot?slots.indexOf(item.slot as typeof slots[number]):-1;
   const frameStyle={width:size,height:size,borderColor:meta.color,borderWidth:framed?meta.borderWidth:0,backgroundColor:framed?meta.surface:'transparent'};
   const eq2Artwork=equipmentV2RuntimeArtworkSource(item.id);
+  if(weaponArt)return <View accessibilityLabel={tr('{name} equipment artwork',{name:item.name})} style={[s.frame,frameStyle]}><Image source={weaponArt} resizeMode="contain" fadeDuration={0} style={{width:'100%',height:'100%'}}/></View>;
   if(eq2Artwork)return <View accessibilityLabel={tr('{name} equipment artwork',{name:item.name})} style={[s.frame,frameStyle]}><Image source={eq2Artwork} resizeMode="contain" fadeDuration={0} style={{width:'100%',height:'100%'}}/></View>;
-  if(hasStarterWeaponArtwork(item.id))return <View accessibilityLabel={tr('{name} equipment artwork',{name:item.name})} style={[s.frame,frameStyle]}><StarterWeaponArtwork itemId={item.id} size={size}/></View>;
   const crop=sheet?equipmentArtworkLayout(slotIndex,size,equipmentSheetCellAspect(sheet),setId?equipmentArtworkScaleBySet[setId]:undefined):null;
   if(sheet&&crop){
     // Crop within each source cell rather than simply nudging the atlas. The

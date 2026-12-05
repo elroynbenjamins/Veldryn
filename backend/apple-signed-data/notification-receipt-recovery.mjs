@@ -6,18 +6,17 @@ const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validUuid=x=>typeof x==='string'&&UUID.test(x);
 const fail=()=>{throw Error('APPLE_NOTIFICATION_RECOVERY_UNAVAILABLE')};
-const SCAN_SQL=`select t.notification_id::text as notification_id
- from private.apple_notification_tasks_candidate t
- join private.apple_notification_receipts_candidate r
-  on r.notification_id=t.notification_id
- where t.state in ('review','reconcile')
- order by t.notification_id limit 1`;
+const SCAN_SQL='select notification_id from private.apple_notification_recovery_scan_candidate($1::uuid)';
 const RECOVER_SQL='select private.apple_notification_recover_receipt_candidate($1::uuid) as outcome';
 async function committed(pool,sql,args,extract){
  let client,began=false,committing=false,discard=false;
  try{
   client=await pool.connect();
   await client.query('BEGIN');began=true;
+  const identity=await client.query('select current_user::text as role_name, session_user::text as login_name');
+  if(identity?.rows?.length!==1||
+   identity.rows[0]?.role_name!=='veldryn_apple_notification_recovery_candidate'||
+   identity.rows[0]?.login_name!=='veldryn_apple_notification_recovery_login')fail();
   await client.query("SET LOCAL statement_timeout = '10s'");
   await client.query("SET LOCAL lock_timeout = '3s'");
   const result=await client.query(sql,args);
@@ -36,7 +35,7 @@ async function committed(pool,sql,args,extract){
 }
 export function createAppleNotificationReceiptRecovery({config,pool}){
  if(config?.enabled!==true||config.supabaseUrl!==STAGE||
-  config.workerReleased!==true||config.receiptRecoveryVerified!==true||
+  config.workerReleased!==true||config.receiptRecoveryVerified!==true||config.recoveryIdentityVerified!==true||
   typeof pool?.connect!=='function')
   throw Error('APPLE_NOTIFICATION_RECOVERY_DISABLED');
 
@@ -57,13 +56,15 @@ export function createAppleNotificationReceiptRecovery({config,pool}){
  }
  return Object.freeze({
   recover,
-  async runOnce(){
+  async runOnce(after=null){
+   if(after!==null&&!validUuid(after))fail();
    // The scan is not an entitlement source or a reservation. The recovery
    // SQL independently rechecks ALL account, task and receipt guards under
-   // its canonical account-fence -> task -> receipt locks.
-   const candidate=await committed(pool,SCAN_SQL,[],rows=>{
+   // its canonical account gate -> task -> binding locks. Receipts are read-only.
+   const candidate=await committed(pool,SCAN_SQL,[after],rows=>{
     if(rows.length===0)return null;
-    if(rows.length!==1||!validUuid(rows[0]?.notification_id))fail();
+    if(rows.length!==1||!validUuid(rows[0]?.notification_id)||
+     (after!==null&&rows[0].notification_id.toLowerCase()<=after.toLowerCase()))fail();
     return rows[0].notification_id;
    });
    if(candidate===null)return {status:'idle'};

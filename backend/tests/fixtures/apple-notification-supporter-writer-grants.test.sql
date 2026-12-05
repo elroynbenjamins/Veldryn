@@ -44,6 +44,8 @@ create table private.supporter_badge_progress_v2(
 \i docs/operations/apple-notification-permanent-writer-grants-candidate.sql
 \i docs/operations/apple-notification-supporter-writer-grants-candidate.sql
 \i docs/operations/apple-notification-queue-grants-candidate.sql
+\i docs/operations/apple-notification-receipt-recovery-candidate.sql
+\i docs/operations/apple-notification-recovery-grants-candidate.sql
 
 insert into auth.users values ('00000000-0000-4000-8000-000000000001',false),
  ('00000000-0000-4000-8000-000000000002',true);
@@ -82,6 +84,16 @@ begin
   or has_function_privilege(g,'private.apple_notification_queue_claim_candidate(text)','EXECUTE')
   or has_function_privilege(p,'private.apple_notification_queue_finish_candidate(uuid,bigint,uuid,text,uuid,boolean,text)','EXECUTE')
  then raise exception 'QUEUE_SETTLEMENT_PRIVILEGE_CROSSOVER';end if;
+ if has_function_privilege('veldryn_apple_notification_recovery_candidate',f,'EXECUTE')
+  or has_function_privilege('veldryn_apple_notification_recovery_candidate',pf,'EXECUTE')
+  or has_function_privilege('veldryn_apple_notification_queue_candidate','private.apple_notification_recover_receipt_candidate(uuid)','EXECUTE')
+  or has_function_privilege(g,'private.apple_notification_recover_receipt_candidate(uuid)','EXECUTE')
+  or has_function_privilege(p,'private.apple_notification_recover_receipt_candidate(uuid)','EXECUTE')
+  or has_function_privilege('veldryn_apple_notification_recovery_candidate','private.apple_notification_queue_claim_candidate(text)','EXECUTE')
+  or has_function_privilege('veldryn_apple_notification_recovery_owner_candidate','private.refresh_supporter_badge_progress_v2(uuid)','EXECUTE')
+  or has_any_column_privilege('veldryn_apple_notification_recovery_owner_candidate','private.apple_commerce_projection_candidate','UPDATE')
+  or has_any_column_privilege('veldryn_apple_notification_recovery_owner_candidate','private.supporter_badge_progress_v2','UPDATE')
+ then raise exception 'RECOVERY_SETTLEMENT_PRIVILEGE_CROSSOVER';end if;
  if not has_function_privilege(g,f,'EXECUTE')
   or has_function_privilege(l,f,'EXECUTE')
   or has_function_privilege(g,pf,'EXECUTE') or has_function_privilege(p,f,'EXECUTE')
@@ -330,6 +342,43 @@ begin
   (select sequence_id from private.apple_subscription_snapshot_candidate
     where original_transaction_id='1001')
  then raise exception 'SHARED_SEQUENCE_NOT_ADVANCED';end if;
+ -- Simulate a lost acknowledgement AFTER the real restricted writer has
+ -- created its receipt; quarantine via the real queue capability, then
+ -- close through recovery without changing any payment or badge data.
+ declare
+  saved jsonb;
+  recovered jsonb;
+  original_receipt uuid:=(proof->>'receiptId')::uuid;
+ begin
+  select jsonb_build_array(
+   (select to_jsonb(x) from private.apple_subscription_snapshot_candidate x where original_transaction_id='1001'),
+   (select to_jsonb(x) from private.apple_commerce_projection_candidate x where account_id=a),
+   (select to_jsonb(x) from private.supporter_badge_progress_v2 x where account_id=a),
+   (select count(*) from private.apple_transactions_candidate),
+   (select count(*) from private.apple_subscription_requests_candidate),
+   (select count(*) from private.apple_notification_receipts_candidate))
+  into saved;
+  execute 'set local role veldryn_apple_notification_queue_candidate';
+  if private.apple_notification_queue_finish_candidate(renewal_id,1,(claim->>'leaseToken')::uuid,'review',null,false,'database_unavailable')<>'review'
+  then raise exception 'RENEWAL_QUARANTINE_FAILED';end if;
+  execute 'reset role';
+  execute 'set local role veldryn_apple_notification_recovery_candidate';
+  recovered:=private.apple_notification_recover_receipt_candidate(renewal_id);
+  if recovered->>'status' is distinct from 'recovered' or (recovered->>'receiptId')::uuid is distinct from original_receipt
+  then raise exception 'ACTUAL_WRITER_RECEIPT_RECOVERY_FAILED';end if;
+  if (private.apple_notification_recover_receipt_candidate(renewal_id))->>'status' is distinct from 'already_done'
+  then raise exception 'ACTUAL_WRITER_RECOVERY_REPLAY_FAILED';end if;
+  execute 'reset role';
+  if (select state from private.apple_notification_tasks_candidate where notification_id=renewal_id)<>'done'
+   or saved is distinct from jsonb_build_array(
+   (select to_jsonb(x) from private.apple_subscription_snapshot_candidate x where original_transaction_id='1001'),
+   (select to_jsonb(x) from private.apple_commerce_projection_candidate x where account_id=a),
+   (select to_jsonb(x) from private.supporter_badge_progress_v2 x where account_id=a),
+   (select count(*) from private.apple_transactions_candidate),
+   (select count(*) from private.apple_subscription_requests_candidate),
+   (select count(*) from private.apple_notification_receipts_candidate))
+  then raise exception 'RECOVERY_REPLAYED_PAYMENT_OR_BADGE_EFFECT';end if;
+ end;
  -- Auto-renew OFF never cuts short already purchased time.
 
  -- Verified billing grace after paid period expired.

@@ -17,6 +17,7 @@ const deps={
  '../i18n/GameLanguageProvider':{useGameLanguage:()=>'nl'},
  '../theme/ThemeContext':{useGameTheme:()=>C},
  './ThemedNavigationIcon':{ThemedIcon:()=>React.createElement('GuildIcon')},
+ './GameModalSurface':{GameModalSurface:({visible,onClose,presentation,children})=>visible?React.createElement('Modal',{onRequestClose:onClose,presentation},children):null},
 };
 function loadComponent(name){
  const source=fs.readFileSync(path.join(__dirname,'../src/components',name+'.tsx'),'utf8');
@@ -35,7 +36,7 @@ const {GuildGuideLibrary}=loadComponent('GuildGuideLibrary');
  const button=name=>buttons().find(x=>x.props.accessibilityLabel===name);
  const text=value=>renderer.root.findAllByType('Text').some(x=>x.props.children===value);
  await act(async()=>{renderer=create(app('member'))});
- assert.ok(renderer.root.findAllByType('View').some(x=>Array.isArray(x.props.style)&&x.props.style.some(s=>s?.paddingTop===36&&s?.paddingBottom===28)),'guide honors top and bottom safe-area insets');
+ assert.equal(renderer.root.findByType('Modal').props.presentation,'dialog','guide uses the shared safe-area dialog surface');
  assert.ok(button('Guild Home'),'member sees the Guild Home guide');
  assert.ok(button('Muster & Rally'),'member can open activity help');
  assert.equal(button('Manage your Guild'),undefined,'member cannot see leadership guides');

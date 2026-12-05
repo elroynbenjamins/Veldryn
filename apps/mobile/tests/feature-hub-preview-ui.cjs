@@ -106,7 +106,7 @@ test('compact UI and market sorting are keyboard and scroll safe',()=>{
 
 test('polished preview honors reduced motion and announces important local changes',()=>{
  assert.match(app,/reduceMotion=\{state\.settings\.reduceMotion\}/);
- assert.match(screen,/animationType=\{reduceMotion\?'none':'fade'\}/);
+ assert.match(screen,/<GameModalSurface visible=\{guide\}.*? reduceMotion=\{reduceMotion\}/);
  assert.match(screen,/accessibilityLiveRegion="polite"/);
  assert.match(screen,/accessibilityRole="header"/);
  assert.match(screen,/accessibilityLabel=.*item\.name/,'market item exposes its sample price to screen readers');
@@ -137,7 +137,7 @@ test('guided help remains step-by-step and keyboard dismissible',()=>{
  assert.match(screen,/guideIndex===0/);
  assert.match(screen,/setGuideIndex\(i=>Math\.max\(0,i-1\)\)/);
  assert.match(screen,/if\(guideIndex>=guideTopics\.length-1\)setGuide\(false\)/);
- assert.match(screen,/onRequestClose=\{\(\)=>setGuide\(false\)\}/);
+ assert.match(screen,/<GameModalSurface visible=\{guide\} onClose=\{\(\)=>setGuide\(false\)\}/);
  assert.match(screen,/onAccessibilityEscape=\{\(\)=>setGuide\(false\)\}/);
 });
 

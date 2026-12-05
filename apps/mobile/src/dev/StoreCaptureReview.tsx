@@ -96,7 +96,7 @@ export default function StoreCaptureReview(){
   {screen==='skills'&&<SkillsScreen {...sharedSkills} state={{...state,currentRegionId:'OLD_MINES'}} initialMode="gathering" initialSkill={selectedSkill}/>}
   {screen==='crafting'&&<SkillsScreen {...sharedSkills} initialMode={selectedSkill==='faith'?'faith':'crafting'} initialSkill={selectedSkill==='mining'?'smithing':selectedSkill}/>}
   {screen==='companions'&&<CompanionsScreen state={state} language="en" now={now} onCommand={command} onCreate={noop}/>}
-  {screen==='world'&&<WorldScreen state={state} onTravel={noop} onOpenCombat={noop} onOpenSkills={noop}/>}
+  {screen==='world'&&<WorldScreen state={state} onTravel={noop} onOpenCombat={noop} onOpenSkills={noop} onOpenDungeon={noop}/>}
   {screen==='guild-identity'&&<GuildIdentityReview state={state}/>}
   {screen==='profile-identity'&&<ProfileIdentityReview state={state}/>}
   {screen==='social'&&<View style={{padding:16,gap:16}}>

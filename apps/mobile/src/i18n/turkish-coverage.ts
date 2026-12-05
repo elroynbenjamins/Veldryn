@@ -1728,6 +1728,7 @@ export const TURKISH_COVERAGE = {
   "Defeat": "Yenilgi",
   "{value0} seconds · +{value1} Essence · +{value2} Gold · +{value3} Bondstones": "{value0} saniye · +{value1} Öz · +{value2} Altın · +{value3} Bağ Taşı",
   "Weekly Proving Grounds": "Haftalık Sınama Alanı",
+  "Special Companion Challenge": "Özel yoldaş mücadelesi",
   "Special challenges": "Özel mücadeleler",
   "Reward: {value0} · Recommended Power {value1} · {value2}/{value3} requirements complete": "Ödül: {value0} · Önerilen Güç {value1} · tamamlanan koşul {value2}/{value3}",
   "TEAM RULE · {value0}": "TAKIM KURALI · {value0}",

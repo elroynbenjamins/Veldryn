@@ -2945,6 +2945,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Defeat": "Победить",
   "{value0} seconds · +{value1} Essence · +{value2} Gold · +{value3} Bondstones": "{value0} с · +{value1} эссенции · +{value2} золота · +{value3} камней связи",
   "Weekly Proving Grounds": "Еженедельные испытания",
+  "Special Companion Challenge": "Особое испытание спутника",
   "Special challenges": "Особые испытания",
   "Reward: {value0} · Recommended Power {value1} · {value2}/{value3} requirements complete": "Награда: {value0} · мощь {value1} · условия {value2}/{value3}",
   "TEAM RULE · {value0}": "ПРАВИЛО ОТРЯДА · {value0}",

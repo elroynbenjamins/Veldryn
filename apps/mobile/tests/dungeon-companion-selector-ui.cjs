@@ -33,7 +33,7 @@ assert.match(picker,/dungeonCompanionOpportunity\(id,possibleCounterIds\)/,'Reco
 assert.match(picker,/onSelect\(id\);onClose\(\);/,'Selector closes only after the command resolves');
 assert.match(picker,/Number\(b.selected\)-Number\(a.selected\)/,'The equipped companion remains first in the picker');
 assert.match(picker,/if\(id&&\(!item\|\|item.busy\|\|item.forbidden\)\)return;/,'Unavailable choices are also guarded in the handler');
-assert.match(picker,/onRequestClose=\{dismiss\}/,'Android back cannot dismiss a pending change');
+assert.match(picker,/<GameModalSurface visible=\{visible\} onClose=\{dismiss\}/,'Android back cannot dismiss a pending change');
 assert.match(picker,/if\(!pending&&!busy\)onClose\(\)/,'Companion picker remains open while saving');
 for (const guidance of ['Damage assist','Shield assist','Healing assist','Cast interrupt','Damage mitigation','Tactical boost']) {
  assert.ok(picker.includes(guidance),'Companion picker retains localized ability guidance: '+guidance);

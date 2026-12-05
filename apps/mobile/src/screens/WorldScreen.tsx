@@ -37,7 +37,6 @@ type Props={
   scoutingReview?:{state:GameState;accountId:string;nowMs:number;openRequest?:number;onGameplayRefresh?:()=>void;onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean};
 };
 
-/** World is only for regions, combat, gathering, and exploration. */
 export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDungeon,onRegionalRewardsChanged,goalRegionId,travelObjective,travelBusy=false,onStartTravelObjective,onCancelTravelObjective,scoutingReview}:Props){
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const p=(text:string)=>progressionText(language,text);

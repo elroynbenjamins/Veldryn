@@ -17,8 +17,10 @@ required(gameplay,'async function authenticatePlayer(token) {','gameplay authent
 required(gameplay,'fetch(`${url}/auth/v1/user`, { headers: { apikey: anonKey, Authorization: `Bearer ${token}` } })','gameplay Supabase bearer verification');
 required(gameplay,'if (!response.ok) return null;','gameplay rejected authentication guard');
 required(gameplay,'if (typeof user?.id !== "string" || !user.id) return null;','gameplay verified nonempty identity guard');
-required(gameplay,'const meta = user.app_metadata;','gameplay trusted QA metadata source');
-required(gameplay,'return { accountId: user.id, adminQa: meta?.admin_qa === true || Array.isArray(meta?.roles) && meta.roles.includes("admin_qa") };','gameplay QA derives from verified server metadata');
+required(gameplay,'const user = await sessionUser(token);','gameplay authenticator uses the verified session lookup');
+required(gameplay,'sessionLookups.delete(token);','gameplay session lookups are request-scoped, never cached');
+required(gameplay,'const meta = user.app_metadata ?? {};','gameplay trusted QA metadata source');
+required(gameplay,'return { accountId: user.id, adminQa: meta.admin_qa === true || Array.isArray(meta.roles) && meta.roles.includes("admin_qa") };','gameplay QA derives from verified server metadata');
 required(gameplay,'return accountId ? { accountId, adminQa: false } : null;','gameplay default authenticator denies QA authority');
 
 const coop=read('backend/supabase/functions/coop/index.ts');

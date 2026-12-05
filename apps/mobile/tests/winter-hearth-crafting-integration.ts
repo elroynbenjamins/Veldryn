@@ -72,7 +72,8 @@ if(WINTER_HEARTH_GUILD_RELEASED){
  const legacyRestored=normalizeSave(legacy);
  ok(legacyRestored.activity?.processing?.inputsPerBatch.some(input=>input.itemId==='MOSS_FIBER'),'Live legacy Tailoring reservation preserves original ingredients');
  const legacyCancelled=stopActivity(legacyRestored,start);
- ok(qty(legacyCancelled,'MOSS_FIBER')===qty(base,'MOSS_FIBER'),'Legacy cancellation refunds prepaid Moss Fiber, not Copper Ore');
+ // The fixture rewrites a live (Copper Ore) reservation into the legacy Moss Fiber shape, so compare with the pre-cancel state.
+ ok(qty(legacyCancelled,'MOSS_FIBER')===qty(legacyRestored,'MOSS_FIBER')+30*8&&qty(legacyCancelled,'COPPER_ORE')===qty(legacyRestored,'COPPER_ORE'),'Legacy cancellation refunds prepaid Moss Fiber, not Copper Ore');
  ok(winterHearthRemainingCraftBatches(reserved,start)===0,'All reserved batches consume shared allowance');
  const cancelled=stopActivity(reserved,start);
  ok(winterHearthRemainingCraftBatches(cancelled,start)===30,'Cancelling releases uncompleted allowance');

@@ -8,10 +8,10 @@ const rows:SkillNavigatorEntry[]=[
  {id:'mining',name:'Mining',subtitle:'Gathering',category:'gathering',route:'skill',level:24,xp:500},
  {id:'smithing',name:'Smithing',subtitle:'Crafting',category:'crafting',route:'skill',level:17,xp:100},
  {id:'future-profession',name:'New Profession',subtitle:'Other',category:'other',route:'overview',level:1,xp:0},
- {id:'companion-mastery',name:'Companion Mastery',subtitle:'Account-wide companion skill',category:'companions',route:'companion-mastery',level:13,xp:450},
+ {id:'companion-mastery',name:'Companion Mastery',subtitle:'Account-wide companion skill',category:'other',route:'companion-mastery',level:13,xp:450},
 ];
 test('Skill Navigator categories preserve legacy professions and leave future professions visible',()=>{
- equal(SKILL_NAVIGATOR_CATEGORIES,['combat','gathering','crafting','other','companions'],'stable order');
+ equal(SKILL_NAVIGATOR_CATEGORIES,['combat','gathering','crafting','other'],'stable order');
  for(const id of ['mining','woodcutting','fishing','herbalism'])equal(skillNavigatorCategoryFor(id),'gathering',id);
  for(const id of ['smithing','cooking','alchemy','tailoring','enchanting'])equal(skillNavigatorCategoryFor(id),'crafting',id);
  for(const id of ['faith','exploration']){equal(skillNavigatorCategoryFor(id),'other',id);equal(skillNavigatorRouteFor(id),'skill',id+' keeps its detail route');}
@@ -23,7 +23,7 @@ test('Skill Navigator filters groups, names, ids and localized visible kinds wit
  equal(filterSkillNavigatorEntries(rows,'gathering','min').map(row=>row.id),['mining'],'category plus query');
  equal(filterSkillNavigatorEntries(rows,'all','SMITH').map(row=>row.id),['smithing'],'case-insensitive name');
  equal(filterSkillNavigatorEntries(rows,'all','class:guard').map(row=>row.id),['class:guardcraft'],'stable id search');
- equal(filterSkillNavigatorEntries(rows,'companions','account-wide').map(row=>row.id),['companion-mastery'],'subtitle search');
+ equal(filterSkillNavigatorEntries(rows,'other','account-wide').map(row=>row.id),['companion-mastery'],'subtitle search');
  equal(filterSkillNavigatorEntries(rows,'all','unmatched'),[],'empty state');
 });
 test('New tracked skills open a safe progress overview until their real activity route is implemented',()=>{

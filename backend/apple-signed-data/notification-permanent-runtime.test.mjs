@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createAppleSandboxPermanentNotificationWorker} from './notification-permanent-runtime.mjs';
+
+const stage='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+const accountId='00000000-0000-4000-8000-000000000001';
+const token='00000000-0000-4000-8000-000000000003';
+const notificationId='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+const leaseToken='11111111-2222-4333-8444-555555555555';
+const receiptId='22222222-3333-4444-8555-666666666666';
+const now=1800000000000;
+const task={notificationId,accountId,leaseToken,revision:1,attempt:1,
+ originalTransactionId:'1001',transactionId:'1002',action:'reconcile_transaction'};
+const tx={store:'apple',environment:'Sandbox',productId:'vip',canonicalId:'vip',
+ appAccountToken:token,transactionId:'1002',originalTransactionId:'1001',
+ purchaseDate:now-120000,signedDate:now-60000,
+ revocationDate:null,expiresDate:null};
+function fixture(){
+ const calls=[];
+ const state={task:{...task},ownerKnown:true,ownerFenced:false,
+  signedTx:{...tx},settlementCommit:'COMMIT',providerFailure:false};
+ const config={enabled:true,supabaseUrl:stage,workerReleased:true,
+  permanentSettlementVerified:true,providerVerified:true,verifierReady:true};
+ const db={query:async(sql,args)=>{
+  calls.push(['ownerRead',args]);
+  return {rows:state.ownerKnown?[{account_id:accountId,
+   app_account_token:token,fenced:state.ownerFenced,is_anonymous:false}]:[]}
+ }};
+ const pool={connect:async()=>{let kind='';return {
+  async query(sql,args){
+   if(sql.includes('apple_notification_claim_kind_candidate')){
+    kind='claim';calls.push(['claim',args]);
+    return {rows:[{claim:state.task}]};
+   }
+   if(sql.includes('apple_notification_commit_permanent_candidate')){
+    kind='settlement';calls.push(['settlement',args]);
+    return {rows:[{receipt:{receiptId,accountId,notificationId,revision:1,
+     transactionId:'1002',originalTransactionId:'1001',productId:'vip',disposition:'delivered'}}]};
+   }
+   if(sql.includes('apple_notification_finish_candidate')){
+    kind='finish';calls.push(['finish',args]);
+    return {rows:[{state:args[3]==='done'?'done':'review'}]};
+   }
+   if(sql==='COMMIT'){calls.push(['commit',kind]);return {command:kind==='settlement'?state.settlementCommit:'COMMIT'}}
+   return {command:sql};
+  },
+  release:discard=>calls.push(['release',discard])
+ }}};
+ const provider={
+  getTransactionInfo:async()=>{calls.push(['providerTx']);if(state.providerFailure)throw Error('SECRET');return 'signed.event.transaction'},
+  getAllSubscriptionStatuses:async()=>{throw Error('SUBSCRIPTION_MUST_NOT_BE_LEASED')}
+ };
+ const verifier={
+  transaction:async()=>{calls.push(['verifyJWS']);return state.signedTx},
+  renewal:async()=>{throw Error('NO_RENEWAL_FOR_PERMANENT')}
+ };
+ const create=()=>createAppleSandboxPermanentNotificationWorker({
+  config,db,pool,provider,verifier,now:()=>now});
+ return {calls,state,config,db,pool,provider,verifier,create};
+}
+test('real composed permanent worker claims only transaction tasks and commits ledger before finish',async()=>{
+ const x=fixture();assert.deepEqual(await x.create().runOnce(),{status:'done'});
+ const kinds=x.calls.map(c=>c[0]);
+ assert.ok(kinds.indexOf('claim')<kinds.indexOf('ownerRead'));
+ assert.ok(kinds.indexOf('ownerRead')<kinds.indexOf('providerTx'));
+ assert.ok(kinds.indexOf('verifyJWS')<kinds.indexOf('settlement'));
+ assert.ok(kinds.indexOf('settlement')<kinds.indexOf('finish'));
+ assert.deepEqual(x.calls.find(c=>c[0]==='claim')[1],['reconcile_transaction']);
+ assert.deepEqual(x.calls.find(c=>c[0]==='finish')[1].slice(0,5),
+  [notificationId,1,leaseToken,'done',receiptId]);
+ assert.ok(x.calls.filter(c=>c[0]==='commit').length===3);
+});
+test('unlinked or erasure-fenced account receives review without contacting Apple',async()=>{
+ for(const patch of [{ownerKnown:false},{ownerFenced:true}]){
+  const x=fixture();Object.assign(x.state,patch);
+  assert.deepEqual(await x.create().runOnce(),{status:'review'});
+  assert.equal(x.calls.filter(c=>c[0]==='providerTx').length,0);
+  assert.equal(x.calls.filter(c=>c[0]==='settlement').length,0);
+  assert.equal(x.calls.find(c=>c[0]==='finish')[1][3],'review');
+ }
+});
+test('Apple provider outage or forged transaction never writes permanent ledger',async()=>{
+ for(const patch of [{providerFailure:true},{signedTx:{...tx,appAccountToken:accountId}}]){
+  const x=fixture();Object.assign(x.state,patch);
+  assert.deepEqual(await x.create().runOnce(),{status:'review'});
+  assert.equal(x.calls.filter(c=>c[0]==='settlement').length,0);
+  assert.equal(x.calls.find(c=>c[0]==='finish')[1][3],'review');
+ }
+});
+test('ambiguous ledger COMMIT quarantines work; no retry or grant',async()=>{
+ const x=fixture();x.state.settlementCommit='ROLLBACK';
+ assert.deepEqual(await x.create().runOnce(),{status:'review'});
+ assert.equal(x.calls.filter(c=>c[0]==='settlement').length,1);
+ assert.equal(x.calls.filter(c=>c[0]==='providerTx').length,1);
+ assert.equal(x.calls.find(c=>c[0]==='finish')[1][3],'review');
+});
+test('even a forged Supporter task cannot be leased through permanent-only worker',async()=>{
+ const x=fixture();x.state.task={...task,action:'reconcile_subscription'};
+ await assert.rejects(x.create().runOnce(),/APPLE_NOTIFICATION_QUEUE_UNAVAILABLE/);
+ assert.equal(x.calls.filter(c=>c[0]==='ownerRead').length,0);
+ assert.equal(x.calls.filter(c=>c[0]==='providerTx').length,0);
+});
+test('incomplete staging attestation disables composed worker before any network call',()=>{
+ const x=fixture();
+ for(const patch of [{workerReleased:false},{providerVerified:false},
+  {permanentSettlementVerified:false},{verifierReady:false},
+  {supabaseUrl:'https://example.invalid'}]){
+  assert.throws(()=>createAppleSandboxPermanentNotificationWorker({
+   config:{...x.config,...patch},db:x.db,pool:x.pool,provider:x.provider,
+   verifier:x.verifier,now:()=>now}),/DISABLED/);
+ }
+ assert.equal(x.calls.length,0);
+});

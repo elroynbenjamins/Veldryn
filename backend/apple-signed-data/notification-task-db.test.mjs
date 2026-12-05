@@ -15,6 +15,7 @@ function setup(){
   async query(sql,args){
    calls.push([sql,args]);
    if(sql==='COMMIT'){if(state.failed)throw Error('SECRET_COMMIT_FAILURE');return {command:state.commit}}
+   if(sql.includes('apple_notification_claim_kind_candidate'))return {rows:state.multiple?[{claim:state.claim},{claim:state.claim}]:[{claim:state.claim}]};
    if(sql.includes('apple_notification_claim_candidate'))return {rows:state.multiple?[{claim:state.claim},{claim:state.claim}]:[{claim:state.claim}]};
    if(sql.includes('apple_notification_finish_candidate'))return {rows:[{state:state.finish}]};
    return {command:sql};
@@ -86,4 +87,19 @@ test('stage and release gates are mandatory; no production task worker',()=>{
   {enabled:true,supabaseUrl:'https://example.invalid',workerReleased:true}]){
   assert.throws(()=>createAppleNotificationTaskStore({config,pool:x.pool}),/WORKER_DISABLED/);
  }
+});
+
+test('permanent-only worker only claims transaction tasks and never Supporter',async()=>{
+ const x=setup();
+ const result=await x.store.claimNext('reconcile_subscription');
+ assert.equal(result.action,'reconcile_subscription');
+ const claim=x.calls.find(row=>String(row[0]).includes('apple_notification_claim_kind_candidate'));
+ assert.deepEqual(claim[1],['reconcile_subscription']);
+ x.calls.length=0;
+ x.state.claim={...task,action:'reconcile_subscription'};
+ await assert.rejects(x.store.claimNext('reconcile_transaction'),/QUEUE_UNAVAILABLE/);
+ assert.ok(x.calls.some(c=>c[0]==='ROLLBACK'));
+ x.calls.length=0;
+ await assert.rejects(x.store.claimNext('unknown'),/QUEUE_UNAVAILABLE/);
+ assert.equal(x.calls.length,0);
 });

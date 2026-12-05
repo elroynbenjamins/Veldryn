@@ -42,9 +42,19 @@ export function createAppleNotificationTaskStore({config,pool}){
  if(config?.enabled!==true||config.supabaseUrl!==STAGING||config.workerReleased!==true||
   typeof pool?.connect!=='function')throw Error('APPLE_NOTIFICATION_WORKER_DISABLED');
  return Object.freeze({
-  async claimNext(){
-   return committed(pool,'select private.apple_notification_claim_candidate() as claim',[],row=>
-    row.claim===null?null:validateTask(row.claim));
+  async claimNext(kind){
+   if(kind!==undefined&&
+    !['reconcile_transaction','reconcile_subscription'].includes(kind))fail();
+   const query=kind===undefined
+    ?'select private.apple_notification_claim_candidate() as claim'
+    :'select private.apple_notification_claim_kind_candidate($1::text) as claim';
+   const args=kind===undefined?[]:[kind];
+   return committed(pool,query,args,row=>{
+    if(row.claim===null)return null;
+    const task=validateTask(row.claim);
+    if(kind!==undefined&&task.action!==kind)fail();
+    return task;
+   });
   },
   async finish(task,{decision,receiptId=null,verifiedNoEffect=false,error=null}={}){
    validateTask(task);

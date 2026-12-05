@@ -115,3 +115,43 @@ revoke all on function private.apple_notification_quarantine_expired_candidate()
  private.apple_notification_claim_candidate(),
  private.apple_notification_finish_candidate(uuid,bigint,uuid,text,uuid,boolean,text)
  from public,anon,authenticated,service_role;
+
+-- Server-only task-type selective claim. A permanent-only settlement worker
+-- MUST NOT lease Supporter subscription tasks before its separate receipt
+-- writer exists. Keep the existing generic claim for full multiproduct workers.
+create function private.apple_notification_claim_kind_candidate(p_kind text)
+returns jsonb language plpgsql volatile security invoker set search_path='' as $$
+declare t private.apple_notification_tasks_candidate%rowtype;
+        event private.apple_notification_inbox_candidate%rowtype;
+begin
+ if p_kind is null or p_kind not in ('reconcile_transaction','reconcile_subscription')
+ then raise exception 'INVALID_WORK_KIND';end if;
+ perform private.apple_notification_quarantine_expired_candidate();
+ select t0.* into t from private.apple_notification_tasks_candidate t0
+ join private.apple_notification_inbox_candidate e
+  on e.notification_id=t0.notification_id
+ where e.task_kind=p_kind and t0.state='ready'
+  and t0.attempts<5 and t0.next_attempt_at<=pg_catalog.clock_timestamp()
+ order by t0.next_attempt_at,t0.notification_id
+ for update of t0 skip locked limit 1;
+ if not found then return null;end if;
+ update private.apple_notification_tasks_candidate
+ set state='leased',revision=revision+1,attempts=attempts+1,
+  lease_token=pg_catalog.gen_random_uuid(),
+  lease_until=pg_catalog.clock_timestamp()+interval '60 seconds'
+ where notification_id=t.notification_id returning * into t;
+ select * into event from private.apple_notification_inbox_candidate
+ where notification_id=t.notification_id;
+ if not found or event.task_kind is distinct from p_kind
+  or event.account_id is null or event.original_transaction_id is null
+  or event.transaction_id is null
+ then raise exception 'INVALID_WORK_ITEM';end if;
+ return pg_catalog.jsonb_build_object(
+  'notificationId',t.notification_id,'revision',t.revision,
+  'leaseToken',t.lease_token,'attempt',t.attempts,
+  'action',event.task_kind,'accountId',event.account_id,
+  'originalTransactionId',event.original_transaction_id,
+  'transactionId',event.transaction_id);
+end $$;
+revoke all on function private.apple_notification_claim_kind_candidate(text)
+from public,anon,authenticated,service_role;

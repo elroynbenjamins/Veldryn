@@ -43,7 +43,7 @@ type Forge=WorkshopForgeActionsV2&{state:GameState};
 type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';quality:number};
 const RARITY_LABEL:Record<string,string>={common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary',mythic:'Mythic'};
 
-export function WorkshopV2({state,onExit,exitLabel='Back',notice,forge:actions,scope,embedded=false,onScreenChange}:{
+export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=false,onScreenChange}:{
  state:GameState;onExit?:()=>void;exitLabel?:string;notice?:string;forge?:WorkshopForgeActionsV2;
  scope?:WorkshopScopeV2;embedded?:boolean;
  /** Called after moving between Codex, Set and Piece, so an embedding screen can scroll back to the top. */
@@ -77,7 +77,9 @@ export function WorkshopV2({state,onExit,exitLabel='Back',notice,forge:actions,s
   {body}
  </View>;
  return <View style={s.root}>
-  <View style={s.head}><ScreenHeadingV2 title={title} domain="crafting" onBack={back} backLabel={v.screen==='codex'?exitLabel:'Back'}/>{notice&&v.screen==='codex'?<Text style={[typography.caption,{color:C.muted}]}>{notice}</Text>:null}</View>
+  {/* The Codex needs no heading row: the tier banner names the place, and Android back / the tab bar leave the route. */}
+  {nested?<View style={s.head}><ScreenHeadingV2 title={title} domain="crafting" onBack={back} backLabel="Back"/></View>
+   :notice&&v.screen==='codex'?<View style={s.head}><Text style={[typography.caption,{color:C.muted}]}>{notice}</Text></View>:null}
   <ScrollView key={(v.material??'')+v.screen+(v.screen==='codex'?'':v.screen==='set'?v.setId:v.pieceId)} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{body}</ScrollView>
  </View>;
 }
@@ -108,18 +110,17 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
   <View style={[s.banner,{borderLeftColor:tierTone(tier.tier,C)}]}>
    <View style={s.rowBetween}>
     <Text numberOfLines={1} style={[typography.title,s.shrink,{color:tierTone(tier.tier,C)}]}>{tier.region}</Text>
-    <Text style={[typography.caption,{color:C.muted}]}>{scope?cap(scope)+' Lv '+level:'Smithing '+player.smithing+' · Tailoring '+player.tailoring}</Text>
+    <Text style={[typography.caption,{color:C.muted}]}>Craft Lv {tier.professionLevel} · Wear Lv {tier.wearLevel}</Text>
    </View>
-   {xp?<View style={s.xpRow}><View accessibilityRole="progressbar" accessibilityLabel={cap(scope!)+' XP'} accessibilityValue={{min:0,max:100,now:Math.round(xp.ratio*100)}} style={[s.xpTrack,{backgroundColor:C.line}]}><View style={{height:'100%',width:(xp.ratio*100)+'%' as `${number}%`,backgroundColor:accent}}/></View><Text style={[s.tiny,{color:C.muted,fontVariant:['tabular-nums']}]}>{xp.label}</Text></View>:null}
-   <Text style={[typography.caption,{color:C.muted}]}>Tier {tier.tier} · Craft from Lv {tier.professionLevel} · Wear from Lv {tier.wearLevel}</Text>
+   {xp?<View style={s.xpRow}><View accessibilityRole="progressbar" accessibilityLabel={cap(scope!)+' XP'} accessibilityValue={{min:0,max:100,now:Math.round(xp.ratio*100)}} style={[s.xpTrack,{backgroundColor:C.line}]}><View style={{height:'100%',width:(xp.ratio*100)+'%' as `${number}%`,backgroundColor:accent}}/></View><Text style={[s.tiny,{color:C.muted,fontVariant:['tabular-nums']}]}>Lv {level} · {xp.label}</Text></View>:null}
    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>
     {tiers.map(t=>{const on=t.tier===v.tier,lockedTier=level<t.professionLevel;return <Pressable key={t.tier} accessibilityRole="button" accessibilityLabel={'Tier '+t.tier+', '+t.region+(lockedTier?', needs level '+t.professionLevel:'')} accessibilityState={{selected:on}} onPress={()=>go({tier:t.tier,tab:'sets'})}
      style={({pressed})=>[s.tierChip,{borderColor:on?C.selectionLine:C.line,borderBottomColor:tierTone(t.tier,C),backgroundColor:on?C.selection:C.panel2},lockedTier&&!on&&s.lockedChip,pressed&&s.pressed]}>
-     <Text style={[typography.bodyStrong,{color:lockedTier?C.muted:tierTone(t.tier,C)}]}>T{t.tier}</Text><Text numberOfLines={1} style={[s.tiny,{color:C.muted}]}>{lockedTier?'🔒 Lv '+t.professionLevel:t.region}</Text>
+     <Text style={[typography.bodyStrong,{color:lockedTier?C.muted:tierTone(t.tier,C)}]}>T{t.tier}</Text><Text numberOfLines={1} style={[s.tiny,{color:C.muted}]}>{lockedTier?'🔒 '+t.professionLevel:t.region}</Text>
     </Pressable>;})}
    </ScrollView>
    {scope?null:<View accessibilityRole="radiogroup" accessibilityLabel="Profession" style={[s.segment,{borderColor:C.line,backgroundColor:C.stage}]}>
-    {([['all','All'],['smithing','Smithing'],['tailoring','Tailoring']] as const).map(([id,label])=>{const on=v.profession===id;return <Pressable key={id} accessibilityRole="radio" accessibilityState={{checked:on}} hitSlop={4} onPress={()=>go({profession:id})}
+    {([['all','All'],['smithing','Smithing '+player.smithing],['tailoring','Tailoring '+player.tailoring]] as const).map(([id,label])=>{const on=v.profession===id;return <Pressable key={id} accessibilityRole="radio" accessibilityState={{checked:on}} hitSlop={4} onPress={()=>go({profession:id})}
      style={({pressed})=>[s.segmentItem,on&&{backgroundColor:C.selection,borderColor:C.selectionLine},pressed&&s.pressed]}>
      <Text style={[typography.caption,{color:on?C.text:C.muted,fontWeight:on?'800':'600'}]}>{label}</Text>
     </Pressable>;})}
@@ -131,7 +132,7 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
   </Pressable>;})}</View>
   {tab==='drops'?<Text style={[typography.caption,s.note,{color:C.muted}]}>Found in dungeons at this tier. These can't be crafted.</Text>:null}
   {tab==='rare'?<Text style={[typography.caption,s.note,{color:C.muted}]}>Blueprint sets unlock with their blueprint, a rare drop from Frostmarch hunts. One copy teaches the whole set.</Text>:null}
-  {sorted.map(set=><SetRow key={set.id} set={set} player={player} s={s} C={C} onPress={()=>go({screen:'set',setId:set.id})}/>)}
+  {sorted.map(set=><SetRow key={set.id} set={set} player={player} showProfession={!scope&&v.profession==='all'} s={s} C={C} onPress={()=>go({screen:'set',setId:set.id})}/>)}
   {loose.map(p=><PieceRow key={p.id} piece={p} player={player} s={s} C={C} name={p.name} onPress={()=>go({screen:'piece',pieceId:p.id,from:'codex',quality:42})}/>)}
   {(tab==='singles'||tab==='drops'?loose.length:sorted.length)===0?<Text style={[typography.body,s.empty,{color:C.muted,borderColor:C.line}]}>{'Nothing to craft at this tier'+(scope?' for '+cap(scope):'')+'.'}</Text>:null}
  </>;
@@ -139,22 +140,24 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
 
 const locked=(set:WorkshopSetV2,p:WorkshopPlayerV2)=>set.rareBlueprint||(set.profession==='smithing'?p.smithing:p.tailoring)<set.professionLevel;
 
-function SetRow({set,player,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlayerV2;s:S;C:ThemeColors;onPress:()=>void}){
+function SetRow({set,player,showProfession,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlayerV2;showProfession:boolean;s:S;C:ThemeColors;onPress:()=>void}){
  const owned=set.pieces.filter(p=>player.owns(p.id)).length,prof=set.profession==='smithing'?player.smithing:player.tailoring;
  const badge=set.rareBlueprint?{label:'BLUEPRINT',fg:C.special,bg:C.specialSurface}:prof<set.professionLevel?{label:'🔒 LV '+set.professionLevel,fg:C.muted,bg:C.panel2}:owned?{label:owned+'/'+set.pieces.length+' OWNED',fg:C.good,bg:C.goodSurface}:null;
  const thumbs=[...new Map(set.pieces.map(p=>[p.slot,p])).values()].slice(0,3);
  const bonuses=set.bonuses??[];
- return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+cap(set.role)+' set, '+set.pieces.length+' pieces'} onPress={onPress} style={({pressed})=>[s.card,s.row,pressed&&s.pressed]}>
-  <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={s.thumb}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
-  <View style={s.flex}>
-   <Text numberOfLines={1} style={[typography.bodyStrong,{color:C.text}]}>{set.shortName}</Text>
-   <Text style={[typography.caption,{color:C.muted}]}><Text style={{color:profColor(set.profession,C)}}>{cap(set.profession)}</Text> · <RoleLabel role={set.role} C={C}/> · {set.pieces.length} pc</Text>
-   {bonuses.length?<View style={s.miniChips}>
-    {bonuses.slice(0,2).map(b=><Text key={b.pieces} style={[s.miniChip,{color:C.text,backgroundColor:C.panel2}]}><Text style={{color:C.muted}}>{b.pieces}pc </Text><Text style={{color:bonusTone(b.label,C)}}>{b.label}</Text></Text>)}
-    {bonuses.length>2?<Text style={[s.miniChip,{color:C.muted,backgroundColor:C.panel2}]}>+{bonuses.length-2}</Text>:null}
-   </View>:null}
+ return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+cap(set.role)+' set, '+set.pieces.length+' pieces'} onPress={onPress} style={({pressed})=>[s.card,s.setCard,pressed&&s.pressed]}>
+  <View style={s.row}>
+   <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={[s.thumb,i>0&&s.thumbFan,{zIndex:3-i}]}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
+   <View style={s.flex}>
+    <Text numberOfLines={1} style={[typography.bodyStrong,{color:C.text}]}>{set.shortName}</Text>
+    <Text numberOfLines={1} style={[typography.caption,{color:C.muted}]}>{showProfession?<><Text style={{color:profColor(set.profession,C)}}>{cap(set.profession)}</Text> · </>:null}<RoleLabel role={set.role} C={C}/> · {set.pieces.length} pc</Text>
+   </View>
+   {badge?<Text style={[s.badge,{color:badge.fg,backgroundColor:badge.bg}]}>{badge.label}</Text>:null}
   </View>
-  {badge?<Text style={[s.badge,{color:badge.fg,backgroundColor:badge.bg}]}>{badge.label}</Text>:null}
+  {/* Bonuses run the full card width under the header, so most sets fit every bonus on one line. */}
+  {bonuses.length?<View style={s.miniChips}>
+   {bonuses.map(b=><Text key={b.pieces} style={[s.miniChip,{color:C.text,backgroundColor:C.panel2}]}><Text style={{color:C.muted}}>{b.pieces}pc </Text><Text style={{color:bonusTone(b.label,C)}}>{b.label}</Text></Text>)}
+  </View>:null}
  </Pressable>;
 }
 
@@ -376,16 +379,16 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  embedded:{gap:spacing.sm},
  lockedChip:{opacity:.7},
  segment:{flexDirection:'row',borderWidth:1,borderRadius:radii.md,padding:2,gap:2,marginTop:spacing.xs},
- segmentItem:{flex:1,minHeight:34,alignItems:'center',justifyContent:'center',borderRadius:radii.sm,borderWidth:1,borderColor:'transparent'},
+ segmentItem:{flex:1,minHeight:32,alignItems:'center',justifyContent:'center',borderRadius:radii.sm,borderWidth:1,borderColor:'transparent'},
  pills:{flexDirection:'row',gap:spacing.xs,flexWrap:'wrap'},
- pill:{minHeight:36,flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:spacing.md,borderWidth:1,borderRadius:999},
+ pill:{minHeight:32,flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:spacing.md,borderWidth:1,borderRadius:999},
  xpRow:{flexDirection:'row',alignItems:'center',gap:spacing.sm,marginVertical:2},
  xpTrack:{flex:1,height:5,borderRadius:3,overflow:'hidden'},
  head:{paddingHorizontal:spacing.md,paddingTop:spacing.sm},
  content:{padding:spacing.md,gap:spacing.sm,paddingBottom:spacing.xl*2},
  banner:{borderLeftWidth:3,gap:2,paddingHorizontal:spacing.md,paddingVertical:spacing.sm,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panelRaised},
  rail:{gap:spacing.xs,paddingTop:spacing.xs},
- tierChip:{minWidth:74,minHeight:touchTargetMin,borderWidth:1,borderBottomWidth:3,borderRadius:radii.md,alignItems:'center',justifyContent:'center',paddingHorizontal:spacing.sm,paddingVertical:2},
+ tierChip:{minHeight:36,flexDirection:'row',gap:6,borderWidth:1,borderBottomWidth:3,borderRadius:radii.md,alignItems:'center',justifyContent:'center',paddingHorizontal:spacing.sm+2},
  chips:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},
  card:{padding:spacing.md,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
  row:{flexDirection:'row',alignItems:'center',gap:spacing.sm},
@@ -394,7 +397,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  gap:{gap:spacing.sm},gapSm:{gap:spacing.xs},gapXs:{gap:spacing.xs},
  flex:{flex:1,minWidth:0},shrink:{flexShrink:1},right:{alignItems:'flex-end'},
  pressed:{opacity:.75},
- thumbs:{flexDirection:'row',gap:3},
+ thumbs:{flexDirection:'row'},
+ thumbFan:{marginLeft:-10},
+ setCard:{paddingVertical:spacing.sm,gap:spacing.xs},
  thumb:{width:34,height:34,borderRadius:radii.md,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.stage,alignItems:'center',justifyContent:'center',overflow:'hidden'},
  artBox:{width:52,height:52,borderRadius:radii.md,borderWidth:1,backgroundColor:C.stage,alignItems:'center',justifyContent:'center',overflow:'hidden'},
  artLarge:{width:92,height:92,borderRadius:radii.lg,borderColor:C.lineStrong},

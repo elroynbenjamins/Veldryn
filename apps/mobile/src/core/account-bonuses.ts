@@ -5,7 +5,11 @@ import {COLLECTIBLE_TARGET_LABELS} from '../content/collectibles';
 import {BUYABLE_PERMANENT_BOOSTS} from '../content/permanent-boosts';
 import {selectedFaithBlessing} from './faith';
 import {faithBlessingEffectLabel} from '../content/faith';
-import {dailySupplyBoostLabel,dailySupplyActiveLabels} from './daily-supplies';
+import {dailySupplyBoostLabel,dailySupplyActiveLabels,dailySupplyQueued} from './daily-supplies';
+import {eventCandyStatus} from './live-events';
+import {activeMealBonus} from './meal-buffs';
+import {frostfallRedeemFactor,winterHearthBonusesAt} from './winter-hearth-bonus-windows';
+import {WINTER_HEARTH_GUILD_RELEASED} from './release-flags';
 import {equipmentCraftSlotBreakdown} from './equipment-crafting-queue';
 import {accountEntitlementBenefits} from './account-entitlements';
 
@@ -21,10 +25,13 @@ export interface AccountBonusSourceRow{
  detail:string;
  scope:'account'|'character'|'temporary';
 }
+export interface TemporaryBonusRow {id:string;label:string;source:string;remainingSeconds:number;clock:'activity'|'real';queuedSeconds?:number;effects:{label:string;percent:number}[];}
 export interface AccountBonusOverview{
  modifiers:AccountBonusModifierRow[];
  sources:AccountBonusSourceRow[];
- temporary?:{label:string;percent:number;remainingSeconds:number};
+ temporary?:{label:string;percent:number;remainingSeconds:number}; // legacy summary
+ temporaries:TemporaryBonusRow[];
+ combinedTemporary:{label:string;percent:number}[];
 }
 
 const multiplierLabels:ReadonlyArray<[keyof ReturnType<typeof characterPermanentMultipliers>,string,'increase'|'reduction']>=[
@@ -53,8 +60,8 @@ function percentFor(value:number,direction:'increase'|'reduction'){
 }
 const pct=(bps:number)=>(bps/100).toFixed(2)+'%';
 
-export function accountBonusOverview(state:GameState):AccountBonusOverview{
- const multipliers=characterPermanentMultipliers(state);
+export function accountBonusOverview(state:GameState,nowMs=Date.now()):AccountBonusOverview{
+ const multipliers=characterPermanentMultipliers(state.character?{...state,character:{...state.character,activeMealBuff:undefined}}:state);
  const modifiers=multiplierLabels.flatMap(([key,label,direction])=>{
   const percent=percentFor(Number(multipliers[key]),direction);
   return percent>0?[{id:String(key),label,percent,direction}]:[];
@@ -94,5 +101,28 @@ export function accountBonusOverview(state:GameState):AccountBonusOverview{
  const temporary=active[0]?{label:dailySupplyBoostLabel(active[0].type),percent:active[0].bonus*100,remainingSeconds:active[0].remainingSeconds}:undefined;
  for(const entry of active)sources.push({id:'daily-supplies:'+entry.type,label:'Supply Journey · '+entry.label,detail:'+'+Math.round(entry.bonus*100)+'% · '+Math.ceil(entry.remainingSeconds/60)+' minutes of matching activity',scope:'temporary'});
 
- return {modifiers,sources,...(temporary?{temporary}:{})};
+ const temporaries:TemporaryBonusRow[]=active.map(entry=>({id:'supply:'+entry.type,label:entry.label,source:'Supply',clock:'activity',remainingSeconds:entry.remainingSeconds,queuedSeconds:(dailySupplyQueued(state)[entry.type]??[]).reduce((sum,row)=>sum+row.remainingSeconds,0),effects:[{label:entry.label,percent:entry.bonus*100}]}));
+ for(const kind of ['skill','combat','pet'] as const){
+  const status=eventCandyStatus(state,nowMs,kind);
+  if(!status.active||!status.candy)continue;
+  const effects=kind==='skill'?[{label:'Gathering Speed',percent:10},{label:'Skill XP',percent:10}]:kind==='combat'?[{label:'Combat XP',percent:10},{label:'Regional PvE damage',percent:10}]:[{label:'Eligible pet drop chance',percent:100}];
+  temporaries.push({id:'candy:'+kind,label:status.candy.name,source:'Event candy',clock:'real',remainingSeconds:status.remainingSeconds,effects});
+ }
+ const meal=activeMealBonus(state.character);
+ if(meal&&state.character?.activeMealBuff){
+  const labels=meal.kind==='noncombat_speed'?['Gathering Speed','Crafting Speed']:meal.kind==='gathering_speed'?['Gathering Speed']:meal.kind==='crafting_speed'?['Crafting Speed']:['Combat XP'];
+  temporaries.push({id:'meal',label:meal.label,source:'Meal',clock:'activity',remainingSeconds:state.character.activeMealBuff.remainingSeconds,effects:labels.map(label=>({label,percent:meal.percent}))});
+ }
+ if(state.frostfallRedeemWindow&&frostfallRedeemFactor(state.frostfallRedeemWindow,nowMs)>1)
+  temporaries.push({id:'redeem:frostfall',label:'Frostfall 2026',source:'Redeem code',clock:'real',remainingSeconds:(Date.parse(state.frostfallRedeemWindow.endsAt)-nowMs)/1000,effects:[{label:'Gathering Speed',percent:10},{label:'Skill XP',percent:10}]});
+ if(WINTER_HEARTH_GUILD_RELEASED){
+  const windows=state.winterHearthBonusWindows??[],bonus=winterHearthBonusesAt(windows,nowMs);
+  const window=windows.filter(w=>Date.parse(w.startsAt)<=nowMs&&nowMs<Date.parse(w.endsAt)).sort((a,b)=>b.percent-a.percent)[0];
+  const effects=[{label:'Gathering Speed',percent:bonus.gatheringSpeedBps/100},{label:'Skill XP',percent:bonus.skillXpBps/100},{label:'Combat XP',percent:bonus.combatXpBps/100}].filter(e=>e.percent>0);
+  if(window&&effects.length)temporaries.push({id:'guild:winter-hearth',label:'Winter Hearth',source:'Guild event',clock:'real',remainingSeconds:(Date.parse(window.endsAt)-nowMs)/1000,effects});
+ }
+ const factors=new Map<string,number>();
+ for(const row of temporaries)for(const effect of row.effects)factors.set(effect.label,(factors.get(effect.label)??1)*(1+effect.percent/100));
+ const combinedTemporary=Array.from(factors,([label,factor])=>({label,percent:Math.round((factor-1)*10000)/100}));
+ return {modifiers,sources,temporaries,combinedTemporary,...(temporary?{temporary}:{})};
 }

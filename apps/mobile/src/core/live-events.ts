@@ -1,6 +1,6 @@
 import {LIVE_EVENT_CATALOG,liveEventDef,eventCandy,eventCandies,eventPrestigeSupplyOffers,eventDailyFestivalBlessing as defineDailyFestivalBlessing,type EventActivitySource,type EventCandyKind,type EventMilestone,type EventObjectiveDef,type EventReward} from '../content/live-events';
 import {random01} from './rng';
-import {frostfallChristmasTime,frostfallChristmasTimedKind,frostfallChristmasOffer,frostfallChristmasTimer,FROSTFALL_CHRISTMAS_CANDY_STOCK,FROSTFALL_CHRISTMAS_CANDY_DISCOUNT} from '../content/frostfall-christmas-sale';
+import {frostfallChristmasTime,frostfallChristmasTimedKind,frostfallChristmasOffer,FROSTFALL_CHRISTMAS_CANDY_STOCK,FROSTFALL_CHRISTMAS_CANDY_DISCOUNT} from '../content/frostfall-christmas-sale';
 import type {GameState,LiveEventRuntime,RewardBundle} from './types';
 import {unlockCombatCompanion} from './combat-companions';
 import {awardCompanionCandyXp} from './companion-runtime';
@@ -36,9 +36,9 @@ export function eventCandyWindow(state:GameState,kind:EventCandyKind='skill'){
  const runtime=state.account.liveEvent;
  const raw=state.character?.activeEventCandies?.[kind]??(kind==='skill'?state.character?.activeEventCandy:undefined);
  if(!raw||!Number.isSafeInteger(raw.lastUpdatedAtMs)||!Number.isFinite(raw.remainingSeconds)||raw.remainingSeconds<=0)return undefined;
- // A Christmas activation retains its earned interval even after the authoritative
- // festival row expires or rolls over. Other candies still use the event fence.
- const carryover=frostfallChristmasTimer(raw.eventId,raw.itemId,kind,raw.lastUpdatedAtMs);
+ // Skill and Battle candy retain their earned interval after event rollover.
+ // Pet Luck still uses the event fence.
+ const carryover=frostfallChristmasTimedKind(kind)&&raw.itemId===raw.eventId+':candy:'+kind;
  const definition=carryover?liveEventDef(raw.eventId):runtime?.enabled?liveEventDef(runtime.eventId):undefined;
  const candy=definition?eventCandies(definition,raw.lastUpdatedAtMs).find(entry=>entry.kind===kind):undefined;
  if(!definition||!candy||raw.eventId!==definition.id||raw.itemId!==candy.id)return undefined;
@@ -62,10 +62,10 @@ export function eventCandyCanActivate(state:GameState,kind:EventCandyKind,nowMs:
  const current=eventCandyStatus(state,nowMs,kind);
  return !current.active||current.candy?.id===event.definition.id+':candy:'+kind;
 }
-/** Full two-hour units only for the Christmas bulk action, avoiding wasted charges. */
+/** Full two-hour units for timed Skill/Battle candy, avoiding wasted charges. */
 export function frostfallCandyActivationMaximum(state:GameState,kind:EventCandyKind,nowMs:number){
  const event=claimableLiveEvent(state,nowMs);
- if(!event||!frostfallChristmasTimedKind(kind)||!frostfallChristmasTime(event.definition.id,nowMs)||!eventCandyCanActivate(state,kind,nowMs))return 0;
+ if(!event||!frostfallChristmasTimedKind(kind)||!eventCandyCanActivate(state,kind,nowMs))return 0;
  const candy=eventCandies(event.definition,nowMs).find(row=>row.kind===kind)!;
  const owned=state.account.eventCandyChargesById?.[candy.id]??0;
  if(!Number.isSafeInteger(owned)||owned<1)return 0;
@@ -83,10 +83,11 @@ export function consumeEventCandy(state:GameState,nowMs=Date.now(),kind:EventCan
   const active=claimableLiveEvent(state,nowMs);if(!active||!state.character||(active.phase!=='active'&&!(frostfallChristmasTimedKind(kind)&&frostfallChristmasTime(active.definition.id,nowMs))))throw new Error('This event is not active.');
   if(!eventCandyCanActivate(state,kind,nowMs))throw new Error('Another seasonal boost is active.');
   const candy=eventCandies(active.definition,nowMs).find(entry=>entry.kind===kind);if(!candy)throw new Error('Unknown event candy.');
-  const christmas=frostfallChristmasTimedKind(kind)&&frostfallChristmasTime(active.definition.id,nowMs);
-  if(!Number.isSafeInteger(quantity)||quantity<1||(!christmas&&quantity!==1))throw new Error('Invalid candy quantity.');
+  const bulk=frostfallChristmasTimedKind(kind);
+  if(!Number.isSafeInteger(quantity)||quantity<1||(!bulk&&quantity!==1))throw new Error('Invalid candy quantity.');
   const charges=state.account.eventCandyChargesById?.[candy.id]??0;if(charges<quantity)throw new Error('Earn candy from festival gifts or the event guild boss first.');
-  if(christmas&&quantity>frostfallCandyActivationMaximum(state,kind,nowMs))throw new Error('Not enough room for the full candy duration.');
+  if(bulk&&quantity>frostfallCandyActivationMaximum(state,kind,nowMs))throw new Error('Not enough room for the full candy duration.');
+  if(kind==='pet'&&eventCandyStatus(state,nowMs,kind).remainingSeconds+candy.secondsPerUse>candy.maxSeconds)throw new Error('Not enough room for the full candy duration.');
   state={...state,account:{...state.account,eventCandyChargesById:{...(state.account.eventCandyChargesById??{}),[candy.id]:charges-quantity}}};
   if(!state.character)throw new Error('Character required.');
   if(kind==='companion'){

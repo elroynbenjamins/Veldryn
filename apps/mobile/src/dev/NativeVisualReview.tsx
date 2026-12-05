@@ -14,7 +14,7 @@ import {IngredientList} from '../components/IngredientList';
 import {ingredientIcons} from '../theme/ingredient-assets';
 declare const process:{env:Record<string,string|undefined>};
 /** Opt-in native visual QA. Fixtures live only in memory; never mounts auth or save providers. */
-import React,{useState} from 'react';
+import React,{useMemo,useState} from 'react';
 import {SafeAreaView,ScrollView,StyleSheet,Text,View,Pressable,StatusBar,Platform} from 'react-native';
 import {newGame,createCharacter,startCombat,previewActivityReward,craftRecipe,claimActivity,stopActivity} from '../core/game';
 import type {GameState} from '../core/types';
@@ -33,7 +33,8 @@ import {GENERAL_STARTUP_SCENE} from '../theme/startup-art';
 import {MONSTERS} from '../content/monsters';
 import {ITEMS} from '../content/items';
 import {RecruitmentCardView,PersistentPartySummary} from '../core/party-social';
-import {C} from '../theme/theme';
+import {type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 const now=Date.now();
 function fixture():GameState{
  const state=createCharacter(newGame(now),'IRONWARDEN','Aster Nightfall','female');
@@ -61,6 +62,7 @@ const sections=['Home','Skills','Crafting','Combat','Social','Guild','Login','In
 export type Section=typeof sections[number];
 const destinations=['Character','Skills','World','Inventory','More'] as const;
 export default function NativeVisualReview({initialSection}:{initialSection?:Section}={}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [section,setSection]=useState<Section>(initialSection??sections.find(name=>name.toLowerCase()===process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN)??'Home'),[state,setState]=useState(fixture),[active,setActive]=useState<typeof destinations[number]>('Character');
  const noop=()=>{};
  return <SafeAreaProvider><SafeAreaView style={s.root}><View style={s.qa}><Text style={s.qaLabel}>NATIVE QA · MEMORY FIXTURES</Text><ScrollView horizontal contentContainerStyle={s.selector} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{sections.map(name=><Pressable key={name} accessibilityRole="button" accessibilityLabel={'QA '+name} onPress={()=>{if(name==='EventsLive')setState(s=>setLocalEventEnabled(s,true,Date.now()));setSection(name)}} style={s.pick}><Text style={{color:section===name?C.accent:C.text}}>{name}</Text></Pressable>)}</ScrollView></View>
@@ -85,4 +87,4 @@ export default function NativeVisualReview({initialSection}:{initialSection?:Sec
  </>}
  </View></SafeAreaView></SafeAreaProvider>;
 }
-const s=StyleSheet.create({root:{flex:1,backgroundColor:C.bg,paddingTop:Platform.OS==='android'?StatusBar.currentHeight??24:0},flex:{flex:1},qa:{backgroundColor:'#26334a'},qaLabel:{color:'#fff',fontSize:10,paddingHorizontal:10},selector:{gap:4,padding:4},pick:{minHeight:36,paddingHorizontal:12,justifyContent:'center'},content:{padding:16,gap:16}});
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({root:{flex:1,backgroundColor:C.bg,paddingTop:Platform.OS==='android'?StatusBar.currentHeight??24:0},flex:{flex:1},qa:{backgroundColor:'#26334a'},qaLabel:{color:'#fff',fontSize:10,paddingHorizontal:10},selector:{gap:4,padding:4},pick:{minHeight:36,paddingHorizontal:12,justifyContent:'center'},content:{padding:16,gap:16}});

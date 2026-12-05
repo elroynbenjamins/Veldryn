@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {companionContent,companionTranslator,companionLabel} from '../i18n/companions';
@@ -14,13 +14,15 @@ import {GameButton} from './GameButton';
 import {StatBar} from './StatBar';
 import {ItemArtwork} from './ItemArtwork';
 import {v33EquipmentMaterialLabel} from '../core/equipment-loot-v33';
-import {C,equipmentColors,radii,spacing,typography} from '../theme/theme';
+import {equipmentColors,radii,spacing,typography,type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 
 /** Collapsible per-species presentation: a long bestiary no longer floods the
  * Combat screen, and progress comes from the same nonlinear rank thresholds
  * used by actual combat rewards and companion unlock requirements.
  */
 export function MonsterMasteryPanel({state}:{state:GameState}){
+ const C=useGameTheme(),styles=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage(),t=companionTranslator(language);
  const localized=(value:string)=>companionContent(language,value),label=(value:string)=>companionLabel(language,value);
  const num=(value:number)=>formatLocalizedNumber(language,value);
@@ -32,10 +34,10 @@ export function MonsterMasteryPanel({state}:{state:GameState}){
   <Text style={styles.title}>{t("Monster mastery")}</Text>
   <Text style={styles.body}>{t("Each kill gives one species mastery point. Mastery improves combat bonuses, drop knowledge and badges.")}</Text>
   <View style={styles.summary}>
-   <Summary label={t("TRACKED")} value={summary.species}/>
-   <Summary label={t("RANKS")} value={summary.totalRanks}/>
-   <Summary label={t("RANK 10+")} value={summary.rank10}/>
-   <Summary label={t("MASTERED")} value={summary.masteredSpecies}/>
+   <Summary label={t("TRACKED")} value={summary.species} styles={styles}/>
+   <Summary label={t("RANKS")} value={summary.totalRanks} styles={styles}/>
+   <Summary label={t("RANK 10+")} value={summary.rank10} styles={styles}/>
+   <Summary label={t("MASTERED")} value={summary.masteredSpecies} styles={styles}/>
   </View>
   <GameButton title={open?t("Hide mastery"):t("View species mastery")} onPress={()=>setOpen(value=>!value)}/>
   {open&&<>
@@ -101,8 +103,8 @@ export function MonsterMasteryPanel({state}:{state:GameState}){
   </>}
  </Panel>;
 }
-function Summary({label,value}:{label:string;value:number}){return <View style={styles.summaryCell}><Text style={styles.summaryLabel}>{label}</Text><Text style={styles.summaryValue}>{value}</Text></View>}
-const styles=StyleSheet.create({
+function Summary({label,value,styles}:{label:string;value:number;styles:ReturnType<typeof makeStyles>}){return <View style={styles.summaryCell}><Text style={styles.summaryLabel}>{label}</Text><Text style={styles.summaryValue}>{value}</Text></View>}
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({
  title:{...typography.title,color:C.text},
  body:{...typography.caption,color:C.muted,lineHeight:17},
  summary:{flexDirection:'row',gap:6,flexWrap:'wrap'},

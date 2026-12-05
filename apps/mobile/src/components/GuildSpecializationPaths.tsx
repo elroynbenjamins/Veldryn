@@ -1,6 +1,7 @@
 import {useMemo,useState} from 'react';
 import {useGameplayText} from '../i18n/gameplay';
 import {Image,Modal,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {GameModalSurface} from './GameModalSurface';
 import {GUILD_MAJOR_BRANCHES,GUILD_SKILL_NODES,type GuildSkillNode} from '../content/guild-skill-paths';
 import {itemDef} from '../content/items';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -125,10 +126,7 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
    {onViewBank?<GameButton compact title={de('Open Guild Bank')} tone="secondary" onPress={onViewBank}/>:null}
   </View>
 
-  <Modal visible={review} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
-   <View style={s.modalShade}>
-    <Pressable style={s.modalBackdrop} accessibilityLabel={de('Dismiss upgrade confirmation')} accessibilityRole="button" onPress={close}/>
-    <View style={s.modalCard} accessibilityViewIsModal>
+  <GameModalSurface visible={review} onClose={close} presentation="dialog" backdropLabel={de('Dismiss upgrade confirmation')} surfaceStyle={s.modalCard}>
      <ScrollView style={s.modalScroll} contentContainerStyle={s.modalBody} bounces={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
       <Text style={s.eyebrow}>{de('CONFIRM GUILD UPGRADE')}</Text>
       <View style={s.header}><Image source={guildSkillArtwork(node.id)} style={s.detailIcon} resizeMode="contain" accessible={false}/>
@@ -150,9 +148,7 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
       <GameButton title={de('Confirm upgrade')} disabled={!ready} onPress={confirm}/>
       <GameButton title={de('Cancel')} tone="secondary" onPress={close}/>
      </View>
-    </View>
-   </View>
-  </Modal>
+  </GameModalSurface>
  </View>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({
@@ -176,9 +172,9 @@ function styles(C:ThemeColors){return StyleSheet.create({
  materialName:{fontSize:12,lineHeight:17,fontWeight:'700',color:C.text},materialOwned:{fontSize:10,lineHeight:15,color:C.muted},
  materialRight:{alignItems:'flex-end',minWidth:60},materialAmount:{fontSize:13,lineHeight:17,fontWeight:'800'},materialStatus:{fontSize:10,lineHeight:14},
  warning:{fontSize:12,lineHeight:18,fontWeight:'700'},footer:{fontSize:11,lineHeight:16,color:C.muted,textAlign:'center',paddingHorizontal:8},
- pressed:{opacity:.75},modalShade:{flex:1,justifyContent:'center',alignItems:'center',paddingHorizontal:18,paddingVertical:28,backgroundColor:'rgba(7,14,19,.78)'},
- modalBackdrop:{position:'absolute',top:0,right:0,bottom:0,left:0},
- modalCard:{width:'100%',maxWidth:440,maxHeight:'88%',overflow:'hidden',borderWidth:1,borderColor:C.lineStrong,borderRadius:13,backgroundColor:C.panel},
+ pressed:{opacity:.75},
+ 
+ modalCard:{maxWidth:440,padding:0,overflow:'hidden'},
  modalScroll:{flexShrink:1},modalBody:{padding:16,gap:12},modalTitle:{fontSize:18,lineHeight:24,color:C.text,fontWeight:'800'},
  modalMaterial:{flexDirection:'row',alignItems:'center',gap:9,paddingVertical:8,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
  modalActions:{padding:14,gap:8,borderTopWidth:1,borderTopColor:C.line},

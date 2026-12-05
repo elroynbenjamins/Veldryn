@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useEffect,useState,type ReactNode} from 'react';
 import {Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {GameModalSurface} from './GameModalSurface';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ThemedIcon} from './ThemedNavigationIcon';
 import {GuideTopicAccordion} from './GuideTopicAccordion';
@@ -63,10 +64,7 @@ export function SectionGuide({scope,area,section,guide,context,topicContext,topi
    </Pressable>;
   return <>
    {header!==undefined?<View style={styles.headerRow}><View style={styles.headerMain}>{header}</View>{trigger}</View>:trigger}
-   <Modal transparent visible={visible} statusBarTranslucent animationType="none" onRequestClose={close}>
-    <View style={[styles.shade,{paddingTop:insets.top+12,paddingBottom:insets.bottom+12}]}>
-     <Pressable accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill} onPress={close}/>
-     <View accessibilityViewIsModal onAccessibilityEscape={close} style={[styles.dialog,{backgroundColor:C.panel,borderColor:C.selectionLine}]}>
+   <GameModalSurface visible={visible} onClose={close} presentation="dialog" reduceMotion surfaceStyle={[styles.dialog,{borderColor:C.selectionLine}]}>
       <View style={styles.dialogHeading}>
        {area==='guild'||companionHeader||dungeonHeader?<View style={[styles.guideIcon,{backgroundColor:C.selection,borderColor:C.selectionLine}]}><ThemedIcon name={dungeonHeader?'dungeon':companionHeader?'companions':'guild'} size={22}/></View>:null}
        <View style={styles.copy}>
@@ -101,9 +99,7 @@ export function SectionGuide({scope,area,section,guide,context,topicContext,topi
       {!(stepThrough&&topics.length>1)&&<Pressable accessibilityRole="button" accessibilityLabel={t('Got it')} onPress={close} style={({pressed})=>[styles.confirmButton,{backgroundColor:C.selection,borderColor:C.selectionLine},pressed&&styles.pressed]}>
        <Text style={[styles.confirmText,{color:C.text}]} >{t('Got it')} ✓</Text>
       </Pressable>}
-     </View>
-    </View>
-   </Modal>
+   </GameModalSurface>
   </>;
  }
  if(!expanded&&!showReplay)return null;
@@ -146,8 +142,8 @@ const styles=StyleSheet.create({
  headerQuestion:{fontSize:18,fontWeight:'800'},
  newDot:{position:'absolute',top:5,right:5,width:6,height:6,borderRadius:3},
  pressed:{opacity:.78},
- shade:{flex:1,justifyContent:'center',paddingHorizontal:14,paddingVertical:24,backgroundColor:'rgba(0,0,0,0.48)'},
- dialog:{width:'100%',maxWidth:430,maxHeight:'91%',minHeight:0,alignSelf:'center',borderWidth:1,borderRadius:10,padding:12,gap:8},
+ 
+ dialog:{maxWidth:430,padding:12,gap:8},
  dialogScroll:{flexShrink:1,minHeight:0},
  dialogScrollContent:{gap:10,paddingBottom:6},
  dialogHeading:{flexDirection:'row',alignItems:'flex-start',gap:9},

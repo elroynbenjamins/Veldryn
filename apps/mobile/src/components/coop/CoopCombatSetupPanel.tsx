@@ -1,5 +1,6 @@
 import {useMemo,useState,type ReactNode} from 'react';
 import {Image,Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {GameModalSurface} from '../GameModalSurface';
 import type {GameState} from '../../core/types';
 import {POTIONS} from '../../content/alchemy';
 import type {DungeonTonicPreference} from '../../core/coop-dungeon-tonic-preference';
@@ -115,9 +116,7 @@ export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onCho
     (setup.healing?st('Healing uses carried potions; food is disabled in dungeons.'):st('Choose your healing potion in the HP menu before queuing.'))}</Text>
   </View>:null}
  </View>
- <Modal visible={tonicPickerVisible} transparent animationType="fade" onRequestClose={()=>setTonicPickerVisible(false)}>
-  <View style={s.overlay}>
-   <View style={s.sheet}>
+ <GameModalSurface visible={tonicPickerVisible} onClose={()=>setTonicPickerVisible(false)} presentation="dialog" surfaceStyle={s.sheet}>
     <View style={s.modalHeader}>
      <View style={s.tonicText}>
       <Text accessibilityRole="header" style={s.modalTitle}>{st('Choose dungeon tonic')}</Text>
@@ -147,12 +146,8 @@ export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onCho
      </Pressable>
     </ScrollView>
     <Text style={s.caption}>{st('One buff tonic per run, plus one selected healing potion type. You can use multiple carried healing potions between rooms.')}</Text>
-   </View>
-  </View>
- </Modal>
- <Modal visible={healingPickerVisible} transparent animationType="fade" onRequestClose={()=>{if(!healingBusy)setHealingPickerVisible(false)}}>
-  <View style={s.overlay}>
-   <View style={s.sheet}>
+ </GameModalSurface>
+ <GameModalSurface visible={healingPickerVisible} onClose={()=>{if(!healingBusy)setHealingPickerVisible(false)}} presentation="dialog" surfaceStyle={s.sheet}>
     <View style={s.modalHeader}>
      <View style={s.tonicText}>
       <Text accessibilityRole="header" style={s.modalTitle}>{st('Choose healing potion')}</Text>
@@ -185,9 +180,7 @@ export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onCho
     {healingError?<Text accessibilityRole="alert" style={s.warning}>{healingError}</Text>:null}
     {healingBusy?<Text style={s.caption}>{st('Saving healing potion selection…')}</Text>:null}
     <Text style={s.caption}>{st('Healing potion charges still follow dungeon difficulty limits. Food is disabled.')}</Text>
-   </View>
-  </View>
- </Modal></>;
+ </GameModalSurface></>;
 }
 const makeStyles=(C:CoopColors)=>StyleSheet.create({
  panel:{padding:12,gap:10,borderWidth:1,borderColor:C.line,borderRadius:14,backgroundColor:C.surface},

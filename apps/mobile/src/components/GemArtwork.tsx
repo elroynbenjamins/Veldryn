@@ -1,7 +1,9 @@
+import {useMemo} from 'react';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {visualText} from '../i18n/visuals';
 import {Image,StyleSheet,Text,View} from 'react-native';
-import {C,radii} from '../theme/theme';
+import {radii,type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 import {ResourceArtwork} from './ResourceArtwork';
 import {resourceIconSource} from '../theme/resource-assets';
 import {GEM_GRADE_RARITY_V1} from '../content/gems-v1';
@@ -16,6 +18,7 @@ import {
 } from '../theme/gem-assets';
 
 export function GemArtwork({itemId,size=58,framed=true}:{itemId:string;size?:number;framed?:boolean}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage(),tr=(source:string,params?:Record<string,string|number>)=>visualText(language,source,params);
   const identity=gemVisualIdentityV1(itemId);
   const cell=gemArtworkCellV1(identity?.artworkId??itemId);
@@ -53,7 +56,7 @@ export function GemArtwork({itemId,size=58,framed=true}:{itemId:string;size?:num
   </View>;
 }
 
-const s=StyleSheet.create({
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({
   art:{alignItems:'center',justifyContent:'center',overflow:'hidden'},
   frame:{borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:'#09121a'},
   gradeBadge:{position:'absolute',paddingHorizontal:2,alignItems:'center',justifyContent:'center',borderRadius:4,borderWidth:1,backgroundColor:'#091019E8'},

@@ -1,8 +1,9 @@
-import {useState} from 'react';
+import {useMemo,useState} from 'react';
 import {SafeAreaView,ScrollView,StatusBar,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import {ProfileEditor} from '../components/ProfileEditor';
-import {C} from '../theme/theme';
+import {type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 
 const initial={
  version:6,createdAtMs:Date.now(),inventory:{stacks:[],capacity:120},bank:{stacks:[],capacity:200},overflow:{stacks:[],expiresAtMs:null},activity:null,currentRegionId:'KINGS_ROAD',quests:[],unlockedMonsterIds:[],defeatedBossIds:[],skills:[],
@@ -12,7 +13,8 @@ const initial={
 } as unknown as GameState;
 
 export default function ProfileNativeReview(){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [state,setState]=useState(initial);
  return <SafeAreaView style={s.root}><View style={s.qa}><Text style={s.qaText}>NATIVE QA · PROFILE MEMORY FIXTURE</Text></View><ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><ProfileEditor state={state} onChange={setState}/></ScrollView></SafeAreaView>;
 }
-const s=StyleSheet.create({root:{flex:1,backgroundColor:C.bg,paddingTop:StatusBar.currentHeight??24},qa:{backgroundColor:'#26334a',paddingHorizontal:10,paddingVertical:6},qaText:{color:C.text,fontSize:11},content:{padding:16}});
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({root:{flex:1,backgroundColor:C.bg,paddingTop:StatusBar.currentHeight??24},qa:{backgroundColor:'#26334a',paddingHorizontal:10,paddingVertical:6},qaText:{color:C.text,fontSize:11},content:{padding:16}});

@@ -3,7 +3,8 @@ import {companionContent,companionMessage,companionTranslator,companionLabel,com
 import {useEffect,useMemo,useRef} from 'react';
 import {playSound} from '../storage/audio';
 import {Animated,StyleSheet,Text,View} from 'react-native';
-import {C,radii,spacing,typography} from '../theme/theme';
+import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 
 const HEADINGS=[
  'TRAINING COMPLETE',
@@ -26,6 +27,7 @@ function presentation(message:string){
 }
 
 export function CompanionProgressMoment({message,reduceMotion=false}:{message:string;reduceMotion?:boolean}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage(),t=companionTranslator(language),label=(value:string)=>companionLabel(language,value);
 
  const value=useRef(new Animated.Value(1)).current,copy=useMemo(()=>presentation(message),[message]);
@@ -43,7 +45,7 @@ export function CompanionProgressMoment({message,reduceMotion=false}:{message:st
  </Animated.View>;
 }
 
-const s=StyleSheet.create({
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({
  card:{minHeight:72,flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:spacing.md,borderWidth:1,borderColor:C.accent,borderRadius:radii.md,backgroundColor:'#2b2417'},
  iconShell:{width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.accent,backgroundColor:'#17130d'},
  icon:{fontSize:22,color:C.accent,fontWeight:'900'},

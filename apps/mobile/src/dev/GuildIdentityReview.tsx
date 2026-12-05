@@ -5,7 +5,7 @@ import {GuildIdentitySummary} from '../components/GuildIdentitySummary';
 import {GuildCrest} from '../components/SocialIdentity';
 import {GuildFrameSwatch} from '../components/GuildHeraldry';
 import {GUILD_BANNERS,GUILD_FRAMES,type GuildFrameId} from '../core/guild-customization';
-import {C} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 import {GuildBackgroundPicker} from '../components/GuildBackgroundPicker';
 import type {GuildBackgroundId} from '../core/guild-customization';
 import {ProfileScenePreview} from '../components/ProfileScenePreview';
@@ -13,6 +13,7 @@ import {PublicProfileScene} from '../components/PublicProfileScene';
 import type {GameState} from '../core/types';
 
 export function GuildIdentityReview({state}:{state:GameState}){
+ const C=useGameTheme();
  const [frameId,setFrameId]=useState<GuildFrameId>('silver_fellowship');
  const [backgroundId,setBackgroundId]=useState<GuildBackgroundId>('forest_sanctum');
  const guild={name:'The Bloomwardens',tag:'BLM',tagColorId:'tag_emerald',nameColorId:'name_emerald',bannerId:'world_tree_green'};

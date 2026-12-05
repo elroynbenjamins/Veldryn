@@ -30,6 +30,10 @@ on:
       - 'backend/tests/apple-notification-concurrency.sh'
       - 'docs/operations/apple-notification-observer-role-candidate.sql'
       - 'backend/tests/fixtures/apple-notification-observer-role.test.sql'
+      - 'docs/operations/apple-erasure-serialization-gate-candidate.sql'
+      - 'backend/tests/fixtures/apple-erasure-serialization-gate.test.sql'
+      - 'backend/tests/fixtures/apple-erasure-serialization-race-setup.sql'
+      - 'backend/tests/apple-erasure-serialization-race.sh'
       - 'docs/operations/apple-notification-supporter-atomic-candidate.sql'
       - 'backend/tests/fixtures/apple-notification-supporter-atomic.test.sql'
       - 'backend/tests/fixtures/apple-supporter-badge-functions-only.sql'
@@ -100,3 +104,10 @@ jobs:
         run: bash backend/tests/apple-notification-concurrency.sh
       - name: Verify private NOLOGIN notification observer and RLS limitations
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-observer-role.test.sql
+      - name: Validate isolated low-privilege Apple account serialization role and RLS
+        run: |
+          createdb veldryn_apple_gate_roles_ci
+          PGDATABASE=veldryn_apple_gate_roles_ci psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-erasure-serialization-gate.test.sql
+          dropdb veldryn_apple_gate_roles_ci
+      - name: Validate genuine Apple worker versus account deletion serial gate races
+        run: bash backend/tests/apple-erasure-serialization-race.sh

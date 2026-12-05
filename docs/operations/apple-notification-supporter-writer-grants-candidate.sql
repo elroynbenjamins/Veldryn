@@ -1,0 +1,170 @@
+-- REVIEW ONLY. Sandbox Supporter notifications; no deployed migration or login.
+-- The exposed executor can call ONE guarded function; it cannot SET ROLE to
+-- its owner, read raw tables, mint a receipt directly or call the ledger helper.
+-- Caller is the trusted server verifier: SQL cannot authenticate Apple's JWS.
+-- Apply after both atomic notification candidates and permanent writer grants, in a review DB.
+create role veldryn_apple_supporter_writer_owner_candidate
+ nologin noinherit nobypassrls nosuperuser nocreatedb nocreaterole;
+create role veldryn_apple_supporter_writer_candidate
+ nologin noinherit nobypassrls nosuperuser nocreatedb nocreaterole;
+create role veldryn_apple_supporter_writer_login
+ nologin noinherit nobypassrls nosuperuser nocreatedb nocreaterole;
+grant veldryn_apple_supporter_writer_candidate
+ to veldryn_apple_supporter_writer_login with inherit false,set true;
+
+-- Requires the permanent writer grants candidate FIRST (shared inert lock columns).
+grant usage on schema private to veldryn_apple_supporter_writer_candidate;
+grant usage on schema private,auth to veldryn_apple_supporter_writer_owner_candidate;
+-- No UPDATE on auth.users. The atomic function reads linked status after
+-- acquiring the shared erasure gate; actual Auth lifecycle must be audited
+-- to ensure ALL destructive paths respect that gate before deployment.
+grant select(id,is_anonymous) on auth.users to veldryn_apple_supporter_writer_owner_candidate;
+create policy apple_supporter_owner_linked_read_candidate on auth.users
+ for select to veldryn_apple_supporter_writer_owner_candidate using(true);
+
+grant select(account_id,lock_slot),update(lock_slot)
+ on private.account_erasure_serial_gate_candidate to veldryn_apple_supporter_writer_owner_candidate;
+grant select(account_id,fenced) on private.account_erasure_write_fence_candidate
+ to veldryn_apple_supporter_writer_owner_candidate;
+create policy apple_supporter_owner_gate_select_candidate on private.account_erasure_serial_gate_candidate
+ for select to veldryn_apple_supporter_writer_owner_candidate using(true);
+create policy apple_supporter_owner_gate_lock_candidate on private.account_erasure_serial_gate_candidate
+ for update to veldryn_apple_supporter_writer_owner_candidate using(true) with check(lock_slot=0);
+create policy apple_supporter_owner_fence_read_candidate on private.account_erasure_write_fence_candidate
+ for select to veldryn_apple_supporter_writer_owner_candidate using(true);
+grant execute on function private.apple_settlement_account_guard_candidate(uuid)
+ to veldryn_apple_supporter_writer_owner_candidate;
+
+grant select on private.apple_notification_inbox_candidate,
+ private.apple_notification_tasks_candidate,private.apple_account_bindings_candidate,
+ private.apple_original_chains_candidate,private.apple_transactions_candidate
+ to veldryn_apple_supporter_writer_owner_candidate;
+grant update(writer_lock_slot) on private.apple_notification_tasks_candidate,
+ private.apple_account_bindings_candidate,private.apple_original_chains_candidate
+ to veldryn_apple_supporter_writer_owner_candidate;
+create policy apple_supporter_owner_inbox_read_candidate on private.apple_notification_inbox_candidate
+ for select to veldryn_apple_supporter_writer_owner_candidate
+ using(task_kind='reconcile_subscription');
+create policy apple_supporter_owner_task_read_candidate on private.apple_notification_tasks_candidate
+ for select to veldryn_apple_supporter_writer_owner_candidate
+ using(exists(select 1 from private.apple_notification_inbox_candidate e
+  where e.notification_id=apple_notification_tasks_candidate.notification_id
+   and e.task_kind='reconcile_subscription'));
+create policy apple_supporter_owner_task_lock_candidate on private.apple_notification_tasks_candidate
+ for update to veldryn_apple_supporter_writer_owner_candidate
+ using(exists(select 1 from private.apple_notification_inbox_candidate e
+  where e.notification_id=apple_notification_tasks_candidate.notification_id
+   and e.task_kind='reconcile_subscription'))
+ with check(writer_lock_slot=0);
+create policy apple_supporter_owner_binding_read_candidate on private.apple_account_bindings_candidate
+ for select to veldryn_apple_supporter_writer_owner_candidate using(true);
+create policy apple_supporter_owner_binding_lock_candidate on private.apple_account_bindings_candidate
+ for update to veldryn_apple_supporter_writer_owner_candidate using(true) with check(writer_lock_slot=0);
+
+grant insert(original_transaction_id,account_id,app_account_token,product_id)
+ on private.apple_original_chains_candidate to veldryn_apple_supporter_writer_owner_candidate;
+create policy apple_supporter_owner_chain_read_candidate on private.apple_original_chains_candidate
+ for select to veldryn_apple_supporter_writer_owner_candidate using(product_id='Supporter');
+create policy apple_supporter_owner_chain_insert_candidate on private.apple_original_chains_candidate
+ for insert to veldryn_apple_supporter_writer_owner_candidate with check(product_id='Supporter');
+create policy apple_supporter_owner_chain_lock_candidate on private.apple_original_chains_candidate
+ for update to veldryn_apple_supporter_writer_owner_candidate
+ using(product_id='Supporter') with check(product_id='Supporter' and writer_lock_slot=0);
+grant insert(transaction_id,original_transaction_id,account_id,app_account_token,product_id,
+ purchase_ms,signed_ms,expires_ms,revoked_ms),update(signed_ms,expires_ms,revoked_ms)
+ on private.apple_transactions_candidate to veldryn_apple_supporter_writer_owner_candidate;
+create policy apple_supporter_owner_tx_read_candidate on private.apple_transactions_candidate
+ for select to veldryn_apple_supporter_writer_owner_candidate using(product_id='Supporter');
+create policy apple_supporter_owner_tx_insert_candidate on private.apple_transactions_candidate
+ for insert to veldryn_apple_supporter_writer_owner_candidate with check(product_id='Supporter');
+create policy apple_supporter_owner_tx_update_candidate on private.apple_transactions_candidate
+ for update to veldryn_apple_supporter_writer_owner_candidate
+ using(product_id='Supporter') with check(product_id='Supporter');
+grant execute on function private.apple_record_verified_fact_candidate(uuid,uuid,text,text,text,text,bigint,bigint,bigint,bigint)
+ to veldryn_apple_supporter_writer_owner_candidate;
+
+-- Only Apple Supporter coverage can change; never VIP/VIP+, Google or promo.
+grant select(account_id,supporter_expires_at,updated_at),
+ insert(account_id,supporter_expires_at,updated_at),update(supporter_expires_at,updated_at)
+ on private.apple_commerce_projection_candidate to veldryn_apple_supporter_writer_owner_candidate;
+-- The request can only be notification-originated; no permission on session_id.
+grant insert(account_id,app_account_token,original_transaction_id,notification_id),
+ select(sequence_id)
+ on private.apple_subscription_requests_candidate to veldryn_apple_supporter_writer_owner_candidate;
+grant usage on sequence private.apple_subscription_requests_candidate_sequence_id_seq
+ to veldryn_apple_supporter_writer_owner_candidate;
+create policy apple_supporter_owner_request_insert_candidate on private.apple_subscription_requests_candidate
+ for insert to veldryn_apple_supporter_writer_owner_candidate
+ with check(session_id is null and notification_id is not null and exists(
+  select 1 from private.apple_notification_inbox_candidate e
+  where e.notification_id=apple_subscription_requests_candidate.notification_id
+   and e.task_kind='reconcile_subscription'
+   and e.account_id=apple_subscription_requests_candidate.account_id
+   and e.original_transaction_id=apple_subscription_requests_candidate.original_transaction_id));
+create policy apple_supporter_owner_request_read_candidate on private.apple_subscription_requests_candidate
+ for select to veldryn_apple_supporter_writer_owner_candidate
+ using(session_id is null and notification_id is not null and exists(
+  select 1 from private.apple_notification_inbox_candidate e
+  where e.notification_id=apple_subscription_requests_candidate.notification_id
+   and e.task_kind='reconcile_subscription'));
+grant select,insert(original_transaction_id,account_id,app_account_token,sequence_id,
+ transaction_id,purchase_ms,signed_ms,renewal_signed_ms,expires_ms,revoked_ms,status,grace_ms,auto_renew,observed_at),
+ update(sequence_id,transaction_id,purchase_ms,signed_ms,renewal_signed_ms,expires_ms,
+ revoked_ms,status,grace_ms,auto_renew,observed_at)
+ on private.apple_subscription_snapshot_candidate to veldryn_apple_supporter_writer_owner_candidate;
+create policy apple_supporter_owner_snapshot_read_candidate on private.apple_subscription_snapshot_candidate
+ for select to veldryn_apple_supporter_writer_owner_candidate using(product_id='Supporter');
+create policy apple_supporter_owner_snapshot_insert_candidate on private.apple_subscription_snapshot_candidate
+ for insert to veldryn_apple_supporter_writer_owner_candidate with check(product_id='Supporter');
+create policy apple_supporter_owner_snapshot_update_candidate on private.apple_subscription_snapshot_candidate
+ for update to veldryn_apple_supporter_writer_owner_candidate using(product_id='Supporter') with check(product_id='Supporter');
+
+-- Existing source-aware checkpoint is SECURITY DEFINER and takes an account
+-- argument. Remove PUBLIC execution; the outer settlement derives that ID
+-- from the immutable notification. Never give either gateway this helper.
+-- Audit the actual checkpoint owner, dependencies and existing trusted callers
+-- when integrating the production migration; this is not a drop-in ACL patch.
+revoke execute on function private.refresh_supporter_badge_progress_v2(uuid)
+ from public,anon,authenticated,service_role,veldryn_apple_permanent_writer_candidate,
+ veldryn_apple_permanent_writer_owner_candidate,veldryn_apple_permanent_writer_login,
+ veldryn_apple_supporter_writer_candidate,veldryn_apple_supporter_writer_login;
+grant execute on function private.refresh_supporter_badge_progress_v2(uuid)
+ to veldryn_apple_supporter_writer_owner_candidate;
+
+create policy apple_supporter_owner_projection_select_candidate on private.apple_commerce_projection_candidate
+ for select to veldryn_apple_supporter_writer_owner_candidate using(true);
+create policy apple_supporter_owner_projection_insert_candidate on private.apple_commerce_projection_candidate
+ for insert to veldryn_apple_supporter_writer_owner_candidate with check(true);
+create policy apple_supporter_owner_projection_update_candidate on private.apple_commerce_projection_candidate
+ for update to veldryn_apple_supporter_writer_owner_candidate using(true) with check(true);
+
+grant select(notification_id),insert(notification_id,revision,receipt_id,account_id,
+ original_transaction_id,transaction_id,provider_snapshot_digest)
+ on private.apple_notification_receipts_candidate to veldryn_apple_supporter_writer_owner_candidate;
+create policy apple_supporter_owner_receipt_read_candidate on private.apple_notification_receipts_candidate
+ for select to veldryn_apple_supporter_writer_owner_candidate
+ using(exists(select 1 from private.apple_notification_inbox_candidate e
+  where e.notification_id=apple_notification_receipts_candidate.notification_id
+   and e.task_kind='reconcile_subscription'));
+create policy apple_supporter_owner_receipt_insert_candidate on private.apple_notification_receipts_candidate
+ for insert to veldryn_apple_supporter_writer_owner_candidate
+ with check(exists(select 1 from private.apple_notification_inbox_candidate e
+  where e.notification_id=apple_notification_receipts_candidate.notification_id
+   and e.task_kind='reconcile_subscription'
+   and e.account_id=apple_notification_receipts_candidate.account_id
+   and e.original_transaction_id=apple_notification_receipts_candidate.original_transaction_id
+   and e.transaction_id=apple_notification_receipts_candidate.transaction_id));
+
+-- Same signature as the attested server adapter; change the execution
+-- principal, not the existing gate/lease/receipt validation. Only a narrow
+-- non-login owner executes the body. Empty search_path remains unchanged.
+grant create on schema private to veldryn_apple_supporter_writer_owner_candidate;
+alter function private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)
+ security definer;
+alter function private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)
+ owner to veldryn_apple_supporter_writer_owner_candidate;
+revoke create on schema private from veldryn_apple_supporter_writer_owner_candidate;
+revoke all on function private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)
+ from public,anon,authenticated,service_role;
+grant execute on function private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)
+ to veldryn_apple_supporter_writer_candidate;

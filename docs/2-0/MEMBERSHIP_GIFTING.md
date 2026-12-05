@@ -1,5 +1,8 @@
-# Veldryn 2.0 — gift VIP / VIP+
-Status: isolated policy candidate; checkout and fulfillment disabled. Do not deploy or merge as a completed commerce feature.
+# Veldryn — future release: gift VIP / VIP+
+Status: DEFERRED by owner on 2026-12-05. Excluded from Veldryn 2.0 on Android and iOS. Isolated policy candidate retained for possible future development; checkout and fulfillment disabled. Do not merge into 2.0 consolidation.
+
+## Release 2.0 exclusion
+Keep the normal VIP, VIP+ and Supporter store catalog unchanged. No gift products, buttons, banners, placeholders, gift history, profile entry points, or gift checkout on either platform. Do not create or activate gift SKUs in store consoles or deploy gift settlement. A future release requires an explicit owner decision and all integration gates below.
 
 ## Player contract
 - Gift permanent VIP or VIP+ independently, with the same benefits and proposed price parity with direct purchase. No Supporter subscription gifting in first release.

@@ -52,7 +52,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
  // Use the measured panel rather than device width: this also works in narrow chat sheets.
  const availableWidth=panelWidth||width-54;
  const columns=profileGearColumnCount(availableWidth,fontScale);
- const tileWidth=columns===5?'18.5%':columns===4?'23.8%':'31.5%';
+ const tileWidth=Math.max(1,Math.floor((availableWidth-(columns-1)*4)/columns));
  const equipped=useMemo(()=>new Map(gear.map(row=>[row.slot,row])),[gear]);
  // Close stale inspection if the viewed player's gear or equipped copy changes.
  const signature=JSON.stringify(gear);

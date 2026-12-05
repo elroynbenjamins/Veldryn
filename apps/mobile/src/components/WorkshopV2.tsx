@@ -132,7 +132,7 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
   </Pressable>;})}</View>
   {tab==='drops'?<Text style={[typography.caption,s.note,{color:C.muted}]}>Found in dungeons at this tier. These can't be crafted.</Text>:null}
   {tab==='rare'?<Text style={[typography.caption,s.note,{color:C.muted}]}>Blueprint sets unlock with their blueprint, a rare drop from Frostmarch hunts. One copy teaches the whole set.</Text>:null}
-  {sorted.map(set=><SetRow key={set.id} set={set} player={player} showProfession={!scope&&v.profession==='all'} s={s} C={C} onPress={()=>go({screen:'set',setId:set.id})}/>)}
+  {sorted.map(set=><SetRow key={set.id} set={set} player={player} s={s} C={C} onPress={()=>go({screen:'set',setId:set.id})}/>)}
   {loose.map(p=><PieceRow key={p.id} piece={p} player={player} s={s} C={C} name={p.name} onPress={()=>go({screen:'piece',pieceId:p.id,from:'codex',quality:42})}/>)}
   {(tab==='singles'||tab==='drops'?loose.length:sorted.length)===0?<Text style={[typography.body,s.empty,{color:C.muted,borderColor:C.line}]}>{'Nothing to craft at this tier'+(scope?' for '+cap(scope):'')+'.'}</Text>:null}
  </>;
@@ -140,24 +140,22 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
 
 const locked=(set:WorkshopSetV2,p:WorkshopPlayerV2)=>set.rareBlueprint||(set.profession==='smithing'?p.smithing:p.tailoring)<set.professionLevel;
 
-function SetRow({set,player,showProfession,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlayerV2;showProfession:boolean;s:S;C:ThemeColors;onPress:()=>void}){
+/** Set rows name what the bonuses do; the 2pc/4pc/6pc steps and their numbers live on the set page. */
+function SetRow({set,player,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlayerV2;s:S;C:ThemeColors;onPress:()=>void}){
  const owned=set.pieces.filter(p=>player.owns(p.id)).length,prof=set.profession==='smithing'?player.smithing:player.tailoring;
  const badge=set.rareBlueprint?{label:'BLUEPRINT',fg:C.special,bg:C.specialSurface}:prof<set.professionLevel?{label:'🔒 LV '+set.professionLevel,fg:C.muted,bg:C.panel2}:owned?{label:owned+'/'+set.pieces.length+' OWNED',fg:C.good,bg:C.goodSurface}:null;
  const thumbs=[...new Map(set.pieces.map(p=>[p.slot,p])).values()].slice(0,3);
- const bonuses=set.bonuses??[];
- return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+cap(set.role)+' set, '+set.pieces.length+' pieces'} onPress={onPress} style={({pressed})=>[s.card,s.setCard,pressed&&s.pressed]}>
-  <View style={s.row}>
-   <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={[s.thumb,i>0&&s.thumbFan,{zIndex:3-i}]}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
-   <View style={s.flex}>
-    <Text numberOfLines={1} style={[typography.bodyStrong,{color:C.text}]}>{set.shortName}</Text>
-    <Text numberOfLines={1} style={[typography.caption,{color:C.muted}]}>{showProfession?<><Text style={{color:profColor(set.profession,C)}}>{cap(set.profession)}</Text> · </>:null}<RoleLabel role={set.role} C={C}/> · {set.pieces.length} pc</Text>
+ const stats=setBonusStats(set),role=setRole(set,stats);
+ return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+ROLE_META[role].label+' set, '+set.pieces.length+' pieces'+(stats.length?', '+stats.map(st=>STAT_PHRASE[st]).join(', '):'')} onPress={onPress} style={({pressed})=>[s.card,s.row,s.setCard,pressed&&s.pressed]}>
+  <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={[s.thumb,i>0&&s.thumbFan,{zIndex:3-i}]}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
+  <View style={s.flex}>
+   <View style={s.rowTight}>
+    <Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{set.shortName}</Text>
+    <Text numberOfLines={1} style={[typography.caption,{color:C.muted}]}><RoleLabel role={role} C={C}/> · {set.pieces.length} pc</Text>
    </View>
-   {badge?<Text style={[s.badge,{color:badge.fg,backgroundColor:badge.bg}]}>{badge.label}</Text>:null}
+   {stats.length?<Text style={[typography.caption,s.statLine]}>{stats.map((st,i)=><Text key={st}>{i?<Text style={{color:C.disabled}}>  ·  </Text>:null}<Text style={{color:statTone(st,C)}}>{STAT_PHRASE[st].replace(/ /g,' ')}</Text></Text>)}</Text>:null}
   </View>
-  {/* Bonuses run the full card width under the header, so most sets fit every bonus on one line. */}
-  {bonuses.length?<View style={s.miniChips}>
-   {bonuses.map(b=><Text key={b.pieces} style={[s.miniChip,{color:C.text,backgroundColor:C.panel2}]}><Text style={{color:C.muted}}>{b.pieces}pc </Text><Text style={{color:bonusTone(b.label,C)}}>{b.label}</Text></Text>)}
-  </View>:null}
+  {badge?<Text style={[s.badge,{color:badge.fg,backgroundColor:badge.bg}]}>{badge.label}</Text>:null}
  </Pressable>;
 }
 
@@ -166,7 +164,7 @@ function SetPage({set,player,s,C,open}:{set:WorkshopSetV2;player:WorkshopPlayerV
  const total=workshopSumStatsV2(set.pieces.map(p=>workshopStatsV2(p,42)));
  return <>
   <View style={[s.card,s.gap]}>
-   <Text style={[typography.bodyStrong,{color:C.text}]}><Text style={{color:profColor(set.profession,C)}}>{cap(set.profession)}</Text> · <RoleLabel role={set.role} C={C}/> set · <Text style={{color:tierTone(set.tier,C)}}>T{set.tier}</Text></Text>
+   <Text style={[typography.bodyStrong,{color:C.text}]}><Text style={{color:profColor(set.profession,C)}}>{cap(set.profession)}</Text> · <RoleLabel role={setRole(set,setBonusStats(set))} C={C}/> set · <Text style={{color:tierTone(set.tier,C)}}>T{set.tier}</Text></Text>
    <Text style={[typography.caption,{color:C.muted}]}>Tier {set.tier} · Craft at Lv {set.professionLevel} · Wear from Lv {set.wearLevel??'—'} · {set.pieces.length} pieces · {owned} owned</Text>
    {set.rareBlueprint?<Text style={[s.notice,{color:C.special,backgroundColor:C.specialSurface}]}>Needs its blueprint, a rare drop from Frostmarch hunts. One copy teaches the whole set. You can still compare stats.</Text>
     :prof<set.professionLevel?<Text style={[s.notice,{color:C.muted,backgroundColor:C.panel2}]}>🔒 Needs {cap(set.profession)} Lv {set.professionLevel} (you are Lv {prof}). You can still compare stats.</Text>:null}
@@ -349,17 +347,47 @@ const SLOT_GLYPH:Record<GearSlot,string>={helmet:'◓',chest:'⛊',gloves:'☰',
 /** One colour per tier, shared with tool and material icons: T1 grey, T2 green, T3 blue, T4 purple, T5 orange. */
 function tierTone(tier:number,C:ThemeColors){return [C.muted,C.muted,C.good,C.info,C.special,C.warning][tier]??C.muted;}
 /** Role colours echo the stat colours: damage ↔ Attack, tank ↔ Defense, support ↔ Health. */
+/** Hybrid (purple) marks sets whose bonuses mix offence with defence or sustain. */
+type RoleKey='tank'|'damage'|'support'|'hybrid'|'any';
+const ROLE_META:Record<RoleKey,{glyph:string;label:string;tone:keyof ThemeColors}>={
+ tank:{glyph:'⛨',label:'Tank',tone:'info'},damage:{glyph:'⚔',label:'Damage',tone:'warning'},support:{glyph:'✚',label:'Support',tone:'good'},
+ hybrid:{glyph:'◆',label:'Hybrid',tone:'special'},any:{glyph:'◇',label:'Any role',tone:'muted'},
+};
 function RoleLabel({role,C}:{role:string;C:ThemeColors}){
- const meta=role==='tank'?{glyph:'⛨',color:C.info,label:'Tank'}:role==='damage'?{glyph:'⚔',color:C.warning,label:'Damage'}:role==='support'?{glyph:'✚',color:C.good,label:'Support'}:{glyph:'◇',color:C.muted,label:'Any role'};
- return <Text style={{color:meta.color}}>{meta.glyph} {meta.label}</Text>;
+ const meta=ROLE_META[(role in ROLE_META?role:'any') as RoleKey];
+ return <Text style={{color:C[meta.tone] as string}}>{meta.glyph} {meta.label}</Text>;
 }
-/** Set bonus text coloured by the stat it grants. */
-function bonusTone(label:string,C:ThemeColors){
- if(/Max HP|Potency|Haste/i.test(label))return C.good;
- if(/Armor|Ward|Tenacity|Evasion/i.test(label))return C.info;
- if(/Power|Accuracy|Penetration|Crit/i.test(label))return C.warning;
+/** Set bonus stats in the order they unlock, each named once. */
+type SetStat='Max HP'|'Armor'|'Ward'|'Tenacity'|'Evasion'|'Haste'|'Potency'|'Ability Power'|'Accuracy'|'Penetration'|'Crit Rate'|'Crit Damage';
+const SET_STAT_RE=/Max HP|Armor|Ward|Tenacity|Evasion|Haste|Potency|Ability Power|Accuracy|Penetration|Crit Rate|Crit Damage/gi;
+/** Plain words for what each set stat does. */
+const STAT_PHRASE:Record<SetStat,string>={
+ 'Max HP':'More health',Armor:'Less damage taken',Ward:'Less elemental damage',Tenacity:'Tenacity',Evasion:'Evasion',
+ Haste:'Faster actions',Potency:'Stronger healing','Ability Power':'Ability power',Accuracy:'Accuracy',
+ Penetration:'Armor penetration','Crit Rate':'Critical chance','Crit Damage':'Critical damage',
+};
+const OFFENCE=new Set<SetStat>(['Ability Power','Accuracy','Penetration','Crit Rate','Crit Damage']);
+const GUARD=new Set<SetStat>(['Max HP','Armor','Ward','Tenacity','Evasion','Potency']);
+function setBonusStats(set:WorkshopSetV2):SetStat[]{
+ const out:SetStat[]=[];
+ for(const b of set.bonuses??[])for(const m of b.label.matchAll(SET_STAT_RE)){
+  const st=(Object.keys(STAT_PHRASE) as SetStat[]).find(k=>k.toLowerCase()===m[0].toLowerCase());
+  if(st&&!out.includes(st))out.push(st);
+ }
+ return out;
+}
+function setRole(set:WorkshopSetV2,stats:readonly SetStat[]):RoleKey{
+ if(set.role==='all'||stats.some(st=>OFFENCE.has(st))&&stats.some(st=>GUARD.has(st)))return 'hybrid';
+ return set.role in ROLE_META?set.role as RoleKey:'any';
+}
+/** Stat colours match the roles: offence orange, protection blue, health and sustain green. */
+function statTone(stat:string,C:ThemeColors){
+ if(/Max HP|Potency|Haste/i.test(stat))return C.good;
+ if(/Armor|Ward|Tenacity|Evasion/i.test(stat))return C.info;
+ if(/Ability Power|Accuracy|Penetration|Crit/i.test(stat))return C.warning;
  return C.text;
 }
+const bonusTone=statTone;
 const SLOT_SHORT:Record<GearSlot,string>={helmet:'HLM',chest:'CHT',gloves:'GLV',legs:'LEG',boots:'BTS',weapon:'WPN',offhand:'OFF',cape:'CPE',amulet:'AMU',ring:'RNG'};
 /** Real art where the client has it; otherwise a small typed glyph so materials stay distinguishable. */
 const MAT_GLYPHS:readonly [RegExp,string,keyof ThemeColors][]=[[/fasten|rivet|clasp|buckle|strap|binding/i,'◎','warning'],[/lining|padd|quilt/i,'▦','special'],[/ingot|\bbar\b/i,'▰','text'],[/plate|scale|mail/i,'▣','info'],[/plank|log|wood|pine|bark|timber/i,'≡','accent'],[/weave|cloth|linen|silk|flax|thread|wool|fabric/i,'▤','info'],[/hide|leather|pelt|fur/i,'◗','accentSoft'],[/gem|glass|crystal|shard|amber|jewel|quartz/i,'◆','special'],[/ore|iron|stone|rock/i,'▲','muted'],[/resin|sap|oil|venom|essence|ink|dye|wax|polish/i,'●','warning'],[/fiber|reed|bloom|mint|herb|moss|leaf|petal/i,'✿','good'],[/fin|carp|fish|eel/i,'≈','info']];
@@ -399,7 +427,8 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  pressed:{opacity:.75},
  thumbs:{flexDirection:'row'},
  thumbFan:{marginLeft:-10},
- setCard:{paddingVertical:spacing.sm,gap:spacing.xs},
+ setCard:{paddingVertical:spacing.sm},
+ statLine:{marginTop:2},
  thumb:{width:34,height:34,borderRadius:radii.md,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.stage,alignItems:'center',justifyContent:'center',overflow:'hidden'},
  artBox:{width:52,height:52,borderRadius:radii.md,borderWidth:1,backgroundColor:C.stage,alignItems:'center',justifyContent:'center',overflow:'hidden'},
  artLarge:{width:92,height:92,borderRadius:radii.lg,borderColor:C.lineStrong},

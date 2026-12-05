@@ -65,3 +65,9 @@ assert.match(screen,/combatV2&&!combinedCombat\?'—':total\.toLocaleString/,'un
 assert.match(screen,/if\(scope\)action\.open\?\.\(scope\)/,'tree actions carry current scope');
 assert.match(screen,/disabled=!scope\|\|!action\.open/,'unverified or unwired tree actions are disabled');
 console.log('PASS: collapsible groups and explicit verified combat host cutover');
+
+const world=read('src/screens/WorldScreen.tsx');
+assert.match(world,/explorationAccent=gameplayAccentV2\(C,'gathering'\),storyAccent=gameplayAccentV2\(C,'quests'\)/);
+assert.match(world,/name="expedition" size=\{24\} tint=\{explorationAccent\}/);
+assert.match(world,/name="journal" size=\{24\} tint=\{storyAccent\}/);
+console.log('PASS: World dropdowns reuse exploration and story identity colors');

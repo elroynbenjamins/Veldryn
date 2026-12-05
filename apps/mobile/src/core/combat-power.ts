@@ -3,7 +3,7 @@ import {CLASSES} from '../content/classes';
 import {companionCombatContribution} from './combat-companions';
 import {effectiveStats} from './game';
 import type {GameState} from './types';
-import {legacyCharacterLevelFromXp} from './progression';
+import {characterLevelFromXp} from './progression';
 
 export type CombatPowerBreakdownRow={id:'base'|'build'|'passives'|'allocation'|'companion';label:string;value:number;detail:string};
 
@@ -19,12 +19,19 @@ export function redistributeCompanionCombatPower(personal:number,companion:numbe
   return {total,player:personal+reallocated,companion:reweightedCompanion,reallocated};
 }
 
-const statScore=(stats:{hp:number;attack:number;defense:number;power?:number;critChance?:number;critMultiplier?:number;accuracy?:number;evasion?:number;haste?:number;armor?:number;ward?:number;tenacity?:number;potency?:number;penetration?:number;classHealing?:number},level:number)=>Math.max(0,Math.round(
-  stats.attack*18+stats.defense*11+stats.hp*.7+(stats.power??0)*4+level*12+
+/** The rebased Combat Level is numerically lower than the legacy one for the same
+ * XP bank (legacy 50 -> 37, legacy 100 -> 70). The rating now reads that new
+ * curve directly instead of the legacy level, so the level term is weighted back
+ * up and the whole score gets a small boost: no established character loses
+ * rating, and the band sits slightly higher than it did before. */
+const COMBAT_POWER_LEVEL_WEIGHT=17;
+const COMBAT_POWER_BOOST=1.04;
+const statScore=(stats:{hp:number;attack:number;defense:number;power?:number;critChance?:number;critMultiplier?:number;accuracy?:number;evasion?:number;haste?:number;armor?:number;ward?:number;tenacity?:number;potency?:number;penetration?:number;classHealing?:number},level:number)=>Math.max(0,Math.round(COMBAT_POWER_BOOST*(
+  stats.attack*18+stats.defense*11+stats.hp*.7+(stats.power??0)*4+level*COMBAT_POWER_LEVEL_WEIGHT+
   (stats.critChance??0)*220+(stats.critMultiplier??1.5)*18+(stats.accuracy??.84)*45+
   (stats.evasion??.04)*50+(stats.haste??.05)*150+
   (stats.armor??0)*110+(stats.ward??0)*140+(stats.tenacity??0)*60+
-  (stats.potency??0)*80+(stats.penetration??0)*135+Math.max(0,(stats.classHealing??1)-1)*80,
+  (stats.potency??0)*80+(stats.penetration??0)*135+Math.max(0,(stats.classHealing??1)-1)*80),
 ));
 
 /** A readable build comparison score, not a replacement for encounter damage simulation.
@@ -33,13 +40,13 @@ const statScore=(stats:{hp:number;attack:number;defense:number;power?:number;cri
 export function combatPowerRating(state:GameState){
   const character=state.character;
   if(!character)return {total:0,player:0,companion:0,rows:[] as CombatPowerBreakdownRow[]};
-  // Combat XP rebasing must not silently reduce an existing player's combat rating.
-  const powerLevel=legacyCharacterLevelFromXp(character.xp);
+  // Combat Level follows the rebased curve here too; the weight and boost above keep the rating from dropping.
+  const powerLevel=Number.isSafeInteger(character.xp)&&character.xp>=0?characterLevelFromXp(character.xp):Math.max(1,character.level);
   const stats=effectiveStats(state),player=statScore(stats,powerLevel);
   const role=CLASSES.find(def=>def.id===character.classId)?.role;
   const base=statScore({
     hp:character.hp,attack:character.attack,defense:character.defense,
-    power:Math.round(character.attack*1.5+character.defense*.8+character.hp*.08+powerLevel*2.5),
+    power:Math.round(character.attack*1.5+character.defense*.8+character.hp*.08+powerLevel*3.5),
     critChance:role==='Damage'?.10:.05,critMultiplier:1.5,
     accuracy:.84,evasion:role==='Damage'?.07:.04,haste:.05,
   },powerLevel);

@@ -2,7 +2,7 @@ import type {ClassId,GearSlot} from '../core/types';
 import type {ItemRarity} from '../core/item-rarity';
 import {LAUNCH_PIECES_V2} from './equipment-v2-launch-preview.generated';
 import {workshopProfileV2,workshopStatsV2} from '../core/workshop-v2';
-import {eq2BlueprintKnowledgeId,eq2RuntimeSetId} from './equipment-v2-ids';
+import {eq2BlueprintKnowledgeId,eq2RuntimeSetId,isEq2LivePiece} from './equipment-v2-ids';
 
 /** Live Equipment 2.0 gear, recipes and master blueprints, generated from the launch catalogue.
  *
@@ -10,7 +10,8 @@ import {eq2BlueprintKnowledgeId,eq2RuntimeSetId} from './equipment-v2-ids';
  *   instance's quality (×0.75–1.25) and 2.0 rarity multiplier apply on top exactly as the
  *   Workshop shows them.
  * - Pieces in a set carry `equipmentSetId = eq2RuntimeSetId(tier, setId)` for the set runtime;
- *   every piece carries `equipmentTier` so bonus rolls work for singles too.
+ *   every piece carries `equipmentTier` so bonus rolls work for weapons and off-hands too.
+ * - Set-less armour and jewellery are not live (see isEq2LivePiece).
  * - Blueprint recipes use the live knowledge-unlock pattern (requiredKnowledgeId + knowledgeItemId):
  *   the first reserved craft consumes one blueprint and teaches the whole set permanently.
  */
@@ -28,7 +29,7 @@ export interface Eq2GearRecipe{
 
 const round=(n:number)=>Math.round(n);
 const pieces=LAUNCH_PIECES_V2.map(([id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel,recipe])=>
- ({id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel:wearLevel??1,recipe}));
+ ({id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel:wearLevel??1,recipe})).filter(isEq2LivePiece);
 
 export const EQ2_GEAR_ITEMS:Eq2GearItemDef[]=pieces.map(p=>{
  const stats=workshopStatsV2({tier:p.tier,slot:p.slot,profile:workshopProfileV2(p)},50);

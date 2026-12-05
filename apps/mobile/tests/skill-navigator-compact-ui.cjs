@@ -48,3 +48,11 @@ for(const label of ['Filter','Other','No matching skills','Account-wide companio
  for(const language of ['en','de','es','nl','it','fr','ru','tr'])assert.ok(row.includes(language+':'),'Missing '+language+' for '+label);
 }
 console.log('PASS: Skills restores compact two-column cards only; existing header, toolbar, routes and 2.0 boundaries preserved');
+
+assert.match(core,/OTHER_ROUTED_SKILLS=new Set\(\['faith','exploration'\]\)/,'Faith and Exploration belong to Other while preserving detail routes');
+assert.match(core,/OTHER_ROUTED_SKILLS\.has\(id\)\?'skill':'overview'/);
+assert.match(screen,/SKILL_CATEGORY_DOMAINS:Record<SkillNavigatorCategory,GameplayDomainV2>/);
+assert.match(screen,/name=\{SKILL_CATEGORY_GLYPHS\[option\.id\]\}/,'every category picker row uses a glyph');
+assert.match(screen,/name=\{SKILL_CATEGORY_GLYPHS\[group\.id\]\}/,'each section uses its matching glyph');
+assert.match(screen,/entry\.id==='exploration'\?'gathering':entry\.id==='faith'\?'magic'/,'Other keeps distinct functional accents');
+console.log('PASS: Other skill routing and shared gameplay category accents');

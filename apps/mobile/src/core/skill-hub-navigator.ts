@@ -19,8 +19,10 @@ export interface SkillNavigatorEntry{
 
 export const SKILL_NAVIGATOR_CATEGORIES:readonly SkillNavigatorCategory[]=['combat','gathering','crafting','other','companions'];
 
-const GATHERING_SKILLS=new Set(['mining','woodcutting','fishing','herbalism','exploration']);
-const CRAFTING_SKILLS=new Set(['smithing','cooking','alchemy','tailoring','enchanting','faith','forge']);
+const GATHERING_SKILLS=new Set(['mining','woodcutting','fishing','herbalism']);
+const CRAFTING_SKILLS=new Set(['smithing','cooking','alchemy','tailoring','enchanting','forge']);
+
+const OTHER_ROUTED_SKILLS=new Set(['faith','exploration']);
 
 export function skillNavigatorCategoryFor(id:string):SkillNavigatorCategory{
  if(GATHERING_SKILLS.has(id))return 'gathering';
@@ -30,7 +32,7 @@ export function skillNavigatorCategoryFor(id:string):SkillNavigatorCategory{
 
 /** A skill without a supported detail route still exposes its real XP in an overview, never a blank recipe screen. */
 export function skillNavigatorRouteFor(id:string):'skill'|'overview'{
- return GATHERING_SKILLS.has(id)||CRAFTING_SKILLS.has(id)?'skill':'overview';
+ return GATHERING_SKILLS.has(id)||CRAFTING_SKILLS.has(id)||OTHER_ROUTED_SKILLS.has(id)?'skill':'overview';
 }
 
 export function filterSkillNavigatorEntries(

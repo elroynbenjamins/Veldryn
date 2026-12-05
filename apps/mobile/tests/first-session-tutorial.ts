@@ -265,7 +265,7 @@ const upgradePathCases:[string,()=>void][]=[
   assert.equal(v.id,'collect_materials');
   if(!('missing' in v))throw Error('missing material projection');
   assert.equal(v.missing.length,1);assert.equal(v.missing[0].itemId,'MOSS_FIBER');assert.equal(v.missing[0].needed,3);
-  assert.deepEqual(v.missing[0].sources.map(s=>s.sourceId),['MOSS_RAT','QST_001']);
+  assert.deepEqual(v.missing[0].sources.map((s:{sourceId:string})=>s.sourceId),['MOSS_RAT','QST_001']);
   assert.equal(v.authorizesAction,false);assert.equal(v.grantsReward,false);
  }],
  ['banked inputs count toward starter recipe readiness',()=>{

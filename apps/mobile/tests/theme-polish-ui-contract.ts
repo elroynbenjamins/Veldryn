@@ -14,7 +14,7 @@ ok(app.includes('const startupOverlayVisible=startupBlocking;')&&app.includes('{
 ok(!app.includes('appEntranceOpacity')&&!app.includes('appEntranceY')&&!app.includes('startupOpacity'),'Interactive shell must not depend on a transformed root or animation completion');
 ok(theme.includes('accentSurface:string'),'Theme colors must expose a semantic accent surface');
 ok(theme.includes('special:string')&&theme.includes('specialSurface:string'),'Theme colors must expose a theme-safe special/discovery accent');
-for(const id of ['obsidian','ember','ivory']){
+for(const id of ['obsidian','onyx','ember','ivory']){
  const palette=theme.match(new RegExp(id+':\\{[^}]+'))?.[0]??'';
  for(const token of ['accentSurface','special','specialSurface'])ok(new RegExp(token+":'#[0-9A-Fa-f]{6}'").test(palette),id+' must define '+token);
 }

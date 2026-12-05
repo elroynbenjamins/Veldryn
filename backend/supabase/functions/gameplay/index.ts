@@ -64162,7 +64162,7 @@ function validateSettingsPatch(value) {
         valid = SUPPORTED_LANGUAGES.some((id) => id === v);
         break;
       case "uiTheme":
-        valid = ["obsidian", "ember", "ivory"].some((id) => id === v);
+        valid = ["obsidian", "onyx", "ember", "ivory"].some((id) => id === v);
         break;
       case "numberMode":
         valid = v === "abbreviated" || v === "exact";
@@ -64206,7 +64206,7 @@ function validateGameSettings(value) {
   const defaults = newGame(0).settings, result = { ...defaults, ...settingsRow };
   oneOf(result.language, SUPPORTED_LANGUAGES);
   oneOf(result.numberMode, ["abbreviated", "exact"]);
-  oneOf(result.uiTheme ?? "obsidian", ["obsidian", "ember", "ivory"]);
+  oneOf(result.uiTheme ?? "obsidian", ["obsidian", "onyx", "ember", "ivory"]);
   if (![1, 1.15, 1.3, 1.5].includes(result.textScale) || !Number.isFinite(result.autoEatThresholdPct) || result.autoEatThresholdPct < 0 || result.autoEatThresholdPct > 100) throw new Error("invalid_settings");
   for (const key of ["reduceMotion", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities", "autoJoinWorldChat"]) if (typeof result[key] !== "boolean") throw new Error("invalid_settings");
   if (![1, 2, 3, 4].includes(result.defaultWorldChat ?? 0) || ![1, 2, 3].includes(result.chatDockLines ?? 0) || !Array.isArray(result.quickNavDestinations) || result.quickNavDestinations.length > 8 || result.quickNavDestinations.some((id) => !QUICK_NAV_DESTINATIONS.some((destination) => destination === id) && !["Home", "Character", "Skills", "World", "Inventory", "More", "Account", "Empty", "ResourceCodex", "Activity", "Forge", "Pets", "Collections", "Events"].includes(id))) throw new Error("invalid_settings");

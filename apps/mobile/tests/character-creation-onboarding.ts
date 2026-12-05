@@ -31,7 +31,7 @@ assert.ok(creation.includes("const LEGACY_BODY:BodyPresentation='male'"),'keep t
 assert.ok(creation.includes('onSelect(selected.id,normalizeCharacterName(name),LEGACY_BODY)'),'save path remains compatible with local and server creation');
 assert.ok(!creation.includes('showNameIdeas')&&!creation.includes('nameIdeas'),'name must be player-entered');
 assert.ok(creation.includes('onSubmitEditing={goNext}')&&creation.includes('const error=characterNameError(name)'),'name validation is enforced both before review and on save');
-assert.ok(creation.includes("const THEME_IDS=['obsidian','ember','ivory']"),'all three interface themes remain selectable');
+assert.ok(creation.includes("const THEME_IDS=['obsidian','onyx','ember','ivory']"),'all four interface themes remain selectable');
 assert.ok(creation.includes("onTheme?.(id)")&&creation.includes("activeTheme=UI_THEMES[activeThemeId]"),'theme selection uses live theme settings');
 assert.ok(creation.includes('You can change this anytime in Settings.'),'theme is explicitly reversible');
 assert.ok(app.includes('themeId={displayedThemeId}')&&app.includes('onTheme={selectUiTheme}')&&app.includes('await flushThemeSave();if(serverGameplayEnabled)')&&app.includes('createCharacter(stateRef.current??state,id,name,body)'),'first-character theme previews immediately and persists before character creation');

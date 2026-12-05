@@ -7,6 +7,7 @@ import type {ImageSourcePropType} from 'react-native';
 import {CELESTIAL_IDS,getEnabledCelestialAssets} from './celestial-integration-assets';
 const celestial=getEnabledCelestialAssets();
 import {EVENT_DECORATIONS} from './event-decoration-assets-active';
+import {WAVE2_ART} from './profile-cosmetic-wave2-assets';
 
 export const profileBorderSourceById=new Map<string,ImageSourcePropType>([
   ['frame_amber_vine',require('../../assets/profile-borders/frame_amber_vine.webp')],
@@ -15,6 +16,9 @@ export const profileBorderSourceById=new Map<string,ImageSourcePropType>([
   ['cosmetic:amberglass:loop-frame',require('../../assets/profile-borders/animated-amberglass-loop-v2.webp')],
   ['cosmetic:briarbound:verdant-frame',require('../../assets/profile-borders/animated-briarbound-v2.webp')],
   ['frame_gloamward',require('../../assets/profile-borders/frame_gloamward.png')],
+  // Static surfaces (showcase headline, collections) need every animated frame, not only the animated renderer.
+  ['cosmetic:gloamward:arcane-frame',require('../../assets/profile-borders/frame_gloamward.png')],
+  ...WAVE2_ART.map(({borderId,border}):[string,ImageSourcePropType]=>[borderId,border]),
   ['frame_frostfall_aurora_bellframe',require('../../assets/profile-borders/frame_frostfall_aurora_bellframe.webp')],
   ['guild-border-silver',require('../../assets/profile-borders/guild-border-silver.png')],
   ['guild-border-emerald',require('../../assets/profile-borders/guild-border-emerald.png')],

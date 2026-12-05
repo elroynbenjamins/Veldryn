@@ -1,8 +1,10 @@
+import {useMemo} from 'react';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {visualText} from '../i18n/visuals';
 import {Image,StyleSheet,Text,View,type ImageSourcePropType} from 'react-native';
 import {ItemDef} from '../content/items';
-import {C,radii} from '../theme/theme';
+import {radii,type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 import {itemRarity,rarityMeta,type ItemRarity} from '../core/item-rarity';
 import {equipmentArtworkScaleBySet,equipmentArtworkSetByItemId,equipmentSheetBySet} from '../theme/equipment-assets';
 import {equipmentV2RuntimeArtworkSource,hasEquipmentV2RuntimeArtwork} from '../theme/equipment-v2-runtime-art.generated';
@@ -29,6 +31,7 @@ export function hasEquipmentArtwork(item:ItemDef){
 }
 
 export function EquipmentArtwork({item,rarity,compact=false,framed=true,size:requestedSize}:{item:ItemDef;rarity?:ItemRarity;compact?:boolean;framed?:boolean;size?:number}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage(),tr=(source:string,params?:Record<string,string|number>)=>visualText(language,source,params);
   const meta=rarityMeta(rarity??itemRarity(item)),size=requestedSize??(compact?48:64);
   const weaponArt=equipmentV2WeaponArtworkSource(item.id);
@@ -47,4 +50,4 @@ export function EquipmentArtwork({item,rarity,compact=false,framed=true,size:req
   return <View accessibilityLabel={tr('{name} equipment marker',{name:item.name})} style={[s.frame,frameStyle]}><Text style={[s.marker,{color:meta.color}]}>◇</Text></View>;
 }
 
-const s=StyleSheet.create({frame:{width:64,height:64,flexShrink:0,overflow:'hidden',alignItems:'center',justifyContent:'center',backgroundColor:C.bg,borderWidth:1,borderColor:C.line,borderRadius:radii.sm},marker:{fontSize:28,lineHeight:32,fontWeight:'700'}});
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({frame:{width:64,height:64,flexShrink:0,overflow:'hidden',alignItems:'center',justifyContent:'center',backgroundColor:C.bg,borderWidth:1,borderColor:C.line,borderRadius:radii.sm},marker:{fontSize:28,lineHeight:32,fontWeight:'700'}});

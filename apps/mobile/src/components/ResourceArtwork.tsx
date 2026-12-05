@@ -1,3 +1,4 @@
+import {useMemo} from 'react';
 import {Image,StyleSheet,View} from 'react-native';
 import {resourceIconSource} from '../theme/resource-assets';
 import {CONSUMABLE_ART_CELL,CONSUMABLE_ART_SHEET_SIZE,consumableArtworkCell,consumableArtworkSheet} from '../theme/consumable-assets';
@@ -13,7 +14,8 @@ import {
   regionalResourceCell,
   regionalResourceSheet,
 } from '../theme/regional-resource-assets';
-import {C,radii} from '../theme/theme';
+import {radii,type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 import {CROSS_PROFESSION_ICON_CELL,CROSS_PROFESSION_ICON_WIDTH,CROSS_PROFESSION_ICON_HEIGHT,CROSS_PROFESSION_ICON_SOURCE,crossProfessionIconCell} from '../theme/cross-profession-assets';
 
 // The newer plated-dish exports deliberately retain generous transparent
@@ -57,6 +59,7 @@ function AtlasCell({source,column,row,cell,sheetWidth,sheetHeight,size,zoom=1}:{
 }
 
 export function ResourceArtwork({itemId,size=58,framed=true}:{itemId:string;size?:number;framed?:boolean}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   // Prefer the direct PNG fallback before generated atlas/data-URI artwork.
   // This is more reliable in the hosted web renderer, where atlas sources can
   // be present but fail to paint while leaving the layout space intact.
@@ -93,7 +96,7 @@ export function ResourceArtwork({itemId,size=58,framed=true}:{itemId:string;size
   return null;
 }
 
-const s=StyleSheet.create({
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({
   art:{alignItems:'center',justifyContent:'center',overflow:'hidden'},
   frame:{borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:'#09121a'},
   image:{width:'100%',height:'100%'},

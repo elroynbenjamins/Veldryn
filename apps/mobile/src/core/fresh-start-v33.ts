@@ -1,5 +1,6 @@
 import {itemDef} from '../content/items';
 import {EQUIPMENT_ITEMS_V33} from '../content/equipment-items-v33';
+import {EQ2_GEAR_ITEMS} from '../content/equipment-v2-items';
 import {CharacterState,GameState,ItemStack} from './types';
 
 /** IDs emitted by the v33 ten-slot catalog (P=primary, X=alternate path). */
@@ -16,16 +17,23 @@ export function invalidV33EquipmentIds(input:GameState):string[]{
   return [...new Set(ids)];
 }
 
+const equipmentV2PieceIds=new Set(EQ2_GEAR_ITEMS.map(item=>item.id));
+
 /**
- * v33 deliberately starts equipment progression from a clean boundary. Keep
- * starter/novice gear, tools, materials and currencies, but discard older
- * catalog gear that carried an equipmentSetId. Unknown IDs are left alone so
- * this migration cannot destroy data owned by a newer client.
+ * v33 deliberately started equipment progression from a clean boundary: discard
+ * pre-v33 catalog gear that carried an equipmentSetId, keep starter/novice gear,
+ * tools, materials and currencies.
+ *
+ * Every current set piece belongs to a live catalog and must survive every load:
+ * the v33 catalog (T1–T9, including 4-digit IDs such as T6P_1002) and Equipment
+ * 2.0 (EQ2_*). Identify them by catalog membership, never by ID shape. Unknown
+ * IDs are left alone so this migration cannot destroy data owned by a newer client.
  */
 export function isLegacyEquipmentSetItemId(id:string):boolean{
+  if(isKnownV33EquipmentPieceId(id)||equipmentV2PieceIds.has(id))return false;
   try{
     const def=itemDef(id);
-    return def.type==='gear' && !!def.equipmentSetId && !isV33EquipmentPieceId(id);
+    return def.type==='gear' && !!def.equipmentSetId;
   }catch{
     return false;
   }

@@ -191,6 +191,6 @@ ok(actionQueue.includes('useWindowDimensions')&&actionQueue.includes('controlsSt
 
 const button=read('src/components/GameButton.tsx');
 ok(button.includes('selectedStyle')&&button.includes('C.selectionLine'),'Shared buttons must render selected state, not accessibility state only');
-ok(button.includes("transform:[{translateY:1}]"),'Shared buttons must keep consistent pressed feedback');
+ok(button.includes("pressed&&!inactive&&s.pressed")&&button.includes("pressed:{opacity:.76}"),'Shared buttons must keep consistent pressed feedback');
 
 console.log('PASS: modal, loading, selected, confirmation and picker interactions use the shared VELDRYN interaction system');

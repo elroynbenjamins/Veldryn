@@ -372,9 +372,19 @@ const GROUP_META:readonly [SetGroup,string,keyof ThemeColors][]=[
  ['health','Health','good'],['reduced','Reduced damage','info'],['attack','Attack','warning'],['crit','Critical damage','warning'],
  ['healing','Healing','good'],['haste','Haste','good'],
 ];
-function setSummary(stats:readonly SetStat[]){
+/** Exact stat names, used when a set grants two stats or fewer. */
+const STAT_NAME:Record<SetStat,string>={
+ 'Max HP':'Health',Armor:'Armor',Ward:'Ward',Tenacity:'Tenacity',Evasion:'Evasion',Accuracy:'Accuracy',Penetration:'Penetration',
+ 'Ability Power':'Ability power','Crit Rate':'Critical chance','Crit Damage':'Critical damage',Potency:'Healing',Haste:'Haste',
+};
+const groupRank=(st:SetStat)=>GROUP_META.findIndex(([g])=>g===STAT_GROUP[st]);
+/** Up to two parts: the exact stats when there are two or fewer, otherwise the two leading groups. */
+function setSummary(stats:readonly SetStat[]):readonly [string,string,keyof ThemeColors][]{
+ const exact=(list:readonly SetStat[])=>[...list].sort((a,b)=>groupRank(a)-groupRank(b)).map(st=>[st,STAT_NAME[st],GROUP_META[groupRank(st)][2]] as [string,string,keyof ThemeColors]);
+ if(stats.length<=2)return exact(stats);
  const groups=new Set(stats.map(st=>STAT_GROUP[st]));
- return GROUP_META.filter(([g])=>groups.has(g)).slice(0,2);
+ // Three stats in one group would read as a single word: name the first two instead.
+ return groups.size<2?exact(stats.slice(0,2)):GROUP_META.filter(([g])=>groups.has(g)).slice(0,2);
 }
 const OFFENCE=new Set<SetStat>(['Ability Power','Accuracy','Penetration','Crit Rate','Crit Damage']);
 const GUARD=new Set<SetStat>(['Max HP','Armor','Ward','Tenacity','Evasion','Potency']);

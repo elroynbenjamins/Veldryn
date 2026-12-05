@@ -16,7 +16,7 @@ export function StoryQuestDetail2Review({model,onClose,onPrimary,onPin,pinned,re
  const canPin=['active','ready','available'].includes(model.status);
  return <GameModalSurface visible onClose={onClose} reduceMotion={reduceMotion} presentation="sheet">
   <GameModalHeader eyebrow={model.zoneName} title={model.title} onClose={onClose}/>
-  <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+  <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    {model.summary?<Text style={{color:C.text,fontSize:14}}>{model.summary}</Text>:null}
    {model.objectives.map(o=><View key={o.id} style={[styles.objective,{backgroundColor:C.panel2,borderColor:C.line}]}>
     <View style={styles.row}><Text style={[styles.grow,{color:o.complete?C.good:C.text}]}>{o.complete?'✓ ':''}{o.label}</Text><Text style={{color:C.muted}}>{o.progress}/{o.required}</Text></View>

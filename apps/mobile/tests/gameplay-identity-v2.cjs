@@ -12,7 +12,7 @@ function luminance(hex){
  return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
 }
 function contrast(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
-for(const id of ['obsidian','ember','ivory']){
+for(const id of ['obsidian','onyx','ember','ivory']){
  const row=theme.match(new RegExp('^'+id+':\\{[^\\n]+','m'))?.[0];
  assert.ok(row,id);
  for(const key of ['bg','panel','panel2','panelRaised']){

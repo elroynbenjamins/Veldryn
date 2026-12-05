@@ -34,7 +34,7 @@ export function eventPrestigeReward(source:EventActivitySource,reward:number){re
 /** The earned interval is retained after expiry so offline settlement can split it. */
 export function eventCandyWindow(state:GameState,kind:EventCandyKind='skill'){
  const runtime=state.account.liveEvent;
- const raw=state.character?.activeEventCandies?.[kind]??(kind==='skill'?state.character?.activeEventCandy:undefined);
+ const raw=state.account.activeEventCandies?.[kind]??(state.account.activeEventCandies===undefined?(state.character?.activeEventCandies?.[kind]??(kind==='skill'?state.character?.activeEventCandy:undefined)):undefined);
  if(!raw||!Number.isSafeInteger(raw.lastUpdatedAtMs)||!Number.isFinite(raw.remainingSeconds)||raw.remainingSeconds<=0)return undefined;
  // Skill and Battle candy retain their earned interval after event rollover.
  // Pet Luck still uses the event fence.
@@ -47,6 +47,28 @@ export function eventCandyWindow(state:GameState,kind:EventCandyKind='skill'){
  const finish=raw.lastUpdatedAtMs+Math.max(0,Math.min(candy.maxSeconds,raw.remainingSeconds))*1000;
  const endsAtMs=carryover?finish:Math.min(runtime!.endsAtMs,finish);
  return endsAtMs>startsAtMs?{startsAtMs,endsAtMs,candy}:undefined;
+}
+/** Migrate once across the full roster; choose the latest valid expiry for a kind
+ * rather than duplicating legacy overlapping timers or their singular mirrors. */
+export function migrateAccountEventCandies(state:GameState):GameState{
+ const timers:NonNullable<GameState['account']['activeEventCandies']>={};
+ const roster=[state.character,...(state.otherCharacters??[]).map(row=>row.character)];
+ for(const kind of ['skill','combat','pet'] as const){
+  const candidates=state.account.activeEventCandies!==undefined
+   ?[state.account.activeEventCandies?.[kind]]
+   :roster.flatMap(c=>c?[c.activeEventCandies?.[kind],kind==='skill'?c.activeEventCandy:undefined]:[]);
+  let end=-Infinity;
+  for(const raw of candidates){
+   if(!raw)continue;
+   const candidate={...state,account:{...state.account,activeEventCandies:{[kind]:raw}}};
+   const window=eventCandyWindow(candidate,kind);
+   if(window&&window.endsAtMs>end){timers[kind]=raw;end=window.endsAtMs;}
+  }
+ }
+ const clear=(c:NonNullable<GameState['character']>)=>({...c,activeEventCandy:undefined,activeEventCandies:undefined});
+ return {...state,account:{...state.account,activeEventCandies:timers},
+  character:state.character?clear(state.character):null,
+  otherCharacters:(state.otherCharacters??[]).map(row=>({...row,character:clear(row.character)}))};
 }
 export function eventCandyStatus(state:GameState,nowMs=Date.now(),kind:EventCandyKind='skill'){
  const window=eventCandyWindow(state,kind),remaining=window&&nowMs>=window.startsAtMs?Math.max(0,(window.endsAtMs-nowMs)/1000):0;
@@ -80,6 +102,7 @@ export function eventBondCandyMaterialUses(state:GameState,eventId:string,compan
   return Number.isFinite(count)?Math.max(0,Math.min(EVENT_BOND_CANDY_MATERIAL_CAP,Math.floor(count))):0;
 }
 export function consumeEventCandy(state:GameState,nowMs=Date.now(),kind:EventCandyKind='skill',companionId?:string,quantity=1):GameState{
+  state=migrateAccountEventCandies(state);
   const active=claimableLiveEvent(state,nowMs);if(!active||!state.character||(active.phase!=='active'&&!(frostfallChristmasTimedKind(kind)&&frostfallChristmasTime(active.definition.id,nowMs))))throw new Error('This event is not active.');
   if(!eventCandyCanActivate(state,kind,nowMs))throw new Error('Another seasonal boost is active.');
   const candy=eventCandies(active.definition,nowMs).find(entry=>entry.kind===kind);if(!candy)throw new Error('Unknown event candy.');
@@ -103,8 +126,8 @@ export function consumeEventCandy(state:GameState,nowMs=Date.now(),kind:EventCan
   }
   const current=eventCandyStatus(state,nowMs,kind);if(current.active&&current.remainingSeconds>=candy.maxSeconds)throw new Error('Event candy duration is already full.');
   const next=Math.min(candy.maxSeconds,current.remainingSeconds+candy.secondsPerUse*quantity);
-  const timers={...(state.character.activeEventCandies??{}),[kind]:{eventId:active.definition.id,itemId:candy.id,remainingSeconds:next,lastUpdatedAtMs:nowMs}};
-  return {...state,character:{...state.character,activeEventCandies:timers,...(kind==='skill'?{activeEventCandy:timers.skill}: {})}};
+  const timers={...(state.account.activeEventCandies??{}),[kind]:{eventId:active.definition.id,itemId:candy.id,remainingSeconds:next,lastUpdatedAtMs:nowMs}};
+  return {...state,account:{...state.account,activeEventCandies:timers}};
 }
 /** Small one-time consolation after an event's claim window closes.
  * Called by the canonical command engine: the receipt, charge removal and Essence

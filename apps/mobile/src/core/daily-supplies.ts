@@ -1,6 +1,6 @@
 import type {ActiveActivity,CharacterState,GameState,RewardBundle} from './types';
 
-/** Supply bonuses are account-wide; candies, events and permanent bonuses remain separate multipliers. */
+/** Supply bonuses are account-wide; distinct percentage tiers run concurrently. */
 export const DAILY_SUPPLY_BONUS=0.10;
 export const DAILY_SUPPLY_CHARGE_SECONDS=2*60*60;
 export const DAILY_SUPPLY_TRACK_LENGTH=28;
@@ -213,8 +213,8 @@ export function activateDailySupplyBoost(state:GameState,type:DailySupplyBoostTy
  if(active[type]&&active[type]!.bonus>=entry.bonus){
   queued[type]=[...(queued[type]??[]),entry];
  }else{
-  if(active[type])queued[type]=[...(queued[type]??[]),active[type]!];
-  active[type]=entry;
+  if(active[type])queued[type]=[...(queued[type]??[]),{...active[type]!,remainders:undefined}];
+  active[type]={...entry,remainders:active[type]?.remainders};
  }
  return {...canonical,account:{...canonical.account,dailySupplies:{...current,bank,active,queued}}};
 }
@@ -226,44 +226,59 @@ export function dailySupplyBank(source:GameState|CharacterState|null|undefined){
  return bank;
 }
 export function dailySupplyQueued(state:GameState){return track(state).queued??{}}
+/** Existing active/queued save layout is retained: each distinct strength is a
+ * concurrent lane, and same-strength charges extend that lane serially. */
+function supplyEntries(state:GameState,type:DailySupplyBoostType){
+ const current=track(state),first=current.active?.[type];
+ return first?[first,...(current.queued?.[type]??[])]:[];
+}
+export function dailySupplyTiers(state:GameState,type:DailySupplyBoostType){
+ const tiers=new Map<number,ActiveDailySupplyBoost>();
+ for(const entry of supplyEntries(state,type)){
+  const prev=tiers.get(entry.bonus);
+  tiers.set(entry.bonus,prev?{...prev,seconds:prev.seconds+entry.seconds,remainingSeconds:prev.remainingSeconds+entry.remainingSeconds}:{...entry});
+ }
+ return [...tiers.values()].sort((a,b)=>b.bonus-a.bonus);
+}
+export function dailySupplyCurrentBonus(state:GameState,type:DailySupplyBoostType){
+ return dailySupplyTiers(state,type).reduce((sum,tier)=>sum+Math.round(tier.bonus*100),0)/100;
+}
+export function dailySupplyNextBoundary(state:GameState,type:DailySupplyBoostType){
+ return Math.min(Infinity,...dailySupplyTiers(state,type).map(tier=>tier.remainingSeconds));
+}
 export function dailySupplyActiveLabels(source:GameState|CharacterState|null|undefined){
  const boosts=activeDailySupplyBoosts(source);
- return DAILY_SUPPLY_BOOST_TYPES.flatMap(type=>{const active=boosts[type];return active?[{...active,label:dailySupplyBoostLabel(type),hours:active.remainingSeconds/3600}]:[];});
+ return DAILY_SUPPLY_BOOST_TYPES.flatMap(type=>{
+  const active=boosts[type],tiers=source&&'account' in source?dailySupplyTiers(source,type):active?[active]:[];
+  return tiers.map(tier=>({...tier,label:dailySupplyBoostLabel(type),hours:tier.remainingSeconds/3600}));
+ });
 }
 export function dailySupplyActiveLabel(source:GameState|CharacterState|null|undefined){return dailySupplyActiveLabels(source)[0]}
-/** Weighted activity-time coverage: a paused weaker tier resumes within the same settlement. */
+/** Each distinct strength consumes the same qualifying interval independently. */
 export function dailySupplyCoverage(state:GameState,type:DailySupplyBoostType,elapsedSeconds:number){
- const current=activeDailySupplyBoosts(state)[type];
- if(!current)return {consumedSeconds:0,weightedBonusSeconds:0};
- const queue=[...(dailySupplyQueued(state)[type]??[])].sort((a,b)=>b.bonus-a.bonus||b.remainingSeconds-a.remainingSeconds);
- let left=Math.max(0,elapsedSeconds),consumedSeconds=0,weightedBonusSeconds=0;
- for(const entry of [current,...queue]){
-  if(left<=0)break;
-  const used=Math.min(left,entry.remainingSeconds);
-  consumedSeconds+=used;weightedBonusSeconds+=used*entry.bonus;left-=used;
- }
- return {consumedSeconds,weightedBonusSeconds};
+ const elapsed=Math.max(0,elapsedSeconds),tiers=dailySupplyTiers(state,type);
+ return {consumedSeconds:Math.max(0,...tiers.map(tier=>Math.min(elapsed,tier.remainingSeconds))),
+  weightedBonusSeconds:tiers.reduce((sum,tier)=>sum+Math.min(elapsed,tier.remainingSeconds)*tier.bonus,0)};
 }
 export function dailySupplySpeedMultiplier(state:GameState,type:'gathering_speed'|'crafting_speed'|'combat_speed',elapsedSeconds:number){
  const elapsed=Math.max(0,elapsedSeconds);
- const current=activeDailySupplyBoosts(state)[type];
- if(!current)return 1;
- return elapsed>0?1+dailySupplyCoverage(state,type,elapsed).weightedBonusSeconds/elapsed:1+current.bonus;
+ return elapsed>0?1+dailySupplyCoverage(state,type,elapsed).weightedBonusSeconds/elapsed:1+dailySupplyCurrentBonus(state,type);
 }
 /** Timed crafting simulates work, but settlement and bonus charges use real elapsed time. */
 export function dailySupplyCraftWorkSeconds(state:GameState,elapsed:number){return elapsed+dailySupplyCoverage(state,'crafting_speed',elapsed).weightedBonusSeconds;}
 /** Map a simulated work timestamp back onto the real clock, using the same
  * active and queued speed charges that produced that work. */
 export function dailySupplyCraftCompletionClock(state:GameState):(workAtMs:number)=>number{
- const start=state.activity?.lastClaimAtMs??0,active=activeDailySupplyBoosts(state).crafting_speed;
- if(!active)return at=>at;
- const queue=[...(dailySupplyQueued(state).crafting_speed??[])].sort((a,b)=>b.bonus-a.bonus||b.remainingSeconds-a.remainingSeconds);
+ const start=state.activity?.lastClaimAtMs??0,tiers=dailySupplyTiers(state,'crafting_speed');
+ if(!tiers.length)return at=>at;
+ const boundaries=[...new Set(tiers.map(tier=>tier.remainingSeconds))].sort((a,b)=>a-b);
  return when=>{
   let pending=Math.max(0,(when-start)/1000),real=0;
-  for(const entry of [active,...queue]){
-   const capacity=entry.remainingSeconds*(1+entry.bonus);
-   if(pending<=capacity)return Math.round(start+(real+pending/(1+entry.bonus))*1000);
-   real+=entry.remainingSeconds;pending-=capacity;
+  for(const boundary of boundaries){
+   const speed=1+tiers.filter(tier=>tier.remainingSeconds>real).reduce((sum,tier)=>sum+tier.bonus,0);
+   const capacity=(boundary-real)*speed;
+   if(pending<=capacity)return Math.round(start+(real+pending/speed)*1000);
+   real=boundary;pending-=capacity;
   }
   return Math.round(start+(real+pending)*1000);
  };
@@ -296,10 +311,10 @@ export function previewDailySupplyTimedReward(state:GameState,reward:RewardBundl
   const qualifyingSeconds=Math.min(Math.max(0,reward.elapsedSeconds),Math.max(0,reward.qualifyingActivitySeconds??reward.elapsedSeconds));
   if(qualifyingSeconds<=0)continue;
   const coverage=dailySupplyCoverage(state,type,qualifyingSeconds),consumedSeconds=coverage.consumedSeconds,averageBonus=coverage.weightedBonusSeconds/Math.max(1,qualifyingSeconds),remainders={...(active.remainders??{})};
-  if(type==='combat_xp')next.xp+=bonusInteger(reward.xp,'xp:combat',1,remainders,averageBonus);
+  if(type==='combat_xp')next.xp+=bonusInteger(reward.supplyXpBase??reward.xp,'xp:combat',1,remainders,averageBonus);
   else if(type==='skill_xp'){
    if(reward.classSkillXp?.length)next.classSkillXp=reward.classSkillXp.map(row=>({...row,xp:row.xp+bonusInteger(row.xp,'class:'+row.skillId,1,remainders,averageBonus)}));
-   else{const extra=bonusInteger(reward.xp,'xp:skill',1,remainders,averageBonus);next.xp+=extra;if(reward.faithXp!==undefined)next.faithXp=(reward.faithXp??0)+extra;}
+   else{const extra=bonusInteger(reward.supplyXpBase??reward.xp,'xp:skill',1,remainders,averageBonus);next.xp+=extra;if(reward.faithXp!==undefined)next.faithXp=(reward.faithXp??0)+extra;}
   }
   updates[type]={consumedSeconds,nextRemainders:remainders};
  }
@@ -314,28 +329,27 @@ export function commitDailySupplyTimedBoost(state:GameState,result:Pick<DailySup
  for(const type of DAILY_SUPPLY_BOOST_TYPES){
   const existing=active[type],spent=updates[type];if(!existing||!spent||spent.consumedSeconds<=0)continue;
   changed=true;
-  let timeLeft=spent.consumedSeconds;
-  const rest=[existing,...[...(queued[type]??[])].sort((a,b)=>b.bonus-a.bonus||b.remainingSeconds-a.remainingSeconds)];
-  while(timeLeft>0&&rest.length){
-   const head=rest[0],used=Math.min(timeLeft,head.remainingSeconds);
-   timeLeft-=used;
-   const remainingSeconds=Math.max(0,head.remainingSeconds-used);
-   if(remainingSeconds>0){rest[0]={...head,remainingSeconds,remainders:spent.nextRemainders};break;}
-   rest.shift();
+  const leftByTier=new Map<number,number>(),rest:ActiveDailySupplyBoost[]=[];
+  for(const entry of [existing,...(queued[type]??[])]){
+   const left=leftByTier.get(entry.bonus)??spent.consumedSeconds;
+   const used=Math.min(left,entry.remainingSeconds),remainingSeconds=entry.remainingSeconds-used;
+   leftByTier.set(entry.bonus,left-used);
+   if(remainingSeconds>1e-9)rest.push({...entry,remainingSeconds,remainders:undefined});
   }
+  rest.sort((a,b)=>b.bonus-a.bonus);
   const next=rest.shift();
-  if(next)active[type]=next;else delete active[type];
+  if(next)active[type]={...next,remainders:spent.nextRemainders};else delete active[type];
   if(rest.length)queued[type]=rest;else delete queued[type];
  }
  return changed?{...canonical,account:{...canonical.account,dailySupplies:{...current,active,queued}}}:canonical;
 }
 /** Instant recipes have no waiting clock to accelerate; do not consume Crafting Speed for them. */
-export function applyDailySupplyCraft(state:GameState,input:{seconds:number;outputQuantity:number;xp:number;outputEligible:boolean}){
+export function applyDailySupplyCraft(state:GameState,input:{seconds:number;outputQuantity:number;xp:number;outputEligible:boolean;supplyXpBase?:number}){
  if(!state.character||input.seconds<=0)return {state,outputQuantity:input.outputQuantity,xp:input.xp,bonusQuantity:0,bonusXp:0};
  const active=activeDailySupplyBoosts(state).skill_xp;
  if(!active)return {state,outputQuantity:input.outputQuantity,xp:input.xp,bonusQuantity:0,bonusXp:0};
  const coverage=dailySupplyCoverage(state,'skill_xp',input.seconds),consumedSeconds=coverage.consumedSeconds,remainders={...(active.remainders??{})};
- const bonusXp=bonusInteger(input.xp,'craft:xp',1,remainders,coverage.weightedBonusSeconds/input.seconds);
+ const bonusXp=bonusInteger(input.supplyXpBase??input.xp,'craft:xp',1,remainders,coverage.weightedBonusSeconds/input.seconds);
  return {state:commitDailySupplyTimedBoost(state,{consumedSeconds:0,nextRemainders:{},updates:{skill_xp:{consumedSeconds,nextRemainders:remainders}}}),outputQuantity:input.outputQuantity,xp:input.xp+bonusXp,bonusQuantity:0,bonusXp};
 }
 export function dailySupplyActivityMode(activity:ActiveActivity|null|undefined):'combat'|'gathering'|'skill'|'crafting'|undefined{

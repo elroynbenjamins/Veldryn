@@ -72,17 +72,16 @@ equal(dailySupplyBank(migratedDirect).gathering_speed?.length,2,'Direct pre-norm
 let stack=create('Stack');
 stack={...stack,account:{...stack.account,dailySupplies:{schemaVersion:2,totalClaims:6,bank:{gathering_speed:[{bonus:.25,seconds:7200}]},active:{gathering_speed:{type:'gathering_speed',bonus:.1,seconds:7200,remainingSeconds:7200}},queued:{}}}};
 stack=activateDailySupplyBoost(stack,'gathering_speed');
-equal(activeDailySupplyBoosts(stack).gathering_speed?.bonus,.25,'Stronger boost must replace regular active tier');
-equal(dailySupplyQueued(stack).gathering_speed?.[0].bonus,.1,'Weaker active tier must be paused rather than consumed');
-equal(dailySupplySpeedMultiplier(stack,'gathering_speed',3600),1.25,'Full stronger timer adds exactly 25% speed');
-equal(dailySupplySpeedMultiplier(stack,'gathering_speed',10800),1+(7200*.25+3600*.1)/10800,'A long settlement blends stronger and weaker activity windows');
+equal(activeDailySupplyBoosts(stack).gathering_speed?.bonus,.25,'Highest tier remains the compatibility head');
+equal(dailySupplyQueued(stack).gathering_speed?.[0].bonus,.1,'Other strength remains in the compatibility queue');
+equal(dailySupplySpeedMultiplier(stack,'gathering_speed',3600),1.35,'Distinct tiers stack to 35% speed');
+equal(dailySupplySpeedMultiplier(stack,'gathering_speed',10800),1+(7200*.25+7200*.1)/10800,'Both tiers expire independently during offline settlement');
 const coverage=dailySupplyCoverage(stack,'gathering_speed',10800);
-equal(coverage.consumedSeconds,10800,'Both tiers should provide qualifying activity time without a gap');
+equal(coverage.consumedSeconds,7200,'Concurrent tiers spend the same qualifying activity interval');
 const dummy={xp:0,gold:0,items:[],kills:0,elapsedSeconds:10800};
 const settled=previewDailySupplyTimedReward(stack,dummy,'gathering');
 const committed=commitDailySupplyTimedBoost(stack,settled);
-equal(activeDailySupplyBoosts(committed).gathering_speed?.bonus,.1,'Weaker tier resumes after stronger expires');
-equal(activeDailySupplyBoosts(committed).gathering_speed?.remainingSeconds,3600,'Weaker tier uses only remaining qualifying time');
+equal(activeDailySupplyBoosts(committed).gathering_speed,undefined,'Both concurrent tiers are exhausted');
 equal(dailySupplyQueued(committed).gathering_speed?.length??0,0,'Consumed queued tiers are removed');
 const otherCategory=withAccountBoost(create('Combat'), 'combat_xp');
 equal(dailySupplySpeedMultiplier(otherCategory,'combat_speed',3600),1,'Combat XP must not affect combat speed');
@@ -140,3 +139,12 @@ const quietNoBank={...quietClaim,account:{...quietClaim.account,dailySupplies:{.
 home=dailySuppliesHomeSummary(quietNoBank,t0+1000);
 ok(!home.visible&&!home.canClaim,'Home should hide after claiming when the vault and active list are empty');
 console.log(JSON.stringify({status:'PASS',milestones,regularCounts,convertedLegacy:dailySupplyBank(migrated).gathering_speed?.length,coveredSeconds:coverage.consumedSeconds}));
+
+// Cross-source addition: a candy-enhanced reward of 110 is still based on 100 XP.
+let additive=withAccountBoost(create('Additive XP'),'skill_xp',.2,7200);
+additive.account.dailySupplies.queued={skill_xp:[{type:'skill_xp',bonus:.1,seconds:7200,remainingSeconds:7200}]};
+equal(previewDailySupplyTimedReward(additive,{xp:110,supplyXpBase:100,gold:0,items:[],kills:1,elapsedSeconds:3600},'skill').reward.xp,140,'20% + 10% Supply + 10% candy = 40%, not compounded');
+const same=withAccountBoost(create('Identical XP'),'skill_xp',.1,3600);
+same.account.dailySupplies.queued={skill_xp:[{type:'skill_xp',bonus:.1,seconds:7200,remainingSeconds:7200}]};
+equal(previewDailySupplyTimedReward(same,{xp:110,supplyXpBase:100,gold:0,items:[],kills:1,elapsedSeconds:3600},'skill').reward.xp,120,'10% candy and 10% Supply add to 20%; identical Supply extends duration');
+equal(dailySupplyCoverage(same,'skill_xp',7200).consumedSeconds,7200,'Identical strength extends one activity timer');

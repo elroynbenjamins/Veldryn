@@ -48,6 +48,6 @@ const both={...state,account:{...state.account,liveEvent:{eventId,enabled:true,s
 const combined=accountBonusOverview(both,at+1000);
 ok(combined.temporaries.length===3,'All concurrent temporary sources visible');
 ok(combined.temporaries.some(row=>row.clock==='real'&&row.remainingSeconds===28799),'Candy countdown uses real clock');
-ok(combined.temporaries.some(row=>row.clock==='activity'&&row.queuedSeconds===7200),'Supply queue is separately visible');
-ok(combined.combinedTemporary.some(row=>row.label==='Gathering Speed'&&row.percent===21),'Multiplicative gathering bonus');
-ok(combined.combinedTemporary.some(row=>row.label==='Skill XP'&&row.percent===32),'Multiplicative skill XP bonus');
+ok(combined.temporaries.some(row=>row.clock==='activity'&&row.remainingSeconds===14390),'Identical Supply tiers extend the visible timer');
+ok(combined.combinedTemporary.some(row=>row.label==='Gathering Speed'&&row.percent===20),'Additive gathering bonus');
+ok(combined.combinedTemporary.some(row=>row.label==='Skill XP'&&row.percent===30),'Additive skill XP bonus');

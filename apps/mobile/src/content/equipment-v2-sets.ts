@@ -1,7 +1,7 @@
 import type {ClassId} from '../core/types';
 import {LAUNCH_PIECES_V2} from './equipment-v2-launch-preview.generated';
 import {EQUIPMENT_V2_SETS} from './equipment-v2-catalog';
-import {eq2RuntimeSetId} from './equipment-v2-ids';
+import {EQ2_RARE_SET_BONUS_MULTIPLIER,eq2RuntimeSetId,isEq2RareSet} from './equipment-v2-ids';
 import catalog from './equipment_catalog_t1_t9_v33.json';
 
 /** Live static set bonuses for every Equipment 2.0 set.
@@ -11,6 +11,7 @@ import catalog from './equipment_catalog_t1_t9_v33.json';
  *   stats as written, and the 6pc trigger reduced to the static stat it granted.
  * - Every other set is authored from role × tier: 2/4/6 pieces (plus a full-set step for 3- and
  *   5-piece sets), scaling from +1% at T1 to +6% at T5, matching the historical T5 magnitude.
+ * - Rare sets of T1-T4 (isEq2RareSet) get 1.5x the bonus of an ordinary set of their tier and role.
  * Text uses the `+N% Stat` form the live set runtime parses; there are no proc effects.
  */
 
@@ -76,8 +77,8 @@ function historicalTiers(classId:ClassId|undefined,role:Eq2SetDef['role'],count:
  const texts=[row.two,row.four,row.six||row.four];
  return thresholds(count).map((pieces,i)=>({pieces,text:texts[Math.min(i,2)]}));
 }
-function generatedTiers(tier:number,role:Eq2SetDef['role'],count:number):Eq2SetBonusTier[]{
- const base=TIER_PERCENT[tier]??1,stats=ROLE_STATS[role];
+function generatedTiers(tier:number,role:Eq2SetDef['role'],count:number,rare=false):Eq2SetBonusTier[]{
+ const base=(TIER_PERCENT[tier]??1)*(rare?EQ2_RARE_SET_BONUS_MULTIPLIER:1),stats=ROLE_STATS[role];
  return thresholds(count).map((pieces,i)=>({pieces,text:text(i===0?base:i===1?base:base*1.5,stats[Math.min(i,2)])}));
 }
 
@@ -94,7 +95,7 @@ export const EQ2_SETS:Eq2SetDef[]=[...grouped].map(([catalogueSetId,row])=>({
  // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
  bonusTiers:(authoredTiers(catalogueSetId,row.itemIds)
   ??(row.tier===5?historicalTiers(row.classId,row.role,row.itemIds.length):null)
-  ??generatedTiers(row.tier,row.role,row.itemIds.length)).map(b=>({...b,text:simplifyStats(b.text)})),
+  ??generatedTiers(row.tier,row.role,row.itemIds.length,isEq2RareSet(catalogueSetId)),
 }));
 const byCatalogueId=new Map(EQ2_SETS.map(set=>[set.catalogueSetId,set] as const));
 export function eq2SetByCatalogueId(catalogueSetId:string){return byCatalogueId.get(catalogueSetId);}

@@ -4,7 +4,7 @@ import {BackHandler,Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react
 import type {GameState,GearSlot} from '../core/types';
 import {
  WORKSHOP_QUALITY_PRESETS_V2,WORKSHOP_SLOT_LABELS_V2,workshopBonusStatsV2,workshopCodexV2,workshopDurationV2,workshopOddsV2,
- workshopPercentV2,workshopPieceV2,workshopPlayerV2,workshopRecipeV2,workshopSetV2,workshopStatsV2,workshopSumStatsV2,workshopTiersV2,
+ workshopPercentV2,workshopPieceV2,workshopPlayerV2,workshopRareMaterialV2,workshopRecipeV2,workshopSetV2,workshopStatsV2,workshopSumStatsV2,workshopTiersV2,
  type WorkshopPieceV2,type WorkshopPlayerV2,type WorkshopProfessionV2,type WorkshopSetV2,type WorkshopTabV2,
 } from '../core/workshop-v2';
 import type {EquipmentV2BaseStats} from '../core/equipment-crafting-v2-foundation';
@@ -42,7 +42,7 @@ export type WorkshopForgeActionsV2={
 };
 type Forge=WorkshopForgeActionsV2&{state:GameState};
 type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';quality:number};
-/** Blueprint sets are the rare sets of a tier: they wear the Rare gear colour on their name, border and badge. */
+/** Rare sets (T1-T4 rare sets and T5 blueprint sets) wear the Rare gear colour on their name, border and badge. */
 const rareSetTone=(C:ThemeColors)=>{const m=rarityMeta('rare');return {fg:C.dark?m.color:m.lightTextColor,bg:m.surface};};
 const RARITY_LABEL:Record<string,string>={common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary',mythic:'Mythic'};
 
@@ -146,8 +146,8 @@ const locked=(set:WorkshopSetV2,p:WorkshopPlayerV2)=>set.rareBlueprint||(set.pro
 /** Set rows name what the bonuses do; the 2pc/4pc/6pc steps and their numbers live on the set page. */
 function SetRow({set,player,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlayerV2;s:S;C:ThemeColors;onPress:()=>void}){
  const owned=set.pieces.filter(p=>player.owns(p.id)).length,prof=set.profession==='smithing'?player.smithing:player.tailoring;
- const rare=set.rareBlueprint?rareSetTone(C):null;
- const badge=rare?{label:'RARE · BLUEPRINT',fg:rare.fg,bg:rare.bg}:prof<set.professionLevel?{label:'🔒 LV '+set.professionLevel,fg:C.muted,bg:C.panel2}:owned?{label:owned+'/'+set.pieces.length+' OWNED',fg:C.good,bg:C.goodSurface}:null;
+ const rare=set.rare||set.rareBlueprint?rareSetTone(C):null;
+ const badge=rare&&set.rareBlueprint?{label:'RARE · BLUEPRINT',fg:rare.fg,bg:rare.bg}:prof<set.professionLevel?{label:'🔒 LV '+set.professionLevel,fg:C.muted,bg:C.panel2}:owned?{label:owned+'/'+set.pieces.length+' OWNED',fg:C.good,bg:C.goodSurface}:rare?{label:'RARE',fg:rare.fg,bg:rare.bg}:null;
  const thumbs=[...new Map(set.pieces.map(p=>[p.slot,p])).values()].slice(0,3);
  const bonuses=set.bonuses??[];
  return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+(rare?'rare ':'')+cap(set.role)+' set, '+set.pieces.length+' pieces'} onPress={onPress} style={({pressed})=>[s.card,s.row,rare&&{borderColor:rare.fg},pressed&&s.pressed]}>
@@ -171,6 +171,7 @@ function SetPage({set,player,s,C,open}:{set:WorkshopSetV2;player:WorkshopPlayerV
   <View style={[s.card,s.gap]}>
    <Text style={[typography.bodyStrong,{color:C.text}]}><Text style={{color:profColor(set.profession,C)}}>{cap(set.profession)}</Text> · <RoleLabel role={setRole(set,setBonusStats(set))} C={C}/> set · <Text style={{color:tierTone(set.tier,C)}}>T{set.tier}</Text></Text>
    <Text style={[typography.caption,{color:C.muted}]}>Tier {set.tier} · Craft at Lv {set.professionLevel} · Wear from Lv {set.wearLevel??'—'} · {set.pieces.length} pieces · {owned} owned</Text>
+   {set.rare?<Text style={[s.notice,{color:rareSetTone(C).fg,backgroundColor:rareSetTone(C).bg}]}>Rare set. Stronger base stats and a bigger set bonus than other Tier {set.tier} sets. Each piece costs more materials and needs {workshopRareMaterialV2(set.tier)?.name??'a rare material'}, a rare hunt drop.</Text>:null}
    {set.rareBlueprint?<Text style={[s.notice,{color:rareSetTone(C).fg,backgroundColor:rareSetTone(C).bg}]}>Rare set. Needs its blueprint, a rare drop from Frostmarch hunts. One copy teaches the whole set. You can still compare stats.</Text>
     :prof<set.professionLevel?<Text style={[s.notice,{color:C.muted,backgroundColor:C.panel2}]}>🔒 Needs {cap(set.profession)} Lv {set.professionLevel} (you are Lv {prof}). You can still compare stats.</Text>:null}
    <Text style={[typography.bodyStrong,{color:C.text}]}>Set bonus</Text>

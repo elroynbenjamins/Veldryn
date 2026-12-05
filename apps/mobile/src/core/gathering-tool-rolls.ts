@@ -1,4 +1,5 @@
 import type {ItemRarity} from './item-rarity';
+import type {GatheringToolTier} from './types';
 import {gatheringToolDef} from '../content/gathering-tools';
 import {CRAFTED_MYTHIC_CHANCE,CRAFTED_LEGENDARY_CHANCE,CRAFTED_EPIC_CHANCE,CRAFTED_RARE_CHANCE,CRAFTED_UNCOMMON_CHANCE,deterministicCraftRarityRoll} from './crafted-gear-rarity';
 
@@ -12,16 +13,15 @@ export interface CraftedGatheringTool {
  id:string;itemId:string;ownerCharacterId:string;rarity:ItemRarity;
  quality:number;bonus:GatheringToolBonus;sourceReceiptKey:string;createdAtMs:number;
 }
-export const GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION=.80;
+export const GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION=.85;
 export const GATHERING_TOOL_SPEED_RANGE_BPS=[200,800] as const;
 export const GATHERING_TOOL_RARITY_RANGE_BPS=[200,500] as const;
 /** Additive across distinct equipped tool tiers for one skill; future T5–T9
  * tool catalogs can expand the pool without unbounded XP multiplication. */
 export const GATHERING_TOOL_MAX_XP_BONUS_BPS=6000;
-/** Skill-specific XP affix ranges, in basis points. T5–T9 are reserved for
- * the 2.0 catalog expansion and must not be minted by today's T1–T4 tools. */
-export const GATHERING_TOOL_XP_RANGE_BPS_BY_TIER:Readonly<Record<1|2|3|4,readonly [number,number]>>={
- 1:[200,400],2:[300,500],3:[400,600],4:[500,800],
+/** Skill-specific XP affix ranges, in basis points, by tool tier (T1–T5). */
+export const GATHERING_TOOL_XP_RANGE_BPS_BY_TIER:Readonly<Record<GatheringToolTier,readonly [number,number]>>={
+ 1:[200,400],2:[300,500],3:[400,600],4:[500,800],5:[600,900],
 };
 export function gatheringToolBonusRange(itemId:string,stat:GatheringToolBonusStat):readonly [number,number]|undefined{
  if(stat==='speed')return GATHERING_TOOL_SPEED_RANGE_BPS;

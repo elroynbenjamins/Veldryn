@@ -1,0 +1,2339 @@
+{
+  "schemaVersion": 1,
+  "styleLock": "veldryn-skill-icon-v1",
+  "generatedOn": "2026-12-05",
+  "releaseStatus": "not_enabled",
+  "description": "2.0 class skill icon art production. 54 active skills and 18 capstones across nine classes. All art ungenerated; every name currently renders as a procedural SkillIconV2 mark and falls back to it until a file is installed.",
+  "technical": {
+    "canvasPx": [
+      192,
+      192
+    ],
+    "format": "lossless WebP, true alpha",
+    "directory": "apps/mobile/assets/class-skill-icons-v3",
+    "template": "apps/mobile/assets/class-skill-icons-v1 (192x192 lossless WebP)",
+    "naming": "snake_case of the skill name, e.g. Rune Challenge -> rune_challenge.webp",
+    "background": "none; no frame, border, ring or glow — the app draws the plate, halo and locked state",
+    "reviewSizes": [
+      20,
+      28,
+      38,
+      46,
+      64
+    ],
+    "validator": "tools/validate-skill-icon-art.mjs",
+    "registry": "tools/generate-skill-icon-art-registry.mjs"
+  },
+  "counts": {
+    "total": 72,
+    "actives": 54,
+    "capstones": 18,
+    "generated": 0
+  },
+  "entries": [
+    {
+      "name": "Rune Challenge",
+      "classId": "IRONWARDEN",
+      "className": "Ironwarden",
+      "kind": "active",
+      "file": "rune_challenge.webp",
+      "status": "ungenerated",
+      "accentColor": "#D9BF78",
+      "effectShape": "challenge",
+      "baseCooldownSeconds": 9,
+      "drawnGlyph": {
+        "motif": "chevron",
+        "repeats": 2,
+        "ring": "thick",
+        "pips": "top",
+        "rotation": 0
+      },
+      "artDirection": "Ironwarden · Rune Challenge. Depict a defiant call that drags attention onto the caster. Keep the drawn mark's read: a chevron motif repeated 2× as the dominant silhouette. Light it in #D9BF78.",
+      "variants": [
+        {
+          "name": "Vow of Steel",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        },
+        {
+          "name": "Provocation",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        },
+        {
+          "name": "War Cry",
+          "accent": "power",
+          "reads": "raw amplified force"
+        }
+      ]
+    },
+    {
+      "name": "Oathwall",
+      "classId": "IRONWARDEN",
+      "className": "Ironwarden",
+      "kind": "active",
+      "file": "oathwall.webp",
+      "status": "ungenerated",
+      "accentColor": "#D9BF78",
+      "effectShape": "shield",
+      "baseCooldownSeconds": 12,
+      "drawnGlyph": {
+        "motif": "bar",
+        "repeats": 3,
+        "ring": "thin",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Ironwarden · Oathwall. Depict a barrier holding against pressure. Keep the drawn mark's read: a bar motif repeated 3× as the dominant silhouette. Light it in #D9BF78.",
+      "variants": [
+        {
+          "name": "Stone Oath",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Shared Oath",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        },
+        {
+          "name": "Reflective Oath",
+          "accent": "counter",
+          "reads": "a turned, reversed blow"
+        }
+      ]
+    },
+    {
+      "name": "Rune Bash",
+      "classId": "IRONWARDEN",
+      "className": "Ironwarden",
+      "kind": "active",
+      "file": "rune_bash.webp",
+      "status": "ungenerated",
+      "accentColor": "#D9BF78",
+      "effectShape": "impact",
+      "baseCooldownSeconds": 7,
+      "drawnGlyph": {
+        "motif": "star",
+        "repeats": 1,
+        "ring": "none",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Ironwarden · Rune Bash. Depict a struck, shattering blow. Keep the drawn mark's read: a star motif as the dominant silhouette. Light it in #D9BF78.",
+      "variants": [
+        {
+          "name": "Silencing Rune",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Breaker Rune",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Guarding Rune",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        }
+      ]
+    },
+    {
+      "name": "Iron Riposte",
+      "classId": "IRONWARDEN",
+      "className": "Ironwarden",
+      "kind": "active",
+      "file": "iron_riposte.webp",
+      "status": "ungenerated",
+      "accentColor": "#D9BF78",
+      "effectShape": "slash",
+      "baseCooldownSeconds": 8,
+      "drawnGlyph": {
+        "motif": "blade",
+        "repeats": 1,
+        "ring": "split",
+        "pips": "none",
+        "rotation": -45
+      },
+      "artDirection": "Ironwarden · Iron Riposte. Depict a single decisive cutting arc. Keep the drawn mark's read: a blade motif as the dominant silhouette. Light it in #D9BF78.",
+      "variants": [
+        {
+          "name": "Unbroken",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        },
+        {
+          "name": "Punisher",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Rallying",
+          "accent": "haste",
+          "reads": "speed trails"
+        }
+      ]
+    },
+    {
+      "name": "Shieldline",
+      "classId": "IRONWARDEN",
+      "className": "Ironwarden",
+      "kind": "active",
+      "file": "shieldline.webp",
+      "status": "ungenerated",
+      "accentColor": "#D9BF78",
+      "effectShape": "shield",
+      "baseCooldownSeconds": 14,
+      "drawnGlyph": {
+        "motif": "spike",
+        "repeats": 3,
+        "ring": "thin",
+        "pips": "corners",
+        "rotation": 0
+      },
+      "artDirection": "Ironwarden · Shieldline. Depict a barrier holding against pressure. Keep the drawn mark's read: a spike motif repeated 3× as the dominant silhouette. Light it in #D9BF78.",
+      "variants": [
+        {
+          "name": "Hold Fast",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Battle Line",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        },
+        {
+          "name": "Bastion Link",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        }
+      ]
+    },
+    {
+      "name": "Runic Judgment",
+      "classId": "IRONWARDEN",
+      "className": "Ironwarden",
+      "kind": "active",
+      "file": "runic_judgment.webp",
+      "status": "ungenerated",
+      "accentColor": "#D9BF78",
+      "effectShape": "burst",
+      "baseCooldownSeconds": 11,
+      "drawnGlyph": {
+        "motif": "wedge",
+        "repeats": 1,
+        "ring": "thick",
+        "pips": "top",
+        "rotation": 180
+      },
+      "artDirection": "Ironwarden · Runic Judgment. Depict an outward detonation from a held point. Keep the drawn mark's read: a wedge motif as the dominant silhouette. Light it in #D9BF78.",
+      "variants": [
+        {
+          "name": "Execution Seal",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Defiant Seal",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        },
+        {
+          "name": "Binding Seal",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        }
+      ]
+    },
+    {
+      "name": "Oathkeeper",
+      "classId": "IRONWARDEN",
+      "className": "Ironwarden",
+      "kind": "capstone",
+      "specialization": "Sentinel",
+      "file": "oathkeeper.webp",
+      "status": "ungenerated",
+      "accentColor": "#D9BF78",
+      "effectShape": "shield",
+      "drawnGlyph": {
+        "motif": "ring",
+        "repeats": 2,
+        "ring": "thick",
+        "pips": "corners",
+        "rotation": 0
+      },
+      "artDirection": "Ironwarden · Sentinel capstone \"Oathkeeper\". Depict a barrier holding against pressure, pitched one step grander than the class's actives. Keep the drawn mark's read: a ring motif repeated 2×. Light it in #D9BF78.",
+      "variants": []
+    },
+    {
+      "name": "Runic Retribution",
+      "classId": "IRONWARDEN",
+      "className": "Ironwarden",
+      "kind": "capstone",
+      "specialization": "Warlord",
+      "file": "runic_retribution.webp",
+      "status": "ungenerated",
+      "accentColor": "#D9BF78",
+      "effectShape": "slash",
+      "drawnGlyph": {
+        "motif": "blade",
+        "repeats": 3,
+        "ring": "split",
+        "pips": "triad",
+        "rotation": -45
+      },
+      "artDirection": "Ironwarden · Warlord capstone \"Runic Retribution\". Depict a single decisive cutting arc, pitched one step grander than the class's actives. Keep the drawn mark's read: a blade motif repeated 3×. Light it in #D9BF78.",
+      "variants": []
+    },
+    {
+      "name": "Bastion Challenge",
+      "classId": "BASTION",
+      "className": "Bastion",
+      "kind": "active",
+      "file": "bastion_challenge.webp",
+      "status": "ungenerated",
+      "accentColor": "#B7CBDC",
+      "effectShape": "challenge",
+      "baseCooldownSeconds": 9,
+      "drawnGlyph": {
+        "motif": "chevron",
+        "repeats": 1,
+        "ring": "thick",
+        "pips": "top",
+        "rotation": 0
+      },
+      "artDirection": "Bastion · Bastion Challenge. Depict a defiant call that drags attention onto the caster. Keep the drawn mark's read: a chevron motif as the dominant silhouette. Light it in #B7CBDC.",
+      "variants": [
+        {
+          "name": "Anchor",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        },
+        {
+          "name": "Defender",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        },
+        {
+          "name": "Iron Threat",
+          "accent": "power",
+          "reads": "raw amplified force"
+        }
+      ]
+    },
+    {
+      "name": "Layered Fortress",
+      "classId": "BASTION",
+      "className": "Bastion",
+      "kind": "active",
+      "file": "layered_fortress.webp",
+      "status": "ungenerated",
+      "accentColor": "#B7CBDC",
+      "effectShape": "shield",
+      "baseCooldownSeconds": 12,
+      "drawnGlyph": {
+        "motif": "bar",
+        "repeats": 3,
+        "ring": "thick",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Bastion · Layered Fortress. Depict a barrier holding against pressure. Keep the drawn mark's read: a bar motif repeated 3× as the dominant silhouette. Light it in #B7CBDC.",
+      "variants": [
+        {
+          "name": "Granite",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Shelter",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        },
+        {
+          "name": "Reinforced",
+          "accent": "rune",
+          "reads": "inscribed detail"
+        }
+      ]
+    },
+    {
+      "name": "Fortress Rebuff",
+      "classId": "BASTION",
+      "className": "Bastion",
+      "kind": "active",
+      "file": "fortress_rebuff.webp",
+      "status": "ungenerated",
+      "accentColor": "#B7CBDC",
+      "effectShape": "impact",
+      "baseCooldownSeconds": 8,
+      "drawnGlyph": {
+        "motif": "wedge",
+        "repeats": 1,
+        "ring": "none",
+        "pips": "none",
+        "rotation": 90
+      },
+      "artDirection": "Bastion · Fortress Rebuff. Depict a struck, shattering blow. Keep the drawn mark's read: a wedge motif as the dominant silhouette. Light it in #B7CBDC.",
+      "variants": [
+        {
+          "name": "Heavy Rebuff",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Sentry Rebuff",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        },
+        {
+          "name": "Crushing Rebuff",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        }
+      ]
+    },
+    {
+      "name": "Stone Brace",
+      "classId": "BASTION",
+      "className": "Bastion",
+      "kind": "active",
+      "file": "stone_brace.webp",
+      "status": "ungenerated",
+      "accentColor": "#B7CBDC",
+      "effectShape": "shield",
+      "baseCooldownSeconds": 10,
+      "drawnGlyph": {
+        "motif": "bar",
+        "repeats": 2,
+        "ring": "split",
+        "pips": "corners",
+        "rotation": 0
+      },
+      "artDirection": "Bastion · Stone Brace. Depict a barrier holding against pressure. Keep the drawn mark's read: a bar motif repeated 2× as the dominant silhouette. Light it in #B7CBDC.",
+      "variants": [
+        {
+          "name": "Enduring Brace",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Shared Brace",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        },
+        {
+          "name": "Iron Counter",
+          "accent": "counter",
+          "reads": "a turned, reversed blow"
+        }
+      ]
+    },
+    {
+      "name": "Bulwark Pulse",
+      "classId": "BASTION",
+      "className": "Bastion",
+      "kind": "active",
+      "file": "bulwark_pulse.webp",
+      "status": "ungenerated",
+      "accentColor": "#B7CBDC",
+      "effectShape": "shield",
+      "baseCooldownSeconds": 15,
+      "drawnGlyph": {
+        "motif": "ring",
+        "repeats": 3,
+        "ring": "thin",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Bastion · Bulwark Pulse. Depict a barrier holding against pressure. Keep the drawn mark's read: a ring motif repeated 3× as the dominant silhouette. Light it in #B7CBDC.",
+      "variants": [
+        {
+          "name": "Deep Foundation",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Wide Rampart",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        },
+        {
+          "name": "Renewing Stone",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        }
+      ]
+    },
+    {
+      "name": "Citadel Slam",
+      "classId": "BASTION",
+      "className": "Bastion",
+      "kind": "active",
+      "file": "citadel_slam.webp",
+      "status": "ungenerated",
+      "accentColor": "#B7CBDC",
+      "effectShape": "quake",
+      "baseCooldownSeconds": 11,
+      "drawnGlyph": {
+        "motif": "star",
+        "repeats": 1,
+        "ring": "none",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Bastion · Citadel Slam. Depict ground splitting and heaving. Keep the drawn mark's read: a star motif as the dominant silhouette. Light it in #B7CBDC.",
+      "variants": [
+        {
+          "name": "Quake",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Unyielding",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        },
+        {
+          "name": "Siegebreak",
+          "accent": "power",
+          "reads": "raw amplified force"
+        }
+      ]
+    },
+    {
+      "name": "Immovable",
+      "classId": "BASTION",
+      "className": "Bastion",
+      "kind": "capstone",
+      "specialization": "Fortress",
+      "file": "immovable.webp",
+      "status": "ungenerated",
+      "accentColor": "#B7CBDC",
+      "effectShape": "shield",
+      "drawnGlyph": {
+        "motif": "spike",
+        "repeats": 2,
+        "ring": "thick",
+        "pips": "corners",
+        "rotation": 0
+      },
+      "artDirection": "Bastion · Fortress capstone \"Immovable\". Depict a barrier holding against pressure, pitched one step grander than the class's actives. Keep the drawn mark's read: a spike motif repeated 2×. Light it in #B7CBDC.",
+      "variants": []
+    },
+    {
+      "name": "Sheltering Wall",
+      "classId": "BASTION",
+      "className": "Bastion",
+      "kind": "capstone",
+      "specialization": "Guardian",
+      "file": "sheltering_wall.webp",
+      "status": "ungenerated",
+      "accentColor": "#B7CBDC",
+      "effectShape": "shield",
+      "drawnGlyph": {
+        "motif": "wedge",
+        "repeats": 1,
+        "ring": "thick",
+        "pips": "top",
+        "rotation": 0
+      },
+      "artDirection": "Bastion · Guardian capstone \"Sheltering Wall\". Depict a barrier holding against pressure, pitched one step grander than the class's actives. Keep the drawn mark's read: a wedge motif. Light it in #B7CBDC.",
+      "variants": []
+    },
+    {
+      "name": "Dread Challenge",
+      "classId": "DREADGUARD",
+      "className": "Dreadguard",
+      "kind": "active",
+      "file": "dread_challenge.webp",
+      "status": "ungenerated",
+      "accentColor": "#D46B8D",
+      "effectShape": "challenge",
+      "baseCooldownSeconds": 9,
+      "drawnGlyph": {
+        "motif": "chevron",
+        "repeats": 3,
+        "ring": "dotted",
+        "pips": "top",
+        "rotation": 0
+      },
+      "artDirection": "Dreadguard · Dread Challenge. Depict a defiant call that drags attention onto the caster. Keep the drawn mark's read: a chevron motif repeated 3× as the dominant silhouette. Light it in #D46B8D.",
+      "variants": [
+        {
+          "name": "Grim Call",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Blood Call",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        },
+        {
+          "name": "Terror Call",
+          "accent": "power",
+          "reads": "raw amplified force"
+        }
+      ]
+    },
+    {
+      "name": "Grim Resolve",
+      "classId": "DREADGUARD",
+      "className": "Dreadguard",
+      "kind": "active",
+      "file": "grim_resolve.webp",
+      "status": "ungenerated",
+      "accentColor": "#D46B8D",
+      "effectShape": "heal",
+      "baseCooldownSeconds": 8,
+      "drawnGlyph": {
+        "motif": "drop",
+        "repeats": 1,
+        "ring": "split",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Dreadguard · Grim Resolve. Depict restorative light gathering into a wound. Keep the drawn mark's read: a drop motif as the dominant silhouette. Light it in #D46B8D.",
+      "variants": [
+        {
+          "name": "Sanguine",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Defiance",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        },
+        {
+          "name": "Cruel Recovery",
+          "accent": "counter",
+          "reads": "a turned, reversed blow"
+        }
+      ]
+    },
+    {
+      "name": "Binding Chain",
+      "classId": "DREADGUARD",
+      "className": "Dreadguard",
+      "kind": "active",
+      "file": "binding_chain.webp",
+      "status": "ungenerated",
+      "accentColor": "#D46B8D",
+      "effectShape": "chain",
+      "baseCooldownSeconds": 7,
+      "drawnGlyph": {
+        "motif": "chain",
+        "repeats": 2,
+        "ring": "none",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Dreadguard · Binding Chain. Depict bound links drawn taut. Keep the drawn mark's read: a chain motif repeated 2× as the dominant silhouette. Light it in #D46B8D.",
+      "variants": [
+        {
+          "name": "Severing Chain",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Barbed Chain",
+          "accent": "bleed",
+          "reads": "blood"
+        },
+        {
+          "name": "Iron Chain",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        }
+      ]
+    },
+    {
+      "name": "Soul Rend",
+      "classId": "DREADGUARD",
+      "className": "Dreadguard",
+      "kind": "active",
+      "file": "soul_rend.webp",
+      "status": "ungenerated",
+      "accentColor": "#D46B8D",
+      "effectShape": "slash",
+      "baseCooldownSeconds": 9,
+      "drawnGlyph": {
+        "motif": "blade",
+        "repeats": 3,
+        "ring": "none",
+        "pips": "none",
+        "rotation": -45
+      },
+      "artDirection": "Dreadguard · Soul Rend. Depict a single decisive cutting arc. Keep the drawn mark's read: a blade motif repeated 3× as the dominant silhouette. Light it in #D46B8D.",
+      "variants": [
+        {
+          "name": "Blood Rend",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        },
+        {
+          "name": "Terror Rend",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Savage Rend",
+          "accent": "power",
+          "reads": "raw amplified force"
+        }
+      ]
+    },
+    {
+      "name": "Dark Mantle",
+      "classId": "DREADGUARD",
+      "className": "Dreadguard",
+      "kind": "active",
+      "file": "dark_mantle.webp",
+      "status": "ungenerated",
+      "accentColor": "#D46B8D",
+      "effectShape": "shield",
+      "baseCooldownSeconds": 14,
+      "drawnGlyph": {
+        "motif": "bar",
+        "repeats": 2,
+        "ring": "dotted",
+        "pips": "corners",
+        "rotation": 0
+      },
+      "artDirection": "Dreadguard · Dark Mantle. Depict a barrier holding against pressure. Keep the drawn mark's read: a bar motif repeated 2× as the dominant silhouette. Light it in #D46B8D.",
+      "variants": [
+        {
+          "name": "Graveguard",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Oppressive",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Bloodveil",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        }
+      ]
+    },
+    {
+      "name": "Harbinger Strike",
+      "classId": "DREADGUARD",
+      "className": "Dreadguard",
+      "kind": "active",
+      "file": "harbinger_strike.webp",
+      "status": "ungenerated",
+      "accentColor": "#D46B8D",
+      "effectShape": "chain",
+      "baseCooldownSeconds": 12,
+      "drawnGlyph": {
+        "motif": "chain",
+        "repeats": 1,
+        "ring": "thick",
+        "pips": "triad",
+        "rotation": -45
+      },
+      "artDirection": "Dreadguard · Harbinger Strike. Depict bound links drawn taut. Keep the drawn mark's read: a chain motif as the dominant silhouette. Light it in #D46B8D.",
+      "variants": [
+        {
+          "name": "Execution Chain",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Unnerving",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Reaper Guard",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        }
+      ]
+    },
+    {
+      "name": "Blood Oath",
+      "classId": "DREADGUARD",
+      "className": "Dreadguard",
+      "kind": "capstone",
+      "specialization": "Bloodbound",
+      "file": "blood_oath.webp",
+      "status": "ungenerated",
+      "accentColor": "#D46B8D",
+      "effectShape": "heal",
+      "drawnGlyph": {
+        "motif": "drop",
+        "repeats": 2,
+        "ring": "thick",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Dreadguard · Bloodbound capstone \"Blood Oath\". Depict restorative light gathering into a wound, pitched one step grander than the class's actives. Keep the drawn mark's read: a drop motif repeated 2×. Light it in #D46B8D.",
+      "variants": []
+    },
+    {
+      "name": "Dread Dominion",
+      "classId": "DREADGUARD",
+      "className": "Dreadguard",
+      "kind": "capstone",
+      "specialization": "Harbinger",
+      "file": "dread_dominion.webp",
+      "status": "ungenerated",
+      "accentColor": "#D46B8D",
+      "effectShape": "mark",
+      "drawnGlyph": {
+        "motif": "eye",
+        "repeats": 1,
+        "ring": "dotted",
+        "pips": "corners",
+        "rotation": 0
+      },
+      "artDirection": "Dreadguard · Harbinger capstone \"Dread Dominion\". Depict a target sigil burning on its victim, pitched one step grander than the class's actives. Keep the drawn mark's read: a eye motif. Light it in #D46B8D.",
+      "variants": []
+    },
+    {
+      "name": "Perfect Quarry",
+      "classId": "WAYFINDER",
+      "className": "Wayfinder",
+      "kind": "active",
+      "file": "perfect_quarry.webp",
+      "status": "ungenerated",
+      "accentColor": "#8ADCB3",
+      "effectShape": "arrow",
+      "baseCooldownSeconds": 7,
+      "drawnGlyph": {
+        "motif": "arrow",
+        "repeats": 1,
+        "ring": "thin",
+        "pips": "top",
+        "rotation": -45
+      },
+      "artDirection": "Wayfinder · Perfect Quarry. Depict a loosed shaft at the moment of flight. Keep the drawn mark's read: a arrow motif as the dominant silhouette. Light it in #8ADCB3.",
+      "variants": [
+        {
+          "name": "Sniper",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Reliable",
+          "accent": "mark",
+          "reads": "a target sigil"
+        },
+        {
+          "name": "Hunting Party",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        }
+      ]
+    },
+    {
+      "name": "Windshot",
+      "classId": "WAYFINDER",
+      "className": "Wayfinder",
+      "kind": "active",
+      "file": "windshot.webp",
+      "status": "ungenerated",
+      "accentColor": "#8ADCB3",
+      "effectShape": "arrow",
+      "baseCooldownSeconds": 5,
+      "drawnGlyph": {
+        "motif": "arrow",
+        "repeats": 1,
+        "ring": "none",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Wayfinder · Windshot. Depict a loosed shaft at the moment of flight. Keep the drawn mark's read: a arrow motif as the dominant silhouette. Light it in #8ADCB3.",
+      "variants": [
+        {
+          "name": "Gale",
+          "accent": "multi",
+          "reads": "several targets at once"
+        },
+        {
+          "name": "Piercing",
+          "accent": "pierce",
+          "reads": "penetration through armour"
+        },
+        {
+          "name": "Swift",
+          "accent": "haste",
+          "reads": "speed trails"
+        }
+      ]
+    },
+    {
+      "name": "Hunter Mark",
+      "classId": "WAYFINDER",
+      "className": "Wayfinder",
+      "kind": "active",
+      "file": "hunter_mark.webp",
+      "status": "ungenerated",
+      "accentColor": "#8ADCB3",
+      "effectShape": "mark",
+      "baseCooldownSeconds": 10,
+      "drawnGlyph": {
+        "motif": "eye",
+        "repeats": 1,
+        "ring": "dotted",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Wayfinder · Hunter Mark. Depict a target sigil burning on its victim. Keep the drawn mark's read: a eye motif as the dominant silhouette. Light it in #8ADCB3.",
+      "variants": [
+        {
+          "name": "Weak Point",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Trapper",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        },
+        {
+          "name": "Coordinated",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        }
+      ]
+    },
+    {
+      "name": "Twin Arrows",
+      "classId": "WAYFINDER",
+      "className": "Wayfinder",
+      "kind": "active",
+      "file": "twin_arrows.webp",
+      "status": "ungenerated",
+      "accentColor": "#8ADCB3",
+      "effectShape": "volley",
+      "baseCooldownSeconds": 8,
+      "drawnGlyph": {
+        "motif": "arrow",
+        "repeats": 2,
+        "ring": "none",
+        "pips": "none",
+        "rotation": -45
+      },
+      "artDirection": "Wayfinder · Twin Arrows. Depict several shafts loosed together. Keep the drawn mark's read: a arrow motif repeated 2× as the dominant silhouette. Light it in #8ADCB3.",
+      "variants": [
+        {
+          "name": "Volley",
+          "accent": "multi",
+          "reads": "several targets at once"
+        },
+        {
+          "name": "Twin Fang",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Defensive Fire",
+          "accent": "haste",
+          "reads": "speed trails"
+        }
+      ]
+    },
+    {
+      "name": "Snare Shot",
+      "classId": "WAYFINDER",
+      "className": "Wayfinder",
+      "kind": "active",
+      "file": "snare_shot.webp",
+      "status": "ungenerated",
+      "accentColor": "#8ADCB3",
+      "effectShape": "arrow",
+      "baseCooldownSeconds": 11,
+      "drawnGlyph": {
+        "motif": "ring",
+        "repeats": 2,
+        "ring": "dotted",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Wayfinder · Snare Shot. Depict a loosed shaft at the moment of flight. Keep the drawn mark's read: a ring motif repeated 2× as the dominant silhouette. Light it in #8ADCB3.",
+      "variants": [
+        {
+          "name": "Binding",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Predator",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Escape",
+          "accent": "haste",
+          "reads": "speed trails"
+        }
+      ]
+    },
+    {
+      "name": "Heartseeker",
+      "classId": "WAYFINDER",
+      "className": "Wayfinder",
+      "kind": "active",
+      "file": "heartseeker.webp",
+      "status": "ungenerated",
+      "accentColor": "#8ADCB3",
+      "effectShape": "arrow",
+      "baseCooldownSeconds": 14,
+      "drawnGlyph": {
+        "motif": "arrow",
+        "repeats": 3,
+        "ring": "split",
+        "pips": "top",
+        "rotation": -45
+      },
+      "artDirection": "Wayfinder · Heartseeker. Depict a loosed shaft at the moment of flight. Keep the drawn mark's read: a arrow motif repeated 3× as the dominant silhouette. Light it in #8ADCB3.",
+      "variants": [
+        {
+          "name": "Execution",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Hawkeye",
+          "accent": "pierce",
+          "reads": "penetration through armour"
+        },
+        {
+          "name": "Steady Hand",
+          "accent": "rune",
+          "reads": "inscribed detail"
+        }
+      ]
+    },
+    {
+      "name": "Perfect Aim",
+      "classId": "WAYFINDER",
+      "className": "Wayfinder",
+      "kind": "capstone",
+      "specialization": "Deadeye",
+      "file": "perfect_aim.webp",
+      "status": "ungenerated",
+      "accentColor": "#8ADCB3",
+      "effectShape": "arrow",
+      "drawnGlyph": {
+        "motif": "eye",
+        "repeats": 1,
+        "ring": "thick",
+        "pips": "corners",
+        "rotation": 0
+      },
+      "artDirection": "Wayfinder · Deadeye capstone \"Perfect Aim\". Depict a loosed shaft at the moment of flight, pitched one step grander than the class's actives. Keep the drawn mark's read: a eye motif. Light it in #8ADCB3.",
+      "variants": []
+    },
+    {
+      "name": "Unbroken Trail",
+      "classId": "WAYFINDER",
+      "className": "Wayfinder",
+      "kind": "capstone",
+      "specialization": "Pathfinder",
+      "file": "unbroken_trail.webp",
+      "status": "ungenerated",
+      "accentColor": "#8ADCB3",
+      "effectShape": "aura",
+      "drawnGlyph": {
+        "motif": "wave",
+        "repeats": 3,
+        "ring": "thin",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Wayfinder · Pathfinder capstone \"Unbroken Trail\". Depict an enveloping field worn close to the body, pitched one step grander than the class's actives. Keep the drawn mark's read: a wave motif repeated 3×. Light it in #8ADCB3.",
+      "variants": []
+    },
+    {
+      "name": "Crush Guard",
+      "classId": "RAVAGER",
+      "className": "Ravager",
+      "kind": "active",
+      "file": "crush_guard.webp",
+      "status": "ungenerated",
+      "accentColor": "#F3A36C",
+      "effectShape": "impact",
+      "baseCooldownSeconds": 7,
+      "drawnGlyph": {
+        "motif": "wedge",
+        "repeats": 1,
+        "ring": "none",
+        "pips": "corners",
+        "rotation": 180
+      },
+      "artDirection": "Ravager · Crush Guard. Depict a struck, shattering blow. Keep the drawn mark's read: a wedge motif as the dominant silhouette. Light it in #F3A36C.",
+      "variants": [
+        {
+          "name": "Shatter",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Maul",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Rallybreak",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        }
+      ]
+    },
+    {
+      "name": "Titan Swing",
+      "classId": "RAVAGER",
+      "className": "Ravager",
+      "kind": "active",
+      "file": "titan_swing.webp",
+      "status": "ungenerated",
+      "accentColor": "#F3A36C",
+      "effectShape": "slash",
+      "baseCooldownSeconds": 5,
+      "drawnGlyph": {
+        "motif": "slash",
+        "repeats": 1,
+        "ring": "none",
+        "pips": "none",
+        "rotation": -45
+      },
+      "artDirection": "Ravager · Titan Swing. Depict a single decisive cutting arc. Keep the drawn mark's read: a slash motif as the dominant silhouette. Light it in #F3A36C.",
+      "variants": [
+        {
+          "name": "Brutal",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Wild",
+          "accent": "multi",
+          "reads": "several targets at once"
+        },
+        {
+          "name": "Guarded",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        }
+      ]
+    },
+    {
+      "name": "Bloodrush",
+      "classId": "RAVAGER",
+      "className": "Ravager",
+      "kind": "active",
+      "file": "bloodrush.webp",
+      "status": "ungenerated",
+      "accentColor": "#F3A36C",
+      "effectShape": "aura",
+      "baseCooldownSeconds": 10,
+      "drawnGlyph": {
+        "motif": "ring",
+        "repeats": 3,
+        "ring": "thick",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Ravager · Bloodrush. Depict an enveloping field worn close to the body. Keep the drawn mark's read: a ring motif repeated 3× as the dominant silhouette. Light it in #F3A36C.",
+      "variants": [
+        {
+          "name": "Reckless",
+          "accent": "haste",
+          "reads": "speed trails"
+        },
+        {
+          "name": "Measured",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        },
+        {
+          "name": "Predatory",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        }
+      ]
+    },
+    {
+      "name": "Sunder Blow",
+      "classId": "RAVAGER",
+      "className": "Ravager",
+      "kind": "active",
+      "file": "sunder_blow.webp",
+      "status": "ungenerated",
+      "accentColor": "#F3A36C",
+      "effectShape": "impact",
+      "baseCooldownSeconds": 8,
+      "drawnGlyph": {
+        "motif": "bolt",
+        "repeats": 1,
+        "ring": "none",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Ravager · Sunder Blow. Depict a struck, shattering blow. Keep the drawn mark's read: a bolt motif as the dominant silhouette. Light it in #F3A36C.",
+      "variants": [
+        {
+          "name": "Armor Break",
+          "accent": "pierce",
+          "reads": "penetration through armour"
+        },
+        {
+          "name": "Bonebreak",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Seismic",
+          "accent": "power",
+          "reads": "raw amplified force"
+        }
+      ]
+    },
+    {
+      "name": "Overpower",
+      "classId": "RAVAGER",
+      "className": "Ravager",
+      "kind": "active",
+      "file": "overpower.webp",
+      "status": "ungenerated",
+      "accentColor": "#F3A36C",
+      "effectShape": "slash",
+      "baseCooldownSeconds": 12,
+      "drawnGlyph": {
+        "motif": "slash",
+        "repeats": 3,
+        "ring": "none",
+        "pips": "top",
+        "rotation": -45
+      },
+      "artDirection": "Ravager · Overpower. Depict a single decisive cutting arc. Keep the drawn mark's read: a slash motif repeated 3× as the dominant silhouette. Light it in #F3A36C.",
+      "variants": [
+        {
+          "name": "Finisher",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Warpath",
+          "accent": "haste",
+          "reads": "speed trails"
+        },
+        {
+          "name": "Skullguard",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        }
+      ]
+    },
+    {
+      "name": "War Cry",
+      "classId": "RAVAGER",
+      "className": "Ravager",
+      "kind": "active",
+      "file": "war_cry.webp",
+      "status": "ungenerated",
+      "accentColor": "#F3A36C",
+      "effectShape": "aura",
+      "baseCooldownSeconds": 16,
+      "drawnGlyph": {
+        "motif": "wave",
+        "repeats": 2,
+        "ring": "thick",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Ravager · War Cry. Depict an enveloping field worn close to the body. Keep the drawn mark's read: a wave motif repeated 2× as the dominant silhouette. Light it in #F3A36C.",
+      "variants": [
+        {
+          "name": "Slaughter",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Iron Will",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        },
+        {
+          "name": "Shared Roar",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        }
+      ]
+    },
+    {
+      "name": "Final Verdict",
+      "classId": "RAVAGER",
+      "className": "Ravager",
+      "kind": "capstone",
+      "specialization": "Executioner",
+      "file": "final_verdict.webp",
+      "status": "ungenerated",
+      "accentColor": "#F3A36C",
+      "effectShape": "slash",
+      "drawnGlyph": {
+        "motif": "blade",
+        "repeats": 1,
+        "ring": "thick",
+        "pips": "corners",
+        "rotation": -45
+      },
+      "artDirection": "Ravager · Executioner capstone \"Final Verdict\". Depict a single decisive cutting arc, pitched one step grander than the class's actives. Keep the drawn mark's read: a blade motif. Light it in #F3A36C.",
+      "variants": []
+    },
+    {
+      "name": "Unbound Fury",
+      "classId": "RAVAGER",
+      "className": "Ravager",
+      "kind": "capstone",
+      "specialization": "Berserker",
+      "file": "unbound_fury.webp",
+      "status": "ungenerated",
+      "accentColor": "#F3A36C",
+      "effectShape": "aura",
+      "drawnGlyph": {
+        "motif": "star",
+        "repeats": 3,
+        "ring": "thick",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Ravager · Berserker capstone \"Unbound Fury\". Depict an enveloping field worn close to the body, pitched one step grander than the class's actives. Keep the drawn mark's read: a star motif repeated 3×. Light it in #F3A36C.",
+      "variants": []
+    },
+    {
+      "name": "Black Thread",
+      "classId": "HEXWEAVER",
+      "className": "Hexweaver",
+      "kind": "active",
+      "file": "black_thread.webp",
+      "status": "ungenerated",
+      "accentColor": "#BC9CFF",
+      "effectShape": "chain",
+      "baseCooldownSeconds": 7,
+      "drawnGlyph": {
+        "motif": "chain",
+        "repeats": 3,
+        "ring": "none",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Hexweaver · Black Thread. Depict bound links drawn taut. Keep the drawn mark's read: a chain motif repeated 3× as the dominant silhouette. Light it in #BC9CFF.",
+      "variants": [
+        {
+          "name": "Wither",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Rupture",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Deep Hex",
+          "accent": "dot",
+          "reads": "lingering decay"
+        }
+      ]
+    },
+    {
+      "name": "Null Script",
+      "classId": "HEXWEAVER",
+      "className": "Hexweaver",
+      "kind": "active",
+      "file": "null_script.webp",
+      "status": "ungenerated",
+      "accentColor": "#BC9CFF",
+      "effectShape": "rune",
+      "baseCooldownSeconds": 8,
+      "drawnGlyph": {
+        "motif": "cross",
+        "repeats": 1,
+        "ring": "split",
+        "pips": "corners",
+        "rotation": 45
+      },
+      "artDirection": "Hexweaver · Null Script. Depict an inscribed glyph holding power in place. Keep the drawn mark's read: a cross motif as the dominant silhouette. Light it in #BC9CFF.",
+      "variants": [
+        {
+          "name": "Silence Script",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Erase Script",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Siphon Script",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        }
+      ]
+    },
+    {
+      "name": "Curse of Frailty",
+      "classId": "HEXWEAVER",
+      "className": "Hexweaver",
+      "kind": "active",
+      "file": "curse_of_frailty.webp",
+      "status": "ungenerated",
+      "accentColor": "#BC9CFF",
+      "effectShape": "mark",
+      "baseCooldownSeconds": 12,
+      "drawnGlyph": {
+        "motif": "eye",
+        "repeats": 1,
+        "ring": "dotted",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Hexweaver · Curse of Frailty. Depict a target sigil burning on its victim. Keep the drawn mark's read: a eye motif as the dominant silhouette. Light it in #BC9CFF.",
+      "variants": [
+        {
+          "name": "Withering",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Exposed",
+          "accent": "mark",
+          "reads": "a target sigil"
+        },
+        {
+          "name": "Safeguard",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        }
+      ]
+    },
+    {
+      "name": "Arcane Needle",
+      "classId": "HEXWEAVER",
+      "className": "Hexweaver",
+      "kind": "active",
+      "file": "arcane_needle.webp",
+      "status": "ungenerated",
+      "accentColor": "#BC9CFF",
+      "effectShape": "bolt",
+      "baseCooldownSeconds": 5,
+      "drawnGlyph": {
+        "motif": "spike",
+        "repeats": 1,
+        "ring": "none",
+        "pips": "top",
+        "rotation": 0
+      },
+      "artDirection": "Hexweaver · Arcane Needle. Depict a lancing bolt of focused energy. Keep the drawn mark's read: a spike motif as the dominant silhouette. Light it in #BC9CFF.",
+      "variants": [
+        {
+          "name": "Forked",
+          "accent": "multi",
+          "reads": "several targets at once"
+        },
+        {
+          "name": "Focused",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Lingering",
+          "accent": "dot",
+          "reads": "lingering decay"
+        }
+      ]
+    },
+    {
+      "name": "Hex Detonation",
+      "classId": "HEXWEAVER",
+      "className": "Hexweaver",
+      "kind": "active",
+      "file": "hex_detonation.webp",
+      "status": "ungenerated",
+      "accentColor": "#BC9CFF",
+      "effectShape": "burst",
+      "baseCooldownSeconds": 11,
+      "drawnGlyph": {
+        "motif": "star",
+        "repeats": 1,
+        "ring": "thick",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Hexweaver · Hex Detonation. Depict an outward detonation from a held point. Keep the drawn mark's read: a star motif as the dominant silhouette. Light it in #BC9CFF.",
+      "variants": [
+        {
+          "name": "Voidburst",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Soul Rend",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        },
+        {
+          "name": "Corruption",
+          "accent": "dot",
+          "reads": "lingering decay"
+        }
+      ]
+    },
+    {
+      "name": "Veil of Ash",
+      "classId": "HEXWEAVER",
+      "className": "Hexweaver",
+      "kind": "active",
+      "file": "veil_of_ash.webp",
+      "status": "ungenerated",
+      "accentColor": "#BC9CFF",
+      "effectShape": "shield",
+      "baseCooldownSeconds": 15,
+      "drawnGlyph": {
+        "motif": "bar",
+        "repeats": 3,
+        "ring": "dotted",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Hexweaver · Veil of Ash. Depict a barrier holding against pressure. Keep the drawn mark's read: a bar motif repeated 3× as the dominant silhouette. Light it in #BC9CFF.",
+      "variants": [
+        {
+          "name": "Twilight",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Cinder Veil",
+          "accent": "counter",
+          "reads": "a turned, reversed blow"
+        },
+        {
+          "name": "Spell Echo",
+          "accent": "rune",
+          "reads": "inscribed detail"
+        }
+      ]
+    },
+    {
+      "name": "Endless Weave",
+      "classId": "HEXWEAVER",
+      "className": "Hexweaver",
+      "kind": "capstone",
+      "specialization": "Cursebinder",
+      "file": "endless_weave.webp",
+      "status": "ungenerated",
+      "accentColor": "#BC9CFF",
+      "effectShape": "chain",
+      "drawnGlyph": {
+        "motif": "chain",
+        "repeats": 3,
+        "ring": "thick",
+        "pips": "corners",
+        "rotation": -45
+      },
+      "artDirection": "Hexweaver · Cursebinder capstone \"Endless Weave\". Depict bound links drawn taut, pitched one step grander than the class's actives. Keep the drawn mark's read: a chain motif repeated 3×. Light it in #BC9CFF.",
+      "variants": []
+    },
+    {
+      "name": "Void Surge",
+      "classId": "HEXWEAVER",
+      "className": "Hexweaver",
+      "kind": "capstone",
+      "specialization": "Voidcaller",
+      "file": "void_surge.webp",
+      "status": "ungenerated",
+      "accentColor": "#BC9CFF",
+      "effectShape": "burst",
+      "drawnGlyph": {
+        "motif": "disc",
+        "repeats": 1,
+        "ring": "split",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Hexweaver · Voidcaller capstone \"Void Surge\". Depict an outward detonation from a held point, pitched one step grander than the class's actives. Keep the drawn mark's read: a disc motif. Light it in #BC9CFF.",
+      "variants": []
+    },
+    {
+      "name": "Scarlet Loop",
+      "classId": "KNIFE_DANCER",
+      "className": "Knife Dancer",
+      "kind": "active",
+      "file": "scarlet_loop.webp",
+      "status": "ungenerated",
+      "accentColor": "#F07891",
+      "effectShape": "slash",
+      "baseCooldownSeconds": 5,
+      "drawnGlyph": {
+        "motif": "slash",
+        "repeats": 1,
+        "ring": "thin",
+        "pips": "none",
+        "rotation": -45
+      },
+      "artDirection": "Knife Dancer · Scarlet Loop. Depict a single decisive cutting arc. Keep the drawn mark's read: a slash motif as the dominant silhouette. Light it in #F07891.",
+      "variants": [
+        {
+          "name": "Flurry",
+          "accent": "multi",
+          "reads": "several targets at once"
+        },
+        {
+          "name": "Red Edge",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Shadow Arc",
+          "accent": "haste",
+          "reads": "speed trails"
+        }
+      ]
+    },
+    {
+      "name": "Feintstep",
+      "classId": "KNIFE_DANCER",
+      "className": "Knife Dancer",
+      "kind": "active",
+      "file": "feintstep.webp",
+      "status": "ungenerated",
+      "accentColor": "#F07891",
+      "effectShape": "dash",
+      "baseCooldownSeconds": 4,
+      "drawnGlyph": {
+        "motif": "chevron",
+        "repeats": 2,
+        "ring": "none",
+        "pips": "none",
+        "rotation": -90
+      },
+      "artDirection": "Knife Dancer · Feintstep. Depict a blurred forward step leaving an afterimage. Keep the drawn mark's read: a chevron motif repeated 2× as the dominant silhouette. Light it in #F07891.",
+      "variants": [
+        {
+          "name": "Ghoststep",
+          "accent": "haste",
+          "reads": "speed trails"
+        },
+        {
+          "name": "Lunge",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Counterstep",
+          "accent": "counter",
+          "reads": "a turned, reversed blow"
+        }
+      ]
+    },
+    {
+      "name": "Blade Flurry",
+      "classId": "KNIFE_DANCER",
+      "className": "Knife Dancer",
+      "kind": "active",
+      "file": "blade_flurry.webp",
+      "status": "ungenerated",
+      "accentColor": "#F07891",
+      "effectShape": "flurry",
+      "baseCooldownSeconds": 8,
+      "drawnGlyph": {
+        "motif": "blade",
+        "repeats": 3,
+        "ring": "none",
+        "pips": "none",
+        "rotation": -45
+      },
+      "artDirection": "Knife Dancer · Blade Flurry. Depict a rapid sequence of cuts read as one motion. Keep the drawn mark's read: a blade motif repeated 3× as the dominant silhouette. Light it in #F07891.",
+      "variants": [
+        {
+          "name": "Rapid",
+          "accent": "multi",
+          "reads": "several targets at once"
+        },
+        {
+          "name": "Precise",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Shadow",
+          "accent": "haste",
+          "reads": "speed trails"
+        }
+      ]
+    },
+    {
+      "name": "Twin Fang",
+      "classId": "KNIFE_DANCER",
+      "className": "Knife Dancer",
+      "kind": "active",
+      "file": "twin_fang.webp",
+      "status": "ungenerated",
+      "accentColor": "#F07891",
+      "effectShape": "flurry",
+      "baseCooldownSeconds": 7,
+      "drawnGlyph": {
+        "motif": "blade",
+        "repeats": 2,
+        "ring": "none",
+        "pips": "triad",
+        "rotation": -45
+      },
+      "artDirection": "Knife Dancer · Twin Fang. Depict a rapid sequence of cuts read as one motion. Keep the drawn mark's read: a blade motif repeated 2× as the dominant silhouette. Light it in #F07891.",
+      "variants": [
+        {
+          "name": "Venom",
+          "accent": "bleed",
+          "reads": "blood"
+        },
+        {
+          "name": "Finisher",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Safe Cut",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        }
+      ]
+    },
+    {
+      "name": "Shadow Veil",
+      "classId": "KNIFE_DANCER",
+      "className": "Knife Dancer",
+      "kind": "active",
+      "file": "shadow_veil.webp",
+      "status": "ungenerated",
+      "accentColor": "#F07891",
+      "effectShape": "aura",
+      "baseCooldownSeconds": 14,
+      "drawnGlyph": {
+        "motif": "ring",
+        "repeats": 2,
+        "ring": "dotted",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Knife Dancer · Shadow Veil. Depict an enveloping field worn close to the body. Keep the drawn mark's read: a ring motif repeated 2× as the dominant silhouette. Light it in #F07891.",
+      "variants": [
+        {
+          "name": "Untouchable",
+          "accent": "haste",
+          "reads": "speed trails"
+        },
+        {
+          "name": "Assassin",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Smoke Screen",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        }
+      ]
+    },
+    {
+      "name": "Final Dance",
+      "classId": "KNIFE_DANCER",
+      "className": "Knife Dancer",
+      "kind": "active",
+      "file": "final_dance.webp",
+      "status": "ungenerated",
+      "accentColor": "#F07891",
+      "effectShape": "flurry",
+      "baseCooldownSeconds": 12,
+      "drawnGlyph": {
+        "motif": "star",
+        "repeats": 1,
+        "ring": "split",
+        "pips": "corners",
+        "rotation": 0
+      },
+      "artDirection": "Knife Dancer · Final Dance. Depict a rapid sequence of cuts read as one motion. Keep the drawn mark's read: a star motif as the dominant silhouette. Light it in #F07891.",
+      "variants": [
+        {
+          "name": "Blood Waltz",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        },
+        {
+          "name": "Perfect Finale",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Flow State",
+          "accent": "rune",
+          "reads": "inscribed detail"
+        }
+      ]
+    },
+    {
+      "name": "Scarlet Crescendo",
+      "classId": "KNIFE_DANCER",
+      "className": "Knife Dancer",
+      "kind": "capstone",
+      "specialization": "Bladedancer",
+      "file": "scarlet_crescendo.webp",
+      "status": "ungenerated",
+      "accentColor": "#F07891",
+      "effectShape": "flurry",
+      "drawnGlyph": {
+        "motif": "blade",
+        "repeats": 3,
+        "ring": "thick",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Knife Dancer · Bladedancer capstone \"Scarlet Crescendo\". Depict a rapid sequence of cuts read as one motion, pitched one step grander than the class's actives. Keep the drawn mark's read: a blade motif repeated 3×. Light it in #F07891.",
+      "variants": []
+    },
+    {
+      "name": "Silent Answer",
+      "classId": "KNIFE_DANCER",
+      "className": "Knife Dancer",
+      "kind": "capstone",
+      "specialization": "Shadowblade",
+      "file": "silent_answer.webp",
+      "status": "ungenerated",
+      "accentColor": "#F07891",
+      "effectShape": "slash",
+      "drawnGlyph": {
+        "motif": "slash",
+        "repeats": 1,
+        "ring": "dotted",
+        "pips": "corners",
+        "rotation": -45
+      },
+      "artDirection": "Knife Dancer · Shadowblade capstone \"Silent Answer\". Depict a single decisive cutting arc, pitched one step grander than the class's actives. Keep the drawn mark's read: a slash motif. Light it in #F07891.",
+      "variants": []
+    },
+    {
+      "name": "Dawn Mend",
+      "classId": "DAWNKEEPER",
+      "className": "Dawnkeeper",
+      "kind": "active",
+      "file": "dawn_mend.webp",
+      "status": "ungenerated",
+      "accentColor": "#FFE29A",
+      "effectShape": "heal",
+      "baseCooldownSeconds": 5,
+      "drawnGlyph": {
+        "motif": "cross",
+        "repeats": 1,
+        "ring": "thin",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Dawnkeeper · Dawn Mend. Depict restorative light gathering into a wound. Keep the drawn mark's read: a cross motif as the dominant silhouette. Light it in #FFE29A.",
+      "variants": [
+        {
+          "name": "Mercy",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Steady Dawn",
+          "accent": "dot",
+          "reads": "lingering decay"
+        },
+        {
+          "name": "Battle Dawn",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        }
+      ]
+    },
+    {
+      "name": "Sunthread",
+      "classId": "DAWNKEEPER",
+      "className": "Dawnkeeper",
+      "kind": "active",
+      "file": "sunthread.webp",
+      "status": "ungenerated",
+      "accentColor": "#FFE29A",
+      "effectShape": "heal",
+      "baseCooldownSeconds": 9,
+      "drawnGlyph": {
+        "motif": "drop",
+        "repeats": 3,
+        "ring": "none",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Dawnkeeper · Sunthread. Depict restorative light gathering into a wound. Keep the drawn mark's read: a drop motif repeated 3× as the dominant silhouette. Light it in #FFE29A.",
+      "variants": [
+        {
+          "name": "Golden Thread",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Shared Thread",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        },
+        {
+          "name": "Vital Thread",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        }
+      ]
+    },
+    {
+      "name": "Sun Smite",
+      "classId": "DAWNKEEPER",
+      "className": "Dawnkeeper",
+      "kind": "active",
+      "file": "sun_smite.webp",
+      "status": "ungenerated",
+      "accentColor": "#FFE29A",
+      "effectShape": "bolt",
+      "baseCooldownSeconds": 6,
+      "drawnGlyph": {
+        "motif": "bolt",
+        "repeats": 1,
+        "ring": "none",
+        "pips": "top",
+        "rotation": 0
+      },
+      "artDirection": "Dawnkeeper · Sun Smite. Depict a lancing bolt of focused energy. Keep the drawn mark's read: a bolt motif as the dominant silhouette. Light it in #FFE29A.",
+      "variants": [
+        {
+          "name": "Searing",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Merciful",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        },
+        {
+          "name": "Dazzling",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        }
+      ]
+    },
+    {
+      "name": "Beacon of Hope",
+      "classId": "DAWNKEEPER",
+      "className": "Dawnkeeper",
+      "kind": "active",
+      "file": "beacon_of_hope.webp",
+      "status": "ungenerated",
+      "accentColor": "#FFE29A",
+      "effectShape": "shield",
+      "baseCooldownSeconds": 13,
+      "drawnGlyph": {
+        "motif": "disc",
+        "repeats": 1,
+        "ring": "thick",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Dawnkeeper · Beacon of Hope. Depict a barrier holding against pressure. Keep the drawn mark's read: a disc motif as the dominant silhouette. Light it in #FFE29A.",
+      "variants": [
+        {
+          "name": "Bastion Sun",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Shared Light",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        },
+        {
+          "name": "Renewal",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        }
+      ]
+    },
+    {
+      "name": "Purifying Light",
+      "classId": "DAWNKEEPER",
+      "className": "Dawnkeeper",
+      "kind": "active",
+      "file": "purifying_light.webp",
+      "status": "ungenerated",
+      "accentColor": "#FFE29A",
+      "effectShape": "cleanse",
+      "baseCooldownSeconds": 14,
+      "drawnGlyph": {
+        "motif": "cross",
+        "repeats": 1,
+        "ring": "split",
+        "pips": "corners",
+        "rotation": 0
+      },
+      "artDirection": "Dawnkeeper · Purifying Light. Depict corruption burned away to clean light. Keep the drawn mark's read: a cross motif as the dominant silhouette. Light it in #FFE29A.",
+      "variants": [
+        {
+          "name": "Cleanse",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Restoration",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        },
+        {
+          "name": "Shielded Purity",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        }
+      ]
+    },
+    {
+      "name": "Solar Hymn",
+      "classId": "DAWNKEEPER",
+      "className": "Dawnkeeper",
+      "kind": "active",
+      "file": "solar_hymn.webp",
+      "status": "ungenerated",
+      "accentColor": "#FFE29A",
+      "effectShape": "aura",
+      "baseCooldownSeconds": 17,
+      "drawnGlyph": {
+        "motif": "ring",
+        "repeats": 3,
+        "ring": "thin",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Dawnkeeper · Solar Hymn. Depict an enveloping field worn close to the body. Keep the drawn mark's read: a ring motif repeated 3× as the dominant silhouette. Light it in #FFE29A.",
+      "variants": [
+        {
+          "name": "Sanctuary",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        },
+        {
+          "name": "War Hymn",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Enduring Hymn",
+          "accent": "dot",
+          "reads": "lingering decay"
+        }
+      ]
+    },
+    {
+      "name": "Dawn Renewal",
+      "classId": "DAWNKEEPER",
+      "className": "Dawnkeeper",
+      "kind": "capstone",
+      "specialization": "Lightbringer",
+      "file": "dawn_renewal.webp",
+      "status": "ungenerated",
+      "accentColor": "#FFE29A",
+      "effectShape": "heal",
+      "drawnGlyph": {
+        "motif": "cross",
+        "repeats": 3,
+        "ring": "thick",
+        "pips": "corners",
+        "rotation": 45
+      },
+      "artDirection": "Dawnkeeper · Lightbringer capstone \"Dawn Renewal\". Depict restorative light gathering into a wound, pitched one step grander than the class's actives. Keep the drawn mark's read: a cross motif repeated 3×. Light it in #FFE29A.",
+      "variants": []
+    },
+    {
+      "name": "Solar Covenant",
+      "classId": "DAWNKEEPER",
+      "className": "Dawnkeeper",
+      "kind": "capstone",
+      "specialization": "Sunwarden",
+      "file": "solar_covenant.webp",
+      "status": "ungenerated",
+      "accentColor": "#FFE29A",
+      "effectShape": "aura",
+      "drawnGlyph": {
+        "motif": "star",
+        "repeats": 1,
+        "ring": "thick",
+        "pips": "corners",
+        "rotation": 0
+      },
+      "artDirection": "Dawnkeeper · Sunwarden capstone \"Solar Covenant\". Depict an enveloping field worn close to the body, pitched one step grander than the class's actives. Keep the drawn mark's read: a star motif. Light it in #FFE29A.",
+      "variants": []
+    },
+    {
+      "name": "Resonant Armor",
+      "classId": "STONECALLER",
+      "className": "Stonecaller",
+      "kind": "active",
+      "file": "resonant_armor.webp",
+      "status": "ungenerated",
+      "accentColor": "#85D5CF",
+      "effectShape": "shield",
+      "baseCooldownSeconds": 7,
+      "drawnGlyph": {
+        "motif": "bar",
+        "repeats": 2,
+        "ring": "thick",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Stonecaller · Resonant Armor. Depict a barrier holding against pressure. Keep the drawn mark's read: a bar motif repeated 2× as the dominant silhouette. Light it in #85D5CF.",
+      "variants": [
+        {
+          "name": "Granite",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Conduit",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        },
+        {
+          "name": "Electric",
+          "accent": "counter",
+          "reads": "a turned, reversed blow"
+        }
+      ]
+    },
+    {
+      "name": "River Stone",
+      "classId": "STONECALLER",
+      "className": "Stonecaller",
+      "kind": "active",
+      "file": "river_stone.webp",
+      "status": "ungenerated",
+      "accentColor": "#85D5CF",
+      "effectShape": "heal",
+      "baseCooldownSeconds": 7,
+      "drawnGlyph": {
+        "motif": "drop",
+        "repeats": 1,
+        "ring": "thin",
+        "pips": "none",
+        "rotation": 0
+      },
+      "artDirection": "Stonecaller · River Stone. Depict restorative light gathering into a wound. Keep the drawn mark's read: a drop motif as the dominant silhouette. Light it in #85D5CF.",
+      "variants": [
+        {
+          "name": "Spring",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Cleansing Stream",
+          "accent": "cleanse",
+          "reads": "purifying light"
+        },
+        {
+          "name": "Mender",
+          "accent": "dot",
+          "reads": "lingering decay"
+        }
+      ]
+    },
+    {
+      "name": "Thunder Totem",
+      "classId": "STONECALLER",
+      "className": "Stonecaller",
+      "kind": "active",
+      "file": "thunder_totem.webp",
+      "status": "ungenerated",
+      "accentColor": "#85D5CF",
+      "effectShape": "bolt",
+      "baseCooldownSeconds": 7,
+      "drawnGlyph": {
+        "motif": "bolt",
+        "repeats": 1,
+        "ring": "thin",
+        "pips": "top",
+        "rotation": 0
+      },
+      "artDirection": "Stonecaller · Thunder Totem. Depict a lancing bolt of focused energy. Keep the drawn mark's read: a bolt motif as the dominant silhouette. Light it in #85D5CF.",
+      "variants": [
+        {
+          "name": "Storm Drum",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Runic Totem",
+          "accent": "haste",
+          "reads": "speed trails"
+        },
+        {
+          "name": "Earth Totem",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        }
+      ]
+    },
+    {
+      "name": "Earthen Grasp",
+      "classId": "STONECALLER",
+      "className": "Stonecaller",
+      "kind": "active",
+      "file": "earthen_grasp.webp",
+      "status": "ungenerated",
+      "accentColor": "#85D5CF",
+      "effectShape": "quake",
+      "baseCooldownSeconds": 10,
+      "drawnGlyph": {
+        "motif": "spike",
+        "repeats": 3,
+        "ring": "none",
+        "pips": "none",
+        "rotation": 180
+      },
+      "artDirection": "Stonecaller · Earthen Grasp. Depict ground splitting and heaving. Keep the drawn mark's read: a spike motif repeated 3× as the dominant silhouette. Light it in #85D5CF.",
+      "variants": [
+        {
+          "name": "Quake",
+          "accent": "control",
+          "reads": "binding that holds a target still"
+        },
+        {
+          "name": "Stormbind",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Safeguard",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        }
+      ]
+    },
+    {
+      "name": "Seismic Shelter",
+      "classId": "STONECALLER",
+      "className": "Stonecaller",
+      "kind": "active",
+      "file": "seismic_shelter.webp",
+      "status": "ungenerated",
+      "accentColor": "#85D5CF",
+      "effectShape": "shield",
+      "baseCooldownSeconds": 14,
+      "drawnGlyph": {
+        "motif": "wedge",
+        "repeats": 1,
+        "ring": "thick",
+        "pips": "corners",
+        "rotation": 0
+      },
+      "artDirection": "Stonecaller · Seismic Shelter. Depict a barrier holding against pressure. Keep the drawn mark's read: a wedge motif as the dominant silhouette. Light it in #85D5CF.",
+      "variants": [
+        {
+          "name": "Deep Roots",
+          "accent": "power",
+          "reads": "raw amplified force"
+        },
+        {
+          "name": "Wide Roots",
+          "accent": "link",
+          "reads": "a tether reaching to an ally"
+        },
+        {
+          "name": "Living Stone",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        }
+      ]
+    },
+    {
+      "name": "Resonance Burst",
+      "classId": "STONECALLER",
+      "className": "Stonecaller",
+      "kind": "active",
+      "file": "resonance_burst.webp",
+      "status": "ungenerated",
+      "accentColor": "#85D5CF",
+      "effectShape": "burst",
+      "baseCooldownSeconds": 16,
+      "drawnGlyph": {
+        "motif": "ring",
+        "repeats": 3,
+        "ring": "split",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Stonecaller · Resonance Burst. Depict an outward detonation from a held point. Keep the drawn mark's read: a ring motif repeated 3× as the dominant silhouette. Light it in #85D5CF.",
+      "variants": [
+        {
+          "name": "Earth Song",
+          "accent": "ward",
+          "reads": "protective shimmer"
+        },
+        {
+          "name": "Storm Song",
+          "accent": "haste",
+          "reads": "speed trails"
+        },
+        {
+          "name": "River Song",
+          "accent": "heal",
+          "reads": "restorative warmth"
+        }
+      ]
+    },
+    {
+      "name": "Living Mountain",
+      "classId": "STONECALLER",
+      "className": "Stonecaller",
+      "kind": "capstone",
+      "specialization": "Earthwarden",
+      "file": "living_mountain.webp",
+      "status": "ungenerated",
+      "accentColor": "#85D5CF",
+      "effectShape": "shield",
+      "drawnGlyph": {
+        "motif": "wedge",
+        "repeats": 3,
+        "ring": "thick",
+        "pips": "corners",
+        "rotation": 0
+      },
+      "artDirection": "Stonecaller · Earthwarden capstone \"Living Mountain\". Depict a barrier holding against pressure, pitched one step grander than the class's actives. Keep the drawn mark's read: a wedge motif repeated 3×. Light it in #85D5CF.",
+      "variants": []
+    },
+    {
+      "name": "Ritual Surge",
+      "classId": "STONECALLER",
+      "className": "Stonecaller",
+      "kind": "capstone",
+      "specialization": "Runeshaper",
+      "file": "ritual_surge.webp",
+      "status": "ungenerated",
+      "accentColor": "#85D5CF",
+      "effectShape": "aura",
+      "drawnGlyph": {
+        "motif": "star",
+        "repeats": 3,
+        "ring": "split",
+        "pips": "triad",
+        "rotation": 0
+      },
+      "artDirection": "Stonecaller · Runeshaper capstone \"Ritual Surge\". Depict an enveloping field worn close to the body, pitched one step grander than the class's actives. Keep the drawn mark's read: a star motif repeated 3×. Light it in #85D5CF.",
+      "variants": []
+    }
+  ]
+}

@@ -19,7 +19,7 @@ async function loadReleaseNotes():Promise<ReleaseNote[]>{
  try{
   const {data,error}=await supabase.from('app_release_notes')
    .select('version,title,highlights,published_at')
-   .eq('platform',Platform.OS==='android'?'android':'other')
+   .eq('platform',Platform.OS==='android'?'android':Platform.OS==='ios'?'ios':'other')
    .eq('is_published',true)
    .lte('published_at',new Date().toISOString())
    .order('published_at',{ascending:false})

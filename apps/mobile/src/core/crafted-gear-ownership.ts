@@ -1,6 +1,6 @@
 import {savedLoadoutProtection} from './activity-loadout-protection';
 import {itemVendorSellGold} from './equipment-vendor-value';
-import type {GameState,GearSlot,ItemStack,CraftedGearInstance} from './types';
+import type {GameState,GearSlot,ItemStack,CraftedGearInstance,GatheringToolTier} from './types';
 import {craftedGearInstances} from './crafted-gear-instances';
 import {entitlementStorageCapacity} from './account-entitlements';
 import {itemDef} from '../content/items';
@@ -103,11 +103,11 @@ export function auditCraftedGearOwnership(state:GameState):CraftedGearOwnershipA
     };
     for(const skillId of ['mining','woodcutting','fishing'] as const){
       for(const [tier,id] of Object.entries(character.equippedToolInstanceIdsByTier?.[skillId]??{})){
-        const toolId=character.equippedToolIdsByTier?.[skillId]?.[Number(tier) as 1|2|3|4];
+        const toolId=character.equippedToolIdsByTier?.[skillId]?.[Number(tier) as GatheringToolTier];
         registerToolSlot(id,toolId);
       }
       for(const [tier,id] of Object.entries(character.savedToolInstanceIdsByTier?.[skillId]??{})){
-        const toolId=character.savedToolIdsByTier?.[skillId]?.[Number(tier) as 1|2|3|4];
+        const toolId=character.savedToolIdsByTier?.[skillId]?.[Number(tier) as GatheringToolTier];
         registerToolSlot(id,toolId);
       }
     }

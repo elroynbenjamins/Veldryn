@@ -64,14 +64,14 @@ begin
         'favoriteItemIds','[]'::jsonb))),
     (v_buyer,v_buyer_main,7,jsonb_build_object(
       'character',jsonb_build_object('id',v_buyer_main::text,'gold',500,
-        'equipment','{}'::jsonb),
+        'xp',293968,'equipment','{}'::jsonb),
       'account',jsonb_build_object('craftedGearInstances','[]'::jsonb),
       'inventory',jsonb_build_object('capacity',1,'stacks',jsonb_build_array(
         jsonb_build_object('itemId','COPPER_ORE','quantity',1))),
       'bank',jsonb_build_object('capacity',1,'stacks',jsonb_build_array(
         jsonb_build_object('itemId','COPPER_ORE','quantity',1))),
       'otherCharacters',jsonb_build_array(jsonb_build_object(
-        'character',jsonb_build_object('id',v_buyer_alt::text,
+        'character',jsonb_build_object('id',v_buyer_alt::text,'xp',293968,
            'equipmentPouch',jsonb_build_object('capacity',3,'stacks','[]'::jsonb),
            'equipment','{}'::jsonb),
         'inventory',jsonb_build_object('capacity',2,'stacks','[]'::jsonb))),
@@ -112,6 +112,13 @@ begin
     values(v_item,'equipment',true,'unbound'),
       ('gem:stat_might:g2','gem',true,'unbound'),
       ('gem:effect_momentum:g1','gem',true,'unbound');
+  -- The synthetic Forge item is not in the shipped V33 catalog, so the V16
+  -- acquisition policy needs a synthetic row. T1 floor 6 + Mythic 8 = 14.
+  insert into private.market_item_acquisition_policy_v16
+    (item_id,asset_kind,tier,item_required_level,source_character_level,review_ref)
+    values(v_item,'equipment','T1',2,null,'synthetic-ci-fixture');
+  if private.market_acquisition_requirement_v16(v_item,'equipment','mythic')<>14
+  then raise exception 'market_v16_requirement_unexpected';end if;
   insert into private.market_price_bands_v10
     (item_id,asset_kind,min_unit_price,max_unit_price,approved)
     values(v_item,'equipment',5,30,true);

@@ -11,26 +11,26 @@ state={...state,character:{...state.character!,level:75,xp:totalXpAtLevel(75)},s
 const skills=['mining','woodcutting','fishing'] as const;
 const targets={mining:'GREENFIELDS_COPPER_OUTCROP',woodcutting:'GREENWOOD_TREE',fishing:'MEADOW_PERCH_POOL'};
 const frozen=(activeSlots:FrozenCumulativeToolsReview['activeSlots']):FrozenCumulativeToolsReview=>({policy:'current-cumulative-tools-v1',receiptDigest:'a'.repeat(64),activeSlots});
-function rolled(itemId:string,tier:1|2|3|4,stat:GatheringToolBonusStat):CraftedGatheringTool{
+function rolled(itemId:string,tier:1|2|3|4|5,stat:GatheringToolBonusStat):CraftedGatheringTool{
  return {id:'qa-tool-'+itemId,itemId,ownerCharacterId:state.character!.id,rarity:'uncommon',quality:50,bonus:{stat,basisPoints:stat==='speed'?800:stat==='rarity'?500:GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier][1]},sourceReceiptKey:'qa-'+itemId,createdAtMs:time};
 }
 const close=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-9,JSON.stringify({a,b}));
 let subsets=0,settlements=0;
 for(const skill of skills){
  const catalogue=CURRENT_CUMULATIVE_TOOL_CATALOG.filter(row=>row.skill===skill);
- for(let mask=0;mask<16;mask++){
+ for(let mask=0;mask<1<<catalogue.length;mask++){
   const selected=catalogue.filter((_,index)=>mask&(1<<index));
   const result=reviewCumulativeTools(state,skill,frozen(selected.map(row=>({itemId:row.itemId}))));
-  close(result.timeMultiplier,selected.length?Math.max(.2,1-selected.reduce((sum,row)=>sum+1-row.actionTimeMultiplier,0)):1.15);
+  close(result.timeMultiplier,selected.length?Math.max(.15,1-selected.reduce((sum,row)=>sum+1-row.actionTimeMultiplier,0)):1.15);
   assert.equal(result.count,selected.length);assert.equal(result.skillXpMultiplier,1);assert.equal(result.rarityChanceMultiplier,1);subsets++;
  }
  const plain=frozen(catalogue.map(row=>({itemId:row.itemId})));
  const byStat=(stat:GatheringToolBonusStat)=>frozen(catalogue.map(row=>{const roll=rolled(row.itemId,row.tier,stat);return {itemId:row.itemId,instanceId:roll.id,roll}}));
  const speed=byStat('speed'),xp=byStat('xp'),rarity=byStat('rarity');
- close(reviewCumulativeTools(state,skill,plain).timeMultiplier,.4);
- close(reviewCumulativeTools(state,skill,speed).timeMultiplier,.4*.92**4);
- close(reviewCumulativeTools(state,skill,xp).skillXpMultiplier,1.23);
- close(reviewCumulativeTools(state,skill,rarity).rarityChanceMultiplier,1.2);
+ close(reviewCumulativeTools(state,skill,plain).timeMultiplier,.25);
+ close(reviewCumulativeTools(state,skill,speed).timeMultiplier,.25*.92**5);
+ close(reviewCumulativeTools(state,skill,xp).skillXpMultiplier,1.32);
+ close(reviewCumulativeTools(state,skill,rarity).rarityChanceMultiplier,1.25);
  const legacyStarted=startGathering({...state,character:{...state.character!,equippedToolIds:{[skill]:catalogue[3].itemId}}},targets[skill],time);
  const started=startGathering({...state,character:{...state.character!,equippedToolIds:{[skill]:catalogue[3].itemId},equippedToolIdsByTier:{[skill]:Object.fromEntries(catalogue.map(row=>[row.tier,row.itemId]))}}},targets[skill],time);
  const digest=activityLoadoutSnapshotDigest(started);
@@ -45,9 +45,9 @@ for(const skill of skills){
  };
  const noTools=run(frozen([])),base=run(plain),speedRun=run(speed),xpRun=run(xp),rareRun=run(rarity),gearRun=run(xp,true);
  assert.ok(base.candidateReward.kills>noTools.candidateReward.kills);
- // Compare the same four equipped tiers in both engines, including the legacy
+ // Compare the same five equipped tiers in both engines, including the legacy
  // highest-tool pointer. It must not be counted again. A legacy-only save has
- // one active tool, not four; verify that its pacing remains lower.
+ // one active tool, not five; verify that its pacing remains lower.
  const legacyReward=claimActivity(legacyStarted,time+3600000).reward;
  assert.ok(legacyReward.kills<base.candidateReward.kills);
  assert.deepEqual(base.candidateReward,claimActivity(started,time+3600000).reward);
@@ -64,5 +64,5 @@ for(const skill of skills){
  assert.throws(()=>reviewCumulativeTools(state,skill,frozen([{...first,roll:{...first.roll!,bonus:{stat:'xp',basisPoints:9999}}}])));
  assert.throws(()=>reviewCumulativeTools(state,skill,frozen([{itemId:first.itemId,instanceId:first.instanceId}])));
 }
-assert.equal(subsets,48);assert.equal(settlements,18);
-console.log('CUMULATIVE_TOOLS_REVIEW: 48 tier subsets; 18 actual one-hour settlements; XP/rarity/speed separation, legacy non-double-counting and custody fences');
+assert.equal(subsets,96);assert.equal(settlements,18);
+console.log('CUMULATIVE_TOOLS_REVIEW: 96 tier subsets; 18 actual one-hour settlements; XP/rarity/speed separation, legacy non-double-counting and custody fences');

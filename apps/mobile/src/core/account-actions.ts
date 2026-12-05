@@ -1,4 +1,4 @@
-import type {GameState,ClassId,BodyPresentation,ItemStack,OverflowState,GearSlot} from './types';
+import type {GameState,ClassId,BodyPresentation,ItemStack,OverflowState,GearSlot,GatheringToolTier} from './types';
 import {itemDef} from '../content/items';
 import {newGame,createCharacter,settleOutOfCombatRecovery} from './game';
 import {accountCharacters,unlockedCharacterSlots,occupiedCharacterRoles,MAX_NEW_ACCOUNT_CHARACTERS,recordAccountProgress} from './account-roster';
@@ -94,7 +94,7 @@ function deletionRecoveryItems(entry:CharacterSnapshot,sharedBank:GameState['ban
   if(active!==undefined){
    for(const [tier,id] of Object.entries(active)){
     if(!id)continue;
-    const instanceId=entry.character.equippedToolInstanceIdsByTier?.[skill]?.[Number(tier) as 1|2|3|4];
+    const instanceId=entry.character.equippedToolInstanceIdsByTier?.[skill]?.[Number(tier) as GatheringToolTier];
     tools.push({itemId:id,quantity:1,...(instanceId?{instanceId}:{})});
    }
   }else{
@@ -103,7 +103,7 @@ function deletionRecoveryItems(entry:CharacterSnapshot,sharedBank:GameState['ban
   }
   for(const [tier,id] of Object.entries(entry.character.savedToolIdsByTier?.[skill]??{})){
    if(!id)continue;
-   const instanceId=entry.character.savedToolInstanceIdsByTier?.[skill]?.[Number(tier) as 1|2|3|4];
+   const instanceId=entry.character.savedToolInstanceIdsByTier?.[skill]?.[Number(tier) as GatheringToolTier];
    tools.push({itemId:id,quantity:1,...(instanceId?{instanceId}:{})});
   }
  }

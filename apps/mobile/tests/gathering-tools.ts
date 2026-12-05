@@ -12,10 +12,10 @@ function ok(condition:unknown,message:string):asserts condition{if(!condition)th
 
 let state=createCharacter(newGame(0),'IRONWARDEN','Tool Tester','female');
 const oathstone=GATHERING.find(entry=>entry.id==='OATHSTONE_SEAM')!;
-ok(GATHERING_TOOLS.length===12,'Expected four tool tiers for three gathering skills');
-ok(TOOL_RECIPES.length===12&&TOOL_RECIPES.every(recipe=>recipe.skillId==='smithing'&&recipe.level===1),'All gathering tools must be craftable at Smithing level 1, regardless of tier');
-ok(RECIPES.filter(entry=>entry.output.itemId.endsWith('PICKAXE')||entry.output.itemId.endsWith('HATCHET')||entry.output.itemId.endsWith('ROD')).length===12,'Every gathering tool must be craftable');
-ok(TOOL_BLUEPRINT_ITEMS.length===9,'Tier 2-4 gathering tools should use permanent blueprints while Tier 1 stays directly craftable');
+ok(GATHERING_TOOLS.length===15,'Expected five tool tiers for three gathering skills (no herbalism tools)');
+ok(TOOL_RECIPES.length===15&&TOOL_RECIPES.every(recipe=>recipe.skillId==='smithing'&&recipe.level===1),'All gathering tools must be craftable at Smithing level 1, regardless of tier');
+ok(RECIPES.filter(entry=>entry.output.itemId.endsWith('PICKAXE')||entry.output.itemId.endsWith('HATCHET')||entry.output.itemId.endsWith('ROD')).length===15,'Every gathering tool must be craftable');
+ok(TOOL_BLUEPRINT_ITEMS.length===12,'Tier 2-5 gathering tools should use permanent blueprints while Tier 1 stays directly craftable');
 ok(roundDownToolBlueprintDropChance(.0121125)===.012&&roundDownToolBlueprintDropChance(.0092625)===.009&&roundDownToolBlueprintDropChance(.0057)===.0055&&roundDownToolBlueprintDropChance(.00285)===.0025,'Blueprint drop rates round down in 0.05-percentage-point steps');
 ok(increasedToolCraftXp(105)===190&&increasedToolCraftXp(2300)===4040,'Tool XP calculation rounds up after +3 and +75%');
 
@@ -32,6 +32,9 @@ const balanceCases=[
   ['FROSTIRON_PICKAXE',2400,8500,[32,12,10],.009],
   ['FROSTIRON_HATCHET',2350,8300,[30,10,4],.008],
   ['RIMEGLASS_ROD',2300,8100,[22,14,4],.008],
+  ['DAWNFORGED_PICKAXE',2900,10500,[36,16,8,12],.008],
+  ['DAWNFORGED_HATCHET',2850,10300,[34,24,12,6],.008],
+  ['DAWNFORGED_ROD',2800,10100,[26,16,20,6],.008],
 ] as const;
 for(const [id,previousXp,previousBaseGold,previousInputs,authoredBlueprintChance] of balanceCases){
  const tool=GATHERING_TOOLS.find(row=>row.id===id);
@@ -78,8 +81,11 @@ const expectedFinalRates:Readonly<Record<string,number>>={
  BP_FROSTIRON_PICKAXE:.003,
  BP_FROSTIRON_HATCHET:.0025,
  BP_RIMEGLASS_ROD:.0025,
+ BP_DAWNFORGED_PICKAXE:.0025,
+ BP_DAWNFORGED_HATCHET:.0025,
+ BP_DAWNFORGED_ROD:.0025,
 };
-ok(Object.keys(expectedFinalRates).length===TOOL_BLUEPRINT_ITEMS.length,'Snapshot must cover exactly the nine tool blueprints');
+ok(Object.keys(expectedFinalRates).length===TOOL_BLUEPRINT_ITEMS.length,'Snapshot must cover exactly the twelve tool blueprints');
 for(const tool of GATHERING_TOOLS.filter(tool=>!!tool.blueprint)){
  const source=MONSTERS.find(monster=>monster.id===tool.blueprint!.sourceMonsterId);
  const rate=source?.drops.find(drop=>drop.itemId===tool.blueprint!.itemId)?.chance;
@@ -97,6 +103,9 @@ const expectedBlueprintEncounters:Readonly<Record<string,{source:string;level:nu
  BP_FROSTIRON_HATCHET:{source:'FROSTWOLF',level:51},
  BP_FROSTIRON_PICKAXE:{source:'BELLWRAITH',level:61},
  BP_RIMEGLASS_ROD:{source:'LAKEBOUND_SPECTER',level:68},
+ BP_DAWNFORGED_PICKAXE:{source:'WYRMSPINE_GUARDIAN',level:73},
+ BP_DAWNFORGED_HATCHET:{source:'RIME_STALKER',level:65},
+ BP_DAWNFORGED_ROD:{source:'CHOIR_HUNTER',level:70},
 };
 ok(Object.keys(expectedBlueprintEncounters).length===TOOL_BLUEPRINT_ITEMS.length,'Every blueprint must have one documented hunt');
 for(const tool of GATHERING_TOOLS.filter(tool=>!!tool.blueprint)){
@@ -113,6 +122,7 @@ for(const skillId of ['mining','woodcutting','fishing'] as const){
  const levels=hunt.map(tool=>MONSTERS.find(monster=>monster.id===tool.blueprint!.sourceMonsterId)!.level);
  ok(levels[1]-levels[0]>=6,skillId+' Tier 3 hunt must not immediately follow its Tier 2 drop');
  ok(levels[2]-levels[1]>=20,skillId+' Tier 4 must stay a later-region chase');
+ ok(levels[3]>levels[2],skillId+' Tier 5 must drop later in Frostmarch than Tier 4');
 }
 for(const [monsterId,blueprintId] of [
  ['ANCIENT_TREANT','BP_OATHSTONE_HATCHET'],
@@ -128,13 +138,13 @@ ok(equippedGatheringTools(legacyToolState,'mining').length===1&&Math.abs(gatheri
 
 // All twelve tools can coexist in independent per-skill, per-tier slots.
 let collection=createCharacter(newGame(0),'IRONWARDEN','Tool Collection');
-collection={...collection,character:{...collection.character!,level:46},skills:collection.skills.map(skill=>['mining','woodcutting','fishing'].includes(skill.skillId)?{...skill,level:46,xp:totalXpAtLevel(46)}:skill),inventory:{...collection.inventory,stacks:[...collection.inventory.stacks,...GATHERING_TOOLS.map(tool=>({itemId:tool.id,quantity:1}))]}};
+collection={...collection,character:{...collection.character!,level:56},skills:collection.skills.map(skill=>['mining','woodcutting','fishing'].includes(skill.skillId)?{...skill,level:56,xp:totalXpAtLevel(56)}:skill),inventory:{...collection.inventory,stacks:[...collection.inventory.stacks,...GATHERING_TOOLS.map(tool=>({itemId:tool.id,quantity:1}))]}};
 for(const skillId of ['mining','woodcutting','fishing'] as const){
  ok(Math.abs(gatheringToolTimeMultiplier(collection,skillId)-1.15)<.001,'No '+skillId+' tool must preserve the 15% missing-tool slowdown');
  const ladder=GATHERING_TOOLS.filter(t=>t.skillId===skillId).sort((a,b)=>a.tier-b.tier);
  for(const [index,tool] of ladder.entries()){
   collection=equipGatheringTool(collection,tool.id,0);
-  const expected=[.9,.75,.6,.4][index];
+  const expected=[.9,.75,.6,.4,.25][index];
   ok(Math.abs(gatheringToolTimeMultiplier(collection,skillId)-expected)<.001,skillId+' should add one tool contribution at tier '+tool.tier);
   ok(equippedGatheringTools(collection,skillId).length===index+1,skillId+' should retain all previously-equipped tiers');
   const before=collection;
@@ -143,15 +153,15 @@ for(const skillId of ['mining','woodcutting','fishing'] as const){
  }
  ok(!collection.inventory.stacks.some(row=>ladder.some(tool=>tool.id===row.itemId)),skillId+' equipped tools must be removed from Inventory');
 }
-ok(['mining','woodcutting','fishing'].every(skillId=>equippedGatheringTools(collection,skillId as 'mining'|'woodcutting'|'fishing').length===4),'All 12 independent tool slots should work simultaneously');
-ok(['mining','woodcutting','fishing'].every(skillId=>Math.abs(gatheringToolTimeMultiplier(collection,skillId as 'mining'|'woodcutting'|'fishing')-.4)<.001),'All three gathering skills must cap at 60% time reduction with all tiers equipped');
+ok(['mining','woodcutting','fishing'].every(skillId=>equippedGatheringTools(collection,skillId as 'mining'|'woodcutting'|'fishing').length===5),'All 15 independent tool slots should work simultaneously');
+ok(['mining','woodcutting','fishing'].every(skillId=>Math.abs(gatheringToolTimeMultiplier(collection,skillId as 'mining'|'woodcutting'|'fishing')-.25)<.001),'All three gathering skills must cap at 75% time reduction with all tiers equipped');
 collection=executeGameCommand(collection,{type:'unequip_tool',args:{id:'FROSTIRON_PICKAXE'}},0).state;
-ok(equippedGatheringTools(collection,'mining').length===3&&Math.abs(gatheringToolTimeMultiplier(collection,'mining')-.6)<.001,'Unequipping Tier 4 removes its 20% contribution');
+ok(equippedGatheringTools(collection,'mining').length===4&&Math.abs(gatheringToolTimeMultiplier(collection,'mining')-.45)<.001,'Unequipping Tier 4 removes its 20% contribution');
 ok(collection.inventory.stacks.some(row=>row.itemId==='FROSTIRON_PICKAXE'),'Unequipped tool must return to Inventory');
 collection=equipGatheringTool(collection,'FROSTIRON_PICKAXE',0);
-ok(Math.abs(gatheringToolTimeMultiplier(collection,'mining')-.4)<.001,'Re-equipping restores the 60% cumulative maximum');
+ok(Math.abs(gatheringToolTimeMultiplier(collection,'mining')-.25)<.001,'Re-equipping restores the 75% cumulative maximum');
 collection=unequipGatheringTool(collection,'mining',0,'ASTER_IRON_PICKAXE');
-ok(equippedGatheringTools(collection,'mining').length===3&&Math.abs(gatheringToolTimeMultiplier(collection,'mining')-.55)<.001,'Unequipping Tier 2 retains the Tier 1, 3 and 4 contributions (45% total)');
+ok(equippedGatheringTools(collection,'mining').length===4&&Math.abs(gatheringToolTimeMultiplier(collection,'mining')-.4)<.001,'Unequipping Tier 2 retains the Tier 1, 3, 4 and 5 contributions (60% total)');
 
 ok(oathstone.difficultyMultiplier===1.5&&oathstone.recommendedToolTier===2,'Level-16 Mining should recommend the highest legally reachable tool tier rather than a locked Tier 3');
 const greenwood=GATHERING.find(entry=>entry.id==='GREENWOOD_TREE')!,ironwood=GATHERING.find(entry=>entry.id==='IRONWOOD_TREE')!,crownwood=GATHERING.find(entry=>entry.id==='CROWNWOOD_TREE')!;

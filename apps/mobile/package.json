@@ -54,6 +54,7 @@
     "test:tool-artwork": "node tests/gathering-tool-individual-artwork.cjs",
     "test:cross-profession-art": "node tests/cross-profession-art.cjs",
     "test:activity-icons": "node tests/activity-icon-ui.cjs",
+    "test:skill-icon-art": "node ../../tools/generate-skill-icon-art-registry.mjs && node ../../tools/validate-skill-icon-art.mjs && node ../../tools/run-mobile-tests.mjs skill-icon-glyphs-v2",
     "test:dungeon-weekly-ui": "node tests/dungeon-weekly-quest-ui.cjs",
     "test:dungeon-social-echo-ui": "node tests/dungeon-social-echo-picker-ui.cjs",
     "test:audio-settings": "node tests/audio-settings-polish.cjs"

@@ -3855,6 +3855,7 @@ export const TURKISH_COVERAGE = {
   "Forge supports up to {active} active slots and {waiting} waiting jobs.": "Demirhane en fazla {active} etkin yuva ve {waiting} bekleyen iş destekler.",
   "EQUIPMENT FORGE": "EKİPMAN DEMİRHANESİ",
   "Crafting Queue": "Üretim Kuyruğu",
+  "Workshop": "Atölye",
   "FINISHED": "TAMAMLANDI",
   "Finished · ready to claim": "Tamamlandı · alınmaya hazır",
   "These destinations are visible for roadmap clarity only. They do not accept contributions, consume resources or affect rankings yet. Guild Legacy will eventually extend the Guild Hall Trophy Room into a permanent seasonal history.": "Bu bölümler yalnızca yol haritasını göstermek için görünür. Henüz katkı kabul etmez, kaynak tüketmez veya sıralamaları etkilemez. Lonca Mirası ileride Lonca Salonunun Kupa Odasını kalıcı sezon geçmişiyle genişletecek.",

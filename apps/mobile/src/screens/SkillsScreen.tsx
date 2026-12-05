@@ -6,7 +6,7 @@ import {SearchField} from '../components/SearchField';
 import {UiIcon} from '../components/UiIcon';
 import {ActivityArtwork} from '../components/ActivityArtwork';
 import {useMemo,useRef,useState} from 'react';
-import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import {GameState,GatheringSkillId,SkillId} from '../core/types';
 import {GATHERING,RECIPES} from '../content/skills';
 import {MONSTERS} from '../content/monsters';
@@ -37,6 +37,7 @@ import {assertCompanionIdle} from '../core/companion-runtime';
 import {companionMasteryBonuses,companionMasteryProgress} from '../core/companion-mastery';
 import {EquipmentCraftQueuePanel} from '../components/EquipmentCraftQueuePanel';
 import {ForgeScreen} from './ForgeScreen';
+import {WorkshopV2,type WorkshopForgeActionsV2} from '../components/WorkshopV2';
 import {useCraftActionFeedback,type CraftActionOutcome} from '../components/useCraftActionFeedback';
 import type {ForgeCraftResult} from '../core/game-commands';
 import {progressWithinLevel,classCombatSkillProgressWithinLevel} from '../core/progression';
@@ -76,6 +77,10 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
   finally{gatherInFlight.current=false;setStartingGatherId(null);}
  }
  const onCraftWithFeedback=(id:string,quantity=1)=>{void runCraftAction(id,quantity,()=>onCraft(id,quantity));};
+ // Equipment 2.0 Workshop inside Smithing, Tailoring and Forge: same craft/claim actions as the legacy browser.
+ const workshopForge:WorkshopForgeActionsV2={now,onCraft:async(id,quantity)=>{await onCraft(id,quantity);},onClaimCraft,onClaimAllCrafts};
+ const craftingScrollRef=useRef<ScrollViewInstance>(null);
+ const scrollCraftingTop=()=>craftingScrollRef.current?.scrollTo({y:0,animated:false});
   const C=useGameTheme(),equipmentColors=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
   const baseGatheringDefs=[...GATHERING,...HERB_NODES],gatheringDefs=initialActionId?[...baseGatheringDefs].sort((a,b)=>a.id===initialActionId?-1:b.id===initialActionId?1:0):baseGatheringDefs;
   const mode=initialMode;
@@ -119,11 +124,10 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
       {!gatheringSkillIds.length?<Text style={s.unavailable}>{gl("No gathering activities are available in this region yet.")}</Text>:null}
     </ScrollView>;
   }
-  if(mode==='crafting'&&initialSkill==='forge')return <ForgeScreen state={state} now={now} onOpenProfession={id=>onSelectSkill?.(id)} queueProps={{state,onClaim:onClaimCraft,onClaimAll:onClaimAllCrafts,onCancel:onCancelCraft,onMoveWaiting:onMoveCraftWaiting,forgeResults,onDismissForgeResults,onSetAutoSell:enabled=>onCommand({type:'gear_autosell',args:{enabled}})}}/>;
-  if(mode==='crafting'&&(initialSkill==='smithing'||initialSkill==='tailoring'))return <ScrollView contentContainerStyle={{padding:16,gap:14,paddingBottom:32,maxWidth:660,width:'100%',alignSelf:'center'}} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
-    <EquipmentCraftingHeader state={state} skillId={initialSkill}/>
+  if(mode==='crafting'&&initialSkill==='forge')return <ForgeScreen state={state} now={now} workshopForge={workshopForge} onOpenProfession={id=>onSelectSkill?.(id)} queueProps={{state,onClaim:onClaimCraft,onClaimAll:onClaimAllCrafts,onCancel:onCancelCraft,onMoveWaiting:onMoveCraftWaiting,forgeResults,onDismissForgeResults,onSetAutoSell:enabled=>onCommand({type:'gear_autosell',args:{enabled}})}}/>;
+  if(mode==='crafting'&&(initialSkill==='smithing'||initialSkill==='tailoring'))return <ScrollView ref={craftingScrollRef} contentContainerStyle={{padding:16,gap:14,paddingBottom:32,maxWidth:660,width:'100%',alignSelf:'center'}} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
     <ActiveWorkshopScene state={state} nowMs={now} skillId={initialSkill}/>
-    <SmithingCollection state={state} skillId={initialSkill} onQueueCommand={onCommand} initialQuery={initialRecipe?.name??''} preferredRecipeId={initialRecipeId} onCraft={onCraftWithFeedback} craftFeedback={craftFeedback} onProcessingStart={(id,batches)=>onCommand({type:'processing_start',args:{id,batches,batchMode:'selected'}})} onNavigate={onNavigateCraftingSource} onCraftPrerequisites={onCraftPrerequisites} onOpenForge={()=>onSelectSkill?.('forge')} queueProps={{state,onClaim:onClaimCraft,onClaimAll:onClaimAllCrafts,onCancel:onCancelCraft,onMoveWaiting:onMoveCraftWaiting,forgeResults,onDismissForgeResults,onSetAutoSell:enabled=>onCommand({type:'gear_autosell',args:{enabled}})}}/>
+    <SmithingCollection state={state} skillId={initialSkill} onQueueCommand={onCommand} initialQuery={initialRecipe?.name??''} preferredRecipeId={initialRecipeId} onCraft={onCraftWithFeedback} craftFeedback={craftFeedback} onProcessingStart={(id,batches)=>onCommand({type:'processing_start',args:{id,batches,batchMode:'selected'}})} onNavigate={onNavigateCraftingSource} onCraftPrerequisites={onCraftPrerequisites} onOpenForge={()=>onSelectSkill?.('forge')} equipmentView={<WorkshopV2 state={state} scope={initialSkill} embedded onScreenChange={scrollCraftingTop} forge={workshopForge}/>} queueProps={{state,onClaim:onClaimCraft,onClaimAll:onClaimAllCrafts,onCancel:onCancelCraft,onMoveWaiting:onMoveCraftWaiting,forgeResults,onDismissForgeResults,onSetAutoSell:enabled=>onCommand({type:'gear_autosell',args:{enabled}})}}/>
   </ScrollView>;
   if(mode==='crafting'&&(initialSkill==='cooking'||initialSkill==='alchemy'))return <ScrollView contentContainerStyle={{padding:16,gap:14,paddingBottom:32,maxWidth:660,width:'100%',alignSelf:'center'}} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
     <SkillHero state={state} skillId={initialSkill} kind={gt('Crafting skill')}/>

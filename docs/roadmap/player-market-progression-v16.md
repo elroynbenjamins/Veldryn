@@ -72,3 +72,67 @@ The rarity addition applies to buying a market listing, not a retroactive change
 - Existing V12/V15 hidden-market synthetic lifecycle, tax, pricing, cancellation, delivery and zero-activation assertions remain green.
 
 **Next engineering task:** introduce a private, data-driven item acquisition-policy catalog and read-only eligibility preview, then wire it to both purchase RPCs plus claim and mobile locked-offer UI, under rollback-only integration tests. The owner-approved T1–T4 equipment floors and rarity offsets can now be used in hidden test-only policy; T5+ market floors and item-specific resource source-tier mapping still need review before trading is enabled.
+
+## V16 implementation status (2026-12-05) — hidden policy catalog landed
+
+`backend/online/market-acquisition-policy-v16.ts` now implements the first half of the
+engineering task above: a data-driven acquisition-policy catalog plus a read-only
+eligibility preview. It remains **hidden and fail-closed**;
+`MARKET_ACQUISITION_POLICY_RELEASED_V16` is `false`, every result carries
+`approved:false` and `canBuyNow:false`, and no release flag, grant, migration or
+mobile surface changed.
+
+What is implemented and covered by `backend/online/tests/market-acquisition-policy-v16.ts`
+(wired into `npm run test:market-readiness`):
+
+- Owner-approved equipment tier floors T1 6 / T2 18 / T3 30 / T4 52 and the accepted
+  rarity premiums 0/0/2/4/6/8, with the approved formula
+  `max(exact item.requiredLevel, approved market tier floor) + rarity premium`.
+  The worked examples (T1 Common 6, T2 Rare 20, T3 Epic 34, T4 Legendary 58, T4 Mythic 60)
+  are asserted, as is a monotonic approved tier ladder.
+- T5–T9 carry **recorded suggestions only** (`ownerApproved:false`), so T5 market
+  acquisition fails closed even for a level-100 character and cannot inherit its
+  old level-40 equipment floor. Unreleased T6+ fails closed on both the tier
+  approval and the release gate.
+- Fail-closed states are distinct and non-permissive: `item_unknown`,
+  `item_not_market_candidate`, `equipment_tier_unknown`, `equipment_tier_unreleased`,
+  `market_tier_floor_not_approved`, `instance_rarity_required`, `rarity_unknown`,
+  `class_restricted`, `no_authoritative_source`, `source_unreleased`,
+  `source_policy_unreviewed`, `market_level_required`. A missing or unknown instance
+  rarity never falls back to Common, and forged, fractional or out-of-range buyer
+  levels resolve to `meetsRequirement:false`.
+- Equipment coverage audit: 1620 catalog pieces, 720 policy-complete (T1–T4),
+  900 fail-closed (T5–T9).
+
+### Stack SKUs: derived source evidence, still unapproved
+
+Rather than guessing a tier from price or name, `deriveMarketSourceEvidenceV16`
+derives every authored source of a stack SKU — gathering and herb nodes (via their
+**zone's** rebased character gate, never their profession `unlockLevel`), monster
+drops (rebased monster unlock level), and processed-material recipes (hardest input
+of the recipe, with cycle and depth guards) — and reports the lowest *released*
+gate. Rarity adds nothing to a stack requirement. Every stack still returns
+`source_policy_unreviewed` and `requiredCharacterLevel:null`: the evidence is input
+to the per-SKU review, not a substitute for it.
+
+Derived gates, for review: Copper Ore 1 (3 sources), Dunewood 26 (6), Sunstone Ore 26 (9),
+Frostiron 51 (11), Copper Ingot 1 (1).
+
+**Review note:** the provisional resource floors in this document (T1/T2/T3/T4 = 1/10/20/30,
+Frostiron 40) predate the XP rebase and do not match live content. Sunscar's released
+gate is rebased level **26**, not 20, and Frostmarch's is **51**, not 40. The per-SKU
+review should settle whether resource floors follow the authored zone gate (26/51) or a
+separate approved market ladder; the catalog currently publishes the zone-derived
+evidence and approves nothing.
+
+### Still outstanding before any trading
+
+1. Private migration wiring the same requirement into **both** purchase RPCs and the
+   claim/delivery path, under the existing offer lock and before Gold movement, returning
+   the stable `market_level_required` code. Not started; no migration added here.
+2. Delivery/transfer enforcement for market-acquired gear routed to a lower-level
+   character, preserving the pending entitlement rather than losing the item.
+3. Mobile locked-offer UI (`Requires Character Lv. N`, class conflict, `Unreleased`,
+   `Not tradeable` as separate states) reading this policy instead of duplicating UI math.
+4. Owner decisions still required: T5+ market tier floors, and the per-SKU resource
+   source-tier review above.

@@ -12,11 +12,12 @@ import FrostfallPreviewReview from './FrostfallPreviewReview';
 import GuildLayoutReview from './GuildLayoutReview';
 import AdditionalScreensReview,{type AdditionalReviewScreen} from './AdditionalScreensReview';
 import PixelSceneReview from './PixelSceneReview';
+import ProfileCosmeticsReview from './ProfileCosmeticsReview';
 
 type Group='Game'|'Equipment'|'Dungeon'|'Guild'|'Social'|'Account'|'QA';
 type Route={
  id:string;label:string;group:Group;
- kind:'native'|'store'|'board'|'companion'|'pve'|'guild-layout'|'frostfall'|'extra'|'pixel-scenes';
+ kind:'native'|'store'|'board'|'companion'|'pve'|'guild-layout'|'frostfall'|'extra'|'pixel-scenes'|'profile-cosmetics';
  native?:NativeSection;storeScreen?:string;storeSkill?:string;screen?:string;extra?:AdditionalReviewScreen;
  note?:string;
 };
@@ -75,6 +76,7 @@ const routes:readonly Route[]=[
  {id:'party',label:'Party / Recruitment',group:'Social',kind:'native',native:'Social'},
  {id:'social',label:'Social preview',group:'Social',kind:'store',storeScreen:'social'},
  {id:'profile',label:'Profile customization',group:'Social',kind:'native',native:'Profile'},
+ {id:'profile-cosmetics',label:'Animated profile sets',group:'Social',kind:'profile-cosmetics'},
  {id:'profile-identity',label:'Profile identity',group:'Social',kind:'store',storeScreen:'profile-identity'},
  {id:'account',label:'Account overview',group:'Account',kind:'extra',extra:'account'},
  {id:'characters',label:'Character roster',group:'Account',kind:'extra',extra:'characters'},
@@ -143,6 +145,7 @@ export default function BrowserReview(){
   case 'guild-layout':content=<GuildLayoutReview/>;break;
   case 'extra':content=<AdditionalScreensReview screen={route.extra!}/>;break;
   case 'pixel-scenes':content=<PixelSceneReview/>;break;
+  case 'profile-cosmetics':content=<ProfileCosmeticsReview/>;break;
   default:content=<StoreCaptureReview/>;
  }
  return <View style={s.root}>

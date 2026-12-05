@@ -8,7 +8,6 @@ import {loadAccountCommerceEntitlements} from '../online/play-billing';
 import {currentCommerceEntitlements,commerceEntitlementsMatchState,type CommerceEntitlementSnapshot} from '../core/commerce-presentation';
 import {appleCommerceProduct} from '../content/apple-commerce-products';
 import {APPLE_NATIVE_PURCHASES_RELEASED} from '../online/apple-native-purchase';
-import {supabasePublicEndpoint} from '../online/supabase';
 import {useApplePurchaseRuntime,type AppleStoreRuntime} from '../online/ApplePurchaseProvider';
 import {accountText} from '../i18n/account';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -16,7 +15,6 @@ import type {GameState} from '../core/types';
 import type {CommerceProductId} from '../content/commerce-products';
 
 type Props={state:GameState;onChange:(next:GameState)=>void;online?:boolean;onRefreshCommerce?:(expectedAccountId:string)=>Promise<void>};
-const STAGING='https://iqfmmpvwanvvmxcftfxw.supabase.co';
 export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime:runtimeOverride}:{state:Props['state'];online?:boolean;onRefreshCommerce?:Props['onRefreshCommerce'];runtime?:AppleStoreRuntime;onChange?:Props['onChange']}){
  const auth=useAuthSession(),C=useGameTheme(),language=state.settings.language;
  const appRuntime=useApplePurchaseRuntime(),runtime=runtimeOverride??appRuntime.port;
@@ -31,7 +29,7 @@ export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime
  const [checking,setChecking]=useState(false),[busy,setBusy]=useState(false);
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
  const owned=currentCommerceEntitlements(snapshot,accountId,Math.max(clock,Date.now()));
- const port=APPLE_NATIVE_PURCHASES_RELEASED&&supabasePublicEndpoint===STAGING&&runtime?.accountId===accountId?runtime:undefined;
+ const port=APPLE_NATIVE_PURCHASES_RELEASED&&runtime?.accountId===accountId?runtime:undefined;
  const refresh=useCallback(async()=>{
   const owner=viewer.current;if(!owner)return;
   const rev=++revision.current;
@@ -96,7 +94,7 @@ export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime
     <Text style={s.copy}>{a('Owned and active benefits include redeemed codes.')}</Text>
     <GameButton compact title={a('Restore purchases')} tone="secondary" disabled={!port?.restoreAvailable||!accountId||busy||checking} onPress={restore}/>
     <GameButton compact title={a('Manage App Store subscriptions')} tone="secondary" onPress={manage}/>
-    <GameButton compact title={a(checking?'Checking purchases…':'Refresh purchases')} tone="secondary" loading={checking} disabled={!accountId||busy||checking} onPress={()=>{if(accountId&&APPLE_NATIVE_PURCHASES_RELEASED&&supabasePublicEndpoint===STAGING)appRuntime.reconnect();void refresh();}}/>
+    <GameButton compact title={a(checking?'Checking purchases…':'Refresh purchases')} tone="secondary" loading={checking} disabled={!accountId||busy||checking} onPress={()=>{if(accountId&&APPLE_NATIVE_PURCHASES_RELEASED)appRuntime.reconnect();void refresh();}}/>
    </View>
   </Panel>
  </View>;

@@ -120,7 +120,7 @@ export function weaponBonusConfig(itemId:string,rarity:ItemRarity,version:Weapon
   // Retired recipe IDs on legacy saves must not invalidate all combat statistics.
   let item:ReturnType<typeof itemDef>;
   try{item=itemDef(itemId);}catch{return undefined;}
-  const tier=Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??0);
+  const tier=Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0);
   const role=CLASSES.find(c=>c.id===item.classRestriction)?.role;
   if(item.type!=='gear'||item.slot!=='weapon'||tier<1||tier>9||(tier===1&&version!==6&&version!==7)||(version!==7&&!role))return undefined;
   const count=tier>=5||((version===7||tier>=3)&&HIGH_RARITIES.includes(rarity))?2:1;

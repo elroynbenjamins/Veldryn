@@ -11,6 +11,7 @@ import {SearchField} from './SearchField';
 import {GameButton} from './GameButton';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {isEq2GearRecipeId} from '../content/equipment-v2-ids';
 
 type Profession='all'|'smithing'|'cooking';
 type Sort='level'|'name';
@@ -22,7 +23,7 @@ export function InventoryCraftingPanel({state,onCraft}:{state:GameState;onCraft:
  const q=query.trim().toLowerCase(),winterHearthVisible=winterHearthContentVisible(state);
  // Cheap catalog filters first. Without the craftable filter, only visible
  // cards require a potentially expensive pure craft/queue availability check.
- const candidates=useMemo(()=>RECIPES.filter(recipe=>(!isWinterHearthLightRecipe(recipe.id)||winterHearthVisible)&&(profession==='all'||recipe.skillId===profession)&&(!q||(recipe.name+' '+recipe.output.itemId).toLowerCase().includes(q))).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):a.level-b.level||a.name.localeCompare(b.name)),[profession,q,sort,winterHearthVisible]);
+ const candidates=useMemo(()=>RECIPES.filter(recipe=>!isEq2GearRecipeId(recipe.id)&&(!isWinterHearthLightRecipe(recipe.id)||winterHearthVisible)&&(profession==='all'||recipe.skillId===profession)&&(!q||(recipe.name+' '+recipe.output.itemId).toLowerCase().includes(q))).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):a.level-b.level||a.name.localeCompare(b.name)),[profession,q,sort,winterHearthVisible]);
  const craftable=useMemo(()=>craftableOnly?candidates.map(recipe=>({recipe,status:recipeAvailability(state,recipe.id)})).filter(row=>row.status.ready):null,[state,candidates,craftableOnly]);
  const count=craftable?.length??candidates.length;
  const visible=useMemo(()=>craftable?craftable.slice(0,limit):candidates.slice(0,limit).map(recipe=>({recipe,status:recipeAvailability(state,recipe.id)})),[state,candidates,craftable,limit]);

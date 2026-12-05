@@ -327,7 +327,9 @@ export function compileServerSkillBuildV2(serverEnabled:boolean,input:VerifiedSk
       critMultiplier:finite(s.critMultiplier+mods.critMultiplier,1,3),
       haste:finite(s.haste+(simplifiedStatPolicyQA?0:mods.haste),-.1,.55),
     },
-    abilities,
+    // One verified companion assist (tag 'combat_companion', issued through the trusted
+    // class profile) rides along unchanged; it is not a skill and takes no skill slot.
+    abilities:[...abilities,...actor.abilities.filter(x=>x.tags?.includes('combat_companion')&&x.id.endsWith(':assist')).slice(0,1)],
   };
 }
 /**

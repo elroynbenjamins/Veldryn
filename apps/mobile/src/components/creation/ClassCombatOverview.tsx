@@ -9,6 +9,7 @@ import {classSkillIcon} from '../../theme/class-skill-assets';
 import {useGameTheme} from '../../theme/ThemeContext';
 import type {ThemeColors} from '../../theme/theme';
 import {CombatGlyph} from '../CombatGlyph';
+import {AbilityIconV2} from '../SkillIconV2';
 
 export function ClassCombatOverview({classId,language:languageProp}:{classId:ClassId;language?:Language}){
  const gameLanguage=useGameLanguage(),language=languageProp??gameLanguage;
@@ -17,7 +18,7 @@ export function ClassCombatOverview({classId,language:languageProp}:{classId:Cla
  return <View style={s.root}>
   <View style={s.headingRow}><Text style={s.heading}>{ct(language,"Encounter abilities")}</Text><Text style={s.meta}>{ct(language,"Automatic")}</Text></View>
   {details.abilities.map(ability=><View key={ability.id} style={s.ability}>
-   <Image accessible={false} source={classSkillIcon(ability.icon)} style={s.icon} resizeMode="contain"/>
+   <AbilityIconV2 classId={classId} abilityId={ability.id} size={36} fallback={<Image accessible={false} source={classSkillIcon(ability.icon)} style={s.icon} resizeMode="contain"/>}/>
    <View style={s.copy}><Text style={s.name}>{ability.name}</Text><Text style={s.body}>{creationText(language,ability.summary)}</Text><View style={s.timingRow}><CombatGlyph kind="cooldown" size={16}/><Text style={s.meta}>{ct(language,'{seconds}s base cooldown',{seconds:ability.cooldownSeconds})}</Text>{ability.castSeconds>0?<><CombatGlyph kind="cast_time" size={16}/><Text style={s.meta}>{ct(language,'{seconds}s cast',{seconds:ability.castSeconds})}</Text></>:null}</View></View>
   </View>)}
   <View style={s.idle}>

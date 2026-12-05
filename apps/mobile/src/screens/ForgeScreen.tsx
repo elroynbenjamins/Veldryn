@@ -1,5 +1,5 @@
-import {useMemo,useState,type ComponentProps} from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {useMemo,useRef,useState,type ComponentProps} from 'react';
+import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import type {GameState} from '../core/types';
 import {equipmentCraftQueueModel} from '../core/equipment-crafting-queue';
 import {forgeLevel,forgeSpeedBonus,forgeRarityBonusPercent,forgeRarePlusChance,FORGE_BASE_RARE_PLUS_CHANCE} from '../core/forge-mastery';
@@ -8,17 +8,22 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {useGameplayText} from '../i18n/gameplay';
 import {ActivityArtwork} from '../components/ActivityArtwork';
 import {EquipmentCraftQueuePanel} from '../components/EquipmentCraftQueuePanel';
+import {WorkshopV2,type WorkshopForgeActionsV2} from '../components/WorkshopV2';
 
 type Profession='smithing'|'tailoring'|'enchanting';
-type Section='queue'|'mastery'|'recipes';
-type Props={state:GameState;now:number;onOpenProfession:(id:Profession)=>void;queueProps:ComponentProps<typeof EquipmentCraftQueuePanel>};
+type Section='workshop'|'queue'|'mastery';
+type Props={state:GameState;now:number;onOpenProfession:(id:Profession)=>void;queueProps:ComponentProps<typeof EquipmentCraftQueuePanel>;
+ /** Craft/claim actions for the combined Equipment 2.0 Workshop tab. */
+ workshopForge?:WorkshopForgeActionsV2};
 const MILESTONES=[{level:25,luck:5},{level:50,luck:10},{level:75,luck:15}] as const;
 
 /** One Forge screen, shared by every profession; recipe requirements stay with professions. */
-export function ForgeScreen({state,now,onOpenProfession,queueProps}:Props){
+export function ForgeScreen({state,now,onOpenProfession,queueProps,workshopForge}:Props){
  const C=useGameTheme(),{gt,gl}=useGameplayText(),styles=useMemo(()=>createStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
- const [section,setSection]=useState<Section>('queue');
+ // Open on the Workshop unless finished crafts are waiting to be claimed.
+ const [section,setSection]=useState<Section>(()=>equipmentCraftQueueModel(state,now).ready>0||!workshopForge?'queue':'workshop');
+ const scrollRef=useRef<ScrollViewInstance>(null);
  const [showQueueMastery,setShowQueueMastery]=useState(false);
  const level=forgeLevel(state),skill=state.skills.find(row=>row.skillId==='forge');
  const xp=progressWithinLevel(skill?.xp??0,level);
@@ -27,7 +32,7 @@ export function ForgeScreen({state,now,onOpenProfession,queueProps}:Props){
  const luck=forgeRarityBonusPercent(level);
  const model=equipmentCraftQueueModel(state,now);
  const nextMilestone=MILESTONES.find(row=>row.level>level);
- const tabs=[{id:'queue' as const,label:gt('Crafting Queue')},{id:'mastery' as const,label:gt('Mastery')},{id:'recipes' as const,label:gt('Professions')}];
+ const tabs=[...(workshopForge?[{id:'workshop' as const,label:gt('Workshop')}]:[]),{id:'queue' as const,label:gt('Crafting Queue')},{id:'mastery' as const,label:gt('Mastery')}];
  const masteryOverview=<>
    <View style={styles.hero}>
     <View style={styles.heroLine}>
@@ -54,7 +59,7 @@ export function ForgeScreen({state,now,onOpenProfession,queueProps}:Props){
     </View>)}
    </View>
  </>;
- return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.root}>
+ return <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.root}>
    {section==='mastery'?masteryOverview:<View style={styles.compactHeader}>
      <ActivityArtwork id="forge" size={34}/>
      <View style={styles.grow}><Text accessibilityRole="header" style={styles.compactTitle}>{gt('Forge')}</Text><Text style={styles.sub}>{gl('Level')} {level} / 100 · {gt('Crafting speed')} +{speed}%</Text></View>
@@ -74,7 +79,14 @@ export function ForgeScreen({state,now,onOpenProfession,queueProps}:Props){
     </Pressable>
     {showQueueMastery?masteryOverview:null}
     <Text style={styles.note}>{gt('Equipment and gem crafting share Forge slots. Materials and Gold are reserved when you start a job.')}</Text>
+    <View style={styles.professionRow}>
+     {([['smithing','Smithing'],['tailoring','Tailoring'],['enchanting','Enchanting']] as const).map(([id,label])=>
+      <Pressable key={id} accessibilityRole="button" accessibilityLabel={gt('Open')+' '+gt(label)} onPress={()=>onOpenProfession(id)} style={({pressed})=>[styles.professionChip,pressed&&styles.pressed]}>
+       <ActivityArtwork id={id} size={20}/><Text numberOfLines={1} style={styles.professionTitle}>{gt(label)}</Text><Text style={styles.chipArrow}>›</Text>
+      </Pressable>)}
+    </View>
    </>:null}
+   {section==='workshop'&&workshopForge?<WorkshopV2 state={state} embedded forge={workshopForge} onScreenChange={()=>scrollRef.current?.scrollTo({y:0,animated:false})}/>:null}
    {section==='mastery'?<View style={styles.panel}>
     <Text style={styles.panelTitle}>{gt('Mastery benefits')}</Text>
     <View style={styles.line}><Text style={styles.label}>{gt('Crafting speed')}</Text><Text style={styles.value}>+{speed}%</Text></View>
@@ -84,15 +96,6 @@ export function ForgeScreen({state,now,onOpenProfession,queueProps}:Props){
     <View style={styles.line}><Text style={styles.label}>{gt('Base chance')} · {gt('Rare')}+</Text><Text style={styles.value}>{(FORGE_BASE_RARE_PLUS_CHANCE*100).toFixed(2)}%</Text></View>
     <View style={styles.line}><Text style={styles.label}>{gt('With Forge mastery')}</Text><Text style={styles.value}>{(forgeRarePlusChance(level)*100).toFixed(2)}%</Text></View>
     <Text style={styles.note}>{gt('Earn Forge XP when claiming crafted equipment. Smithing and Tailoring still earn profession XP. Speed and rarity bonuses are captured when a new job starts; older jobs are unaffected.')}</Text>
-   </View>:null}
-   {section==='recipes'?<View style={styles.panel}>
-    <Text style={styles.panelTitle}>{gt('Choose a profession')}</Text>
-    <Text style={styles.note}>{gt('Recipes retain their original skill requirements.')}</Text>
-    {([['smithing','Smithing','Metal equipment and tools'],['tailoring','Tailoring','Cloth and leather equipment'],['enchanting','Enchanting','Gem refinement and combining']] as const).map(([id,label,detail])=>
-     <Pressable key={id} accessibilityRole="button" accessibilityLabel={gt(label)} onPress={()=>onOpenProfession(id)} style={({pressed})=>[styles.profession,pressed&&styles.pressed]}>
-      <View style={styles.grow}><Text style={styles.professionTitle}>{gt(label)}</Text><Text style={styles.sub}>{gt(detail)}</Text></View>
-      <Text style={styles.arrow}>›</Text>
-     </Pressable>)}
    </View>:null}
   </ScrollView>;
 }
@@ -125,5 +128,8 @@ function createStyles(C:ReturnType<typeof useGameTheme>){return StyleSheet.creat
  panelTitle:{fontSize:15,fontWeight:'800',color:C.text},rule:{height:1,backgroundColor:C.line},
  note:{fontSize:11,lineHeight:17,color:C.muted},
  profession:{minHeight:63,paddingHorizontal:12,paddingVertical:8,flexDirection:'row',alignItems:'center',borderRadius:9,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
- professionTitle:{fontSize:13,fontWeight:'800',color:C.text},arrow:{fontSize:23,fontWeight:'800',color:C.accent},pressed:{opacity:.7}
+ professionTitle:{fontSize:13,fontWeight:'800',color:C.text,flexShrink:1},
+ professionRow:{flexDirection:'row',flexWrap:'wrap',gap:7},
+ professionChip:{flexGrow:1,flexBasis:96,minHeight:44,flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:10,borderRadius:9,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
+ chipArrow:{marginLeft:'auto',fontSize:18,fontWeight:'800',color:C.accent},arrow:{fontSize:23,fontWeight:'800',color:C.accent},pressed:{opacity:.7}
 });}

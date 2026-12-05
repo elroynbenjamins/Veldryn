@@ -1,6 +1,7 @@
 import {V33_EQUIPMENT_RECIPES} from '../content/equipment-recipes-v33';
 import {equipmentTierNumber,isReleasedEquipmentTier} from '../content/equipment-release';
 import {totalXpAtLevel} from './progression';
+import {LAUNCH_PIECES_V2} from '../content/equipment-v2-launch-preview.generated';
 
 export type EquipmentCraftProfession='smithing'|'tailoring';
 
@@ -30,4 +31,16 @@ export function nextEquipmentTierGoal(skillId:EquipmentCraftProfession,level:num
  const next=milestones[skillId].find(row=>level<row.requiredLevel);
  if(!next)return undefined;
  return {...next,remainingXp:Math.max(0,totalXpAtLevel(next.requiredLevel)-Math.max(0,xp))};
+}
+
+/** Equipment 2.0 (Workshop) milestones: the lowest profession level that crafts any piece of each tier. */
+const eq2Milestones=(skillId:EquipmentCraftProfession):TierMilestone[]=>{
+ const byTier=new Map<number,number>();
+ for(const [,,tier,,,,,,,,recipe] of LAUNCH_PIECES_V2){if(!recipe||recipe[1]!==skillId)continue;const prev=byTier.get(tier);byTier.set(tier,prev===undefined?recipe[2]:Math.min(prev,recipe[2]));}
+ return [...byTier].sort((a,b)=>a[0]-b[0]).map(([tier,requiredLevel])=>({tier:'T'+tier,requiredLevel}));
+};
+const eq2MilestonesBySkill:Record<EquipmentCraftProfession,TierMilestone[]>={smithing:eq2Milestones('smithing'),tailoring:eq2Milestones('tailoring')};
+export function nextEq2TierGoal(skillId:EquipmentCraftProfession,level:number,xp:number):NextEquipmentTierGoal|undefined{
+ const next=eq2MilestonesBySkill[skillId].find(row=>level<row.requiredLevel);
+ return next?{...next,remainingXp:Math.max(0,totalXpAtLevel(next.requiredLevel)-xp)}:undefined;
 }

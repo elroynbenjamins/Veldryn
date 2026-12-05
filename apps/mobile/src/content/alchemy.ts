@@ -1,5 +1,6 @@
 import type {ItemDef} from './items';
 import type {ItemStack} from '../core/types';
+import {EQ2_ALCHEMY_RECIPES} from './equipment-v2-materials';
 import {increasedCraftingGoldCost} from './crafting-gold-cost';
 
 export type PotionTier=1|2|3;
@@ -82,6 +83,8 @@ export const ALCHEMY_RECIPES:readonly AlchemyRecipe[]=([
   {id:'BREW_SUNFUSED_FIXATIVE',name:'Sunfused Fixative',skillId:'alchemy',level:49,seconds:165,xp:950,gold:110,inputs:[{itemId:'SUNSCALE',quantity:3},{itemId:'AMBERGLASS',quantity:2},{itemId:'SCORPION_VENOM',quantity:2}],output:{itemId:'SUNFUSED_FIXATIVE',quantity:1}},
   {id:'BREW_RIMEWARD_DISTILLATE',name:'Rimeward Distillate',skillId:'alchemy',level:76,seconds:195,xp:1750,gold:220,inputs:[{itemId:'WINTERMINT',quantity:3},{itemId:'RIMEGLASS',quantity:2},{itemId:'RIME_RESIN',quantity:3}],output:{itemId:'RIMEWARD_DISTILLATE',quantity:1}},
   {id:'BREW_CINDERHEART_ELIXIR',name:'Cinderheart Elixir',skillId:'alchemy',level:96,seconds:225,xp:3000,gold:420,inputs:[{itemId:'ASHEN_MYRRH',quantity:4},{itemId:'BLACKGLASS_CORE',quantity:2},{itemId:'CINDER_HEART',quantity:1}],output:{itemId:'CINDERHEART_ELIXIR',quantity:1}},
+  // Equipment 2.0 alchemical components (Wisp Polish, Dune Resin, Winter Oil, Venom-Treated Grip).
+  ...EQ2_ALCHEMY_RECIPES,
 ] as AlchemyRecipe[]).map(recipe=>{
   const combatPotion=POTIONS.some(potion=>potion.id===recipe.output.itemId);
   const costMultiplier=combatPotion?COMBAT_POTION_CRAFT_COST_MULTIPLIER:1;

@@ -117,9 +117,10 @@ function validateStart(state:GameState,recipe:Recipe){
   if(tool){
     const gathering=state.skills.find(row=>row.skillId===tool.skillId);
     if(!gathering||gathering.level<tool.unlockLevel)throw new Error(`Requires ${tool.skillId} level ${tool.unlockLevel}`);
-    if(tool.blueprint&&!(state.account.unlockedKnowledgeIds??[]).includes(tool.blueprint.knowledgeId)
-       &&combinedQuantity(state,tool.blueprint.itemId)<1)throw new Error(`Requires ${itemDef(tool.blueprint.itemId).name}`);
   }
+  // Tool and Equipment 2.0 blueprints: known recipes need nothing; otherwise one blueprint copy must be owned.
+  if(recipe.requiredKnowledgeId&&recipe.knowledgeItemId&&!(state.account.unlockedKnowledgeIds??[]).includes(recipe.requiredKnowledgeId)
+     &&combinedQuantity(state,recipe.knowledgeItemId)<1)throw new Error(`Requires ${itemDef(recipe.knowledgeItemId).name}`);
   const skill=state.skills.find(row=>row.skillId===recipe.skillId);
   if(!skill||skill.level<recipe.level)throw new Error(`Requires ${recipe.skillId} level ${recipe.level}`);
   if(state.character.gold<recipe.gold)throw new Error(`Need ${recipe.gold} gold`);
@@ -260,11 +261,11 @@ export function startEquipmentCraft(state:GameState,recipeId:string,nowMs:number
   projected={...projected,character:{...projected.character!,gold:projected.character!.gold-recipe.gold}};
   // Tool blueprints unlock the knowledge permanently on the first reserved craft.
   // Reservation is atomic: an unsuccessful start spends nothing.
-  const tool=gatheringToolDef(recipe.output.itemId),blueprint=tool?.blueprint;
-  if(blueprint&&!(projected.account.unlockedKnowledgeIds??[]).includes(blueprint.knowledgeId)){
-    projected=consumeAcross(projected,blueprint.itemId,1);
+  const knowledgeId=recipe.requiredKnowledgeId,blueprintItemId=recipe.knowledgeItemId;
+  if(knowledgeId&&blueprintItemId&&!(projected.account.unlockedKnowledgeIds??[]).includes(knowledgeId)){
+    projected=consumeAcross(projected,blueprintItemId,1);
     projected={...projected,account:{...projected.account,
-      unlockedKnowledgeIds:[...new Set([...(projected.account.unlockedKnowledgeIds??[]),blueprint.knowledgeId])]}};
+      unlockedKnowledgeIds:[...new Set([...(projected.account.unlockedKnowledgeIds??[]),knowledgeId])]}};
   }
   for(const input of recipe.inputs)projected=consumeAcross(projected,input.itemId,input.quantity);
   const seconds=equipmentCraftDurationSeconds(projected,recipeId),durationMs=seconds*1000;

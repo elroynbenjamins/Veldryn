@@ -3,6 +3,8 @@ import type {UiThemeId} from '../theme/theme';
 import type {CompanionAccountState} from './companion-runtime';
 import type {ClassSkillState,ClassDrills,TrainingFocus} from './class-skills';
 
+/** Gathering tool tiers: T1–T4 across Asterfall/Sunscar/Frostmarch, T5 as the Frostmarch mastery tool. */
+export type GatheringToolTier=1|2|3|4|5;
 export type ClassId = 'IRONWARDEN' | 'BASTION' | 'DREADGUARD' | 'DAWNKEEPER' | 'WAYFINDER' | 'RAVAGER' | 'HEXWEAVER' | 'KNIFE_DANCER' | 'STONECALLER';
 export type BodyPresentation = 'male' | 'female';
 export type GearSlot = 'weapon' | 'offhand' | 'helmet' | 'chest' | 'legs' | 'boots' | 'gloves' | 'cape' | 'amulet' | 'ring';
@@ -51,13 +53,13 @@ export interface CharacterState {
   /** Legacy best-tool pointer kept for existing character saves and older readers. */
   equippedToolIds?:Partial<Record<GatheringSkillId,string>>;
   /** All equipped tools, one per tier per gathering skill. Tools leave Inventory when equipped. */
-  equippedToolIdsByTier?:Partial<Record<GatheringSkillId,Partial<Record<1|2|3|4,string>>>>;
+  equippedToolIdsByTier?:Partial<Record<GatheringSkillId,Partial<Record<GatheringToolTier,string>>>>;
   /** Exact physical copy in each tier. Missing IDs are pre-affix legacy tools. */
-  equippedToolInstanceIdsByTier?:Partial<Record<GatheringSkillId,Partial<Record<1|2|3|4,string>>>>;
+  equippedToolInstanceIdsByTier?:Partial<Record<GatheringSkillId,Partial<Record<GatheringToolTier,string>>>>;
   /** Dedicated character-bound reserve: one extra physical tool per gathering tier, outside Inventory and Bank. Active copies remain in equippedTool*ByTier for save compatibility. */
-  savedToolIdsByTier?:Partial<Record<GatheringSkillId,Partial<Record<1|2|3|4,string>>>>;
+  savedToolIdsByTier?:Partial<Record<GatheringSkillId,Partial<Record<GatheringToolTier,string>>>>;
   /** Immutable crafted-copy receipt for the reserve; absent for pre-affix legacy tools. */
-  savedToolInstanceIdsByTier?:Partial<Record<GatheringSkillId,Partial<Record<1|2|3|4,string>>>>;
+  savedToolInstanceIdsByTier?:Partial<Record<GatheringSkillId,Partial<Record<GatheringToolTier,string>>>>;
   /** Set only on newly created characters eligible for the starter food walkthrough. */
   starterFoodTutorial?:boolean;
   equippedFoodId?:string;
@@ -67,9 +69,6 @@ export interface CharacterState {
   equippedHealingPotionId?:string;
   bodyPresentation?:BodyPresentation;
   craftedNoviceItemIds?:string[]; profileTitle?:string; profileBackgroundId?:string; profileBorderId?:string; profileEffectId?:string; selectedCosmeticPetId?:string;
-  /** Per-character preference; inert unless an eligible owned Ascendant cosmetic is equipped and the progression gate is released. */
-  ascendantPetBlessing?:import('./ascendant-blessings').AscendantBlessing;
-  ascendantBackgroundBlessing?:import('./ascendant-blessings').AscendantBlessing;
   /** Permanently collected pets that provide permanent boosts. */
   ownedPetIds?: string[];
   /** Permanently bought boosts that provide permanent boosts. */

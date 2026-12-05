@@ -36,8 +36,8 @@ assert(gatheringToolBaseMultiplier({...repeat,rarity:'uncommon',quality:100})===
 
 let state=createCharacter(newGame(0),'IRONWARDEN','Tool Affix Tester');
 state={...state,character:{...state.character!,level:46,gold:100000},skills:state.skills.map(sk=>sk.skillId==='woodcutting'?{...sk,level:46,xp:totalXpAtLevel(46)}:sk),
- inventory:{...state.inventory,stacks:GATHERING_TOOLS.filter(t=>t.skillId==='woodcutting').map(t=>({itemId:t.id,quantity:1}))}};
-for(const tool of GATHERING_TOOLS.filter(t=>t.skillId==='woodcutting'))state=equipGatheringTool(state,tool.id,100);
+ inventory:{...state.inventory,stacks:GATHERING_TOOLS.filter(t=>t.skillId==='woodcutting'&&t.tier<=4).map(t=>({itemId:t.id,quantity:1}))}};
+for(const tool of GATHERING_TOOLS.filter(t=>t.skillId==='woodcutting'&&t.tier<=4))state=equipGatheringTool(state,tool.id,100);
 assert(Math.abs(gatheringToolTimeMultiplier(state,'woodcutting')-.4)<1e-9,'Legacy four tiers preserve 60% reduction');
 assert(Math.abs(gatheringToolEffects(state,'woodcutting').rarityChanceMultiplier-1)<1e-9,'Legacy tools receive no fabricated affix');
 assert(gatheringToolSkillXpMultiplier(state,'woodcutting')===1,'Legacy tools receive no invented XP roll');
@@ -65,7 +65,7 @@ assert(auditCraftedGearOwnership(forgedTool).problems.some(problem=>problem.incl
 const doubleTool={...coexistState,inventory:{...coexistState.inventory,stacks:[{itemId:coexistTool.itemId,quantity:1,instanceId:coexistTool.id},{itemId:coexistTool.itemId,quantity:1,instanceId:coexistTool.id}]}} as GameState;
 assert(auditCraftedGearOwnership(doubleTool).problems.some(problem=>problem.includes('Duplicate gathering tool copy')),'Duplicated tool markers must still fail closed');
 
-const tools=GATHERING_TOOLS.filter(t=>t.skillId==='woodcutting');
+const tools=GATHERING_TOOLS.filter(t=>t.skillId==='woodcutting'&&t.tier<=4);
 const speedCopies:CraftedGatheringTool[]=tools.map((tool,index)=>({
  ...repeat,id:'gtool:test:speed:'+index,itemId:tool.id,rarity:'uncommon',quality:50,bonus:{stat:'speed',basisPoints:800},
 }));
@@ -116,9 +116,9 @@ const totals=gatheringToolTotalBreakdown(gatheringToolEffects(speeds,'woodcuttin
 assert(Math.abs(totals.rawTierPercent-60)<1e-9,'Displayed combined tier bonuses must preserve real additive baseline');
 assert(Math.abs(totals.effectivePercent-(1-expected)*100)<1e-9,'Displayed combined speed must match gameplay multiplier');
 assert(Math.abs(totals.speedRollGainPoints-(totals.effectivePercent-60))<1e-9,'Displayed roll gain must be percentage-point difference, not raw 32%');
-assert(!totals.capped,'Default 4 speed rolls do not hit 80% cap');
-const cappedTotals=gatheringToolTotalBreakdown({...gatheringToolEffects(speeds,'woodcutting'),baseReduction:.90,effectiveReduction:.80});
-assert(cappedTotals.capped&&cappedTotals.effectivePercent===80&&cappedTotals.speedRollGainPoints===0,'At cap do not show invented extra speed gains');
+assert(!totals.capped,'Default 4 speed rolls do not hit 85% cap');
+const cappedTotals=gatheringToolTotalBreakdown({...gatheringToolEffects(speeds,'woodcutting'),baseReduction:.95,effectiveReduction:.85});
+assert(cappedTotals.capped&&cappedTotals.effectivePercent===85&&cappedTotals.speedRollGainPoints===0,'At cap do not show invented extra speed gains');
 
 
 const rareCopies:CraftedGatheringTool[]=speedCopies.map(copy=>({...copy,bonus:{stat:'rarity' as const,basisPoints:500}}));
@@ -127,7 +127,7 @@ assert(Math.abs(gatheringToolTimeMultiplier(rarities,'woodcutting')-.4)<1e-9,'Ra
 assert(Math.abs(gatheringToolEffects(rarities,'woodcutting').rarityChanceMultiplier-1.20)<1e-9,'Four +5% rolls yield +20% relative rare chance');
 assert(gatheringToolBonusLabel(rareCopies[0])==='+5.0% Gathering Rarity Chance','Rarity stat should be clear');
 const ultra:GameState={...speeds,account:{...speeds.account,craftedGatheringToolInstances:speedCopies.map(copy=>({...copy,rarity:'mythic',quality:100}))}};
-assert(gatheringToolTimeMultiplier(ultra,'woodcutting')>=.2-1e-9&&gatheringToolTimeMultiplier(ultra,'woodcutting')<.4,'Maximum Mythic Q100 rolls must improve speed without exceeding 80% cap');
+assert(gatheringToolTimeMultiplier(ultra,'woodcutting')>=.15-1e-9&&gatheringToolTimeMultiplier(ultra,'woodcutting')<.4,'Maximum Mythic Q100 rolls must improve speed without exceeding 85% cap');
 
 let crafted=createCharacter(newGame(0),'IRONWARDEN','Actual Craft');
 crafted={...crafted,character:{...crafted.character!,level:16,gold:100000},skills:crafted.skills.map(sk=>sk.skillId==='woodcutting'?{...sk,level:3,xp:totalXpAtLevel(3)}:sk),
@@ -239,4 +239,4 @@ for(const input of timedTool.recipe.inputs)
   assert(cancelled.state.inventory.stacks.some(row=>row.itemId===input.itemId&&row.quantity===input.quantity*2),'Cancelling tool forging restores reserved ingredient '+input.itemId);
 
 
-console.log('Gathering tool affixes: deterministic rolls, 80% cap, rarity, custody and legacy tests passed.');
+console.log('Gathering tool affixes: deterministic rolls, 85% cap, rarity, custody and legacy tests passed.');

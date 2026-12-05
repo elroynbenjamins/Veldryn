@@ -33,7 +33,7 @@ assert.ok(focus.includes("const requestStop=()=>{setStopFor(activityKey);setStop
 assert.ok(focus.includes("canCollect=count>0||!!preview.stoppedReason")&&focus.includes('disabled={!canCollect}'),'No empty reward claim action');
 assert.ok(focus.includes('props.onClaim()')&&!focus.includes('setReward('),'Reward collection must call the existing authoritative action');
 assert.ok(ready.includes('homeSessionSummary(state,summaryMs)')&&ready.includes("readyRows.slice(0,3)")&&ready.includes("summary.storyRewards")&&ready.includes("summary.forgeReady")&&ready.includes("summary.dailyReady")&&ready.includes("summary.eventRewards")&&ready.includes("summary.companionAttention"),'Ready Now must reflect canonical status projections, with bounded visible rows');
-assert.ok(home.indexOf('<HomeActivityFocus')<home.indexOf('<HomeSessionOverview')&&home.indexOf('<HomeSessionOverview')<home.indexOf('<HomeQueueSummary')&&home.indexOf('<HomeQueueSummary')<home.indexOf('<HomeCommandDeck'),'Home priority sections must follow approved hierarchy');
+assert.ok(home.indexOf('<HomeActivityFocus')<home.indexOf('<HomeQueueSummary')&&home.indexOf('<HomeQueueSummary')<home.indexOf('<HomeSessionOverview')&&home.indexOf('<HomeSessionOverview')<home.indexOf('<HomeCommandDeck'),'Home priority sections must follow approved hierarchy');
 assert.ok(home.includes('queueComposerOpen')&&home.includes('GameModalSurface visible={queueSheetOpen}')&&home.includes('<ActionQueuePanel state={state}')&&home.includes('onRemove={onQueueRemove}')&&home.includes('onMove={onQueueMove}')&&home.includes('onClear={onQueueClear}')&&home.includes('onStartNext={onQueueStart}'),'Existing queue mutations must remain wired inside the management sheet');
 assert.ok(home.includes('<HomeQueueComposer visible={queueComposerOpen}'),'Home must use the reviewed queue composer');
 assert.match(composer,/type Category='combat'\|'gathering'\|'faith'\|'crafting';/,'Only the four supported queue picker categories are available');
@@ -42,8 +42,11 @@ assert.doesNotMatch(composer,/explor/i,'Exploration must not be offered or built
 const inlineQueue=src('components/QueueActivitySheet.tsx');
 assert.ok(composer.includes('if(!await onAdd(entry,handoff))throw new Error')&&composer.includes('onSubmit={submit}')&&composer.includes('onComplete={onClose}')&&inlineQueue.includes('await onSubmit(job,handoffPlan)')&&inlineQueue.includes('(onComplete??onClose)()'),'Shared inline editor submits the existing atomic queue command and closes only on success');
 assert.ok(queue.includes('normalizeActivityQueue(state.character?.activityQueue,capacity)')&&queue.includes('queuedActivityReadiness(state,next)')&&queue.includes('activityQueueHandoffStatus(state)'),'Queue summary must honour real readiness');
-assert.ok(home.includes('showProgress&&<View style={s.expanded}>')&&home.includes('showLedger&&<View style={s.expanded}>')&&home.includes('onSetCurrentHandoff={onSetCurrentHandoff}'),'Secondary and handoff features must remain');
-assert.ok(home.includes('GuildDashboardCard')&&home.includes('HomeCommandDeck'),'Guild and quick actions retained');
+assert.ok(!home.includes('showProgress')&&!home.includes('showLedger')&&home.includes('onSetCurrentHandoff={onSetCurrentHandoff}'),'Home has no collapsed secondary drawers; queue handoff must remain');
+assert.ok(home.includes('GuildDashboardCard')&&home.includes('HomeCommandDeck'),'Guild and Dungeons shortcuts retained');
+const deck=src('components/HomeCommandDeck.tsx');
+assert.ok(deck.includes('onGuild')&&deck.includes('onDungeons')&&!deck.includes('onForge')&&!deck.includes('onContracts')&&!deck.includes('onQueue'),'Home shortcuts must not repeat Forge, Contracts or Queue, which the session overview and queue row cover');
+assert.ok(queue.includes("accessibilityLabel={gl('Manage activity queue')}")&&queue.includes('onPress={onOpen}')&&!queue.includes('GameButton'),'Queue summary is a single tappable row that opens the management sheet');
 const hunting=src('components/HuntingPreview.tsx');
 const huntingDiagnostics=ts.transpileModule(hunting,{fileName:'HuntingPreview.tsx',reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).diagnostics??[];
 assert.equal(huntingDiagnostics.filter(x=>x.category===ts.DiagnosticCategory.Error).length,0,'Shared Home combat scene must parse cleanly');

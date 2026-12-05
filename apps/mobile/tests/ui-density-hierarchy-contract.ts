@@ -20,9 +20,9 @@ const sessionOverview=read('src/components/HomeSessionOverview.tsx');
 ok(home.includes('<HomeSessionOverview'),'Home must expose one compact session-priority surface');
 ok(home.indexOf('s.guide,guide.priority')<home.indexOf('<HomeSessionOverview')&&home.indexOf('s.guide,guide.priority')>=0,"Next Step guidance must precede the session overview for new players");
 ok(home.indexOf('<HomeSessionOverview')<home.indexOf('ASTERFALL CAMPAIGN'),'Session priorities must appear before broader campaign/planning detail');
-ok(home.includes('showProgress&&<View style={s.expanded}>')&&home.includes('contractsUnlocked?<ContractBoardSummary')&&home.includes('dailyUnlocked?<DailySuppliesSummary')&&home.includes('<SkillDashboard state={state}'),'Weekly, daily and skill snapshots must stay behind the secondary progress disclosure and respect staged unlocks');
-ok((home.match(/<SkillDashboard/g)??[]).length===1,'Home must not duplicate the full skill snapshot outside its secondary progress area');
-ok(home.includes('Character, campaign & skills')&&home.includes('contractsUnlocked?a("Contract Board"):null')&&home.includes('dailyUnlocked?a("Daily Supplies"):null')&&home.includes('a("skill snapshot")')&&home.includes(".filter(Boolean).join(' · ')"),"Home secondary disclosure must clearly describe only the currently unlocked systems it contains");
+ok(!home.includes('<ContractBoardSummary')&&!home.includes('<DailySuppliesSummary')&&!home.includes('<SkillDashboard')&&!home.includes('<NewUnlocksPanel'),'Home must not repeat weekly, daily, unlock or skill snapshots that the session overview and their own tabs already cover');
+ok(!home.includes('showProgress')&&!home.includes('showLedger')&&!home.includes('utilityDisclosure'),'Home must not hide secondary sections behind collapsed disclosures');
+ok(home.includes('{campaign.claimed<campaign.total||completed>0?<View style={s.campaignStrip}>'),'Home campaign strip must be a top-level row shown only while the campaign is unfinished or story rewards are ready');
 ok(sessionOverview.includes('SESSION OVERVIEW')&&sessionOverview.includes('label={a("READY")}')&&sessionOverview.includes("label={a('WEEKLY')}")&&sessionOverview.includes("label={a('NEW')}"),"Home session overview must preserve compact ready, weekly and new action categories");
 ok(sessionOverview.includes("earlyFeatureUnlocked(state,'contracts')")&&sessionOverview.includes('a("LOCKED")')&&sessionOverview.includes('onPress={weeklyUnlocked?onWeekly:undefined}'),"Locked Home WEEKLY cells must remain visible but non-actionable until their staged account unlock");
 ok(sessionOverview.includes("cell:{position:'relative',flex:1,minWidth:0,minHeight:48"),'Home session cells must stay compact while retaining accessible touch height');
@@ -32,9 +32,8 @@ const dashboardCore=read('src/core/dashboard.ts');
 ok(dashboardCore.includes('homeSessionSummary')&&dashboardCore.includes("kind:'quests'")&&dashboardCore.includes("kind:'daily'")&&dashboardCore.includes("kind:'events'")&&dashboardCore.includes("kind:'forge'")&&!dashboardCore.includes("kind:'weekly',title:")&&dashboardCore.includes("kind:'companions'"),'Home ready-now priority must include claimable systems without treating auto-settled Contract receipts as actions');
 ok(dashboardCore.includes('equipmentCraftQueueModel')&&dashboardCore.includes('companionAttentionSummary')&&dashboardCore.includes('weeklyRewards=0'),'Home ready-now counts must derive from authoritative systems and keep auto-settled Contract receipts out of the ready total');
 
-ok(home.includes('identityCopy:{flex:1,minWidth:0,gap:5}')&&home.includes('levelBadge:'),'Home identity must combine character XP and level into one compact modern header');
+ok(!home.includes('<CharacterPortrait')&&!home.includes('<StatBar'),'Home must not repeat the character identity and XP already shown in the adventure header');
 ok(home.includes('guideTop:')&&home.includes('RECOMMENDED')&&home.includes("borderLeftColor:C.info"),'Home Next Step must retain a clear modern recommendation treatment');
-ok(home.includes('utilityDisclosure:{minHeight:54')&&home.includes('utilityDisclosureOpen:{borderColor:C.info'),'Home secondary sections must use compact card-like disclosures with a clear open state');
 
 const account=read('src/screens/MoreScreen.tsx');
 ok(account.includes('moduleRow:{minHeight:48')&&account.includes('moduleHeader:{minHeight:62')&&!account.includes('quickAccess.map'),'Account modules use compact single-column rows without duplicate shortcuts');

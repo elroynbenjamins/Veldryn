@@ -12,6 +12,7 @@ import {getNextPremiumReviewDecoration} from '../../theme/next-premium-decoratio
 import {nextPremiumSignatureTracks} from '../../core/next-premium-signature-review';
 import {NextPremiumPetReviewSprite} from './NextPremiumPetReviewSprite';
 
+const PREMIUM_HALO=require('../../../assets/ascendant/shared/soft_glow.webp') as ImageSourcePropType;
 type Sample={x:number;y:number;opacity:number;scale:number;rotate?:number};
 type Track={kind:string;radius:number;frames:Sample[]};
 type Art=NonNullable<ReturnType<typeof getNextPremiumReviewDecoration>>;
@@ -21,10 +22,10 @@ type Props={
  petId?:string;alternatePetArt?:ImageSourcePropType;badgeId?:string;fullSet:boolean;
  identity:ReactNode;portrait?:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;
 };
-type LayerProps={clock:Animated.Value;track:Track;phase:number[];source:ImageSourcePropType;ratio:number};
-const FxNode=memo(function FxNode({clock,track,phase,source,ratio}:LayerProps){
+type LayerProps={clock:Animated.Value;track:Track;phase:number[];source:ImageSourcePropType;ratio:number;spread?:number;tint?:string};
+const FxNode=memo(function FxNode({clock,track,phase,source,ratio,spread=1,tint}:LayerProps){
  // Inscribed square: rotating its corners cannot exceed the tested radial bound.
- const size=track.radius*Math.SQRT2*ratio;
+ const size=track.radius*Math.SQRT2*ratio*spread;
  const style=useMemo(()=>{
   const values=track.frames;
   return {opacity:clock.interpolate({inputRange:phase,outputRange:values.map(f=>f.opacity),extrapolate:'clamp'}),
@@ -35,7 +36,7 @@ const FxNode=memo(function FxNode({clock,track,phase,source,ratio}:LayerProps){
     {rotate:clock.interpolate({inputRange:phase,outputRange:values.map(f=>(f.rotate??0)+'deg'),extrapolate:'clamp'})},
    ]};
  },[clock,track,phase,ratio,size]);
- return <Animated.Image accessible={false} source={source} resizeMode="contain" fadeDuration={0} style={[s.fx,{width:size,height:size},style]}/>;
+ return <Animated.Image accessible={false} source={source} resizeMode="contain" fadeDuration={0} style={[s.fx,{width:size,height:size},tint?{tintColor:tint}:null,style]}/>;
 });
 const FxLayer=memo(function FxLayer({set,art,clock,ratio,fullSet,environment}:{set:NextPremiumSet;art:Art;clock:Animated.Value;ratio:number;fullSet:boolean;environment:boolean}){
  const tracks=useMemo(()=>nextPremiumSignatureTracks<Track>(set.motion,environment?nextPremiumEnvironmentTracks(set.motion,fullSet):
@@ -95,7 +96,11 @@ export function NextPremiumStandardBorderEffects({set,active,reduceMotion=false}
  const clock=useLoopProgress(NEXT_PREMIUM_STAGE.loopMs,running);
  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill,{zIndex:11}]}
   onLayout={e=>{const {width,height}=e.nativeEvent.layout;setSize(old=>Math.abs(old.width-width)<.5&&Math.abs(old.height-height)<.5?old:{width,height});}}>
-  {running&&art?tracks.map(track=><FxNode key={track.kind+':'+track.frames[0].x+':'+track.frames[0].y} clock={clock} track={track} phase={ORNAMENT_PHASE} ratio={1} source={track.kind==='rail'?art.particle:art.glow}/>):null}
+  {/* Premium parity: one soft halo under each of the six glints, as on the other premium frames. */}
+  {running&&art?tracks.flatMap(track=>{const key=track.kind+':'+track.frames[0].x+':'+track.frames[0].y;return [
+   <FxNode key={key+':halo'} clock={clock} track={track} phase={ORNAMENT_PHASE} ratio={1} source={PREMIUM_HALO} spread={1.3} tint={set.motion==='petal-waltz'?'#ffb7d5':'#9fd4ff'}/>,
+   <FxNode key={key} clock={clock} track={track} phase={ORNAMENT_PHASE} ratio={1} source={track.kind==='rail'?art.particle:art.glow}/>,
+  ];}):null}
  </View>;
 }
 const s=StyleSheet.create({

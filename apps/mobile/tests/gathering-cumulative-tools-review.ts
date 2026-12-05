@@ -31,6 +31,7 @@ for(const skill of skills){
  close(reviewCumulativeTools(state,skill,speed).timeMultiplier,.4*.92**4);
  close(reviewCumulativeTools(state,skill,xp).skillXpMultiplier,1.23);
  close(reviewCumulativeTools(state,skill,rarity).rarityChanceMultiplier,1.2);
+ const legacyStarted=startGathering({...state,character:{...state.character!,equippedToolIds:{[skill]:catalogue[3].itemId}}},targets[skill],time);
  const started=startGathering({...state,character:{...state.character!,equippedToolIds:{[skill]:catalogue[3].itemId},equippedToolIdsByTier:{[skill]:Object.fromEntries(catalogue.map(row=>[row.tier,row.itemId]))}}},targets[skill],time);
  const digest=activityLoadoutSnapshotDigest(started);
  const run=(tools:FrozenCumulativeToolsReview,gear=false)=>{
@@ -44,8 +45,11 @@ for(const skill of skills){
  };
  const noTools=run(frozen([])),base=run(plain),speedRun=run(speed),xpRun=run(xp),rareRun=run(rarity),gearRun=run(xp,true);
  assert.ok(base.candidateReward.kills>noTools.candidateReward.kills);
- // Current four-tier tool slots already produce .4 timing; the frozen review
- // replaces that tool projection rather than stacking a second tool layer.
+ // Compare the same four equipped tiers in both engines, including the legacy
+ // highest-tool pointer. It must not be counted again. A legacy-only save has
+ // one active tool, not four; verify that its pacing remains lower.
+ const legacyReward=claimActivity(legacyStarted,time+3600000).reward;
+ assert.ok(legacyReward.kills<base.candidateReward.kills);
  assert.deepEqual(base.candidateReward,claimActivity(started,time+3600000).reward);
  assert.ok(speedRun.candidateReward.kills>base.candidateReward.kills);
  assert.equal(xpRun.candidateReward.kills,base.candidateReward.kills);assert.ok(xpRun.candidateReward.xp>base.candidateReward.xp);

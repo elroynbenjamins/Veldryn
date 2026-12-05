@@ -1,6 +1,6 @@
 // Review-only server module; not mounted or deployed.
+const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x);
 function validLease(l, reconcile=false) {
- const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x);
  return uuid(l?.accountId)&&uuid(l?.requestId)&&Number.isSafeInteger(l.revision)&&l.revision>=0&&l.step==='delete_auth'&&l.operationKey===`${l.accountId}:${l.requestId}:delete_auth`&&(reconcile?l.token===null:uuid(l.token));
 }
 
@@ -9,7 +9,7 @@ export async function runAuthErasureStage({lease,store,admin,reconcile=false}) {
  const review=()=>({status:'review_required'});
  if(!validLease(lease,reconcile))return review();
  const l=Object.freeze({...lease});
- const validReservation=x=>x?.accountId===l.accountId&&x.requestId===l.requestId&&typeof x.handoffId==='string'&&/^[0-9a-f-]{36}$/.test(x.handoffId)&&typeof x.reserved==='boolean';
+ const validReservation=x=>x?.accountId===l.accountId&&x.requestId===l.requestId&&uuid(x.handoffId)&&typeof x.reserved==='boolean';
  let reservation;
  try {
   // reserveCommitted MUST be an autocommitted DB transaction. It must not
@@ -59,7 +59,11 @@ export function createAuthErasurePostgresStore({autocommitPool,newEvidenceId}) {
   async reserveCommitted(l){
    guard(l);
    const row=await read('select private.erasure_reserve_auth_handoff_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid) as reservation',[...ids(l),l.revision,l.token]);
-   return row?.reservation?{...row.reservation,accountId:l.accountId,requestId:l.requestId}:null;
+   const v=row?.reservation;
+   // The SQL function returns exactly reserved and handoffId. Reject malformed
+   // or unexpected identity-bearing envelopes instead of overwriting them.
+   if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).sort().join(',')!=='handoffId,reserved'||!uuid(v.handoffId)||typeof v.reserved!=='boolean')return null;
+   return {handoffId:v.handoffId,reserved:v.reserved,accountId:l.accountId,requestId:l.requestId};
   },
   async readCommittedHandoff(l){
    guard(l,true);
@@ -94,11 +98,14 @@ export function createAuthErasurePostgresStore({autocommitPool,newEvidenceId}) {
    guard(l,l.token===null);
    if(decision!==(l.token===null?'verified_effect':'verified'))throw Error('AUTH_ERASURE_DECISION_INVALID');
    const eid=newEvidenceId();
+   if(!uuid(eid))throw Error('AUTH_ERASURE_EVIDENCE_INVALID');
    // Worker independently checks Auth/session absence, the bound attempt
    // and marker. The WHERE predicate binds the observed marker identifier.
    const row=await read(`select private.erasure_record_candidate($1::uuid,$2::uuid,$3::bigint,$4::uuid,$5::text,$6::uuid,$7::jsonb) as recorded
     where exists(select 1 from private.account_erasure_handoff_candidate h where h.account_id=$1::uuid and h.request_id=$2::uuid and h.handoff_id=$8::uuid)`,[...ids(l),l.revision,l.token,decision,eid,JSON.stringify({serverVerified:true,authAccountAbsent:true,operationKey:l.operationKey,revision:l.revision}),h]);
-   return row!==null;
+   // PostgreSQL returns a void field, not a boolean success value. The
+   // exact SELECT alias must be present in a single committed result row.
+   return row!==null&&Object.hasOwn(row,'recorded')&&(row.recorded===null||row.recorded==='');
   }
  });
 }

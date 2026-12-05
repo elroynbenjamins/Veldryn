@@ -4,10 +4,27 @@ import type {ImageSourcePropType} from 'react-native';
 /** Painted art, keyed by 2.0 skill or capstone name. Partial by design: a name
  * absent here is drawn procedurally instead. */
 export const skillIconArt:Readonly<Record<string,ImageSourcePropType>>={
-  // No painted skill art installed yet; every mark falls back to SkillIconV2.
+  "Bastion Challenge": require('../../assets/class-skill-icons-v3/bastion_challenge.webp'),
+  "Binding Chain": require('../../assets/class-skill-icons-v3/binding_chain.webp'),
+  "Bulwark Pulse": require('../../assets/class-skill-icons-v3/bulwark_pulse.webp'),
+  "Citadel Slam": require('../../assets/class-skill-icons-v3/citadel_slam.webp'),
+  "Dark Mantle": require('../../assets/class-skill-icons-v3/dark_mantle.webp'),
+  "Dread Challenge": require('../../assets/class-skill-icons-v3/dread_challenge.webp'),
+  "Fortress Rebuff": require('../../assets/class-skill-icons-v3/fortress_rebuff.webp'),
+  "Grim Resolve": require('../../assets/class-skill-icons-v3/grim_resolve.webp'),
+  "Harbinger Strike": require('../../assets/class-skill-icons-v3/harbinger_strike.webp'),
+  "Iron Riposte": require('../../assets/class-skill-icons-v3/iron_riposte.webp'),
+  "Layered Fortress": require('../../assets/class-skill-icons-v3/layered_fortress.webp'),
+  "Oathwall": require('../../assets/class-skill-icons-v3/oathwall.webp'),
+  "Rune Bash": require('../../assets/class-skill-icons-v3/rune_bash.webp'),
+  "Rune Challenge": require('../../assets/class-skill-icons-v3/rune_challenge.webp'),
+  "Runic Judgment": require('../../assets/class-skill-icons-v3/runic_judgment.webp'),
+  "Shieldline": require('../../assets/class-skill-icons-v3/shieldline.webp'),
+  "Soul Rend": require('../../assets/class-skill-icons-v3/soul_rend.webp'),
+  "Stone Brace": require('../../assets/class-skill-icons-v3/stone_brace.webp'),
 };
 export function skillIconArtSource(name:string):ImageSourcePropType|undefined{
  return Object.prototype.hasOwnProperty.call(skillIconArt,name)?skillIconArt[name]:undefined;
 }
-export const SKILL_ICON_ART_COUNT=0;
+export const SKILL_ICON_ART_COUNT=18;
 export const SKILL_ICON_ART_TOTAL=72;

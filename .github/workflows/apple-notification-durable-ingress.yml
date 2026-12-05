@@ -26,6 +26,10 @@ on:
       - 'backend/apple-signed-data/notification-receipt-recovery.test.mjs'
       - 'docs/operations/apple-notification-receipt-recovery-candidate.sql'
       - 'backend/tests/fixtures/apple-notification-receipt-recovery.test.sql'
+      - 'backend/tests/fixtures/apple-notification-concurrency-setup.sql'
+      - 'backend/tests/apple-notification-concurrency.sh'
+      - 'docs/operations/apple-notification-observer-role-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-observer-role.test.sql'
       - 'docs/operations/apple-notification-supporter-atomic-candidate.sql'
       - 'backend/tests/fixtures/apple-notification-supporter-atomic.test.sql'
       - 'backend/tests/fixtures/apple-supporter-badge-functions-only.sql'
@@ -90,3 +94,9 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-supporter-atomic.test.sql
       - name: Validate committed-only notification receipt recovery without replay
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-receipt-recovery.test.sql
+      - name: Test real concurrent claims, recovery and account-erasure fencing
+        env:
+          PGOPTIONS: "-c statement_timeout=15000 -c lock_timeout=10000"
+        run: bash backend/tests/apple-notification-concurrency.sh
+      - name: Verify private NOLOGIN notification observer and RLS limitations
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-observer-role.test.sql

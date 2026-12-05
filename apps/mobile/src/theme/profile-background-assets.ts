@@ -4,6 +4,7 @@ import {DRACONIC_IDS,DRACONIC_COLLECTION} from '../core/draconic-showcase-layout
 import {getDraconicAssets} from './draconic-integration-assets';
 const draconic=getDraconicAssets();
 import {ImageSourcePropType} from 'react-native';
+import {STANDARD_SCENE_ART} from './profile-standard-scene-assets';
 import {CELESTIAL_IDS,getEnabledCelestialAssets} from './celestial-integration-assets';
 const celestial=getEnabledCelestialAssets();
 
@@ -32,6 +33,8 @@ export const PROFILE_BACKGROUND_PREVIEWS:readonly ProfileBackgroundPreview[]=[
   ...(draconic?[{id:'premium:draconic-dominion:dominion-of-ash',name:'Dominion of Ash',source:draconic.scene.background,status:'export_prepared' as const,unlockBinding:null}]:[]),
   {id:'premium:abyssal-majesty:forgotten-abyss',name:'The Forgotten Abyss',source:getAbyssalReviewAssets().scene.background,status:'export_prepared',unlockBinding:null},
   {id:'premium:paradox-eternal:beyond-the-veil',name:'Beyond the Veil',source:getParadoxReviewAssets().scene.background,status:'export_prepared',unlockBinding:null},
+  // Standard set scenes appear only once their art is registered.
+  ...STANDARD_SCENE_ART.map(row=>({id:row.id,name:row.name,source:row.thumb,status:'export_prepared' as const,unlockBinding:null})),
 ] as const;
 
 export const profileBackgroundPreviewById=new Map(PROFILE_BACKGROUND_PREVIEWS.map(background=>[background.id,background]));

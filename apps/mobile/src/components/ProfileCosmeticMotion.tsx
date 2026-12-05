@@ -190,7 +190,8 @@ const ParticleShape=memo(function ParticleShape({kind,accent,soft,size,detail=fa
 });
 const PremiumGlowCore=memo(function PremiumGlowCore({runtime,size}:{runtime:ProfileCosmeticRuntime;size:number}){
  if(!isPremiumCosmeticMotion(runtime.motionProfile))return null;
- return <><Image source={PREMIUM_HALO} fadeDuration={0} resizeMode="stretch" style={{position:'absolute',width:size,height:size,tintColor:runtime.softAccent}}/><Image source={PREMIUM_HALO} fadeDuration={0} resizeMode="stretch" style={{position:'absolute',width:size*.62,height:size*.62,tintColor:runtime.accent}}/><Image source={PREMIUM_PARTICLES[runtime.motionProfile]} fadeDuration={0} resizeMode="contain" style={{width:size*.78,height:size*.78}}/></>;
+ // One tinted halo plus the sprite: two native images per glint keeps 12 premium lights at 24 images.
+ return <><Image source={PREMIUM_HALO} fadeDuration={0} resizeMode="stretch" style={{position:'absolute',width:size*.9,height:size*.9,tintColor:runtime.accent,opacity:.85}}/><Image source={PREMIUM_PARTICLES[runtime.motionProfile]} fadeDuration={0} resizeMode="contain" style={{width:size*.78,height:size*.78}}/></>;
 });
 export const ProceduralProfileBorderGlows=memo(function ProceduralProfileBorderGlows({runtime,active,reduceMotion:requestedReduceMotion=false}:{runtime:ProfileCosmeticRuntime;active:boolean;reduceMotion?:boolean}){
  const {reduced:reduceMotion,running}=useCosmeticMotionPolicy(active,requestedReduceMotion);

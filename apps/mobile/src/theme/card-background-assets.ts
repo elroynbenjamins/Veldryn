@@ -4,6 +4,7 @@ import {DRACONIC_IDS} from '../core/draconic-showcase-layout';
 import {getDraconicAssets} from './draconic-integration-assets';
 const draconic=getDraconicAssets();
 import type {ImageSourcePropType} from 'react-native';
+import {STANDARD_SCENE_ART} from './profile-standard-scene-assets';
 import {CELESTIAL_IDS,getEnabledCelestialAssets} from './celestial-integration-assets';
 const celestial=getEnabledCelestialAssets();
 export interface CardBackgroundSources{wide:ImageSourcePropType;square:ImageSourcePropType;portrait?:ImageSourcePropType}
@@ -16,6 +17,7 @@ const winterAurora=require('../../assets/events/frostfall/winter-hearth/backgrou
 guildBackgroundSources.set('background_frostfall_winter_aurora_2026',{wide:winterAurora,square:winterAurora,portrait:winterAurora});
 // Art reuse does not change personal cosmetic ownership or unlock rules.
 export const personalBackgroundVariants=new Map<string,CardBackgroundSources>([
+ ...STANDARD_SCENE_ART.map(row=>[row.id,{wide:row.wide,square:row.square}] as [string,CardBackgroundSources]),
  ['premium:abyssal-majesty:forgotten-abyss',{wide:getAbyssalReviewAssets().scene.background,square:getAbyssalReviewAssets().backgroundSquare}],
  ['premium:paradox-eternal:beyond-the-veil',{wide:getParadoxReviewAssets().scene.background,square:getParadoxReviewAssets().backgroundSquare}],
  ...(draconic?[[DRACONIC_IDS.background,{wide:draconic.scene.background,square:draconic.backgroundSquare}] as [string,CardBackgroundSources]]:[]),

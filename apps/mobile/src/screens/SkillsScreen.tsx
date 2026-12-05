@@ -42,6 +42,7 @@ import type {ForgeCraftResult} from '../core/game-commands';
 import {progressWithinLevel,classCombatSkillProgressWithinLevel} from '../core/progression';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {ExplorationPanel} from '../components/ExplorationPanel';
+import {ExplorationScreen} from './ExplorationScreen';
 import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 import {SCOUTING_2_UI_CUTOVER_RELEASED} from '../core/exploration-scouting-cutover-ui-review';
 import {GatheringActivityList} from '../components/GatheringActivityList';
@@ -130,7 +131,7 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
   </ScrollView>;
   if(!initialSkill||initialSkill==='companion-mastery')return <SkillHub state={state} now={now} onSelect={onSelectSkill??(()=>{})} onCombat={onOpenCombat} onCommand={onCommand} initialMasteryInfoOpen={initialSkill==='companion-mastery'} onMasteryClosed={onBackToHub}/>;
   if(initialSkill==='exploration'&&SCOUTING_2_UI_CUTOVER_RELEASED)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={s.sub}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text><GameButton title={scoutingReviewText(language,'Open Exploration')} disabled={!onOpenScouting} onPress={()=>{onOpenScouting?.();}}/></ScrollView>;
-  if(initialSkill==='exploration')return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><SkillHero state={state} skillId="exploration" kind={gt("Discovery skill")}/><ExplorationPanel state={state} onCommand={onCommand}/></ScrollView>;
+  if(initialSkill==='exploration')return <ExplorationScreen state={state} now={now} onCommand={onCommand} onBack={onBackToHub}/>;
   const detailKind=initialSkill==='faith'?gt("Devotion skill"):(["mining","woodcutting","fishing","herbalism"] as string[]).includes(initialSkill)?gt("Gathering skill"):gt("Crafting skill");
   return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
 
@@ -143,6 +144,7 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
     {(mode==='faith'||initialSkill==='faith')&&<FaithPanel state={state} onCommand={onCommand}/>}
     {mode==='novice'&&<NoviceWorkshop state={state} onCraft={onCraftWithFeedback} craftFeedback={craftFeedback} onCharacter={onCharacter}/>}
     {mode==='crafting'&&<>{initialSkill==='enchanting'?<><GameButton title={gt('Open Forge')} tone="secondary" onPress={()=>onSelectSkill?.('forge')}/><Text style={s.sub}>{gt("Forge work reserves materials and Gold when it starts. Equipment, gem refinement and gem combining share the same crafting slots; repeatable processing uses the Active Activity timer.")}</Text></>:<Text style={s.sub}>{gt("Materials are taken from Inventory first, then Bank.")}</Text>}</>}
+    {mode==='crafting'&&initialSkill==='enchanting'?<ActiveWorkshopScene state={state} nowMs={now} skillId="enchanting"/>:null}
     {mode==='crafting'&&initialSkill==='enchanting'?<EnchantingRefineryPanel state={state} onCommand={onCommand}/>:null}
     {mode!=='novice'&&mode!=='faith'&&initialSkill!=='faith'&&state.skills.filter(sk=>(!initialSkill||sk.skillId===initialSkill)&&(mode==='gathering'?gatheringDefs.some(g=>g.skillId===sk.skillId):RECIPES.some(r=>r.skillId===sk.skillId&&!r.noviceSetId))).map(sk=>{
       const gatheringSkill=sk.skillId as GatheringSkillId;

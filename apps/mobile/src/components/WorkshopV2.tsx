@@ -145,15 +145,15 @@ function SetRow({set,player,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlaye
  const owned=set.pieces.filter(p=>player.owns(p.id)).length,prof=set.profession==='smithing'?player.smithing:player.tailoring;
  const badge=set.rareBlueprint?{label:'BLUEPRINT',fg:C.special,bg:C.specialSurface}:prof<set.professionLevel?{label:'🔒 LV '+set.professionLevel,fg:C.muted,bg:C.panel2}:owned?{label:owned+'/'+set.pieces.length+' OWNED',fg:C.good,bg:C.goodSurface}:null;
  const thumbs=[...new Map(set.pieces.map(p=>[p.slot,p])).values()].slice(0,3);
- const stats=setBonusStats(set),role=setRole(set,stats);
- return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+ROLE_META[role].label+' set, '+set.pieces.length+' pieces'+(stats.length?', '+stats.map(st=>STAT_PHRASE[st]).join(', '):'')} onPress={onPress} style={({pressed})=>[s.card,s.row,s.setCard,pressed&&s.pressed]}>
+ const stats=setBonusStats(set),role=setRole(set,stats),summary=setSummary(stats);
+ return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+ROLE_META[role].label+' set, '+set.pieces.length+' pieces'+(summary.length?', '+summary.map(([,label])=>label.toLowerCase()).join(' and '):'')} onPress={onPress} style={({pressed})=>[s.card,s.row,s.setCard,pressed&&s.pressed]}>
   <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={[s.thumb,i>0&&s.thumbFan,{zIndex:3-i}]}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
   <View style={s.flex}>
    <View style={s.rowTight}>
     <Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{set.shortName}</Text>
     <Text numberOfLines={1} style={[typography.caption,{color:C.muted}]}><RoleLabel role={role} C={C}/> · {set.pieces.length} pc</Text>
    </View>
-   {stats.length?<Text style={[typography.caption,s.statLine]}>{stats.map((st,i)=><Text key={st}>{i?<Text style={{color:C.disabled}}>  ·  </Text>:null}<Text style={{color:statTone(st,C)}}>{STAT_PHRASE[st].replace(/ /g,' ')}</Text></Text>)}</Text>:null}
+   {summary.length?<Text numberOfLines={1} style={[typography.caption,s.statLine]}>{summary.map(([g,label,tone],i)=><Text key={g}>{i?<Text style={{color:C.muted}}> and </Text>:null}<Text style={{color:C[tone] as string}}>{i?label.toLowerCase():label}</Text></Text>)}</Text>:null}
   </View>
   {badge?<Text style={[s.badge,{color:badge.fg,backgroundColor:badge.bg}]}>{badge.label}</Text>:null}
  </Pressable>;
@@ -360,18 +360,28 @@ function RoleLabel({role,C}:{role:string;C:ThemeColors}){
 /** Set bonus stats in the order they unlock, each named once. */
 type SetStat='Max HP'|'Armor'|'Ward'|'Tenacity'|'Evasion'|'Haste'|'Potency'|'Ability Power'|'Accuracy'|'Penetration'|'Crit Rate'|'Crit Damage';
 const SET_STAT_RE=/Max HP|Armor|Ward|Tenacity|Evasion|Haste|Potency|Ability Power|Accuracy|Penetration|Crit Rate|Crit Damage/gi;
-/** Plain words for what each set stat does. */
-const STAT_PHRASE:Record<SetStat,string>={
- 'Max HP':'More health',Armor:'Less damage taken',Ward:'Less elemental damage',Tenacity:'Tenacity',Evasion:'Evasion',
- Haste:'Faster actions',Potency:'Stronger healing','Ability Power':'Ability power',Accuracy:'Accuracy',
- Penetration:'Armor penetration','Crit Rate':'Critical chance','Crit Damage':'Critical damage',
+/** Set rows summarise bonuses in at most two plain groups ("Health and reduced damage"); exact stats live on the set page. */
+type SetGroup='health'|'reduced'|'attack'|'crit'|'healing'|'haste';
+const STAT_GROUP:Record<SetStat,SetGroup>={
+ 'Max HP':'health',Armor:'reduced',Ward:'reduced',Tenacity:'reduced',Evasion:'reduced',
+ Accuracy:'attack',Penetration:'attack','Ability Power':'attack','Crit Rate':'crit','Crit Damage':'crit',
+ Potency:'healing',Haste:'haste',
 };
+/** Listed in this order, so the role-defining group leads: tank → health + reduced damage, damage → attack + critical damage. */
+const GROUP_META:readonly [SetGroup,string,keyof ThemeColors][]=[
+ ['health','Health','good'],['reduced','Reduced damage','info'],['attack','Attack','warning'],['crit','Critical damage','warning'],
+ ['healing','Healing','good'],['haste','Haste','good'],
+];
+function setSummary(stats:readonly SetStat[]){
+ const groups=new Set(stats.map(st=>STAT_GROUP[st]));
+ return GROUP_META.filter(([g])=>groups.has(g)).slice(0,2);
+}
 const OFFENCE=new Set<SetStat>(['Ability Power','Accuracy','Penetration','Crit Rate','Crit Damage']);
 const GUARD=new Set<SetStat>(['Max HP','Armor','Ward','Tenacity','Evasion','Potency']);
 function setBonusStats(set:WorkshopSetV2):SetStat[]{
  const out:SetStat[]=[];
  for(const b of set.bonuses??[])for(const m of b.label.matchAll(SET_STAT_RE)){
-  const st=(Object.keys(STAT_PHRASE) as SetStat[]).find(k=>k.toLowerCase()===m[0].toLowerCase());
+  const st=(Object.keys(STAT_GROUP) as SetStat[]).find(k=>k.toLowerCase()===m[0].toLowerCase());
   if(st&&!out.includes(st))out.push(st);
  }
  return out;

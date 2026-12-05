@@ -42,7 +42,10 @@ for(const [needle,label] of [
  // on resume. Channel changes reuse the same account-scoped polling lifecycle.
  ["if(stopped||!accountId||!active())return;",'foreground-only social attention polling'],
  ["await refresh(force);",'await previous attention refresh'],
- ["if(!stopped&&current===generation&&active())timer=setTimeout(()=>void poll(),30000);",'completion-driven 30-second attention polling'],
+ ["if(!stopped&&current===generation&&active())timer=setTimeout(()=>void poll(),socialNotificationPollDelay(pollHealth.current.solo,pollHealth.current.failures));",'completion-driven adaptive attention polling'],
+ ["const base=solo?60_000:30_000;",'30s social and 60s idle-solo cadence'],
+ ["Math.min(120_000,delay+Math.floor(Math.max(0,Math.min(1,random))*5_000))",'bounded jitter and backoff'],
+ ["socialNotificationSnapshot(()=>inFlight.current===request&&activeAccount.current===accountId)",'coalesced authoritative social snapshot with owner fence'],
  ["if(status!=='active'){generation++;clearTimer();}",'background cancellation'],
  ["if(!pollEnabled||!accountId)return;",'startup readiness gates automatic polling'],
  ["stopped=true;generation++;clearTimer();sub.remove();",'poll cleanup stops stale timers and listeners'],

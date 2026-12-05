@@ -122,6 +122,8 @@ echo "Account erasure fencing must win over a pending recovery"
 (
  psql_ci <<'SQL' >"$tmp/erasure-fence.log" 2>&1
 begin;
+select private.account_erasure_serial_gate_begin_candidate(
+ '22222222-2222-4222-8222-222222222222');
 update private.account_erasure_write_fence_candidate
  set fenced=true where account_id='22222222-2222-4222-8222-222222222222';
 select pg_advisory_lock(981152::bigint);
@@ -152,7 +154,10 @@ if PGOPTIONS='-c lock_timeout=8000ms -c statement_timeout=12000ms' psql_ci \
  exit 1
 fi
 wait "$fence_pid"
-if ! grep -q 'RECOVERY_ACCOUNT_FENCED' "$tmp/blocked-by-erasure.log"; then
+# The shared serial gate now fails first with APPLE_ACCOUNT_FENCED; the
+# older receipt-specific guard may raise RECOVERY_ACCOUNT_FENCED. Both mean
+# deletion won the gate and recovery MUST NOT update its task or ledger.
+if ! grep -Eq '(^|[^A-Z_])(APPLE_ACCOUNT_FENCED|RECOVERY_ACCOUNT_FENCED)([^A-Z_]|$)' "$tmp/blocked-by-erasure.log"; then
  echo "Recovery was denied for the wrong reason" >&2
  cat "$tmp/blocked-by-erasure.log" >&2
  exit 1

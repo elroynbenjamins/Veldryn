@@ -27,6 +27,12 @@ on:
       - 'docs/operations/apple-notification-receipt-recovery-candidate.sql'
       - 'backend/tests/fixtures/apple-notification-receipt-recovery.test.sql'
       - 'backend/tests/fixtures/apple-notification-concurrency-setup.sql'
+      - 'docs/operations/apple-notification-executor-preflight-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-executor-preflight.test.sql'
+      - 'backend/apple-signed-data/notification-executor-preflight.mjs'
+      - 'backend/apple-signed-data/notification-executor-preflight.test.mjs'
+      - 'backend/apple-signed-data/notification-preflight-tasks.mjs'
+      - 'docs/operations/apple-notification-executor-preflight-integration.md'
       - 'backend/tests/apple-notification-concurrency.sh'
       - 'docs/operations/apple-notification-observer-role-candidate.sql'
       - 'backend/tests/fixtures/apple-notification-observer-role.test.sql'
@@ -63,7 +69,7 @@ jobs:
       - name: Install pinned Apple Server API verifier library
         run: npm ci --prefix backend/apple-signed-data --ignore-scripts
       - name: Validate Apple signed notification, bounded HTTP and transaction ack contracts
-        run: node --test backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-owner-lookup.test.mjs backend/apple-signed-data/notification-runtime.test.mjs backend/apple-signed-data/notification-task-db.test.mjs backend/apple-signed-data/notification-reconcile-worker.test.mjs backend/apple-signed-data/notification-current-state.test.mjs backend/apple-signed-data/notification-permanent-settlement.test.mjs backend/apple-signed-data/notification-permanent-runtime.test.mjs backend/apple-signed-data/notification-supporter-settlement.test.mjs backend/apple-signed-data/notification-supporter-runtime.test.mjs backend/apple-signed-data/notification-receipt-recovery.test.mjs backend/apple-signed-data/provider-api.test.mjs backend/apple-signed-data/notification-worker.test.mjs
+        run: node --test backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-owner-lookup.test.mjs backend/apple-signed-data/notification-runtime.test.mjs backend/apple-signed-data/notification-task-db.test.mjs backend/apple-signed-data/notification-reconcile-worker.test.mjs backend/apple-signed-data/notification-current-state.test.mjs backend/apple-signed-data/notification-permanent-settlement.test.mjs backend/apple-signed-data/notification-permanent-runtime.test.mjs backend/apple-signed-data/notification-supporter-settlement.test.mjs backend/apple-signed-data/notification-supporter-runtime.test.mjs backend/apple-signed-data/notification-receipt-recovery.test.mjs backend/apple-signed-data/notification-executor-preflight.test.mjs backend/apple-signed-data/provider-api.test.mjs backend/apple-signed-data/notification-worker.test.mjs
   postgres-inbox:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -104,6 +110,8 @@ jobs:
         run: bash backend/tests/apple-notification-concurrency.sh
       - name: Verify private NOLOGIN notification observer and RLS limitations
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-observer-role.test.sql
+      - name: Verify task-scoped restricted Apple executor preflight without ledger privileges
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-executor-preflight.test.sql
       - name: Validate isolated low-privilege Apple account serialization role and RLS
         run: |
           createdb veldryn_apple_gate_roles_ci

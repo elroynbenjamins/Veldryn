@@ -16,8 +16,24 @@ alter table private.account_erasure_serial_gate_candidate enable row level secur
 revoke all on private.account_erasure_serial_gate_candidate
  from public,anon,authenticated,service_role;
 
-create role veldryn_apple_settlement_lock_candidate
- nologin noinherit nobypassrls;
+-- PostgreSQL roles are CLUSTER-wide, unlike per-database candidate schemas.
+-- Disposable CI databases may share this reviewed role. Never accept a
+-- pre-existing role if it has login, inheritance, superuser or BypassRLS.
+-- In a real migration a role-name collision still requires manual audit.
+do $apple_lock_role$
+declare existing pg_catalog.pg_roles%rowtype;
+begin
+ select * into existing from pg_catalog.pg_roles
+  where rolname='veldryn_apple_settlement_lock_candidate';
+ if found then
+  if existing.rolcanlogin or existing.rolinherit or existing.rolbypassrls
+   or existing.rolsuper or existing.rolcreaterole or existing.rolcreatedb
+  then raise exception 'APPLE_LOCK_ROLE_UNSAFE_COLLISION';end if;
+ else
+  create role veldryn_apple_settlement_lock_candidate
+   nologin noinherit nobypassrls;
+ end if;
+end $apple_lock_role$;
 grant usage on schema private to veldryn_apple_settlement_lock_candidate;
 -- FOR UPDATE requires UPDATE privilege. Restrict it to a column whose ONLY
 -- valid value is zero; role cannot change the gate's account identifier.

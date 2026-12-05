@@ -28,4 +28,27 @@ export function SelectMark({state,size=20,color}:{state:'off'|'on'|'done';size?:
   </View>;
 }
 
-const s=StyleSheet.create({center:{alignItems:'center',justifyContent:'center'},rotated:{transform:[{rotate:'45deg'}]},check:{transform:[{rotate:'45deg'}]}});
+const s=StyleSheet.create({center:{alignItems:'center',justifyContent:'center'},rotated:{transform:[{rotate:'45deg'}]},check:{transform:[{rotate:'45deg'}]},pips:{flexDirection:'row',alignItems:'center',gap:2}});
+
+export type ProgressShape='check'|'diamond'|'core'|'outline'|'dot';
+
+/**
+ * Progress node marker. check = done, diamond = ready/earned, core = milestone
+ * (outlined diamond with a solid centre), outline = not reached, dot = locked.
+ */
+export function ProgressMark({shape,size=16,color}:{shape:ProgressShape;size?:number;color?:string}){
+  const C=useGameTheme(),tone=color??C.accent,border=Math.max(1,size*.1),side=size*.66;
+  return <View accessible={false} style={[s.center,{width:size,height:size}]}>
+    {shape==='check'?<View style={[s.check,{width:size*.36,height:size*.64,borderRightWidth:Math.max(1.5,size*.14),borderBottomWidth:Math.max(1.5,size*.14),borderColor:tone,marginTop:-size*.14}]}/>
+    :shape==='dot'?<View style={{width:size*.26,height:size*.26,borderRadius:size,backgroundColor:tone}}/>
+    :<View style={[s.center,s.rotated,{width:side,height:side,borderRadius:Math.max(1,size*.08),borderWidth:border,borderColor:tone},shape==='diamond'&&{backgroundColor:tone}]}>
+      {shape==='core'?<View style={{width:side*.4,height:side*.4,backgroundColor:tone}}/>:null}
+    </View>}
+  </View>;
+}
+
+/** A rating out of `total`, drawn as filled and outlined diamonds. */
+export function PipRow({value,total,size=12,color,emptyColor}:{value:number;total:number;size?:number;color?:string;emptyColor?:string}){
+  const C=useGameTheme();
+  return <View accessible={false} style={s.pips}>{Array.from({length:total},(_,i)=><ProgressMark key={i} shape={i<value?'diamond':'outline'} size={size} color={i<value?color:emptyColor??C.muted}/>)}</View>;
+}

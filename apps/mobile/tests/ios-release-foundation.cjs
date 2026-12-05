@@ -32,9 +32,9 @@ assert.ok(billing.indexOf("if(Platform.OS==='ios')return <AppleCommercePanel") <
   billing.indexOf("if(Platform.OS!=='android')return <NonAndroidCommercePanel"));
 const appleBilling = read('src/components/AppleCommercePanel.tsx');
 const appleNative = read('src/online/apple-native-purchase.ts');
-assert.match(appleBilling, /const port=APPLE_NATIVE_PURCHASES_RELEASED&&supabasePublicEndpoint===STAGING&&runtime\?\.accountId===accountId\?runtime:undefined/);
-assert.match(appleNative, /export const APPLE_NATIVE_PURCHASES_RELEASED=false;/);
-assert.match(appleNative, /APPLE_NATIVE_PURCHASES_RELEASED&&Platform\.OS==='ios'&&supabasePublicEndpoint===STAGING/);
+assert.match(appleBilling, /const port=APPLE_NATIVE_PURCHASES_RELEASED&&runtime\?\.accountId===accountId\?runtime:undefined/);
+assert.match(appleNative, /export const APPLE_NATIVE_PURCHASES_RELEASED=true;/);
+assert.match(appleNative, /appleNativeRuntimeEnabled=\(\)=>APPLE_NATIVE_PURCHASES_RELEASED&&Platform\.OS==='ios';/);
 assert.match(appleBilling, /disabled=\{!port\?\.restoreAvailable\|\|!accountId\|\|busy\|\|checking\}/);
 console.log('iOS foundation: identifiers, staging isolation, unsigned build profile and Android service fences passed');
 
@@ -92,7 +92,6 @@ for(const [key,value] of Object.entries({
   EXPO_PUBLIC_RELEASE_CHANNEL:'staging',
   EXPO_PUBLIC_SOCIAL_NAMES_STAGING_PREVIEW:'true',
   EXPO_PUBLIC_IOS_SMOKE_RUN_ID:marker,
-  EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:'true',
   EXPO_PUBLIC_SERVER_GAMEPLAY:undefined
 })) assert.throws(() => assertIosProductionEnvironment({...prodEnv,[key]:value}),undefined,key);
 assert.match(read('scripts/write-build-source.mjs'), /assertIosProductionEnvironment\(process\.env\)/);

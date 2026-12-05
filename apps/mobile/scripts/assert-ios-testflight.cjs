@@ -29,6 +29,5 @@ function assertIosProductionEnvironment(env) {
     assert.ok(env[key] === value, 'Invalid iOS production environment: ' + key);
   }
   assert.ok(!env.EXPO_PUBLIC_IOS_SMOKE_RUN_ID, 'CI smoke marker must not enter production');
-  assert.notEqual(env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED, 'true', 'Production Apple sign-in remains on release hold');
 }
 module.exports = {assertIosTestflightEnvironment, assertIosProductionEnvironment};

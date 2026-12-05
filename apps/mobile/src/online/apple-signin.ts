@@ -2,7 +2,7 @@ import {Platform} from 'react-native';
 import * as Crypto from 'expo-crypto';
 declare const process:{env:Record<string,string|undefined>};
 
-// Only the staging TestFlight profile explicitly enables this feature.
+// Enabled on iOS builds whose profile sets the flag (staging and production).
 export const appleAccountLinkingEnabled=Platform.OS==='ios'&&process.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED==='true';
 
 export async function requestNativeAppleIdentity(){

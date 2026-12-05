@@ -26,12 +26,12 @@ for(const mission of COMPANION_MISSIONS){
 const state=createCharacter(newGame(Date.UTC(2026,9,30)),'IRONWARDEN','Codex Tester');
 const bondstones=byId('bondstones')!;
 const bondSources=resourceCodexSources(state,bondstones);
-assert(bondSources.some(source=>source.title==='Companion Trial bosses'),'Bondstones must list trial bosses');
+assert(bondSources.some(source=>source.title==='Exploration'),'Bondstones must list Exploration');
 assert(bondSources.some(source=>source.title==='Fallen Knight weekly rematch'),'Bondstones must list weekly boss rematch');
-assert(bondSources.some(source=>source.title==='Monthly Trial completion'),'Bondstones must list monthly completion');
+assert(!bondSources.some(source=>/Trial/.test(source.title)),'Bondstones must not advertise retired Trials');
 assert(bondSources.every(source=>source.kind==='companion'),'Companion currency sources should not navigate to inventory');
 assert(resourceCodexQuantity(state,bondstones)===(state.account.bondstones??0),'Bondstones quantity should use account wallet');
-assert(resourceCodexSources(state,byId('TRIAL_SANCTUARY_MATERIAL')!).length>0,'Trial Sanctuary Material should show confirmed sources');
+assert(resourceCodexSources(state,byId('TRIAL_SANCTUARY_MATERIAL')!).some(source=>source.title==='Exploration'),'Sanctuary Material should show the replacement source');
 const dust=byId('GEM_DUST')!;
 const dustCodexSources=resourceCodexSources(state,dust);
 assert(dustCodexSources.some(source=>source.title==='Gem Pouch · Dismantle Gems'&&source.destination?.kind==='inventory'&&source.destination.section==='gem_pouch'),

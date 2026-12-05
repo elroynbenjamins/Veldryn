@@ -196,7 +196,28 @@ async function frostfallGoldExchangeAuthority(){
  console.log('PASS authoritative Frostfall gold exchange schedule, wallet CAS and receipt replay');
 }
 
+/** A host background hook lets the reply leave before best-effort telemetry settles. */
+async function telemetryDoesNotDelayResponse(){
+ let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});
+ let state:GameState|null=null,version=0,settled=0;const handed:Promise<unknown>[]=[];
+ const services:GameplayServices={authenticate:async()=>'alice',randomId:()=>'11111111-1111-4111-8111-111111111111',randomRoll:()=>.25,
+  background:work=>{handed.push(work);},
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_online_command_outcome_server_v1'){await gate;settled++;return null as T;}
+   if(name==='record_player_activity_server_v1'||name==='read_online_game_receipt_server_v1')return null as T;
+   if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:1700000000000,characterId:null,walletGold:null,guildMember:false,communityProgress:{}} as T;
+   if(name==='commit_online_game_guild_pve_v1'){const response=args.p_response as {state:GameState;version:number};state=response.state;version=response.version;return response as T;}
+   throw new Error('unexpected RPC '+name);
+  }};
+ const response=await gameplayHandler(services)(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer t'},body:JSON.stringify({command:{type:'create',args:{classId:'IRONWARDEN',name:'Alice Hero'}},requestId:'create-bg-001',expectedVersion:0})}));
+ assert.equal(response.status,200,'committed command replies while its outcome metric is still pending');
+ assert.equal(settled,0,'the reply did not wait for telemetry');
+ assert.ok(handed.length>=1,'pending telemetry was handed to the host to finish');
+ release();await Promise.all(handed);assert.equal(settled,1,'the handed telemetry still completes');
+ console.log('PASS committed reply is not delayed by best-effort telemetry when the host provides a background hook');
+}
 async function main(){
+ await telemetryDoesNotDelayResponse();
  await frostfallGoldExchangeAuthority();
  await latencyReadOverlap();
  await fullSetHttpRouting();

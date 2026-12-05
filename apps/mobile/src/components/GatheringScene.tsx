@@ -6,7 +6,7 @@ import {ballisticTracks,clipDurationMs,frameStarts,heldSteps,windowTrack,type Ba
 import {BIOME_PARTICLES,CAVE_POOL_BACKGROUND,CHUNK_SIZE,FALLBACK_FISH_CATCH,FISH_CATCHES,GATHERER_SHEETS,GATHERING_LAYOUT as L,GATHER_FX,HERB_NODES,LOG_SIZE,ORE_NODES,PIXEL_SCENE,PIXEL_UNIT,SCENE_BACKGROUNDS,SPRIG_SIZE,WATER_FX,WOOD_NODES,type PixelSpriteSheet} from '../theme/pixel-scene-assets';
 import {SpriteFrames} from './anim/SpriteFrames';
 import {playSound} from '../storage/audio';
-import {LOOP_NATIVE_DRIVER,track,useActionCompleted,useLoopProgress,useMotionEnabled,type Progress} from './anim/motion';
+import {LOOP_NATIVE_DRIVER,track,useActionCompleted,useLoopCue,useLoopProgress,useMotionEnabled,type Progress} from './anim/motion';
 
 const AMBIENT_MS=6_400;
 /** Wing beats and tail flicks: quick two-frame loops for the small creatures. */
@@ -97,13 +97,7 @@ function SwingScene({model,unit,motion,clock}:SceneProps){
   const impactAt=frameStarts(sheet.durationsMs)[sheet.impactFrame];
   const contact=kind==='mining'?L.miningContact:L.choppingContact;
   // Each swing lands with a pick or axe sound, timed to the sprite's impact frame.
-  useEffect(()=>{
-    if(!motion)return;
-    const loopMs=clipDurationMs(sheet.durationsMs),sound=kind==='mining'?'mine_hit':'chop_hit';
-    let interval:ReturnType<typeof setInterval>|undefined;
-    const first=setTimeout(()=>{playSound(sound);interval=setInterval(()=>playSound(sound),loopMs);},impactAt*loopMs);
-    return()=>{clearTimeout(first);if(interval)clearInterval(interval);};
-  },[motion,kind,impactAt,sheet.durationsMs]);
+  useLoopCue(swing,impactAt,motion,()=>playSound(kind==='mining'?'mine_hit':'chop_hit'));
   const tones=oreNode?[oreNode.fragment,oreNode.spark,oreNode.sparkLight,'#ffffff']:[woodNode!.chip,woodNode!.chipLight,woodNode!.chipLight,woodNode!.leaf];
   const accent=oreNode?oreNode.sparkLight:woodNode!.chipLight;
   const particles=useMemo(()=>SWING_PARTICLES[kind].map(particle=>({particle,tracks:ballisticTracks({...particle,at:impactAt+(particle.delay??0)},unit,8)})),[kind,impactAt,unit]);
@@ -155,6 +149,8 @@ function HarvestScene({model,unit,motion,clock}:SceneProps){
   const tones=[herb.stem,herb.leaf,herb.bloom,herb.bloomLight];
   const particles=useMemo(()=>HARVEST_PARTICLES.map(particle=>({particle,tracks:ballisticTracks({...particle,at:impactAt},unit,8)})),[impactAt,unit]);
   const rustle=useMemo(()=>heldSteps([0,impactAt,impactAt+.05,impactAt+.1,impactAt+.15,1],[0,unit,-unit,unit,0]),[impactAt,unit]);
+  // A soft cut as the sickle goes through the stems.
+  useLoopCue(swing,impactAt,motion,()=>playSound('chop_hit',.45));
   return <>
     <Layer source={model.underground?SCENE_BACKGROUNDS.cave[model.biome]:SCENE_BACKGROUNDS.meadow[model.biome]} left={0} top={0} width={PIXEL_SCENE.width} height={PIXEL_SCENE.height} unit={unit}/>
     {model.underground?<CaveAmbient biome={model.biome} ambient={ambient} unit={unit} motion={motion}/>:null}
@@ -352,7 +348,10 @@ function FishingScene({model,unit,motion,clock,startedAtMs}:SceneProps){
   },[phase,motion,progress,sheet]);
   useEffect(()=>{if(!motion)setPhase('wait');},[motion]);
   // The catch reaction is earned: it only starts when a fishing action has really completed.
-  useActionCompleted(clock,motion,()=>{playSound('fish_splash');setPhase(current=>nextFishingPhase(current,'actionCompleted'));});
+  useActionCompleted(clock,motion,()=>setPhase(current=>nextFishingPhase(current,'actionCompleted')));
+  // Both splashes are heard on the frame they are seen: the float landing, then the fish breaking the surface.
+  const splashAt=phase==='cast'?frameStarts(GATHERER_SHEETS.fishingCast.durationsMs)[GATHERER_SHEETS.fishingCast.landFrame]:frameStarts(GATHERER_SHEETS.fishingPull.durationsMs)[1];
+  useLoopCue(progress,splashAt,motion&&phase!=='wait',()=>playSound('fish_splash',phase==='cast'?.45:1));
   const splash=useMemo(()=>{
     const landsAt=frameStarts(GATHERER_SHEETS.fishingCast.durationsMs)[GATHERER_SHEETS.fishingCast.landFrame];
     // The cast splashes where the float lands; the catch splashes as the fish breaks the surface.

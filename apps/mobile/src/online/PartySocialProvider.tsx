@@ -4,9 +4,10 @@ import {partySocialProjection,type PartySocialSnapshot} from './party-social';
 import {supabase} from './supabase';
 import {useAuthSession} from './AuthSessionProvider';
 
-type SocialState=PartySocialSnapshot&{accountId:string;characterId:string|null;error:string;loading:boolean;refresh:()=>Promise<void>};
+type SocialState=PartySocialSnapshot&{accountId:string;characterId:string|null;error:string;loading:boolean;refresh:(force?:boolean)=>Promise<void>};
 const empty={party:null,contracts:[],serverTime:''};
 const PARTY_REFRESH_MS=30_000,IDLE_SOCIAL_REFRESH_MS=120_000;
+const PASSIVE_PARTY_REOPEN_MS=5_000;
 const Context=createContext<SocialState>({...empty,accountId:'',characterId:null,error:'',loading:false,refresh:async()=>{}});
 export function PartySocialProvider({children}:{children:React.ReactNode}){
  const {session}=useAuthSession(),accountId=session?.user.id??'';
@@ -14,11 +15,13 @@ export function PartySocialProvider({children}:{children:React.ReactNode}){
  const generation=useRef(0),activeAccount=useRef(accountId),inFlight=useRef<{accountId:string;promise:Promise<void>;refreshAgain:boolean}|null>(null),partyRef=useRef(state.party);
  activeAccount.current=accountId;
  partyRef.current=state.accountId===accountId?state.party:null;
- const rearmPoll=useRef<(()=>void)|null>(null);
+ const rearmPoll=useRef<(()=>void)|null>(null),lastSuccess=useRef<{accountId:string;at:number}|null>(null);
  const refresh=useCallback((force=true)=>{
-  if(activeAccount.current!==accountId)return Promise.resolve();
+  if(activeAccount.current!==accountId||(AppState.currentState!=='active'&&AppState.currentState!==null))return Promise.resolve();
   if(!supabase||!accountId){setState({...empty,accountId,characterId:null,error:!supabase?'Online services are not configured.':'',loading:false});return Promise.resolve();}
   if(inFlight.current?.accountId===accountId){if(force)inFlight.current.refreshAgain=true;return inFlight.current.promise;}
+  const stamp=lastSuccess.current,age=stamp?Date.now()-stamp.at:Infinity;
+  if(!force&&stamp?.accountId===accountId&&age>=0&&age<PASSIVE_PARTY_REOPEN_MS)return Promise.resolve();
   const current=++generation.current;
   const request={accountId,promise:Promise.resolve(),refreshAgain:false};
   inFlight.current=request;
@@ -28,19 +31,19 @@ export function PartySocialProvider({children}:{children:React.ReactNode}){
    try{
     const {identity,snapshot}=await partySocialProjection(accountId);
     if(identity.accountId!==accountId)throw new Error('Account session changed while refreshing social details.');
-    if(current===generation.current&&activeAccount.current===accountId){const changed=!!partyRef.current!==!!snapshot.party;partyRef.current=snapshot.party;if(changed)rearmPoll.current?.();setState({...snapshot,accountId,characterId:identity.characterId,error:'',loading:false});}
+    if(current===generation.current&&activeAccount.current===accountId){const changed=!!partyRef.current!==!!snapshot.party;partyRef.current=snapshot.party;lastSuccess.current={accountId,at:Date.now()};if(changed)rearmPoll.current?.();setState({...snapshot,accountId,characterId:identity.characterId,error:'',loading:false});}
    }catch(error){
     // A refresh failure or token renewal is not evidence that the player left a party.
-    if(current===generation.current&&activeAccount.current===accountId)setState(previous=>({...previous,error:error instanceof Error?error.message:'Social service unavailable.',loading:false}));
+    if(current===generation.current&&activeAccount.current===accountId){lastSuccess.current=null;setState(previous=>({...previous,error:error instanceof Error?error.message:'Social service unavailable.',loading:false}));}
    }
-   }while(request.refreshAgain&&current===generation.current&&activeAccount.current===accountId);
+   }while(request.refreshAgain&&current===generation.current&&activeAccount.current===accountId&&(AppState.currentState==='active'||AppState.currentState===null));
   })();
   request.promise=promise;
   void promise.finally(()=>{if(inFlight.current===request)inFlight.current=null;});
   return promise;
  },[accountId]);
  useEffect(()=>{
-  generation.current++;
+  generation.current++;lastSuccess.current=null;
   setState({...empty,accountId,characterId:null,error:'',loading:!!accountId});
   if(!accountId||!supabase)return;
   let previous=AppState.currentState,disposed=false,cycle=0;
@@ -61,7 +64,7 @@ export function PartySocialProvider({children}:{children:React.ReactNode}){
   void poll();
   const foreground=AppState.addEventListener('change',next=>{
    const resumed=previous!=='active'&&next==='active';previous=next;
-   if(next!=='active'){cycle++;clearTimer();}
+   if(next!=='active'){cycle++;clearTimer();lastSuccess.current=null;}
    else if(resumed)void poll(true);
   });
   return()=>{disposed=true;cycle++;rearmPoll.current=null;generation.current++;inFlight.current=null;clearTimer();foreground.remove();};

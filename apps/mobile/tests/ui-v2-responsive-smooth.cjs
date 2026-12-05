@@ -18,7 +18,7 @@ assert.match(quantity,/stackMax&&s.maxWide/);
 assert.match(quantity,/origin.localX\+event.nativeEvent.pageX-origin.pageX/);
 assert.match(modal,/useSystemReduceMotion\(visible\)/);
 assert.match(modal,/reduceMotion\|\|systemReduced\?'none':'fade'/);
-assert.match(button,/spinner:\{\.\.\.StyleSheet.absoluteFillObject/);
+assert.match(button,/spinner:\{position:'absolute',top:0,bottom:0,left:0,right:0/);
 assert.match(button,/opacity:loading\|\|pending\?0:1/);
 assert.doesNotMatch(button,/transform:\[\{translateY:1\}\]/);
 assert.equal((app.match(/backSwipe\.panHandlers/g)||[]).length,1);

@@ -17,7 +17,8 @@ assert.match(rem,/if\(!fresh&&flight.current\?\.scope===scope\)return flight.cur
 assert.match(rem,/while\(flight.current\?\.scope===scope\)/);
 assert.match(rem,/visit.current!==requestedVisit/);
 assert.match(rem,/refresh\(false\)/);
-assert.match(edge,/recordNetworkRequest\(category,Date.now\(\)-started,result.ok,origin,result.headers.get\('content-length'\)\)/);
+assert.match(edge,/beginNetworkRequestMeasurement\(category,currentNetworkMetricsRoute\(\)\)/);
+assert.match(edge,/finish\?\.\(result.ok,result.headers.get\('content-length'\)\)/);
 assert.match(sdk,/response.headers.get\('content-length'\)/);
 assert.match(metrics,/responsesWithLength/);
 assert.match(read('src/components/ItemArtwork.tsx'),/memo\(function ItemArtwork/);

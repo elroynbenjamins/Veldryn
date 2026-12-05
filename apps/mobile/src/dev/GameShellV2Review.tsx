@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,type ComponentRef} from 'react';
 import {BackHandler,Keyboard,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {GameThemeScope,useGameTheme} from '../theme/ThemeContext';
@@ -60,7 +60,7 @@ function Review(){
  const [guideView,setGuideView]=useState<GuideViewStateV2>(DEFAULT_GUIDE_VIEW_V2);
  const [cue,setCue]=useState<GuidanceTargetV2|null>(null),[practiceFood,setPracticeFood]=useState<string|null>(null);
  const nestedBack=useReviewBackStackV2();
- const history=useRef<readonly ReviewRouteV2[]>([]),hubScroll=useRef<ScrollView>(null),hubOffset=useRef(0),restoreOffset=useRef<number|null>(null);
+ const history=useRef<readonly ReviewRouteV2[]>([]),hubScroll=useRef<ComponentRef<typeof ScrollView>>(null),hubOffset=useRef(0),restoreOffset=useRef<number|null>(null);
  const snapshot=():ReviewRouteV2=>({home,active,section,detail,query,context,dungeonMode,shopPhase,cue,scrollY:hubOffset.current});
  const restore=(route:ReviewRouteV2)=>{setHome(route.home);setActive(route.active);setSection(route.section);setDetail(route.detail);setQuery(route.query);setContext(route.context);setDungeonMode(route.dungeonMode);setShopPhase(route.shopPhase);setCue(route.cue);setNotice('');setActivityOpen(false);setChatOpen(false);hubOffset.current=route.scrollY;restoreOffset.current=route.home||route.detail?null:route.scrollY;};
  const back=()=>{if(Keyboard.isVisible()){Keyboard.dismiss();return true;}if(context!=='standard'){setContext('standard');return true;}if(nestedBack.handle())return true;const popped=popReviewRouteV2(history.current);if(popped.route){history.current=popped.history;restore(popped.route);return true;}if(detail){setDetail(null);setCue(null);return true;}if(!home){goHome();return true;}return false;};

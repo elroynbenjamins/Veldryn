@@ -54,6 +54,8 @@ on:
       - 'backend/apple-signed-data/provider-api.mjs'
       - 'backend/apple-signed-data/provider-api.test.mjs'
       - 'docs/operations/apple-notification-worker-candidate.sql'
+      - 'docs/operations/apple-notification-queue-grants-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-queue-grants.test.sql'
       - 'backend/tests/fixtures/apple-notification-worker-lease.test.sql'
       - 'backend/apple-signed-data/notification-worker.mjs'
       - 'docs/operations/apple-notification-inbox-candidate.sql'
@@ -102,6 +104,8 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-durable-ingress.test.sql
       - name: Validate worker lease, durable proof, replay and quarantine
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-worker-lease.test.sql
+      - name: Validate restricted notification queue claim, finish and quarantine
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-queue-grants.test.sql
       - name: Validate atomic VIP and VIP+ purchase/refund settlement and receipt
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-permanent-atomic.test.sql
       - name: Validate permanent writer role privileges, RLS and function-only purchase/refund

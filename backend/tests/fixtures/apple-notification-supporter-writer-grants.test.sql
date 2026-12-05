@@ -43,6 +43,7 @@ create table private.supporter_badge_progress_v2(
 \i docs/operations/apple-notification-permanent-atomic-candidate.sql
 \i docs/operations/apple-notification-permanent-writer-grants-candidate.sql
 \i docs/operations/apple-notification-supporter-writer-grants-candidate.sql
+\i docs/operations/apple-notification-queue-grants-candidate.sql
 
 insert into auth.users values ('00000000-0000-4000-8000-000000000001',false),
  ('00000000-0000-4000-8000-000000000002',true);
@@ -73,6 +74,14 @@ declare
  pf text:='private.apple_notification_commit_permanent_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,text)';
  denied boolean;
 begin
+ if has_function_privilege('veldryn_apple_notification_queue_candidate',f,'EXECUTE')
+  or has_function_privilege('veldryn_apple_notification_queue_candidate',pf,'EXECUTE')
+  or has_any_column_privilege('veldryn_apple_notification_queue_owner_candidate','private.apple_transactions_candidate','INSERT')
+  or has_any_column_privilege('veldryn_apple_notification_queue_owner_candidate','private.apple_commerce_projection_candidate','UPDATE')
+  or has_any_column_privilege('veldryn_apple_notification_queue_owner_candidate','private.account_erasure_write_fence_candidate','UPDATE')
+  or has_function_privilege(g,'private.apple_notification_queue_claim_candidate(text)','EXECUTE')
+  or has_function_privilege(p,'private.apple_notification_queue_finish_candidate(uuid,bigint,uuid,text,uuid,boolean,text)','EXECUTE')
+ then raise exception 'QUEUE_SETTLEMENT_PRIVILEGE_CROSSOVER';end if;
  if not has_function_privilege(g,f,'EXECUTE')
   or has_function_privilege(l,f,'EXECUTE')
   or has_function_privilege(g,pf,'EXECUTE') or has_function_privilege(p,f,'EXECUTE')

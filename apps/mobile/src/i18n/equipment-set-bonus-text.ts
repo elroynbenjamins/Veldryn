@@ -7,11 +7,11 @@ const labels:Readonly<Record<string,string>>={
  haste:'Tempo',power:'Kraft',attack:'Angriff',accuracy:'Trefferchance',
  penetration:'Durchdringung',potency:'Wirksamkeit','crit rate':'Krit.-Chance',
  'crit damage':'Krit. Schaden',evasion:'Ausweichen','ability damage':'Fähigkeitsschaden',
- 'healing power':'Heilkraft','ability power':'Fähigkeitsstärke',
+ 'healing power':'Heilkraft','ability power':'Fähigkeitsstärke',speed:'Geschwindigkeit',
 };
-const term=String.raw`\+\d+(?:\.\d+)?%\s+(?:Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Attack|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion|Ability Damage|Healing Power)`;
+const term=String.raw`\+\d+(?:\.\d+)?%\s+(?:Max HP|Armor|Ward|Tenacity|Haste|Speed|Ability Power|Power|Attack|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion|Ability Damage|Healing Power)`;
 const allTerms=new RegExp('^'+term+'(?:(?:\\s*(?:,|;|·|/|\\band\\b)\\s*|\\s+)'+term+')*$','i');
-const termPattern=/\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Attack|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion|Ability Damage|Healing Power)/gi;
+const termPattern=/\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Speed|Ability Power|Power|Attack|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion|Ability Damage|Healing Power)/gi;
 export function equipmentSetBonusText(language:Language,source:string,fallback:(value:string)=>string):string{
  if(language!=='de')return fallback(source);
  if(!allTerms.test(source))return fallback(source);

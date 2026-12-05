@@ -14,44 +14,47 @@ import catalog from './equipment_catalog_t1_t9_v33.json';
  * Text uses the `+N% Stat` form the live set runtime parses; there are no proc effects.
  */
 
-export type Eq2StatLabel='Max HP'|'Armor'|'Ward'|'Tenacity'|'Haste'|'Ability Power'|'Accuracy'|'Penetration'|'Potency'|'Crit Rate'|'Crit Damage'|'Evasion';
+/** The simplified Combat 2.0 set stats. Retired labels (Power, Potency, Haste, Evasion, Tenacity) are folded in by `simplifyStats`. */
+export type Eq2StatLabel='Max HP'|'Armor'|'Ward'|'Speed'|'Ability Power'|'Accuracy'|'Penetration'|'Crit Rate'|'Crit Damage';
 export interface Eq2SetBonusTier{pieces:number;text:string}
 export interface Eq2SetDef{
  id:string;catalogueSetId:string;name:string;tier:number;role:'tank'|'damage'|'support'|'all';classId?:ClassId;
  itemIds:string[];bonusTiers:Eq2SetBonusTier[];region:string;
 }
 
-const AFFIX_LABEL:Record<string,Eq2StatLabel>={armor:'Armor',maxHp:'Max HP',ward:'Ward',tenacity:'Tenacity',critRate:'Crit Rate',critDamage:'Crit Damage',
- haste:'Haste',penetration:'Penetration',accuracy:'Accuracy',potency:'Potency',evasion:'Evasion',
- // The standalone Power stat is retired: power and ability-damage bonuses grant Ability Power
- // (ability damage, healing and shields); healing power stays on Potency.
- power:'Ability Power',abilityDamage:'Ability Power',healingPower:'Potency'};
+/** Retired stats map onto the simplified set: Power, Potency and healing → Ability Power (ability damage, healing
+ * and shields); Haste and Evasion → Speed (Speed also grants a little evasion); Tenacity → Armor. */
+const AFFIX_LABEL:Record<string,Eq2StatLabel>={armor:'Armor',maxHp:'Max HP',ward:'Ward',critRate:'Crit Rate',critDamage:'Crit Damage',
+ penetration:'Penetration',accuracy:'Accuracy',
+ power:'Ability Power',abilityDamage:'Ability Power',healingPower:'Ability Power',potency:'Ability Power',
+ haste:'Speed',evasion:'Speed',tenacity:'Armor'};
+const RETIRED:Readonly<Record<string,Eq2StatLabel>>={power:'Ability Power',potency:'Ability Power',haste:'Speed',evasion:'Speed',tenacity:'Armor'};
+/** Rewrites retired stat names in a bonus text ("+3% Potency" → "+3% Ability Power"). */
+const simplifyStats=(text:string)=>text.replace(/(%\s+)(Power|Potency|Haste|Evasion|Tenacity)\b/gi,(_m,pre:string,stat:string)=>pre+RETIRED[stat.toLowerCase()]);
 const ROLE_STATS:Record<Eq2SetDef['role'],readonly [Eq2StatLabel,Eq2StatLabel,Eq2StatLabel]>={
  tank:['Armor','Max HP','Ward'],
  damage:['Accuracy','Ability Power','Crit Damage'],
- support:['Potency','Max HP','Haste'],
+ support:['Ability Power','Max HP','Speed'],
  all:['Max HP','Armor','Ability Power'],
 };
 /** 2pc magnitude per tier; 4pc matches it, 6pc and full-set steps are 1.5×. */
 const TIER_PERCENT=[0,1,1.5,2.5,4,6];
 /** Crit Rate and Crit Damage are worth more per point than flat-stat percentages. */
-const STAT_WEIGHT:Partial<Record<Eq2StatLabel,number>>={'Crit Rate':.5,'Crit Damage':1.5,Evasion:.8};
+const STAT_WEIGHT:Partial<Record<Eq2StatLabel,number>>={'Crit Rate':.5,'Crit Damage':1.5};
 const pct=(n:number)=>Math.max(.5,Math.round(n*10)/10);
 const text=(percent:number,stat:Eq2StatLabel)=>`+${pct(percent*(STAT_WEIGHT[stat]??1))}% ${stat}`;
 
 const classIdByName:Record<string,ClassId>={Ironwarden:'IRONWARDEN',Bastion:'BASTION',Dreadguard:'DREADGUARD',Dawnkeeper:'DAWNKEEPER',
  Wayfinder:'WAYFINDER',Ravager:'RAVAGER',Hexweaver:'HEXWEAVER','Knife Dancer':'KNIFE_DANCER',Stonecaller:'STONECALLER'};
 const STAT_RE=/\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
-/** Historical texts still name the retired Power stat; it now grants Ability Power. */
-const retirePower=(text:string)=>text.replace(/(%\s+)Power\b/g,'$1Ability Power');
-const canon=(label:string)=>(/^power$/i.test(label)?'Ability Power':Object.values(AFFIX_LABEL).find(v=>v.toLowerCase()===label.toLowerCase())??label) as Eq2StatLabel;
+const canon=(label:string)=>(RETIRED[label.toLowerCase()]??Object.values(AFFIX_LABEL).find(v=>v.toLowerCase()===label.toLowerCase())??label) as Eq2StatLabel;
 /** Historical T5 bonuses per class, in catalogue order (two sets per class). */
 const HISTORICAL_T5=new Map<ClassId,{two:string;four:string;six:string}[]>();
 for(const set of (catalog.sets as Array<Record<string,string|number>>).filter(s=>s.Tier==='T5')){
  const classId=classIdByName[String(set.Class)];if(!classId)continue;
  const six=STAT_RE.exec(String(set['6pc Bonus v33']));
  const list=HISTORICAL_T5.get(classId)??[];
- list.push({two:retirePower(String(set['2pc Bonus v33'])),four:retirePower(String(set['4pc Bonus v33'])),six:six?`+${six[1]}% ${canon(six[2])}`:''});
+ list.push({two:String(set['2pc Bonus v33']),four:String(set['4pc Bonus v33']),six:six?`+${six[1]}% ${canon(six[2])}`:''});
  HISTORICAL_T5.set(classId,list);
 }
 const ROLE_RANK:Record<Eq2SetDef['role'],number>={tank:0,support:0,damage:1,all:0};
@@ -88,9 +91,10 @@ for(const [id,name,tier,,role,classRestriction,setId,setName] of LAUNCH_PIECES_V
 export const EQ2_SETS:Eq2SetDef[]=[...grouped].map(([catalogueSetId,row])=>({
  id:eq2RuntimeSetId(row.tier,catalogueSetId),catalogueSetId,name:row.name,tier:row.tier,role:row.role,
  ...(row.classId?{classId:row.classId}:{}),itemIds:row.itemIds,region:row.name.split(' ')[0],
- bonusTiers:authoredTiers(catalogueSetId,row.itemIds)
+ // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
+ bonusTiers:(authoredTiers(catalogueSetId,row.itemIds)
   ??(row.tier===5?historicalTiers(row.classId,row.role,row.itemIds.length):null)
-  ??generatedTiers(row.tier,row.role,row.itemIds.length),
+  ??generatedTiers(row.tier,row.role,row.itemIds.length)).map(b=>({...b,text:simplifyStats(b.text)})),
 }));
 const byCatalogueId=new Map(EQ2_SETS.map(set=>[set.catalogueSetId,set] as const));
 export function eq2SetByCatalogueId(catalogueSetId:string){return byCatalogueId.get(catalogueSetId);}

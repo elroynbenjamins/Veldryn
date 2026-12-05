@@ -87,6 +87,7 @@ export function consumeEventCandy(state:GameState,nowMs=Date.now(),kind:EventCan
   if(!Number.isSafeInteger(quantity)||quantity<1||(!bulk&&quantity!==1))throw new Error('Invalid candy quantity.');
   const charges=state.account.eventCandyChargesById?.[candy.id]??0;if(charges<quantity)throw new Error('Earn candy from festival gifts or the event guild boss first.');
   if(bulk&&quantity>frostfallCandyActivationMaximum(state,kind,nowMs))throw new Error('Not enough room for the full candy duration.');
+  if(kind==='pet'&&eventCandyStatus(state,nowMs,kind).remainingSeconds+candy.secondsPerUse>candy.maxSeconds)throw new Error('Not enough room for the full candy duration.');
   state={...state,account:{...state.account,eventCandyChargesById:{...(state.account.eventCandyChargesById??{}),[candy.id]:charges-quantity}}};
   if(!state.character)throw new Error('Character required.');
   if(kind==='companion'){

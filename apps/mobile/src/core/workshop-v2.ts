@@ -151,13 +151,21 @@ export function workshopRecipeV2(piece:WorkshopPieceV2,player:WorkshopPlayerV2){
   wearNote:piece.wearLevel&&player.characterLevel<piece.wearLevel?'Wear from Lv '+piece.wearLevel+' (you are Lv '+player.characterLevel+')':null};
 }
 
+/** Roll-pool stats under the simplified Combat 2.0 names. Stats that now mean the same thing share one row
+ * (Potency, Healing Power and Ability Damage → Ability Power; Haste → Speed); Tenacity has no simplified stat and is hidden. */
+const SIMPLIFIED_AFFIX_LABEL_V2:Readonly<Record<EquipmentV2Affix,string|null>>={armor:'Armor',maxHp:'Max HP',ward:'Ward',tenacity:null,
+ critRate:'Crit Rate',critDamage:'Crit Damage',haste:'Speed',penetration:'Penetration',accuracy:'Accuracy',
+ potency:'Ability Power',abilityDamage:'Ability Power',healingPower:'Ability Power'};
 export function workshopBonusStatsV2(piece:WorkshopPieceV2){
  const role=piece.role==='all'?'damage':piece.role,common=EQUIPMENT_V2_RARITIES[0].rollBand;
- return ROLE_AFFIXES[role].map(affix=>{
+ const rows=new Map<string,{affix:EquipmentV2Affix;label:string;lo:number;hi:number}>();
+ for(const affix of ROLE_AFFIXES[role]){
+  const label=SIMPLIFIED_AFFIX_LABEL_V2[affix];if(!label)continue;
   const base=EQUIPMENT_V2_AFFIX_RANGES[affix][Math.min(piece.tier,4)-1],scale=piece.tier===5?1.2:1;
-  const lo=base[0]*scale,w=(base[1]-base[0])*scale;
-  return {affix,label:WORKSHOP_AFFIX_LABELS_V2[affix],range:'+'+fmt1(lo+w*common[0])+'–'+fmt1(lo+w*common[1])+'%'};
- });
+  const lo=base[0]*scale,w=(base[1]-base[0])*scale,min=lo+w*common[0],max=lo+w*common[1],row=rows.get(label);
+  rows.set(label,row?{...row,lo:Math.min(row.lo,min),hi:Math.max(row.hi,max)}:{affix,label,lo:min,hi:max});
+ }
+ return [...rows.values()].map(r=>({affix:r.affix,label:r.label,range:'+'+fmt1(r.lo)+'–'+fmt1(r.hi)+'%'}));
 }
 
 /** P(quality ≥ q) for Q = floor(u^1.25 × 101), capped at 100. */

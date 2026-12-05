@@ -11,7 +11,8 @@ import {combatPresentation} from '../core/combat-presentation';
 import {activeCombatHitProjection,effectiveStats} from '../core/game';
 import {displayStat,displayStatPrecise} from '../core/stat-display';
 import {GameState} from '../core/types';
-import {C,radii,typography} from '../theme/theme';
+import {radii,typography,type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 import {CharacterPortrait} from './CharacterVisual';
 import {MonsterPortraitFrame} from './MonsterPortraitFrame';
 import {RegionArtwork} from './RegionArtwork';
@@ -21,6 +22,7 @@ import {CombatEffectShape} from './CombatAttackSprite';
 import {HuntAbilityCues} from './HuntAbilityCues';
 
 export function BattleStage({state,monster,elapsedSeconds,cycleSeconds}:{state:GameState;monster:MonsterDef;elapsedSeconds:number;cycleSeconds:number}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const tr=(text:string,params?:Record<string,string|number>)=>battleText(state.settings.language,text,params);
  // combatPresentation runs stat/tactic math each tick — memoize so re-renders without
  // meaningful inputs skip the recompute.
@@ -146,7 +148,7 @@ export function BattleStage({state,monster,elapsedSeconds,cycleSeconds}:{state:G
   </View>
  </View>;
 }
-const s=StyleSheet.create({
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({
  stage:{backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:radii.lg,overflow:'hidden'},
  header:{padding:12,flexDirection:'row',flexWrap:'wrap',alignItems:'baseline',justifyContent:'space-between',gap:8},
  title:{...typography.title,color:C.text},challenge:{...typography.caption,fontWeight:'900',letterSpacing:.7},safety:{...typography.caption,textTransform:'capitalize',fontWeight:'600'},

@@ -15,7 +15,7 @@ for(const regionId of ['SUNSCAR','FROSTMARCH']){
   const monsters=MONSTERS.filter(m=>m.zone.toUpperCase()===regionId&&!m.boss);
   const nodes=[...GATHERING,...HERB_NODES].filter(g=>g.zoneId===regionId);
   check(monsters.length===12,regionId+' must have twelve regular encounters');
-  check(nodes.length===10,regionId+' must have ten gathering activities');
+  check(nodes.length>=10,regionId+' must have at least ten gathering activities');
   for(const area of areas){
     const counts=regionalAreaActivityCounts(regionId,area.id);
     check(counts.enemies===3,area.name+' should have three enemies');

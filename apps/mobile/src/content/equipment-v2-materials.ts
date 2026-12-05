@@ -59,10 +59,15 @@ export const EQ2_MINING_NODES=[
  {id:'EQ2_MIRAGE_GLASS_DRIFT',skillId:'mining' as const,name:'Glassbound Dust Drift',unlockLevel:34,seconds:54,xp:120,itemId:'EQ2_GLASSBOUND_DUST',min:1,max:2,zoneId:'SUNSCAR',areaId:'ZONE_008'},
  {id:'EQ2_FROSTSALT_CRUST',skillId:'mining' as const,name:'Frostsalt Crust',unlockLevel:46,seconds:62,xp:180,itemId:'EQ2_FROSTSALT',min:1,max:2,zoneId:'FROSTMARCH',areaId:'ZONE_011'},
 ];
+export const EQ2_WOODCUTTING_NODES=[
+ {id:'EQ2_CHARBARK_STAND',skillId:'woodcutting' as const,name:'Charbark Stand',unlockLevel:33,seconds:53,xp:108,itemId:'CHARBARK',min:1,max:1,zoneId:'SUNSCAR',areaId:'ZONE_007'},
+];
 export const EQ2_HERB_NODES=[
  {id:'EQ2_THORN_FIBRE_TANGLE',name:'Thorn Fibre Tangle',itemId:'EQ2_THORN_FIBRE',zoneId:'IRONWOOD',unlockLevel:8,seconds:40,xp:20},
  {id:'EQ2_DUNE_FIBRE_TUFT',name:'Dune Fibre Tufts',itemId:'EQ2_DUNE_FIBRE',zoneId:'SUNSCAR',areaId:'ZONE_006',unlockLevel:26,seconds:92,xp:215},
  {id:'EQ2_SOUL_FIBRE_BED',name:'Soul Fibre Bed',itemId:'EQ2_SOUL_FIBRE',zoneId:'SUNSCAR',areaId:'ZONE_007',unlockLevel:34,seconds:104,xp:245},
+ {id:'EQ2_SAFFRON_REED_BED',name:'Saffron Reed Bed',itemId:'SAFFRON_REED',zoneId:'SUNSCAR',areaId:'ZONE_008',unlockLevel:32,seconds:100,xp:235},
+ {id:'EQ2_MIRAGE_BLOOM_PATCH',name:'Mirage Bloom Patch',itemId:'MIRAGE_BLOOM',zoneId:'SUNSCAR',areaId:'ZONE_008',unlockLevel:36,seconds:108,xp:255},
  {id:'EQ2_FROSTFLAX_FIELD',name:'Frostflax Field',itemId:'EQ2_FROSTFLAX',zoneId:'FROSTMARCH',areaId:'ZONE_011',unlockLevel:46,seconds:118,xp:310},
 ];
 
@@ -98,7 +103,7 @@ export const EQ2_MONSTER_DROPS:Readonly<Record<string,{itemId:string;chance:numb
 /** Every EQ2 material must have at least one source: a node, a monster drop or a recipe. */
 export function eq2MaterialSourceGaps():string[]{
  const sourced=new Set<string>([
-  ...EQ2_MINING_NODES.map(n=>n.itemId),...EQ2_HERB_NODES.map(n=>n.itemId),
+  ...EQ2_MINING_NODES.map(n=>n.itemId),...EQ2_WOODCUTTING_NODES.map(n=>n.itemId),...EQ2_HERB_NODES.map(n=>n.itemId),
   ...Object.values(EQ2_MONSTER_DROPS).flat().map(d=>d.itemId),
   ...EQ2_PROCESSING_RECIPES.map(r=>r.output.itemId),...EQ2_ALCHEMY_RECIPES.map(r=>r.output.itemId),
  ]);

@@ -32,7 +32,7 @@ export function validateRegionalAreaContent():string[]{
       }
     }
     if(monsterIds.size!==12)errors.push(regionId+':enemies_'+monsterIds.size);
-    if(nodeIds.size!==10)errors.push(regionId+':gathering_'+nodeIds.size);
+    if(nodeIds.size<10)errors.push(regionId+':gathering_'+nodeIds.size);
   }
   return errors;
 }

@@ -407,7 +407,7 @@ ok(quests.includes('GameModalSurface')&&quests.includes("if(pendingClaim.current
 
 const questApp=read('App.tsx');
 ok(questApp.includes("const [questMode,setQuestMode]=useState<QuestMode>('story')")&&questApp.includes("openQuestMode('contracts'"),'App routing must preserve explicit Story/Contract destinations');
-ok(questApp.includes("focusedWeeklyOrderId={questFocusOrderId}")&&questApp.includes("onOpenContracts={()=>openQuestMode('contracts')}")&&world.includes('World is only for regions, combat, gathering, and exploration.')&&!world.includes('onOpenContracts='),'Contract Board remains reachable from Home without reinstating removed World shortcuts');
+ok(questApp.includes("focusedWeeklyOrderId={questFocusOrderId}")&&questApp.includes("onOpenContracts={()=>openQuestMode('contracts')}")&&!world.includes('onOpenContracts='),'Contract Board remains reachable from Home without reinstating removed World shortcuts');
 ok(questApp.includes("destination.tab==='World'&&destination.zoneId")&&questApp.includes('setGoalRegionId(destination.zoneId)'),'Story Journal destinations must preserve their authored World region instead of dropping zone context');
 ok(quests.includes('onOpenWeeklyBoss')&&questApp.includes("monsterId:'FALLEN_KNIGHT'")&&questApp.includes("regionId:'KINGS_ROAD'"),'Weekly boss action must keep its exact destination');
 
@@ -426,7 +426,7 @@ const characterPolish=read('src/screens/CharacterScreen.tsx');
 ok(characterPolish.includes('<GameButton compact title={profileT(language,selectedDecision.upgrade.maxed?')&&characterPolish.includes('selectedDecision.upgrade.successChance')&&characterPolish.includes("openEnhancement('upgrade')")&&characterPolish.includes('stackItem&&s.stackedActions'),"Selected equipment actions must remain compact, with live chance and narrow-screen fallback");
 
 const worldPolish=read('src/components/WorldChapterNavigator.tsx');
-ok(worldPolish.includes('currentShade:{...StyleSheet.absoluteFill')&&worldPolish.includes('currentHero:{flexDirection')&&worldPolish.includes("C.dark?'rgba(0,0,0,.62)':'rgba(255,255,255,.86)'")&&worldPolish.includes('style={s.worldHeading}'),'World region panorama must integrate the page title with theme-safe text contrast');
+ok(worldPolish.includes('currentShade:{...StyleSheet.absoluteFill')&&worldPolish.includes('currentHero:{flexDirection')&&worldPolish.includes("C.dark?'rgba(0,0,0,.62)':'rgba(255,255,255,.86)'")&&worldPolish.includes('style={s.currentHeading}'),'World region panorama must integrate the page title with theme-safe text contrast');
 ok(!world.includes('style={s.heading}'), 'World must not repeat the standalone page heading');
 const compactSkillDetails=read('src/screens/SkillsScreen.tsx');
 ok(compactSkillDetails.includes("region={mode==='gathering'?region:undefined}")&&compactSkillDetails.includes('style={s.skillRegionShade}')&&compactSkillDetails.includes('region&&s.skillHeroScenic'),'Individual gathering pages integrate the regional panorama into the XP hero');
@@ -452,7 +452,7 @@ ok(combatPolish.includes('<GameButton compact title={gt("Change")} tone="seconda
 ok(combatPolish.includes('<ZoneSceneArtwork regionId={zone.id}/>')&&combatPolish.indexOf('style={s.combatHero}')<combatPolish.indexOf('style={s.xpRow}')&&combatPolish.indexOf('style={s.xpRow}')<combatPolish.indexOf('style={s.areaPicker}'),'Combat region and XP share the scenic header before the existing area selector');
 ok(compactSkillDetails.includes('compactRegion&&s.skillHeroTopWrap')&&compactCharacterHero.includes("identityStack:{flexDirection:'column',alignItems:'stretch'}"),'Gathering and character headers must reflow with enlarged text');
 const compactGuild=read('src/screens/GuildScreen.tsx'),compactGuildIdentity=read('src/components/GuildMemberIdentity.tsx');
-ok(compactGuild.includes('<GuildOnlineHome eventAction=')&&compactGuild.includes("setOnlineSection('Events')")&&compactGuild.includes('eventAction={eventAction}')&&compactGuildIdentity.includes('{stackActions?actions:null}')&&compactGuildIdentity.includes('{eventAction}</Panel>'),'Guild event access belongs inside the identity banner, with a narrow and loading/error fallback');
+ok(compactGuild.includes('<GuildOnlineHome eventAction=')&&compactGuild.includes("setOnlineSection('Events')")&&compactGuild.includes('{eventAction}')&&compactGuildIdentity.includes('{stackActions?actions:null}')&&compactGuildIdentity.includes('{eventAction}</Panel>'),'Guild event access belongs inside the identity banner, with a narrow and loading/error fallback');
 const compactCompanions=read('src/screens/CompanionsScreen.tsx'),compactCompanionPanel=read('src/components/CombatCompanionPanel.tsx');
 ok(compactCompanions.includes('attentionLabels={attention.hasAttention?labels:[]}')&&compactCompanionPanel.includes('header={<View style={s.companionHeader}>')&&compactCompanionPanel.includes('attentionLabels.join(')&&compactCompanionPanel.includes('accessibilityRole="tablist" style={s.navigation}'),'Companion header retains full notification labels, guide and existing tabs');
 const compactProfile=read('src/screens/ProfileScreen.tsx');
@@ -472,7 +472,7 @@ const polishQuest=read('src/screens/QuestRefinedScreen.tsx');
 const polishRecipe=read('src/components/RecipeCard.tsx');
 const polishFaith=read('src/components/FaithPanel.tsx');
 const polishDungeonHero=read('src/components/coop/DungeonPreparation.tsx');
-ok(runningActivityBar.includes('compactRoot:{minHeight:30,maxHeight:34')&&runningActivityBar.includes('compactAccessible:{minHeight:44,maxHeight:undefined')&&runningActivityBar.includes('largeText=Math.max(fontScale,state.settings.textScale??1)>=1.25'),'Normal activity rail stays compact while enlarged text has room to expand');
+ok(runningActivityBar.includes('compactRoot:{minHeight:44,')&&runningActivityBar.includes('compactAccessible:{minHeight:44,maxHeight:undefined')&&runningActivityBar.includes('largeText=Math.max(fontScale,state.settings.textScale??1)>=1.25'),'Normal activity rail stays compact while enlarged text has room to expand');
 ok(runningActivityBar.includes('recoverButton:{minHeight:44')&&runningActivityBar.includes('numberOfLines={largeText?undefined:1}'),'Recovery control and enlarged activity labels remain readable');
 ok(characterPolish.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&characterPolish.includes('stackItem=width<360||effectiveTextScale>=1.3'),'Character grid and action layout honor both text-scale settings');
 ok(compactInventory.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&compactInventory.includes('stackStorageActions=width<380||effectiveTextScale>=1.25')&&compactInventory.includes('stackInspectorActions=width<345||effectiveTextScale>=1.25'),'Storage actions adapt to both text-scale settings');

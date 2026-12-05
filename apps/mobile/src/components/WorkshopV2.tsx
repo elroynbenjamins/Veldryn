@@ -78,7 +78,7 @@ export function WorkshopV2({state,onExit,exitLabel='Back',notice,forge:actions,s
  </View>;
  return <View style={s.root}>
   <View style={s.head}><ScreenHeadingV2 title={title} domain="crafting" onBack={back} backLabel={v.screen==='codex'?exitLabel:'Back'}/>{notice&&v.screen==='codex'?<Text style={[typography.caption,{color:C.muted}]}>{notice}</Text>:null}</View>
-  <ScrollView key={(v.material??'')+v.screen+(v.screen==='codex'?'':v.screen==='set'?v.setId:v.pieceId)} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">{body}</ScrollView>
+  <ScrollView key={(v.material??'')+v.screen+(v.screen==='codex'?'':v.screen==='set'?v.setId:v.pieceId)} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{body}</ScrollView>
  </View>;
 }
 
@@ -112,7 +112,7 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
    </View>
    {xp?<View style={s.xpRow}><View accessibilityRole="progressbar" accessibilityLabel={cap(scope!)+' XP'} accessibilityValue={{min:0,max:100,now:Math.round(xp.ratio*100)}} style={[s.xpTrack,{backgroundColor:C.line}]}><View style={{height:'100%',width:(xp.ratio*100)+'%' as `${number}%`,backgroundColor:accent}}/></View><Text style={[s.tiny,{color:C.muted,fontVariant:['tabular-nums']}]}>{xp.label}</Text></View>:null}
    <Text style={[typography.caption,{color:C.muted}]}>Tier {tier.tier} · Craft from Lv {tier.professionLevel} · Wear from Lv {tier.wearLevel}</Text>
-   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail}>
+   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>
     {tiers.map(t=>{const on=t.tier===v.tier,lockedTier=level<t.professionLevel;return <Pressable key={t.tier} accessibilityRole="button" accessibilityLabel={'Tier '+t.tier+', '+t.region+(lockedTier?', needs level '+t.professionLevel:'')} accessibilityState={{selected:on}} onPress={()=>go({tier:t.tier,tab:'sets'})}
      style={({pressed})=>[s.tierChip,{borderColor:on?C.selectionLine:C.line,borderBottomColor:tierTone(t.tier,C),backgroundColor:on?C.selection:C.panel2},lockedTier&&!on&&s.lockedChip,pressed&&s.pressed]}>
      <Text style={[typography.bodyStrong,{color:lockedTier?C.muted:tierTone(t.tier,C)}]}>T{t.tier}</Text><Text numberOfLines={1} style={[s.tiny,{color:C.muted}]}>{lockedTier?'🔒 Lv '+t.professionLevel:t.region}</Text>

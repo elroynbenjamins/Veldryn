@@ -7,7 +7,7 @@ import {TOOL_RECIPES} from './gathering-tools';
 import {ALCHEMY_RECIPES} from './alchemy';
 import {V33_EQUIPMENT_RECIPES} from './equipment-recipes-v33';
 import {increasedCraftingGoldCost} from './crafting-gold-cost';
-import {EQ2_MINING_NODES,EQ2_PROCESSING_RECIPES} from './equipment-v2-materials';
+import {EQ2_MINING_NODES,EQ2_PROCESSING_RECIPES,EQ2_WOODCUTTING_NODES} from './equipment-v2-materials';
 import {EQ2_GEAR_RECIPES} from './equipment-v2-items';
 export interface GatherDef{id:string;skillId:'mining'|'woodcutting'|'fishing'|'herbalism';name:string;unlockLevel:number;seconds:number;xp:number;itemId:string;min:number;max:number;zoneId:string;areaId?:string;difficultyMultiplier:number;recommendedToolTier:number;}
 export const GATHERING:GatherDef[]=([
@@ -49,12 +49,12 @@ export const GATHERING:GatherDef[]=([
 {id:'SHIVERLAKE_ICEFISH_POOL',skillId:'fishing',name:'Shiverlake Icefin Pool',unlockLevel:59,seconds:75,xp:228,itemId:'ICEFIN',min:1,max:1,zoneId:'FROSTMARCH',areaId:'ZONE_013'},
 {id:'EMBERFIN_POOL',skillId:'fishing',name:'Emberfin Mire',unlockLevel:72,seconds:84,xp:340,itemId:'EMBERFIN',min:1,max:1,zoneId:'ASHLANDS'},
 {id:'EMBERFIN_DEEPWATER',skillId:'fishing',name:'Emberfin Deepwater',unlockLevel:86,seconds:98,xp:470,itemId:'EMBERFIN',min:1,max:1,zoneId:'ASHLANDS'},
-...EQ2_MINING_NODES,
+...EQ2_MINING_NODES,...EQ2_WOODCUTTING_NODES,
 // The 24-hour AFK window is generous; each gathering cycle is therefore
 // stretched by a noticeable amount to avoid rapid early skill acceleration.
 ] as Omit<GatherDef,'difficultyMultiplier'|'recommendedToolTier'>[]).map(activity=>{
   const difficultyMultiplier=activity.unlockLevel>=15?1.5:activity.unlockLevel>=7?1.2:1;
-  const recommendedToolTier=activity.unlockLevel>=56?5:activity.unlockLevel>=46?4:activity.unlockLevel>=20?3:activity.unlockLevel>=10?2:1;
+  const recommendedToolTier=activity.unlockLevel>=46?4:activity.unlockLevel>=20?3:activity.unlockLevel>=10?2:1;
   const xpMultiplier=activity.unlockLevel>=15?1.45:activity.unlockLevel>=7?1.35:1;
   return {...activity,seconds:Math.ceil(activity.seconds*2),xp:Math.round(activity.xp*xpMultiplier),difficultyMultiplier,recommendedToolTier};
 });

@@ -71,7 +71,7 @@ const unlock=readFileSync('src/components/FeatureUnlockPopup.tsx','utf8');
 assert.ok(tutorial.includes('stackActions=width<350||fontScale>1.3')&&shell.includes('key={contentKey}'),'small screens and large fonts retain reachable actions and new steps reset scroll');
 assert.ok(tutorial.includes('tutorialObjectiveProgress(state,step,quest.required)'),'later objectives show collected quest progress from the catalog');
 assert.ok(app.includes("setGoalRegionId('IRONWOOD')")&&app.includes("'SCOUT_IRONWOOD':undefined"),'travel and scouting guides target the exact location and route');
-assert.ok(foodSheet.includes('accessibilityValue={{min:1,max:4,now:phaseNumber}}')&&foodSheet.includes('n<phaseNumber?C.good'),'food walkthrough distinguishes completed and current stages');
+assert.ok(foodSheet.includes('accessibilityValue={{min:1,max:3,now:phaseNumber}}')&&foodSheet.includes('n<phaseNumber?C.good'),'food walkthrough distinguishes completed and current stages');
 assert.ok(!beacon.includes('transform:[{scale}]')&&beacon.includes('borderWidth:2'),'guide focus ring does not grow over nearby controls');
 assert.ok(unlock.includes('unlockIcons[moment.destination]')&&unlock.includes('[momentId]'),'feature unlocks use destination art and stable sound identity');
 console.log('PASS three-pass tutorial refinement contracts');

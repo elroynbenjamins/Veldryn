@@ -404,7 +404,7 @@ export const RUSSIAN_RELEASE_POLISH_ROWS = {
   "No eligible companion received XP this claim.": "Ни один подходящий спутник не получил опыт за эту награду.",
   "No equipment or tools are being crafted. Start a gear or tool recipe in Smithing or Tailoring.": "Сейчас не создаются снаряжение или инструменты. Запустите рецепт в кузнечном или портняжном деле.",
   "No recently active players": "Нет недавно активных игроков",
-  "Only active copies count. Skill XP rolls stack additively within this skill, capped at +60%. Gathering speed is capped at 80%.": "Учитываются только активные экземпляры. Бонусы опыта этого навыка суммируются до +60%. Скорость сбора ограничена 80%.",
+  "Only active copies count. Skill XP rolls stack additively within this skill, capped at +60%. Gathering speed is capped at 85%.": "Учитываются только активные экземпляры. Бонусы опыта этого навыка суммируются до +60%. Скорость сбора ограничена 85%.",
   "Only the active tool contributes bonuses. The reserve stays outside Inventory until withdrawn.": "Бонусы даёт только активный инструмент. Запасной хранится вне инвентаря, пока вы его не заберёте.",
   "Open Codex": "Открыть справочник",
   "Open Monster Codex": "Открыть бестиарий",

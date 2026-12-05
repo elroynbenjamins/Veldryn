@@ -1,5 +1,6 @@
 import type {GameState} from './types';
 import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
+import {standardSetScene} from './profile-standard-scenes';
 import {LIVE_EVENT_CATALOG} from '../content/live-events';
 import {isUltraLuxeProfileCosmetic} from './ultra-luxe-cosmetics';
 import {frostfallRewardsDiscoverable,FROSTFALL_2026_EVENT_ID} from './frostfall-reward-visibility';
@@ -15,6 +16,9 @@ export function canUseProfileCosmetic(state:GameState,kind:'background'|'border'
   if(!id)return kind!=='background';
   if(kind==='border'&&wave2SetFor('border',id))return wave2Owned(state.account,'border',id);
   if(kind==='background'&&BASE_PROFILE_BACKGROUNDS.some(item=>item.id===id))return true;
+  // A standard set's matching scene is owned exactly when its frame is owned.
+  const scene=kind==='background'?standardSetScene(id):null;
+  if(scene)return canUseProfileCosmetic(state,'border',scene.borderId);
   const owned=kind==='background'?state.account.unlockedProfileBackgroundIds:kind==='border'?state.account.unlockedProfileBorderIds:state.account.unlockedCosmeticPetIds;
   return owned?.includes(id)??false;
 }

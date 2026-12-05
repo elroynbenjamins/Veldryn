@@ -48,7 +48,7 @@ function fixture():GameState{
  const review=startCombat(state,'MOSS_RAT',now-600000);
  if(!process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN||process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='home')review.character!.activityQueue=[{kind:'gathering',targetId:'GREENWOOD_TREE',goal:{kind:'duration_seconds',value:360}},{kind:'gathering',targetId:'MEADOW_PERCH_POOL',goal:{kind:'duration_seconds',value:480}}];
  // Forge 2.0 review: every 2.0 material on hand so the Workshop's Craft → queue → claim path can be exercised.
- if(process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='forge2')return {...review,activity:null,character:{...review.character!,gold:250000},inventory:{...review.inventory,capacity:400,stacks:[...review.inventory.stacks,...ITEMS.filter(i=>i.type==='material'&&i.id.startsWith('EQ2_')).map(i=>({itemId:i.id,quantity:60})),{itemId:'COPPER_INGOT',quantity:60}]}};
+ if(['forge2','smithing','tailoring','forgeskill'].includes(process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN??''))return {...review,activity:null,character:{...review.character!,gold:250000},inventory:{...review.inventory,capacity:400,stacks:[...review.inventory.stacks,...ITEMS.filter(i=>i.type==='material'&&i.id.startsWith('EQ2_')).map(i=>({itemId:i.id,quantity:60})),{itemId:'COPPER_INGOT',quantity:60}]}};
  if(process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='topbar-idle')return {...review,activity:null};
  if(process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='topbar-skill')return {...review,activity:{kind:'mining',targetId:'COPPER_VEIN',startedAtMs:now-147000,lastClaimAtMs:now-147000}};
  if(process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='journal')review.quests=review.quests.map((q,index)=>index===0?{...q,status:'complete',progress:5}:q);
@@ -62,7 +62,7 @@ const party:PersistentPartySummary={id:'qa-party',maxMembers:4,focus:'mixed',mem
  {accountId:'qa3',characterId:'qa3',characterName:'Wandering Wayfinder',className:'Wayfinder',role:'damage',isLeader:false}
 ]};
 const post:RecruitmentCardView={id:'qa-post',postType:'party_recruiting',ownerName:'Aster Nightfall',title:'Preparing for the Fallen Knight',body:'A relaxed party for hunting, gathering, and the next Asterfall challenge.',roles:['damage','support'],focus:'mixed',activityTags:['Bosses'],playstyleTags:['Relaxed'],availabilityTags:[],guildInterestTags:[],currentObjective:'The Fallen Knight',openSpots:1,expiresAtMs:now+3600000};
-const sections=['Home','Skills','Crafting','Combat','Social','Guild','Login','Ingredients','Settings','Journal','Contracts','Challenges','Events','EventsLive','Profile','Collections','Inventory','Character','Forge2'] as const;
+const sections=['Home','Skills','Crafting','Combat','Social','Guild','Login','Ingredients','Settings','Journal','Contracts','Challenges','Events','EventsLive','Profile','Collections','Inventory','Character','Forge2','Smithing','Tailoring','ForgeSkill'] as const;
 export type Section=typeof sections[number];
 const destinations=['Character','Skills','World','Inventory','More'] as const;
 export default function NativeVisualReview({initialSection}:{initialSection?:Section}={}){
@@ -91,6 +91,9 @@ export default function NativeVisualReview({initialSection}:{initialSection?:Sec
   onCraft={async id=>{setState(startEquipmentCraft(state,id,Date.now()).state);}}
   onClaimCraft={id=>setState(s=>claimForgeJob(s,id,Date.now(),Math.random()).state)}
   onClaimAllCrafts={()=>setState(s=>claimAllReadyEquipmentCrafts(s,Date.now(),Math.random()).state)}/>}
+ {(section==='Smithing'||section==='Tailoring'||section==='ForgeSkill')&&<SkillsScreen key={section} state={state} now={Date.now()} initialMode="crafting" initialSkill={section==='ForgeSkill'?'forge':section.toLowerCase()} onSelectSkill={id=>setSection(id==='smithing'?'Smithing':id==='tailoring'?'Tailoring':'ForgeSkill')}
+  onCraft={async id=>{setState(startEquipmentCraft(state,id,Date.now()).state);}} onClaimCraft={id=>setState(s=>claimForgeJob(s,id,Date.now(),Math.random()).state)} onClaimAllCrafts={()=>setState(s=>claimAllReadyEquipmentCrafts(s,Date.now(),Math.random()).state)}
+  onCancelCraft={noop} onMoveCraftWaiting={noop} onCraftPrerequisites={noop} onGather={noop} onQueueGather={noop} onQueueRemove={noop} onQueueMove={noop} onQueueClear={noop} onQueueStart={noop} onEquipTool={noop} onCharacter={noop} onInventory={noop} onViewToolRecipes={noop}/>}
  <PrimaryNavigation destinations={destinations} active={active} labelFor={x=>x} onNavigate={setActive}/>
  </>}
  </View></SafeAreaView></SafeAreaProvider>;

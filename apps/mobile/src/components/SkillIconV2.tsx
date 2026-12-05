@@ -6,9 +6,10 @@
  * cooldown, cost or availability, and never claims an ability was used.
  */
 import type {ReactNode} from 'react';
-import {StyleSheet,View} from 'react-native';
+import {Image,StyleSheet,View} from 'react-native';
 import type {ClassId} from '../core/types';
 import {skillIconGlyphV2,skillNameForAbilityIdV2,type GlyphMotifV2,type SkillIconGlyphV2} from '../content/skill-icon-glyphs-v2';
+import {skillIconArtSource} from '../theme/skill-icon-art.generated';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {ThemeColors} from '../theme/theme';
 
@@ -26,12 +27,16 @@ function mix(hex:string,towards:string,amount:number){
 }
 const alpha=(hex:string,aa:string)=>/^#[0-9a-fA-F]{6}$/.test(hex)?hex+aa:hex;
 
+/** Emissive finish: a dark plate lit from within by the class colour, with the
+ * mark struck bright on top. The plate stays dark in both themes on purpose —
+ * it reads as one badge against either canvas, and a glow needs a dark field. */
+const PLATE_EDGE='#080B10';
+
 /** Ink, plate fill and plate edge for a glyph under the active theme. */
 function palette(glyph:SkillIconGlyphV2,C:ThemeColors,locked:boolean){
- if(locked)return {ink:C.disabled,accent:C.disabled,fill:alpha(C.disabled,'14'),edge:C.line};
- const ink=C.dark?glyph.color:mix(glyph.color,'#000000',.52);
- const accent=C.dark?glyph.accentColor:mix(glyph.accentColor,'#000000',.52);
- return {ink,accent,fill:alpha(ink,C.dark?'1F':'14'),edge:alpha(ink,C.dark?'88':'99')};
+ if(locked)return {ink:C.disabled,accent:C.disabled,glow:glyph.color,edge:C.line,lit:false};
+ // Lift the mark towards white so it reads as the light source, not the plate.
+ return {ink:mix(glyph.color,'#FFFFFF',.45),accent:glyph.accentColor,glow:glyph.color,edge:alpha(glyph.color,'70'),lit:true};
 }
 
 function frameRadius(glyph:SkillIconGlyphV2,size:number){
@@ -93,36 +98,60 @@ export function SkillIconV2({classId,name,variant,capstone=false,size=40,locked=
  const C=useGameTheme();
  const glyph=skillIconGlyphV2(classId,name,variant,capstone);
  if(!glyph)return null;
- const {ink,accent,fill,edge}=palette(glyph,C,locked);
- const u=size*.5,plate=size;
- const ringWidth=glyph.ring==='thick'?Math.max(1.5,size*.055):Math.max(1,size*.035);
+ // Painted art wins wherever it exists; the drawn mark covers the rest, so the
+ // set can be replaced one file at a time without a screen ever losing an icon.
+ const art=skillIconArtSource(name);
+ if(art)return <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none"
+   style={[s.root,{width:size,height:size}]}>
+  <Image accessible={false} source={art} resizeMode="contain"
+    style={[{width:size,height:size},locked?s.lockedArt:null]}/>
+ </View>;
+ const {ink,accent,glow,edge,lit}=palette(glyph,C,locked);
+ const u=size*.5;
+ const ringWidth=glyph.ring==='thick'?Math.max(1.5,size*.055):Math.max(1,size*.03);
  const ringInset=size*.11;
  const pips=PIP_POSITIONS[glyph.pip],pipSize=Math.max(2,size*.085);
  const diamond=glyph.frame==='diamond';
  return <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none"
-   style={[s.root,{width:size,height:size}]}>
-  <View style={[s.plate,{width:plate,height:plate,backgroundColor:fill,borderColor:edge,
-    borderWidth:Math.max(1,size*.03)},frameRadius(glyph,plate),diamond?{transform:[{rotate:'45deg'}]}:null]}/>
+   style={[s.root,{width:size,height:size},frameRadius(glyph,size),
+     lit?{boxShadow:[{offsetX:0,offsetY:0,blurRadius:size*.18,color:alpha(glow,'3A')}]}:null]}>
+  <View style={s.clip}>
+   <View style={[s.plate,{width:size,height:size,borderColor:edge,borderWidth:Math.max(1,size*.03),
+     backgroundColor:PLATE_EDGE,
+     backgroundImage:lit?[{type:'radial-gradient' as const,shape:'circle' as const,size:'farthest-side' as const,
+       position:{top:'50%',left:'50%'},colorStops:[
+        {color:alpha(glow,'38'),positions:['0%']},
+        {color:alpha(glow,'12'),positions:['55%']},
+        {color:PLATE_EDGE,positions:['100%']}]}]:undefined},
+     frameRadius(glyph,size),diamond?{transform:[{rotate:'45deg'}]}:null]}/>
+  </View>
   {glyph.ring!=='none'?<View style={[s.plate,{
     top:ringInset,left:ringInset,width:size-ringInset*2,height:size-ringInset*2,
-    borderRadius:(size-ringInset*2)/2,borderWidth:ringWidth,borderColor:ink,
+    borderRadius:(size-ringInset*2)/2,borderWidth:ringWidth,borderColor:lit?glow:C.line,
     borderStyle:glyph.ring==='dotted'?'dotted':'solid',
     ...(glyph.ring==='split'?{borderTopColor:'transparent',borderBottomColor:'transparent'}:null),
-    opacity:glyph.ring==='thin'?.55:.9}]}/>:null}
-  <View style={[s.motif,{transform:[{rotate:glyph.rotate+'deg'}]}]}>
+    opacity:glyph.ring==='thin'?.45:.75}]}/>:null}
+  <View style={[s.motif,{transform:[{rotate:glyph.rotate+'deg'}]},
+    lit?{filter:[{dropShadow:{offsetX:0,offsetY:0,standardDeviation:size*.07,color:glow}}]}:null]}>
    {motifViews(glyph.motif,glyph.count,u,ink)}
   </View>
   {pips.map(([x,y],i)=><View key={'pip'+i} style={[s.part,{width:pipSize,height:pipSize,
     borderRadius:glyph.capstone?0:pipSize,backgroundColor:accent,
+    boxShadow:lit?[{offsetX:0,offsetY:0,blurRadius:size*.09,color:accent}]:undefined,
     transform:[{translateX:x*size*.37},{translateY:y*size*.37},...(glyph.capstone?[{rotate:'45deg'}]:[])]}]}/>)}
  </View>;
 }
 
 const s=StyleSheet.create({
- root:{alignItems:'center',justifyContent:'center',position:'relative',overflow:'hidden'},
+ root:{alignItems:'center',justifyContent:'center',position:'relative'},
+ // Square clip, so a rotated diamond plate reads as a cut corner rather than spilling past the icon.
+ clip:{position:'absolute',top:0,left:0,right:0,bottom:0,overflow:'hidden'},
  plate:{position:'absolute',top:0,left:0},
  motif:{position:'absolute',top:0,left:0,right:0,bottom:0,alignItems:'center',justifyContent:'center'},
  part:{position:'absolute'},
+ // Painted art is dimmed and drained rather than recoloured, so a locked skill
+ // reads the same way whether its icon is drawn or painted.
+ lockedArt:{opacity:.4,filter:[{grayscale:.85}]},
 });
 
 /** Icon for an ability addressed by its server id (IW_TAUNT, SK2_SHIELDLINE, ...),

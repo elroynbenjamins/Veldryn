@@ -528,7 +528,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(eventType==='damage'&&source.combatV2&&!abilityId.startsWith('V2_')&&
       (effect.lifestealPct??0)>0&&dealt>0&&source.alive){
       const healed=Math.min(source.definition.stats.maxHp-source.hp,
-        dealt*clamp((effect.lifestealPct??0)*(1+sync(source,'lifesteal_strength_pct')),0,.20)*(1+sync(source,'healing_received_pct')));
+        dealt*clamp((effect.lifestealPct??0)*(1+sync(source,'lifesteal_strength_pct')),0,.20)*(1+sync(source,'healing_received_pct'))*Math.max(0,1+modifier(source,'healing_received',now))*Math.max(0,1+modifier(source,'lifesteal',now)));
       if(healed>0){source.hp+=healed;source.healingDone+=healed;
         events.push({atMs:now,type:'heal',actorId:source.definition.id,targetId:source.definition.id,
           abilityId:'V2_LIFESTEAL:'+abilityId,amount:Number(healed.toFixed(2))});}

@@ -61,6 +61,86 @@ const COUNTERS:Readonly<Record<string,AuthoredCounterV2>>={
   counter:'Interrupt the chorus before the weakening note resolves.',
   fallback:'Ward the ice and outlast the short slowing, weakening effect.',
  },
+ // World Boss V2 counters
+ WB_HOLLOWROOT_V2_ROOT_GRASP:{
+  name:'Deep Root Grasp',kind:'interrupt_or_guard',interruptible:true,target:'all_enemies',
+  minCastMs:1500,tell:'Ancient roots stir beneath the battlefield.',
+  counter:'Interrupt the grasp before the entangling roots and slow land.',
+  fallback:'Ward the nature damage and cleanse the root DoT early.',
+ },
+ WB_HOLLOWROOT_V2_BARK_SHELL:{
+  name:'Ironbark Shell',kind:'shield_break',interruptible:false,target:'self',
+  minCastMs:1100,tell:'The ancient hardens its bark into a reflective shell.',
+  counter:'Break the short reflecting shell with steady attacks.',
+  fallback:'Hold burst damage until the ironbark fades.',
+ },
+ WB_SUNSCAR_V2_MOLTEN_ERUPTION:{
+  name:'Molten Eruption',kind:'interrupt_or_guard',interruptible:true,target:'all_enemies',
+  minCastMs:1400,tell:'Magma pools beneath the titan\'s feet.',
+  counter:'Interrupt the eruption before the burn and exposure mark land.',
+  fallback:'Ward the fire damage and heal through the short burn.',
+ },
+ WB_FROSTMARCH_V2_GLACIAL_HOWL:{
+  name:'Glacial Howl',kind:'interrupt_or_guard',interruptible:true,target:'all_enemies',
+  minCastMs:1500,tell:'The sentinel draws in a frigid breath.',
+  counter:'Interrupt the howl before the frost and slow take hold.',
+  fallback:'Ward the ice and cleanse the deep frost DoT.',
+ },
+ WB_FROSTMARCH_V2_PERMAFROST:{
+  name:'Permafrost Shell',kind:'shield_break',interruptible:false,target:'self',
+  minCastMs:1000,tell:'A layer of permafrost crystallizes around the sentinel.',
+  counter:'Chip through the frost shield with steady damage.',
+  fallback:'Wait for the shell to fade before committing burst.',
+ },
+ // Party Event Boss V2 counters
+ PE_V2_RALLY_CLEAVE:{
+  name:'Rallying Cleave',kind:'interrupt_or_guard',interruptible:true,target:'all_enemies',
+  minCastMs:1200,tell:'The captain raises a blade above the formation.',
+  counter:'Interrupt the cleave before the exposure debuff lands.',
+  fallback:'Guard the physical hit and outlast the short vulnerability.',
+ },
+ PE_V2_IRON_BARRICADE:{
+  name:'Iron Barricade',kind:'shield_break',interruptible:false,target:'self',
+  minCastMs:1000,tell:'The captain braces behind a heavy shield.',
+  counter:'Break the barricade with sustained damage.',
+  fallback:'Wait for the shield to drop before using burst.',
+ },
+ PE_V2_RENDING_HOWL:{
+  name:'Rending Howl',kind:'interrupt_or_guard',interruptible:true,target:'all_enemies',
+  minCastMs:1300,tell:'The alpha throws back its head to howl.',
+  counter:'Interrupt the howl before the bleed is applied.',
+  fallback:'Ward the physical hit and cleanse or heal the short bleed.',
+ },
+ PE_V2_HUNTER_LUNGE:{
+  name:'Hunter Lunge',kind:'ward_or_heal',interruptible:true,target:'current_target',
+  minCastMs:1000,tell:'The alpha crouches low, targeting the weakest.',
+  counter:'Guard or ward before the execute-enhanced strike connects.',
+  fallback:'Keep HP above the execute threshold to reduce bonus damage.',
+ },
+ PE_V2_RUNE_STORM:{
+  name:'Rune Storm',kind:'interrupt_or_guard',interruptible:true,target:'all_enemies',
+  minCastMs:1500,tell:'Runes ignite in the air around the guardian.',
+  counter:'Interrupt the storm before the arcane hit and damage penalty land.',
+  fallback:'Ward the arcane damage and wait for the weakening to fade.',
+ },
+ PE_V2_STONE_HEART:{
+  name:'Stone Heart',kind:'shield_break',interruptible:false,target:'self',
+  minCastMs:900,tell:'Stone hardens over the guardian\'s chest.',
+  counter:'Break the stone shield with sustained attacks.',
+  fallback:'Hold burst until the stone crumbles.',
+ },
+ PE_V2_SHADOW_ECHO:{
+  name:'Shadow Echo',kind:'interrupt_or_guard',interruptible:true,target:'all_enemies',
+  minCastMs:1400,tell:'Shadows ripple outward from the sentinel.',
+  counter:'Interrupt the echo before the shadow damage and DoT land.',
+  fallback:'Ward the shadow hit and cleanse the dissonance DoT.',
+ },
+ PE_V2_MIRROR_VEIL:{
+  name:'Mirror Veil',kind:'shield_break',interruptible:false,target:'self',
+  minCastMs:1100,tell:'Light twists around the sentinel into a mirror.',
+  counter:'Break the mirror shield with steady damage.',
+  fallback:'Delay burst damage until the veil fades.',
+ },
 };
 const PHASES:Readonly<Record<string,{name:string;hpPct:number}>>={
  ROOT_V2_PHASE_70:{name:'Bark Awakens',hpPct:.70},
@@ -75,6 +155,22 @@ const PHASES:Readonly<Record<string,{name:string;hpPct:number}>>={
  BELLBEAST_V2_PHASE_35:{name:'Shattered Horn',hpPct:.35},
  CANTOR_V2_PHASE_70:{name:'Broken Harmony',hpPct:.70},
  CANTOR_V2_PHASE_35:{name:'Final Echo',hpPct:.35},
+ // World Boss V2 phases
+ WB_HOLLOWROOT_V2_PHASE_70:{name:'Rootbound Awakening',hpPct:.70},
+ WB_HOLLOWROOT_V2_PHASE_35:{name:'Ancient Heart Exposed',hpPct:.35},
+ WB_SUNSCAR_V2_PHASE_70:{name:'Sun-Forged Fury',hpPct:.70},
+ WB_SUNSCAR_V2_PHASE_35:{name:'Corona Collapse',hpPct:.35},
+ WB_FROSTMARCH_V2_PHASE_70:{name:'Whiteout Surge',hpPct:.70},
+ WB_FROSTMARCH_V2_PHASE_35:{name:'Sentinel\'s Last Stand',hpPct:.35},
+ // Party Event Boss V2 phases
+ PE_V2_CARAVAN_FORMATION:{name:'Caravan Formation',hpPct:.70},
+ PE_V2_CARAVAN_LAST_STAND:{name:'Last Stand',hpPct:.35},
+ PE_V2_NIGHTFALL_SHROUD:{name:'Nightfall Shroud',hpPct:.70},
+ PE_V2_NIGHTFALL_LAST_HUNT:{name:'Last Hunt',hpPct:.35},
+ PE_V2_WARD_IGNITION:{name:'Ward Ignition',hpPct:.70},
+ PE_V2_WARD_FRACTURE:{name:'Ward Fracture',hpPct:.35},
+ PE_V2_RELIQUARY_REFLECTION:{name:'Reliquary Reflection',hpPct:.70},
+ PE_V2_RELIQUARY_SHATTER:{name:'Fractured Mirror',hpPct:.35},
 };
 type BossTraitPreviewV2=Readonly<{
  id:string;name:string;mechanic:string;counter:string;
@@ -99,6 +195,29 @@ const BOSS_TRAITS:Readonly<Record<string,BossTraitPreviewV2>>={
  BOSS_EXP_CANTOR:{id:'chilling_dissonance',name:'Chilling Dissonance',
   mechanic:'Broken Harmony inflicts an ice DoT and briefly reduces attack speed.',
   counter:'Ward the ice; time cooldowns while the slow expires.'},
+ // World Boss V2 traits
+ BOSS_WB_HOLLOWROOT:{id:'ancient_rootweave',name:'Ancient Rootweave',
+  mechanic:'Roots entangle the party, dealing nature damage and slowing attack speed. The ancient periodically grows a reflective bark shell.',
+  counter:'Interrupt the root grasp and break the bark shell with steady damage.'},
+ BOSS_WB_SUNSCAR:{id:'sunforged_carapace',name:'Sun-Forged Carapace',
+  mechanic:'Molten eruptions burn the party and briefly increase damage taken. The titan shields itself with sun-forged plating.',
+  counter:'Interrupt the eruption and push damage during the exposure window after phase transitions.'},
+ BOSS_WB_FROSTMARCH:{id:'permafrost_shell',name:'Permafrost Shell',
+  mechanic:'Glacial howls freeze the party, inflicting ice damage and reducing speed. The sentinel encases itself in permafrost.',
+  counter:'Interrupt the howl and break the frost shell before the next phase.'},
+ // Party Event Boss V2 traits
+ PARTY_EVENT_BOSS_CARAVAN:{id:'roadbreaker_rally',name:'Roadbreaker Rally',
+  mechanic:'Cleaving strikes expose the party to increased damage. The captain raises barricades for protection.',
+  counter:'Interrupt the cleave and break the barricade with sustained pressure.'},
+ PARTY_EVENT_BOSS_NIGHTFALL:{id:'nightfall_rend',name:'Nightfall Rend',
+  mechanic:'Rending attacks bleed the party. The alpha lunges at weakened targets for bonus damage.',
+  counter:'Interrupt the howl and keep HP above the execute threshold.'},
+ PARTY_EVENT_BOSS_WARDS:{id:'runebound_ward',name:'Runebound Ward',
+  mechanic:'Arcane storms weaken the party and the guardian shields itself in stone.',
+  counter:'Interrupt the rune storm and break the stone heart shield.'},
+ PARTY_EVENT_BOSS_RELIQUARY:{id:'reliquary_mirror',name:'Reliquary Mirror',
+  mechanic:'Shadow echoes deal damage over time and the sentinel raises a mirror shield.',
+  counter:'Interrupt the echo and break the mirror before burst windows.'},
 };
 export interface BossCounterplayPreviewV2 {
  readonly bossId:string;readonly bossName:string;
@@ -150,7 +269,12 @@ export function projectPersistedBossCounterplayV2(
   });
   if(phases[0].hpPercent!==70||phases[1].hpPercent!==35)
     fail('phase_order_or_threshold');
-  const trait=BOSS_TRAITS[boss.id];
+  const familyTag=(boss.tags??[]).find(t=>t.startsWith('enemy-v2:boss-family:'));
+  const traitKey=familyTag?boss.id+'_'+{
+   broken_caravan:'CARAVAN',nightfall_hunt:'NIGHTFALL',
+   broken_wards:'WARDS',lost_reliquary:'RELIQUARY',
+  }[familyTag.slice('enemy-v2:boss-family:'.length)]!:boss.id;
+  const trait=BOSS_TRAITS[traitKey];
   if(!trait||!boss.tags?.includes('enemy-v2:boss-trait:'+trait.id)||
      boss.tags.filter(tag=>tag.startsWith('enemy-v2:boss-trait:')).length!==1)
    fail('missing_or_duplicated_authored_boss_trait');

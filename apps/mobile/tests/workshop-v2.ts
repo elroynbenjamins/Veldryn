@@ -60,7 +60,7 @@ assert.ok(Math.abs(odds.rarities.reduce((n,r)=>n+r.chance,0)-1)<1e-9,'rarity odd
 // Recipe readiness reflects levels, materials, gold and blueprint.
 const piece=workshopCodexV2(1,'all',cls).sets.find(s=>!s.rareBlueprint)!.pieces[0];
 const r0=workshopRecipeV2(piece,player())!;
-assert.ok(r0.missing>0&&r0.blockers.some(b=>/missing/.test(b))&&r0.blockers.some(b=>/gold/i.test(b)));
+assert.ok(r0.missing>0&&r0.blockers.some(b=>/^(Need \d+ more |Missing \d+ materials)/.test(b))&&r0.blockers.some(b=>/gold/i.test(b)));
 const stacks=piece.recipe!.inputs.map(i=>({itemId:i.itemId,quantity:i.quantity}));
 const ready=workshopRecipeV2(piece,player({smithing:99,tailoring:99,level:99,gold:1e9,stacks}))!;
 assert.equal(ready.missing,0);assert.deepEqual(ready.blockers,[]);assert.equal(ready.wearNote,null);

@@ -76,6 +76,10 @@ export interface EnemyV2ServerOptions {
   equipmentTier: EnemyV2Tier;
   /** IDs of elite enemies from authoritative encounter data, not presentation labels. */
   eliteEnemyIds?: readonly string[];
+  /** Set by the encounter compiler for world boss V2 encounters only. */
+  worldBossId?: 'hollowroot'|'sunscar'|'frostmarch';
+  /** Set by the encounter compiler for party event V2 encounters only. */
+  partyEventFamily?: 'broken_caravan'|'nightfall_hunt'|'broken_wards'|'lost_reliquary';
 }
 
 export interface EnemyV2Prepared {

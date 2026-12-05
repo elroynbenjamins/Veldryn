@@ -15,6 +15,9 @@ export const gatheringToolImages:Record<string,ImageSourcePropType>={
   IRONWOOD_ROD:require('../../assets/tools/individual/ironwood-rod.png'),
   OATHSCALE_ROD:require('../../assets/tools/individual/oathscale-rod.png'),
   RIMEGLASS_ROD:require('../../assets/tools/individual/rimeglass-rod.png'),
+  DAWNFORGED_PICKAXE:require('../../assets/tools/individual/dawnforged-pickaxe.png'),
+  DAWNFORGED_HATCHET:require('../../assets/tools/individual/dawnforged-hatchet.png'),
+  DAWNFORGED_ROD:require('../../assets/tools/individual/dawnforged-rod.png'),
 };
 
 export function hasGatheringToolArtwork(itemId:string):boolean{

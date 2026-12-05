@@ -25,3 +25,4 @@ export const ItemArtwork=memo(function ItemArtwork({itemId,size=40}:{itemId:stri
  if(item.type==='gear'&&hasEquipmentArtwork(item))return <EquipmentArtwork item={item} size={size} compact framed={false}/>;
  return <UiIcon name="inventory" size={size}/>;
 });
+

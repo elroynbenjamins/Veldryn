@@ -32,7 +32,7 @@ import {explorationRoute,explorationScoutingSpeedMultiplier,unmetScoutingPrerequ
 import {QUESTS} from '../content/quests';
 import {GameState,ClassId,RewardBundle,ItemStack,GearSlot,BodyPresentation,GatheringSkillId,CombatTacticId} from './types';
 import {activityQueueCapacity,activityQueueRegion,activityQueueLocationIssue,normalizeActivityQueue,activityCanAdvanceCondition,queuedActivityReadiness} from './activity-queue';
-import type {ActiveActivity} from './types';
+import type {ActiveActivity,GatheringToolTier} from './types';
 import {combineActivityRewards} from './activity-rewards';
 import {commitMealActivityTime,mealSpeedFactor,retimeReservedMealCraft} from './meal-buffs';
 import {autoEatFoodOrder,advanceAutoEatFoodSelection,queuedFoodQuantity} from './food-queue';
@@ -955,7 +955,7 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
     if(!gear||!validGearMultiplier(gear.rateMultiplier,6.75)||!validGearMultiplier(gear.xpMultiplier,1.48)||!validGearMultiplier(gear.rareChanceMultiplier,1.925))throw Error('gathering_review_invalid_multiplier');
     if(g.skillId==='herbalism'&&(gear.rateMultiplier!==1||gear.xpMultiplier!==1||gear.rareChanceMultiplier!==1))throw Error('gathering_review_herbalism_not_authored');
     const tools=gear.toolEffects;
-    if(tools&&(g.skillId==='herbalism'||!Number.isFinite(tools.timeMultiplier)||tools.timeMultiplier<.2-1e-9||tools.timeMultiplier>1.15+1e-9||!validGearMultiplier(tools.skillXpMultiplier,1.6)||!validGearMultiplier(tools.rarityChanceMultiplier,1.2)))throw Error('gathering_review_invalid_tool_effects');
+    if(tools&&(g.skillId==='herbalism'||!Number.isFinite(tools.timeMultiplier)||tools.timeMultiplier<.15-1e-9||tools.timeMultiplier>1.15+1e-9||!validGearMultiplier(tools.skillXpMultiplier,1.6)||!validGearMultiplier(tools.rarityChanceMultiplier,1.25)))throw Error('gathering_review_invalid_tool_effects');
     const toolPacing=tools?g.difficultyMultiplier*tools.timeMultiplier:pacing.timeMultiplier;
     const effectiveActionSeconds=g.seconds*GATHER_TIME_SCALE*toolPacing*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(multipliers.gatheringSpeedMultiplier*specialtySpeed*mastery.speed*affinity.speedMultiplier*gear.rateMultiplier*dailySupplySpeedMultiplier(state,'gathering_speed',elapsed));
     const elapsedMs=Math.min(offlineCapSeconds(state)*1000,Math.max(0,effectiveNowMs-state.activity.lastClaimAtMs));
@@ -1720,17 +1720,17 @@ export function startExploration(state:GameState,routeId:string,nowMs:number):Ga
  * Existing equipped slots are the active copy: no save-time migration, changed
  * ownership, or fabricated per-copy affix is required. */
 type StoredGatheringTool={itemId:string;instanceId?:string};
-function activeGatheringToolSlot(state:GameState,skillId:GatheringSkillId,tier:1|2|3|4):StoredGatheringTool|undefined{
+function activeGatheringToolSlot(state:GameState,skillId:GatheringSkillId,tier:GatheringToolTier):StoredGatheringTool|undefined{
  const tool=equippedGatheringTools(state,skillId).find(row=>row.tier===tier);
  if(!tool)return undefined;
  return {itemId:tool.id,instanceId:state.character?.equippedToolInstanceIdsByTier?.[skillId]?.[tier]};
 }
-function reserveGatheringToolSlot(state:GameState,skillId:GatheringSkillId,tier:1|2|3|4):StoredGatheringTool|undefined{
+function reserveGatheringToolSlot(state:GameState,skillId:GatheringSkillId,tier:GatheringToolTier):StoredGatheringTool|undefined{
  const saved=reservedGatheringTool(state,skillId,tier);
  if(state.character?.savedToolIdsByTier?.[skillId]?.[tier]&&!saved)throw new Error('Saved tool copy is invalid');
  return saved?{itemId:saved.tool.id,instanceId:saved.instanceId}:undefined;
 }
-function setGatheringToolSlots(state:GameState,skillId:GatheringSkillId,tier:1|2|3|4,active?:StoredGatheringTool,reserve?:StoredGatheringTool):GameState{
+function setGatheringToolSlots(state:GameState,skillId:GatheringSkillId,tier:GatheringToolTier,active?:StoredGatheringTool,reserve?:StoredGatheringTool):GameState{
  const character=state.character;
  if(!character)throw new Error('Character required');
  const equippedIds={...(character.equippedToolIdsByTier?.[skillId]??{})};
@@ -1811,7 +1811,7 @@ export function saveGatheringToolReserve(state:GameState,itemId:string,instanceI
 }
 /** Instant swap inside tool storage. Settle the running activity using the old
  * loadout before changing roll, so the new affix cannot modify past rewards. */
-export function activateGatheringToolReserve(state:GameState,skillId:GatheringSkillId,tier:1|2|3|4,nowMs=Date.now()):GameState{
+export function activateGatheringToolReserve(state:GameState,skillId:GatheringSkillId,tier:GatheringToolTier,nowMs=Date.now()):GameState{
  if(!state.character)throw new Error('Character required');
  const reserve=reserveGatheringToolSlot(state,skillId,tier);
  if(!reserve)throw new Error('No reserve tool saved in this tier');
@@ -1825,7 +1825,7 @@ export function activateGatheringToolReserve(state:GameState,skillId:GatheringSk
  return setGatheringToolSlots(settled,skillId,tier,reserve,current);
 }
 /** Release only the reserve copy to the chosen storage; active effects stay untouched. */
-export function withdrawGatheringToolReserve(state:GameState,skillId:GatheringSkillId,tier:1|2|3|4,to:'inventory'|'bank'='inventory'):GameState{
+export function withdrawGatheringToolReserve(state:GameState,skillId:GatheringSkillId,tier:GatheringToolTier,to:'inventory'|'bank'='inventory'):GameState{
  if(!state.character)throw new Error('Character required');
  const reserve=reserveGatheringToolSlot(state,skillId,tier);
  if(!reserve)throw new Error('No saved reserve in this tier');

@@ -271,7 +271,7 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
     {totalsOpen?<View style={s.totals}>
       <Text style={s.eyebrow}>{gt('COMBINED EQUIPPED BONUSES')}</Text>
       <Text style={s.note}>{gt('Tier contributions')}: {gatheringToolPercent(totals.rawTierPercent)}% · {gt('Speed rolls')}: +{gatheringToolPercent(totals.speedRollGainPoints)} {gt('points')} · {gt('Effective')}: {gatheringToolPercent(totals.effectivePercent)}%.</Text>
-      <Text style={s.note}>{gt('Only active copies count. Skill XP rolls stack additively within this skill, capped at +60%. Gathering speed is capped at 80%.')}</Text>
+      <Text style={s.note}>{gt('Only active copies count. Skill XP rolls stack additively within this skill, capped at +60%. Gathering speed is capped at 85%.')}</Text>
      </View>:null}
  </View>;
 }

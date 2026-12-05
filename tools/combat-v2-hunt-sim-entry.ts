@@ -20,7 +20,8 @@ import {choiceClassStatsAtLevelV2} from '../backend/src/server/combat/v2/choice-
 import {CHOICE_POLICY_VERSION,type ChoicePlayerSource} from '../backend/src/server/combat/v2/choice-progression-engine-authority';
 import {simulateUnifiedEquipmentCombatV2,type TrustedEquipmentRuntimeV2} from '../backend/src/server/combat/v2/unified-equipment-encounter';
 import type {VerifiedSkillBuildV2} from '../backend/src/server/combat/v2/skill-effects';
-import type {ServerAffixPolicyV2,TrustedEquipmentItemAffixesV2} from '../backend/src/server/combat/v2/equipment-affixes';
+import {EQUIPMENT_AFFIXES_V2} from '../backend/src/server/combat/v2/equipment-affixes';
+import type {EquipmentAffixIdV2,ServerAffixPolicyV2,TrustedEquipmentItemAffixesV2} from '../backend/src/server/combat/v2/equipment-affixes';
 import type {StoredEquipmentInstanceV2,EquipmentBaseDefinitionV2} from '../backend/src/server/combat/v2/equipment-base-stats';
 import {equipmentQualityMultiplierV2} from '../backend/src/server/combat/v2/equipment-scaling-policy';
 import {candidateEnemyElementsV2} from '../backend/src/server/combat/v2/choice-enemy-elements';
@@ -56,7 +57,19 @@ const KNOBS:HuntBalanceKnobsV2={...HUNT_BALANCE_CANDIDATE_V2.knobs,...(env.VELDR
 // Mirrors SEARCH_RANGES in apps/mobile/src/core/ordinary-hunt.ts (not exported). Midpoint is used.
 const SEARCH_RANGES:Readonly<Record<string,readonly [number,number]>>={Greenfields:[3,6],Silverbrook:[3,6],'Ironwood Forest':[4,7],'Old Mines':[5,8],"King's Road":[5,8],Sunscar:[6,10],Frostmarch:[7,11]};
 const ONLY_GEAR=list(env.VELDRYN_V2_SIM_GEAR);
-const GEAR_PROFILES=[{id:'q25-common',quality:25,rarity:'common' as const},{id:'q75-common',quality:75,rarity:'common' as const},{id:'q75-rare',quality:75,rarity:'rare' as const}].filter(g=>!ONLY_GEAR||ONLY_GEAR.includes(g.id));
+// Stat-variant rare sets: same pieces, quality and one 3-point affix per slot as q75-rare, but the affix follows a theme
+// wherever the slot can roll it (EQUIPMENT_AFFIXES_V2 slots); other slots keep the plain attack/defense/health affix.
+// Variants only run when named in VELDRYN_V2_SIM_GEAR.
+type GearProfile={id:string;quality:number;rarity:'common'|'rare';theme?:readonly EquipmentAffixIdV2[]};
+const GEAR_VARIANTS:readonly GearProfile[]=[
+ {id:'q75-rare-crit',quality:75,rarity:'rare',theme:['crit_rate_pp','crit_damage_pct']},
+ {id:'q75-rare-haste',quality:75,rarity:'rare',theme:['haste_pp']},
+ {id:'q75-rare-pen',quality:75,rarity:'rare',theme:['penetration_pp']},
+ {id:'q75-rare-ability',quality:75,rarity:'rare',theme:['ability_damage_pct']},
+ {id:'q75-rare-ward',quality:75,rarity:'rare',theme:['ward_pp','tenacity_pp']},
+ {id:'q75-rare-evasion',quality:75,rarity:'rare',theme:['evasion_pp']},
+ {id:'q75-rare-sustain',quality:75,rarity:'rare',theme:['shield_strength_pct','class_healing_pct']}];
+const GEAR_PROFILES:GearProfile[]=[{id:'q25-common',quality:25,rarity:'common'},{id:'q75-common',quality:75,rarity:'common'},{id:'q75-rare',quality:75,rarity:'rare'},...GEAR_VARIANTS].filter(g=>ONLY_GEAR?ONLY_GEAR.includes(g.id):!g.theme);
 
 const root=process.cwd();
 function loadPieces():CandidatePieceV2[]{
@@ -68,7 +81,7 @@ function loadPieces():CandidatePieceV2[]{
 const pieces=loadPieces();
 const keys:readonly (keyof CombatStats)[]=['maxHp','attackPower','healingPower','defense','accuracy','evasion','critChance','critMultiplier','haste'];
 const ceilings=Object.fromEntries(keys.map(k=>[k,1e8])) as Record<keyof CombatStats,number>;
-const affixLimits=Object.fromEntries(['attack_pct','defense_pct','max_hp_pct','haste_pp','crit_rate_pp','crit_damage_pct','accuracy_pp','evasion_pp','penetration_pp','ward_pp','shield_strength_pct','class_healing_pct','hex_potency_pct'].map(k=>[k,{min:.01,max:.1}])) as ServerAffixPolicyV2['limits'];
+const affixLimits=Object.fromEntries(['attack_pct','defense_pct','max_hp_pct','haste_pp','crit_rate_pp','crit_damage_pct','accuracy_pp','evasion_pp','penetration_pp','ward_pp','shield_strength_pct','class_healing_pct','hex_potency_pct','tenacity_pp','ability_damage_pct','forge_healing_power_pct'].map(k=>[k,{min:.01,max:.1}])) as ServerAffixPolicyV2['limits'];
 // Candidate class start stats, identical to the backend tier matrix.
 const statsFor=(role:string):CombatStats=>({
  maxHp:role==='tank'?180:role==='support'?135:115,
@@ -116,6 +129,8 @@ function soloBossConditions(enemy:CombatantDefinition,role:'tank'|'damage'|'supp
  const cut=1-KNOBS.soloBossSelfSustainKept[role],extra:AbilityDefinition[]=[];
  if(cut>0)extra.push({id:'SIM_SOLO_SUSTAIN_RULE',name:'Fighting alone',cooldownMs:10000,castTimeMs:0,priority:100,interruptible:false,target:'current_target',effects:[
   {kind:'debuff',tag:'healing_received',value:-cut,durationMs:10000},{kind:'debuff',tag:'shield_received',value:-cut,durationMs:10000}]});
+ const stealCut=1-KNOBS.soloBossLifestealKept[role];
+ if(stealCut>0)extra.push({id:'SIM_SOLO_LIFESTEAL_RULE',name:'Fighting alone (life steal)',cooldownMs:10000,castTimeMs:0,priority:100,interruptible:false,target:'current_target',effects:[{kind:'debuff',tag:'lifesteal',value:-stealCut,durationMs:10000}]});
  if(BOSS_AIDS&&tonicPct>0)extra.push({id:'SIM_TONIC',name:role==='damage'?'Ward tonic':'Vigor tonic',cooldownMs:600000,castTimeMs:0,priority:101,interruptible:false,target:'self',effects:[
   role==='damage'?{kind:'buff',tag:'damage_done',value:-tonicPct,durationMs:600000}:{kind:'debuff',tag:'damage_taken',value:tonicPct,durationMs:600000}]});
  return extra.length?{...enemy,abilities:[...enemy.abilities,...extra]}:enemy;
@@ -135,7 +150,7 @@ function enemyFor(h:Hunt,channel:DamageType):CombatantDefinition{
   basicAttackMs:2500,basicAttackCoeff:.65,abilities:[strike],boss:false};
 }
 
-type Fight={takenPct:number;healedPct:number;shieldedPct:number;assists:number;assistDamage:number;victory:boolean;reason:string;seconds:number;hpLostPct:number;dps:number;hps:number;enemyDps:number;enemyHpLeftPct:number};
+type Fight={lifestealPct:number;retaliationPct:number;takenPct:number;healedPct:number;shieldedPct:number;assists:number;assistDamage:number;victory:boolean;reason:string;seconds:number;hpLostPct:number;dps:number;hps:number;enemyDps:number;enemyHpLeftPct:number};
 type Case={monsterId:string;zone:string;huntLevel:number;playerLevel:number;tier:number;kind:string;classId:string;spec:string;role:string;gear:string;arm:Arm;
  winRate:number;takenPct:number;healedPct:number;shieldedPct:number;companionCastsPerFight:number;companionDamageSharePct:number;timeouts:number;fightSeconds:number;cycleSeconds:number;killsPerHour:number;hpLostPctPerKill:number;hpLostPctPerHour:number;
  dps:number;hps:number;enemyDps:number;xpPerHour:number;goldPerHour:number;hoursPerLevel:number|null;player:{hp:number;atk:number;def:number;heal:number}};
@@ -146,7 +161,7 @@ const classIds=(Object.keys(CLASS_ROLES_V2) as ClassIdV2[]).filter(c=>!ONLY_CLAS
 type Prepared={build:VerifiedSkillBuildV2;runtime:TrustedEquipmentRuntimeV2;actor:CombatantDefinition;characterId:string};
 const preparedCache=new Map<string,Prepared>();
 function prepare(classId:ClassIdV2,specId:string,level:number,tier:Tier,gear:typeof GEAR_PROFILES[number],boss?:{companion?:OwnedCompanionSnapshot}):Prepared{
- const key=[classId,specId,level,tier,gear.id,boss?'boss:'+(boss.companion?.companionId??'none')+':'+(boss.companion?.level??0):''].join('|'),hit=preparedCache.get(key);if(hit)return hit;
+ const key=[classId,specId,level,tier,gear.id,env.VELDRYN_V2_SIM_LIFESTEAL??'',boss?'boss:'+(boss.companion?.companionId??'none')+':'+(boss.companion?.level??0):''].join('|'),hit=preparedCache.get(key);if(hit)return hit;
  const role=CLASS_ROLES_V2[classId],spec=SPECIALIZATIONS_V2.find(s=>s.id===specId)!,specialized=level>=BUILD_RULES_V2.specializationLevel,gearTier=`T${tier}` as const;
  const launch=launchPlayer(CLASS_NAMES_V2[classId],level);
  // Boss fights use the private potion probe's actor scope and the live companion assist ability.
@@ -155,7 +170,11 @@ function prepare(classId:ClassIdV2,specId:string,level:number,tier:Tier,gear:typ
  const classStats=CANDIDATE?candidateClassStatsAtLevelV2(role,level,KNOBS,tier,classId):choiceClassStatsAtLevelV2(statsFor(role),level);
  const gearFactor=(stat:string)=>CANDIDATE?candidateGearStatFactorV2(role,tier,stat,KNOBS,classId):1;
  const unlocked=SKILL_IDENTITIES_V2.filter(s=>s.classId===classId&&SKILLS_V2.some(x=>x.id===s.id&&x.unlockLevel<=level));
- const activeSkills=unlocked.slice(0,Math.min(3,level>=10?BUILD_RULES_V2.activeSlots:BUILD_RULES_V2.earlyActiveSlots)).map(s=>({skillId:s.id,variantId:s.variants[0].id}));
+ const baseSkills=unlocked.slice(0,Math.min(3,level>=10?BUILD_RULES_V2.activeSlots:BUILD_RULES_V2.earlyActiveSlots)).map(s=>({skillId:s.id,variantId:s.variants[0].id}));
+ // VELDRYN_V2_SIM_LIFESTEAL=1: the two life steal skill variants in the catalog take the last active slot when unlocked.
+ const stealPick=env.VELDRYN_V2_SIM_LIFESTEAL==='1'?({DREADGUARD:['Soul Rend',0],HEXWEAVER:['Hex Detonation',1]} as Partial<Record<ClassIdV2,[string,number]>>)[classId]:undefined;
+ const steal=stealPick?unlocked.find(s=>s.name===stealPick[0]):undefined;
+ const activeSkills=steal&&stealPick&&baseSkills.length?[...baseSkills.filter(s=>s.skillId!==steal.id).slice(0,baseSkills.length-1),{skillId:steal.id,variantId:steal.variants[stealPick[1]].id}]:baseSkills;
  const characterId='SIM_CHAR_'+classId;
  const equipment:Partial<Record<GearSlotV2,string>>={},ownedItemsById:Record<string,EquipmentInstanceV2>={};
  const instancesById:Record<string,StoredEquipmentInstanceV2>={},definitionsByItemId:Record<string,EquipmentBaseDefinitionV2>={},affixesByInstanceId:Record<string,TrustedEquipmentItemAffixesV2>={};
@@ -164,7 +183,8 @@ function prepare(classId:ClassIdV2,specId:string,level:number,tier:Tier,gear:typ
   equipment[slot]=id;ownedItemsById[id]={instanceId:id,slot,tier:gearTier,eligibleRoles:[role],requiredLevel:1};
   instancesById[id]={id,itemId,tier:gearTier,ownerCharacterId:characterId,rarity:gear.rarity,quality:gear.quality};
   definitionsByItemId[itemId]=CANDIDATE?{...source.definition,primaryStats:Object.fromEntries(Object.entries(source.definition.primaryStats).map(([k,v])=>[k,(v as number)*gearFactor(k)]))}:source.definition;
-  const affixId=slot==='weapon'||slot==='gloves'||slot==='amulet'||slot==='ring'?'attack_pct':slot==='cape'?'max_hp_pct':'defense_pct';
+  const plainAffix:EquipmentAffixIdV2=slot==='weapon'||slot==='gloves'||slot==='amulet'||slot==='ring'?'attack_pct':slot==='cape'?'max_hp_pct':'defense_pct';
+  const affixId=gear.theme?.find(a=>EQUIPMENT_AFFIXES_V2[a].slots.includes(slot))??plainAffix;
   affixesByInstanceId[id]={instanceId:id,slot,tier:gearTier,rarity:gear.rarity,quality:gear.quality,affixes:gear.rarity==='rare'?[{id:affixId,value:.03}]:[]};
  }
  const build:VerifiedSkillBuildV2={actor,verified:{classId,level,ownedInstanceIds:new Set(Object.values(equipment).filter((id):id is string=>typeof id==='string'))},selected:{
@@ -177,7 +197,7 @@ function prepare(classId:ClassIdV2,specId:string,level:number,tier:Tier,gear:typ
   basePolicy:{rarityMultipliers:multipliers,qualityMultiplier:equipmentQualityMultiplierV2,ceilings},
   rarityPolicy:{version:'fixture-rarity',order:['common','rare'],multipliers},
   setsPolicy:{effectsByThreshold:{},ceilings},
-  affixPolicy:{limits:affixLimits,countsByTierRarity:{[`${gearTier}:common`]:0,[`${gearTier}:rare`]:1},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10}};
+  affixPolicy:{limits:affixLimits,countsByTierRarity:{[`${gearTier}:common`]:0,[`${gearTier}:rare`]:1},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10,maxAdvancedEffects:{accuracyPp:1,evasionPp:1,penetrationPp:1,wardPp:1,shieldStrengthPct:1,hexPotencyPct:1,tenacityPp:1,abilityDamagePct:1,forgeHealingPowerPct:1}}};
  const out={build,runtime,actor,characterId};preparedCache.set(key,out);return out;
 }
 
@@ -209,7 +229,7 @@ for(const h of hunts){
      for(let seed=0;seed<SEEDS;seed++){
       const r=arm==='unallocated'&&seed===0?baseline:run(ids,seed),p=r.combat.players[0],e=r.combat.enemies[0],sec=Math.max(.001,r.combat.durationMs/1000);
       stats=p.definition.stats;
-      results.push({takenPct:100*p.damageTaken/stats.maxHp,healedPct:100*p.healingDone/stats.maxHp,shieldedPct:100*r.combat.events.filter(ev=>ev.type==='shield'&&ev.targetId===p.definition.id).reduce((n,ev)=>n+(ev.amount??0),0)/stats.maxHp,assists:r.combat.events.filter(ev=>ev.abilityId?.endsWith(':assist')&&ev.type==='damage').length,assistDamage:r.combat.events.filter(ev=>ev.abilityId?.endsWith(':assist')&&ev.type==='damage').reduce((n,ev)=>n+(ev.amount??0),0)/Math.max(1,p.damageDone),victory:r.combat.victory,reason:r.combat.reason,seconds:sec,hpLostPct:100*(1-p.hp/stats.maxHp),dps:p.damageDone/sec,hps:p.healingDone/sec,enemyDps:p.damageTaken/sec,enemyHpLeftPct:100*e.hp/e.definition.stats.maxHp});
+      results.push({lifestealPct:100*r.combat.events.filter(ev=>ev.type==='heal'&&ev.abilityId?.startsWith('V2_LIFESTEAL:')).reduce((n,ev)=>n+(ev.amount??0),0)/stats.maxHp,retaliationPct:100*r.combat.events.filter(ev=>ev.detail==='retaliation_no_recursive_trigger').reduce((n,ev)=>n+(ev.amount??0),0)/Math.max(1,p.damageDone),takenPct:100*p.damageTaken/stats.maxHp,healedPct:100*p.healingDone/stats.maxHp,shieldedPct:100*r.combat.events.filter(ev=>ev.type==='shield'&&ev.targetId===p.definition.id).reduce((n,ev)=>n+(ev.amount??0),0)/stats.maxHp,assists:r.combat.events.filter(ev=>ev.abilityId?.endsWith(':assist')&&ev.type==='damage').length,assistDamage:r.combat.events.filter(ev=>ev.abilityId?.endsWith(':assist')&&ev.type==='damage').reduce((n,ev)=>n+(ev.amount??0),0)/Math.max(1,p.damageDone),victory:r.combat.victory,reason:r.combat.reason,seconds:sec,hpLostPct:100*(1-p.hp/stats.maxHp),dps:p.damageDone/sec,hps:p.healingDone/sec,enemyDps:p.damageTaken/sec,enemyHpLeftPct:100*e.hp/e.definition.stats.maxHp});
      }
      const wins=results.filter(r=>r.victory),winRate=wins.length/results.length;
      const fightSeconds=mean((wins.length?wins:results).map(r=>r.seconds)),cycleSeconds=search+fightSeconds;
@@ -217,7 +237,7 @@ for(const h of hunts){
      const hpLost=mean((wins.length?wins:results).map(r=>r.hpLostPct));
      const xpPerHour=killsPerHour*m.xp*characterCombatXpScale(m.level,false)*(CANDIDATE&&!h.reference?candidateHuntXpScaleV2(h.huntLevel,h.kind==='elite',KNOBS):1);
      cases.push({monsterId:m.id,zone:m.zone,huntLevel:h.huntLevel,playerLevel:level,tier:h.tier,kind:h.kind,classId,spec:spec.id,role,gear:gear.id,arm,
-      winRate:round(winRate),takenPct:round(mean(results.map(r=>r.takenPct)),0),healedPct:round(mean(results.map(r=>r.healedPct)),0),shieldedPct:round(mean(results.map(r=>r.shieldedPct)),0),companionCastsPerFight:round(mean(results.map(r=>r.assists)),1),companionDamageSharePct:round(100*mean(results.map(r=>r.assistDamage)),1),timeouts:results.filter(r=>r.reason==='timeout').length,fightSeconds:round(fightSeconds),cycleSeconds:round(cycleSeconds),
+      winRate:round(winRate),lifestealHealPct:round(mean(results.map(r=>r.lifestealPct)),1),retaliationDamageSharePct:round(mean(results.map(r=>r.retaliationPct)),1),takenPct:round(mean(results.map(r=>r.takenPct)),0),healedPct:round(mean(results.map(r=>r.healedPct)),0),shieldedPct:round(mean(results.map(r=>r.shieldedPct)),0),companionCastsPerFight:round(mean(results.map(r=>r.assists)),1),companionDamageSharePct:round(100*mean(results.map(r=>r.assistDamage)),1),timeouts:results.filter(r=>r.reason==='timeout').length,fightSeconds:round(fightSeconds),cycleSeconds:round(cycleSeconds),
       killsPerHour:round(killsPerHour,1),hpLostPctPerKill:round(hpLost),hpLostPctPerHour:round(hpLost*killsPerHour,0),
       dps:round(mean(results.map(r=>r.dps))),hps:round(mean(results.map(r=>r.hps))),enemyDps:round(mean(results.map(r=>r.enemyDps))),
       xpPerHour:round(xpPerHour,0),goldPerHour:round(killsPerHour*m.gold*(CANDIDATE&&!h.reference?candidateHuntGoldScaleV2(h.huntLevel,h.kind==='elite',KNOBS):1),0),
@@ -295,7 +315,7 @@ const huntRow=(h:Hunt)=>{
   const byRole=Object.fromEntries(['tank','damage','support'].map(role=>{const r=picked.filter(c=>c.role===role);
    return [role,{xpPerHour:round(median(r.map(c=>c.xpPerHour)),0),killsPerHour:round(median(r.map(c=>c.killsPerHour)),1),fightSeconds:round(median(r.map(c=>c.fightSeconds))),hpLostPctPerKill:round(median(r.map(c=>c.hpLostPctPerKill))),winRate:round(mean(r.map(c=>c.winRate)))}];}));
   return [g.id,{specsWinningAllSeeds:picked.filter(c=>c.winRate===1).length,specs:picked.length,meanWinRate:round(mean(picked.map(c=>c.winRate))),
-   bySpec:h.storyBoss?picked.map(c=>({spec:c.spec,role:c.role,winRate:c.winRate,seconds:c.fightSeconds,hpLeftPct:round(100-c.hpLostPctPerKill,0),takenPct:c.takenPct,healedPct:c.healedPct,shieldedPct:c.shieldedPct,companionCasts:c.companionCastsPerFight,companionDamageSharePct:c.companionDamageSharePct})):undefined,
+   bySpec:h.storyBoss?picked.map(c=>({spec:c.spec,role:c.role,winRate:c.winRate,seconds:c.fightSeconds,hpLeftPct:round(100-c.hpLostPctPerKill,0),takenPct:c.takenPct,healedPct:c.healedPct,shieldedPct:c.shieldedPct,lifestealHealPct:c.lifestealHealPct,retaliationDamageSharePct:c.retaliationDamageSharePct,arm:c.arm,companionCasts:c.companionCastsPerFight,companionDamageSharePct:c.companionDamageSharePct})):undefined,
    medianFightSeconds:round(median(picked.map(c=>c.fightSeconds))),medianKillsPerHour:round(median(picked.map(c=>c.killsPerHour)),1),
    medianXpPerHour:round(median(xp),0),minXpPerHour:Math.min(...xp),maxXpPerHour:Math.max(...xp),
    // fastest vs slowest spec among those that win every seed

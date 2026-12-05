@@ -14,7 +14,7 @@
  *   VELDRYN_V2_SIM_ARMS=unallocated,offense,defense,utility
  *   VELDRYN_V2_SIM_LEVEL_OFFSET=-2    player level relative to hunt level
  *   VELDRYN_V2_SIM_DETAIL=1           include every case row
- *   VELDRYN_V2_SIM_BOSS_AIDS=0        story bosses without the potion and companion (candidate profile)
+ *   VELDRYN_V2_SIM_BOSS_AIDS=0        story bosses without the tonic and companion (candidate profile)
  *   VELDRYN_V2_SIM_PARTY=0            skip the four-player dungeon rows (candidate profile)
  *   VELDRYN_V2_SIM_PROFILE=candidate  candidate (default: tuned 2.0 hunt balance) or baseline (untuned, shipped monster stats)
  */
@@ -66,9 +66,10 @@ if(process.argv.includes('--check')){
  for(const b of tuned.storyBosses){const g=b.gear['q75-common'];
   if(g.specsWinningAllSeeds!==18)fail('candidate: '+b.id+' only '+g.specsWinningAllSeeds+'/18 specs win');
   if(g.medianFightSeconds<50||g.medianFightSeconds>130)fail('candidate: '+b.id+' median fight '+g.medianFightSeconds+'s');
-  // A wall, not a formality: the potion gets drunk, weak gear does not carry every spec, yet no role is shut out.
-  if(!g.bySpec.some(c=>c.potions>0)||!g.bySpec.some(c=>c.companionDamageSharePct>0))fail('candidate: '+b.id+' potion or companion unused');
-  for(const role of ['tank','damage','support'])if(!g.bySpec.some(c=>c.role===role&&c.potions>0))fail('candidate: '+b.id+' never makes a '+role+' drink the potion');
+  // A wall, not a formality: no healing potion (tonic and companion only), weak gear does not carry every spec, yet no role is shut out.
+  if(g.bySpec.some(c=>c.potions>0))fail('candidate: '+b.id+' still drinks a healing potion');
+  if(!g.bySpec.some(c=>c.companionDamageSharePct>0))fail('candidate: '+b.id+' companion unused');
+  for(const role of ['tank','damage','support']){const q=g.bySpec.filter(c=>c.role===role),low=Math.min(...q.map(c=>c.hpLeftPct));if(low>50)fail('candidate: '+b.id+' never threatens a '+role+' ('+low+'% health left)');}
   const weak=b.gear['q25-common'];
   if(weak.specsWinningAllSeeds>=18)fail('candidate: '+b.id+' is no wall in weak gear');
   if(weak.specsWinningAllSeeds<6)fail('candidate: '+b.id+' shuts out weak gear ('+weak.specsWinningAllSeeds+'/18)');}

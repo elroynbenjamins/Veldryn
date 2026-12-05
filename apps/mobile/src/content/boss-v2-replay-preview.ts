@@ -23,6 +23,22 @@ export const BOSS_V2_PRESENTATION_IDS:Readonly<Record<string,Readonly<{
   phases:['BELLBEAST_V2_PHASE_70','BELLBEAST_V2_PHASE_35']},
  BOSS_EXP_CANTOR:{casts:['CANTOR_V2_DISSONANCE'],
   phases:['CANTOR_V2_PHASE_70','CANTOR_V2_PHASE_35']},
+ // World Boss V2
+ BOSS_WB_HOLLOWROOT:{casts:['WB_HOLLOWROOT_V2_ROOT_GRASP','WB_HOLLOWROOT_V2_BARK_SHELL'],
+  phases:['WB_HOLLOWROOT_V2_PHASE_70','WB_HOLLOWROOT_V2_PHASE_35']},
+ BOSS_WB_SUNSCAR:{casts:['WB_SUNSCAR_V2_MOLTEN_ERUPTION'],
+  phases:['WB_SUNSCAR_V2_PHASE_70','WB_SUNSCAR_V2_PHASE_35']},
+ BOSS_WB_FROSTMARCH:{casts:['WB_FROSTMARCH_V2_GLACIAL_HOWL','WB_FROSTMARCH_V2_PERMAFROST'],
+  phases:['WB_FROSTMARCH_V2_PHASE_70','WB_FROSTMARCH_V2_PHASE_35']},
+ // Party Event Boss V2
+ PARTY_EVENT_BOSS_CARAVAN:{casts:['PE_V2_RALLY_CLEAVE','PE_V2_IRON_BARRICADE'],
+  phases:['PE_V2_CARAVAN_FORMATION','PE_V2_CARAVAN_LAST_STAND']},
+ PARTY_EVENT_BOSS_NIGHTFALL:{casts:['PE_V2_RENDING_HOWL','PE_V2_HUNTER_LUNGE'],
+  phases:['PE_V2_NIGHTFALL_SHROUD','PE_V2_NIGHTFALL_LAST_HUNT']},
+ PARTY_EVENT_BOSS_WARDS:{casts:['PE_V2_RUNE_STORM','PE_V2_STONE_HEART'],
+  phases:['PE_V2_WARD_IGNITION','PE_V2_WARD_FRACTURE']},
+ PARTY_EVENT_BOSS_RELIQUARY:{casts:['PE_V2_SHADOW_ECHO','PE_V2_MIRROR_VEIL'],
+  phases:['PE_V2_RELIQUARY_REFLECTION','PE_V2_RELIQUARY_SHATTER']},
 };
 /** Frozen hidden preview version: UI rejects stale/forged cast rules rather
  * than displaying an incorrect interrupt affordance or countdown. */
@@ -34,6 +50,21 @@ const AUTHORED_CAST:Readonly<Record<string,{castMs:number;interruptible:boolean}
  SPHINX_V2_MIRAGE:{castMs:1200,interruptible:false},
  BELLBEAST_V2_SHATTER:{castMs:2000,interruptible:true},
  CANTOR_V2_DISSONANCE:{castMs:1500,interruptible:true},
+ // World Boss V2
+ WB_HOLLOWROOT_V2_ROOT_GRASP:{castMs:1800,interruptible:true},
+ WB_HOLLOWROOT_V2_BARK_SHELL:{castMs:1200,interruptible:false},
+ WB_SUNSCAR_V2_MOLTEN_ERUPTION:{castMs:1600,interruptible:true},
+ WB_FROSTMARCH_V2_GLACIAL_HOWL:{castMs:1700,interruptible:true},
+ WB_FROSTMARCH_V2_PERMAFROST:{castMs:1100,interruptible:false},
+ // Party Event Boss V2
+ PE_V2_RALLY_CLEAVE:{castMs:1400,interruptible:true},
+ PE_V2_IRON_BARRICADE:{castMs:1100,interruptible:false},
+ PE_V2_RENDING_HOWL:{castMs:1500,interruptible:true},
+ PE_V2_HUNTER_LUNGE:{castMs:1200,interruptible:true},
+ PE_V2_RUNE_STORM:{castMs:1750,interruptible:true},
+ PE_V2_STONE_HEART:{castMs:1050,interruptible:false},
+ PE_V2_SHADOW_ECHO:{castMs:1650,interruptible:true},
+ PE_V2_MIRROR_VEIL:{castMs:1250,interruptible:false},
 };
 export interface BossV2SafeCast {
  readonly abilityId:string;readonly castMs:number;readonly interruptible:boolean;

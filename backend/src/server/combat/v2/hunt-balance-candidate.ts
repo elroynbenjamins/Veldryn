@@ -32,6 +32,8 @@ export type HuntBalanceKnobsV2={
  /** Solo story bosses: fought at this level in this gear tier with these core stats. */
  /** Solo story bosses only: share of their own healing and shielding each role keeps when fighting alone (1 = unchanged). Party content is unaffected. */
  soloBossSelfSustainKept:{tank:number;damage:number;support:number};
+ /** Solo story bosses: share of life steal healing kept (on top of the self-sustain rule, which already covers it for tanks and supports). */
+ soloBossLifestealKept:{tank:number;damage:number;support:number};
  /** Tier-1 offense correction once the third skill slot opens at level 10 (tanks and supports gain far more from it than damage classes). */
  thirdSlotOffenseFactor:{tank:number;support:number};
  /** Strength of the dungeon boss's party-wide wave, as a multiple of its attack. Higher = the healer has a whole party to heal, not only the tank. */
@@ -44,7 +46,7 @@ export type HuntBalanceKnobsV2={
  storyBosses:Readonly<Record<StoryBossIdV2,{level:number;gearTier:number;maxHp:number;attackPower:number;defense:number;woundPctPerTick:number;act2DamagePct:number;act3DamagePct:number;tonicPct:number;companionId:string;companionLevel:number}>>;
 };
 export const HUNT_BALANCE_CANDIDATE_V2:Readonly<{version:string;releaseEnabled:false;knobs:HuntBalanceKnobsV2}>=Object.freeze({
- version:'hunt-balance-candidate-v9',releaseEnabled:false as const,
+ version:'hunt-balance-candidate-v11',releaseEnabled:false as const,
  // Fitted with the hunt simulator (Q75 common gear, at-level, all 18 specs):
  // every spec wins every hunt; median fight 12s at level 1 rising to ~26s, elites
  // ~35% longer; median HP lost per kill matches the live game (2-5% early, 5-10% late). attackFactor holds the
@@ -68,7 +70,8 @@ export const HUNT_BALANCE_CANDIDATE_V2:Readonly<{version:string;releaseEnabled:f
   enemyDefense:[1,1,1,1,1,1,1,1,1],
   enemyXp:[1,1,1,1,1.201,1.56,1.696,1.696,1.299],
   enemyGold:[1.632,1.632,1.632,1.522,0.92,0.74,0.723,0.788,0.5],
-  soloBossSelfSustainKept:{tank:0.111,damage:1,support:0.028},
+  soloBossSelfSustainKept:{tank:0,damage:1,support:0},
+  soloBossLifestealKept:{tank:1,damage:.3,support:1},
   thirdSlotOffenseFactor:{tank:.72,support:.53},
   partyBossWaveCoeff:2.2,
   partyDungeons:[
@@ -79,9 +82,9 @@ export const HUNT_BALANCE_CANDIDATE_V2:Readonly<{version:string;releaseEnabled:f
    {level:55,packSize:3,pack:{maxHp:6900,attackPower:47,defense:120},boss:{maxHp:53000,attackPower:85,defense:150}},
   ],
   storyBosses:{
-   FALLEN_KNIGHT:{level:25,gearTier:2,maxHp:4900,attackPower:1.5,defense:50,woundPctPerTick:1,act2DamagePct:.15,act3DamagePct:.3,tonicPct:.05,companionId:'UNIT_004',companionLevel:10},
-   BOSS_002:{level:45,gearTier:4,maxHp:8900,attackPower:5,defense:100,woundPctPerTick:.82,act2DamagePct:.15,act3DamagePct:.3,tonicPct:.1,companionId:'UNIT_013',companionLevel:18},
-   BOSS_003:{level:60,gearTier:5,maxHp:17000,attackPower:5,defense:130,woundPctPerTick:.7,act2DamagePct:.15,act3DamagePct:.3,tonicPct:.1,companionId:'UNIT_017',companionLevel:25},
+   FALLEN_KNIGHT:{level:25,gearTier:2,maxHp:5050,attackPower:1.5,defense:50,woundPctPerTick:1.12,act2DamagePct:.15,act3DamagePct:.3,tonicPct:.05,companionId:'UNIT_004',companionLevel:10},
+   BOSS_002:{level:45,gearTier:4,maxHp:9600,attackPower:5,defense:100,woundPctPerTick:.84,act2DamagePct:.15,act3DamagePct:.3,tonicPct:.1,companionId:'UNIT_013',companionLevel:18},
+   BOSS_003:{level:60,gearTier:5,maxHp:18100,attackPower:5,defense:130,woundPctPerTick:.78,act2DamagePct:.15,act3DamagePct:.3,tonicPct:.1,companionId:'UNIT_017',companionLevel:25},
   },
   eliteHp:1.35,eliteAttack:0.9,eliteXp:1.158,eliteGold:1.257,
  },

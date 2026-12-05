@@ -28,7 +28,7 @@ function Review(){
  const [showVariants,setShowVariants]=useState(false);
  const preview=skillsV2PreviewFor(classId);
  const creation=classSelectionDetails(classId).abilities;
- return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+ return <ScrollView contentContainerStyle={s.root}>
   <Text style={s.title}>Skill icons · 2.0</Text>
   <Text style={s.note}>Drawn at runtime from the combat-effect vocabulary. Decorative only.</Text>
   <View style={s.row}>{CLASS_IDS.map(id=><Pressable key={id} accessibilityRole="button" accessibilityState={{selected:classId===id}} onPress={()=>setClassId(id)} style={[s.chip,classId===id&&s.chipOn]}><Text style={s.chipText}>{SKILLS_V2_CLASS_NAMES[id]}</Text></Pressable>)}</View>

@@ -144,7 +144,8 @@ export function workshopRecipeV2(piece:WorkshopPieceV2,player:WorkshopPlayerV2){
  if(profLevel<r.professionLevel)blockers.push('Needs '+cap(r.profession)+' Lv '+r.professionLevel+' (you are Lv '+profLevel+')');
  const blueprintKnown=!r.blueprintId||player.knows(eq2BlueprintKnowledgeId(r.blueprintId)),blueprintOwned=!!r.blueprintId&&player.have(r.blueprintId)>0;
  if(!blueprintKnown&&!blueprintOwned)blockers.push('Needs the set blueprint (a rare Frostmarch hunt drop)');
- if(missing)blockers.push(missing+(missing===1?' material':' materials')+' missing');
+ const short=inputs.filter(i=>i.missing);
+ if(short.length)blockers.push(short.length===1?'Need '+short[0].missing+' more '+short[0].name:'Missing '+short.length+' materials');
  if(player.gold<r.gold)blockers.push('Not enough gold');
  return {...r,inputs,missing,profLevel,blockers,blueprintKnown,blueprintOwned,
   wearNote:piece.wearLevel&&player.characterLevel<piece.wearLevel?'Wear from Lv '+piece.wearLevel+' (you are Lv '+player.characterLevel+')':null};

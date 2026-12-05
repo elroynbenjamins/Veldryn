@@ -1,4 +1,4 @@
-import type {BodyPresentation,ClassId,GameState,GearSlot,RewardBundle} from './types';
+import type {BodyPresentation,ClassId,GameState,GearSlot,RewardBundle,GatheringToolTier} from './types';
 import * as game from './game';
 import {migrateRetiredStoryRewards} from './retired-story-rewards';
 import {migrateRetiredCompanionSupplies} from './retired-companion-supplies';
@@ -503,8 +503,8 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'overflow':state=game.claimOverflowToBank(state);break;
   case 'equip_tool':state=game.equipGatheringTool(state,text(a,'id'),now,a.instanceId===undefined?undefined:text(a,'instanceId',TOOL_INSTANCE_ID_MAX));break;
   case 'tool_vault_save':state=game.saveGatheringToolReserve(state,text(a,'id'),a.instanceId===undefined?undefined:text(a,'instanceId',TOOL_INSTANCE_ID_MAX),now);message='Tool saved to its reserve slot';break;
-  case 'tool_vault_activate':state=game.activateGatheringToolReserve(state,oneOf(a.skillId,['mining','woodcutting','fishing'] as const),integer(a,'tier',1,4) as 1|2|3|4,now);message='Saved tool activated';break;
-  case 'tool_vault_withdraw':{const to=oneOf(a.to??'inventory',['inventory','bank'] as const);state=game.withdrawGatheringToolReserve(state,oneOf(a.skillId,['mining','woodcutting','fishing'] as const),integer(a,'tier',1,4) as 1|2|3|4,to);message=to==='bank'?'Saved tool moved to Bank':'Saved tool moved to Inventory';break;}
+  case 'tool_vault_activate':state=game.activateGatheringToolReserve(state,oneOf(a.skillId,['mining','woodcutting','fishing'] as const),integer(a,'tier',1,5) as GatheringToolTier,now);message='Saved tool activated';break;
+  case 'tool_vault_withdraw':{const to=oneOf(a.to??'inventory',['inventory','bank'] as const);state=game.withdrawGatheringToolReserve(state,oneOf(a.skillId,['mining','woodcutting','fishing'] as const),integer(a,'tier',1,5) as GatheringToolTier,to);message=to==='bank'?'Saved tool moved to Bank':'Saved tool moved to Inventory';break;}
   case 'tool_move':state=game.moveGatheringToolCopy(state,text(a,'instanceId',TOOL_INSTANCE_ID_MAX),oneOf(a.to,['inventory','bank']));break;
   case 'tool_sell':state=game.sellGatheringToolCopy(state,text(a,'instanceId',TOOL_INSTANCE_ID_MAX));break;
   case 'unequip_tool':{const toolId=text(a,'id'),tool=gatheringToolDef(toolId);if(!tool)throw new Error('Not a gathering tool');state=game.unequipGatheringTool(state,tool.skillId,now,toolId,oneOf(a.to??'inventory',['inventory','bank'] as const));break;}

@@ -1,5 +1,5 @@
 /** Review-only reconciliation with the current cumulative tool system.
- * Pinned source catalogue blob 4b26017b1874050fe77167c1b3e91ea926162169.
+ * Pinned source catalogue blob 4b26017b1874050fe77167c1b3e91ea926162169, plus the Tier 5 Dawnforged tools.
  * No equipped-slot mutation, mint, grant, or production ownership claim. */
 import type {GameState} from './types';
 import {gatheringToolDef} from '../content/gathering-tools';
@@ -78,6 +78,24 @@ export const CURRENT_CUMULATIVE_TOOL_CATALOG=[
   "skill": "fishing",
   "tier": 4,
   "actionTimeMultiplier": 0.8
+ },
+ {
+  "itemId": "DAWNFORGED_PICKAXE",
+  "skill": "mining",
+  "tier": 5,
+  "actionTimeMultiplier": 0.85
+ },
+ {
+  "itemId": "DAWNFORGED_HATCHET",
+  "skill": "woodcutting",
+  "tier": 5,
+  "actionTimeMultiplier": 0.85
+ },
+ {
+  "itemId": "DAWNFORGED_ROD",
+  "skill": "fishing",
+  "tier": 5,
+  "actionTimeMultiplier": 0.85
  }
 ] as const;
 export type FrozenCumulativeToolsReview={
@@ -88,7 +106,7 @@ export type FrozenCumulativeToolsReview={
 export function reviewCumulativeTools(state:GameState,skill:GatheringGearSkillV2,frozen:FrozenCumulativeToolsReview,gearCopyIds:readonly string[]=[]){
  const character=state.character;
  if(!character||!['mining','woodcutting','fishing'].includes(skill)||!frozen||frozen.policy!=='current-cumulative-tools-v1'||
- !/^[0-9a-f]{64}$/.test(frozen.receiptDigest)||!Array.isArray(frozen.activeSlots)||frozen.activeSlots.length>4)throw Error('tool_review_invalid_snapshot');
+ !/^[0-9a-f]{64}$/.test(frozen.receiptDigest)||!Array.isArray(frozen.activeSlots)||frozen.activeSlots.length>5)throw Error('tool_review_invalid_snapshot');
  const tiers=new Set<number>(),copies=new Set<string>();
  const level=state.skills.find(row=>row.skillId===skill)?.level??0;
  let baseReduction=0,speedMultiplier=1,rarityBonus=0,xpBonus=0;

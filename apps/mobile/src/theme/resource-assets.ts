@@ -58,6 +58,9 @@ export const resourceIconSourceById:Readonly<Partial<Record<string,ImageSourcePr
   BP_FROSTIRON_PICKAXE:require('../../assets/ingredient-icons-v1/astral_script_icon.webp'),
   BP_FROSTIRON_HATCHET:require('../../assets/ingredient-icons-v1/astral_script_icon.webp'),
   BP_RIMEGLASS_ROD:require('../../assets/ingredient-icons-v1/astral_script_icon.webp'),
+  BP_DAWNFORGED_PICKAXE:require('../../assets/ingredient-icons-v1/astral_script_icon.webp'),
+  BP_DAWNFORGED_HATCHET:require('../../assets/ingredient-icons-v1/astral_script_icon.webp'),
+  BP_DAWNFORGED_ROD:require('../../assets/ingredient-icons-v1/astral_script_icon.webp'),
   // High-resolution overrides for the legacy herb atlas and embedded water sprite.
   DEWLEAF:require('../../assets/ingredient-icons-v1/dewleaf.webp'),
   RIVER_MINT:require('../../assets/ingredient-icons-v1/river_mint_runtime.webp'),

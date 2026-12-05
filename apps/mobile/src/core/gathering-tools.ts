@@ -1,13 +1,13 @@
 import {gatheringToolDef,gatheringToolsFor} from '../content/gathering-tools';
 import type {GatherDef} from '../content/skills';
-import type {GameState,GatheringSkillId} from './types';
+import type {GameState,GatheringSkillId,GatheringToolTier} from './types';
 import {GATHERING_TOOL_MAX_EFFECTIVE_REDUCTION,GATHERING_TOOL_MAX_XP_BONUS_BPS,gatheringToolBaseMultiplier,validateGatheringToolRoll} from './gathering-tool-rolls';
 import type {CraftedGatheringTool} from './gathering-tool-rolls';
 
 export const NO_TOOL_TIME_MULTIPLIER=1.15;
-export const MAX_EQUIPPED_TOOL_TIME_REDUCTION=.60;
+export const MAX_EQUIPPED_TOOL_TIME_REDUCTION=.75;
 
-/** Old saves store one tool per skill. New saves use four independently equipped
+/** Old saves store one tool per skill. New saves use five independently equipped
  * tiers. Never count the legacy best-tool pointer twice. */
 export function equippedGatheringTools(state:GameState,skillId:GatheringSkillId){
   const slots=state.character?.equippedToolIdsByTier?.[skillId];
@@ -23,7 +23,7 @@ export function equippedGatheringTools(state:GameState,skillId:GatheringSkillId)
 
 /** Read the additional saved physical copy for a tier, excluding any active
  * tool. No missing affix is synthesized for pre-update legacy items. */
-export function reservedGatheringTool(state:GameState,skillId:GatheringSkillId,tier:1|2|3|4){
+export function reservedGatheringTool(state:GameState,skillId:GatheringSkillId,tier:GatheringToolTier){
  const id=state.character?.savedToolIdsByTier?.[skillId]?.[tier];
  const tool=gatheringToolDef(id);
  if(!tool||tool.skillId!==skillId||tool.tier!==tier)return undefined;
@@ -44,7 +44,7 @@ export function equippedGatheringTool(state:GameState,skillId:GatheringSkillId){
 export function equippedGatheringToolRoll(state:GameState,skillId:GatheringSkillId,tier:number):CraftedGatheringTool|undefined{
  const tool=equippedGatheringTools(state,skillId).find(row=>row.tier===tier);
  if(!tool)return undefined;
- const copyId=state.character?.equippedToolInstanceIdsByTier?.[skillId]?.[tier as 1|2|3|4];
+ const copyId=state.character?.equippedToolInstanceIdsByTier?.[skillId]?.[tier as GatheringToolTier];
  if(!copyId)return undefined;
  const stored=state.account.craftedGatheringToolInstances?.find(row=>row.id===copyId&&row.itemId===tool.id);
  return validateGatheringToolRoll(stored,tool.id);

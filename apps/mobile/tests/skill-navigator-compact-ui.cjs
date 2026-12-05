@@ -56,3 +56,12 @@ assert.match(screen,/name=\{SKILL_CATEGORY_GLYPHS\[option\.id\]\}/,'every catego
 assert.match(screen,/name=\{SKILL_CATEGORY_GLYPHS\[group\.id\]\}/,'each section uses its matching glyph');
 assert.match(screen,/entry\.id==='exploration'\?'gathering':entry\.id==='faith'\?'magic'/,'Other keeps distinct functional accents');
 console.log('PASS: Other skill routing and shared gameplay category accents');
+
+assert.match(screen,/forceGroupsOpen=category!=='all'\|\|searchQuery\.trim\(\)\.length>0/,'filter and search reveal matching groups');
+assert.match(screen,/expanded=forceGroupsOpen\|\|!collapsedGroups\[group\.id\]/);
+assert.match(screen,/accessibilityState=\{\{expanded,disabled:forceGroupsOpen\}\}/);
+assert.match(screen,/const classRows=!combatV2&&state\.character/,'activated host suppresses legacy disciplines');
+assert.match(screen,/combatV2&&!combinedCombat\?'—':total\.toLocaleString/,'unverified migration never invents a total');
+assert.match(screen,/if\(scope\)action\.open\?\.\(scope\)/,'tree actions carry current scope');
+assert.match(screen,/disabled=!scope\|\|!action\.open/,'unverified or unwired tree actions are disabled');
+console.log('PASS: collapsible groups and explicit verified combat host cutover');

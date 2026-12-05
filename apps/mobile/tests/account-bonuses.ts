@@ -41,3 +41,13 @@ ok(overview.sources.some(row=>row.id==='entitlement:vip'&&row.detail.includes('+
 ok(overview.modifiers.some(row=>row.label==='Gathering speed'&&row.percent>=5),'VIP should contribute Gathering speed');
 ok(overview.modifiers.some(row=>row.label==='Combat XP'&&row.percent>=5),'VIP should contribute Combat XP');
 console.log(JSON.stringify({status:'PASS',combatPowerPct:combat?.percent,sourceCount:overview.sources.length,temporary:overview.temporary},null,2));
+
+// Concurrent Supply categories and real-time event candy are all visible.
+const eventId='EVT_ANNUAL_012_2026',at=Date.UTC(2026,11,5,22);
+const both={...state,account:{...state.account,liveEvent:{eventId,enabled:true,startsAtMs:at-3600000,endsAtMs:at+86400000},dailySupplies:{schemaVersion:2 as const,totalClaims:1,bank:{},active:{gathering_speed:{type:'gathering_speed' as const,bonus:.1,seconds:7200,remainingSeconds:7190},skill_xp:{type:'skill_xp' as const,bonus:.2,seconds:10800,remainingSeconds:10800}},queued:{gathering_speed:[{type:'gathering_speed' as const,bonus:.1,seconds:7200,remainingSeconds:7200}]}}},character:{...state.character!,activeEventCandies:{skill:{eventId,itemId:eventId+':candy:skill',remainingSeconds:28800,lastUpdatedAtMs:at}}}};
+const combined=accountBonusOverview(both,at+1000);
+ok(combined.temporaries.length===3,'All concurrent temporary sources visible');
+ok(combined.temporaries.some(row=>row.clock==='real'&&row.remainingSeconds===28799),'Candy countdown uses real clock');
+ok(combined.temporaries.some(row=>row.clock==='activity'&&row.queuedSeconds===7200),'Supply queue is separately visible');
+ok(combined.combinedTemporary.some(row=>row.label==='Gathering Speed'&&row.percent===21),'Multiplicative gathering bonus');
+ok(combined.combinedTemporary.some(row=>row.label==='Skill XP'&&row.percent===32),'Multiplicative skill XP bonus');

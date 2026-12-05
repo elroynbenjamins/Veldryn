@@ -129,7 +129,7 @@ assert.equal(earlyLocaleText('tr',"Your party search has ended. You can safely r
 assert.equal(earlyLocaleText('tr',"Sign out of guest account?"),"Misafir hesabından çıkış yapılsın mı?");
 assert.equal(earlyLocaleText('tr',"Forgot password"),"Şifremi unuttum");
 assert.equal(earlyLocaleText('tr',"The opening exchange is the dangerous part; surviving it usually stabilizes the hunt."),"İlk çarpışma tehlikelidir; bundan sağ çıkmak avı genellikle dengeler.");
-assert.equal(earlyLocaleText('tr',"Use upgraded gear, food, class progression and a comfortable readiness margin before committing."),"Başlamadan önce geliştirilmiş ekipman, yiyecek, sınıf ilerlemesi ve güvenli bir güç payı sağla.");
+assert.equal(earlyLocaleText('tr',"Bring upgraded gear, class progression and a buff tonic. A tonic lasts one attempt."),"Geliştirilmiş ekipman, sınıf ilerlemesi ve bir güçlendirme toniği getir. Bir tonik tek deneme sürer.");
 assert.equal(earlyLocaleText('tr',"GEM SOCKETED"),"MÜCEVHER TAKILDI");
 assert.equal(earlyLocaleText('tr',"Every equipment piece has two dedicated sockets: one Stat Gem and one Effect Gem. Stat Gems improve Attack, Defense or HP; Effect Gems change combat behavior."),"Her ekipmanda iki özel yuva vardır: bir Özellik Mücevheri ve bir Etki Mücevheri. Özellik Mücevherleri Saldırı, Savunma veya Canı artırır; Etki Mücevherleri savaş davranışını değiştirir.");
 assert.equal(earlyLocaleText('tr',"FIRST HUNT"),"İLK AV");

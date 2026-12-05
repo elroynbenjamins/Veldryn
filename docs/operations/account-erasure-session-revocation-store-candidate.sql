@@ -149,6 +149,9 @@ begin
  anchor:='advance:=decision in (''verified'',''verified_effect'');';
  if (length(d)-length(replace(d,anchor,'')))/length(anchor)<>1 then raise exception 'ERASURE_WORKER_DRIFT';end if;
  d:=replace(d,anchor,anchor||chr(10)||' if j.step_index=1 and j.state=''reconcile'' and decision=''verified_no_effect'' then raise exception ''SESSION_REDISPATCH_DISABLED'';end if;');
+ -- A durable dispatch reservation may represent an in-flight external effect.
+ -- Keep that attempt intact until expiry and independent reconciliation.
+ d:=replace(d,anchor,anchor||chr(10)||' if j.step_index=1 and decision in (''retry'',''blocked'',''ambiguous'') and exists(select 1 from private.erasure_session_reservation_candidate where account_id=a) then raise exception ''SESSION_RESERVED_RECONCILIATION_REQUIRED'';end if;');
  anchor:='select * into j from private.account_erasure_jobs_candidate where account_id=a and request_id=r for update;';
  if (length(d)-length(replace(d,anchor,'')))/length(anchor)<>1 then raise exception 'ERASURE_WORKER_DRIFT';end if;
  -- Acquire gate and fence before locking the stage-1 job, including direct
@@ -160,3 +163,15 @@ begin
   if not found then raise exception ''FENCE_MISSING'';end if;
  end if;'||chr(10)||anchor);
 end $patch$;
+
+-- Also prevent a legacy blocked job from bypassing the reconciliation gate
+-- through generic operator resume. A job without a reservation is unaffected.
+do $resume_patch$
+declare p regprocedure; d text; anchor text;
+begin
+ p:=to_regprocedure('private.erasure_resume_candidate(uuid,uuid,bigint,uuid,jsonb)');
+ d:=pg_get_functiondef(p);
+ anchor:='perform private.erasure_require_evidence_candidate(j.step_index,''resume'',e);';
+ if d is null or (length(d)-length(replace(d,anchor,'')))/length(anchor)<>1 then raise exception 'ERASURE_RESUME_DRIFT';end if;
+ execute replace(d,anchor,anchor||chr(10)||' if j.step_index=1 and exists(select 1 from private.erasure_session_reservation_candidate where account_id=a) then raise exception ''SESSION_RESERVED_RECONCILIATION_REQUIRED'';end if;');
+end $resume_patch$;

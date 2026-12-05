@@ -48,3 +48,32 @@ for(const label of ['Filter','Other','No matching skills','Account-wide companio
  for(const language of ['en','de','es','nl','it','fr','ru','tr'])assert.ok(row.includes(language+':'),'Missing '+language+' for '+label);
 }
 console.log('PASS: Skills restores compact two-column cards only; existing header, toolbar, routes and 2.0 boundaries preserved');
+
+assert.match(core,/OTHER_ROUTED_SKILLS=new Set\(\['faith','exploration'\]\)/,'Faith and Exploration belong to Other while preserving detail routes');
+assert.match(core,/OTHER_ROUTED_SKILLS\.has\(id\)\?'skill':'overview'/);
+assert.match(screen,/SKILL_CATEGORY_DOMAINS:Record<SkillNavigatorCategory,GameplayDomainV2>/);
+assert.match(screen,/name=\{SKILL_CATEGORY_GLYPHS\[option\.id\]\}/,'every category picker row uses a glyph');
+assert.match(screen,/name=\{SKILL_CATEGORY_GLYPHS\[group\.id\]\}/,'each section uses its matching glyph');
+assert.match(screen,/entry\.id==='exploration'\?'gathering':entry\.id==='faith'\?'magic'/,'Other keeps distinct functional accents');
+console.log('PASS: Other skill routing and shared gameplay category accents');
+
+assert.match(screen,/forceGroupsOpen=category!=='all'\|\|searchQuery\.trim\(\)\.length>0/,'filter and search reveal matching groups');
+assert.match(screen,/expanded=forceGroupsOpen\|\|!collapsedGroups\[group\.id\]/);
+assert.match(screen,/accessibilityState=\{\{expanded,disabled:forceGroupsOpen\}\}/);
+assert.match(screen,/const classRows=!combatV2&&state\.character/,'activated host suppresses legacy disciplines');
+assert.match(screen,/combatV2&&!combinedCombat\?'—':total\.toLocaleString/,'unverified migration never invents a total');
+assert.match(screen,/if\(scope\)action\.open\?\.\(scope\)/,'tree actions carry current scope');
+assert.match(screen,/disabled=!scope\|\|!action\.open/,'unverified or unwired tree actions are disabled');
+console.log('PASS: collapsible groups and explicit verified combat host cutover');
+
+const world=read('src/screens/WorldScreen.tsx');
+assert.match(world,/explorationAccent=gameplayAccentV2\(C,'gathering'\),storyAccent=gameplayAccentV2\(C,'quests'\)/);
+assert.match(world,/name="expedition" size=\{24\} tint=\{explorationAccent\}/);
+assert.match(world,/name="journal" size=\{24\} tint=\{storyAccent\}/);
+console.log('PASS: World dropdowns reuse exploration and story identity colors');
+
+assert.match(core,/SKILL_NAVIGATOR_CATEGORIES:readonly SkillNavigatorCategory\[\]=\['combat','gathering','crafting','other'\]/,'only four skill categories');
+assert.match(screen,/category:'other',route:'companion-mastery'/,'Companion Mastery belongs to Other');
+assert.match(screen,/entry\.route==='companion-mastery'\|\|entry\.route==='sanctuary'\?'companions'/,'companion cards retain their own palette');
+assert.doesNotMatch(screen,/category:'companions'/,'no separate companion skill section');
+console.log('PASS: Companion Mastery consolidated into Other without losing its route or palette');

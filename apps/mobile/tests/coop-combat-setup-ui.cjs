@@ -13,9 +13,9 @@ assert.match(lobby,/setupState=\{setupState\}/, 'queue forwards character setup'
 assert.match(screen,/setupState=\{state\}/, 'current GameState is the setup source');
 assert.match(loadout,/<CoopCombatSetupPanel state=\{state\}/, 'show setup before joining either mode');
 assert.match(setup,/accessibilityState=\{\{expanded:!onChooseCompanion&&expanded==='companion'/, 'companion detail toggle accessible, and reports no expanded state while it acts as an explicit swap control');
-assert.match(setup,/Modal visible=\{healingPickerVisible\}/, 'healing potion opens an accessible selection modal');
+assert.match(setup,/GameModalSurface visible=\{healingPickerVisible\}/, 'healing potion opens an accessible selection modal');
 assert.match(setup,/never while queueing/, 'selected tonic is not consumed during matchmaking');
-assert.match(setup,/Modal visible=\{tonicPickerVisible\}/, 'tonic selection opens a compact modal');
+assert.match(setup,/GameModalSurface visible=\{tonicPickerVisible\}/, 'tonic selection opens a compact modal');
 assert.match(setup,/autoUse:Boolean\(id\)/, 'selecting a tonic enables run preparation without an extra checkbox');
 assert.match(setup,/accessibilityRole="radio"/, 'both consumable selectors provide accessible radio choices');
 const tonicPreference=readFileSync('src/core/coop-dungeon-tonic-preference.ts','utf8');

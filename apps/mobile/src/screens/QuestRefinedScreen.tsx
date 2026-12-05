@@ -364,16 +364,22 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
      <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.text}]}>{p('Progress')}</Text><Text style={[styles.mini,{color:C.text}]}>{unifiedCompleteCount}/{unifiedTotal}</Text></View><ProgressLine current={unifiedCompleteCount} max={unifiedTotal} C={C}/>
     </View>
     {modeTabs}
-    {unifiedQuest?<Rail C={C} selected={challengePeriod} onChange={setChallengePeriod} items={[{id:'all',label:p('All')},{id:'daily',label:p('Daily')},{id:'weekly',label:p('Weekly')},{id:'monthly',label:p('Monthly')}]}/>:null}
-    {(!unifiedQuest||challengePeriod==='all'||challengePeriod==='monthly')?<MonthlyQuestMilestonesPanel state={state} nowMs={nowMs} onClaim={onClaimMilestone} onClaimed={({characterName,skillId,xp})=>{setMoment(null);setMilestoneReceipt(p('Rewards secured')+' · +'+xp.toLocaleString(language)+' '+p('Skill XP')+' · '+characterName+' · '+skillId.slice(0,1).toUpperCase()+skillId.slice(1));}}/>:null}
+    <MonthlyQuestMilestonesPanel state={state} nowMs={nowMs} onClaim={onClaimMilestone} onClaimed={({characterName,skillId,xp})=>{setMoment(null);setMilestoneReceipt(p('Rewards secured')+' · +'+xp.toLocaleString(language)+' '+p('Skill XP')+' · '+characterName+' · '+skillId.slice(0,1).toUpperCase()+skillId.slice(1));}}/>
     {nextReward?<View style={[styles.featured,{backgroundColor:C.goodSurface,borderColor:C.good}]}>
      <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:C.good}]}>{p('REWARD READY')}</Text><StatusPill label={seasonalChallengeText(language,QUEST_RARITIES[nextReward.rarity].label).toLocaleUpperCase(language)} tone="special"/></View>
      <Text style={[styles.featuredTitle,{color:C.text}]}>{seasonalChallengeName(language,nextReward)}</Text>
      <Text style={[styles.subtitle,{color:C.muted}]}>{nextReward.period.toUpperCase()} · {seasonalChallengeText(language,QUEST_RARITIES[nextReward.rarity].cache)}</Text>
      <GameButton title={nextReward.rewardOptions.length>1?p('Choose reward'):p('Claim rewards')} loading={claimingKey==='challenge:'+nextReward.id} disabled={claimingKey!==null} onPress={()=>nextReward.rewardOptions.length>1?open('challenge',nextReward.id):submitClaimFor('challenge',nextReward.id)}/>
     </View>:null}
-    <View style={styles.sectionHead}><Text style={[styles.sectionTitle,{color:C.accent}]}>{unifiedQuest?p('PERSONAL QUESTS'):p('CHALLENGE LIST')}</Text><Text style={[styles.mini,{color:C.muted}]}>{daily.length} {p('daily')} · {weekly.length} {p('weekly')} · {monthly.length} {p('monthly')}</Text></View>
-    {!unifiedQuest?<Rail C={C} selected={challengePeriod} onChange={setChallengePeriod} items={[{id:'all',label:p('All')},{id:'daily',label:p('Daily')},{id:'weekly',label:p('Weekly')},{id:'monthly',label:p('Monthly')}]}/>:null}
+    <View style={styles.questListHead}>
+     <Text accessibilityRole="header" style={[styles.sectionTitle,styles.questListTitle,{color:C.accent}]}>{unifiedQuest?p('PERSONAL QUESTS'):p('CHALLENGE LIST')}</Text>
+     <View accessibilityRole="tablist" style={styles.questPeriodFilters}>
+      {[{id:'all',label:p('All')},{id:'daily',label:p('Daily')},{id:'weekly',label:p('Weekly')},{id:'monthly',label:p('Monthly')}].map(item=><Pressable key={item.id} accessibilityRole="tab" accessibilityState={{selected:item.id===challengePeriod}} onPress={()=>setChallengePeriod(item.id as typeof challengePeriod)}
+       style={({pressed})=>[styles.questPeriodChip,{borderColor:item.id===challengePeriod?C.selectionLine:C.line,backgroundColor:item.id===challengePeriod?C.selection:C.panel2},pressed&&styles.pressed]}>
+       <Text style={[styles.questPeriodText,{color:item.id===challengePeriod?C.text:C.muted}]}>{item.label}</Text>
+      </Pressable>)}
+     </View>
+    </View>
     {(['daily','weekly','monthly'] as const).filter(period=>challengePeriod==='all'||challengePeriod===period).map(period=>{
      const rows=(period==='daily'?daily:period==='weekly'?weekly:monthly).slice().sort((a,b)=>Number(challengeClaimed.has(a.id))-Number(challengeClaimed.has(b.id))||Number(b.progress>=b.required)-Number(a.progress>=a.required));
      return <View key={period} style={styles.challengeGroup}>
@@ -454,6 +460,11 @@ const styles=StyleSheet.create({
  hero:{padding:spacing.md,gap:spacing.sm,borderWidth:1,borderRadius:12},scenicHero:{position:'relative',overflow:'hidden',gap:6,padding:12},scenicShade:{...StyleSheet.absoluteFill},heroNext:{minHeight:44,padding:8,gap:4,borderWidth:1,borderRadius:8},heroTitle:{fontSize:16,lineHeight:21,fontWeight:'900'},
  featured:{padding:spacing.md,gap:spacing.sm,borderWidth:1,borderRadius:12},featuredTitle:{fontSize:16,lineHeight:22,fontWeight:'900'},
  rowMeta:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,minWidth:0},sectionHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:spacing.sm},
+ questListHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:4,marginTop:4},
+ questListTitle:{flexShrink:1},
+ questPeriodFilters:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:3,maxWidth:'100%'},
+ questPeriodChip:{minHeight:touchTargetMin,minWidth:touchTargetMin,paddingHorizontal:5,paddingVertical:4,justifyContent:'center',alignItems:'center',borderWidth:1,borderRadius:8},
+ questPeriodText:{fontSize:11,lineHeight:15,fontWeight:'700',textAlign:'center'},
  sectionTitle:{fontSize:11,lineHeight:15,fontWeight:'900',letterSpacing:.7},progressTrack:{height:5,width:'100%',borderRadius:99,overflow:'hidden'},progressFill:{height:'100%',borderRadius:99},
  rail:{flexDirection:'row',gap:6,paddingVertical:2,paddingRight:spacing.md},railChip:{minHeight:touchTargetMin,paddingHorizontal:14,justifyContent:'center',borderWidth:1,borderRadius:9},railText:{fontSize:12,lineHeight:16,fontWeight:'700'},
  questRow:{minHeight:76,paddingHorizontal:10,paddingVertical:10,gap:9,borderWidth:1,borderRadius:10,flexDirection:'row',alignItems:'center'},

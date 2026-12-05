@@ -1,7 +1,9 @@
 import {COMBAT_COMPANIONS,COMPANION_SANCTUARY_WEEKLY_ESSENCE,COMPANION_LEVEL_CURVE,COMPANION_RARITY_CONFIG,COMPANION_ASCENSION_BASE_COST} from '../src/content/combat-companions';
 import {companionLevelCost,companionRemainingLevelCost,companionAscensionCost,COMPANION_LEVEL_GOLD_MULTIPLIER,COMPANION_ASCENSION_GOLD_MULTIPLIER} from '../src/core/combat-companions';
 import {COMPANION_TECHNIQUE_SWITCH_COST} from '../../../backend/src/server/companions/content';
-import {COMPANION_ECONOMY_TARGETS,companionProgressionBudget,fullMonthlyTrialEconomy,monthlyChallengeBondstoneBudget} from '../src/core/companion-economy-targets';
+import {COMPANION_ECONOMY_TARGETS,companionProgressionBudget} from '../src/core/companion-economy-targets';
+
+import {SCOUT_BONDSTONE_WEEKLY_GUARANTEE,SCOUT_BONDSTONE_WEEKLY_CAP} from '../src/core/exploration-scouting-companion-reward-review';
 
 function fail(message:string):never{throw new Error(message)}
 function ok(value:unknown,message:string){if(!value)fail(message)}
@@ -22,7 +24,7 @@ for(const rarity of ['standard','rare','elite','prestige'] as const){
   const base=COMPANION_ASCENSION_BASE_COST[tier],cost=companionAscensionCost(def,tier);
   equal(cost.gold,Math.ceil(Math.round(base.gold*multiplier)*5/100)*100,`${rarity} Ascension ${tier} Gold 5× rounded UP to 100`);
   equal(cost.companionEssence,Math.round(base.companionEssence*multiplier),`${rarity} Ascension ${tier} Essence unchanged`);
-  equal(cost.bondstones,Math.max(1,Math.round(base.bondstones*Math.sqrt(multiplier))),`${rarity} Ascension ${tier} Bondstones unchanged`);
+  equal(cost.bondstones,Math.max(1,Math.round(base.bondstones*Math.sqrt(multiplier))),`${rarity} Ascension ${tier} Bondstones use 2.0 rarity multiplier`);
  }
 }
 equal(companionLevelCost('standard',1).gold,80,'Standard Level 1 Gold');
@@ -50,21 +52,18 @@ for(const rarity of ['standard','rare','elite','prestige'] as const){
 }
 ok(byRarity.prestige.acceleratedTraining.companionEssence/byRarity.standard.acceleratedTraining.companionEssence<COMPANION_ECONOMY_TARGETS.maxAcceleratedEssenceSpreadVsStandard,'Prestige accelerated-training Essence spread must remain bounded versus Standard');
 
-equal(byRarity.standard.ascension.bondstones,4,'Standard full Ascension Bondstone gate');
-equal(byRarity.rare.ascension.bondstones,4,'Rare full Ascension Bondstone gate');
-equal(byRarity.elite.ascension.bondstones,13,'Elite full Ascension Bondstone gate');
-equal(byRarity.prestige.ascension.bondstones,29,'Prestige Ascension + Mastery Bondstone gate');
-
-const monthly=fullMonthlyTrialEconomy(),challengeStones=monthlyChallengeBondstoneBudget(),trialCycleStones=monthly.bondstones+challengeStones;
-equal(monthly.bondstones,12,'Full monthly Trial Bondstone package');
-equal(challengeStones,COMPANION_ECONOMY_TARGETS.monthlyChallengeBondstones,'Monthly challenge Bondstone budget');
-equal(trialCycleStones,13,'Trial-only monthly Bondstone cycle');
-equal(byRarity.elite.ascension.bondstones,trialCycleStones,'Elite progression should map to one complete Trial month of Bondstones');
-ok(byRarity.prestige.ascension.bondstones>trialCycleStones*2,'Prestige should not finish from only two Trial-only monthly cycles');
-ok(byRarity.prestige.ascension.bondstones<=trialCycleStones*3,'Prestige Trial-only gate should remain within three monthly cycles');
-ok(byRarity.prestige.ascension.companionEssence<=monthly.companionEssence,'One full monthly Trial should cover Prestige Ascension/Mastery Essence');
-ok(monthly.gold>=byRarity.elite.ascension.gold,'One complete monthly Trial can still fund Elite Ascensions before optional paid leveling');
-ok(monthly.gold<byRarity.prestige.ascension.gold,'5× Ascension Gold makes full Prestige Ascension and Mastery a longer-term Gold sink');
+// 2.0 rarity-adjusted costs and account-wide guaranteed scouting budget.
+equal(byRarity.standard.ascension.bondstones,3,'Standard full Ascension Bondstone gate');
+equal(byRarity.rare.ascension.bondstones,3,'Rare full Ascension Bondstone gate');
+equal(byRarity.elite.ascension.bondstones,8,'Elite full Ascension Bondstone gate');
+equal(byRarity.prestige.ascension.bondstones,19,'Prestige Ascension + Mastery Bondstone gate');
+equal(COMPANION_ASCENSION_BASE_COST[1].bondstones,1,'Ascension I base');
+equal(COMPANION_ASCENSION_BASE_COST[2].bondstones,2,'Ascension II base');
+equal(COMPANION_ASCENSION_BASE_COST[3].bondstones,4,'Ascension III base');
+equal(COMPANION_ASCENSION_BASE_COST.mastery.bondstones,8,'Mastery base');
+equal(SCOUT_BONDSTONE_WEEKLY_GUARANTEE,2,'Guaranteed account weekly budget');
+equal(SCOUT_BONDSTONE_WEEKLY_CAP,3,'Account weekly budget including rare bonus');
+ok(byRarity.prestige.ascension.bondstones>SCOUT_BONDSTONE_WEEKLY_CAP*6,'Prestige requires at least seven full scouting weeks without other sources');
 
 equal(COMPANION_SANCTUARY_WEEKLY_ESSENCE[3],COMPANION_TECHNIQUE_SWITCH_COST.companionEssence,'Max Essence Basin should fund one Technique switch per week');
 equal(COMPANION_TECHNIQUE_SWITCH_COST.gold,0,'Technique switching should not add a second Gold tax');

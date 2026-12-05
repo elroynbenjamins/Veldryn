@@ -14,6 +14,7 @@ import {ThemedNavigationIcon} from '../components/ThemedNavigationIcon';
 import {Image,Linking,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
 import {t} from '../i18n';
 import {GameState} from '../core/types';
 import {CLASSES} from '../content/classes';
@@ -23,11 +24,17 @@ import type {QuickNavDestination} from '../core/quick-navigation';
 import {FEATURE_HUB_QA_ENABLED,type FeatureHubPreviewRoute} from '../core/feature-hub-routes';
 
 export type MoreDestination='Dungeon'|'Home'|'Party'|'Recruitment'|'Activity'|'DailySupplies'|'AccountBonuses'|'RewardsInbox'|'NewUnlocks'|'Quests'|'Companions'|'Skills'|'Events'|'Friends'|'Guild'|'Settings'|'Arena'|'Rankings'|'Collections'|'ResourceCodex'|'SkillGuide'|'Profile'|'MasteryHall'|'AdventurersJournal'|'Bestiary'|'WorldMilestones'|'Store';
-const sections:Array<{label:string;items:MoreDestination[]}>= [
-  {label:'PLAY & PROGRESSION',items:['Dungeon','Home','AdventurersJournal','Quests','Companions','DailySupplies','RewardsInbox','Events','AccountBonuses']},
-  {label:'SOCIAL & COMPETITION',items:['Party','Recruitment','Friends','Guild','Arena','Rankings']},
-  {label:'IDENTITY & ACCOUNT',items:['Activity','Profile','NewUnlocks','MasteryHall','Bestiary','Collections','ResourceCodex','SkillGuide','Store','Settings']},
+type AccountModuleId='adventure'|'social'|'rewards'|'collection'|'account';
+const sections:ReadonlyArray<{id:AccountModuleId;label:string;icon:MoreDestination;domain:GameplayDomainV2;items:readonly MoreDestination[]}>= [
+  {id:'adventure',label:'Adventure',icon:'Dungeon',domain:'dungeons',items:['Dungeon','Home','AdventurersJournal','Quests','Events']},
+  {id:'social',label:'Social',icon:'Guild',domain:'social',items:['Party','Recruitment','Friends','Guild','Rankings']},
+  {id:'rewards',label:'Rewards & bonuses',icon:'DailySupplies',domain:'quests',items:['DailySupplies','RewardsInbox','AccountBonuses','NewUnlocks']},
+  {id:'collection',label:'Character & collection',icon:'Profile',domain:'magic',items:['Activity','Profile','Companions','Collections','MasteryHall']},
+  {id:'account',label:'Knowledge & account',icon:'ResourceCodex',domain:'inventory',items:['Bestiary','ResourceCodex','SkillGuide','Store','Settings']},
 ];
+// Device-session presentation only; never written to a character or server save.
+let rememberedModules:ReadonlySet<AccountModuleId>=new Set<AccountModuleId>(['adventure']);
+let rememberedUnlocksOpen=false;
 
 function iconForDestination(id:MoreDestination):QuickNavDestination{
   if(id==='Dungeon')return 'Dungeon';
@@ -43,8 +50,9 @@ function iconForDestination(id:MoreDestination):QuickNavDestination{
   return id;
 }
 const customAccountIcons:Partial<Record<MoreDestination,keyof typeof navigationLinework>>={Activity:'roster',Profile:'identity',NewUnlocks:'unlocks',AccountBonuses:'bonuses',DailySupplies:'supplies',RewardsInbox:'inbox',Rankings:'trophy',Arena:'arena',Collections:'collection',ResourceCodex:'codex',MasteryHall:'mastery',Store:'store'};
-function MoreIcon({id,size=28,muted=false}:{id:MoreDestination;size?:number;muted?:boolean}){
- const custom=customAccountIcons[id];return custom?<LineworkIcon name={custom} size={size} muted={muted}/>:<ThemedNavigationIcon destination={iconForDestination(id)} size={size} muted={muted}/>;
+const accountDomains:Record<MoreDestination,GameplayDomainV2>={Dungeon:'dungeons',Home:'inventory',Party:'social',Recruitment:'social',Activity:'magic',DailySupplies:'quests',AccountBonuses:'magic',RewardsInbox:'quests',NewUnlocks:'events',Quests:'quests',Companions:'companions',Skills:'gathering',Events:'events',Friends:'social',Guild:'social',Settings:'inventory',Arena:'combat',Rankings:'combat',Collections:'events',ResourceCodex:'crafting',SkillGuide:'quests',Profile:'magic',MasteryHall:'gathering',AdventurersJournal:'quests',Bestiary:'combat',WorldMilestones:'quests',Store:'inventory'};
+function MoreIcon({id,size=28,muted=false,tintOverride}:{id:MoreDestination;size?:number;muted?:boolean;tintOverride?:string}){
+ const C=useGameTheme(),tint=tintOverride??gameplayAccentV2(C,accountDomains[id]),custom=customAccountIcons[id];return custom?<LineworkIcon name={custom} size={size} muted={muted} tint={tint}/>:<ThemedNavigationIcon destination={iconForDestination(id)} size={size} muted={muted} tint={tint}/>;
 }
 function itemMeta(language:GameState['settings']['language'],id:MoreDestination){
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
@@ -84,10 +92,16 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
 
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),singleColumn=width<350||fontScale>=1.25||(language==='de'&&width<=380);
-  const [collapsed,setCollapsed]=useState<Record<string,boolean>>({});
+  const [expandedModules,setExpandedModules]=useState(rememberedModules);
+  const [unlocksOpen,setUnlocksOpen]=useState(rememberedUnlocksOpen);
   const className=CLASSES.find(row=>row.id===character?.classId)?.name??character?.classId??'';
-  const quickAccess:readonly MoreDestination[]=['Dungeon','ResourceCodex','Store','Settings'];
-  const toggleSection=(label:string)=>setCollapsed(current=>({...current,[label]:!current[label]}));
+  const toggleSection=(id:AccountModuleId)=>{
+    const next=new Set(rememberedModules);
+    if(next.has(id))next.delete(id);else next.add(id);
+    rememberedModules=next;
+    setExpandedModules(next);
+  };
+  const toggleUnlocks=()=>{rememberedUnlocksOpen=!rememberedUnlocksOpen;setUnlocksOpen(rememberedUnlocksOpen);};
   const lockedReason=(id:MoreDestination)=>(lockedDestinations[id]?a(lockedDestinations[id]!):undefined)??(id==='Companions'&&!companionUnlocked?a("Complete Into Ironwood (Level 10)."):'');
   const attentionLabel=(id:MoreDestination)=>{
     if(lockedReason(id))return '';
@@ -115,7 +129,7 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
   };
   const attentionPriority:MoreDestination[]=['NewUnlocks','AdventurersJournal','Quests','DailySupplies','Companions','Party','Friends','Guild'];
   const lockedItems=EARLY_FEATURE_DESTINATION_ORDER.filter(id=>(id!=='Rankings'||RANKINGS_RELEASED)&&!!lockedReason(id)) as MoreDestination[];
-  const upcomingLocked=lockedItems.slice(0,4);
+  const visibleDestination=(id:MoreDestination)=>(id!=='Rankings'||RANKINGS_RELEASED)&&!lockedReason(id);
   const attentionDestinations=attentionPriority.filter(id=>!!attentionLabel(id));
   const attentionTotal=(lockedReason('AdventurersJournal')?0:journalRewardCount)+(lockedReason('Quests')?0:questRewardCount)+(lockedReason('Party')?0:socialAttentionCount)+(lockedReason('Friends')?0:friendRequestCount)+(lockedReason('Guild')?0:guildAttentionCount)+Number(!lockedReason('Companions')&&companionAttention)+Number(!lockedReason('DailySupplies')&&dailySuppliesAttention)+newUnlockCount;
   return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
@@ -166,22 +180,53 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
           <Text style={s.guildClaimDetail}>{a('Open Guild Projects to claim')}</Text></View>
         <AttentionCount count={guildProjectRewardCount} label={a('Guild Project rewards ready')}/><UiIcon name="next" size={18}/>
       </Pressable>:null}
-      {attentionDestinations.length>0?<View style={s.attentionQuickRow}>{attentionDestinations.slice(0,3).map(id=>{const meta=itemMeta(language,id),alert=attentionLabel(id);return <Pressable key={id} accessibilityRole="button" accessibilityLabel={meta.title+', '+alert} onPress={()=>onNavigate(id)} style={({pressed})=>[s.attentionQuick,singleColumn&&s.attentionQuickWide,pressed&&s.pressed]}><MoreIcon id={id} size={23}/><Text numberOfLines={language==='de'?undefined:1} style={s.quickTitle}>{meta.title}</Text>{attention(id)}</Pressable>})}</View>:null}
+      {attentionDestinations.length>0?<View style={s.attentionQuickRow}>{attentionDestinations.slice(0,3).map(id=>{const meta=itemMeta(language,id),alert=attentionLabel(id);return <Pressable key={id} accessibilityRole="button" accessibilityLabel={meta.title+', '+alert} onPress={()=>onNavigate(id)} style={({pressed})=>[s.attentionQuick,{borderLeftColor:gameplayAccentV2(C,accountDomains[id]),borderLeftWidth:2},singleColumn&&s.attentionQuickWide,pressed&&s.modulePressed]}><MoreIcon id={id} size={23}/><Text style={s.quickTitle}>{meta.title}</Text>{attention(id)}<UiIcon name="next" size={16}/></Pressable>})}</View>:null}
     </View>:null}
 
-    <View style={s.quickSection}><Text style={s.sectionLabel}>{a('QUICK ACCESS')}</Text>
-      <View style={[s.quickAccessRow,singleColumn&&s.quickAccessWrapped]}>{quickAccess.map(id=><Pressable key={id} accessibilityRole="button" accessibilityLabel={itemMeta(language,id).title} onPress={()=>onNavigate(id)} style={({pressed})=>[s.quickAccessItem,singleColumn&&s.quickAccessWide,pressed&&s.pressed]}>
-        <MoreIcon id={id} size={24}/><Text numberOfLines={language==='de'?undefined:2} style={s.quickAccessLabel}>{itemMeta(language,id).title}</Text>
-      </Pressable>)}</View>
+    <View style={s.modules}>
+      {sections.map(section=>{
+        const items=section.items.filter(visibleDestination);
+        if(!items.length)return null;
+        const expanded=expandedModules.has(section.id),tint=gameplayAccentV2(C,section.domain);
+        const pending=items.filter(id=>!!attentionLabel(id)).length;
+        const summary=items.slice(0,3).map(id=>itemMeta(language,id).title).join(' · ');
+        return <View key={section.id} style={s.module}>
+          <Pressable testID={'account-module-'+section.id} accessibilityRole="button"
+            accessibilityLabel={a(section.label)+(pending?', '+pending+' '+a('NEEDS ATTENTION'):'')}
+            accessibilityHint={summary} accessibilityState={{expanded}}
+            onPress={()=>toggleSection(section.id)}
+            style={({pressed})=>[s.moduleHeader,{borderLeftColor:tint},pressed&&s.modulePressed]}>
+            <View style={[s.moduleIcon,{borderColor:tint}]}><MoreIcon id={section.icon} size={26} tintOverride={tint}/></View>
+            <View style={s.flex}><Text style={[s.moduleTitle,{color:tint}]}>{a(section.label)}</Text>
+              <Text numberOfLines={singleColumn?undefined:2} style={s.moduleSummary}>{summary}</Text></View>
+            {pending>0?<AttentionCount count={pending} label={a('NEEDS ATTENTION')}/>:<Text style={s.moduleCount}>{items.length}</Text>}
+            <Text accessible={false} style={s.moduleChevron}>{expanded?'⌃':'⌄'}</Text>
+          </Pressable>
+          {expanded&&<View style={s.moduleBody}>{items.map(id=>{
+            const meta=itemMeta(language,id),alert=attentionLabel(id);
+            return <Pressable key={id} testID={'account-destination-'+id} accessibilityRole="button"
+              accessibilityLabel={alert?meta.title+', '+alert:meta.title} accessibilityHint={meta.description}
+              onPress={()=>onNavigate(id)}
+              style={({pressed})=>[s.moduleRow,pressed&&s.modulePressed]}>
+              <MoreIcon id={id} size={24}/>
+              <Text style={s.moduleRowTitle}>{meta.title}</Text>
+              {attention(id)}<UiIcon name="next" size={16}/>
+            </Pressable>;
+          })}</View>}
+        </View>;
+      })}
     </View>
-    {sections.map(section=><View key={a(section.label)} style={s.section}>
-      <Pressable accessibilityRole="button" accessibilityLabel={a(section.label)} accessibilityState={{expanded:!collapsed[section.label]}} onPress={()=>toggleSection(section.label)} style={({pressed})=>[s.sectionToggle,pressed&&s.pressed]}>
-       <Text style={s.sectionLabel}>{a(section.label)}</Text><Text style={s.sectionCount}>{section.items.length}</Text><Text style={s.sectionChevron}>{collapsed[section.label]?'+':'−'}</Text>
+    {lockedItems.length>0?<View style={s.module}>
+      <Pressable testID="account-unlocks-ahead" accessibilityRole="button" accessibilityLabel={a('UNLOCKS AHEAD')+', '+lockedItems.length}
+        accessibilityState={{expanded:unlocksOpen}} onPress={toggleUnlocks} style={({pressed})=>[s.moduleHeader,{borderLeftColor:C.muted},pressed&&s.modulePressed]}>
+        <View style={[s.moduleIcon,{borderColor:C.line}]}><MoreIcon id="NewUnlocks" size={25} muted/></View>
+        <Text style={[s.moduleTitle,s.flex,{color:C.muted}]}>{a('UNLOCKS AHEAD')}</Text>
+        <Text style={s.moduleCount}>{lockedItems.length}</Text><Text accessible={false} style={s.moduleChevron}>{unlocksOpen?'⌃':'⌄'}</Text>
       </Pressable>
-      {!collapsed[section.label]&&<View style={s.grid}>{section.items.filter(id=>(id!=='Rankings'||RANKINGS_RELEASED)&&!lockedReason(id)).map(id=>{const meta=itemMeta(language,id),alert=attentionLabel(id),reason=lockedReason(id),locked=!!reason,inDevelopment=id==='Arena';return <Pressable key={id} accessibilityRole="button" accessibilityState={{disabled:inDevelopment||locked}} accessibilityLabel={inDevelopment?a('{title}, In Development',{title:meta.title}):locked?a('{title}, Locked',{title:meta.title}):alert?`${meta.title}, ${alert}`:meta.title} accessibilityHint={locked?reason:meta.description} disabled={inDevelopment||locked} onPress={()=>onNavigate(id)} style={({pressed})=>[s.tile,alert&&s.tileAttention,(inDevelopment||locked)&&s.tileDisabled,singleColumn&&s.tileWide,pressed&&!inDevelopment&&!locked&&s.pressed]}>
-        <View style={s.tileTop}><View style={[s.iconFrame,alert&&s.iconFrameAttention]}><MoreIcon id={id} size={29}/></View><View style={s.titleRow}><Text numberOfLines={language==='de'?undefined:2} style={s.title}>{meta.title}</Text>{locked?<View style={s.lockPill}><Text style={s.lockPillText}>{a("LOCKED")}</Text></View>:inDevelopment?<View style={s.developmentPill}><Text style={s.developmentPillText}>{a("IN DEVELOPMENT")}</Text></View>:null}</View><View style={s.attentionSlot}>{attention(id)}</View></View>
-      </Pressable>})}</View>}</View>)}
-    {upcomingLocked.length?<View style={s.unlockAhead}><View style={s.unlockAheadHead}><Text style={s.sectionLabel}>{a("UNLOCKS AHEAD")}</Text><Text style={s.lockCountText}>{lockedItems.length}</Text></View>{upcomingLocked.map(id=>{const meta=itemMeta(language,id),reason=lockedReason(id);return <View key={id} style={s.unlockRow}><View style={s.unlockIcon}><MoreIcon id={id} size={23} muted/></View><View style={s.flex}><Text style={s.unlockTitle}>{meta.title}</Text><Text numberOfLines={language==='de'?undefined:2} style={s.unlockReason}>{reason}</Text></View></View>})}</View>:null}
+      {unlocksOpen&&<View style={s.moduleBody}>{lockedItems.map(id=>{const meta=itemMeta(language,id),reason=lockedReason(id);return <View key={id} style={s.unlockRow}>
+        <View style={s.unlockIcon}><MoreIcon id={id} size={23} muted/></View><View style={s.flex}><Text style={s.unlockTitle}>{meta.title}</Text><Text style={s.unlockReason}>{reason}</Text></View>
+      </View>})}</View>}
+    </View>:null}
     {onOpenAdminQa?<View style={s.section}><Text style={s.sectionLabel}>{a("DEVELOPER")}</Text><Pressable accessibilityRole="button" accessibilityLabel={a("Open Admin QA Console")} onPress={onOpenAdminQa} style={({pressed})=>[s.devCard,pressed&&s.pressed]}><ThemedNavigationIcon destination="Character" size={32}/><View style={s.devCopy}><Text style={s.title}>{a("Admin QA Console")}</Text><Text style={s.description}>{a("Full-content, crafting and dungeon test profile")}</Text></View><UiIcon name="next" size={18}/></Pressable></View>:null}
     <RateAppCard language={language}/>
   </ScrollView>;
@@ -200,9 +245,20 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   securityCard:{minHeight:68,flexDirection:'row',alignItems:'center',gap:10,padding:10,borderWidth:1,borderColor:C.warning,borderRadius:10,backgroundColor:C.warningSurface},
   securityIcon:{width:37,height:37,alignItems:'center',justifyContent:'center',borderRadius:9,borderWidth:1,borderColor:C.warning},
   securityIconText:{fontSize:23,color:C.warning},securityTitle:{fontSize:12,fontWeight:'800',color:C.text},securityDescription:{fontSize:10,lineHeight:15,color:C.muted,marginTop:3},securityArrow:{fontSize:23,color:C.warning},
-  quickSection:{gap:8,paddingTop:7},quickAccessRow:{flexDirection:'row',gap:6},quickAccessWrapped:{flexWrap:'wrap'},quickAccessWide:{flexBasis:'47%'},quickAccessItem:{flex:1,minWidth:0,minHeight:69,alignItems:'center',justifyContent:'center',gap:6,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel,paddingHorizontal:3,paddingVertical:8},quickAccessLabel:{fontSize:9,color:C.text,fontWeight:'800',textAlign:'center'},
-  sectionToggle:{minHeight:44,flexDirection:'row',alignItems:'center',gap:9,backgroundColor:C.panel2,borderWidth:1,borderColor:C.line,borderRadius:9,paddingHorizontal:11,paddingVertical:8},
-  sectionCount:{color:C.muted,fontSize:10,fontWeight:'700'},sectionChevron:{color:C.accent,fontSize:20,fontWeight:'800',marginLeft:'auto'}, 
+  quickSection:{gap:8,paddingTop:7},
+  sectionChevron:{color:C.accent,fontSize:20,fontWeight:'800',marginLeft:'auto'},
+  modules:{gap:7},
+  module:{borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel,overflow:'hidden'},
+  moduleHeader:{minHeight:62,flexDirection:'row',alignItems:'center',gap:9,paddingHorizontal:10,paddingVertical:9,borderLeftWidth:3,backgroundColor:C.panel2},
+  moduleIcon:{width:38,height:38,alignItems:'center',justifyContent:'center',borderWidth:StyleSheet.hairlineWidth,borderRadius:9,backgroundColor:C.panel},
+  moduleTitle:{fontSize:14,fontWeight:'800'},
+  moduleSummary:{fontSize:11,color:C.muted,marginTop:3},
+  moduleCount:{fontSize:11,color:C.muted,fontWeight:'700',minWidth:18,textAlign:'center'},
+  moduleChevron:{fontSize:20,color:C.muted,width:20,textAlign:'center',fontWeight:'700'},
+  moduleBody:{backgroundColor:C.panel},
+  moduleRow:{minHeight:48,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:13,paddingVertical:9,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
+  moduleRowTitle:{flex:1,minWidth:0,fontSize:13,fontWeight:'700',color:C.text},
+  modulePressed:{opacity:.72},
 
   root:{padding:spacing.md,gap:10,paddingBottom:spacing.xl},
   flex:{flex:1,minWidth:0},
@@ -219,36 +275,19 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   releaseTitle:{...typography.bodyStrong,color:C.text,flex:1},
   section:{gap:6,marginTop:4},
   sectionLabel:{...typography.caption,color:C.accentSoft,fontWeight:'900',letterSpacing:.7},
-  attentionRail:{gap:8,padding:9,borderWidth:1,borderColor:C.info,borderRadius:radii.md,backgroundColor:C.infoSurface},
+  attentionRail:{gap:6,padding:8,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.md,backgroundColor:C.panel},
   guildClaimAction:{minHeight:55,flexDirection:'row',alignItems:'center',gap:9,padding:10,borderWidth:1,borderColor:C.selectionLine,borderRadius:10,backgroundColor:C.panel},
   guildClaimTitle:{fontSize:12,fontWeight:'800',color:C.text},
   guildClaimDetail:{fontSize:10,color:C.muted,marginTop:3},
   attentionQuickRow:{flexDirection:'row',flexWrap:'wrap',gap:6},
-  attentionQuick:{flex:1,minWidth:132,minHeight:44,flexDirection:'row',alignItems:'center',gap:7,padding:8,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
+  attentionQuick:{flex:1,minWidth:0,flexBasis:'100%',minHeight:44,flexDirection:'row',alignItems:'center',gap:7,padding:8,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
   attentionQuickWide:{flexBasis:'100%'},
-  quickTitle:{flex:1,minWidth:0,fontSize:11,color:C.text,fontWeight:'800'},
-  grid:{flexDirection:'row',flexWrap:'wrap',gap:7},
-  tile:{flexGrow:1,flexBasis:'47%',minWidth:138,minHeight:62,paddingHorizontal:9,paddingVertical:8,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel},
-  tileAttention:{borderWidth:1,borderColor:C.selectionLine,backgroundColor:C.panelRaised},
-  tileDisabled:{opacity:.62,borderStyle:'dashed'},
-  tileWide:{flexBasis:'100%',minWidth:0},
-  tileTop:{flex:1,flexDirection:'row',alignItems:'center',gap:7},
-  iconFrame:{width:32,height:32,alignItems:'center',justifyContent:'center',borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2},
-  iconFrameAttention:{borderColor:C.selectionLine,backgroundColor:C.selection},
-  titleRow:{flex:1,minWidth:0,gap:3,justifyContent:'center'},
+  quickTitle:{flex:1,minWidth:0,fontSize:12,color:C.text,fontWeight:'800'},
   title:{...typography.bodyStrong,color:C.text,fontSize:12.5},
-  attentionSlot:{alignItems:'center',justifyContent:'center'},
-  lockPill:{alignSelf:'flex-start',paddingHorizontal:5,paddingVertical:2,borderWidth:1,borderColor:C.muted,borderRadius:99},
-  lockPillText:{fontSize:7,color:C.muted,fontWeight:'900',letterSpacing:.5},
-  developmentPill:{alignSelf:'flex-start',paddingHorizontal:5,paddingVertical:2,borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.panel2},
-  developmentPillText:{fontSize:6.5,color:C.muted,fontWeight:'900',letterSpacing:.45},
-  unlockAhead:{gap:5,marginTop:5,padding:9,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel},
-  unlockAheadHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
-  lockCountText:{fontSize:10,color:C.muted,fontWeight:'900'},
-  unlockRow:{minHeight:40,flexDirection:'row',alignItems:'center',gap:8,paddingTop:5,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
+  unlockRow:{minHeight:48,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:12,paddingVertical:8,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
   unlockIcon:{width:27,height:27,alignItems:'center',justifyContent:'center',borderRadius:8,backgroundColor:C.panel2,opacity:.72},
-  unlockTitle:{fontSize:11,color:C.text,fontWeight:'800'},
-  unlockReason:{fontSize:9,color:C.muted,lineHeight:12},
+  unlockTitle:{fontSize:12,color:C.text,fontWeight:'800'},
+  unlockReason:{fontSize:11,color:C.muted,marginTop:2},
   pressed:{opacity:.72,transform:[{translateY:1}]},
   attentionDot:{width:10,height:10,borderRadius:5,backgroundColor:C.notification,borderWidth:1,borderColor:C.notificationText},
   attentionCount:{minWidth:22,height:22,paddingHorizontal:5,borderRadius:11,backgroundColor:C.notification,alignItems:'center',justifyContent:'center'},

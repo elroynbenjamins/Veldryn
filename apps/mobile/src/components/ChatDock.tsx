@@ -34,7 +34,7 @@ export function ChatDock({enabled,onOpen,lines=1,selectedChannel=1,unreadCount=0
      <Text numberOfLines={1} style={s.channel}>{enabled?st('WORLD'):st('CHAT')}</Text>
      {row?<><Text style={s.separator}>·</Text><View style={s.playerName}><PlayerStyledName name={row.sender_name} nameStyle={row.player_name_style??undefined} reduceMotion numberOfLines={1} style={s.name}/></View>{time?<Text style={s.time}>{time}</Text>:null}</>:null}
     </View>
-    {row?<View style={s.bodyWrap}><ChatMessageText body={row.body.replace(/\s+/g,' ').trim()} compact numberOfLines={lines===1&&fontScale<1.2?2:1} style={s.body}/></View>:<Text numberOfLines={1} style={s.empty}>{enabled?st('World chat is quiet.'):st('Tap to open chat.')}</Text>}
+    {row?<View style={s.bodyWrap}><ChatMessageText body={row.body.replace(/\s+/g,' ').trim()} compact numberOfLines={lines===1?2:1} style={s.body}/></View>:<Text numberOfLines={1} style={s.empty}>{enabled?st('World chat is quiet.'):st('Tap to open chat.')}</Text>}
    </View>})}</View>
    <View style={s.trailing}>{mentionCount>0||unreadCount>0?<View style={[s.attention,narrow&&s.attentionNarrow]}>{mentionCount>0?<View style={s.mentionBadge}><Text style={s.mentionText}>@{mentionCount>9?'9+':mentionCount}</Text></View>:null}{unreadCount>0?<View style={s.unreadBadge}><Text style={s.unreadText}>{unreadCount>99?'99+':unreadCount}</Text></View>:null}</View>:null}<Text style={s.open}>›</Text></View>
  </Pressable>;

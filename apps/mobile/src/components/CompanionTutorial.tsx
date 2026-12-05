@@ -11,7 +11,7 @@ import {CombatCompanionPanel} from './CombatCompanionPanel';
 import {UiIcon} from './UiIcon';
 import type {UiIconName} from '../theme/ui-icons';
 
-const icons:UiIconName[]=['companions','training','sanctuary','trials','world','quests'];
+const icons:UiIconName[]=['companions','training','sanctuary','quests','world','quests'];
 const noCommand=async()=>{};
 
 /** Legacy, non-production screen preview retained for QA compatibility. Live Companion guidance now appears separately on each visited tab through SectionGuide; do not mount this as a required tour. */
@@ -57,7 +57,7 @@ export function CompanionTutorial({state,now,step,onAdvance,onFinish}:{state:Gam
     </View>
     <Text style={{fontSize:11,fontWeight:'600',letterSpacing:1,color:C.accent}}>{t('SCREEN PREVIEW')}</Text>
     <View pointerEvents="none" aria-hidden={true} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" {...(Platform.OS==='web'?{inert:true}:{})}>
-     <CombatCompanionPanel key={current.section} state={state} now={now} onCommand={noCommand} initialNavigation={{section:current.section,selection:state.character?.equippedCombatCompanionId??'UNIT_001'}}/>
+     <CombatCompanionPanel key={current.section} state={state} now={now} onCommand={noCommand} initialNavigation={{section:current.section==='Challenges'?'Sanctuary':current.section,selection:state.character?.equippedCombatCompanionId??'UNIT_001'}}/>
     </View>
    </ScrollView>
    <View style={{padding:16,gap:8,borderTopWidth:1,borderColor:C.line,backgroundColor:C.panel}}>

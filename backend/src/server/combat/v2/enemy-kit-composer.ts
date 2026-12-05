@@ -16,6 +16,8 @@ import {prepareAsterfallBossV2} from '../boss-v2-asterfall-prototype';
 import {prepareRegionalBossV2} from '../boss-v2-regional-prototype';
 import {prepareAsterfallBossCounterplayV2} from './boss-counterplay-asterfall-profile';
 import {prepareRegionalBossCounterplayV2} from './boss-counterplay-regional-profile';
+import {prepareWorldBossCounterplayV2} from './boss-counterplay-world-boss-profile';
+import {preparePartyEventBossCounterplayV2} from './boss-counterplay-party-event-profile';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {prepareTierOneIntroEnemyV2,t1IntroArchetypeV2,introProfileV2} from './enemy-t1-intro-kit';
 
@@ -47,6 +49,8 @@ interface EnemyKitCoreV2 {
  readonly preparedEnemyDigest:string;
  readonly preparedEnemies:readonly CombatantDefinition[];
  readonly preview:readonly EnemyKitPreviewV2[];
+ readonly worldBossId?:'hollowroot'|'sunscar'|'frostmarch';
+ readonly partyEventFamily?:'broken_caravan'|'nightfall_hunt'|'broken_wards'|'lost_reliquary';
 }
 export interface EnemyKitCandidateV2 extends EnemyKitCoreV2 {
  readonly source:'unpersisted-candidate-v2';
@@ -56,9 +60,9 @@ export interface PersistedEnemyKitV2 extends EnemyKitCoreV2 {
  readonly revision:number;
 }
 const permittedBossIds:Readonly<Record<EnemyV2Region,readonly string[]>>={
- asterfall:['BOSS_EXP_ROOT','BOSS_EXP_BELL'],
- sunscar:['BOSS_EXP_SOLAR','BOSS_EXP_SPHINX'],
- frostmarch:['BOSS_EXP_BELLBEAST','BOSS_EXP_CANTOR'],
+ asterfall:['BOSS_EXP_ROOT','BOSS_EXP_BELL','BOSS_WB_HOLLOWROOT','PARTY_EVENT_BOSS'],
+ sunscar:['BOSS_EXP_SOLAR','BOSS_EXP_SPHINX','BOSS_WB_SUNSCAR','PARTY_EVENT_BOSS'],
+ frostmarch:['BOSS_EXP_BELLBEAST','BOSS_EXP_CANTOR','BOSS_WB_FROSTMARCH','PARTY_EVENT_BOSS'],
 };
 function assert(condition:unknown,code:string):asserts condition{
  if(!condition)throw Error('combat_v2_enemy_kit_'+code);
@@ -132,8 +136,10 @@ function prepareEnemyKitsForModeV2(
   let profile:string;
   if(base.boss){
    kind='boss';
-   transformed=prepareVersionedBoss(base,options.region,bossProfileVersion);
-   profile=options.region+'-boss-v'+(bossProfileVersion??1);
+   transformed=prepareVersionedBoss(base,options.region,bossProfileVersion,options);
+   profile=options.worldBossId?options.region+'-world-boss-v'+(bossProfileVersion??1):
+     options.partyEventFamily?options.region+'-party-event-v'+(bossProfileVersion??1):
+     options.region+'-boss-v'+(bossProfileVersion??1);
    assert(transformed!==base&&
      (transformed.tags??[]).some((t:string)=>t.startsWith('enemy-v2:boss-profile:')),
      'unrecognized_authored_boss');
@@ -184,6 +190,8 @@ function prepareEnemyKitsForModeV2(
   source:'unpersisted-candidate-v2',
   kitVersion:ENEMY_V2_KIT_VERSION,ruleset:ENEMY_V2_RULESET,mode,
   ...(bossProfileVersion===2?{bossProfileVersion}:{}),
+  ...(options.worldBossId?{worldBossId:options.worldBossId}:{}),
+  ...(options.partyEventFamily?{partyEventFamily:options.partyEventFamily}:{}),
   encounterId:options.encounterId,seed:options.serverSeed,
   region:options.region,equipmentTier:options.equipmentTier,
   eliteEnemyIds:sortedUnique(eliteIds),enemyIds,bossIds,
@@ -193,12 +201,24 @@ function prepareEnemyKitsForModeV2(
  };
 }
 
-function prepareVersionedBoss(base:CombatantDefinition,region:EnemyV2Region,version?:2){
- if(version===2)return region==='asterfall'?prepareAsterfallBossCounterplayV2(base,ENEMY_V2_RULESET):prepareRegionalBossCounterplayV2(base,ENEMY_V2_RULESET);
+function prepareVersionedBoss(base:CombatantDefinition,region:EnemyV2Region,version?:2,options?:EnemyV2ServerOptions){
+ if(version===2){
+  if(options?.worldBossId)return prepareWorldBossCounterplayV2(base,options.worldBossId,ENEMY_V2_RULESET);
+  if(options?.partyEventFamily)return preparePartyEventBossCounterplayV2(base,options.partyEventFamily,ENEMY_V2_RULESET);
+  return region==='asterfall'?prepareAsterfallBossCounterplayV2(base,ENEMY_V2_RULESET):prepareRegionalBossCounterplayV2(base,ENEMY_V2_RULESET);
+ }
  return region==='asterfall'?prepareAsterfallBossV2(base,ENEMY_V2_RULESET):prepareRegionalBossV2(base,ENEMY_V2_RULESET);
 }
 /** Hidden, separate solo-only candidate entry. Ordinary callers still select v1. */
 export function prepareSoloBossCounterplayKitsV2(enemies:readonly CombatantDefinition[],options:EnemyV2ServerOptions):EnemyKitCandidateV2{
+ return prepareEnemyKitsForModeV2(enemies,options,'solo',2);
+}
+export function prepareWorldBossCounterplayKitsV2(enemies:readonly CombatantDefinition[],options:EnemyV2ServerOptions):EnemyKitCandidateV2{
+ assert(options.worldBossId,'world_boss_id_required');
+ return prepareEnemyKitsForModeV2(enemies,options,'solo',2);
+}
+export function preparePartyEventBossCounterplayKitsV2(enemies:readonly CombatantDefinition[],options:EnemyV2ServerOptions):EnemyKitCandidateV2{
+ assert(options.partyEventFamily,'party_event_family_required');
  return prepareEnemyKitsForModeV2(enemies,options,'solo',2);
 }
 export function prepareSoloEnemyKitsV2(
@@ -257,6 +277,9 @@ function verifyPersistedEnemyKitsForModeV2(
    snapshot.bossIds.every((id:string)=>permittedBossIds[snapshot.region].includes(id)),
    'invalid_stored_boss_profile');
  assert(snapshot.bossProfileVersion===undefined||(snapshot.bossProfileVersion===2&&mode==='solo'&&actualBossIds.length===1&&baseEnemies.length===1),'invalid_stored_boss_profile_version');
+ assert(snapshot.worldBossId===undefined||(['hollowroot','sunscar','frostmarch'] as string[]).includes(snapshot.worldBossId),'invalid_stored_world_boss_id');
+ assert(snapshot.partyEventFamily===undefined||(['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'] as string[]).includes(snapshot.partyEventFamily),'invalid_stored_party_event_family');
+ assert(!(snapshot.worldBossId&&snapshot.partyEventFamily),'stored_kit_has_both_world_boss_and_party_event');
  for(let i=0;i<baseEnemies.length;i++){
   const base=baseEnemies[i],next=snapshot.preparedEnemies[i],p=snapshot.preview[i];
   assert(next.team==='enemies'&&next.role===base.role&&next.name===base.name&&
@@ -328,12 +351,20 @@ function verifyPersistedEnemyKitsForModeV2(
    assert(JSON.stringify(p.traitIds)===JSON.stringify(replay.preview[0]?.traitIds??[])&&
     p.profile===(replay.preview[0]?.archetype??'unrolled'),'stored_seeded_enemy_preview_mismatch');
   }else{
-   assert(p.profile===snapshot.region+'-boss-v'+(snapshot.bossProfileVersion??1)&&
+   const expectedProfile=snapshot.worldBossId?snapshot.region+'-world-boss-v'+(snapshot.bossProfileVersion??1):
+     snapshot.partyEventFamily?snapshot.region+'-party-event-v'+(snapshot.bossProfileVersion??1):
+     snapshot.region+'-boss-v'+(snapshot.bossProfileVersion??1);
+   assert(p.profile===expectedProfile&&
     p.traitIds.length===0&&
     (next.tags??[]).filter((t:string)=>t.startsWith('enemy-v2:boss-profile:')).length===1,
     'stored_boss_profile_mismatch');
    // Re-derive the exact stored version, never upgrade an in-flight kit.
-   const authored=prepareVersionedBoss(base,snapshot.region,snapshot.bossProfileVersion);
+   const snapshotOptions:EnemyV2ServerOptions|undefined=snapshot.worldBossId||snapshot.partyEventFamily?
+     {ruleset:ENEMY_V2_RULESET,serverSeed:snapshot.seed,encounterId:snapshot.encounterId,
+      region:snapshot.region,equipmentTier:snapshot.equipmentTier,
+      ...(snapshot.worldBossId?{worldBossId:snapshot.worldBossId}:{}),
+      ...(snapshot.partyEventFamily?{partyEventFamily:snapshot.partyEventFamily}:{})}:undefined;
+   const authored=prepareVersionedBoss(base,snapshot.region,snapshot.bossProfileVersion,snapshotOptions);
    assert(authored!==base,'stored_boss_authored_source_unavailable');
    const expected=clone({...authored,phases:[...(base.phases??[]),...(authored.phases??[])],tags:[...(authored.tags??[]),KIT_TAG]});
    assert(enemyV2SnapshotDigest(next)===enemyV2SnapshotDigest(expected),'stored_boss_authored_kit_mismatch');

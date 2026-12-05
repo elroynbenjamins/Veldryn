@@ -367,6 +367,16 @@ export function SkillsV2PreviewScreen({
   <TabsV2<Tab> options={TABS} active={tab} domain="magic" onChange={id=>{setTab(id);setNotice('');}}/>
   {tab==='overview'?<>
    <CombinedClassMasteryV2 classId={classId} characterId={characterId} evidence={masteryEvidence} reader={masteryReader}/>
+  <SectionV2 title="Combat" domain="combat">
+    <View style={s.row}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Stats, open stat tree" accessibilityState={{disabled:!scopedTree}} disabled={!scopedTree} onPress={()=>setShowPassiveTree(true)} style={({pressed})=>[s.slotChip,s.combatShortcut,{borderColor:gameplayAccentV2(C,'magic'),opacity:!scopedTree?0.55:pressed?0.74:1}]}>
+        <Text style={[s.skillName,{color:gameplayAccentV2(C,'magic')}]}>Stats</Text><Text style={s.mutedSmall}>{scopedTree?scopedTree.pointsAvailable+' points available':'Stat tree unavailable'}</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Abilities, open ability choices" onPress={()=>setTab('skills')} style={({pressed})=>[s.slotChip,s.combatShortcut,{borderColor:gameplayAccentV2(C,'combat'),opacity:pressed?0.74:1}]}>
+        <Text style={[s.skillName,{color:gameplayAccentV2(C,'combat')}]}>Abilities</Text><Text style={s.mutedSmall}>Active abilities & variants</Text>
+      </Pressable>
+    </View>
+   </SectionV2>
    <SectionV2 title="Class resource" domain="combat">
     <ClassResourceMeterV2 value={{label:data.resource,current:0,max:data.cap}} preview/>
     <Text style={s.skillName}>Early spender: {data.coreSpender} · up to 1 stack</Text>
@@ -412,7 +422,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  variantChoice:{gap:4,paddingBottom:7,borderBottomWidth:1,borderColor:C.line},
  fieldLabel:{...typography.caption,fontWeight:'700',color:C.accent},
  row:{flexDirection:'row',gap:8,flexWrap:'wrap',alignItems:'center'},timingRow:{flexDirection:'row',gap:5,alignItems:'center',flexWrap:'wrap'},
- slotChip:{flex:1,minWidth:100},
+ slotChip:{flex:1,minWidth:100},combatShortcut:{minHeight:54,borderWidth:1,borderRadius:radii.sm,padding:10,backgroundColor:C.panel2,gap:3},
  pointCount:{...typography.bodyStrong,color:C.good},
  branchName:{...typography.title,color:gameplayAccentV2(C,'magic')},
  treeCrown:{alignSelf:'center',minHeight:44,justifyContent:'center',paddingHorizontal:16,borderRadius:22,borderWidth:2,borderColor:gameplayAccentV2(C,'magic'),backgroundColor:C.selection},

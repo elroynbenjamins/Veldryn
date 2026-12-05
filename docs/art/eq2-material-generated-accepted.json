@@ -1,0 +1,206 @@
+{
+  "scope": "Accepted Veldryn 2.0 material icons recovered from generated-image Library; exact current catalogue IDs and optimized runtime exports.",
+  "generatedAt": "2026-12-04",
+  "items": [
+    {
+      "id": "AMBERGLASS",
+      "sourceTitle": "Amberglazen scherven met bronzen klem.png",
+      "libraryFileId": "libfile_46d9c2bed90881918fe4edd20da6badd",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/AMBERGLASS.webp",
+      "sha256": "a93b145d665b24d4504fa8ca8eeedf4c32458a5603cf7ae0076e8d8ca9e20e7b",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "ASTRAL_SCRIPT",
+      "sourceTitle": "Astrale perkamentstrook met messingzegel.png",
+      "libraryFileId": "libfile_d4d3ffb111f88191a4d05918a44231c6",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/ASTRAL_SCRIPT.webp",
+      "sha256": "72abc9a5de47a1670e95d01397e6f580df7f827e944d37126eeef8eb6c27935c",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_DUNE_ARMOR_LINING",
+      "sourceTitle": "Saffraangouden schubvoering.png",
+      "libraryFileId": "libfile_dd76c5f2d93c8191baed2129bdf69436",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_DUNE_ARMOR_LINING.webp",
+      "sha256": "c41daf654e439dd60f6acbe1e5822b903e82d594cf470e4d9e881c1de30c699b",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_DUNE_CLOTH",
+      "sourceTitle": "Opgevouwen saffraanweefsel.png",
+      "libraryFileId": "libfile_baa927e01ac88191ae7722f8aca050fa",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_DUNE_CLOTH.webp",
+      "sha256": "1d38629741e407337f9b8ce7146875338f510b7b529e5ed0ee8e4b922501aad5",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_DUNE_RESIN",
+      "sourceTitle": "Glazen pot met bindhars en harskraal.png",
+      "libraryFileId": "libfile_4e96b9d5cf808191939a06499af6cb9e",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_DUNE_RESIN.webp",
+      "sha256": "1a0fb03dc1c6862d5f908ae4fa096b27d517cf8d5598969de6944040b055257f",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_FROSTCLOTH",
+      "sourceTitle": "Gebundelde Frostweave-stof.png",
+      "libraryFileId": "libfile_ee2389ee38f88191ba6f5316e62110ae",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_FROSTCLOTH.webp",
+      "sha256": "2d7da7d897adb752d3b62d055da2b1a61a2bbbe0f3e05a64d714a3ce576a5d9d",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_FROSTIRON_FASTENING",
+      "sourceTitle": "Gebundelde vorstmailringen.png",
+      "libraryFileId": "libfile_9dce415ad9b88191854668cd3147004c",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_FROSTIRON_FASTENING.webp",
+      "sha256": "a2d5e6bd6786cb5da1fa32d14ffeadb466d754f3c2d390555a782fae770c640e",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_GLASSBOUND_ALLOY_BAR",
+      "sourceTitle": "Twee gesmede lantaarnstalen baren.png",
+      "libraryFileId": "libfile_e1c02a32be3c819199676e2c12a93693",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_GLASSBOUND_ALLOY_BAR.webp",
+      "sha256": "7a76f6b202f22dc7b939e8dd75b60a4a4dab5cd048b4a91287c9adb1abbbd8d3",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_GLASSBOUND_PLATE",
+      "sourceTitle": "Stapel rookglazen platen.png",
+      "libraryFileId": "libfile_ae259c4bcfcc8191a534e0beedb8a9e7",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_GLASSBOUND_PLATE.webp",
+      "sha256": "365636d5cb0ce7b06d3882acbd3465131ce539f5a4a3b03fa9291e1b077715be",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_IRONWOOD_FASTENING",
+      "sourceTitle": "IJzerhouten raamwerk met koperen klinknagels.png",
+      "libraryFileId": "libfile_1b2c39606c0c8191882cda547feb413d",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_IRONWOOD_FASTENING.webp",
+      "sha256": "1749a8b522b5d800459fd4df39f7559cab2c5e86384fc70dbb01127802301b5c",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_MIRAGE_ESSENCE",
+      "sourceTitle": "Verzegelde violette magie.png",
+      "libraryFileId": "libfile_4ae19bcaae948191ad8e008f2a492686",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_MIRAGE_ESSENCE.webp",
+      "sha256": "8e27afcb6f9d0b57477f2ea0fd7e45bbc77a93be107564cfe7909f8f215afb92",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_RIMEWOLF_LEATHER",
+      "sourceTitle": "Gebundeld, gehard vorstleer.png",
+      "libraryFileId": "libfile_0b2bd5ba6de48191af67f3b841044e23",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_RIMEWOLF_LEATHER.webp",
+      "sha256": "e004f3bf26df6b07a4a3277e2622c83a4e3d562d54b96aa043337cdd00ce4bd4",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_RIME_ESSENCE",
+      "sourceTitle": "Sneeuwvlok gevangen in ijs.png",
+      "libraryFileId": "libfile_129ebc31999081918f42e09ce4a5421e",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_RIME_ESSENCE.webp",
+      "sha256": "c7121e9ffc6047facb13bf996ff0a007b3cea04be2175b1224896669c6a49734",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_SHELL_LAMINATE",
+      "sourceTitle": "Opgerolde voering van oasisschalen.png",
+      "libraryFileId": "libfile_2fa09f6926cc81918ea7cabe8dc5cc5c",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_SHELL_LAMINATE.webp",
+      "sha256": "ede36df9e54d0e574030a74c7ed8b1b6ba73e5f2d47e59461d8f41248f7302db",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_SUNSCAR_SCALE",
+      "sourceTitle": "Koperen zonneschubben met leren band.png",
+      "libraryFileId": "libfile_744869539e2481919861100a67d2ae4a",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_SUNSCAR_SCALE.webp",
+      "sha256": "2876d67e12fc863813804c799bb772c7d0ca1e7a57e6b0ee3bb0aaed15951a1d",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_TREATED_DUNEWOOD",
+      "sourceTitle": "Drie gebundelde duinboshouten planken.png",
+      "libraryFileId": "libfile_65167a3f9af88191ae72fc77fad1e306",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_TREATED_DUNEWOOD.webp",
+      "sha256": "7287adac056f77aaaec9a83702dab146cdf89cfaa6bf0ead921d2b424883203d",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "EQ2_VENOM_TREATED_GRIP",
+      "sourceTitle": "Gestabiliseerd gif in donkere flacon.png",
+      "libraryFileId": "libfile_9bcb28ee70888191889c2e57ed85d1a2",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_VENOM_TREATED_GRIP.webp",
+      "sha256": "90324f4d3c8a35f2bdab054a8f6eafb054afbf90d41182ff4d96d3b0c19fa273",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "SCORPION_VENOM",
+      "sourceTitle": "Schorpioenengif met angel.png",
+      "libraryFileId": "libfile_2fb330b5a3d88191bcfbd52a66e59d3b",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/SCORPION_VENOM.webp",
+      "sha256": "8af49cb5fe5117e4fe475af335ee9cf16b249d7f5afc123809566ec23a4ed6dc",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "SUNSTONE_INGOT",
+      "sourceTitle": "Gesmede zonsteenlegeringstaven.png",
+      "libraryFileId": "libfile_0d78fd662c288191ac9df3b246b512c4",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/SUNSTONE_INGOT.webp",
+      "sha256": "0143719cf9e7c53e165c23623bddfe31c96570c392962d15dcab9972e097c939",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    },
+    {
+      "id": "SUNSTONE_ORE",
+      "sourceTitle": "Zonnesteenerts met gouden aders.png",
+      "libraryFileId": "libfile_95febf66194c8191b7c04cd28c6e27a1",
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/SUNSTONE_ORE.webp",
+      "sha256": "66d2614e94b5ea0e4873dd5ef371672dd64457eff61d514ac832ea9f7b3d3124",
+      "width": 192,
+      "height": 192,
+      "format": "webp"
+    }
+  ]
+}

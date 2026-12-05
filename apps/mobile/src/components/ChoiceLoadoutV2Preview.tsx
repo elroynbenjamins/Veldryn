@@ -50,10 +50,10 @@ function LoadoutHost({repository,onClose}:{repository:ChoiceLoadoutRepositoryV2;
     {item.extrasIssue?<Text style={s.warning}>{item.extrasIssue==='extras_unresolved'?'Set up faith & companions.':'Review saved choices.'}</Text>:null}
     <View style={[s.actions,compact&&s.stack]}>
      {item.gear&&view.gearOptions?<GameButton compact tone="secondary" style={s.flex} title="Equipment" disabled={busy||!!error||view.busy||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={()=>setGearSlot(item.slot)}/>:null}
-     {item.skills&&view.skillOptions?<GameButton compact tone="secondary" style={s.flex} title="Skills" disabled={busy||!!error||view.busy||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={()=>setSkillsSlot(item.slot)}/>:null}
+     <GameButton compact tone="secondary" style={s.flex} title="Stats" accessibilityLabel="Open stat tree" disabled={busy||!!error||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={()=>setSlot(item.slot)}/>
+     {item.skills&&view.skillOptions?<GameButton compact tone="secondary" style={s.flex} title="Abilities" accessibilityLabel="Open ability choices" disabled={busy||!!error||view.busy||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={()=>setSkillsSlot(item.slot)}/>:null}
     </View>
     <View style={[s.actions,compact&&s.stack]}>
-     <GameButton compact tone="secondary" style={s.flex} title="Stat tree" disabled={busy||!!error||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={()=>setSlot(item.slot)}/>
      {view.extrasOptions?<GameButton compact tone="secondary" style={s.flex} title="Faith & pets" accessibilityLabel="Faith, pet and companion" disabled={busy||!!error||view.busy||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={()=>setExtrasSlot(item.slot)}/>:null}
     </View>
     {view.activeSlot!==item.slot?<GameButton title="Activate" disabled={busy||!!error||extrasSlot!==null||skillsSlot!==null||gearSlot!==null||!item.activationAllowed} onPress={()=>execute({action:'activate',slot:item.slot,expectedRevision:view.revision}).catch(()=>{})}/>:null}

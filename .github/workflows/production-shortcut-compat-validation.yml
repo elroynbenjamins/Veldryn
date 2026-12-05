@@ -1,0 +1,35 @@
+name: Production shortcut compatibility validation
+on:
+  push:
+    branches: [hotfix/production-shortcut-compat-v76]
+    paths:
+      - '.github/workflows/production-shortcut-compat-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/hotfix/production-shortcut-compat-v76'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Rebuild canonical artifacts and compare with committed hotfix
+        run: |
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+          git diff --exit-code -- backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+      - name: Exercise full settings HTTP command and mobile validation regressions
+        run: |
+          node backend/dist/online/backend/online/tests/gameplay.js
+          node tools/run-mobile-tests.mjs claim-and-settings-regressions

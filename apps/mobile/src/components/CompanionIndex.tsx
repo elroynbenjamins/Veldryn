@@ -12,7 +12,7 @@ import {companionNextUnlockTargets,companionUnlockCompletion} from '../core/comp
 import {companionAvailability} from '../core/companion-runtime';
 import {companionBondProgress} from '../core/companion-bond-progress';
 import {companionArtSource} from '../theme/companion-art';
-import {companionRarityBorder} from './CompanionPresentation';
+import {companionRarityBorder,companionRoleTone} from './CompanionPresentation';
 import {SearchField} from './SearchField';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,type ThemeColors} from '../theme/theme';
@@ -163,12 +163,12 @@ export function CompanionIndex({state,now=Date.now(),hiddenIds,onOpen,onTrain,on
     const p=achievement.requirements[index];
     return companionUnlockRequirement(language,req.description)+' '+(p.complete?'✓':p.current+'/'+p.total);
    }).join(' · '):guildShopEntry?t('Guild Lv. {level} · {cost} tokens',{level:guildShopEntry.guildLevel,cost:formatLocalizedNumber(language,guildShopEntry.tokenCost)}):undefined;
-   return <Pressable key={def.id} accessibilityRole="button" accessibilityLabel={label+' · '+(owned?t('Owned'):t('Locked'))+' · '+subtitle} accessibilityHint={requirementHint} onPress={()=>bondRewardReady?onBond(def.id):onOpen(def.id)} style={({pressed})=>[s.entry,{width:wide?'48.9%':'100%',borderLeftColor:hidden?C.line:companionRarityBorder(def.rarity,C.dark)},pressed&&s.pressed]}>
+   return <Pressable key={def.id} accessibilityRole="button" accessibilityLabel={label+' · '+(owned?t('Owned'):t('Locked'))+' · '+subtitle} accessibilityHint={requirementHint} onPress={()=>onOpen(def.id)} style={({pressed})=>[s.entry,{width:wide?'48.9%':'100%',borderLeftColor:hidden?C.line:companionRarityBorder(def.rarity,C.dark)},pressed&&s.pressed]}>
     <View style={s.entryTop}>
      <View style={s.artBox}>{art?<Image source={art} resizeMode="contain" style={s.art}/>:<Text style={s.unknown}>?</Text>}</View>
      <View style={s.entryBody}>
       <Text numberOfLines={2} style={s.cardName}>{label}</Text>
-      <Text numberOfLines={1} style={s.meta}>{companionLabel(language,def.role)} · {category}</Text>
+      <Text numberOfLines={1} style={s.meta}><Text style={{color:companionRoleTone(def.role,C)}}>{companionLabel(language,def.role)}</Text> · {category}</Text>
       <Text numberOfLines={2} style={s.caption}>{subtitle}</Text>
      </View>
      <View style={[s.statusTag,owned?s.statusOwned:def.origin.type==='event'?s.statusEvent:s.statusLocked]}>
@@ -178,7 +178,7 @@ export function CompanionIndex({state,now=Date.now(),hiddenIds,onOpen,onTrain,on
     {bond?<View style={s.bondRow}>
      <View style={s.bondTrack} accessibilityRole="progressbar" accessibilityLabel={t('Bond {value0}',{value0:bond.level})} accessibilityValue={{min:0,max:100,now:bond.percent}}><View style={[s.bondFill,{width:(bond.percent+'%') as any}]}/></View>
      <Text style={s.bondText}>{bond.maxed?t('Bond MAX'):t('Bond {value0}/10',{value0:bond.level})}</Text>
-     {bondRewardReady?<Text style={s.bondReady}>{t('Claim Bond reward')} ›</Text>:null}
+     {bondRewardReady?<Pressable accessibilityRole="button" onPress={event=>{event.stopPropagation();onBond(def.id)}} hitSlop={8} style={s.bondClaimAction}><Text style={s.bondReady}>{t('Claim Bond reward')} ›</Text></Pressable>:null}
     </View>:null}
     {!owned&&!hidden&&guildShopEntry?<View style={s.requirementList}>
      <Text style={s.requirementHeading}>{t('Unlock requirements')}</Text>
@@ -253,19 +253,19 @@ function styles(C:ThemeColors){return StyleSheet.create({
  resultsLabel:{fontSize:10,fontWeight:'700',color:C.muted},
  list:{flexDirection:'row',flexWrap:'wrap',gap:8,alignItems:'stretch'},
  entry:{minHeight:114,gap:8,padding:10,borderWidth:1,borderLeftWidth:3,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
- bondRow:{flexDirection:'row',alignItems:'center',gap:7,paddingTop:2},bondTrack:{flex:1,minWidth:24,height:6,borderRadius:4,backgroundColor:C.panelRaised,overflow:'hidden'},bondFill:{height:'100%',backgroundColor:C.good},bondText:{fontSize:10,fontWeight:'800',color:C.muted},bondReady:{fontSize:10,fontWeight:'900',color:C.good},
+ bondRow:{flexDirection:'row',alignItems:'center',gap:7,paddingTop:2},bondTrack:{flex:1,minWidth:24,height:6,borderRadius:4,backgroundColor:C.panelRaised,overflow:'hidden'},bondFill:{height:'100%',backgroundColor:C.good},bondText:{fontSize:10,fontWeight:'800',color:C.muted},bondReady:{fontSize:11,fontWeight:'900',color:C.good},bondClaimAction:{minHeight:36,justifyContent:'center',paddingHorizontal:4},
  entryTop:{flexDirection:'row',alignItems:'center',gap:9},
- artBox:{width:62,height:66,justifyContent:'center',alignItems:'center',backgroundColor:C.panel2,borderRadius:7,overflow:'hidden'},
- art:{width:61,height:65},
+ artBox:{width:62,height:62,justifyContent:'center',alignItems:'center',backgroundColor:C.panel2,borderRadius:7,overflow:'hidden'},
+ art:{width:58,height:58},
  unknown:{fontSize:25,fontWeight:'700',color:C.muted},
  entryBody:{flex:1,minWidth:0,gap:2},
- cardName:{fontSize:12,lineHeight:17,color:C.text,fontWeight:'900'},
- meta:{fontSize:10,lineHeight:14,color:C.accent,fontWeight:'700'},
+ cardName:{fontSize:14,lineHeight:19,color:C.text,fontWeight:'900'},
+ meta:{fontSize:11,lineHeight:15,color:C.accent,fontWeight:'700'},
  statusTag:{alignSelf:'flex-start',paddingHorizontal:6,paddingVertical:5,borderWidth:1,borderRadius:6,maxWidth:108},
  statusOwned:{backgroundColor:C.goodSurface,borderColor:C.good},
  statusEvent:{backgroundColor:C.panel2,borderColor:C.lineStrong},
  statusLocked:{backgroundColor:C.warningSurface,borderColor:C.warning},
- statusText:{fontSize:9,lineHeight:12,fontWeight:'900',textAlign:'center'},
+ statusText:{fontSize:10,lineHeight:14,fontWeight:'900',textAlign:'center'},
  statusOwnedText:{color:C.good},statusEventText:{color:C.muted},statusLockedText:{color:C.warning},
  requirementList:{paddingTop:8,borderTopWidth:1,borderTopColor:C.line,gap:7},
  requirementHeading:{fontSize:10,fontWeight:'900',color:C.muted,letterSpacing:.35},
@@ -273,7 +273,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  requirementIcon:{width:24,height:24,alignItems:'center',justifyContent:'center',borderRadius:6,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
  requirementIconDone:{borderColor:C.good,backgroundColor:C.goodSurface},
  requirementGlyphDone:{fontSize:13,fontWeight:'900',color:C.good},
- requirementLabel:{fontSize:11,lineHeight:16,color:C.text,flex:1,minWidth:0},
+ requirementLabel:{fontSize:12,lineHeight:17,color:C.text,flex:1,minWidth:0},
  requirementLabelDone:{color:C.muted},
  requirementValue:{fontSize:10,fontWeight:'800',color:C.muted,textAlign:'right'},
  requirementValueDone:{color:C.good},

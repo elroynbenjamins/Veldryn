@@ -31,6 +31,8 @@ export function CompanionProgressMoment({message,reduceMotion=false}:{message:st
  const language=useGameLanguage(),t=companionTranslator(language),label=(value:string)=>companionLabel(language,value);
 
  const value=useRef(new Animated.Value(1)).current,copy=useMemo(()=>presentation(message),[message]);
+ const tone=copy.heading==='ASCENSION COMPLETE'||copy.heading==='PRESTIGE MASTERY COMPLETE'?C.warning:copy.heading==='TECHNIQUE UPDATED'?C.special:C.good;
+ const surface=copy.heading==='ASCENSION COMPLETE'||copy.heading==='PRESTIGE MASTERY COMPLETE'?C.warningSurface:copy.heading==='TECHNIQUE UPDATED'?C.specialSurface:C.goodSurface;
  useEffect(()=>{if(message)playSound('unlock');},[message]);
  useEffect(()=>{
   value.stopAnimation();
@@ -39,17 +41,17 @@ export function CompanionProgressMoment({message,reduceMotion=false}:{message:st
   Animated.spring(value,{toValue:1,friction:6,tension:90,useNativeDriver:true}).start();
   return ()=>value.stopAnimation();
  },[message,reduceMotion,value]);
- return <Animated.View accessibilityLiveRegion="polite" style={[s.card,{opacity:value,transform:[{scale:value}]}]}>
-  <View style={s.iconShell}><Text style={s.icon}>{copy.icon}</Text></View>
-  <View style={s.flex}><Text style={s.heading}>{label(copy.heading)}</Text><Text style={s.detail}>{companionMessage(language,copy.detail)||t('Progress saved.')}</Text></View>
+ return <Animated.View accessibilityLiveRegion="polite" style={[s.card,{borderColor:tone,backgroundColor:surface,opacity:value,transform:[{scale:value}]}]}>
+  <View style={[s.iconShell,{borderColor:tone,backgroundColor:C.panel}]}><Text style={[s.icon,{color:tone}]}>{copy.icon}</Text></View>
+  <View style={s.flex}><Text style={[s.heading,{color:tone}]}>{label(copy.heading)}</Text><Text style={[s.detail,{color:C.text}]}>{companionMessage(language,copy.detail)||t('Progress saved.')}</Text></View>
  </Animated.View>;
 }
 
-const makeStyles=(C:ThemeColors)=>StyleSheet.create({
- card:{minHeight:72,flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:spacing.md,borderWidth:1,borderColor:C.accent,borderRadius:radii.md,backgroundColor:'#2b2417'},
- iconShell:{width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.accent,backgroundColor:'#17130d'},
- icon:{fontSize:22,color:C.accent,fontWeight:'900'},
+const makeStyles=(_C:ThemeColors)=>StyleSheet.create({
+ card:{minHeight:72,flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:spacing.md,borderWidth:1,borderRadius:radii.md,},
+ iconShell:{width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',borderWidth:1,},
+ icon:{fontSize:22,fontWeight:'900'},
  flex:{flex:1,minWidth:0},
- heading:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:1},
- detail:{...typography.bodyStrong,color:C.text,marginTop:2},
+ heading:{...typography.caption,fontWeight:'900',letterSpacing:1},
+ detail:{...typography.bodyStrong,marginTop:2},
 });

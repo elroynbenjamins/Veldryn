@@ -12,9 +12,10 @@
         "regional-resource-assets"
       ],
       "acceptedHandoff": false,
-      "status": "existing_exact_id",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 21
+      "recursiveRecipeCount": 21,
+      "acceptedRuntime": true
     },
     {
       "id": "ASTER_IRON_INGOT",
@@ -28,7 +29,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 50,
-      "recursiveRecipeCount": 74
+      "recursiveRecipeCount": 74,
+      "acceptedRuntime": false
     },
     {
       "id": "ASTER_IRON_ORE",
@@ -42,7 +44,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 74
+      "recursiveRecipeCount": 74,
+      "acceptedRuntime": false
     },
     {
       "id": "ASTRAL_SCRIPT",
@@ -55,9 +58,10 @@
         "arcane-material-assets"
       ],
       "acceptedHandoff": false,
-      "status": "existing_exact_id",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 25,
-      "recursiveRecipeCount": 25
+      "recursiveRecipeCount": 25,
+      "acceptedRuntime": true
     },
     {
       "id": "CHARBARK",
@@ -70,7 +74,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 26,
-      "recursiveRecipeCount": 59
+      "recursiveRecipeCount": 59,
+      "acceptedRuntime": false
     },
     {
       "id": "COPPER_INGOT",
@@ -84,7 +89,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 45,
-      "recursiveRecipeCount": 45
+      "recursiveRecipeCount": 45,
+      "acceptedRuntime": false
     },
     {
       "id": "COPPER_ORE",
@@ -98,7 +104,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 45
+      "recursiveRecipeCount": 45,
+      "acceptedRuntime": false
     },
     {
       "id": "DUNEWOOD",
@@ -111,7 +118,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 161
+      "recursiveRecipeCount": 161,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_AMBER_FOCUS",
@@ -122,7 +130,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 21,
-      "recursiveRecipeCount": 21
+      "recursiveRecipeCount": 21,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_ASH_FEATHER",
@@ -133,7 +142,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 1
+      "recursiveRecipeCount": 1,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_DUNE_ARMOR_LINING",
@@ -142,9 +152,10 @@
       "source": "tailoring",
       "existingRegistry": [],
       "acceptedHandoff": false,
-      "status": "art_source_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 29,
-      "recursiveRecipeCount": 29
+      "recursiveRecipeCount": 29,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_DUNE_BOWSTRING",
@@ -155,7 +166,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 17,
-      "recursiveRecipeCount": 17
+      "recursiveRecipeCount": 17,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_DUNE_CLOTH",
@@ -164,9 +176,10 @@
       "source": "tailoring",
       "existingRegistry": [],
       "acceptedHandoff": true,
-      "status": "archive_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 69,
-      "recursiveRecipeCount": 98
+      "recursiveRecipeCount": 98,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_DUNE_FIBRE",
@@ -177,7 +190,8 @@
       "acceptedHandoff": true,
       "status": "archive_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 161
+      "recursiveRecipeCount": 161,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_DUNE_RESIN",
@@ -186,9 +200,10 @@
       "source": "alchemy",
       "existingRegistry": [],
       "acceptedHandoff": false,
-      "status": "art_source_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 54,
-      "recursiveRecipeCount": 54
+      "recursiveRecipeCount": 54,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_FEATHER_FLETCHING",
@@ -199,7 +214,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 1,
-      "recursiveRecipeCount": 1
+      "recursiveRecipeCount": 1,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_FROSTBOUND_INSIGNIA",
@@ -210,7 +226,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 6
+      "recursiveRecipeCount": 6,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_FROSTCLOTH",
@@ -219,9 +236,10 @@
       "source": "frostmarch enemy candidate",
       "existingRegistry": [],
       "acceptedHandoff": false,
-      "status": "art_source_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 68
+      "recursiveRecipeCount": 68,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_FROSTFLAX",
@@ -232,7 +250,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 43
+      "recursiveRecipeCount": 43,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_FROSTFLAX_WEAVE",
@@ -243,7 +262,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 42,
-      "recursiveRecipeCount": 43
+      "recursiveRecipeCount": 43,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_FROSTIRON_FASTENING",
@@ -252,9 +272,10 @@
       "source": "smithing",
       "existingRegistry": [],
       "acceptedHandoff": false,
-      "status": "art_source_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 9,
-      "recursiveRecipeCount": 9
+      "recursiveRecipeCount": 9,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_FROSTSALT",
@@ -265,7 +286,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 18,
-      "recursiveRecipeCount": 51
+      "recursiveRecipeCount": 51,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_GLASSBOUND_ALLOY_BAR",
@@ -274,9 +296,10 @@
       "source": "smithing",
       "existingRegistry": [],
       "acceptedHandoff": true,
-      "status": "archive_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 35,
-      "recursiveRecipeCount": 35
+      "recursiveRecipeCount": 35,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_GLASSBOUND_DUST",
@@ -287,7 +310,8 @@
       "acceptedHandoff": true,
       "status": "archive_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 56
+      "recursiveRecipeCount": 56,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_GLASSBOUND_PLATE",
@@ -296,9 +320,10 @@
       "source": "hunt candidate",
       "existingRegistry": [],
       "acceptedHandoff": true,
-      "status": "archive_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 53
+      "recursiveRecipeCount": 53,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_GLASSBOUND_RIVETS",
@@ -309,7 +334,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 53,
-      "recursiveRecipeCount": 53
+      "recursiveRecipeCount": 53,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_GREENWOOD_PLANK",
@@ -320,7 +346,8 @@
       "acceptedHandoff": true,
       "status": "archive_needed",
       "directRecipeCount": 72,
-      "recursiveRecipeCount": 72
+      "recursiveRecipeCount": 72,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_HARDENED_SUNSCAR_LEATHER",
@@ -331,7 +358,8 @@
       "acceptedHandoff": true,
       "status": "archive_needed",
       "directRecipeCount": 32,
-      "recursiveRecipeCount": 32
+      "recursiveRecipeCount": 32,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_HORN_INLAY",
@@ -342,7 +370,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 4,
-      "recursiveRecipeCount": 4
+      "recursiveRecipeCount": 4,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_INSIGNIA_SETTING",
@@ -353,7 +382,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 6,
-      "recursiveRecipeCount": 6
+      "recursiveRecipeCount": 6,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_INSULATED_LINING",
@@ -364,7 +394,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 68,
-      "recursiveRecipeCount": 68
+      "recursiveRecipeCount": 68,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_IRONWOOD_FASTENING",
@@ -373,9 +404,10 @@
       "source": "smithing",
       "existingRegistry": [],
       "acceptedHandoff": false,
-      "status": "art_source_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 74,
-      "recursiveRecipeCount": 74
+      "recursiveRecipeCount": 74,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_IRONWOOD_PLANK",
@@ -386,7 +418,8 @@
       "acceptedHandoff": true,
       "status": "archive_needed",
       "directRecipeCount": 47,
-      "recursiveRecipeCount": 94
+      "recursiveRecipeCount": 94,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_MIRAGE_ESSENCE",
@@ -395,9 +428,10 @@
       "source": "hunt candidate",
       "existingRegistry": [],
       "acceptedHandoff": false,
-      "status": "art_source_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 61
+      "recursiveRecipeCount": 61,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_MIRAGE_THREAD",
@@ -408,7 +442,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 61,
-      "recursiveRecipeCount": 61
+      "recursiveRecipeCount": 61,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_MOSS_CLOTH",
@@ -419,7 +454,8 @@
       "acceptedHandoff": true,
       "status": "archive_needed",
       "directRecipeCount": 43,
-      "recursiveRecipeCount": 43
+      "recursiveRecipeCount": 43,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_MOSS_RAT_PELT",
@@ -430,7 +466,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 53
+      "recursiveRecipeCount": 53,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_NEEDLEFANG_PELT",
@@ -441,7 +478,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 17,
-      "recursiveRecipeCount": 17
+      "recursiveRecipeCount": 17,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_REED_BINDING",
@@ -452,7 +490,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 17,
-      "recursiveRecipeCount": 17
+      "recursiveRecipeCount": 17,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_RIMECAP_FOCUS",
@@ -463,7 +502,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 6,
-      "recursiveRecipeCount": 6
+      "recursiveRecipeCount": 6,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_RIMECAP_HEART",
@@ -474,7 +514,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 6
+      "recursiveRecipeCount": 6,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_RIMEFANG_CLASP",
@@ -485,7 +526,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 4,
-      "recursiveRecipeCount": 4
+      "recursiveRecipeCount": 4,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_RIMEWOLF_HIDE",
@@ -496,7 +538,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 26
+      "recursiveRecipeCount": 26,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_RIMEWOLF_LEATHER",
@@ -505,9 +548,10 @@
       "source": "tailoring",
       "existingRegistry": [],
       "acceptedHandoff": false,
-      "status": "art_source_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 23,
-      "recursiveRecipeCount": 26
+      "recursiveRecipeCount": 26,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_RIME_ESSENCE",
@@ -516,9 +560,10 @@
       "source": "frostmarch enemy candidate",
       "existingRegistry": [],
       "acceptedHandoff": false,
-      "status": "art_source_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 6
+      "recursiveRecipeCount": 6,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_RIME_FANG",
@@ -529,7 +574,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 4
+      "recursiveRecipeCount": 4,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_SALT_TEMPERED_PLATE",
@@ -540,7 +586,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 33,
-      "recursiveRecipeCount": 33
+      "recursiveRecipeCount": 33,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_SHELL_LAMINATE",
@@ -549,9 +596,10 @@
       "source": "smithing",
       "existingRegistry": [],
       "acceptedHandoff": false,
-      "status": "art_source_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 26,
-      "recursiveRecipeCount": 26
+      "recursiveRecipeCount": 26,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_SNOWHORN_FUR",
@@ -562,7 +610,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 68
+      "recursiveRecipeCount": 68,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_SNOWHORN_HORN",
@@ -573,7 +622,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 4
+      "recursiveRecipeCount": 4,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_SOULWEAVE_CLOTH",
@@ -584,7 +634,8 @@
       "acceptedHandoff": true,
       "status": "archive_needed",
       "directRecipeCount": 14,
-      "recursiveRecipeCount": 14
+      "recursiveRecipeCount": 14,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_SOUL_FIBRE",
@@ -595,7 +646,8 @@
       "acceptedHandoff": true,
       "status": "archive_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 14
+      "recursiveRecipeCount": 14,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_STARTER_SOFT_LEATHER",
@@ -606,7 +658,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 53,
-      "recursiveRecipeCount": 53
+      "recursiveRecipeCount": 53,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_SUNSCAR_HIDE",
@@ -617,7 +670,8 @@
       "acceptedHandoff": true,
       "status": "archive_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 119
+      "recursiveRecipeCount": 119,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_SUNSCAR_LEATHER",
@@ -628,7 +682,8 @@
       "acceptedHandoff": true,
       "status": "archive_needed",
       "directRecipeCount": 84,
-      "recursiveRecipeCount": 119
+      "recursiveRecipeCount": 119,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_SUNSCAR_SCALE",
@@ -637,9 +692,10 @@
       "source": "hunt candidate",
       "existingRegistry": [],
       "acceptedHandoff": true,
-      "status": "archive_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 26
+      "recursiveRecipeCount": 26,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_THORN_CLOTH",
@@ -650,7 +706,8 @@
       "acceptedHandoff": true,
       "status": "archive_needed",
       "directRecipeCount": 20,
-      "recursiveRecipeCount": 20
+      "recursiveRecipeCount": 20,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_THORN_FIBRE",
@@ -661,7 +718,8 @@
       "acceptedHandoff": true,
       "status": "archive_needed",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 20
+      "recursiveRecipeCount": 20,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_TREATED_DUNEWOOD",
@@ -670,9 +728,10 @@
       "source": "woodcutting",
       "existingRegistry": [],
       "acceptedHandoff": true,
-      "status": "archive_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 46,
-      "recursiveRecipeCount": 72
+      "recursiveRecipeCount": 72,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_VENOM_TREATED_GRIP",
@@ -681,9 +740,10 @@
       "source": "alchemy",
       "existingRegistry": [],
       "acceptedHandoff": false,
-      "status": "art_source_needed",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 1,
-      "recursiveRecipeCount": 1
+      "recursiveRecipeCount": 1,
+      "acceptedRuntime": true
     },
     {
       "id": "EQ2_WHITEPINE_PLANK",
@@ -694,7 +754,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 40,
-      "recursiveRecipeCount": 42
+      "recursiveRecipeCount": 42,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_WINTER_OIL",
@@ -705,7 +766,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 21,
-      "recursiveRecipeCount": 54
+      "recursiveRecipeCount": 54,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_WISP_POLISH",
@@ -716,7 +778,8 @@
       "acceptedHandoff": false,
       "status": "art_source_needed",
       "directRecipeCount": 73,
-      "recursiveRecipeCount": 73
+      "recursiveRecipeCount": 73,
+      "acceptedRuntime": false
     },
     {
       "id": "EQ2_WOLF_LEATHER",
@@ -727,7 +790,8 @@
       "acceptedHandoff": true,
       "status": "archive_needed",
       "directRecipeCount": 53,
-      "recursiveRecipeCount": 53
+      "recursiveRecipeCount": 53,
+      "acceptedRuntime": false
     },
     {
       "id": "FROSTIRON",
@@ -741,7 +805,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 57
+      "recursiveRecipeCount": 57,
+      "acceptedRuntime": false
     },
     {
       "id": "FROSTIRON_INGOT",
@@ -755,7 +820,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 48,
-      "recursiveRecipeCount": 57
+      "recursiveRecipeCount": 57,
+      "acceptedRuntime": false
     },
     {
       "id": "GREENWOOD_LOG",
@@ -769,7 +835,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 126
+      "recursiveRecipeCount": 126,
+      "acceptedRuntime": false
     },
     {
       "id": "IRONWOOD_FANG",
@@ -784,7 +851,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 74
+      "recursiveRecipeCount": 74,
+      "acceptedRuntime": false
     },
     {
       "id": "IRONWOOD_LOG",
@@ -798,7 +866,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 94
+      "recursiveRecipeCount": 94,
+      "acceptedRuntime": false
     },
     {
       "id": "MIRAGE_BLOOM",
@@ -811,7 +880,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 14,
-      "recursiveRecipeCount": 61
+      "recursiveRecipeCount": 61,
+      "acceptedRuntime": false
     },
     {
       "id": "MOSS_FIBER",
@@ -825,7 +895,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 43
+      "recursiveRecipeCount": 43,
+      "acceptedRuntime": false
     },
     {
       "id": "SAFFRON_REED",
@@ -838,7 +909,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 17
+      "recursiveRecipeCount": 17,
+      "acceptedRuntime": false
     },
     {
       "id": "SCORPION_VENOM",
@@ -850,9 +922,10 @@
         "regional-resource-assets"
       ],
       "acceptedHandoff": false,
-      "status": "existing_exact_id",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 1
+      "recursiveRecipeCount": 1,
+      "acceptedRuntime": true
     },
     {
       "id": "SUNSCALE",
@@ -866,7 +939,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 35,
-      "recursiveRecipeCount": 71
+      "recursiveRecipeCount": 71,
+      "acceptedRuntime": false
     },
     {
       "id": "SUNSTONE_INGOT",
@@ -878,9 +952,10 @@
         "ingredient-assets"
       ],
       "acceptedHandoff": false,
-      "status": "existing_exact_id",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 47,
-      "recursiveRecipeCount": 126
+      "recursiveRecipeCount": 126,
+      "acceptedRuntime": true
     },
     {
       "id": "SUNSTONE_ORE",
@@ -892,9 +967,10 @@
         "regional-resource-assets"
       ],
       "acceptedHandoff": false,
-      "status": "existing_exact_id",
+      "status": "accepted_runtime_art",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 126
+      "recursiveRecipeCount": 126,
+      "acceptedRuntime": true
     },
     {
       "id": "WHITEPINE_LOG",
@@ -908,7 +984,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 61
+      "recursiveRecipeCount": 61,
+      "acceptedRuntime": false
     },
     {
       "id": "WINTERMINT",
@@ -921,7 +998,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 22,
-      "recursiveRecipeCount": 76
+      "recursiveRecipeCount": 76,
+      "acceptedRuntime": false
     },
     {
       "id": "WISP_DUST",
@@ -935,7 +1013,8 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 73
+      "recursiveRecipeCount": 73,
+      "acceptedRuntime": false
     },
     {
       "id": "WOLF_PELT",
@@ -950,18 +1029,15 @@
       "acceptedHandoff": false,
       "status": "existing_exact_id",
       "directRecipeCount": 0,
-      "recursiveRecipeCount": 53
+      "recursiveRecipeCount": 53,
+      "acceptedRuntime": false
     }
   ],
   "priority": [
-    "EQ2_IRONWOOD_FASTENING",
     "EQ2_WISP_POLISH",
-    "EQ2_FROSTCLOTH",
     "EQ2_INSULATED_LINING",
     "EQ2_SNOWHORN_FUR",
-    "EQ2_MIRAGE_ESSENCE",
     "EQ2_MIRAGE_THREAD",
-    "EQ2_DUNE_RESIN",
     "EQ2_WINTER_OIL",
     "EQ2_MOSS_RAT_PELT",
     "EQ2_STARTER_SOFT_LEATHER",
@@ -971,18 +1047,13 @@
     "EQ2_FROSTFLAX_WEAVE",
     "EQ2_WHITEPINE_PLANK",
     "EQ2_SALT_TEMPERED_PLATE",
-    "EQ2_DUNE_ARMOR_LINING",
-    "EQ2_SHELL_LAMINATE",
     "EQ2_RIMEWOLF_HIDE",
-    "EQ2_RIMEWOLF_LEATHER",
     "EQ2_AMBER_FOCUS",
     "EQ2_DUNE_BOWSTRING",
     "EQ2_REED_BINDING",
     "EQ2_NEEDLEFANG_PELT",
-    "EQ2_FROSTIRON_FASTENING",
     "EQ2_FROSTBOUND_INSIGNIA",
     "EQ2_INSIGNIA_SETTING",
-    "EQ2_RIME_ESSENCE",
     "EQ2_RIMECAP_FOCUS",
     "EQ2_RIMECAP_HEART",
     "EQ2_HORN_INLAY",
@@ -990,7 +1061,6 @@
     "EQ2_RIMEFANG_CLASP",
     "EQ2_SNOWHORN_HORN",
     "EQ2_ASH_FEATHER",
-    "EQ2_FEATHER_FLETCHING",
-    "EQ2_VENOM_TREATED_GRIP"
+    "EQ2_FEATHER_FLETCHING"
   ]
 }

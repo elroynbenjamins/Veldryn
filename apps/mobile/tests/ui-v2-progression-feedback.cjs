@@ -6,7 +6,7 @@ assert.match(ui,/rewardProgressionMoments\(before,after\)/);assert.match(ui,/bef
 assert.match(ui,/!before.defeatedBossIds.includes\(id\)/);assert.match(ui,/row.quantity>0/);assert.match(ui,/rarity:item.rarity/);assert.match(ui,/Exact roll unavailable/);
 assert.match(ui,/\[details,setDetails\]=useState\(false\)/);assert.match(ui,/\[lootOpen,setLootOpen\]=useState\(false\)/);
 assert.match(ui,/model.featured\?<View/);assert.match(ui,/reduceMotion=\{reduceMotion\}/);assert.match(ui,/<ItemIdentityV2/);
-assert.match(fixture,/mode==='routine'\?before:mode==='mixed'/);assert.match(fixture,/masteryPointsForRank\(10\)/);assert.match(shell,/Reward QA: /);assert.match(shell,/scenePaused=\{activityOpen\|\|chatOpen\|\|!!rewardMode\}/);
+assert.match(fixture,/mode==='routine'\?before:mode==='mixed'/);assert.match(fixture,/masteryPointsForRank\(10\)/);assert.match(shell,/Reward QA: /);assert.match(shell,/scenePaused=\{activityOpen\|\|chatOpen\|\|!!rewardMode\|\|foodHelp\}/);
 assert.doesNotMatch(ui,/executeGameCommand|claimActivity\(|playSound|Math.random|setTimeout/);
 assert.doesNotMatch(read('App.tsx'),/ProgressionFeedbackV2|rewardReviewFixtureV2/);
 assert.match(ui,/unlockDetails\(row.key\)/);assert.match(ui,/Rare resource/);assert.match(ui,/reward.petDrops/);assert.match(ui,/reward.companionUnlocks/);assert.match(ui,/major:row.type!=='gear'/);

@@ -160,3 +160,7 @@ assert.equal(recentScreenText('tr','READY NOW'),'ŞİMDİ HAZIR',
 console.log('RU/TR account screen coverage: '+earlyScreenKeys+' authored display calls.');
 
 console.log('Account localization passed: '+keys.length+' keys x 6 languages; '+guides.length+' guides; '+records.length+' records; '+files.length+' owned files; '+displayCalls+' display calls.');
+
+for(const key of ['Adventure','Social','Rewards & bonuses','Character & collection','Knowledge & account']){
+ for(const language of ['ru','tr'])assert.notEqual(accountText(language,key),key,language+' module label '+key);
+}

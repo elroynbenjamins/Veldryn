@@ -37,11 +37,11 @@ ok(home.includes('guideTop:')&&home.includes('RECOMMENDED')&&home.includes("bord
 ok(home.includes('utilityDisclosure:{minHeight:54')&&home.includes('utilityDisclosureOpen:{borderColor:C.info'),'Home secondary sections must use compact card-like disclosures with a clear open state');
 
 const account=read('src/screens/MoreScreen.tsx');
-ok(account.includes("tile:{flexGrow:1,flexBasis:'47%',minWidth:138,minHeight:62"),'Account hub tiles must use the compact two-column layout');
-ok(account.includes('accessibilityHint={locked?reason:meta.description}')&&account.includes("numberOfLines={language==='de'?undefined:2} style={s.title}"),'Account tiles must keep readable titles while putting detailed descriptions in accessible hints');
+ok(account.includes('moduleRow:{minHeight:48')&&account.includes('moduleHeader:{minHeight:62')&&!account.includes('quickAccess.map'),'Account modules use compact single-column rows without duplicate shortcuts');
+ok(account.includes('accessibilityHint={meta.description}')&&account.includes('<Text style={s.moduleRowTitle}>{meta.title}</Text>'),'Account module rows wrap titles and retain accessible descriptions');
 ok(account.includes('header:{minHeight:52')&&account.includes('heading:{...typography.hero'),'Account hub must retain a compact header and clear title');
 ok(account.includes('attentionPriority')&&account.includes('attentionDestinations.slice(0,3)'),'Account must surface at most three immediate attention destinations before the full navigation grid');
-ok(account.includes('tileAttention:{borderWidth:1,borderColor:C.selectionLine')&&account.includes('iconFrameAttention:'),'Account destinations needing attention must gain restrained theme-semantic emphasis without changing layout');
+ok(account.includes('const pending=items.filter(id=>!!attentionLabel(id)).length')&&account.includes('{attention(id)}')&&account.includes('pending>0?<AttentionCount'),'Collapsed modules surface pending destinations and expanded rows retain notification badges');
 ok(account.includes("const customAccountIcons:")&&account.includes("Activity:'roster'")&&account.includes("Profile:'identity'")&&account.includes("MasteryHall:'mastery'")&&account.includes("ResourceCodex:'codex'")&&account.includes("<MoreIcon id={id}")&&!account.includes("if(id==='Achievements')return 'Quests'"),'Account identity and prestige destinations must have distinct meaningful dedicated icons without exposing unfinished Achievements');
 ok(!account.includes("items:['Home','Progression','Quests','Skills'"),'Account must not duplicate the persistent Skills bottom-navigation destination');
 ok(account.includes("singleColumn=width<350||fontScale>=1.25")&&account.includes('attentionQuickWide'),'Account hub and attention rail must preserve narrow-phone / large-text responsiveness');
@@ -373,7 +373,7 @@ ok(activityOverview.includes('showDeleteDetails')&&activityOverview.includes('Re
 const mobileRouter=read('App.tsx');
 ok(mobileRouter.includes("records={tab==='AdventurersJournal'?<AdventurersJournalScreen embedded")&&mobileRouter.includes("tab==='Bestiary'&&<BestiaryScreen")&&mobileRouter.includes("tab==='WorldMilestones'&&<WorldMilestoneFeedScreen"),"Read-only progression and World Milestones routes must remain available for a future re-enable");
 ok(account.includes("items:['Dungeon','Home','AdventurersJournal','Quests'"),"Journal and Bestiary must stay discoverable in Account");
-ok(account.includes("items:['Party','Recruitment','Friends','Guild','Arena','Rankings']}")&&!account.includes("items:['Party','Recruitment','Friends','Guild','Arena','Rankings','WorldMilestones']"),"World Milestones button is hidden from Account Social & Competition until re-enabled");
+ok(account.includes("items:['Party','Recruitment','Friends','Guild','Rankings']")&&!account.includes("'Guild','Arena','Rankings'"),"Social module retains released social destinations without Arena or World Milestones");
 ok(mobileRouter.includes("RANKINGS_RELEASED&&tab==='Rankings'")&&!mobileRouter.includes("tab==='Achievements'&&"),"Unfinished Achievements and Rankings must remain release-gated");
 const rewardsScreen=read('src/screens/RewardsInboxScreen.tsx');
 ok(rewardsScreen.includes('style={s.inboxHeader}')&&rewardsScreen.includes('stackHeader&&s.headerStack')&&rewardsScreen.includes("label={a('Claim all')}")&&rewardsScreen.includes('accessibilityRole="tablist" style={s.tabs}'),'Inbox header integrates claim and history tabs, with large-text reflow');

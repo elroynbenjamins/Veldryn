@@ -1796,6 +1796,7 @@ export const TURKISH_COVERAGE = {
   "Please wait…": "Lütfen bekle…",
   "Raid in progress · {time}": "Baskın sürüyor · {time}",
   "Resolving attempt…": "Deneme sonucu hesaplanıyor…",
+  "Contribution limit reached": "Katkı sınırına ulaşıldı",
   "No attempts remaining": "Deneme hakkı kalmadı",
   "Boss health": "Boss canı",
   "{count} contributors": "{count} katkıda bulunan",

@@ -987,6 +987,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Please wait…": "Подождите…",
   "Raid in progress · {time}": "Рейд идёт · {time}",
   "Resolving attempt…": "Подведение итогов попытки…",
+  "Contribution limit reached": "Достигнут лимит вклада",
   "No attempts remaining": "Попыток не осталось",
   "Boss health": "Здоровье босса",
   "{count} contributors": "Участников: {count}",

@@ -127,9 +127,9 @@ assert.ok(!auth.includes('AuthModeChip'),'Legacy pill-style auth control was rem
 assert.ok(account.includes("classEmblemIconArtwork[character.classId]")&&account.includes("character.name")&&account.includes("character.level"),'Account hero shows actual character identity');
 assert.ok(account.includes("accountStatus==='pending'")&&account.includes("accountStatus==='guest'"),'Guest and incomplete secure-account states are distinguished');
 assert.ok(account.includes("onPress={()=>onNavigate('Settings')}"),'Account security action opens existing account settings');
-assert.ok(account.includes("['Dungeon','ResourceCodex','Store','Settings']"),'Four quick access actions open Dungeons, Codex, Store and Settings');
+assert.ok(account.includes("items:['Dungeon','Home','AdventurersJournal','Quests','Events']")&&account.includes("items:['Bestiary','ResourceCodex','SkillGuide','Store','Settings']"),'Adventure and Knowledge modules retain real routes');
 assert.ok(account.includes("case 'Dungeon':return {title:a('Dungeons')"),'Dedicated Dungeon destination remains available in Account');
-assert.ok(account.includes("accessibilityState={{expanded:!collapsed[section.label]}}")&&account.includes("!collapsed[section.label]&&<View style={s.grid}>"),'Sections collapse and expand accessibly');
+assert.ok(account.includes('accessibilityState={{expanded}}')&&account.includes('expanded&&<View style={s.moduleBody}>')&&account.includes('expandedModules.has(section.id)'),'Modules collapse and expand accessibly');
 assert.ok(account.includes('lockedDestinations')&&account.includes('attentionPriority')&&account.includes('attentionDestinations.slice(0,3)'),'Unlock gating and attention rail remain intact');
 assert.ok(account.includes('DiscordButton')&&account.includes('RateAppCard'),'Discord and Rate VELDRYN are preserved');
 assert.ok(app.includes('accountLinkStep(auth.session.user)')&&app.includes('character={state.character}'),'Account status and hero derive from live state');
@@ -138,3 +138,15 @@ for(const key of ["Recover your account","Continue your journey","Your account c
  assert.ok(locale.includes(JSON.stringify(key)+':'),key+' must have a localized six-language row');
 }
 console.log('PASS Account and sign-in refinement: focused email/Google/guest flows, security stages, real state, responsive navigation and localized copy');
+
+// The production module layout keeps one entry per destination and remembers open groups by stable ID.
+const moduleRows=[...account.matchAll(/\{id:'([^']+)',label:'[^']+',icon:'[^']+',domain:'[^']+',items:\[([^\]]+)\]\}/g)];
+assert.equal(moduleRows.length,5,'Five stable account modules');
+const destinations=moduleRows.flatMap(row=>[...row[2].matchAll(/'([^']+)'/g)].map(m=>m[1]));
+assert.equal(destinations.length,24,'All existing module destinations including gated Rankings');
+assert.equal(new Set(destinations).size,destinations.length,'No duplicate destinations in modules');
+assert.ok(!destinations.includes('Arena')&&!destinations.includes('WorldMilestones'),'Hidden features remain absent');
+assert.ok(account.includes("new Set(['adventure'])")&&account.includes('rememberedModules=next')&&account.includes('useState(rememberedModules)'),'First entry opens Adventure and navigation preserves expanded modules');
+assert.ok(account.includes('section.items.filter(visibleDestination)')&&account.includes('const pending=items.filter(id=>!!attentionLabel(id)).length'),'Counts derive from accessible destinations');
+assert.ok(account.includes('testID="account-unlocks-ahead"')&&account.includes('lockedItems.map(id=>'),'Every upcoming unlock remains discoverable');
+assert.ok(account.includes('onPress={onOpenGuildProjects}')&&account.includes('onPress={()=>onNavigate(id)}'),'Existing reward and destination routes preserved');

@@ -14,8 +14,8 @@ for(const p of ['App.tsx','src/screens/MoreScreen.tsx','src/screens/SettingsScre
  const tree=ts.createSourceFile(p,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  assert.deepEqual(tree.parseDiagnostics.map(e=>ts.flattenDiagnosticMessageText(e.messageText,' ')),[],p+' parses');
 }
-assert(account.includes("'ResourceCodex','Store','Settings'"),'Account retains Store as a real destination');
-assert(account.includes("['Dungeon','ResourceCodex','Store','Settings']"),'Account quick access shows Dungeons and retains Store');
+assert(account.includes("'ResourceCodex','SkillGuide','Store','Settings'"),'Account retains Store in Knowledge & account');
+assert(account.includes("id:'adventure'")&&account.includes("id:'account'")&&!account.includes('quickAccess.map'),'Module navigation replaces duplicate quick access');
 assert(account.includes("items:['Dungeon','Home','AdventurersJournal','Quests'"),'Dungeon has its own progression tile');
 assert(!app.includes('s.backBar')&&!app.includes('s.backButton')&&!app.includes('s.backTitle'),'Store, Codex and all other detail screens omit the redundant global Back/title bar');
 assert(app.includes("|'Store'|'Roadmap'|"),'Store remains in the route union alongside Roadmap');

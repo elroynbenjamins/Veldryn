@@ -7,6 +7,10 @@ import {dungeonGuideText} from './dungeon-home-guide';
 // Each row contains English, German, Spanish, Dutch, Italian and French.
 // English source keys also let owned views translate core-generated presentation text.
 export const accountTranslationRows = {
+  "Adventure": ["Adventure","Abenteuer","Aventura","Avontuur","Avventura","Aventure"],
+  "Rewards & bonuses": ["Rewards & bonuses","Belohnungen & Boni","Recompensas y bonificaciones","Beloningen en bonussen","Ricompense e bonus","Récompenses et bonus"],
+  "Character & collection": ["Character & collection","Charakter & Sammlung","Personaje y colección","Personage en collectie","Personaggio e collezione","Personnage et collection"],
+  "Knowledge & account": ["Knowledge & account","Wissen & Konto","Conocimiento y cuenta","Kennis en account","Conoscenza e account","Connaissances et compte"],
   "Apple account": ["Apple account","Apple-Konto","Cuenta de Apple","Apple-account","Account Apple","Compte Apple"],
   "Sign in with Apple": ["Sign in with Apple","Mit Apple anmelden","Iniciar sesión con Apple","Log in met Apple","Accedi con Apple","Se connecter avec Apple"],
   "Link Apple to keep your progress.": ["Link Apple to keep your progress.","Verknüpfe Apple, um deinen Fortschritt zu behalten.","Vincula Apple para conservar tu progreso.","Koppel Apple om je voortgang te behouden.","Collega Apple per conservare i progressi.","Associez Apple pour conserver votre progression."],

@@ -25,7 +25,7 @@ assert(app.includes('await addUnlockInboxEntries(profileAttentionScope,legacy);a
 assert(app.includes("tab!=='NewUnlocks'||!unlockInboxLoaded"),'Opening the inbox is what marks messages as read');
 assert(!app.includes("tab!=='ProfileCustomize'||!profileAttentionKeys.length"),'Profile editing must not silently erase the unlock inbox');
 assert(app.includes("const viewing=tabRef.current==='NewUnlocks'"),'Cosmetics earned while the inbox is open are reviewed in place');
-assert(more.includes("items:['Activity','Profile','NewUnlocks'"),'Account visibly links to the unlock history');
+assert(more.includes("items:['DailySupplies','RewardsInbox','AccountBonuses','NewUnlocks']"),'Rewards module retains the unlock history');
 assert(more.includes('newUnlockCount={')===false&&more.includes("id==='NewUnlocks'&&newUnlockCount>0"),'Unread badge belongs to New Unlocks');
 assert(app.includes('newUnlockCount={unreadUnlockCount(unlockInbox)}'),'The badge count uses saved inbox entries');
 assert(screen.includes('filtered.slice(0,20)')&&screen.includes('Show older unlocks')&&screen.includes('setShowAll(false)'),'History remains bounded after category filtering and resets the page on filter changes');

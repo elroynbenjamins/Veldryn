@@ -498,6 +498,7 @@ export const socialTranslationRows = {
 "Raid in progress · {time}":["Raid läuft · {time}","Incursión en curso · {time}","Raid bezig · {time}","Raid in corso · {time}","Raid en cours · {time}"],
 "Resolving attempt…":["Versuch wird ausgewertet…","Resolviendo intento…","Poging wordt verwerkt…","Risoluzione del tentativo…","Résolution de la tentative…"],
 "Next encounter":["Nächster Kampf","Próximo encuentro","Volgend gevecht","Prossimo scontro","Prochain combat"],
+"Contribution limit reached":["Beitragslimit erreicht","Límite de contribución alcanzado","Bijdragelimiet bereikt","Limite di contributo raggiunto","Limite de contribution atteinte"],
 "No attempts remaining":["Keine Versuche übrig","No quedan intentos","Geen pogingen meer","Nessun tentativo rimasto","Aucune tentative restante"],
 "Boss health":["Bossgesundheit","Salud del jefe","Gezondheid van de baas","Salute del boss","Santé du boss"],
 "{count} contributors":["{count} Mitwirkende","{count} participantes","{count} deelnemers","{count} partecipanti","{count} participants"],

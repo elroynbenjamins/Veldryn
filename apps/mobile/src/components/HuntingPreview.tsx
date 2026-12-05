@@ -25,6 +25,8 @@ import {HuntAbilityCues} from './HuntAbilityCues';
 import {RegionArtwork} from './RegionArtwork';
 import {PixelFx,SpriteFrames} from './anim/SpriteFrames';
 import {useLoopProgress,useMotionEnabled} from './anim/motion';
+import {SceneWeather} from './SceneWeather';
+import {gatheringSceneBiome} from '../core/gathering-scene';
 
 const BOLT_SHEET={frameWidth:COMBAT_FX.bolt.frameSize,frameHeight:COMBAT_FX.bolt.frameSize,frames:COMBAT_FX.bolt.frames,durationsMs:[1,1,1,1]};
 
@@ -120,9 +122,11 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
   <View style={{height:196,justifyContent:'flex-end'}}>
    {regionId==='IRONWOOD'?<Image source={require('../../assets/combat-scenes/ironwood-clearing-v1.jpg')} resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>:<RegionArtwork regionId={regionId}/>}
    <View style={[StyleSheet.absoluteFill,{backgroundColor:'rgba(3,7,10,.35)'}]}/>
+   {/* Regional weather sits between the backdrop and the fighters. */}
+   <SceneWeather biome={gatheringSceneBiome(regionId)} enabled={animate}/>
    <View style={{position:'absolute',top:10,left:12,right:12,alignItems:'center',gap:2}}><Text style={{fontFamily:font,color:'#ADC8BC',fontSize:10,fontWeight:'700',letterSpacing:1}}>{active?progressionT(state.settings.language,'HUNTING'):tr(paused?'Paused preview':'Combat preview')}</Text><Text style={{fontFamily:font,color:'#F0F3F4',fontSize:21,fontWeight:'700'}}>{monster.name}</Text><Text numberOfLines={1} style={{fontFamily:font,color:'#BAC3CA',fontSize:12}}>{active?tr(fight?.searching?'Searching for an encounter...':'Live combat'):'Lv '+monster.level+' · HP '+hpText(monster.hp)+' · ATK '+hpText(monster.attack)+' · DEF '+hpText(monster.defense)}</Text></View>
    <Animated.View onLayout={event=>{const width=Math.round(event.nativeEvent.layout.width);setArenaWidth(current=>current===width?current:width);}} style={{flexDirection:'row',alignItems:'flex-end',justifyContent:'space-around',padding:10,gap:8,transform:[{translateX:shake}]}}>
-    <View style={{flex:1,alignItems:'center',gap:5}}><Animated.View style={{borderWidth:2,borderColor:'#A5B4AA',borderRadius:50,backgroundColor:'rgba(4,9,12,.8)',padding:3,position:'relative',transform:[
+    <View style={{flex:1,alignItems:'center',gap:5}}><View pointerEvents="none" style={{position:'absolute',bottom:-3,width:78,height:12,borderRadius:39,backgroundColor:'rgba(0,0,0,.42)'}}/><Animated.View style={{borderWidth:2,borderColor:'#A5B4AA',borderRadius:50,backgroundColor:'rgba(4,9,12,.8)',padding:3,position:'relative',transform:[
       {translateX:playerStrike.interpolate({inputRange:[0,.18,.45,1],outputRange:[0,-strike.windUpPx,strike.lungePx,0]})},
       {translateX:playerImpact.interpolate({inputRange:[0,1],outputRange:[0,-5]})},
       {translateY:idle.interpolate({inputRange:[0,.5,1],outputRange:[0,-2,0]})},
@@ -134,7 +138,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
     <Animated.View style={{flex:1,alignItems:'center',gap:5,position:'relative',transform:[
       {translateX:enemyStrike.interpolate({inputRange:[0,.18,.45,1],outputRange:[0,3,-9,0]})},
       {translateX:enemyImpact.interpolate({inputRange:[0,1],outputRange:[0,strike.targetRecoilPx]})},
-     ]}}><Animated.View style={{opacity:presence.interpolate({inputRange:[0,1],outputRange:[.18,1]}),transform:[{translateY:presence.interpolate({inputRange:[0,1],outputRange:[6,0]})}]}}><MonsterPortraitFrame monster={monster} size={116} framed={false} reduceMotion={state.settings.reduceMotion}/></Animated.View>{fight?.searching?<Animated.Text style={{position:'absolute',top:28,fontSize:30,color:'#F0F3F4',fontWeight:'800',opacity:animate?idle.interpolate({inputRange:[0,.5,1],outputRange:[.5,1,.5]}):1}}>?</Animated.Text>:null}<Animated.View pointerEvents="none" style={{position:'absolute',top:10,left:6,right:6,height:112,backgroundColor:'#FFDA8F',borderRadius:56,opacity:enemyImpact.interpolate({inputRange:[0,1],outputRange:[0,.25]})}}/>
+     ]}}><View pointerEvents="none" style={{position:'absolute',bottom:-3,width:96,height:12,borderRadius:48,backgroundColor:'rgba(0,0,0,.42)'}}/><Animated.View style={{opacity:presence.interpolate({inputRange:[0,1],outputRange:[.18,1]}),transform:[{translateY:presence.interpolate({inputRange:[0,1],outputRange:[6,0]})}]}}><MonsterPortraitFrame monster={monster} size={116} framed={false} reduceMotion={state.settings.reduceMotion}/></Animated.View>{fight?.searching?<Animated.Text style={{position:'absolute',top:28,fontSize:30,color:'#F0F3F4',fontWeight:'800',opacity:animate?idle.interpolate({inputRange:[0,.5,1],outputRange:[.5,1,.5]}):1}}>?</Animated.Text>:null}<Animated.View pointerEvents="none" style={{position:'absolute',top:10,left:6,right:6,height:112,backgroundColor:'#FFDA8F',borderRadius:56,opacity:enemyImpact.interpolate({inputRange:[0,1],outputRange:[0,.25]})}}/>
       <View pointerEvents="none" style={fx.center}><PixelFx name={critical?'crit':strike.impactFx} color={critical?C.warning:accent} eventKey={playerHitKey} delayMs={strike.travelMs} durationMs={critical?460:360} enabled={animate}/></View>
       <View pointerEvents="none" style={fx.center}><PixelFx name="smash" color={C.warning} eventKey={defeatKey} durationMs={420} enabled={animate}/></View>
       <Animated.View pointerEvents="none" style={{position:'absolute',top:12,left:-4,right:-4,alignItems:'center',opacity:lastHit?.missed?missFloat:enemyImpact,transform:[{translateY:(lastHit?.missed?missFloat:enemyImpact).interpolate({inputRange:[0,1],outputRange:[-20,0]})},{scale:enemyImpact.interpolate({inputRange:[0,.75,1],outputRange:[1,1,critical?1.3:1.1]})}]}}><Text style={{fontSize:critical?20:17,fontWeight:'900',color:lastHit?.missed?'#D1D8DE':critical?'#FFF1AD':'#FFDA8F',textShadowColor:'#241306',textShadowRadius:4}}>{lastHit?.actor==='player'?(lastHit.missed?tr('MISS'):`${damageFloat(lastHit.damage)}${lastHit.damage>0&&lastHit.critical?'!':''}`):null}</Text></Animated.View></Animated.View>

@@ -67,7 +67,9 @@ const mastery=fs.readFileSync(path.join(root,'src/components/CombinedClassMaster
 const masteryProjection=fs.readFileSync(path.join(root,'src/core/combined-class-mastery-preview-v2.ts'),'utf8');
 assert.doesNotMatch(screen,/CLASS TRAINING \(UNCHANGED\)|classSkillsFor|discipline\[|trainingFocus/);
 assert.match(screen,/\{id:'overview',label:'Overview'\},\{id:'skills',label:'Skills'\}/);
-assert.match(screen,/\{id:'talents',label:'Talents'\},\{id:'builds',label:'Builds'\}/);
+assert.match(screen,/\{id:'talents',label:'Skill tree'\},\{id:'stats',label:'Stat tree'\},\{id:'builds',label:'Builds'\}/,'the skill tree and the stat tree are separate tabs');
+assert.match(screen,/const renderStats=/,'the stat tree has its own tab body');
+assert.doesNotMatch(screen,/tab==='overview'\?<>[\s\S]{0,400}Open stat tree/,'the stat tree is no longer tucked into the overview');
 assert.equal((screen.match(/<CombinedClassMasteryV2 /g)||[]).length,2,'Local and repository paths each show one mastery card');
 assert.match(mastery,/One class skill · All earned class XP/);
 assert.match(mastery,/accessibilityRole="progressbar"/);
@@ -83,6 +85,6 @@ assert.match(screen,/disabled=\{!scopedTree\} onPress=\{\(\)=>setShowPassiveTree
 assert.match(screen,/accessibilityLabel="Abilities, open ability choices" onPress=\{\(\)=>setTab\('skills'\)\}/);
 const account=fs.readFileSync(path.join(root,'src/screens/MoreScreen.tsx'),'utf8');
 assert.match(account,/const accountDomains:Record<MoreDestination,GameplayDomainV2>/);
-assert.match(account,/tint=gameplayAccentV2\(C,accountDomains\[id\]\)/);
+assert.match(account,/tint=tintOverride\?\?gameplayAccentV2\(C,accountDomains\[id\]\)/);
 assert.doesNotMatch(account,/items:\[[^\]]*'Arena'/);
 console.log('PASS: private combat shortcuts and Account semantic identity contract');

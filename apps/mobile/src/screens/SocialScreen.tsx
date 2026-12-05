@@ -6,7 +6,7 @@ import {usePartyProgressUiText} from '../i18n/party-progress-ui';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {socialLabel,socialExpiry} from '../i18n/social';
 import {useCallback,useEffect,useRef,useState,useMemo} from 'react';
-import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {ActivityIndicator,AppState,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {PartyHubPanel,PartyLockedNotice} from '../components/PartyHubPanel';
 import {PartyEventHubPanel} from '../components/PartyEventHubPanel';
 import {SocialHubPanel,type SocialHubTab} from '../components/SocialHubPanel';
@@ -118,7 +118,8 @@ export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,
  },[updating]);
  useEffect(()=>{setSelected(null);setDraft(null)},[guildMembership?.guild_id,guildMembership?.role]);
  useEffect(()=>{if(tab==='chat'){setUpdating(false);return;}const timer=setTimeout(()=>void load(),250);return()=>{clearTimeout(timer);requestGeneration.current++;};},[load,tab,social.party?.id]);
- useEffect(()=>{const timer=setInterval(()=>{setNow(Date.now());if(tab!=='chat')void load();},30000);return()=>clearInterval(timer);},[load,tab]);
+ // Background ticks must not fan out the seven social reads; returning to the foreground refreshes once.
+ useEffect(()=>{const visible=()=>AppState.currentState==='active'||AppState.currentState===null;const tick=()=>{if(!visible())return;setNow(Date.now());if(tab!=='chat')void load();};const timer=setInterval(tick,30000);const foreground=AppState.addEventListener('change',next=>{if(next==='active')tick();});return()=>{clearInterval(timer);foreground.remove();};},[load,tab]);
  useEffect(()=>{if(tab!=='party'||!social.accountId)return;let cancelled=false;void activePartyEvent().then(event=>{if(!cancelled)setLiveEvent(event);}).catch(()=>{if(!cancelled)setLiveEvent(null);});return()=>{cancelled=true;};},[tab,social.accountId,social.party?.id]);
  const run=async(action:()=>Promise<unknown>)=>{if(busy)return;setBusy(true);setError('');try{
   await action();command.current=null;

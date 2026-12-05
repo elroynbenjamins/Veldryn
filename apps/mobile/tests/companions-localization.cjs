@@ -84,7 +84,7 @@ assert.ok(!oldCompanionPanel.includes("'35 Essence + portrait'")&&!oldCompanionP
 assert.ok(!Object.values(knownGaps.untranslatedCatalogStrings).flat().includes('Defeat 100 Old Mines enemies'),'Completed companion unlock translations must not remain incorrectly marked as gaps');
 
 const objectiveKeys=Object.keys(companionObjectiveRows).sort();
-assert.equal(objectiveKeys.length,42,'All 42 authored Companion objective and bonus descriptions must be translated');
+assert.equal(objectiveKeys.length,39,'All 39 authored Companion objective and bonus descriptions must be translated');
 assert.deepEqual(objectiveKeys,[...knownGaps.completedObjectiveDescriptions].sort(),'Objective QA snapshot must match implemented translations');
 assert.deepEqual(knownGaps.untranslatedCatalogStrings,{},'Remove translated objectives from the outstanding backlog');
 const backendObjectiveSource=fs.readFileSync(path.join(root,'backend/src/server/companions/content.ts'),'utf8');

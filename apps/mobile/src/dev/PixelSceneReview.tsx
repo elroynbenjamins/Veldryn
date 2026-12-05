@@ -23,7 +23,7 @@ import {PixelFx,type PixelFxName} from '../components/anim/SpriteFrames';
  * a reviewer sees the completion cues (ore pop, log pop, fishing catch, herb sprig) without waiting.
  */
 const REVIEW_CYCLE_SECONDS=7;
-const SKILLS=['mining','woodcutting','fishing','herbalism','smithing','tailoring','alchemy'] as const;
+const SKILLS=['mining','woodcutting','fishing','herbalism','smithing','tailoring','alchemy','cooking','enchanting'] as const;
 const CLASSES:readonly ClassId[]=['IRONWARDEN','BASTION','WAYFINDER','HEXWEAVER','KNIFE_DANCER','STONECALLER','DAWNKEEPER','RAVAGER','DREADGUARD'];
 const IMPACTS:readonly CombatImpactKind[]=['damage','critical','heal','shield','interrupt','down'];
 
@@ -37,7 +37,7 @@ function Review(){
  const startedAt=useMemo(()=>Date.now(),[skill]);
  const nodes=[...GATHERING,...HERB_NODES].filter(node=>node.skillId===skill&&isGatheringSceneKind(node.skillId));
  // One batch per repeatable recipe, shaped like the reservation a real start makes.
- const batches=(skill==='alchemy'?ALCHEMY_RECIPES:RECIPES.filter(recipe=>recipe.skillId===skill&&recipe.repeatableTraining)).slice(0,10);
+ const batches=(skill==='alchemy'?ALCHEMY_RECIPES:RECIPES.filter(recipe=>recipe.skillId===skill&&(recipe.repeatableTraining||skill==='cooking'||skill==='enchanting'))).slice(0,10);
  const hunt=useMemo(()=>{
   const now=Date.now(),state=startCombat(createCharacter(newGame(now),classId,'Reviewer'),'MOSS_RAT',now);
   return {...state,settings:{...state.settings,reduceMotion}};

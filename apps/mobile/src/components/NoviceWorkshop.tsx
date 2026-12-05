@@ -3,7 +3,7 @@ import {localizedXpUnit} from '../i18n/duration-format';
 import {codexDetailContent} from '../i18n/item-details';
 import {useGameplayText} from '../i18n/gameplay';
 import {IngredientList} from './IngredientList';
-import {useState} from 'react';
+import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {GameState} from '../core/types';
 import {NOVICE_RECIPES,NOVICE_STAGE} from '../content/novice-sets';
@@ -16,15 +16,16 @@ import {Panel} from './Panel';
 import {GameButton} from './GameButton';
 import type {CraftActionFeedback} from './useCraftActionFeedback';
 import {StatBar} from './StatBar';
-import {C,equipmentColors,radii,spacing,typography} from '../theme/theme';
+import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 import {formatGameNumber} from '../core/number-format';
 import {displayStat} from '../core/stat-display';
 import {ot} from '../i18n';
 import {ResourceArtwork} from './ResourceArtwork';
 
-function PreviewChip({label,selected,onPress}:{label:string;selected:boolean;onPress:()=>void}){return <Pressable accessibilityRole="tab" accessibilityState={{selected}} onPress={onPress} style={({pressed})=>[{minHeight:36,paddingHorizontal:11,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.bg},selected&&{borderColor:equipmentColors.selectedLine,backgroundColor:equipmentColors.selected},pressed&&{opacity:.76}]}><Text style={[{fontSize:11,color:C.muted,fontWeight:'800'},selected&&{color:'#d9f3ff'}]}>{selected?'✓ ':''}{label}</Text></Pressable>}
 
 export function NoviceWorkshop({state,onCraft,craftFeedback,onCharacter}:{state:GameState;onCraft:(id:string)=>void|Promise<void>;craftFeedback?:CraftActionFeedback;onCharacter:()=>void}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {gt,gl,language}=useGameplayText();
   const itemName=(id:string)=>language==='de'?localizedItemName(language,id):itemDef(id).name;
   const progress=noviceSetProgress(state),character=state.character!,body=character.bodyPresentation??'male';
@@ -45,4 +46,4 @@ export function NoviceWorkshop({state,onCraft,craftFeedback,onCharacter}:{state:
     })}
   </View>;
 }
-const s=StyleSheet.create({root:{gap:spacing.md},hero:{minHeight:238,flexDirection:'row',overflow:'hidden',backgroundColor:'#111c29',borderWidth:1,borderRadius:radii.lg,padding:spacing.md},heroCopy:{flex:1,gap:spacing.xs,justifyContent:'center'},heroArt:{width:130,alignItems:'center',justifyContent:'center'},heroImage:{width:130,height:190},previewLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:1,marginTop:spacing.xs},previewChoices:{flexDirection:'row',gap:spacing.xs},previewCaption:{fontSize:9,fontWeight:'900',letterSpacing:.6,color:C.accent},eyebrow:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:1},heroName:{...typography.hero,color:C.text},identity:{...typography.bodyStrong},title:{...typography.title,color:C.text},sub:{...typography.body,color:C.muted},between:{flexDirection:'row',justifyContent:'space-between',gap:spacing.sm,alignItems:'center'},counter:{...typography.title,color:C.accent},stageRow:{flexDirection:'row',gap:spacing.xs},stage:{flex:1,alignItems:'center',paddingVertical:spacing.sm,borderRadius:radii.sm,backgroundColor:C.bg,borderWidth:1,borderColor:C.line},stageNext:{borderColor:C.accent,backgroundColor:C.panel2},stageNumber:{...typography.bodyStrong,color:C.text},stageText:{fontSize:9,color:C.muted,fontWeight:'900'},material:{minHeight:42,flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:spacing.xs,borderBottomWidth:1,borderColor:C.line},materialCount:{...typography.bodyStrong,color:C.accent,marginLeft:'auto'},pieceCard:{flexDirection:'column',gap:spacing.md,backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:radii.lg,padding:spacing.md},slotIcon:{width:62,alignItems:'center',gap:2},slotLabel:{fontSize:8,color:C.muted,fontWeight:'900'},pieceCopy:{flex:1,gap:spacing.xs},pieceName:{...typography.bodyStrong,color:C.text,flexShrink:1},status:{...typography.caption,color:C.muted,fontWeight:'900'},stats:{...typography.bodyStrong,color:C.accent},requirement:{...typography.caption,color:C.good},missing:{color:C.bad},reason:{...typography.caption,color:C.warning}});
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({root:{gap:spacing.md},hero:{minHeight:238,flexDirection:'row',overflow:'hidden',backgroundColor:'#111c29',borderWidth:1,borderRadius:radii.lg,padding:spacing.md},heroCopy:{flex:1,gap:spacing.xs,justifyContent:'center'},heroArt:{width:130,alignItems:'center',justifyContent:'center'},heroImage:{width:130,height:190},previewLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:1,marginTop:spacing.xs},previewChoices:{flexDirection:'row',gap:spacing.xs},previewCaption:{fontSize:9,fontWeight:'900',letterSpacing:.6,color:C.accent},eyebrow:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:1},heroName:{...typography.hero,color:C.text},identity:{...typography.bodyStrong},title:{...typography.title,color:C.text},sub:{...typography.body,color:C.muted},between:{flexDirection:'row',justifyContent:'space-between',gap:spacing.sm,alignItems:'center'},counter:{...typography.title,color:C.accent},stageRow:{flexDirection:'row',gap:spacing.xs},stage:{flex:1,alignItems:'center',paddingVertical:spacing.sm,borderRadius:radii.sm,backgroundColor:C.bg,borderWidth:1,borderColor:C.line},stageNext:{borderColor:C.accent,backgroundColor:C.panel2},stageNumber:{...typography.bodyStrong,color:C.text},stageText:{fontSize:9,color:C.muted,fontWeight:'900'},material:{minHeight:42,flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:spacing.xs,borderBottomWidth:1,borderColor:C.line},materialCount:{...typography.bodyStrong,color:C.accent,marginLeft:'auto'},pieceCard:{flexDirection:'column',gap:spacing.md,backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:radii.lg,padding:spacing.md},slotIcon:{width:62,alignItems:'center',gap:2},slotLabel:{fontSize:8,color:C.muted,fontWeight:'900'},pieceCopy:{flex:1,gap:spacing.xs},pieceName:{...typography.bodyStrong,color:C.text,flexShrink:1},status:{...typography.caption,color:C.muted,fontWeight:'900'},stats:{...typography.bodyStrong,color:C.accent},requirement:{...typography.caption,color:C.good},missing:{color:C.bad},reason:{...typography.caption,color:C.warning}});

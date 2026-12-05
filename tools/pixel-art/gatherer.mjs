@@ -35,6 +35,8 @@ const OUTFITS={
   smith:{t:'#b9b2a4',T:'#dcd6c8',d:'#8a8478',v:'#6e4a2c',V:'#9a6e44',o:'#a63d34',O:'#d0604c',g:'#5a4030'},
   tailor:{t:'#5a6aa8',T:'#8090cc',d:'#3c4878',v:'#3a2c3c',V:'#5a4860',o:'#8a2c3a',O:'#b5485a'},
   alchemist:{t:'#5a3a7a',T:'#8460a8',d:'#3a2452',o:'#3a2452',O:'#6a4690',a:'#f0cc5a',A:'#fff0a8'},
+  cook:{t:'#e6dfd0',T:'#ffffff',d:'#b8b09c',o:'#d6cfc0',O:'#ffffff',a:'#c2352c',A:'#f0624a',v:'#c9c2b2',V:'#f4efe4'},
+  enchanter:{t:'#2c3a7a',T:'#4a5ea8',d:'#1c2452',o:'#1c2452',O:'#3a4a90',a:'#8fd6ff',A:'#e4f6ff',v:'#b0883a',V:'#f0cc5a'},
   forager:{t:'#7a8a4a',T:'#a3b56a',d:'#55632f',o:'#6a4a7a',O:'#8f6aa3',a:'#e8dcc0',A:'#ffffff',v:'#d9c9a0',V:'#f0e6c8',q:'#a8834e',Q:'#d6b47a'},
 };
 
@@ -89,6 +91,23 @@ const HEADWEAR={
     '..aaAaaa..',
     'ooOOOOooooo',
   ],
+  // A tall white toque.
+  cook:[
+    '..OOOOO...',
+    '.OOOOOOo..',
+    '.oOOOOoo..',
+    '..oOOoo...',
+    '..oooooo..',
+  ],
+  // A deep cowl with a pale trim.
+  enchanter:[
+    '..ooooo...',
+    '.oOOOooo..',
+    '.aOOoooo..',
+    '.aooo.....',
+    '.ooo......',
+    '.oo.......',
+  ],
   // A soft hood, pushed back far enough to show the face.
   forager:[
     '..ooooo...',
@@ -99,8 +118,32 @@ const HEADWEAR={
     '.oo.......',
   ],
 };
-const HEADWEAR_LIFT={alchemist:1};
+const HEADWEAR_LIFT={alchemist:1,cook:1};
 const TORSO={
+  // A double-breasted jacket under a long apron.
+  cook:[
+    '..tTTt...',
+    '.tTaTttt.',
+    'tTVVVVttd',
+    'tTVvVVttd',
+    'tTVVVVttd',
+    'tTVvVVttd',
+    'vvvvVVvvv',
+    'tvVVVVvtd',
+    '.vVVVvvd.',
+  ],
+  // A robe with a gold-edged stole.
+  enchanter:[
+    '..tTTt...',
+    '.tTVvttt.',
+    'tTTVvtttd',
+    'tTTVvtttd',
+    'tTTaatttd',
+    'tTTVvtttd',
+    'vvvvVVvvv',
+    'tTTTTtttd',
+    '.tTTtttd.',
+  ],
   smith:[
     '..tTTt...',
     '.tTvVttt.',
@@ -182,7 +225,7 @@ const TORSO={
 // Carried on the back; stamped before the torso so the body overlaps it.
 const PACK={
   // Nobody carries a pack indoors.
-  smith:{dx:0,dy:0,rows:[]},tailor:{dx:0,dy:0,rows:[]},alchemist:{dx:0,dy:0,rows:[]},
+  smith:{dx:0,dy:0,rows:[]},tailor:{dx:0,dy:0,rows:[]},alchemist:{dx:0,dy:0,rows:[]},cook:{dx:0,dy:0,rows:[]},enchanter:{dx:0,dy:0,rows:[]},
   miner:{dx:-3,dy:0,rows:['.QQQ','qQQq','qqqq','qQqq','qqqq','.qq.']},
   woodcutter:{dx:-3,dy:-2,rows:['W.w.','WwW.','wWw.','qQQq','qqqq','qQqq','.qq.']},
   angler:{dx:-3,dy:4,rows:['.bb.','qQQq','qqQq','.qq.']},
@@ -246,6 +289,14 @@ function drawTool(canvas,P,tool,grip,angle){
     const tip=at(4);canvas.line(grip[0],grip[1],tip[0],tip[1],P.M);
     return {tip:tip.map(Math.round)};
   }
+  if(tool==='spatula'){
+    const butt=at(-2),neck=at(9),tip=at(13);canvas.line(butt[0],butt[1],neck[0],neck[1],P.w);canvas.thickLine(neck[0],neck[1],tip[0],tip[1],2,P.m);canvas.line(neck[0],neck[1],tip[0],tip[1],P.M);
+    return {tip:tip.map(Math.round)};
+  }
+  if(tool==='wand'){
+    const butt=at(-1),tip=at(7);canvas.line(butt[0],butt[1],tip[0],tip[1],P.w);canvas.set(butt[0],butt[1],P.V??P.W);canvas.set(tip[0],tip[1],P.A);
+    return {tip:tip.map(Math.round)};
+  }
   if(tool==='stirrer'){
     const butt=at(-2),tip=at(14);canvas.line(butt[0],butt[1],tip[0],tip[1],P.w);
     const upper=at(5);canvas.line(butt[0],butt[1],upper[0],upper[1],P.W);
@@ -283,7 +334,7 @@ function arm(canvas,P,from,to,sleeve){
   canvas.rect(Math.round(to[0])-1,Math.round(to[1])-1,2,2,P.g);
 }
 
-const ROLE_OF={pickaxe:'miner',axe:'woodcutter',rod:'angler',sickle:'forager',hammer:'smith',needle:'tailor',stirrer:'alchemist'};
+const ROLE_OF={pickaxe:'miner',axe:'woodcutter',rod:'angler',sickle:'forager',hammer:'smith',needle:'tailor',stirrer:'alchemist',spatula:'cook',wand:'enchanter'};
 
 /**
  * `reach` sends the free hand somewhere else (steadying a stem) instead of onto the tool handle.

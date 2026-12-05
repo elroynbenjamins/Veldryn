@@ -1,7 +1,7 @@
 import {useMemo} from 'react';
 import {useSocialText} from '../../i18n/social';
-import {Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {GameModalSurface} from '../GameModalSurface';
 import type {CoopRunView} from '../../core/coop-presentation';
 import type {CoopLiveRematchState} from '../../online/coop-client';
 import {useGameTheme} from '../../theme/ThemeContext';
@@ -16,13 +16,11 @@ export function CoopLiveRematchPanel({visible,run,status,busy=false,error,onRead
  onReady:()=>void;onDecline:()=>void;onClose:()=>void;onEnter:()=>void;
 }){
  const st=useSocialText();
- const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),insets=useSafeAreaInsets();
+ const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const members=status?.members??[],ready=members.filter(member=>member.accepted).length;
  const self=members.find(member=>member.self);
  const accepted=Boolean(self?.accepted),committed=status?.status==='committed';
- return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-  <View style={[s.overlay,{paddingTop:insets.top+14,paddingBottom:insets.bottom+14}]}>
-   <View style={s.dialog}>
+ return <GameModalSurface visible={visible} onClose={onClose} presentation="dialog" surfaceStyle={s.dialog}>
     <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      <View style={s.head}>
       <View style={s.heading}><Text style={s.kicker}>{st('LIVE DUNGEON · REMATCH')}</Text><Text accessibilityRole="header" style={s.title}>{st('Keep the party together')}</Text></View>
@@ -48,13 +46,10 @@ export function CoopLiveRematchPanel({visible,run,status,busy=false,error,onRead
      {status?.status==='open'&&!committed&&!accepted?<GameButton title={st('Decline rematch')} tone="secondary" disabled={busy} onPress={onDecline}/>:null}
      <GameButton title={st('Close')} tone="secondary" onPress={onClose} disabled={busy}/>
     </ScrollView>
-   </View>
-  </View>
- </Modal>;
+ </GameModalSurface>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({
- overlay:{flex:1,justifyContent:'center',paddingHorizontal:14,backgroundColor:'rgba(0,0,0,.84)'},
- dialog:{width:'100%',maxHeight:'95%',borderRadius:16,borderColor:C.lineStrong,borderWidth:1,backgroundColor:C.panel,overflow:'hidden'},
+ dialog:{padding:0,overflow:'hidden'},
  content:{padding:16,gap:11},
  head:{flexDirection:'row',gap:8,alignItems:'flex-start'},heading:{flex:1,gap:4},kicker:{fontSize:10,fontWeight:'900',letterSpacing:1,color:C.accent},
  title:{fontSize:20,fontWeight:'900',color:C.text},close:{width:44,height:44,alignItems:'center',justifyContent:'center',backgroundColor:C.panel2,borderColor:C.line,borderWidth:1,borderRadius:10},closeText:{fontSize:25,color:C.text},

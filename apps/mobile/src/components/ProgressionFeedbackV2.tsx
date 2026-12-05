@@ -41,7 +41,7 @@ export function ProgressionFeedbackV2({before,after,reward,reduceMotion=false,on
  const notice=(row:ProgressNoticeV2)=><View key={row.key} style={[s.row,{borderColor:C.line}]}><Text style={[typography.bodyStrong,{color:row.major?C.accent:C.text}]}>{row.title}</Text><Text style={[typography.caption,{color:C.muted}]}>{row.detail}</Text>{unlockDetails(row.key)}</View>;
  return <GameModalSurface visible onClose={onClose} reduceMotion={reduceMotion} surfaceStyle={s.surface}>
   <GameModalHeader eyebrow="PRIVATE QA · EXAMPLE SETTLEMENT" title="Adventure recap" onClose={onClose}/>
-  <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+  <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <StatStripV2 domain="quests" items={[{label:'XP',value:reward.xp.toLocaleString()},{label:'Gold',value:reward.gold.toLocaleString()},{label:'Items',value:model.loot.reduce((sum,row)=>sum+row.quantity,0).toLocaleString()}]}/>
    {model.featured?<View style={[s.featured,{borderColor:C.accent,backgroundColor:C.accentSurface}]}><Text style={[typography.caption,{color:C.accent}]}>ADVENTURE MILESTONE</Text><Text accessibilityRole="header" style={[typography.title,{color:C.text}]}>{model.featured.title}</Text><Text style={[typography.bodyStrong,{color:C.accent}]}>{model.featured.detail}</Text></View>:null}
    {model.remaining.length||model.moments.some(m=>m.unlocks.length||m.nextMilestone)?<DisclosureV2 title="Progress and unlocks" summary={model.remaining.length+' other moments'} expanded={details} onToggle={()=>setDetails(v=>!v)}>

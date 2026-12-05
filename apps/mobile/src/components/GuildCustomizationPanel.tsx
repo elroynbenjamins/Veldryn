@@ -1,5 +1,5 @@
 import {useSocialText} from '../i18n/social';
-import {useState} from 'react';
+import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {GameTextInput} from './GameTextInput';
 import {GuildBackgroundPicker} from './GuildBackgroundPicker';
@@ -8,9 +8,11 @@ import {GuildIdentitySummary} from './GuildIdentitySummary';
 import {GuildBannerArtwork,GuildFrameSwatch} from './GuildHeraldry';
 import {GameState} from '../core/types';
 import {isFrostfallGuildCosmetic,normalizeGuildBackgroundId,GUILD_BANNERS,GUILD_FRAMES,normalizeGuildBannerId,normalizeGuildFrameId,normalizeGuildMotto,normalizeGuildNameplateId} from '../core/guild-customization';
-import {C,radii,spacing,typography} from '../theme/theme';
+import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 
 export function GuildCustomizationPanel({state,onChange,readOnly=false}:{state:GameState;onChange:(next:GameState)=>void;readOnly?:boolean}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const st=useSocialText();
   const [motto,setMotto]=useState(()=>normalizeGuildMotto(state.account.guildMotto));
   const backgroundId=normalizeGuildBackgroundId(state.account.guildBackgroundId);
@@ -57,7 +59,7 @@ export function GuildCustomizationPanel({state,onChange,readOnly=false}:{state:G
   </View>;
 }
 
-const s=StyleSheet.create({
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({
  root:{gap:spacing.md},title:{...typography.title,color:C.text},help:{...typography.body,color:C.muted,marginTop:4,marginBottom:8},
  notice:{padding:spacing.md,borderWidth:1,borderColor:'#725b2d',borderRadius:radii.md,backgroundColor:'#292419'},noticeTitle:{color:C.accent,fontWeight:'900'},noticeText:{color:C.muted,marginTop:3},
  grid:{flexDirection:'row',flexWrap:'wrap',gap:8},bannerCard:{width:'31%',minWidth:92,borderWidth:1,borderColor:C.line,borderRadius:radii.md,padding:7,backgroundColor:C.panel2},selected:{borderColor:C.accent,backgroundColor:'#272417'},cardName:{color:C.text,fontSize:11,fontWeight:'800',marginTop:6},selectedText:{color:C.good,fontSize:10,fontWeight:'900',marginTop:2},

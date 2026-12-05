@@ -25,7 +25,7 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {CombatGlyph} from '../components/CombatGlyph';
 
-type Tab='overview'|'skills'|'talents'|'builds';
+type Tab='overview'|'skills'|'talents'|'stats'|'builds';
 type Draft={
  specialization:number;
  equipped:(number|null)[];
@@ -36,7 +36,7 @@ type Draft={
 type Saved={name:string;draft:Draft}|null;
 const TABS:readonly {id:Tab;label:string}[]=[
  {id:'overview',label:'Overview'},{id:'skills',label:'Skills'},
- {id:'talents',label:'Talents'},{id:'builds',label:'Builds'},
+ {id:'talents',label:'Skill tree'},{id:'stats',label:'Stat tree'},{id:'builds',label:'Builds'},
 ];
 const UNLOCK_SKILL=[1,1,10,20,30,40];
 const UNLOCK_NODE=[10,20,30];
@@ -106,6 +106,7 @@ export function SkillsV2PreviewScreen({
  const data=skillsV2PreviewFor(classId);
  const [tab,setTab]=useState<Tab>('overview');
  const [showPassiveTree,setShowPassiveTree]=useState(false);
+ const [talentFocus,setTalentFocus]=useState(()=>nodeId(0,0));
  const [resourceOpen,setResourceOpen]=useState(false);
  useEffect(()=>{setShowPassiveTree(false);},[classId,characterId,passiveTree?.characterId,passiveTree?.version]);
  const scopedTree=passiveTree?.classId===classId&&(!characterId||passiveTree.characterId===characterId)?passiveTree:undefined;
@@ -118,7 +119,7 @@ export function SkillsV2PreviewScreen({
  useEffect(()=>{
   // Never carry another character's draft, talent ranks or selected build.
   setDraft(newDraft(level));setSaved([null,null]);setSelectedSlot(0);
-  setTab('overview');setNotice('');setExpanded(null);setResourceOpen(false);
+  setTab('overview');setNotice('');setExpanded(null);setResourceOpen(false);setTalentFocus(nodeId(0,0));
  },[classId,characterId,characterLabel,level]);
  const points=tpoints(level);
  const used=Object.values(draft.talentRanks).reduce((sum,v)=>sum+v,0);
@@ -273,14 +274,43 @@ export function SkillsV2PreviewScreen({
    <GameButton title="Reset preview talents" tone="secondary" disabled={used===0}
      onPress={()=>{setDraft(old=>({...old,talentRanks:{},signatureIds:[]}));setNotice('Preview talents reset. No Gold was spent.');}}/>
   </Panel>
-  {data.branches.map((branch,branchIndex)=><Panel key={branchIndex} style={s.panel}>
-   <Text style={s.branchName}>{branch.name}</Text>
-   {branch.nodes.map((node,index)=>{
-    const key=nodeId(branchIndex,index),rank=draft.talentRanks[key]??0;
-    const requirement=index>0?(index===2?2:1):0;
-    const prereq=index>0?(draft.talentRanks[nodeId(branchIndex,index-1)]??0)>=requirement:true;
-    const unlocked=level>=UNLOCK_NODE[index]&&prereq;
-    return <View key={key} style={[s.talentRow,compact&&s.talentStack]}>
+  <Panel style={s.panel}>
+   <Text style={s.sectionLabel}>SKILL TREE</Text>
+   <View style={s.treeCrown}><Text style={s.treeCrownText}>{specialization?.name??'Class'}</Text></View>
+   <View style={s.treeLink}/>
+   <View style={s.treeBar}/>
+   <View style={s.treeColumns}>
+    {data.branches.map((branch,branchIndex)=><View key={branchIndex} style={s.treeColumn}>
+     <View style={s.treeLink}/>
+     <Text numberOfLines={2} style={s.treeBranch}>{branch.name}</Text>
+     {branch.nodes.map((node,index)=>{
+      const key=nodeId(branchIndex,index),rank=draft.talentRanks[key]??0;
+      const requirement=index>0?(index===2?2:1):0,before=index>0?draft.talentRanks[nodeId(branchIndex,index-1)]??0:0;
+      const unlocked=level>=UNLOCK_NODE[index]&&before>=requirement,selected=talentFocus===key;
+      return <View key={key} style={s.treeStep}>
+       {index>0?<View style={[s.treeLink,before>=requirement&&{backgroundColor:gameplayAccentV2(C,'magic')}]}/>:null}
+       <Pressable accessibilityRole="button" accessibilityLabel={node+', rank '+rank+' of 3'+(unlocked?'':', locked')} accessibilityState={{selected}}
+         onPress={()=>setTalentFocus(key)}
+         style={({pressed})=>[s.treeNode,{borderColor:selected?C.accent:rank>0?gameplayAccentV2(C,'magic'):unlocked?C.good:C.line,backgroundColor:rank>0?C.selection:C.panel2},pressed&&{opacity:.72}]}>
+        <Text style={[s.treeRank,{color:rank>0?C.text:unlocked?C.good:C.muted}]}>{rank}/3</Text>
+        {draft.signatureIds.includes(key)?<View style={[s.treeSignature,{backgroundColor:C.accent}]}/>:null}
+       </Pressable>
+       <Text numberOfLines={2} style={s.treeNodeName}>{node}</Text>
+      </View>;
+     })}
+    </View>)}
+   </View>
+  </Panel>
+  {(()=>{
+   const [branchIndex,index]=talentFocus.split(':').map(Number),branch=data.branches[branchIndex];
+   if(!branch||branch.nodes[index]===undefined)return null;
+   const node=branch.nodes[index],key=talentFocus,rank=draft.talentRanks[key]??0;
+   const requirement=index>0?(index===2?2:1):0;
+   const prereq=index>0?(draft.talentRanks[nodeId(branchIndex,index-1)]??0)>=requirement:true;
+   const unlocked=level>=UNLOCK_NODE[index]&&prereq;
+   return <Panel style={s.panel}>
+    <Text style={s.branchName}>{branch.name}</Text>
+    <View style={[s.talentRow,compact&&s.talentStack]}>
      <View style={s.flex}><Text style={s.skillName}>{node}</Text>
       <Text style={s.mutedSmall}>{branch.nodeDescriptions[index]}</Text>
       <Text style={s.mutedSmall}>Rank {rank}/3 · Lv {UNLOCK_NODE[index]}{prereq?'':' · Earlier node required'}</Text></View>
@@ -290,10 +320,20 @@ export function SkillsV2PreviewScreen({
        active={draft.signatureIds.includes(key)} onPress={()=>toggleSignature(key)} C={C}/>
      <Chip title="−" hint={'Refund '+node} disabled={!canSubtract(branchIndex,index)} onPress={()=>changeTalent(branchIndex,index,-1)} C={C}/>
      <Chip title="+" hint={'Add '+node} disabled={!unlocked||rank>=3||available<=0} onPress={()=>changeTalent(branchIndex,index,1)} C={C}/>
-    </View>;
-   })}
-  </Panel>)}
+    </View>
+   </Panel>;
+  })()}
   <Panel style={s.panel}><Text style={s.helper}>Signature slots alter your saved build, but do not double passive power. Final descriptions and values will come from the server.</Text></Panel>
+ </View>;
+ // Stat growth is its own tree with its own points, separate from the skill tree.
+ const renderStats=()=><View style={s.section}>
+  {scopedTree?<Panel style={s.panel}>
+   <View style={s.between}><Text style={s.sectionLabel}>STAT TREE</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} available / {scopedTree.pointsTotal} earned</Text></View>
+   <Text style={s.helper}>Separate from the skill tree. Choose your character stat growth along {scopedTree.paths.length||'its'} paths.</Text>
+   {scopedTree.effects.length?scopedTree.effects.slice(0,8).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{effect.label}</Text><Text style={s.skillName}>{(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text></View>)
+     :<Text style={s.mutedSmall}>No stat nodes allocated yet.</Text>}
+   <GameButton title="Open stat tree" onPress={()=>setShowPassiveTree(true)}/>
+  </Panel>:<Panel style={s.panel}><Text style={s.sectionLabel}>STAT TREE</Text><Text style={s.helper}>Separate from the skill tree. It opens here once this character's stat tree has loaded.</Text></Panel>}
  </View>;
  const renderBuilds=()=><View style={s.section}>
   <Panel style={s.panel}>
@@ -347,7 +387,7 @@ export function SkillsV2PreviewScreen({
     </DisclosureV2>
    </SectionV2>
   </>:null}
-  {tab==='overview'?renderOverview():tab==='skills'?renderSkills():tab==='talents'?renderTalents():renderBuilds()}
+  {tab==='overview'?renderOverview():tab==='skills'?renderSkills():tab==='talents'?renderTalents():tab==='stats'?renderStats():renderBuilds()}
   {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}
  </ScrollView>{scopedTree?<PassiveTreeV2Modal visible={showPassiveTree} tree={scopedTree} onClose={()=>setShowPassiveTree(false)} onMutate={onPassiveMutation} onRefresh={onPassiveRefresh}/>:null}</>;
 }
@@ -385,6 +425,12 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  slotChip:{flex:1,minWidth:100},combatShortcut:{minHeight:54,borderWidth:1,borderRadius:radii.sm,padding:10,backgroundColor:C.panel2,gap:3},
  pointCount:{...typography.bodyStrong,color:C.good},
  branchName:{...typography.title,color:gameplayAccentV2(C,'magic')},
+ treeCrown:{alignSelf:'center',minHeight:44,justifyContent:'center',paddingHorizontal:16,borderRadius:22,borderWidth:2,borderColor:gameplayAccentV2(C,'magic'),backgroundColor:C.selection},
+ treeCrownText:{...typography.bodyStrong,color:C.text},treeLink:{alignSelf:'center',width:2,height:14,backgroundColor:C.line},
+ treeBar:{height:2,marginHorizontal:'16.6%',backgroundColor:C.line},treeColumns:{flexDirection:'row'},treeColumn:{flex:1,minWidth:0,alignItems:'center'},
+ treeBranch:{...typography.caption,fontWeight:'800',textAlign:'center',minHeight:34,paddingHorizontal:2,color:gameplayAccentV2(C,'magic')},treeStep:{alignItems:'center',alignSelf:'stretch'},
+ treeNode:{width:56,height:56,borderRadius:28,borderWidth:2,alignItems:'center',justifyContent:'center'},treeRank:{...typography.bodyStrong},
+ treeSignature:{position:'absolute',top:2,right:2,width:10,height:10,borderRadius:5},treeNodeName:{...typography.caption,color:C.muted,textAlign:'center',minHeight:34,paddingHorizontal:2,marginTop:2},
  talentRow:{minHeight:56,flexDirection:'row',alignItems:'center',gap:8,
   borderTopWidth:1,borderColor:C.line,paddingVertical:7},talentStack:{flexWrap:'wrap'},
  message:{padding:10,borderWidth:1,borderColor:C.info,borderRadius:radii.md,backgroundColor:C.infoSurface},

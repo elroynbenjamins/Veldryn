@@ -1,10 +1,13 @@
+import {useMemo} from 'react';
 import {SafeAreaView,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
-import {C} from '../theme/theme';
+import {type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {sharedText} from '../i18n/shared';
 
 export function UpdateRequiredScreen({title,message,currentVersion,minimumVersion,onUpdate,onRetry,maintenance=false,verificationError=false}:{title:string;message:string;currentVersion:string;minimumVersion?:string;onUpdate:()=>void|Promise<void>;onRetry?:()=>Promise<void>;maintenance?:boolean;verificationError?:boolean}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   const language=useGameLanguage();
   return <SafeAreaView style={s.root}><View style={s.card}>
     <Text style={s.kicker}>{sharedText(language,maintenance||verificationError?'SERVICE STATUS':'UPDATE REQUIRED')}</Text>
@@ -14,7 +17,7 @@ export function UpdateRequiredScreen({title,message,currentVersion,minimumVersio
     {onRetry?<GameButton title={sharedText(language,'Retry')} onPress={onRetry}/>:null}
   </View></SafeAreaView>;
 }
-const s=StyleSheet.create({
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({
   root:{flex:1,backgroundColor:C.bg,justifyContent:'center',padding:20},
   card:{width:'100%',maxWidth:440,alignSelf:'center',gap:14,padding:20,borderWidth:1,borderColor:C.line,borderRadius:18,backgroundColor:C.panel},
   kicker:{fontSize:10,lineHeight:14,color:C.accent,fontWeight:'900',letterSpacing:1.4},

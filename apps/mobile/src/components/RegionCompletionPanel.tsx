@@ -1,12 +1,15 @@
+import {useMemo} from 'react';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
 import {StyleSheet,Text,View} from 'react-native';
 import {Panel} from './Panel';
 import type {GameState} from '../core/types';
 import {regionCompletionFromGameState} from '../core/region-completion-v40';
-import {C,spacing,typography} from '../theme/theme';
+import {spacing,typography,type ThemeColors} from '../theme/theme';
+import {useGameTheme} from '../theme/ThemeContext';
 
 export function RegionCompletionPanel({state,regionId}:{state:GameState;regionId:string}){
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const t=(key:ProgressionKey,params?:Record<string,string|number>)=>progressionT(language,key,params);
   const p=(text:string)=>progressionText(language,text);
@@ -19,4 +22,4 @@ export function RegionCompletionPanel({state,regionId}:{state:GameState;regionId
   <Text style={s.note}>{view.nextMilestone?'Next completion milestone: '+view.nextMilestone+'%':t("All currently authored completion categories are complete.")}</Text>
  </Panel>;
 }
-const s=StyleSheet.create({header:{flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},eyebrow:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:1},title:{...typography.title,color:C.text},percent:{fontSize:24,fontWeight:'900',color:C.accent},track:{height:9,borderRadius:5,overflow:'hidden',backgroundColor:C.bg,marginVertical:6},fill:{height:'100%',backgroundColor:C.accent},row:{minHeight:42,flexDirection:'row',alignItems:'center',gap:8,borderTopWidth:1,borderTopColor:C.line},name:{...typography.bodyStrong,color:C.text},meta:{...typography.caption,color:C.muted},value:{color:C.info,fontWeight:'900'},note:{...typography.caption,color:C.muted,marginTop:4}});
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({header:{flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},eyebrow:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:1},title:{...typography.title,color:C.text},percent:{fontSize:24,fontWeight:'900',color:C.accent},track:{height:9,borderRadius:5,overflow:'hidden',backgroundColor:C.bg,marginVertical:6},fill:{height:'100%',backgroundColor:C.accent},row:{minHeight:42,flexDirection:'row',alignItems:'center',gap:8,borderTopWidth:1,borderTopColor:C.line},name:{...typography.bodyStrong,color:C.text},meta:{...typography.caption,color:C.muted},value:{color:C.info,fontWeight:'900'},note:{...typography.caption,color:C.muted,marginTop:4}});

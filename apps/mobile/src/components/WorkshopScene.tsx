@@ -6,7 +6,8 @@ import {ballisticTracks,clipDurationMs,frameStarts,heldSteps,windowTrack,type Ba
 import {CRAFTER_LAYOUT,CRAFTER_SHEETS,GATHER_FX,PIXEL_SCENE,PIXEL_UNIT,WORKSHOPS} from '../theme/pixel-scene-assets';
 import {SpriteFrames} from './anim/SpriteFrames';
 import {playSound} from '../storage/audio';
-import {track,useActionCompleted,useLoopProgress,useMotionEnabled,type Progress} from './anim/motion';
+import {track,useActionCompleted,useLoopCue,useLoopProgress,useMotionEnabled,type Progress} from './anim/motion';
+import type {SoundEffectId} from '../theme/audio-assets';
 import {Blink,Drifter,FxWindow,GroundShadow,Layer,Pixel,sceneStyles,type SceneProps} from './GatheringScene';
 
 const AMBIENT_MS=6_400;
@@ -15,10 +16,10 @@ type Clock=SceneProps['clock'];
 type Shop=typeof WORKSHOPS[keyof typeof WORKSHOPS];
 
 /**
- * A miniature pixel-art workshop for a running Smithing, Tailoring or Alchemy batch.
+ * A miniature pixel-art workshop for a running Smithing, Tailoring, Alchemy, Cooking or Enchanting batch.
  *
  * Purely decorative: it reads the batch's recipe and clock, never writes game state and
- * never requests anything. The hammering, stitching and stirring loops are aesthetic; the
+ * never requests anything. The hammering, stitching, stirring, frying and casting loops are aesthetic; the
  * finished piece only appears when the activity clock crosses a real batch boundary.
  * Motion stops in the background, when `working` is false, and under either reduce-motion
  * preference, leaving a still frame.
@@ -27,13 +28,20 @@ export function WorkshopScene({activity,cycleSeconds,reduceMotion=false,working=
   activity:ActiveActivity;cycleSeconds?:number;reduceMotion?:boolean;working?:boolean;style?:StyleProp<ViewStyle>;
 }){
   const model=useMemo(()=>workshopSceneModel(activity),[activity.kind,activity.brew,activity.processing]);
-  const [width,setWidth]=useState(0);
-  const motion=useMotionEnabled(reduceMotion,working);
   if(!model)return null;
-  // Whole-number scale: the art never lands between device pixels.
-  const unit=Math.max(PIXEL_UNIT,Math.min(6,Math.ceil(width/PIXEL_SCENE.width)));
   // A batch reserves its own cycle length when it starts.
   const clock={lastClaimAtMs:activity.lastClaimAtMs,progressFraction:activity.progressFraction,cycleSeconds:cycleSeconds??(activity.brew??activity.processing)?.cycleSeconds??60};
+  return <WorkshopSceneView model={model} clock={clock} reduceMotion={reduceMotion} working={working} style={style}/>;
+}
+
+/** The same scene for anything with a recipe and a clock: a batch, or one timed craft in the forge queue. */
+export function WorkshopSceneView({model,clock,reduceMotion=false,working=true,style}:{
+  model:WorkshopSceneModel;clock:Clock;reduceMotion?:boolean;working?:boolean;style?:StyleProp<ViewStyle>;
+}){
+  const [width,setWidth]=useState(0);
+  const motion=useMotionEnabled(reduceMotion,working);
+  // Whole-number scale: the art never lands between device pixels.
+  const unit=Math.max(PIXEL_UNIT,Math.min(6,Math.ceil(width/PIXEL_SCENE.width)));
   return <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none"
     onLayout={event=>{const next=Math.round(event.nativeEvent.layout.width);setWidth(current=>current===next?current:next);}}
     style={[sceneStyles.window,{height:PIXEL_SCENE.height*unit},style]}>
@@ -43,6 +51,14 @@ export function WorkshopScene({activity,cycleSeconds,reduceMotion=false,working=
   </View>;
 }
 
+/** What each craft sounds like on the frame its tool lands. */
+const WORK_SOUNDS:Record<WorkshopSceneModel['station'],{id:SoundEffectId;gain:number}>={
+  smithing:{id:'mine_hit',gain:.7},tailoring:{id:'ui_tap',gain:.3},alchemy:{id:'tonic',gain:.35},cooking:{id:'fish_splash',gain:.3},enchanting:{id:'cast',gain:.45},
+};
+/** Fat spitting out of the pan when the food is turned. */
+const PAN_SPITS:readonly (Omit<BallisticParticle,'at'>&{tone:0|1})[]=[
+  {dx:-6,dy:-7,gravity:11,life:.3,tone:0},{dx:4,dy:-9,gravity:12,life:.32,tone:1},{dx:8,dy:-5,gravity:10,life:.26,tone:0},{dx:-2,dy:-11,gravity:12,life:.34,tone:1},
+];
 /** Sparks thrown off the anvil by each hammer blow. */
 const ANVIL_SPARKS:readonly (Omit<BallisticParticle,'at'>&{color:string;size:number})[]=[
   {dx:-9,dy:-8,gravity:12,life:.3,color:'#ffd08a',size:1},{dx:-5,dy:-12,gravity:13,life:.34,color:'#ffffff',size:1},{dx:6,dy:-10,gravity:12,life:.3,color:'#ffb04a',size:1},
@@ -55,28 +71,29 @@ function Workshop({model,unit,motion,clock}:{model:WorkshopSceneModel;unit:numbe
   const loop=useLoopProgress(clipDurationMs(sheet.durationsMs),motion);
   const ambient=useLoopProgress(AMBIENT_MS,motion);
   const impactAt=frameStarts(sheet.durationsMs)[sheet.impactFrame];
-  // Only the hammer is loud enough to hear; needle and stirring rod work in silence.
-  useEffect(()=>{
-    if(!motion||model.station!=='smithing')return;
-    const loopMs=clipDurationMs(sheet.durationsMs);
-    let interval:ReturnType<typeof setInterval>|undefined;
-    const first=setTimeout(()=>{playSound('mine_hit',.7);interval=setInterval(()=>playSound('mine_hit',.7),loopMs);},impactAt*loopMs);
-    return()=>{clearTimeout(first);if(interval)clearInterval(interval);};
-  },[motion,model.station,impactAt,sheet.durationsMs]);
+  // The sound is cued off the clip itself, so it lands on the impact frame every time.
+  const sound=WORK_SOUNDS[model.station];
+  useLoopCue(loop,impactAt,motion,()=>playSound(sound.id,sound.gain));
+  // The food hops when it is turned; the crystal hangs in the air and bobs.
+  const lift=useMemo(()=>model.station==='cooking'?heldSteps([0,impactAt,impactAt+.06,impactAt+.12,impactAt+.18,1],[0,-2*unit,-3*unit,-unit,0])
+    :model.station==='enchanting'?heldSteps([0,.25,.5,.75,1],[0,-unit,0,unit]):undefined,[model.station,impactAt,unit]);
   const station=<Layer source={shop.station.source} left={shop.station.left} top={shop.station.top} width={shop.station.width} height={shop.station.height} unit={unit}/>;
-  const work=<Layer source={shop.work.source} left={shop.work.left} top={shop.work.top} width={shop.work.width} height={shop.work.height} unit={unit} style={{tintColor:model.tint}}/>;
+  const work=<Layer source={shop.work.source} left={shop.work.left} top={shop.work.top} width={shop.work.width} height={shop.work.height} unit={unit}
+    style={{tintColor:model.tint,transform:motion&&lift?[{translateY:track(model.station==='cooking'?loop:ambient,lift)}]:undefined}}/>;
   const crafter=<>
     <GroundShadow feet={CRAFTER_LAYOUT.feet} unit={unit}/>
     <SpriteFrames sheet={sheet} progress={motion?loop:undefined} unit={unit} style={{position:'absolute',left:CRAFTER_LAYOUT.left*unit,top:CRAFTER_LAYOUT.top*unit}}/>
   </>;
   return <>
     <Layer source={shop.background} left={0} top={0} width={PIXEL_SCENE.width} height={PIXEL_SCENE.height} unit={unit}/>
-    {motion?<Flame at={shop.fire} ambient={ambient} unit={unit} large={model.station==='smithing'}/>:null}
+    {motion?<Flame at={shop.fire} ambient={ambient} unit={unit} large={model.station==='smithing'||model.station==='cooking'}/>:null}
     {motion?<WindowMotes at={shop.window} ambient={ambient} unit={unit}/>:null}
     {/* The cauldron stands in front of the alchemist so the stirring rod goes into it. */}
     {shop.front?<>{crafter}{station}{work}</>:<>{station}{work}{crafter}</>}
     {motion?model.station==='smithing'?<ForgeFx shop={shop} loop={loop} impactAt={impactAt} unit={unit}/>
       :model.station==='tailoring'?<StitchFx shop={shop} loop={loop} impactAt={impactAt} tint={model.tint} unit={unit}/>
+      :model.station==='cooking'?<FryFx shop={shop} loop={loop} ambient={ambient} impactAt={impactAt} tint={model.tint} unit={unit}/>
+      :model.station==='enchanting'?<CastFx shop={shop} loop={loop} ambient={ambient} impactAt={impactAt} tint={model.tint} unit={unit}/>
       :<BrewFx shop={shop} loop={loop} ambient={ambient} impactAt={impactAt} tint={model.tint} unit={unit}/>:null}
     <ProductPop shop={shop} tint={model.tint} unit={unit} clock={clock} enabled={motion}/>
   </>;
@@ -140,6 +157,33 @@ function BrewFx({shop,loop,ambient,impactAt,tint,unit}:{shop:Shop;loop:Progress;
       <Drifter key={'s'+index} ambient={ambient} unit={unit} color="rgba(255,255,255,.28)" x={left+x} y={top-5} dx={index%2?-4:3} dy={-14} from={from} to={to} size={2}/>)}
     <Layer source={shop.work.source} left={left} top={top} width={shop.work.width} height={shop.work.height} unit={unit} style={{tintColor:'#ffffff',opacity:track(loop,flare)}}/>
     <FxWindow sheet={GATHER_FX.twinkle} source={loop} from={impactAt+.04} to={impactAt+.28} x={shop.contact.x-3} y={shop.contact.y-5} unit={unit} tint={tint}/>
+  </>;
+}
+
+/** Steam off the pan, and a spit of fat when the food is turned. */
+function FryFx({shop,loop,ambient,impactAt,tint,unit}:{shop:Shop;loop:Progress;ambient:Progress;impactAt:number;tint:string;unit:number}){
+  const contact=shop.contact;
+  const spits=useMemo(()=>PAN_SPITS.map(particle=>({particle,tracks:ballisticTracks({...particle,at:impactAt},unit,8)})),[impactAt,unit]);
+  return <>
+    {[[-3,.0,.4],[2,.26,.7],[-1,.54,.98]].map(([x,from,to],index)=>
+      <Drifter key={index} ambient={ambient} unit={unit} color="rgba(255,255,255,.3)" x={contact.x+x} y={contact.y-4} dx={index%2?-3:4} dy={-13} from={from} to={to} size={2}/>)}
+    {spits.map(({particle,tracks},index)=><Pixel key={'s'+index} x={contact.x} y={contact.y-1} color={particle.tone?'#ffe7a8':tint} unit={unit}
+      opacity={track(loop,tracks.opacity)} translateX={track(loop,tracks.x)} translateY={track(loop,tracks.y)}/>)}
+  </>;
+}
+
+/** The crystal drinks in each cast: it flares, sparks, and motes rise off the plinth around it. */
+function CastFx({shop,loop,ambient,impactAt,tint,unit}:{shop:Shop;loop:Progress;ambient:Progress;impactAt:number;tint:string;unit:number}){
+  const contact=shop.contact;
+  const flare=useMemo(()=>heldSteps([0,impactAt,impactAt+.08,impactAt+.2,impactAt+.34,1],[0,.9,.6,.3,0]),[impactAt]);
+  const bob=useMemo(()=>heldSteps([0,.25,.5,.75,1],[0,-unit,0,unit]),[unit]);
+  return <>
+    {[[-7,6,.02,.4],[7,8,.2,.6],[-4,10,.44,.82],[5,5,.62,.98],[0,9,.3,.7]].map(([x,y,from,to],index)=>
+      <Drifter key={index} ambient={ambient} unit={unit} color={index%2?'#ffffff':tint} x={contact.x+x} y={contact.y+y} dx={index%2?1:-1} dy={-12} from={from} to={to}/>)}
+    <Layer source={shop.work.source} left={shop.work.left} top={shop.work.top} width={shop.work.width} height={shop.work.height} unit={unit}
+      style={{tintColor:'#ffffff',opacity:track(loop,flare),transform:[{translateY:track(ambient,bob)}]}}/>
+    <FxWindow sheet={GATHER_FX.spark} source={loop} from={impactAt} to={impactAt+.22} x={contact.x-8} y={contact.y-8} unit={unit} tint={tint}/>
+    <FxWindow sheet={GATHER_FX.twinkle} source={loop} from={impactAt+.2} to={impactAt+.5} x={contact.x+2} y={contact.y-7} unit={unit} tint="#ffffff"/>
   </>;
 }
 

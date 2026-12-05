@@ -65,3 +65,18 @@ ok(inventoryArtwork.includes('<EquipmentArtwork item={item} size={size} compact 
 ok(equipmentPreview.includes('<EquipmentArtwork item={item} rarity={rarity.id} size={gearSize} framed={false}/>')&&equipmentPreview.includes('const gearSize='),'Responsive equipment previews reuse the same safe crop while sizing artwork for smaller phones');
 
 console.log('PASS: authored equipment sheets resolve every current catalogue piece, including Thornmaw Assault');
+
+// Square icon frames must remain independent of text and overlay badges.
+const characterScreen=fs.readFileSync('src/screens/CharacterScreen.tsx','utf8');
+const equipmentSlot=fs.readFileSync('src/components/EquipmentSlot.tsx','utf8');
+const profileGear=fs.readFileSync('src/components/ProfileEquippedGearShowcase.tsx','utf8');
+const noviceWorkshop=fs.readFileSync('src/components/NoviceWorkshop.tsx','utf8');
+const quickInspect=fs.readFileSync('src/components/ItemQuickInspect.tsx','utf8');
+const gatheringTool=fs.readFileSync('src/components/GatheringToolArtwork.tsx','utf8');
+ok(characterScreen.includes('{width:slotSize}')&&characterScreen.includes('{height:slotSize}')&&characterScreen.includes('width:Math.max(32,slotSize-12),height:Math.max(32,slotSize-12)'),'Character equipment tiles and icon interiors remain square');
+ok(equipment.includes('width:size,height:size')&&gatheringTool.includes('width:size,height:size'),'Equipment and gathering tool artwork frames have equal dimensions');
+ok(equipmentSlot.includes('width:frameSize,height:frameSize')&&equipmentSlot.includes('artSize=frameSize-8'),'Shared slots keep a square icon frame with symmetric artwork inset');
+ok(equipmentSlot.includes('}</View>\n    <Text style={s.slotLabel}')&&equipmentSlot.includes('rankBadge:{position:\'absolute\'')&&equipmentSlot.includes('socketBadge:{position:\'absolute\''),'Shared slot labels are outside the frame and badges are overlays');
+ok(profileGear.includes('Math.floor((availableWidth-(columns-1)*4)/columns)')&&profileGear.includes('width:tileWidth,height:tileWidth')&&profileGear.includes('slotFoot:{position:\'absolute\''),'Profile gear uses measured equal sides and overlay indicators');
+ok(noviceWorkshop.includes('<EquipmentArtwork item={item} size={62}/><Text style={s.slotLabel}')&&!noviceWorkshop.includes('slotIcon:{width:62,height:70'),'Crafting slot label stays outside square artwork frame');
+ok(quickInspect.includes('artBox:{width:60,height:60')&&quickInspect.includes('<EquipmentArtwork item={item} size={56} framed={false}/>'),'Quick inspect artwork fits its square frame without clipping');

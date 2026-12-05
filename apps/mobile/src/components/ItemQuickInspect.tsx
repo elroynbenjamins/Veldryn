@@ -42,7 +42,7 @@ function signedPreviewStat(raw:number){const value=displayStat(raw);return value
 function InspectArt({itemId,model}:{itemId:string;model:ReturnType<typeof itemInspectModel>}){
  const {gl,language}=useGameplayText();
   const C=useGameTheme(),item=model.item;
-  if(item.type==='gear'&&hasEquipmentArtwork(item))return <EquipmentArtwork item={item} framed={false}/>;
+  if(item.type==='gear'&&hasEquipmentArtwork(item))return <EquipmentArtwork item={item} size={56} framed={false}/>;
   if(item.type==='tool')return <GatheringToolArtwork itemId={item.id} size={56} framed={false}/>;
   if(hasRawGemArtworkV1(item.id))return <GemArtwork itemId={item.id} size={56} framed={false}/>;
   if(hasGemArtworkV1(item.id))return <GemArtwork itemId={item.id} size={56} framed={false}/>;

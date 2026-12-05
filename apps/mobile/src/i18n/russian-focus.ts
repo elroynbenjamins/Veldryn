@@ -1105,7 +1105,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Keep both offense and survivability healthy; slow kills leave more room for dangerous cast cycles.": "Сохраняйте баланс атаки и живучести. Медленные убийства дают врагу больше времени на заклинания.",
   "Treat these as gear checks: weak offense makes them slow, while weak defense makes them expensive to farm.": "Считайте таких врагов проверкой снаряжения: слабая атака замедляет бой, слабая защита повышает расход ресурсов.",
   "Enter with a clear power advantage and enough food for variance during longer sessions.": "Начинайте с запасом боевой мощи и достаточным количеством еды для длительной охоты.",
-  "Bring upgraded gear, class progression and a buff tonic. A tonic lasts one attempt.": "Возьмите улучшенное снаряжение, прогресс класса и укрепляющий тоник. Тоника хватает на одну попытку.",
+  "Bring upgraded gear, class progression and a buff tonic.": "Возьмите улучшенное снаряжение, прогресс класса и укрепляющий тоник.",
   "Reach character level 2.": "Достигните 2-го уровня персонажа.",
   "Recruitment & player profiles": "Набор и профили игроков",
   "Browse Party and Guild recruitment separately. Party Chat is available only to current Party members.": "Набор в группы и гильдии находится в разных разделах. Чат группы доступен только её участникам.",

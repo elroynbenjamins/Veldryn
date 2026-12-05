@@ -4534,7 +4534,7 @@ export const TURKISH_COVERAGE = {
   "Keep both offense and survivability healthy; slow kills leave more room for dangerous cast cycles.": "Saldırı ve hayatta kalma gücünü dengeli tut; yavaş öldürmeler tehlikeli büyü döngülerine daha çok fırsat verir.",
   "Treat these as gear checks: weak offense makes them slow, while weak defense makes them expensive to farm.": "Bunları ekipman sınavı say: Zayıf saldırı avı yavaşlatır, zayıf savunma kaynak maliyetini artırır.",
   "Enter with a clear power advantage and enough food for variance during longer sessions.": "Açık bir güç üstünlüğüyle ve uzun oturumlarda beklenmedik durumlara yetecek yiyecekle gir.",
-  "Bring upgraded gear, class progression and a buff tonic. A tonic lasts one attempt.": "Geliştirilmiş ekipman, sınıf ilerlemesi ve bir güçlendirme toniği getir. Bir tonik tek deneme sürer.",
+  "Bring upgraded gear, class progression and a buff tonic.": "Geliştirilmiş ekipman, sınıf ilerlemesi ve bir güçlendirme toniği getir.",
   "You plant your feet behind your shield.": "Kalkanının ardında sağlam duruyorsun.",
   "You brace for a guarded strike.": "Korumalı bir darbeye hazırlanıyorsun.",
   "You ready a crushing slash.": "Ezici bir kesme darbesi hazırlıyorsun.",

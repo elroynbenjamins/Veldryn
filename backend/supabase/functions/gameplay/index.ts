@@ -43236,15 +43236,15 @@ var POTIONS = [
   { id: "DEWLEAF_DRAUGHT", name: "Dewleaf Draught", tier: 1, effect: { kind: "healing", maxHpFraction: 0.2 }, description: "Restore 20% max HP in boss fights or dungeons. Not usable in ordinary hunts." },
   { id: "RIVERHEART_DRAUGHT", name: "Riverheart Draught", tier: 2, effect: { kind: "healing", maxHpFraction: 0.35 }, description: "Restore 35% max HP in boss fights or dungeons. Not usable in ordinary hunts." },
   { id: "OATHBLOOM_DRAUGHT", name: "Oathbloom Draught", tier: 3, effect: { kind: "healing", maxHpFraction: 0.5 }, description: "Restore 50% max HP in boss fights or dungeons. Not usable in ordinary hunts." },
-  { id: "VIGOR_TONIC", name: "Vigor Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.05, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 30 }, description: "+5% damage throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "GREATER_VIGOR_TONIC", name: "Greater Vigor Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.1, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 45 }, description: "+10% damage throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "OATH_VIGOR_TONIC", name: "Oath Vigor Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.15, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 60 }, description: "+15% damage throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "WARD_TONIC", name: "Ward Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.05, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 30 }, description: "5% less damage taken throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "GREATER_WARD_TONIC", name: "Greater Ward Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.1, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 45 }, description: "10% less damage taken throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "OATH_WARD_TONIC", name: "Oath Ward Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.15, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 60 }, description: "15% less damage taken throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "HARMONY_TONIC", name: "Harmony Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.02, damageReductionFraction: 0, healingStrengthFraction: 0.05, shieldStrengthFraction: 0.05, encounters: 30 }, description: "+2% damage and +5% healing/shielding throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "GREATER_HARMONY_TONIC", name: "Greater Harmony Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.04, damageReductionFraction: 0, healingStrengthFraction: 0.1, shieldStrengthFraction: 0.1, encounters: 45 }, description: "+4% damage and +10% healing/shielding throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "OATH_HARMONY_TONIC", name: "Oath Harmony Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.06, damageReductionFraction: 0, healingStrengthFraction: 0.15, shieldStrengthFraction: 0.15, encounters: 60 }, description: "+6% damage and +15% healing/shielding throughout one dungeon run. One tonic per run, consumed even on failure." }
+  { id: "VIGOR_TONIC", name: "Vigor Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.05, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 30 }, description: "+5% damage throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "GREATER_VIGOR_TONIC", name: "Greater Vigor Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.1, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 45 }, description: "+10% damage throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "OATH_VIGOR_TONIC", name: "Oath Vigor Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.15, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 60 }, description: "+15% damage throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "WARD_TONIC", name: "Ward Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.05, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 30 }, description: "5% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "GREATER_WARD_TONIC", name: "Greater Ward Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.1, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 45 }, description: "10% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "OATH_WARD_TONIC", name: "Oath Ward Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.15, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 60 }, description: "15% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "HARMONY_TONIC", name: "Harmony Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.02, damageReductionFraction: 0, healingStrengthFraction: 0.05, shieldStrengthFraction: 0.05, encounters: 30 }, description: "+2% damage and +5% healing/shielding throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "GREATER_HARMONY_TONIC", name: "Greater Harmony Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.04, damageReductionFraction: 0, healingStrengthFraction: 0.1, shieldStrengthFraction: 0.1, encounters: 45 }, description: "+4% damage and +10% healing/shielding throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "OATH_HARMONY_TONIC", name: "Oath Harmony Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.06, damageReductionFraction: 0, healingStrengthFraction: 0.15, shieldStrengthFraction: 0.15, encounters: 60 }, description: "+6% damage and +15% healing/shielding throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." }
 ];
 var ALCHEMY_EQUIPMENT_INFUSIONS = Object.freeze([
   { id: "VERDANT_BINDING_RESIN", name: "Verdant Binding Resin", rarity: "rare", value: 70, description: "A dewleaf resin that binds first-tier gear." },
@@ -46301,7 +46301,7 @@ var MONSTERS_RAW = [
   { id: "FROSTNEEDLE_BROOD", name: "Frostneedle Brood", level: 64, hp: 2080, attack: 135, defense: 81, xp: 1510, gold: 80, secondsPerKill: 52, unlockLevel: 63, zone: "Frostmarch", areaId: "ZONE_012", regionalAreaAutoUnlock: true, drops: [{ itemId: "WHITEPINE_LOG", chance: 0.35, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.3, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }] },
   { id: "CHOIR_DEFILER", name: "Choir Defiler", level: 70, hp: 2530, attack: 160, defense: 96, xp: 1910, gold: 99, secondsPerKill: 60, unlockLevel: 69, zone: "Frostmarch", areaId: "ZONE_013", regionalAreaAutoUnlock: true, drops: [{ itemId: "RIMEGLASS", chance: 0.35, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.19, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.13, min: 1, max: 1 }] },
   { id: "STORMGLASS_COLOSSUS", name: "Stormglass Colossus", level: 75, hp: 3230, attack: 175, defense: 127, xp: 2400, gold: 124, secondsPerKill: 66, unlockLevel: 74, zone: "Frostmarch", areaId: "ZONE_015", regionalAreaAutoUnlock: true, drops: [{ itemId: "FROSTIRON", chance: 0.51, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.38, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.22, min: 1, max: 1 }] },
-  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 18e4, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
+  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 75e3, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
 ];
 var toolBlueprintItemIds = new Set(TOOL_BLUEPRINT_ITEMS.map((blueprint2) => blueprint2.id));
 var MONSTER_TIME_SCALE = 1.95;
@@ -58042,6 +58042,7 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   const armorBreak = classId === "RAVAGER" ? clamp8(player.armorPenetration ?? 0, 0, 0.05) : 0;
   const hexPower = classId === "HEXWEAVER" ? clamp8(player.hexPotency ?? 0, 0, 0.05) : 0;
   const classHealingScale = clamp8(player.classHealingMultiplier ?? 1, 1, 1.2);
+  const tonicHealing = clamp8(player.tonicHealingMultiplier ?? 1, 1, 1.25), tonicShield = clamp8(player.tonicShieldMultiplier ?? 1, 1, 1.25);
   let nextClassReadyAtMs = 0, fortressFollowup = false, hexMarkPending = false;
   const phasesReached = [1], events = [];
   const playerHitChance = clamp8(player.accuracy - bossSecondary.evasion, 0.55, 0.99);
@@ -58137,11 +58138,11 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
       const defensive = !!classAbility && now >= nextClassReadyAtMs && (classId === "IRONWARDEN" || classId === "BASTION" || classId === "DREADGUARD" || classId === "DAWNKEEPER" || classId === "STONECALLER");
       if (defensive && classId !== "DAWNKEEPER") {
         const guardPct = classId === "IRONWARDEN" ? 0.055 : classId === "BASTION" ? 0.065 : classId === "DREADGUARD" ? 0.05 : 0.06;
-        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.09, guardPct * classScale)));
+        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.09 * tonicShield, guardPct * classScale * tonicShield)));
         prevented = incoming - amount;
         if (classId === "BASTION") fortressFollowup = true;
       } else if (fortressFollowup && classId === "BASTION" && !defensive) {
-        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.04, 0.025 * classScale)));
+        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.04 * tonicShield, 0.025 * classScale * tonicShield)));
         prevented = incoming - amount;
         fortressFollowup = false;
       }
@@ -58151,7 +58152,7 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
         const restorationPct = classId === "DAWNKEEPER" ? 0.12 : classId === "DREADGUARD" ? 0.3 : classId === "STONECALLER" ? 0.2 : 0;
         const restorationBase = classId === "DAWNKEEPER" ? amount : prevented;
         if (playerHp > 0 && restorationPct > 0) {
-          const healBudget = Math.floor(restorationBase * (classId === "DAWNKEEPER" ? Math.min(0.18, restorationPct * classScale * classHealingScale) : restorationPct * classScale * classHealingScale));
+          const healBudget = Math.floor(restorationBase * (classId === "DAWNKEEPER" ? Math.min(0.18, restorationPct * classScale * classHealingScale) : restorationPct * classScale * classHealingScale) * tonicHealing);
           restored = Math.max(0, Math.min(playerMaxHp - playerHp, healBudget));
           if (restored > 0) playerHp += restored;
         }
@@ -59587,7 +59588,7 @@ function usePotion(state, itemId) {
   const potion = potionDef(itemId);
   if (!potion) throw new Error("Unknown potion.");
   if (potion.effect.kind === "healing") throw new Error("Select a healing potion under the HP bar for dungeons. Boss fights allow no healing potions.");
-  throw new Error("Tonics are dungeon-only. Select one before the first dungeon room. It lasts the full run, even if the run fails.");
+  throw new Error("Tonics are not drunk on their own. Choose one in the HP menu; one is used at the start of your next dungeon run or boss attempt.");
 }
 function discardPreparation(state) {
   return state.character?.preparation ? { ...state, character: { ...state.character, preparation: void 0 } } : state;
@@ -60049,12 +60050,19 @@ function fallenKnightGearReadiness(state) {
     incomingDamageMultiplier: 1 + tierGap * 0.25
   };
 }
-function fallenKnightPlayerSnapshot(state) {
+function fallenKnightTonic(state, tonicId) {
+  if (tonicId === void 0) return void 0;
+  const tonic = potionDef(tonicId);
+  if (!tonic || tonic.effect.kind !== "preparation") throw new Error("Only a buff tonic can be used in boss fights.");
+  if (stackQty2(state.inventory.stacks, tonic.id) < 1) throw new Error(`No ${tonic.name} carried. Brew one in Alchemy or withdraw it from the Bank.`);
+  return tonic;
+}
+function fallenKnightPlayerSnapshot(state, tonic) {
   const character = state.character;
   if (!character) throw new Error("No character");
   const stats4 = effectiveStats(state), multipliers = characterPermanentMultipliers(state), companion = companionCombatContribution(state), style = classCombatStyle(character.classId);
   const effectGems = equippedEffectGemBonuses(state), baseCritChance = CLASSES.find((def) => def.id === character.classId)?.role === "Damage" ? 0.1 : 0.05, setCombat = equipmentSetCombatModifiers(state, baseCritChance, 0.84);
-  const prep = character.preparation ? preparationEffects(character.preparation) : void 0, gear = fallenKnightGearReadiness(state);
+  const prep = tonic?.effect.kind === "preparation" ? tonic.effect : void 0, gear = fallenKnightGearReadiness(state);
   return {
     name: character.name,
     classId: character.classId,
@@ -60072,12 +60080,14 @@ function fallenKnightPlayerSnapshot(state) {
     armorPenetration: characterClassEffects(character).penetration,
     classHealingMultiplier: stats4.classHealing,
     hexPotency: characterClassEffects(character).potency,
-    damageMultiplier: Math.max(0.7, (1 + effectGems.boss_power) * setCombat.penetrationMultiplier) * gear.outgoingDamageMultiplier * (prep?.outgoing ?? 1),
+    damageMultiplier: Math.max(0.7, (1 + effectGems.boss_power) * setCombat.penetrationMultiplier) * gear.outgoingDamageMultiplier * (1 + (prep?.damageDealtFraction ?? 0)),
     // Stat Gem and set Haste are already included in stats.haste, used by the story-boss attack timer.
     // Do not apply them again through actionSpeedMultiplier.
     actionSpeedMultiplier: Math.max(0.65, style.speedMultiplier * multipliers.combatSpeedMultiplier * companion.outputMultiplier * (1 + effectGems.combat_speed)) * gear.actionSpeedMultiplier,
-    incomingDamageMultiplier: Math.max(0.45, style.damageTakenMultiplier * multipliers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (prep?.damage ?? 1)) * gear.incomingDamageMultiplier,
+    incomingDamageMultiplier: Math.max(0.45, style.damageTakenMultiplier * multipliers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (1 - (prep?.damageReductionFraction ?? 0))) * gear.incomingDamageMultiplier,
     // Boss encounters never drink healing potions; the snapshot carries no potion stock.
+    tonicHealingMultiplier: 1 + (prep?.healingStrengthFraction ?? 0),
+    tonicShieldMultiplier: 1 + (prep?.shieldStrengthFraction ?? 0),
     autoEatThresholdPct: state.settings.autoEatThresholdPct
   };
 }
@@ -60092,18 +60102,25 @@ function fallenKnightDropRoll(state, seed) {
   });
   return stackItems([], items);
 }
-function previewFallenKnightBattle(state, nowMs = Date.now(), mode = "story") {
+function previewFallenKnightBattle(state, nowMs = Date.now(), mode = "story", tonicId) {
   if (!state.character) throw new Error("No character");
-  return simulateFallenKnightStoryBattle(fallenKnightPlayerSnapshot(state), `${state.character.id}:FALLEN_KNIGHT_${mode.toUpperCase()}:${nowMs}`, mode);
+  return simulateFallenKnightStoryBattle(fallenKnightPlayerSnapshot(state, fallenKnightTonic(state, tonicId)), `${state.character.id}:FALLEN_KNIGHT_${mode.toUpperCase()}:${nowMs}`, mode);
 }
-function challengeFallenKnightRematch(state, nowMs) {
+function withFallenKnightTonicNote(result, tonicId) {
+  const tonic = tonicId === void 0 ? void 0 : potionDef(tonicId);
+  return tonic && result.battle ? { ...result, message: `${result.message} ${tonic.name} used (one tonic per attempt).` } : result;
+}
+function challengeFallenKnightRematch(state, nowMs, tonicId) {
+  return withFallenKnightTonicNote(settleFallenKnightRematch(state, nowMs, tonicId), tonicId);
+}
+function settleFallenKnightRematch(state, nowMs, tonicId) {
   if (!state.character || state.character.level < rebasedCombatLevelFromLegacyLevel(25) || !state.defeatedBossIds.includes("FALLEN_KNIGHT")) throw new Error("Defeat the Fallen Knight in the story first.");
   state = settleOutOfCombatRecovery(state, nowMs);
   if (!state.character) throw new Error("No character");
   const weekly = fallenKnightWeeklyStatus(state, nowMs);
   if (weekly.remaining <= 0) throw new Error("Fallen Knight weekly rematches are complete. Rewards reset with the next UTC week.");
-  const battle = previewFallenKnightBattle(state, nowMs, "rematch"), stats4 = effectiveStats(state);
-  const inventory = state.inventory.stacks;
+  const tonic = fallenKnightTonic(state, tonicId), battle = previewFallenKnightBattle(state, nowMs, "rematch", tonicId), stats4 = effectiveStats(state);
+  const inventory = tonic ? consume2(state.inventory.stacks, tonic.id, 1) : state.inventory.stacks;
   const postFightCharacter = { ...state.character, preparation: void 0, currentHp: Math.max(1, Math.min(stats4.hp, battle.finalPlayerHp || 1)) };
   const attemptMetrics = { ...state.account.longTermMetrics ?? {} };
   attemptMetrics["companions.fallen_knight_rematch_attempts"] = (attemptMetrics["companions.fallen_knight_rematch_attempts"] ?? 0) + 1;
@@ -60135,20 +60152,23 @@ function challengeFallenKnightRematch(state, nowMs) {
   const strikes = battle.events.filter((event) => event.type === "player_hit").length, stoneText = stone.reward ? "+1 Bondstone" : `Bondstone weekly cap already reached`, dropText = bossDrops.length ? bossDrops.map((row) => `${row.quantity}\xD7 ${itemDef(row.itemId).name}`).join(", ") : "no bonus drop";
   return { state: next, won: true, battle, message: `Fallen Knight weekly clear ${weeklyRecorded.clearNumber}/${weeklyRecorded.status.cap} won${strikes === 1 ? " in one hit" : ` in ${Math.max(1, Math.round(battle.durationMs / 1e3))}s`}. +${rewardGold} Gold, +${rewardXp} XP, +${rewardEssence} Essence${weeklyRecorded.bountyTriggered ? " \xB7 Oathglass Bounty completed: 1 Oathglass Fragment, 1 Tempering Core, 10 Gem Dust, 1 Regional Catalyst" : ""} \xB7 Boss drops: ${dropText} \xB7 ${stoneText}.` };
 }
-function challengeFallenKnight(state, nowMs = Date.now()) {
+function challengeFallenKnight(state, nowMs = Date.now(), tonicId) {
+  return withFallenKnightTonicNote(settleFallenKnightStory(state, nowMs, tonicId), tonicId);
+}
+function settleFallenKnightStory(state, nowMs, tonicId) {
   if (!state.character) throw new Error("No character");
   state = settleOutOfCombatRecovery(state, nowMs);
   if (!state.character) throw new Error("No character");
   if (state.character.level < rebasedCombatLevelFromLegacyLevel(25)) return { state, won: false, message: `Reach level ${rebasedCombatLevelFromLegacyLevel(25)} first.` };
-  if (state.defeatedBossIds.includes("FALLEN_KNIGHT")) return challengeFallenKnightRematch(state, nowMs);
+  if (state.defeatedBossIds.includes("FALLEN_KNIGHT")) return settleFallenKnightRematch(state, nowMs, tonicId);
   const q14 = state.quests.find((q2) => q2.questId === "QST_014");
   if (q14 && q14.status === "locked") return { state, won: false, message: "Advance the Asterfall questline before challenging the Fallen Knight." };
-  const battle = previewFallenKnightBattle(state, nowMs);
-  const inventory = state.inventory.stacks;
+  const tonic = fallenKnightTonic(state, tonicId), battle = previewFallenKnightBattle(state, nowMs, "story", tonicId);
+  const inventory = tonic ? consume2(state.inventory.stacks, tonic.id, 1) : state.inventory.stacks;
   const postFightCharacter = { ...state.character, preparation: void 0, currentHp: Math.max(1, Math.min(effectiveStats(state).hp, battle.finalPlayerHp || 1)) };
   if (!battle.won) {
     const next2 = { ...state, inventory: { ...state.inventory, stacks: inventory }, character: postFightCharacter, activity: null, outOfCombatSinceMs: nowMs, outOfCombatRegenRemainder: void 0 };
-    return { state: next2, won: false, battle, message: `Fallen Knight repelled you after ${Math.max(1, Math.round(battle.durationMs / 1e3))}s. Upgrade gear and improve class progression before the next attempt.` };
+    return { state: next2, won: false, battle, message: `Fallen Knight repelled you after ${Math.max(1, Math.round(battle.durationMs / 1e3))}s. Upgrade gear, improve class progression and bring a buff tonic before the next attempt.` };
   }
   const xp = state.character.xp + 3e3;
   const storyDrops = fallenKnightDropRoll(state, `${state.character.id}:FALLEN_KNIGHT_STORY_DROP:${nowMs}`);
@@ -63915,7 +63935,7 @@ var fields = {
   explore: ["id"],
   stop: [],
   travel: ["id"],
-  boss: [],
+  boss: ["tonicId"],
   craft: ["id", "quantity"],
   craft_claim: ["id"],
   craft_claim_all: [],
@@ -64459,7 +64479,7 @@ function executeGameCommand(previous, value, now, options = {}) {
       state = travelToRegion(state, text2(a, "id"), now).state;
       break;
     case "boss": {
-      const result = challengeFallenKnight(state, now);
+      const result = challengeFallenKnight(state, now, a.tonicId === void 0 ? void 0 : text2(a, "tonicId", 64));
       state = result.state;
       message = result.message;
       won = result.won;

@@ -1,3 +1,5 @@
+import {projectCombatSkillHubV2} from '../src/core/combat-skill-hub-v2';
+import {classCombatSkillTotalXpAtLevel} from '../src/core/progression';
 import {filterSkillNavigatorEntries,skillNavigatorCategoryFor,skillNavigatorRouteFor,SKILL_NAVIGATOR_CATEGORIES,type SkillNavigatorEntry} from '../src/core/skill-hub-navigator';
 import {equal,test} from './account-test-helpers';
 const rows:SkillNavigatorEntry[]=[
@@ -35,4 +37,18 @@ test('Skill Navigator does not map ability/talent selections to trainable profes
  equal(rows.filter(row=>row.route==='skill').map(row=>row.id),['mining','smithing'],'only professions with implemented detail screens use the skill route');
  equal(rows.filter(row=>row.route==='overview').map(row=>row.id),['future-profession'],'unsupported XP skills are shown via progress-only overview');
  equal(rows.find(row=>row.id==='class:guardcraft')?.route,'discipline','class combat disciplines remain distinct from future selectable abilities');
+});
+
+test('Combined combat hub requires the active character, matching class and valid bank revision',()=>{
+ const character={id:'review-character',classId:'BASTION' as const};
+ const xp=2*classCombatSkillTotalXpAtLevel(30);
+ const evidence={characterId:character.id,classId:character.classId,version:1 as const,skillId:'class_combat' as const,xp,level:30,fractionalXp:0,bankRevision:4};
+ const result=projectCombatSkillHubV2({evidence},character);
+ equal(result?.progress.level,30,'exact combined threshold');
+ equal(result?.scope.bankRevision,4,'tree actions bind the verified revision');
+ equal(projectCombatSkillHubV2({evidence},{...character,id:'other'}),null,'reject stale character');
+ equal(projectCombatSkillHubV2({evidence},{...character,classId:'RAVAGER'}),null,'reject stale class');
+ equal(projectCombatSkillHubV2({evidence:{...evidence,bankRevision:-1}},character),null,'reject invalid revision');
+ equal(projectCombatSkillHubV2({evidence:{...evidence,level:31}},character),null,'reject level drift');
+ equal(projectCombatSkillHubV2({},character),null,'no legacy XP fallback');
 });

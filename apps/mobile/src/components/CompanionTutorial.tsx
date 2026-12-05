@@ -11,7 +11,7 @@ import {CombatCompanionPanel} from './CombatCompanionPanel';
 import {UiIcon} from './UiIcon';
 import type {UiIconName} from '../theme/ui-icons';
 
-const icons:UiIconName[]=['companions','training','sanctuary','trials','world','quests'];
+const icons:UiIconName[]=['companions','training','sanctuary','quests','world','quests'];
 const noCommand=async()=>{};
 
 /** Legacy, non-production screen preview retained for QA compatibility. Live Companion guidance now appears separately on each visited tab through SectionGuide; do not mount this as a required tour. */

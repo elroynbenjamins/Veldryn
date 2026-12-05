@@ -45066,8 +45066,11 @@ var VISIBLE_GEM_STATE_TAGS = /* @__PURE__ */ new Set([
   "gem:haste_bonus",
   "gem:opportunist_ready"
 ]);
-function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority) {
+function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority, protectionTrace, worldBossGuardReview) {
   if (!input.players.length || !input.enemies.length) throw new Error("combat_requires_both_teams");
+  if (protectionTrace !== void 0 && (!Array.isArray(protectionTrace) || protectionTrace.length !== 0 || !equipmentTraitAuthority || input.initialPlayerState !== void 0 || input.enemyDamageProfile !== void 0 || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0 || choiceAuthority !== void 0)) throw Error("combat_v2_invalid_protection_review_scope");
+  if (worldBossGuardReview !== void 0 && (!equipmentTraitAuthority || enemyV2Authority || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0 || choiceAuthority !== void 0 || input.initialPlayerState !== void 0 || input.enemyDamageProfile !== void 0 || input.enemies.length !== 1 || input.enemies[0].id !== worldBossGuardReview.bossId || !input.enemies[0].boss || input.players.some((p) => !p.combatV2 || p.effectGems?.length || p.alchemyModifiers) || typeof worldBossGuardReview.resolveHit !== "function" || typeof worldBossGuardReview.restore !== "function" || !Number.isFinite(worldBossGuardReview.bossIncomingMultiplier) || worldBossGuardReview.bossIncomingMultiplier < 0.8 || worldBossGuardReview.bossIncomingMultiplier > 1 || !Number.isFinite(worldBossGuardReview.healingMultiplier) || worldBossGuardReview.healingMultiplier < 1 || worldBossGuardReview.healingMultiplier > 1.05))
+    throw Error("combat_v2_invalid_world_boss_review_scope");
   if (choiceAuthority !== void 0 && (dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || partySyncAuthority !== void 0 || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0))
     throw Error("combat_v2_mixed_choice_review_authority");
   const choiceProfiles = authorizeChoiceEngineV2(input, choiceAuthority);
@@ -45095,6 +45098,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const mitigationConstant = input.mitigationConstant ?? 1200;
   const accuracyScale = input.accuracyScale ?? 1400;
   const players = input.players.map((def) => init(def, input.initialPlayerState?.[def.id])), enemies = input.enemies.map((def) => init(def)), all = [...players, ...enemies];
+  const guardHit = (now, source, target2, abilityId, amount) => worldBossGuardReview && source.definition.team === "players" && target2.definition.id === worldBossGuardReview.bossId ? worldBossGuardReview.resolveHit(now, source.definition.id, abilityId, amount) : amount;
   const v2Encounter = players.some((player2) => Boolean(player2.definition.combatV2));
   const tacticalAi = v2Encounter && reviewAiPolicy === "tactical";
   const sequenceHoldsV2 = /* @__PURE__ */ new Map();
@@ -45432,11 +45436,13 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       });
     }
     const privateRecovery = privateDamageGem?.takeRecovery() ?? 0;
+    let reviewPreReactive;
     const hpBeforeReactive = hpPct(target2);
     const privateHpBefore = privateDamageGem ? target2.hp : 0;
     if (v2Encounter && eventType === "damage" && !abilityId.startsWith("V2_")) {
       if (source.combatV2) raw2 *= outgoingReactiveMultiplierV2(source, target2, now);
       if (target2.combatV2) {
+        if (protectionTrace && source.definition.team === "enemies" && target2.definition.team === "players") reviewPreReactive = raw2;
         raw2 *= incomingReactiveMultiplierV2(target2, source, now);
         raw2 = Math.max(0, raw2 - reactiveDamageFlatReductionV2(target2, raw2));
       }
@@ -45465,10 +45471,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     if (v2Encounter && targetGear && effect2.damageType && effect2.damageType !== "physical" && effect2.damageType !== "true") {
-      raw2 *= 1 - clamp2(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
+      const wardMultiplier = 1 - clamp2(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
+      raw2 *= wardMultiplier;
+      if (reviewPreReactive !== void 0) reviewPreReactive *= wardMultiplier;
     }
     if (choiceAuthority !== void 0) raw2 *= choiceDamageMultiplierV2(choiceProfiles, source.definition.id, target2.definition.id, effect2.damageType, abilityId);
-    raw2 *= 1 - sync(target2, "damage_reduction_pct");
+    const syncReduction = 1 - sync(target2, "damage_reduction_pct");
+    raw2 *= syncReduction;
+    if (reviewPreReactive !== void 0) reviewPreReactive *= syncReduction;
     if (privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true") {
       for (const row of privateDamageGem.incomingReductions(now, target2)) {
         raw2 *= 1 - clamp2(row.fraction, 0, 1);
@@ -45577,9 +45587,30 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     const bypassShield = eventType === "dot_tick" && effect2.damageType === "true";
+    if (worldBossGuardReview && source.definition.id === worldBossGuardReview.bossId && target2.definition.team === "players") {
+      raw2 *= worldBossGuardReview.bossIncomingMultiplier;
+      if (reviewPreReactive !== void 0) reviewPreReactive *= worldBossGuardReview.bossIncomingMultiplier;
+    }
+    if (protectionTrace && reviewPreReactive !== void 0) {
+      const saved = Math.max(0, Math.min(target2.hp, reviewPreReactive) - Math.min(target2.hp, raw2));
+      if (saved > 0) protectionTrace.push({ kind: "reactive_reduction", atMs: now, targetId: target2.definition.id, amount: saved });
+    }
+    raw2 = guardHit(now, source, target2, abilityId, raw2);
     const absorbed = bypassShield ? 0 : Math.min(target2.shield, raw2);
     const privateAbsorbed = privateDamageGem?.absorbOwned(now, target2, absorbed) ?? 0;
+    const shieldBefore = target2.shield;
     target2.shield -= absorbed;
+    if (protectionTrace && absorbed > 0) protectionTrace.push({
+      kind: "absorb",
+      atMs: now,
+      sourceId: source.definition.id,
+      targetId: target2.definition.id,
+      amount: absorbed,
+      before: shieldBefore,
+      after: target2.shield,
+      hpBefore: target2.hp,
+      raw: raw2
+    });
     const eq2Absorption = eq2PrivateHit && eq2Incoming ? eq2PrivateHit.absorbShield(eq2Incoming, Math.max(0, raw2 - absorbed)) : void 0;
     if (eq2Absorption) {
       events.push({
@@ -45601,7 +45632,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       });
     }
     const residual = raw2 - absorbed - (eq2Absorption?.amount ?? 0);
-    const dealt = Math.max(0, source.combatV2 && eventType === "damage" ? Math.min(target2.hp, residual) : residual);
+    const dealt = Math.max(0, source.combatV2 && eventType === "damage" || worldBossGuardReview ? Math.min(target2.hp, residual) : residual);
     target2.hp = Math.max(0, target2.hp - dealt);
     source.damageDone += dealt;
     target2.damageTaken += dealt;
@@ -45673,7 +45704,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         source.definition.stats.attackPower
       );
       if (echo) {
-        const bonus = Math.min(target2.hp, echo.amount);
+        const bonus = Math.min(target2.hp, guardHit(now, source, target2, "V2_EQUIPMENT_TRAIT:echoing_strike", echo.amount));
         if (bonus > 0) {
           target2.hp -= bonus;
           source.damageDone += bonus;
@@ -45826,7 +45857,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         Boolean(source.definition.boss)
       );
       if (outcome) {
-        const bonus = Math.min(source.hp, outcome.amount);
+        const bonus = Math.min(source.hp, guardHit(now, target2, source, "V2_EQUIPMENT_TRAIT:" + outcome.traitId, outcome.amount));
         if (bonus > 0) {
           source.hp -= bonus;
           source.damageTaken += bonus;
@@ -45860,7 +45891,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       reflectable -= used;
       const owner = all.find((a) => a.definition.id === shield.sourceId);
       if (!used || !owner || !source.alive || source === target2) continue;
-      const reflected = Math.min(source.hp, used * shield.rate);
+      const reflected = Math.min(source.hp, guardHit(now, owner, source, "COMPANION_REFLECT", used * shield.rate));
       source.hp -= reflected;
       source.damageTaken += reflected;
       owner.damageDone += reflected;
@@ -45944,7 +45975,8 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     const authoredClassHeal = v2Encounter && source.definition.team === "players" && Boolean(source.definition.combatV2) && source.definition.abilities.some((a) => a.id === abilityId);
     const forgeHealMultiplier = authoredClassHeal ? 1 + clamp2(source.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct ?? 0, 0, 1) : 1;
     const hpBeforeHeal = target2.hp;
-    const amount = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * sourceMult * receivedMult * (source.definition.alchemyModifiers?.healing ?? 1) * v2HealBonus * (direct && source.combatV2 ? reactiveHealingMultiplierV2(source, target2, now) : 1) * forgeHealMultiplier * (direct ? privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "heal") ?? 1 : 1) * // Derived Renewal and Restorative Bloom already include original heal multipliers.
+    const campHeal = worldBossGuardReview && source.definition.team === "players" && target2.definition.team === "players" && abilityId !== "V2_EQUIPMENT_TRAIT:restorative_bloom" && abilityId !== "GEM_RENEWAL" ? worldBossGuardReview.healingMultiplier : 1;
+    const amount = Math.max(0, campHeal * (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * sourceMult * receivedMult * (source.definition.alchemyModifiers?.healing ?? 1) * v2HealBonus * (direct && source.combatV2 ? reactiveHealingMultiplierV2(source, target2, now) : 1) * forgeHealMultiplier * (direct ? privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "heal") ?? 1 : 1) * // Derived Renewal and Restorative Bloom already include original heal multipliers.
     (eventType === "hot_tick" && (abilityId === "GEM_RENEWAL" || abilityId === "V2_EQUIPMENT_TRAIT:restorative_bloom") ? 1 : (1 + sync(source, "healing_done_pct")) * (1 + sync(target2, "healing_received_pct"))));
     const actual = Math.min(amount, target2.definition.stats.maxHp - target2.hp);
     target2.hp += actual;
@@ -46082,7 +46114,9 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (direct) {
       const post = gemOnDirectHealV1(now, source, target2, amount, actual);
       if (post.mercyBarrier > 0) {
+        const before = target2.shield;
         target2.shield += post.mercyBarrier;
+        if (protectionTrace) protectionTrace.push({ kind: "grant", atMs: now, ownerId: source.definition.id, targetId: target2.definition.id, amount: post.mercyBarrier, before, after: target2.shield });
         events.push({ atMs: now, type: "shield", actorId: source.definition.id, targetId: target2.definition.id, abilityId: "GEM_MERCY", amount: Number(post.mercyBarrier.toFixed(2)) });
       }
       if (post.renewalTotal > 0) {
@@ -46112,10 +46146,16 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (effect2.kind === "heal") return applyHeal(now, source, target2, effect2, abilityId);
     if (effect2.kind === "shield") {
       if (v2Encounter && !target2.alive) return;
+      if (worldBossGuardReview && source === target2 && target2.definition.id === worldBossGuardReview.bossId && abilityId.startsWith("WB2_")) {
+        worldBossGuardReview.restore(now, abilityId, Math.max(0, effect2.flat ?? 0));
+        return;
+      }
       const requested = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? 1 + clamp2(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
       const privateAegis = privateDamageGem?.aegisBarrier(now, source, target2, abilityId, requested, effect2);
       const amt = privateAegis?.amount ?? (enemyV2Effects && target2.definition.team === "enemies" ? enemyV2AllowedShieldAmount(target2.definition.stats.maxHp, target2.shield, requested) : requested);
+      const before = target2.shield;
       target2.shield += amt;
+      if (protectionTrace && amt > 0) protectionTrace.push({ kind: "grant", atMs: now, ownerId: source.definition.id, targetId: target2.definition.id, amount: amt, before, after: target2.shield });
       if (privateAegis && privateAegis.amount > 0) events.push({
         atMs: now,
         type: "gem_state",

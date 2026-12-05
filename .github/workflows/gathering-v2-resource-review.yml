@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/gathering-v2-resource-families-20261129
+      - review/world-boss-v91-shared-engine-preview-20261126
     paths:
       - 'docs/2-0/gathering-v2-resource-families-review-v1.json'
       - 'docs/2-0/gathering-v2-future-tiers-review-v1.json'
@@ -34,12 +35,13 @@ jobs:
       - run: node tools/test-gathering-v2-resource-review.mjs
       - run: node tools/test-gathering-v2-settlement-review.mjs
       - run: node tools/test-gathering-v2-modifier-review.mjs
+      - run: node tools/test-gathering-v2-tool-custody-review.mjs
       - run: node tools/test-gathering-v2-yield-review.mjs
       - run: node tools/test-gathering-v2-future-review.mjs
       - run: node tools/test-gathering-v2-career-review.mjs
       - name: Check no runtime import
         run: |
-          if git grep -n -E 'gathering-v2-(resource|settlement|economy|modifier|yield|future)-review|gathering-v2-resource-families-review-v1|gathering-v2-future-tiers-review-v1' -- apps/mobile/src backend/src backend/online backend/supabase; then
+          if git grep -n -E 'gathering-v2-(resource|settlement|economy|modifier|yield|future|tool-custody)-review|gathering-v2-resource-families-review-v1|gathering-v2-future-tiers-review-v1' -- apps/mobile/src backend/src backend/online backend/supabase; then
             echo "Hidden review must not be imported by runtime"
             exit 1
           fi

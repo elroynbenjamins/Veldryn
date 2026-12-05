@@ -18,6 +18,17 @@ on:
       - 'apps/mobile/tests/activity-loadout-isolated-review.ts'
       - 'apps/mobile/tests/gathering-frozen-settlement-matrix-review.ts'
       - 'apps/mobile/tests/gathering-cumulative-tools-review.ts'
+      - 'apps/mobile/tests/gathering-tool-custody-review.ts'
+      - 'apps/mobile/tests/gathering-tool-storage-review.ts'
+      - 'apps/mobile/tests/gathering-tool-migration-review.ts'
+      - 'backend/online/gathering-tool-storage-review.ts'
+      - 'backend/online/gathering-tool-sql-review.ts'
+      - 'backend/online/gathering-tool-migration-storage-review.ts'
+      - 'backend/online/gathering-tool-reward-custody-review.ts'
+      - 'apps/mobile/tests/gathering-tool-reward-custody-review.ts'
+      - 'apps/mobile/src/components/GatheringToolManagementPreview.tsx'
+      - 'apps/mobile/tests/gathering-tool-management-review.ts'
+      - 'backend/tests/gathering-tool-sql-review.cjs'
       - 'apps/mobile/src/core/gathering-tool-cumulative-review.ts'
       - 'apps/mobile/src/core/gathering-tool-rolls.ts'
       - 'apps/mobile/src/content/gathering-tools.ts'
@@ -39,6 +50,17 @@ on:
       - 'apps/mobile/tests/activity-loadout-isolated-review.ts'
       - 'apps/mobile/tests/gathering-frozen-settlement-matrix-review.ts'
       - 'apps/mobile/tests/gathering-cumulative-tools-review.ts'
+      - 'apps/mobile/tests/gathering-tool-custody-review.ts'
+      - 'apps/mobile/tests/gathering-tool-storage-review.ts'
+      - 'apps/mobile/tests/gathering-tool-migration-review.ts'
+      - 'backend/online/gathering-tool-storage-review.ts'
+      - 'backend/online/gathering-tool-sql-review.ts'
+      - 'backend/online/gathering-tool-migration-storage-review.ts'
+      - 'backend/online/gathering-tool-reward-custody-review.ts'
+      - 'apps/mobile/tests/gathering-tool-reward-custody-review.ts'
+      - 'apps/mobile/src/components/GatheringToolManagementPreview.tsx'
+      - 'apps/mobile/tests/gathering-tool-management-review.ts'
+      - 'backend/tests/gathering-tool-sql-review.cjs'
       - 'apps/mobile/src/core/gathering-tool-cumulative-review.ts'
       - 'apps/mobile/src/core/gathering-tool-rolls.ts'
       - 'apps/mobile/src/content/gathering-tools.ts'
@@ -63,9 +85,15 @@ jobs:
           node-version: '22'
       - run: pnpm --dir apps/mobile install --frozen-lockfile
       - run: pnpm --dir backend install --frozen-lockfile
-      - run: node tools/run-mobile-tests.mjs activity-loadout-isolated-review gathering-frozen-settlement-matrix-review gathering-cumulative-tools-review
+      - run: node tools/run-mobile-tests.mjs activity-loadout-isolated-review gathering-frozen-settlement-matrix-review gathering-cumulative-tools-review gathering-tool-custody-review gathering-tool-storage-review gathering-tool-migration-review gathering-tool-reward-custody-review gathering-tool-management-review
+      - name: Compile online storage contract
+        run: pnpm --dir backend exec tsc -p tsconfig.online.json
+      - name: Test atomic tool persistence on disposable PostgreSQL engine
+        run: node backend/tests/gathering-tool-sql-review.cjs
+      - name: Typecheck detached mobile tool preview
+        run: pnpm --dir apps/mobile typecheck
       - name: No runtime activation
         run: |
-          if git grep -n -E 'activity-loadout-(routing|unlocks|transition|editor|selections|reservation)-review|gathering-(speed-v2|loadout-catalog|activity-snapshot)-review|gathering-speed-settlement-review|gathering-tool-cumulative-review|GatheringBonusReviewPanel|ActivityLoadoutPreview' -- apps/mobile/App.tsx apps/mobile/src/screens apps/mobile/src/core/game.ts apps/mobile/src/core/game-commands.ts backend/online backend/supabase ':!backend/online/activity-loadout-reservation-review.ts' ':!backend/online/gathering-speed-settlement-review.ts'; then
+          if git grep -n -E 'activity-loadout-(routing|unlocks|transition|editor|selections|reservation)-review|gathering-(speed-v2|loadout-catalog|activity-snapshot)-review|gathering-speed-settlement-review|gathering-tool-cumulative-review|gathering-tool-custody-review|gathering-tool-storage-review|gathering-tool-migration-review|gathering-tool-sql-review|gathering-tool-migration-storage-review|gathering-tool-reward-custody-review|gathering-tool-management-review|GatheringToolManagementPreview|GatheringBonusReviewPanel|ActivityLoadoutPreview' -- apps/mobile/App.tsx apps/mobile/src/screens apps/mobile/src/core/game.ts apps/mobile/src/core/game-commands.ts backend/online backend/supabase ':!backend/online/activity-loadout-reservation-review.ts' ':!backend/online/gathering-speed-settlement-review.ts' ':!backend/online/gathering-tool-storage-review.ts' ':!backend/online/gathering-tool-sql-review.ts' ':!backend/online/gathering-tool-migration-storage-review.ts' ':!backend/online/gathering-tool-reward-custody-review.ts'; then
             exit 1
           fi

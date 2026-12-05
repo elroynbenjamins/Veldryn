@@ -1,0 +1,3 @@
+# Ownership-bound gathering reward rehearsal
+
+Derive active tools from whole-account custody, not caller-supplied roll values. Freeze exact start scope, revision, full state digest, roster, item identities and original roll values, then rederive at claim and reject changed active tools. Independent injected start/claim verifiers are required; they are not actual authority. Reserve/inventory/bank tools never supply bonuses. Reuse existing cumulative time/XP/rarity channels and ordinary legacy baseline. Deliberately retain original-crafter=active-character restriction in existing reward policy; cross-character storage is allowed but its bonus use is not yet approved. T1–T4 three skills only. No live save, reducer change, grant or route. CI required.

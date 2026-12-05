@@ -1,0 +1,49 @@
+name: Hidden Market custody integration review
+on:
+  pull_request:
+    paths:
+      - 'backend/online/market-eq2-*-review.ts'
+      - 'backend/online/tests/market-eq2-*-review.ts'
+      - 'backend/src/server/equipment/**'
+      - 'apps/mobile/src/core/character-loadouts.ts'
+      - 'apps/mobile/src/core/types.ts'
+      - 'backend/online/edge.ts'
+      - 'backend/online/coop-edge.ts'
+      - '.github/workflows/hidden-market-custody-integration-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  custody:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Compile review contracts against consolidated online types
+        run: pnpm --dir backend exec tsc -p tsconfig.online.json
+      - name: Reject duplicates, reserved copies and invalid source evidence
+        run: |
+          node backend/dist/online/backend/online/tests/market-eq2-physical-readback-review.js
+          node backend/dist/online/backend/online/tests/market-eq2-forge-origin-review.js
+      - name: Deny public imports of nonauthorizing Market review helpers
+        run: |
+          set -euo pipefail
+          if git grep -n -E 'inspectMarketPhysicalReadback|inspectMarketForgeOrigin|inspectMarketFirstForgeRegistration|market-eq2-physical-readback-review|market-eq2-forge-origin-review' -- backend/online apps/mobile/src backend/supabase/functions ':!backend/online/market-eq2-physical-readback-review.ts' ':!backend/online/market-eq2-forge-origin-review.ts' ':!backend/online/tests/market-eq2-physical-readback-review.ts' ':!backend/online/tests/market-eq2-forge-origin-review.ts'; then
+            echo 'Private Market custody review must not be imported by public code'
+            exit 1
+          else
+            code=$?
+            test "$code" -eq 1
+          fi

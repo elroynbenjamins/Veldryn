@@ -1,0 +1,5 @@
+# Cumulative tool custody bridge — hidden QA only
+
+Reconciles #1925 schema evidence (active/reserve tier item and instance maps, immutable `gtool:` craft ledger) with the consolidated branch's legacy single-tool pointer. No live GameState schema or reducers changed. Whole-account readback scans active/inactive characters, bank, inventory and overflow; rejects unknown/duplicate/unlocated exact copies, gear ID collisions, wrong skill/tier, orphan exact slot IDs and ambiguous old pointer. Legacy unmarked tools remain unmarked. Original crafter may differ from current holder within the account. Exact readback is detached; no minted IDs or rolls, trade permission, gear XP, grants or persistence.
+
+Current T1–T4 three-skill catalogue only; new Herbalism/T5 tools require their own approved schema and source rules. The receipt is structural QA, not authoritative ownership; trusted storage verification, actual migration/reducers, account lock, reserve swap and capacity/retry tests remain. Do not copy the older game.ts wholesale or enable cumulative tool rewards. CI must pass before any further integration.

@@ -319,33 +319,6 @@ export const companionObjectiveRows={
     "Достигните связи 10 у 5 боевых спутников.",
     "5 savaş yoldaşıyla Bağ 10'a ulaş."
   ],
-  "Reach Companion Trial Floor 20.": [
-    "Erreiche Ebene 20 der Begleiterprüfung.",
-    "Alcanza el piso 20 de las Pruebas de compañero.",
-    "Bereik verdieping 20 van de metgezelproeven.",
-    "Raggiungi il piano 20 delle Prove compagni.",
-    "Atteignez l'étage 20 des Épreuves de compagnon.",
-    "Достигните этажа 20 Испытаний спутников.",
-    "Yoldaş Denemelerinde 20. kata ulaş."
-  ],
-  "Reach Companion Trial Floor 25.": [
-    "Erreiche Ebene 25 der Begleiterprüfung.",
-    "Alcanza el piso 25 de las Pruebas de compañero.",
-    "Bereik verdieping 25 van de metgezelproeven.",
-    "Raggiungi il piano 25 delle Prove compagni.",
-    "Atteignez l'étage 25 des Épreuves de compagnon.",
-    "Достигните этажа 25 Испытаний спутников.",
-    "Yoldaş Denemelerinde 25. kata ulaş."
-  ],
-  "Reach Companion Trial Floor 30.": [
-    "Erreiche Ebene 30 der Begleiterprüfung.",
-    "Alcanza el piso 30 de las Pruebas de compañero.",
-    "Bereik verdieping 30 van de metgezelproeven.",
-    "Raggiungi il piano 30 delle Prove compagni.",
-    "Atteignez l'étage 30 des Épreuves de compagnon.",
-    "Достигните этажа 30 Испытаний спутников.",
-    "Yoldaş Denemelerinde 30. kata ulaş."
-  ],
   "Relic recovery: +25% base material yield with the regional bonus team.": [
     "Reliktbergung: +25 % Grundmaterialausbeute mit dem regionalen Bonusteam.",
     "Recuperación de reliquias: +25 % de materiales base con el equipo de bonificación regional.",

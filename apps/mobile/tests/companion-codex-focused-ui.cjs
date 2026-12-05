@@ -16,7 +16,7 @@ assert(guide.includes('Progress shows recruits and mastery targets.')&&guide.inc
 for(const hint of ['Fortschritt zeigt','Progreso muestra','Voortgang toont','Progressi mostra','Progression présente'])assert(guideTranslations.includes(hint),'Missing localized Codex tutorial '+hint);
 
 // Collection details: focused hero, primary actions, accessible deep dives.
-assert(detail.includes("<GameModalHeader title={t(\"Companions\")}"),'Companion detail sheet and close control stay available');
+assert(detail.includes("<GameModalHeader title={")&&detail.includes("model?.def.name??t('Companions')} onClose={()=>setDetailOpen(false)}/>"),'Companion detail sheet and close control stay available');
 assert(detail.includes("title={t(\"Open Training & Bond\")}"),'Training route is a first-class action');
 assert(detail.includes("title={t(\"Unequip\")} disabled={busy}"),'Unequip must not be hidden inside the roadmap');
 assert(detail.includes("onPress={()=>act('companion_unequip')}"),'Unequip returns its action promise so loading and duplicate-tap safety work');

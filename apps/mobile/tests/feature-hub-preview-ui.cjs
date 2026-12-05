@@ -138,7 +138,7 @@ test('guided help remains step-by-step and keyboard dismissible',()=>{
  assert.match(screen,/setGuideIndex\(i=>Math\.max\(0,i-1\)\)/);
  assert.match(screen,/if\(guideIndex>=guideTopics\.length-1\)setGuide\(false\)/);
  assert.match(screen,/<GameModalSurface visible=\{guide\} onClose=\{\(\)=>setGuide\(false\)\}/);
- assert.match(screen,/onAccessibilityEscape=\{\(\)=>setGuide\(false\)\}/);
+ assert.match(screen,/backdropLabel="Close guide"/);
 });
 
 test('bosses and party adventures show distinct preview cues without implying live status',()=>{
@@ -324,7 +324,7 @@ test('event hub and Winter Hearth reclaim both bars without affecting normal nav
  assert.match(route,/isFeatureHubPreviewRoute\(route\)\|\|route==='Events'\|\|\(route==='Guild'&&guildEventPageOpen\)/);
  assert.match(app,/onEventPageChange=\{setGuildEventPageOpen\}/);
  assert.match(guild,/onEventPageChange\?\.\(winterHearthVisible\|\|onlineSection==='Events'\);return\(\)=>onEventPageChange\?\.\(false\)/);
- assert.match(app,/hideDock=\{uiV2Enabled\|\|tab==='PatchNotes'\|\|tab==='ProfileCustomize'\|\|tab==='Coop'\|\|featureHubShell\.hideGlobalChatDock\|\|foodGuideActive\}/);
+ assert.match(app,/hideDock=\{uiV2Shell\|\|tab==='PatchNotes'\|\|tab==='ProfileCustomize'\|\|tab==='Coop'\|\|featureHubShell\.hideGlobalChatDock\|\|foodGuideActive\}/);
  assert.match(app,/onOpenChat=\{\(\)=>\{setChatInitialChannel\('world'\);setShowChatOverlay\(true\)\}\}/);
  assert.match(app,/<PrimaryNavigation destinations=\{primaryTabs\}/);
 });

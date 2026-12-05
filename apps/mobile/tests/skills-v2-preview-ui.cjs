@@ -85,6 +85,6 @@ assert.match(screen,/disabled=\{!scopedTree\} onPress=\{\(\)=>setShowPassiveTree
 assert.match(screen,/accessibilityLabel="Abilities, open ability choices" onPress=\{\(\)=>setTab\('skills'\)\}/);
 const account=fs.readFileSync(path.join(root,'src/screens/MoreScreen.tsx'),'utf8');
 assert.match(account,/const accountDomains:Record<MoreDestination,GameplayDomainV2>/);
-assert.match(account,/tint=gameplayAccentV2\(C,accountDomains\[id\]\)/);
+assert.match(account,/tint=tintOverride\?\?gameplayAccentV2\(C,accountDomains\[id\]\)/);
 assert.doesNotMatch(account,/items:\[[^\]]*'Arena'/);
 console.log('PASS: private combat shortcuts and Account semantic identity contract');

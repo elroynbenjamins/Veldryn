@@ -199,7 +199,7 @@ function SkillHero({state,skillId,kind,region}:{state:GameState;skillId:string;k
 }
 
 function makeHubStyles(C:ThemeColors){return StyleSheet.create({
- hub:{padding:spacing.md,gap:10,paddingBottom:spacing.xl,maxWidth:660,width:'100%',alignSelf:'center'},hubTitle:{...typography.hero,color:C.text},hubSub:{...typography.body,color:C.muted},sectionHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:4},sectionLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.8},sectionCount:{...typography.caption,color:C.info,fontWeight:'800'},cardGrid:{flexDirection:'row',flexWrap:'wrap',gap:8},skillCardWide:{width:'100%',minWidth:0},navigatorLevelRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},skillIcon:{width:36,height:36},cardPressed:{opacity:.72},skillName:{...typography.bodyStrong,color:C.text},skillKind:{...typography.caption,color:C.info},skillLevel:{...typography.bodyStrong,color:C.accent},openMark:{fontSize:20,lineHeight:20,color:C.muted,fontWeight:'700'},modalBody:{gap:6,paddingTop:0,paddingBottom:2},modalTheme:{...typography.bodyStrong,color:C.accent},modalCopy:{...typography.body,color:C.muted,lineHeight:18},modalStat:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingTop:2},modalLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.8},modalValue:{...typography.title,color:C.text},modalProgressTrack:{height:8,borderRadius:4,overflow:'hidden',backgroundColor:C.panel2},modalProgressFill:{height:'100%',backgroundColor:C.accent},modalProgressText:{...typography.caption,color:C.muted,lineHeight:15},skillNext:{fontSize:9,color:C.info,fontWeight:'800',letterSpacing:.25},
+ hub:{padding:spacing.md,gap:10,paddingBottom:spacing.xl,maxWidth:660,width:'100%',alignSelf:'center'},hubTitle:{...typography.hero,color:C.text},hubSub:{...typography.body,color:C.muted},sectionHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:4},sectionLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.8},sectionCount:{...typography.caption,color:C.muted,fontWeight:'800'},categoryHeading:{minHeight:44,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:8,borderRadius:9,borderWidth:1,backgroundColor:C.panel},categoryHeadingLabel:{flex:1,minWidth:0},cardGrid:{flexDirection:'row',flexWrap:'wrap',gap:8},skillCardWide:{width:'100%',minWidth:0},navigatorLevelRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},skillIcon:{width:36,height:36},cardPressed:{opacity:.72},skillName:{...typography.bodyStrong,color:C.text},skillKind:{...typography.caption,color:C.info},skillLevel:{...typography.bodyStrong,color:C.accent},openMark:{fontSize:20,lineHeight:20,color:C.muted,fontWeight:'700'},modalBody:{gap:6,paddingTop:0,paddingBottom:2},modalTheme:{...typography.bodyStrong,color:C.accent},modalCopy:{...typography.body,color:C.muted,lineHeight:18},modalStat:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingTop:2},modalLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.8},modalValue:{...typography.title,color:C.text},modalProgressTrack:{height:8,borderRadius:4,overflow:'hidden',backgroundColor:C.panel2},modalProgressFill:{height:'100%',backgroundColor:C.accent},modalProgressText:{...typography.caption,color:C.muted,lineHeight:15},skillNext:{fontSize:9,color:C.info,fontWeight:'800',letterSpacing:.25},
  navigatorHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  navigatorTotal:{...typography.caption,color:C.accent,fontWeight:'900'},
  navigatorToolbar:{flexDirection:'row',alignItems:'center',gap:8},
@@ -243,6 +243,8 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
  const [overviewSkillId,setOverviewSkillId]=useState<string|null>(null);
  const [category,setCategory]=useState<'all'|SkillNavigatorCategory>('all');
  const [categoryPickerOpen,setCategoryPickerOpen]=useState(false);
+ const [collapsedGroups,setCollapsedGroups]=useState<Partial<Record<SkillNavigatorCategory,boolean>>>({});
+ const forceGroupsOpen=category!=='all'||searchQuery.trim().length>0;
  const [searchQuery,setSearchQuery]=useState('');
  const [trainingInfoOpen,setTrainingInfoOpen]=useState(false);
  const [masteryInfoOpen,setMasteryInfoOpen]=useState(initialMasteryInfoOpen);
@@ -355,10 +357,19 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
   {narrowNavigator&&searchExpanded?<SearchField style={hubStyles.navigatorSearchWide} value={searchQuery}
    onChangeText={setSearchQuery} placeholder={sharedText(language,'Search')} accessibilityLabel={sharedText(language,'Search')}/>:null}
   {visibleCount?<View style={hubStyles.navigatorSection}>
-   {groups.map(group=><View key={group.id} style={hubStyles.navigatorSection}>
-    <View style={hubStyles.sectionHeading}><LineworkIcon name={SKILL_CATEGORY_GLYPHS[group.id]} size={19} tint={categoryAccent(group.id)}/><Text style={[hubStyles.sectionLabel,{color:categoryAccent(group.id)}]}>{group.label.toLocaleUpperCase(language)}</Text><Text style={hubStyles.sectionCount}>{group.rows.length}</Text></View>
-    <View style={hubStyles.cardGrid}>{group.rows.map(renderEntry)}</View>
-   </View>)}
+   {groups.map(group=>{
+    const expanded=forceGroupsOpen||!collapsedGroups[group.id],accent=categoryAccent(group.id);
+    return <View key={group.id} style={hubStyles.navigatorSection}>
+    <Pressable accessibilityRole="button" accessibilityLabel={group.label} accessibilityState={{expanded,disabled:forceGroupsOpen}} disabled={forceGroupsOpen}
+     onPress={()=>setCollapsedGroups(previous=>({...previous,[group.id]:!previous[group.id]}))}
+     style={({pressed})=>[hubStyles.categoryHeading,{borderColor:accent},pressed&&hubStyles.cardPressed]}>
+     <LineworkIcon name={SKILL_CATEGORY_GLYPHS[group.id]} size={19} tint={accent}/>
+     <Text style={[hubStyles.sectionLabel,hubStyles.categoryHeadingLabel,{color:accent}]}>{group.label.toLocaleUpperCase(language)}</Text>
+     <Text style={hubStyles.sectionCount}>{group.rows.length}</Text>
+     {!forceGroupsOpen?<Text accessible={false} style={[hubStyles.navigatorChevron,{color:accent}]}>{expanded?'⌃':'⌄'}</Text>:null}
+    </Pressable>
+    {expanded?<View style={hubStyles.cardGrid}>{group.rows.map(renderEntry)}</View>:null}
+   </View>})}
   </View>:<View style={hubStyles.navigatorEmpty}><Text style={hubStyles.hubSub}>{n('No matching skills')}</Text>
    <GameButton compact title={gt('Clear filters')} tone="secondary" onPress={()=>{setCategory('all');setSearchQuery('');}}/>
   </View>}

@@ -33,7 +33,7 @@ function load(name){
 const locale=load('boss-v2-preview-locales');
 const replay=load('boss-v2-replay-preview');
 assert.equal(locale.BOSS_V2_PREVIEW_PUBLIC_ENABLED,false);
-assert.equal(locale.BOSS_V2_CAST_IDS.length,7);
+assert.equal(locale.BOSS_V2_CAST_IDS.length,20);
 for(const lang of ['en','es','de','ru','tr']){
  assert.equal(locale.bossV2Locale(lang+'-XX'),lang);
  assert.ok(locale.bossV2Words(lang).legacyMoves,
@@ -113,8 +113,17 @@ for(const [bossId,info] of Object.entries(replay.BOSS_V2_PRESENTATION_IDS)){
     BELL_V2_VEIL_MIRROR:1150,SOLAR_V2_SUNFALL:1800,
     SPHINX_V2_MIRAGE:1200,BELLBEAST_V2_SHATTER:2000,
     CANTOR_V2_DISSONANCE:1500,
+    WB_HOLLOWROOT_V2_ROOT_GRASP:1800,WB_HOLLOWROOT_V2_BARK_SHELL:1200,
+    WB_SUNSCAR_V2_MOLTEN_ERUPTION:1600,
+    WB_FROSTMARCH_V2_GLACIAL_HOWL:1700,WB_FROSTMARCH_V2_PERMAFROST:1100,
+    PE_V2_RALLY_CLEAVE:1400,PE_V2_IRON_BARRICADE:1100,
+    PE_V2_RENDING_HOWL:1500,PE_V2_HUNTER_LUNGE:1200,
+    PE_V2_RUNE_STORM:1750,PE_V2_STONE_HEART:1050,
+    PE_V2_SHADOW_ECHO:1650,PE_V2_MIRROR_VEIL:1250,
    })[id],[
     'SOLAR_V2_SUNFALL','BELLBEAST_V2_SHATTER','CANTOR_V2_DISSONANCE',
+    'WB_HOLLOWROOT_V2_ROOT_GRASP','WB_SUNSCAR_V2_MOLTEN_ERUPTION','WB_FROSTMARCH_V2_GLACIAL_HOWL',
+    'PE_V2_RALLY_CLEAVE','PE_V2_RENDING_HOWL','PE_V2_HUNTER_LUNGE','PE_V2_RUNE_STORM','PE_V2_SHADOW_ECHO',
    ].includes(id)),
   })),
   phases:info.phases.map((id,i)=>({phaseId:id,name:id,

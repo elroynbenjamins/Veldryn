@@ -892,6 +892,7 @@ export const germanGameplayCoverage: Readonly<Record<string,string>>={
   'Aster-Iron Hatchet':'Aster-Eisenbeil',
   'Ironwood Fishing Rod':'Eisenholz-Angelrute',
   'Oathstone Pickaxe':'Eidsteinspitzhacke',
+  'Dawnforged Pickaxe':'Morgengeschmiedete Spitzhacke','Dawnforged Hatchet':'Morgengeschmiedetes Beil','Dawnforged Fishing Rod':'Morgengeschmiedete Angelrute',
   'Oathstone Hatchet':'Eidsteinbeil',
   'Oathscale Fishing Rod':'Eidschuppen-Angelrute',
   'Frostiron Pickaxe':'Frosteisenspitzhacke',

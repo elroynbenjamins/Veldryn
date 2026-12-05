@@ -30,7 +30,7 @@ check(screen.includes('<SmithingCollection state={state} skillId={initialSkill}'
 
 // Focused Forge layout is queue-first while the mastery overview remains accessible.
 const forgeScreen=read('src/screens/ForgeScreen.tsx');
-check(forgeScreen.includes("label:gt('Professions')"),'Forge should describe its profession handoffs accurately');
+check(forgeScreen.includes("label:gt('Workshop')"),'Forge should describe its profession handoffs accurately');
 check(forgeScreen.includes('showQueueMastery?masteryOverview:null'),'Queue mastery must be optional, without hiding it permanently');
 check(forgeScreen.includes("section==='mastery'?masteryOverview"),'Mastery tab must still show full milestones');
 check(forgeScreen.indexOf('<EquipmentCraftQueuePanel {...queueProps}/>')<forgeScreen.indexOf('showQueueMastery?masteryOverview:null'),'Queue should precede optional mastery details');

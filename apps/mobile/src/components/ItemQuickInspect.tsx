@@ -116,8 +116,6 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   const primarySource=sources[0],otherSources=sources.slice(1),otherSourcesOpen=!!sourceDisclosure[itemId];
   const craftingOpen=!!craftingDisclosure[itemId],useLimit=useLimits[itemId]??4,useRows=uses.slice(0,useLimit);
   const readyUses=uses.filter(row=>row.availability.status==='ready').length;
-  const upgradeChance=upgrade?Math.round(upgrade.successChance*100):0;
-  const upgradeColor=upgrade?.maxed?C.good:upgradeChance>=70?C.good:upgradeChance>=30?C.warning:C.bad;
   // Quality is an exact-copy property, independent of rarity. Never invent
   // a quality for a template or a stack without a selected copy.
   const gearQuality=item.type==='gear'&&model.selectedQuality!==undefined&&Number.isFinite(model.selectedQuality)?Math.max(0,Math.min(100,model.selectedQuality)):undefined;
@@ -189,15 +187,15 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
               </View>)}
             </View>
           </View>:null}
-          {canPreviewGear&&gearDecision?.set?<View style={s.setDecision}>
-            <View style={s.gearSummaryHead}><Text style={s.setName}>{gearDecision.set.name}</Text><Text style={s.setCount}>{gearDecision.set.currentPieces+' → '+gearDecision.set.previewPieces+' / '+gearDecision.set.required}</Text></View>
-            <View style={s.setProgress} accessible={false}>{Array.from({length:gearDecision.set.required},(_,index)=><View key={index} style={[s.setSegment,{backgroundColor:index<gearDecision.set!.previewPieces?C.accent:C.lineStrong}]}/>)}</View>
+          {gearDecision?.set?<View style={s.setDecision}>
+            <View style={s.gearSummaryHead}><Text style={s.setName}>{gearDecision.set.name}</Text><Text style={s.setCount}>{(canPreviewGear?gearDecision.set.currentPieces+' → '+gearDecision.set.previewPieces:gearDecision.set.currentPieces)+' / '+gearDecision.set.required}</Text></View>
+            <View style={s.setProgress} accessible={false}>{Array.from({length:gearDecision.set.required},(_,index)=><View key={index} style={[s.setSegment,{backgroundColor:index<(canPreviewGear?gearDecision.set!.previewPieces:gearDecision.set!.currentPieces)?C.accent:C.lineStrong}]}/>)}</View>
             {gearDecision.set.active.map(row=><View key={row.pieces} style={s.setRuntimeRow}><Text style={[s.setRuntimePill,row.runtime==='live'?s.setRuntimeLive:s.setRuntimePending]}>{row.runtime==='live'?gt("LIVE"):it('HOOK')}</Text><Text style={[s.note,{flex:1}]}>{it('{pieces} pieces · {bonus}',{pieces:row.pieces,bonus:equipmentSetBonusText(language,row.bonus,gl)})}</Text></View>)}
             {gearDecision.set.next?<Text style={s.setNext}>{it('Next · {pieces} pieces · {bonus}',{pieces:gearDecision.set.next.pieces,bonus:equipmentSetBonusText(language,gearDecision.set.next.bonus,gl)})}</Text>:null}
           </View>:null}
-          {gearDecision&&!gearDecision.compatible?<Text style={s.warningText}>{gt("This item belongs to another class, so loadout impact cannot be previewed on this character.")}</Text>:null}
+          {gearDecision&&!gearDecision.compatible?<Text style={s.warningText}>{(state.character&&state.character.level<(item.requiredLevel??1)?gl('Requires level')+' '+(item.requiredLevel??1):gt("This item belongs to another class, so loadout impact cannot be previewed on this character."))}</Text>:null}
           {item.type==='gear'&&source==='bank'?<Text style={s.gearSummaryNote}>{ui('Withdraw to compare & equip.')}</Text>:item.type==='gear'&&model.craftedCopies>0&&!instanceId?<Text style={s.gearSummaryHint}>{gt('Choose a specific equipment copy to compare')}</Text>:null}
-          {upgrade&&<Section title={gt("UPGRADE")}><View style={s.upgradeTop}><Text style={s.bodyStrong}>{it('Current +{rank}',{rank:upgrade.rank})}</Text><Text style={[s.chance,{color:upgradeColor}]}>{upgrade.maxed?gt("MAXED"):upgradeChance+'% → +'+upgrade.nextRank}</Text></View>{upgrade.maxed?<Text style={s.body}>{gt("This item has reached the maximum upgrade rank.")}</Text>:<><Text style={s.body}>{it('Next attempt · {gold} gold · {dust} × Tempering Dust',{gold:formatGameNumber(upgrade.gold,state.settings.numberMode,language),dust:upgrade.dust})+(upgrade.cores?' · '+upgrade.cores+' × Tempering Core':'')}</Text>{upgrade.materials.length>0&&<><Text style={s.sectionMini}>{gt("REGIONAL MATERIALS")}</Text><Text style={s.note}>{upgrade.materials.map(material=>material.quantity+' × '+material.name).join(' · ')}</Text></>}{upgrade.failures>0&&<Text style={s.note}>{it('Pity bonus active · failed attempts: {count}.',{count:upgrade.failures})}</Text>}{!upgrade.equipped&&<Text style={s.note}>{gt("Equip this item before attempting an upgrade.")}</Text>}</>}</Section>}
+          {upgrade&&upgrade.rank>0?<View style={s.setDecision}><View style={s.gearSummaryHead}><Text style={s.statHeading}>{gt("UPGRADE")}</Text><Text style={s.bodyStrong}>{it('Current +{rank}',{rank:upgrade.rank})}{upgrade.maxed?' · '+gt("MAXED"):''}</Text></View></View>:null}
 
           {sockets&&sockets.capacity>0&&<Section title={gt("SOCKETS")}><Text style={s.body}>{it('{filled}/{capacity} filled · 1 Stat + 1 Effect',{filled:sockets.filled,capacity:sockets.capacity})}</Text>{gearDecision?.gems.length?gearDecision.gems.map(gem=><Text key={gem.id} style={s.body}>{(gem.kind==='stat'?'S ◆ ':'FX ✦ ')+gem.name+' · '+contentText(gem.detail)}</Text>):<><Text style={s.note}>{it('Stat · {gem}',{gem:sockets.statGemName??gt("Empty")})}</Text><Text style={s.note}>{it('Effect · {gem}',{gem:sockets.effectGemName??gt("Empty")})}</Text></>}</Section>}
 

@@ -211,7 +211,7 @@ function makeHubStyles(C:ThemeColors){return StyleSheet.create({
  navigatorToolbar:{flexDirection:'row',alignItems:'center',gap:8},
  navigatorChevron:{fontSize:17,color:C.muted},
  navigatorSearch:{flex:1,minWidth:0},
- navigatorRow:{width:'48%',minWidth:138,minHeight:112,padding:9,gap:5,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel,justifyContent:'space-between'},
+ navigatorRow:{width:'48%',minWidth:138,minHeight:122,padding:10,gap:6,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel,justifyContent:'space-between'},
  navigatorTop:{flexDirection:'row',alignItems:'center',gap:9},
  navigatorCopy:{flex:1,minWidth:0,gap:2},
  navigatorTrailing:{alignItems:'flex-end',gap:3},

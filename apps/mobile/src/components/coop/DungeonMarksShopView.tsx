@@ -18,28 +18,27 @@ import type {DungeonMarksShopSnapshot,DungeonMarksShopCard} from '../../core/dun
 import type {UiIconName} from '../../theme/ui-icons';
 import {dungeonShopPetOfferArt,dungeonShopPetOfferPortraitArt} from '../../theme/dungeon-shop-pet-art';
 import {dungeonShopCosmeticOfferArt} from '../../theme/dungeon-shop-cosmetic-art';
+import {regionalChestArt} from '../../theme/regional-chest-art';
+import type {ChestRegion} from '../../core/regional-chest-types';
 export type {DungeonMarksShopSnapshot,DungeonMarksShopCard,DungeonMarksShopItemStatus} from '../../core/dungeon-marks-shop-types';
 
-const SECTIONS=['Resources & Materials','Supplies','Companion Materials','Pets','Cosmetics'] as const;
+const SECTIONS=['Regional Chests','Resources & Materials','Supplies','Companion Materials','Pets','Cosmetics'] as const;
 function rewardSection(item:DungeonMarksShopCard):typeof SECTIONS[number]{
- return item.category==='material'?'Resources & Materials':item.category==='supply'?'Supplies':item.category==='companion'?'Companion Materials':item.category==='pet'?'Pets':'Cosmetics';
+ return item.category==='chest'?'Regional Chests':item.category==='material'?'Resources & Materials':item.category==='supply'?'Supplies':item.category==='companion'?'Companion Materials':item.category==='pet'?'Pets':'Cosmetics';
 }
 type Shelf='Supplies'|'Collections'|'Owned';
 
 /** The server exposes offer SKUs, not material IDs. Map approved catalogue SKUs
  * to existing inventory/companion artwork instead of displaying a generic glyph.
  * Preview-only collectibles use category artwork until their bespoke art ships. */
-const OFFER_RESOURCE_ART:Readonly<Record<string,string>>={
- dshop_tempering_satchel:'TEMPERING_DUST',
- dshop_gem_dust_cache:'GEM_DUST',
- dshop_tempering_core_cache:'TEMPERING_CORE',
- dshop_companion_essence:'essence',
- dshop_bondstone:'bondstones',
-};
+const OFFER_RESOURCE_ART:Readonly<Record<string,string>>={};
 const CATEGORY_PREVIEW_ART:Record<DungeonMarksShopCard['category'],UiIconName>={
- supply:'inventory',material:'inventory',companion:'companions',icon:'account',border:'character',background:'world',pet:'companions',
+ supply:'inventory',material:'inventory',companion:'companions',icon:'account',border:'character',background:'world',pet:'companions',chest:'inventory',
 };
+const CHEST_REGION_MAP:Record<string,ChestRegion>={dshop_asterfall_chest:'Asterfall',dshop_sunscar_chest:'Sunscar',dshop_frostmarch_chest:'Frostmarch'};
 function DungeonShopOfferIcon({item}:{item:DungeonMarksShopCard}){
+ const chestRegion=CHEST_REGION_MAP[item.id];
+ if(chestRegion){const art=regionalChestArt(chestRegion);if(art)return <Image source={art} resizeMode="contain" style={{width:44,height:44}}/>;}
  const cosmeticArt=dungeonShopPetOfferArt(item.id)??dungeonShopCosmeticOfferArt(item.id);
  if(cosmeticArt)return <Image source={cosmeticArt} resizeMode="contain" style={{width:44,height:44}}/>;
  const resourceId=item.materialItemId??OFFER_RESOURCE_ART[item.id];
@@ -90,8 +89,8 @@ export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,busy=false}:
  const availableMaterialTiers=([1,2,3,4] as const).filter(tier=>snapshot?.offers.some(item=>item.category==='material'&&item.tier===tier));
  const items=(snapshot?.offers??[]).filter(item=>
   shelf==='Owned'?item.owned||item.status==='already_owned':
-  shelf==='Supplies'?item.category==='supply'||item.category==='companion'||(item.category==='material'&&item.tier===materialTier):
-  !['supply','material','companion'].includes(item.category)
+  shelf==='Supplies'?item.category==='chest'||item.category==='supply'||item.category==='companion'||(item.category==='material'&&item.tier===materialTier):
+  !['supply','material','companion','chest'].includes(item.category)
  ).sort((a,b)=>Number(b.category==='material')-Number(a.category==='material'));
  const groups=groupShopOffers(items,rewardSection,SECTIONS);
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>

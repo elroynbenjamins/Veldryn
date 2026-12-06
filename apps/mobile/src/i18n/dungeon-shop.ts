@@ -59,6 +59,9 @@ export const germanDungeonShopCopy:Readonly<Record<string,string>>={
  'background':'Hintergrund',
  'pet':'Haustier',
  'Profile icon · visual only':'Profilsymbol · nur optisch',
+ 'Regional Chests':'Regionale Truhen',
+ 'Regional Chest · 2 reward rolls':'Regionale Truhe · 2 Belohnungswürfe',
+ 'chest':'Truhe',
 };
 
 /** Translate only the exact English name tied to its immutable catalogue ID. */
@@ -87,6 +90,9 @@ export const germanDungeonShopOfferNames:Readonly<Record<string,readonly [string
  dshop_frostmarch_border:['Frostbound Chime','Frostgebundenes Glockenspiel'],
  dshop_frostmarch_background:['Shiverlake Reflections','Spiegelungen des Zittersees'],
  dshop_frostmarch_pet:['Choirbell Sprite','Chorglocken-Wicht'],
+ dshop_asterfall_chest:['Asterfall Chest','Sternenfall-Truhe'],
+ dshop_sunscar_chest:['Sunscar Chest','Sonnennarbe-Truhe'],
+ dshop_frostmarch_chest:['Frostmarch Chest','Frostmarsch-Truhe'],
 };
 
 export function dungeonShopText(language:Language,source:string,params:Record<string,string|number>={}):string{

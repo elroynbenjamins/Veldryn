@@ -252,15 +252,68 @@ Anyone mounting the chart later must re-check the thin-day suppression (a UTC da
 needs at least three completed sales from three distinct buyers **and** sellers)
 before it can show real player prices — the suppression is the privacy and
 manipulation control, not a cosmetic filter.
+### V17 abuse controls (2026-12-06)
+
+`20261206120000_market_abuse_controls_private_v17.sql` adds the per-account
+value limits, velocity throttles and repeated-pair monitoring that the V12
+launch gate listed as INCOMPLETE. Five limits: buyer purchase velocity, buyer
+Gold outflow, seller sale velocity, seller Gold inflow, and trades between one
+buyer/seller pair.
+
+- **Usage is measured over `private.market_completed_sale_history_v13`**, the
+  immutable per-offer settlement ledger. Only real settled trades fill a quota,
+  so unsold listings, cancelled offers and failed purchases cannot inflate one,
+  and `market_reject_history_edit_v13` means nothing can be edited to deflate
+  one. Each window is read from its own policy row, so the SQL and the
+  TypeScript share one number instead of keeping two.
+- **The throttle is asserted in both purchase RPCs** after the release guard
+  and the V16 level gate, and before the first mutation, so a refusal moves no
+  Gold, creates no delivery and does not mark an offer sold.
+- **Every limit ships unapproved behind a hard-false CHECK**, so the gate
+  refuses every purchase until a separate reviewed migration drops that
+  constraint with owner-approved numbers. An unreviewed throttle must never
+  read as no throttle. The provisional numbers in the module are a starting
+  point for that review, not policy.
+- **The thresholds are server-only.** The V16 acquisition policy lives in mobile
+  core because a player must be told why an offer is locked; a throttle is the
+  opposite, since publishing the window and the ceiling in the client bundle
+  tells an abuser how to stay under them. The client only ever receives
+  `market_limit_reached`, and the test pins that this message leaks no window
+  or ceiling.
+- **Not duplicated:** the 20 active-listing ceiling is already enforced in both
+  publish paths and covered by `player_market_seller_offers_v5.sql`. A second
+  copy would only be a second number to drift.
+
+Covered by `backend/online/tests/market-abuse-limits-v17.ts` (fail-closed
+behaviour, and the arithmetic exercised against synthetic approved ceilings),
+`backend/tests/market-abuse-v17-sql-static.cjs` (seed parity, call ordering, no
+grants, no leaked thresholds; the ordering and seed assertions were both
+verified non-vacuous) and
+`backend/supabase/tests/player_market_v17_abuse_limits.sql` (rollback-only:
+refusal while unapproved, inclusive ceilings, self-dealing, a deleted limit
+row, pair isolation, and the committed gate still closed after rollback).
+
+**Traceability needs no new ledger.** The settlement history already records
+buyer, seller, item, per-unit Gold, lot size, burned tax and settlement time
+per offer, and `market_action_receipts_v2` keys every action to its idempotency
+receipt. What is missing is an operator read model over them, which belongs
+with the Observability QA case rather than here.
+
+**Still unverified:** like V16, this migration has never run. The two V12
+lifecycle fixtures were patched to approve generous synthetic ceilings inside
+their rollback blocks, because every purchase would otherwise now be refused;
+that patch is unverified too until the PG17 run happens.
+
+
 ### Still outstanding before any trading
 
-1. Disposable PG17 run of the full 25-migration chain and the new gate test.
+1. Disposable PG17 run of the full 26-migration chain and the new V16 and V17 tests.
 2. Mounting the locked-offer badge, which needs the authenticated listing and
    item-detail transport that the V12 gate still blocks.
-3. Abuse controls (per-account value limits, velocity throttles, repeated-pair
-   monitoring, traceability) remain the one launch gate marked INCOMPLETE rather
-   than blocked on something external, and are the next server pass.
+3. Owner-approved numbers for the five V17 abuse limits, and the reviewed
+   migration that drops their hard-false CHECK. Until then the throttle
+   refuses every purchase.
 4. Owner decisions: T5+ market tier floors, and reviewed override entries for
    Frozen Heart and Gem Dust.
-5. Everything else the V12 launch-readiness gate blocks (protected gateway, abuse
-   controls, release switch, live rollout) is unchanged by this work.
+5. Everything else the V12 launch-readiness gate blocks (protected gateway,
+   release switch, live rollout) is unchanged by this work.

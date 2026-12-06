@@ -23,7 +23,7 @@
 | Protected gateway | Verify Supabase Auth token; bind account from Auth, not client; server-only access to private RPC; rate limits | **BLOCKED / no mounted transport** |
 | Marketplace UI | Search/filter/sort, item detail, seller offer management, listing form, confirmation, buy states | **BLOCKED / not mounted** |
 | Inbox equipment | Select buyer character/equipment pouch; distinguish exact gear claim from stack claim | **CLIENT READY / BLOCKED on transport** |
-| Abuse controls | Per-account value limits, velocity throttles, repeated-pair monitoring, transaction receipts and traceability | **INCOMPLETE** |
+| Abuse controls | Per-account value limits, velocity throttles, repeated-pair monitoring, transaction receipts and traceability | **BUILT / UNAPPROVED / unverified on PG17** |
 | Release switch | Separate explicit reviewed migration for launch constraints, operational kill switches, rollback drill | **BLOCKED / NOT AUTHORIZED** |
 | Live rollout | Private staging QA, production backup, controlled cohort, telemetry and on-call incident procedure | **BLOCKED** |
 

@@ -105,6 +105,13 @@ begin
   execute 'alter table private.market_runtime_guard_v1 drop constraint market_runtime_guard_v1_trading_enabled_check';
   execute 'alter table private.market_runtime_guard_v1 drop constraint market_runtime_guard_v1_snapshot_bridge_ready_check';
   execute 'alter table private.market_item_policy_v1 drop constraint market_item_policy_v1_tradable_check';
+  -- V17 abuse limits ship unapproved, so every purchase is refused until an
+  -- owner approves real numbers. Approve generous synthetic ceilings here so
+  -- this fixture still exercises settlement rather than the throttle; the
+  -- throttle itself is covered by player_market_v17_abuse_limits.sql.
+  execute 'alter table private.market_abuse_limit_policy_v17 drop constraint market_abuse_limit_policy_v17_unapproved_check';
+  update private.market_abuse_limit_policy_v17
+    set owner_approved=true,review_status='owner_approved',max_value=1000000000;
   execute 'alter table private.market_equipment_guard_v8 drop constraint market_equipment_guard_v8_equipment_transfers_enabled_check';
   update private.market_runtime_guard_v1 set trading_enabled=true,snapshot_bridge_ready=true;
   update private.market_equipment_guard_v8 set equipment_transfers_enabled=true;

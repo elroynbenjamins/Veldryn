@@ -7,6 +7,9 @@ Owner decisions recorded 2026-12-06:
 - Build the production purchase path now.
 - Account deletion is fulfilled by a manual process.
 - Staging may be read and changed; production may only be read.
+- Later the same day the owner approved: the deletion terms (30 days, 7-day wait, co-op hand-over), the
+  production purchase path, and `sandboxOnProduction` for the App Review period. Production purchases
+  go live after the staging test script (section 10) has passed.
 
 **Production (`nyjwigipamnvpdvpauuv`) has not been changed in any way.** It was read (function list,
 three function definitions, foreign keys, row counts).
@@ -65,9 +68,8 @@ Method: `git merge-base`, `git rev-list --count`, `git diff <merge-base> <branch
 | `fab915085` | Production purchase path: deployment allow-list, per-environment verifier and API client, migration 23. |
 | (this commit) | Deletion request on, 30-day copy in eight languages, manual deletion procedure and script, this document. |
 
-Checks run: mobile and backend typecheck pass. Library tests 157 of 158 pass; the one that does not run
-here is `verifier.test.mjs`, which needs Apple's root certificate file and runs in CI
-(`apple-signed-transaction-verification.yml`). Backend tests 82 of 82 pass. Both generators' `--check`
+Checks run: mobile and backend typecheck pass. Library tests 158 of 158 pass, including
+`verifier.test.mjs` run against Apple's real root certificate (fingerprint checked). Backend tests 82 of 82 pass. Both generators' `--check`
 pass. Mobile tests for the release gate, Apple sign-in hold, purchase UI and deletion UI pass.
 
 ## 4. Purchases
@@ -121,7 +123,6 @@ Things a reviewer should weigh:
 - **The candidates carry a note** saying not to extend the ledger to production by accepting a
   caller-selected environment. Migration 23 overrides it deliberately and explains why in its header: the
   environment comes from data Apple signed, read by a verifier built only for the listed environments.
-- `verifier.test.mjs` has new production cases but has not run on this machine (see section 3).
 
 ### First evidence from staging
 
@@ -154,9 +155,9 @@ so guideline 4.8 does not require Sign in with Apple. An account that linked Goo
 - Requests are fulfilled with `docs/operations/account-deletion-manual-procedure.md` and the script next
   to it. The script is one transaction and refuses the unsafe cases (guild owner, unfinished shared co-op
   run, staff account).
-- The intake migration `20261119183000_online_account_deletion_requests_v1.sql` is applied on staging.
-  **It must be applied on production before any 2.0 build ships**, otherwise the panel cannot load the
-  request status and offers no way to submit.
+- The intake migration `20261119183000_online_account_deletion_requests_v1.sql` is applied on staging and
+  on production (production ledger version `20261206205546`, applied by another session). Its four
+  functions are identical on both databases and no request exists yet.
 
 Facts read from production on 2026-12-06: 737 accounts, 571 of them guests; 3 guilds; no storage buckets;
 172 foreign keys cascade on deleting an account, 20 are set to empty, 11 block (two concern players).
@@ -236,8 +237,7 @@ Still to do, owner only:
 
 ### Production (`nyjwigipamnvpdvpauuv`) — nothing applied; needs the owner's go-ahead
 
-1. `20261119183000_online_account_deletion_requests_v1.sql` — **required before any 2.0 build, Android
-   included**, because the deletion request is now on.
+1. `20261119183000_online_account_deletion_requests_v1.sql` — already present (checked 2026-12-06).
 2. `20261206210100` … `20261206212300`, in order. Do this after the staging test script has passed.
 3. The same role, secret, deploy, schedule and attestation steps as staging, with production values.
 4. For the App Review period add `sandboxOnProduction` to the attestations; remove it after approval.
@@ -268,10 +268,10 @@ Still to do, owner only:
 
 ## 9. Open for the owner
 
-1. **Review and approve the production purchase path** (commit `fab915085`, section 4), then say when
-   production may be changed.
-2. **Confirm the deletion terms**: 30 days, the proposed 7-day wait before deleting, and handing a
-   finished co-op run to another member when its creator is deleted.
+1. Approved 2026-12-06: the production purchase path, the deletion terms and `sandboxOnProduction`
+   during App Review. Production is changed only after the staging test script passes.
+2. **Staging credentials.** Login passwords for the ten roles, the function secrets and the worker
+   schedule are not set yet.
 3. **Release-policy row.** Keep iOS on the `other` row (works today; raise it to 2.0.0 at release) or add
    an `ios` row, which needs the production `CHECK (platform in ('android','other'))` extended, a one-line
    change in `selectReleasePolicyPlatform`, and the EAS variable.
@@ -308,5 +308,4 @@ credentials in the repository.
 
 No purchase, restore, refund, renewal or notification has run end to end. No database connection has been
 made through a restricted role. No real account has been deleted with the manual script. No iOS build or
-device run was made here. `verifier.test.mjs` has not run with Apple's root certificate. Production has
-not been changed.
+device run was made here. Production has not been changed by this work.

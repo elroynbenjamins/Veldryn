@@ -1785,7 +1785,21 @@ const starterFlow={
  "Show locked ({count})":["Show locked ({count})","Gesperrte anzeigen ({count})","Mostrar bloqueados ({count})","Vergrendelde tonen ({count})","Mostra bloccati ({count})","Afficher les verrouillés ({count})"],
  "Hide locked":["Hide locked","Gesperrte ausblenden","Ocultar bloqueados","Vergrendelde verbergen","Nascondi bloccati","Masquer les verrouillés"],
 } as const satisfies Record<string,TranslationRow>;
-const rows={...starterFlow,...common,...storyBossRewardCopy,...combat,...queue,...skills,...inventory,...rewards,...crafting,...details,...enhancement};
+const welcomeBackSummary={
+ "Highlights":["Highlights","Höhepunkte","Destacados","Hoogtepunten","In evidenza","Temps forts"],
+ "Progress":["Progress","Fortschritt","Progreso","Voortgang","Progresso","Progression"],
+ "Kills":["Kills","Besiegt","Bajas","Verslagen","Uccisioni","Victimes"],
+ "{value} XP/h":["{value} XP/h","{value} EP/h","{value} PE/h","{value} XP/u","{value} XP/h","{value} XP/h"],
+ "Lv {level} · {percent}% to {next}":["Lv {level} · {percent}% to {next}","Stufe {level} · {percent} % bis {next}","Nv. {level} · {percent} % hasta {next}","Niv. {level} · {percent}% tot {next}","Liv. {level} · {percent}% al {next}","Niv. {level} · {percent} % vers {next}"],
+ "Lv {level} · Max":["Lv {level} · Max","Stufe {level} · Max.","Nv. {level} · Máx.","Niv. {level} · Max.","Liv. {level} · Max","Niv. {level} · Max"],
+ "R{rank} · {percent}% to R{next}":["R{rank} · {percent}% to R{next}","R{rank} · {percent} % bis R{next}","R{rank} · {percent} % hasta R{next}","R{rank} · {percent}% tot R{next}","R{rank} · {percent}% a R{next}","R{rank} · {percent} % vers R{next}"],
+ "R{rank} · Mastered":["R{rank} · Mastered","R{rank} · Gemeistert","R{rank} · Dominada","R{rank} · Beheerst","R{rank} · Padroneggiata","R{rank} · Maîtrisée"],
+ "{count} activities · {duration}":["{count} activities · {duration}","{count} Aktivitäten · {duration}","{count} actividades · {duration}","{count} activiteiten · {duration}","{count} attività · {duration}","{count} activités · {duration}"],
+ "Show {count} more":["Show {count} more","{count} weitere anzeigen","Mostrar {count} más","Nog {count} tonen","Mostra altri {count}","Afficher {count} de plus"],
+ "Show less":["Show less","Weniger anzeigen","Mostrar menos","Minder tonen","Mostra meno","Afficher moins"],
+ "Unlocked · {items}":["Unlocked · {items}","Freigeschaltet · {items}","Desbloqueado · {items}","Ontgrendeld · {items}","Sbloccato · {items}","Débloqué · {items}"],
+} as const satisfies Record<string,TranslationRow>;
+const rows={...welcomeBackSummary,...starterFlow,...common,...storyBossRewardCopy,...combat,...queue,...skills,...inventory,...rewards,...crafting,...details,...enhancement};
 export type GameplayKey=keyof typeof rows;
 export const gameplayCatalogs=catalogsFor(rows);
 const frostfallExchangeEarlyLocales={
@@ -2137,6 +2151,24 @@ const starterFlowEarlyLocales={
  "Hide locked":["Скрыть закрытые","Kilitlileri gizle"],
 } as const;
 for(const [english,pair] of Object.entries(starterFlowEarlyLocales)){
+ gameplayCatalogs.ru[english as GameplayKey]=pair[0];
+ gameplayCatalogs.tr[english as GameplayKey]=pair[1];
+}
+const welcomeBackSummaryEarlyLocales={
+ "Highlights":["Главное","Öne çıkanlar"],
+ "Progress":["Прогресс","İlerleme"],
+ "Kills":["Убито","Öldürme"],
+ "{value} XP/h":["{value} опыта/ч","{value} TP/sa"],
+ "Lv {level} · {percent}% to {next}":["Ур. {level} · {percent}% до {next}","Sv. {level} · {next} için %{percent}"],
+ "Lv {level} · Max":["Ур. {level} · Макс.","Sv. {level} · Maks."],
+ "R{rank} · {percent}% to R{next}":["R{rank} · {percent}% до R{next}","R{rank} · R{next} için %{percent}"],
+ "R{rank} · Mastered":["R{rank} · Освоено","R{rank} · Ustalaşıldı"],
+ "{count} activities · {duration}":["Занятий: {count} · {duration}","{count} etkinlik · {duration}"],
+ "Show {count} more":["Показать ещё {count}","{count} tane daha göster"],
+ "Show less":["Свернуть","Daha az göster"],
+ "Unlocked · {items}":["Открыто · {items}","Açıldı · {items}"],
+} as const;
+for(const [english,pair] of Object.entries(welcomeBackSummaryEarlyLocales)){
  gameplayCatalogs.ru[english as GameplayKey]=pair[0];
  gameplayCatalogs.tr[english as GameplayKey]=pair[1];
 }

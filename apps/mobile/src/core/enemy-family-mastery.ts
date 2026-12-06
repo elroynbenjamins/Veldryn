@@ -66,7 +66,7 @@ export function backfillEnemyFamilyMastery(speciesPoints:unknown):Record<string,
 }
 
 export function enemyFamilyMastery(state:GameState,id:EnemyFamilyId){
- const points=normalizeEnemyFamilyMastery(state.character?.familyMasteryPoints)[id]??0;
+ const points=normalizeEnemyFamilyMastery(state.account.familyMasteryPoints)[id]??0;
  let rank=0;
  while(rank<FAMILY_MASTERY_MAX_RANK&&points>=familyMasteryPointsForRank(rank+1))rank++;
  return {
@@ -87,10 +87,9 @@ export function recordEnemyFamilyMastery(state:GameState,monsterId:string,kills:
  if(!family||!state.character||!Number.isSafeInteger(kills)||kills<=0)return state;
  const perKill=enemyFamilyMasteryPointsPerKill(monsterId);
  if(perKill<1)return state;
- const points=normalizeEnemyFamilyMastery(state.character.familyMasteryPoints);
- // Multiply only after validating the authoritative kill count; bounded at cap.
+ const points=normalizeEnemyFamilyMastery(state.account.familyMasteryPoints);
  points[family.id]=Math.min(FAMILY_MASTERY_MAX_POINTS,(points[family.id]??0)+kills*perKill);
- return {...state,character:{...state.character,familyMasteryPoints:points}};
+ return {...state,account:{...state.account,familyMasteryPoints:points}};
 }
 
 export const ENEMY_FAMILY_MASTERY_MILESTONES=[

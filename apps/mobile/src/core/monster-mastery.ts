@@ -29,7 +29,7 @@ export function normalizeMonsterMastery(raw:unknown):Record<string,number>{
 }
 export function monsterMastery(state:GameState,id:string){
  const monster=MONSTERS.find(m=>m.id===id);
- const points=monster&&!monster.boss?normalizeMonsterMastery(state.character?.monsterMasteryPoints)[id]??0:0;
+ const points=monster&&!monster.boss?normalizeMonsterMastery(state.account.monsterMasteryPoints)[id]??0:0;
  const rank=monsterMasteryRankFromKills(points);
  const reward=masteryRewardBonuses(rank);
  return {points,rank,
@@ -51,13 +51,10 @@ export function monsterMasteryCombatBonuses(state:GameState,id:string){
 }
 export function recordMonsterMastery(state:GameState,id:string,kills:number):GameState{
  if(!state.character||!MONSTERS.some(m=>m.id===id&&!m.boss)||!Number.isSafeInteger(kills)||kills<=0)return state;
- const points=normalizeMonsterMastery(state.character.monsterMasteryPoints);points[id]=Math.min(MONSTER_MASTERY_MAX_KILLS,(points[id]??0)+kills);
- // The family's progress is independent: it can keep advancing even when
- // the species has already capped at 1,500 kills.
- const next=recordEnemyFamilyMastery({...state,character:{...state.character,monsterMasteryPoints:points}},id,kills);
+ const points=normalizeMonsterMastery(state.account.monsterMasteryPoints);points[id]=Math.min(MONSTER_MASTERY_MAX_KILLS,(points[id]??0)+kills);
+ const nextAccount={...state.account,monsterMasteryPoints:points};
+ const next=recordEnemyFamilyMastery({...state,account:nextAccount},id,kills);
  const counters={...next.account.companionUnlockProgress};
- // Companion requirements are permanent achievements. Never revoke a
- // previously reached Rank-20 companion unlock after the curve rebalance.
  for(const [target,n] of Object.entries(points))
   counters[target]=Math.max(counters[target]??0,monsterMasteryRankFromKills(n));
  const rank20Count=MONSTERS.filter(m=>!m.boss&&monsterMasteryRankFromKills(points[m.id]??0)>=20).length;

@@ -28,7 +28,7 @@ export function MonsterMasteryPanel({state}:{state:GameState}){
  const num=(value:number)=>formatLocalizedNumber(language,value);
  const percent=(value:number)=>formatLocalizedNumber(language,value*100,{minimumFractionDigits:0,maximumFractionDigits:2});
  const [open,setOpen]=useState(false),[expandedSpeciesId,setExpandedSpeciesId]=useState<string|undefined>();
- const available=MONSTERS.filter(m=>!m.boss&&(state.unlockedMonsterIds.includes(m.id)||(state.character?.monsterMasteryPoints?.[m.id]??0)>0));
+ const available=MONSTERS.filter(m=>!m.boss&&(state.unlockedMonsterIds.includes(m.id)||(state.account.monsterMasteryPoints?.[m.id]??0)>0));
  const summary=masterySummary(state,available.map(monster=>monster.id));
  return <Panel>
   <Text style={styles.title}>{t("Monster mastery")}</Text>

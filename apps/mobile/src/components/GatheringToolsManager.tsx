@@ -136,8 +136,8 @@ export function GatheringToolsModal({visible,state,initialSkillId,onClose,onComm
 }
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- bar:{gap:8,paddingHorizontal:10,paddingVertical:8,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},
- barRow:{flexDirection:'row',alignItems:'center',gap:10},
+ bar:{gap:6,paddingHorizontal:8,paddingVertical:6,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
+ barRow:{flexDirection:'row',alignItems:'center',gap:8},
  barCopy:{flex:1,minWidth:0,gap:2},
  eyebrow:{fontSize:10,lineHeight:14,fontWeight:'900',letterSpacing:.7,color:C.muted},
  barSummary:{fontSize:12,lineHeight:17,fontWeight:'800'},

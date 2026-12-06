@@ -66,7 +66,7 @@ export function profileIconCollection(state:GameState,nowMs=Date.now()):ProfileI
  const tester=profileCosmeticsTester(state);
  const portraits=PROFILE_ICON_CATALOG.filter(row=>!wave2SetFor('icon',row.id)||wave2Owned(state.account,'icon',row.id)).filter(row=>(row.group!=='Dungeon'||DUNGEON_MARKS_SHOP_RELEASED||owned.has(row.id))&&(row.group!=='Cosmetics'||PROFILE_COSMETICS_STORE_RELEASED||tester||owned.has(row.id))).map(row=>{const artworkReady=row.group==='Cosmetics'&&tester&&!wave2SetFor('icon',row.id)?true:row.artworkReady??true;return {...row,artworkReady,selected:selected===row.id,unlocked:
   row.group==='Starter'||(artworkReady&&owned.has(row.id))
-  ||(row.monsterId!==undefined&&characters.some(c=>(c?.monsterMasteryPoints?.[row.monsterId!]??0)>=10))
+  ||(row.monsterId!==undefined&&(state.account.monsterMasteryPoints?.[row.monsterId!]??0)>=10)
   ||(row.bossId!==undefined&&state.defeatedBossIds.includes(row.bossId))}});
  const known=new Set<string>(portraits.map(row=>row.id));
  const rewards=LIVE_EVENT_CATALOG.flatMap(event=>[...CLASSES.flatMap(c=>event.milestones(c.id).map(row=>row.reward)),...event.shop.map(row=>row.reward),...event.communityMilestones.flatMap(row=>row.reward?[row.reward]:[]),...event.discoveries.map(row=>row.reward)]);

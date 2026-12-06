@@ -136,10 +136,10 @@ for(const [regionId,entryLevel,oldId,food,tier] of [
  const previous=regionalCombatFixture({regionId,regionName,monsterId:oldId,level:entryLevel-1,tier,foodId:food},'prepared','IRONWARDEN');
  const oldSave={...previous,defeatedBossIds:[],exploredRouteIds:[]} as GameState;
  check(regionTravelAvailability(oldSave,world)==='available',regionId+' previously-visited character lost regional access after rescale');
- const newArrival={...oldSave,currentRegionId:'GREENFIELDS',unlockedMonsterIds:[],character:{...oldSave.character!,monsterMasteryPoints:{}}} as GameState;
+ const newArrival={...oldSave,currentRegionId:'GREENFIELDS',unlockedMonsterIds:[]} as GameState;
  check(regionTravelAvailability(newArrival,world)==='locked',regionId+' should still require new entry levels for fresh characters');
- const mastered={...newArrival,character:{...newArrival.character!,monsterMasteryPoints:{[oldId]:3}}} as GameState;
- check(regionTravelAvailability(mastered,world)==='available',regionId+' previous mastery must preserve a historical visit');
+ const withUnlock={...newArrival,unlockedMonsterIds:[oldId]} as GameState;
+ check(regionTravelAvailability(withUnlock,world)==='available',regionId+' unlocked monster must preserve a historical visit');
 }
 check(REGIONAL_AREAS.length===8,'Do not introduce additional subzones');
 check(MONSTERS.find(m=>m.id==='FALLEN_KNIGHT')?.level===25,'Asterfall story boss unchanged');

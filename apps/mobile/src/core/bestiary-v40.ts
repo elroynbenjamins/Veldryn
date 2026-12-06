@@ -17,7 +17,7 @@ function statusFor(state:GameState,monster:MonsterDef):BestiaryStatus{
  return state.unlockedMonsterIds.includes(monster.id)?'discovered':'unknown';
 }
 export function bestiaryProjection(state:GameState):BestiaryProjection{
- const entries=MONSTERS.map(monster=>{const points=state.character?.monsterMasteryPoints?.[monster.id]??0,status=statusFor(state,monster);return{id:monster.id,name:monster.name,zone:monster.zone,level:monster.level,boss:!!monster.boss,status,masteryPoints:points,masteryTier:masteryTier(points),drops:status==='unknown'?[]:monster.drops.map(drop=>({...drop}))}});
+ const entries=MONSTERS.map(monster=>{const points=state.account.monsterMasteryPoints?.[monster.id]??0,status=statusFor(state,monster);return{id:monster.id,name:monster.name,zone:monster.zone,level:monster.level,boss:!!monster.boss,status,masteryPoints:points,masteryTier:masteryTier(points),drops:status==='unknown'?[]:monster.drops.map(drop=>({...drop}))}});
  const byZone=new Map<string,BestiaryEntryProjection[]>();for(const entry of entries){const list=byZone.get(entry.zone)??[];list.push(entry);byZone.set(entry.zone,list)}
  const zones=[...byZone.entries()].map(([zone,rows])=>{const discovered=rows.filter(row=>row.status!=='unknown').length,defeated=rows.filter(row=>row.status==='defeated'||(!row.boss&&row.masteryPoints>0)).length,total=rows.length;return{zone,entries:rows,discovered,defeated,total,completionPercent:total?Math.round(discovered/total*100):100}});
  const discovered=entries.filter(row=>row.status!=='unknown').length,defeated=entries.filter(row=>row.status==='defeated'||(!row.boss&&row.masteryPoints>0)).length,total=entries.length;

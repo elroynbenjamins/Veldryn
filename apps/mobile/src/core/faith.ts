@@ -24,7 +24,8 @@ function validFaithSelections(raw:CharacterFaithState|undefined,level:number){
  return selections;
 }
 function safeFaithXp(xp:unknown){return typeof xp==='number'&&Number.isFinite(xp)?Math.max(0,Math.min(MAX_XP,Math.floor(xp))):0;}
-function stateFaithXp(state:GameState){return Math.max(safeFaithXp(state.character?.faith?.xp),safeFaithXp(state.skills.find(s=>s.skillId==='faith')?.xp));}
+function stateFaithXp(state:GameState){return safeFaithXp(state.account?.faithProgress?.earnedXp)||Math.max(safeFaithXp(state.character?.faith?.xp),safeFaithXp(state.skills.find(s=>s.skillId==='faith')?.xp));}
+export function accountFaithXp(state:GameState){return stateFaithXp(state);}
 export function normalizeFaith(raw:any):CharacterFaith{
  const xp=safeFaithXp(raw?.xp);
  const selected=faithBlessingDef(raw?.selectedBlessingId),p=raw?.practice,tier=FAITH_TIERS.find(t=>t.id===p?.tierId);
@@ -68,6 +69,7 @@ export function reserveFaithPractice(state:GameState,tierId:string,requestedCoun
  if(!state.character)throw new Error('Create a character first.');
  const faith=activeFaithPreferences(state),tier=FAITH_TIERS.find(t=>t.id===tierId);
  if(faith.practice)throw new Error('Stop the current practice first.');
+ if(state.account?.faithProgress&&state.otherCharacters?.some(r=>r.character.faith?.practice))throw new Error('Another character is already practicing Faith.');
  if(!tier||tier.level>faithLevel(state))throw new Error('Faith tier is locked.');
  if(faith.xp>=MAX_XP)throw new Error('Faith is mastered.');
  const count=requestedCount==='all'?allFaithPracticeCount(state,tierId):requestedCount;
@@ -96,7 +98,9 @@ export function settleFaithPractice(state:GameState,now:number,capSeconds:number
  const nextPractice=remaining&&!mastered?{...p,remaining,lastClaimAtMs:now,progressMs:Math.floor(total%(tier.seconds*1000))}:undefined;
  const nextActivity=nextPractice&&state.activity?{...state.activity,lastClaimAtMs:now,faithPractice:{tierId:nextPractice.tierId,remainingPractices:nextPractice.remaining,lastClaimAtMs:now,progressFraction:nextPractice.progressMs/(tier.seconds*1000)}}:null;
  const qualifyingActivitySeconds=nextPractice?Math.floor(elapsed/1000):actions?Math.max(0,Math.min(Math.floor(elapsed/1000),Math.floor((actions*tier.seconds*1000-p.progressMs)/speed/1000))):0;
- return {state:{...state,rewardRemainders:{...(state.rewardRemainders??{}),[key]:remainder},activity:nextActivity,character:{...state.character,faith:{...faith,xp:faith.xp+xp,practice:nextPractice}}},refund,reward:{...empty,xp,elapsedSeconds:Math.floor(elapsed/1000),qualifyingActivitySeconds,faithActions:actions,faithXp:xp,holyWaterConsumed:actions*tier.water,faithWaterRefund:refund}};
+ const newXp=faith.xp+xp;
+ const nextAccount=state.account?.faithProgress?{...state.account,faithProgress:{...state.account.faithProgress,earnedXp:newXp}}:state.account;
+ return {state:{...state,account:nextAccount,rewardRemainders:{...(state.rewardRemainders??{}),[key]:remainder},activity:nextActivity,character:{...state.character,faith:{...faith,xp:newXp,practice:nextPractice}}},refund,reward:{...empty,xp,elapsedSeconds:Math.floor(elapsed/1000),qualifyingActivitySeconds,faithActions:actions,faithXp:xp,holyWaterConsumed:actions*tier.water,faithWaterRefund:refund}};
 }
 export function cancelFaithPractice(state:GameState):{state:GameState;refund:number}{
  const faith=activeFaithPreferences(state),reservation=state.activity?.faithPractice,p=faith.practice??(reservation?{tierId:reservation.tierId,remaining:reservation.remainingPractices,lastClaimAtMs:reservation.lastClaimAtMs,progressMs:0}:undefined),tier=FAITH_TIERS.find(t=>t.id===p?.tierId);

@@ -16,7 +16,7 @@ state={...state,character:{...state.character!,level:40}};
 const sunscar=regionalStoryLeads('SUNSCAR',state);
 ok(sunscar[0].status==='available'&&sunscar[1].status==='available'&&sunscar[2].status==='available','Level 40 should expose all authored Sunscar leads');
 ok(nextRegionalStoryLead('SUNSCAR',state)?.id==='SUNSCAR_01','Next lead should start at the first unresolved chapter');
-state={...state,character:{...state.character!,monsterMasteryPoints:{SUNSCAR_SCORPION:500}}};
+state={...state,account:{...state.account,monsterMasteryPoints:{SUNSCAR_SCORPION:500}}};
 ok(regionalStoryLeads('SUNSCAR',state)[0].status==='mastered','Mastery 20 should mark the first lead mastered');
 ok(nextRegionalStoryLead('SUNSCAR',state)?.id==='SUNSCAR_02','Next lead should advance after the first hunt is mastered');
 const ashlands=regionalStoryLeads('ASHLANDS',state);

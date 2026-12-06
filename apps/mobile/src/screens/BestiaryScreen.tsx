@@ -58,10 +58,10 @@ export function BestiaryScreen({state}:{state:GameState}){
  const familyName=bonuses?.familyId?enemyFamilyById(bonuses.familyId)?.name:undefined;
  const completeDrops=!!species?.dropKnowledge||!!bonuses?.family?.dropKnowledge;
  const releasedMonsterIds=new Set(allRows.map(row=>row.monster.id));
- const seenIds=new Set([...state.unlockedMonsterIds,...Object.keys(state.character?.monsterMasteryPoints??{})].filter(id=>releasedMonsterIds.has(id)));
+ const seenIds=new Set([...state.unlockedMonsterIds,...Object.keys(state.account.monsterMasteryPoints??{})].filter(id=>releasedMonsterIds.has(id)));
  const families=ENEMY_FAMILIES.filter(family=>family.monsterIds.some(id=>releasedMonsterIds.has(id))).map(family=>{
   const members=family.monsterIds.filter(id=>seenIds.has(id));
-  const known=members.length>0||(state.character?.familyMasteryPoints?.[family.id]??0)>0;
+  const known=members.length>0||(state.account.familyMasteryPoints?.[family.id]??0)>0;
   const progress=enemyFamilyMasteryGuidance(state,family.id);
   return {...family,known,progress,members};
  }).sort((a,b)=>Number(b.known)-Number(a.known)||b.progress.rank-a.progress.rank||a.name.localeCompare(b.name));

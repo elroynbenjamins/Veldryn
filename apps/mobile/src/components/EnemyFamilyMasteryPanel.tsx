@@ -25,9 +25,9 @@ export function EnemyFamilyMasteryPanel({state}:{state:GameState}){
  const num=(value:number)=>formatLocalizedNumber(language,value);
  const percent=(value:number)=>formatLocalizedNumber(language,value*100,{minimumFractionDigits:0,maximumFractionDigits:2});
  const [open,setOpen]=useState(false),[expandedFamilyId,setExpandedFamilyId]=useState<string|undefined>();
- const seenIds=new Set([...state.unlockedMonsterIds,...Object.keys(state.character?.monsterMasteryPoints??{})]);
+ const seenIds=new Set([...state.unlockedMonsterIds,...Object.keys(state.account.monsterMasteryPoints??{})]);
  const families=ENEMY_FAMILIES.filter(family=>family.monsterIds.length>0&&
-  (family.monsterIds.some(id=>seenIds.has(id))||(state.character?.familyMasteryPoints?.[family.id]??0)>0))
+  (family.monsterIds.some(id=>seenIds.has(id))||(state.account.familyMasteryPoints?.[family.id]??0)>0))
   .map(family=>({...family,progress:enemyFamilyMasteryGuidance(state,family.id)}))
   .sort((a,b)=>b.progress.rank-a.progress.rank||b.progress.points-a.progress.points||a.name.localeCompare(b.name));
  return <Panel>

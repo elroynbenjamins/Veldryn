@@ -24,11 +24,9 @@ function retainedRegionalVisit(state:GameState,zone:WorldZoneDef){
   // A monster unlock ID alone is insufficient because old saves can auto-grant
   // all ordinary hunts in a visited region. Never inspect otherCharacters.
   return state.currentRegionId===zone.id
-    // A historical Ashlands save necessarily crossed Frostmarch. Preserve this
-    // backwards-compatible return path while Ashlands itself stays unreleased.
     ||(zone.id==='FROSTMARCH'&&state.currentRegionId==='ASHLANDS')
     ||MONSTERS.some(monster=>monster.zone===zone.name
-    &&(state.character?.monsterMasteryPoints?.[monster.id]??0)>0);
+    &&(state.unlockedMonsterIds??[]).includes(monster.id));
 }
 export function regionTravelLockReason(state:GameState,zone:WorldZoneDef){
   if(worldZoneInDevelopment(zone))return zone.name+' is still in development';
@@ -68,9 +66,6 @@ export function furthestUnlockedCombatZone(state:GameState):WorldZoneDef|undefin
   }
   consider(state.currentRegionId);
   const known=new Set(state.unlockedMonsterIds??[]);
-  for(const [monsterId,mastery] of Object.entries(state.character.monsterMasteryPoints??{})){
-    if(Number(mastery)>0)known.add(monsterId);
-  }
   if(state.activity?.kind==='combat')known.add(state.activity.targetId);
   for(const monster of MONSTERS){
     if(!monster.boss&&known.has(monster.id)){

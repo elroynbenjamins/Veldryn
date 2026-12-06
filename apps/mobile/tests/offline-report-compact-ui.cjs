@@ -6,6 +6,7 @@ const path=require('node:path');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 const popup=read('src/components/RewardPopup.tsx');
 const timeline=read('src/components/ActivityQueueResults.tsx');
+const summary=read('src/components/WelcomeBackSummary.tsx');
 const icons=read('src/core/activity-icon.ts');
 const recipes=read('src/content/cross-profession-components.ts');
 
@@ -15,24 +16,24 @@ assert(popup.includes('compactOffline=shouldUseCompactOfflineReport(welcomeBack,
 assert(popup.includes("import {shouldUseCompactOfflineReport} from '../core/offline-report-layout'"));
 assert(popup.includes('compactOffline&&s.compactCard'));
 assert(popup.includes('compactOffline&&s.compactCardContent'));
-assert(popup.includes('compact={compactOffline}'));
-assert(popup.includes('(!compactOffline||showCompactDetails)&&welcomeReport'));
-assert(popup.includes('(!compactOffline||showCompactDetails)&&<View style={s.loot}>'));
-assert(popup.includes('accessibilityState={{expanded:showCompactDetails}}'));
-assert(popup.includes('compactOffline&&hasCompactDetails'));
-assert(popup.includes('compactOffline&&positiveLoot.length>2'));
-assert(popup.includes('compactOffline&&s.compactProgressionRow'));
-assert(popup.includes('compactOffline&&s.compactTotalNumber'));
-assert(popup.includes('s.compactDetailsPressed'));
-assert(popup.includes('compactOffline?1:undefined'));
 assert(popup.includes('compactOffline&&s.compactActionArea'));
 assert(popup.includes("compactCard:{maxHeight:'96%'"));
+// Welcome-back reports render the dedicated summary; narrow screens get its compact variant.
+assert(popup.includes('{welcomeBack?<WelcomeBackSummary ')&&popup.includes('compact={compactOffline}'));
+assert(summary.includes('const columns=compact?5:6'));
+assert(summary.includes('compact&&s.statValueCompact'));
+assert(summary.includes('compact&&s.highlightArtCompact'));
+assert(summary.includes('numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}'));
+// Long loot lists collapse behind one labelled tile instead of a details toggle.
+assert(summary.includes('overflow=tiles.length>columns*2&&!showAllLoot'));
+assert(summary.includes("accessibilityLabel={hiddenCount>0?gt('Show {count} more',{count:hiddenCount}):gt(\"Show less\")}"));
 
-// Both regular and compact reports resolve recipe IDs and wrap mastery values.
+// Both reports resolve recipe IDs and wrap mastery values.
 assert(popup.includes("activity?activityTargetLabel(activity):'Activity'"));
-assert(popup.includes('gl(rewardSourceLabel(row.actionId))'));
-assert(!popup.includes("row.actionId.replace(/_/g,' ')"));
-assert(popup.includes("<Text style={s.progressMeta}>{gt('Mastery {before} → {after} · +{points}'"));
+assert(summary.includes('gl(rewardSourceLabel(row.actionId))'));
+assert(!summary.includes("row.actionId.replace(/_/g,' ')")&&!popup.includes("row.actionId.replace(/_/g,' ')"));
+assert(summary.includes("gt('R{rank} · {percent}% to R{next}'"));
+assert(summary.includes('gl(activityTargetLabel(row.activity))'));
 
 // Compact timeline keeps the normal presentation as its fallback and
 // retains access to each activity's loot and queue warnings.

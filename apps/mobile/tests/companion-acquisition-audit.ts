@@ -49,8 +49,7 @@ ok(COMBAT_COMPANIONS.every(def=>ids.includes(def.id)),'All visible companions mu
 // qualifying character is not the active one.
 let main=createCharacter(newGame(0),'IRONWARDEN','Roster Main');
 const alt=createCharacter(newGame(0),'DAWNKEEPER','Roster Alt');
-const boostedAlt={...alt.character!,monsterMasteryPoints:{FOREST_TROLL:monsterMasteryKillsForRank(20),GLOAM_MITE:monsterMasteryKillsForRank(20)}};
-main={...main,otherCharacters:[{character:boostedAlt,skills:alt.skills.map(s=>s.skillId==='smithing'?{...s,level:30,xp:totalXpAtLevel(30)}:s),quests:alt.quests,inventory:alt.inventory,overflow:alt.overflow,activity:null,currentRegionId:alt.currentRegionId}]};
+main={...main,account:{...main.account,monsterMasteryPoints:{FOREST_TROLL:monsterMasteryKillsForRank(20),GLOAM_MITE:monsterMasteryKillsForRank(20)}},otherCharacters:[{character:alt.character!,skills:alt.skills.map(s=>s.skillId==='smithing'?{...s,level:30,xp:totalXpAtLevel(30)}:s),quests:alt.quests,inventory:alt.inventory,overflow:alt.overflow,activity:null,currentRegionId:alt.currentRegionId}]};
 const shadeRequirement=combatCompanionDef('UNIT_007')!.unlockRequirements[0];
 const trollRequirement=combatCompanionDef('UNIT_004')!.unlockRequirements[0];
 const automatonSkillRequirement=combatCompanionDef('UNIT_010')!.unlockRequirements[1];
@@ -62,7 +61,7 @@ for(const [req,label] of [[shadeRequirement,'Gloam Mite Mastery'],[trollRequirem
 for(const classId of classIds){
  const state=createCharacter(newGame(0),classId,'Neutral recruit');
  ok(!companionUnlockRequirementMet(state,shadeRequirement),classId+' must not unlock Gloamknife Shade before mastery');
- const eligible={...state,character:{...state.character!,monsterMasteryPoints:{GLOAM_MITE:monsterMasteryKillsForRank(20)}}};
+ const eligible={...state,account:{...state.account,monsterMasteryPoints:{GLOAM_MITE:monsterMasteryKillsForRank(20)}}};
  ok(companionUnlockRequirementMet(eligible,shadeRequirement),classId+' must unlock Gloamknife Shade with mastery');
  ok(companionRequirementProgress(eligible,shadeRequirement).complete,classId+' must display completed mastery');
 }

@@ -1,7 +1,7 @@
 import type {ClassId} from '../core/types';
 import type {EquipmentV2Profile,EquipmentV2Tier,EquipmentV2WeaponHands} from '../core/equipment-crafting-v2-foundation';
 import {equipmentV2PreviewArmamentStats,equipmentV2PreviewBaseStats} from '../core/equipment-crafting-v2-foundation';
-import {EQUIPMENT_V2_CLASS_WEAPONS} from './equipment-v2-catalog';
+import {EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_CLASS_ALT_WEAPONS} from './equipment-v2-catalog';
 
 /** HIDDEN class-compatible weapon and off-hand archetype templates for all four
  * early tiers. They do not spawn items or change current equip restrictions.
@@ -29,6 +29,10 @@ export const V2_CLASS_ARMAMENT_SPECS:readonly V2ClassArmamentSpec[]=EQUIPMENT_V2
  classId:weapon.classId,weaponName:weapon.name,weaponProfile:weapon.profile,hands:weapon.hands,
  ...V2_CLASS_OFFHAND_DESIGN[weapon.classId],
 }));
+export const V2_CLASS_ALT_ARMAMENT_SPECS:readonly V2ClassArmamentSpec[]=EQUIPMENT_V2_CLASS_ALT_WEAPONS.map(weapon=>({
+ classId:weapon.classId,weaponName:weapon.name,weaponProfile:weapon.profile,hands:weapon.hands,
+ ...V2_CLASS_OFFHAND_DESIGN[weapon.classId],
+}));
 const TIER_NAMES:Readonly<Record<EquipmentV2Tier,string>>={
  1:'Fieldborn',2:'Ironwood',3:'Sunscar',4:'Glassbound',
 };
@@ -42,6 +46,12 @@ export const EQUIPMENT_V2_ARMAMENTS:readonly V2Armament[]=
    id:'EQ2_OFFHAND_T'+tier+'_'+spec.classId,name:TIER_NAMES[tier]+' '+spec.offhandName};
   return [weapon,offhand];
  }));
+export const EQUIPMENT_V2_ALT_ARMAMENTS:readonly V2Armament[]=
+ ([1,2,3,4] as const).flatMap(tier=>V2_CLASS_ALT_ARMAMENT_SPECS.flatMap(spec=>{
+  const base={tier,classId:spec.classId,material:spec.material};
+  return [{...base,slot:'weapon' as const,profile:spec.weaponProfile,hands:spec.hands,
+   id:'EQ2_ALT_WEAPON_T'+tier+'_'+spec.classId,name:TIER_NAMES[tier]+' '+spec.weaponName}];
+ }));
 /** New class weapon templates are craftable by all classes but only wearable
  * by the class whose archetype they match. Never merge with legacy V33 IDs.
  */
@@ -52,7 +62,7 @@ const V2_WEAPON_ROLE_BY_CLASS:Readonly<Record<ClassId,'tank'|'damage'|'support'>
  DAWNKEEPER:'support',STONECALLER:'support',
 };
 export const EQUIPMENT_V2_CRAFTABLE_ARMAMENTS:readonly V2CraftableArmament[]=
- EQUIPMENT_V2_ARMAMENTS.map(item=>({
+ [...EQUIPMENT_V2_ARMAMENTS,...EQUIPMENT_V2_ALT_ARMAMENTS].map(item=>({
   ...item,role:V2_WEAPON_ROLE_BY_CLASS[item.classId],classRestriction:item.classId,
  }));
 export function equipmentV2ArmamentStats(item:V2Armament,quality=50,rarityMultiplier=1){

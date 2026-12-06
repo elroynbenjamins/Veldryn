@@ -36,7 +36,7 @@ ok(character.includes('label={profileT(language,"Haste")}'),'Character stats mus
 ok(character.includes('label={profileT(language,"Armor")}')&&character.includes('label={profileT(language,"Ward")}')&&character.includes('label={profileT(language,"Tenacity")}'),'Character stats must surface V33 defensive set stats');
 
 ok(inspect.includes("row.runtime==='live'?gt(\"LIVE\"):it('HOOK')"),'Item inspect must distinguish live thresholds from conditional hooks');
-ok(inspect.includes("gearDecision.set.tier")&&inspect.includes('2/4/8/10 always-on V33 bonuses are live'),'Item inspect note is only shown for higher-tier pending hooks');
+ok(inspect.includes('gearDecision.set.active.map')&&inspect.includes('gearDecision.set.next')&&inspect.includes('gearDecision.set.currentPieces'),'Item inspect shows set progress, active bonuses and the next threshold from the canonical decision');
 ok(setPanel.includes('progress.thresholds.map')&&setPanel.includes('t.pieces===6&&t.active&&!earlySet?gt("PENDING")')&&setPanel.includes('t.active?gt("REACHED"):gt("LOCKED")'),'Set progress marks T1–T4 6pc reached and later hooks pending');
 
 console.log('PASS: V33 set runtime and UI distinguish early live six-piece bonuses from later pending hooks');

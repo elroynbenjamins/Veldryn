@@ -36,7 +36,8 @@ for (const name of names) {
   const config = compile[1] ?? 'tsconfig.json';
   const tests = [];
   for (const command of commands) {
-    const match = command.match(/^node (dist(?:-[a-z0-9-]+|\/[a-z0-9-]+)*\/[a-zA-Z0-9_./-]+\.js)$/);
+    // Compiled tests under dist*/, or a committed static CommonJS check directly in backend/tests/.
+    const match = command.match(/^node (dist(?:-[a-z0-9-]+|\/[a-z0-9-]+)*\/[a-zA-Z0-9_./-]+\.js|tests\/[a-zA-Z0-9_-]+\.cjs)$/);
     if (!match || match[1].includes('..')) {
       console.error(`Unsupported test command in ${name}: ${command}`);
       process.exit(2);

@@ -2,8 +2,10 @@ import {Platform} from 'react-native';
 import * as Crypto from 'expo-crypto';
 declare const process:{env:Record<string,string|undefined>};
 
-// Enabled on iOS builds whose profile sets the flag (staging and production).
-export const appleAccountLinkingEnabled=Platform.OS==='ios'&&process.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED==='true';
+// Held back from production for Veldryn 2.0: a public build that offers Sign in with Apple must also
+// revoke the Apple authorization when the account is deleted, and that server path is not hosted yet.
+// Staging and TestFlight builds whose profile sets the flag keep it.
+export const appleAccountLinkingEnabled=Platform.OS==='ios'&&process.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED==='true'&&process.env.EXPO_PUBLIC_RELEASE_CHANNEL!=='production';
 
 export async function requestNativeAppleIdentity(){
  if(!appleAccountLinkingEnabled)throw new Error('Apple sign-in is unavailable in this build.');

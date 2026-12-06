@@ -17,10 +17,11 @@ assert.match(gathering,/numberOfLines=\{2\} style=\{s\.name\}/,
 assert.match(gathering,/s\.metaLine/, 'HERE must live in a separate, responsive metadata row');
 assert.match(gathering,/s\.locationMeta/, 'Current-region/location metadata is preserved');
 assert.match(gathering,/inCurrentRegion\?gt\('Here'\):regionName/, 'The current region still receives its localized Here marker');
-assert.match(gathering,/<DisclosureControl label=\{gt\('Drops'\)\}/, 'Drops use labeled disclosure');
+assert.match(gathering,/<DisclosureControl label=\{gt\('Drop %'\)\}/, 'Drops use labeled disclosure');
 assert.doesNotMatch(gathering,/>\{expanded\?'⌃':'⌄'\}/, 'No tiny chevron-only Drops toggles');
 assert.match(tools,/size-inset\*2/, 'Tool icons fit within frames with real breathing room');
-assert.match(skills,/<GatheringToolLoadoutPanel state=\{state\} skillId=\{gatheringSkill\}/,
+assert.match(skills,/<GatheringToolSwitchBar state=\{state\} skillId=\{gatheringSkill\}/,'Gathering skills show the compact tool bar and open the Gathering Tools screen');
+assert.match(require('fs').readFileSync(require('path').join(__dirname,'../src/components/GatheringToolsManager.tsx'),'utf8'),/<GatheringToolLoadoutPanel state=\{state\} skillId=\{skillId\}/,
  'Gathering skills must use the reviewed tier-first tool panel');
 assert.match(toolPanel,/small=width<360\|\|fontScale>=1\.3/,
  'Tool tiers must scale for narrow phones and large text');

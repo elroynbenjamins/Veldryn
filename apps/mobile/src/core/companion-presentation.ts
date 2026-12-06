@@ -42,7 +42,7 @@ export function companionRequirementProgress(state:GameState,req:CompanionDefini
  let current=state.account.companionUnlockProgress?.[target]??0;
  const rosterCharacters=[state.character,...(state.otherCharacters??[]).map(row=>row.character)].filter((row):row is NonNullable<GameState['character']>=>!!row);
 
- if(req.type==='monster_mastery'&&MONSTERS.some(m=>m.id===target))current=Math.max(current,monsterMastery(state,target).rank,...rosterCharacters.map(character=>monsterMasteryRankFromKills(character.monsterMasteryPoints?.[target]??0)));
+ if(req.type==='monster_mastery'&&MONSTERS.some(m=>m.id===target))current=Math.max(current,monsterMastery(state,target).rank);
 
  if(req.type==='quest')current=[state.quests,...(state.otherCharacters??[]).map(row=>row.quests)].some(quests=>quests.some(q=>q.questId===target&&q.status==='claimed'))?1:0;
  if(req.type==='skill_level')current=Math.max(0,...[state.skills,...(state.otherCharacters??[]).map(row=>row.skills)].map(skills=>skills.find(s=>s.skillId===target)?.level??0));

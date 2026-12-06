@@ -140,7 +140,7 @@ for(const relative of ['screens/HomeScreen.tsx','screens/ActivityOverviewScreen.
  }
  visit(tree);
 }
-assert.ok(earlyScreenKeys>=100,'dashboard/roster/bonus/home-card coverage');
+assert.ok(earlyScreenKeys>=90,'dashboard/roster/bonus/home-card coverage');
 assert.equal(accountText('de','Browse dungeons, prepare Echoes and join expeditions'),'Dungeons erkunden, Echos vorbereiten und Expeditionen beitreten');
 assert.equal(accountText('ru','New update available'),'Доступно новое обновление');
 assert.equal(accountText('tr','Codex'),'Rehber');

@@ -99,7 +99,7 @@ const sunscarScorpion=MONSTERS.find(monster=>monster.id==='SUNSCAR_SCORPION')!;
 ok(sunscarScorpion.drops.some(drop=>drop.itemId==='DUNEWOOD'),'Sunscar entry hunts should offer an alternative to level-26 woodcutting');
 ok(sunscarScorpion.drops.some(drop=>drop.itemId==='SUNSCALE'),'Sunscar entry hunts should offer an alternative to level-26 herbalism');
 // Test the authentic Rank-5 boundary from the current 1,500-kill mastery curve.
-const leadState=(points:number)=>({character:{level:40,monsterMasteryPoints:{SUNSCAR_SCORPION:points}}}) as unknown as GameState;
+const leadState=(points:number)=>({character:{level:40},account:{monsterMasteryPoints:{SUNSCAR_SCORPION:points}}}) as unknown as GameState;
 const rankFiveKills=monsterMasteryKillsForRank(5);
 const before=regionalStoryLeads('SUNSCAR',leadState(rankFiveKills-1));
 const after=regionalStoryLeads('SUNSCAR',leadState(rankFiveKills));

@@ -586,7 +586,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   // Class skills deliver a share of hunt damage; gear Ability Damage scales only
   // that share, so kill rates are unchanged without it.
   const skillOutput=1+classSkillDamageShare(c.classId)*Math.max(0,Math.min(.5,stats.abilityDamage??0));
-  const speed=Math.max(COMBAT_SPEED_MIN,Math.min(COMBAT_SPEED_MAX,boostedPower/Math.max(1,expected)))*style.speedMultiplier*tactic.speedMultiplier*modifiers.combatSpeedMultiplier*companion.outputMultiplier*masteryBonuses.damageMultiplier*(1+effectGems.combat_speed)*setOutput*combatCandy*supplyCombatSpeed*progressionSpeedPenalty*outgoingPreparation;
+  const speed=Math.max(COMBAT_SPEED_MIN,Math.min(COMBAT_SPEED_MAX,boostedPower/Math.max(1,expected)))*style.speedMultiplier*tactic.speedMultiplier*modifiers.combatSpeedMultiplier*companion.outputMultiplier*masteryBonuses.damageMultiplier*(1+effectGems.combat_speed)*setOutput*(combatCandy+supplyCombatSpeed-1)*progressionSpeedPenalty*outgoingPreparation;
   // Early regions resolve actual landed attacks rather than scaling an
   // authored monster timer. Crits and misses can change the number of swings;
   // the search phase limits easy-area kill rates without artificial HP.
@@ -727,7 +727,7 @@ export interface ActiveHuntSkillEffect {atMs:number;name:string;kind:'recovery'|
 function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now()){
  const c=state.character!,activity=state.activity!,startsAtMs=activity?.lastClaimAtMs??nowMs-elapsed*1000;
  const unprepared={...state,character:{...c,preparation:undefined}},plain=combatRuntimeDetails(unprepared,monsterId,startsAtMs,elapsed),prepared=combatRuntimeDetails(state,monsterId,startsAtMs,elapsed);
- const startCandy=eventCandyUtilityMultiplier(state,startsAtMs,'combat');
+ const supplySpeed=dailySupplySpeedMultiplier(state,'combat_speed',elapsed),startCandy=1+(eventCandyUtilityMultiplier(state,startsAtMs,'combat')-1)/supplySpeed;
  const seedFor=(index:number)=>regionalHuntSeed(state,monsterId,index);
  const dynamic=!!plain.huntOptions;
  // Build each deterministic hunt only once per settlement. The timeline,
@@ -745,7 +745,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const timeline=combatTimeline({startsAtMs,elapsedSeconds:elapsed,progressFraction:activity?.progressFraction??0,preparationEncounters:c.preparation?.remainingEncounters??0,
    cycleSeconds:plain.killCycleSeconds*(dynamic?1:startCandy),preparedCycleSeconds:prepared.killCycleSeconds*(dynamic?1:startCandy),
    cycleSecondsForEncounter:dynamic?(index,isPrepared)=>planFor(index,isPrepared).cycleSeconds:undefined,
-   candy:eventCandyWindow(state,'combat'),trackSegments:true});
+   candy:eventCandyWindow(state,'combat'),candySpeedFactor:1+.1/supplySpeed,trackSegments:true});
  const foodOrder=autoEatFoodOrder(c).map(id=>({id,heal:itemDef(id).heal??0})),threshold=Math.max(10,Math.min(90,state.settings.autoEatThresholdPct))/100;
  const foodLeft=new Map<string,number>(foodOrder.map(row=>[row.id,stackQty(state.inventory.stacks,row.id)] as const)),foodSpent=new Map<string,number>();
  let foodConsumed=0,hp=Math.min(c.currentHp??prepared.stats.hp,prepared.stats.hp),championKills=0,stoppedReason='',preparationEncounters=0,qualifyingActivitySeconds=elapsed;
@@ -947,8 +947,8 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
       const totalSeconds=bankedSeconds+elapsed;
       const actions=Math.floor(totalSeconds/routeSeconds);
       const nextProgressFraction=actions>0?(totalSeconds%routeSeconds)/routeSeconds:(totalSeconds/routeSeconds);
-      let weightedActions=0;for(let i=1;i<=actions;i++){const at=state.activity.lastClaimAtMs+(i*routeSeconds-bankedSeconds)*1000;weightedActions+=seasonalActionXpFactor(state,at,'skill',candyXpAtCompletion(candy,at));}
-      return {xp:Math.floor(weightedActions*route.xp*characterPermanentMultipliers(state).skillXpMultiplier),gold:0,items:[],kills:actions,elapsedSeconds:elapsed,nextProgressFraction,explorationDiscoveries:actions&&route.unlockMonsterId?[route.unlockMonsterId]:[]};
+      let weightedActions=0,baseActions=0;for(let i=1;i<=actions;i++){const at=state.activity.lastClaimAtMs+(i*routeSeconds-bankedSeconds)*1000;weightedActions+=seasonalActionXpFactor(state,at,'skill',candyXpAtCompletion(candy,at));baseActions+=seasonalActionXpFactor(state,at,'skill',1);}
+      return {supplyXpBase:baseActions*route.xp*characterPermanentMultipliers(state).skillXpMultiplier,xp:Math.floor(weightedActions*route.xp*characterPermanentMultipliers(state).skillXpMultiplier),gold:0,items:[],kills:actions,elapsedSeconds:elapsed,nextProgressFraction,explorationDiscoveries:actions&&route.unlockMonsterId?[route.unlockMonsterId]:[]};
     }
     const g=[...GATHERING,...HERB_NODES].find(x=>x.id===state.activity!.targetId);if(!g)return {xp:0,gold:0,items:[],kills:0,elapsedSeconds:elapsed};
     const effect=environmentEffectForActivity(state.activity).effect;
@@ -962,16 +962,17 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
     const tools=gear.toolEffects;
     if(tools&&(g.skillId==='herbalism'||!Number.isFinite(tools.timeMultiplier)||tools.timeMultiplier<.15-1e-9||tools.timeMultiplier>1.15+1e-9||!validGearMultiplier(tools.skillXpMultiplier,1.6)||!validGearMultiplier(tools.rarityChanceMultiplier,1.25)))throw Error('gathering_review_invalid_tool_effects');
     const toolPacing=tools?g.difficultyMultiplier*tools.timeMultiplier:pacing.timeMultiplier;
-    const effectiveActionSeconds=g.seconds*GATHER_TIME_SCALE*toolPacing*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(multipliers.gatheringSpeedMultiplier*specialtySpeed*mastery.speed*affinity.speedMultiplier*gear.rateMultiplier*dailySupplySpeedMultiplier(state,'gathering_speed',elapsed));
+    const supplyGatherSpeed=dailySupplySpeedMultiplier(state,'gathering_speed',elapsed);
+    const effectiveActionSeconds=g.seconds*GATHER_TIME_SCALE*toolPacing*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(multipliers.gatheringSpeedMultiplier*specialtySpeed*mastery.speed*affinity.speedMultiplier*gear.rateMultiplier*supplyGatherSpeed);
     const elapsedMs=Math.min(offlineCapSeconds(state)*1000,Math.max(0,effectiveNowMs-state.activity.lastClaimAtMs));
     const timeline=(WINTER_HEARTH_GUILD_RELEASED&&state.winterHearthBonusWindows?.length)||state.frostfallRedeemWindow
       ?winterHearthGatheringTimeline({startsAtMs:state.activity.lastClaimAtMs,elapsedSeconds:elapsedMs/1000,
         progressFraction:state.activity.progressFraction??0,cycleSeconds:effectiveActionSeconds,
-        candy:eventCandyWindow(state,'skill')},WINTER_HEARTH_GUILD_RELEASED?state.winterHearthBonusWindows??[]:[],state.frostfallRedeemWindow)
+        candy:eventCandyWindow(state,'skill'),candySpeedFactor:1+.1/supplyGatherSpeed},WINTER_HEARTH_GUILD_RELEASED?state.winterHearthBonusWindows??[]:[],state.frostfallRedeemWindow)
       :combatTimeline({startsAtMs:state.activity.lastClaimAtMs,elapsedSeconds:elapsedMs/1000,
         progressFraction:state.activity.progressFraction??0,preparationEncounters:0,
         cycleSeconds:effectiveActionSeconds,preparedCycleSeconds:effectiveActionSeconds,
-        candy:eventCandyWindow(state,'skill')});
+        candy:eventCandyWindow(state,'skill'),candySpeedFactor:1+.1/supplyGatherSpeed});
     const actions=timeline.encounters.length,seasonalXpMultiplier=seasonalActionXpAverage(state,timeline.encounters,'skill');
     const seed=`${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:yield`;
     let baseQuantity=0;
@@ -983,6 +984,7 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
     const toolXpMultiplier=tools?.skillXpMultiplier??gatheringToolSkillXpMultiplier(state,g.skillId);
     const gain=settleAffinitySkillXp(actions*g.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*multipliers.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*seasonalXpMultiplier*gear.xpMultiplier*toolXpMultiplier,state.rewardRemainders?.[xpKey],totalXpAtLevel(100)-(skill?.xp??0));
     const xp=gain.xp;
+    const supplyXpBase=actions*g.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*multipliers.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*seasonalActionXpAverage(state,timeline.encounters.map(row=>({...row,candy:false})),'skill')*gear.xpMultiplier*toolXpMultiplier;
     const items:ItemStack[]=quantity?[{itemId:g.itemId,quantity}]:[];
     if(g.skillId==='mining'){
       const essence=MINING_ESSENCE_BY_ZONE[g.zoneId];
@@ -1004,7 +1006,7 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
         if(rareQuantity)items.push({itemId:essence.itemId,quantity:rareQuantity});
       }
     }
-    const reward:RewardBundle={xp,gold:0,items,kills:actions,elapsedSeconds:elapsed,nextProgressFraction:timeline.nextProgressFraction,nextRewardRemainders:{...(state.rewardRemainders??{}),[xpKey]:gain.remainder,[g.itemId]:Math.max(0,quantityFloat-quantity)}};
+    const reward:RewardBundle={xp,supplyXpBase,gold:0,items,kills:actions,elapsedSeconds:elapsed,nextProgressFraction:timeline.nextProgressFraction,nextRewardRemainders:{...(state.rewardRemainders??{}),[xpKey]:gain.remainder,[g.itemId]:Math.max(0,quantityFloat-quantity)}};
     return {...reward,...gatheringEventRewards(state,reward.elapsedSeconds)};
   }
   const m=MONSTERS.find(x=>x.id===state.activity!.targetId);if(!m)throw new Error('Unknown monster');
@@ -1014,7 +1016,7 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
   for(const drop of m.drops){const dropDef=itemDef(drop.itemId),blueprintKnowledge=dropDef.knowledgeUnlockId;if(blueprintKnowledge&&((state.account.unlockedKnowledgeIds??[]).includes(blueprintKnowledge)||combinedQty(state,drop.itemId)+(state.overflow.stacks.find(stack=>stack.itemId===drop.itemId)?.quantity??0)>0))continue;let qty=0;const chance=Math.min(1,drop.chance*effect.dropChanceMultiplier*multipliers.dropChanceMultiplier);const seed=`${state.character.id}:${state.activity.lastClaimAtMs}:${m.id}:${drop.itemId}`;for(let i=0;i<sim.kills;i++){if(random01(seed,i)>=chance)continue;qty+=drop.min+Math.floor(random01(seed,i+50000)*(drop.max-drop.min+1));if(blueprintKnowledge){qty=1;break;}}if(qty>0)items.push({itemId:drop.itemId,quantity:qty});}
   const candyKills=sim.completed.filter(row=>row.candy).length,combatCandy=sim.kills?1+.1*candyKills/sim.kills:1;
   const classGain=awardCombatClassXp(state.character,sim.kills,m.xp*effect.xpMultiplier*multipliers.skillXpMultiplier*combatCandy,state.activity.classFocus,sim.completed[0]?.candy?1.1:1,combatCandy);
-  const mastery=monsterMasteryCombatBonuses(state,m.id),materialRemainders={...state.character.masteryMaterialRemainders};
+  const mastery=monsterMasteryCombatBonuses(state,m.id),materialRemainders={...state.account.masteryMaterialRemainders};
   if(mastery.materialBonus)for(const item of items){if(itemDef(item.itemId).type!=='material')continue;const extra=item.quantity*mastery.materialBonus+(materialRemainders[item.itemId]??0),whole=Math.floor(extra+1e-9);item.quantity+=whole;materialRemainders[item.itemId]=Math.max(0,extra-whole);}
   const combatXpScale=characterCombatXpScale(m.level,m.boss);
   const rewardItems=items,championBaseXp=Math.floor(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier),champion=championBonus(championBaseXp,Math.floor(m.gold*effect.goldMultiplier*multipliers.goldMultiplier),sim.championKills);
@@ -1039,7 +1041,8 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
   let momentumXp=0;
   for(let start=0;start<sim.completed.length;){let end=start+1;while(end<sim.completed.length&&sim.completed[end].candy===sim.completed[start].candy)end++;momentumXp+=huntMomentumBonus(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier*(sim.completed[start].candy?1.1:1),sessionKills+start,end-start);start=end;}
   const momentumGold=huntMomentumBonus(baseGoldPerKill,sessionKills,sim.kills);
-  const reward:RewardBundle={nextRewardRemainders:{...(state.rewardRemainders??{}),[explorationRemainderKey]:explorationRemainder,[xpFractionKey]:nextXpFraction,[goldFractionKey]:nextGoldFraction},combatEffort:{startsAtMs:state.activity.lastClaimAtMs,endsAtMs:state.activity.lastClaimAtMs+sim.qualifyingActivitySeconds*1000},classSkillXp:classGain.awards,nextCombatClassSkillRemainders:classGain.character.classSkillRemainders,explorationXp,xp:earnedBaseXp+momentumXp+champion.xp,gold:earnedBaseGold+momentumGold+champion.gold,items:rewardItems,kills:sim.kills,elapsedSeconds:elapsed,qualifyingActivitySeconds:sim.qualifyingActivitySeconds,preparationEncounters:sim.preparationEncounters,foodConsumed:sim.foodConsumed,foodConsumedById:sim.foodConsumedById,endHp:sim.endHp,nextCombatEnemyHp:sim.enemyHp,stoppedReason:sim.stoppedReason,nextProgressFraction:sim.nextProgressFraction,...(sim.championKills>0?{championEncounters:{count:sim.championKills,bonusXp:champion.xp,bonusGold:champion.gold}}:{})};
+  const supplyXpBase=sim.kills*m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier*seasonalActionXpAverage(state,sim.completed.map(row=>({...row,candy:false})),'combat')+huntMomentumBonus(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier,sessionKills,sim.kills)+championBonus(championBaseXp,0,sim.championKills).xp;
+  const reward:RewardBundle={supplyXpBase,nextRewardRemainders:{...(state.rewardRemainders??{}),[explorationRemainderKey]:explorationRemainder,[xpFractionKey]:nextXpFraction,[goldFractionKey]:nextGoldFraction},combatEffort:{startsAtMs:state.activity.lastClaimAtMs,endsAtMs:state.activity.lastClaimAtMs+sim.qualifyingActivitySeconds*1000},classSkillXp:classGain.awards,nextCombatClassSkillRemainders:classGain.character.classSkillRemainders,explorationXp,xp:earnedBaseXp+momentumXp+champion.xp,gold:earnedBaseGold+momentumGold+champion.gold,items:rewardItems,kills:sim.kills,elapsedSeconds:elapsed,qualifyingActivitySeconds:sim.qualifyingActivitySeconds,preparationEncounters:sim.preparationEncounters,foodConsumed:sim.foodConsumed,foodConsumedById:sim.foodConsumedById,endHp:sim.endHp,nextCombatEnemyHp:sim.enemyHp,stoppedReason:sim.stoppedReason,nextProgressFraction:sim.nextProgressFraction,...(sim.championKills>0?{championEncounters:{count:sim.championKills,bonusXp:champion.xp,bonusGold:champion.gold}}:{})};
   return {...reward,masteryMaterialRemainders:materialRemainders,...timedEventRewards(state,'combat',sim.completed.map(row=>row.atMs),m.level)};
 }
 function previewStandardActivityRewardWithSupplies(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview){
@@ -1074,7 +1077,7 @@ function projectedIdleContext(state:GameState,reward:RewardBundle,settleAtMs:num
     const skill=state.skills.find(row=>row.skillId==='exploration');if(skill)skillLevels.exploration=levelFromXp(skill.xp+reward.xp);
   }
   if(activity.kind==='combat')skillLevels.__character_level=characterLevelFromXp((state.character?.xp??0)+reward.xp);
-  const monsterKills={...(state.character?.monsterMasteryPoints??{})};
+  const monsterKills={...(state.account.monsterMasteryPoints??{})};
   if(activity.kind==='combat')monsterKills[activity.targetId]=(monsterKills[activity.targetId]??0)+reward.kills;
   const weeklyOrderProgress:Record<string,number>={},activityRegionId=zoneIdForTarget(activity.targetId);
   for(const order of state.account.weeklyOrders?.orders??[]){
@@ -1135,29 +1138,32 @@ function processingSettlementWindow(state:GameState,nowMs:number){
  const window=winterHearthCraftSettlementWindow({lastClaimAtMs:activity.lastClaimAtMs,nowMs,offlineCapSeconds:offlineCapSeconds(state),savedEndMs:Math.min(processing.seasonEndsAtMs??Infinity,weekEnd),runtimeEndMs:runtime?.eventId===WINTER_HEARTH_2026_ID?runtime.endsAtMs:undefined,released:WINTER_HEARTH_GUILD_RELEASED});
  return {...window,weeklyExpired:window.expired&&nowMs>=weekEnd&&weekEnd<(runtime?.endsAtMs??Infinity)};
 }
-function faithSeasonalXpFactor(state:GameState){
- const candy=eventCandyWindow(state,'skill');return (at:number)=>seasonalActionXpFactor(state,at,'skill',candyXpAtCompletion(candy,at));
+function faithSeasonalXpFactor(state:GameState,includeCandy=true){
+ const candy=includeCandy?eventCandyWindow(state,'skill'):undefined;return (at:number)=>seasonalActionXpFactor(state,at,'skill',candyXpAtCompletion(candy,at));
 }
-function timedCraftXpFactor(state:GameState){
- const clock=dailySupplyCraftCompletionClock(state),candy=eventCandyWindow(state,'skill');
+function timedCraftXpFactor(state:GameState,includeCandy=true){
+ const clock=dailySupplyCraftCompletionClock(state),candy=includeCandy?eventCandyWindow(state,'skill'):undefined;
  return (workAtMs:number)=>{const at=clock(workAtMs);return seasonalActionXpFactor(state,at,'skill',candyXpAtCompletion(candy,at));};
 }
 function alchemyTimedPreview(state:GameState,nowMs:number){
  const elapsed=Math.min(offlineCapSeconds(state),Math.max(0,(nowMs-state.activity!.lastClaimAtMs)/1000));
  const raw=dailySupplyAdjustTimedCraftReward(state,previewAlchemyReward(state,dailySupplyCraftWorkSeconds(state,elapsed),timedCraftXpFactor(state)),elapsed);
- return {...raw,...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])};
+ const supplyXpBase=eventCandyWindow(state,'skill')?previewAlchemyReward(state,dailySupplyCraftWorkSeconds(state,elapsed),timedCraftXpFactor(state,false)).xp:raw.xp;
+ return {...raw,supplyXpBase,...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])};
 }
 function processingTimedPreview(state:GameState,nowMs:number){
  const window=processingSettlementWindow(state,nowMs),elapsed=window.elapsedSeconds;
  const raw=dailySupplyAdjustTimedCraftReward(state,previewProcessingReward(state,dailySupplyCraftWorkSeconds(state,elapsed),timedCraftXpFactor(state)),elapsed);
  const capReached=isWinterHearthLightRecipe(state.activity!.processing!.recipeId)&&!!raw.nextProcessingRemaining&&(raw.craftingActions??0)>=winterHearthCompletedBatchAllowance(state,state.activity!.startedAtMs);
- return {window:capReached?{...window,expired:true,weeklyExpired:true}:window,raw:{...raw,...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])}}
+ const supplyXpBase=eventCandyWindow(state,'skill')?previewProcessingReward(state,dailySupplyCraftWorkSeconds(state,elapsed),timedCraftXpFactor(state,false)).xp:raw.xp;
+ return {window:capReached?{...window,expired:true,weeklyExpired:true}:window,raw:{...raw,supplyXpBase,...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])}}
 }
 export function previewActivityReward(state:GameState,nowMs:number,rateReview?:GatheringRateReview):RewardBundle{
   if(state.character?.classTraining)return settleClassDrills(state,nowMs,offlineCapSeconds(state)).reward;
   if(state.activity?.kind==='faith'){
     const settled=settleFaithPractice(state,nowMs,offlineCapSeconds(state),faithSeasonalXpFactor(state));
-    return previewDailySupplyTimedReward(state,settled.reward,'skill').reward;
+    const supplyXpBase=eventCandyWindow(state,'skill')?settleFaithPractice(state,nowMs,offlineCapSeconds(state),faithSeasonalXpFactor(state,false)).reward.xp:settled.reward.xp;
+    return previewDailySupplyTimedReward(state,{...settled.reward,supplyXpBase},'skill').reward;
   }
   if(state.activity?.kind==='alchemy'){
     const base=alchemyTimedPreview(state,nowMs);
@@ -1173,7 +1179,9 @@ export function previewActivityReward(state:GameState,nowMs:number,rateReview?:G
   return idleWindow.shouldStop&&!reward.stoppedReason?{...reward,stoppedReason:idleWindow.reason}:reward;
 }
 
-export function refreshQuests(state:GameState,lastCombatTarget?:string,lastKills=0):GameState{
+/** `lastGatherActions` counts gathering actions settled by this call; like kills, it
+ * only advances an active counting objective and is never recomputed from state. */
+export function refreshQuests(state:GameState,lastCombatTarget?:string,lastKills=0,lastGatherActions=0):GameState{
   const characterLevel=state.character?.level??0;
   let quests=state.quests.map((quest,index)=>{
     const definition=QUESTS[index],previous=index>0?state.quests[index-1]:undefined;
@@ -1183,6 +1191,7 @@ export function refreshQuests(state:GameState,lastCombatTarget?:string,lastKills
     return {...quest};
   });
   if(lastCombatTarget&&lastKills>0){quests=quests.map(q=>{const d=QUESTS.find(x=>x.id===q.questId);return q.status==='active'&&d?.kind==='kills'&&d.targetId===lastCombatTarget?{...q,progress:Math.min(d.required,q.progress+lastKills)}:q})}
+  if(lastGatherActions>0){quests=quests.map(q=>{const d=QUESTS.find(x=>x.id===q.questId);return q.status==='active'&&d?.kind==='gather'?{...q,progress:Math.min(d.required,q.progress+lastGatherActions)}:q})}
   quests=quests.map(q=>{
     const d=QUESTS.find(x=>x.id===q.questId);if(!d||q.status!=='active')return q;let progress=q.progress;
     if(d.kind==='item')progress=state.inventory.stacks.find(x=>x.itemId===d.targetId)?.quantity||0;
@@ -1341,7 +1350,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   if(state.character?.classTraining){const r=settleClassDrills(state,nowMs,offlineCapSeconds(state)),next=reconcileCombatCompanionUnlocks(r.state,nowMs);return {state:next,reward:withCompanionUnlocks(r.reward,state,next)};}
   if(state.activity?.kind==='faith'){
     const source=state.activity;
-    const settled=settleFaithPractice(state,nowMs,offlineCapSeconds(state),faithSeasonalXpFactor(state)),boost=previewDailySupplyTimedReward(state,settled.reward,'skill'),reward=boost.reward;
+    const settled=settleFaithPractice(state,nowMs,offlineCapSeconds(state),faithSeasonalXpFactor(state)),supplyXpBase=eventCandyWindow(state,'skill')?settleFaithPractice(state,nowMs,offlineCapSeconds(state),faithSeasonalXpFactor(state,false)).reward.xp:settled.reward.xp,boost=previewDailySupplyTimedReward(state,{...settled.reward,supplyXpBase},'skill'),reward=boost.reward;
     const routed=settled.refund?routeRewards(state,[{itemId:HOLY_WATER_ID,quantity:settled.refund}],nowMs):{inventory:state.inventory,bank:state.bank,overflow:state.overflow};
     const faith=normalizeFaith(settled.state.character!.faith);
     const faithXp=Math.min(totalXpAtLevel(100),Math.max(
@@ -1349,7 +1358,8 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
       (state.skills.find(x=>x.skillId==='faith')?.xp??0)+(reward.faithXp??0),
     ));
     const skills=state.skills.map(x=>x.skillId==='faith'?{...x,xp:faithXp,level:levelFromXp(faithXp)}:x);
-    const nextBase={...settled.state,...routed,skills,character:{...settled.state.character!,faith:{...faith,xp:faithXp}},activity:faith.practice?settled.state.activity:null} as GameState;
+    const nextAccount=settled.state.account?.faithProgress?{...settled.state.account,faithProgress:{...settled.state.account.faithProgress,earnedXp:faithXp}}:settled.state.account;
+    const nextBase={...settled.state,...routed,account:nextAccount,skills,character:{...settled.state.character!,faith:{...faith,xp:faithXp}},activity:faith.practice?settled.state.activity:null} as GameState;
     const next=commitDailySupplyTimedBoost(nextBase,boost),reconciled=reconcileCombatCompanionUnlocks(next,nowMs);
     // Only actually completed and settled Faith practices advance repeatable contracts.
     const credited=recordSeasonalActivity(reconciled,'faith',reward.faithActions??0,nowMs);
@@ -1396,7 +1406,8 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
     const nextBase={...recovering,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...(reward.explorationDiscoveries??[])])],exploredRouteIds,activity:idleWindow.shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,progressFraction:reward.nextProgressFraction}} as GameState;
     const next=commitDailySupplyTimedBoost(nextBase,supply);
     const progression=applyTrustedLongTermProgression(next,[{kind:'gathering',contentId:state.activity.targetId,units:reward.kills,startedAtMs:state.activity.lastClaimAtMs}],reward,settledAtMs,{accountId:longTermAccountScope(state),eventId:`activity:${state.character.id}:${state.activity.targetId}:${state.activity.lastClaimAtMs}:${settledAtMs}`}).state;
-    const eventApplied=refreshQuests(applyEventDiscoveries(applyEventDrops(progression,reward.eventDrops??[]),reward.eventDiscoveries??[]));
+    const gatherActions=['mining','woodcutting','fishing','herbalism'].includes(state.activity.kind)?Math.max(0,Math.floor(reward.kills)):0;
+    const eventApplied=refreshQuests(applyEventDiscoveries(applyEventDrops(progression,reward.eventDrops??[]),reward.eventDiscoveries??[]),undefined,0,gatherActions);
     const petSourceType=state.activity.kind==='exploration'?'exploration':'gathering';
     const petResult=applyCorePetActivityDrops(eventApplied,petSourceType,state.activity.targetId,reward.kills,`${state.character.id}:${state.activity.lastClaimAtMs}:${settledAtMs}`,undefined,(()=>{const candy=eventCandyWindow(state,'pet');return candy?{startsAtMs:candy.startsAtMs,endsAtMs:candy.endsAtMs,settlementStartsAtMs:state.activity.lastClaimAtMs,settlementEndsAtMs:settledAtMs}:undefined;})());
     const petReward:RewardBundle=petResult.drops.length?{...reward,petDrops:[...(reward.petDrops??[]),...petResult.drops]}:reward;
@@ -1422,7 +1433,8 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   });
   const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
   let next=commitDailySupplyTimedBoost(nextBase,supply);
-  next.character={...next.character!,classSkills:trained.classSkills,classSkillRemainders:trained.classSkillRemainders,masteryMaterialRemainders:reward.masteryMaterialRemainders};
+  next.character={...next.character!,classSkills:trained.classSkills,classSkillRemainders:trained.classSkillRemainders};
+  next.account={...next.account,masteryMaterialRemainders:reward.masteryMaterialRemainders};
   if(next.character.preparation&&(reward.preparationEncounters??reward.kills)>0){let prep=next.character.preparation;for(let i=0;i<(reward.preparationEncounters??reward.kills);i++)prep=spendPreparationEncounter(prep,prep?.itemId) as typeof prep;next.character={...next.character,preparation:prep};}
   if(next.activity&&reward.kills>0)next.activity.classFocus=normalizeTrainingFocus(next.character.trainingFocus);
   let progressed=recordMonsterMastery(refreshQuests(applyEventDiscoveries(applyEventDrops(next,reward.eventDrops??[]),reward.eventDiscoveries??[]),state.activity.targetId,reward.kills),state.activity.targetId,reward.kills);
@@ -1878,7 +1890,7 @@ export function craftRecipe(state:GameState,recipeId:string,nowMs=Date.now(),seq
   if(state.character.gold<r.gold)throw new Error('Not enough gold');
   const outputDef=itemDef(r.output.itemId),multipliers=characterPermanentMultipliers(state),candyMultiplier=seasonalActionXpFactor(state,nowMs,'skill',eventCandyUtilityMultiplier(state,nowMs)),mastery=professionMasteryMultipliers(r.id,state.account.professionMasteryByAction?.[r.id]),outputEligible=outputDef.type!=='gear'&&outputDef.type!=='tool',affinityXpKey=affinityXpRemainderKey(state.character.id,r.skillId),affinityXpGain=settleAffinitySkillXp(professionActionPace(state,r,'instant').xpPerAction*candyMultiplier,state.rewardRemainders?.[affinityXpKey],totalXpAtLevel(100)-sk.xp),baseXp=affinityXpGain.xp,masteryKey=`mastery:craft:${r.id}:yield`,masteryRaw=r.output.quantity*(outputEligible?mastery.yield:1)+(state.rewardRemainders?.[masteryKey]??0),masteryOutput=outputEligible?Math.floor(masteryRaw):r.output.quantity,masteryRemainder=outputEligible?Math.max(0,masteryRaw-masteryOutput):0;
   const masteryState={...state,rewardRemainders:{...(state.rewardRemainders??{}),[affinityXpKey]:affinityXpGain.remainder,[masteryKey]:masteryRemainder}} as GameState;
-  const boosted=applyDailySupplyCraft(masteryState,{seconds:r.seconds,outputQuantity:masteryOutput,xp:baseXp,outputEligible}),boostedState=boosted.state;
+  const boosted=applyDailySupplyCraft(masteryState,{seconds:r.seconds,outputQuantity:masteryOutput,xp:baseXp,outputEligible,supplyXpBase:professionActionPace(state,r,'instant').xpPerAction*seasonalActionXpFactor(state,nowMs,'skill',1)}),boostedState=boosted.state;
   let inv=boostedState.inventory.stacks,bank=boostedState.bank.stacks;
   let unlockedKnowledgeIds=[...(boostedState.account.unlockedKnowledgeIds??[])];
   let temp={...boostedState,inventory:{...boostedState.inventory,stacks:inv},bank:{...boostedState.bank,stacks:bank}} as GameState;

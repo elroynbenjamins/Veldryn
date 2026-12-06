@@ -38,7 +38,7 @@ const recruited={...state,account:{...state.account,unlockedCombatCompanionIds:[
 check(!canUseProfileIcon(recruited,'companion:UNIT_008'),'companion portraits stay unavailable while temporarily removed');
 check(newlyUnlockedProfileIcons(state,recruited).length===0,'companion unlock does not announce a removed portrait');
 check(!collectionOwnershipSnapshotFromGameState(state).ownedKeys['profile_icon:companion:UNIT_008'],'locked icons excluded from ownership');
-for(const points of [9,10])check(canUseProfileIcon({...state,character:{...state.character!,monsterMasteryPoints:{MOSS_RAT:points}}},'creature:MOSS_RAT')===false,'ordinary monster mastery no longer unlocks profile portraits');
+for(const points of [9,10])check(canUseProfileIcon({...state,account:{...state.account,monsterMasteryPoints:{MOSS_RAT:points}}},'creature:MOSS_RAT')===false,'ordinary monster mastery no longer unlocks profile portraits');
 check(canUseProfileIcon({...state,defeatedBossIds:['FALLEN_KNIGHT']},'creature:FALLEN_KNIGHT'),'boss defeat unlocks portrait');
 check(!canUseProfileIcon({...state,account:{...state.account,unlockedCosmeticPetIds:['EVT_PET_011']}},'event:pumpkin-piglet'),'festival pet portrait stays unavailable while removed');
 check(!canUseProfileIcon({...state,account:{...state.account,unlockedCombatCompanionIds:['EVT_UNIT_006']}},'event:harvest-guardian'),'festival companion portrait stays unavailable while removed');

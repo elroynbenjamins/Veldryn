@@ -13,7 +13,7 @@ const {questUnlockCopyRows,questUnlockText,localizedQuestLockHint,localizedQuest
 const languages=['en','de','es','nl','it','fr','ru','tr'];
 assert.deepEqual([...SUPPORTED_LANGUAGES],languages);
 const keys=Object.keys(questUnlockCopyRows);
-assert.equal(keys.length,29,'source-owned quest unlock and destination labels');
+assert.equal(keys.length,30,'source-owned quest unlock and destination labels');
 const tokens=s=>[...s.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(z=>z[1]).sort();
 for(const key of keys){
  const entries=questUnlockCopyRows[key];
@@ -55,4 +55,4 @@ for(const file of ['QuestRefinedScreen.tsx','QuestScreen.tsx']){
  const ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  assert.equal(ast.parseDiagnostics.length,0,file+' JSX parses');
 }
-console.log('PASS: 29 quest unlock/destination text templates in all eight languages; lore name substitution, required level, original navigation and weekly locks');
+console.log('PASS: 30 quest unlock/destination text templates in all eight languages; lore name substitution, required level, original navigation and weekly locks');

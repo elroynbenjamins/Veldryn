@@ -6,7 +6,12 @@ import {itemDef} from '../content/items';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {alchemyAvailability} from '../core/alchemy';
 import {alchemyPotionRows} from '../core/alchemy-workshop-choices';
-import {processingRunCapacity} from '../core/processing';
+import {processingRunCapacity,processingRecipeDef} from '../core/processing';
+import {alchemyRecipeDef} from '../content/alchemy';
+import {activityQueueCapacity} from '../core/activity-queue';
+import type {GameCommand} from '../core/game-commands';
+import {QueueActivitySheet} from './QueueActivitySheet';
+import {GameButton} from './GameButton';
 import {offlineCapSeconds} from '../core/game';
 import {professionActionPace} from '../core/profession-action-pace';
 import {potionDef,POTION_TIER_UNLOCK_LEVELS} from '../content/alchemy';
@@ -25,7 +30,7 @@ import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import {isEq2GearRecipeId} from '../content/equipment-v2-ids';
 
 type Skill='cooking'|'alchemy';
-type Props={state:GameState;skillId:Skill;preferredRecipeId?:string;onStart:(id:string,batches:number)=>Promise<unknown>};
+type Props={state:GameState;skillId:Skill;preferredRecipeId?:string;onStart:(id:string,batches:number)=>Promise<unknown>;onQueueCommand?:(command:GameCommand)=>Promise<void>};
 
 const categories={
  cooking:['Fish','Meals'] as const,
@@ -44,7 +49,8 @@ function timeLabel(seconds:number){
 }
 
 /** Compact, one-tap Cooking/Alchemy. Only commands reserve materials; previews never mutate game state. */
-export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Props){
+export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQueueCommand}:Props){
+ const [queueOpenId,setQueueOpenId]=useState<string|null>(null);
  const C=useGameTheme(),{gt,gl,language}=useGameplayText(),{width,fontScale}=useWindowDimensions();
  // Generate player-facing benefits from the same values used by combat and crafting.
  // Do not translate potion IDs, recipe IDs, or player-provided text.
@@ -157,6 +163,10 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
      {count(recipe)>0?<Text style={[s.caption,{color:C.text}]}>{gt('Selected')}: {chosen(recipe)*recipe.output.quantity} {gt('items')} · {chosen(recipe)*recipe.gold} {gt('Gold')} · +{Math.floor(chosen(recipe)*professionActionPace(state,recipe,'batch').xpPerAction)} {gt('XP')} · {timeLabel(chosen(recipe)*professionActionPace(state,recipe,'batch').cycleSeconds)}</Text>:<Text style={[s.caption,{color:C.warning}]}>{activity?gt('Stop the current activity to release reserved materials before starting another recipe.'):missingReason(recipe)}</Text>}
     <IngredientList inputs={recipe.inputs.map(input=>({...input,quantity:input.quantity*Math.max(1,chosen(recipe)),inventory:state.inventory.stacks.filter(stack=>stack.itemId===input.itemId).reduce((total,stack)=>total+stack.quantity,0),bank:state.bank.stacks.filter(stack=>stack.itemId===input.itemId).reduce((total,stack)=>total+stack.quantity,0)}))} numberMode={state.settings.numberMode} showStorage/>
     <Pressable accessibilityRole="button" disabled={busy||activeId===recipe.id||count(recipe)<1} accessibilityState={{disabled:busy||activeId===recipe.id||count(recipe)<1}} onPress={()=>start(recipe)} style={[s.primary,{backgroundColor:C.accent,opacity:(busy||activeId===recipe.id||count(recipe)<1)?0.5:1}]}><Text style={[s.bold,{color:C.panel}]}>{activeId===recipe.id?gt('Active'):count(recipe)<1?missingReason(recipe):gt('Brew')+' '+chosen(recipe)+' '+gt('batches')}</Text></Pressable>
+    {onQueueCommand&&alchemyRecipeDef(recipe.id)?<>
+     <View style={{alignSelf:'flex-end'}}><GameButton compact tone="secondary" testID={'consumable-queue-'+recipe.id} title={queueOpenId===recipe.id?gt('Close'):'+ '+gt('Queue')} accessibilityLabel={gt('Add to queue')} disabled={busy||(queueOpenId!==recipe.id&&(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state))} onPress={()=>setQueueOpenId(value=>value===recipe.id?null:recipe.id)}/></View>
+     {queueOpenId===recipe.id?<QueueActivitySheet key={recipe.id} state={state} entry={{kind:'alchemy',targetId:recipe.id,craftBatchCount:50}} onClose={()=>setQueueOpenId(null)} onCommand={onQueueCommand}/>:null}
+    </>:null}
      {potionDef(recipe.output.itemId)?.effect.kind==='healing'?<Text style={[s.caption,{color:C.info}]}>{gt('Healing potions work between dungeon rooms, where food is disabled. Boss fights allow no healing potions. Choose a potion from the HP menu.')}</Text>:null}
   </View>
  );
@@ -234,6 +244,10 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
         {skillId==='alchemy'&&potionDef(detail.output.itemId)?.effect.kind==='healing'?<Text style={[s.caption,{color:C.info}]}>{gt('Healing potions work between dungeon rooms, where food is disabled. Boss fights allow no healing potions. Choose a potion from the HP menu.')}</Text>:null}
       </ScrollView>
       <Pressable accessibilityRole="button" accessibilityState={{disabled:busy||count(detail)<1||activeId===detail.id,busy}} disabled={busy||count(detail)<1||activeId===detail.id} onPress={()=>start(detail)} style={[s.primary,{backgroundColor:C.accent,opacity:(busy||count(detail)<1)?0.5:1}]}><Text style={[s.bold,{color:C.panel}]}>{activeId===detail.id?gt('Active'):busy?gt('Starting…'):skillId==='cooking'?gt('Start Cooking'):gt('Start Brewing')}</Text></Pressable>
+      {onQueueCommand&&(skillId==='alchemy'?alchemyRecipeDef(detail.id):processingRecipeDef(detail.id))?<>
+       <View style={{alignSelf:'flex-end'}}><GameButton compact tone="secondary" testID={'consumable-queue-'+detail.id} title={queueOpenId===detail.id?gt('Close'):'+ '+gt('Queue')} accessibilityLabel={gt('Add to queue')} disabled={busy||(queueOpenId!==detail.id&&(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state))} onPress={()=>setQueueOpenId(value=>value===detail.id?null:detail.id)}/></View>
+       {queueOpenId===detail.id?<QueueActivitySheet key={detail.id} state={state} entry={{kind:skillId==='alchemy'?'alchemy':'processing',targetId:detail.id,craftBatchCount:50}} onClose={()=>setQueueOpenId(null)} onCommand={onQueueCommand}/>:null}
+      </>:null}
       {error?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[s.caption,{color:C.bad}]}>{error}</Text>:null}
     </>:null}
   </GameModalSurface>

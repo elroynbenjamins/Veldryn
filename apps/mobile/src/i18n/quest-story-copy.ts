@@ -81,14 +81,14 @@ export const chapterOneQuestCopy={
       "İlk Kan, İlk Beceri"
     ],
     "description": [
-      "Reach level 2 in any guided gathering skill.",
-      "Erreiche Stufe 2 in einer angeleiteten Sammelfertigkeit.",
-      "Alcanza el nivel 2 en cualquier habilidad de recolección guiada.",
-      "Bereik niveau 2 in een begeleide verzamelvaardigheid.",
-      "Raggiungi il livello 2 in una qualsiasi abilità di raccolta guidata.",
-      "Atteignez le niveau 2 dans une compétence de récolte guidée.",
-      "Достигните 2-го уровня в любом навыке сбора с подсказками.",
-      "Rehberli bir toplama becerisinde 2. seviyeye ulaş."
+      "Complete 3 gathering actions in any gathering skill.",
+      "Schließe 3 Sammelaktionen in einer beliebigen Sammelfertigkeit ab.",
+      "Completa 3 acciones de recolección en cualquier habilidad de recolección.",
+      "Voltooi 3 verzamelacties in een willekeurige verzamelvaardigheid.",
+      "Completa 3 azioni di raccolta in una qualsiasi abilità di raccolta.",
+      "Terminez 3 actions de récolte dans n’importe quelle compétence de récolte.",
+      "Выполните 3 действия сбора в любом навыке сбора.",
+      "Herhangi bir toplama becerisinde 3 toplama eylemi tamamla."
     ],
     "story": [
       "Steel alone will not carry you through Asterfall. The camp quartermaster sends you to learn the land, gather what it gives, and stop depending on supplies brought from safer places.",

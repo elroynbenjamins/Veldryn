@@ -189,7 +189,7 @@ function safeFaithXp(xp) {
   return typeof xp === "number" && Number.isFinite(xp) ? Math.max(0, Math.min(MAX_XP, Math.floor(xp))) : 0;
 }
 function stateFaithXp(state) {
-  return Math.max(safeFaithXp(state.character?.faith?.xp), safeFaithXp(state.skills.find((s2) => s2.skillId === "faith")?.xp));
+  return safeFaithXp(state.account?.faithProgress?.earnedXp) || Math.max(safeFaithXp(state.character?.faith?.xp), safeFaithXp(state.skills.find((s2) => s2.skillId === "faith")?.xp));
 }
 var MAX_XP, faithLevel, selectedFaithBlessing, selectedFaithBlessings;
 var init_faith2 = __esm({
@@ -43179,7 +43179,52 @@ var LAUNCH_PIECES_V2 = [
   ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_RAVAGER", "Frostmarch Ravager Greatblade", 5, "weapon", "all", "RAVAGER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_RAVAGER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_STONECALLER", "Frostmarch Stonecaller Staff", 5, "weapon", "all", "STONECALLER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_STONECALLER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
-  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
+  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]],
+  ["EQ2_ALT_WEAPON_T1_BASTION", "Fieldborn Citadel Warmaul", 1, "weapon", "tank", "BASTION", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_BASTION_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_DAWNKEEPER", "Fieldborn Dawnkeeper Crozier", 1, "weapon", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_DAWNKEEPER_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_DREADGUARD", "Fieldborn Dread Falchion", 1, "weapon", "tank", "DREADGUARD", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_DREADGUARD_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_HEXWEAVER", "Fieldborn Hexweaver Staff", 1, "weapon", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_HEXWEAVER_FOUNDATION", "tailoring", 1, 500, 223, 162, null, [["EQ2_GREENWOOD_PLANK", 3], ["EQ2_MOSS_CLOTH", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_IRONWARDEN", "Fieldborn Oathbound Greathammer", 1, "weapon", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_IRONWARDEN_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_KNIFE_DANCER", "Fieldborn Knife Dancer Venom Blades", 1, "weapon", "damage", "KNIFE_DANCER", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_KNIFE_DANCER_FOUNDATION", "tailoring", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_RAVAGER", "Fieldborn Ravager War Cleaver", 1, "weapon", "damage", "RAVAGER", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_RAVAGER_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_STONECALLER", "Fieldborn Stonecaller Totem", 1, "weapon", "support", "STONECALLER", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_STONECALLER_FOUNDATION", "tailoring", 1, 500, 223, 162, null, [["EQ2_GREENWOOD_PLANK", 3], ["EQ2_MOSS_CLOTH", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_WAYFINDER", "Fieldborn Wayfinder Shortbow", 1, "weapon", "damage", "WAYFINDER", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_WAYFINDER_FOUNDATION", "tailoring", 1, 500, 223, 162, null, [["EQ2_GREENWOOD_PLANK", 3], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_BASTION", "Ironwood Citadel Warmaul", 2, "weapon", "tank", "BASTION", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_BASTION_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_DAWNKEEPER", "Ironwood Dawnkeeper Crozier", 2, "weapon", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_DAWNKEEPER_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_DREADGUARD", "Ironwood Dread Falchion", 2, "weapon", "tank", "DREADGUARD", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_DREADGUARD_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_HEXWEAVER", "Ironwood Hexweaver Staff", 2, "weapon", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_HEXWEAVER_FOUNDATION", "tailoring", 8, 1700, 587, 324, null, [["EQ2_IRONWOOD_PLANK", 8], ["EQ2_THORN_CLOTH", 2], ["EQ2_WISP_POLISH", 3]]]],
+  ["EQ2_ALT_WEAPON_T2_IRONWARDEN", "Ironwood Oathbound Greathammer", 2, "weapon", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_IRONWARDEN_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_KNIFE_DANCER", "Ironwood Knife Dancer Venom Blades", 2, "weapon", "damage", "KNIFE_DANCER", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_KNIFE_DANCER_FOUNDATION", "tailoring", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_RAVAGER", "Ironwood Ravager War Cleaver", 2, "weapon", "damage", "RAVAGER", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_RAVAGER_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_STONECALLER", "Ironwood Stonecaller Totem", 2, "weapon", "support", "STONECALLER", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_STONECALLER_FOUNDATION", "tailoring", 8, 1700, 587, 324, null, [["EQ2_IRONWOOD_PLANK", 8], ["EQ2_THORN_CLOTH", 2], ["EQ2_WISP_POLISH", 3]]]],
+  ["EQ2_ALT_WEAPON_T2_WAYFINDER", "Ironwood Wayfinder Shortbow", 2, "weapon", "damage", "WAYFINDER", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_WAYFINDER_FOUNDATION", "tailoring", 8, 1700, 587, 324, null, [["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 8], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_ALT_WEAPON_T3_BASTION", "Sunscar Citadel Warmaul", 3, "weapon", "tank", "BASTION", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_BASTION_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_ALT_WEAPON_T3_DAWNKEEPER", "Sunscar Dawnkeeper Crozier", 3, "weapon", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_DAWNKEEPER_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_ALT_WEAPON_T3_DREADGUARD", "Sunscar Dread Falchion", 3, "weapon", "tank", "DREADGUARD", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_DREADGUARD_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_ALT_WEAPON_T3_HEXWEAVER", "Sunscar Hexweaver Staff", 3, "weapon", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_HEXWEAVER_FOUNDATION", "tailoring", 20, 6800, 945, 567, null, [["EQ2_DUNE_CLOTH", 6], ["EQ2_DUNE_RESIN", 3], ["EQ2_TREATED_DUNEWOOD", 9]]]],
+  ["EQ2_ALT_WEAPON_T3_IRONWARDEN", "Sunscar Oathbound Greathammer", 3, "weapon", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_IRONWARDEN_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_ALT_WEAPON_T3_KNIFE_DANCER", "Sunscar Knife Dancer Venom Blades", 3, "weapon", "damage", "KNIFE_DANCER", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_KNIFE_DANCER_FOUNDATION", "tailoring", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_ALT_WEAPON_T3_RAVAGER", "Sunscar Ravager War Cleaver", 3, "weapon", "damage", "RAVAGER", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_RAVAGER_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_ALT_WEAPON_T3_STONECALLER", "Sunscar Stonecaller Totem", 3, "weapon", "support", "STONECALLER", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_STONECALLER_FOUNDATION", "tailoring", 20, 6800, 945, 567, null, [["EQ2_DUNE_CLOTH", 6], ["EQ2_DUNE_RESIN", 3], ["EQ2_TREATED_DUNEWOOD", 9]]]],
+  ["EQ2_ALT_WEAPON_T3_WAYFINDER", "Sunscar Wayfinder Shortbow", 3, "weapon", "damage", "WAYFINDER", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_WAYFINDER_FOUNDATION", "tailoring", 20, 6800, 945, 567, null, [["EQ2_DUNE_BOWSTRING", 5], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 9], ["SUNSCALE", 2]]]],
+  ["EQ2_ALT_WEAPON_T4_BASTION", "Glassbound Citadel Warmaul", 4, "weapon", "tank", "BASTION", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_BASTION_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_ALT_WEAPON_T4_DAWNKEEPER", "Glassbound Dawnkeeper Crozier", 4, "weapon", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_DAWNKEEPER_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_ALT_WEAPON_T4_DREADGUARD", "Glassbound Dread Falchion", 4, "weapon", "tank", "DREADGUARD", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_DREADGUARD_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_ALT_WEAPON_T4_HEXWEAVER", "Glassbound Hexweaver Staff", 4, "weapon", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_HEXWEAVER_FOUNDATION", "tailoring", 34, 13500, 1451, 891, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 5], ["EQ2_MIRAGE_THREAD", 7], ["EQ2_REED_BINDING", 5], ["EQ2_TREATED_DUNEWOOD", 12]]]],
+  ["EQ2_ALT_WEAPON_T4_IRONWARDEN", "Glassbound Oathbound Greathammer", 4, "weapon", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_IRONWARDEN_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_ALT_WEAPON_T4_KNIFE_DANCER", "Glassbound Knife Dancer Venom Blades", 4, "weapon", "damage", "KNIFE_DANCER", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_KNIFE_DANCER_FOUNDATION", "tailoring", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_ALT_WEAPON_T4_RAVAGER", "Glassbound Ravager War Cleaver", 4, "weapon", "damage", "RAVAGER", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_RAVAGER_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_ALT_WEAPON_T4_STONECALLER", "Glassbound Stonecaller Totem", 4, "weapon", "support", "STONECALLER", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_STONECALLER_FOUNDATION", "tailoring", 34, 13500, 1451, 891, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 5], ["EQ2_MIRAGE_THREAD", 7], ["EQ2_REED_BINDING", 5], ["EQ2_TREATED_DUNEWOOD", 12]]]],
+  ["EQ2_ALT_WEAPON_T4_WAYFINDER", "Glassbound Wayfinder Shortbow", 4, "weapon", "damage", "WAYFINDER", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_WAYFINDER_FOUNDATION", "tailoring", 34, 13500, 1451, 891, null, [["EQ2_FEATHER_FLETCHING", 6], ["EQ2_SUNSCAR_LEATHER", 7], ["EQ2_TREATED_DUNEWOOD", 12], ["EQ2_VENOM_TREATED_GRIP", 5]]]],
+  ["EQ2_ALT_WEAPON_T5_BASTION", "Frostmarch Citadel Warmaul", 5, "weapon", "all", "BASTION", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_BASTION_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_ALT_WEAPON_T5_DAWNKEEPER", "Frostmarch Dawnkeeper Crozier", 5, "weapon", "all", "DAWNKEEPER", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_DAWNKEEPER_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_ALT_WEAPON_T5_DREADGUARD", "Frostmarch Dread Falchion", 5, "weapon", "all", "DREADGUARD", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_DREADGUARD_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_ALT_WEAPON_T5_HEXWEAVER", "Frostmarch Hexweaver Staff", 5, "weapon", "all", "HEXWEAVER", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_HEXWEAVER_FOUNDATION", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
+  ["EQ2_ALT_WEAPON_T5_IRONWARDEN", "Frostmarch Oathbound Greathammer", 5, "weapon", "all", "IRONWARDEN", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_IRONWARDEN_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_ALT_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Venom Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_KNIFE_DANCER_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_ALT_WEAPON_T5_RAVAGER", "Frostmarch Ravager War Cleaver", 5, "weapon", "all", "RAVAGER", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_RAVAGER_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_ALT_WEAPON_T5_STONECALLER", "Frostmarch Stonecaller Totem", 5, "weapon", "all", "STONECALLER", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_STONECALLER_FOUNDATION", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
+  ["EQ2_ALT_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Shortbow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_WAYFINDER_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
 ];
 var LAUNCH_MATERIALS_V2 = [
   ["AMBERGLASS", "Amberglass", "Sunscar", 4, "gather", ["Buried Observatory"], 36, null, null],
@@ -43394,15 +43439,15 @@ var POTIONS = [
   { id: "DEWLEAF_DRAUGHT", name: "Dewleaf Draught", tier: 1, effect: { kind: "healing", maxHpFraction: 0.2 }, description: "Restore 20% max HP in boss fights or dungeons. Not usable in ordinary hunts." },
   { id: "RIVERHEART_DRAUGHT", name: "Riverheart Draught", tier: 2, effect: { kind: "healing", maxHpFraction: 0.35 }, description: "Restore 35% max HP in boss fights or dungeons. Not usable in ordinary hunts." },
   { id: "OATHBLOOM_DRAUGHT", name: "Oathbloom Draught", tier: 3, effect: { kind: "healing", maxHpFraction: 0.5 }, description: "Restore 50% max HP in boss fights or dungeons. Not usable in ordinary hunts." },
-  { id: "VIGOR_TONIC", name: "Vigor Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.05, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 30 }, description: "+5% damage throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
-  { id: "GREATER_VIGOR_TONIC", name: "Greater Vigor Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.1, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 45 }, description: "+10% damage throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
-  { id: "OATH_VIGOR_TONIC", name: "Oath Vigor Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.15, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 60 }, description: "+15% damage throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
-  { id: "WARD_TONIC", name: "Ward Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.05, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 30 }, description: "5% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
-  { id: "GREATER_WARD_TONIC", name: "Greater Ward Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.1, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 45 }, description: "10% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
-  { id: "OATH_WARD_TONIC", name: "Oath Ward Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.15, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 60 }, description: "15% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
-  { id: "HARMONY_TONIC", name: "Harmony Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.02, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.1, encounters: 30 }, description: "+2% damage and +10% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
-  { id: "GREATER_HARMONY_TONIC", name: "Greater Harmony Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.04, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.2, encounters: 45 }, description: "+4% damage and +20% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
-  { id: "OATH_HARMONY_TONIC", name: "Oath Harmony Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.06, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.3, encounters: 60 }, description: "+6% damage and +30% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." }
+  { id: "VIGOR_TONIC", name: "Vigor Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.05, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 30 }, description: "+5% damage throughout one dungeon run. One tonic per run, consumed even on failure." },
+  { id: "GREATER_VIGOR_TONIC", name: "Greater Vigor Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.1, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 45 }, description: "+10% damage throughout one dungeon run. One tonic per run, consumed even on failure." },
+  { id: "OATH_VIGOR_TONIC", name: "Oath Vigor Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.15, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 60 }, description: "+15% damage throughout one dungeon run. One tonic per run, consumed even on failure." },
+  { id: "WARD_TONIC", name: "Ward Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.05, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 30 }, description: "5% less damage taken throughout one dungeon run. One tonic per run, consumed even on failure." },
+  { id: "GREATER_WARD_TONIC", name: "Greater Ward Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.1, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 45 }, description: "10% less damage taken throughout one dungeon run. One tonic per run, consumed even on failure." },
+  { id: "OATH_WARD_TONIC", name: "Oath Ward Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.15, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 60 }, description: "15% less damage taken throughout one dungeon run. One tonic per run, consumed even on failure." },
+  { id: "HARMONY_TONIC", name: "Harmony Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.02, damageReductionFraction: 0, healingStrengthFraction: 0.05, shieldStrengthFraction: 0.05, encounters: 30 }, description: "+2% damage and +5% healing/shielding throughout one dungeon run. One tonic per run, consumed even on failure." },
+  { id: "GREATER_HARMONY_TONIC", name: "Greater Harmony Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.04, damageReductionFraction: 0, healingStrengthFraction: 0.1, shieldStrengthFraction: 0.1, encounters: 45 }, description: "+4% damage and +10% healing/shielding throughout one dungeon run. One tonic per run, consumed even on failure." },
+  { id: "OATH_HARMONY_TONIC", name: "Oath Harmony Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.06, damageReductionFraction: 0, healingStrengthFraction: 0.15, shieldStrengthFraction: 0.15, encounters: 60 }, description: "+6% damage and +15% healing/shielding throughout one dungeon run. One tonic per run, consumed even on failure." }
 ];
 var ALCHEMY_EQUIPMENT_INFUSIONS = Object.freeze([
   { id: "VERDANT_BINDING_RESIN", name: "Verdant Binding Resin", rarity: "rare", value: 70, description: "A dewleaf resin that binds first-tier gear." },
@@ -44389,33 +44434,59 @@ function eq2RuntimeSetId(tier, catalogueSetId) {
 function eq2BlueprintKnowledgeId(blueprintId) {
   return "KNOW_" + blueprintId.toUpperCase();
 }
+function isEq2LivePiece(piece) {
+  return !!piece.setId || piece.slot === "weapon" || piece.slot === "offhand";
+}
+function isEq2RareSet(catalogueSetId) {
+  return !!catalogueSetId && /^eq2_t[1-4]_(citadel|breakerforge|rootshield)$/.test(catalogueSetId);
+}
+var EQ2_RARE_SET_STAT_MULTIPLIER = 1.06;
+var EQ2_RARE_SET_BONUS_MULTIPLIER = 1.5;
+var EQ2_RARE_SET_COST_MULTIPLIER = 1.5;
+var EQ2_RARE_SET_MATERIAL = {
+  1: { itemId: "TEMPERING_DUST", quantity: 1 },
+  2: { itemId: "RUNEBOUND_CORE", quantity: 1 },
+  3: { itemId: "SCORPION_VENOM", quantity: 2 },
+  4: { itemId: "GLASSBOUND_CORE", quantity: 2 }
+};
+function eq2RareSetRecipe(tier, recipe2) {
+  const rare = EQ2_RARE_SET_MATERIAL[tier];
+  if (!rare) return recipe2;
+  return {
+    ...recipe2,
+    gold: Math.round(recipe2.gold * EQ2_RARE_SET_COST_MULTIPLIER),
+    xp: Math.round(recipe2.xp * EQ2_RARE_SET_COST_MULTIPLIER),
+    inputs: [...recipe2.inputs.map((i) => ({ itemId: i.itemId, quantity: Math.ceil(i.quantity * EQ2_RARE_SET_COST_MULTIPLIER) })), { ...rare }]
+  };
+}
 
 // ../apps/mobile/src/content/equipment-v2-sets.ts
 var AFFIX_LABEL = {
   armor: "Armor",
   maxHp: "Max HP",
   ward: "Ward",
-  tenacity: "Tenacity",
   critRate: "Crit Rate",
   critDamage: "Crit Damage",
-  haste: "Haste",
   penetration: "Penetration",
   accuracy: "Accuracy",
-  potency: "Potency",
-  evasion: "Evasion",
-  power: "Power",
-  // The runtime has no ability-damage or healing-power set stat: they map to Power and Potency.
-  abilityDamage: "Power",
-  healingPower: "Potency"
+  power: "Ability Power",
+  abilityDamage: "Ability Power",
+  healingPower: "Ability Power",
+  potency: "Ability Power",
+  haste: "Speed",
+  evasion: "Speed",
+  tenacity: "Armor"
 };
+var RETIRED = { power: "Ability Power", potency: "Ability Power", haste: "Speed", evasion: "Speed", tenacity: "Armor" };
+var simplifyStats = (text4) => text4.replace(/(%\s+)(Power|Potency|Haste|Evasion|Tenacity)\b/gi, (_m, pre, stat) => pre + RETIRED[stat.toLowerCase()]);
 var ROLE_STATS = {
   tank: ["Armor", "Max HP", "Ward"],
-  damage: ["Accuracy", "Power", "Crit Damage"],
-  support: ["Potency", "Max HP", "Haste"],
-  all: ["Max HP", "Armor", "Power"]
+  damage: ["Accuracy", "Ability Power", "Crit Damage"],
+  support: ["Ability Power", "Max HP", "Speed"],
+  all: ["Max HP", "Armor", "Ability Power"]
 };
 var TIER_PERCENT = [0, 1, 1.5, 2.5, 4, 6];
-var STAT_WEIGHT = { "Crit Rate": 0.5, "Crit Damage": 1.5, Evasion: 0.8 };
+var STAT_WEIGHT = { "Crit Rate": 0.5, "Crit Damage": 1.5 };
 var pct = (n) => Math.max(0.5, Math.round(n * 10) / 10);
 var text = (percent, stat) => `+${pct(percent * (STAT_WEIGHT[stat] ?? 1))}% ${stat}`;
 var classIdByName3 = {
@@ -44429,8 +44500,8 @@ var classIdByName3 = {
   "Knife Dancer": "KNIFE_DANCER",
   Stonecaller: "STONECALLER"
 };
-var STAT_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
-var canon = (label) => Object.values(AFFIX_LABEL).find((v) => v.toLowerCase() === label.toLowerCase()) ?? label;
+var STAT_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
+var canon = (label) => RETIRED[label.toLowerCase()] ?? Object.values(AFFIX_LABEL).find((v) => v.toLowerCase() === label.toLowerCase()) ?? label;
 var HISTORICAL_T5 = /* @__PURE__ */ new Map();
 for (const set of equipment_catalog_t1_t9_v33_default.sets.filter((s2) => s2.Tier === "T5")) {
   const classId = classIdByName3[String(set.Class)];
@@ -44459,8 +44530,8 @@ function historicalTiers(classId, role2, count) {
   const texts = [row.two, row.four, row.six || row.four];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
 }
-function generatedTiers(tier, role2, count) {
-  const base = TIER_PERCENT[tier] ?? 1, stats6 = ROLE_STATS[role2];
+function generatedTiers(tier, role2, count, rare = false) {
+  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats6 = ROLE_STATS[role2];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats6[Math.min(i, 2)]) }));
 }
 var grouped = /* @__PURE__ */ new Map();
@@ -44479,7 +44550,8 @@ var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
   ...row.classId ? { classId: row.classId } : {},
   itemIds: row.itemIds,
   region: row.name.split(" ")[0],
-  bonusTiers: authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length)
+  // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
+  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId))).map((b) => ({ ...b, text: simplifyStats(b.text) }))
 }));
 var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
 
@@ -44497,16 +44569,16 @@ function workshopProfileV2(piece) {
   return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed2.includes(p)) ?? allowed2[0];
 }
 function workshopStatsV2(piece, quality) {
-  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality);
+  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1);
   const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
   return { attack: total * split[0], defense: total * split[1], hp: total * split[2] * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
 }
 
 // ../apps/mobile/src/content/equipment-v2-items.ts
 var round = (n) => Math.round(n);
-var pieces = LAUNCH_PIECES_V2.map(([id, name, tier, slot, role2, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id, name, tier, slot, role: role2, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 }));
+var pieces = LAUNCH_PIECES_V2.map(([id, name, tier, slot, role2, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id, name, tier, slot, role: role2, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
-  const stats6 = workshopStatsV2({ tier: p.tier, slot: p.slot, profile: workshopProfileV2(p) }, 50);
+  const stats6 = workshopStatsV2({ tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
   return {
     id: p.id,
     name: p.name,
@@ -44543,7 +44615,9 @@ var EQ2_BLUEPRINT_ITEMS = [...blueprintSets].map(([id, row]) => ({
 }));
 var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
   if (!p.recipe) return [];
-  const [, profession, level, gold, xp, seconds, blueprintId, inputs] = p.recipe;
+  const [, profession, level, baseGold, baseXp, seconds, blueprintId, tupleInputs] = p.recipe;
+  const catalogueRecipe = { gold: baseGold, xp: baseXp, inputs: tupleInputs.map(([itemId, quantity]) => ({ itemId, quantity })) };
+  const { gold, xp, inputs } = isEq2RareSet(p.setId) ? eq2RareSetRecipe(p.tier, catalogueRecipe) : catalogueRecipe;
   return [{
     id: "CRAFT_" + p.id,
     name: p.name,
@@ -44552,7 +44626,7 @@ var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
     xp,
     gold,
     seconds,
-    inputs: inputs.map(([itemId, quantity]) => ({ itemId, quantity })),
+    inputs: inputs.map(({ itemId, quantity }) => ({ itemId, quantity })),
     output: { itemId: p.id, quantity: 1 },
     characterLevel: 1,
     ...p.classRestriction ? { classId: p.classRestriction } : {},
@@ -44770,7 +44844,7 @@ var MONSTERS_RAW = [
   { id: "FROSTNEEDLE_BROOD", name: "Frostneedle Brood", level: 64, hp: 2080, attack: 135, defense: 81, xp: 1510, gold: 80, secondsPerKill: 52, unlockLevel: 63, zone: "Frostmarch", areaId: "ZONE_012", regionalAreaAutoUnlock: true, drops: [{ itemId: "WHITEPINE_LOG", chance: 0.35, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.3, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }] },
   { id: "CHOIR_DEFILER", name: "Choir Defiler", level: 70, hp: 2530, attack: 160, defense: 96, xp: 1910, gold: 99, secondsPerKill: 60, unlockLevel: 69, zone: "Frostmarch", areaId: "ZONE_013", regionalAreaAutoUnlock: true, drops: [{ itemId: "RIMEGLASS", chance: 0.35, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.19, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.13, min: 1, max: 1 }] },
   { id: "STORMGLASS_COLOSSUS", name: "Stormglass Colossus", level: 75, hp: 3230, attack: 175, defense: 127, xp: 2400, gold: 124, secondsPerKill: 66, unlockLevel: 74, zone: "Frostmarch", areaId: "ZONE_015", regionalAreaAutoUnlock: true, drops: [{ itemId: "FROSTIRON", chance: 0.51, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.38, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.22, min: 1, max: 1 }] },
-  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 72e3, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
+  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 75e3, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
 ];
 var toolBlueprintItemIds = new Set(TOOL_BLUEPRINT_ITEMS.map((blueprint2) => blueprint2.id));
 var MONSTER_TIME_SCALE = 1.95;
@@ -45744,7 +45818,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation, varia
   return crit ? normal * critMultiplier : normal;
 }
 
-// ../../../../backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -45825,7 +45899,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// ../../../../backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash, _key) {
     super();
@@ -45893,7 +45967,7 @@ var HMAC = class extends Hash {
 var hmac = (hash, key, message) => new HMAC(hash, key).update(message).digest();
 hmac.create = (hash, key) => new HMAC(hash, key);
 
-// ../../../../backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -46013,7 +46087,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// ../../../../backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -46153,7 +46227,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// ../../../../backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -46482,19 +46556,6 @@ function memoizeCombatQuery(query) {
     cache.set(key, value);
     return value;
   };
-}
-
-// src/server/combat/alchemy-ability.ts
-function gearAbilityDamageMultiplier(definition, abilityId) {
-  const bonus = definition.gearAbilityDamage;
-  if (!bonus || abilityId === "BASIC" || !Number.isFinite(bonus)) return 1;
-  return definition.abilities.some((a) => a.id === abilityId) ? 1 + Math.max(0, Math.min(0.5, bonus)) : 1;
-}
-function alchemyAbilityMultiplier(definition, abilityId) {
-  const ability3 = definition.alchemyModifiers?.ability;
-  if (ability3 === void 0 || ability3 === 1 || abilityId === "BASIC") return 1;
-  if (!Number.isFinite(ability3) || ability3 < 1 || ability3 > 1.5) return 1;
-  return definition.abilities.some((a) => a.id === abilityId) ? ability3 : 1;
 }
 
 // src/server/combat/gem-effects-v1.ts
@@ -47118,8 +47179,6 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     raw2 *= 1 + (target2.modifiers.some((m) => m.kind === "debuff" && m.expiresAt > now) ? sync(source, "damage_vs_debuffed_pct") : 0);
     raw2 *= source.definition.alchemyModifiers?.outgoing ?? 1;
     raw2 *= target2.definition.alchemyModifiers?.incoming ?? 1;
-    raw2 *= alchemyAbilityMultiplier(source.definition, abilityId);
-    raw2 *= gearAbilityDamageMultiplier(source.definition, abilityId);
     raw2 *= gemOutgoingDamageMultiplierV1(source, target2, now, abilityId, eventType === "dot_tick");
     raw2 *= Math.max(0.1, 1 + modifier(source, "damage_done", now));
     raw2 *= Math.max(0.1, 1 + modifier(target2, "damage_taken", now));
@@ -47672,7 +47731,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     const authoredClassHeal = v2Encounter && source.definition.team === "players" && Boolean(source.definition.combatV2) && source.definition.abilities.some((a) => a.id === abilityId);
     const forgeHealMultiplier = authoredClassHeal ? 1 + clamp2(source.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct ?? 0, 0, 1) : 1;
     const hpBeforeHeal = target2.hp;
-    const amount = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * sourceMult * receivedMult * (source.definition.alchemyModifiers?.healing ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * v2HealBonus * (direct && source.combatV2 ? reactiveHealingMultiplierV2(source, target2, now) : 1) * forgeHealMultiplier * (direct ? privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "heal") ?? 1 : 1) * // Derived Renewal and Restorative Bloom already include original heal multipliers.
+    const amount = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * sourceMult * receivedMult * (source.definition.alchemyModifiers?.healing ?? 1) * v2HealBonus * (direct && source.combatV2 ? reactiveHealingMultiplierV2(source, target2, now) : 1) * forgeHealMultiplier * (direct ? privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "heal") ?? 1 : 1) * // Derived Renewal and Restorative Bloom already include original heal multipliers.
     (eventType === "hot_tick" && (abilityId === "GEM_RENEWAL" || abilityId === "V2_EQUIPMENT_TRAIT:restorative_bloom") ? 1 : (1 + sync(source, "healing_done_pct")) * (1 + sync(target2, "healing_received_pct"))));
     const actual = Math.min(amount, target2.definition.stats.maxHp - target2.hp);
     target2.hp += actual;
@@ -47840,7 +47899,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (effect2.kind === "heal") return applyHeal(now, source, target2, effect2, abilityId);
     if (effect2.kind === "shield") {
       if (v2Encounter && !target2.alive) return;
-      const requested = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? 1 + clamp2(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
+      const requested = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? 1 + clamp2(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
       const privateAegis = privateDamageGem?.aegisBarrier(now, source, target2, abilityId, requested, effect2);
       const amt = privateAegis?.amount ?? (enemyV2Effects && target2.definition.team === "enemies" ? enemyV2AllowedShieldAmount(target2.definition.stats.maxHp, target2.shield, requested) : requested);
       target2.shield += amt;
@@ -49670,7 +49729,7 @@ for (const item of EQUIPMENT_ITEMS_V33) {
 init_progression();
 var QUESTS = [
   { id: "QST_001", name: "A Name in the Ledger", description: "Defeat 5 Moss Rats.", kind: "kills", targetId: "MOSS_RAT", required: 5, rewardGold: 40, rewardItemId: "MOSS_FIBER", rewardItemQty: 5, act: 1, location: "Greenfields", story: "The local ledger has more missing names than living ones. A simple rat cull is hardly heroic, but it is the first chance to prove you can return from the road." },
-  { id: "QST_002", name: "First Blood, First Skill", description: "Reach level 2 in any guided gathering skill.", kind: "skillLevel", required: 2, rewardGold: 60, rewardItemId: "COPPER_ORE", rewardItemQty: 4, act: 1, location: "Greenfields Camp", story: "Steel alone will not carry you through Asterfall. The camp quartermaster sends you to learn the land, gather what it gives, and stop depending on supplies brought from safer places." },
+  { id: "QST_002", name: "First Blood, First Skill", description: "Complete 3 gathering actions in any gathering skill.", kind: "gather", required: 3, rewardGold: 60, rewardItemId: "COPPER_ORE", rewardItemQty: 4, act: 1, location: "Greenfields Camp", story: "Steel alone will not carry you through Asterfall. The camp quartermaster sends you to learn the land, gather what it gives, and stop depending on supplies brought from safer places." },
   { id: "QST_003", name: "A Hound's Trail", description: "Travel to Ironwood Forest, then trace its paths to discover the Ironwood Wolf encounter.", kind: "exploration", targetId: "SCOUT_IRONWOOD", skillId: "exploration", required: 1, requiredCharacterLevel: 7, rewardGold: 90, rewardItemId: "IRONWOOD_LOG", rewardItemQty: 4, act: 1, location: "Ironwood Verge", story: "The wardens have found wolf tracks along the Ironwood verge, but no reliable path to the pack. Travel to the forest first, then trace its old trails to reveal where the wolves are hunting and open the road for future expeditions." },
   { id: "QST_004", name: "Tools of the Trade", description: "Equip at least 2 pieces of gear.", kind: "equip", required: 2, rewardGold: 110, rewardItemId: "GREENWOOD_LOG", rewardItemQty: 6, act: 1, location: "Asterfall Workshop", story: "The smith laughs at the state of your equipment and refuses to call luck a fighting style. If you intend to push deeper, you will need a kit built for more than field vermin." },
   { id: "QST_005", name: "Into Ironwood", description: "Reach character level 10.", kind: "level", required: 10, rewardGold: 160, rewardItemId: "IRONWOOD_LOG", rewardItemQty: 4, act: 1, location: "Ironwood Gate", story: "Rumours from the forest no longer sound like frightened farmers exaggerating. Something beneath the roots is stirring, and the wardens will only open the deeper paths to adventurers who have survived long enough to matter." },
@@ -49808,7 +49867,7 @@ function rarityAdjustedBonusRange(base, rarity) {
 }
 
 // ../apps/mobile/src/core/weapon-bonus-rolls.ts
-var WEAPON_BONUS_ROLL_VERSION = 8;
+var WEAPON_BONUS_ROLL_VERSION = 7;
 var WEAPON_BONUS_LABELS = {
   maxHp: "Max HP",
   armor: "Armor",
@@ -49845,14 +49904,7 @@ var ROLE_POOL = {
   Support: ["healingPower", "potency", "haste", "ward", "maxHp", "critRate"]
 };
 var LAUNCH_SAFE_BONUS_STATS = ["maxHp", "armor", "critRate", "critDamage", "accuracy", "evasion", "haste"];
-var ABILITY_POWER_BONUS_STATS = [...LAUNCH_SAFE_BONUS_STATS, "abilityDamage", "healingPower"];
-var ABILITY_POWER_BPS_BY_BAND = {
-  2: [120, 330],
-  3: [240, 600],
-  5: [360, 750],
-  7: [450, 900],
-  9: [600, 1050]
-};
+var WEAPON_BONUS_CURRENT_POOL = LAUNCH_SAFE_BONUS_STATS;
 var LAUNCH_SAFE_ROLE_POOL = {
   Tank: ["maxHp", "armor", "evasion", "haste"],
   Damage: ["critRate", "critDamage", "accuracy", "evasion", "haste"],
@@ -49929,17 +49981,16 @@ var V1_RANGE_BY_BAND = {
   9: [400, 600]
 };
 function weaponBonusRange(tier, stat, version = WEAPON_BONUS_ROLL_VERSION, rarity = "uncommon") {
-  const band = tier === 1 && (version === 6 || version === 7 || version === 8) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
-  if (band === void 0 || tier === 1 && version !== 6 && version !== 7 && version !== 8) return void 0;
+  const band = tier === 1 && (version === 6 || version === 7) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
+  if (band === void 0 || tier === 1 && version !== 6 && version !== 7) return void 0;
   if ((version === 6 || version === 7) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
-  if (version === 8 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
   const legacy = WEAPON_BONUS_BPS_BY_BAND[band][stat];
   if (version === 1) return V1_RANGE_BY_BAND[band];
   if (version === 2) return legacy;
-  if (version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8) return void 0;
+  if (version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
   if ((version === 4 || version === 5 || version === 6 || version === 7) && stat === "abilityDamage") return void 0;
-  if ((version === 5 || version === 6 || version === 7 || version === 8) && stat === "tenacity") return void 0;
-  const baseline = version === 8 && (stat === "abilityDamage" || stat === "healingPower") ? ABILITY_POWER_BPS_BY_BAND[band] : legacy ?? V3_EXTRA_BPS_BY_BAND[band][stat];
+  if ((version === 5 || version === 6 || version === 7) && stat === "tenacity") return void 0;
+  const baseline = legacy ?? V3_EXTRA_BPS_BY_BAND[band][stat];
   if (!baseline) return void 0;
   if (tier === 1) {
     const low = Math.max(10, Math.round(baseline[0] / 20) * 10);
@@ -49959,9 +50010,9 @@ function weaponBonusConfig(itemId, rarity, version = WEAPON_BONUS_ROLL_VERSION) 
   }
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role2 = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 || version !== 7 && version !== 8 && !role2) return void 0;
-  const count = tier >= 5 || (version === 7 || version === 8 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
-  const pool = version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role2] : version === 5 ? ROLE_POOL[role2] : version === 4 ? V4_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL[role2] : LEGACY_ROLE_POOL[role2];
+  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 || version !== 7 && !role2) return void 0;
+  const count = tier >= 5 || (version === 7 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
+  const pool = version === 7 ? WEAPON_BONUS_CURRENT_POOL : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role2] : version === 5 ? ROLE_POOL[role2] : version === 4 ? V4_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL[role2] : LEGACY_ROLE_POOL[role2];
   return { tier, role: role2, count, pool };
 }
 function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROLL_VERSION) {
@@ -49980,7 +50031,7 @@ function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROL
 }
 
 // ../apps/mobile/src/core/equipment-bonus-rolls.ts
-var EQUIPMENT_BONUS_ROLL_VERSION = 7;
+var EQUIPMENT_BONUS_ROLL_VERSION = 6;
 var HIGH_RARITIES2 = ["epic", "legendary", "mythic"];
 var LEGACY_ROLE_POOL2 = {
   Tank: ["maxHp", "armor", "ward", "tenacity", "evasion", "haste"],
@@ -50026,20 +50077,19 @@ function equipmentBonusConfig(itemId, rarity, version = EQUIPMENT_BONUS_ROLL_VER
   }
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role2 = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 && version !== 7 || version !== 6 && version !== 7 && !role2) return void 0;
-  const count = tier >= 5 || (version === 6 || version === 7 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
-  const pool = version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role2] : version === 2 ? V2_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL2[role2] : version === 4 ? ROLE_POOL2[role2] : LAUNCH_SAFE_ROLE_POOL[role2];
+  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 || version !== 6 && !role2) return void 0;
+  const count = tier >= 5 || (version === 6 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
+  const pool = version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role2] : version === 2 ? V2_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL2[role2] : version === 4 ? ROLE_POOL2[role2] : LAUNCH_SAFE_ROLE_POOL[role2];
   return { tier, role: role2, slot: item.slot, count, pool };
 }
 function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQUIPMENT_BONUS_ROLL_VERSION) {
-  const band = tier === 1 && (version === 5 || version === 6 || version === 7) ? 2 : bandForTier(tier);
-  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
-  if (tier === 1 && version !== 5 && version !== 6 && version !== 7) return void 0;
-  if (version === 7 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
+  const band = tier === 1 && (version === 5 || version === 6) ? 2 : bandForTier(tier);
+  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6) return void 0;
+  if (tier === 1 && version !== 5 && version !== 6) return void 0;
   if ((version === 5 || version === 6) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
   if ((version === 3 || version === 4 || version === 5 || version === 6) && stat === "abilityDamage") return void 0;
-  if ((version === 4 || version === 5 || version === 6 || version === 7) && stat === "tenacity") return void 0;
-  const base = version === 1 ? stat === "evasion" || stat === "critDamage" ? EXTRA_RANGES[band][stat] : weaponBonusRange(tier, stat, 2) : weaponBonusRange(tier, stat, version === 7 ? 8 : version === 6 ? 7 : version === 5 ? 6 : 3, "uncommon");
+  if ((version === 4 || version === 5 || version === 6) && stat === "tenacity") return void 0;
+  const base = version === 1 ? stat === "evasion" || stat === "critDamage" ? EXTRA_RANGES[band][stat] : weaponBonusRange(tier, stat, 2) : weaponBonusRange(tier, stat, version === 6 ? 7 : version === 5 ? 6 : 3, "uncommon");
   if (!base) return void 0;
   const factor = slot === "offhand" ? 0.8 : slot === "amulet" || slot === "ring" ? 0.7 : 0.55;
   const min = Math.max(STEP_BPS3, Math.ceil(base[0] * factor / STEP_BPS3) * STEP_BPS3);
@@ -50047,7 +50097,7 @@ function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQ
   return version === 1 ? [min, max] : rarityAdjustedBonusRange([min, max], rarity);
 }
 function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6) return void 0;
   const cfg = equipmentBonusConfig(itemId, rarity, version);
   if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
   const seen = /* @__PURE__ */ new Set(), result = [];
@@ -50088,7 +50138,7 @@ function normalizeCraftedGearInstances(raw2) {
       if (item.type !== "gear") return [];
       const rarity = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
       const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
-      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
+      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
       return [{
         id: String(row.id).slice(0, 180),
         itemId: item.id,
@@ -50101,7 +50151,7 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity, row.weaponBonuses, version) : void 0,
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity, row.equipmentBonuses, row.equipmentBonusRollVersion),
-        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 ? row.equipmentBonusRollVersion : void 0,
+        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 ? row.equipmentBonusRollVersion : void 0,
         acquireSource: "craft",
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
         createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),
@@ -50426,9 +50476,9 @@ var STAT_KEY_BY_LABEL = {
   "crit damage": "critDamage",
   evasion: "evasion"
 };
-var STATIC_BONUS_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/gi;
+var STATIC_BONUS_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Speed|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/gi;
 function isLiveSixPieceBonus(set) {
-  return /^T[1-4]$/.test(set.tier) && /^\+\d+(?:\.\d+)?% (Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)$/.test(set.sixPiece);
+  return /^T[1-4]$/.test(set.tier) && /^\+\d+(?:\.\d+)?% (Max HP|Armor|Ward|Tenacity|Haste|Speed|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)$/.test(set.sixPiece);
 }
 function emptyEquipmentSetStats() {
   return { ...EMPTY_STATS };
@@ -50461,6 +50511,22 @@ function equippedEquipmentBonusStats(state) {
 function parseEquipmentSetStaticBonus(text4) {
   const result = {};
   for (const match of String(text4 ?? "").matchAll(STATIC_BONUS_RE)) {
+    if (match[2].toLowerCase() === "ability power") {
+      const value2 = Number(match[1]) / 100;
+      if (Number.isFinite(value2)) {
+        result.abilityDamage = (result.abilityDamage ?? 0) + value2;
+        result.healingPower = (result.healingPower ?? 0) + value2;
+      }
+      continue;
+    }
+    if (match[2].toLowerCase() === "speed") {
+      const value2 = Number(match[1]) / 100;
+      if (Number.isFinite(value2)) {
+        result.haste = (result.haste ?? 0) + value2;
+        result.evasion = (result.evasion ?? 0) + value2 * 0.25;
+      }
+      continue;
+    }
     const key = STAT_KEY_BY_LABEL[match[2].toLowerCase()], value = Number(match[1]) / 100;
     if (key && Number.isFinite(value)) result[key] = (result[key] ?? 0) + value;
   }
@@ -50539,9 +50605,8 @@ function activeEquipmentBuildStats(state) {
     critRate: sets.critRate + (pp.critRate ?? 0) + rolled("critRate"),
     critDamage: (0.5 + sets.critDamage) * (1 + (p.critDamage ?? 0)) - 0.5 + rolled("critDamage"),
     evasion: sets.evasion + (pp.evasion ?? 0) + rolled("evasion"),
-    // Ability power stats only scale the class-skill share of output; cap each at +50%.
-    abilityDamage: Math.min(0.5, rolled("abilityDamage")),
-    healingPower: Math.min(0.5, rolled("healingPower"))
+    abilityDamage: sets.abilityDamage + rolled("abilityDamage"),
+    healingPower: sets.healingPower + rolled("healingPower")
   };
 }
 
@@ -50812,20 +50877,22 @@ function redistributeCompanionCombatPower(personal, companion) {
   const reallocated = companion - reweightedCompanion;
   return { total, player: personal + reallocated, companion: reweightedCompanion, reallocated };
 }
+var COMBAT_POWER_LEVEL_WEIGHT = 17;
+var COMBAT_POWER_BOOST = 1.04;
 var statScore = (stats6, level) => Math.max(0, Math.round(
-  stats6.attack * 18 + stats6.defense * 11 + stats6.hp * 0.7 + (stats6.power ?? 0) * 4 + level * 12 + (stats6.critChance ?? 0) * 220 + (stats6.critMultiplier ?? 1.5) * 18 + (stats6.accuracy ?? 0.84) * 45 + (stats6.evasion ?? 0.04) * 50 + (stats6.haste ?? 0.05) * 150 + (stats6.armor ?? 0) * 110 + (stats6.ward ?? 0) * 140 + (stats6.tenacity ?? 0) * 60 + (stats6.potency ?? 0) * 80 + (stats6.penetration ?? 0) * 135 + Math.max(0, (stats6.classHealing ?? 1) - 1) * 80
+  COMBAT_POWER_BOOST * (stats6.attack * 18 + stats6.defense * 11 + stats6.hp * 0.7 + (stats6.power ?? 0) * 4 + level * COMBAT_POWER_LEVEL_WEIGHT + (stats6.critChance ?? 0) * 220 + (stats6.critMultiplier ?? 1.5) * 18 + (stats6.accuracy ?? 0.84) * 45 + (stats6.evasion ?? 0.04) * 50 + (stats6.haste ?? 0.05) * 150 + (stats6.armor ?? 0) * 110 + (stats6.ward ?? 0) * 140 + (stats6.tenacity ?? 0) * 60 + (stats6.potency ?? 0) * 80 + (stats6.penetration ?? 0) * 135 + Math.max(0, (stats6.classHealing ?? 1) - 1) * 80)
 ));
 function combatPowerRating(state) {
   const character = state.character;
   if (!character) return { total: 0, player: 0, companion: 0, rows: [] };
-  const powerLevel = legacyCharacterLevelFromXp(character.xp);
+  const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats6 = effectiveStats(state), player2 = statScore(stats6, powerLevel);
   const role2 = CLASSES.find((def2) => def2.id === character.classId)?.role;
   const base = statScore({
     hp: character.hp,
     attack: character.attack,
     defense: character.defense,
-    power: Math.round(character.attack * 1.5 + character.defense * 0.8 + character.hp * 0.08 + powerLevel * 2.5),
+    power: Math.round(character.attack * 1.5 + character.defense * 0.8 + character.hp * 0.08 + powerLevel * 3.5),
     critChance: role2 === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,
@@ -51266,40 +51333,6 @@ init_progression();
 // src/server/combat/content/launch-combat.ts
 var stats2 = (maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance = 0.08, haste = 0.05) => ({ maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance, critMultiplier: 1.5, haste });
 var dmg = (id, name, coeff, cooldownMs, priority, extra = {}) => ({ id, name, cooldownMs, castTimeMs: 0, target: "current_target", priority, effects: [{ kind: "damage", coeff, damageType: "physical" }], ...extra });
-var LAUNCH_SKILL_SHARE_TUNING = {
-  Ironwarden: { skill: 0.526, basic: 1.29 },
-  Bastion: { skill: 0.625, basic: 1.176 },
-  Dreadguard: { skill: 0.55, basic: 1.3 },
-  Wayfinder: { skill: 0.516, basic: 1.861 },
-  Ravager: { skill: 0.469, basic: 1.944 },
-  Hexweaver: { skill: 0.636, basic: 1.444 },
-  "Knife Dancer": { skill: 0.53, basic: 1.912 },
-  Dawnkeeper: { skill: 0.909, basic: 1.045 },
-  Stonecaller: { skill: 0.778, basic: 1.125 }
-};
-var GAME_CLASS_LAUNCH_NAMES = {
-  IRONWARDEN: "Ironwarden",
-  BASTION: "Bastion",
-  DREADGUARD: "Dreadguard",
-  WAYFINDER: "Wayfinder",
-  RAVAGER: "Ravager",
-  HEXWEAVER: "Hexweaver",
-  KNIFE_DANCER: "Knife Dancer",
-  DAWNKEEPER: "Dawnkeeper",
-  STONECALLER: "Stonecaller"
-};
-function launchSkillShareTuning(classId) {
-  return LAUNCH_SKILL_SHARE_TUNING[GAME_CLASS_LAUNCH_NAMES[classId] ?? classId];
-}
-function tuneSkillShare(classId, abilities) {
-  const k = launchSkillShareTuning(classId)?.skill ?? 1;
-  return abilities.map((ability3) => ({ ...ability3, effects: ability3.effects.map((effect2) => effect2.kind === "damage" || effect2.kind === "dot" ? { ...effect2, coeff: effect2.coeff === void 0 ? effect2.coeff : effect2.coeff * k, ...effect2.kind === "damage" && effect2.threatMultiplier !== void 0 ? { threatMultiplier: effect2.threatMultiplier / k } : {} } : effect2) }));
-}
-function withLaunchSkillShare(definition) {
-  const tuning = launchSkillShareTuning(definition.classId ?? "");
-  if (!tuning) return definition;
-  return { ...definition, basicAttackCoeff: definition.basicAttackCoeff * tuning.basic, abilities: tuneSkillShare(definition.classId, definition.abilities) };
-}
 function launchPlayer(classId, level = 25) {
   const scale = level / 25;
   const common = { team: "players", level, basicAttackMs: 2400, basicAttackCoeff: 0.7 };
@@ -51551,8 +51584,6 @@ function deriveOnlineCoopLoadout(accountId, state, version) {
       evasion: kit.stats.evasion * actual.evasion / reference.evasion * levelScale,
       critChance: kit.stats.critChance + (actual.critChance - reference.critChance),
       haste: kit.stats.haste + (actual.haste - reference.haste),
-      // Equipment Ability Damage (class-skill damage only); omitted at 0 so unchanged loadouts keep their hash.
-      ...bonus.abilityDamage > 0 ? { abilityDamagePct: Math.min(0.5, bonus.abilityDamage) } : {},
       ...actual.critMultiplier !== reference.critMultiplier ? { critMultiplier: kit.stats.critMultiplier + (actual.critMultiplier - reference.critMultiplier) } : {},
       ...effectGems.length ? { effectGems } : {}
     }
@@ -52316,6 +52347,12 @@ init_progression();
 // ../apps/mobile/src/core/working-toward.ts
 var gatherDefs = [...GATHERING, ...HERB_NODES];
 
+// ../apps/mobile/src/core/activity-loadout-selection-storage.ts
+init_faith();
+
+// ../apps/mobile/src/core/character-loadouts.ts
+init_faith2();
+
 // ../apps/mobile/src/core/game-commands.ts
 init_faith2();
 
@@ -52323,9 +52360,6 @@ init_faith2();
 init_progression();
 var PROFILE_BACKGROUNDS = [{ id: "asterfall-night", name: "Asterfall Night", requiredLevel: 1 }, { id: "ironwood-dawn", name: "Ironwood Dawn", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "silverbrook-mist", name: "Silverbrook Mist", requiredLevel: rebasedCombatLevelFromLegacyLevel(20) }, { id: "oathglass-hall", name: "Oathglass Hall", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }];
 var PROFILE_TITLES = [{ id: "new-adventurer", name: "New Adventurer", requiredLevel: 1 }, { id: "pathfinder", name: "Pathfinder", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "oathbound", name: "Oathbound", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }, { id: "bloomwarden", name: "Bloomwarden", requiredGuild: true }];
-
-// ../apps/mobile/src/core/activity-loadout-selection-storage.ts
-init_faith();
 
 // ../apps/mobile/src/core/inventory-bulk.ts
 init_faith();
@@ -53665,8 +53699,7 @@ function applyCharacterCompanionAssist(owner, progress) {
 function combatantFromVerifiedSnapshot(s2, abilities) {
   if (!Number.isInteger(s2.level) || s2.level < 1 || s2.level > 100) throw new Error("invalid_snapshot_level");
   if ([s2.maxHp, s2.attackPower, s2.healingPower, s2.defense, s2.accuracy, s2.evasion, s2.critChance, s2.haste, s2.critMultiplier ?? COMBAT_LIMITS.defaultCritMultiplier].some((value) => !Number.isFinite(value)) || s2.maxHp <= 0 || [s2.attackPower, s2.healingPower, s2.defense, s2.accuracy, s2.evasion].some((value) => value < 0)) throw new Error("invalid_snapshot_stats");
-  const gearAbilityDamage = Math.max(0, Math.min(0.5, Number.isFinite(s2.abilityDamagePct) ? s2.abilityDamagePct : 0));
-  return applyCharacterCompanionAssist(withLaunchSkillShare({
+  return applyCharacterCompanionAssist({
     id: s2.characterId,
     classId: s2.classId,
     name: s2.displayName || s2.classId,
@@ -53678,9 +53711,8 @@ function combatantFromVerifiedSnapshot(s2, abilities) {
     basicAttackCoeff: 0.7,
     abilities,
     tags: s2.bodyPresentation ? [`body:${s2.bodyPresentation}`] : [],
-    effectGems: s2.effectGems,
-    ...gearAbilityDamage > 0 ? { gearAbilityDamage } : {}
-  }), s2.combatCompanion);
+    effectGems: s2.effectGems
+  }, s2.combatCompanion);
 }
 
 // src/server/expeditions/rng.ts
@@ -54643,16 +54675,15 @@ function regionalCombatPowerBoost(expeditionId, combatPower, enabled) {
 
 // src/server/coop/potion-modifiers.ts
 var DUNGEON_ROLE_TONIC_MODIFIERS = {
-  VIGOR_TONIC: { outgoing: 1.05, incoming: 1, healing: 1, shielding: 1, ability: 1 },
-  GREATER_VIGOR_TONIC: { outgoing: 1.1, incoming: 1, healing: 1, shielding: 1, ability: 1 },
-  OATH_VIGOR_TONIC: { outgoing: 1.15, incoming: 1, healing: 1, shielding: 1, ability: 1 },
-  WARD_TONIC: { outgoing: 1, incoming: 0.95, healing: 1, shielding: 1, ability: 1 },
-  GREATER_WARD_TONIC: { outgoing: 1, incoming: 0.9, healing: 1, shielding: 1, ability: 1 },
-  OATH_WARD_TONIC: { outgoing: 1, incoming: 0.85, healing: 1, shielding: 1, ability: 1 },
-  // Harmony = a little damage plus ability power: own class abilities hit, heal and shield harder.
-  HARMONY_TONIC: { outgoing: 1.02, incoming: 1, healing: 1, shielding: 1, ability: 1.1 },
-  GREATER_HARMONY_TONIC: { outgoing: 1.04, incoming: 1, healing: 1, shielding: 1, ability: 1.2 },
-  OATH_HARMONY_TONIC: { outgoing: 1.06, incoming: 1, healing: 1, shielding: 1, ability: 1.3 }
+  VIGOR_TONIC: { outgoing: 1.05, incoming: 1, healing: 1, shielding: 1 },
+  GREATER_VIGOR_TONIC: { outgoing: 1.1, incoming: 1, healing: 1, shielding: 1 },
+  OATH_VIGOR_TONIC: { outgoing: 1.15, incoming: 1, healing: 1, shielding: 1 },
+  WARD_TONIC: { outgoing: 1, incoming: 0.95, healing: 1, shielding: 1 },
+  GREATER_WARD_TONIC: { outgoing: 1, incoming: 0.9, healing: 1, shielding: 1 },
+  OATH_WARD_TONIC: { outgoing: 1, incoming: 0.85, healing: 1, shielding: 1 },
+  HARMONY_TONIC: { outgoing: 1.02, incoming: 1, healing: 1.05, shielding: 1.05 },
+  GREATER_HARMONY_TONIC: { outgoing: 1.04, incoming: 1, healing: 1.1, shielding: 1.1 },
+  OATH_HARMONY_TONIC: { outgoing: 1.06, incoming: 1, healing: 1.15, shielding: 1.15 }
 };
 function frozenAlchemyPotionCombatant(player2, potionId) {
   if (!potionId) return player2;

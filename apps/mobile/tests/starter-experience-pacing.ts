@@ -1,0 +1,55 @@
+import {createCharacter,newGame,refreshQuests,startGathering,claimActivity} from '../src/core/game';
+import {dashboardRecommendation} from '../src/core/dashboard';
+import {QUESTS} from '../src/content/quests';
+import {MONSTERS} from '../src/content/monsters';
+function ok(value:boolean,message:string){if(!value)throw new Error(message)}
+
+// The second guided objective is a short counting task, not a skill level.
+const second=QUESTS.find(row=>row.id==='QST_002')!;
+ok(second.kind==='gather'&&second.required===3,'QST_002 counts three gathering actions');
+
+const fresh=createCharacter(newGame(1_000),'IRONWARDEN','Pacing Tester');
+const withFirstClaimed={...fresh,quests:fresh.quests.map(row=>row.questId==='QST_001'?{...row,status:'claimed' as const}:row)};
+const active=refreshQuests(withFirstClaimed);
+const quest=(state:typeof active)=>state.quests.find(row=>row.questId==='QST_002')!;
+ok(quest(active).status==='active'&&quest(active).progress===0,'QST_002 starts active at zero after QST_001 is claimed');
+
+// Skill levels and combat kills alone never advance it.
+const levelled={...active,skills:active.skills.map(row=>row.skillId==='mining'?{...row,level:5}:row)};
+ok(quest(refreshQuests(levelled,'MOSS_RAT',9)).progress===0,'levels and kills do not count as gathering actions');
+
+// Settled gathering actions accumulate and clamp at the requirement.
+const two=refreshQuests(active,undefined,0,2);
+ok(quest(two).progress===2&&quest(two).status==='active','two actions leave one remaining');
+ok(quest(refreshQuests(two)).progress===2,'a refresh without new actions keeps stored progress');
+const done=refreshQuests(two,undefined,0,5);
+ok(quest(done).progress===3&&quest(done).status==='complete','progress clamps and completes at three actions');
+
+// End to end: collecting a real gathering activity advances the objective.
+const node='GREENFIELDS_COPPER_OUTCROP';
+const gathering=startGathering(active,node,10_000);
+ok(gathering.activity?.kind==='mining','starter mining node can be started at level 1');
+const settled=claimActivity(gathering,10_000+30*60_000);
+ok(settled.reward.kills>=3,'thirty minutes completes at least three actions');
+ok(quest(settled.state).status==='complete','collecting gathering rewards completes QST_002');
+
+// The Home recommendation never points a new character at a monster far above its level.
+const noActiveQuest={...fresh,unlockedMonsterIds:MONSTERS.filter(row=>row.zone==='Greenfields').map(row=>row.id),
+ quests:fresh.quests.map(row=>({...row,status:row.questId==='QST_001'?'complete' as const:'locked' as const}))};
+const recommendation=dashboardRecommendation(noActiveQuest);
+ok(!recommendation.detail.includes('Gloam Mite'),'a level 1 character is not sent to the level 20 Gloam Mite');
+ok(recommendation.detail.includes('Moss Rat'),'the strongest startable Greenfields hunt at level 1 is the Moss Rat');
+console.log('PASS: starter pacing — three-action gathering objective and level-appropriate hunt recommendation');
+
+// Between the gathering objective and the Ironwood trail the player is guided to a first armor piece, then to level.
+import {firstSessionTutorialStep} from '../src/core/first-session-tutorial';
+import {encounterDifficulty} from '../src/core/combat-presentation';
+const gap=refreshQuests({...fresh,quests:fresh.quests.map(row=>row.questId==='QST_001'||row.questId==='QST_002'?{...row,status:'claimed' as const}:row)});
+ok(gap.quests.find(row=>row.questId==='QST_003')!.status==='locked','QST_003 stays level-locked for a new character');
+ok(firstSessionTutorialStep(gap,[])?.id==='first_gear','a character with only the starting weapon is guided to craft armor');
+const geared={...gap,character:{...gap.character!,equipment:{...gap.character!.equipment,chest:'NOVICE_IRONWARDEN_CHEST'}}};
+ok(firstSessionTutorialStep(geared as typeof gap,[])?.id==='ironwood_prepare','with a second piece equipped the guide moves on to preparing and levelling');
+ok(firstSessionTutorialStep(gap,['first_gear'])===undefined,'an acknowledged gear step does not reopen');
+// Encounter cards: green easy, neutral normal, orange hard, red too strong.
+ok(encounterDifficulty(200)==='easy'&&encounterDifficulty(100)==='normal'&&encounterDifficulty(70)==='hard'&&encounterDifficulty(40)==='deadly','difficulty bands');
+console.log('PASS: starter gap guidance and encounter difficulty bands');

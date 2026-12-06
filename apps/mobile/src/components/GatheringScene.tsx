@@ -393,5 +393,5 @@ export function FxWindow({sheet,source,from,to,x,y,unit,tint,opacity:strength=1}
 }
 
 export const sceneStyles=StyleSheet.create({
-  window:{width:'100%',overflow:'hidden',alignItems:'center',borderRadius:8,borderWidth:1,borderColor:'#1a1520',backgroundColor:'#10161d'},
+  window:{width:'100%',overflow:'hidden',alignItems:'center',borderRadius:10,borderWidth:1,borderColor:'#1a1520',backgroundColor:'#10161d'},
 });

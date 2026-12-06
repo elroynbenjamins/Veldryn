@@ -60,8 +60,7 @@ for(const [id,target] of prestigeTargets){
 
 let all=createCharacter(newGame(1),'IRONWARDEN','Regional Tester');
 all={...all,
-  character:{...all.character!,monsterMasteryPoints:{SUNSCAR_SCORPION:monsterMasteryKillsForRank(20),FROSTWOLF:monsterMasteryKillsForRank(20),BLACKGLASS_MIRELING:monsterMasteryKillsForRank(20)}},
-  account:{...all.account,
+  account:{...all.account,monsterMasteryPoints:{SUNSCAR_SCORPION:monsterMasteryKillsForRank(20),FROSTWOLF:monsterMasteryKillsForRank(20),BLACKGLASS_MIRELING:monsterMasteryKillsForRank(20)},
     unlockedCombatCompanionIds:['UNIT_017','UNIT_021'],
     combatCompanionProgress:{
       UNIT_017:{level:10,xp:0,ascensionTier:0,bondLevel:5,bondXp:580,bondTraitUnlocked:false,obtainedAtMs:1},

@@ -10,6 +10,7 @@ import {useMemo} from 'react';
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
+ 'Buffs last until the event ends.':['Buffs last until the event ends.','Boni gelten bis zum Ende des Ereignisses.','Las bonificaciones duran hasta el final del evento.','Bonussen duren tot het einde van het evenement.','I bonus durano fino alla fine dell’evento.','Les bonus durent jusqu’à la fin de l’événement.'],
  "Limited attempts; damage counts as contribution.":["Limited attempts; damage counts as contribution.","Begrenzte Versuche; verursachter Schaden zählt als Beitrag.","Intentos limitados; el daño cuenta como contribución.","Beperkte pogingen; toegebrachte schade telt als bijdrage.","Tentativi limitati; il danno inflitto conta come contributo.","Tentatives limitées ; les dégâts infligés comptent comme contribution."],
  "Custom duration (hours)":["Custom duration (hours)","Eigene Dauer (Stunden)","Duración personalizada (horas)","Eigen duur (uren)","Durata personalizzata (ore)","Durée personnalisée (heures)"],
  "Queue · current task 4h":["Queue · current task 4h","Einreihen · aktuelle Aufgabe 4 h","En cola · tarea actual 4 h","In wachtrij · huidige taak 4 u","In coda · attività attuale 4 h","Mettre en file · tâche actuelle 4 h"],
@@ -626,6 +627,7 @@ const common={
  "The equipped weapon keeps its enchantment. This spare has no separate upgrade record.":["The equipped weapon keeps its enchantment. This spare has no separate upgrade record.","Die ausgerüstete Waffe behält ihre Verzauberung. Dieses Ersatzstück hat keinen eigenen Verbesserungsstand.","El arma equipada conserva su encantamiento. Esta copia no tiene mejoras propias.","Het uitgeruste wapen behoudt zijn betovering. Dit extra exemplaar heeft geen eigen upgrades.","L'arma equipaggiata mantiene l'incantesimo. Questa copia non ha potenziamenti propri.","L'arme équipée conserve son enchantement. Cet exemplaire n'a pas ses propres améliorations."],
  // Compact gathering drops disclosure; language order en/de/es/nl/it/fr.
  "Drops":["Drops","Beute","Botín","Drops","Bottino","Butin"],
+ "Drop %":["Drop %","Drop %","Botín %","Drop %","Bottino %","Butin %"],
  "Pet":["Pet","Haustier","Mascota","Huisdier","Famiglio","Familier"],
  "Owned":["Owned","Besessen","En posesión","In bezit","Posseduto","Possédé"],
  "per action":["per action","pro Aktion","por acción","per actie","per azione","par action"],
@@ -1646,6 +1648,19 @@ const details={
 "Loadout deleted.":["Loadout deleted.","Ausrüstungsvorlage gelöscht.","Configuración eliminada.","Uitrusting verwijderd.","Configurazione eliminata.","Configuration supprimée."],
 "{name} applied.":["{name} applied.","{name} angewendet.","{name} aplicado.","{name} toegepast.","{name} applicato.","{name} appliqué."],
 "{name} saved.":["{name} saved.","{name} gespeichert.","{name} guardado.","{name} opgeslagen.","{name} salvato.","{name} sauvegardé."],
+"Presets remember gear, food, Combat Companion, Faith blessings and active Pet.":["Presets remember gear, food, Combat Companion, Faith blessings and active Pet.","Vorlagen speichern Ausrüstung, Nahrung, Kampfgefährten, Segen und aktives Haustier.","Las configuraciones guardan equipo, comida, compañero, bendiciones de fe y mascota activa.","Presets bewaren uitrusting, voedsel, gevechtsmetgezel, zegeningen en actief huisdier.","Le configurazioni salvano equipaggiamento, cibo, compagno, benedizioni e animale attivo.","Les configurations sauvegardent équipement, nourriture, compagnon, bénédictions et familier actif."],
+"ACTIVITY BINDINGS":["ACTIVITY BINDINGS","AKTIVITÄTSBINDUNGEN","VÍNCULOS DE ACTIVIDAD","ACTIVITEITSKOPPELINGEN","VINCOLI ATTIVITÀ","LIAISONS D'ACTIVITÉ"],
+"Assign a saved loadout to each activity. When auto-switch is on, your gear, faith blessings and pet change automatically.":["Assign a saved loadout to each activity. When auto-switch is on, your gear, faith blessings and pet change automatically.","Weise jeder Aktivität eine Vorlage zu. Bei Auto-Wechsel ändern sich Ausrüstung, Segen und Haustier automatisch.","Asigna una configuración a cada actividad. Con el cambio automático, tu equipo, bendiciones y mascota cambian solos.","Wijs een uitrusting toe aan elke activiteit. Met automatisch wisselen veranderen uitrusting, zegeningen en huisdier automatisch.","Assegna una configurazione a ogni attività. Con il cambio automatico, equipaggiamento, benedizioni e animale cambiano da soli.","Assignez une configuration à chaque activité. Avec le changement auto, équipement, bénédictions et familier changent automatiquement."],
+"Auto-switch":["Auto-switch","Auto-Wechsel","Cambio automático","Automatisch wisselen","Cambio automatico","Changement auto"],
+"Auto-switch enabled.":["Auto-switch enabled.","Auto-Wechsel aktiviert.","Cambio automático activado.","Automatisch wisselen ingeschakeld.","Cambio automatico attivato.","Changement auto activé."],
+"Auto-switch disabled.":["Auto-switch disabled.","Auto-Wechsel deaktiviert.","Cambio automático desactivado.","Automatisch wisselen uitgeschakeld.","Cambio automatico disattivato.","Changement auto désactivé."],
+"Unbound {category}.":["Unbound {category}.","{category} entbunden.","{category} desvinculado.","{category} ontkoppeld.","{category} svincolato.","{category} délié."],
+"{preset} bound to {category}.":["{preset} bound to {category}.","{preset} an {category} gebunden.","{preset} vinculado a {category}.","{preset} gekoppeld aan {category}.","{preset} vincolato a {category}.","{preset} lié à {category}."],
+"Save a loadout first":["Save a loadout first","Speichere zuerst eine Vorlage","Guarda una configuración primero","Sla eerst een uitrusting op","Salva prima una configurazione","Sauvegardez d'abord une configuration"],
+"Mining":["Mining","Bergbau","Minería","Mijnbouw","Estrazione","Minage"],
+"Woodcutting":["Woodcutting","Holzfällen","Tala","Houthakken","Taglio legna","Bûcheronnage"],
+"Fishing":["Fishing","Fischerei","Pesca","Vissen","Pesca","Pêche"],
+"Herbalism":["Herbalism","Kräuterkunde","Herbalismo","Kruidenkunde","Erboristeria","Herboristerie"],
 "Skill snapshot":["Skill snapshot","Fertigkeitsübersicht","Resumen de habilidades","Vaardigheidsoverzicht","Panoramica abilità","Aperçu des compétences"],
 "Top skills · total":["Top skills · total","Beste Fertigkeiten · gesamt","Mejores habilidades · total","Beste vaardigheden · totaal","Abilità migliori · totale","Meilleures compétences · total"],
 "{skill}, level {level}":["{skill}, level {level}","{skill}, Stufe {level}","{skill}, nivel {level}","{skill}, niveau {level}","{skill}, livello {level}","{skill}, niveau {level}"],
@@ -1778,7 +1793,33 @@ const storyBossRewardCopy={
   "GUARANTEED REWARDS":["GUARANTEED REWARDS","GARANTIERTE BELOHNUNGEN","RECOMPENSAS GARANTIZADAS","GEGARANDEERDE BELONINGEN","RICOMPENSE GARANTITE","RÉCOMPENSES GARANTIES"],
   "BOSS DROPS":["BOSS DROPS","BOSSBEUTE","BOTÍN DEL JEFE","BAASBUIT","BOTTINO DEL BOSS","BUTIN DU BOSS"],
 } as const satisfies Record<string,TranslationRow>;
-const rows={...common,...storyBossRewardCopy,...combat,...queue,...skills,...inventory,...rewards,...crafting,...details,...enhancement};
+// Starter flow: explicit start buttons, compact tool bar and the combined Gathering Tools screen.
+const starterFlow={
+ "Manage tools":["Manage tools","Werkzeuge verwalten","Gestionar herramientas","Gereedschap beheren","Gestisci attrezzi","Gérer les outils"],
+ "Gathering Tools":["Gathering Tools","Sammelwerkzeuge","Herramientas de recolección","Verzamelgereedschap","Attrezzi da raccolta","Outils de récolte"],
+ "{count} active · {percent}% shorter action time":["{count} active · {percent}% shorter action time","{count} aktiv · {percent} % kürzere Aktionszeit","{count} activas · {percent} % menos tiempo de acción","{count} actief · {percent}% kortere actietijd","{count} attivi · {percent}% di tempo d’azione in meno","{count} actifs · {percent} % de temps d’action en moins"],
+ "Switch to reserve":["Switch to reserve","Zur Reserve wechseln","Cambiar a la reserva","Wissel naar reserve","Passa alla riserva","Passer à la réserve"],
+ "Equip, switch and craft the tools for every gathering skill here. Herbalism needs no tools.":["Equip, switch and craft the tools for every gathering skill here. Herbalism needs no tools.","Rüste hier die Werkzeuge aller Sammelfertigkeiten aus, wechsle sie und stelle neue her. Kräuterkunde braucht keine Werkzeuge.","Equipa, cambia y fabrica aquí las herramientas de todas las habilidades de recolección. La herboristería no necesita herramientas.","Rust hier het gereedschap voor elke verzamelvaardigheid uit, wissel het en maak nieuw. Kruidenkunde heeft geen gereedschap nodig.","Equipaggia, cambia e crea qui gli attrezzi di ogni abilità di raccolta. L’erboristeria non richiede attrezzi.","Équipez, changez et fabriquez ici les outils de chaque compétence de récolte. L’herboristerie ne nécessite aucun outil."],
+ "Gather":["Gather","Sammeln","Recolectar","Verzamelen","Raccogli","Récolter"],
+ "TAP TO GATHER":["TAP TO GATHER","ZUM SAMMELN ANTIPPEN","TOCA PARA RECOLECTAR","TIK OM TE VERZAMELEN","TOCCA PER RACCOGLIERE","TOUCHEZ POUR RÉCOLTER"],
+ "Show locked ({count})":["Show locked ({count})","Gesperrte anzeigen ({count})","Mostrar bloqueados ({count})","Vergrendelde tonen ({count})","Mostra bloccati ({count})","Afficher les verrouillés ({count})"],
+ "Hide locked":["Hide locked","Gesperrte ausblenden","Ocultar bloqueados","Vergrendelde verbergen","Nascondi bloccati","Masquer les verrouillés"],
+} as const satisfies Record<string,TranslationRow>;
+const welcomeBackSummary={
+ "Highlights":["Highlights","Höhepunkte","Destacados","Hoogtepunten","In evidenza","Temps forts"],
+ "Progress":["Progress","Fortschritt","Progreso","Voortgang","Progresso","Progression"],
+ "Kills":["Kills","Besiegt","Bajas","Verslagen","Uccisioni","Victimes"],
+ "{value} XP/h":["{value} XP/h","{value} EP/h","{value} PE/h","{value} XP/u","{value} XP/h","{value} XP/h"],
+ "Lv {level} · {percent}% to {next}":["Lv {level} · {percent}% to {next}","Stufe {level} · {percent} % bis {next}","Nv. {level} · {percent} % hasta {next}","Niv. {level} · {percent}% tot {next}","Liv. {level} · {percent}% al {next}","Niv. {level} · {percent} % vers {next}"],
+ "Lv {level} · Max":["Lv {level} · Max","Stufe {level} · Max.","Nv. {level} · Máx.","Niv. {level} · Max.","Liv. {level} · Max","Niv. {level} · Max"],
+ "R{rank} · {percent}% to R{next}":["R{rank} · {percent}% to R{next}","R{rank} · {percent} % bis R{next}","R{rank} · {percent} % hasta R{next}","R{rank} · {percent}% tot R{next}","R{rank} · {percent}% a R{next}","R{rank} · {percent} % vers R{next}"],
+ "R{rank} · Mastered":["R{rank} · Mastered","R{rank} · Gemeistert","R{rank} · Dominada","R{rank} · Beheerst","R{rank} · Padroneggiata","R{rank} · Maîtrisée"],
+ "{count} activities · {duration}":["{count} activities · {duration}","{count} Aktivitäten · {duration}","{count} actividades · {duration}","{count} activiteiten · {duration}","{count} attività · {duration}","{count} activités · {duration}"],
+ "Show {count} more":["Show {count} more","{count} weitere anzeigen","Mostrar {count} más","Nog {count} tonen","Mostra altri {count}","Afficher {count} de plus"],
+ "Show less":["Show less","Weniger anzeigen","Mostrar menos","Minder tonen","Mostra meno","Afficher moins"],
+ "Unlocked · {items}":["Unlocked · {items}","Freigeschaltet · {items}","Desbloqueado · {items}","Ontgrendeld · {items}","Sbloccato · {items}","Débloqué · {items}"],
+} as const satisfies Record<string,TranslationRow>;
+const rows={...welcomeBackSummary,...starterFlow,...common,...storyBossRewardCopy,...combat,...queue,...skills,...inventory,...rewards,...crafting,...details,...enhancement};
 export type GameplayKey=keyof typeof rows;
 export const gameplayCatalogs=catalogsFor(rows);
 const frostfallExchangeEarlyLocales={
@@ -2122,6 +2163,40 @@ const activityShortcutLocales={
  "Remove {name} from favorites":["Убрать {name} из избранного","{name} favorilerden çıkar"],
 } as const;
 for(const [english,pair] of Object.entries(activityShortcutLocales)){
+ gameplayCatalogs.ru[english as GameplayKey]=pair[0];
+ gameplayCatalogs.tr[english as GameplayKey]=pair[1];
+}
+const starterFlowEarlyLocales={
+ "Manage tools":["Управление инструментами","Aletleri yönet"],
+ "Gathering Tools":["Инструменты сбора","Toplama Aletleri"],
+ "{count} active · {percent}% shorter action time":["Активно: {count} · действие на {percent}% быстрее","{count} etkin · %{percent} daha kısa eylem süresi"],
+ "Switch to reserve":["Взять запасной","Yedeğe geç"],
+ "Equip, switch and craft the tools for every gathering skill here. Herbalism needs no tools.":["Здесь можно надеть, сменить и создать инструменты для всех навыков сбора. Травничеству инструменты не нужны.","Tüm toplama becerilerinin aletlerini burada kuşan, değiştir ve üret. Şifacılık alet gerektirmez."],
+ "TAP TO GATHER":["НАЖМИТЕ ДЛЯ СБОРА","TOPLAMAK İÇİN DOKUN"],
+ "Show locked ({count})":["Показать закрытые ({count})","Kilitlileri göster ({count})"],
+ "Hide locked":["Скрыть закрытые","Kilitlileri gizle"],
+} as const;
+for(const [english,pair] of Object.entries(starterFlowEarlyLocales)){
+ gameplayCatalogs.ru[english as GameplayKey]=pair[0];
+ gameplayCatalogs.tr[english as GameplayKey]=pair[1];
+}
+const welcomeBackSummaryEarlyLocales={
+ "Highlights":["Главное","Öne çıkanlar"],
+ "Progress":["Прогресс","İlerleme"],
+ "Kills":["Убито","Öldürme"],
+ "{value} XP/h":["{value} опыта/ч","{value} TP/sa"],
+ "Lv {level} · {percent}% to {next}":["Ур. {level} · {percent}% до {next}","Sv. {level} · {next} için %{percent}"],
+ "Lv {level} · Max":["Ур. {level} · Макс.","Sv. {level} · Maks."],
+ "R{rank} · {percent}% to R{next}":["R{rank} · {percent}% до R{next}","R{rank} · R{next} için %{percent}"],
+ "R{rank} · Mastered":["R{rank} · Освоено","R{rank} · Ustalaşıldı"],
+ "{count} activities · {duration}":["Занятий: {count} · {duration}","{count} etkinlik · {duration}"],
+ "Show {count} more":["Показать ещё {count}","{count} tane daha göster"],
+ "Show less":["Свернуть","Daha az göster"],
+ "Unlocked · {items}":["Открыто · {items}","Açıldı · {items}"],
+} as const;
+gameplayCatalogs.ru['Buffs last until the event ends.']='Бонусы действуют до конца события.';
+gameplayCatalogs.tr['Buffs last until the event ends.']='Bonuslar etkinlik bitene kadar sürer.';
+for(const [english,pair] of Object.entries(welcomeBackSummaryEarlyLocales)){
  gameplayCatalogs.ru[english as GameplayKey]=pair[0];
  gameplayCatalogs.tr[english as GameplayKey]=pair[1];
 }

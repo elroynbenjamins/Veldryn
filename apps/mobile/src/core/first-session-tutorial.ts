@@ -1,6 +1,6 @@
 /** Minimal read-only projection: navigation guidance never grants progress or completes quests. */
 export interface FirstSessionTutorialHost{
- character:{level:number;starterFoodTutorial?:boolean;equippedFoodId?:string;foodQueueIds?:readonly string[]}|null;
+ character:{level:number;equipment?:Readonly<Record<string,unknown>>;starterFoodTutorial?:boolean;equippedFoodId?:string;foodQueueIds?:readonly string[]}|null;
  skills?:readonly {skillId:string;level:number;xp:number}[];
  inventory?:{stacks:readonly {itemId:string;quantity:number}[]};
  quests:readonly {questId:string;status:'locked'|'active'|'complete'|'claimed';progress:number}[];
@@ -16,7 +16,7 @@ export function tutorialPreparationProgress(state:Pick<FirstSessionTutorialHost,
   return {skillId,practiced:!!skill&&(skill.level>1||skill.xp>0)};
  });
 }
-export type FirstSessionTutorialId='scouting2_open'|'food_setup'|'food_primary'|'first_hunt'|'first_hunt_collect'|'first_skill'|'first_skill_collect'|'ironwood_hunt'|'ironwood_prepare'|'ironwood_travel'|'ironwood_scout'|'ironwood_scout_collect'|'gear_check'|'level_ten'|'core_loop_complete'|'claim_qst001'|'claim_qst002'|'claim_qst003'|'claim_qst004'|'claim_qst005';
+export type FirstSessionTutorialId='scouting2_open'|'food_setup'|'food_primary'|'first_hunt'|'first_hunt_collect'|'first_skill'|'first_skill_collect'|'first_gear'|'ironwood_hunt'|'ironwood_prepare'|'ironwood_travel'|'ironwood_scout'|'ironwood_scout_collect'|'gear_check'|'level_ten'|'core_loop_complete'|'claim_qst001'|'claim_qst002'|'claim_qst003'|'claim_qst004'|'claim_qst005';
 export type FirstSessionTutorialDestination='World'|'Combat'|'Skills'|'Inventory'|'More'|'Home'|'Quests';
 export interface FirstSessionTutorialStep{
  id:FirstSessionTutorialId;questId:string;eyebrow:string;title:string;body:string;hint:string;actionLabel:string;
@@ -27,10 +27,11 @@ export interface FirstSessionTutorialStep{
  highlightBeacon?:string;
 }
 const STEPS:readonly FirstSessionTutorialStep[]=[
- {id:'first_hunt',questId:'QST_001',eyebrow:'FIRST HUNT',title:'Make the road safer',body:'Start with 5 Moss Rats. Your character handles the fight once you start the hunt. Set up your food rotation along the way — it keeps you healed automatically.',hint:'Open Combat, choose Moss Rat in Greenfields, then start the hunt. The food setup opens automatically before your first fight.',actionLabel:'Show Combat',destination:'Combat'},
+ {id:'first_hunt',questId:'QST_001',eyebrow:'FIRST HUNT',title:'Make the road safer',body:'Start with 5 Moss Rats. Your character handles the fight once you start the hunt. Set up your food rotation along the way — it keeps you healed automatically.',hint:'Open Combat and tap the Moss Rat card in Greenfields. Tapping an enemy card starts the hunt. The food setup opens automatically before your first fight.',actionLabel:'Show Combat',destination:'Combat'},
  {id:'first_hunt_collect',questId:'QST_001',eyebrow:'YOUR HUNT IS RUNNING',title:'Collect your progress',body:'Hunt rewards update your XP, items and quest progress when collected.',hint:'Use Collect on the activity screen when rewards are available. Keep hunting until all 5 rats are counted.',actionLabel:'Show activity',destination:'Home'},
- {id:'first_skill',questId:'QST_002',eyebrow:'ONE GATHERING SKILL',title:'Learn from the land',body:'Reach level 2 in an available guided gathering skill.',hint:'Open Skills, choose an available gathering activity and start it. Collect its rewards to gain skill XP.',actionLabel:'Show Skills',destination:'Skills',highlightPrimary:'Skills'},
+ {id:'first_skill',questId:'QST_002',eyebrow:'ONE GATHERING SKILL',title:'Learn from the land',body:'Complete 3 gathering actions in any gathering skill.',hint:'Open Skills and tap a resource marked TAP TO GATHER. Tapping the card starts it. Collect its rewards to gain skill XP.',actionLabel:'Show Skills',destination:'Skills',highlightPrimary:'Skills'},
  {id:'first_skill_collect',questId:'QST_002',eyebrow:'GATHERING IS RUNNING',title:'Turn rewards into skill XP',body:'The activity can continue while you explore other screens.',hint:'Collect gathering rewards on the activity screen to update your skill level.',actionLabel:'Show activity',destination:'Home'},
+ {id:'first_gear',questId:'QST_003',eyebrow:'YOUR FIRST GEAR',title:'Craft your first armor',body:'You only carry a starting weapon. Craft your class armor from Greenfields materials before the Ironwood trail.',hint:'Gather Copper Ore and Greenwood Logs in Skills, collect Moss Fiber from Moss Rats, then craft and equip the armor in the Novice Workshop.',actionLabel:'Open Novice Workshop',destination:'Skills',highlightPrimary:'Skills'},
  {id:'ironwood_prepare',questId:'QST_003',eyebrow:'PREPARE FOR THE TRAIL',title:'Prepare for Ironwood',body:'Prepare food for longer hunts. Combat rewards raise your character level.',hint:'Open Skills to gather logs and fish, then use Cooking. Combat rewards raise your character level for the Ironwood trail.',actionLabel:'Open Skills',destination:'Skills',highlightPrimary:'Skills'},
  {id:'ironwood_travel',questId:'QST_003',eyebrow:'FIND THE TRAIL',title:'Travel to Ironwood Forest',body:'The wolf trail begins beyond Greenfields. Travel to Ironwood Forest before you can scout the route that reveals the pack.',hint:'Open World, choose Ironwood Forest, and travel there. The route opens at character level 7.',actionLabel:'Open World',destination:'World',highlightPrimary:'World',highlightBeacon:'world-travel'},
  {id:'ironwood_scout',questId:'QST_003',eyebrow:'FIND THE TRAIL',title:'Scout before you hunt',body:'You have reached Ironwood Forest, but the Ironwood Wolf encounter has not been discovered yet. Trace the forest paths to reveal it.',hint:'Open Skills → Exploration, then start Trace Ironwood paths.',actionLabel:'Show Exploration',destination:'Skills',highlightPrimary:'Skills'},
@@ -43,14 +44,24 @@ const IDS=new Set<string>(['scouting2_open',...STEPS.map(row=>row.id),'ironwood_
 export function normalizeFirstSessionTutorialCompleted(value:unknown):FirstSessionTutorialId[]{
  return Array.isArray(value)?[...new Set(value.filter((id):id is FirstSessionTutorialId=>typeof id==='string'&&IDS.has(id)))]:[];
 }
+/** Equipped pieces including the starting weapon. Display guidance only. */
+export function tutorialEquippedGearCount(state:Pick<FirstSessionTutorialHost,'character'>){
+ return Object.values(state.character?.equipment??{}).filter(Boolean).length;
+}
 export function firstSessionTutorialStep(state:FirstSessionTutorialHost,completed:readonly string[]=[]):FirstSessionTutorialStep|undefined{
  if(!state.character)return undefined;
  const sequence=['QST_001','QST_002','QST_003','QST_004','QST_005'];
  const questId=sequence.find(id=>state.quests.find(row=>row.questId===id)?.status!=='claimed');
  if(!questId)return undefined; // No extra Account tour on top of the QST_005 feature unlocks.
  const quest=state.quests.find(row=>row.questId===questId);
- if(!quest||quest.status==='locked')return undefined;
  let id:FirstSessionTutorialId;
+ // Between the gathering objective and the Ironwood trail the story quest is level-locked.
+ // Guide the first crafted armor piece first, then the remaining levels.
+ if(quest?.status==='locked'&&questId==='QST_003'){
+  id=tutorialEquippedGearCount(state)<2?'first_gear':'ironwood_prepare';
+  return completed.includes(id)?undefined:STEPS.find(row=>row.id===id);
+ }
+ if(!quest||quest.status==='locked')return undefined;
  if(quest.status==='complete')id=`claim_qst00${sequence.indexOf(questId)+1}` as FirstSessionTutorialId;
  else if(questId==='QST_001')id=state.activity?.kind==='combat'&&state.activity.targetId==='MOSS_RAT'?'first_hunt_collect':'first_hunt';
  else if(questId==='QST_002')id=state.activity&&['mining','woodcutting','fishing','herbalism'].includes(state.activity.kind)?'first_skill_collect':'first_skill';

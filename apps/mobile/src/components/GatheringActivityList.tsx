@@ -31,7 +31,8 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [expandedDropId,setExpandedDropId]=useState<string|null>(null);
- const [doableOnly,setDoableOnly]=useState(false);
+ // New players see what they can do now; locked resources stay one tap away.
+ const [doableOnly,setDoableOnly]=useState(true);
  const [queueTarget,setQueueTarget]=useState<string|null>(null);
  const regionId=currentRegionId(state),region=WORLD_ZONES.find(row=>row.id===regionId)??WORLD_ZONES[0];
  // Use one availability rule for every profession and both gathering screens.
@@ -45,7 +46,8 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
  const readyCount=entries.filter(entry=>entry.readyHere||entry.active).length;
  const travelCount=entries.filter(entry=>entry.travelReady).length;
  const lockedCount=entries.length-readyCount-travelCount;
- const visibleEntries=doableOnly?entries.filter(entry=>entry.readyHere||entry.travelReady||entry.active):entries;
+ const hideLocked=doableOnly&&readyCount+travelCount>0;
+ const visibleEntries=hideLocked?entries.filter(entry=>entry.readyHere||entry.travelReady||entry.active||entry.activity.id===preferredActionId):entries;
  const stock=(itemId:string)=>[...state.inventory.stacks,...state.bank.stacks].filter(row=>row.itemId===itemId).reduce((total,row)=>total+row.quantity,0);
  return <View style={s.root}>
   {showInstruction?<Text style={s.instruction}>{gt('Ready resources appear first. Travel to other unlocked regions for more.')}</Text>:null}
@@ -55,11 +57,11 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
     {!currentRegionOnly?<Text style={s.summaryTravel}>{gt('Travel')}: {travelCount}</Text>:null}
     <Text style={s.summaryLocked}>{gt('Locked')}: {lockedCount}</Text>
    </View>
-   <Pressable accessibilityRole="button" accessibilityState={{selected:doableOnly}}
-    accessibilityLabel={doableOnly?gt('Show all resources'):gt('Show doable resources only')}
+   {lockedCount>0&&readyCount+travelCount>0?<Pressable accessibilityRole="button" accessibilityState={{selected:hideLocked}}
+    accessibilityLabel={hideLocked?gt('Show all resources'):gt('Show doable resources only')}
     onPress={()=>setDoableOnly(value=>!value)} style={s.filterButton}>
-    <Text style={s.filterText}>{doableOnly?gt('Show all'):gt('Doable only')}</Text>
-   </Pressable>
+    <Text style={s.filterText}>{hideLocked?gt('Show locked ({count})',{count:lockedCount}):gt('Hide locked')}</Text>
+   </Pressable>:null}
   </View>:null}
   {visibleEntries.map(({activity,cycleSeconds,zone,area,inCurrentRegion,skillReady,areaReady,zoneStatus,active,status,readyHere,travelReady,zoneLockReason})=>{
    const starting=startingGatherId===activity.id;
@@ -81,7 +83,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
    const drops=expanded?gatheringDropPreview(activity,state):[];
    const activityName=gl(activity.name),resourceName=localizedItemName(language,activity.itemId),regionName=gl(zone?.name??activity.zoneId);
    const locked=!readyHere&&!travelReady&&!active;
-   const statusLabel=starting?gt('Starting…'):active?gt('ACTIVE'):readyHere?gt('READY NOW'):travelReady?gt('CAN TRAVEL')
+   const statusLabel=starting?gt('Starting…'):active?gt('ACTIVE'):readyHere?gt('TAP TO GATHER'):travelReady?gt('CAN TRAVEL')
     :status==='upcoming'?gt('COMING SOON'):status==='zone-locked'?gt('ZONE LOCKED')
     :status==='area-locked'?gt('AREA LOCKED'):gt('SKILL LOCKED');
    const missingRequirements:string[]=[];
@@ -117,8 +119,11 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
        {readyHere&&!active&&activity.id===preferredActionId?<Text style={s.preferredLabel}>{gt('Selected destination')}</Text>:null}
       </View>
      </Pressable>
-     {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):queueTarget===activity.id?gt('Cancel'):gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueueCommand?setQueueTarget(value=>value===activity.id?null:activity.id):onQueue(activity.id)}/>:null}
-     <DisclosureControl label={gt('Drops')} expanded={expanded}
+    </View>
+    <View style={s.actions}>
+     <View style={s.primaryAction}/>
+     {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):queueTarget===activity.id?gt('Close'):'+ '+gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueueCommand?setQueueTarget(value=>value===activity.id?null:activity.id):onQueue(activity.id)}/>:null}
+     <DisclosureControl label={gt('Drop %')} mark={false} expanded={expanded}
       onPress={()=>setExpandedDropId(value=>value===activity.id?null:activity.id)}/>
     </View>
     {queueTarget===activity.id&&!active&&readyHere&&onQueueCommand?<QueueActivitySheet key={activity.id} state={state} entry={{kind:'gathering',targetId:activity.id}} onClose={()=>setQueueTarget(null)} onCommand={onQueueCommand}/>:null}
@@ -139,29 +144,30 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
     </View>:null}
    </View>;
   })}
-  {doableOnly&&visibleEntries.length===0&&entries.length>0?<Text style={s.empty}>{gt('Nothing doable yet. Show all resources to check unlock requirements.')}</Text>:null}
+  {hideLocked&&visibleEntries.length===0&&entries.length>0?<Text style={s.empty}>{gt('Nothing doable yet. Show all resources to check unlock requirements.')}</Text>:null}
   {!entries.length&&<Text style={s.empty}>{gt('No {skill} resources are configured.',{skill:gl(skillId)})}</Text>}
  </View>;
 }
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- root:{gap:8},
- instruction:{fontSize:12,lineHeight:18,color:C.muted,textAlign:'center',fontWeight:'600',paddingBottom:2},
- availabilitySummary:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:4,paddingBottom:2},
- summaryCounts:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:10},
- filterButton:{minHeight:44,justifyContent:'center',paddingHorizontal:10,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel2},
+ root:{gap:6},
+ instruction:{fontSize:11,lineHeight:16,color:C.muted,textAlign:'center',fontWeight:'600'},
+ availabilitySummary:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,paddingHorizontal:2},
+ summaryCounts:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:8},
+ filterButton:{minHeight:36,justifyContent:'center',paddingHorizontal:8,borderWidth:1,borderColor:C.lineStrong,borderRadius:6,backgroundColor:C.panel2},
  filterText:{fontSize:11,lineHeight:15,fontWeight:'800',color:C.text},
  summaryReady:{fontSize:11,fontWeight:'800',color:C.good},
  summaryTravel:{fontSize:11,fontWeight:'800',color:C.info},
  summaryLocked:{fontSize:11,fontWeight:'700',color:C.muted},
- card:{minHeight:64,paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},
+ card:{minHeight:56,paddingHorizontal:10,paddingVertical:8,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
  cardReady:{borderColor:C.good,backgroundColor:C.goodSurface},cardTravel:{borderColor:C.info,backgroundColor:C.infoSurface},cardActive:{borderColor:C.good,backgroundColor:C.goodSurface},
  cardPreferred:{borderColor:C.info,borderWidth:2},preferredLabel:{fontSize:10,lineHeight:14,color:C.info,fontWeight:'800'},
- cardRow:{flexDirection:'row',alignItems:'center',gap:8}, 
+ cardRow:{flexDirection:'row',alignItems:'center',gap:8},
+ actions:{flexDirection:'row',alignItems:'center',gap:6,marginTop:6},primaryAction:{flex:1,minWidth:0},
  activityTap:{flex:1,minWidth:0,minHeight:44,flexDirection:'row',alignItems:'center',gap:10},
  cardLocked:{opacity:.75},pressed:{opacity:.76},
  chevron:{color:C.accent,fontSize:17,lineHeight:20,fontWeight:'700'}, 
- copy:{flex:1,minWidth:0,gap:5},
+ copy:{flex:1,minWidth:0,gap:3},
  topLine:{flexDirection:'row',alignItems:'flex-start',justifyContent:'space-between',gap:7,minWidth:0},
  name:{flex:1,minWidth:0,fontSize:14,lineHeight:19,color:C.text,fontWeight:'800',flexShrink:1},
  xp:{flexShrink:0,fontSize:11,lineHeight:18,color:C.accentSoft,fontWeight:'800',textAlign:'right'},

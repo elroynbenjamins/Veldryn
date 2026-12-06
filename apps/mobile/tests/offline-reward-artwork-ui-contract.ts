@@ -5,13 +5,17 @@ const read=(path:string)=>fs.readFileSync(path,'utf8');
 
 const timeline=read('src/components/ActivityQueueResults.tsx');
 const popup=read('src/components/RewardPopup.tsx');
+const artwork=read('src/components/RewardEventArtwork.tsx');
+const summary=read('src/components/WelcomeBackSummary.tsx');
 
 ok(timeline.includes("import {MonsterPortraitFrame} from './MonsterPortraitFrame'"),'Activity timeline must have access to monster portraits');
 ok(timeline.includes("monster=combat?MONSTERS.find(entry=>entry.id===row.activity.targetId):undefined"),'Combat timeline rows must resolve their hunted monster');
 ok(timeline.includes('<MonsterPortraitFrame monster={monster} size={40} framed={false}/>'),'Combat timeline rows must show the hunted enemy, not the generic combat skill icon');
 ok(popup.includes('<ItemArtwork itemId={row.itemId} size={30}/>'),'Offline loot summary must show the shared item icon for every reward type');
-ok(popup.includes('function EventDiscoveryArtwork'),'Reward popup must resolve event discovery art');
-ok(popup.includes('.discoveryArt[discoveryId]'),'Event discovery rows must use their dedicated event artwork');
+ok(artwork.includes('export function EventDiscoveryArtwork')&&popup.includes("import {EventCurrencyArtwork,EventDiscoveryArtwork} from './RewardEventArtwork'"),'Reward popup must resolve event discovery art');
+ok(artwork.includes('.discoveryArt[discoveryId]'),'Event discovery rows must use their dedicated event artwork');
 ok(popup.includes('<EventDiscoveryArtwork eventId={x.eventId} discoveryId={x.discoveryId}/>'),'Reward breakdown must display the discovered item icon');
 
+ok(summary.includes('<ItemArtwork itemId={row.itemId} size={compact?28:32}/>')&&summary.includes('<EventDiscoveryArtwork eventId={find.eventId} discoveryId={find.discoveryId}'),'Welcome-back loot grid and highlights must use the shared item and event discovery artwork');
+ok(summary.includes('<MonsterPortraitFrame monster={monster} size={28} framed={false}/>'),'Welcome-back queue rows must show the hunted enemy');
 console.log('PASS: offline reward presentation uses item, event discovery, and hunted-enemy artwork');

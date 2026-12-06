@@ -1,9 +1,10 @@
 import {useEffect,useState} from 'react';
 import {Image,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {eventCandies,type EventCandyKind,type LiveEventDef} from '../content/live-events';
-import {frostfallChristmasTimedKind,frostfallChristmasTime} from '../content/frostfall-christmas-sale';
+import {frostfallChristmasTimedKind} from '../content/frostfall-christmas-sale';
 import {eventCandyCanActivate,eventCandyStatus,frostfallCandyActivationMaximum} from '../core/live-events';
 import type {GameState} from '../core/types';
+import {consumableDurationLabel} from '../core/timed-consumable-presentation';
 import {radii,spacing,typography} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -24,13 +25,13 @@ export function EventCandyPanel({state,definition,eventActive,busy=false,pending
  const {width,fontScale}=useWindowDimensions(),twoColumns=width>=410&&fontScale<1.35,compact=definition.visualKey==='frostfall',inlineActions=compact&&!twoColumns&&width>=340&&fontScale<1.25;
  useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),30_000);return()=>clearInterval(id);},[]);
  return <Panel style={compact?s.compactPanel:undefined}>
-  <View style={s.heading}><View style={s.flex}>{!compact?<Text style={[s.kicker,{color:C.accent}]}>{gl('EVENT CANDY')}</Text>:null}<Text style={[s.title,{color:C.text}]}>{gl('Festival boosts')}</Text><Text style={[s.copy,compact&&s.compactCopy,{color:C.muted}]}>{gl(frostfallChristmasTime(definition.id,now)?'Skill and Battle Frostmint last beyond Frostfall when activated during Christmas. Other candies follow normal expiry.':'Boosts run offline and expire when the event ends.')}</Text></View>{!compact&&visuals.candyIcon?<Image accessible={false} source={visuals.candyIcon} resizeMode="contain" style={s.heroCandy}/>:null}</View>
+  <View style={s.heading}><View style={s.flex}>{!compact?<Text style={[s.kicker,{color:C.accent}]}>{gl('EVENT CANDY')}</Text>:null}<Text style={[s.title,{color:C.text}]}>{gl('Festival boosts')}</Text><Text style={[s.copy,compact&&s.compactCopy,{color:C.muted}]}>{gl('Skill and Battle candy run in real time, including offline, and retain their duration after the event. Pet Luck expires when the event ends.')}</Text></View>{!compact&&visuals.candyIcon?<Image accessible={false} source={visuals.candyIcon} resizeMode="contain" style={s.heroCandy}/>:null}</View>
   <View style={[s.list,twoColumns&&s.listTwo]}>{candies.map(candy=>{
-   const owned=state.account.eventCandyChargesById?.[candy.id]??0,status=eventCandyStatus(state,now,candy.kind),otherBoost=status.active&&status.candy?.id!==candy.id,timed=candy.kind!=='companion',christmas=frostfallChristmasTimedKind(candy.kind)&&frostfallChristmasTime(definition.id,now),maxUse=christmas?frostfallCandyActivationMaximum(state,candy.kind,now):0,allowed=eventCandyCanActivate(state,candy.kind,now),durationFull=timed&&!otherBoost&&(christmas?maxUse===0&&owned>0&&allowed:status.remainingSeconds>=candy.maxSeconds-1);
+   const owned=state.account.eventCandyChargesById?.[candy.id]??0,status=eventCandyStatus(state,now,candy.kind),otherBoost=status.active&&status.candy?.id!==candy.id,timed=candy.kind!=='companion',christmas=frostfallChristmasTimedKind(candy.kind),maxUse=christmas?frostfallCandyActivationMaximum(state,candy.kind,now):0,allowed=eventCandyCanActivate(state,candy.kind,now),durationFull=timed&&!otherBoost&&(christmas?maxUse===0&&owned>0&&allowed:status.remainingSeconds+candy.secondsPerUse>candy.maxSeconds);
    const disabled=busy||!allowed||owned<1||durationFull;
    const button=owned<1?gl('None owned'):!allowed?gl(otherBoost?'Another seasonal boost is active.':'Event ended'):durationFull?gl('Duration full'):gl('Use · add')+' '+duration(candy.secondsPerUse);
    return <View key={candy.kind} style={[s.card,compact&&s.compactCard,twoColumns&&s.cardHalf,{borderColor:status.active?C.good:C.line,backgroundColor:status.active?C.goodSurface:C.panel2}]}>
-    <View style={s.row}>{visuals.candyIcon?<Image accessible={false} source={visuals.candyIcon} resizeMode="contain" style={[s.candy,compact&&s.compactCandy]}/>:null}<View style={s.flex}><View style={s.nameRow}><Text style={[s.name,{color:C.text}]}>{gl(candy.name)}</Text><View style={[s.count,{backgroundColor:C.accentSurface}]}><Text style={[s.countText,{color:C.accent}]}>×{owned}</Text></View></View>{!compact||candy.kind==='skill'?<Text style={[s.kind,{color:C.accent}]}>{gl(kindLabels[candy.kind])}</Text>:null}</View></View>
+    <View style={s.row}>{visuals.candyIcon?<Image accessible={false} source={visuals.candyIcon} resizeMode="contain" style={[s.candy,compact&&s.compactCandy]}/>:null}<View style={s.flex}><View style={s.nameRow}><Text style={[s.name,{color:C.text}]}>{gl(candy.name)}</Text><View style={[s.count,{backgroundColor:C.accentSurface}]}><Text style={[s.countText,{color:C.accent}]}>×{owned}</Text></View></View>{!compact||candy.kind==='skill'||timed?<Text style={[s.kind,{color:C.accent}]}>{gl(kindLabels[candy.kind])}{timed?' · '+consumableDurationLabel(candy.secondsPerUse,language).toLocaleUpperCase(language):''}</Text>:null}</View></View>
     <Text style={[s.copy,compact&&s.compactCopy,{color:C.muted}]}>{gl(candy.description)}</Text>
     {candy.kind==='companion'
      ?<EventBondCandySelector state={state} eventId={definition.id} ownedCharges={owned} active={eventActive} busy={busy} onUse={id=>onUse('companion',id)}/>

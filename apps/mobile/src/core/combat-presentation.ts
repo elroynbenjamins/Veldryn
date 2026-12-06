@@ -40,3 +40,9 @@ export function combatPresentation(state:GameState,monster:MonsterDef,elapsedSec
   const {safety}=combatReadiness(state,monster,undefined,undefined,tacticId),encounter=encounterIdentity(monster);
   return {enemyHp:Math.max(1,Math.round(tuned.hp*(1-enemyProgress))),enemyMaxHp:tuned.hp,playerHit,enemyHit,safety,style,tactic,encounter,secondary};
 }
+/** Four-step difficulty for encounter cards, from the readiness percent (your power vs. the recommended power).
+ * easy = comfortably above, normal = about even, hard = risky, deadly = far too strong for now. */
+export type EncounterDifficulty='easy'|'normal'|'hard'|'deadly';
+export function encounterDifficulty(readinessPercent:number):EncounterDifficulty{
+  return readinessPercent>=115?'easy':readinessPercent>=88?'normal':readinessPercent>=65?'hard':'deadly';
+}

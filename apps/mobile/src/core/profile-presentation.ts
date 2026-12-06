@@ -37,7 +37,7 @@ export function localProfileSummary(state:GameState){
  const achievements=Object.entries(state.account.journalState?.unlockedAchievements??{}).sort((a,b)=>b[1]-a[1]);
  const records=Object.entries(state.account.journalState?.records??{}).sort((a,b)=>b[1].achievedAtMs-a[1].achievedAtMs);
  const collectionOwned=profileIconCollection(state).filter(row=>row.unlocked).length+(state.account.unlockedCosmeticPetIds?.length??0)+(state.account.unlockedProfileBackgroundIds?.length??0)+(state.account.unlockedProfileBorderIds?.length??0);
- const totalKills=state.account.longTermMetrics?.['combat.total_kills']??Object.values(state.character?.monsterMasteryPoints??{}).reduce((sum,value)=>sum+value,0);
+ const totalKills=state.account.longTermMetrics?.['combat.total_kills']??Object.values(state.account.monsterMasteryPoints??{}).reduce((sum,value)=>sum+value,0);
  return {
   combinedSkillLevels:state.skills.reduce((sum,row)=>sum+row.level,0),
   highestSkill:skills[0],

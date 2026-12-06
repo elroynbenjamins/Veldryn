@@ -19,7 +19,8 @@ assert(!cumulativeMonsterUnlockIds(ironwood).includes('CAVE_SKITTER'),'Locked la
 assert(startCombat(ironwood,'VENOM_WEAVER',1).activity?.targetId==='VENOM_WEAVER','The authoritative combat engine must honor cumulative access');
 
 const veteran={...starter,
- character:{...starter.character!,level:30,monsterMasteryPoints:{DUNE_ORACLE:744,BANNER_SHADE:750}},
+ character:{...starter.character!,level:30},
+ account:{...starter.account,monsterMasteryPoints:{DUNE_ORACLE:744,BANNER_SHADE:750}},
  currentRegionId:'IRONWOOD',
  unlockedMonsterIds:['MOSS_RAT','IRONWOOD_WOLF'],
  exploredRouteIds:['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD'],
@@ -35,10 +36,10 @@ assert(!repaired.unlockedMonsterIds.includes('FALLEN_KNIGHT'),'Story bosses stay
 assert(!encounterUnlocked(repaired,monster('BLACKGLASS_MIRELING')),'Unreleased Ashlands monsters remain inaccessible');
 assert(!repaired.unlockedMonsterIds.includes('FROSTWOLF'),'Future released zones still require progression');
 
-// Scouting flags can also be lost: actual combat mastery proves the character reached the zone.
-const missingRoutes={...veteran,exploredRouteIds:[],defeatedBossIds:[]};
-assert(furthestUnlockedCombatZone(missingRoutes)?.id==='SUNSCAR','Persisted mastery proves historical access even when route flags were lost');
-assert(restoreCumulativeMonsterUnlocks(missingRoutes).unlockedMonsterIds.includes('DUNE_ORACLE'),'Mastery-backed zone history must repair missing monster IDs');
+// Scouting flags can also be lost: unlocked monster IDs prove the character reached the zone.
+const missingRoutes={...veteran,exploredRouteIds:[],defeatedBossIds:[],unlockedMonsterIds:['MOSS_RAT','IRONWOOD_WOLF','DUNE_ORACLE']};
+assert(furthestUnlockedCombatZone(missingRoutes)?.id==='SUNSCAR','Persisted monster unlocks prove historical access even when route flags were lost');
+assert(restoreCumulativeMonsterUnlocks(missingRoutes).unlockedMonsterIds.includes('DUNE_ORACLE'),'Monster-backed zone history must repair missing monster IDs');
 
 const altCreated=createCharacter(newGame(0),'STONECALLER','Separate alt');
 altCreated.character!.id='alt-monster-access-test';

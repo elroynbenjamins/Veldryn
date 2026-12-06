@@ -53,8 +53,8 @@ ok(appSource.includes('onNavigateInspect={openWorkingTowardDestination}'),'Quick
 ok(inspect.includes('AvailabilityPill')&&inspect.includes("status==='ready'")&&inspect.includes("status==='travel'")&&inspect.includes("status==='locked'"),'Quick Inspect must visibly distinguish READY, TRAVEL and LOCKED source states');
 ok(inspect.includes('availabilityDetail'),'Quick Inspect must show blocker or travel detail alongside availability');
 ok(inspectModel.includes('workingTowardDestinationAvailability'),'Quick Inspect availability must reuse the shared progression availability rules');
-ok(inspect.includes('GEAR CHECK')&&inspect.includes('DeltaStat')&&inspect.includes('TO +'),'Quick Inspect gear must expose compact loadout deltas and +10 potential');
-ok(inspect.includes('2/4/8/10 always-on V33 bonuses are live')&&inspect.includes("row.runtime==='live'?gt(\"LIVE\"):it('HOOK')")&&inspect.includes('POTENTIAL'),'Gear Check must distinguish live set stat thresholds, conditional hooks and upgrade potential');
+ok(inspect.includes('gearDecision.combatPower.delta')&&inspect.includes('gearDecision.loadoutDelta')&&!inspect.includes('GEAR CHECK'),'Quick Inspect gear must lead with canonical Combat Power and named stat deltas, without a duplicate Gear Check block');
+ok(inspect.includes('gearDecision.set.active.map')&&inspect.includes('gearDecision.set.next')&&inspect.includes('upgradeTop'),'Quick Inspect must show active set bonuses, the next set threshold and compact upgrade information');
 ok(inspectModel.includes('previewEquipment')&&inspectModel.includes('effectiveStats')&&inspectModel.includes('enhancedGearStatsAtRank'),'Gear Check must use real preview/effective-stat and enhancement math');
 ok(inspectModel.includes('equippedSetPieceCount')&&inspectModel.includes('MAX_UPGRADE_RANK'),'Gear Check must derive set movement and max-rank potential from authoritative systems');
 ok(screenSource.includes('StorageChip')&&screenSource.includes('storageCapacityStatus'),'Inventory and Bank must show compact capacity feedback');
@@ -122,7 +122,7 @@ for(const label of ['Compare & Equip','To Inventory','To Bank','Sell copy','Salv
 }
 ok(inspect.includes("const isBonusRoll=(line:string)=>line.startsWith('Equipment roll · ')")
    &&inspect.includes("line.startsWith('Weapon roll · ')")
-   &&inspect.includes("const bonusRows=model.effectLines.filter(isBonusRoll)")
+   &&inspect.includes("(selectedCopy?.equipmentBonuses??[]).map(roll=>")
    &&inspect.includes("source==='bank'?gt('Bank'):gl('Gear')"),
    'Shared Inspect must derive new and legacy bonus stats from exact item-inspection receipts in Gear Storage');
 ok(!inspect.includes("gt('BONUS STATS')")&&inspect.includes("bonusRows.map(roll=>")

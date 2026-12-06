@@ -5,7 +5,7 @@ import {companionHousingEarnedTier,companionHousingLevelEssenceCost,companionHou
 import type {CombatCompanionRole,CompanionAscensionCost,CompanionBondSource,CompanionCombatContribution,CompanionDefinition,CompanionEffectKind,CompanionLevelCost,CompanionSanctuaryState,CompanionSanctuaryUpgrade,OwnedCompanionProgress,VeldrynClassId} from './combat-companion-types';
 
 interface HostItemStack{itemId:string;quantity:number;}
-interface HostCharacter{id:string;classId:VeldrynClassId;gold:number;equippedCombatCompanionId?:string;classSkills?:unknown;monsterMasteryPoints?:Record<string,number>;}
+interface HostCharacter{id:string;classId:VeldrynClassId;gold:number;equippedCombatCompanionId?:string;classSkills?:unknown;}
 interface HostCharacterProgress{character:HostCharacter;skills?:Array<{skillId:string;level:number;xp?:number}>;quests?:Array<{questId:string;status:string;progress?:number}>;}
 interface HostAccount{
   companionBossClears?:Record<string,number>;
@@ -27,6 +27,7 @@ interface HostAccount{
   companionAssignments?:Array<{companionIds:string[];status:string}>;
   companionTrialProjection?:{activeRunId?:string;teamCompanionIds?:string[]};
   companionProvingGroundProjection?:unknown;companionCodexProjection?:unknown;companionPhase2Profile?:any;companionOverflow?:any;
+  monsterMasteryPoints?:Record<string,number>;
 }
 export interface CombatCompanionStateHost{
   character:HostCharacter|null;
@@ -238,8 +239,8 @@ export function companionUnlockRequirementMet(state:CombatCompanionStateHost,req
   // Companion ownership is account-wide. Any one qualifying character can
   // satisfy a character-bound milestone, including an inactive roster slot.
   const characters=[state.character,...(state.otherCharacters??[]).map(row=>row.character)].filter((row):row is HostCharacter=>!!row);
-  if(requirement.type==='monster_mastery')return characters.some(character=>monsterMasteryRankFromKills(normalizeMonsterMastery(character.monsterMasteryPoints)[target]??0)>=amount)||(state.account.companionUnlockProgress?.[target]??0)>=amount;
-  if(target==='ASTERFALL_MASTERY_20_ALL')return characters.some(character=>Object.values(normalizeMonsterMastery(character.monsterMasteryPoints)).filter(n=>monsterMasteryRankFromKills(n)>=20).length>=amount)||(state.account.companionUnlockProgress?.[target]??0)>=amount;
+  if(requirement.type==='monster_mastery')return monsterMasteryRankFromKills(normalizeMonsterMastery(state.account.monsterMasteryPoints)[target]??0)>=amount||(state.account.companionUnlockProgress?.[target]??0)>=amount;
+  if(target==='ASTERFALL_MASTERY_20_ALL')return Object.values(normalizeMonsterMastery(state.account.monsterMasteryPoints)).filter(n=>monsterMasteryRankFromKills(n)>=20).length>=amount||(state.account.companionUnlockProgress?.[target]??0)>=amount;
   if(requirement.type==='meta'&&target.startsWith('COMPANION_BOND:')){
     const companionId=target.slice('COMPANION_BOND:'.length),progress=state.account.combatCompanionProgress?.[companionId];
     return (progress?.bondLevel??0)>=amount;

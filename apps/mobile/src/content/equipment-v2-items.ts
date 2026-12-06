@@ -2,7 +2,7 @@ import type {ClassId,GearSlot} from '../core/types';
 import type {ItemRarity} from '../core/item-rarity';
 import {LAUNCH_PIECES_V2} from './equipment-v2-launch-preview.generated';
 import {workshopProfileV2,workshopStatsV2} from '../core/workshop-v2';
-import {eq2BlueprintKnowledgeId,eq2RuntimeSetId} from './equipment-v2-ids';
+import {eq2BlueprintKnowledgeId,eq2RareSetRecipe,eq2RuntimeSetId,isEq2LivePiece,isEq2RareSet} from './equipment-v2-ids';
 
 /** Live Equipment 2.0 gear, recipes and master blueprints, generated from the launch catalogue.
  *
@@ -10,7 +10,9 @@ import {eq2BlueprintKnowledgeId,eq2RuntimeSetId} from './equipment-v2-ids';
  *   instance's quality (×0.75–1.25) and 2.0 rarity multiplier apply on top exactly as the
  *   Workshop shows them.
  * - Pieces in a set carry `equipmentSetId = eq2RuntimeSetId(tier, setId)` for the set runtime;
- *   every piece carries `equipmentTier` so bonus rolls work for singles too.
+ *   every piece carries `equipmentTier` so bonus rolls work for weapons and off-hands too.
+ * - Set-less armour and jewellery are not live (see isEq2LivePiece).
+ * - Rare sets of T1-T4 have stronger base stats and a costlier recipe with a rare hunt drop (see isEq2RareSet).
  * - Blueprint recipes use the live knowledge-unlock pattern (requiredKnowledgeId + knowledgeItemId):
  *   the first reserved craft consumes one blueprint and teaches the whole set permanently.
  */
@@ -28,10 +30,10 @@ export interface Eq2GearRecipe{
 
 const round=(n:number)=>Math.round(n);
 const pieces=LAUNCH_PIECES_V2.map(([id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel,recipe])=>
- ({id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel:wearLevel??1,recipe}));
+ ({id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel:wearLevel??1,recipe})).filter(isEq2LivePiece);
 
 export const EQ2_GEAR_ITEMS:Eq2GearItemDef[]=pieces.map(p=>{
- const stats=workshopStatsV2({tier:p.tier,slot:p.slot,profile:workshopProfileV2(p)},50);
+ const stats=workshopStatsV2({tier:p.tier,slot:p.slot,profile:workshopProfileV2(p),rare:isEq2RareSet(p.setId)},50);
  return {
   id:p.id,name:p.name,type:'gear',slot:p.slot,attack:round(stats.attack),defense:round(stats.defense),hp:round(stats.hp),
   readiness:Math.max(1,Math.ceil(p.wearLevel/4)),value:Math.max(10,p.wearLevel*p.tier*12),
@@ -53,10 +55,12 @@ export const EQ2_BLUEPRINT_ITEMS:Eq2BlueprintItemDef[]=[...blueprintSets].map(([
 
 export const EQ2_GEAR_RECIPES:Eq2GearRecipe[]=pieces.flatMap(p=>{
  if(!p.recipe)return [];
- const [,profession,level,gold,xp,seconds,blueprintId,inputs]=p.recipe;
+ const [,profession,level,baseGold,baseXp,seconds,blueprintId,tupleInputs]=p.recipe;
+ const catalogueRecipe={gold:baseGold,xp:baseXp,inputs:tupleInputs.map(([itemId,quantity])=>({itemId,quantity}))};
+ const {gold,xp,inputs}=isEq2RareSet(p.setId)?eq2RareSetRecipe(p.tier,catalogueRecipe):catalogueRecipe;
  return [{
   id:'CRAFT_'+p.id,name:p.name,skillId:profession,level,xp,gold,seconds,
-  inputs:inputs.map(([itemId,quantity])=>({itemId,quantity})),output:{itemId:p.id,quantity:1},
+  inputs:inputs.map(({itemId,quantity})=>({itemId,quantity})),output:{itemId:p.id,quantity:1},
   characterLevel:1,...(p.classRestriction?{classId:p.classRestriction}:{}),
   ...(blueprintId?{requiredKnowledgeId:eq2BlueprintKnowledgeId(blueprintId),knowledgeItemId:blueprintId}:{}),
  }];

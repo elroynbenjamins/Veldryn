@@ -10,7 +10,7 @@ import {EQ2_MATERIAL_IDS,eq2MaterialSourceGaps} from '../src/content/equipment-v
 import {EQ2_BLUEPRINT_ITEMS,EQ2_GEAR_RECIPES} from '../src/content/equipment-v2-items';
 import {EQ2_SETS} from '../src/content/equipment-v2-sets';
 import {equipmentSetDef} from '../src/content/equipment-sets';
-import {eq2BlueprintKnowledgeId,eq2RuntimeSetId} from '../src/content/equipment-v2-ids';
+import {eq2BlueprintKnowledgeId,eq2RuntimeSetId,isEq2LivePiece} from '../src/content/equipment-v2-ids';
 import {EQ2_RARITY_ROLLS,craftedGearRarity,craftedGearRarityOutcomes,craftedRarityStatMultiplier} from '../src/core/crafted-gear-rarity';
 import {EQUIPMENT_V2_RARITIES} from '../src/core/equipment-crafting-v2-foundation';
 import {createCharacter,newGame} from '../src/core/game';
@@ -31,9 +31,18 @@ assert.ok(MONSTERS.find(m=>m.id==='FROSTWOLF')!.drops.some(d=>d.itemId==='EQ2_RI
 assert.ok(processingRecipeDef('EQ2_PROCESS_GREENWOOD_PLANK'),'planks are a processing recipe');
 assert.ok(ALCHEMY_RECIPES.some(r=>r.output.itemId==='EQ2_WISP_POLISH'),'alchemy components are brewable');
 
-// 2. Pieces and recipes: every catalogue piece is gear; every craftable piece has a Forge recipe.
+// 2. Pieces and recipes: every live catalogue piece is gear; every craftable live piece has a Forge recipe.
+// Set-less armour and jewellery stay design-only: no item, no recipe.
+const LIVE_PIECES=LAUNCH_PIECES_V2.filter(p=>isEq2LivePiece({slot:p[3],setId:p[6]}));
+const DESIGN_ONLY=LAUNCH_PIECES_V2.filter(p=>!isEq2LivePiece({slot:p[3],setId:p[6]}));
+assert.equal(DESIGN_ONLY.length,75);
+for(const [id,,,slot,,classRestriction,setId] of DESIGN_ONLY){
+ assert.ok(!setId&&!classRestriction&&slot!=='weapon'&&slot!=='offhand');
+ assert.ok(!ITEMS.some(i=>i.id===id),'design-only piece is not an item: '+id);
+ assert.equal(recipeDef('CRAFT_'+id),undefined,'design-only piece has no recipe: '+id);
+}
 let craftable=0;
-for(const [id,,tier,slot,,,setId,,,,recipe] of LAUNCH_PIECES_V2){
+for(const [id,,tier,slot,,,setId,,,,recipe] of LIVE_PIECES){
  const item=itemDef(id);
  assert.equal(item.type,'gear');assert.equal(item.slot,slot);assert.equal(item.equipmentTier,tier);
  if(setId)assert.equal(item.equipmentSetId,eq2RuntimeSetId(tier,setId));
@@ -41,11 +50,11 @@ for(const [id,,tier,slot,,,setId,,,,recipe] of LAUNCH_PIECES_V2){
   for(const input of r.inputs)assert.doesNotThrow(()=>itemDef(input.itemId));}
 }
 assert.equal(EQ2_GEAR_RECIPES.length,craftable);
-assert.ok(equipmentBonusConfig(LAUNCH_PIECES_V2.find(p=>!p[6]&&p[3]!=='weapon')![0],'common'),'singles roll bonus stats too');
+assert.ok(equipmentBonusConfig(LIVE_PIECES.find(p=>!p[6]&&p[3]==='offhand')![0],'common'),'set-less off-hands roll bonus stats too');
 
 // 3. Rarity: the 2.0 design table drives EQ2 pieces; legacy gear keeps its own table.
 assert.deepEqual(EQ2_RARITY_ROLLS.map(r=>r.chance).reverse(),EQUIPMENT_V2_RARITIES.map(r=>r.chance),'Forge table = design table');
-const eq2Id=LAUNCH_PIECES_V2.find(p=>p[2]===1&&p[10])![0];
+const eq2Id=LIVE_PIECES.find(p=>p[2]===1&&p[10])![0];
 for(const [roll,rarity] of [[0,'mythic'],[.000999,'mythic'],[.001,'legendary'],[.004999,'legendary'],[.005,'epic'],[.019999,'epic'],[.02,'rare'],[.069999,'rare'],[.07,'uncommon'],[.199999,'uncommon'],[.2,'common'],[.999999,'common']] as const)
  assert.equal(craftedGearRarity(eq2Id,roll),rarity,'roll '+roll);
 assert.ok(Math.abs(craftedGearRarityOutcomes(eq2Id).reduce((n,r)=>n+r.chance,0)-1)<1e-12);
@@ -94,5 +103,5 @@ assert.ok(!bpState.inventory.stacks.some(s=>s.itemId===bpId),'learning consumes 
 assert.doesNotThrow(()=>startEquipmentCraft(bpState,bpRecipe.id,job.completesAtMs+2),'known blueprint needs no copy');
 const sibling=EQ2_GEAR_RECIPES.find(r=>r.knowledgeItemId===bpId&&r.id!==bpRecipe.id)!;
 assert.equal(sibling.requiredKnowledgeId,bpRecipe.requiredKnowledgeId,'one blueprint teaches the whole set');
-assert.ok(ITEMS.filter(i=>i.id.startsWith('EQ2_')).length>500);
+assert.ok(ITEMS.filter(i=>i.id.startsWith('EQ2_')).length>450);
 console.log('eq2-crafting OK',{craftable,sets:EQ2_SETS.length,materials:EQ2_MATERIAL_IDS.size,instance:instance!.rarity});

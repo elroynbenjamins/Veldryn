@@ -305,9 +305,59 @@ their rollback blocks, because every purchase would otherwise now be refused;
 that patch is unverified too until the PG17 run happens.
 
 
+## Launch gate uniformity (2026-12-06)
+
+The release model in this document says activation requires a reviewed
+migration that drops a hard-false CHECK. That was true of five of the eight
+gates. `market_price_bands_v10.approved`,
+`market_equipment_tier_bands_v10.approved` and
+`market_listing_lot_policies_v11.approved` merely *defaulted* to false, so an
+ordinary `UPDATE` would have activated them — no migration, no review. On the
+page both shapes read as "defaults false", which is why it went unnoticed.
+
+All three now carry named hard-false constraints, matching
+`market_abuse_limit_policy_v17`. The three lifecycle fixtures that approve
+those tables drop the new constraints inside their existing rollback blocks,
+exactly as they already did for the runtime guard and the item policy. No
+behaviour changes while the Market is off.
+
+Two findings worth recording because both were misleading rather than wrong:
+
+- `market_custody_assets_v1.held_quantity = 0` carried a comment saying a
+  release migration had to relax it. It is in fact relaxed by
+  `20261108173000_market_atomic_stack_reservation_private_v2`, the migration
+  that introduces the first path able to create a hold. The comment would have
+  sent release day looking for a gate that does not exist, and has been
+  corrected.
+- `market_equipment_tier_policy_v16.owner_approved` is seeded **true** for
+  T1–T4. It records an owner approval rather than gating one, so it correctly
+  has no hard-false constraint and must not be given one.
+
+The full inventory of what release must drop, and which entries need an owner
+decision first, is in `player-market-launch-readiness-v12.md` under "Release
+activation inventory".
+
+### Two static guards, because the SQL still has not run
+
+Neither guard executes SQL, and neither substitutes for the PG17 run.
+
+- `backend/tests/market-release-gates-static.cjs` reads the gate set out of the
+  post-rollback release check in `run_market_v12_full_stack_ci.sh` — so the
+  list cannot drift from what CI enforces — and asserts every gate is
+  unsettable without dropping a constraint, and that each gate table is
+  RLS-enabled and revoked from the API roles.
+- `backend/tests/market-migration-chain-static.cjs` replays all 26 migrations
+  in CI order and resolves every `private.*` table, function and dropped
+  constraint against what the chain has actually defined by that point. It
+  understands PostgreSQL's generated constraint names and validates the column
+  each one sits on, which is how a wrong drop target actually goes wrong. Both
+  were probed by injecting the mistakes they exist to catch.
+
 ### Still outstanding before any trading
 
-1. Disposable PG17 run of the full 26-migration chain and the new V16 and V17 tests.
+1. Disposable PG17 run of the full 26-migration chain, the new V16 and V17
+   tests, and the three fixtures patched for the new price-band and lot-policy
+   constraints. Still the one thing no static guard can stand in for.
 2. Mounting the locked-offer badge, which needs the authenticated listing and
    item-detail transport that the V12 gate still blocks.
 3. Owner-approved numbers for the five V17 abuse limits, and the reviewed

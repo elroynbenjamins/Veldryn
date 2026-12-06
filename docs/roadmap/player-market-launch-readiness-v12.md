@@ -16,7 +16,7 @@
 | Gate | Requirement | Status |
 | --- | --- | --- |
 | Runtime safety | Keep hard-false release guards and private grants until explicit review | **PASS / remains OFF** |
-| Database migrations | Dependency-ordered staging reconciliation and PG17 integration | **PASS / STAGING** |
+| Database migrations | Dependency-ordered staging reconciliation and PG17 integration | **PARTIAL — the V12 chain passed PG17 earlier; the V16 and V17 migrations and the three patched fixtures have NEVER been applied anywhere. Names and ordering are guarded statically by `market-migration-chain-static.cjs`; the logic is unverified.** |
 | Synthetic economy | Buy once, tax once, cancellation/expiry, no duplicate claims or gear IDs | **PASS / disposable CI** |
 | Price history | Immutable settlement ledger, 7/30/90-day median graph, suppressed thin days | **PASS / STAGING / UI DEFERRED PAST FIRST RELEASE** |
 | Price launch | Initial manual item approvals; zero-sale data must never reprice | **BLOCKED / no initial approvals** |
@@ -24,8 +24,66 @@
 | Marketplace UI | Search/filter/sort, item detail, seller offer management, listing form, confirmation, buy states | **BLOCKED / not mounted** |
 | Inbox equipment | Select buyer character/equipment pouch; distinguish exact gear claim from stack claim | **CLIENT READY / BLOCKED on transport** |
 | Abuse controls | Per-account value limits, velocity throttles, repeated-pair monitoring, transaction receipts and traceability | **BUILT / UNAPPROVED / unverified on PG17** |
-| Release switch | Separate explicit reviewed migration for launch constraints, operational kill switches, rollback drill | **BLOCKED / NOT AUTHORIZED** |
+| Release switch | Separate explicit reviewed migration for launch constraints, operational kill switches, rollback drill | **BLOCKED / NOT AUTHORIZED — the eight constraints to drop are inventoried below** |
 | Live rollout | Private staging QA, production backup, controlled cohort, telemetry and on-call incident procedure | **BLOCKED** |
+
+## Release activation inventory (2026-12-06)
+
+Everything below is OFF and must stay OFF. This section exists so that turning
+the Market on is one reviewed migration against a known list, rather than a
+search across 26 files. The list is enforced, not just written down:
+`backend/tests/market-release-gates-static.cjs` reads the gate set out of the
+post-rollback release check in `run_market_v12_full_stack_ci.sh` and fails if
+any gate can be enabled without dropping a constraint, or if its table is not
+RLS-enabled and revoked from the API roles.
+
+There are exactly **eight** launch gates, over seven private tables. Each is
+unsettable: the "on" value violates a CHECK constraint, so activation requires
+dropping that constraint by name.
+
+| Constraint to drop | Then set | Needs an owner decision first |
+| --- | --- | --- |
+| `market_runtime_guard_v1_trading_enabled_check` | `trading_enabled = true` | no |
+| `market_runtime_guard_v1_snapshot_bridge_ready_check` | `snapshot_bridge_ready = true` | no |
+| `market_item_policy_v1_tradable_check` | `tradable = true`, per approved item | yes — which items are tradable |
+| `market_equipment_guard_v8_equipment_transfers_enabled_check` | `equipment_transfers_enabled = true` | no |
+| `market_price_bands_v10_unapproved_check` | `approved = true`, per reviewed band | yes — initial manual price approvals |
+| `market_equipment_tier_bands_v10_unapproved_check` | `approved = true`, per tier | yes — initial tier bands |
+| `market_listing_lot_policies_v11_unapproved_check` | `approved = true`, per item | yes — minimum lot sizes |
+| `market_abuse_limit_policy_v17_unapproved_check` | `owner_approved = true` and real `max_value` | yes — the five ceilings |
+
+Not a release gate, despite looking like one:
+
+- `market_custody_assets_v1.held_quantity = 0` is relaxed by
+  `20261108173000_market_atomic_stack_reservation_private_v2`, the migration
+  that owns the first code path able to create a hold. Its column comment used
+  to say a release migration had to relax it, which was wrong and has been
+  corrected.
+- `market_equipment_tier_policy_v16.owner_approved` is seeded **true** for the
+  owner-approved T1–T4 floors. It records an approval rather than gating one,
+  so it deliberately carries no hard-false constraint. T5–T9 remain
+  `provisional_unapproved` with a null floor, which is what makes those tiers
+  unpurchasable.
+
+Grants are separate from gates and are **not** listed here, because the set
+depends on the authenticated transport that does not exist yet. Every private
+RPC is currently revoked from `public, anon, authenticated, service_role`. Two
+deliberate exceptions to keep revoked at launch:
+
+- `market_completed_price_chart_v13` — price graphs are deferred past the first
+  release, held by `backend/tests/market-launch-surface-static.cjs`.
+- `market_abuse_usage_v17` and `market_assert_purchase_within_limits_v17` — the
+  thresholds are server-only on purpose; publishing a window and a ceiling to
+  the client tells an abuser how to stay under them.
+
+### Why a defaulted flag was not good enough
+
+Three of these eight gates — the two price-band tables and the lot policy —
+previously only *defaulted* to false. An ordinary `UPDATE` would have switched
+them on, with no migration and no review, while reading identically to the
+gates that genuinely could not be flipped. They now carry named hard-false
+constraints like the rest. Nothing about this changes behaviour while the
+Market is off; it changes what it takes to turn part of it on by accident.
 
 ## No-data price policy
 

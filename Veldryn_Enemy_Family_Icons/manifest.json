@@ -1,0 +1,152 @@
+[
+  {
+    "id": "UNDEAD",
+    "path": "apps/mobile/assets/enemy-families/UNDEAD.webp",
+    "size": [
+      128,
+      128
+    ],
+    "alpha_bounds": [
+      9,
+      8,
+      118,
+      120
+    ],
+    "bytes": 16050
+  },
+  {
+    "id": "HUMAN",
+    "path": "apps/mobile/assets/enemy-families/HUMAN.webp",
+    "size": [
+      128,
+      128
+    ],
+    "alpha_bounds": [
+      9,
+      8,
+      118,
+      120
+    ],
+    "bytes": 15068
+  },
+  {
+    "id": "ORC",
+    "path": "apps/mobile/assets/enemy-families/ORC.webp",
+    "size": [
+      128,
+      128
+    ],
+    "alpha_bounds": [
+      15,
+      8,
+      113,
+      120
+    ],
+    "bytes": 14652
+  },
+  {
+    "id": "BEAST",
+    "path": "apps/mobile/assets/enemy-families/BEAST.webp",
+    "size": [
+      128,
+      128
+    ],
+    "alpha_bounds": [
+      11,
+      8,
+      116,
+      120
+    ],
+    "bytes": 15196
+  },
+  {
+    "id": "VERMIN",
+    "path": "apps/mobile/assets/enemy-families/VERMIN.webp",
+    "size": [
+      128,
+      128
+    ],
+    "alpha_bounds": [
+      8,
+      11,
+      120,
+      117
+    ],
+    "bytes": 16458
+  },
+  {
+    "id": "NATURE",
+    "path": "apps/mobile/assets/enemy-families/NATURE.webp",
+    "size": [
+      128,
+      128
+    ],
+    "alpha_bounds": [
+      12,
+      8,
+      116,
+      120
+    ],
+    "bytes": 17326
+  },
+  {
+    "id": "CONSTRUCT",
+    "path": "apps/mobile/assets/enemy-families/CONSTRUCT.webp",
+    "size": [
+      128,
+      128
+    ],
+    "alpha_bounds": [
+      11,
+      8,
+      116,
+      120
+    ],
+    "bytes": 16680
+  },
+  {
+    "id": "ELEMENTAL",
+    "path": "apps/mobile/assets/enemy-families/ELEMENTAL.webp",
+    "size": [
+      128,
+      128
+    ],
+    "alpha_bounds": [
+      14,
+      8,
+      113,
+      120
+    ],
+    "bytes": 15312
+  },
+  {
+    "id": "SPIRIT",
+    "path": "apps/mobile/assets/enemy-families/SPIRIT.webp",
+    "size": [
+      128,
+      128
+    ],
+    "alpha_bounds": [
+      17,
+      8,
+      110,
+      120
+    ],
+    "bytes": 13658
+  },
+  {
+    "id": "GIANT",
+    "path": "apps/mobile/assets/enemy-families/GIANT.webp",
+    "size": [
+      128,
+      128
+    ],
+    "alpha_bounds": [
+      9,
+      8,
+      119,
+      120
+    ],
+    "bytes": 16176
+  }
+]

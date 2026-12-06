@@ -21,7 +21,7 @@ export interface ReplayExportV108{
  ledger:{characterId:string;role:string;bossHpDamage:number;effectiveHealing:number;shieldConsumed:number;tankProtection:number;
   cleansePrevented:number;interrupts:number;survived:boolean}[];
 }
-const round2=(n:number)=>Math.round(n*100)/100;
+const round2=(n:number)=>Math.round(n);
 const ability=(id:string|undefined)=>(id??'BASIC').replace(/^WB2_/,'').replace(/:v2:\d+$/,'').replace(/^[A-Z]{2}_/,'');
 
 /** Group the engine's event stream into fight-screen beats without inventing a number. */
@@ -29,7 +29,9 @@ export function exportWorldBossReplayV108(fight:HarnessFightV108,members:readonl
  phase:'armored'|'exposed'|'enraged'):ReplayExportV108{
  const combat=fight.review.combat,bossActor=combat.enemies[0].definition.id,bossKey=bossId.toUpperCase();
  const roundOf=(atMs:number)=>Math.floor(Math.min(atMs,combat.durationMs-1)/WORLD_BOSS_REPLAY_ROUND_MS_V108)+1;
- const actor=(id:string|undefined)=>id===bossActor?bossKey:id;
+ // Short, stable replay identities keep the recorded fixture small.
+ const heroId=new Map(combat.players.map((p,i)=>[p.definition.id,'hero_'+(i+1)]));
+ const actor=(id:string|undefined)=>id===bossActor?bossKey:id===undefined?undefined:heroId.get(id)??id;
  type Row=ReplayEventV108&{order:number};
  const rows:Row[]=[];
  const grouped=new Map<string,Row>();
@@ -55,13 +57,13 @@ export function exportWorldBossReplayV108(fight:HarnessFightV108,members:readonl
  for(const e of combat.events){
   while(nextBreak<broken.length&&broken[nextBreak].atMs<=e.atMs){
    const b=broken[nextBreak++];
-   rows.push({round:roundOf(b.atMs),type:'guard_break',abilityId:ability(b.abilityId),actorId:b.actorId,
+   rows.push({round:roundOf(b.atMs),type:'guard_break',abilityId:ability(b.abilityId),actorId:actor(b.actorId),
     amount:round2(fight.scope.preparation?.guardMax??0),order:rows.length});
   }
   const fromBoss=e.actorId===bossActor,name=ability(e.abilityId);
   if(e.type==='cast_start'&&fromBoss&&e.abilityId!=='BASIC'){
    const k=roundOf(e.atMs)+'|'+e.abilityId,targets=castTargets.get(k);
-   if(targets&&targets.size>=2&&!telegraphed.has(k)){telegraphed.add(k);single(e,'telegraph',name,{targetId:undefined,detail:[...targets].join(',')});}
+   if(targets&&targets.size>=2&&!telegraphed.has(k)){telegraphed.add(k);single(e,'telegraph',name,{targetId:undefined,detail:[...targets].map(actor).join(',')});}
   }else if(e.type==='damage'&&fromBoss)add('boss|'+e.abilityId+'|'+e.targetId,e,'strike',name,e.amount??0,e.absorbed??0);
   else if(e.type==='dot_tick'&&fromBoss)add('dot|'+e.targetId,e,'status_tick',name,e.amount??0,e.absorbed??0);
   else if(e.type==='status_apply'&&fromBoss&&e.statusKind!=='buff'){
@@ -72,12 +74,14 @@ export function exportWorldBossReplayV108(fight:HarnessFightV108,members:readonl
   else if((e.type==='heal'||e.type==='hot_tick')&&!fromBoss)add('heal|'+e.actorId+'|'+e.targetId,e,'heal',name,e.amount??0);
   else if(e.type==='shield'&&!fromBoss)add('shield|'+e.actorId,e,'shield',name,e.amount??0);
   else if(e.type==='interrupt'&&!fromBoss)single(e,'interrupt',name,{detail:ability(e.interruptedAbilityId)});
-  else if(e.type==='down'||e.type==='death')rows.push({round:roundOf(e.atMs),type:'down',abilityId:name,targetId:e.targetId,order:rows.length});
+  else if(e.type==='down'||e.type==='death')rows.push({round:roundOf(e.atMs),type:'down',abilityId:name,targetId:actor(e.targetId),order:rows.length});
  }
  const wiped=combat.players.every(p=>!p.alive);
  rows.push({round:roundOf(combat.durationMs),type:'battle_end',abilityId:'BATTLE_END',detail:wiped?'wiped':'timeout',order:rows.length});
  const events=rows.sort((a,b)=>a.round-b.round||a.order-b.order).map(({order:_order,...e})=>{
-  if(e.amount!==undefined)e.amount=round2(e.amount);
+  if(e.amount!==undefined){if(e.amount>0||e.type==='strike')e.amount=round2(e.amount);else delete e.amount;}
+  if(e.actorId===undefined)delete e.actorId;
+  if(e.targetId===undefined)delete e.targetId;
   if(e.absorbed!==undefined){if(e.absorbed>0)e.absorbed=round2(e.absorbed);else delete e.absorbed;}
   return e;
  });
@@ -85,10 +89,10 @@ export function exportWorldBossReplayV108(fight:HarnessFightV108,members:readonl
  const protection=new Map((fight.review.protection?.characters??[]).map(c=>[c.actorId,c]));
  const interrupts=(id:string)=>combat.events.filter(e=>e.type==='interrupt'&&e.actorId===id).length;
  return {bossId,phase,tonicItemId:null,
-  party:combat.players.map((p,i)=>({characterId:p.definition.id,name:HERO_NAMES[members[i].classId]??p.definition.name,
+  party:combat.players.map((p,i)=>({characterId:heroId.get(p.definition.id)!,name:HERO_NAMES[members[i].classId]??p.definition.name,
    classId:members[i].classId,maxHp:round2(p.definition.stats.maxHp)})),
   events,
-  ledger:fight.perCharacter.map(p=>({characterId:p.actorId,role:p.role,bossHpDamage:round2(fight.localBossHpLoss*p.damageDone/totalDamage),
+  ledger:fight.perCharacter.map(p=>({characterId:heroId.get(p.actorId)!,role:p.role,bossHpDamage:round2(fight.localBossHpLoss*p.damageDone/totalDamage),
    effectiveHealing:round2(p.healingDone),shieldConsumed:round2(protection.get(p.actorId)?.shieldConsumed??0),
    tankProtection:p.role==='tank'?round2(p.damageTaken):0,cleansePrevented:0,interrupts:interrupts(p.actorId),survived:p.alive}))};
 }

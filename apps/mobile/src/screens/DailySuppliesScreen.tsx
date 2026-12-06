@@ -3,6 +3,7 @@ import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'rea
 import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
 import {accountText,accountDuration,accountError} from '../i18n/account';
+import {consumableDurationLabel} from '../core/timed-consumable-presentation';
 import {DAILY_SUPPLY_BOOST_TYPES,DAILY_SUPPLY_MILESTONES,dailySupplyRewardForDay,dailySuppliesStatus,dailySupplyBoostLabel,dailySupplyBank,dailySupplyTiers,activeDailySupplyBoosts,dailySupplyBonusText,type DailySupplyBoostType} from '../core/daily-supplies';
 import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
@@ -90,8 +91,8 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
    <Text style={s.meta}>{a('Five activity bonuses, saved across all your characters.')}</Text>
    {DAILY_SUPPLY_BOOST_TYPES.map(type=>{
     const current=active[type],charges=bank[type]??[],tiers=dailySupplyTiers(state,type);
-    const best=charges.reduce((top,entry)=>Math.max(top,entry.bonus),0);
-    return <Panel key={type}><View style={s.vaultRow}><View style={s.boostGlyph}><SupplyJourneyGlyph kind={type} size={32}/></View><View style={s.flex}><Text style={s.boostName}>{a(dailySupplyBoostLabel(type))}</Text><Text style={s.meta}>{current?tiers.map(tier=>dailySupplyBonusText(tier.bonus)+' · '+accountDuration(language,tier.remainingSeconds)+' '+a('left')).join(' / '):a('No active boost')}</Text><Text style={s.meta}>{charges.length} {a('saved')}{best?' · '+a('best')+' '+dailySupplyBonusText(best):''}</Text></View></View>
+    const best=[...charges].sort((a,b)=>b.bonus-a.bonus||b.seconds-a.seconds)[0];
+    return <Panel key={type}><View style={s.vaultRow}><View style={s.boostGlyph}><SupplyJourneyGlyph kind={type} size={32}/></View><View style={s.flex}><Text style={s.boostName}>{a(dailySupplyBoostLabel(type))}</Text><Text style={s.meta}>{current?tiers.map(tier=>dailySupplyBonusText(tier.bonus)+' · '+accountDuration(language,tier.remainingSeconds)+' '+a('left')).join(' / '):a('No active boost')}</Text><Text style={s.meta}>{charges.length} {a('saved')}{best?' · '+a('best')+' '+dailySupplyBonusText(best.bonus)+' · '+consumableDurationLabel(best.seconds,language):''}</Text></View></View>
      <GameButton compact tone="secondary" selected={!!current} disabled={busy||charges.length===0} title={charges.length?a('Activate strongest saved'):a('No saved boosts')} onPress={()=>run({type:'daily_supplies_activate',args:{type}},a(dailySupplyBoostLabel(type))+' '+a('activated.'))}/>
     </Panel>;
    })}

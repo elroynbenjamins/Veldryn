@@ -43400,9 +43400,9 @@ var POTIONS = [
   { id: "WARD_TONIC", name: "Ward Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.05, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 30 }, description: "5% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
   { id: "GREATER_WARD_TONIC", name: "Greater Ward Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.1, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 45 }, description: "10% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
   { id: "OATH_WARD_TONIC", name: "Oath Ward Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.15, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 60 }, description: "15% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
-  { id: "HARMONY_TONIC", name: "Harmony Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.1, encounters: 30 }, description: "+10% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
-  { id: "GREATER_HARMONY_TONIC", name: "Greater Harmony Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.2, encounters: 45 }, description: "+20% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
-  { id: "OATH_HARMONY_TONIC", name: "Oath Harmony Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.3, encounters: 60 }, description: "+30% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." }
+  { id: "HARMONY_TONIC", name: "Harmony Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.02, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.1, encounters: 30 }, description: "+2% damage and +10% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "GREATER_HARMONY_TONIC", name: "Greater Harmony Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.04, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.2, encounters: 45 }, description: "+4% damage and +20% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "OATH_HARMONY_TONIC", name: "Oath Harmony Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.06, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.3, encounters: 60 }, description: "+6% damage and +30% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." }
 ];
 var ALCHEMY_EQUIPMENT_INFUSIONS = Object.freeze([
   { id: "VERDANT_BINDING_RESIN", name: "Verdant Binding Resin", rarity: "rare", value: 70, description: "A dewleaf resin that binds first-tier gear." },
@@ -54595,10 +54595,10 @@ var DUNGEON_ROLE_TONIC_MODIFIERS = {
   WARD_TONIC: { outgoing: 1, incoming: 0.95, healing: 1, shielding: 1, ability: 1 },
   GREATER_WARD_TONIC: { outgoing: 1, incoming: 0.9, healing: 1, shielding: 1, ability: 1 },
   OATH_WARD_TONIC: { outgoing: 1, incoming: 0.85, healing: 1, shielding: 1, ability: 1 },
-  // Harmony = ability power: own class abilities hit, heal and shield harder.
-  HARMONY_TONIC: { outgoing: 1, incoming: 1, healing: 1, shielding: 1, ability: 1.1 },
-  GREATER_HARMONY_TONIC: { outgoing: 1, incoming: 1, healing: 1, shielding: 1, ability: 1.2 },
-  OATH_HARMONY_TONIC: { outgoing: 1, incoming: 1, healing: 1, shielding: 1, ability: 1.3 }
+  // Harmony = a little damage plus ability power: own class abilities hit, heal and shield harder.
+  HARMONY_TONIC: { outgoing: 1.02, incoming: 1, healing: 1, shielding: 1, ability: 1.1 },
+  GREATER_HARMONY_TONIC: { outgoing: 1.04, incoming: 1, healing: 1, shielding: 1, ability: 1.2 },
+  OATH_HARMONY_TONIC: { outgoing: 1.06, incoming: 1, healing: 1, shielding: 1, ability: 1.3 }
 };
 function frozenAlchemyPotionCombatant(player2, potionId) {
   if (!potionId) return player2;

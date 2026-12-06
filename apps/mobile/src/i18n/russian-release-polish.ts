@@ -219,7 +219,7 @@ export const RUSSIAN_RELEASE_POLISH_ROWS = {
   "Confirm merge": "Подтвердить слияние",
   "Deals {percent}% more damage for a full dungeon run or boss fight.": "Наносит на {percent}% больше урона в течение всего забега или боя с боссом.",
   "Takes {percent}% less damage for a full dungeon run or boss fight.": "Получает на {percent}% меньше урона в течение всего забега или боя с боссом.",
-  "+{percent}% ability power: class skills hit, heal and shield harder for a full dungeon run or boss fight.": "+{percent}% к силе умений: умения класса сильнее бьют, лечат и защищают в течение всего забега или боя с боссом.",
+  "+{damage}% damage · +{percent}% ability power: class skills hit, heal and shield harder for a full dungeon run or boss fight.": "+{damage}% урона · +{percent}% к силе умений: умения класса сильнее бьют, лечат и защищают в течение всего забега или боя с боссом.",
   "Draughts heal between dungeon rooms, never in boss fights. Select one buff tonic per dungeon run or boss attempt. It lasts until the end and is consumed even on failure.": "Зелья лечат между комнатами подземелий, но не в боях с боссами. Выберите один усиливающий тоник на забег или попытку против босса. Он действует до конца и расходуется даже при неудаче.",
   "Weapon swaps keep your hunt running. Health is not restored.": "Смена оружия не прерывает охоту. Здоровье не восстанавливается.",
   "No spare equipment in Inventory or Equipment Pouch.": "В инвентаре и сумке снаряжения нет запасных предметов.",

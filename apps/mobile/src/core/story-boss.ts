@@ -97,9 +97,6 @@ function mitigation(defense:number){
   return clamp(defense/Math.max(1,defense+110),0,.72);
 }
 
-/** Boss-only multiplier on class skill effects (strike bonus, guards, Sun Smite heal). */
-export const FALLEN_KNIGHT_CLASS_SKILL_TUNING={scale:1};
-
 export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapshot,seed:string,mode:'story'|'rematch'='story'):FallenKnightBattleResult{
   const monster=MONSTERS.find(row=>row.id==='FALLEN_KNIGHT');
   if(!monster)throw new Error('fallen_knight_missing');
@@ -121,12 +118,10 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
   const hexPower=classId==='HEXWEAVER'?clamp(player.hexPotency??0,0,.05):0;
   const classHealingScale=clamp(player.classHealingMultiplier??1,1,1.2);
   // Ability power (Harmony tonics) scales everything a class skill does: the
-  // per-cast strike bonus and its caps, hex marks, sun strikes, guards and
-  // restoration. Retired healing/shield multipliers are ignored.
+  // per-cast strike bonus and its caps, hex marks, sun strikes, the Knife Dancer
+  // speed-up, guards and restoration. Retired healing/shield multipliers are ignored.
   const abilityPower=1+clamp(player.tonicAbilityPower??0,0,1);
-  // Class skills in this one-on-one fight are authored small; the boss-only
-  // skill scale makes them (and Harmony's ability power) matter.
-  const skill=FALLEN_KNIGHT_CLASS_SKILL_TUNING.scale,ap=abilityPower*skill;
+  const ap=abilityPower;
   let nextClassReadyAtMs=0,fortressFollowup=false,hexMarkPending=false,sunStrikePending=false;
   // Sun Smite: a real Dawnkeeper heal also charges the next landed strike with
   // a small sun bonus, on the same <=5% scale as the offensive classes.
@@ -236,7 +231,7 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
         const restorationPct=classId==='DAWNKEEPER'?DAWNKEEPER_RESTORATION_PCT:classId==='DREADGUARD'?.3:classId==='STONECALLER'?.2:0;
         const restorationBase=classId==='DAWNKEEPER'?amount:prevented;
         if(playerHp>0&&restorationPct>0){
-          const healBudget=Math.floor(restorationBase*(classId==='DAWNKEEPER'?Math.min(DAWNKEEPER_RESTORATION_CAP*skill,restorationPct*skill*classScale*classHealingScale)*abilityPower:restorationPct*classScale*classHealingScale));
+          const healBudget=Math.floor(restorationBase*(classId==='DAWNKEEPER'?Math.min(DAWNKEEPER_RESTORATION_CAP,restorationPct*classScale*classHealingScale)*abilityPower:restorationPct*classScale*classHealingScale));
           restored=Math.max(0,Math.min(playerMaxHp-playerHp,healBudget));
           if(restored>0)playerHp+=restored;
         }

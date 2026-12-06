@@ -1,6 +1,6 @@
--- Harmony tonics become ability power: +10/20/30% to everything the
--- character's own class abilities do (damage, heals, shields). They no longer
--- add plain damage or flat healing/shield strength. Vigor and Ward are
+-- Harmony tonics keep +2/4/6% damage and gain +10/20/30% ability power on
+-- everything the character's own class abilities do (damage, heals, shields).
+-- They no longer add flat healing/shield strength. Vigor and Ward are
 -- unchanged. Redefines the dungeon tonic RPC from 20261104100500; signature,
 -- locking, receipts and grants are identical. The combat engine reads the new
 -- 'ability' modifier key; snapshots frozen before this migration lack it and
@@ -34,9 +34,9 @@ begin
   when 'GREATER_WARD_TONIC' then v_incoming:=0.90;
   when 'OATH_WARD_TONIC' then v_incoming:=0.85;
   -- Harmony = ability power on the character's own class abilities.
-  when 'HARMONY_TONIC' then v_ability:=1.10;
-  when 'GREATER_HARMONY_TONIC' then v_ability:=1.20;
-  when 'OATH_HARMONY_TONIC' then v_ability:=1.30;
+  when 'HARMONY_TONIC' then v_outgoing:=1.02;v_ability:=1.10;
+  when 'GREATER_HARMONY_TONIC' then v_outgoing:=1.04;v_ability:=1.20;
+  when 'OATH_HARMONY_TONIC' then v_outgoing:=1.06;v_ability:=1.30;
   else raise exception 'invalid_tonic_selection';
  end case;
  v_modifiers:=jsonb_build_object('outgoing',v_outgoing,'incoming',v_incoming,'healing',v_healing,'shielding',v_shielding,'ability',v_ability);

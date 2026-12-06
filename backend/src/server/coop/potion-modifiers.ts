@@ -11,10 +11,10 @@ export const DUNGEON_ROLE_TONIC_MODIFIERS={
  WARD_TONIC:{outgoing:1,incoming:.95,healing:1,shielding:1,ability:1},
  GREATER_WARD_TONIC:{outgoing:1,incoming:.90,healing:1,shielding:1,ability:1},
  OATH_WARD_TONIC:{outgoing:1,incoming:.85,healing:1,shielding:1,ability:1},
- // Harmony = ability power: own class abilities hit, heal and shield harder.
- HARMONY_TONIC:{outgoing:1,incoming:1,healing:1,shielding:1,ability:1.10},
- GREATER_HARMONY_TONIC:{outgoing:1,incoming:1,healing:1,shielding:1,ability:1.20},
- OATH_HARMONY_TONIC:{outgoing:1,incoming:1,healing:1,shielding:1,ability:1.30},
+ // Harmony = a little damage plus ability power: own class abilities hit, heal and shield harder.
+ HARMONY_TONIC:{outgoing:1.02,incoming:1,healing:1,shielding:1,ability:1.10},
+ GREATER_HARMONY_TONIC:{outgoing:1.04,incoming:1,healing:1,shielding:1,ability:1.20},
+ OATH_HARMONY_TONIC:{outgoing:1.06,incoming:1,healing:1,shielding:1,ability:1.30},
 } as const;
 
 /** Use only server-validated already-paid run snapshot identifiers. */

@@ -63,7 +63,7 @@ async function main(){
   'from public.online_game_states where account_id=p_account_id for update',
   "when 'OATH_VIGOR_TONIC' then v_outgoing:=1.15",
   "when 'OATH_WARD_TONIC' then v_incoming:=0.85",
-  "when 'OATH_HARMONY_TONIC' then v_ability:=1.30",
+  "when 'OATH_HARMONY_TONIC' then v_outgoing:=1.06;v_ability:=1.30",
   "'shielding',v_shielding,'ability',v_ability)",
   'preparedAlchemyPotionIdsByActor',
   'coop_idempotency_receipts',

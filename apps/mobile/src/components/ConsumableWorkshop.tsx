@@ -64,7 +64,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
   if(effect.kind==='healing')return gt('Restores {percent}% maximum HP between dungeon rooms.',{percent:Math.round(effect.maxHpFraction*100)});
   // One prepared tonic remains active for the entire dungeon run.
   if(effect.abilityPowerFraction>0)
-   return gt('+{percent}% ability power: class skills hit, heal and shield harder for a full dungeon run or boss fight.',{percent:Math.round(effect.abilityPowerFraction*100)});
+   return gt('+{damage}% damage · +{percent}% ability power: class skills hit, heal and shield harder for a full dungeon run or boss fight.',{damage:Math.round(effect.damageDealtFraction*100),percent:Math.round(effect.abilityPowerFraction*100)});
   if(effect.damageReductionFraction>0)
    return gt('Takes {percent}% less damage for a full dungeon run or boss fight.',{percent:Math.round(effect.damageReductionFraction*100)});
   return gt('Deals {percent}% more damage for a full dungeon run or boss fight.',{percent:Math.round(effect.damageDealtFraction*100)});

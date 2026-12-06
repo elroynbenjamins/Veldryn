@@ -26,14 +26,14 @@ assert.deepEqual([vigor.alchemyModifiers?.outgoing,greater.alchemyModifiers?.out
 assert.deepEqual([frozenAlchemyPotionCombatant(base,'WARD_TONIC').alchemyModifiers?.incoming,
  frozenAlchemyPotionCombatant(base,'GREATER_WARD_TONIC').alchemyModifiers?.incoming,
  frozenAlchemyPotionCombatant(base,'OATH_WARD_TONIC').alchemyModifiers?.incoming],[.95,.90,.85]);
-for(const [id,ability] of [
- ['HARMONY_TONIC',1.10],
- ['GREATER_HARMONY_TONIC',1.20],
- ['OATH_HARMONY_TONIC',1.30],
+for(const [id,outgoing,ability] of [
+ ['HARMONY_TONIC',1.02,1.10],
+ ['GREATER_HARMONY_TONIC',1.04,1.20],
+ ['OATH_HARMONY_TONIC',1.06,1.30],
 ] as const){
  const modifiers=frozenAlchemyPotionCombatant(launchPlayer('Dawnkeeper',25),id).alchemyModifiers!;
  assert.equal(modifiers.ability,ability,id+' ability power');
- assert.equal(modifiers.outgoing,1,id+' adds no plain damage');
+ assert.equal(modifiers.outgoing,outgoing,id+' damage');
  assert.equal(modifiers.healing,1,id+' adds no flat healing');
  assert.equal(modifiers.shielding,1,id+' adds no flat shielding');
  assert.equal(modifiers.incoming,1,id+' has no hidden Ward');
@@ -70,5 +70,5 @@ const skillBefore=firstOf(plain,false),skillAfter=firstOf(harmonized,false);
 assert.ok(skillBefore&&skillAfter&&skillBefore.abilityId===skillAfter.abilityId,'attacker casts a real class ability');
 assert.ok((skillAfter.amount??0)>(skillBefore.amount??0),'Harmony raises resolved class ability damage');
 const basicBefore=firstOf(plain,true),basicAfter=firstOf(harmonized,true);
-if(basicBefore&&basicAfter&&basicBefore.atMs===basicAfter.atMs)assert.equal(basicAfter.amount,basicBefore.amount,'Harmony never touches BASIC attacks');
+if(basicBefore&&basicAfter&&basicBefore.atMs===basicAfter.atMs)assert.ok((basicAfter.amount??0)<=Math.ceil((basicBefore.amount??0)*1.06)+1,'BASIC attacks get only the plain damage part, never ability power');
 console.log('Alchemy role potion combat contract passed');

@@ -36,7 +36,7 @@ export function reviewPassiveAllocation(classId,combatLevel,nodeIds){
  }
  if(reached.size!==selected.size)return deny('disconnected_nodes');
  const raw=Object.create(null),effects=Object.create(null);
- for(const id of selected){const n=byId.get(id);raw[n.stat]=(raw[n.stat]??0)+n.amount;}
+ for(const id of selected){const n=byId.get(id);raw[n.stat]=(raw[n.stat]??0)+n.amount;if(n.tradeoff)raw[n.tradeoff.stat]=(raw[n.tradeoff.stat]??0)+n.tradeoff.amount;}
  for(const [key,value] of Object.entries(raw))effects[key]=Math.min(value,caps[key]);
  return {...deny('review_only'),budget,spent:selected.size,unspent:budget-selected.size,raw,effects};
 }

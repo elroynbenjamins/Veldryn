@@ -96,7 +96,7 @@ export function candidateClassStartStatsV2(role:RoleV2):CombatStats{
   attackPower:role==='damage'?28:role==='tank'?20:18,
   healingPower:role==='support'?29:role==='tank'?12:8,
   defense:role==='tank'?24:role==='support'?15:11,
-  accuracy:350,evasion:140,critChance:.05,critMultiplier:1.5,haste:0,
+  accuracy:440,evasion:140,critChance:.05,critMultiplier:1.5,haste:0,
  };
 }
 const tierIndex=(tier:number)=>{if(!Number.isSafeInteger(tier)||tier<1||tier>5)throw Error('hunt_balance_invalid_tier');return tier-1;};

@@ -10,12 +10,29 @@ const caps:Readonly<Record<string,number>>=policy.caps;
 const magic=['fire','ice','shadow','arcane','nature'];
 /** Heuristic weights express different interests, NOT CP weights or optimal play.
  * Prefer an actual authored channel over a type the current abilities cannot use. */
+/** With focusSector the walk first completes that named class path (keystone
+ * included), then spends what is left by the given interest. */
 export function chooseReviewPath(classId:ClassIdV2,level:number,role:RoleV2,kind:PathKind,
- stats:CombatStats,damageChannels:ReadonlySet<DamageType>,enemyChannel:DamageType,enemyStats:CombatStats){
+ stats:CombatStats,damageChannels:ReadonlySet<DamageType>,enemyChannel:DamageType,enemyStats:CombatStats,focusSector?:string){
  const tree=classChoiceTreeV2(classId),by=new Map(tree.nodes.map(n=>[n.id,n]));
  const selected=new Set<string>(),frontier=new Set(tree.roots),raw:Record<string,number>=Object.create(null);
  const relative=(x:number,base:number)=>100*x/Math.max(1,base);
- const score=(n:typeof tree.nodes[number])=>{
+ // Hop distance to the focus path, so the walk travels there first.
+ const distance=new Map<string,number>();
+ if(focusSector){
+  const queue=tree.nodes.filter(n=>n.cluster===focusSector).map(n=>n.id);
+  if(!queue.length)throw Error('choice_review_unknown_focus');
+  for(const id of queue)distance.set(id,0);
+  for(let i=0;i<queue.length;i++)for(const other of by.get(queue[i])!.neighbors)if(!distance.has(other)){distance.set(other,distance.get(queue[i])!+1);queue.push(other);}
+ }
+ const focusOpen=()=>Boolean(focusSector)&&tree.nodes.some(n=>n.cluster===focusSector&&!selected.has(n.id));
+ const score=(n:typeof tree.nodes[number]):number=>{
+  if(focusOpen())return 1000-100*distance.get(n.id)!-n.ring;
+  // Outside a chosen path a keystone's penalty is not worth a generic pick.
+  if(n.kind==='keystone')return -1;
+  return interest(n);
+ };
+ const interest=(n:typeof tree.nodes[number])=>{
   const k=n.stat,v=Math.min(n.amount,Math.max(0,caps[k]-(raw[k]??0)));
   if(!v)return -.25;
   if(k==='attackFlat')return relative(v,stats.attackPower)*(kind==='offense'?2.8:.65);
@@ -46,13 +63,15 @@ export function chooseReviewPath(classId:ClassIdV2,level:number,role:RoleV2,kind
   if(k==='wardBps')return pct*(kind==='defense'||kind==='utility'?2:.4);
   if(k==='healingPowerBps'||k==='shieldStrengthBps')return pct*(role==='support'&&kind==='utility'?3:role!=='damage'?1.1:.25);
   if(k==='hasteBps'||k==='critChanceBps')return pct*(kind==='utility'?3:kind==='offense'?2:.4);
+  if(k==='critDamageBps')return pct*(kind==='offense'?.6:kind==='utility'?.5:.1);
+  if(k==='penetrationBps')return pct*(kind==='offense'?.7:.2);
   return .1;
  };
  for(let i=0;i<level-1;i++){
   const candidates=[...frontier].map(id=>{
    const n=by.get(id)!;
    const lookahead=Math.max(0,...n.neighbors.filter(x=>!selected.has(x)&&x!==id).map(x=>score(by.get(x)!)));
-   return {id,score:score(n)+.32*lookahead};
+   return {id,score:score(n)+(focusOpen()?0:.32*lookahead)};
   }).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
   const next=candidates[0];if(!next)throw Error('choice_review_frontier_empty');
   const n=by.get(next.id)!;frontier.delete(n.id);selected.add(n.id);

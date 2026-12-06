@@ -15,7 +15,13 @@ const signatures=new Set();
 for(const [cls,starts] of Object.entries(CLASS_STARTS)){
  const tree=CLASS_TREES[cls],nodes=new Map(tree.nodes.map(n=>[n.id,n]));
  assert.equal(nodes.size,216);
- assert.equal(tree.nodes.filter(n=>n.stat.endsWith('Flat')).length,153);
+ // Each class's three focus sectors are authored build paths that end in one
+ // keystone: a named node whose bonus comes with a negative trade-off.
+ const keystones=tree.nodes.filter(n=>n.kind==='keystone');
+ assert.equal(keystones.length,3);
+ assert.equal(new Set(keystones.map(n=>n.cluster)).size,3);
+ for(const k of keystones){assert.ok(k.name&&k.amount>0&&k.tradeoff.amount<0&&k.tradeoff.stat!==k.stat);assert.equal(k.id.split(':')[2],'23');}
+ assert.ok(tree.nodes.every(n=>n.kind==='keystone'||!n.tradeoff));
  assert.equal(tree.nodes.reduce((sum,n)=>sum+n.neighbors.length,0)/2,450);
  assert.equal(tree.paths.length,3);
  assert.ok(Object.isFrozen(tree)&&Object.isFrozen(tree.nodes));

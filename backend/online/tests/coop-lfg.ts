@@ -68,7 +68,7 @@ async function main(){
  loadedState.character!.attack=1;
  loadedState.character!.defense=1;
  loadedState.character!.hp=1;
- assert.ok(combatPowerRating(loadedState).total<2500,'underpowered fixture is below Asterfall Tier 1');
+ assert.ok(combatPowerRating(loadedState).total<2400,'underpowered fixture is below Asterfall Tier 1');
  const underpowered=await handler(request('lfg',{requestId:'lfg-post-004',dungeonId:'EXP_001'}));
  assert.equal(underpowered.status,400,'underpowered players cannot advertise a dungeon they cannot enter');
  assert.equal((await underpowered.json()).error,'dungeon_power_requirement');

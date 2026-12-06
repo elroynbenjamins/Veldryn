@@ -794,6 +794,17 @@ export const EQUIPMENT_V2_CLASS_WEAPONS:readonly EquipmentV2ClassWeapon[]=[
     "hands": "two"
   }
 ];
+export const EQUIPMENT_V2_CLASS_ALT_WEAPONS:readonly EquipmentV2ClassWeapon[]=[
+  {classId:'IRONWARDEN',name:'Oathbound Greathammer',weaponKind:'greathammer',profile:'attack_health',hands:'two'},
+  {classId:'BASTION',name:'Citadel Warmaul',weaponKind:'warmaul',profile:'attack_health',hands:'two'},
+  {classId:'DREADGUARD',name:'Dread Falchion',weaponKind:'falchion',profile:'attack_defense',hands:'two'},
+  {classId:'WAYFINDER',name:'Wayfinder Shortbow',weaponKind:'shortbow',profile:'attack_health',hands:'two'},
+  {classId:'RAVAGER',name:'Ravager War Cleaver',weaponKind:'cleaver',profile:'attack_defense',hands:'two'},
+  {classId:'HEXWEAVER',name:'Hexweaver Staff',weaponKind:'hexstaff',profile:'attack',hands:'two'},
+  {classId:'KNIFE_DANCER',name:'Knife Dancer Venom Blades',weaponKind:'venom_blades',profile:'attack_health',hands:'dual'},
+  {classId:'DAWNKEEPER',name:'Dawnkeeper Crozier',weaponKind:'crozier',profile:'attack_health',hands:'two'},
+  {classId:'STONECALLER',name:'Stonecaller Totem',weaponKind:'totem',profile:'attack_defense',hands:'two'},
+];
 export interface EquipmentV2PieceDescriptor{
  id:string;name:string;setId?:string;slot:GearSlot;profile:EquipmentV2Profile;tier:EquipmentV2Tier;role:EquipmentV2Role;material:EquipmentV2Material;
 }

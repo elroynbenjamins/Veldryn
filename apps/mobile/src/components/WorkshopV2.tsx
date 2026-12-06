@@ -15,7 +15,7 @@ import {radii,spacing,touchTargetMin,typography,type ThemeColors} from '../theme
 import {DisclosureV2,FilterChipV2,ScreenHeadingV2} from './GameUiV2';
 import {ReviewMaterialArtworkV2} from './ReviewMaterialArtworkV2';
 import {MaterialSourceInspectorV2} from './MaterialSourceInspectorV2';
-import {eq2MaterialReviewArtworkById} from '../theme/eq2-material-review-art.generated';
+import {hasEq2Icon} from '../theme/eq2-icons.generated';
 import {hasResourceArtwork} from '../theme/resource-assets';
 import {hasGemArtworkV1,hasRawGemArtworkV1} from '../theme/gem-assets';
 import {equipmentCraftAvailability,equipmentCraftQueueModel} from '../core/equipment-crafting-queue';
@@ -415,7 +415,7 @@ const SLOT_SHORT:Record<GearSlot,string>={helmet:'HLM',chest:'CHT',gloves:'GLV',
 /** Real art where the client has it; otherwise a small typed glyph so materials stay distinguishable. */
 const MAT_GLYPHS:readonly [RegExp,string,keyof ThemeColors][]=[[/fasten|rivet|clasp|buckle|strap|binding/i,'◎','warning'],[/lining|padd|quilt/i,'▦','special'],[/ingot|\bbar\b/i,'▰','text'],[/plate|scale|mail/i,'▣','info'],[/plank|log|wood|pine|bark|timber/i,'≡','accent'],[/weave|cloth|linen|silk|flax|thread|wool|fabric/i,'▤','info'],[/hide|leather|pelt|fur/i,'◗','accentSoft'],[/gem|glass|crystal|shard|amber|jewel|quartz/i,'◆','special'],[/ore|iron|stone|rock/i,'▲','muted'],[/resin|sap|oil|venom|essence|ink|dye|wax|polish/i,'●','warning'],[/fiber|reed|bloom|mint|herb|moss|leaf|petal/i,'✿','good'],[/fin|carp|fish|eel/i,'≈','info']];
 function MaterialIcon({itemId,name,size,box,C}:{itemId:string;name:string;size:number;box:number;C:ThemeColors}){
- const real=Object.prototype.hasOwnProperty.call(eq2MaterialReviewArtworkById,itemId)||hasResourceArtwork(itemId)||hasGemArtworkV1(itemId)||hasRawGemArtworkV1(itemId);
+ const real=hasEq2Icon(itemId)||hasResourceArtwork(itemId)||hasGemArtworkV1(itemId)||hasRawGemArtworkV1(itemId);
  const g=MAT_GLYPHS.find(([re])=>re.test(name));
  return <View accessible={false} style={{width:box,height:box,borderRadius:7,borderWidth:1,borderColor:C.line,backgroundColor:C.stage,alignItems:'center',justifyContent:'center'}}>
   {real?<ReviewMaterialArtworkV2 itemId={itemId} size={size}/>:<Text style={{fontSize:Math.round(size*.7),lineHeight:size,color:g?C[g[2]] as string:C.muted}}>{g?g[1]:'■'}</Text>}

@@ -115,7 +115,12 @@ for(const row of audit.resourceGates.filter(entry=>entry.requiredCharacterLevel=
 const requirementFn=/create or replace function private\.market_acquisition_requirement_v16[\s\S]*?\n\$\$;/.exec(sql);
 assert(requirementFn,'missing requirement function');
 const body=requirementFn[0];
-assert.match(body,/pg_catalog\.greatest\(v_policy\.item_required_level,v_tier\.market_purchase_floor\)\+v_premium/,
+// GREATEST is bare on purpose. It is SQL grammar, not a catalog function, so
+// pg_catalog.greatest(...) raises "function does not exist" the moment the
+// function runs. Every real function in this migration stays schema-qualified
+// for search_path safety; this construct cannot be, and must not be "fixed"
+// back. market-migration-chain-static.cjs enforces that chain-wide.
+assert.match(body,/[^.\w]greatest\(v_policy\.item_required_level,v_tier\.market_purchase_floor\)\+v_premium/,
  'equipment must use max(item level, approved floor) + rarity premium');
 assert.match(body,/not v_tier\.owner_approved[\s\S]*?return null/,'an unapproved tier must fail closed');
 assert.match(body,/if p_rarity is null then return null/,'a missing instance rarity must fail closed');

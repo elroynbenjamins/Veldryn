@@ -143,7 +143,28 @@ function define(sql) {
   defineColumns(sql);
 }
 
+// GREATEST, LEAST, COALESCE and friends are parsed by the SQL grammar, not
+// resolved through search_path, so they CANNOT be schema-qualified: writing
+// pg_catalog.greatest(...) raises "function does not exist" when the statement
+// runs. These migrations schema-qualify every real function deliberately, which
+// makes qualifying a construct by the same habit an easy and invisible mistake
+// - it cost a whole CI run to find the first one.
+const CONSTRUCTS = ['greatest', 'least', 'coalesce', 'nullif', 'cast', 'extract',
+  'overlay', 'position', 'substring', 'trim'];
+
+function verifyConstructs(sql, label) {
+  CONSTRUCTS.forEach(function (name) {
+    const qualified = new RegExp('pg_catalog\\.' + name + '\\s*\\(', 'i');
+    assert(!qualified.test(sql),
+      label + ' calls pg_catalog.' + name + '(), but ' + name.toUpperCase() +
+      ' is SQL grammar rather than a catalog function and cannot be ' +
+      'schema-qualified; PostgreSQL would raise "function does not exist" ' +
+      'when the statement runs. Write it bare.');
+  });
+}
+
 function verify(sql, label) {
+  verifyConstructs(sql, label);
   let match;
   const reference = /private\.([a-z0-9_]+)/gi;
   while ((match = reference.exec(sql))) {

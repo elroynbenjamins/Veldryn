@@ -125,7 +125,7 @@ begin
   insert into private.market_custody_assets_v1(
     owner_account_id,source_revision,source_location,source_locator,
     item_id,asset_kind,quantity,held_quantity)
-    values(v_seller,0,'inventory','slot-0','COPPER_ORE','resource',5,0)
+    values(v_seller,0,'bank','slot-0','COPPER_ORE','resource',5,0)
     returning asset_id into v_asset;
   insert into private.market_custody_holds_v1(
     asset_id,owner_account_id,request_key,request_hash,held_quantity,

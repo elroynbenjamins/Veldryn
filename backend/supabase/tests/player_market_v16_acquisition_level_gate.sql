@@ -36,7 +36,7 @@ begin
   -- Approved T1-T4 floors, with the rarity premium applied to the roll.
   if private.market_acquisition_requirement_v16('T1P_001','equipment','common') is null
   then raise exception 'v16_t1_policy_missing';end if;
-  if (select pg_catalog.greatest(item_required_level,6)
+  if (select greatest(item_required_level,6)
         from private.market_item_acquisition_policy_v16
         where item_id='T1P_001' and asset_kind='equipment')
      <>private.market_acquisition_requirement_v16('T1P_001','equipment','common')
@@ -94,7 +94,7 @@ begin
     'id',v_instance,'itemId',v_item,'ownerCharacterId',v_sc::text,
     'rarity','rare','quality',55,'statRoll',0.5,'locked',false,
     'acquireSource','craft','sourceReceiptKey','v16-gate-craft',
-    'createdAtMs',1234,'enhancement',jsonb_build_object('rank',0,'failures',0));
+    'createdAtMs',1234,'enhancement',jsonb_build_object('rank',0,'failures',0,'gemIds','[]'::jsonb));
   -- The buyer's main is level 13 (293967 XP); the alt is level 1.
   insert into public.online_game_states(account_id,character_id,revision,state) values
     (v_seller,v_sc,3,jsonb_build_object(
@@ -123,6 +123,13 @@ begin
   execute 'alter table private.market_runtime_guard_v1 drop constraint market_runtime_guard_v1_snapshot_bridge_ready_check';
   execute 'alter table private.market_item_policy_v1 drop constraint market_item_policy_v1_tradable_check';
   execute 'alter table private.market_price_bands_v10 drop constraint market_price_bands_v10_unapproved_check';
+  -- V17 abuse limits ship unapproved, so every purchase is refused until an
+  -- owner approves real numbers. Approve generous synthetic ceilings so this
+  -- fixture exercises the V16 LEVEL gate rather than the V17 throttle, which
+  -- player_market_v17_abuse_limits.sql covers on its own.
+  execute 'alter table private.market_abuse_limit_policy_v17 drop constraint market_abuse_limit_policy_v17_unapproved_check';
+  update private.market_abuse_limit_policy_v17
+    set owner_approved=true,review_status='owner_approved',max_value=1000000000;
   execute 'alter table private.market_equipment_guard_v8 drop constraint market_equipment_guard_v8_equipment_transfers_enabled_check';
   update private.market_runtime_guard_v1 set trading_enabled=true,snapshot_bridge_ready=true;
   update private.market_equipment_guard_v8 set equipment_transfers_enabled=true;
@@ -130,11 +137,15 @@ begin
     values(v_item,'equipment',true,'unbound');
   insert into private.market_price_bands_v10
     (item_id,asset_kind,min_unit_price,max_unit_price,approved)
-    values(v_item,'equipment',5,4000,true);
-  -- Synthetic T1 policy row: floor 6 + Rare premium 2 = 14.
+    values(v_item,'equipment',50,300,true);
+  -- Synthetic T1 policy row. The requirement is
+  --   max(item requiredLevel 12, approved T1 floor 6) + Rare premium 2 = 14,
+  -- which is what makes the level-13/level-14 boundary below the real subject
+  -- of this test. The row previously carried requiredLevel 2, giving 8, so the
+  -- assertion below could never have held.
   insert into private.market_item_acquisition_policy_v16
     (item_id,asset_kind,tier,item_required_level,source_character_level,review_ref)
-    values(v_item,'equipment','T1',2,null,'synthetic-ci-fixture');
+    values(v_item,'equipment','T1',12,null,'synthetic-ci-fixture');
   if private.market_acquisition_requirement_v16(v_item,'equipment','rare')<>14
   then raise exception 'v16_synthetic_requirement_unexpected';end if;
 

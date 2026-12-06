@@ -57,7 +57,7 @@ ok(top.includes('loading={saving}')&&top.includes('GameButton title={tr("Save fi
 
 const combat=read('src/screens/CombatScreen.tsx');
 ok(!combat.includes('HUNT PLAN')&&!combat.includes('showPlan')&&!combat.includes('STOP GOAL'),'Combat must not expose the removed Hunt Plan controls');
-ok(combat.includes('<CombatXpSplit state={state} onCommand={onCommand}/>'),'Combat must expose the saved skill XP split');
+ok(!combat.includes('CombatXpSplit')&&!combat.includes('Training XP'),'Combat no longer exposes the retired Training XP split');
 // Combat controls intentionally follow the monster cards so the encounter list
 // owns the first screenful. Loot expands from each card's right-hand control.
 const ts=require('typescript') as typeof import('typescript');
@@ -80,13 +80,8 @@ function jsxValue(node:UiNode|undefined,name:string){
  if(!attribute.initializer)return 'true';
  return ts.isJsxExpression(attribute.initializer)?attribute.initializer.expression?.getText().replace(/\s+/g,''):ts.isStringLiteral(attribute.initializer)?attribute.initializer.text:undefined;
 }
-const trainingDisclosure=findUiNode(combatTree,node=>ts.isConditionalExpression(node)&&node.condition.getText(combatTree)==='showTraining'&&jsxName(node.whenTrue)==='CombatXpSplit') as import('typescript').ConditionalExpression|undefined;
-const trainingSplit=trainingDisclosure?.whenTrue;
-const trainingToggle=findUiNode(combatTree,node=>jsxName(node)==='Pressable'&&jsxValue(node,'accessibilityState')==='{expanded:showTraining}');
-ok(jsxValue(trainingToggle,'accessibilityRole')==='button'&&Boolean(jsxValue(trainingToggle,'onPress')?.includes('setShowTraining(value=>!value)')),'Training disclosure must expose expanded state and a working accessible toggle');
-ok(Boolean(trainingDisclosure&&trainingDisclosure.whenFalse.kind===ts.SyntaxKind.NullKeyword)&&jsxValue(trainingSplit,'state')==='state'&&jsxValue(trainingSplit,'onCommand')==='onCommand','Expanded training disclosure must contain the saved XP split and its authoritative command callback');
-const encounterListIndex=combat.indexOf('<RegionEncounterList'),queueIndex=combat.indexOf('<ActionQueuePanel'),trainingIndex=combat.indexOf('Training XP');
-ok(encounterListIndex>=0&&queueIndex>encounterListIndex&&trainingIndex>queueIndex&&!combat.includes('style={s.dock}'),'Combat actions must follow the encounter list inside its scroll surface');
+const encounterListIndex=combat.indexOf('<RegionEncounterList'),queueIndex=combat.indexOf('<ActionQueuePanel');
+ok(encounterListIndex>=0&&queueIndex>encounterListIndex&&!combat.includes('style={s.dock}'),'Combat actions must follow the encounter list inside its scroll surface');
 const combatEncounterList=read('src/components/RegionEncounterList.tsx');
 ok(combatEncounterList.includes('s.lootToggle')&&combatEncounterList.includes('setExpandedId(expanded?null:monster.id);onInspect?.(monster.id);'),'Loot details must expand from the right side of each monster row');
 const split=read('src/components/CombatXpSplit.tsx');

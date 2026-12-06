@@ -2,7 +2,8 @@ import {creationT,creationText} from '../i18n/creation';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {QUESTS} from '../content/quests';
-import {tutorialObjectiveProgress,tutorialPreparationProgress,type FirstSessionTutorialHost,type FirstSessionTutorialStep,type TutorialPreparationSkill} from '../core/first-session-tutorial';
+import {tutorialObjectiveProgress,tutorialPreparationProgress,tutorialVisual,type FirstSessionTutorialHost,type FirstSessionTutorialStep,type TutorialPreparationSkill,type TutorialVisualIcon} from '../core/first-session-tutorial';
+import type {ActivityIconId} from '../theme/skill-assets';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography} from '../theme/theme';
 import {ItemArtwork} from './ItemArtwork';
@@ -17,7 +18,7 @@ const preparation:Record<TutorialPreparationSkill,{label:string;skill:string;ite
 };
 const destinationIcon={World:'world',Combat:'world',Skills:'skills',Inventory:'inventory',More:'account',Home:'home',Quests:'quests'} as const;
 
-export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:FirstSessionTutorialStep;state:FirstSessionTutorialHost;onLater:()=>void;onOpen:(skill?:TutorialPreparationSkill)=>void}){
+export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:FirstSessionTutorialStep;state:FirstSessionTutorialHost;onLater:()=>void;onOpen:(skill?:string)=>void}){
  const language=useGameLanguage(),C=useGameTheme(),{width,fontScale}=useWindowDimensions();
  const stackActions=width<350||fontScale>1.3;
  const t=(value:string)=>creationText(language,value);
@@ -26,6 +27,7 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
  // The 2.0 World handoff replaces the legacy Ironwood preparation panel.
  const prepare=step.id==='ironwood_prepare'&&step.highlightBeacon!=='scouting-overview';
  const rows=prepare?tutorialPreparationProgress(state):[];
+ const visual=!prepare&&!required?tutorialVisual(state,step):undefined;
  const nextSkill=rows.find(row=>!row.practiced)?.skillId;
  const level=state.character?.level??0;
  const quest=QUESTS.find(row=>row.id===step.questId);
@@ -50,7 +52,23 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
    </View>
    {!required&&<Pressable accessibilityRole="button" accessibilityLabel={t('Close tutorial')} onPress={onLater} style={s.close}><ThemedIcon name="close" size={18}/></Pressable>}
   </View>
-  <Text style={[s.body,{color:C.text}]}>{t(step.body)}</Text>
+  {visual?null:<Text style={[s.body,{color:C.text}]}>{t(step.body)}</Text>}
+  {visual?<View style={s.steps} accessibilityHint={t(step.hint)}>
+   {visual.caption?<Text style={[s.meta,{color:C.muted}]}>{t(visual.caption)}</Text>:null}
+   {visual.rows.map((row,index)=>{
+    const counted=row.need!==undefined,label=t(row.label)+(counted?' · '+(row.have??0)+' / '+row.need:'');
+    const content=<>
+     <View style={[s.number,{backgroundColor:row.done?C.goodSurface:C.selection}]}><Text style={[s.numberText,{color:row.done?C.good:C.accent}]}>{row.done?'✓':visual.caption?'•':index+1}</Text></View>
+     <TutorialRowIcon icon={row.icon}/>
+     <View style={s.copy}><Text style={[s.stepTitle,{color:C.text}]}>{t(row.label)}</Text>{row.detail?<Text style={[s.meta,{color:C.muted}]}>{t(row.detail)}</Text>:null}</View>
+     {counted?<Text style={[s.stepTitle,{color:row.done?C.good:C.accent}]}>{row.have??0} / {row.need}</Text>:null}
+     {row.openSkill?<Text accessible={false} style={[s.arrow,{color:C.muted}]}>›</Text>:null}
+    </>;
+    return row.openSkill
+     ?<Pressable key={row.id} testID={'tutorial-row-'+row.id} accessibilityRole="button" accessibilityLabel={label} onPress={()=>onOpen(row.openSkill)} style={({pressed})=>[s.step,{backgroundColor:C.panel2,borderColor:C.line},pressed&&s.pressed]}>{content}</Pressable>
+     :<View key={row.id} testID={'tutorial-row-'+row.id} accessible accessibilityLabel={label} style={[s.step,{backgroundColor:C.panel2,borderColor:C.line}]}>{content}</View>;
+   })}
+  </View>:null}
   {prepare?<View style={s.steps}>{rows.map((row,index)=>{
    const entry=preparation[row.skillId];
    return <Pressable key={row.skillId} testID={'tutorial-skill-'+row.skillId} accessibilityRole="button" accessibilityLabel={t(entry.label)+' · '+t(entry.skill)} accessibilityState={{checked:row.practiced}} onPress={()=>onOpen(row.skillId)} style={({pressed})=>[s.step,{backgroundColor:C.panel2,borderColor:row.skillId===nextSkill?C.selectionLine:C.line},pressed&&s.pressed]}>
@@ -59,17 +77,24 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
     <View style={s.copy}><Text style={[s.stepTitle,{color:C.text}]}>{t(entry.label)}</Text><Text style={[s.meta,{color:C.muted}]}>{t(entry.skill)}</Text></View>
     <Text accessible={false} style={[s.arrow,{color:C.muted}]}>›</Text>
    </Pressable>;
-  })}</View>:<View style={[s.hint,{borderColor:C.selectionLine,backgroundColor:C.panel2}]}><Text style={[s.hintMark,{color:C.accent}]}>›</Text><Text style={[s.hintText,{color:C.text}]}>{t(step.hint)}</Text></View>}
+  })}</View>:visual?null:<View style={[s.hint,{borderColor:C.selectionLine,backgroundColor:C.panel2}]}><Text style={[s.hintMark,{color:C.accent}]}>›</Text><Text style={[s.hintText,{color:C.text}]}>{t(step.hint)}</Text></View>}
   {progressTarget!==undefined?<View style={s.levelProgress}>
    <View style={s.levelRow}><Text style={[s.meta,s.progressCopy,{color:C.muted}]}>{progressLabel}</Text><Text style={[s.stepTitle,{color:progress===progressTarget?C.good:C.accent}]}>{progress} / {progressTarget}</Text></View>
    <View accessibilityRole="progressbar" accessibilityLabel={progressLabel} accessibilityValue={{min:0,max:progressTarget,now:progress}} style={[s.track,{backgroundColor:C.panel2}]}><View style={[s.fill,{backgroundColor:progress===progressTarget?C.good:C.accent,width:`${progress/progressTarget*100}%`}]}/></View>
   </View>:null}
  </OnboardingModalShell>;
 }
+const navIcon={world:'world',skills:'skills',inventory:'inventory',quests:'quests',home:'home'} as const;
+function TutorialRowIcon({icon}:{icon:TutorialVisualIcon}){
+ if(icon.kind==='skill')return <ActivityArtwork id={icon.id as ActivityIconId} size={30}/>;
+ if(icon.kind==='item')return <ItemArtwork itemId={icon.id} size={30}/>;
+ return <View style={s.navIcon}><ThemedIcon name={navIcon[icon.id]} size={24}/></View>;
+}
 const s=StyleSheet.create({
  header:{flexDirection:'row',alignItems:'center',gap:spacing.sm},art:{width:40,height:40,borderRadius:radii.sm,borderWidth:1,alignItems:'center',justifyContent:'center'},copy:{flex:1,minWidth:0,gap:2},close:{width:44,minHeight:44,alignItems:'center',justifyContent:'center'},
  eyebrow:{fontSize:10,lineHeight:14,fontWeight:'800',letterSpacing:.6},title:{...typography.title,fontSize:18,lineHeight:23},body:{...typography.body,lineHeight:19},
  steps:{gap:4},step:{minHeight:48,flexDirection:'row',alignItems:'center',gap:8,borderRadius:radii.sm,borderWidth:1,paddingHorizontal:8,paddingVertical:5},number:{width:23,height:23,alignItems:'center',justifyContent:'center',borderRadius:radii.sm},numberText:{fontSize:12,fontWeight:'800'},stepTitle:{...typography.bodyStrong,lineHeight:18},meta:{...typography.caption},arrow:{fontSize:22},
+ navIcon:{width:30,height:30,alignItems:'center',justifyContent:'center'},
  hint:{borderLeftWidth:2,borderRadius:radii.sm,padding:8,flexDirection:'row',alignItems:'flex-start',gap:8},hintMark:{fontSize:18,lineHeight:19,fontWeight:'900'},hintText:{flex:1,...typography.body,lineHeight:19},
  progressCopy:{flexShrink:1},levelProgress:{gap:4,paddingTop:2},levelRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'},track:{height:5,borderRadius:3,overflow:'hidden'},fill:{height:'100%',borderRadius:3},
  actions:{flexDirection:'row',flexWrap:'wrap',gap:8},actionsStack:{flexDirection:'column'},secondary:{flexGrow:1,minHeight:44,justifyContent:'center',paddingHorizontal:12,paddingVertical:8,borderWidth:1,borderRadius:radii.sm},secondaryText:{fontSize:13,fontWeight:'700',textAlign:'center'},primary:{flexGrow:2,flexShrink:1,minHeight:44,justifyContent:'center',paddingHorizontal:14,paddingVertical:8,borderWidth:1,borderRadius:radii.sm},primaryText:{fontSize:14,fontWeight:'800',textAlign:'center'},pressed:{opacity:.72},

@@ -53,3 +53,22 @@ ok(firstSessionTutorialStep(gap,['first_gear'])===undefined,'an acknowledged gea
 // Encounter cards: green easy, neutral normal, orange hard, red too strong.
 ok(encounterDifficulty(200)==='easy'&&encounterDifficulty(100)==='normal'&&encounterDifficulty(70)==='hard'&&encounterDifficulty(40)==='deadly','difficulty bands');
 console.log('PASS: starter gap guidance and encounter difficulty bands');
+
+// Tutorials are icon rows, not paragraphs; the first-armor step tracks owned materials.
+import {tutorialVisual,firstSessionTutorialSteps} from '../src/core/first-session-tutorial';
+import {earlyLevelBaseStatScale} from '../src/core/early-level-scaling';
+import {effectiveStats} from '../src/core/game';
+import {combatReadiness} from '../src/core/combat-presentation';
+const stepById=(id:string)=>firstSessionTutorialSteps().find(row=>row.id===id)!;
+for(const id of ['first_hunt','first_hunt_collect','first_skill','first_skill_collect','first_gear','ironwood_travel','ironwood_scout','gear_check','level_ten','claim_qst001'])ok((tutorialVisual(gap,stepById(id))?.rows.length??0)>0,id+' has icon rows');
+const gearRows=tutorialVisual({...gap,inventory:{...gap.inventory,stacks:[{itemId:'COPPER_ORE',quantity:40},{itemId:'GREENWOOD_LOG',quantity:5}]}} as typeof gap,stepById('first_gear'))!.rows;
+ok(gearRows.find(row=>row.id==='COPPER_ORE')?.done===true&&gearRows.find(row=>row.id==='GREENWOOD_LOG')?.have===5&&gearRows.find(row=>row.id==='GREENWOOD_LOG')?.done===false,'material rows show owned amounts');
+ok(gearRows.some(row=>row.id==='craft'&&row.icon.kind==='skill'&&row.icon.id==='smithing'),'the craft row uses the class crafting skill icon');
+// New characters start well below their class baseline and reach it by level 12.
+ok(earlyLevelBaseStatScale(1)===.4&&earlyLevelBaseStatScale(12)===1&&earlyLevelBaseStatScale(60)===1&&earlyLevelBaseStatScale(6)>earlyLevelBaseStatScale(5),'early level scale');
+ok(effectiveStats(fresh).hp<100,'a level 1 Ironwarden no longer starts with the full class HP');
+const pct=(id:string)=>combatReadiness(fresh,MONSTERS.find(row=>row.id===id)!).percent;
+ok(encounterDifficulty(pct('MOSS_RAT'))==='easy','Moss Rat stays easy at level 1');
+ok(['hard','deadly'].includes(encounterDifficulty(pct('IRONWOOD_WOLF'))),'Ironwood Wolf is not easy at level 1');
+ok(encounterDifficulty(pct('GLOAM_MITE'))==='deadly','Gloam Mite is too strong at level 1');
+console.log('PASS: visual tutorial rows and early-level strength');

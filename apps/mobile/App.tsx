@@ -1332,8 +1332,9 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(scoutingStoryEntry){openScoutingWorld();return;} // Do not acknowledge the legacy foreground scouting step.
     if(step.id==='food_setup'){setGoalMonsterId('MOSS_RAT');setTab('Combat');return;}
     if(step.id==='first_hunt')setGoalMonsterId('MOSS_RAT');
-    void completeFirstSessionTutorialStep(characterId,step.id).then(ids=>{if(stateRef.current?.character?.id===characterId)setTutorialCompleted(current=>[...new Set([...current,...ids])]);});
-    if(step.id==='first_gear'){toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(state.character?EQUIPMENT_CRAFT_SKILL_BY_CLASS[state.character.classId]:'smithing');setGoalActionId(undefined);setGoalRecipeId(undefined);setSkillsMode('novice');setTab('Skills');return;}
+    // Opening a material row keeps the armor checklist available until the armor itself is handled.
+    if(!(step.id==='first_gear'&&skill))void completeFirstSessionTutorialStep(characterId,step.id).then(ids=>{if(stateRef.current?.character?.id===characterId)setTutorialCompleted(current=>[...new Set([...current,...ids])]);});
+    if(step.id==='first_gear'&&!skill){toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(state.character?EQUIPMENT_CRAFT_SKILL_BY_CLASS[state.character.classId]:'smithing');setGoalActionId(undefined);setGoalRecipeId(undefined);setSkillsMode('novice');setTab('Skills');return;}
     if(step.id==='ironwood_prepare'&&!skill){setGoalMonsterId(undefined);setTab('Combat');return;}
     if(step.id==='ironwood_travel'){setGoalRegionId('IRONWOOD');setTab('World');return;}
     if(skill||step.id==='ironwood_scout'||step.id==='scouting2_open'){

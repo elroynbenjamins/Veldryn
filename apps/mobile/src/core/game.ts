@@ -41,6 +41,7 @@ import {characterLevelFromXp,legacyCharacterLevelFromXp,rebasedCombatLevelFromLe
 import {random01} from './rng';
 import {characterNameError,normalizeCharacterName} from './character-creation';
 import {noviceItemId,noviceSetFor} from '../content/novice-sets';
+import {earlyLevelBaseStatScale} from './early-level-scaling';
 import {classCombatStyle} from './class-combat';
 import {captureActivityEnvironment,environmentEffectForActivity,zoneIdForTarget} from './world-weather';
 import {SeasonalPeriod,seasonalQuestBoard,recordSeasonalActivity} from './seasonal-quests';
@@ -192,7 +193,7 @@ export function createCharacter(state:GameState,classId:ClassId,name='Adventurer
   const nameError=characterNameError(normalizedName||'Adventurer');
   if(nameError)throw new Error(nameError);
   const equipment={weapon:c.starterEquipment.weapon};
-  let maxHp=c.hp;
+  let maxHp=Math.ceil(c.hp*earlyLevelBaseStatScale(1));
   for(const id of Object.values(equipment) as string[]){const d=itemDef(id);maxHp+=d.hp||0;}
   return {...state,character:{id:'LOCAL_CHAR_1',name:normalizedName||'Adventurer',classId,bodyPresentation,classSkills:classSkillsFor(classId).map(skill=>({skillId:skill.id,xp:0,level:1})),trainingFocus:'balanced',profileTitle:'New Adventurer',profileBackgroundId:'asterfall-night',ownedPetIds:[],ownedBoostIds:[],profileIconId:'class:'+classId,faith:{favoriteBlessingIds:[],hideWeakerBlessings:true},level:1,xp:0,gold:100,hp:c.hp,currentHp:maxHp,attack:c.attack,defense:c.defense,equipment,equipmentPouch:{capacity:30,stacks:[]},equippedFoodId:'TRAVEL_RATION',starterFoodTutorial:true},
     inventory:{...state.inventory,stacks:[{itemId:'TRAVEL_RATION',quantity:10},{itemId:'COOKED_MEADOW_PERCH',quantity:10}]},settings:{...state.settings,seenItemIds:[...new Set([...(state.settings.seenItemIds??[]),'TRAVEL_RATION'])]}}
@@ -200,7 +201,8 @@ export function createCharacter(state:GameState,classId:ClassId,name='Adventurer
 
 export function effectiveStats(state:GameState){
   const c=state.character;if(!c)return {hp:0,attack:0,defense:0,power:0,critChance:0,critMultiplier:1.5,accuracy:.84,evasion:.04,haste:.05,armor:0,ward:0,tenacity:0,potency:0,penetration:0,classHealing:1,abilityDamage:0,healingPower:0};
-  let hp=c.hp,attack=c.attack,defense=c.defense;
+  const baseScale=earlyLevelBaseStatScale(c.level);
+  let hp=c.hp*baseScale,attack=c.attack*baseScale,defense=c.defense*baseScale;
   let gearAttack=0,gearDefense=0;
   for(const id of Object.values(c.equipment)){if(!id)continue;const stats=enhancedGearStats(state,id);hp+=stats.hp;gearAttack+=stats.attack;gearDefense+=stats.defense;}
   const novice=noviceSetFor(c.classId),noviceComplete=novice.slots.every(slot=>c.equipment[slot]===noviceItemId(c.classId,slot));

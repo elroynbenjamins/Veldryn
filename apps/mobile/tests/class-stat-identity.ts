@@ -2,6 +2,7 @@ import {assert} from './test-assert';
 import {CLASSES} from '../src/content/classes';
 import {classWeightedGearStats,CLASS_EQUIPMENT_ATTACK_SHARE} from '../src/core/class-stat-identity';
 import {createCharacter,effectiveStats,newGame} from '../src/core/game';
+import {EARLY_LEVEL_FULL_STRENGTH_LEVEL,earlyLevelBaseStatScale} from '../src/core/early-level-scaling';
 import {noviceItemId,noviceSetFor} from '../src/content/novice-sets';
 import {enhancedGearStats} from '../src/core/equipment-enhancement';
 import {equipmentComparison} from '../src/core/equipment-comparison';
@@ -34,14 +35,17 @@ for(const cls of CLASSES){
 
   const state=createCharacter(newGame(0),cls.id,'Class Identity');
   const rawBefore=JSON.stringify(state);
-  const bare={...state,character:{...state.character!,equipment:{}}};
+  // Class base stats apply in full from the full-strength level; level 1 starts at the early-level scale.
+  const bare={...state,character:{...state.character!,level:EARLY_LEVEL_FULL_STRENGTH_LEVEL,equipment:{}}};
+  const levelOne={...state,character:{...state.character!,equipment:{}}};
+  almost(effectiveStats(levelOne).attack,cls.attack*earlyLevelBaseStatScale(1),cls.id+' starts below the class base attack');
   almost(effectiveStats(bare).attack,cls.attack,cls.id+' must retain saved base attack');
   almost(effectiveStats(bare).defense,cls.defense,cls.id+' must retain saved base defense');
 
   // The canonical equipment pipeline (including novice set bonus) must match
   // the class converter, not just a unit-test-only hypothetical stat budget.
   const novice=noviceSetFor(cls.id);
-  const equipped={...state,character:{...state.character!,equipment:Object.fromEntries(
+  const equipped={...state,character:{...state.character!,level:EARLY_LEVEL_FULL_STRENGTH_LEVEL,equipment:Object.fromEntries(
     novice.slots.map(slot=>[slot,noviceItemId(cls.id,slot)]))}};
   const raw=Object.values(equipped.character.equipment).reduce((acc,itemId)=>{
     if(itemId){const stats=enhancedGearStats(equipped,itemId);acc.attack+=stats.attack;acc.defense+=stats.defense;}

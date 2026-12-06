@@ -65,6 +65,8 @@ begin
   execute 'alter table private.market_runtime_guard_v1 drop constraint market_runtime_guard_v1_trading_enabled_check';
   execute 'alter table private.market_runtime_guard_v1 drop constraint market_runtime_guard_v1_snapshot_bridge_ready_check';
   execute 'alter table private.market_item_policy_v1 drop constraint market_item_policy_v1_tradable_check';
+  execute 'alter table private.market_price_bands_v10 drop constraint market_price_bands_v10_unapproved_check';
+  execute 'alter table private.market_listing_lot_policies_v11 drop constraint market_listing_lot_policies_v11_unapproved_check';
   -- V17 abuse limits ship unapproved, so every purchase is refused until an
   -- owner approves real numbers. Approve generous synthetic ceilings here so
   -- this fixture still exercises settlement rather than the throttle; the

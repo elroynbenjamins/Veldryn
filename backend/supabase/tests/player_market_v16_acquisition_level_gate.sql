@@ -122,6 +122,7 @@ begin
   execute 'alter table private.market_runtime_guard_v1 drop constraint market_runtime_guard_v1_trading_enabled_check';
   execute 'alter table private.market_runtime_guard_v1 drop constraint market_runtime_guard_v1_snapshot_bridge_ready_check';
   execute 'alter table private.market_item_policy_v1 drop constraint market_item_policy_v1_tradable_check';
+  execute 'alter table private.market_price_bands_v10 drop constraint market_price_bands_v10_unapproved_check';
   execute 'alter table private.market_equipment_guard_v8 drop constraint market_equipment_guard_v8_equipment_transfers_enabled_check';
   update private.market_runtime_guard_v1 set trading_enabled=true,snapshot_bridge_ready=true;
   update private.market_equipment_guard_v8 set equipment_transfers_enabled=true;

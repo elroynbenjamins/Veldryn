@@ -98,6 +98,13 @@ for(const cls of CLASSES){
  assert.equal(JSON.stringify(tonicAttempt.battle),JSON.stringify(previewFallenKnightBattle(t2Prepared,nowMs,'story','VIGOR_TONIC')),label+' settlement replays the previewed tonic fight');
  assert.ok(rejects(()=>challengeFallenKnight(t2Prepared,nowMs,'RIVERHEART_DRAUGHT'),/Only a buff tonic/),label+' healing potions cannot be brought as the boss consumable');
  assert.ok(rejects(()=>challengeFallenKnight({...t2Prepared,inventory:{...t2Prepared.inventory,stacks:t2Prepared.inventory.stacks.filter(s=>s.itemId!=='VIGOR_TONIC')}},nowMs,'VIGOR_TONIC'),/No Vigor Tonic carried/),label+' an uncarried tonic is rejected');
+ if(cls.id==='DAWNKEEPER'){
+  // Sun Smite heals 22% of each boss hit it answers (capped at 28%), so a Harmony tonic visibly
+  // adds restoration, and every tier-1 tonic carries the healer to a reliable clear.
+  const healed=(state:GameState,tonicId?:string)=>seeds.reduce((sum,time)=>sum+previewFallenKnightBattle(state,time,'story',tonicId).events.filter(e=>e.type==='class_skill'&&e.skillKind==='heal').reduce((n,e)=>n+(e.amount??0),0),0);
+  assert.ok(healed(t2Prepared,'HARMONY_TONIC')>healed(commonT2),label+' Harmony tonic restores more HP than no tonic');
+  assert.ok(T1_TONICS.every(id=>tonicWins[id]>=10),label+' common Q50 T2 + any tier-1 tonic wins at least 10 of 12');
+ }
  report[label]={t1WinsOf12,t2WinsOf12,...tonicWins};
 }
 console.log('PASS Fallen Knight T2 readiness, nine classes, no boss food or healing potions, common Q50 T2 + tier-1 tonic is reliable');

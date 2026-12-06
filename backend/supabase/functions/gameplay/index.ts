@@ -58044,7 +58044,8 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   const hexPower = classId === "HEXWEAVER" ? clamp8(player.hexPotency ?? 0, 0, 0.05) : 0;
   const classHealingScale = clamp8(player.classHealingMultiplier ?? 1, 1, 1.2);
   const tonicHealing = clamp8(player.tonicHealingMultiplier ?? 1, 1, 1.25), tonicShield = clamp8(player.tonicShieldMultiplier ?? 1, 1, 1.25);
-  let nextClassReadyAtMs = 0, fortressFollowup = false, hexMarkPending = false;
+  let nextClassReadyAtMs = 0, fortressFollowup = false, hexMarkPending = false, sunStrikePending = false;
+  const DAWNKEEPER_RESTORATION_PCT = 0.22, DAWNKEEPER_RESTORATION_CAP = 0.28, DAWNKEEPER_SUN_BONUS = 0.025;
   const phasesReached = [1], events = [];
   const playerHitChance = clamp8(player.accuracy - bossSecondary.evasion, 0.55, 0.99);
   const playerAttackIntervalMs = clamp8(Math.round(2350 / Math.max(0.65, (1 + player.haste) * player.actionSpeedMultiplier)), 900, 3200);
@@ -58078,7 +58079,8 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
         const offensive = !!classAbility && now >= nextClassReadyAtMs && (classId === "WAYFINDER" || classId === "RAVAGER" || classId === "HEXWEAVER" || classId === "KNIFE_DANCER");
         const bonus = offensive ? classId === "WAYFINDER" ? 0.025 : classId === "RAVAGER" ? 0.045 : classId === "HEXWEAVER" ? 0.02 : 0.025 : 0;
         const markedBonus = hexMarkPending ? 0.02 : 0;
-        const rolledAmount = Math.max(1, Math.round(base * variance * player.damageMultiplier * (1 + hexPower) * bossWard * (critical ? player.critMultiplier : 1) * (1 + Math.min(0.05, bonus * classScale) + markedBonus)));
+        const sunBonus = sunStrikePending ? Math.min(0.05, DAWNKEEPER_SUN_BONUS * classScale) : 0;
+        const rolledAmount = Math.max(1, Math.round(base * variance * player.damageMultiplier * (1 + hexPower) * bossWard * (critical ? player.critMultiplier : 1) * (1 + Math.min(0.05, bonus * classScale) + markedBonus + sunBonus)));
         let nextBossHp = Math.max(0, bossHp - rolledAmount);
         if (mode === "story" && phase === 1 && nextBossHp <= phase2GateHp) nextBossHp = Math.max(1, phase2GateHp);
         else if (mode === "story" && phase === 2 && nextBossHp <= phase3GateHp) nextBossHp = Math.max(1, phase3GateHp);
@@ -58095,6 +58097,7 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
           critical
         });
         if (hexMarkPending) hexMarkPending = false;
+        if (sunStrikePending) sunStrikePending = false;
         if (offensive) {
           nextClassReadyAtMs = now + Math.round(classAbility.cooldownSeconds * 1e3);
           if (classId === "HEXWEAVER") hexMarkPending = true;
@@ -58149,15 +58152,16 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
       playerHp = Math.max(0, playerHp - amount);
       push({ atMs: now, type: "boss_hit", label, abilityId, amount, critical });
       if (defensive) {
-        const restorationPct = classId === "DAWNKEEPER" ? 0.12 : classId === "DREADGUARD" ? 0.3 : classId === "STONECALLER" ? 0.2 : 0;
+        const restorationPct = classId === "DAWNKEEPER" ? DAWNKEEPER_RESTORATION_PCT : classId === "DREADGUARD" ? 0.3 : classId === "STONECALLER" ? 0.2 : 0;
         const restorationBase = classId === "DAWNKEEPER" ? amount : prevented;
         if (playerHp > 0 && restorationPct > 0) {
-          const healBudget = Math.floor(restorationBase * (classId === "DAWNKEEPER" ? Math.min(0.18, restorationPct * classScale * classHealingScale) : restorationPct * classScale * classHealingScale) * tonicHealing);
+          const healBudget = Math.floor(restorationBase * (classId === "DAWNKEEPER" ? Math.min(DAWNKEEPER_RESTORATION_CAP, restorationPct * classScale * classHealingScale) : restorationPct * classScale * classHealingScale) * tonicHealing);
           restored = Math.max(0, Math.min(playerMaxHp - playerHp, healBudget));
           if (restored > 0) playerHp += restored;
         }
         if (prevented > 0 || restored > 0) {
           nextClassReadyAtMs = now + Math.round(classAbility.cooldownSeconds * 1e3);
+          if (classId === "DAWNKEEPER" && restored > 0) sunStrikePending = true;
           push({
             atMs: now + 1,
             type: "class_skill",

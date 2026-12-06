@@ -161,12 +161,8 @@ export interface GameState {
   guildSkillEffects?:import('./guild-skill-effects').GuildSkillEffects;
   /** Transient authoritative Frostfall guild milestone history. Never saved or trusted from client input. */
   winterHearthBonusWindows?:import('./winter-hearth-bonus-windows').WinterHearthBonusWindow[];
-<<<<<<< HEAD
   /** Trusted account-wide timed promotional reward; refreshed by the server, not from client saves. */
   frostfallRedeemWindow?:import('./winter-hearth-bonus-windows').FrostfallRedeemWindow;
-=======
- frostfallRedeemWindow?:import('./winter-hearth-bonus-windows').FrostfallRedeemWindow;
->>>>>>> hotfix/frostfall-redeem-v77
   quests:QuestState[]; unlockedMonsterIds:string[]; exploredRouteIds?:string[]; defeatedBossIds:string[]; skills:SkillState[];
   account:CompanionAccountState & {faithProgress?:import('./account-faith-v2').AccountFaithProgressV1} & {winterHearthCraftedBatchesByWeek?:Record<string,number>;/** Canonical account-wide social portrait. Character fields are compatibility mirrors. */profileIconId?:string;longTermAccountScopeId?:string;entitlements?:Record<string,boolean>;playerNameStyle?:import('./player-name-style').PlayerNameStylePreference;vipPlusNameColor?:string;equipmentCraftingQueue?:EquipmentCraftJob[];gemPouch?:InventoryState;gemPouchMigrationDone?:boolean;craftedGearInstances?:CraftedGearInstance[];craftedGatheringToolInstances?:import('./gathering-tool-rolls').CraftedGatheringTool[];craftedGearAutoSellMode?:import('./crafted-gear-retention').CraftedGearAutoSellMode;forgeMastery1050Earned?:boolean;unlockedCharacterSlots?:number;earnedAfkRegionIds?:Array<'SUNSCAR'|'FROSTMARCH'|'ASHLANDS'>;premiumCurrencyBalance?:number;ownedBoostIds?:string[];eventCommunityProgressById?:Record<string,number>;createdCharacterCount:number;guildMember:boolean;patronTier:'none'|'bloom'|'crown';guildBackgroundId?:import('./guild-customization').GuildBackgroundId;guildBannerId?:import('./guild-customization').GuildBannerId;guildProfileFrameId?:import('./guild-customization').GuildFrameId;guildNameplateId?:import('./guild-customization').GuildNameplateId;guildMotto?:string;
   unlockedGuildCosmeticIds?:string[];

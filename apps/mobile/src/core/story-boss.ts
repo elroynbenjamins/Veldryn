@@ -120,6 +120,11 @@ export const FALLEN_KNIGHT_SKILL_KITS:Readonly<Record<ClassId,FallenKnightSkillK
   STONECALLER:{damageShare:.12,guard:.5,recoverPrevented:.2},
 };
 
+/** Share of a class's damage that comes from its class skill (0 for unknown classes). */
+export function classSkillDamageShare(classId:string):number{
+  return Object.prototype.hasOwnProperty.call(FALLEN_KNIGHT_SKILL_KITS,classId)?FALLEN_KNIGHT_SKILL_KITS[classId as ClassId].damageShare:0;
+}
+
 export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapshot,seed:string,mode:'story'|'rematch'='story'):FallenKnightBattleResult{
   const monster=MONSTERS.find(row=>row.id==='FALLEN_KNIGHT');
   if(!monster)throw new Error('fallen_knight_missing');

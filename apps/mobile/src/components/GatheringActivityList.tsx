@@ -123,7 +123,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
     <View style={s.actions}>
      <View style={s.primaryAction}/>
      {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):queueTarget===activity.id?gt('Close'):'+ '+gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueueCommand?setQueueTarget(value=>value===activity.id?null:activity.id):onQueue(activity.id)}/>:null}
-     <DisclosureControl label={gt('Drops')} expanded={expanded}
+     <DisclosureControl label={gt('Drop %')} mark={false} expanded={expanded}
       onPress={()=>setExpandedDropId(value=>value===activity.id?null:activity.id)}/>
     </View>
     {queueTarget===activity.id&&!active&&readyHere&&onQueueCommand?<QueueActivitySheet key={activity.id} state={state} entry={{kind:'gathering',targetId:activity.id}} onClose={()=>setQueueTarget(null)} onCommand={onQueueCommand}/>:null}

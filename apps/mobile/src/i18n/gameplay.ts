@@ -626,6 +626,7 @@ const common={
  "The equipped weapon keeps its enchantment. This spare has no separate upgrade record.":["The equipped weapon keeps its enchantment. This spare has no separate upgrade record.","Die ausgerüstete Waffe behält ihre Verzauberung. Dieses Ersatzstück hat keinen eigenen Verbesserungsstand.","El arma equipada conserva su encantamiento. Esta copia no tiene mejoras propias.","Het uitgeruste wapen behoudt zijn betovering. Dit extra exemplaar heeft geen eigen upgrades.","L'arma equipaggiata mantiene l'incantesimo. Questa copia non ha potenziamenti propri.","L'arme équipée conserve son enchantement. Cet exemplaire n'a pas ses propres améliorations."],
  // Compact gathering drops disclosure; language order en/de/es/nl/it/fr.
  "Drops":["Drops","Beute","Botín","Drops","Bottino","Butin"],
+ "Drop %":["Drop %","Drop %","Botín %","Drop %","Bottino %","Butin %"],
  "Pet":["Pet","Haustier","Mascota","Huisdier","Famiglio","Familier"],
  "Owned":["Owned","Besessen","En posesión","In bezit","Posseduto","Possédé"],
  "per action":["per action","pro Aktion","por acción","per actie","per azione","par action"],

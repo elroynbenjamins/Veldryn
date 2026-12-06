@@ -46301,7 +46301,7 @@ var MONSTERS_RAW = [
   { id: "FROSTNEEDLE_BROOD", name: "Frostneedle Brood", level: 64, hp: 2080, attack: 135, defense: 81, xp: 1510, gold: 80, secondsPerKill: 52, unlockLevel: 63, zone: "Frostmarch", areaId: "ZONE_012", regionalAreaAutoUnlock: true, drops: [{ itemId: "WHITEPINE_LOG", chance: 0.35, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.3, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }] },
   { id: "CHOIR_DEFILER", name: "Choir Defiler", level: 70, hp: 2530, attack: 160, defense: 96, xp: 1910, gold: 99, secondsPerKill: 60, unlockLevel: 69, zone: "Frostmarch", areaId: "ZONE_013", regionalAreaAutoUnlock: true, drops: [{ itemId: "RIMEGLASS", chance: 0.35, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.19, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.13, min: 1, max: 1 }] },
   { id: "STORMGLASS_COLOSSUS", name: "Stormglass Colossus", level: 75, hp: 3230, attack: 175, defense: 127, xp: 2400, gold: 124, secondsPerKill: 66, unlockLevel: 74, zone: "Frostmarch", areaId: "ZONE_015", regionalAreaAutoUnlock: true, drops: [{ itemId: "FROSTIRON", chance: 0.51, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.38, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.22, min: 1, max: 1 }] },
-  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 6e4, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
+  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 72e3, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
 ];
 var toolBlueprintItemIds = new Set(TOOL_BLUEPRINT_ITEMS.map((blueprint2) => blueprint2.id));
 var MONSTER_TIME_SCALE = 1.95;
@@ -58054,15 +58054,15 @@ function mitigation(defense) {
   return clamp8(defense / Math.max(1, defense + 110), 0, 0.72);
 }
 var FALLEN_KNIGHT_SKILL_KITS = {
-  IRONWARDEN: { damageShare: 0.08, guard: 0.55, pressure: 2.58 },
-  BASTION: { damageShare: 0.06, guard: 0.42, followupGuard: 0.16, pressure: 2.69 },
-  DREADGUARD: { damageShare: 0.1, guard: 0.45, recoverPrevented: 0.3, pressure: 2.12 },
-  WAYFINDER: { damageShare: 0.33, strikeTune: 1.2, pressure: 0.8 },
-  RAVAGER: { damageShare: 0.3, strikeTune: 1.12, pressure: 0.81 },
-  HEXWEAVER: { damageShare: 0.35, pressure: 0.8 },
-  KNIFE_DANCER: { damageShare: 0.35, strikeTune: 1.18, pressure: 0.94 },
-  DAWNKEEPER: { damageShare: 0.06, heal: 0.8, pressure: 2.27 },
-  STONECALLER: { damageShare: 0.12, guard: 0.5, recoverPrevented: 0.2, pressure: 1.88 }
+  IRONWARDEN: { damageShare: 0.08, guard: 0.55, pressure: 1.97, resilience: 1.15 },
+  BASTION: { damageShare: 0.06, guard: 0.42, followupGuard: 0.16, pressure: 2.2, resilience: 1.05 },
+  DREADGUARD: { damageShare: 0.1, guard: 0.45, recoverPrevented: 0.3, pressure: 1.59, resilience: 1.15 },
+  WAYFINDER: { damageShare: 0.33, strikeTune: 1.2, pressure: 0.36, resilience: 1.8 },
+  RAVAGER: { damageShare: 0.3, strikeTune: 1.12, pressure: 0.36, resilience: 1.9 },
+  HEXWEAVER: { damageShare: 0.35, pressure: 0.39, resilience: 1.8 },
+  KNIFE_DANCER: { damageShare: 0.35, strikeTune: 1.18, pressure: 0.4, resilience: 2 },
+  DAWNKEEPER: { damageShare: 0.06, heal: 0.8, pressure: 1.86, resilience: 1 },
+  STONECALLER: { damageShare: 0.12, guard: 0.5, recoverPrevented: 0.2, pressure: 1.52, resilience: 1.05 }
 };
 function classSkillDamageShare(classId) {
   return Object.prototype.hasOwnProperty.call(FALLEN_KNIGHT_SKILL_KITS, classId) ? FALLEN_KNIGHT_SKILL_KITS[classId].damageShare : 0;
@@ -58083,6 +58083,7 @@ function fallenKnightEncounter() {
     phase2At: 0.65,
     phase3At: 0.3,
     pressure: classPressure((kit) => kit.pressure ?? 1),
+    resilience: classPressure((kit) => kit.resilience ?? 1),
     basic: { id: "FALLEN_SLASH", label: "Fallen Slash", coeff: 1, telegraphMs: 0 },
     heavy: { id: "OATHBREAKER", label: "Oathbreaker", coeff: 1.62, telegraphMs: 900 },
     collapse: { id: "OATHGLASS_COLLAPSE", label: "Oathglass Collapse", coeff: 1.38, telegraphMs: 1250 },
@@ -58106,14 +58107,15 @@ var SAND_TYRANT_ENCOUNTER = {
   id: "BOSS_002",
   name: "The Sand Tyrant",
   level: 45,
-  hp: 15e4,
+  hp: 2e5,
   attack: 120,
   defense: 60,
   secondary: { accuracy: 0.93, evasion: 0.05, critChance: 0.08, critMultiplier: 1.6, haste: 0.03 },
   maxDurationMs: 1e5,
   phase2At: 0.66,
   phase3At: 0.33,
-  pressure: { IRONWARDEN: 3.92, BASTION: 3.92, DREADGUARD: 2.91, WAYFINDER: 0.75, RAVAGER: 0.7, HEXWEAVER: 0.73, KNIFE_DANCER: 0.84, DAWNKEEPER: 3.66, STONECALLER: 2.22 },
+  pressure: { IRONWARDEN: 3.49, BASTION: 4.6, DREADGUARD: 2.75, WAYFINDER: 0.44, RAVAGER: 0.45, HEXWEAVER: 0.46, KNIFE_DANCER: 0.5, DAWNKEEPER: 3.49, STONECALLER: 2.17 },
+  resilience: { IRONWARDEN: 1.15, BASTION: 0.85, DREADGUARD: 1.1, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 0.95, STONECALLER: 0.95 },
   basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
   heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900 },
   collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250 },
@@ -58154,6 +58156,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
   const playerAttackIntervalMs = clamp8(Math.round(2350 / Math.max(0.65, (1 + player.haste) * player.actionSpeedMultiplier)), 900, 3200);
   let nextClassReadyAtMs = 0, fortressFollowup = false, skillStrikePending = false;
   const kit = classId ? { ...FALLEN_KNIGHT_SKILL_KITS[classId], pressure: boss2.pressure[classId] } : void 0;
+  const bossResilience = Math.max(0.1, classId ? boss2.resilience[classId] ?? 1 : 1);
   const skillStrikeShare = kit?.damageShare ?? 0, plainStrikeScale = 1 - skillStrikeShare;
   const castEveryMs = classAbility ? Math.ceil(classAbility.cooldownSeconds * 1e3 / (kit?.guard || kit?.heal ? 2850 : 1)) * (kit?.guard || kit?.heal ? 2850 : 1) : 0;
   const strikesPerCast = Math.max(1, castEveryMs / playerAttackIntervalMs);
@@ -58188,7 +58191,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
         const bossWard = now < phaseWardUntilMs ? 0.86 : 1;
         const base = Math.max(1, player.power * 38 + player.attack * 14 - monster.defense * (1 - armorBreak) * 15);
         const offensive = !!classAbility && now >= nextClassReadyAtMs && !kit?.guard && !kit?.heal;
-        const strikeDamage = base * variance * player.damageMultiplier * (1 + hexPower) * bossWard * (critical ? player.critMultiplier : 1);
+        const strikeDamage = base * variance * player.damageMultiplier * (1 + hexPower) * bossWard * (critical ? player.critMultiplier : 1) / bossResilience;
         const resolve = (raw2) => {
           let nextBossHp = Math.max(0, bossHp - Math.max(1, Math.round(raw2)));
           if (mode === "story" && phase === 1 && nextBossHp <= phase2GateHp) nextBossHp = Math.max(1, phase2GateHp);

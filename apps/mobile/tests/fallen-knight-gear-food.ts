@@ -93,6 +93,9 @@ for(const cls of CLASSES){
  assert.ok(q25BestWins>=6&&q25BestWins<=8,label+' common Q25 T2 + best tier-1 tonic wins 6-8 of 12, got '+q25BestWins);
  assert.ok(t1WinsOf12===0&&Math.max(...T1_TONICS.flatMap(id=>[wins(t1Prepared,id),wins(t1Q60Prepared,id)]))===0,label+' common Q50 T1 gear must lose every fight, even with a tonic');
  bestTonicTotal+=bestTonicWins;
+ // Matching gear makes for a real fight, not a burst: 28-45 seconds on average.
+ const seconds=seeds.reduce((total,time)=>total+previewFallenKnightBattle(t2Prepared,time,'story','WARD_TONIC').durationMs,0)/seeds.length/1000;
+ assert.ok(seconds>=28&&seconds<=45,label+' fights in matching gear last 28-45 seconds, got '+seconds.toFixed(1));
  // One tonic is spent per attempt, win or lose; healing potions are never touched.
  const tonicAttempt=challengeFallenKnight(t2Prepared,nowMs,'VIGOR_TONIC');
  assert.equal(tonicAttempt.state.inventory.stacks.filter(s=>s.itemId==='VIGOR_TONIC').reduce((n,s)=>n+s.quantity,0),0,label+' boss attempt consumes the brought tonic');
@@ -120,7 +123,7 @@ for(const cls of CLASSES){
  if(['WAYFINDER','RAVAGER','HEXWEAVER','KNIFE_DANCER'].includes(cls.id))
   assert.ok(skillDamageShare>=.25&&skillDamageShare<=.40,label+' skill strikes deliver 25-40% of boss damage: '+skillDamageShare.toFixed(3));
  else assert.ok(skillDamageShare>0&&skillDamageShare<=.2&&coveredShare>=.12&&coveredShare<=.35,label+' tanks and supports guard or heal 12-35% of incoming damage and strike with their skill: '+skillDamageShare.toFixed(3)+' / '+coveredShare.toFixed(3));
- report[label]={t1WinsOf12,t2WinsOf12,...tonicWins,q25BestWins};
+ report[label]={t1WinsOf12,t2WinsOf12,...tonicWins,q25BestWins,seconds:Math.round(seconds)};
 }
 assert.ok(bestTonicTotal/CLASSES.length>=9.5&&bestTonicTotal/CLASSES.length<=10.5,'Average common Q50 T2 + best tonic across classes is about 10/12, got '+(bestTonicTotal/CLASSES.length).toFixed(2));
 console.log('PASS Fallen Knight T2 readiness, nine classes, no boss food or healing potions, common Q50 T2 + tier-1 tonic ~10/12, Q25 6-8/12, Q50 T1 0/12');

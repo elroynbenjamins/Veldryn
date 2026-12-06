@@ -105,22 +105,24 @@ function mitigation(defense:number){
  * the answered hit restored. recoverPrevented: share of the prevented damage
  * restored. strikeTune corrects the cast-cadence estimate per class. pressure scales
  * the boss's hits on this class so every class lands near the same win rate. */
-export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupGuard?:number;heal?:number;recoverPrevented?:number;strikeTune?:number;pressure?:number}
-// pressure (with base HP 60000, 77040 effective) is tuned on Equipment 2.0 gear at
-// level 25: each class wins ~10/12 with common Q50 T2 and its best tier-1 tonic,
-// 6-8/12 at common Q25 T2, and 0/12 at common T1 (measured over 48 seeds; see
-// tests/fallen-knight-gear-food.ts). Equipment 2.0 roles differ widely (damage classes
-// ~130 HP, tanks ~400 HP and 105 defense), hence the pressure spread.
+export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupGuard?:number;heal?:number;recoverPrevented?:number;strikeTune?:number;pressure?:number;resilience?:number}
+// pressure and resilience (with base HP 72000, 92448 effective) are tuned on
+// Equipment 2.0 gear at level 25: each class wins ~10/12 with common Q50 T2 and its
+// best tier-1 tonic, 6-8/12 at common Q25 T2, and 0/12 at common T1 (measured over 48
+// seeds; see tests/fallen-knight-gear-food.ts). Equipment 2.0 roles differ widely
+// (damage classes ~130 HP, tanks ~400 HP and 105 defense), hence the pressure spread.
+// resilience divides the fighter's damage so damage classes fight about as long as
+// tanks: every class takes roughly 32-36 seconds in matching gear.
 export const FALLEN_KNIGHT_SKILL_KITS:Readonly<Record<ClassId,FallenKnightSkillKit>>={
-  IRONWARDEN:{damageShare:.08,guard:.55,pressure:2.58},
-  BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.69},
-  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:2.12},
-  WAYFINDER:{damageShare:.33,strikeTune:1.2,pressure:.8},
-  RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:.81},
-  HEXWEAVER:{damageShare:.35,pressure:.8},
-  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:.94},
-  DAWNKEEPER:{damageShare:.06,heal:.8,pressure:2.27},
-  STONECALLER:{damageShare:.12,guard:.5,recoverPrevented:.2,pressure:1.88},
+  IRONWARDEN:{damageShare:.08,guard:.55,pressure:1.97,resilience:1.15},
+  BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.2,resilience:1.05},
+  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:1.59,resilience:1.15},
+  WAYFINDER:{damageShare:.33,strikeTune:1.2,pressure:.36,resilience:1.8},
+  RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:.36,resilience:1.9},
+  HEXWEAVER:{damageShare:.35,pressure:.39,resilience:1.8},
+  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:.4,resilience:2},
+  DAWNKEEPER:{damageShare:.06,heal:.8,pressure:1.86,resilience:1},
+  STONECALLER:{damageShare:.12,guard:.5,recoverPrevented:.2,pressure:1.52,resilience:1.05},
 };
 
 /** Share of a class's damage that comes from its class skill (0 for unknown classes). */
@@ -140,6 +142,9 @@ export interface StoryBossEncounter{
   phase2At:number;phase3At:number;
   /** Per-class scale on the boss's hits; lands every class in the same win band. */
   pressure:Readonly<Record<ClassId,number>>;
+  /** Per-class divisor on the fighter's damage. Damage classes would otherwise end the
+   * fight in half the time a tank needs; this keeps every class near the same length. */
+  resilience:Readonly<Record<ClassId,number>>;
   basic:StoryBossStrike;heavy:StoryBossStrike;collapse:StoryBossStrike;
   text:{start:string;phase2Id:string;phase2Telegraph:string;phase2Label:string;phase3Id:string;phase3Telegraph:string;phase3Label:string;
     enrageId:string;enrageTelegraph:string;enrageLabel:string;victory:string;defeat:string};
@@ -152,7 +157,7 @@ export function fallenKnightEncounter():StoryBossEncounter{
   if(!monster)throw new Error('fallen_knight_missing');
   return {id:'FALLEN_KNIGHT',name:'Fallen Knight',level:monster.level,hp:monster.hp,attack:monster.attack,defense:monster.defense,
     secondary:regionalEnemySecondaryStats(monster),maxDurationMs:FALLEN_KNIGHT_MAX_DURATION_MS,phase2At:.65,phase3At:.30,
-    pressure:classPressure(kit=>kit.pressure??1),
+    pressure:classPressure(kit=>kit.pressure??1),resilience:classPressure(kit=>kit.resilience??1),
     basic:{id:'FALLEN_SLASH',label:'Fallen Slash',coeff:1,telegraphMs:0},
     heavy:{id:'OATHBREAKER',label:'Oathbreaker',coeff:1.62,telegraphMs:900},
     collapse:{id:'OATHGLASS_COLLAPSE',label:'Oathglass Collapse',coeff:1.38,telegraphMs:1250},
@@ -164,17 +169,19 @@ export function fallenKnightEncounter():StoryBossEncounter{
 }
 
 /** The Sand Tyrant (Sunscar, level 45) on the same engine and class kits as the
- * Fallen Knight. No tonic is brought to this fight yet, so the bands are measured
- * without one, on Equipment 2.0 gear at level 45 over 48 seeds: common Q50 T4
- * 9.75-10.75/12 per class, common Q25 T4 6-7/12, common T3 0/12
- * (see tests/sand-tyrant-gear-balance.ts). Equipment 2.0 roles differ far more than
- * the legacy sets did (damage classes ~150 HP, tanks ~650 HP and 200 defense), hence
- * the wide pressure spread. */
+ * Fallen Knight. By Sunscar a character is expected to bring more than gear: the
+ * reference preparation is common Q50 T4 Equipment 2.0 gear enchanted to +2, five
+ * Grade II stat gems and a levelled rare companion. No tonic is brought to this fight
+ * yet. Measured at level 45 over 48 seeds (tests/sand-tyrant-gear-balance.ts): that
+ * preparation wins 10-10.75/12 per class, the same at Q25 6-7.5/12, bare T4 gear
+ * without enchants, gems or a companion 4-6.5/12, and T3 gear 0/12 even with the
+ * extras. Fights last roughly 32-38 seconds for every class. */
 export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
-  id:'BOSS_002',name:'The Sand Tyrant',level:45,hp:150000,attack:120,defense:60,
+  id:'BOSS_002',name:'The Sand Tyrant',level:45,hp:200000,attack:120,defense:60,
   secondary:{accuracy:.93,evasion:.05,critChance:.08,critMultiplier:1.6,haste:.03},
   maxDurationMs:100_000,phase2At:.66,phase3At:.33,
-  pressure:{IRONWARDEN:3.92,BASTION:3.92,DREADGUARD:2.91,WAYFINDER:.75,RAVAGER:.7,HEXWEAVER:.73,KNIFE_DANCER:.84,DAWNKEEPER:3.66,STONECALLER:2.22},
+  pressure:{IRONWARDEN:3.49,BASTION:4.6,DREADGUARD:2.75,WAYFINDER:.44,RAVAGER:.45,HEXWEAVER:.46,KNIFE_DANCER:.5,DAWNKEEPER:3.49,STONECALLER:2.17},
+  resilience:{IRONWARDEN:1.15,BASTION:.85,DREADGUARD:1.1,WAYFINDER:1.65,RAVAGER:1.65,HEXWEAVER:1.8,KNIFE_DANCER:1.8,DAWNKEEPER:.95,STONECALLER:.95},
   basic:{id:'TYRANT_STRIKE',label:'Tyrant Strike',coeff:1,telegraphMs:0},
   heavy:{id:'TYRANT_CHARGE',label:'Tyrant Charge',coeff:1.62,telegraphMs:900},
   collapse:{id:'SOLAR_PILLAR',label:'Solar Pillar',coeff:1.38,telegraphMs:1250},
@@ -223,6 +230,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   // output with no Ability Power matches the old fight. Defensive classes
   // also guard or heal the boss hit they answer.
   const kit=classId?{...FALLEN_KNIGHT_SKILL_KITS[classId],pressure:boss.pressure[classId]}:undefined;
+  const bossResilience=Math.max(.1,classId?boss.resilience[classId]??1:1);
   const skillStrikeShare=kit?.damageShare??0,plainStrikeScale=1-skillStrikeShare;
   // Landed strikes per cast: offensive casts fire on the first landed strike
   // after the cooldown; defensive casts answer a boss hit, then charge the
@@ -261,7 +269,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         const bossWard=now<phaseWardUntilMs ? .86 : 1;
         const base=Math.max(1,player.power*38+player.attack*14-monster.defense*(1-armorBreak)*15);
         const offensive=!!classAbility&&now>=nextClassReadyAtMs&&!kit?.guard&&!kit?.heal;
-        const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1);
+        const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1)/bossResilience;
         const resolve=(raw:number)=>{
           let nextBossHp=Math.max(0,bossHp-Math.max(1,Math.round(raw)));
           if(mode==='story'&&phase===1&&nextBossHp<=phase2GateHp)nextBossHp=Math.max(1,phase2GateHp);

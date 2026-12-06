@@ -47,6 +47,8 @@ export interface WorldBossSeasonFixtureV108{
  readonly pastEvents:readonly unknown[];
  readonly startingSigils:number;
 }
+/** The fight-screen input: the replay model plus each hero's maximum HP for the party bars. */
+export type WorldBossPreviewReplayV108=Omit<WorldBossReplayInput,'party'>&{readonly party:readonly {characterId:string;name:string;classId:string;maxHp:number}[]};
 export interface WorldBossSeasonPreviewV108{
  readonly event:WorldBossEventV108;readonly world:WorldBossWorldV108;readonly account:WorldBossAccountEventV108;
  readonly wallet:WorldSigilWalletV108;readonly nowMs:number;
@@ -86,7 +88,7 @@ export const worldBossPreviewSummaryV108=(state:WorldBossSeasonPreviewV108)=>({
  * settled receipt and the replay of that exact fight for the fight screen.
  */
 export function previewWorldBossAttackV108(state:WorldBossSeasonPreviewV108,fixture:WorldBossSeasonFixtureV108,partySize:number,
- reduceMotion=false):{state:WorldBossSeasonPreviewV108;receipt:WorldBossAttemptReceiptV108;replay:WorldBossReplayInput}{
+ reduceMotion=false):{state:WorldBossSeasonPreviewV108;receipt:WorldBossAttemptReceiptV108;replay:WorldBossPreviewReplayV108}{
  const ordinal=state.account.attempts.length;
  const fight=fixture.attempts[partySize-1]?.[ordinal];
  if(!Number.isSafeInteger(partySize)||!fight)fail(ordinal>=3?'no_attempts_left':'invalid_party');
@@ -101,7 +103,7 @@ export function previewWorldBossAttackV108(state:WorldBossSeasonPreviewV108,fixt
  const account=syncWorldBossAccountV108({event:state.event,world,account:settled.account,camp:fixture.camp,nowMs});
  const events=(fight.replay.events as unknown as readonly ReplayRow[]).map(([round,type,abilityId,actorId,targetId,amount,absorbed,detail])=>({
   round,type,abilityId,...(actorId?{actorId}:{}),...(targetId?{targetId}:{}),amount,...(absorbed?{absorbed}:{}),...(detail?{detail}:{})}));
- const replay:WorldBossReplayInput={bossId:fight.replay.bossId,phase:fight.replay.phase as WorldBossReplayInput['phase'],
+ const replay:WorldBossPreviewReplayV108={bossId:fight.replay.bossId,phase:fight.replay.phase as WorldBossReplayInput['phase'],
   party:fight.replay.party,tonicItemId:null,events,ledger:fight.replay.ledger,reduceMotion,
   world:{maxHp:state.event.worldMaxHp,hpBefore:settled.receipt.worldHpBefore,creditedHp:settled.receipt.worldHpDamage}};
  const next={...state,world,account,nowMs,receipts:[...state.receipts,settled.receipt]};

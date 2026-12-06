@@ -13,6 +13,7 @@ import {decodeWorldBossReadOnlyStatusV46,type WorldBossScreenSnapshotV46} from '
 import {WORLD_BOSS_PRESENTATION} from '../core/world-boss-presentation';
 import {WorldBossChestOpeningPreview} from '../components/WorldBossChestOpeningPreview';
 import {WorldBossBattleStage} from '../components/WorldBossBattleStage';
+import {WorldBossSeasonPreview} from '../components/WorldBossSeasonPreview';
 import {WORLD_BOSS_REPLAY_FIXTURE} from '../dev/world-boss-replay-fixture';
 import {filterMarketPreviewItems,type MarketPreviewItem,type MarketPreviewSort} from '../core/market-preview-filter';
 import {UiIcon} from '../components/UiIcon';
@@ -225,6 +226,7 @@ export function FeaturePreviewScreen({route,onClose,onOpenParty,onOpenPartyChat,
     </ScrollView>
     {feature==='boss'?<Action label="Watch a recorded World Boss fight" s={s} onPress={()=>setFightPreview(true)}/>:null}
     {feature==='boss'&&fightPreview?<WorldBossBattleStage input={WORLD_BOSS_REPLAY_FIXTURE} language="en" reduceMotion={reduceMotion} onClose={()=>setFightPreview(false)}/>:null}
+    {feature==='boss'?<WorldBossSeasonPreview reduceMotion={reduceMotion}/>:null}
     {feature==='boss'?<BossContents s={s} C={C} accent={accent} tab={activeTab} onTab={changeTab} status={bossStatus} reduceMotion={reduceMotion}/>:null}
     {feature==='party'?<PartyPreviewPanel s={s} C={C} accent={accent} tab={activeTab} onTab={changeTab} storyId={storyId} onStoryChange={setStoryId} onOpenParty={onOpenParty} partyEventStatus={displayPartyStatus} partyEventRewardStatus={partyEventRewardStatus} trustedAccountId={partyEventAccountId} nowMs={statusNowMs}/>:null}
     {feature==='market'?<MarketContents s={s} C={C} accent={accent} tab={activeTab}/>:null}

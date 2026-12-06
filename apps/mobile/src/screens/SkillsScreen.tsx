@@ -80,7 +80,7 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
  }
  const onCraftWithFeedback=(id:string,quantity=1)=>{void runCraftAction(id,quantity,()=>onCraft(id,quantity));};
  // Equipment 2.0 Workshop inside Smithing, Tailoring and Forge: same craft/claim actions as the legacy browser.
- const workshopForge:WorkshopForgeActionsV2={now,onCraft:async(id,quantity)=>{await onCraft(id,quantity);},onClaimCraft,onClaimAllCrafts};
+ const workshopForge:WorkshopForgeActionsV2={now,onCraft:async(id,quantity)=>{await onCraft(id,quantity);},onClaimCraft,onClaimAllCrafts,onOpenForge:()=>onSelectSkill?.('forge')};
  const craftingScrollRef=useRef<ScrollViewInstance>(null);
  const scrollCraftingTop=()=>craftingScrollRef.current?.scrollTo({y:0,animated:false});
   const C=useGameTheme(),equipmentColors=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
@@ -130,9 +130,11 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
     </ScrollView>;
   }
   if(mode==='crafting'&&initialSkill==='forge')return <ForgeScreen state={state} now={now} workshopForge={workshopForge} onOpenProfession={id=>onSelectSkill?.(id)} queueProps={{state,onClaim:onClaimCraft,onClaimAll:onClaimAllCrafts,onCancel:onCancelCraft,onMoveWaiting:onMoveCraftWaiting,forgeResults,onDismissForgeResults,onSetAutoSell:enabled=>onCommand({type:'gear_autosell',args:{enabled}})}}/>;
+  // A linked Workshop 2.0 recipe opens its piece in the Workshop, not the parts list.
+  const workshopPieceId=initialRecipeId?.startsWith('CRAFT_EQ2_')?initialRecipeId.slice(6):undefined;
   if(mode==='crafting'&&(initialSkill==='smithing'||initialSkill==='tailoring'))return <ScrollView ref={craftingScrollRef} contentContainerStyle={{padding:12,gap:10,paddingBottom:32,maxWidth:660,width:'100%',alignSelf:'center'}} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
     <ActiveWorkshopScene state={state} nowMs={now} skillId={initialSkill}/>
-    <SmithingCollection state={state} skillId={initialSkill} onQueueCommand={onCommand} initialQuery={initialRecipe?.name??''} preferredRecipeId={initialRecipeId} onCraft={onCraftWithFeedback} craftFeedback={craftFeedback} onProcessingStart={(id,batches)=>onCommand({type:'processing_start',args:{id,batches,batchMode:'selected'}})} onNavigate={onNavigateCraftingSource} onCraftPrerequisites={onCraftPrerequisites} onOpenForge={()=>onSelectSkill?.('forge')} equipmentView={<WorkshopV2 state={state} scope={initialSkill} embedded onScreenChange={scrollCraftingTop} forge={workshopForge}/>} queueProps={{state,onClaim:onClaimCraft,onClaimAll:onClaimAllCrafts,onCancel:onCancelCraft,onMoveWaiting:onMoveCraftWaiting,forgeResults,onDismissForgeResults,onSetAutoSell:enabled=>onCommand({type:'gear_autosell',args:{enabled}})}}/>
+    <SmithingCollection state={state} skillId={initialSkill} onQueueCommand={onCommand} initialQuery={workshopPieceId?'':initialRecipe?.name??''} preferredRecipeId={workshopPieceId?undefined:initialRecipeId} onCraft={onCraftWithFeedback} craftFeedback={craftFeedback} onProcessingStart={(id,batches)=>onCommand({type:'processing_start',args:{id,batches,batchMode:'selected'}})} onNavigate={onNavigateCraftingSource} onCraftPrerequisites={onCraftPrerequisites} onOpenForge={()=>onSelectSkill?.('forge')} equipmentView={<WorkshopV2 state={state} scope={initialSkill} initialPieceId={workshopPieceId} embedded onScreenChange={scrollCraftingTop} forge={workshopForge}/>} queueProps={{state,onClaim:onClaimCraft,onClaimAll:onClaimAllCrafts,onCancel:onCancelCraft,onMoveWaiting:onMoveCraftWaiting,forgeResults,onDismissForgeResults,onSetAutoSell:enabled=>onCommand({type:'gear_autosell',args:{enabled}})}}/>
   </ScrollView>;
   if(mode==='crafting'&&(initialSkill==='cooking'||initialSkill==='alchemy'))return <ScrollView contentContainerStyle={{padding:12,gap:10,paddingBottom:32,maxWidth:660,width:'100%',alignSelf:'center'}} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
     <SkillHero state={state} skillId={initialSkill} kind={gt('Crafting skill')}/>

@@ -10,6 +10,7 @@ import {
 import type {EquipmentV2BaseStats} from '../core/equipment-crafting-v2-foundation';
 import {equipmentV2RuntimeArtworkById} from '../theme/equipment-v2-runtime-art.generated';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
+import {displayStat} from '../core/stat-display';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
 import {DisclosureV2,FilterChipV2,ScreenHeadingV2} from './GameUiV2';
@@ -39,6 +40,8 @@ export type WorkshopForgeActionsV2={
  onCraft:(recipeId:string,quantity:number)=>Promise<unknown>;
  onClaimCraft:(jobId:string)=>void;
  onClaimAllCrafts:()=>void;
+ /** Opens the Forge queue, where finished crafts are claimed. */
+ onOpenForge?:()=>void;
 };
 type Forge=WorkshopForgeActionsV2&{state:GameState};
 type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';quality:number;equippable:boolean};
@@ -46,7 +49,9 @@ type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession
 const rareSetTone=(C:ThemeColors)=>{const m=rarityMeta('rare');return {fg:C.dark?m.color:m.lightTextColor,bg:m.surface};};
 const RARITY_LABEL:Record<string,string>={common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary',mythic:'Mythic'};
 
-export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=false,onScreenChange}:{
+export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=false,onScreenChange,initialPieceId}:{
+ /** Opens straight on this piece (a guided link); Back returns to the Codex. */
+ initialPieceId?:string;
  state:GameState;onExit?:()=>void;exitLabel?:string;notice?:string;forge?:WorkshopForgeActionsV2;
  scope?:WorkshopScopeV2;embedded?:boolean;
  /** Called after moving between Codex, Set and Piece, so an embedding screen can scroll back to the top. */
@@ -56,7 +61,10 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),accent=gameplayAccentV2(C,'crafting');
  const player=useMemo(()=>workshopPlayerV2(state),[state]);
  const tiers=useMemo(()=>workshopTiersV2(player.classId),[player.classId]);
- const [v,setV]=useState<View_>(()=>({screen:'codex',tier:startTier(tiers,player,scope),profession:scope??'all',tab:'sets',quality:42,equippable:true}));
+ const [v,setV]=useState<View_>(()=>{
+  const linked=initialPieceId?workshopPieceV2(initialPieceId,player.classId,false):undefined;
+  return {screen:linked?'piece':'codex',pieceId:linked?.id,from:'codex',tier:linked?.tier??startTier(tiers,player,scope),profession:scope??'all',tab:'sets',quality:42,equippable:true};
+ });
  const go=(patch:Partial<View_>)=>{setV(old=>({...old,...patch}));if(patch.screen||patch.material!==undefined||'material' in patch)onScreenChange?.();};
  const set=v.setId?workshopSetV2(v.setId,player.classId,!v.equippable):undefined;
  const piece=v.pieceId?workshopPieceV2(v.pieceId,player.classId,!v.equippable):undefined;
@@ -221,7 +229,7 @@ function PiecePage({piece,player,forge,quality,setQuality,openMaterial,s,C}:{pie
    <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>Stats</Text><Text style={[typography.caption,{color:C.muted}]}>Common · Q{quality}</Text></View>
    <View style={s.chips}>{WORKSHOP_QUALITY_PRESETS_V2.map(p=><FilterChipV2 key={p.quality} label={p.label+' Q'+p.quality} selected={quality===p.quality} onPress={()=>setQuality(p.quality)} domain="crafting"/>)}</View>
    {STAT_KEYS.filter(k=>max[k]>0).map(k=><View key={k} style={s.gapXs}>
-    <View style={s.rowBetween}><Text style={[typography.body,{color:C.muted}]}>{STAT_META[k].label}</Text><Text style={[typography.bodyStrong,{color:C.text,fontVariant:['tabular-nums']}]}>{Math.round(stats[k])}</Text></View>
+    <View style={s.rowBetween}><Text style={[typography.body,{color:C.muted}]}>{STAT_META[k].label}</Text><Text style={[typography.bodyStrong,{color:C.text,fontVariant:['tabular-nums']}]}>{displayStat(stats[k])}</Text></View>
     <View style={[s.bar,{backgroundColor:C.panel2}]}><View style={{height:'100%',borderRadius:3,width:(stats[k]/max[k]*100)+'%' as `${number}%`,backgroundColor:statColor(k,C)}}/></View>
    </View>)}
    <Text style={[typography.caption,{color:C.muted}]}>Typical is the most common quality. Higher rarity raises these stats (up to ×1.85) and adds more bonus stats.</Text>
@@ -275,6 +283,7 @@ function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:strin
   </Pressable>
   {!availability.ready&&!busy?<Text style={[typography.caption,{color:C.muted}]}>{availability.reason}</Text>:null}
   {message?<Text accessibilityLiveRegion="polite" style={[typography.caption,{color:message.tone==='good'?C.good:C.bad}]}>{message.text}</Text>:null}
+  {message?.tone==='good'&&forge.onOpenForge?<Pressable accessibilityRole="button" testID="workshop-open-forge" onPress={forge.onOpenForge} style={({pressed})=>[{minHeight:touchTargetMin,alignItems:'center',justifyContent:'center',borderRadius:radii.md,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.text}]}>Open Forge ›</Text></Pressable>:null}
  </View>;
 }
 
@@ -328,7 +337,7 @@ const STAT_KEYS=['attack','defense','hp'] as const;
 const STAT_META={attack:{label:'Attack',short:'Atk',glyph:'⚔'},defense:{label:'Defense',short:'Def',glyph:'⛨'},hp:{label:'Health',short:'HP',glyph:'♥'}} as const;
 const statColor=(k:typeof STAT_KEYS[number],C:ThemeColors)=>k==='attack'?C.warning:k==='defense'?C.info:C.good;
 function StatChips({stats,s,C}:{stats:EquipmentV2BaseStats;s:S;C:ThemeColors}){
- return <View style={s.miniChips}>{STAT_KEYS.filter(k=>stats[k]>=.5).map(k=><Text key={k} accessibilityLabel={Math.round(stats[k])+' '+STAT_META[k].label} style={[s.statChip,{color:statColor(k,C),backgroundColor:C.stage}]}>{STAT_META[k].glyph} {Math.round(stats[k])} {STAT_META[k].short}</Text>)}</View>;
+ return <View style={s.miniChips}>{STAT_KEYS.filter(k=>stats[k]>=.5).map(k=><Text key={k} accessibilityLabel={displayStat(stats[k])+' '+STAT_META[k].label} style={[s.statChip,{color:statColor(k,C),backgroundColor:C.stage}]}>{STAT_META[k].glyph} {displayStat(stats[k])} {STAT_META[k].short}</Text>)}</View>;
 }
 function Stat({label,value,tone,s,C}:{label:string;value:string;tone:string;s:S;C:ThemeColors}){
  return <View style={[s.stat,{backgroundColor:C.stage}]}><Text style={[typography.bodyStrong,{color:tone,fontVariant:['tabular-nums']}]}>{value}</Text><Text style={[s.tiny,{color:C.muted}]}>{label}</Text></View>;

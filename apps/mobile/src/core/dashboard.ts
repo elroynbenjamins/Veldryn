@@ -72,7 +72,7 @@ export function dashboardRecommendation(state:GameState):DashboardRecommendation
   const c=state.character;
   if(!c)return {title:'Create your hero',detail:'Choose a class to begin.',button:'Create character',destination:'Character',priority:'progress'};
   if(state.overflow.stacks.length)return {title:'Overflow needs attention',detail:`${state.overflow.stacks.length} reward stack${state.overflow.stacks.length===1?' is':'s are'} waiting. Move them before the 72-hour hold expires.`,button:'Manage rewards',destination:'Inventory',priority:'urgent'};
-  if(c.currentHp<=Math.max(5,Math.floor(c.hp*.35)))return {title:'Recover before hunting',detail:'Your health is low. Eat food or equip a stronger ration before continuing combat.',button:'Open food & gear',destination:'Inventory',priority:'urgent'};
+  if(c.currentHp<=Math.max(5,Math.floor(effectiveStats(state).hp*.35)))return {title:'Recover before hunting',detail:'Your health is low. Eat food or equip a stronger ration before continuing combat.',button:'Open food & gear',destination:'Inventory',priority:'urgent'};
   const carriedFood=state.inventory.stacks.filter(stack=>itemDef(stack.itemId).type==='food').reduce((sum,stack)=>sum+stack.quantity,0);
   if(carriedFood<=2){
     const bankedFood=state.bank.stacks.filter(stack=>itemDef(stack.itemId).type==='food').reduce((sum,stack)=>sum+stack.quantity,0);

@@ -41,7 +41,7 @@ export function HomeSessionOverview({state,nowMs,onQuests,onDaily,onEvents,onWee
   ...(summary.weeklyRewards?[{id:'weekly',title:summary.weeklyRewards+' Contract rewards',detail:'Review the weekly board',onPress:onWeekly,mark:'▤'}]:[]),
  ];
  if(compact)return summary.readyTotal>0?<View style={s.readySection}>
-   <View style={s.readyHeading}><Text style={s.readyTitle}>{a('READY NOW')}</Text><Text style={s.readySummary}>{a('{count} actions need attention',{count:summary.readyTotal})}</Text></View>
+   <View style={s.readyHeading}><Text style={s.readyTitle}>{a('READY NOW')}</Text><Text style={s.readySummary}>{summary.readyTotal===1?a('1 action needs attention'):a('{count} actions need attention',{count:summary.readyTotal})}</Text></View>
    {(showAllReady?readyRows:readyRows.slice(0,3)).map(row=><Pressable key={row.id} accessibilityRole="button" accessibilityLabel={a(row.title)} accessibilityHint={a(row.detail)} onPress={row.onPress} style={({pressed})=>[s.readyRow,pressed&&s.pressed]}>
     <View style={s.readyMark}><Text style={s.readyMarkText}>{row.mark}</Text></View>
     <View style={s.flex}><Text numberOfLines={2} style={s.readyRowTitle}>{a(row.title)}</Text><Text numberOfLines={2} style={s.readyRowDetail}>{a(row.detail)}</Text></View>

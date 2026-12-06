@@ -262,7 +262,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
     </Pressable>
    </View>
   </View>
-  <ConfirmModal visible={confirming} title={ct(language,'Create {name}?',{name:safeName})} message={ct(language,'{name} will enter Asterfall as a {className}. Choosing a different class later requires deleting or resetting this character.',{name:safeName,className:selected.name})} confirmLabel={ct(language,'Enter Asterfall')} onConfirm={finish} onCancel={()=>setConfirming(false)}/>
+  <ConfirmModal visible={confirming} title={ct(language,'Create {name}?',{name:safeName})} message={ct(language,'{name} will enter Asterfall as a {className}. Choosing a different class later requires deleting or resetting this character.',{name:safeName,className:selected.name}).replace(/ as a (?=[AEIOU])/,' as an ')} confirmLabel={ct(language,'Enter Asterfall')} onConfirm={finish} onCancel={()=>setConfirming(false)}/>
  </KeyboardAvoidingView>;
 }
 

@@ -13,7 +13,7 @@ import {faithLevel,faithPracticeAvailability,allFaithPracticeCount} from './fait
 import {alchemyAvailability} from './alchemy';
 import {ALCHEMY_RECIPES,alchemyRecipeDef} from '../content/alchemy';
 import {itemDef} from '../content/items';
-import {regionTravelAvailability,regionTravelLockReason} from './world-navigation';
+import {encounterLockRequirement,regionTravelAvailability,regionTravelLockReason} from './world-navigation';
 import {processingAvailability,processingRecipeDef} from './processing';
 
 export const BASE_ACTIVITY_QUEUE=2;
@@ -309,7 +309,7 @@ export function queuedActivityReadiness(state:GameState,activity:QueuedActivity|
  if(activity.kind==='combat'){
   const monster=MONSTERS.find(row=>row.id===activity.targetId);
   if(!monster)return {ready:false,blocker:'Queued monster is no longer available.'};
-  if(!state.unlockedMonsterIds.includes(monster.id))return {ready:false,blocker:`${monster.name} is not unlocked yet.`};
+  if(encounterLockRequirement(state,monster))return {ready:false,blocker:`${monster.name} is not unlocked yet.`};
   const locationIssue=activityQueueLocationIssue(state,activity,allowAutoTravel);
   if(locationIssue)return {ready:false,blocker:locationIssue};
   const recovery=state.character.activityQueueCombatRecovery;

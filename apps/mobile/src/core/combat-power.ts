@@ -1,4 +1,5 @@
 import {combatCompanionDef,COMPANION_RARITY_CONFIG} from '../content/combat-companions';
+import {earlyLevelBaseStatScale} from './early-level-scaling';
 import {CLASSES} from '../content/classes';
 import {companionCombatContribution} from './combat-companions';
 import {effectiveStats} from './game';
@@ -44,9 +45,10 @@ export function combatPowerRating(state:GameState){
   const powerLevel=Number.isSafeInteger(character.xp)&&character.xp>=0?characterLevelFromXp(character.xp):Math.max(1,character.level);
   const stats=effectiveStats(state),player=statScore(stats,powerLevel);
   const role=CLASSES.find(def=>def.id===character.classId)?.role;
+  const baseScale=earlyLevelBaseStatScale(character.level),baseHp=character.hp*baseScale,baseAttack=character.attack*baseScale,baseDefense=character.defense*baseScale;
   const base=statScore({
-    hp:character.hp,attack:character.attack,defense:character.defense,
-    power:Math.round(character.attack*1.5+character.defense*.8+character.hp*.08+powerLevel*3.5),
+    hp:baseHp,attack:baseAttack,defense:baseDefense,
+    power:Math.round(baseAttack*1.5+baseDefense*.8+baseHp*.08+powerLevel*3.5),
     critChance:role==='Damage'?.10:.05,critMultiplier:1.5,
     accuracy:.84,evasion:role==='Damage'?.07:.04,haste:.05,
   },powerLevel);

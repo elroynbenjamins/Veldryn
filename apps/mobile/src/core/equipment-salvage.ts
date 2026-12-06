@@ -1,5 +1,6 @@
 import {EQUIPMENT_ITEMS_V33} from '../content/equipment-items-v33';
 import {v33EquipmentRecipeForItem} from '../content/equipment-recipes-v33';
+import {EQ2_GEAR_ITEMS,EQ2_GEAR_RECIPES} from '../content/equipment-v2-items';
 import {itemDef} from '../content/items';
 import {itemRarity} from './item-rarity';
 import type {CraftedGearInstance,InventoryState,ItemStack} from './types';
@@ -12,6 +13,11 @@ for(const item of EQUIPMENT_ITEMS_V33){
  if(!match)continue;
  tieredRewards.set(item.id,{itemId:MATERIAL_ID,quantity:Math.max(1,Math.ceil(Number(match[1])/2))});
 }
+// Equipment 2.0 pieces follow the same tier rule, keyed by their authored tier.
+for(const item of EQ2_GEAR_ITEMS){
+ tieredRewards.set(item.id,{itemId:MATERIAL_ID,quantity:Math.max(1,Math.ceil(item.equipmentTier/2))});
+}
+const eq2RecipeByItem=new Map(EQ2_GEAR_RECIPES.map(recipe=>[recipe.output.itemId,recipe]));
 /** The original guaranteed Dust is preserved, including for legacy gear. */
 export function equipmentSalvageReward(itemId:string):ItemStack|null{
  const dust=tieredRewards.get(itemId);
@@ -37,7 +43,7 @@ export function equipmentSalvageRewards(
  const dust=equipmentSalvageReward(itemId);
  if(!dust)return [];
  if(!crafted||crafted.acquireSource!=='craft'||crafted.itemId!==itemId)return [dust];
- const recipe=v33EquipmentRecipeForItem(itemId);
+ const recipe=v33EquipmentRecipeForItem(itemId)??eq2RecipeByItem.get(itemId);
  if(!recipe)return [dust];
  const rarityBps=crafted.rarity==='rare'?250:['epic','legendary','mythic'].includes(crafted.rarity)?500:0;
  const quality=crafted.quality;

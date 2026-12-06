@@ -47332,7 +47332,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation2, vari
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -47413,7 +47413,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash3, _key) {
     super();
@@ -47481,7 +47481,7 @@ var HMAC = class extends Hash {
 var hmac = (hash3, key, message) => new HMAC(hash3, key).update(message).digest();
 hmac.create = (hash3, key) => new HMAC(hash3, key);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -47601,7 +47601,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -47741,7 +47741,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -53599,6 +53599,10 @@ for (const item of EQUIPMENT_ITEMS_V33) {
   if (!match) continue;
   tieredRewards.set(item.id, { itemId: MATERIAL_ID, quantity: Math.max(1, Math.ceil(Number(match[1]) / 2)) });
 }
+for (const item of EQ2_GEAR_ITEMS) {
+  tieredRewards.set(item.id, { itemId: MATERIAL_ID, quantity: Math.max(1, Math.ceil(item.equipmentTier / 2)) });
+}
+var eq2RecipeByItem = new Map(EQ2_GEAR_RECIPES.map((recipe2) => [recipe2.output.itemId, recipe2]));
 function equipmentSalvageReward(itemId) {
   const dust = tieredRewards.get(itemId);
   return dust ? { ...dust } : null;
@@ -53621,7 +53625,7 @@ function equipmentSalvageRewards(itemId, crafted2) {
   const dust = equipmentSalvageReward(itemId);
   if (!dust) return [];
   if (!crafted2 || crafted2.acquireSource !== "craft" || crafted2.itemId !== itemId) return [dust];
-  const recipe2 = v33EquipmentRecipeForItem(itemId);
+  const recipe2 = v33EquipmentRecipeForItem(itemId) ?? eq2RecipeByItem.get(itemId);
   if (!recipe2) return [dust];
   const rarityBps = crafted2.rarity === "rare" ? 250 : ["epic", "legendary", "mythic"].includes(crafted2.rarity) ? 500 : 0;
   const quality = crafted2.quality;
@@ -53658,7 +53662,7 @@ var MINING_ESSENCE_BY_ZONE = {
 init_progression();
 var QUESTS = [
   { id: "QST_001", name: "A Name in the Ledger", description: "Defeat 5 Moss Rats.", kind: "kills", targetId: "MOSS_RAT", required: 5, rewardGold: 40, rewardItemId: "MOSS_FIBER", rewardItemQty: 5, act: 1, location: "Greenfields", story: "The local ledger has more missing names than living ones. A simple rat cull is hardly heroic, but it is the first chance to prove you can return from the road." },
-  { id: "QST_002", name: "First Blood, First Skill", description: "Complete 3 gathering actions in any gathering skill.", kind: "gather", required: 3, rewardGold: 60, rewardItemId: "COPPER_ORE", rewardItemQty: 4, act: 1, location: "Greenfields Camp", story: "Steel alone will not carry you through Asterfall. The camp quartermaster sends you to learn the land, gather what it gives, and stop depending on supplies brought from safer places." },
+  { id: "QST_002", name: "First Blood, First Skill", description: "Complete 3 gathering actions in any gathering skill.", kind: "gather", required: 3, rewardGold: 180, rewardItemId: "COPPER_ORE", rewardItemQty: 4, act: 1, location: "Greenfields Camp", story: "Steel alone will not carry you through Asterfall. The camp quartermaster sends you to learn the land, gather what it gives, and stop depending on supplies brought from safer places." },
   { id: "QST_003", name: "A Hound's Trail", description: "Travel to Ironwood Forest, then trace its paths to discover the Ironwood Wolf encounter.", kind: "exploration", targetId: "SCOUT_IRONWOOD", skillId: "exploration", required: 1, requiredCharacterLevel: 7, rewardGold: 90, rewardItemId: "IRONWOOD_LOG", rewardItemQty: 4, act: 1, location: "Ironwood Verge", story: "The wardens have found wolf tracks along the Ironwood verge, but no reliable path to the pack. Travel to the forest first, then trace its old trails to reveal where the wolves are hunting and open the road for future expeditions." },
   { id: "QST_004", name: "Tools of the Trade", description: "Equip at least 2 pieces of gear.", kind: "equip", required: 2, rewardGold: 110, rewardItemId: "GREENWOOD_LOG", rewardItemQty: 6, act: 1, location: "Asterfall Workshop", story: "The smith laughs at the state of your equipment and refuses to call luck a fighting style. If you intend to push deeper, you will need a kit built for more than field vermin." },
   { id: "QST_005", name: "Into Ironwood", description: "Reach character level 10.", kind: "level", required: 10, rewardGold: 160, rewardItemId: "IRONWOOD_LOG", rewardItemQty: 4, act: 1, location: "Ironwood Gate", story: "Rumours from the forest no longer sound like frightened farmers exaggerating. Something beneath the roots is stirring, and the wardens will only open the deeper paths to adventurers who have survived long enough to matter." },
@@ -54235,7 +54239,7 @@ function queuedActivityReadiness(state, activity, allowAutoTravel = true) {
   if (activity.kind === "combat") {
     const monster = MONSTERS.find((row) => row.id === activity.targetId);
     if (!monster) return { ready: false, blocker: "Queued monster is no longer available." };
-    if (!state.unlockedMonsterIds.includes(monster.id)) return { ready: false, blocker: `${monster.name} is not unlocked yet.` };
+    if (encounterLockRequirement(state, monster)) return { ready: false, blocker: `${monster.name} is not unlocked yet.` };
     const locationIssue2 = activityQueueLocationIssue(state, activity, allowAutoTravel);
     if (locationIssue2) return { ready: false, blocker: locationIssue2 };
     const recovery = state.character.activityQueueCombatRecovery;
@@ -54443,6 +54447,15 @@ function normalizeCharacterName(value) {
 }
 function characterNameError(value) {
   return identityNameError(value, 2, 20, "character names");
+}
+
+// ../apps/mobile/src/core/early-level-scaling.ts
+var EARLY_LEVEL_FULL_STRENGTH_LEVEL = 12;
+var EARLY_LEVEL_MIN_SCALE = 0.4;
+function earlyLevelBaseStatScale(level) {
+  const safe = Number.isFinite(level) ? Math.max(1, level) : 1;
+  if (safe >= EARLY_LEVEL_FULL_STRENGTH_LEVEL) return 1;
+  return EARLY_LEVEL_MIN_SCALE + (1 - EARLY_LEVEL_MIN_SCALE) * (safe - 1) / (EARLY_LEVEL_FULL_STRENGTH_LEVEL - 1);
 }
 
 // ../apps/mobile/src/core/class-combat.ts
@@ -58500,7 +58513,7 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
   const nameError = characterNameError(normalizedName || "Adventurer");
   if (nameError) throw new Error(nameError);
   const equipment = { weapon: c.starterEquipment.weapon };
-  let maxHp = c.hp;
+  let maxHp = Math.ceil(c.hp * earlyLevelBaseStatScale(1));
   for (const id of Object.values(equipment)) {
     const d = itemDef(id);
     maxHp += d.hp || 0;
@@ -58515,7 +58528,8 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
 function effectiveStats(state) {
   const c = state.character;
   if (!c) return { hp: 0, attack: 0, defense: 0, power: 0, critChance: 0, critMultiplier: 1.5, accuracy: 0.84, evasion: 0.04, haste: 0.05, armor: 0, ward: 0, tenacity: 0, potency: 0, penetration: 0, classHealing: 1, abilityDamage: 0, healingPower: 0 };
-  let hp = c.hp, attack = c.attack, defense = c.defense;
+  const baseScale = earlyLevelBaseStatScale(c.level);
+  let hp = c.hp * baseScale, attack = c.attack * baseScale, defense = c.defense * baseScale;
   let gearAttack = 0, gearDefense = 0;
   for (const id of Object.values(c.equipment)) {
     if (!id) continue;
@@ -66237,11 +66251,12 @@ function combatPowerRating(state) {
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats4 = effectiveStats(state), player = statScore(stats4, powerLevel);
   const role = CLASSES.find((def2) => def2.id === character.classId)?.role;
+  const baseScale = earlyLevelBaseStatScale(character.level), baseHp = character.hp * baseScale, baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
   const base = statScore({
-    hp: character.hp,
-    attack: character.attack,
-    defense: character.defense,
-    power: Math.round(character.attack * 1.5 + character.defense * 0.8 + character.hp * 0.08 + powerLevel * 3.5),
+    hp: baseHp,
+    attack: baseAttack,
+    defense: baseDefense,
+    power: Math.round(baseAttack * 1.5 + baseDefense * 0.8 + baseHp * 0.08 + powerLevel * 3.5),
     critChance: role === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,

@@ -86,3 +86,12 @@ const inventoryGear:GameState={...owned,character:{...owned.character!,equipment
 const bulk=bulkSalvageSelected(inventoryGear,['copy:'+common.id]);
 assert.ok(bulk.inventory.stacks.some(row=>row.itemId==='TEMPERING_DUST')&&!bulk.account.craftedGearInstances?.length,'bulk Inventory salvage uses the same exact-copy reward pipeline');
 console.log('PASS: tiered Dust and 20–30% ordinary Forge-material salvage, per-copy previews, protected gear, full Inventory atomicity, Bank and bulk paths, replay safety');
+// Equipment 2.0 gear salvages by its authored tier, with the same ordinary-material recovery.
+import {EQ2_GEAR_RECIPES} from '../src/content/equipment-v2-items';
+const eq2Recipe=EQ2_GEAR_RECIPES.find(row=>row.output.itemId==='EQ2_LAUNCH_T1_CITADEL_CHEST')!;
+assert.ok(eq2Recipe,'the T1 Citadel chest has a Workshop recipe');
+assert.deepEqual(equipmentSalvageReward(eq2Recipe.output.itemId),{itemId:'TEMPERING_DUST',quantity:1},'T1 Equipment 2.0 gear salvages into one Tempering Dust');
+const eq2Rewards=equipmentSalvageRewards(eq2Recipe.output.itemId,{...common,itemId:eq2Recipe.output.itemId});
+assert.ok(eq2Rewards.length>1,'crafted Equipment 2.0 gear also recovers ordinary materials');
+for(const returned of eq2Rewards.slice(1))assert.ok(returned.quantity<=Math.floor(eq2Recipe.inputs.find(input=>input.itemId===returned.itemId)!.quantity*.3),'recovery never exceeds 30% of an input');
+console.log('PASS: Equipment 2.0 salvage');

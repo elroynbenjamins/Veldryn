@@ -1951,18 +1951,20 @@ export function regionalReadiness(state:GameState){
 /** Chapter 1's first boss is a T2 preparation checkpoint. This only affects
  * the dedicated Fallen Knight story/rematch simulator, not ordinary hunts. */
 export const FALLEN_KNIGHT_EXPECTED_GEAR_TIER=2;
-export function fallenKnightGearReadiness(state:GameState){return storyBossGearReadiness(state,FALLEN_KNIGHT_EXPECTED_GEAR_TIER);}
+export function fallenKnightGearReadiness(state:GameState){return storyBossGearReadiness(state,FALLEN_KNIGHT_EXPECTED_GEAR_TIER,equippedGearTier);}
 /** The Sand Tyrant closes Sunscar: a T4 preparation checkpoint. */
 export const SAND_TYRANT_EXPECTED_GEAR_TIER=4;
-/** Reads the tier of every equipped piece, including Equipment 2.0 gear and accessories
- * (the Fallen Knight's legacy check only recognises T<n>P_ ids). */
 export function sandTyrantGearReadiness(state:GameState){return storyBossGearReadiness(state,SAND_TYRANT_EXPECTED_GEAR_TIER,equippedGearTier);}
+/** Tier of an equipped piece: Equipment 2.0 gear carries equipmentTier; legacy gear
+ * and accessories encode it in the id (T<n>P_ / T<n>X_). */
 function equippedGearTier(itemId:string){
  const tier=(itemDef(itemId) as {equipmentTier?:number}).equipmentTier;
  if(typeof tier==='number'&&tier>0)return tier;
  const match=/^T([1-9])[PX]_/.exec(itemId);return match?Number(match[1]):0;
 }
-function storyBossGearReadiness(state:GameState,expectedTier:number,tierOf?:(itemId:string)=>number){
+/** Boss gear checks read real tiers and never count the empty offhand of a
+ * two-handed class as missing gear. */
+function storyBossGearReadiness(state:GameState,expectedTier:number,tierOf:(itemId:string)=>number){
  const tierGap=regionalEquippedTierGap(state,expectedTier,tierOf);
  return {
   tierGap,

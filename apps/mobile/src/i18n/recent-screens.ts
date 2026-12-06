@@ -839,6 +839,7 @@ export const recentScreenTranslationRows = {
   "Forge": ["Schmiede","Forja","Smederij","Forgia","Forge","Кузница","Demirhane"],
   "Crafting & upgrades": ["Herstellung und Verbesserungen","Fabricación y mejoras","Maken en verbeteren","Creazione e miglioramenti","Fabrication et améliorations","Создание и улучшения","Üretim ve geliştirmeler"],
   "READY NOW": ["JETZT BEREIT","LISTO AHORA","NU KLAAR","PRONTO ORA","PRÊT MAINTENANT","ГОТОВО СЕЙЧАС","ŞİMDİ HAZIR"],
+  "1 action needs attention": ["1 Aktion benötigt Aufmerksamkeit","1 acción requiere atención","1 actie vraagt aandacht","1 azione richiede attenzione","1 action nécessite votre attention","Требует внимания: 1","1 eylem ilgini bekliyor"],
   "{count} actions need attention": ["{count} Aktionen benötigen Aufmerksamkeit","{count} acciones requieren atención","{count} acties vragen aandacht","{count} azioni richiedono attenzione","{count} actions nécessitent votre attention","Требуют внимания: {count}","{count} eylem ilgini bekliyor"],
   "Show fewer": ["Weniger anzeigen","Mostrar menos","Minder tonen","Mostra meno","Afficher moins","Свернуть","Daha az göster"],
   "Show {count} more": ["{count} weitere anzeigen","Mostrar {count} más","Toon nog {count}","Mostra altri {count}","Afficher {count} de plus","Показать ещё {count}","{count} tane daha göster"],

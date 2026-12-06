@@ -12,16 +12,16 @@ export function DisclosureMark({expanded}:{expanded:boolean}){
   <Text style={[s.symbol,expanded&&s.symbolOpen]}>{expanded?'−':'+'}</Text>
  </View>;
 }
-export function DisclosureControl({label,expanded,onPress,compact=false}:{
- label:string;expanded:boolean;onPress:()=>void;compact?:boolean;
+export function DisclosureControl({label,expanded,onPress,compact=false,mark=true}:{
+ label:string;expanded:boolean;onPress:()=>void;compact?:boolean;mark?:boolean;
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  return <Pressable accessibilityRole="button" accessibilityLabel={label}
   accessibilityState={{expanded}} accessibilityHint={expanded?'Collapse this section':'Expand this section'}
   onPress={onPress} style={({pressed})=>[s.control,expanded&&s.controlOpen,
-   compact&&s.compact,pressed&&s.pressed]}>
+   compact&&s.compact,!mark&&{minWidth:0,paddingRight:11,justifyContent:'center'},pressed&&s.pressed]}>
   <Text numberOfLines={1} style={[s.label,expanded&&s.labelOpen]}>{label}</Text>
-  <DisclosureMark expanded={expanded}/>
+  {mark?<DisclosureMark expanded={expanded}/>:null}
  </Pressable>;
 }
 /** Optional disclosure row. Static content must not expose a button or an

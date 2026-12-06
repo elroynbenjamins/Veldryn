@@ -49,7 +49,7 @@ for(const [id,type,target,amount] of expected){
 }
 
 let mastery=createCharacter(newGame(1),'IRONWARDEN','Asterfall Mastery');
-mastery={...mastery,character:{...mastery.character!,monsterMasteryPoints:{LANTERN_WRETCH:monsterMasteryKillsForRank(20),GLOAM_MITE:monsterMasteryKillsForRank(20),ECHO_BAT:monsterMasteryKillsForRank(20)}}};
+mastery={...mastery,account:{...mastery.account,monsterMasteryPoints:{LANTERN_WRETCH:monsterMasteryKillsForRank(20),GLOAM_MITE:monsterMasteryKillsForRank(20),ECHO_BAT:monsterMasteryKillsForRank(20)}}};
 mastery=reconcileCombatCompanionUnlocks(mastery,100);
 ok(mastery.account.unlockedCombatCompanionIds?.includes('UNIT_005'),'Lantern Wisp unlocks through Lantern Wretch mastery');
 ok(mastery.account.unlockedCombatCompanionIds?.includes('UNIT_007'),'Gloamknife Shade unlocks through Gloam Mite mastery regardless of class');

@@ -28,7 +28,7 @@ export function reconcileAccountCollections(state:GameState):GameState{
  const backgrounds=union(state.account.unlockedProfileBackgroundIds,PROFILE_BACKGROUNDS.filter(b=>highestLevel>=b.requiredLevel).map(b=>b.id));
  const icons=union(state.account.unlockedProfileIconIds,PROFILE_ICON_CATALOG.filter(icon=>
    (icon.bossId!==undefined&&state.defeatedBossIds.includes(icon.bossId))
-   ||(icon.monsterId!==undefined&&characters.some(c=>(c.monsterMasteryPoints?.[icon.monsterId!]??0)>=10))
+   ||(icon.monsterId!==undefined&&(state.account.monsterMasteryPoints?.[icon.monsterId!]??0)>=10)
  ).map(icon=>icon.id));
  const nextAccount={...state.account};
  let changed=false;

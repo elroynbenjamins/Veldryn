@@ -212,7 +212,7 @@ export function progressionGoalContext(state:GameState):GoalContext{
   skillLevels:Object.fromEntries(state.skills.map(row=>[row.skillId,row.level])),
   skillXp:Object.fromEntries(state.skills.map(row=>[row.skillId,row.xp])),
   itemQuantities:quantities(state),recipeCraftCounts:{},recipePreparationOutputQuantities,
-  monsterKills:{...(state.character?.monsterMasteryPoints??{})},
+  monsterKills:{...(state.account.monsterMasteryPoints??{})},
   ownedPetIds:Object.fromEntries([...(state.account.unlockedCosmeticPetIds??[]),...(state.character?.ownedPetIds??[])].map(id=>[id,true as const])),
   craftedSetPieceCounts:{},dungeonClears:{},
   masteryPoints:Object.fromEntries(Object.entries(state.account.professionMasteryByAction??{}).map(([id,row])=>[id,row.points])),

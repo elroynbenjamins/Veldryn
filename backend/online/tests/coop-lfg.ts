@@ -1,15 +1,23 @@
 import assert from 'node:assert/strict';
 import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
+<<<<<<< HEAD
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {legacyCharacterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import {noviceItemId,noviceSetFor} from '../../../apps/mobile/src/content/novice-sets';
 import {EXPEDITIONS} from '../../src/server/expeditions/content/launch-content';
 import {highestEligibleRegularDungeonTier} from '../../src/server/coop/dungeon-entry-policy';
+=======
+import {legacyCharacterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
+import {noviceItemId,noviceSetFor} from '../../../apps/mobile/src/content/novice-sets';
+import {EXPEDITIONS} from '../../src/server/expeditions/content/launch-content';
+import {highestEligibleCoopTier} from '../../src/server/coop/config';
+>>>>>>> codex/review-refinements-nov09
 import {deriveOnlineCoopLoadout} from '../coop-loadout';
 import {coopHandler} from '../coop';
 
 async function main(){
  const account='11111111-1111-4111-8111-111111111111';
+<<<<<<< HEAD
  const state=createCharacter(newGame(0),'IRONWARDEN','Board Tank');
  state.character!.xp=legacyCharacterTotalXpAtLevel(40);
  state.character!.level=40;
@@ -17,6 +25,9 @@ async function main(){
  state.character!.defense=250;
  state.character!.hp=1000;
  state.defeatedBossIds.push('FALLEN_KNIGHT');
+=======
+ const state=createCharacter(newGame(0),'IRONWARDEN','Board Tank');state.character!.xp=legacyCharacterTotalXpAtLevel(25);state.character!.level=25;
+>>>>>>> codex/review-refinements-nov09
  state.character!.equipment=Object.fromEntries(noviceSetFor('IRONWARDEN').slots.map(slot=>[slot,noviceItemId('IRONWARDEN',slot)]));
  const eligible=deriveOnlineCoopLoadout(account,state,7);
  assert.equal(eligible.combatPower,combatPowerRating(state).total,'LFG uses authoritative character-sheet Combat Power');
@@ -41,6 +52,7 @@ async function main(){
  assert.equal((await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_001',role:'support'}))).status,400,'client cannot advertise a fake role');
  assert.equal((await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_001',maxTier:5}))).status,400,'client cannot advertise a fake tier');
  assert.equal((await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_001',note:'x'.repeat(141)}))).status,400);
+<<<<<<< HEAD
  assert.equal((await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_005'}))).status,400,'unreleased Frostmarch dungeon recruitment is blocked');
  assert.equal((await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_004'}))).status,400,'retired Sunscar dungeon recruitment is blocked');
 
@@ -81,5 +93,14 @@ async function main(){
  const close=await handler(request('lfg/close',{requestId:'lfg-close-001'}));
  assert.equal(close.status,200);
  console.log('PASS co-op LFG authentication, authoritative role/CP tiers, story gates, published dungeons, browse and close boundaries');
+=======
+ assert.equal((await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_005'}))).status,400,'under-level dungeon post must fail closed');
+ const publish=await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_001',note:'Starting now'}));assert.equal(publish.status,200);
+ const write=calls.find(row=>row.name==='publish_online_coop_lfg_server_v1')!;
+ assert.equal(write.args.p_role,'tank');assert.equal(write.args.p_max_tier,highestEligibleCoopTier(EXPEDITIONS.EXP_001.minLevel,deriveOnlineCoopLoadout(account,state,7).characterLevel));assert.equal(write.args.p_note,'Starting now');assert.equal(write.args.p_character_id,state.character!.id);
+ const browse=await handler(request('lfg'));assert.equal(browse.status,200);assert.equal((await browse.json())[0].id,post.id);
+ const close=await handler(request('lfg/close',{requestId:'lfg-close-001'}));assert.equal(close.status,200);
+ console.log('PASS co-op LFG authentication, server-derived role/tier, dungeon gates, browse and close boundaries');
+>>>>>>> codex/review-refinements-nov09
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

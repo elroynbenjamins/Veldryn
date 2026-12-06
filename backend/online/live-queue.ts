@@ -70,6 +70,7 @@ export class OnlineLiveQueue {
   if(request.loadoutRevision>game.version){const receipt=await replay();if(receipt)return receipt.response;throw new GameplayError('stale_game_version',409);}
   const record=deriveOnlineCoopLoadout(accountId,game.state,game.version),{readiness}=assessOnlineCoopLoadout(record);
   if(!readiness.ready)throw new GameplayError('role_not_ready');
+<<<<<<< HEAD
   const eligible=Object.values(EXPEDITIONS).filter(definition=>publishedRegularDungeon(definition)&&!regularDungeonEntryError(definition,game.state,record.characterLevel,record.combatPower)&&highestEligibleRegularDungeonTier(definition,record.characterLevel,record.combatPower)!==undefined).sort((a,b)=>b.minLevel-a.minLevel||a.id.localeCompare(b.id));
   if(!eligible.length){
     const hasDungeonLevel=Object.values(EXPEDITIONS).some(definition=>publishedRegularDungeon(definition)&&record.characterLevel>=regularDungeonTierRequiredLevel(definition,1));
@@ -80,6 +81,14 @@ export class OnlineLiveQueue {
   const dungeonId=chooseQuickMatchExpedition(demand.demands,eligible.map(definition=>definition.id),readiness.role,demand.serverNow);
   const definition=dungeonId?EXPEDITIONS[dungeonId]:undefined;if(!definition)throw new GameplayError('dungeon_unavailable');
   const autoTier=regularDungeonReadyTier(definition,record.characterLevel,readiness.normalizedScore,record.combatPower);
+=======
+  const eligible=Object.values(EXPEDITIONS).filter(definition=>definition.coopImplemented&&highestEligibleCoopTier(definition.minLevel,record.characterLevel)!==undefined).sort((a,b)=>b.minLevel-a.minLevel||a.id.localeCompare(b.id));
+  if(!eligible.length)throw new GameplayError('dungeon_level_requirement');
+  const demand=await this.services.rpc<{serverNow:number;demands:CoopQuickMatchDemand[]}>('online_live_quick_match_demand_server_v1',{p_account_id:accountId});
+  const dungeonId=chooseQuickMatchExpedition(demand.demands,eligible.map(definition=>definition.id),readiness.role,demand.serverNow);
+  const definition=dungeonId?EXPEDITIONS[dungeonId]:undefined;if(!definition)throw new GameplayError('dungeon_unavailable');
+  const autoTier=readinessEligibleCoopTier(definition.minLevel,record.characterLevel,readiness.normalizedScore);
+>>>>>>> codex/review-refinements-nov09
   if(!autoTier)throw new GameplayError('role_not_ready');
   const snapshot=resolveAndFreezeLoadout({accountId,characterId:request.characterId,loadoutId:'current',expectedRevision:game.version,minLevel:regularDungeonTierRequiredLevel(definition,autoTier),minCombatPower:regularDungeonTierRequiredPower(definition,autoTier),syncLevel:definition.recommendedLevel,repository:{getOwnedLoadout:()=>record}});
   return this.services.rpc('join_online_live_queue_server_v1',{

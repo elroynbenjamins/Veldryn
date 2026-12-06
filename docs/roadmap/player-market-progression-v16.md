@@ -195,6 +195,43 @@ combination. The TypeScript now fails closed too, with a
 `stack_rarity_claim_invalid` blocker, and the static test gained TS/SQL
 behavioural parity cases so this class of divergence cannot return silently.
 
+### Equipment claim targets: the holder is chosen, not inherited
+
+`private.market_claim_equipment_purchase_v9` rebinds an exact Forge receipt to
+one character the buyer owns, and the V16 gate asserts that holder clears the
+acquisition requirement **before** it branches on destination. So `bank` is not
+an escape hatch: every destination binds the item to the chosen character. The
+Inbox used to pass whoever happened to be active, which meant a player with a
+qualifying main could still be refused because an alt was selected, with no way
+to tell why.
+
+- `apps/mobile/src/core/market-equipment-claim-targets-v16.ts` plans the claim:
+  per-character expectation (`eligible`, `needs_level`, `requirement_unknown`),
+  shortfall, and the recommended holder. It derives each level from **total XP**
+  with `characterLevelFromXp`, the client twin of
+  `private.market_character_level_from_xp_v16`, never from a stored `level`
+  field, or the preview and the server would disagree at the boundary.
+- It mirrors the server gate and nothing more. The gate checks level only, so a
+  class restriction is reported as advice (`classMismatch`) and never as an
+  expected refusal.
+- `MarketInboxPanel` now shows a holder chooser for gear, with each character’s
+  level and the level still needed, and claims to the chosen holder.
+
+**A claim fails in the opposite direction to a purchase.** The purchase preview
+fails closed, because granting what policy has not approved is the harm. A
+delivery is already the player’s property, so withholding the claim control on
+a client-side guess would strand it: every target stays `attemptable`, and
+`market_claim_equipment_purchase_v9` remains the only authority — on refusal it
+leaves the delivery pending with nothing granted.
+
+**Known limitation:** `private.market_inbox_snapshot_v4` does not project the
+delivery’s rolled rarity, so without one the plan reports the
+rarity-independent minimum (the zero-premium floor) and labels it as a minimum
+rather than the exact requirement. The test pins that the minimum never exceeds
+the real requirement for any roll, so no workable character is ever hidden; the
+cost is that a player may pick a holder the server then refuses, safely.
+Projecting rarity is a one-column change to the inbox read model and should
+land with the listing transport.
 ### Scope decision 2026-12-06: no price graphs on the first Market screen
 
 The owner decided that the first released Market screen ships **without price
@@ -220,7 +257,10 @@ manipulation control, not a cosmetic filter.
 1. Disposable PG17 run of the full 25-migration chain and the new gate test.
 2. Mounting the locked-offer badge, which needs the authenticated listing and
    item-detail transport that the V12 gate still blocks.
-3. Owner decisions: T5+ market tier floors, and reviewed override entries for
+3. Abuse controls (per-account value limits, velocity throttles, repeated-pair
+   monitoring, traceability) remain the one launch gate marked INCOMPLETE rather
+   than blocked on something external, and are the next server pass.
+4. Owner decisions: T5+ market tier floors, and reviewed override entries for
    Frozen Heart and Gem Dust.
-4. Everything else the V12 launch-readiness gate blocks (protected gateway, abuse
+5. Everything else the V12 launch-readiness gate blocks (protected gateway, abuse
    controls, release switch, live rollout) is unchanged by this work.

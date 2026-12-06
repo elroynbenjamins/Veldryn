@@ -21,6 +21,8 @@ on:
       - 'apps/mobile/src/core/market-offer-lock-state-v16.ts'
       - 'apps/mobile/src/components/MarketOfferLockBadge.tsx'
       - 'apps/mobile/tests/market-offer-lock-state-v16.ts'
+      - 'apps/mobile/src/core/market-equipment-claim-targets-v16.ts'
+      - 'apps/mobile/tests/market-equipment-claim-targets-v16.ts'
       - 'backend/online/market-acquisition-policy-v16.ts'
       - 'backend/online/tests/market-acquisition-policy-v16.ts'
       - 'backend/tests/market-acquisition-v16-sql-static.cjs'
@@ -70,6 +72,8 @@ jobs:
         run: node ../../tools/run-mobile-tests.mjs market-price-history-v13
       - name: Verify V16 locked-offer states never widen what the server allows
         run: node ../../tools/run-mobile-tests.mjs market-offer-lock-state-v16
+      - name: Verify equipment claim targets mirror the server level gate
+        run: node ../../tools/run-mobile-tests.mjs market-equipment-claim-targets-v16
       - name: Verify server-only custody inspection
         run: pnpm --dir ../../backend test:market-readiness
       - name: Verify dormant authenticated Market boundary cannot be impersonated

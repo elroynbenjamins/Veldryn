@@ -144,6 +144,15 @@ export const questUnlockCopyRows={
     "Открыть навыки и ремесло",
     "Beceriler ve üretimi aç"
   ],
+  "Start any available gathering activity, then collect its rewards. Each completed action counts.": [
+    "Starte eine verfügbare Sammelaktivität und hole dann ihre Belohnungen ab. Jede abgeschlossene Aktion zählt.",
+    "Inicia cualquier actividad de recolección disponible y recoge sus recompensas. Cada acción completada cuenta.",
+    "Start een beschikbare verzamelactiviteit en haal daarna de beloningen op. Elke voltooide actie telt.",
+    "Avvia una qualsiasi attività di raccolta disponibile, poi ritira le ricompense. Ogni azione completata conta.",
+    "Lancez une activité de récolte disponible, puis récupérez ses récompenses. Chaque action terminée compte.",
+    "Начните любое доступное занятие по сбору и заберите награды. Каждое завершённое действие засчитывается.",
+    "Uygun bir toplama etkinliği başlat, sonra ödüllerini topla. Tamamlanan her eylem sayılır."
+  ],
   "Gather materials and collect their rewards, or craft eligible recipes, to increase skill XP.": [
     "Sammle Materialien und hole Belohnungen ab oder stelle passende Rezepte her, um Fertigkeits-EP zu erhalten.",
     "Recolecta materiales y recoge sus recompensas, o fabrica recetas disponibles, para ganar EXP de habilidad.",

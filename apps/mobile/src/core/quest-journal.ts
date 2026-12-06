@@ -26,6 +26,7 @@ export function questDestination(def:QuestDef,scoutingEnabled:boolean=SCOUTING_2
     const gathering=GATHERING.find(item=>item.itemId===def.targetId);
     return {tab:gathering?'Skills':'Inventory',label:gathering?'Find gathering activities':'Check Inventory',hint:gathering?`${gathering.name} · ${gathering.skillId} level ${gathering.unlockLevel}. Item objectives count carried Inventory items, not Bank storage.`:'Item objectives count carried Inventory items, not Bank storage.'};
   }
+  if(def.kind==='gather')return {tab:'Skills',label:'Open skills & crafting',hint:'Start any available gathering activity, then collect its rewards. Each completed action counts.'};
   if(def.kind==='skillLevel'||def.kind==='craft')return {tab:'Skills',label:'Open skills & crafting',hint:'Gather materials and collect their rewards, or craft eligible recipes, to increase skill XP.'};
   return {tab:'World',label:'Explore Asterfall',hint:'Character XP is awarded when combat rewards are collected on Home.'};
 }

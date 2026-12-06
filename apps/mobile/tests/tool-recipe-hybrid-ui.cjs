@@ -10,7 +10,8 @@ const app=read('App.tsx');
 const catalog=read('src/content/gathering-tools.ts');
 const source=read('src/core/working-toward.ts');
 
-assert.match(screen,/<GatheringToolLoadoutPanel state=\{state\} skillId=\{gatheringSkill\}/,'Skill screen delegates to the reviewed tier-first tool panel');
+assert.match(screen,/<GatheringToolSwitchBar state=\{state\} skillId=\{gatheringSkill\}/,'Gathering skills show the compact tool bar and open the Gathering Tools screen');
+assert.match(require('fs').readFileSync(require('path').join(__dirname,'../src/components/GatheringToolsManager.tsx'),'utf8'),/<GatheringToolLoadoutPanel state=\{state\} skillId=\{skillId\}/,'Skill screen delegates to the reviewed tier-first tool panel');
 assert.match(toolPanel,/const \[inspected,setInspected\]=useState<Tier\|null>\(\(\)=>defaultTool\?\.tier\?\?null\)/,'Initial selection follows the equipped loadout and remains stable');
 assert.match(toolPanel,/const selected=tools\.find\(tool=>tool\.tier===inspected\)\?\?defaultTool/,'Only one selected tier is inspected');
 assert.match(toolPanel,/const selectTier=\(tier:Tier\)=>setInspected\(tier\)/,'Selecting a tier never toggles equipment or collapses the detail');

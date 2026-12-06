@@ -1773,7 +1773,19 @@ const storyBossRewardCopy={
   "GUARANTEED REWARDS":["GUARANTEED REWARDS","GARANTIERTE BELOHNUNGEN","RECOMPENSAS GARANTIZADAS","GEGARANDEERDE BELONINGEN","RICOMPENSE GARANTITE","RÉCOMPENSES GARANTIES"],
   "BOSS DROPS":["BOSS DROPS","BOSSBEUTE","BOTÍN DEL JEFE","BAASBUIT","BOTTINO DEL BOSS","BUTIN DU BOSS"],
 } as const satisfies Record<string,TranslationRow>;
-const rows={...common,...storyBossRewardCopy,...combat,...queue,...skills,...inventory,...rewards,...crafting,...details,...enhancement};
+// Starter flow: explicit start buttons, compact tool bar and the combined Gathering Tools screen.
+const starterFlow={
+ "Manage tools":["Manage tools","Werkzeuge verwalten","Gestionar herramientas","Gereedschap beheren","Gestisci attrezzi","Gérer les outils"],
+ "Gathering Tools":["Gathering Tools","Sammelwerkzeuge","Herramientas de recolección","Verzamelgereedschap","Attrezzi da raccolta","Outils de récolte"],
+ "{count} active · {percent}% shorter action time":["{count} active · {percent}% shorter action time","{count} aktiv · {percent} % kürzere Aktionszeit","{count} activas · {percent} % menos tiempo de acción","{count} actief · {percent}% kortere actietijd","{count} attivi · {percent}% di tempo d’azione in meno","{count} actifs · {percent} % de temps d’action en moins"],
+ "Switch to reserve":["Switch to reserve","Zur Reserve wechseln","Cambiar a la reserva","Wissel naar reserve","Passa alla riserva","Passer à la réserve"],
+ "Equip, switch and craft the tools for every gathering skill here. Herbalism needs no tools.":["Equip, switch and craft the tools for every gathering skill here. Herbalism needs no tools.","Rüste hier die Werkzeuge aller Sammelfertigkeiten aus, wechsle sie und stelle neue her. Kräuterkunde braucht keine Werkzeuge.","Equipa, cambia y fabrica aquí las herramientas de todas las habilidades de recolección. La herboristería no necesita herramientas.","Rust hier het gereedschap voor elke verzamelvaardigheid uit, wissel het en maak nieuw. Kruidenkunde heeft geen gereedschap nodig.","Equipaggia, cambia e crea qui gli attrezzi di ogni abilità di raccolta. L’erboristeria non richiede attrezzi.","Équipez, changez et fabriquez ici les outils de chaque compétence de récolte. L’herboristerie ne nécessite aucun outil."],
+ "Gather":["Gather","Sammeln","Recolectar","Verzamelen","Raccogli","Récolter"],
+ "TAP TO GATHER":["TAP TO GATHER","ZUM SAMMELN ANTIPPEN","TOCA PARA RECOLECTAR","TIK OM TE VERZAMELEN","TOCCA PER RACCOGLIERE","TOUCHEZ POUR RÉCOLTER"],
+ "Show locked ({count})":["Show locked ({count})","Gesperrte anzeigen ({count})","Mostrar bloqueados ({count})","Vergrendelde tonen ({count})","Mostra bloccati ({count})","Afficher les verrouillés ({count})"],
+ "Hide locked":["Hide locked","Gesperrte ausblenden","Ocultar bloqueados","Vergrendelde verbergen","Nascondi bloccati","Masquer les verrouillés"],
+} as const satisfies Record<string,TranslationRow>;
+const rows={...starterFlow,...common,...storyBossRewardCopy,...combat,...queue,...skills,...inventory,...rewards,...crafting,...details,...enhancement};
 export type GameplayKey=keyof typeof rows;
 export const gameplayCatalogs=catalogsFor(rows);
 const frostfallExchangeEarlyLocales={
@@ -2111,6 +2123,20 @@ const activityShortcutLocales={
  "Remove {name} from favorites":["Убрать {name} из избранного","{name} favorilerden çıkar"],
 } as const;
 for(const [english,pair] of Object.entries(activityShortcutLocales)){
+ gameplayCatalogs.ru[english as GameplayKey]=pair[0];
+ gameplayCatalogs.tr[english as GameplayKey]=pair[1];
+}
+const starterFlowEarlyLocales={
+ "Manage tools":["Управление инструментами","Aletleri yönet"],
+ "Gathering Tools":["Инструменты сбора","Toplama Aletleri"],
+ "{count} active · {percent}% shorter action time":["Активно: {count} · действие на {percent}% быстрее","{count} etkin · %{percent} daha kısa eylem süresi"],
+ "Switch to reserve":["Взять запасной","Yedeğe geç"],
+ "Equip, switch and craft the tools for every gathering skill here. Herbalism needs no tools.":["Здесь можно надеть, сменить и создать инструменты для всех навыков сбора. Травничеству инструменты не нужны.","Tüm toplama becerilerinin aletlerini burada kuşan, değiştir ve üret. Şifacılık alet gerektirmez."],
+ "TAP TO GATHER":["НАЖМИТЕ ДЛЯ СБОРА","TOPLAMAK İÇİN DOKUN"],
+ "Show locked ({count})":["Показать закрытые ({count})","Kilitlileri göster ({count})"],
+ "Hide locked":["Скрыть закрытые","Kilitlileri gizle"],
+} as const;
+for(const [english,pair] of Object.entries(starterFlowEarlyLocales)){
  gameplayCatalogs.ru[english as GameplayKey]=pair[0];
  gameplayCatalogs.tr[english as GameplayKey]=pair[1];
 }

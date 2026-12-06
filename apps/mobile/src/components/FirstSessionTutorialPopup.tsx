@@ -28,8 +28,8 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
  const rows=prepare?tutorialPreparationProgress(state):[];
  const nextSkill=rows.find(row=>!row.practiced)?.skillId;
  const level=state.character?.level??0;
- const targetLevel=prepare?7:step.id==='level_ten'?10:undefined;
  const quest=QUESTS.find(row=>row.id===step.questId);
+ const targetLevel=prepare?quest?.requiredCharacterLevel??7:step.id==='level_ten'?quest?.required??10:undefined;
  const objective=!targetLevel&&!required&&quest?tutorialObjectiveProgress(state,step,quest.required):undefined;
  const progress=targetLevel?Math.min(targetLevel,Math.max(0,level)):objective?.current??0;
  const progressTarget=targetLevel??objective?.target;

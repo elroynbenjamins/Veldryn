@@ -63,7 +63,7 @@ import {sharedText} from '../i18n/shared';
 import {skillNavigatorText} from '../i18n/skill-navigator';
 import {ActiveGatheringScene} from '../components/ActiveGatheringScene';
 import {ActiveWorkshopScene} from '../components/ActiveWorkshopScene';
-import {GatheringToolLoadoutPanel} from '../components/GatheringToolLoadoutPanel';
+import {GatheringToolSwitchBar,GatheringToolsModal,gatheringSkillUsesTools} from '../components/GatheringToolsManager';
 import {contentCategoryColor} from '../theme/content-identity';
 
 export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onCraft,onClaimCraft,onClaimAllCrafts,onCancelCraft,onMoveCraftWaiting,onCraftPrerequisites,onEquipTool,onCharacter,onInventory,onWithdrawTool,onViewToolRecipes,onNavigateCraftingSource,onSelectSkill,onBackToHub,onOpenCombat,combatV2,onOpenScouting,onCommand=async()=>{},initialMode='gathering',initialSkill,initialAreaId,initialActionId,initialRecipeId,forgeResults,onDismissForgeResults}:{state:GameState;now?:number;onGather:(id:string)=>void|Promise<void>;onQueueGather:(id:string)=>void;onQueueRemove:(index:number)=>void;onQueueMove:(index:number,direction:'up'|'down')=>void;onQueueClear:()=>void;onQueueStart:()=>void;onCraft:(id:string,quantity?:number)=>void|CraftActionOutcome|Promise<void|CraftActionOutcome>;onClaimCraft:(jobId:string)=>void;onClaimAllCrafts:()=>void;onCancelCraft:(jobId:string)=>void;onMoveCraftWaiting:(jobId:string,direction:'up'|'down')=>void;onCraftPrerequisites:(recipeId:string)=>void;onEquipTool:(id:string)=>void;onCharacter:()=>void;onInventory:()=>void;onWithdrawTool?:(id:string)=>void|Promise<void>;onViewToolRecipes:()=>void;onNavigateCraftingSource?:(destination:import('../core/working-toward').WorkingTowardDestination)=>void;onSelectSkill?:(id:string)=>void;onBackToHub?:()=>void;onOpenCombat?:()=>void;combatV2?:CombatSkillHubV2Host;onOpenScouting?:()=>boolean;onCommand?:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMode?:'gathering'|'crafting'|'novice'|'faith';initialSkill?:SkillId|string;initialAreaId?:string;initialActionId?:string;initialRecipeId?:string;forgeResults?:readonly ForgeCraftResult[]|null;onDismissForgeResults?:()=>void}){
@@ -88,6 +88,9 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
   const mode=initialMode;
   const initialRecipe=initialRecipeId?RECIPES.find(row=>row.id===initialRecipeId):undefined,goalAction=initialActionId?gatheringDefs.find(row=>row.id===initialActionId):initialRecipe;
   const [openTools,setOpenTools]=useState<Record<string,boolean>>({});
+  // The combined Gathering Tools screen; 'all' opens it with every skill collapsed.
+  const [toolsScreen,setToolsScreen]=useState<GatheringSkillId|'all'|null>(null);
+  const toolsModal=<GatheringToolsModal visible={toolsScreen!==null} state={state} initialSkillId={toolsScreen&&toolsScreen!=='all'?toolsScreen:undefined} onClose={()=>setToolsScreen(null)} onCommand={onCommand} onInventory={onInventory} onWithdrawTool={onWithdrawTool} onViewToolRecipes={onViewToolRecipes} onNavigateCraftingSource={onNavigateCraftingSource}/>;
    // One expanded recipe across every gathering tool tier; never reset the whole skill screen.
    const [expandedToolId,setExpandedToolId]=useState<string|null>(null);
   const region=WORLD_ZONES.find(zone=>zone.id===currentRegionId(state))??WORLD_ZONES[0];
@@ -136,11 +139,11 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
     <ActiveWorkshopScene state={state} nowMs={now} skillId={initialSkill}/>
     <ConsumableWorkshop state={state} skillId={initialSkill} preferredRecipeId={initialRecipeId} onStart={(id,batches)=>onCommand({type:initialSkill==='alchemy'?'alchemy_start':'processing_start',args:{id,batches,batchMode:'selected'}})}/>
   </ScrollView>;
-  if(!initialSkill||initialSkill==='companion-mastery')return <SkillHub state={state} now={now} onSelect={onSelectSkill??(()=>{})} onCombat={onOpenCombat} onCharacter={onCharacter} combatV2={combatV2} onCommand={onCommand} initialMasteryInfoOpen={initialSkill==='companion-mastery'} onMasteryClosed={onBackToHub}/>;
+  if(!initialSkill||initialSkill==='companion-mastery')return <><SkillHub state={state} now={now} onSelect={onSelectSkill??(()=>{})} onCombat={onOpenCombat} onCharacter={onCharacter} combatV2={combatV2} onCommand={onCommand} initialMasteryInfoOpen={initialSkill==='companion-mastery'} onMasteryClosed={onBackToHub} onOpenTools={()=>setToolsScreen('all')}/>{toolsModal}</>;
   if(initialSkill==='exploration'&&SCOUTING_2_UI_CUTOVER_RELEASED)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={s.sub}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text><GameButton title={scoutingReviewText(language,'Open Exploration')} disabled={!onOpenScouting} onPress={()=>{onOpenScouting?.();}}/></ScrollView>;
   if(initialSkill==='exploration')return <ExplorationScreen state={state} now={now} onCommand={onCommand} onBack={onBackToHub}/>;
   const detailKind=initialSkill==='faith'?gt("Devotion skill"):(["mining","woodcutting","fishing","herbalism"] as string[]).includes(initialSkill)?gt("Gathering skill"):gt("Crafting skill");
-  return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+  return <><ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
 
     {mode!=='faith'&&initialSkill!=='faith'?<SkillHero state={state} skillId={initialSkill} kind={detailKind} region={mode==='gathering'?region:undefined}/>:null}
 
@@ -156,17 +159,13 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
     {mode!=='novice'&&mode!=='faith'&&initialSkill!=='faith'&&state.skills.filter(sk=>(!initialSkill||sk.skillId===initialSkill)&&(mode==='gathering'?gatheringDefs.some(g=>g.skillId===sk.skillId):RECIPES.some(r=>r.skillId===sk.skillId&&!r.noviceSetId))).map(sk=>{
       const gatheringSkill=sk.skillId as GatheringSkillId;
       return <View key={sk.skillId} style={s.group}>
-        {mode==='gathering'&&gatheringSkill!=='herbalism'?<Panel>
-          <GatheringToolLoadoutPanel state={state} skillId={gatheringSkill} onCommand={onCommand}
-            onInventory={onInventory} onWithdrawTool={onWithdrawTool} onViewToolRecipes={onViewToolRecipes}
-            onNavigateCraftingSource={onNavigateCraftingSource}/>
-         </Panel>:null}
         {mode==='gathering'&&<ActiveGatheringScene state={state} nowMs={now} skillId={gatheringSkill}/>}
+        {mode==='gathering'&&gatheringSkillUsesTools(gatheringSkill)?<GatheringToolSwitchBar state={state} skillId={gatheringSkill} onCommand={onCommand} onManage={()=>setToolsScreen(gatheringSkill)}/>:null}
         {mode==='gathering'&&<GatheringActivityList state={state} skillId={gatheringSkill} skillLevel={sk.level} preferredActionId={initialActionId} startingGatherId={startingGatherId} onGather={startGather} onQueue={onQueueGather} onQueueCommand={onCommand} onNavigate={onNavigateCraftingSource}/>}
         {mode==='crafting'&&<CraftingRecipeBrowser state={state} skillId={sk.skillId as 'smithing'|'cooking'|'alchemy'|'tailoring'|'enchanting'} initialQuery={initialRecipe?.name??''} preferredRecipeId={initialRecipeId} onCraft={onCraftWithFeedback} craftFeedback={craftFeedback} onQueueCommand={onCommand} onAlchemyStart={(id,batches)=>onCommand({type:'alchemy_start',args:{id,batches,batchMode:'selected'}})} onProcessingStart={(id,batches)=>onCommand({type:'processing_start',args:{id,batches,batchMode:'selected'}})} onNavigate={onNavigateCraftingSource} onCraftPrerequisites={onCraftPrerequisites}/>}
       </View>;
     })}
-  </ScrollView>;
+  </ScrollView>{toolsModal}</>;
 }
 function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);return StyleSheet.create({
     areaPicker:{flexDirection:'row',flexWrap:'wrap',gap:6,paddingVertical:3},
@@ -228,7 +227,7 @@ const SKILL_CATEGORY_DOMAINS:Record<SkillNavigatorCategory,GameplayDomainV2>={co
 const SKILL_CATEGORY_GLYPHS={combat:'skillCombat',gathering:'skillGathering',crafting:'skillCrafting',other:'skillOther'} as const;
 function skillEntryDomain(entry:SkillNavigatorEntry):GameplayDomainV2{return entry.id==='exploration'?'gathering':entry.id==='faith'?'magic':entry.route==='companion-mastery'||entry.route==='sanctuary'?'companions':SKILL_CATEGORY_DOMAINS[entry.category];}
 
-function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onCommand,initialMasteryInfoOpen=false,onMasteryClosed}:{state:GameState;now:number;onSelect:(id:string)=>void;onCombat?:()=>void;onCharacter?:()=>void;combatV2?:CombatSkillHubV2Host;onCommand:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMasteryInfoOpen?:boolean;onMasteryClosed?:()=>void}){
+function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onCommand,initialMasteryInfoOpen=false,onMasteryClosed,onOpenTools}:{onOpenTools?:()=>void;state:GameState;now:number;onSelect:(id:string)=>void;onCombat?:()=>void;onCharacter?:()=>void;combatV2?:CombatSkillHubV2Host;onCommand:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMasteryInfoOpen?:boolean;onMasteryClosed?:()=>void}){
  const {gt,gl,language}=useGameplayText();
  const a=(source:string,params?:Record<string,string|number>)=>accountText(language,source,params);
  const n=(key:Parameters<typeof skillNavigatorText>[1])=>skillNavigatorText(language,key);
@@ -365,6 +364,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onCommand,in
   <View style={hubStyles.navigatorToolbar}>
    <SearchField style={hubStyles.navigatorSearch} value={searchQuery} onChangeText={setSearchQuery}
     placeholder={sharedText(language,'Search')} accessibilityLabel={sharedText(language,'Search')}/>
+   {onOpenTools?<GameButton compact tone="secondary" testID="open-gathering-tools" title={gt('Gathering Tools')} onPress={onOpenTools}/>:null}
   </View>
   {visibleCount?<View style={hubStyles.navigatorSection}>
    {groups.map(group=>{

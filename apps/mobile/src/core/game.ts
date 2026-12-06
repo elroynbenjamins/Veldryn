@@ -1174,7 +1174,9 @@ export function previewActivityReward(state:GameState,nowMs:number,rateReview?:G
   return idleWindow.shouldStop&&!reward.stoppedReason?{...reward,stoppedReason:idleWindow.reason}:reward;
 }
 
-export function refreshQuests(state:GameState,lastCombatTarget?:string,lastKills=0):GameState{
+/** `lastGatherActions` counts gathering actions settled by this call; like kills, it
+ * only advances an active counting objective and is never recomputed from state. */
+export function refreshQuests(state:GameState,lastCombatTarget?:string,lastKills=0,lastGatherActions=0):GameState{
   const characterLevel=state.character?.level??0;
   let quests=state.quests.map((quest,index)=>{
     const definition=QUESTS[index],previous=index>0?state.quests[index-1]:undefined;
@@ -1184,6 +1186,7 @@ export function refreshQuests(state:GameState,lastCombatTarget?:string,lastKills
     return {...quest};
   });
   if(lastCombatTarget&&lastKills>0){quests=quests.map(q=>{const d=QUESTS.find(x=>x.id===q.questId);return q.status==='active'&&d?.kind==='kills'&&d.targetId===lastCombatTarget?{...q,progress:Math.min(d.required,q.progress+lastKills)}:q})}
+  if(lastGatherActions>0){quests=quests.map(q=>{const d=QUESTS.find(x=>x.id===q.questId);return q.status==='active'&&d?.kind==='gather'?{...q,progress:Math.min(d.required,q.progress+lastGatherActions)}:q})}
   quests=quests.map(q=>{
     const d=QUESTS.find(x=>x.id===q.questId);if(!d||q.status!=='active')return q;let progress=q.progress;
     if(d.kind==='item')progress=state.inventory.stacks.find(x=>x.itemId===d.targetId)?.quantity||0;
@@ -1397,7 +1400,8 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
     const nextBase={...recovering,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...(reward.explorationDiscoveries??[])])],exploredRouteIds,activity:idleWindow.shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,progressFraction:reward.nextProgressFraction}} as GameState;
     const next=commitDailySupplyTimedBoost(nextBase,supply);
     const progression=applyTrustedLongTermProgression(next,[{kind:'gathering',contentId:state.activity.targetId,units:reward.kills,startedAtMs:state.activity.lastClaimAtMs}],reward,settledAtMs,{accountId:longTermAccountScope(state),eventId:`activity:${state.character.id}:${state.activity.targetId}:${state.activity.lastClaimAtMs}:${settledAtMs}`}).state;
-    const eventApplied=refreshQuests(applyEventDiscoveries(applyEventDrops(progression,reward.eventDrops??[]),reward.eventDiscoveries??[]));
+    const gatherActions=['mining','woodcutting','fishing','herbalism'].includes(state.activity.kind)?Math.max(0,Math.floor(reward.kills)):0;
+    const eventApplied=refreshQuests(applyEventDiscoveries(applyEventDrops(progression,reward.eventDrops??[]),reward.eventDiscoveries??[]),undefined,0,gatherActions);
     const petSourceType=state.activity.kind==='exploration'?'exploration':'gathering';
     const petResult=applyCorePetActivityDrops(eventApplied,petSourceType,state.activity.targetId,reward.kills,`${state.character.id}:${state.activity.lastClaimAtMs}:${settledAtMs}`,undefined,(()=>{const candy=eventCandyWindow(state,'pet');return candy?{startsAtMs:candy.startsAtMs,endsAtMs:candy.endsAtMs,settlementStartsAtMs:state.activity.lastClaimAtMs,settlementEndsAtMs:settledAtMs}:undefined;})());
     const petReward:RewardBundle=petResult.drops.length?{...reward,petDrops:[...(reward.petDrops??[]),...petResult.drops]}:reward;

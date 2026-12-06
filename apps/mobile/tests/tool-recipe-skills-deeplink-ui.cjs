@@ -17,7 +17,8 @@ assert.match(route,/toolRecipeReturnRef\.current=\{skillId:selectedSkill,mode:sk
 assert.match(app,/if\(tab==='Skills'&&toolRecipeReturnRef\.current\)\{/,'Back should restore the originating gathering skill before showing the hub');
 assert.match(app,/setSkillsMode\(source\.mode\);setSelectedSkill\(source\.skillId\);setGoalActionId\(source\.actionId\);setGoalRecipeId\(source\.recipeId\)/,'Back should restore the originating skill and any target');
 assert.match(app,/if\(destination==='Skills'&&selectedSkill\)\{toolRecipeReturnRef\.current=null;setSelectedSkill\(undefined\);setGoalActionId\(undefined\);setGoalRecipeId\(undefined\);\}/,'Deliberate bottom-tab re-selection must still open Skills hub and clear the tool return route');
-assert.match(skills,/<GatheringToolLoadoutPanel state=\{state\} skillId=\{gatheringSkill\}/,'The reviewed tool panel must be mounted on the correct gathering skill');
+assert.match(skills,/<GatheringToolSwitchBar state=\{state\} skillId=\{gatheringSkill\}/,'Gathering skills show the compact tool bar and open the Gathering Tools screen');
+assert.match(require('fs').readFileSync(require('path').join(__dirname,'../src/components/GatheringToolsManager.tsx'),'utf8'),/<GatheringToolLoadoutPanel state=\{state\} skillId=\{skillId\}/,'The reviewed tool panel must be mounted on the correct gathering skill');
 assert.match(toolPanel,/recipeId:'CRAFT_'\+selected\.id/,'Every selected tool must link to its exact Smithing recipe');
 assert.match(toolPanel,/if\(selected&&onNavigateCraftingSource\)onNavigateCraftingSource\(\{/,'The tool UI passes a focused recipe route to the existing app navigator');
 assert.match(toolPanel,/onOpenSmithing=\{openSmithing\}/,'Inline recipe preview must use that exact Smithing deep link');

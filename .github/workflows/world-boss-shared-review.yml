@@ -5,6 +5,8 @@ on:
       - 'backend/src/server/combat/v2/world-boss-*-review.ts'
       - 'backend/src/server/combat/v2/world-boss-*-v108.ts'
       - 'backend/src/server/combat/v2/__tests__/world-boss-*-v108.ts'
+      - 'backend/src/server/combat/v2/world-boss-*-v109.ts'
+      - 'backend/src/server/combat/v2/__tests__/world-boss-*-v109.ts'
       - 'backend/src/server/combat/engine-v2-review.ts'
       - 'backend/src/server/combat/v2/__tests__/world-boss-shared-engine-review.ts'
       - 'backend/src/server/combat/v2/unified-equipment-encounter.ts'
@@ -31,6 +33,8 @@ jobs:
         run: node backend/dist/server/combat/v2/__tests__/world-boss-balance-v108.js
       - name: Run hidden V108 event, Sigil ledger, chests, shop and rankings
         run: node backend/dist/server/combat/v2/__tests__/world-boss-season-v108.js
+      - name: Run hidden V109 reserve / fight / settle service
+        run: node backend/dist/server/combat/v2/__tests__/world-boss-service-v109.js
       - name: Confirm no public route imports hidden preview and contribution tools
         shell: bash
         run: |

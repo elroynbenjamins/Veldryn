@@ -1,6 +1,6 @@
 # Veldryn 2.0 — production migration reconciliation (2026-12-06)
 
-Status: **read-only audit. Nothing was applied to production or staging.**
+Status: audit. One migration has since been applied to production (`social_name_consistency_v1`, 2026-12-06); nothing else was applied to production or staging. Winter Hearth small-guild goals is held for the 2.0 rollout because the live 1.0.13 client shows the old fixed goal.
 Compared `backend/supabase/migrations` on `main` (519 files) with the migration ledger and live
 objects of production (`nyjwigipamnvpdvpauuv`, 480 recorded versions, latest `20261204083754`).
 
@@ -20,7 +20,7 @@ objects of production (`nyjwigipamnvpdvpauuv`, 480 recorded versions, latest `20
 | Migration | Verified on production | Dependency |
 |---|---|---|
 | `20261130091500_winter_hearth_small_guild_goals_v1` | `guild_winter_hearth_2026_projects.logs_goal` column absent | 2.0 client reads `logsGoal`/`lightsGoal` and falls back to 25000/2500, so it works without it, but small guilds keep the large goal. File says coordinated server/client release required. |
-| `20261203100000_social_name_consistency_v1` | `social_player_search` and `friend_list` do not use `social_name` | Production build sets `EXPO_PUBLIC_SOCIAL_NAMES_PRODUCTION_ENABLED=true`; without this, friend, search, roster and block lists show character names instead of Social Names. |
+| `20261203100000_social_name_consistency_v1` — **applied to production 2026-12-06 as version `20261206202631`** | `social_player_search` and `friend_list` do not use `social_name` | Production build sets `EXPO_PUBLIC_SOCIAL_NAMES_PRODUCTION_ENABLED=true`; without this, friend, search, roster and block lists show character names instead of Social Names. |
 | `20261119183000_online_account_deletion_requests_v1` | `private.online_account_deletion_requests_v1` absent | Client RPCs exist but `ONLINE_ACCOUNT_DELETION_REQUESTS_RELEASED=false`. Required for iOS (in-app deletion); not required for Android 2.0. Also absent on staging. |
 | `20261124123857_exploration_scouting_2_hidden_foundation_v1` and `20261124123959_..._indexes_v1` | all eight scouting/achievement tables absent | Hidden: every `SCOUTING_2_*_RELEASED` flag is `false` and `EXPO_PUBLIC_SCOUTING_2` is unset in the production profile. Apply only if Scouting 2.0 ships in 2.0; `release-gates/exploration_scouting_2_release_check.sql` must pass first. |
 

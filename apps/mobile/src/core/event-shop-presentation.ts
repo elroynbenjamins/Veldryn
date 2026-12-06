@@ -1,4 +1,12 @@
-import type {EventReward,EventShopOffer} from '../content/live-events';
+import {eventCandies,type EventReward,type EventShopOffer,type LiveEventDef} from '../content/live-events';
+import {consumableDurationLabel} from './timed-consumable-presentation';
+
+/** Bond candy is an instant XP grant, not a one-second timed effect. */
+export function eventRewardDurationLabel(reward:Pick<EventReward,'kind'|'id'>,definition:Pick<LiveEventDef,'id'|'name'|'visualKey'>,language='en'):string{
+ if(reward.kind!=='candy')return '';
+ const candy=eventCandies(definition).find(row=>row.id===reward.id);
+ return candy&&candy.kind!=='companion'?consumableDurationLabel(candy.secondsPerUse,language):'';
+}
 
 /** A purchase-limit marker is not the same as global stock: each account has its own allowance. */
 export function eventShopPurchaseStatus(offer:Pick<EventShopOffer,'limit'|'reward'|'perUtcWeek'>,recordedCount:number){

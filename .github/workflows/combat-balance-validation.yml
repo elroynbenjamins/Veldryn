@@ -25,6 +25,7 @@ on:
       - 'apps/mobile/tests/ordinary-hunt.ts'
       - 'apps/mobile/src/core/class-combat.ts'
       - 'apps/mobile/tests/solo-role-hunt-parity.ts'
+      - 'apps/mobile/tests/solo-hunt-role-inversion-silverbrook.ts'
       - 'apps/mobile/src/core/class-stat-identity.ts'
       - 'apps/mobile/tests/class-stat-identity.ts'
       - 'apps/mobile/src/core/story-boss.ts'
@@ -91,5 +92,11 @@ jobs:
             fi
           done
           exit "$failed"
+      # 2.0 launch gate. Expected red until the 2.0 ordinary-hunt balance is mounted:
+      # a level 19 Tank must not out-farm a level 41 Damage class in the same gear tier.
+      # Non-blocking so unrelated combat changes are not held up; make it blocking when it turns green.
+      - name: 2.0 launch gate - Silverbrook solo-hunt role inversion (expected red)
+        continue-on-error: true
+        run: node .core-build/apps/mobile/tests/solo-hunt-role-inversion-silverbrook.js
       - name: Check live hunt float text and impact animation contracts
         run: node tests/hunt-live-damage-feedback.cjs

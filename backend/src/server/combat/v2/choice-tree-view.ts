@@ -6,7 +6,7 @@ import type {ChoiceAllocationViewV2} from './choice-allocation-service';
 const previewCaps:Readonly<Record<string,number>>=Object.freeze({...policy.caps});
 const labels:Readonly<Record<string,string>>={
  attackFlat:'Attack',defenseFlat:'Defense',maxHpFlat:'Max HP',healingPowerFlat:'Healing Power',
- accuracyFlat:'Accuracy',evasionFlat:'Evasion',hasteBps:'Haste',critChanceBps:'Critical Chance',
+ accuracyFlat:'Accuracy',evasionFlat:'Evasion',hasteBps:'Haste',critChanceBps:'Critical Chance',critDamageBps:'Critical Damage',penetrationBps:'Penetration',
  damageReductionBps:'Damage Reduction',retaliationBps:'Damage Retaliation',wardBps:'Elemental Ward',
  shieldStrengthBps:'Shield Strength',maxHpBps:'Max HP',defenseBps:'Defense',healingPowerBps:'Healing Power',
  physicalDamageBps:'Physical Damage',fireDamageBps:'Fire Damage',iceDamageBps:'Ice Damage',
@@ -16,7 +16,7 @@ const labels:Readonly<Record<string,string>>={
 };
 export function choiceStatLabelV2(stat:string,amount:number){
  if(!Object.hasOwn(labels,stat)||!Number.isFinite(amount))throw Error('choice_view_unknown_stat');
- return {label:labels[stat],value:stat.endsWith('Bps')?amount/100:amount,unit:stat==='critChanceBps'||stat==='wardBps'?'percentage_points' as const:stat.endsWith('Bps')?'percent' as const:'flat' as const};
+ return {label:labels[stat],value:stat.endsWith('Bps')?amount/100:amount,unit:stat==='critChanceBps'||stat==='wardBps'||stat==='penetrationBps'?'percentage_points' as const:stat.endsWith('Bps')?'percent' as const:'flat' as const};
 }
 export function projectChoiceTreeV2(view:ChoiceAllocationViewV2){
  const {row,combatLevel}=view;
@@ -33,7 +33,7 @@ export function projectChoiceTreeV2(view:ChoiceAllocationViewV2){
    effectiveDelta=(next[n.stat]??0)-current;
   }
   const angle=(n.spoke/36)*2*Math.PI-Math.PI/2,radius=n.ring/6;
-  return {id:n.id,kind:n.kind,stat:n.stat,amount:n.amount,capAmount:previewCaps[n.stat],display:choiceStatLabelV2(n.stat,n.amount),
+  return {id:n.id,kind:n.kind,...(n.name?{name:n.name}:{}),...(n.tradeoff?{tradeoff:{stat:n.tradeoff.stat,...choiceStatLabelV2(n.tradeoff.stat,n.tradeoff.amount)}}:{}),stat:n.stat,amount:n.amount,capAmount:previewCaps[n.stat],display:choiceStatLabelV2(n.stat,n.amount),
    x:Math.round(Math.cos(angle)*radius*10000)/10000,y:Math.round(Math.sin(angle)*radius*10000)/10000,
    root:tree.roots.includes(n.id),allocated,canAllocate,canRefund,
    state:allocated?'allocated':canAllocate?'available':'locked',

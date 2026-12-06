@@ -53,7 +53,7 @@ function copyBonuses(itemId:string,rarity:ItemRarity|undefined,row:Record<string
   if(item.slot==='weapon'){
    const rawVersion=row.weaponBonusRollVersion;
    const version=rawVersion===undefined||rawVersion===null?1:rawVersion;
-   if(typeof version!=='number'||![1,2,3,4,5,6,7].includes(version))return undefined;
+   if(typeof version!=='number'||![1,2,3,4,5,6,7,8].includes(version))return undefined;
    return normalizeWeaponBonuses(itemId,rarity,row.weaponBonuses,version as WeaponBonusRollVersion);
   }
   return normalizeEquipmentBonuses(itemId,rarity,row.equipmentBonuses,row.equipmentBonusRollVersion);

@@ -47998,6 +47998,11 @@ function memoizeCombatQuery(query) {
 }
 
 // src/server/combat/alchemy-ability.ts
+function gearAbilityDamageMultiplier(definition, abilityId) {
+  const bonus = definition.gearAbilityDamage;
+  if (!bonus || abilityId === "BASIC" || !Number.isFinite(bonus)) return 1;
+  return definition.abilities.some((a) => a.id === abilityId) ? 1 + Math.max(0, Math.min(0.5, bonus)) : 1;
+}
 function alchemyAbilityMultiplier(definition, abilityId) {
   const ability2 = definition.alchemyModifiers?.ability;
   if (ability2 === void 0 || ability2 === 1 || abilityId === "BASIC") return 1;
@@ -48627,6 +48632,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     raw2 *= source.definition.alchemyModifiers?.outgoing ?? 1;
     raw2 *= target2.definition.alchemyModifiers?.incoming ?? 1;
     raw2 *= alchemyAbilityMultiplier(source.definition, abilityId);
+    raw2 *= gearAbilityDamageMultiplier(source.definition, abilityId);
     raw2 *= gemOutgoingDamageMultiplierV1(source, target2, now, abilityId, eventType === "dot_tick");
     raw2 *= Math.max(0.1, 1 + modifier(source, "damage_done", now));
     raw2 *= Math.max(0.1, 1 + modifier(target2, "damage_taken", now));
@@ -55158,7 +55164,7 @@ function rarityAdjustedBonusRange(base, rarity) {
 }
 
 // ../apps/mobile/src/core/weapon-bonus-rolls.ts
-var WEAPON_BONUS_ROLL_VERSION = 7;
+var WEAPON_BONUS_ROLL_VERSION = 8;
 var WEAPON_BONUS_LABELS = {
   maxHp: "Max HP",
   armor: "Armor",
@@ -55195,7 +55201,14 @@ var ROLE_POOL = {
   Support: ["healingPower", "potency", "haste", "ward", "maxHp", "critRate"]
 };
 var LAUNCH_SAFE_BONUS_STATS = ["maxHp", "armor", "critRate", "critDamage", "accuracy", "evasion", "haste"];
-var WEAPON_BONUS_CURRENT_POOL = LAUNCH_SAFE_BONUS_STATS;
+var ABILITY_POWER_BONUS_STATS = [...LAUNCH_SAFE_BONUS_STATS, "abilityDamage", "healingPower"];
+var ABILITY_POWER_BPS_BY_BAND = {
+  2: [120, 330],
+  3: [240, 600],
+  5: [360, 750],
+  7: [450, 900],
+  9: [600, 1050]
+};
 var LAUNCH_SAFE_ROLE_POOL = {
   Tank: ["maxHp", "armor", "evasion", "haste"],
   Damage: ["critRate", "critDamage", "accuracy", "evasion", "haste"],
@@ -55272,16 +55285,17 @@ var V1_RANGE_BY_BAND = {
   9: [400, 600]
 };
 function weaponBonusRange(tier, stat, version = WEAPON_BONUS_ROLL_VERSION, rarity = "uncommon") {
-  const band = tier === 1 && (version === 6 || version === 7) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
-  if (band === void 0 || tier === 1 && version !== 6 && version !== 7) return void 0;
+  const band = tier === 1 && (version === 6 || version === 7 || version === 8) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
+  if (band === void 0 || tier === 1 && version !== 6 && version !== 7 && version !== 8) return void 0;
   if ((version === 6 || version === 7) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
+  if (version === 8 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
   const legacy = WEAPON_BONUS_BPS_BY_BAND[band][stat];
   if (version === 1) return V1_RANGE_BY_BAND[band];
   if (version === 2) return legacy;
-  if (version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
+  if (version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8) return void 0;
   if ((version === 4 || version === 5 || version === 6 || version === 7) && stat === "abilityDamage") return void 0;
-  if ((version === 5 || version === 6 || version === 7) && stat === "tenacity") return void 0;
-  const baseline = legacy ?? V3_EXTRA_BPS_BY_BAND[band][stat];
+  if ((version === 5 || version === 6 || version === 7 || version === 8) && stat === "tenacity") return void 0;
+  const baseline = version === 8 && (stat === "abilityDamage" || stat === "healingPower") ? ABILITY_POWER_BPS_BY_BAND[band] : legacy ?? V3_EXTRA_BPS_BY_BAND[band][stat];
   if (!baseline) return void 0;
   if (tier === 1) {
     const low = Math.max(10, Math.round(baseline[0] / 20) * 10);
@@ -55301,9 +55315,9 @@ function weaponBonusConfig(itemId, rarity, version = WEAPON_BONUS_ROLL_VERSION) 
   }
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 || version !== 7 && !role) return void 0;
-  const count = tier >= 5 || (version === 7 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
-  const pool = version === 7 ? WEAPON_BONUS_CURRENT_POOL : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role] : version === 5 ? ROLE_POOL[role] : version === 4 ? V4_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL[role] : LEGACY_ROLE_POOL[role];
+  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 || version !== 7 && version !== 8 && !role) return void 0;
+  const count = tier >= 5 || (version === 7 || version === 8 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
+  const pool = version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role] : version === 5 ? ROLE_POOL[role] : version === 4 ? V4_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL[role] : LEGACY_ROLE_POOL[role];
   return { tier, role, count, pool };
 }
 function rollWeaponBonuses(itemId, rarity, receiptKey, trustedRoll) {
@@ -55313,10 +55327,10 @@ function rollWeaponBonuses(itemId, rarity, receiptKey, trustedRoll) {
   const pool = [...cfg.pool], out = [];
   const seed = `${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
   for (let index = 0; index < cfg.count; index++) {
-    const statUnit = deterministicCraftRarityRoll(`weapon-affix:v7:stat:${seed}:${index}`);
+    const statUnit = deterministicCraftRarityRoll(`weapon-affix:v8:stat:${seed}:${index}`);
     const position = Math.min(pool.length - 1, Math.floor(statUnit * pool.length));
     const [stat] = pool.splice(position, 1);
-    const valueUnit = deterministicCraftRarityRoll(`weapon-affix:v7:value:${seed}:${index}`);
+    const valueUnit = deterministicCraftRarityRoll(`weapon-affix:v8:value:${seed}:${index}`);
     const range = weaponBonusRange(cfg.tier, stat, WEAPON_BONUS_ROLL_VERSION, rarity);
     const steps = (range[1] - range[0]) / STEP_BPS2;
     out.push({ stat, basisPoints: range[0] + STEP_BPS2 * Math.min(steps, Math.floor(valueUnit * (steps + 1))) });
@@ -55339,7 +55353,7 @@ function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROL
 }
 
 // ../apps/mobile/src/core/equipment-bonus-rolls.ts
-var EQUIPMENT_BONUS_ROLL_VERSION = 6;
+var EQUIPMENT_BONUS_ROLL_VERSION = 7;
 var HIGH_RARITIES2 = ["epic", "legendary", "mythic"];
 var LEGACY_ROLE_POOL2 = {
   Tank: ["maxHp", "armor", "ward", "tenacity", "evasion", "haste"],
@@ -55385,19 +55399,20 @@ function equipmentBonusConfig(itemId, rarity, version = EQUIPMENT_BONUS_ROLL_VER
   }
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 || version !== 6 && !role) return void 0;
-  const count = tier >= 5 || (version === 6 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
-  const pool = version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role] : version === 2 ? V2_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL2[role] : version === 4 ? ROLE_POOL2[role] : LAUNCH_SAFE_ROLE_POOL[role];
+  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 && version !== 7 || version !== 6 && version !== 7 && !role) return void 0;
+  const count = tier >= 5 || (version === 6 || version === 7 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
+  const pool = version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role] : version === 2 ? V2_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL2[role] : version === 4 ? ROLE_POOL2[role] : LAUNCH_SAFE_ROLE_POOL[role];
   return { tier, role, slot: item.slot, count, pool };
 }
 function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQUIPMENT_BONUS_ROLL_VERSION) {
-  const band = tier === 1 && (version === 5 || version === 6) ? 2 : bandForTier(tier);
-  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6) return void 0;
-  if (tier === 1 && version !== 5 && version !== 6) return void 0;
+  const band = tier === 1 && (version === 5 || version === 6 || version === 7) ? 2 : bandForTier(tier);
+  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
+  if (tier === 1 && version !== 5 && version !== 6 && version !== 7) return void 0;
+  if (version === 7 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
   if ((version === 5 || version === 6) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
   if ((version === 3 || version === 4 || version === 5 || version === 6) && stat === "abilityDamage") return void 0;
-  if ((version === 4 || version === 5 || version === 6) && stat === "tenacity") return void 0;
-  const base = version === 1 ? stat === "evasion" || stat === "critDamage" ? EXTRA_RANGES[band][stat] : weaponBonusRange(tier, stat, 2) : weaponBonusRange(tier, stat, version === 6 ? 7 : version === 5 ? 6 : 3, "uncommon");
+  if ((version === 4 || version === 5 || version === 6 || version === 7) && stat === "tenacity") return void 0;
+  const base = version === 1 ? stat === "evasion" || stat === "critDamage" ? EXTRA_RANGES[band][stat] : weaponBonusRange(tier, stat, 2) : weaponBonusRange(tier, stat, version === 7 ? 8 : version === 6 ? 7 : version === 5 ? 6 : 3, "uncommon");
   if (!base) return void 0;
   const factor = slot === "offhand" ? 0.8 : slot === "amulet" || slot === "ring" ? 0.7 : 0.55;
   const min = Math.max(STEP_BPS3, Math.ceil(base[0] * factor / STEP_BPS3) * STEP_BPS3);
@@ -55411,17 +55426,17 @@ function rollEquipmentBonuses(itemId, rarity, receiptKey, trustedRoll) {
   const available = [...cfg.pool], result = [];
   const seed = `${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
   for (let index = 0; index < cfg.count; index++) {
-    const choice = deterministicCraftRarityRoll(`equipment-affix:v6:stat:${seed}:${index}`);
+    const choice = deterministicCraftRarityRoll(`equipment-affix:v7:stat:${seed}:${index}`);
     const [stat] = available.splice(Math.min(available.length - 1, Math.floor(choice * available.length)), 1);
     const [minimum, maximum] = equipmentBonusRange(cfg.tier, stat, cfg.slot, rarity);
     const steps = (maximum - minimum) / STEP_BPS3;
-    const roll = deterministicCraftRarityRoll(`equipment-affix:v6:value:${seed}:${index}`);
+    const roll = deterministicCraftRarityRoll(`equipment-affix:v7:value:${seed}:${index}`);
     result.push({ stat, basisPoints: minimum + STEP_BPS3 * Math.min(steps, Math.floor(roll * (steps + 1))) });
   }
   return result;
 }
 function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6) return void 0;
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
   const cfg = equipmentBonusConfig(itemId, rarity, version);
   if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
   const seen = /* @__PURE__ */ new Set(), result = [];
@@ -55474,7 +55489,7 @@ function normalizeCraftedGearInstances(raw2) {
       if (item.type !== "gear") return [];
       const rarity = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
       const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
-      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
+      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
       return [{
         id: String(row.id).slice(0, 180),
         itemId: item.id,
@@ -55487,7 +55502,7 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity, row.weaponBonuses, version) : void 0,
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity, row.equipmentBonuses, row.equipmentBonusRollVersion),
-        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 ? row.equipmentBonusRollVersion : void 0,
+        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 ? row.equipmentBonusRollVersion : void 0,
         acquireSource: "craft",
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
         createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),
@@ -56364,8 +56379,9 @@ function activeEquipmentBuildStats(state) {
     critRate: sets.critRate + (pp.critRate ?? 0) + rolled("critRate"),
     critDamage: (0.5 + sets.critDamage) * (1 + (p.critDamage ?? 0)) - 0.5 + rolled("critDamage"),
     evasion: sets.evasion + (pp.evasion ?? 0) + rolled("evasion"),
-    abilityDamage: rolled("abilityDamage"),
-    healingPower: rolled("healingPower")
+    // Ability power stats only scale the class-skill share of output; cap each at +50%.
+    abilityDamage: Math.min(0.5, rolled("abilityDamage")),
+    healingPower: Math.min(0.5, rolled("healingPower"))
   };
 }
 function equipmentSetCombatModifiers(state, baseCritChance = 0.05, baseAccuracy = 0.84) {
@@ -65580,11 +65596,102 @@ function applyCharacterCompanionAssist(owner, progress) {
   return { ...owner, stats: stats4, abilities: [...owner.abilities, ability2], tags: [...owner.tags ?? [], `companion:${def.id}`] };
 }
 
+// src/server/combat/content/launch-combat.ts
+var stats2 = (maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance = 0.08, haste = 0.05) => ({ maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance, critMultiplier: 1.5, haste });
+var dmg = (id, name, coeff, cooldownMs, priority, extra = {}) => ({ id, name, cooldownMs, castTimeMs: 0, target: "current_target", priority, effects: [{ kind: "damage", coeff, damageType: "physical" }], ...extra });
+var LAUNCH_SKILL_SHARE_TUNING = {
+  Ironwarden: { skill: 0.526, basic: 1.29 },
+  Bastion: { skill: 0.625, basic: 1.176 },
+  Dreadguard: { skill: 0.55, basic: 1.3 },
+  Wayfinder: { skill: 0.516, basic: 1.861 },
+  Ravager: { skill: 0.469, basic: 1.944 },
+  Hexweaver: { skill: 0.636, basic: 1.444 },
+  "Knife Dancer": { skill: 0.53, basic: 1.912 },
+  Dawnkeeper: { skill: 0.909, basic: 1.045 },
+  Stonecaller: { skill: 0.778, basic: 1.125 }
+};
+var GAME_CLASS_LAUNCH_NAMES = {
+  IRONWARDEN: "Ironwarden",
+  BASTION: "Bastion",
+  DREADGUARD: "Dreadguard",
+  WAYFINDER: "Wayfinder",
+  RAVAGER: "Ravager",
+  HEXWEAVER: "Hexweaver",
+  KNIFE_DANCER: "Knife Dancer",
+  DAWNKEEPER: "Dawnkeeper",
+  STONECALLER: "Stonecaller"
+};
+function launchSkillShareTuning(classId) {
+  return LAUNCH_SKILL_SHARE_TUNING[GAME_CLASS_LAUNCH_NAMES[classId] ?? classId];
+}
+function tuneSkillShare(classId, abilities) {
+  const k = launchSkillShareTuning(classId)?.skill ?? 1;
+  return abilities.map((ability2) => ({ ...ability2, effects: ability2.effects.map((effect2) => effect2.kind === "damage" || effect2.kind === "dot" ? { ...effect2, coeff: effect2.coeff === void 0 ? effect2.coeff : effect2.coeff * k, ...effect2.kind === "damage" && effect2.threatMultiplier !== void 0 ? { threatMultiplier: effect2.threatMultiplier / k } : {} } : effect2) }));
+}
+function withLaunchSkillShare(definition) {
+  const tuning = launchSkillShareTuning(definition.classId ?? "");
+  if (!tuning) return definition;
+  return { ...definition, basicAttackCoeff: definition.basicAttackCoeff * tuning.basic, abilities: tuneSkillShare(definition.classId, definition.abilities) };
+}
+function launchPlayer(classId, level = 25) {
+  const scale = level / 25;
+  const common = { team: "players", level, basicAttackMs: 2400, basicAttackCoeff: 0.7 };
+  const make = (name, role, s, abilities) => ({ id: `P_${classId}`, classId, name, ...common, role, stats: s, abilities });
+  switch (classId) {
+    case "Ironwarden":
+      return make("Ironwarden", "tank", stats2(5200 * scale, 420 * scale, 180 * scale, 1500 * scale, 680, 180, 0.05, 0.03), [
+        { id: "IW_TAUNT", name: "Rune Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.55, threatMultiplier: 4 }] },
+        { id: "IW_WARD", name: "Oathwall", cooldownMs: 12e3, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "shield", coeff: 2.4 }] },
+        dmg("IW_BASH", "Rune Bash", 1.05, 6500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 1.05, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
+      ]);
+    // Newer solo tanks retain their relative base HP/ATK/DEF budgets against
+    // Ironwarden (164/155,14/15,20/19 and 150/155,17/15,17/19).
+    case "Bastion":
+      return make("Bastion", "tank", stats2(5200 * 164 / 155 * scale, 420 * 14 / 15 * scale, 180 * scale, 1500 * 20 / 19 * scale, 680, 180, 0.05, 0.03), [
+        { id: "BT_CHALLENGE", name: "Bastion Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.45, threatMultiplier: 4 }] },
+        { id: "BT_FORTRESS", name: "Layered Fortress", cooldownMs: 12e3, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "shield", coeff: 2.7 }] },
+        dmg("BT_REBUFF", "Fortress Rebuff", 0.8, 7500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 0.8, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
+      ]);
+    case "Dreadguard":
+      return make("Dreadguard", "tank", stats2(5200 * 150 / 155 * scale, 420 * 17 / 15 * scale, 180 * scale, 1500 * 17 / 19 * scale, 680, 180, 0.05, 0.03), [
+        { id: "DG_CHALLENGE", name: "Dread Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.75, threatMultiplier: 4 }] },
+        { id: "DG_SUSTAIN", name: "Grim Resolve", cooldownMs: 6500, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "heal", coeff: 3 }] },
+        dmg("DG_BIND", "Binding Chain", 0.95, 6500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 0.95, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
+      ]);
+    case "Dawnkeeper":
+      return make("Dawnkeeper", "support", stats2(3600 * scale, 300 * scale, 720 * scale, 820 * scale, 720, 230, 0.07, 0.08), [
+        { id: "DK_HEAL", name: "Dawn Mend", cooldownMs: 4200, castTimeMs: 500, target: "lowest_hp_ally", priority: 100, aiCondition: "ally_below_50", effects: [{ kind: "heal", coeff: 1.25 }] },
+        { id: "DK_HOT", name: "Sunthread", cooldownMs: 8e3, castTimeMs: 0, target: "threatened_ally", priority: 80, aiCondition: "ally_below_80_or_targeted", effects: [{ kind: "hot", coeff: 0.34, durationMs: 6e3, tickMs: 2e3 }] },
+        dmg("DK_SMITE", "Sun Smite", 0.75, 5500, 40)
+      ]);
+    case "Stonecaller":
+      return make("Stonecaller", "support", stats2(4100 * scale, 340 * scale, 570 * scale, 1050 * scale, 690, 190, 0.06, 0.04), [
+        { id: "SC_SHIELD", name: "Resonant Armor", cooldownMs: 7e3, castTimeMs: 0, target: "threatened_ally", priority: 90, aiCondition: "ally_below_80_or_targeted", effects: [{ kind: "shield", coeff: 1.1 }] },
+        { id: "SC_HEAL", name: "River Stone", cooldownMs: 6500, castTimeMs: 0, target: "lowest_hp_ally", priority: 85, aiCondition: "ally_below_50", effects: [{ kind: "heal", coeff: 0.8 }] },
+        dmg("SC_THUNDER", "Thunder Totem", 0.95, 6e3, 55, { effects: [{ kind: "damage", coeff: 0.95, damageType: "nature" }, { kind: "debuff", tag: "damage_taken", value: 0.05, durationMs: 4e3 }] })
+      ]);
+    case "Wayfinder":
+      return make("Wayfinder", "damage", stats2(3300 * scale, 610 * scale, 100, 700 * scale, 810, 270, 0.15, 0.1), [dmg("WF_QUARRY", "Perfect Quarry", 1.75, 7e3, 90), dmg("WF_SHOT", "Windshot", 1.1, 4500, 70)]);
+    case "Ravager":
+      return make("Ravager", "damage", stats2(4e3 * scale, 650 * scale, 80, 900 * scale, 700, 160, 0.12, 0.05), [dmg("RV_CRUSH", "Crush Guard", 1.6, 6500, 85, { effects: [{ kind: "damage", coeff: 1.6 }, { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 5e3 }] }), dmg("RV_SWING", "Titan Swing", 1.15, 4200, 65)]);
+    case "Hexweaver":
+      return make("Hexweaver", "damage", stats2(3e3 * scale, 620 * scale, 120, 620 * scale, 790, 250, 0.13, 0.09), [
+        { id: "HX_CURSE", name: "Black Thread", cooldownMs: 6500, castTimeMs: 600, target: "current_target", priority: 90, effects: [{ kind: "damage", coeff: 0.65, damageType: "shadow" }, { kind: "dot", coeff: 0.3, damageType: "shadow", durationMs: 6e3, tickMs: 2e3 }] },
+        dmg("HX_NULL", "Null Script", 1.25, 7e3, 80, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 1.25, damageType: "arcane" }, { kind: "interrupt" }], aiCondition: "target_casting" })
+      ]);
+    case "Knife Dancer":
+      return make("Knife Dancer", "damage", stats2(3150 * scale, 640 * scale, 70, 660 * scale, 800, 330, 0.18, 0.14), [dmg("KD_LOOP", "Scarlet Loop", 1.35, 5e3, 85), dmg("KD_FEINT", "Feintstep", 1, 3800, 75)]);
+    default:
+      throw new Error(`unknown_class:${classId}`);
+  }
+}
+
 // src/server/combat/snapshot-adapter.ts
 function combatantFromVerifiedSnapshot(s, abilities) {
   if (!Number.isInteger(s.level) || s.level < 1 || s.level > 100) throw new Error("invalid_snapshot_level");
   if ([s.maxHp, s.attackPower, s.healingPower, s.defense, s.accuracy, s.evasion, s.critChance, s.haste, s.critMultiplier ?? COMBAT_LIMITS.defaultCritMultiplier].some((value) => !Number.isFinite(value)) || s.maxHp <= 0 || [s.attackPower, s.healingPower, s.defense, s.accuracy, s.evasion].some((value) => value < 0)) throw new Error("invalid_snapshot_stats");
-  return applyCharacterCompanionAssist({
+  const gearAbilityDamage = Math.max(0, Math.min(0.5, Number.isFinite(s.abilityDamagePct) ? s.abilityDamagePct : 0));
+  return applyCharacterCompanionAssist(withLaunchSkillShare({
     id: s.characterId,
     classId: s.classId,
     name: s.displayName || s.classId,
@@ -65596,8 +65703,9 @@ function combatantFromVerifiedSnapshot(s, abilities) {
     basicAttackCoeff: 0.7,
     abilities,
     tags: s.bodyPresentation ? [`body:${s.bodyPresentation}`] : [],
-    effectGems: s.effectGems
-  }, s.combatCompanion);
+    effectGems: s.effectGems,
+    ...gearAbilityDamage > 0 ? { gearAbilityDamage } : {}
+  }), s.combatCompanion);
 }
 
 // src/server/content/combat-stat-contract-v20.ts
@@ -65629,35 +65737,35 @@ function mechanicDamagePolicyV20(input) {
 }
 
 // src/server/content/sunscar-region-v20.ts
-var stats2 = (v) => {
+var stats3 = (v) => {
   const errors = validateCombatStatsV20(v);
   if (errors.length) throw new Error(`invalid_sunscar_stats:${errors.join(",")}`);
   return v;
 };
 var mech = mechanicDamagePolicyV20;
 var SUNSCAR_ENEMIES_V20 = [
-  { id: "SUNMON_001", name: "Dune Jackal", level: 25, zoneId: "ZONE_006", role: "striker", damageType: "physical", stats: stats2({ maxHp: 565, power: 52, accuracy: 82, armor: 34, ward: 18, evasion: 20, critChance: 0.08, critDamage: 1.5, haste: 0.04, tenacity: 0.08, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Pack Hunt: gains modest accuracy when another Jackal is present.", mechanicPolicy: mech({ telegraphed: false, avoidable: false, basicAttack: true }), drops: ["jackal_leather", "dune_fang"] },
-  { id: "SUNMON_002", name: "Spice Thief", level: 27, zoneId: "ZONE_006", role: "skirmisher", damageType: "physical", stats: stats2({ maxHp: 590, power: 54, accuracy: 88, armor: 30, ward: 24, evasion: 28, critChance: 0.09, critDamage: 1.55, haste: 0.07, tenacity: 0.1, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Smoke Step: brief accuracy penalty, then a repositioning strike.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["saffron_cloth", "thief_coins"] },
-  { id: "SUNMON_003", name: "Glasswing Locust", level: 29, zoneId: "ZONE_006", role: "swarm", damageType: "physical", stats: stats2({ maxHp: 520, power: 51, accuracy: 86, armor: 28, ward: 20, evasion: 34, critChance: 0.06, critDamage: 1.45, haste: 0.14, tenacity: 0.06, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Wingstorm: rapid low-damage multi-hit sequence.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["glass_chitin"] },
-  { id: "SUNMON_004", name: "Scorchscale Lizard", level: 30, zoneId: "ZONE_007", role: "bruiser", damageType: "fire", stats: stats2({ maxHp: 760, power: 60, accuracy: 84, armor: 46, ward: 35, evasion: 16, critChance: 0.06, critDamage: 1.5, haste: 0.02, tenacity: 0.14, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Heat Scale: repeated hits build a short fire-pressure stack.", mechanicPolicy: mech({ telegraphed: false, avoidable: false, basicAttack: true }), drops: ["scorchscale", "desert_meat"] },
-  { id: "SUNMON_005", name: "Sunspine Scorpion", level: 32, zoneId: "ZONE_007", role: "assassin", damageType: "poison", stats: stats2({ maxHp: 690, power: 64, accuracy: 94, armor: 38, ward: 30, evasion: 26, critChance: 0.12, critDamage: 1.6, haste: 0.08, tenacity: 0.12, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Sunspine Sting: clear telegraph; failure applies poison pressure.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["SUNRES_009", "scorpion_carapace"] },
-  { id: "SUNMON_006", name: "Dune Strider", level: 34, zoneId: "ZONE_007", role: "tank", damageType: "physical", stats: stats2({ maxHp: 1040, power: 62, accuracy: 82, armor: 72, ward: 42, evasion: 10, critChance: 0.04, critDamage: 1.45, haste: -0.02, tenacity: 0.24, healingPower: 0, shieldingPower: 16 }), signatureMechanic: "Shell Brace: short high-armor state that rewards timing rather than raw DPS.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["strider_hide", "sunstone_fragment"] },
-  { id: "SUNMON_007", name: "Ash Vulture", level: 35, zoneId: "ZONE_007", role: "hunter", damageType: "physical", stats: stats2({ maxHp: 740, power: 69, accuracy: 96, armor: 34, ward: 32, evasion: 32, critChance: 0.13, critDamage: 1.55, haste: 0.09, tenacity: 0.1, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Carrion Focus: prioritizes wounded targets but exposes itself during the dive.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["ash_feather", "vulture_talon"] },
-  { id: "SUNMON_008", name: "Mirage Eel", level: 32, zoneId: "ZONE_008", role: "caster", damageType: "arcane", stats: stats2({ maxHp: 650, power: 66, accuracy: 91, armor: 26, ward: 54, evasion: 30, critChance: 0.08, critDamage: 1.55, haste: 0.08, tenacity: 0.14, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "False Current: creates an illusion copy; the true cast has a subtle tell.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["mirage_essence", "oasis_fish"] },
-  { id: "SUNMON_009", name: "Oasis Keeper", level: 35, zoneId: "ZONE_008", role: "support", damageType: "nature", stats: stats2({ maxHp: 830, power: 56, accuracy: 84, armor: 40, ward: 60, evasion: 16, critChance: 0.04, critDamage: 1.4, haste: 0.05, tenacity: 0.2, healingPower: 46, shieldingPower: 18 }), signatureMechanic: "Keeper Bloom: heals nearby monsters unless interrupted or pressured.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["oasis_herb", "water_pearl"] },
-  { id: "SUNMON_010", name: "Shimmer Wraith", level: 38, zoneId: "ZONE_008", role: "disruptor", damageType: "arcane", stats: stats2({ maxHp: 800, power: 74, accuracy: 98, armor: 28, ward: 68, evasion: 38, critChance: 0.09, critDamage: 1.55, haste: 0.1, tenacity: 0.24, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Refraction: applies a temporary accuracy debuff and shifts position.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["mirage_essence"] },
-  { id: "SUNMON_011", name: "Star-Scribed Scarab", level: 37, zoneId: "ZONE_009", role: "tank", damageType: "arcane", stats: stats2({ maxHp: 1200, power: 68, accuracy: 88, armor: 80, ward: 72, evasion: 8, critChance: 0.04, critDamage: 1.45, haste: -0.03, tenacity: 0.3, healingPower: 0, shieldingPower: 30 }), signatureMechanic: "Runic Shell: alternates Armor- and Ward-favored protection.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["star_glass", "scarab_plate"] },
-  { id: "SUNMON_012", name: "Dustbound Astronomer", level: 39, zoneId: "ZONE_009", role: "caster", damageType: "arcane", stats: stats2({ maxHp: 900, power: 82, accuracy: 101, armor: 34, ward: 74, evasion: 20, critChance: 0.08, critDamage: 1.6, haste: 0.06, tenacity: 0.22, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Starfall Script: interruptible cast placing deterministic impact zones.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["SUNRES_011", "relic_script"] },
-  { id: "SUNMON_013", name: "Solar Construct", level: 41, zoneId: "ZONE_009", role: "artillery", damageType: "fire", stats: stats2({ maxHp: 1120, power: 87, accuracy: 104, armor: 68, ward: 58, evasion: 12, critChance: 0.05, critDamage: 1.5, haste: 0.01, tenacity: 0.28, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Solar Beam: fixed line telegraph; the beam itself cannot crit.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["sun_core", "amberglass_shard"] },
-  { id: "SUNMON_014", name: "Void Lens", level: 43, zoneId: "ZONE_009", role: "disruptor", damageType: "shadow", stats: stats2({ maxHp: 1050, power: 92, accuracy: 108, armor: 46, ward: 82, evasion: 24, critChance: 0.07, critDamage: 1.6, haste: 0.08, tenacity: 0.32, healingPower: 0, shieldingPower: 22 }), signatureMechanic: "Reflection Window: attacking into the obvious reflect state is punished.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["void_lens_shard", "SUNRES_011"] },
-  { id: "SUNMON_015", name: "Crown Guard Scarab", level: 43, zoneId: "ZONE_010", role: "guardian", damageType: "physical", stats: stats2({ maxHp: 1420, power: 88, accuracy: 96, armor: 96, ward: 66, evasion: 8, critChance: 0.04, critDamage: 1.45, haste: 0, tenacity: 0.38, healingPower: 0, shieldingPower: 40 }), signatureMechanic: "Royal Guard: redirects part of an ally's incoming damage until broken.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["SUNRES_010", "royal_shell"] },
-  { id: "SUNMON_016", name: "Tyrant Herald", level: 45, zoneId: "ZONE_010", role: "caster", damageType: "fire", stats: stats2({ maxHp: 1240, power: 101, accuracy: 110, armor: 52, ward: 86, evasion: 18, critChance: 0.09, critDamage: 1.6, haste: 0.08, tenacity: 0.36, healingPower: 18, shieldingPower: 20 }), signatureMechanic: "Sand Pillar: summons a clearly marked pillar that must be repositioned around.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["SUNRES_012", "tyrant_seal_fragment"] }
+  { id: "SUNMON_001", name: "Dune Jackal", level: 25, zoneId: "ZONE_006", role: "striker", damageType: "physical", stats: stats3({ maxHp: 565, power: 52, accuracy: 82, armor: 34, ward: 18, evasion: 20, critChance: 0.08, critDamage: 1.5, haste: 0.04, tenacity: 0.08, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Pack Hunt: gains modest accuracy when another Jackal is present.", mechanicPolicy: mech({ telegraphed: false, avoidable: false, basicAttack: true }), drops: ["jackal_leather", "dune_fang"] },
+  { id: "SUNMON_002", name: "Spice Thief", level: 27, zoneId: "ZONE_006", role: "skirmisher", damageType: "physical", stats: stats3({ maxHp: 590, power: 54, accuracy: 88, armor: 30, ward: 24, evasion: 28, critChance: 0.09, critDamage: 1.55, haste: 0.07, tenacity: 0.1, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Smoke Step: brief accuracy penalty, then a repositioning strike.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["saffron_cloth", "thief_coins"] },
+  { id: "SUNMON_003", name: "Glasswing Locust", level: 29, zoneId: "ZONE_006", role: "swarm", damageType: "physical", stats: stats3({ maxHp: 520, power: 51, accuracy: 86, armor: 28, ward: 20, evasion: 34, critChance: 0.06, critDamage: 1.45, haste: 0.14, tenacity: 0.06, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Wingstorm: rapid low-damage multi-hit sequence.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["glass_chitin"] },
+  { id: "SUNMON_004", name: "Scorchscale Lizard", level: 30, zoneId: "ZONE_007", role: "bruiser", damageType: "fire", stats: stats3({ maxHp: 760, power: 60, accuracy: 84, armor: 46, ward: 35, evasion: 16, critChance: 0.06, critDamage: 1.5, haste: 0.02, tenacity: 0.14, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Heat Scale: repeated hits build a short fire-pressure stack.", mechanicPolicy: mech({ telegraphed: false, avoidable: false, basicAttack: true }), drops: ["scorchscale", "desert_meat"] },
+  { id: "SUNMON_005", name: "Sunspine Scorpion", level: 32, zoneId: "ZONE_007", role: "assassin", damageType: "poison", stats: stats3({ maxHp: 690, power: 64, accuracy: 94, armor: 38, ward: 30, evasion: 26, critChance: 0.12, critDamage: 1.6, haste: 0.08, tenacity: 0.12, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Sunspine Sting: clear telegraph; failure applies poison pressure.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["SUNRES_009", "scorpion_carapace"] },
+  { id: "SUNMON_006", name: "Dune Strider", level: 34, zoneId: "ZONE_007", role: "tank", damageType: "physical", stats: stats3({ maxHp: 1040, power: 62, accuracy: 82, armor: 72, ward: 42, evasion: 10, critChance: 0.04, critDamage: 1.45, haste: -0.02, tenacity: 0.24, healingPower: 0, shieldingPower: 16 }), signatureMechanic: "Shell Brace: short high-armor state that rewards timing rather than raw DPS.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["strider_hide", "sunstone_fragment"] },
+  { id: "SUNMON_007", name: "Ash Vulture", level: 35, zoneId: "ZONE_007", role: "hunter", damageType: "physical", stats: stats3({ maxHp: 740, power: 69, accuracy: 96, armor: 34, ward: 32, evasion: 32, critChance: 0.13, critDamage: 1.55, haste: 0.09, tenacity: 0.1, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Carrion Focus: prioritizes wounded targets but exposes itself during the dive.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["ash_feather", "vulture_talon"] },
+  { id: "SUNMON_008", name: "Mirage Eel", level: 32, zoneId: "ZONE_008", role: "caster", damageType: "arcane", stats: stats3({ maxHp: 650, power: 66, accuracy: 91, armor: 26, ward: 54, evasion: 30, critChance: 0.08, critDamage: 1.55, haste: 0.08, tenacity: 0.14, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "False Current: creates an illusion copy; the true cast has a subtle tell.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["mirage_essence", "oasis_fish"] },
+  { id: "SUNMON_009", name: "Oasis Keeper", level: 35, zoneId: "ZONE_008", role: "support", damageType: "nature", stats: stats3({ maxHp: 830, power: 56, accuracy: 84, armor: 40, ward: 60, evasion: 16, critChance: 0.04, critDamage: 1.4, haste: 0.05, tenacity: 0.2, healingPower: 46, shieldingPower: 18 }), signatureMechanic: "Keeper Bloom: heals nearby monsters unless interrupted or pressured.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["oasis_herb", "water_pearl"] },
+  { id: "SUNMON_010", name: "Shimmer Wraith", level: 38, zoneId: "ZONE_008", role: "disruptor", damageType: "arcane", stats: stats3({ maxHp: 800, power: 74, accuracy: 98, armor: 28, ward: 68, evasion: 38, critChance: 0.09, critDamage: 1.55, haste: 0.1, tenacity: 0.24, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Refraction: applies a temporary accuracy debuff and shifts position.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["mirage_essence"] },
+  { id: "SUNMON_011", name: "Star-Scribed Scarab", level: 37, zoneId: "ZONE_009", role: "tank", damageType: "arcane", stats: stats3({ maxHp: 1200, power: 68, accuracy: 88, armor: 80, ward: 72, evasion: 8, critChance: 0.04, critDamage: 1.45, haste: -0.03, tenacity: 0.3, healingPower: 0, shieldingPower: 30 }), signatureMechanic: "Runic Shell: alternates Armor- and Ward-favored protection.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["star_glass", "scarab_plate"] },
+  { id: "SUNMON_012", name: "Dustbound Astronomer", level: 39, zoneId: "ZONE_009", role: "caster", damageType: "arcane", stats: stats3({ maxHp: 900, power: 82, accuracy: 101, armor: 34, ward: 74, evasion: 20, critChance: 0.08, critDamage: 1.6, haste: 0.06, tenacity: 0.22, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Starfall Script: interruptible cast placing deterministic impact zones.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["SUNRES_011", "relic_script"] },
+  { id: "SUNMON_013", name: "Solar Construct", level: 41, zoneId: "ZONE_009", role: "artillery", damageType: "fire", stats: stats3({ maxHp: 1120, power: 87, accuracy: 104, armor: 68, ward: 58, evasion: 12, critChance: 0.05, critDamage: 1.5, haste: 0.01, tenacity: 0.28, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Solar Beam: fixed line telegraph; the beam itself cannot crit.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["sun_core", "amberglass_shard"] },
+  { id: "SUNMON_014", name: "Void Lens", level: 43, zoneId: "ZONE_009", role: "disruptor", damageType: "shadow", stats: stats3({ maxHp: 1050, power: 92, accuracy: 108, armor: 46, ward: 82, evasion: 24, critChance: 0.07, critDamage: 1.6, haste: 0.08, tenacity: 0.32, healingPower: 0, shieldingPower: 22 }), signatureMechanic: "Reflection Window: attacking into the obvious reflect state is punished.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["void_lens_shard", "SUNRES_011"] },
+  { id: "SUNMON_015", name: "Crown Guard Scarab", level: 43, zoneId: "ZONE_010", role: "guardian", damageType: "physical", stats: stats3({ maxHp: 1420, power: 88, accuracy: 96, armor: 96, ward: 66, evasion: 8, critChance: 0.04, critDamage: 1.45, haste: 0, tenacity: 0.38, healingPower: 0, shieldingPower: 40 }), signatureMechanic: "Royal Guard: redirects part of an ally's incoming damage until broken.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["SUNRES_010", "royal_shell"] },
+  { id: "SUNMON_016", name: "Tyrant Herald", level: 45, zoneId: "ZONE_010", role: "caster", damageType: "fire", stats: stats3({ maxHp: 1240, power: 101, accuracy: 110, armor: 52, ward: 86, evasion: 18, critChance: 0.09, critDamage: 1.6, haste: 0.08, tenacity: 0.36, healingPower: 18, shieldingPower: 20 }), signatureMechanic: "Sand Pillar: summons a clearly marked pillar that must be repositioned around.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["SUNRES_012", "tyrant_seal_fragment"] }
 ];
 var SUNSCAR_BOSSES_V20 = [
-  { id: "SUNBOSS_DUN_001", name: "The Shardback Colossus", level: 30, zoneId: "ZONE_007", role: "boss", damageTypes: ["physical", "fire"], stats: stats2({ maxHp: 6900, power: 83, accuracy: 98, armor: 92, ward: 58, evasion: 4, critChance: 0.06, critDamage: 1.5, haste: 0, tenacity: 0.48, healingPower: 0, shieldingPower: 40 }), phases: [{ id: "plate", startsAtHpFraction: 1, name: "Armored Crossing", mechanics: ["exposed crystal plates", "caravan aggro routing"] }, { id: "glasswind", startsAtHpFraction: 0.6, name: "Glasswind", mechanics: ["alternating haste/slow wind lanes", "party split pressure"] }, { id: "fracture", startsAtHpFraction: 0.25, name: "Fracture Run", mechanics: ["rapid plate break", "caravan final stand"] }], telegraphedMechanics: ["Shard Charge", "Glasswind Wall", "Crystal Slam"], rewardHooks: ["sunstone", "cosmetic_cache", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false },
-  { id: "SUNBOSS_DUN_002", name: "The Thirsting Reflection", level: 36, zoneId: "ZONE_008", role: "boss", damageTypes: ["arcane", "nature"], stats: stats2({ maxHp: 9100, power: 96, accuracy: 108, armor: 62, ward: 102, evasion: 18, critChance: 0.07, critDamage: 1.55, haste: 0.05, tenacity: 0.52, healingPower: 48, shieldingPower: 30 }), phases: [{ id: "mirrors", startsAtHpFraction: 1, name: "Mirrored Surface", mechanics: ["identify true target", "false heal bait"] }, { id: "drain", startsAtHpFraction: 0.65, name: "Dry Basin", mechanics: ["resource-drain channels", "oasis anchors"] }, { id: "many_faces", startsAtHpFraction: 0.3, name: "Many Faces", mechanics: ["three illusion lanes", "shared reveal mechanic"] }], telegraphedMechanics: ["Mirror Burst", "Thirst Wave", "False Bloom"], rewardHooks: ["mirage_materials", "REL_013_chance", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false },
-  { id: "SUNBOSS_DUN_003", name: "The Starwheel Custodian", level: 40, zoneId: "ZONE_009", role: "boss", damageTypes: ["arcane", "fire"], stats: stats2({ maxHp: 11800, power: 108, accuracy: 114, armor: 88, ward: 112, evasion: 8, critChance: 0.06, critDamage: 1.55, haste: 0.04, tenacity: 0.58, healingPower: 0, shieldingPower: 55 }), phases: [{ id: "alignment", startsAtHpFraction: 1, name: "Alignment", mechanics: ["rotating lens", "interrupt order"] }, { id: "starfall", startsAtHpFraction: 0.6, name: "Falling Stars", mechanics: ["safe quadrants", "charged lenses"] }, { id: "overclock", startsAtHpFraction: 0.25, name: "Overclock", mechanics: ["lens rotation accelerates", "burnout windows"] }], telegraphedMechanics: ["Lens Sweep", "Starfall Array", "Solar Overload"], rewardHooks: ["astral_materials", "REL_015_chance", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false },
-  { id: "BOSS_002", name: "The Sand Tyrant", level: 45, zoneId: "ZONE_010", role: "boss", damageTypes: ["physical", "fire"], stats: stats2({ maxHp: 16800, power: 124, accuracy: 120, armor: 118, ward: 94, evasion: 10, critChance: 0.08, critDamage: 1.6, haste: 0.03, tenacity: 0.65, healingPower: 0, shieldingPower: 70 }), phases: [{ id: "burrow", startsAtHpFraction: 1, name: "Buried King", mechanics: ["burrow tremors", "add routing"] }, { id: "pillars", startsAtHpFraction: 0.66, name: "Crown of Pillars", mechanics: ["solar pillars", "royal scarabs"] }, { id: "sandstorm", startsAtHpFraction: 0.33, name: "Tyrant Sandstorm", mechanics: ["moving safe lanes", "final seal break"] }], telegraphedMechanics: ["Tyrant Charge", "Solar Pillar", "Sandstorm Collapse"], rewardHooks: ["SUNRES_012", "sunscar_regional_chest", "frostmarch_unlock", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false }
+  { id: "SUNBOSS_DUN_001", name: "The Shardback Colossus", level: 30, zoneId: "ZONE_007", role: "boss", damageTypes: ["physical", "fire"], stats: stats3({ maxHp: 6900, power: 83, accuracy: 98, armor: 92, ward: 58, evasion: 4, critChance: 0.06, critDamage: 1.5, haste: 0, tenacity: 0.48, healingPower: 0, shieldingPower: 40 }), phases: [{ id: "plate", startsAtHpFraction: 1, name: "Armored Crossing", mechanics: ["exposed crystal plates", "caravan aggro routing"] }, { id: "glasswind", startsAtHpFraction: 0.6, name: "Glasswind", mechanics: ["alternating haste/slow wind lanes", "party split pressure"] }, { id: "fracture", startsAtHpFraction: 0.25, name: "Fracture Run", mechanics: ["rapid plate break", "caravan final stand"] }], telegraphedMechanics: ["Shard Charge", "Glasswind Wall", "Crystal Slam"], rewardHooks: ["sunstone", "cosmetic_cache", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false },
+  { id: "SUNBOSS_DUN_002", name: "The Thirsting Reflection", level: 36, zoneId: "ZONE_008", role: "boss", damageTypes: ["arcane", "nature"], stats: stats3({ maxHp: 9100, power: 96, accuracy: 108, armor: 62, ward: 102, evasion: 18, critChance: 0.07, critDamage: 1.55, haste: 0.05, tenacity: 0.52, healingPower: 48, shieldingPower: 30 }), phases: [{ id: "mirrors", startsAtHpFraction: 1, name: "Mirrored Surface", mechanics: ["identify true target", "false heal bait"] }, { id: "drain", startsAtHpFraction: 0.65, name: "Dry Basin", mechanics: ["resource-drain channels", "oasis anchors"] }, { id: "many_faces", startsAtHpFraction: 0.3, name: "Many Faces", mechanics: ["three illusion lanes", "shared reveal mechanic"] }], telegraphedMechanics: ["Mirror Burst", "Thirst Wave", "False Bloom"], rewardHooks: ["mirage_materials", "REL_013_chance", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false },
+  { id: "SUNBOSS_DUN_003", name: "The Starwheel Custodian", level: 40, zoneId: "ZONE_009", role: "boss", damageTypes: ["arcane", "fire"], stats: stats3({ maxHp: 11800, power: 108, accuracy: 114, armor: 88, ward: 112, evasion: 8, critChance: 0.06, critDamage: 1.55, haste: 0.04, tenacity: 0.58, healingPower: 0, shieldingPower: 55 }), phases: [{ id: "alignment", startsAtHpFraction: 1, name: "Alignment", mechanics: ["rotating lens", "interrupt order"] }, { id: "starfall", startsAtHpFraction: 0.6, name: "Falling Stars", mechanics: ["safe quadrants", "charged lenses"] }, { id: "overclock", startsAtHpFraction: 0.25, name: "Overclock", mechanics: ["lens rotation accelerates", "burnout windows"] }], telegraphedMechanics: ["Lens Sweep", "Starfall Array", "Solar Overload"], rewardHooks: ["astral_materials", "REL_015_chance", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false },
+  { id: "BOSS_002", name: "The Sand Tyrant", level: 45, zoneId: "ZONE_010", role: "boss", damageTypes: ["physical", "fire"], stats: stats3({ maxHp: 16800, power: 124, accuracy: 120, armor: 118, ward: 94, evasion: 10, critChance: 0.08, critDamage: 1.6, haste: 0.03, tenacity: 0.65, healingPower: 0, shieldingPower: 70 }), phases: [{ id: "burrow", startsAtHpFraction: 1, name: "Buried King", mechanics: ["burrow tremors", "add routing"] }, { id: "pillars", startsAtHpFraction: 0.66, name: "Crown of Pillars", mechanics: ["solar pillars", "royal scarabs"] }, { id: "sandstorm", startsAtHpFraction: 0.33, name: "Tyrant Sandstorm", mechanics: ["moving safe lanes", "final seal break"] }], telegraphedMechanics: ["Tyrant Charge", "Solar Pillar", "Sandstorm Collapse"], rewardHooks: ["SUNRES_012", "sunscar_regional_chest", "frostmarch_unlock", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false }
 ];
 for (const enemy2 of SUNSCAR_ENEMIES_V20) {
   if (validateCombatStatsV20(enemy2.stats).length) throw new Error(`invalid_enemy:${enemy2.id}`);
@@ -65998,62 +66106,6 @@ function summarizeGemLoadoutV1(entries) {
 // online/coop-loadout.ts
 init_progression();
 
-// src/server/combat/content/launch-combat.ts
-var stats3 = (maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance = 0.08, haste = 0.05) => ({ maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance, critMultiplier: 1.5, haste });
-var dmg = (id, name, coeff, cooldownMs, priority, extra = {}) => ({ id, name, cooldownMs, castTimeMs: 0, target: "current_target", priority, effects: [{ kind: "damage", coeff, damageType: "physical" }], ...extra });
-function launchPlayer(classId, level = 25) {
-  const scale = level / 25;
-  const common = { team: "players", level, basicAttackMs: 2400, basicAttackCoeff: 0.7 };
-  const make = (name, role, s, abilities) => ({ id: `P_${classId}`, classId, name, ...common, role, stats: s, abilities });
-  switch (classId) {
-    case "Ironwarden":
-      return make("Ironwarden", "tank", stats3(5200 * scale, 420 * scale, 180 * scale, 1500 * scale, 680, 180, 0.05, 0.03), [
-        { id: "IW_TAUNT", name: "Rune Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.55, threatMultiplier: 4 }] },
-        { id: "IW_WARD", name: "Oathwall", cooldownMs: 12e3, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "shield", coeff: 2.4 }] },
-        dmg("IW_BASH", "Rune Bash", 1.05, 6500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 1.05, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
-      ]);
-    // Newer solo tanks retain their relative base HP/ATK/DEF budgets against
-    // Ironwarden (164/155,14/15,20/19 and 150/155,17/15,17/19).
-    case "Bastion":
-      return make("Bastion", "tank", stats3(5200 * 164 / 155 * scale, 420 * 14 / 15 * scale, 180 * scale, 1500 * 20 / 19 * scale, 680, 180, 0.05, 0.03), [
-        { id: "BT_CHALLENGE", name: "Bastion Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.45, threatMultiplier: 4 }] },
-        { id: "BT_FORTRESS", name: "Layered Fortress", cooldownMs: 12e3, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "shield", coeff: 2.7 }] },
-        dmg("BT_REBUFF", "Fortress Rebuff", 0.8, 7500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 0.8, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
-      ]);
-    case "Dreadguard":
-      return make("Dreadguard", "tank", stats3(5200 * 150 / 155 * scale, 420 * 17 / 15 * scale, 180 * scale, 1500 * 17 / 19 * scale, 680, 180, 0.05, 0.03), [
-        { id: "DG_CHALLENGE", name: "Dread Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.75, threatMultiplier: 4 }] },
-        { id: "DG_SUSTAIN", name: "Grim Resolve", cooldownMs: 6500, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "heal", coeff: 3 }] },
-        dmg("DG_BIND", "Binding Chain", 0.95, 6500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 0.95, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
-      ]);
-    case "Dawnkeeper":
-      return make("Dawnkeeper", "support", stats3(3600 * scale, 300 * scale, 720 * scale, 820 * scale, 720, 230, 0.07, 0.08), [
-        { id: "DK_HEAL", name: "Dawn Mend", cooldownMs: 4200, castTimeMs: 500, target: "lowest_hp_ally", priority: 100, aiCondition: "ally_below_50", effects: [{ kind: "heal", coeff: 1.25 }] },
-        { id: "DK_HOT", name: "Sunthread", cooldownMs: 8e3, castTimeMs: 0, target: "threatened_ally", priority: 80, aiCondition: "ally_below_80_or_targeted", effects: [{ kind: "hot", coeff: 0.34, durationMs: 6e3, tickMs: 2e3 }] },
-        dmg("DK_SMITE", "Sun Smite", 0.75, 5500, 40)
-      ]);
-    case "Stonecaller":
-      return make("Stonecaller", "support", stats3(4100 * scale, 340 * scale, 570 * scale, 1050 * scale, 690, 190, 0.06, 0.04), [
-        { id: "SC_SHIELD", name: "Resonant Armor", cooldownMs: 7e3, castTimeMs: 0, target: "threatened_ally", priority: 90, aiCondition: "ally_below_80_or_targeted", effects: [{ kind: "shield", coeff: 1.1 }] },
-        { id: "SC_HEAL", name: "River Stone", cooldownMs: 6500, castTimeMs: 0, target: "lowest_hp_ally", priority: 85, aiCondition: "ally_below_50", effects: [{ kind: "heal", coeff: 0.8 }] },
-        dmg("SC_THUNDER", "Thunder Totem", 0.95, 6e3, 55, { effects: [{ kind: "damage", coeff: 0.95, damageType: "nature" }, { kind: "debuff", tag: "damage_taken", value: 0.05, durationMs: 4e3 }] })
-      ]);
-    case "Wayfinder":
-      return make("Wayfinder", "damage", stats3(3300 * scale, 610 * scale, 100, 700 * scale, 810, 270, 0.15, 0.1), [dmg("WF_QUARRY", "Perfect Quarry", 1.75, 7e3, 90), dmg("WF_SHOT", "Windshot", 1.1, 4500, 70)]);
-    case "Ravager":
-      return make("Ravager", "damage", stats3(4e3 * scale, 650 * scale, 80, 900 * scale, 700, 160, 0.12, 0.05), [dmg("RV_CRUSH", "Crush Guard", 1.6, 6500, 85, { effects: [{ kind: "damage", coeff: 1.6 }, { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 5e3 }] }), dmg("RV_SWING", "Titan Swing", 1.15, 4200, 65)]);
-    case "Hexweaver":
-      return make("Hexweaver", "damage", stats3(3e3 * scale, 620 * scale, 120, 620 * scale, 790, 250, 0.13, 0.09), [
-        { id: "HX_CURSE", name: "Black Thread", cooldownMs: 6500, castTimeMs: 600, target: "current_target", priority: 90, effects: [{ kind: "damage", coeff: 0.65, damageType: "shadow" }, { kind: "dot", coeff: 0.3, damageType: "shadow", durationMs: 6e3, tickMs: 2e3 }] },
-        dmg("HX_NULL", "Null Script", 1.25, 7e3, 80, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 1.25, damageType: "arcane" }, { kind: "interrupt" }], aiCondition: "target_casting" })
-      ]);
-    case "Knife Dancer":
-      return make("Knife Dancer", "damage", stats3(3150 * scale, 640 * scale, 70, 660 * scale, 800, 330, 0.18, 0.14), [dmg("KD_LOOP", "Scarlet Loop", 1.35, 5e3, 85), dmg("KD_FEINT", "Feintstep", 1, 3800, 75)]);
-    default:
-      throw new Error(`unknown_class:${classId}`);
-  }
-}
-
 // src/server/coop/role-readiness.ts
 var CLASS_ROLES = Object.freeze({
   IRONWARDEN: "tank",
@@ -66159,6 +66211,8 @@ function deriveOnlineCoopLoadout(accountId, state, version) {
       evasion: kit.stats.evasion * actual.evasion / reference.evasion * levelScale,
       critChance: kit.stats.critChance + (actual.critChance - reference.critChance),
       haste: kit.stats.haste + (actual.haste - reference.haste),
+      // Equipment Ability Damage (class-skill damage only); omitted at 0 so unchanged loadouts keep their hash.
+      ...bonus.abilityDamage > 0 ? { abilityDamagePct: Math.min(0.5, bonus.abilityDamage) } : {},
       ...actual.critMultiplier !== reference.critMultiplier ? { critMultiplier: kit.stats.critMultiplier + (actual.critMultiplier - reference.critMultiplier) } : {},
       ...effectGems.length ? { effectGems } : {}
     }

@@ -96,12 +96,12 @@ const fullPool=new Set(CLASSES.flatMap(cls=>{
 }));
 for(const name of LAUNCH_SAFE_BONUS_STATS)
   ok(fullPool.has(name),'Early equipment stat pool is missing '+name);
-for(const excluded of ['ward','penetration','potency','healingPower','abilityDamage','tenacity'] as const)
+for(const excluded of ['ward','penetration','potency','tenacity'] as const)
   ok(!fullPool.has(excluded),'New launch versions must defer mode-dependent stat '+excluded);
 ok(!fullPool.has('power' as any),'Generic Power cannot roll before the Weapon Power / Skill Power 2.0 split');
-ok(!fullPool.has('abilityDamage' as any),'Ability Damage cannot mint before real combat-result parity in 2.0');
+ok(fullPool.has('abilityDamage')&&fullPool.has('healingPower'),'2.0 v8 weapons can roll Ability Damage and Healing Power');
 ok(!fullPool.has('tenacity' as any),'Tenacity cannot mint without an authored status-resistance mechanic');
-ok(fullPool.size===7,'Early-release catalogue must contain exactly seven cross-mode stats');
+ok(fullPool.size===9,'v8 catalogue: the seven cross-mode stats plus Ability Damage and Healing Power');
 ok(weaponBonusConfig(t5,'uncommon',3)?.pool.includes('abilityDamage'),
   'Previously minted weapon v3 rolls remain valid and inspectable');
 ok(!weaponBonusRange(5,'abilityDamage',5,'uncommon'),
@@ -147,7 +147,24 @@ for(const classId of ['WAYFINDER','DREADGUARD','DAWNKEEPER'] as const){
   const bonuses=rollWeaponBonuses(id,'common','class-pool',.5)!;
   ok(bonuses.every(row=>cfg.pool.includes(row.stat)),'Bonus must be valid for every class');
 }
-ok(WEAPON_BONUS_ROLL_VERSION===7,'Class-neutral T1–T9 weapons mint v7 with seven functional stats; v1–v6 stay readable');
+ok(WEAPON_BONUS_ROLL_VERSION===8,'Class-neutral T1–T9 weapons mint v8 (seven stats plus Ability Damage and Healing Power); v1–v7 stay readable');
+// Roll policy: v8 can mint Ability Damage within its budget (3x Haste per band); v7 never could.
+for(const tier of [2,3,5,7,9]){
+  const ad=weaponBonusRange(tier,'abilityDamage',8,'uncommon')!,haste=weaponBonusRange(tier,'haste',8,'uncommon')!;
+  ok(ad&&ad[0]===haste[0]*3&&ad[1]===haste[1]*3,'v8 Ability Damage range is 3x Haste at T'+tier);
+  ok(JSON.stringify(weaponBonusRange(tier,'healingPower',8,'uncommon'))===JSON.stringify(ad),'v8 Healing Power shares the Ability Damage budget at T'+tier);
+  ok(!weaponBonusRange(tier,'abilityDamage',7,'uncommon'),'v7 receipts still reject Ability Damage at T'+tier);
+}
+{
+  let minted=0;
+  for(let i=0;i<200;i++){
+    const rolls=rollWeaponBonuses(t5,'common','ad-policy-'+i,(i+.5)/200)!;
+    const ad=rolls.find(b=>b.stat==='abilityDamage');
+    if(ad){minted++;const range=weaponBonusRange(5,'abilityDamage',8,'common')!;ok(ad.basisPoints>=range[0]&&ad.basisPoints<=range[1],'Minted Ability Damage stays in range');}
+    ok(JSON.stringify(normalizeWeaponBonuses(t5,'common',rolls,8))===JSON.stringify(rolls),'v8 rolls normalize exactly');
+  }
+  ok(minted>20,'Ability Damage must actually mint on new T5 weapons, got '+minted+'/200');
+}
 ok(weaponBonusRange(3,'critRate',1)?.join(',')==='100,300','Older v1 receipts keep their original T3 1–3% range');
 ok(!!normalizeWeaponBonuses(t3,'common',[{stat:'critRate',basisPoints:250}],1),
   'Already minted v1 high Crit Rate rolls must be preserved after rebalance');
@@ -171,8 +188,8 @@ ok(!normalizeWeaponBonuses(t5,'common',null),'Legacy missing rolls remain missin
 const state=createCharacter(newGame(1),'WAYFINDER','Weapon Bonus Tester','male');
 const owner=state.character!.id;
 const starterWeapon=draftCraftedGearInstance({itemId:t1,ownerCharacterId:owner,jobId:'t1-weapon-affix',createdAtMs:1,roll:.31});
-ok(starterWeapon.weaponBonusRollVersion===7&&starterWeapon.weaponBonuses?.length===1,
-  'New T1 weapons need one persistent version-7 bonus');
+ok(starterWeapon.weaponBonusRollVersion===8&&starterWeapon.weaponBonuses?.length===1,
+  'New T1 weapons need one persistent version-8 bonus');
 const loadedStarterWeapon=normalizeCraftedGearInstances([starterWeapon])[0];
 ok(JSON.stringify(loadedStarterWeapon.weaponBonuses)===JSON.stringify(starterWeapon.weaponBonuses),
   'T1 forged weapon affix must survive exact-copy save normalization');
@@ -192,9 +209,9 @@ const copy=draftCraftedGearInstance({itemId:t5,ownerCharacterId:owner,jobId:'wea
 ok(copy.weaponBonuses?.length===2,'New T5 forged copy must receive two attributes');
 const normalized=normalizeCraftedGearInstances([copy])[0];
 ok(JSON.stringify(normalized.weaponBonuses)===JSON.stringify(copy.weaponBonuses),'Saved attributes must survive round-trip');
-ok(normalized.weaponBonusRollVersion===7,'New copies use the cross-mode seven-stat weapon version');
-ok(!copy.weaponBonuses?.some(b=>b.stat==='abilityDamage'||b.stat==='tenacity'),
-  'New weapon rolls must not mint Ability Damage or Tenacity before Combat 2.0');
+ok(normalized.weaponBonusRollVersion===8,'New copies use the v8 weapon version');
+ok(!copy.weaponBonuses?.some(b=>b.stat==='tenacity'),
+  'New weapon rolls must not mint Tenacity');
 const priorV3={
   ...copy,id:'v3-ability-development-receipt',weaponBonusRollVersion:3 as const,
   weaponBonuses:[

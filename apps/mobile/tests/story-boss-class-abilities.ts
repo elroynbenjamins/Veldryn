@@ -1,7 +1,7 @@
 import {assert} from './test-assert';
 import {CLASSES} from '../src/content/classes';
 import {HUNT_CLASS_TECHNIQUES} from '../src/core/hunt-active-abilities';
-import {simulateFallenKnightStoryBattle} from '../src/core/story-boss';
+import {classSkillDamageShare,simulateFallenKnightStoryBattle} from '../src/core/story-boss';
 import {effectiveStats,previewFallenKnightBattle} from '../src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {ClassId} from '../src/core/types';
@@ -75,6 +75,17 @@ const apBase=simulateFallenKnightStoryBattle({...dummy,classId:'RAVAGER',gearAbi
 const apBoost=simulateFallenKnightStoryBattle({...dummy,classId:'RAVAGER',gearAbilityDamage:.2},'specialist-gear-ap','rematch');
 assert.ok(firstSkillHit(apBoost.events)>firstSkillHit(apBase.events),'Gear Ability Damage must increase resolved boss skill damage');
 assert.equal(firstPlainHit(apBoost.events),firstPlainHit(apBase.events),'Gear Ability Damage never touches plain strikes');
+// Specialization guard: even at the 50% cap, Ability Damage only scales the class's
+// skill share of damage: each skill strike gains at most +50% and plain strikes
+// nothing, so a full stack is worth skill share x 50% (3-17%), never the whole kit.
+for(const classId of ['IRONWARDEN','RAVAGER','WAYFINDER','HEXWEAVER','KNIFE_DANCER'] as const){
+ const plain=simulateFallenKnightStoryBattle({...dummy,classId,gearAbilityDamage:0},'specialist-cap-'+classId,'rematch');
+ const capped=simulateFallenKnightStoryBattle({...dummy,classId,gearAbilityDamage:5},'specialist-cap-'+classId,'rematch');
+ const ratio=firstSkillHit(capped.events)/firstSkillHit(plain.events);
+ assert.ok(ratio>1.45&&ratio<=1.5001,`Ability Damage must cap at +50% skill damage, got x${ratio.toFixed(3)}: ${classId}`);
+ assert.equal(firstPlainHit(capped.events),firstPlainHit(plain.events),'Capped Ability Damage never touches plain strikes: '+classId);
+ assert.ok(classSkillDamageShare(classId)*.5<=.175,'A full Ability Damage stack is worth at most 17.5% of output: '+classId);
+}
 const dawnBase=simulateFallenKnightStoryBattle({...dummy,classId:'DAWNKEEPER',classHealingMultiplier:1},'specialist-dawn','rematch');
 const dawnBoost=simulateFallenKnightStoryBattle({...dummy,classId:'DAWNKEEPER',classHealingMultiplier:1.1},'specialist-dawn','rematch');
 const firstClassHeal=(events:typeof none.events)=>events.find(e=>e.type==='class_skill'&&e.skillKind==='heal')?.amount??0;

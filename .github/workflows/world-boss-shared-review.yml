@@ -7,6 +7,10 @@ on:
       - 'backend/src/server/combat/v2/__tests__/world-boss-*-v108.ts'
       - 'backend/src/server/combat/v2/world-boss-*-v109.ts'
       - 'backend/src/server/combat/v2/__tests__/world-boss-*-v109.ts'
+      - 'backend/src/server/combat/v2/world-boss-*-v110.ts'
+      - 'backend/src/server/combat/v2/__tests__/world-boss-*-v110.ts'
+      - 'backend/tests/world-boss-postgres-v110.mjs'
+      - 'backend/supabase/release-candidates/world_boss_runtime_v110*.sql'
       - 'backend/src/server/combat/engine-v2-review.ts'
       - 'backend/src/server/combat/v2/__tests__/world-boss-shared-engine-review.ts'
       - 'backend/src/server/combat/v2/unified-equipment-encounter.ts'
@@ -35,11 +39,25 @@ jobs:
         run: node backend/dist/server/combat/v2/__tests__/world-boss-season-v108.js
       - name: Run hidden V109 reserve / fight / settle service
         run: node backend/dist/server/combat/v2/__tests__/world-boss-service-v109.js
+      - name: Run hidden V110 saved-character roster snapshots
+        run: node backend/dist/server/combat/v2/__tests__/world-boss-roster-live-v110.js
+      - name: Run hidden V110 schema, Postgres store and runtime on a disposable database
+        run: |
+          pnpm --dir backend exec tsc -p tsconfig.world-boss-shared.json
+          node backend/tests/world-boss-postgres-v110.mjs
+      - name: Confirm the World Boss schema is not in the deployed migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -R -l 'world_boss_v110' backend/supabase/migrations; then
+            echo 'World Boss V110 storage must stay a release candidate until release is approved'
+            exit 1
+          fi
       - name: Confirm no public route imports hidden preview and contribution tools
         shell: bash
         run: |
           set -euo pipefail
-          if grep -R -E 'compileWorldBossRosterReviewV2|simulateWorldBossSharedEngineReviewV2|buildWorldBossAuthoredReviewV2|reviewWorldBossContributionV2|reviewWorldBossFixedLedgerWeightV2|createWorldBossGuardRuntimeReviewV2|deriveWorldBossPreparationReviewV2|reviewWorldBossAccountFairnessV2|fightWorldBossRosterV109|worldBossCombatPortsV109|attackWorldBossV109|openWorldBossChestV109|buyWorldSigilItemV109' backend/online backend/supabase/functions apps/mobile/src --include='*.ts' --include='*.tsx'; then
+          if grep -R -E 'compileWorldBossRosterReviewV2|simulateWorldBossSharedEngineReviewV2|buildWorldBossAuthoredReviewV2|reviewWorldBossContributionV2|reviewWorldBossFixedLedgerWeightV2|createWorldBossGuardRuntimeReviewV2|deriveWorldBossPreparationReviewV2|reviewWorldBossAccountFairnessV2|fightWorldBossRosterV109|worldBossCombatPortsV109|attackWorldBossV109|openWorldBossChestV109|buyWorldSigilItemV109|createWorldBossRuntimeV110|createWorldBossStorePgV110|createWorldBossLiveRosterSourceV110' backend/online backend/supabase/functions apps/mobile/src --include='*.ts' --include='*.tsx'; then
             echo 'Unreleased World Boss review referenced by public runtime'
             exit 1
           fi

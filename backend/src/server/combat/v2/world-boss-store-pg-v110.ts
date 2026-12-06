@@ -1,0 +1,195 @@
+/**
+ * Hidden World Boss V110 — the Postgres implementation of the V109 storage
+ * port, on the schema in
+ * backend/supabase/release-candidates/world_boss_runtime_v110.sql.
+ *
+ * Locking: every command locks its own account row first. The shared event
+ * row is read without a lock; the world pool is written with a revision check
+ * and the whole command is repeated when another attempt settled in between.
+ * A command's work must therefore be repeatable, which the V109 service is:
+ * its transactions only read the store and compute.
+ *
+ * The executor must be a private server connection with the service role.
+ * Nothing constructs this store in production code; it is not mounted.
+ */
+import {createWorldBossEventV108,type WorldBossEventV108,type WorldBossIdV108} from './world-boss-season-v108';
+import type {WorldBossRankingRowV108} from './world-boss-rankings-v108';
+import type {WorldSigilWalletV108} from './world-boss-sigil-shop-v108';
+import type {WorldBossCharacterSnapshotV110,WorldBossSnapshotStoreV110,WorldBossSqlV110} from './world-boss-roster-live-v110';
+import type {WorldBossAccountRowV109,WorldBossCampLevelsV109,WorldBossCampTrackV109,WorldBossEventRowV109,WorldBossGrantV109,
+ WorldBossStoreV109,WorldBossTxV109} from './world-boss-service-v109';
+
+export const WORLD_BOSS_STORE_PG_V110_LIVE=false as const;
+export interface WorldBossPgV110 extends WorldBossSqlV110{
+ /** Runs the work on one connection inside BEGIN / COMMIT, and ROLLBACK when it throws. */
+ transaction<T>(work:(sql:WorldBossSqlV110)=>Promise<T>):Promise<T>;
+}
+/**
+ * Takes one War Supplies bundle from the account and adds it to a camp track,
+ * inside the command's transaction. Supplies live in the account save, so this
+ * is injected; without it donations are refused.
+ */
+export type WorldBossSuppliesPortV110=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;
+ track:WorldBossCampTrackV109})=>Promise<WorldBossCampLevelsV109>;
+export interface WorldBossPendingGrantV110{readonly key:string;readonly accountId:string;readonly eventId:string;readonly grant:WorldBossGrantV109;}
+export interface WorldBossStorePgV110 extends WorldBossStoreV109{
+ readonly rosters:WorldBossSnapshotStoreV110;
+ /** Create an event with a full world pool. Fails if the ID exists. */
+ addEvent(input:WorldBossEventV108&{shopClosesAtMs:number}):Promise<void>;
+ /** The event whose shop window contains `nowMs` (the open event, or the last one until the next begins). */
+ currentEventId(nowMs:number):Promise<string|null>;
+ /** Rewards waiting for the reward ledger, oldest first. */
+ pendingGrants(limit:number):Promise<readonly WorldBossPendingGrantV110[]>;
+ /** Mark one reward delivered. Returns false when it already was. */
+ markGrantDelivered(key:string):Promise<boolean>;
+}
+
+const S='world_boss_v110.';
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const EVENT=/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+const MOVED='world_boss_v110_world_moved';
+const fail=(code:string):never=>{throw Error('world_boss_v110_'+code);};
+const json=<T>(v:unknown):T=>(typeof v==='string'?JSON.parse(v):v) as T;
+const whole=(v:unknown,code:string)=>{const n=Number(v);return Number.isSafeInteger(n)?n:fail(code);};
+const check=(eventId:string,accountId:string)=>{if(!EVENT.test(eventId)||!UUID.test(accountId))fail('invalid_scope');};
+interface EventDbRow{event_id:string;boss_id:WorldBossIdV108;starts_at_ms:string;ends_at_ms:string;shop_closes_at_ms:string;
+ world_max_hp:string;remaining_hp:string;revision:string;camp_levels:unknown}
+
+export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;maxRetries?:number}={}):WorldBossStorePgV110{
+ if(!pg||typeof pg.query!=='function'||typeof pg.transaction!=='function')fail('private_pg_required');
+ const retries=options.maxRetries??8;
+ const run=<T>(scope:{eventId:string;accountId:string},work:(tx:WorldBossTxV109)=>Promise<T>)=>pg.transaction(async sql=>{
+  const {eventId,accountId}=scope;
+  let readRevision:number|null=null;
+  const tx:WorldBossTxV109={
+   async account(){
+    // A first-time account has no row to lock: create the empty lock row, then lock it.
+    await sql.query('insert into '+S+'accounts(event_id,account_id) select $1,$2::uuid where exists'+
+     '(select 1 from '+S+'events where event_id=$1) on conflict do nothing',[eventId,accountId]);
+    const r=await sql.query<{doc:unknown}>('select doc from '+S+'accounts where event_id=$1 and account_id=$2::uuid for update',[eventId,accountId]);
+    return r.rows.length&&r.rows[0].doc!==null?json<WorldBossAccountRowV109>(r.rows[0].doc):null;
+   },
+   async event(){
+    const r=await sql.query<EventDbRow>('select event_id,boss_id,starts_at_ms::text,ends_at_ms::text,shop_closes_at_ms::text,'+
+     'world_max_hp::text,remaining_hp::text,revision::text,camp_levels from '+S+'events where event_id=$1',[eventId]);
+    if(!r.rows.length)return null;
+    const e=r.rows[0];
+    readRevision=whole(e.revision,'corrupt_event');
+    return {event:{eventId:e.event_id,bossId:e.boss_id,startsAtMs:whole(e.starts_at_ms,'corrupt_event'),endsAtMs:whole(e.ends_at_ms,'corrupt_event'),
+      worldMaxHp:whole(e.world_max_hp,'corrupt_event')},
+     world:{eventId:e.event_id,remainingHp:whole(e.remaining_hp,'corrupt_event'),revision:readRevision},
+     campLevels:json<WorldBossCampLevelsV109>(e.camp_levels),shopClosesAtMs:whole(e.shop_closes_at_ms,'corrupt_event')} satisfies WorldBossEventRowV109;
+   },
+   async wallet(){
+    // The wallet is shared by all events of the account: lock it (creating the lock row first) before reading.
+    await sql.query('insert into '+S+'wallets(account_id,balance,doc) values($1::uuid,0,\'null\'::jsonb) on conflict do nothing',[accountId]);
+    const r=await sql.query<{doc:unknown}>('select doc from '+S+'wallets where account_id=$1::uuid for update',[accountId]);
+    return r.rows.length?json<WorldSigilWalletV108|null>(r.rows[0].doc):null;
+   },
+   async putWorld(world){
+    if(readRevision===null||world.eventId!==eventId||!Number.isSafeInteger(world.revision)||world.revision<=readRevision)return fail('invalid_world_write');
+    const r=await sql.query<{event_id:string}>('update '+S+'events set remaining_hp=$2,revision=$3 where event_id=$1 and revision=$4 returning event_id',
+     [eventId,world.remainingHp,world.revision,readRevision]);
+    // Someone else's attempt settled since this command read the world: start the command again.
+    if(r.rows.length!==1)throw Error(MOVED);
+    readRevision=world.revision;
+   },
+   async putAccount(row){
+    if(row.account.accountId!==accountId||row.account.eventId!==eventId)return fail('invalid_account_write');
+    await sql.query('insert into '+S+'accounts(event_id,account_id,doc) values($1,$2::uuid,$3::jsonb) on conflict(event_id,account_id) '+
+     'do update set doc=excluded.doc,updated_at=now()',[eventId,accountId,JSON.stringify(row)]);
+   },
+   async putWallet(wallet){
+    if(wallet.accountId!==accountId||!Number.isSafeInteger(wallet.balance)||wallet.balance<0)return fail('invalid_wallet_write');
+    await sql.query('insert into '+S+'wallets(account_id,balance,doc) values($1::uuid,$2,$3::jsonb) on conflict(account_id) '+
+     'do update set balance=excluded.balance,doc=excluded.doc,updated_at=now()',[accountId,wallet.balance,JSON.stringify(wallet)]);
+   },
+   async putRanking(row){
+    if(row.accountId!==accountId)return fail('invalid_ranking_write');
+    await sql.query('insert into '+S+'rankings(event_id,account_id,display_name,attempts,credited_damage,impact,best_attempt_damage,reached_at_ms) '+
+     'values($1,$2::uuid,$3,$4,$5,$6,$7,$8) on conflict(event_id,account_id) do update set display_name=excluded.display_name,'+
+     'attempts=excluded.attempts,credited_damage=excluded.credited_damage,impact=excluded.impact,'+
+     'best_attempt_damage=excluded.best_attempt_damage,reached_at_ms=excluded.reached_at_ms',
+     [eventId,accountId,row.displayName.slice(0,64)||'Adventurer',row.attempts,row.creditedDamage,row.impact,row.bestAttemptDamage,row.reachedAtMs]);
+   },
+   async putReplay(ordinal,replay){
+    await sql.query('insert into '+S+'replays(event_id,account_id,ordinal,replay) values($1,$2::uuid,$3,$4::jsonb) '+
+     'on conflict(event_id,account_id,ordinal) do update set replay=excluded.replay',[eventId,accountId,ordinal,JSON.stringify(replay)]);
+   },
+   async enqueueGrant(key,grant){
+    await sql.query('insert into '+S+'grants(grant_key,account_id,event_id,grant_doc) values($1,$2::uuid,$3,$4::jsonb) on conflict do nothing',
+     [key,accountId,eventId,JSON.stringify(grant)]);
+   },
+   async contributeSupplies(track){
+    if(!options.supplies)return fail('supplies_unavailable');
+    return options.supplies({sql,eventId,accountId,track});
+   },
+   async ownedGatheringSlots(bossId){
+    // Every gathering piece this account ever received came out of one of its own chests.
+    const r=await sql.query<{doc:unknown}>('select doc from '+S+'accounts where account_id=$1::uuid and doc is not null',[accountId]);
+    const slots=new Set<string>();
+    for(const row of r.rows)for(const receipt of json<WorldBossAccountRowV109>(row.doc).chestReceipts??[])
+     if(receipt.bossId===bossId&&receipt.gear&&typeof receipt.gear.slot==='string')slots.add(receipt.gear.slot);
+    return [...slots];
+   },
+  };
+  return work(tx);
+ });
+ return {
+  async transaction(scope,work){
+   check(scope.eventId,scope.accountId);
+   for(let attempt=0;;attempt++){
+    try{return await run(scope,work);}
+    catch(error){if(!(error instanceof Error)||error.message!==MOVED||attempt>=retries)throw error instanceof Error&&error.message===MOVED?Error('world_boss_v110_busy'):error;}
+   }
+  },
+  async rankings(eventId){
+   if(!EVENT.test(eventId))return fail('invalid_scope');
+   const r=await pg.query<{account_id:string;display_name:string;attempts:number;credited_damage:string;impact:string;
+    best_attempt_damage:string;reached_at_ms:string}>('select account_id::text,display_name,attempts,credited_damage::text,impact::text,'+
+    'best_attempt_damage::text,reached_at_ms::text from '+S+'rankings where event_id=$1',[eventId]);
+   return r.rows.map(x=>({accountId:x.account_id,displayName:x.display_name,attempts:Number(x.attempts),creditedDamage:Number(x.credited_damage),
+    impact:Number(x.impact),bestAttemptDamage:Number(x.best_attempt_damage),reachedAtMs:Number(x.reached_at_ms)} satisfies WorldBossRankingRowV108));
+  },
+  async replay(scope){
+   check(scope.eventId,scope.accountId);
+   const r=await pg.query<{replay:unknown}>('select replay from '+S+'replays where event_id=$1 and account_id=$2::uuid and ordinal=$3',
+    [scope.eventId,scope.accountId,scope.ordinal]);
+   return r.rows.length?json<unknown>(r.rows[0].replay):null;
+  },
+  rosters:{
+   async put({accountId,eventId,digest,snapshots}){
+    check(eventId,accountId);
+    if(!/^[a-f0-9]{64}$/.test(digest))return fail('invalid_roster_digest');
+    await pg.query('insert into '+S+'rosters(account_id,digest,event_id,snapshots) values($1::uuid,$2,$3,$4::jsonb) on conflict do nothing',
+     [accountId,digest,eventId,JSON.stringify(snapshots)]);
+   },
+   async get({accountId,digest}){
+    if(!UUID.test(accountId)||!/^[a-f0-9]{64}$/.test(digest))return fail('invalid_roster_digest');
+    const r=await pg.query<{snapshots:unknown}>('select snapshots from '+S+'rosters where account_id=$1::uuid and digest=$2',[accountId,digest]);
+    return r.rows.length?json<WorldBossCharacterSnapshotV110[]>(r.rows[0].snapshots):null;
+   },
+  },
+  async addEvent(input){
+   const made=createWorldBossEventV108(input);
+   if(!Number.isSafeInteger(input.shopClosesAtMs)||input.shopClosesAtMs<made.event.endsAtMs)return fail('invalid_event');
+   await pg.query('insert into '+S+'events(event_id,boss_id,starts_at_ms,ends_at_ms,shop_closes_at_ms,world_max_hp,remaining_hp,revision) '+
+    'values($1,$2,$3,$4,$5,$6,$7,$8)',[made.event.eventId,made.event.bossId,made.event.startsAtMs,made.event.endsAtMs,input.shopClosesAtMs,
+    made.event.worldMaxHp,made.world.remainingHp,made.world.revision]);
+  },
+  async currentEventId(nowMs){
+   const r=await pg.query<{event_id:string}>('select event_id from '+S+'events where starts_at_ms<=$1 and shop_closes_at_ms>$1 '+
+    'order by starts_at_ms desc limit 1',[nowMs]);
+   return r.rows.length?r.rows[0].event_id:null;
+  },
+  async pendingGrants(limit){
+   const r=await pg.query<{grant_key:string;account_id:string;event_id:string;grant_doc:unknown}>('select grant_key,account_id::text,event_id,grant_doc '+
+    'from '+S+'grants where delivered_at is null order by created_at,grant_key limit $1',[Math.max(1,Math.min(500,Math.trunc(limit)||1))]);
+   return r.rows.map(x=>({key:x.grant_key,accountId:x.account_id,eventId:x.event_id,grant:json<WorldBossGrantV109>(x.grant_doc)}));
+  },
+  async markGrantDelivered(key){
+   const r=await pg.query<{grant_key:string}>('update '+S+'grants set delivered_at=now() where grant_key=$1 and delivered_at is null returning grant_key',[key]);
+   return r.rows.length===1;
+  },
+ };
+}

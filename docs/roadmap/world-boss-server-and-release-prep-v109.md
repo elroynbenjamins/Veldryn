@@ -30,7 +30,7 @@ Consequences, all covered by `__tests__/world-boss-service-v109.ts` with real fi
 - An attempt reserved before the event ends still settles (inside the event window); a new one afterwards is refused.
 - Only IDs are taken from the client. Account, clock, seed and phase are the server's.
 
-`docs/roadmap/world-boss-runtime-v109.sql` is the matching storage **proposal** (private schema, row-level security with no client policy, lock order account → event, reward outbox). It has not been applied to any database.
+The matching storage is now the V110 release candidate `backend/supabase/release-candidates/world_boss_runtime_v110.sql` (see [V110](world-boss-go-live-v110.md)), which replaces the V109 proposal. It has not been applied to any database.
 
 ### 2. Fights for any compiled character (`world-boss-fight-v109.ts`)
 The attempt (full party, every smaller subset for the credit floor, replay export) moved out of the test harness into a production module that takes compiled characters as input. The synthetic fixture and a player's saved characters now go through the same code; the V108 balance benchmarks are unchanged.
@@ -55,6 +55,8 @@ The 30 World Boss gathering pieces resolve through `itemDef` as zero-stat gear, 
 The mobile tests run with `npm run test:world-boss-v108`; the backend suite runs in the hidden World Boss CI workflow.
 
 ## Still required before release
+**Updated by [V110](world-boss-go-live-v110.md),** which adds the Postgres store, the ready-to-apply schema, the saved-character roster source and the assembled runtime. The current list is in that document; the list below is the state after V109.
+
 1. **Combat 2.0 character compiler for live saves.** Combat 2.0 and Equipment 2.0 are themselves unreleased: no code in the repository compiles a player's saved character into a Combat 2.0 build with equipment receipts. World Boss cannot fight real characters until that exists; it then plugs into `WorldBossRosterSourceV109`.
 2. **Postgres adapter and route.** Implement `WorldBossStoreV109` on the proposed schema (or bind it to the V17–V107 tables), mount an authenticated route, and run the concurrency scenarios against a real database. The reward outbox must be connected to the reward ledger, and `contributeSupplies` to the War Camp transaction (V27).
 3. **Server item catalogue.** The mobile definitions exist; the server-side inventory must accept the gathering pieces before a chest grant can be delivered, and an equip rule for gathering loadouts must be approved.

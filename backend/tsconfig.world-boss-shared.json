@@ -9,6 +9,8 @@
     "src/server/combat/v2/__tests__/world-boss-shared-engine-review.ts",
     "src/server/combat/v2/__tests__/world-boss-*-v108.ts",
     "src/server/combat/v2/__tests__/world-boss-*-v109.ts",
+    "src/server/combat/v2/__tests__/world-boss-*-v110.ts",
+    "src/server/combat/v2/world-boss-*-v110.ts",
     "src/types/**/*.d.ts"
   ],
   "exclude": []

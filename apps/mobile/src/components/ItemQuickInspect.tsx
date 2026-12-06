@@ -117,12 +117,25 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   const readyUses=uses.filter(row=>row.availability.status==='ready').length;
   const upgradeChance=upgrade?Math.round(upgrade.successChance*100):0;
   const upgradeColor=upgrade?.maxed?C.good:upgradeChance>=70?C.good:upgradeChance>=30?C.warning:C.bad;
+  // Quality is an exact-copy property, independent of rarity. Never invent
+  // a quality for a template or a stack without a selected copy.
+  const gearQuality=item.type==='gear'&&model.selectedQuality!==undefined&&Number.isFinite(model.selectedQuality)?Math.max(0,Math.min(100,model.selectedQuality)):undefined;
+  const qualityColor=gearQuality===undefined?C.muted:gearQuality>=80?C.good:gearQuality>=50?C.warning:C.bad;
+  const gearTier=item.type==='gear'?Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0):0;
   const header=<View style={[s.hero,compactHeader&&s.heroCompact]}>
-          <View style={[s.artBox,{borderColor:rarity.color,backgroundColor:rarity.surface}]}><InspectArt itemId={itemId} model={model}/></View>
+          <View style={[s.artBox,{borderColor:rarity.color,backgroundColor:rarity.surface},item.type==='gear'&&{width:64,height:64,borderWidth:rarity.borderWidth}]}><InspectArt itemId={itemId} model={model}/></View>
           <View style={[s.heroCopy,compactHeader&&s.heroCopyCompact]}>
-            <Text style={[s.rarity,{color:rarity.color}]}>{rarity.symbol+' '+contentText(rarity.label).toLocaleUpperCase(language)+(model.selectedQuality!==undefined?' · Q'+model.selectedQuality:'')+' · '+contentText(item.type).toLocaleUpperCase(language)}</Text>
+            {item.type==='gear'?<View style={s.gearIdentityMeta}>
+              <Text style={[s.rarity,{color:rarityNameColor(model.rarityId,C.dark,C.muted)}]}>{rarity.symbol+' '+contentText(rarity.label)}</Text>
+              {gearTier>=1&&gearTier<=9?<View style={s.tierTag}><Text style={s.tierTagText}>T{gearTier}</Text></View>:null}
+            </View>:<Text style={[s.rarity,{color:rarity.color}]}>{rarity.symbol+' '+contentText(rarity.label).toLocaleUpperCase(language)+(model.selectedQuality!==undefined?' · Q'+model.selectedQuality:'')+' · '+contentText(item.type).toLocaleUpperCase(language)}</Text>}
             <Text numberOfLines={language==='de'?undefined:2} style={[s.name,compactGermanTitle&&s.compactGermanTitle,{color:nameColor}]}>{localizedItemName(language,item.id)+(upgrade?.rank?' +'+upgrade.rank:'')}</Text>
             <Text numberOfLines={2} style={s.owned}>{item.type==='gear'?(source==='bank'?gt('Bank'):gl('Gear'))+' '+formatGameNumber(source==='bank'?model.bankQuantity:source==='equipment_pouch'?storedGearCount:model.inventoryQuantity,state.settings.numberMode,language)+' · '+(state.character?.name??gl('Character')):gl('Carried')+' '+formatGameNumber(model.inventoryQuantity,state.settings.numberMode,language)+' · '+gt('Bank')+' '+formatGameNumber(model.bankQuantity,state.settings.numberMode,language)}</Text>
+            {gearQuality!==undefined?<View style={s.qualityRow} accessible={true} accessibilityRole="progressbar" accessibilityLabel={gl('Quality')} accessibilityValue={{min:0,max:100,now:gearQuality}}>
+              <Text style={s.qualityLabel}>{gl('Quality')}</Text>
+              <View style={s.qualityTrack}><View style={[s.qualityFill,{width:`${gearQuality}%`,backgroundColor:qualityColor}]}/></View>
+              <Text style={[s.qualityNumber,{color:qualityColor}]}>{gearQuality}/100</Text>
+            </View>:null}
             {isExactEquippedGear?<View style={s.equippedPill}><Text style={s.equippedPillText}>{gt('Equipped').toLocaleUpperCase(language)}</Text></View>:null}
           </View>
           <View style={[s.heroControls,compactHeader&&s.heroControlsCompact]}><InventoryItemHeaderControls favorite={favorite} locked={locked} onFavorite={onToggleFavorite} onLock={onToggleLock} onClose={onClose}/></View>
@@ -271,6 +284,14 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   equippedPill:{alignSelf:'flex-start',paddingHorizontal:7,paddingVertical:2,borderRadius:radii.sm,borderWidth:1,borderColor:C.good,backgroundColor:C.goodSurface},
   equippedPillText:{fontSize:9,lineHeight:13,fontWeight:'900',color:C.good},
   heroCopy:{flex:1,minWidth:0,gap:3},heroCopyCompact:{minWidth:160},rarity:{...typography.caption,fontWeight:'900',letterSpacing:.7},name:{...typography.title,fontWeight:'800'},owned:{...typography.caption,color:C.muted},
+  gearIdentityMeta:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:6},
+  tierTag:{borderWidth:StyleSheet.hairlineWidth,borderColor:C.lineStrong,borderRadius:radii.sm,backgroundColor:C.panel2,paddingHorizontal:5,paddingVertical:1},
+  tierTagText:{...typography.caption,color:C.accent,fontWeight:'900'},
+  qualityRow:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:5},
+  qualityLabel:{...typography.caption,color:C.muted},
+  qualityTrack:{flex:1,minWidth:22,height:5,borderRadius:99,overflow:'hidden',backgroundColor:C.lineStrong},
+  qualityFill:{height:'100%',borderRadius:99},
+  qualityNumber:{...typography.caption,fontWeight:'900',fontVariant:['tabular-nums']},
   compactGermanTitle:{fontSize:18,lineHeight:24},
   close:{width:44,height:44,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.panel2},closeText:{fontSize:24,lineHeight:27,color:C.text,fontWeight:'700'},
   scroll:{maxHeight:520,flexShrink:1,minHeight:0},wholeScroll:{maxHeight:'100%'},scrollContent:{flexGrow:0},content:{padding:spacing.sm,gap:spacing.sm,paddingBottom:spacing.md},

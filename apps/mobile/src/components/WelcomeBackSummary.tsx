@@ -15,7 +15,7 @@ import {itemDef} from '../content/items';
 import {MONSTERS} from '../content/monsters';
 import {COLLECTIBLES,COLLECTIBLE_TARGET_LABELS} from '../content/collectibles';
 import {useGameplayText} from '../i18n/gameplay';
-import {localizedCompactDuration} from '../i18n/duration-format';
+import {localizedCompactDuration,localizedXpUnit} from '../i18n/duration-format';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {petArtSource} from '../theme/pet-art';
 import {companionArtSource} from '../theme/companion-art';
@@ -94,7 +94,7 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
  const lootHighlights=useMemo(()=>rewardLootHighlights(reward),[reward]);
  const highlights:Highlight[]=[];
  const momentRank=(moment:RewardProgressionMoment)=>moment.kind==='character_level'?0:moment.kind==='mastery_rank'&&moment.mastered?1:moment.kind==='skill_level'?2:3;
- const momentRows=[...progressionMoments].sort((a,b)=>momentRank(a)-momentRank(b)).map(moment=>{const major=momentRank(moment)<=1;
+ const momentRows=[...progressionMoments].sort((a,b)=>momentRank(a)-momentRank(b)).map(moment=>{const major=momentRank(moment)<=2;
   const mastery=moment.kind==='mastery_rank',character=moment.kind==='character_level',mastered=mastery&&moment.mastered;
   const accent=character?C.accent:mastered?C.special:mastery?C.info:C.good,surface=character?C.accentSurface:mastered?C.specialSurface:mastery?C.infoSurface:C.goodSurface;
   const unlocks=moment.unlocks.map(gl),extra=unlocks.length>2?' · '+gt('+{count} more',{count:unlocks.length-2}):'';
@@ -165,7 +165,7 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
 
   <Reveal index={section++} reduceMotion={reduceMotion}>
    <View style={s.stats}>
-    <View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact,{color:C.good}]}>+{fmt(reward.xp)}</Text><Text style={s.statLabel}>XP</Text></View>
+    <View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact,{color:C.good}]}>+{fmt(reward.xp)}</Text><Text style={s.statLabel}>{localizedXpUnit(language).toLocaleUpperCase(language)}</Text></View>
     {reward.gold>0?<View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact,{color:C.accent}]}>+{fmt(reward.gold)}</Text><Text style={s.statLabel}>{gt("Gold").toLocaleUpperCase(language)}</Text></View>:null}
     {actionCount>0?<View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact]}>{fmt(actionCount)}</Text><Text style={s.statLabel}>{combatOnly&&reward.kills?gt("Kills").toLocaleUpperCase(language):gt("ACTIONS")}</Text></View>:null}
     {reward.foodConsumed?<View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact]}>{fmt(reward.foodConsumed)}</Text><Text style={s.statLabel}>{gt("FOOD USED")}</Text></View>:null}
@@ -187,7 +187,7 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
        <Text numberOfLines={2} style={s.rowTitle}>{gl(activityTargetLabel(row.activity))}</Text>
        <Text style={[s.rowMeta,row.goalReached&&{color:C.good},row.reward.stoppedReason?{color:C.warning}:null]}>{rowStatus} · {localizedCompactDuration(language,awayDuration(row.reward.elapsedSeconds))}</Text>
       </View>
-      <Text style={s.rowValue}>+{fmt(row.reward.xp)} XP</Text>
+      <Text style={s.rowValue}>+{fmt(row.reward.xp)} {localizedXpUnit(language)}</Text>
      </View>;
     })}
     {reward.pendingQueue?.map((entry,index)=><Text key={'pending:'+index} style={s.rowMeta}>{gt('Waiting · {activity}',{activity:gl(activityQueueLabel(entry))})}</Text>)}

@@ -30,6 +30,8 @@ const App=Platform.OS==='web'&&process.env.EXPO_PUBLIC_BROWSER_REVIEW==='1'
     ?require('./src/dev/CompanionScreenReview').default
     :process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='crafting'
     ?require('./src/dev/SmithingReview').default
+    :process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='welcome-back'
+    ?require('./src/dev/WelcomeBackReview').default
     :process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='store'
     ?require('./src/dev/StoreCaptureReview').default
     :require('./src/dev/NativeVisualReview').default)

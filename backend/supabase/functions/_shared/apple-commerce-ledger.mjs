@@ -1,6 +1,7 @@
 // Offline reference model only: no persistence, RPC, or entitlement mutation.
 // Inputs must be server-verified facts. Never accept these objects from clients.
 import { APPLE_PRODUCTS } from './apple-commerce-policy.mjs';
+import {appleEnvironmentKnown} from './apple-deployment.mjs';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const tid=x=>typeof x==='string'&&/^[0-9]{1,32}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>0;
@@ -8,7 +9,7 @@ const fail=code=>{throw new Error(code);};
 const same=(a,b)=>Object.keys(a).every(k=>a[k]===b[k])&&Object.keys(a).length===Object.keys(b).length;
 export function createAppleLedger(){return Object.freeze({chains:Object.freeze([]),transactions:Object.freeze([])});}
 export function recordVerifiedAppleFact(ledger,accountId,fact){
- if(!uuid.test(accountId)||fact?.store!=='apple'||fact.environment!=='Sandbox'||!uuid.test(fact.appAccountToken??'')||!tid(fact.transactionId)||!tid(fact.originalTransactionId)||!Object.hasOwn(APPLE_PRODUCTS,fact.productId)||APPLE_PRODUCTS[fact.productId].canonicalId!==fact.canonicalId||!ms(fact.purchaseDate)||!ms(fact.signedDate)||fact.signedDate<fact.purchaseDate)fail('invalid_fact');
+ if(!uuid.test(accountId)||fact?.store!=='apple'||!appleEnvironmentKnown(fact.environment)||!uuid.test(fact.appAccountToken??'')||!tid(fact.transactionId)||!tid(fact.originalTransactionId)||!Object.hasOwn(APPLE_PRODUCTS,fact.productId)||APPLE_PRODUCTS[fact.productId].canonicalId!==fact.canonicalId||!ms(fact.purchaseDate)||!ms(fact.signedDate)||fact.signedDate<fact.purchaseDate)fail('invalid_fact');
  const sub=fact.canonicalId==='supporter_monthly';
  if(sub?(!ms(fact.expiresDate)||fact.expiresDate<=fact.purchaseDate):fact.expiresDate!==null)fail('invalid_fact');
  if(fact.revocationDate!==null&&(!ms(fact.revocationDate)||fact.revocationDate<fact.purchaseDate||fact.revocationDate>fact.signedDate))fail('invalid_fact');

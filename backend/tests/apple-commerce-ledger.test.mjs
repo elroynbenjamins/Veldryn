@@ -21,7 +21,7 @@ test('transaction chain and token cannot move between accounts or products',()=>
  assert.throws(()=>add(ledger,fact({transactionId:'1002',originalTransactionId:'1002'}),b),/binding_conflict/);
  assert.throws(()=>add(ledger,fact({transactionId:'1002',productId:'vipplus',canonicalId:'vip_plus'})),/chain_conflict/);
  assert.throws(()=>add(ledger,fact({originalTransactionId:'1002'})),/transaction_conflict/);
- assert.throws(()=>add(ledger,fact({environment:'Production'})),/invalid_fact/);
+ assert.throws(()=>add(ledger,fact({environment:'Xcode'})),/invalid_fact/);
  assert.deepEqual(applePermanentBenefits(ledger,b,now),{vip:false,vipPlus:false});
 });
 test('VIP and VIP+ are independent; subscription transaction cannot grant Supporter',()=>{

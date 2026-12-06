@@ -3,13 +3,13 @@
 // notification at the time checked. It does NOT verify Apple's signature,
 // mint a receipt, replace the writer's mandatory gate recheck or grant perks.
 // Not mounted/hosted and never exposed to mobile or Supabase Data API.
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown} from '../supabase/functions/_shared/apple-deployment.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validUuid=x=>typeof x==='string'&&UUID.test(x);
 const fail=()=>{throw Error('APPLE_NOTIFICATION_PREFLIGHT_UNAVAILABLE')};
 const SQL='select private.apple_notification_executor_preflight_candidate($1::uuid,$2::bigint,$3::uuid,$4::text) as preflight';
 export function createAppleNotificationExecutionPreflight({config,pool}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGE||
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||
   config.preflightVerified!==true||config.workerReleased!==true||
   typeof pool?.connect!=='function')
   throw Error('APPLE_NOTIFICATION_PREFLIGHT_DISABLED');

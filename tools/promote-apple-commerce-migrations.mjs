@@ -75,7 +75,11 @@ export const PLAN = [
   {name: 'interactive_writer_grants', source: 'apple-interactive-writer-grants-candidate.sql'},
   {name: 'server_context', source: 'apple-server-context-candidate.sql'},
   {name: 'server_context_grants', source: 'apple-server-context-grants-candidate.sql'},
+  // Added after the first 22 were applied to staging on 2026-12-06. Needed for production purchases.
+  {name: 'production_environment', source: 'apple-production-environment-candidate.sql', scope: 'Apple Production and Sandbox.'},
 ];
+// The first 22 files were applied to staging with "NN/22" in their header; keep those bytes stable.
+const FIRST_BATCH = 22;
 
 const MARKER = '-- ===== reviewed candidate text below, unchanged =====';
 const wrap = (text, width = 96) => {
@@ -107,7 +111,7 @@ export function render(index) {
     body = lines.slice(0, cut).join('\n') + '\n';
   }
   const header = [
-    `-- Apple commerce ${String(index + 1).padStart(2, '0')}/${PLAN.length}: ${entry.name}`,
+    `-- Apple commerce ${String(index + 1).padStart(2, '0')}/${index < FIRST_BATCH ? FIRST_BATCH : PLAN.length}: ${entry.name}`,
     `-- Promoted from docs/operations/${entry.source} (sha256 ${sha} of the LF-normalised file)`,
     '-- by tools/promote-apple-commerce-migrations.mjs. Do not edit by hand; change the candidate and regenerate.',
     '--',
@@ -116,7 +120,7 @@ export function render(index) {
     '-- The "review only / do not deploy" wording inside the body is the candidate\'s own header, kept verbatim;',
     '-- the owner decision of 2026-12-06 to ship iOS purchases is what promotes it.',
     '-- Every table, function and role keeps its `_candidate` name: the server code refers to those names.',
-    '-- Scope: Apple Sandbox only. See docs/operations/ios-2-0-backend-reconciliation-20261206.md.',
+    `-- Scope: ${entry.scope ?? 'Apple Sandbox only.'} See docs/operations/ios-2-0-backend-reconciliation-20261206.md.`,
     ...(entry.why ? ['--', wrap('PARTIAL PROMOTION. ' + entry.why)] : []),
     MARKER,
   ].join('\n');

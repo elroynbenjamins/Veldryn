@@ -3,17 +3,17 @@
 // Sandbox-only server coordinator. No route, provider credentials or real ledger
 // adapter. Never accept owner, account token, provider status or commit proof from clients.
 import {APPLE_PRODUCTS} from '../apple-commerce-policy.mjs';
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown,appleEnvironmentKnown} from '../apple-deployment.mjs';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const JWS=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const validJws=s=>typeof s==='string'&&s.length<=65536&&JWS.test(s);
 const reject=code=>{throw new Error(code)};
 const lower=s=>s.toLowerCase();
-function stage(config){if(config?.enabled!==true||config.supabaseUrl!==STAGE)reject('disabled')}
+function stage(config){if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl))reject('disabled')}
 function ownerValid(o){return o&&UUID.test(o.accountId??'')&&UUID.test(o.sessionId??'')&&UUID.test(o.expectedAppAccountToken??'')&&o.live===true&&o.writeFenced===false}
 function sameOwner(a,b){return ownerValid(b)&&['accountId','sessionId','expectedAppAccountToken'].every(k=>lower(a[k])===lower(b[k]))}
 function checkFact(t,owner,now){
- if(!t||t.store!=='apple'||t.environment!=='Sandbox'||!Object.hasOwn(APPLE_PRODUCTS,t.productId)||APPLE_PRODUCTS[t.productId].canonicalId!==t.canonicalId||
+ if(!t||t.store!=='apple'||!appleEnvironmentKnown(t.environment)||!Object.hasOwn(APPLE_PRODUCTS,t.productId)||APPLE_PRODUCTS[t.productId].canonicalId!==t.canonicalId||
  t.appAccountToken!==lower(owner.expectedAppAccountToken)||typeof t.transactionId!=='string'||!/^[0-9]{1,32}$/.test(t.transactionId)||
  typeof t.originalTransactionId!=='string'||!/^[0-9]{1,32}$/.test(t.originalTransactionId)||
  !Number.isSafeInteger(t.purchaseDate)||t.purchaseDate<=0||t.purchaseDate>now||!Number.isSafeInteger(t.signedDate)||t.signedDate<t.purchaseDate||t.signedDate>now+60000)reject('transaction_invalid');
@@ -35,11 +35,11 @@ export async function settleApplePurchase(signedTransaction,sessionCredential,de
  if(submitted.canonicalId==='supporter_monthly'&&deps.config.supporterConfirmed!==true)reject('supporter_not_ready');
  // Retrieve current signed evidence directly from Apple, not a client assertion.
  // A previously valid purchased JWS can predate a refund.
- const freshJws=await deps.provider.getTransactionInfo(submitted.transactionId);
+ const freshJws=await deps.provider.getTransactionInfo(submitted.transactionId,submitted.environment);
  if(!validJws(freshJws))reject('provider_evidence_missing');
  const current=await deps.verifier.transaction(freshJws,owner);
  checkFact(current,owner,deps.now());
- if(immutable.some(k=>current[k]!==submitted[k])||current.signedDate<submitted.signedDate)reject('provider_evidence_conflict');
+ if(immutable.some(k=>current[k]!==submitted[k])||current.environment!==submitted.environment||current.signedDate<submitted.signedDate)reject('provider_evidence_conflict');
  if(submitted.revocationDate!==null&&current.revocationDate!==submitted.revocationDate)reject('refund_reversal_review');
  let subscription=null;
  if(current.canonicalId==='supporter_monthly'){

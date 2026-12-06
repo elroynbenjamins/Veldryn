@@ -4,7 +4,7 @@
 // signed transaction/subscription status and atomically settle into the
 // existing account-bound ledger with a durable receipt, never inferred from
 // the historical notification text.
-const STAGING='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown} from '../supabase/functions/_shared/apple-deployment.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validUuid=x=>typeof x==='string'&&UUID.test(x);
 function validOwner(owner,task){
@@ -21,7 +21,7 @@ function matchesReceipt(proof,task){
   proof.transactionId===task.transactionId;
 }
 export function createAppleNotificationReconciliationWorker({config,tasks,verifyAccount,reconcileCurrentState}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGING||config.workerReleased!==true||
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||config.workerReleased!==true||
    typeof tasks?.claimNext!=='function'||typeof tasks?.finish!=='function'||
    typeof verifyAccount!=='function'||typeof reconcileCurrentState!=='function')
   throw Error('APPLE_NOTIFICATION_WORKER_DISABLED');

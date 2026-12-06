@@ -4,12 +4,12 @@
 // Requires a dedicated least-privilege PostgreSQL connection pool supplied by
 // the host. No driver, credentials, connection URL or migration installed here.
 import {reconcileAppleSupporter} from '../apple-supporter-lifecycle.mjs';
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown,appleEnvironmentKnown} from '../apple-deployment.mjs';
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
 const tid=x=>typeof x==='string'&&/^[0-9]{1,32}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>0;
 const fail=code=>{throw Error(code)};
-const requireStage=c=>{if(c?.enabled!==true||c.supabaseUrl!==STAGE)fail('disabled')};
+const requireStage=c=>{if(c?.enabled!==true||!appleDeploymentKnown(c.supabaseUrl))fail('disabled')};
 const ownerValid=o=>uuid(o?.accountId)&&uuid(o.sessionId)&&uuid(o.expectedAppAccountToken)&&o.live===true&&o.writeFenced===false;
 const immutable=['transactionId','originalTransactionId','productId','canonicalId','appAccountToken','purchaseDate'];
 // Only a confirmed COMMIT may produce a durable receipt. Discard a connection
@@ -62,18 +62,18 @@ export function createAppleSettlementDatabase({config,permanentPool,supporterPoo
   },
   async commitVerifiedSettlement({owner,transaction:t,subscription}){
    requireStage(config);
-   if(!ownerValid(owner)||t?.store!=='apple'||t.environment!=='Sandbox'||!tid(t.transactionId)||!tid(t.originalTransactionId)||t.appAccountToken!==owner.expectedAppAccountToken.toLowerCase()||!ms(t.purchaseDate)||!ms(t.signedDate))fail('invalid_binding');
+   if(!ownerValid(owner)||t?.store!=='apple'||!appleEnvironmentKnown(t.environment)||!tid(t.transactionId)||!tid(t.originalTransactionId)||t.appAccountToken!==owner.expectedAppAccountToken.toLowerCase()||!ms(t.purchaseDate)||!ms(t.signedDate))fail('invalid_binding');
    const account=owner.accountId.toLowerCase(),session=owner.sessionId.toLowerCase(),token=owner.expectedAppAccountToken.toLowerCase();
    let query,args;
    if(t.productId==='vip'||t.productId==='vipplus'){
     if(subscription!==null||t.canonicalId!==(t.productId==='vip'?'vip':'vip_plus')||t.expiresDate!==null)fail('invalid_permanent_purchase');
     query='select private.apple_commit_permanent_settlement_candidate($1::uuid,$2::uuid,$3::uuid,$4::text,$5::text,$6::text,$7::text,$8::bigint,$9::bigint,$10::bigint) as receipt';
-    args=[account,session,token,'Sandbox',t.productId,t.transactionId,t.originalTransactionId,t.purchaseDate,t.signedDate,t.revocationDate];
+    args=[account,session,token,t.environment,t.productId,t.transactionId,t.originalTransactionId,t.purchaseDate,t.signedDate,t.revocationDate];
    }else if(t.productId==='Supporter'&&config.supporterConfirmed===true){
     const evidence=subscription;
     if(!evidence||immutable.some(k=>evidence.transaction?.[k]!==t[k]))fail('historical_subscription_review');
     if(evidence.transaction.revocationDate!==t.revocationDate||evidence.transaction.expiresDate!==t.expiresDate)fail('subscription_evidence_conflict');
-    reconcileAppleSupporter(null,evidence,{enabled:true,supabaseUrl:STAGE,accountId:account,appAccountToken:token,originalTransactionId:t.originalTransactionId,now:now()});
+    reconcileAppleSupporter(null,evidence,{enabled:true,supabaseUrl:config.supabaseUrl,accountId:account,appAccountToken:token,originalTransactionId:t.originalTransactionId,now:now()});
     const v=evidence.transaction,r=evidence.renewal;
     query='select private.apple_commit_subscription_candidate($1::uuid,$2::uuid,$3::uuid,$4::text,$5::bigint,$6::text,$7::bigint,$8::bigint,$9::bigint,$10::bigint,$11::bigint,$12::integer,$13::bigint,$14::boolean,$15::boolean,$16::timestamptz) as receipt';
     args=[account,session,token,t.originalTransactionId,evidence.requestSequence,v.transactionId,v.purchaseDate,v.signedDate,v.expiresDate,v.revocationDate,r.signedDate,evidence.status,r.gracePeriodExpiresDate??null,r.isInBillingRetryPeriod===true,r.autoRenewStatus===1,new Date(evidence.observedAt).toISOString()];

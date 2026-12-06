@@ -3,13 +3,13 @@
 // Unmounted authenticated server handler contract. Hosting, JWT verification,
 // live-session lookup, provider secrets and committed database adapters required.
 import {settleApplePurchase} from './purchase-settlement.mjs';
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown} from '../apple-deployment.mjs';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const validOwner=o=>o&&uuid.test(o.accountId??'')&&uuid.test(o.sessionId??'')&&uuid.test(o.expectedAppAccountToken??'')&&o.live===true&&o.writeFenced===false&&o.recoverable===true;
 const same=(a,b)=>validOwner(b)&&['accountId','sessionId','expectedAppAccountToken'].every(k=>a[k]===b[k]);
 const response=(status,data)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export async function handleAppleBilling(request,deps){
- if(deps.config?.enabled!==true||deps.config.supabaseUrl!==STAGE)return response(503,{error:'APPLE_BILLING_DISABLED'});
+ if(deps.config?.enabled!==true||!appleDeploymentKnown(deps.config.supabaseUrl))return response(503,{error:'APPLE_BILLING_DISABLED'});
  if(request.method!=='POST')return response(405,{error:'METHOD_NOT_ALLOWED'});
  const authorization=request.headers.get('authorization')??'';
  if(!/^Bearer [A-Za-z0-9_.-]{1,16384}$/.test(authorization))return response(401,{error:'APPLE_SESSION_REQUIRED'});

@@ -4,14 +4,14 @@
 // No public route, Auth signing keys, pool credentials or activation flags here.
 // verifySession MUST verify JWT signature, issuer, audience, expiry and actual
 // server-owned account recovery status (not user_metadata).
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown} from '../apple-deployment.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validUuid=x=>typeof x==='string'&&UUID.test(x);
 const tokenOk=x=>typeof x==='string'&&/^[A-Za-z0-9_.-]{1,16384}$/.test(x);
 const fail=()=>{throw Error('APPLE_SESSION_REQUIRED')};
 const same=(a,b)=>a.accountId===b.accountId&&a.sessionId===b.sessionId&&a.expectedAppAccountToken===b.expectedAppAccountToken;
 export function createAppleBillingAccountPort({config,db,verifySession,now=Date.now}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGE||
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||
   config.contextIdentityVerified!==true||typeof db?.connect!=='function'||typeof verifySession!=='function'||typeof now!=='function')
   throw Error('APPLE_CONTEXT_DISABLED');
  // The SQL function provides a stable random app_account_token, checks Auth

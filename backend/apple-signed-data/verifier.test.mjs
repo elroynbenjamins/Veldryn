@@ -15,7 +15,7 @@ test('actual Apple G3 root is pinned and real SDK constructs Sandbox verifier',(
  assert.equal(typeof createAppleSandboxVerifier(config).transaction,'function');
 });
 test('reject wrong environment, disable flag and tampered roots',()=>{
- for(const bad of [{...config,enabled:false},{...config,supabaseUrl:'https://nyjwigipamnvpdvpauuv.supabase.co'}]){
+ for(const bad of [{...config,enabled:false},{...config,supabaseUrl:'https://example.supabase.co'}]){
   assert.throws(()=>createAppleSandboxVerifier(bad),{code:'disabled'});
  }
  const mutated=Buffer.from(root);mutated[mutated.length-1]^=1;
@@ -33,5 +33,16 @@ test('real verifier refuses fabricated and malformed transaction or notification
   await assert.rejects(api.transaction(bad,owner),{code:'invalid_signed_data'});
   await assert.rejects(api.notification(bad),{code:'invalid_signed_data'});
   await assert.rejects(api.renewal(bad),{code:'invalid_signed_data'});
+ }
+});
+test('production constructs a Production verifier, with Sandbox only while attested, and still refuses forgeries',async()=>{
+ const production={...config,supabaseUrl:'https://nyjwigipamnvpdvpauuv.supabase.co'};
+ for(const candidate of [production,{...production,sandboxOnProduction:true}]){
+  const api=createAppleSandboxVerifier(candidate);
+  for(const bad of [null,'abc','a.b.c']){
+   await assert.rejects(api.transaction(bad,owner),{code:'invalid_signed_data'});
+   await assert.rejects(api.notification(bad),{code:'invalid_signed_data'});
+   await assert.rejects(api.renewal(bad),{code:'invalid_signed_data'});
+  }
  }
 });

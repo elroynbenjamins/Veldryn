@@ -4,7 +4,7 @@
 // permanent-purchase ledger + notification receipt in ONE PostgreSQL COMMIT.
 // No public handler, credentials, migrations, client claims or release flag.
 // Supporter subscriptions are intentionally NOT implemented by this adapter.
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown,appleEnvironmentKnown} from '../apple-deployment.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TX=/^[0-9]{1,32}$/;
 const HEX=/^[0-9a-f]{64}$/;
@@ -29,7 +29,7 @@ function validate(task,owner,snapshot){
   !['vip','vipplus'].includes(snapshot.productId)||snapshot.status!==null||
   snapshot.renewal!==null)fail();
  const tx=snapshot.currentTransaction;
- if(tx.store!=='apple'||tx.environment!=='Sandbox'||tx.transactionId!==task.transactionId||
+ if(tx.store!=='apple'||!appleEnvironmentKnown(tx.environment)||tx.transactionId!==task.transactionId||
   tx.originalTransactionId!==task.originalTransactionId||
   tx.appAccountToken!==owner.expectedAppAccountToken.toLowerCase()||
   tx.canonicalId!==(tx.productId==='vip'?'vip':'vip_plus')||
@@ -43,7 +43,7 @@ function validate(task,owner,snapshot){
   tx.purchaseDate,tx.signedDate,tx.revocationDate,snapshot.evidenceDigest];
 }
 export function createAppleNotificationPermanentSettlement({config,pool,probe}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGE||
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||
   config.workerReleased!==true||config.writerIdentityVerified!==true||config.permanentSettlementVerified!==true||
   typeof pool?.connect!=='function'||typeof probe?.inspect!=='function')
   throw Error('APPLE_PERMANENT_SETTLEMENT_DISABLED');

@@ -2,12 +2,19 @@
 // App-level runtime is mounted behind a hard release gate. Requires an authenticated settlement endpoint,
 // real Sandbox validation, global listener owner and explicit release approval.
 import {Platform} from 'react-native';
-import {requestPurchase,getAvailablePurchases,finishTransaction,fetchProducts,syncIOS,getPendingTransactionsIOS,initConnection,endConnection,purchaseUpdatedListener,purchaseErrorListener,type Purchase} from 'expo-iap';
+import {requestPurchase,getAvailablePurchases,finishTransaction,fetchProducts,syncIOS,getPendingTransactionsIOS,initConnection,endConnection,beginRefundRequestIOS,purchaseUpdatedListener,purchaseErrorListener,type Purchase} from 'expo-iap';
 import {supabasePublicEndpoint} from './supabase';
 import {createApplePurchaseBridge,type AppleBridgeDeps,type NativeApplePurchase} from './apple-purchase-bridge';
 export const APPLE_NATIVE_PURCHASES_RELEASED=true;
 import type {AppleProductId} from '../content/apple-commerce-products';
 export const appleNativeRuntimeEnabled=()=>APPLE_NATIVE_PURCHASES_RELEASED&&Platform.OS==='ios';
+// Staging-only test aid: Apple Sandbox refunds can only be started from the app's refund sheet.
+// Never available on the production channel; production refunds go through Apple directly.
+export const appleSandboxRefundTestEnabled=Platform.OS==='ios'&&process.env.EXPO_PUBLIC_RELEASE_CHANNEL==='staging';
+export async function requestAppleSandboxRefund(sku:AppleProductId){
+ if(!appleSandboxRefundTestEnabled)throw Error('APPLE_REFUND_TEST_DISABLED');
+ return beginRefundRequestIOS(sku);
+}
 type StorePurchase=Purchase & NativeApplePurchase;
 export type ServerPort=Pick<AppleBridgeDeps<StorePurchase>,'owner'|'prepare'|'settle'>;
 export function createNativeApplePurchaseBridge(server:ServerPort){

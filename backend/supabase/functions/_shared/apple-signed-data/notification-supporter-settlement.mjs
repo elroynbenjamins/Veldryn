@@ -4,7 +4,7 @@
 // source-aware Supporter ledger + notification receipt in ONE PostgreSQL COMMIT.
 // No public handler, credentials, migration or native purchase activation.
 import {reconcileAppleSupporter} from '../apple-supporter-lifecycle.mjs';
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown} from '../apple-deployment.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TX=/^[0-9]{1,32}$/;
 const HEX=/^[0-9a-f]{64}$/;
@@ -12,7 +12,7 @@ const uuid=value=>typeof value==='string'&&UUID.test(value);
 const txid=value=>typeof value==='string'&&TX.test(value);
 const fail=()=>{throw Error('APPLE_SUPPORTER_SETTLEMENT_UNAVAILABLE')};
 const SQL='select private.apple_notification_commit_supporter_candidate($1::uuid,$2::bigint,$3::uuid,$4::text,$5::text,$6::text,$7::bigint,$8::bigint,$9::bigint,$10::bigint,$11::bigint,$12::integer,$13::bigint,$14::boolean,$15::boolean,$16::bigint,$17::text) as receipt';
-function check(task,owner,snapshot,now){
+function check(task,owner,snapshot,now,config){
  if(!uuid(task?.notificationId)||!uuid(task?.leaseToken)||
   !Number.isSafeInteger(task.revision)||task.revision<=0||
   !uuid(task.accountId)||!txid(task.transactionId)||
@@ -40,7 +40,7 @@ function check(task,owner,snapshot,now){
    transaction:snapshot.currentTransaction,renewal:snapshot.renewal,
    status:snapshot.status,requestSequence:1,observedAt:snapshot.observedAt
   },{
-   enabled:true,supabaseUrl:STAGE,accountId:task.accountId,
+   enabled:true,supabaseUrl:config.supabaseUrl,accountId:task.accountId,
    appAccountToken:owner.expectedAppAccountToken.toLowerCase(),
    originalTransactionId:task.originalTransactionId,now
   }).snapshot;
@@ -58,7 +58,7 @@ function check(task,owner,snapshot,now){
  ];
 }
 export function createAppleNotificationSupporterSettlement({config,pool,probe,now=Date.now}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGE||
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||
   config.workerReleased!==true||config.writerIdentityVerified!==true||config.providerVerified!==true||
   config.verifierReady!==true||config.supporterConfirmed!==true||
   config.subscriptionSettlementVerified!==true||
@@ -69,7 +69,7 @@ export function createAppleNotificationSupporterSettlement({config,pool,probe,no
   if(task?.action!=='reconcile_subscription')fail();
   let snapshot;
   try{snapshot=await probe.inspect(task,owner)}catch{fail()}
-  const args=check(task,owner,snapshot,now());
+  const args=check(task,owner,snapshot,now(),config);
   let client,began=false,committing=false,discard=false;
   try{
    client=await pool.connect();

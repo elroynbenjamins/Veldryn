@@ -4,8 +4,8 @@
 // It is not a replacement for the existing atomic settlement coordinator.
 import {createHash} from 'node:crypto';
 import {APPLE_BUNDLE_ID} from '../supabase/functions/_shared/apple-commerce-policy.mjs';
+import {appleDeploymentKnown,appleEnvironmentKnown} from '../supabase/functions/_shared/apple-deployment.mjs';
 
-const STAGING='https://iqfmmpvwanvvmxcftfxw.supabase.co';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const TX=/^[0-9]{1,32}$/;
 const JWS=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -15,7 +15,7 @@ const signed=value=>typeof value==='string'&&value.length<=65536&&JWS.test(value
 const fail=()=>{throw Error('APPLE_CURRENT_STATE_UNAVAILABLE')};
 const goodTime=(value,now)=>Number.isSafeInteger(value)&&value>0&&value<=now+60000;
 function checkTransaction(tx,owner,original,now){
- if(tx?.store!=='apple'||tx.environment!=='Sandbox'||!uuid(tx.appAccountToken)||
+ if(tx?.store!=='apple'||!appleEnvironmentKnown(tx.environment)||!uuid(tx.appAccountToken)||
   tx.appAccountToken.toLowerCase()!==owner.expectedAppAccountToken.toLowerCase()||
   tx.originalTransactionId!==original||
   !['vip','vipplus','Supporter'].includes(tx.productId)||
@@ -27,7 +27,7 @@ function checkTransaction(tx,owner,original,now){
   (tx.productId==='vipplus'&&tx.canonicalId!=='vip_plus'))fail();
 }
 export function createAppleNotificationCurrentStateProbe({config,provider,verifier,now=Date.now}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGING||
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||
   config.providerVerified!==true||config.verifierReady!==true||
   typeof provider?.getTransactionInfo!=='function'||
   typeof provider?.getAllSubscriptionStatuses!=='function'||
@@ -58,8 +58,8 @@ export function createAppleNotificationCurrentStateProbe({config,provider,verifi
     // Historical event status cannot settle a subscription. Apple's current
     // group status may refer to a LATER transaction in the same original chain.
     let response;
-    try{response=await provider.getAllSubscriptionStatuses(task.originalTransactionId)}catch{fail()}
-    if(response?.environment!=='Sandbox'||response.bundleId!==APPLE_BUNDLE_ID||
+    try{response=await provider.getAllSubscriptionStatuses(task.originalTransactionId,event.environment)}catch{fail()}
+    if(response?.environment!==event.environment||response.bundleId!==APPLE_BUNDLE_ID||
       !Array.isArray(response.data)||response.data.length>100)fail();
     const matches=[];
     for(const group of response.data){
@@ -78,7 +78,7 @@ export function createAppleNotificationCurrentStateProbe({config,provider,verifi
     }catch{fail()}
     checkTransaction(current,expectedOwner,task.originalTransactionId,now());
     if(current.productId!=='Supporter'||current.canonicalId!=='supporter_monthly'||
-      !goodTime(renewal?.signedDate,now())||renewal.environment!=='Sandbox'||
+      !goodTime(renewal?.signedDate,now())||renewal.environment!==current.environment||current.environment!==event.environment||
       renewal.originalTransactionId!==task.originalTransactionId||
       renewal.productId!=='Supporter'||
       (renewal.appAccountToken!==undefined&&

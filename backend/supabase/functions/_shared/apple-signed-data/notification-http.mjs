@@ -5,7 +5,7 @@
 // owner-only PostgreSQL inbox, network rate limits and secrets. Never expose
 // the database tables, this handler or any administrative action to mobile.
 import {acceptAppleNotification} from './notification-worker.mjs';
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown} from '../apple-deployment.mjs';
 const MAX_BODY=70000,MAX_JWS=65536;
 const JWS=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const respond=(status,error,extra={})=>Response.json(error?{error}:{accepted:true},{
@@ -37,7 +37,7 @@ async function readBoundedBody(request){
 }
 export async function handleAppleNotificationHttp(request,deps){
  const config=deps?.config;
- if(config?.enabled!==true||config.supabaseUrl!==STAGE||
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||
   config.ingressReleased!==true||config.verifierReady!==true||
   config.inboxReady!==true)return respond(503,'APPLE_NOTIFICATIONS_DISABLED');
  if(request?.method!=='POST')return respond(405,'METHOD_NOT_ALLOWED',{Allow:'POST'});
@@ -52,7 +52,7 @@ export async function handleAppleNotificationHttp(request,deps){
   return respond(400,'INVALID_NOTIFICATION_REQUEST');
  try{
   const verified=await acceptAppleNotification(body.signedPayload,{
-   config:{enabled:true,supabaseUrl:STAGE},
+   config:{enabled:true,supabaseUrl:config.supabaseUrl},
    now:deps.now(),
    verifier:deps.verifier,lookupBinding:deps.lookupBinding,inbox:deps.inbox
   });

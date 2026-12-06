@@ -2,7 +2,7 @@
 // Regenerate with: node tools/build-apple-edge.mjs
 // Server-only restricted queue connection for the Apple notification reconciliation queue.
 // The SQL procedures remain a review candidate, not an installed migration.
-const STAGING='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown} from '../apple-deployment.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TX=/^[0-9]{1,32}$/;
 const uuid=value=>typeof value==='string'&&UUID.test(value);
@@ -45,7 +45,7 @@ async function committed(pool,query,args,read){
  }finally{if(client){try{client.release(discard)}catch{/* best effort cleanup */}}}
 }
 export function createAppleNotificationTaskStore({config,pool}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGING||config.workerReleased!==true||config.queueIdentityVerified!==true||
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||config.workerReleased!==true||config.queueIdentityVerified!==true||
   typeof pool?.connect!=='function')throw Error('APPLE_NOTIFICATION_WORKER_DISABLED');
  return Object.freeze({
   async claimNext(kind){

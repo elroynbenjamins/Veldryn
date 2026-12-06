@@ -4,7 +4,7 @@
 // Recovery ONLY closes a durable already-committed notification receipt; it
 // cannot call Apple, charge, grant entitlements, or replay settlement.
 // No public route, background scheduler, migrations or credentials here.
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown} from '../apple-deployment.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validUuid=x=>typeof x==='string'&&UUID.test(x);
 const fail=()=>{throw Error('APPLE_NOTIFICATION_RECOVERY_UNAVAILABLE')};
@@ -36,7 +36,7 @@ async function committed(pool,sql,args,extract){
  }finally{if(client){try{client.release(discard)}catch{/* best effort cleanup */}}}
 }
 export function createAppleNotificationReceiptRecovery({config,pool}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGE||
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||
   config.workerReleased!==true||config.receiptRecoveryVerified!==true||config.recoveryIdentityVerified!==true||
   typeof pool?.connect!=='function')
   throw Error('APPLE_NOTIFICATION_RECOVERY_DISABLED');

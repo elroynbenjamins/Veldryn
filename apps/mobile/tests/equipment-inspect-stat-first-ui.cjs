@@ -15,13 +15,13 @@ const innate=sheet.indexOf("ui('INNATE TRAIT')");
 const rolls=sheet.indexOf("ui('RANDOM BONUS ROLLS')");
 const summary=sheet.indexOf('canPreviewGear&&gearDecision?');
 const vendor=sheet.indexOf("Sell value · {gold} gold each");
-const details=sheet.indexOf("accessibilityLabel={ui('Details & sources')}");
+const details=sheet.indexOf("accessibilityLabel={item.type==='gear'?gt(\"HOW TO GET\"):ui('Details & sources')}");
 assert(summary>=0&&summary<base&&base<innate&&innate<rolls&&rolls<vendor&&vendor<details,
   'An equipment copy must show its verified impact first, then distinct stats, innate trait, affixes, value and collapsed details');
 assert(sheet.includes("const isBonusRoll=(line:string)=>line.startsWith('Equipment roll · ')||line.startsWith('Weapon roll · ')"),
   'Only authenticated weapon/equipment roll lines become random affixes');
-assert(sheet.includes('bonusRows.map(roll=>')&&sheet.includes('rarityNameColor(model.rarityId,C.dark,C.good)'),
-  'Rarity-accent actual rolled bonus values, never mock stats');
+assert(sheet.includes('bonusRows.map(roll=>')&&sheet.includes('rarityNameColor(roll.rollQuality,C.dark,C.muted)')&&sheet.includes('bonusRollQualityRarity(basisPoints,range)'),
+  'Accent actual rolled bonus values by their own mint-time range, never mock stats');
 assert(sheet.includes("item.type==='gear'?ui('INNATE TRAIT'):gt(\"TRAIT\")"),
   'An authored passive stays separate from immutable physical-copy bonus rolls');
 
@@ -30,15 +30,15 @@ assert(sheet.includes("isExactEquippedGear=item.type==='gear'&&source!=='bank'&&
   'Equipped badge requires a real matching active copy; Bank-only stock never claims equipped');
 assert(sheet.includes('!!gearDecision.previewAvailable')&&sheet.includes('(!!instanceId||model.craftedCopies===0)'),
   'A forged item without a selected receipt cannot present a fabricated power delta');
-assert(sheet.includes("model.craftedCopies>0&&!instanceId?<Text style={s.warningText}"),
-  'Expanded Gear Check must also fail closed for unspecified physical copies');
+assert(sheet.includes("model.craftedCopies>0&&!instanceId?<Text style={s.gearSummaryHint}"),
+  'Inspector must also fail closed for unspecified physical copies');
 assert(model.includes('previewEquipment(state,itemId,selectedCopy?.id,source)'),
   'Compact impact must reuse the canonical equip projection with the exact receipt');
 assert(sheet.includes('signedCombatPower(gearDecision.combatPower.delta,language)')&&!sheet.includes('displayStat(gearDecision.combatPower.delta)'),
   'Displayed CP uses the canonical integer rating without legacy stat scaling');
 assert(sheet.includes('gearDecision.set.currentPieces')&&sheet.includes('gearDecision.set.previewPieces'),
   'Set progress uses real before/after equipped piece counts');
-assert(sheet.includes('gearDecision.alreadyEquipped?gt(\'Currently equipped · loadout change is zero.\')'),
+assert(sheet.includes("gearDecision.alreadyEquipped?<Text style={s.gearSummaryNote}>{gt('Currently equipped · loadout change is zero.')"),
   'Already-equipped items cannot say the effect requires equipping');
 assert(sheet.includes('visibleStatDeltas.map('),'Show nonzero ATK/DEF/HP tradeoffs, not only power');
 assert(inventory.includes("const inspectedGearReceiptId=inspected?.type==='gear'"),'Bind exact receipts only for real gear');
@@ -61,8 +61,12 @@ assert(inventory.includes('equipmentCopyDisposalDecision(')&&inventory.includes(
   'Inventory disposal still follows exact-copy authorization');
 assert(pouch.includes('equipmentPouchSalvageCandidates(')&&pouch.includes('disposalActions={selected?'),
   'Gear Pouch disposal behavior remains separate and unchanged');
-assert(sheet.includes('disposalActions?<View style={s.footerDisposal}'),
-  'Sell and Salvage controls remain fixed below the scroll area');
+assert(sheet.includes("disposalActions&&(item.type!=='gear'||disposalOpen)?<View style={s.footerDisposal}"),
+  'Sell and Salvage controls remain in the footer overflow');
+assert(sheet.includes('equipmentBonusRange(armorConfig.tier,roll.stat,armorConfig.slot,selectedCopy.rarity,equipmentVersion)')&&sheet.includes('weaponBonusRange(weaponConfig.tier,roll.stat,weaponVersion,selectedCopy.rarity)'),'Use both exact mint-time range providers');
+assert(sheet.includes('equipmentVersion!==undefined')&&sheet.includes('weaponVersion!==undefined'),'Unknown historical versions must not default to current ranges');
+assert(rolls<sheet.indexOf('gearDecision?.set?<View style={s.setDecision}')&&sheet.includes('s.setSegment'),'Show set progress below bonus rolls');
+assert(!sheet.includes('gt("GEAR CHECK")')&&sheet.includes('!canPreviewGear||gearDecision?.alreadyEquipped'),'No duplicate gear check; show actual base stats when comparison is unavailable or already equipped');
 
 // All new player-facing labels have seven non-English equivalents.
 for(const key of ['INNATE TRAIT','RANDOM BONUS ROLLS','EQUIPMENT IMPACT','POWER CHANGE',

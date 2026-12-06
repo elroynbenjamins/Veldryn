@@ -1,0 +1,24 @@
+name: Hidden weekly solo boss loot review
+on:
+  push:
+    branches:
+      - review/v2-weekly-zone-boss-loot-20261204
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  economy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/review-weekly-zone-boss-loot-v2.mjs > weekly-zone-boss-economy.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weekly-zone-boss-economy
+          path: weekly-zone-boss-economy.json

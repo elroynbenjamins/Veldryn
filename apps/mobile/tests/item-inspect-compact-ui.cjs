@@ -57,13 +57,13 @@ assert(!modal.includes('sheet&&{paddingBottom:Math.max(spacing.lg,insets.bottom+
 assert(sheet.includes('[detailsOpen,setDetailsOpen]=useState(false)'),'Detailed content must start collapsed');
 assert(sheet.includes('setDetailsOpen(false)'),'Details disclosure must reset for each exact selected copy');
 assert(sheet.includes('accessibilityState={{expanded:detailsOpen}}'),'Details disclosure must describe its actual state');
-assert(sheet.includes('detailsOpen&&<>'),'Detailed stats, upgrades, gems and sources must be optional');
+assert(sheet.includes('detailsOpen&&<>'),'Source and crafting details remain optional');
 assert(sheet.includes('sources.length>0?<Section'),'Hide empty sources instead of showing boilerplate');
 assert(sheet.includes('uses.length>0?<Section'),'Hide unused ingredient sections');
 assert(sheet.includes('bonusRows.map(roll=>')&&sheet.includes('Sell value · {gold} gold each'),'Keep the actual equipment bonuses and vendor value visible');
 assert(!sheet.includes("gt('BONUS STATS')")&&!sheet.includes('s.bonusNote}>{gt('),'Remove redundant rolled-bonus headings/explanations');
-assert(sheet.includes('disposalActions?<View style={s.footerDisposal}')&&sheet.includes('footerDisposal:{borderTopWidth:StyleSheet.hairlineWidth'),'Keep Sell/Salvage visible below a clear divider');
-assert(!sheet.includes('actionsOpen')&&!sheet.includes('footerActionScroll'),'No equipment action may be hidden behind a More actions disclosure');
+assert(sheet.includes("disposalActions&&(item.type!=='gear'||disposalOpen)?<View style={s.footerDisposal}")&&sheet.includes('footerDisposal:{borderTopWidth:StyleSheet.hairlineWidth'),'Only reveal equipment disposal on request below a clear divider');
+assert(sheet.includes('accessibilityState={{expanded:disposalOpen}}')&&sheet.includes('setDisposalOpen(value=>!value)')&&sheet.includes('setDisposalOpen(false)')&&!sheet.includes('footerActionScroll'),'Overflow is accessible, resets on copy changes, and leaves primary actions visible');
 assert(sheet.includes('compactHeader=width<390||effectiveTextScale>=1.25')&&controls.includes('button:{width:40,height:44'),'Header must accommodate compact phones and accessible target heights');
 assert(sheet.includes('scrollWholeSheet=width<345||height<650||effectiveTextScale>=1.25')&&sheet.includes('{scrollWholeSheet?header:null}')&&sheet.includes('{scrollWholeSheet?footer:null}')&&sheet.includes('{!scrollWholeSheet?footer:null}'),'Narrow, short or scaled layouts must scroll every control while normal layouts retain the fixed action footer');
 assert(sheet.includes('keyboardShouldPersistTaps="handled"'),'Action buttons remain reachable with the quantity keyboard open');
@@ -84,7 +84,7 @@ const quickStart=inventory.indexOf("inspected?.type==='gear'?<View style={s.insp
 assert(quickStart>=0,'Equipment must expose quick actions outside the secondary actions drawer');
 const quick=inventory.slice(quickStart,inventory.indexOf('const inspectActions',quickStart));
 assert(quick.includes("gl('Compare & Equip')")&&quick.includes("gl('To Bank')")&&quick.includes("gt('Withdraw')"),'Inventory and Bank must show appropriate primary actions');
-assert(quick.includes("type:'gear_move'")&&quick.includes('selectedCopy?.id??null'),'Quick actions must use the selected exact-copy identity when available');
+assert(quick.includes("type:'gear_move'")&&quick.includes('inspectedGearReceiptId??null'),'Quick actions must use the resolved exact-copy identity, never an arbitrary first receipt');
 const secondary=inventory.slice(inventory.indexOf('const inspectActions'),inventory.indexOf('if(equipmentPouchOpen)'));
 assert(!secondary.includes('Compare stats')&&!secondary.includes('favoriteSet.has(inspected.id)?gt("Remove favorite")'),'Do not duplicate primary compare or header favorite controls');
 assert(secondary.includes('equipmentCopyDisposalDecision')===false && inventory.includes('inspectedCopySalvage?.allowed')&&inventory.includes('disposalActions={inspectDisposalActions}'),'Do not bypass existing copy-level disposal permissions');
@@ -100,3 +100,7 @@ for(const label of ['Details & sources']){
  assert((row.match(/","/g)||[]).length>=6,'Provide translations across seven non-English locales: '+label);
 }
 console.log('PASS: Compact item sheet, exact-copy disposal, small-screen controls and multilingual disclosures');
+
+const equipProjection=source('src/core/equipment-preview.ts');
+assert(equipProjection.includes('export function canEquipEmptySlot')&&equipProjection.includes('state.character.equipment[item.slot]')&&equipProjection.includes('previewEquipment(state,id,instanceId,source)'),'Direct equip must verify an empty slot and use the canonical equip projection');
+assert(inventory.includes('canEquipEmptySlot(state,inspected.id,inspectedGearReceiptId')&&pouch.includes("canEquipEmptySlot(state,selected.itemId,selected.instanceId,'equipment_pouch')"),'Both physical storage surfaces must gate the direct action');

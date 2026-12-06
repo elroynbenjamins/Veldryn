@@ -10,6 +10,7 @@ import {useMemo} from 'react';
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
+ 'Buffs last until the event ends.':['Buffs last until the event ends.','Boni gelten bis zum Ende des Ereignisses.','Las bonificaciones duran hasta el final del evento.','Bonussen duren tot het einde van het evenement.','I bonus durano fino alla fine dell’evento.','Les bonus durent jusqu’à la fin de l’événement.'],
  "Limited attempts; damage counts as contribution.":["Limited attempts; damage counts as contribution.","Begrenzte Versuche; verursachter Schaden zählt als Beitrag.","Intentos limitados; el daño cuenta como contribución.","Beperkte pogingen; toegebrachte schade telt als bijdrage.","Tentativi limitati; il danno inflitto conta come contributo.","Tentatives limitées ; les dégâts infligés comptent comme contribution."],
  "Custom duration (hours)":["Custom duration (hours)","Eigene Dauer (Stunden)","Duración personalizada (horas)","Eigen duur (uren)","Durata personalizzata (ore)","Durée personnalisée (heures)"],
  "Queue · current task 4h":["Queue · current task 4h","Einreihen · aktuelle Aufgabe 4 h","En cola · tarea actual 4 h","In wachtrij · huidige taak 4 u","In coda · attività attuale 4 h","Mettre en file · tâche actuelle 4 h"],
@@ -1652,7 +1653,7 @@ const details={
 "{preset} bound to {category}.":["{preset} bound to {category}.","{preset} an {category} gebunden.","{preset} vinculado a {category}.","{preset} gekoppeld aan {category}.","{preset} vincolato a {category}.","{preset} lié à {category}."],
 "Save a loadout first":["Save a loadout first","Speichere zuerst eine Vorlage","Guarda una configuración primero","Sla eerst een uitrusting op","Salva prima una configurazione","Sauvegardez d'abord une configuration"],
 "Mining":["Mining","Bergbau","Minería","Mijnbouw","Estrazione","Minage"],
-"Woodcutting":["Woodcutting","Holzfällerei","Tala","Houthakken","Taglio legna","Bûcheronnage"],
+"Woodcutting":["Woodcutting","Holzfällen","Tala","Houthakken","Taglio legna","Bûcheronnage"],
 "Fishing":["Fishing","Fischerei","Pesca","Vissen","Pesca","Pêche"],
 "Herbalism":["Herbalism","Kräuterkunde","Herbalismo","Kruidenkunde","Erboristeria","Herboristerie"],
 "Skill snapshot":["Skill snapshot","Fertigkeitsübersicht","Resumen de habilidades","Vaardigheidsoverzicht","Panoramica abilità","Aperçu des compétences"],
@@ -2182,6 +2183,8 @@ const welcomeBackSummaryEarlyLocales={
  "Show less":["Свернуть","Daha az göster"],
  "Unlocked · {items}":["Открыто · {items}","Açıldı · {items}"],
 } as const;
+gameplayCatalogs.ru['Buffs last until the event ends.']='Бонусы действуют до конца события.';
+gameplayCatalogs.tr['Buffs last until the event ends.']='Bonuslar etkinlik bitene kadar sürer.';
 for(const [english,pair] of Object.entries(welcomeBackSummaryEarlyLocales)){
  gameplayCatalogs.ru[english as GameplayKey]=pair[0];
  gameplayCatalogs.tr[english as GameplayKey]=pair[1];

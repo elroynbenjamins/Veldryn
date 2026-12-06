@@ -59,7 +59,7 @@ function accountFixture(initial=guest){
  assert.equal(first.idToken,'id-token');
  n.error={code:'ERR_REQUEST_CANCELED'};assert.equal(await n.api.requestNativeAppleIdentity(),null);
  n.error=null;n.result={identityToken:null};await assert.rejects(()=>n.api.requestNativeAppleIdentity(),/could not be completed/);
- for(const f of [nativeFixture('android'),nativeFixture('ios','false')]){
+ for(const f of [nativeFixture('android'),nativeFixture('ios','false'),nativeFixture('ios','true','production','https://nyjwigipamnvpdvpauuv.supabase.co')]){
   assert.equal(f.api.appleAccountLinkingEnabled,false);await assert.rejects(()=>f.api.requestNativeAppleIdentity(),/unavailable/);assert.equal(f.calls.length,0);
  }
  const unavailable=nativeFixture();unavailable.available=false;await assert.rejects(()=>unavailable.api.requestNativeAppleIdentity(),/unavailable/);assert.equal(unavailable.calls.length,0);
@@ -82,7 +82,12 @@ function accountFixture(initial=guest){
  const app=require('../app.json').expo,eas=require('../eas.json');
  assert.equal(app.ios.usesAppleSignIn,true);assert.ok(app.plugins.includes('expo-apple-authentication'));
  assert.equal(eas.build['ios-testflight'].env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED,'true');
- assert.equal(eas.build.production.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED,'true');
- for(const [name,profile] of Object.entries(eas.build))if(name!=='ios-testflight'&&name!=='production')assert.notEqual(profile.env?.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED,'true');
+ assert.equal(eas.build.production.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED,'false');
+ for(const [name,profile] of Object.entries(eas.build))if(name!=='ios-testflight')assert.notEqual(profile.env?.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED,'true');
+ // Production strips the Sign in with Apple capability; every other build keeps app.json as written.
+ const {applyAppleSignInHold}=require('../app.config.js');
+ const held=applyAppleSignInHold(app,{EXPO_PUBLIC_RELEASE_CHANNEL:'production',EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:'false'});
+ assert.equal(held.ios.usesAppleSignIn,false);assert.ok(!held.plugins.includes('expo-apple-authentication'));assert.equal(held.plugins.length,app.plugins.length-1);assert.equal(held.ios.bundleIdentifier,app.ios.bundleIdentifier);
+ for(const env of [{EXPO_PUBLIC_RELEASE_CHANNEL:'staging'},{},{EXPO_PUBLIC_RELEASE_CHANNEL:'production',EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:'true'}])assert.equal(applyAppleSignInHold(app,env),app);
  console.log('Apple native authentication: nonce, cancellation, account preservation, conflicts, session races and build fences passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -3,7 +3,7 @@ const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 function ok(value:boolean,message:string){if(!value)throw new Error(message);}
 const read=(path:string)=>fs.readFileSync(path,'utf8');
 const skills=read('src/screens/SkillsScreen.tsx');
-const hubReturn=skills.split('\n').find(line=>line.includes("return <SkillHub"))??'';
+const hubReturn=skills.split('\n').find(line=>line.includes("<SkillHub state={state}"))??'';
 ok(hubReturn.includes('<SkillHub')&&hubReturn.includes('onCommand={onCommand}'),'Queue planning commands belong to the scrolling Skills hub');
 ok(!skills.includes('<ActivityQueuePlanner')&&!skills.includes('<ActionQueuePanel'),'The removed Skills queue button and panel must stay absent');
 const navigatorPosition=skills.indexOf('<View style={hubStyles.navigatorToolbar}>'),combatPosition=skills.indexOf('groups.map(group=>');

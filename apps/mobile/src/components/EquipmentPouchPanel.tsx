@@ -1,3 +1,4 @@
+import {canEquipEmptySlot} from '../core/equipment-preview';
 import {useMemo,useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState,ItemStack} from '../core/types';
@@ -10,6 +11,7 @@ import {localizedItemName} from '../i18n/starter-item-names';
 import {equipmentPouchText} from '../i18n/equipment-pouch-ui';
 import type {WorkingTowardDestination} from '../core/working-toward';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {useGameplayText} from '../i18n/gameplay';
 import {itemRarity,rarityMeta} from '../core/item-rarity';
 import {ItemArtwork} from './ItemArtwork';
 import {DisposalPreview} from './DisposalPreview';
@@ -31,13 +33,14 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
  // Narrow-phone Option A only: preserve the existing S24+ action layout.
  const compactActions=width<380||fontScale>=1.25;
  const stackDetailActions=width<345||fontScale>=1.25;
- const language=useGameLanguage();
+ const language=useGameLanguage(),{gt,gl}=useGameplayText();
  const p=(text:string,params?:Record<string,string|number>)=>equipmentPouchText(language,text,params);
  const pouch=equipmentPouch(state),upgrade=equipmentPouchUpgradePreview(state);
  const [page,setPage]=useState(0),[selectedIndex,setSelectedIndex]=useState<number|null>(null),[gridWidth,setGridWidth]=useState(300);
  const [selectedReceipt,setSelectedReceipt]=useState<{itemId:string;instanceId:string|null}|null>(null);
  const [previewStack,setPreviewStack]=useState<ItemStack|null>(null);
  const [transferError,setTransferError]=useState('');
+ const directEquipInFlight=useRef(false),[directEquipBusy,setDirectEquipBusy]=useState(false);
  const [selectMode,setSelectMode]=useState(false),[selectedIds,setSelectedIds]=useState<string[]>([]);
  const [pendingSale,setPendingSale]=useState<PendingPouchDisposal|null>(null),[pendingSalvage,setPendingSalvage]=useState<PendingPouchDisposal|null>(null),saleInFlight=useRef(false);
  const [disposalBusy,setDisposalBusy]=useState(false),[disposalError,setDisposalError]=useState('');
@@ -69,6 +72,7 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
  // A pouch reorder must never silently redirect an open inspector to another receipt.
  const selectedAtIndex=selectedIndex===null?undefined:pouch.stacks[selectedIndex];
  const selected=selectedAtIndex&&selectedReceipt&&selectedReceipt.itemId===selectedAtIndex.itemId&&selectedReceipt.instanceId===(selectedAtIndex.instanceId??null)?selectedAtIndex:undefined;
+ const directInspectEquip=!!selected&&canEquipEmptySlot(state,selected.itemId,selected.instanceId,'equipment_pouch');
  const salvageCandidate=selectedIndex===null||!selected?undefined:equipmentPouchSalvageCandidates(state,[salvageByIndex.get(selectedIndex)?.id??''])[0];
  const salvageRewards=(rows:typeof salvageCandidates):ItemStack[]=>{
   const amounts=new Map<string,number>();
@@ -288,7 +292,15 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
    onNavigate={onNavigate?destination=>{setSelectedIndex(null);setTransferError('');void onNavigate(destination)}:undefined}
    quickActions={selected?<View style={s.detailFooter}>
     {!!transferError?<Text accessibilityRole="alert" style={s.saleWarning}>{p(transferError)}</Text>:null}
-    <GameButton title={p('Compare & Equip')} disabled={!onAction||busy} onPress={()=>{setPreviewStack(selected);setSelectedIndex(null);setTransferError('')}}/>
+    <GameButton title={directInspectEquip?gt('Equip {slot}',{slot:gl(itemDef(selected.itemId).slot??'equipment')}):p('Compare & Equip')} loading={directEquipBusy} disabled={!onAction||busy||directEquipBusy} onPress={async()=>{
+     if(!onAction||busy||directEquipInFlight.current)return;
+     if(!directInspectEquip){setPreviewStack(selected);setSelectedIndex(null);setTransferError('');return;}
+     if(!canEquipEmptySlot(state,selected.itemId,selected.instanceId,'equipment_pouch'))return;
+     directEquipInFlight.current=true;setDirectEquipBusy(true);setTransferError('');
+     try{const result=await onAction(selected.instanceId?{type:'gear_equip',args:{instanceId:selected.instanceId}}:{type:'equipment_pouch_equip',args:{itemId:selected.itemId}});if(result===false)throw new Error('Equipment was not equipped. Please try again.');setSelectedIndex(null);}
+     catch(cause){setTransferError(cause instanceof Error?cause.message:'Equipment was not equipped. Please try again.');}
+     finally{directEquipInFlight.current=false;setDirectEquipBusy(false);}
+    }}/>
     <View style={[s.transferRow,stackDetailActions&&s.transferRowStacked]}>
      <View style={[s.transferAction,stackDetailActions&&s.transferActionStacked]}><GameButton compact title={p('To Inventory')} tone="secondary" disabled={!onAction||busy} loading={busy} onPress={()=>move('inventory')}/></View>
      <View style={[s.transferAction,stackDetailActions&&s.transferActionStacked]}><GameButton compact title={p('To Bank')} tone="secondary" disabled={!onAction||busy} loading={busy} onPress={()=>move('bank')}/></View>

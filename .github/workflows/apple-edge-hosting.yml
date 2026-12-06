@@ -1,0 +1,37 @@
+name: Apple Edge hosting
+
+# Source-only checks for the Apple commerce Edge functions and their promoted
+# migrations. Nothing here deploys a function or touches a database.
+on:
+  pull_request:
+    paths:
+      - 'backend/apple-signed-data/**'
+      - 'backend/supabase/functions/_shared/apple-*'
+      - 'backend/supabase/functions/_shared/apple-signed-data/**'
+      - 'backend/supabase/functions/apple-*/**'
+      - 'backend/supabase/migrations/*_apple_commerce_*.sql'
+      - 'backend/tests/apple-edge-host.test.mjs'
+      - 'docs/operations/*-candidate.sql'
+      - 'tools/build-apple-edge.mjs'
+      - 'tools/promote-apple-commerce-migrations.mjs'
+      - '.github/workflows/apple-edge-hosting.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parity-and-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Edge library copies match backend/apple-signed-data
+        run: node tools/build-apple-edge.mjs --check
+      - name: Promoted migrations match their reviewed candidates
+        run: node tools/promote-apple-commerce-migrations.mjs --check
+      - name: Host wiring stays closed by default and reaches the reviewed library
+        run: node --test backend/tests/apple-edge-host.test.mjs

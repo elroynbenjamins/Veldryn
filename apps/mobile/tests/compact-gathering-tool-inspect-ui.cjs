@@ -49,7 +49,7 @@ assert.ok(inventory.includes("rarityMeta(equippedSameTierCopy.rarity).label")&&i
 // Tool stats and action buttons appear before the optional technical details;
 // non-tool sheets retain their existing quick-action placement.
 const inlineToolActions=sheet.indexOf("item.type==='tool'&&actions?");
-const detailToggle=sheet.indexOf("accessibilityLabel={ui('Details & sources')}");
+const detailToggle=sheet.indexOf("ui('Details & sources')");
 const nonToolActions=sheet.indexOf("item.type!=='tool'&&actions?");
 assert.ok(inlineToolActions>0&&detailToggle>inlineToolActions&&nonToolActions>detailToggle,
   'Stats and actions must precede Details & sources only for gathering tools');

@@ -103,21 +103,25 @@ function mitigation(defense:number){
  * that comes from its skill strikes (plain strikes are scaled by 1-damageShare).
  * guard / followupGuard: share of the answered boss hit prevented. heal: share of
  * the answered hit restored. recoverPrevented: share of the prevented damage
- * restored. strikeTune corrects the cast-cadence estimate per class. */
-export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupGuard?:number;heal?:number;recoverPrevented?:number;strikeTune?:number}
+ * restored. strikeTune corrects the cast-cadence estimate per class. pressure scales
+ * the boss's hits on this class so every class lands near the same win rate. */
+export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupGuard?:number;heal?:number;recoverPrevented?:number;strikeTune?:number;pressure?:number}
 // Measured at common Q50 T2, level 25, no tonic (skill damage share / incoming
 // damage covered): tanks ~6-10% / 18%, Dawnkeeper 5% / 26%, Stonecaller 14% / 19%,
 // Wayfinder 32%, Ravager 29%, Hexweaver 37%, Knife Dancer 34%.
+// pressure (with base HP 45000) lands each class at ~10/12 wins with common Q50 T2
+// gear and its best tier-1 tonic, 6-8/12 at common Q25 T2, and 0/12 at common Q50 T1
+// (measured over 48 seeds; see tests/fallen-knight-gear-food.ts).
 export const FALLEN_KNIGHT_SKILL_KITS:Readonly<Record<ClassId,FallenKnightSkillKit>>={
-  IRONWARDEN:{damageShare:.08,guard:.55},
-  BASTION:{damageShare:.06,guard:.42,followupGuard:.16},
-  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3},
-  WAYFINDER:{damageShare:.33,strikeTune:1.2},
-  RAVAGER:{damageShare:.30,strikeTune:1.12},
-  HEXWEAVER:{damageShare:.35},
-  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18},
-  DAWNKEEPER:{damageShare:.06,heal:.8},
-  STONECALLER:{damageShare:.12,guard:.5,recoverPrevented:.2},
+  IRONWARDEN:{damageShare:.08,guard:.55,pressure:2.1},
+  BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.06},
+  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:2.07},
+  WAYFINDER:{damageShare:.33,strikeTune:1.2,pressure:1.61},
+  RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:1.52},
+  HEXWEAVER:{damageShare:.35,pressure:1.44},
+  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:1.98},
+  DAWNKEEPER:{damageShare:.06,heal:.8,pressure:1.65},
+  STONECALLER:{damageShare:.12,guard:.5,recoverPrevented:.2,pressure:1.58},
 };
 
 /** Share of a class's damage that comes from its class skill (0 for unknown classes). */
@@ -242,7 +246,7 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
       const variance=.95+random01(seed,rngIndex++)*.10;
       const raw=monster.attack*.29+monster.level*.14;
       const phaseDamage=phase===3?1.18:phase===2?1.06:1;
-      const incoming=Math.max(1,Math.round(raw*(1-mitigation(player.defense))*coeff*phaseDamage*variance*player.incomingDamageMultiplier*(critical?bossSecondary.critMultiplier:1)));
+      const incoming=Math.max(1,Math.round(raw*(1-mitigation(player.defense))*coeff*phaseDamage*variance*player.incomingDamageMultiplier*(kit?.pressure??1)*(critical?bossSecondary.critMultiplier:1)));
       let amount=incoming,prevented=0,restored=0;
       const defensive=!!classAbility&&now>=nextClassReadyAtMs&&!!(kit?.guard||kit?.heal);
       // Existing mitigation applies first; an active class guard protects one

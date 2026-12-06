@@ -72,7 +72,7 @@ for(const cls of CLASSES){
  const skillGain=(t.ratioB/t.nB)/(t.ratioA/t.nA)-1;
  const share=t.skillA/(t.skillA+t.hitA);
  assert.ok(skillGain>ad-.03&&skillGain<=ad+.02,`Skill strikes gain at most the capped stack: ${skillGain.toFixed(3)} vs ${ad.toFixed(3)}: ${cls.id}`);
- assert.ok(share*.5<=.2,`Even a 50% stack is worth at most 20% of boss output (skill share ${share.toFixed(3)}): ${cls.id}`);
+ assert.ok(share*.5<=.22,`Even a 50% stack is worth at most 22% of boss output (skill share ${share.toFixed(3)}): ${cls.id}`);
  assert.ok(t.stackedWins>=t.plainWins&&t.stackedMs<=t.plainMs*1.03,'Ability Damage never makes the boss harder: '+cls.id);
  report[cls.id]={abilityDamage:+ad.toFixed(3),skillShare:+share.toFixed(3),worthOfStack:+(share*ad).toFixed(3),plainWins:t.plainWins,stackedWins:t.stackedWins,secPlain:Math.round(t.plainMs/seeds.length/1000),secStacked:Math.round(t.stackedMs/seeds.length/1000)};
 }

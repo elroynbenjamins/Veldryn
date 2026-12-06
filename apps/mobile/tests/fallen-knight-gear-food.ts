@@ -18,16 +18,17 @@ const T1_TONICS=['VIGOR_TONIC','WARD_TONIC','HARMONY_TONIC'] as const;
 type T1Tonic=typeof T1_TONICS[number];
 // Equip the same items as ordinary Forge copies: common rarity, quality 50, average stat roll.
 // The fixture's plain catalog items are uncommon and about 4-7% stronger than this.
-function commonQ50(state:GameState):GameState{
+function commonQ50(state:GameState,quality=50):GameState{
  const c=state.character!,ids:Record<string,string>={};
  const instances=Object.entries(c.equipment).filter(([,itemId])=>itemId).map(([slot,itemId])=>{const id=`fixture:${c.id}:${slot}`;ids[slot]=id;
-  return {id,itemId:itemId!,ownerCharacterId:c.id,rarity:'common',quality:50,statRoll:.5,acquireSource:'craft',sourceReceiptKey:id,createdAtMs:1,enhancement:{rank:0,failures:0,gemIds:[]}};});
+  return {id,itemId:itemId!,ownerCharacterId:c.id,rarity:'common',quality,statRoll:.5,acquireSource:'craft',sourceReceiptKey:id,createdAtMs:1,enhancement:{rank:0,failures:0,gemIds:[]}};});
  const next={...state,account:{...state.account,craftedGearInstances:instances},character:{...c,equipmentInstanceIds:ids}} as unknown as GameState;
  next.character!.currentHp=effectiveStats(next).hp;
  return next;
 }
 const rejects=(run:()=>unknown,pattern:RegExp)=>{try{run();return false;}catch(error){return pattern.test(String((error as Error).message));}};
 const report:Record<string,Record<string,number>>={};
+let bestTonicTotal=0;
 for(const cls of CLASSES){
  const fullT2=at25(regionalCombatFixture(road,'prepared',cls.id));
  const fullT1=at25(regionalCombatFixture(road,'underprepared',cls.id));
@@ -74,21 +75,28 @@ for(const cls of CLASSES){
  assert.ok(t2.player.attackIntervalMs<=t1.player.attackIntervalMs,label+' T2 attack interval is no slower');
  // Vary deterministic encounter seeds so one favorable animation/RNG
  // sequence does not conceal an impossible checkpoint for a particular class.
- const seeds=Array.from({length:12},(_,index)=>nowMs+(index+1)*61_003);
+ // 48 seeds, reported per 12: 12 is too noisy for the win-rate bands below.
+ const seeds=Array.from({length:48},(_,index)=>nowMs+(index+1)*61_003);
  // Good preparation = common Q50 T2 gear plus one tier-1 buff tonic.
  // Attempts need the Asterfall questline open (the fixture keeps QST_014 locked).
  const withTonics=(state:GameState)=>({...state,quests:state.quests.map(q=>q.questId==='QST_014'?{...q,status:'active' as const}:q),inventory:{...state.inventory,stacks:[...state.inventory.stacks,...T1_TONICS.map(itemId=>({itemId,quantity:1}))]}}) as GameState;
  const commonT2=commonQ50(fullT2);
  assert.ok(effectiveStats(commonT2).attack<effectiveStats(fullT2).attack,label+' common Q50 copies are weaker than the plain catalog fixture');
- const t2Prepared=withTonics(commonT2),t1Prepared=withTonics(fullT1);
- const wins=(state:GameState,tonicId?:string)=>seeds.filter(time=>previewFallenKnightBattle(state,time,'story',tonicId).won).length;
- const t2WinsOf12=wins(commonT2),t1WinsOf12=wins(fullT1);
+ const commonQ25T2=commonQ50(fullT2,25),commonT1=commonQ50(fullT1);
+ const t2Prepared=withTonics(commonT2),q25Prepared=withTonics(commonQ25T2),t1Prepared=withTonics(commonT1);
+ const wins=(state:GameState,tonicId?:string)=>seeds.filter(time=>previewFallenKnightBattle(state,time,'story',tonicId).won).length*12/seeds.length;
+ const t2WinsOf12=wins(commonT2),t1WinsOf12=Math.max(wins(fullT1),wins(commonT1));
  const tonicWins=Object.fromEntries(T1_TONICS.map(id=>[id,wins(t2Prepared,id)])) as Record<T1Tonic,number>;
  const bestTonicWins=Math.max(...Object.values(tonicWins));
- assert.ok(bestTonicWins>=9,label+' common Q50 T2 gear with its best tier-1 tonic should win at least 9 of 12');
+ // Win-rate targets: common Q50 T2 + best tier-1 tonic ~10/12 (9-11 per class),
+ // common Q25 T2 + best tonic 6-8/12, common Q50 T1 0/12 with or without a tonic.
+ const q25BestWins=Math.max(...T1_TONICS.map(id=>wins(q25Prepared,id)));
+ assert.ok(bestTonicWins>=9&&bestTonicWins<=11,label+' common Q50 T2 + best tier-1 tonic wins 9-11 of 12, got '+bestTonicWins);
  assert.ok(tonicWins.WARD_TONIC>=9,label+' common Q50 T2 gear with a Ward tonic should win at least 9 of 12');
- assert.ok(T1_TONICS.every(id=>tonicWins[id]>=t2WinsOf12),label+' a buff tonic never makes the boss harder');
- assert.ok(t1WinsOf12===0&&Math.max(...T1_TONICS.map(id=>wins(t1Prepared,id)))===0,label+' basic T1 gear must still lose, even with a tonic');
+ assert.ok(T1_TONICS.every(id=>tonicWins[id]>=t2WinsOf12),label+' no tonic never beats a tonic');
+ assert.ok(q25BestWins>=6&&q25BestWins<=8,label+' common Q25 T2 + best tier-1 tonic wins 6-8 of 12, got '+q25BestWins);
+ assert.ok(t1WinsOf12===0&&Math.max(...T1_TONICS.map(id=>wins(t1Prepared,id)))===0,label+' common Q50 T1 gear must lose every fight, even with a tonic');
+ bestTonicTotal+=bestTonicWins;
  // One tonic is spent per attempt, win or lose; healing potions are never touched.
  const tonicAttempt=challengeFallenKnight(t2Prepared,nowMs,'VIGOR_TONIC');
  assert.equal(tonicAttempt.state.inventory.stacks.filter(s=>s.itemId==='VIGOR_TONIC').reduce((n,s)=>n+s.quantity,0),0,label+' boss attempt consumes the brought tonic');
@@ -116,7 +124,8 @@ for(const cls of CLASSES){
  if(['WAYFINDER','RAVAGER','HEXWEAVER','KNIFE_DANCER'].includes(cls.id))
   assert.ok(skillDamageShare>=.25&&skillDamageShare<=.40,label+' skill strikes deliver 25-40% of boss damage: '+skillDamageShare.toFixed(3));
  else assert.ok(skillDamageShare>0&&skillDamageShare<=.2&&coveredShare>=.12&&coveredShare<=.35,label+' tanks and supports guard or heal 12-35% of incoming damage and strike with their skill: '+skillDamageShare.toFixed(3)+' / '+coveredShare.toFixed(3));
- report[label]={t1WinsOf12,t2WinsOf12,...tonicWins};
+ report[label]={t1WinsOf12,t2WinsOf12,...tonicWins,q25BestWins};
 }
-console.log('PASS Fallen Knight T2 readiness, nine classes, no boss food or healing potions, common Q50 T2 + tier-1 tonic is reliable');
+assert.ok(bestTonicTotal/CLASSES.length>=9.5&&bestTonicTotal/CLASSES.length<=10.5,'Average common Q50 T2 + best tonic across classes is about 10/12, got '+(bestTonicTotal/CLASSES.length).toFixed(2));
+console.log('PASS Fallen Knight T2 readiness, nine classes, no boss food or healing potions, common Q50 T2 + tier-1 tonic ~10/12, Q25 6-8/12, Q50 T1 0/12');
 console.log(JSON.stringify(report));

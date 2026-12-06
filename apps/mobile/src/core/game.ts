@@ -12,8 +12,13 @@ import {characterCombatXpScale} from './combat-progression-pacing';
 import {eventCandyWindow} from './live-events';
 import {candyXpAtCompletion,seasonalActionXpFactor,seasonalActionXpAverage} from './seasonal-action-xp';
 import {WINTER_HEARTH_GUILD_RELEASED} from './release-flags';
+<<<<<<< HEAD
 import {winterHearthLightRecipeAvailable,isWinterHearthLightRecipe,winterHearthCraftSettlementWindow,WINTER_HEARTH_2026_ID,winterHearthCraftWeekEndMs,winterHearthCompletedBatchAllowance,recordWinterHearthCompletedBatches} from './winter-hearth-2026';
 import {winterHearthGatheringTimeline,winterHearthXpFactorForActionTimes} from './winter-hearth-bonus-windows';
+=======
+import {winterHearthLightRecipeAvailable,isWinterHearthLightRecipe,winterHearthCraftSettlementWindow,WINTER_HEARTH_2026_ID} from './winter-hearth-2026';
+import {winterHearthGatheringTimeline,winterHearthXpFactorForActionTimes,frostfallRedeemFactor} from './winter-hearth-bonus-windows';
+>>>>>>> hotfix/frostfall-redeem-v77
 import {professionActionPace} from './profession-action-pace';
 import {captureSkillAffinity,activeSkillAffinity,affinityXpRemainderKey,settleAffinitySkillXp} from './class-skill-affinities';
 import {CLASSES} from '../content/classes';
@@ -944,8 +949,14 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
       const totalSeconds=bankedSeconds+elapsed;
       const actions=Math.floor(totalSeconds/routeSeconds);
       const nextProgressFraction=actions>0?(totalSeconds%routeSeconds)/routeSeconds:(totalSeconds/routeSeconds);
+<<<<<<< HEAD
       let weightedActions=0,baseActions=0;for(let i=1;i<=actions;i++){const at=state.activity.lastClaimAtMs+(i*routeSeconds-bankedSeconds)*1000;weightedActions+=seasonalActionXpFactor(state,at,'skill',candyXpAtCompletion(candy,at));baseActions+=seasonalActionXpFactor(state,at,'skill',1);}
       return {supplyXpBase:baseActions*route.xp*characterPermanentMultipliers(state).skillXpMultiplier,xp:Math.floor(weightedActions*route.xp*characterPermanentMultipliers(state).skillXpMultiplier),gold:0,items:[],kills:actions,elapsedSeconds:elapsed,nextProgressFraction,explorationDiscoveries:actions&&route.unlockMonsterId?[route.unlockMonsterId]:[]};
+=======
+      let boostedActions=0,weightedActions=0;const actionTimes:number[]=[];for(let i=1;i<=actions;i++){const at=state.activity.lastClaimAtMs+(i*routeSeconds-bankedSeconds)*1000;actionTimes.push(at);const boosted=!!candy&&at>candy.startsAtMs&&at<=candy.endsAtMs;if(boosted)boostedActions++;weightedActions+=(boosted?1.1:1)*frostfallRedeemFactor(state.frostfallRedeemWindow,at);}
+      const winterXp=WINTER_HEARTH_GUILD_RELEASED?winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows??[],actionTimes,'skill'):1;
+      return {xp:Math.floor((state.frostfallRedeemWindow?weightedActions:actions+.1*boostedActions)*route.xp*characterPermanentMultipliers(state).skillXpMultiplier*winterXp),gold:0,items:[],kills:actions,elapsedSeconds:elapsed,nextProgressFraction,explorationDiscoveries:actions&&route.unlockMonsterId?[route.unlockMonsterId]:[]};
+>>>>>>> hotfix/frostfall-redeem-v77
     }
     const g=[...GATHERING,...HERB_NODES].find(x=>x.id===state.activity!.targetId);if(!g)return {xp:0,gold:0,items:[],kills:0,elapsedSeconds:elapsed};
     const effect=environmentEffectForActivity(state.activity).effect;
@@ -965,12 +976,22 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
     const timeline=(WINTER_HEARTH_GUILD_RELEASED&&state.winterHearthBonusWindows?.length)||state.frostfallRedeemWindow
       ?winterHearthGatheringTimeline({startsAtMs:state.activity.lastClaimAtMs,elapsedSeconds:elapsedMs/1000,
         progressFraction:state.activity.progressFraction??0,cycleSeconds:effectiveActionSeconds,
+<<<<<<< HEAD
         candy:eventCandyWindow(state,'skill'),candySpeedFactor:1+.1/supplyGatherSpeed},WINTER_HEARTH_GUILD_RELEASED?state.winterHearthBonusWindows??[]:[],state.frostfallRedeemWindow)
       :combatTimeline({startsAtMs:state.activity.lastClaimAtMs,elapsedSeconds:elapsedMs/1000,
         progressFraction:state.activity.progressFraction??0,preparationEncounters:0,
         cycleSeconds:effectiveActionSeconds,preparedCycleSeconds:effectiveActionSeconds,
         candy:eventCandyWindow(state,'skill'),candySpeedFactor:1+.1/supplyGatherSpeed});
     const actions=timeline.encounters.length,seasonalXpMultiplier=seasonalActionXpAverage(state,timeline.encounters,'skill');
+=======
+        candy:eventCandyWindow(state,'skill')},WINTER_HEARTH_GUILD_RELEASED?state.winterHearthBonusWindows??[]:[],state.frostfallRedeemWindow)
+      :combatTimeline({startsAtMs:state.activity.lastClaimAtMs,elapsedSeconds:elapsedMs/1000,
+        progressFraction:state.activity.progressFraction??0,preparationEncounters:0,
+        cycleSeconds:effectiveActionSeconds,preparedCycleSeconds:effectiveActionSeconds,
+        candy:eventCandyWindow(state,'skill')});
+    const actions=timeline.encounters.length,candyActions=timeline.encounters.filter(row=>row.candy).length;
+    const candyXpMultiplier=actions?(state.frostfallRedeemWindow?timeline.encounters.reduce((sum,row)=>sum+(row.candy?1.1:1)*frostfallRedeemFactor(state.frostfallRedeemWindow,row.atMs),0)/actions:1+.1*candyActions/actions):1;
+>>>>>>> hotfix/frostfall-redeem-v77
     const seed=`${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:yield`;
     let baseQuantity=0;
     for(let i=0;i<actions;i++)baseQuantity+=g.min+Math.floor(random01(seed,i)*(g.max-g.min+1));
@@ -1148,12 +1169,23 @@ function alchemyTimedPreview(state:GameState,nowMs:number){
  const supplyXpBase=eventCandyWindow(state,'skill')?previewAlchemyReward(state,dailySupplyCraftWorkSeconds(state,elapsed),timedCraftXpFactor(state,false)).xp:raw.xp;
  return {...raw,supplyXpBase,...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])};
 }
+// Preserve legacy unclaimed arithmetic; apply the promotion to actual real-clock completions.
+function promoTimedCraftFactor(state:GameState){
+ if(!state.frostfallRedeemWindow)return undefined;
+ const clock=dailySupplyCraftCompletionClock(state);
+ return (at:number)=>{const real=clock(at);return frostfallRedeemFactor(state.frostfallRedeemWindow,real)*(WINTER_HEARTH_GUILD_RELEASED?winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows??[],[real],'skill'):1);};
+}
 function processingTimedPreview(state:GameState,nowMs:number){
  const window=processingSettlementWindow(state,nowMs),elapsed=window.elapsedSeconds;
+<<<<<<< HEAD
  const raw=dailySupplyAdjustTimedCraftReward(state,previewProcessingReward(state,dailySupplyCraftWorkSeconds(state,elapsed),timedCraftXpFactor(state)),elapsed);
  const capReached=isWinterHearthLightRecipe(state.activity!.processing!.recipeId)&&!!raw.nextProcessingRemaining&&(raw.craftingActions??0)>=winterHearthCompletedBatchAllowance(state,state.activity!.startedAtMs);
  const supplyXpBase=eventCandyWindow(state,'skill')?previewProcessingReward(state,dailySupplyCraftWorkSeconds(state,elapsed),timedCraftXpFactor(state,false)).xp:raw.xp;
  return {window:capReached?{...window,expired:true,weeklyExpired:true}:window,raw:{...raw,supplyXpBase,...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])}}
+=======
+ const raw=dailySupplyAdjustTimedCraftReward(state,previewProcessingReward(state,dailySupplyCraftWorkSeconds(state,elapsed),promoTimedCraftFactor(state)),elapsed);
+ return {window,raw:{...raw,xp:Math.floor((raw.xp??0)*(!state.frostfallRedeemWindow&&WINTER_HEARTH_GUILD_RELEASED?winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows??[],raw.craftingCompletedAtMs??[],'skill'):1)),...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])}};
+>>>>>>> hotfix/frostfall-redeem-v77
 }
 export function previewActivityReward(state:GameState,nowMs:number,rateReview?:GatheringRateReview):RewardBundle{
   if(state.character?.classTraining)return settleClassDrills(state,nowMs,offlineCapSeconds(state)).reward;
@@ -1163,7 +1195,11 @@ export function previewActivityReward(state:GameState,nowMs:number,rateReview?:G
     return previewDailySupplyTimedReward(state,{...settled.reward,supplyXpBase},'skill').reward;
   }
   if(state.activity?.kind==='alchemy'){
+<<<<<<< HEAD
     const base=alchemyTimedPreview(state,nowMs);
+=======
+    const elapsed=Math.min(offlineCapSeconds(state),Math.max(0,(nowMs-state.activity.lastClaimAtMs)/1000)),raw=dailySupplyAdjustTimedCraftReward(state,previewAlchemyReward(state,dailySupplyCraftWorkSeconds(state,elapsed),promoTimedCraftFactor(state)),elapsed),base={...raw,...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])};
+>>>>>>> hotfix/frostfall-redeem-v77
     return previewDailySupplyTimedReward(state,base,'crafting').reward;
   }
   if(state.activity?.kind==='processing'){
@@ -1366,7 +1402,11 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   if(state.activity?.kind==='alchemy'){
     const source=state.activity;
     if(nowMs<=state.activity.lastClaimAtMs)return {state,reward:previewActivityReward(state,state.activity.lastClaimAtMs)};
+<<<<<<< HEAD
     const baseReward=alchemyTimedPreview(state,nowMs),boost=previewDailySupplyTimedReward(state,baseReward,'crafting'),reward=boost.reward,brew=state.activity.brew!;
+=======
+    const elapsed=Math.min(offlineCapSeconds(state),Math.max(0,(nowMs-state.activity.lastClaimAtMs)/1000)),raw=dailySupplyAdjustTimedCraftReward(state,previewAlchemyReward(state,dailySupplyCraftWorkSeconds(state,elapsed),promoTimedCraftFactor(state)),elapsed),baseReward={...raw,xp:Math.floor((raw.xp??0)*(!state.frostfallRedeemWindow&&WINTER_HEARTH_GUILD_RELEASED?winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows??[],raw.craftingCompletedAtMs??[],'skill'):1)),...timedEventRewards(state,'crafting',raw.craftingCompletedAtMs??[])},boost=previewDailySupplyTimedReward(state,baseReward,'crafting'),reward=boost.reward,brew=state.activity.brew!;
+>>>>>>> hotfix/frostfall-redeem-v77
     const routed=routeRewards(state,reward.items,nowMs);
     const skills=state.skills.map(x=>x.skillId==='alchemy'?{...x,xp:Math.min(totalXpAtLevel(100),x.xp+(reward.xp??0)),level:levelFromXp(Math.min(totalXpAtLevel(100),x.xp+(reward.xp??0)))}:x);
     const nextBase={...state,...routed,skills,rewardRemainders:reward.nextRewardRemainders,activity:reward.nextBrewRemaining?{...state.activity,lastClaimAtMs:nowMs,progressFraction:reward.nextProgressFraction,brew:{...brew,remainingBatches:reward.nextBrewRemaining}}:null} as GameState;
@@ -1885,7 +1925,11 @@ export function craftRecipe(state:GameState,recipeId:string,nowMs=Date.now(),seq
   }
   const sk=state.skills.find(x=>x.skillId===r.skillId);if(!sk||sk.level<r.level)throw new Error(`Requires ${r.skillId} level ${r.level}`);
   if(state.character.gold<r.gold)throw new Error('Not enough gold');
+<<<<<<< HEAD
   const outputDef=itemDef(r.output.itemId),multipliers=characterPermanentMultipliers(state),candyMultiplier=seasonalActionXpFactor(state,nowMs,'skill',eventCandyUtilityMultiplier(state,nowMs)),mastery=professionMasteryMultipliers(r.id,state.account.professionMasteryByAction?.[r.id]),outputEligible=outputDef.type!=='gear'&&outputDef.type!=='tool',affinityXpKey=affinityXpRemainderKey(state.character.id,r.skillId),affinityXpGain=settleAffinitySkillXp(professionActionPace(state,r,'instant').xpPerAction*candyMultiplier,state.rewardRemainders?.[affinityXpKey],totalXpAtLevel(100)-sk.xp),baseXp=affinityXpGain.xp,masteryKey=`mastery:craft:${r.id}:yield`,masteryRaw=r.output.quantity*(outputEligible?mastery.yield:1)+(state.rewardRemainders?.[masteryKey]??0),masteryOutput=outputEligible?Math.floor(masteryRaw):r.output.quantity,masteryRemainder=outputEligible?Math.max(0,masteryRaw-masteryOutput):0;
+=======
+  const outputDef=itemDef(r.output.itemId),multipliers=characterPermanentMultipliers(state),candyMultiplier=eventCandyUtilityMultiplier(state,nowMs)*frostfallRedeemFactor(state.frostfallRedeemWindow,nowMs),mastery=professionMasteryMultipliers(r.id,state.account.professionMasteryByAction?.[r.id]),outputEligible=outputDef.type!=='gear'&&outputDef.type!=='tool',affinityXpKey=affinityXpRemainderKey(state.character.id,r.skillId),affinityXpGain=settleAffinitySkillXp(professionActionPace(state,r,'instant').xpPerAction*candyMultiplier,state.rewardRemainders?.[affinityXpKey],totalXpAtLevel(100)-sk.xp),baseXp=affinityXpGain.xp,masteryKey=`mastery:craft:${r.id}:yield`,masteryRaw=r.output.quantity*(outputEligible?mastery.yield:1)+(state.rewardRemainders?.[masteryKey]??0),masteryOutput=outputEligible?Math.floor(masteryRaw):r.output.quantity,masteryRemainder=outputEligible?Math.max(0,masteryRaw-masteryOutput):0;
+>>>>>>> hotfix/frostfall-redeem-v77
   const masteryState={...state,rewardRemainders:{...(state.rewardRemainders??{}),[affinityXpKey]:affinityXpGain.remainder,[masteryKey]:masteryRemainder}} as GameState;
   const boosted=applyDailySupplyCraft(masteryState,{seconds:r.seconds,outputQuantity:masteryOutput,xp:baseXp,outputEligible,supplyXpBase:professionActionPace(state,r,'instant').xpPerAction*seasonalActionXpFactor(state,nowMs,'skill',1)}),boostedState=boosted.state;
   let inv=boostedState.inventory.stacks,bank=boostedState.bank.stacks;

@@ -266,6 +266,7 @@ export function dailySupplySpeedMultiplier(state:GameState,type:'gathering_speed
 }
 /** Timed crafting simulates work, but settlement and bonus charges use real elapsed time. */
 export function dailySupplyCraftWorkSeconds(state:GameState,elapsed:number){return elapsed+dailySupplyCoverage(state,'crafting_speed',elapsed).weightedBonusSeconds;}
+<<<<<<< HEAD
 /** Map a simulated work timestamp back onto the real clock, using the same
  * active and queued speed charges that produced that work. */
 export function dailySupplyCraftCompletionClock(state:GameState):(workAtMs:number)=>number{
@@ -279,9 +280,25 @@ export function dailySupplyCraftCompletionClock(state:GameState):(workAtMs:numbe
    const capacity=(boundary-real)*speed;
    if(pending<=capacity)return Math.round(start+(real+pending/speed)*1000);
    real=boundary;pending-=capacity;
+=======
+export function dailySupplyCraftCompletionClock(state:GameState):(workAtMs:number)=>number{
+ const start=state.activity?.lastClaimAtMs??0,active=activeDailySupplyBoosts(state).crafting_speed;
+ if(!active)return workAtMs=>workAtMs;
+ const queue=[...(dailySupplyQueued(state).crafting_speed??[])].sort((a,b)=>b.bonus-a.bonus||b.remainingSeconds-a.remainingSeconds);
+ const workToReal=(rawWork:number)=>{
+  let pending=Math.max(0,rawWork),real=0;
+  for(const entry of [active,...queue]){
+   const capacity=entry.remainingSeconds*(1+entry.bonus);
+   if(pending<=capacity)return real+pending/(1+entry.bonus);
+   real+=entry.remainingSeconds;pending-=capacity;
+>>>>>>> hotfix/frostfall-redeem-v77
   }
   return Math.round(start+(real+pending)*1000);
  };
+<<<<<<< HEAD
+=======
+ return when=>Math.round(start+workToReal((when-start)/1000)*1000);
+>>>>>>> hotfix/frostfall-redeem-v77
 }
 export function dailySupplyAdjustTimedCraftReward(state:GameState,reward:RewardBundle,realElapsed:number):RewardBundle{
  const start=state.activity?.lastClaimAtMs??0;

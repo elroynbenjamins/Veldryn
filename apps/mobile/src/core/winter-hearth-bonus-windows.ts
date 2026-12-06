@@ -94,7 +94,11 @@ export function winterHearthXpFactorForActionTimes(
  */
 export function winterHearthGatheringTimeline(input:{
  startsAtMs:number;elapsedSeconds:number;progressFraction:number;
+<<<<<<< HEAD
  cycleSeconds:number;candy?:CombatCandyWindow;candySpeedFactor?:number;
+=======
+ cycleSeconds:number;candy?:CombatCandyWindow;
+>>>>>>> hotfix/frostfall-redeem-v77
 },windows:readonly WinterHearthBonusWindow[],promo?:FrostfallRedeemWindow){
  if(!windows.length&&!promo)return combatTimeline({
   ...input,preparationEncounters:0,preparedCycleSeconds:input.cycleSeconds,
@@ -115,12 +119,20 @@ export function winterHearthGatheringTimeline(input:{
   if(stop<=start)continue;
   const bps=winterHearthBonusesAt(windows,start).gatheringSpeedBps;
   const candy=!!input.candy&&start>=input.candy.startsAtMs&&start<input.candy.endsAtMs;
+<<<<<<< HEAD
   const effectiveCycle=input.cycleSeconds/(1+bps/10000)/frostfallRedeemFactor(promo,start)/(candy?(input.candySpeedFactor??1.1):1);
+=======
+  const effectiveCycle=input.cycleSeconds/(1+bps/10000)/frostfallRedeemFactor(promo,start)/(candy?1.1:1);
+  // For promotion owners, accumulate fractional durations relative to zero.
+  // Repeated additions to a Unix epoch lose sub-millisecond precision.
+  // Preserve the existing non-promotion runtime path.
+  const relative=!!promo;
+>>>>>>> hotfix/frostfall-redeem-v77
   const part=combatTimeline({
-   startsAtMs:start,elapsedSeconds:(stop-start)/1000,progressFraction:progress,
+   startsAtMs:relative?0:start,elapsedSeconds:(stop-start)/1000,progressFraction:progress,
    preparationEncounters:0,cycleSeconds:effectiveCycle,preparedCycleSeconds:effectiveCycle,
   });
-  encounters.push(...part.encounters.map(row=>({...row,candy})));
+  encounters.push(...part.encounters.map(row=>({...row,atMs:relative?Math.min(stop,start+row.atMs):row.atMs,candy})));
   progress=part.nextProgressFraction;
  }
  return {encounters,nextProgressFraction:progress,segments:[]};

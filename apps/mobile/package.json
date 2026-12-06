@@ -9,6 +9,7 @@
     "test:chat-self-profile": "node tests/chat-self-active-profile.cjs",
     "test:character-roster": "node tests/character-roster-compact-ui.cjs",
     "test:rewards-inbox-ledger": "node tests/rewards-inbox-ledger-ui.cjs",
+    "test:world-boss-v108": "node -e \"require('fs').rmSync('.core-build',{recursive:true,force:true})\" && tsc -p tsconfig.core.json --outDir .core-build && node .core-build/apps/mobile/tests/world-boss-season-preview-v108.js",
     "test:feature-hubs": "node tests/feature-hub-preview-ui.cjs && node tests/world-boss-readonly-snapshot.cjs && node tests/party-event-readonly-snapshot.cjs && node tests/party-event-reward-readonly-v62.cjs && node tests/market-preview-quote.cjs && node tests/market-preview-filter.cjs",
     "test:dungeon-guide": "node tests/dungeon-home-guide-ui.cjs && node tests/dungeon-potion-room-unlock-ui.cjs",
     "test:app-version-gate": "node tests/app-version-gate.cjs",

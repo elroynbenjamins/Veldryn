@@ -88,6 +88,7 @@ const routes:readonly Route[]=[
  {id:'settings',label:'Settings',group:'Account',kind:'native',native:'Settings'},
  {id:'qa-admin',label:'Sandbox QA console',group:'QA',kind:'extra',extra:'admin'},
  {id:'qa-arena',label:'Arena (unreleased)',group:'QA',kind:'extra',extra:'arena'},
+ {id:'qa-world-boss',label:'World Boss event (unreleased)',group:'QA',kind:'extra',extra:'worldboss'},
 ];
 const groups:readonly Group[]=['Game','Equipment','Dungeon','Guild','Social','Account','QA'];
 const findRoute=(id:string|null)=>routes.find(row=>row.id===id)??routes[0];

@@ -45,6 +45,10 @@ export function WorldBossSeasonPreview({reduceMotion=false}:{reduceMotion?:boole
  const boss=WORLD_BOSS_PRESENTATION[state.event.bossId];
  const summary=worldBossPreviewSummaryV108(state),phase=worldBossPreviewPhaseV108(state);
  const receipt=state.receipts[state.receipts.length-1];
+ // Everything paid at the moment of the last attack, including what the realm's progress unlocked right after it.
+ const settledAt=receipt?state.account.attempts[receipt.ordinal-1].settledAtMs:-1;
+ const paidSigils=state.account.sigils.filter(entry=>entry.atMs===settledAt&&!entry.key.startsWith('donation'));
+ const paidChests=state.account.chests.filter(chest=>chest.earnedAtMs===settledAt);
  const nextFight=fixture.attempts[partySize-1][state.account.attempts.length];
 
  const attack=()=>{
@@ -98,8 +102,8 @@ export function WorldBossSeasonPreview({reduceMotion=false}:{reduceMotion?:boole
     {row('Damage credited',n(receipt.creditedDamage),true)}
     {row('World HP',n(receipt.worldHpBefore)+' → '+n(receipt.worldHpAfter))}
     {row('World Impact','+'+receipt.impact.toFixed(2)+'  (total '+receipt.impactTotal.toFixed(2)+')')}
-    {receipt.sigilsEarned.map(entry=>row(sigilLabel(entry.key),'+'+entry.sigils+' Sigils',true))}
-    {receipt.chestsEarned.map(chest=>row(CHEST[chest.kind],'Chest earned',true))}
+    {paidSigils.map(entry=>row(sigilLabel(entry.key),'+'+entry.sigils+' Sigils',true))}
+    {paidChests.map(chest=><View style={s.row} key={chest.sourceKey}><Text style={[s.body,s.flex]}>{CHEST[chest.kind]}</Text><Text style={s.value}>Chest earned</Text></View>)}
     {receipt.damageRolls.length?<Text style={s.small}>{receipt.damageRolls.length} damage chest {receipt.damageRolls.length===1?'roll':'rolls'} · {receipt.damageRolls.filter(r=>r.hit).length} hit</Text>:null}
    </View>:null}
    {button(summary.donationsLeft?'Donate War Supplies · +5 Sigils ('+summary.donationsLeft+' left)':'War Supplies donated twice',

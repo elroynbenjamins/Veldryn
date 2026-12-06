@@ -20,6 +20,7 @@ function tonicEffect(potion:(typeof POTIONS)[number]):string{
  if(effect.damageDealtFraction)parts.push('+'+Math.round(effect.damageDealtFraction*100)+'% damage');
  if(effect.damageReductionFraction)parts.push('−'+Math.round(effect.damageReductionFraction*100)+'% damage taken');
  if(effect.healingStrengthFraction)parts.push('+'+Math.round(effect.healingStrengthFraction*100)+'% healing/shields');
+ if(effect.abilityPowerFraction)parts.push('+'+Math.round(effect.abilityPowerFraction*100)+'% ability power');
  return parts.join(' · ');
 }
 type SetupProps={state:GameState;compact?:boolean;companionMatchup?:ReactNode;onChooseCompanion?:()=>void;companionDisabled?:boolean;tonicPreference?:DungeonTonicPreference;onTonicPreferenceChange?:(next:DungeonTonicPreference)=>void;onSelectHealingPotion?:(id:string)=>Promise<void>};

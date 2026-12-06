@@ -20,7 +20,7 @@ assert.equal(view.options.length,3,'healing draughts never appear as preparation
 assert.equal(view.options[0].id,'HARMONY_TONIC','tonics sort by tier');
 assert.equal(view.options.find(row=>row.id==='VIGOR_TONIC')!.owned,2,'show real carried count');
 assert.equal(view.options.find(row=>row.id==='OATH_WARD_TONIC')!.effect,'−15% damage taken','real T3 Ward amount');
-assert.equal(view.options.find(row=>row.id==='HARMONY_TONIC')!.effect,'+2% damage · +5% healing/shields','support benefit');
+assert.equal(view.options.find(row=>row.id==='HARMONY_TONIC')!.effect,'+10% ability power','support benefit');
 assert.equal(dungeonTonicView({...run,potionPreparationOpen:false},state),undefined,'cannot prepare after first room');
 assert.equal(dungeonTonicView({...run,phase:'resolving_node'},state),undefined,'cannot prepare during battle');
 const prepared=dungeonTonicView({...run,preparedAlchemyPotionIdsByActor:{[actor]:'VIGOR_TONIC'}},state)!;

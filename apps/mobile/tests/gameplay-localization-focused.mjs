@@ -46,11 +46,13 @@ assert.equal(gameplayTranslate('nl','Restores {percent}% maximum HP between dung
 assert.equal(gameplayTranslate('de','Deals {percent}% more damage for {count} ordinary encounters.',{percent:10,count:45}),'Verursacht 10 % mehr Schaden für 45 normale Kämpfe.');
 assert.equal(gameplayTranslate('es','Takes {percent}% less damage for {count} ordinary encounters.',{percent:15,count:60}),'Recibe un 15 % menos de daño durante 60 encuentros normales.');
 assert.equal(gameplayTranslate('fr','+{damage}% damage · +{strength}% healing and shielding for {count} ordinary encounters.',{damage:6,strength:15,count:60}),'+6 % de dégâts · +15 % de soins et de boucliers pendant 60 combats ordinaires.');
+assert.equal(gameplayTranslate('de','+{percent}% ability power: class skills hit, heal and shield harder for a full dungeon run or boss fight.',{percent:10}),'+10 % Fähigkeitsmacht: Klassenfertigkeiten treffen, heilen und schirmen stärker – für einen ganzen Dungeonlauf oder Bosskampf.');
+assert.equal(gameplayTranslate('tr','+{percent}% ability power: class skills hit, heal and shield harder for a full dungeon run or boss fight.',{percent:20}),'+%20 yetenek gücü: sınıf yetenekleri bir zindan seferi veya boss savaşı boyunca daha sert vurur, daha çok iyileştirir ve daha güçlü kalkan verir.');
 assert.equal(gameplayTranslate('ru','Restores {percent}% maximum HP between dungeon rooms.',{percent:50}),'Восстанавливает 50% максимального здоровья между комнатами подземелья.');
 assert.equal(gameplayTranslate('tr','Requires {skill} level {level}.',{skill:'Simya',level:25}),'Simya becerisi için seviye 25 gerekli.');
 assert.equal(localizeGameplay('de','A heat-stable fixative for Sunscar equipment.'),'Hitzebeständiges Fixiermittel für Sunscar-Ausrüstung.');
 const workshopSource=fs.readFileSync(path.join(root,'src/components/ConsumableWorkshop.tsx'),'utf8');
-assert.ok(workshopSource.includes('Math.round(effect.maxHpFraction*100)')&&workshopSource.includes('Math.round(effect.damageReductionFraction*100)')&&workshopSource.includes('Math.round(effect.healingStrengthFraction*100)'),'Alchemy benefit labels must use the current potion magnitudes');
+assert.ok(workshopSource.includes('Math.round(effect.maxHpFraction*100)')&&workshopSource.includes('Math.round(effect.damageReductionFraction*100)')&&workshopSource.includes('Math.round(effect.abilityPowerFraction*100)'),'Alchemy benefit labels must use the current potion magnitudes');
 assert.ok(workshopSource.includes("gt('Healing potions work between dungeon rooms, where food is disabled. Boss fights allow no healing potions.")&&!workshopSource.includes("gt('Healing potions are for boss fights. Select one"),'Alchemy healing help must say potions heal in dungeons and never in boss fights');
 assert.ok(workshopSource.includes("gt('Lv {level}'")&&workshopSource.includes("gt('Choose quantity')"),'Alchemy level badges and actionable hints must be localized');
 

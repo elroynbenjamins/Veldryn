@@ -87,7 +87,6 @@ export function settleFaithPractice(state:GameState,now:number,capSeconds:number
  if(!state.character||!p||!tier||now<p.lastClaimAtMs)return {state,reward:empty,refund:0};
  const elapsed=Math.min(capSeconds*1000,now-p.lastClaimAtMs),speed=mealSpeedFactor(state.character,'noncombat'),total=p.progressMs+elapsed*speed;
  const possible=Math.min(p.remaining,Math.floor(total/(tier.seconds*1000)),Math.ceil((MAX_XP-faith.xp)/tier.xp));
-<<<<<<< HEAD
  const key='xp:faith:seasonal:'+state.character.id,prior=state.rewardRemainders?.[key]??0;
  let actions=0,rawXp=Number.isFinite(prior)?Math.max(0,Math.min(.999999999,prior)):0;
  while(actions<possible&&Math.floor(rawXp+1e-9)<MAX_XP-faith.xp){
@@ -96,26 +95,13 @@ export function settleFaithPractice(state:GameState,now:number,capSeconds:number
  }
  const xp=Math.min(MAX_XP-faith.xp,Math.floor(rawXp+1e-9));
  const remainder=xp>=MAX_XP-faith.xp?0:Math.max(0,rawXp-xp);
-=======
- const key='xp:faith:frostfall:'+state.character.id;
- let actions=possible,xp=Math.min(MAX_XP-faith.xp,possible*tier.xp),remainder=0;
- if(state.frostfallRedeemWindow){
-  const prior=state.rewardRemainders?.[key]??0;let rawXp=Number.isFinite(prior)?Math.max(0,Math.min(.999999999,prior)):0;actions=0;
-  while(actions<possible&&Math.floor(rawXp+1e-9)<MAX_XP-faith.xp){const at=p.lastClaimAtMs+((actions+1)*tier.seconds*1000-p.progressMs)/speed;rawXp+=tier.xp*frostfallRedeemFactor(state.frostfallRedeemWindow,at);actions++;}
-  xp=Math.min(MAX_XP-faith.xp,Math.floor(rawXp+1e-9));remainder=xp>=MAX_XP-faith.xp?0:Math.max(0,rawXp-xp);
- }
->>>>>>> hotfix/frostfall-redeem-v77
  const remaining=p.remaining-actions,mastered=faith.xp+xp===MAX_XP,refund=mastered?remaining*tier.water:0;
  const nextPractice=remaining&&!mastered?{...p,remaining,lastClaimAtMs:now,progressMs:Math.floor(total%(tier.seconds*1000))}:undefined;
  const nextActivity=nextPractice&&state.activity?{...state.activity,lastClaimAtMs:now,faithPractice:{tierId:nextPractice.tierId,remainingPractices:nextPractice.remaining,lastClaimAtMs:now,progressFraction:nextPractice.progressMs/(tier.seconds*1000)}}:null;
  const qualifyingActivitySeconds=nextPractice?Math.floor(elapsed/1000):actions?Math.max(0,Math.min(Math.floor(elapsed/1000),Math.floor((actions*tier.seconds*1000-p.progressMs)/speed/1000))):0;
-<<<<<<< HEAD
  const newXp=faith.xp+xp;
  const nextAccount=state.account?.faithProgress?{...state.account,faithProgress:{...state.account.faithProgress,earnedXp:newXp}}:state.account;
  return {state:{...state,account:nextAccount,rewardRemainders:{...(state.rewardRemainders??{}),[key]:remainder},activity:nextActivity,character:{...state.character,faith:{...faith,xp:newXp,practice:nextPractice}}},refund,reward:{...empty,xp,elapsedSeconds:Math.floor(elapsed/1000),qualifyingActivitySeconds,faithActions:actions,faithXp:xp,holyWaterConsumed:actions*tier.water,faithWaterRefund:refund}};
-=======
- return {state:{...state,...(state.frostfallRedeemWindow?{rewardRemainders:{...(state.rewardRemainders??{}),[key]:remainder}}:{}),activity:nextActivity,character:{...state.character,faith:{...faith,xp:faith.xp+xp,practice:nextPractice}}},refund,reward:{...empty,xp,elapsedSeconds:Math.floor(elapsed/1000),qualifyingActivitySeconds,faithActions:actions,faithXp:xp,holyWaterConsumed:actions*tier.water,faithWaterRefund:refund}};
->>>>>>> hotfix/frostfall-redeem-v77
 }
 export function cancelFaithPractice(state:GameState):{state:GameState;refund:number}{
  const faith=activeFaithPreferences(state),reservation=state.activity?.faithPractice,p=faith.practice??(reservation?{tierId:reservation.tierId,remaining:reservation.remainingPractices,lastClaimAtMs:reservation.lastClaimAtMs,progressMs:0}:undefined),tier=FAITH_TIERS.find(t=>t.id===p?.tierId);

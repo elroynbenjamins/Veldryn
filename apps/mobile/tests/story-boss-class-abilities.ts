@@ -63,6 +63,13 @@ assert.ok(firstLanded(ravagerBreak.events)>=firstLanded(ravagerBase.events),'Bre
 const hexBase=simulateFallenKnightStoryBattle({...dummy,classId:'HEXWEAVER',hexPotency:0},'specialist-hex','rematch');
 const hexBoost=simulateFallenKnightStoryBattle({...dummy,classId:'HEXWEAVER',hexPotency:.05},'specialist-hex','rematch');
 assert.ok(firstLanded(hexBoost.events)>firstLanded(hexBase.events),'Hexcraft must increase resolved boss damage');
+// Gear Ability Damage reaches boss class-skill strikes (and only those), as in hunts.
+const firstSkillHit=(events:typeof none.events)=>events.find(e=>e.type==='player_hit'&&e.skillKind==='damage')?.amount??0;
+const firstPlainHit=(events:typeof none.events)=>events.find(e=>e.type==='player_hit'&&!e.skillKind)?.amount??0;
+const apBase=simulateFallenKnightStoryBattle({...dummy,classId:'RAVAGER',gearAbilityDamage:0},'specialist-gear-ap','rematch');
+const apBoost=simulateFallenKnightStoryBattle({...dummy,classId:'RAVAGER',gearAbilityDamage:.2},'specialist-gear-ap','rematch');
+assert.ok(firstSkillHit(apBoost.events)>firstSkillHit(apBase.events),'Gear Ability Damage must increase resolved boss skill damage');
+assert.equal(firstPlainHit(apBoost.events),firstPlainHit(apBase.events),'Gear Ability Damage never touches plain strikes');
 const dawnBase=simulateFallenKnightStoryBattle({...dummy,classId:'DAWNKEEPER',classHealingMultiplier:1},'specialist-dawn','rematch');
 const dawnBoost=simulateFallenKnightStoryBattle({...dummy,classId:'DAWNKEEPER',classHealingMultiplier:1.1},'specialist-dawn','rematch');
 const firstClassHeal=(events:typeof none.events)=>events.find(e=>e.type==='class_skill'&&e.skillKind==='heal')?.amount??0;

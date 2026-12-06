@@ -1979,7 +1979,7 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
     actionSpeedMultiplier:Math.max(.65,style.speedMultiplier*multipliers.combatSpeedMultiplier*companion.outputMultiplier*(1+effectGems.combat_speed))*gear.actionSpeedMultiplier,
     incomingDamageMultiplier:Math.max(.45,style.damageTakenMultiplier*multipliers.incomingDamageMultiplier*companion.incomingDamageMultiplier*(1-effectGems.damage_reduction)*Math.max(.5,1-stats.ward)*(1-(prep?.damageReductionFraction??0)))*gear.incomingDamageMultiplier,
     // Boss encounters never drink healing potions; the snapshot carries no potion stock.
-    tonicAbilityPower:prep?.abilityPowerFraction??0,
+    tonicAbilityPower:prep?.abilityPowerFraction??0,gearAbilityDamage:stats.abilityDamage,
     autoEatThresholdPct:state.settings.autoEatThresholdPct,
   };
 }

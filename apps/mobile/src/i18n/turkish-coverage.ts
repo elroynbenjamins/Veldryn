@@ -622,6 +622,8 @@ export const TURKISH_COVERAGE = {
   "Tenacity": "Direnç",
   "Potency": "Etki Gücü",
   "Penetration": "Delme",
+  "Ability Damage": "Yetenek Hasarı",
+  "Healing Power": "İyileştirme Gücü",
   "Combat speed bonus": "Savaş hızı bonusu",
   "Boss power bonus": "Boss gücü bonusu",
   "Damage reduction": "Hasar azaltma",

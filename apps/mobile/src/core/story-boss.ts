@@ -51,6 +51,8 @@ export interface FallenKnightPlayerSnapshot{
   /** Buff tonic healing strength (1 = no tonic). Scales class restoration only. */
   /** Harmony tonic ability power fraction (0.25 = +25%). */
   tonicAbilityPower?:number;
+  /** Gear Ability Damage fraction (weapon/equipment rolls); scales class skill damage only, as in hunts. */
+  gearAbilityDamage?:number;
   tonicHealingMultiplier?:number;
   /** Buff tonic shield strength (1 = no tonic). Scales class guard prevention only. */
   tonicShieldMultiplier?:number;
@@ -122,6 +124,9 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
   // speed-up, guards and restoration. Retired healing/shield multipliers are ignored.
   const abilityPower=1+clamp(player.tonicAbilityPower??0,0,1);
   const ap=abilityPower;
+  // Gear Ability Damage stacks with Harmony on skill damage only; gear Healing
+  // Power already reaches restoration through classHealingMultiplier.
+  const skillDamage=ap*(1+clamp(player.gearAbilityDamage??0,0,.5));
   let nextClassReadyAtMs=0,fortressFollowup=false,hexMarkPending=false,sunStrikePending=false;
   // Sun Smite: a real Dawnkeeper heal also charges the next landed strike with
   // a small sun bonus, on the same <=5% scale as the offensive classes.
@@ -163,10 +168,10 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
         // Small gains (<=5% per cast) leave T1/T2 boss progression meaningful.
         const bonus=offensive
           ?classId==='WAYFINDER'?.025:classId==='RAVAGER'?.045:classId==='HEXWEAVER'?.020:.025:0;
-        const markedBonus=hexMarkPending?.02*ap:0;
-        const sunBonus=sunStrikePending?Math.min(.05*ap,DAWNKEEPER_SUN_BONUS*classScale*ap):0;
+        const markedBonus=hexMarkPending?.02*skillDamage:0;
+        const sunBonus=sunStrikePending?Math.min(.05*skillDamage,DAWNKEEPER_SUN_BONUS*classScale*skillDamage):0;
         const rolledAmount=Math.max(1,Math.round(base*variance*player.damageMultiplier*(1+hexPower)*bossWard*
-          (critical?player.critMultiplier:1)*(1+Math.min(.05*ap,bonus*classScale*ap)+markedBonus+sunBonus)));
+          (critical?player.critMultiplier:1)*(1+Math.min(.05*skillDamage,bonus*classScale*skillDamage)+markedBonus+sunBonus)));
         let nextBossHp=Math.max(0,bossHp-rolledAmount);
         if(mode==='story'&&phase===1&&nextBossHp<=phase2GateHp)nextBossHp=Math.max(1,phase2GateHp);
         else if(mode==='story'&&phase===2&&nextBossHp<=phase3GateHp)nextBossHp=Math.max(1,phase3GateHp);

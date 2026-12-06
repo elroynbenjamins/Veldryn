@@ -58054,6 +58054,7 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   const classHealingScale = clamp8(player.classHealingMultiplier ?? 1, 1, 1.2);
   const abilityPower = 1 + clamp8(player.tonicAbilityPower ?? 0, 0, 1);
   const ap = abilityPower;
+  const skillDamage = ap * (1 + clamp8(player.gearAbilityDamage ?? 0, 0, 0.5));
   let nextClassReadyAtMs = 0, fortressFollowup = false, hexMarkPending = false, sunStrikePending = false;
   const DAWNKEEPER_RESTORATION_PCT = 0.22, DAWNKEEPER_RESTORATION_CAP = 0.28, DAWNKEEPER_SUN_BONUS = 0.025;
   const phasesReached = [1], events = [];
@@ -58088,9 +58089,9 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
         const base = Math.max(1, player.power * 38 + player.attack * 14 - monster.defense * (1 - armorBreak) * 15);
         const offensive = !!classAbility && now >= nextClassReadyAtMs && (classId === "WAYFINDER" || classId === "RAVAGER" || classId === "HEXWEAVER" || classId === "KNIFE_DANCER");
         const bonus = offensive ? classId === "WAYFINDER" ? 0.025 : classId === "RAVAGER" ? 0.045 : classId === "HEXWEAVER" ? 0.02 : 0.025 : 0;
-        const markedBonus = hexMarkPending ? 0.02 * ap : 0;
-        const sunBonus = sunStrikePending ? Math.min(0.05 * ap, DAWNKEEPER_SUN_BONUS * classScale * ap) : 0;
-        const rolledAmount = Math.max(1, Math.round(base * variance * player.damageMultiplier * (1 + hexPower) * bossWard * (critical ? player.critMultiplier : 1) * (1 + Math.min(0.05 * ap, bonus * classScale * ap) + markedBonus + sunBonus)));
+        const markedBonus = hexMarkPending ? 0.02 * skillDamage : 0;
+        const sunBonus = sunStrikePending ? Math.min(0.05 * skillDamage, DAWNKEEPER_SUN_BONUS * classScale * skillDamage) : 0;
+        const rolledAmount = Math.max(1, Math.round(base * variance * player.damageMultiplier * (1 + hexPower) * bossWard * (critical ? player.critMultiplier : 1) * (1 + Math.min(0.05 * skillDamage, bonus * classScale * skillDamage) + markedBonus + sunBonus)));
         let nextBossHp = Math.max(0, bossHp - rolledAmount);
         if (mode === "story" && phase === 1 && nextBossHp <= phase2GateHp) nextBossHp = Math.max(1, phase2GateHp);
         else if (mode === "story" && phase === 2 && nextBossHp <= phase3GateHp) nextBossHp = Math.max(1, phase3GateHp);
@@ -60101,6 +60102,7 @@ function fallenKnightPlayerSnapshot(state, tonic) {
     incomingDamageMultiplier: Math.max(0.45, style.damageTakenMultiplier * multipliers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (1 - (prep?.damageReductionFraction ?? 0))) * gear.incomingDamageMultiplier,
     // Boss encounters never drink healing potions; the snapshot carries no potion stock.
     tonicAbilityPower: prep?.abilityPowerFraction ?? 0,
+    gearAbilityDamage: stats4.abilityDamage,
     autoEatThresholdPct: state.settings.autoEatThresholdPct
   };
 }

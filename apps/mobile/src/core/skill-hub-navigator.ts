@@ -5,7 +5,7 @@
  * Additional trainable professions can appear under 'other' without a hub redesign.
  */
 export type SkillNavigatorCategory='combat'|'gathering'|'crafting'|'other';
-export type SkillNavigatorRoute='combat'|'discipline'|'skill'|'overview'|'companion-mastery'|'sanctuary';
+export type SkillNavigatorRoute='combat'|'combat-skill'|'discipline'|'skill'|'overview'|'companion-mastery'|'sanctuary';
 
 export interface SkillNavigatorEntry{
  id:string;

@@ -155,7 +155,6 @@ jobs:
           FROST_WYRM_PRESSURE_BPS: '10000'
           FROST_WYRM_TUNING_PROFILE: baseline
           REGIONAL_LAUNCH_GEAR_POLICY: core-roll-v1
-          SOLO_POTION_REVIEW_PROFILE: riverheart3
           EQ2_STAGE_PATH: /tmp/eq2-staged-registration.json
           EQ2_TEMPLATE_PATH: /tmp/eq2-template-candidates.json
         run: |
@@ -170,7 +169,6 @@ jobs:
           FROST_WYRM_PRESSURE_BPS: '10000'
           FROST_WYRM_TUNING_PROFILE: baseline
           REGIONAL_LAUNCH_GEAR_POLICY: core-roll-v2
-          SOLO_POTION_REVIEW_PROFILE: riverheart3
           EQ2_STAGE_PATH: /tmp/eq2-staged-registration.json
           EQ2_TEMPLATE_PATH: /tmp/eq2-simplified-templates.json
         run: |

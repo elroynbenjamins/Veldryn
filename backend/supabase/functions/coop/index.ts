@@ -44389,33 +44389,59 @@ function eq2RuntimeSetId(tier, catalogueSetId) {
 function eq2BlueprintKnowledgeId(blueprintId) {
   return "KNOW_" + blueprintId.toUpperCase();
 }
+function isEq2LivePiece(piece) {
+  return !!piece.setId || piece.slot === "weapon" || piece.slot === "offhand";
+}
+function isEq2RareSet(catalogueSetId) {
+  return !!catalogueSetId && /^eq2_t[1-4]_(citadel|breakerforge|rootshield)$/.test(catalogueSetId);
+}
+var EQ2_RARE_SET_STAT_MULTIPLIER = 1.06;
+var EQ2_RARE_SET_BONUS_MULTIPLIER = 1.5;
+var EQ2_RARE_SET_COST_MULTIPLIER = 1.5;
+var EQ2_RARE_SET_MATERIAL = {
+  1: { itemId: "TEMPERING_DUST", quantity: 1 },
+  2: { itemId: "RUNEBOUND_CORE", quantity: 1 },
+  3: { itemId: "SCORPION_VENOM", quantity: 2 },
+  4: { itemId: "GLASSBOUND_CORE", quantity: 2 }
+};
+function eq2RareSetRecipe(tier, recipe2) {
+  const rare = EQ2_RARE_SET_MATERIAL[tier];
+  if (!rare) return recipe2;
+  return {
+    ...recipe2,
+    gold: Math.round(recipe2.gold * EQ2_RARE_SET_COST_MULTIPLIER),
+    xp: Math.round(recipe2.xp * EQ2_RARE_SET_COST_MULTIPLIER),
+    inputs: [...recipe2.inputs.map((i) => ({ itemId: i.itemId, quantity: Math.ceil(i.quantity * EQ2_RARE_SET_COST_MULTIPLIER) })), { ...rare }]
+  };
+}
 
 // ../apps/mobile/src/content/equipment-v2-sets.ts
 var AFFIX_LABEL = {
   armor: "Armor",
   maxHp: "Max HP",
   ward: "Ward",
-  tenacity: "Tenacity",
   critRate: "Crit Rate",
   critDamage: "Crit Damage",
-  haste: "Haste",
   penetration: "Penetration",
   accuracy: "Accuracy",
-  potency: "Potency",
-  evasion: "Evasion",
-  power: "Power",
-  // The runtime has no ability-damage or healing-power set stat: they map to Power and Potency.
-  abilityDamage: "Power",
-  healingPower: "Potency"
+  power: "Ability Power",
+  abilityDamage: "Ability Power",
+  healingPower: "Ability Power",
+  potency: "Ability Power",
+  haste: "Speed",
+  evasion: "Speed",
+  tenacity: "Armor"
 };
+var RETIRED = { power: "Ability Power", potency: "Ability Power", haste: "Speed", evasion: "Speed", tenacity: "Armor" };
+var simplifyStats = (text4) => text4.replace(/(%\s+)(Power|Potency|Haste|Evasion|Tenacity)\b/gi, (_m, pre, stat) => pre + RETIRED[stat.toLowerCase()]);
 var ROLE_STATS = {
   tank: ["Armor", "Max HP", "Ward"],
-  damage: ["Accuracy", "Power", "Crit Damage"],
-  support: ["Potency", "Max HP", "Haste"],
-  all: ["Max HP", "Armor", "Power"]
+  damage: ["Accuracy", "Ability Power", "Crit Damage"],
+  support: ["Ability Power", "Max HP", "Speed"],
+  all: ["Max HP", "Armor", "Ability Power"]
 };
 var TIER_PERCENT = [0, 1, 1.5, 2.5, 4, 6];
-var STAT_WEIGHT = { "Crit Rate": 0.5, "Crit Damage": 1.5, Evasion: 0.8 };
+var STAT_WEIGHT = { "Crit Rate": 0.5, "Crit Damage": 1.5 };
 var pct = (n) => Math.max(0.5, Math.round(n * 10) / 10);
 var text = (percent, stat) => `+${pct(percent * (STAT_WEIGHT[stat] ?? 1))}% ${stat}`;
 var classIdByName3 = {
@@ -44429,8 +44455,8 @@ var classIdByName3 = {
   "Knife Dancer": "KNIFE_DANCER",
   Stonecaller: "STONECALLER"
 };
-var STAT_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
-var canon = (label) => Object.values(AFFIX_LABEL).find((v) => v.toLowerCase() === label.toLowerCase()) ?? label;
+var STAT_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
+var canon = (label) => RETIRED[label.toLowerCase()] ?? Object.values(AFFIX_LABEL).find((v) => v.toLowerCase() === label.toLowerCase()) ?? label;
 var HISTORICAL_T5 = /* @__PURE__ */ new Map();
 for (const set of equipment_catalog_t1_t9_v33_default.sets.filter((s2) => s2.Tier === "T5")) {
   const classId = classIdByName3[String(set.Class)];
@@ -44459,8 +44485,8 @@ function historicalTiers(classId, role2, count) {
   const texts = [row.two, row.four, row.six || row.four];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
 }
-function generatedTiers(tier, role2, count) {
-  const base = TIER_PERCENT[tier] ?? 1, stats6 = ROLE_STATS[role2];
+function generatedTiers(tier, role2, count, rare = false) {
+  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats6 = ROLE_STATS[role2];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats6[Math.min(i, 2)]) }));
 }
 var grouped = /* @__PURE__ */ new Map();
@@ -44479,7 +44505,8 @@ var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
   ...row.classId ? { classId: row.classId } : {},
   itemIds: row.itemIds,
   region: row.name.split(" ")[0],
-  bonusTiers: authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length)
+  // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
+  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId))).map((b) => ({ ...b, text: simplifyStats(b.text) }))
 }));
 var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
 
@@ -44497,16 +44524,16 @@ function workshopProfileV2(piece) {
   return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed2.includes(p)) ?? allowed2[0];
 }
 function workshopStatsV2(piece, quality) {
-  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality);
+  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1);
   const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
   return { attack: total * split[0], defense: total * split[1], hp: total * split[2] * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
 }
 
 // ../apps/mobile/src/content/equipment-v2-items.ts
 var round = (n) => Math.round(n);
-var pieces = LAUNCH_PIECES_V2.map(([id, name, tier, slot, role2, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id, name, tier, slot, role: role2, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 }));
+var pieces = LAUNCH_PIECES_V2.map(([id, name, tier, slot, role2, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id, name, tier, slot, role: role2, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
-  const stats6 = workshopStatsV2({ tier: p.tier, slot: p.slot, profile: workshopProfileV2(p) }, 50);
+  const stats6 = workshopStatsV2({ tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
   return {
     id: p.id,
     name: p.name,
@@ -44543,7 +44570,9 @@ var EQ2_BLUEPRINT_ITEMS = [...blueprintSets].map(([id, row]) => ({
 }));
 var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
   if (!p.recipe) return [];
-  const [, profession, level, gold, xp, seconds, blueprintId, inputs] = p.recipe;
+  const [, profession, level, baseGold, baseXp, seconds, blueprintId, tupleInputs] = p.recipe;
+  const catalogueRecipe = { gold: baseGold, xp: baseXp, inputs: tupleInputs.map(([itemId, quantity]) => ({ itemId, quantity })) };
+  const { gold, xp, inputs } = isEq2RareSet(p.setId) ? eq2RareSetRecipe(p.tier, catalogueRecipe) : catalogueRecipe;
   return [{
     id: "CRAFT_" + p.id,
     name: p.name,
@@ -44552,7 +44581,7 @@ var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
     xp,
     gold,
     seconds,
-    inputs: inputs.map(([itemId, quantity]) => ({ itemId, quantity })),
+    inputs: inputs.map(({ itemId, quantity }) => ({ itemId, quantity })),
     output: { itemId: p.id, quantity: 1 },
     characterLevel: 1,
     ...p.classRestriction ? { classId: p.classRestriction } : {},
@@ -44770,7 +44799,7 @@ var MONSTERS_RAW = [
   { id: "FROSTNEEDLE_BROOD", name: "Frostneedle Brood", level: 64, hp: 2080, attack: 135, defense: 81, xp: 1510, gold: 80, secondsPerKill: 52, unlockLevel: 63, zone: "Frostmarch", areaId: "ZONE_012", regionalAreaAutoUnlock: true, drops: [{ itemId: "WHITEPINE_LOG", chance: 0.35, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.3, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }] },
   { id: "CHOIR_DEFILER", name: "Choir Defiler", level: 70, hp: 2530, attack: 160, defense: 96, xp: 1910, gold: 99, secondsPerKill: 60, unlockLevel: 69, zone: "Frostmarch", areaId: "ZONE_013", regionalAreaAutoUnlock: true, drops: [{ itemId: "RIMEGLASS", chance: 0.35, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.19, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.13, min: 1, max: 1 }] },
   { id: "STORMGLASS_COLOSSUS", name: "Stormglass Colossus", level: 75, hp: 3230, attack: 175, defense: 127, xp: 2400, gold: 124, secondsPerKill: 66, unlockLevel: 74, zone: "Frostmarch", areaId: "ZONE_015", regionalAreaAutoUnlock: true, drops: [{ itemId: "FROSTIRON", chance: 0.51, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.38, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.22, min: 1, max: 1 }] },
-  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 18e4, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
+  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 75e3, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
 ];
 var toolBlueprintItemIds = new Set(TOOL_BLUEPRINT_ITEMS.map((blueprint2) => blueprint2.id));
 var MONSTER_TIME_SCALE = 1.95;
@@ -46305,12 +46334,6 @@ function authorizePrivateDamageGemReviewV2(input, authority) {
   return void 0;
 }
 
-// live-edge-v2-disabled:./v2/solo-potion-review
-function soloPotionReviewPlanV2(input, authority, solo) {
-  if (authority !== void 0 || solo) throw Error("combat_v2_not_available_in_live_edge_bundle");
-  return void 0;
-}
-
 // live-edge-v2-disabled:legacy-blocked-choice-review
 function authorizeChoiceEngineV2(input, authority) {
   if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
@@ -46785,12 +46808,11 @@ var VISIBLE_GEM_STATE_TAGS = /* @__PURE__ */ new Set([
   "gem:haste_bonus",
   "gem:opportunist_ready"
 ]);
-function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority, soloPotionReview) {
+function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority) {
   if (!input.players.length || !input.enemies.length) throw new Error("combat_requires_both_teams");
   if (choiceAuthority !== void 0 && (dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || partySyncAuthority !== void 0 || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0))
     throw Error("combat_v2_mixed_choice_review_authority");
   const choiceProfiles = authorizeChoiceEngineV2(input, choiceAuthority);
-  const potionReview = soloPotionReviewPlanV2(input, soloPotionReview, choiceAuthority !== void 0 && input.players.length === 1 && input.enemies.length === 1 && choiceProfiles.size === 2 && choiceProfiles.has(input.players[0].id) && choiceProfiles.has(input.enemies[0].id));
   const enemyV2Effects = authorizeEnemyV2EngineExecution(input, enemyV2Authority);
   const equipmentSources = legacyEquipmentAuthorityDenied(input, equipmentTraitAuthority);
   const passiveRetaliation = new Map([...choiceProfiles].filter(([, p]) => p.retaliationBps > 0).map(([id, p]) => [id, p.retaliationBps]));
@@ -47592,7 +47614,6 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     if (target2.reflectiveShields) target2.reflectiveShields = target2.reflectiveShields.filter((s2) => s2.remaining > 0);
-    potionReview?.afterIncomingHit(now, source, target2, dealt, events);
     if (target2.hp <= 0 && target2.alive) {
       const kill = privateDamageGem?.onOriginalKill(now, source, target2, abilityId, privateOriginalLethal);
       if (kill) {
@@ -50410,9 +50431,9 @@ var STAT_KEY_BY_LABEL = {
   "crit damage": "critDamage",
   evasion: "evasion"
 };
-var STATIC_BONUS_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/gi;
+var STATIC_BONUS_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Speed|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/gi;
 function isLiveSixPieceBonus(set) {
-  return /^T[1-4]$/.test(set.tier) && /^\+\d+(?:\.\d+)?% (Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)$/.test(set.sixPiece);
+  return /^T[1-4]$/.test(set.tier) && /^\+\d+(?:\.\d+)?% (Max HP|Armor|Ward|Tenacity|Haste|Speed|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)$/.test(set.sixPiece);
 }
 function emptyEquipmentSetStats() {
   return { ...EMPTY_STATS };
@@ -50445,6 +50466,22 @@ function equippedEquipmentBonusStats(state) {
 function parseEquipmentSetStaticBonus(text4) {
   const result = {};
   for (const match of String(text4 ?? "").matchAll(STATIC_BONUS_RE)) {
+    if (match[2].toLowerCase() === "ability power") {
+      const value2 = Number(match[1]) / 100;
+      if (Number.isFinite(value2)) {
+        result.abilityDamage = (result.abilityDamage ?? 0) + value2;
+        result.healingPower = (result.healingPower ?? 0) + value2;
+      }
+      continue;
+    }
+    if (match[2].toLowerCase() === "speed") {
+      const value2 = Number(match[1]) / 100;
+      if (Number.isFinite(value2)) {
+        result.haste = (result.haste ?? 0) + value2;
+        result.evasion = (result.evasion ?? 0) + value2 * 0.25;
+      }
+      continue;
+    }
     const key = STAT_KEY_BY_LABEL[match[2].toLowerCase()], value = Number(match[1]) / 100;
     if (key && Number.isFinite(value)) result[key] = (result[key] ?? 0) + value;
   }
@@ -50523,8 +50560,8 @@ function activeEquipmentBuildStats(state) {
     critRate: sets.critRate + (pp.critRate ?? 0) + rolled("critRate"),
     critDamage: (0.5 + sets.critDamage) * (1 + (p.critDamage ?? 0)) - 0.5 + rolled("critDamage"),
     evasion: sets.evasion + (pp.evasion ?? 0) + rolled("evasion"),
-    abilityDamage: rolled("abilityDamage"),
-    healingPower: rolled("healingPower")
+    abilityDamage: sets.abilityDamage + rolled("abilityDamage"),
+    healingPower: sets.healingPower + rolled("healingPower")
   };
 }
 
@@ -50795,20 +50832,22 @@ function redistributeCompanionCombatPower(personal, companion) {
   const reallocated = companion - reweightedCompanion;
   return { total, player: personal + reallocated, companion: reweightedCompanion, reallocated };
 }
+var COMBAT_POWER_LEVEL_WEIGHT = 17;
+var COMBAT_POWER_BOOST = 1.04;
 var statScore = (stats6, level) => Math.max(0, Math.round(
-  stats6.attack * 18 + stats6.defense * 11 + stats6.hp * 0.7 + (stats6.power ?? 0) * 4 + level * 12 + (stats6.critChance ?? 0) * 220 + (stats6.critMultiplier ?? 1.5) * 18 + (stats6.accuracy ?? 0.84) * 45 + (stats6.evasion ?? 0.04) * 50 + (stats6.haste ?? 0.05) * 150 + (stats6.armor ?? 0) * 110 + (stats6.ward ?? 0) * 140 + (stats6.tenacity ?? 0) * 60 + (stats6.potency ?? 0) * 80 + (stats6.penetration ?? 0) * 135 + Math.max(0, (stats6.classHealing ?? 1) - 1) * 80
+  COMBAT_POWER_BOOST * (stats6.attack * 18 + stats6.defense * 11 + stats6.hp * 0.7 + (stats6.power ?? 0) * 4 + level * COMBAT_POWER_LEVEL_WEIGHT + (stats6.critChance ?? 0) * 220 + (stats6.critMultiplier ?? 1.5) * 18 + (stats6.accuracy ?? 0.84) * 45 + (stats6.evasion ?? 0.04) * 50 + (stats6.haste ?? 0.05) * 150 + (stats6.armor ?? 0) * 110 + (stats6.ward ?? 0) * 140 + (stats6.tenacity ?? 0) * 60 + (stats6.potency ?? 0) * 80 + (stats6.penetration ?? 0) * 135 + Math.max(0, (stats6.classHealing ?? 1) - 1) * 80)
 ));
 function combatPowerRating(state) {
   const character = state.character;
   if (!character) return { total: 0, player: 0, companion: 0, rows: [] };
-  const powerLevel = legacyCharacterLevelFromXp(character.xp);
+  const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats6 = effectiveStats(state), player2 = statScore(stats6, powerLevel);
   const role2 = CLASSES.find((def2) => def2.id === character.classId)?.role;
   const base = statScore({
     hp: character.hp,
     attack: character.attack,
     defense: character.defense,
-    power: Math.round(character.attack * 1.5 + character.defense * 0.8 + character.hp * 0.08 + powerLevel * 2.5),
+    power: Math.round(character.attack * 1.5 + character.defense * 0.8 + character.hp * 0.08 + powerLevel * 3.5),
     critChance: role2 === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,

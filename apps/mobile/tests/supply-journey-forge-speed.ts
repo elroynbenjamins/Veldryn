@@ -55,10 +55,10 @@ ok(Math.abs((activeDailySupplyBoosts(fullReplay).crafting_speed?.remainingSecond
 let tiers=scenario([job('long',t0,5*HOUR)],.2,3600);
 tiers={...tiers,account:{...tiers.account,dailySupplies:{...tiers.account.dailySupplies!,queued:{crafting_speed:[{type:'crafting_speed',bonus:.1,seconds:7200,remainingSeconds:7200}]}}}};
 tiers=advanceForgeSupply(tiers,t0+5400_000);
-equal(activeDailySupplyBoosts(tiers).crafting_speed?.bonus,.1,'Normal-tier Crafting Speed resumes after stronger tier expires');
-equal(activeDailySupplyBoosts(tiers).crafting_speed?.remainingSeconds,5400,'Elapsed time crosses tiers without double burn');
+equal(activeDailySupplyBoosts(tiers).crafting_speed?.bonus,.1,'Normal-tier Crafting Speed continues after stronger tier expires');
+equal(activeDailySupplyBoosts(tiers).crafting_speed?.remainingSeconds,1800,'Both percentage tiers consume qualifying time concurrently');
 const longJob=equipmentCraftingQueue(tiers)[0];
-equal(longJob.completesAtMs,t0+5*HOUR-3600_000*.2-1800_000*.1,'Extra work is counted at the correct tier on the actual clock');
+equal(longJob.completesAtMs,t0+5*HOUR-3600_000*.2-5400_000*.1,'Extra work is counted at the correct tier on the actual clock');
 
 let priority=scenario([job('overlap',t0,5*HOUR)]);
 priority={...priority,activity:{kind:'processing',lastClaimAtMs:t0} as GameState['activity']};

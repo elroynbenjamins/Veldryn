@@ -54,7 +54,7 @@ export const REGION_POWER_CURVE=[
 ] as const;
 
 export const REGIONAL_BOSS_BASELINES=[
-  {id:'BOSS_001',name:'Fallen Knight',level:25,hp:180_000,attack:68,attackInterval:2.5,accuracy:420,enrageSeconds:360},
+  {id:'BOSS_001',name:'Fallen Knight',level:25,hp:75_000,attack:68,attackInterval:2.5,accuracy:420,enrageSeconds:360},
   {id:'BOSS_002',name:'Sand Tyrant',level:45,hp:520_000,attack:130,attackInterval:2.4,accuracy:760,enrageSeconds:360},
   {id:'BOSS_003',name:'Frost Wyrm',level:70,hp:1_450_000,attack:225,attackInterval:2.3,accuracy:1350,enrageSeconds:390},
   {id:'BOSS_004',name:'Cinder Regent',level:100,hp:4_100_000,attack:390,attackInterval:2.2,accuracy:2400,enrageSeconds:420},

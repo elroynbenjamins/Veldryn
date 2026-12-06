@@ -44151,33 +44151,59 @@ function eq2RuntimeSetId(tier, catalogueSetId) {
 function eq2BlueprintKnowledgeId(blueprintId) {
   return "KNOW_" + blueprintId.toUpperCase();
 }
+function isEq2LivePiece(piece) {
+  return !!piece.setId || piece.slot === "weapon" || piece.slot === "offhand";
+}
+function isEq2RareSet(catalogueSetId) {
+  return !!catalogueSetId && /^eq2_t[1-4]_(citadel|breakerforge|rootshield)$/.test(catalogueSetId);
+}
+var EQ2_RARE_SET_STAT_MULTIPLIER = 1.06;
+var EQ2_RARE_SET_BONUS_MULTIPLIER = 1.5;
+var EQ2_RARE_SET_COST_MULTIPLIER = 1.5;
+var EQ2_RARE_SET_MATERIAL = {
+  1: { itemId: "TEMPERING_DUST", quantity: 1 },
+  2: { itemId: "RUNEBOUND_CORE", quantity: 1 },
+  3: { itemId: "SCORPION_VENOM", quantity: 2 },
+  4: { itemId: "GLASSBOUND_CORE", quantity: 2 }
+};
+function eq2RareSetRecipe(tier, recipe2) {
+  const rare = EQ2_RARE_SET_MATERIAL[tier];
+  if (!rare) return recipe2;
+  return {
+    ...recipe2,
+    gold: Math.round(recipe2.gold * EQ2_RARE_SET_COST_MULTIPLIER),
+    xp: Math.round(recipe2.xp * EQ2_RARE_SET_COST_MULTIPLIER),
+    inputs: [...recipe2.inputs.map((i) => ({ itemId: i.itemId, quantity: Math.ceil(i.quantity * EQ2_RARE_SET_COST_MULTIPLIER) })), { ...rare }]
+  };
+}
 
 // ../apps/mobile/src/content/equipment-v2-sets.ts
 var AFFIX_LABEL = {
   armor: "Armor",
   maxHp: "Max HP",
   ward: "Ward",
-  tenacity: "Tenacity",
   critRate: "Crit Rate",
   critDamage: "Crit Damage",
-  haste: "Haste",
   penetration: "Penetration",
   accuracy: "Accuracy",
-  potency: "Potency",
-  evasion: "Evasion",
-  power: "Power",
-  // The runtime has no ability-damage or healing-power set stat: they map to Power and Potency.
-  abilityDamage: "Power",
-  healingPower: "Potency"
+  power: "Ability Power",
+  abilityDamage: "Ability Power",
+  healingPower: "Ability Power",
+  potency: "Ability Power",
+  haste: "Speed",
+  evasion: "Speed",
+  tenacity: "Armor"
 };
+var RETIRED = { power: "Ability Power", potency: "Ability Power", haste: "Speed", evasion: "Speed", tenacity: "Armor" };
+var simplifyStats = (text3) => text3.replace(/(%\s+)(Power|Potency|Haste|Evasion|Tenacity)\b/gi, (_m, pre, stat) => pre + RETIRED[stat.toLowerCase()]);
 var ROLE_STATS = {
   tank: ["Armor", "Max HP", "Ward"],
-  damage: ["Accuracy", "Power", "Crit Damage"],
-  support: ["Potency", "Max HP", "Haste"],
-  all: ["Max HP", "Armor", "Power"]
+  damage: ["Accuracy", "Ability Power", "Crit Damage"],
+  support: ["Ability Power", "Max HP", "Speed"],
+  all: ["Max HP", "Armor", "Ability Power"]
 };
 var TIER_PERCENT = [0, 1, 1.5, 2.5, 4, 6];
-var STAT_WEIGHT = { "Crit Rate": 0.5, "Crit Damage": 1.5, Evasion: 0.8 };
+var STAT_WEIGHT = { "Crit Rate": 0.5, "Crit Damage": 1.5 };
 var pct = (n) => Math.max(0.5, Math.round(n * 10) / 10);
 var text = (percent, stat) => `+${pct(percent * (STAT_WEIGHT[stat] ?? 1))}% ${stat}`;
 var classIdByName2 = {
@@ -44191,8 +44217,8 @@ var classIdByName2 = {
   "Knife Dancer": "KNIFE_DANCER",
   Stonecaller: "STONECALLER"
 };
-var STAT_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
-var canon = (label) => Object.values(AFFIX_LABEL).find((v) => v.toLowerCase() === label.toLowerCase()) ?? label;
+var STAT_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
+var canon = (label) => RETIRED[label.toLowerCase()] ?? Object.values(AFFIX_LABEL).find((v) => v.toLowerCase() === label.toLowerCase()) ?? label;
 var HISTORICAL_T5 = /* @__PURE__ */ new Map();
 for (const set of equipment_catalog_t1_t9_v33_default.sets.filter((s) => s.Tier === "T5")) {
   const classId = classIdByName2[String(set.Class)];
@@ -44221,8 +44247,8 @@ function historicalTiers(classId, role, count) {
   const texts = [row.two, row.four, row.six || row.four];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
 }
-function generatedTiers(tier, role, count) {
-  const base = TIER_PERCENT[tier] ?? 1, stats4 = ROLE_STATS[role];
+function generatedTiers(tier, role, count, rare = false) {
+  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats4 = ROLE_STATS[role];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats4[Math.min(i, 2)]) }));
 }
 var grouped = /* @__PURE__ */ new Map();
@@ -44241,7 +44267,8 @@ var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
   ...row.classId ? { classId: row.classId } : {},
   itemIds: row.itemIds,
   region: row.name.split(" ")[0],
-  bonusTiers: authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length)
+  // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
+  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId))).map((b) => ({ ...b, text: simplifyStats(b.text) }))
 }));
 var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
 
@@ -44259,16 +44286,16 @@ function workshopProfileV2(piece) {
   return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed3.includes(p)) ?? allowed3[0];
 }
 function workshopStatsV2(piece, quality) {
-  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality);
+  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1);
   const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
   return { attack: total * split[0], defense: total * split[1], hp: total * split[2] * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
 }
 
 // ../apps/mobile/src/content/equipment-v2-items.ts
 var round = (n) => Math.round(n);
-var pieces = LAUNCH_PIECES_V2.map(([id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 }));
+var pieces = LAUNCH_PIECES_V2.map(([id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
-  const stats4 = workshopStatsV2({ tier: p.tier, slot: p.slot, profile: workshopProfileV2(p) }, 50);
+  const stats4 = workshopStatsV2({ tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
   return {
     id: p.id,
     name: p.name,
@@ -44305,7 +44332,9 @@ var EQ2_BLUEPRINT_ITEMS = [...blueprintSets].map(([id, row]) => ({
 }));
 var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
   if (!p.recipe) return [];
-  const [, profession, level, gold, xp, seconds, blueprintId, inputs] = p.recipe;
+  const [, profession, level, baseGold, baseXp, seconds, blueprintId, tupleInputs] = p.recipe;
+  const catalogueRecipe = { gold: baseGold, xp: baseXp, inputs: tupleInputs.map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })) };
+  const { gold, xp, inputs } = isEq2RareSet(p.setId) ? eq2RareSetRecipe(p.tier, catalogueRecipe) : catalogueRecipe;
   return [{
     id: "CRAFT_" + p.id,
     name: p.name,
@@ -44314,7 +44343,7 @@ var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
     xp,
     gold,
     seconds,
-    inputs: inputs.map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })),
+    inputs: inputs.map(({ itemId, quantity: quantity2 }) => ({ itemId, quantity: quantity2 })),
     output: { itemId: p.id, quantity: 1 },
     characterLevel: 1,
     ...p.classRestriction ? { classId: p.classRestriction } : {},
@@ -44750,7 +44779,7 @@ function combatTimeline(input) {
   while (at < end) {
     const prepared = remaining > 0, candy = !!input.candy && at >= candyStart && at < candyEnd;
     const authoredSeconds = input.cycleSecondsForEncounter?.(encounters.length, prepared) ?? (prepared ? input.preparedCycleSeconds : input.cycleSeconds);
-    const cycleSeconds = authoredSeconds / (candy ? 1.1 : 1);
+    const cycleSeconds = authoredSeconds / (candy ? input.candySpeedFactor ?? 1.1 : 1);
     if (!Number.isFinite(cycleSeconds) || cycleSeconds <= 0) throw new Error("Invalid combat cycle");
     const boundary = Math.min(end, ...input.candy ? [candyStart, candyEnd].filter((t) => t > at) : []);
     const fromFraction = progress, startsAtMs = absolute(at);
@@ -45082,9 +45111,6 @@ function frostfallChristmasTime(eventId, nowMs) {
 }
 function frostfallChristmasOffer(eventId, offerId, nowMs) {
   return frostfallChristmasTime(eventId, nowMs) && (offerId === "frostmint_skill" || offerId === "frostmint_battle");
-}
-function frostfallChristmasTimer(eventId, itemId, kind, atMs) {
-  return frostfallChristmasTimedKind(kind) && itemId === eventId + ":candy:" + kind && frostfallChristmasTime(eventId, atMs);
 }
 
 // ../apps/mobile/src/content/event-companions-v2.ts
@@ -45515,10 +45541,10 @@ var FROSTFALL_EVENT2 = {
 };
 
 // ../apps/mobile/src/content/live-events.ts
-function eventCandies(definition, nowMs) {
+function eventCandies(definition, _nowMs) {
   const names = { harvestwake: "Harvest Taffy", veilbreak: "Gloam Candy", frostfall: "Frostmint", turning_of_the_age: "Chronicle Chew", heartbond: "Heartberry Drop", bloomwake: "Bloom Sugar", suncrest: "Sunflare Toffee", starfall: "Starshine Candy", merchant_guild: "Guild Caramel" };
   const base = names[definition.visualKey] ?? `${definition.name} Candy`;
-  const timedMax = nowMs !== void 0 && frostfallChristmasTime(definition.id, nowMs) ? FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS : 10 * 3600;
+  const timedMax = FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS;
   return [
     { kind: "skill", id: `${definition.id}:candy:skill`, name: base, description: "Grants +10% gathering speed and +10% non-combat skill XP.", visualKey: definition.visualKey, bonusBps: 1e3, secondsPerUse: 2 * 60 * 60, maxSeconds: timedMax },
     { kind: "combat", id: `${definition.id}:candy:combat`, name: `${base} \xB7 Battle`, description: "Grants +10% combat XP and +10% damage against ordinary regional PvE enemies only. No PvP, guild, dungeon, or expedition effect.", visualKey: definition.visualKey, bonusBps: 1e3, secondsPerUse: 2 * 60 * 60, maxSeconds: timedMax },
@@ -46301,7 +46327,7 @@ var MONSTERS_RAW = [
   { id: "FROSTNEEDLE_BROOD", name: "Frostneedle Brood", level: 64, hp: 2080, attack: 135, defense: 81, xp: 1510, gold: 80, secondsPerKill: 52, unlockLevel: 63, zone: "Frostmarch", areaId: "ZONE_012", regionalAreaAutoUnlock: true, drops: [{ itemId: "WHITEPINE_LOG", chance: 0.35, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.3, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }] },
   { id: "CHOIR_DEFILER", name: "Choir Defiler", level: 70, hp: 2530, attack: 160, defense: 96, xp: 1910, gold: 99, secondsPerKill: 60, unlockLevel: 69, zone: "Frostmarch", areaId: "ZONE_013", regionalAreaAutoUnlock: true, drops: [{ itemId: "RIMEGLASS", chance: 0.35, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.19, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.13, min: 1, max: 1 }] },
   { id: "STORMGLASS_COLOSSUS", name: "Stormglass Colossus", level: 75, hp: 3230, attack: 175, defense: 127, xp: 2400, gold: 124, secondsPerKill: 66, unlockLevel: 74, zone: "Frostmarch", areaId: "ZONE_015", regionalAreaAutoUnlock: true, drops: [{ itemId: "FROSTIRON", chance: 0.51, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.38, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.22, min: 1, max: 1 }] },
-  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 18e4, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
+  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 75e3, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
 ];
 var toolBlueprintItemIds = new Set(TOOL_BLUEPRINT_ITEMS.map((blueprint2) => blueprint2.id));
 var MONSTER_TIME_SCALE = 1.95;
@@ -47818,12 +47844,6 @@ function authorizePrivateDamageGemReviewV2(input, authority) {
   return void 0;
 }
 
-// live-edge-v2-disabled:./v2/solo-potion-review
-function soloPotionReviewPlanV2(input, authority, solo) {
-  if (authority !== void 0 || solo) throw Error("combat_v2_not_available_in_live_edge_bundle");
-  return void 0;
-}
-
 // live-edge-v2-disabled:legacy-blocked-choice-review
 function authorizeChoiceEngineV2(input, authority) {
   if (authority !== void 0 || input?.players?.some((player) => player.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
@@ -48298,12 +48318,11 @@ var VISIBLE_GEM_STATE_TAGS = /* @__PURE__ */ new Set([
   "gem:haste_bonus",
   "gem:opportunist_ready"
 ]);
-function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority, soloPotionReview) {
+function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority) {
   if (!input.players.length || !input.enemies.length) throw new Error("combat_requires_both_teams");
   if (choiceAuthority !== void 0 && (dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || partySyncAuthority !== void 0 || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0))
     throw Error("combat_v2_mixed_choice_review_authority");
   const choiceProfiles = authorizeChoiceEngineV2(input, choiceAuthority);
-  const potionReview = soloPotionReviewPlanV2(input, soloPotionReview, choiceAuthority !== void 0 && input.players.length === 1 && input.enemies.length === 1 && choiceProfiles.size === 2 && choiceProfiles.has(input.players[0].id) && choiceProfiles.has(input.enemies[0].id));
   const enemyV2Effects = authorizeEnemyV2EngineExecution(input, enemyV2Authority);
   const equipmentSources = legacyEquipmentAuthorityDenied(input, equipmentTraitAuthority);
   const passiveRetaliation = new Map([...choiceProfiles].filter(([, p]) => p.retaliationBps > 0).map(([id, p]) => [id, p.retaliationBps]));
@@ -49105,7 +49124,6 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     if (target2.reflectiveShields) target2.reflectiveShields = target2.reflectiveShields.filter((s) => s.remaining > 0);
-    potionReview?.afterIncomingHit(now, source, target2, dealt, events);
     if (target2.hp <= 0 && target2.alive) {
       const kill = privateDamageGem?.onOriginalKill(now, source, target2, abilityId, privateOriginalLethal);
       if (kill) {
@@ -51955,9 +51973,9 @@ function eventPrestigeReward(source, reward3) {
 }
 function eventCandyWindow(state, kind = "skill") {
   const runtime = state.account.liveEvent;
-  const raw2 = state.character?.activeEventCandies?.[kind] ?? (kind === "skill" ? state.character?.activeEventCandy : void 0);
+  const raw2 = state.account.activeEventCandies?.[kind] ?? (state.account.activeEventCandies === void 0 ? state.character?.activeEventCandies?.[kind] ?? (kind === "skill" ? state.character?.activeEventCandy : void 0) : void 0);
   if (!raw2 || !Number.isSafeInteger(raw2.lastUpdatedAtMs) || !Number.isFinite(raw2.remainingSeconds) || raw2.remainingSeconds <= 0) return void 0;
-  const carryover = frostfallChristmasTimer(raw2.eventId, raw2.itemId, kind, raw2.lastUpdatedAtMs);
+  const carryover = frostfallChristmasTimedKind(kind) && raw2.itemId === raw2.eventId + ":candy:" + kind;
   const definition = carryover ? liveEventDef(raw2.eventId) : runtime?.enabled ? liveEventDef(runtime.eventId) : void 0;
   const candy = definition ? eventCandies(definition, raw2.lastUpdatedAtMs).find((entry2) => entry2.kind === kind) : void 0;
   if (!definition || !candy || raw2.eventId !== definition.id || raw2.itemId !== candy.id) return void 0;
@@ -51966,6 +51984,30 @@ function eventCandyWindow(state, kind = "skill") {
   const finish = raw2.lastUpdatedAtMs + Math.max(0, Math.min(candy.maxSeconds, raw2.remainingSeconds)) * 1e3;
   const endsAtMs = carryover ? finish : Math.min(runtime.endsAtMs, finish);
   return endsAtMs > startsAtMs ? { startsAtMs, endsAtMs, candy } : void 0;
+}
+function migrateAccountEventCandies(state) {
+  const timers = {};
+  const roster = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)];
+  for (const kind of ["skill", "combat", "pet"]) {
+    const candidates = state.account.activeEventCandies !== void 0 ? [state.account.activeEventCandies?.[kind]] : roster.flatMap((c) => c ? [c.activeEventCandies?.[kind], kind === "skill" ? c.activeEventCandy : void 0] : []);
+    let end = -Infinity;
+    for (const raw2 of candidates) {
+      if (!raw2) continue;
+      const candidate = { ...state, account: { ...state.account, activeEventCandies: { [kind]: raw2 } } };
+      const window = eventCandyWindow(candidate, kind);
+      if (window && window.endsAtMs > end) {
+        timers[kind] = raw2;
+        end = window.endsAtMs;
+      }
+    }
+  }
+  const clear2 = (c) => ({ ...c, activeEventCandy: void 0, activeEventCandies: void 0 });
+  return {
+    ...state,
+    account: { ...state.account, activeEventCandies: timers },
+    character: state.character ? clear2(state.character) : null,
+    otherCharacters: (state.otherCharacters ?? []).map((row) => ({ ...row, character: clear2(row.character) }))
+  };
 }
 function eventCandyStatus(state, nowMs = Date.now(), kind = "skill") {
   const window = eventCandyWindow(state, kind), remaining = window && nowMs >= window.startsAtMs ? Math.max(0, (window.endsAtMs - nowMs) / 1e3) : 0;
@@ -51983,7 +52025,7 @@ function eventCandyCanActivate(state, kind, nowMs) {
 }
 function frostfallCandyActivationMaximum(state, kind, nowMs) {
   const event = claimableLiveEvent(state, nowMs);
-  if (!event || !frostfallChristmasTimedKind(kind) || !frostfallChristmasTime(event.definition.id, nowMs) || !eventCandyCanActivate(state, kind, nowMs)) return 0;
+  if (!event || !frostfallChristmasTimedKind(kind) || !eventCandyCanActivate(state, kind, nowMs)) return 0;
   const candy = eventCandies(event.definition, nowMs).find((row) => row.kind === kind);
   const owned = state.account.eventCandyChargesById?.[candy.id] ?? 0;
   if (!Number.isSafeInteger(owned) || owned < 1) return 0;
@@ -51999,16 +52041,18 @@ function eventBondCandyMaterialUses(state, eventId, companionId) {
   return Number.isFinite(count) ? Math.max(0, Math.min(EVENT_BOND_CANDY_MATERIAL_CAP, Math.floor(count))) : 0;
 }
 function consumeEventCandy(state, nowMs = Date.now(), kind = "skill", companionId, quantity2 = 1) {
+  state = migrateAccountEventCandies(state);
   const active2 = claimableLiveEvent(state, nowMs);
   if (!active2 || !state.character || active2.phase !== "active" && !(frostfallChristmasTimedKind(kind) && frostfallChristmasTime(active2.definition.id, nowMs))) throw new Error("This event is not active.");
   if (!eventCandyCanActivate(state, kind, nowMs)) throw new Error("Another seasonal boost is active.");
   const candy = eventCandies(active2.definition, nowMs).find((entry2) => entry2.kind === kind);
   if (!candy) throw new Error("Unknown event candy.");
-  const christmas = frostfallChristmasTimedKind(kind) && frostfallChristmasTime(active2.definition.id, nowMs);
-  if (!Number.isSafeInteger(quantity2) || quantity2 < 1 || !christmas && quantity2 !== 1) throw new Error("Invalid candy quantity.");
+  const bulk = frostfallChristmasTimedKind(kind);
+  if (!Number.isSafeInteger(quantity2) || quantity2 < 1 || !bulk && quantity2 !== 1) throw new Error("Invalid candy quantity.");
   const charges = state.account.eventCandyChargesById?.[candy.id] ?? 0;
   if (charges < quantity2) throw new Error("Earn candy from festival gifts or the event guild boss first.");
-  if (christmas && quantity2 > frostfallCandyActivationMaximum(state, kind, nowMs)) throw new Error("Not enough room for the full candy duration.");
+  if (bulk && quantity2 > frostfallCandyActivationMaximum(state, kind, nowMs)) throw new Error("Not enough room for the full candy duration.");
+  if (kind === "pet" && eventCandyStatus(state, nowMs, kind).remainingSeconds + candy.secondsPerUse > candy.maxSeconds) throw new Error("Not enough room for the full candy duration.");
   state = { ...state, account: { ...state.account, eventCandyChargesById: { ...state.account.eventCandyChargesById ?? {}, [candy.id]: charges - quantity2 } } };
   if (!state.character) throw new Error("Character required.");
   if (kind === "companion") {
@@ -52024,8 +52068,8 @@ function consumeEventCandy(state, nowMs = Date.now(), kind = "skill", companionI
   const current = eventCandyStatus(state, nowMs, kind);
   if (current.active && current.remainingSeconds >= candy.maxSeconds) throw new Error("Event candy duration is already full.");
   const next = Math.min(candy.maxSeconds, current.remainingSeconds + candy.secondsPerUse * quantity2);
-  const timers = { ...state.character.activeEventCandies ?? {}, [kind]: { eventId: active2.definition.id, itemId: candy.id, remainingSeconds: next, lastUpdatedAtMs: nowMs } };
-  return { ...state, character: { ...state.character, activeEventCandies: timers, ...kind === "skill" ? { activeEventCandy: timers.skill } : {} } };
+  const timers = { ...state.account.activeEventCandies ?? {}, [kind]: { eventId: active2.definition.id, itemId: candy.id, remainingSeconds: next, lastUpdatedAtMs: nowMs } };
+  return { ...state, account: { ...state.account, activeEventCandies: timers } };
 }
 var EXPIRED_EVENT_CANDY_ESSENCE = 10;
 function settleExpiredEventCandies(state, nowMs) {
@@ -52503,7 +52547,7 @@ function winterHearthGatheringTimeline(input, windows, promo) {
     if (stop <= start) continue;
     const bps = winterHearthBonusesAt(windows, start).gatheringSpeedBps;
     const candy = !!input.candy && start >= input.candy.startsAtMs && start < input.candy.endsAtMs;
-    const effectiveCycle = input.cycleSeconds / (1 + bps / 1e4) / frostfallRedeemFactor(promo, start) / (candy ? 1.1 : 1);
+    const effectiveCycle = input.cycleSeconds / (1 + bps / 1e4) / frostfallRedeemFactor(promo, start) / (candy ? input.candySpeedFactor ?? 1.1 : 1);
     const part = combatTimeline({
       startsAtMs: start,
       elapsedSeconds: (stop - start) / 1e3,
@@ -56250,9 +56294,9 @@ var STAT_KEY_BY_LABEL = {
   "crit damage": "critDamage",
   evasion: "evasion"
 };
-var STATIC_BONUS_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/gi;
+var STATIC_BONUS_RE = /\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Speed|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/gi;
 function isLiveSixPieceBonus(set) {
-  return /^T[1-4]$/.test(set.tier) && /^\+\d+(?:\.\d+)?% (Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)$/.test(set.sixPiece);
+  return /^T[1-4]$/.test(set.tier) && /^\+\d+(?:\.\d+)?% (Max HP|Armor|Ward|Tenacity|Haste|Speed|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)$/.test(set.sixPiece);
 }
 function emptyEquipmentSetStats() {
   return { ...EMPTY_STATS };
@@ -56285,6 +56329,22 @@ function equippedEquipmentBonusStats(state) {
 function parseEquipmentSetStaticBonus(text3) {
   const result = {};
   for (const match of String(text3 ?? "").matchAll(STATIC_BONUS_RE)) {
+    if (match[2].toLowerCase() === "ability power") {
+      const value2 = Number(match[1]) / 100;
+      if (Number.isFinite(value2)) {
+        result.abilityDamage = (result.abilityDamage ?? 0) + value2;
+        result.healingPower = (result.healingPower ?? 0) + value2;
+      }
+      continue;
+    }
+    if (match[2].toLowerCase() === "speed") {
+      const value2 = Number(match[1]) / 100;
+      if (Number.isFinite(value2)) {
+        result.haste = (result.haste ?? 0) + value2;
+        result.evasion = (result.evasion ?? 0) + value2 * 0.25;
+      }
+      continue;
+    }
     const key = STAT_KEY_BY_LABEL[match[2].toLowerCase()], value = Number(match[1]) / 100;
     if (key && Number.isFinite(value)) result[key] = (result[key] ?? 0) + value;
   }
@@ -56363,8 +56423,8 @@ function activeEquipmentBuildStats(state) {
     critRate: sets.critRate + (pp.critRate ?? 0) + rolled("critRate"),
     critDamage: (0.5 + sets.critDamage) * (1 + (p.critDamage ?? 0)) - 0.5 + rolled("critDamage"),
     evasion: sets.evasion + (pp.evasion ?? 0) + rolled("evasion"),
-    abilityDamage: rolled("abilityDamage"),
-    healingPower: rolled("healingPower")
+    abilityDamage: sets.abilityDamage + rolled("abilityDamage"),
+    healingPower: sets.healingPower + rolled("healingPower")
   };
 }
 function equipmentSetCombatModifiers(state, baseCritChance = 0.05, baseAccuracy = 0.84) {
@@ -57775,47 +57835,54 @@ function activateDailySupplyBoost(state, type) {
   if (active2[type] && active2[type].bonus >= entry2.bonus) {
     queued[type] = [...queued[type] ?? [], entry2];
   } else {
-    if (active2[type]) queued[type] = [...queued[type] ?? [], active2[type]];
-    active2[type] = entry2;
+    if (active2[type]) queued[type] = [...queued[type] ?? [], { ...active2[type], remainders: void 0 }];
+    active2[type] = { ...entry2, remainders: active2[type]?.remainders };
   }
   return { ...canonical2, account: { ...canonical2.account, dailySupplies: { ...current, bank, active: active2, queued } } };
 }
-function dailySupplyQueued(state) {
-  return track(state).queued ?? {};
+function supplyEntries(state, type) {
+  const current = track(state), first = current.active?.[type];
+  return first ? [first, ...current.queued?.[type] ?? []] : [];
+}
+function dailySupplyTiers(state, type) {
+  const tiers = /* @__PURE__ */ new Map();
+  for (const entry2 of supplyEntries(state, type)) {
+    const prev = tiers.get(entry2.bonus);
+    tiers.set(entry2.bonus, prev ? { ...prev, seconds: prev.seconds + entry2.seconds, remainingSeconds: prev.remainingSeconds + entry2.remainingSeconds } : { ...entry2 });
+  }
+  return [...tiers.values()].sort((a, b) => b.bonus - a.bonus);
+}
+function dailySupplyCurrentBonus(state, type) {
+  return dailySupplyTiers(state, type).reduce((sum, tier) => sum + Math.round(tier.bonus * 100), 0) / 100;
+}
+function dailySupplyNextBoundary(state, type) {
+  return Math.min(Infinity, ...dailySupplyTiers(state, type).map((tier) => tier.remainingSeconds));
 }
 function dailySupplyCoverage(state, type, elapsedSeconds) {
-  const current = activeDailySupplyBoosts(state)[type];
-  if (!current) return { consumedSeconds: 0, weightedBonusSeconds: 0 };
-  const queue = [...dailySupplyQueued(state)[type] ?? []].sort((a, b) => b.bonus - a.bonus || b.remainingSeconds - a.remainingSeconds);
-  let left = Math.max(0, elapsedSeconds), consumedSeconds = 0, weightedBonusSeconds = 0;
-  for (const entry2 of [current, ...queue]) {
-    if (left <= 0) break;
-    const used = Math.min(left, entry2.remainingSeconds);
-    consumedSeconds += used;
-    weightedBonusSeconds += used * entry2.bonus;
-    left -= used;
-  }
-  return { consumedSeconds, weightedBonusSeconds };
+  const elapsed = Math.max(0, elapsedSeconds), tiers = dailySupplyTiers(state, type);
+  return {
+    consumedSeconds: Math.max(0, ...tiers.map((tier) => Math.min(elapsed, tier.remainingSeconds))),
+    weightedBonusSeconds: tiers.reduce((sum, tier) => sum + Math.min(elapsed, tier.remainingSeconds) * tier.bonus, 0)
+  };
 }
 function dailySupplySpeedMultiplier(state, type, elapsedSeconds) {
   const elapsed = Math.max(0, elapsedSeconds);
-  const current = activeDailySupplyBoosts(state)[type];
-  if (!current) return 1;
-  return elapsed > 0 ? 1 + dailySupplyCoverage(state, type, elapsed).weightedBonusSeconds / elapsed : 1 + current.bonus;
+  return elapsed > 0 ? 1 + dailySupplyCoverage(state, type, elapsed).weightedBonusSeconds / elapsed : 1 + dailySupplyCurrentBonus(state, type);
 }
 function dailySupplyCraftWorkSeconds(state, elapsed) {
   return elapsed + dailySupplyCoverage(state, "crafting_speed", elapsed).weightedBonusSeconds;
 }
 function dailySupplyCraftCompletionClock(state) {
-  const start = state.activity?.lastClaimAtMs ?? 0, active2 = activeDailySupplyBoosts(state).crafting_speed;
-  if (!active2) return (at) => at;
-  const queue = [...dailySupplyQueued(state).crafting_speed ?? []].sort((a, b) => b.bonus - a.bonus || b.remainingSeconds - a.remainingSeconds);
+  const start = state.activity?.lastClaimAtMs ?? 0, tiers = dailySupplyTiers(state, "crafting_speed");
+  if (!tiers.length) return (at) => at;
+  const boundaries = [...new Set(tiers.map((tier) => tier.remainingSeconds))].sort((a, b) => a - b);
   return (when) => {
     let pending = Math.max(0, (when - start) / 1e3), real = 0;
-    for (const entry2 of [active2, ...queue]) {
-      const capacity = entry2.remainingSeconds * (1 + entry2.bonus);
-      if (pending <= capacity) return Math.round(start + (real + pending / (1 + entry2.bonus)) * 1e3);
-      real += entry2.remainingSeconds;
+    for (const boundary of boundaries) {
+      const speed = 1 + tiers.filter((tier) => tier.remainingSeconds > real).reduce((sum, tier) => sum + tier.bonus, 0);
+      const capacity = (boundary - real) * speed;
+      if (pending <= capacity) return Math.round(start + (real + pending / speed) * 1e3);
+      real = boundary;
       pending -= capacity;
     }
     return Math.round(start + (real + pending) * 1e3);
@@ -57851,11 +57918,11 @@ function previewDailySupplyTimedReward(state, reward3, mode) {
     const qualifyingSeconds = Math.min(Math.max(0, reward3.elapsedSeconds), Math.max(0, reward3.qualifyingActivitySeconds ?? reward3.elapsedSeconds));
     if (qualifyingSeconds <= 0) continue;
     const coverage = dailySupplyCoverage(state, type, qualifyingSeconds), consumedSeconds = coverage.consumedSeconds, averageBonus = coverage.weightedBonusSeconds / Math.max(1, qualifyingSeconds), remainders = { ...active2.remainders ?? {} };
-    if (type === "combat_xp") next.xp += bonusInteger(reward3.xp, "xp:combat", 1, remainders, averageBonus);
+    if (type === "combat_xp") next.xp += bonusInteger(reward3.supplyXpBase ?? reward3.xp, "xp:combat", 1, remainders, averageBonus);
     else if (type === "skill_xp") {
       if (reward3.classSkillXp?.length) next.classSkillXp = reward3.classSkillXp.map((row) => ({ ...row, xp: row.xp + bonusInteger(row.xp, "class:" + row.skillId, 1, remainders, averageBonus) }));
       else {
-        const extra = bonusInteger(reward3.xp, "xp:skill", 1, remainders, averageBonus);
+        const extra = bonusInteger(reward3.supplyXpBase ?? reward3.xp, "xp:skill", 1, remainders, averageBonus);
         next.xp += extra;
         if (reward3.faithXp !== void 0) next.faithXp = (reward3.faithXp ?? 0) + extra;
       }
@@ -57874,20 +57941,16 @@ function commitDailySupplyTimedBoost(state, result) {
     const existing = active2[type], spent = updates[type];
     if (!existing || !spent || spent.consumedSeconds <= 0) continue;
     changed = true;
-    let timeLeft = spent.consumedSeconds;
-    const rest = [existing, ...[...queued[type] ?? []].sort((a, b) => b.bonus - a.bonus || b.remainingSeconds - a.remainingSeconds)];
-    while (timeLeft > 0 && rest.length) {
-      const head = rest[0], used = Math.min(timeLeft, head.remainingSeconds);
-      timeLeft -= used;
-      const remainingSeconds = Math.max(0, head.remainingSeconds - used);
-      if (remainingSeconds > 0) {
-        rest[0] = { ...head, remainingSeconds, remainders: spent.nextRemainders };
-        break;
-      }
-      rest.shift();
+    const leftByTier = /* @__PURE__ */ new Map(), rest = [];
+    for (const entry2 of [existing, ...queued[type] ?? []]) {
+      const left = leftByTier.get(entry2.bonus) ?? spent.consumedSeconds;
+      const used = Math.min(left, entry2.remainingSeconds), remainingSeconds = entry2.remainingSeconds - used;
+      leftByTier.set(entry2.bonus, left - used);
+      if (remainingSeconds > 1e-9) rest.push({ ...entry2, remainingSeconds, remainders: void 0 });
     }
+    rest.sort((a, b) => b.bonus - a.bonus);
     const next = rest.shift();
-    if (next) active2[type] = next;
+    if (next) active2[type] = { ...next, remainders: spent.nextRemainders };
     else delete active2[type];
     if (rest.length) queued[type] = rest;
     else delete queued[type];
@@ -57899,7 +57962,7 @@ function applyDailySupplyCraft(state, input) {
   const active2 = activeDailySupplyBoosts(state).skill_xp;
   if (!active2) return { state, outputQuantity: input.outputQuantity, xp: input.xp, bonusQuantity: 0, bonusXp: 0 };
   const coverage = dailySupplyCoverage(state, "skill_xp", input.seconds), consumedSeconds = coverage.consumedSeconds, remainders = { ...active2.remainders ?? {} };
-  const bonusXp = bonusInteger(input.xp, "craft:xp", 1, remainders, coverage.weightedBonusSeconds / input.seconds);
+  const bonusXp = bonusInteger(input.supplyXpBase ?? input.xp, "craft:xp", 1, remainders, coverage.weightedBonusSeconds / input.seconds);
   return { state: commitDailySupplyTimedBoost(state, { consumedSeconds: 0, nextRemainders: {}, updates: { skill_xp: { consumedSeconds, nextRemainders: remainders } } }), outputQuantity: input.outputQuantity, xp: input.xp + bonusXp, bonusQuantity: 0, bonusXp };
 }
 function dailySupplyActivityMode(activity) {
@@ -57923,7 +57986,7 @@ var PROFILES = {
   RUNECASTER: { id: "RUNECASTER", archetype: "Runecaster", pressure: "control", summary: "Telegraphed magical pressure favors balanced builds over one-dimensional defenses.", mechanics: ["Spell pressure", "Timing windows"], tactic: "Keep both offense and survivability healthy; slow kills leave more room for dangerous cast cycles." },
   OATHBOUND: { id: "OATHBOUND", archetype: "Oathbound Soldier", pressure: "defense", summary: "Disciplined martial enemies mix solid defense with consistent counter-pressure.", mechanics: ["Balanced guard", "Counter pressure"], tactic: "Treat these as gear checks: weak offense makes them slow, while weak defense makes them expensive to farm." },
   REVENANT: { id: "REVENANT", archetype: "Revenant", pressure: "control", summary: "Echo-touched undead combine stubborn durability with dangerous supernatural pressure.", mechanics: ["Echo resilience", "Escalating pressure"], tactic: "Enter with a clear power advantage and enough food for variance during longer sessions." },
-  FALLEN_KNIGHT: { id: "FALLEN_KNIGHT", archetype: "Oathglass Boss", pressure: "control", summary: "A multi-phase story boss designed to test your complete combat preparation.", mechanics: ["Boss phases", "Oathglass pressure", "Preparation check"], tactic: "Use upgraded gear, food, class progression and a comfortable readiness margin before committing." }
+  FALLEN_KNIGHT: { id: "FALLEN_KNIGHT", archetype: "Story Boss", pressure: "control", summary: "A multi-phase story boss designed to test your complete combat preparation.", mechanics: ["3 phases", "Ward phases", "Buff tonic"], tactic: "Bring upgraded gear, class progression and a buff tonic." }
 };
 var PROFILE_BY_MONSTER = {
   MOSS_RAT: "SWARM",
@@ -58033,7 +58096,6 @@ function regionalSecondaryExchange(player, monster, basePlayerCritChance = 0.05)
 // ../apps/mobile/src/core/story-boss.ts
 var clamp8 = (value, min, max) => Math.max(min, Math.min(max, value));
 var FALLEN_KNIGHT_MAX_DURATION_MS = 1e5;
-var FALLEN_KNIGHT_MAX_POTION_UNITS = 5;
 function mitigation(defense) {
   return clamp8(defense / Math.max(1, defense + 110), 0, 0.72);
 }
@@ -58042,7 +58104,7 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   if (!monster) throw new Error("fallen_knight_missing");
   const bossSecondary = regionalEnemySecondaryStats(monster);
   const bossMaxHp = monster.hp, playerMaxHp = Math.max(1, Math.round(player.maxHp));
-  let bossHp = bossMaxHp, playerHp = clamp8(Math.round(player.currentHp || playerMaxHp), 1, playerMaxHp), potionLeft = clamp8(Math.floor(player.potionQuantity), 0, FALLEN_KNIGHT_MAX_POTION_UNITS), potionConsumed = 0;
+  let bossHp = bossMaxHp, playerHp = clamp8(Math.round(player.currentHp || playerMaxHp), 1, playerMaxHp);
   let phase = 1, phaseWardUntilMs = 0, rngIndex = 0, bossAttackCount = 0;
   const classId = Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES, player.classId) ? player.classId : void 0;
   const classAbility = classId ? HUNT_CLASS_TECHNIQUES[classId] : void 0;
@@ -58051,6 +58113,7 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   const armorBreak = classId === "RAVAGER" ? clamp8(player.armorPenetration ?? 0, 0, 0.05) : 0;
   const hexPower = classId === "HEXWEAVER" ? clamp8(player.hexPotency ?? 0, 0, 0.05) : 0;
   const classHealingScale = clamp8(player.classHealingMultiplier ?? 1, 1, 1.2);
+  const tonicHealing = clamp8(player.tonicHealingMultiplier ?? 1, 1, 1.25), tonicShield = clamp8(player.tonicShieldMultiplier ?? 1, 1, 1.25);
   let nextClassReadyAtMs = 0, fortressFollowup = false, hexMarkPending = false;
   const phasesReached = [1], events = [];
   const playerHitChance = clamp8(player.accuracy - bossSecondary.evasion, 0.55, 0.99);
@@ -58058,19 +58121,6 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   let nextPlayerAt = 650, nextBossAt = 1800;
   const push = (event) => events.push({ ...event, playerHp: Math.max(0, Math.round(playerHp)), bossHp: Math.max(0, Math.round(bossHp)), phase });
   push({ atMs: 0, type: "battle_start", label: "The Fallen Knight raises the oathglass blade." });
-  const maybePotion = (atMs) => {
-    const threshold = clamp8(player.autoEatThresholdPct, 10, 90) / 100;
-    if (player.potionHeal <= 0) return;
-    if (playerHp > 0 && playerHp / playerMaxHp <= threshold && potionLeft > 0) {
-      const healed = Math.min(playerMaxHp - playerHp, Math.max(1, Math.round(player.potionHeal)));
-      if (healed > 0) {
-        playerHp += healed;
-        potionLeft--;
-        potionConsumed++;
-        push({ atMs: atMs + 40, type: "heal", label: "Healing potion", amount: healed });
-      }
-    }
-  };
   const enterPhase = (atMs, next) => {
     phase = next;
     phasesReached.push(next);
@@ -58159,11 +58209,11 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
       const defensive = !!classAbility && now >= nextClassReadyAtMs && (classId === "IRONWARDEN" || classId === "BASTION" || classId === "DREADGUARD" || classId === "DAWNKEEPER" || classId === "STONECALLER");
       if (defensive && classId !== "DAWNKEEPER") {
         const guardPct = classId === "IRONWARDEN" ? 0.055 : classId === "BASTION" ? 0.065 : classId === "DREADGUARD" ? 0.05 : 0.06;
-        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.09, guardPct * classScale)));
+        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.09 * tonicShield, guardPct * classScale * tonicShield)));
         prevented = incoming - amount;
         if (classId === "BASTION") fortressFollowup = true;
       } else if (fortressFollowup && classId === "BASTION" && !defensive) {
-        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.04, 0.025 * classScale)));
+        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.04 * tonicShield, 0.025 * classScale * tonicShield)));
         prevented = incoming - amount;
         fortressFollowup = false;
       }
@@ -58173,7 +58223,7 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
         const restorationPct = classId === "DAWNKEEPER" ? 0.12 : classId === "DREADGUARD" ? 0.3 : classId === "STONECALLER" ? 0.2 : 0;
         const restorationBase = classId === "DAWNKEEPER" ? amount : prevented;
         if (playerHp > 0 && restorationPct > 0) {
-          const healBudget = Math.floor(restorationBase * (classId === "DAWNKEEPER" ? Math.min(0.18, restorationPct * classScale * classHealingScale) : restorationPct * classScale * classHealingScale));
+          const healBudget = Math.floor(restorationBase * (classId === "DAWNKEEPER" ? Math.min(0.18, restorationPct * classScale * classHealingScale) : restorationPct * classScale * classHealingScale) * tonicHealing);
           restored = Math.max(0, Math.min(playerMaxHp - playerHp, healBudget));
           if (restored > 0) playerHp += restored;
         }
@@ -58207,7 +58257,6 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
           amount: prevented
         });
       }
-      maybePotion(now);
     }
     nextBossAt += attackInterval;
   }
@@ -58232,7 +58281,7 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
     finalBossHp: Math.max(0, Math.round(bossHp)),
     finalPlayerHp: Math.max(0, Math.round(playerHp)),
     foodConsumed: 0,
-    potionConsumed,
+    potionConsumed: 0,
     phasesReached,
     events,
     player: { hitChance: playerHitChance, critChance: clamp8(player.critChance, 0, 0.75), attackIntervalMs: playerAttackIntervalMs },
@@ -58756,7 +58805,7 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
   const progressionDamagePenalty = tierGap === 0 ? 1 : 1 + tierGap * 0.2;
   const gearAttritionMultiplier = 1 + tierGap * MISSING_GEAR_HUNT_ATTRITION_PER_TIER;
   const outgoingPreparation = c.preparation ? preparationEffects(c.preparation).outgoing : 1;
-  const speed = Math.max(COMBAT_SPEED_MIN, Math.min(COMBAT_SPEED_MAX, boostedPower / Math.max(1, expected))) * style.speedMultiplier * tactic.speedMultiplier * modifiers.combatSpeedMultiplier * companion.outputMultiplier * masteryBonuses.damageMultiplier * (1 + effectGems.combat_speed) * setOutput * combatCandy * supplyCombatSpeed * progressionSpeedPenalty * outgoingPreparation;
+  const speed = Math.max(COMBAT_SPEED_MIN, Math.min(COMBAT_SPEED_MAX, boostedPower / Math.max(1, expected))) * style.speedMultiplier * tactic.speedMultiplier * modifiers.combatSpeedMultiplier * companion.outputMultiplier * masteryBonuses.damageMultiplier * (1 + effectGems.combat_speed) * setOutput * (combatCandy + supplyCombatSpeed - 1) * progressionSpeedPenalty * outgoingPreparation;
   const huntOptions = usesDamageDrivenHunts(m.zone) && !m.boss ? {
     zone: m.zone,
     monsterHp: m.hp,
@@ -58800,7 +58849,7 @@ function combatEncounterDamage(runtime, champion = false, enemyAttackCount, figh
 function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
   const c = state.character, activity = state.activity, startsAtMs = activity?.lastClaimAtMs ?? nowMs - elapsed * 1e3;
   const unprepared = { ...state, character: { ...c, preparation: void 0 } }, plain = combatRuntimeDetails(unprepared, monsterId, startsAtMs, elapsed), prepared = combatRuntimeDetails(state, monsterId, startsAtMs, elapsed);
-  const startCandy = eventCandyUtilityMultiplier(state, startsAtMs, "combat");
+  const supplySpeed = dailySupplySpeedMultiplier(state, "combat_speed", elapsed), startCandy = 1 + (eventCandyUtilityMultiplier(state, startsAtMs, "combat") - 1) / supplySpeed;
   const seedFor = (index) => regionalHuntSeed(state, monsterId, index);
   const dynamic = !!plain.huntOptions;
   const huntPlans = /* @__PURE__ */ new Map();
@@ -58822,6 +58871,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
     preparedCycleSeconds: prepared.killCycleSeconds * (dynamic ? 1 : startCandy),
     cycleSecondsForEncounter: dynamic ? (index, isPrepared) => planFor(index, isPrepared).cycleSeconds : void 0,
     candy: eventCandyWindow(state, "combat"),
+    candySpeedFactor: 1 + 0.1 / supplySpeed,
     trackSegments: true
   });
   const foodOrder = autoEatFoodOrder(c).map((id) => ({ id, heal: itemDef(id).heal ?? 0 })), threshold = Math.max(10, Math.min(90, state.settings.autoEatThresholdPct)) / 100;
@@ -58965,12 +59015,13 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
       const totalSeconds = bankedSeconds + elapsed;
       const actions2 = Math.floor(totalSeconds / routeSeconds);
       const nextProgressFraction = actions2 > 0 ? totalSeconds % routeSeconds / routeSeconds : totalSeconds / routeSeconds;
-      let weightedActions = 0;
+      let weightedActions = 0, baseActions = 0;
       for (let i = 1; i <= actions2; i++) {
         const at = state.activity.lastClaimAtMs + (i * routeSeconds - bankedSeconds) * 1e3;
         weightedActions += seasonalActionXpFactor(state, at, "skill", candyXpAtCompletion(candy, at));
+        baseActions += seasonalActionXpFactor(state, at, "skill", 1);
       }
-      return { xp: Math.floor(weightedActions * route.xp * characterPermanentMultipliers(state).skillXpMultiplier), gold: 0, items: [], kills: actions2, elapsedSeconds: elapsed, nextProgressFraction, explorationDiscoveries: actions2 && route.unlockMonsterId ? [route.unlockMonsterId] : [] };
+      return { supplyXpBase: baseActions * route.xp * characterPermanentMultipliers(state).skillXpMultiplier, xp: Math.floor(weightedActions * route.xp * characterPermanentMultipliers(state).skillXpMultiplier), gold: 0, items: [], kills: actions2, elapsedSeconds: elapsed, nextProgressFraction, explorationDiscoveries: actions2 && route.unlockMonsterId ? [route.unlockMonsterId] : [] };
     }
     const g = [...GATHERING, ...HERB_NODES].find((x) => x.id === state.activity.targetId);
     if (!g) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: elapsed };
@@ -58985,14 +59036,16 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
     const tools = gear.toolEffects;
     if (tools && (g.skillId === "herbalism" || !Number.isFinite(tools.timeMultiplier) || tools.timeMultiplier < 0.15 - 1e-9 || tools.timeMultiplier > 1.15 + 1e-9 || !validGearMultiplier(tools.skillXpMultiplier, 1.6) || !validGearMultiplier(tools.rarityChanceMultiplier, 1.25))) throw Error("gathering_review_invalid_tool_effects");
     const toolPacing = tools ? g.difficultyMultiplier * tools.timeMultiplier : pacing.timeMultiplier;
-    const effectiveActionSeconds = g.seconds * GATHER_TIME_SCALE * toolPacing * effect3.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (multipliers.gatheringSpeedMultiplier * specialtySpeed * mastery2.speed * affinity.speedMultiplier * gear.rateMultiplier * dailySupplySpeedMultiplier(state, "gathering_speed", elapsed));
+    const supplyGatherSpeed = dailySupplySpeedMultiplier(state, "gathering_speed", elapsed);
+    const effectiveActionSeconds = g.seconds * GATHER_TIME_SCALE * toolPacing * effect3.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (multipliers.gatheringSpeedMultiplier * specialtySpeed * mastery2.speed * affinity.speedMultiplier * gear.rateMultiplier * supplyGatherSpeed);
     const elapsedMs = Math.min(offlineCapSeconds(state) * 1e3, Math.max(0, effectiveNowMs - state.activity.lastClaimAtMs));
     const timeline = WINTER_HEARTH_GUILD_RELEASED && state.winterHearthBonusWindows?.length || state.frostfallRedeemWindow ? winterHearthGatheringTimeline({
       startsAtMs: state.activity.lastClaimAtMs,
       elapsedSeconds: elapsedMs / 1e3,
       progressFraction: state.activity.progressFraction ?? 0,
       cycleSeconds: effectiveActionSeconds,
-      candy: eventCandyWindow(state, "skill")
+      candy: eventCandyWindow(state, "skill"),
+      candySpeedFactor: 1 + 0.1 / supplyGatherSpeed
     }, WINTER_HEARTH_GUILD_RELEASED ? state.winterHearthBonusWindows ?? [] : [], state.frostfallRedeemWindow) : combatTimeline({
       startsAtMs: state.activity.lastClaimAtMs,
       elapsedSeconds: elapsedMs / 1e3,
@@ -59000,7 +59053,8 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
       preparationEncounters: 0,
       cycleSeconds: effectiveActionSeconds,
       preparedCycleSeconds: effectiveActionSeconds,
-      candy: eventCandyWindow(state, "skill")
+      candy: eventCandyWindow(state, "skill"),
+      candySpeedFactor: 1 + 0.1 / supplyGatherSpeed
     });
     const actions = timeline.encounters.length, seasonalXpMultiplier = seasonalActionXpAverage(state, timeline.encounters, "skill");
     const seed = `${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:yield`;
@@ -59013,6 +59067,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
     const toolXpMultiplier = tools?.skillXpMultiplier ?? gatheringToolSkillXpMultiplier(state, g.skillId);
     const gain = settleAffinitySkillXp(actions * g.xp * effect3.xpMultiplier * (method?.xpMultiplier ?? 1) * multipliers.skillXpMultiplier * mastery2.xp * affinity.xpMultiplier * seasonalXpMultiplier * gear.xpMultiplier * toolXpMultiplier, state.rewardRemainders?.[xpKey], totalXpAtLevel(100) - (skill2?.xp ?? 0));
     const xp = gain.xp;
+    const supplyXpBase2 = actions * g.xp * effect3.xpMultiplier * (method?.xpMultiplier ?? 1) * multipliers.skillXpMultiplier * mastery2.xp * affinity.xpMultiplier * seasonalActionXpAverage(state, timeline.encounters.map((row) => ({ ...row, candy: false })), "skill") * gear.xpMultiplier * toolXpMultiplier;
     const items2 = quantity2 ? [{ itemId: g.itemId, quantity: quantity2 }] : [];
     if (g.skillId === "mining") {
       const essence = MINING_ESSENCE_BY_ZONE[g.zoneId];
@@ -59035,7 +59090,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
         if (rareQuantity) items2.push({ itemId: essence.itemId, quantity: rareQuantity });
       }
     }
-    const reward4 = { xp, gold: 0, items: items2, kills: actions, elapsedSeconds: elapsed, nextProgressFraction: timeline.nextProgressFraction, nextRewardRemainders: { ...state.rewardRemainders ?? {}, [xpKey]: gain.remainder, [g.itemId]: Math.max(0, quantityFloat - quantity2) } };
+    const reward4 = { xp, supplyXpBase: supplyXpBase2, gold: 0, items: items2, kills: actions, elapsedSeconds: elapsed, nextProgressFraction: timeline.nextProgressFraction, nextRewardRemainders: { ...state.rewardRemainders ?? {}, [xpKey]: gain.remainder, [g.itemId]: Math.max(0, quantityFloat - quantity2) } };
     return { ...reward4, ...gatheringEventRewards(state, reward4.elapsedSeconds) };
   }
   const m = MONSTERS.find((x) => x.id === state.activity.targetId);
@@ -59098,7 +59153,8 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
     start = end;
   }
   const momentumGold = huntMomentumBonus(baseGoldPerKill, sessionKills, sim.kills);
-  const reward3 = { nextRewardRemainders: { ...state.rewardRemainders ?? {}, [explorationRemainderKey]: explorationRemainder, [xpFractionKey]: nextXpFraction, [goldFractionKey]: nextGoldFraction }, combatEffort: { startsAtMs: state.activity.lastClaimAtMs, endsAtMs: state.activity.lastClaimAtMs + sim.qualifyingActivitySeconds * 1e3 }, classSkillXp: classGain.awards, nextCombatClassSkillRemainders: classGain.character.classSkillRemainders, explorationXp, xp: earnedBaseXp + momentumXp + champion.xp, gold: earnedBaseGold + momentumGold + champion.gold, items: rewardItems, kills: sim.kills, elapsedSeconds: elapsed, qualifyingActivitySeconds: sim.qualifyingActivitySeconds, preparationEncounters: sim.preparationEncounters, foodConsumed: sim.foodConsumed, foodConsumedById: sim.foodConsumedById, endHp: sim.endHp, nextCombatEnemyHp: sim.enemyHp, stoppedReason: sim.stoppedReason, nextProgressFraction: sim.nextProgressFraction, ...sim.championKills > 0 ? { championEncounters: { count: sim.championKills, bonusXp: champion.xp, bonusGold: champion.gold } } : {} };
+  const supplyXpBase = sim.kills * m.xp * combatXpScale * effect2.xpMultiplier * multipliers.characterXpMultiplier * seasonalActionXpAverage(state, sim.completed.map((row) => ({ ...row, candy: false })), "combat") + huntMomentumBonus(m.xp * combatXpScale * effect2.xpMultiplier * multipliers.characterXpMultiplier, sessionKills, sim.kills) + championBonus(championBaseXp, 0, sim.championKills).xp;
+  const reward3 = { supplyXpBase, nextRewardRemainders: { ...state.rewardRemainders ?? {}, [explorationRemainderKey]: explorationRemainder, [xpFractionKey]: nextXpFraction, [goldFractionKey]: nextGoldFraction }, combatEffort: { startsAtMs: state.activity.lastClaimAtMs, endsAtMs: state.activity.lastClaimAtMs + sim.qualifyingActivitySeconds * 1e3 }, classSkillXp: classGain.awards, nextCombatClassSkillRemainders: classGain.character.classSkillRemainders, explorationXp, xp: earnedBaseXp + momentumXp + champion.xp, gold: earnedBaseGold + momentumGold + champion.gold, items: rewardItems, kills: sim.kills, elapsedSeconds: elapsed, qualifyingActivitySeconds: sim.qualifyingActivitySeconds, preparationEncounters: sim.preparationEncounters, foodConsumed: sim.foodConsumed, foodConsumedById: sim.foodConsumedById, endHp: sim.endHp, nextCombatEnemyHp: sim.enemyHp, stoppedReason: sim.stoppedReason, nextProgressFraction: sim.nextProgressFraction, ...sim.championKills > 0 ? { championEncounters: { count: sim.championKills, bonusXp: champion.xp, bonusGold: champion.gold } } : {} };
   return { ...reward3, masteryMaterialRemainders: materialRemainders, ...timedEventRewards(state, "combat", sim.completed.map((row) => row.atMs), m.level) };
 }
 function previewStandardActivityRewardWithSupplies(state, effectiveNowMs, rateReview) {
@@ -59206,12 +59262,12 @@ function processingSettlementWindow(state, nowMs) {
   const window = winterHearthCraftSettlementWindow({ lastClaimAtMs: activity.lastClaimAtMs, nowMs, offlineCapSeconds: offlineCapSeconds(state), savedEndMs: Math.min(processing.seasonEndsAtMs ?? Infinity, weekEnd), runtimeEndMs: runtime?.eventId === WINTER_HEARTH_2026_ID ? runtime.endsAtMs : void 0, released: WINTER_HEARTH_GUILD_RELEASED });
   return { ...window, weeklyExpired: window.expired && nowMs >= weekEnd && weekEnd < (runtime?.endsAtMs ?? Infinity) };
 }
-function faithSeasonalXpFactor(state) {
-  const candy = eventCandyWindow(state, "skill");
+function faithSeasonalXpFactor(state, includeCandy = true) {
+  const candy = includeCandy ? eventCandyWindow(state, "skill") : void 0;
   return (at) => seasonalActionXpFactor(state, at, "skill", candyXpAtCompletion(candy, at));
 }
-function timedCraftXpFactor(state) {
-  const clock = dailySupplyCraftCompletionClock(state), candy = eventCandyWindow(state, "skill");
+function timedCraftXpFactor(state, includeCandy = true) {
+  const clock = dailySupplyCraftCompletionClock(state), candy = includeCandy ? eventCandyWindow(state, "skill") : void 0;
   return (workAtMs) => {
     const at = clock(workAtMs);
     return seasonalActionXpFactor(state, at, "skill", candyXpAtCompletion(candy, at));
@@ -59220,19 +59276,22 @@ function timedCraftXpFactor(state) {
 function alchemyTimedPreview(state, nowMs) {
   const elapsed = Math.min(offlineCapSeconds(state), Math.max(0, (nowMs - state.activity.lastClaimAtMs) / 1e3));
   const raw2 = dailySupplyAdjustTimedCraftReward(state, previewAlchemyReward(state, dailySupplyCraftWorkSeconds(state, elapsed), timedCraftXpFactor(state)), elapsed);
-  return { ...raw2, ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) };
+  const supplyXpBase = eventCandyWindow(state, "skill") ? previewAlchemyReward(state, dailySupplyCraftWorkSeconds(state, elapsed), timedCraftXpFactor(state, false)).xp : raw2.xp;
+  return { ...raw2, supplyXpBase, ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) };
 }
 function processingTimedPreview(state, nowMs) {
   const window = processingSettlementWindow(state, nowMs), elapsed = window.elapsedSeconds;
   const raw2 = dailySupplyAdjustTimedCraftReward(state, previewProcessingReward(state, dailySupplyCraftWorkSeconds(state, elapsed), timedCraftXpFactor(state)), elapsed);
   const capReached = isWinterHearthLightRecipe(state.activity.processing.recipeId) && !!raw2.nextProcessingRemaining && (raw2.craftingActions ?? 0) >= winterHearthCompletedBatchAllowance(state, state.activity.startedAtMs);
-  return { window: capReached ? { ...window, expired: true, weeklyExpired: true } : window, raw: { ...raw2, ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) } };
+  const supplyXpBase = eventCandyWindow(state, "skill") ? previewProcessingReward(state, dailySupplyCraftWorkSeconds(state, elapsed), timedCraftXpFactor(state, false)).xp : raw2.xp;
+  return { window: capReached ? { ...window, expired: true, weeklyExpired: true } : window, raw: { ...raw2, supplyXpBase, ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) } };
 }
 function previewActivityReward(state, nowMs, rateReview) {
   if (state.character?.classTraining) return settleClassDrills(state, nowMs, offlineCapSeconds(state)).reward;
   if (state.activity?.kind === "faith") {
     const settled = settleFaithPractice(state, nowMs, offlineCapSeconds(state), faithSeasonalXpFactor(state));
-    return previewDailySupplyTimedReward(state, settled.reward, "skill").reward;
+    const supplyXpBase = eventCandyWindow(state, "skill") ? settleFaithPractice(state, nowMs, offlineCapSeconds(state), faithSeasonalXpFactor(state, false)).reward.xp : settled.reward.xp;
+    return previewDailySupplyTimedReward(state, { ...settled.reward, supplyXpBase }, "skill").reward;
   }
   if (state.activity?.kind === "alchemy") {
     const base = alchemyTimedPreview(state, nowMs);
@@ -59399,7 +59458,7 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
   }
   if (state.activity?.kind === "faith") {
     const source = state.activity;
-    const settled = settleFaithPractice(state, nowMs, offlineCapSeconds(state), faithSeasonalXpFactor(state)), boost = previewDailySupplyTimedReward(state, settled.reward, "skill"), reward4 = boost.reward;
+    const settled = settleFaithPractice(state, nowMs, offlineCapSeconds(state), faithSeasonalXpFactor(state)), supplyXpBase = eventCandyWindow(state, "skill") ? settleFaithPractice(state, nowMs, offlineCapSeconds(state), faithSeasonalXpFactor(state, false)).reward.xp : settled.reward.xp, boost = previewDailySupplyTimedReward(state, { ...settled.reward, supplyXpBase }, "skill"), reward4 = boost.reward;
     const routed2 = settled.refund ? routeRewards(state, [{ itemId: HOLY_WATER_ID, quantity: settled.refund }], nowMs) : { inventory: state.inventory, bank: state.bank, overflow: state.overflow };
     const faith = normalizeFaith(settled.state.character.faith);
     const faithXp = Math.min(totalXpAtLevel(100), Math.max(
@@ -59609,7 +59668,7 @@ function usePotion(state, itemId) {
   if (!state.character) throw new Error("Create a character first.");
   const potion = potionDef(itemId);
   if (!potion) throw new Error("Unknown potion.");
-  if (potion.effect.kind === "healing") throw new Error("Select a healing potion under the HP bar for boss fights and dungeons.");
+  if (potion.effect.kind === "healing") throw new Error("Select a healing potion under the HP bar for dungeons. Boss fights allow no healing potions.");
   throw new Error("Tonics are dungeon-only. Select one before the first dungeon room. It lasts the full run, even if the run fails.");
 }
 function discardPreparation(state) {
@@ -60002,7 +60061,7 @@ function craftRecipe(state, recipeId, nowMs = Date.now(), sequence = 0) {
   if (state.character.gold < r.gold) throw new Error("Not enough gold");
   const outputDef = itemDef(r.output.itemId), multipliers = characterPermanentMultipliers(state), candyMultiplier = seasonalActionXpFactor(state, nowMs, "skill", eventCandyUtilityMultiplier(state, nowMs)), mastery = professionMasteryMultipliers(r.id, state.account.professionMasteryByAction?.[r.id]), outputEligible = outputDef.type !== "gear" && outputDef.type !== "tool", affinityXpKey = affinityXpRemainderKey(state.character.id, r.skillId), affinityXpGain = settleAffinitySkillXp(professionActionPace(state, r, "instant").xpPerAction * candyMultiplier, state.rewardRemainders?.[affinityXpKey], totalXpAtLevel(100) - sk.xp), baseXp = affinityXpGain.xp, masteryKey = `mastery:craft:${r.id}:yield`, masteryRaw = r.output.quantity * (outputEligible ? mastery.yield : 1) + (state.rewardRemainders?.[masteryKey] ?? 0), masteryOutput = outputEligible ? Math.floor(masteryRaw) : r.output.quantity, masteryRemainder = outputEligible ? Math.max(0, masteryRaw - masteryOutput) : 0;
   const masteryState = { ...state, rewardRemainders: { ...state.rewardRemainders ?? {}, [affinityXpKey]: affinityXpGain.remainder, [masteryKey]: masteryRemainder } };
-  const boosted = applyDailySupplyCraft(masteryState, { seconds: r.seconds, outputQuantity: masteryOutput, xp: baseXp, outputEligible }), boostedState = boosted.state;
+  const boosted = applyDailySupplyCraft(masteryState, { seconds: r.seconds, outputQuantity: masteryOutput, xp: baseXp, outputEligible, supplyXpBase: professionActionPace(state, r, "instant").xpPerAction * seasonalActionXpFactor(state, nowMs, "skill", 1) }), boostedState = boosted.state;
   let inv = boostedState.inventory.stacks, bank = boostedState.bank.stacks;
   let unlockedKnowledgeIds = [...boostedState.account.unlockedKnowledgeIds ?? []];
   let temp = { ...boostedState, inventory: { ...boostedState.inventory, stacks: inv }, bank: { ...boostedState.bank, stacks: bank } };
@@ -60072,13 +60131,19 @@ function fallenKnightGearReadiness(state) {
     incomingDamageMultiplier: 1 + tierGap * 0.25
   };
 }
-function fallenKnightPlayerSnapshot(state) {
+function fallenKnightTonic(state, tonicId) {
+  if (tonicId === void 0) return void 0;
+  const tonic = potionDef(tonicId);
+  if (!tonic || tonic.effect.kind !== "preparation") throw new Error("Only a buff tonic can be used in boss fights.");
+  if (stackQty2(state.inventory.stacks, tonic.id) < 1) throw new Error(`No ${tonic.name} carried. Brew one in Alchemy or withdraw it from the Bank.`);
+  return tonic;
+}
+function fallenKnightPlayerSnapshot(state, tonic) {
   const character = state.character;
   if (!character) throw new Error("No character");
   const stats4 = effectiveStats(state), multipliers = characterPermanentMultipliers(state), companion = companionCombatContribution(state), style = classCombatStyle(character.classId);
   const effectGems = equippedEffectGemBonuses(state), baseCritChance = CLASSES.find((def) => def.id === character.classId)?.role === "Damage" ? 0.1 : 0.05, setCombat = equipmentSetCombatModifiers(state, baseCritChance, 0.84);
-  const potionId = character.equippedHealingPotionId, potion = potionDef(potionId), potionQuantity = potion?.effect.kind === "healing" ? stackQty2(state.inventory.stacks, potionId) : 0;
-  const prep = character.preparation ? preparationEffects(character.preparation) : void 0, gear = fallenKnightGearReadiness(state);
+  const prep = tonic?.effect.kind === "preparation" ? tonic.effect : void 0, gear = fallenKnightGearReadiness(state);
   return {
     name: character.name,
     classId: character.classId,
@@ -60096,13 +60161,14 @@ function fallenKnightPlayerSnapshot(state) {
     armorPenetration: characterClassEffects(character).penetration,
     classHealingMultiplier: stats4.classHealing,
     hexPotency: characterClassEffects(character).potency,
-    damageMultiplier: Math.max(0.7, (1 + effectGems.boss_power) * setCombat.penetrationMultiplier) * gear.outgoingDamageMultiplier * (prep?.outgoing ?? 1),
+    damageMultiplier: Math.max(0.7, (1 + effectGems.boss_power) * setCombat.penetrationMultiplier) * gear.outgoingDamageMultiplier * (1 + (prep?.damageDealtFraction ?? 0)),
     // Stat Gem and set Haste are already included in stats.haste, used by the story-boss attack timer.
     // Do not apply them again through actionSpeedMultiplier.
     actionSpeedMultiplier: Math.max(0.65, style.speedMultiplier * multipliers.combatSpeedMultiplier * companion.outputMultiplier * (1 + effectGems.combat_speed)) * gear.actionSpeedMultiplier,
-    incomingDamageMultiplier: Math.max(0.45, style.damageTakenMultiplier * multipliers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (prep?.damage ?? 1)) * gear.incomingDamageMultiplier,
-    potionHeal: potion?.effect.kind === "healing" ? Math.ceil(stats4.hp * potion.effect.maxHpFraction * multipliers.healingEffectivenessMultiplier) : 0,
-    potionQuantity,
+    incomingDamageMultiplier: Math.max(0.45, style.damageTakenMultiplier * multipliers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (1 - (prep?.damageReductionFraction ?? 0))) * gear.incomingDamageMultiplier,
+    // Boss encounters never drink healing potions; the snapshot carries no potion stock.
+    tonicHealingMultiplier: 1 + (prep?.healingStrengthFraction ?? 0),
+    tonicShieldMultiplier: 1 + (prep?.shieldStrengthFraction ?? 0),
     autoEatThresholdPct: state.settings.autoEatThresholdPct
   };
 }
@@ -60117,19 +60183,25 @@ function fallenKnightDropRoll(state, seed) {
   });
   return stackItems([], items);
 }
-function previewFallenKnightBattle(state, nowMs = Date.now(), mode = "story") {
+function previewFallenKnightBattle(state, nowMs = Date.now(), mode = "story", tonicId) {
   if (!state.character) throw new Error("No character");
-  return simulateFallenKnightStoryBattle(fallenKnightPlayerSnapshot(state), `${state.character.id}:FALLEN_KNIGHT_${mode.toUpperCase()}:${nowMs}`, mode);
+  return simulateFallenKnightStoryBattle(fallenKnightPlayerSnapshot(state, fallenKnightTonic(state, tonicId)), `${state.character.id}:FALLEN_KNIGHT_${mode.toUpperCase()}:${nowMs}`, mode);
 }
-function challengeFallenKnightRematch(state, nowMs) {
+function withFallenKnightTonicNote(result, tonicId) {
+  const tonic = tonicId === void 0 ? void 0 : potionDef(tonicId);
+  return tonic && result.battle ? { ...result, message: `${result.message} ${tonic.name} used (one tonic per attempt).` } : result;
+}
+function challengeFallenKnightRematch(state, nowMs, tonicId) {
+  return withFallenKnightTonicNote(settleFallenKnightRematch(state, nowMs, tonicId), tonicId);
+}
+function settleFallenKnightRematch(state, nowMs, tonicId) {
   if (!state.character || state.character.level < rebasedCombatLevelFromLegacyLevel(25) || !state.defeatedBossIds.includes("FALLEN_KNIGHT")) throw new Error("Defeat the Fallen Knight in the story first.");
   state = settleOutOfCombatRecovery(state, nowMs);
   if (!state.character) throw new Error("No character");
   const weekly = fallenKnightWeeklyStatus(state, nowMs);
   if (weekly.remaining <= 0) throw new Error("Fallen Knight weekly rematches are complete. Rewards reset with the next UTC week.");
-  const battle = previewFallenKnightBattle(state, nowMs, "rematch"), potionId = state.character.equippedHealingPotionId, stats4 = effectiveStats(state);
-  let inventory = state.inventory.stacks;
-  if (battle.potionConsumed && potionId) inventory = consume2(inventory, potionId, battle.potionConsumed);
+  const tonic = fallenKnightTonic(state, tonicId), battle = previewFallenKnightBattle(state, nowMs, "rematch", tonicId), stats4 = effectiveStats(state);
+  const inventory = tonic ? consume2(state.inventory.stacks, tonic.id, 1) : state.inventory.stacks;
   const postFightCharacter = { ...state.character, preparation: void 0, currentHp: Math.max(1, Math.min(stats4.hp, battle.finalPlayerHp || 1)) };
   const attemptMetrics = { ...state.account.longTermMetrics ?? {} };
   attemptMetrics["companions.fallen_knight_rematch_attempts"] = (attemptMetrics["companions.fallen_knight_rematch_attempts"] ?? 0) + 1;
@@ -60161,21 +60233,23 @@ function challengeFallenKnightRematch(state, nowMs) {
   const strikes = battle.events.filter((event) => event.type === "player_hit").length, stoneText = stone.reward ? "+1 Bondstone" : `Bondstone weekly cap already reached`, dropText = bossDrops.length ? bossDrops.map((row) => `${row.quantity}\xD7 ${itemDef(row.itemId).name}`).join(", ") : "no bonus drop";
   return { state: next, won: true, battle, message: `Fallen Knight weekly clear ${weeklyRecorded.clearNumber}/${weeklyRecorded.status.cap} won${strikes === 1 ? " in one hit" : ` in ${Math.max(1, Math.round(battle.durationMs / 1e3))}s`}. +${rewardGold} Gold, +${rewardXp} XP, +${rewardEssence} Essence${weeklyRecorded.bountyTriggered ? " \xB7 Oathglass Bounty completed: 1 Oathglass Fragment, 1 Tempering Core, 10 Gem Dust, 1 Regional Catalyst" : ""} \xB7 Boss drops: ${dropText} \xB7 ${stoneText}.` };
 }
-function challengeFallenKnight(state, nowMs = Date.now()) {
+function challengeFallenKnight(state, nowMs = Date.now(), tonicId) {
+  return withFallenKnightTonicNote(settleFallenKnightStory(state, nowMs, tonicId), tonicId);
+}
+function settleFallenKnightStory(state, nowMs, tonicId) {
   if (!state.character) throw new Error("No character");
   state = settleOutOfCombatRecovery(state, nowMs);
   if (!state.character) throw new Error("No character");
   if (state.character.level < rebasedCombatLevelFromLegacyLevel(25)) return { state, won: false, message: `Reach level ${rebasedCombatLevelFromLegacyLevel(25)} first.` };
-  if (state.defeatedBossIds.includes("FALLEN_KNIGHT")) return challengeFallenKnightRematch(state, nowMs);
+  if (state.defeatedBossIds.includes("FALLEN_KNIGHT")) return settleFallenKnightRematch(state, nowMs, tonicId);
   const q14 = state.quests.find((q2) => q2.questId === "QST_014");
   if (q14 && q14.status === "locked") return { state, won: false, message: "Advance the Asterfall questline before challenging the Fallen Knight." };
-  const battle = previewFallenKnightBattle(state, nowMs), potionId = state.character.equippedHealingPotionId;
-  let inventory = state.inventory.stacks;
-  if (battle.potionConsumed && potionId) inventory = consume2(inventory, potionId, battle.potionConsumed);
+  const tonic = fallenKnightTonic(state, tonicId), battle = previewFallenKnightBattle(state, nowMs, "story", tonicId);
+  const inventory = tonic ? consume2(state.inventory.stacks, tonic.id, 1) : state.inventory.stacks;
   const postFightCharacter = { ...state.character, preparation: void 0, currentHp: Math.max(1, Math.min(effectiveStats(state).hp, battle.finalPlayerHp || 1)) };
   if (!battle.won) {
     const next2 = { ...state, inventory: { ...state.inventory, stacks: inventory }, character: postFightCharacter, activity: null, outOfCombatSinceMs: nowMs, outOfCombatRegenRemainder: void 0 };
-    return { state: next2, won: false, battle, message: `Fallen Knight repelled you after ${Math.max(1, Math.round(battle.durationMs / 1e3))}s. ${battle.potionConsumed ? battle.potionConsumed + " healing potions used. " : ""}Upgrade gear, improve class progression or select stronger healing potions before the next attempt.` };
+    return { state: next2, won: false, battle, message: `Fallen Knight repelled you after ${Math.max(1, Math.round(battle.durationMs / 1e3))}s. Upgrade gear, improve class progression and bring a buff tonic before the next attempt.` };
   }
   const xp = state.character.xp + 3e3;
   const storyDrops = fallenKnightDropRoll(state, `${state.character.id}:FALLEN_KNIGHT_STORY_DROP:${nowMs}`);
@@ -61562,9 +61636,9 @@ function advanceForgeSupply(state, nowMs) {
       break;
     }
     const supplyBoost = primaryCrafting ? void 0 : activeDailySupplyBoosts(current).crafting_speed;
-    const bonus = supplyBoost?.bonus ?? 0, speed = 1 + bonus;
+    const bonus = supplyBoost ? dailySupplyCurrentBonus(current, "crafting_speed") : 0, speed = 1 + bonus;
     const timeUntilCompletion = Math.max(1, Math.ceil(Math.min(...running.map((job) => (job.completesAtMs - clock) / speed))));
-    const chargeMs = supplyBoost ? Math.max(1, Math.ceil(supplyBoost.remainingSeconds * 1e3)) : Infinity;
+    const chargeMs = supplyBoost ? Math.max(1, Math.ceil(dailySupplyNextBoundary(current, "crafting_speed") * 1e3)) : Infinity;
     const delta = Math.min(nowMs - clock, timeUntilCompletion, chargeMs);
     if (delta <= 0 || !Number.isFinite(delta)) throw new Error("invalid_forge_progress_delta");
     const runningIds = new Set(running.map((job) => job.id));
@@ -63942,7 +64016,7 @@ var fields = {
   explore: ["id"],
   stop: [],
   travel: ["id"],
-  boss: [],
+  boss: ["tonicId"],
   craft: ["id", "quantity"],
   craft_claim: ["id"],
   craft_claim_all: [],
@@ -64486,7 +64560,7 @@ function executeGameCommand(previous, value, now, options = {}) {
       state = travelToRegion(state, text2(a, "id"), now).state;
       break;
     case "boss": {
-      const result = challengeFallenKnight(state, now);
+      const result = challengeFallenKnight(state, now, a.tonicId === void 0 ? void 0 : text2(a, "tonicId", 64));
       state = result.state;
       message = result.message;
       won = result.won;
@@ -65912,20 +65986,22 @@ function redistributeCompanionCombatPower(personal, companion) {
   const reallocated = companion - reweightedCompanion;
   return { total, player: personal + reallocated, companion: reweightedCompanion, reallocated };
 }
+var COMBAT_POWER_LEVEL_WEIGHT = 17;
+var COMBAT_POWER_BOOST = 1.04;
 var statScore = (stats4, level) => Math.max(0, Math.round(
-  stats4.attack * 18 + stats4.defense * 11 + stats4.hp * 0.7 + (stats4.power ?? 0) * 4 + level * 12 + (stats4.critChance ?? 0) * 220 + (stats4.critMultiplier ?? 1.5) * 18 + (stats4.accuracy ?? 0.84) * 45 + (stats4.evasion ?? 0.04) * 50 + (stats4.haste ?? 0.05) * 150 + (stats4.armor ?? 0) * 110 + (stats4.ward ?? 0) * 140 + (stats4.tenacity ?? 0) * 60 + (stats4.potency ?? 0) * 80 + (stats4.penetration ?? 0) * 135 + Math.max(0, (stats4.classHealing ?? 1) - 1) * 80
+  COMBAT_POWER_BOOST * (stats4.attack * 18 + stats4.defense * 11 + stats4.hp * 0.7 + (stats4.power ?? 0) * 4 + level * COMBAT_POWER_LEVEL_WEIGHT + (stats4.critChance ?? 0) * 220 + (stats4.critMultiplier ?? 1.5) * 18 + (stats4.accuracy ?? 0.84) * 45 + (stats4.evasion ?? 0.04) * 50 + (stats4.haste ?? 0.05) * 150 + (stats4.armor ?? 0) * 110 + (stats4.ward ?? 0) * 140 + (stats4.tenacity ?? 0) * 60 + (stats4.potency ?? 0) * 80 + (stats4.penetration ?? 0) * 135 + Math.max(0, (stats4.classHealing ?? 1) - 1) * 80)
 ));
 function combatPowerRating(state) {
   const character = state.character;
   if (!character) return { total: 0, player: 0, companion: 0, rows: [] };
-  const powerLevel = legacyCharacterLevelFromXp(character.xp);
+  const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats4 = effectiveStats(state), player = statScore(stats4, powerLevel);
   const role = CLASSES.find((def2) => def2.id === character.classId)?.role;
   const base = statScore({
     hp: character.hp,
     attack: character.attack,
     defense: character.defense,
-    power: Math.round(character.attack * 1.5 + character.defense * 0.8 + character.hp * 0.08 + powerLevel * 2.5),
+    power: Math.round(character.attack * 1.5 + character.defense * 0.8 + character.hp * 0.08 + powerLevel * 3.5),
     critChance: role === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,

@@ -1,7 +1,7 @@
 import type {ClassId} from '../core/types';
 import {LAUNCH_PIECES_V2} from './equipment-v2-launch-preview.generated';
 import {EQUIPMENT_V2_SETS} from './equipment-v2-catalog';
-import {eq2RuntimeSetId} from './equipment-v2-ids';
+import {EQ2_RARE_SET_BONUS_MULTIPLIER,eq2RuntimeSetId,isEq2RareSet} from './equipment-v2-ids';
 import catalog from './equipment_catalog_t1_t9_v33.json';
 
 /** Live static set bonuses for every Equipment 2.0 set.
@@ -11,37 +11,44 @@ import catalog from './equipment_catalog_t1_t9_v33.json';
  *   stats as written, and the 6pc trigger reduced to the static stat it granted.
  * - Every other set is authored from role × tier: 2/4/6 pieces (plus a full-set step for 3- and
  *   5-piece sets), scaling from +1% at T1 to +6% at T5, matching the historical T5 magnitude.
+ * - Rare sets of T1-T4 (isEq2RareSet) get 1.5x the bonus of an ordinary set of their tier and role.
  * Text uses the `+N% Stat` form the live set runtime parses; there are no proc effects.
  */
 
-export type Eq2StatLabel='Max HP'|'Armor'|'Ward'|'Tenacity'|'Haste'|'Power'|'Accuracy'|'Penetration'|'Potency'|'Crit Rate'|'Crit Damage'|'Evasion';
+/** The simplified Combat 2.0 set stats. Retired labels (Power, Potency, Haste, Evasion, Tenacity) are folded in by `simplifyStats`. */
+export type Eq2StatLabel='Max HP'|'Armor'|'Ward'|'Speed'|'Ability Power'|'Accuracy'|'Penetration'|'Crit Rate'|'Crit Damage';
 export interface Eq2SetBonusTier{pieces:number;text:string}
 export interface Eq2SetDef{
  id:string;catalogueSetId:string;name:string;tier:number;role:'tank'|'damage'|'support'|'all';classId?:ClassId;
  itemIds:string[];bonusTiers:Eq2SetBonusTier[];region:string;
 }
 
-const AFFIX_LABEL:Record<string,Eq2StatLabel>={armor:'Armor',maxHp:'Max HP',ward:'Ward',tenacity:'Tenacity',critRate:'Crit Rate',critDamage:'Crit Damage',
- haste:'Haste',penetration:'Penetration',accuracy:'Accuracy',potency:'Potency',evasion:'Evasion',power:'Power',
- // The runtime has no ability-damage or healing-power set stat: they map to Power and Potency.
- abilityDamage:'Power',healingPower:'Potency'};
+/** Retired stats map onto the simplified set: Power, Potency and healing → Ability Power (ability damage, healing
+ * and shields); Haste and Evasion → Speed (Speed also grants a little evasion); Tenacity → Armor. */
+const AFFIX_LABEL:Record<string,Eq2StatLabel>={armor:'Armor',maxHp:'Max HP',ward:'Ward',critRate:'Crit Rate',critDamage:'Crit Damage',
+ penetration:'Penetration',accuracy:'Accuracy',
+ power:'Ability Power',abilityDamage:'Ability Power',healingPower:'Ability Power',potency:'Ability Power',
+ haste:'Speed',evasion:'Speed',tenacity:'Armor'};
+const RETIRED:Readonly<Record<string,Eq2StatLabel>>={power:'Ability Power',potency:'Ability Power',haste:'Speed',evasion:'Speed',tenacity:'Armor'};
+/** Rewrites retired stat names in a bonus text ("+3% Potency" → "+3% Ability Power"). */
+const simplifyStats=(text:string)=>text.replace(/(%\s+)(Power|Potency|Haste|Evasion|Tenacity)\b/gi,(_m,pre:string,stat:string)=>pre+RETIRED[stat.toLowerCase()]);
 const ROLE_STATS:Record<Eq2SetDef['role'],readonly [Eq2StatLabel,Eq2StatLabel,Eq2StatLabel]>={
  tank:['Armor','Max HP','Ward'],
- damage:['Accuracy','Power','Crit Damage'],
- support:['Potency','Max HP','Haste'],
- all:['Max HP','Armor','Power'],
+ damage:['Accuracy','Ability Power','Crit Damage'],
+ support:['Ability Power','Max HP','Speed'],
+ all:['Max HP','Armor','Ability Power'],
 };
 /** 2pc magnitude per tier; 4pc matches it, 6pc and full-set steps are 1.5×. */
 const TIER_PERCENT=[0,1,1.5,2.5,4,6];
 /** Crit Rate and Crit Damage are worth more per point than flat-stat percentages. */
-const STAT_WEIGHT:Partial<Record<Eq2StatLabel,number>>={'Crit Rate':.5,'Crit Damage':1.5,Evasion:.8};
+const STAT_WEIGHT:Partial<Record<Eq2StatLabel,number>>={'Crit Rate':.5,'Crit Damage':1.5};
 const pct=(n:number)=>Math.max(.5,Math.round(n*10)/10);
 const text=(percent:number,stat:Eq2StatLabel)=>`+${pct(percent*(STAT_WEIGHT[stat]??1))}% ${stat}`;
 
 const classIdByName:Record<string,ClassId>={Ironwarden:'IRONWARDEN',Bastion:'BASTION',Dreadguard:'DREADGUARD',Dawnkeeper:'DAWNKEEPER',
  Wayfinder:'WAYFINDER',Ravager:'RAVAGER',Hexweaver:'HEXWEAVER','Knife Dancer':'KNIFE_DANCER',Stonecaller:'STONECALLER'};
-const STAT_RE=/\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
-const canon=(label:string)=>(Object.values(AFFIX_LABEL).find(v=>v.toLowerCase()===label.toLowerCase())??label) as Eq2StatLabel;
+const STAT_RE=/\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Ability Power|Power|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion)/i;
+const canon=(label:string)=>(RETIRED[label.toLowerCase()]??Object.values(AFFIX_LABEL).find(v=>v.toLowerCase()===label.toLowerCase())??label) as Eq2StatLabel;
 /** Historical T5 bonuses per class, in catalogue order (two sets per class). */
 const HISTORICAL_T5=new Map<ClassId,{two:string;four:string;six:string}[]>();
 for(const set of (catalog.sets as Array<Record<string,string|number>>).filter(s=>s.Tier==='T5')){
@@ -70,8 +77,8 @@ function historicalTiers(classId:ClassId|undefined,role:Eq2SetDef['role'],count:
  const texts=[row.two,row.four,row.six||row.four];
  return thresholds(count).map((pieces,i)=>({pieces,text:texts[Math.min(i,2)]}));
 }
-function generatedTiers(tier:number,role:Eq2SetDef['role'],count:number):Eq2SetBonusTier[]{
- const base=TIER_PERCENT[tier]??1,stats=ROLE_STATS[role];
+function generatedTiers(tier:number,role:Eq2SetDef['role'],count:number,rare=false):Eq2SetBonusTier[]{
+ const base=(TIER_PERCENT[tier]??1)*(rare?EQ2_RARE_SET_BONUS_MULTIPLIER:1),stats=ROLE_STATS[role];
  return thresholds(count).map((pieces,i)=>({pieces,text:text(i===0?base:i===1?base:base*1.5,stats[Math.min(i,2)])}));
 }
 
@@ -85,9 +92,10 @@ for(const [id,name,tier,,role,classRestriction,setId,setName] of LAUNCH_PIECES_V
 export const EQ2_SETS:Eq2SetDef[]=[...grouped].map(([catalogueSetId,row])=>({
  id:eq2RuntimeSetId(row.tier,catalogueSetId),catalogueSetId,name:row.name,tier:row.tier,role:row.role,
  ...(row.classId?{classId:row.classId}:{}),itemIds:row.itemIds,region:row.name.split(' ')[0],
- bonusTiers:authoredTiers(catalogueSetId,row.itemIds)
+ // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
+ bonusTiers:(authoredTiers(catalogueSetId,row.itemIds)
   ??(row.tier===5?historicalTiers(row.classId,row.role,row.itemIds.length):null)
-  ??generatedTiers(row.tier,row.role,row.itemIds.length),
+  ??generatedTiers(row.tier,row.role,row.itemIds.length,isEq2RareSet(catalogueSetId))).map(b=>({...b,text:simplifyStats(b.text)})),
 }));
 const byCatalogueId=new Map(EQ2_SETS.map(set=>[set.catalogueSetId,set] as const));
 export function eq2SetByCatalogueId(catalogueSetId:string){return byCatalogueId.get(catalogueSetId);}

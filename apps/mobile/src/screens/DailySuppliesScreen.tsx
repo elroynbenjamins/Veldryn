@@ -3,7 +3,7 @@ import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'rea
 import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
 import {accountText,accountDuration,accountError} from '../i18n/account';
-import {DAILY_SUPPLY_BOOST_TYPES,DAILY_SUPPLY_MILESTONES,dailySupplyRewardForDay,dailySuppliesStatus,dailySupplyBoostLabel,dailySupplyBank,dailySupplyQueued,activeDailySupplyBoosts,dailySupplyBonusText,type DailySupplyBoostType} from '../core/daily-supplies';
+import {DAILY_SUPPLY_BOOST_TYPES,DAILY_SUPPLY_MILESTONES,dailySupplyRewardForDay,dailySuppliesStatus,dailySupplyBoostLabel,dailySupplyBank,dailySupplyTiers,activeDailySupplyBoosts,dailySupplyBonusText,type DailySupplyBoostType} from '../core/daily-supplies';
 import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
 import {ProgressMark} from '../components/StateMark';
@@ -32,7 +32,7 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
  const [busy,setBusy]=useState(false);
  const [feedback,setFeedback]=useState<{message:string;tone:FeedbackTone}|null>(null);
  const [showRules,setShowRules]=useState(false);
- const active=activeDailySupplyBoosts(state),bank=dailySupplyBank(state),queued=dailySupplyQueued(state);
+ const active=activeDailySupplyBoosts(state),bank=dailySupplyBank(state);
  const activeCount=DAILY_SUPPLY_BOOST_TYPES.filter(type=>!!active[type]).length;
  const savedCount=DAILY_SUPPLY_BOOST_TYPES.reduce((count,type)=>count+(bank[type]?.length??0),0);
  const reward=dailySupplyRewardForDay(selectedDay,displayCycle);
@@ -89,17 +89,17 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
   </>:<>
    <Text style={s.meta}>{a('Five activity bonuses, saved across all your characters.')}</Text>
    {DAILY_SUPPLY_BOOST_TYPES.map(type=>{
-    const current=active[type],charges=bank[type]??[],queuedCount=queued[type]?.length??0;
+    const current=active[type],charges=bank[type]??[],tiers=dailySupplyTiers(state,type);
     const best=charges.reduce((top,entry)=>Math.max(top,entry.bonus),0);
-    return <Panel key={type}><View style={s.vaultRow}><View style={s.boostGlyph}><SupplyJourneyGlyph kind={type} size={32}/></View><View style={s.flex}><Text style={s.boostName}>{a(dailySupplyBoostLabel(type))}</Text><Text style={s.meta}>{current?dailySupplyBonusText(current.bonus)+' · '+accountDuration(language,current.remainingSeconds)+' '+a('left'):a('No active boost')}</Text><Text style={s.meta}>{charges.length} {a('saved')}{queuedCount?' · '+queuedCount+' '+a('queued'):''}{best?' · '+a('best')+' '+dailySupplyBonusText(best):''}</Text></View></View>
-     <GameButton compact tone="secondary" selected={!!current} disabled={busy||charges.length===0} title={charges.length?a('Activate strongest saved')+(current?' / queue':''):a('No saved boosts')} onPress={()=>run({type:'daily_supplies_activate',args:{type}},a(dailySupplyBoostLabel(type))+' '+a('activated or queued.'))}/>
+    return <Panel key={type}><View style={s.vaultRow}><View style={s.boostGlyph}><SupplyJourneyGlyph kind={type} size={32}/></View><View style={s.flex}><Text style={s.boostName}>{a(dailySupplyBoostLabel(type))}</Text><Text style={s.meta}>{current?tiers.map(tier=>dailySupplyBonusText(tier.bonus)+' · '+accountDuration(language,tier.remainingSeconds)+' '+a('left')).join(' / '):a('No active boost')}</Text><Text style={s.meta}>{charges.length} {a('saved')}{best?' · '+a('best')+' '+dailySupplyBonusText(best):''}</Text></View></View>
+     <GameButton compact tone="secondary" selected={!!current} disabled={busy||charges.length===0} title={charges.length?a('Activate strongest saved'):a('No saved boosts')} onPress={()=>run({type:'daily_supplies_activate',args:{type}},a(dailySupplyBoostLabel(type))+' '+a('activated.'))}/>
     </Panel>;
    })}
    <GameButton tone="secondary" title={a('Back to Reward Path')} onPress={()=>setTab('path')}/>
   </>}
-  <Pressable accessibilityRole="button" accessibilityState={{expanded:showRules}} onPress={()=>setShowRules(value=>!value)} style={s.rulesToggle}><View style={s.flex}><Text style={s.label}>{a('HOW SUPPLY BUFFS WORK')}</Text><Text style={s.meta}>{a('Activity time, strongest bonus and stacking')}</Text></View><Text style={s.rulesArrow}>{showRules?'−':'+'}</Text></Pressable>
+  <Pressable accessibilityRole="button" accessibilityState={{expanded:showRules}} onPress={()=>setShowRules(value=>!value)} style={s.rulesToggle}><View style={s.flex}><Text style={s.label}>{a('HOW SUPPLY BUFFS WORK')}</Text><Text style={s.meta}>{a('Activity time and additive stacking')}</Text></View><Text style={s.rulesArrow}>{showRules?'−':'+'}</Text></Pressable>
   {showRules?<Panel>
-   <Text style={s.copy}>{a('Only the strongest Supply buff of a category applies. Weaker active buffs pause while a stronger one runs, then resume.')}</Text>
+   <Text style={s.copy}>{a('Different percentage tiers stack and run together. Identical tiers extend their shared activity timer.')}</Text>
    <Text style={s.copy}>{a('Supply buffs affect account-wide stored bonuses but use a shared timer across characters. Different categories can run together.')}</Text>
    <Text style={s.copy}>{a('Event boosts, candy, pets and independent bonuses still stack according to their own rules.')}</Text>
    <Text style={s.copy}>{a('Gathering Speed covers mining, woodcutting, fishing and herbalism. Crafting Speed accelerates timed processing, alchemy and Equipment Forge jobs; instant recipes have no waiting time to shorten.')}</Text>

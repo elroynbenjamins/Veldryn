@@ -84,3 +84,19 @@ export function settleClassDrills(state:GameState,now:number,capSeconds:number):
  const qualified=capped?Math.max(0,Math.min(elapsed,(completed*60000-drill.progressMs)/speed)):elapsed;
  return {state:{...state,character},reward:{...empty,elapsedSeconds:Math.floor(elapsed/1000),qualifyingActivitySeconds:Math.floor(qualified/1000),trainingActions:completed,classSkillXp:Object.entries(awards).map(([skillId,xp])=>({skillId,xp}))}};
 }
+
+/** One combined Combat skill level for the Skills hub.
+ * The class's two disciplines keep their own XP banks and their own gameplay
+ * effects; this read model only sums that XP and asks which discipline level
+ * the sum covers, so an even split reads back as that discipline's level and
+ * the combined bar never outruns the longer class-combat curve. */
+export function combinedClassCombatSkillProgress(c:CharacterState){
+ const skills=characterClassSkills(c),count=Math.max(1,skills.length);
+ const xp=skills.reduce((sum,s)=>sum+Math.max(0,s.xp),0);
+ const threshold=(level:number)=>count*classCombatSkillTotalXpAtLevel(level);
+ let level=1;
+ while(level<100&&xp>=threshold(level+1))level++;
+ const floor=threshold(level),next=level>=100?floor:threshold(level+1);
+ const current=Math.max(0,xp-floor),need=Math.max(0,next-floor);
+ return {level,xp,current,need,maxed:level>=100,ratio:level>=100?1:Math.min(1,current/Math.max(1,need))};
+}

@@ -22,7 +22,7 @@ const PROFILES:Record<string,EncounterIdentity>={
   RUNECASTER:{id:'RUNECASTER',archetype:'Runecaster',pressure:'control',summary:'Telegraphed magical pressure favors balanced builds over one-dimensional defenses.',mechanics:['Spell pressure','Timing windows'],tactic:'Keep both offense and survivability healthy; slow kills leave more room for dangerous cast cycles.'},
   OATHBOUND:{id:'OATHBOUND',archetype:'Oathbound Soldier',pressure:'defense',summary:'Disciplined martial enemies mix solid defense with consistent counter-pressure.',mechanics:['Balanced guard','Counter pressure'],tactic:'Treat these as gear checks: weak offense makes them slow, while weak defense makes them expensive to farm.'},
   REVENANT:{id:'REVENANT',archetype:'Revenant',pressure:'control',summary:'Echo-touched undead combine stubborn durability with dangerous supernatural pressure.',mechanics:['Echo resilience','Escalating pressure'],tactic:'Enter with a clear power advantage and enough food for variance during longer sessions.'},
-  FALLEN_KNIGHT:{id:'FALLEN_KNIGHT',archetype:'Oathglass Boss',pressure:'control',summary:'A multi-phase story boss designed to test your complete combat preparation.',mechanics:['Boss phases','Oathglass pressure','Preparation check'],tactic:'Use upgraded gear, food, class progression and a comfortable readiness margin before committing.'},
+  FALLEN_KNIGHT:{id:'FALLEN_KNIGHT',archetype:'Story Boss',pressure:'control',summary:'A multi-phase story boss designed to test your complete combat preparation.',mechanics:['3 phases','Ward phases','Buff tonic'],tactic:'Bring upgraded gear, class progression and a buff tonic.'},
 };
 
 const PROFILE_BY_MONSTER:Record<string,keyof typeof PROFILES>={

@@ -21,7 +21,6 @@ const ALLOWED=new Set([
  './v2/dungeon-reward-engine-v2',
  './v2/effect-gem-private-damage-authority',
  './v2/choice-progression-engine-authority',
- './v2/solo-potion-review',
  './enemy-v2-status-rules',
 ]);
 // Keep neutral virtual module labels distinct from the private implementation
@@ -106,12 +105,6 @@ export function authorizeChoiceEngineV2(input,authority){
  return new Map();
 }
 export function choiceDamageMultiplierV2(){ ${DISABLED} }
-`,
- './v2/solo-potion-review':`
-export function soloPotionReviewPlanV2(input,authority,solo){
- if(authority!==undefined||solo) ${DISABLED}
- return undefined;
-}
 `,
  './v2/tactical-ai':`
 export const CRITICAL_SUPPORT_HP_V2=.30;

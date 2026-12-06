@@ -12,7 +12,7 @@ export interface CombatTimelineSegment{
 /** Advance normalized encounter progress through timed speed changes. Preparation
  * charges expire at completed encounters, never at a claim boundary.
  * Optional segments let combat settle individual attacks even inside an unfinished kill. */
-export function combatTimeline(input:{startsAtMs:number;elapsedSeconds:number;progressFraction:number;preparationEncounters:number;cycleSeconds:number;preparedCycleSeconds:number;candy?:CombatCandyWindow;trackSegments?:boolean;cycleSecondsForEncounter?:(encounterIndex:number,prepared:boolean)=>number}){
+export function combatTimeline(input:{startsAtMs:number;elapsedSeconds:number;progressFraction:number;preparationEncounters:number;cycleSeconds:number;preparedCycleSeconds:number;candy?:CombatCandyWindow;candySpeedFactor?:number;trackSegments?:boolean;cycleSecondsForEncounter?:(encounterIndex:number,prepared:boolean)=>number}){
  // Use relative milliseconds; repeatedly adding fractional durations to a
  // Unix epoch timestamp can lose a completed encounter at an exact cutoff.
  const end=Math.max(0,input.elapsedSeconds)*1000;
@@ -24,7 +24,7 @@ export function combatTimeline(input:{startsAtMs:number;elapsedSeconds:number;pr
  while(at<end){
   const prepared=remaining>0,candy=!!input.candy&&at>=candyStart&&at<candyEnd;
   const authoredSeconds=input.cycleSecondsForEncounter?.(encounters.length,prepared)??(prepared?input.preparedCycleSeconds:input.cycleSeconds);
-  const cycleSeconds=authoredSeconds/(candy?1.1:1);
+  const cycleSeconds=authoredSeconds/(candy?(input.candySpeedFactor??1.1):1);
   if(!Number.isFinite(cycleSeconds)||cycleSeconds<=0)throw new Error('Invalid combat cycle');
   const boundary=Math.min(end,...(input.candy?[candyStart,candyEnd].filter(t=>t>at):[]));
   const fromFraction=progress,startsAtMs=absolute(at);

@@ -1,4 +1,5 @@
-import {NOVICE_RECIPES,noviceRecipeId} from '../content/novice-sets';
+import {EQ2_GEAR_ITEMS,EQ2_GEAR_RECIPES} from '../content/equipment-v2-items';
+import {RECIPES} from '../content/skills';
 import {QUESTS} from '../content/quests';
 import {itemDef} from '../content/items';
 import {EQUIPMENT_CRAFT_SKILL_BY_CLASS} from '../content/equipment-recipes-v33';
@@ -12,24 +13,59 @@ export interface TutorialVisualRow{
  have?:number;need?:number;done?:boolean;
  /** Reward rows: amount granted on claim. `itemId` rows are labelled with the item's own name. */
  reward?:number;itemId?:string;
- /** Tapping the row opens this skill directly. */
+ /** Tapping the row opens this skill directly; `combat` opens the Moss Rat hunt. */
  openSkill?:string;
+ /** With a crafting skill: the recipe to open there. */
+ openRecipeId?:string;
 }
 export interface TutorialVisual{caption?:string;rows:TutorialVisualRow[]}
 /** Crafting draws from the bag and the bank, so the checklist counts both. */
 function ownedQuantity(state:FirstSessionTutorialHost,itemId:string){return [...(state.inventory?.stacks??[]),...(state.bank?.stacks??[])].filter(row=>row.itemId===itemId).reduce((sum,row)=>sum+row.quantity,0);}
-/** The first armor piece of the character's class set and the skill that crafts it. */
-export function tutorialFirstArmorPlan(state:FirstSessionTutorialHost){
- const classId=state.character?.classId as ClassId|undefined;
- const recipe=classId?NOVICE_RECIPES.find(row=>row.id===noviceRecipeId(classId,'chest')):undefined;
- if(!classId||!recipe)return undefined;
- return {craftSkill:EQUIPMENT_CRAFT_SKILL_BY_CLASS[classId],inputs:recipe.inputs.map(input=>({itemId:input.itemId,need:input.quantity,have:ownedQuantity(state,input.itemId)}))};
-}
-const MATERIAL_ROWS:Record<string,{icon:TutorialVisualIcon;label:string;openSkill?:string}>={
+/** Parts every Tier 1 Workshop piece is made of, and how a new character gets each one. */
+const STARTER_PARTS:Record<string,string>={COPPER_INGOT:'Smelt Copper Ingots',EQ2_GREENWOOD_PLANK:'Saw Greenwood Planks',EQ2_STARTER_SOFT_LEATHER:'Tan Soft Leather',EQ2_MOSS_CLOTH:'Weave Moss Cloth'};
+const RAW_ROWS:Record<string,{icon:TutorialVisualIcon;label:string;openSkill:string}>={
  COPPER_ORE:{icon:{kind:'skill',id:'mining'},label:'Gather Copper Ore',openSkill:'mining'},
  GREENWOOD_LOG:{icon:{kind:'skill',id:'woodcutting'},label:'Gather Greenwood Logs',openSkill:'woodcutting'},
- MOSS_FIBER:{icon:{kind:'skill',id:'combat'},label:'Hunt Moss Rats for Moss Fiber'},
+ MOSS_FIBER:{icon:{kind:'skill',id:'combat'},label:'Hunt Moss Rats for Moss Fiber',openSkill:'combat'},
+ EQ2_MOSS_RAT_PELT:{icon:{kind:'skill',id:'combat'},label:'Hunt Moss Rats for pelts',openSkill:'combat'},
 };
+const STARTER_SLOTS=['gloves','boots','helmet','cape','legs','chest'];
+/** The cheapest Tier 1 Workshop armor piece the class's own craft skill makes from starter parts only. */
+export function tutorialFirstArmorRecipe(classId:ClassId){
+ const craftSkill=EQUIPMENT_CRAFT_SKILL_BY_CLASS[classId];
+ const weight=(recipe:typeof EQ2_GEAR_RECIPES[number])=>recipe.inputs.reduce((sum,input)=>sum+input.quantity,0);
+ return EQ2_GEAR_RECIPES.filter(recipe=>{
+  const item=EQ2_GEAR_ITEMS.find(row=>row.id===recipe.output.itemId);
+  return !!item&&item.equipmentTier===1&&recipe.skillId===craftSkill&&!recipe.requiredKnowledgeId&&(!recipe.classId||recipe.classId===classId)
+   &&STARTER_SLOTS.includes(item.slot)&&recipe.inputs.every(input=>input.itemId in STARTER_PARTS);
+ }).sort((a,b)=>a.gold-b.gold||weight(a)-weight(b)||a.id.localeCompare(b.id))[0];
+}
+/** The first armor piece, the parts it needs, and the next thing to do for each part. Display only. */
+export function tutorialFirstArmorPlan(state:FirstSessionTutorialHost){
+ const classId=state.character?.classId as ClassId|undefined;
+ const recipe=classId?tutorialFirstArmorRecipe(classId):undefined;
+ if(!classId||!recipe)return undefined;
+ const reserved=new Map<string,number>();
+ let goldNeed=recipe.gold;
+ const rows=recipe.inputs.map((input):TutorialVisualRow=>{
+  const have=ownedQuantity(state,input.itemId),label=STARTER_PARTS[input.itemId],icon:TutorialVisualIcon={kind:'item',id:input.itemId};
+  if(have>=input.quantity)return {id:input.itemId,icon,label,have:input.quantity,need:input.quantity,done:true};
+  const process=RECIPES.find(row=>row.output.itemId===input.itemId&&row.repeatableTraining);
+  if(!process)return {id:input.itemId,icon,label,have,need:input.quantity,done:false};
+  const batches=Math.ceil((input.quantity-have)/process.output.quantity);
+  goldNeed+=batches*process.gold;
+  let short:TutorialVisualRow|undefined;
+  for(const raw of process.inputs){
+   const need=raw.quantity*batches,free=Math.max(0,ownedQuantity(state,raw.itemId)-(reserved.get(raw.itemId)??0));
+   reserved.set(raw.itemId,(reserved.get(raw.itemId)??0)+Math.min(free,need));
+   const source=RAW_ROWS[raw.itemId];
+   if(free<need&&!short&&source)short={id:input.itemId,...source,have:free,need,done:false};
+  }
+  return short??{id:input.itemId,icon,label,have,need:input.quantity,done:false,openSkill:process.skillId,openRecipeId:process.id};
+ });
+ const gold=Math.max(0,Math.floor(state.character?.gold??0));
+ return {craftSkill:recipe.skillId,recipeId:recipe.id,itemId:recipe.output.itemId,rows,gold:{have:Math.min(gold,goldNeed),need:goldNeed}};
+}
 export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionTutorialStep):TutorialVisual|undefined{
  const skill=(id:string):TutorialVisualIcon=>({kind:'skill',id}),nav=(id:'world'|'skills'|'inventory'|'quests'|'home'):TutorialVisualIcon=>({kind:'nav',id}),item=(id:string):TutorialVisualIcon=>({kind:'item',id});
  if(step.id.startsWith('claim_qst')){
@@ -56,8 +92,7 @@ export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionT
    {id:'collect',icon:nav('home'),label:'Collect your rewards'}]};
   case 'first_gear':{
    const plan=tutorialFirstArmorPlan(state);if(!plan)return undefined;
-   const materials=plan.inputs.flatMap((input):TutorialVisualRow[]=>{const row=MATERIAL_ROWS[input.itemId];return row?[{id:input.itemId,...row,have:Math.min(input.have,input.need),need:input.need,done:input.have>=input.need}]:[];});
-   return {rows:[...materials,{id:'craft',icon:skill(plan.craftSkill),label:'Craft your armor',done:false}]};
+   return {rows:[...plan.rows,{id:'gold',icon:{kind:'gold'},label:'Gold',have:plan.gold.have,need:plan.gold.need,done:plan.gold.have>=plan.gold.need},{id:'craft',icon:skill(plan.craftSkill),label:'Craft your armor',done:false}]};
   }
   case 'ironwood_travel':return {rows:[{id:'travel',icon:nav('world'),label:'Travel to Ironwood Forest'}]};
   case 'ironwood_scout':return {rows:[

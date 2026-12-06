@@ -49,7 +49,9 @@ type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession
 const rareSetTone=(C:ThemeColors)=>{const m=rarityMeta('rare');return {fg:C.dark?m.color:m.lightTextColor,bg:m.surface};};
 const RARITY_LABEL:Record<string,string>={common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary',mythic:'Mythic'};
 
-export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=false,onScreenChange}:{
+export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=false,onScreenChange,initialPieceId}:{
+ /** Opens straight on this piece (a guided link); Back returns to the Codex. */
+ initialPieceId?:string;
  state:GameState;onExit?:()=>void;exitLabel?:string;notice?:string;forge?:WorkshopForgeActionsV2;
  scope?:WorkshopScopeV2;embedded?:boolean;
  /** Called after moving between Codex, Set and Piece, so an embedding screen can scroll back to the top. */
@@ -59,7 +61,10 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),accent=gameplayAccentV2(C,'crafting');
  const player=useMemo(()=>workshopPlayerV2(state),[state]);
  const tiers=useMemo(()=>workshopTiersV2(player.classId),[player.classId]);
- const [v,setV]=useState<View_>(()=>({screen:'codex',tier:startTier(tiers,player,scope),profession:scope??'all',tab:'sets',quality:42,equippable:true}));
+ const [v,setV]=useState<View_>(()=>{
+  const linked=initialPieceId?workshopPieceV2(initialPieceId,player.classId,false):undefined;
+  return {screen:linked?'piece':'codex',pieceId:linked?.id,from:'codex',tier:linked?.tier??startTier(tiers,player,scope),profession:scope??'all',tab:'sets',quality:42,equippable:true};
+ });
  const go=(patch:Partial<View_>)=>{setV(old=>({...old,...patch}));if(patch.screen||patch.material!==undefined||'material' in patch)onScreenChange?.();};
  const set=v.setId?workshopSetV2(v.setId,player.classId,!v.equippable):undefined;
  const piece=v.pieceId?workshopPieceV2(v.pieceId,player.classId,!v.equippable):undefined;

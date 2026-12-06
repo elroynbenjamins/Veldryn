@@ -21,7 +21,7 @@ const preparation:Record<TutorialPreparationSkill,{label:string;skill:string;ite
 };
 const destinationIcon={World:'world',Combat:'world',Skills:'skills',Inventory:'inventory',More:'account',Home:'home',Quests:'quests'} as const;
 
-export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:FirstSessionTutorialStep;state:FirstSessionTutorialHost;onLater:()=>void;onOpen:(skill?:string)=>void}){
+export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:FirstSessionTutorialStep;state:FirstSessionTutorialHost;onLater:()=>void;onOpen:(skill?:string,recipeId?:string)=>void}){
  const language=useGameLanguage(),C=useGameTheme(),{width,fontScale}=useWindowDimensions();
  const stackActions=width<350||fontScale>1.3;
  const {gt,gl}=useGameplayText();
@@ -49,7 +49,7 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
  const claimsHere=completed&&!!visual?.rows.some(row=>row.reward!==undefined);
  return <OnboardingModalShell contentKey={step.id} onClose={required?()=>{}:onLater} footer={<View style={[s.actions,stackActions&&s.actionsStack]}>
   {!required&&<Pressable accessibilityRole="button" testID={'tutorial-later-'+step.id} onPress={onLater} style={({pressed})=>[s.secondary,{borderColor:C.line,backgroundColor:C.panel2},pressed&&s.pressed]}><Text style={[s.secondaryText,{color:C.text}]}>{creationT(language,"Later")}</Text></Pressable>}
-  <Pressable accessibilityRole="button" testID={'tutorial-open-'+step.id} onPress={()=>onOpen(nextSkill)} style={({pressed})=>[s.primary,{backgroundColor:C.primaryButton,borderColor:C.primaryButtonBorder},pressed&&s.pressed]}><Text style={[s.primaryText,{color:C.primaryButtonText}]}>{claimsHere?gt('Claim'):collectsHere?gt('Collect Rewards'):t(primaryLabel)}</Text></Pressable>
+  <Pressable accessibilityRole="button" testID={'tutorial-open-'+step.id} onPress={()=>onOpen(nextSkill,nextRow?.openRecipeId)} style={({pressed})=>[s.primary,{backgroundColor:C.primaryButton,borderColor:C.primaryButtonBorder},pressed&&s.pressed]}><Text style={[s.primaryText,{color:C.primaryButtonText}]}>{claimsHere?gt('Claim'):collectsHere?gt('Collect Rewards'):t(primaryLabel)}</Text></Pressable>
  </View>}>
   <View style={s.header}>
    <View accessible={false} style={[s.art,{backgroundColor:C.selection,borderColor:C.selectionLine}]}>
@@ -75,7 +75,7 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
      {row.openSkill?<Text accessible={false} style={[s.arrow,{color:C.muted}]}>›</Text>:null}
     </>;
     return row.openSkill
-     ?<Pressable key={row.id} testID={'tutorial-row-'+row.id} accessibilityRole="button" accessibilityLabel={label} onPress={()=>onOpen(row.openSkill)} style={({pressed})=>[s.step,{backgroundColor:C.panel2,borderColor:row===nextRow?C.selectionLine:C.line},pressed&&s.pressed]}>{content}</Pressable>
+     ?<Pressable key={row.id} testID={'tutorial-row-'+row.id} accessibilityRole="button" accessibilityLabel={label} onPress={()=>onOpen(row.openSkill,row.openRecipeId)} style={({pressed})=>[s.step,{backgroundColor:C.panel2,borderColor:row===nextRow?C.selectionLine:C.line},pressed&&s.pressed]}>{content}</Pressable>
      :<View key={row.id} testID={'tutorial-row-'+row.id} accessible accessibilityLabel={label} style={[s.step,{backgroundColor:C.panel2,borderColor:C.line}]}>{content}</View>;
    })}
   </View>:null}

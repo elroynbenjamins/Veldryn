@@ -184,6 +184,7 @@ import {onlineConfigured} from './src/online/supabase';
 import {newlyUnlockedProfileRewards} from './src/core/profile-customization';
 import {clearProfileAttentionKeys,loadProfileAttentionKeys} from './src/storage/profile-attention';
 import {firstSessionTutorialStep,replayFirstSessionTutorialStep,type FirstSessionTutorialId} from './src/core/first-session-tutorial';
+import {tutorialFirstArmorPlan} from './src/core/first-session-tutorial-visual';
 import {QUESTS} from './src/content/quests';
 /** Returning after less than this settles progress quietly instead of opening the Welcome back report. */
 const WELCOME_BACK_MIN_SECONDS=120;
@@ -1335,7 +1336,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     updateAvailable={!!versionGate?.updateAvailable} reduceMotion={state.settings.reduceMotion}
     onUpdate={openStoreListing} onClose={closeWhatsNew}/>
   <RewardPopup reward={activeGlobalPopup==='activity-reward'?collected?.reward??null:null} activity={collected?.activity??null} classId={state.character?.classId} welcomeBack={!!collected?.welcomeBack} welcomeReport={collected?.welcomeReport} progressionMoments={collected?.progressionMoments??[]} reduceMotion={state.settings.reduceMotion} numberMode={state.settings.numberMode} onClose={()=>setCollected(null)} onInventory={()=>setTab('Inventory')} onCollections={()=>setTab('Collections')} onCompanions={()=>setTab('Companions')} onSkill={id=>{if(id==='exploration'&&openScoutingWorld())return;const skillId=id as SkillId;setSelectedSkill(skillId);setSkillsMode(id==='faith'?'faith':['mining','woodcutting','fishing','herbalism'].includes(id)?'gathering':'crafting');setTab('Skills')}}/>
-  <FirstSessionTutorialPopup step={activeGlobalPopup==='first-session'?visibleTutorialStep:undefined} state={state} onLater={()=>{if(visibleTutorialStep)setTutorialDismissedId(visibleTutorialStep.id);setTutorialReplay(false)}} onOpen={skill=>{
+  <FirstSessionTutorialPopup step={activeGlobalPopup==='first-session'?visibleTutorialStep:undefined} state={state} onLater={()=>{if(visibleTutorialStep)setTutorialDismissedId(visibleTutorialStep.id);setTutorialReplay(false)}} onOpen={(skill,recipeId)=>{
     const step=visibleTutorialStep,characterId=state.character?.id;
     if(!step||!characterId||stateRef.current?.character?.id!==characterId)return;
     setTutorialDismissedId(step.id);setTutorialReplay(false);
@@ -1348,7 +1349,12 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(!(step.id==='first_gear'&&skill))void completeFirstSessionTutorialStep(characterId,step.id).then(ids=>{if(stateRef.current?.character?.id===characterId)setTutorialCompleted(current=>[...new Set([...current,...ids])]);});
     // The collect tips collect in place; the player stays on the screen they are watching.
     if(step.id==='first_hunt_collect'||step.id==='first_skill_collect'){setTutorialDismissedId(undefined);if(serverGameplayEnabled){void perform({type:'claim'});return;}const result=claimActivity(state,Date.now());void commit(result.state);presentCollected(result.reward,state.activity,state,result.state);return;}
-    if(step.id==='first_gear'&&!skill){toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(state.character?EQUIPMENT_CRAFT_SKILL_BY_CLASS[state.character.classId]:'smithing');setGoalActionId(undefined);setGoalRecipeId(undefined);setSkillsMode('novice');setTab('Skills');return;}
+    // The armor checklist opens the exact place for each row: the hunt, the part recipe, or the piece in the Workshop.
+    if(step.id==='first_gear'&&skill==='combat'){setGoalMonsterId('MOSS_RAT');setTab('Combat');return;}
+    if(step.id==='first_gear'&&(!skill||recipeId)){
+      const plan=tutorialFirstArmorPlan(state);
+      toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(skill??plan?.craftSkill??'smithing');setGoalActionId(undefined);setGoalRecipeId(recipeId??plan?.recipeId);setSkillsMode('crafting');setTab('Skills');return;
+    }
     if(step.id==='ironwood_prepare'&&!skill){setGoalMonsterId(undefined);setTab('Combat');return;}
     if(step.id==='ironwood_travel'){setGoalRegionId('IRONWOOD');setTab('World');return;}
     if(skill||step.id==='ironwood_scout'||step.id==='scouting2_open'){

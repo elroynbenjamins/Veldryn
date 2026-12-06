@@ -52,7 +52,9 @@ create table if not exists private.market_custody_assets_v1 (
   exact_instance_id text,
   source_receipt_key text,
   quantity bigint not null check(quantity between 1 and 2147483647),
-  -- Release migration must explicitly relax this constraint before any hold.
+  -- Relaxed by 20261108173000_market_atomic_stack_reservation_private_v2,
+  -- which owns the first path that can create a hold. This is NOT a release
+  -- gate: the launch gates are the ones the CI release check enumerates.
   held_quantity bigint not null default 0 check(held_quantity = 0),
   source_bound boolean not null default true,
   verification_state text not null default 'unverified'

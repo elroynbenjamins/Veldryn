@@ -755,7 +755,14 @@ begin
   select level_premium into v_premium from private.market_rarity_level_premium_v16
     where rarity=p_rarity;
   if not found then return null;end if;
+<<<<<<< HEAD
   return pg_catalog.greatest(v_policy.item_required_level,v_tier.market_purchase_floor)+v_premium;
+=======
+  -- GREATEST is parsed by the SQL grammar, not resolved through search_path,
+  -- so unlike every real function here it CANNOT be schema-qualified:
+  -- pg_catalog.greatest(...) raises "function does not exist". Leave it bare.
+  return greatest(v_policy.item_required_level,v_tier.market_purchase_floor)+v_premium;
+>>>>>>> claude/player-market-v16
 end;
 $$;
 

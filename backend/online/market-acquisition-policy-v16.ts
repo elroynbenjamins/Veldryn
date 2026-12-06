@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import {GATHERING,RECIPES} from '../../apps/mobile/src/content/skills';
 import {HERB_NODES} from '../../apps/mobile/src/content/herbalism';
 import {MONSTERS} from '../../apps/mobile/src/content/monsters';
@@ -317,6 +318,28 @@ export function previewMarketPurchaseEligibilityV16(input:{
   shortfall:buyer!==null&&required!==null?Math.max(0,required-buyer):null,
   blockers,canBuyNow:false};
 }
+=======
+import {itemDef} from '../../apps/mobile/src/content/items';
+import {V33_EQUIPMENT_RECIPES} from '../../apps/mobile/src/content/equipment-recipes-v33';
+import {
+ marketAcquisitionRequirementV16,marketApprovedEquipmentTiersV16,
+ marketTierFloorPolicyV16,type MarketTierIdV16,
+} from '../../apps/mobile/src/core/market-acquisition-policy-v16';
+import {marketDraftResourceIdsV10} from './market-price-bands-v10';
+
+/**
+ * Server-side view of the hidden Player Market V16 acquisition policy.
+ *
+ * The policy itself lives in apps/mobile/src/core/market-acquisition-policy-v16.ts
+ * so the locked-offer UI and the server read ONE table instead of duplicating
+ * the requirement math, exactly as player-market-readiness.ts is shared. This
+ * module only re-exports it and adds the coverage audit, which needs the
+ * backend's own V10 draft corridor list.
+ *
+ * Nothing here approves tradability, prices or a release.
+ */
+export * from '../../apps/mobile/src/core/market-acquisition-policy-v16';
+>>>>>>> claude/player-market-v16
 
 export interface MarketAcquisitionPolicyAuditV16{
  approvedEquipmentTiers:MarketTierIdV16[];
@@ -337,21 +360,38 @@ export interface MarketAcquisitionPolicyAuditV16{
  resourceGates:Array<{itemId:string;requiredCharacterLevel:number|null;releasedSourceCount:number}>;
  released:false;
 }
+<<<<<<< HEAD
+=======
+const equipmentItemIds=new Set(V33_EQUIPMENT_RECIPES.map(recipe=>recipe.output.itemId));
+>>>>>>> claude/player-market-v16
 export function marketAcquisitionPolicyAuditV16():MarketAcquisitionPolicyAuditV16{
  const tiers=marketApprovedEquipmentTiersV16();
  const floors:number[]=[];
  const approvedTierFloors=tiers.map(tier=>{
+<<<<<<< HEAD
   const floor=TIER_FLOOR_V16[tier].marketPurchaseFloor??0;
+=======
+  const floor=marketTierFloorPolicyV16(tier)?.marketPurchaseFloor??0;
+>>>>>>> claude/player-market-v16
   floors.push(floor);
   const items=V33_EQUIPMENT_RECIPES.filter(recipe=>recipe.v33EquipmentTier===tier);
   let maxItemRequiredLevel=0;
   for(const recipe of items){
+<<<<<<< HEAD
    try{maxItemRequiredLevel=Math.max(maxItemRequiredLevel,level(itemDef(recipe.output.itemId).requiredLevel)??0);}catch{}
+=======
+   try{const required=itemDef(recipe.output.itemId).requiredLevel;
+    if(Number.isSafeInteger(required))maxItemRequiredLevel=Math.max(maxItemRequiredLevel,required as number);}catch{}
+>>>>>>> claude/player-market-v16
   }
   return {tier,floor,maxItemRequiredLevel};
  });
  let complete=0,failClosed=0;
+<<<<<<< HEAD
  for(const [itemId] of V33_TIER_BY_ITEM){
+=======
+ for(const itemId of equipmentItemIds){
+>>>>>>> claude/player-market-v16
   const requirement=marketAcquisitionRequirementV16({itemId,rarity:'common'});
   if(requirement.policyComplete&&requirement.requiredCharacterLevel!==null)complete++;
   else failClosed++;
@@ -361,7 +401,11 @@ export function marketAcquisitionPolicyAuditV16():MarketAcquisitionPolicyAuditV1
   return {itemId,requiredCharacterLevel:requirement.requiredCharacterLevel,
    releasedSourceCount:requirement.sourceEvidence?.releasedSourceCount??0};
  }).sort((a,b)=>(a.requiredCharacterLevel??Number.MAX_SAFE_INTEGER)-(b.requiredCharacterLevel??Number.MAX_SAFE_INTEGER)||a.itemId.localeCompare(b.itemId));
+<<<<<<< HEAD
  return {approvedEquipmentTiers:tiers,equipmentItemCount:V33_TIER_BY_ITEM.size,
+=======
+ return {approvedEquipmentTiers:tiers,equipmentItemCount:equipmentItemIds.size,
+>>>>>>> claude/player-market-v16
   policyCompleteEquipmentCount:complete,failClosedEquipmentCount:failClosed,
   tierLadderMonotonic:floors.every((value,index)=>index===0||value>=floors[index-1]),
   approvedTierFloors,

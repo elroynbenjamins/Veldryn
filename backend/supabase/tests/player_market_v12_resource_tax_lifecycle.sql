@@ -65,6 +65,15 @@ begin
   execute 'alter table private.market_runtime_guard_v1 drop constraint market_runtime_guard_v1_trading_enabled_check';
   execute 'alter table private.market_runtime_guard_v1 drop constraint market_runtime_guard_v1_snapshot_bridge_ready_check';
   execute 'alter table private.market_item_policy_v1 drop constraint market_item_policy_v1_tradable_check';
+  execute 'alter table private.market_price_bands_v10 drop constraint market_price_bands_v10_unapproved_check';
+  execute 'alter table private.market_listing_lot_policies_v11 drop constraint market_listing_lot_policies_v11_unapproved_check';
+  -- V17 abuse limits ship unapproved, so every purchase is refused until an
+  -- owner approves real numbers. Approve generous synthetic ceilings here so
+  -- this fixture still exercises settlement rather than the throttle; the
+  -- throttle itself is covered by player_market_v17_abuse_limits.sql.
+  execute 'alter table private.market_abuse_limit_policy_v17 drop constraint market_abuse_limit_policy_v17_unapproved_check';
+  update private.market_abuse_limit_policy_v17
+    set owner_approved=true,review_status='owner_approved',max_value=1000000000;
   update private.market_runtime_guard_v1 set trading_enabled=true,snapshot_bridge_ready=true;
   insert into private.market_item_policy_v1(item_id,asset_kind,tradable,binding_policy)
     values('COPPER_ORE','resource',true,'unbound');

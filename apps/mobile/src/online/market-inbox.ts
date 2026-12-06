@@ -1,5 +1,6 @@
 import {PLAYER_MARKET_RELEASED,MARKET_AUTHENTICATED_SERVICE_READY} from '../core/release-flags';
 import {supabase} from './supabase';
+import type {ItemRarity} from '../core/item-rarity';
 
 /** Market-related inbox data is completely separate from guild/event rewards.
  * Server-side account ownership, Gold settlement and delivery claims must be
@@ -14,6 +15,11 @@ export interface MarketInboxEntry{
   deliveryId:string|null;
   itemId:string;
   assetKind:'resource'|'gem'|'equipment';
+  /** Persisted rolled rarity for exact gear. Optional because
+   * market_inbox_snapshot_v4 does not project it yet; absent means the
+   * claim requirement can only be previewed as a rarity-independent
+   * minimum, and the server stays the authority either way. */
+  rarity?:ItemRarity;
   quantity:number;
   goldChange:number;
   status:MarketInboxStatus;

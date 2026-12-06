@@ -16,6 +16,9 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {recentScreenText} from '../i18n/recent-screens';
 import {spacing,typography,type ThemeColors} from '../theme/theme';
 import type {GameState} from '../core/types';
+import {planMarketEquipmentClaimV16,marketClaimRosterV16,
+ type MarketClaimTargetV16,
+} from '../core/market-equipment-claim-targets-v16';
 
 /** Future third tab inside Rewards Inbox. Never mounted until full Market
  * release, including authenticated RPCs and item claim routes, is ready. */
@@ -23,13 +26,18 @@ export function MarketInboxPanel({state,online,onRefresh}:{
   state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;
 }){
   const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
-  const a=(str:string)=>recentScreenText(state.settings.language,str);
+  const a=(str:string,params?:Record<string,string|number>)=>recentScreenText(state.settings.language,str,params);
   const formatNumber=(value:number)=>formatLocalizedNumber(state.settings.language,value);
   const [history,setHistory]=useState(false);
   const [snapshot,setSnapshot]=useState<MarketInboxSnapshot>({entries:[],pendingCount:0,total:0});
   const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
   const [error,setError]=useState(''),[notice,setNotice]=useState('');
   const generation=useRef(0),running=useRef(false);
+  // Exact gear binds to one chosen character and the server refuses a holder
+  // below the V16 acquisition requirement, so the player picks the holder
+  // here instead of silently inheriting whoever is active.
+  const roster=useMemo(()=>marketClaimRosterV16(state),[state.character,state.otherCharacters]);
+  const [holderByRow,setHolderByRow]=useState<Record<string,string>>({});
   const load=useCallback(async(append=false)=>{
     if(!PLAYER_MARKET_RELEASED||!MARKET_AUTHENTICATED_SERVICE_READY||!online)return;
     const generationId=++generation.current;
@@ -44,7 +52,7 @@ export function MarketInboxPanel({state,online,onRefresh}:{
   },[online,history,snapshot.entries.length]);
   useEffect(()=>{void load();return()=>{generation.current++;};},[history,online]);
 
-  const claim=async(row:MarketInboxEntry,destination:MarketInboxDestination)=>{
+  const claim=async(row:MarketInboxEntry,destination:MarketInboxDestination,holderId?:string)=>{
     if(running.current||!row.deliveryId||row.kind==='sold')return;
     running.current=true;setBusy(true);setError('');setNotice('');
     try{
@@ -53,10 +61,10 @@ export function MarketInboxPanel({state,online,onRefresh}:{
       // dedicated equipment-claim route. Never treat gear as a stack/gem.
       const result=row.assetKind==='equipment'
         ?await (async()=>{
-          if(destination==='gem_pouch'||!state.character?.id)
+          if(destination==='gem_pouch'||!holderId)
             throw new Error(a('Choose a character to claim equipment.'));
           return claimMarketInboxEquipmentDelivery(
-            deliveryKind,row.deliveryId!,destination,state.character.id);
+            deliveryKind,row.deliveryId!,destination,holderId);
         })()
         :await claimMarketInboxDelivery(deliveryKind,row.deliveryId!,destination);
       if(result.blocked||!result.claimed){
@@ -88,6 +96,14 @@ export function MarketInboxPanel({state,online,onRefresh}:{
       const itemName=localizedItemName(state.settings.language,row.itemId);
       let isKnown=false;
       try{itemDef(row.itemId);isKnown=true;}catch{ /* Unknown catalog entries display safely. */ }
+      // Gear only: who may hold it, and why a character may not. The plan
+      // predicts the server gate and never withholds the claim itself.
+      const plan=row.assetKind==='equipment'&&row.status==='ready'&&row.deliveryId
+        ?planMarketEquipmentClaimV16({itemId:row.itemId,roster,rarity:row.rarity}):null;
+      const holderId=plan?(holderByRow[row.id]??plan.recommendedCharacterId??roster[0]?.id??null):null;
+      const holder:MarketClaimTargetV16|null=plan&&holderId
+        ?plan.targets.find(target=>target.characterId===holderId)??null:null;
+      const needsHolder=row.assetKind==='equipment'&&!holderId;
       return <View style={s.entry} key={row.id}>
       <View style={s.entryTop}>
         {row.assetKind==='equipment'&&isKnown?<ItemArtwork itemId={row.itemId} size={36}/>:<ResourceIcon resourceId={row.itemId} size={36}/>}
@@ -100,17 +116,40 @@ export function MarketInboxPanel({state,online,onRefresh}:{
       {row.kind==='sold'?<Text style={s.gold}>+{formatNumber(row.goldChange)} {a('Gold credited')}</Text>
         :row.kind==='purchased'?<Text style={s.muted}>{formatNumber(row.goldChange)} {a('Gold · Item waiting in Inbox')}</Text>
         :<Text style={s.muted}>{a('Unsold items returned safely')}</Text>}
+      {plan?<View style={s.holders}>
+        <Text style={s.holderHint}>{a('Choose who receives this item. Gear binds to that character, in the bank too.')}</Text>
+        <View style={s.holderRow}>
+          {plan.targets.map(target=><Pressable key={target.characterId}
+            accessibilityRole="radio" accessibilityState={{selected:target.characterId===holderId}}
+            disabled={busy} onPress={()=>setHolderByRow(previous=>({...previous,[row.id]:target.characterId}))}
+            style={[s.holder,target.characterId===holderId&&s.holderActive]}>
+            <Text style={[s.holderName,target.characterId===holderId&&s.holderNameActive]}>{target.name}</Text>
+            <Text style={s.holderMeta}>{target.expectation==='eligible'
+              ?a('Lv. {level}',{level:formatNumber(target.level)})
+              :target.expectation==='needs_level'&&target.requiredLevel!==null
+                ?a('Lv. {level} · needs {required}',{level:formatNumber(target.level),required:formatNumber(target.requiredLevel)})
+                :a('Lv. {level} · server decides',{level:formatNumber(target.level)})}</Text>
+          </Pressable>)}
+        </View>
+        {plan.noneExpectedEligible?<Text style={s.muted}>
+          {a('No character is high enough yet. Your item stays here safely until one is.')}</Text>
+          :holder&&holder.requiredLevelIsMinimum?<Text style={s.muted}>
+          {a('This gear needs at least Lv. {required}; its exact roll is confirmed when you claim.',
+            {required:formatNumber(holder.requiredLevel??0)})}</Text>:null}
+        {holder?.classMismatch?<Text style={s.muted}>
+          {a('{name} cannot equip this, but may still store it.',{name:holder.name})}</Text>:null}
+      </View>:null}
       {row.status==='ready'&&row.deliveryId?
         <View style={s.actions}>
           {row.assetKind==='equipment'?<SocialActionButton primary label={a('Equipment Pouch')}
-            disabled={busy||!online||!state.character?.id} busy={busy}
-            onPress={()=>void claim(row,'equipment_pouch')}/>:null}
+            disabled={busy||!online||needsHolder} busy={busy}
+            onPress={()=>void claim(row,'equipment_pouch',holderId??undefined)}/>:null}
           <SocialActionButton primary={row.assetKind!=='equipment'} label={a('Claim to Inventory')}
-            disabled={busy||!online||row.assetKind==='equipment'&&!state.character?.id}
-            busy={busy} onPress={()=>void claim(row,'inventory')}/>
+            disabled={busy||!online||needsHolder}
+            busy={busy} onPress={()=>void claim(row,'inventory',holderId??undefined)}/>
           <SocialActionButton label={a('Bank')} busy={busy}
-            disabled={busy||!online||row.assetKind==='equipment'&&!state.character?.id}
-            onPress={()=>void claim(row,'bank')}/>
+            disabled={busy||!online||needsHolder}
+            onPress={()=>void claim(row,'bank',holderId??undefined)}/>
           {row.assetKind==='gem'?<SocialActionButton label={a('Gem Pouch')} busy={busy}
             disabled={busy||!online} onPress={()=>void claim(row,'gem_pouch')}/>:null}
         </View>:null}
@@ -136,6 +175,14 @@ function styles(C:ThemeColors){return StyleSheet.create({
   status:{fontSize:10,fontWeight:'900',color:C.accent},
   muted:{...typography.caption,color:C.muted},gold:{...typography.bodyStrong,color:C.good},
   actions:{flexDirection:'row',flexWrap:'wrap',gap:8},
+  holders:{gap:6},holderRow:{flexDirection:'row',flexWrap:'wrap',gap:6},
+  holderHint:{...typography.caption,color:C.muted},
+  holder:{paddingHorizontal:10,paddingVertical:6,borderRadius:9,borderWidth:1,
+    borderColor:C.line,backgroundColor:C.panel,minHeight:44,justifyContent:'center'},
+  holderActive:{borderColor:C.accent,backgroundColor:C.accentSurface},
+  holderName:{...typography.caption,fontWeight:'800',color:C.muted},
+  holderNameActive:{color:C.text},
+  holderMeta:{fontSize:10,color:C.muted},
   error:{...typography.caption,color:C.warning},success:{...typography.caption,color:C.good},
   empty:{...typography.body,color:C.muted,textAlign:'center',paddingVertical:30},
 });}

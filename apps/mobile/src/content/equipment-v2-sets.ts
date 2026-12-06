@@ -95,7 +95,11 @@ export const EQ2_SETS:Eq2SetDef[]=[...grouped].map(([catalogueSetId,row])=>({
  // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
  bonusTiers:(authoredTiers(catalogueSetId,row.itemIds)
   ??(row.tier===5?historicalTiers(row.classId,row.role,row.itemIds.length):null)
+<<<<<<< HEAD
   ??generatedTiers(row.tier,row.role,row.itemIds.length,isEq2RareSet(catalogueSetId))).map(b=>({...b,text:simplifyStats(b.text)})),
+=======
+  ??generatedTiers(row.tier,row.role,row.itemIds.length)).map(b=>({...b,text:simplifyStats(b.text)})),
+>>>>>>> claude/combat-skill-stats-tab
 }));
 const byCatalogueId=new Map(EQ2_SETS.map(set=>[set.catalogueSetId,set] as const));
 export function eq2SetByCatalogueId(catalogueSetId:string){return byCatalogueId.get(catalogueSetId);}

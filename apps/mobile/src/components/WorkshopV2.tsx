@@ -146,11 +146,19 @@ function SetRow({set,player,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlaye
  const badge=rare&&set.rareBlueprint?{label:'RARE · BLUEPRINT',fg:rare.fg,bg:rare.bg}:prof<set.professionLevel?{label:'🔒 LV '+set.professionLevel,fg:C.muted,bg:C.panel2}:owned?{label:owned+'/'+set.pieces.length+' OWNED',fg:C.good,bg:C.goodSurface}:rare?{label:'RARE',fg:rare.fg,bg:rare.bg}:null;
  const thumbs=[...new Map(set.pieces.map(p=>[p.slot,p])).values()].slice(0,3);
  const stats=setBonusStats(set),role=setRole(set,stats),summary=setSummary(stats);
+<<<<<<< HEAD
  return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+ROLE_META[role].label+' set, '+set.pieces.length+' pieces'+(summary.length?', '+summary.map(([,label])=>label.toLowerCase()).join(' and '):'')} onPress={onPress} style={({pressed})=>[s.card,s.row,s.setCard,rare&&{borderColor:rare.fg},pressed&&s.pressed]}>
   <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={[s.thumb,i>0&&s.thumbFan,{zIndex:3-i}]}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
   <View style={s.flex}>
    <View style={s.rowTight}>
     <Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:rare?rare.fg:C.text}]}>{set.shortName}</Text>
+=======
+ return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+ROLE_META[role].label+' set, '+set.pieces.length+' pieces'+(summary.length?', '+summary.map(([,label])=>label.toLowerCase()).join(' and '):'')} onPress={onPress} style={({pressed})=>[s.card,s.row,s.setCard,pressed&&s.pressed]}>
+  <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={[s.thumb,i>0&&s.thumbFan,{zIndex:3-i}]}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
+  <View style={s.flex}>
+   <View style={s.rowTight}>
+    <Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{set.shortName}</Text>
+>>>>>>> claude/combat-skill-stats-tab
     <Text numberOfLines={1} style={[typography.caption,{color:C.muted}]}><RoleLabel role={role} C={C}/> · {set.pieces.length} pc</Text>
    </View>
    {summary.length?<Text numberOfLines={1} style={[typography.caption,s.statLine]}>{summary.map(([g,label,tone],i)=><Text key={g}>{i?<Text style={{color:C.muted}}> and </Text>:null}<Text style={{color:C[tone] as string}}>{i?label.toLowerCase():label}</Text></Text>)}</Text>:null}

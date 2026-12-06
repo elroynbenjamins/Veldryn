@@ -71,6 +71,7 @@ async function main(){
   './versioned-fetch':{versionedFetch:async()=>new Response(JSON.stringify({error:'app_update_required'}),{status:426})},
   './supabase':{supabase:{auth:{getSession:async()=>({data:{session}})}}},
   '@react-native-async-storage/async-storage':mocks['@react-native-async-storage/async-storage'],
+  './coop-error-message':load('src/online/coop-error-message.ts',{}),
   '../core/online-snapshot-cache':{peekOnlineSnapshot:()=>null},
   '../core/coop-dungeon-browse-cache':{noteCoopEntryMutation:()=>{}},
   // The release-gate harness isolates unrelated dungeon reward parsing.

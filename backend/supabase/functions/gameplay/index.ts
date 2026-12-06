@@ -58037,6 +58037,17 @@ var FALLEN_KNIGHT_MAX_DURATION_MS = 1e5;
 function mitigation(defense) {
   return clamp8(defense / Math.max(1, defense + 110), 0, 0.72);
 }
+var FALLEN_KNIGHT_SKILL_KITS = {
+  IRONWARDEN: { damageShare: 0.08, guard: 0.55 },
+  BASTION: { damageShare: 0.06, guard: 0.42, followupGuard: 0.16 },
+  DREADGUARD: { damageShare: 0.1, guard: 0.45, recoverPrevented: 0.3 },
+  WAYFINDER: { damageShare: 0.33, strikeTune: 1.2 },
+  RAVAGER: { damageShare: 0.3, strikeTune: 1.12 },
+  HEXWEAVER: { damageShare: 0.35 },
+  KNIFE_DANCER: { damageShare: 0.35, strikeTune: 1.18 },
+  DAWNKEEPER: { damageShare: 0.06, heal: 0.8 },
+  STONECALLER: { damageShare: 0.12, guard: 0.5, recoverPrevented: 0.2 }
+};
 function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   const monster = MONSTERS.find((row) => row.id === "FALLEN_KNIGHT");
   if (!monster) throw new Error("fallen_knight_missing");
@@ -58055,11 +58066,15 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   const abilityPower = 1 + clamp8(player.tonicAbilityPower ?? 0, 0, 1);
   const ap = abilityPower;
   const skillDamage = ap * (1 + clamp8(player.gearAbilityDamage ?? 0, 0, 0.5));
-  let nextClassReadyAtMs = 0, fortressFollowup = false, hexMarkPending = false, sunStrikePending = false;
-  const DAWNKEEPER_RESTORATION_PCT = 0.22, DAWNKEEPER_RESTORATION_CAP = 0.28, DAWNKEEPER_SUN_BONUS = 0.025;
+  const playerAttackIntervalMs = clamp8(Math.round(2350 / Math.max(0.65, (1 + player.haste) * player.actionSpeedMultiplier)), 900, 3200);
+  let nextClassReadyAtMs = 0, fortressFollowup = false, skillStrikePending = false;
+  const kit = classId ? FALLEN_KNIGHT_SKILL_KITS[classId] : void 0;
+  const skillStrikeShare = kit?.damageShare ?? 0, plainStrikeScale = 1 - skillStrikeShare;
+  const castEveryMs = classAbility ? Math.ceil(classAbility.cooldownSeconds * 1e3 / (kit?.guard || kit?.heal ? 2850 : 1)) * (kit?.guard || kit?.heal ? 2850 : 1) : 0;
+  const strikesPerCast = Math.max(1, castEveryMs / playerAttackIntervalMs);
+  const skillStrikeCoeff = skillStrikeShare * strikesPerCast * (kit?.strikeTune ?? 1);
   const phasesReached = [1], events = [];
   const playerHitChance = clamp8(player.accuracy - bossSecondary.evasion, 0.55, 0.99);
-  const playerAttackIntervalMs = clamp8(Math.round(2350 / Math.max(0.65, (1 + player.haste) * player.actionSpeedMultiplier)), 900, 3200);
   let nextPlayerAt = 650, nextBossAt = 1800;
   const push = (event) => events.push({ ...event, playerHp: Math.max(0, Math.round(playerHp)), bossHp: Math.max(0, Math.round(bossHp)), phase });
   push({ atMs: 0, type: "battle_start", label: "The Fallen Knight raises the oathglass blade." });
@@ -58087,33 +58102,24 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
         const variance = 0.94 + random01(seed, rngIndex++) * 0.12;
         const bossWard = now < phaseWardUntilMs ? 0.86 : 1;
         const base = Math.max(1, player.power * 38 + player.attack * 14 - monster.defense * (1 - armorBreak) * 15);
-        const offensive = !!classAbility && now >= nextClassReadyAtMs && (classId === "WAYFINDER" || classId === "RAVAGER" || classId === "HEXWEAVER" || classId === "KNIFE_DANCER");
-        const bonus = offensive ? classId === "WAYFINDER" ? 0.025 : classId === "RAVAGER" ? 0.045 : classId === "HEXWEAVER" ? 0.02 : 0.025 : 0;
-        const markedBonus = hexMarkPending ? 0.02 * skillDamage : 0;
-        const sunBonus = sunStrikePending ? Math.min(0.05 * skillDamage, DAWNKEEPER_SUN_BONUS * classScale * skillDamage) : 0;
-        const rolledAmount = Math.max(1, Math.round(base * variance * player.damageMultiplier * (1 + hexPower) * bossWard * (critical ? player.critMultiplier : 1) * (1 + Math.min(0.05 * skillDamage, bonus * classScale * skillDamage) + markedBonus + sunBonus)));
-        let nextBossHp = Math.max(0, bossHp - rolledAmount);
-        if (mode === "story" && phase === 1 && nextBossHp <= phase2GateHp) nextBossHp = Math.max(1, phase2GateHp);
-        else if (mode === "story" && phase === 2 && nextBossHp <= phase3GateHp) nextBossHp = Math.max(1, phase3GateHp);
-        const amount = Math.max(1, bossHp - nextBossHp);
-        bossHp = nextBossHp;
-        const castName = offensive ? classAbility.name : void 0;
-        push({
-          atMs: now,
-          type: "player_hit",
-          label: castName ?? (critical ? "Critical strike!" : "Strike"),
-          abilityId: offensive ? classAbility.id : "PLAYER_STRIKE",
-          skillKind: offensive ? "damage" : void 0,
-          amount,
-          critical
-        });
-        if (hexMarkPending) hexMarkPending = false;
-        if (sunStrikePending) sunStrikePending = false;
-        if (offensive) {
-          nextClassReadyAtMs = now + Math.round(classAbility.cooldownSeconds * 1e3);
-          if (classId === "HEXWEAVER") hexMarkPending = true;
-          if (classId === "KNIFE_DANCER") nextPlayerAt -= Math.min(140 * ap, Math.round(playerAttackIntervalMs * 0.055 * ap));
+        const offensive = !!classAbility && now >= nextClassReadyAtMs && !kit?.guard && !kit?.heal;
+        const strikeDamage = base * variance * player.damageMultiplier * (1 + hexPower) * bossWard * (critical ? player.critMultiplier : 1);
+        const resolve = (raw2) => {
+          let nextBossHp = Math.max(0, bossHp - Math.max(1, Math.round(raw2)));
+          if (mode === "story" && phase === 1 && nextBossHp <= phase2GateHp) nextBossHp = Math.max(1, phase2GateHp);
+          else if (mode === "story" && phase === 2 && nextBossHp <= phase3GateHp) nextBossHp = Math.max(1, phase3GateHp);
+          const dealt = Math.max(1, bossHp - nextBossHp);
+          bossHp = nextBossHp;
+          return dealt;
+        };
+        const amount = resolve(strikeDamage * plainStrikeScale);
+        push({ atMs: now, type: "player_hit", label: critical ? "Critical strike!" : "Strike", abilityId: "PLAYER_STRIKE", amount, critical });
+        if ((offensive || skillStrikePending) && bossHp > 0 && skillStrikeCoeff > 0) {
+          const skillAmount = resolve(strikeDamage * skillStrikeCoeff * classScale * skillDamage);
+          push({ atMs: now + 1, type: "player_hit", label: classAbility.name, abilityId: classAbility.id, skillKind: "damage", amount: skillAmount, critical });
         }
+        skillStrikePending = false;
+        if (offensive) nextClassReadyAtMs = now + Math.round(classAbility.cooldownSeconds * 1e3);
         if (phase === 1 && bossHp <= phase2GateHp && bossHp > 0) enterPhase(now, 2);
         else if (phase === 2 && bossHp <= phase3GateHp && bossHp > 0) enterPhase(now, 3);
       }
@@ -58149,30 +58155,27 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
       const phaseDamage = phase === 3 ? 1.18 : phase === 2 ? 1.06 : 1;
       const incoming = Math.max(1, Math.round(raw2 * (1 - mitigation(player.defense)) * coeff * phaseDamage * variance * player.incomingDamageMultiplier * (critical ? bossSecondary.critMultiplier : 1)));
       let amount = incoming, prevented = 0, restored = 0;
-      const defensive = !!classAbility && now >= nextClassReadyAtMs && (classId === "IRONWARDEN" || classId === "BASTION" || classId === "DREADGUARD" || classId === "DAWNKEEPER" || classId === "STONECALLER");
-      if (defensive && classId !== "DAWNKEEPER") {
-        const guardPct = classId === "IRONWARDEN" ? 0.055 : classId === "BASTION" ? 0.065 : classId === "DREADGUARD" ? 0.05 : 0.06;
-        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.09 * ap, guardPct * classScale * ap)));
+      const defensive = !!classAbility && now >= nextClassReadyAtMs && !!(kit?.guard || kit?.heal);
+      if (defensive && kit.guard) {
+        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.8, kit.guard * classScale * ap)));
         prevented = incoming - amount;
-        if (classId === "BASTION") fortressFollowup = true;
-      } else if (fortressFollowup && classId === "BASTION" && !defensive) {
-        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.04 * ap, 0.025 * classScale * ap)));
+        if (kit.followupGuard) fortressFollowup = true;
+      } else if (fortressFollowup && kit?.followupGuard && !defensive) {
+        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.8, kit.followupGuard * classScale * ap)));
         prevented = incoming - amount;
         fortressFollowup = false;
       }
       playerHp = Math.max(0, playerHp - amount);
       push({ atMs: now, type: "boss_hit", label, abilityId, amount, critical });
       if (defensive) {
-        const restorationPct = classId === "DAWNKEEPER" ? DAWNKEEPER_RESTORATION_PCT : classId === "DREADGUARD" ? 0.3 : classId === "STONECALLER" ? 0.2 : 0;
-        const restorationBase = classId === "DAWNKEEPER" ? amount : prevented;
-        if (playerHp > 0 && restorationPct > 0) {
-          const healBudget = Math.floor(restorationBase * (classId === "DAWNKEEPER" ? Math.min(DAWNKEEPER_RESTORATION_CAP, restorationPct * classScale * classHealingScale) * abilityPower : restorationPct * classScale * classHealingScale));
+        const healBudget = kit.heal ? Math.floor(amount * Math.min(1.5, kit.heal * classScale * classHealingScale * ap)) : Math.floor(prevented * (kit.recoverPrevented ?? 0) * classScale * classHealingScale);
+        if (playerHp > 0 && healBudget > 0) {
           restored = Math.max(0, Math.min(playerMaxHp - playerHp, healBudget));
           if (restored > 0) playerHp += restored;
         }
         if (prevented > 0 || restored > 0) {
           nextClassReadyAtMs = now + Math.round(classAbility.cooldownSeconds * 1e3);
-          if (classId === "DAWNKEEPER" && restored > 0) sunStrikePending = true;
+          skillStrikePending = true;
           push({
             atMs: now + 1,
             type: "class_skill",

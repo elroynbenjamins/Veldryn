@@ -99,6 +99,27 @@ function mitigation(defense:number){
   return clamp(defense/Math.max(1,defense+110),0,.72);
 }
 
+/** Fallen Knight class-skill kits. damageShare: share of the class's boss damage
+ * that comes from its skill strikes (plain strikes are scaled by 1-damageShare).
+ * guard / followupGuard: share of the answered boss hit prevented. heal: share of
+ * the answered hit restored. recoverPrevented: share of the prevented damage
+ * restored. strikeTune corrects the cast-cadence estimate per class. */
+export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupGuard?:number;heal?:number;recoverPrevented?:number;strikeTune?:number}
+// Measured at common Q50 T2, level 25, no tonic (skill damage share / incoming
+// damage covered): tanks ~6-10% / 18%, Dawnkeeper 5% / 26%, Stonecaller 14% / 19%,
+// Wayfinder 32%, Ravager 29%, Hexweaver 37%, Knife Dancer 34%.
+export const FALLEN_KNIGHT_SKILL_KITS:Readonly<Record<ClassId,FallenKnightSkillKit>>={
+  IRONWARDEN:{damageShare:.08,guard:.55},
+  BASTION:{damageShare:.06,guard:.42,followupGuard:.16},
+  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3},
+  WAYFINDER:{damageShare:.33,strikeTune:1.2},
+  RAVAGER:{damageShare:.30,strikeTune:1.12},
+  HEXWEAVER:{damageShare:.35},
+  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18},
+  DAWNKEEPER:{damageShare:.06,heal:.8},
+  STONECALLER:{damageShare:.12,guard:.5,recoverPrevented:.2},
+};
+
 export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapshot,seed:string,mode:'story'|'rematch'='story'):FallenKnightBattleResult{
   const monster=MONSTERS.find(row=>row.id==='FALLEN_KNIGHT');
   if(!monster)throw new Error('fallen_knight_missing');
@@ -127,13 +148,22 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
   // Gear Ability Damage stacks with Harmony on skill damage only; gear Healing
   // Power already reaches restoration through classHealingMultiplier.
   const skillDamage=ap*(1+clamp(player.gearAbilityDamage??0,0,.5));
-  let nextClassReadyAtMs=0,fortressFollowup=false,hexMarkPending=false,sunStrikePending=false;
-  // Sun Smite: a real Dawnkeeper heal also charges the next landed strike with
-  // a small sun bonus, on the same <=5% scale as the offensive classes.
-  const DAWNKEEPER_RESTORATION_PCT=.22,DAWNKEEPER_RESTORATION_CAP=.28,DAWNKEEPER_SUN_BONUS=.025;
+  const playerAttackIntervalMs=clamp(Math.round(2350/Math.max(.65,(1+player.haste)*player.actionSpeedMultiplier)),900,3200);
+  let nextClassReadyAtMs=0,fortressFollowup=false,skillStrikePending=false;
+  // Class skills are their own actions. Each class gets a target share of its
+  // damage from skill strikes; plain strikes are scaled by (1-share), so total
+  // output with no Ability Power matches the old fight. Defensive classes
+  // also guard or heal the boss hit they answer.
+  const kit=classId?FALLEN_KNIGHT_SKILL_KITS[classId]:undefined;
+  const skillStrikeShare=kit?.damageShare??0,plainStrikeScale=1-skillStrikeShare;
+  // Landed strikes per cast: offensive casts fire on the first landed strike
+  // after the cooldown; defensive casts answer a boss hit, then charge the
+  // next landed strike.
+  const castEveryMs=classAbility?Math.ceil(classAbility.cooldownSeconds*1000/(kit?.guard||kit?.heal?2850:1))*(kit?.guard||kit?.heal?2850:1):0;
+  const strikesPerCast=Math.max(1,castEveryMs/playerAttackIntervalMs);
+  const skillStrikeCoeff=skillStrikeShare*strikesPerCast*(kit?.strikeTune??1);
   const phasesReached:(1|2|3)[]=[1],events:StoryBossEvent[]=[];
   const playerHitChance=clamp(player.accuracy-bossSecondary.evasion,.55,.99);
-  const playerAttackIntervalMs=clamp(Math.round(2350/Math.max(.65,(1+player.haste)*player.actionSpeedMultiplier)),900,3200);
   let nextPlayerAt=650,nextBossAt=1800;
   const push=(event:Omit<StoryBossEvent,'playerHp'|'bossHp'|'phase'>)=>events.push({...event,playerHp:Math.max(0,Math.round(playerHp)),bossHp:Math.max(0,Math.round(bossHp)),phase:phase as 1|2|3});
   push({atMs:0,type:'battle_start',label:'The Fallen Knight raises the oathglass blade.'});
@@ -162,33 +192,26 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
         const variance=.94+random01(seed,rngIndex++)*.12;
         const bossWard=now<phaseWardUntilMs ? .86 : 1;
         const base=Math.max(1,player.power*38+player.attack*14-monster.defense*(1-armorBreak)*15);
-        const offensive=!!classAbility&&now>=nextClassReadyAtMs&&
-          (classId==='WAYFINDER'||classId==='RAVAGER'||classId==='HEXWEAVER'||classId==='KNIFE_DANCER');
-        // Offensive casts modify only landed, actually resolved player strikes.
-        // Small gains (<=5% per cast) leave T1/T2 boss progression meaningful.
-        const bonus=offensive
-          ?classId==='WAYFINDER'?.025:classId==='RAVAGER'?.045:classId==='HEXWEAVER'?.020:.025:0;
-        const markedBonus=hexMarkPending?.02*skillDamage:0;
-        const sunBonus=sunStrikePending?Math.min(.05*skillDamage,DAWNKEEPER_SUN_BONUS*classScale*skillDamage):0;
-        const rolledAmount=Math.max(1,Math.round(base*variance*player.damageMultiplier*(1+hexPower)*bossWard*
-          (critical?player.critMultiplier:1)*(1+Math.min(.05*skillDamage,bonus*classScale*skillDamage)+markedBonus+sunBonus)));
-        let nextBossHp=Math.max(0,bossHp-rolledAmount);
-        if(mode==='story'&&phase===1&&nextBossHp<=phase2GateHp)nextBossHp=Math.max(1,phase2GateHp);
-        else if(mode==='story'&&phase===2&&nextBossHp<=phase3GateHp)nextBossHp=Math.max(1,phase3GateHp);
-        const amount=Math.max(1,bossHp-nextBossHp);
-        bossHp=nextBossHp;
-        const castName=offensive?classAbility!.name:undefined;
-        push({atMs:now,type:'player_hit',label:castName??(critical?'Critical strike!':'Strike'),
-          abilityId:offensive?classAbility!.id:'PLAYER_STRIKE',skillKind:offensive?'damage':undefined,amount,critical});
-        // Black Thread leaves a short one-strike hex. Scarlet Loop shortens
-        // only the *next* attack, not the boss's telegraphs or event clock.
-        if(hexMarkPending)hexMarkPending=false;
-        if(sunStrikePending)sunStrikePending=false;
-        if(offensive){
-          nextClassReadyAtMs=now+Math.round(classAbility!.cooldownSeconds*1000);
-          if(classId==='HEXWEAVER')hexMarkPending=true;
-          if(classId==='KNIFE_DANCER')nextPlayerAt-=Math.min(140*ap,Math.round(playerAttackIntervalMs*.055*ap));
+        const offensive=!!classAbility&&now>=nextClassReadyAtMs&&!kit?.guard&&!kit?.heal;
+        const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1);
+        const resolve=(raw:number)=>{
+          let nextBossHp=Math.max(0,bossHp-Math.max(1,Math.round(raw)));
+          if(mode==='story'&&phase===1&&nextBossHp<=phase2GateHp)nextBossHp=Math.max(1,phase2GateHp);
+          else if(mode==='story'&&phase===2&&nextBossHp<=phase3GateHp)nextBossHp=Math.max(1,phase3GateHp);
+          const dealt=Math.max(1,bossHp-nextBossHp);
+          bossHp=nextBossHp;
+          return dealt;
+        };
+        const amount=resolve(strikeDamage*plainStrikeScale);
+        push({atMs:now,type:'player_hit',label:critical?'Critical strike!':'Strike',abilityId:'PLAYER_STRIKE',amount,critical});
+        // A skill strike is its own hit: offensive classes on cooldown, defensive
+        // classes on the first landed strike after their guard or heal.
+        if((offensive||skillStrikePending)&&bossHp>0&&skillStrikeCoeff>0){
+          const skillAmount=resolve(strikeDamage*skillStrikeCoeff*classScale*skillDamage);
+          push({atMs:now+1,type:'player_hit',label:classAbility!.name,abilityId:classAbility!.id,skillKind:'damage',amount:skillAmount,critical});
         }
+        skillStrikePending=false;
+        if(offensive)nextClassReadyAtMs=now+Math.round(classAbility!.cooldownSeconds*1000);
         if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
         else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
       }
@@ -216,33 +239,32 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
       const phaseDamage=phase===3?1.18:phase===2?1.06:1;
       const incoming=Math.max(1,Math.round(raw*(1-mitigation(player.defense))*coeff*phaseDamage*variance*player.incomingDamageMultiplier*(critical?bossSecondary.critMultiplier:1)));
       let amount=incoming,prevented=0,restored=0;
-      const defensive=!!classAbility&&now>=nextClassReadyAtMs&&
-        (classId==='IRONWARDEN'||classId==='BASTION'||classId==='DREADGUARD'||classId==='DAWNKEEPER'||classId==='STONECALLER');
-      // Existing mitigation applies first; active class guards protect only
-      // a single actual boss hit, with at most one small Bastion follow-up.
-      if(defensive&&classId!=='DAWNKEEPER'){
-        const guardPct=classId==='IRONWARDEN'?.055:classId==='BASTION'?.065:classId==='DREADGUARD'?.05:.06;
-        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.09*ap,guardPct*classScale*ap)));
+      const defensive=!!classAbility&&now>=nextClassReadyAtMs&&!!(kit?.guard||kit?.heal);
+      // Existing mitigation applies first; an active class guard protects one
+      // actual boss hit, with at most one smaller Bastion follow-up.
+      if(defensive&&kit!.guard){
+        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.8,kit!.guard*classScale*ap)));
         prevented=incoming-amount;
-        if(classId==='BASTION')fortressFollowup=true;
-      }else if(fortressFollowup&&classId==='BASTION'&&!defensive){
-        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.04*ap,.025*classScale*ap)));
+        if(kit!.followupGuard)fortressFollowup=true;
+      }else if(fortressFollowup&&kit?.followupGuard&&!defensive){
+        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.8,kit.followupGuard*classScale*ap)));
         prevented=incoming-amount;
         fortressFollowup=false;
       }
       playerHp=Math.max(0,playerHp-amount);
       push({atMs:now,type:'boss_hit',label,abilityId,amount,critical});
       if(defensive){
-        const restorationPct=classId==='DAWNKEEPER'?DAWNKEEPER_RESTORATION_PCT:classId==='DREADGUARD'?.3:classId==='STONECALLER'?.2:0;
-        const restorationBase=classId==='DAWNKEEPER'?amount:prevented;
-        if(playerHp>0&&restorationPct>0){
-          const healBudget=Math.floor(restorationBase*(classId==='DAWNKEEPER'?Math.min(DAWNKEEPER_RESTORATION_CAP,restorationPct*classScale*classHealingScale)*abilityPower:restorationPct*classScale*classHealingScale));
+        // Heals restore a share of the hit taken (Dawnkeeper) or of the damage
+        // the guard prevented (Dreadguard, Stonecaller; already ability-scaled).
+        const healBudget=kit!.heal?Math.floor(amount*Math.min(1.5,kit!.heal*classScale*classHealingScale*ap))
+          :Math.floor(prevented*(kit!.recoverPrevented??0)*classScale*classHealingScale);
+        if(playerHp>0&&healBudget>0){
           restored=Math.max(0,Math.min(playerMaxHp-playerHp,healBudget));
           if(restored>0)playerHp+=restored;
         }
         if(prevented>0||restored>0){
           nextClassReadyAtMs=now+Math.round(classAbility!.cooldownSeconds*1000);
-          if(classId==='DAWNKEEPER'&&restored>0)sunStrikePending=true;
+          skillStrikePending=true;
           push({atMs:now+1,type:'class_skill',label:classAbility!.name,
             abilityId:classAbility!.id,skillKind:prevented>0?'shield':'heal',
             amount:prevented>0?prevented:restored});

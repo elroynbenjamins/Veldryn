@@ -105,6 +105,17 @@ for(const cls of CLASSES){
  }
  // Harmony (+2% damage, +10% ability power) is a modest boss pick, but never a trap.
  if(cls.id==='DAWNKEEPER'||cls.id==='STONECALLER')assert.ok(tonicWins.HARMONY_TONIC>=t2WinsOf12,label+' Harmony never makes the boss harder');
+ // Class skills are a real, targeted share of the fight: 20-35% of output.
+ let dealt=0,skillDealt=0,taken=0,covered=0;
+ for(const time of seeds)for(const e of previewFallenKnightBattle(commonT2,time,'story').events){
+  if(e.type==='player_hit'){dealt+=e.amount??0;if(e.skillKind==='damage')skillDealt+=e.amount??0;}
+  if(e.type==='boss_hit')taken+=e.amount??0;
+  if(e.type==='class_skill'){covered+=e.amount??0;if(e.skillKind==='shield')taken+=e.amount??0;}
+ }
+ const skillDamageShare=skillDealt/dealt,coveredShare=covered/Math.max(1,taken);
+ if(['WAYFINDER','RAVAGER','HEXWEAVER','KNIFE_DANCER'].includes(cls.id))
+  assert.ok(skillDamageShare>=.25&&skillDamageShare<=.40,label+' skill strikes deliver 25-40% of boss damage: '+skillDamageShare.toFixed(3));
+ else assert.ok(skillDamageShare>0&&skillDamageShare<=.2&&coveredShare>=.12&&coveredShare<=.35,label+' tanks and supports guard or heal 12-35% of incoming damage and strike with their skill: '+skillDamageShare.toFixed(3)+' / '+coveredShare.toFixed(3));
  report[label]={t1WinsOf12,t2WinsOf12,...tonicWins};
 }
 console.log('PASS Fallen Knight T2 readiness, nine classes, no boss food or healing potions, common Q50 T2 + tier-1 tonic is reliable');

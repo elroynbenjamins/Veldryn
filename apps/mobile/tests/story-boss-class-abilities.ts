@@ -33,7 +33,9 @@ for(const cls of CLASSES){
  if(offensive.has(cls.id)){
   assert.ok(skills.every(e=>e.type==='player_hit'&&e.skillKind==='damage'),'Damage classes need actual landed strikes: '+cls.id);
  }else if(defensive.has(cls.id)){
-  assert.ok(skills.every(e=>e.type==='class_skill'&&(e.skillKind==='heal'||e.skillKind==='shield')),'Support and tank skills must be resolved, not cosmetic attack banners: '+cls.id);
+  // Tanks and supports guard or heal a real boss hit, then charge one real skill strike.
+  assert.ok(skills.some(e=>e.type==='class_skill'&&(e.skillKind==='heal'||e.skillKind==='shield')),'Support and tank skills must resolve real guards or heals: '+cls.id);
+  assert.ok(skills.every(e=>(e.type==='class_skill'&&(e.skillKind==='heal'||e.skillKind==='shield'))||(e.type==='player_hit'&&e.skillKind==='damage')),'Support and tank skills must be resolved, not cosmetic attack banners: '+cls.id);
  }
  assert.equal(replay.events.filter(e=>e.type==='heal').length,0,'Boss fights never drink healing potions, even with stock equipped: '+cls.id);
  assert.ok(replay.events.every(e=>Number.isFinite(e.playerHp)&&Number.isFinite(e.bossHp)&&e.playerHp>=0&&e.bossHp>=0),'All class snapshots must have finite HP: '+cls.id);
@@ -52,7 +54,10 @@ assert.ok(unknown.events.every(e=>e.type!=='class_skill'&&e.skillKind===undefine
 const none=simulateFallenKnightStoryBattle({...dummy,classId:'IRONWARDEN',classSkillLevel:1},'boss-guard-base','rematch');
 const max=simulateFallenKnightStoryBattle({...dummy,classId:'IRONWARDEN',classSkillLevel:100},'boss-guard-base','rematch');
 const totalGuard=(events:typeof none.events)=>events.filter(e=>e.type==='class_skill'&&e.skillKind==='shield').reduce((sum,e)=>sum+(e.amount??0),0);
-assert.ok(totalGuard(max.events)>=totalGuard(none.events),'Higher combat skill ranks must not reduce guard protection');
+// Higher ranks also strike harder and end the fight sooner, so compare the first
+// guard (the same answered boss hit) rather than the fight's total.
+const firstGuard=(events:typeof none.events)=>events.find(e=>e.type==='class_skill'&&e.skillKind==='shield')?.amount??0;
+assert.ok(firstGuard(max.events)>=firstGuard(none.events),'Higher combat skill ranks must not reduce guard protection');
 assert.ok(totalGuard(max.events)>0,'A real incoming hit should activate the guard');
 assert.equal(none.foodConsumed,0,'No boss food under any combat class');
 // Specialized passive stats must change resolved boss outcomes, not merely the UI.

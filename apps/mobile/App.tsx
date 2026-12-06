@@ -1332,6 +1332,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(step.id==='food_setup'){setGoalMonsterId('MOSS_RAT');setTab('Combat');return;}
     if(step.id==='first_hunt')setGoalMonsterId('MOSS_RAT');
     void completeFirstSessionTutorialStep(characterId,step.id).then(ids=>{if(stateRef.current?.character?.id===characterId)setTutorialCompleted(current=>[...new Set([...current,...ids])]);});
+    if(step.id==='first_gear'){toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(false);setSelectedSkill(undefined);setGoalActionId(undefined);setGoalRecipeId(undefined);setSkillsMode('novice');setTab('Skills');return;}
     if(step.id==='ironwood_prepare'&&!skill){setGoalMonsterId(undefined);setTab('Combat');return;}
     if(step.id==='ironwood_travel'){setGoalRegionId('IRONWOOD');setTab('World');return;}
     if(skill||step.id==='ironwood_scout'||step.id==='scouting2_open'){

@@ -40,3 +40,16 @@ const recommendation=dashboardRecommendation(noActiveQuest);
 ok(!recommendation.detail.includes('Gloam Mite'),'a level 1 character is not sent to the level 20 Gloam Mite');
 ok(recommendation.detail.includes('Moss Rat'),'the strongest startable Greenfields hunt at level 1 is the Moss Rat');
 console.log('PASS: starter pacing — three-action gathering objective and level-appropriate hunt recommendation');
+
+// Between the gathering objective and the Ironwood trail the player is guided to a first armor piece, then to level.
+import {firstSessionTutorialStep} from '../src/core/first-session-tutorial';
+import {encounterDifficulty} from '../src/core/combat-presentation';
+const gap=refreshQuests({...fresh,quests:fresh.quests.map(row=>row.questId==='QST_001'||row.questId==='QST_002'?{...row,status:'claimed' as const}:row)});
+ok(gap.quests.find(row=>row.questId==='QST_003')!.status==='locked','QST_003 stays level-locked for a new character');
+ok(firstSessionTutorialStep(gap,[])?.id==='first_gear','a character with only the starting weapon is guided to craft armor');
+const geared={...gap,character:{...gap.character!,equipment:{...gap.character!.equipment,chest:'NOVICE_IRONWARDEN_CHEST'}}};
+ok(firstSessionTutorialStep(geared as typeof gap,[])?.id==='ironwood_prepare','with a second piece equipped the guide moves on to preparing and levelling');
+ok(firstSessionTutorialStep(gap,['first_gear'])===undefined,'an acknowledged gear step does not reopen');
+// Encounter cards: green easy, neutral normal, orange hard, red too strong.
+ok(encounterDifficulty(200)==='easy'&&encounterDifficulty(100)==='normal'&&encounterDifficulty(70)==='hard'&&encounterDifficulty(40)==='deadly','difficulty bands');
+console.log('PASS: starter gap guidance and encounter difficulty bands');

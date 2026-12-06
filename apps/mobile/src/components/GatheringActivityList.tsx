@@ -83,7 +83,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
    const drops=expanded?gatheringDropPreview(activity,state):[];
    const activityName=gl(activity.name),resourceName=localizedItemName(language,activity.itemId),regionName=gl(zone?.name??activity.zoneId);
    const locked=!readyHere&&!travelReady&&!active;
-   const statusLabel=starting?gt('Starting…'):active?gt('ACTIVE'):readyHere?gt('READY NOW'):travelReady?gt('CAN TRAVEL')
+   const statusLabel=starting?gt('Starting…'):active?gt('ACTIVE'):readyHere?gt('TAP TO GATHER'):travelReady?gt('CAN TRAVEL')
     :status==='upcoming'?gt('COMING SOON'):status==='zone-locked'?gt('ZONE LOCKED')
     :status==='area-locked'?gt('AREA LOCKED'):gt('SKILL LOCKED');
    const missingRequirements:string[]=[];
@@ -121,8 +121,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
      </Pressable>
     </View>
     <View style={s.actions}>
-     {readyHere&&!active?<View style={s.primaryAction}><GameButton compact tone="primary" testID={'gather-start-'+activity.id} title={starting?gt('Starting…'):gt('Gather')} accessibilityLabel={actionLabel} loading={starting} disabled={!canTap} onPress={start}/></View>
-      :travelReady&&onNavigate?<View style={s.primaryAction}><GameButton compact tone="secondary" title={gt('Travel')} accessibilityLabel={actionLabel} onPress={start}/></View>:<View style={s.primaryAction}/>}
+     <View style={s.primaryAction}/>
      {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):queueTarget===activity.id?gt('Cancel'):gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueueCommand?setQueueTarget(value=>value===activity.id?null:activity.id):onQueue(activity.id)}/>:null}
      <DisclosureControl label={gt('Drops')} expanded={expanded}
       onPress={()=>setExpandedDropId(value=>value===activity.id?null:activity.id)}/>

@@ -606,6 +606,15 @@ var ALL_COMBAT_COMPANIONS = [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ..
 var COMBAT_COMPANIONS = EVENTS_RELEASED ? [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ...GUILD_COMBAT_COMPANIONS, ...RELEASED_EVENT_COMPANIONS] : [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ...GUILD_COMBAT_COMPANIONS];
 var combatCompanionDef = (id) => ALL_COMBAT_COMPANIONS.find((entry2) => entry2.id === id);
 
+// ../apps/mobile/src/core/early-level-scaling.ts
+var EARLY_LEVEL_FULL_STRENGTH_LEVEL = 12;
+var EARLY_LEVEL_MIN_SCALE = 0.4;
+function earlyLevelBaseStatScale(level) {
+  const safe = Number.isFinite(level) ? Math.max(1, level) : 1;
+  if (safe >= EARLY_LEVEL_FULL_STRENGTH_LEVEL) return 1;
+  return EARLY_LEVEL_MIN_SCALE + (1 - EARLY_LEVEL_MIN_SCALE) * (safe - 1) / (EARLY_LEVEL_FULL_STRENGTH_LEVEL - 1);
+}
+
 // ../apps/mobile/src/core/companion-mastery.ts
 var COMPANION_MASTERY_MAX_STAT_BONUS = 0.05;
 var COMPANION_MASTERY_MAX_XP_BONUS = 0.1;
@@ -43179,7 +43188,52 @@ var LAUNCH_PIECES_V2 = [
   ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_RAVAGER", "Frostmarch Ravager Greatblade", 5, "weapon", "all", "RAVAGER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_RAVAGER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_STONECALLER", "Frostmarch Stonecaller Staff", 5, "weapon", "all", "STONECALLER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_STONECALLER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
-  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
+  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]],
+  ["EQ2_ALT_WEAPON_T1_BASTION", "Fieldborn Citadel Warmaul", 1, "weapon", "tank", "BASTION", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_BASTION_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_DAWNKEEPER", "Fieldborn Dawnkeeper Crozier", 1, "weapon", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_DAWNKEEPER_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_DREADGUARD", "Fieldborn Dread Falchion", 1, "weapon", "tank", "DREADGUARD", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_DREADGUARD_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_HEXWEAVER", "Fieldborn Hexweaver Staff", 1, "weapon", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_HEXWEAVER_FOUNDATION", "tailoring", 1, 500, 223, 162, null, [["EQ2_GREENWOOD_PLANK", 3], ["EQ2_MOSS_CLOTH", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_IRONWARDEN", "Fieldborn Oathbound Greathammer", 1, "weapon", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_IRONWARDEN_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_KNIFE_DANCER", "Fieldborn Knife Dancer Venom Blades", 1, "weapon", "damage", "KNIFE_DANCER", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_KNIFE_DANCER_FOUNDATION", "tailoring", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_RAVAGER", "Fieldborn Ravager War Cleaver", 1, "weapon", "damage", "RAVAGER", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_RAVAGER_FOUNDATION", "smithing", 1, 500, 223, 162, null, [["COPPER_INGOT", 3], ["EQ2_GREENWOOD_PLANK", 2], ["EQ2_STARTER_SOFT_LEATHER", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_STONECALLER", "Fieldborn Stonecaller Totem", 1, "weapon", "support", "STONECALLER", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_STONECALLER_FOUNDATION", "tailoring", 1, 500, 223, 162, null, [["EQ2_GREENWOOD_PLANK", 3], ["EQ2_MOSS_CLOTH", 1], ["EQ2_WISP_POLISH", 1]]]],
+  ["EQ2_ALT_WEAPON_T1_WAYFINDER", "Fieldborn Wayfinder Shortbow", 1, "weapon", "damage", "WAYFINDER", null, null, "t1_t4_craft_review", 2, ["EQ2_ALT_WEAPON_T1_WAYFINDER_FOUNDATION", "tailoring", 1, 500, 223, 162, null, [["EQ2_GREENWOOD_PLANK", 3], ["EQ2_MOSS_CLOTH", 1], ["EQ2_STARTER_SOFT_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_BASTION", "Ironwood Citadel Warmaul", 2, "weapon", "tank", "BASTION", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_BASTION_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_DAWNKEEPER", "Ironwood Dawnkeeper Crozier", 2, "weapon", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_DAWNKEEPER_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_DREADGUARD", "Ironwood Dread Falchion", 2, "weapon", "tank", "DREADGUARD", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_DREADGUARD_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_HEXWEAVER", "Ironwood Hexweaver Staff", 2, "weapon", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_HEXWEAVER_FOUNDATION", "tailoring", 8, 1700, 587, 324, null, [["EQ2_IRONWOOD_PLANK", 8], ["EQ2_THORN_CLOTH", 2], ["EQ2_WISP_POLISH", 3]]]],
+  ["EQ2_ALT_WEAPON_T2_IRONWARDEN", "Ironwood Oathbound Greathammer", 2, "weapon", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_IRONWARDEN_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_KNIFE_DANCER", "Ironwood Knife Dancer Venom Blades", 2, "weapon", "damage", "KNIFE_DANCER", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_KNIFE_DANCER_FOUNDATION", "tailoring", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_RAVAGER", "Ironwood Ravager War Cleaver", 2, "weapon", "damage", "RAVAGER", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_RAVAGER_FOUNDATION", "smithing", 8, 1700, 587, 324, null, [["ASTER_IRON_INGOT", 9], ["EQ2_IRONWOOD_FASTENING", 3], ["EQ2_WOLF_LEATHER", 2]]]],
+  ["EQ2_ALT_WEAPON_T2_STONECALLER", "Ironwood Stonecaller Totem", 2, "weapon", "support", "STONECALLER", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_STONECALLER_FOUNDATION", "tailoring", 8, 1700, 587, 324, null, [["EQ2_IRONWOOD_PLANK", 8], ["EQ2_THORN_CLOTH", 2], ["EQ2_WISP_POLISH", 3]]]],
+  ["EQ2_ALT_WEAPON_T2_WAYFINDER", "Ironwood Wayfinder Shortbow", 2, "weapon", "damage", "WAYFINDER", null, null, "t1_t4_craft_review", 12, ["EQ2_ALT_WEAPON_T2_WAYFINDER_FOUNDATION", "tailoring", 8, 1700, 587, 324, null, [["EQ2_IRONWOOD_FASTENING", 2], ["EQ2_IRONWOOD_PLANK", 8], ["EQ2_WOLF_LEATHER", 3]]]],
+  ["EQ2_ALT_WEAPON_T3_BASTION", "Sunscar Citadel Warmaul", 3, "weapon", "tank", "BASTION", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_BASTION_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_ALT_WEAPON_T3_DAWNKEEPER", "Sunscar Dawnkeeper Crozier", 3, "weapon", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_DAWNKEEPER_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_ALT_WEAPON_T3_DREADGUARD", "Sunscar Dread Falchion", 3, "weapon", "tank", "DREADGUARD", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_DREADGUARD_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_ALT_WEAPON_T3_HEXWEAVER", "Sunscar Hexweaver Staff", 3, "weapon", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_HEXWEAVER_FOUNDATION", "tailoring", 20, 6800, 945, 567, null, [["EQ2_DUNE_CLOTH", 6], ["EQ2_DUNE_RESIN", 3], ["EQ2_TREATED_DUNEWOOD", 9]]]],
+  ["EQ2_ALT_WEAPON_T3_IRONWARDEN", "Sunscar Oathbound Greathammer", 3, "weapon", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_IRONWARDEN_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_ALT_WEAPON_T3_KNIFE_DANCER", "Sunscar Knife Dancer Venom Blades", 3, "weapon", "damage", "KNIFE_DANCER", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_KNIFE_DANCER_FOUNDATION", "tailoring", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_ALT_WEAPON_T3_RAVAGER", "Sunscar Ravager War Cleaver", 3, "weapon", "damage", "RAVAGER", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_RAVAGER_FOUNDATION", "smithing", 20, 6800, 945, 567, null, [["EQ2_DUNE_RESIN", 2], ["EQ2_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6], ["SUNSTONE_INGOT", 12]]]],
+  ["EQ2_ALT_WEAPON_T3_STONECALLER", "Sunscar Stonecaller Totem", 3, "weapon", "support", "STONECALLER", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_STONECALLER_FOUNDATION", "tailoring", 20, 6800, 945, 567, null, [["EQ2_DUNE_CLOTH", 6], ["EQ2_DUNE_RESIN", 3], ["EQ2_TREATED_DUNEWOOD", 9]]]],
+  ["EQ2_ALT_WEAPON_T3_WAYFINDER", "Sunscar Wayfinder Shortbow", 3, "weapon", "damage", "WAYFINDER", null, null, "t1_t4_craft_review", 26, ["EQ2_ALT_WEAPON_T3_WAYFINDER_FOUNDATION", "tailoring", 20, 6800, 945, 567, null, [["EQ2_DUNE_BOWSTRING", 5], ["EQ2_SUNSCAR_LEATHER", 3], ["EQ2_TREATED_DUNEWOOD", 9], ["SUNSCALE", 2]]]],
+  ["EQ2_ALT_WEAPON_T4_BASTION", "Glassbound Citadel Warmaul", 4, "weapon", "tank", "BASTION", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_BASTION_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_ALT_WEAPON_T4_DAWNKEEPER", "Glassbound Dawnkeeper Crozier", 4, "weapon", "support", "DAWNKEEPER", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_DAWNKEEPER_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_ALT_WEAPON_T4_DREADGUARD", "Glassbound Dread Falchion", 4, "weapon", "tank", "DREADGUARD", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_DREADGUARD_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_ALT_WEAPON_T4_HEXWEAVER", "Glassbound Hexweaver Staff", 4, "weapon", "damage", "HEXWEAVER", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_HEXWEAVER_FOUNDATION", "tailoring", 34, 13500, 1451, 891, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 5], ["EQ2_MIRAGE_THREAD", 7], ["EQ2_REED_BINDING", 5], ["EQ2_TREATED_DUNEWOOD", 12]]]],
+  ["EQ2_ALT_WEAPON_T4_IRONWARDEN", "Glassbound Oathbound Greathammer", 4, "weapon", "tank", "IRONWARDEN", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_IRONWARDEN_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_ALT_WEAPON_T4_KNIFE_DANCER", "Glassbound Knife Dancer Venom Blades", 4, "weapon", "damage", "KNIFE_DANCER", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_KNIFE_DANCER_FOUNDATION", "tailoring", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_ALT_WEAPON_T4_RAVAGER", "Glassbound Ravager War Cleaver", 4, "weapon", "damage", "RAVAGER", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_RAVAGER_FOUNDATION", "smithing", 34, 13500, 1451, 891, null, [["EQ2_GLASSBOUND_ALLOY_BAR", 15], ["EQ2_GLASSBOUND_RIVETS", 7], ["EQ2_HARDENED_SUNSCAR_LEATHER", 5], ["EQ2_TREATED_DUNEWOOD", 6]]]],
+  ["EQ2_ALT_WEAPON_T4_STONECALLER", "Glassbound Stonecaller Totem", 4, "weapon", "support", "STONECALLER", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_STONECALLER_FOUNDATION", "tailoring", 34, 13500, 1451, 891, null, [["ASTRAL_SCRIPT", 1], ["EQ2_AMBER_FOCUS", 5], ["EQ2_MIRAGE_THREAD", 7], ["EQ2_REED_BINDING", 5], ["EQ2_TREATED_DUNEWOOD", 12]]]],
+  ["EQ2_ALT_WEAPON_T4_WAYFINDER", "Glassbound Wayfinder Shortbow", 4, "weapon", "damage", "WAYFINDER", null, null, "t1_t4_craft_review", 40, ["EQ2_ALT_WEAPON_T4_WAYFINDER_FOUNDATION", "tailoring", 34, 13500, 1451, 891, null, [["EQ2_FEATHER_FLETCHING", 6], ["EQ2_SUNSCAR_LEATHER", 7], ["EQ2_TREATED_DUNEWOOD", 12], ["EQ2_VENOM_TREATED_GRIP", 5]]]],
+  ["EQ2_ALT_WEAPON_T5_BASTION", "Frostmarch Citadel Warmaul", 5, "weapon", "all", "BASTION", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_BASTION_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_ALT_WEAPON_T5_DAWNKEEPER", "Frostmarch Dawnkeeper Crozier", 5, "weapon", "all", "DAWNKEEPER", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_DAWNKEEPER_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_ALT_WEAPON_T5_DREADGUARD", "Frostmarch Dread Falchion", 5, "weapon", "all", "DREADGUARD", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_DREADGUARD_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_ALT_WEAPON_T5_HEXWEAVER", "Frostmarch Hexweaver Staff", 5, "weapon", "all", "HEXWEAVER", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_HEXWEAVER_FOUNDATION", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
+  ["EQ2_ALT_WEAPON_T5_IRONWARDEN", "Frostmarch Oathbound Greathammer", 5, "weapon", "all", "IRONWARDEN", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_IRONWARDEN_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_ALT_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Venom Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_KNIFE_DANCER_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_ALT_WEAPON_T5_RAVAGER", "Frostmarch Ravager War Cleaver", 5, "weapon", "all", "RAVAGER", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_RAVAGER_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_ALT_WEAPON_T5_STONECALLER", "Frostmarch Stonecaller Totem", 5, "weapon", "all", "STONECALLER", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_STONECALLER_FOUNDATION", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
+  ["EQ2_ALT_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Shortbow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_ALT_WEAPON_T5_WAYFINDER_FOUNDATION", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
 ];
 var LAUNCH_MATERIALS_V2 = [
   ["AMBERGLASS", "Amberglass", "Sunscar", 4, "gather", ["Buried Observatory"], 36, null, null],
@@ -45773,7 +45827,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation, varia
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -45854,7 +45908,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash, _key) {
     super();
@@ -45922,7 +45976,7 @@ var HMAC = class extends Hash {
 var hmac = (hash, key, message) => new HMAC(hash, key).update(message).digest();
 hmac.create = (hash, key) => new HMAC(hash, key);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -46042,7 +46096,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -46182,7 +46236,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -49679,12 +49733,16 @@ for (const item of EQUIPMENT_ITEMS_V33) {
   if (!match) continue;
   tieredRewards.set(item.id, { itemId: MATERIAL_ID, quantity: Math.max(1, Math.ceil(Number(match[1]) / 2)) });
 }
+for (const item of EQ2_GEAR_ITEMS) {
+  tieredRewards.set(item.id, { itemId: MATERIAL_ID, quantity: Math.max(1, Math.ceil(item.equipmentTier / 2)) });
+}
+var eq2RecipeByItem = new Map(EQ2_GEAR_RECIPES.map((recipe2) => [recipe2.output.itemId, recipe2]));
 
 // ../apps/mobile/src/content/quests.ts
 init_progression();
 var QUESTS = [
   { id: "QST_001", name: "A Name in the Ledger", description: "Defeat 5 Moss Rats.", kind: "kills", targetId: "MOSS_RAT", required: 5, rewardGold: 40, rewardItemId: "MOSS_FIBER", rewardItemQty: 5, act: 1, location: "Greenfields", story: "The local ledger has more missing names than living ones. A simple rat cull is hardly heroic, but it is the first chance to prove you can return from the road." },
-  { id: "QST_002", name: "First Blood, First Skill", description: "Complete 3 gathering actions in any gathering skill.", kind: "gather", required: 3, rewardGold: 60, rewardItemId: "COPPER_ORE", rewardItemQty: 4, act: 1, location: "Greenfields Camp", story: "Steel alone will not carry you through Asterfall. The camp quartermaster sends you to learn the land, gather what it gives, and stop depending on supplies brought from safer places." },
+  { id: "QST_002", name: "First Blood, First Skill", description: "Complete 3 gathering actions in any gathering skill.", kind: "gather", required: 3, rewardGold: 180, rewardItemId: "COPPER_ORE", rewardItemQty: 4, act: 1, location: "Greenfields Camp", story: "Steel alone will not carry you through Asterfall. The camp quartermaster sends you to learn the land, gather what it gives, and stop depending on supplies brought from safer places." },
   { id: "QST_003", name: "A Hound's Trail", description: "Travel to Ironwood Forest, then trace its paths to discover the Ironwood Wolf encounter.", kind: "exploration", targetId: "SCOUT_IRONWOOD", skillId: "exploration", required: 1, requiredCharacterLevel: 7, rewardGold: 90, rewardItemId: "IRONWOOD_LOG", rewardItemQty: 4, act: 1, location: "Ironwood Verge", story: "The wardens have found wolf tracks along the Ironwood verge, but no reliable path to the pack. Travel to the forest first, then trace its old trails to reveal where the wolves are hunting and open the road for future expeditions." },
   { id: "QST_004", name: "Tools of the Trade", description: "Equip at least 2 pieces of gear.", kind: "equip", required: 2, rewardGold: 110, rewardItemId: "GREENWOOD_LOG", rewardItemQty: 6, act: 1, location: "Asterfall Workshop", story: "The smith laughs at the state of your equipment and refuses to call luck a fighting style. If you intend to push deeper, you will need a kit built for more than field vermin." },
   { id: "QST_005", name: "Into Ironwood", description: "Reach character level 10.", kind: "level", required: 10, rewardGold: 160, rewardItemId: "IRONWOOD_LOG", rewardItemQty: 4, act: 1, location: "Ironwood Gate", story: "Rumours from the forest no longer sound like frightened farmers exaggerating. Something beneath the roots is stirring, and the wardens will only open the deeper paths to adventurers who have survived long enough to matter." },
@@ -50748,7 +50806,7 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
   const nameError = characterNameError(normalizedName || "Adventurer");
   if (nameError) throw new Error(nameError);
   const equipment = { weapon: c.starterEquipment.weapon };
-  let maxHp = c.hp;
+  let maxHp = Math.ceil(c.hp * earlyLevelBaseStatScale(1));
   for (const id of Object.values(equipment)) {
     const d = itemDef(id);
     maxHp += d.hp || 0;
@@ -50763,7 +50821,8 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
 function effectiveStats(state) {
   const c = state.character;
   if (!c) return { hp: 0, attack: 0, defense: 0, power: 0, critChance: 0, critMultiplier: 1.5, accuracy: 0.84, evasion: 0.04, haste: 0.05, armor: 0, ward: 0, tenacity: 0, potency: 0, penetration: 0, classHealing: 1, abilityDamage: 0, healingPower: 0 };
-  let hp = c.hp, attack = c.attack, defense = c.defense;
+  const baseScale = earlyLevelBaseStatScale(c.level);
+  let hp = c.hp * baseScale, attack = c.attack * baseScale, defense = c.defense * baseScale;
   let gearAttack = 0, gearDefense = 0;
   for (const id of Object.values(c.equipment)) {
     if (!id) continue;
@@ -50843,11 +50902,12 @@ function combatPowerRating(state) {
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats6 = effectiveStats(state), player2 = statScore(stats6, powerLevel);
   const role2 = CLASSES.find((def2) => def2.id === character.classId)?.role;
+  const baseScale = earlyLevelBaseStatScale(character.level), baseHp = character.hp * baseScale, baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
   const base = statScore({
-    hp: character.hp,
-    attack: character.attack,
-    defense: character.defense,
-    power: Math.round(character.attack * 1.5 + character.defense * 0.8 + character.hp * 0.08 + powerLevel * 3.5),
+    hp: baseHp,
+    attack: baseAttack,
+    defense: baseDefense,
+    power: Math.round(baseAttack * 1.5 + baseDefense * 0.8 + baseHp * 0.08 + powerLevel * 3.5),
     critChance: role2 === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,

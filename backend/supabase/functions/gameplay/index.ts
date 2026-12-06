@@ -47257,7 +47257,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation2, vari
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// ../../../../backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -47338,7 +47338,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// ../../../../backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash3, _key) {
     super();
@@ -47406,7 +47406,7 @@ var HMAC = class extends Hash {
 var hmac = (hash3, key, message) => new HMAC(hash3, key).update(message).digest();
 hmac.create = (hash3, key) => new HMAC(hash3, key);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// ../../../../backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -47526,7 +47526,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// ../../../../backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -47666,7 +47666,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// ../../../../backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -58067,14 +58067,80 @@ var FALLEN_KNIGHT_SKILL_KITS = {
 function classSkillDamageShare(classId) {
   return Object.prototype.hasOwnProperty.call(FALLEN_KNIGHT_SKILL_KITS, classId) ? FALLEN_KNIGHT_SKILL_KITS[classId].damageShare : 0;
 }
-function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
+var classPressure = (pick) => Object.fromEntries(Object.entries(FALLEN_KNIGHT_SKILL_KITS).map(([id, kit]) => [id, pick(kit)]));
+function fallenKnightEncounter() {
   const monster = MONSTERS.find((row) => row.id === "FALLEN_KNIGHT");
   if (!monster) throw new Error("fallen_knight_missing");
-  const bossSecondary = regionalEnemySecondaryStats(monster);
+  return {
+    id: "FALLEN_KNIGHT",
+    name: "Fallen Knight",
+    level: monster.level,
+    hp: monster.hp,
+    attack: monster.attack,
+    defense: monster.defense,
+    secondary: regionalEnemySecondaryStats(monster),
+    maxDurationMs: FALLEN_KNIGHT_MAX_DURATION_MS,
+    phase2At: 0.65,
+    phase3At: 0.3,
+    pressure: classPressure((kit) => kit.pressure ?? 1),
+    basic: { id: "FALLEN_SLASH", label: "Fallen Slash", coeff: 1, telegraphMs: 0 },
+    heavy: { id: "OATHBREAKER", label: "Oathbreaker", coeff: 1.62, telegraphMs: 900 },
+    collapse: { id: "OATHGLASS_COLLAPSE", label: "Oathglass Collapse", coeff: 1.38, telegraphMs: 1250 },
+    text: {
+      start: "The Fallen Knight raises the oathglass blade.",
+      phase2Id: "OATHGLASS_WARD",
+      phase2Telegraph: "Oathglass Ward forming",
+      phase2Label: "PHASE II \xB7 Oathglass Ward",
+      phase3Id: "LAST_OATH",
+      phase3Telegraph: "The Last Oath ignites",
+      phase3Label: "PHASE III \xB7 Last Oath",
+      enrageId: "OATHGLASS_ENRAGE",
+      enrageTelegraph: "The oathglass blade overloads.",
+      enrageLabel: "Oathglass Rupture",
+      victory: "The Fallen Knight falls.",
+      defeat: "You are forced back from the oathglass road."
+    }
+  };
+}
+var SAND_TYRANT_ENCOUNTER = {
+  id: "BOSS_002",
+  name: "The Sand Tyrant",
+  level: 45,
+  hp: 15e4,
+  attack: 120,
+  defense: 60,
+  secondary: { accuracy: 0.93, evasion: 0.05, critChance: 0.08, critMultiplier: 1.6, haste: 0.03 },
+  maxDurationMs: 1e5,
+  phase2At: 0.66,
+  phase3At: 0.33,
+  pressure: { IRONWARDEN: 3.92, BASTION: 3.92, DREADGUARD: 2.91, WAYFINDER: 0.75, RAVAGER: 0.7, HEXWEAVER: 0.73, KNIFE_DANCER: 0.84, DAWNKEEPER: 3.66, STONECALLER: 2.22 },
+  basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
+  heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900 },
+  collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250 },
+  text: {
+    start: "The Sand Tyrant rises from the dunes.",
+    phase2Id: "CROWN_OF_PILLARS",
+    phase2Telegraph: "Crown of Pillars rising",
+    phase2Label: "PHASE II \xB7 Crown of Pillars",
+    phase3Id: "TYRANT_SANDSTORM",
+    phase3Telegraph: "The Tyrant Sandstorm closes in",
+    phase3Label: "PHASE III \xB7 Tyrant Sandstorm",
+    enrageId: "SANDSTORM_COLLAPSE",
+    enrageTelegraph: "The sandstorm collapses inward.",
+    enrageLabel: "Sandstorm Collapse",
+    victory: "The Sand Tyrant falls.",
+    defeat: "The sandstorm drives you back from the Crown."
+  }
+};
+function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
+  return simulateStoryBossBattle(fallenKnightEncounter(), player, seed, mode);
+}
+function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
+  const monster = boss2, bossSecondary = boss2.secondary, maxDurationMs = boss2.maxDurationMs;
   const bossMaxHp = monster.hp, playerMaxHp = Math.max(1, Math.round(player.maxHp));
   let bossHp = bossMaxHp, playerHp = clamp8(Math.round(player.currentHp || playerMaxHp), 1, playerMaxHp);
   let phase = 1, phaseWardUntilMs = 0, rngIndex = 0, bossAttackCount = 0;
-  const phase2GateHp = Math.ceil(bossMaxHp * 0.65), phase3GateHp = Math.ceil(bossMaxHp * 0.3);
+  const phase2GateHp = Math.ceil(bossMaxHp * boss2.phase2At), phase3GateHp = Math.ceil(bossMaxHp * boss2.phase3At);
   const classId = Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES, player.classId) ? player.classId : void 0;
   const classAbility = classId ? HUNT_CLASS_TECHNIQUES[classId] : void 0;
   const classRank = Number.isFinite(player.classSkillLevel) ? Math.max(1, Math.min(100, Math.floor(player.classSkillLevel))) : 1;
@@ -58087,7 +58153,7 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   const skillDamage = ap * (1 + clamp8(player.gearAbilityDamage ?? 0, 0, 0.5));
   const playerAttackIntervalMs = clamp8(Math.round(2350 / Math.max(0.65, (1 + player.haste) * player.actionSpeedMultiplier)), 900, 3200);
   let nextClassReadyAtMs = 0, fortressFollowup = false, skillStrikePending = false;
-  const kit = classId ? FALLEN_KNIGHT_SKILL_KITS[classId] : void 0;
+  const kit = classId ? { ...FALLEN_KNIGHT_SKILL_KITS[classId], pressure: boss2.pressure[classId] } : void 0;
   const skillStrikeShare = kit?.damageShare ?? 0, plainStrikeScale = 1 - skillStrikeShare;
   const castEveryMs = classAbility ? Math.ceil(classAbility.cooldownSeconds * 1e3 / (kit?.guard || kit?.heal ? 2850 : 1)) * (kit?.guard || kit?.heal ? 2850 : 1) : 0;
   const strikesPerCast = Math.max(1, castEveryMs / playerAttackIntervalMs);
@@ -58096,21 +58162,21 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   const playerHitChance = clamp8(player.accuracy - bossSecondary.evasion, 0.55, 0.99);
   let nextPlayerAt = 650, nextBossAt = 1800;
   const push = (event) => events.push({ ...event, playerHp: Math.max(0, Math.round(playerHp)), bossHp: Math.max(0, Math.round(bossHp)), phase });
-  push({ atMs: 0, type: "battle_start", label: "The Fallen Knight raises the oathglass blade." });
+  push({ atMs: 0, type: "battle_start", label: boss2.text.start });
   const enterPhase = (atMs, next) => {
     phase = next;
     phasesReached.push(next);
     if (next === 2) {
       phaseWardUntilMs = atMs + 7e3;
-      push({ atMs: Math.max(0, atMs - 220), type: "telegraph", label: "Oathglass Ward forming", abilityId: "OATHGLASS_WARD" });
-      push({ atMs: atMs + 30, type: "phase", label: "PHASE II \xB7 Oathglass Ward" });
+      push({ atMs: Math.max(0, atMs - 220), type: "telegraph", label: boss2.text.phase2Telegraph, abilityId: boss2.text.phase2Id });
+      push({ atMs: atMs + 30, type: "phase", label: boss2.text.phase2Label });
     } else {
-      push({ atMs: Math.max(0, atMs - 220), type: "telegraph", label: "The Last Oath ignites", abilityId: "LAST_OATH" });
-      push({ atMs: atMs + 30, type: "phase", label: "PHASE III \xB7 Last Oath" });
+      push({ atMs: Math.max(0, atMs - 220), type: "telegraph", label: boss2.text.phase3Telegraph, abilityId: boss2.text.phase3Id });
+      push({ atMs: atMs + 30, type: "phase", label: boss2.text.phase3Label });
     }
   };
   let now = 0;
-  while (now < FALLEN_KNIGHT_MAX_DURATION_MS && bossHp > 0 && playerHp > 0) {
+  while (now < maxDurationMs && bossHp > 0 && playerHp > 0) {
     if (nextPlayerAt <= nextBossAt) {
       now = nextPlayerAt;
       const hit = random01(seed, rngIndex++) <= playerHitChance;
@@ -58149,18 +58215,8 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
     bossAttackCount++;
     const phaseHaste = phase === 3 ? 0.18 : phase === 2 ? 0.07 : 0;
     const attackInterval = clamp8(Math.round(2850 / (1 + bossSecondary.haste + phaseHaste)), 1450, 3400);
-    let abilityId = "FALLEN_SLASH", label = "Fallen Slash", coeff = 1, telegraph = 0;
-    if (bossAttackCount % 6 === 0) {
-      abilityId = "OATHGLASS_COLLAPSE";
-      label = "Oathglass Collapse";
-      coeff = 1.38;
-      telegraph = 1250;
-    } else if (bossAttackCount % 3 === 0) {
-      abilityId = "OATHBREAKER";
-      label = "Oathbreaker";
-      coeff = 1.62;
-      telegraph = 900;
-    }
+    const strike = bossAttackCount % 6 === 0 ? boss2.collapse : bossAttackCount % 3 === 0 ? boss2.heavy : boss2.basic;
+    const abilityId = strike.id, label = strike.label, coeff = strike.coeff, telegraph = strike.telegraphMs;
     if (telegraph) push({ atMs: Math.max(0, now - telegraph), type: "telegraph", label: `${label} incoming`, abilityId });
     const bossAccuracy = clamp8(bossSecondary.accuracy + (phase === 3 ? 0.025 : 0), 0.55, 0.99);
     const bossHitChance = clamp8(bossAccuracy - player.evasion, 0.55, 0.99);
@@ -58227,21 +58283,21 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
     nextBossAt += attackInterval;
   }
   if (bossHp > 0 && playerHp > 0) {
-    now = FALLEN_KNIGHT_MAX_DURATION_MS;
-    push({ atMs: now - 900, type: "telegraph", label: "The oathglass blade overloads.", abilityId: "OATHGLASS_ENRAGE" });
+    now = maxDurationMs;
+    push({ atMs: now - 900, type: "telegraph", label: boss2.text.enrageTelegraph, abilityId: boss2.text.enrageId });
     const amount = Math.max(playerHp, Math.round(playerMaxHp * 0.75));
     playerHp = 0;
-    push({ atMs: now, type: "boss_hit", label: "Oathglass Rupture", abilityId: "OATHGLASS_ENRAGE", amount });
+    push({ atMs: now, type: "boss_hit", label: boss2.text.enrageLabel, abilityId: boss2.text.enrageId, amount });
   }
   const won = bossHp <= 0 && playerHp > 0;
-  push({ atMs: Math.min(FALLEN_KNIGHT_MAX_DURATION_MS, now + 450), type: won ? "victory" : "defeat", label: won ? "The Fallen Knight falls." : "You are forced back from the oathglass road." });
+  push({ atMs: Math.min(maxDurationMs, now + 450), type: won ? "victory" : "defeat", label: won ? boss2.text.victory : boss2.text.defeat });
   events.sort((a, b) => a.atMs - b.atMs || a.type.localeCompare(b.type));
   return {
-    bossId: "FALLEN_KNIGHT",
-    bossName: "Fallen Knight",
+    bossId: boss2.id,
+    bossName: boss2.name,
     mode,
     won,
-    durationMs: Math.min(FALLEN_KNIGHT_MAX_DURATION_MS, now + 450),
+    durationMs: Math.min(maxDurationMs, now + 450),
     bossMaxHp,
     playerMaxHp,
     finalBossHp: Math.max(0, Math.round(bossHp)),
@@ -58515,14 +58571,15 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
   if (zoneIdForTarget(monsterId) !== currentRegionId(state)) throw new Error(`Travel to ${m.zone} before fighting ${m.name}`);
   return { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: normalizeTrainingFocus(state.character.trainingFocus), classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
 }
-function regionalEquippedTierGap(state, expectedTier) {
+function regionalEquippedTierGap(state, expectedTier, tierOf) {
   if (!state.character || expectedTier <= 0) return 0;
   const items = Object.values(state.character.equipment).filter((id) => typeof id === "string" && id.length > 0);
   const gap = items.reduce((total, id) => {
-    const match = /^T([1-9])P_/.exec(id), tier = match ? Number(match[1]) : 0;
+    const match = /^T([1-9])P_/.exec(id), tier = tierOf ? tierOf(id) : match ? Number(match[1]) : 0;
     return total + Math.max(0, expectedTier - tier);
   }, 0);
-  return (gap + Math.max(0, 10 - items.length) * expectedTier) / 10;
+  const filled = tierOf ? items.length - (state.character.equipment.offhand ? 1 : 0) : items.length;
+  return (gap + Math.max(0, (tierOf ? 9 : 10) - filled) * expectedTier) / 10;
 }
 function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index = 0, allowAutoTravel = true, boundaryReview, previousKind) {
   state = recoverOrphanedFaithPractice(state, nowMs);
@@ -60080,7 +60137,20 @@ function equipNoviceSet(state) {
 }
 var FALLEN_KNIGHT_EXPECTED_GEAR_TIER = 2;
 function fallenKnightGearReadiness(state) {
-  const tierGap = regionalEquippedTierGap(state, FALLEN_KNIGHT_EXPECTED_GEAR_TIER);
+  return storyBossGearReadiness(state, FALLEN_KNIGHT_EXPECTED_GEAR_TIER);
+}
+var SAND_TYRANT_EXPECTED_GEAR_TIER = 4;
+function sandTyrantGearReadiness(state) {
+  return storyBossGearReadiness(state, SAND_TYRANT_EXPECTED_GEAR_TIER, equippedGearTier);
+}
+function equippedGearTier(itemId) {
+  const tier = itemDef(itemId).equipmentTier;
+  if (typeof tier === "number" && tier > 0) return tier;
+  const match = /^T([1-9])[PX]_/.exec(itemId);
+  return match ? Number(match[1]) : 0;
+}
+function storyBossGearReadiness(state, expectedTier, tierOf) {
+  const tierGap = regionalEquippedTierGap(state, expectedTier, tierOf);
   return {
     tierGap,
     outgoingDamageMultiplier: Math.max(0.7, 1 - tierGap * 0.15),
@@ -60095,12 +60165,12 @@ function fallenKnightTonic(state, tonicId) {
   if (stackQty2(state.inventory.stacks, tonic.id) < 1) throw new Error(`No ${tonic.name} carried. Brew one in Alchemy or withdraw it from the Bank.`);
   return tonic;
 }
-function fallenKnightPlayerSnapshot(state, tonic) {
+function fallenKnightPlayerSnapshot(state, tonic, gear = fallenKnightGearReadiness(state)) {
   const character = state.character;
   if (!character) throw new Error("No character");
   const stats4 = effectiveStats(state), multipliers = characterPermanentMultipliers(state), companion = companionCombatContribution(state), style = classCombatStyle(character.classId);
   const effectGems = equippedEffectGemBonuses(state), baseCritChance = CLASSES.find((def) => def.id === character.classId)?.role === "Damage" ? 0.1 : 0.05, setCombat = equipmentSetCombatModifiers(state, baseCritChance, 0.84);
-  const prep = tonic?.effect.kind === "preparation" ? tonic.effect : void 0, gear = fallenKnightGearReadiness(state);
+  const prep = tonic?.effect.kind === "preparation" ? tonic.effect : void 0;
   return {
     name: character.name,
     classId: character.classId,
@@ -60128,6 +60198,10 @@ function fallenKnightPlayerSnapshot(state, tonic) {
     gearAbilityDamage: stats4.abilityDamage,
     autoEatThresholdPct: state.settings.autoEatThresholdPct
   };
+}
+function sandTyrantPlayerSnapshot(state, tonic) {
+  const snapshot2 = fallenKnightPlayerSnapshot(state, tonic, sandTyrantGearReadiness(state));
+  return { ...snapshot2, currentHp: snapshot2.maxHp };
 }
 function fallenKnightDropRoll(state, seed) {
   const boss2 = MONSTERS.find((row) => row.id === "FALLEN_KNIGHT");
@@ -65516,6 +65590,7 @@ function releasePolicyLoader(url2, publicKey) {
 }
 
 // online/regional-combat.ts
+import { createHash as createHash3 } from "node:crypto";
 init_progression();
 
 // src/server/combat/regional-combat-runtime-v1.ts
@@ -65970,7 +66045,7 @@ async function startRegionalCombatV1(deps, input) {
   await deps.authorizer.assertEncounterUnlocked({ accountId: input.accountId, characterId: input.characterId, encounter });
   const verified = await deps.authorizer.loadVerifiedPlayer({ accountId: input.accountId, characterId: input.characterId, encounter });
   if (verified.snapshot.characterId !== input.characterId) throw new Error("regional_snapshot_character_mismatch");
-  const player = combatantFromVerifiedSnapshot(verified.snapshot, [...verified.abilities]);
+  const player = { ...combatantFromVerifiedSnapshot(verified.snapshot, [...verified.abilities]), ...verified.extra ?? {} };
   const requestHash = createHash("sha256").update(JSON.stringify({ characterId: input.characterId, encounterId: encounter.encounterId })).digest().toString("hex");
   const reservation = {
     receiptId: deps.randomId(),
@@ -66000,9 +66075,17 @@ async function resolveRegionalCombatV1(deps, input) {
   if (reservation.accountId !== input.accountId) throw new Error("regional_combat_owner_mismatch");
   const encounter = regionalCombatCatalogEntryV1(reservation.encounterId);
   if (!encounter || encounter.zoneId !== reservation.zoneId || encounter.contentId !== reservation.contentId || encounter.kind !== reservation.kind) throw new Error("regional_combat_receipt_content_mismatch");
+  const seed = "regional:" + reservation.serverSeed + ":" + reservation.receiptId;
+  const bossOutcome = encounter.kind === "regional_boss" ? deps.resolveBoss?.(reservation, seed) : void 0;
+  const stored = bossOutcome ? { ...bossOutcome, receiptId: reservation.receiptId } : engineResult(reservation, encounter, seed);
+  const committed = await deps.store.commitResult(stored);
+  const reward3 = committed.result.victory ? await settleVerifiedRegionalGemEncounterV1(deps.rewards, { accountId: input.accountId, receiptKey: "regional:" + reservation.receiptId, zoneId: reservation.zoneId, kind: gemKind(reservation.kind), victory: true }) : void 0;
+  return { result: committed.result, reward: reward3, duplicate: committed.duplicate };
+}
+function engineResult(reservation, encounter, seed) {
   const enemy2 = buildRegionalCombatEnemyV1(encounter);
-  const combat = simulateCombat({ seed: "regional:" + reservation.serverSeed + ":" + reservation.receiptId, players: [structuredClone(reservation.player)], enemies: [enemy2], maxDurationMs: 18e4 });
-  const stored = {
+  const combat = simulateCombat({ seed, players: [structuredClone(reservation.player)], enemies: [enemy2], maxDurationMs: 18e4 });
+  return {
     receiptId: reservation.receiptId,
     victory: combat.victory,
     reason: combat.reason,
@@ -66018,9 +66101,6 @@ async function resolveRegionalCombatV1(deps, input) {
     enemyName: combat.enemies[0].definition.name,
     replayCues: regionalReplayCuesV1(combat)
   };
-  const committed = await deps.store.commitResult(stored);
-  const reward3 = committed.result.victory ? await settleVerifiedRegionalGemEncounterV1(deps.rewards, { accountId: input.accountId, receiptKey: "regional:" + reservation.receiptId, zoneId: reservation.zoneId, kind: gemKind(reservation.kind), victory: true }) : void 0;
-  return { result: committed.result, reward: reward3, duplicate: committed.duplicate };
 }
 
 // online/coop-loadout.ts
@@ -66254,6 +66334,43 @@ var RpcRegionalCombatStore = class {
     return this.services.rpc("commit_regional_combat_result_server_v1", { p_account_id: this.accountId, p_receipt_id: input.receiptId, p_result: input });
   }
 };
+var SAND_TYRANT_CONTENT_ID = "BOSS_002";
+function storyBossReplayCues(battle, playerName) {
+  const important = [], actions = [];
+  for (const event of battle.events) {
+    const amount = event.amount === void 0 ? void 0 : Number(event.amount.toFixed(2));
+    if (event.type === "phase") important.push({ atMs: event.atMs, type: "phase", actorName: battle.bossName, abilityName: event.label });
+    else if (event.type === "telegraph") important.push({ atMs: event.atMs, type: "cast", actorName: battle.bossName, targetName: playerName, abilityName: event.label.replace(/ incoming$/, "") });
+    else if (event.type === "victory") important.push({ atMs: event.atMs, type: "victory" });
+    else if (event.type === "defeat") important.push({ atMs: event.atMs, type: "wipe" });
+    else if (event.type === "boss_hit" && amount !== void 0) actions.push({ atMs: event.atMs, type: "damage", actorName: battle.bossName, targetName: playerName, abilityName: event.label, amount, ...event.critical ? { critical: true } : {} });
+    else if (event.type === "player_hit" && amount !== void 0 && (event.critical || event.skillKind === "damage")) actions.push({ atMs: event.atMs, type: "damage", actorName: playerName, targetName: battle.bossName, abilityName: event.skillKind === "damage" ? event.label : "Basic Attack", amount, ...event.critical ? { critical: true } : {} });
+    else if (event.type === "class_skill" && amount !== void 0) actions.push({ atMs: event.atMs, type: event.skillKind === "heal" ? "heal" : "shield", actorName: playerName, targetName: playerName, abilityName: event.label, amount });
+  }
+  const sampled = actions.length <= 14 ? actions : Array.from({ length: 14 }, (_, i) => actions[Math.min(actions.length - 1, Math.floor(i * actions.length / 14))]);
+  return [...important, ...sampled].sort((a, b) => a.atMs - b.atMs).slice(0, 24);
+}
+function resolveSandTyrantReservationV1(reservation, seed) {
+  const snapshot2 = reservation.player.storyBossSnapshot;
+  if (reservation.contentId !== SAND_TYRANT_CONTENT_ID || !snapshot2 || typeof snapshot2 !== "object") return void 0;
+  const battle = simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER, snapshot2, seed, "story");
+  const healingDone = battle.events.reduce((total, event) => total + (event.type === "class_skill" && event.skillKind === "heal" ? event.amount ?? 0 : 0), 0);
+  return {
+    victory: battle.won,
+    reason: battle.won ? "victory" : "wipe",
+    durationMs: battle.durationMs,
+    eventDigest: createHash3("sha256").update(JSON.stringify(battle.events)).digest().toString("hex"),
+    damageDone: battle.bossMaxHp - battle.finalBossHp,
+    healingDone,
+    playerHp: battle.finalPlayerHp,
+    playerMaxHp: battle.playerMaxHp,
+    playerName: snapshot2.name,
+    enemyHp: battle.finalBossHp,
+    enemyMaxHp: battle.bossMaxHp,
+    enemyName: battle.bossName,
+    replayCues: storyBossReplayCues(battle, snapshot2.name)
+  };
+}
 function projection(reservation) {
   return { receiptId: reservation.receiptId, encounterId: reservation.encounterId, zoneId: reservation.zoneId, kind: reservation.kind, contentId: reservation.contentId, status: "ready_to_resolve" };
 }
@@ -66273,6 +66390,7 @@ var OnlineRegionalCombatRuntimeV1 = class {
     const access = await this.services.rpc("regional_combat_access_server_v1", { p_account_id: accountId, p_character_id: request.characterId, p_zone_id: encounter.zoneId, p_content_id: encounter.contentId, p_required_level: rebasedCombatLevelFromLegacyLevel(encounter.level) });
     if (!access.allowed) throw new GameplayError(access.reason ?? "regional_encounter_locked", 403);
     const role = deriveRole(loadout.classId), snapshot2 = { ...loadout.stats, role };
+    const extra = encounter.contentId === SAND_TYRANT_CONTENT_ID ? { storyBossSnapshot: sandTyrantPlayerSnapshot(game.state) } : void 0;
     const store = new RpcRegionalCombatStore(this.services, accountId);
     const reservation = await startRegionalCombatV1({
       store,
@@ -66280,7 +66398,7 @@ var OnlineRegionalCombatRuntimeV1 = class {
         async assertEncounterUnlocked() {
         },
         async loadVerifiedPlayer() {
-          return { snapshot: snapshot2, abilities: structuredClone(loadout.abilities) };
+          return { snapshot: snapshot2, abilities: structuredClone(loadout.abilities), ...extra ? { extra } : {} };
         }
       },
       rewards: this.services,
@@ -66302,6 +66420,7 @@ var OnlineRegionalCombatRuntimeV1 = class {
     const store = new RpcRegionalCombatStore(this.services, accountId);
     const resolution = await resolveRegionalCombatV1({
       store,
+      resolveBoss: resolveSandTyrantReservationV1,
       authorizer: { async assertEncounterUnlocked() {
         throw new Error("not_used");
       }, async loadVerifiedPlayer() {

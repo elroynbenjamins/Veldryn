@@ -79,7 +79,7 @@ import {CHAMPION_DAMAGE_MULTIPLIER,championBonus,isChampionEncounter} from './hu
 import {applyDailySupplyCraft,commitDailySupplyTimedBoost,dailySupplyActivityMode,previewDailySupplyTimedReward,dailySupplySpeedMultiplier,dailySupplyCraftWorkSeconds,dailySupplyAdjustTimedCraftReward,dailySupplyCraftCompletionClock} from './daily-supplies';
 import {professionMasteryMultipliers} from './profession-mastery-v40';
 import {regionalSecondaryExchange} from './regional-enemy-stats';
-import {classSkillDamageShare,simulateFallenKnightStoryBattle,type FallenKnightBattleResult,type FallenKnightPlayerSnapshot} from './story-boss';
+import {classSkillDamageShare,SAND_TYRANT_ENCOUNTER,simulateFallenKnightStoryBattle,simulateStoryBossBattle,type FallenKnightBattleResult,type FallenKnightPlayerSnapshot,type StoryBossBattleResult} from './story-boss';
 import {FALLEN_KNIGHT_CLEAR_REWARD,FALLEN_KNIGHT_WEEKLY_BOUNTY_REWARD,fallenKnightWeeklyStatus,recordFallenKnightWeeklyVictory} from './weekly-boss';
 /** Optional fixed batch count; omitted counts preserve existing AFK-limited production. */
 export function beginAlchemyBatch(state:GameState,recipeId:string,nowMs:number,batches?:number){
@@ -287,14 +287,16 @@ export function startCombat(state:GameState,monsterId:string,nowMs:number,combat
 
 /** Average missing tier across all 10 gear slots, including empty/novice slots.
  * One high-tier item must not bypass the entire regional readiness check. */
-function regionalEquippedTierGap(state:GameState,expectedTier:number){
+function regionalEquippedTierGap(state:GameState,expectedTier:number,tierOf?:(itemId:string)=>number){
   if(!state.character||expectedTier<=0)return 0;
   const items=Object.values(state.character.equipment).filter((id):id is string=>typeof id==='string'&&id.length>0);
   const gap=items.reduce((total,id)=>{
-    const match=/^T([1-9])P_/.exec(id),tier=match?Number(match[1]):0;
+    const match=/^T([1-9])P_/.exec(id),tier=tierOf?tierOf(id):match?Number(match[1]):0;
     return total+Math.max(0,expectedTier-tier);
   },0);
-  return (gap+Math.max(0,10-items.length)*expectedTier)/10;
+  // Tier-aware callers do not count an empty offhand as missing: two-handed classes have none.
+  const filled=tierOf?items.length-(state.character.equipment.offhand?1:0):items.length;
+  return (gap+Math.max(0,(tierOf?9:10)-filled)*expectedTier)/10;
 }
 
 /** Nonpersisted internal review hook. Existing runtime callers omit it. */
@@ -1949,8 +1951,19 @@ export function regionalReadiness(state:GameState){
 /** Chapter 1's first boss is a T2 preparation checkpoint. This only affects
  * the dedicated Fallen Knight story/rematch simulator, not ordinary hunts. */
 export const FALLEN_KNIGHT_EXPECTED_GEAR_TIER=2;
-export function fallenKnightGearReadiness(state:GameState){
- const tierGap=regionalEquippedTierGap(state,FALLEN_KNIGHT_EXPECTED_GEAR_TIER);
+export function fallenKnightGearReadiness(state:GameState){return storyBossGearReadiness(state,FALLEN_KNIGHT_EXPECTED_GEAR_TIER);}
+/** The Sand Tyrant closes Sunscar: a T4 preparation checkpoint. */
+export const SAND_TYRANT_EXPECTED_GEAR_TIER=4;
+/** Reads the tier of every equipped piece, including Equipment 2.0 gear and accessories
+ * (the Fallen Knight's legacy check only recognises T<n>P_ ids). */
+export function sandTyrantGearReadiness(state:GameState){return storyBossGearReadiness(state,SAND_TYRANT_EXPECTED_GEAR_TIER,equippedGearTier);}
+function equippedGearTier(itemId:string){
+ const tier=(itemDef(itemId) as {equipmentTier?:number}).equipmentTier;
+ if(typeof tier==='number'&&tier>0)return tier;
+ const match=/^T([1-9])[PX]_/.exec(itemId);return match?Number(match[1]):0;
+}
+function storyBossGearReadiness(state:GameState,expectedTier:number,tierOf?:(itemId:string)=>number){
+ const tierGap=regionalEquippedTierGap(state,expectedTier,tierOf);
  return {
   tierGap,
   outgoingDamageMultiplier:Math.max(.70,1-tierGap*.15),
@@ -1966,12 +1979,12 @@ export function fallenKnightTonic(state:GameState,tonicId?:string):PotionDefinit
   if(stackQty(state.inventory.stacks,tonic.id)<1)throw new Error(`No ${tonic.name} carried. Brew one in Alchemy or withdraw it from the Bank.`);
   return tonic;
 }
-export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefinition):FallenKnightPlayerSnapshot{
+export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefinition,gear=fallenKnightGearReadiness(state)):FallenKnightPlayerSnapshot{
   const character=state.character;if(!character)throw new Error('No character');
   const stats=effectiveStats(state),multipliers=characterPermanentMultipliers(state),companion=companionCombatContribution(state),style=classCombatStyle(character.classId);
   const effectGems=equippedEffectGemBonuses(state),baseCritChance=CLASSES.find(def=>def.id===character.classId)?.role==='Damage'?.10:.05,setCombat=equipmentSetCombatModifiers(state,baseCritChance,.84);
   // Legacy saved preparations grant nothing; only the tonic brought to this attempt applies.
-  const prep=tonic?.effect.kind==='preparation'?tonic.effect:undefined,gear=fallenKnightGearReadiness(state);
+  const prep=tonic?.effect.kind==='preparation'?tonic.effect:undefined;
   return {
     name:character.name,classId:character.classId,classSkillLevel:characterClassSkills(character)[0]?.level??1,maxHp:stats.hp,currentHp:Math.max(1,Math.min(stats.hp,character.currentHp||stats.hp)),
     attack:stats.attack,defense:stats.defense,power:stats.power,accuracy:stats.accuracy,evasion:stats.evasion,critChance:stats.critChance,critMultiplier:stats.critMultiplier,haste:stats.haste,
@@ -1985,6 +1998,17 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
     tonicAbilityPower:prep?.abilityPowerFraction??0,gearAbilityDamage:stats.abilityDamage,
     autoEatThresholdPct:state.settings.autoEatThresholdPct,
   };
+}
+
+/** Sand Tyrant fights are resolved by the server from a full-health snapshot: the
+ * regional encounter neither reads nor spends current HP, food or potions. */
+export function sandTyrantPlayerSnapshot(state:GameState,tonic?:PotionDefinition):FallenKnightPlayerSnapshot{
+  const snapshot=fallenKnightPlayerSnapshot(state,tonic,sandTyrantGearReadiness(state));
+  return {...snapshot,currentHp:snapshot.maxHp};
+}
+export function previewSandTyrantBattle(state:GameState,seed:string,tonicId?:string):StoryBossBattleResult{
+  if(!state.character)throw new Error('No character');
+  return simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,sandTyrantPlayerSnapshot(state,fallenKnightTonic(state,tonicId)),seed,'story');
 }
 
 function fallenKnightDropRoll(state:GameState,seed:string):ItemStack[]{

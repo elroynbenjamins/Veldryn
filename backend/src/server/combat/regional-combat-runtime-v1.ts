@@ -27,6 +27,8 @@ export const SUNSCAR_REGIONAL_COMBAT_CATALOG_V1:readonly RegionalCombatCatalogEn
 export interface VerifiedRegionalPlayerV1{
   snapshot:VerifiedCombatSnapshot;
   abilities:readonly AbilityDefinition[];
+  /** Extra verified, server-derived data frozen with the reservation's player definition. */
+  extra?:Readonly<Record<string,unknown>>;
 }
 export interface RegionalCombatAuthorizerV1{
   loadVerifiedPlayer(input:{accountId:string;characterId:string;encounter:RegionalCombatCatalogEntryV1}):Promise<VerifiedRegionalPlayerV1>;
@@ -78,7 +80,12 @@ export interface RegionalCombatStoreV1{
   readResult(receiptId:string):Promise<RegionalCombatStoredResultV1|undefined>;
   commitResult(input:RegionalCombatStoredResultV1):Promise<{duplicate:boolean;result:RegionalCombatStoredResultV1}>;
 }
+/** A boss fight resolved outside the shared combat engine (the 2.0 story-boss engine). */
+export type RegionalBossOutcomeV1=Omit<RegionalCombatStoredResultV1,'receiptId'>;
 export interface RegionalCombatRuntimeDepsV1{
+  /** Resolves a regional boss from its frozen reservation. Returning undefined (for
+   * example a reservation made before this resolver existed) falls back to the engine. */
+  resolveBoss?(reservation:RegionalCombatReservationV1,seed:string):RegionalBossOutcomeV1|undefined;
   store:RegionalCombatStoreV1;
   authorizer:RegionalCombatAuthorizerV1;
   rewards:RegionalGemSettlementRpcV1;
@@ -180,7 +187,7 @@ export async function startRegionalCombatV1(deps:RegionalCombatRuntimeDepsV1,inp
   await deps.authorizer.assertEncounterUnlocked({accountId:input.accountId,characterId:input.characterId,encounter});
   const verified=await deps.authorizer.loadVerifiedPlayer({accountId:input.accountId,characterId:input.characterId,encounter});
   if(verified.snapshot.characterId!==input.characterId)throw new Error('regional_snapshot_character_mismatch');
-  const player=combatantFromVerifiedSnapshot(verified.snapshot,[...verified.abilities]);
+  const player={...combatantFromVerifiedSnapshot(verified.snapshot,[...verified.abilities]),...(verified.extra??{})};
   const requestHash=createHash('sha256').update(JSON.stringify({characterId:input.characterId,encounterId:encounter.encounterId})).digest().toString('hex');
   const reservation:RegionalCombatReservationV1={
     receiptId:deps.randomId(),requestId:input.requestId,requestHash,accountId:input.accountId,characterId:input.characterId,
@@ -202,16 +209,21 @@ export async function resolveRegionalCombatV1(deps:RegionalCombatRuntimeDepsV1,i
   if(reservation.accountId!==input.accountId)throw new Error('regional_combat_owner_mismatch');
   const encounter=regionalCombatCatalogEntryV1(reservation.encounterId);
   if(!encounter||encounter.zoneId!==reservation.zoneId||encounter.contentId!==reservation.contentId||encounter.kind!==reservation.kind)throw new Error('regional_combat_receipt_content_mismatch');
+  const seed='regional:'+reservation.serverSeed+':'+reservation.receiptId;
+  const bossOutcome=encounter.kind==='regional_boss'?deps.resolveBoss?.(reservation,seed):undefined;
+  const stored:RegionalCombatStoredResultV1=bossOutcome?{...bossOutcome,receiptId:reservation.receiptId}:engineResult(reservation,encounter,seed);
+  const committed=await deps.store.commitResult(stored);
+  const reward=committed.result.victory?await settleVerifiedRegionalGemEncounterV1(deps.rewards,{accountId:input.accountId,receiptKey:'regional:'+reservation.receiptId,zoneId:reservation.zoneId,kind:gemKind(reservation.kind),victory:true}):undefined;
+  return {result:committed.result,reward,duplicate:committed.duplicate};
+}
+function engineResult(reservation:RegionalCombatReservationV1,encounter:RegionalCombatCatalogEntryV1,seed:string):RegionalCombatStoredResultV1{
   const enemy=buildRegionalCombatEnemyV1(encounter);
-  const combat=simulateCombat({seed:'regional:'+reservation.serverSeed+':'+reservation.receiptId,players:[structuredClone(reservation.player)],enemies:[enemy],maxDurationMs:180000});
-  const stored:RegionalCombatStoredResultV1={
+  const combat=simulateCombat({seed,players:[structuredClone(reservation.player)],enemies:[enemy],maxDurationMs:180000});
+  return {
     receiptId:reservation.receiptId,victory:combat.victory,reason:combat.reason,durationMs:combat.durationMs,eventDigest:resultDigest(combat),
     damageDone:Number(combat.players[0].damageDone.toFixed(2)),healingDone:Number(combat.players[0].healingDone.toFixed(2)),
     playerHp:Number(combat.players[0].hp.toFixed(2)),playerMaxHp:Number(combat.players[0].definition.stats.maxHp.toFixed(2)),playerName:combat.players[0].definition.name,
     enemyHp:Number(combat.enemies[0].hp.toFixed(2)),enemyMaxHp:Number(combat.enemies[0].definition.stats.maxHp.toFixed(2)),enemyName:combat.enemies[0].definition.name,
     replayCues:regionalReplayCuesV1(combat),
   };
-  const committed=await deps.store.commitResult(stored);
-  const reward=committed.result.victory?await settleVerifiedRegionalGemEncounterV1(deps.rewards,{accountId:input.accountId,receiptKey:'regional:'+reservation.receiptId,zoneId:reservation.zoneId,kind:gemKind(reservation.kind),victory:true}):undefined;
-  return {result:committed.result,reward,duplicate:committed.duplicate};
 }

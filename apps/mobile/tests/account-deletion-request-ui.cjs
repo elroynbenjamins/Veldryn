@@ -20,7 +20,8 @@ for(const path of [
  assert.deepEqual(tree.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')),[],path+' must parse');
 }
 
-assert.match(flags,/ONLINE_ACCOUNT_DELETION_REQUESTS_RELEASED=false/,'Request intake stays disabled until staging approval');
+assert.match(flags,/ONLINE_ACCOUNT_DELETION_REQUESTS_RELEASED=true/,'Request intake is on for 2.0: requests are fulfilled by the operator procedure in docs/operations/account-deletion-manual-procedure.md');
+assert.ok(panel.includes('within 30 days of your request'),'The panel states when a request is completed');
 assert.ok(settings.includes("{online&&<OnlineAccountDeletionPanel language={language}/>}")&&settings.includes('Delete local save'),'Online account deletion is separate from local save and character removal');
 assert.ok(panel.includes("guest=session?.user.is_anonymous===true")&&panel.includes("signedIn=!!session&&!!accountId")&&panel.includes("!signedIn"),'Authenticated guests may submit requests, signed-out visitors receive support');
 assert.ok(panel.includes("guest?a('Guest account')")&&panel.includes('Privacy & deletion support'),'Guest identity is labelled and support remains available');

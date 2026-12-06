@@ -58,6 +58,20 @@ There are no file storage buckets on production, so there are no files to remove
 
 If a request cannot be completed within 30 days, tell the player why before the deadline.
 
+## 3a. The blocking cases and the default for each (owner decisions)
+
+These are the records that stop or distort a plain account deletion. Each default below is what the
+script does today. **Each is a recommendation for the owner to confirm or change.**
+
+| Case | What a plain delete would do | Recommended default |
+|---|---|---|
+| Guild ownership (`guilds.owner_account_id`) | Fail: a guild cannot lose its owner. | Refuse. The player hands over or disbands the guild first. Only 3 guilds exist on production today. |
+| Co-op runs the account started (`expedition_runs.created_by`, cascade) | Delete the whole run, including other players' membership and reward records. | Finished runs with other players: hand "started by" to the earliest other member, so nothing of theirs is lost. Unfinished shared runs: refuse and retry a day later. Solo runs: deleted with the account. |
+| Event dungeon completions (`event_dungeon_completions_v1.account_id`) | Fail. | Delete the account's own completion rows; they are personal progress. |
+| Gift campaigns (`reward_gift_campaigns_v1.actor_id`) | Fail. Only staff create campaigns. | Refuse as a staff account; campaign history is an audit record. |
+| Support and operations records (`ops_support_cases.created_by/assigned_to`, `ops_support_notes.created_by`, `ops_alerts`, `ops_remote_config*`, `ops_reset_definitions`) | Fail. These name the staff member who acted. | Refuse as a staff account. A player's own support cases (`ops_support_cases.account_id`) are deleted with the account. |
+| Apple purchase records (once hosted) | Fail: bindings and projection block deletion. | Delete the account's Apple rows. Apple keeps its own purchase records; ours tie a purchase to this account and have no use without it. |
+
 ## 4. Afterwards
 
 - The request row disappears with the account, so the list in section 1 is the to-do list.

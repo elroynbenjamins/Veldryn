@@ -27,7 +27,12 @@ begin
  -- Staff and operator accounts carry audit history that must not be deleted this way.
  if exists(select 1 from public.liveops_admin_users where account_id=v_id)
   or exists(select 1 from public.ops_support_cases where created_by=v_id or assigned_to=v_id)
-  or exists(select 1 from public.ops_support_notes where created_by=v_id) then
+  or exists(select 1 from public.ops_support_notes where created_by=v_id)
+  or exists(select 1 from private.reward_gift_campaigns_v1 where actor_id=v_id)
+  or exists(select 1 from public.ops_alerts where resolved_by=v_id or acknowledged_by=v_id)
+  or exists(select 1 from public.ops_remote_config where updated_by=v_id)
+  or exists(select 1 from public.ops_remote_config_revisions where actor_account_id=v_id)
+  or exists(select 1 from public.ops_reset_definitions where updated_by=v_id) then
   raise exception 'STAFF_ACCOUNT';
  end if;
  -- A guild must not be left without an owner.

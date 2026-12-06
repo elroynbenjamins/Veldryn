@@ -89,5 +89,6 @@ assert.ok(helpRowSource.includes('accessibilityState={{expanded}}')&&helpRowSour
 const disclosure=source('components/StatHelpDisclosure.tsx'),inspect=source('components/ItemQuickInspect.tsx');
 assert.ok(disclosure.includes('statHelpText(language,entry.id)')&&disclosure.includes('accessibilityState={{expanded}}'));
 assert.ok(compareHelpSource.includes('<StatHelpDisclosure')&&compareHelpSource.includes("key={itemId+':'+instanceId+':'+source}"));
-assert.ok(inspect.includes('entries={gearHelpEntries}')&&inspect.includes('entries={rollHelpEntries}')&&inspect.includes('entries={toolHelpEntries}'));
+// Gear and roll help moved out with the generic details disclosure; tool help stays localized in Quick Inspect.
+assert.ok(inspect.includes('entries={toolHelpEntries}')&&!inspect.includes('entries={gearHelpEntries}'));
 console.log('PASS: shared current stat help, exact-copy inspector and all 8 locales');

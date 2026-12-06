@@ -214,10 +214,10 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
       playerHp=Math.max(0,playerHp-amount);
       push({atMs:now,type:'boss_hit',label,abilityId,amount,critical});
       if(defensive){
-        const restorationPct=classId==='DAWNKEEPER'?.12:classId==='DREADGUARD'?.3:classId==='STONECALLER'?.2:0;
+        const restorationPct=classId==='DAWNKEEPER'?.3:classId==='DREADGUARD'?.3:classId==='STONECALLER'?.2:0;
         const restorationBase=classId==='DAWNKEEPER'?amount:prevented;
         if(playerHp>0&&restorationPct>0){
-          const healBudget=Math.floor(restorationBase*(classId==='DAWNKEEPER'?Math.min(.18,restorationPct*classScale*classHealingScale):restorationPct*classScale*classHealingScale)*tonicHealing);
+          const healBudget=Math.floor(restorationBase*(classId==='DAWNKEEPER'?Math.min(.45,restorationPct*classScale*classHealingScale):restorationPct*classScale*classHealingScale)*tonicHealing);
           restored=Math.max(0,Math.min(playerMaxHp-playerHp,healBudget));
           if(restored>0)playerHp+=restored;
         }

@@ -71,6 +71,7 @@ export function OnlineAccountDeletionPanel({language}:{language:Language}){
      <GameButton title={a('Privacy & deletion support')} tone="secondary" onPress={()=>{void Linking.openURL(PRIVACY_POLICY_URL);}}/>
    </>:<>
      <Text style={s.body}>{a('Submitting a request does not delete your account immediately. Your account remains usable until an authorized review completes.')}</Text>
+     <Text style={s.body}>{a('We delete your account and its data within 30 days of your request. You can withdraw the request until deletion starts.')}</Text>
      <View style={s.accountHint}><Text style={s.body}>{a('Signed-in VELDRYN account')}</Text><Text selectable style={s.accountIdentity}>{guest?a('Guest account'):session?.user.email||a('Linked account')}</Text></View>
      {!statusReady?<View style={s.statusBox}>
        <Text accessibilityLiveRegion="polite" style={s.body}>{a(statusLoading?'Checking your deletion request status…':'We could not verify the latest request status. Refresh before submitting anything.')}</Text>

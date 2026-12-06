@@ -1653,7 +1653,7 @@ const details={
 "{preset} bound to {category}.":["{preset} bound to {category}.","{preset} an {category} gebunden.","{preset} vinculado a {category}.","{preset} gekoppeld aan {category}.","{preset} vincolato a {category}.","{preset} lié à {category}."],
 "Save a loadout first":["Save a loadout first","Speichere zuerst eine Vorlage","Guarda una configuración primero","Sla eerst een uitrusting op","Salva prima una configurazione","Sauvegardez d'abord une configuration"],
 "Mining":["Mining","Bergbau","Minería","Mijnbouw","Estrazione","Minage"],
-"Woodcutting":["Woodcutting","Holzfällerei","Tala","Houthakken","Taglio legna","Bûcheronnage"],
+"Woodcutting":["Woodcutting","Holzfällen","Tala","Houthakken","Taglio legna","Bûcheronnage"],
 "Fishing":["Fishing","Fischerei","Pesca","Vissen","Pesca","Pêche"],
 "Herbalism":["Herbalism","Kräuterkunde","Herbalismo","Kruidenkunde","Erboristeria","Herboristerie"],
 "Skill snapshot":["Skill snapshot","Fertigkeitsübersicht","Resumen de habilidades","Vaardigheidsoverzicht","Panoramica abilità","Aperçu des compétences"],

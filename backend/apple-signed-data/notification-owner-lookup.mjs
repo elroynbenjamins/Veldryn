@@ -1,7 +1,7 @@
 // Server-only owner lookup for verified App Store V2 transaction JWS.
 // Used ONLY after the Apple verifier has validated the signed inner JWS.
 // Never create an account binding based on an Apple notification.
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown} from '../supabase/functions/_shared/apple-deployment.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validUuid=x=>typeof x==='string'&&UUID.test(x);
 const SQL='select * from private.apple_notification_owner_by_token_candidate($1::uuid)';
@@ -31,7 +31,7 @@ async function read(db,sql,args){
  }finally{if(client){try{client.release(discard)}catch{}}}
 }
 export function createAppleNotificationOwnerLookup({config,db}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGE||config.readerIdentityVerified!==true||typeof db?.connect!=='function')
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||config.readerIdentityVerified!==true||typeof db?.connect!=='function')
   throw Error('APPLE_OWNER_LOOKUP_DISABLED');
  return async verifiedAppAccountToken=>{
   if(!validUuid(verifiedAppAccountToken))throw Error('APPLE_NOTIFICATION_TOKEN_INVALID');
@@ -61,7 +61,7 @@ const ACCOUNT_SQL='select * from private.apple_notification_owner_by_lease_candi
  * available/required for App Store Server Notifications V2.
  * This is a preflight: ledger settlement must lock the writer fence again. */
 export function createAppleNotificationAccountReader({config,db}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGE||
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||
   config.readerIdentityVerified!==true||typeof db?.connect!=='function')throw Error('APPLE_OWNER_READER_DISABLED');
  return async (accountId,task)=>{
   if(!validUuid(accountId)||task?.accountId!==accountId||!validUuid(task.notificationId)||!validUuid(task.leaseToken)||

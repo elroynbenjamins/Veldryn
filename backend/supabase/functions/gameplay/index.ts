@@ -42254,9 +42254,9 @@ function normalizeMonthlyQuestMilestones(raw2) {
     if (typeof row.key !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(row.key)) continue;
     const claimed = {};
     for (const milestone of MONTHLY_QUEST_MILESTONES) {
-      const record = row.claimed?.[milestone.points];
-      if (!record || typeof record.characterId !== "string" || !record.characterId || !allowedSkills.has(record.skillId) || !Number.isFinite(record.claimedAtMs) || !Number.isFinite(record.xpGranted) || record.xpGranted < 1 || record.xpGranted > milestone.xp) continue;
-      claimed[milestone.points] = { characterId: record.characterId, skillId: record.skillId, claimedAtMs: record.claimedAtMs, xpGranted: record.xpGranted };
+      const record2 = row.claimed?.[milestone.points];
+      if (!record2 || typeof record2.characterId !== "string" || !record2.characterId || !allowedSkills.has(record2.skillId) || !Number.isFinite(record2.claimedAtMs) || !Number.isFinite(record2.xpGranted) || record2.xpGranted < 1 || record2.xpGranted > milestone.xp) continue;
+      claimed[milestone.points] = { characterId: record2.characterId, skillId: record2.skillId, claimedAtMs: record2.claimedAtMs, xpGranted: record2.xpGranted };
     }
     months.push({
       key: row.key,
@@ -53417,8 +53417,8 @@ function professionMasteryRank(points) {
   }
   return lo;
 }
-function professionMasteryView(actionId, record) {
-  const points = Math.max(0, Math.floor(record?.points ?? 0)), rank = professionMasteryRank(points);
+function professionMasteryView(actionId, record2) {
+  const points = Math.max(0, Math.floor(record2?.points ?? 0)), rank = professionMasteryRank(points);
   return {
     actionId,
     points,
@@ -53436,12 +53436,12 @@ function grantProfessionMastery(previous, actionId, actions, nowMs) {
   if (!Number.isFinite(nowMs) || nowMs < 0) throw new Error("invalid_mastery_time");
   return { actionId, points: Math.min(masteryPointsForRank(PROFESSION_MASTERY_MAX_RANK), (previous?.points ?? 0) + actions), updatedAtMs: nowMs };
 }
-function professionMasteryMultipliers(actionId, record) {
-  const view = professionMasteryView(actionId, record);
+function professionMasteryMultipliers(actionId, record2) {
+  const view = professionMasteryView(actionId, record2);
   return { view, xp: 1 + view.xpBonusBps / 1e4, yield: 1 + view.yieldBonusBps / 1e4, speed: 1 + view.speedBonusBps / 1e4 };
 }
-function professionMasteryRankProgress(actionId, record) {
-  const view = professionMasteryView(actionId, record), floor = masteryPointsForRank(view.rank), target2 = view.nextRankPoints, need = Math.max(0, target2 - floor), current = Math.max(0, view.points - floor);
+function professionMasteryRankProgress(actionId, record2) {
+  const view = professionMasteryView(actionId, record2), floor = masteryPointsForRank(view.rank), target2 = view.nextRankPoints, need = Math.max(0, target2 - floor), current = Math.max(0, view.points - floor);
   return { ...view, currentRankPoints: floor, pointsIntoRank: current, pointsForNextRank: need, progress: view.mastered ? 1 : Math.max(0, Math.min(1, current / Math.max(1, need))) };
 }
 
@@ -57878,19 +57878,19 @@ function claimDailySupplies(state, characterId, nowMs, selectedType) {
   if (!state.character || !characterId || state.character.id !== characterId && !(state.otherCharacters ?? []).some((entry2) => entry2.character.id === characterId)) throw new Error("Character is not owned.");
   const status = dailySuppliesStatus(state, nowMs);
   if (!status.canClaim) throw new Error("Daily Supplies were already claimed for this UTC day.");
-  const canonical2 = migrateLegacyDailySupplies(state), current = track(canonical2);
+  const canonical3 = migrateLegacyDailySupplies(state), current = track(canonical3);
   const reward3 = status.reward;
   const type = reward3.kind === "milestone" ? selectedType : reward3.type;
   if (!type || !DAILY_SUPPLY_BOOST_TYPES.includes(type)) throw new Error("Choose a Supply Blessing first.");
   const bank = { ...current.bank ?? {} };
   bank[type] = [...bank[type] ?? [], { bonus: reward3.bonus, seconds: reward3.seconds }].slice(-100);
   const dailySupplies = { ...current, bank, totalClaims: current.totalClaims + 1, lastClaimDayKey: status.currentDayKey };
-  return { state: { ...canonical2, account: { ...canonical2.account, dailySupplies } }, status };
+  return { state: { ...canonical3, account: { ...canonical3.account, dailySupplies } }, status };
 }
 function activateDailySupplyBoost(state, type) {
   if (!state.character) throw new Error("Create a character first.");
   if (!DAILY_SUPPLY_BOOST_TYPES.includes(type)) throw new Error("Unknown Daily Supplies boost.");
-  const canonical2 = migrateLegacyDailySupplies(state), current = track(canonical2);
+  const canonical3 = migrateLegacyDailySupplies(state), current = track(canonical3);
   const bank = { ...current.bank ?? {} }, available = [...bank[type] ?? []].sort((a, b) => b.bonus - a.bonus || b.seconds - a.seconds);
   if (!available.length) throw new Error("No banked charge is available for this boost.");
   const chosen = available.shift();
@@ -57904,7 +57904,7 @@ function activateDailySupplyBoost(state, type) {
     if (active2[type]) queued[type] = [...queued[type] ?? [], { ...active2[type], remainders: void 0 }];
     active2[type] = { ...entry2, remainders: active2[type]?.remainders };
   }
-  return { ...canonical2, account: { ...canonical2.account, dailySupplies: { ...current, bank, active: active2, queued } } };
+  return { ...canonical3, account: { ...canonical3.account, dailySupplies: { ...current, bank, active: active2, queued } } };
 }
 function supplyEntries(state, type) {
   const current = track(state), first = current.active?.[type];
@@ -58000,7 +58000,7 @@ function previewDailySupplyTimedReward(state, reward3, mode) {
 }
 function commitDailySupplyTimedBoost(state, result) {
   if (!state.character) return state;
-  const canonical2 = migrateLegacyDailySupplies(state), current = track(canonical2), active2 = { ...current.active ?? {} }, queued = { ...current.queued ?? {} };
+  const canonical3 = migrateLegacyDailySupplies(state), current = track(canonical3), active2 = { ...current.active ?? {} }, queued = { ...current.queued ?? {} };
   const updates = result.updates ?? {};
   let changed = false;
   for (const type of DAILY_SUPPLY_BOOST_TYPES) {
@@ -58021,7 +58021,7 @@ function commitDailySupplyTimedBoost(state, result) {
     if (rest.length) queued[type] = rest;
     else delete queued[type];
   }
-  return changed ? { ...canonical2, account: { ...canonical2.account, dailySupplies: { ...current, active: active2, queued } } } : canonical2;
+  return changed ? { ...canonical3, account: { ...canonical3.account, dailySupplies: { ...current, active: active2, queued } } } : canonical3;
 }
 function applyDailySupplyCraft(state, input) {
   if (!state.character || input.seconds <= 0) return { state, outputQuantity: input.outputQuantity, xp: input.xp, bonusQuantity: 0, bonusXp: 0 };
@@ -58286,10 +58286,10 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
       playerHp = Math.max(0, playerHp - amount);
       push({ atMs: now, type: "boss_hit", label, abilityId, amount, critical });
       if (defensive) {
-        const restorationPct = classId === "DAWNKEEPER" ? 0.12 : classId === "DREADGUARD" ? 0.3 : classId === "STONECALLER" ? 0.2 : 0;
+        const restorationPct = classId === "DAWNKEEPER" ? 0.3 : classId === "DREADGUARD" ? 0.3 : classId === "STONECALLER" ? 0.2 : 0;
         const restorationBase = classId === "DAWNKEEPER" ? amount : prevented;
         if (playerHp > 0 && restorationPct > 0) {
-          const healBudget = Math.floor(restorationBase * (classId === "DAWNKEEPER" ? Math.min(0.18, restorationPct * classScale * classHealingScale) : restorationPct * classScale * classHealingScale) * tonicHealing);
+          const healBudget = Math.floor(restorationBase * (classId === "DAWNKEEPER" ? Math.min(0.45, restorationPct * classScale * classHealingScale) : restorationPct * classScale * classHealingScale) * tonicHealing);
           restored = Math.max(0, Math.min(playerMaxHp - playerHp, healBudget));
           if (restored > 0) playerHp += restored;
         }
@@ -60354,6 +60354,57 @@ function applySettledIronwoodStoryReview(state, accountId, evidence) {
   return refreshQuests({ ...state, exploredRouteIds, unlockedMonsterIds });
 }
 
+// ../apps/mobile/src/core/compact-gameplay-wire-v1.ts
+var COMPACT_WIRE_MODE_V1 = "compact-v1";
+var COMPACT_WIRE_HEADER_V1 = "x-veldryn-snapshot-mode";
+var COMPACT_WIRE_TOKEN_HEADER_V1 = "x-veldryn-snapshot-token";
+var isWireTokenV1 = (value) => typeof value === "string" && /^v1:[a-f0-9]{64}$/.test(value);
+var record = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+function isWireSnapshotV1(value, accountId) {
+  return record(value) && value.accountId === accountId && Number.isSafeInteger(value.version) && Number(value.version) >= 0 && typeof value.serverNow === "number" && Number.isFinite(value.serverNow) && record(value.state);
+}
+function captureWireBaselineV1(snapshot2, token) {
+  if (!isWireTokenV1(token)) return null;
+  return { accountId: snapshot2.accountId, version: snapshot2.version, token, stateJson: JSON.stringify(snapshot2.state) };
+}
+
+// online/compact-gameplay-wire-v1.ts
+function canonical(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  const row = value;
+  return "{" + Object.keys(row).sort().map((key) => JSON.stringify(key) + ":" + canonical(row[key])).join(",") + "}";
+}
+async function fingerprint(snapshot2, hash3) {
+  const state = JSON.parse(JSON.stringify(snapshot2.state));
+  return "v1:" + await hash3(canonical([snapshot2.accountId, snapshot2.version, state]));
+}
+async function matchingWireBaselineV1(value, accountId, known2, hash3) {
+  if (!isWireTokenV1(known2) || !isWireSnapshotV1(value, accountId)) return null;
+  const token = await fingerprint(value, hash3);
+  return token === known2 ? captureWireBaselineV1(value, token) : null;
+}
+async function encodeGameplayWireV1(value, accountId, known2, base, command, hash3) {
+  if (!isWireSnapshotV1(value, accountId)) return value;
+  const token = await fingerprint(value, hash3), full = { ...value, snapshotTokenV1: token };
+  const { state, ...metadata } = value;
+  let compact;
+  if (!command && known2 === token) compact = { ...metadata, snapshotTokenV1: token, snapshotDeltaV1: { kind: "unchanged", baseToken: token } };
+  if (command && base && base.accountId === accountId && base.token === known2 && value.version === base.version + 1) {
+    const before = JSON.parse(base.stateJson), after = JSON.parse(JSON.stringify(state));
+    const own = (row, key) => Object.prototype.hasOwnProperty.call(row, key);
+    const keys = Object.keys(after).filter((key) => !own(before, key) || canonical(before[key]) !== canonical(after[key]));
+    const remove = Object.keys(before).filter((key) => !own(after, key));
+    const set = Object.fromEntries(keys.map((key) => [key, after[key]]));
+    compact = { ...metadata, snapshotTokenV1: token, snapshotDeltaV1: { kind: "delta", baseToken: base.token, set, remove } };
+  }
+  if (compact) {
+    const bytes = (v) => new TextEncoder().encode(JSON.stringify(v)).length;
+    if (bytes(compact) < bytes(full)) return compact;
+  }
+  return full;
+}
+
 // ../apps/mobile/src/core/ultra-luxe-name-gradients.ts
 var ULTRA_LUXE_GRADIENTS = [
   { id: "ascendant-celestial-name", name: "Astral Radiance", colors: ["#F3C86F", "#FFF4D9", "#D6E8FF"], motion: "starlight" },
@@ -61229,27 +61280,27 @@ var empty = () => ({ linked: [], unlocatedInstanceIds: [], unmarkedPhysicalCopie
 function auditCraftedGearOwnership(state) {
   const audit = empty();
   const definitions2 = craftedGearInstances(state), byId = /* @__PURE__ */ new Map();
-  for (const record of definitions2) {
-    if (byId.has(record.id)) audit.problems.push(`Duplicate crafted record: ${record.id}`);
-    else byId.set(record.id, record);
+  for (const record2 of definitions2) {
+    if (byId.has(record2.id)) audit.problems.push(`Duplicate crafted record: ${record2.id}`);
+    else byId.set(record2.id, record2);
   }
   const observed = /* @__PURE__ */ new Map();
   const trackedItemIds = new Set(definitions2.map((row) => row.itemId));
   const gatheringToolById = /* @__PURE__ */ new Map();
   for (const raw2 of state.account.craftedGatheringToolInstances ?? []) {
-    const record = validateGatheringToolRoll(raw2, raw2.itemId);
-    if (!record || !record.id.startsWith("gtool:")) continue;
-    if (gatheringToolById.has(record.id)) audit.problems.push(`Duplicate gathering tool record: ${record.id}`);
-    else gatheringToolById.set(record.id, record);
+    const record2 = validateGatheringToolRoll(raw2, raw2.itemId);
+    if (!record2 || !record2.id.startsWith("gtool:")) continue;
+    if (gatheringToolById.has(record2.id)) audit.problems.push(`Duplicate gathering tool record: ${record2.id}`);
+    else gatheringToolById.set(record2.id, record2);
   }
   const observedGatheringTools = /* @__PURE__ */ new Set();
   const register = (instanceId, itemId, place, holderCharacterId, slot) => {
-    const record = byId.get(instanceId);
-    if (!record) {
+    const record2 = byId.get(instanceId);
+    if (!record2) {
       audit.problems.push(`Unrecognized crafted instance marker: ${instanceId}`);
       return;
     }
-    if (record.itemId !== itemId) {
+    if (record2.itemId !== itemId) {
       audit.problems.push(`Item definition mismatch for ${instanceId}`);
       return;
     }
@@ -61288,12 +61339,12 @@ function auditCraftedGearOwnership(state) {
     scanStacks(equipmentPouchForCharacter(character).stacks, "equipment_pouch", character.id);
     scanStacks(overflow.stacks, "overflow", character.id);
     const registerToolSlot = (instanceId, itemId) => {
-      const record = gatheringToolById.get(instanceId);
-      if (!record) {
+      const record2 = gatheringToolById.get(instanceId);
+      if (!record2) {
         audit.problems.push(`Unrecognized gathering tool copy: ${instanceId}`);
         return;
       }
-      if (record.itemId !== itemId) {
+      if (record2.itemId !== itemId) {
         audit.problems.push(`Gathering tool item mismatch: ${instanceId}`);
         return;
       }
@@ -61340,11 +61391,11 @@ function auditCraftedGearOwnership(state) {
 function resolveTracked(state, instanceId) {
   const audit = auditCraftedGearOwnership(state);
   if (audit.problems.length) throw new Error("Equipment identity conflict; do not modify items until resolved");
-  const record = craftedGearInstances(state).find((row) => row.id === instanceId);
-  if (!record) throw new Error("Unknown equipment instance");
+  const record2 = craftedGearInstances(state).find((row) => row.id === instanceId);
+  if (!record2) throw new Error("Unknown equipment instance");
   const locations = audit.linked.filter((row) => row.instanceId === instanceId);
   if (locations.length !== 1) throw new Error("Equipment location is not verified; inspect legacy ownership first");
-  return { record, location: locations[0] };
+  return { record: record2, location: locations[0] };
 }
 function withoutInstance(stacks, instanceId) {
   const index = stacks.findIndex((row) => row.instanceId === instanceId);
@@ -61358,7 +61409,7 @@ function appendInstance(stacks, instance, capacity) {
 }
 function moveCraftedGearInstance(state, instanceId, to) {
   if (!state.character) throw new Error("Create a character before moving equipment");
-  const { record, location } = resolveTracked(state, instanceId);
+  const { record: record2, location } = resolveTracked(state, instanceId);
   const from = location.place;
   if (from !== "inventory" && from !== "bank" && from !== "equipment_pouch") throw new Error("Only stored equipment can be transferred");
   if (from === to) return state;
@@ -61366,7 +61417,7 @@ function moveCraftedGearInstance(state, instanceId, to) {
   const source = from === "equipment_pouch" ? equipmentPouch(state) : state[from];
   const target2 = to === "equipment_pouch" ? equipmentPouch(state) : state[to];
   const capacity = to === "equipment_pouch" ? target2.capacity : entitlementStorageCapacity(state, to);
-  const targetStacks = appendInstance(target2.stacks, record, capacity);
+  const targetStacks = appendInstance(target2.stacks, record2, capacity);
   const sourceStacks = withoutInstance(source.stacks, instanceId);
   let next = { ...state };
   if (from === "equipment_pouch") next = { ...next, character: { ...next.character, equipmentPouch: { ...source, stacks: sourceStacks } } };
@@ -61382,23 +61433,23 @@ function setCraftedGearInstanceLock(state, instanceId, locked) {
   if (location.place !== "bank" && location.holderCharacterId !== state.character.id)
     throw new Error("Cannot change another character's equipment protection");
   const records = craftedGearInstances(state);
-  return { ...state, account: { ...state.account, craftedGearInstances: records.map((record) => record.id === instanceId ? { ...record, locked } : record) } };
+  return { ...state, account: { ...state.account, craftedGearInstances: records.map((record2) => record2.id === instanceId ? { ...record2, locked } : record2) } };
 }
 function linkLegacyCraftedGearInstance(state, instanceId, from, stackIndex) {
   if (!state.character) throw new Error("No active character");
   if (!Number.isSafeInteger(stackIndex) || stackIndex < 0) throw new Error("Invalid physical equipment selection");
   const audit = auditCraftedGearOwnership(state);
   if (audit.problems.length) throw new Error("Existing equipment identity conflicts must be resolved before reconciliation");
-  const record = craftedGearInstances(state).find((row) => row.id === instanceId);
-  if (!record) throw new Error("Unknown Forge quality record");
+  const record2 = craftedGearInstances(state).find((row) => row.id === instanceId);
+  if (!record2) throw new Error("Unknown Forge quality record");
   if (!audit.unlocatedInstanceIds.includes(instanceId)) throw new Error("Forge quality record already linked to an equipment copy");
-  const physical = [state.inventory.stacks, state.character.equipmentPouch?.stacks ?? [], state.bank.stacks, state.overflow.stacks, ...(state.otherCharacters ?? []).flatMap((row) => [row.inventory.stacks, row.character.equipmentPouch?.stacks ?? [], row.overflow.stacks])].reduce((sum, stacks2) => sum + stacks2.reduce((n, row) => n + (row.itemId === record.itemId ? row.quantity : 0), 0), 0) + [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)].reduce((n, character) => n + Object.values(character?.equipment ?? {}).filter((id) => id === record.itemId).length, 0);
-  const recorded = craftedGearInstances(state).filter((row) => row.itemId === record.itemId).length;
+  const physical = [state.inventory.stacks, state.character.equipmentPouch?.stacks ?? [], state.bank.stacks, state.overflow.stacks, ...(state.otherCharacters ?? []).flatMap((row) => [row.inventory.stacks, row.character.equipmentPouch?.stacks ?? [], row.overflow.stacks])].reduce((sum, stacks2) => sum + stacks2.reduce((n, row) => n + (row.itemId === record2.itemId ? row.quantity : 0), 0), 0) + [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)].reduce((n, character) => n + Object.values(character?.equipment ?? {}).filter((id) => id === record2.itemId).length, 0);
+  const recorded = craftedGearInstances(state).filter((row) => row.itemId === record2.itemId).length;
   if (physical !== recorded) throw new Error("Legacy equipment count mismatch; inspect unmatched gear before associating Forge quality");
   const container = state[from], source = container.stacks[stackIndex];
-  if (!source || source.itemId !== record.itemId || source.instanceId !== void 0 || !Number.isSafeInteger(source.quantity) || source.quantity < 1)
+  if (!source || source.itemId !== record2.itemId || source.instanceId !== void 0 || !Number.isSafeInteger(source.quantity) || source.quantity < 1)
     throw new Error("Select an unlinked physical copy of exactly the same equipment item");
-  const replacement = source.quantity === 1 ? [{ itemId: source.itemId, quantity: 1, instanceId: record.id }] : [{ itemId: source.itemId, quantity: source.quantity - 1 }, { itemId: source.itemId, quantity: 1, instanceId: record.id }];
+  const replacement = source.quantity === 1 ? [{ itemId: source.itemId, quantity: 1, instanceId: record2.id }] : [{ itemId: source.itemId, quantity: source.quantity - 1 }, { itemId: source.itemId, quantity: 1, instanceId: record2.id }];
   if (source.quantity > 1 && container.stacks.length >= entitlementStorageCapacity(state, from))
     throw new Error("Free one storage slot before separating a legacy equipment stack");
   const stacks = [...container.stacks.slice(0, stackIndex), ...replacement, ...container.stacks.slice(stackIndex + 1)];
@@ -61408,10 +61459,10 @@ function linkLegacyCraftedGearInstance(state, instanceId, from, stackIndex) {
 }
 function equipCraftedGearInstance(state, instanceId) {
   if (!state.character) throw new Error("No active character");
-  const { record, location } = resolveTracked(state, instanceId);
+  const { record: record2, location } = resolveTracked(state, instanceId);
   if (!["inventory", "equipment_pouch"].includes(location.place) || location.holderCharacterId !== state.character.id)
     throw new Error("Move this exact equipment copy into your character storage first");
-  const def = itemDef(record.itemId);
+  const def = itemDef(record2.itemId);
   if (def.type !== "gear" || !def.slot) throw new Error("Not equipment");
   if (def.classRestriction && def.classRestriction !== state.character.classId) throw new Error("This equipment belongs to another class");
   if (state.character.level < (def.requiredLevel ?? 1)) throw new Error(`Requires level ${def.requiredLevel}`);
@@ -61423,47 +61474,47 @@ function equipCraftedGearInstance(state, instanceId) {
   const capacity = fromPouch ? source.capacity : entitlementStorageCapacity(state, "inventory");
   if (returned.length && remaining.filter((row) => row.quantity > 0).length >= capacity)
     throw new Error(fromPouch ? "Equipment Pouch is full; make room before swapping" : "Inventory is full; make room before swapping");
-  const equipment = { ...state.character.equipment, [def.slot]: record.itemId };
-  const equipmentInstanceIds = { ...state.character.equipmentInstanceIds ?? {}, [def.slot]: record.id };
+  const equipment = { ...state.character.equipment, [def.slot]: record2.itemId };
+  const equipmentInstanceIds = { ...state.character.equipmentInstanceIds ?? {}, [def.slot]: record2.id };
   return fromPouch ? { ...state, character: { ...state.character, equipment, equipmentInstanceIds, equipmentPouch: { ...source, stacks: [...remaining, ...returned] } } } : { ...state, inventory: { ...state.inventory, stacks: [...remaining, ...returned] }, character: { ...state.character, equipment, equipmentInstanceIds } };
 }
 function unequipCraftedGearInstance(state, instanceId) {
   if (!state.character) throw new Error("No active character");
   if (state.activity?.kind === "combat") throw new Error("Stop combat before unequipping");
-  const { record, location } = resolveTracked(state, instanceId);
+  const { record: record2, location } = resolveTracked(state, instanceId);
   if (location.place !== "equipped" || location.holderCharacterId !== state.character.id || !location.slot)
     throw new Error("This exact equipment copy is not equipped on the active character");
   const pouch = equipmentPouch(state), space = pouch.stacks.length < pouch.capacity;
-  const stacks = space ? appendInstance(pouch.stacks, record, pouch.capacity) : appendInstance(state.inventory.stacks, record, entitlementStorageCapacity(state, "inventory"));
+  const stacks = space ? appendInstance(pouch.stacks, record2, pouch.capacity) : appendInstance(state.inventory.stacks, record2, entitlementStorageCapacity(state, "inventory"));
   const equipment = { ...state.character.equipment }, equipmentInstanceIds = { ...state.character.equipmentInstanceIds ?? {} };
   delete equipment[location.slot];
   delete equipmentInstanceIds[location.slot];
   return space ? { ...state, character: { ...state.character, equipment, equipmentInstanceIds, equipmentPouch: { ...pouch, stacks } } } : { ...state, inventory: { ...state.inventory, stacks }, character: { ...state.character, equipment, equipmentInstanceIds } };
 }
-function protectedGear(state, record) {
-  if (record.locked === true) throw new Error("This equipment copy is locked");
-  if (state.settings.lockedItemIds?.includes(record.itemId)) throw new Error("This equipment type is locked");
-  if (workingTowardInventoryProtectionMap(state).has(record.itemId))
+function protectedGear(state, record2) {
+  if (record2.locked === true) throw new Error("This equipment copy is locked");
+  if (state.settings.lockedItemIds?.includes(record2.itemId)) throw new Error("This equipment type is locked");
+  if (workingTowardInventoryProtectionMap(state).has(record2.itemId))
     throw new Error("Equipment needed for a Working Toward goal is protected");
-  if (state.settings.favoriteItemIds?.includes(record.itemId)) throw new Error("Favorite equipment cannot be sold or salvaged");
+  if (state.settings.favoriteItemIds?.includes(record2.itemId)) throw new Error("Favorite equipment cannot be sold or salvaged");
   const characters = [state.character, ...(state.otherCharacters ?? []).map((entry2) => entry2.character)].filter(Boolean);
-  if (savedLoadoutProtection(state, record.itemId, record.id).protected)
+  if (savedLoadoutProtection(state, record2.itemId, record2.id).protected)
     throw new Error("A saved loadout protects this equipment copy");
 }
 function disposeCraftedGearInstance(state, instanceId, method) {
   if (!state.character) throw new Error("No active character");
-  const { record, location } = resolveTracked(state, instanceId);
+  const { record: record2, location } = resolveTracked(state, instanceId);
   if (location.place !== "inventory" && location.place !== "bank" && location.place !== "equipment_pouch") throw new Error("Unequip the exact equipment copy before disposal");
   if (location.place !== "bank" && location.holderCharacterId !== state.character.id)
     throw new Error("Cannot dispose equipment carried by another character");
-  protectedGear(state, record);
-  const def = itemDef(record.itemId);
+  protectedGear(state, record2);
+  const def = itemDef(record2.itemId);
   if (def.type !== "gear" || def.knowledgeUnlockId) throw new Error("This equipment cannot be disposed");
   if (method === "salvage" && !equipmentSalvageReward(def.id)) throw new Error("This equipment cannot be salvaged");
   if (method === "sell" && (!Number.isSafeInteger(def.value) || def.value < 0)) throw new Error("Invalid equipment vendor value");
   const source = location.place === "bank" ? state.bank.stacks : location.place === "equipment_pouch" ? equipmentPouch(state).stacks : state.inventory.stacks;
-  const removed = withoutInstance(source, record.id);
-  let next = { ...state, account: { ...state.account, craftedGearInstances: craftedGearInstances(state).filter((row) => row.id !== record.id) } };
+  const removed = withoutInstance(source, record2.id);
+  let next = { ...state, account: { ...state.account, craftedGearInstances: craftedGearInstances(state).filter((row) => row.id !== record2.id) } };
   if (location.place === "equipment_pouch") next = { ...next, character: { ...next.character, equipmentPouch: { ...equipmentPouch(next), stacks: removed } } };
   else next = { ...next, [location.place]: { ...state[location.place], stacks: removed } };
   if (method === "sell") {
@@ -61479,7 +61530,7 @@ function disposeCraftedGearInstance(state, instanceId, method) {
     }
   } else {
     if (!next.character) throw new Error("No active character");
-    const rewards = equipmentSalvageRewards(def.id, record);
+    const rewards = equipmentSalvageRewards(def.id, record2);
     next = { ...next, inventory: inventoryWithSalvageRewards(next.inventory, rewards, entitlementStorageCapacity(next, "inventory")) };
   }
   return next;
@@ -62893,7 +62944,7 @@ function applyBulkInventoryProtection(state, selectedIds, kind, enabled) {
   for (const stack of [...state.inventory.stacks, ...state.bank.stacks]) {
     if (stack.quantity > 0) available.set(inventoryBulkSelectionId(stack), stack);
   }
-  const records = new Map(craftedGearInstances(state).map((record) => [record.id, record]));
+  const records = new Map(craftedGearInstances(state).map((record2) => [record2.id, record2]));
   const itemIds2 = /* @__PURE__ */ new Set(), copyIds = /* @__PURE__ */ new Set();
   for (const id of ids2) {
     const stack = available.get(id);
@@ -65446,13 +65497,13 @@ var GameplayError = class extends Error {
   }
   status;
 };
-var headers = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
+var headers = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
 var json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
 var hash2 = async (value) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))).map((b) => b.toString(16).padStart(2, "0")).join("");
-function canonical(value) {
+function canonical2(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
-  return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + canonical(value[key])).join(",") + "}";
+  if (Array.isArray(value)) return "[" + value.map(canonical2).join(",") + "]";
+  return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + canonical2(value[key])).join(",") + "}";
 }
 function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
   const accountId = await services2.authenticate(token);
@@ -65483,6 +65534,8 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       const player = await authenticatePlayer2(bearer);
       if (!player) return json({ error: "invalid_session" }, 401);
       const { accountId, adminQa } = player;
+      const compactWire = services2.compactSnapshotWireV1 === true && !adminQa && request.headers.get(COMPACT_WIRE_HEADER_V1) === COMPACT_WIRE_MODE_V1;
+      const knownWireToken = compactWire ? request.headers.get(COMPACT_WIRE_TOKEN_HEADER_V1) : null;
       const remembranceRead = new URL(request.url).searchParams.get("view");
       if (remembranceRead === "remembrance" || remembranceRead === "remembrance-archive") {
         if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
@@ -65531,7 +65584,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           throw new GameplayError(e instanceof Error ? e.message : "invalid_command");
         }
         if (command.type.startsWith("qa_") && !adminQa) throw new GameplayError("admin_qa_required", 403);
-        requestHash = await hash2(canonical(command));
+        requestHash = await hash2(canonical2(command));
         const [prior] = await Promise.all([
           services2.rpc(receiptRpc, { p_account_id: accountId, p_request_id: body.requestId }),
           recordActivity(command.type.startsWith("event_") ? "event_action" : "gameplay_action")
@@ -65591,7 +65644,8 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           })()
         ]);
       }
-      if (!body || !command) return json({ state, version: loaded.version, serverNow: loaded.serverNow, accountId });
+      const readSnapshot = { state, version: loaded.version, serverNow: loaded.serverNow, accountId };
+      if (!body || !command) return json(compactWire ? await encodeGameplayWireV1(readSnapshot, accountId, knownWireToken, null, false, hash2) : readSnapshot);
       if (body.expectedVersion !== loaded.version) {
         const committed2 = await services2.rpc(receiptRpc, { p_account_id: accountId, p_request_id: body.requestId });
         if (committed2) {
@@ -65621,6 +65675,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           }
         }
       }
+      const wireBase = compactWire ? await matchingWireBaselineV1(readSnapshot, accountId, knownWireToken, hash2) : null;
       if (command.type === "roster_delete") {
         const characterId = command.args.id;
         const guard2 = await services2.rpc("character_delete_coop_guard_server_v1", { p_account_id: accountId, p_character_id: characterId });
@@ -65677,7 +65732,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       const committed = await services2.rpc(commitRpc, { p_account_id: accountId, p_expected_version: loaded.version, p_expected_gold: loaded.walletGold, p_request_id: body.requestId, p_request_hash: requestHash, p_response: response, p_contributions: contributions, ...privateGrants ? { p_expected_grants: trustedCollectionIds } : {}, ...command.type === "roster_delete" ? { p_deleted_character_id: command.args.id } : {} });
       const questTelemetry = contributions.length > 0 ? services2.rpc("guild_quest_record_contributions_v1", { p_account_id: accountId, p_contributions: contributions.map((e) => ({ ...e, units: e.questUnits ?? e.units })) }).catch(() => void 0) : Promise.resolve();
       await Promise.all([afterResponse(questTelemetry), recordOutcome("committed")]);
-      return json(committed);
+      return json(compactWire ? await encodeGameplayWireV1(committed, accountId, knownWireToken, wireBase, true, hash2) : committed);
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error";
       const conflict = /stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);

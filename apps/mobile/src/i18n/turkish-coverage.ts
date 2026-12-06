@@ -4674,6 +4674,7 @@ export const TURKISH_COVERAGE = {
   "FIRST HUNT": "İLK AV",
   "Make the road safer": "Yolu daha güvenli hâle getir",
   "Start with 5 Moss Rats. Your character handles the fight once you start the hunt.": "5 Yosun Faresiyle başla. Avı başlattığında karakterin savaşı kendi yürütür.",
+  "Start with 5 Moss Rats. Your character handles the fight once you start the hunt. Set up your food rotation along the way — it keeps you healed automatically.": "5 Yosun Faresiyle başla. Avı başlattığında karakterin savaşı kendi yürütür. Yol üstünde yiyecek sıranı ayarla; seni otomatik olarak iyileştirir.",
   "Open Combat, choose Moss Rat in Greenfields, then start the hunt.": "Savaşı aç, Greenfields bölgesinde Yosun Faresini seç ve ava başla.",
   "Show Combat": "Savaşı Göster",
   "YOUR HUNT IS RUNNING": "AVIN DEVAM EDİYOR",

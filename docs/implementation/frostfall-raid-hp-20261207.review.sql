@@ -1,0 +1,3 @@
+-- SUPERSEDED. DO NOT EXECUTE.
+-- Immediate HP increase was applied December 4; see frostfall-2026-immediate-hp.applied.sql.
+-- Weekly transition and ordinary weekly scaling: guild-event-weekly-20261207.review.sql.

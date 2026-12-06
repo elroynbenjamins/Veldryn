@@ -88,6 +88,15 @@ const requestCopy:Record<string,Partial<Record<Language,string>>>={
     "ru": "Отправка запроса не удаляет аккаунт сразу. Им можно пользоваться до завершения проверки уполномоченным сотрудником.",
     "tr": "Talep göndermek hesabını hemen silmez. Yetkili inceleme tamamlanana kadar hesabını kullanabilirsin."
   },
+  "We delete your account and its data within 30 days of your request. You can withdraw the request until deletion starts.": {
+    "de": "Wir löschen dein Konto und die zugehörigen Daten innerhalb von 30 Tagen nach deiner Anfrage. Bis die Löschung beginnt, kannst du die Anfrage zurückziehen.",
+    "es": "Eliminamos tu cuenta y sus datos en un plazo de 30 días desde tu solicitud. Puedes retirar la solicitud hasta que comience la eliminación.",
+    "nl": "We verwijderen je account en de bijbehorende gegevens binnen 30 dagen na je verzoek. Je kunt het verzoek intrekken totdat het verwijderen begint.",
+    "it": "Eliminiamo l'account e i relativi dati entro 30 giorni dalla richiesta. Puoi ritirare la richiesta finché l'eliminazione non ha inizio.",
+    "fr": "Nous supprimons votre compte et ses données dans les 30 jours suivant votre demande. Vous pouvez retirer la demande tant que la suppression n'a pas commencé.",
+    "ru": "Мы удаляем аккаунт и его данные в течение 30 дней после запроса. Запрос можно отозвать, пока удаление не началось.",
+    "tr": "Hesabını ve verilerini talebinden sonraki 30 gün içinde sileriz. Silme başlayana kadar talebini geri çekebilirsin."
+  },
   "Signed-in VELDRYN account": {
     "de": "Angemeldetes VELDRYN-Konto",
     "es": "Cuenta de VELDRYN activa",

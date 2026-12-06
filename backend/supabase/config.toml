@@ -457,6 +457,28 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/play-billing-rtdn/index.ts"
 
+# Apple in-app purchases (iOS). All three are closed until APPLE_COMMERCE_ENABLED and the
+# attestations in APPLE_COMMERCE_ATTESTATIONS are set as function secrets, and the reviewed
+# library only runs against the staging project and Apple Sandbox.
+# See docs/operations/ios-2-0-backend-reconciliation-20261206.md.
+[functions.apple-billing]
+enabled = true
+# The handler verifies every player's JWT with Supabase Auth (getClaims and getUser) itself.
+verify_jwt = false
+entrypoint = "./functions/apple-billing/index.ts"
+
+[functions.apple-notifications]
+enabled = true
+# Apple does not send a Supabase JWT. The handler verifies Apple's signed payload itself.
+verify_jwt = false
+entrypoint = "./functions/apple-notifications/index.ts"
+
+[functions.apple-notification-worker]
+enabled = true
+# Scheduler-only. The handler requires the x-veldryn-worker-secret header.
+verify_jwt = false
+entrypoint = "./functions/apple-notification-worker/index.ts"
+
 [functions.translate-chat-message]
 enabled = true
 verify_jwt = true

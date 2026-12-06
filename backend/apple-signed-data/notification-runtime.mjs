@@ -5,9 +5,9 @@
 import {createAppleNotificationOwnerLookup} from './notification-owner-lookup.mjs';
 import {createAppleNotificationInbox} from './notification-inbox-db.mjs';
 import {handleAppleNotificationHttp} from './notification-http.mjs';
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown} from '../supabase/functions/_shared/apple-deployment.mjs';
 export function createAppleSandboxNotificationRuntime({config,verifier,db,pool,now=Date.now}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGE||
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||
   config.ingressReleased!==true||config.verifierReady!==true||config.inboxReady!==true||db===pool||
   typeof verifier?.notification!=='function'||typeof verifier?.notificationTransaction!=='function'||
   typeof verifier?.renewal!=='function'||typeof now!=='function')

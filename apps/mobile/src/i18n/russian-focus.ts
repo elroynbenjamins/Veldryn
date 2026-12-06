@@ -2559,6 +2559,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "FIRST HUNT": "ПЕРВАЯ ОХОТА",
   "Make the road safer": "Обезопасьте дорогу",
   "Start with 5 Moss Rats. Your character handles the fight once you start the hunt.": "Начните с 5 Moss Rats. После начала охоты персонаж сражается самостоятельно.",
+  "Start with 5 Moss Rats. Your character handles the fight once you start the hunt. Set up your food rotation along the way — it keeps you healed automatically.": "Начните с 5 Moss Rats. После начала охоты персонаж сражается самостоятельно. По пути настройте очередь еды — она лечит вас автоматически.",
   "Open Combat, choose Moss Rat in Greenfields, then start the hunt.": "Откройте бой, выберите Moss Rat в Greenfields и начните охоту.",
   "Show Combat": "Открыть бой",
   "YOUR HUNT IS RUNNING": "ОХОТА ИДЁТ",

@@ -355,9 +355,12 @@ Neither guard executes SQL, and neither substitutes for the PG17 run.
 
 ### Still outstanding before any trading
 
-1. Disposable PG17 run of the full 26-migration chain, the new V16 and V17
-   tests, and the three fixtures patched for the new price-band and lot-policy
-   constraints. Still the one thing no static guard can stand in for.
+1. ~~Disposable PG17 run of the full 26-migration chain and its fixtures.~~
+   **Done 2026-12-06 on PostgreSQL 17.6.** The whole suite runs clean from an
+   empty cluster, exit 0, after fixing six real defects the first run exposed
+   - including `pg_catalog.greatest(...)`, which made the V16 requirement
+   function raise on every call, so the equipment level gate could never have
+   worked. No static guard could have caught that; see the fix commit.
 2. Mounting the locked-offer badge, which needs the authenticated listing and
    item-detail transport that the V12 gate still blocks.
 3. Owner-approved numbers for the five V17 abuse limits, and the reviewed

@@ -16,14 +16,14 @@
 | Gate | Requirement | Status |
 | --- | --- | --- |
 | Runtime safety | Keep hard-false release guards and private grants until explicit review | **PASS / remains OFF** |
-| Database migrations | Dependency-ordered staging reconciliation and PG17 integration | **PARTIAL — the V12 chain passed PG17 earlier; the V16 and V17 migrations and the three patched fixtures have NEVER been applied anywhere. Names and ordering are guarded statically by `market-migration-chain-static.cjs`; the logic is unverified.** |
+| Database migrations | Dependency-ordered staging reconciliation and PG17 integration | **PASS / disposable PG17 17.6 — the full 26-migration chain and all four fixtures run clean from an empty cluster, exit 0. Six defects were found and fixed on that first run; see the V16 progression doc.** |
 | Synthetic economy | Buy once, tax once, cancellation/expiry, no duplicate claims or gear IDs | **PASS / disposable CI** |
 | Price history | Immutable settlement ledger, 7/30/90-day median graph, suppressed thin days | **PASS / STAGING / UI DEFERRED PAST FIRST RELEASE** |
 | Price launch | Initial manual item approvals; zero-sale data must never reprice | **BLOCKED / no initial approvals** |
 | Protected gateway | Verify Supabase Auth token; bind account from Auth, not client; server-only access to private RPC; rate limits | **BLOCKED / no mounted transport** |
 | Marketplace UI | Search/filter/sort, item detail, seller offer management, listing form, confirmation, buy states | **BLOCKED / not mounted** |
 | Inbox equipment | Select buyer character/equipment pouch; distinguish exact gear claim from stack claim | **CLIENT READY / BLOCKED on transport** |
-| Abuse controls | Per-account value limits, velocity throttles, repeated-pair monitoring, transaction receipts and traceability | **BUILT / UNAPPROVED / unverified on PG17** |
+| Abuse controls | Per-account value limits, velocity throttles, repeated-pair monitoring, transaction receipts and traceability | **PASS on PG17 / UNAPPROVED — the throttle refuses every purchase until owner-approved ceilings replace the provisional ones** |
 | Release switch | Separate explicit reviewed migration for launch constraints, operational kill switches, rollback drill | **BLOCKED / NOT AUTHORIZED — the eight constraints to drop are inventoried below** |
 | Live rollout | Private staging QA, production backup, controlled cohort, telemetry and on-call incident procedure | **BLOCKED** |
 

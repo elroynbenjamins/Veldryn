@@ -6,6 +6,7 @@ import {accountText,accountDuration,accountError} from '../i18n/account';
 import {DAILY_SUPPLY_BOOST_TYPES,DAILY_SUPPLY_MILESTONES,dailySupplyRewardForDay,dailySuppliesStatus,dailySupplyBoostLabel,dailySupplyBank,dailySupplyTiers,activeDailySupplyBoosts,dailySupplyBonusText,type DailySupplyBoostType} from '../core/daily-supplies';
 import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
+import {ProgressMark} from '../components/StateMark';
 import {ActionFeedback,type FeedbackTone} from '../components/ActionFeedback';
 import {StatusPill} from '../components/StatusPill';
 import {UiIcon} from '../components/UiIcon';
@@ -70,7 +71,7 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
     <View style={s.between}><Text style={s.title}>{a('Chapter {chapter}',{chapter:week})}</Text><Text style={s.meta}>{(week-1)*7+1}–{week*7} / 28</Text></View>
     <View style={[s.days,stackTrack&&s.trackWrap]}>{Array.from({length:7},(_,index)=>(week-1)*7+index+1).map(day=>{
      const claimed=day<=completed,ready=status.canClaim&&day===status.dayInTrack&&displayCycle===status.cycle,chosen=selectedDay===day,gem=!!DAILY_SUPPLY_MILESTONES[day];
-     return <Pressable key={day} accessibilityRole="button" accessibilityState={{selected:chosen}} accessibilityLabel={a('Day {day}',{day})+(claimed?', claimed':ready?', ready':'')+(gem?', milestone':'')} onPress={()=>selectDay(day)} style={[s.day,stackTrack&&s.dayWide,claimed&&s.dayClaimed,ready&&s.dayReady,gem&&s.dayMilestone,chosen&&s.daySelected]}><Text style={[s.dayNumber,claimed&&s.dayDone]}>{day}</Text><Text style={[s.daySymbol,claimed&&s.dayDone]}>{claimed?'✓':gem?'◆':ready?'✦':'◇'}</Text></Pressable>;
+     return <Pressable key={day} accessibilityRole="button" accessibilityState={{selected:chosen}} accessibilityLabel={a('Day {day}',{day})+(claimed?', claimed':ready?', ready':'')+(gem?', milestone':'')} onPress={()=>selectDay(day)} style={[s.day,stackTrack&&s.dayWide,claimed&&s.dayClaimed,ready&&s.dayReady,gem&&s.dayMilestone,chosen&&s.daySelected]}><Text style={[s.dayNumber,claimed&&s.dayDone]}>{day}</Text><ProgressMark shape={claimed?'check':gem?'core':ready?'diamond':'outline'} size={16} color={claimed?C.good:ready?C.accent:C.muted}/></Pressable>;
     })}</View>
     <Text style={s.meta}>{a('Select a day to inspect its reward. Milestone days are marked with a diamond.')}</Text>
    </Panel>
@@ -82,7 +83,7 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
    </Panel>
    <Panel>
     <Text style={s.title}>{a('Chapter Milestones')}</Text>
-    <View style={s.milestones}>{CHAPTERS.map((_,index)=>{const day=(index+1)*7,m=DAILY_SUPPLY_MILESTONES[day];return <View key={day} style={[s.milestone,completed>=day&&s.milestoneDone]}><Text style={s.milestoneGlyph}>{completed>=day?'✓':'◆'}</Text><Text style={s.milestoneLabel}>{a('DAY {day}',{day})}</Text><Text style={s.milestoneAmount}>{dailySupplyBonusText(m.bonus)}</Text><Text style={s.milestoneDuration}>{durationHours(m.seconds)}</Text></View>})}</View>
+    <View style={s.milestones}>{CHAPTERS.map((_,index)=>{const day=(index+1)*7,m=DAILY_SUPPLY_MILESTONES[day];return <View key={day} style={[s.milestone,completed>=day&&s.milestoneDone]}><ProgressMark shape={completed>=day?'check':'core'} size={20} color={completed>=day?C.good:C.special}/><Text style={s.milestoneLabel}>{a('DAY {day}',{day})}</Text><Text style={s.milestoneAmount}>{dailySupplyBonusText(m.bonus)}</Text><Text style={s.milestoneDuration}>{durationHours(m.seconds)}</Text></View>})}</View>
    </Panel>
    <GameButton tone="secondary" title={a('Open Boost Vault')+' · '+savedCount} onPress={()=>setTab('vault')}/>
   </>:<>
@@ -124,7 +125,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  chapterSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},chapterLabel:{...typography.caption,color:C.muted,fontWeight:'900'},chapterSelectedLabel:{color:C.text},
  days:{flexDirection:'row',gap:4},day:{flex:1,minWidth:0,height:51,borderWidth:1,borderColor:C.line,borderRadius:5,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
  dayClaimed:{backgroundColor:C.goodSurface,borderColor:C.good},dayReady:{backgroundColor:C.warningSurface,borderColor:C.warning},dayMilestone:{borderColor:C.special},daySelected:{borderWidth:2,borderColor:C.selectionLine},
- dayNumber:{fontSize:12,fontWeight:'900',color:C.text},daySymbol:{fontSize:15,color:C.muted,fontWeight:'900'},dayDone:{color:C.good},
+ dayNumber:{fontSize:12,fontWeight:'900',color:C.text},dayDone:{color:C.good},
  rewardPanel:{gap:12},rewardRow:{flexDirection:'row',alignItems:'center',gap:12},
  rewardGlyph:{width:66,height:66,borderWidth:2,borderColor:C.selectionLine,borderRadius:8,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
  rewardGlyphSpecial:{backgroundColor:C.specialSurface,borderColor:C.special},
@@ -133,7 +134,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  choice:{flexDirection:'row',alignItems:'center',gap:6,minHeight:44,borderWidth:1,borderColor:C.line,borderRadius:7,paddingHorizontal:10,paddingVertical:7,backgroundColor:C.panel2,justifyContent:'center'},
  choiceSelected:{borderColor:C.special,backgroundColor:C.specialSurface},choiceText:{...typography.caption,color:C.muted,fontWeight:'700'},choiceTextSelected:{color:C.text},
  milestones:{flexDirection:'row',gap:6},milestone:{flex:1,minWidth:0,backgroundColor:C.panel2,borderWidth:1,borderColor:C.special,borderRadius:8,paddingVertical:12,paddingHorizontal:3,alignItems:'center',gap:4},
- milestoneDone:{borderColor:C.good,backgroundColor:C.goodSurface},milestoneGlyph:{fontSize:19,color:C.special},milestoneLabel:{fontSize:10,fontWeight:'900',color:C.text},
+ milestoneDone:{borderColor:C.good,backgroundColor:C.goodSurface},milestoneLabel:{fontSize:10,fontWeight:'900',color:C.text},
  milestoneAmount:{fontSize:14,fontWeight:'900',color:C.text},milestoneDuration:{...typography.caption,color:C.muted},
  vaultRow:{flexDirection:'row',alignItems:'center',gap:12},boostGlyph:{width:46,height:46,borderWidth:1,borderColor:C.lineStrong,borderRadius:7,backgroundColor:C.panel2,justifyContent:'center',alignItems:'center'},
  boostName:{...typography.bodyStrong,color:C.text},

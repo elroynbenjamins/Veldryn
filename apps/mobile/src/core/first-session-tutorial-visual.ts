@@ -16,7 +16,8 @@ export interface TutorialVisualRow{
  openSkill?:string;
 }
 export interface TutorialVisual{caption?:string;rows:TutorialVisualRow[]}
-function ownedQuantity(state:FirstSessionTutorialHost,itemId:string){return state.inventory?.stacks.filter(row=>row.itemId===itemId).reduce((sum,row)=>sum+row.quantity,0)??0;}
+/** Crafting draws from the bag and the bank, so the checklist counts both. */
+function ownedQuantity(state:FirstSessionTutorialHost,itemId:string){return [...(state.inventory?.stacks??[]),...(state.bank?.stacks??[])].filter(row=>row.itemId===itemId).reduce((sum,row)=>sum+row.quantity,0);}
 /** The first armor piece of the character's class set and the skill that crafts it. */
 export function tutorialFirstArmorPlan(state:FirstSessionTutorialHost){
  const classId=state.character?.classId as ClassId|undefined;

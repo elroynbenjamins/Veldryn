@@ -193,7 +193,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
 
    {sets.some(row=>row.after!==row.before)?<View style={s.setAlert}>
     <Text style={s.sectionTitle}>{gl('SET PROGRESS')}</Text>
-    {sets.filter(row=>row.before!==row.after).map(row=><Text key={row.id} style={[s.setLine,{color:row.after<row.before?C.warning:C.good}]}>{row.tier} · {row.name}: {row.before} → {row.after}/10{row.milestones.map(m=>m.threshold===6?' · '+gl('6-piece trigger not active'):' · '+m.threshold+(language==='de'?' Teile · ':'pc ')+(m.direction==='gained'?gl('bonus active'):gl('bonus lost'))).join('')}</Text>)}
+    {sets.filter(row=>row.before!==row.after).map(row=><Text key={row.id} style={[s.setLine,{color:row.after<row.before?C.warning:C.good}]}>{row.tier} · {row.name}: {row.before} → {row.after}/{row.total}{row.milestones.map(m=>m.threshold===6?' · '+gl('6-piece trigger not active'):' · '+m.threshold+(language==='de'?' Teile · ':'pc ')+(m.direction==='gained'?gl('bonus active'):gl('bonus lost'))).join('')}</Text>)}
    </View>:null}
    <View style={s.extra}>
    <View style={s.statPanel}>
@@ -240,7 +240,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
    </View>:null}
     <Text style={s.note}>{gl('Includes upgrades, socketed gems and set bonuses. Equip to apply.')}</Text>
     <Text style={s.detail}>{gl('Enhancement')} +{enhancement.rank} · {gl('Stat gem')} {sockets.statGemId?itemDef(sockets.statGemId).name:gl('Empty')} · {gl('Effect gem')} {sockets.effectGemId?itemDef(sockets.effectGemId).name:gl('Empty')}</Text>
-    {sets.map(row=><Text key={row.id} style={s.detail}>{row.tier} · {row.name} · {row.before} → {row.after}/10 {gl('pieces')}</Text>)}
+    {sets.map(row=><Text key={row.id} style={s.detail}>{row.tier} · {row.name} · {row.before} → {row.after}/{row.total} {gl('pieces')}</Text>)}
     {comparison.secondary.map(row=><Text key={row.key} style={s.detail}>{gl(row.label)}: {formatBonus(percent(row.before))} → {formatBonus(percent(row.after))}</Text>)}
     {comparison.effects.map(row=><Text key={row.key} style={s.detail}>{gl(row.label)}: {formatBonus(percent(row.before))} → {formatBonus(percent(row.after))}</Text>)}
     {onInspect?<GameButton compact tone="secondary" title={gl('Sources & crafting uses')} onPress={onInspect}/>:null}

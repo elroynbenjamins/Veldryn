@@ -21,8 +21,8 @@ const MILESTONES=[{level:25,luck:5},{level:50,luck:10},{level:75,luck:15}] as co
 export function ForgeScreen({state,now,onOpenProfession,queueProps,workshopForge}:Props){
  const C=useGameTheme(),{gt,gl}=useGameplayText(),styles=useMemo(()=>createStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
- // Open on the Workshop unless finished crafts are waiting to be claimed.
- const [section,setSection]=useState<Section>(()=>equipmentCraftQueueModel(state,now).ready>0||!workshopForge?'queue':'workshop');
+ // Open on the Workshop unless crafts are queued or waiting to be claimed.
+ const [section,setSection]=useState<Section>(()=>equipmentCraftQueueModel(state,now).jobs.length>0||!workshopForge?'queue':'workshop');
  const scrollRef=useRef<ScrollViewInstance>(null);
  const [showQueueMastery,setShowQueueMastery]=useState(false);
  const level=forgeLevel(state),skill=state.skills.find(row=>row.skillId==='forge');

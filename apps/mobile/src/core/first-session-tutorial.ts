@@ -3,6 +3,7 @@ export interface FirstSessionTutorialHost{
  character:{level:number;classId?:string;equipment?:Readonly<Record<string,unknown>>;starterFoodTutorial?:boolean;equippedFoodId?:string;foodQueueIds?:readonly string[]}|null;
  skills?:readonly {skillId:string;level:number;xp:number}[];
  inventory?:{stacks:readonly {itemId:string;quantity:number}[]};
+ bank?:{stacks:readonly {itemId:string;quantity:number}[]};
  quests:readonly {questId:string;status:'locked'|'active'|'complete'|'claimed';progress:number}[];
  activity?:{kind:string;targetId:string}|null;
  currentRegionId?:string;

@@ -42,7 +42,7 @@ export function equipmentComparison(state:GameState,projected:GameState){
   if(!set||!state.character||!projected.character)return [];
   const beforePieces=equippedSetPieceCount(state.character.equipment,set);
   const afterPieces=equippedSetPieceCount(projected.character.equipment,set);
-  return [{id:set.id,name:set.name,tier:set.tier,before:beforePieces,after:afterPieces,
+  return [{id:set.id,name:set.name,tier:set.tier,before:beforePieces,after:afterPieces,total:set.itemIds.length||10,
    milestones:[2,4,6,8,10].filter(threshold=>(beforePieces>=threshold)!==(afterPieces>=threshold)).map(threshold=>({
     threshold,status:threshold===6&&!isLiveSixPieceBonus(set)?'pending' as const:'active' as const,
     direction:afterPieces>=threshold?'gained' as const:'lost' as const,

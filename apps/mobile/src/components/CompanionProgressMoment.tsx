@@ -47,10 +47,10 @@ export function CompanionProgressMoment({message,reduceMotion=false}:{message:st
  </Animated.View>;
 }
 
-const makeStyles=(_C:ThemeColors)=>StyleSheet.create({
- card:{minHeight:72,flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:spacing.md,borderWidth:1,borderRadius:radii.md,},
- iconShell:{width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',borderWidth:1,},
- icon:{fontSize:22,fontWeight:'900'},
+const makeStyles=(C:ThemeColors)=>StyleSheet.create({
+ card:{minHeight:72,flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:spacing.md,borderWidth:1,borderColor:C.accent,borderRadius:radii.md,backgroundColor:'#2b2417'},
+ iconShell:{width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.accent,backgroundColor:'#17130d'},
+ icon:{fontSize:22,color:C.accent,fontWeight:'900'},
  flex:{flex:1,minWidth:0},
  heading:{...typography.caption,fontWeight:'900',letterSpacing:1},
  detail:{...typography.bodyStrong,marginTop:2},

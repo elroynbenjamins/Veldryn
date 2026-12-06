@@ -1,3 +1,4 @@
+import {canEquipEmptySlot} from '../core/equipment-preview';
 import {itemVendorSellGold} from '../core/equipment-vendor-value';
 import {useGameplayText} from '../i18n/gameplay';
 import {SearchField} from '../components/SearchField';
@@ -357,6 +358,7 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
     if(previewRecord&&onCommand)return beginInventorySubmission('Updating equipment lock…',()=>onCommand({type:'gear_lock',args:{instanceId:previewRecord.id,locked:!previewRecord.locked}}));
     return beginInventorySubmission('Updating item lock…',()=>onToggleLock(previewId));
   };
+  const directInspectEquip=!!inspected&&carried&&(!selectedCopy||!!inspectedGearReceiptId)&&canEquipEmptySlot(state,inspected.id,inspectedGearReceiptId,'inventory');
   const inspectQuickActions=inspected?.type==='material'&&inspectStock>0?<View style={s.inspectQuickActions}>
     <View style={s.inspectAmountRow}>
       <Text style={[s.inspectAmountLabel,stackInspectorActions&&s.inspectAmountLabelStacked]}>{gt('Amount')} · {formatGameNumber(inspectStock,state.settings.numberMode,language)} {gl('available')}</Text>
@@ -376,7 +378,15 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
       {inspected.value>0?<View style={[s.inspectQuickButton,stackInspectorActions&&s.inspectQuickButtonStacked]}><GameButton compact title={gt('Sell {count} · {gold}g',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language),gold:formatGameNumber(itemVendorSellGold(inspected)*inspectAmount,state.settings.numberMode,language)})} tone="secondary" disabled={inventoryBusyLabel!==null||!inspectAmountValid||inspectLocked||inspectFavorite||goalProtection.has(inspected.id)} onPress={()=>{setPending({kind:carried?'sell':'bank_sell',item:inspected,quantity:inspectAmount});closeInspect()}}/></View>:null}
     </View>
   </View>:inspected?.type==='gear'?<View style={s.inspectQuickActions}>
-    {carried?<GameButton title={gl('Compare & Equip')} disabled={inventoryBusyLabel!==null||(!!selectedCopy&&!onCommand)} onPress={()=>{setPreviewInstanceId(selectedCopy?.id??null);setPreviewId(inspected.id);closeInspect()}}/>
+    {carried?<GameButton title={directInspectEquip?gt('Equip {slot}',{slot:gl(inspected.slot??'equipment')}):gl('Compare & Equip')} loading={directInspectEquip&&inventoryBusyLabel!==null} disabled={inventoryBusyLabel!==null||(!!selectedCopy&&(!onCommand||!inspectedGearReceiptId))} onPress={()=>{
+      if(!directInspectEquip){setPreviewInstanceId(inspectedGearReceiptId??null);setPreviewId(inspected.id);closeInspect();return;}
+      void beginInventorySubmission('Equipping equipment…',async()=>{
+        if(!canEquipEmptySlot(state,inspected.id,inspectedGearReceiptId,'inventory'))throw new Error('Equipment selection has changed.');
+        const result=inspectedGearReceiptId?await onCommand!({type:'gear_equip',args:{instanceId:inspectedGearReceiptId}}):await onEquip(inspected.id);
+        if(result===false)throw new Error('Equipment was not equipped. Please try again.');
+        closeInspect();
+      });
+    }}/>
     :<GameButton title={gt('Withdraw')} loading={inventoryBusyLabel!==null} disabled={inventoryBusyLabel!==null||(!!selectedCopy&&!onCommand)} onPress={()=>void beginInventorySubmission('Withdrawing equipment…',async()=>{
       if(selectedCopy){const result=await onCommand!({type:'gear_move',args:{instanceId:selectedCopy.id,to:'inventory'}});if(result===false)throw new Error('Equipment transfer was not confirmed.');}
       else await onWithdraw(inspected.id,1);

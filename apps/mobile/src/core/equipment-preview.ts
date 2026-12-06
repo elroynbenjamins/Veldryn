@@ -66,3 +66,14 @@ export function previewEquipmentForComparison(state:GameState,id:string,instance
   const projected=previewEquipment({...state,activity:null},id,instanceId,source);
   return {...projected,activity:state.activity};
 }
+
+/** Direct Equip is offered only for a physically owned, unambiguous copy in an
+ * empty slot, and only after the same equip reducer has accepted a projection. */
+export function canEquipEmptySlot(state:GameState,id:string,instanceId?:string|null,source:EquipmentPreviewSource='inventory'):boolean{
+  const item=itemDef(id);
+  if(!state.character||item.type!=='gear'||!item.slot||state.character.equipment[item.slot])return false;
+  const stacks=source==='equipment_pouch'?equipmentPouch(state).stacks:state.inventory.stacks;
+  if(!stacks.some(row=>row.itemId===id&&(instanceId?row.instanceId===instanceId&&row.quantity===1:!row.instanceId&&row.quantity>0)))return false;
+  if(!instanceId&&stacks.some(row=>row.itemId===id&&!!row.instanceId))return false;
+  try{previewEquipment(state,id,instanceId,source);return true;}catch{return false;}
+}

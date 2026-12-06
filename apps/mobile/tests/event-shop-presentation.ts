@@ -1,6 +1,8 @@
 import {groupShopOffers} from '../src/core/shop-sections';
-import {eventShopPurchaseStatus,eventShopSection,EVENT_SHOP_SECTIONS} from '../src/core/event-shop-presentation';
+import {eventRewardDurationLabel,eventShopPurchaseStatus,eventShopSection,EVENT_SHOP_SECTIONS} from '../src/core/event-shop-presentation';
 import {eventOfferPurchaseCount,eventShopOffers,purchaseEventOffer,setLocalEventEnabled} from '../src/core/live-events';
+import {eventCandies,LIVE_EVENT_CATALOG} from '../src/content/live-events';
+import {consumableDurationLabel} from '../src/core/timed-consumable-presentation';
 import {createCharacter,newGame} from '../src/core/game';
 import {playerFacingGameplayError} from '../src/core/feature-unlocks';
 
@@ -45,3 +47,16 @@ const testGroups=groupShopOffers(testRows,row=>row.kind,['emote','title','empty'
 ok(testGroups.map(group=>group.key).join(',')==='emote,title,future','ordered sections retain unknown future categories and skip empty sections');
 ok(testGroups[1].items.map(row=>row.id).join(',')==='1,3','catalogue order remains stable within categories');
 console.log('PASS grouped reward shop sections');
+
+const definition=LIVE_EVENT_CATALOG.find(row=>row.id===eventId);
+ok(definition,'event definition is registered');
+for(const item of eventCandies(definition)){
+ const reward={kind:'candy' as const,id:item.id};
+ ok(eventRewardDurationLabel(reward,definition)===(item.kind==='companion'?'':'2 hours'),'only timed candy shows configured per-use duration: '+item.kind);
+}
+ok(eventRewardDurationLabel(one.reward,definition)==='','permanent reward has no duration');
+ok(eventRewardDurationLabel({kind:'candy',id:'unknown'},definition)==='','unknown candy has no invented duration');
+ok(consumableDurationLabel(3600)==='1 hour'&&consumableDurationLabel(5400)==='1 hour 30 minutes'&&consumableDurationLabel(60)==='1 minute','duration uses exact units and singular/plural');
+ok(consumableDurationLabel(7200,'nl')==='2 uur'&&consumableDurationLabel(7200,'ru')==='2 часа','duration is localized');
+ok(consumableDurationLabel(0)===''&&consumableDurationLabel(NaN)==='','invalid duration omitted');
+console.log('PASS per-use timed consumable duration labels');

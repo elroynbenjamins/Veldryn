@@ -145,16 +145,15 @@ function SetRow({set,player,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlaye
  const rare=set.rare||set.rareBlueprint?rareSetTone(C):null;
  const badge=rare&&set.rareBlueprint?{label:'RARE · BLUEPRINT',fg:rare.fg,bg:rare.bg}:prof<set.professionLevel?{label:'🔒 LV '+set.professionLevel,fg:C.muted,bg:C.panel2}:owned?{label:owned+'/'+set.pieces.length+' OWNED',fg:C.good,bg:C.goodSurface}:rare?{label:'RARE',fg:rare.fg,bg:rare.bg}:null;
  const thumbs=[...new Map(set.pieces.map(p=>[p.slot,p])).values()].slice(0,3);
- const bonuses=set.bonuses??[];
- return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+(rare?'rare ':'')+cap(set.role)+' set, '+set.pieces.length+' pieces'} onPress={onPress} style={({pressed})=>[s.card,s.row,rare&&{borderColor:rare.fg},pressed&&s.pressed]}>
-  <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={s.thumb}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
+ const stats=setBonusStats(set),role=setRole(set,stats),summary=setSummary(stats);
+ return <Pressable accessibilityRole="button" accessibilityLabel={set.name+', '+ROLE_META[role].label+' set, '+set.pieces.length+' pieces'+(summary.length?', '+summary.map(([,label])=>label.toLowerCase()).join(' and '):'')} onPress={onPress} style={({pressed})=>[s.card,s.row,s.setCard,rare&&{borderColor:rare.fg},pressed&&s.pressed]}>
+  <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={[s.thumb,i>0&&s.thumbFan,{zIndex:3-i}]}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
   <View style={s.flex}>
-   <Text numberOfLines={1} style={[typography.bodyStrong,{color:rare?rare.fg:C.text}]}>{set.shortName}</Text>
-   <Text style={[typography.caption,{color:C.muted}]}><Text style={{color:profColor(set.profession,C)}}>{cap(set.profession)}</Text> · <RoleLabel role={set.role} C={C}/> · {set.pieces.length} pc</Text>
-   {bonuses.length?<View style={s.miniChips}>
-    {bonuses.slice(0,2).map(b=><Text key={b.pieces} style={[s.miniChip,{color:C.text,backgroundColor:C.panel2}]}><Text style={{color:C.muted}}>{b.pieces}pc </Text><Text style={{color:bonusTone(b.label,C)}}>{b.label}</Text></Text>)}
-    {bonuses.length>2?<Text style={[s.miniChip,{color:C.muted,backgroundColor:C.panel2}]}>+{bonuses.length-2}</Text>:null}
-   </View>:null}
+   <View style={s.rowTight}>
+    <Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:rare?rare.fg:C.text}]}>{set.shortName}</Text>
+    <Text numberOfLines={1} style={[typography.caption,{color:C.muted}]}><RoleLabel role={role} C={C}/> · {set.pieces.length} pc</Text>
+   </View>
+   {summary.length?<Text numberOfLines={1} style={[typography.caption,s.statLine]}>{summary.map(([g,label,tone],i)=><Text key={g}>{i?<Text style={{color:C.muted}}> and </Text>:null}<Text style={{color:C[tone] as string}}>{i?label.toLowerCase():label}</Text></Text>)}</Text>:null}
   </View>
   {badge?<Text style={[s.badge,{color:badge.fg,backgroundColor:badge.bg}]}>{badge.label}</Text>:null}
  </Pressable>;

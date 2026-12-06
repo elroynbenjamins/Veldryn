@@ -21,12 +21,14 @@ import {GameButton} from './GameButton';
 
 type HandoffPlan={targetId:string;goal?:ActivityQueueGoal;keepCurrentRunning?:true};
 type Props={state:GameState;entry:QueuedActivity;onClose:()=>void;onCommand?:(command:GameCommand)=>Promise<void>;onSubmit?:(entry:QueuedActivity,handoff?:HandoffPlan)=>Promise<void>;onComplete?:()=>void;onBusyChange?:(busy:boolean)=>void};
+/** Batch presets for quantity crafts (materials, food, potions). Equipment and tools are never queued here. */
+export const CRAFT_QUEUE_PRESETS:readonly number[]=[25,50,100];
 /** Inline editor: the enclosing activity row owns expansion and scrolling. */
 export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onComplete,onBusyChange}:Props){
  const {gt,gl,language}=useGameplayText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const craft=entry.kind==='alchemy'||entry.kind==='processing',combat=entry.kind==='combat',faith=entry.kind==='faith';
  const [amount,setAmount]=useState(craft?String(entry.craftBatchCount??50):faith?'100':'4');
- const [custom,setCustom]=useState(craft&&![10,50,100].includes(entry.craftBatchCount??50));
+ const [custom,setCustom]=useState(craft&&!CRAFT_QUEUE_PRESETS.includes(entry.craftBatchCount??50));
  const [allFaith,setAllFaith]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const current=state.activity,needsHandoff=currentActivityNeedsQueueHandoff(state);
@@ -59,11 +61,11 @@ export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onCom
    (onComplete??onClose)();
   }catch(e){setError(e instanceof Error?e.message:gt('Could not update the queue.'));}finally{setBusy(false);onBusyChange?.(false);}
  };
- const chip=(key:string,label:string,selected:boolean,press:()=>void,disabled=false)=><Pressable key={key} accessibilityRole="radio" accessibilityState={{checked:selected,disabled:busy||disabled}} disabled={busy||disabled} onPress={press} style={[s.chip,selected&&s.selected,disabled&&s.disabled]}><Text style={s.chipText}>{label}</Text></Pressable>;
+ const chip=(key:string,label:string,selected:boolean,press:()=>void,disabled=false)=><Pressable key={key} accessibilityRole="radio" accessibilityState={{checked:selected,disabled:busy||disabled}} disabled={busy||disabled} onPress={press} style={[s.chip,selected&&s.selected,disabled&&s.disabled]}><Text numberOfLines={1} style={[s.chipText,selected&&s.selectedText]}>{label}</Text></Pressable>;
  return <View style={s.body} testID={'queue-inline-'+entry.targetId}>
   <Text style={s.label}>{craft?gt('Batches to craft'):faith?gl('Practices to reserve'):gt('Duration')}</Text>
-  <View style={s.chips}>{(craft?[10,50,100]:faith?[100,500]:[2,4,8]).map(n=>chip(String(n),craft||faith?String(n):n+'h',!custom&&!allFaith&&count===n,()=>{Keyboard.dismiss();setCustom(false);setAllFaith(false);setAmount(String(n))},n>max))}{faith?chip('all',gl('Use all resources'),allFaith,()=>{setCustom(false);setAllFaith(true)}):null}<TextInput accessibilityLabel={craft?gt('Batches to craft'):faith?gl('Practices to reserve'):gt('Custom duration (hours)')} keyboardType={craft||faith?'number-pad':'decimal-pad'} placeholder={craft||faith?'#':'… h'} placeholderTextColor={C.muted} value={custom?amount:''} onFocus={()=>{if(!custom){setCustom(true);setAllFaith(false);setAmount('')}}} onChangeText={value=>{setCustom(true);setAllFaith(false);setAmount(craft||faith?value:value.replace(',','.'))}} editable={!busy} style={[s.chip,s.input,custom&&s.selected]}/></View>
-  {preview.length?<Text style={s.preview}>{preview.join(' · ')}</Text>:null}
+  <View style={s.chips}>{(craft?CRAFT_QUEUE_PRESETS:faith?[100,500]:[2,4,8]).map(n=>chip(String(n),craft||faith?String(n):n+'h',!custom&&!allFaith&&count===n,()=>{Keyboard.dismiss();setCustom(false);setAllFaith(false);setAmount(String(n))},n>max))}{faith?chip('all',gl('Use all resources'),allFaith,()=>{setCustom(false);setAllFaith(true)}):null}<TextInput accessibilityLabel={craft?gt('Batches to craft'):faith?gl('Practices to reserve'):gt('Custom duration (hours)')} keyboardType={craft||faith?'number-pad':'decimal-pad'} placeholder={craft||faith?gt('Custom'):gt('Custom')+' h'} placeholderTextColor={C.muted} value={custom?amount:''} onFocus={()=>{if(!custom){setCustom(true);setAllFaith(false);setAmount('')}}} onChangeText={value=>{setCustom(true);setAllFaith(false);setAmount(craft||faith?value:value.replace(',','.'))}} editable={!busy} style={[s.chip,s.input,custom&&s.selected,custom&&s.selectedText]}/></View>
+  {preview.length?<View style={s.previewBox}><Text style={[s.preview,s.flex]}>{preview.filter(part=>!part.endsWith(' XP')).join(' · ')}</Text>{preview.some(part=>part.endsWith(' XP'))?<Text style={s.preview}>{preview.find(part=>part.endsWith(' XP'))}</Text>:null}</View>:null}
   {valid&&recipe?<Text style={s.meta}>{recipe.inputs.map(input=>f(input.quantity*count)+' '+localizedItemName(language,input.itemId)).join(' · ')}</Text>:null}
   {waiting?<Text style={s.warning}>{gt('The queue waits until the current activity stops.')}</Text>:null}
   {faith&&allFaith&&!runtime.ready&&ready.ready?<Text style={s.warning}>{gl(runtime.blocker)}</Text>:null}
@@ -74,5 +76,5 @@ export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onCom
  </View>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({
- body:{gap:5,padding:8,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.panel2},flex:{flex:1,minWidth:0},label:{fontSize:12,fontWeight:'700',color:C.text},meta:{fontSize:11,lineHeight:15,color:C.muted,flexShrink:1},preview:{fontSize:12,lineHeight:17,color:C.good,fontWeight:'700'},warning:{fontSize:11,lineHeight:15,color:C.warning},chips:{flexDirection:'row',flexWrap:'wrap',gap:4},chip:{minHeight:44,flex:1,minWidth:48,paddingHorizontal:4,paddingVertical:5,alignItems:'center',justifyContent:'center',borderRadius:7,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},selected:{borderColor:C.selectionLine,backgroundColor:C.selection},disabled:{opacity:.4},chipText:{fontSize:12,fontWeight:'700',color:C.text},amountRow:{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap'},input:{textAlign:'center',color:C.text,fontSize:12,fontWeight:'700'},section:{gap:4,paddingTop:6,borderTopWidth:1,borderTopColor:C.line}
+ body:{gap:6,padding:8,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.panel2},flex:{flex:1,minWidth:0},label:{fontSize:12,fontWeight:'700',color:C.text},meta:{fontSize:11,lineHeight:15,color:C.muted,flexShrink:1},preview:{fontSize:12,lineHeight:17,color:C.good,fontWeight:'700'},warning:{fontSize:11,lineHeight:15,color:C.warning},previewBox:{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:8,paddingVertical:6,borderRadius:8,backgroundColor:C.goodSurface},chips:{flexDirection:'row',gap:4},chip:{height:40,flexGrow:1,flexShrink:1,flexBasis:0,minWidth:0,paddingHorizontal:4,paddingVertical:0,alignItems:'center',justifyContent:'center',borderRadius:20,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel},selected:{borderColor:C.primaryButtonBorder,backgroundColor:C.primaryButton},selectedText:{color:C.primaryButtonText},disabled:{opacity:.4},chipText:{fontSize:12,fontWeight:'700',color:C.text},amountRow:{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap'},input:{textAlign:'center',color:C.text,fontSize:12,fontWeight:'700'},section:{gap:4,paddingTop:6,borderTopWidth:1,borderTopColor:C.line}
 });}

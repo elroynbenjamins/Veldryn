@@ -7,7 +7,7 @@ import {useAuthSession} from '../online/AuthSessionProvider';
 import {loadAccountCommerceEntitlements} from '../online/play-billing';
 import {currentCommerceEntitlements,commerceEntitlementsMatchState,type CommerceEntitlementSnapshot} from '../core/commerce-presentation';
 import {appleCommerceProduct} from '../content/apple-commerce-products';
-import {APPLE_NATIVE_PURCHASES_RELEASED} from '../online/apple-native-purchase';
+import {APPLE_NATIVE_PURCHASES_RELEASED,appleSandboxRefundTestEnabled,requestAppleSandboxRefund} from '../online/apple-native-purchase';
 import {useApplePurchaseRuntime,type AppleStoreRuntime} from '../online/ApplePurchaseProvider';
 import {accountText} from '../i18n/account';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -79,6 +79,7 @@ export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime
   void run(async()=>{const result=await port.restore();if(viewer.current!==owner)return;await refresh();
    if(viewer.current===owner)setNotice(result.complete?'Purchase check completed.':'Some purchases could not be verified. Please try again.');});
  };
+ const refundTest=()=>{if(!appleSandboxRefundTestEnabled||busy)return;void requestAppleSandboxRefund('vip').then(()=>setNotice('Sandbox refund requested. Refresh after the notification is processed.'),()=>setError('The sandbox refund request could not be started.'))};
  const manage=()=>{void Linking.openURL('https://apps.apple.com/account/subscriptions').catch(()=>setError('Could not open subscription management.'))};
  const s=useMemo(()=>StyleSheet.create({root:{gap:10,minWidth:0},title:{fontSize:14,lineHeight:20,fontWeight:'800',color:C.text},copy:{fontSize:12,lineHeight:18,color:C.muted},error:{fontSize:12,lineHeight:18,color:C.bad},notice:{fontSize:12,lineHeight:18,color:C.good},actions:{gap:8}}),[C]);
  return <View style={s.root}>
@@ -94,6 +95,7 @@ export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime
     <Text style={s.copy}>{a('Owned and active benefits include redeemed codes.')}</Text>
     <GameButton compact title={a('Restore purchases')} tone="secondary" disabled={!port?.restoreAvailable||!accountId||busy||checking} onPress={restore}/>
     <GameButton compact title={a('Manage App Store subscriptions')} tone="secondary" onPress={manage}/>
+    {appleSandboxRefundTestEnabled?<GameButton compact title="Staging test: request VIP refund" tone="secondary" disabled={!accountId||busy} onPress={refundTest}/>:null}
     <GameButton compact title={a(checking?'Checking purchases…':'Refresh purchases')} tone="secondary" loading={checking} disabled={!accountId||busy||checking} onPress={()=>{if(accountId&&APPLE_NATIVE_PURCHASES_RELEASED)appRuntime.reconnect();void refresh();}}/>
    </View>
   </Panel>

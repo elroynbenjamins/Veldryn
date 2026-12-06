@@ -4,7 +4,7 @@
 // No credentials, pool creation, public endpoint or migration is included.
 // The supplied owner-only PostgreSQL pool must have EXECUTE on the reviewed
 // private function; mobile, anon, authenticated and service_role must not.
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import {appleDeploymentKnown} from '../apple-deployment.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHA=/^[0-9a-f]{64}$/;
 const TIME=Number.isSafeInteger;
@@ -33,7 +33,7 @@ const SQL='select private.apple_accept_notification_candidate($1::uuid,$2::text,
  * A COMMIT failure is always ambiguous: discard the connection and let
  * Apple's retry reconcile using the unique UUID/digest identity. */
 export function createAppleNotificationInbox({config,pool}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGE||config.ingressIdentityVerified!==true||typeof pool?.connect!=='function')
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||config.ingressIdentityVerified!==true||typeof pool?.connect!=='function')
   fail('NOTIFICATION_INBOX_DISABLED');
  return Object.freeze({
   async persist(plan){

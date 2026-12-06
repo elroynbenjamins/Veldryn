@@ -7,8 +7,10 @@
 // calls.
 //
 // What the library enforces, and this host cannot relax:
-//  - it runs only against the staging project and Apple's Sandbox environment;
-//    on any other project every entry point answers "disabled";
+//  - it runs only on the projects listed in ./apple-deployment.mjs: staging
+//    (Apple Sandbox) and production (Apple Production, plus Sandbox only while
+//    `sandboxOnProduction` is attested); anywhere else every entry point
+//    answers "disabled";
 //  - every capability stays off until its attestation is listed in
 //    APPLE_COMMERCE_ATTESTATIONS, so a fresh deployment does nothing.
 //
@@ -34,6 +36,8 @@ export const APPLE_ATTESTATIONS = Object.freeze([
   // notification worker (apple-notification-worker)
   'workerReleased', 'queueIdentityVerified', 'preflightVerified', 'writerIdentityVerified',
   'permanentSettlementVerified', 'receiptRecoveryVerified', 'recoveryIdentityVerified',
+  // production only: also accept Apple Sandbox purchases (App Review, TestFlight). They are free.
+  'sandboxOnProduction',
 ]);
 
 /** Secret name for each pool, and the capability role the connection must switch to. */
@@ -132,7 +136,7 @@ export function createAppleBillingHost({env, auth, openPool, createVerifier, cre
     const provider = createProvider(config, {verifier, allocateSequence: binding => ledger.allocateSequence(binding), now});
     deps = {config, sessions: account.sessions, readContext: account.readContext, verifier, provider, ledger, now};
   } catch {
-    // Missing secrets, a non-staging project or an unverified attestation: stay closed.
+    // Missing secrets, an unlisted project or an unverified attestation: stay closed.
     return {handle: async () => disabled()};
   }
   return {handle: request => handleAppleBilling(request, deps)};

@@ -25,7 +25,7 @@ test('verify outer then inner then renewal then durable inbox; replay deduplicat
 test('failed signature, mismatched data and missing durable commit never acknowledge',async()=>{
  const invalid=setup();invalid.deps.verifier.notification=async()=>{throw Error('invalid_signature');};
  await assert.rejects(acceptAppleNotification(payload,invalid.deps),/invalid_signature/);assert.equal(invalid.rows.size,0);
- for(const d of [{environment:'Production'},{bundleId:'other'}]){
+ for(const d of [{environment:'Xcode'},{bundleId:'other'}]){
   const x=setup({},d);await assert.rejects(acceptAppleNotification(payload,x.deps),/invalid_notification_data/);assert.equal(x.rows.size,0);
  }
  const x=setup({}, {}, {}, {originalTransactionId:'999'});await assert.rejects(acceptAppleNotification(payload,x.deps),/renewal_mismatch/);assert.equal(x.rows.size,0);
@@ -43,4 +43,15 @@ test('test notification, unsupported type and missing account never grant',async
 test('production fence and invalid notification ID',async()=>{
  const x=setup();x.deps.config.enabled=false;await assert.rejects(acceptAppleNotification(payload,x.deps),/disabled/);assert.equal(x.calls.length,0);
  const y=setup({notificationUUID:'not-a-uuid'});await assert.rejects(acceptAppleNotification(payload,y.deps),/invalid_notification/);
+});
+test('notification, transaction and renewal must share one App Store environment',async()=>{
+ const mixed=setup({}, {environment:'Production'});
+ await assert.rejects(acceptAppleNotification(payload,mixed.deps),/invalid_transaction/);assert.equal(mixed.rows.size,0);
+ const renewal=setup({}, {environment:'Production'}, {environment:'Production'});
+ await assert.rejects(acceptAppleNotification(payload,renewal.deps),/renewal_mismatch/);assert.equal(renewal.rows.size,0);
+ const production=setup({}, {environment:'Production'}, {environment:'Production'}, {environment:'Production'});
+ production.deps.config={enabled:true,supabaseUrl:'https://nyjwigipamnvpdvpauuv.supabase.co'};
+ assert.deepEqual(await acceptAppleNotification(payload,production.deps),{durablyAccepted:true,duplicate:false});
+ const elsewhere=setup();elsewhere.deps.config={enabled:true,supabaseUrl:'https://example.supabase.co'};
+ await assert.rejects(acceptAppleNotification(payload,elsewhere.deps),/disabled/);
 });

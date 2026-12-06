@@ -1,16 +1,15 @@
 // GENERATED COPY of backend/apple-signed-data/verified-session.mjs. Do not edit here.
 // Regenerate with: node tools/build-apple-edge.mjs
 import {createAppleBillingAccountPort} from './account-context.mjs';
+import {appleDeploymentKnown} from '../apple-deployment.mjs';
 // Server-only Supabase Auth verifier for Apple Sandbox commerce.
 // Pass a trusted server SDK's auth client. Never decode JWT claims without
 // verifying them; never use raw_user_meta_data for authorization decisions.
-const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
-const ISSUER=STAGE+'/auth/v1';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validUuid=x=>typeof x==='string'&&UUID.test(x);
 const tokenOk=x=>typeof x==='string'&&/^[A-Za-z0-9_.-]{1,16384}$/.test(x);
 export function createVerifiedAppleBillingSession({config,auth,now=Date.now}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGE||
+ if(config?.enabled!==true||!appleDeploymentKnown(config.supabaseUrl)||
   typeof auth?.getClaims!=='function'||typeof auth?.getUser!=='function'||typeof now!=='function')
   throw Error('APPLE_SESSION_VERIFIER_DISABLED');
  return async accessToken=>{
@@ -22,7 +21,7 @@ export function createVerifiedAppleBillingSession({config,auth,now=Date.now}){
    const claims=claimsResult?.claims;
    const nowMs=now();
    if(claimsError||!claims||!Number.isSafeInteger(nowMs)||
-    claims.iss!==ISSUER||claims.aud!=='authenticated'||claims.role!=='authenticated'||
+    claims.iss!==config.supabaseUrl+'/auth/v1'||claims.aud!=='authenticated'||claims.role!=='authenticated'||
     claims.is_anonymous===true||!validUuid(claims.sub)||!validUuid(claims.session_id)||
     !Number.isSafeInteger(claims.exp)||claims.exp*1000<=nowMs||
     !Number.isSafeInteger(claims.iat)||claims.iat*1000>nowMs+60000)return null;

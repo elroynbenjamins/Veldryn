@@ -1,6 +1,7 @@
 // Reference policy only; no provider call, database write, or public endpoint.
 // The status is from an authenticated, server-initiated Apple API response;
 // transaction and renewal are independently verified signed payloads.
+import {appleDeploymentKnown,appleEnvironmentKnown} from './apple-deployment.mjs';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const tid=x=>typeof x==='string'&&/^[0-9]{1,32}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>0;
@@ -10,12 +11,12 @@ export const APPLE_SUBSCRIPTION_STATUS=Object.freeze({ACTIVE:1,EXPIRED:2,BILLING
  * Never accept a status, request sequence or chain/account identifier supplied
  * by a player. A notification is a reconciliation trigger, not a grant. */
 export function reconcileAppleSupporter(previous,input,context){
- if(context?.enabled!==true||context.supabaseUrl!=='https://iqfmmpvwanvvmxcftfxw.supabase.co')fail('disabled');
+ if(context?.enabled!==true||!appleDeploymentKnown(context.supabaseUrl))fail('disabled');
  const {accountId,appAccountToken,originalTransactionId,now}=context;
  const {transaction:t,renewal:r,status,requestSequence,observedAt}=input??{};
  if(typeof accountId!=='string'||!uuid.test(accountId)||typeof appAccountToken!=='string'||!uuid.test(appAccountToken)||!tid(originalTransactionId)||!ms(now)||!ms(requestSequence)||!ms(observedAt)||observedAt>now||now-observedAt>300000)fail('invalid_context');
- if(!t||t.store!=='apple'||t.environment!=='Sandbox'||t.productId!=='Supporter'||t.canonicalId!=='supporter_monthly'||t.originalTransactionId!==originalTransactionId||t.appAccountToken!==appAccountToken.toLowerCase()||!tid(t.transactionId)||!ms(t.purchaseDate)||!ms(t.expiresDate)||t.expiresDate<=t.purchaseDate||!ms(t.signedDate)||t.signedDate<t.purchaseDate||t.signedDate>now+60000||t.purchaseDate>now|| (t.revocationDate!==null&&(!ms(t.revocationDate)||t.revocationDate<t.purchaseDate||t.revocationDate>t.signedDate)))fail('transaction_binding');
- if(!r||r.environment!=='Sandbox'||r.originalTransactionId!==originalTransactionId||r.productId!=='Supporter'||r.autoRenewProductId!=='Supporter'||![0,1].includes(r.autoRenewStatus)||!ms(r.signedDate)||r.signedDate>now+60000||(r.appAccountToken!==undefined&&(typeof r.appAccountToken!=='string'||r.appAccountToken.toLowerCase()!==appAccountToken.toLowerCase())))fail('renewal_binding');
+ if(!t||t.store!=='apple'||!appleEnvironmentKnown(t.environment)||t.productId!=='Supporter'||t.canonicalId!=='supporter_monthly'||t.originalTransactionId!==originalTransactionId||t.appAccountToken!==appAccountToken.toLowerCase()||!tid(t.transactionId)||!ms(t.purchaseDate)||!ms(t.expiresDate)||t.expiresDate<=t.purchaseDate||!ms(t.signedDate)||t.signedDate<t.purchaseDate||t.signedDate>now+60000||t.purchaseDate>now|| (t.revocationDate!==null&&(!ms(t.revocationDate)||t.revocationDate<t.purchaseDate||t.revocationDate>t.signedDate)))fail('transaction_binding');
+ if(!r||r.environment!==t.environment||r.originalTransactionId!==originalTransactionId||r.productId!=='Supporter'||r.autoRenewProductId!=='Supporter'||![0,1].includes(r.autoRenewStatus)||!ms(r.signedDate)||r.signedDate>now+60000||(r.appAccountToken!==undefined&&(typeof r.appAccountToken!=='string'||r.appAccountToken.toLowerCase()!==appAccountToken.toLowerCase())))fail('renewal_binding');
  if(!Object.values(APPLE_SUBSCRIPTION_STATUS).includes(status))fail('unknown_status');
  if(status===5&&t.revocationDate===null)fail('inconsistent_revocation');
  if(status!==5&&t.revocationDate!==null)fail('inconsistent_revocation');

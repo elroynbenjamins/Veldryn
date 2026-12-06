@@ -11,6 +11,8 @@ import {ItemArtwork} from './ItemArtwork';
 import {ActivityArtwork} from './ActivityArtwork';
 import {ThemedIcon} from './ThemedNavigationIcon';
 import {OnboardingModalShell} from './OnboardingModalShell';
+import {GoldIcon} from './GoldIcon';
+import {useGameplayText} from '../i18n/gameplay';
 
 const preparation:Record<TutorialPreparationSkill,{label:string;skill:string;itemId:string}>={
  woodcutting:{label:'Gather wood',skill:'Woodcutting',itemId:'GREENWOOD_LOG'},
@@ -22,6 +24,7 @@ const destinationIcon={World:'world',Combat:'world',Skills:'skills',Inventory:'i
 export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:FirstSessionTutorialStep;state:FirstSessionTutorialHost;onLater:()=>void;onOpen:(skill?:string)=>void}){
  const language=useGameLanguage(),C=useGameTheme(),{width,fontScale}=useWindowDimensions();
  const stackActions=width<350||fontScale>1.3;
+ const {gt,gl}=useGameplayText();
  const t=(value:string)=>creationText(language,value);
  if(!step)return null;
  const required=step.id==='food_setup';
@@ -29,7 +32,10 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
  const prepare=step.id==='ironwood_prepare'&&step.highlightBeacon!=='scouting-overview';
  const rows=prepare?tutorialPreparationProgress(state):[];
  const visual=!prepare&&!required?tutorialVisual(state,step):undefined;
- const nextSkill=rows.find(row=>!row.practiced)?.skillId;
+ // Checklist steps point the main button at the first unfinished row instead of a dead end.
+ const nextRow=step.id==='first_gear'?visual?.rows.find(row=>!row.done&&row.openSkill):undefined;
+ const prepSkill=rows.find(row=>!row.practiced)?.skillId;
+ const nextSkill:string|undefined=nextRow?.openSkill??prepSkill;
  const level=state.character?.level??0;
  const quest=QUESTS.find(row=>row.id===step.questId);
  const targetLevel=prepare?quest?.requiredCharacterLevel??7:step.id==='level_ten'?quest?.required??10:undefined;
@@ -37,11 +43,13 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
  const progress=targetLevel?Math.min(targetLevel,Math.max(0,level)):objective?.current??0;
  const progressTarget=targetLevel??objective?.target;
  const progressLabel=targetLevel?t(prepare?'Ironwood access':'Character level'):t('Objective progress');
- const primaryLabel=prepare?(nextSkill?preparation[nextSkill].label:'Show Combat'):step.actionLabel;
+ const primaryLabel=nextRow?nextRow.label:prepare?(prepSkill?preparation[prepSkill].label:'Show Combat'):step.actionLabel;
  const completed=step.id.startsWith('claim_qst');
+ const collectsHere=step.id==='first_hunt_collect'||step.id==='first_skill_collect';
+ const claimsHere=completed&&!!visual?.rows.some(row=>row.reward!==undefined);
  return <OnboardingModalShell contentKey={step.id} onClose={required?()=>{}:onLater} footer={<View style={[s.actions,stackActions&&s.actionsStack]}>
   {!required&&<Pressable accessibilityRole="button" testID={'tutorial-later-'+step.id} onPress={onLater} style={({pressed})=>[s.secondary,{borderColor:C.line,backgroundColor:C.panel2},pressed&&s.pressed]}><Text style={[s.secondaryText,{color:C.text}]}>{creationT(language,"Later")}</Text></Pressable>}
-  <Pressable accessibilityRole="button" testID={'tutorial-open-'+step.id} onPress={()=>onOpen(nextSkill)} style={({pressed})=>[s.primary,{backgroundColor:C.primaryButton,borderColor:C.primaryButtonBorder},pressed&&s.pressed]}><Text style={[s.primaryText,{color:C.primaryButtonText}]}>{t(primaryLabel)}</Text></Pressable>
+  <Pressable accessibilityRole="button" testID={'tutorial-open-'+step.id} onPress={()=>onOpen(nextSkill)} style={({pressed})=>[s.primary,{backgroundColor:C.primaryButton,borderColor:C.primaryButtonBorder},pressed&&s.pressed]}><Text style={[s.primaryText,{color:C.primaryButtonText}]}>{claimsHere?gt('Claim'):collectsHere?gt('Collect Rewards'):t(primaryLabel)}</Text></Pressable>
  </View>}>
   <View style={s.header}>
    <View accessible={false} style={[s.art,{backgroundColor:C.selection,borderColor:C.selectionLine}]}>
@@ -57,22 +65,23 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
   {visual?<View style={s.steps} accessibilityHint={t(step.hint)}>
    {visual.caption?<Text style={[s.meta,{color:C.muted}]}>{t(visual.caption)}</Text>:null}
    {visual.rows.map((row,index)=>{
-    const counted=row.need!==undefined,label=t(row.label)+(counted?' · '+(row.have??0)+' / '+row.need:'');
+    const counted=row.need!==undefined,rowTitle=row.itemId?gl(row.label):row.icon.kind==='gold'?gt('Gold'):t(row.label),label=rowTitle+(counted?' · '+(row.have??0)+' / '+row.need:'')+(row.reward!==undefined?' +'+row.reward:'');
     const content=<>
-     <View style={[s.number,{backgroundColor:row.done?C.goodSurface:C.selection}]}><Text style={[s.numberText,{color:row.done?C.good:C.accent}]}>{row.done?'✓':visual.caption?'•':index+1}</Text></View>
+     <View style={[s.number,{backgroundColor:row.done?C.goodSurface:C.selection}]}><Text style={[s.numberText,{color:row.done?C.good:C.accent}]}>{row.done?'✓':row.reward!==undefined?'+':visual.caption?'•':index+1}</Text></View>
      <TutorialRowIcon icon={row.icon}/>
-     <View style={s.copy}><Text style={[s.stepTitle,{color:C.text}]}>{t(row.label)}</Text>{row.detail?<Text style={[s.meta,{color:C.muted}]}>{t(row.detail)}</Text>:null}</View>
+     <View style={s.copy}><Text style={[s.stepTitle,{color:C.text}]}>{rowTitle}</Text>{row.detail?<Text style={[s.meta,{color:C.muted}]}>{t(row.detail)}</Text>:null}</View>
      {counted?<Text style={[s.stepTitle,{color:row.done?C.good:C.accent}]}>{row.have??0} / {row.need}</Text>:null}
+     {row.reward!==undefined?<Text style={[s.stepTitle,{color:C.good}]}>+{row.reward}</Text>:null}
      {row.openSkill?<Text accessible={false} style={[s.arrow,{color:C.muted}]}>›</Text>:null}
     </>;
     return row.openSkill
-     ?<Pressable key={row.id} testID={'tutorial-row-'+row.id} accessibilityRole="button" accessibilityLabel={label} onPress={()=>onOpen(row.openSkill)} style={({pressed})=>[s.step,{backgroundColor:C.panel2,borderColor:C.line},pressed&&s.pressed]}>{content}</Pressable>
+     ?<Pressable key={row.id} testID={'tutorial-row-'+row.id} accessibilityRole="button" accessibilityLabel={label} onPress={()=>onOpen(row.openSkill)} style={({pressed})=>[s.step,{backgroundColor:C.panel2,borderColor:row===nextRow?C.selectionLine:C.line},pressed&&s.pressed]}>{content}</Pressable>
      :<View key={row.id} testID={'tutorial-row-'+row.id} accessible accessibilityLabel={label} style={[s.step,{backgroundColor:C.panel2,borderColor:C.line}]}>{content}</View>;
    })}
   </View>:null}
   {prepare?<View style={s.steps}>{rows.map((row,index)=>{
    const entry=preparation[row.skillId];
-   return <Pressable key={row.skillId} testID={'tutorial-skill-'+row.skillId} accessibilityRole="button" accessibilityLabel={t(entry.label)+' · '+t(entry.skill)} accessibilityState={{checked:row.practiced}} onPress={()=>onOpen(row.skillId)} style={({pressed})=>[s.step,{backgroundColor:C.panel2,borderColor:row.skillId===nextSkill?C.selectionLine:C.line},pressed&&s.pressed]}>
+   return <Pressable key={row.skillId} testID={'tutorial-skill-'+row.skillId} accessibilityRole="button" accessibilityLabel={t(entry.label)+' · '+t(entry.skill)} accessibilityState={{checked:row.practiced}} onPress={()=>onOpen(row.skillId)} style={({pressed})=>[s.step,{backgroundColor:C.panel2,borderColor:row.skillId===prepSkill?C.selectionLine:C.line},pressed&&s.pressed]}>
     <View style={[s.number,{backgroundColor:row.practiced?C.goodSurface:C.selection}]}><Text style={[s.numberText,{color:row.practiced?C.good:C.accent}]}>{row.practiced?'✓':index+1}</Text></View>
     <ItemArtwork itemId={entry.itemId} size={30}/>
     <View style={s.copy}><Text style={[s.stepTitle,{color:C.text}]}>{t(entry.label)}</Text><Text style={[s.meta,{color:C.muted}]}>{t(entry.skill)}</Text></View>
@@ -89,6 +98,7 @@ const navIcon={world:'world',skills:'skills',inventory:'inventory',quests:'quest
 function TutorialRowIcon({icon}:{icon:TutorialVisualIcon}){
  if(icon.kind==='skill')return <ActivityArtwork id={icon.id as ActivityIconId} size={30}/>;
  if(icon.kind==='item')return <ItemArtwork itemId={icon.id} size={30}/>;
+ if(icon.kind==='gold')return <View style={s.navIcon}><GoldIcon size={26}/></View>;
  return <View style={s.navIcon}><ThemedIcon name={navIcon[icon.id]} size={24}/></View>;
 }
 const s=StyleSheet.create({

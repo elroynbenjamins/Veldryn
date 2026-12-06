@@ -73,3 +73,7 @@ ok(encounterDifficulty(pct('MOSS_RAT'))==='easy','Moss Rat stays easy at level 1
 ok(['hard','deadly'].includes(encounterDifficulty(pct('IRONWOOD_WOLF'))),'Ironwood Wolf is not easy at level 1');
 ok(encounterDifficulty(pct('GLOAM_MITE'))==='deadly','Gloam Mite is too strong at level 1');
 console.log('PASS: visual tutorial rows and early-level strength');
+// A finished objective shows its reward in the popup so it can be claimed in place.
+const claimRows=tutorialVisual(gap,stepById('claim_qst001'))!.rows;
+ok(claimRows.find(row=>row.id==='gold')?.reward===40&&claimRows.find(row=>row.id==='item')?.itemId==='MOSS_FIBER'&&claimRows.find(row=>row.id==='item')?.reward===5,'claim popup lists the quest gold and item reward');
+console.log('PASS: claim popup reward rows');

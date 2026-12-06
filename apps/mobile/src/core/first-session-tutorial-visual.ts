@@ -1,13 +1,17 @@
 import {NOVICE_RECIPES,noviceRecipeId} from '../content/novice-sets';
+import {QUESTS} from '../content/quests';
+import {itemDef} from '../content/items';
 import {EQUIPMENT_CRAFT_SKILL_BY_CLASS} from '../content/equipment-recipes-v33';
 import type {ClassId} from './types';
 import {tutorialEquippedGearCount,type FirstSessionTutorialHost,type FirstSessionTutorialStep} from './first-session-tutorial';
 /** Icon rows shown instead of paragraphs. Display only: rows never grant or complete anything. */
-export type TutorialVisualIcon={kind:'skill';id:string}|{kind:'item';id:string}|{kind:'nav';id:'world'|'skills'|'inventory'|'quests'|'home'};
+export type TutorialVisualIcon={kind:'skill';id:string}|{kind:'item';id:string}|{kind:'gold'}|{kind:'nav';id:'world'|'skills'|'inventory'|'quests'|'home'};
 export interface TutorialVisualRow{
  id:string;icon:TutorialVisualIcon;label:string;detail?:string;
  /** Owned / required amount for material rows. */
  have?:number;need?:number;done?:boolean;
+ /** Reward rows: amount granted on claim. `itemId` rows are labelled with the item's own name. */
+ reward?:number;itemId?:string;
  /** Tapping the row opens this skill directly. */
  openSkill?:string;
 }
@@ -27,7 +31,13 @@ const MATERIAL_ROWS:Record<string,{icon:TutorialVisualIcon;label:string;openSkil
 };
 export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionTutorialStep):TutorialVisual|undefined{
  const skill=(id:string):TutorialVisualIcon=>({kind:'skill',id}),nav=(id:'world'|'skills'|'inventory'|'quests'|'home'):TutorialVisualIcon=>({kind:'nav',id}),item=(id:string):TutorialVisualIcon=>({kind:'item',id});
- if(step.id.startsWith('claim_qst'))return {rows:[{id:'journal',icon:nav('quests'),label:'Open the Journal',detail:'Claim your reward'}]};
+ if(step.id.startsWith('claim_qst')){
+  // The reward is shown and claimed right here; no trip to the Journal.
+  const quest=QUESTS.find(row=>row.id===step.questId),rows:TutorialVisualRow[]=[];
+  if(quest?.rewardGold)rows.push({id:'gold',icon:{kind:'gold'},label:'Gold',reward:quest.rewardGold});
+  if(quest?.rewardItemId&&quest.rewardItemQty)rows.push({id:'item',icon:item(quest.rewardItemId),label:itemDef(quest.rewardItemId).name,itemId:quest.rewardItemId,reward:quest.rewardItemQty});
+  return rows.length?{caption:'Your reward',rows}:{rows:[{id:'journal',icon:nav('quests'),label:'Open the Journal',detail:'Claim your reward'}]};
+ }
  switch(step.id){
   case 'first_hunt':return {rows:[
    {id:'open',icon:nav('world'),label:'Open Combat'},

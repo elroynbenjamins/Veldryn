@@ -1,0 +1,39 @@
+name: Hidden weekly zone boss PostgreSQL 17 review
+on:
+  push:
+    branches:
+      - review/v2-weekly-boss-pg17-ledger-20261204
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_review_only
+          POSTGRES_DB: weekly_zone_boss_review
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d weekly_zone_boss_review"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local_review_only
+      PGDATABASE: weekly_zone_boss_review
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash -n tools/qa/weekly-zone-boss-pg17-review.sh
+      - run: bash tools/qa/weekly-zone-boss-pg17-review.sh
+      - run: node tools/review-weekly-zone-boss-loot-v2.mjs > weekly-zone-boss-economy.json

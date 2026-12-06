@@ -61,7 +61,7 @@ const capped=previewActivityReward(event,T+offlineCapSeconds(event)*1000),late=p
 assert.equal(late.kills,capped.kills,'claiming after the offline cap must preserve the same earned candy interval');
 assert.equal(late.xp,capped.xp);
 const earlyEnd=structuredClone(event);earlyEnd.account.liveEvent!.endsAtMs=T+H;
-assert.equal(eventCandyWindow(earlyEnd,'combat')!.endsAtMs,T+H,'festival end clips candy duration');
+assert.equal(eventCandyWindow(earlyEnd,'combat')!.endsAtMs,T+2*H,'Battle candy keeps its earned interval past festival end');
 const endedReward=previewActivityReward(earlyEnd,T+3*H);
 assert.ok(endedReward.kills>normal.kills&&endedReward.kills<=boosted.kills,'offline event-end boundary preserves only earned boost');
 const allUnits=(endedReward.eventDrops??[]).reduce((sum,row)=>sum+(row.units??0),0);

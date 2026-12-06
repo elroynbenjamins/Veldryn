@@ -103,15 +103,18 @@ export class EquipmentTraitRuntimeV2{
   // With no passive contribution retain the exact prior gear-only behavior.
   const reflect=actualHpLost*(passiveBps>0?Math.min(15,gearPct+passiveBps/100):gearPct)/100;
   const thorn=thornReady?Math.min(actualHpLost*.08,defenderMaxHp*.015):0;
-  // Invested Retaliation widens the rolling per-enemy budget (x5.8 at the
-  // 12% passive cap) so a retaliation build deals real damage; gear-only
-  // reflect keeps the original budget exactly.
-  const budget=attackerMaxHp*(isRegionalBoss?0.001:0.002)*(1+passiveBps/250);
+  // Passive Retaliation also strikes back for a share of the defender's own
+  // max HP (3.6% per hit taken at the 12% cap), so the build scales with a
+  // tank's health rather than with how little damage gets through. The
+  // rolling per-enemy budget widens with it (x21 at the cap); gear-only
+  // reflect keeps the original amount, per-hit cap and budget exactly.
+  const strike=defenderMaxHp*passiveBps/10000*.3;
+  const budget=attackerMaxHp*(isRegionalBoss?0.001:0.002)*(1+passiveBps/60);
   const spent=this.retaliationHistory.filter(entry=>entry.attackerId===attackerId)
    .reduce((n,entry)=>n+entry.amount,0);
-  const amount=Math.max(0,Math.min(reflect+thorn,defenderMaxHp*.015,budget-spent));
+  const amount=Math.max(0,Math.min(reflect+thorn+strike,defenderMaxHp*.015+strike,budget-spent));
   if(amount<=0)return;
-  const reflectPart=Math.min(reflect,amount);
+  const reflectPart=Math.min(reflect+strike,amount);
   const thornPart=amount-reflectPart;
   if(thornPart>0){state.thornProcAt=atMs;state.lastGlobalTraitProcAt=atMs;}
   this.retaliationHistory.push({atMs,attackerId,amount});

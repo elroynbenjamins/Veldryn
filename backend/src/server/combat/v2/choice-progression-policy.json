@@ -4022,8 +4022,8 @@
           "kind": "keystone",
           "name": "Layered Stone",
           "tradeoff": {
-            "stat": "hasteBps",
-            "amount": -300
+            "stat": "physicalDamageBps",
+            "amount": -600
           }
         },
         "vitality:24": {
@@ -4750,8 +4750,8 @@
           "kind": "keystone",
           "name": "Killing Shot",
           "tradeoff": {
-            "stat": "hasteBps",
-            "amount": -300
+            "stat": "maxHpBps",
+            "amount": -500
           }
         },
         "nature:24": {
@@ -5318,8 +5318,8 @@
           "kind": "keystone",
           "name": "Scar Tissue",
           "tradeoff": {
-            "stat": "hasteBps",
-            "amount": -300
+            "stat": "physicalDamageBps",
+            "amount": -600
           }
         },
         "defense:24": {
@@ -5682,8 +5682,8 @@
           "kind": "keystone",
           "name": "Sealed Circle",
           "tradeoff": {
-            "stat": "hasteBps",
-            "amount": -300
+            "stat": "arcaneDamageBps",
+            "amount": -600
           }
         },
         "fire:24": {
@@ -6410,8 +6410,8 @@
           "kind": "keystone",
           "name": "Sunward Aegis",
           "tradeoff": {
-            "stat": "hasteBps",
-            "amount": -300
+            "stat": "fireDamageBps",
+            "amount": -600
           }
         },
         "defense:24": {
@@ -6570,8 +6570,8 @@
           "kind": "keystone",
           "name": "Bedrock",
           "tradeoff": {
-            "stat": "hasteBps",
-            "amount": -300
+            "stat": "natureDamageBps",
+            "amount": -600
           }
         },
         "support:24": {

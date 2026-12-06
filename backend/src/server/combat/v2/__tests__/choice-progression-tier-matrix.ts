@@ -237,7 +237,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      if(!launchMode)for(const [pathIndex,sector] of (policy.classTrees[classId].focusSectors as readonly string[]).entries()){
       // An elemental path is played with the class's skills of that element.
       const typed:Record<string,number>={};
-      for(const n of classChoiceTreeV2(classId).nodes)if(n.cluster===sector&&n.stat.endsWith('DamageBps')&&n.stat!=='physicalDamageBps')typed[n.stat.slice(0,-9)]=(typed[n.stat.slice(0,-9)]??0)+n.amount;
+      for(const n of classChoiceTreeV2(classId).nodes)if(n.cluster===sector&&n.stat.endsWith('DamageBps')&&n.stat!=='physicalDamageBps'&&n.stat!=='critDamageBps')typed[n.stat.slice(0,-9)]=(typed[n.stat.slice(0,-9)]??0)+n.amount;
       const element=Object.entries(typed).filter(([,v])=>v>=400).sort((a,b)=>b[1]-a[1])[0]?.[0] as DamageType|undefined;
       let pathBuild=build;
       if(element){

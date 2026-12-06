@@ -80,8 +80,8 @@ test('role pool switches to the capability role and destroys discarded connectio
   assert.throws(() => createRolePool(fakeDriver(log)('x'), 'veldryn_apple_context_candidate; drop table x'), /APPLE_POOL_INVALID/);
 });
 
-test('billing stays disabled without configuration, on production, or with a missing pool secret', async () => {
-  for (const env of [() => undefined, environment({APPLE_COMMERCE_ENABLED: 'false'}), environment({SUPABASE_URL: PRODUCTION}), environment({APPLE_DB_URL_CONTEXT: ''})]) {
+test('billing stays disabled without configuration, on an unlisted project, or with a missing pool secret', async () => {
+  for (const env of [() => undefined, environment({APPLE_COMMERCE_ENABLED: 'false'}), environment({SUPABASE_URL: 'https://example.supabase.co'}), environment({APPLE_DB_URL_CONTEXT: ''})]) {
     const host = createAppleBillingHost({env, auth, openPool: fakeDriver([]), createVerifier, createProvider});
     const response = await host.handle(post({action: 'context'}, {authorization: 'Bearer valid.token.value'}));
     assert.equal(response.status, 503);
@@ -123,7 +123,7 @@ test('request bodies are bounded before the handler reads them', async () => {
 });
 
 test('notification ingress is closed by default and rejects unsigned input on staging', async () => {
-  const closed = createAppleNotificationIngressHost({env: environment({SUPABASE_URL: PRODUCTION}), openPool: fakeDriver([]), createVerifier});
+  const closed = createAppleNotificationIngressHost({env: environment({SUPABASE_URL: 'https://example.supabase.co'}), openPool: fakeDriver([]), createVerifier});
   assert.equal((await closed.handle(post({signedPayload: 'a.b.c'}))).status, 503);
   const log = [];
   const open = createAppleNotificationIngressHost({env: environment(), openPool: fakeDriver(log), createVerifier});
@@ -148,4 +148,15 @@ test('notification worker needs its secret and drains with the restricted roles'
   assert.equal(counts.uncertain, 0);
   const used = new Set(log.filter(entry => entry.sql && !/^SET ROLE/.test(entry.sql)).map(entry => entry.connectionString));
   assert.deepEqual([...used].sort(), ['postgres://veldryn_apple_notification_queue_candidate', 'postgres://veldryn_apple_notification_recovery_candidate']);
+});
+
+test('production is a listed deployment: closed until enabled, and it never trusts a staging session', async () => {
+  const answer = () => ({rows: [{app_account_token: TOKEN, vip: false, vip_plus: false, supporter: false}]});
+  const off = createAppleBillingHost({env: environment({SUPABASE_URL: PRODUCTION, APPLE_COMMERCE_ENABLED: 'false'}), auth, openPool: fakeDriver([], answer), createVerifier, createProvider});
+  assert.equal((await off.handle(post({action: 'context'}, {authorization: 'Bearer valid.token.value'}))).status, 503);
+  // The test session is issued by staging Auth; production must refuse it rather than answer.
+  const on = createAppleBillingHost({env: environment({SUPABASE_URL: PRODUCTION}), auth, openPool: fakeDriver([], answer), createVerifier, createProvider});
+  assert.equal((await on.handle(post({action: 'context'}, {authorization: 'Bearer valid.token.value'}))).status, 401);
+  assert.equal(readAppleEdgeConfig(environment({SUPABASE_URL: PRODUCTION})).sandboxOnProduction, true);
+  assert.equal(readAppleEdgeConfig(environment({SUPABASE_URL: PRODUCTION, APPLE_COMMERCE_ATTESTATIONS: 'checkoutReleased'})).sandboxOnProduction, false);
 });

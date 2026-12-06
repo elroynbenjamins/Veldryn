@@ -1,11 +1,11 @@
 // Pure StoreKit policy. NOT a signature verifier, endpoint, or entitlement writer.
+import {appleDeploymentEnvironments,appleDeploymentKnown} from './apple-deployment.mjs';
 export const APPLE_BUNDLE_ID='com.elroybenjamins.veldryn';
 export const APPLE_PRODUCTS=Object.freeze({
  vip:Object.freeze({canonicalId:'vip',type:'Non-Consumable'}),
  vipplus:Object.freeze({canonicalId:'vip_plus',type:'Non-Consumable'}),
  Supporter:Object.freeze({canonicalId:'supporter_monthly',type:'Auto-Renewable Subscription'}),
 });
-const STAGING='https://iqfmmpvwanvvmxcftfxw.supabase.co';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const transactionId=x=>typeof x==='string'&&/^[0-9]{1,32}$/.test(x);
 const time=x=>Number.isSafeInteger(x)&&x>0;
@@ -21,8 +21,8 @@ function reject(code){throw new AppleTransactionPolicyError(code);}
  * This only normalizes facts: no grants, expiry decision or ledger mutation.
  */
 export function normalizeVerifiedAppleTransaction(claims,context){
- if(context?.supabaseUrl!==STAGING||context?.enabled!==true)reject('disabled');
- if(!claims||claims.environment!=='Sandbox'||claims.bundleId!==APPLE_BUNDLE_ID)reject('environment_or_bundle');
+ if(!appleDeploymentKnown(context?.supabaseUrl)||context?.enabled!==true)reject('disabled');
+ if(!claims||!appleDeploymentEnvironments(context).includes(claims.environment)||claims.bundleId!==APPLE_BUNDLE_ID)reject('environment_or_bundle');
  if(typeof claims.productId!=='string'||!Object.hasOwn(APPLE_PRODUCTS,claims.productId))reject('unknown_product');
  const product=APPLE_PRODUCTS[claims.productId];
  if(claims.type!==product.type||claims.quantity!==1)reject('product_type');
@@ -36,7 +36,7 @@ export function normalizeVerifiedAppleTransaction(claims,context){
  if(subscription&&(!time(claims.expiresDate)||claims.expiresDate<=claims.purchaseDate))reject('subscription_fields');
  if(!subscription&&claims.expiresDate!==undefined)reject('product_type');
  return Object.freeze({
-  store:'apple',environment:'Sandbox',productId:claims.productId,canonicalId:product.canonicalId,
+  store:'apple',environment:claims.environment,productId:claims.productId,canonicalId:product.canonicalId,
   transactionId:claims.transactionId,originalTransactionId:claims.originalTransactionId,
   appAccountToken:claims.appAccountToken.toLowerCase(),purchaseDate:claims.purchaseDate,signedDate:claims.signedDate,
   expiresDate:subscription?claims.expiresDate:null,revocationDate:claims.revocationDate??null,

@@ -109,3 +109,36 @@ test('late SDK rejection is contained and slot becomes available',async()=>{
 test('provider deadline configuration rejects invalid bounds',()=>{
  for(const config of [{timeoutMs:0},{timeoutMs:300001},{maxInFlight:0},{maxInFlight:33},{timeoutMs:NaN}])assert.throws(()=>createBoundedAppleRead(config),/apple_provider_configuration/);
 });
+test('production asks the App Store per environment and binds each answer to the environment asked',async()=>{
+ const {d}=setup();const calls=[];
+ const config={...d.config,supabaseUrl:'https://nyjwigipamnvpdvpauuv.supabase.co',sandboxOnProduction:true};
+ const client=environment=>({
+  getTransactionInfo:async id=>{calls.push([environment,'tx',id]);if(environment==='Production'&&id==='2000')throw Error('not found');return {signedTransactionInfo:environment==='Production'?'p.r.d':'s.b.x'}},
+  getAllSubscriptionStatuses:async id=>{calls.push([environment,'statuses',id]);return {environment:id==='666'?'Sandbox':environment,bundleId:APPLE_BUNDLE_ID,data:[{lastTransactions:[entry]}]}},
+ });
+ const clients={Production:client('Production'),Sandbox:client('Sandbox')};
+ // A single client cannot serve two environments.
+ assert.throws(()=>createAppleProviderAdapter({...d,config}),/apple_provider_configuration/);
+ assert.throws(()=>createAppleProviderAdapter({...d,config,clients:{Production:clients.Production}}),/apple_provider_configuration/);
+ const p=createAppleProviderAdapter({...d,config,clients});
+ // Unknown environment: Production first, Sandbox only when Production has no answer.
+ assert.equal(await p.getTransactionInfo('101'),'p.r.d');
+ assert.equal(await p.getTransactionInfo('2000'),'s.b.x');
+ // A verified environment is asked directly and never substituted.
+ assert.equal(await p.getTransactionInfo('101','Sandbox'),'s.b.x');
+ await assert.rejects(p.getTransactionInfo('2000','Production'),/apple_provider_unavailable/);
+ await assert.rejects(p.getTransactionInfo('101','Xcode'),/provider_environment/);
+ assert.deepEqual(calls,[['Production','tx','101'],['Production','tx','2000'],['Sandbox','tx','2000'],['Sandbox','tx','101'],['Production','tx','2000']]);
+ assert.equal((await p.getAllSubscriptionStatuses('100','Sandbox')).environment,'Sandbox');
+ // An answer labelled with another environment than the one asked is refused.
+ await assert.rejects(p.getAllSubscriptionStatuses('666','Production'),/provider_response_binding/);
+ // Evidence for a Production subscription comes from the Production client only.
+ calls.length=0;
+ const production=createAppleProviderAdapter({...d,config,clients,verifier:{transaction:async()=>({...tx,environment:'Production'}),renewal:async()=>({...renewal,environment:'Production'})}});
+ const evidence=await production.getVerifiedSubscriptionEvidence({...tx,environment:'Production'},owner);
+ assert.equal(evidence.transaction.environment,'Production');assert.deepEqual(calls,[['Production','statuses','100']]);
+ // Without the attestation production has no Sandbox client at all.
+ const strict=createAppleProviderAdapter({...d,config:{...config,sandboxOnProduction:false},clients});
+ await assert.rejects(strict.getTransactionInfo('101','Sandbox'),/provider_environment/);
+ await assert.rejects(strict.getVerifiedSubscriptionEvidence(tx,owner),/subscription_binding/);
+});

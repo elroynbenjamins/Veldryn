@@ -5,8 +5,8 @@ import { SignedDataVerifier, Environment } from '@apple/app-store-server-library
 import { Buffer } from 'node:buffer';
 import { X509Certificate } from 'node:crypto';
 import { APPLE_BUNDLE_ID, normalizeVerifiedAppleTransaction } from '../apple-commerce-policy.mjs';
+import {APPLE_APP_ID,appleDeploymentEnvironments,appleDeploymentKnown} from '../apple-deployment.mjs';
 
-const STAGING='https://iqfmmpvwanvvmxcftfxw.supabase.co';
 // Apple Support 121672: Apple Root CA - G3, SHA-256. Only this reviewed root is
 // admitted; adding another root or rotating it requires a new review.
 const APPLE_ROOT_G3_SHA256='63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179';
@@ -15,7 +15,7 @@ export class AppleSignedDataError extends Error {
  constructor(code){super(code);this.code=code;this.name='AppleSignedDataError';}
 }
 function requireStage(config){
- if(config.enabled!==true||config.supabaseUrl!==STAGING)throw new AppleSignedDataError('disabled');
+ if(config.enabled!==true||!appleDeploymentKnown(config.supabaseUrl))throw new AppleSignedDataError('disabled');
 }
 function trustedRoot(bytes){
  try{
@@ -32,12 +32,24 @@ export function createAppleSandboxVerifier(config){
  requireStage(config);
  // Online certificate validity and revocation checking stays enabled. No
  // alternate Xcode/local mode, decode-only fallback, or caller-selected roots.
- const verifier=new SignedDataVerifier([trustedRoot(config.appleRootG3)],true,Environment.SANDBOX,APPLE_BUNDLE_ID);
- const policyConfig=Object.freeze({enabled:true,supabaseUrl:STAGING});
+ const environments=appleDeploymentEnvironments(config);
+ if(!environments.length)throw new AppleSignedDataError('disabled');
+ const trusted=trustedRoot(config.appleRootG3);
+ // Apple's verifier accepts exactly one environment and rejects signed data
+ // from any other. Production (the App Store) is tried first; Sandbox is
+ // present on production only while sandboxOnProduction is attested, which
+ // App Review and TestFlight need.
+ const verifiers=environments.map(e=>e==='Production'
+  ?new SignedDataVerifier([trusted],true,Environment.PRODUCTION,APPLE_BUNDLE_ID,APPLE_APP_ID)
+  :new SignedDataVerifier([trusted],true,Environment.SANDBOX,APPLE_BUNDLE_ID));
+ const policyConfig=Object.freeze({enabled:true,supabaseUrl:config.supabaseUrl,sandboxOnProduction:config.sandboxOnProduction===true});
+ const firstVerified=async decode=>{
+  for(const verifier of verifiers){try{return await decode(verifier);}catch{/* next accepted environment */}}
+  throw new AppleSignedDataError('invalid_signed_data');
+ };
  async function transactionClaims(signedTransaction){
   if(!compactJws(signedTransaction))throw new AppleSignedDataError('invalid_signed_data');
-  try{return await verifier.verifyAndDecodeTransaction(signedTransaction);}
-  catch{throw new AppleSignedDataError('invalid_signed_data');}
+  return firstVerified(verifier=>verifier.verifyAndDecodeTransaction(signedTransaction));
  }
  return Object.freeze({
   /**
@@ -67,13 +79,11 @@ export function createAppleSandboxVerifier(config){
   },
   async renewal(signedRenewalInfo){
    if(!compactJws(signedRenewalInfo))throw new AppleSignedDataError('invalid_signed_data');
-   try{return await verifier.verifyAndDecodeRenewalInfo(signedRenewalInfo);}
-   catch{throw new AppleSignedDataError('invalid_signed_data');}
+   return firstVerified(verifier=>verifier.verifyAndDecodeRenewalInfo(signedRenewalInfo));
   },
   async notification(signedPayload){
    if(!compactJws(signedPayload))throw new AppleSignedDataError('invalid_signed_data');
-   try{return await verifier.verifyAndDecodeNotification(signedPayload);}
-   catch{throw new AppleSignedDataError('invalid_signed_data');}
+   return firstVerified(verifier=>verifier.verifyAndDecodeNotification(signedPayload));
   },
  });
 }

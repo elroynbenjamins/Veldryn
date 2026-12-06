@@ -27,7 +27,7 @@ test('wrong environment, owner, bundle, unknown or Android-only SKU fail closed'
  for(const [fields,code] of [[{environment:'Production'},'environment_or_bundle'],[{environment:'Xcode'},'environment_or_bundle'],[{bundleId:'other'},'environment_or_bundle'],[{productId:'vip_plus'},'unknown_product'],[{productId:'supporter_monthly'},'unknown_product'],[{productId:'supporter'},'unknown_product'],[{productId:'__proto__'},'unknown_product'],[{productId:'VIP'},'unknown_product'],[{appAccountToken:undefined},'account_binding'],[{appAccountToken:'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'},'account_binding'],[{inAppOwnershipType:'FAMILY_SHARED'},'ownership']]){
   assert.throws(()=>normalizeVerifiedAppleTransaction(tx(fields),ctx),{code});
  }
- for(const config of [{...ctx,enabled:false},{...ctx,supabaseUrl:'https://nyjwigipamnvpdvpauuv.supabase.co'}])assert.throws(()=>normalizeVerifiedAppleTransaction(tx(),config),{code:'disabled'});
+ for(const config of [{...ctx,enabled:false},{...ctx,supabaseUrl:'https://example.supabase.co'},{...ctx,supabaseUrl:undefined}])assert.throws(()=>normalizeVerifiedAppleTransaction(tx(),config),{code:'disabled'});
 });
 test('reject mismatched type, quantities and malformed transaction data',()=>{
  for(const [fields,code] of [[{type:'Consumable'},'product_type'],[{quantity:2},'product_type'],[{transactionId:123},'transaction_fields'],[{transactionId:'not-a-number'},'transaction_fields'],[{signedDate:purchaseDate-1},'transaction_fields'],[{revocationDate:purchaseDate-1},'transaction_fields'],[{expiresDate:purchaseDate+1},'product_type'],[{productId:'Supporter',type:'Auto-Renewable Subscription'},'subscription_fields'],[{productId:'Supporter',type:'Auto-Renewable Subscription',expiresDate:purchaseDate},'subscription_fields']])assert.throws(()=>normalizeVerifiedAppleTransaction(tx(fields),ctx),{code});
@@ -38,4 +38,16 @@ test('retain revocation and expiry as facts; do not assume refund or renewal is 
  const a=normalizeVerifiedAppleTransaction(tx({productId:'Supporter',type:'Auto-Renewable Subscription',expiresDate:purchaseDate+2592000000}),ctx);
  const b=normalizeVerifiedAppleTransaction(tx({productId:'Supporter',type:'Auto-Renewable Subscription',transactionId:'100000000000002',expiresDate:purchaseDate+5184000000}),ctx);
  assert.equal(a.originalTransactionId,b.originalTransactionId);assert.notEqual(a.transactionId,b.transactionId);
+});
+test('each deployment accepts only its own App Store environments',()=>{
+ const production={...ctx,supabaseUrl:'https://nyjwigipamnvpdvpauuv.supabase.co'};
+ // Staging never accepts Production; production accepts Sandbox only while attested.
+ assert.throws(()=>normalizeVerifiedAppleTransaction(tx({environment:'Production'}),ctx),{code:'environment_or_bundle'});
+ assert.throws(()=>normalizeVerifiedAppleTransaction(tx({environment:'Production'}),{...ctx,sandboxOnProduction:true}),{code:'environment_or_bundle'});
+ assert.throws(()=>normalizeVerifiedAppleTransaction(tx(),production),{code:'environment_or_bundle'});
+ assert.equal(normalizeVerifiedAppleTransaction(tx({environment:'Production'}),production).environment,'Production');
+ assert.equal(normalizeVerifiedAppleTransaction(tx(),{...production,sandboxOnProduction:true}).environment,'Sandbox');
+ assert.equal(normalizeVerifiedAppleTransaction(tx({environment:'Production'}),{...production,sandboxOnProduction:true}).environment,'Production');
+ assert.equal(normalizeVerifiedAppleTransaction(tx(),ctx).environment,'Sandbox');
+ for(const environment of ['Xcode','LocalTesting','production',undefined])assert.throws(()=>normalizeVerifiedAppleTransaction(tx({environment}),{...production,sandboxOnProduction:true}),{code:'environment_or_bundle'});
 });

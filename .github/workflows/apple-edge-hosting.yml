@@ -11,6 +11,7 @@ on:
       - 'backend/supabase/functions/apple-*/**'
       - 'backend/supabase/migrations/*_apple_commerce_*.sql'
       - 'backend/tests/apple-edge-host.test.mjs'
+      - 'backend/tests/apple-deployment.test.mjs'
       - 'docs/operations/*-candidate.sql'
       - 'tools/build-apple-edge.mjs'
       - 'tools/promote-apple-commerce-migrations.mjs'
@@ -34,4 +35,4 @@ jobs:
       - name: Promoted migrations match their reviewed candidates
         run: node tools/promote-apple-commerce-migrations.mjs --check
       - name: Host wiring stays closed by default and reaches the reviewed library
-        run: node --test backend/tests/apple-edge-host.test.mjs
+        run: node --test backend/tests/apple-edge-host.test.mjs backend/tests/apple-deployment.test.mjs backend/tests/apple-commerce-policy.test.mjs

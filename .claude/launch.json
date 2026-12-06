@@ -53,6 +53,7 @@
       ],
       "port": 8093,
       "cwd": "apps/mobile"
+<<<<<<< HEAD
     },
     {
       "name": "veldryn-starter-review",
@@ -93,6 +94,8 @@
       ],
       "port": 8091,
       "cwd": "apps/mobile"
+=======
+>>>>>>> claude/combat-skill-stats-tab
     }
   ]
 }

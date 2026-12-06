@@ -8,6 +8,7 @@ import {parseStoredJsonObject} from '../core/stored-json';
 import {CoopCommandJournal,CoopRequestError,type PendingCoopCommand} from '../core/coop-command-journal';
 import type {CoopMode,CoopRunView} from '../core/coop-presentation';
 import type {DungeonMarksShopSnapshot} from '../core/dungeon-marks-shop-types';
+import type {RegionalChestSnapshot,ChestOpenResult} from '../core/regional-chest-types';
 import type {DungeonWeeklyQuestSnapshot} from '../core/dungeon-weekly-quests';
 import type {SocialEchoCandidate} from '../core/coop-social-echoes';
 import type {CoopDungeonProjection} from '../core/coop-dungeon-browsing';
@@ -86,6 +87,10 @@ export const coopClient={
  dungeonWeeklyQuest:()=>request<DungeonWeeklyQuestSnapshot>('/coop/weekly-quest'),
  claimDungeonWeeklyQuest:(weekKey:string,requestId:string)=>mutate<DungeonWeeklyQuestSnapshot>('/coop/weekly-quest',{weekKey,requestId}),
  purchaseDungeonMarksShop:(offerId:string,requestId:string)=>mutate<{status:'purchased'|'already_owned';balance:number}>('/coop/shop',{offerId,requestId}),
+ regionalChests:()=>request<RegionalChestSnapshot>('/coop/chests'),
+ purchaseChest:(region:string,requestId:string)=>mutate<{status:'granted'|'already_granted';requestId:string}>('/coop/chests',{action:'purchase',region,requestId}),
+ openChest:(region:string,requestId:string)=>mutate<ChestOpenResult>('/coop/chests',{action:'open',region,requestId}),
+ openChestBulk:(region:string,count:number)=>mutate<ChestOpenResult[]>('/coop/chests',{action:'open_bulk',region,count,requestId:coopRequestId()}),
  profilePower:publicProfilePower,
  liveQueue:()=>request<LiveQueueView>('/coop/queue'),
  liveRecruitment:()=>request<CoopLiveRecruitmentPost[]>('/coop/lfg'),

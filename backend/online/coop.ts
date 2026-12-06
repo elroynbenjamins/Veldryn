@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {coopEntryHandler} from './coop-entry';
 import {makeDungeonShopController} from './dungeon-shop';
 import {makeDungeonWeeklyQuestController} from './dungeon-weekly-quests';
+import {makeRegionalChestController} from './regional-chests';
 import {OnlineQModeRuntime} from './qmode-runtime';
 import {OnlineLiveQueue} from './live-queue';
 import {OnlineLiveReady} from './live-ready';
@@ -22,6 +23,7 @@ const uuid='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA
 export function coopHandler(services:GameplayServices){
  const dungeonShop=makeDungeonShopController(services);
   const weeklyDungeonQuest=makeDungeonWeeklyQuestController(services);
+ const regionalChests=makeRegionalChestController(services);
  const entry=coopEntryHandler(services),runtime=new OnlineQModeRuntime(services),liveRuntime=new OnlineLiveRuntime(services),eventRuntime=new OnlineEventExpeditionRuntime(services),queue=new OnlineLiveQueue(services),lfg=new OnlineCoopLfg(services);
  // Routing hints only: never cache snapshots, permissions, or mutation results.
  // Q-mode's own SQL loader still checks the controller and active membership
@@ -72,6 +74,24 @@ export function coopHandler(services:GameplayServices){
     const input=payload as Record<string,unknown>;
     if(Object.keys(input).some(key=>key!=='requestId'&&key!=='offerId')||typeof input.requestId!=='string'||typeof input.offerId!=='string')throw new GameplayError('invalid_dungeon_shop_request');
     return json(await dungeonShop.purchase(accountId,input.offerId,input.requestId));
+   }
+
+   if(path.endsWith('/coop/chests')){
+    if(request.method==='GET')return json(await regionalChests.snapshot(accountId));
+    if(request.method!=='POST')return json({error:'method_not_allowed'},405);
+    const raw=await request.text();if(raw.length>2048)return json({error:'request_too_large'},413);
+    let payload:unknown;try{payload=JSON.parse(raw);}catch{throw new GameplayError('invalid_json');}
+    if(!payload||typeof payload!=='object'||Array.isArray(payload))throw new GameplayError('invalid_chest_request');
+    const input=payload as Record<string,unknown>;
+    const action=input.action;
+    if(typeof input.requestId!=='string'||typeof input.region!=='string')throw new GameplayError('invalid_chest_request');
+    if(action==='purchase')return json(await regionalChests.purchaseChest(accountId,input.region,input.requestId));
+    if(action==='open')return json(await regionalChests.openChest(accountId,input.region,input.requestId));
+    if(action==='open_bulk'){
+     if(!Number.isSafeInteger(input.count)||(input.count as number)<1||(input.count as number)>10)throw new GameplayError('invalid_bulk_count');
+     return json(await regionalChests.openBulk(accountId,input.region,input.count as number));
+    }
+    throw new GameplayError('invalid_chest_action');
    }
 
    const profilePower=path.match(new RegExp('/coop/profiles/('+uuid+')/power$'));

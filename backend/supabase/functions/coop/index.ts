@@ -46485,6 +46485,11 @@ function memoizeCombatQuery(query) {
 }
 
 // src/server/combat/alchemy-ability.ts
+function gearAbilityDamageMultiplier(definition, abilityId) {
+  const bonus = definition.gearAbilityDamage;
+  if (!bonus || abilityId === "BASIC" || !Number.isFinite(bonus)) return 1;
+  return definition.abilities.some((a) => a.id === abilityId) ? 1 + Math.max(0, Math.min(0.5, bonus)) : 1;
+}
 function alchemyAbilityMultiplier(definition, abilityId) {
   const ability3 = definition.alchemyModifiers?.ability;
   if (ability3 === void 0 || ability3 === 1 || abilityId === "BASIC") return 1;
@@ -47114,6 +47119,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     raw2 *= source.definition.alchemyModifiers?.outgoing ?? 1;
     raw2 *= target2.definition.alchemyModifiers?.incoming ?? 1;
     raw2 *= alchemyAbilityMultiplier(source.definition, abilityId);
+    raw2 *= gearAbilityDamageMultiplier(source.definition, abilityId);
     raw2 *= gemOutgoingDamageMultiplierV1(source, target2, now, abilityId, eventType === "dot_tick");
     raw2 *= Math.max(0.1, 1 + modifier(source, "damage_done", now));
     raw2 *= Math.max(0.1, 1 + modifier(target2, "damage_taken", now));
@@ -49802,7 +49808,7 @@ function rarityAdjustedBonusRange(base, rarity) {
 }
 
 // ../apps/mobile/src/core/weapon-bonus-rolls.ts
-var WEAPON_BONUS_ROLL_VERSION = 7;
+var WEAPON_BONUS_ROLL_VERSION = 8;
 var WEAPON_BONUS_LABELS = {
   maxHp: "Max HP",
   armor: "Armor",
@@ -49839,7 +49845,14 @@ var ROLE_POOL = {
   Support: ["healingPower", "potency", "haste", "ward", "maxHp", "critRate"]
 };
 var LAUNCH_SAFE_BONUS_STATS = ["maxHp", "armor", "critRate", "critDamage", "accuracy", "evasion", "haste"];
-var WEAPON_BONUS_CURRENT_POOL = LAUNCH_SAFE_BONUS_STATS;
+var ABILITY_POWER_BONUS_STATS = [...LAUNCH_SAFE_BONUS_STATS, "abilityDamage", "healingPower"];
+var ABILITY_POWER_BPS_BY_BAND = {
+  2: [120, 330],
+  3: [240, 600],
+  5: [360, 750],
+  7: [450, 900],
+  9: [600, 1050]
+};
 var LAUNCH_SAFE_ROLE_POOL = {
   Tank: ["maxHp", "armor", "evasion", "haste"],
   Damage: ["critRate", "critDamage", "accuracy", "evasion", "haste"],
@@ -49916,16 +49929,17 @@ var V1_RANGE_BY_BAND = {
   9: [400, 600]
 };
 function weaponBonusRange(tier, stat, version = WEAPON_BONUS_ROLL_VERSION, rarity = "uncommon") {
-  const band = tier === 1 && (version === 6 || version === 7) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
-  if (band === void 0 || tier === 1 && version !== 6 && version !== 7) return void 0;
+  const band = tier === 1 && (version === 6 || version === 7 || version === 8) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
+  if (band === void 0 || tier === 1 && version !== 6 && version !== 7 && version !== 8) return void 0;
   if ((version === 6 || version === 7) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
+  if (version === 8 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
   const legacy = WEAPON_BONUS_BPS_BY_BAND[band][stat];
   if (version === 1) return V1_RANGE_BY_BAND[band];
   if (version === 2) return legacy;
-  if (version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
+  if (version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8) return void 0;
   if ((version === 4 || version === 5 || version === 6 || version === 7) && stat === "abilityDamage") return void 0;
-  if ((version === 5 || version === 6 || version === 7) && stat === "tenacity") return void 0;
-  const baseline = legacy ?? V3_EXTRA_BPS_BY_BAND[band][stat];
+  if ((version === 5 || version === 6 || version === 7 || version === 8) && stat === "tenacity") return void 0;
+  const baseline = version === 8 && (stat === "abilityDamage" || stat === "healingPower") ? ABILITY_POWER_BPS_BY_BAND[band] : legacy ?? V3_EXTRA_BPS_BY_BAND[band][stat];
   if (!baseline) return void 0;
   if (tier === 1) {
     const low = Math.max(10, Math.round(baseline[0] / 20) * 10);
@@ -49945,9 +49959,9 @@ function weaponBonusConfig(itemId, rarity, version = WEAPON_BONUS_ROLL_VERSION) 
   }
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role2 = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 || version !== 7 && !role2) return void 0;
-  const count = tier >= 5 || (version === 7 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
-  const pool = version === 7 ? WEAPON_BONUS_CURRENT_POOL : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role2] : version === 5 ? ROLE_POOL[role2] : version === 4 ? V4_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL[role2] : LEGACY_ROLE_POOL[role2];
+  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 || version !== 7 && version !== 8 && !role2) return void 0;
+  const count = tier >= 5 || (version === 7 || version === 8 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
+  const pool = version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role2] : version === 5 ? ROLE_POOL[role2] : version === 4 ? V4_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL[role2] : LEGACY_ROLE_POOL[role2];
   return { tier, role: role2, count, pool };
 }
 function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROLL_VERSION) {
@@ -49966,7 +49980,7 @@ function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROL
 }
 
 // ../apps/mobile/src/core/equipment-bonus-rolls.ts
-var EQUIPMENT_BONUS_ROLL_VERSION = 6;
+var EQUIPMENT_BONUS_ROLL_VERSION = 7;
 var HIGH_RARITIES2 = ["epic", "legendary", "mythic"];
 var LEGACY_ROLE_POOL2 = {
   Tank: ["maxHp", "armor", "ward", "tenacity", "evasion", "haste"],
@@ -50012,19 +50026,20 @@ function equipmentBonusConfig(itemId, rarity, version = EQUIPMENT_BONUS_ROLL_VER
   }
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role2 = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 || version !== 6 && !role2) return void 0;
-  const count = tier >= 5 || (version === 6 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
-  const pool = version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role2] : version === 2 ? V2_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL2[role2] : version === 4 ? ROLE_POOL2[role2] : LAUNCH_SAFE_ROLE_POOL[role2];
+  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 && version !== 7 || version !== 6 && version !== 7 && !role2) return void 0;
+  const count = tier >= 5 || (version === 6 || version === 7 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
+  const pool = version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role2] : version === 2 ? V2_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL2[role2] : version === 4 ? ROLE_POOL2[role2] : LAUNCH_SAFE_ROLE_POOL[role2];
   return { tier, role: role2, slot: item.slot, count, pool };
 }
 function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQUIPMENT_BONUS_ROLL_VERSION) {
-  const band = tier === 1 && (version === 5 || version === 6) ? 2 : bandForTier(tier);
-  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6) return void 0;
-  if (tier === 1 && version !== 5 && version !== 6) return void 0;
+  const band = tier === 1 && (version === 5 || version === 6 || version === 7) ? 2 : bandForTier(tier);
+  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
+  if (tier === 1 && version !== 5 && version !== 6 && version !== 7) return void 0;
+  if (version === 7 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
   if ((version === 5 || version === 6) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
   if ((version === 3 || version === 4 || version === 5 || version === 6) && stat === "abilityDamage") return void 0;
-  if ((version === 4 || version === 5 || version === 6) && stat === "tenacity") return void 0;
-  const base = version === 1 ? stat === "evasion" || stat === "critDamage" ? EXTRA_RANGES[band][stat] : weaponBonusRange(tier, stat, 2) : weaponBonusRange(tier, stat, version === 6 ? 7 : version === 5 ? 6 : 3, "uncommon");
+  if ((version === 4 || version === 5 || version === 6 || version === 7) && stat === "tenacity") return void 0;
+  const base = version === 1 ? stat === "evasion" || stat === "critDamage" ? EXTRA_RANGES[band][stat] : weaponBonusRange(tier, stat, 2) : weaponBonusRange(tier, stat, version === 7 ? 8 : version === 6 ? 7 : version === 5 ? 6 : 3, "uncommon");
   if (!base) return void 0;
   const factor = slot === "offhand" ? 0.8 : slot === "amulet" || slot === "ring" ? 0.7 : 0.55;
   const min = Math.max(STEP_BPS3, Math.ceil(base[0] * factor / STEP_BPS3) * STEP_BPS3);
@@ -50032,7 +50047,7 @@ function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQ
   return version === 1 ? [min, max] : rarityAdjustedBonusRange([min, max], rarity);
 }
 function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6) return void 0;
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
   const cfg = equipmentBonusConfig(itemId, rarity, version);
   if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
   const seen = /* @__PURE__ */ new Set(), result = [];
@@ -50073,7 +50088,7 @@ function normalizeCraftedGearInstances(raw2) {
       if (item.type !== "gear") return [];
       const rarity = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
       const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
-      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
+      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
       return [{
         id: String(row.id).slice(0, 180),
         itemId: item.id,
@@ -50086,7 +50101,7 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity, row.weaponBonuses, version) : void 0,
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity, row.equipmentBonuses, row.equipmentBonusRollVersion),
-        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 ? row.equipmentBonusRollVersion : void 0,
+        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 ? row.equipmentBonusRollVersion : void 0,
         acquireSource: "craft",
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
         createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),
@@ -50524,8 +50539,9 @@ function activeEquipmentBuildStats(state) {
     critRate: sets.critRate + (pp.critRate ?? 0) + rolled("critRate"),
     critDamage: (0.5 + sets.critDamage) * (1 + (p.critDamage ?? 0)) - 0.5 + rolled("critDamage"),
     evasion: sets.evasion + (pp.evasion ?? 0) + rolled("evasion"),
-    abilityDamage: rolled("abilityDamage"),
-    healingPower: rolled("healingPower")
+    // Ability power stats only scale the class-skill share of output; cap each at +50%.
+    abilityDamage: Math.min(0.5, rolled("abilityDamage")),
+    healingPower: Math.min(0.5, rolled("healingPower"))
   };
 }
 
@@ -51250,6 +51266,40 @@ init_progression();
 // src/server/combat/content/launch-combat.ts
 var stats2 = (maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance = 0.08, haste = 0.05) => ({ maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance, critMultiplier: 1.5, haste });
 var dmg = (id, name, coeff, cooldownMs, priority, extra = {}) => ({ id, name, cooldownMs, castTimeMs: 0, target: "current_target", priority, effects: [{ kind: "damage", coeff, damageType: "physical" }], ...extra });
+var LAUNCH_SKILL_SHARE_TUNING = {
+  Ironwarden: { skill: 0.526, basic: 1.29 },
+  Bastion: { skill: 0.625, basic: 1.176 },
+  Dreadguard: { skill: 0.55, basic: 1.3 },
+  Wayfinder: { skill: 0.516, basic: 1.861 },
+  Ravager: { skill: 0.469, basic: 1.944 },
+  Hexweaver: { skill: 0.636, basic: 1.444 },
+  "Knife Dancer": { skill: 0.53, basic: 1.912 },
+  Dawnkeeper: { skill: 0.909, basic: 1.045 },
+  Stonecaller: { skill: 0.778, basic: 1.125 }
+};
+var GAME_CLASS_LAUNCH_NAMES = {
+  IRONWARDEN: "Ironwarden",
+  BASTION: "Bastion",
+  DREADGUARD: "Dreadguard",
+  WAYFINDER: "Wayfinder",
+  RAVAGER: "Ravager",
+  HEXWEAVER: "Hexweaver",
+  KNIFE_DANCER: "Knife Dancer",
+  DAWNKEEPER: "Dawnkeeper",
+  STONECALLER: "Stonecaller"
+};
+function launchSkillShareTuning(classId) {
+  return LAUNCH_SKILL_SHARE_TUNING[GAME_CLASS_LAUNCH_NAMES[classId] ?? classId];
+}
+function tuneSkillShare(classId, abilities) {
+  const k = launchSkillShareTuning(classId)?.skill ?? 1;
+  return abilities.map((ability3) => ({ ...ability3, effects: ability3.effects.map((effect2) => effect2.kind === "damage" || effect2.kind === "dot" ? { ...effect2, coeff: effect2.coeff === void 0 ? effect2.coeff : effect2.coeff * k, ...effect2.kind === "damage" && effect2.threatMultiplier !== void 0 ? { threatMultiplier: effect2.threatMultiplier / k } : {} } : effect2) }));
+}
+function withLaunchSkillShare(definition) {
+  const tuning = launchSkillShareTuning(definition.classId ?? "");
+  if (!tuning) return definition;
+  return { ...definition, basicAttackCoeff: definition.basicAttackCoeff * tuning.basic, abilities: tuneSkillShare(definition.classId, definition.abilities) };
+}
 function launchPlayer(classId, level = 25) {
   const scale = level / 25;
   const common = { team: "players", level, basicAttackMs: 2400, basicAttackCoeff: 0.7 };
@@ -51501,6 +51551,8 @@ function deriveOnlineCoopLoadout(accountId, state, version) {
       evasion: kit.stats.evasion * actual.evasion / reference.evasion * levelScale,
       critChance: kit.stats.critChance + (actual.critChance - reference.critChance),
       haste: kit.stats.haste + (actual.haste - reference.haste),
+      // Equipment Ability Damage (class-skill damage only); omitted at 0 so unchanged loadouts keep their hash.
+      ...bonus.abilityDamage > 0 ? { abilityDamagePct: Math.min(0.5, bonus.abilityDamage) } : {},
       ...actual.critMultiplier !== reference.critMultiplier ? { critMultiplier: kit.stats.critMultiplier + (actual.critMultiplier - reference.critMultiplier) } : {},
       ...effectGems.length ? { effectGems } : {}
     }
@@ -53613,7 +53665,8 @@ function applyCharacterCompanionAssist(owner, progress) {
 function combatantFromVerifiedSnapshot(s2, abilities) {
   if (!Number.isInteger(s2.level) || s2.level < 1 || s2.level > 100) throw new Error("invalid_snapshot_level");
   if ([s2.maxHp, s2.attackPower, s2.healingPower, s2.defense, s2.accuracy, s2.evasion, s2.critChance, s2.haste, s2.critMultiplier ?? COMBAT_LIMITS.defaultCritMultiplier].some((value) => !Number.isFinite(value)) || s2.maxHp <= 0 || [s2.attackPower, s2.healingPower, s2.defense, s2.accuracy, s2.evasion].some((value) => value < 0)) throw new Error("invalid_snapshot_stats");
-  return applyCharacterCompanionAssist({
+  const gearAbilityDamage = Math.max(0, Math.min(0.5, Number.isFinite(s2.abilityDamagePct) ? s2.abilityDamagePct : 0));
+  return applyCharacterCompanionAssist(withLaunchSkillShare({
     id: s2.characterId,
     classId: s2.classId,
     name: s2.displayName || s2.classId,
@@ -53625,8 +53678,9 @@ function combatantFromVerifiedSnapshot(s2, abilities) {
     basicAttackCoeff: 0.7,
     abilities,
     tags: s2.bodyPresentation ? [`body:${s2.bodyPresentation}`] : [],
-    effectGems: s2.effectGems
-  }, s2.combatCompanion);
+    effectGems: s2.effectGems,
+    ...gearAbilityDamage > 0 ? { gearAbilityDamage } : {}
+  }), s2.combatCompanion);
 }
 
 // src/server/expeditions/rng.ts

@@ -4,6 +4,8 @@ import {DUNGEON_ROLE_TONIC_MODIFIERS} from '../../src/server/coop/potion-modifie
 import {POTIONS} from '../../../apps/mobile/src/content/alchemy';
 import {launchPlayer,rootboundHeartBoss} from '../../src/server/combat/content/launch-combat';
 import {simulateCombat} from '../../src/server/combat/engine';
+import {combatantFromVerifiedSnapshot} from '../../src/server/combat/snapshot-adapter';
+import {launchSkillShareTuning} from '../../src/server/combat/content/launch-combat';
 
 for(const potion of POTIONS.filter(item=>item.effect.kind==='preparation')){
  const effect=potion.effect;
@@ -72,3 +74,27 @@ assert.ok((skillAfter.amount??0)>(skillBefore.amount??0),'Harmony raises resolve
 const basicBefore=firstOf(plain,true),basicAfter=firstOf(harmonized,true);
 if(basicBefore&&basicAfter&&basicBefore.atMs===basicAfter.atMs)assert.ok((basicAfter.amount??0)<=Math.ceil((basicBefore.amount??0)*1.06)+1,'BASIC attacks get only the plain damage part, never ability power');
 console.log('Alchemy role potion combat contract passed');
+// Equipment Ability Damage (2.0 rolls) reaches live co-op players through the
+// verified snapshot, scales only class-ability damage, and is capped at +50%.
+// The same adapter applies the class skill-share split (total damage kept).
+{
+ const verified={characterId:'AD_TEST',classId:'RAVAGER',role:'damage' as const,level:25,maxHp:4000,attackPower:650,healingPower:80,defense:900,accuracy:700,evasion:160,critChance:.12,haste:.05};
+ const kit=launchPlayer('Ravager',25).abilities;
+ const plainActor=combatantFromVerifiedSnapshot(verified,kit);
+ const geared=combatantFromVerifiedSnapshot({...verified,abilityDamagePct:.3},kit);
+ const overCap=combatantFromVerifiedSnapshot({...verified,abilityDamagePct:4},kit);
+ const tuning=launchSkillShareTuning('RAVAGER')!;
+ assert.ok(Math.abs(plainActor.basicAttackCoeff-.70*tuning.basic)<1e-9,'snapshot adapter applies the class skill-share basic coefficient');
+ assert.ok(Math.abs((plainActor.abilities[0].effects[0].coeff??0)-(kit[0].effects[0].coeff??0)*tuning.skill)<1e-9,'snapshot adapter applies the class skill-share skill coefficient');
+ assert.equal(plainActor.gearAbilityDamage,undefined,'no Ability Damage field without gear Ability Damage (hash-stable)');
+ assert.equal(geared.gearAbilityDamage,.3);
+ assert.equal(overCap.gearAbilityDamage,.5,'gear Ability Damage is capped at +50%');
+ const fight=(actor:typeof plainActor)=>simulateCombat({seed:'VELDRYN_GEAR_ABILITY_DAMAGE_01',players:[actor],enemies:[rootboundHeartBoss()],maxDurationMs:15_000});
+ const a=fight(plainActor),b=fight(geared);
+ const first=(r:ReturnType<typeof simulateCombat>,basic:boolean)=>r.events.find(e=>e.type==='damage'&&e.actorId==='AD_TEST'&&(e.abilityId==='BASIC')===basic&&(e.amount??0)>0);
+ const sa=first(a,false),sb=first(b,false),ba=first(a,true),bb=first(b,true);
+ assert.ok(sa&&sb&&sa.atMs===sb.atMs&&(sb.amount??0)>(sa.amount??0),'gear Ability Damage raises resolved class ability damage');
+ assert.ok((sb.amount??0)<=Math.ceil((sa.amount??0)*1.3)+1,'gear Ability Damage adds at most its own value to a skill hit');
+ assert.ok(ba&&bb&&ba.atMs===bb.atMs&&ba.amount===bb.amount,'gear Ability Damage never touches BASIC attacks');
+}
+console.log('Gear Ability Damage co-op contract passed');

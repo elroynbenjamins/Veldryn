@@ -3,6 +3,46 @@ import type { AbilityDefinition, CombatantDefinition, CombatRole } from '../type
 const stats=(maxHp:number,attackPower:number,healingPower:number,defense:number,accuracy:number,evasion:number,critChance=.08,haste=.05)=>({maxHp,attackPower,healingPower,defense,accuracy,evasion,critChance,critMultiplier:1.5,haste});
 const dmg=(id:string,name:string,coeff:number,cooldownMs:number,priority:number,extra:Partial<AbilityDefinition>={}):AbilityDefinition=>({id,name,cooldownMs,castTimeMs:0,target:'current_target',priority,effects:[{kind:'damage',coeff,damageType:'physical'}],...extra});
 
+// Class-skill share of each class's damage: skills deliver 20% (tanks) to 35%
+// (skill-focused damage classes) of damage, basic attacks the rest. skill scales
+// every damage effect of the class's own abilities (threat per cast is kept),
+// basic scales basicAttackCoeff; together they keep total damage unchanged.
+// Heals and shields are the support role's job and are not moved.
+// Applied once, where live players become combatants (snapshot-adapter), so
+// stored/published loadouts and their hashes keep the authored kit.
+export const LAUNCH_SKILL_SHARE_TUNING:Readonly<Record<string,{skill:number;basic:number}>>={
+  Ironwarden:{skill:.526,basic:1.29},
+  Bastion:{skill:.625,basic:1.176},
+  Dreadguard:{skill:.55,basic:1.30},
+  Wayfinder:{skill:.516,basic:1.861},
+  Ravager:{skill:.469,basic:1.944},
+  Hexweaver:{skill:.636,basic:1.444},
+  'Knife Dancer':{skill:.53,basic:1.912},
+  Dawnkeeper:{skill:.909,basic:1.045},
+  Stonecaller:{skill:.778,basic:1.125},
+};
+
+const GAME_CLASS_LAUNCH_NAMES:Readonly<Record<string,string>>={
+  IRONWARDEN:'Ironwarden',BASTION:'Bastion',DREADGUARD:'Dreadguard',WAYFINDER:'Wayfinder',RAVAGER:'Ravager',
+  HEXWEAVER:'Hexweaver',KNIFE_DANCER:'Knife Dancer',DAWNKEEPER:'Dawnkeeper',STONECALLER:'Stonecaller',
+};
+export function launchSkillShareTuning(classId:string):{skill:number;basic:number}|undefined{
+  return LAUNCH_SKILL_SHARE_TUNING[GAME_CLASS_LAUNCH_NAMES[classId]??classId];
+}
+function tuneSkillShare(classId:string,abilities:readonly AbilityDefinition[]):AbilityDefinition[]{
+  const k=launchSkillShareTuning(classId)?.skill??1;
+  return abilities.map(ability=>({...ability,effects:ability.effects.map(effect=>effect.kind==='damage'||effect.kind==='dot'
+    ?{...effect,coeff:effect.coeff===undefined?effect.coeff:effect.coeff*k,...(effect.kind==='damage'&&effect.threatMultiplier!==undefined?{threatMultiplier:effect.threatMultiplier/k}:{})}
+    :effect)}));
+}
+
+/** Moves each class's damage split to its skill-share target (total unchanged). */
+export function withLaunchSkillShare(definition:CombatantDefinition):CombatantDefinition{
+  const tuning=launchSkillShareTuning(definition.classId??'');
+  if(!tuning)return definition;
+  return {...definition,basicAttackCoeff:definition.basicAttackCoeff*tuning.basic,abilities:tuneSkillShare(definition.classId!,definition.abilities)};
+}
+
 export function launchPlayer(classId:string, level=25):CombatantDefinition {
   const scale=level/25;
   const common={team:'players' as const,level,basicAttackMs:2400,basicAttackCoeff:.70};

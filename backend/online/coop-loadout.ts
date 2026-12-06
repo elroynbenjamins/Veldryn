@@ -77,6 +77,8 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
    evasion:kit.stats.evasion*actual.evasion/reference.evasion*levelScale,
    critChance:kit.stats.critChance+(actual.critChance-reference.critChance),
    haste:kit.stats.haste+(actual.haste-reference.haste),
+   // Equipment Ability Damage (class-skill damage only); omitted at 0 so unchanged loadouts keep their hash.
+   ...(bonus.abilityDamage>0?{abilityDamagePct:Math.min(.5,bonus.abilityDamage)}:{}),
    ...(actual.critMultiplier!==reference.critMultiplier?{critMultiplier:kit.stats.critMultiplier+(actual.critMultiplier-reference.critMultiplier)}:{}),
    ...(effectGems.length?{effectGems}:{}),
   }};

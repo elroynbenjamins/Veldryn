@@ -1,16 +1,41 @@
 import {recipeDef} from '../content/skills';
-import {ActiveActivity,CombatTacticId,GameState,RewardBundle} from './types';
+import {GATHERING} from '../content/skills';
+import {HERB_NODES} from '../content/herbalism';
+import {ActiveActivity,ActivityLoadoutCategory,CombatTacticId,GameState,RewardBundle} from './types';
 import type {HuntGoalId} from './hunt-goals';
-import {claimActivity,settleOutOfCombatRecovery,craftRecipe,startCombat,startGathering,startHerbalism,stopActivity} from './game';
+import {claimActivity,effectiveStats,settleOutOfCombatRecovery,craftRecipe,startCombat,startGathering,startHerbalism,stopActivity} from './game';
 import {gatheringToolDef} from '../content/gathering-tools';
 import {equipmentCraftAvailability} from './equipment-crafting-queue';
 import {processingAvailability} from './processing';
 import {isWinterHearthLightRecipe} from './winter-hearth-2026';
+import {applyCharacterLoadoutFull,characterLoadoutSlotCount,normalizeCharacterLoadouts} from './character-loadouts';
+import {reviewActivityLoadoutRoute} from './activity-loadout-routing-review';
 
-/** Settle earned rewards before replacing or stopping an activity. Pure and atomic. */
+function resolveCategory(next:{kind:'combat'|'gathering';id:string}):ActivityLoadoutCategory|undefined{
+ if(next.kind==='combat')return 'combat';
+ if(HERB_NODES.some(row=>row.id===next.id))return 'herbalism';
+ const node=GATHERING.find(row=>row.id===next.id);
+ return node?node.skillId as ActivityLoadoutCategory:undefined;
+}
+
+/** Settle earned rewards before replacing or stopping an activity. Pure and atomic.
+ * When auto-switch is enabled and the target category has a bound loadout, applies it. */
 export function transitionActivity(state:GameState,nowMs:number,next?:{kind:'combat'|'gathering';id:string;tacticId?:CombatTacticId;goalId?:HuntGoalId}){
   const claimed=claimActivity(state,nowMs);
-  const stopped=stopActivity(claimed.state,nowMs);
+  let stopped=stopActivity(claimed.state,nowMs);
+  if(next&&stopped.character?.activityLoadoutAutoSwitch){
+    const category=resolveCategory(next);
+    if(category){
+      const slotCount=characterLoadoutSlotCount(stopped);
+      const presets=normalizeCharacterLoadouts(stopped.character!.savedLoadouts,stopped.character!.classId,slotCount);
+      const route=reviewActivityLoadoutRoute({slotCount,autoSwitch:true,activity:category,
+        bindings:stopped.character!.activityLoadoutBindings??[],
+        availablePresets:presets.map(p=>({id:p.id,slotIndex:p.slotIndex}))});
+      if(route.decision==='candidate'&&route.presetId){
+        try{stopped=applyCharacterLoadoutFull(stopped,route.presetId);}catch{}
+      }
+    }
+  }
   const updated=next
     ?next.kind==='combat'?startCombat(stopped,next.id,nowMs,next.tacticId??'balanced',next.goalId??'open'):startGathering(stopped,next.id,nowMs)
     :stopped;

@@ -1,13 +1,15 @@
-import {normalizeSavedActivitySelections} from './activity-loadout-selection-storage';
+import {normalizeSavedActivitySelections,ACTIVITY_LOADOUT_FAITH_GROUPS,activityLoadoutBlessingMatchesGroup} from './activity-loadout-selection-storage';
 import {ITEMS,itemDef} from '../content/items';
 import {isReleasedEquipmentItemId} from '../content/equipment-release';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
-import type {CharacterLoadoutPreset,GameState,GearSlot} from './types';
+import type {ActivityLoadoutBindingEntry,ActivityLoadoutCategory,CharacterLoadoutPreset,GameState,GearSlot} from './types';
 import {effectiveStats,equipItem,unequipItem,withdrawFromBank} from './game';
 import {equipCraftedGearInstance,unequipCraftedGearInstance,moveCraftedGearInstance,auditCraftedGearOwnership} from './crafted-gear-ownership';
 import {equipCombatCompanion,unequipCombatCompanion} from './combat-companions';
 import {planLoadoutStorage} from './loadout-storage';
 import {accountEntitlementBenefits,entitlementStorageCapacity} from './account-entitlements';
+import {activeFaithPreferences,selectedFaithBlessing} from './faith';
+import {selectCollectible} from './collectibles';
 
 export const CHARACTER_LOADOUT_SLOT_COUNT=1;
 // Preserve legacy saved slots; entitlements determine which additional slots are usable.
@@ -66,3 +68,71 @@ function applyExactCharacterLoadout(state:GameState,preset:CharacterLoadoutPrese
   return next;
 }
 export function applyCharacterLoadout(state:GameState,id:string):GameState{if(!state.character)throw new Error('Create a character first.');if(state.activity?.kind==='combat')throw new Error('Stop combat before changing loadouts.');const preset=normalizeCharacterLoadouts(state.character.savedLoadouts,state.character.classId,characterLoadoutSlotCount(state)).find(entry=>entry.id===id);if(!preset)throw new Error('Loadout not found.');const affected=new Set([...Object.values(state.character.equipment),...Object.values(preset.equipment)].filter((id):id is string=>!!id));if(Object.keys(state.character.equipmentInstanceIds??{}).length||Object.keys(preset.equipmentInstanceIds??{}).length||[...state.inventory.stacks,...state.bank.stacks,...(state.character.equipmentPouch?.stacks??[])].some(row=>row.instanceId&&affected.has(row.itemId)))return applyExactCharacterLoadout(state,preset);for(const slot of slots){const wanted=preset.equipment[slot];if(!wanted)continue;const def=itemDef(wanted);if(def.type!=='gear'||!isReleasedEquipmentItemId(wanted)||def.slot!==slot||def.classRestriction&&def.classRestriction!==state.character.classId)throw new Error(`${def.name} is not valid for this loadout.`);}let planned;try{planned=planLoadoutStorage({inventory:state.inventory.stacks,bank:state.bank.stacks,inventoryCapacity:entitlementStorageCapacity(state,'inventory'),bankCapacity:entitlementStorageCapacity(state,'bank'),currentEquipment:state.character.equipment,desiredEquipment:preset.equipment});}catch(error){if(error instanceof Error&&error.message.startsWith('MISSING:'))throw new Error(`${itemDef(error.message.slice(8)).name} is not equipped, in Inventory, or in Bank.`);throw error;}if(preset.foodId&&!planned.inventory.some(entry=>entry.itemId===preset.foodId&&entry.quantity>0))throw new Error(`${itemDef(preset.foodId).name} must be carried in Inventory before this loadout can use it.`);let next={...state,inventory:{...state.inventory,stacks:planned.inventory},bank:{...state.bank,stacks:planned.bank},character:{...state.character,equipment:preset.equipment,equippedFoodId:preset.foodId}} as GameState;next=preset.companionId?equipCombatCompanion(next,preset.companionId):unequipCombatCompanion(next);next.character!.currentHp=Math.min(next.character!.currentHp,effectiveStats(next).hp);return next;}
+
+const VALID_CATEGORIES:ActivityLoadoutCategory[]=['combat','mining','woodcutting','fishing','herbalism'];
+export function normalizeActivityLoadoutBindings(raw:unknown):ActivityLoadoutBindingEntry[]|undefined{
+ if(!Array.isArray(raw)||!raw.length)return undefined;
+ const seen=new Set<string>(),result:ActivityLoadoutBindingEntry[]=[];
+ for(const entry of raw.slice(0,5)){
+  if(!entry||typeof entry!=='object')continue;
+  const cat=entry.category,pid=entry.presetId,si=entry.slotIndex;
+  if(typeof cat!=='string'||!VALID_CATEGORIES.includes(cat as ActivityLoadoutCategory)||seen.has(cat))continue;
+  if(typeof pid!=='string'||!pid||pid.length>180||!Number.isInteger(si)||si<0||si>=5)continue;
+  seen.add(cat);
+  result.push({category:cat as ActivityLoadoutCategory,presetId:pid,slotIndex:si});
+ }
+ return result.length?result:undefined;
+}
+
+export function setActivityLoadoutBinding(state:GameState,category:ActivityLoadoutCategory,slotIndex:number):GameState{
+ if(!state.character)throw new Error('Create a character first.');
+ const presets=normalizeCharacterLoadouts(state.character.savedLoadouts,state.character.classId,characterLoadoutSlotCount(state));
+ const preset=presets.find(entry=>entry.slotIndex===slotIndex);
+ if(!preset)throw new Error('Save a loadout in that slot first.');
+ const bindings=(state.character.activityLoadoutBindings??[]).filter(b=>b.category!==category);
+ bindings.push({category,presetId:preset.id,slotIndex});
+ return {...state,character:{...state.character,activityLoadoutBindings:bindings}};
+}
+
+export function clearActivityLoadoutBinding(state:GameState,category:ActivityLoadoutCategory):GameState{
+ if(!state.character)return state;
+ const bindings=(state.character.activityLoadoutBindings??[]).filter(b=>b.category!==category);
+ return {...state,character:{...state.character,activityLoadoutBindings:bindings.length?bindings:undefined}};
+}
+
+export function setActivityLoadoutAutoSwitch(state:GameState,enabled:boolean):GameState{
+ if(!state.character)throw new Error('Create a character first.');
+ return {...state,character:{...state.character,activityLoadoutAutoSwitch:enabled||undefined}};
+}
+
+export function captureCurrentSelections(state:GameState){
+ if(!state.character)return {};
+ const faith=activeFaithPreferences(state),legacy=selectedFaithBlessing(state);
+ const group=legacy&&ACTIVITY_LOADOUT_FAITH_GROUPS.find(g=>activityLoadoutBlessingMatchesGroup(g,legacy.id));
+ return {petId:state.character.selectedCosmeticPetId??null,
+  faithSelections:faith.selectedBlessingIds??(group&&legacy?{[group]:legacy.id}:{})};
+}
+
+export function saveCharacterLoadoutFull(state:GameState,index:number,name?:string,nowMs=Date.now()):GameState{
+ const selections=captureCurrentSelections(state);
+ const saved=saveCharacterLoadout(state,index,name,nowMs);
+ return {...saved,character:{...saved.character!,savedLoadouts:saved.character!.savedLoadouts?.map(row=>
+  row.slotIndex===index?{...row,...selections}:row)}};
+}
+
+export function applyCharacterLoadoutFull(state:GameState,id:string):GameState{
+ const next=applyCharacterLoadout(state,id);
+ if(!next.character)return next;
+ const preset=normalizeCharacterLoadouts(next.character.savedLoadouts,next.character.classId,characterLoadoutSlotCount(next)).find(entry=>entry.id===id);
+ if(!preset)return next;
+ let result=next;
+ if(preset.petId!==undefined){
+  try{result=selectCollectible(result,'pet',preset.petId??undefined);}catch{}
+ }
+ if(preset.faithSelections){
+  const faith=activeFaithPreferences(result);
+  result={...result,character:{...result.character!,faith:{...faith,selectedBlessingIds:{...preset.faithSelections},selectedBlessingId:Object.values(preset.faithSelections)[0]}}};
+ }
+ result.character!.currentHp=Math.min(result.character!.currentHp,effectiveStats(result).hp);
+ return result;
+}

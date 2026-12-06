@@ -53,6 +53,36 @@
       ],
       "port": 8093,
       "cwd": "apps/mobile"
+    },
+    {
+      "name": "veldryn-starter-review",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const env={...process.env,EXPO_PUBLIC_BROWSER_REVIEW:'1',EXPO_PUBLIC_SUPABASE_URL:'',EXPO_PUBLIC_SUPABASE_ANON_KEY:'',EXPO_PUBLIC_SERVER_GAMEPLAY:'',EXPO_PUBLIC_COOP_API_URL:'',EXPO_PUBLIC_COOP_LIVE_READY_V1:'',EXPO_PUBLIC_COOP_ROGUELITE_V1:''};require('child_process').spawn('npx.cmd',['expo','start','--web','--port','8095'],{stdio:'inherit',shell:true,env,cwd:'C:/src/Veldryn-starter/apps/mobile'})"
+      ],
+      "port": 8095,
+      "cwd": "apps/mobile"
+    },
+    {
+      "name": "veldryn-starter-local",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const env={...process.env,EXPO_PUBLIC_SUPABASE_URL:'',EXPO_PUBLIC_SUPABASE_ANON_KEY:'',EXPO_PUBLIC_SERVER_GAMEPLAY:'',EXPO_PUBLIC_COOP_API_URL:'',EXPO_PUBLIC_COOP_LIVE_READY_V1:'',EXPO_PUBLIC_COOP_ROGUELITE_V1:''};require('child_process').spawn('npx.cmd',['expo','start','--web','--port','8096'],{stdio:'inherit',shell:true,env,cwd:'C:/src/Veldryn-starter/apps/mobile'})"
+      ],
+      "port": 8096,
+      "cwd": "apps/mobile"
+    },
+    {
+      "name": "gem-sockets-review",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const env={...process.env,EXPO_PUBLIC_BROWSER_REVIEW:'1',EXPO_PUBLIC_SUPABASE_URL:'',EXPO_PUBLIC_SUPABASE_ANON_KEY:'',EXPO_PUBLIC_SERVER_GAMEPLAY:'',EXPO_PUBLIC_COOP_API_URL:'',EXPO_PUBLIC_COOP_LIVE_READY_V1:'',EXPO_PUBLIC_COOP_ROGUELITE_V1:''};require('child_process').spawn('npx.cmd',['expo','start','--web','--port','8094'],{stdio:'inherit',shell:true,env,cwd:'C:/src/Veldryn-gem-sockets/apps/mobile'})"
+      ],
+      "port": 8094,
+      "cwd": "apps/mobile"
     }
   ]
 }

@@ -48,10 +48,10 @@ export function workshopProfileV2(piece:Pick<LaunchPreviewPieceV2,'id'|'slot'|'r
 
 type Catalogue={craft:readonly WorkshopPieceV2[];drops:readonly WorkshopPieceV2[];byId:ReadonlyMap<string,WorkshopPieceV2>;codex:Map<string,ReturnType<typeof buildCodex>>};
 const catalogues=new Map<string,Catalogue>();
-function catalogue(classId:ClassId|undefined):Catalogue{
- const key=classId??'',hit=catalogues.get(key);
+function catalogue(classId:ClassId|undefined,allClasses=false):Catalogue{
+ const key=(classId??'')+(allClasses?':all':''),hit=catalogues.get(key);
  if(hit)return hit;
- const load=(acquisition:'craft'|'dungeon')=>launchPreviewItemsV2({...defaultLaunchPreviewFiltersV2,classScope:'compatible',acquisition},classId).filter(isEq2LivePiece).map(p=>{
+ const load=(acquisition:'craft'|'dungeon')=>launchPreviewItemsV2({...defaultLaunchPreviewFiltersV2,classScope:allClasses?'all':'compatible',acquisition},classId).filter(isEq2LivePiece).map(p=>{
   const rare=isEq2RareSet(p.setId);
   return {...p,profile:workshopProfileV2(p),rare,recipe:rare&&p.recipe?eq2RareSetRecipe(p.tier,p.recipe):p.recipe};
  });
@@ -60,7 +60,7 @@ function catalogue(classId:ClassId|undefined):Catalogue{
  catalogues.set(key,made);
  return made;
 }
-const craftable=(classId:ClassId|undefined)=>catalogue(classId).craft;
+const craftable=(classId:ClassId|undefined,allClasses=false)=>catalogue(classId,allClasses).craft;
 
 export function workshopTiersV2(classId?:ClassId){
  const pieces=craftable(classId);
@@ -80,15 +80,15 @@ function setBonuses(setId:string,_pieceIds:readonly string[]):WorkshopSetBonusV2
  return set?.bonusTiers.length?set.bonusTiers.map(b=>({pieces:b.pieces,label:b.text})):null;
 }
 
-export function workshopCodexV2(tier:number,profession:WorkshopProfessionV2,classId?:ClassId){
- const cat=catalogue(classId),key=tier+':'+profession,hit=cat.codex.get(key);
+export function workshopCodexV2(tier:number,profession:WorkshopProfessionV2,classId?:ClassId,allClasses=false){
+ const cat=catalogue(classId,allClasses),key=tier+':'+profession,hit=cat.codex.get(key);
  if(hit)return hit;
- const made=buildCodex(tier,profession,classId);
+ const made=buildCodex(tier,profession,classId,allClasses);
  cat.codex.set(key,made);
  return made;
 }
-function buildCodex(tier:number,profession:WorkshopProfessionV2,classId?:ClassId){
- const pieces=craftable(classId).filter(p=>p.tier===tier&&(profession==='all'||p.recipe?.profession===profession));
+function buildCodex(tier:number,profession:WorkshopProfessionV2,classId?:ClassId,allClasses=false){
+ const pieces=craftable(classId,allClasses).filter(p=>p.tier===tier&&(profession==='all'||p.recipe?.profession===profession));
  const groups=new Map<string,WorkshopPieceV2[]>();
  for(const p of pieces)if(p.setId)groups.set(p.setId,[...(groups.get(p.setId)??[]),p]);
  const region=workshopTiersV2(classId).find(t=>t.tier===tier)?.region;
@@ -105,13 +105,13 @@ function buildCodex(tier:number,profession:WorkshopProfessionV2,classId?:ClassId
 const SLOT_ORDER:readonly GearSlot[]=['helmet','chest','legs','gloves','boots','cape','weapon','offhand','amulet','ring'];
 const bySlotThenName=(a:WorkshopPieceV2,b:WorkshopPieceV2)=>SLOT_ORDER.indexOf(a.slot)-SLOT_ORDER.indexOf(b.slot)||a.name.localeCompare(b.name);
 
-export function workshopSetV2(setId:string,classId?:ClassId){
- const tier=catalogue(classId).craft.find(p=>p.setId===setId)?.tier;
+export function workshopSetV2(setId:string,classId?:ClassId,allClasses=false){
+ const tier=catalogue(classId,allClasses).craft.find(p=>p.setId===setId)?.tier;
  if(!tier)return undefined;
- const c=workshopCodexV2(tier,'all',classId);
+ const c=workshopCodexV2(tier,'all',classId,allClasses);
  return [...c.sets,...c.rare].find(s=>s.id===setId);
 }
-export function workshopPieceV2(pieceId:string,classId?:ClassId){return catalogue(classId).byId.get(pieceId);}
+export function workshopPieceV2(pieceId:string,classId?:ClassId,allClasses=false){return catalogue(classId,allClasses).byId.get(pieceId);}
 
 /** Common base roll at the given quality. */
 export function workshopStatsV2(piece:Pick<WorkshopPieceV2,'tier'|'slot'|'profile'>&{rare?:boolean},quality:number):EquipmentV2BaseStats{

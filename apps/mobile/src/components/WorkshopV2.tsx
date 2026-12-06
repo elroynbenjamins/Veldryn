@@ -41,7 +41,7 @@ export type WorkshopForgeActionsV2={
  onClaimAllCrafts:()=>void;
 };
 type Forge=WorkshopForgeActionsV2&{state:GameState};
-type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';quality:number};
+type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';quality:number;equippable:boolean};
 /** Rare sets (T1-T4 rare sets and T5 blueprint sets) wear the Rare gear colour on their name, border and badge. */
 const rareSetTone=(C:ThemeColors)=>{const m=rarityMeta('rare');return {fg:C.dark?m.color:m.lightTextColor,bg:m.surface};};
 const RARITY_LABEL:Record<string,string>={common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary',mythic:'Mythic'};
@@ -56,10 +56,10 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),accent=gameplayAccentV2(C,'crafting');
  const player=useMemo(()=>workshopPlayerV2(state),[state]);
  const tiers=useMemo(()=>workshopTiersV2(player.classId),[player.classId]);
- const [v,setV]=useState<View_>(()=>({screen:'codex',tier:startTier(tiers,player,scope),profession:scope??'all',tab:'sets',quality:42}));
+ const [v,setV]=useState<View_>(()=>({screen:'codex',tier:startTier(tiers,player,scope),profession:scope??'all',tab:'sets',quality:42,equippable:true}));
  const go=(patch:Partial<View_>)=>{setV(old=>({...old,...patch}));if(patch.screen||patch.material!==undefined||'material' in patch)onScreenChange?.();};
- const set=v.setId?workshopSetV2(v.setId,player.classId):undefined;
- const piece=v.pieceId?workshopPieceV2(v.pieceId,player.classId):undefined;
+ const set=v.setId?workshopSetV2(v.setId,player.classId,!v.equippable):undefined;
+ const piece=v.pieceId?workshopPieceV2(v.pieceId,player.classId,!v.equippable):undefined;
  const back=()=>v.material?go({material:undefined}):v.screen==='piece'?go({screen:v.from==='set'&&set?'set':'codex'}):v.screen==='set'?go({screen:'codex'}):onExit?.();
  const nested=!!v.material||v.screen!=='codex';
  // Android back walks Material → Piece → Set → Codex before leaving the Workshop.
@@ -102,11 +102,10 @@ type S=ReturnType<typeof makeStyles>;
 function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<View_>)=>void;tiers:ReturnType<typeof workshopTiersV2>;player:WorkshopPlayerV2;scope?:WorkshopScopeV2;xp?:{ratio:number;label:string};s:S;C:ThemeColors;accent:string}){
  const level=professionLevel(player,scope);
  const tier=tiers.find(t=>t.tier===v.tier)??tiers[0];
- const codex=useMemo(()=>workshopCodexV2(v.tier,v.profession,player.classId),[v.tier,v.profession,player.classId]);
- const tabs=([['sets','Sets',codex.sets.length],['rare','Blueprints',codex.rare.length],['weapons','Weapons',codex.weapons.length],['drops','Drops',codex.drops.length]] as const)
-  .filter(([id,,n])=>id==='sets'||n>0).map(([id,label,n])=>({id:id as WorkshopTabV2,label,count:n}));
- const tab:WorkshopTabV2=tabs.some(t=>t.id===v.tab)?v.tab:'sets';
- const list=tab==='sets'?codex.sets:tab==='rare'?codex.rare:[];
+ const codex=useMemo(()=>workshopCodexV2(v.tier,v.profession,player.classId,!v.equippable),[v.tier,v.profession,player.classId,v.equippable]);
+ const allSets=[...codex.sets,...codex.rare];
+ const tab:WorkshopTabV2=v.tab==='rare'?'sets':v.tab==='weapons'&&!codex.weapons.length?'sets':v.tab==='drops'&&!codex.drops.length?'sets':v.tab;
+ const list=tab==='sets'?allSets:[];
  const loose=tab==='weapons'?codex.weapons:tab==='drops'?codex.drops:[];
  const sorted=[...list].sort((a,b)=>Number(locked(a,player))-Number(locked(b,player))||b.pieces.length-a.pieces.length||a.name.localeCompare(b.name));
  return <>
@@ -129,12 +128,9 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
     </Pressable>;})}
    </View>}
   </View>
-  <View accessibilityRole="tablist" style={s.pills}>{tabs.map(t=>{const on=t.id===tab;return <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{selected:on}} hitSlop={4} onPress={()=>go({tab:t.id})}
-   style={({pressed})=>[s.pill,{borderColor:on?C.selectionLine:C.line,backgroundColor:on?C.selection:'transparent'},pressed&&s.pressed]}>
-   <Text style={[typography.caption,{color:on?C.text:C.muted,fontWeight:on?'800':'600'}]}>{t.label}</Text><Text style={[s.tiny,{color:on?C.text:C.disabled,fontVariant:['tabular-nums']}]}>{t.count}</Text>
-  </Pressable>;})}</View>
+  <View style={s.chips}><FilterChipV2 label={v.equippable?'✓ Equippable':'All classes'} selected={v.equippable} onPress={()=>v.equippable?go({equippable:false}):go({equippable:true,screen:'codex',setId:undefined,pieceId:undefined,material:undefined})} domain="crafting"/><FilterChipV2 label={'Sets · '+allSets.length} selected={tab==='sets'} onPress={()=>go({tab:'sets'})} domain="crafting"/><FilterChipV2 label={'Weapons · '+codex.weapons.length} selected={tab==='weapons'} onPress={()=>go({tab:'weapons'})} domain="crafting" disabled={!codex.weapons.length}/>{codex.drops.length?<FilterChipV2 label={'Drops · '+codex.drops.length} selected={tab==='drops'} onPress={()=>go({tab:'drops'})} domain="crafting"/>:null}</View>
   {tab==='drops'?<Text style={[typography.caption,s.note,{color:C.muted}]}>Found in dungeons at this tier. These can't be crafted.</Text>:null}
-  {tab==='rare'?<Text style={[typography.caption,s.note,{color:C.muted}]}>Blueprint sets unlock with their blueprint, a rare drop from Frostmarch hunts. One copy teaches the whole set.</Text>:null}
+  {tab==='sets'&&codex.rare.length?<Text style={[typography.caption,s.note,{color:C.muted}]}>Sets with a Blueprint badge need a rare blueprint drop from hunts.</Text>:null}
   {sorted.map(set=><SetRow key={set.id} set={set} player={player} s={s} C={C} onPress={()=>go({screen:'set',setId:set.id})}/>)}
   {loose.map(p=><PieceRow key={p.id} piece={p} player={player} s={s} C={C} name={p.name} onPress={()=>go({screen:'piece',pieceId:p.id,from:'codex',quality:42})}/>)}
   {(tab==='weapons'||tab==='drops'?loose.length:sorted.length)===0?<Text style={[typography.body,s.empty,{color:C.muted,borderColor:C.line}]}>{'Nothing to craft at this tier'+(scope?' for '+cap(scope):'')+'.'}</Text>:null}

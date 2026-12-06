@@ -56,7 +56,7 @@ const soloResult=(bossId:WorldBossIdV108,phase:WorldBossPhaseV108,factor:number,
  a=donateWorldBossSuppliesV108({event,world:w,account:a,camp,nowMs:START+2});
  throwsCode(()=>donateWorldBossSuppliesV108({event,world:w,account:a,camp,nowMs:START+3}),'donation_cap');
  assert.equal(worldBossSigilsEarnedV108(a),10);
- const phases:WorldBossPhaseV108[]=['armored','exposed','enraged'],before=[5_000_000,2_500_000,30_000];
+ const phases:WorldBossPhaseV108[]=['armored','exposed','enraged'],before=[5_000_000,2_500_000,5_000];
  for(let i=0;i<3;i++){
   w=applyWorldBossCommunityDamageV108(event,w,w.remainingHp-before[i]);
   assert.equal(worldBossPhaseV108(event,w),phases[i]);

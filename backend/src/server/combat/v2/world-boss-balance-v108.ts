@@ -10,6 +10,11 @@
  *  - One attempt is one fixed-length fight. The local boss cannot die; damage
  *    dealt before the party falls (or the fight ends) is the contribution.
  *
+ * Since V111 every number is on the compact Combat 2.0 scale of the registered
+ * World Boss combat policy (`world-boss-combat-policy-v111`): the same class
+ * stats and gear budgets the regional story bosses are balanced on. The bands
+ * follow the 2.0 regions: Asterfall 25 / T2, Sunscar 45 / T4, Frostmarch 60 / T5.
+ *
  * Every number here is a hidden candidate measured by
  * `__tests__/world-boss-balance-v108.ts`; nothing is live and nothing pays.
  */
@@ -26,7 +31,7 @@ export const WORLD_BOSS_TICK_MS_V108=100 as const;
 export interface WorldBossBandV108{
  /** Region level band the boss is authored for; also the fixture level of an on-band character. */
  readonly level:number;
- readonly tier:2|3|4;
+ readonly tier:2|4|5;
  /** Attack power in the Exposed (neutral) phase. */
  readonly attackPower:number;
  readonly defense:number;
@@ -34,13 +39,14 @@ export interface WorldBossBandV108{
  readonly guardMax:number;
 }
 /**
- * Attack power grows faster than level because higher gear tiers add more
- * mitigation: these values give the same party similar survival in every region.
+ * Tuned so that the reference party in the common preparation (common, quality
+ * 50, on-band tier) holds Armored and Exposed with everyone standing, falls
+ * late in Enraged, and a strong build (rare, quality 75) survives Enraged.
  */
 export const WORLD_BOSS_BANDS_V108:Readonly<Record<WorldBossReviewId,WorldBossBandV108>>={
- hollowroot:{level:25,tier:2,attackPower:900,defense:420,guardMax:6_000},
- sunscar:{level:40,tier:3,attackPower:1_656,defense:670,guardMax:9_600},
- frostmarch:{level:60,tier:4,attackPower:3_132,defense:1_000,guardMax:14_400},
+ hollowroot:{level:25,tier:2,attackPower:54,defense:27,guardMax:600},
+ sunscar:{level:45,tier:4,attackPower:84,defense:40,guardMax:1000},
+ frostmarch:{level:60,tier:5,attackPower:104,defense:50,guardMax:1200},
 };
 /**
  * Phase identity: Armored is the safest but the Guard is full and the boss
@@ -56,7 +62,7 @@ export const WORLD_BOSS_PHASES_V108:Readonly<Record<WorldBossReviewPhase,{attack
  * character faces a lighter boss and a smaller Guard than a full party of
  * three, so every party size is under comparable pressure.
  */
-export const WORLD_BOSS_ROSTER_PRESSURE_V108:readonly [number,number,number]=[.4,.75,1];
+export const WORLD_BOSS_ROSTER_PRESSURE_V108:readonly [number,number,number]=[0.3,0.65,1];
 export const WORLD_BOSS_ROSTER_GUARD_V108:readonly [number,number,number]=[.34,.67,1];
 const sizeIndex=(rosterSize:number)=>{
  if(!Number.isSafeInteger(rosterSize)||rosterSize<1||rosterSize>WORLD_BOSS_MAX_ROSTER_V108)throw Error('world_boss_v108_invalid_roster_size');
@@ -69,9 +75,20 @@ export function worldBossLocalProfileV108(bossId:WorldBossReviewId,phase:WorldBo
  rosterSize:number,pressure=1):WorldBossAuthoredProfileReviewV2{
  const band=WORLD_BOSS_BANDS_V108[bossId],p=WORLD_BOSS_PHASES_V108[phase];
  if(!band||!p||!Number.isFinite(pressure)||pressure<=0||pressure>10)throw Error('world_boss_v108_unknown_profile');
- const stats:CombatStats={maxHp:LOCAL_HP,attackPower:Math.round(band.attackPower*p.attack*WORLD_BOSS_ROSTER_PRESSURE_V108[sizeIndex(rosterSize)]*pressure),healingPower:0,
-  defense:Math.round(band.defense*p.defense),accuracy:1600,evasion:100,critChance:.05,critMultiplier:1.5,haste:0};
+ const stats:CombatStats={maxHp:LOCAL_HP,attackPower:Math.round(band.attackPower*p.attack*WORLD_BOSS_ROSTER_PRESSURE_V108[sizeIndex(rosterSize)]*pressure*100)/100,healingPower:0,
+  defense:Math.round(band.defense*p.defense),accuracy:450,evasion:200,critChance:.05,critMultiplier:1.5,haste:0};
  return {bossId,phase,level:band.level,stats,localShieldAmount:0};
+}
+/**
+ * Defense constant of the compact Combat 2.0 scale: mitigation = defense / (defense + constant).
+ * The engine's default (1200) belongs to the old large-number scale and would make
+ * every compact defense value worth under 10 %. 30 + 2 x level is the constant the
+ * compact class and Forge calibration uses; it is fixed per boss, never per attacker.
+ */
+export function worldBossMitigationConstantV108(bossId:WorldBossReviewId):number{
+ const band=WORLD_BOSS_BANDS_V108[bossId];
+ if(!band)throw Error('world_boss_v108_unknown_profile');
+ return 30+2*band.level;
 }
 export function worldBossGuardMaxV108(bossId:WorldBossReviewId,rosterSize:number):number{
  const band=WORLD_BOSS_BANDS_V108[bossId];
@@ -104,26 +121,26 @@ export type WorldBossRoleV108='tank'|'damage'|'support';
 export type WorldBossRoleBenchmarkV108=Readonly<Record<WorldBossRoleV108,number>>;
 /**
  * Reference HP damage ONE character of each role contributes in a party of one,
- * two or three (index 0..2), measured on the engine with on-band common gear
+ * two or three (index 0..2), measured on the engine in the common preparation
  * (solo; tank+damage and damage+support; tank+damage+support) and frozen here.
  * The V108 balance test regenerates and compares every cell.
  */
 export const WORLD_BOSS_ROLE_BENCHMARKS_V108:Readonly<Record<WorldBossReviewId,Readonly<Record<WorldBossReviewPhase,
  readonly [WorldBossRoleBenchmarkV108,WorldBossRoleBenchmarkV108,WorldBossRoleBenchmarkV108]>>>>={
  hollowroot:{
-  armored:[{tank:8400,damage:26300,support:4800},{tank:8900,damage:56500,support:6600},{tank:10700,damage:57800,support:6500}],
-  exposed:[{tank:10000,damage:23500,support:6100},{tank:8300,damage:53000,support:7700},{tank:11200,damage:68300,support:7300}],
-  enraged:[{tank:12100,damage:20200,support:7200},{tank:5900,damage:28300,support:7800},{tank:8700,damage:53600,support:7600}],
+  armored:[{tank:730,damage:4970,support:920},{tank:880,damage:6220,support:1160},{tank:870,damage:6070,support:1050}],
+  exposed:[{tank:880,damage:4460,support:1090},{tank:940,damage:6390,support:1230},{tank:910,damage:6740,support:1240}],
+  enraged:[{tank:990,damage:3470,support:1120},{tank:700,damage:4120,support:1270},{tank:590,damage:4190,support:900}],
  },
  sunscar:{
-  armored:[{tank:10500,damage:31800,support:6100},{tank:13200,damage:74200,support:8500},{tank:12200,damage:75200,support:8100}],
-  exposed:[{tank:13600,damage:37400,support:8900},{tank:14400,damage:66700,support:10200},{tank:15200,damage:81000,support:10100}],
-  enraged:[{tank:14900,damage:23300,support:9500},{tank:9000,damage:57500,support:11100},{tank:15900,damage:93100,support:11000}],
+  armored:[{tank:1080,damage:8800,support:1550},{tank:1390,damage:10580,support:1820},{tank:1350,damage:9970,support:1700}],
+  exposed:[{tank:1340,damage:7860,support:1880},{tank:1530,damage:10900,support:1980},{tank:1490,damage:11780,support:2010}],
+  enraged:[{tank:1480,damage:5870,support:2040},{tank:1060,damage:6800,support:2140},{tank:990,damage:8480,support:1660}],
  },
  frostmarch:{
-  armored:[{tank:10800,damage:40200,support:6700},{tank:14300,damage:87200,support:11100},{tank:14000,damage:82400,support:11000}],
-  exposed:[{tank:15500,damage:45000,support:10500},{tank:17500,damage:101000,support:13800},{tank:17300,damage:103300,support:13600}],
-  enraged:[{tank:19100,damage:43200,support:12700},{tank:12400,damage:83900,support:14200},{tank:19300,damage:112200,support:14100}],
+  armored:[{tank:750,damage:10080,support:990},{tank:1120,damage:13480,support:1460},{tank:1070,damage:17350,support:1460}],
+  exposed:[{tank:980,damage:11230,support:1300},{tank:1140,damage:14270,support:1640},{tank:1260,damage:18810,support:1760}],
+  enraged:[{tank:1150,damage:7800,support:1450},{tank:910,damage:8400,support:1610},{tank:820,damage:11460,support:1530}],
  },
 };
 /** Impact benchmark of a roster: the sum of its members' role references at that party size. */

@@ -18,7 +18,7 @@ import {WorldBossMemoryStoreV109} from './world-boss-memory-store-v109';
 
 assert.equal(WORLD_BOSS_SERVICE_V109_LIVE,false);
 // Character IDs are the synthetic fixture's own, so the compiled characters need no rewriting.
-const PREFIX='QA_10S_CHAR_';
+const PREFIX='QA_WB111_CHAR_';
 const A_tank=PREFIX+'IRONWARDEN',A_dps=PREFIX+'WAYFINDER',A_heal=PREFIX+'STONECALLER',A_rav=PREFIX+'RAVAGER';
 const B_dps=PREFIX+'HEXWEAVER',B_heal=PREFIX+'DAWNKEEPER',C_dps=PREFIX+'KNIFE_DANCER';
 const classOf=(characterId:string)=>characterId.slice(PREFIX.length) as ClassIdV2;

@@ -1,18 +1,19 @@
 /**
- * Hidden QA harness: World Boss attempts for the synthetic ten-slot fixture
- * (class, specialization, gear grade), never real saves. The fight itself is
- * the production module `world-boss-fight-v109`; this file only builds the
- * fixture characters it is given.
+ * Hidden QA harness: World Boss attempts for on-band fixture characters
+ * (class, specialization, preparation grade), never real saves. The fight is
+ * the production module `world-boss-fight-v109`; the characters are compiled
+ * under the real World Boss combat policy (V111) by the same snapshot path a
+ * saved character takes.
  */
 import type {WorldBossWarCampLevelsV11} from '../../world-boss-war-camp-v11';
 import type {ClassIdV2} from '../build-contract';
-import {bosses,profiles,setup} from './ten-slot-boss-fixture';
 import type {WorldBossReviewId,WorldBossReviewPhase} from '../world-boss-authored-review';
 import type {WorldBossReviewTactic} from '../world-boss-preparation-review';
 import {fightWorldBossRosterV109,type WorldBossCompiledCharacterV109} from '../world-boss-fight-v109';
+import {fixtureCharacterV111} from './world-boss-roster-fixture-v111';
 
-const regional={hollowroot:bosses[0],sunscar:bosses[2],frostmarch:bosses[4]} as const;
 const HERO_NAMES:Readonly<Partial<Record<ClassIdV2,string>>>={IRONWARDEN:'Aldric',WAYFINDER:'Sera',STONECALLER:'Ilsa',RAVAGER:'Brannoc',HEXWEAVER:'Vex'};
+/** grade 0: common, quality 50. grade 1: rare, quality 75, one 3 % affix per piece. */
 export interface HarnessMemberV108{readonly classId:ClassIdV2;readonly spec:0|1;readonly grade:0|1;}
 export interface HarnessFightInputV108{
  readonly bossId:WorldBossReviewId;readonly phase:WorldBossReviewPhase;
@@ -26,13 +27,16 @@ export interface HarnessFightInputV108{
  readonly durationMs?:number;
  readonly guardMax?:number;
 }
-/** The synthetic fixture compiled the way a real roster source would hand characters over. */
+const cache=new Map<string,WorldBossCompiledCharacterV109>();
+/** Fixture characters compiled the way a real roster source hands characters over. */
 export function harnessCharactersV108(bossId:WorldBossReviewId,members:readonly HarnessMemberV108[],accountId:string):WorldBossCompiledCharacterV109[]{
  if(members.length<1||members.length>3||new Set(members.map(m=>m.classId)).size!==members.length)
   throw Error('world_boss_v108_harness_roster');
  return members.map(m=>{
-  const row=setup(m.classId,m.spec,regional[bossId],profiles[m.grade]);
-  return {actor:row.actor,build:row.build,runtime:row.runtime,port:{...row.signedPort,accountId},displayName:HERO_NAMES[m.classId]};
+  const key=[bossId,m.classId,m.spec,m.grade,accountId].join('|');
+  let hit=cache.get(key);
+  if(!hit){hit=fixtureCharacterV111({...m,bossId,accountId,name:HERO_NAMES[m.classId]});cache.set(key,hit);}
+  return hit;
  });
 }
 export const harnessFightInputV108=(input:HarnessFightInputV108)=>{

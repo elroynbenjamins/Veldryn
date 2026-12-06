@@ -15,9 +15,8 @@
  * scaling, set and affix limits). It lives in code under a version; a snapshot
  * names the version it was taken with and is always compiled with that one.
  *
- * No policy is registered for production yet: Combat 2.0's class curves and
- * the Equipment 2.0 item mapping are not approved. Until one is registered the
- * source refuses to freeze a roster, so nothing here can fight by accident.
+ * The registered policies live in `world-boss-combat-policy-v111`. Without a
+ * current policy the source refuses to freeze a roster.
  */
 import type {CombatantDefinition} from '../types';
 import {CLASS_ROLES_V2,GEAR_SLOTS_V2,type BuildSelectionV2,type ClassIdV2,type EquipmentInstanceV2,type GearSlotV2,

@@ -4,13 +4,14 @@
  *
  * This is everything an authenticated route needs:
  *
- *   const runtime=createWorldBossRuntimeV110({enabled,pg,policies,currentPolicyVersion,chestSecret});
+ *   const runtime=createWorldBossRuntimeV110({enabled,pg,chestSecret});
  *   const reply=await runtime.handle({accountId: <from the verified session>},requestBody);
  *
  * It is NOT mounted on any route and nothing in production constructs it.
  * `enabled` must be passed as true by the caller; the account ID must come
  * from the verified session, never from the request body.
  */
+import {WORLD_BOSS_COMBAT_POLICIES_V111,WORLD_BOSS_CURRENT_COMBAT_POLICY_VERSION_V111} from './world-boss-combat-policy-v111';
 import {openWorldBossChestV108,worldBossDamageChestRollV108} from './world-boss-chest-opening-v108';
 import {worldBossCombatPortsV109} from './world-boss-fight-v109';
 import {createWorldBossCharacterReaderPgV110,createWorldBossLiveRosterSourceV110,type WorldBossCombatPolicyV110,
@@ -24,9 +25,13 @@ export interface WorldBossRuntimeConfigV110{
  /** The release switch. Anything but `true` refuses to build the runtime. */
  readonly enabled:boolean;
  readonly pg:WorldBossPgV110;
- /** Approved Combat 2.0 policies; see world-boss-roster-live-v110. Empty keeps attacks closed. */
- readonly policies:readonly WorldBossCombatPolicyV110[];
- readonly currentPolicyVersion:string|null;
+ /**
+  * Combat 2.0 policies a stored roster may name. Defaults to the registered ones
+  * (world-boss-combat-policy-v111); an empty list keeps attacks closed.
+  */
+ readonly policies?:readonly WorldBossCombatPolicyV110[];
+ /** The version new attempts are frozen with. Defaults to the registered current one; null keeps attacks closed. */
+ readonly currentPolicyVersion?:string|null;
  /** 32 secret bytes that decide chest rolls and loot. Never sent to a client; never changed during an event. */
  readonly chestSecret:Uint8Array;
  readonly nowMs?:()=>number;
@@ -58,7 +63,8 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
  const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies});
  const combat=worldBossCombatPortsV109(createWorldBossLiveRosterSourceV110({
   reader:createWorldBossCharacterReaderPgV110(config.pg,config.loadout),snapshots:store.rosters,
-  policies:config.policies,currentPolicyVersion:config.currentPolicyVersion}));
+  policies:config.policies??WORLD_BOSS_COMBAT_POLICIES_V111,
+  currentPolicyVersion:config.currentPolicyVersion===undefined?WORLD_BOSS_CURRENT_COMBAT_POLICY_VERSION_V111:config.currentPolicyVersion}));
  const ports:WorldBossPortsV109={store,nowMs,seed:config.seed??serverSeed,freezeRoster:combat.freezeRoster,fight:combat.fight,
   chestRoll:worldBossDamageChestRollV108(secret),
   openChest:({sourceKey,bossId,kind,ownedSlots})=>{

@@ -24,7 +24,7 @@ import {simulateWorldBossSharedEngineReviewV2,type TrustedEquipmentRuntimeV2,typ
  type WorldBossSharedRosterReviewV2} from './unified-equipment-encounter';
 import {buildWorldBossAuthoredReviewV2,type WorldBossReviewId,type WorldBossReviewPhase} from './world-boss-authored-review';
 import {WORLD_BOSS_ATTEMPT_DURATION_MS_V108,WORLD_BOSS_BALANCE_VERSION_V108,WORLD_BOSS_MAX_ROSTER_V108,WORLD_BOSS_TICK_MS_V108,
- worldBossGuardMaxV108,worldBossLocalProfileV108,type WorldBossRoleV108} from './world-boss-balance-v108';
+ worldBossGuardMaxV108,worldBossLocalProfileV108,worldBossMitigationConstantV108,type WorldBossRoleV108} from './world-boss-balance-v108';
 import type {WorldBossReviewTactic} from './world-boss-preparation-review';
 import type {WorldBossFightResultV108} from './world-boss-season-v108';
 import type {WorldBossFightRequestV109,WorldBossFrozenRosterV109,WorldBossPortsV109} from './world-boss-service-v109';
@@ -67,7 +67,8 @@ export function fightWorldBossRosterV109(input:WorldBossFightInputV109){
   rs.length===1&&enemyV2SnapshotDigest(rs[0])===enemyV2SnapshotDigest(sources[i])&&/^[a-f0-9]{64}$/.test(digest)}));
  const boss=buildWorldBossAuthoredReviewV2(worldBossLocalProfileV108(bossId,phase,characters.length,input.pressure??1)).definition;
  const combatInput:CombatInput={seed:input.seed,players:characters.map(c=>c.actor),enemies:[boss],
-  maxDurationMs:input.durationMs??WORLD_BOSS_ATTEMPT_DURATION_MS_V108,tickMs:WORLD_BOSS_TICK_MS_V108};
+  maxDurationMs:input.durationMs??WORLD_BOSS_ATTEMPT_DURATION_MS_V108,tickMs:WORLD_BOSS_TICK_MS_V108,
+  mitigationConstant:worldBossMitigationConstantV108(bossId)};
  const camp=makeWorldBossWarCampSnapshotV11({eventId,revision:1,
   levels:input.camp??{fortifications:0,fieldProvisions:0,siegecraft:0}});
  const scope:WorldBossSharedRosterReviewV2={accountId,eventId,reservationId:input.reservationId??'WB109_RESERVATION',

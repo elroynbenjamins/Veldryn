@@ -16,7 +16,7 @@ const phases=['armored','exposed','enraged'] as const;
 const m=(classId:ClassIdV2,grade:0|1=0,spec:0|1=0):HarnessMemberV108=>({classId,grade,spec});
 const T=m('IRONWARDEN'),D=m('WAYFINDER'),S=m('STONECALLER');
 const seedOf=(bossId:string,phase:string)=>'WB108_BENCH_'+bossId+'_'+phase;
-const round100=(n:number)=>Math.round(n/100)*100;
+const round100=(n:number)=>Math.round(n/10)*10;
 
 // 1. The frozen role benchmarks are exactly what the engine produces.
 let benchCells=0;

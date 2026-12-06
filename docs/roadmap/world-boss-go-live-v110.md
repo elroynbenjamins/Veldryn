@@ -30,6 +30,8 @@ One function assembles store, roster source, fight and chests, and one handler a
 Both run in the hidden World Boss CI workflow. The embedded database is a single connection: it proves the SQL, the schema and the retry path, **not** real multi-connection locking.
 
 ## Go-live runbook
+**Step 1 is done since [V111](world-boss-combat-policy-v111.md):** a policy is registered and the bosses are re-balanced on it. The runtime uses it by default.
+
 Each step is separate and needs the owner's approval. Steps 1–3 are the blockers.
 
 1. **Approve a Combat 2.0 policy.** Register one `WorldBossCombatPolicyV110` (class curves for all nine classes, rarity and quality scaling, set and affix limits) and set it as the current version. None exists: every policy in the repository is a test fixture. Without one, attacks answer `world_boss_v110_no_combat_policy` and everything else still works.
@@ -43,7 +45,7 @@ Each step is separate and needs the owner's approval. Steps 1–3 are the blocke
 Undo: unmount the route, then run `world_boss_runtime_v110.rollback.sql` (it deletes all World Boss data, including undelivered rewards).
 
 ## Still required before release
-1. Steps 1–3 above.
+1. Steps 2–3 above (step 1 is done, see [V111](world-boss-combat-policy-v111.md)).
 2. **Rankings at scale.** A board read loads every row of the event and ranks in memory. Fine for thousands of accounts; page it in SQL before a larger audience.
 3. **Busy characters.** A character that is in a dungeon or another activity can still be frozen; add the activity check to the reader when Combat 2.0's activity guard exists.
 4. **Roster cleanup.** Stored rosters are never deleted; drop those older than the event after it closes.

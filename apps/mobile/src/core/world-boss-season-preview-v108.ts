@@ -19,6 +19,24 @@ import {worldBossBoardViewV108,type WorldBossBoardViewV108,type WorldBossPastEve
 import type {WorldBossReplayInput} from './world-boss-replay-presentation';
 
 export const WORLD_BOSS_SEASON_PREVIEW_V108_RELEASED=false as const;
+export type WorldBossCampTrackPreviewV108='fortifications'|'fieldProvisions'|'siegecraft';
+export type WorldBossCampEffectPreviewV108='boss_damage'|'starting_hp'|'starting_hp_healing'|'guard'|'guard_weak_points';
+export interface WorldBossCampBonusPreviewV108{readonly track:WorldBossCampTrackPreviewV108;readonly tier:1|2;
+ readonly effect:WorldBossCampEffectPreviewV108;readonly percent:number;}
+/** The War Camp bonuses in force (V11): what each raised track does for every party in the event. */
+export function worldBossPreviewCampBonusesV108(levels:Readonly<Record<WorldBossCampTrackPreviewV108,0|1|2>>):WorldBossCampBonusPreviewV108[]{
+ const out:WorldBossCampBonusPreviewV108[]=[];
+ const tier=(track:WorldBossCampTrackPreviewV108)=>{
+  const value=levels?.[track];
+  if(value!==0&&value!==1&&value!==2)throw Error('world_boss_preview_v108_invalid_camp');
+  return value;
+ };
+ const f=tier('fortifications'),p=tier('fieldProvisions'),g=tier('siegecraft');
+ if(f)out.push({track:'fortifications',tier:f,effect:'boss_damage',percent:f*5});
+ if(p)out.push({track:'fieldProvisions',tier:p,effect:p===2?'starting_hp_healing':'starting_hp',percent:5});
+ if(g)out.push({track:'siegecraft',tier:g,effect:g===2?'guard_weak_points':'guard',percent:5});
+ return out;
+}
 const DAY=86_400_000;
 type ReplayRow=readonly [number,string,string,string|0,string|0,number,number,string|0];
 export interface WorldBossPreviewChestReceiptV108{
@@ -31,6 +49,8 @@ export interface WorldBossPreviewChestReceiptV108{
 export interface WorldBossSeasonFixtureV108{
  readonly event:{eventId:string;bossId:string;startsAtMs:number;endsAtMs:number;worldMaxHp:number};
  readonly accountId:string;readonly camp:{tracksAtLeastTier1:number};
+ /** War Camp levels the recorded fights were fought with. */
+ readonly campLevels:Readonly<Record<WorldBossCampTrackPreviewV108,0|1|2>>;
  readonly worldHpBeforeAttempt:readonly number[];
  /** [party size - 1][attempt - 1] */
  readonly attempts:readonly (readonly {
@@ -60,6 +80,7 @@ const fail=(code:string):never=>{throw Error('world_boss_preview_v108_'+code);};
 
 export function createWorldBossSeasonPreviewV108(fixture:WorldBossSeasonFixtureV108):WorldBossSeasonPreviewV108{
  const made=createWorldBossEventV108({...fixture.event,bossId:fixture.event.bossId as WorldBossIdV108});
+ if(worldBossPreviewCampBonusesV108(fixture.campLevels).length!==fixture.camp.tracksAtLeastTier1)fail('invalid_camp');
  const world=applyWorldBossCommunityDamageV108(made.event,made.world,made.world.remainingHp-fixture.worldHpBeforeAttempt[0]);
  let wallet=newWorldSigilWalletV108(fixture.accountId);
  // Sigils saved from earlier sample events, so the shop can be tried before the first fight.

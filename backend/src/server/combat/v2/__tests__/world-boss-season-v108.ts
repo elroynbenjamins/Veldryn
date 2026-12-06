@@ -335,8 +335,10 @@ const out=process.env.WB_WRITE_SEASON_FIXTURE;
 if(out){
  const bossId='hollowroot' as const,eventId='PREVIEW_WB108_HOLLOWROOT',accountId='PREVIEW_ACCOUNT',worldMaxHp=6_000_000;
  const parties:HarnessMemberV108[][]=[[m('WAYFINDER')],[m('WAYFINDER'),m('STONECALLER')],[m('IRONWARDEN'),m('WAYFINDER'),m('STONECALLER')]];
+ // The realm has raised two War Camp tracks to Tier I; the recorded fights are fought with those bonuses.
+ const campLevels={fortifications:1,fieldProvisions:1,siegecraft:0} as const;
  const attempts=parties.map(members=>PHASES.map((phase,i)=>{
-  const play=playWorldBossAttemptV108({bossId,phase,members,seed:['WB108',eventId,accountId,members.length,i+1].join(':'),accountId,eventId,attempt:i+1});
+  const play=playWorldBossAttemptV108({bossId,phase,members,seed:['WB108',eventId,accountId,members.length,i+1].join(':'),accountId,eventId,attempt:i+1,camp:campLevels});
   // Events are stored as [round,type,abilityId,actorId,targetId,amount,absorbed,detail] rows (0 = absent) to keep the bundle small.
   return {result:play.result,replay:{...play.replay,events:play.replay.events.map(e=>[e.round,e.type,e.abilityId,e.actorId??0,e.targetId??0,e.amount??0,e.absorbed??0,e.detail??0])}};
  }));
@@ -381,7 +383,7 @@ if(out){
  const pastEvents=([['frostmarch','PREVIEW_WB108_FROSTMARCH',START-14*DAY,true],['sunscar','PREVIEW_WB108_SUNSCAR',START-28*DAY,false]] as const).map(([boss,event,endedAtMs,defeated])=>
   archiveWorldBossEventV108({eventId:event,bossId:boss,endedAtMs:endedAtMs+2*DAY,defeated,rows:[...rivalRows(boss,event,()=>3),viewerPast(boss,event)],viewerAccountId:accountId}));
  const fixture={generatedBy:'backend/src/server/combat/v2/__tests__/world-boss-season-v108.ts',
-  event:{eventId,bossId,startsAtMs:START,endsAtMs:END,worldMaxHp},accountId,camp,
+  event:{eventId,bossId,startsAtMs:START,endsAtMs:END,worldMaxHp},accountId,camp,campLevels,
   worldHpBeforeAttempt:HP_BEFORE.map(f=>Math.round(worldMaxHp*f)),
   attempts,damageChestRolls:rolls,chestReceipts:receipts,rivals,pastEvents,startingSigils:150};
  (require('node:fs') as {writeFileSync(file:string,data:string):void}).writeFileSync(out,

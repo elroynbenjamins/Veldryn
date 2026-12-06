@@ -54,7 +54,7 @@ Two boards per event: **Damage** (total credited damage) and **World Impact** (f
 ## Developer preview
 `apps/mobile/src/components/WorldBossSeasonPreview.tsx`, shown in the World Boss preview hub (debug builds only) and in the browser review harness as **World Boss event (unreleased)**.
 
-The preview runs the real rules above. Only its inputs are recorded in `apps/mobile/src/dev/world-boss-season-fixture-v108.ts`: nine real Combat 2.0 fights (party of one, two and three in each phase) of synthetic characters, sample rival accounts, and chest loot rolled by the server-side chest engine. The fight screen replays the engine's own event log, regrouped into beats. The sample entropy was chosen so that a Damage Chest and an equipment drop appear; the odds are unchanged. Nothing is saved or granted.
+The preview runs the real rules above. Only its inputs are recorded in `apps/mobile/src/dev/world-boss-season-fixture-v108.ts`: nine real Combat 2.0 fights (party of one, two and three in each phase, fought with Fortifications I and Field Provisions I since V109) of synthetic characters, sample rival accounts, and chest loot rolled by the server-side chest engine. The fight screen replays the engine's own event log, regrouped into beats. The sample entropy was chosen so that a Damage Chest and an equipment drop appear; the odds are unchanged. Nothing is saved or granted.
 
 Regenerate the fixture from `backend/` after a balance change:
 
@@ -73,6 +73,8 @@ WB_WRITE_SEASON_FIXTURE=../apps/mobile/src/dev/world-boss-season-fixture-v108.ts
 Both backend suites run in the hidden World Boss CI workflow.
 
 ## Not done — required before release
+**Updated by [V109](world-boss-server-and-release-prep-v109.md),** which adds the server transaction, a production fight module, item definitions for the gathering gear, War Camp fights, localization and debug-only fixture loading. The current list of what remains is in that document; the list below is the state after V108.
+
 1. **Server binding.** The durable layers (V17–V107: reservation, attempt idempotency, Postgres stores, chest custody, auth) still target the older V25 encounter. They must reserve, fight and settle through the V108 runtime in one transaction. No SQL, route or Edge function was changed.
 2. **Real characters.** Fights use the synthetic ten-slot fixture. The roster compiler must read the player's saved characters and equipment.
 3. **Item catalogue.** World Boss gathering gear is not a live item. Equipping it no longer throws in combat stats (it contributes zero), but it must be registered in the item catalogue before any chest can grant it.

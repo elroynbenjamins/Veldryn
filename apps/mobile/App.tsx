@@ -640,7 +640,9 @@ function VeldrynApp(){
   const activeGlobalPopup=selectGlobalPopup({...popupCandidates,blocked:popupBlocked});
   const popupBeforeWhatsNew=popupBlocked||!!forgeResults?.length||!!forgeClaimAllResults?.length||selectGlobalPopup({...popupCandidates,whatsNew:false})!==null;
   const onlineStartupArrivalKey=online.snapshot?`${online.snapshot.accountId}:${online.foregroundRevision}`:undefined;
-  const readyForWhatsNew=ready&&!!state?.character&&versionGateChecked&&!versionGate?.updateRequired&&!versionGate?.maintenanceMode
+  // Release announcements wait until the first two guided objectives are claimed, so they never interrupt a new player's first minutes.
+  const starterObjectivesClaimed=!!state&&['QST_001','QST_002'].every(id=>state.quests.some(q=>q.questId===id&&q.status==='claimed'));
+  const readyForWhatsNew=ready&&!!state?.character&&starterObjectivesClaimed&&versionGateChecked&&!versionGate?.updateRequired&&!versionGate?.maintenanceMode
     &&!startupBlocking&&!startupOverlayVisible&&!offlineSettling&&!popupBeforeWhatsNew
     &&(!serverGameplayEnabled||(!!onlineStartupArrivalKey&&onlineStartupRewardsReadyKey===onlineStartupArrivalKey&&!online.loading&&!online.busy&&!online.pending));
   const autoWhatsNewDue=firstInstalledReleaseLoaded&&releaseSeenLoaded&&optionalUpdateSeenLoaded

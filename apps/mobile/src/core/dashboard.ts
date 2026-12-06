@@ -82,11 +82,12 @@ export function dashboardRecommendation(state:GameState):DashboardRecommendation
   const active=state.quests.find(q=>q.status==='active'),def=QUESTS.find(q=>q.id===active?.questId);
   if(def?.kind==='kills'&&def.targetId){const monster=MONSTERS.find(m=>m.id===def.targetId);if(monster&&state.unlockedMonsterIds.includes(monster.id)){const zoneId=WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id;return {title:`Continue: ${def.name}`,detail:`Hunt ${monster.name} in ${monster.zone} · ${Math.max(0,def.required-(active?.progress??0))} remaining.`,button:'Open hunting ground',destination:'World',zoneId,priority:'progress'}}}
   if(def?.kind==='item')return {title:`Continue: ${def.name}`,detail:def.description,button:'Gather materials',destination:'Skills',priority:'progress'};
-  if(def?.kind==='skillLevel')return {title:`Continue: ${def.name}`,detail:def.description,button:'Train a skill',destination:'Skills',priority:'progress'};
+  if(def?.kind==='skillLevel'||def?.kind==='gather')return {title:`Continue: ${def.name}`,detail:def.description,button:'Train a skill',destination:'Skills',priority:'progress'};
   if(def?.kind==='equip')return {title:`Continue: ${def.name}`,detail:def.description,button:'Review equipment',destination:'Inventory',priority:'upgrade'};
   if(def?.kind==='level'){const remaining=Math.max(0,def.required-c.level);return {title:`Continue: ${def.name}`,detail:`Reach character level ${def.required}${remaining?` · ${remaining} level${remaining===1?'':'s'} remaining`:''}. Keep collecting combat rewards and improving your gear.`,button:'Choose a hunt',destination:'World',priority:'progress'}}
   if(def?.kind==='boss')return {title:'Prepare for the Fallen Knight',detail:'Improve your equipment, food, and mastery before the milestone battle.',button:'Review character',destination:'Character',priority:'upgrade'};
-  const next=MONSTERS.filter(m=>!m.boss&&state.unlockedMonsterIds.includes(m.id)).sort((a,b)=>b.level-a.level)[0];
+  // Recommend only hunts the character may start now; an unlocked route to a far stronger monster is not a next step.
+  const next=MONSTERS.filter(m=>!m.boss&&m.unlockLevel<=c.level&&state.unlockedMonsterIds.includes(m.id)).sort((a,b)=>b.level-a.level)[0];
   return next?{title:'Push your combat level',detail:`${next.name} is your strongest unlocked target in ${next.zone}.`,button:'Choose a hunt',destination:'World',zoneId:next.zone,priority:'progress'}:{title:'Build your first supplies',detail:'Gather materials and craft your first upgrade.',button:'Open skills',destination:'Skills',priority:'upgrade'};
 }
 

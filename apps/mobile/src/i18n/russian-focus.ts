@@ -2567,6 +2567,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Show activity": "Открыть занятие",
   "ONE GATHERING SKILL": "ОДИН НАВЫК СБОРА",
   "Learn from the land": "Учитесь добывать ресурсы",
+  "Complete 3 gathering actions in any gathering skill.": "Выполните 3 действия сбора в любом навыке сбора.",
   "Reach level 2 in an available guided gathering skill.": "Достигните 2-го уровня в одном из доступных навыков сбора ресурсов.",
   "Open Skills, choose an available gathering activity and start it. Collect its rewards to gain skill XP.": "Откройте навыки, выберите доступный сбор ресурсов и начните его. Получите награды, чтобы заработать опыт навыка.",
   "Show Skills": "Открыть навыки",

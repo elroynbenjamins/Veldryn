@@ -555,6 +555,7 @@ export const progressionTranslationRows = {
   "No encounters here": ["Hier keine Begegnungen","No hay encuentros aquí","Hier geen ontmoetingen","Nessun incontro qui","Aucune rencontre ici"],
   "ENEMIES · TAP AN ENEMY TO HUNT": ["GEGNER · ZUM JAGEN ANTIPPEN","ENEMIGOS · TOCA PARA CAZAR","VIJANDEN · TIK OM TE JAGEN","NEMICI · TOCCA PER CACCIARE","ENNEMIS · TOUCHEZ POUR CHASSER"],
   "HUNTING": ["AUF DER JAGD","CAZANDO","AAN HET JAGEN","A CACCIA","CHASSE EN COURS"],
+  "Hunt": ["Jagen","Cazar","Jagen","Caccia","Chasser"],
   "TAP TO HUNT": ["ZUM JAGEN ANTIPPEN","TOCA PARA CAZAR","TIK OM TE JAGEN","TOCCA PER CACCIARE","TOUCHEZ POUR CHASSER"],
   "Hide": ["Ausblenden","Ocultar","Verbergen","Nascondi","Masquer"],
   "Loot": ["Beute","Botín","Buit","Bottino","Butin"],

@@ -4679,6 +4679,7 @@ export const TURKISH_COVERAGE = {
   "Show activity": "Etkinliği göster",
   "ONE GATHERING SKILL": "BİR TOPLAMA BECERİSİ",
   "Learn from the land": "Doğadan öğren",
+  "Complete 3 gathering actions in any gathering skill.": "Herhangi bir toplama becerisinde 3 toplama eylemi tamamla.",
   "Reach level 2 in an available guided gathering skill.": "Rehberli toplama becerilerinden birinde 2. seviyeye ulaş.",
   "Open Skills, choose an available gathering activity and start it. Collect its rewards to gain skill XP.": "Becerileri aç, kullanılabilir bir toplama etkinliği seçip başlat. Beceri XP'si kazanmak için ödüllerini topla.",
   "Show Skills": "Becerileri göster",

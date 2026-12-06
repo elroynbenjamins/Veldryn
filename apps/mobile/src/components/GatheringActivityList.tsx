@@ -31,7 +31,8 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [expandedDropId,setExpandedDropId]=useState<string|null>(null);
- const [doableOnly,setDoableOnly]=useState(false);
+ // New players see what they can do now; locked resources stay one tap away.
+ const [doableOnly,setDoableOnly]=useState(true);
  const [queueTarget,setQueueTarget]=useState<string|null>(null);
  const regionId=currentRegionId(state),region=WORLD_ZONES.find(row=>row.id===regionId)??WORLD_ZONES[0];
  // Use one availability rule for every profession and both gathering screens.
@@ -45,7 +46,8 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
  const readyCount=entries.filter(entry=>entry.readyHere||entry.active).length;
  const travelCount=entries.filter(entry=>entry.travelReady).length;
  const lockedCount=entries.length-readyCount-travelCount;
- const visibleEntries=doableOnly?entries.filter(entry=>entry.readyHere||entry.travelReady||entry.active):entries;
+ const hideLocked=doableOnly&&readyCount+travelCount>0;
+ const visibleEntries=hideLocked?entries.filter(entry=>entry.readyHere||entry.travelReady||entry.active||entry.activity.id===preferredActionId):entries;
  const stock=(itemId:string)=>[...state.inventory.stacks,...state.bank.stacks].filter(row=>row.itemId===itemId).reduce((total,row)=>total+row.quantity,0);
  return <View style={s.root}>
   {showInstruction?<Text style={s.instruction}>{gt('Ready resources appear first. Travel to other unlocked regions for more.')}</Text>:null}
@@ -55,11 +57,11 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
     {!currentRegionOnly?<Text style={s.summaryTravel}>{gt('Travel')}: {travelCount}</Text>:null}
     <Text style={s.summaryLocked}>{gt('Locked')}: {lockedCount}</Text>
    </View>
-   <Pressable accessibilityRole="button" accessibilityState={{selected:doableOnly}}
-    accessibilityLabel={doableOnly?gt('Show all resources'):gt('Show doable resources only')}
+   {lockedCount>0&&readyCount+travelCount>0?<Pressable accessibilityRole="button" accessibilityState={{selected:hideLocked}}
+    accessibilityLabel={hideLocked?gt('Show all resources'):gt('Show doable resources only')}
     onPress={()=>setDoableOnly(value=>!value)} style={s.filterButton}>
-    <Text style={s.filterText}>{doableOnly?gt('Show all'):gt('Doable only')}</Text>
-   </Pressable>
+    <Text style={s.filterText}>{hideLocked?gt('Show locked ({count})',{count:lockedCount}):gt('Hide locked')}</Text>
+   </Pressable>:null}
   </View>:null}
   {visibleEntries.map(({activity,cycleSeconds,zone,area,inCurrentRegion,skillReady,areaReady,zoneStatus,active,status,readyHere,travelReady,zoneLockReason})=>{
    const starting=startingGatherId===activity.id;
@@ -117,6 +119,10 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
        {readyHere&&!active&&activity.id===preferredActionId?<Text style={s.preferredLabel}>{gt('Selected destination')}</Text>:null}
       </View>
      </Pressable>
+    </View>
+    <View style={s.actions}>
+     {readyHere&&!active?<View style={s.primaryAction}><GameButton compact tone="primary" testID={'gather-start-'+activity.id} title={starting?gt('Starting…'):gt('Gather')} accessibilityLabel={actionLabel} loading={starting} disabled={!canTap} onPress={start}/></View>
+      :travelReady&&onNavigate?<View style={s.primaryAction}><GameButton compact tone="secondary" title={gt('Travel')} accessibilityLabel={actionLabel} onPress={start}/></View>:<View style={s.primaryAction}/>}
      {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):queueTarget===activity.id?gt('Cancel'):gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueueCommand?setQueueTarget(value=>value===activity.id?null:activity.id):onQueue(activity.id)}/>:null}
      <DisclosureControl label={gt('Drops')} expanded={expanded}
       onPress={()=>setExpandedDropId(value=>value===activity.id?null:activity.id)}/>
@@ -139,7 +145,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
     </View>:null}
    </View>;
   })}
-  {doableOnly&&visibleEntries.length===0&&entries.length>0?<Text style={s.empty}>{gt('Nothing doable yet. Show all resources to check unlock requirements.')}</Text>:null}
+  {hideLocked&&visibleEntries.length===0&&entries.length>0?<Text style={s.empty}>{gt('Nothing doable yet. Show all resources to check unlock requirements.')}</Text>:null}
   {!entries.length&&<Text style={s.empty}>{gt('No {skill} resources are configured.',{skill:gl(skillId)})}</Text>}
  </View>;
 }
@@ -157,7 +163,8 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  card:{minHeight:64,paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},
  cardReady:{borderColor:C.good,backgroundColor:C.goodSurface},cardTravel:{borderColor:C.info,backgroundColor:C.infoSurface},cardActive:{borderColor:C.good,backgroundColor:C.goodSurface},
  cardPreferred:{borderColor:C.info,borderWidth:2},preferredLabel:{fontSize:10,lineHeight:14,color:C.info,fontWeight:'800'},
- cardRow:{flexDirection:'row',alignItems:'center',gap:8}, 
+ cardRow:{flexDirection:'row',alignItems:'center',gap:8},
+ actions:{flexDirection:'row',alignItems:'center',gap:8,marginTop:8},primaryAction:{flex:1,minWidth:0},
  activityTap:{flex:1,minWidth:0,minHeight:44,flexDirection:'row',alignItems:'center',gap:10},
  cardLocked:{opacity:.75},pressed:{opacity:.76},
  chevron:{color:C.accent,fontSize:17,lineHeight:20,fontWeight:'700'}, 

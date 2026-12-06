@@ -22,7 +22,7 @@ check(source.includes('a.rank-b.rank'),'Ready resources must sort before locked 
 check(source.includes("gt('READY NOW')")&&source.includes("gt('CAN TRAVEL')")&&source.includes("gt('ZONE LOCKED')")&&source.includes("gt('SKILL LOCKED')"),'Cards must present explicit readiness and lock status');
 check(source.includes("kind:'skills',skillId,mode:'gathering',actionId:activity.id,regionId:activity.zoneId"),'Travel-ready nodes must navigate with the selected resource preserved');
 check(source.includes("gt('Ready')")&&source.includes("gt('Travel')")&&source.includes("gt('Locked')"),'Gathering list must summarize availability categories');
-check(source.includes('const [doableOnly,setDoableOnly]')&&source.includes('visibleEntries=doableOnly?'),'Doable-only filter must preserve the full resource catalog');
+check(source.includes('const [doableOnly,setDoableOnly]')&&source.includes('visibleEntries=hideLocked?')&&source.includes('const hideLocked=doableOnly&&readyCount+travelCount>0')&&source.includes("testID={'gather-start-'+activity.id}"),'Doable-only filter must preserve the full resource catalog');
 check(source.includes('missingRequirements.push')&&source.includes('zoneLockReason'),'Unavailable nodes must expose the specific missing level or zone requirement');
 check(regionScreen.includes('gatheringNodeAvailability(state,row)'),'Regional gathering summary must respect area as well as skill unlocks');
 check(skillsScreen.includes("gt(\"All four gathering skills are shown here."),'Regional picker must describe all four professions');

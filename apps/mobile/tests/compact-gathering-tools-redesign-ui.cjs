@@ -6,7 +6,9 @@ const read=p=>fs.readFileSync(path.resolve(__dirname,'../src/'+p),'utf8');
 const panel=read('components/GatheringToolLoadoutPanel.tsx');
 const screen=read('screens/SkillsScreen.tsx');
 const locale=read('i18n/gameplay.ts');
-assert.match(screen,/gatheringSkill!=='herbalism'/);
+// The skill screen shows a compact tool bar; the full panel lives in the Gathering Tools screen. Herbalism has no tools.
+assert.match(screen,/gatheringSkillUsesTools\(gatheringSkill\)\?<GatheringToolSwitchBar/);
+assert.match(require('fs').readFileSync(require('path').join(__dirname,'../src/components/GatheringToolsManager.tsx'),'utf8'),/TOOL_GATHERING_SKILLS:readonly GatheringSkillId\[\]=\['mining','woodcutting','fishing'\]/);
 assert.match(panel,/gatheringToolEffects\(state,skillId\)/);
 assert.match(panel,/gatheringToolTotalBreakdown\(effects\)/);
 assert.ok(panel.includes("effects.count?'−'+gatheringToolPercent(totals.effectivePercent)+'%':'+15%'"));

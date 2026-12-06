@@ -258,7 +258,7 @@ function safeFaithXp(xp) {
   return typeof xp === "number" && Number.isFinite(xp) ? Math.max(0, Math.min(MAX_XP, Math.floor(xp))) : 0;
 }
 function stateFaithXp(state) {
-  return Math.max(safeFaithXp(state.character?.faith?.xp), safeFaithXp(state.skills.find((s) => s.skillId === "faith")?.xp));
+  return safeFaithXp(state.account?.faithProgress?.earnedXp) || Math.max(safeFaithXp(state.character?.faith?.xp), safeFaithXp(state.skills.find((s) => s.skillId === "faith")?.xp));
 }
 function normalizeFaith(raw2) {
   const xp = safeFaithXp(raw2?.xp);
@@ -302,6 +302,7 @@ function reserveFaithPractice(state, tierId, requestedCount, now) {
   if (!state.character) throw new Error("Create a character first.");
   const faith = activeFaithPreferences(state), tier = FAITH_TIERS.find((t) => t.id === tierId);
   if (faith.practice) throw new Error("Stop the current practice first.");
+  if (state.account?.faithProgress && state.otherCharacters?.some((r) => r.character.faith?.practice)) throw new Error("Another character is already practicing Faith.");
   if (!tier || tier.level > faithLevel(state)) throw new Error("Faith tier is locked.");
   if (faith.xp >= MAX_XP) throw new Error("Faith is mastered.");
   const count = requestedCount === "all" ? allFaithPracticeCount(state, tierId) : requestedCount;
@@ -332,7 +333,9 @@ function settleFaithPractice(state, now, capSeconds, xpFactorAtCompletion) {
   const nextPractice = remaining && !mastered ? { ...p, remaining, lastClaimAtMs: now, progressMs: Math.floor(total % (tier.seconds * 1e3)) } : void 0;
   const nextActivity = nextPractice && state.activity ? { ...state.activity, lastClaimAtMs: now, faithPractice: { tierId: nextPractice.tierId, remainingPractices: nextPractice.remaining, lastClaimAtMs: now, progressFraction: nextPractice.progressMs / (tier.seconds * 1e3) } } : null;
   const qualifyingActivitySeconds = nextPractice ? Math.floor(elapsed / 1e3) : actions ? Math.max(0, Math.min(Math.floor(elapsed / 1e3), Math.floor((actions * tier.seconds * 1e3 - p.progressMs) / speed / 1e3))) : 0;
-  return { state: { ...state, rewardRemainders: { ...state.rewardRemainders ?? {}, [key]: remainder }, activity: nextActivity, character: { ...state.character, faith: { ...faith, xp: faith.xp + xp, practice: nextPractice } } }, refund, reward: { ...empty2, xp, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds, faithActions: actions, faithXp: xp, holyWaterConsumed: actions * tier.water, faithWaterRefund: refund } };
+  const newXp = faith.xp + xp;
+  const nextAccount = state.account?.faithProgress ? { ...state.account, faithProgress: { ...state.account.faithProgress, earnedXp: newXp } } : state.account;
+  return { state: { ...state, account: nextAccount, rewardRemainders: { ...state.rewardRemainders ?? {}, [key]: remainder }, activity: nextActivity, character: { ...state.character, faith: { ...faith, xp: newXp, practice: nextPractice } } }, refund, reward: { ...empty2, xp, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds, faithActions: actions, faithXp: xp, holyWaterConsumed: actions * tier.water, faithWaterRefund: refund } };
 }
 function cancelFaithPractice(state) {
   const faith = activeFaithPreferences(state), reservation = state.activity?.faithPractice, p = faith.practice ?? (reservation ? { tierId: reservation.tierId, remaining: reservation.remainingPractices, lastClaimAtMs: reservation.lastClaimAtMs, progressMs: 0 } : void 0), tier = FAITH_TIERS.find((t) => t.id === p?.tierId);
@@ -46586,7 +46589,7 @@ function normalizeEnemyFamilyMastery(raw2) {
   return out;
 }
 function enemyFamilyMastery(state, id) {
-  const points = normalizeEnemyFamilyMastery(state.character?.familyMasteryPoints)[id] ?? 0;
+  const points = normalizeEnemyFamilyMastery(state.account.familyMasteryPoints)[id] ?? 0;
   let rank = 0;
   while (rank < FAMILY_MASTERY_MAX_RANK && points >= familyMasteryPointsForRank(rank + 1)) rank++;
   return {
@@ -46604,9 +46607,9 @@ function recordEnemyFamilyMastery(state, monsterId, kills) {
   if (!family || !state.character || !Number.isSafeInteger(kills) || kills <= 0) return state;
   const perKill = enemyFamilyMasteryPointsPerKill(monsterId);
   if (perKill < 1) return state;
-  const points = normalizeEnemyFamilyMastery(state.character.familyMasteryPoints);
+  const points = normalizeEnemyFamilyMastery(state.account.familyMasteryPoints);
   points[family.id] = Math.min(FAMILY_MASTERY_MAX_POINTS, (points[family.id] ?? 0) + kills * perKill);
-  return { ...state, character: { ...state.character, familyMasteryPoints: points } };
+  return { ...state, account: { ...state.account, familyMasteryPoints: points } };
 }
 
 // ../apps/mobile/src/core/monster-mastery.ts
@@ -46631,7 +46634,7 @@ function normalizeMonsterMastery(raw2) {
 }
 function monsterMastery(state, id) {
   const monster = MONSTERS.find((m) => m.id === id);
-  const points = monster && !monster.boss ? normalizeMonsterMastery(state.character?.monsterMasteryPoints)[id] ?? 0 : 0;
+  const points = monster && !monster.boss ? normalizeMonsterMastery(state.account.monsterMasteryPoints)[id] ?? 0 : 0;
   const rank = monsterMasteryRankFromKills(points);
   const reward3 = masteryRewardBonuses(rank);
   return {
@@ -46658,9 +46661,10 @@ function monsterMasteryCombatBonuses(state, id) {
 }
 function recordMonsterMastery(state, id, kills) {
   if (!state.character || !MONSTERS.some((m) => m.id === id && !m.boss) || !Number.isSafeInteger(kills) || kills <= 0) return state;
-  const points = normalizeMonsterMastery(state.character.monsterMasteryPoints);
+  const points = normalizeMonsterMastery(state.account.monsterMasteryPoints);
   points[id] = Math.min(MONSTER_MASTERY_MAX_KILLS, (points[id] ?? 0) + kills);
-  const next = recordEnemyFamilyMastery({ ...state, character: { ...state.character, monsterMasteryPoints: points } }, id, kills);
+  const nextAccount = { ...state.account, monsterMasteryPoints: points };
+  const next = recordEnemyFamilyMastery({ ...state, account: nextAccount }, id, kills);
   const counters = { ...next.account.companionUnlockProgress };
   for (const [target2, n] of Object.entries(points))
     counters[target2] = Math.max(counters[target2] ?? 0, monsterMasteryRankFromKills(n));
@@ -46929,8 +46933,8 @@ function isCombatCompanionMastered(def, progress) {
 function companionUnlockRequirementMet(state, requirement) {
   const target2 = requirement.target ?? requirement.description, amount = Math.max(1, requirement.amount ?? 1);
   const characters = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)].filter((row) => !!row);
-  if (requirement.type === "monster_mastery") return characters.some((character) => monsterMasteryRankFromKills(normalizeMonsterMastery(character.monsterMasteryPoints)[target2] ?? 0) >= amount) || (state.account.companionUnlockProgress?.[target2] ?? 0) >= amount;
-  if (target2 === "ASTERFALL_MASTERY_20_ALL") return characters.some((character) => Object.values(normalizeMonsterMastery(character.monsterMasteryPoints)).filter((n) => monsterMasteryRankFromKills(n) >= 20).length >= amount) || (state.account.companionUnlockProgress?.[target2] ?? 0) >= amount;
+  if (requirement.type === "monster_mastery") return monsterMasteryRankFromKills(normalizeMonsterMastery(state.account.monsterMasteryPoints)[target2] ?? 0) >= amount || (state.account.companionUnlockProgress?.[target2] ?? 0) >= amount;
+  if (target2 === "ASTERFALL_MASTERY_20_ALL") return Object.values(normalizeMonsterMastery(state.account.monsterMasteryPoints)).filter((n) => monsterMasteryRankFromKills(n) >= 20).length >= amount || (state.account.companionUnlockProgress?.[target2] ?? 0) >= amount;
   if (requirement.type === "meta" && target2.startsWith("COMPANION_BOND:")) {
     const companionId = target2.slice("COMPANION_BOND:".length), progress = state.account.combatCompanionProgress?.[companionId];
     return (progress?.bondLevel ?? 0) >= amount;
@@ -52996,6 +53000,13 @@ function unlockCollectible(state, id) {
   const owned = state.account[key] ?? [];
   return owned.includes(id) ? state : { ...state, account: { ...state.account, [key]: [...owned, id] } };
 }
+function selectCollectible(state, kind, id) {
+  if (kind === "pet" && !earlyFeatureUnlocked(state, "pets")) throw new Error("pet_system_locked");
+  if (id && !ids(state, kind).includes(id)) throw new Error("Collectible is not owned.");
+  if (kind === "pet") return { ...state, character: state.character ? { ...state.character, selectedCosmeticPetId: id } : state.character };
+  const key = kind === "background" ? "profileBackgroundId" : "profileBorderId";
+  return { ...state, character: state.character ? { ...state.character, [key]: id } : state.character };
+}
 function collectionBonusBreakdown(state, catalog2 = collectibleCatalogForState(state)) {
   const rows2 = /* @__PURE__ */ new Map();
   for (const row of catalog2) {
@@ -53602,7 +53613,7 @@ var MINING_ESSENCE_BY_ZONE = {
 init_progression();
 var QUESTS = [
   { id: "QST_001", name: "A Name in the Ledger", description: "Defeat 5 Moss Rats.", kind: "kills", targetId: "MOSS_RAT", required: 5, rewardGold: 40, rewardItemId: "MOSS_FIBER", rewardItemQty: 5, act: 1, location: "Greenfields", story: "The local ledger has more missing names than living ones. A simple rat cull is hardly heroic, but it is the first chance to prove you can return from the road." },
-  { id: "QST_002", name: "First Blood, First Skill", description: "Reach level 2 in any guided gathering skill.", kind: "skillLevel", required: 2, rewardGold: 60, rewardItemId: "COPPER_ORE", rewardItemQty: 4, act: 1, location: "Greenfields Camp", story: "Steel alone will not carry you through Asterfall. The camp quartermaster sends you to learn the land, gather what it gives, and stop depending on supplies brought from safer places." },
+  { id: "QST_002", name: "First Blood, First Skill", description: "Complete 3 gathering actions in any gathering skill.", kind: "gather", required: 3, rewardGold: 60, rewardItemId: "COPPER_ORE", rewardItemQty: 4, act: 1, location: "Greenfields Camp", story: "Steel alone will not carry you through Asterfall. The camp quartermaster sends you to learn the land, gather what it gives, and stop depending on supplies brought from safer places." },
   { id: "QST_003", name: "A Hound's Trail", description: "Travel to Ironwood Forest, then trace its paths to discover the Ironwood Wolf encounter.", kind: "exploration", targetId: "SCOUT_IRONWOOD", skillId: "exploration", required: 1, requiredCharacterLevel: 7, rewardGold: 90, rewardItemId: "IRONWOOD_LOG", rewardItemQty: 4, act: 1, location: "Ironwood Verge", story: "The wardens have found wolf tracks along the Ironwood verge, but no reliable path to the pack. Travel to the forest first, then trace its old trails to reveal where the wolves are hunting and open the road for future expeditions." },
   { id: "QST_004", name: "Tools of the Trade", description: "Equip at least 2 pieces of gear.", kind: "equip", required: 2, rewardGold: 110, rewardItemId: "GREENWOOD_LOG", rewardItemQty: 6, act: 1, location: "Asterfall Workshop", story: "The smith laughs at the state of your equipment and refuses to call luck a fighting style. If you intend to push deeper, you will need a kit built for more than field vermin." },
   { id: "QST_005", name: "Into Ironwood", description: "Reach character level 10.", kind: "level", required: 10, rewardGold: 160, rewardItemId: "IRONWOOD_LOG", rewardItemQty: 4, act: 1, location: "Ironwood Gate", story: "Rumours from the forest no longer sound like frightened farmers exaggerating. Something beneath the roots is stirring, and the wardens will only open the deeper paths to adventurers who have survived long enough to matter." },
@@ -53794,7 +53805,7 @@ var REGION_SCOUT_REQUIREMENTS = {
 };
 function retainedRegionalVisit(state, zone) {
   if (zone.id !== "SUNSCAR" && zone.id !== "FROSTMARCH") return false;
-  return state.currentRegionId === zone.id || zone.id === "FROSTMARCH" && state.currentRegionId === "ASHLANDS" || MONSTERS.some((monster) => monster.zone === zone.name && (state.character?.monsterMasteryPoints?.[monster.id] ?? 0) > 0);
+  return state.currentRegionId === zone.id || zone.id === "FROSTMARCH" && state.currentRegionId === "ASHLANDS" || MONSTERS.some((monster) => monster.zone === zone.name && (state.unlockedMonsterIds ?? []).includes(monster.id));
 }
 function regionTravelLockReason(state, zone) {
   if (worldZoneInDevelopment(zone)) return zone.name + " is still in development";
@@ -53826,9 +53837,6 @@ function furthestUnlockedCombatZone(state) {
   }
   consider(state.currentRegionId);
   const known2 = new Set(state.unlockedMonsterIds ?? []);
-  for (const [monsterId, mastery] of Object.entries(state.character.monsterMasteryPoints ?? {})) {
-    if (Number(mastery) > 0) known2.add(monsterId);
-  }
   if (state.activity?.kind === "combat") known2.add(state.activity.targetId);
   for (const monster of MONSTERS) {
     if (!monster.boss && known2.has(monster.id)) {
@@ -56664,7 +56672,7 @@ function profileIconCollection(state, nowMs = Date.now()) {
   const tester = profileCosmeticsTester(state);
   const portraits = PROFILE_ICON_CATALOG.filter((row) => !wave2SetFor("icon", row.id) || wave2Owned(state.account, "icon", row.id)).filter((row) => (row.group !== "Dungeon" || DUNGEON_MARKS_SHOP_RELEASED || owned.has(row.id)) && (row.group !== "Cosmetics" || PROFILE_COSMETICS_STORE_RELEASED || tester || owned.has(row.id))).map((row) => {
     const artworkReady = row.group === "Cosmetics" && tester && !wave2SetFor("icon", row.id) ? true : row.artworkReady ?? true;
-    return { ...row, artworkReady, selected: selected2 === row.id, unlocked: row.group === "Starter" || artworkReady && owned.has(row.id) || row.monsterId !== void 0 && characters.some((c) => (c?.monsterMasteryPoints?.[row.monsterId] ?? 0) >= 10) || row.bossId !== void 0 && state.defeatedBossIds.includes(row.bossId) };
+    return { ...row, artworkReady, selected: selected2 === row.id, unlocked: row.group === "Starter" || artworkReady && owned.has(row.id) || row.monsterId !== void 0 && (state.account.monsterMasteryPoints?.[row.monsterId] ?? 0) >= 10 || row.bossId !== void 0 && state.defeatedBossIds.includes(row.bossId) };
   });
   const known2 = new Set(portraits.map((row) => row.id));
   const rewards = LIVE_EVENT_CATALOG.flatMap((event) => [...CLASSES.flatMap((c) => event.milestones(c.id).map((row) => row.reward)), ...event.shop.map((row) => row.reward), ...event.communityMilestones.flatMap((row) => row.reward ? [row.reward] : []), ...event.discoveries.map((row) => row.reward)]);
@@ -56808,7 +56816,7 @@ function statusFor(state, monster) {
 }
 function bestiaryProjection(state) {
   const entries = MONSTERS.map((monster) => {
-    const points = state.character?.monsterMasteryPoints?.[monster.id] ?? 0, status = statusFor(state, monster);
+    const points = state.account.monsterMasteryPoints?.[monster.id] ?? 0, status = statusFor(state, monster);
     return { id: monster.id, name: monster.name, zone: monster.zone, level: monster.level, boss: !!monster.boss, status, masteryPoints: points, masteryTier: masteryTier(points), drops: status === "unknown" ? [] : monster.drops.map((drop) => ({ ...drop })) };
   });
   const byZone = /* @__PURE__ */ new Map();
@@ -59117,7 +59125,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
   }
   const candyKills = sim.completed.filter((row) => row.candy).length, combatCandy = sim.kills ? 1 + 0.1 * candyKills / sim.kills : 1;
   const classGain = awardCombatClassXp(state.character, sim.kills, m.xp * effect2.xpMultiplier * multipliers.skillXpMultiplier * combatCandy, state.activity.classFocus, sim.completed[0]?.candy ? 1.1 : 1, combatCandy);
-  const mastery = monsterMasteryCombatBonuses(state, m.id), materialRemainders = { ...state.character.masteryMaterialRemainders };
+  const mastery = monsterMasteryCombatBonuses(state, m.id), materialRemainders = { ...state.account.masteryMaterialRemainders };
   if (mastery.materialBonus) for (const item of items) {
     if (itemDef(item.itemId).type !== "material") continue;
     const extra = item.quantity * mastery.materialBonus + (materialRemainders[item.itemId] ?? 0), whole = Math.floor(extra + 1e-9);
@@ -59190,7 +59198,7 @@ function projectedIdleContext(state, reward3, settleAtMs) {
     if (skill2) skillLevels.exploration = levelFromXp(skill2.xp + reward3.xp);
   }
   if (activity.kind === "combat") skillLevels.__character_level = characterLevelFromXp((state.character?.xp ?? 0) + reward3.xp);
-  const monsterKills = { ...state.character?.monsterMasteryPoints ?? {} };
+  const monsterKills = { ...state.account.monsterMasteryPoints ?? {} };
   if (activity.kind === "combat") monsterKills[activity.targetId] = (monsterKills[activity.targetId] ?? 0) + reward3.kills;
   const weeklyOrderProgress = {}, activityRegionId = zoneIdForTarget(activity.targetId);
   for (const order of state.account.weeklyOrders?.orders ?? []) {
@@ -59306,7 +59314,7 @@ function previewActivityReward(state, nowMs, rateReview) {
   const idleWindow = idleRuleSettlementWindow(state, nowMs, rateReview), reward3 = idleWindow.supply.reward;
   return idleWindow.shouldStop && !reward3.stoppedReason ? { ...reward3, stoppedReason: idleWindow.reason } : reward3;
 }
-function refreshQuests(state, lastCombatTarget, lastKills = 0) {
+function refreshQuests(state, lastCombatTarget, lastKills = 0, lastGatherActions = 0) {
   const characterLevel = state.character?.level ?? 0;
   let quests = state.quests.map((quest, index) => {
     const definition = QUESTS[index], previous = index > 0 ? state.quests[index - 1] : void 0;
@@ -59319,6 +59327,12 @@ function refreshQuests(state, lastCombatTarget, lastKills = 0) {
     quests = quests.map((q2) => {
       const d = QUESTS.find((x) => x.id === q2.questId);
       return q2.status === "active" && d?.kind === "kills" && d.targetId === lastCombatTarget ? { ...q2, progress: Math.min(d.required, q2.progress + lastKills) } : q2;
+    });
+  }
+  if (lastGatherActions > 0) {
+    quests = quests.map((q2) => {
+      const d = QUESTS.find((x) => x.id === q2.questId);
+      return q2.status === "active" && d?.kind === "gather" ? { ...q2, progress: Math.min(d.required, q2.progress + lastGatherActions) } : q2;
     });
   }
   quests = quests.map((q2) => {
@@ -59466,7 +59480,8 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
       (state.skills.find((x) => x.skillId === "faith")?.xp ?? 0) + (reward4.faithXp ?? 0)
     ));
     const skills2 = state.skills.map((x) => x.skillId === "faith" ? { ...x, xp: faithXp, level: levelFromXp(faithXp) } : x);
-    const nextBase2 = { ...settled.state, ...routed2, skills: skills2, character: { ...settled.state.character, faith: { ...faith, xp: faithXp } }, activity: faith.practice ? settled.state.activity : null };
+    const nextAccount = settled.state.account?.faithProgress ? { ...settled.state.account, faithProgress: { ...settled.state.account.faithProgress, earnedXp: faithXp } } : settled.state.account;
+    const nextBase2 = { ...settled.state, ...routed2, account: nextAccount, skills: skills2, character: { ...settled.state.character, faith: { ...faith, xp: faithXp } }, activity: faith.practice ? settled.state.activity : null };
     const next2 = commitDailySupplyTimedBoost(nextBase2, boost), reconciled = reconcileCombatCompanionUnlocks(next2, nowMs);
     const credited = recordSeasonalActivity(reconciled, "faith", reward4.faithActions ?? 0, nowMs);
     const queuedState2 = !faith.practice && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(credited, nowMs, boundaryReview, source.kind) : credited;
@@ -59515,7 +59530,8 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
     const nextBase2 = { ...recovering, skills: skills2, ...routed2, rewardRemainders: reward3.nextRewardRemainders ?? state.rewardRemainders, unlockedMonsterIds: [.../* @__PURE__ */ new Set([...state.unlockedMonsterIds, ...reward3.explorationDiscoveries ?? []])], exploredRouteIds, activity: idleWindow.shouldStop ? null : { ...state.activity, lastClaimAtMs: settledAtMs, progressFraction: reward3.nextProgressFraction } };
     const next2 = commitDailySupplyTimedBoost(nextBase2, supply);
     const progression = applyTrustedLongTermProgression(next2, [{ kind: "gathering", contentId: state.activity.targetId, units: reward3.kills, startedAtMs: state.activity.lastClaimAtMs }], reward3, settledAtMs, { accountId: longTermAccountScope(state), eventId: `activity:${state.character.id}:${state.activity.targetId}:${state.activity.lastClaimAtMs}:${settledAtMs}` }).state;
-    const eventApplied = refreshQuests(applyEventDiscoveries(applyEventDrops(progression, reward3.eventDrops ?? []), reward3.eventDiscoveries ?? []));
+    const gatherActions = ["mining", "woodcutting", "fishing", "herbalism"].includes(state.activity.kind) ? Math.max(0, Math.floor(reward3.kills)) : 0;
+    const eventApplied = refreshQuests(applyEventDiscoveries(applyEventDrops(progression, reward3.eventDrops ?? []), reward3.eventDiscoveries ?? []), void 0, 0, gatherActions);
     const petSourceType = state.activity.kind === "exploration" ? "exploration" : "gathering";
     const petResult2 = applyCorePetActivityDrops(eventApplied, petSourceType, state.activity.targetId, reward3.kills, `${state.character.id}:${state.activity.lastClaimAtMs}:${settledAtMs}`, void 0, (() => {
       const candy = eventCandyWindow(state, "pet");
@@ -59547,7 +59563,8 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
   });
   const nextBase = { ...state, skills, ...routed, rewardRemainders: reward3.nextRewardRemainders ?? state.rewardRemainders, outOfCombatSinceMs: shouldStop ? combatStoppedAtMs : void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, ...routed.character ?? {}, ...nextFood, xp, level, gold: state.character.gold + reward3.gold, currentHp: reward3.endHp ?? state.character.currentHp }, activity: shouldStop ? null : { ...state.activity, lastClaimAtMs: settledAtMs, progressFraction: reward3.nextProgressFraction, combatEnemyHp: reward3.nextCombatEnemyHp, sessionKills: (state.activity.sessionKills ?? 0) + reward3.kills, sessionChampions: (state.activity.sessionChampions ?? 0) + (reward3.championEncounters?.count ?? 0) }, unlockedMonsterIds: [.../* @__PURE__ */ new Set([...state.unlockedMonsterIds, ...unlocked])] };
   let next = commitDailySupplyTimedBoost(nextBase, supply);
-  next.character = { ...next.character, classSkills: trained.classSkills, classSkillRemainders: trained.classSkillRemainders, masteryMaterialRemainders: reward3.masteryMaterialRemainders };
+  next.character = { ...next.character, classSkills: trained.classSkills, classSkillRemainders: trained.classSkillRemainders };
+  next.account = { ...next.account, masteryMaterialRemainders: reward3.masteryMaterialRemainders };
   if (next.character.preparation && (reward3.preparationEncounters ?? reward3.kills) > 0) {
     let prep = next.character.preparation;
     for (let i = 0; i < (reward3.preparationEncounters ?? reward3.kills); i++) prep = spendPreparationEncounter(prep, prep?.itemId);
@@ -62069,10 +62086,293 @@ function moveWaitingEquipmentCraft(state, jobId, direction, nowMs) {
   return { ...projected, account: { ...projected.account, equipmentCraftingQueue: scheduled } };
 }
 
+// ../apps/mobile/src/core/activity-loadout-selection-storage.ts
+init_faith();
+var ACTIVITY_LOADOUT_FAITH_GROUPS = ["combat", "gathering", "production", "experience"];
+function isActivityLoadoutFaithGroup(value) {
+  return ACTIVITY_LOADOUT_FAITH_GROUPS.some((group) => group === value);
+}
+function activityLoadoutBlessingMatchesGroup(group, id) {
+  const blessing = faithBlessingDef(id);
+  return !!blessing && FAITH_BLESSING_GROUPS.some((row) => row.id === group && row.families.includes(blessing.family));
+}
+function normalizeSavedActivitySelections(raw2) {
+  if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return {};
+  const source = raw2, pet2 = source.petId, faith = source.faithSelections;
+  const petField = pet2 === null || typeof pet2 === "string" && pet2.trim().length > 0 && pet2.length <= 180 ? { petId: pet2 } : {};
+  if (!faith || typeof faith !== "object" || Array.isArray(faith)) return petField;
+  const selections = {};
+  for (const [group, id] of Object.entries(faith)) {
+    if (isActivityLoadoutFaithGroup(group) && typeof id === "string" && activityLoadoutBlessingMatchesGroup(group, id)) selections[group] = id;
+  }
+  return { ...petField, faithSelections: selections };
+}
+
+// ../apps/mobile/src/core/loadout-storage.ts
+var qty3 = (stacks, id) => stacks.find((entry2) => entry2.itemId === id)?.quantity ?? 0;
+var take3 = (stacks, id) => {
+  if (qty3(stacks, id) < 1) throw new Error(`MISSING:${id}`);
+  return stacks.map((entry2) => entry2.itemId === id ? { ...entry2, quantity: entry2.quantity - 1 } : { ...entry2 }).filter((entry2) => entry2.quantity > 0);
+};
+var put = (stacks, capacity, id) => {
+  const index = stacks.findIndex((entry2) => entry2.itemId === id);
+  if (index >= 0) {
+    const next = stacks.map((entry2) => ({ ...entry2 }));
+    next[index].quantity += 1;
+    return next;
+  }
+  if (stacks.length >= capacity) throw new Error("STORAGE_FULL");
+  return [...stacks.map((entry2) => ({ ...entry2 })), { itemId: id, quantity: 1 }];
+};
+function planLoadoutStorage(input) {
+  let inventory = input.inventory.map((entry2) => ({ ...entry2 })), bank = input.bank.map((entry2) => ({ ...entry2 }));
+  const slots2 = [.../* @__PURE__ */ new Set([...Object.keys(input.currentEquipment), ...Object.keys(input.desiredEquipment)])];
+  for (const slot of slots2) {
+    const wanted = input.desiredEquipment[slot], equipped = input.currentEquipment[slot];
+    if (!wanted || wanted === equipped) continue;
+    if (qty3(inventory, wanted) > 0) inventory = take3(inventory, wanted);
+    else if (qty3(bank, wanted) > 0) bank = take3(bank, wanted);
+    else throw new Error(`MISSING:${wanted}`);
+  }
+  for (const slot of slots2) {
+    const old = input.currentEquipment[slot], wanted = input.desiredEquipment[slot];
+    if (!old || old === wanted) continue;
+    try {
+      inventory = put(inventory, input.inventoryCapacity, old);
+    } catch (error) {
+      if (error instanceof Error && error.message === "STORAGE_FULL") bank = put(bank, input.bankCapacity, old);
+      else throw error;
+    }
+  }
+  return { inventory, bank };
+}
+
+// ../apps/mobile/src/core/character-loadouts.ts
+init_faith2();
+var CHARACTER_LOADOUT_SLOT_COUNT = 1;
+var MAX_CHARACTER_LOADOUT_SLOTS = 5;
+function characterLoadoutSlotCount(state) {
+  return Math.min(MAX_CHARACTER_LOADOUT_SLOTS, CHARACTER_LOADOUT_SLOT_COUNT + accountEntitlementBenefits(state).loadoutSlots);
+}
+var slots = ["weapon", "offhand", "helmet", "chest", "legs", "boots", "gloves", "cape", "amulet", "ring"];
+var cleanName = (value, fallback2) => typeof value === "string" && value.trim() ? value.trim().slice(0, 28) : fallback2;
+function normalizeCharacterLoadouts(value, classId, slotCount = MAX_CHARACTER_LOADOUT_SLOTS) {
+  if (!Array.isArray(value)) return [];
+  const limit = Math.max(CHARACTER_LOADOUT_SLOT_COUNT, Math.min(MAX_CHARACTER_LOADOUT_SLOTS, slotCount)), bySlot = /* @__PURE__ */ new Map();
+  value.slice(0, 12).forEach((raw2, index) => {
+    if (!raw2 || typeof raw2 !== "object" || raw2.classId !== classId) return;
+    const slotIndex = Number.isInteger(raw2.slotIndex) ? raw2.slotIndex : index;
+    if (slotIndex < 0 || slotIndex >= limit || bySlot.has(slotIndex)) return;
+    const equipment = {};
+    for (const slot of slots) {
+      const id = raw2.equipment?.[slot];
+      const def = typeof id === "string" ? ITEMS.find((item) => item.id === id) : void 0;
+      if (def?.type === "gear" && isReleasedEquipmentItemId(id) && def.slot === slot && (!def.classRestriction || def.classRestriction === classId)) equipment[slot] = id;
+    }
+    const foodId = typeof raw2.foodId === "string" && ITEMS.some((item) => item.id === raw2.foodId && item.type === "food") ? raw2.foodId : void 0;
+    const companionId = typeof raw2.companionId === "string" && COMBAT_COMPANIONS.some((def) => def.id === raw2.companionId) ? raw2.companionId : void 0;
+    const equipmentInstanceIds = {};
+    for (const slot of slots) {
+      const instanceId = raw2.equipmentInstanceIds?.[slot];
+      if (equipment[slot] && typeof instanceId === "string" && instanceId.trim() && instanceId.length <= 180) equipmentInstanceIds[slot] = instanceId;
+    }
+    bySlot.set(slotIndex, { ...normalizeSavedActivitySelections(raw2), equipmentInstanceIds, id: typeof raw2.id === "string" && raw2.id ? raw2.id : `loadout-${slotIndex + 1}`, slotIndex, name: cleanName(raw2.name, `Loadout ${slotIndex + 1}`), classId, equipment, foodId, companionId, createdAtMs: Number.isFinite(raw2.createdAtMs) ? raw2.createdAtMs : 0, updatedAtMs: Number.isFinite(raw2.updatedAtMs) ? raw2.updatedAtMs : 0 });
+  });
+  return [...bySlot.values()].sort((a, b) => a.slotIndex - b.slotIndex);
+}
+function saveCharacterLoadout(state, index, name, nowMs = Date.now()) {
+  if (!state.character) throw new Error("Create a character first.");
+  const capacity = characterLoadoutSlotCount(state);
+  if (index < 0 || index >= capacity) throw new Error("Invalid loadout slot.");
+  const current = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS), existing = current.find((entry2) => entry2.slotIndex === index), preset = { ...normalizeSavedActivitySelections(existing), id: existing?.id ?? `loadout-${index + 1}`, slotIndex: index, name: cleanName(name, existing?.name ?? `Loadout ${index + 1}`), classId: state.character.classId, equipment: { ...state.character.equipment }, equipmentInstanceIds: { ...state.character.equipmentInstanceIds ?? {} }, foodId: state.character.equippedFoodId, companionId: state.character.equippedCombatCompanionId, createdAtMs: existing?.createdAtMs ?? nowMs, updatedAtMs: nowMs };
+  return { ...state, character: { ...state.character, savedLoadouts: [...current.filter((entry2) => entry2.slotIndex !== index), preset].sort((a, b) => a.slotIndex - b.slotIndex) } };
+}
+function deleteCharacterLoadout(state, id) {
+  return !state.character ? state : { ...state, character: { ...state.character, savedLoadouts: normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS).filter((entry2) => entry2.id !== id || entry2.slotIndex >= characterLoadoutSlotCount(state)) } };
+}
+function applyExactCharacterLoadout(state, preset) {
+  if (!state.character) throw new Error("No active character");
+  const audit = auditCraftedGearOwnership(state);
+  if (audit.problems.length) throw new Error("Equipment identity conflict; resolve it before applying a loadout");
+  let next = state;
+  for (const slot of slots) {
+    const wanted = preset.equipment[slot], wantedCopy = preset.equipmentInstanceIds?.[slot];
+    const current = next.character.equipment[slot], currentCopy = next.character.equipmentInstanceIds?.[slot];
+    if (wantedCopy && currentCopy === wantedCopy && current === wanted) continue;
+    if (!wantedCopy && !currentCopy && wanted === current) continue;
+    if (!wanted) {
+      if (currentCopy) next = unequipCraftedGearInstance(next, currentCopy);
+      else if (current) next = unequipItem(next, slot);
+      continue;
+    }
+    if (wantedCopy) {
+      let loc = auditCraftedGearOwnership(next).linked.find((row) => row.instanceId === wantedCopy);
+      if (!loc) throw new Error("A saved equipment copy cannot be found. Review this loadout manually.");
+      if (loc.place === "bank") {
+        next = moveCraftedGearInstance(next, wantedCopy, "inventory");
+        loc = auditCraftedGearOwnership(next).linked.find((row) => row.instanceId === wantedCopy);
+      }
+      if (loc?.place !== "inventory" && loc?.place !== "equipment_pouch" || loc.holderCharacterId !== next.character?.id)
+        throw new Error("The saved equipment copy belongs to another character or cannot be equipped");
+      next = equipCraftedGearInstance(next, wantedCopy);
+    } else {
+      if (currentCopy) next = unequipCraftedGearInstance(next, currentCopy);
+      if (!next.inventory.stacks.some((row) => row.itemId === wanted && row.instanceId === void 0 && row.quantity > 0)) {
+        if (!next.bank.stacks.some((row) => row.itemId === wanted && row.instanceId === void 0 && row.quantity > 0))
+          throw new Error(`${itemDef(wanted).name} is not available as an unassigned equipment copy`);
+        next = withdrawFromBank(next, wanted, 1);
+      }
+      next = equipItem(next, wanted);
+    }
+  }
+  if (preset.foodId && !next.inventory.stacks.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0))
+    throw new Error(`${itemDef(preset.foodId).name} must be carried in Inventory before this loadout can use it.`);
+  next = { ...next, character: { ...next.character, equippedFoodId: preset.foodId } };
+  next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
+  next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
+  return next;
+}
+function applyCharacterLoadout(state, id) {
+  if (!state.character) throw new Error("Create a character first.");
+  if (state.activity?.kind === "combat") throw new Error("Stop combat before changing loadouts.");
+  const preset = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, characterLoadoutSlotCount(state)).find((entry2) => entry2.id === id);
+  if (!preset) throw new Error("Loadout not found.");
+  const affected = new Set([...Object.values(state.character.equipment), ...Object.values(preset.equipment)].filter((id2) => !!id2));
+  if (Object.keys(state.character.equipmentInstanceIds ?? {}).length || Object.keys(preset.equipmentInstanceIds ?? {}).length || [...state.inventory.stacks, ...state.bank.stacks, ...state.character.equipmentPouch?.stacks ?? []].some((row) => row.instanceId && affected.has(row.itemId))) return applyExactCharacterLoadout(state, preset);
+  for (const slot of slots) {
+    const wanted = preset.equipment[slot];
+    if (!wanted) continue;
+    const def = itemDef(wanted);
+    if (def.type !== "gear" || !isReleasedEquipmentItemId(wanted) || def.slot !== slot || def.classRestriction && def.classRestriction !== state.character.classId) throw new Error(`${def.name} is not valid for this loadout.`);
+  }
+  let planned;
+  try {
+    planned = planLoadoutStorage({ inventory: state.inventory.stacks, bank: state.bank.stacks, inventoryCapacity: entitlementStorageCapacity(state, "inventory"), bankCapacity: entitlementStorageCapacity(state, "bank"), currentEquipment: state.character.equipment, desiredEquipment: preset.equipment });
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("MISSING:")) throw new Error(`${itemDef(error.message.slice(8)).name} is not equipped, in Inventory, or in Bank.`);
+    throw error;
+  }
+  if (preset.foodId && !planned.inventory.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0)) throw new Error(`${itemDef(preset.foodId).name} must be carried in Inventory before this loadout can use it.`);
+  let next = { ...state, inventory: { ...state.inventory, stacks: planned.inventory }, bank: { ...state.bank, stacks: planned.bank }, character: { ...state.character, equipment: preset.equipment, equippedFoodId: preset.foodId } };
+  next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
+  next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
+  return next;
+}
+function setActivityLoadoutBinding(state, category, slotIndex) {
+  if (!state.character) throw new Error("Create a character first.");
+  const presets = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, characterLoadoutSlotCount(state));
+  const preset = presets.find((entry2) => entry2.slotIndex === slotIndex);
+  if (!preset) throw new Error("Save a loadout in that slot first.");
+  const bindings = (state.character.activityLoadoutBindings ?? []).filter((b) => b.category !== category);
+  bindings.push({ category, presetId: preset.id, slotIndex });
+  return { ...state, character: { ...state.character, activityLoadoutBindings: bindings } };
+}
+function clearActivityLoadoutBinding(state, category) {
+  if (!state.character) return state;
+  const bindings = (state.character.activityLoadoutBindings ?? []).filter((b) => b.category !== category);
+  return { ...state, character: { ...state.character, activityLoadoutBindings: bindings.length ? bindings : void 0 } };
+}
+function setActivityLoadoutAutoSwitch(state, enabled) {
+  if (!state.character) throw new Error("Create a character first.");
+  return { ...state, character: { ...state.character, activityLoadoutAutoSwitch: enabled || void 0 } };
+}
+function captureCurrentSelections(state) {
+  if (!state.character) return {};
+  const faith = activeFaithPreferences(state), legacy = selectedFaithBlessing(state);
+  const group = legacy && ACTIVITY_LOADOUT_FAITH_GROUPS.find((g) => activityLoadoutBlessingMatchesGroup(g, legacy.id));
+  return {
+    petId: state.character.selectedCosmeticPetId ?? null,
+    faithSelections: faith.selectedBlessingIds ?? (group && legacy ? { [group]: legacy.id } : {})
+  };
+}
+function saveCharacterLoadoutFull(state, index, name, nowMs = Date.now()) {
+  const selections = captureCurrentSelections(state);
+  const saved = saveCharacterLoadout(state, index, name, nowMs);
+  return { ...saved, character: { ...saved.character, savedLoadouts: saved.character.savedLoadouts?.map((row) => row.slotIndex === index ? { ...row, ...selections } : row) } };
+}
+function applyCharacterLoadoutFull(state, id) {
+  const next = applyCharacterLoadout(state, id);
+  if (!next.character) return next;
+  const preset = normalizeCharacterLoadouts(next.character.savedLoadouts, next.character.classId, characterLoadoutSlotCount(next)).find((entry2) => entry2.id === id);
+  if (!preset) return next;
+  let result = next;
+  if (preset.petId !== void 0) {
+    try {
+      result = selectCollectible(result, "pet", preset.petId ?? void 0);
+    } catch {
+    }
+  }
+  if (preset.faithSelections) {
+    const faith = activeFaithPreferences(result);
+    result = { ...result, character: { ...result.character, faith: { ...faith, selectedBlessingIds: { ...preset.faithSelections }, selectedBlessingId: Object.values(preset.faithSelections)[0] } } };
+  }
+  result.character.currentHp = Math.min(result.character.currentHp, effectiveStats(result).hp);
+  return result;
+}
+
+// ../apps/mobile/src/core/activity-loadout-routing-review.ts
+var categories = ["combat", "mining", "woodcutting", "fishing", "herbalism"];
+function reviewActivityLoadoutRoute(input) {
+  if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > 5 || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
+    throw Error("activity_loadout_invalid_context");
+  const seenCategories = /* @__PURE__ */ new Set(), seenSlots = /* @__PURE__ */ new Set(), seenIds = /* @__PURE__ */ new Set();
+  const validPresets = /* @__PURE__ */ new Map();
+  for (const preset of input.availablePresets) {
+    if (!preset || !Number.isInteger(preset.slotIndex) || preset.slotIndex < 0 || preset.slotIndex >= 5 || typeof preset.id !== "string" || !preset.id || preset.id.length > 180 || validPresets.has(preset.slotIndex) || seenIds.has(preset.id))
+      throw Error("activity_loadout_invalid_presets");
+    validPresets.set(preset.slotIndex, preset.id);
+    seenIds.add(preset.id);
+  }
+  for (const binding2 of input.bindings) {
+    if (!binding2 || !categories.includes(binding2.category) || !Number.isInteger(binding2.slotIndex) || binding2.slotIndex < 0 || binding2.slotIndex >= 5 || typeof binding2.presetId !== "string" || !binding2.presetId || binding2.presetId.length > 180 || seenCategories.has(binding2.category) || seenSlots.has(binding2.slotIndex))
+      throw Error("activity_loadout_invalid_binding");
+    seenCategories.add(binding2.category);
+    seenSlots.add(binding2.slotIndex);
+  }
+  const result = (decision, presetId = null) => ({
+    decision,
+    presetId,
+    mayEquip: false,
+    releaseReady: false
+  });
+  if (!input.autoSwitch || !categories.includes(input.activity)) return result("manual");
+  const binding = input.bindings.find((b) => b.category === input.activity);
+  if (!binding) return result("unassigned");
+  if (binding.slotIndex >= input.slotCount) return result("locked");
+  if (validPresets.get(binding.slotIndex) !== binding.presetId) return result("missing");
+  return result("candidate", binding.presetId);
+}
+
 // ../apps/mobile/src/core/playability.ts
+function resolveCategory(next) {
+  if (next.kind === "combat") return "combat";
+  if (HERB_NODES.some((row) => row.id === next.id)) return "herbalism";
+  const node = GATHERING.find((row) => row.id === next.id);
+  return node ? node.skillId : void 0;
+}
 function transitionActivity(state, nowMs, next) {
   const claimed = claimActivity(state, nowMs);
-  const stopped = stopActivity(claimed.state, nowMs);
+  let stopped = stopActivity(claimed.state, nowMs);
+  if (next && stopped.character?.activityLoadoutAutoSwitch) {
+    const category = resolveCategory(next);
+    if (category) {
+      const slotCount = characterLoadoutSlotCount(stopped);
+      const presets = normalizeCharacterLoadouts(stopped.character.savedLoadouts, stopped.character.classId, slotCount);
+      const route = reviewActivityLoadoutRoute({
+        slotCount,
+        autoSwitch: true,
+        activity: category,
+        bindings: stopped.character.activityLoadoutBindings ?? [],
+        availablePresets: presets.map((p) => ({ id: p.id, slotIndex: p.slotIndex }))
+      });
+      if (route.decision === "candidate" && route.presetId) {
+        try {
+          stopped = applyCharacterLoadoutFull(stopped, route.presetId);
+        } catch {
+        }
+      }
+    }
+  }
   const updated = next ? next.kind === "combat" ? startCombat(stopped, next.id, nowMs, next.tacticId ?? "balanced", next.goalId ?? "open") : startGathering(stopped, next.id, nowMs) : stopped;
   return { state: updated, reward: claimed.reward };
 }
@@ -62122,7 +62422,7 @@ function reconcileAccountCollections(state) {
   const titles = union(state.account.unlockedTitleIds, PROFILE_TITLES.filter((t) => !t.requiredGuild && highestLevel >= (t.requiredLevel ?? 1)).map((t) => t.id));
   const backgrounds = union(state.account.unlockedProfileBackgroundIds, PROFILE_BACKGROUNDS.filter((b) => highestLevel >= b.requiredLevel).map((b) => b.id));
   const icons = union(state.account.unlockedProfileIconIds, PROFILE_ICON_CATALOG.filter(
-    (icon) => icon.bossId !== void 0 && state.defeatedBossIds.includes(icon.bossId) || icon.monsterId !== void 0 && characters.some((c) => (c.monsterMasteryPoints?.[icon.monsterId] ?? 0) >= 10)
+    (icon) => icon.bossId !== void 0 && state.defeatedBossIds.includes(icon.bossId) || icon.monsterId !== void 0 && (state.account.monsterMasteryPoints?.[icon.monsterId] ?? 0) >= 10
   ).map((icon) => icon.id));
   const nextAccount = { ...state.account };
   let changed = false;
@@ -62319,178 +62619,6 @@ function deleteAccountCharacter(state, id, confirmation, now) {
   if (replacement) return { ...state, ...restoreCharacterWorldProgress(replacement), character: replacement.character, inventory: replacement.inventory, overflow: recovery.overflow, activity: replacement.activity, skills: replacement.skills, quests: replacement.quests, currentRegionId: replacement.currentRegionId, bank: recovery.bank, otherCharacters: remaining, account: personalSeasonalAccountView(account, replacement.character) };
   const fresh = newGame(now);
   return { ...state, ...snapshotCharacterWorldProgress(fresh), character: null, inventory: fresh.inventory, overflow: recovery.overflow, activity: null, skills: fresh.skills, quests: fresh.quests, currentRegionId: fresh.currentRegionId, bank: recovery.bank, otherCharacters: [], account: personalSeasonalAccountView(account, null) };
-}
-
-// ../apps/mobile/src/core/activity-loadout-selection-storage.ts
-init_faith();
-var ACTIVITY_LOADOUT_FAITH_GROUPS = ["combat", "gathering", "production", "experience"];
-function isActivityLoadoutFaithGroup(value) {
-  return ACTIVITY_LOADOUT_FAITH_GROUPS.some((group) => group === value);
-}
-function activityLoadoutBlessingMatchesGroup(group, id) {
-  const blessing = faithBlessingDef(id);
-  return !!blessing && FAITH_BLESSING_GROUPS.some((row) => row.id === group && row.families.includes(blessing.family));
-}
-function normalizeSavedActivitySelections(raw2) {
-  if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return {};
-  const source = raw2, pet2 = source.petId, faith = source.faithSelections;
-  const petField = pet2 === null || typeof pet2 === "string" && pet2.trim().length > 0 && pet2.length <= 180 ? { petId: pet2 } : {};
-  if (!faith || typeof faith !== "object" || Array.isArray(faith)) return petField;
-  const selections = {};
-  for (const [group, id] of Object.entries(faith)) {
-    if (isActivityLoadoutFaithGroup(group) && typeof id === "string" && activityLoadoutBlessingMatchesGroup(group, id)) selections[group] = id;
-  }
-  return { ...petField, faithSelections: selections };
-}
-
-// ../apps/mobile/src/core/loadout-storage.ts
-var qty3 = (stacks, id) => stacks.find((entry2) => entry2.itemId === id)?.quantity ?? 0;
-var take3 = (stacks, id) => {
-  if (qty3(stacks, id) < 1) throw new Error(`MISSING:${id}`);
-  return stacks.map((entry2) => entry2.itemId === id ? { ...entry2, quantity: entry2.quantity - 1 } : { ...entry2 }).filter((entry2) => entry2.quantity > 0);
-};
-var put = (stacks, capacity, id) => {
-  const index = stacks.findIndex((entry2) => entry2.itemId === id);
-  if (index >= 0) {
-    const next = stacks.map((entry2) => ({ ...entry2 }));
-    next[index].quantity += 1;
-    return next;
-  }
-  if (stacks.length >= capacity) throw new Error("STORAGE_FULL");
-  return [...stacks.map((entry2) => ({ ...entry2 })), { itemId: id, quantity: 1 }];
-};
-function planLoadoutStorage(input) {
-  let inventory = input.inventory.map((entry2) => ({ ...entry2 })), bank = input.bank.map((entry2) => ({ ...entry2 }));
-  const slots2 = [.../* @__PURE__ */ new Set([...Object.keys(input.currentEquipment), ...Object.keys(input.desiredEquipment)])];
-  for (const slot of slots2) {
-    const wanted = input.desiredEquipment[slot], equipped = input.currentEquipment[slot];
-    if (!wanted || wanted === equipped) continue;
-    if (qty3(inventory, wanted) > 0) inventory = take3(inventory, wanted);
-    else if (qty3(bank, wanted) > 0) bank = take3(bank, wanted);
-    else throw new Error(`MISSING:${wanted}`);
-  }
-  for (const slot of slots2) {
-    const old = input.currentEquipment[slot], wanted = input.desiredEquipment[slot];
-    if (!old || old === wanted) continue;
-    try {
-      inventory = put(inventory, input.inventoryCapacity, old);
-    } catch (error) {
-      if (error instanceof Error && error.message === "STORAGE_FULL") bank = put(bank, input.bankCapacity, old);
-      else throw error;
-    }
-  }
-  return { inventory, bank };
-}
-
-// ../apps/mobile/src/core/character-loadouts.ts
-var CHARACTER_LOADOUT_SLOT_COUNT = 1;
-var MAX_CHARACTER_LOADOUT_SLOTS = 5;
-function characterLoadoutSlotCount(state) {
-  return Math.min(MAX_CHARACTER_LOADOUT_SLOTS, CHARACTER_LOADOUT_SLOT_COUNT + accountEntitlementBenefits(state).loadoutSlots);
-}
-var slots = ["weapon", "offhand", "helmet", "chest", "legs", "boots", "gloves", "cape", "amulet", "ring"];
-var cleanName = (value, fallback2) => typeof value === "string" && value.trim() ? value.trim().slice(0, 28) : fallback2;
-function normalizeCharacterLoadouts(value, classId, slotCount = MAX_CHARACTER_LOADOUT_SLOTS) {
-  if (!Array.isArray(value)) return [];
-  const limit = Math.max(CHARACTER_LOADOUT_SLOT_COUNT, Math.min(MAX_CHARACTER_LOADOUT_SLOTS, slotCount)), bySlot = /* @__PURE__ */ new Map();
-  value.slice(0, 12).forEach((raw2, index) => {
-    if (!raw2 || typeof raw2 !== "object" || raw2.classId !== classId) return;
-    const slotIndex = Number.isInteger(raw2.slotIndex) ? raw2.slotIndex : index;
-    if (slotIndex < 0 || slotIndex >= limit || bySlot.has(slotIndex)) return;
-    const equipment = {};
-    for (const slot of slots) {
-      const id = raw2.equipment?.[slot];
-      const def = typeof id === "string" ? ITEMS.find((item) => item.id === id) : void 0;
-      if (def?.type === "gear" && isReleasedEquipmentItemId(id) && def.slot === slot && (!def.classRestriction || def.classRestriction === classId)) equipment[slot] = id;
-    }
-    const foodId = typeof raw2.foodId === "string" && ITEMS.some((item) => item.id === raw2.foodId && item.type === "food") ? raw2.foodId : void 0;
-    const companionId = typeof raw2.companionId === "string" && COMBAT_COMPANIONS.some((def) => def.id === raw2.companionId) ? raw2.companionId : void 0;
-    const equipmentInstanceIds = {};
-    for (const slot of slots) {
-      const instanceId = raw2.equipmentInstanceIds?.[slot];
-      if (equipment[slot] && typeof instanceId === "string" && instanceId.trim() && instanceId.length <= 180) equipmentInstanceIds[slot] = instanceId;
-    }
-    bySlot.set(slotIndex, { ...normalizeSavedActivitySelections(raw2), equipmentInstanceIds, id: typeof raw2.id === "string" && raw2.id ? raw2.id : `loadout-${slotIndex + 1}`, slotIndex, name: cleanName(raw2.name, `Loadout ${slotIndex + 1}`), classId, equipment, foodId, companionId, createdAtMs: Number.isFinite(raw2.createdAtMs) ? raw2.createdAtMs : 0, updatedAtMs: Number.isFinite(raw2.updatedAtMs) ? raw2.updatedAtMs : 0 });
-  });
-  return [...bySlot.values()].sort((a, b) => a.slotIndex - b.slotIndex);
-}
-function saveCharacterLoadout(state, index, name, nowMs = Date.now()) {
-  if (!state.character) throw new Error("Create a character first.");
-  const capacity = characterLoadoutSlotCount(state);
-  if (index < 0 || index >= capacity) throw new Error("Invalid loadout slot.");
-  const current = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS), existing = current.find((entry2) => entry2.slotIndex === index), preset = { ...normalizeSavedActivitySelections(existing), id: existing?.id ?? `loadout-${index + 1}`, slotIndex: index, name: cleanName(name, existing?.name ?? `Loadout ${index + 1}`), classId: state.character.classId, equipment: { ...state.character.equipment }, equipmentInstanceIds: { ...state.character.equipmentInstanceIds ?? {} }, foodId: state.character.equippedFoodId, companionId: state.character.equippedCombatCompanionId, createdAtMs: existing?.createdAtMs ?? nowMs, updatedAtMs: nowMs };
-  return { ...state, character: { ...state.character, savedLoadouts: [...current.filter((entry2) => entry2.slotIndex !== index), preset].sort((a, b) => a.slotIndex - b.slotIndex) } };
-}
-function deleteCharacterLoadout(state, id) {
-  return !state.character ? state : { ...state, character: { ...state.character, savedLoadouts: normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS).filter((entry2) => entry2.id !== id || entry2.slotIndex >= characterLoadoutSlotCount(state)) } };
-}
-function applyExactCharacterLoadout(state, preset) {
-  if (!state.character) throw new Error("No active character");
-  const audit = auditCraftedGearOwnership(state);
-  if (audit.problems.length) throw new Error("Equipment identity conflict; resolve it before applying a loadout");
-  let next = state;
-  for (const slot of slots) {
-    const wanted = preset.equipment[slot], wantedCopy = preset.equipmentInstanceIds?.[slot];
-    const current = next.character.equipment[slot], currentCopy = next.character.equipmentInstanceIds?.[slot];
-    if (wantedCopy && currentCopy === wantedCopy && current === wanted) continue;
-    if (!wantedCopy && !currentCopy && wanted === current) continue;
-    if (!wanted) {
-      if (currentCopy) next = unequipCraftedGearInstance(next, currentCopy);
-      else if (current) next = unequipItem(next, slot);
-      continue;
-    }
-    if (wantedCopy) {
-      let loc = auditCraftedGearOwnership(next).linked.find((row) => row.instanceId === wantedCopy);
-      if (!loc) throw new Error("A saved equipment copy cannot be found. Review this loadout manually.");
-      if (loc.place === "bank") {
-        next = moveCraftedGearInstance(next, wantedCopy, "inventory");
-        loc = auditCraftedGearOwnership(next).linked.find((row) => row.instanceId === wantedCopy);
-      }
-      if (loc?.place !== "inventory" && loc?.place !== "equipment_pouch" || loc.holderCharacterId !== next.character?.id)
-        throw new Error("The saved equipment copy belongs to another character or cannot be equipped");
-      next = equipCraftedGearInstance(next, wantedCopy);
-    } else {
-      if (currentCopy) next = unequipCraftedGearInstance(next, currentCopy);
-      if (!next.inventory.stacks.some((row) => row.itemId === wanted && row.instanceId === void 0 && row.quantity > 0)) {
-        if (!next.bank.stacks.some((row) => row.itemId === wanted && row.instanceId === void 0 && row.quantity > 0))
-          throw new Error(`${itemDef(wanted).name} is not available as an unassigned equipment copy`);
-        next = withdrawFromBank(next, wanted, 1);
-      }
-      next = equipItem(next, wanted);
-    }
-  }
-  if (preset.foodId && !next.inventory.stacks.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0))
-    throw new Error(`${itemDef(preset.foodId).name} must be carried in Inventory before this loadout can use it.`);
-  next = { ...next, character: { ...next.character, equippedFoodId: preset.foodId } };
-  next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
-  next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
-  return next;
-}
-function applyCharacterLoadout(state, id) {
-  if (!state.character) throw new Error("Create a character first.");
-  if (state.activity?.kind === "combat") throw new Error("Stop combat before changing loadouts.");
-  const preset = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, characterLoadoutSlotCount(state)).find((entry2) => entry2.id === id);
-  if (!preset) throw new Error("Loadout not found.");
-  const affected = new Set([...Object.values(state.character.equipment), ...Object.values(preset.equipment)].filter((id2) => !!id2));
-  if (Object.keys(state.character.equipmentInstanceIds ?? {}).length || Object.keys(preset.equipmentInstanceIds ?? {}).length || [...state.inventory.stacks, ...state.bank.stacks, ...state.character.equipmentPouch?.stacks ?? []].some((row) => row.instanceId && affected.has(row.itemId))) return applyExactCharacterLoadout(state, preset);
-  for (const slot of slots) {
-    const wanted = preset.equipment[slot];
-    if (!wanted) continue;
-    const def = itemDef(wanted);
-    if (def.type !== "gear" || !isReleasedEquipmentItemId(wanted) || def.slot !== slot || def.classRestriction && def.classRestriction !== state.character.classId) throw new Error(`${def.name} is not valid for this loadout.`);
-  }
-  let planned;
-  try {
-    planned = planLoadoutStorage({ inventory: state.inventory.stacks, bank: state.bank.stacks, inventoryCapacity: entitlementStorageCapacity(state, "inventory"), bankCapacity: entitlementStorageCapacity(state, "bank"), currentEquipment: state.character.equipment, desiredEquipment: preset.equipment });
-  } catch (error) {
-    if (error instanceof Error && error.message.startsWith("MISSING:")) throw new Error(`${itemDef(error.message.slice(8)).name} is not equipped, in Inventory, or in Bank.`);
-    throw error;
-  }
-  if (preset.foodId && !planned.inventory.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0)) throw new Error(`${itemDef(preset.foodId).name} must be carried in Inventory before this loadout can use it.`);
-  let next = { ...state, inventory: { ...state.inventory, stacks: planned.inventory }, bank: { ...state.bank, stacks: planned.bank }, character: { ...state.character, equipment: preset.equipment, equippedFoodId: preset.foodId } };
-  next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
-  next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
-  return next;
 }
 
 // ../apps/mobile/src/core/arena-squad.ts
@@ -64087,6 +64215,9 @@ var fields = {
   loadout_save: ["index", "name"],
   loadout_apply: ["id"],
   loadout_delete: ["id"],
+  loadout_bind: ["category", "slotIndex"],
+  loadout_unbind: ["category"],
+  loadout_auto_switch: ["enabled"],
   arena_slot: ["index", "characterId"],
   goals_set: ["goals"],
   idle_rules_set: ["rules", "activeId"],
@@ -64872,13 +65003,22 @@ function executeGameCommand(previous, value, now, options = {}) {
       state = selectProfileIcon(state, text2(a, "id"));
       break;
     case "loadout_save":
-      state = saveCharacterLoadout(state, integer(a, "index", 0, characterLoadoutSlotCount(state) - 1), typeof a.name === "string" ? a.name : void 0, now);
+      state = saveCharacterLoadoutFull(state, integer(a, "index", 0, characterLoadoutSlotCount(state) - 1), typeof a.name === "string" ? a.name : void 0, now);
       break;
     case "loadout_apply":
-      state = applyCharacterLoadout(state, text2(a, "id"));
+      state = applyCharacterLoadoutFull(state, text2(a, "id"));
       break;
     case "loadout_delete":
       state = deleteCharacterLoadout(state, text2(a, "id"));
+      break;
+    case "loadout_bind":
+      state = setActivityLoadoutBinding(state, oneOf(a.category, ["combat", "mining", "woodcutting", "fishing", "herbalism"]), integer(a, "slotIndex", 0, 4));
+      break;
+    case "loadout_unbind":
+      state = clearActivityLoadoutBinding(state, oneOf(a.category, ["combat", "mining", "woodcutting", "fishing", "herbalism"]));
+      break;
+    case "loadout_auto_switch":
+      state = setActivityLoadoutAutoSwitch(state, a.enabled === true);
       break;
     case "goals_set": {
       if (!state.character) throw new Error("character_required");

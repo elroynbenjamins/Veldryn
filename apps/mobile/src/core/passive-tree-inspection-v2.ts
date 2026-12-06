@@ -1,5 +1,5 @@
 /** Read-only navigation aids. Never used as permission to spend points. */
-export type InspectNode={id:string;root:boolean;allocated:boolean;canAllocate:boolean;canRefund:boolean;stat:string;kind:string;capped:boolean;display:{label:string;value:number}};
+export type InspectNode={name?:string;id:string;root:boolean;allocated:boolean;canAllocate:boolean;canRefund:boolean;stat:string;kind:string;capped:boolean;display:{label:string;value:number}};
 export type InspectEdge={from:string;to:string};
 export type TreeRoute={steps:readonly string[];points:number};
 export function buildPassiveRoutesV2(nodes:readonly InspectNode[],edges:readonly InspectEdge[]):ReadonlyMap<string,TreeRoute>{
@@ -26,8 +26,8 @@ export function buildPassiveRoutesV2(nodes:readonly InspectNode[],edges:readonly
 }
 export function searchPassiveNodesV2<T extends InspectNode>(nodes:readonly T[],routes:ReadonlyMap<string,TreeRoute>,query:string,filter:'all'|'available'|'allocated',notablesOnly=false):T[]{
  const tokens=query.toLowerCase().trim().split(/\s+/).filter(Boolean);
- return nodes.filter(n=>(filter==='all'||(filter==='available'?n.canAllocate:n.allocated))&&(!notablesOnly||n.kind==='notable')&&
- tokens.every(t=>(n.display.label+' '+n.stat+' '+(n.root?'origin ':'')+(n.kind==='notable'?'notable ':'')+(n.capped?'capped':'')).toLowerCase().includes(t)))
+ return nodes.filter(n=>(filter==='all'||(filter==='available'?n.canAllocate:n.allocated))&&(!notablesOnly||n.kind==='notable'||n.kind==='keystone')&&
+ tokens.every(t=>(n.display.label+' '+n.stat+' '+(n.root?'origin ':'')+(n.kind==='notable'?'notable ':n.kind==='keystone'?'keystone '+(n.name??'')+' ':'')+(n.capped?'capped':'')).toLowerCase().includes(t)))
  .sort((a,b)=>Number(b.canAllocate)-Number(a.canAllocate)||Number(b.allocated)-Number(a.allocated)||
  (routes.get(a.id)?.points??Infinity)-(routes.get(b.id)?.points??Infinity)||a.display.label.localeCompare(b.display.label)||a.id.localeCompare(b.id));
 }

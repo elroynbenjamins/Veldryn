@@ -58114,8 +58114,8 @@ var SAND_TYRANT_ENCOUNTER = {
   maxDurationMs: 1e5,
   phase2At: 0.66,
   phase3At: 0.33,
-  pressure: { IRONWARDEN: 3.49, BASTION: 4.6, DREADGUARD: 2.75, WAYFINDER: 0.44, RAVAGER: 0.45, HEXWEAVER: 0.46, KNIFE_DANCER: 0.5, DAWNKEEPER: 3.49, STONECALLER: 2.17 },
-  resilience: { IRONWARDEN: 1.15, BASTION: 0.85, DREADGUARD: 1.1, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 0.95, STONECALLER: 0.95 },
+  pressure: { IRONWARDEN: 3.91, BASTION: 5.24, DREADGUARD: 3.05, WAYFINDER: 0.484, RAVAGER: 0.5, HEXWEAVER: 0.506, KNIFE_DANCER: 0.55, DAWNKEEPER: 3.7, STONECALLER: 2.47 },
+  resilience: { IRONWARDEN: 1.15, BASTION: 0.85, DREADGUARD: 1.1, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.01, STONECALLER: 0.95 },
   basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
   heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900 },
   collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250 },
@@ -66049,7 +66049,7 @@ async function startRegionalCombatV1(deps, input) {
   const verified = await deps.authorizer.loadVerifiedPlayer({ accountId: input.accountId, characterId: input.characterId, encounter });
   if (verified.snapshot.characterId !== input.characterId) throw new Error("regional_snapshot_character_mismatch");
   const player = { ...combatantFromVerifiedSnapshot(verified.snapshot, [...verified.abilities]), ...verified.extra ?? {} };
-  const requestHash = createHash("sha256").update(JSON.stringify({ characterId: input.characterId, encounterId: encounter.encounterId })).digest().toString("hex");
+  const requestHash = createHash("sha256").update(JSON.stringify({ characterId: input.characterId, encounterId: encounter.encounterId, ...input.tonicId ? { tonicId: input.tonicId } : {} })).digest().toString("hex");
   const reservation = {
     receiptId: deps.randomId(),
     requestId: input.requestId,
@@ -66311,7 +66311,7 @@ var RpcRegionalCombatStore = class {
   services;
   accountId;
   reserve(input) {
-    return this.services.rpc("reserve_regional_combat_server_v1", {
+    const args = {
       p_account_id: this.accountId,
       p_character_id: input.characterId,
       p_request_id: input.requestId,
@@ -66323,7 +66323,9 @@ var RpcRegionalCombatStore = class {
       p_content_id: input.contentId,
       p_server_seed: input.serverSeed,
       p_player_definition: input.player
-    });
+    };
+    const tonicId = input.player.storyBossTonicId;
+    return tonicId ? this.services.rpc("reserve_regional_combat_with_tonic_server_v1", { ...args, p_tonic_id: tonicId }) : this.services.rpc("reserve_regional_combat_server_v1", args);
   }
   async load(receiptId) {
     const row = await this.services.rpc("load_regional_combat_server_v1", { p_account_id: this.accountId, p_receipt_id: receiptId });
@@ -66338,6 +66340,12 @@ var RpcRegionalCombatStore = class {
   }
 };
 var SAND_TYRANT_CONTENT_ID = "BOSS_002";
+function sandTyrantTonicV1(contentId, tonicId) {
+  if (tonicId === void 0) return void 0;
+  const tonic = contentId === SAND_TYRANT_CONTENT_ID && /^[A-Z_]{2,64}$/.test(tonicId) ? potionDef(tonicId) : void 0;
+  if (!tonic || tonic.effect.kind !== "preparation") throw new GameplayError("invalid_tonic_selection");
+  return tonic;
+}
 function storyBossReplayCues(battle, playerName) {
   const important = [], actions = [];
   for (const event of battle.events) {
@@ -66388,12 +66396,13 @@ var OnlineRegionalCombatRuntimeV1 = class {
     const game = await this.services.rpc("load_online_game_server_v1", { p_account_id: accountId });
     if (!game.state?.character) throw new GameplayError("character_required");
     if (game.state.character.id !== request.characterId) throw new GameplayError("character_not_owned", 403);
+    const tonic = sandTyrantTonicV1(encounter.contentId, request.tonicId);
     const loadout = deriveOnlineCoopLoadout(accountId, game.state, game.version);
     if (!loadout.legalEquipment) throw new GameplayError("illegal_equipment");
     const access = await this.services.rpc("regional_combat_access_server_v1", { p_account_id: accountId, p_character_id: request.characterId, p_zone_id: encounter.zoneId, p_content_id: encounter.contentId, p_required_level: rebasedCombatLevelFromLegacyLevel(encounter.level) });
     if (!access.allowed) throw new GameplayError(access.reason ?? "regional_encounter_locked", 403);
     const role = deriveRole(loadout.classId), snapshot2 = { ...loadout.stats, role };
-    const extra = encounter.contentId === SAND_TYRANT_CONTENT_ID ? { storyBossSnapshot: sandTyrantPlayerSnapshot(game.state) } : void 0;
+    const extra = encounter.contentId === SAND_TYRANT_CONTENT_ID ? { storyBossSnapshot: sandTyrantPlayerSnapshot(game.state, tonic), ...tonic ? { storyBossTonicId: tonic.id } : {} } : void 0;
     const store = new RpcRegionalCombatStore(this.services, accountId);
     const reservation = await startRegionalCombatV1({
       store,
@@ -66408,8 +66417,8 @@ var OnlineRegionalCombatRuntimeV1 = class {
       randomId: () => this.services.randomId(),
       randomSeed: () => this.services.randomId() + this.services.randomId(),
       nowMs: () => game.serverNow
-    }, { accountId, characterId: request.characterId, encounterId: request.encounterId, requestId: request.requestId });
-    return projection(reservation);
+    }, { accountId, characterId: request.characterId, encounterId: request.encounterId, requestId: request.requestId, ...tonic ? { tonicId: tonic.id } : {} });
+    return { ...projection(reservation), tonicId: reservation.player.storyBossTonicId ?? null };
   }
   async cadence(accountId) {
     const game = await this.services.rpc("load_online_game_server_v1", { p_account_id: accountId });
@@ -66472,11 +66481,11 @@ function regionalCombatHandlerV1(services2) {
       }
       if (!body || typeof body !== "object" || Array.isArray(body)) throw new GameplayError("invalid_request");
       const row = body;
-      if (Object.keys(row).some((key) => !["requestId", "characterId", "encounterId"].includes(key)) || typeof row.requestId !== "string" || typeof row.characterId !== "string" || typeof row.encounterId !== "string") throw new GameplayError("invalid_request");
+      if (Object.keys(row).some((key) => !["requestId", "characterId", "encounterId", "tonicId"].includes(key)) || typeof row.requestId !== "string" || typeof row.characterId !== "string" || typeof row.encounterId !== "string" || row.tonicId !== void 0 && typeof row.tonicId !== "string") throw new GameplayError("invalid_request");
       return json3(await runtime.start(accountId, row));
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error";
-      const status = error instanceof GameplayError ? error.status : /owner_mismatch|not_owned/.test(message) ? 403 : /cooldown|daily_cap/.test(message) ? 429 : /invalid_|unknown_|locked|below_level|not_active/.test(message) ? 400 : 503;
+      const status = error instanceof GameplayError ? error.status : /owner_mismatch|not_owned/.test(message) ? 403 : /cooldown|daily_cap/.test(message) ? 429 : /invalid_|unknown_|locked|below_level|not_active|tonic_not_carried|character_mismatch/.test(message) ? 400 : 503;
       return json3({ error: status === 503 ? "Server temporarily unavailable. Retry the pending action." : message }, status);
     }
   };

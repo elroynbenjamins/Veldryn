@@ -171,17 +171,18 @@ export function fallenKnightEncounter():StoryBossEncounter{
 /** The Sand Tyrant (Sunscar, level 45) on the same engine and class kits as the
  * Fallen Knight. By Sunscar a character is expected to bring more than gear: the
  * reference preparation is common Q50 T4 Equipment 2.0 gear enchanted to +2, five
- * Grade II stat gems and a levelled rare companion. No tonic is brought to this fight
- * yet. Measured at level 45 over 48 seeds (tests/sand-tyrant-gear-balance.ts): that
- * preparation wins 10-10.75/12 per class, the same at Q25 6-7.5/12, bare T4 gear
- * without enchants, gems or a companion 4-6.5/12, and T3 gear 0/12 even with the
- * extras. Fights last roughly 32-38 seconds for every class. */
+ * Grade II stat gems, a levelled rare companion and one tier-2 buff tonic (spent by
+ * the server with the attempt). Measured at level 45 over 48 seeds
+ * (tests/sand-tyrant-gear-balance.ts): that preparation with its best tonic wins
+ * 10-11/12 per class, the same at Q25 6-8/12, bare T4 gear without enchants, gems,
+ * companion or tonic at most 4/12, and T3 gear 0/12 even with every extra. Fights
+ * last roughly 32-38 seconds for every class. */
 export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
   id:'BOSS_002',name:'The Sand Tyrant',level:45,hp:200000,attack:120,defense:60,
   secondary:{accuracy:.93,evasion:.05,critChance:.08,critMultiplier:1.6,haste:.03},
   maxDurationMs:100_000,phase2At:.66,phase3At:.33,
-  pressure:{IRONWARDEN:3.49,BASTION:4.6,DREADGUARD:2.75,WAYFINDER:.44,RAVAGER:.45,HEXWEAVER:.46,KNIFE_DANCER:.5,DAWNKEEPER:3.49,STONECALLER:2.17},
-  resilience:{IRONWARDEN:1.15,BASTION:.85,DREADGUARD:1.1,WAYFINDER:1.65,RAVAGER:1.65,HEXWEAVER:1.8,KNIFE_DANCER:1.8,DAWNKEEPER:.95,STONECALLER:.95},
+  pressure:{IRONWARDEN:3.91,BASTION:5.24,DREADGUARD:3.05,WAYFINDER:.484,RAVAGER:.5,HEXWEAVER:.506,KNIFE_DANCER:.55,DAWNKEEPER:3.7,STONECALLER:2.47},
+  resilience:{IRONWARDEN:1.15,BASTION:.85,DREADGUARD:1.1,WAYFINDER:1.65,RAVAGER:1.65,HEXWEAVER:1.8,KNIFE_DANCER:1.8,DAWNKEEPER:1.01,STONECALLER:.95},
   basic:{id:'TYRANT_STRIKE',label:'Tyrant Strike',coeff:1,telegraphMs:0},
   heavy:{id:'TYRANT_CHARGE',label:'Tyrant Charge',coeff:1.62,telegraphMs:900},
   collapse:{id:'SOLAR_PILLAR',label:'Solar Pillar',coeff:1.38,telegraphMs:1250},

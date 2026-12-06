@@ -49,6 +49,8 @@ export interface FallenKnightPlayerSnapshot{
   potionQuantity?:number;
   autoEatThresholdPct:number;
   /** Buff tonic healing strength (1 = no tonic). Scales class restoration only. */
+  /** Harmony tonic ability power fraction (0.25 = +25%). */
+  tonicAbilityPower?:number;
   tonicHealingMultiplier?:number;
   /** Buff tonic shield strength (1 = no tonic). Scales class guard prevention only. */
   tonicShieldMultiplier?:number;
@@ -95,6 +97,9 @@ function mitigation(defense:number){
   return clamp(defense/Math.max(1,defense+110),0,.72);
 }
 
+/** Boss-only multiplier on class skill effects (strike bonus, guards, Sun Smite heal). */
+export const FALLEN_KNIGHT_CLASS_SKILL_TUNING={scale:1};
+
 export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapshot,seed:string,mode:'story'|'rematch'='story'):FallenKnightBattleResult{
   const monster=MONSTERS.find(row=>row.id==='FALLEN_KNIGHT');
   if(!monster)throw new Error('fallen_knight_missing');
@@ -115,7 +120,13 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
   const armorBreak=classId==='RAVAGER'?clamp(player.armorPenetration??0,0,.05):0;
   const hexPower=classId==='HEXWEAVER'?clamp(player.hexPotency??0,0,.05):0;
   const classHealingScale=clamp(player.classHealingMultiplier??1,1,1.2);
-  const tonicHealing=clamp(player.tonicHealingMultiplier??1,1,1.25),tonicShield=clamp(player.tonicShieldMultiplier??1,1,1.25);
+  // Ability power (Harmony tonics) scales everything a class skill does: the
+  // per-cast strike bonus and its caps, hex marks, sun strikes, guards and
+  // restoration. Retired healing/shield multipliers are ignored.
+  const abilityPower=1+clamp(player.tonicAbilityPower??0,0,1);
+  // Class skills in this one-on-one fight are authored small; the boss-only
+  // skill scale makes them (and Harmony's ability power) matter.
+  const skill=FALLEN_KNIGHT_CLASS_SKILL_TUNING.scale,ap=abilityPower*skill;
   let nextClassReadyAtMs=0,fortressFollowup=false,hexMarkPending=false,sunStrikePending=false;
   // Sun Smite: a real Dawnkeeper heal also charges the next landed strike with
   // a small sun bonus, on the same <=5% scale as the offensive classes.
@@ -157,10 +168,10 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
         // Small gains (<=5% per cast) leave T1/T2 boss progression meaningful.
         const bonus=offensive
           ?classId==='WAYFINDER'?.025:classId==='RAVAGER'?.045:classId==='HEXWEAVER'?.020:.025:0;
-        const markedBonus=hexMarkPending?.02:0;
-        const sunBonus=sunStrikePending?Math.min(.05,DAWNKEEPER_SUN_BONUS*classScale):0;
+        const markedBonus=hexMarkPending?.02*ap:0;
+        const sunBonus=sunStrikePending?Math.min(.05*ap,DAWNKEEPER_SUN_BONUS*classScale*ap):0;
         const rolledAmount=Math.max(1,Math.round(base*variance*player.damageMultiplier*(1+hexPower)*bossWard*
-          (critical?player.critMultiplier:1)*(1+Math.min(.05,bonus*classScale)+markedBonus+sunBonus)));
+          (critical?player.critMultiplier:1)*(1+Math.min(.05*ap,bonus*classScale*ap)+markedBonus+sunBonus)));
         let nextBossHp=Math.max(0,bossHp-rolledAmount);
         if(mode==='story'&&phase===1&&nextBossHp<=phase2GateHp)nextBossHp=Math.max(1,phase2GateHp);
         else if(mode==='story'&&phase===2&&nextBossHp<=phase3GateHp)nextBossHp=Math.max(1,phase3GateHp);
@@ -176,7 +187,7 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
         if(offensive){
           nextClassReadyAtMs=now+Math.round(classAbility!.cooldownSeconds*1000);
           if(classId==='HEXWEAVER')hexMarkPending=true;
-          if(classId==='KNIFE_DANCER')nextPlayerAt-=Math.min(140,Math.round(playerAttackIntervalMs*.055));
+          if(classId==='KNIFE_DANCER')nextPlayerAt-=Math.min(140*ap,Math.round(playerAttackIntervalMs*.055*ap));
         }
         if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
         else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
@@ -211,11 +222,11 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
       // a single actual boss hit, with at most one small Bastion follow-up.
       if(defensive&&classId!=='DAWNKEEPER'){
         const guardPct=classId==='IRONWARDEN'?.055:classId==='BASTION'?.065:classId==='DREADGUARD'?.05:.06;
-        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.09*tonicShield,guardPct*classScale*tonicShield)));
+        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.09*ap,guardPct*classScale*ap)));
         prevented=incoming-amount;
         if(classId==='BASTION')fortressFollowup=true;
       }else if(fortressFollowup&&classId==='BASTION'&&!defensive){
-        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.04*tonicShield,.025*classScale*tonicShield)));
+        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.04*ap,.025*classScale*ap)));
         prevented=incoming-amount;
         fortressFollowup=false;
       }
@@ -225,7 +236,7 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
         const restorationPct=classId==='DAWNKEEPER'?DAWNKEEPER_RESTORATION_PCT:classId==='DREADGUARD'?.3:classId==='STONECALLER'?.2:0;
         const restorationBase=classId==='DAWNKEEPER'?amount:prevented;
         if(playerHp>0&&restorationPct>0){
-          const healBudget=Math.floor(restorationBase*(classId==='DAWNKEEPER'?Math.min(DAWNKEEPER_RESTORATION_CAP,restorationPct*classScale*classHealingScale):restorationPct*classScale*classHealingScale)*tonicHealing);
+          const healBudget=Math.floor(restorationBase*(classId==='DAWNKEEPER'?Math.min(DAWNKEEPER_RESTORATION_CAP*skill,restorationPct*skill*classScale*classHealingScale)*abilityPower:restorationPct*classScale*classHealingScale));
           restored=Math.max(0,Math.min(playerMaxHp-playerHp,healBudget));
           if(restored>0)playerHp+=restored;
         }

@@ -168,7 +168,8 @@ export interface CombatantDefinition {
   /** Server-derived only. Never accept raw client gem payloads. */
   effectGems?: readonly CombatGemEffect[];
   /** Frozen from a server-validated, consumed Alchemy preparation; not accepted from a client payload. */
-  alchemyModifiers?:{outgoing:number;incoming:number;healing:number;shielding:number};
+  /** ability: Harmony ability power on the combatant's own class abilities (1 = none). */
+  alchemyModifiers?:{outgoing:number;incoming:number;healing:number;shielding:number;ability?:number};
 }
 
 export interface ActivePeriodicEffect {

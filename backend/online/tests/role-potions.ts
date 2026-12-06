@@ -15,6 +15,7 @@ for(const potion of POTIONS.filter(item=>item.effect.kind==='preparation')){
  assert.equal(actual.incoming,1-effect.damageReductionFraction,id+' incoming source parity');
  assert.equal(actual.healing,1+effect.healingStrengthFraction,id+' healing source parity');
  assert.equal(actual.shielding,1+effect.shieldStrengthFraction,id+' shielding source parity');
+ assert.equal(actual.ability,1+effect.abilityPowerFraction,id+' ability power source parity');
 }
 assert.equal(POTIONS.filter(item=>item.effect.kind==='preparation').length,Object.keys(DUNGEON_ROLE_TONIC_MODIFIERS).length,'no server-only tonics');
 const base=launchPlayer('Ravager',25);
@@ -25,15 +26,16 @@ assert.deepEqual([vigor.alchemyModifiers?.outgoing,greater.alchemyModifiers?.out
 assert.deepEqual([frozenAlchemyPotionCombatant(base,'WARD_TONIC').alchemyModifiers?.incoming,
  frozenAlchemyPotionCombatant(base,'GREATER_WARD_TONIC').alchemyModifiers?.incoming,
  frozenAlchemyPotionCombatant(base,'OATH_WARD_TONIC').alchemyModifiers?.incoming],[.95,.90,.85]);
-for(const [id,outgoing,strength] of [
- ['HARMONY_TONIC',1.02,1.05],
- ['GREATER_HARMONY_TONIC',1.04,1.10],
- ['OATH_HARMONY_TONIC',1.06,1.15],
+for(const [id,ability] of [
+ ['HARMONY_TONIC',1.10],
+ ['GREATER_HARMONY_TONIC',1.20],
+ ['OATH_HARMONY_TONIC',1.30],
 ] as const){
  const modifiers=frozenAlchemyPotionCombatant(launchPlayer('Dawnkeeper',25),id).alchemyModifiers!;
- assert.equal(modifiers.outgoing,outgoing,id+' damage');
- assert.equal(modifiers.healing,strength,id+' healing');
- assert.equal(modifiers.shielding,strength,id+' shields');
+ assert.equal(modifiers.ability,ability,id+' ability power');
+ assert.equal(modifiers.outgoing,1,id+' adds no plain damage');
+ assert.equal(modifiers.healing,1,id+' adds no flat healing');
+ assert.equal(modifiers.shielding,1,id+' adds no flat shielding');
  assert.equal(modifiers.incoming,1,id+' has no hidden Ward');
 }
 assert.equal(frozenAlchemyPotionCombatant(base,undefined),base,'no preparation keeps old runs unchanged');
@@ -48,7 +50,7 @@ const players=['Ironwarden','Wayfinder','Ravager','Dawnkeeper'].map(name=>launch
 // snapshot, not a client-supplied multiplier or a global Party-wide buff.
 const prepared=preparedCoopCombatants(players,{[players[2].id]:'OATH_VIGOR_TONIC',[players[3].id]:'GREATER_HARMONY_TONIC'});
 assert.equal(prepared[2].alchemyModifiers?.outgoing,1.15,'damage tonic stays on its owner');
-assert.equal(prepared[3].alchemyModifiers?.healing,1.10,'support tonic stays on its owner');
+assert.equal(prepared[3].alchemyModifiers?.ability,1.20,'support tonic stays on its owner');
 assert.equal(prepared[0],players[0],'unprepared Tank unchanged');
 assert.equal(prepared[1],players[1],'unprepared Wayfinder unchanged');
 assert.equal(players[2].alchemyModifiers,undefined,'frozen loadout snapshot not mutated');
@@ -60,4 +62,13 @@ const firstHit=(result:ReturnType<typeof simulateCombat>)=>result.events.find(e=
 const hitBefore=firstHit(before),hitAfter=firstHit(after);
 assert.ok(hitBefore&&hitAfter,'attacker has a real dungeon strike');
 assert.ok((hitAfter.amount??0)>(hitBefore.amount??0),'Vigor raises resolved damage against the same enemy');
+// Harmony scales the owner's own class abilities, never BASIC attacks.
+const harmonize=(enhanced:boolean)=>simulateCombat({seed:'VELDRYN_POTION_DAMAGE_PARITY_01',players:players.map((player,index)=>index===2&&enhanced?frozenAlchemyPotionCombatant(player,'OATH_HARMONY_TONIC'):player),enemies:[rootboundHeartBoss()],maxDurationMs:15_000});
+const plain=harmonize(false),harmonized=harmonize(true);
+const firstOf=(result:ReturnType<typeof simulateCombat>,basic:boolean)=>result.events.find(e=>e.type==='damage'&&e.actorId===attacker&&(e.abilityId==='BASIC')===basic&&typeof e.amount==='number'&&e.amount>0);
+const skillBefore=firstOf(plain,false),skillAfter=firstOf(harmonized,false);
+assert.ok(skillBefore&&skillAfter&&skillBefore.abilityId===skillAfter.abilityId,'attacker casts a real class ability');
+assert.ok((skillAfter.amount??0)>(skillBefore.amount??0),'Harmony raises resolved class ability damage');
+const basicBefore=firstOf(plain,true),basicAfter=firstOf(harmonized,true);
+if(basicBefore&&basicAfter&&basicBefore.atMs===basicAfter.atMs)assert.equal(basicAfter.amount,basicBefore.amount,'Harmony never touches BASIC attacks');
 console.log('Alchemy role potion combat contract passed');

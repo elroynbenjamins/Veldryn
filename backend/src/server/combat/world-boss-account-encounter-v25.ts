@@ -107,8 +107,10 @@ export function simulateWorldBossAuthoredAccountEncounterV25(input:{
  const tonicItemId=input.tonicItemId??null;
  if(tonicItemId!==null&&!Object.prototype.hasOwnProperty.call(DUNGEON_ROLE_TONIC_MODIFIERS,tonicItemId))
   throw Error('world_boss_v25_unknown_tonic');
- const tonic=tonicItemId===null?undefined:
-  {...DUNGEON_ROLE_TONIC_MODIFIERS[tonicItemId as keyof typeof DUNGEON_ROLE_TONIC_MODIFIERS]};
+ const catalogTonic=tonicItemId===null?undefined:DUNGEON_ROLE_TONIC_MODIFIERS[tonicItemId as keyof typeof DUNGEON_ROLE_TONIC_MODIFIERS];
+ // The round prototype has no per-ability lane: ability power scales its healing and shielding.
+ const tonic=catalogTonic===undefined?undefined:{outgoing:catalogTonic.outgoing,incoming:catalogTonic.incoming,
+  healing:catalogTonic.healing*catalogTonic.ability,shielding:catalogTonic.shielding*catalogTonic.ability};
  const result=simulateWorldBossAccountRoundsV25({
   seed:[WORLD_BOSS_V25_ENGINE_VERSION,input.eventId,roster.accountId,
    input.serverSeed].join(':'),

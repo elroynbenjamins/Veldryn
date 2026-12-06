@@ -55,7 +55,8 @@ ok(encounterDifficulty(200)==='easy'&&encounterDifficulty(100)==='normal'&&encou
 console.log('PASS: starter gap guidance and encounter difficulty bands');
 
 // Tutorials are icon rows, not paragraphs; the first-armor step tracks owned materials.
-import {tutorialVisual,firstSessionTutorialSteps} from '../src/core/first-session-tutorial';
+import {firstSessionTutorialSteps} from '../src/core/first-session-tutorial';
+import {tutorialVisual} from '../src/core/first-session-tutorial-visual';
 import {earlyLevelBaseStatScale} from '../src/core/early-level-scaling';
 import {effectiveStats} from '../src/core/game';
 import {combatReadiness} from '../src/core/combat-presentation';

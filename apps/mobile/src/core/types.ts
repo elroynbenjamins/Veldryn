@@ -8,7 +8,9 @@ export type GatheringToolTier=1|2|3|4|5;
 export type ClassId = 'IRONWARDEN' | 'BASTION' | 'DREADGUARD' | 'DAWNKEEPER' | 'WAYFINDER' | 'RAVAGER' | 'HEXWEAVER' | 'KNIFE_DANCER' | 'STONECALLER';
 export type BodyPresentation = 'male' | 'female';
 export type GearSlot = 'weapon' | 'offhand' | 'helmet' | 'chest' | 'legs' | 'boots' | 'gloves' | 'cape' | 'amulet' | 'ring';
-export interface CharacterLoadoutPreset{id:string;slotIndex:number;name:string;classId:ClassId;equipment:Partial<Record<GearSlot,string>>;equipmentInstanceIds?:Partial<Record<GearSlot,string>>;foodId?:string;companionId?:string;/** Hidden 2.0 preset metadata; legacy application does not activate it. */ petId?:string|null;faithSelections?:Partial<Record<Exclude<import('../content/faith').FaithBlessingGroup,'events'>,string>>;createdAtMs:number;updatedAtMs:number;}
+export interface CharacterLoadoutPreset{id:string;slotIndex:number;name:string;classId:ClassId;equipment:Partial<Record<GearSlot,string>>;equipmentInstanceIds?:Partial<Record<GearSlot,string>>;foodId?:string;companionId?:string;petId?:string|null;faithSelections?:Partial<Record<Exclude<import('../content/faith').FaithBlessingGroup,'events'>,string>>;createdAtMs:number;updatedAtMs:number;}
+export type ActivityLoadoutCategory='combat'|'mining'|'woodcutting'|'fishing'|'herbalism';
+export interface ActivityLoadoutBindingEntry{category:ActivityLoadoutCategory;presetId:string;slotIndex:number;}
 export type GemStat = 'attack'|'defense'|'hp';
 export type GemSocketKind='stat'|'effect';
 export type GemEffectId='combat_speed'|'boss_power'|'damage_reduction';
@@ -27,10 +29,6 @@ export interface CharacterState {
   personalSeasonal?:import('./personal-seasonal-state').PersonalSeasonalState;
   classSkillRemainders?:Record<string,number>;
   classTraining?:ClassDrills;
-  monsterMasteryPoints?:Record<string,number>;
-  /** Character-scoped type mastery; one point per verified ordinary kill even after species cap. */
-  familyMasteryPoints?:Record<string,number>;
-  masteryMaterialRemainders?:Record<string,number>;
   classSkills?:ClassSkillState[];
   trainingFocus?:TrainingFocus;
   /** Character-bound Herbalism approach. Cannot be changed while actively harvesting. */
@@ -82,6 +80,8 @@ export interface CharacterState {
   /** Character-bound action queue. Combat recovery may hand off to safe gathering. */
   activityQueue?:QueuedActivity[];
   activityQueuePausedReason?:string;
+  activityLoadoutBindings?:ActivityLoadoutBindingEntry[];
+  activityLoadoutAutoSwitch?:boolean;
   activityQueueCombatRecovery?:{needsHealing:boolean;minimumFood:number};
   /** Character-bound banked Daily Supplies charges; all four boost types can run independently. */
   dailySupplyBoostBank?:Partial<Record<import('./daily-supplies').DailySupplyBoostType,number>>;
@@ -164,8 +164,11 @@ export interface GameState {
   /** Trusted account-wide timed promotional reward; refreshed by the server, not from client saves. */
   frostfallRedeemWindow?:import('./winter-hearth-bonus-windows').FrostfallRedeemWindow;
   quests:QuestState[]; unlockedMonsterIds:string[]; exploredRouteIds?:string[]; defeatedBossIds:string[]; skills:SkillState[];
-  account:CompanionAccountState & {winterHearthCraftedBatchesByWeek?:Record<string,number>;/** Canonical account-wide social portrait. Character fields are compatibility mirrors. */profileIconId?:string;longTermAccountScopeId?:string;entitlements?:Record<string,boolean>;playerNameStyle?:import('./player-name-style').PlayerNameStylePreference;vipPlusNameColor?:string;equipmentCraftingQueue?:EquipmentCraftJob[];gemPouch?:InventoryState;gemPouchMigrationDone?:boolean;craftedGearInstances?:CraftedGearInstance[];craftedGatheringToolInstances?:import('./gathering-tool-rolls').CraftedGatheringTool[];craftedGearAutoSellMode?:import('./crafted-gear-retention').CraftedGearAutoSellMode;forgeMastery1050Earned?:boolean;unlockedCharacterSlots?:number;earnedAfkRegionIds?:Array<'SUNSCAR'|'FROSTMARCH'|'ASHLANDS'>;premiumCurrencyBalance?:number;ownedBoostIds?:string[];eventCommunityProgressById?:Record<string,number>;createdCharacterCount:number;guildMember:boolean;patronTier:'none'|'bloom'|'crown';guildBackgroundId?:import('./guild-customization').GuildBackgroundId;guildBannerId?:import('./guild-customization').GuildBannerId;guildProfileFrameId?:import('./guild-customization').GuildFrameId;guildNameplateId?:import('./guild-customization').GuildNameplateId;guildMotto?:string;
+  account:CompanionAccountState & {faithProgress?:import('./account-faith-v2').AccountFaithProgressV1} & {winterHearthCraftedBatchesByWeek?:Record<string,number>;/** Canonical account-wide social portrait. Character fields are compatibility mirrors. */profileIconId?:string;longTermAccountScopeId?:string;entitlements?:Record<string,boolean>;playerNameStyle?:import('./player-name-style').PlayerNameStylePreference;vipPlusNameColor?:string;equipmentCraftingQueue?:EquipmentCraftJob[];gemPouch?:InventoryState;gemPouchMigrationDone?:boolean;craftedGearInstances?:CraftedGearInstance[];craftedGatheringToolInstances?:import('./gathering-tool-rolls').CraftedGatheringTool[];craftedGearAutoSellMode?:import('./crafted-gear-retention').CraftedGearAutoSellMode;forgeMastery1050Earned?:boolean;unlockedCharacterSlots?:number;earnedAfkRegionIds?:Array<'SUNSCAR'|'FROSTMARCH'|'ASHLANDS'>;premiumCurrencyBalance?:number;ownedBoostIds?:string[];eventCommunityProgressById?:Record<string,number>;createdCharacterCount:number;guildMember:boolean;patronTier:'none'|'bloom'|'crown';guildBackgroundId?:import('./guild-customization').GuildBackgroundId;guildBannerId?:import('./guild-customization').GuildBannerId;guildProfileFrameId?:import('./guild-customization').GuildFrameId;guildNameplateId?:import('./guild-customization').GuildNameplateId;guildMotto?:string;
   unlockedGuildCosmeticIds?:string[];
+  monsterMasteryPoints?:Record<string,number>;
+  familyMasteryPoints?:Record<string,number>;
+  masteryMaterialRemainders?:Record<string,number>;
   professionMasteryByAction?:Record<string,import('./profession-mastery-v40').ProfessionMasteryRecord>;
   weeklyOrders?:import('./weekly-orders-v41').WeeklyOrdersState;
   weeklyOrderPendingRewards?:Array<{claimKey:string;rewardRef:string;label:string;weekKey:string;orderId?:string}>;

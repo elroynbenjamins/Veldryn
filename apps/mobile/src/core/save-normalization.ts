@@ -23,7 +23,7 @@ import {normalizeProcessingBatch} from './processing';
 import {normalizeWinterHearthCraftLedger} from './winter-hearth-2026';
 import {normalizeMealBuff} from './meal-buffs';
 import {normalizeCollectionPreferences} from './collection-preferences';
-import {normalizeCharacterLoadouts} from './character-loadouts';
+import {normalizeCharacterLoadouts,normalizeActivityLoadoutBindings} from './character-loadouts';
 import {normalizeFoodQueueIds} from './food-queue';
 import {normalizeOnboardingGuideState} from './onboarding';
 import {normalizeProgressionGoals} from './progression-goals-v40';
@@ -43,6 +43,7 @@ import {normalizeMonthlyQuestMilestones} from './monthly-quest-milestones';
 import {ensurePersonalSeasonalState,normalizePersonalSeasonalClaimLedger} from './personal-seasonal-state';
 import {normalizeLegacySeasonalGrantSnapshot} from './legacy-seasonal-claim';
 import {migrateGemPouch,normalizeGemPouch} from './gem-pouch';
+import type {AccountFaithProgressV1} from './account-faith-v2';
 
 /** Keep a save's original rolled tools. Reject malformed or duplicate records
  * instead of fabricating stronger bonuses for old catalog-only tool stacks. */
@@ -153,13 +154,6 @@ export function normalizeSave(input:any):GameState{
     const activityQueue=normalizeActivityQueue(input.character.activityQueue,activityQueueCapacity({...input,account:input.account??{}}));
     return {
     ...savedCharacter,
-    monsterMasteryPoints:normalizeMonsterMastery(savedCharacter.monsterMasteryPoints),
-    // Backfill only on first upgrade. Subsequent saves retain the independent
-    // family total even when all individual species counters have capped.
-    familyMasteryPoints:savedCharacter.familyMasteryPoints===undefined
-      ?backfillEnemyFamilyMastery(savedCharacter.monsterMasteryPoints)
-      :normalizeEnemyFamilyMastery(savedCharacter.familyMasteryPoints),
-    masteryMaterialRemainders:Object.fromEntries(Object.entries(savedCharacter.masteryMaterialRemainders??{}).filter(([id,v])=>ITEMS.some(i=>i.id===id&&i.type==='material')&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<1)),
     classSkills:normalizeClassSkills(savedCharacter.classId,savedCharacter.classSkills),
     faith:normalizeFaith({...savedCharacter.faith,xp:Math.max(savedCharacter.faith?.xp??0,Array.isArray(input.skills)?input.skills.find((skill:any)=>skill.skillId==='faith')?.xp??0:0)}),
     trainingFocus:normalizeTrainingFocus(savedCharacter.trainingFocus),
@@ -188,6 +182,8 @@ export function normalizeSave(input:any):GameState{
     ,activityQueue
     ,activityQueuePausedReason:activityQueue.length&&typeof input.character.activityQueuePausedReason==='string'?input.character.activityQueuePausedReason.slice(0,180):undefined
     ,activityQueueCombatRecovery:normalizeQueueCombatRecovery(input.character.activityQueueCombatRecovery)
+    ,activityLoadoutBindings:normalizeActivityLoadoutBindings(input.character.activityLoadoutBindings)
+    ,activityLoadoutAutoSwitch:input.character.activityLoadoutAutoSwitch===true?true:undefined
     ,dailySupplyBoostBank:normalizeDailySupplyBank(input.character.dailySupplyBoostBank)
     ,activeDailySupplyBoost:normalizeActiveDailySupplyBoost(input.character.activeDailySupplyBoost)
     ,activeMealBuff:normalizeMealBuff(input.character.activeMealBuff)
@@ -311,7 +307,32 @@ export function normalizeSave(input:any):GameState{
     : [];
   normalized.account.guideState=normalizeOnboardingGuideState(input.account?.guideState);
   normalized.account.seasonalContractProgress=normalizeSeasonalProgress(input.account?.seasonalContractProgress);
+  const rawFp=input.account?.faithProgress;
+  normalized.account.faithProgress=rawFp&&rawFp.version===1&&typeof rawFp.earnedXp==='number'&&Number.isFinite(rawFp.earnedXp)&&rawFp.earnedXp>=0?{version:1 as const,earnedXp:Math.floor(rawFp.earnedXp)} as AccountFaithProgressV1:undefined;
   normalized.account.monthlyQuestMilestones=normalizeMonthlyQuestMilestones(input.account?.monthlyQuestMilestones);
+  // Monster and family mastery are account-wide. Migrate legacy character-scoped
+  // data by merging the highest kill count from any character with the existing
+  // account totals, so no progress is lost on upgrade.
+  {
+   const allCharacters=[input.character,...(Array.isArray(input.otherCharacters)?input.otherCharacters.map((e:any)=>e?.character):[])].filter(Boolean);
+   const mergedMonster:Record<string,number>={...normalizeMonsterMastery(input.account?.monsterMasteryPoints)};
+   for(const ch of allCharacters)for(const [id,n] of Object.entries(normalizeMonsterMastery(ch.monsterMasteryPoints)))mergedMonster[id]=Math.max(mergedMonster[id]??0,n);
+   normalized.account.monsterMasteryPoints=mergedMonster;
+   const mergedFamily:Record<string,number>={};
+   const accountFamily=input.account?.familyMasteryPoints;
+   if(accountFamily&&typeof accountFamily==='object'&&!Array.isArray(accountFamily)){
+    Object.assign(mergedFamily,normalizeEnemyFamilyMastery(accountFamily));
+   }else{
+    const accountBackfill=backfillEnemyFamilyMastery(mergedMonster);
+    for(const [id,n] of Object.entries(accountBackfill))mergedFamily[id]=Math.max(mergedFamily[id]??0,n);
+   }
+   for(const ch of allCharacters){
+    const charFamily=ch.familyMasteryPoints===undefined?backfillEnemyFamilyMastery(ch.monsterMasteryPoints):normalizeEnemyFamilyMastery(ch.familyMasteryPoints);
+    for(const [id,n] of Object.entries(charFamily))mergedFamily[id]=Math.max(mergedFamily[id]??0,n);
+   }
+   normalized.account.familyMasteryPoints=mergedFamily;
+   normalized.account.masteryMaterialRemainders=Object.fromEntries(Object.entries(input.account?.masteryMaterialRemainders??input.character?.masteryMaterialRemainders??{}).filter(([id,v])=>ITEMS.some(i=>i.id===id&&i.type==='material')&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<1)) as Record<string,number>;
+  }
   normalized.account.arenaSquadCharacterIds=Array.isArray(input.account?.arenaSquadCharacterIds)
     ? [...new Set(input.account.arenaSquadCharacterIds.filter((id:unknown)=>typeof id==='string'))].slice(0,3) as string[]
     : undefined;
@@ -320,9 +341,6 @@ export function normalizeSave(input:any):GameState{
   const rosterIds=new Set<string>();
   const roster=Array.isArray(input.otherCharacters)?input.otherCharacters.filter((entry:any)=>entry?.character?.id).map((entry:any)=>{const id=String(entry.character.id);if(rosterIds.has(id))throw new Error('Duplicate account character.');rosterIds.add(id);const candy=entry.character.activeEventCandy;return {...entry,skills:Array.isArray(entry.skills)?(entry.skills.some((row:any)=>row?.skillId==='forge')?entry.skills:[...entry.skills,{skillId:'forge',xp:0,level:1}]):[{skillId:'forge',xp:0,level:1}],character:{...entry.character,
  faith:normalizeFaith({...entry.character.faith,xp:Math.max(entry.character.faith?.xp??0,Array.isArray(entry.skills)?entry.skills.find((skill:any)=>skill.skillId==='faith')?.xp??0:0)}),
- familyMasteryPoints:entry.character.familyMasteryPoints===undefined
-  ?backfillEnemyFamilyMastery(entry.character.monsterMasteryPoints)
-  :normalizeEnemyFamilyMastery(entry.character.familyMasteryPoints),
  gearEnhancements:normalizeGearEnhancements(entry.character.gearEnhancements),foodQueueIds:normalizeFoodQueueIds(entry.character.foodQueueIds,entry.character.equippedFoodId),dailySupplyBoostBank:normalizeDailySupplyBank(entry.character.dailySupplyBoostBank),activeDailySupplyBoost:normalizeActiveDailySupplyBoost(entry.character.activeDailySupplyBoost),activeDailySupplyBoosts:activeDailySupplyBoosts(entry.character),activeEventCandy:candy&&typeof candy.eventId==='string'&&typeof candy.itemId==='string'&&Number.isFinite(Number(candy.remainingSeconds))&&Number(candy.remainingSeconds)>0?{eventId:candy.eventId,itemId:candy.itemId,remainingSeconds:Math.min(frostfallChristmasTimer(candy.eventId,candy.itemId,'skill',Number(candy.lastUpdatedAtMs))?FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS:36000,Math.max(1,Math.floor(Number(candy.remainingSeconds)))),lastUpdatedAtMs:Math.max(0,Math.floor(Number(candy.lastUpdatedAtMs??0)))}:undefined,activeEventCandies:entry.character.activeEventCandies}};}):[];
   if(character?.id&&rosterIds.has(character.id))throw new Error('Duplicate active account character.');
   normalized.otherCharacters=roster as GameState['otherCharacters'];

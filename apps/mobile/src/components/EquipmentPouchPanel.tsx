@@ -11,6 +11,7 @@ import {localizedItemName} from '../i18n/starter-item-names';
 import {equipmentPouchText} from '../i18n/equipment-pouch-ui';
 import type {WorkingTowardDestination} from '../core/working-toward';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {useGameplayText} from '../i18n/gameplay';
 import {itemRarity,rarityMeta} from '../core/item-rarity';
 import {ItemArtwork} from './ItemArtwork';
 import {DisposalPreview} from './DisposalPreview';
@@ -32,7 +33,7 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
  // Narrow-phone Option A only: preserve the existing S24+ action layout.
  const compactActions=width<380||fontScale>=1.25;
  const stackDetailActions=width<345||fontScale>=1.25;
- const language=useGameLanguage();
+ const language=useGameLanguage(),{gt,gl}=useGameplayText();
  const p=(text:string,params?:Record<string,string|number>)=>equipmentPouchText(language,text,params);
  const pouch=equipmentPouch(state),upgrade=equipmentPouchUpgradePreview(state);
  const [page,setPage]=useState(0),[selectedIndex,setSelectedIndex]=useState<number|null>(null),[gridWidth,setGridWidth]=useState(300);
@@ -291,7 +292,7 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
    onNavigate={onNavigate?destination=>{setSelectedIndex(null);setTransferError('');void onNavigate(destination)}:undefined}
    quickActions={selected?<View style={s.detailFooter}>
     {!!transferError?<Text accessibilityRole="alert" style={s.saleWarning}>{p(transferError)}</Text>:null}
-    <GameButton title={directInspectEquip?p('Equip {slot}',{slot:p(itemDef(selected.itemId).slot??'equipment')}):p('Compare & Equip')} loading={directEquipBusy} disabled={!onAction||busy||directEquipBusy} onPress={async()=>{
+    <GameButton title={directInspectEquip?gt('Equip {slot}',{slot:gl(itemDef(selected.itemId).slot??'equipment')}):p('Compare & Equip')} loading={directEquipBusy} disabled={!onAction||busy||directEquipBusy} onPress={async()=>{
      if(!onAction||busy||directEquipInFlight.current)return;
      if(!directInspectEquip){setPreviewStack(selected);setSelectedIndex(null);setTransferError('');return;}
      if(!canEquipEmptySlot(state,selected.itemId,selected.instanceId,'equipment_pouch'))return;

@@ -1,0 +1,948 @@
+{
+  "scope": "41 high-quality material icon replacements for Equipment 2.0 launch catalogue; asset-only, not yet committed or runtime wired",
+  "items": [
+    {
+      "id": "EQ2_GREENWOOD_PLANK",
+      "name": "Greenwood Plank",
+      "tier": 1,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_GREENWOOD_PLANK.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 12634,
+      "sha256": "834445d6619a63e30eea0cc00c25d632dbfe784ac46f5578fce178be2344a633",
+      "alphaBoundingBox": [
+        16,
+        27,
+        176,
+        164
+      ],
+      "source": "a_clean_high_detail_fantasy_game_icon_sheet_nine.png",
+      "sourceRegion": [
+        111,
+        14,
+        484,
+        334
+      ]
+    },
+    {
+      "id": "EQ2_MOSS_CLOTH",
+      "name": "Moss Cloth",
+      "tier": 1,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_MOSS_CLOTH.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 13770,
+      "sha256": "36f505d5d2c7d01676b95feb40e28d0ae7aee2e911487efaedfdaf31852f81e0",
+      "alphaBoundingBox": [
+        16,
+        32,
+        176,
+        160
+      ],
+      "source": "a_clean_high_detail_fantasy_game_icon_sheet_nine.png",
+      "sourceRegion": [
+        565,
+        15,
+        962,
+        334
+      ]
+    },
+    {
+      "id": "EQ2_MOSS_RAT_PELT",
+      "name": "Moss Rat Pelt",
+      "tier": 1,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_MOSS_RAT_PELT.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 15154,
+      "sha256": "bb479a612dd667daa81fa6a1f3debde21f78fcc7274500efe26cba1ad3c72150",
+      "alphaBoundingBox": [
+        16,
+        22,
+        176,
+        169
+      ],
+      "source": "a_clean_high_detail_fantasy_game_icon_sheet_nine.png",
+      "sourceRegion": [
+        1050,
+        9,
+        1410,
+        341
+      ]
+    },
+    {
+      "id": "EQ2_STARTER_SOFT_LEATHER",
+      "name": "Starter Soft Leather",
+      "tier": 1,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_STARTER_SOFT_LEATHER.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 11730,
+      "sha256": "bc0a96439e1dae1f6931f28e1e05f64d4f71cba97529e617031ed0ef559dc48b",
+      "alphaBoundingBox": [
+        16,
+        35,
+        176,
+        156
+      ],
+      "source": "a_clean_high_detail_fantasy_game_icon_sheet_nine.png",
+      "sourceRegion": [
+        94,
+        347,
+        497,
+        654
+      ]
+    },
+    {
+      "id": "EQ2_WISP_POLISH",
+      "name": "Wisp Polish",
+      "tier": 1,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_WISP_POLISH.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 15728,
+      "sha256": "6887ff79860985e4bba3d8c815bb3a70e49ccdd82da0bc6eaf3a521ac70c2e28",
+      "alphaBoundingBox": [
+        16,
+        16,
+        175,
+        176
+      ],
+      "source": "a_clean_high_detail_fantasy_game_icon_sheet_nine.png",
+      "sourceRegion": [
+        610,
+        332,
+        936,
+        660
+      ]
+    },
+    {
+      "id": "EQ2_IRONWOOD_PLANK",
+      "name": "Ironwood Plank",
+      "tier": 2,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_IRONWOOD_PLANK.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 11712,
+      "sha256": "92da29668a03fb808fcea659db99c9849a813f833141f521c77813041cf0a208",
+      "alphaBoundingBox": [
+        16,
+        29,
+        176,
+        162
+      ],
+      "source": "a_clean_high_detail_fantasy_game_icon_sheet_nine.png",
+      "sourceRegion": [
+        1044,
+        341,
+        1427,
+        660
+      ]
+    },
+    {
+      "id": "EQ2_THORN_FIBRE",
+      "name": "Thorn Fibre",
+      "tier": 2,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_THORN_FIBRE.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 16502,
+      "sha256": "e6750035783681babef019fea6b9476ef5bde41e840db1d3eddc38888ee748ad",
+      "alphaBoundingBox": [
+        16,
+        30,
+        176,
+        162
+      ],
+      "source": "a_clean_high_detail_fantasy_game_icon_sheet_nine.png",
+      "sourceRegion": [
+        84,
+        671,
+        490,
+        1008
+      ]
+    },
+    {
+      "id": "EQ2_THORN_CLOTH",
+      "name": "Thorn Cloth",
+      "tier": 2,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_THORN_CLOTH.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 14802,
+      "sha256": "3cca8853b23c849d2022d60a6141df947a2741b15f091e44e803376ab9e3c3ee",
+      "alphaBoundingBox": [
+        16,
+        27,
+        176,
+        164
+      ],
+      "source": "a_clean_high_detail_fantasy_game_icon_sheet_nine.png",
+      "sourceRegion": [
+        555,
+        662,
+        964,
+        1013
+      ]
+    },
+    {
+      "id": "EQ2_WOLF_LEATHER",
+      "name": "Wolf Leather",
+      "tier": 2,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_WOLF_LEATHER.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 13238,
+      "sha256": "243fe999888e16f4b7d2a2b62626e4e976a52ca569f407f9b736ce016e901d9b",
+      "alphaBoundingBox": [
+        16,
+        28,
+        176,
+        163
+      ],
+      "source": "a_clean_high_detail_fantasy_game_icon_sheet_nine.png",
+      "sourceRegion": [
+        1048,
+        668,
+        1451,
+        1010
+      ]
+    },
+    {
+      "id": "EQ2_DUNE_FIBRE",
+      "name": "Dune Fibre",
+      "tier": 3,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_DUNE_FIBRE.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 16004,
+      "sha256": "8febcadb6883aa3f7a407856fd6e4ff2c5a3d4c8a46ca7c667ec79055e3c31be",
+      "alphaBoundingBox": [
+        29,
+        16,
+        163,
+        176
+      ],
+      "source": "a_highly_detailed_consistent_fantasy_rpg_resourc.png",
+      "sourceRegion": [
+        14,
+        65,
+        394,
+        518
+      ]
+    },
+    {
+      "id": "EQ2_SUNSCAR_HIDE",
+      "name": "Sunscar Hide",
+      "tier": 3,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_SUNSCAR_HIDE.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 14848,
+      "sha256": "cb146300c2e0718a3a2137edaf1ea46352506c745ded4bbaefa735292a884337",
+      "alphaBoundingBox": [
+        19,
+        16,
+        172,
+        176
+      ],
+      "source": "a_highly_detailed_consistent_fantasy_rpg_resourc.png",
+      "sourceRegion": [
+        366,
+        76,
+        769,
+        499
+      ]
+    },
+    {
+      "id": "EQ2_SUNSCAR_LEATHER",
+      "name": "Sunscar Leather",
+      "tier": 3,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_SUNSCAR_LEATHER.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 12910,
+      "sha256": "cc6fbaa555ed039a925d54088d72eff29c9176b08107226468c20ddc96f4e490",
+      "alphaBoundingBox": [
+        16,
+        24,
+        176,
+        168
+      ],
+      "source": "a_highly_detailed_consistent_fantasy_rpg_resourc.png",
+      "sourceRegion": [
+        744,
+        92,
+        1190,
+        495
+      ]
+    },
+    {
+      "id": "EQ2_ASH_FEATHER",
+      "name": "Ash Feather",
+      "tier": 3,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_ASH_FEATHER.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 12484,
+      "sha256": "f33329f34a18d3556ca0b335381cef8298d92bb224b7c94a134ffb64a351c24d",
+      "alphaBoundingBox": [
+        25,
+        16,
+        166,
+        176
+      ],
+      "source": "a_highly_detailed_consistent_fantasy_rpg_resourc.png",
+      "sourceRegion": [
+        1169,
+        76,
+        1532,
+        490
+      ]
+    },
+    {
+      "id": "EQ2_FEATHER_FLETCHING",
+      "name": "Heatproof Fletching",
+      "tier": 3,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_FEATHER_FLETCHING.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 13496,
+      "sha256": "02138cd1967a621b5c0c9c985ae48a15347cd2530a4d61ec8c46cb76d7dc2f80",
+      "alphaBoundingBox": [
+        16,
+        28,
+        176,
+        164
+      ],
+      "source": "a_highly_detailed_consistent_fantasy_rpg_resourc.png",
+      "sourceRegion": [
+        76,
+        551,
+        522,
+        928
+      ]
+    },
+    {
+      "id": "EQ2_DUNE_BOWSTRING",
+      "name": "Dune Bowstring",
+      "tier": 3,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_DUNE_BOWSTRING.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 16426,
+      "sha256": "9bad0b8302632e7eb382f03be4cfaad77722de849a323bd5dd9caa89136e27bf",
+      "alphaBoundingBox": [
+        16,
+        26,
+        176,
+        165
+      ],
+      "source": "a_highly_detailed_consistent_fantasy_rpg_resourc.png",
+      "sourceRegion": [
+        531,
+        537,
+        997,
+        943
+      ]
+    },
+    {
+      "id": "EQ2_REED_BINDING",
+      "name": "Reed Binding",
+      "tier": 3,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_REED_BINDING.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 13404,
+      "sha256": "59d1e679f4410e98bbba351a2af1d058979b61f4c1d0025ee5c65553539f2d97",
+      "alphaBoundingBox": [
+        16,
+        29,
+        176,
+        162
+      ],
+      "source": "a_highly_detailed_consistent_fantasy_rpg_resourc.png",
+      "sourceRegion": [
+        1009,
+        536,
+        1480,
+        930
+      ]
+    },
+    {
+      "id": "EQ2_GLASSBOUND_DUST",
+      "name": "Glassbound Dust",
+      "tier": 4,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_GLASSBOUND_DUST.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 13240,
+      "sha256": "2c4d058df2ceba911131383f61e63d46c1a210942f1fefd16dc6a1cb9c1ef10b",
+      "alphaBoundingBox": [
+        18,
+        31,
+        174,
+        160
+      ],
+      "source": "a_clean_high_detail_fantasy_rpg_resource_icon_she.png",
+      "sourceRegion": [
+        9,
+        133,
+        379,
+        439
+      ]
+    },
+    {
+      "id": "EQ2_HARDENED_SUNSCAR_LEATHER",
+      "name": "Hardened Sunscar Leather",
+      "tier": 4,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_HARDENED_SUNSCAR_LEATHER.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 11296,
+      "sha256": "5fdecb8340f516ccdf49154f68ea0cd7ca65e288a591aa130dee99100c7087dd",
+      "alphaBoundingBox": [
+        18,
+        23,
+        174,
+        168
+      ],
+      "source": "a_clean_high_detail_fantasy_rpg_resource_icon_she.png",
+      "sourceRegion": [
+        383,
+        96,
+        779,
+        463
+      ]
+    },
+    {
+      "id": "EQ2_SOUL_FIBRE",
+      "name": "Soul Fibre",
+      "tier": 4,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_SOUL_FIBRE.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 15110,
+      "sha256": "970fb2d5b19d4f925f81eeb52961241b9bb94155281d9305298065489d7cde9b",
+      "alphaBoundingBox": [
+        22,
+        18,
+        169,
+        174
+      ],
+      "source": "a_clean_high_detail_fantasy_rpg_resource_icon_she.png",
+      "sourceRegion": [
+        772,
+        83,
+        1148,
+        481
+      ]
+    },
+    {
+      "id": "EQ2_SOULWEAVE_CLOTH",
+      "name": "Soulweave Cloth",
+      "tier": 4,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_SOULWEAVE_CLOTH.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 11498,
+      "sha256": "543fb8c217aa7e649f05c5c3819711149e45aa16b53bf1f859856e83c39d77f3",
+      "alphaBoundingBox": [
+        18,
+        28,
+        174,
+        163
+      ],
+      "source": "a_clean_high_detail_fantasy_rpg_resource_icon_she.png",
+      "sourceRegion": [
+        1123,
+        104,
+        1531,
+        458
+      ]
+    },
+    {
+      "id": "EQ2_GLASSBOUND_RIVETS",
+      "name": "Glassbound Rivets",
+      "tier": 4,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_GLASSBOUND_RIVETS.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 11618,
+      "sha256": "fe4bce1e157b2bba0706adcaed22656240a71703bdee80b2adebd9dd823c910d",
+      "alphaBoundingBox": [
+        18,
+        26,
+        174,
+        166
+      ],
+      "source": "a_clean_high_detail_fantasy_rpg_resource_icon_she.png",
+      "sourceRegion": [
+        85,
+        558,
+        493,
+        925
+      ]
+    },
+    {
+      "id": "EQ2_AMBER_FOCUS",
+      "name": "Amber Focus",
+      "tier": 4,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_AMBER_FOCUS.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 10362,
+      "sha256": "6de3629911330c4c47cb9d5fd4d1060255d63c22d76222ebf7717f96fec91649",
+      "alphaBoundingBox": [
+        40,
+        18,
+        151,
+        174
+      ],
+      "source": "a_clean_high_detail_fantasy_rpg_resource_icon_she.png",
+      "sourceRegion": [
+        586,
+        493,
+        911,
+        950
+      ]
+    },
+    {
+      "id": "EQ2_MIRAGE_THREAD",
+      "name": "Mirage Thread",
+      "tier": 4,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_MIRAGE_THREAD.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 13938,
+      "sha256": "519f2f0f49cc409fce6e7c9dcb5f082bb634b35d731a381144a059012f60271e",
+      "alphaBoundingBox": [
+        20,
+        18,
+        172,
+        174
+      ],
+      "source": "a_clean_high_detail_fantasy_rpg_resource_icon_she.png",
+      "sourceRegion": [
+        1045,
+        532,
+        1456,
+        955
+      ]
+    },
+    {
+      "id": "EQ2_FROSTFLAX",
+      "name": "Frostflax",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_FROSTFLAX.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 19134,
+      "sha256": "cf823e9e42c3d67190f6444d57a8257a22fab73cc1a6b88a054dde4916bb252e",
+      "alphaBoundingBox": [
+        16,
+        24,
+        176,
+        168
+      ],
+      "source": "a_clean_high_detail_game_asset_sheet_on_a_transpa.png",
+      "sourceRegion": [
+        71,
+        6,
+        478,
+        371
+      ]
+    },
+    {
+      "id": "EQ2_FROSTFLAX_WEAVE",
+      "name": "Frostflax Weave",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_FROSTFLAX_WEAVE.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 29666,
+      "sha256": "bddd520515a6ca0d5732c7f1cfbfcd66883e192dadb2d199b4f8923f28098654",
+      "alphaBoundingBox": [
+        16,
+        38,
+        176,
+        154
+      ],
+      "source": "a_clean_high_detail_game_asset_sheet_on_a_transpa.png",
+      "sourceRegion": [
+        519,
+        3,
+        1016,
+        361
+      ]
+    },
+    {
+      "id": "EQ2_FROSTSALT",
+      "name": "Frostsalt",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_FROSTSALT.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 23566,
+      "sha256": "8265a65eb7e28e809bd6cef6d84ec3a4b9b0bcb587978525b611526ef1cabb75",
+      "alphaBoundingBox": [
+        16,
+        40,
+        176,
+        152
+      ],
+      "source": "a_clean_high_detail_game_asset_sheet_on_a_transpa.png",
+      "sourceRegion": [
+        1048,
+        6,
+        1509,
+        328
+      ]
+    },
+    {
+      "id": "EQ2_WHITEPINE_PLANK",
+      "name": "Whitepine Plank",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_WHITEPINE_PLANK.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 27788,
+      "sha256": "ec2e2090b8bbaa50b199efaccb3bc609ba4885bebf077adec2dfa1c7e730e53f",
+      "alphaBoundingBox": [
+        16,
+        37,
+        176,
+        155
+      ],
+      "source": "a_clean_high_detail_game_asset_sheet_on_a_transpa.png",
+      "sourceRegion": [
+        57,
+        339,
+        508,
+        674
+      ]
+    },
+    {
+      "id": "EQ2_WINTER_OIL",
+      "name": "Winter Oil",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_WINTER_OIL.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 31676,
+      "sha256": "88c6942f0d092341789ddeb5a069de91bb71a5d906c5c2e0e0066456ad55adf9",
+      "alphaBoundingBox": [
+        16,
+        23,
+        176,
+        168
+      ],
+      "source": "a_clean_high_detail_game_asset_sheet_on_a_transpa.png",
+      "sourceRegion": [
+        589,
+        324,
+        959,
+        659
+      ]
+    },
+    {
+      "id": "EQ2_SALT_TEMPERED_PLATE",
+      "name": "Salt-Tempered Plate",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_SALT_TEMPERED_PLATE.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 22894,
+      "sha256": "1b2fd941dd7f47d17f997bbcb96efaf6cc7cb3ce8bd0163d8e11c45445de97d6",
+      "alphaBoundingBox": [
+        16,
+        39,
+        176,
+        152
+      ],
+      "source": "a_clean_high_detail_game_asset_sheet_on_a_transpa.png",
+      "sourceRegion": [
+        1027,
+        342,
+        1494,
+        673
+      ]
+    },
+    {
+      "id": "EQ2_INSULATED_LINING",
+      "name": "Insulated Lining",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_INSULATED_LINING.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 31886,
+      "sha256": "8121fd05cfbb3842e0f153831a2bf07fcd19aaff1a5c44adbf39f972c58bad52",
+      "alphaBoundingBox": [
+        16,
+        32,
+        176,
+        160
+      ],
+      "source": "a_clean_high_detail_game_asset_sheet_on_a_transpa.png",
+      "sourceRegion": [
+        47,
+        651,
+        501,
+        1017
+      ]
+    },
+    {
+      "id": "EQ2_RIMEWOLF_HIDE",
+      "name": "Rimewolf Hide",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_RIMEWOLF_HIDE.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 30916,
+      "sha256": "964eb44deb35d6eafc5e65ef5183d6270cef110f57c08ce4a43fa060d4cd40ac",
+      "alphaBoundingBox": [
+        16,
+        28,
+        176,
+        164
+      ],
+      "source": "a_clean_high_detail_game_asset_sheet_on_a_transpa.png",
+      "sourceRegion": [
+        526,
+        647,
+        968,
+        1021
+      ]
+    },
+    {
+      "id": "EQ2_SNOWHORN_FUR",
+      "name": "Snowhorn Fur",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_SNOWHORN_FUR.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 30056,
+      "sha256": "017ce214af090f558eae93df74b916d98790933ce5742a71dd96000782e79ed2",
+      "alphaBoundingBox": [
+        16,
+        30,
+        176,
+        162
+      ],
+      "source": "a_clean_high_detail_game_asset_sheet_on_a_transpa.png",
+      "sourceRegion": [
+        1016,
+        626,
+        1497,
+        1024
+      ]
+    },
+    {
+      "id": "EQ2_SNOWHORN_HORN",
+      "name": "Snowhorn Horn",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_SNOWHORN_HORN.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 20812,
+      "sha256": "06706e95602b37c6c5b73035be95a4ee1b30e301bb9a5d0e2e374b1b185c8df2",
+      "alphaBoundingBox": [
+        16,
+        36,
+        176,
+        155
+      ],
+      "source": "a_clean_png_style_icon_sheet_on_a_transparent_back.png",
+      "sourceRegion": [
+        106,
+        6,
+        527,
+        320
+      ]
+    },
+    {
+      "id": "EQ2_HORN_INLAY",
+      "name": "Snowhorn Inlay",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_HORN_INLAY.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 25996,
+      "sha256": "d662b1cf57b895e89961de26dfe0a212cf3b00361fe54211d9eab6efa55ec56e",
+      "alphaBoundingBox": [
+        16,
+        29,
+        176,
+        162
+      ],
+      "source": "a_clean_png_style_icon_sheet_on_a_transparent_back.png",
+      "sourceRegion": [
+        594,
+        23,
+        962,
+        328
+      ]
+    },
+    {
+      "id": "EQ2_NEEDLEFANG_PELT",
+      "name": "Needlefang Pelt",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_NEEDLEFANG_PELT.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 28358,
+      "sha256": "b8fdbd0622e84c71388622e6d55219743ce732274e2c35ad0548392e8d715c72",
+      "alphaBoundingBox": [
+        16,
+        34,
+        176,
+        156
+      ],
+      "source": "a_clean_png_style_icon_sheet_on_a_transparent_back.png",
+      "sourceRegion": [
+        1024,
+        8,
+        1444,
+        332
+      ]
+    },
+    {
+      "id": "EQ2_RIME_FANG",
+      "name": "Rime Fang",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_RIME_FANG.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 15856,
+      "sha256": "0d591989b49e54829a2a31697716244d94bfb60f0670088f633f51d3ea4fc139",
+      "alphaBoundingBox": [
+        24,
+        16,
+        168,
+        176
+      ],
+      "source": "a_clean_png_style_icon_sheet_on_a_transparent_back.png",
+      "sourceRegion": [
+        187,
+        340,
+        478,
+        664
+      ]
+    },
+    {
+      "id": "EQ2_RIMEFANG_CLASP",
+      "name": "Rimefang Clasp",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_RIMEFANG_CLASP.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 28840,
+      "sha256": "069022815a33cec1993f62fc1ac3741dbd205e15c92d3e120bcf7caeb5028fed",
+      "alphaBoundingBox": [
+        16,
+        27,
+        176,
+        165
+      ],
+      "source": "a_clean_png_style_icon_sheet_on_a_transparent_back.png",
+      "sourceRegion": [
+        584,
+        343,
+        951,
+        659
+      ]
+    },
+    {
+      "id": "EQ2_RIMECAP_HEART",
+      "name": "Rimecap Heart",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_RIMECAP_HEART.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 30534,
+      "sha256": "d8c2015273b0bbecf989ec8c09df2dc79a9c262fbcdac20523e55eb5292705f3",
+      "alphaBoundingBox": [
+        16,
+        34,
+        176,
+        157
+      ],
+      "source": "a_clean_png_style_icon_sheet_on_a_transparent_back.png",
+      "sourceRegion": [
+        1034,
+        345,
+        1441,
+        658
+      ]
+    },
+    {
+      "id": "EQ2_RIMECAP_FOCUS",
+      "name": "Rimecap Focus",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_RIMECAP_FOCUS.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 16056,
+      "sha256": "2cea66498595481e07a0e4cec7587dd0249f47ad22f576408bd94cd8b5bc4561",
+      "alphaBoundingBox": [
+        16,
+        33,
+        176,
+        159
+      ],
+      "source": "a_clean_png_style_icon_sheet_on_a_transparent_back.png",
+      "sourceRegion": [
+        98,
+        677,
+        501,
+        995
+      ]
+    },
+    {
+      "id": "EQ2_FROSTBOUND_INSIGNIA",
+      "name": "Frostbound Insignia",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_FROSTBOUND_INSIGNIA.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 31436,
+      "sha256": "ce1c164f1899f45ad60e45de4c3652f1ca02f31d45855bc20343f8617ceeb5c5",
+      "alphaBoundingBox": [
+        18,
+        16,
+        174,
+        176
+      ],
+      "source": "a_clean_png_style_icon_sheet_on_a_transparent_back.png",
+      "sourceRegion": [
+        590,
+        650,
+        945,
+        1014
+      ]
+    },
+    {
+      "id": "EQ2_INSIGNIA_SETTING",
+      "name": "Frostbound Insignia Setting",
+      "tier": 5,
+      "assetPath": "apps/mobile/assets/material-icons-2-0/accepted/EQ2_INSIGNIA_SETTING.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 28150,
+      "sha256": "5c2467b4626733f2725be273c07ff8ea4dc0435cd8d0134f79f9b08cbc10d3bf",
+      "alphaBoundingBox": [
+        16,
+        16,
+        176,
+        176
+      ],
+      "source": "a_clean_png_style_icon_sheet_on_a_transparent_back.png",
+      "sourceRegion": [
+        1062,
+        651,
+        1424,
+        1014
+      ]
+    }
+  ]
+}

@@ -1237,6 +1237,7 @@ export const TURKISH_COVERAGE = {
   "Pinned": "Sabitlendi",
   "Pin": "Sabitle",
   "Queue": "Sıraya al",
+  "Drop %": "Düşme %",
   "Stop ✓": "Dur ✓",
   "Stop at done": "Bitince dur",
   "✓ Cache claimed": "✓ Sandık alındı",

@@ -17,6 +17,8 @@ const dot=(coeff:number,damageType:AbilityEffect['damageType'],tag:string):Abili
  kind:'dot',coeff,damageType,tag,durationMs:4000,tickMs:1000,removable:true,
 });
 const debuff=(tag:string,value:number):AbilityEffect=>({kind:'debuff',tag,value,durationMs:4000,removable:true});
+/** V108: Enraged specials leave a cleansable wound that halves healing received. */
+const wound:AbilityEffect={kind:'debuff',tag:'healing_received',value:-.5,durationMs:6000,removable:true};
 const cast=(id:string,name:string,target:AbilityDefinition['target'],effects:AbilityEffect[],
  cooldownMs=8000,castTimeMs=1500,interruptible=true,priority=90):AbilityDefinition=>({
  id:'WB2_'+id,name,target,effects,cooldownMs,castTimeMs,interruptible,priority,
@@ -30,7 +32,7 @@ function authoredCasts(boss:WorldBossReviewId,phase:WorldBossReviewPhase):Abilit
    cast('SPOREBURST','Sporeburst','all_enemies',[direct(.45,'nature'),dot(.18,'nature','poison')]),
    cast('VINES','Grasping Vines','random_enemy',[direct(.50,'nature'),debuff('haste',-.15)],10000,1200,true,75)];
   return [
-   cast('SPLINTERSTORM','Splinterstorm','all_enemies',[direct(.85,'physical'),dot(.16,'nature','poison')],8000,1800,true),
+   cast('SPLINTERSTORM','Splinterstorm','all_enemies',[direct(.85,'physical'),dot(.16,'nature','poison'),wound],8000,1800,true),
    cast('ROOT_SLAM','Root Slam','current_target',[direct(1.4,'physical')],10500,1400,true,75)];
  }
  if(boss==='sunscar'){
@@ -41,7 +43,7 @@ function authoredCasts(boss:WorldBossReviewId,phase:WorldBossReviewPhase):Abilit
    cast('BURNING_TEMPEST','Burning Tempest','all_enemies',[direct(.80,'fire'),dot(.12,'fire','burn')],8500,1800,true),
    cast('SCORCH_MARK','Scorch Mark','random_enemy',[direct(.60,'fire'),debuff('damage_taken',.12)],11000,1200,true,75)];
   return [
-   cast('SOLAR_COLLAPSE','Solar Collapse','all_enemies',[direct(1.15,'fire')],9500,2000,true),
+   cast('SOLAR_COLLAPSE','Solar Collapse','all_enemies',[direct(1.15,'fire'),wound],9500,2000,true),
    cast('DESERT_FURY','Desert Fury','current_target',[direct(1.4,'physical'),dot(.12,'fire','burn')],10000,1400,true,75)];
  }
  if(boss==='frostmarch'){
@@ -52,7 +54,7 @@ function authoredCasts(boss:WorldBossReviewId,phase:WorldBossReviewPhase):Abilit
    cast('FREEZING_CHAINS','Freezing Chains','random_enemy',[direct(.65,'ice'),debuff('haste',-.20)]),
    cast('FROSTBITE','Frostbite','all_enemies',[dot(.20,'ice','frostbite')],11000,1400,true,75)];
   return [
-   cast('WHITEOUT','Whiteout','all_enemies',[direct(.8,'ice'),debuff('haste',-.18)],9000,1800,true),
+   cast('WHITEOUT','Whiteout','all_enemies',[direct(.8,'ice'),debuff('haste',-.18),wound],9000,1800,true),
    cast('GLACIAL_REPRISAL','Glacial Reprisal','current_target',[direct(1.4,'ice')],10500,1500,true,75)];
  }
  throw Error('world_boss_review_unknown_boss');

@@ -96,6 +96,7 @@ export function DungeonRouteChoices({options,mode,phase,busy=false,onChoose,myVo
       {roomMarks>0?<View style={s.rewardTag}><Text style={s.rewardText} >{combatMarks>0?`+${combatMarks} ${st('Marks')}`:st('Combat Marks capped')}</Text></View>:null}
        {!redundantReward?<View style={s.rewardTag}><Text style={s.rewardText} numberOfLines={1}>{translatedReward}</Text></View>:null}
      </View>:null}
+     {live&&totalVotes>0?<View style={s.voteMeter}><View style={[s.voteFill,{width:`${Math.round(((option.votes??0)/Math.max(totalVotes,1))*100)}%`},votedHere&&s.voteFillMine]}/></View>:null}
     </View>
    </Pressable></Animated.View>;
   })}
@@ -123,4 +124,7 @@ function makeStyles(C:CoopColors){return StyleSheet.create({
  votes:{fontVariant:['tabular-nums'],fontSize:11,lineHeight:16,color:C.cyan,fontWeight:'800'},
  actionCue:{fontSize:11,lineHeight:16,color:C.cyan,fontWeight:'800',flexShrink:1,maxWidth:'50%',textAlign:'right'},
  chevron:{fontSize:16,lineHeight:18,color:C.gold,fontWeight:'700'},
+ voteMeter:{height:3,marginTop:4,borderRadius:999,overflow:'hidden',backgroundColor:C.surfaceRaised},
+ voteFill:{height:'100%',borderRadius:999,backgroundColor:C.cyan},
+ voteFillMine:{backgroundColor:C.gold},
  });}

@@ -50,6 +50,19 @@ async function main(){
   let laneSent,laneBlocks=0;const laneTransport=load('src/online/versioned-fetch.ts',{'react-native':{Platform:{OS:'ios'},Linking:{}},'../app-build':mocks['../app-build'],'./release-policy-platform':{releasePolicyPlatform:lane},'../core/network-request-metrics':{networkRequestMetricsEnabled:()=>false}},{fetch:async(input,init)=>{laneSent=init.headers;return new Response(JSON.stringify({error:'app_update_required',policy:{...row,platform:policyPlatform}}),{status:426});}});
   const laneRemove=laneTransport.onReleaseBlocked(()=>laneBlocks++);await laneTransport.versionedFetch('https://test.invalid',{});assert.equal(laneSent.get('x-app-platform'),lane,'x-app-platform follows the selected policy lane');assert.equal(laneBlocks,expected,'explicit iOS lane ignores non-iOS rejection rows');laneRemove();
  }
+ // Native store routing uses the owner-confirmed App Store Connect ID.
+ async function storeLinks(os,failCount=0){
+  const urls=[];
+  const storeGate=load('src/online/app-version-gate.ts',{...mocks,'react-native':{Platform:{OS:os},Linking:{openURL:async url=>{urls.push(url);if(urls.length<=failCount)throw Error('unavailable');}}}});
+  await storeGate.openStoreListing();
+  return urls;
+ }
+ assert.deepEqual(await storeLinks('ios'),['itms-apps://apps.apple.com/app/id6841435363']);
+ assert.deepEqual(await storeLinks('ios',1),['itms-apps://apps.apple.com/app/id6841435363','https://apps.apple.com/app/id6841435363']);
+ assert.deepEqual(await storeLinks('ios',2),['itms-apps://apps.apple.com/app/id6841435363','https://apps.apple.com/app/id6841435363']);
+ assert.deepEqual(await storeLinks('android'),['market://details?id=com.elroybenjamins.veldryn']);
+ assert.deepEqual(await storeLinks('android',1),['market://details?id=com.elroybenjamins.veldryn','https://play.google.com/store/apps/details?id=com.elroybenjamins.veldryn']);
+ assert.deepEqual(await storeLinks('web'),[]);
  // HTTP 426 must retain durable command receipts for retry after updating.
  class CommandError extends Error{constructor(message,definitive){super(message);this.definitive=definitive;}}
  const session={user:{id:'account'},access_token:'valid'};

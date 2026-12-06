@@ -66,6 +66,8 @@ ok(app.includes('offlineSettling||(online.busy&&!quietCraftSaving))?<View pointe
 
 const rewards=read('src/components/RewardPopup.tsx');
 ok(rewards.includes('StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"'),'Reward discoveries must use the shared localized special NEW badge');
-ok(rewards.includes('StatusPill label={gt("COMPLETE")} tone="good"'),'Reward completion moments must use the shared localized success badge');
+const welcomeBack=read('src/components/WelcomeBackSummary.tsx');
+ok(welcomeBack.includes('StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"'),'Welcome-back discoveries must use the shared localized special NEW badge');
+ok(welcomeBack.includes('StatusPill label={gt("COMPLETE")} tone="good"'),'Reward completion moments must use the shared localized success badge');
 
 console.log('PASS: feedback, loading, empty states and micro-status badges use one theme-aware VELDRYN feedback system');

@@ -162,8 +162,8 @@ const shortage=structuredClone(s);shortage.account.bondstones=0;
 ok(companionAscensionReadiness(shortage,'UNIT_001').blocker==='bondstones','Missing Bondstones are reported alongside a disabled Ascend button');
 const onAssignment=structuredClone(s);onAssignment.account.companionAssignments=[{assignmentId:'readiness-only',companionIds:['UNIT_001'],status:'active'} as any];
 ok(companionAscensionReadiness(onAssignment,'UNIT_001').blocker==='expedition','Expedition activity explicitly blocks Ascension even with green resources');
-const onTrial=structuredClone(s);onTrial.account.companionTrialProgress!.season.activeRun={teamCompanionIds:['UNIT_001']} as any;
-ok(companionAscensionReadiness(onTrial,'UNIT_001').blocker==='trial','An active Companion Trial is reported as blocking Ascension');
+const onTrial=structuredClone(s);onTrial.account.companionTrialProgress={season:{activeRun:{teamCompanionIds:['UNIT_001']}}} as any;
+ok(companionAscensionReadiness(onTrial,'UNIT_001').blocker==='trial','A legacy save with an unreleased Trial run still reports it as blocking Ascension');
 const bankMaterials=structuredClone(s);bankMaterials.account.companionMaterials={};bankMaterials.inventory.stacks=[];bankMaterials.bank.stacks=[{itemId:'IRONWOOD_FANG',quantity:4} as any];
 ok(companionAscensionReadiness(bankMaterials,'UNIT_001').ready,'Banked companion materials count toward Ascension');
 const bankAscended=command(bankMaterials,'companion_ascend',{id:'UNIT_001'});
@@ -213,30 +213,14 @@ let quest=createCharacter(newGame(now),'IRONWARDEN','Quest Hero');quest.quests=q
 const killState=recordCompanionActivity(createCharacter(newGame(now),'WAYFINDER','Mine Hero'),'combat','CAVE_SKITTER',250,now);ok(!killState.account.unlockedCombatCompanionIds?.length,'Mine kills cannot auto-grant a starter follow-up before the player makes a role choice');
 let hunt=command(fixture(),'companion_equip',{id:'UNIT_001'});hunt=startCombat(hunt,'MOSS_RAT',now);const oldXp=hunt.account.combatCompanionProgress!.UNIT_001.xp;const claimed=claimActivity(hunt,now+60000);ok(claimed.reward.kills>0&&claimed.state.account.combatCompanionProgress!.UNIT_001.bondXp>0,'real hunting awards progression');ok((claimed.state.account.longTermMetrics?.['companions.usage.UNIT_001.combat_units']??0)>0,'Equipped companion combat usage telemetry recorded');
 const solo=structuredClone(hunt);solo.character!.equippedCombatCompanionId=undefined;ok(previewActivityReward(hunt,now+600000).kills>=previewActivityReward(solo,now+600000).kills,'companion helps hunt');ok(!!oldXp||claimed.state.account.combatCompanionProgress!.UNIT_001.xp!==oldXp,'XP changes');
-let quickTrial=fixture();
-for(const id of ids)quickTrial.account.combatCompanionProgress![id]={...quickTrial.account.combatCompanionProgress![id],level:20,ascensionTier:2,bondLevel:10,bondXp:2520,bondTraitUnlocked:true};
-rejects(()=>command(quickTrial,'companion_trial_formation',{ids:['UNIT_001','UNIT_001','UNIT_003']}),'formation cannot contain duplicate companions');
+// Companion Trials are retired in 2.0: every Trial command is refused and changes nothing.
+const retiredTrialBase=fixture(),retiredTrialSnapshot=JSON.stringify(retiredTrialBase);
+for(const [type,args] of [['companion_trial_formation',{ids}],['companion_trial_start',{ids}],['companion_trial_fight',{requestId:'one-tap-trial-test'}],['companion_trial_floor',{id:'run',floor:1}],['companion_trial_abandon',{}],['companion_monthly',{id:'NO_PRESTIGE_15'}]] as const){
+ let message='';try{command(retiredTrialBase,type,args as Record<string,unknown>);}catch(error){message=error instanceof Error?error.message:String(error);}
+ ok(message.includes('companion_trials_retired'),`${type} is refused as retired`);
+}
+ok(JSON.stringify(retiredTrialBase)===retiredTrialSnapshot,'refused Trial commands leave the save untouched');
 rejects(()=>validateGameCommand({type:'companion_trial_fight',args:{requestId:'trial-test-1',gold:999}}),'one-tap fight rejects forged reward fields');
-quickTrial=command(quickTrial,'companion_trial_formation',{ids});
-ok(quickTrial.account.companionTrialFormationIds?.join(',')===ids.join(','),'preferred formation stored on account');
-quickTrial=parseSaveBackup(createSaveBackup(quickTrial));
-ok(quickTrial.account.companionTrialFormationIds?.join(',')===ids.join(','),'preferred formation survives save backup and reload');
-quickTrial=command(quickTrial,'companion_trial_fight',{requestId:'one-tap-trial-test'},now);
-ok(quickTrial.account.companionLastBattle?.mode==='trial'&&quickTrial.account.companionLastBattle.battleId==='one-tap-trial-test','one tap resolves a correctly identified Trial battle');
-ok(!!quickTrial.account.companionLastBattle?.playback?.events.length,'one tap persists authoritative combat events');
-ok(quickTrial.account.longTermMetrics?.['companions.trial.floor.1.attempts']===1,'one tap starts a new run and fights the first floor once');
-const oneTapEssence=quickTrial.account.companionEssence;
-quickTrial=command(quickTrial,'companion_trial_fight',{requestId:'one-tap-trial-test'},now);
-ok(quickTrial.account.longTermMetrics?.['companions.trial.floor.1.attempts']===1&&quickTrial.account.companionEssence===oneTapEssence,'replayed request ID never double awards or resolves a floor twice');
-ok(quickTrial.account.companionTrialFormationIds?.join(',')===ids.join(','),'formation remains saved after battle');
-
-let trial=fixture();for(const id of ids)trial.account.combatCompanionProgress![id]={...trial.account.combatCompanionProgress![id],level:20,ascensionTier:2,bondLevel:10,bondXp:2520,bondTraitUnlocked:true};
-trial=command(trial,'companion_trial_start',{ids});const run=trial.account.companionTrialProgress!.season.activeRun!;
-rejects(()=>command(trial,'companion_level',{id:ids[0]}),'active team cannot level');rejects(()=>command(trial,'companion_trial_start',{ids}),'only one active trial');
-trial=parseSaveBackup(createSaveBackup(trial));ok(trial.account.companionTrialProgress!.season.activeRun!.runId===run.runId,'active run survives reload');
-trial=command(trial,'companion_trial_floor',{id:run.runId,floor:1});ok(trial.account.companionLastBattle!.won,'actual combat resolves first floor');ok(trial.account.companionTrialProgress!.season.firstClearFloors.includes(1),'first clear recorded');ok(trial.account.longTermMetrics?.['companions.trial.floor.1.attempts']===1&&trial.account.longTermMetrics?.['companions.trial.floor.1.wins']===1,'Trial floor outcome telemetry recorded');ok((trial.account.longTermMetrics?.['companions.trial.floor.1.team_power_total']??0)>0,'Trial Team Power telemetry recorded');
-rejects(()=>command(trial,'companion_trial_floor',{id:run.runId,floor:1}),'same floor cannot settle twice');
-const rolled=command(trial,'claim',undefined,Date.UTC(2026,9,1));ok(rolled.account.companionTrialProgress!.season.currentSeasonHighestFloor===0&&!rolled.account.companionTrialProgress!.season.activeRun,'UTC month resets Trial');ok(rolled.account.combatCompanionProgress!.UNIT_001.level===20,'month retains permanent progress');
 let missionState=fixture();missionState.account.combatCompanionProgress!.UNIT_001.level=5;missionState.account.companionSanctuary!.expeditionPensLevel=1;
 missionState=command(missionState,'companion_assignment_start',{id:'MISSION_SCOUT_2H',ids:['UNIT_001']});let assignment=missionState.account.companionAssignments![0];ok(companionAvailability(missionState,'UNIT_001').status==='expedition','assigned companion reports expedition status');ok(companionAssignmentStatusLabel(assignment,now).includes('remaining'),'active Expedition shows remaining time');ok(companionAssignmentStatusLabel(assignment,Date.parse(assignment.endsAt))==='Ready to claim','finished Expedition shows ready-to-claim state');const unavailableSuggestion=recommendedCompanionTrialTeam(missionState);ok(!unavailableSuggestion.ready&&unavailableSuggestion.missingRoles.includes('damage'),'Trial guidance reports a busy missing role');
 rejects(()=>command(missionState,'companion_equip',{id:'UNIT_001'}),'assigned companion cannot equip');rejects(()=>command(missionState,'companion_assignment_claim',{id:assignment.assignmentId}),'early claim rejected');
@@ -256,10 +240,6 @@ capped=claimSanctuaryTraining(capped,now);capped=claimSanctuaryEssence(capped,no
 ok(JSON.stringify(claimSanctuaryTraining(capped,now))===JSON.stringify(capped),'training offline cap cannot be repeatedly harvested');
 ok(JSON.stringify(claimSanctuaryEssence(capped,now))===JSON.stringify(capped),'basin offline cap cannot be repeatedly harvested');
 ok(fixture().account.companionPhase2Profile?.showcaseSlotsUnlocked===1,'new collection starts with one showcase slot');
-const busy=command(command(fixture(),'companion_equip',{id:'UNIT_001'}),'companion_trial_start',{ids});
-ok(companionCombatContribution(busy).outputMultiplier===1,'trial companion cannot assist simultaneous hunt');
-const busyXp=busy.account.combatCompanionProgress!.UNIT_001.xp;
-ok(recordCompanionActivity(busy,'combat','MOSS_RAT',10,now).account.combatCompanionProgress!.UNIT_001.xp===busyXp,'trial companion cannot gain simultaneous hunt XP');
 const supplies=fixture();supplies.account.companionSanctuary!.expeditionPensLevel=1;
 supplies.account.companionMaterials={...supplies.account.companionMaterials,SUPPLIES:5};
 const suppliesGold=supplies.character!.gold;rejects(()=>command(supplies,'companion_supplies'),'retired supply purchase rejected');
@@ -272,10 +252,6 @@ ok(convertedAgain.bank.gold===supplyBank+250,'supply compensation survives reloa
 let bondReward=fixture();rejects(()=>command(bondReward,'companion_bond_reward',{id:'UNIT_001'}),'bond reward needs real progression');bondReward.account.combatCompanionProgress!.UNIT_001=applyCompanionBondXp(bondReward.account.combatCompanionProgress!.UNIT_001,270);
 const bondEssence=bondReward.account.companionEssence!;bondReward=command(bondReward,'companion_bond_reward',{id:'UNIT_001'});ok(bondReward.account.companionEssence===bondEssence+20,'bond milestone paid');
 bondReward=parseSaveBackup(createSaveBackup(bondReward));rejects(()=>command(bondReward,'companion_bond_reward',{id:'UNIT_001'}),'bond reward cannot replay after reload');
-let monthly=fixture();rejects(()=>command(monthly,'companion_monthly',{id:'NO_PRESTIGE_15'}),'monthly incomplete cannot claim');monthly.account.companionTrialProgress!.season.monthlyChallengeCompletion.NO_PRESTIGE_15=true;
-monthly=command(monthly,'companion_monthly',{id:'NO_PRESTIGE_15'});ok(monthly.account.companionEssence===10120,'monthly reward paid');monthly=parseSaveBackup(createSaveBackup(monthly));rejects(()=>command(monthly,'companion_monthly',{id:'NO_PRESTIGE_15'}),'monthly claim survives reload');
-rejects(()=>command(monthly,'companion_monthly',{id:'NO_PRESTIGE_15'},Date.UTC(2026,9,1)),'expired monthly completion cannot pay next season');
-const recoveryTrial=parseSaveBackup(createSaveBackup(trial));ok(recoveryTrial.account.companionBattleReadyAtMs!>now,'battle recovery persists');rejects(()=>command(recoveryTrial,'companion_trial_floor',{id:run.runId,floor:2}),'consecutive rewards respect simulated combat duration');
 let rematch=fixture();rejects(()=>command(rematch,'companion_boss_rematch'),'rematch requires first story clear');rematch.character={...rematch.character!,level:100,xp:characterTotalXpAtLevel(100),hp:5000,currentHp:5000,attack:5000,defense:1200};rematch.defeatedBossIds=['FALLEN_KNIGHT'];rematch.account.companionBossClears={FALLEN_KNIGHT:1};
 rematch=command(rematch,'companion_boss_rematch');ok(fallenKnightWeeklyStatus(rematch,now).remaining===2,'first successful rematch leaves two rewarded clears');ok(rematch.account.companionLastBattle?.title==='Fallen Knight rematch','rematch result is visible');
 rematch=parseSaveBackup(createSaveBackup(rematch));ok(fallenKnightWeeklyStatus(rematch,now).remaining===2,'weekly boss allowance survives reload');rematch=command(rematch,'companion_boss_rematch');ok(fallenKnightWeeklyStatus(rematch,now).remaining===1,'second rewarded rematch remains available');rematch=command(rematch,'companion_boss_rematch');ok(fallenKnightWeeklyStatus(rematch,now).remaining===0,'third rewarded rematch reaches weekly cap');rejects(()=>command(rematch,'companion_boss_rematch'),'fourth rewarded rematch cannot replay in the same UTC week');const nextBossWeek=now+7*86400000;rematch.character={...rematch.character!,level:100,xp:characterTotalXpAtLevel(100),currentHp:rematch.character!.hp};command(rematch,'companion_boss_rematch',undefined,nextBossWeek);ok(true,'next UTC week permits the next rewarded rematch');

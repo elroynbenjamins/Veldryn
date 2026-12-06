@@ -1,0 +1,40 @@
+name: Normalize alt weapon icons
+
+# Manual packaging pass: runs the shared Equipment 2.0 normalizer on the ALT_* chat weapon
+# icons only, checks the art contract, and pushes the result to a review branch.
+on:
+  workflow_dispatch:
+
+jobs:
+  normalize:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'Pillow>=11,<13'
+      - name: Normalize ALT_* icons only
+        shell: bash
+        run: |
+          set -euo pipefail
+          folder=apps/mobile/assets/equipment-2-0/weapons-chat
+          work="$RUNNER_TEMP/alt-icons"
+          mkdir -p "$work"
+          cp "$folder"/ALT_*.webp "$work"/
+          python tools/normalize-chat-weapon-icons.py --folder "$work"
+          cp "$work"/ALT_*.webp "$folder"/
+      - name: Art contract
+        run: python -m unittest discover -s tools -p 'test_equipment_v2_*.py' -v
+      - name: Push review branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b claude/normalize-alt-weapon-icons
+          git add apps/mobile/assets/equipment-2-0/weapons-chat
+          git commit -m "art(eq2): normalize alt weapon icons to the canonical 192px safe inset"
+          git push --force origin claude/normalize-alt-weapon-icons

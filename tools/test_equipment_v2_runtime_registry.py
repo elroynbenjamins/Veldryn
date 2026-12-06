@@ -8,6 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 ASSETS=ROOT/"apps/mobile/assets/equipment-2-0/accepted"
 REGISTRY=ROOT/"apps/mobile/src/theme/equipment-v2-runtime-art.generated.ts"
 CATALOG=ROOT/"apps/mobile/src/content/equipment-v2-launch-preview.generated.ts"
+STAGED=ROOT/"apps/mobile/src/content/equipment-v2-staged-art-identities.generated.ts"
 ITEM_ARTWORK=ROOT/"apps/mobile/src/components/ItemArtwork.tsx"
 EQUIPMENT_ARTWORK=ROOT/"apps/mobile/src/components/EquipmentArtwork.tsx"
 CATALOGUE_PREVIEW=ROOT/"apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx"
@@ -26,14 +27,16 @@ class EquipmentV2RuntimeRegistryTests(unittest.TestCase):
         assets={path.stem for path in ASSETS.glob("*.webp")}
         catalog_ids=set(re.findall(r'^\["(EQ2_[A-Z0-9_]+)"',self.catalog,re.M))
         self.assertGreaterEqual(len(self.registered),MINIMUM_ACCEPTED_COUNT)
-        self.assertEqual(set(self.registered),assets)
-        self.assertEqual(set(self.registered),set(self.registered.values()))
-        self.assertTrue(set(self.registered)<=catalog_ids)
+        # Canonical aliases may point several item IDs at one accepted icon.
+        self.assertEqual(set(self.registered.values()),assets)
+        self.assertTrue(assets<=set(self.registered))
+        staged_ids=set(re.findall(r"{id:'(EQ2_[A-Z0-9_]+)'",STAGED.read_text(encoding="utf-8")))
+        self.assertTrue(set(self.registered)<=catalog_ids|staged_ids)
 
     def test_registry_uses_only_static_exact_id_requires(self):
         requires=re.findall(r"require\('([^']+)'\)",self.registry)
         self.assertEqual(len(requires),len(self.registered))
-        self.assertEqual(len(requires),len(set(requires)))
+        self.assertEqual(set(requires),{f"../../assets/equipment-2-0/accepted/{name}.webp" for name in self.registered.values()})
         self.assertNotIn("name",self.registry.lower().split("export function",1)[0])
 
     def test_equipment_renderer_prefers_exact_icons_without_changing_legacy_fallback(self):

@@ -5,7 +5,7 @@ const source=fs.readFileSync('src/components/GatheringActivityList.tsx','utf8');
 const availability=fs.readFileSync('src/core/regional-gathering.ts','utf8');
 const regionScreen=fs.readFileSync('src/components/RegionalGathering.tsx','utf8');
 const skillsScreen=fs.readFileSync('src/screens/SkillsScreen.tsx','utf8');
-check(source.includes('card:{minHeight:64'),'Collapsed gathering cards must retain their existing 64px height');
+check(source.includes('card:{minHeight:56'),'Collapsed gathering cards must keep the compact 56px height, above the 44px touch minimum');
 check(source.includes('const [expandedDropId,setExpandedDropId]'),'Drop disclosure is local and starts closed');
 check(source.includes('const drops=expanded?gatheringDropPreview(activity,state):[]'),'Drop details must only be built while expanded');
 check(source.includes('return <View key={activity.id}'),'The card container is not an outer pressable');

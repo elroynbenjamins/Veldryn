@@ -37,7 +37,8 @@ async function main(){
  assert.equal(calls,1);
  const requestHash=createHash('sha256').update(JSON.stringify({runId:run,requestId:valid.requestId,potionId:valid.potionId})).digest('hex');
  assert.deepEqual(seen,{p_account_id:account,p_run_id:run,p_request_id:valid.requestId,p_request_hash:requestHash,p_potion_id:valid.potionId});
- const sql=readFileSync('supabase/migrations/20261104100500_online_coop_alchemy_healing_potions.sql','utf8');
+ // The latest definition of the tonic RPC is the authority.
+ const sql=readFileSync('supabase/migrations/20261206120000_coop_harmony_ability_power_tonic.sql','utf8');
  // SQL is the authority for consumption; assert every potion mapping stays
  // exactly aligned with the mobile crafting catalog.
  for(const potion of POTIONS){
@@ -49,6 +50,8 @@ async function main(){
   if(e.damageReductionFraction>0)assert.ok(line!.includes('v_incoming:='+(1-e.damageReductionFraction).toFixed(2)),potion.id+' reduction parity');
   if(e.healingStrengthFraction>0)assert.ok(line!.includes('v_healing:='+(1+e.healingStrengthFraction).toFixed(2)),potion.id+' healing parity');
   if(e.shieldStrengthFraction>0)assert.ok(line!.includes('v_shielding:='+(1+e.shieldStrengthFraction).toFixed(2)),potion.id+' shield parity');
+  if(e.abilityPowerFraction>0)assert.ok(line!.includes('v_ability:='+(1+e.abilityPowerFraction).toFixed(2)),potion.id+' ability power parity');
+  else assert.ok(!line!.includes('v_ability:='),potion.id+' has no ability power');
  }
 
  for(const clause of [
@@ -60,7 +63,8 @@ async function main(){
   'from public.online_game_states where account_id=p_account_id for update',
   "when 'OATH_VIGOR_TONIC' then v_outgoing:=1.15",
   "when 'OATH_WARD_TONIC' then v_incoming:=0.85",
-  "when 'OATH_HARMONY_TONIC' then v_outgoing:=1.06;v_healing:=1.15;v_shielding:=1.15",
+  "when 'OATH_HARMONY_TONIC' then v_outgoing:=1.06;v_ability:=1.30",
+  "'shielding',v_shielding,'ability',v_ability)",
   'preparedAlchemyPotionIdsByActor',
   'coop_idempotency_receipts',
   'revision=revision+1',

@@ -1,7 +1,10 @@
+import {createHash} from 'node:crypto';
 import type {GameState} from '../../apps/mobile/src/core/types';
+import {sandTyrantPlayerSnapshot} from '../../apps/mobile/src/core/game';
+import {SAND_TYRANT_ENCOUNTER,simulateStoryBossBattle,type FallenKnightPlayerSnapshot,type StoryBossBattleResult} from '../../apps/mobile/src/core/story-boss';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../../apps/mobile/src/core/progression';
 import type {CombatantDefinition} from '../src/server/combat/types';
-import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
+import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,type RegionalBossOutcomeV1,type RegionalCombatReplayCueV1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
 import {deriveOnlineCoopLoadout} from './coop-loadout';
 import {deriveRole} from '../src/server/coop/role-readiness';
 import {GameplayError,type GameplayServices} from './gameplay';
@@ -25,6 +28,40 @@ class RpcRegionalCombatStore implements RegionalCombatStoreV1{
  async commitResult(input:RegionalCombatStoredResultV1){return this.services.rpc<{duplicate:boolean;result:RegionalCombatStoredResultV1}>('commit_regional_combat_result_server_v1',{p_account_id:this.accountId,p_receipt_id:input.receiptId,p_result:input});}
 }
 
+/** The Sand Tyrant fights on the 2.0 story-boss engine (class skill kits, compact
+ * stats, tier-4 gear check). Its character snapshot is frozen with the reservation. */
+const SAND_TYRANT_CONTENT_ID='BOSS_002';
+type StoryBossReservedPlayer=RegionalCombatReservationV1['player']&{storyBossSnapshot?:FallenKnightPlayerSnapshot};
+function storyBossReplayCues(battle:StoryBossBattleResult,playerName:string):RegionalCombatReplayCueV1[]{
+ const important:RegionalCombatReplayCueV1[]=[],actions:RegionalCombatReplayCueV1[]=[];
+ for(const event of battle.events){
+  const amount=event.amount===undefined?undefined:Number(event.amount.toFixed(2));
+  if(event.type==='phase')important.push({atMs:event.atMs,type:'phase',actorName:battle.bossName,abilityName:event.label});
+  else if(event.type==='telegraph')important.push({atMs:event.atMs,type:'cast',actorName:battle.bossName,targetName:playerName,abilityName:event.label.replace(/ incoming$/,'')});
+  else if(event.type==='victory')important.push({atMs:event.atMs,type:'victory'});
+  else if(event.type==='defeat')important.push({atMs:event.atMs,type:'wipe'});
+  else if(event.type==='boss_hit'&&amount!==undefined)actions.push({atMs:event.atMs,type:'damage',actorName:battle.bossName,targetName:playerName,abilityName:event.label,amount,...(event.critical?{critical:true}:{})});
+  else if(event.type==='player_hit'&&amount!==undefined&&(event.critical||event.skillKind==='damage'))actions.push({atMs:event.atMs,type:'damage',actorName:playerName,targetName:battle.bossName,abilityName:event.skillKind==='damage'?event.label:'Basic Attack',amount,...(event.critical?{critical:true}:{})});
+  else if(event.type==='class_skill'&&amount!==undefined)actions.push({atMs:event.atMs,type:event.skillKind==='heal'?'heal':'shield',actorName:playerName,targetName:playerName,abilityName:event.label,amount});
+ }
+ const sampled=actions.length<=14?actions:Array.from({length:14},(_,i)=>actions[Math.min(actions.length-1,Math.floor(i*actions.length/14))]);
+ return [...important,...sampled].sort((a,b)=>a.atMs-b.atMs).slice(0,24);
+}
+export function resolveSandTyrantReservationV1(reservation:RegionalCombatReservationV1,seed:string):RegionalBossOutcomeV1|undefined{
+ const snapshot=(reservation.player as StoryBossReservedPlayer).storyBossSnapshot;
+ if(reservation.contentId!==SAND_TYRANT_CONTENT_ID||!snapshot||typeof snapshot!=='object')return undefined;
+ const battle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,snapshot,seed,'story');
+ const healingDone=battle.events.reduce((total,event)=>total+(event.type==='class_skill'&&event.skillKind==='heal'?event.amount??0:0),0);
+ return {
+  victory:battle.won,reason:battle.won?'victory':'wipe',durationMs:battle.durationMs,
+  eventDigest:createHash('sha256').update(JSON.stringify(battle.events)).digest().toString('hex'),
+  damageDone:battle.bossMaxHp-battle.finalBossHp,healingDone,
+  playerHp:battle.finalPlayerHp,playerMaxHp:battle.playerMaxHp,playerName:snapshot.name,
+  enemyHp:battle.finalBossHp,enemyMaxHp:battle.bossMaxHp,enemyName:battle.bossName,
+  replayCues:storyBossReplayCues(battle,snapshot.name),
+ };
+}
+
 export interface RegionalCombatStartRequestV1{requestId:string;characterId:string;encounterId:string;}
 
 function projection(reservation:RegionalCombatReservationV1){
@@ -43,12 +80,13 @@ export class OnlineRegionalCombatRuntimeV1{
   const access=await this.services.rpc<AccessResult>('regional_combat_access_server_v1',{p_account_id:accountId,p_character_id:request.characterId,p_zone_id:encounter.zoneId,p_content_id:encounter.contentId,p_required_level:rebaseLevel(encounter.level)});
   if(!access.allowed)throw new GameplayError(access.reason??'regional_encounter_locked',403);
   const role=deriveRole(loadout.classId),snapshot={...loadout.stats,role};
+  const extra=encounter.contentId===SAND_TYRANT_CONTENT_ID?{storyBossSnapshot:sandTyrantPlayerSnapshot(game.state)}:undefined;
   const store=new RpcRegionalCombatStore(this.services,accountId);
   const reservation=await startRegionalCombatV1({
    store,
    authorizer:{
     async assertEncounterUnlocked(){},
-    async loadVerifiedPlayer(){return {snapshot,abilities:structuredClone(loadout.abilities)};},
+    async loadVerifiedPlayer(){return {snapshot,abilities:structuredClone(loadout.abilities),...(extra?{extra}:{})};},
    },
    rewards:this.services,
    randomId:()=>this.services.randomId(),
@@ -68,7 +106,7 @@ export class OnlineRegionalCombatRuntimeV1{
  async resolve(accountId:string,receiptId:string){
   const store=new RpcRegionalCombatStore(this.services,accountId);
   const resolution=await resolveRegionalCombatV1({
-   store,
+   store,resolveBoss:resolveSandTyrantReservationV1,
    authorizer:{async assertEncounterUnlocked(){throw new Error('not_used');},async loadVerifiedPlayer(){throw new Error('not_used');}},
    rewards:this.services,
    randomId:()=>this.services.randomId(),randomSeed:()=>this.services.randomId(),nowMs:()=>Date.now(),

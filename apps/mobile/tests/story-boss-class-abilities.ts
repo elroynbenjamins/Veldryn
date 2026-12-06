@@ -1,7 +1,7 @@
 import {assert} from './test-assert';
 import {CLASSES} from '../src/content/classes';
 import {HUNT_CLASS_TECHNIQUES} from '../src/core/hunt-active-abilities';
-import {simulateFallenKnightStoryBattle} from '../src/core/story-boss';
+import {classSkillDamageShare,simulateFallenKnightStoryBattle} from '../src/core/story-boss';
 import {effectiveStats,previewFallenKnightBattle} from '../src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {ClassId} from '../src/core/types';
@@ -33,7 +33,9 @@ for(const cls of CLASSES){
  if(offensive.has(cls.id)){
   assert.ok(skills.every(e=>e.type==='player_hit'&&e.skillKind==='damage'),'Damage classes need actual landed strikes: '+cls.id);
  }else if(defensive.has(cls.id)){
-  assert.ok(skills.every(e=>e.type==='class_skill'&&(e.skillKind==='heal'||e.skillKind==='shield')),'Support and tank skills must be resolved, not cosmetic attack banners: '+cls.id);
+  // Tanks and supports guard or heal a real boss hit, then charge one real skill strike.
+  assert.ok(skills.some(e=>e.type==='class_skill'&&(e.skillKind==='heal'||e.skillKind==='shield')),'Support and tank skills must resolve real guards or heals: '+cls.id);
+  assert.ok(skills.every(e=>(e.type==='class_skill'&&(e.skillKind==='heal'||e.skillKind==='shield'))||(e.type==='player_hit'&&e.skillKind==='damage')),'Support and tank skills must be resolved, not cosmetic attack banners: '+cls.id);
  }
  assert.equal(replay.events.filter(e=>e.type==='heal').length,0,'Boss fights never drink healing potions, even with stock equipped: '+cls.id);
  assert.ok(replay.events.every(e=>Number.isFinite(e.playerHp)&&Number.isFinite(e.bossHp)&&e.playerHp>=0&&e.bossHp>=0),'All class snapshots must have finite HP: '+cls.id);
@@ -52,7 +54,10 @@ assert.ok(unknown.events.every(e=>e.type!=='class_skill'&&e.skillKind===undefine
 const none=simulateFallenKnightStoryBattle({...dummy,classId:'IRONWARDEN',classSkillLevel:1},'boss-guard-base','rematch');
 const max=simulateFallenKnightStoryBattle({...dummy,classId:'IRONWARDEN',classSkillLevel:100},'boss-guard-base','rematch');
 const totalGuard=(events:typeof none.events)=>events.filter(e=>e.type==='class_skill'&&e.skillKind==='shield').reduce((sum,e)=>sum+(e.amount??0),0);
-assert.ok(totalGuard(max.events)>=totalGuard(none.events),'Higher combat skill ranks must not reduce guard protection');
+// Higher ranks also strike harder and end the fight sooner, so compare the first
+// guard (the same answered boss hit) rather than the fight's total.
+const firstGuard=(events:typeof none.events)=>events.find(e=>e.type==='class_skill'&&e.skillKind==='shield')?.amount??0;
+assert.ok(firstGuard(max.events)>=firstGuard(none.events),'Higher combat skill ranks must not reduce guard protection');
 assert.ok(totalGuard(max.events)>0,'A real incoming hit should activate the guard');
 assert.equal(none.foodConsumed,0,'No boss food under any combat class');
 // Specialized passive stats must change resolved boss outcomes, not merely the UI.
@@ -63,6 +68,24 @@ assert.ok(firstLanded(ravagerBreak.events)>=firstLanded(ravagerBase.events),'Bre
 const hexBase=simulateFallenKnightStoryBattle({...dummy,classId:'HEXWEAVER',hexPotency:0},'specialist-hex','rematch');
 const hexBoost=simulateFallenKnightStoryBattle({...dummy,classId:'HEXWEAVER',hexPotency:.05},'specialist-hex','rematch');
 assert.ok(firstLanded(hexBoost.events)>firstLanded(hexBase.events),'Hexcraft must increase resolved boss damage');
+// Gear Ability Damage reaches boss class-skill strikes (and only those), as in hunts.
+const firstSkillHit=(events:typeof none.events)=>events.find(e=>e.type==='player_hit'&&e.skillKind==='damage')?.amount??0;
+const firstPlainHit=(events:typeof none.events)=>events.find(e=>e.type==='player_hit'&&!e.skillKind)?.amount??0;
+const apBase=simulateFallenKnightStoryBattle({...dummy,classId:'RAVAGER',gearAbilityDamage:0},'specialist-gear-ap','rematch');
+const apBoost=simulateFallenKnightStoryBattle({...dummy,classId:'RAVAGER',gearAbilityDamage:.2},'specialist-gear-ap','rematch');
+assert.ok(firstSkillHit(apBoost.events)>firstSkillHit(apBase.events),'Gear Ability Damage must increase resolved boss skill damage');
+assert.equal(firstPlainHit(apBoost.events),firstPlainHit(apBase.events),'Gear Ability Damage never touches plain strikes');
+// Specialization guard: even at the 50% cap, Ability Damage only scales the class's
+// skill share of damage: each skill strike gains at most +50% and plain strikes
+// nothing, so a full stack is worth skill share x 50% (3-17%), never the whole kit.
+for(const classId of ['IRONWARDEN','RAVAGER','WAYFINDER','HEXWEAVER','KNIFE_DANCER'] as const){
+ const plain=simulateFallenKnightStoryBattle({...dummy,classId,gearAbilityDamage:0},'specialist-cap-'+classId,'rematch');
+ const capped=simulateFallenKnightStoryBattle({...dummy,classId,gearAbilityDamage:5},'specialist-cap-'+classId,'rematch');
+ const ratio=firstSkillHit(capped.events)/firstSkillHit(plain.events);
+ assert.ok(ratio>1.45&&ratio<=1.5001,`Ability Damage must cap at +50% skill damage, got x${ratio.toFixed(3)}: ${classId}`);
+ assert.equal(firstPlainHit(capped.events),firstPlainHit(plain.events),'Capped Ability Damage never touches plain strikes: '+classId);
+ assert.ok(classSkillDamageShare(classId)*.5<=.175,'A full Ability Damage stack is worth at most 17.5% of output: '+classId);
+}
 const dawnBase=simulateFallenKnightStoryBattle({...dummy,classId:'DAWNKEEPER',classHealingMultiplier:1},'specialist-dawn','rematch');
 const dawnBoost=simulateFallenKnightStoryBattle({...dummy,classId:'DAWNKEEPER',classHealingMultiplier:1.1},'specialist-dawn','rematch');
 const firstClassHeal=(events:typeof none.events)=>events.find(e=>e.type==='class_skill'&&e.skillKind==='heal')?.amount??0;

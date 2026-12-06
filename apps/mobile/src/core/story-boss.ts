@@ -1,6 +1,6 @@
 import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
-import {regionalEnemySecondaryStats} from './regional-enemy-stats';
+import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
 import type {ClassId} from './types';
 
@@ -49,14 +49,18 @@ export interface FallenKnightPlayerSnapshot{
   potionQuantity?:number;
   autoEatThresholdPct:number;
   /** Buff tonic healing strength (1 = no tonic). Scales class restoration only. */
+  /** Harmony tonic ability power fraction (0.25 = +25%). */
+  tonicAbilityPower?:number;
+  /** Gear Ability Damage fraction (weapon/equipment rolls); scales class skill damage only, as in hunts. */
+  gearAbilityDamage?:number;
   tonicHealingMultiplier?:number;
   /** Buff tonic shield strength (1 = no tonic). Scales class guard prevention only. */
   tonicShieldMultiplier?:number;
 }
 
-export interface FallenKnightBattleResult{
-  bossId:'FALLEN_KNIGHT';
-  bossName:'Fallen Knight';
+export interface StoryBossBattleResult{
+  bossId:string;
+  bossName:string;
   mode:'story'|'rematch';
   won:boolean;
   durationMs:number;
@@ -95,13 +99,113 @@ function mitigation(defense:number){
   return clamp(defense/Math.max(1,defense+110),0,.72);
 }
 
-export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapshot,seed:string,mode:'story'|'rematch'='story'):FallenKnightBattleResult{
+/** Fallen Knight class-skill kits. damageShare: share of the class's boss damage
+ * that comes from its skill strikes (plain strikes are scaled by 1-damageShare).
+ * guard / followupGuard: share of the answered boss hit prevented. heal: share of
+ * the answered hit restored. recoverPrevented: share of the prevented damage
+ * restored. strikeTune corrects the cast-cadence estimate per class. pressure scales
+ * the boss's hits on this class so every class lands near the same win rate. */
+export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupGuard?:number;heal?:number;recoverPrevented?:number;strikeTune?:number;pressure?:number;resilience?:number}
+// pressure and resilience (with base HP 72000, 92448 effective) are tuned on
+// Equipment 2.0 gear at level 25: each class wins ~10/12 with common Q50 T2 and its
+// best tier-1 tonic, 6-8/12 at common Q25 T2, and 0/12 at common T1 (measured over 48
+// seeds; see tests/fallen-knight-gear-food.ts). Equipment 2.0 roles differ widely
+// (damage classes ~130 HP, tanks ~400 HP and 105 defense), hence the pressure spread.
+// resilience divides the fighter's damage so damage classes fight about as long as
+// tanks: every class takes roughly 32-36 seconds in matching gear.
+export const FALLEN_KNIGHT_SKILL_KITS:Readonly<Record<ClassId,FallenKnightSkillKit>>={
+  IRONWARDEN:{damageShare:.08,guard:.55,pressure:1.97,resilience:1.15},
+  BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.2,resilience:1.05},
+  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:1.59,resilience:1.15},
+  WAYFINDER:{damageShare:.33,strikeTune:1.2,pressure:.36,resilience:1.8},
+  RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:.36,resilience:1.9},
+  HEXWEAVER:{damageShare:.35,pressure:.39,resilience:1.8},
+  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:.4,resilience:2},
+  DAWNKEEPER:{damageShare:.06,heal:.8,pressure:1.86,resilience:1},
+  STONECALLER:{damageShare:.12,guard:.5,recoverPrevented:.2,pressure:1.52,resilience:1.05},
+};
+
+/** Share of a class's damage that comes from its class skill (0 for unknown classes). */
+export function classSkillDamageShare(classId:string):number{
+  return Object.prototype.hasOwnProperty.call(FALLEN_KNIGHT_SKILL_KITS,classId)?FALLEN_KNIGHT_SKILL_KITS[classId as ClassId].damageShare:0;
+}
+
+/** One boss strike in the fixed rotation: every sixth attack is the collapse,
+ * every other third attack is the heavy strike, the rest are basic strikes. */
+export interface StoryBossStrike{id:string;label:string;coeff:number;telegraphMs:number}
+/** A solo boss on the 2.0 story-boss engine. Stats use the compact monster scale. */
+export interface StoryBossEncounter{
+  id:string;name:string;level:number;hp:number;attack:number;defense:number;
+  secondary:RegionalEnemySecondaryStats;
+  maxDurationMs:number;
+  /** Boss HP fractions that open phase II and phase III. */
+  phase2At:number;phase3At:number;
+  /** Per-class scale on the boss's hits; lands every class in the same win band. */
+  pressure:Readonly<Record<ClassId,number>>;
+  /** Per-class divisor on the fighter's damage. Damage classes would otherwise end the
+   * fight in half the time a tank needs; this keeps every class near the same length. */
+  resilience:Readonly<Record<ClassId,number>>;
+  basic:StoryBossStrike;heavy:StoryBossStrike;collapse:StoryBossStrike;
+  text:{start:string;phase2Id:string;phase2Telegraph:string;phase2Label:string;phase3Id:string;phase3Telegraph:string;phase3Label:string;
+    enrageId:string;enrageTelegraph:string;enrageLabel:string;victory:string;defeat:string};
+}
+export type FallenKnightBattleResult=StoryBossBattleResult&{bossId:'FALLEN_KNIGHT';bossName:'Fallen Knight'};
+const classPressure=(pick:(kit:FallenKnightSkillKit)=>number)=>Object.fromEntries(Object.entries(FALLEN_KNIGHT_SKILL_KITS).map(([id,kit])=>[id,pick(kit)])) as Record<ClassId,number>;
+
+export function fallenKnightEncounter():StoryBossEncounter{
   const monster=MONSTERS.find(row=>row.id==='FALLEN_KNIGHT');
   if(!monster)throw new Error('fallen_knight_missing');
-  const bossSecondary=regionalEnemySecondaryStats(monster);
+  return {id:'FALLEN_KNIGHT',name:'Fallen Knight',level:monster.level,hp:monster.hp,attack:monster.attack,defense:monster.defense,
+    secondary:regionalEnemySecondaryStats(monster),maxDurationMs:FALLEN_KNIGHT_MAX_DURATION_MS,phase2At:.65,phase3At:.30,
+    pressure:classPressure(kit=>kit.pressure??1),resilience:classPressure(kit=>kit.resilience??1),
+    basic:{id:'FALLEN_SLASH',label:'Fallen Slash',coeff:1,telegraphMs:0},
+    heavy:{id:'OATHBREAKER',label:'Oathbreaker',coeff:1.62,telegraphMs:900},
+    collapse:{id:'OATHGLASS_COLLAPSE',label:'Oathglass Collapse',coeff:1.38,telegraphMs:1250},
+    text:{start:'The Fallen Knight raises the oathglass blade.',
+      phase2Id:'OATHGLASS_WARD',phase2Telegraph:'Oathglass Ward forming',phase2Label:'PHASE II · Oathglass Ward',
+      phase3Id:'LAST_OATH',phase3Telegraph:'The Last Oath ignites',phase3Label:'PHASE III · Last Oath',
+      enrageId:'OATHGLASS_ENRAGE',enrageTelegraph:'The oathglass blade overloads.',enrageLabel:'Oathglass Rupture',
+      victory:'The Fallen Knight falls.',defeat:'You are forced back from the oathglass road.'}};
+}
+
+/** The Sand Tyrant (Sunscar, level 45) on the same engine and class kits as the
+ * Fallen Knight. By Sunscar a character is expected to bring more than gear: the
+ * reference preparation is common Q50 T4 Equipment 2.0 gear enchanted to +2, five
+ * Grade II stat gems and a levelled rare companion. No tonic is brought to this fight
+ * yet. Measured at level 45 over 48 seeds (tests/sand-tyrant-gear-balance.ts): that
+ * preparation wins 10-10.75/12 per class, the same at Q25 6-7.5/12, bare T4 gear
+ * without enchants, gems or a companion 4-6.5/12, and T3 gear 0/12 even with the
+ * extras. Fights last roughly 32-38 seconds for every class. */
+export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
+  id:'BOSS_002',name:'The Sand Tyrant',level:45,hp:200000,attack:120,defense:60,
+  secondary:{accuracy:.93,evasion:.05,critChance:.08,critMultiplier:1.6,haste:.03},
+  maxDurationMs:100_000,phase2At:.66,phase3At:.33,
+  pressure:{IRONWARDEN:3.49,BASTION:4.6,DREADGUARD:2.75,WAYFINDER:.44,RAVAGER:.45,HEXWEAVER:.46,KNIFE_DANCER:.5,DAWNKEEPER:3.49,STONECALLER:2.17},
+  resilience:{IRONWARDEN:1.15,BASTION:.85,DREADGUARD:1.1,WAYFINDER:1.65,RAVAGER:1.65,HEXWEAVER:1.8,KNIFE_DANCER:1.8,DAWNKEEPER:.95,STONECALLER:.95},
+  basic:{id:'TYRANT_STRIKE',label:'Tyrant Strike',coeff:1,telegraphMs:0},
+  heavy:{id:'TYRANT_CHARGE',label:'Tyrant Charge',coeff:1.62,telegraphMs:900},
+  collapse:{id:'SOLAR_PILLAR',label:'Solar Pillar',coeff:1.38,telegraphMs:1250},
+  text:{start:'The Sand Tyrant rises from the dunes.',
+    phase2Id:'CROWN_OF_PILLARS',phase2Telegraph:'Crown of Pillars rising',phase2Label:'PHASE II · Crown of Pillars',
+    phase3Id:'TYRANT_SANDSTORM',phase3Telegraph:'The Tyrant Sandstorm closes in',phase3Label:'PHASE III · Tyrant Sandstorm',
+    enrageId:'SANDSTORM_COLLAPSE',enrageTelegraph:'The sandstorm collapses inward.',enrageLabel:'Sandstorm Collapse',
+    victory:'The Sand Tyrant falls.',defeat:'The sandstorm drives you back from the Crown.'},
+};
+
+export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapshot,seed:string,mode:'story'|'rematch'='story'):FallenKnightBattleResult{
+  return simulateStoryBossBattle(fallenKnightEncounter(),player,seed,mode) as FallenKnightBattleResult;
+}
+
+/** The 2.0 solo boss fight: class skill kits, one buff tonic, no food or healing potions. */
+export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKnightPlayerSnapshot,seed:string,mode:'story'|'rematch'='story'):StoryBossBattleResult{
+  const monster=boss,bossSecondary=boss.secondary,maxDurationMs=boss.maxDurationMs;
   const bossMaxHp=monster.hp,playerMaxHp=Math.max(1,Math.round(player.maxHp));
   let bossHp=bossMaxHp,playerHp=clamp(Math.round(player.currentHp||playerMaxHp),1,playerMaxHp);
   let phase=1,phaseWardUntilMs=0,rngIndex=0,bossAttackCount=0;
+  // Integer HP gates. Story hits clamp to these exact values, so phase entry must
+  // compare against the same integers: a ratio check (bossHp/max<=.65) never
+  // fires when max*.65 is fractional and would freeze the boss at the gate.
+  const phase2GateHp=Math.ceil(bossMaxHp*boss.phase2At),phase3GateHp=Math.ceil(bossMaxHp*boss.phase3At);
   // Boss techniques use the same authored identities as ordinary hunts and
   // dungeons, but cooldowns are anchored to this encounter's own clock.
   const classId=Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES,player.classId)?player.classId as ClassId:undefined;
@@ -111,29 +215,49 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
   const armorBreak=classId==='RAVAGER'?clamp(player.armorPenetration??0,0,.05):0;
   const hexPower=classId==='HEXWEAVER'?clamp(player.hexPotency??0,0,.05):0;
   const classHealingScale=clamp(player.classHealingMultiplier??1,1,1.2);
-  const tonicHealing=clamp(player.tonicHealingMultiplier??1,1,1.25),tonicShield=clamp(player.tonicShieldMultiplier??1,1,1.25);
-  let nextClassReadyAtMs=0,fortressFollowup=false,hexMarkPending=false;
+  // Ability power (Harmony tonics) scales everything a class skill does: the
+  // per-cast strike bonus and its caps, hex marks, sun strikes, the Knife Dancer
+  // speed-up, guards and restoration. Retired healing/shield multipliers are ignored.
+  const abilityPower=1+clamp(player.tonicAbilityPower??0,0,1);
+  const ap=abilityPower;
+  // Gear Ability Damage stacks with Harmony on skill damage only; gear Healing
+  // Power already reaches restoration through classHealingMultiplier.
+  const skillDamage=ap*(1+clamp(player.gearAbilityDamage??0,0,.5));
+  const playerAttackIntervalMs=clamp(Math.round(2350/Math.max(.65,(1+player.haste)*player.actionSpeedMultiplier)),900,3200);
+  let nextClassReadyAtMs=0,fortressFollowup=false,skillStrikePending=false;
+  // Class skills are their own actions. Each class gets a target share of its
+  // damage from skill strikes; plain strikes are scaled by (1-share), so total
+  // output with no Ability Power matches the old fight. Defensive classes
+  // also guard or heal the boss hit they answer.
+  const kit=classId?{...FALLEN_KNIGHT_SKILL_KITS[classId],pressure:boss.pressure[classId]}:undefined;
+  const bossResilience=Math.max(.1,classId?boss.resilience[classId]??1:1);
+  const skillStrikeShare=kit?.damageShare??0,plainStrikeScale=1-skillStrikeShare;
+  // Landed strikes per cast: offensive casts fire on the first landed strike
+  // after the cooldown; defensive casts answer a boss hit, then charge the
+  // next landed strike.
+  const castEveryMs=classAbility?Math.ceil(classAbility.cooldownSeconds*1000/(kit?.guard||kit?.heal?2850:1))*(kit?.guard||kit?.heal?2850:1):0;
+  const strikesPerCast=Math.max(1,castEveryMs/playerAttackIntervalMs);
+  const skillStrikeCoeff=skillStrikeShare*strikesPerCast*(kit?.strikeTune??1);
   const phasesReached:(1|2|3)[]=[1],events:StoryBossEvent[]=[];
   const playerHitChance=clamp(player.accuracy-bossSecondary.evasion,.55,.99);
-  const playerAttackIntervalMs=clamp(Math.round(2350/Math.max(.65,(1+player.haste)*player.actionSpeedMultiplier)),900,3200);
   let nextPlayerAt=650,nextBossAt=1800;
   const push=(event:Omit<StoryBossEvent,'playerHp'|'bossHp'|'phase'>)=>events.push({...event,playerHp:Math.max(0,Math.round(playerHp)),bossHp:Math.max(0,Math.round(bossHp)),phase:phase as 1|2|3});
-  push({atMs:0,type:'battle_start',label:'The Fallen Knight raises the oathglass blade.'});
+  push({atMs:0,type:'battle_start',label:boss.text.start});
 
   const enterPhase=(atMs:number,next:2|3)=>{
     phase=next;phasesReached.push(next);
     if(next===2){
       phaseWardUntilMs=atMs+7000;
-      push({atMs:Math.max(0,atMs-220),type:'telegraph',label:'Oathglass Ward forming',abilityId:'OATHGLASS_WARD'});
-      push({atMs:atMs+30,type:'phase',label:'PHASE II · Oathglass Ward'});
+      push({atMs:Math.max(0,atMs-220),type:'telegraph',label:boss.text.phase2Telegraph,abilityId:boss.text.phase2Id});
+      push({atMs:atMs+30,type:'phase',label:boss.text.phase2Label});
     }else{
-      push({atMs:Math.max(0,atMs-220),type:'telegraph',label:'The Last Oath ignites',abilityId:'LAST_OATH'});
-      push({atMs:atMs+30,type:'phase',label:'PHASE III · Last Oath'});
+      push({atMs:Math.max(0,atMs-220),type:'telegraph',label:boss.text.phase3Telegraph,abilityId:boss.text.phase3Id});
+      push({atMs:atMs+30,type:'phase',label:boss.text.phase3Label});
     }
   };
 
   let now=0;
-  while(now<FALLEN_KNIGHT_MAX_DURATION_MS&&bossHp>0&&playerHp>0){
+  while(now<maxDurationMs&&bossHp>0&&playerHp>0){
     if(nextPlayerAt<=nextBossAt){
       now=nextPlayerAt;
       const hit=random01(seed,rngIndex++)<=playerHitChance;
@@ -144,34 +268,28 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
         const variance=.94+random01(seed,rngIndex++)*.12;
         const bossWard=now<phaseWardUntilMs ? .86 : 1;
         const base=Math.max(1,player.power*38+player.attack*14-monster.defense*(1-armorBreak)*15);
-        const offensive=!!classAbility&&now>=nextClassReadyAtMs&&
-          (classId==='WAYFINDER'||classId==='RAVAGER'||classId==='HEXWEAVER'||classId==='KNIFE_DANCER');
-        // Offensive casts modify only landed, actually resolved player strikes.
-        // Small gains (<=5% per cast) leave T1/T2 boss progression meaningful.
-        const bonus=offensive
-          ?classId==='WAYFINDER'?.025:classId==='RAVAGER'?.045:classId==='HEXWEAVER'?.020:.025:0;
-        const markedBonus=hexMarkPending?.02:0;
-        const rolledAmount=Math.max(1,Math.round(base*variance*player.damageMultiplier*(1+hexPower)*bossWard*
-          (critical?player.critMultiplier:1)*(1+Math.min(.05,bonus*classScale)+markedBonus)));
-        let nextBossHp=Math.max(0,bossHp-rolledAmount);
-        if(mode==='story'&&phase===1&&nextBossHp<=bossMaxHp*.65)nextBossHp=Math.max(1,Math.ceil(bossMaxHp*.65));
-        else if(mode==='story'&&phase===2&&nextBossHp<=bossMaxHp*.30)nextBossHp=Math.max(1,Math.ceil(bossMaxHp*.30));
-        const amount=Math.max(1,bossHp-nextBossHp);
-        bossHp=nextBossHp;
-        const castName=offensive?classAbility!.name:undefined;
-        push({atMs:now,type:'player_hit',label:castName??(critical?'Critical strike!':'Strike'),
-          abilityId:offensive?classAbility!.id:'PLAYER_STRIKE',skillKind:offensive?'damage':undefined,amount,critical});
-        // Black Thread leaves a short one-strike hex. Scarlet Loop shortens
-        // only the *next* attack, not the boss's telegraphs or event clock.
-        if(hexMarkPending)hexMarkPending=false;
-        if(offensive){
-          nextClassReadyAtMs=now+Math.round(classAbility!.cooldownSeconds*1000);
-          if(classId==='HEXWEAVER')hexMarkPending=true;
-          if(classId==='KNIFE_DANCER')nextPlayerAt-=Math.min(140,Math.round(playerAttackIntervalMs*.055));
+        const offensive=!!classAbility&&now>=nextClassReadyAtMs&&!kit?.guard&&!kit?.heal;
+        const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1)/bossResilience;
+        const resolve=(raw:number)=>{
+          let nextBossHp=Math.max(0,bossHp-Math.max(1,Math.round(raw)));
+          if(mode==='story'&&phase===1&&nextBossHp<=phase2GateHp)nextBossHp=Math.max(1,phase2GateHp);
+          else if(mode==='story'&&phase===2&&nextBossHp<=phase3GateHp)nextBossHp=Math.max(1,phase3GateHp);
+          const dealt=Math.max(1,bossHp-nextBossHp);
+          bossHp=nextBossHp;
+          return dealt;
+        };
+        const amount=resolve(strikeDamage*plainStrikeScale);
+        push({atMs:now,type:'player_hit',label:critical?'Critical strike!':'Strike',abilityId:'PLAYER_STRIKE',amount,critical});
+        // A skill strike is its own hit: offensive classes on cooldown, defensive
+        // classes on the first landed strike after their guard or heal.
+        if((offensive||skillStrikePending)&&bossHp>0&&skillStrikeCoeff>0){
+          const skillAmount=resolve(strikeDamage*skillStrikeCoeff*classScale*skillDamage);
+          push({atMs:now+1,type:'player_hit',label:classAbility!.name,abilityId:classAbility!.id,skillKind:'damage',amount:skillAmount,critical});
         }
-        const hpPct=bossHp/bossMaxHp;
-        if(phase===1&&hpPct<=.65&&bossHp>0)enterPhase(now,2);
-        else if(phase===2&&hpPct<=.30&&bossHp>0)enterPhase(now,3);
+        skillStrikePending=false;
+        if(offensive)nextClassReadyAtMs=now+Math.round(classAbility!.cooldownSeconds*1000);
+        if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
+        else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
       }
       nextPlayerAt+=playerAttackIntervalMs;
       continue;
@@ -180,9 +298,8 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
     now=nextBossAt;bossAttackCount++;
     const phaseHaste=phase===3?.18:phase===2?.07:0;
     const attackInterval=clamp(Math.round(2850/(1+bossSecondary.haste+phaseHaste)),1450,3400);
-    let abilityId='FALLEN_SLASH',label='Fallen Slash',coeff=1,telegraph=0;
-    if(bossAttackCount%6===0){abilityId='OATHGLASS_COLLAPSE';label='Oathglass Collapse';coeff=1.38;telegraph=1250;}
-    else if(bossAttackCount%3===0){abilityId='OATHBREAKER';label='Oathbreaker';coeff=1.62;telegraph=900;}
+    const strike=bossAttackCount%6===0?boss.collapse:bossAttackCount%3===0?boss.heavy:boss.basic;
+    const abilityId=strike.id,label=strike.label,coeff=strike.coeff,telegraph=strike.telegraphMs;
     if(telegraph)push({atMs:Math.max(0,now-telegraph),type:'telegraph',label:`${label} incoming`,abilityId});
 
     const bossAccuracy=clamp(bossSecondary.accuracy+(phase===3?.025:0),.55,.99);
@@ -195,34 +312,34 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
       const variance=.95+random01(seed,rngIndex++)*.10;
       const raw=monster.attack*.29+monster.level*.14;
       const phaseDamage=phase===3?1.18:phase===2?1.06:1;
-      const incoming=Math.max(1,Math.round(raw*(1-mitigation(player.defense))*coeff*phaseDamage*variance*player.incomingDamageMultiplier*(critical?bossSecondary.critMultiplier:1)));
+      const incoming=Math.max(1,Math.round(raw*(1-mitigation(player.defense))*coeff*phaseDamage*variance*player.incomingDamageMultiplier*(kit?.pressure??1)*(critical?bossSecondary.critMultiplier:1)));
       let amount=incoming,prevented=0,restored=0;
-      const defensive=!!classAbility&&now>=nextClassReadyAtMs&&
-        (classId==='IRONWARDEN'||classId==='BASTION'||classId==='DREADGUARD'||classId==='DAWNKEEPER'||classId==='STONECALLER');
-      // Existing mitigation applies first; active class guards protect only
-      // a single actual boss hit, with at most one small Bastion follow-up.
-      if(defensive&&classId!=='DAWNKEEPER'){
-        const guardPct=classId==='IRONWARDEN'?.055:classId==='BASTION'?.065:classId==='DREADGUARD'?.05:.06;
-        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.09*tonicShield,guardPct*classScale*tonicShield)));
+      const defensive=!!classAbility&&now>=nextClassReadyAtMs&&!!(kit?.guard||kit?.heal);
+      // Existing mitigation applies first; an active class guard protects one
+      // actual boss hit, with at most one smaller Bastion follow-up.
+      if(defensive&&kit!.guard){
+        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.8,kit!.guard*classScale*ap)));
         prevented=incoming-amount;
-        if(classId==='BASTION')fortressFollowup=true;
-      }else if(fortressFollowup&&classId==='BASTION'&&!defensive){
-        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.04*tonicShield,.025*classScale*tonicShield)));
+        if(kit!.followupGuard)fortressFollowup=true;
+      }else if(fortressFollowup&&kit?.followupGuard&&!defensive){
+        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.8,kit.followupGuard*classScale*ap)));
         prevented=incoming-amount;
         fortressFollowup=false;
       }
       playerHp=Math.max(0,playerHp-amount);
       push({atMs:now,type:'boss_hit',label,abilityId,amount,critical});
       if(defensive){
-        const restorationPct=classId==='DAWNKEEPER'?.3:classId==='DREADGUARD'?.3:classId==='STONECALLER'?.2:0;
-        const restorationBase=classId==='DAWNKEEPER'?amount:prevented;
-        if(playerHp>0&&restorationPct>0){
-          const healBudget=Math.floor(restorationBase*(classId==='DAWNKEEPER'?Math.min(.45,restorationPct*classScale*classHealingScale):restorationPct*classScale*classHealingScale)*tonicHealing);
+        // Heals restore a share of the hit taken (Dawnkeeper) or of the damage
+        // the guard prevented (Dreadguard, Stonecaller; already ability-scaled).
+        const healBudget=kit!.heal?Math.floor(amount*Math.min(1.5,kit!.heal*classScale*classHealingScale*ap))
+          :Math.floor(prevented*(kit!.recoverPrevented??0)*classScale*classHealingScale);
+        if(playerHp>0&&healBudget>0){
           restored=Math.max(0,Math.min(playerMaxHp-playerHp,healBudget));
           if(restored>0)playerHp+=restored;
         }
         if(prevented>0||restored>0){
           nextClassReadyAtMs=now+Math.round(classAbility!.cooldownSeconds*1000);
+          skillStrikePending=true;
           push({atMs:now+1,type:'class_skill',label:classAbility!.name,
             abilityId:classAbility!.id,skillKind:prevented>0?'shield':'heal',
             amount:prevented>0?prevented:restored});
@@ -241,19 +358,19 @@ export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapsho
   }
 
   if(bossHp>0&&playerHp>0){
-    now=FALLEN_KNIGHT_MAX_DURATION_MS;
-    push({atMs:now-900,type:'telegraph',label:'The oathglass blade overloads.',abilityId:'OATHGLASS_ENRAGE'});
+    now=maxDurationMs;
+    push({atMs:now-900,type:'telegraph',label:boss.text.enrageTelegraph,abilityId:boss.text.enrageId});
     const amount=Math.max(playerHp,Math.round(playerMaxHp*.75));
     playerHp=0;
-    push({atMs:now,type:'boss_hit',label:'Oathglass Rupture',abilityId:'OATHGLASS_ENRAGE',amount});
+    push({atMs:now,type:'boss_hit',label:boss.text.enrageLabel,abilityId:boss.text.enrageId,amount});
   }
 
   const won=bossHp<=0&&playerHp>0;
-  push({atMs:Math.min(FALLEN_KNIGHT_MAX_DURATION_MS,now+450),type:won?'victory':'defeat',label:won?'The Fallen Knight falls.':'You are forced back from the oathglass road.'});
+  push({atMs:Math.min(maxDurationMs,now+450),type:won?'victory':'defeat',label:won?boss.text.victory:boss.text.defeat});
   events.sort((a,b)=>a.atMs-b.atMs||a.type.localeCompare(b.type));
   return {
-    bossId:'FALLEN_KNIGHT',bossName:'Fallen Knight',mode,won,
-    durationMs:Math.min(FALLEN_KNIGHT_MAX_DURATION_MS,now+450),
+    bossId:boss.id,bossName:boss.name,mode,won,
+    durationMs:Math.min(maxDurationMs,now+450),
     bossMaxHp,playerMaxHp,finalBossHp:Math.max(0,Math.round(bossHp)),finalPlayerHp:Math.max(0,Math.round(playerHp)),foodConsumed:0,potionConsumed:0,
     phasesReached,events,
     player:{hitChance:playerHitChance,critChance:clamp(player.critChance,0,.75),attackIntervalMs:playerAttackIntervalMs},

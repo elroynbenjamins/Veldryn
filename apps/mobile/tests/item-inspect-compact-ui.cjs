@@ -84,7 +84,7 @@ const quickStart=inventory.indexOf("inspected?.type==='gear'?<View style={s.insp
 assert(quickStart>=0,'Equipment must expose quick actions outside the secondary actions drawer');
 const quick=inventory.slice(quickStart,inventory.indexOf('const inspectActions',quickStart));
 assert(quick.includes("gl('Compare & Equip')")&&quick.includes("gl('To Bank')")&&quick.includes("gt('Withdraw')"),'Inventory and Bank must show appropriate primary actions');
-assert(quick.includes("type:'gear_move'")&&quick.includes('selectedCopy?.id??null'),'Quick actions must use the selected exact-copy identity when available');
+assert(quick.includes("type:'gear_move'")&&quick.includes('inspectedGearReceiptId??null'),'Quick actions must use the resolved exact-copy identity, never an arbitrary first receipt');
 const secondary=inventory.slice(inventory.indexOf('const inspectActions'),inventory.indexOf('if(equipmentPouchOpen)'));
 assert(!secondary.includes('Compare stats')&&!secondary.includes('favoriteSet.has(inspected.id)?gt("Remove favorite")'),'Do not duplicate primary compare or header favorite controls');
 assert(secondary.includes('equipmentCopyDisposalDecision')===false && inventory.includes('inspectedCopySalvage?.allowed')&&inventory.includes('disposalActions={inspectDisposalActions}'),'Do not bypass existing copy-level disposal permissions');
@@ -100,3 +100,7 @@ for(const label of ['Details & sources']){
  assert((row.match(/","/g)||[]).length>=6,'Provide translations across seven non-English locales: '+label);
 }
 console.log('PASS: Compact item sheet, exact-copy disposal, small-screen controls and multilingual disclosures');
+
+const equipProjection=source('src/core/equipment-preview.ts');
+assert(equipProjection.includes('export function canEquipEmptySlot')&&equipProjection.includes('state.character.equipment[item.slot]')&&equipProjection.includes('previewEquipment(state,id,instanceId,source)'),'Direct equip must verify an empty slot and use the canonical equip projection');
+assert(inventory.includes('canEquipEmptySlot(state,inspected.id,inspectedGearReceiptId')&&pouch.includes("canEquipEmptySlot(state,selected.itemId,selected.instanceId,'equipment_pouch')"),'Both physical storage surfaces must gate the direct action');

@@ -93,6 +93,7 @@ import {LoadingState} from './src/components/LoadingState';
 import {equipNoviceSet} from './src/core/game';
 import {rememberedDungeonTonic} from './src/core/coop-dungeon-tonic-preference';
 import {noviceSetProgress} from './src/core/character-appearance';
+import {EQUIPMENT_CRAFT_SKILL_BY_CLASS} from './src/content/equipment-recipes-v33';
 import {normalizeProfileIcon,newlyUnlockedProfileIcons,selectProfileIcon,accountProfileIconId} from './src/core/profile-icons';
 import {publishOwnProfileIcon} from './src/online/player-identity-cache';
 import {normalizePlayerNameStyle,savePlayerNameStyle,type PlayerNameStylePreference} from './src/core/player-name-style';
@@ -1332,7 +1333,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(step.id==='food_setup'){setGoalMonsterId('MOSS_RAT');setTab('Combat');return;}
     if(step.id==='first_hunt')setGoalMonsterId('MOSS_RAT');
     void completeFirstSessionTutorialStep(characterId,step.id).then(ids=>{if(stateRef.current?.character?.id===characterId)setTutorialCompleted(current=>[...new Set([...current,...ids])]);});
-    if(step.id==='first_gear'){toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(false);setSelectedSkill(undefined);setGoalActionId(undefined);setGoalRecipeId(undefined);setSkillsMode('novice');setTab('Skills');return;}
+    if(step.id==='first_gear'){toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(state.character?EQUIPMENT_CRAFT_SKILL_BY_CLASS[state.character.classId]:'smithing');setGoalActionId(undefined);setGoalRecipeId(undefined);setSkillsMode('novice');setTab('Skills');return;}
     if(step.id==='ironwood_prepare'&&!skill){setGoalMonsterId(undefined);setTab('Combat');return;}
     if(step.id==='ironwood_travel'){setGoalRegionId('IRONWOOD');setTab('World');return;}
     if(skill||step.id==='ironwood_scout'||step.id==='scouting2_open'){

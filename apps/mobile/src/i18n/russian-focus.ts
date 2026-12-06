@@ -1452,6 +1452,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Pinned": "Закреплено",
   "Pin": "Закрепить",
   "Queue": "Очередь",
+  "Drop %": "Шанс %",
   "Stop ✓": "Остановить ✓",
   "Stop at done": "Остановить по выполнении",
   "✓ Cache claimed": "✓ Тайник получен",

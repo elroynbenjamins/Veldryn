@@ -51192,8 +51192,18 @@ var ROOTBOUND_COOP_BALANCE_V2 = Object.freeze({
 var DUNGEON_UNLOCK_LEVEL = 10;
 var DUNGEON_CHAPTER_ONE_BOSS = "FALLEN_KNIGHT";
 var DUNGEON_REQUIREMENTS = Object.freeze({
-  EXP_001: { minLevel: 10, powers: [2500, 3750, 5e3], requiresChapterOne: false },
-  EXP_003: { minLevel: 25, powers: [6e3, 7250, 8500], requiresChapterOne: true }
+  // 2.0 entry gates, set from the Combat Power of the weakest class wearing the neutral
+  // roll (Common, quality 50, +0, no gems) of the best Equipment 2.0 gear for its level:
+  //   Tier I   = the region's first gear tier at the dungeon's level gate (T1 at 10, T3 at 26)
+  //   Tier II  = Asterfall: T2 gear at level 12; Sunscar: T3 gear improved about 12% over neutral
+  //   Tier III = Asterfall: T2 gear improved about 12% over neutral; Sunscar: T4 gear at level 40
+  // Measured by backend/online/tests/dungeon-eq2-gear-probe.ts (EQ2_GEAR_FLOOR).
+  EXP_001: { minLevel: 10, powers: [2400, 3750, 4250], requiresChapterOne: false },
+  EXP_003: { minLevel: 25, powers: [5500, 6250, 7150], requiresChapterOne: true }
+});
+var DUNGEON_CALIBRATION_POWERS = Object.freeze({
+  EXP_001: [2500, 3750, 5e3],
+  EXP_003: [6e3, 7250, 8500]
 });
 var DEVELOPMENT_DUNGEONS = /* @__PURE__ */ new Set(["EXP_005", "EXP_007"]);
 function publishedRegularDungeon(def) {

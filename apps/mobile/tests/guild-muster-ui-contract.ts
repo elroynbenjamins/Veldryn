@@ -23,13 +23,13 @@ ok(screen.includes('title={st("Muster & Rally")}')&&screen.includes("copy={guild
 ok(screen.includes('<GuildMemberIdentity onRoster=')&&screen.includes('<GuildHomeActions summary=')&&screen.includes('board={onlineBoard}'),'Guild Home must keep member identity and Notice Board together');
 
 ok(!homeActions.includes('Open Muster')&&!homeActions.includes('DAILY GUILD PARTICIPATION'),'Guild Home must not render a second oversized Muster promotion');
-ok(hallSummary.includes('title="View Muster & Rally"')&&screen.includes('<GuildHallSummary compact onOpenMuster={onNavigateMuster}'),'Primary Guild Hall summary Muster shortcut must remain functional');
+ok(hallSummary.includes('onPress={readyCount>0?onOpenShop:onOpenMuster}')&&screen.includes('<GuildHallSummary compact onOpenMuster={onNavigateMuster}'),'Primary Guild Hall summary Muster shortcut must remain functional');
 ok(screen.includes("activityView==='Muster'?")&&screen.includes('<OnlineGuildMusterPanel/>'),'Guild Activities Muster destination must remain available');
-ok(panel.includes('GUILD MUSTER'),'Muster must have a clear player-facing identity');
+ok(panel.includes('st("Guild Muster")'),'Muster must have a clear player-facing identity');
 ok(panel.includes('useSocialText()')&&panel.includes('socialLabel(language,row.name)')&&panel.includes('socialLabel(language,row.description)'),'Muster must localize current authored Activity milestone names and benefits');
 ok(panel.includes("st('{current} OF {goal}'")&&!panel.includes('st("4 OF 7")'),'Weekly progress status must display actual localized day count, not a constant');
 ok(panel.includes("st('{count} members'")&&panel.includes("st('Show all {count} members'")&&panel.includes("st('Show fewer members'"),'Muster must show the full Guild roster on demand with localized dynamic counters');
-ok(panel.includes("rosterView==='today'")&&panel.includes("rosterView==='week'")&&panel.includes("b.todayPoints-a.todayPoints"),'Muster must support separate daily and weekly contributor views');
+ok(panel.includes("rosterView==='today'")&&panel.includes("{id:'week'")&&panel.includes("b.todayPoints-a.todayPoints"),'Muster must support separate daily and weekly contributor views');
 ok(panel.includes("st('RALLY MARK')")&&panel.includes("st('{points} TO MARK'")&&panel.includes("st('NO POINTS')"),'Muster must distinguish members with a mark, with partial progress, and without recorded points');
 ok(panel.includes("st('GOAL MET')")&&panel.includes("st('{days} DAYS TO GO'")&&panel.includes("member.qualifyingDays"),'Muster must explain each member’s weekly Rally-day progress');
 ok(panel.includes("state.rallyMarkThreshold-member.todayPoints")&&panel.includes("state.personalWeeklyGoal-member.qualifyingDays"),'Remaining day/point requirements must reflect authoritative server thresholds');
@@ -40,7 +40,7 @@ ok(detailedGuide.includes('Rally resets on Monday at 00:00 UTC.')&&detailedGuide
 ok(detailedGuide.includes('improve Hall Progress')&&core.includes('tier===3?1500:tier===2?1000:tier===1?500'),'Rally Hall bonus rules remain visible and server-aligned');
 ok(detailedGuide.includes('first authenticated check-in adds 5 points')&&panel.includes("st('NO POINTS')"),'Muster guide must explain verified check-in and panel must show missing points');
 ok(panel.includes('Refresh Muster'),'Muster needs explicit refresh feedback');
-ok(panel.includes('ACTIVE GUILD')&&panel.includes('Guild Activity'),'Guild Activities must surface the persistent Active Guild meter');
+ok(panel.includes("st('{percent}% Guild Activity'")&&panel.includes('GUILD_ACTIVITY_MILESTONE_DEFS'),'Guild Activities must surface the persistent Active Guild meter');
 ok(detailedGuide.includes('Guild Quests, Muster and completed Projects increase Guild Activity'),'Detailed guide must explain the Guild Activity sources without cluttering the panel');
 ok(panel.includes('Stay active to avoid losing progress.'),'Active Guild meter must explain the non-punitive persistence model');
 ok(panel.includes('% Rare Materials.'),'100% activity reward must be visible');

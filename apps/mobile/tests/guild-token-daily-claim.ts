@@ -26,7 +26,7 @@ export {};
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 const home=fs.readFileSync('src/components/GuildHallSummary.tsx','utf8');
 const shop=fs.readFileSync('src/components/GuildTokenShopView.tsx','utf8');
-ok(home.includes("const readyDaily=dailyRewards.filter(row=>row.status==='ready')")&&home.includes('if(compact)return <Panel style={s.homeActionPanel}>')&&home.includes('claimAll(true)'),
+ok(home.includes("const readyDaily=dailyRewards.filter(row=>row.status==='ready')")&&home.includes('return <View style={[s.homeTodo,stackHome&&s.homeActionStack]}>')&&home.includes('claimAll(true)'),
  'Compact Guild Home only shows ready rewards, with one combined claim action');
 ok(home.includes('Open Guild Token Shop" onPress={onOpenShop}/>')&&home.includes('{dailyActions}'),
  'Expanded Guild Hall retains Token Shop navigation and daily claim tiles');

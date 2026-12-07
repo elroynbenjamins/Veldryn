@@ -66,8 +66,8 @@ ok(onlineProjects.includes('Weekly Projects')&&onlineProjects.includes('Contribu
 ok(projectClient.includes("client().rpc('claim_guild_project_reward_v2'")&&onlineProjects.includes('onRewardsChanged'),"Unsafe donation/reward actions must keep an explicit authority boundary");
 ok(onlineProjects.includes("Vote for next week's project")&&!onlineProjects.includes('onStart={()=>void act('),'Weekly Guild choices must be vote-only in the UI; the server starts the winning project');
 ok(onlineProjects.includes("import {LoadingState} from './LoadingState'"),'Live Projects must use the shared loading state');
-ok(onlineProjects.includes("import {StatusPill} from './StatusPill'"),'Live Projects must use shared semantic status pills');
-ok(onlineProjects.includes('<StatusPill label={ui("SHARED")} tone="good"/>'),'Live Projects must expose semantic shared-project status');
+ok(onlineProjects.includes('function ProjectStatus(')&&!onlineProjects.includes('StatusPill'),'Live Projects must use the 2.0 dot-and-label status instead of boxed pills');
+ok(onlineProjects.includes('<ProjectStatus label={ui("SHARED")} color={C.good}/>'),'Live Projects must expose semantic shared-project status');
 ok(onlineProjects.includes('Your contribution'),'Live Projects must surface personal contribution');
 ok(onlineProjects.includes('const personalShortfall=')&&onlineProjects.includes('personal effort short of reward eligibility')&&onlineProjects.includes('Reward claim period ended'),'Live Projects must explain personal reward shortfall and claim expiry separately');
 ok(onlineProjects.includes('const contributorsMissing=')&&onlineProjects.includes('more qualifying contributors needed to complete this project'),'Project cards must explain the missing meaningful contributor requirement');

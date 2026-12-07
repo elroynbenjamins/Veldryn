@@ -83,7 +83,7 @@ assert.match(client,/meaningful_contributor_threshold/,'Honor server-defined mea
 assert.match(client,/choiceAvailable:!candidateResult.error/,'Do not advertise unavailable voting before deployment');
 assert.match(client,/difficulty:row.difficulty/,'Use authoritative tier when available');
 assert.match(screen,/sort\(\(a,b\)=>a.slotIndex-b.slotIndex\)/,'Standard project must render first');
-assert.match(screen,/candidate.myVote&&s.candidateSelected/,'Current vote must stand out');
+assert.match(screen,/candidate\.myVote&&\[s\.candidateSelected/,'Current vote must stand out');
 assert.match(screen,/If nobody votes, the Medium project starts automatically/,'Explain no-vote fallback');
 for(const key of ['Standard weekly',"Guild's Choice",'Easy','Medium','Hard','Voting opens Thursday.'])
  assert.ok(copy.includes(JSON.stringify(key)+':'),'Seven-language key missing: '+key);

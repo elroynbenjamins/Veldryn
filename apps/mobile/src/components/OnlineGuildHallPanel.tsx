@@ -19,6 +19,7 @@ import {loadOnlineGuildHallV44} from '../online/guild-hall-v44';
 import {loadOnlineGuildTokenShop,type GuildTokenShopSnapshot} from '../online/guild-token-shop';
 import {type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import type {GameState} from '../core/types';
 
 type Projection=Awaited<ReturnType<typeof loadOnlineGuildHallV44>>;
@@ -93,6 +94,7 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  useEffect(()=>{if(needsSupplies&&!previewMode)void refreshShop()},[needsSupplies,previewMode,refreshShop]);
  const {state,level,stage}=projection;
+ const social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests');
  const next=DEFAULT_GUILD_HALL_POLICY.hallLevelThresholds[level]??DEFAULT_GUILD_HALL_POLICY.hallLevelThresholds[9];
  const previous=DEFAULT_GUILD_HALL_POLICY.hallLevelThresholds[Math.max(0,level-1)]??0;
  const hallRemaining=Math.max(0,next-state.hallProgress);
@@ -111,25 +113,27 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
   ...(benefits.guildBossDamageBps?[{name:ui('Guild Boss damage'),detail:'+'+(benefits.guildBossDamageBps/100)+'%'}]:[]),
   ...(benefits.guildQuestGoldBps?[{name:ui('Guild Quest Gold'),detail:'+'+(benefits.guildQuestGoldBps/100)+'%'}]:[]),
  ];
- const renderHallProgress=()=> <Panel style={s.hero}>
-  <View style={s.between}><View style={s.flex}><Text style={s.kicker}>{ui('AUTOMATIC HALL PROGRESSION')}</Text><Text style={s.heroTitle}>{stage}</Text><Text style={s.note}>{ui('{count} completed Guild Projects',{count:state.lifetimeProjectsCompleted})}</Text></View><View style={s.levelBadge}><Text style={s.level}>Lv {level}</Text><Text style={s.note}>/ 10</Text></View></View>
+ // Hall level as tier stripes: one per level, the next level marked in quest gold.
+ const renderHallProgress=()=> <View style={s.hero}>
+  <View style={s.between}><View style={s.flex}><Text style={s.heroTitle}>{stage}</Text><Text style={s.note}>{ui('{count} completed Guild Projects',{count:state.lifetimeProjectsCompleted})}</Text></View><View style={s.levelBadge}><Text style={s.level}>Lv {level}</Text><Text style={s.note}>/ 10</Text></View></View>
+  <View accessible accessibilityLabel={ui("Hall Progress")+' · Lv '+level+' / 10'} style={s.levelStripes}>{Array.from({length:10},(_,index)=><View key={index} style={[s.levelStripe,{backgroundColor:index<level?social:index===level?quest:C.panel2}]}/>)}</View>
   <StatBar rounded label={ui("Hall Progress")} current={level>=10?1:Math.max(0,state.hallProgress-previous)} max={level>=10?1:Math.max(1,next-previous)}/>
   <Text style={s.note}>{level>=10?ui('Launch Hall level cap reached.'):ui('{count} Hall Progress to Level {level}',{count:hallRemaining.toLocaleString(),level:level+1})}</Text>
- </Panel>;
+ </View>;
  const shopFallback=()=>previewMode?<Panel><Text style={s.copy}>{ui('Construction and bank balances require a connected Guild. This is a memory-only layout preview.')}</Text></Panel>:shopLoading&&!shop?<Panel><ActivityIndicator color={C.accent}/><Text style={s.copy}>{ui('Loading Guild Bank and construction…')}</Text></Panel>:!shop?<Panel><Text accessibilityRole="alert" style={s.error}>{shopError||ui('Guild supplies are unavailable.')}</Text><GameButton title={ui("Retry")} tone="secondary" loading={shopLoading} disabled={shopLoading} onPress={()=>void refreshShop()}/></Panel>:null;
  return <View style={s.root}>
   <View style={s.header}>
    <View style={s.crest}><Image source={guildFacilityArtwork('banner_gallery')} style={s.crestImage} resizeMode="contain" accessible={false}/></View>
-   <View style={s.flex}><Text style={s.kicker}>{ui('GUILD HEADQUARTERS')}</Text><Text accessibilityRole="header" style={s.title}>{ui("Guild Hall")}</Text><Text style={s.note}>{ui('Shared progression and lasting benefits')}</Text></View>
+   <View style={s.flex}><Text accessibilityRole="header" style={s.title}>{ui("Guild Hall")}</Text><Text style={s.note}>{ui('Shared progression and lasting benefits')}</Text></View>
    {headerHelp?<View style={s.helpWrap}>{headerHelp}</View>:null}
    {onRefresh?<Pressable accessibilityRole="button" accessibilityLabel={ui("Refresh Guild Hall and supplies")} disabled={loading||(needsSupplies&&shopLoading)} accessibilityState={{disabled:loading||(needsSupplies&&shopLoading)}} onPress={()=>{onRefresh();if(needsSupplies)void refreshShop()}} style={({pressed})=>[s.refresh,pressed&&s.pressed]}><Text style={s.refreshText}>↻</Text></Pressable>:null}
   </View>
   <ScrollView ref={hallTabsRef} horizontal showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={ui("Guild Hall sections")} contentContainerStyle={s.tabs}>
-   {DESTINATIONS.map(id=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:section===id}} onLayout={({nativeEvent})=>{hallTabOffsets.current[id]=nativeEvent.layout.x;if(section===id)hallTabsRef.current?.scrollTo({x:Math.max(0,nativeEvent.layout.x-12),animated:false})}} onPress={()=>navigate(id)} style={({pressed})=>[s.tab,{backgroundColor:section===id?C.selection:C.panel,borderColor:section===id?C.selectionLine:C.line},pressed&&s.pressed]}><Text style={[s.tabText,{color:section===id?C.text:C.muted}]}>{ui(id)}</Text></Pressable>)}
+   {DESTINATIONS.map(id=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:section===id}} onLayout={({nativeEvent})=>{hallTabOffsets.current[id]=nativeEvent.layout.x;if(section===id)hallTabsRef.current?.scrollTo({x:Math.max(0,nativeEvent.layout.x-12),animated:false})}} onPress={()=>navigate(id)} style={({pressed})=>[s.tab,{borderBottomColor:section===id?social:'transparent'},pressed&&s.pressed]}><Text style={[s.tabText,{color:section===id?social:C.muted},section===id&&s.tabTextSelected]}>{ui(id)}</Text></Pressable>)}
   </ScrollView>
   {section==='Overview'?<View style={s.root}>
    {renderHallProgress()}
-   <View style={[s.heading,compactLayout&&s.headingCompact]}><Text style={s.headingText}>{ui('Next guild construction')}</Text><GameButton compact tone="secondary" title={ui("View all")} onPress={()=>navigate('Construction')}/></View>
+   <View style={[s.heading,compactLayout&&s.headingCompact]}><Text accessibilityRole="header" style={[s.headingText,{color:quest}]}>{ui('Next guild construction')}</Text><Pressable accessibilityRole="button" onPress={()=>navigate('Construction')} style={({pressed})=>[s.link,pressed&&s.pressed]}><Text style={s.linkText}>{ui("View all")} ›</Text></Pressable></View>
    {shopFallback()}
    {nextProject?<Panel style={s.priority}>
     <View style={s.between}><View style={s.flex}><Text style={s.priorityTitle}>{guildConstructionBlueprint(nextProject.id)?.name??ui('Guild Construction')}</Text><Text style={s.note}>{ui('Guild Lv {level} · {benefit}',{level:nextProject.guildLevel,benefit:guildConstructionBlueprint(nextProject.id)?.benefit??ui('Permanent guild upgrade')})}</Text></View><Text style={s.percent}>{required?Math.round(100*funded/required):0}%</Text></View>
@@ -144,13 +148,13 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
     })}
     <GameButton compact title={ui("Open Construction")} onPress={()=>navigate('Construction')}/>
    </Panel>:!shopLoading&&shop?<Panel><Text style={s.copy}>{ui('No eligible released construction is currently waiting for supplies.')}</Text><GameButton compact tone="secondary" title={ui("View roadmap")} onPress={()=>navigate('Construction')}/></Panel>:null}
-   <View style={s.heading}><Text style={s.headingText}>{ui('Active construction benefits')}</Text><Text style={s.counter}>{ui('{count} unlocked',{count:benefitsList.length})}</Text></View>
-   <Panel style={s.benefitList}>
+   <View style={s.heading}><Text accessibilityRole="header" style={[s.headingText,{color:social}]}>{ui('Active construction benefits')}</Text><Text style={s.counter}>{ui('{count} unlocked',{count:benefitsList.length})}</Text></View>
+   <Panel flat style={s.benefitList}>
     {benefitsList.length?benefitsList.slice(0,4).map((item,index)=><View key={item.name} style={[s.benefit,index>0&&s.benefitDivider]}><Text style={s.check}>✓</Text><View style={s.flex}><Text style={s.benefitTitle}>{item.name}</Text><Text style={s.note}>{item.detail}</Text></View></View>):<Text style={s.copy}>{ui('Complete Guild Construction to unlock permanent shared bonuses.')}</Text>}
     <Text style={s.note}>{ui('Shop quality unlocked: {quality}. Construction does not award free items.',{quality:benefits.shopQuality.charAt(0).toUpperCase()+benefits.shopQuality.slice(1)})}</Text>
    </Panel>
-   <View style={s.heading}><Text style={s.headingText}>{ui('Hall facilities')}</Text><GameButton compact tone="secondary" title={ui("View details")} onPress={()=>navigate('Legacy')}/></View>
-   <View style={s.facilityGrid}>{GUILD_HALL_FACILITIES.slice(0,4).map(def=><View key={def.id} style={s.facilityTile}><Text style={s.tileName}>{def.name}</Text><Text style={s.tileTier}>{ui('Tier {tier}/5',{tier:state.facilities[def.id].tier})}</Text></View>)}</View>
+   <View style={s.heading}><Text accessibilityRole="header" style={[s.headingText,{color:social}]}>{ui('Hall facilities')}</Text><Pressable accessibilityRole="button" onPress={()=>navigate('Legacy')} style={({pressed})=>[s.link,pressed&&s.pressed]}><Text style={s.linkText}>{ui("View details")} ›</Text></Pressable></View>
+   <View style={s.facilityList}>{GUILD_HALL_FACILITIES.slice(0,4).map(def=>{const tier=state.facilities[def.id].tier;return <Pressable key={def.id} accessibilityRole="button" accessibilityLabel={def.name+' · '+ui('Tier {tier}/5',{tier})} onPress={()=>navigate('Legacy')} style={({pressed})=>[s.facilityRow,pressed&&s.pressed]}><Image source={guildFacilityArtwork(def.id)} resizeMode="contain" style={s.facilityThumb} accessible={false}/><Text style={s.tileName}>{def.name}</Text><View accessible={false} style={s.tierPips}>{Array.from({length:5},(_,index)=><View key={index} style={[s.tierPip,{backgroundColor:index<tier?social:C.panel2}]}/>)}</View><Text style={s.chevron}>›</Text></Pressable>})}</View>
   </View>:null}
   {section==='Construction'?<View style={s.root}>
    {shopFallback()}
@@ -198,14 +202,16 @@ function styles(C:ThemeColors){return StyleSheet.create({
  note:{fontSize:11,lineHeight:16,color:C.muted},
  error:{fontSize:12,lineHeight:18,color:C.bad},
  heading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},headingCompact:{flexWrap:'wrap'},
- headingText:{fontSize:15,lineHeight:21,fontWeight:'800',color:C.text,flexShrink:1},
- hero:{gap:10,backgroundColor:C.panelRaised},
- priority:{gap:9},priorityTitle:{fontSize:13,lineHeight:19,fontWeight:'800',color:C.text},
+ headingText:{fontSize:16,lineHeight:21,fontWeight:'800',color:C.text,flexShrink:1},
+ hero:{gap:8,paddingBottom:4},
+ priority:{gap:9,borderWidth:0,borderRadius:14,backgroundColor:C.panelRaised},
+ link:{minHeight:44,justifyContent:'center',paddingLeft:8},linkText:{fontSize:13,lineHeight:18,fontWeight:'700',color:C.info},
+ levelStripes:{flexDirection:'row',gap:4},levelStripe:{flex:1,height:7,borderRadius:3},priorityTitle:{fontSize:13,lineHeight:19,fontWeight:'800',color:C.text},
  between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:9},
  levelBadge:{paddingVertical:5,paddingHorizontal:9,borderWidth:1,borderColor:C.lineStrong,borderRadius:9,alignItems:'center',backgroundColor:C.panel2},
  level:{fontSize:19,fontWeight:'900',color:C.accent},
- tabs:{gap:5,paddingBottom:2},tab:{minHeight:44,minWidth:83,alignItems:'center',justifyContent:'center',paddingHorizontal:10,borderRadius:9,borderWidth:1},
- tabText:{fontSize:11,fontWeight:'800'},pressed:{opacity:.72},
+ tabs:{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line,minWidth:'100%'},tab:{minHeight:46,minWidth:64,alignItems:'center',justifyContent:'center',paddingHorizontal:12,borderBottomWidth:3,marginBottom:-StyleSheet.hairlineWidth},
+ tabText:{fontSize:14,lineHeight:19,fontWeight:'600'},tabTextSelected:{fontWeight:'800'},pressed:{opacity:.72},
  refresh:{width:44,height:44,alignItems:'center',justifyContent:'center',borderRadius:10,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
  refreshText:{fontSize:23,color:C.accent},
  percent:{fontSize:17,fontWeight:'900',color:C.accent},
@@ -219,11 +225,12 @@ function styles(C:ThemeColors){return StyleSheet.create({
  fundingRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingVertical:3},
   fundingRowCompact:{flexWrap:'wrap',alignItems:'flex-start',gap:2},fundingLabelCompact:{width:'100%'},
  fundingAmount:{fontSize:11,lineHeight:16,color:C.text,fontWeight:'700'},
- facilityGrid:{flexDirection:'row',flexWrap:'wrap',gap:7},
- facilityTile:{width:'48%',flexGrow:1,minHeight:61,padding:10,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel},
- tileName:{fontSize:11,lineHeight:16,fontWeight:'700',color:C.muted},
+ facilityList:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
+ facilityRow:{minHeight:56,flexDirection:'row',alignItems:'center',gap:10,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
+ facilityThumb:{width:34,height:34},tierPips:{flexDirection:'row',gap:3},tierPip:{width:9,height:9,borderRadius:2},chevron:{fontSize:20,lineHeight:22,color:C.muted},
+ tileName:{flex:1,fontSize:14,lineHeight:19,fontWeight:'600',color:C.text},
  tileTier:{fontSize:12,lineHeight:18,fontWeight:'900',color:C.accent},
- facility:{flexDirection:'row',alignItems:'flex-start',gap:9,padding:10,borderWidth:1,borderRadius:10,borderColor:C.line,backgroundColor:C.panelRaised},
+ facility:{flexDirection:'row',alignItems:'flex-start',gap:10,paddingVertical:12,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
  facilityImage:{width:46,height:46},
  trophy:{borderTopWidth:1,borderTopColor:C.line,paddingTop:9,gap:4},
  });}

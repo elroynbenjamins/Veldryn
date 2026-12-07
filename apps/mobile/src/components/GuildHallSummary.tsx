@@ -9,6 +9,7 @@ import {claimOnlineGuildDailyTokens,claimOnlineGuildEventBonus,claimOnlineGuildW
 import {guildDailyTokenClaimStatus,type GuildDailyTokenKind} from '../core/guild-token-daily-claim';
 import {typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {useSocialText} from '../i18n/social';
 
 type ClaimRow={id:string;title:string;tokens:number;run:()=>Promise<number>};
 
@@ -34,7 +35,7 @@ function readyClaims(snapshot:GuildTokenShopSnapshot|null):ClaimRow[]{
  * Activities -> Muster and Hall -> Shop -> Earn.
  */
 export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compact=false}:{onOpenMuster:()=>void;onOpenShop:()=>void;onRewardsChanged?:()=>void|Promise<unknown>;compact?:boolean}){
- const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+ const C=useGameTheme(),st=useSocialText(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions(),stackHome=width<350||fontScale>=1.3;
  const [muster,setMuster]=useState<OnlineGuildMusterState|null>(null);
  const [shop,setShop]=useState<GuildTokenShopSnapshot|null>(null);
@@ -154,21 +155,25 @@ export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compa
  const readyCount=readyDaily.length+claims.length;
  const attendanceStatus=loading?'Checking today…':muster?checkedIn?'Checked in today':'Check-in pending':'Muster unavailable';
  const readyItems=[...readyDaily.map(row=>({id:'daily:'+row.kind,title:row.title,icon:row.kind==='attendance'?'calendar' as const:'skills' as const})),...claims.map(row=>({id:row.id,title:row.title,icon:row.id==='weekly:attendance'?'calendar' as const:row.id==='weekly:project'?'guild' as const:row.id==='weekly:boss'?'dungeon' as const:'events' as const}))];
- if(compact)return <Panel style={s.homeActionPanel}>
-  <View style={[s.homeActionRow,stackHome&&s.homeActionStack]}>
-   <View style={s.flex}>
-    <Text style={s.kicker}>{readyCount>0?'Guild rewards':'Guild today'}</Text>
-    <Text style={s.homeActionTitle}>{readyCount>0?readyCount+' reward'+(readyCount===1?'':'s')+' ready':attendanceStatus}</Text>
-    <Text style={s.homeActionDetail}>{shop?shop.balance.toLocaleString()+' Guild Tokens available':loading?'Checking Guild Tokens…':'Guild Token balance unavailable'} · {attendanceStatus}</Text>
-   </View>
-   {readyCount>1?<GameButton compact title={busyAll?'Claiming…':'Claim '+readyCount} disabled={!!busy||loading} loading={busyAll} onPress={()=>void claimAll(true)}/>
-    :readyDaily.length===1?<GameButton compact title="Claim" disabled={!!busy||loading} loading={busy==='daily:'+readyDaily[0].kind} onPress={()=>void claimDaily(readyDaily[0].kind)}/>
-    :claims.length===1?<GameButton compact title="Claim" disabled={!!busy||loading} loading={busy===claims[0].id} onPress={()=>void claim(claims[0])}/>
-    :<GameButton compact tone="secondary" title="View Muster & Rally" onPress={onOpenMuster}/>}
-  </View>
-  {readyCount>0?<View style={s.homeRewardList}>{readyItems.map(item=><View key={item.id} style={s.homeRewardTile}><ThemedIcon name={item.icon} size={18} tint={C.accent}/><Text style={s.homeRewardDetail}>{item.title}</Text></View>)}</View>:null}
-  {notice?<Text accessibilityLiveRegion="polite" style={[s.notice,{color:noticeError?C.bad:C.good}]}>{notice}</Text>:null}
- </Panel>;
+ // Home "Your to-do" line: one row, a check mark once nothing is waiting, one Claim button.
+ if(compact){
+  const balance=shop?shop.balance.toLocaleString()+' Guild Tokens':loading?'Checking Guild Tokens…':'Guild Token balance unavailable';
+  const done=!loading&&readyCount===0;
+  return <View style={[s.homeTodo,stackHome&&s.homeActionStack]}>
+   <Pressable accessibilityRole="button" accessibilityLabel={(readyCount>1?st('{count} Guild rewards to claim',{count:readyCount}):readyCount===1?st('One Guild reward to claim'):st('Guild rewards claimed'))+' · '+balance} onPress={readyCount>0?onOpenShop:onOpenMuster} style={({pressed})=>[s.homeTodoMain,pressed&&s.dailyTilePressed]}>
+    <View accessible={false} style={[s.homeTodoMark,{borderColor:done?C.good:C.accent,backgroundColor:done?C.good:'transparent'}]}>{done?<Text style={[s.homeTodoTick,{color:C.bg}]}>✓</Text>:null}</View>
+    <View style={s.flex}>
+     <Text style={[s.homeActionTitle,{color:done?C.muted:C.text}]}>{readyCount>1?st('{count} Guild rewards to claim',{count:readyCount}):readyCount===1?st('One Guild reward to claim'):st('Guild rewards claimed')}</Text>
+     <Text style={s.homeActionDetail}>{readyCount>0?readyItems.map(item=>item.title).join(' · '):balance+' · '+attendanceStatus}</Text>
+    </View>
+   </Pressable>
+   {readyCount>1?<GameButton compact title={busyAll?st('Claiming…'):st('Claim {count}',{count:readyCount})} disabled={!!busy||loading} loading={busyAll} onPress={()=>void claimAll(true)}/>
+    :readyDaily.length===1?<GameButton compact title={st('Claim')} disabled={!!busy||loading} loading={busy==='daily:'+readyDaily[0].kind} onPress={()=>void claimDaily(readyDaily[0].kind)}/>
+    :claims.length===1?<GameButton compact title={st('Claim')} disabled={!!busy||loading} loading={busy===claims[0].id} onPress={()=>void claim(claims[0])}/>
+    :null}
+   {notice?<Text accessibilityLiveRegion="polite" style={[s.notice,s.homeTodoNotice,{color:noticeError?C.bad:C.good}]}>{notice}</Text>:null}
+  </View>;
+ }
 
  return <View style={s.stack}>
   {/* CHECK-IN */}
@@ -235,7 +240,7 @@ function Metric({label,value,C,s}:{label:string;value:string;C:ThemeColors;s:Ret
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  stack:{gap:12},
- homeActionPanel:{padding:12,gap:8,borderWidth:0,backgroundColor:C.panelRaised},homeActionRow:{flexDirection:'row',alignItems:'center',gap:10},homeActionStack:{flexDirection:'column',alignItems:'stretch'},homeActionTitle:{fontSize:14,lineHeight:20,fontWeight:'900',color:C.text,marginTop:2},homeActionDetail:{fontSize:10.5,lineHeight:15,color:C.muted,marginTop:2},homeRewardList:{flexDirection:'row',flexWrap:'wrap',gap:6},homeRewardTile:{flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:8,paddingVertical:5,borderRadius:7,backgroundColor:C.panel2,maxWidth:'100%'},homeRewardDetail:{fontSize:11,lineHeight:16,color:C.text,flexShrink:1},
+ homeTodo:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:10,minHeight:58,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},homeTodoMain:{flex:1,minWidth:0,minHeight:56,flexDirection:'row',alignItems:'center',gap:11},homeTodoMark:{width:22,height:22,borderRadius:11,borderWidth:2,alignItems:'center',justifyContent:'center'},homeTodoTick:{fontSize:13,lineHeight:16,fontWeight:'900'},homeTodoNotice:{width:'100%',paddingBottom:8},homeActionStack:{flexDirection:'column',alignItems:'stretch',paddingBottom:8},homeActionTitle:{fontSize:14,lineHeight:19,fontWeight:'700',color:C.text},homeActionDetail:{fontSize:12,lineHeight:17,color:C.muted,marginTop:1},
  compactPanel:{gap:7,padding:10},compactTitle:{fontSize:16,lineHeight:22,fontWeight:'800',color:C.text},compactMeta:{fontSize:11,lineHeight:16,color:C.muted,fontWeight:'600'},compactClaim:{flexDirection:'row',alignItems:'center',gap:8},
  hero:{gap:11},
  wallet:{gap:11},

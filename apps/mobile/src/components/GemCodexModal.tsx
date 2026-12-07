@@ -83,7 +83,6 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
    {label:gt("Refined"),value:String(summary.refined)},
    {label:gt("Unrefined"),value:String(summary.unrefined)},
    {label:gt("Socketed"),value:String(summary.equipped)},
-   {label:gt("Best grade"),value:summary.highestGrade?GRADE_ROMAN[summary.highestGrade]:'–'},
   ]}/>
   <TabsV2 domain="crafting" active={tab} onChange={next=>{setConfirmCombine('');setConfirmDismantle('');setTab(next)}}
     options={[{id:'codex' as const,label:gt("My Gems")},{id:'forge' as const,label:gt("Forge")+' · '+readyRecipes+' '+gt("ready")}]}/>

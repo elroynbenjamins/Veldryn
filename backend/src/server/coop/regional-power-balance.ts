@@ -35,8 +35,10 @@ export function regionalPowerMultipliers(expeditionId:string,tier:number,enabled
  // established Rootbound T2 correction to preserve a meaningful boss lottery.
  // New Q-Mode runs pin the smallest passing Rootbound T3 calibration (0.975).
  // Saved runs without the explicit version and Live runs retain 0.95.
+ // Solar Tier III .759 -> .78: with class skills delivering 20-35% of damage the Solar boss
+ // was cleared 21/21 at minimum entry power; .78 returns it to 14/21 beside Sphinx's 11/19.
  const bossCorrection=expeditionId==='EXP_001'&&encounterId==='BOSS_EXP_ROOT'?(tier===3 ? (rootboundT3CalibrationVersion===1?.975:.95) : tier===2 ? .98 : 1):
-  expeditionId==='EXP_003'&&encounterId==='BOSS_EXP_SOLAR'?(tier===3 ? .759:tier===2 ? .768:.77):
+  expeditionId==='EXP_003'&&encounterId==='BOSS_EXP_SOLAR'?(tier===3 ? .78:tier===2 ? .768:.77):
   expeditionId==='EXP_003'&&encounterId==='BOSS_EXP_SPHINX'?(tier===3?1.017:tier===2?1.015:1):
   expeditionId==='EXP_001'&&encounterId==='BOSS_EXP_BELL'?(tier===3?1.025:tier===2?1.03:1):1;
  // When utility rooms stop stacking bonus boons, final-boss durability needs

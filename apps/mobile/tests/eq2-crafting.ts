@@ -64,6 +64,11 @@ for(const weapon of EQUIPMENT_V2_CLASS_WEAPONS)for(const tier of [1,2,3,4,5] as 
  assert.equal(workshopProfileV2({id,slot:'weapon',role:weaponRoles[weapon.classId]}),weapon.profile,
   'primary weapon keeps its authored stat profile: '+id);
 }
+for(const primary of EQUIPMENT_V2_CLASS_WEAPONS){
+ const alternate=EQUIPMENT_V2_CLASS_ALT_WEAPONS.find(row=>row.classId===primary.classId)!;
+ assert.notEqual(primary.profile,alternate.profile,
+  'primary and alternate weapon archetypes must have different base-stat identities: '+primary.classId);
+}
 for(const weapon of EQUIPMENT_V2_CLASS_ALT_WEAPONS)for(const tier of [1,2,3,4,5] as const){
  const id='EQ2_ALT_WEAPON_T'+tier+'_'+weapon.classId;
  assert.equal(workshopProfileV2({id,slot:'weapon',role:weaponRoles[weapon.classId]}),weapon.profile,

@@ -2,9 +2,7 @@ import {useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {WORLD_CHAPTER_GROUPS} from '../content/world-chapters';
 import {WORLD_ZONES} from '../content/world-map';
-import {REGIONAL_AREAS} from '../content/regional-areas';
 import {EXPLORATION_ROUTES} from '../content/exploration';
-import {FROSTMARCH_SCOUT_ADDITIONS_V2} from '../content/scouting-ui-reference-v2';
 import {MONSTER_MASTERY_MILESTONES} from '../core/monster-mastery-presentation';
 import {MONSTER_MASTERY_MAX_KILLS,monsterMasteryKillsForRank} from '../core/monster-mastery';
 import {ENEMY_FAMILY_MASTERY_MILESTONES,FAMILY_MASTERY_MAX_POINTS,familyMasteryPointsForRank} from '../core/enemy-family-mastery';
@@ -16,7 +14,7 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {spacing,typography,touchTargetMin} from '../theme/theme';
 type Mode='regions'|'scouting'|'mastery';
 const fmt=(n:number)=>n.toLocaleString('en-US');
-const routes=[...EXPLORATION_ROUTES.map(r=>({id:r.id,zoneId:r.zoneId,name:r.name,requiredExplorationLevel:r.requiredExplorationLevel,seconds:r.seconds,prerequisite:r.prerequisiteRouteId??({SCOUT_SILVERBROOK:'SCOUT_GREENFIELDS',SCOUT_IRONWOOD:'SCOUT_SILVERBROOK',SCOUT_OLD_MINES:'SCOUT_IRONWOOD',SCOUT_KINGS_ROAD:'SCOUT_OLD_MINES',SCOUT_SUNSCAR:'SCOUT_KINGS_ROAD',SCOUT_FROSTMARCH:'SCOUT_SUNSCAR'} as Record<string,string>)[r.id]})),...FROSTMARCH_SCOUT_ADDITIONS_V2.map(r=>({id:r.id,zoneId:'FROSTMARCH',name:'Survey '+(REGIONAL_AREAS.find(a=>a.id===r.areaId)?.name??r.areaId),requiredExplorationLevel:r.requiredExplorationLevel,seconds:r.seconds,prerequisite:r.prerequisite}))];
+const routes=EXPLORATION_ROUTES.map(r=>({id:r.id,zoneId:r.zoneId,name:r.name,requiredExplorationLevel:r.requiredExplorationLevel,seconds:r.seconds,prerequisite:r.prerequisiteRouteId??({SCOUT_SILVERBROOK:'SCOUT_GREENFIELDS',SCOUT_IRONWOOD:'SCOUT_SILVERBROOK',SCOUT_OLD_MINES:'SCOUT_IRONWOOD',SCOUT_KINGS_ROAD:'SCOUT_OLD_MINES',SCOUT_SUNSCAR:'SCOUT_KINGS_ROAD',SCOUT_SUNSCAR_SCORCHWIND:'SCOUT_SUNSCAR',SCOUT_SUNSCAR_MIRAGE:'SCOUT_SUNSCAR_SCORCHWIND',SCOUT_SUNSCAR_CROWN:'SCOUT_SUNSCAR_MIRAGE',SCOUT_FROSTMARCH:'SCOUT_SUNSCAR_CROWN',SCOUT_FROSTMARCH_WHITEPINE:'SCOUT_FROSTMARCH',SCOUT_FROSTMARCH_SHIVERLAKE:'SCOUT_FROSTMARCH_WHITEPINE',SCOUT_FROSTMARCH_WYRMSPINE:'SCOUT_FROSTMARCH_SHIVERLAKE'} as Record<string,string>)[r.id]}));
 export function WorldProgressionV2Review({initialMode='regions',onClose,guided}:{initialMode?:Mode;onClose:()=>void;guided?:string}){
  const C=useGameTheme(),[mode,setMode]=useState<Mode>(initialMode),[chapterId,setChapterId]=useState<string>('ASTERFALL_HEARTLANDS'),[expanded,setExpanded]=useState<string|null>(null),[mastery,setMastery]=useState<'species'|'family'>('species');
  const chapter=WORLD_CHAPTER_GROUPS.find(c=>c.id===chapterId)??WORLD_CHAPTER_GROUPS[0],zones=WORLD_ZONES.filter(z=>chapter.regionIds.includes(z.id)),released=zones.some(z=>z.availability==='released');
@@ -32,7 +30,7 @@ export function WorldProgressionV2Review({initialMode='regions',onClose,guided}:
    {mode==='regions'?<SectionV2 title="Region catalogue" domain="gathering" summary={released?'Released content reference':'In development'}>
     {zones.map(z=><DisclosureV2 key={z.id} title={z.name} guideCue={guided===z.id?'Inspect region and requirements':undefined} summary={z.availability==='released'?'Lv '+z.minLevel+'–'+z.maxLevel:'Future region'} expanded={expanded===z.id} onToggle={()=>setExpanded(old=>old===z.id?null:z.id)}>
      <Text style={[typography.body,{color:C.text}]}>{z.subtitle}</Text>
-     {z.availability==='released'?<><Text style={[typography.caption,{color:C.muted}]}>Personal access unverified. Level alone does not establish travel permission.</Text>{REGIONAL_AREAS.filter(a=>a.regionId===z.id).map(a=><View key={a.id} style={[s.area,{borderColor:C.line}]}><Text style={[typography.bodyStrong,{color:C.text}]}>{a.name} · Lv {a.minLevel}–{a.maxLevel}</Text><Text style={[typography.caption,{color:C.muted}]}>{a.identity}</Text><Text style={[typography.caption,{color:C.text}]}>{a.activities.join(' - ')}</Text><Text style={[typography.caption,{color:C.warning}]}>{a.hazards.join(' - ')}</Text></View>)}</>:<Text style={[typography.caption,{color:C.muted}]}>{z.developmentNote}</Text>}
+     {z.availability==='released'?<Text style={[typography.caption,{color:C.muted}]}>Personal access unverified. Level alone does not establish travel permission.</Text>:<Text style={[typography.caption,{color:C.muted}]}>{z.developmentNote}</Text>}
     </DisclosureV2>)}
     <Text style={[typography.caption,{color:C.muted}]}>Existing regional level bands are reference only; 2.0 travel and profession policy require consolidation.</Text>
    </SectionV2>:<SectionV2 title="Companion scouting" domain="companions" summary={chapterRoutes.length+' routes'}>

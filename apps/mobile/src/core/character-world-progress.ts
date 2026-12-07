@@ -26,11 +26,12 @@ export function snapshotCharacterWorldProgress(state:GameState):WorldProgress{
 function legacyWorldProgress(entry:CharacterSnapshot):WorldProgress{
  const routes=new Set<string>();
  const region=entry.currentRegionId;
- if(hasCompletedQuest(entry,'QST_003')||['OLD_MINES','KINGS_ROAD','SUNSCAR','FROSTMARCH'].includes(region))routes.add('SCOUT_IRONWOOD');
- if(['KINGS_ROAD','SUNSCAR','FROSTMARCH'].includes(region)||['QST_012','QST_013','QST_014'].some(id=>hasCompletedQuest(entry,id)))routes.add('SCOUT_OLD_MINES');
- // Defeating Lantern Wretches in the story quest proves the King's Road survey unlocked them.
- if(['SUNSCAR','FROSTMARCH'].includes(region)||hasCompletedQuest(entry,'QST_010'))routes.add('SCOUT_KINGS_ROAD');
- if(region==='FROSTMARCH')routes.add('SCOUT_SUNSCAR');
+ const inSunscar=region==='SUNSCAR'||region==='SAFFRON_GATE'||region==='SCORCHWIND_FLATS'||region==='MIRAGE_BASIN'||region==='TYRANTS_CROWN';
+ const inFrostmarch=region==='FROSTMARCH'||region==='THAWGATE'||region==='WHITEPINE_REACH'||region==='SHIVERLAKE'||region==='WYRMSPINE';
+ if(hasCompletedQuest(entry,'QST_003')||['OLD_MINES','KINGS_ROAD'].includes(region)||inSunscar||inFrostmarch)routes.add('SCOUT_IRONWOOD');
+ if(['KINGS_ROAD'].includes(region)||inSunscar||inFrostmarch||['QST_012','QST_013','QST_014'].some(id=>hasCompletedQuest(entry,id)))routes.add('SCOUT_OLD_MINES');
+ if(inSunscar||inFrostmarch||hasCompletedQuest(entry,'QST_010'))routes.add('SCOUT_KINGS_ROAD');
+ if(inFrostmarch)routes.add('SCOUT_SUNSCAR');
 
  const defeatedBossIds=hasCompletedQuest(entry,'QST_014')?['FALLEN_KNIGHT']:[];
  const unlocked=new Set<string>(['MOSS_RAT']);

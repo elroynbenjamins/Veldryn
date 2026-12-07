@@ -23,7 +23,6 @@ import {NoviceWorkshop} from '../components/NoviceWorkshop';
 import {formatGameNumber} from '../core/number-format';
 import {ot} from '../i18n';
 import {WORLD_ZONES} from '../content/world-map';
-import {regionAreas,regionalArea} from '../content/regional-areas';
 import {currentRegionId} from '../core/combat-region';
 import {ResourceArtwork} from '../components/ResourceArtwork';
 import {FaithPanel} from '../components/FaithPanel';
@@ -66,7 +65,7 @@ import {ActiveWorkshopScene} from '../components/ActiveWorkshopScene';
 import {GatheringToolSwitchBar,GatheringToolsModal,gatheringSkillUsesTools} from '../components/GatheringToolsManager';
 import {contentCategoryColor} from '../theme/content-identity';
 
-export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onCraft,onClaimCraft,onClaimAllCrafts,onCancelCraft,onMoveCraftWaiting,onCraftPrerequisites,onEquipTool,onCharacter,onInventory,onWithdrawTool,onViewToolRecipes,onNavigateCraftingSource,onSelectSkill,onBackToHub,onOpenCombat,combatV2,onOpenScouting,onCommand=async()=>{},initialMode='gathering',initialSkill,initialAreaId,initialActionId,initialRecipeId,forgeResults,onDismissForgeResults}:{state:GameState;now?:number;onGather:(id:string)=>void|Promise<void>;onQueueGather:(id:string)=>void;onQueueRemove:(index:number)=>void;onQueueMove:(index:number,direction:'up'|'down')=>void;onQueueClear:()=>void;onQueueStart:()=>void;onCraft:(id:string,quantity?:number)=>void|CraftActionOutcome|Promise<void|CraftActionOutcome>;onClaimCraft:(jobId:string)=>void;onClaimAllCrafts:()=>void;onCancelCraft:(jobId:string)=>void;onMoveCraftWaiting:(jobId:string,direction:'up'|'down')=>void;onCraftPrerequisites:(recipeId:string)=>void;onEquipTool:(id:string)=>void;onCharacter:()=>void;onInventory:()=>void;onWithdrawTool?:(id:string)=>void|Promise<void>;onViewToolRecipes:()=>void;onNavigateCraftingSource?:(destination:import('../core/working-toward').WorkingTowardDestination)=>void;onSelectSkill?:(id:string)=>void;onBackToHub?:()=>void;onOpenCombat?:()=>void;combatV2?:CombatSkillHubV2Host;onOpenScouting?:()=>boolean;onCommand?:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMode?:'gathering'|'crafting'|'novice'|'faith';initialSkill?:SkillId|string;initialAreaId?:string;initialActionId?:string;initialRecipeId?:string;forgeResults?:readonly ForgeCraftResult[]|null;onDismissForgeResults?:()=>void}){
+export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onCraft,onClaimCraft,onClaimAllCrafts,onCancelCraft,onMoveCraftWaiting,onCraftPrerequisites,onEquipTool,onCharacter,onInventory,onWithdrawTool,onViewToolRecipes,onNavigateCraftingSource,onSelectSkill,onBackToHub,onOpenCombat,combatV2,onOpenScouting,onCommand=async()=>{},initialMode='gathering',initialSkill,initialActionId,initialRecipeId,forgeResults,onDismissForgeResults}:{state:GameState;now?:number;onGather:(id:string)=>void|Promise<void>;onQueueGather:(id:string)=>void;onQueueRemove:(index:number)=>void;onQueueMove:(index:number,direction:'up'|'down')=>void;onQueueClear:()=>void;onQueueStart:()=>void;onCraft:(id:string,quantity?:number)=>void|CraftActionOutcome|Promise<void|CraftActionOutcome>;onClaimCraft:(jobId:string)=>void;onClaimAllCrafts:()=>void;onCancelCraft:(jobId:string)=>void;onMoveCraftWaiting:(jobId:string,direction:'up'|'down')=>void;onCraftPrerequisites:(recipeId:string)=>void;onEquipTool:(id:string)=>void;onCharacter:()=>void;onInventory:()=>void;onWithdrawTool?:(id:string)=>void|Promise<void>;onViewToolRecipes:()=>void;onNavigateCraftingSource?:(destination:import('../core/working-toward').WorkingTowardDestination)=>void;onSelectSkill?:(id:string)=>void;onBackToHub?:()=>void;onOpenCombat?:()=>void;combatV2?:CombatSkillHubV2Host;onOpenScouting?:()=>boolean;onCommand?:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMode?:'gathering'|'crafting'|'novice'|'faith';initialSkill?:SkillId|string;initialActionId?:string;initialRecipeId?:string;forgeResults?:readonly ForgeCraftResult[]|null;onDismissForgeResults?:()=>void}){
  const {gt,gl,language}=useGameplayText();
  const {feedback:craftFeedback,run:runCraftAction}=useCraftActionFeedback();
  const gatherInFlight=useRef(false);
@@ -94,9 +93,6 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
    // One expanded recipe across every gathering tool tier; never reset the whole skill screen.
    const [expandedToolId,setExpandedToolId]=useState<string|null>(null);
   const region=WORLD_ZONES.find(zone=>zone.id===currentRegionId(state))??WORLD_ZONES[0];
-  const availableAreas=regionAreas(region.id);
-  const [selectedAreaId,setSelectedAreaId]=useState<string|undefined>(()=>regionalArea(region.id,initialAreaId)?.id);
-  const selectedArea=regionalArea(region.id,selectedAreaId);
   if(mode==='gathering'&&initialSkill==='regional-gathering'){
     const gatheringSkillIds=(['mining','woodcutting','fishing','herbalism'] as GatheringSkillId[]).filter(skillId=>
       [...GATHERING,...HERB_NODES].some(node=>node.skillId===skillId&&node.zoneId===region.id)
@@ -107,23 +103,12 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
         <View pointerEvents="none" style={s.regionShade}/>
         <View style={s.flex}><Text style={s.regionLabel}>{gl("CURRENT REGION GATHERING")}</Text><Text accessibilityRole="header" style={s.regionName}>{region.symbol} {region.name}</Text><Text style={s.regionSub}>{gt("All four gathering skills are shown here. Locked resources display their requirements.")}</Text></View>
       </View>
-      {availableAreas.length>0?<View style={s.areaPicker}>
-        <Pressable accessibilityRole="button" accessibilityState={{selected:!selectedArea}} onPress={()=>setSelectedAreaId(undefined)}
-          style={[s.areaChip,!selectedArea&&s.areaChipSelected]}><Text style={[s.areaChipText,!selectedArea&&s.areaChipTextSelected]}>{gl('All')}</Text></Pressable>
-        {availableAreas.map(area=><Pressable accessibilityRole="button" key={area.id}
-          accessibilityLabel={area.name+' · Lv '+area.minLevel+'+'}
-          accessibilityState={{selected:selectedArea?.id===area.id}}
-          onPress={()=>setSelectedAreaId(area.id)}
-          style={[s.areaChip,selectedArea?.id===area.id&&s.areaChipSelected,(state.character?.level??1)<area.minLevel&&s.areaChipLocked]}>
-          <Text numberOfLines={1} style={[s.areaChipText,selectedArea?.id===area.id&&s.areaChipTextSelected]}>{area.name}{(state.character?.level??1)<area.minLevel?' · Lv '+area.minLevel:''}</Text>
-        </Pressable>)}
-      </View>:null}
       {gatheringSkillIds.map(skillId=>{
         const skill=state.skills.find(row=>row.skillId===skillId);
         if(!skill)return null;
         return <View key={skillId} style={s.group}>
           <View style={s.sectionHeading}><ActivityArtwork id={skillId} size={32}/><View style={s.flex}><Text style={s.name}>{gl(skillId)}</Text><Text style={s.sub}>{gt('Level {value}',{value:skill.level})}</Text></View></View>
-          <GatheringActivityList state={state} skillId={skillId} skillLevel={skill.level} startingGatherId={startingGatherId} onGather={startGather} onQueue={onQueueGather} onQueueCommand={onCommand} onNavigate={onNavigateCraftingSource} currentRegionOnly areaId={selectedArea?.id} showInstruction={false}/>
+          <GatheringActivityList state={state} skillId={skillId} skillLevel={skill.level} startingGatherId={startingGatherId} onGather={startGather} onQueue={onQueueGather} onQueueCommand={onCommand} onNavigate={onNavigateCraftingSource} currentRegionOnly showInstruction={false}/>
         </View>;
       })}
       {!gatheringSkillIds.length?<Text style={s.unavailable}>{gl("No gathering activities are available in this region yet.")}</Text>:null}

@@ -5,7 +5,6 @@ import {MONSTERS} from '../content/monsters';
 import {GATHERING} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
 import {WORLD_ZONES} from '../content/world-map';
-import {regionalArea} from '../content/regional-areas';
 import {encounterLockRequirement,regionTravelAvailability,regionTravelLockReason} from './world-navigation';
 
 /** Contracts are shortcuts to normal, server-validated gameplay commands.
@@ -46,8 +45,6 @@ export function weeklyOrderQuickStartPlan(state:GameState,order:WeeklyOrder):Wee
   regionId=node.zoneId;
   const skillLevel=state.skills.find(row=>row.skillId===node.skillId)?.level??0;
   if(skillLevel<node.unlockLevel)return {status:'blocked',reason:`Requires ${node.skillId} Level ${node.unlockLevel}.`};
-  const area=regionalArea(node.zoneId,node.areaId);
-  if(area&&state.character.level<area.minLevel)return {status:'blocked',reason:`Reach Level ${area.minLevel} to access ${area.name}.`};
  }
  const region=WORLD_ZONES.find(row=>row.id===regionId);
  if(!region)return {status:'blocked',reason:'This contract region is not available.'};

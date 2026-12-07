@@ -6,7 +6,9 @@ import {SCOUT_OPTIONAL_MISSIONS,scoutingMissionQuote} from './exploration-scouti
 import {SCOUT_ROUTES,SCOUT_TRAINING_MINUTES,reserveScout,scoutingPreferredAffinities,scoutingTeamBreakdown,scoutingReservedCompanionIds,type ScoutAuthority,type ScoutReceipt,type ScoutState,type ScoutTrainingMinutes} from './exploration-scouting-review';
 
 export const SCOUT_ASSIGNMENT_UI_RELEASED=false as const;
-const regionLabel=(id:string)=>id==='SUNSCAR'?'Sunscar':id==='FROSTMARCH'?'Frostmarch':'Asterfall';
+const SUNSCAR_IDS=new Set(['SAFFRON_GATE','SCORCHWIND_FLATS','MIRAGE_BASIN','TYRANTS_CROWN']);
+const FROST_IDS=new Set(['THAWGATE','WHITEPINE_REACH','SHIVERLAKE','WYRMSPINE']);
+const regionLabel=(id:string)=>SUNSCAR_IDS.has(id)?'Sunscar':FROST_IDS.has(id)?'Frostmarch':'Asterfall';
 
 export function scoutingMissionSetupReview(input:{state:ScoutState;authority:ScoutAuthority;receipts:readonly ScoutReceipt[];missionId:string;selectedIds:readonly string[];pensLevel:number;now:number;earnExplorationXp:boolean}){
  const mission=SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===input.missionId);if(!mission)throw Error('mission_unavailable');
@@ -18,7 +20,7 @@ export function scoutingMissionSetupReview(input:{state:ScoutState;authority:Sco
   const unavailable=busy.has(id);
   const single=scoutingTeamBreakdown(route,[id],input.authority).scouts[0];
   return {id,name:art?.name??def?.name??id,level:owned.level,bond:owned.bondLevel,affinity:def?.affinity??'wild',origin:def?.originId??'',selected:selected.includes(id),available:!unavailable,
-   preferredAffinity:preferred.includes(def?.affinity??''),regionOrigin:def?.originId===(route.zoneId==='SUNSCAR'?'REG_SUNSCAR':route.zoneId==='FROSTMARCH'?'REG_FROSTMARCH':'REG_001'),
+   preferredAffinity:preferred.includes(def?.affinity??''),regionOrigin:def?.originId===(SUNSCAR_IDS.has(route.zoneId)?'REG_SUNSCAR':FROST_IDS.has(route.zoneId)?'REG_FROSTMARCH':'REG_001'),
    speedBonus:single.levelBonus+single.bondBonus+single.originBonus+single.affinityBonus};
  }).sort((a,b)=>Number(b.available)-Number(a.available)||Number(b.preferredAffinity)-Number(a.preferredAffinity)||b.speedBonus-a.speedBonus||a.name.localeCompare(b.name));
  const validation=validateCompanionMissionTeam({missionId:mission.missionId,companionIds:selected,owned:input.authority.owned,assignments:legacy,equippedCompanionIds:input.authority.equipped,lockedTrialCompanionIds:input.authority.trialLocked,unavailableCompanionIds:new Set(candidates.filter(c=>!c.available).map(c=>c.id)),expeditionPensLevel:input.pensLevel});

@@ -16,16 +16,16 @@ export function ContextualTravelCard({state,destination,busy,onTravel,onStart,on
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{gt,gl,language}=useGameplayText(),{width,fontScale}=useWindowDimensions();
  const objective=contextualTravelObjective(state,destination);
  if(!objective)return null;
- const {region,current,chapter,area,node,monster,canTravel,canStart,atDestination,reason,title}=objective;
+ const {region,current,chapter,node,monster,canTravel,canStart,atDestination,reason,title}=objective;
  const verb=node?.skillId==='mining'?'Travel & Mine':node?.skillId==='woodcutting'?'Travel & Chop':node?.skillId==='fishing'?'Travel & Fish':node?'Travel & Gather':'Travel & Fight';
  const startLabel=atDestination?gt('Start selected activity'):gt(verb);
  return <View style={s.card}>
    <View style={s.head}><Text accessibilityRole="header" style={s.kicker}>{gt('Travel objective')}</Text><Pressable accessibilityRole="button" accessibilityLabel={gt('Cancel travel objective')} accessibilityState={{disabled:busy}} disabled={busy} onPress={onCancel} style={({pressed})=>[s.close,pressed&&s.pressed]}><Text style={s.closeText}>×</Text></Pressable></View>
    <View style={s.row}>
-     {node?<ResourceArtwork itemId={node.itemId} size={44}/>:monster?<MonsterPortraitFrame monster={monster} size={44} framed={false} reduceMotion={state.settings.reduceMotion}/>:<View style={s.art}><ZoneSceneArtwork regionId={area?.id??region.id}/></View>}
+     {node?<ResourceArtwork itemId={node.itemId} size={44}/>:monster?<MonsterPortraitFrame monster={monster} size={44} framed={false} reduceMotion={state.settings.reduceMotion}/>:<View style={s.art}><ZoneSceneArtwork regionId={region.id}/></View>}
      <View style={s.flex}><Text style={s.title}>{gl(title)}</Text>
       <Text style={s.meta}>{node?localizedItemName(language,node.itemId)+' · '+gl(node.skillId)+' Lv '+node.unlockLevel:monster?gl(monster.name)+' · Lv '+monster.unlockLevel:gl(destination.detail)}</Text>
-      <Text style={s.location}>{[chapter?.name,region.name,area?.name].filter((name,i,all)=>!!name&&all.indexOf(name)===i).map(name=>gl(name)).join(' · ')}</Text>
+      <Text style={s.location}>{[chapter?.name,region.name].filter((name,i,all)=>!!name&&all.indexOf(name)===i).map(name=>gl(name)).join(' · ')}</Text>
      </View>
    </View>
    <View style={s.routeBox}><Text style={s.route}>{atDestination?gt('You are at the destination'):<>{gl(current?.name??'')} → {gl(region.name)}</>}</Text><Text style={[s.status,canTravel?s.ready:s.warning]}>{busy?gt('Travel in progress'):canStart?gt('Ready to start'):canTravel?gt('Travel available'):gt('Destination locked')}</Text></View>

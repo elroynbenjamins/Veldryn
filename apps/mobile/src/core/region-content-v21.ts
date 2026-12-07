@@ -1,4 +1,5 @@
-import {regionAreas} from '../content/regional-areas';
+import {WORLD_ZONES} from '../content/world-map';
+import {FROSTMARCH_CHAPTER_IDS} from '../content/world-chapters';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from './progression';
 export interface RegionZoneCardV21{id:string;name:string;levelRange:string;locked:boolean;identity:string;activities:readonly string[];hazards:readonly string[];}
 export interface RegionProgressV21{storyCompleted:number;storyTotal:number;sideQuestsCompleted:number;sideQuestsTotal:number;echoesCompleted:number;echoesTotal:number;dungeonsCompleted:number;dungeonsTotal:number;collectionEntries:number;collectionTotal:number;bossMasteryTier:number;bossMasteryMax:number;}
@@ -13,9 +14,9 @@ export interface RegionDungeonCardV21{id:string;name:string;minLevel:number;lock
  * historic server progress; Choir Caverns remains COP_009 rather than a fifth
  * open-world area. */
 export const FROSTMARCH_ZONE_DEFINITIONS_V21:readonly Omit<RegionZoneCardV21,'locked'>[]=
-  regionAreas('FROSTMARCH').map(area=>({
-    id:area.id,name:area.name,levelRange:'Lv '+area.minLevel+'–'+area.maxLevel,
-    identity:area.identity,activities:area.activities,hazards:area.hazards,
+  WORLD_ZONES.filter(z=>FROSTMARCH_CHAPTER_IDS.has(z.id)).map(zone=>({
+    id:zone.id,name:zone.name,levelRange:'Lv '+zone.minLevel+'–'+zone.maxLevel,
+    identity:zone.subtitle??'',activities:[],hazards:[],
   }));
 export const FROSTMARCH_DUNGEON_DEFINITIONS_V21:readonly Omit<RegionDungeonCardV21,'locked'>[]=([
  {id:'COP_007',name:'Whitepine Hunt',minLevel:52,modeAvailability:'live_and_q'},

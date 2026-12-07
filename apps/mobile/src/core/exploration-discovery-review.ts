@@ -4,8 +4,8 @@ import type {AccountExploration} from './exploration-account-review';
 export const DISCOVERY_REWARDS_RELEASED=false as const;
 const groups=[
  {id:'asterfall',name:'Asterfall',zones:['GREENFIELDS','SILVERBROOK','IRONWOOD','OLD_MINES','KINGS_ROAD'],title:'Asterfall Trailblazer'},
- {id:'sunscar',name:'Sunscar',zones:['SUNSCAR'],title:'Sunscar Cartographer'},
- {id:'frostmarch',name:'Frostmarch',zones:['FROSTMARCH'],title:'Frostmarch Pathfinder'},
+ {id:'sunscar',name:'Sunscar',zones:['SAFFRON_GATE','SCORCHWIND_FLATS','MIRAGE_BASIN','TYRANTS_CROWN'],title:'Sunscar Cartographer'},
+ {id:'frostmarch',name:'Frostmarch',zones:['THAWGATE','WHITEPINE_REACH','SHIVERLAKE','WYRMSPINE'],title:'Frostmarch Pathfinder'},
 ] as const;
 export function explorationDiscoveryCollection(account:Pick<AccountExploration,'creditedDiscoveryIds'>,claimedIds:readonly string[]=[]){
  const actual=new Set(account.creditedDiscoveryIds),claimed=new Set(claimedIds);

@@ -43368,11 +43368,17 @@ var ALCHEMY_RECIPES = [
     ]
   };
 });
+var POTION_VENDOR_VALUE = {
+  healing: { 1: 12, 2: 60, 3: 215 },
+  preparation: { 1: 45, 2: 105, 3: 460 }
+};
 var POTION_ITEMS = POTIONS.map((potion) => ({
   id: potion.id,
   name: potion.name,
   type: "potion",
-  value: potion.id === "DEWLEAF_DRAUGHT" ? 4 : potion.id.includes("OATH") ? 32 : potion.id.includes("GREATER") ? 20 : 8,
+  value: POTION_VENDOR_VALUE[potion.effect.kind][potion.tier],
+  // Rarity is deliberately left on its original name match: retiering it here would flip
+  // Riverheart Draught from common to uncommon, which is a separate presentation change.
   rarity: potion.id.includes("OATH") ? "rare" : potion.id.includes("GREATER") ? "uncommon" : "common",
   passive: potion.description
 }));
@@ -44228,6 +44234,12 @@ function eq2RareSetRecipe(tier, recipe2) {
     inputs: [...recipe2.inputs.map((i) => ({ itemId: i.itemId, quantity: Math.ceil(i.quantity * EQ2_RARE_SET_COST_MULTIPLIER) })), { ...rare }]
   };
 }
+var EQ2_TIER_INPUT_SCALE = { 5: 1.9 };
+function eq2TierScaledRecipe(tier, recipe2) {
+  const scale = EQ2_TIER_INPUT_SCALE[tier];
+  if (!scale || scale === 1) return recipe2;
+  return { ...recipe2, inputs: recipe2.inputs.map((i) => ({ itemId: i.itemId, quantity: Math.ceil(i.quantity * scale) })) };
+}
 
 // ../apps/mobile/src/content/equipment-v2-sets.ts
 var AFFIX_LABEL = {
@@ -44386,7 +44398,7 @@ var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
   if (!p.recipe) return [];
   const [, profession, level, baseGold, baseXp, seconds, blueprintId, tupleInputs] = p.recipe;
   const catalogueRecipe = { gold: baseGold, xp: baseXp, inputs: tupleInputs.map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })) };
-  const { gold, xp, inputs } = isEq2RareSet(p.setId) ? eq2RareSetRecipe(p.tier, catalogueRecipe) : catalogueRecipe;
+  const { gold, xp, inputs } = eq2TierScaledRecipe(p.tier, isEq2RareSet(p.setId) ? eq2RareSetRecipe(p.tier, catalogueRecipe) : catalogueRecipe);
   return [{
     id: "CRAFT_" + p.id,
     name: p.name,
@@ -46131,10 +46143,15 @@ var HERBALISM_ESSENCE_BY_ZONE = {
   IRONWOOD: { itemId: "ASTERFALL_BOTANICAL_ESSENCE", baseChance: 0.02 },
   OLD_MINES: { itemId: "ASTERFALL_BOTANICAL_ESSENCE", baseChance: 0.02 },
   KINGS_ROAD: { itemId: "ASTERFALL_BOTANICAL_ESSENCE", baseChance: 0.025 },
-  SAFFRON_GATE: { itemId: "SUNSCAR_BOTANICAL_ESSENCE", baseChance: 0.015 },
-  SCORCHWIND_FLATS: { itemId: "SUNSCAR_BOTANICAL_ESSENCE", baseChance: 0.015 },
-  MIRAGE_BASIN: { itemId: "SUNSCAR_BOTANICAL_ESSENCE", baseChance: 0.015 },
-  TYRANTS_CROWN: { itemId: "SUNSCAR_BOTANICAL_ESSENCE", baseChance: 0.015 },
+  // The four Sunscar zones deliberately have no rare botanical find. Every other regional essence
+  // has a consumer -- Asterfall feeds Verdant Binding Resin and Oathglass Solvent, Frostmarch the
+  // Regional Catalyst, Ashlands the Radiant Catalyst -- but no recipe ever consumed
+  // SUNSCAR_BOTANICAL_ESSENCE, so harvesting Saffron Gate, Scorchwind Flats, Mirage Basin and
+  // Tyrant's Crown only accumulated a dead item. At .015 on 92-124s nodes it arrives about once
+  // per 1.7 hours, which is far too scarce for any sink to be worth farming for, so the drop is
+  // retired rather than given a rate it would need to be useful.
+  // SUNSCAR_BOTANICAL_ESSENCE itself stays a registered item (see HERB_ITEMS): offline-first saves
+  // may still hold stacks that have not synced, and it remains sellable.
   THAWGATE: { itemId: "FROSTMARCH_BOTANICAL_ESSENCE", baseChance: 0.0175 },
   WHITEPINE_REACH: { itemId: "FROSTMARCH_BOTANICAL_ESSENCE", baseChance: 0.0175 },
   SHIVERLAKE: { itemId: "FROSTMARCH_BOTANICAL_ESSENCE", baseChance: 0.0175 },
@@ -47538,7 +47555,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation2, vari
   return crit ? normal * critMultiplier : normal;
 }
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// ../../src/Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -47619,7 +47636,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// ../../src/Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash3, _key) {
     super();
@@ -47687,7 +47704,7 @@ var HMAC = class extends Hash {
 var hmac = (hash3, key, message) => new HMAC(hash3, key).update(message).digest();
 hmac.create = (hash3, key) => new HMAC(hash3, key);
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// ../../src/Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -47807,7 +47824,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// ../../src/Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -47947,7 +47964,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// ../../src/Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts

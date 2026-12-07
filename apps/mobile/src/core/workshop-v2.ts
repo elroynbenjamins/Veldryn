@@ -1,6 +1,6 @@
 import type {ClassId,GameState,GearSlot} from './types';
 import type {LaunchProfessionV2} from '../content/equipment-v2-launch-preview-types';
-import {EQUIPMENT_V2_PIECES} from '../content/equipment-v2-catalog';
+import {EQUIPMENT_V2_PIECES,EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_CLASS_ALT_WEAPONS} from '../content/equipment-v2-catalog';
 import {eq2SetByCatalogueId} from '../content/equipment-v2-sets';
 import {EQ2_RARE_SET_MATERIAL,EQ2_RARE_SET_STAT_MULTIPLIER,eq2BlueprintKnowledgeId,eq2RareSetRecipe,isEq2LivePiece,isEq2RareSet} from '../content/equipment-v2-ids';
 import {
@@ -39,7 +39,17 @@ const ROLE_PROFILE_ORDER:Readonly<Record<WorkshopPieceV2['role'],readonly Equipm
 };
 const REGION_RE=/^(\S+)\s/;
 
-const catalogueProfiles=new Map(EQUIPMENT_V2_PIECES.map(p=>[p.id,p.profile] as const));
+// Class weapons are separate from the armour/set catalogue. Register both the primary
+// and alternate archetypes explicitly so the Workshop never guesses their profile from role.
+const catalogueProfiles=new Map([
+ ...EQUIPMENT_V2_PIECES.map(p=>[p.id,p.profile] as const),
+ ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap(p=>([1,2,3,4] as const).map(tier=>[
+  'EQ2_WEAPON_T'+tier+'_'+p.classId,p.profile,
+ ] as const)),
+ ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap(p=>([1,2,3,4] as const).map(tier=>[
+  'EQ2_ALT_WEAPON_T'+tier+'_'+p.classId,p.profile,
+ ] as const)),
+]);
 export function workshopProfileV2(piece:Pick<LaunchPreviewPieceV2,'id'|'slot'|'role'>):EquipmentV2Profile{
  const allowed=EQUIPMENT_V2_PROFILES[piece.slot],known=catalogueProfiles.get(piece.id);
  if(known&&allowed.includes(known))return known;

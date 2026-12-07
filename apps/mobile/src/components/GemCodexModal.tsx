@@ -18,7 +18,7 @@ import {GEM_FAMILY_COUNT_V2,GEM_GRADES_V2,gemCodexArtIdV2,gemCodexRowsV2,gemColl
 import {rarityMeta} from '../core/item-rarity';
 import {GameButton} from './GameButton';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
-import {ProgressLineV2,SectionHeadingV2,StatStripV2,StatusDotV2,TabsV2} from './GameUiV2';
+import {ProgressLineV2,SectionHeadingV2,StatusDotV2,TabsV2} from './GameUiV2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {radii,spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
@@ -79,11 +79,6 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
    <View style={s.row}><Text style={[s.collectionTitle,{color:C.text}]}>{gt("Families collected")}</Text><Text style={s.collectionHint}>{summary.collected===GEM_FAMILY_COUNT_V2?gt("Complete"):GEM_FAMILY_COUNT_V2-summary.collected+' '+gt("to find")}</Text></View>
    <ProgressLineV2 label={gt("Gem collection")} current={summary.collected} max={GEM_FAMILY_COUNT_V2} domain="crafting" complete={summary.collected===GEM_FAMILY_COUNT_V2}/>
   </View>
-  <StatStripV2 domain="crafting" items={[
-   {label:gt("Refined"),value:String(summary.refined)},
-   {label:gt("Unrefined"),value:String(summary.unrefined)},
-   {label:gt("Socketed"),value:String(summary.equipped)},
-  ]}/>
   <TabsV2 domain="crafting" active={tab} onChange={next=>{setConfirmCombine('');setConfirmDismantle('');setTab(next)}}
     options={[{id:'codex' as const,label:gt("My Gems")},{id:'forge' as const,label:gt("Forge")+' · '+readyRecipes+' '+gt("ready")}]}/>
 

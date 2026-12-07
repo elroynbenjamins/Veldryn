@@ -58,7 +58,7 @@ export function ExpeditionShopPanel({onRewardsChanged,onCommand,api=expeditionSh
   {!!syncWarning?<Text accessibilityLiveRegion="polite" style={{color:C.warning,fontSize:12}}>{syncWarning}</Text>:null}
   {loading&&!snapshot?<View style={{paddingVertical:24,alignItems:'center',gap:8}}><ActivityIndicator color={C.accent}/><Text style={{color:C.muted}}>{t('Loading Expedition Shop…')}</Text></View>:null}
   <DungeonMarksShopView snapshot={snapshot}
-   onRefresh={refresh} busy={loading||purchasing}
+   onRefresh={refresh} busy={loading||purchasing} onRewardsChanged={onRewardsChanged}
    onPurchase={snapshot?.shopEnabled?purchase:undefined}/>
  </View>;
 }

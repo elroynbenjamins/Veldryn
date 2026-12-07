@@ -93,7 +93,7 @@ export function makeRegionalChestController(services: Services) {
         };
       }
       const raw = sanitizeSnapshot(
-        await services.rpc<unknown>('regional_chest_snapshot_server_v1', { p_account_id: accountId })
+        await services.rpc<unknown>('regional_chest_snapshot_server_v2', { p_account_id: accountId })
       );
       return {
         weekKey: raw.weekKey,
@@ -117,60 +117,62 @@ export function makeRegionalChestController(services: Services) {
       };
     },
 
+    /** Buys one chest with Expedition Marks. The DB owns the price, the
+     * weekly limit, the region gate and the shop release switch. */
     async purchaseChest(accountId: string, region: string, requestId: string) {
       if (!REGIONAL_CHESTS_ENABLED) throw new GameplayError('regional_chests_disabled', 403);
       if (!REGIONS.includes(region as Region)) throw new GameplayError('invalid_chest_region');
-      const pool = CHESTS[region as Region];
-      const weekKey = regionalChestWeek(new Date().toISOString());
-      return services.rpc<{ status: 'granted' | 'already_granted'; requestId: string }>(
-        'regional_chest_grant_server_v1',
-        { p_account_id: accountId, p_region: region, p_grant_type: 'purchased', p_week_key: weekKey, p_marks_cost: pool.marks, p_request_id: requestId }
-      );
-    },
-
-    async earnChest(accountId: string, region: string, requestId: string) {
-      if (!REGIONAL_CHESTS_ENABLED) throw new GameplayError('regional_chests_disabled', 403);
-      if (!REGIONS.includes(region as Region)) throw new GameplayError('invalid_chest_region');
-      const weekKey = regionalChestWeek(new Date().toISOString());
-      return services.rpc<{ status: 'granted' | 'already_granted'; requestId: string }>(
-        'regional_chest_grant_server_v1',
-        { p_account_id: accountId, p_region: region, p_grant_type: 'earned', p_week_key: weekKey, p_marks_cost: 0, p_request_id: requestId }
+      if (!/^[A-Za-z0-9_-]{8,128}$/.test(requestId)) throw new GameplayError('invalid_chest_request');
+      return services.rpc<{ status: 'purchased'; balance: number }>(
+        'regional_chest_purchase_server_v2',
+        { p_account_id: accountId, p_item_id: 'dshop_' + region.toLowerCase() + '_chest', p_request_id: requestId }
       );
     },
 
     async openChest(accountId: string, region: string, requestId: string): Promise<ChestOpenResult> {
       if (!REGIONAL_CHESTS_ENABLED) throw new GameplayError('regional_chests_disabled', 403);
       if (!REGIONS.includes(region as Region)) throw new GameplayError('invalid_chest_region');
+      if (!/^[A-Za-z0-9_-]{8,128}$/.test(requestId)) throw new GameplayError('invalid_chest_request');
 
-      const rngSource = () => {
+      // Server-owned randomness; rejection sampling keeps every ticket equally likely.
+      const rng = (max: number) => {
+        const limit = Math.floor(0x100000000 / max) * max;
         const bytes = new Uint32Array(1);
-        crypto.getRandomValues(bytes);
-        return bytes[0];
+        do { crypto.getRandomValues(bytes); } while (bytes[0] >= limit);
+        return bytes[0] % max;
       };
-      const rng = (max: number) => rngSource() % max;
 
+      // A replayed request returns the rolls stored with its receipt, not these.
       const rolls = rollRegionalChest(region, rng);
       const result = await services.rpc<{ status: 'opened' | 'already_opened'; rolls: unknown; requestId: string }>(
-        'regional_chest_open_server_v1',
-        { p_account_id: accountId, p_region: region, p_rolls: JSON.stringify(rolls), p_request_id: requestId }
+        'regional_chest_open_server_v2',
+        { p_account_id: accountId, p_region: region, p_rolls: rolls, p_request_id: requestId }
       );
-
-      const parsedRolls = typeof result.rolls === 'string' ? JSON.parse(result.rolls) : result.rolls;
+      const settled = typeof result.rolls === 'string' ? JSON.parse(result.rolls) : result.rolls;
+      if (!Array.isArray(settled) || settled.some(roll => !roll || typeof roll.id !== 'string' || typeof roll.kind !== 'string' || !Number.isSafeInteger(roll.quantity) || roll.quantity < 1))
+        throw new GameplayError('invalid_chest_receipt');
       return {
         status: result.status,
         region: region as Region,
-        rolls: parsedRolls as Array<{ kind: string; id: string; quantity: number }>,
+        rolls: settled.map(roll => ({ kind: roll.kind as string, id: roll.id as string, quantity: roll.quantity as number })),
         requestId: result.requestId,
       };
     },
 
+    /** Opens up to ten chests. Each chest settles on its own, so a failure
+     * part-way (for example a full Bank) keeps the chests already opened. */
     async openBulk(accountId: string, region: string, count: number): Promise<ChestOpenResult[]> {
       if (!REGIONAL_CHESTS_ENABLED) throw new GameplayError('regional_chests_disabled', 403);
       if (!REGIONS.includes(region as Region)) throw new GameplayError('invalid_chest_region');
       if (!Number.isSafeInteger(count) || count < 1 || count > 10) throw new GameplayError('invalid_bulk_count');
       const results: ChestOpenResult[] = [];
       for (let i = 0; i < count; i++) {
-        results.push(await this.openChest(accountId, region, services.randomId()));
+        try {
+          results.push(await this.openChest(accountId, region, services.randomId()));
+        } catch (error) {
+          if (results.length === 0) throw error;
+          break;
+        }
       }
       return results;
     },

@@ -68,3 +68,12 @@ test('regionalChestWeek rejects invalid input',()=>{
  assert.throws(()=>regionalChestWeek('invalid'));
  assert.throws(()=>regionalChestWeek(undefined));
 });
+
+test('SQL reward table mirrors the JS chest pools exactly',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const sql=readFileSync(new URL('../../../../supabase/migrations/20261207230000_regional_chests_v2.sql',import.meta.url),'utf8');
+ const body=sql.split('create or replace function public.regional_chest_reward_table_v2()')[1].split('$$')[1];
+ const rows=[...body.matchAll(/\('(\w+)','(\w+)','(\w+)',(\d+),(\d+)\)/g)].map(m=>[m[1],m[2],m[3],Number(m[4]),Number(m[5])].join('|')).sort();
+ const expected=Object.entries(CHESTS).flatMap(([region,pool])=>pool.rows.map(r=>[region,r.kind,r.id,r.min,r.max].join('|'))).sort();
+ assert.deepEqual(rows,expected);
+});

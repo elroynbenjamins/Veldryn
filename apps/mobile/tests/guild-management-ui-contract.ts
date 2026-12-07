@@ -81,7 +81,7 @@ ok(discovery.includes("setRequested(rows.map(row=>row.guild_id))")&&discovery.in
  'Pending Guild applications must survive screen remounts and prevent accidental duplicate applications');
 ok(discovery.includes('accessibilityLabel={tr("Search Guild name or TAG")}')&&discovery.includes("const filters:readonly")&&discovery.includes("setTimeout("),
  'Guild discovery must be searchable, filterable, and debounced');
-ok(discovery.includes('GuildCrest size={56}')&&discovery.includes('GuildCrest size={70}')&&discovery.includes('GuildCrest size={68}'),
+ok(discovery.includes('GuildCrest size={56}')&&discovery.includes('<GuildIdentitySummary name={selected.name}')&&discovery.includes('<GuildProfileFrame frameId={guild.profile_frame_id} backgroundId={guild.background_id}')&&discovery.includes('GuildCrest size={68}'),
  'Directory, details and Guild creation must have appropriately sized real banners');
 ok(discovery.includes('PolicyStatus')&&discovery.includes("gameplayAccentV2(C,'social')")&&discovery.includes('C.inputBg'),
  'Guild discovery statuses, selection and input surfaces must use semantic theme colors');

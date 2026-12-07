@@ -10,6 +10,10 @@ import {GameTextInput} from './GameTextInput';
 import {Panel} from './Panel';
 import {GuildCrest} from './SocialIdentity';
 import {GuildBoardHero} from './GuildBoardHero';
+import {GuildProfileFrame} from './GuildHeraldry';
+import {GUILD_ART_TEXT,GuildIdentitySummary} from './GuildIdentitySummary';
+import {GuildTaggedPlayerName} from './GuildTaggedPlayerName';
+import {GUILD_NAME_COLORS,normalizeGuildNameColorId} from '../core/guild-customization';
 import {ThemedIcon} from './ThemedNavigationIcon';
 import {FilterChipV2,ProgressLineV2,ScreenHeadingV2,SectionHeadingV2,StatStripV2} from './GameUiV2';
 import {GUILD_NAME_MAX_LENGTH,guildNameError,normalizeGuildName} from '../core/identity-names';
@@ -172,26 +176,30 @@ export function GuildDiscoveryFlow({onJoined}:{onJoined:()=>void}){
    <View style={s.sectionRow}><View style={s.flex}><SectionHeadingV2 domain="social">{filter==='recruiting'?tr("Recruiting Guilds"):tr("Guild directory")}</SectionHeadingV2><Text style={s.muted}>{tr("Browse a Guild's identity before joining.")}</Text></View><Text style={s.count}>{loading?tr("Searching…"):tr('{count} shown',{count:String(guilds.length)+(guilds.length===50?'+':'')})}</Text></View>
    {loading?<Panel><ActivityIndicator color={C.accent}/><Text style={s.mutedCenter}>{tr("Finding Guilds…")}</Text></Panel>:null}
    {!loading&&!error&&loaded&&!guilds.length?<Panel><Text style={s.emptyTitle}>{tr("No Guilds found")}</Text><Text style={s.centerText}>{tr("Try another name, TAG, or recruitment filter.")}</Text><GameButton title={levelLocked()?tr('Create Guild · Lv. {level}',{level:GUILD_JOIN_LEVEL}):tr("Create a Guild")} tone="secondary" disabled={levelLoading||levelLocked()} onPress={()=>navigate('create')}/></Panel>:null}
-   {!loading&&guilds.map(guild=><Pressable key={guild.id} accessibilityRole="button" accessibilityLabel={tr('View {name} Guild details',{name:guild.name})} onPress={()=>openDetails(guild)} style={({pressed})=>[s.guildCard,pressed&&s.pressed]}>
+   {!loading&&guilds.map(guild=>{
+    // The directory card is the guild's own showcase: its background, border and name colour, as on its profile.
+    const artBacked=!!guild.background_id&&guild.background_id!=='plain',onArt=artBacked?s.onArtText:null,onArtMuted=artBacked?s.onArtMuted:null;
+    const nameColor=(GUILD_NAME_COLORS.find(row=>row.id===normalizeGuildNameColorId(guild.name_color_id))??GUILD_NAME_COLORS[0]).color;
+    return <Pressable key={guild.id} accessibilityRole="button" accessibilityLabel={tr('View {name} Guild details',{name:guild.name})} onPress={()=>openDetails(guild)} style={({pressed})=>[pressed&&s.pressed]}>
+    <GuildProfileFrame frameId={guild.profile_frame_id} backgroundId={guild.background_id} contentStyle={s.guildCard}>
     <GuildCrest size={56} bannerId={guild.banner_id} frameId={guild.profile_frame_id}/>
     <View style={s.flex}>
-     <Text numberOfLines={1} style={s.guildName}>{guild.name} {guild.tag?'['+guild.tag+']':''}</Text>
-     <View style={s.metaRow}>{policyStatus(guild)}<Text style={[s.stat,{color:gameplayAccentV2(C,'quests')}]}>{tr('Guild Lv. {level}',{level:guild.level})}</Text><Text style={s.stat}>{tr('Join Lv. {level}',{level:requiredGuildJoinLevel(guild.minimum_level)})}</Text></View>
-     {typeof guild.member_count==='number'?<View style={s.capacity}><View style={s.flex}><ProgressLineV2 label={tr('{count}/{cap} members',{count:guild.member_count,cap:guild.member_cap})} current={guild.member_count} max={Math.max(1,guild.member_cap)} domain="social"/></View><Text style={s.stat}>{tr('{count}/{cap} members',{count:guild.member_count,cap:guild.member_cap})}</Text></View>:<Text style={s.stat}>{tr('MAX {cap}',{cap:guild.member_cap})}</Text>}
-     {guild.motto?<Text numberOfLines={2} style={s.motto}>{guild.motto}</Text>:<Text style={s.muted}>{tr('Join from character Level {level}',{level:requiredGuildJoinLevel(guild.minimum_level)})}</Text>}
+     <GuildTaggedPlayerName plainTag name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} numberOfLines={1} style={[s.guildName,{color:nameColor}]}/>
+     <View style={s.metaRow}>{policyStatus(guild)}<Text style={[s.stat,{color:gameplayAccentV2(C,'quests')}]}>{tr('Guild Lv. {level}',{level:guild.level})}</Text><Text style={[s.stat,onArtMuted]}>{tr('Join Lv. {level}',{level:requiredGuildJoinLevel(guild.minimum_level)})}</Text></View>
+     {typeof guild.member_count==='number'?<View style={s.capacity}><View style={s.flex}><ProgressLineV2 label={tr('{count}/{cap} members',{count:guild.member_count,cap:guild.member_cap})} current={guild.member_count} max={Math.max(1,guild.member_cap)} domain="social"/></View><Text style={[s.stat,onArtMuted]}>{tr('{count}/{cap} members',{count:guild.member_count,cap:guild.member_cap})}</Text></View>:<Text style={[s.stat,onArtMuted]}>{tr('MAX {cap}',{cap:guild.member_cap})}</Text>}
+     {guild.motto?<Text numberOfLines={2} style={[s.motto,onArtMuted]}>{guild.motto}</Text>:<Text style={[s.muted,onArtMuted]}>{tr('Join from character Level {level}',{level:requiredGuildJoinLevel(guild.minimum_level)})}</Text>}
     </View>
-    <Text style={s.chevron}>›</Text>
-   </Pressable>)}
+    <Text style={[s.chevron,onArt]}>›</Text>
+    </GuildProfileFrame>
+   </Pressable>;})}
    <GameButton title={levelLocked()?tr('Create Guild · Lv. {level}',{level:GUILD_JOIN_LEVEL}):tr("Create your own Guild")} tone="secondary" disabled={levelLoading||levelLocked()} onPress={()=>navigate('create')}/>
   </>:null}
 
   {page==='details'&&selected?<>
    <GuildBoardHero title={selected.name} subtitle={(selected.tag?'['+selected.tag+'] · ':'') +tr('Guild Level {level}',{level:selected.level})}/>
    <Panel>
-    <View style={s.detailHeader}>
-     <GuildCrest size={70} bannerId={selected.banner_id} frameId={selected.profile_frame_id}/>
-     <View style={s.flex}><Text style={s.guildTitle}>{selected.name}</Text><Text style={s.muted}>{selected.tag?'['+selected.tag+'] · ':''}{tr('Guild Level {level}',{level:selected.level})}</Text>{policyStatus(selected)}</View>
-    </View>
+    <GuildIdentitySummary name={selected.name} tag={selected.tag} tagColorId={selected.tag_color_id} level={selected.level} memberCount={selected.member_count} memberCap={selected.member_cap} backgroundId={selected.background_id} bannerId={selected.banner_id} frameId={selected.profile_frame_id} nameColorId={selected.name_color_id} nameplateId={selected.nameplate_id} motto={selected.motto}/>
+    <View style={s.detailStatus}>{policyStatus(selected)}</View>
     <View style={s.statRow}><StatStripV2 domain="quests" items={[{label:tr("Guild Level"),value:String(selected.level)},{label:tr("Members"),value:typeof selected.member_count==='number'?selected.member_count+'/'+selected.member_cap:String(selected.member_cap)},{label:tr("To Join"),value:tr('Lv. {level}',{level:requiredGuildJoinLevel(selected.minimum_level)})}]}/></View>
     <SectionHeadingV2 domain="social">{tr("About this Guild")}</SectionHeadingV2>
     <Text style={s.description}>{selected.motto||tr("This Guild has not written a motto yet.")}</Text>
@@ -243,7 +251,7 @@ function styles(C:ThemeColors){const social=gameplayAccentV2(C,'social'),quest=g
  eyebrow:{fontSize:11,lineHeight:15,fontWeight:'700',letterSpacing:.4,color:C.muted},title:{...typography.title,color:C.text,fontSize:21,lineHeight:27,textAlign:'center'},pageTitle:{fontSize:20,lineHeight:26,fontWeight:'800',color:C.text},section:{color:social,fontSize:13,fontWeight:'800',letterSpacing:.3},
  benefits:{borderTopWidth:StyleSheet.hairlineWidth,borderColor:C.line,paddingTop:12,marginTop:5,gap:6},sectionRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:7},muted:{color:C.muted,fontSize:12,lineHeight:17},mutedCenter:{color:C.muted,fontSize:12,textAlign:'center'},stat:{color:C.muted,fontSize:12,fontWeight:'700'},capacity:{flexDirection:'row',alignItems:'center',gap:8,marginTop:7},
  policy:{flexDirection:'row',alignItems:'center',gap:5},policyDot:{width:7,height:7,borderRadius:4},policyText:{fontSize:12,fontWeight:'800'},count:{color:C.muted,fontSize:12,fontWeight:'700'},
- guildName:{color:C.text,fontSize:14,lineHeight:19,fontWeight:'800'},guildTitle:{color:C.text,fontSize:20,lineHeight:26,fontWeight:'800'},guildCard:{minHeight:102,flexDirection:'row',alignItems:'center',gap:10,borderRadius:14,padding:12,backgroundColor:C.panel},pressed:{opacity:.76},
+ guildName:{color:C.text,fontSize:14,lineHeight:19,fontWeight:'800'},guildTitle:{color:C.text,fontSize:20,lineHeight:26,fontWeight:'800'},guildCard:{minHeight:102,flexDirection:'row',alignItems:'center',gap:10,padding:12},onArtText:{color:GUILD_ART_TEXT.text},onArtMuted:{color:GUILD_ART_TEXT.muted},detailStatus:{marginTop:10},pressed:{opacity:.76},
  metaRow:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:10,marginTop:5},motto:{color:C.muted,fontSize:12,lineHeight:17,fontStyle:'italic',marginTop:5},chevron:{color:social,fontSize:25,lineHeight:30},
  invite:{gap:8,paddingTop:10,borderTopWidth:StyleSheet.hairlineWidth,borderColor:C.line},inviteActions:{flexDirection:'row',flexWrap:'wrap',gap:8},pendingLine:{paddingVertical:6,gap:3},
  headingRow:{flexDirection:'row',alignItems:'center',gap:10},back:{minWidth:touchTargetMin,minHeight:touchTargetMin,alignItems:'center',justifyContent:'center',borderRadius:22,backgroundColor:C.panel},backSymbol:{fontSize:30,lineHeight:34,color:C.text},

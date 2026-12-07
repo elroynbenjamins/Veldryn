@@ -13,10 +13,10 @@ import {
 validateDungeonShopCatalogV1();
 assert.equal(DUNGEON_SHOP_CATALOG_VERSION,'dungeon-marks-shop-v3-2026-11-15');
 assert.equal(dungeonShopPurchasesEnabledV1(),true,'The DB global gate and per-SKU enabled flags authorize releases, not the client');
-assert.equal(DUNGEON_SHOP_CATALOG_V1.length,15);
+assert.equal(DUNGEON_SHOP_CATALOG_V1.length,18);
 assert.equal(DUNGEON_SHOP_CATALOG_V1.filter(row=>row.permanent).length,12);
-assert.equal(DUNGEON_SHOP_CATALOG_V1.filter(row=>row.perUtcWeek!==undefined).length,15);
-assert.equal(new Set(DUNGEON_SHOP_CATALOG_V1.map(row=>row.id)).size,15);
+assert.equal(DUNGEON_SHOP_CATALOG_V1.filter(row=>row.perUtcWeek!==undefined).length,6);
+assert.equal(new Set(DUNGEON_SHOP_CATALOG_V1.map(row=>row.id)).size,18);
 assert.equal(new Set(DUNGEON_SHOP_CATALOG_V1.filter(row=>row.grant.kind==='profile_collectible').map(row=>row.grant.kind==='profile_collectible'?row.grant.rewardId:'')).size,12);
 assert.equal(DUNGEON_SHOP_CATALOG_V1.filter(row=>row.category==='chest').length,3);
 for(const region of ['Asterfall','Sunscar','Frostmarch']){
@@ -65,6 +65,15 @@ assert.equal(dungeonShopQuoteV1('dshop_sunscar_chest',{...initial,marks:100}).st
 assert.equal(dungeonShopOfferV1('dshop_asterfall_chest')?.marks,300);
 assert.equal(dungeonShopOfferV1('dshop_frostmarch_chest')?.marks,900);
 assert.throws(()=>dungeonShopQuoteV1('dshop_sunscar_chest',initial,-1),/invalid_server_shop_price/);
+const candies=DUNGEON_SHOP_CATALOG_V1.filter(row=>row.grant.kind==='timed_consumable');
+assert.deepEqual(candies.map(row=>row.id),['dshop_candy_combat_xp','dshop_candy_skill_xp','dshop_candy_gathering_speed']);
+for(const candy of candies){
+  assert.equal(candy.category,'candy');assert.equal(candy.marks,200);assert.equal(candy.perUtcWeek,1);
+  assert.equal(candy.firstClearRegion,undefined,'candy needs no regional clear');
+  assert.ok(candy.grant.kind==='timed_consumable'&&candy.grant.percent===10&&candy.grant.durationSeconds===5*3600);
+}
+assert.equal(dungeonShopQuoteV1('dshop_candy_skill_xp',{...initial,clearedRegions:[]}).status,'eligible');
+assert.equal(dungeonShopQuoteV1('dshop_candy_skill_xp',{...initial,purchasesThisUtcWeek:{dshop_candy_skill_xp:1}}).status,'weekly_limit');
 assert.equal(dungeonShopUtcWeekKey(Date.UTC(2026,10,8,23,59)),'2026-11-02');
 assert.equal(dungeonShopUtcWeekKey(Date.UTC(2026,10,9,0,0)),'2026-11-09');
 assert.equal(dungeonShopUtcWeekKey(Date.UTC(2026,10,15,23,59)),'2026-11-09');

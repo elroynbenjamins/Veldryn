@@ -7,6 +7,7 @@ import {activityCycleSeconds} from '../src/core/dashboard';
 import {executeGameCommand} from '../src/core/game-commands';
 import {totalXpAtLevel} from '../src/core/progression';
 import {MONSTERS} from '../src/content/monsters';
+import {FROSTMARCH_CHAPTER_ZONE_NAMES} from '../src/content/world-chapters';
 
 function ok(condition:unknown,message:string):asserts condition{if(!condition)throw new Error(message)}
 
@@ -113,7 +114,7 @@ for(const tool of GATHERING_TOOLS.filter(tool=>!!tool.blueprint)){
  const source=MONSTERS.find(monster=>monster.id===blueprint.sourceMonsterId);
  ok(!!expected&&!!source&&source.id===expected.source&&source.level===expected.level,tool.name+' must drop at its intended progression encounter');
  ok(!source.boss,tool.name+' must remain obtainable from repeatable normal encounters');
- ok(tool.tier<4?source.zone!=='Frostmarch':source.zone==='Frostmarch',tool.name+' blueprint source must match its chapter');
+ ok(FROSTMARCH_CHAPTER_ZONE_NAMES.has(source.zone)===(tool.tier>=4),tool.name+' blueprint source must match its chapter');
  const actualSources=MONSTERS.filter(monster=>monster.drops.some(drop=>drop.itemId===blueprint.itemId));
  ok(actualSources.length===1&&actualSources[0].id===source.id,tool.name+' blueprint must have exactly one correct monster source');
 }

@@ -27,6 +27,7 @@ import {CombatGlyph} from '../components/CombatGlyph';
 import {SkillIconV2} from '../components/SkillIconV2';
 
 type Tab='overview'|'skills'|'talents'|'stats'|'builds';
+export type SkillsV2Tab=Tab;
 type Draft={
  specialization:number;
  equipped:(number|null)[];
@@ -99,13 +100,13 @@ function Chip({title,active,disabled=false,hint,onPress,C}:ChipProps){
 }
 
 export function SkillsV2PreviewScreen({
- classId,level,characterLabel,characterId,masteryEvidence,masteryReader,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,
-}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;masteryReader?:CombinedMasteryReadV2;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2}){
+ classId,level,characterLabel,characterId,masteryEvidence,masteryReader,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,initialTab,
+}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;masteryReader?:CombinedMasteryReadV2;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2;initialTab?:Tab}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  const compact=width<375||fontScale>=1.3;
  const data=skillsV2PreviewFor(classId);
- const [tab,setTab]=useState<Tab>('overview');
+ const [tab,setTab]=useState<Tab>(initialTab??'overview');
  const [showPassiveTree,setShowPassiveTree]=useState(false);
  const [talentFocus,setTalentFocus]=useState(()=>nodeId(0,0));
  const [resourceOpen,setResourceOpen]=useState(false);

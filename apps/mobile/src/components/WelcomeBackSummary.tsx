@@ -175,6 +175,22 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
    </View>
   </Reveal>
 
+  <Reveal index={section++} reduceMotion={reduceMotion}>
+   <View style={{gap:8}}>
+    <Text accessibilityRole="header" style={s.heading}>{gl('LOOT GATHERED')}</Text>
+    {tiles.length?<View onLayout={(event:LayoutChangeEvent)=>setGridWidth(event.nativeEvent.layout.width)} style={[s.grid,{gap}]}>
+     {visibleTiles.map(tile=>{const selected=tile.key===pickedLoot;return <Pressable key={tile.key} accessibilityRole="button" accessibilityLabel={`${tile.name} ×${fmt(tile.quantity)}`} accessibilityState={{selected}} onPress={()=>setPickedLoot(value=>value===tile.key?null:tile.key)} style={({pressed})=>[s.tile,{width:tileSize,height:tileSize},tile.color?{borderColor:tile.color,borderWidth:1.5}:null,tile.surface?{backgroundColor:tile.surface}:null,selected&&{borderColor:C.selectionLine,borderWidth:2},pressed&&s.pressed]}>
+      {tile.art}
+      <Text testID={tile.testID} numberOfLines={1} style={s.tileQuantity}>{fmt(tile.quantity)}</Text>
+     </Pressable>;})}
+     {hiddenCount>0||showAllLoot&&tiles.length>columns*2?<Pressable accessibilityRole="button" accessibilityLabel={hiddenCount>0?gt('Show {count} more',{count:hiddenCount}):gt("Show less")} onPress={()=>setShowAllLoot(value=>!value)} style={({pressed})=>[s.tile,s.moreTile,{width:tileSize,height:tileSize},pressed&&s.pressed]}>
+      <Text style={s.moreText}>{hiddenCount>0?`+${hiddenCount}`:'−'}</Text>
+     </Pressable>:null}
+    </View>:<Text style={s.rowMeta}>{gt("No material, equipment, pet, companion, or event drops this time.")}</Text>}
+    {picked?<Text accessibilityLiveRegion="polite" style={[s.pickedText,picked.color?{color:picked.color}:null]}>{picked.name} ×{fmt(picked.quantity)}</Text>:null}
+   </View>
+  </Reveal>
+
   {queue?<Reveal index={section++} reduceMotion={reduceMotion}>
    <View style={s.panel}>
     <Text accessibilityRole="header" style={s.heading}>{gt("Activity timeline").toLocaleUpperCase(language)}</Text>
@@ -194,22 +210,6 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
      </View>;
     })}
     {reward.pendingQueue?.map((entry,index)=><Text key={'pending:'+index} style={s.rowMeta}>{gt('Waiting · {activity}',{activity:gl(activityQueueLabel(entry))})}</Text>)}
-   </View>
-  </Reveal>:null}
-
-  {highlights.length?<Reveal index={section++} reduceMotion={reduceMotion}>
-   <View style={{gap:8}}>
-    <Text accessibilityRole="header" style={s.heading}>{gt("Highlights").toLocaleUpperCase(language)}</Text>
-    {highlights.map((row,index)=><Reveal key={row.key} index={section+index} reduceMotion={reduceMotion}>
-     <View style={[s.highlight,{borderColor:row.accent,backgroundColor:row.surface}]}>
-      <View style={[s.highlightArt,compact&&s.highlightArtCompact]}>{row.art}</View>
-      <View style={s.flex}>
-       <Text style={[s.highlightTitle,row.titleColor?{color:row.titleColor}:null]}>{row.title}</Text>
-       {row.detail?<Text numberOfLines={2} style={[s.highlightDetail,{color:row.accent}]}>{row.detail}</Text>:null}
-      </View>
-      {row.trailing}
-     </View>
-    </Reveal>)}
    </View>
   </Reveal>:null}
 
@@ -233,21 +233,21 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
    </View>
   </Reveal>:null}
 
-  <Reveal index={section+highlights.length+1} reduceMotion={reduceMotion}>
+  {highlights.length?<Reveal index={section+highlights.length+1} reduceMotion={reduceMotion}>
    <View style={{gap:8}}>
-    <Text accessibilityRole="header" style={s.heading}>{gl('LOOT GATHERED')}</Text>
-    {tiles.length?<View onLayout={(event:LayoutChangeEvent)=>setGridWidth(event.nativeEvent.layout.width)} style={[s.grid,{gap}]}>
-     {visibleTiles.map(tile=>{const selected=tile.key===pickedLoot;return <Pressable key={tile.key} accessibilityRole="button" accessibilityLabel={`${tile.name} ×${fmt(tile.quantity)}`} accessibilityState={{selected}} onPress={()=>setPickedLoot(value=>value===tile.key?null:tile.key)} style={({pressed})=>[s.tile,{width:tileSize,height:tileSize},tile.color?{borderColor:tile.color,borderWidth:1.5}:null,tile.surface?{backgroundColor:tile.surface}:null,selected&&{borderColor:C.selectionLine,borderWidth:2},pressed&&s.pressed]}>
-      {tile.art}
-      <Text testID={tile.testID} numberOfLines={1} style={s.tileQuantity}>{fmt(tile.quantity)}</Text>
-     </Pressable>;})}
-     {hiddenCount>0||showAllLoot&&tiles.length>columns*2?<Pressable accessibilityRole="button" accessibilityLabel={hiddenCount>0?gt('Show {count} more',{count:hiddenCount}):gt("Show less")} onPress={()=>setShowAllLoot(value=>!value)} style={({pressed})=>[s.tile,s.moreTile,{width:tileSize,height:tileSize},pressed&&s.pressed]}>
-      <Text style={s.moreText}>{hiddenCount>0?`+${hiddenCount}`:'−'}</Text>
-     </Pressable>:null}
-    </View>:<Text style={s.rowMeta}>{gt("No material, equipment, pet, companion, or event drops this time.")}</Text>}
-    {picked?<Text accessibilityLiveRegion="polite" style={[s.pickedText,picked.color?{color:picked.color}:null]}>{picked.name} ×{fmt(picked.quantity)}</Text>:null}
+    <Text accessibilityRole="header" style={s.heading}>{gt("Highlights").toLocaleUpperCase(language)}</Text>
+    {highlights.map((row,index)=><Reveal key={row.key} index={section+highlights.length+1+index} reduceMotion={reduceMotion}>
+     <View style={[s.highlight,{borderColor:row.accent,backgroundColor:row.surface}]}>
+      <View style={[s.highlightArt,compact&&s.highlightArtCompact]}>{row.art}</View>
+      <View style={s.flex}>
+       <Text style={[s.highlightTitle,row.titleColor?{color:row.titleColor}:null]}>{row.title}</Text>
+       {row.detail?<Text numberOfLines={2} style={[s.highlightDetail,{color:row.accent}]}>{row.detail}</Text>:null}
+      </View>
+      {row.trailing}
+     </View>
+    </Reveal>)}
    </View>
-  </Reveal>
+  </Reveal>:null}
  </View>;
 }
 

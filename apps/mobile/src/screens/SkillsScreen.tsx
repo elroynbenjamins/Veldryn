@@ -37,6 +37,7 @@ import {companionSanctuaryUpgradeCost} from '../core/combat-companions';
 import {assertCompanionIdle} from '../core/companion-runtime';
 import {companionMasteryBonuses,companionMasteryProgress} from '../core/companion-mastery';
 import {EquipmentCraftQueuePanel} from '../components/EquipmentCraftQueuePanel';
+import {SkillsV2PreviewScreen} from './SkillsV2PreviewScreen';
 import {ForgeScreen} from './ForgeScreen';
 import {WorkshopV2,type WorkshopForgeActionsV2} from '../components/WorkshopV2';
 import {useCraftActionFeedback,type CraftActionOutcome} from '../components/useCraftActionFeedback';
@@ -126,6 +127,7 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
     <ActiveWorkshopScene state={state} nowMs={now} skillId={initialSkill}/>
     <ConsumableWorkshop state={state} skillId={initialSkill} preferredRecipeId={initialRecipeId} onQueueCommand={onCommand} onStart={(id,batches)=>onCommand({type:initialSkill==='alchemy'?'alchemy_start':'processing_start',args:{id,batches,batchMode:'selected'}})}/>
   </ScrollView>;
+  if(initialSkill==='combat-stats'||initialSkill==='combat-abilities')return <SkillsV2PreviewScreen classId={state.character!.classId} level={state.character!.level} characterLabel={state.character!.name} characterId={state.character!.id} initialTab={initialSkill==='combat-stats'?'stats':'skills'} onClose={onBackToHub}/>;
   if(!initialSkill||initialSkill==='companion-mastery')return <><SkillHub state={state} now={now} onSelect={onSelectSkill??(()=>{})} onCombat={onOpenCombat} onCharacter={onCharacter} combatV2={combatV2} onOpenCombatBuilds={onOpenCombatBuilds} onCommand={onCommand} initialMasteryInfoOpen={initialSkill==='companion-mastery'} onMasteryClosed={onBackToHub} onOpenTools={()=>setToolsScreen('all')}/>{toolsModal}</>;
   if(initialSkill==='exploration'&&SCOUTING_2_UI_CUTOVER_RELEASED)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={s.sub}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text><GameButton title={scoutingReviewText(language,'Open Exploration')} disabled={!onOpenScouting} onPress={()=>{onOpenScouting?.();}}/></ScrollView>;
   if(initialSkill==='exploration')return <ExplorationScreen state={state} now={now} onCommand={onCommand} onBack={onBackToHub}/>;
@@ -286,10 +288,10 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
  const renderEntry=(entry:SkillNavigatorEntry)=>{
   const accent=gameplayAccentV2(C,skillEntryDomain(entry));
   // One Combat skill row: the combined class-discipline level with its XP bar,
-  // then a Stats tab (character sheet) and a Skills tab (the disciplines).
+  // then a Stats button (stat tree) and a Skills button (abilities tree).
   if(entry.route==='combat-skill'&&combinedClassCombat){
    const value=combinedClassCombat;
-   const tabs=[{label:n('Stats'),glyph:'roadmapRefinement' as const,domain:'magic' as const,open:onOpenCombatBuilds?()=>onOpenCombatBuilds('stats'):onCharacter},{label:n('Skills'),glyph:'roadmapGuildPvp' as const,domain:'combat' as const,open:onOpenCombatBuilds?()=>onOpenCombatBuilds('talents'):()=>setDisciplinesOpen(true)}];
+   const tabs=[{label:n('Stats'),glyph:'roadmapRefinement' as const,domain:'magic' as const,open:()=>onSelect('combat-stats')},{label:n('Skills'),glyph:'roadmapGuildPvp' as const,domain:'combat' as const,open:()=>onSelect('combat-abilities')}];
    return <View key={entry.id} testID="skill-class-combat" style={[hubStyles.navigatorRow,hubStyles.skillCardWide,{borderLeftColor:accent,borderLeftWidth:2}]}>
     <Pressable accessibilityRole="button" testID="skill-combat-open" accessibilityLabel={gt('Open Combat')} accessibilityState={{disabled:!onCombat}} disabled={!onCombat} onPress={()=>onCombat?.()} style={({pressed})=>[hubStyles.combatOpen,pressed&&{opacity:.72}]}>
     <View style={hubStyles.navigatorTop}><LineworkIcon name="mastery" size={36} tint={accent}/><View style={hubStyles.navigatorCopy}><Text style={hubStyles.skillName}>{n('Combat skill')}</Text><Text style={[hubStyles.skillKind,{color:accent}]}>{gt('Level {value}',{value:value.level})} · {gt('Fight & train')}</Text></View><Text style={hubStyles.openMark}>›</Text></View>

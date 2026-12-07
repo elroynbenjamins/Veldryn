@@ -103,13 +103,13 @@ function Chip({title,active,disabled=false,hint,onPress,C}:ChipProps){
 }
 
 export function SkillsV2PreviewScreen({
- classId,level,characterLabel,characterId,masteryEvidence,masteryReader,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,initialTab,
+ classId,level,characterLabel,characterId,masteryEvidence,masteryReader,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,initialTab:initialTabProp,
 }:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;masteryReader?:CombinedMasteryReadV2;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2;initialTab?:SkillsV2Tab}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  const compact=width<375||fontScale>=1.3;
  const data=skillsV2PreviewFor(classId);
- const startTab:Tab=!initialTab||initialTab==='overview'?'skills':initialTab;
+ const startTab:Tab=!initialTabProp||initialTabProp==='overview'?'skills':initialTabProp;
  const [tab,setTab]=useState<Tab>(startTab);
  const [showPassiveTree,setShowPassiveTree]=useState(false);
  const [talentFocus,setTalentFocus]=useState(()=>nodeId(0,0));
@@ -132,7 +132,7 @@ export function SkillsV2PreviewScreen({
   setStatTaken(statTreeSanitizeV2(statTreeV2(classId),statPicks.get((characterId??'local')+':'+classId)??[],level));
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[classId,characterId,characterLabel,level]);
- useEffect(()=>{if(initialTab)setTab(initialTab==='overview'?'skills':initialTab);},[initialTab]);
+ useEffect(()=>{if(initialTabProp)setTab(initialTabProp==='overview'?'skills':initialTabProp);},[initialTabProp]);
  const changeStats=(next:readonly string[])=>{statPicks.set(statKey,next);setStatTaken(next);};
  const points=tpoints(level);
  const used=Object.values(draft.talentRanks).reduce((sum,v)=>sum+v,0);

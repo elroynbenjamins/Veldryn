@@ -56415,13 +56415,12 @@ function normalizeClassSkills(id, raw2) {
   });
 }
 var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
-function awardCombatClassXp(c, kills, perKill, firstFocus, firstMultiplier, averageMultiplier) {
+function awardCombatClassXp(c, kills, perKill, _firstFocus, firstMultiplier, averageMultiplier) {
   kills = Number.isFinite(kills) ? Math.floor(kills) : 0;
   if (kills <= 0 || !Number.isFinite(perKill) || perKill <= 0) return { character: c, awards: characterClassSkills(c).map((s) => ({ skillId: s.skillId, xp: 0 })) };
-  const firstPool = firstMultiplier !== void 0 && averageMultiplier !== void 0 && averageMultiplier > 0 ? perKill / averageMultiplier * firstMultiplier : perKill;
-  const first = awardClassSkillXp(c, firstPool, firstFocus ?? normalizeTrainingFocus(c.trainingFocus));
-  const rest = awardClassSkillXp(first.character, Math.max(0, kills * perKill - firstPool));
-  return { character: rest.character, awards: rest.awards.map((a, i) => ({ ...a, xp: a.xp + first.awards[i].xp })) };
+  const totalPool = kills * perKill;
+  const result = awardClassSkillXp(c, totalPool);
+  return { character: result.character, awards: result.awards };
 }
 function normalizeClassDrills(raw2) {
   if (!raw2 || !Number.isSafeInteger(raw2.lastClaimAtMs) || raw2.lastClaimAtMs < 0) return void 0;
@@ -56430,8 +56429,8 @@ function normalizeClassDrills(raw2) {
 function trainingFocusShares(focus) {
   return focus === "primary" ? [0.75, 0.25] : focus === "secondary" ? [0.25, 0.75] : [0.5, 0.5];
 }
-function awardClassSkillXp(c, pool, focus = normalizeTrainingFocus(c.trainingFocus)) {
-  const shares = trainingFocusShares(focus), remainders = { ...c.classSkillRemainders ?? {} };
+function awardClassSkillXp(c, pool, _focus) {
+  const shares = trainingFocusShares("balanced"), remainders = { ...c.classSkillRemainders ?? {} };
   if (!Number.isFinite(pool)) pool = 0;
   const awards = [];
   const classSkills = characterClassSkills(c).map((s, i) => {
@@ -56479,22 +56478,21 @@ function settleClassDrills(state, now, capSeconds) {
   const total = elapsed * speed + drill.progressMs, actions = Math.floor(total / 6e4);
   let character = c;
   const awards = {};
-  const apply = (count, focus2) => {
+  const apply = (count) => {
     if (!count) return;
-    const earned = awardClassSkillXp(character, drill.xpPerDrill * count, focus2);
+    const earned = awardClassSkillXp(character, drill.xpPerDrill * count);
     character = earned.character;
     for (const a of earned.awards) awards[a.skillId] = (awards[a.skillId] ?? 0) + a.xp;
   };
-  const focus = normalizeTrainingFocus(c.trainingFocus);
   let completed = characterClassSkills(c).every((s) => s.level === 100) ? 0 : Math.min(1, actions);
-  apply(completed, drill.focus);
-  const shares = trainingFocusShares(focus);
+  apply(completed);
+  const shares = trainingFocusShares("balanced");
   const remainingToCap = Math.max(...characterClassSkills(character).map((s, i) => Math.max(0, Math.ceil((MAX_CLASS_SKILL_XP - s.xp - (character.classSkillRemainders?.[s.skillId] ?? 0)) / (drill.xpPerDrill * shares[i])))));
   const rest = Math.min(Math.max(0, actions - completed), remainingToCap);
-  apply(rest, focus);
+  apply(rest);
   completed += rest;
   const capped = characterClassSkills(character).every((s) => s.level === 100);
-  character = { ...character, classTraining: capped ? void 0 : { ...drill, lastClaimAtMs: now, progressMs: Math.floor(total % 6e4), focus: actions ? normalizeTrainingFocus(c.trainingFocus) : drill.focus } };
+  character = { ...character, classTraining: capped ? void 0 : { ...drill, lastClaimAtMs: now, progressMs: Math.floor(total % 6e4), focus: "balanced" } };
   const qualified = capped ? Math.max(0, Math.min(elapsed, (completed * 6e4 - drill.progressMs) / speed)) : elapsed;
   return { state: { ...state, character }, reward: { ...empty2, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds: Math.floor(qualified / 1e3), trainingActions: completed, classSkillXp: Object.entries(awards).map(([skillId, xp]) => ({ skillId, xp })) } };
 }
@@ -58599,7 +58597,7 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
   if (!cumulativeMonsterUnlockIds(state).includes(monsterId)) throw new Error("Monster not unlocked");
   if (m.boss) throw new Error("Bosses use challengeFallenKnight");
   if (zoneIdForTarget(monsterId) !== currentRegionId(state)) throw new Error(`Travel to ${m.zone} before fighting ${m.name}`);
-  return { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: normalizeTrainingFocus(state.character.trainingFocus), classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
+  return { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
 }
 function regionalEquippedTierGap(state, expectedTier, tierOf) {
   if (!state.character || expectedTier <= 0) return 0;
@@ -59173,7 +59171,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
     if (qty4 > 0) items.push({ itemId: drop.itemId, quantity: qty4 });
   }
   const candyKills = sim.completed.filter((row) => row.candy).length, combatCandy = sim.kills ? 1 + 0.1 * candyKills / sim.kills : 1;
-  const classGain = awardCombatClassXp(state.character, sim.kills, m.xp * effect2.xpMultiplier * multipliers.skillXpMultiplier * combatCandy, state.activity.classFocus, sim.completed[0]?.candy ? 1.1 : 1, combatCandy);
+  const classGain = awardCombatClassXp(state.character, sim.kills, m.xp * effect2.xpMultiplier * multipliers.skillXpMultiplier * combatCandy);
   const mastery = monsterMasteryCombatBonuses(state, m.id), materialRemainders = { ...state.account.masteryMaterialRemainders };
   if (mastery.materialBonus) for (const item of items) {
     if (itemDef(item.itemId).type !== "material") continue;
@@ -59622,7 +59620,7 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
     for (let i = 0; i < (reward3.preparationEncounters ?? reward3.kills); i++) prep = spendPreparationEncounter(prep, prep?.itemId);
     next.character = { ...next.character, preparation: prep };
   }
-  if (next.activity && reward3.kills > 0) next.activity.classFocus = normalizeTrainingFocus(next.character.trainingFocus);
+  if (next.activity && reward3.kills > 0) next.activity.classFocus = "balanced";
   let progressed = recordMonsterMastery(refreshQuests(applyEventDiscoveries(applyEventDrops(next, reward3.eventDrops ?? []), reward3.eventDiscoveries ?? []), state.activity.targetId, reward3.kills), state.activity.targetId, reward3.kills);
   progressed = applyTrustedLongTermProgression(progressed, [{ kind: "combat", contentId: state.activity.targetId, units: reward3.kills, startedAtMs: state.activity.lastClaimAtMs }], reward3, settledAtMs, { accountId: longTermAccountScope(state), eventId: `combat:${state.character.id}:${state.activity.targetId}:${state.activity.lastClaimAtMs}:${settledAtMs}` }).state;
   const petResult = applyCorePetCombatDrops(progressed, state.activity.targetId, reward3.kills, `${state.character.id}:${state.activity.lastClaimAtMs}:${settledAtMs}`, void 0, (() => {
@@ -59647,7 +59645,7 @@ function startClassTraining(state, now) {
   if (!settled.character) throw new Error("Create a character first.");
   if (characterClassSkills(settled.character).every((s) => s.level === 100)) throw new Error("Both class skills are at maximum level.");
   if (settled.character.classTraining) return settled;
-  return { ...settled, activity: null, character: { ...settled.character, classTraining: { lastClaimAtMs: now, progressMs: 0, focus: normalizeTrainingFocus(settled.character.trainingFocus), xpPerDrill: CLASS_DRILL_BASE_XP * characterPermanentMultipliers(settled).skillXpMultiplier } } };
+  return { ...settled, activity: null, character: { ...settled.character, classTraining: { lastClaimAtMs: now, progressMs: 0, focus: "balanced", xpPerDrill: CLASS_DRILL_BASE_XP * characterPermanentMultipliers(settled).skillXpMultiplier } } };
 }
 function stopActivity(state, nowMs = Date.now()) {
   state = recoverOrphanedFaithPractice(state, nowMs);
@@ -64663,14 +64661,8 @@ function executeGameCommand(previous, value, now, options = {}) {
     case "processing_start":
       state = beginProcessingBatch(state, text2(a, "id"), now, a.batchMode === "selected" ? integer(a, "batches", 1, 1e4) : void 0);
       break;
-    case "class_focus": {
-      const focus = oneOf(a.focus, ["balanced", "primary", "secondary"]);
-      if (!state.character) throw new Error("character_required");
-      state.character = { ...state.character, trainingFocus: focus };
-      if (state.character.classTraining?.progressMs === 0) state.character.classTraining = { ...state.character.classTraining, focus };
-      if (state.activity?.startedAtMs === now) state.activity.classFocus = normalizeTrainingFocus(focus);
+    case "class_focus":
       break;
-    }
     case "companion_boss_rematch": {
       const result = challengeFallenKnightRematch(state, now);
       state = result.state;

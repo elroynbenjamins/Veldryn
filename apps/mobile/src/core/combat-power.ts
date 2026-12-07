@@ -1,8 +1,9 @@
 import {combatCompanionDef,COMPANION_RARITY_CONFIG} from '../content/combat-companions';
 import {CLASSES} from '../content/classes';
+import {classScaledPower,classScaledRating} from './class-stat-identity';
 import {companionCombatContribution} from './combat-companions';
 import {effectiveStats} from './game';
-import type {GameState} from './types';
+import type {ClassId,GameState} from './types';
 import {characterLevelFromXp} from './progression';
 
 export type CombatPowerBreakdownRow={id:'base'|'build'|'passives'|'allocation'|'companion';label:string;value:number;detail:string};
@@ -26,8 +27,10 @@ export function redistributeCompanionCombatPower(personal:number,companion:numbe
  * rating, and the band sits slightly higher than it did before. */
 const COMBAT_POWER_LEVEL_WEIGHT=17;
 const COMBAT_POWER_BOOST=1.04;
-const statScore=(stats:{hp:number;attack:number;defense:number;power?:number;critChance?:number;critMultiplier?:number;accuracy?:number;evasion?:number;haste?:number;armor?:number;ward?:number;tenacity?:number;potency?:number;penetration?:number;classHealing?:number},level:number)=>Math.max(0,Math.round(COMBAT_POWER_BOOST*(
-  stats.attack*18+stats.defense*11+stats.hp*.7+(stats.power??0)*4+level*COMBAT_POWER_LEVEL_WEIGHT+
+const statScore=(stats:{hp:number;attack:number;defense:number;power?:number;critChance?:number;critMultiplier?:number;accuracy?:number;evasion?:number;haste?:number;armor?:number;ward?:number;tenacity?:number;potency?:number;penetration?:number;classHealing?:number},level:number,classId:ClassId)=>Math.max(0,Math.round(COMBAT_POWER_BOOST*(
+  // Per-class primary-stat weighting: the rating must value the stats a class
+  // actually fights with, or it understates every Tank build. See CLASS_COMBAT_SCALING.
+  classScaledRating(classId,stats.attack,stats.defense,stats.hp)+(stats.power??0)*4+level*COMBAT_POWER_LEVEL_WEIGHT+
   (stats.critChance??0)*220+(stats.critMultiplier??1.5)*18+(stats.accuracy??.84)*45+
   (stats.evasion??.04)*50+(stats.haste??.05)*150+
   (stats.armor??0)*110+(stats.ward??0)*140+(stats.tenacity??0)*60+
@@ -42,19 +45,19 @@ export function combatPowerRating(state:GameState){
   if(!character)return {total:0,player:0,companion:0,rows:[] as CombatPowerBreakdownRow[]};
   // Combat Level follows the rebased curve here too; the weight and boost above keep the rating from dropping.
   const powerLevel=Number.isSafeInteger(character.xp)&&character.xp>=0?characterLevelFromXp(character.xp):Math.max(1,character.level);
-  const stats=effectiveStats(state),player=statScore(stats,powerLevel);
+  const stats=effectiveStats(state),player=statScore(stats,powerLevel,character.classId);
   const role=CLASSES.find(def=>def.id===character.classId)?.role;
   const base=statScore({
     hp:character.hp,attack:character.attack,defense:character.defense,
-    power:Math.round(character.attack*1.5+character.defense*.8+character.hp*.08+powerLevel*3.5),
+    power:Math.round(classScaledPower(character.classId,character.attack,character.defense,character.hp)+powerLevel*3.5),
     critChance:role==='Damage'?.10:.05,critMultiplier:1.5,
     accuracy:.84,evasion:role==='Damage'?.07:.04,haste:.05,
-  },powerLevel);
+  },powerLevel,character.classId);
   // Project the same character without equipment. This preserves genuine
   // class/Faith/permanent effects while removing gear, sets and all socket
   // gems. Differences telescope to the exact displayed player rating.
   const unequipped:GameState={...state,character:{...character,equipment:{},equipmentInstanceIds:{}}};
-  const withoutGear=statScore(effectiveStats(unequipped),powerLevel);
+  const withoutGear=statScore(effectiveStats(unequipped),powerLevel,character.classId);
   const build=player-withoutGear;
   const passive=withoutGear-base;
   const id=character.equippedCombatCompanionId,def=id?combatCompanionDef(id):undefined,progress=id?state.account.combatCompanionProgress?.[id]:undefined;

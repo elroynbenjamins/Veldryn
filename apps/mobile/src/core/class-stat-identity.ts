@@ -45,3 +45,119 @@ export function classWeightedGearStats(classId:ClassId,attack:number,defense:num
     :gearAttack*(2*share);
   return {attack:convertedAttack,defense:total-convertedAttack};
 }
+/**
+ * Per-class combat scaling. This replaces the single global
+ * `attack*1.5 + defense*.8 + hp*.08` formula, under which Attack was the only
+ * real throughput stat for every class -- Tanks included, even though Tank gear,
+ * Tank base stats and Tank mastery all point at Defense and HP.
+ *
+ * One share vector per class, projected two ways:
+ *  - `power`   the derived Power stat (legacy timer hunts, story-boss strikes, ratings)
+ *  - `offense` an Attack-scale value used wherever player damage reads Attack
+ *              directly (damage-driven regional hunts, story-boss strikes)
+ *
+ * Both are normalized on each class's own reference stat spread: the
+ * Defense/Attack and HP/Attack ratios that class actually wears in regional
+ * gear, measured across King's Road, Sunscar, Frostmarch and Ashlands. At that
+ * spread the resulting numbers are unchanged, so this is a re-attribution of
+ * where throughput comes from rather than a buff. What changes is the
+ * DERIVATIVE: a Tank stacking Defense or HP now gains damage, and Guardcraft /
+ * Warding mastery -- which grants Defense and Ward and never Attack -- finally
+ * moves its owner's damage at all.
+ *
+ * Damage and Support classes are deliberately absent from the seed table: they
+ * keep Attack as their scaling stat, so `offense` is exactly Attack and
+ * `power` is exactly the legacy formula, leaving their simulations unchanged.
+ *
+ * Tanks used to reach the ordinary-hunt role band through a flat
+ * `soloHuntDamageMultiplier` (Ironwarden 1.85, Bastion 1.90, Dreadguard 1.60)
+ * applied AFTER the hunt formula subtracted monster armour. Those multipliers
+ * are now 1 and the conversion is the mechanism instead. Because offense enters
+ * `huntBasePlayerHit` BEFORE that subtraction, `offenseAtReference` is not the
+ * old multiplier: it solves (A*1.35 - mDef*.45)*M == (K*A*1.35 - mDef*.45) for K,
+ * averaged over the four regions the role band is measured in (King's Road,
+ * Sunscar, Frostmarch, Ashlands). Scaling inside the armour term is also the
+ * better model -- a Tank's real offense should overcome armour, not be taxed by
+ * it twice -- so these constants reproduce today's hunt output, not today's
+ * arithmetic. Re-solve them with tests/zz style probes if the hunt formula changes.
+ */
+export const LEGACY_POWER_WEIGHTS=Object.freeze({attack:1.5,defense:.8,hp:.08});
+/** Combat Power rating's primary-stat weights before per-class scaling. */
+export const LEGACY_RATING_WEIGHTS=Object.freeze({attack:18,defense:11,hp:.7});
+
+export interface ClassScalingWeights{readonly attack:number;readonly defense:number;readonly hp:number}
+export interface ClassCombatScaling{
+  /** Share of throughput from Attack, Defense and HP at this class's reference spread. */
+  readonly shares:readonly [number,number,number];
+  readonly reference:{readonly defensePerAttack:number;readonly hpPerAttack:number};
+  readonly offense:ClassScalingWeights;
+  readonly power:ClassScalingWeights;
+  /** Combat Power's primary-stat term, so the displayed rating values the stats a class actually fights with. */
+  readonly rating:ClassScalingWeights;
+}
+interface ClassScalingSeed{
+  readonly shares:readonly [number,number,number];
+  readonly defensePerAttack:number;
+  readonly hpPerAttack:number;
+  readonly offenseAtReference:number;
+}
+/** Tank seeds only. Shares are Attack / Defense / HP and must sum to 1. */
+const TANK_SCALING_SEEDS:Readonly<Partial<Record<ClassId,ClassScalingSeed>>>=Object.freeze({
+  IRONWARDEN:{shares:[.30,.40,.30],defensePerAttack:2.23203,hpPerAttack:6.20063,offenseAtReference:1.638},
+  BASTION:{shares:[.28,.42,.30],defensePerAttack:2.40045,hpPerAttack:5.68820,offenseAtReference:1.676},
+  DREADGUARD:{shares:[.40,.33,.27],defensePerAttack:1.73350,hpPerAttack:5.51310,offenseAtReference:1.466},
+});
+/** Spread one total across Attack/Defense/HP so each stat supplies its share at the reference spread. */
+const weightsFor=(total:number,seed:ClassScalingSeed):ClassScalingWeights=>Object.freeze({
+  attack:total*seed.shares[0],
+  defense:total*seed.shares[1]/seed.defensePerAttack,
+  hp:total*seed.shares[2]/seed.hpPerAttack,
+});
+const ATTACK_SCALED:ClassCombatScaling=Object.freeze({
+  shares:[1,0,0] as const,
+  reference:Object.freeze({defensePerAttack:0,hpPerAttack:0}),
+  offense:Object.freeze({attack:1,defense:0,hp:0}),
+  power:LEGACY_POWER_WEIGHTS,
+  rating:LEGACY_RATING_WEIGHTS,
+});
+export const CLASS_COMBAT_SCALING:Readonly<Record<ClassId,ClassCombatScaling>>=Object.freeze(
+  Object.fromEntries((Object.keys(CLASS_EQUIPMENT_ATTACK_SHARE) as ClassId[]).map(id=>{
+    const seed=TANK_SCALING_SEEDS[id];
+    if(!seed)return [id,ATTACK_SCALED];
+    // Today's Power per point of Attack at this class's reference spread; the
+    // Power projection reproduces it exactly, so Power does not move at reference.
+    const atReference=(w:ClassScalingWeights)=>w.attack+w.defense*seed.defensePerAttack+w.hp*seed.hpPerAttack;
+    return [id,Object.freeze({
+      shares:seed.shares,
+      reference:Object.freeze({defensePerAttack:seed.defensePerAttack,hpPerAttack:seed.hpPerAttack}),
+      offense:weightsFor(seed.offenseAtReference,seed),
+      power:weightsFor(atReference(LEGACY_POWER_WEIGHTS),seed),
+      rating:weightsFor(atReference(LEGACY_RATING_WEIGHTS),seed),
+    })];
+  })) as Record<ClassId,ClassCombatScaling>,
+);
+const finite=(value:number)=>Number.isFinite(value)?Math.max(0,value):0;
+const applyWeights=(w:ClassScalingWeights,attack:number,defense:number,hp:number)=>
+  w.attack*finite(attack)+w.defense*finite(defense)+w.hp*finite(hp);
+/**
+ * Attack-scale throughput for this class. Equal to Attack for Damage and
+ * Support; for Tanks a Defense/HP-led blend on the same scale. Use this
+ * wherever player damage output used to read Attack directly.
+ */
+export function classScaledOffense(classId:ClassId,attack:number,defense:number,hp:number):number{
+  const scaling=CLASS_COMBAT_SCALING[classId];
+  if(!scaling)return finite(attack);
+  return applyWeights(scaling.offense,attack,defense,hp);
+}
+/** Combat Power's primary-stat term, per class. Unchanged at the reference spread. */
+export function classScaledRating(classId:ClassId,attack:number,defense:number,hp:number):number{
+  const scaling=CLASS_COMBAT_SCALING[classId];
+  if(!scaling)return applyWeights(LEGACY_RATING_WEIGHTS,attack,defense,hp);
+  return applyWeights(scaling.rating,attack,defense,hp);
+}
+/** The derived Power stat's stat-dependent term, per class. Excludes the level term. */
+export function classScaledPower(classId:ClassId,attack:number,defense:number,hp:number):number{
+  const scaling=CLASS_COMBAT_SCALING[classId];
+  if(!scaling)return applyWeights(LEGACY_POWER_WEIGHTS,attack,defense,hp);
+  return applyWeights(scaling.power,attack,defense,hp);
+}

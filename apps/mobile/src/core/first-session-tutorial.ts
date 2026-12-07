@@ -79,6 +79,16 @@ export function tutorialObjectiveProgress(state:FirstSessionTutorialHost,step:Fi
  const current=Math.max(0,Math.min(required,Number.isFinite(raw)?raw:0));
  return {current,target:required};
 }
+/** First-hunt counter shown while the hunt runs: collected progress plus defeats waiting to be collected.
+ * Display only; the quest itself still advances only when rewards are collected. */
+export function firstHuntObjectiveCount(state:Pick<FirstSessionTutorialHost,'quests'|'activity'>,required:number,waiting=0){
+ const quest=state.quests.find(row=>row.questId==='QST_001');
+ if(!quest||quest.status!=='active'||!Number.isFinite(required)||required<=0)return undefined;
+ const hunting=state.activity?.kind==='combat'&&state.activity.targetId==='MOSS_RAT';
+ const collected=Math.max(0,Math.min(required,Number.isFinite(quest.progress)?quest.progress:0));
+ const ready=hunting&&Number.isFinite(waiting)?Math.max(0,Math.floor(waiting)):0;
+ return {current:Math.min(required,collected+ready),collected,target:required};
+}
 /** True when the food tutorial should auto-open on the combat screen (before the first hunt). */
 export function shouldAutoOpenFoodTutorial(state:FirstSessionTutorialHost,completed:readonly string[]):boolean{
  if(!state.character?.starterFoodTutorial)return false;

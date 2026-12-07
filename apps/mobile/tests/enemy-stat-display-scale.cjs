@@ -15,7 +15,7 @@ assert.match(stat,/DISPLAY_STAT_MULTIPLIER=10/, 'canonical cosmetic stat scale i
 assert.doesNotMatch(monsters,/DISPLAY_STAT_MULTIPLIER/, 'monster combat stats remain raw');
 assert.match(cards,/HP \{displayStat\(monster\.hp\)\} · ATK \{displayStat\(monster\.attack\)\} · DEF \{displayStat\(monster\.defense\)\}/,
   'enemy cards, including compact inspections, show cosmetic-scaled HP ATK DEF');
-assert.match(cards,/displayStat\(readiness\.recommendedPower\)/, 'enemy readiness power shares character UI scale');
+assert.doesNotMatch(cards,/WELL PREPARED|readiness.recommendedPower/, 'the drop table no longer carries a readiness box');
 assert.match(intro,/hp:formatCompact\(displayStat\(monster\.hp\)\)/,'chapter-boss intro shows scaled boss HP');
 assert.match(battle,/current=\{displayStat\(fight\?\.enemyHp\?\?view\.enemyHp\)\}/,
   'live enemy health from raw hit projection is scaled once');

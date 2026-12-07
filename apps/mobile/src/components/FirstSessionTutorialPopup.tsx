@@ -23,7 +23,7 @@ const preparation:Record<TutorialPreparationSkill,{label:string;skill:string;ite
 };
 const destinationIcon={World:'world',Combat:'world',Skills:'skills',Inventory:'inventory',More:'account',Home:'home',Quests:'quests'} as const;
 
-export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:FirstSessionTutorialStep;state:FirstSessionTutorialHost;onLater:()=>void;onOpen:(skill?:string,recipeId?:string)=>void}){
+export function FirstSessionTutorialPopup({step,state,waiting=0,onLater,onOpen}:{step?:FirstSessionTutorialStep;state:FirstSessionTutorialHost;/** Finished actions waiting to be collected; shown as part of the objective on collect steps. */waiting?:number;onLater:()=>void;onOpen:(skill?:string,recipeId?:string)=>void}){
  const language=useGameLanguage(),C=useGameTheme(),{width,fontScale}=useWindowDimensions();
  const stackActions=width<350||fontScale>1.3;
  const {gt,gl}=useGameplayText();
@@ -42,12 +42,12 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
  const quest=QUESTS.find(row=>row.id===step.questId);
  const targetLevel=prepare?quest?.requiredCharacterLevel??7:step.id==='level_ten'?quest?.required??10:undefined;
  const objective=!targetLevel&&!required&&quest?tutorialObjectiveProgress(state,step,quest.required):undefined;
- const progress=targetLevel?Math.min(targetLevel,Math.max(0,level)):objective?.current??0;
+ const collectsHere=step.id==='first_hunt_collect'||step.id==='first_skill_collect';
+ const progress=targetLevel?Math.min(targetLevel,Math.max(0,level)):objective?Math.min(objective.target,objective.current+(collectsHere?Math.max(0,Math.floor(waiting)):0)):0;
  const progressTarget=targetLevel??objective?.target;
  const progressLabel=targetLevel?t(prepare?'Ironwood access':'Character level'):t('Objective progress');
  const primaryLabel=nextRow?nextRow.label:prepare?(prepSkill?preparation[prepSkill].label:'Show Combat'):step.actionLabel;
  const completed=step.id.startsWith('claim_qst');
- const collectsHere=step.id==='first_hunt_collect'||step.id==='first_skill_collect';
  const claimsHere=completed&&!!visual?.rows.some(row=>row.reward!==undefined);
  return <OnboardingModalShell contentKey={step.id} onClose={required?()=>{}:onLater} footer={<View style={[s.actions,stackActions&&s.actionsStack]}>
   {!required&&<Pressable accessibilityRole="button" testID={'tutorial-later-'+step.id} onPress={onLater} style={({pressed})=>[s.secondary,{borderColor:C.line,backgroundColor:C.panel2},pressed&&s.pressed]}><Text style={[s.secondaryText,{color:C.text}]}>{creationT(language,"Later")}</Text></Pressable>}
@@ -55,7 +55,7 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
  </View>}>
   <View style={s.header}>
    <View accessible={false} style={[s.art,{backgroundColor:C.selection,borderColor:C.selectionLine}]}>
-    {prepare||required?<ActivityArtwork id="cooking" size={34}/>:step.questId==='QST_001'&&!completed&&mossRat?<MonsterPortraitFrame monster={mossRat} size={38} framed={false} reduceMotion/>:step.destination==='Combat'?<ActivityArtwork id="combat" size={34}/>:<ThemedIcon name={destinationIcon[step.destination]} size={28}/>}
+    {prepare||required?<ActivityArtwork id="cooking" size={34}/>:step.questId==='QST_001'&&!completed&&mossRat?<MonsterPortraitFrame monster={mossRat} size={46} framed={false} reduceMotion/>:step.destination==='Combat'?<ActivityArtwork id="combat" size={34}/>:<ThemedIcon name={destinationIcon[step.destination]} size={28}/>}
    </View>
    <View style={s.copy}>
     <Text style={[s.eyebrow,{color:completed?C.good:C.accent}]}>{t(step.eyebrow)}</Text>
@@ -101,7 +101,7 @@ const navIcon={world:'world',skills:'skills',inventory:'inventory',quests:'quest
 function TutorialRowIcon({icon}:{icon:TutorialVisualIcon}){
  if(icon.kind==='skill')return <ActivityArtwork id={icon.id as ActivityIconId} size={30}/>;
  if(icon.kind==='item')return <ItemArtwork itemId={icon.id} size={30}/>;
- if(icon.kind==='monster'){const monster=MONSTERS.find(row=>row.id===icon.id);return monster?<MonsterPortraitFrame monster={monster} size={30} framed={false} reduceMotion/>:<ActivityArtwork id="combat" size={30}/>;}
+ if(icon.kind==='monster'){const monster=MONSTERS.find(row=>row.id===icon.id);return monster?<View style={s.navIcon}><MonsterPortraitFrame monster={monster} size={40} framed={false} reduceMotion/></View>:<ActivityArtwork id="combat" size={30}/>;}
  if(icon.kind==='gold')return <View style={s.navIcon}><GoldIcon size={26}/></View>;
  return <View style={s.navIcon}><ThemedIcon name={navIcon[icon.id]} size={24}/></View>;
 }

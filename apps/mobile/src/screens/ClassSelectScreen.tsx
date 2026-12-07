@@ -83,7 +83,8 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
   if(step==='welcome')setStep('class');
   else if(step==='class')setStep('identity');
   else if(step==='identity')setStep('review');
-  else setConfirming(true);
+  // The review step is the confirmation; no second dialog.
+  else void finish();
  };
  const goBack=()=>{
   if(submitting.current)return;

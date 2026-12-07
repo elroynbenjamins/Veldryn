@@ -1,4 +1,7 @@
 import {localizedCompactDuration} from '../i18n/duration-format';
+import {firstHuntObjectiveCount} from '../core/first-session-tutorial';
+import {QUESTS} from '../content/quests';
+import {creationText} from '../i18n/creation';
 import {useGameplayText} from '../i18n/gameplay';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -57,14 +60,17 @@ function CombatActivityBar({state,onOpen,compact=false,fight,combatKills}:Active
  const projectedKills=fight?Math.max(0,(fight.cursor.projected.activity?.sessionKills??0)-(activity.sessionKills??0)):undefined;
  const kills=unclaimedCombatKillCount(projectedKills??combatKills,0);
  const status=battleText(state.settings.language,fight?.searching?'Searching for an encounter...':'Live combat');
- const meta=status+' · '+gt(kills===1?'{count} kill':'{count} kills',{count:kills});
+ // During the first objective the bar counts toward it, so every counter on screen agrees.
+ const objective=firstHuntObjectiveCount(state,QUESTS.find(row=>row.id==='QST_001')?.required??5,kills);
+ const killsText=objective?creationText(state.settings.language,'Objective progress')+' '+objective.current+' / '+objective.target:gt(kills===1?'{count} kill':'{count} kills',{count:kills});
+ const meta=status+' · '+killsText;
  // A new enemy is not present while searching. Do not show an imaginary full HP bar.
  const hpPct=fight&&!fight.searching?Math.max(0,Math.min(100,fight.enemyHp/Math.max(1,fight.enemyMaxHp)*100)):0;
  const progress=`${hpPct}%` as `${number}%`;
  const track=<View pointerEvents="none" style={s.combatTrack}><View style={[s.fill,s.combatFill,{width:progress}]}/></View>;
  const accessibilityLabel=name+' · '+meta;
  if(compact)return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.compactRoot,s.compactCombat,largeText&&s.compactAccessible,pressed&&s.pressed]}>
-  <Text style={s.compactSymbol}>⚔</Text><Text numberOfLines={largeText?undefined:1} style={s.compactLabel}>{name}</Text><Text numberOfLines={largeText?undefined:1} style={s.compactMeta}>{gt(kills===1?'{count} kill':'{count} kills',{count:kills})}</Text><Text style={s.compactArrow}>›</Text>{track}
+  <Text style={s.compactSymbol}>⚔</Text><Text numberOfLines={largeText?undefined:1} style={s.compactLabel}>{name}</Text><Text numberOfLines={largeText?undefined:1} style={s.compactMeta}>{killsText}</Text><Text style={s.compactArrow}>›</Text>{track}
  </Pressable>;
  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.root,s.combat,pressed&&s.pressed]}>
   <View style={[s.art,s.combatArt]}>{monster?<MonsterPortraitFrame monster={monster} size={28} framed={false} reduceMotion={state.settings.reduceMotion}/>:<ActivityArtwork id="combat" size={28}/>}</View>

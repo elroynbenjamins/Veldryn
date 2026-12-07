@@ -90,3 +90,16 @@ console.log('PASS: visual tutorial rows and early-level strength');
 const claimRows=tutorialVisual(gap,stepById('claim_qst001'))!.rows;
 ok(claimRows.find(row=>row.id==='gold')?.reward===40&&claimRows.find(row=>row.id==='item')?.itemId==='MOSS_FIBER'&&claimRows.find(row=>row.id==='item')?.reward===5,'claim popup lists the quest gold and item reward');
 console.log('PASS: claim popup reward rows');
+
+// One first-hunt counter everywhere: collected progress plus defeats waiting to be collected.
+{
+  const {firstHuntObjectiveCount}=require('../src/core/first-session-tutorial') as typeof import('../src/core/first-session-tutorial');
+  const quests=[{questId:'QST_001',status:'active' as const,progress:1}];
+  const hunting={quests,activity:{kind:'combat',targetId:'MOSS_RAT'}};
+  ok(firstHuntObjectiveCount(hunting,5,2)?.current===3,'waiting defeats count toward the shown objective');
+  ok(firstHuntObjectiveCount(hunting,5,9)?.current===5,'the shown objective never exceeds its target');
+  ok(firstHuntObjectiveCount(hunting,5,2)?.collected===1,'collected progress stays available separately');
+  ok(firstHuntObjectiveCount({quests,activity:{kind:'combat',targetId:'FIELD_WISP'}},5,4)?.current===1,'defeats of another enemy do not count');
+  ok(firstHuntObjectiveCount({quests:[{questId:'QST_001',status:'claimed' as const,progress:5}],activity:null},5,0)===undefined,'no counter once the first objective is done');
+  console.log('PASS: first-hunt objective counter');
+}

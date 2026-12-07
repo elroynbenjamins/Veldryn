@@ -581,9 +581,9 @@ function VeldrynApp(){
   const tutorialStep=useMemo(()=>state?.character&&tutorialLoadedCharacterId===state.character.id?firstSessionTutorialStep(state,tutorialCompleted.filter(id=>id!=='first_hunt_collect'&&id!=='first_skill_collect')):undefined,[state,tutorialCompleted,tutorialLoadedCharacterId]);
   const replayTutorialStep=useMemo(()=>state?.character&&tutorialLoadedCharacterId===state.character.id?replayFirstSessionTutorialStep(state,tutorialCompleted):undefined,[state,tutorialCompleted,tutorialLoadedCharacterId]);
   // A "collect" tip only appears once there is something to collect, so it never covers the first fight.
-  // First tip after one finished action; afterwards only when one collect completes the objective.
+  // It waits until one collect completes the objective, so the first collect is the one that counts.
   const collectTipQuest=tutorialStep?state?.quests.find(q=>q.questId===tutorialStep.questId):undefined;
-  const collectTipThreshold=tutorialStep&&tutorialCompleted.includes(tutorialStep.id)?Math.max(1,(QUESTS.find(q=>q.id===tutorialStep.questId)?.required??1)-(collectTipQuest?.progress??0)):1;
+  const collectTipThreshold=tutorialStep?Math.max(1,(QUESTS.find(q=>q.id===tutorialStep.questId)?.required??1)-(collectTipQuest?.progress??0)):1;
   const collectTipPending=!tutorialReplay&&!!state&&(tutorialStep?.id==='first_hunt_collect'||tutorialStep?.id==='first_skill_collect')&&previewActivityReward(state,now).kills<collectTipThreshold;
   const rawVisibleTutorialStep=tutorialReplay?replayTutorialStep:tutorialStep?.id===tutorialDismissedId||collectTipPending?undefined:tutorialStep;
   // Only an authenticated, matching server snapshot can supply the new World tutorial.
@@ -1335,7 +1335,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     updateAvailable={!!versionGate?.updateAvailable} reduceMotion={state.settings.reduceMotion}
     onUpdate={openStoreListing} onClose={closeWhatsNew}/>
   <RewardPopup reward={activeGlobalPopup==='activity-reward'?collected?.reward??null:null} activity={collected?.activity??null} classId={state.character?.classId} welcomeBack={!!collected?.welcomeBack} welcomeReport={collected?.welcomeReport} progressionMoments={collected?.progressionMoments??[]} reduceMotion={state.settings.reduceMotion} numberMode={state.settings.numberMode} onClose={()=>setCollected(null)} onInventory={()=>setTab('Inventory')} onCollections={()=>setTab('Collections')} onCompanions={()=>setTab('Companions')} onSkill={id=>{if(id==='exploration'&&openScoutingWorld())return;const skillId=id as SkillId;setSelectedSkill(skillId);setSkillsMode(id==='faith'?'faith':['mining','woodcutting','fishing','herbalism'].includes(id)?'gathering':'crafting');setTab('Skills')}}/>
-  <FirstSessionTutorialPopup step={activeGlobalPopup==='first-session'?visibleTutorialStep:undefined} state={state} onLater={()=>{if(visibleTutorialStep)setTutorialDismissedId(visibleTutorialStep.id);setTutorialReplay(false)}} onOpen={(skill,recipeId)=>{
+  <FirstSessionTutorialPopup step={activeGlobalPopup==='first-session'?visibleTutorialStep:undefined} state={state} waiting={state&&(visibleTutorialStep?.id==='first_hunt_collect'||visibleTutorialStep?.id==='first_skill_collect')?previewActivityReward(state,now).kills:0} onLater={()=>{if(visibleTutorialStep)setTutorialDismissedId(visibleTutorialStep.id);setTutorialReplay(false)}} onOpen={(skill,recipeId)=>{
     const step=visibleTutorialStep,characterId=state.character?.id;
     if(!step||!characterId||stateRef.current?.character?.id!==characterId)return;
     setTutorialDismissedId(step.id);setTutorialReplay(false);

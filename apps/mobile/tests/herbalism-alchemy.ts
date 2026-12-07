@@ -18,6 +18,7 @@ import {migrateSave} from '../src/core/save-migrations';
 import {transitionActivity,rewardHasProgress} from '../src/core/playability';
 import {executeGameCommand} from '../src/core/game-commands';
 import {environmentEffect} from '../src/core/world-weather';
+import {FROSTMARCH_CHAPTER_IDS} from '../src/content/world-chapters';
 import type {GameState,SkillId} from '../src/core/types';
 import {equal as exactEqual,ok,close,test,throws} from './account-test-helpers';
 // Object key insertion order is not semantic; array order and all values still are.
@@ -255,7 +256,9 @@ test('Alchemy is sheltered in every season, with no gathering rewards',()=>{for(
 test('skill screens give usable sources, gates, inventory counts and authentic rates',()=>{const s=fresh(),view=professionSkillView(s,'herbalism',T);equal(view.nodes[0].ready,true,'first ready');equal(view.nodes[1].ready,false,'second gated');// accountTotal sums every skill level; a fresh character has them all at 1, so derive it
 // from the roster instead of restating a count that every newly added skill invalidates.
 equal(view.accountTotal,s.skills.length+(s.character?.classSkills?.length??0),'total');equal(view.nextUnlock!.level,8,'next');const recipe=alchemyRecipeView(s,R,5);equal(recipe.inputs[0].quantity,50,'ingredients');equal(recipe.totalSeconds,300,'time');equal(recipe.sources[0].nodes[0].id,'DEWLEAF_PATCH','source');});
-test('later-region profession views use the normalized current region and expose source zones',()=>{let s=skilled(fresh(),'herbalism',46);s={...s,character:{...s.character!,level:50},currentRegionId:'FROSTMARCH',defeatedBossIds:['FALLEN_KNIGHT'],exploredRouteIds:['SCOUT_SUNSCAR']};const view=professionSkillView(s,'herbalism',T);ok(view.nodes.some(node=>node.id==='FROSTBELL_FLOWER'&&node.ready),'Frostmarch node ready');const recipe=alchemyRecipeView(s,'BREW_OATH_VIGOR_TONIC_FROSTMARCH');ok(recipe.sources[0].nodes.some(node=>node.zoneId==='FROSTMARCH'),'regional source zone');});
+test('later-region profession views use the normalized current region and expose source zones',()=>{let s=skilled(fresh(),'herbalism',46);s={...s,character:{...s.character!,level:50},currentRegionId:'FROSTMARCH',defeatedBossIds:['FALLEN_KNIGHT'],exploredRouteIds:['SCOUT_SUNSCAR']};const view=professionSkillView(s,'herbalism',T);ok(view.nodes.some(node=>node.id==='FROSTBELL_FLOWER'&&node.ready),'Frostmarch node ready');const recipe=alchemyRecipeView(s,'BREW_OATH_VIGOR_TONIC_FROSTMARCH');// Node zones are regions, never the chapter: FROSTMARCH names the chapter that
+// THAWGATE and its siblings were promoted out of, so assert chapter membership.
+ok(recipe.sources[0].nodes.some(node=>FROSTMARCH_CHAPTER_IDS.has(node.zoneId)),'regional source zone');});
 test('mastery view shows no fictitious next level; brewing still works at cap',()=>{const s=legacyAlchemyBatch(skilled(supplied(),'alchemy',100),R,1,T),r=claimActivity(s,T+60000);equal(r.reward.xp,0,'cap');equal(qty(r.state,'DEWLEAF_DRAUGHT'),1,'product');equal(professionSkillView(r.state,'alchemy',T+60000).nextUnlock,undefined,'no unlock');});
 test('displayed brewing cycle, XP and material requirements match reserved state',()=>{const s=legacyAlchemyBatch(supplied(),R,5,T),recipe=alchemyRecipeDef(R)!;equal(activityCycleSeconds(s),recipe.seconds,'cycle');equal(activityRate(s).xpPerHour,recipe.xp*3600/recipe.seconds,'rate');equal(alchemyAvailability(s,R,1).maxBatches,5,'unreserved balance supports the remaining continuous run');});
 

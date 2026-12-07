@@ -2,7 +2,11 @@ import {claimActivity,createCharacter,newGame,previewActivityReward,refreshQuest
 // previewActivityReward and startExploration are used in the partial-progress assertion below.
 import {EXPLORATION_ROUTES,explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier,unmetScoutingPrerequisite} from '../src/content/exploration';
 import {MONSTERS} from '../src/content/monsters';
-import {regionAreas} from '../src/content/regional-areas';
+import {SUNSCAR_CHAPTER_IDS,worldChapterForRegionId} from '../src/content/world-chapters';
+import {WORLD_ZONES} from '../src/content/world-map';
+// Sunscar's four playable areas are independent regions now, so a survey is addressed by
+// its region instead of an areaId and the chapter's places are read off WORLD_ZONES.
+const sunscarPlaces=WORLD_ZONES.filter(zone=>worldChapterForRegionId(zone.id)?.id==='SUNSCAR');
 import {characterPermanentMultipliers} from '../src/core/permanent-boosts';
 import {queuedActivityReadiness} from '../src/core/activity-queue';
 import {skillMilestones} from '../src/core/skill-milestones';
@@ -65,11 +69,15 @@ ok(frostRoute.seconds===240&&ashRoute.seconds===288,'Exploration routes should s
 
 // Each of Sunscar's four playable areas has a progressively gated survey.
 // Existing SCOUT_SUNSCAR completion must remain valid, including the Frostmarch route.
-const sunscarRoutes=EXPLORATION_ROUTES.filter(route=>route.zoneId==='SUNSCAR');
-ok(sunscarRoutes.length===4,'Sunscar needs one scouting route per playable area');
-ok(sunscarRoutes.map(route=>route.areaId).join(',')===regionAreas('SUNSCAR').map(area=>area.id).join(','),'Each survey must target the correct Sunscar area');
-ok(sunscarRoutes[0].id==='SCOUT_SUNSCAR'&&sunscarRoutes[0].unlockZoneId==='FROSTMARCH','Keep the original first Sunscar survey and Frostmarch discovery');
-ok(sunscarRoutes.every((route,index)=>route.requiredLevel===regionAreas('SUNSCAR')[index].minLevel),'Sunscar character levels match playable area level gates');
+const sunscarRoutes=EXPLORATION_ROUTES.filter(route=>SUNSCAR_CHAPTER_IDS.has(route.zoneId));
+ok(sunscarRoutes.length===4,'Sunscar needs one scouting route per playable region');
+ok(sunscarRoutes.map(route=>route.zoneId).join(',')===sunscarPlaces.map(zone=>zone.id).join(','),'Each survey must target the correct Sunscar region, in chapter order');
+// Each survey now opens the next region of the chapter, so Frostmarch discovery moved from
+// the first survey to the last: the chain ends by unlocking Thawgate, its entry region.
+ok(sunscarRoutes[0].id==='SCOUT_SUNSCAR','Keep the original first Sunscar survey');
+ok(sunscarRoutes.slice(0,3).every((route,index)=>route.unlockZoneId===sunscarPlaces[index+1].id),'Each survey must open the next region of the chapter');
+ok(worldChapterForRegionId(sunscarRoutes[3].unlockZoneId??'')?.id==='FROSTMARCH','The final Sunscar survey must still be what discovers Frostmarch');
+ok(sunscarRoutes.every((route,index)=>route.requiredLevel===sunscarPlaces[index].minLevel),'Sunscar character levels match playable region level gates');
 ok(sunscarRoutes.map(route=>route.requiredExplorationLevel).join(',')==='8,9,10,11','Sunscar Exploration requirements increase gradually from 8 to 11');
 ok(sunscarRoutes.slice(1).every((route,index)=>route.prerequisiteRouteId===sunscarRoutes[index].id),'Additional surveys require the prior survey');
 ok(EXPLORATION_ROUTES.find(route=>route.id==='SCOUT_IRONWOOD')?.requiredExplorationLevel===3,'Ironwood now requires Exploration level 3');
@@ -80,17 +88,21 @@ ok(!unmetScoutingPrerequisite(sunscarRoutes[0],legacySunscar),'Existing Sunscar 
 ok(unmetScoutingPrerequisite(sunscarRoutes[2],legacySunscar)?.id===sunscarRoutes[1].id,'Cannot skip the second Sunscar area survey');
 const sunscarXpPerHour=sunscarRoutes.map(route=>rate(route.id));
 ok(sunscarXpPerHour.every((value,index)=>index===0||value>sunscarXpPerHour[index-1]),'Later Sunscar surveys should be better XP training');
-const testExplorer={...base,currentRegionId:'SUNSCAR',character:{...base.character!,level:regionAreas('SUNSCAR')[3].minLevel},skills:base.skills.map(skill=>skill.skillId==='exploration'?{...skill,level:20,xp:totalXpAtLevel(20)}:skill),exploredRouteIds:legacySunscar,defeatedBossIds:[...(base.defeatedBossIds??[]),'FALLEN_KNIGHT']};
+// Stand in the survey's own region: the four surveys sit in four regions now, so queuing
+// one from a sibling region reports the cross-region travel gate before it ever evaluates
+// the prerequisite, which is not what this check is about.
+const explorerAt=(regionId:string)=>({...base,currentRegionId:regionId,character:{...base.character!,level:sunscarPlaces[3].minLevel},skills:base.skills.map(skill=>skill.skillId==='exploration'?{...skill,level:20,xp:totalXpAtLevel(20)}:skill),exploredRouteIds:legacySunscar,defeatedBossIds:[...(base.defeatedBossIds??[]),'FALLEN_KNIGHT']}) as GameState;
+const testExplorer=explorerAt('MIRAGE_BASIN');
 let prerequisiteBlocked=false;
 try{startExploration(testExplorer,'SCOUT_SUNSCAR_MIRAGE',1000)}catch(e){prerequisiteBlocked=String(e).includes('Scorchwind');}
 ok(prerequisiteBlocked,'Starting an advanced Sunscar survey must validate earlier survey completion');
 const queuedMirage=queuedActivityReadiness(testExplorer,{kind:'exploration',targetId:'SCOUT_SUNSCAR_MIRAGE'});
 ok(!queuedMirage.ready&&!!queuedMirage.blocker?.includes('Scorchwind'),'Queue execution must use the same Sunscar prerequisites');
-let progressedSunscar=startExploration(testExplorer,'SCOUT_SUNSCAR_SCORCHWIND',1000);
+let progressedSunscar=startExploration(explorerAt('SCORCHWIND_FLATS'),'SCOUT_SUNSCAR_SCORCHWIND',1000);
 progressedSunscar=claimActivity(progressedSunscar,181_000).state;
 ok(progressedSunscar.exploredRouteIds?.includes('SCOUT_SUNSCAR_SCORCHWIND'),'Completing a full Sunscar survey persists its mapping');
 ok(progressedSunscar.unlockedMonsterIds.includes('DUNE_ORACLE'),'Scorchwind survey reveals the Dune Oracle encounter');
-const nextSunscar=startExploration(progressedSunscar,'SCOUT_SUNSCAR_MIRAGE',200_000);
+const nextSunscar=startExploration({...progressedSunscar,currentRegionId:'MIRAGE_BASIN'} as GameState,'SCOUT_SUNSCAR_MIRAGE',200_000);
 ok(nextSunscar.activity?.targetId==='SCOUT_SUNSCAR_MIRAGE','The next Sunscar survey unlocks after the prior one');
 let developingBlocked=false;
 try{startExploration({...testExplorer,currentRegionId:'ASHLANDS',exploredRouteIds:['SCOUT_FROSTMARCH']} as GameState,'SCOUT_ASHLANDS',1000)}catch(e){developingBlocked=String(e).includes('in development');}
@@ -102,7 +114,7 @@ ok(explorationScoutingSpeedMultiplier(10)===1.02&&explorationScoutingSpeedMultip
 const noviceGathering=characterPermanentMultipliers(base).gatheringSpeedMultiplier;
 const veteran={...base,skills:base.skills.map(skill=>skill.skillId==='exploration'?{...skill,level:50,xp:totalXpAtLevel(50)}:skill)};
 ok(Math.abs(characterPermanentMultipliers(veteran).gatheringSpeedMultiplier/noviceGathering-1.05)<1e-7,'Exploration 50 adds 5% to baseline gathering speed');
-const highScout=startExploration({...veteran,character:{...veteran.character!,level:regionAreas('SUNSCAR')[0].minLevel},currentRegionId:'SUNSCAR',exploredRouteIds:['SCOUT_KINGS_ROAD'],defeatedBossIds:[...(veteran.defeatedBossIds??[]),'FALLEN_KNIGHT']},'SCOUT_SUNSCAR',1000);
+const highScout=startExploration({...veteran,character:{...veteran.character!,level:sunscarPlaces[0].minLevel},currentRegionId:'SAFFRON_GATE',exploredRouteIds:['SCOUT_KINGS_ROAD'],defeatedBossIds:[...(veteran.defeatedBossIds??[]),'FALLEN_KNIGHT']},'SCOUT_SUNSCAR',1000);
 const fasterSeconds=Math.ceil(168/explorationScoutingSpeedMultiplier(50));
 ok(previewActivityReward(highScout,1000+(fasterSeconds+1)*1000).kills>=1,'Exploration 50 actually completes scouting faster');
 const explorationMilestones=skillMilestones(veteran,'exploration');

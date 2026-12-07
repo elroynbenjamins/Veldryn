@@ -1,6 +1,7 @@
 import {legacyCharacterTotalXpAtLevel} from '../src/core/progression';
 import {createCharacter,newGame} from '../src/core/game';
 import {currentRegionId} from '../src/core/combat-region';
+import {FROSTMARCH_CHAPTER_IDS} from '../src/content/world-chapters';
 import {formatGameNumber} from '../src/core/number-format';
 import {createSaveBackup,parseSaveBackup} from '../src/core/save-transfer';
 
@@ -11,8 +12,12 @@ const state={...base,currentRegionId:'ASHLANDS',character:{...base.character!,le
 const backup=createSaveBackup(state,new Date('2026-09-08T00:00:00.000Z'));
 const restored=parseSaveBackup(backup);
 ok(restored.character?.name==='Backup Tester','A versioned backup must restore the character');
-ok(restored.currentRegionId==='FROSTMARCH'&&restored.unlockedMonsterIds.includes('BLACKGLASS_MIRELING'),'A backup from unreleased Ashlands must return to Frostmarch without losing discovered content');
-ok(currentRegionId(restored)==='FROSTMARCH','An Ashlands veteran must land in the actual accessible Frostmarch region');
+// Frostmarch is a chapter of four regions now, not a region, so the restore lands on one of
+// its members rather than on a literal 'FROSTMARCH'. Which member is a detail of the
+// fallback walk; what matters is that the save comes back inside the last playable chapter
+// and keeps what it had discovered.
+ok(FROSTMARCH_CHAPTER_IDS.has(restored.currentRegionId??'')&&restored.unlockedMonsterIds.includes('BLACKGLASS_MIRELING'),'A backup from unreleased Ashlands must return to Frostmarch without losing discovered content');
+ok(FROSTMARCH_CHAPTER_IDS.has(currentRegionId(restored)),'An Ashlands veteran must land in an actually accessible Frostmarch region');
 const unprovenAshlands={...state,exploredRouteIds:[]};
 const unprovenRestored=parseSaveBackup(createSaveBackup(unprovenAshlands));
 ok(unprovenRestored.currentRegionId!=='FROSTMARCH','An unproven unreleased-region save cannot bypass the new Frostmarch level gate');

@@ -18,7 +18,7 @@ three function definitions, foreign keys, row counts).
 
 | Requirement | State |
 |---|---|
-| Purchases on staging | Database and functions are live on staging and closed (503) until secrets are set. |
+| Purchases on staging | Live and open on staging since 2026-12-06: secrets, role logins and the worker schedule are set. Not yet proven by a real sandbox purchase. |
 | Purchases on production | Source is ready on the branch. Nothing is applied. Needs the owner's review and go-ahead. |
 | Sign in with Apple | Off for production builds; code kept. iOS offers email/password and guest only. |
 | In-app account deletion | Request is on in the app with a 30-day promise; fulfilled by a manual procedure. |
@@ -128,8 +128,21 @@ Things a reviewer should weigh:
 
 - The three functions deploy and boot under the Supabase Edge runtime and answer 503 as designed. Apple's
   library and `pg` load there.
-- Not yet exercised: a real database connection through a restricted role, Apple verification, a purchase.
-  Those need the secrets in section 8.
+- Not yet exercised: a purchase or a notification signed by Apple. That is the sandbox test in section 10.
+- With all secrets set (2026-12-06) the functions first stayed closed with `trust_configuration`. Cause:
+  the Edge runtime (supabase-edge-runtime 1.79.1, Deno 2.1.4 compatible) does not implement
+  `X509Certificate` `raw`, `toString()`, `verify()`, `infoAccess` or `fingerprint256`, and names curves
+  `p256` where Node says `prime256v1`. Apple's library needs all of these. Fix:
+  `_shared/apple-x509-shim.mjs` supplies exactly those members (the signature check itself stays with the
+  runtime's `crypto.verify`), and the root pin hashes the certificate bytes directly.
+- Measured on staging through a temporary function, since deleted: Apple's library verified a test
+  certificate chain and signed transaction, refused a forged one and a wrong root, checked Apple's real
+  intermediate certificate against Apple's root, got a "good" answer from Apple's live revocation service,
+  and signed and checked an ES256 token.
+- After the fix the functions answer as designed without credentials: `apple-billing` 401
+  `APPLE_SESSION_REQUIRED`, `apple-notifications` 400, `apple-notification-worker` 401.
+- A function that stays closed now logs one line, `[apple] <function> is closed: <code>`, with the error
+  code only.
 - The database connections need a direct or session-mode connection string. The library requires
   `current_user` to be the capability role and `session_user` the login role, so the host issues
   `SET ROLE` per connection; the transaction-mode pooler does not keep that.

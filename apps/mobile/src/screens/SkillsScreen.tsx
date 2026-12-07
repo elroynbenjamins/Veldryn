@@ -4,6 +4,8 @@ import {accountText} from '../i18n/account';
 import {RecipeCard} from '../components/RecipeCard';
 import {SearchField} from '../components/SearchField';
 import {LineworkIcon} from '../components/LineworkIcon';
+import {StatTreeTestV2} from '../components/StatTreeTestV2';
+import {SkillTreeTestV2} from '../components/SkillTreeTestV2';
 import {projectCombatSkillHubV2,type CombatSkillHubV2Host} from '../core/combat-skill-hub-v2';
 import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
 import {ActivityArtwork} from '../components/ActivityArtwork';
@@ -66,7 +68,7 @@ import {ActiveWorkshopScene} from '../components/ActiveWorkshopScene';
 import {GatheringToolSwitchBar,GatheringToolsModal,gatheringSkillUsesTools} from '../components/GatheringToolsManager';
 import {contentCategoryColor} from '../theme/content-identity';
 
-export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onCraft,onClaimCraft,onClaimAllCrafts,onCancelCraft,onMoveCraftWaiting,onCraftPrerequisites,onEquipTool,onCharacter,onInventory,onWithdrawTool,onViewToolRecipes,onNavigateCraftingSource,onSelectSkill,onBackToHub,onOpenCombat,combatV2,onOpenScouting,onCommand=async()=>{},initialMode='gathering',initialSkill,initialAreaId,initialActionId,initialRecipeId,forgeResults,onDismissForgeResults}:{state:GameState;now?:number;onGather:(id:string)=>void|Promise<void>;onQueueGather:(id:string)=>void;onQueueRemove:(index:number)=>void;onQueueMove:(index:number,direction:'up'|'down')=>void;onQueueClear:()=>void;onQueueStart:()=>void;onCraft:(id:string,quantity?:number)=>void|CraftActionOutcome|Promise<void|CraftActionOutcome>;onClaimCraft:(jobId:string)=>void;onClaimAllCrafts:()=>void;onCancelCraft:(jobId:string)=>void;onMoveCraftWaiting:(jobId:string,direction:'up'|'down')=>void;onCraftPrerequisites:(recipeId:string)=>void;onEquipTool:(id:string)=>void;onCharacter:()=>void;onInventory:()=>void;onWithdrawTool?:(id:string)=>void|Promise<void>;onViewToolRecipes:()=>void;onNavigateCraftingSource?:(destination:import('../core/working-toward').WorkingTowardDestination)=>void;onSelectSkill?:(id:string)=>void;onBackToHub?:()=>void;onOpenCombat?:()=>void;combatV2?:CombatSkillHubV2Host;onOpenScouting?:()=>boolean;onCommand?:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMode?:'gathering'|'crafting'|'novice'|'faith';initialSkill?:SkillId|string;initialAreaId?:string;initialActionId?:string;initialRecipeId?:string;forgeResults?:readonly ForgeCraftResult[]|null;onDismissForgeResults?:()=>void}){
+export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onCraft,onClaimCraft,onClaimAllCrafts,onCancelCraft,onMoveCraftWaiting,onCraftPrerequisites,onEquipTool,onCharacter,onInventory,onWithdrawTool,onViewToolRecipes,onNavigateCraftingSource,onSelectSkill,onBackToHub,onOpenCombat,combatV2,skillsV2Test=false,onOpenScouting,onCommand=async()=>{},initialMode='gathering',initialSkill,initialAreaId,initialActionId,initialRecipeId,forgeResults,onDismissForgeResults}:{state:GameState;now?:number;onGather:(id:string)=>void|Promise<void>;onQueueGather:(id:string)=>void;onQueueRemove:(index:number)=>void;onQueueMove:(index:number,direction:'up'|'down')=>void;onQueueClear:()=>void;onQueueStart:()=>void;onCraft:(id:string,quantity?:number)=>void|CraftActionOutcome|Promise<void|CraftActionOutcome>;onClaimCraft:(jobId:string)=>void;onClaimAllCrafts:()=>void;onCancelCraft:(jobId:string)=>void;onMoveCraftWaiting:(jobId:string,direction:'up'|'down')=>void;onCraftPrerequisites:(recipeId:string)=>void;onEquipTool:(id:string)=>void;onCharacter:()=>void;onInventory:()=>void;onWithdrawTool?:(id:string)=>void|Promise<void>;onViewToolRecipes:()=>void;onNavigateCraftingSource?:(destination:import('../core/working-toward').WorkingTowardDestination)=>void;onSelectSkill?:(id:string)=>void;onBackToHub?:()=>void;onOpenCombat?:()=>void;combatV2?:CombatSkillHubV2Host;/** Tester-only: the Stats and Skills buttons open the local 2.0 stat tree and skill tree. */skillsV2Test?:boolean;onOpenScouting?:()=>boolean;onCommand?:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMode?:'gathering'|'crafting'|'novice'|'faith';initialSkill?:SkillId|string;initialAreaId?:string;initialActionId?:string;initialRecipeId?:string;forgeResults?:readonly ForgeCraftResult[]|null;onDismissForgeResults?:()=>void}){
  const {gt,gl,language}=useGameplayText();
  const {feedback:craftFeedback,run:runCraftAction}=useCraftActionFeedback();
  const gatherInFlight=useRef(false);
@@ -141,7 +143,7 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
     <ActiveWorkshopScene state={state} nowMs={now} skillId={initialSkill}/>
     <ConsumableWorkshop state={state} skillId={initialSkill} preferredRecipeId={initialRecipeId} onQueueCommand={onCommand} onStart={(id,batches)=>onCommand({type:initialSkill==='alchemy'?'alchemy_start':'processing_start',args:{id,batches,batchMode:'selected'}})}/>
   </ScrollView>;
-  if(!initialSkill||initialSkill==='companion-mastery')return <><SkillHub state={state} now={now} onSelect={onSelectSkill??(()=>{})} onCombat={onOpenCombat} onCharacter={onCharacter} combatV2={combatV2} onCommand={onCommand} initialMasteryInfoOpen={initialSkill==='companion-mastery'} onMasteryClosed={onBackToHub} onOpenTools={()=>setToolsScreen('all')}/>{toolsModal}</>;
+  if(!initialSkill||initialSkill==='companion-mastery')return <><SkillHub state={state} now={now} onSelect={onSelectSkill??(()=>{})} onCombat={onOpenCombat} onCharacter={onCharacter} skillsV2Test={skillsV2Test} combatV2={combatV2} onCommand={onCommand} initialMasteryInfoOpen={initialSkill==='companion-mastery'} onMasteryClosed={onBackToHub} onOpenTools={()=>setToolsScreen('all')}/>{toolsModal}</>;
   if(initialSkill==='exploration'&&SCOUTING_2_UI_CUTOVER_RELEASED)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={s.sub}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text><GameButton title={scoutingReviewText(language,'Open Exploration')} disabled={!onOpenScouting} onPress={()=>{onOpenScouting?.();}}/></ScrollView>;
   if(initialSkill==='exploration')return <ExplorationScreen state={state} now={now} onCommand={onCommand} onBack={onBackToHub}/>;
   const detailKind=initialSkill==='faith'?gt("Devotion skill"):(["mining","woodcutting","fishing","herbalism"] as string[]).includes(initialSkill)?gt("Gathering skill"):gt("Crafting skill");
@@ -229,7 +231,7 @@ const SKILL_CATEGORY_DOMAINS:Record<SkillNavigatorCategory,GameplayDomainV2>={co
 const SKILL_CATEGORY_GLYPHS={combat:'skillCombat',gathering:'skillGathering',crafting:'skillCrafting',other:'skillOther'} as const;
 function skillEntryDomain(entry:SkillNavigatorEntry):GameplayDomainV2{return entry.id==='exploration'?'gathering':entry.id==='faith'?'magic':entry.route==='companion-mastery'||entry.route==='sanctuary'?'companions':SKILL_CATEGORY_DOMAINS[entry.category];}
 
-function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onCommand,initialMasteryInfoOpen=false,onMasteryClosed,onOpenTools}:{onOpenTools?:()=>void;state:GameState;now:number;onSelect:(id:string)=>void;onCombat?:()=>void;onCharacter?:()=>void;combatV2?:CombatSkillHubV2Host;onCommand:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMasteryInfoOpen?:boolean;onMasteryClosed?:()=>void}){
+function SkillHub({state,now,onSelect,onCombat,onCharacter,skillsV2Test=false,combatV2,onCommand,initialMasteryInfoOpen=false,onMasteryClosed,onOpenTools}:{onOpenTools?:()=>void;skillsV2Test?:boolean;state:GameState;now:number;onSelect:(id:string)=>void;onCombat?:()=>void;onCharacter?:()=>void;combatV2?:CombatSkillHubV2Host;onCommand:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMasteryInfoOpen?:boolean;onMasteryClosed?:()=>void}){
  const {gt,gl,language}=useGameplayText();
  const a=(source:string,params?:Record<string,string|number>)=>accountText(language,source,params);
  const n=(key:Parameters<typeof skillNavigatorText>[1])=>skillNavigatorText(language,key);
@@ -238,6 +240,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onCommand,in
  const stackCards=width<350||fontScale>=1.25||state.settings.textScale>=1.25||(language==='de'&&width<=380);
  const [classSkillId,setClassSkillId]=useState<string>();
  const [disciplinesOpen,setDisciplinesOpen]=useState(false);
+ const [v2Test,setV2Test]=useState<'skills'|'stats'|null>(null);
  const [overviewSkillId,setOverviewSkillId]=useState<string|null>(null);
  const [collapsedGroups,setCollapsedGroups]=useState<Partial<Record<SkillNavigatorCategory,boolean>>>({});
  const [searchQuery,setSearchQuery]=useState('');
@@ -304,7 +307,10 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onCommand,in
   // then a Stats tab (character sheet) and a Skills tab (the disciplines).
   if(entry.route==='combat-skill'&&combinedClassCombat){
    const value=combinedClassCombat;
-   const tabs=[{label:n('Stats'),glyph:'roadmapRefinement' as const,domain:'magic' as const,open:onCharacter},{label:n('Skills'),glyph:'roadmapGuildPvp' as const,domain:'combat' as const,open:()=>setDisciplinesOpen(true)}];
+   // Testers reach the 2.0 stat tree and Skills screen from these two buttons;
+   // everyone else keeps the character sheet and the disciplines.
+   const tabs=[{label:n('Stats'),glyph:'roadmapRefinement' as const,domain:'magic' as const,open:skillsV2Test?()=>setV2Test('stats'):onCharacter},{label:n('Skills'),glyph:'roadmapGuildPvp' as const,domain:'combat' as const,open:skillsV2Test?()=>setV2Test('skills'):()=>setDisciplinesOpen(true)}];
+   const current=skillsV2Test?[{label:'Current stats',open:onCharacter},{label:'Current skills',open:()=>setDisciplinesOpen(true)}]:[];
    return <View key={entry.id} testID="skill-class-combat" style={[hubStyles.navigatorRow,hubStyles.skillCardWide,{borderLeftColor:accent,borderLeftWidth:2}]}>
     <Pressable accessibilityRole="button" testID="skill-combat-open" accessibilityLabel={gt('Open Combat')} accessibilityState={{disabled:!onCombat}} disabled={!onCombat} onPress={()=>onCombat?.()} style={({pressed})=>[hubStyles.combatOpen,pressed&&{opacity:.72}]}>
     <View style={hubStyles.navigatorTop}><LineworkIcon name="mastery" size={36} tint={accent}/><View style={hubStyles.navigatorCopy}><Text style={hubStyles.skillName}>{n('Combat skill')}</Text><Text style={[hubStyles.skillKind,{color:accent}]}>{gt('Level {value}',{value:value.level})} · {gt('Fight & train')}</Text></View><Text style={hubStyles.openMark}>›</Text></View>
@@ -315,6 +321,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onCommand,in
     </View>
     </Pressable>
     <View style={[hubStyles.cardGrid,stackCards&&{flexDirection:'column'}]}>{tabs.map(tab=>{const tint=gameplayAccentV2(C,tab.domain),disabled=!tab.open;return <Pressable key={tab.domain} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{disabled}} disabled={disabled} onPress={()=>tab.open?.()} style={({pressed})=>[hubStyles.combatTreeButton,{borderColor:tint,opacity:disabled?.5:pressed?.72:1}]}><LineworkIcon name={tab.glyph} size={22} tint={tint}/><Text style={[hubStyles.skillName,{flex:1,color:tint}]}>{tab.label}</Text><Text style={hubStyles.openMark}>›</Text></Pressable>})}</View>
+    {current.length?<View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6}}><Text style={hubStyles.navigatorHint}>2.0 test build ·</Text>{current.map(link=><Pressable key={link.label} accessibilityRole="button" accessibilityLabel={link.label} disabled={!link.open} onPress={()=>link.open?.()} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:6,opacity:pressed?.72:1})}><Text style={[hubStyles.navigatorHint,{color:accent,textDecorationLine:'underline'}]}>{link.label}</Text></Pressable>)}</View>:null}
    </View>;
   }
   if(entry.id==='class-combat-v2'&&combatV2){
@@ -434,7 +441,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onCommand,in
   <GameButton tone="secondary" title={a('Open Companions & Sanctuary')} onPress={()=>{setTrainingInfoOpen(false);onSelect('companion');}}/>
   <Text style={hubStyles.modalCopy}>{a("Individual companions become stronger through leveling, Bond, Ascension and abilities. This facility supports their XP growth; it does not directly increase combat stats.")}</Text>
  </ScrollView>
- </GameModalSurface><GameModalSurface visible={disciplinesOpen} presentation="dialog" reduceMotion={state.settings.reduceMotion} onClose={()=>setDisciplinesOpen(false)}>
+ </GameModalSurface>{skillsV2Test&&state.character?<><StatTreeTestV2 visible={v2Test==='stats'} classId={state.character.classId} ownLevel={combinedClassCombat?.level??state.character.level} reduceMotion={state.settings.reduceMotion} onClose={()=>setV2Test(null)}/><SkillTreeTestV2 visible={v2Test==='skills'} classId={state.character.classId} ownLevel={combinedClassCombat?.level??state.character.level} reduceMotion={state.settings.reduceMotion} onClose={()=>setV2Test(null)}/></>:null}<GameModalSurface visible={disciplinesOpen} presentation="dialog" reduceMotion={state.settings.reduceMotion} onClose={()=>setDisciplinesOpen(false)}>
  <GameModalHeader eyebrow={n('Combat skill').toLocaleUpperCase(language)} title={n('Class disciplines')} onClose={()=>setDisciplinesOpen(false)}/>
  <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flexShrink:1}} contentContainerStyle={hubStyles.modalBody}>
   <Text style={hubStyles.modalCopy}>{gt("A class specialization that improves your combat performance. Class skill XP is earned through combat using the split selected on the Combat screen.")}</Text>

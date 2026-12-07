@@ -114,16 +114,15 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
         <Text style={[s.statusTag,(active||readyHere)&&s.statusReady,travelReady&&s.statusTravel,locked&&s.statusLocked]}>{statusLabel}</Text>
         <Text numberOfLines={1} style={s.locationMeta}>{inCurrentRegion?gt('Here'):regionName}</Text>
        </View>
-       <Text numberOfLines={3} style={[s.meta,(active||readyHere)&&s.activeMeta]}>{detail}</Text>
+       <Text numberOfLines={2} style={[s.meta,(active||readyHere)&&s.activeMeta]}>{detail}</Text>
        {readyHere&&!active&&activity.id===preferredActionId?<Text style={s.preferredLabel}>{gt('Selected destination')}</Text>:null}
       </View>
      </Pressable>
-    </View>
-    <View style={s.actions}>
-     <View style={s.primaryAction}/>
-     {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):queueTarget===activity.id?gt('Close'):'+ '+gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueueCommand?setQueueTarget(value=>value===activity.id?null:activity.id):onQueue(activity.id)}/>:null}
-     <DisclosureControl label={gt('Drop %')} mark={false} expanded={expanded}
-      onPress={()=>setExpandedDropId(value=>value===activity.id?null:activity.id)}/>
+     <View style={s.inlineActions}>
+      {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):queueTarget===activity.id?gt('Close'):'+ '+gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueueCommand?setQueueTarget(value=>value===activity.id?null:activity.id):onQueue(activity.id)}/>:null}
+      <DisclosureControl label={gt('Drop %')} mark={false} expanded={expanded}
+       onPress={()=>setExpandedDropId(value=>value===activity.id?null:activity.id)}/>
+     </View>
     </View>
     {queueTarget===activity.id&&!active&&readyHere&&onQueueCommand?<QueueActivitySheet key={activity.id} state={state} entry={{kind:'gathering',targetId:activity.id}} onClose={()=>setQueueTarget(null)} onCommand={onQueueCommand}/>:null}
     {expanded&&queueTarget!==activity.id?<View style={s.dropDetails}>
@@ -158,15 +157,15 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  summaryReady:{fontSize:11,fontWeight:'800',color:C.good},
  summaryTravel:{fontSize:11,fontWeight:'800',color:C.info},
  summaryLocked:{fontSize:11,fontWeight:'700',color:C.muted},
- card:{minHeight:56,paddingHorizontal:10,paddingVertical:8,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
+ card:{minHeight:48,paddingHorizontal:10,paddingVertical:6,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
  cardReady:{borderColor:C.good,backgroundColor:C.goodSurface},cardTravel:{borderColor:C.info,backgroundColor:C.infoSurface},cardActive:{borderColor:C.good,backgroundColor:C.goodSurface},
  cardPreferred:{borderColor:C.info,borderWidth:2},preferredLabel:{fontSize:10,lineHeight:14,color:C.info,fontWeight:'800'},
  cardRow:{flexDirection:'row',alignItems:'center',gap:8},
- actions:{flexDirection:'row',alignItems:'center',gap:6,marginTop:6},primaryAction:{flex:1,minWidth:0},
+ inlineActions:{flexShrink:0,alignItems:'flex-end',gap:4},
  activityTap:{flex:1,minWidth:0,minHeight:44,flexDirection:'row',alignItems:'center',gap:10},
  cardLocked:{opacity:.75},pressed:{opacity:.76},
  chevron:{color:C.accent,fontSize:17,lineHeight:20,fontWeight:'700'}, 
- copy:{flex:1,minWidth:0,gap:3},
+ copy:{flex:1,minWidth:0,gap:1},
  topLine:{flexDirection:'row',alignItems:'flex-start',justifyContent:'space-between',gap:7,minWidth:0},
  name:{flex:1,minWidth:0,fontSize:14,lineHeight:19,color:C.text,fontWeight:'800',flexShrink:1},
  xp:{flexShrink:0,fontSize:11,lineHeight:18,color:C.accentSoft,fontWeight:'800',textAlign:'right'},

@@ -47545,7 +47545,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation2, vari
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -47626,7 +47626,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash3, _key) {
     super();
@@ -47694,7 +47694,7 @@ var HMAC = class extends Hash {
 var hmac = (hash3, key, message) => new HMAC(hash3, key).update(message).digest();
 hmac.create = (hash3, key) => new HMAC(hash3, key);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -47814,7 +47814,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -47954,7 +47954,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -53323,12 +53323,6 @@ function tickDungeonCandy(candy, nowMs) {
 }
 function activeDungeonCandyBonus(character, nowMs = Date.now()) {
   return tickDungeonCandy(character?.activeDungeonCandy, nowMs);
-}
-function activateDungeonCandy(character, buffTarget, percent, durationSeconds, nowMs = Date.now()) {
-  const ticked = tickDungeonCandy(character.activeDungeonCandy, nowMs);
-  const remaining = ticked && ticked.buffTarget === buffTarget ? Math.max(0, ticked.remainingSeconds) : 0;
-  const remainingSeconds = Math.min(DUNGEON_CANDY_MAX_SECONDS, remaining + durationSeconds);
-  return { ...character, activeDungeonCandy: { buffTarget, percent, remainingSeconds, lastUpdatedAtMs: nowMs } };
 }
 
 // ../apps/mobile/src/core/guild-skill-effects.ts
@@ -64608,7 +64602,6 @@ var fields = {
   food_queue: ["ids"],
   eat: ["id"],
   meal_bonus: ["id"],
-  dungeon_candy: ["buffTarget", "percent", "durationSeconds"],
   sell: ["id", "quantity"],
   salvage: ["id"],
   bank_sell: ["id", "quantity"],
@@ -65286,14 +65279,6 @@ function executeGameCommand(previous, value, now, options = {}) {
       const prior = state.character;
       state = retimeReservedMealCraft(eatMealForBonus(state, text2(a, "id")), prior);
       message = "Meal bonus activated";
-      break;
-    }
-    case "dungeon_candy": {
-      if (!state.character) throw new Error("no character");
-      const bt = text2(a, "buffTarget");
-      if (!["combat_xp", "skill_xp", "gathering_speed"].includes(bt)) throw new Error("invalid buff target");
-      state = { ...state, character: activateDungeonCandy(state.character, bt, integer(a, "percent"), integer(a, "durationSeconds")) };
-      message = "Dungeon candy activated";
       break;
     }
     case "sell":

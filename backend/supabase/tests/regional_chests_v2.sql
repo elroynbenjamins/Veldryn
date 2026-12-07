@@ -17,6 +17,7 @@ declare
  week_start timestamptz:=((date_trunc('week',clock_timestamp() at time zone 'UTC'))::timestamp) at time zone 'UTC';
 begin
  insert into auth.users(id,email) values(a,'chest-test-'||a::text||'@example.invalid');
+ insert into public.characters(id,account_id,name,class_id) values(c,a,'Chest Tester','IRONWARDEN');
  insert into public.online_game_states(account_id,character_id,revision,state)
  values(a,c,1,jsonb_build_object('version',11,'account',jsonb_build_object('companionEssence',5),
  'character',jsonb_build_object('id',c::text,'gold',100),
@@ -45,26 +46,26 @@ begin
 
  -- Four Asterfall clears this week: only the first three earn a chest.
  for i in 1..4 loop
-   insert into public.expedition_runs(expedition_id,status) values('EXP_00'||(1+i%2),'completed') returning id into r;
-   insert into public.coop_reward_entitlements(run_id,recipient_account_id,entitlement_kind,reward_stage,claimed_at)
-   values(r,a,'participant','completion',week_start+make_interval(mins=>i));
+   insert into public.expedition_runs(expedition_id,tier,content_version,seed_hash,created_by,status) values('EXP_00'||(1+i%2),1,'chest-test','chest-test',a,'completed') returning id into r;
+   insert into public.coop_reward_entitlements(run_id,recipient_account_id,entitlement_kind,reward_stage,period_date_key,period_week_key,reward_json,claimed_at)
+   values(r,a,'participant','completion',current_date,week_start::date,'{}'::jsonb,week_start+make_interval(mins=>i));
    -- A second reward stage of the same run must not count as another clear.
-   insert into public.coop_reward_entitlements(run_id,recipient_account_id,entitlement_kind,reward_stage,claimed_at)
-   values(r,a,'participant','bonus',week_start+make_interval(mins=>i));
+   insert into public.coop_reward_entitlements(run_id,recipient_account_id,entitlement_kind,reward_stage,period_date_key,period_week_key,reward_json,claimed_at)
+   values(r,a,'participant','bonus',current_date,week_start::date,'{}'::jsonb,week_start+make_interval(mins=>i));
  end loop;
  -- Not counted: last week's Sunscar clear, an unclaimed clear, an abandoned run, an echo assist.
- insert into public.expedition_runs(expedition_id,status) values('EXP_003','completed') returning id into r;
- insert into public.coop_reward_entitlements(run_id,recipient_account_id,entitlement_kind,reward_stage,claimed_at)
- values(r,a,'participant','completion',week_start-interval '1 hour');
- insert into public.expedition_runs(expedition_id,status) values('EXP_005','completed') returning id into r;
- insert into public.coop_reward_entitlements(run_id,recipient_account_id,entitlement_kind,reward_stage,claimed_at)
- values(r,a,'participant','completion',null);
- insert into public.expedition_runs(expedition_id,status) values('EXP_005','abandoned') returning id into r;
- insert into public.coop_reward_entitlements(run_id,recipient_account_id,entitlement_kind,reward_stage,claimed_at)
- values(r,a,'participant','completion',week_start+interval '5 minutes');
- insert into public.expedition_runs(expedition_id,status) values('EXP_005','completed') returning id into r;
- insert into public.coop_reward_entitlements(run_id,recipient_account_id,entitlement_kind,reward_stage,claimed_at)
- values(r,a,'echo_assistance','completion',week_start+interval '6 minutes');
+ insert into public.expedition_runs(expedition_id,tier,content_version,seed_hash,created_by,status) values('EXP_003',1,'chest-test','chest-test',a,'completed') returning id into r;
+ insert into public.coop_reward_entitlements(run_id,recipient_account_id,entitlement_kind,reward_stage,period_date_key,period_week_key,reward_json,claimed_at)
+ values(r,a,'participant','completion',current_date,week_start::date,'{}'::jsonb,week_start-interval '1 hour');
+ insert into public.expedition_runs(expedition_id,tier,content_version,seed_hash,created_by,status) values('EXP_005',1,'chest-test','chest-test',a,'completed') returning id into r;
+ insert into public.coop_reward_entitlements(run_id,recipient_account_id,entitlement_kind,reward_stage,period_date_key,period_week_key,reward_json,claimed_at)
+ values(r,a,'participant','completion',current_date,week_start::date,'{}'::jsonb,null);
+ insert into public.expedition_runs(expedition_id,tier,content_version,seed_hash,created_by,status) values('EXP_005',1,'chest-test','chest-test',a,'abandoned') returning id into r;
+ insert into public.coop_reward_entitlements(run_id,recipient_account_id,entitlement_kind,reward_stage,period_date_key,period_week_key,reward_json,claimed_at)
+ values(r,a,'participant','completion',current_date,week_start::date,'{}'::jsonb,week_start+interval '5 minutes');
+ insert into public.expedition_runs(expedition_id,tier,content_version,seed_hash,created_by,status) values('EXP_005',1,'chest-test','chest-test',a,'completed') returning id into r;
+ insert into public.coop_reward_entitlements(run_id,recipient_account_id,entitlement_kind,reward_stage,period_date_key,period_week_key,reward_json,claimed_at)
+ values(r,a,'echo_assistance','completion',current_date,week_start::date,'{}'::jsonb,week_start+interval '6 minutes');
 
  snap:=public.regional_chest_snapshot_server_v2(a);
  if snap#>>'{ledger,Asterfall,earned}'<>'3' or snap#>>'{inventory,Asterfall}'<>'3'

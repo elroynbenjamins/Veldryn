@@ -34,7 +34,7 @@ export interface FrozenEquipmentTraitItemReceiptV2{
  readonly itemId:string;
  readonly ownerCharacterId:string;
  readonly slot:GearSlotV2;
- readonly tier:'T1'|'T2'|'T3'|'T4';
+ readonly tier:'T1'|'T2'|'T3'|'T4'|'T5';
  readonly rarity:'common'|'uncommon'|'rare'|'epic'|'legendary'|'mythic';
  readonly quality:number;
  readonly acquisition:EquipmentV2AcquisitionSource;
@@ -140,8 +140,10 @@ export function compileExactEquipmentTraitSourceV2(
      !Number.isSafeInteger(receipt.quality)||receipt.quality<0||receipt.quality>100)
    fail('invalid_item_rarity_quality');
   const tier=Number(receipt.tier.slice(1));
-  if(!Number.isInteger(tier)||tier<1||tier>4||
-    !Array.isArray(receipt.newAffixRolls)||receipt.newAffixRolls.length>3)
+  // T5 has no authored trait-roll ranges yet: a T5 copy is accepted only without such rolls.
+  if(!Number.isInteger(tier)||tier<1||tier>5||
+    !Array.isArray(receipt.newAffixRolls)||receipt.newAffixRolls.length>3||
+    tier===5&&(receipt.newAffixRolls.length>0||receipt.signatureTraitId!==undefined))
    fail('invalid_roll_tier');
   const rollCount=receipt.newAffixRolls.length+existing.affixes.length;
   if(rollCount>counts[receipt.rarity][tier<=2?0:1])

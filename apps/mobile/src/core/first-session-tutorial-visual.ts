@@ -25,7 +25,7 @@ function ownedQuantity(state:FirstSessionTutorialHost,itemId:string){return [...
 const STARTER_PARTS:Record<string,string>={COPPER_INGOT:'Smelt Copper Ingots',EQ2_GREENWOOD_PLANK:'Saw Greenwood Planks',EQ2_STARTER_SOFT_LEATHER:'Tan Soft Leather',EQ2_MOSS_CLOTH:'Weave Moss Cloth'};
 const RAW_ROWS:Record<string,{icon:TutorialVisualIcon;label:string;openSkill:string}>={
  COPPER_ORE:{icon:{kind:'skill',id:'mining'},label:'Gather Copper Ore',openSkill:'mining'},
- GREENWOOD_LOG:{icon:{kind:'skill',id:'woodcutting'},label:'Gather Greenwood Logs',openSkill:'woodcutting'},
+ GREENWOOD_LOG:{icon:{kind:'item',id:'GREENWOOD_LOG'},label:'Gather Greenwood Logs',openSkill:'woodcutting'},
  MOSS_FIBER:{icon:{kind:'monster',id:'MOSS_RAT'},label:'Hunt Moss Rats for Moss Fiber',openSkill:'combat'},
  EQ2_MOSS_RAT_PELT:{icon:{kind:'monster',id:'MOSS_RAT'},label:'Hunt Moss Rats for pelts',openSkill:'combat'},
 };
@@ -63,8 +63,16 @@ export function tutorialFirstArmorPlan(state:FirstSessionTutorialHost){
   }
   return short??{id:input.itemId,icon,label,have,need:input.quantity,done:false,openSkill:process.skillId,openRecipeId:process.id};
  });
+ // A resource can be required by more than one starter part. Show it once and add the quantities.
+ const grouped=new Map<string,TutorialVisualRow>();
+ for(const row of rows){
+  const prior=grouped.get(row.id);
+  if(!prior){grouped.set(row.id,{...row});continue;}
+  const have=(prior.have??0)+(row.have??0),need=(prior.need??0)+(row.need??0);
+  grouped.set(row.id,{...prior,have,need,done:have>=need,openSkill:prior.openSkill??row.openSkill,openRecipeId:prior.openRecipeId??row.openRecipeId});
+ }
  const gold=Math.max(0,Math.floor(state.character?.gold??0));
- return {craftSkill:recipe.skillId,recipeId:recipe.id,itemId:recipe.output.itemId,rows,gold:{have:Math.min(gold,goldNeed),need:goldNeed}};
+ return {craftSkill:recipe.skillId,recipeId:recipe.id,itemId:recipe.output.itemId,rows:[...grouped.values()],gold:{have:Math.min(gold,goldNeed),need:goldNeed}};
 }
 export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionTutorialStep):TutorialVisual|undefined{
  const skill=(id:string):TutorialVisualIcon=>({kind:'skill',id}),nav=(id:'world'|'skills'|'inventory'|'quests'|'home'):TutorialVisualIcon=>({kind:'nav',id}),item=(id:string):TutorialVisualIcon=>({kind:'item',id});

@@ -24,6 +24,7 @@ const category=(offer:typeof DUNGEON_SHOP_CATALOG_V1[number])=>
  offer.grant.kind==='crafting_bundle'?offer.grant.quantity+' × '+offer.grant.itemId.replace(/_/g,' ')+' · Shared Bank':
  offer.grant.kind==='material'?offer.grant.quantity+' × '+offer.grant.itemId.replace(/_/g,' '):
  offer.grant.kind==='account_resource'?offer.grant.quantity+' '+(offer.grant.field==='bondstones'?'Bondstones':'Companion Essence'):
+ offer.grant.kind==='timed_consumable'?'+'+offer.grant.percent+'% '+offer.grant.buffTarget.replace(/_/g,' ')+' · '+Math.floor(offer.grant.durationSeconds/3600)+'h':
  offer.grant.bonus?'+ '+(offer.grant.bonus.activeBps/100).toFixed(2)+'% '+offer.grant.bonus.target+' equipped; +'+(offer.grant.bonus.ownedBps/100).toFixed(2)+'% owned':'Profile icon · visual only';
 
 function sanitizedSnapshot(raw:unknown):DungeonShopAccountViewV1 & Pick<DungeonShopServerAccountSnapshot,'releasedPrices'|'shopEnabled'>{

@@ -38,6 +38,7 @@ import {rememberedDungeonPlaybackSpeed,rememberDungeonPlaybackSpeed} from '../co
 import {ExpeditionShopPanel} from '../components/ExpeditionShopPanel';
 import {DungeonMarksShopView,type DungeonMarksShopSnapshot} from '../components/coop/DungeonMarksShopView';
 import {DungeonWeeklyQuestPanel} from '../components/coop/DungeonWeeklyQuestPanel';
+import {DUNGEON_SHOP_CATALOG_V1} from '../../../../backend/src/server/expeditions/dungeon-shop-catalog-v1';
 import {validateSocialEchoCandidates,type SocialEchoCandidate} from '../core/coop-social-echoes';
 import {validateDungeonWeeklyQuestSnapshot,type DungeonWeeklyQuestSnapshot} from '../core/dungeon-weekly-quests';
 // Preview is development-only and requires explicit opt-in; server purchases remain off.
@@ -530,6 +531,12 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
         onRefresh={refreshDungeonMarksShop}
         onPurchase={marksShopSnapshot?.shopEnabled?async offerId=>{
           const receipt=await coopClient.purchaseDungeonMarksShop(offerId,coopRequestId());
+          const offer=DUNGEON_SHOP_CATALOG_V1.find(v=>v.id===offerId);
+          const grant=offer?.grant;
+          if(receipt.status==='purchased'&&grant?.kind==='timed_consumable'&&onCommand){
+           const {buffTarget,percent,durationSeconds}=grant;
+           void Promise.resolve().then(()=>onCommand({type:'dungeon_candy',args:{buffTarget,percent,durationSeconds}})).catch(()=>{});
+          }
           // A failed character sync must not turn a committed spend into a purchase error.
           void Promise.resolve().then(()=>onRewardsChanged?.()).catch(()=>{});
           return receipt.status;
@@ -560,7 +567,7 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
   })}/>;
   if(selected&&showLoadouts&&tier&&state.character)return <View style={{flex:1}}>{retry}<CoopLoadoutSelection state={state} language={language} dungeonId={selected.id} dungeonName={selected.name} tier={tier} mode={mode} loadouts={entry?.loadouts??[]} notice={notice} refreshing={loading||busy} onBack={()=>{setShowLoadouts(false);setNotice('')}} onRefresh={()=>load(true)} onIntent={startWithLoadout} possibleCounterIds={selected.companionCounterIds} onEquipCompanion={entrySource.kind==='real'&&onCommand?selectDungeonCompanion:undefined} tonicPreference={tonicPreference} onTonicPreferenceChange={tonicPreference?updateTonicPreference:undefined} onSelectHealingPotion={entrySource.kind==='real'&&onCommand?selectDungeonHealingPotion:undefined} socialEchoes={socialEchoes} socialEchoLoading={socialEchoLoading} socialEchoError={socialEchoError} onRefreshSocialEchoes={()=>selected&&tier&&void refreshSocialEchoes(selected.tierMinLevels[tier])}/></View>;
   if(selected)return <CoopDungeonDetails language={language} dungeon={selected} currentLevel={state.character?.level??0} currentPower={combatPowerRating(state).total} mode={mode} tier={tier} readyToStart={entrySource.kind==='real'&&selectableLoadouts.length===1} busy={busy||pending} liveFellowshipRemaining={entry?.liveFellowshipRemaining} rewardBudget={entry?.rewardBudget} notice={notice} onBack={()=>{setSelected(undefined);setNotice('')}} onTier={next=>{setTier(next);setNotice('');if(selected)void rememberCoopTier(characterId,selected.id,next);}} onContinue={continueDungeon}/>;
-  if(showShop)return <View style={{flex:1,padding:16,gap:12}}><ExpeditionShopPanel onBack={()=>setShowShop(false)} onRewardsChanged={onRewardsChanged}/></View>;
+  if(showShop)return <View style={{flex:1,padding:16,gap:12}}><ExpeditionShopPanel onBack={()=>setShowShop(false)} onRewardsChanged={onRewardsChanged} onCommand={onCommand}/></View>;
    const weeklyQuestPanel=entrySource.kind==='real'&&characterId&&(state.character?.level??0)>=10?<DungeonWeeklyQuestPanel language={language} quest={weeklyQuest} loading={weeklyQuestLoading} error={weeklyQuestError} busy={weeklyQuestClaiming||busy||pending} onRefresh={()=>void refreshDungeonWeeklyQuest()} onClaim={()=>void claimDungeonWeeklyQuest()}/>:undefined;
   return <View style={{flex:1}}>
     {retry}

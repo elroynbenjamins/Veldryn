@@ -5,6 +5,7 @@ import {selectedFaithBlessings} from './faith';
 import {accountEntitlementBenefits} from './account-entitlements';
 import {collectionBonusBreakdown} from './collectibles';
 import {activeMealBonus} from './meal-buffs';
+import {activeDungeonCandyBonus} from './dungeon-candy';
 import {guildSkillProfessionMultipliers} from './guild-skill-effects';
 import {explorationGatheringSpeedBonus} from '../content/exploration';
 
@@ -186,6 +187,14 @@ export function characterPermanentMultipliers(state:GameState):PermanentMultipli
     if(meal.kind==='gathering_speed'||meal.kind==='noncombat_speed')result.gatheringSpeedMultiplier*=boost;
     if(meal.kind==='crafting_speed'||meal.kind==='noncombat_speed')result.craftingSpeedMultiplier*=boost;
     if(meal.kind==='combat_xp')result.characterXpMultiplier*=boost;
+  }
+
+  const dungeonCandy=activeDungeonCandyBonus(c);
+  if(dungeonCandy){
+    const boost=1+dungeonCandy.percent/100;
+    if(dungeonCandy.buffTarget==='gathering_speed')result.gatheringSpeedMultiplier*=boost;
+    if(dungeonCandy.buffTarget==='skill_xp')result.skillXpMultiplier*=boost;
+    if(dungeonCandy.buffTarget==='combat_xp')result.characterXpMultiplier*=boost;
   }
 
   // Professions Guild Skill tree. Authoritative, server-injected values; absent

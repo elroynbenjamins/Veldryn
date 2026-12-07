@@ -8,6 +8,7 @@ import {faithBlessingEffectLabel} from '../content/faith';
 import {dailySupplyBoostLabel,dailySupplyActiveLabels} from './daily-supplies';
 import {eventCandyStatus} from './live-events';
 import {activeMealBonus} from './meal-buffs';
+import {activeDungeonCandyBonus} from './dungeon-candy';
 import {frostfallRedeemFactor,winterHearthBonusesAt} from './winter-hearth-bonus-windows';
 import {WINTER_HEARTH_GUILD_RELEASED} from './release-flags';
 import {equipmentCraftSlotBreakdown} from './equipment-crafting-queue';
@@ -107,6 +108,11 @@ export function accountBonusOverview(state:GameState,nowMs=Date.now()):AccountBo
   if(!status.active||!status.candy)continue;
   const effects=kind==='skill'?[{label:'Gathering Speed',percent:10},{label:'Skill XP',percent:10}]:kind==='combat'?[{label:'Combat XP',percent:10},{label:'Regional PvE damage',percent:10}]:[{label:'Eligible pet drop chance',percent:100}];
   temporaries.push({id:'candy:'+kind,label:status.candy.name,source:'Event candy',clock:'real',remainingSeconds:status.remainingSeconds,effects});
+ }
+ const dCandy=activeDungeonCandyBonus(state.character);
+ if(dCandy){
+  const label=dCandy.buffTarget==='combat_xp'?'Combat XP':dCandy.buffTarget==='skill_xp'?'Skill XP':'Gathering Speed';
+  temporaries.push({id:'dungeon-candy:'+dCandy.buffTarget,label:'Delver Candy',source:'Dungeon Shop',clock:'real',remainingSeconds:dCandy.remainingSeconds,effects:[{label,percent:dCandy.percent}]});
  }
  const meal=activeMealBonus(state.character);
  if(meal&&state.character?.activeMealBuff){

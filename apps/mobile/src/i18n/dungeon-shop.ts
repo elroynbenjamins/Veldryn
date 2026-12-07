@@ -62,6 +62,8 @@ export const germanDungeonShopCopy:Readonly<Record<string,string>>={
  'Regional Chests':'Regionale Truhen',
  'Regional Chest · 2 reward rolls':'Regionale Truhe · 2 Belohnungswürfe',
  'chest':'Truhe',
+ 'candy':'Bonbon',
+ 'Dungeon Candy':'Dungeon-Bonbons',
 };
 
 /** Translate only the exact English name tied to its immutable catalogue ID. */
@@ -93,6 +95,9 @@ export const germanDungeonShopOfferNames:Readonly<Record<string,readonly [string
  dshop_asterfall_chest:['Asterfall Chest','Sternenfall-Truhe'],
  dshop_sunscar_chest:['Sunscar Chest','Sonnennarbe-Truhe'],
  dshop_frostmarch_chest:['Frostmarch Chest','Frostmarsch-Truhe'],
+ dshop_candy_combat_xp:['Delver Combat Candy','Erkunder-Kampfbonbon'],
+ dshop_candy_skill_xp:['Delver Skill Candy','Erkunder-Fertigkeitsbonbon'],
+ dshop_candy_gathering_speed:['Delver Gathering Candy','Erkunder-Sammelbonbon'],
 };
 
 export function dungeonShopText(language:Language,source:string,params:Record<string,string|number>={}):string{
@@ -182,6 +187,14 @@ export function dungeonShopOfferSummary(language:Language,source:string):string{
    const context=bonusContext[language];
    return '+'+percent(bonus[1])+'% '+label+' ('+context.equipped+'); +'+percent(bonus[3])+'% ('+context.owned+')';
   }
+ }
+ const candy=/^\+(\d+)% (combat xp|skill xp|gathering speed) · (\d+)h$/.exec(source);
+ if(candy){
+  if(language==='de'){
+   const stat=candy[2]==='combat xp'?'Kampf-EP':candy[2]==='skill xp'?'Fertigkeits-EP':'Sammelgeschwindigkeit';
+   return '+'+candy[1]+'% '+stat+' · '+candy[3]+' Std.';
+  }
+  return source;
  }
  if(language==='de'){
   const bundle=/^100 × (MOSS FIBER|GREENWOOD LOG|WOLF PELT|IRONWOOD LOG|DUNEWOOD|SUNSCALE|SUNSTONE INGOT) · Shared Bank$/.exec(source);

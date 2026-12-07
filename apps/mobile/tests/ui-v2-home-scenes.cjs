@@ -12,6 +12,8 @@ assert.ok(review.includes("startCombat(state,'MOSS_RAT'"));
 assert.ok(review.includes('scenePaused={activityOpen||chatOpen||!!rewardMode||foodHelp}'));
 assert.ok(review.includes("['idle','woodcutting','mining','fishing','herbalism','smithing','combat']"));
 assert.ok(hunt.includes('useLiveHuntProjection(state,active,paused)'));
+assert.doesNotMatch(hunt,/CLASS SKILLS · PASSIVE|classSkillLevels\.map/,'Combat hunt card must not show the class-skills passive label or skill chips');
+assert.doesNotMatch(hunt,/characterClassSkills|classSkillsFor/,'Combat hunt card does not need to calculate passive skill labels after their removal');
 assert.ok(read('src/components/useLiveHuntProjection.ts').includes('const subscribe=paused?inactiveStore.subscribe:store.subscribe'));
 assert.ok(home.includes('showVitals'));
 assert.ok(hunt.includes('sceneOnly&&showVitals&&fight'));

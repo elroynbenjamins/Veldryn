@@ -109,3 +109,13 @@ The buff tonic chosen in the HP menu now applies to Fallen Knight attempts: `bos
 The Fallen Knight's base HP goes from 180000 to 65000 (effective King's Road HP 231120 → 83460); its damage is unchanged. The target is the common preparation: T2 gear as common, quality-50, average-roll Forge copies (about 4–7 % weaker than the uncommon catalog items the fixture equips) plus one tier-1 tonic (Vigor, Ward or Harmony, Alchemy 1). Measured on Kings Road fixtures at level 25 with 12 seeds per class: T1 gear loses every fight, even with a tonic. Common Q50 T2 with its best tier-1 tonic wins 10–12/12 for every class, and Ward alone wins at least 10/12. Without a tonic, common Q50 T2 wins 5–12/12 by class (Stonecaller 5, Dawnkeeper 8, Ravager 9, the rest 10–12). HP alone can't make "no tonic" a coin flip for every class, because the spread between classes is bigger than a tonic's 5–10 % effect. Wins take 24–34 s.
 
 Phase gates now compare integer HP. Story hits clamp the boss to `ceil(max × .65)` and `ceil(max × .30)`, but the old phase check compared the ratio `hp / max` with .65 and .30. When `max × .65` is fractional, that check never fired and the boss froze at the gate (82176 HP, for example). Results at 96300 and 231120 are unchanged by the fix.
+
+### Sand Tyrant buff tonic: staging deploy record (2026-12-07)
+Applied to staging (`iqfmmpvwanvvmxcftfxw`) only; production is held for the coordinated 2.0 rollout.
+
+- `20261207090000_regional_combat_boss_tonic.sql` was run with `supabase db query`, so it is **not** recorded in the staging migration ledger. It only creates `reserve_regional_combat_with_tonic_server_v1` (service role only).
+- The function was exercised on staging inside a rolled-back block: one tonic spent, a retry of the same request spends nothing, an unknown or uncarried tonic and a non-boss encounter are refused, and a cooldown refusal costs no tonic.
+- `gameplay` Edge function deployed from PR #2399 (staging version 45). Unauthenticated requests to `/regional-combat` answer 401 as expected; no signed-in end-to-end attempt has been run yet.
+- Not deployed to staging: the `coop` function and `20261206120000_coop_harmony_ability_power_tonic.sql`, so dungeon Harmony tonics there still use the old healing/shield effect.
+
+Production order when the time comes: apply the migration first, then deploy `gameplay`. Attempts without a tonic keep using the existing reservation function either way.

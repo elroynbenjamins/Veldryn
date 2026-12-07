@@ -6,6 +6,9 @@ import {accountText} from './account';
 /** New player-facing copy in Roadmap, Market Inbox and badges. Columns DE/ES/NL/IT/FR/RU/TR.
  * Only fixed product-authored UI strings belong here; never translate player or server content. */
 export const recentScreenTranslationRows = {
+  "Matches found": ["Passende Gruppen","Coincidencias encontradas","Overeenkomsten gevonden","Corrispondenze trovate","Correspondances trouvées","Группы найдены","Eşleşmeler bulundu"],
+  "Profile unavailable": ["Profil nicht verfügbar","Perfil no disponible","Profiel niet beschikbaar","Profilo non disponibile","Profil indisponible","Профиль недоступен","Profil kullanılamıyor"],
+  "Limited profile": ["Eingeschränktes Profil","Perfil limitado","Beperkt profiel","Profilo limitato","Profil limité","Ограниченный профиль","Sınırlı profil"],
   "Coming events": ["Kommende Ereignisse","Próximos eventos","Komende evenementen","Prossimi eventi","Événements à venir","Ближайшие события","Yaklaşan etkinlikler"],
   "Dates set": ["Termine festgelegt","Fechas fijadas","Data vastgelegd","Date fissate","Dates fixées","Даты определены","Tarihler belirlendi"],
   "Claimed": ["Abgeholt","Reclamado","Geclaimd","Riscattato","Récupéré","Получено","Alındı"],

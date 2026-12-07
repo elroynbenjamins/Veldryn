@@ -23,9 +23,9 @@ for(const [name,source] of [['CompactPlayerIdentity',compact],['GuildTaggedPlaye
 }
 
 ok(compact.includes('CompactIdentityStatusTone'),'Shared player identity must expose semantic status tones');
-ok(compact.includes("statusGood:{color:C.good}")&&compact.includes("statusWarning:{color:C.warning}")&&compact.includes("statusInfo:{color:C.info}"),'Shared identity statuses must use semantic theme colors');
+ok(compact.includes("statusGood:{color:C.good}")&&compact.includes("statusWarning:{color:C.warning}")&&compact.includes("statusInfo:{color:gameplayAccentV2(C,'social')}"),'Shared identity statuses must use semantic theme colors');
 ok(compact.includes('guild={guild}'),'Shared identity must support account and Guild artwork modes');
-ok(compact.includes('backgroundColor:C.warningSurface')&&compact.includes('backgroundColor:C.infoSurface'),'Guild role pills must remain light-theme safe');
+ok(compact.includes('backgroundColor:C.warningSurface')&&compact.includes("roleInfo:{borderColor:gameplayAccentV2(C,'social'),backgroundColor:C.panelRaised}"),'Guild role pills must remain light-theme safe');
 
 ok(tagged.includes("C.dark?'rgba(8,15,24,.82)':'rgba(255,255,255,.9)'"),'Guild tags must stay readable in dark and light themes');
 ok(identity.includes('borderColor:C.line')&&identity.includes('backgroundColor:C.panel2'),'Identity artwork must use theme-aware frame surfaces');

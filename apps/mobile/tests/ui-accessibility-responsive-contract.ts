@@ -131,7 +131,7 @@ ok(quest.includes('accessibilityRole="tab"')&&quest.includes('accessibilityState
 ok(quest.includes('keyboardDismissMode="on-drag"'),'Quest search must dismiss the keyboard on drag');
 
 const friends=read('src/screens/FriendsScreen.tsx');
-ok(friends.includes('tabChip:{minHeight:44'),'Friends tabs must retain a 44px touch target');
+ok(friends.includes('<TabsV2 domain="social"')&&read('src/components/GameUiV2.tsx').includes('minHeight:touchTargetMin'),'Friends tabs must retain a 44px touch target');
 ok(friends.includes('keyboardDismissMode="on-drag"'),'Friends search must dismiss the keyboard on drag');
 
 const guild=read('src/screens/GuildScreen.tsx');

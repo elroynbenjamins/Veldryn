@@ -193,6 +193,32 @@ export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
     victory:'The Sand Tyrant falls.',defeat:'The sandstorm drives you back from the Crown.'},
 };
 
+/** The Frost Wyrm (Frostmarch, level 70) closes chapter 2 on the same engine and
+ * class kits as the Fallen Knight and the Sand Tyrant. Frostmarch raises the
+ * preparation again: the reference loadout is common Q50 T5 Equipment 2.0 gear
+ * enchanted to +3, five Grade III stat gems, a levelled Frostmarch companion and one
+ * tier-3 buff tonic (spent by the server with the attempt). Measured at level 70 over
+ * 48 seeds (tests/frost-wyrm-gear-balance.ts): that preparation with its best tonic
+ * wins 10.25-11/12 per class, 6.5-8/12 at Q25, bare T5 gear without enchants,
+ * gems, companion or tonic at most 2.25/12, and T4 gear 0/12 even with every extra.
+ * Fights last roughly 29-40 seconds for every class. Phase gates follow the authored
+ * Frostmarch boss: Airborne Hunt at 68% and Wyrmstorm at 32%. */
+export const FROST_WYRM_ENCOUNTER:StoryBossEncounter={
+  id:'BOSS_003',name:'Frost Wyrm',level:70,hp:340000,attack:196,defense:96,
+  secondary:{accuracy:.90,evasion:.20,critChance:.14,critMultiplier:1.75,haste:.05},
+  maxDurationMs:100_000,phase2At:.68,phase3At:.32,
+  pressure:{IRONWARDEN:3.827,BASTION:4.233,DREADGUARD:3.8,WAYFINDER:.3086,RAVAGER:.2968,HEXWEAVER:.3268,KNIFE_DANCER:.311,DAWNKEEPER:2.929,STONECALLER:1.75},
+  resilience:{IRONWARDEN:.742,BASTION:.713,DREADGUARD:.64,WAYFINDER:1.571,RAVAGER:1.551,HEXWEAVER:1.526,KNIFE_DANCER:1.714,DAWNKEEPER:.714,STONECALLER:.75},
+  basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
+  heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900},
+  collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250},
+  text:{start:'The Frost Wyrm uncoils from the Wyrmspine roost.',
+    phase2Id:'AIRBORNE_HUNT',phase2Telegraph:'The Wyrm takes to the air',phase2Label:'PHASE II · Airborne Hunt',
+    phase3Id:'WYRMSTORM',phase3Telegraph:'The Wyrmstorm closes in',phase3Label:'PHASE III · Wyrmstorm',
+    enrageId:'ICE_PRISON_COLLAPSE',enrageTelegraph:'Every Ice Prison collapses at once.',enrageLabel:'Ice Prison Collapse',
+    victory:'The Frost Wyrm falls.',defeat:'The Wyrmstorm drives you off the Wyrmspine.'},
+};
+
 export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapshot,seed:string,mode:'story'|'rematch'='story'):FallenKnightBattleResult{
   return simulateStoryBossBattle(fallenKnightEncounter(),player,seed,mode) as FallenKnightBattleResult;
 }

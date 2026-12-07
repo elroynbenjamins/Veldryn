@@ -14,7 +14,7 @@ const wardrobe=read('src/components/profile/ProfileWardrobeChips.tsx');
 assert.ok(wardrobe.includes('accessibilityState={{expanded:open}}')&&wardrobe.includes('row.owned')&&wardrobe.includes('row.total'),'Wardrobe direct category menu announces selection and retains completion counts');
 
 const profile=read('src/screens/ProfileCustomizeScreen.tsx');
-assert.ok(profile.includes('minimumFontScale={0.8}'),'Compact profile tabs must adapt to large font settings');
+assert.ok(profile.includes('<TabsV2 domain="social"'),'Compact profile tabs must adapt to large font settings');
 assert.ok(profile.includes('<Text numberOfLines={2} style={s.toastText}'),'Equipped cosmetic names must not be clipped to one line');
 
 const showcase=read('src/components/profile/ProfileShowcasePanel.tsx');

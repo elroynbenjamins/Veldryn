@@ -6,6 +6,11 @@ import {accountText} from './account';
 /** New player-facing copy in Roadmap, Market Inbox and badges. Columns DE/ES/NL/IT/FR/RU/TR.
  * Only fixed product-authored UI strings belong here; never translate player or server content. */
 export const recentScreenTranslationRows = {
+  "Unsaved changes": ["Ungespeicherte Änderungen","Cambios sin guardar","Niet-opgeslagen wijzigingen","Modifiche non salvate","Modifications non enregistrées","Несохранённые изменения","Kaydedilmemiş değişiklikler"],
+  "Kills": ["Besiegte Gegner","Bajas","Verslagen vijanden","Nemici sconfitti","Ennemis vaincus","Убийства","Öldürülen düşmanlar"],
+  "Public profile": ["Öffentliches Profil","Perfil público","Openbaar profiel","Profilo pubblico","Profil public","Общедоступный профиль","Herkese açık profil"],
+  "Private profile": ["Privates Profil","Perfil privado","Privéprofiel","Profilo privato","Profil privé","Закрытый профиль","Özel profil"],
+  "Local profile": ["Lokales Profil","Perfil local","Lokaal profiel","Profilo locale","Profil local","Локальный профиль","Yerel profil"],
   "Matches found": ["Passende Gruppen","Coincidencias encontradas","Overeenkomsten gevonden","Corrispondenze trovate","Correspondances trouvées","Группы найдены","Eşleşmeler bulundu"],
   "Profile unavailable": ["Profil nicht verfügbar","Perfil no disponible","Profiel niet beschikbaar","Profilo non disponibile","Profil indisponible","Профиль недоступен","Profil kullanılamıyor"],
   "Limited profile": ["Eingeschränktes Profil","Perfil limitado","Beperkt profiel","Profilo limitato","Profil limité","Ограниченный профиль","Sınırlı profil"],

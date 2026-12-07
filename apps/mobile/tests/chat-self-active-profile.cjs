@@ -8,7 +8,7 @@ const row=(account,id)=>({accountId:account,displayName:account,character:{id,na
 const deps={
  react:React,'react/jsx-runtime':require('react/jsx-runtime'),
  'react-native':{ActivityIndicator:'ActivityIndicator',Pressable:'Pressable',ScrollView:'ScrollView',Text:'Text',View:'View',StyleSheet:{create:x=>x,hairlineWidth:1},useWindowDimensions:()=>({width:400,fontScale:1})},
- '../i18n/social':{useSocialText:()=>x=>x},'../i18n/GameLanguageProvider':{useGameLanguage:()=>'en'},'../i18n/recent-screens':{recentScreenText:(_,x)=>x},'../theme/gameplay-identity-v2':{gameplayAccentV2:()=>'#3a8'},
+ '../i18n/social':{useSocialText:()=>x=>x},'../i18n/GameLanguageProvider':{useGameLanguage:()=>'en'},'../i18n/profile':{profileT:(_,x)=>x},'../i18n/recent-screens':{recentScreenText:(_,x)=>x},'../theme/gameplay-identity-v2':{gameplayAccentV2:()=>'#3a8'},
  '../theme/ThemeContext':{useGameTheme:()=>({})},'../theme/theme':{radii:{},spacing:{},typography:{}},
  '../online/AuthSessionProvider':{useAuthSession:()=>({session:{user:{id:'self'}}})},
  './ActiveProfileCharacterContext':{ActiveProfileCharacterContext:ctx},

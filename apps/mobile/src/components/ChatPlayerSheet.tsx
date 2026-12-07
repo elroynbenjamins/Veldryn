@@ -2,6 +2,7 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {gameAlert} from '../core/game-alerts';
 import {useSocialText} from '../i18n/social';
 import {recentScreenText} from '../i18n/recent-screens';
+import {profileT} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {ActiveProfileCharacterContext} from './ActiveProfileCharacterContext';
@@ -180,9 +181,9 @@ export function ChatPlayerSheet({
     {profile.bio?<View style={s.bioCard}><Text style={s.bioLabel}>{st("PROFILE BIO")}</Text><Text style={s.bio}>{profile.bio}</Text></View>:null}
     {(profile.favoriteSkillId||profile.favoriteCompanionId)?<ProfileFavoriteHighlights favoriteSkillId={profile.favoriteSkillId} favoriteCompanionId={profile.favoriteCompanionId}/>:null}
     {profile.equippedGear?<ProfileEquippedGearShowcase key={profile.accountId+':'+profile.character.id} gear={profile.equippedGear} reduceMotion={reduceMotion}/>:null}
-    <ProfileShowcaseSection title={st("ACHIEVEMENT SHOWCASE")} entries={achievementEntries} emptyLabel="No achievement selected"/>
-    <ProfileShowcaseSection title={st("PERSONAL RECORDS")} entries={recordEntries} emptyLabel="No record selected"/>
-    <ProfileShowcaseSection title={st("COLLECTION SHOWCASE")} entries={collectionEntries} emptyLabel="No collectible selected"/>
+    <ProfileShowcaseSection title={profileT(language,'Achievement showcase')} entries={achievementEntries} emptyLabel="No achievement selected"/>
+    <ProfileShowcaseSection title={profileT(language,'Personal records')} entries={recordEntries} emptyLabel="No record selected"/>
+    <ProfileShowcaseSection title={profileT(language,'Collection showcase')} entries={collectionEntries} emptyLabel="No collectible selected"/>
    </>:<View style={s.limitedCard}><CompactPlayerIdentity accountId={message.account_id} badges={message.player_badges} name={message.sender_name} guildTag={message.guild_tag} guildTagColorId={message.guild_tag_color_id} status={recentScreenText(language,loadError?'Profile unavailable':'Limited profile')}/><View style={s.limitedCopy}><Text style={s.privateTitle}>{loadError?st("Public profile could not load"):unavailable?st("Full profile unavailable"):st("No published profile")}</Text><Text style={s.limitedText}>{loadError?st("The profile service did not respond successfully. The player identity and social actions below are still available."):st("This player may use Private or Guild visibility, may not have published a social profile yet, or may be hidden by a relationship rule.")}</Text></View>{loadError?<GameButton title={st("Retry profile")} tone="secondary" onPress={()=>loadProfile()}/>:null}</View>}
    {!profile&&socialActions}
   </ScrollView>

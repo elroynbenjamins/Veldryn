@@ -226,7 +226,7 @@ assert.ok(finisher.effects.every(e=>!e.executeBelowHpPct||(e.coeff??0)>1));
 // multiplied again by the primary variant's coefficient. This matters for
 // low-HP healer variants, reflective shields and bonus taunts.
 const reflectiveOath=abilityFor('IRONWARDEN','Oathwall',2);
-assert.equal(reflectiveOath.effects.find(e=>e.kind==='shield'&&e.shieldReflectPct===.15)?.coeff,1.4045,
+assert.equal(reflectiveOath.effects.find(e=>e.kind==='shield'&&e.shieldReflectPct===.15)?.coeff,1.4575,
  'Sentinel overall and Oathwall-specific shield bonuses both apply');
 assert.ok(reflectiveOath.effects.some(e=>e.kind==='shield'&&e.coeff===0),
  'the primary Oathwall shield stays disabled by the Reflective Oath variant');
@@ -235,7 +235,7 @@ const dawnHoT=abilityFor('DAWNKEEPER','Dawn Mend',1,{
   [passiveIdV2('DAWNKEEPER','Gentle Hands')]:1,
   [passiveIdV2('DAWNKEEPER','Healing Flow')]:1,
 });
-assert.equal(dawnHoT.effects.find(e=>e.kind==='hot')?.coeff,.108,
+assert.equal(dawnHoT.effects.find(e=>e.kind==='hot')?.coeff,.112,
  'secondary Dawn Mend HoT receives Lightbringer + Healing Flow, not primary heal multiplier');
 
 const enhancedTaunt=abilityFor('IRONWARDEN','Rune Challenge',1,{

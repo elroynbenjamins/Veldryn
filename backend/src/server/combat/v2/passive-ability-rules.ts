@@ -25,7 +25,7 @@ export const PASSIVE_ABILITY_RULES_V2:readonly PassiveAbilityRuleV2[]=[
     "skillNames": [
       "Iron Riposte"
     ],
-    "perRank": 0.015
+    "perRank": 0.03
   },
   {
     "classId": "IRONWARDEN",
@@ -34,7 +34,7 @@ export const PASSIVE_ABILITY_RULES_V2:readonly PassiveAbilityRuleV2[]=[
     "skillNames": [
       "Rune Bash"
     ],
-    "perRank": 0.03
+    "perRank": 0.06
   },
   {
     "classId": "BASTION",
@@ -44,14 +44,14 @@ export const PASSIVE_ABILITY_RULES_V2:readonly PassiveAbilityRuleV2[]=[
       "Layered Fortress",
       "Bulwark Pulse"
     ],
-    "perRank": 14
+    "perRank": 28
   },
   {
     "classId": "DREADGUARD",
     "node": "Deep Terror",
     "operation": "debuff_duration",
     "skillNames": [],
-    "perRank": 500
+    "perRank": 1000
   },
   {
     "classId": "DREADGUARD",
@@ -60,21 +60,21 @@ export const PASSIVE_ABILITY_RULES_V2:readonly PassiveAbilityRuleV2[]=[
     "skillNames": [
       "Binding Chain"
     ],
-    "perRank": 0.03
+    "perRank": 0.06
   },
   {
     "classId": "WAYFINDER",
     "node": "Deadly Window",
     "operation": "crit_vs_marked",
     "skillNames": [],
-    "perRank": 0.02
+    "perRank": 0.04
   },
   {
     "classId": "WAYFINDER",
     "node": "True Shot",
     "operation": "crit_hit_vs_marked",
     "skillNames": [],
-    "perRank": 0.01
+    "perRank": 0.02
   },
   {
     "classId": "WAYFINDER",
@@ -84,7 +84,7 @@ export const PASSIVE_ABILITY_RULES_V2:readonly PassiveAbilityRuleV2[]=[
       "Perfect Quarry",
       "Heartseeker"
     ],
-    "perRank": 0.01
+    "perRank": 0.02
   },
   {
     "classId": "RAVAGER",
@@ -95,21 +95,21 @@ export const PASSIVE_ABILITY_RULES_V2:readonly PassiveAbilityRuleV2[]=[
       "Overpower",
       "Sunder Blow"
     ],
-    "perRank": 0.015
+    "perRank": 0.03
   },
   {
     "classId": "RAVAGER",
     "node": "Weak Point",
     "operation": "penetration",
     "skillNames": [],
-    "perRank": 0.01
+    "perRank": 0.02
   },
   {
     "classId": "RAVAGER",
     "node": "Merciless",
     "operation": "execute_below_30",
     "skillNames": [],
-    "perRank": 0.02
+    "perRank": 0.04
   },
   {
     "classId": "RAVAGER",
@@ -118,28 +118,28 @@ export const PASSIVE_ABILITY_RULES_V2:readonly PassiveAbilityRuleV2[]=[
     "skillNames": [
       "Bloodrush"
     ],
-    "perRank": 0.01
+    "perRank": 0.02
   },
   {
     "classId": "HEXWEAVER",
     "node": "Long Curse",
     "operation": "debuff_duration",
     "skillNames": [],
-    "perRank": 500
+    "perRank": 1000
   },
   {
     "classId": "HEXWEAVER",
     "node": "Unravel",
     "operation": "damage_vs_debuff",
     "skillNames": [],
-    "perRank": 0.015
+    "perRank": 0.03
   },
   {
     "classId": "HEXWEAVER",
     "node": "Shadow Ward",
     "operation": "ward",
     "skillNames": [],
-    "perRank": 0.01
+    "perRank": 0.02
   },
   {
     "classId": "KNIFE_DANCER",
@@ -150,7 +150,7 @@ export const PASSIVE_ABILITY_RULES_V2:readonly PassiveAbilityRuleV2[]=[
       "Blade Flurry",
       "Twin Fang"
     ],
-    "perRank": 0.015
+    "perRank": 0.03
   },
   {
     "classId": "KNIFE_DANCER",
@@ -160,21 +160,21 @@ export const PASSIVE_ABILITY_RULES_V2:readonly PassiveAbilityRuleV2[]=[
       "Final Dance",
       "Twin Fang"
     ],
-    "perRank": 0.02
+    "perRank": 0.04
   },
   {
     "classId": "DAWNKEEPER",
     "node": "Burning Hope",
     "operation": "fire_damage",
     "skillNames": [],
-    "perRank": 0.01
+    "perRank": 0.02
   },
   {
     "classId": "DAWNKEEPER",
     "node": "Inspiring Light",
     "operation": "party_damage_buff",
     "skillNames": [],
-    "perRank": 0.005
+    "perRank": 0.01
   },
   {
     "classId": "DAWNKEEPER",
@@ -183,21 +183,21 @@ export const PASSIVE_ABILITY_RULES_V2:readonly PassiveAbilityRuleV2[]=[
     "skillNames": [
       "Solar Hymn"
     ],
-    "perRank": 0.02
+    "perRank": 0.04
   },
   {
     "classId": "DAWNKEEPER",
     "node": "Safe Dawn",
     "operation": "ward",
     "skillNames": [],
-    "perRank": 0.007
+    "perRank": 0.014
   },
   {
     "classId": "STONECALLER",
     "node": "Storm Spark",
     "operation": "nature_damage",
     "skillNames": [],
-    "perRank": 0.02
+    "perRank": 0.04
   },
   {
     "classId": "STONECALLER",
@@ -206,7 +206,7 @@ export const PASSIVE_ABILITY_RULES_V2:readonly PassiveAbilityRuleV2[]=[
     "skillNames": [
       "Thunder Totem"
     ],
-    "perRank": 0.005
+    "perRank": 0.01
   },
   {
     "classId": "STONECALLER",
@@ -215,7 +215,7 @@ export const PASSIVE_ABILITY_RULES_V2:readonly PassiveAbilityRuleV2[]=[
     "skillNames": [
       "Thunder Totem"
     ],
-    "perRank": 0.01
+    "perRank": 0.02
   },
   {
     "classId": "STONECALLER",
@@ -225,7 +225,7 @@ export const PASSIVE_ABILITY_RULES_V2:readonly PassiveAbilityRuleV2[]=[
       "Seismic Shelter",
       "Resonant Armor"
     ],
-    "perRank": 0.007
+    "perRank": 0.014
   }
 ];
 const round=(n:number)=>Math.round(n*1e6)/1e6;

@@ -55,7 +55,7 @@ export function GuildMemberActionSheet({
   if(succeeded){setConfirmation(null);onClose();}
  };
  return <GameModalSurface visible onClose={close} dismissOnBackdrop={!busy} surfaceStyle={s.surface}>
-  <GameModalHeader eyebrow={display(active?'CONFIRM GUILD ACTION':'GUILD MEMBER')} title={display(active?active.title:'Member details')} onClose={close} closeDisabled={busy}/>
+  <GameModalHeader domain="social" eyebrow={display(active?'CONFIRM GUILD ACTION':'GUILD MEMBER')} title={display(active?active.title:'Member details')} onClose={close} closeDisabled={busy}/>
   <ScrollView style={s.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.content}>
    <View style={s.identity}><CompactPlayerIdentity accountId={current.account_id} badges={current.player_badges} name={current.display_name} guildTag={current.guild_tag} guildTagColorId={current.guild_tag_color_id} role={current.role} avatarSize={48}/></View>
    <View style={s.stats}>

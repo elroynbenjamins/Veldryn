@@ -4,6 +4,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {companionContent} from '../i18n/companions';
 import {sharedText} from '../i18n/shared';
 import {GameButton} from '../components/GameButton';
+import {ScreenTitleV2} from '../components/GameUiV2';
 import {GameTextInput} from '../components/GameTextInput';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {ProfileFrameOverlay} from '../components/ProfileFrameOverlay';
@@ -59,7 +60,7 @@ export function CollectionsScreen({state,onChange,initialCategory='profile_icon'
  return <View style={s.screen} onLayout={event=>setWidth(event.nativeEvent.layout.width)}>
   <FlatList key={`${category}:${columns}`} data={visible} numColumns={columns} keyExtractor={entryKey} renderItem={renderEntry} contentContainerStyle={s.root} columnWrapperStyle={columns>1?s.gridRow:undefined} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} initialNumToRender={8} maxToRenderPerBatch={6} windowSize={3} removeClippedSubviews
    ListHeaderComponent={<View style={s.header}><View style={s.collectionHeader}>
-    <View style={s.between}><Text accessibilityRole="header" style={[s.heading,s.flex]}>{text('Collections')}</Text><View style={s.count}><Text style={s.body}>{owned} / {rows.length}</Text><Text style={s.meta}>{text('unlocked')}</Text></View></View>
+    <ScreenTitleV2 title={text('Collections')} domain="inventory" trailing={<View style={s.count}><Text style={s.body}>{owned} / {rows.length}</Text><Text style={s.meta}>{text('unlocked')}</Text></View>}/>
     <View accessibilityRole="progressbar" accessibilityLabel={text('Collection progress')} accessibilityValue={{min:0,max:rows.length,now:owned}} style={s.track}><View style={[s.fill,{width:((progress*100)+'%') as DimensionValue}]}/></View>
     <View accessibilityRole="tablist" style={s.tabs}>{categories.map(row=><Pressable key={row.id} accessibilityRole="tab" accessibilityLabel={text(row.label)} accessibilityState={{selected:category===row.id}} onPress={()=>changeCategory(row.id)} style={[s.tab,category===row.id&&s.activeTab]}><Text style={[s.tabText,category===row.id&&s.bright]}>{text(row.label)}</Text></Pressable>)}</View>
     {equipped?<Pressable accessibilityRole="button" accessibilityLabel={text('Currently equipped')+': '+text(equipped.name)} onPress={()=>setDetailId(equipped.id)} style={({pressed})=>[s.equipped,pressed&&s.pressed]}><View style={s.equippedArt}>{artwork(equipped)}</View><View style={s.flex}><Text style={s.eyebrow}>{text('Currently equipped')}</Text><Text style={s.title}>{text(equipped.name)}</Text><Text style={s.meta}>{text(equipped.group)}</Text></View></Pressable>:null}

@@ -88,7 +88,7 @@ const statsFor=(role:string):CombatStats=>({
  attackPower:role==='damage'?28:role==='tank'?20:18,
  healingPower:role==='support'?29:role==='tank'?12:8,
  defense:role==='tank'?24:role==='support'?15:11,
- accuracy:350,evasion:140,critChance:.05,critMultiplier:1.5,haste:0,
+ accuracy:440,evasion:140,critChance:.05,critMultiplier:1.5,haste:0,
 });
 const round=(v:number,d=2)=>{const f=10**d;return Math.round(v*f)/f;};
 const mean=(a:readonly number[])=>a.length?a.reduce((n,x)=>n+x,0)/a.length:0;

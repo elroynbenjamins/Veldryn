@@ -24,7 +24,7 @@ async function main(){
  const entry=await handler(request('entry')),projection=await entry.json();
  assert.equal(entry.status,200);assert.equal(projection.gameVersion,7);assert.equal(projection.serverNow,1000);
  assert.equal(projection.loadouts[0].characterId,state.character!.id);assert.equal(projection.loadouts[0].role,'tank');
- assert.equal(projection.dungeons[0].available,combatPowerRating(state).total>=2500);assert.equal(projection.dungeons[2].available,false);
+ assert.equal(projection.dungeons[0].available,combatPowerRating(state).total>=2400);assert.equal(projection.dungeons[2].available,false);
  for(const dungeon of projection.dungeons){
   assert.deepEqual(dungeon.difficulties,[1,2,3],'Only the three published tiers are offered');
   assert.deepEqual(Object.keys(dungeon.expectedMarksByTier),['1','2','3'],'Reward previews must only include selectable tiers');
@@ -38,8 +38,8 @@ async function main(){
  assert.deepEqual(projection.dungeons.map((row:{id:string})=>row.id),['EXP_001','EXP_003','EXP_005','EXP_007'],'Two active regional dungeons plus Frostmarch and Ashlands development previews are listed');
  assert.equal(projection.dungeons.find((row:{id:string})=>row.id==='EXP_001')?.minLevel,10,'Restored Asterfall begins at Level 10');
  assert.deepEqual(projection.dungeons.find((row:{id:string})=>row.id==='EXP_001')?.tierMinLevels,{1:10,2:10,3:10},'Asterfall tiers are determined by Combat Power, not additional level offsets');
- assert.deepEqual(projection.dungeons.find((row:{id:string})=>row.id==='EXP_001')?.tierMinPower,{1:2500,2:3750,3:5000});
- assert.deepEqual(projection.dungeons.find((row:{id:string})=>row.id==='EXP_003')?.tierMinPower,{1:6000,2:7250,3:8500});
+ assert.deepEqual(projection.dungeons.find((row:{id:string})=>row.id==='EXP_001')?.tierMinPower,{1:2400,2:3750,3:4250});
+ assert.deepEqual(projection.dungeons.find((row:{id:string})=>row.id==='EXP_003')?.tierMinPower,{1:5500,2:6250,3:7150});
  for(const id of ['EXP_001','EXP_003'])assert.deepEqual(projection.dungeons.find((row:{id:string})=>row.id===id)?.bossVariants.map((row:{chancePercent:number})=>row.chancePercent),[50,50],'Each active dungeon must expose two equally likely bosses');
  assert.equal(projection.dungeons.find((row:{id:string})=>row.id==='EXP_005')?.lockedReason,'In Development','Frostmarch is preview-only');
  assert.deepEqual(projection.dungeons.find((row:{id:string})=>row.id==='EXP_005')?.bossVariants,[],'Do not advertise unpublished Frostmarch boss-specific gem rewards before settlement support');
@@ -67,7 +67,7 @@ async function main(){
  state.character!.equippedCombatCompanionId=previousCompanion;
  state.defeatedBossIds=state.defeatedBossIds.filter(id=>id!=='FALLEN_KNIGHT');
  const beforeBoss=await (await handler(request('entry'))).json();
- assert.equal(beforeBoss.dungeons.find((row:{id:string})=>row.id==='EXP_001')?.available,combatPowerRating(state).total>=2500,'Asterfall requires Combat Power, but not Chapter I');
+ assert.equal(beforeBoss.dungeons.find((row:{id:string})=>row.id==='EXP_001')?.available,combatPowerRating(state).total>=2400,'Asterfall requires Combat Power, but not Chapter I');
  assert.equal(beforeBoss.dungeons.find((row:{id:string})=>row.id==='EXP_003')?.available,false,'Sunscar remains chapter-locked');
  assert.equal(beforeBoss.dungeons.find((row:{id:string})=>row.id==='EXP_003')?.lockedReason,'Defeat the Fallen Knight (Chapter I) to unlock Sunscar dungeons.');
 

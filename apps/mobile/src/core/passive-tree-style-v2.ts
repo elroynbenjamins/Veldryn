@@ -30,14 +30,14 @@ const FAMILIES:Readonly<Record<PassiveNodeFamily,{glyph:string;label:string;tint
 });
 export function passiveStatFamilyV2(stat:string):PassiveNodeFamily{
  for(const e of ['fire','ice','shadow','arcane','nature'] as const)if(stat===e+'DamageBps'||stat===e+'ResistanceBps')return e;
- if(['attackFlat','physicalDamageBps','retaliationBps'].includes(stat))return 'offense';
+ if(['attackFlat','physicalDamageBps','retaliationBps','penetrationBps'].includes(stat))return 'offense';
  if(['defenseFlat','defenseBps','damageReductionBps','wardBps','shieldStrengthBps'].includes(stat))return 'defense';
  if(['maxHpFlat','maxHpBps'].includes(stat))return 'vitality';
  if(['healingPowerFlat','healingPowerBps'].includes(stat))return 'support';
- if(['accuracyFlat','evasionFlat','critChanceBps'].includes(stat))return 'precision';
+ if(['accuracyFlat','evasionFlat','critChanceBps','critDamageBps'].includes(stat))return 'precision';
  return 'tempo';
 }
-const glyphs:Readonly<Record<string,string>>={attackFlat:'ATK',physicalDamageBps:'PHY',retaliationBps:'RET',defenseFlat:'DEF',defenseBps:'DEF',damageReductionBps:'DR',wardBps:'WRD',shieldStrengthBps:'SHL',maxHpFlat:'HP',maxHpBps:'HP',healingPowerFlat:'HEAL',healingPowerBps:'HEAL',accuracyFlat:'ACC',evasionFlat:'EVA',critChanceBps:'CRIT',hasteBps:'HST'};
+const glyphs:Readonly<Record<string,string>>={attackFlat:'ATK',physicalDamageBps:'PHY',retaliationBps:'RET',defenseFlat:'DEF',defenseBps:'DEF',damageReductionBps:'DR',wardBps:'WRD',shieldStrengthBps:'SHL',maxHpFlat:'HP',maxHpBps:'HP',healingPowerFlat:'HEAL',healingPowerBps:'HEAL',accuracyFlat:'ACC',evasionFlat:'EVA',critChanceBps:'CRIT',critDamageBps:'CDMG',penetrationBps:'PEN',hasteBps:'HST'};
 export function passiveStatStyleV2(stat:string,dark:boolean){
  const family=passiveStatFamilyV2(stat),style=FAMILIES[family];
  return {family,label:style.label,glyph:glyphs[stat]??style.glyph+(stat.endsWith('ResistanceBps')?' R':''),color:dark?style.tint.dark:style.tint.light};
@@ -45,7 +45,7 @@ export function passiveStatStyleV2(stat:string,dark:boolean){
 /** A state is visible through geometry as well as color, including locked
  * nodes. A capped node can still be allocated if the server allows it. */
 export function passiveNodeShapeV2(node:{root:boolean;kind:string;stat:string;allocated:boolean;canAllocate:boolean;capped:boolean}){
- return {size:node.root?6.6:node.kind==='notable'?5.8:node.stat.endsWith('Bps')?4.8:3.6,
- shape:node.root?'square':node.kind==='notable'||node.stat.endsWith('Bps')?'diamond':'circle',
+ return {size:node.root?6.6:node.kind==='keystone'?7.2:node.kind==='notable'?5.8:node.stat.endsWith('Bps')?4.8:3.6,
+ shape:node.root?'square':node.kind==='keystone'||node.kind==='notable'||node.stat.endsWith('Bps')?'diamond':'circle',
  state:node.allocated?'allocated':node.canAllocate?(node.capped?'capped':'available'):'locked'} as const;
 }

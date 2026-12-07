@@ -149,7 +149,7 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
     void run(async()=>{await onSocket(selectedGem.id);setGemPickerOpen(false);setSelectedGemId(null)});
   };
   return <GameModalSurface visible={visible} reduceMotion={state.settings.reduceMotion} onClose={close} backdropLabel={gt("Close equipment enhancement")} surfaceStyle={[s.card,{borderColor:rarity.color}]}>
-    <GameModalHeader eyebrow={rarity.label+' · '+item.slot} title={item.name} onClose={close} closeDisabled={busy} leading={leading}/>
+    <GameModalHeader domain="crafting" eyebrow={rarity.label+' · '+item.slot} title={item.name} onClose={close} closeDisabled={busy} leading={leading}/>
     <View style={s.compactContext}>
       <Text style={s.compactContextText}>{gt("Equipment enhancement")}</Text>
       <Text style={s.compactRankBadge}>{'+'+enhancement.rank+' / '+MAX_UPGRADE_RANK}</Text>
@@ -203,7 +203,7 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
           const blocked=Boolean(perfected||oldGemReroll||(meta&&activeSocketKind==='effect'&&effectFamilyCopiesV1(state,meta.familyId,itemId)>=3));
           return <Pressable key={gem.id} accessibilityRole="button" accessibilityState={{selected:selectedGemId===gem.id,disabled:blocked||busy}} onPress={()=>{setSelectedGemId(gem.id);setPendingGemAction(null)}} disabled={blocked||busy} style={[s.compactCandidate,selectedGemId===gem.id&&s.compactCandidateSelected]}>
             <GemArtwork itemId={gem.id} size={44} framed={false}/>
-            <View style={s.flex}><Text numberOfLines={1} style={[s.socketTitle,{color:gemRarity.color}]}>{gem.name}</Text><Text style={s.compactCandidateMeta} numberOfLines={2}>{(meta?GEM_GRADE_LABEL_V1[meta.grade]+' · ':'')+gemResultDetail(state,gem.id,itemId)+' · ×'+combinedQuantity(state,gem.id)}</Text>{recommended?<Text style={s.compactRecommended}>{'★ '+gt("Recommended")}</Text>:null}{gem.id===equippedGemId?<Text style={s.compactRecommended}>{gt("Equipped")}{perfected?' · '+gp('Maximum roll'):''}</Text>:null}{oldGemReroll?<Text style={s.missing}>{gp('Reroll unavailable')}</Text>:blocked&&!perfected?<Text style={s.missing}>{gt("Limit")}</Text>:null}</View>
+            <View style={s.flex}><Text numberOfLines={1} style={[s.socketTitle,{color:gemRarity.color}]}>{gem.name}</Text><Text style={s.compactCandidateMeta} numberOfLines={2}>{(meta&&!gemResultDetail(state,gem.id,itemId).startsWith(GEM_GRADE_LABEL_V1[meta.grade])?GEM_GRADE_LABEL_V1[meta.grade]+' · ':'')+gemResultDetail(state,gem.id,itemId)+' · ×'+combinedQuantity(state,gem.id)}</Text>{recommended?<Text style={s.compactRecommended}>{'★ '+gt("Recommended")}</Text>:null}{gem.id===equippedGemId?<Text style={s.compactRecommended}>{gt("Equipped")}{perfected?' · '+gp('Maximum roll'):''}</Text>:null}{oldGemReroll?<Text style={s.missing}>{gp('Reroll unavailable')}</Text>:blocked&&!perfected?<Text style={s.missing}>{gt("Limit")}</Text>:null}</View>
             {perfected?<Text style={s.compactChooseMax}>MAX</Text>:<SelectMark state={gem.id===equippedGemId?'done':selectedGemId===gem.id?'on':'off'}/>}
           </Pressable>
         })}

@@ -6,9 +6,26 @@ import {COOP_ROGUELITE_CONFIG,PUBLISHED_COOP_TIERS,coopRequiredLevel,type CoopTi
 export const DUNGEON_UNLOCK_LEVEL=10;
 export const DUNGEON_CHAPTER_ONE_BOSS='FALLEN_KNIGHT';
 const DUNGEON_REQUIREMENTS:Readonly<Record<string,{minLevel:number;powers:readonly [number,number,number];requiresChapterOne:boolean}>>=Object.freeze({
- EXP_001:{minLevel:10,powers:[2500,3750,5000],requiresChapterOne:false},
- EXP_003:{minLevel:25,powers:[6000,7250,8500],requiresChapterOne:true},
+ // 2.0 entry gates, set from the Combat Power of the weakest class wearing the neutral
+ // roll (Common, quality 50, +0, no gems) of the best Equipment 2.0 gear for its level:
+ //   Tier I   = the region's first gear tier at the dungeon's level gate (T1 at 10, T3 at 26)
+ //   Tier II  = Asterfall: T2 gear at level 12; Sunscar: T3 gear improved about 12% over neutral
+ //   Tier III = Asterfall: T2 gear improved about 12% over neutral; Sunscar: T4 gear at level 40
+ // Measured by backend/online/tests/dungeon-eq2-gear-probe.ts (EQ2_GEAR_FLOOR).
+ EXP_001:{minLevel:10,powers:[2400,3750,4250],requiresChapterOne:false},
+ EXP_003:{minLevel:25,powers:[5500,6250,7150],requiresChapterOne:true},
 });
+/** Combat Power at which each tier's enemy multipliers (regional-power-balance.ts) were
+ * simulation-calibrated. These are balance reference points, NOT admission rules: retuning
+ * an entry gate must not move them, or the calibration tests would measure a different party. */
+const DUNGEON_CALIBRATION_POWERS:Readonly<Record<string,readonly [number,number,number]>>=Object.freeze({
+ EXP_001:[2500,3750,5000],
+ EXP_003:[6000,7250,8500],
+});
+export function regularDungeonTierCalibrationPower(def:ExpeditionDefinition,tier:CoopTier):number{
+ if(!PUBLISHED_COOP_TIERS.some(value=>value===tier))return 0;
+ return DUNGEON_CALIBRATION_POWERS[def.id]?.[tier-1]??0;
+}
 const DEVELOPMENT_DUNGEONS=new Set(['EXP_005','EXP_007']);
 export function publishedRegularDungeon(def:ExpeditionDefinition):boolean{return def.coopImplemented&&Boolean(DUNGEON_REQUIREMENTS[def.id]);}
 export function listedRegularDungeon(def:ExpeditionDefinition):boolean{return publishedRegularDungeon(def)||DEVELOPMENT_DUNGEONS.has(def.id);}

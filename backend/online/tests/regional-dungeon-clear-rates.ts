@@ -10,7 +10,7 @@ import {MemoryQModeRunRepository,QModeService} from '../../src/server/coop/qmode
 import {recruitQModeAllies} from '../../src/server/coop/echo-recruitment';
 import {createQModeNpcAllies} from '../../src/server/coop/qmode-npc-allies';
 import {EXPEDITIONS} from '../../src/server/expeditions/content/launch-content';
-import {regularDungeonTierRequiredLevel,regularDungeonTierRequiredPower} from '../../src/server/coop/dungeon-entry-policy';
+import {regularDungeonTierRequiredLevel,regularDungeonTierRequiredPower,regularDungeonTierCalibrationPower} from '../../src/server/coop/dungeon-entry-policy';
 import {REGIONAL_DUNGEON_BALANCE_VERSION,regionalPowerMultipliers} from '../../src/server/coop/regional-power-balance';
 
 /** Deterministic build-calibration probe. This models equal-CP parties using
@@ -19,7 +19,8 @@ import {REGIONAL_DUNGEON_BALANCE_VERSION,regionalPowerMultipliers} from '../../s
  * a claim about real player inventory or production win rates. */
 const classes:readonly ClassId[]=['IRONWARDEN','WAYFINDER','RAVAGER','DAWNKEEPER'];
 function calibratedRoster(id:'EXP_001'|'EXP_003',tier:1|2|3){
- const def=EXPEDITIONS[id],required=regularDungeonTierRequiredPower(def,tier);
+ // Calibrate at the enemy calibration power; entry gates are retuned independently.
+ const def=EXPEDITIONS[id],required=regularDungeonTierCalibrationPower(def,tier);
  return classes.map((classId,index)=>{
   const level=regularDungeonTierRequiredLevel(def,tier);
   const state=createCharacter(newGame(0),classId,'Dungeon Balance');

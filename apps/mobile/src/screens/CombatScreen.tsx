@@ -19,7 +19,6 @@ import {GameButton} from '../components/GameButton';
 import {RegionEncounterList} from '../components/RegionEncounterList';
 import {StatBar} from '../components/StatBar';
 import {ActionQueuePanel} from '../components/ActionQueuePanel';
-import {CombatXpSplit} from '../components/CombatXpSplit';
 import {progressionT,progressionText} from '../i18n/progression';
 
 export function CombatScreen({state,onCommand,onChangeRegion,onStart,onQueue,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onBoss,onOpenCodex,initialMonsterId,initialAreaId}:{state:GameState;onCommand:(command:GameCommand)=>Promise<void>;onChangeRegion:()=>void;onStart:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void;onQueue:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void;onQueueRemove:(index:number)=>void;onQueueMove:(index:number,direction:'up'|'down')=>void;onQueueClear:()=>void;onQueueStart:()=>void;onBoss:()=>void;onOpenCodex?:()=>void;initialMonsterId?:string;initialAreaId?:string}){
@@ -32,7 +31,7 @@ export function CombatScreen({state,onCommand,onChangeRegion,onStart,onQueue,onQ
   const area=regionalArea(zone.id,selectedAreaId);
   const encounters=regionEncounters(state,zone.name,'',false,area?.id),preview=encounters.find(m=>m.id===(state.activity?.kind==='combat'?state.activity.targetId:initialMonsterId))??encounters[0];
   const explorationLock=encounters.map(monster=>({monster,lock:encounterLockRequirement(state,monster)})).find(row=>row.lock?.kind==='exploration');
-  const [showTraining,setShowTraining]=useState(false),[inspectedId,setInspectedId]=useState<string>();
+  const [inspectedId,setInspectedId]=useState<string>();
   const detail=encounters.find(m=>m.id===inspectedId)??preview;
   useEffect(()=>{setInspectedId(undefined);setSelectedAreaId(regionalArea(zone.id,initialAreaId)?.id)},[zone.id,initialAreaId]);
   useEffect(()=>{setInspectedId(undefined)},[selectedAreaId]);
@@ -62,12 +61,8 @@ export function CombatScreen({state,onCommand,onChangeRegion,onStart,onQueue,onQ
     {preview?<HuntingPreview hideRewards state={state} monster={preview} regionId={zone.id}/>:null}
     <View style={s.enemiesHeading}><Text style={[s.section,s.flex]}>{area?.name??zone.name}</Text><Text style={s.sub}>{gt("{count} enemies",{count:encounters.length})}</Text></View>
     {explorationLock?.lock?.kind==='exploration'?<View style={s.unlockGuide}><Text style={s.unlockGuideTitle}>{progressionT(state.settings.language,"HOW TO UNLOCK")}</Text><Text style={s.unlockGuideText}>{progressionT(state.settings.language,"Level reached. Unlock {name} in Skills → Exploration → {route}.",{name:explorationLock.monster.name,route:explorationLock.lock.routeName})}</Text></View>:null}
-    <RegionEncounterList hideKicker key={area?.id??zone.id} state={state} zone={zone} areaId={area?.id} presentation="all" initialExpandedId={initialMonsterId} onInspect={id=>{setInspectedId(id);setShowTraining(false);}} onStart={(id,tactic,goal)=>{setInspectedId(id);onStart(id,tactic,goal);}} onQueue={onQueue} onQueueCommand={onCommand} onBoss={onBoss}/>
+    <RegionEncounterList hideKicker key={area?.id??zone.id} state={state} zone={zone} areaId={area?.id} presentation="all" initialExpandedId={initialMonsterId} onInspect={id=>{setInspectedId(id);}} onStart={(id,tactic,goal)=>{setInspectedId(id);onStart(id,tactic,goal);}} onQueue={onQueue} onQueueCommand={onCommand} onBoss={onBoss}/>
     <ActionQueuePanel state={state} onRemove={onQueueRemove} onMove={onQueueMove} onClear={onQueueClear} onStartNext={onQueueStart}/>
-    <View style={s.afterMonsters}>
-      <Pressable accessibilityRole="button" accessibilityState={{expanded:showTraining}} onPress={()=>setShowTraining(value=>!value)} style={s.trainingToggle}><LineworkIcon name="skills" size={23}/><View style={s.flex}><Text style={s.dockTitle}>{gt("Training XP")}</Text></View><UiIcon name={showTraining?'close':'next'} size={24}/></Pressable>
-      {showTraining?<CombatXpSplit state={state} onCommand={onCommand}/>:null}
-    </View>
     {onOpenCodex?<View style={s.codexShortcut}><View style={s.flex}><Text style={s.dockTitle}>{progressionText(state.settings.language,'Monster Codex')}</Text><Text style={s.sub}>{progressionText(state.settings.language,'Species, enemy types and mastery rewards')}</Text></View><GameButton compact tone="secondary" title={progressionText(state.settings.language,'Open Codex')} onPress={onOpenCodex}/></View>:null}
   </ScrollView></View>;
 }

@@ -115,12 +115,48 @@ for(const row of audit.resourceGates.filter(entry=>entry.requiredCharacterLevel=
 const requirementFn=/create or replace function private\.market_acquisition_requirement_v16[\s\S]*?\n\$\$;/.exec(sql);
 assert(requirementFn,'missing requirement function');
 const body=requirementFn[0];
-assert.match(body,/pg_catalog\.greatest\(v_policy\.item_required_level,v_tier\.market_purchase_floor\)\+v_premium/,
+// GREATEST is bare on purpose. It is SQL grammar, not a catalog function, so
+// pg_catalog.greatest(...) raises "function does not exist" the moment the
+// function runs. Every real function in this migration stays schema-qualified
+// for search_path safety; this construct cannot be, and must not be "fixed"
+// back. market-migration-chain-static.cjs enforces that chain-wide.
+assert.match(body,/[^.\w]greatest\(v_policy\.item_required_level,v_tier\.market_purchase_floor\)\+v_premium/,
  'equipment must use max(item level, approved floor) + rarity premium');
 assert.match(body,/not v_tier\.owner_approved[\s\S]*?return null/,'an unapproved tier must fail closed');
 assert.match(body,/if p_rarity is null then return null/,'a missing instance rarity must fail closed');
 assert.match(body,/if not found then return null/,'an unknown item must fail closed');
 assert.match(body,/stable/,'the requirement resolver must not mutate');
+assert.match(body,/if p_rarity is not null then[\s\S]{0,160}?return null/,
+ 'a rarity claim on a stack must fail closed in SQL too');
+
+// --- TS/SQL behavioural parity ----------------------------------------------
+// The two implementations must agree branch for branch, not merely look alike.
+// Each case is [itemId, assetKind, rarity] and must fail closed on BOTH sides.
+const failClosedCases=[
+ ['COPPER_ORE','resource','rare'],['COPPER_ORE','resource','mythic'],
+ ['T1P_001','equipment',null],['T1P_001','equipment','ultra'],
+ ['NOT_A_REAL_ITEM','equipment','common'],['COPPER_ORE','equipment','common'],
+];
+for(const [itemId,assetKind,rarity] of failClosedCases){
+ const typescript=policy.marketAcquisitionRequirementV16(
+  rarity===null?{itemId}:{itemId,rarity});
+ assert.equal(typescript.requiredCharacterLevel,null,
+  'TypeScript must fail closed for '+itemId+' / '+assetKind+' / '+String(rarity));
+}
+// And the resolved cases must agree on the exact number the SQL seeds imply.
+for(const [,itemId,tier,itemLevel] of itemRows.slice(0,40)){
+ const floor=policy.marketTierFloorPolicyV16(tier);
+ if(!floor.ownerApproved)continue;
+ for(const [,rarity,premium] of rarityRows){
+  const expected=Math.max(Number(itemLevel),floor.marketPurchaseFloor)+Number(premium);
+  assert.equal(policy.marketAcquisitionRequirementV16({itemId,rarity}).requiredCharacterLevel,
+   expected,itemId+' '+rarity+' must match the SQL-seeded formula');
+ }
+}
+for(const [,itemId,level] of stackRows){
+ assert.equal(policy.marketAcquisitionRequirementV16({itemId}).requiredCharacterLevel,
+  Number(level),itemId+' must match its seeded source gate');
+}
 
 const assertFn=/create or replace function private\.market_assert_acquisition_level_v16[\s\S]*?\n\$\$;/.exec(sql);
 assert(assertFn,'missing enforcement function');

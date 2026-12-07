@@ -53,3 +53,40 @@ ok(firstSessionTutorialStep(gap,['first_gear'])===undefined,'an acknowledged gea
 // Encounter cards: green easy, neutral normal, orange hard, red too strong.
 ok(encounterDifficulty(200)==='easy'&&encounterDifficulty(100)==='normal'&&encounterDifficulty(70)==='hard'&&encounterDifficulty(40)==='deadly','difficulty bands');
 console.log('PASS: starter gap guidance and encounter difficulty bands');
+
+// Tutorials are icon rows, not paragraphs; the first-armor step tracks owned materials.
+import {firstSessionTutorialSteps} from '../src/core/first-session-tutorial';
+import {tutorialVisual} from '../src/core/first-session-tutorial-visual';
+import {earlyLevelBaseStatScale} from '../src/core/early-level-scaling';
+import {effectiveStats} from '../src/core/game';
+import {combatReadiness} from '../src/core/combat-presentation';
+const stepById=(id:string)=>firstSessionTutorialSteps().find(row=>row.id===id)!;
+for(const id of ['first_hunt','first_hunt_collect','first_skill','first_skill_collect','first_gear','ironwood_travel','ironwood_scout','gear_check','level_ten','claim_qst001'])ok((tutorialVisual(gap,stepById(id))?.rows.length??0)>0,id+' has icon rows');
+const armorHost=(stacks:{itemId:string;quantity:number}[],gold=0)=>({...gap,character:{...gap.character!,gold},inventory:{...gap.inventory,stacks}}) as typeof gap;
+const gearRows=tutorialVisual(armorHost([{itemId:'COPPER_ORE',quantity:40},{itemId:'GREENWOOD_LOG',quantity:5}],100),stepById('first_gear'))!.rows;
+const gearRow=(id:string)=>gearRows.find(row=>row.id===id)!;
+ok(gearRow('COPPER_INGOT').openSkill==='smithing'&&gearRow('COPPER_INGOT').openRecipeId==='SMELT_COPPER_INGOT'&&gearRow('COPPER_INGOT').need===2,'with ore and logs owned the ingot row opens the smelting recipe');
+ok(gearRow('EQ2_GREENWOOD_PLANK').openRecipeId==='EQ2_PROCESS_GREENWOOD_PLANK','the remaining logs cover the plank, so its row opens the saw recipe');
+ok(gearRow('EQ2_STARTER_SOFT_LEATHER').openSkill==='combat'&&gearRow('EQ2_STARTER_SOFT_LEATHER').have===0&&gearRow('EQ2_STARTER_SOFT_LEATHER').need===2,'without pelts the leather row sends the player hunting');
+ok(gearRow('gold').have===100&&gearRow('gold').need===276&&gearRow('gold').done===false,'the gold row totals the piece and its missing parts');
+const fewLogs=tutorialVisual(armorHost([{itemId:'COPPER_ORE',quantity:40},{itemId:'GREENWOOD_LOG',quantity:3}]),stepById('first_gear'))!.rows;
+ok(fewLogs.find(row=>row.id==='EQ2_GREENWOOD_PLANK')?.openSkill==='woodcutting'&&fewLogs.find(row=>row.id==='EQ2_GREENWOOD_PLANK')?.have===1,'logs reserved for smelting are not counted twice');
+const readyRows=tutorialVisual(armorHost([{itemId:'COPPER_INGOT',quantity:2},{itemId:'EQ2_GREENWOOD_PLANK',quantity:1},{itemId:'EQ2_STARTER_SOFT_LEATHER',quantity:1}],200),stepById('first_gear'))!.rows;
+ok(readyRows.filter(row=>row.id!=='craft').every(row=>row.done===true),'with every part and the gold owned only the craft row is left');
+import {tutorialFirstArmorPlan,tutorialFirstArmorRecipe} from '../src/core/first-session-tutorial-visual';
+import {CLASSES} from '../src/content/classes';
+for(const cls of CLASSES){const first=tutorialFirstArmorRecipe(cls.id);ok(!!first&&first.gold<=200&&first.level===1,cls.id+' has an affordable level 1 Workshop piece');}
+ok(QUESTS.filter(row=>row.id==='QST_001'||row.id==='QST_002').reduce((sum,row)=>sum+(row.rewardGold??0),fresh.character!.gold)>=Math.max(...CLASSES.map(cls=>tutorialFirstArmorPlan({...armorHost([]),character:{...gap.character!,classId:cls.id,gold:0}} as typeof gap)!.gold.need)),'starting gold plus the first two objectives pays for the first armor piece and its parts for every class');
+ok(gearRows.some(row=>row.id==='craft'&&row.icon.kind==='skill'&&row.icon.id==='smithing'),'the craft row uses the class crafting skill icon');
+// New characters start well below their class baseline and reach it by level 12.
+ok(earlyLevelBaseStatScale(1)===.4&&earlyLevelBaseStatScale(12)===1&&earlyLevelBaseStatScale(60)===1&&earlyLevelBaseStatScale(6)>earlyLevelBaseStatScale(5),'early level scale');
+ok(effectiveStats(fresh).hp<100,'a level 1 Ironwarden no longer starts with the full class HP');
+const pct=(id:string)=>combatReadiness(fresh,MONSTERS.find(row=>row.id===id)!).percent;
+ok(encounterDifficulty(pct('MOSS_RAT'))==='easy','Moss Rat stays easy at level 1');
+ok(['hard','deadly'].includes(encounterDifficulty(pct('IRONWOOD_WOLF'))),'Ironwood Wolf is not easy at level 1');
+ok(encounterDifficulty(pct('GLOAM_MITE'))==='deadly','Gloam Mite is too strong at level 1');
+console.log('PASS: visual tutorial rows and early-level strength');
+// A finished objective shows its reward in the popup so it can be claimed in place.
+const claimRows=tutorialVisual(gap,stepById('claim_qst001'))!.rows;
+ok(claimRows.find(row=>row.id==='gold')?.reward===40&&claimRows.find(row=>row.id==='item')?.itemId==='MOSS_FIBER'&&claimRows.find(row=>row.id==='item')?.reward===5,'claim popup lists the quest gold and item reward');
+console.log('PASS: claim popup reward rows');

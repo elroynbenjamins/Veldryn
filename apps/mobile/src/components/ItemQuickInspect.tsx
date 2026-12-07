@@ -111,6 +111,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   ];
   const traitLine=item.type==='gear'?item.passive?.trim():undefined;
   const otherEffectLines=model.effectLines.filter(line=>!isBonusRoll(line)&&(!traitLine||line!==traitLine)&&!(item.type==='tool'&&(line.includes(' · Q')||line.startsWith('Tool roll record unavailable'))));
+  const gemEffectsUpFront=item.type==='gem'&&otherEffectLines.length>0;
   const sources=prioritizeItemSources(model.sources),uses=prioritizeItemUses(model.usedIn);
   const companionUses=item.type==='material'?companionMaterialUseLabels(item.id):[];
   const primarySource=sources[0],otherSources=sources.slice(1),otherSourcesOpen=!!sourceDisclosure[itemId];
@@ -201,11 +202,13 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
 
           <View style={s.footerRow}><Text style={s.sell}>{it('Sell value · {gold} gold each',{gold:formatGameNumber(itemVendorSellGold(item),state.settings.numberMode,language)})}</Text>{item.classRestriction&&<Text style={s.classText}>{item.classRestriction.replaceAll('_',' ')}</Text>}</View>
           {item.type==='tool'&&actions?<View style={s.foodActions}>{actions}</View>:null}
+          {/* A gem's whole point is its effect, so it is shown before the collapsed details. */}
+          {gemEffectsUpFront?<Section title={gt("WHAT IT DOES")}>{otherEffectLines.map((line,index)=><Text key={index} style={s.body}>{'• '+contentText(line)}</Text>)}</Section>:null}
           {(item.type!=='gear'||!!craftPath||sources.length>0||uses.length>0||otherEffectLines.length>0)?<Pressable accessibilityRole="button" accessibilityLabel={item.type==='gear'?gt("HOW TO GET"):ui('Details & sources')} accessibilityState={{expanded:detailsOpen}} onPress={()=>setDetailsOpen(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
             <Text style={s.disclosureText}>{item.type==='gear'?gt("HOW TO GET"):ui('Details & sources')}</Text><Text style={s.disclosureMark}>{detailsOpen?'−':'+'}</Text>
           </Pressable>:null}
           {detailsOpen&&<>
-          {(otherEffectLines.length>0||companionUses.length>0||(model.craftedCopies>1&&item.type==='gear'&&!gearDecision?.alreadyEquipped))&&<Section title={gt("WHAT IT DOES")}>{model.craftedCopies>1&&item.type==='gear'&&!gearDecision?.alreadyEquipped?<Text style={s.note}>{gt("Choose a specific equipment copy to compare")}</Text>:null}{otherEffectLines.map((line,index)=><Text key={index} style={s.body}>{'• '+contentText(line)}</Text>)}{companionUses.map(use=><Text key={use} style={s.body}>{'• '+contentText(use)}</Text>)}</Section>}
+          {((otherEffectLines.length>0&&!gemEffectsUpFront)||companionUses.length>0||(model.craftedCopies>1&&item.type==='gear'&&!gearDecision?.alreadyEquipped))&&<Section title={gt("WHAT IT DOES")}>{model.craftedCopies>1&&item.type==='gear'&&!gearDecision?.alreadyEquipped?<Text style={s.note}>{gt("Choose a specific equipment copy to compare")}</Text>:null}{gemEffectsUpFront?null:otherEffectLines.map((line,index)=><Text key={index} style={s.body}>{'• '+contentText(line)}</Text>)}{companionUses.map(use=><Text key={use} style={s.body}>{'• '+contentText(use)}</Text>)}</Section>}
           {toolDef?<Section title={gt('GATHERING TOOL DETAILS')}>
             <StatHelpDisclosure key={itemId+':'+instanceId+':tool'} label={gt('Gathering Speed')} entries={toolHelpEntries}/>
             {(detailToolCopies.length?detailToolCopies:instanceId?[]:[undefined]).map((copy,index)=>{

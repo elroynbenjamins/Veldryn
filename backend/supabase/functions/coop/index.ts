@@ -606,6 +606,15 @@ var ALL_COMBAT_COMPANIONS = [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ..
 var COMBAT_COMPANIONS = EVENTS_RELEASED ? [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ...GUILD_COMBAT_COMPANIONS, ...RELEASED_EVENT_COMPANIONS] : [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ...GUILD_COMBAT_COMPANIONS];
 var combatCompanionDef = (id) => ALL_COMBAT_COMPANIONS.find((entry2) => entry2.id === id);
 
+// ../apps/mobile/src/core/early-level-scaling.ts
+var EARLY_LEVEL_FULL_STRENGTH_LEVEL = 12;
+var EARLY_LEVEL_MIN_SCALE = 0.4;
+function earlyLevelBaseStatScale(level) {
+  const safe = Number.isFinite(level) ? Math.max(1, level) : 1;
+  if (safe >= EARLY_LEVEL_FULL_STRENGTH_LEVEL) return 1;
+  return EARLY_LEVEL_MIN_SCALE + (1 - EARLY_LEVEL_MIN_SCALE) * (safe - 1) / (EARLY_LEVEL_FULL_STRENGTH_LEVEL - 1);
+}
+
 // ../apps/mobile/src/core/class-stat-identity.ts
 var CLASS_EQUIPMENT_ATTACK_SHARE = Object.freeze({
   IRONWARDEN: 0.45,
@@ -49801,12 +49810,16 @@ for (const item of EQUIPMENT_ITEMS_V33) {
   if (!match) continue;
   tieredRewards.set(item.id, { itemId: MATERIAL_ID, quantity: Math.max(1, Math.ceil(Number(match[1]) / 2)) });
 }
+for (const item of EQ2_GEAR_ITEMS) {
+  tieredRewards.set(item.id, { itemId: MATERIAL_ID, quantity: Math.max(1, Math.ceil(item.equipmentTier / 2)) });
+}
+var eq2RecipeByItem = new Map(EQ2_GEAR_RECIPES.map((recipe2) => [recipe2.output.itemId, recipe2]));
 
 // ../apps/mobile/src/content/quests.ts
 init_progression();
 var QUESTS = [
   { id: "QST_001", name: "A Name in the Ledger", description: "Defeat 5 Moss Rats.", kind: "kills", targetId: "MOSS_RAT", required: 5, rewardGold: 40, rewardItemId: "MOSS_FIBER", rewardItemQty: 5, act: 1, location: "Greenfields", story: "The local ledger has more missing names than living ones. A simple rat cull is hardly heroic, but it is the first chance to prove you can return from the road." },
-  { id: "QST_002", name: "First Blood, First Skill", description: "Complete 3 gathering actions in any gathering skill.", kind: "gather", required: 3, rewardGold: 60, rewardItemId: "COPPER_ORE", rewardItemQty: 4, act: 1, location: "Greenfields Camp", story: "Steel alone will not carry you through Asterfall. The camp quartermaster sends you to learn the land, gather what it gives, and stop depending on supplies brought from safer places." },
+  { id: "QST_002", name: "First Blood, First Skill", description: "Complete 3 gathering actions in any gathering skill.", kind: "gather", required: 3, rewardGold: 180, rewardItemId: "COPPER_ORE", rewardItemQty: 4, act: 1, location: "Greenfields Camp", story: "Steel alone will not carry you through Asterfall. The camp quartermaster sends you to learn the land, gather what it gives, and stop depending on supplies brought from safer places." },
   { id: "QST_003", name: "A Hound's Trail", description: "Travel to Ironwood Forest, then trace its paths to discover the Ironwood Wolf encounter.", kind: "exploration", targetId: "SCOUT_IRONWOOD", skillId: "exploration", required: 1, requiredCharacterLevel: 7, rewardGold: 90, rewardItemId: "IRONWOOD_LOG", rewardItemQty: 4, act: 1, location: "Ironwood Verge", story: "The wardens have found wolf tracks along the Ironwood verge, but no reliable path to the pack. Travel to the forest first, then trace its old trails to reveal where the wolves are hunting and open the road for future expeditions." },
   { id: "QST_004", name: "Tools of the Trade", description: "Equip at least 2 pieces of gear.", kind: "equip", required: 2, rewardGold: 110, rewardItemId: "GREENWOOD_LOG", rewardItemQty: 6, act: 1, location: "Asterfall Workshop", story: "The smith laughs at the state of your equipment and refuses to call luck a fighting style. If you intend to push deeper, you will need a kit built for more than field vermin." },
   { id: "QST_005", name: "Into Ironwood", description: "Reach character level 10.", kind: "level", required: 10, rewardGold: 160, rewardItemId: "IRONWOOD_LOG", rewardItemQty: 4, act: 1, location: "Ironwood Gate", story: "Rumours from the forest no longer sound like frightened farmers exaggerating. Something beneath the roots is stirring, and the wardens will only open the deeper paths to adventurers who have survived long enough to matter." },
@@ -50880,7 +50893,7 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
   const nameError = characterNameError(normalizedName || "Adventurer");
   if (nameError) throw new Error(nameError);
   const equipment = { weapon: c.starterEquipment.weapon };
-  let maxHp = c.hp;
+  let maxHp = Math.ceil(c.hp * earlyLevelBaseStatScale(1));
   for (const id of Object.values(equipment)) {
     const d = itemDef(id);
     maxHp += d.hp || 0;
@@ -50895,7 +50908,8 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
 function effectiveStats(state) {
   const c = state.character;
   if (!c) return { hp: 0, attack: 0, defense: 0, power: 0, offense: 0, critChance: 0, critMultiplier: 1.5, accuracy: 0.84, evasion: 0.04, haste: 0.05, armor: 0, ward: 0, tenacity: 0, potency: 0, penetration: 0, classHealing: 1, abilityDamage: 0, healingPower: 0 };
-  let hp = c.hp, attack = c.attack, defense = c.defense;
+  const baseScale = earlyLevelBaseStatScale(c.level);
+  let hp = c.hp * baseScale, attack = c.attack * baseScale, defense = c.defense * baseScale;
   let gearAttack = 0, gearDefense = 0;
   for (const id of Object.values(c.equipment)) {
     if (!id) continue;
@@ -50979,11 +50993,12 @@ function combatPowerRating(state) {
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats6 = effectiveStats(state), player2 = statScore(stats6, powerLevel, character.classId);
   const role2 = CLASSES.find((def2) => def2.id === character.classId)?.role;
+  const baseScale = earlyLevelBaseStatScale(character.level), baseHp = character.hp * baseScale, baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
   const base = statScore({
-    hp: character.hp,
-    attack: character.attack,
-    defense: character.defense,
-    power: Math.round(classScaledPower(character.classId, character.attack, character.defense, character.hp) + powerLevel * 3.5),
+    hp: baseHp,
+    attack: baseAttack,
+    defense: baseDefense,
+    power: Math.round(classScaledPower(character.classId, baseAttack, baseDefense, baseHp) + powerLevel * 3.5),
     critChance: role2 === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,
@@ -51268,8 +51283,18 @@ var ROOTBOUND_COOP_BALANCE_V2 = Object.freeze({
 var DUNGEON_UNLOCK_LEVEL = 10;
 var DUNGEON_CHAPTER_ONE_BOSS = "FALLEN_KNIGHT";
 var DUNGEON_REQUIREMENTS = Object.freeze({
-  EXP_001: { minLevel: 10, powers: [2500, 3750, 5e3], requiresChapterOne: false },
-  EXP_003: { minLevel: 25, powers: [6e3, 7250, 8500], requiresChapterOne: true }
+  // 2.0 entry gates, set from the Combat Power of the weakest class wearing the neutral
+  // roll (Common, quality 50, +0, no gems) of the best Equipment 2.0 gear for its level:
+  //   Tier I   = the region's first gear tier at the dungeon's level gate (T1 at 10, T3 at 26)
+  //   Tier II  = Asterfall: T2 gear at level 12; Sunscar: T3 gear improved about 12% over neutral
+  //   Tier III = Asterfall: T2 gear improved about 12% over neutral; Sunscar: T4 gear at level 40
+  // Measured by backend/online/tests/dungeon-eq2-gear-probe.ts (EQ2_GEAR_FLOOR).
+  EXP_001: { minLevel: 10, powers: [2400, 3750, 4250], requiresChapterOne: false },
+  EXP_003: { minLevel: 25, powers: [5500, 6250, 7150], requiresChapterOne: true }
+});
+var DUNGEON_CALIBRATION_POWERS = Object.freeze({
+  EXP_001: [2500, 3750, 5e3],
+  EXP_003: [6e3, 7250, 8500]
 });
 var DEVELOPMENT_DUNGEONS = /* @__PURE__ */ new Set(["EXP_005", "EXP_007"]);
 function publishedRegularDungeon(def) {
@@ -51645,6 +51670,7 @@ var ONLINE_COOP_BALANCE_VERSION = "online-coop-loadout-v1";
 function referenceStats(classId) {
   const reference = createCharacter(newGame(0), classId, "Calibration");
   reference.character.equipment = Object.fromEntries(noviceSetFor(classId).slots.map((slot) => [slot, noviceItemId(classId, slot)]));
+  reference.character.level = EARLY_LEVEL_FULL_STRENGTH_LEVEL;
   return effectiveStats(reference);
 }
 function deriveOnlineCoopLoadout(accountId, state, version) {
@@ -54784,7 +54810,7 @@ function regionalPowerMultipliers(expeditionId, tier, enabled, encounterId, root
   const rootbound = expeditionId === "EXP_001" && (encounterId?.startsWith("ROOT") || encounterId === "BOSS_EXP_ROOT");
   const rootAttack = encounterId === "BOSS_EXP_ROOT" && tier === 2 ? 0.92 : encounterId === "BOSS_EXP_ROOT" && tier === 3 ? 0.88 : ROOTBOUND_TIER_ATTACK[tier - 1];
   const rootCorrection = rootbound ? rootAttack / LEGACY_ROOTBOUND_ATTACK_MULTIPLIER : 1;
-  const bossCorrection = expeditionId === "EXP_001" && encounterId === "BOSS_EXP_ROOT" ? tier === 3 ? rootboundT3CalibrationVersion === 1 ? 0.975 : 0.95 : tier === 2 ? 0.98 : 1 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SOLAR" ? tier === 3 ? 0.759 : tier === 2 ? 0.768 : 0.77 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SPHINX" ? tier === 3 ? 1.017 : tier === 2 ? 1.015 : 1 : expeditionId === "EXP_001" && encounterId === "BOSS_EXP_BELL" ? tier === 3 ? 1.025 : tier === 2 ? 1.03 : 1 : 1;
+  const bossCorrection = expeditionId === "EXP_001" && encounterId === "BOSS_EXP_ROOT" ? tier === 3 ? rootboundT3CalibrationVersion === 1 ? 0.975 : 0.95 : tier === 2 ? 0.98 : 1 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SOLAR" ? tier === 3 ? 0.78 : tier === 2 ? 0.768 : 0.77 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SPHINX" ? tier === 3 ? 1.017 : tier === 2 ? 1.015 : 1 : expeditionId === "EXP_001" && encounterId === "BOSS_EXP_BELL" ? tier === 3 ? 1.025 : tier === 2 ? 1.03 : 1 : 1;
   const bossTierThree = tier === 3 && encounterId?.startsWith("BOSS_");
   const bossHpAdjustment = bossTierThree ? expeditionId === "EXP_001" ? 0.965 : expeditionId === "EXP_003" ? 0.98 : 1 : 1;
   const bossDefenseAdjustment = bossTierThree ? expeditionId === "EXP_001" ? 0.985 : expeditionId === "EXP_003" ? 0.99 : 1 : 1;

@@ -1,6 +1,7 @@
 import {useMemo,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {UiIcon} from '../components/UiIcon';
+import {ScreenTitleV2} from '../components/GameUiV2';
 import type {Language} from '../i18n/languages';
 import {accountText} from '../i18n/account';
 import {profileText,profileSourceText} from '../i18n/profile';
@@ -21,8 +22,7 @@ export function NewUnlocksScreen({language,entries,onCustomize}:{language:Langua
  const t=(key:string)=>accountText(language,key);
 
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-   <Text accessibilityRole="header" style={s.heading}>{t('New Unlocks')}</Text>
-   <Text style={s.caption}>{t('Titles, pets, emotes and profile cosmetics you earned.')}</Text>
+   <ScreenTitleV2 title={t('New Unlocks')} domain="social" summary={t('Titles, pets, emotes and profile cosmetics you earned.')}/>
    <View style={s.summary}>
      <View style={s.summaryIcon}><UiIcon name="rewards" size={28}/></View>
      <View style={s.flex}><Text style={s.summaryValue}>{entries.length}</Text><Text style={s.summaryText}>{t('Your cosmetic unlocks are saved automatically. No need to claim them here.')}</Text></View>

@@ -9,6 +9,7 @@ import {professionMasteryHallSummary,professionMasteryMasteredRecords,skillIdent
 import {formatGameNumber} from '../core/number-format';
 import {profileMasteryPrestige} from '../core/profile-prestige';
 import {Panel} from '../components/Panel';
+import {ScreenTitleV2} from '../components/GameUiV2';
 import {GameButton} from '../components/GameButton';
 import {MasteryDiscoveryPanel} from '../components/MasteryDiscoveryPanel';
 import {equipmentTheme,radii,spacing,typography,type ThemeColors} from '../theme/theme';
@@ -25,7 +26,7 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
  const ladder=JOURNAL_ACHIEVEMENTS_V42.filter(row=>row.id.startsWith('mastery_hall_')),journal=state.account.journalState,masterwork=JOURNAL_TITLES_V42.find(row=>row.id==='masterwork_savant'),titleUnlocked=!!journal?.unlockedTitles?.masterwork_savant,prestige=profileMasteryPrestige();
  const next=ladder.find(row=>summary.mastered<row.target),skills=summary.skills;
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-  <View style={s.headingRow}><View style={s.flex}><Text style={s.kicker}>{t("ACCOUNT PRESTIGE")}</Text><Text accessibilityRole="header" style={s.heading}>{t("Mastery Hall")}</Text></View><View style={[s.seal,summary.mastered>0&&s.sealEarned]}><Text style={[s.sealValue,summary.mastered>0&&{color:E.goldSoft}]}>{summary.mastered}</Text><Text style={s.sealLabel}>R50</Text></View></View>
+  <ScreenTitleV2 title={t("Mastery Hall")} domain="crafting" trailing={<View style={[s.seal,summary.mastered>0&&s.sealEarned]}><Text style={[s.sealValue,summary.mastered>0&&{color:E.goldSoft}]}>{summary.mastered}</Text><Text style={s.sealLabel}>R50</Text></View>}/>
   <View style={[s.stats,compactStats&&s.statsStack]}><Stat label={t("TRAINED")} value={String(summary.trained)}/><Stat label="R10+" value={String(summary.rank10)}/><Stat label="R30+" value={String(summary.rank30)}/><Stat label={t("MASTERY POINTS")} value={formatGameNumber(summary.totalPoints,state.settings.numberMode,state.settings.language)}/></View>
 
   <Pressable accessibilityRole="button" accessibilityState={{expanded:showDiscovery}} onPress={()=>setShowDiscovery(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}><View style={s.flex}><Text style={s.title}>{p("Find next mastery target")}</Text><Text style={s.meta}>{t("Open a profession to continue its strongest action or choose another R50 target.")}</Text></View><Text style={s.disclosureMark}>{showDiscovery?'−':'+'}</Text></Pressable>

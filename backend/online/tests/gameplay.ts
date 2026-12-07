@@ -18,9 +18,6 @@ import {gemRefineRecipeIdV1,gemRefineRecipeV1} from '../../../apps/mobile/src/co
 async function latencyReadOverlap(){
  const nextTurn=()=>new Promise<void>(resolve=>setImmediate(resolve));
  const state=createCharacter(newGame(0),'IRONWARDEN','Latency Fixture');
- const promotion={startsAt:new Date(1000).toISOString(),endsAt:new Date(1000+72*3600000).toISOString()};
- let promoProjection:unknown=promotion;
- state.frostfallRedeemWindow={startsAt:new Date(0).toISOString(),endsAt:new Date(72*3600000).toISOString()};
  const saved={accountId:'alice',state,version:7,serverNow:1000};
  const promo={startsAt:new Date(1000).toISOString(),endsAt:new Date(1000+72*3600000).toISOString()};
  // A stored stale window must never override the account-scoped authority.
@@ -56,13 +53,9 @@ async function latencyReadOverlap(){
  assert.equal(analyticsCalls,0);assert.equal(authoritativeCalls,0,'Unauthenticated requests launch neither projection');
  const get=await handle(new Request('https://example.invalid/gameplay',{headers}));
  assert.equal(get.status,200,'Analytics failure cannot prevent a valid gameplay snapshot');
-<<<<<<< HEAD
  const snapshot=await get.json();
  assert.equal(snapshot.version,7);
  assert.deepEqual(snapshot.state.frostfallRedeemWindow,promo,'Authenticated account-wide promotion is projected even outside a guild');
-=======
- const snapshot=await get.json();assert.equal(snapshot.version,7);assert.deepEqual(snapshot.state.frostfallRedeemWindow,promotion,'Trusted projection overwrites saved window');
->>>>>>> hotfix/frostfall-redeem-v77
  assert.equal(overlaps,1,'GET analytics and authoritative snapshot read must overlap');
  const replay=await handle(new Request('https://example.invalid/gameplay',{method:'POST',headers,body:JSON.stringify({requestId:'replay-overlap-01',expectedVersion:6,command:{type:'claim'}})}));
  assert.equal(replay.status,200,'Receipt replay remains available when analytics fails');
@@ -72,17 +65,11 @@ async function latencyReadOverlap(){
  assert.equal(analyticsCalls,2);
  promoProjection=null;
  const noClaim=await handle(new Request('https://example.invalid/gameplay',{headers}));
-<<<<<<< HEAD
  assert.equal(noClaim.status,200);
  assert.equal((await noClaim.json()).state.frostfallRedeemWindow,undefined,'Unclaimed account cannot inherit a stored promotional interval');
  promoProjection={...promo,endsAt:new Date(1000+73*3600000).toISOString()};
  const invalidClaim=await handle(new Request('https://example.invalid/gameplay',{headers}));
  assert.equal(invalidClaim.status,503,'Malformed authoritative interval requires retry instead of losing earned rewards');
-=======
- assert.equal(noClaim.status,200);assert.equal((await noClaim.json()).state.frostfallRedeemWindow,undefined,'Unclaimed account cannot inherit stale promotion');
- promoProjection={...promotion,endsAt:new Date(1000+73*3600000).toISOString()};
- assert.equal((await handle(new Request('https://example.invalid/gameplay',{headers}))).status,503,'Invalid trusted window must fail closed');
->>>>>>> hotfix/frostfall-redeem-v77
  console.log('PASS gameplay read overlap, analytics failure isolation and authoritative receipt replay');
 }
 

@@ -49,11 +49,7 @@ export interface GameplayServices{
 }
 export class GameplayError extends Error{constructor(message:string,readonly status=400){super(message);}}
 interface LoadedGame {frostfallRedeemWindow?:unknown;ultraLuxeCollectionIds?:unknown;state:GameState|null;version:number;serverNow:number;characterId:string|null;walletGold:number|null;guildMember:boolean;liveEvent?:GameState['account']['liveEvent'];communityProgress:Record<string,number>}
-<<<<<<< HEAD
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
-=======
-const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
->>>>>>> hotfix/frostfall-redeem-v77
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
 const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(b=>b.toString(16).padStart(2,'0')).join('');
 function canonical(value:unknown):string{if(value===null||typeof value!=='object')return JSON.stringify(value);if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical((value as Record<string,unknown>)[key])).join(',')+'}';}
@@ -176,12 +172,9 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   state.guildSkillEffects=undefined;
   // The two account-scoped projections are independent; fail closed individually.
   state.winterHearthBonusWindows=undefined;
-<<<<<<< HEAD
   // Load the account-wide promotion with the authoritative save, including expired
   // history for offline settlement. Never trust a stale saved projection. Invalid
   // server data aborts the settlement instead of silently consuming boosted time.
-=======
->>>>>>> hotfix/frostfall-redeem-v77
   state.frostfallRedeemWindow=validateFrostfallRedeemWindow(loaded.frostfallRedeemWindow===undefined?null:loaded.frostfallRedeemWindow);
   if(state.account.guildMember){
    await Promise.all([

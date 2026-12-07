@@ -199,7 +199,11 @@ var init_faith2 = __esm({
     init_faith();
     init_progression();
     MAX_XP = totalXpAtLevel(100);
-    faithLevel = (state) => levelFromXp(Array.isArray(state) ? safeFaithXp(state.find((s2) => s2.skillId === "faith")?.xp) : stateFaithXp(state));
+    faithLevel = (state) => {
+      const computed = levelFromXp(Array.isArray(state) ? safeFaithXp(state.find((s2) => s2.skillId === "faith")?.xp) : stateFaithXp(state));
+      const guaranteed = !Array.isArray(state) && state.account?.faithProgress?.guaranteedBlessingLevel;
+      return guaranteed && guaranteed > computed ? guaranteed : computed;
+    };
     selectedFaithBlessing = (state, group) => {
       const raw2 = state.character?.faith;
       if (!raw2) return void 0;
@@ -469,15 +473,15 @@ var RELEASED_EVENT_COMPANIONS = EVENT_COMPANIONS.filter((companion) => RELEASED_
 
 // ../apps/mobile/src/core/frostfall-reward-visibility.ts
 var FROSTFALL_2026_EVENT_ID = "EVT_ANNUAL_012_2026";
-function frostfallRewardsDiscoverable(account, nowMs) {
-  const event = account.liveEvent;
+function frostfallRewardsDiscoverable(account2, nowMs) {
+  const event = account2.liveEvent;
   if (!event?.enabled || event.eventId !== FROSTFALL_2026_EVENT_ID || !Number.isFinite(nowMs)) return false;
   const { startsAtMs, endsAtMs } = event, grace = event.graceEndsAtMs ?? endsAtMs + 2 * 864e5;
   return Number.isFinite(startsAtMs) && Number.isFinite(endsAtMs) && Number.isFinite(grace) && startsAtMs < endsAtMs && endsAtMs <= grace && nowMs >= startsAtMs && nowMs < grace;
 }
-function frostfallRewardVisible(account, id, kind, nowMs) {
-  const owned = kind === "companion" ? account.unlockedCombatCompanionIds : kind === "pet" ? account.unlockedCosmeticPetIds : kind === "background" ? account.unlockedProfileBackgroundIds : account.unlockedProfileBorderIds;
-  return !!owned?.includes(id) || frostfallRewardsDiscoverable(account, nowMs);
+function frostfallRewardVisible(account2, id, kind, nowMs) {
+  const owned = kind === "companion" ? account2.unlockedCombatCompanionIds : kind === "pet" ? account2.unlockedCosmeticPetIds : kind === "background" ? account2.unlockedProfileBackgroundIds : account2.unlockedProfileBorderIds;
+  return !!owned?.includes(id) || frostfallRewardsDiscoverable(account2, nowMs);
 }
 
 // ../apps/mobile/src/content/combat-companions.ts
@@ -43450,19 +43454,19 @@ var EQ2_PROCESSING_RECIPES = processRows.filter((row) => row[4] !== "alchemy").m
 }));
 var EQ2_ALCHEMY_RECIPES = processRows.filter((row) => row[4] === "alchemy").map((row) => ({ ...recipeFor(row), skillId: "alchemy" }));
 var EQ2_MINING_NODES = [
-  { id: "EQ2_MIRAGE_GLASS_DRIFT", skillId: "mining", name: "Glassbound Dust Drift", unlockLevel: 34, seconds: 54, xp: 120, itemId: "EQ2_GLASSBOUND_DUST", min: 1, max: 2, zoneId: "SUNSCAR", areaId: "ZONE_008" },
-  { id: "EQ2_FROSTSALT_CRUST", skillId: "mining", name: "Frostsalt Crust", unlockLevel: 46, seconds: 62, xp: 180, itemId: "EQ2_FROSTSALT", min: 1, max: 2, zoneId: "FROSTMARCH", areaId: "ZONE_011" }
+  { id: "EQ2_MIRAGE_GLASS_DRIFT", skillId: "mining", name: "Glassbound Dust Drift", unlockLevel: 34, seconds: 54, xp: 120, itemId: "EQ2_GLASSBOUND_DUST", min: 1, max: 2, zoneId: "MIRAGE_BASIN" },
+  { id: "EQ2_FROSTSALT_CRUST", skillId: "mining", name: "Frostsalt Crust", unlockLevel: 46, seconds: 62, xp: 180, itemId: "EQ2_FROSTSALT", min: 1, max: 2, zoneId: "THAWGATE" }
 ];
 var EQ2_WOODCUTTING_NODES = [
-  { id: "EQ2_CHARBARK_STAND", skillId: "woodcutting", name: "Charbark Stand", unlockLevel: 33, seconds: 53, xp: 108, itemId: "CHARBARK", min: 1, max: 1, zoneId: "SUNSCAR", areaId: "ZONE_007" }
+  { id: "EQ2_CHARBARK_STAND", skillId: "woodcutting", name: "Charbark Stand", unlockLevel: 33, seconds: 53, xp: 108, itemId: "CHARBARK", min: 1, max: 1, zoneId: "SCORCHWIND_FLATS" }
 ];
 var EQ2_HERB_NODES = [
   { id: "EQ2_THORN_FIBRE_TANGLE", name: "Thorn Fibre Tangle", itemId: "EQ2_THORN_FIBRE", zoneId: "IRONWOOD", unlockLevel: 8, seconds: 40, xp: 20 },
-  { id: "EQ2_DUNE_FIBRE_TUFT", name: "Dune Fibre Tufts", itemId: "EQ2_DUNE_FIBRE", zoneId: "SUNSCAR", areaId: "ZONE_006", unlockLevel: 26, seconds: 92, xp: 215 },
-  { id: "EQ2_SOUL_FIBRE_BED", name: "Soul Fibre Bed", itemId: "EQ2_SOUL_FIBRE", zoneId: "SUNSCAR", areaId: "ZONE_007", unlockLevel: 34, seconds: 104, xp: 245 },
-  { id: "EQ2_SAFFRON_REED_BED", name: "Saffron Reed Bed", itemId: "SAFFRON_REED", zoneId: "SUNSCAR", areaId: "ZONE_008", unlockLevel: 32, seconds: 100, xp: 235 },
-  { id: "EQ2_MIRAGE_BLOOM_PATCH", name: "Mirage Bloom Patch", itemId: "MIRAGE_BLOOM", zoneId: "SUNSCAR", areaId: "ZONE_008", unlockLevel: 36, seconds: 108, xp: 255 },
-  { id: "EQ2_FROSTFLAX_FIELD", name: "Frostflax Field", itemId: "EQ2_FROSTFLAX", zoneId: "FROSTMARCH", areaId: "ZONE_011", unlockLevel: 46, seconds: 118, xp: 310 }
+  { id: "EQ2_DUNE_FIBRE_TUFT", name: "Dune Fibre Tufts", itemId: "EQ2_DUNE_FIBRE", zoneId: "SAFFRON_GATE", unlockLevel: 26, seconds: 92, xp: 215 },
+  { id: "EQ2_SOUL_FIBRE_BED", name: "Soul Fibre Bed", itemId: "EQ2_SOUL_FIBRE", zoneId: "SCORCHWIND_FLATS", unlockLevel: 34, seconds: 104, xp: 245 },
+  { id: "EQ2_SAFFRON_REED_BED", name: "Saffron Reed Bed", itemId: "SAFFRON_REED", zoneId: "MIRAGE_BASIN", unlockLevel: 32, seconds: 100, xp: 235 },
+  { id: "EQ2_MIRAGE_BLOOM_PATCH", name: "Mirage Bloom Patch", itemId: "MIRAGE_BLOOM", zoneId: "MIRAGE_BASIN", unlockLevel: 36, seconds: 108, xp: 255 },
+  { id: "EQ2_FROSTFLAX_FIELD", name: "Frostflax Field", itemId: "EQ2_FROSTFLAX", zoneId: "THAWGATE", unlockLevel: 46, seconds: 118, xp: 310 }
 ];
 var EQ2_MONSTER_DROPS = {
   MOSS_RAT: [{ itemId: "EQ2_MOSS_RAT_PELT", chance: 0.45, min: 1, max: 1 }],
@@ -43499,12 +43503,12 @@ var HERB_NODES = [
   { id: "CAVELICHEN_COLONY", name: "Cavelichen Colony", itemId: "CAVELICHEN", zoneId: "OLD_MINES", unlockLevel: 30, seconds: 60, xp: 68 },
   { id: "CROWN_SAGE_GROVE", name: "Crown Sage Grove", itemId: "CROWN_SAGE", zoneId: "KINGS_ROAD", unlockLevel: 45, seconds: 70, xp: 110 },
   { id: "OATHBLOSSOM_PATCH", name: "Oathblossom Patch", itemId: "OATHBLOSSOM", zoneId: "KINGS_ROAD", unlockLevel: 60, seconds: 80, xp: 170 },
-  { id: "SUNSCALE_BLOOM", name: "Sunscale Bloom", itemId: "SUNSCALE", zoneId: "SUNSCAR", areaId: "ZONE_006", unlockLevel: 26, seconds: 92, xp: 215 },
-  { id: "FROSTBELL_FLOWER", name: "Frostbell Flower", itemId: "FROSTBLOOM", zoneId: "FROSTMARCH", areaId: "ZONE_011", unlockLevel: 46, seconds: 118, xp: 310 },
-  { id: "WINTERMINT_PATCH", name: "Wintermint Patch", itemId: "WINTERMINT", zoneId: "FROSTMARCH", areaId: "ZONE_011", unlockLevel: 48, seconds: 122, xp: 325 },
-  { id: "MIRAGE_SALTBLOOM", name: "Mirage Saltbloom", itemId: "SUNSCALE", zoneId: "SUNSCAR", areaId: "ZONE_008", unlockLevel: 36, seconds: 108, xp: 250 },
-  { id: "ASTRAL_SAGE", name: "Observatory Astral Sage", itemId: "SUNSCALE", zoneId: "SUNSCAR", areaId: "ZONE_010", unlockLevel: 43, seconds: 124, xp: 305 },
-  { id: "WHITEPINE_FROSTBELL", name: "Whitepine Frostbell Thicket", itemId: "FROSTBLOOM", zoneId: "FROSTMARCH", areaId: "ZONE_012", unlockLevel: 53, seconds: 132, xp: 340 },
+  { id: "SUNSCALE_BLOOM", name: "Sunscale Bloom", itemId: "SUNSCALE", zoneId: "SAFFRON_GATE", unlockLevel: 26, seconds: 92, xp: 215 },
+  { id: "FROSTBELL_FLOWER", name: "Frostbell Flower", itemId: "FROSTBLOOM", zoneId: "THAWGATE", unlockLevel: 46, seconds: 118, xp: 310 },
+  { id: "WINTERMINT_PATCH", name: "Wintermint Patch", itemId: "WINTERMINT", zoneId: "THAWGATE", unlockLevel: 48, seconds: 122, xp: 325 },
+  { id: "MIRAGE_SALTBLOOM", name: "Mirage Saltbloom", itemId: "SUNSCALE", zoneId: "MIRAGE_BASIN", unlockLevel: 36, seconds: 108, xp: 250 },
+  { id: "ASTRAL_SAGE", name: "Observatory Astral Sage", itemId: "SUNSCALE", zoneId: "TYRANTS_CROWN", unlockLevel: 43, seconds: 124, xp: 305 },
+  { id: "WHITEPINE_FROSTBELL", name: "Whitepine Frostbell Thicket", itemId: "FROSTBLOOM", zoneId: "WHITEPINE_REACH", unlockLevel: 53, seconds: 132, xp: 340 },
   { id: "ASHEN_MYRRH_GROVE", name: "Ashen Myrrh Grove", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 71, seconds: 145, xp: 440 },
   ...EQ2_HERB_NODES,
   { id: "ASHEN_MYRRH_CROWN", name: "Ashen Myrrh Crown", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 86, seconds: 164, xp: 560 }
@@ -44737,6 +44741,104 @@ var EQ2_BLUEPRINT_MONSTER_DROPS = {
   CHOIR_HUNTER: [{ itemId: "EQ2_BP_RARE_T5_DAWNSPIRE", chance: 4e-3, min: 1, max: 1 }]
 };
 
+// ../apps/mobile/src/content/world-boss-gathering-catalog-review.ts
+var WORLD_BOSS_GATHERING_SLOTS = [
+  "helmet",
+  "chest",
+  "gloves",
+  "legs",
+  "boots",
+  "weapon",
+  "offhand",
+  "cape",
+  "amulet",
+  "ring"
+];
+var SETS = {
+  hollowroot: {
+    bossId: "hollowroot",
+    name: "Rootbound Harvester",
+    skill: "woodcutting",
+    region: "Asterfall",
+    setId: "WB64_ROOTBOUND_HARVESTER",
+    chestId: "WB64_ROOTBOUND_CACHE",
+    prefix: "Rootbound",
+    primaryMaterial: { itemId: "IRONWOOD_LOG", min: 8, max: 16 },
+    secondaryMaterial: { itemId: "CROWNWOOD_LOG", min: 1, max: 3 },
+    goldMin: 500,
+    goldMax: 900
+  },
+  sunscar: {
+    bossId: "sunscar",
+    name: "Sunforged Prospector",
+    skill: "mining",
+    region: "Sunscar",
+    setId: "WB64_SUNFORGED_PROSPECTOR",
+    chestId: "WB64_SUNFORGED_CACHE",
+    prefix: "Sunforged",
+    primaryMaterial: { itemId: "SUNSTONE_ORE", min: 8, max: 14 },
+    secondaryMaterial: { itemId: "BLACKGLASS_ORE", min: 1, max: 2 },
+    goldMin: 700,
+    goldMax: 1200
+  },
+  frostmarch: {
+    bossId: "frostmarch",
+    name: "Rimebound Angler",
+    skill: "fishing",
+    region: "Frostmarch",
+    setId: "WB64_RIMEBOUND_ANGLER",
+    chestId: "WB64_RIMEBOUND_CACHE",
+    prefix: "Rimebound",
+    primaryMaterial: { itemId: "ICEFIN", min: 8, max: 14 },
+    secondaryMaterial: { itemId: "BELLFIN_SCALE", min: 1, max: 2 },
+    goldMin: 900,
+    goldMax: 1500
+  }
+};
+var WORLD_BOSS_GATHERING_SETS_V64 = Object.values(SETS);
+var SLOT_TITLE = {
+  helmet: "Crown",
+  chest: "Vest",
+  gloves: "Grips",
+  legs: "Legguards",
+  boots: "Trailboots",
+  weapon: "Implement",
+  offhand: "Focus",
+  cape: "Mantle",
+  amulet: "Charm",
+  ring: "Band"
+};
+var WORLD_BOSS_GATHERING_PIECES_V64 = WORLD_BOSS_GATHERING_SETS_V64.flatMap((set) => WORLD_BOSS_GATHERING_SLOTS.map((slot) => ({
+  itemId: `${set.setId}_${slot.toUpperCase()}`,
+  name: `${set.prefix} ${SLOT_TITLE[slot]}`,
+  slot,
+  setId: set.setId,
+  skill: set.skill,
+  primaryStat: "gathering_speed",
+  combatPowerBonus: 0
+})));
+var PIECES_BY_ID = new Map(WORLD_BOSS_GATHERING_PIECES_V64.map((piece) => [piece.itemId, piece]));
+function gatheringEquipmentDefinitionReview(itemId) {
+  const piece = PIECES_BY_ID.get(itemId);
+  if (!piece) return void 0;
+  const set = WORLD_BOSS_GATHERING_SETS_V64.find((row) => row.setId === piece.setId);
+  return {
+    ...piece,
+    kind: "gathering",
+    source: "world_boss_chest_only",
+    rollVersion: 96,
+    bossId: set.bossId,
+    region: set.region,
+    setName: set.name,
+    hands: piece.slot === "weapon" ? "one" : void 0,
+    combatStats: { attack: 0, defense: 0, hp: 0 },
+    combatPowerBonus: 0,
+    equipRequirementsFinalized: false,
+    marketEligibilityFinalized: false,
+    releaseReady: false
+  };
+}
+
 // ../apps/mobile/src/content/items.ts
 var BASE_ITEMS = [
   ...NOVICE_ITEMS,
@@ -44880,11 +44982,37 @@ var itemsById = new Map(ITEMS.map((item) => [item.id, item]));
 if (itemsById.size !== ITEMS.length) throw new Error("Duplicate item IDs in the item catalog");
 var RETIRED_PASSIVE_RECOVERY_GEM_ID = "RENEWAL_SIGIL";
 var RETIRED_RECOVERY_SIGIL = { id: RETIRED_PASSIVE_RECOVERY_GEM_ID, name: "Renewal Sigil", type: "gem", gemTier: 1, value: 560, rarity: "rare", passive: "Retired. Sell for Gold." };
+var worldBossGatheringItems = /* @__PURE__ */ new Map();
+function worldBossGatheringItemDef(id) {
+  const known2 = worldBossGatheringItems.get(id);
+  if (known2) return known2;
+  const piece = id.startsWith("WB64_") ? gatheringEquipmentDefinitionReview(id) : void 0;
+  if (!piece) return void 0;
+  const item = {
+    id: piece.itemId,
+    name: piece.name,
+    type: "gear",
+    slot: piece.slot,
+    attack: 0,
+    defense: 0,
+    hp: 0,
+    value: 0,
+    passive: `${piece.setName} gathering equipment from World Boss chests. No combat stats.`
+  };
+  worldBossGatheringItems.set(id, item);
+  return item;
+}
 function itemDef(id) {
-  const x = id === RETIRED_PASSIVE_RECOVERY_GEM_ID ? RETIRED_RECOVERY_SIGIL : itemsById.get(id);
+  const x = id === RETIRED_PASSIVE_RECOVERY_GEM_ID ? RETIRED_RECOVERY_SIGIL : itemsById.get(id) ?? worldBossGatheringItemDef(id);
   if (!x) throw new Error(`Unknown item ${id}`);
   return x;
 }
+
+// ../apps/mobile/src/content/world-chapters.ts
+var SUNSCAR_CHAPTER_IDS = /* @__PURE__ */ new Set(["SAFFRON_GATE", "SCORCHWIND_FLATS", "MIRAGE_BASIN", "TYRANTS_CROWN"]);
+var FROSTMARCH_CHAPTER_IDS = /* @__PURE__ */ new Set(["THAWGATE", "WHITEPINE_REACH", "SHIVERLAKE", "WYRMSPINE"]);
+var SUNSCAR_CHAPTER_ZONE_NAMES = /* @__PURE__ */ new Set(["Saffron Gate", "Scorchwind Flats", "Mirage Basin", "Tyrant's Crown"]);
+var FROSTMARCH_CHAPTER_ZONE_NAMES = /* @__PURE__ */ new Set(["Thawgate", "Whitepine Reach", "Shiverlake", "Wyrmspine"]);
 
 // ../apps/mobile/src/content/monsters.ts
 var MONSTERS_RAW = [
@@ -44910,40 +45038,40 @@ var MONSTERS_RAW = [
   { id: "BANNER_SHADE", name: "Banner Shade", level: 23, hp: 435, attack: 39, defense: 22, xp: 258, gold: 15, secondsPerKill: 26, unlockLevel: 23, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.22, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.28, min: 1, max: 1 }, { itemId: "BANNER_ASH", chance: 0.28, min: 1, max: 2 }, { itemId: "LANTERNSTEEL_SHARD", chance: 0.1, min: 1, max: 1 }, { itemId: "GLOAM_DUST", chance: 0.18, min: 1, max: 1 }, { itemId: "WOLF_PELT", chance: 0.28, min: 1, max: 1 }, { itemId: "THORN_SAP", chance: 0.24, min: 1, max: 1 }] },
   { id: "FALLEN_SENTINEL", name: "Fallen Sentinel", level: 24, hp: 475, attack: 42, defense: 25, xp: 282, gold: 17, secondsPerKill: 28, unlockLevel: 24, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.28, min: 1, max: 1 }, { itemId: "ECHO_TOUCHED_PELT", chance: 0.12, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.32, min: 1, max: 2 }, { itemId: "LANTERNSTEEL_SHARD", chance: 0.18, min: 1, max: 1 }, { itemId: "FALLEN_RIVET", chance: 0.28, min: 1, max: 2 }, { itemId: "RUNEBOUND_CORE", chance: 0.12, min: 1, max: 1 }, { itemId: "TROLL_HIDE", chance: 0.2, min: 1, max: 1 }, { itemId: "BP_OATHSTONE_PICKAXE", chance: 0.013, min: 1, max: 1 }] },
   { id: "OATHGLASS_REVENANT", name: "Oathglass Revenant", level: 25, hp: 540, attack: 45, defense: 28, xp: 315, gold: 18, secondsPerKill: 30, unlockLevel: 25, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.34, min: 1, max: 2 }, { itemId: "OATHGLASS_FRAGMENT", chance: 0.2, min: 1, max: 1 }, { itemId: "ECHO_QUARTZ", chance: 0.15, min: 1, max: 1 }, { itemId: "ECHO_TOUCHED_PELT", chance: 0.18, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.35, min: 1, max: 2 }, { itemId: "WOLF_PELT", chance: 0.25, min: 1, max: 1 }, { itemId: "IRONWOOD_FANG", chance: 0.16, min: 1, max: 1 }, { itemId: "BP_OATHSTONE_HATCHET", chance: 0.012, min: 1, max: 1 }] },
-  { id: "SUNSCAR_SCORPION", name: "Sunscar Scorpion", level: 28, hp: 610, attack: 52, defense: 31, xp: 350, gold: 21, secondsPerKill: 31, unlockLevel: 26, zone: "Sunscar", areaId: "ZONE_006", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.34, min: 1, max: 2 }, { itemId: "DUNEWOOD", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.24, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.14, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.09, min: 1, max: 1 }] },
-  { id: "DUNE_ORACLE", name: "Dune Oracle", level: 33, hp: 760, attack: 61, defense: 36, xp: 438, gold: 27, secondsPerKill: 35, unlockLevel: 31, zone: "Sunscar", areaId: "ZONE_007", drops: [{ itemId: "AMBERGLASS", chance: 0.48, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.37, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.1, min: 1, max: 1 }, { itemId: "DUNEWOOD", chance: 0.1, min: 1, max: 2 }, { itemId: "SWIFT_SIGIL", chance: 3e-3, min: 1, max: 1 }] },
-  { id: "GLASSBOUND_SENTINEL", name: "Glassbound Sentinel", level: 40, hp: 980, attack: 74, defense: 45, xp: 560, gold: 35, secondsPerKill: 40, unlockLevel: 38, zone: "Sunscar", areaId: "ZONE_008", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.48, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.49, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.2, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.12, min: 1, max: 1 }] },
-  { id: "SAFFRON_MARAUDER", name: "Saffron Marauder", level: 30, hp: 670, attack: 56, defense: 33, xp: 388, gold: 23, secondsPerKill: 33, unlockLevel: 29, zone: "Sunscar", areaId: "ZONE_006", regionalAreaAutoUnlock: true, drops: [{ itemId: "DUNEWOOD", chance: 0.52, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.13, min: 1, max: 1 }] },
-  { id: "GLASS_DUNE_STRIDER", name: "Glass Dune Strider", level: 35, hp: 815, attack: 66, defense: 38, xp: 474, gold: 29, secondsPerKill: 36, unlockLevel: 34, zone: "Sunscar", areaId: "ZONE_007", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.51, min: 1, max: 2 }, { itemId: "AMBERGLASS", chance: 0.12, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.04, min: 1, max: 1 }] },
-  { id: "MIRAGE_SHADE", name: "Mirage Shade", level: 38, hp: 905, attack: 72, defense: 41, xp: 521, gold: 32, secondsPerKill: 39, unlockLevel: 36, zone: "Sunscar", areaId: "ZONE_008", regionalAreaAutoUnlock: true, drops: [{ itemId: "AMBERGLASS", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.21, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.06, min: 1, max: 1 }] },
-  { id: "OBSERVATORY_KEEPER", name: "Observatory Keeper", level: 42, hp: 1090, attack: 79, defense: 50, xp: 622, gold: 38, secondsPerKill: 43, unlockLevel: 41, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "ASTRAL_SCRIPT", chance: 0.43, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.3, min: 1, max: 1 }] },
-  { id: "ROYAL_SANDGUARD", name: "Royal Sandguard", level: 45, hp: 1240, attack: 87, defense: 58, xp: 705, gold: 43, secondsPerKill: 47, unlockLevel: 44, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.51, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.25, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.08, min: 1, max: 1 }] },
-  { id: "FROSTWOLF", name: "Frostwolf", level: 48, hp: 1220, attack: 88, defense: 55, xp: 710, gold: 43, secondsPerKill: 44, unlockLevel: 46, zone: "Frostmarch", areaId: "ZONE_011", drops: [{ itemId: "FROSTIRON", chance: 0.42, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.08, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.06, min: 1, max: 1 }, { itemId: "BP_FROSTIRON_HATCHET", chance: 8e-3, min: 1, max: 1 }] },
-  { id: "BELLWRAITH", name: "Bellwraith", level: 56, hp: 1580, attack: 106, defense: 68, xp: 920, gold: 55, secondsPerKill: 50, unlockLevel: 53, zone: "Frostmarch", areaId: "ZONE_012", drops: [{ itemId: "RIMEGLASS", chance: 0.36, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.1, min: 1, max: 1 }, { itemId: "BP_FROSTIRON_PICKAXE", chance: 9e-3, min: 1, max: 1 }] },
-  { id: "CHOIR_HUNTER", name: "Choir Hunter", level: 66, hp: 2050, attack: 132, defense: 82, xp: 1180, gold: 70, secondsPerKill: 58, unlockLevel: 63, zone: "Frostmarch", areaId: "ZONE_015", drops: [{ itemId: "BP_DAWNFORGED_ROD", chance: 8e-3, min: 1, max: 1 }, { itemId: "FROSTIRON", chance: 0.5, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.28, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }, { itemId: "BULWARK_SIGIL", chance: 3e-3, min: 1, max: 1 }] },
-  { id: "ICEBOUND_RAIDER", name: "Icebound Raider", level: 50, hp: 1330, attack: 93, defense: 58, xp: 766, gold: 47, secondsPerKill: 46, unlockLevel: 49, zone: "Frostmarch", areaId: "ZONE_011", regionalAreaAutoUnlock: true, drops: [{ itemId: "FROSTIRON", chance: 0.44, min: 1, max: 2 }, { itemId: "RIME_RESIN", chance: 0.12, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.08, min: 1, max: 1 }] },
-  { id: "SNOW_TREANT", name: "Snow Treant", level: 53, hp: 1460, attack: 100, defense: 67, xp: 845, gold: 51, secondsPerKill: 48, unlockLevel: 51, zone: "Frostmarch", areaId: "ZONE_012", regionalAreaAutoUnlock: true, drops: [{ itemId: "WHITEPINE_LOG", chance: 0.52, min: 1, max: 2 }, { itemId: "RIME_RESIN", chance: 0.22, min: 1, max: 1 }, { itemId: "FROSTIRON", chance: 0.1, min: 1, max: 1 }] },
-  { id: "RIME_STALKER", name: "Rime Stalker", level: 59, hp: 1770, attack: 112, defense: 71, xp: 995, gold: 60, secondsPerKill: 53, unlockLevel: 57, zone: "Frostmarch", areaId: "ZONE_013", regionalAreaAutoUnlock: true, drops: [{ itemId: "BP_DAWNFORGED_HATCHET", chance: 8e-3, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.4, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.11, min: 1, max: 1 }, { itemId: "FROSTIRON", chance: 0.2, min: 1, max: 1 }] },
-  { id: "LAKEBOUND_SPECTER", name: "Lakebound Specter", level: 62, hp: 1880, attack: 124, defense: 76, xp: 1080, gold: 65, secondsPerKill: 55, unlockLevel: 61, zone: "Frostmarch", areaId: "ZONE_013", regionalAreaAutoUnlock: true, drops: [{ itemId: "RIMEGLASS", chance: 0.36, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.16, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.09, min: 1, max: 1 }, { itemId: "BP_RIMEGLASS_ROD", chance: 8e-3, min: 1, max: 1 }] },
-  { id: "WYRMSPINE_GUARDIAN", name: "Wyrmspine Guardian", level: 69, hp: 2270, attack: 140, defense: 90, xp: 1310, gold: 78, secondsPerKill: 61, unlockLevel: 68, zone: "Frostmarch", areaId: "ZONE_015", regionalAreaAutoUnlock: true, drops: [{ itemId: "BP_DAWNFORGED_PICKAXE", chance: 8e-3, min: 1, max: 1 }, { itemId: "FROSTIRON", chance: 0.52, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.32, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.14, min: 1, max: 1 }] },
+  { id: "SUNSCAR_SCORPION", name: "Sunscar Scorpion", level: 28, hp: 610, attack: 52, defense: 31, xp: 350, gold: 21, secondsPerKill: 31, unlockLevel: 26, zone: "Saffron Gate", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.34, min: 1, max: 2 }, { itemId: "DUNEWOOD", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.24, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.14, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.09, min: 1, max: 1 }] },
+  { id: "DUNE_ORACLE", name: "Dune Oracle", level: 33, hp: 760, attack: 61, defense: 36, xp: 438, gold: 27, secondsPerKill: 35, unlockLevel: 31, zone: "Scorchwind Flats", drops: [{ itemId: "AMBERGLASS", chance: 0.48, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.37, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.1, min: 1, max: 1 }, { itemId: "DUNEWOOD", chance: 0.1, min: 1, max: 2 }, { itemId: "SWIFT_SIGIL", chance: 3e-3, min: 1, max: 1 }] },
+  { id: "GLASSBOUND_SENTINEL", name: "Glassbound Sentinel", level: 40, hp: 980, attack: 74, defense: 45, xp: 560, gold: 35, secondsPerKill: 40, unlockLevel: 38, zone: "Mirage Basin", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.48, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.49, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.2, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.12, min: 1, max: 1 }] },
+  { id: "SAFFRON_MARAUDER", name: "Saffron Marauder", level: 30, hp: 670, attack: 56, defense: 33, xp: 388, gold: 23, secondsPerKill: 33, unlockLevel: 29, zone: "Saffron Gate", drops: [{ itemId: "DUNEWOOD", chance: 0.52, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.13, min: 1, max: 1 }] },
+  { id: "GLASS_DUNE_STRIDER", name: "Glass Dune Strider", level: 35, hp: 815, attack: 66, defense: 38, xp: 474, gold: 29, secondsPerKill: 36, unlockLevel: 34, zone: "Scorchwind Flats", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.51, min: 1, max: 2 }, { itemId: "AMBERGLASS", chance: 0.12, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.04, min: 1, max: 1 }] },
+  { id: "MIRAGE_SHADE", name: "Mirage Shade", level: 38, hp: 905, attack: 72, defense: 41, xp: 521, gold: 32, secondsPerKill: 39, unlockLevel: 36, zone: "Mirage Basin", drops: [{ itemId: "AMBERGLASS", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.21, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.06, min: 1, max: 1 }] },
+  { id: "OBSERVATORY_KEEPER", name: "Observatory Keeper", level: 42, hp: 1090, attack: 79, defense: 50, xp: 622, gold: 38, secondsPerKill: 43, unlockLevel: 41, zone: "Tyrant's Crown", drops: [{ itemId: "ASTRAL_SCRIPT", chance: 0.43, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.3, min: 1, max: 1 }] },
+  { id: "ROYAL_SANDGUARD", name: "Royal Sandguard", level: 45, hp: 1240, attack: 87, defense: 58, xp: 705, gold: 43, secondsPerKill: 47, unlockLevel: 44, zone: "Tyrant's Crown", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.51, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.25, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.08, min: 1, max: 1 }] },
+  { id: "FROSTWOLF", name: "Frostwolf", level: 48, hp: 1220, attack: 88, defense: 55, xp: 710, gold: 43, secondsPerKill: 44, unlockLevel: 46, zone: "Thawgate", drops: [{ itemId: "FROSTIRON", chance: 0.42, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.08, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.06, min: 1, max: 1 }, { itemId: "BP_FROSTIRON_HATCHET", chance: 8e-3, min: 1, max: 1 }] },
+  { id: "BELLWRAITH", name: "Bellwraith", level: 56, hp: 1580, attack: 106, defense: 68, xp: 920, gold: 55, secondsPerKill: 50, unlockLevel: 53, zone: "Whitepine Reach", drops: [{ itemId: "RIMEGLASS", chance: 0.36, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.1, min: 1, max: 1 }, { itemId: "BP_FROSTIRON_PICKAXE", chance: 9e-3, min: 1, max: 1 }] },
+  { id: "CHOIR_HUNTER", name: "Choir Hunter", level: 66, hp: 2050, attack: 132, defense: 82, xp: 1180, gold: 70, secondsPerKill: 58, unlockLevel: 63, zone: "Wyrmspine", drops: [{ itemId: "BP_DAWNFORGED_ROD", chance: 8e-3, min: 1, max: 1 }, { itemId: "FROSTIRON", chance: 0.5, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.28, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }, { itemId: "BULWARK_SIGIL", chance: 3e-3, min: 1, max: 1 }] },
+  { id: "ICEBOUND_RAIDER", name: "Icebound Raider", level: 50, hp: 1330, attack: 93, defense: 58, xp: 766, gold: 47, secondsPerKill: 46, unlockLevel: 49, zone: "Thawgate", drops: [{ itemId: "FROSTIRON", chance: 0.44, min: 1, max: 2 }, { itemId: "RIME_RESIN", chance: 0.12, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.08, min: 1, max: 1 }] },
+  { id: "SNOW_TREANT", name: "Snow Treant", level: 53, hp: 1460, attack: 100, defense: 67, xp: 845, gold: 51, secondsPerKill: 48, unlockLevel: 51, zone: "Whitepine Reach", drops: [{ itemId: "WHITEPINE_LOG", chance: 0.52, min: 1, max: 2 }, { itemId: "RIME_RESIN", chance: 0.22, min: 1, max: 1 }, { itemId: "FROSTIRON", chance: 0.1, min: 1, max: 1 }] },
+  { id: "RIME_STALKER", name: "Rime Stalker", level: 59, hp: 1770, attack: 112, defense: 71, xp: 995, gold: 60, secondsPerKill: 53, unlockLevel: 57, zone: "Shiverlake", drops: [{ itemId: "BP_DAWNFORGED_HATCHET", chance: 8e-3, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.4, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.11, min: 1, max: 1 }, { itemId: "FROSTIRON", chance: 0.2, min: 1, max: 1 }] },
+  { id: "LAKEBOUND_SPECTER", name: "Lakebound Specter", level: 62, hp: 1880, attack: 124, defense: 76, xp: 1080, gold: 65, secondsPerKill: 55, unlockLevel: 61, zone: "Shiverlake", drops: [{ itemId: "RIMEGLASS", chance: 0.36, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.16, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.09, min: 1, max: 1 }, { itemId: "BP_RIMEGLASS_ROD", chance: 8e-3, min: 1, max: 1 }] },
+  { id: "WYRMSPINE_GUARDIAN", name: "Wyrmspine Guardian", level: 69, hp: 2270, attack: 140, defense: 90, xp: 1310, gold: 78, secondsPerKill: 61, unlockLevel: 68, zone: "Wyrmspine", drops: [{ itemId: "BP_DAWNFORGED_PICKAXE", chance: 8e-3, min: 1, max: 1 }, { itemId: "FROSTIRON", chance: 0.52, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.32, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.14, min: 1, max: 1 }] },
   { id: "BLACKGLASS_MIRELING", name: "Blackglass Mireling", level: 72, hp: 2480, attack: 154, defense: 96, xp: 1450, gold: 86, secondsPerKill: 63, unlockLevel: 71, zone: "Ashlands", drops: [{ itemId: "BANNER_ASH", chance: 0.42, min: 1, max: 2 }, { itemId: "BLACKGLASS_CORE", chance: 0.08, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.12, min: 1, max: 1 }] },
   { id: "CINDER_TITAN", name: "Cinder Titan", level: 80, hp: 3200, attack: 185, defense: 118, xp: 1840, gold: 108, secondsPerKill: 72, unlockLevel: 78, zone: "Ashlands", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.34, min: 1, max: 2 }, { itemId: "CINDER_HEART", chance: 0.08, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.2, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.16, min: 1, max: 1 }, { itemId: "BOSSBANE_SIGIL", chance: 25e-4, min: 1, max: 1 }] },
   { id: "ASHEN_REVENANT", name: "Ashen Revenant", level: 88, hp: 4100, attack: 224, defense: 142, xp: 2320, gold: 136, secondsPerKill: 82, unlockLevel: 86, zone: "Ashlands", drops: [{ itemId: "BANNER_ASH", chance: 0.55, min: 1, max: 2 }, { itemId: "CINDER_HEART", chance: 0.1, min: 1, max: 1 }, { itemId: "REGENT_SIGIL", chance: 0.04, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.28, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.22, min: 1, max: 1 }] },
-  { id: "DUSTVEIL_RUNNER", name: "Dustveil Runner", level: 32, hp: 750, attack: 67, defense: 33, xp: 450, gold: 28, secondsPerKill: 34, unlockLevel: 31, zone: "Sunscar", areaId: "ZONE_006", regionalAreaAutoUnlock: true, drops: [{ itemId: "DUNEWOOD", chance: 0.3, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.48, min: 1, max: 1 }] },
-  { id: "SANDPLATE_JUGGERNAUT", name: "Sandplate Juggernaut", level: 39, hp: 1060, attack: 77, defense: 63, xp: 630, gold: 39, secondsPerKill: 42, unlockLevel: 38, zone: "Sunscar", areaId: "ZONE_007", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.56, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.23, min: 1, max: 1 }] },
-  { id: "PRISM_HEXER", name: "Prism Hexer", level: 45, hp: 1190, attack: 99, defense: 51, xp: 780, gold: 46, secondsPerKill: 44, unlockLevel: 44, zone: "Sunscar", areaId: "ZONE_008", regionalAreaAutoUnlock: true, drops: [{ itemId: "AMBERGLASS", chance: 0.46, min: 1, max: 2 }, { itemId: "ASTRAL_SCRIPT", chance: 0.09, min: 1, max: 1 }, { itemId: "SUNSCALE", chance: 0.09, min: 1, max: 1 }] },
-  { id: "CROWN_EXECUTIONER", name: "Crown Executioner", level: 50, hp: 1590, attack: 114, defense: 77, xp: 1010, gold: 59, secondsPerKill: 51, unlockLevel: 49, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "GLASSBOUND_CORE", chance: 0.43, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.25, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.2, min: 1, max: 1 }] },
-  { id: "RIME_BERSERKER", name: "Rime Berserker", level: 57, hp: 1700, attack: 120, defense: 66, xp: 1160, gold: 63, secondsPerKill: 49, unlockLevel: 56, zone: "Frostmarch", areaId: "ZONE_011", regionalAreaAutoUnlock: true, drops: [{ itemId: "FROSTIRON", chance: 0.48, min: 1, max: 2 }, { itemId: "RIME_RESIN", chance: 0.18, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.1, min: 1, max: 1 }] },
-  { id: "FROSTNEEDLE_BROOD", name: "Frostneedle Brood", level: 64, hp: 2080, attack: 135, defense: 81, xp: 1510, gold: 80, secondsPerKill: 52, unlockLevel: 63, zone: "Frostmarch", areaId: "ZONE_012", regionalAreaAutoUnlock: true, drops: [{ itemId: "WHITEPINE_LOG", chance: 0.35, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.3, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }] },
-  { id: "CHOIR_DEFILER", name: "Choir Defiler", level: 70, hp: 2530, attack: 160, defense: 96, xp: 1910, gold: 99, secondsPerKill: 60, unlockLevel: 69, zone: "Frostmarch", areaId: "ZONE_013", regionalAreaAutoUnlock: true, drops: [{ itemId: "RIMEGLASS", chance: 0.35, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.19, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.13, min: 1, max: 1 }] },
-  { id: "STORMGLASS_COLOSSUS", name: "Stormglass Colossus", level: 75, hp: 3230, attack: 175, defense: 127, xp: 2400, gold: 124, secondsPerKill: 66, unlockLevel: 74, zone: "Frostmarch", areaId: "ZONE_015", regionalAreaAutoUnlock: true, drops: [{ itemId: "FROSTIRON", chance: 0.51, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.38, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.22, min: 1, max: 1 }] },
+  { id: "DUSTVEIL_RUNNER", name: "Dustveil Runner", level: 32, hp: 750, attack: 67, defense: 33, xp: 450, gold: 28, secondsPerKill: 34, unlockLevel: 31, zone: "Saffron Gate", drops: [{ itemId: "DUNEWOOD", chance: 0.3, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.48, min: 1, max: 1 }] },
+  { id: "SANDPLATE_JUGGERNAUT", name: "Sandplate Juggernaut", level: 39, hp: 1060, attack: 77, defense: 63, xp: 630, gold: 39, secondsPerKill: 42, unlockLevel: 38, zone: "Scorchwind Flats", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.56, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.23, min: 1, max: 1 }] },
+  { id: "PRISM_HEXER", name: "Prism Hexer", level: 45, hp: 1190, attack: 99, defense: 51, xp: 780, gold: 46, secondsPerKill: 44, unlockLevel: 44, zone: "Mirage Basin", drops: [{ itemId: "AMBERGLASS", chance: 0.46, min: 1, max: 2 }, { itemId: "ASTRAL_SCRIPT", chance: 0.09, min: 1, max: 1 }, { itemId: "SUNSCALE", chance: 0.09, min: 1, max: 1 }] },
+  { id: "CROWN_EXECUTIONER", name: "Crown Executioner", level: 50, hp: 1590, attack: 114, defense: 77, xp: 1010, gold: 59, secondsPerKill: 51, unlockLevel: 49, zone: "Tyrant's Crown", drops: [{ itemId: "GLASSBOUND_CORE", chance: 0.43, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.25, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.2, min: 1, max: 1 }] },
+  { id: "RIME_BERSERKER", name: "Rime Berserker", level: 57, hp: 1700, attack: 120, defense: 66, xp: 1160, gold: 63, secondsPerKill: 49, unlockLevel: 56, zone: "Thawgate", drops: [{ itemId: "FROSTIRON", chance: 0.48, min: 1, max: 2 }, { itemId: "RIME_RESIN", chance: 0.18, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.1, min: 1, max: 1 }] },
+  { id: "FROSTNEEDLE_BROOD", name: "Frostneedle Brood", level: 64, hp: 2080, attack: 135, defense: 81, xp: 1510, gold: 80, secondsPerKill: 52, unlockLevel: 63, zone: "Whitepine Reach", drops: [{ itemId: "WHITEPINE_LOG", chance: 0.35, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.3, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }] },
+  { id: "CHOIR_DEFILER", name: "Choir Defiler", level: 70, hp: 2530, attack: 160, defense: 96, xp: 1910, gold: 99, secondsPerKill: 60, unlockLevel: 69, zone: "Shiverlake", drops: [{ itemId: "RIMEGLASS", chance: 0.35, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.19, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.13, min: 1, max: 1 }] },
+  { id: "STORMGLASS_COLOSSUS", name: "Stormglass Colossus", level: 75, hp: 3230, attack: 175, defense: 127, xp: 2400, gold: 124, secondsPerKill: 66, unlockLevel: 74, zone: "Wyrmspine", drops: [{ itemId: "FROSTIRON", chance: 0.51, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.38, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.22, min: 1, max: 1 }] },
   { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 72e3, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
 ];
 var toolBlueprintItemIds = new Set(TOOL_BLUEPRINT_ITEMS.map((blueprint2) => blueprint2.id));
 var MONSTER_TIME_SCALE = 1.95;
 var MONSTER_STAT_SCALE = 1.07;
 var ADVANCED_REGION_MONSTER_MULTIPLIER = 1.2;
-var ADVANCED_MONSTER_REGIONS = /* @__PURE__ */ new Set(["King's Road", "Sunscar", "Frostmarch", "Ashlands"]);
+var ADVANCED_MONSTER_REGIONS = /* @__PURE__ */ new Set(["King's Road", ...SUNSCAR_CHAPTER_ZONE_NAMES, ...FROSTMARCH_CHAPTER_ZONE_NAMES, "Ashlands"]);
 function asterfallRawGemDrop(monster) {
   if (monster.boss || monster.level < 4 || monster.level > 25) return void 0;
   const familyId = monster.level >= 20 ? monster.attack >= monster.defense * 1.8 ? "stat_keen" : "stat_potent" : monster.level >= 16 ? monster.attack >= monster.defense * 1.7 ? "stat_precision" : "stat_ward" : monster.level >= 10 ? monster.attack >= monster.defense * 1.7 ? "stat_swift" : "stat_iron" : monster.attack >= monster.defense * 1.7 ? "stat_might" : "stat_vitality";
@@ -44988,7 +45116,7 @@ var MONSTERS = PREPARED_MONSTERS.map((monster) => {
     ...monster,
     // Regional chapter levels are now authored in the XP-rebased character scale.
     // Preserve legacy Asterfall/Ashlands rebase behavior to avoid unrelated changes.
-    unlockLevel: monster.zone === "Sunscar" || monster.zone === "Frostmarch" ? monster.unlockLevel : rebasedCombatLevelFromLegacyLevel(monster.unlockLevel),
+    unlockLevel: SUNSCAR_CHAPTER_ZONE_NAMES.has(monster.zone) || FROSTMARCH_CHAPTER_ZONE_NAMES.has(monster.zone) ? monster.unlockLevel : rebasedCombatLevelFromLegacyLevel(monster.unlockLevel),
     // Reduce other chance-based combat drops by 5% relative to their existing
     // chance. Holy Water's dedicated Faith catalog already contains the final
     // whole-percent rates after this 5% cut and a further 15% reduction.
@@ -45222,15 +45350,15 @@ function normalizeSanctuary(value) {
   return out;
 }
 function migrateLegacyCombatCompanionAccount(input) {
-  const account = { ...input?.account ?? {}, companionPhase2Profile: { ...input?.account?.companionPhase2Profile, showcaseSlotsUnlocked: input?.account?.companionPhase2Profile?.showcaseSlotsUnlocked ?? 1 } };
+  const account2 = { ...input?.account ?? {}, companionPhase2Profile: { ...input?.account?.companionPhase2Profile, showcaseSlotsUnlocked: input?.account?.companionPhase2Profile?.showcaseSlotsUnlocked ?? 1 } };
   const legacyOwned = uniqueKnown([
-    ...Array.isArray(account.unlockedCombatCompanionIds) ? account.unlockedCombatCompanionIds : [],
-    ...Array.isArray(account.ownedCombatUnitIds) ? account.ownedCombatUnitIds : [],
-    ...Array.isArray(account.unlockedCombatUnitIds) ? account.unlockedCombatUnitIds : [],
-    ...Array.isArray(account.ownedCompanionIds) ? account.ownedCompanionIds : [],
+    ...Array.isArray(account2.unlockedCombatCompanionIds) ? account2.unlockedCombatCompanionIds : [],
+    ...Array.isArray(account2.ownedCombatUnitIds) ? account2.ownedCombatUnitIds : [],
+    ...Array.isArray(account2.unlockedCombatUnitIds) ? account2.unlockedCombatUnitIds : [],
+    ...Array.isArray(account2.ownedCompanionIds) ? account2.ownedCompanionIds : [],
     ...Array.isArray(input?.ownedCombatUnitIds) ? input.ownedCombatUnitIds : []
   ]);
-  const sources = [account.combatCompanionProgress, account.combatUnitProgress, account.companionProgress, input?.combatUnitProgress].filter(Boolean);
+  const sources = [account2.combatCompanionProgress, account2.combatUnitProgress, account2.companionProgress, input?.combatUnitProgress].filter(Boolean);
   const merged = {};
   for (const source of sources) if (source && typeof source === "object") Object.assign(merged, source);
   const progress = {};
@@ -45238,26 +45366,26 @@ function migrateLegacyCombatCompanionAccount(input) {
     const def = combatCompanionDef(id);
     progress[id] = normalizeProgress(def, merged[id], legacyOwnedCompanionProgress());
   }
-  const explicitStarter = isStarterCompanionId(account.starterCombatCompanionId) && legacyOwned.includes(account.starterCombatCompanionId) ? account.starterCombatCompanionId : void 0;
+  const explicitStarter = isStarterCompanionId(account2.starterCombatCompanionId) && legacyOwned.includes(account2.starterCombatCompanionId) ? account2.starterCombatCompanionId : void 0;
   const legacyStarter = explicitStarter ?? legacyOwned.find(isStarterCompanionId);
-  const followup = isStarterCompanionId(account.starterFollowupCombatCompanionId) && legacyOwned.includes(account.starterFollowupCombatCompanionId) ? account.starterFollowupCombatCompanionId : void 0;
-  const third = isStarterCompanionId(account.starterThirdCombatCompanionId) && legacyOwned.includes(account.starterThirdCombatCompanionId) ? account.starterThirdCombatCompanionId : void 0;
+  const followup = isStarterCompanionId(account2.starterFollowupCombatCompanionId) && legacyOwned.includes(account2.starterFollowupCombatCompanionId) ? account2.starterFollowupCombatCompanionId : void 0;
+  const third = isStarterCompanionId(account2.starterThirdCombatCompanionId) && legacyOwned.includes(account2.starterThirdCombatCompanionId) ? account2.starterThirdCombatCompanionId : void 0;
   return {
     unlockedCombatCompanionIds: legacyOwned,
     combatCompanionProgress: progress,
-    companionUnlockProgress: Object.fromEntries(Object.entries(account.companionUnlockProgress ?? {}).filter(([, value]) => Number.isFinite(Number(value)) && Number(value) >= 0).map(([key, value]) => [key, Number(value)])),
+    companionUnlockProgress: Object.fromEntries(Object.entries(account2.companionUnlockProgress ?? {}).filter(([, value]) => Number.isFinite(Number(value)) && Number(value) >= 0).map(([key, value]) => [key, Number(value)])),
     starterCombatCompanionId: legacyStarter,
     starterFollowupCombatCompanionId: followup,
     starterThirdCombatCompanionId: third,
-    companionEssence: int(account.companionEssence),
-    bondstones: int(account.bondstones),
-    companionSanctuary: normalizeSanctuary(account.companionSanctuary),
-    companionTrialProjection: account.companionTrialProjection && typeof account.companionTrialProjection === "object" ? account.companionTrialProjection : void 0,
-    companionAssignments: Array.isArray(account.companionAssignments) ? account.companionAssignments.filter((entry2) => entry2 && typeof entry2.assignmentId === "string" && typeof entry2.missionId === "string").slice(-12) : [],
-    companionProvingGroundProjection: account.companionProvingGroundProjection && typeof account.companionProvingGroundProjection === "object" ? account.companionProvingGroundProjection : void 0,
-    companionCodexProjection: account.companionCodexProjection && typeof account.companionCodexProjection === "object" ? account.companionCodexProjection : void 0,
-    companionPhase2Profile: { favoriteCompanionId: typeof account.companionPhase2Profile?.favoriteCompanionId === "string" ? account.companionPhase2Profile.favoriteCompanionId : void 0, showcaseCompanionIds: Array.isArray(account.companionPhase2Profile?.showcaseCompanionIds) ? uniqueKnown(account.companionPhase2Profile.showcaseCompanionIds).slice(0, 3) : [], showcaseSlotsUnlocked: int(account.companionPhase2Profile?.showcaseSlotsUnlocked ?? (Number(input?.version) === 13 ? 1 : 3), 1, 3) || 1, discoveredCompanionIds: Array.isArray(account.companionPhase2Profile?.discoveredCompanionIds) ? uniqueKnown(account.companionPhase2Profile.discoveredCompanionIds) : [], claimedCodexMilestoneIds: Array.isArray(account.companionPhase2Profile?.claimedCodexMilestoneIds) ? [...new Set(account.companionPhase2Profile.claimedCodexMilestoneIds.filter((id) => typeof id === "string"))].slice(0, 100) : [], codexRewardIds: Array.isArray(account.companionPhase2Profile?.codexRewardIds) ? [...new Set(account.companionPhase2Profile.codexRewardIds.filter((id) => typeof id === "string"))].slice(0, 100) : [], bestCompanionTeamPower: int(account.companionPhase2Profile?.bestCompanionTeamPower) || void 0, highestCompanionTrialFloor: int(account.companionPhase2Profile?.highestCompanionTrialFloor) || void 0 },
-    companionOverflow: typeof account.companionOverflow?.weekKey === "string" ? { weekKey: account.companionOverflow.weekKey, essenceConvertedThisWeek: int(account.companionOverflow.essenceConvertedThisWeek) } : void 0
+    companionEssence: int(account2.companionEssence),
+    bondstones: int(account2.bondstones),
+    companionSanctuary: normalizeSanctuary(account2.companionSanctuary),
+    companionTrialProjection: account2.companionTrialProjection && typeof account2.companionTrialProjection === "object" ? account2.companionTrialProjection : void 0,
+    companionAssignments: Array.isArray(account2.companionAssignments) ? account2.companionAssignments.filter((entry2) => entry2 && typeof entry2.assignmentId === "string" && typeof entry2.missionId === "string").slice(-12) : [],
+    companionProvingGroundProjection: account2.companionProvingGroundProjection && typeof account2.companionProvingGroundProjection === "object" ? account2.companionProvingGroundProjection : void 0,
+    companionCodexProjection: account2.companionCodexProjection && typeof account2.companionCodexProjection === "object" ? account2.companionCodexProjection : void 0,
+    companionPhase2Profile: { favoriteCompanionId: typeof account2.companionPhase2Profile?.favoriteCompanionId === "string" ? account2.companionPhase2Profile.favoriteCompanionId : void 0, showcaseCompanionIds: Array.isArray(account2.companionPhase2Profile?.showcaseCompanionIds) ? uniqueKnown(account2.companionPhase2Profile.showcaseCompanionIds).slice(0, 3) : [], showcaseSlotsUnlocked: int(account2.companionPhase2Profile?.showcaseSlotsUnlocked ?? (Number(input?.version) === 13 ? 1 : 3), 1, 3) || 1, discoveredCompanionIds: Array.isArray(account2.companionPhase2Profile?.discoveredCompanionIds) ? uniqueKnown(account2.companionPhase2Profile.discoveredCompanionIds) : [], claimedCodexMilestoneIds: Array.isArray(account2.companionPhase2Profile?.claimedCodexMilestoneIds) ? [...new Set(account2.companionPhase2Profile.claimedCodexMilestoneIds.filter((id) => typeof id === "string"))].slice(0, 100) : [], codexRewardIds: Array.isArray(account2.companionPhase2Profile?.codexRewardIds) ? [...new Set(account2.companionPhase2Profile.codexRewardIds.filter((id) => typeof id === "string"))].slice(0, 100) : [], bestCompanionTeamPower: int(account2.companionPhase2Profile?.bestCompanionTeamPower) || void 0, highestCompanionTrialFloor: int(account2.companionPhase2Profile?.highestCompanionTrialFloor) || void 0 },
+    companionOverflow: typeof account2.companionOverflow?.weekKey === "string" ? { weekKey: account2.companionOverflow.weekKey, essenceConvertedThisWeek: int(account2.companionOverflow.essenceConvertedThisWeek) } : void 0
   };
 }
 function legacyEquippedCombatCompanionId(character) {
@@ -45348,21 +45476,21 @@ var GATHERING = [
   { id: "ASTER_IRON_VEIN", skillId: "mining", name: "Aster-Iron Vein", unlockLevel: 8, seconds: 24, xp: 18, itemId: "ASTER_IRON_ORE", min: 1, max: 2, zoneId: "OLD_MINES" },
   { id: "OATHSTONE_SEAM", skillId: "mining", name: "Oathstone Seam", unlockLevel: 16, seconds: 36, xp: 29, itemId: "OATHSTONE_ORE", min: 1, max: 1, zoneId: "OLD_MINES" },
   { id: "ECHO_QUARTZ_GEODE", skillId: "mining", name: "Echo Quartz Geode", unlockLevel: 20, seconds: 38, xp: 42, itemId: "ECHO_QUARTZ", min: 1, max: 1, zoneId: "OLD_MINES" },
-  { id: "SUNSTONE_OUTCROP", skillId: "mining", name: "Sunstone Outcrop", unlockLevel: 26, seconds: 48, xp: 92, itemId: "SUNSTONE_ORE", min: 1, max: 1, zoneId: "SUNSCAR", areaId: "ZONE_006" },
-  { id: "SCORCHWIND_SUNSTONE_SEAM", skillId: "mining", name: "Scorchwind Sunstone Seam", unlockLevel: 31, seconds: 53, xp: 109, itemId: "SUNSTONE_ORE", min: 1, max: 1, zoneId: "SUNSCAR", areaId: "ZONE_007" },
-  { id: "OBSERVATORY_SUNSTONE_GEODE", skillId: "mining", name: "Observatory Sunstone Geode", unlockLevel: 41, seconds: 76, xp: 155, itemId: "SUNSTONE_ORE", min: 1, max: 1, zoneId: "SUNSCAR", areaId: "ZONE_010" },
-  { id: "FROSTIRON_VEIN", skillId: "mining", name: "Frostiron Vein", unlockLevel: 46, seconds: 62, xp: 180, itemId: "FROSTIRON", min: 1, max: 1, zoneId: "FROSTMARCH", areaId: "ZONE_011" },
-  { id: "SHIVERLAKE_FROSTIRON_SEAM", skillId: "mining", name: "Shiverlake Frostiron Seam", unlockLevel: 58, seconds: 72, xp: 218, itemId: "FROSTIRON", min: 1, max: 1, zoneId: "FROSTMARCH", areaId: "ZONE_013" },
-  { id: "WYRMSPINE_FROSTIRON_VEIN", skillId: "mining", name: "Wyrmspine Frostiron Vein", unlockLevel: 65, seconds: 82, xp: 275, itemId: "FROSTIRON", min: 1, max: 1, zoneId: "FROSTMARCH", areaId: "ZONE_015" },
+  { id: "SUNSTONE_OUTCROP", skillId: "mining", name: "Sunstone Outcrop", unlockLevel: 26, seconds: 48, xp: 92, itemId: "SUNSTONE_ORE", min: 1, max: 1, zoneId: "SAFFRON_GATE" },
+  { id: "SCORCHWIND_SUNSTONE_SEAM", skillId: "mining", name: "Scorchwind Sunstone Seam", unlockLevel: 31, seconds: 53, xp: 109, itemId: "SUNSTONE_ORE", min: 1, max: 1, zoneId: "SCORCHWIND_FLATS" },
+  { id: "OBSERVATORY_SUNSTONE_GEODE", skillId: "mining", name: "Observatory Sunstone Geode", unlockLevel: 41, seconds: 76, xp: 155, itemId: "SUNSTONE_ORE", min: 1, max: 1, zoneId: "TYRANTS_CROWN" },
+  { id: "FROSTIRON_VEIN", skillId: "mining", name: "Frostiron Vein", unlockLevel: 46, seconds: 62, xp: 180, itemId: "FROSTIRON", min: 1, max: 1, zoneId: "THAWGATE" },
+  { id: "SHIVERLAKE_FROSTIRON_SEAM", skillId: "mining", name: "Shiverlake Frostiron Seam", unlockLevel: 58, seconds: 72, xp: 218, itemId: "FROSTIRON", min: 1, max: 1, zoneId: "SHIVERLAKE" },
+  { id: "WYRMSPINE_FROSTIRON_VEIN", skillId: "mining", name: "Wyrmspine Frostiron Vein", unlockLevel: 65, seconds: 82, xp: 275, itemId: "FROSTIRON", min: 1, max: 1, zoneId: "WYRMSPINE" },
   { id: "BLACKGLASS_VEIN", skillId: "mining", name: "Blackglass Vein", unlockLevel: 68, seconds: 78, xp: 310, itemId: "BLACKGLASS_ORE", min: 1, max: 1, zoneId: "ASHLANDS" },
   { id: "DEEP_BLACKGLASS_VEIN", skillId: "mining", name: "Deep Blackglass Vein", unlockLevel: 86, seconds: 92, xp: 430, itemId: "BLACKGLASS_ORE", min: 1, max: 1, zoneId: "ASHLANDS" },
   { id: "GREENWOOD_TREE", skillId: "woodcutting", name: "Greenwood Tree", unlockLevel: 1, seconds: 14, xp: 8, itemId: "GREENWOOD_LOG", min: 1, max: 2, zoneId: "GREENFIELDS" },
   { id: "IRONWOOD_TREE", skillId: "woodcutting", name: "Ironwood Tree", unlockLevel: 7, seconds: 24, xp: 17, itemId: "IRONWOOD_LOG", min: 1, max: 2, zoneId: "IRONWOOD" },
   { id: "CROWNWOOD_TREE", skillId: "woodcutting", name: "Crownwood Tree", unlockLevel: 15, seconds: 36, xp: 27, itemId: "CROWNWOOD_LOG", min: 1, max: 1, zoneId: "IRONWOOD" },
-  { id: "DUNEWOOD_TREE", skillId: "woodcutting", name: "Dunewood Tree", unlockLevel: 26, seconds: 46, xp: 88, itemId: "DUNEWOOD", min: 1, max: 1, zoneId: "SUNSCAR", areaId: "ZONE_006" },
-  { id: "SCORCHWIND_DUNEWOOD_GROVE", skillId: "woodcutting", name: "Scorchwind Dunewood Grove", unlockLevel: 32, seconds: 51, xp: 102, itemId: "DUNEWOOD", min: 1, max: 1, zoneId: "SUNSCAR", areaId: "ZONE_007" },
-  { id: "WHITEPINE_TREE", skillId: "woodcutting", name: "Whitepine Tree", unlockLevel: 46, seconds: 60, xp: 172, itemId: "WHITEPINE_LOG", min: 1, max: 1, zoneId: "FROSTMARCH", areaId: "ZONE_011" },
-  { id: "WHITEPINE_THICKET", skillId: "woodcutting", name: "Whitepine Thicket", unlockLevel: 51, seconds: 67, xp: 192, itemId: "WHITEPINE_LOG", min: 1, max: 1, zoneId: "FROSTMARCH", areaId: "ZONE_012" },
+  { id: "DUNEWOOD_TREE", skillId: "woodcutting", name: "Dunewood Tree", unlockLevel: 26, seconds: 46, xp: 88, itemId: "DUNEWOOD", min: 1, max: 1, zoneId: "SAFFRON_GATE" },
+  { id: "SCORCHWIND_DUNEWOOD_GROVE", skillId: "woodcutting", name: "Scorchwind Dunewood Grove", unlockLevel: 32, seconds: 51, xp: 102, itemId: "DUNEWOOD", min: 1, max: 1, zoneId: "SCORCHWIND_FLATS" },
+  { id: "WHITEPINE_TREE", skillId: "woodcutting", name: "Whitepine Tree", unlockLevel: 46, seconds: 60, xp: 172, itemId: "WHITEPINE_LOG", min: 1, max: 1, zoneId: "THAWGATE" },
+  { id: "WHITEPINE_THICKET", skillId: "woodcutting", name: "Whitepine Thicket", unlockLevel: 51, seconds: 67, xp: 192, itemId: "WHITEPINE_LOG", min: 1, max: 1, zoneId: "WHITEPINE_REACH" },
   { id: "CINDERWOOD_TREE", skillId: "woodcutting", name: "Cinderwood Tree", unlockLevel: 68, seconds: 76, xp: 300, itemId: "CINDERWOOD_LOG", min: 1, max: 1, zoneId: "ASHLANDS" },
   { id: "HEARTFIRE_CINDERWOOD", skillId: "woodcutting", name: "Heartfire Cinderwood", unlockLevel: 86, seconds: 90, xp: 420, itemId: "CINDERWOOD_LOG", min: 1, max: 1, zoneId: "ASHLANDS" },
   { id: "MEADOW_PERCH_POOL", skillId: "fishing", name: "Meadow Perch Pool", unlockLevel: 1, seconds: 16, xp: 8, itemId: "MEADOW_PERCH", min: 1, max: 2, zoneId: "GREENFIELDS" },
@@ -45372,10 +45500,10 @@ var GATHERING = [
   { id: "OATHSCALE_POOL", skillId: "fishing", name: "Oathscale Pool", unlockLevel: 16, seconds: 41, xp: 28, itemId: "OATHSCALE_PIKE", min: 1, max: 1, zoneId: "SILVERBROOK" },
   { id: "CAVE_LOACH_POOL", skillId: "fishing", name: "Cave Loach Pool", unlockLevel: 16, seconds: 39, xp: 27, itemId: "CAVE_LOACH", min: 1, max: 1, zoneId: "OLD_MINES" },
   { id: "CROWN_CARP_POOL", skillId: "fishing", name: "Crown Carp Pool", unlockLevel: 20, seconds: 44, xp: 34, itemId: "CROWN_CARP", min: 1, max: 1, zoneId: "KINGS_ROAD" },
-  { id: "OASIS_CARP_POOL", skillId: "fishing", name: "Oasis Carp Pool", unlockLevel: 26, seconds: 50, xp: 94, itemId: "OASIS_CARP", min: 1, max: 1, zoneId: "SUNSCAR", areaId: "ZONE_006" },
-  { id: "GLASSFIN_POOL", skillId: "fishing", name: "Glassfin Pool", unlockLevel: 36, seconds: 56, xp: 128, itemId: "GLASSFIN", min: 1, max: 1, zoneId: "SUNSCAR", areaId: "ZONE_008" },
-  { id: "ICEFISH_POOL", skillId: "fishing", name: "Icefin Pool", unlockLevel: 46, seconds: 66, xp: 188, itemId: "ICEFIN", min: 1, max: 1, zoneId: "FROSTMARCH", areaId: "ZONE_011" },
-  { id: "SHIVERLAKE_ICEFISH_POOL", skillId: "fishing", name: "Shiverlake Icefin Pool", unlockLevel: 59, seconds: 75, xp: 228, itemId: "ICEFIN", min: 1, max: 1, zoneId: "FROSTMARCH", areaId: "ZONE_013" },
+  { id: "OASIS_CARP_POOL", skillId: "fishing", name: "Oasis Carp Pool", unlockLevel: 26, seconds: 50, xp: 94, itemId: "OASIS_CARP", min: 1, max: 1, zoneId: "SAFFRON_GATE" },
+  { id: "GLASSFIN_POOL", skillId: "fishing", name: "Glassfin Pool", unlockLevel: 36, seconds: 56, xp: 128, itemId: "GLASSFIN", min: 1, max: 1, zoneId: "MIRAGE_BASIN" },
+  { id: "ICEFISH_POOL", skillId: "fishing", name: "Icefin Pool", unlockLevel: 46, seconds: 66, xp: 188, itemId: "ICEFIN", min: 1, max: 1, zoneId: "THAWGATE" },
+  { id: "SHIVERLAKE_ICEFISH_POOL", skillId: "fishing", name: "Shiverlake Icefin Pool", unlockLevel: 59, seconds: 75, xp: 228, itemId: "ICEFIN", min: 1, max: 1, zoneId: "SHIVERLAKE" },
   { id: "EMBERFIN_POOL", skillId: "fishing", name: "Emberfin Mire", unlockLevel: 72, seconds: 84, xp: 340, itemId: "EMBERFIN", min: 1, max: 1, zoneId: "ASHLANDS" },
   { id: "EMBERFIN_DEEPWATER", skillId: "fishing", name: "Emberfin Deepwater", unlockLevel: 86, seconds: 98, xp: 470, itemId: "EMBERFIN", min: 1, max: 1, zoneId: "ASHLANDS" },
   ...EQ2_MINING_NODES,
@@ -45850,22 +45978,29 @@ var FROSTFALL_EVENT2 = {
 
 // ../apps/mobile/src/content/world-map.ts
 init_progression();
+var SUNSCAR_FROSTMARCH_REGION_IDS = /* @__PURE__ */ new Set(["SAFFRON_GATE", "SCORCHWIND_FLATS", "MIRAGE_BASIN", "TYRANTS_CROWN", "THAWGATE", "WHITEPINE_REACH", "SHIVERLAKE", "WYRMSPINE"]);
 var WORLD_ZONES = [
   { availability: "released", id: "GREENFIELDS", name: "Greenfields", subtitle: "First hunts and a tougher return encounter", minLevel: 1, maxLevel: 20, x: 0.18, y: 0.76, accent: "#79b88a", symbol: "\u2726" },
   { availability: "released", id: "SILVERBROOK", name: "Silverbrook", subtitle: "River paths and drowned secrets", minLevel: 5, maxLevel: 22, x: 0.56, y: 0.7, accent: "#6aaed6", symbol: "\u2248" },
   { availability: "released", id: "IRONWOOD", name: "Ironwood Forest", subtitle: "Deep timber and ancient roots", minLevel: 7, maxLevel: 15, x: 0.28, y: 0.46, accent: "#4f9868", symbol: "\u2660" },
   { availability: "released", id: "OLD_MINES", name: "Old Mines", subtitle: "Ore veins and runebound tunnels", minLevel: 16, maxLevel: 19, x: 0.68, y: 0.42, accent: "#a68b72", symbol: "\u25C6" },
   { availability: "released", id: "KINGS_ROAD", name: "King's Road", subtitle: "Oathglass and the Fallen Knight", minLevel: 20, maxLevel: 25, x: 0.73, y: 0.16, accent: "#c69b55", symbol: "\u265B" },
-  { availability: "released", id: "SUNSCAR", name: "Sunscar", subtitle: "Glass deserts, buried observatories, and the road beyond Asterfall", minLevel: 26, maxLevel: 45, x: 0.89, y: 0.31, accent: "#d58b54", symbol: "\u263C" },
-  { availability: "released", id: "FROSTMARCH", name: "Frostmarch", subtitle: "Frozen passes where every bell carries through the ice", minLevel: 45, maxLevel: 70, x: 0.42, y: 0.1, accent: "#91c7dc", symbol: "\u2744" },
+  { availability: "released", id: "SAFFRON_GATE", name: "Saffron Gate", subtitle: "Caravan roads and the first settlements beyond Asterfall.", minLevel: 26, maxLevel: 33, x: 0.85, y: 0.38, accent: "#d4a05a", symbol: "\u263C" },
+  { availability: "released", id: "SCORCHWIND_FLATS", name: "Scorchwind Flats", subtitle: "Open glass-sand plains and fierce exposure.", minLevel: 32, maxLevel: 39, x: 0.91, y: 0.31, accent: "#c98744", symbol: "\u25C8" },
+  { availability: "released", id: "MIRAGE_BASIN", name: "Mirage Basin", subtitle: "Mirage pools and reflections that mislead travelers.", minLevel: 38, maxLevel: 45, x: 0.88, y: 0.24, accent: "#d58b54", symbol: "\u224B" },
+  { availability: "released", id: "TYRANTS_CROWN", name: "Tyrant's Crown", subtitle: "Royal ruins, the buried observatory and the Sand Tyrant.", minLevel: 44, maxLevel: 50, x: 0.93, y: 0.17, accent: "#b87a3e", symbol: "\u265B" },
+  { availability: "released", id: "THAWGATE", name: "Thawgate", subtitle: "Fortified northern gate and the last dependable shelter.", minLevel: 51, maxLevel: 58, x: 0.48, y: 0.16, accent: "#91c7dc", symbol: "\u2744" },
+  { availability: "released", id: "WHITEPINE_REACH", name: "Whitepine Reach", subtitle: "Snow forest with false trails and ancient frozen treants.", minLevel: 57, maxLevel: 64, x: 0.4, y: 0.1, accent: "#7bb8d2", symbol: "\u2660" },
+  { availability: "released", id: "SHIVERLAKE", name: "Shiverlake", subtitle: "Frozen lake and the resonant ruins beneath its ice.", minLevel: 63, maxLevel: 70, x: 0.35, y: 0.05, accent: "#a3d4e8", symbol: "\u2248" },
+  { availability: "released", id: "WYRMSPINE", name: "Wyrmspine", subtitle: "High mountain lair of the Frost Wyrm; Choir Caverns remain a dungeon.", minLevel: 69, maxLevel: 75, x: 0.44, y: 0.02, accent: "#6aabc8", symbol: "\u25C6" },
   { availability: "inDevelopment", id: "ASHLANDS", name: "Ashlands", subtitle: "Blackglass marshes and the crucible at the edge of the known road", minLevel: 71, maxLevel: 90, x: 0.12, y: 0.22, accent: "#a77972", symbol: "\u25C7", developmentNote: "Ashlands is in development. The region is visible as a preview, but travel, enemies, gathering routes and rewards are not yet available.", plannedActivities: ["Blackglass marshes", "Cinderwood gathering", "Crucible expeditions", "High-tier equipment"] },
   { availability: "inDevelopment", id: "VEILLANDS", name: "The Veillands", subtitle: "A reality-thin frontier beyond the known road", minLevel: 91, maxLevel: 110, x: 0.82, y: 0.08, accent: "#8a6bc9", symbol: "\u25C8", developmentNote: "The Veillands is a future high-level region. Its travel preview is visible now, while enemies, gathering routes and progression rewards remain in development.", plannedActivities: ["High-level combat", "Regional gathering", "Elite encounters", "Region progression"] }
 ].map((zone) => ({
   ...zone,
-  // Active Sunscar/Frostmarch now use XP-rebased level bands; older chapters
-  // and unreleased regions continue to use their existing legacy mapping.
-  minLevel: zone.id === "SUNSCAR" ? 26 : zone.id === "FROSTMARCH" ? 51 : rebasedCombatLevelFromLegacyLevel(zone.minLevel),
-  maxLevel: zone.id === "SUNSCAR" ? 50 : zone.id === "FROSTMARCH" ? 75 : rebasedCombatLevelFromLegacyLevel(zone.maxLevel)
+  // Sunscar/Frostmarch sub-regions use authored XP-rebased levels directly.
+  // Older chapters and unreleased regions continue to use legacy mapping.
+  minLevel: SUNSCAR_FROSTMARCH_REGION_IDS.has(zone.id) ? zone.minLevel : rebasedCombatLevelFromLegacyLevel(zone.minLevel),
+  maxLevel: SUNSCAR_FROSTMARCH_REGION_IDS.has(zone.id) ? zone.maxLevel : rebasedCombatLevelFromLegacyLevel(zone.maxLevel)
 }));
 
 // src/server/combat/calculations.ts
@@ -45889,7 +46024,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation, varia
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -45970,7 +46105,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash, _key) {
     super();
@@ -46038,7 +46173,7 @@ var HMAC = class extends Hash {
 var hmac = (hash, key, message) => new HMAC(hash, key).update(message).digest();
 hmac.create = (hash, key) => new HMAC(hash, key);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -46158,7 +46293,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -46298,7 +46433,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -49431,6 +49566,24 @@ function collectionBonusBreakdown(state, catalog2 = collectibleCatalogForState(s
 // ../apps/mobile/src/core/permanent-boosts.ts
 init_meal_buffs();
 
+// ../apps/mobile/src/core/dungeon-candy.ts
+var DUNGEON_CANDY_MAX_SECONDS = 5 * 3600;
+var DUNGEON_CANDY_DEFINITIONS = [
+  { buffTarget: "combat_xp", label: "+10% Combat XP", percent: 10, durationSeconds: 5 * 3600 },
+  { buffTarget: "skill_xp", label: "+10% Skill XP", percent: 10, durationSeconds: 5 * 3600 },
+  { buffTarget: "gathering_speed", label: "+10% Gathering speed", percent: 10, durationSeconds: 5 * 3600 }
+];
+function tickDungeonCandy(candy, nowMs) {
+  if (!candy || candy.remainingSeconds <= 0) return void 0;
+  const elapsed = Math.max(0, (nowMs - candy.lastUpdatedAtMs) / 1e3);
+  const remaining = candy.remainingSeconds - elapsed;
+  if (remaining <= 0) return void 0;
+  return { ...candy, remainingSeconds: remaining, lastUpdatedAtMs: nowMs };
+}
+function activeDungeonCandyBonus(character, nowMs = Date.now()) {
+  return tickDungeonCandy(character?.activeDungeonCandy, nowMs);
+}
+
 // ../apps/mobile/src/core/guild-skill-effects.ts
 var BPS = 1e4;
 function bonusMultiplier(bps) {
@@ -49448,120 +49601,25 @@ function guildSkillProfessionMultipliers(effects) {
 
 // ../apps/mobile/src/content/exploration.ts
 init_progression();
-
-// ../apps/mobile/src/content/regional-areas.ts
-var REGIONAL_AREAS = [
-  {
-    id: "ZONE_006",
-    regionId: "SUNSCAR",
-    name: "Saffron Gate",
-    minLevel: 26,
-    maxLevel: 33,
-    identity: "Caravan roads and the first settlements beyond Asterfall.",
-    activities: ["Sunstone", "Dunewood", "Oasis fishing"],
-    hazards: ["desert wind"]
-  },
-  {
-    id: "ZONE_007",
-    regionId: "SUNSCAR",
-    name: "Scorchwind Flats",
-    minLevel: 32,
-    maxLevel: 39,
-    identity: "Open glass-sand plains and fierce exposure.",
-    activities: ["Glass-sand mining", "Heat-scarred timber"],
-    hazards: ["exposure", "heat"]
-  },
-  {
-    id: "ZONE_008",
-    regionId: "SUNSCAR",
-    name: "Mirage Basin",
-    minLevel: 38,
-    maxLevel: 45,
-    identity: "Mirage pools and reflections that mislead travelers.",
-    activities: ["Glassfin", "Mirage botanicals"],
-    hazards: ["false trails"]
-  },
-  {
-    id: "ZONE_010",
-    regionId: "SUNSCAR",
-    name: "Tyrant's Crown",
-    minLevel: 44,
-    maxLevel: 50,
-    identity: "Royal ruins, the buried observatory and the Sand Tyrant.",
-    activities: ["Astral minerals", "Ancient herbs"],
-    hazards: ["glass storms", "sand pillars"]
-  },
-  {
-    id: "ZONE_011",
-    regionId: "FROSTMARCH",
-    name: "Thawgate",
-    minLevel: 51,
-    maxLevel: 58,
-    identity: "Fortified northern gate and the last dependable shelter.",
-    activities: ["Frostiron", "Whitepine", "Icefin"],
-    hazards: ["black ice"]
-  },
-  {
-    id: "ZONE_012",
-    regionId: "FROSTMARCH",
-    name: "Whitepine Reach",
-    minLevel: 57,
-    maxLevel: 64,
-    identity: "Snow forest with false trails and ancient frozen treants.",
-    activities: ["Snowbound timber", "Rime herbs"],
-    hazards: ["whiteout trails"]
-  },
-  {
-    id: "ZONE_013",
-    regionId: "FROSTMARCH",
-    name: "Shiverlake",
-    minLevel: 63,
-    maxLevel: 70,
-    identity: "Frozen lake and the resonant ruins beneath its ice.",
-    activities: ["Under-ice fishing", "Frostiron"],
-    hazards: ["thin ice"]
-  },
-  {
-    id: "ZONE_015",
-    regionId: "FROSTMARCH",
-    name: "Wyrmspine",
-    minLevel: 69,
-    maxLevel: 75,
-    identity: "High mountain lair of the Frost Wyrm; Choir Caverns remain a dungeon.",
-    activities: ["Wyrmspine ore", "Highland herbs"],
-    hazards: ["ice prison", "breath lines"]
-  }
-];
-var LEGACY_AREA_ALIASES = {
-  ZONE_009: "ZONE_010",
-  // Buried Observatory remains a location in Tyrant's Crown
-  ZONE_014: "ZONE_015"
-  // Choir Caverns stays a co-op dungeon
-};
-function regionalArea(regionId, areaId) {
-  if (!areaId) return void 0;
-  const normalized = LEGACY_AREA_ALIASES[areaId] ?? areaId;
-  return REGIONAL_AREAS.find((area) => area.regionId === regionId && area.id === normalized);
-}
-
-// ../apps/mobile/src/content/exploration.ts
+var SUNSCAR_FROST_ZONE_IDS = /* @__PURE__ */ new Set(["SAFFRON_GATE", "SCORCHWIND_FLATS", "MIRAGE_BASIN", "TYRANTS_CROWN", "THAWGATE", "WHITEPINE_REACH", "SHIVERLAKE", "WYRMSPINE"]);
 var EXPLORATION_ROUTES = [
   { id: "SCOUT_GREENFIELDS", zoneId: "GREENFIELDS", name: "Scout the Greenfields", seconds: 48, xp: 24, unlockMonsterId: "FIELD_WISP", requiredLevel: 1, requiredExplorationLevel: 1 },
   { id: "SCOUT_SILVERBROOK", zoneId: "SILVERBROOK", name: "Map Silverbrook", seconds: 72, xp: 42, unlockMonsterId: "SILVERFIN_SWARM", requiredLevel: 5, requiredExplorationLevel: 1 },
   { id: "SCOUT_IRONWOOD", zoneId: "IRONWOOD", name: "Trace Ironwood paths", seconds: 96, xp: 68, unlockMonsterId: "IRONWOOD_WOLF", unlockZoneId: "OLD_MINES", requiredLevel: 7, requiredExplorationLevel: 3 },
   { id: "SCOUT_OLD_MINES", zoneId: "OLD_MINES", name: "Survey the Old Mines", seconds: 120, xp: 110, unlockMonsterId: "CAVE_SKITTER", unlockZoneId: "KINGS_ROAD", requiredLevel: 16, requiredExplorationLevel: 4 },
-  { id: "SCOUT_KINGS_ROAD", zoneId: "KINGS_ROAD", name: "Survey the King's Road", seconds: 144, xp: 160, unlockMonsterId: "LANTERN_WRETCH", unlockZoneId: "SUNSCAR", requiredLevel: 20, requiredExplorationLevel: 5 },
-  { id: "SCOUT_SUNSCAR", zoneId: "SUNSCAR", areaId: "ZONE_006", name: "Chart Saffron Gate", seconds: 168, xp: 250, unlockMonsterId: "SUNSCAR_SCORPION", unlockZoneId: "FROSTMARCH", requiredLevel: 26, requiredExplorationLevel: 8 },
-  { id: "SCOUT_SUNSCAR_SCORCHWIND", zoneId: "SUNSCAR", areaId: "ZONE_007", name: "Survey Scorchwind Flats", seconds: 180, xp: 290, unlockMonsterId: "DUNE_ORACLE", prerequisiteRouteId: "SCOUT_SUNSCAR", requiredLevel: 31, requiredExplorationLevel: 9 },
-  { id: "SCOUT_SUNSCAR_MIRAGE", zoneId: "SUNSCAR", areaId: "ZONE_008", name: "Trace Mirage Basin", seconds: 192, xp: 340, unlockMonsterId: "GLASSBOUND_SENTINEL", prerequisiteRouteId: "SCOUT_SUNSCAR_SCORCHWIND", requiredLevel: 36, requiredExplorationLevel: 10 },
-  { id: "SCOUT_SUNSCAR_CROWN", zoneId: "SUNSCAR", areaId: "ZONE_010", name: "Chart Tyrant's Crown", seconds: 204, xp: 390, prerequisiteRouteId: "SCOUT_SUNSCAR_MIRAGE", requiredLevel: 41, requiredExplorationLevel: 11 },
-  { id: "SCOUT_FROSTMARCH", zoneId: "FROSTMARCH", name: "Follow the Frostmarch bells", seconds: 240, xp: 480, unlockMonsterId: "FROSTWOLF", unlockZoneId: "ASHLANDS", requiredLevel: 46, requiredExplorationLevel: 12 },
+  { id: "SCOUT_KINGS_ROAD", zoneId: "KINGS_ROAD", name: "Survey the King's Road", seconds: 144, xp: 160, unlockMonsterId: "LANTERN_WRETCH", unlockZoneId: "SAFFRON_GATE", requiredLevel: 20, requiredExplorationLevel: 5 },
+  { id: "SCOUT_SUNSCAR", zoneId: "SAFFRON_GATE", name: "Chart Saffron Gate", seconds: 168, xp: 250, unlockMonsterId: "SUNSCAR_SCORPION", unlockZoneId: "SCORCHWIND_FLATS", requiredLevel: 26, requiredExplorationLevel: 8 },
+  { id: "SCOUT_SUNSCAR_SCORCHWIND", zoneId: "SCORCHWIND_FLATS", name: "Survey Scorchwind Flats", seconds: 180, xp: 290, unlockMonsterId: "DUNE_ORACLE", unlockZoneId: "MIRAGE_BASIN", prerequisiteRouteId: "SCOUT_SUNSCAR", requiredLevel: 32, requiredExplorationLevel: 9 },
+  { id: "SCOUT_SUNSCAR_MIRAGE", zoneId: "MIRAGE_BASIN", name: "Trace Mirage Basin", seconds: 192, xp: 340, unlockMonsterId: "GLASSBOUND_SENTINEL", unlockZoneId: "TYRANTS_CROWN", prerequisiteRouteId: "SCOUT_SUNSCAR_SCORCHWIND", requiredLevel: 38, requiredExplorationLevel: 10 },
+  { id: "SCOUT_SUNSCAR_CROWN", zoneId: "TYRANTS_CROWN", name: "Chart Tyrant's Crown", seconds: 204, xp: 390, unlockZoneId: "THAWGATE", prerequisiteRouteId: "SCOUT_SUNSCAR_MIRAGE", requiredLevel: 44, requiredExplorationLevel: 11 },
+  { id: "SCOUT_FROSTMARCH", zoneId: "THAWGATE", name: "Follow the Frostmarch bells", seconds: 240, xp: 480, unlockMonsterId: "FROSTWOLF", unlockZoneId: "WHITEPINE_REACH", requiredLevel: 51, requiredExplorationLevel: 12 },
+  { id: "SCOUT_FROSTMARCH_WHITEPINE", zoneId: "WHITEPINE_REACH", name: "Survey Whitepine Reach", seconds: 252, xp: 530, unlockMonsterId: "BELLWRAITH", unlockZoneId: "SHIVERLAKE", prerequisiteRouteId: "SCOUT_FROSTMARCH", requiredLevel: 57, requiredExplorationLevel: 13 },
+  { id: "SCOUT_FROSTMARCH_SHIVERLAKE", zoneId: "SHIVERLAKE", name: "Chart Shiverlake", seconds: 264, xp: 590, unlockMonsterId: "RIME_STALKER", unlockZoneId: "WYRMSPINE", prerequisiteRouteId: "SCOUT_FROSTMARCH_WHITEPINE", requiredLevel: 63, requiredExplorationLevel: 14 },
+  { id: "SCOUT_FROSTMARCH_WYRMSPINE", zoneId: "WYRMSPINE", name: "Map Wyrmspine", seconds: 276, xp: 650, unlockMonsterId: "CHOIR_HUNTER", unlockZoneId: "ASHLANDS", prerequisiteRouteId: "SCOUT_FROSTMARCH_SHIVERLAKE", requiredLevel: 69, requiredExplorationLevel: 15 },
   { id: "SCOUT_ASHLANDS", zoneId: "ASHLANDS", name: "Read the Ashlands smoke", seconds: 288, xp: 720, unlockMonsterId: "BLACKGLASS_MIRELING", requiredLevel: 71, requiredExplorationLevel: 16 }
 ].map((route) => ({
   ...route,
-  // New chapters use already-rebased character levels. Never run them through
-  // the legacy 1–50 conversion, or a survey can unlock before its own area.
-  requiredLevel: route.zoneId === "SUNSCAR" && route.areaId ? regionalArea("SUNSCAR", route.areaId)?.minLevel ?? route.requiredLevel : route.id === "SCOUT_FROSTMARCH" ? 51 : rebasedCombatLevelFromLegacyLevel(route.requiredLevel)
+  requiredLevel: SUNSCAR_FROST_ZONE_IDS.has(route.zoneId) ? route.requiredLevel : rebasedCombatLevelFromLegacyLevel(route.requiredLevel)
 }));
 function explorationGatheringSpeedBonus(level) {
   return Math.min(10, Math.max(0, Math.floor(level / 10))) / 100;
@@ -49737,6 +49795,13 @@ function characterPermanentMultipliers(state) {
     if (meal.kind === "crafting_speed" || meal.kind === "noncombat_speed") result.craftingSpeedMultiplier *= boost;
     if (meal.kind === "combat_xp") result.characterXpMultiplier *= boost;
   }
+  const dungeonCandy = activeDungeonCandyBonus(c);
+  if (dungeonCandy) {
+    const boost = 1 + dungeonCandy.percent / 100;
+    if (dungeonCandy.buffTarget === "gathering_speed") result.gatheringSpeedMultiplier *= boost;
+    if (dungeonCandy.buffTarget === "skill_xp") result.skillXpMultiplier *= boost;
+    if (dungeonCandy.buffTarget === "combat_xp") result.characterXpMultiplier *= boost;
+  }
   if (state.guildSkillEffects) {
     const g = guildSkillProfessionMultipliers(state.guildSkillEffects);
     result = merge(result, { ...BASE, gatheringSpeedMultiplier: g.gatheringSpeedMultiplier, craftingSpeedMultiplier: g.craftingSpeedMultiplier, skillXpMultiplier: g.skillXpMultiplier });
@@ -49849,6 +49914,10 @@ init_progression();
 function preparationEffects(_preparation) {
   return { attack: 1, outgoing: 1, damage: 1, healing: 1, shielding: 1, itemId: void 0 };
 }
+
+// ../apps/mobile/src/core/world-navigation.ts
+var POST_CHAPTER_ONE_REGIONS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS, "ASHLANDS"]);
+var RETAINED_VISIT_IDS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS]);
 
 // ../apps/mobile/src/core/processing.ts
 init_progression();
@@ -50110,8 +50179,8 @@ function weaponBonusConfig(itemId, rarity, version = WEAPON_BONUS_ROLL_VERSION) 
   const role2 = CLASSES.find((c) => c.id === item.classRestriction)?.role;
   if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 || version !== 7 && version !== 8 && !role2) return void 0;
   const count = tier >= 5 || (version === 7 || version === 8 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
-  const pool = version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role2] : version === 5 ? ROLE_POOL[role2] : version === 4 ? V4_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL[role2] : LEGACY_ROLE_POOL[role2];
-  return { tier, role: role2, count, pool };
+  const pool2 = version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role2] : version === 5 ? ROLE_POOL[role2] : version === 4 ? V4_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL[role2] : LEGACY_ROLE_POOL[role2];
+  return { tier, role: role2, count, pool: pool2 };
 }
 function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROLL_VERSION) {
   const cfg = weaponBonusConfig(itemId, rarity, version);
@@ -50177,8 +50246,8 @@ function equipmentBonusConfig(itemId, rarity, version = EQUIPMENT_BONUS_ROLL_VER
   const role2 = CLASSES.find((c) => c.id === item.classRestriction)?.role;
   if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 && version !== 7 || version !== 6 && version !== 7 && !role2) return void 0;
   const count = tier >= 5 || (version === 6 || version === 7 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
-  const pool = version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role2] : version === 2 ? V2_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL2[role2] : version === 4 ? ROLE_POOL2[role2] : LAUNCH_SAFE_ROLE_POOL[role2];
-  return { tier, role: role2, slot: item.slot, count, pool };
+  const pool2 = version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role2] : version === 2 ? V2_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL2[role2] : version === 4 ? ROLE_POOL2[role2] : LAUNCH_SAFE_ROLE_POOL[role2];
+  return { tier, role: role2, slot: item.slot, count, pool: pool2 };
 }
 function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQUIPMENT_BONUS_ROLL_VERSION) {
   const band = tier === 1 && (version === 5 || version === 6 || version === 7) ? 2 : bandForTier(tier);
@@ -50384,6 +50453,7 @@ function gearStatsAtRank(itemId, rank) {
   return { hp: scale(item.hp ?? 0), attack: scale(item.attack ?? 0), defense: scale(item.defense ?? 0) };
 }
 function enhancedGearStatsAtRank(state, itemId, rank, instanceId) {
+  if (itemId.startsWith("WB64_")) return { hp: 0, attack: 0, defense: 0 };
   const instance = instanceId ? craftedGearInstances(state).find((row) => row.id === instanceId && row.itemId === itemId) : equippedCraftedInstance(state, itemId);
   if (instanceId && !instance) throw new Error("Unknown equipment copy");
   const stats6 = gearStatsAtRank(itemId, rank);
@@ -51793,9 +51863,9 @@ var COOP_ROUTE_CONTENT = Object.freeze({
   EXP_008: themed("ASH_CRUCIBLE")
 });
 function coopContentPool(expeditionId, kind) {
-  const pool = COOP_ROUTE_CONTENT[expeditionId]?.[kind];
-  if (!pool || pool.length < 3 || new Set(pool).size !== pool.length) throw new Error("invalid_expedition_content_pool");
-  return pool;
+  const pool2 = COOP_ROUTE_CONTENT[expeditionId]?.[kind];
+  if (!pool2 || pool2.length < 3 || new Set(pool2).size !== pool2.length) throw new Error("invalid_expedition_content_pool");
+  return pool2;
 }
 
 // src/server/combat/pve-encounter-identity.ts
@@ -53579,18 +53649,9 @@ function coopEntryHandler(services) {
 var DUNGEON_SHOP_LIVE_V1 = true;
 var DUNGEON_SHOP_CATALOG_VERSION = "dungeon-marks-shop-v3-2026-11-15";
 var DUNGEON_SHOP_CATALOG_V1 = Object.freeze([
-  { id: "dshop_tempering_satchel", name: "Delver Tempering Satchel", category: "supply", marks: 120, perUtcWeek: 2, grant: { kind: "material", itemId: "TEMPERING_DUST", quantity: 10, accountBound: true } },
-  { id: "dshop_gem_dust_cache", name: "Gem Dust Cache", category: "supply", marks: 240, perUtcWeek: 1, grant: { kind: "material", itemId: "GEM_DUST", quantity: 8, accountBound: true } },
-  { id: "dshop_tempering_core_cache", name: "Tempering Core Cache", category: "supply", marks: 450, perUtcWeek: 1, grant: { kind: "material", itemId: "TEMPERING_CORE", quantity: 2, accountBound: true } },
-  { id: "dshop_moss_fiber_100", name: "Moss Fiber \xD7100", category: "material", marks: 150, perUtcWeek: 1, grant: { kind: "crafting_bundle", itemId: "MOSS_FIBER", quantity: 100, tier: 1 } },
-  { id: "dshop_greenwood_log_100", name: "Greenwood Log \xD7100", category: "material", marks: 150, perUtcWeek: 1, grant: { kind: "crafting_bundle", itemId: "GREENWOOD_LOG", quantity: 100, tier: 1 } },
-  { id: "dshop_wolf_pelt_100", name: "Wolf Pelt \xD7100", category: "material", marks: 300, perUtcWeek: 1, grant: { kind: "crafting_bundle", itemId: "WOLF_PELT", quantity: 100, tier: 2 } },
-  { id: "dshop_ironwood_log_100", name: "Ironwood Log \xD7100", category: "material", marks: 300, perUtcWeek: 1, grant: { kind: "crafting_bundle", itemId: "IRONWOOD_LOG", quantity: 100, tier: 2 } },
-  { id: "dshop_dunewood_100", name: "Dunewood \xD7100", category: "material", marks: 600, perUtcWeek: 1, grant: { kind: "crafting_bundle", itemId: "DUNEWOOD", quantity: 100, tier: 3 } },
-  { id: "dshop_sunscale_100", name: "Sunscale \xD7100", category: "material", marks: 600, perUtcWeek: 1, grant: { kind: "crafting_bundle", itemId: "SUNSCALE", quantity: 100, tier: 3 } },
-  { id: "dshop_sunstone_ingot_100", name: "Sunstone Ingot \xD7100", category: "material", marks: 1e3, perUtcWeek: 1, grant: { kind: "crafting_bundle", itemId: "SUNSTONE_INGOT", quantity: 100, tier: 4 } },
-  { id: "dshop_companion_essence", name: "Companion Essence Cache", category: "companion", marks: 400, perUtcWeek: 1, grant: { kind: "account_resource", field: "companionEssence", quantity: 100 } },
-  { id: "dshop_bondstone", name: "Bondstone", category: "companion", marks: 750, perUtcWeek: 1, grant: { kind: "account_resource", field: "bondstones", quantity: 1 } },
+  { id: "dshop_asterfall_chest", name: "Asterfall Chest", category: "chest", marks: 300, perUtcWeek: 3, firstClearRegion: "Asterfall", grant: { kind: "regional_chest", chestRegion: "Asterfall" } },
+  { id: "dshop_sunscar_chest", name: "Sunscar Chest", category: "chest", marks: 600, perUtcWeek: 3, firstClearRegion: "Sunscar", grant: { kind: "regional_chest", chestRegion: "Sunscar" } },
+  { id: "dshop_frostmarch_chest", name: "Frostmarch Chest", category: "chest", marks: 900, perUtcWeek: 3, firstClearRegion: "Frostmarch", grant: { kind: "regional_chest", chestRegion: "Frostmarch" } },
   { id: "dshop_asterfall_icon", name: "Warden's Lantern", category: "icon", marks: 500, firstClearRegion: "Asterfall", permanent: true, grant: { kind: "profile_collectible", accountField: "unlockedProfileIconIds", rewardId: "dungeon:asterfall:wardens-lantern", rarity: "Rare" } },
   { id: "dshop_asterfall_border", name: "Briarbound Frame", category: "border", marks: 950, firstClearRegion: "Asterfall", permanent: true, grant: { kind: "profile_collectible", accountField: "unlockedProfileBorderIds", rewardId: "dungeon:asterfall:briarbound-frame", rarity: "Epic", bonus: { target: "gatheringYield", ownedBps: 50, activeBps: 200 } } },
   { id: "dshop_asterfall_background", name: "Rootbound Sanctuary", category: "background", marks: 1500, firstClearRegion: "Asterfall", permanent: true, grant: { kind: "profile_collectible", accountField: "unlockedProfileBackgroundIds", rewardId: "dungeon:asterfall:rootbound-sanctuary", rarity: "Epic", bonus: { target: "hp", ownedBps: 50, activeBps: 200 } } },
@@ -53602,7 +53663,10 @@ var DUNGEON_SHOP_CATALOG_V1 = Object.freeze([
   { id: "dshop_frostmarch_icon", name: "Resonant Bell", category: "icon", marks: 500, firstClearRegion: "Frostmarch", permanent: true, grant: { kind: "profile_collectible", accountField: "unlockedProfileIconIds", rewardId: "dungeon:frostmarch:resonant-bell", rarity: "Rare" } },
   { id: "dshop_frostmarch_border", name: "Frostbound Chime", category: "border", marks: 950, firstClearRegion: "Frostmarch", permanent: true, grant: { kind: "profile_collectible", accountField: "unlockedProfileBorderIds", rewardId: "dungeon:frostmarch:frostbound-chime", rarity: "Epic", bonus: { target: "fishingSpeed", ownedBps: 50, activeBps: 200 } } },
   { id: "dshop_frostmarch_background", name: "Shiverlake Reflections", category: "background", marks: 1500, firstClearRegion: "Frostmarch", permanent: true, grant: { kind: "profile_collectible", accountField: "unlockedProfileBackgroundIds", rewardId: "dungeon:frostmarch:shiverlake-reflections", rarity: "Epic", bonus: { target: "defense", ownedBps: 50, activeBps: 200 } } },
-  { id: "dshop_frostmarch_pet", name: "Choirbell Sprite", category: "pet", marks: 3e3, firstClearRegion: "Frostmarch", permanent: true, grant: { kind: "profile_collectible", accountField: "unlockedCosmeticPetIds", rewardId: "DUNGEON_PET_FROSTMARCH_001", rarity: "Epic", bonus: { target: "actionSpeed", ownedBps: 50, activeBps: 300 } } }
+  { id: "dshop_frostmarch_pet", name: "Choirbell Sprite", category: "pet", marks: 3e3, firstClearRegion: "Frostmarch", permanent: true, grant: { kind: "profile_collectible", accountField: "unlockedCosmeticPetIds", rewardId: "DUNGEON_PET_FROSTMARCH_001", rarity: "Epic", bonus: { target: "actionSpeed", ownedBps: 50, activeBps: 300 } } },
+  { id: "dshop_candy_combat_xp", name: "Delver Combat Candy", category: "candy", marks: 200, perUtcWeek: 1, grant: { kind: "timed_consumable", buffTarget: "combat_xp", percent: 10, durationSeconds: 5 * 3600 } },
+  { id: "dshop_candy_skill_xp", name: "Delver Skill Candy", category: "candy", marks: 200, perUtcWeek: 1, grant: { kind: "timed_consumable", buffTarget: "skill_xp", percent: 10, durationSeconds: 5 * 3600 } },
+  { id: "dshop_candy_gathering_speed", name: "Delver Gathering Candy", category: "candy", marks: 200, perUtcWeek: 1, grant: { kind: "timed_consumable", buffTarget: "gathering_speed", percent: 10, durationSeconds: 5 * 3600 } }
 ]);
 function dungeonShopOfferV1(itemId) {
   return DUNGEON_SHOP_CATALOG_V1.find((offer) => offer.id === itemId);
@@ -53615,16 +53679,16 @@ function dungeonShopUtcWeekKey(nowMs) {
   date.setUTCDate(date.getUTCDate() - (day === 0 ? 6 : day - 1));
   return date.toISOString().slice(0, 10);
 }
-function dungeonShopQuoteV1(itemId, account, serverPrice) {
+function dungeonShopQuoteV1(itemId, account2, serverPrice) {
   const offer = dungeonShopOfferV1(itemId);
-  if (!offer) return { status: "unknown_offer", marks: account.marks, price: 0, remaining: null };
+  if (!offer) return { status: "unknown_offer", marks: account2.marks, price: 0, remaining: null };
   const price = serverPrice ?? offer.marks;
   if (!Number.isSafeInteger(price) || price < 1 || price >= 1e6) throw new Error("invalid_server_shop_price");
-  const purchased = account.purchasesThisUtcWeek[itemId] ?? 0;
+  const purchased = account2.purchasesThisUtcWeek[itemId] ?? 0;
   const remaining = offer.perUtcWeek === void 0 ? null : Math.max(0, offer.perUtcWeek - purchased);
   const ownedId = offer.grant.kind === "profile_collectible" ? offer.grant.rewardId : null;
-  const status = offer.firstClearRegion && !account.clearedRegions.includes(offer.firstClearRegion) ? "region_locked" : offer.grant.kind === "crafting_bundle" && !account.unlockedCraftingTiers.includes(offer.grant.tier) ? "crafting_tier_locked" : ownedId && account.ownedRewardIds.includes(ownedId) ? "already_owned" : remaining !== null && remaining === 0 ? "weekly_limit" : account.marks < price ? "insufficient_marks" : "eligible";
-  return { status, marks: account.marks, price, remaining };
+  const status = offer.firstClearRegion && !account2.clearedRegions.includes(offer.firstClearRegion) ? "region_locked" : offer.grant.kind === "crafting_bundle" && !account2.unlockedCraftingTiers.includes(offer.grant.tier) ? "crafting_tier_locked" : ownedId && account2.ownedRewardIds.includes(ownedId) ? "already_owned" : remaining !== null && remaining === 0 ? "weekly_limit" : account2.marks < price ? "insufficient_marks" : "eligible";
+  return { status, marks: account2.marks, price, remaining };
 }
 function dungeonShopPurchasesEnabledV1() {
   return DUNGEON_SHOP_LIVE_V1;
@@ -53638,6 +53702,8 @@ function validateDungeonShopCatalogV1() {
     if (offer.permanent === true && offer.perUtcWeek !== void 0) throw new Error("permanent_offer_weekly_limit");
     if (offer.perUtcWeek !== void 0 && (!Number.isSafeInteger(offer.perUtcWeek) || offer.perUtcWeek < 1)) throw new Error("invalid_dungeon_shop_limit");
     if (offer.grant.kind === "crafting_bundle" && (offer.category !== "material" || offer.grant.quantity !== 100 || ![1, 2, 3, 4].includes(offer.grant.tier) || offer.perUtcWeek !== 1 || offer.permanent)) throw new Error("invalid_crafting_bundle");
+    if (offer.grant.kind === "regional_chest" && (offer.category !== "chest" || !["Asterfall", "Sunscar", "Frostmarch"].includes(offer.grant.chestRegion))) throw new Error("invalid_regional_chest");
+    if (offer.grant.kind === "timed_consumable" && (offer.category !== "candy" || offer.permanent || !offer.perUtcWeek || offer.grant.percent <= 0 || offer.grant.durationSeconds <= 0)) throw new Error("invalid_timed_consumable");
     if (offer.grant.kind === "profile_collectible") {
       if (!offer.permanent || rewardIds.has(offer.grant.rewardId)) throw new Error("duplicate_or_unbounded_dungeon_collectible");
       rewardIds.add(offer.grant.rewardId);
@@ -53649,7 +53715,7 @@ function validateDungeonShopCatalogV1() {
 validateDungeonShopCatalogV1();
 
 // online/dungeon-shop.ts
-var category = (offer) => offer.grant.kind === "crafting_bundle" ? offer.grant.quantity + " \xD7 " + offer.grant.itemId.replace(/_/g, " ") + " \xB7 Shared Bank" : offer.grant.kind === "material" ? offer.grant.quantity + " \xD7 " + offer.grant.itemId.replace(/_/g, " ") : offer.grant.kind === "account_resource" ? offer.grant.quantity + " " + (offer.grant.field === "bondstones" ? "Bondstones" : "Companion Essence") : offer.grant.bonus ? "+ " + (offer.grant.bonus.activeBps / 100).toFixed(2) + "% " + offer.grant.bonus.target + " equipped; +" + (offer.grant.bonus.ownedBps / 100).toFixed(2) + "% owned" : "Profile icon \xB7 visual only";
+var category = (offer) => offer.grant.kind === "regional_chest" ? "Regional Chest \xB7 2 reward rolls" : offer.grant.kind === "crafting_bundle" ? offer.grant.quantity + " \xD7 " + offer.grant.itemId.replace(/_/g, " ") + " \xB7 Shared Bank" : offer.grant.kind === "material" ? offer.grant.quantity + " \xD7 " + offer.grant.itemId.replace(/_/g, " ") : offer.grant.kind === "account_resource" ? offer.grant.quantity + " " + (offer.grant.field === "bondstones" ? "Bondstones" : "Companion Essence") : offer.grant.kind === "timed_consumable" ? "+" + offer.grant.percent + "% " + offer.grant.buffTarget.replace(/_/g, " ") + " \xB7 " + Math.floor(offer.grant.durationSeconds / 3600) + "h" : offer.grant.bonus ? "+ " + (offer.grant.bonus.activeBps / 100).toFixed(2) + "% " + offer.grant.bonus.target + " equipped; +" + (offer.grant.bonus.ownedBps / 100).toFixed(2) + "% owned" : "Profile icon \xB7 visual only";
 function sanitizedSnapshot(raw2) {
   if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) throw new GameplayError("invalid_dungeon_shop_snapshot");
   const s2 = raw2;
@@ -53692,18 +53758,18 @@ function makeDungeonShopController(services) {
           lockReason: "Shop preview only \u2014 no purchases are available."
         }))
       };
-      const account = sanitizedSnapshot(await services.rpc("dungeon_shop_snapshot_server_v1", { p_account_id: accountId }));
+      const account2 = sanitizedSnapshot(await services.rpc("dungeon_shop_snapshot_server_v1", { p_account_id: accountId }));
       return {
         currency: "expedition_mark",
         catalogueVersion: DUNGEON_SHOP_CATALOG_VERSION,
-        balance: account.marks,
-        shopEnabled: account.shopEnabled,
+        balance: account2.marks,
+        shopEnabled: account2.shopEnabled,
         nextUtcWeekReset: nextUtcMonday(nowMs),
         offers: DUNGEON_SHOP_CATALOG_V1.map((offer) => {
-          const published = account.shopEnabled && account.releasedPrices[offer.id] !== void 0;
-          const price = account.releasedPrices[offer.id] ?? offer.marks;
-          const quote = dungeonShopQuoteV1(offer.id, account, price);
-          const owned = offer.grant.kind === "profile_collectible" && account.ownedRewardIds.includes(offer.grant.rewardId);
+          const published = account2.shopEnabled && account2.releasedPrices[offer.id] !== void 0;
+          const price = account2.releasedPrices[offer.id] ?? offer.marks;
+          const quote = dungeonShopQuoteV1(offer.id, account2, price);
+          const owned = offer.grant.kind === "profile_collectible" && account2.ownedRewardIds.includes(offer.grant.rewardId);
           return {
             id: offer.id,
             name: offer.name,
@@ -53725,6 +53791,8 @@ function makeDungeonShopController(services) {
     async purchase(accountId, offerId, requestId) {
       if (!dungeonShopPurchasesEnabledV1()) throw new GameplayError("dungeon_shop_unreleased", 403);
       if (!/^dshop_[a-z0-9_]{1,80}$/.test(offerId) || !DUNGEON_SHOP_CATALOG_V1.some((v) => v.id === offerId) || !/^[A-Za-z0-9_-]{8,128}$/.test(requestId)) throw new GameplayError("invalid_dungeon_shop_request");
+      const offer = DUNGEON_SHOP_CATALOG_V1.find((v) => v.id === offerId);
+      if (offer?.grant.kind === "regional_chest") throw new GameplayError("use_chest_endpoint");
       return services.rpc("dungeon_shop_purchase_server_v1", { p_account_id: accountId, p_item_id: offerId, p_request_id: requestId });
     }
   };
@@ -53766,6 +53834,217 @@ function makeDungeonWeeklyQuestController(services) {
         p_request_id: requestId
       });
       return validateDungeonWeeklyQuestSnapshot(raw2);
+    }
+  };
+}
+
+// src/server/coop/regional-reward-chests-v1.mjs
+var REGIONAL_CHESTS_ENABLED = false;
+var WEEKLY_EARNED_LIMIT = 3;
+var WEEKLY_SHOP_LIMIT = 3;
+var ROLLS_PER_CHEST = 2;
+var bank = (id, min, max, weight) => ({ kind: "bank", id, min, max, weight });
+var bound = (id, min, max, weight) => ({ kind: "bound_material", id, min, max, weight });
+var account = (id, min, max, weight) => ({ kind: "account_resource", id, min, max, weight });
+var pool = (id, marks, rows2) => Object.freeze({ id, marks, rows: Object.freeze(rows2.map(Object.freeze)) });
+var CHESTS = Object.freeze({
+  Asterfall: pool("DUNGEON_ASTERFALL_CHEST", 300, [
+    bank("MOSS_FIBER", 50, 100, 18),
+    bank("GREENWOOD_LOG", 50, 100, 18),
+    bank("WOLF_PELT", 30, 60, 17),
+    bank("IRONWOOD_LOG", 30, 60, 17),
+    account("companionEssence", 25, 50, 12),
+    bound("TEMPERING_DUST", 5, 10, 8),
+    bound("GEM_DUST", 3, 6, 5),
+    account("bondstones", 1, 1, 3),
+    bound("TEMPERING_CORE", 1, 1, 2)
+  ]),
+  Sunscar: pool("DUNGEON_SUNSCAR_CHEST", 600, [
+    bank("DUNEWOOD", 50, 100, 22),
+    bank("SUNSCALE", 50, 100, 22),
+    bank("SUNSTONE_INGOT", 20, 40, 21),
+    account("companionEssence", 40, 80, 14),
+    bound("TEMPERING_DUST", 8, 15, 8),
+    bound("GEM_DUST", 5, 10, 5),
+    account("bondstones", 1, 2, 5),
+    bound("TEMPERING_CORE", 1, 2, 3)
+  ]),
+  Frostmarch: pool("DUNGEON_FROSTMARCH_CHEST", 900, [
+    bank("WHITEPINE_LOG", 40, 80, 22),
+    bank("FROSTIRON", 30, 60, 22),
+    bank("RIME_RESIN", 30, 60, 16),
+    account("companionEssence", 60, 100, 15),
+    bound("TEMPERING_DUST", 10, 20, 8),
+    bound("GEM_DUST", 8, 12, 5),
+    account("bondstones", 1, 2, 7),
+    bound("TEMPERING_CORE", 1, 2, 5)
+  ])
+});
+var REPLACED_SHOP_OFFERS = Object.freeze(["dshop_tempering_satchel", "dshop_gem_dust_cache", "dshop_tempering_core_cache", "dshop_moss_fiber_100", "dshop_greenwood_log_100", "dshop_wolf_pelt_100", "dshop_ironwood_log_100", "dshop_dunewood_100", "dshop_sunscale_100", "dshop_sunstone_ingot_100", "dshop_companion_essence", "dshop_bondstone"]);
+for (const { rows: rows2 } of Object.values(CHESTS)) {
+  if (rows2.reduce((n, r) => n + r.weight, 0) !== 100 || rows2.some((r) => !Number.isSafeInteger(r.weight) || r.weight <= 0 || !Number.isSafeInteger(r.min) || !Number.isSafeInteger(r.max) || r.min < 1 || r.max < r.min)) throw Error("invalid chest table");
+}
+function get(region) {
+  if (!Object.hasOwn(CHESTS, region)) throw Error("unknown chest region");
+  return CHESTS[region];
+}
+function sample(rng, max) {
+  const x = rng(max);
+  if (!Number.isSafeInteger(x) || x < 0 || x >= max) throw Error("invalid trusted RNG output");
+  return x;
+}
+function rollRegionalChest(region, rng) {
+  const { rows: rows2 } = get(region);
+  return Array.from({ length: ROLLS_PER_CHEST }, () => {
+    let ticket = sample(rng, 100);
+    let row;
+    for (const candidate of rows2) {
+      if (ticket < candidate.weight) {
+        row = candidate;
+        break;
+      }
+      ticket -= candidate.weight;
+    }
+    if (!row) throw Error("invalid chest roll");
+    const quantity = row.min + (row.max === row.min ? 0 : sample(rng, row.max - row.min + 1));
+    return { kind: row.kind, id: row.id, quantity };
+  });
+}
+function regionalChestWeek(now) {
+  const d = new Date(now);
+  if (!Number.isFinite(d.getTime())) throw Error("invalid server timestamp");
+  d.setUTCHours(0, 0, 0, 0);
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+  return d.toISOString().slice(0, 10);
+}
+function chestAllowance(region, earned, purchased) {
+  get(region);
+  if (![earned, purchased].every((n) => Number.isSafeInteger(n) && n >= 0)) throw Error("invalid chest count");
+  return { earnedRemaining: Math.max(0, WEEKLY_EARNED_LIMIT - earned), shopRemaining: Math.max(0, WEEKLY_SHOP_LIMIT - purchased), marks: CHESTS[region].marks };
+}
+
+// online/regional-chests.ts
+var REGIONS = ["Asterfall", "Sunscar", "Frostmarch"];
+function sanitizeSnapshot(raw2) {
+  if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) throw new GameplayError("invalid_chest_snapshot");
+  const s2 = raw2;
+  if (typeof s2.weekKey !== "string" || !s2.ledger || typeof s2.ledger !== "object" || !s2.inventory || typeof s2.inventory !== "object")
+    throw new GameplayError("invalid_chest_snapshot");
+  const ledger = s2.ledger;
+  const inventory = s2.inventory;
+  const result = { weekKey: s2.weekKey, ledger: {}, inventory: {} };
+  for (const [key, value] of Object.entries(ledger)) {
+    if (!REGIONS.includes(key)) throw new GameplayError("invalid_chest_snapshot");
+    const entry2 = value;
+    if (!Number.isSafeInteger(entry2.earned) || !Number.isSafeInteger(entry2.purchased))
+      throw new GameplayError("invalid_chest_snapshot");
+    result.ledger[key] = { earned: entry2.earned, purchased: entry2.purchased };
+  }
+  for (const [key, value] of Object.entries(inventory)) {
+    if (!REGIONS.includes(key) || !Number.isSafeInteger(value) || value < 0)
+      throw new GameplayError("invalid_chest_snapshot");
+    result.inventory[key] = value;
+  }
+  return result;
+}
+function makeRegionalChestController(services) {
+  return {
+    async snapshot(accountId) {
+      if (!REGIONAL_CHESTS_ENABLED) {
+        const weekKey = regionalChestWeek((/* @__PURE__ */ new Date()).toISOString());
+        return {
+          weekKey,
+          enabled: false,
+          regions: REGIONS.map((region) => {
+            const pool2 = CHESTS[region];
+            return {
+              region,
+              chestId: pool2.id,
+              marks: pool2.marks,
+              earnedThisWeek: 0,
+              purchasedThisWeek: 0,
+              earnedRemaining: WEEKLY_EARNED_LIMIT,
+              shopRemaining: WEEKLY_SHOP_LIMIT,
+              inventory: 0,
+              rewards: pool2.rows.map((r) => ({ kind: r.kind, id: r.id, min: r.min, max: r.max, weight: r.weight }))
+            };
+          })
+        };
+      }
+      const raw2 = sanitizeSnapshot(
+        await services.rpc("regional_chest_snapshot_server_v1", { p_account_id: accountId })
+      );
+      return {
+        weekKey: raw2.weekKey,
+        enabled: true,
+        regions: REGIONS.map((region) => {
+          const pool2 = CHESTS[region];
+          const ledger = raw2.ledger[region] ?? { earned: 0, purchased: 0 };
+          const allowance = chestAllowance(region, ledger.earned, ledger.purchased);
+          return {
+            region,
+            chestId: pool2.id,
+            marks: pool2.marks,
+            earnedThisWeek: ledger.earned,
+            purchasedThisWeek: ledger.purchased,
+            earnedRemaining: allowance.earnedRemaining,
+            shopRemaining: allowance.shopRemaining,
+            inventory: raw2.inventory[region] ?? 0,
+            rewards: pool2.rows.map((r) => ({ kind: r.kind, id: r.id, min: r.min, max: r.max, weight: r.weight }))
+          };
+        })
+      };
+    },
+    async purchaseChest(accountId, region, requestId) {
+      if (!REGIONAL_CHESTS_ENABLED) throw new GameplayError("regional_chests_disabled", 403);
+      if (!REGIONS.includes(region)) throw new GameplayError("invalid_chest_region");
+      const pool2 = CHESTS[region];
+      const weekKey = regionalChestWeek((/* @__PURE__ */ new Date()).toISOString());
+      return services.rpc(
+        "regional_chest_grant_server_v1",
+        { p_account_id: accountId, p_region: region, p_grant_type: "purchased", p_week_key: weekKey, p_marks_cost: pool2.marks, p_request_id: requestId }
+      );
+    },
+    async earnChest(accountId, region, requestId) {
+      if (!REGIONAL_CHESTS_ENABLED) throw new GameplayError("regional_chests_disabled", 403);
+      if (!REGIONS.includes(region)) throw new GameplayError("invalid_chest_region");
+      const weekKey = regionalChestWeek((/* @__PURE__ */ new Date()).toISOString());
+      return services.rpc(
+        "regional_chest_grant_server_v1",
+        { p_account_id: accountId, p_region: region, p_grant_type: "earned", p_week_key: weekKey, p_marks_cost: 0, p_request_id: requestId }
+      );
+    },
+    async openChest(accountId, region, requestId) {
+      if (!REGIONAL_CHESTS_ENABLED) throw new GameplayError("regional_chests_disabled", 403);
+      if (!REGIONS.includes(region)) throw new GameplayError("invalid_chest_region");
+      const rngSource = () => {
+        const bytes = new Uint32Array(1);
+        crypto.getRandomValues(bytes);
+        return bytes[0];
+      };
+      const rng = (max) => rngSource() % max;
+      const rolls = rollRegionalChest(region, rng);
+      const result = await services.rpc(
+        "regional_chest_open_server_v1",
+        { p_account_id: accountId, p_region: region, p_rolls: JSON.stringify(rolls), p_request_id: requestId }
+      );
+      const parsedRolls = typeof result.rolls === "string" ? JSON.parse(result.rolls) : result.rolls;
+      return {
+        status: result.status,
+        region,
+        rolls: parsedRolls,
+        requestId: result.requestId
+      };
+    },
+    async openBulk(accountId, region, count) {
+      if (!REGIONAL_CHESTS_ENABLED) throw new GameplayError("regional_chests_disabled", 403);
+      if (!REGIONS.includes(region)) throw new GameplayError("invalid_chest_region");
+      if (!Number.isSafeInteger(count) || count < 1 || count > 10) throw new GameplayError("invalid_bulk_count");
+      const results = [];
+      for (let i = 0; i < count; i++) {
+        results.push(await this.openChest(accountId, region, services.randomId()));
+      }
+      return results;
     }
   };
 }
@@ -54203,14 +54482,14 @@ function publicReplay(result, initialPlayerState) {
   }
   if (cues.length <= 48) return { combatants, statuses, gemStates, cues };
   const terminal = cues[cues.length - 1], source = cues.slice(0, -1);
-  const sample = (items, limit) => {
+  const sample2 = (items, limit) => {
     if (items.length <= limit) return items;
     if (limit <= 0) return [];
     const picked = [];
     for (let i = 0; i < limit; i++) picked.push(items[Math.min(items.length - 1, Math.floor(i * items.length / limit))]);
     return picked;
   };
-  const important = source.filter((cue2) => cue2.type !== "action"), keptImportant = sample(important, 47), actionBudget = Math.max(0, 47 - keptImportant.length), keptActions = sample(source.filter((cue2) => cue2.type === "action"), actionBudget);
+  const important = source.filter((cue2) => cue2.type !== "action"), keptImportant = sample2(important, 47), actionBudget = Math.max(0, 47 - keptImportant.length), keptActions = sample2(source.filter((cue2) => cue2.type === "action"), actionBudget);
   return { combatants, statuses, gemStates, cues: [...keptImportant, ...keptActions].sort((a, b) => a.atMs - b.atMs).concat(terminal) };
 }
 function resolveExpeditionCombat(input, includeDebugTrace = false) {
@@ -54262,8 +54541,8 @@ function isDungeonArtifact(id) {
 function rollDungeonArtifact(secret, runId, nodeId, owned) {
   const catalog2 = Object.keys(DUNGEON_ARTIFACTS);
   const eligible = catalog2.filter((id) => owned.filter((item) => item === id).length < 2);
-  const pool = eligible.length ? eligible : catalog2;
-  return pool[deterministicInt(secret, 0, pool.length - 1, "dungeon-relic-v1", runId, nodeId)];
+  const pool2 = eligible.length ? eligible : catalog2;
+  return pool2[deterministicInt(secret, 0, pool2.length - 1, "dungeon-relic-v1", runId, nodeId)];
 }
 function dungeonArtifactBonuses(owned, role2, enemyKind) {
   const count = (id) => Math.min(2, owned.filter((item) => item === id).length);
@@ -54279,8 +54558,8 @@ function dungeonArtifactBonuses(owned, role2, enemyKind) {
 
 // src/server/expeditions/boon-generation.ts
 function generateBoonOffer(input) {
-  const pool = (input.eligibleBoonIds ?? LAUNCH_BOON_IDS).filter((id) => !input.ownedBoonIds.includes(id));
-  const shuffled = deterministicShuffle(input.secret, pool, input.runId, input.characterId, input.nodeIndex, input.contentVersion, "boon-offer");
+  const pool2 = (input.eligibleBoonIds ?? LAUNCH_BOON_IDS).filter((id) => !input.ownedBoonIds.includes(id));
+  const shuffled = deterministicShuffle(input.secret, pool2, input.runId, input.characterId, input.nodeIndex, input.contentVersion, "boon-offer");
   return shuffled.slice(0, input.choiceCount ?? 3);
 }
 
@@ -54309,8 +54588,8 @@ function roomBoonOffers(run, secret) {
   const active3 = ROOM_BOON_CHOICES.filter((choice) => !RETIRED_SUPPLY_BOONS.has(choice.id) && (run.enduranceRouteVersion === 1 || ["ROOM_BOON_STRIKE", "ROOM_BOON_WARD", "ROOM_BOON_RECOVERY"].includes(choice.id)));
   const alreadyChosen = Object.values(run.chosenRoomBoons ?? {});
   const fresh = active3.filter((choice) => !alreadyChosen.includes(choice.id));
-  const pool = fresh.length >= 3 ? fresh : active3;
-  const ids2 = generateBoonOffer({ secret, runId: run.id, characterId: run.players[0].id, nodeIndex: current.depth, contentVersion: run.graph.contentVersion, ownedBoonIds: [], eligibleBoonIds: pool.map((choice) => choice.id), choiceCount: 3 });
+  const pool2 = fresh.length >= 3 ? fresh : active3;
+  const ids2 = generateBoonOffer({ secret, runId: run.id, characterId: run.players[0].id, nodeIndex: current.depth, contentVersion: run.graph.contentVersion, ownedBoonIds: [], eligibleBoonIds: pool2.map((choice) => choice.id), choiceCount: 3 });
   return ids2.map((id) => ROOM_BOON_CHOICES.find((choice) => choice.id === id)).filter(Boolean);
 }
 function applyRoomBoon(run, boonId) {
@@ -54442,9 +54721,9 @@ function resolveCoopNode(input) {
     case "echo": {
       if (input.enemyDamageProfile !== "qmode-v1") {
         if (input.enduranceLootVersion === 1) {
-          const pool = ROOM_BOON_CHOICES.filter((choice) => !["ROOM_BOON_SUPPLY", "ROOM_BOON_RESERVE", "ROOM_BOON_RECOVERY"].includes(choice.id));
-          const available = pool.filter((choice) => state.boons.filter((id) => id === choice.id).length < 3);
-          const eligible = available.length ? available : pool;
+          const pool2 = ROOM_BOON_CHOICES.filter((choice) => !["ROOM_BOON_SUPPLY", "ROOM_BOON_RESERVE", "ROOM_BOON_RECOVERY"].includes(choice.id));
+          const available = pool2.filter((choice) => state.boons.filter((id) => id === choice.id).length < 3);
+          const eligible = available.length ? available : pool2;
           const selected2 = eligible[deterministicInt(input.serverSecret, 0, eligible.length - 1, "dungeon-live-boon-v1", input.runId, input.node.nodeId)];
           awardedBoon = selected2.id;
           state = { ...state, boons: [...state.boons, selected2.id] };
@@ -54601,9 +54880,9 @@ function generateCoopRouteGraph(secret, expeditionId, runId, contentVersion, bal
       }
       if (checkpoint && checkpointChoiceV2) {
         const kind2 = choice === 0 ? "camp" : "shrine";
-        const pool = coopContentPool(expeditionId, kind2);
-        const index = deterministicInt(secret, 0, pool.length - 1, baseGeneratorVersion, runId, expeditionId, contentVersion, balanceVersion, "checkpoint-choice", depth, kind2);
-        nodes.push({ nodeId: `d${depth}-c${choice}`, depth, kind: kind2, contentId: pool[index], modifierId: kind2 === "camp" ? "checkpoint-camp-v2" : "checkpoint-boon-v2", risk: 1, rewardTag: kind2 === "camp" ? "camp" : "boon", nextNodeIds: idsAt2(depth + 1) });
+        const pool2 = coopContentPool(expeditionId, kind2);
+        const index = deterministicInt(secret, 0, pool2.length - 1, baseGeneratorVersion, runId, expeditionId, contentVersion, balanceVersion, "checkpoint-choice", depth, kind2);
+        nodes.push({ nodeId: `d${depth}-c${choice}`, depth, kind: kind2, contentId: pool2[index], modifierId: kind2 === "camp" ? "checkpoint-camp-v2" : "checkpoint-boon-v2", risk: 1, rewardTag: kind2 === "camp" ? "camp" : "boon", nextNodeIds: idsAt2(depth + 1) });
         continue;
       }
       let kind = coopKind(secret, expeditionId, runId, contentVersion, balanceVersion, depth, choice);
@@ -55695,14 +55974,14 @@ var OnlineLiveReady = class {
   }
   services;
   async match(accountId) {
-    const pool = await this.services.rpc("online_live_candidates_server_v1", { p_account_id: accountId });
-    const candidate = chooseBoundedCoopMatch(pool.tickets.filter((ticket) => {
+    const pool2 = await this.services.rpc("online_live_candidates_server_v1", { p_account_id: accountId });
+    const candidate = chooseBoundedCoopMatch(pool2.tickets.filter((ticket) => {
       const def = EXPEDITIONS[ticket.expeditionId];
       return !!def && publishedRegularDungeon(def);
-    }), pool.serverNow, 8, pool.requiredTicketIds, (roster) => !(pool.blockedPairs ?? []).some((pair) => roster.some((row) => row.accountId === pair.blocker) && roster.some((row) => row.accountId === pair.blocked)));
+    }), pool2.serverNow, 8, pool2.requiredTicketIds, (roster) => !(pool2.blockedPairs ?? []).some((pair) => roster.some((row) => row.accountId === pair.blocker) && roster.some((row) => row.accountId === pair.blocked)));
     if (!candidate) return;
     try {
-      await this.services.rpc("open_online_live_ready_server_v1", { p_account_id: accountId, p_ticket_ids: candidate.ticketIds, p_check_id: this.services.randomId(), p_refill_id: pool.refillId });
+      await this.services.rpc("open_online_live_ready_server_v1", { p_account_id: accountId, p_ticket_ids: candidate.ticketIds, p_check_id: this.services.randomId(), p_refill_id: pool2.refillId });
     } catch (error) {
       if (!/reservation_conflict|stale_ready_roster/i.test(error instanceof Error ? error.message : "")) throw error;
     }
@@ -56856,6 +57135,7 @@ var uuid = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA
 function coopHandler(services) {
   const dungeonShop = makeDungeonShopController(services);
   const weeklyDungeonQuest = makeDungeonWeeklyQuestController(services);
+  const regionalChests = makeRegionalChestController(services);
   const entry2 = coopEntryHandler(services), runtime = new OnlineQModeRuntime(services), liveRuntime = new OnlineLiveRuntime(services), eventRuntime = new OnlineEventExpeditionRuntime(services), queue = new OnlineLiveQueue(services), lfg = new OnlineCoopLfg(services);
   const knownQModeRuns = /* @__PURE__ */ new Map();
   const rememberQMode = (key) => {
@@ -56919,6 +57199,29 @@ function coopHandler(services) {
         const input = payload;
         if (Object.keys(input).some((key) => key !== "requestId" && key !== "offerId") || typeof input.requestId !== "string" || typeof input.offerId !== "string") throw new GameplayError("invalid_dungeon_shop_request");
         return json2(await dungeonShop.purchase(accountId, input.offerId, input.requestId));
+      }
+      if (path.endsWith("/coop/chests")) {
+        if (request.method === "GET") return json2(await regionalChests.snapshot(accountId));
+        if (request.method !== "POST") return json2({ error: "method_not_allowed" }, 405);
+        const raw3 = await request.text();
+        if (raw3.length > 2048) return json2({ error: "request_too_large" }, 413);
+        let payload;
+        try {
+          payload = JSON.parse(raw3);
+        } catch {
+          throw new GameplayError("invalid_json");
+        }
+        if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new GameplayError("invalid_chest_request");
+        const input = payload;
+        const action = input.action;
+        if (typeof input.requestId !== "string" || typeof input.region !== "string") throw new GameplayError("invalid_chest_request");
+        if (action === "purchase") return json2(await regionalChests.purchaseChest(accountId, input.region, input.requestId));
+        if (action === "open") return json2(await regionalChests.openChest(accountId, input.region, input.requestId));
+        if (action === "open_bulk") {
+          if (!Number.isSafeInteger(input.count) || input.count < 1 || input.count > 10) throw new GameplayError("invalid_bulk_count");
+          return json2(await regionalChests.openBulk(accountId, input.region, input.count));
+        }
+        throw new GameplayError("invalid_chest_action");
       }
       const profilePower = path.match(new RegExp("/coop/profiles/(" + uuid + ")/power$"));
       if (profilePower) {

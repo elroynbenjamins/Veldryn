@@ -1,0 +1,14 @@
+export type RegionalChestRegion='Asterfall'|'Sunscar'|'Frostmarch';
+export type RegionalChestRewardKind='bank'|'bound_material'|'account_resource';
+export type RegionalChestRow={readonly kind:RegionalChestRewardKind;readonly id:string;readonly min:number;readonly max:number;readonly weight:number};
+export type RegionalChestPool={readonly id:string;readonly marks:number;readonly rows:readonly RegionalChestRow[]};
+export const REGIONAL_CHESTS_ENABLED:boolean;
+export const CHEST_RULE_VERSION:string;
+export const WEEKLY_EARNED_LIMIT:number;
+export const WEEKLY_SHOP_LIMIT:number;
+export const ROLLS_PER_CHEST:number;
+export const CHESTS:Readonly<Record<RegionalChestRegion,RegionalChestPool>>;
+export const REPLACED_SHOP_OFFERS:readonly string[];
+export function rollRegionalChest(region:string,rng:(maxExclusive:number)=>number):{kind:RegionalChestRewardKind;id:string;quantity:number}[];
+export function regionalChestWeek(now:number|string|Date):string;
+export function chestAllowance(region:string,earned:number,purchased:number):{earnedRemaining:number;shopRemaining:number;marks:number};

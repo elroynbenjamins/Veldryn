@@ -1,9 +1,8 @@
 import {useEffect,useMemo,useRef} from 'react';
 import {Animated,Easing,StyleSheet,Text,View} from 'react-native';
 import {MonsterDef} from '../content/monsters';
-import {classSkillsFor} from '../content/class-skills';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
-import {characterClassSkills} from '../core/class-skills';
+import {combinedClassCombatSkillProgress} from '../core/class-skills';
 import {companionCombatContribution} from '../core/combat-companions';
 import {WORLD_ZONES} from '../content/world-map';
 import {combatMotionProfile} from '../core/combat-motion';
@@ -29,8 +28,7 @@ export function BattleStage({state,monster,elapsedSeconds,cycleSeconds}:{state:G
  const view=useMemo(()=>combatPresentation(state,monster,elapsedSeconds,cycleSeconds),[state,monster,elapsedSeconds,cycleSeconds]);
  const stats=useMemo(()=>effectiveStats(state),[state]);
  // Solo hunts apply passive combat bonuses. Do not fabricate per-hit skill casts.
- const classSkills=useMemo(()=>characterClassSkills(state.character!),[state.character]);
- const skillDefinitions=classSkillsFor(state.character!.classId);
+ const combatLevel=useMemo(()=>combinedClassCombatSkillProgress(state.character!),[state.character]);
  const companionBonus=useMemo(()=>companionCombatContribution(state),[state]);
  const combatCompanion=companionBonus.contributionPct>0?COMBAT_COMPANIONS.find(def=>def.id===state.character?.equippedCombatCompanionId):undefined;
  const isLive=state.activity?.kind==='combat'&&state.activity.targetId===monster.id;
@@ -136,8 +134,8 @@ export function BattleStage({state,monster,elapsedSeconds,cycleSeconds}:{state:G
      <Text numberOfLines={1} style={s.passiveLabel}>{tr('COMBAT STYLE · PASSIVE')} · {tr(view.style.name)}</Text>
      <Text numberOfLines={2} style={s.sub}>{tr(view.style.description)}</Text>
      <View style={s.passiveChips}>
-      <Text style={s.passiveLabel}>{tr('CLASS SKILLS · PASSIVE')}</Text>
-      {classSkills.map((skill,index)=><View key={skill.skillId} style={s.passiveChip}><Text style={s.passiveChipText}>{tr(skillDefinitions[index]?.name??skill.skillId)} · {tr('Lv. {level}',{level:skill.level})}</Text></View>)}
+      <Text style={s.passiveLabel}>{tr('COMBAT LEVEL · PASSIVE')}</Text>
+      <View style={s.passiveChip}><Text style={s.passiveChipText}>{tr('Combat')} · {tr('Lv. {level}',{level:combatLevel.level})}</Text></View>
      </View>
      {combatCompanion?<Text numberOfLines={1} style={s.companionPassive}>{tr('COMPANION · PASSIVE BONUS')} · {combatCompanion.name}</Text>:null}
     </View>

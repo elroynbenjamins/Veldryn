@@ -2,6 +2,7 @@ import {classSkillsFor} from '../content/class-skills';
 import {mealSpeedFactor} from './meal-buffs';
 import {classCombatSkillLevelFromXp,classCombatSkillTotalXpAtLevel} from './progression';
 import type {CharacterState,ClassId,GameState,RewardBundle} from './types';
+/** @deprecated 2.0 always uses balanced; kept for save compat. */
 export type TrainingFocus='balanced'|'primary'|'secondary';
 export interface ClassSkillState{skillId:string;xp:number;level:number;}
 export interface ClassDrills{lastClaimAtMs:number;progressMs:number;focus:TrainingFocus;xpPerDrill:number;}
@@ -13,14 +14,12 @@ export function normalizeClassSkills(id:ClassId,raw:unknown):ClassSkillState[]{
  return classSkillsFor(id).map(d=>{const entry=rows.find(r=>r?.skillId===d.id);const xp=typeof entry?.xp==='number'&&Number.isFinite(entry.xp)?Math.max(0,Math.min(MAX_CLASS_SKILL_XP,Math.floor(entry.xp))):0;return {skillId:d.id,xp,level:classCombatSkillLevelFromXp(xp)};});
 }
 export const characterClassSkills=(c:CharacterState)=>normalizeClassSkills(c.classId,c.classSkills);
-export function awardCombatClassXp(c:CharacterState,kills:number,perKill:number,firstFocus?:TrainingFocus,firstMultiplier?:number,averageMultiplier?:number){
- // Kill counts are whole and XP per kill finite; anything else would write NaN into the save.
+export function awardCombatClassXp(c:CharacterState,kills:number,perKill:number,_firstFocus?:TrainingFocus,firstMultiplier?:number,averageMultiplier?:number){
  kills=Number.isFinite(kills)?Math.floor(kills):0;
  if(kills<=0||!Number.isFinite(perKill)||perKill<=0)return {character:c,awards:characterClassSkills(c).map(s=>({skillId:s.skillId,xp:0}))};
- const firstPool=firstMultiplier!==undefined&&averageMultiplier!==undefined&&averageMultiplier>0?perKill/averageMultiplier*firstMultiplier:perKill;
- const first=awardClassSkillXp(c,firstPool,firstFocus??normalizeTrainingFocus(c.trainingFocus));
- const rest=awardClassSkillXp(first.character,Math.max(0,kills*perKill-firstPool));
- return {character:rest.character,awards:rest.awards.map((a,i)=>({...a,xp:a.xp+first.awards[i].xp}))};
+ const totalPool=kills*perKill;
+ const result=awardClassSkillXp(c,totalPool);
+ return {character:result.character,awards:result.awards};
 }
 export function normalizeClassDrills(raw:any):ClassDrills|undefined{
  if(!raw||!Number.isSafeInteger(raw.lastClaimAtMs)||raw.lastClaimAtMs<0)return undefined;
@@ -30,8 +29,8 @@ export function normalizeClassDrills(raw:any):ClassDrills|undefined{
 export function trainingFocusShares(focus:TrainingFocus):readonly [number,number]{
  return focus==='primary'?[.75,.25]:focus==='secondary'?[.25,.75]:[.5,.5];
 }
-export function awardClassSkillXp(c:CharacterState,pool:number,focus=normalizeTrainingFocus(c.trainingFocus)){
- const shares=trainingFocusShares(focus),remainders={...(c.classSkillRemainders??{})};
+export function awardClassSkillXp(c:CharacterState,pool:number,_focus?:TrainingFocus){
+ const shares=trainingFocusShares('balanced'),remainders={...(c.classSkillRemainders??{})};
  // A non-finite pool (corrupt rate, bad meal multiplier) must award nothing rather than NaN XP.
  if(!Number.isFinite(pool))pool=0;
  const awards:Array<{skillId:string;xp:number}>=[];
@@ -71,16 +70,15 @@ export function settleClassDrills(state:GameState,now:number,capSeconds:number):
  const elapsed=Math.min(Math.max(0,Number.isFinite(capSeconds)?capSeconds:0)*1000,now-drill.lastClaimAtMs);
  const total=elapsed*speed+drill.progressMs,actions=Math.floor(total/60000);
  let character=c;const awards:Record<string,number>={};
- const apply=(count:number,focus:TrainingFocus)=>{if(!count)return;const earned=awardClassSkillXp(character,drill.xpPerDrill*count,focus);character=earned.character;for(const a of earned.awards)awards[a.skillId]=(awards[a.skillId]??0)+a.xp;};
- const focus=normalizeTrainingFocus(c.trainingFocus);
+ const apply=(count:number)=>{if(!count)return;const earned=awardClassSkillXp(character,drill.xpPerDrill*count);character=earned.character;for(const a of earned.awards)awards[a.skillId]=(awards[a.skillId]??0)+a.xp;};
  let completed=characterClassSkills(c).every(s=>s.level===100)?0:Math.min(1,actions);
- apply(completed,drill.focus);
- const shares=trainingFocusShares(focus);
+ apply(completed);
+ const shares=trainingFocusShares('balanced');
  const remainingToCap=Math.max(...characterClassSkills(character).map((s,i)=>Math.max(0,Math.ceil((MAX_CLASS_SKILL_XP-s.xp-(character.classSkillRemainders?.[s.skillId]??0))/(drill.xpPerDrill*shares[i])))));
  const rest=Math.min(Math.max(0,actions-completed),remainingToCap);
- apply(rest,focus);completed+=rest;
+ apply(rest);completed+=rest;
  const capped=characterClassSkills(character).every(s=>s.level===100);
- character={...character,classTraining:capped?undefined:{...drill,lastClaimAtMs:now,progressMs:Math.floor(total%60000),focus:actions?normalizeTrainingFocus(c.trainingFocus):drill.focus}};
+ character={...character,classTraining:capped?undefined:{...drill,lastClaimAtMs:now,progressMs:Math.floor(total%60000),focus:'balanced'}};
  const qualified=capped?Math.max(0,Math.min(elapsed,(completed*60000-drill.progressMs)/speed)):elapsed;
  return {state:{...state,character},reward:{...empty,elapsedSeconds:Math.floor(elapsed/1000),qualifyingActivitySeconds:Math.floor(qualified/1000),trainingActions:completed,classSkillXp:Object.entries(awards).map(([skillId,xp])=>({skillId,xp}))}};
 }

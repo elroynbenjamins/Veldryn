@@ -5,9 +5,7 @@ import {ActivityArtwork} from '../components/ActivityArtwork';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {GameTextInput} from '../components/GameTextInput';
 import {UiIcon} from '../components/UiIcon';
-import {classSkillsFor} from '../content/class-skills';
-import {characterClassSkills} from '../core/class-skills';
-import {classSkillBonuses,classSkillBonusLabel} from '../core/class-skill-presentation';
+import {combinedClassCombatSkillProgress} from '../core/class-skills';
 import {companionMasteryProgress} from '../core/companion-mastery';
 import {skillMilestoneOverview,type SkillMilestoneKind} from '../core/skill-milestones';
 import {characterProgressWithinLevel,progressWithinLevel} from '../core/progression';
@@ -76,8 +74,6 @@ export function SkillGuideScreen({state,onClose,onOpenSkill,onOpenCombat,onOpenM
   return [row.title,row.summary,row.training,row.usage,skillGuideUi(language,CATEGORIES[id])].some(value=>value.toLocaleLowerCase(language).includes(needle));
  }),[filter,needle,language]);
  const next=selectedId&&isProfession(selectedId)?skillMilestoneOverview(state,selectedId):undefined;
- const classDefinitions=selectedId==='combat'&&state.character?classSkillsFor(state.character.classId):[];
- const classLevels=selectedId==='combat'&&state.character?characterClassSkills(state.character):[];
  const canOpen=selectedId!==null&&(selectedId!=='companion-mastery'||!!onOpenMastery)&&(selectedId!=='combat'||!!onOpenCombat);
  const openSelected=()=>{
   if(!selectedId)return;
@@ -127,15 +123,11 @@ export function SkillGuideScreen({state,onClose,onOpenSkill,onOpenCombat,onOpenM
      </View>
      <View style={s.infoBlock}><SectionHeadingV2 domain="crafting">{t('How to train')}</SectionHeadingV2><Text style={s.body}>{selected.training}</Text></View>
      <View style={s.infoBlock}><SectionHeadingV2 domain="crafting">{t('Used for')}</SectionHeadingV2><Text style={s.body}>{selected.usage}</Text></View>
-     {selectedId==='combat'&&state.character&&classDefinitions.length>0?<View style={s.infoBlock}>
-      <SectionHeadingV2 domain="crafting">{t('Your class skills')}</SectionHeadingV2>
-      {classDefinitions.map(definition=>{
-       const row=classLevels.find(value=>value.skillId===definition.id),bonuses=classSkillBonuses(state.character!,definition.id);
-       return <View key={definition.id} style={s.milestone}><Text style={s.milestoneTitle}>{gl(definition.name)} · {t('Lv')} {row?.level??1}</Text>
-        <Text style={s.small}>{gl(definition.theme)}</Text>
-        {bonuses.map(bonus=><Text key={bonus.stat} style={s.small}>{gl(bonus.label)}: {classSkillBonusLabel(bonus.currentPercent)}</Text>)}
-       </View>;
-      })}
+     {selectedId==='combat'&&state.character?<View style={s.infoBlock}>
+      <SectionHeadingV2 domain="crafting">{t('Combat level')}</SectionHeadingV2>
+      <View style={s.milestone}><Text style={s.milestoneTitle}>{t('Combat')} · {t('Lv')} {combinedClassCombatSkillProgress(state.character).level}</Text>
+       <Text style={s.small}>{t('Earns allocation points for your stat tree and skill tree.')}</Text>
+      </View>
      </View>:null}
      <View style={s.tip}><Text style={s.tipTitle}>{t('Good to know').toLocaleUpperCase(language)}</Text><Text style={s.body}>{selected.tip}</Text></View>
      {isProfession(selectedId)?<View style={s.infoBlock}>

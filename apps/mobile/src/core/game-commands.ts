@@ -14,7 +14,6 @@ import {transitionActivity} from './playability';
 import {SUPPORTED_LANGUAGES} from '../i18n/languages';
 import {normalizeQuickNavDestinations,QUICK_NAV_DESTINATIONS} from './quick-navigation';
 import * as companions from './combat-companions';
-import {normalizeTrainingFocus} from './class-skills';
 import {reserveFaithPractice,affordableFaithPracticeCount,updateFaithPreference} from './faith';
 import {executeCompanionActivity,refreshCompanions,assertCompanionIdle,claimCompanionTraining,recordCompanionActivity} from './companion-runtime';
 import {createAccountCharacter,deleteAccountCharacter,switchAccountCharacter} from './account-actions';
@@ -309,13 +308,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'faith_hide':state=updateFaithPreference(state,'hide',undefined,a.enabled===true);break;
   case 'alchemy_start':state=game.beginAlchemyBatch(state,text(a,'id'),now,a.batchMode==='selected'?integer(a,'batches',1,10000):undefined);break;
   case 'processing_start':state=game.beginProcessingBatch(state,text(a,'id'),now,a.batchMode==='selected'?integer(a,'batches',1,10000):undefined);break;
-  case 'class_focus':{
-   const focus=oneOf(a.focus,['balanced','primary','secondary']);if(!state.character)throw new Error('character_required');
-   state.character={...state.character,trainingFocus:focus};
-   if(state.character.classTraining?.progressMs===0)state.character.classTraining={...state.character.classTraining,focus};
-   if(state.activity?.startedAtMs===now)state.activity.classFocus=normalizeTrainingFocus(focus);
-   break;
-  }
+  case 'class_focus':break;
   case 'companion_boss_rematch':{const result=game.challengeFallenKnightRematch(state,now);state=result.state;message=result.message;won=result.won;if(won)contributions.push({kind:'boss',contentId:'FALLEN_KNIGHT',units:1});break;}
   case 'companion_monthly':case 'companion_bond_reward':state=executeCompanionActivity(state,command.type,a,now);break;
   case 'companion_starter':state=companions.chooseStarterCombatCompanion(state,text(a,'id'),now,options.earlyStarterChoice===true);message='Starter companion recruited';break;

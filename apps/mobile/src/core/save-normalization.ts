@@ -15,7 +15,7 @@ import {migrateLegacyCombatCompanionAccount,reconcileCombatCompanionUnlocks} fro
 import {normalizeCompanionRuntimeSave} from './companion-save';
 import {normalizeMonsterMastery} from './monster-mastery';
 import {backfillEnemyFamilyMastery,normalizeEnemyFamilyMastery} from './enemy-family-mastery';
-import {normalizeClassSkills,normalizeTrainingFocus,normalizeClassDrills} from './class-skills';
+import {normalizeClassSkills,normalizeClassDrills} from './class-skills';
 import {normalizeFaith} from './faith';
 import {normalizeAlchemyBatch} from './alchemy';
 import {potionDef} from '../content/alchemy';
@@ -157,7 +157,7 @@ export function normalizeSave(input:any):GameState{
     ...savedCharacter,
     classSkills:normalizeClassSkills(savedCharacter.classId,savedCharacter.classSkills),
     faith:normalizeFaith({...savedCharacter.faith,xp:Math.max(savedCharacter.faith?.xp??0,Array.isArray(input.skills)?input.skills.find((skill:any)=>skill.skillId==='faith')?.xp??0:0)}),
-    trainingFocus:normalizeTrainingFocus(savedCharacter.trainingFocus),
+    trainingFocus:'balanced' as const,
     herbalismMethodId:['balanced','quick','careful','bountiful'].includes(savedCharacter.herbalismMethodId)?savedCharacter.herbalismMethodId:'balanced',
     classTraining:input.activity?undefined:normalizeClassDrills(savedCharacter.classTraining),
     classSkillRemainders:Object.fromEntries(Object.entries(savedCharacter.classSkillRemainders??{}).filter(([id,v])=>normalizeClassSkills(savedCharacter.classId,[]).some(s=>s.skillId===id)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<1)),

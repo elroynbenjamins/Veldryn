@@ -124,8 +124,8 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
  (report?.milestones??[]).forEach((milestone,index)=>highlights.push({key:'milestone:'+index,accent:C.accent,surface:C.accentSurface,art:<Text style={[s.glyph,{color:C.accent}]}>✦</Text>,title:gl(milestone)}));
 
  const skillRows=report?.skillChanges??[],masteryRows=report?.masteryChanges??[],openOrders=(report?.weeklyOrderChanges??[]).filter(row=>!row.completed);
- const classXp=(reward.classSkillXp??[]).filter(row=>row.xp>0);
- const hasProgress=skillRows.length||masteryRows.length||openOrders.length||classXp.length||reward.trainingActions!==undefined;
+ const classXpTotal=(reward.classSkillXp??[]).reduce((sum,row)=>sum+Math.max(0,row.xp),0);
+ const hasProgress=skillRows.length||masteryRows.length||openOrders.length||classXpTotal>0||reward.trainingActions!==undefined;
 
  const tiles:LootTile[]=[
   ...lootHighlights.filter(row=>row.quantity>0).map(row=>{const meta=row.rarity!=='common'?rarityMeta(row.rarity):undefined;return {key:row.itemId,name:itemName(row.itemId),quantity:row.quantity,art:<ItemArtwork itemId={row.itemId} size={compact?28:32}/>,color:meta?.color,surface:meta?.surface,testID:'reward-loot-'+row.itemId};}),
@@ -228,7 +228,7 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
      <View style={s.barHead}><Text style={s.rowTitle}>{gl(row.title)}</Text><Text style={s.rowMeta}>{row.afterProgress} / {row.target}</Text></View>
      <ProgressTrack bar={bar} color={C.accent} C={C}/>
     </View>;})}
-    {classXp.map(row=><Text key={row.skillId} style={[s.rowMeta,{color:classAccent}]}>✦ {gt('{skill}: +{xp} class XP',{skill:displayLabel(gl(row.skillId.replace(/_/g,' '))),xp:fmt(row.xp)})}</Text>)}
+    {classXpTotal>0?<Text style={[s.rowMeta,{color:classAccent}]}>✦ {gt('Combat: +{xp} class XP',{xp:fmt(classXpTotal)})}</Text>:null}
     {reward.trainingActions!==undefined?<Text style={s.rowMeta}>{gt('Safe training · {count} completed drills',{count:reward.trainingActions})}</Text>:null}
    </View>
   </Reveal>:null}

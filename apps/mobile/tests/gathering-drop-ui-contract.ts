@@ -16,7 +16,7 @@ check(source.includes('<DisclosureControl label='),'Drops must use the shared la
 check(disclosure.includes('accessibilityState={{expanded}}'),'Shared disclosure must expose its expanded state to accessibility services');
 check(source.includes('disabled={!canTap}'),'Resource taps must respect the computed readiness and travel gates');
 check(availability.includes('regionTravelAvailability(state,zone)'),'Gathering readiness must use World travel rules, including route and story locks');
-check(availability.includes('regionalArea(activity.zoneId,activity.areaId)'),'Gathering must account for character-level regional subareas');
+check(availability.includes('activity.zoneId===currentRegionId(state)')&&!availability.includes('regionalArea('),'Gathering readiness is decided by the promoted region the character stands in');
 check(availability.includes("status==='ready'")&&availability.includes("status==='travel'"),'Ready here and travel-ready nodes must be distinct');
 check(source.includes('a.rank-b.rank'),'Ready resources must sort before locked resources');
 check(source.includes("gt('TAP TO GATHER')")&&source.includes("gt('CAN TRAVEL')")&&source.includes("gt('ZONE LOCKED')")&&source.includes("gt('SKILL LOCKED')"),'Cards must present explicit readiness and lock status');

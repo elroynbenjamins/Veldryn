@@ -1,12 +1,12 @@
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
-import {companionUnlockRequirement,companionAttentionText,companionContent,companionTranslator,companionLabel,companionError} from '../i18n/companions';
+import {companionUnlockRequirement,companionContent,companionTranslator,companionLabel,companionError} from '../i18n/companions';
 import {useMemo,useRef,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
 import type {CompanionMaterialSourceTarget} from '../core/companion-presentation';
-import {companionAttentionSummary} from '../core/companion-attention';
-import {CombatCompanionPanel,type CompanionNavigationState} from '../components/CombatCompanionPanel';
+import {type CompanionNavigationState} from '../components/CombatCompanionPanel';
+import {CompanionHubV2} from '../components/CompanionHubV2';
 import {ScreenTitleV2} from '../components/GameUiV2';
 import {starterCombatCompanionChoicePending,starterCombatCompanionChoices} from '../core/combat-companions';
 import {spacing,typography,type ThemeColors} from '../theme/theme';
@@ -20,9 +20,9 @@ export function CompanionsScreen({state,language: _language,now,onCommand,onOpen
  const language=useGameLanguage(),t=companionTranslator(language);
 
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
- const attention=companionAttentionSummary(state,now),labels=companionAttentionText(language,attention),unlock=earlyFeatureUnlockProgress(state,'companions');
+ const unlock=earlyFeatureUnlockProgress(state,'companions');
  if(!unlock.unlocked)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><ScreenTitleV2 title={t("Companions")} domain="companions"/><View style={s.locked}><Text style={s.lockIcon}>◆</Text><Text style={s.lockTitle}>{t("Sanctuary locked")}</Text><Text style={s.lockRequirement}>{t("UNLOCK · {value0}", {value0: companionUnlockRequirement(language,unlock.requirement)})}</Text><Text style={s.lockCopy}>{companionContent(language,unlock.description)}</Text></View></ScrollView>;
- return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{starterCombatCompanionChoicePending(state)?<StarterCompanionChoice state={state} onCommand={onCommand}/>:null}<CombatCompanionPanel state={state} attentionLabels={attention.hasAttention?labels:[]} now={now} onCommand={onCommand} onOpenScouting={onOpenScouting} onNavigateSource={onNavigateSource} initialNavigation={initialNavigation} onNavigationChange={onNavigationChange}/></ScrollView>;
+ return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{starterCombatCompanionChoicePending(state)?<StarterCompanionChoice state={state} onCommand={onCommand}/>:null}<CompanionHubV2 state={state} now={now} onCommand={onCommand} onOpenScouting={onOpenScouting} onNavigateSource={onNavigateSource} initialNavigation={initialNavigation} onNavigationChange={onNavigationChange}/></ScrollView>;
 }
 /** Reusable choice card; caller must gate it with the authoritative release policy. */
 export function StarterCompanionChoice({state,onCommand}:{state:GameState;onCommand:(command:GameCommand)=>Promise<void>}){

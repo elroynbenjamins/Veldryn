@@ -629,10 +629,12 @@ function classWeightedGearStats(classId, attack, defense) {
 }
 var LEGACY_POWER_WEIGHTS = Object.freeze({ attack: 1.5, defense: 0.8, hp: 0.08 });
 var LEGACY_RATING_WEIGHTS = Object.freeze({ attack: 18, defense: 11, hp: 0.7 });
-var TANK_SCALING_SEEDS = Object.freeze({
+var CLASS_SCALING_SEEDS = Object.freeze({
   IRONWARDEN: { shares: [0.3, 0.4, 0.3], defensePerAttack: 2.23203, hpPerAttack: 6.20063, offenseAtReference: 1.638 },
   BASTION: { shares: [0.28, 0.42, 0.3], defensePerAttack: 2.40045, hpPerAttack: 5.6882, offenseAtReference: 1.676 },
-  DREADGUARD: { shares: [0.4, 0.33, 0.27], defensePerAttack: 1.7335, hpPerAttack: 5.5131, offenseAtReference: 1.466 }
+  DREADGUARD: { shares: [0.4, 0.33, 0.27], defensePerAttack: 1.7335, hpPerAttack: 5.5131, offenseAtReference: 1.466 },
+  DAWNKEEPER: { shares: [0.45, 0.25, 0.3], defensePerAttack: 1.50975, hpPerAttack: 4.03345, offenseAtReference: 1.17 },
+  STONECALLER: { shares: [0.45, 0.2, 0.35], defensePerAttack: 0.99013, hpPerAttack: 3.58745, offenseAtReference: 1.033 }
 });
 var weightsFor = (total, seed) => Object.freeze({
   attack: total * seed.shares[0],
@@ -648,7 +650,7 @@ var ATTACK_SCALED = Object.freeze({
 });
 var CLASS_COMBAT_SCALING = Object.freeze(
   Object.fromEntries(Object.keys(CLASS_EQUIPMENT_ATTACK_SHARE).map((id) => {
-    const seed = TANK_SCALING_SEEDS[id];
+    const seed = CLASS_SCALING_SEEDS[id];
     if (!seed) return [id, ATTACK_SCALED];
     const atReference = (w) => w.attack + w.defense * seed.defensePerAttack + w.hp * seed.hpPerAttack;
     return [id, Object.freeze({

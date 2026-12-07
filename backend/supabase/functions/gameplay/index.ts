@@ -44817,10 +44817,12 @@ function classWeightedGearStats(classId, attack, defense) {
 }
 var LEGACY_POWER_WEIGHTS = Object.freeze({ attack: 1.5, defense: 0.8, hp: 0.08 });
 var LEGACY_RATING_WEIGHTS = Object.freeze({ attack: 18, defense: 11, hp: 0.7 });
-var TANK_SCALING_SEEDS = Object.freeze({
+var CLASS_SCALING_SEEDS = Object.freeze({
   IRONWARDEN: { shares: [0.3, 0.4, 0.3], defensePerAttack: 2.23203, hpPerAttack: 6.20063, offenseAtReference: 1.638 },
   BASTION: { shares: [0.28, 0.42, 0.3], defensePerAttack: 2.40045, hpPerAttack: 5.6882, offenseAtReference: 1.676 },
-  DREADGUARD: { shares: [0.4, 0.33, 0.27], defensePerAttack: 1.7335, hpPerAttack: 5.5131, offenseAtReference: 1.466 }
+  DREADGUARD: { shares: [0.4, 0.33, 0.27], defensePerAttack: 1.7335, hpPerAttack: 5.5131, offenseAtReference: 1.466 },
+  DAWNKEEPER: { shares: [0.45, 0.25, 0.3], defensePerAttack: 1.50975, hpPerAttack: 4.03345, offenseAtReference: 1.17 },
+  STONECALLER: { shares: [0.45, 0.2, 0.35], defensePerAttack: 0.99013, hpPerAttack: 3.58745, offenseAtReference: 1.033 }
 });
 var weightsFor = (total, seed) => Object.freeze({
   attack: total * seed.shares[0],
@@ -44836,7 +44838,7 @@ var ATTACK_SCALED = Object.freeze({
 });
 var CLASS_COMBAT_SCALING = Object.freeze(
   Object.fromEntries(Object.keys(CLASS_EQUIPMENT_ATTACK_SHARE).map((id) => {
-    const seed = TANK_SCALING_SEEDS[id];
+    const seed = CLASS_SCALING_SEEDS[id];
     if (!seed) return [id, ATTACK_SCALED];
     const atReference = (w) => w.attack + w.defense * seed.defensePerAttack + w.hp * seed.hpPerAttack;
     return [id, Object.freeze({
@@ -54515,12 +54517,12 @@ var CLASS_COMBAT_STYLES = {
   IRONWARDEN: { name: "Runic Guard", description: "Reduces incoming damage by 12%.", speedMultiplier: 0.98, damageTakenMultiplier: 0.88, recoveryPct: 0.012, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.08 },
   BASTION: { name: "Hold the Line", description: "Reduces incoming damage by 16%, but attacks more slowly.", speedMultiplier: 0.94, damageTakenMultiplier: 0.84, recoveryPct: 0.014, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.08 },
   DREADGUARD: { name: "Dread Momentum", description: "Hunts 4% faster while retaining heavy protection.", speedMultiplier: 1.04, damageTakenMultiplier: 0.94, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.05 },
-  DAWNKEEPER: { name: "Sunlit Guard", description: "Trades stronger protection for a slightly faster, steadier hunt.", speedMultiplier: 1.03, damageTakenMultiplier: 0.94, recoveryPct: 1e-3, soloHuntDamageMultiplier: 1.22, soloHuntTempoMultiplier: 1.04 },
+  DAWNKEEPER: { name: "Sunlit Guard", description: "Trades stronger protection for a slightly faster, steadier hunt.", speedMultiplier: 1.03, damageTakenMultiplier: 0.94, recoveryPct: 1e-3, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.04 },
   WAYFINDER: { name: "Marked Quarry", description: "Hunts 8% faster through careful targeting.", speedMultiplier: 1.08, damageTakenMultiplier: 1, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1 },
   RAVAGER: { name: "Bloodrush", description: "Hunts 14% faster, takes 9% more damage and restores a little HP after kills.", speedMultiplier: 1.14, damageTakenMultiplier: 1.09, recoveryPct: 8e-3, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1, onKillAttackHealPct: 0.01 },
   HEXWEAVER: { name: "Withering Hex", description: "Hunts 7% faster and weakens incoming attacks.", speedMultiplier: 1.07, damageTakenMultiplier: 0.95, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1 },
   KNIFE_DANCER: { name: "Blade Rhythm", description: "Hunts 13% faster and avoids 12% of incoming damage.", speedMultiplier: 1.13, damageTakenMultiplier: 0.88, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1 },
-  STONECALLER: { name: "Earthen Ward", description: "Strong damage reduction and offense at the cost of a slower hunt.", speedMultiplier: 0.95, damageTakenMultiplier: 0.91, recoveryPct: 1e-3, soloHuntDamageMultiplier: 1.04, soloHuntTempoMultiplier: 1.06 }
+  STONECALLER: { name: "Earthen Ward", description: "Strong damage reduction and offense at the cost of a slower hunt.", speedMultiplier: 0.95, damageTakenMultiplier: 0.91, recoveryPct: 1e-3, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.06 }
 };
 var classCombatStyle = (id) => CLASS_COMBAT_STYLES[id];
 
@@ -58235,8 +58237,8 @@ var FALLEN_KNIGHT_SKILL_KITS = {
   RAVAGER: { damageShare: 0.3, strikeTune: 1.12, pressure: 0.378, resilience: 1.9 },
   HEXWEAVER: { damageShare: 0.35, pressure: 0.41, resilience: 1.8 },
   KNIFE_DANCER: { damageShare: 0.35, strikeTune: 1.18, pressure: 0.41, resilience: 2 },
-  DAWNKEEPER: { damageShare: 0.06, heal: 0.8, pressure: 1.99, resilience: 1 },
-  STONECALLER: { damageShare: 0.12, guard: 0.5, recoverPrevented: 0.2, pressure: 1.6, resilience: 1.05 }
+  DAWNKEEPER: { damageShare: 0.14, heal: 0.8, pressure: 1.99, resilience: 1.46 },
+  STONECALLER: { damageShare: 0.16, guard: 0.5, recoverPrevented: 0.2, pressure: 1.6, resilience: 1.51 }
 };
 function classSkillDamageShare(classId) {
   return Object.prototype.hasOwnProperty.call(FALLEN_KNIGHT_SKILL_KITS, classId) ? FALLEN_KNIGHT_SKILL_KITS[classId].damageShare : 0;
@@ -58289,7 +58291,7 @@ var SAND_TYRANT_ENCOUNTER = {
   phase2At: 0.66,
   phase3At: 0.33,
   pressure: { IRONWARDEN: 4.42, BASTION: 5.5, DREADGUARD: 3.45, WAYFINDER: 0.508, RAVAGER: 0.52, HEXWEAVER: 0.515, KNIFE_DANCER: 0.565, DAWNKEEPER: 4.18, STONECALLER: 2.71 },
-  resilience: { IRONWARDEN: 1.314, BASTION: 1.094, DREADGUARD: 1.208, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.07, STONECALLER: 1.01 },
+  resilience: { IRONWARDEN: 1.314, BASTION: 1.094, DREADGUARD: 1.208, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.53, STONECALLER: 1.5 },
   basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
   heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900 },
   collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250 },
@@ -58319,8 +58321,8 @@ var FROST_WYRM_ENCOUNTER = {
   maxDurationMs: 1e5,
   phase2At: 0.68,
   phase3At: 0.32,
-  pressure: { IRONWARDEN: 3.827, BASTION: 4.233, DREADGUARD: 3.8, WAYFINDER: 0.3086, RAVAGER: 0.2968, HEXWEAVER: 0.3268, KNIFE_DANCER: 0.311, DAWNKEEPER: 2.929, STONECALLER: 1.75 },
-  resilience: { IRONWARDEN: 0.86, BASTION: 0.832, DREADGUARD: 0.695, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 0.714, STONECALLER: 0.75 },
+  pressure: { IRONWARDEN: 3.827, BASTION: 4.233, DREADGUARD: 3.8, WAYFINDER: 0.3086, RAVAGER: 0.2968, HEXWEAVER: 0.3268, KNIFE_DANCER: 0.311, DAWNKEEPER: 3.1, STONECALLER: 1.75 },
+  resilience: { IRONWARDEN: 0.86, BASTION: 0.832, DREADGUARD: 0.695, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 1.02, STONECALLER: 1.12 },
   basic: { id: "FROST_FANG", label: "Frost Fang", coeff: 1, telegraphMs: 0 },
   heavy: { id: "WYRM_DIVE", label: "Wyrm Dive", coeff: 1.62, telegraphMs: 900 },
   collapse: { id: "FROST_BREATH", label: "Frost Breath", coeff: 1.38, telegraphMs: 1250 },

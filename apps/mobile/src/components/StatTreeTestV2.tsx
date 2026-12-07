@@ -12,6 +12,7 @@ import {spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme
 import {GameButton} from './GameButton';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import {ProgressLineV2,SectionV2} from './GameUiV2';
+import {StatIcon,type StatIconKind} from './StatIcon';
 
 /** Lets a tester try the trees above the level the character has reached. */
 export function TestLevelPicker({ownLevel,level,onChange}:{ownLevel:number;level:number;onChange:(level:number)=>void}){
@@ -28,9 +29,10 @@ export function TestLevelPicker({ownLevel,level,onChange}:{ownLevel:number;level
 }
 
 const picks=new Map<ClassId,readonly string[]>();
-const SIZE={small:18,notable:30,keystone:46} as const;
-/** Short stat marks shown inside notables and masteries. */
-const STAT_CODES:Readonly<Record<string,string>>={attackFlat:'ATK',defenseFlat:'DEF',maxHpFlat:'HP',maxHpBps:'HP',healingPowerFlat:'HEAL',healingPowerBps:'HEAL',accuracyFlat:'ACC',evasionFlat:'EVA',hasteBps:'HST',critChanceBps:'CRIT',damageReductionBps:'DR',retaliationBps:'RET',wardBps:'WARD',shieldStrengthBps:'SHD',physicalDamageBps:'PHY',fireDamageBps:'FIRE',shadowDamageBps:'SHA',arcaneDamageBps:'ARC',natureDamageBps:'NAT',arcaneResistanceBps:'RES'};
+const SIZE={small:18,notable:36,keystone:52} as const;
+/** The game's stat icon for each tree stat, drawn inside notables and masteries. */
+const STAT_ICONS:Readonly<Record<string,StatIconKind>>={attackFlat:'attack',defenseFlat:'defense',maxHpFlat:'health',maxHpBps:'health',healingPowerFlat:'currentHealth',healingPowerBps:'currentHealth',accuracyFlat:'accuracy',evasionFlat:'evasion',hasteBps:'haste',critChanceBps:'critChance',damageReductionBps:'armor',retaliationBps:'penetration',wardBps:'ward',shieldStrengthBps:'tenacity',physicalDamageBps:'power',fireDamageBps:'power',shadowDamageBps:'power',arcaneDamageBps:'power',natureDamageBps:'power',arcaneResistanceBps:'ward'};
+const statIcon=(stat:string):StatIconKind=>STAT_ICONS[stat]??'power';
 const MAP_SIZE={small:8,notable:11,keystone:16} as const;
 const PATH_NODES=31;
 const KIND_LABEL={small:'Small bonus',notable:'Notable',keystone:'Path mastery'} as const;
@@ -101,7 +103,7 @@ export function StatTreeTestV2({visible,classId,ownLevel,reduceMotion,onClose}:{
    <View style={{width:size,height:size,alignItems:'center',justifyContent:'center',borderRadius:corner(size),transform:turn,backgroundColor:C.bg,borderWidth:all?1:on||open?2:1.5,borderColor:tone}}>
     {all||node.kind==='small'
      ?<View style={{width:core,height:core,borderRadius:core,backgroundColor:on?color:open?C.good:'transparent',opacity:on?1:.55}}/>
-     :<Text allowFontScaling={false} style={{fontSize:node.kind==='keystone'?12:10,lineHeight:node.kind==='keystone'?15:13,fontWeight:'800',letterSpacing:.3,color:on?color:open?C.good:C.muted,transform:node.kind==='notable'?[{rotate:'-45deg'}]:undefined}}>{STAT_CODES[node.stat]??''}</Text>}
+     :<View style={{transform:node.kind==='notable'?[{rotate:'-45deg'}]:undefined}}><StatIcon kind={statIcon(node.stat)} size={node.kind==='keystone'?28:20} color={on?color:open?C.good:C.muted}/></View>}
    </View>
   </Pressable>;
  });
@@ -146,7 +148,7 @@ export function StatTreeTestV2({visible,classId,ownLevel,reduceMotion,onClose}:{
    </View>
    <View style={s.pad}>
     <SectionV2 title="Your bonuses" domain="magic" summary={totals.length?taken.length+' nodes':undefined}>
-     {totals.length?<View style={s.bonusGrid}>{totals.map(row=><View key={row.stat} style={s.bonus}><Text numberOfLines={1} style={[typography.caption,{color:C.muted}]}>{row.label}</Text><Text style={[typography.bodyStrong,{color:C.good,fontVariant:['tabular-nums']}]}>{row.value}</Text></View>)}</View>
+     {totals.length?<View style={s.bonusGrid}>{totals.map(row=><View key={row.stat} style={s.bonus}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><StatIcon kind={statIcon(row.stat)} size={16}/><Text numberOfLines={1} style={[typography.caption,{flex:1,color:C.muted}]}>{row.label}</Text></View><Text style={[typography.bodyStrong,{color:C.good,fontVariant:['tabular-nums']}]}>{row.value}</Text></View>)}</View>
       :<Text style={[typography.body,{color:C.muted}]}>Nothing yet. Every path starts at the centre; open one and take its first node.</Text>}
     </SectionV2>
     <SectionV2 title="Tester tools" domain="quests"><TestLevelPicker ownLevel={ownLevel} level={level} onChange={setLevel}/></SectionV2>
@@ -159,7 +161,7 @@ export function StatTreeTestV2({visible,classId,ownLevel,reduceMotion,onClose}:{
      <View style={[s.badge,{borderColor:pathColors[selected.path]}]}><Text style={[typography.caption,{color:pathColors[selected.path],fontWeight:'700'}]}>{KIND_LABEL[selected.kind]}</Text></View>
     </View>
     <View style={s.between}>
-     <Text style={[typography.body,{color:C.text}]}>{statTreeLabelV2(selected.stat)} <Text style={{color:C.good,fontWeight:'700'}}>{statTreeValueV2(selected.stat,selected.amount)}</Text></Text>
+     <View style={{flexDirection:'row',alignItems:'center',gap:6,flexShrink:1}}><StatIcon kind={statIcon(selected.stat)} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1}]}>{statTreeLabelV2(selected.stat)} <Text style={{color:C.good,fontWeight:'700'}}>{statTreeValueV2(selected.stat,selected.amount)}</Text></Text></View>
      <Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>Total {statTreeValueV2(selected.stat,before)||'0'} → <Text style={{color:C.text,fontWeight:'700'}}>{statTreeValueV2(selected.stat,selectedTaken?before-selected.amount:before+routeGain)||'0'}</Text></Text>
     </View>
     {selectedTaken

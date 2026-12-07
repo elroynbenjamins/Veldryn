@@ -50,6 +50,14 @@ const catalogueProfiles=new Map([
   'EQ2_ALT_WEAPON_T'+tier+'_'+p.classId,p.profile,
  ] as const)),
 ]);
+const catalogueWeaponHands=new Map([
+ ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap(p=>([1,2,3,4] as const).map(tier=>[
+  'EQ2_WEAPON_T'+tier+'_'+p.classId,p.hands,
+ ] as const)),
+ ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap(p=>([1,2,3,4] as const).map(tier=>[
+  'EQ2_ALT_WEAPON_T'+tier+'_'+p.classId,p.hands,
+ ] as const)),
+]);
 export function workshopProfileV2(piece:Pick<LaunchPreviewPieceV2,'id'|'slot'|'role'>):EquipmentV2Profile{
  const allowed=EQUIPMENT_V2_PROFILES[piece.slot],known=catalogueProfiles.get(piece.id);
  if(known&&allowed.includes(known))return known;
@@ -124,8 +132,13 @@ export function workshopSetV2(setId:string,classId?:ClassId,allClasses=false){
 export function workshopPieceV2(pieceId:string,classId?:ClassId,allClasses=false){return catalogue(classId,allClasses).byId.get(pieceId);}
 
 /** Common base roll at the given quality. */
-export function workshopStatsV2(piece:Pick<WorkshopPieceV2,'tier'|'slot'|'profile'>&{rare?:boolean},quality:number):EquipmentV2BaseStats{
- const total=EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot]*piece.tier*EQUIPMENT_V2_TIER_BUDGET_FACTOR*equipmentV2QualityMultiplier(quality)*(piece.rare?EQ2_RARE_SET_STAT_MULTIPLIER:1);
+export function workshopStatsV2(piece:Pick<WorkshopPieceV2,'id'|'tier'|'slot'|'profile'>&{rare?:boolean},quality:number):EquipmentV2BaseStats{
+ const hands=piece.slot==='weapon'?catalogueWeaponHands.get(piece.id):undefined;
+ const handBudget=hands&&hands!=='one'
+  ?(EQUIPMENT_V2_T1_SLOT_BUDGET.weapon+EQUIPMENT_V2_T1_SLOT_BUDGET.offhand)
+   /EQUIPMENT_V2_T1_SLOT_BUDGET.weapon:1;
+ const total=EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot]*piece.tier*EQUIPMENT_V2_TIER_BUDGET_FACTOR
+  *equipmentV2QualityMultiplier(quality)*(piece.rare?EQ2_RARE_SET_STAT_MULTIPLIER:1)*handBudget;
  const p=piece.profile,split=p==='attack'?[1,0,0]:p==='defense'?[0,1,0]:p==='health'?[0,0,1]:p==='attack_defense'?[.6,.4,0]:p==='attack_health'?[.6,0,.4]:[0,2/3,1/3];
  return {attack:total*split[0],defense:total*split[1],hp:total*split[2]*EQUIPMENT_V2_HP_PER_BUDGET_POINT};
 }

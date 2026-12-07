@@ -9,6 +9,10 @@ on:
         description: Type I_UNDERSTAND_STAGING_WRITES to authorize the disposable-account write
         type: string
         required: true
+      gameplay_loop:
+        description: Also rehearse hunt, collect, queue and stop on the disposable account (about one extra minute)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -21,6 +25,7 @@ jobs:
       ONLINE_SMOKE_EMAIL: ${{ secrets.ONLINE_SMOKE_EMAIL }}
       ONLINE_SMOKE_PASSWORD: ${{ secrets.ONLINE_SMOKE_PASSWORD }}
       ONLINE_SMOKE_CONFIRM: ${{ inputs.confirmation }}
+      ONLINE_SMOKE_GAMEPLAY_LOOP: ${{ inputs.gameplay_loop }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

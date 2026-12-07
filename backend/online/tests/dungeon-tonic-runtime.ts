@@ -38,7 +38,7 @@ async function main(){
  const requestHash=createHash('sha256').update(JSON.stringify({runId:run,requestId:valid.requestId,potionId:valid.potionId})).digest('hex');
  assert.deepEqual(seen,{p_account_id:account,p_run_id:run,p_request_id:valid.requestId,p_request_hash:requestHash,p_potion_id:valid.potionId});
  // The latest definition of the tonic RPC is the authority.
- const sql=readFileSync('supabase/migrations/20261206120000_coop_harmony_ability_power_tonic.sql','utf8');
+ const sql=readFileSync('supabase/migrations/20261206120100_coop_harmony_ability_power_tonic.sql','utf8');
  // SQL is the authority for consumption; assert every potion mapping stays
  // exactly aligned with the mobile crafting catalog.
  for(const potion of POTIONS){

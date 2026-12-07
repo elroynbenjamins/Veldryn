@@ -122,13 +122,7 @@ for(const cls of CLASSES){
  const skillDamageShare=skillDealt/dealt,coveredShare=covered/Math.max(1,taken);
  if(['WAYFINDER','RAVAGER','HEXWEAVER','KNIFE_DANCER'].includes(cls.id))
   assert.ok(skillDamageShare>=.25&&skillDamageShare<=.40,label+' skill strikes deliver 25-40% of boss damage: '+skillDamageShare.toFixed(3));
- // Supports are their own tier: they still guard or heal 12-35% of incoming
- // damage, but ability power is a real scaling axis for them now, so a larger
- // share of their output comes through skill strikes than a Tank's -- and still
- // clearly less than a Damage class's 25-40%. See FALLEN_KNIGHT_SKILL_KITS.
- else if(cls.role==='Support')
-  assert.ok(skillDamageShare>=.1&&skillDamageShare<=.3&&coveredShare>=.12&&coveredShare<=.35,label+' supports guard or heal 12-35% of incoming damage and take 10-30% of their output from skill strikes: '+skillDamageShare.toFixed(3)+' / '+coveredShare.toFixed(3));
- else assert.ok(skillDamageShare>0&&skillDamageShare<=.2&&coveredShare>=.12&&coveredShare<=.35,label+' tanks guard 12-35% of incoming damage and strike with their skill: '+skillDamageShare.toFixed(3)+' / '+coveredShare.toFixed(3));
+ else assert.ok(skillDamageShare>0&&skillDamageShare<=.2&&coveredShare>=.12&&coveredShare<=.35,label+' tanks and supports guard or heal 12-35% of incoming damage and strike with their skill: '+skillDamageShare.toFixed(3)+' / '+coveredShare.toFixed(3));
  report[label]={t1WinsOf12,t2WinsOf12,...tonicWins,q25BestWins,seconds:Math.round(seconds)};
 }
 assert.ok(bestTonicTotal/CLASSES.length>=9.5&&bestTonicTotal/CLASSES.length<=10.5,'Average common Q50 T2 + best tonic across classes is about 10/12, got '+(bestTonicTotal/CLASSES.length).toFixed(2));

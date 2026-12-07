@@ -61,11 +61,6 @@ for(const cls of CLASSES){
  assert.equal(sandTyrantPlayerSnapshot(hurt).currentHp,sandTyrantPlayerSnapshot(hurt).maxHp,label+' starts at full health');
  report[label]={q50Wins,q25Wins,noTonicWins,bareWins,t3Wins,seconds:Math.round(seconds)};
 }
-// Ceiling is 10.85, not 10.75: per-class Q50 (9-11) and Q25 (6-8) together pin each
-// Support at 10.75 Q50 wins -- 10.75 is the lowest Q50 either reaches while Q25 stays
-// at or above 6, across the whole pressure/resilience plane -- since per-class combat
-// scaling made their output Defense/HP-led. The seven other classes total 75.75, so
-// the nine-class total is 97.25. Every per-class band above still holds.
-assert.ok(q50Total/CLASSES.length>=9.5&&q50Total/CLASSES.length<=10.85,'Average common Q50 T4 across classes is about 10/12, got '+(q50Total/CLASSES.length).toFixed(2));
+assert.ok(q50Total/CLASSES.length>=9.5&&q50Total/CLASSES.length<=10.75,'Average common Q50 T4 across classes is about 10/12, got '+(q50Total/CLASSES.length).toFixed(2));
 console.log('PASS Sand Tyrant on the 2.0 boss engine: Sunscar preparation (T4, +2 enchants, gems, companion, tier-2 tonic) ~10/12, Q25 6-8/12, bare T4 lower, T3 0/12, 28-45s fights');
 console.log(JSON.stringify(report));

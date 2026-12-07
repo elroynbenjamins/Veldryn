@@ -116,36 +116,33 @@ export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupG
 // (damage classes ~130 HP, tanks ~400 HP and 105 defense), hence the pressure spread.
 // resilience divides the fighter's damage so damage classes fight about as long as
 // tanks: every class takes roughly 32-36 seconds in matching gear.
-// The three Tank divisors were raised when Tanks moved onto per-class combat
-// scaling (CLASS_COMBAT_SCALING): their strikes now read a Defense/HP-led offense,
-// and Equipment 2.0 Tank gear sits far above the hunt reference spread the scaling
-// is normalized on (Defense/Attack ~4 and HP/Attack ~14 here, against 2.2 and 6.2
-// in regional gear), so raw boss output rose 8-18%. These divisors cancel that
-// exactly, holding the measured win bands while Defense and HP -- not Attack --
-// are what a Tank's boss damage now comes from.
 //
-// The Support divisors moved for the same reason, and further: a Support's HP/Attack
-// in Equipment 2.0 gear is ~11-14 against ~4 in the regional gear the scaling is
-// normalized on, so their raw boss offense rose about 1.5-1.6x. Their damageShare
-// also rose, which makes gear and tonic Ability Damage worth real output to them --
-// and therefore makes a low-quality Support build genuinely weaker, because less of
-// its output is amplified. That widened the gap between Q50 and Q25 performance, so
-// these divisors are set where both measured win bands still hold rather than where
-// they cancel the offense change exactly. Dawnkeeper's Frost Wyrm `pressure` rose
-// too: its healing made survival, not damage, the binding constraint there, so no
-// resilience value alone could bring its win rate back into band.
+// The Tank and Support divisors differ from their pre-2.0 values because of per-class
+// combat scaling (CLASS_COMBAT_SCALING): their strikes read a Defense/HP-led offense,
+// and Equipment 2.0 gear carries far more HP per point of Attack than the regional
+// gear the scaling is normalized on (H/A ~10-16 here against ~4-6 there). Under the
+// multiplicative form that mismatch raises raw boss output by 1.34-1.61x for Tanks
+// and 1.07-1.24x for Supports, and these divisors cancel it, holding the measured
+// win bands while Defense and HP -- not Attack -- are what their boss damage comes
+// from. They are set where both the Q50 and Q25 bands hold rather than where they
+// cancel the offense change exactly, because resilience divides final damage while
+// the offense change lands before the armour subtraction.
+//
+// Dawnkeeper's Frost Wyrm `pressure` is also slightly above the others': its heal
+// makes survival rather than damage the binding constraint in that fight, so no
+// resilience value alone brings its win rate into band.
 //
 // Damage-class divisors are unchanged because their offense is still exactly Attack.
 export const FALLEN_KNIGHT_SKILL_KITS:Readonly<Record<ClassId,FallenKnightSkillKit>>={
-  IRONWARDEN:{damageShare:.08,guard:.55,pressure:2.15,resilience:1.317},
-  BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.31,resilience:1.254},
-  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:1.78,resilience:1.181},
+  IRONWARDEN:{damageShare:.08,guard:.55,pressure:2.15,resilience:1.28},
+  BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.31,resilience:1.21},
+  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:1.78,resilience:1.15},
   WAYFINDER:{damageShare:.33,strikeTune:1.2,pressure:.36,resilience:1.8},
   RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:.378,resilience:1.9},
   HEXWEAVER:{damageShare:.35,pressure:.41,resilience:1.8},
   KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:.41,resilience:2},
-  DAWNKEEPER:{damageShare:.14,heal:.8,pressure:1.99,resilience:1.46},
-  STONECALLER:{damageShare:.16,guard:.5,recoverPrevented:.2,pressure:1.6,resilience:1.51},
+  DAWNKEEPER:{damageShare:.18,heal:.8,pressure:1.99,resilience:1.15},
+  STONECALLER:{damageShare:.26,guard:.5,recoverPrevented:.2,pressure:1.6,resilience:1.23},
 };
 
 /** Share of a class's damage that comes from its class skill (0 for unknown classes). */
@@ -205,7 +202,7 @@ export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
   secondary:{accuracy:.93,evasion:.05,critChance:.08,critMultiplier:1.6,haste:.03},
   maxDurationMs:100_000,phase2At:.66,phase3At:.33,
   pressure:{IRONWARDEN:4.42,BASTION:5.5,DREADGUARD:3.45,WAYFINDER:.508,RAVAGER:.52,HEXWEAVER:.515,KNIFE_DANCER:.565,DAWNKEEPER:4.18,STONECALLER:2.71},
-  resilience:{IRONWARDEN:1.314,BASTION:1.094,DREADGUARD:1.208,WAYFINDER:1.65,RAVAGER:1.65,HEXWEAVER:1.8,KNIFE_DANCER:1.8,DAWNKEEPER:1.53,STONECALLER:1.5},
+  resilience:{IRONWARDEN:1.3,BASTION:1.01,DREADGUARD:1.19,WAYFINDER:1.65,RAVAGER:1.65,HEXWEAVER:1.8,KNIFE_DANCER:1.8,DAWNKEEPER:1.18,STONECALLER:1.11},
   basic:{id:'TYRANT_STRIKE',label:'Tyrant Strike',coeff:1,telegraphMs:0},
   heavy:{id:'TYRANT_CHARGE',label:'Tyrant Charge',coeff:1.62,telegraphMs:900},
   collapse:{id:'SOLAR_PILLAR',label:'Solar Pillar',coeff:1.38,telegraphMs:1250},
@@ -230,8 +227,8 @@ export const FROST_WYRM_ENCOUNTER:StoryBossEncounter={
   id:'BOSS_003',name:'Frost Wyrm',level:70,hp:340000,attack:196,defense:96,
   secondary:{accuracy:.90,evasion:.20,critChance:.14,critMultiplier:1.75,haste:.05},
   maxDurationMs:100_000,phase2At:.68,phase3At:.32,
-  pressure:{IRONWARDEN:3.827,BASTION:4.233,DREADGUARD:3.8,WAYFINDER:.3086,RAVAGER:.2968,HEXWEAVER:.3268,KNIFE_DANCER:.311,DAWNKEEPER:3.1,STONECALLER:1.75},
-  resilience:{IRONWARDEN:.86,BASTION:.832,DREADGUARD:.695,WAYFINDER:1.571,RAVAGER:1.551,HEXWEAVER:1.526,KNIFE_DANCER:1.714,DAWNKEEPER:1.02,STONECALLER:1.12},
+  pressure:{IRONWARDEN:3.827,BASTION:4.233,DREADGUARD:3.8,WAYFINDER:.3086,RAVAGER:.2968,HEXWEAVER:.3268,KNIFE_DANCER:.311,DAWNKEEPER:3.05,STONECALLER:1.75},
+  resilience:{IRONWARDEN:.88,BASTION:.79,DREADGUARD:.68,WAYFINDER:1.571,RAVAGER:1.551,HEXWEAVER:1.526,KNIFE_DANCER:1.714,DAWNKEEPER:.82,STONECALLER:.82},
   basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
   heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900},
   collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250},

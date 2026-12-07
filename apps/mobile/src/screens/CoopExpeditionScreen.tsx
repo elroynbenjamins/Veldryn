@@ -531,12 +531,6 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
         onRefresh={refreshDungeonMarksShop} onRewardsChanged={onRewardsChanged}
         onPurchase={marksShopSnapshot?.shopEnabled?async offerId=>{
           const receipt=await coopClient.purchaseDungeonMarksShop(offerId,coopRequestId());
-          const offer=DUNGEON_SHOP_CATALOG_V1.find(v=>v.id===offerId);
-          const grant=offer?.grant;
-          if(receipt.status==='purchased'&&grant?.kind==='timed_consumable'&&onCommand){
-           const {buffTarget,percent,durationSeconds}=grant;
-           void Promise.resolve().then(()=>onCommand({type:'dungeon_candy',args:{buffTarget,percent,durationSeconds}})).catch(()=>{});
-          }
           // A failed character sync must not turn a committed spend into a purchase error.
           void Promise.resolve().then(()=>onRewardsChanged?.()).catch(()=>{});
           return receipt.status;

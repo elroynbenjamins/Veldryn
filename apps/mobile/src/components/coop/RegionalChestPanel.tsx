@@ -41,7 +41,7 @@ function RewardIcon({kind,id,size}:{kind:string;id:string;size:number}){
 }
 function chestErrorText(language:Language,cause:unknown,fallback:string){
  const raw=cause instanceof Error?cause.message:typeof cause==='string'?cause:'';
- const known=raw.includes('regional_chest_bank_full')?'Your Bank is full. Free a Bank slot, then open the chest again.'
+ const known=raw.includes('regional_chest_bank_full')?'Your inventory and Bank are full. Free a slot, then open the chest again.'
   :raw.includes('no_chest_available')?'No chest of this region left to open.'
   :raw.includes('regional_chests_disabled')?'Regional Chests are not available right now.'
   :'';
@@ -76,7 +76,7 @@ export function RegionalChestEntry({refreshKey=0,onRewardsChanged}:{refreshKey?:
    await refresh();
    // The rewards are already settled on the server; a failed resync is only a display delay.
    try{await onRewardsChanged?.();}
-   catch{if(mounted.current)setSyncWarning(t('Rewards granted. Reopen your Bank to see them.'));}
+   catch{if(mounted.current)setSyncWarning(t('Rewards granted. Reopen your inventory to see them.'));}
   }catch(cause){
    if(mounted.current)setError(chestErrorText(language,cause,'Unable to open the chest. Try again.'));
    await refresh();
@@ -113,7 +113,7 @@ export function RegionalChestEntry({refreshKey=0,onRewardsChanged}:{refreshKey?:
       <Text style={s.resultQty}>+{formatLocalizedNumber(language,reward.quantity)}</Text>
      </View>)}
     </View>
-    {summary.opened<summary.requested?<Text accessibilityRole="alert" style={s.warning}>{t('Opened {opened} of {requested}. Free Bank space to open the rest.',{opened:summary.opened,requested:summary.requested})}</Text>:null}
+    {summary.opened<summary.requested?<Text accessibilityRole="alert" style={s.warning}>{t('Opened {opened} of {requested}. Free inventory or Bank space to open the rest.',{opened:summary.opened,requested:summary.requested})}</Text>:null}
     {syncWarning?<Text style={s.warning}>{syncWarning}</Text>:null}
     <GameButton title={t('Done')} tone="primary" onPress={()=>{setSummary(null);setSyncWarning('');}}/>
    </ScrollView>

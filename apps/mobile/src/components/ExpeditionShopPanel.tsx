@@ -42,10 +42,6 @@ export function ExpeditionShopPanel({onRewardsChanged,onCommand,api=expeditionSh
   try{
    const status=await api.buy(id);
    if(status==='purchased'){
-    const offer=DUNGEON_SHOP_CATALOG_V1.find(v=>v.id===id);
-    if(offer?.grant.kind==='timed_consumable'&&onCommand){
-     try{await onCommand({type:'dungeon_candy',args:{buffTarget:offer.grant.buffTarget,percent:offer.grant.percent,durationSeconds:offer.grant.durationSeconds}});}catch{}
-    }
     try{await onRewardsChanged?.();}
     catch{if(mounted.current)setSyncWarning(t('Purchase confirmed. Reopen your inventory to refresh rewards.'));}
    }

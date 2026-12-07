@@ -20,7 +20,7 @@ begin
  insert into public.online_game_states(account_id,character_id,revision,state)
  values(a,c,1,jsonb_build_object('version',11,'account',jsonb_build_object('companionEssence',5),
  'character',jsonb_build_object('id',c::text,'gold',100),
- 'inventory',jsonb_build_object('capacity',30,'stacks','[]'::jsonb),
+ 'inventory',jsonb_build_object('capacity',1,'stacks','[]'::jsonb),
  'bank',jsonb_build_object('capacity',3,'stacks',jsonb_build_array(jsonb_build_object('itemId','MOSS_FIBER','quantity',25)))));
  insert into public.expedition_wallets(account_id,expedition_marks) values(a,5000);
  update public.dungeon_shop_settings_v1 set enabled=true where singleton;
@@ -101,8 +101,11 @@ begin
  if opened->>'status'<>'opened' or jsonb_array_length(opened->'rolls')<>2 then raise exception 'open: %',opened;end if;
  select revision into rev from public.online_game_states where account_id=a;
  if rev<>2 then raise exception 'revision after open: %',rev;end if;
- if (select (state#>>'{bank,stacks,0,quantity}')::bigint from public.online_game_states where account_id=a)<>85
- then raise exception 'bank grant mismatch';end if;
+ -- Inventory first: the free slot takes it, the Bank stack is left alone.
+ if (select (state#>>'{inventory,stacks,0,quantity}')::bigint from public.online_game_states where account_id=a)<>60
+   or (select state#>>'{inventory,stacks,0,itemId}' from public.online_game_states where account_id=a)<>'MOSS_FIBER'
+   or (select (state#>>'{bank,stacks,0,quantity}')::bigint from public.online_game_states where account_id=a)<>25
+ then raise exception 'inventory grant mismatch';end if;
  if (select (state#>>'{account,companionEssence}')::bigint from public.online_game_states where account_id=a)<>35
  then raise exception 'essence grant mismatch';end if;
  replay:=public.regional_chest_open_server_v2(a,'Asterfall','[{"kind":"bank","id":"WOLF_PELT","quantity":30},{"kind":"bank","id":"WOLF_PELT","quantity":30}]'::jsonb,'chest-test-open-001');
@@ -127,7 +130,7 @@ begin
    end;
  end loop;
 
- -- Bank has three slots: two new items fit, a third new item does not.
+ -- Inventory (one slot) is full: new items fall back to the Bank's two free slots, a third does not fit.
  perform public.regional_chest_open_server_v2(a,'Asterfall',
    '[{"kind":"bank","id":"GREENWOOD_LOG","quantity":50},{"kind":"bound_material","id":"TEMPERING_DUST","quantity":5}]'::jsonb,'chest-test-open-002');
  begin
@@ -137,10 +140,60 @@ begin
  exception when raise_exception then
    if sqlerrm<>'regional_chest_bank_full' then raise;end if;
  end;
- if (public.regional_chest_snapshot_server_v2(a)#>>'{inventory,Asterfall}')<>'4' then raise exception 'full bank consumed a chest';end if;
+ if (public.regional_chest_snapshot_server_v2(a)#>>'{inventory,Asterfall}')<>'4' then raise exception 'full storage consumed a chest';end if;
  if (select state#>'{account}' ? 'bondstones' from public.online_game_states where account_id=a)
  then raise exception 'full bank still granted part of the chest';end if;
  if (select revision from public.online_game_states where account_id=a)<>3 then raise exception 'failed opens moved the revision';end if;
+ if (select jsonb_array_length(state#>'{bank,stacks}') from public.online_game_states where account_id=a)<>3
+   or (select jsonb_array_length(state#>'{inventory,stacks}') from public.online_game_states where account_id=a)<>1
+ then raise exception 'Bank fallback mismatch';end if;
+ -- A full inventory still merges into its existing stack.
+ perform public.regional_chest_open_server_v2(a,'Asterfall',
+   '[{"kind":"bank","id":"MOSS_FIBER","quantity":50},{"kind":"bank","id":"MOSS_FIBER","quantity":50}]'::jsonb,'chest-test-open-005');
+ if (select (state#>>'{inventory,stacks,0,quantity}')::bigint from public.online_game_states where account_id=a)<>160
+ then raise exception 'inventory stack merge mismatch';end if;
+
+ -- Dungeon Candy: released, charged once, buff written by the server, one kind at a time.
+ if (select count(*) from public.dungeon_shop_catalogue_v1 where grant_kind='timed_consumable' and enabled and per_utc_week=1 and price=200)<>3
+ then raise exception 'candy offers not released';end if;
+ bought:=public.dungeon_candy_purchase_server_v1(a,'dshop_candy_combat_xp','candy-test-buy-001');
+ if bought->>'status'<>'purchased' or bought->>'balance'<>'3900' then raise exception 'candy purchase: %',bought;end if;
+ if (select state#>>'{character,activeDungeonCandy,buffTarget}' from public.online_game_states where account_id=a)<>'combat_xp'
+   or (select (state#>>'{character,activeDungeonCandy,percent}')::int from public.online_game_states where account_id=a)<>10
+   or (select (state#>>'{character,activeDungeonCandy,remainingSeconds}')::int from public.online_game_states where account_id=a)<>18000
+   or (select state#>>'{character,gold}' from public.online_game_states where account_id=a)<>'100'
+ then raise exception 'candy buff mismatch';end if;
+ rev:=(select revision from public.online_game_states where account_id=a);
+ replay:=public.dungeon_candy_purchase_server_v1(a,'dshop_candy_combat_xp','candy-test-buy-001');
+ if replay->>'idempotentReplay'<>'true' or (select revision from public.online_game_states where account_id=a)<>rev
+ then raise exception 'candy replay: %',replay;end if;
+ begin
+   perform public.dungeon_candy_purchase_server_v1(a,'dshop_candy_combat_xp','candy-test-buy-002');
+   raise exception 'candy weekly cap not enforced';
+ exception when raise_exception then
+   if sqlerrm<>'dungeon_shop_weekly_limit' then raise;end if;
+ end;
+ begin
+   perform public.dungeon_candy_purchase_server_v1(a,'dshop_candy_skill_xp','candy-test-buy-003');
+   raise exception 'second candy replaced the active one';
+ exception when raise_exception then
+   if sqlerrm<>'dungeon_candy_already_active' then raise;end if;
+ end;
+ -- Once the first has run out, another kind can be bought.
+ update public.online_game_states set state=jsonb_set(state,'{character,activeDungeonCandy,lastUpdatedAtMs}','0'::jsonb) where account_id=a;
+ perform public.dungeon_candy_purchase_server_v1(a,'dshop_candy_skill_xp','candy-test-buy-004');
+ if (select state#>>'{character,activeDungeonCandy,buffTarget}' from public.online_game_states where account_id=a)<>'skill_xp'
+ then raise exception 'expired candy not replaced';end if;
+ select expedition_marks into balance from public.expedition_wallets where account_id=a;
+ if balance<>3700 then raise exception 'marks after candy: %',balance;end if;
+ begin
+   perform public.dungeon_candy_purchase_server_v1(a,'dshop_asterfall_chest','candy-test-buy-005');
+   raise exception 'candy function sold a chest';
+ exception when raise_exception then
+   if sqlerrm<>'invalid_dungeon_shop_request' then raise;end if;
+ end;
+ if has_function_privilege('authenticated','public.dungeon_candy_purchase_server_v1(uuid,text,text)','execute')
+ then raise exception 'public candy RPC exposure';end if;
 
  -- No chest of that region: nothing happens.
  begin

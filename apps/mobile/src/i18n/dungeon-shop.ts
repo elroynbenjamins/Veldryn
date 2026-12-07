@@ -23,8 +23,6 @@ export const germanDungeonShopCopy:Readonly<Record<string,string>>={
  'Sunscar Chest':'Sonnennarbe-Truhe',
  'Frostmarch Chest':'Frostmarsch-Truhe',
  'Added to your account':'Deinem Konto hinzugefügt',
- 'Opened {opened} of {requested}. Free Bank space to open the rest.':'{opened} von {requested} geöffnet. Schaffe Platz in der Bank, um den Rest zu öffnen.',
- 'Rewards granted. Reopen your Bank to see them.':'Belohnungen gewährt. Öffne deine Bank erneut, um sie zu sehen.',
  'Done':'Fertig',
  'Each chest gives 2 rewards. Earn one from each of your first 3 dungeon clears per region every week, or buy up to 3 per region in the shop. Resets Monday 00:00 UTC.':'Jede Truhe gibt 2 Belohnungen. Verdiene je eine mit deinen ersten 3 Dungeon-Abschlüssen pro Region und Woche oder kaufe bis zu 3 pro Region im Shop. Zurücksetzung montags um 00:00 UTC.',
  'Dungeon clears {earned}/3 · Shop {bought}/3 this week':'Dungeon-Abschlüsse {earned}/3 · Shop {bought}/3 diese Woche',
@@ -32,7 +30,13 @@ export const germanDungeonShopCopy:Readonly<Record<string,string>>={
  'Hide rewards':'Belohnungen ausblenden',
  'Companion Essence':'Gefährtenessenz',
  'Bondstones':'Bindungssteine',
- 'Your Bank is full. Free a Bank slot, then open the chest again.':'Deine Bank ist voll. Schaffe einen Bankplatz und öffne die Truhe erneut.',
+ 'Your inventory and Bank are full. Free a slot, then open the chest again.':'Dein Inventar und deine Bank sind voll. Schaffe einen Platz und öffne die Truhe erneut.',
+ 'Opened {opened} of {requested}. Free inventory or Bank space to open the rest.':'{opened} von {requested} geöffnet. Schaffe Platz im Inventar oder in der Bank, um den Rest zu öffnen.',
+ 'Rewards granted. Reopen your inventory to see them.':'Belohnungen gewährt. Öffne dein Inventar erneut, um sie zu sehen.',
+ 'Another Dungeon Candy is still active. Wait until it runs out.':'Ein anderes Dungeon-Bonbon ist noch aktiv. Warte, bis es abgelaufen ist.',
+ 'Weekly limit reached. Resets Monday 00:00 UTC.':'Wochenlimit erreicht. Zurücksetzung montags um 00:00 UTC.',
+ 'Clear a dungeon in this region first.':'Schließe zuerst einen Dungeon in dieser Region ab.',
+ 'This offer is not available right now.':'Dieses Angebot ist derzeit nicht verfügbar.',
  'No chest of this region left to open.':'Keine Truhe dieser Region mehr zum Öffnen.',
  'Regional Chests are not available right now.':'Regionale Truhen sind derzeit nicht verfügbar.',
  'Unable to load your chests. Try again.':'Deine Truhen konnten nicht geladen werden. Versuche es erneut.',
@@ -125,6 +129,17 @@ export const germanDungeonShopOfferNames:Readonly<Record<string,readonly [string
  dshop_candy_skill_xp:['Delver Skill Candy','Erkunder-Fertigkeitsbonbon'],
  dshop_candy_gathering_speed:['Delver Gathering Candy','Erkunder-Sammelbonbon'],
 };
+
+/** Friendly text for the purchase rejections the shop RPCs raise; other messages pass through. */
+export function dungeonShopErrorText(language:Language,message:string):string{
+ const known=message.includes('dungeon_candy_already_active')?'Another Dungeon Candy is still active. Wait until it runs out.'
+  :message.includes('dungeon_shop_weekly_limit')?'Weekly limit reached. Resets Monday 00:00 UTC.'
+  :message.includes('insufficient_expedition_marks')?'Not enough Expedition Marks.'
+  :message.includes('dungeon_shop_region_locked')?'Clear a dungeon in this region first.'
+  :/dungeon_shop_(offer_)?unreleased|unknown_dungeon_shop_offer/.test(message)?'This offer is not available right now.'
+  :'';
+ return known?dungeonShopText(language,known):message;
+}
 
 export function dungeonShopText(language:Language,source:string,params:Record<string,string|number>={}):string{
  if(language==='de'&&Object.prototype.hasOwnProperty.call(germanDungeonShopCopy,source))

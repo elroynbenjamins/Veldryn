@@ -91,6 +91,8 @@ export function makeDungeonShopController(services:Services){
    const offer=DUNGEON_SHOP_CATALOG_V1.find(v=>v.id===offerId);
    // Chests are bought like any other offer; they settle into the chest inventory instead of the Bank.
    if(offer?.grant.kind==='regional_chest')return services.rpc<{status:'purchased'|'already_owned';balance:number}>('regional_chest_purchase_server_v2',{p_account_id:accountId,p_item_id:offerId,p_request_id:requestId});
+   // Candy writes its timed buff into the game state inside the same purchase transaction.
+   if(offer?.grant.kind==='timed_consumable')return services.rpc<{status:'purchased'|'already_owned';balance:number}>('dungeon_candy_purchase_server_v1',{p_account_id:accountId,p_item_id:offerId,p_request_id:requestId});
    return services.rpc<{status:'purchased'|'already_owned';balance:number}>('dungeon_shop_purchase_server_v1',{p_account_id:accountId,p_item_id:offerId,p_request_id:requestId});
   },
  };

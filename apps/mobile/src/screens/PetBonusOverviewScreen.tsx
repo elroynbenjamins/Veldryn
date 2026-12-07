@@ -8,11 +8,7 @@ import {COLLECTIBLE_TARGET_LABELS} from '../content/collectibles';
 import {collectibleCatalogForState,collectibleJournal,collectionBonusBreakdown,selectCollectible} from '../core/collectibles';
 import {GameButton} from '../components/GameButton';
 import {Panel} from '../components/Panel';
-<<<<<<< HEAD
-import {ScreenTitleV2} from '../components/GameUiV2';
-=======
 import {ScreenTitleV2,SectionHeadingV2} from '../components/GameUiV2';
->>>>>>> claude/ui-2-0-upgrade-pass-1
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';

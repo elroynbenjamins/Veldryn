@@ -22,7 +22,6 @@ import {classSkillsFor} from '../content/class-skills';
 import {MONSTERS,REGIONAL_CHAPTER_NEW_MONSTER_IDS} from '../content/monsters';
 import {regionalClassCounter} from './regional-class-counter';
 import {MAX_RELEASED_EQUIPMENT_TIER} from '../content/equipment-release';
-import {REGIONAL_AREAS} from '../content/regional-areas';
 import {itemDef} from '../content/items';
 import {equipmentSalvageReward,inventoryWithSalvageRewards} from './equipment-salvage';
 import {GATHERING,recipeDef} from '../content/skills';
@@ -35,6 +34,7 @@ import {activityQueueCapacity,activityQueueRegion,activityQueueLocationIssue,nor
 import type {ActiveActivity,GatheringToolTier} from './types';
 import {combineActivityRewards} from './activity-rewards';
 import {commitMealActivityTime,mealSpeedFactor,retimeReservedMealCraft} from './meal-buffs';
+import {tickDungeonCandy} from './dungeon-candy';
 import {autoEatFoodOrder,advanceAutoEatFoodSelection,queuedFoodQuantity} from './food-queue';
 export {setAutoEatFoodQueue} from './food-queue';
 import {characterLevelFromXp,legacyCharacterLevelFromXp,rebasedCombatLevelFromLegacyLevel,levelFromXp,totalXpAtLevel,classCombatSkillLevelFromXp} from './progression';
@@ -283,10 +283,7 @@ export function startCombat(state:GameState,monsterId:string,nowMs:number,combat
   if(REGIONAL_CHAPTER_NEW_MONSTER_IDS.has(monsterId)&&encounterLockRequirement(state,m))
     throw new Error('Monster is locked by regional progression');
   if(state.character.currentHp<=1)throw new Error('Too injured to fight. Eat food or recover health before starting combat.');
-  // Area encounters added after initial release use region + level progression.
-  // Existing exploration-unlocked monsters retain their original unlock rules.
-  const areaUnlockLevel=m.regionalAreaAutoUnlock?Math.max(m.unlockLevel,REGIONAL_AREAS.find(area=>area.id===m.areaId)?.minLevel??1):0;
-  if(!cumulativeMonsterUnlockIds(state).includes(monsterId)&&!(m.regionalAreaAutoUnlock&&state.character.level>=areaUnlockLevel))throw new Error('Monster not unlocked');
+  if(!cumulativeMonsterUnlockIds(state).includes(monsterId))throw new Error('Monster not unlocked');
   if(m.boss)throw new Error('Bosses use challengeFallenKnight');
   if(zoneIdForTarget(monsterId)!==currentRegionId(state))throw new Error(`Travel to ${m.zone} before fighting ${m.name}`);
   return {...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,activityQueuePausedReason:undefined},activity:{kind:'combat',targetId:monsterId,combatTacticId:normalizeCombatTactic(combatTacticId),...(huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))?{huntGoal:huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))}:{}),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,classFocus:normalizeTrainingFocus(state.character.trainingFocus),classTrainingSnapshot:{faithBlessingId:selectedFaithBlessing(state,'combat')?.id},environment:captureActivityEnvironment(monsterId,nowMs)}}
@@ -1331,7 +1328,8 @@ function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:Queue
   const cut=source.lastClaimAtMs+buff.remainingSeconds*1000;
   if(cut>source.lastClaimAtMs&&cut<cappedEnd){
    const first=claimActivitySegmentRaw(state,cut,boundaryReview,rateReview);
-   const elapsedState=commitMealActivityTime(first.state,source,first.reward);
+   const mealElapsed=commitMealActivityTime(first.state,source,first.reward);
+   const elapsedState=mealElapsed.character?{...mealElapsed,character:{...mealElapsed.character,activeDungeonCandy:tickDungeonCandy(mealElapsed.character.activeDungeonCandy,cut)}}:mealElapsed;
    const updated=retimeReservedMealCraft(elapsedState,state.character);
    if(!updated.activity&&!updated.character?.classTraining)return {state:updated,reward:first.reward};
    const nextDrill=updated.character?.classTraining;
@@ -1348,7 +1346,9 @@ function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:Queue
   }
  }
  const result=claimActivitySegmentRaw(state,nowMs,boundaryReview,rateReview);
- return {state:commitMealActivityTime(result.state,source,result.reward),reward:result.reward};
+ const mealTicked=commitMealActivityTime(result.state,source,result.reward);
+ const candyTicked=mealTicked.character?{...mealTicked,character:{...mealTicked.character,activeDungeonCandy:tickDungeonCandy(mealTicked.character.activeDungeonCandy,nowMs)}}:mealTicked;
+ return {state:candyTicked,reward:result.reward};
 }
 function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview){
 

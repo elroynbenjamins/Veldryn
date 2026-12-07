@@ -10,7 +10,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {localizeGameplay} from '../i18n/gameplay';
 import {remembranceText,type RemembranceTextKey} from '../i18n/remembrance';
 import {useGameTheme} from '../theme/ThemeContext';
-import {BoardTabs} from './BoardTabs';
+import {TabsV2} from './GameUiV2';
 import {UiIcon} from './UiIcon';
 import type {UiIconName} from '../theme/ui-icons';
 import {Panel} from './Panel';
@@ -155,7 +155,7 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
     <Text style={s.heroSubtitle}>{t('subtitle')}</Text>
    </View>
   </ImageBackground>}
-  <BoardTabs<Tab> label={t('title')} items={[{id:'year',label:t('year')},{id:'shop',label:t('shop')}]} value={tab} onChange={changeTab}/>
+  <View accessibilityLabel={t('title')}><TabsV2<Tab> domain="events" options={[{id:'year',label:t('year')},{id:'shop',label:t('shop')}]} active={tab} onChange={changeTab}/></View>
   {tab==='year'?<View style={s.stack}>
    {opened&&view.chronicle.status==='ready'&&!reduceMotion&&!systemReduceMotion&&foreground?<GameButton compact tone="secondary" title={t('replayCelebration')} disabled={celebrate} onPress={()=>setCelebrate(true)}/>:null}
    {view.chronicle.status==='ready'&&!opened?<Panel accentColor={C.selectionLine}>
@@ -214,7 +214,7 @@ const s=StyleSheet.create({
  heroKickerRow:{flexDirection:'row',alignItems:'center',gap:8},heroRule:{width:18,height:1,backgroundColor:'#e4bd80',opacity:.8},
  cutoff:{borderTopWidth:1,paddingTop:8,gap:3},groupHeading:{flexDirection:'row',alignItems:'center',gap:8},metricGrid:{gap:8},metricCard:{borderWidth:1,borderRadius:8,padding:12,gap:4,minWidth:0},metricValue:{fontSize:24,fontWeight:'900',fontVariant:['tabular-nums']},
  rewardArtWrap:{position:'relative'},ownedMark:{position:'absolute',right:-4,top:-4,width:22,height:22,borderRadius:11,borderWidth:1,alignItems:'center',justifyContent:'center'},ownedGlyph:{fontSize:12,fontWeight:'900'},
- heroKicker:{color:'#e4bd80',fontSize:11,fontWeight:'800',letterSpacing:1.6},heroTitle:{color:'#fff1d2',fontSize:25,fontWeight:'900'},heroSubtitle:{color:'#f1e7fa',fontSize:13,lineHeight:19},
+ heroKicker:{color:'#e4bd80',fontSize:11,fontWeight:'800'},heroTitle:{color:'#fff1d2',fontSize:25,fontWeight:'900'},heroSubtitle:{color:'#f1e7fa',fontSize:13,lineHeight:19},
  sealed:{alignItems:'center',paddingVertical:24,gap:10},seal:{fontSize:44,fontWeight:'800'},heading:{fontSize:20,fontWeight:'800'},large:{fontSize:19,fontWeight:'900',fontVariant:['tabular-nums']},title:{fontSize:14,fontWeight:'700'},copy:{fontSize:13,lineHeight:19},meta:{fontSize:11,lineHeight:16},eyebrow:{fontSize:12,fontWeight:'800'},stat:{flexDirection:'row',alignItems:'center',gap:10},
  vouchers:{flexDirection:'row',gap:6},vouchersStack:{flexDirection:'column'},voucherRow:{flexDirection:'row',gap:10,paddingVertical:6},voucherCopy:{alignItems:'center',gap:2,minWidth:0},voucherCopyRow:{flex:1,alignItems:'flex-start'},voucher:{flex:1,minWidth:0,minHeight:52,borderWidth:1,borderRadius:8,padding:8,alignItems:'center',gap:3},
  cards:{gap:8},grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},card:{borderWidth:1,borderRadius:9,padding:10,alignItems:'center',justifyContent:'center',gap:6,minHeight:128},half:{width:'48.5%'},status:{fontSize:12,fontWeight:'800',textAlign:'center'},details:{padding:14,gap:12},detailRow:{flexDirection:'row',alignItems:'center',gap:12},

@@ -9,11 +9,13 @@ import {useOnlineGuildProjectUiText} from '../i18n/online-guild-project-ui';
 import type {OnlineGuildProjectMemberContribution,OnlineGuildProjectSummary} from '../online/guild-projects-v18';
 import {guildProjectArtwork} from '../theme/guild-remaster-art';
 import {guildUpgradeComponentArtwork} from '../theme/guild-upgrade-component-art';
-import {radii,type ThemeColors} from '../theme/theme';
+import {type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {ActivityArtwork} from './ActivityArtwork';
-import {Panel} from './Panel';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {IdentityArtwork} from './SocialIdentity';
+import {DisclosureV2,ProgressLineV2,SectionHeadingV2} from './GameUiV2';
+import {ItemIdentityV2} from './ItemIdentityV2';
 
 const TOP_COUNT=5;
 
@@ -44,13 +46,7 @@ export function GuildProjectContributionsPanel({projects,embedded=false}:{
  const shown=showingAll?members:members.slice(0,TOP_COUNT);
  const weekly=project.launchWeekly===true;
  const content=<>
-  <View style={s.header}>
-   <View style={s.flex}>
-    <Text style={s.eyebrow}>{ui('GUILD COOPERATION')}</Text>
-    <Text style={s.title}>{ui('Member contributions')}</Text>
-   </View>
-   <Text style={s.memberCount}>{ui('{count} members',{count:members.length})}</Text>
-  </View>
+  <SectionHeadingV2 domain="social" summary={ui('{count} members',{count:members.length})}>{ui('Member contributions')}</SectionHeadingV2>
   {projects.length>1?<View style={s.projectTabs}>
    {projects.map(row=>{
     const chosen=row.id===project.id;
@@ -71,9 +67,10 @@ export function GuildProjectContributionsPanel({projects,embedded=false}:{
    </View>
   </View>
   <View style={s.sectionHead}>
-   <Text style={s.sectionTitle}>{ui('Top 5 contributors')}</Text>
-   <Text style={s.muted}>{ui('{count} members',{count:members.length})}</Text>
+   <Text accessibilityRole="header" style={s.sectionTitle}>{ui('Top 5 contributors')}</Text>
+   <Text style={s.muted}>{ui('{count}/{minimum} contributors',{count:project.meaningfulContributors,minimum:project.minimumMeaningfulContributors})}</Text>
   </View>
+  <ProgressLineV2 label={ui('{count}/{minimum} contributors',{count:project.meaningfulContributors,minimum:project.minimumMeaningfulContributors})} current={project.meaningfulContributors} max={Math.max(1,project.minimumMeaningfulContributors)} domain="social" complete={project.meaningfulContributors>=project.minimumMeaningfulContributors}/>
   {shown.map((member,index)=>{
    const sources=sourceSummary(member,ui,language);
    return <View key={member.accountId} style={[s.member,index<3&&s.topMember]}>
@@ -82,8 +79,8 @@ export function GuildProjectContributionsPanel({projects,embedded=false}:{
     <View style={s.memberBody}>
      <Text numberOfLines={1} style={s.memberName}>{member.displayName}</Text>
      <Text numberOfLines={2} style={s.source}>{sources||(member.points>0?ui('Shared contribution'):ui('No effort yet'))}</Text>
-     {member.meaningful?<Text style={s.qualified}>{ui('Counts toward contributor minimum')}</Text>
-      :member.points>0?<Text style={s.mutedSmall}>{ui('Below contributor minimum')}</Text>:null}
+     {member.meaningful?<View style={s.status}><View style={[s.dot,{backgroundColor:C.good}]}/><Text style={s.qualified}>{ui('Counts toward contributor minimum')}</Text></View>
+      :member.points>0?<View style={s.status}><View style={[s.dot,{backgroundColor:C.muted}]}/><Text style={s.mutedSmall}>{ui('Below contributor minimum')}</Text></View>:null}
     </View>
     <Text numberOfLines={2} style={s.points}>{ui('{count} effort',{count:member.points.toLocaleString(language)})}</Text>
    </View>;
@@ -94,21 +91,18 @@ export function GuildProjectContributionsPanel({projects,embedded=false}:{
     <Text style={s.disclosureLabel}>{showingAll?ui('Show top 5 only'):ui('Show {count} more members',{count:members.length-TOP_COUNT})}</Text>
     <Text style={s.disclosureArrow}>{showingAll?'▴':'▾'}</Text>
    </Pressable>:null}
-  <Pressable accessibilityRole="button" accessibilityState={{expanded:detailsOpen}} onPress={()=>setDetailsProjectId(detailsOpen?null:project.id)}
-   style={({pressed})=>[s.detailsToggle,pressed&&s.pressed]}>
-   <Text style={s.detailsLabel}>{ui('Project details')}</Text>
-   <Text style={s.disclosureArrow}>{detailsOpen?'▴':'▾'}</Text>
-  </Pressable>
-  {detailsOpen?<View style={s.details}>
+  <DisclosureV2 title={ui('Project details')} expanded={detailsOpen} onToggle={()=>setDetailsProjectId(detailsOpen?null:project.id)}><View style={s.details}>
    <Text style={s.description}>{authored.description}</Text>
    {project.kind!=='development'?<View style={s.breakdown}>
     <Text style={s.muted}>{ui('Combat: {count}',{count:project.combatPoints.toLocaleString(language)})}</Text>
     <Text style={s.muted}>{ui('Skilling: {count}',{count:project.skillingPoints.toLocaleString(language)})}</Text>
    </View>:null}
    {project.resourceGoals.map(goal=><View key={goal.resourceKind+':'+goal.resourceId} style={s.resource}>
-    {guildUpgradeComponentArtwork(goal.resourceId)?<Image source={guildUpgradeComponentArtwork(goal.resourceId)} style={s.resourceIcon} resizeMode="contain" accessible={false}/>:null}
-    <Text style={[s.description,s.flex]}>{guildBankResourceName(language,goal.resourceId,goal.label)}</Text>
-    <Text style={s.resourceAmount}>{goal.current.toLocaleString(language)} / {goal.target.toLocaleString(language)}</Text>
+    <View style={s.resourceHead}>
+     <ItemIdentityV2 name={guildBankResourceName(language,goal.resourceId,goal.label)} artwork={guildUpgradeComponentArtwork(goal.resourceId)?<Image source={guildUpgradeComponentArtwork(goal.resourceId)} style={s.resourceIcon} resizeMode="contain" accessible={false}/>:undefined}/>
+     <Text style={s.resourceAmount}>{goal.current.toLocaleString(language)} / {goal.target.toLocaleString(language)}</Text>
+    </View>
+    <ProgressLineV2 label={guildBankResourceName(language,goal.resourceId,goal.label)} current={goal.current} max={Math.max(1,goal.target)} domain="quests" complete={goal.current>=goal.target}/>
    </View>)}
    {weekly?<View style={s.rules}><Text style={s.muted}>{ui(project.projectMode==='donation'
     ?'Donate eligible supplies · Each member may cover up to 50% · Claim within 7 days.'
@@ -116,45 +110,40 @@ export function GuildProjectContributionsPanel({projects,embedded=false}:{
     ?'Daily cap: 2,400 effort · Max 50% per member (Guilds of 2+) · 300 effort for Guild Bank reward · Claim within 7 days.'
     :'Daily cap: 2,400 effort · Max 50% per member (Guilds of 2+) · 300 effort for 500 Gold · Claim within 7 days.')}</Text></View>:null}
    {project.endsAt?<Text style={s.muted}>{ui('Ends {date}',{date:new Date(project.endsAt).toLocaleString(language)})}</Text>:null}
-  </View>:null}
+  </View></DisclosureV2>
  </>;
- return embedded?<View style={s.embedded}>{content}</View>:<Panel style={s.panel}>{content}</Panel>;
+ return embedded?<View style={s.embedded}>{content}</View>:<View style={[s.panel,s.divided]}>{content}</View>;
 }
-function makeStyles(C:ThemeColors){return StyleSheet.create({
- panel:{gap:9},embedded:{gap:9,borderTopWidth:1,borderTopColor:C.line,paddingTop:12},
+function makeStyles(C:ThemeColors){const social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests');return StyleSheet.create({
+ panel:{gap:10},divided:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,paddingTop:14},embedded:{gap:9,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,paddingTop:12},
  flex:{flex:1,minWidth:0},
- header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
- eyebrow:{fontSize:10,lineHeight:14,color:C.accent,fontWeight:'900',letterSpacing:.7},
- title:{fontSize:16,lineHeight:21,color:C.text,fontWeight:'900'},
- memberCount:{fontSize:11,color:C.muted},
  projectTabs:{flexDirection:'row',gap:7},
- projectTab:{flex:1,minWidth:0,minHeight:48,flexDirection:'row',alignItems:'center',gap:5,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2,padding:6},
- projectTabActive:{borderColor:C.accent,backgroundColor:C.panelRaised},
- tabIcon:{width:28,height:28},tabLabel:{flex:1,minWidth:0,fontSize:10,lineHeight:14,color:C.muted,fontWeight:'800'},
+ projectTab:{flex:1,minWidth:0,minHeight:48,flexDirection:'row',alignItems:'center',gap:5,borderWidth:1.5,borderColor:'transparent',borderRadius:12,backgroundColor:C.panel,padding:6},
+ projectTabActive:{borderColor:quest,backgroundColor:C.panelRaised},
+ tabIcon:{width:30,height:30},tabLabel:{flex:1,minWidth:0,fontSize:12,lineHeight:15,color:C.muted,fontWeight:'700'},
  tabLabelActive:{color:C.text},
- hero:{flexDirection:'row',alignItems:'center',gap:8,padding:9,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2},
- projectIcon:{width:44,height:44},projectTitle:{fontSize:13,lineHeight:18,color:C.text,fontWeight:'900'},
+ hero:{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:14,backgroundColor:C.panel},
+ projectIcon:{width:48,height:48},projectTitle:{fontSize:15,lineHeight:20,color:C.text,fontWeight:'800'},
  sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
- sectionTitle:{fontSize:13,lineHeight:18,color:C.text,fontWeight:'800'},
- muted:{fontSize:10,lineHeight:15,color:C.muted},mutedSmall:{fontSize:9,lineHeight:13,color:C.muted},
- member:{minHeight:58,flexDirection:'row',alignItems:'center',gap:7,paddingVertical:7,paddingHorizontal:6,borderRadius:radii.sm,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
- topMember:{borderColor:C.lineStrong,backgroundColor:C.panelRaised},
- rank:{width:23,fontSize:11,lineHeight:16,fontWeight:'900',color:C.muted,textAlign:'center'},
- topRank:{color:C.accent},
- memberBody:{flex:1,minWidth:0,gap:1},memberName:{fontSize:12,lineHeight:17,fontWeight:'800',color:C.text},
- source:{fontSize:10,lineHeight:14,color:C.muted},
- qualified:{fontSize:9,lineHeight:13,fontWeight:'800',color:C.good},
- points:{maxWidth:75,textAlign:'right',fontSize:11,lineHeight:15,fontWeight:'900',color:C.accent},
+ sectionTitle:{fontSize:15,lineHeight:20,color:quest,fontWeight:'800'},
+ muted:{fontSize:12,lineHeight:17,color:C.muted},mutedSmall:{fontSize:11,lineHeight:15,color:C.muted},
+ status:{flexDirection:'row',alignItems:'center',gap:5},dot:{width:6,height:6,borderRadius:3},
+ member:{minHeight:58,flexDirection:'row',alignItems:'center',gap:7,paddingVertical:7,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
+ topMember:{},
+ rank:{width:26,fontSize:13,lineHeight:17,fontWeight:'800',color:C.muted,textAlign:'center',fontVariant:['tabular-nums']},
+ topRank:{color:quest},
+ memberBody:{flex:1,minWidth:0,gap:2},memberName:{fontSize:14,lineHeight:19,fontWeight:'800',color:C.text},
+ source:{fontSize:12,lineHeight:16,color:C.muted},
+ qualified:{fontSize:11,lineHeight:15,fontWeight:'700',color:C.good},
+ points:{maxWidth:84,textAlign:'right',fontSize:13,lineHeight:17,fontWeight:'800',color:quest,fontVariant:['tabular-nums']},
  empty:{textAlign:'center',padding:12,fontSize:12,color:C.muted},
- pressed:{opacity:.72},disclosure:{minHeight:44,flexDirection:'row',justifyContent:'center',alignItems:'center',gap:9,borderWidth:1,borderRadius:radii.sm,borderColor:C.line,backgroundColor:C.panel2},
- disclosureLabel:{fontSize:12,lineHeight:17,color:C.info,fontWeight:'800'},
- disclosureArrow:{fontSize:15,color:C.accent,fontWeight:'900'},
- detailsToggle:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderTopWidth:1,borderTopColor:C.line,paddingHorizontal:2},
- detailsLabel:{color:C.muted,fontSize:11,fontWeight:'800'},
- details:{gap:8,borderTopWidth:1,borderTopColor:C.line,paddingTop:9},
- description:{fontSize:11,lineHeight:16,color:C.muted},
+ pressed:{opacity:.72},disclosure:{minHeight:44,flexDirection:'row',justifyContent:'center',alignItems:'center',gap:9},
+ disclosureLabel:{fontSize:13,lineHeight:17,color:social,fontWeight:'800'},
+ disclosureArrow:{fontSize:15,color:social,fontWeight:'800'},
+ details:{gap:10},
+ description:{fontSize:13,lineHeight:19,color:C.text},
  breakdown:{flexDirection:'row',flexWrap:'wrap',gap:9},
- resource:{flexDirection:'row',alignItems:'center',gap:7,paddingVertical:5},
- resourceIcon:{width:26,height:26},resourceAmount:{fontSize:11,fontWeight:'800',color:C.accent},
- rules:{padding:9,borderRadius:radii.sm,backgroundColor:C.panel2},
+ resource:{gap:6,paddingVertical:6},resourceHead:{flexDirection:'row',alignItems:'center',gap:8},
+ resourceIcon:{width:30,height:30},resourceAmount:{fontSize:13,fontWeight:'800',color:quest,fontVariant:['tabular-nums']},
+ rules:{paddingVertical:10,paddingHorizontal:12,borderLeftWidth:3,borderLeftColor:social,borderRadius:12,backgroundColor:C.panelRaised},
 });}

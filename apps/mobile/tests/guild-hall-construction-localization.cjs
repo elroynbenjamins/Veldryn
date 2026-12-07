@@ -14,7 +14,7 @@ const {guildConstructionProgress}=require('../src/core/guild-construction-progre
 const locales=['de','es','nl','it','fr','ru','tr'];
 assert.deepEqual([...SUPPORTED_LANGUAGES],['en',...locales]);
 const placeholders=value=>[...value.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort();
-for(const [catalog,translate,expected] of [[guildHallUiRows,guildHallUiText,76],[guildConstructionUiRows,guildConstructionUiText,51]]){
+for(const [catalog,translate,expected] of [[guildHallUiRows,guildHallUiText,76],[guildConstructionUiRows,guildConstructionUiText,52]]){
  assert.equal(Object.keys(catalog).length,expected,'review translation catalog when labels change');
  for(const [en,translations] of Object.entries(catalog)){
   assert.equal(translations.length,7);
@@ -48,4 +48,4 @@ assert.ok(hall.includes('guildConstructionProgress(needs.map(')&&construction.in
 assert.ok(hall.includes('hallTabOffsets.current[id]=nativeEvent.layout.x')&&!hall.includes('index-2)*88'),'Hall tab navigation must use measured layouts, not assumed translated widths');
 assert.ok(hall.includes("if(next==='Bank'&&!preserveBankReturn)")&&hall.includes("navigate('Bank',true)"),'Bank visits must clear stale Construction context except when returning from selected funding');
 assert.ok(construction.includes('useWindowDimensions()')&&construction.includes('compactLayout&&s.buildingWide'),'Construction tile layout must respond to narrow screens and large fonts');
-console.log('PASS: 76 Hall and 51 Construction keys in seven locales, safe placeholders and existing donation authorization');
+console.log('PASS: 76 Hall and 52 Construction keys in seven locales, safe placeholders and existing donation authorization');

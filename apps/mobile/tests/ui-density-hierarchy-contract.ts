@@ -67,7 +67,7 @@ const masteryHall=read('src/screens/MasteryHallScreen.tsx');
 ok(masteryHall.includes('<MasteryDiscoveryPanel'),'Mastery Hall must expose account-wide mastery discovery without making every skill detail screen taller');
 ok(masteryDiscovery.includes("label:'Closest to R50'")&&masteryDiscovery.includes("label:'Highest Rank'")&&masteryDiscovery.includes("label:'Mastered only'"),'Mastery discovery must support the requested R50/rank/mastered sorting and filtering');
 ok(masteryDiscovery.includes('All skills')&&masteryDiscovery.includes('All regions'),'Mastery discovery must support compact skill and region filters');
-ok(masteryDiscovery.includes('RECOMMENDED MASTERY TARGET · OPTIONAL'),'Mastery recommendation must stay explicitly optional rather than becoming another progression requirement');
+ok(masteryDiscovery.includes('Recommended mastery target · optional'),'Mastery recommendation must stay explicitly optional rather than becoming another progression requirement');
 ok(masteryDiscovery.includes('Unearned bonus visibility')&&masteryDiscovery.includes('t("{count} bonuses left",{count:row.remainingBonusCount})')&&masteryDiscovery.includes('t("R50 LEFT")'),'Mastery rows must make remaining authored bonuses visible');
 ok(masteryDiscovery.includes('rows.slice(0,ROW_LIMIT)')&&masteryDiscovery.includes('const ROW_LIMIT=12'),'Mastery discovery must cap its initial mobile render and offer expansion instead of creating an oversized Hall');
 ok(masteryDiscovery.includes('GameModalSurface')&&masteryDiscovery.includes("filterOption:{minHeight:44"),'Mastery filters must use the compact accessible dropdown/modal pattern rather than a long chip strip');
@@ -317,7 +317,7 @@ ok(collections.includes('columns=width<340||Math.max(fontScale,state.settings.te
 ok(collections.includes('onOpen(row.id)')&&collections.includes('GameModalSurface visible presentation="sheet"')&&collections.includes("detail.selected?'Currently equipped'")&&collections.includes('disabled={!state.character||!detail.owned||detail.selected'),"Journal cards must open themed details and prevent equipping locked or already selected items");
 
 const petBonusOverview=read('src/screens/PetBonusOverviewScreen.tsx');
-ok(petBonusOverview.includes('accessibilityState={{expanded:showBonusHelp}}')&&petBonusOverview.includes('HOW PET BONUSES WORK'),'Pet Bonus explanation must use progressive disclosure so collection controls remain closer to the top');
+ok(petBonusOverview.includes('expanded={showBonusHelp}')&&petBonusOverview.includes('How pet bonuses work'),'Pet Bonus explanation must use progressive disclosure so collection controls remain closer to the top');
 
 const achievements=read('src/screens/AchievementsScreen.tsx');
 ok(achievements.includes('<GameButton compact title={t("Save showcase")}'),"Achievements showcase action must not dominate the screen");
@@ -340,11 +340,11 @@ ok(milestoneFeed.includes("row.display_name")&&milestoneFeed.includes("row.occur
 const dailySupplies=read('src/screens/DailySuppliesScreen.tsx');
 // Supply Journey 2.0 shows the 28 days as four seven-day chapters.
 ok(dailySupplies.includes('Array.from({length:7}')&&dailySupplies.includes("days:{flexDirection:'row',gap:4}")&&dailySupplies.includes('day:{flex:1,minWidth:0,height:51')&&dailySupplies.includes('stackTrack&&s.dayWide')&&dailySupplies.includes('stackTrack&&s.trackWrap'),"Daily Supplies keeps seven days in the standard rail and wraps on narrow phones or enlarged text");
-ok(dailySupplies.includes('<Panel style={s.progressPanel}>')&&dailySupplies.includes('accessibilityRole="tablist" style={s.tabs}')&&dailySupplies.includes('<Panel style={s.chapterPanel}>'),'Supply Journey combines progress, navigation and chapter selectors without changing claims');
+ok(dailySupplies.includes('<Panel style={s.progressPanel}>')&&dailySupplies.includes('<TabsV2 domain="quests" active={tab} onChange={setTab}')&&dailySupplies.includes('<Panel style={s.chapterPanel}>'),'Supply Journey combines progress, navigation and chapter selectors without changing claims');
 ok(collections.includes('style={s.collectionHeader}')&&collections.includes('style={s.filterPanel}')&&collections.includes('equippedArt:{width:66,height:66')&&collections.includes('hero:{height:200'),'Collections consolidates controls without shrinking artwork');
 ok(activityOverview.indexOf('style={s.rosterOverview}')<activityOverview.indexOf('style={s.rolesPanel}')&&activityOverview.indexOf('style={s.rolesPanel}')<activityOverview.indexOf('style={s.list}')&&activityOverview.includes('stackRows?undefined:1'),'Roster integrates role slots and supports wrapping character identity');
 ok(/choice:\{[^\n]*minHeight:44/.test(dailySupplies),'Daily Supplies Blessing rows must remain compact');
-ok(dailySupplies.includes('accessibilityState={{expanded:showRules}}')&&dailySupplies.includes('HOW SUPPLY BUFFS WORK'),'Daily Supplies reference rules must stay collapsed until requested instead of lengthening the main claim/boost workflow');
+ok(dailySupplies.includes('expanded={showRules}')&&dailySupplies.includes('How supply buffs work'),'Daily Supplies reference rules must stay collapsed until requested instead of lengthening the main claim/boost workflow');
 
 const accountBonuses=read('src/screens/AccountBonusesScreen.tsx');
 ok(accountBonuses.includes('row:{minHeight:48'),'Account bonus totals must remain dense and scannable');
@@ -360,9 +360,9 @@ ok(rankings.includes('const version=++request.current')&&rankings.includes('vers
 ok(rankings.includes('scrollRef.current?.scrollTo({y:0,animated:false})'),"Moving between pages must return the player to the top of the board");
 ok(rankings.includes('activeSnapshot?.self')&&rankings.includes('s.selfCard'),"Rankings must keep own standing visible independently of the top places");
 const journalPage=read('src/screens/AdventurersJournalScreen.tsx');
-ok(journalPage.includes('style={s.journalHeader}')&&journalPage.includes('stackTiles&&s.statsStack')&&journalPage.includes('(currentLevels+reserveLevels).toLocaleString(language)'),'Journal consolidates real account progression and supports large text');
+ok(journalPage.includes('style={s.journalHeader}')&&journalPage.includes('<StatStripV2 domain="quests"')&&journalPage.includes('(currentLevels+reserveLevels).toLocaleString(language)'),'Journal consolidates real account progression and supports large text');
 ok(journalPage.includes('journal?.unlockedAchievements')&&journalPage.includes('journal?.unlockedTitles')&&journalPage.includes('journal?.records'),"Journal summary must show earned counts, not full catalog counts");
-ok(journalPage.includes('showMastery?<MasteryHallPanel')&&journalPage.includes('showRecords?<PersonalRecordsPanel'),"Journal heavy details must stay behind independently expandable surfaces");
+ok(journalPage.includes('expanded={showMastery} onToggle={()=>setShowMastery(value=>!value)}><MasteryHallPanel')&&journalPage.includes('expanded={showRecords} onToggle={()=>setShowRecords(value=>!value)}><PersonalRecordsPanel'),"Journal heavy details must stay behind independently expandable surfaces");
 ok(journalPage.includes("onNavigate('Bestiary')")&&journalPage.includes("onNavigate('Collections')")&&journalPage.includes("onNavigate('Profile')"),"Journal must preserve its three existing destinations");
 ok(masteryHall.includes("showAllSkills?skills:skills.slice(0,6)")&&masteryHall.includes("records.slice(0,recordLimit)")&&masteryHall.includes("Math.min(records.length,limit+20)"),"Mastery lists must remain compact, progressively load older records and retain access to all records");
 ok(journalPage.includes("journalMetrics(state)")&&journalPage.includes("nextAchievement.row.title")&&journalPage.includes('accessibilityRole="progressbar"'),"Journal achievement disclosure must display real trusted next-milestone progress");

@@ -82,7 +82,7 @@ assert.match(prefunding,/guild_bank_required_resources_guard_v1/, 'Server demand
 assert.match(bankUi,/if\(skillSnapshot&&skillSnapshot\.guildLevel===snapshot\.guildLevel\)/, 'UI must show next-rank costs regardless of points');
 assert.doesNotMatch(bankUi,/skillSnapshot\.skillPoints>0/, 'UI must not hide next-rank materials at zero points');
 assert.match(bankUi,/availableQuantity\(id\)\?\?1000000/, 'Stock and required amounts must cap donations');
-assert.match(bankUi,/ui\('YOU OWN'\)/, 'Donation sheet must show personal stock');
+assert.match(bankUi,/ui\('You own'\)/, 'Donation sheet must show personal stock');
 assert.match(bankUi,/setLocalDeductions/, 'Confirmed donation should update local stock');
 assert.match(hallUi,/playerState=\{playerState\}/, 'Hall must pass inventory to Bank');
 assert.match(guildUi,/playerState:state/, 'Guild must pass active player state to Hall');

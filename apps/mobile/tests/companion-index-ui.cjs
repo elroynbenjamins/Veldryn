@@ -7,7 +7,9 @@ const panel=read('components/CombatCompanionPanel.tsx');
 const index=read('components/CompanionIndex.tsx');
 const i18n=read('i18n/companions.ts');
 
-assert(screen.includes('<CombatCompanionPanel'),'Companion screen must still use the owning panel');
+const hub=read('components/CompanionHubV2.tsx');
+assert(screen.includes('<CompanionHubV2'),'Companion screen opens on the 2.0 hub');
+assert(hub.includes('<CombatCompanionPanel'),'The hub must still reach the owning panel for special challenges');
 assert(panel.includes('<CompanionIndex'),'Collection must use the index');
 assert(panel.includes('onOpen={id=>{setSelection(id);setDetailOpen(true)}}'),'Companion detail sheet must stay wired');
 assert(panel.includes("onTrain={id=>{setSelection(id);setOpenBondOnEntry(false);setSection('Training')}}"),'Training route must stay wired');

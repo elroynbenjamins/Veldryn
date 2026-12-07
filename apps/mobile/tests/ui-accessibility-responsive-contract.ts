@@ -131,7 +131,7 @@ ok(quest.includes('accessibilityRole="tab"')&&quest.includes('accessibilityState
 ok(quest.includes('keyboardDismissMode="on-drag"'),'Quest search must dismiss the keyboard on drag');
 
 const friends=read('src/screens/FriendsScreen.tsx');
-ok(friends.includes('tabChip:{minHeight:44'),'Friends tabs must retain a 44px touch target');
+ok(friends.includes('<TabsV2 domain="social"')&&read('src/components/GameUiV2.tsx').includes('minHeight:touchTargetMin'),'Friends tabs must retain a 44px touch target');
 ok(friends.includes('keyboardDismissMode="on-drag"'),'Friends search must dismiss the keyboard on drag');
 
 const guild=read('src/screens/GuildScreen.tsx');
@@ -162,7 +162,7 @@ ok(petBonus.includes('filterWrapStack')&&petBonus.includes('petCardStack'),'Pet 
 
 const eventResponsive=read('src/screens/EventScreen.tsx');
 const boardTabs=read('src/components/BoardTabs.tsx');
-ok(eventResponsive.includes('<BoardTabs')&&boardTabs.includes('minHeight:54')&&boardTabs.includes('minWidth:0'),'Event navigation must use the shared flexible tabs with accessible touch targets');
+ok(eventResponsive.includes('<TabsV2 domain="events"')&&read('src/components/GameUiV2.tsx').includes('minHeight:touchTargetMin')&&boardTabs.includes('minWidth:0'),'Event navigation must use the shared flexible tabs with accessible touch targets');
 const eventTrail=read('src/components/EventRewardTrail.tsx');
 const eventShop=read('src/components/EventShopCatalogue.tsx');
 ok(eventShop.includes('flexWrap:\'wrap\'')&&eventTrail.includes('narrow=width<360||fontScale>=1.25')&&eventTrail.includes('narrow&&s.statusStack')&&eventTrail.includes("statusStack:{flexDirection:'column',alignItems:'flex-start'}"),'Event shop details and reward trail labels must wrap or stack instead of squeezing on constrained layouts');

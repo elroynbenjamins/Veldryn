@@ -42,8 +42,8 @@ ok(!friends.includes('ActivityIndicator'),'Friends must not regress to a bare sp
 ok(!friends.includes('errorCard:{'),'Friends errors must not regress to a one-off error card');
 
 const daily=read('src/screens/DailySuppliesScreen.tsx');
-ok(daily.includes('ActionFeedback')&&daily.includes('StatusPill'),'Daily Supplies must use shared action feedback and status pills');
-ok(daily.includes("tone={status.canClaim?'good':'muted'}"),'Daily Supplies READY/CLAIMED state must use semantic status tone');
+ok(daily.includes('ActionFeedback')&&daily.includes('StatusDotV2'),'Daily Supplies must use shared action feedback and 2.0 status dots');
+ok(daily.includes("color={status.canClaim?C.good:C.muted}"),'Daily Supplies READY/CLAIMED state must use semantic status tone');
 
 const quest=read('src/screens/QuestScreen.tsx');
 ok(quest.includes('EmptyState')&&quest.includes('No matching chapters'),'Quest Journal no-results state must use the shared empty-state pattern');

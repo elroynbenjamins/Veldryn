@@ -6,7 +6,6 @@ import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
 import {EXPLORATION_ROUTES,explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier,unmetScoutingPrerequisite} from '../content/exploration';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
-import {regionalArea} from '../content/regional-areas';
 import {currentRegionId} from '../core/combat-region';
 import {Panel} from './Panel';
 import {GameButton} from './GameButton';
@@ -55,7 +54,6 @@ export function ExplorationPanel({state,onCommand}:{state:GameState;onCommand:(c
   {!currentRoutes.length?<Text style={s.body}>{p('No scouting surveys are available in this region yet.')}</Text>:null}
   {shownRoutes.map(route=>{
    const zone=WORLD_ZONES.find(item=>item.id===route.zoneId);
-   const area=route.areaId?regionalArea(route.zoneId,route.areaId):undefined;
    const here=regionId===route.zoneId,completed=explored.includes(route.id);
    const available=!!zone&&!worldZoneInDevelopment(zone);
    const characterReady=c.level>=route.requiredLevel,explorationReady=exploration>=route.requiredExplorationLevel;
@@ -66,7 +64,7 @@ export function ExplorationPanel({state,onCommand}:{state:GameState;onCommand:(c
    const buttonLabel=!available?t('In Development'):!characterReady?p('Character Lv')+' '+route.requiredLevel:!explorationReady?p('Exploration Lv')+' '+route.requiredExplorationLevel:prerequisite?p('Finish prior survey'):!here?p('Travel to')+' '+(zone?.name??route.zoneId):completed?t('Scout again'):t('Scout');
    return <View key={route.id} style={[s.route,ready&&s.routeReady]}>
     <View style={s.inline}>
-     <View style={s.flex}><Text style={s.routeName}>{route.name}</Text>{area?<Text style={s.areaName}>{p(area.name)}</Text>:null}</View>
+     <View style={s.flex}><Text style={s.routeName}>{route.name}</Text></View>
      <Text style={[s.tag,ready?s.tagReady:completed?s.tagFound:s.tagLocked]}>{stateLabel}</Text>
     </View>
     <Text style={s.routeMeta}>{zone?.name??route.zoneId} · {Math.round(route.seconds/explorationScoutingSpeedMultiplier(exploration))}s · {route.xp} {p('Exploration XP')} · {p('Exp Lv')} {route.requiredExplorationLevel}</Text>

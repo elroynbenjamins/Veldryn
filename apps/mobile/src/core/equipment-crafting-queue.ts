@@ -1,3 +1,4 @@
+import {frostfallRedeemFactor} from './winter-hearth-bonus-windows';
 import {captureSkillAffinity,normalizeSkillAffinitySnapshot,affinityXpRemainderKey,settleAffinitySkillXp} from './class-skill-affinities';
 import {professionActionPace} from './profession-action-pace';
 import {forgeLevel,forgeRarityBonusPercent,forgeXpForRecipe} from './forge-mastery';
@@ -455,12 +456,12 @@ function awardOwnerForgeXp(state:GameState,ownerCharacterId:string,recipeXp:numb
  state={...state,rewardRemainders:{...(state.rewardRemainders??{}),[key]:gainResult.remainder}};
  const add=(skills:SkillState[]):SkillState[]=>{
   const current=skills.find(row=>row.skillId==='forge');
-  const xp=Math.min(totalXpAtLevel(100),(current?.xp??0)+gain);
+  const xp=Math.min(totalXpAtLevel(100),(current?.xp??0)+(state.frostfallRedeemWindow?settled.xp:gain));
   const entry:SkillState={skillId:'forge',xp,level:levelFromXp(xp)};
   return current?skills.map(row=>row.skillId==='forge'?entry:row):[...skills,entry];
  };
- if(state.character?.id===ownerCharacterId)return {...state,skills:add(state.skills)};
- return {...state,otherCharacters:(state.otherCharacters??[]).map(row=>row.character.id===ownerCharacterId?{...row,skills:add(row.skills)}:row)};
+ if(state.character?.id===ownerCharacterId)return {...next,skills:add(state.skills)};
+ return {...next,otherCharacters:(state.otherCharacters??[]).map(row=>row.character.id===ownerCharacterId?{...row,skills:add(row.skills)}:row)};
 }
 
 export function claimForgeJob(state:GameState,jobId:string,nowMs:number,rarityRoll=Math.random()){

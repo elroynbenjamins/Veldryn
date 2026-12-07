@@ -7,14 +7,17 @@ import {dungeonShopText} from '../i18n/dungeon-shop';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {DungeonMarksShopSnapshot} from '../core/dungeon-marks-shop-types';
 import {buyExpeditionShopOffer,loadExpeditionShop} from '../online/expedition-shop';
+import {DUNGEON_SHOP_CATALOG_V1} from '../../../../backend/src/server/expeditions/dungeon-shop-catalog-v1';
+import type {GameCommand} from '../core/game-commands';
 
 export const expeditionShopApi={load:loadExpeditionShop,buy:buyExpeditionShopOffer};
 
 /** Single Expedition Quartermaster surface. Live prices, ownership, unlocks
  * and offer release flags always come from the server-owned Dungeon Shop.
  * The command journal preserves a purchase request across network failures. */
-export function ExpeditionShopPanel({onRewardsChanged,api=expeditionShopApi,onBack}:{
+export function ExpeditionShopPanel({onRewardsChanged,onCommand,api=expeditionShopApi,onBack}:{
  onRewardsChanged?:()=>void|Promise<unknown>;
+ onCommand?:(command:GameCommand)=>Promise<void>;
  api?:typeof expeditionShopApi;
  onBack?:()=>void;
 }){
@@ -39,6 +42,10 @@ export function ExpeditionShopPanel({onRewardsChanged,api=expeditionShopApi,onBa
   try{
    const status=await api.buy(id);
    if(status==='purchased'){
+    const offer=DUNGEON_SHOP_CATALOG_V1.find(v=>v.id===id);
+    if(offer?.grant.kind==='timed_consumable'&&onCommand){
+     try{await onCommand({type:'dungeon_candy',args:{buffTarget:offer.grant.buffTarget,percent:offer.grant.percent,durationSeconds:offer.grant.durationSeconds}});}catch{}
+    }
     try{await onRewardsChanged?.();}
     catch{if(mounted.current)setSyncWarning(t('Purchase confirmed. Reopen your inventory to refresh rewards.'));}
    }

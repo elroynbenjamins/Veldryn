@@ -214,7 +214,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
   </>:null}
   {message?<Text accessibilityLiveRegion="polite" style={[s.message,message===t('Expedition started')?s.good:s.warning]}>{companionMessage(language,message)}</Text>:null}
   <GameModalSurface visible={teamPickerOpen} onClose={()=>setTeamPickerOpen(false)} reduceMotion={state.settings.reduceMotion} surfaceStyle={{maxHeight:windowHeight*.88}}>
-   <GameModalHeader title={t('Choose Team')} onClose={()=>setTeamPickerOpen(false)}/>
+   <GameModalHeader domain="companions" title={t('Choose Team')} onClose={()=>setTeamPickerOpen(false)}/>
    <View style={s.modalContent}><View style={s.between}><Text style={s.meta}>{safeTeam.length}/{mission.maxCompanions} {t('selected')} · {t('minimum')} {mission.minCompanions}</Text><Text style={s.itemTitle}>{t('Power')} {fmt(power)}</Text></View><ScrollView style={{flexShrink:1}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.modalScroll}>
     {[...ownedIds].sort((a,b)=>Number(safeTeam.includes(b))-Number(safeTeam.includes(a))||Number(isIdle(b))-Number(isIdle(a))).map(id=>{
       const def=COMBAT_COMPANIONS.find(item=>item.id===id),selected=safeTeam.includes(id),available=isIdle(id);if(!def||!companionServerDefinition(id))return null;const affinity=COMPANION_AFFINITIES[companionAffinity(def)],memberPower=individualCompanionPower(view.owned[id]);
@@ -226,7 +226,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
    </ScrollView><Text style={[s.meta,check.ok?s.good:s.warning]}>{check.ok?t('Team ready'):companionError(language,check.reason)}</Text><View style={s.modalActions}><GameButton compact tone="secondary" title={t('Use suggested team')} disabled={busy||!suggestion?.ready} onPress={()=>suggestion?.ready&&setTeam(suggestion.ids)}/><GameButton title={t('Done')} disabled={busy} onPress={()=>setTeamPickerOpen(false)}/></View></View>
   </GameModalSurface>
   <GameModalSurface visible={foodOpen} onClose={()=>setFoodOpen(false)} reduceMotion={state.settings.reduceMotion} surfaceStyle={{maxHeight:windowHeight*.82}}>
-   <GameModalHeader title={t('Expedition Supplies')} onClose={()=>setFoodOpen(false)}/>
+   <GameModalHeader domain="companions" title={t('Expedition Supplies')} onClose={()=>setFoodOpen(false)}/>
    <View style={s.modalContent}><View style={s.between}><Text style={s.fieldTitle}>{t('COMPANION STAMINA')}</Text><Text style={foodReady?s.good:s.warning}>{Math.min(staminaTotal,requiredStamina).toFixed(1)} / {requiredStamina}</Text></View>
     <Text style={s.meta}>{t('Food from Inventory or Bank · Extra stamina gives no bonus.')}</Text>
     <ScrollView style={{flexShrink:1}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.modalScroll}>
@@ -236,13 +236,13 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
    </View>
   </GameModalSurface>
   <GameModalSurface visible={confirmOpen} presentation="dialog" dismissOnBackdrop={!busy} onClose={()=>!busy&&setConfirmOpen(false)} reduceMotion={state.settings.reduceMotion}>
-   <GameModalHeader title={t('Confirm Expedition')} onClose={()=>!busy&&setConfirmOpen(false)} closeDisabled={busy}/>
+   <GameModalHeader domain="companions" title={t('Confirm Expedition')} onClose={()=>!busy&&setConfirmOpen(false)} closeDisabled={busy}/>
    <View style={s.modalContent}><Text style={s.itemTitle}>{missionName(mission.id,mission.name)}</Text><Text style={s.meta}>{duration(mission.durationMs)} · {safeTeam.length} {t('companions')} · {requiredStamina} {t('Stamina')}</Text>
     {rewards(mission)}<View style={s.divider}/><View style={s.between}><Text style={s.eyebrow}>{t('COST')}</Text>{cost(mission)}</View>{message?<Text accessibilityLiveRegion="polite" style={s.warning}>{companionMessage(language,message)}</Text>:null}<View style={s.modalActions}><GameButton tone="secondary" title={t('Cancel')} disabled={busy} onPress={()=>setConfirmOpen(false)}/><GameButton title={t('Start Expedition')} loading={busy} disabled={!canSend} onPress={start}/></View>
    </View>
   </GameModalSurface>
   <GameModalSurface visible={!!claimedReward} presentation="dialog" onClose={()=>setClaimedReward(null)} reduceMotion={state.settings.reduceMotion}>
-   <GameModalHeader title={t('Expedition Complete')} onClose={()=>setClaimedReward(null)}/>
+   <GameModalHeader domain="companions" title={t('Expedition Complete')} onClose={()=>setClaimedReward(null)}/>
    {claimedReward?<View style={s.modalContent}><Text style={s.itemTitle}>{missionName(claimedReward.missionId,claimedReward.name)}</Text><Text style={[s.good,s.itemTitle]}>{t('Rewards Collected')}{claimedReward.grade?' · '+t('Grade')+' '+claimedReward.grade:''}</Text>
     <View style={s.rewardWrap}><Text style={s.rewardText}>{fmt(claimedReward.reward.companionEssence)} {t('Essence')}</Text><Text style={s.rewardText}>{fmt(claimedReward.reward.companionXp)} {t('Companion XP')}</Text><Text style={s.rewardText}>{fmt(claimedReward.reward.bondXp)} {t('Bond XP')}</Text><Text style={s.rewardText}>{fmt(claimedReward.reward.gold)} {t('Gold')}</Text>{claimedReward.reward.bondstones>0?<Text style={s.rewardText}>{claimedReward.reward.bondstones} {t('Bondstones')}</Text>:null}</View>
     {Object.entries(claimedReward.reward.materials).map(([id,quantity])=><View key={id} style={s.inline}><ResourceIcon resourceId={id} size={22}/><Text style={s.value}>{quantity} {companionMissionMaterialName(language,id)}</Text></View>)}

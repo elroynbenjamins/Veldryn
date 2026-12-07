@@ -127,7 +127,7 @@ function WinterHearthContent({onClose,onOpenCrafting,scope,endsAtMs,state,accoun
    </>}
   </ScrollView>
   <GameModalSurface visible={donationTrack!==null} onClose={()=>{if(!busy)setDonationTrack(null)}} dismissOnBackdrop={!busy} reduceMotion={state.settings.reduceMotion}>
-   <GameModalHeader eyebrow={gl('WINTER HEARTH')} title={gl(donationTrack==='logs'?'Donate Logs':'Donate Christmas Lights')} onClose={()=>{if(!busy)setDonationTrack(null)}} closeDisabled={busy}/>
+   <GameModalHeader domain="social" eyebrow={gl('WINTER HEARTH')} title={gl(donationTrack==='logs'?'Donate Logs':'Donate Christmas Lights')} onClose={()=>{if(!busy)setDonationTrack(null)}} closeDisabled={busy}/>
    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:9,paddingBottom:6}}>
     <Text style={smallStyle}>{gl('Choose an unlocked resource in your inventory.')}</Text>
     {WINTER_HEARTH_DONATION_IDS.filter(id=>winterHearthDonationTrack(id)===donationTrack).map(id=><Pressable key={id} accessibilityRole="button" accessibilityState={{selected:id===selected,disabled:maxFor(id)===0||busy}} disabled={maxFor(id)===0||busy} onPress={()=>{setSelected(id);setQuantity(String(winterHearthQuickDonation(donationTrack??'logs','preset',maxFor(id))))}} style={[s.recipe,{backgroundColor:id===selected?C.selection:C.panel2,borderColor:id===selected?C.accent:C.line,opacity:maxFor(id)===0?.5:1}]}><View style={s.row}><ResourceIcon resourceId={id} size={28}/><Text style={[titleStyle,{flex:1}]}>{itemName(id)}</Text><Text style={smallStyle}>{fmt(available(id))} {gl('available')}</Text></View></Pressable>)}

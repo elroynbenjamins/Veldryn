@@ -12,6 +12,8 @@ import {fetchRegionalCombatCadenceV1,runRegionalCombatV1,type RegionalCombatCade
 import {regionalCombatAvailabilityV1,regionalGemIntelV1,SUNSCAR_REGIONAL_ENCOUNTERS_V1} from '../core/regional-combat-catalog-v1';
 import {itemDef} from '../content/items';
 import {displayStat} from '../core/stat-display';
+import {potionDef} from '../content/alchemy';
+import {rememberedDungeonTonic,subscribeDungeonTonicPreference} from '../core/coop-dungeon-tonic-preference';
 
 function cueText(cue:RegionalCombatResultV1['result']['replayCues'][number],text:(source:string)=>string,language:Language){
  const seconds=language==='de'?(cue.atMs/1000).toFixed(1).replace('.',',')+' s':(cue.atMs/1000).toFixed(1)+'s',ability=cue.abilityName?' · '+text(cue.abilityName):'';
@@ -49,13 +51,19 @@ export function RegionalCombatPanel({state,onRewardsChanged}:{state:GameState;on
  const [busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[last,setLast]=useState<{encounterId:string;result:RegionalCombatResultV1}|null>(null);
  const [cadence,setCadence]=useState<{projection:RegionalCombatCadenceProjectionV1;receivedAtMs:number}|null>(null),[tick,setTick]=useState(Date.now());
  const level=state.character?.level??0;
+ // The regional boss uses the same remembered buff tonic as dungeon runs and the
+ // Fallen Knight. The server spends it together with the attempt.
+ const characterId=state.character?.id,[tonicChoice,setTonicChoice]=useState<string|null>(null);
+ useEffect(()=>{let active=true;setTonicChoice(null);void rememberedDungeonTonic(characterId).then(preference=>{if(active)setTonicChoice(preference.potionId);},()=>{});const off=subscribeDungeonTonicPreference((id,preference)=>{if(id===characterId)setTonicChoice(preference.potionId);});return()=>{active=false;off();};},[characterId]);
+ const bossTonic=tonicChoice&&state.inventory.stacks.some(stack=>stack.itemId===tonicChoice&&Number.isFinite(stack.quantity)&&stack.quantity>0)?potionDef(tonicChoice):undefined;
  const refreshCadence=async()=>{try{const projection=await fetchRegionalCombatCadenceV1();setCadence({projection,receivedAtMs:Date.now()});setTick(Date.now());}catch{/* The start endpoint remains authoritative if cadence projection is temporarily unavailable. */}};
  useEffect(()=>{if(!expanded)return;let active=true;void fetchRegionalCombatCadenceV1().then(projection=>{if(active){setCadence({projection,receivedAtMs:Date.now()});setTick(Date.now());}}).catch(()=>{});const id=setInterval(()=>setTick(Date.now()),1000);return()=>{active=false;clearInterval(id);};},[expanded]);
  const gradeRoman={1:'I',2:'II',3:'III'} as const;
  const run=async(encounterId:string)=>{
   if(!state.character||busy)return;setBusy(encounterId);setNotice('');
   try{
-   const result=await runRegionalCombatV1(state.character.id,encounterId);setLast({encounterId,result});setNotice(rewardText(result,gl));
+   const boss=SUNSCAR_REGIONAL_ENCOUNTERS_V1.find(row=>row.id===encounterId)?.kind==='regional_boss';
+   const result=await runRegionalCombatV1(state.character.id,encounterId,boss?bossTonic?.id:undefined);setLast({encounterId,result});setNotice(rewardText(result,gl));
    await onRewardsChanged?.();await refreshCadence();
   }catch(error){setNotice(error instanceof Error?error.message:gt("Regional encounter failed. Please retry."));await refreshCadence();}
   finally{setBusy('');}
@@ -83,6 +91,7 @@ export function RegionalCombatPanel({state,onRewardsChanged}:{state:GameState;on
       {!!last.result.result.replayCues.length&&<View style={s.timeline}><Text style={s.timelineTitle}>{gt("KEY MOMENTS")}</Text>{last.result.result.replayCues.slice(-6).map((cue,index)=><Text key={cue.atMs+':'+cue.type+':'+index} style={s.timelineRow}>{cueText(cue,gl,language)}</Text>)}</View>}
       <View style={s.rewardReveal}><Text style={s.timelineTitle}>{gt("REWARD")}</Text><Text style={s.rewardResult}>{rewardText(last.result,gl)}</Text></View>
     </View>:null}
+    {encounter.kind==='regional_boss'?<Text style={s.pityMeta}>{gl('BUFF TONIC')} · {bossTonic?gl(bossTonic.name)+' · '+gl('1 used per attempt, win or lose'):gl('None selected. Choose one in the food and potion menu.')}</Text>:null}
     <GameButton compact disabled={locked||cadenceLocked||Boolean(busy)} loading={active} title={active?gt("Resolving…"):availability.dailyCapped?gt("Daily cap reached"):availability.coolingDown?gl('Ready in')+' '+compactDuration(availability.readyInMs,language):encounter.kind==='regional_boss'?gt("Challenge boss"):gt("Challenge")} tone={encounter.kind==='regional_boss'?'primary':'secondary'} onPress={()=>run(encounter.id)}/>
    </View>;
   })}</View>

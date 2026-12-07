@@ -1,4 +1,6 @@
 import {versionedFetch as fetch} from './versioned-fetch';
+import {coopErrorMessage} from './coop-error-message';
+export {coopErrorMessage};
 import {supabase,supabasePublicEndpoint,edgeFunctionRegionHeaders} from './supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {noteCoopEntryMutation} from '../core/coop-dungeon-browse-cache';
@@ -6,6 +8,7 @@ import {parseStoredJsonObject} from '../core/stored-json';
 import {CoopCommandJournal,CoopRequestError,type PendingCoopCommand} from '../core/coop-command-journal';
 import type {CoopMode,CoopRunView} from '../core/coop-presentation';
 import type {DungeonMarksShopSnapshot} from '../core/dungeon-marks-shop-types';
+import type {RegionalChestSnapshot,ChestOpenResult} from '../core/regional-chest-types';
 import type {DungeonWeeklyQuestSnapshot} from '../core/dungeon-weekly-quests';
 import type {SocialEchoCandidate} from '../core/coop-social-echoes';
 import type {CoopDungeonProjection} from '../core/coop-dungeon-browsing';
@@ -35,25 +38,6 @@ export interface CoopReadyBody {requestId:string;rosterRevision:number;accept:bo
 export interface CoopChatMessage {id:string;senderName:string;body:string;createdAt:number;}
 export interface CoopChatResponse {sent:boolean;messageId?:string;messages:CoopChatMessage[];}
 export interface CoopLiveRematchState {status:'open'|'committed'|'declined'|'expired';readyCheckId?:string|null;runId?:string|null;closesAtMs?:number|null;serverNow:number;members:Array<{accountId:string;characterId:string;role:'tank'|'damage'|'support';self:boolean;accepted:boolean}>;}
-/** Never render an unstructured rejected value as "[object Object]" in a dungeon notice. */
-export function coopErrorMessage(error:unknown,fallback='Dungeons are temporarily unavailable. Try again.'){
- const message=error instanceof Error?error.message:typeof error==='string'?error:undefined;
- if(message==='chapter_one_required')return 'Defeat the Fallen Knight (Chapter I) to unlock Sunscar dungeons.';
- if(message==='dungeon_level_requirement')return 'Requires level 10 for Asterfall or level 25 for Sunscar.';
- if(message==='dungeon_power_requirement')return 'Your Combat Power is below the selected dungeon tier requirement.';
- if(message==='dungeon_unavailable')return 'This dungeon is no longer open for new runs.';
- if(message==='social_echo_unavailable')return 'A selected friend or guild Echo is no longer available. Refresh your party choices.';
- if(message==='invalid_echo_role_composition'||message==='duplicate_damage_class')return 'Your dungeon team needs one Tank, two different Damage classes, and one Support.';
- if(message==='duplicate_coop_account')return 'Choose only one character from each friend or guild member.';
- if(message==='stale_game_version')return 'Your character updated while joining the dungeon. Please try again.';
- if(error instanceof Error&&error.message.trim())return error.message;
- if(typeof error==='string'&&error.trim())return error;
- if(error&&typeof error==='object'){
-  const row=error as Record<string,unknown>;
-  for(const key of ['message','error','code']){const value=row[key];if(typeof value==='string'&&value.trim())return value;}
- }
- return fallback;
-}
 async function request<T>(path:string,method='GET',body?:unknown,expectedAccount?:string):Promise<T>{
  if(!supabase||!apiBase||!coopOnlineConfigured)throw new Error('Co-op server is not configured.');
  const session=(await supabase.auth.getSession()).data.session;if(!session)throw new Error('Sign in to use co-op expeditions.');
@@ -103,6 +87,10 @@ export const coopClient={
  dungeonWeeklyQuest:()=>request<DungeonWeeklyQuestSnapshot>('/coop/weekly-quest'),
  claimDungeonWeeklyQuest:(weekKey:string,requestId:string)=>mutate<DungeonWeeklyQuestSnapshot>('/coop/weekly-quest',{weekKey,requestId}),
  purchaseDungeonMarksShop:(offerId:string,requestId:string)=>mutate<{status:'purchased'|'already_owned';balance:number}>('/coop/shop',{offerId,requestId}),
+ regionalChests:()=>request<RegionalChestSnapshot>('/coop/chests'),
+ purchaseChest:(region:string,requestId:string)=>mutate<{status:'granted'|'already_granted';requestId:string}>('/coop/chests',{action:'purchase',region,requestId}),
+ openChest:(region:string,requestId:string)=>mutate<ChestOpenResult>('/coop/chests',{action:'open',region,requestId}),
+ openChestBulk:(region:string,count:number)=>mutate<ChestOpenResult[]>('/coop/chests',{action:'open_bulk',region,count,requestId:coopRequestId()}),
  profilePower:publicProfilePower,
  liveQueue:()=>request<LiveQueueView>('/coop/queue'),
  liveRecruitment:()=>request<CoopLiveRecruitmentPost[]>('/coop/lfg'),

@@ -10,6 +10,7 @@ on:
       - 'backend/supabase/functions/_shared/apple-signed-data/**'
       - 'backend/supabase/functions/apple-*/**'
       - 'backend/supabase/migrations/*_apple_commerce_*.sql'
+      - 'backend/apple-signed-data/x509-shim*'
       - 'backend/tests/apple-edge-host.test.mjs'
       - 'backend/tests/apple-deployment.test.mjs'
       - 'docs/operations/*-candidate.sql'

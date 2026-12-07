@@ -2,7 +2,7 @@
  * any rule changes. Never derive ownership from a client-provided region list.
  * This is a reference adapter only; production persistence and issuance are absent. */
 import {WORLD_ZONES,worldZoneInDevelopment,type WorldZoneDef} from '../content/world-map';
-import {REGIONAL_AREAS,areaLevelUnlocked,regionalArea} from '../content/regional-areas';
+import {LEGACY_AREA_TO_REGION} from '../content/regional-areas';
 import {MONSTERS} from '../content/monsters';
 import {regionTravelAvailability,encounterUnlocked} from './world-navigation';
 import type {GameState} from './types';
@@ -10,7 +10,7 @@ import {SCOUT_ROUTES,type ScoutState} from './exploration-scouting-review';
 
 export const SCOUT_CUTOVER_RELEASED=false as const;
 export const SCOUT_CUTOVER_VERSION='scouting-2-legacy-access-v1';
-const ENTRY_ROUTE:Readonly<Record<string,string>>={OLD_MINES:'SCOUT_IRONWOOD',KINGS_ROAD:'SCOUT_OLD_MINES',SUNSCAR:'SCOUT_KINGS_ROAD',FROSTMARCH:'SCOUT_SUNSCAR'};
+const ENTRY_ROUTE:Readonly<Record<string,string>>={OLD_MINES:'SCOUT_IRONWOOD',KINGS_ROAD:'SCOUT_OLD_MINES',SAFFRON_GATE:'SCOUT_KINGS_ROAD',SCORCHWIND_FLATS:'SCOUT_SUNSCAR',MIRAGE_BASIN:'SCOUT_SUNSCAR_SCORCHWIND',TYRANTS_CROWN:'SCOUT_SUNSCAR_MIRAGE',THAWGATE:'SCOUT_SUNSCAR_CROWN',WHITEPINE_REACH:'SCOUT_FROSTMARCH',SHIVERLAKE:'SCOUT_FROSTMARCH_WHITEPINE',WYRMSPINE:'SCOUT_FROSTMARCH_SHIVERLAKE'};
 const releasedRegions=WORLD_ZONES.filter(z=>!worldZoneInDevelopment(z));
 const orderedUnique=(ids:readonly string[])=>[...new Set(ids)].sort();
 export type LegacyScoutingAccess={version:typeof SCOUT_CUTOVER_VERSION;accountId:string;characterId:string;capturedAtMs:number;
@@ -31,7 +31,7 @@ export function captureLegacyScoutingAccess(accountId:string,state:GameState,cap
  if(!accountId||!state.character?.id||!Number.isSafeInteger(capturedAtMs)||capturedAtMs<0)throw Error('invalid_cutover_owner');
  // Never widen access through furthest combat zone, raw unlock flags or other characters.
  const regionIds=releasedRegions.filter(z=>regionTravelAvailability(state,z)==='available').map(z=>z.id);
- const areaIds=REGIONAL_AREAS.filter(a=>regionIds.includes(a.regionId)&&areaLevelUnlocked(a.regionId,a.id,state.character!.level)).map(a=>a.id);
+ const areaIds:string[]=[];
  const regularEncounterIds=MONSTERS.filter(m=>!m.boss&&releasedRegions.some(z=>z.name===m.zone)&&encounterUnlocked(state,m)).map(m=>m.id);
  const skill=state.skills.find(s=>s.skillId==='exploration');
  return {version:SCOUT_CUTOVER_VERSION,accountId,characterId:state.character.id,capturedAtMs,regionIds:orderedUnique(regionIds),areaIds:orderedUnique(areaIds),
@@ -66,10 +66,10 @@ export function retainedRegionAccess(state:ScoutState,zone:WorldZoneDef,snapshot
  return newRulesAllow||ownedSnapshot(state,snapshot)?.regionIds.includes(zone.id)===true;
 }
 export function retainedAreaAccess(state:ScoutState,regionId:string,areaId:string,snapshot:LegacyScoutingAccess|undefined,newRulesAllow:boolean){
- const area=regionalArea(regionId,areaId);
- if(!area||!releasedRegions.some(z=>z.id===regionId))return false;
+ const resolvedRegionId=LEGACY_AREA_TO_REGION[areaId]??regionId;
+ if(!releasedRegions.some(z=>z.id===resolvedRegionId))return false;
  const s=ownedSnapshot(state,snapshot);
- return newRulesAllow||Boolean(s?.regionIds.includes(regionId)&&s.areaIds.includes(area.id));
+ return newRulesAllow||Boolean(s?.regionIds.includes(resolvedRegionId)||s?.areaIds.includes(areaId));
 }
 /** Legacy normal hunt access is independent of travel and never grants a boss.
  * New encounters, story bosses and unreleased content still require live rules. */

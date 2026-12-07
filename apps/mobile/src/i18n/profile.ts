@@ -232,6 +232,8 @@ export const profileTranslationRows = {
   "Tenacity": ["Zähigkeit","Tenacidad","Vasthoudendheid","Tenacia","Ténacité"],
   "Potency": ["Wirksamkeit","Potencia","Werkzaamheid","Efficacia","Efficacité"],
   "Penetration": ["Durchdringung","Penetración","Penetratie","Penetrazione","Pénétration"],
+  "Ability Damage": ["Fähigkeitsschaden","Daño de habilidad","Vaardigheidsschade","Danni delle abilità","Dégâts des compétences"],
+  "Healing Power": ["Heilkraft","Poder de curación","Genezingskracht","Potere curativo","Puissance de soin"],
   "ADDITIONAL": ["ZUSÄTZLICH","ADICIONALES","AANVULLEND","AGGIUNTIVE","SUPPLÉMENTAIRES"],
   "Fallen Knight readiness": ["Bereitschaft für Fallen Knight","Preparación para Fallen Knight","Gereedheid voor Fallen Knight","Preparazione per Fallen Knight","Préparation pour Fallen Knight"],
   "Equipped slots": ["Belegte Plätze","Ranuras equipadas","Uitgeruste plaatsen","Spazi equipaggiati","Emplacements équipés"],

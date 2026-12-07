@@ -6,6 +6,7 @@ import {companionAttentionSummary,companionAttentionLabels} from '../src/core/co
 import {buildNavigationBadges,buildQuickNavigationBadges} from '../src/core/navigation-notifications';
 import {companionAttentionText} from '../src/i18n/companions';
 import {companionAscensionReadiness} from '../src/core/companion-ascension-readiness';
+import {newCompanionTrialSeasonState,newCompanionTrialLifetimeStats} from '../../../backend/src/server/companions/trial-season';
 import {sanctuaryClaimReceipt} from '../src/core/sanctuary-claim-receipt';
 import {companionFoodNeededForStamina,companionExpeditionStaminaCost} from '../src/core/companion-provisions';
 import {migrateSave} from '../src/core/save-migrations';
@@ -24,6 +25,8 @@ import type {GameState} from '../src/core/types';
 import {fallenKnightWeeklyStatus} from '../src/core/weekly-boss';
 import {characterTotalXpAtLevel} from '../src/core/progression';
 let checks=0;function ok(v:unknown,label:string){checks++;if(!v)throw new Error(label);}
+/** A pre-retirement save with an active Trial run, built from the real factories. */
+function legacyTrialProgress(teamCompanionIds:string[]){return {season:{...newCompanionTrialSeasonState('2026-10'),activeRun:{runId:'legacy-run',teamCompanionIds} as any},lifetime:newCompanionTrialLifetimeStats(),archive:[]};}
 function rejects(f:()=>unknown,label:string){let caught=false;try{f();}catch{caught=true;}ok(caught,label);}
 const now=Date.UTC(2026,8,13),ids=['UNIT_001','UNIT_002','UNIT_003'];
 ok(JSON.stringify(COMPANION_BOND_CONFIG.xpThresholds)==='[0,270,630,1110,1740,2520,3480,4620,5970,7560]','Bond rank targets are three times the previous cumulative curve');

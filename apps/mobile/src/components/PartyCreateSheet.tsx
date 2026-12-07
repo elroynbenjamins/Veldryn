@@ -44,7 +44,7 @@ export function PartyCreateSheet({visible,busy,activityLevel,language,minimumLev
  const [languageExpanded,setLanguageExpanded]=useState(false);
  const languageLabel=language==='any'?st('Any language'):PARTY_LANGUAGES.find(row=>row.id===language)?.label??st('Any language');
  return <GameModalSurface visible={visible} presentation="sheet" onClose={()=>{if(!busy)onClose()}} dismissOnBackdrop={!busy}>
-  <GameModalHeader eyebrow={editing?st('PARTY SETTINGS'):st('NEW PARTY')} title={editing?st('Party preferences'):st('Create a Party')} onClose={onClose} closeDisabled={busy}/>
+  <GameModalHeader domain="social" eyebrow={editing?st('PARTY SETTINGS'):st('NEW PARTY')} title={editing?st('Party preferences'):st('Create a Party')} onClose={onClose} closeDisabled={busy}/>
   <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.content}>
    <Text style={s.subtitle}>{editing?st('Change how other players discover your Party. Existing members stay.'):st('Choose the kind of teammates you want to play with.')}</Text>
    {!editing?<View style={s.section}>

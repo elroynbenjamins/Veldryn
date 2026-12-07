@@ -149,6 +149,7 @@ export function applyVerifiedPartyPreparation(actor:CombatantDefinition,prep:Par
       incoming:(actor.alchemyModifiers?.incoming??1)*(1-prep.damageReduction),
       healing:(actor.alchemyModifiers?.healing??1)*(1+prep.healingBonus),
       shielding:(actor.alchemyModifiers?.shielding??1)*(1+prep.shieldingBonus),
+      ...(actor.alchemyModifiers?.ability===undefined?{}:{ability:actor.alchemyModifiers.ability}),
     },
   };
 }

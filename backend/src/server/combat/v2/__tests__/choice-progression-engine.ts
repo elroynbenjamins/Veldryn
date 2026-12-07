@@ -43,48 +43,51 @@ const run=(p:ReturnType<typeof prepare>)=>simulateCombatWithServerAuthoritiesV2(
 const damage=(r:ReturnType<typeof run>)=>r.events.filter(e=>e.actorId==='P'&&e.abilityId==='TEST_TYPED'&&(e.type==='damage'||e.type==='dot_tick')).reduce((n,e)=>n+(e.amount??0),0);
 const incoming=(r:ReturnType<typeof run>)=>r.events.filter(e=>e.actorId==='E'&&e.abilityId==='TEST_TYPED'&&e.type==='damage').reduce((n,e)=>n+(e.amount??0),0);
 const fire=compileChoiceNodesV2('DAWNKEEPER',25,scope('DAWNKEEPER',['fire:1','fire:2','fire:6']));
-assert.equal(fire.attackFlat,1);assert.equal(fire.fireDamageBps,100);assert.equal(fire.fireResistanceBps,100);
+assert.equal(fire.attackFlat,2);assert.equal(fire.fireDamageBps,100);
 assert.throws(()=>compileChoiceNodesV2('DAWNKEEPER',25,scope('DAWNKEEPER',['fire:8'])),/disconnected/);
 assert.throws(()=>compileChoiceNodesV2('DAWNKEEPER',1,scope('DAWNKEEPER',['fire:1'])),/budget/);
 for(const type of ['fire','ice','shadow','arcane','nature','physical','true'] as const){
  for(const dot of [false,true]){
-  const i=input(type,dot),baseline=run(prepare(i,['fire:1'])),resisted=run(prepare(i,['fire:1'],{fire:2000})),boosted=run(prepare(i,['fire:1','fire:2']));
+  const i=input(type,dot),baseline=run(prepare(i,['fire:2'])),resisted=run(prepare(i,['fire:2'],{fire:2000})),boosted=run(prepare(i,['fire:2','fire:1']));
   const base=damage(baseline);assert.ok(base>0);
   assert.ok(Math.abs(damage(resisted)-base*(type==='fire'?.8:1))<.15);
   assert.ok(Math.abs(damage(boosted)-base*(type==='fire'?1.01:1))<.15);
-  assert.deepEqual(run(prepare(i,['fire:1','fire:2'])),boosted);
+  assert.deepEqual(run(prepare(i,['fire:2','fire:1'])),boosted);
  }
 }
-const i=input('fire'),baseline=run(prepare(i,['fire:1'])),resistance=run(prepare(i,['fire:1','fire:6']));
+// The Dawnkeeper fire sector is an authored damage path, so its nearest
+// resistance node is the arcane one just outside it.
+const resistBase=['fire:2','fire:3','fire:8','arcane:5'],resistNodes=[...resistBase,'arcane:6'];
+const i=input('fire'),ri={...i,enemies:[enemy('arcane')]},baseline=run(prepare(ri,resistBase)),resistance=run(prepare(ri,resistNodes));
 assert.ok(Math.abs(incoming(resistance)-incoming(baseline)*.99)<.15);
 // Authored enemy abilities can use the V2_ENEMY_ prefix. Generated
 // events still bypass the passive multiplier; true damage stays true.
-const namedEnemy={...i.enemies[0],abilities:[{...i.enemies[0].abilities[0],id:'V2_ENEMY_FIRE_PROBE'}]};
-const namedInput={...i,enemies:[namedEnemy]};
-const namedBase=run(prepare(namedInput,['fire:1'])),namedResist=run(prepare(namedInput,['fire:1','fire:6']));
+const namedEnemy={...ri.enemies[0],abilities:[{...ri.enemies[0].abilities[0],id:'V2_ENEMY_FIRE_PROBE'}]};
+const namedInput={...ri,enemies:[namedEnemy]};
+const namedBase=run(prepare(namedInput,resistBase)),namedResist=run(prepare(namedInput,resistNodes));
 const namedIncoming=(r:ReturnType<typeof run>)=>r.events.filter(e=>e.actorId==='E'&&e.abilityId==='V2_ENEMY_FIRE_PROBE'&&e.type==='damage').reduce((n,e)=>n+(e.amount??0),0);
 assert.ok(namedIncoming(namedBase)>0);
 assert.ok(Math.abs(namedIncoming(namedResist)-namedIncoming(namedBase)*.99)<.15);
-const authored=prepare(namedInput,['fire:1','fire:6']);
+const authored=prepare(namedInput,resistNodes);
 const profiles=authorizeChoiceEngineV2(authored.input,authored.authority);
-assert.equal(choiceDamageMultiplierV2(profiles,'E','P','fire','V2_ENEMY_FIRE_PROBE'),.99);
+assert.equal(choiceDamageMultiplierV2(profiles,'E','P','arcane','V2_ENEMY_FIRE_PROBE'),.99);
 assert.equal(choiceDamageMultiplierV2(profiles,'E','P','fire','V2_COUNTER:fake'),1);
 assert.equal(choiceDamageMultiplierV2(profiles,'E','P','true','V2_ENEMY_FIRE_PROBE'),1);
 const physicalActor={...launchPlayer('Ravager',25),id:'P',abilities:[{...skill('physical'),effects:[{kind:'damage' as const,coeff:1}]}],
  combatV2:{version:2 as const,resource:RESOURCE_BY_CLASS_V2.RAVAGER,specializationId:'test'}};
 const physicalInput={...i,players:[physicalActor]};
-const physical=prepareChoiceEncounterV2(physicalInput,[source(['physical:2'],'RAVAGER')],[foe()],()=>true);
+const physical=prepareChoiceEncounterV2(physicalInput,[source(['physical:1'],'RAVAGER')],[foe()],()=>true);
 const physicalProfiles=authorizeChoiceEngineV2(physical.input,physical.authority);
 assert.equal(choiceDamageMultiplierV2(physicalProfiles,'P','E',undefined,'TEST_TYPED'),1.01);
 assert.equal(choiceDamageMultiplierV2(physicalProfiles,'P','E','physical','BASIC'),1.01);
 assert.equal(choiceDamageMultiplierV2(physicalProfiles,'P','E',undefined,'V2_CAPSTONE:fake'),1);
 const healer=launchPlayer('Stonecaller',25);
 const healerInput={...i,players:[{...healer,id:'P',combatV2:{version:2 as const,resource:RESOURCE_BY_CLASS_V2.STONECALLER,specializationId:'test'}}]};
-const healing=prepareChoiceEncounterV2(healerInput,[source(['support:1'],'STONECALLER')],[foe()],()=>true);
+const healing=prepareChoiceEncounterV2(healerInput,[source(['support:1','support:5','arcane:8','arcane:12'],'STONECALLER')],[foe()],()=>true);
 assert.equal(healing.input.players[0].stats.healingPower,healer.stats.healingPower+1);
-const root=prepare(i,['fire:1']);
+const root=prepare(i,['fire:2']);
 assert.equal(root.input.players[0].stats.attackPower,i.players[0].stats.attackPower+1);
-const faster=prepare(i,['fire:1','fire:2','fire:6','fire:7']);
+const faster=prepare(i,['fire:2','fire:3','fire:4']);
 assert.equal(faster.input.players[0].stats.haste,i.players[0].stats.haste+.01);
 const tank=launchPlayer('Ironwarden',25);
 const tankActor:CombatantDefinition={...tank,id:'P',abilities:[],basicAttackCoeff:0,basicAttackMs:999999,
@@ -94,16 +97,20 @@ const tankInput={...i,players:[tankActor]};
 const tankRun=(nodes:string[])=>run(prepareChoiceEncounterV2(tankInput,[source(nodes,'IRONWARDEN')],[foe()],()=>true));
 const tankBase=tankRun(['defense:1']),reduced=tankRun(['defense:1','defense:2']);
 assert.ok(Math.abs(incoming(reduced)-incoming(tankBase)*.99)<.15);
-const reflected=tankRun(['defense:1','defense:6']);
+const reflected=tankRun(['defense:2','defense:3','defense:8','vitality:5']);
 const retaliation=reflected.events.filter(e=>e.abilityId==='V2_PASSIVE:RETALIATION'&&e.type==='passive_trigger').reduce((n,e)=>n+(e.amount??0),0);
 assert.ok(retaliation>0);
-assert.ok(Math.abs(retaliation-incoming(reflected)*.01)<.15);
+// Each retaliation is 1% of the hit that landed plus a strike worth 0.3% of
+// the tank's max HP (100000, +5 from the path's own node).
+const strikes=reflected.events.filter(e=>e.abilityId==='V2_PASSIVE:RETALIATION').map(e=>e.amount??0);
+assert.ok(strikes.length>=5&&strikes.every(a=>a>=300.015&&a<300.6));
 assert.equal(tankBase.events.some(e=>e.abilityId==='V2_PASSIVE:RETALIATION'),false);
 const allIds=new Set<string>(),signatures=new Set<string>();
 for(const cls of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
  const tree=classChoiceTreeV2(cls),by=new Map(tree.nodes.map(n=>[n.id,n]));
  assert.equal(tree.nodes.length,216);assert.equal(tree.version,CHOICE_POLICY_VERSION);
- assert.equal(tree.nodes.filter(n=>n.stat.endsWith('Flat')).length,153);
+ const keystones=tree.nodes.filter(n=>n.kind==='keystone');
+ assert.equal(keystones.length,3);assert.ok(keystones.every(n=>n.name&&n.tradeoff&&n.tradeoff.amount<0));
  assert.equal(tree.nodes.reduce((n,x)=>n+x.neighbors.length,0)/2,450);
  assert.ok(Object.isFrozen(tree)&&Object.isFrozen(tree.nodes));
  const q=[...tree.roots],seen=new Set<string>();

@@ -8,7 +8,7 @@ export const DUNGEON_SHOP_LIVE_V1 = true as const;
 export const DUNGEON_SHOP_CATALOG_VERSION = 'dungeon-marks-shop-v3-2026-11-15' as const;
 
 export type DungeonShopRegion = 'Asterfall' | 'Sunscar' | 'Frostmarch';
-export type DungeonShopCategory = 'supply' | 'material' | 'companion' | 'icon' | 'border' | 'background' | 'pet';
+export type DungeonShopCategory = 'supply' | 'material' | 'companion' | 'icon' | 'border' | 'background' | 'pet' | 'chest' | 'candy';
 export type DungeonShopBonusTarget =
   | 'craftingSpeed' | 'skillXp' | 'dropChance' | 'gatheringYield' | 'hp' | 'healingEffectiveness'
   | 'fishingSpeed' | 'defense' | 'actionSpeed';
@@ -16,7 +16,9 @@ export type DungeonShopGrant =
   | {kind:'material'; itemId:'TEMPERING_DUST'|'GEM_DUST'|'TEMPERING_CORE'; quantity:number; accountBound:true}
   | {kind:'crafting_bundle'; itemId:'MOSS_FIBER'|'GREENWOOD_LOG'|'WOLF_PELT'|'IRONWOOD_LOG'|'DUNEWOOD'|'SUNSCALE'|'SUNSTONE_INGOT'; quantity:100; tier:1|2|3|4}
   | {kind:'account_resource'; field:'companionEssence'|'bondstones'; quantity:number}
-  | {kind:'profile_collectible'; accountField:'unlockedProfileIconIds'|'unlockedProfileBorderIds'|'unlockedProfileBackgroundIds'|'unlockedCosmeticPetIds'; rewardId:string; rarity:'Rare'|'Epic'; bonus?:{target:DungeonShopBonusTarget; ownedBps:50; activeBps:200|300}};
+  | {kind:'profile_collectible'; accountField:'unlockedProfileIconIds'|'unlockedProfileBorderIds'|'unlockedProfileBackgroundIds'|'unlockedCosmeticPetIds'; rewardId:string; rarity:'Rare'|'Epic'; bonus?:{target:DungeonShopBonusTarget; ownedBps:50; activeBps:200|300}}
+  | {kind:'regional_chest'; chestRegion:'Asterfall'|'Sunscar'|'Frostmarch'}
+  | {kind:'timed_consumable'; buffTarget:'combat_xp'|'skill_xp'|'gathering_speed'; percent:number; durationSeconds:number};
 
 export interface DungeonShopOfferV1 {
   readonly id:string;
@@ -34,18 +36,9 @@ export interface DungeonShopOfferV1 {
 /** Utility SKUs are intentionally capped and lower than real dungeon drops.
  * No finished equipment, high-grade gems, boss-unique materials or Gold. */
 export const DUNGEON_SHOP_CATALOG_V1:readonly DungeonShopOfferV1[] = Object.freeze([
-  {id:'dshop_tempering_satchel',name:'Delver Tempering Satchel',category:'supply',marks:120,perUtcWeek:2,grant:{kind:'material',itemId:'TEMPERING_DUST',quantity:10,accountBound:true}},
-  {id:'dshop_gem_dust_cache',name:'Gem Dust Cache',category:'supply',marks:240,perUtcWeek:1,grant:{kind:'material',itemId:'GEM_DUST',quantity:8,accountBound:true}},
-  {id:'dshop_tempering_core_cache',name:'Tempering Core Cache',category:'supply',marks:450,perUtcWeek:1,grant:{kind:'material',itemId:'TEMPERING_CORE',quantity:2,accountBound:true}},
-  {id:'dshop_moss_fiber_100',name:'Moss Fiber ×100',category:'material',marks:150,perUtcWeek:1,grant:{kind:'crafting_bundle',itemId:'MOSS_FIBER',quantity:100,tier:1}},
-  {id:'dshop_greenwood_log_100',name:'Greenwood Log ×100',category:'material',marks:150,perUtcWeek:1,grant:{kind:'crafting_bundle',itemId:'GREENWOOD_LOG',quantity:100,tier:1}},
-  {id:'dshop_wolf_pelt_100',name:'Wolf Pelt ×100',category:'material',marks:300,perUtcWeek:1,grant:{kind:'crafting_bundle',itemId:'WOLF_PELT',quantity:100,tier:2}},
-  {id:'dshop_ironwood_log_100',name:'Ironwood Log ×100',category:'material',marks:300,perUtcWeek:1,grant:{kind:'crafting_bundle',itemId:'IRONWOOD_LOG',quantity:100,tier:2}},
-  {id:'dshop_dunewood_100',name:'Dunewood ×100',category:'material',marks:600,perUtcWeek:1,grant:{kind:'crafting_bundle',itemId:'DUNEWOOD',quantity:100,tier:3}},
-  {id:'dshop_sunscale_100',name:'Sunscale ×100',category:'material',marks:600,perUtcWeek:1,grant:{kind:'crafting_bundle',itemId:'SUNSCALE',quantity:100,tier:3}},
-  {id:'dshop_sunstone_ingot_100',name:'Sunstone Ingot ×100',category:'material',marks:1000,perUtcWeek:1,grant:{kind:'crafting_bundle',itemId:'SUNSTONE_INGOT',quantity:100,tier:4}},
-  {id:'dshop_companion_essence',name:'Companion Essence Cache',category:'companion',marks:400,perUtcWeek:1,grant:{kind:'account_resource',field:'companionEssence',quantity:100}},
-  {id:'dshop_bondstone',name:'Bondstone',category:'companion',marks:750,perUtcWeek:1,grant:{kind:'account_resource',field:'bondstones',quantity:1}},
+  {id:'dshop_asterfall_chest',name:'Asterfall Chest',category:'chest',marks:300,perUtcWeek:3,firstClearRegion:'Asterfall',grant:{kind:'regional_chest',chestRegion:'Asterfall'}},
+  {id:'dshop_sunscar_chest',name:'Sunscar Chest',category:'chest',marks:600,perUtcWeek:3,firstClearRegion:'Sunscar',grant:{kind:'regional_chest',chestRegion:'Sunscar'}},
+  {id:'dshop_frostmarch_chest',name:'Frostmarch Chest',category:'chest',marks:900,perUtcWeek:3,firstClearRegion:'Frostmarch',grant:{kind:'regional_chest',chestRegion:'Frostmarch'}},
 
   {id:'dshop_asterfall_icon',name:"Warden's Lantern",category:'icon',marks:500,firstClearRegion:'Asterfall',permanent:true,grant:{kind:'profile_collectible',accountField:'unlockedProfileIconIds',rewardId:'dungeon:asterfall:wardens-lantern',rarity:'Rare'}},
   {id:'dshop_asterfall_border',name:'Briarbound Frame',category:'border',marks:950,firstClearRegion:'Asterfall',permanent:true,grant:{kind:'profile_collectible',accountField:'unlockedProfileBorderIds',rewardId:'dungeon:asterfall:briarbound-frame',rarity:'Epic',bonus:{target:'gatheringYield',ownedBps:50,activeBps:200}}},
@@ -61,6 +54,10 @@ export const DUNGEON_SHOP_CATALOG_V1:readonly DungeonShopOfferV1[] = Object.free
   {id:'dshop_frostmarch_border',name:'Frostbound Chime',category:'border',marks:950,firstClearRegion:'Frostmarch',permanent:true,grant:{kind:'profile_collectible',accountField:'unlockedProfileBorderIds',rewardId:'dungeon:frostmarch:frostbound-chime',rarity:'Epic',bonus:{target:'fishingSpeed',ownedBps:50,activeBps:200}}},
   {id:'dshop_frostmarch_background',name:'Shiverlake Reflections',category:'background',marks:1500,firstClearRegion:'Frostmarch',permanent:true,grant:{kind:'profile_collectible',accountField:'unlockedProfileBackgroundIds',rewardId:'dungeon:frostmarch:shiverlake-reflections',rarity:'Epic',bonus:{target:'defense',ownedBps:50,activeBps:200}}},
   {id:'dshop_frostmarch_pet',name:'Choirbell Sprite',category:'pet',marks:3000,firstClearRegion:'Frostmarch',permanent:true,grant:{kind:'profile_collectible',accountField:'unlockedCosmeticPetIds',rewardId:'DUNGEON_PET_FROSTMARCH_001',rarity:'Epic',bonus:{target:'actionSpeed',ownedBps:50,activeBps:300}}},
+
+  {id:'dshop_candy_combat_xp',name:'Delver Combat Candy',category:'candy',marks:200,perUtcWeek:1,grant:{kind:'timed_consumable',buffTarget:'combat_xp',percent:10,durationSeconds:5*3600}},
+  {id:'dshop_candy_skill_xp',name:'Delver Skill Candy',category:'candy',marks:200,perUtcWeek:1,grant:{kind:'timed_consumable',buffTarget:'skill_xp',percent:10,durationSeconds:5*3600}},
+  {id:'dshop_candy_gathering_speed',name:'Delver Gathering Candy',category:'candy',marks:200,perUtcWeek:1,grant:{kind:'timed_consumable',buffTarget:'gathering_speed',percent:10,durationSeconds:5*3600}},
 ] satisfies DungeonShopOfferV1[]);
 
 export function dungeonShopOfferV1(itemId:string):DungeonShopOfferV1|undefined {
@@ -117,6 +114,8 @@ export function validateDungeonShopCatalogV1():void {
     if(offer.permanent===true && offer.perUtcWeek!==undefined)throw new Error('permanent_offer_weekly_limit');
     if(offer.perUtcWeek!==undefined&&(!Number.isSafeInteger(offer.perUtcWeek)||offer.perUtcWeek<1))throw new Error('invalid_dungeon_shop_limit');
     if(offer.grant.kind==='crafting_bundle'&&(offer.category!=='material'||offer.grant.quantity!==100||!([1,2,3,4] as number[]).includes(offer.grant.tier)||offer.perUtcWeek!==1||offer.permanent))throw new Error('invalid_crafting_bundle');
+    if(offer.grant.kind==='regional_chest'&&(offer.category!=='chest'||!(['Asterfall','Sunscar','Frostmarch'] as string[]).includes(offer.grant.chestRegion)))throw new Error('invalid_regional_chest');
+    if(offer.grant.kind==='timed_consumable'&&(offer.category!=='candy'||offer.permanent||!offer.perUtcWeek||offer.grant.percent<=0||offer.grant.durationSeconds<=0))throw new Error('invalid_timed_consumable');
     if(offer.grant.kind==='profile_collectible'){
       if(!offer.permanent||rewardIds.has(offer.grant.rewardId))throw new Error('duplicate_or_unbounded_dungeon_collectible');
       rewardIds.add(offer.grant.rewardId);

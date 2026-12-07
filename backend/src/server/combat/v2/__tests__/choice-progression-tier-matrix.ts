@@ -21,6 +21,9 @@ import {equipmentQualityMultiplierV2} from '../equipment-scaling-policy';
 import {candidateEnemyElementsV2} from '../choice-enemy-elements';
 import {CHOICE_ELEMENTAL_VARIANTS_V2} from '../choice-elemental-variants';
 import {chooseReviewPath,PATHS,type PathKind} from './choice-progression-paths-review';
+import policy from '../choice-progression-policy.json';
+import {classChoiceTreeV2} from '../choice-progression-engine-authority';
+import {extraAbilityDefinitionV2} from '../extra-active-skills';
 
 import {loadCandidateEquipmentV2} from './choice-equipment-budget-matrix';
 import {candidateLoadoutV2} from './choice-equipment-budget-review';
@@ -71,6 +74,9 @@ type Arm='unallocated'|PathKind;
 const arms:readonly Arm[]=['unallocated',...PATHS];
 type Row={potionsUsed:number;potionHealing:number;rarity:'common'|'rare';classId:ClassIdV2;spec:string;role:string;tier:number;level:number;quality:number;kind:Kind;arm:Arm;spent:number;wasted:number;partial:number;unusedElement:number;attackGainPct:number;hpGainPct:number;defenseGainPct:number;healGainPct:number;damage:number;healing:number;damageTaken:number;remainingHpPct:number;remainingEnemyPct:number;durationMs:number;victory:boolean;reason:string;retaliation:number;incomingChannel:DamageType;dps:number;hps:number};
 const rows:Row[]=[];
+/** Named class paths: the full focus sector first, the rest spent the same way for every path. */
+type BuildRow={classId:ClassIdV2;role:string;tier:number;kind:Kind;path:string;channel:string;victory:boolean;baseVictory:boolean;reason:string;dps:number;baseDps:number;hpPct:number;baseHpPct:number;durationMs:number;baseDurationMs:number;taken:number;baseTaken:number;support:number;baseSupport:number;retaliation:number;damage:number};
+const buildRows:BuildRow[]=[];
 const round=(v:number)=>Math.round(v*100)/100;
 const gain=(a:number,b:number)=>round((a/b-1)*100);
 const statsFor=(role:string):CombatStats=>({
@@ -78,7 +84,8 @@ const statsFor=(role:string):CombatStats=>({
  attackPower:role==='damage'?28:role==='tank'?20:18,
  healingPower:role==='support'?29:role==='tank'?12:8,
  defense:role==='tank'?24:role==='support'?15:11,
- accuracy:350,evasion:140,critChance:.05,critMultiplier:1.5,haste:0,
+ // 440 vs the reference 200 evasion is ~92% to hit before any investment.
+ accuracy:440,evasion:140,critChance:.05,critMultiplier:1.5,haste:0,
 });
 function itemStats(slot:GearSlotV2,role:string,m:number):Partial<CombatStats>{
  if(slot==='weapon')return {attackPower:(role==='damage'?28:20)*m,healingPower:(role==='support'?20:5)*m};
@@ -150,7 +157,9 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
     const limits=exactCore?{...affixLimits,...Object.fromEntries(CORE_AFFIXES.map(a=>[a.id,{min:a.ranges[4][0]/100,max:a.ranges[4][1]/100}]))}:affixLimits;
     const runtime:TrustedEquipmentRuntimeV2={actorId:actor.id,characterId,
      classBaselinePolicy:{version:'choice-matrix-independent-synthetic-role-stats',profiles:{[classId]:{classId,minLevel:1,maxLevel:75,
-       statsAtLevel:()=>({...classStats}),basicAttackMs:actor.basicAttackMs,basicAttackCoeff:actor.basicAttackCoeff,abilities:actor.abilities}}},
+       statsAtLevel:()=>({...classStats}),basicAttackMs:actor.basicAttackMs,basicAttackCoeff:actor.basicAttackCoeff,abilities:actor.abilities,
+       // Tanks and supports turn Defense/HP/Healing into attack, so defensive stats also pay in damage.
+       ...(role==='damage'?{}:{secondaryOffense:true})}}},
      instancesById,definitionsByItemId,affixesByInstanceId,
      basePolicy:{rarityMultipliers:multipliers,qualityMultiplier:equipmentQualityMultiplierV2,ceilings},
      rarityPolicy:{version:simplifiedCore?'eq2-core-roll-candidate-v2':exactCore?'eq2-core-roll-candidate-v1':'fixture-rarity',order:['common','rare'],multipliers},
@@ -168,9 +177,9 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
       stats:{maxHp:450*m*pressure,attackPower:18*m*Math.sqrt(pressure),defense:35*m*pressure,healingPower:0,accuracy:450,evasion:200,critChance:0,critMultiplier:1.5,haste:0},
       basicAttackMs:2500,basicAttackCoeff:.65,abilities:[enemySkill],boss:kind==='boss'};
      const input:CombatInput={seed:'choice-matrix-'+classId+'-'+spec.id+'-'+tier+'-'+kind+(seedIndex?'-seed-'+seedIndex:''),players:[actor],enemies:[enemy],maxDurationMs:launchMode?180000:kind==='normal'?30000:60000};
-     const run=(ids:readonly string[])=>{
+     const run=(ids:readonly string[],selectedBuild:VerifiedSkillBuildV2=build)=>{
       const source:ChoicePlayerSource={actorId:actor.id,accountId:'QA_ACCOUNT',characterId,classId,level,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:ids};
-      return simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,undefined,{coreCandidateQA,choice:{
+      return simulateUnifiedEquipmentCombatV2(input,[selectedBuild],[runtime],true,undefined,undefined,undefined,{coreCandidateQA,choice:{
        players:[source],enemies:[{actorId:enemy.id,kitId:'QA_SYNTHETIC_KIT',revision:1,resistanceBps:elementalProfile.resistanceBps}],verify:()=>true}});
      };
      const baseline=run([]),base=baseline.combat.players[0].definition.stats;
@@ -224,6 +233,39 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
        durationMs:result.combat.durationMs,victory:result.combat.victory,reason:result.combat.reason,
        retaliation:round(result.combat.events.filter(x=>x.type==='passive_trigger'&&x.abilityId==='V2_PASSIVE:RETALIATION').reduce((n,x)=>n+(x.amount??0),0)),
        incomingChannel:channel,dps:round(p.damageDone/Math.max(1,result.combat.durationMs)*1000),hps:round(p.healingDone/Math.max(1,result.combat.durationMs)*1000)});
+     }
+     if(!launchMode)for(const [pathIndex,sector] of (policy.classTrees[classId].focusSectors as readonly string[]).entries()){
+      // An elemental path is played with the class's skills of that element.
+      const typed:Record<string,number>={};
+      for(const n of classChoiceTreeV2(classId).nodes)if(n.cluster===sector&&n.stat.endsWith('DamageBps')&&n.stat!=='physicalDamageBps'&&n.stat!=='critDamageBps')typed[n.stat.slice(0,-9)]=(typed[n.stat.slice(0,-9)]??0)+n.amount;
+      const element=Object.entries(typed).filter(([,v])=>v>=400).sort((a,b)=>b[1]-a[1])[0]?.[0] as DamageType|undefined;
+      let pathBuild=build;
+      if(element){
+       const picks:{skillId:string;variantId:string}[]=[];
+       for(const skill of unlocked){
+        const baseAbility=actor.abilities.find(a=>a.name===skill.name)??extraAbilityDefinitionV2(skill.name,classId);
+        const conversion=CHOICE_ELEMENTAL_VARIANTS_V2.find(r=>r.classId===classId&&r.skill===skill.name&&r.channel===element&&(level>=20||skill.variants[0].id===variantIdV2(r.classId,r.skill,r.variant)));
+        if(baseAbility?.effects.some(e=>(e.kind==='damage'||e.kind==='dot')&&e.damageType===element))picks.push({skillId:skill.id,variantId:skill.variants[0].id});
+        else if(conversion)picks.push({skillId:skill.id,variantId:variantIdV2(conversion.classId,conversion.skill,conversion.variant)});
+       }
+       const active=picks.slice(0,2);
+       for(const slot of selectedSkills)if(active.length<selectedSkills.length&&!active.some(a=>a.skillId===slot.skillId))active.push(slot);
+       pathBuild={...build,selected:{...build.selected,activeSkills:active.slice(0,selectedSkills.length)}};
+      }
+      const pathBase=pathBuild===build?baseline:run([],pathBuild),b=pathBase.combat.players[0];
+      const pathChannels=new Set<DamageType>(['physical']);
+      for(const a of b.definition.abilities)for(const e of a.effects)if(e.kind==='damage'||e.kind==='dot')pathChannels.add(e.damageType??'physical');
+      const pick=chooseReviewPath(classId,level,role,'utility',b.definition.stats,pathChannels,channel,pathBase.combat.enemies[0].definition.stats,sector);
+      assert.equal(pick.ids.length,level-1);
+      const outcome=run(pick.ids,pathBuild),p=outcome.combat.players[0];
+      const support=(c:typeof outcome.combat)=>c.events.filter(x=>(x.type==='heal'||x.type==='hot_tick'||x.type==='shield')&&x.actorId===actor.id).reduce((n,x)=>n+(x.amount??0),0);
+      buildRows.push({classId,role,tier,kind,path:policy.classTrees[classId].paths[pathIndex],channel:element??'-',
+       victory:outcome.combat.victory,baseVictory:pathBase.combat.victory,reason:outcome.combat.reason,
+       dps:p.damageDone/Math.max(1,outcome.combat.durationMs)*1000,baseDps:b.damageDone/Math.max(1,pathBase.combat.durationMs)*1000,
+       hpPct:100*p.hp/p.definition.stats.maxHp,baseHpPct:100*b.hp/b.definition.stats.maxHp,
+       durationMs:outcome.combat.durationMs,baseDurationMs:pathBase.combat.durationMs,taken:p.damageTaken,baseTaken:b.damageTaken,
+       support:support(outcome.combat),baseSupport:support(pathBase.combat),damage:p.damageDone,
+       retaliation:outcome.combat.events.filter(x=>x.type==='passive_trigger'&&x.abilityId==='V2_PASSIVE:RETALIATION').reduce((n,x)=>n+(x.amount??0),0)});
      }
      comparisons++;
     }
@@ -289,5 +331,21 @@ const matched=tiers.flatMap(tier=>['tank','damage','support'].flatMap(role=>PATH
   cappedWaste:g.reduce((n,r)=>n+r.wasted,0),partialCap:g.reduce((n,r)=>n+r.partial,0),
   unusedElement:g.reduce((n,r)=>n+r.unusedElement,0)};
 })));
+if(!launchMode){
+ const pathNames=[...new Set(buildRows.map(r=>r.classId+'|'+r.path))];
+ const avg=(a:number[])=>round(a.reduce((n,x)=>n+x,0)/Math.max(1,a.length));
+ const paths=[5,0].flatMap(tierOnly=>pathNames.map(key=>{
+  const [classId,path]=key.split('|'),g=buildRows.filter(r=>r.classId===classId&&r.path===path&&(tierOnly===0||r.tier===tierOnly));
+  return {scope:tierOnly?'T'+tierOnly:'T1-T5',classId,path,element:g[0].channel,cases:g.length,
+   winPct:avg(g.map(r=>r.victory?100:0)),unallocatedWinPct:avg(g.map(r=>r.baseVictory?100:0)),timeouts:g.filter(r=>r.reason==='timeout').length,
+   dpsChangePct:avg(g.filter(r=>r.baseDps>0).map(r=>gain(r.dps,r.baseDps))),
+   hpRemainingPp:avg(g.map(r=>r.hpPct-r.baseHpPct)),durationChangePct:avg(g.map(r=>gain(r.durationMs,r.baseDurationMs))),
+   damageTakenPerSecondChangePct:avg(g.filter(r=>r.baseTaken>0).map(r=>gain(r.taken/r.durationMs,r.baseTaken/r.baseDurationMs))),
+   healShieldPerSecondChangePct:avg(g.filter(r=>r.baseSupport>0).map(r=>gain(r.support/r.durationMs,r.baseSupport/r.baseDurationMs))),
+   retaliationSharePct:avg(g.filter(r=>r.damage>0).map(r=>100*r.retaliation/r.damage))};
+ }));
+ assert.equal(buildRows.length,rows.length/4*3);
+ console.log('CHOICE_BUILD_PATHS '+JSON.stringify({fixture:'SYNTHETIC_QA_NOT_RELEASE_BALANCE',cases:buildRows.length,paths}));
+}
 console.log('CHOICE_TIER_MATRIX '+JSON.stringify({fixture:sourceMode?'SOURCE_LINKED_BASE_BUDGET_CANDIDATE_SYNTHETIC_FOES':'SYNTHETIC_QA_NOT_RELEASE_BALANCE',comparisons,cases:rows.length,distinctAllocations,repeatChecks,summary,byClass,matched}));
 console.log('PASS: '+rows.length+' matched real-engine encounters; '+(sourceMode?'source-linked candidate 9/10 slots':'10 synthetic slots')+', 9 classes, 18 specs, '+tiers.length+' tiers, quality/rarity profiles, '+kinds.length+' enemy probes, 4 allocation arms.');

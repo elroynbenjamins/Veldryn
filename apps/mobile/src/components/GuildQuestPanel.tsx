@@ -11,12 +11,12 @@ import {ActivityArtwork} from './ActivityArtwork';
 import {GameButton} from './GameButton';
 import {LoadingState} from './LoadingState';
 import {StatBar} from './StatBar';
-import {StatusPill} from './StatusPill';
 import {loadOnlineGuildQuests,type OnlineGuildQuest} from '../online/guild-quests';
 import {rarityMeta} from '../core/item-rarity';
 import {GUILD_ACTIVITY_MILESTONE_DEFS} from '../core/guild-activity';
 import {type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 
 export function GuildQuestPanel(){
  const st=useSocialText();
@@ -47,7 +47,7 @@ export function GuildQuestBoard({quests}:{quests:OnlineGuildQuest[]}){
  const ordered=[...quests].sort((a,b)=>Number(a.completed)-Number(b.completed)||Number(b.featured)-Number(a.featured)||a.boardSlot-b.boardSlot);
  const transition=quests.find(q=>q.newlyCompleted&&q.activityBeforePercent!=null&&q.activityAfterPercent!=null);
  return <QuestBoard style={s.board}>
-  <View style={s.head}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>{st('Guild Quests')}</Text><Text style={s.copy}>{ui('{completed}/{total} completed · +{activity} Activity earned',{completed,total:quests.length,activity:totalActivity})}</Text></View>{quests.length?<StatusPill label={remaining<=1?st('ENDS SOON'):ui('{days}d left',{days:remaining})} tone={remaining<=1?'warning':'info'}/>:null}</View>
+  <View style={s.head}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>{st('Guild Quests')}</Text><Text style={s.copy}>{ui('{completed}/{total} completed · +{activity} Activity earned',{completed,total:quests.length,activity:totalActivity})}</Text></View>{quests.length?<Text style={[s.deadline,{color:remaining<=1?C.warning:C.muted}]}>{remaining<=1?st('Ends soon'):ui('{days}d left',{days:remaining})}</Text>:null}</View>
   {transition?<ActivityTransition quest={transition}/>:null}
   {!quests.length?<Text style={s.copy}>{ui('No quests available. Check back later.')}</Text>:null}
   {ordered.map(q=><Quest key={`${q.boardSlot}:${q.questKey}`} quest={q}/>)}
@@ -64,9 +64,10 @@ function Quest({quest:q}:{quest:OnlineGuildQuest}){
  const authored=guildQuestAuthoredCopy(language,q.questKey,q.title,q.description);
  const duration=q.estimatedMinutes>=60?`${q.estimatedMinutes/60}h`:`${q.estimatedMinutes}m`;
  const hasRecordedContribution=q.personalProgress.some(row=>row.progress>0);
- return <QuestPosting style={q.completed?s.done:undefined}>
-  <View style={s.head}><View style={s.flex}><Text style={s.category}>{q.featured?ui('FEATURED · '):''}{q.category.toUpperCase()} · {rarity.label.toUpperCase()} · ~{duration}</Text><Text accessibilityRole="header" style={s.questTitle}>{authored.title}</Text></View><ActivityArtwork id={q.category==='Combat'?'combat':q.category==='Crafting'?'smithing':q.category==='Skilling'?'herbalism':'exploration'} size={42}/></View>
-  {q.completed?<StatusPill label={st('COMPLETE')} tone="good"/>:null}
+ // 2.0: the featured quest is the one raised card; the rest are flat rows on the page.
+ const spotlight=q.featured&&!q.completed,quest=gameplayAccentV2(C,'quests');
+ const content=<>
+  <View style={s.head}><View style={s.flex}><Text style={[s.category,spotlight&&{color:quest}]}>{q.featured?st('Featured')+' · ':''}{q.category} · {rarity.label} · ~{duration}</Text><Text accessibilityRole="header" style={[s.questTitle,!spotlight&&s.rowTitle,q.completed&&{color:C.muted}]}>{authored.title}</Text></View>{q.completed?<Text style={[s.complete,{color:C.good}]}>✓ {st('Complete')}</Text>:<ActivityArtwork id={q.category==='Combat'?'combat':q.category==='Crafting'?'smithing':q.category==='Skilling'?'herbalism':'exploration'} size={spotlight?42:34}/>}</View>
   <StatBar rounded label={ui("Shared guild progress")} current={Math.min(q.progress,q.target)} max={q.target}/>
   <Text style={s.reward}>{ui(q.completed?'+{activity} Guild Activity secured':'+{activity} Guild Activity on completion',{activity:q.activityReward})}</Text>
   <Pressable accessibilityRole="button" aria-expanded={expanded} accessibilityState={{expanded}} accessibilityLabel={ui("Objective breakdown · {quest}",{quest:authored.title})} onPress={()=>setExpanded(value=>!value)} style={s.disclosure}>
@@ -75,8 +76,8 @@ function Quest({quest:q}:{quest:OnlineGuildQuest}){
   {expanded?<View style={s.questDetails}>
    <Text style={s.copy}>{authored.description}</Text>
   <View style={s.personal}>
-   <View style={s.head}><Text style={[s.personalLabel,s.flex]}>{st('YOUR CONTRIBUTION')}</Text>
-    {!q.completed?<StatusPill label={hasRecordedContribution?ui('RECORDED'):ui('NOT RECORDED')} tone={hasRecordedContribution?'good':'muted'}/>:null}
+   <View style={s.head}><Text style={[s.personalLabel,s.flex]}>{st('Your contribution')}</Text>
+    {!q.completed?<Text style={[s.complete,{color:hasRecordedContribution?C.good:C.muted}]}>{hasRecordedContribution?st('Recorded'):st('Not recorded yet')}</Text>:null}
    </View>
    {q.personalProgress.length?q.personalProgress.map(o=><Text key={o.key} style={s.copy}>{objectiveLabel(o.key)}: {Math.min(o.progress,o.target).toLocaleString()} / {o.target.toLocaleString()}</Text>):<Text style={s.copy}>{ui("No contribution recorded yet.")}</Text>}
    {!hasRecordedContribution&&!q.completed?<Text style={s.foot}>{ui('Only matching, verified quest objectives count. Complete the listed activity and refresh to check your progress.')}</Text>:null}
@@ -85,7 +86,8 @@ function Quest({quest:q}:{quest:OnlineGuildQuest}){
 
    {q.objectiveProgress.length?<View style={s.objectiveGroup}><Text style={s.personalLabel}>{ui('Objective breakdown')}</Text>{q.objectiveProgress.map(o=><Text key={o.key} style={s.copy}>{objectiveLabel(o.key)}: {Math.min(o.progress,o.target).toLocaleString()} / {o.target.toLocaleString()}</Text>)}</View>:null}
   </View>:null}
- </QuestPosting>;
+ </>;
+ return spotlight?<QuestPosting style={[s.featured,{borderColor:quest}]}>{content}</QuestPosting>:<View style={s.row}>{content}</View>;
 }
 function objectiveLabel(key:string){return key.replace(/_/g,' ').replace(/\b\w/g,m=>m.toUpperCase());}
-function styles(C:ThemeColors){return StyleSheet.create({board:{borderWidth:0,padding:0,paddingTop:0,backgroundColor:'transparent',gap:10},head:{flexDirection:'row',alignItems:'center',gap:10},flex:{flex:1,minWidth:0,gap:4},title:{fontSize:18,lineHeight:24,color:C.text,fontWeight:'700'},questTitle:{fontSize:17,lineHeight:23,color:C.text,fontWeight:'700'},copy:{fontSize:13,lineHeight:19,color:C.muted},foot:{fontSize:12,lineHeight:18,color:C.muted},category:{fontSize:11,lineHeight:15,color:C.info,fontWeight:'700',letterSpacing:.8},questDetails:{gap:8},objectiveGroup:{gap:5},personal:{gap:3,paddingTop:8,borderTopWidth:1,borderTopColor:C.line},personalLabel:{fontSize:11,lineHeight:15,color:C.info,fontWeight:'700',letterSpacing:.6},reward:{fontSize:13,lineHeight:19,color:C.good,fontWeight:'600'},done:{borderColor:C.good},transition:{gap:8,padding:12,borderWidth:1,borderColor:C.info,borderRadius:10,backgroundColor:C.infoSurface},disclosure:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderTopWidth:1,borderTopColor:C.line,gap:10},disclosureText:{fontSize:12,lineHeight:17,color:C.info}});}
+function styles(C:ThemeColors){return StyleSheet.create({board:{borderWidth:0,padding:0,paddingTop:0,backgroundColor:'transparent',gap:10},head:{flexDirection:'row',alignItems:'center',gap:10},flex:{flex:1,minWidth:0,gap:4},title:{fontSize:18,lineHeight:24,color:C.text,fontWeight:'700'},questTitle:{fontSize:17,lineHeight:23,color:C.text,fontWeight:'700'},copy:{fontSize:13,lineHeight:19,color:C.muted},foot:{fontSize:12,lineHeight:18,color:C.muted},category:{fontSize:12,lineHeight:16,color:C.muted,fontWeight:'600'},featured:{borderWidth:1,backgroundColor:C.panelRaised,gap:8},row:{gap:8,paddingVertical:12,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},rowTitle:{fontSize:15,lineHeight:20},complete:{fontSize:12,lineHeight:17,fontWeight:'800'},deadline:{fontSize:12,lineHeight:17,fontWeight:'700'},questDetails:{gap:8},objectiveGroup:{gap:5},personal:{gap:3,paddingTop:8,borderTopWidth:1,borderTopColor:C.line},personalLabel:{fontSize:13,lineHeight:18,color:C.text,fontWeight:'700'},reward:{fontSize:13,lineHeight:19,color:C.good,fontWeight:'600'},done:{borderColor:C.good},transition:{gap:8,padding:12,borderWidth:1,borderColor:C.info,borderRadius:10,backgroundColor:C.infoSurface},disclosure:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderTopWidth:1,borderTopColor:C.line,gap:10},disclosureText:{fontSize:12,lineHeight:17,color:C.info}});}

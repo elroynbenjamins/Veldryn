@@ -4,6 +4,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionText} from '../i18n/progression';
 import type {GameState} from '../core/types';
 import {currentRegionId} from '../core/combat-region';
+import {SUNSCAR_CHAPTER_IDS,FROSTMARCH_CHAPTER_IDS} from '../content/world-chapters';
 import {ContextualTravelCard} from '../components/ContextualTravelCard';
 import type {WorkingTowardDestination} from '../core/working-toward';
 import {WorldChapterNavigator} from '../components/WorldChapterNavigator';
@@ -26,7 +27,7 @@ type Props={
   state:GameState;
   onTravel:(regionId:string)=>void;
   onOpenCombat:(zoneId?:string)=>void;
-  onOpenSkills:(areaId?:string)=>void;
+  onOpenSkills:()=>void;
   onOpenDungeon:()=>void;
   onRegionalRewardsChanged?:()=>Promise<void>|void;
   goalRegionId?:string;
@@ -43,8 +44,8 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   const explorationAccent=gameplayAccentV2(C,'gathering'),storyAccent=gameplayAccentV2(C,'quests');
   const currentId=currentRegionId(state);
-  const sunscar=currentId==='SUNSCAR',frostmarch=currentId==='FROSTMARCH';
-  const storyRegion=currentId==='SUNSCAR'||currentId==='FROSTMARCH'||currentId==='ASHLANDS'?currentId:undefined;
+  const sunscar=SUNSCAR_CHAPTER_IDS.has(currentId),frostmarch=FROSTMARCH_CHAPTER_IDS.has(currentId);
+  const storyRegion=sunscar?'SUNSCAR' as const:frostmarch?'FROSTMARCH' as const:currentId==='ASHLANDS'?'ASHLANDS' as const:undefined;
   const [expandedProgress,setExpandedProgress]=useState(false);
   const [scoutingOpen,setScoutingOpen]=useState(!!scoutingReview?.openRequest);
   const scoutingReady=SCOUT_TUTORIAL_RELEASED&&SCOUTING_2_UI_CUTOVER_RELEASED&&!!scoutingReview&&scoutingReview.state.character?.id===state.character?.id&&scoutingReview.state.account.longTermAccountScopeId===scoutingReview.accountId;

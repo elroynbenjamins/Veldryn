@@ -1,3 +1,4 @@
+import {frostfallRedeemFactor} from './winter-hearth-bonus-windows';
 import {mealSpeedFactor} from './meal-buffs';
 import {FAITH_TIERS,FAITH_BLESSINGS,HOLY_WATER_ID,faithBlessingDef,faithBlessingGroup,FAITH_BLESSING_GROUPS,type FaithBlessingGroup} from '../content/faith';
 import {levelFromXp,totalXpAtLevel} from './progression';
@@ -34,7 +35,11 @@ export function normalizeFaith(raw:any):CharacterFaith{
  const practice=tier&&Number.isSafeInteger(p.remaining)&&p.remaining>0&&p.remaining<=Math.max(MAX_FAITH_PRACTICES,Math.ceil(MAX_XP/tier.xp))&&Number.isSafeInteger(p.lastClaimAtMs)&&p.lastClaimAtMs>=0&&Number.isSafeInteger(p.progressMs)&&p.progressMs>=0&&p.progressMs<tier.seconds*1000?{tierId:tier.id,remaining:p.remaining,lastClaimAtMs:p.lastClaimAtMs,progressMs:p.progressMs}:undefined;
  return {xp,selectedBlessingId:legacy,selectedBlessingIds,favoriteBlessingIds:Array.isArray(raw?.favoriteBlessingIds)?[...new Set<string>(raw.favoriteBlessingIds.filter((id:unknown)=>typeof id==='string'&&faithBlessingDef(id)))]:[],hideWeakerBlessings:raw?.hideWeakerBlessings!==false,practice};
 }
-export const faithLevel=(state:GameState|any[])=>levelFromXp(Array.isArray(state)?safeFaithXp(state.find((s:any)=>s.skillId==='faith')?.xp):stateFaithXp(state));
+export const faithLevel=(state:GameState|any[])=>{
+ const computed=levelFromXp(Array.isArray(state)?safeFaithXp(state.find((s:any)=>s.skillId==='faith')?.xp):stateFaithXp(state));
+ const guaranteed=!Array.isArray(state)&&state.account?.faithProgress?.guaranteedBlessingLevel;
+ return guaranteed&&guaranteed>computed?guaranteed:computed;
+};
 export function activeFaithPreferences(state:GameState){
  const raw=state.character?.faith;
  return normalizeFaith({...raw,xp:stateFaithXp(state)});

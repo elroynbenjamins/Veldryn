@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
+import {SectionHeadingV2} from './GameUiV2';
 import {useGameplayText} from '../i18n/gameplay';
 import {AppState,Platform,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
@@ -93,7 +94,7 @@ export function OnlineGuildSkillsPanel({onViewBank}:{onViewBank?:()=>void}){
    <GameButton compact tone="secondary" title={de(updateRequired?'Check again':'Retry')} loading={loading} disabled={loading} onPress={()=>void load()}/>
   </Panel>;
  }
- if(!snapshot)return <Panel><Text style={s.title}>{de('Guild Skills')}</Text><Text style={s.copy}>{de('Join a Guild to shape shared Skill Trees.')}</Text></Panel>;
+ if(!snapshot)return <Panel><SectionHeadingV2 domain="social">{de('Guild Skills')}</SectionHeadingV2><Text style={s.copy}>{de('Join a Guild to shape shared Skill Trees.')}</Text></Panel>;
 
  const noneReleased=releasedIds.size===0;
  return <View style={s.root}>

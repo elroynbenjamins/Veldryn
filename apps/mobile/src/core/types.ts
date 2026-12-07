@@ -37,6 +37,8 @@ export interface CharacterState {
   preparation?:import('./alchemy-types').ActivePreparation;
   /** Single non-stacking special-meal effect; counts eligible activity seconds, including AFK. */
   activeMealBuff?:import('./meal-buffs').ActiveMealBuff;
+  /** Weekly dungeon candy buff; stacks with meals, one per buff target at a time, real-time countdown. */
+  activeDungeonCandy?:import('./dungeon-candy').ActiveDungeonCandy;
 
   equippedCombatCompanionId?:string;
   id:string; name:string; classId:ClassId; level:number; xp:number; gold:number;

@@ -9,6 +9,7 @@ create table if not exists private.market_price_bands_v10(
   min_unit_price bigint not null check(min_unit_price between 1 and 1000000000000),
   max_unit_price bigint not null check(max_unit_price between 1 and 1000000000000),
   approved boolean not null default false,
+  constraint market_price_bands_v10_unapproved_check check(not approved),
   policy_version integer not null default 10 check(policy_version=10),
   updated_at timestamptz not null default now(),
   check(min_unit_price<=max_unit_price),
@@ -19,6 +20,7 @@ create table if not exists private.market_equipment_tier_bands_v10(
   min_unit_price bigint not null check(min_unit_price between 1 and 1000000000000),
   max_unit_price bigint not null check(max_unit_price between 1 and 1000000000000),
   approved boolean not null default false,
+  constraint market_equipment_tier_bands_v10_unapproved_check check(not approved),
   updated_at timestamptz not null default now(),
   check(min_unit_price<=max_unit_price),
   check(max_unit_price<=min_unit_price*6)

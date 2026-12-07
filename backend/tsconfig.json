@@ -14,6 +14,16 @@
     "src/**/*.ts"
   ],
   "exclude": [
+    "src/server/combat/world-boss-gathering-speed-v99.ts",
+    "src/server/combat/world-boss-gathering-snapshot-v100.ts",
+    "src/server/combat/world-boss-gathering-custody-v101.ts",
+    "src/server/loot/world-boss-gathering-mint-v102.ts",
+    "src/server/loot/world-boss-chest-opening-v103.ts",
+    "src/server/loot/world-boss-real-reward-ports-v103.ts",
+    "src/server/loot/world-boss-chest-source-v104.ts",
+    "src/server/loot/world-boss-damage-chest-store-v105.ts",
+    "src/server/loot/world-boss-chest-source-v106.ts",
+    "src/server/loot/world-boss-gathering-moves-v107.ts",
     "src/server/equipment/__tests__/equipment-crafting-v2-delivery.test.ts",
     "src/server/equipment/__tests__/equipment-crafting-v2-effect-gem-policy.test.ts",
     "src/server/equipment/__tests__/equipment-crafting-v2-game-state.test.ts",

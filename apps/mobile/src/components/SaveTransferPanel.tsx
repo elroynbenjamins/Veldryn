@@ -19,7 +19,7 @@ export function SaveTransferPanel({language:languageOverride,onExport,onImport,r
   const exportSave=async()=>{if(exportBusy)return;setExportBusy(true);try{setError('');await onExport()}catch(value){setError(value instanceof Error?value.message:'The save could not be exported.')}finally{setExportBusy(false)}};
   const importSave=async()=>{if(busy)return;setBusy(true);setError('');try{await onImport(raw);setRaw('');setVisible(false)}catch(value){setError(value instanceof Error?value.message:"The save could not be imported.")}finally{setBusy(false)}};
   const close=()=>{if(!busy)setVisible(false)};
-  return <Panel>
+  return <Panel flat>
     <Text style={s.title}>{a("Save backup")}</Text>
     <Text style={s.body}>{a("Export a versioned JSON backup through your phone's share sheet, or paste one back into VELDRYN.")}</Text>
     {!visible&&!!error?<Text accessibilityRole="alert" style={s.error}>{accountError(language,error,'The save could not be exported.')}</Text>:null}<View style={s.actions}><View style={s.flex}><GameButton title={a("Export save")} tone="secondary" loading={exportBusy} disabled={busy} onPress={()=>exportSave()}/></View><View style={s.flex}><GameButton title={a("Import save…")} tone="secondary" disabled={busy||exportBusy} onPress={()=>{setError('');setVisible(true)}}/></View></View>

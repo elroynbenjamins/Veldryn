@@ -3,6 +3,7 @@ import {progressionT,progressionText,progressionError,type ProgressionKey} from 
 import {useEffect,useRef,useState,useMemo} from 'react';
 import {Animated,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameButton} from '../components/GameButton';
+import {ScreenTitleV2} from '../components/GameUiV2';
 import {ProgressMark} from '../components/StateMark';
 import {GameModalSurface,GameModalHeader} from '../components/GameModalSurface';
 import {ActionFeedback} from '../components/ActionFeedback';
@@ -72,7 +73,7 @@ function AchievementsViewer({reduceMotion=false,onProfile}:AchievementScreenProp
   const showcaseChanged=!!snapshot&&(showcase.length!==snapshot.showcaseIds.length||showcase.some((id,index)=>id!==snapshot.showcaseIds[index]));
   return <>
   <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-    <Text accessibilityRole="header" style={s.heading}>{t("Achievements")}</Text>
+    <ScreenTitleV2 title={t("Achievements")} domain="quests"/>
     <View style={s.summary}>
       <View style={s.summaryMain}><Text style={s.summaryLabel}>{p("ACHIEVEMENT SCORE")}</Text><Text style={s.score}>{snapshot?.score??'—'}</Text></View>
       <View style={s.summaryMetrics}><Text style={s.metricValue}>{claimedCount}<Text style={s.metricTotal}>/{entries.length}</Text></Text><Text style={s.metricLabel}>{t("Claimed")}</Text></View>
@@ -116,7 +117,7 @@ function AchievementsViewer({reduceMotion=false,onProfile}:AchievementScreenProp
     <Text style={s.footerNote}>{t("Progress, score, Gold, and titles are calculated by the authenticated server. Achievements do not grant combat power or multipliers.")}</Text>
   </ScrollView>
   <GameModalSurface visible={categoryOpen} onClose={()=>setCategoryOpen(false)} reduceMotion={reduceMotion}>
-    <GameModalHeader title={p("Achievement categories")} onClose={()=>setCategoryOpen(false)}/>
+    <GameModalHeader domain="quests" title={p("Achievement categories")} onClose={()=>setCategoryOpen(false)}/>
     <ScrollView style={s.categoryList} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
       {categories.map(value=><Pressable key={value} accessibilityRole="radio" accessibilityState={{selected:category===value}} onPress={()=>{setCategory(value);setCategoryOpen(false);setExpandedId(null)}} style={[s.categoryOption,category===value&&s.categorySelected]}><Text style={s.categoryOptionText}>{category===value?'✓  ':''}{value==='all'?p("All categories"):value}</Text></Pressable>)}
     </ScrollView>

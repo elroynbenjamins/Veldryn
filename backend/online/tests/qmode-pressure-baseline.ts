@@ -2,7 +2,7 @@ import {strict as assert} from 'node:assert';
 import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
 import {characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
-import {regularDungeonTierRequiredLevel,regularDungeonTierRequiredPower} from '../../src/server/coop/dungeon-entry-policy';
+import {regularDungeonTierRequiredLevel,regularDungeonTierCalibrationPower} from '../../src/server/coop/dungeon-entry-policy';
 import {noviceItemId,noviceSetFor} from '../../../apps/mobile/src/content/novice-sets';
 import type {ClassId} from '../../../apps/mobile/src/core/types';
 import {deriveOnlineCoopLoadout} from '../coop-loadout';
@@ -21,7 +21,7 @@ assert.ok(dungeon);
 // regionalBalanceVersion keep their historical combat and are covered separately.
 // Toggle only Q-Mode pressure, leaving regional difficulty identical in both paths.
 const requiredLevel=regularDungeonTierRequiredLevel(dungeon,1);
-const requiredPower=regularDungeonTierRequiredPower(dungeon,1);
+const requiredPower=regularDungeonTierCalibrationPower(dungeon,1);
 const roster=classes.map((classId,index)=>{
  const state=createCharacter(newGame(0),classId,'Pressure Baseline');
  const char=state.character!;char.id='pressure-'+index;

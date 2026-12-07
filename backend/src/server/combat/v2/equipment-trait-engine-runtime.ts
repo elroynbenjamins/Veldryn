@@ -90,7 +90,7 @@ export class EquipmentTraitRuntimeV2{
  EquipmentTraitTriggerV2|undefined{
   const source=this.source(defenderId),state=this.get(defenderId);
   const passiveBps=this.passiveRetaliationBps.get(defenderId)??0;
-  if(!state||(!source&&passiveBps===0)||!Number.isSafeInteger(passiveBps)||passiveBps<0||passiveBps>500||!Number.isSafeInteger(atMs)||atMs<0||
+  if(!state||(!source&&passiveBps===0)||!Number.isSafeInteger(passiveBps)||passiveBps<0||passiveBps>1200||!Number.isSafeInteger(atMs)||atMs<0||
      !positive(actualHpLost)||actualHpLost===0||
      !positive(defenderMaxHp)||!positive(attackerMaxHp)||
      !defenderMaxHp||!attackerMaxHp)return;
@@ -98,16 +98,23 @@ export class EquipmentTraitRuntimeV2{
   const thornReady=Boolean(source&&snapshotTrait(source,'thornbound_riposte'))&&
     atMs-state.thornProcAt>=15000&&atMs-state.lastGlobalTraitProcAt>=1000;
   const gearPct=source?.reflectDamagePct??0;
-  // The combined node/gear lane shares the existing 8% reflect ceiling.
+  // The combined node/gear lane shares one reflect ceiling: 8% for gear
+  // alone, up to 15% when passive Retaliation nodes are invested.
   // With no passive contribution retain the exact prior gear-only behavior.
-  const reflect=actualHpLost*(passiveBps>0?Math.min(8,gearPct+passiveBps/100):gearPct)/100;
+  const reflect=actualHpLost*(passiveBps>0?Math.min(15,gearPct+passiveBps/100):gearPct)/100;
   const thorn=thornReady?Math.min(actualHpLost*.08,defenderMaxHp*.015):0;
-  const budget=attackerMaxHp*(isRegionalBoss?0.001:0.002);
+  // Passive Retaliation also strikes back for a share of the defender's own
+  // max HP (3.6% per hit taken at the 12% cap), so the build scales with a
+  // tank's health rather than with how little damage gets through. The
+  // rolling per-enemy budget widens with it (x21 at the cap); gear-only
+  // reflect keeps the original amount, per-hit cap and budget exactly.
+  const strike=defenderMaxHp*passiveBps/10000*.3;
+  const budget=attackerMaxHp*(isRegionalBoss?0.001:0.002)*(1+passiveBps/60);
   const spent=this.retaliationHistory.filter(entry=>entry.attackerId===attackerId)
    .reduce((n,entry)=>n+entry.amount,0);
-  const amount=Math.max(0,Math.min(reflect+thorn,defenderMaxHp*.015,budget-spent));
+  const amount=Math.max(0,Math.min(reflect+thorn+strike,defenderMaxHp*.015+strike,budget-spent));
   if(amount<=0)return;
-  const reflectPart=Math.min(reflect,amount);
+  const reflectPart=Math.min(reflect+strike,amount);
   const thornPart=amount-reflectPart;
   if(thornPart>0){state.thornProcAt=atMs;state.lastGlobalTraitProcAt=atMs;}
   this.retaliationHistory.push({atMs,attackerId,amount});

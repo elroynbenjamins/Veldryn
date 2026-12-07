@@ -11,6 +11,7 @@ import {EQUIPMENT_ITEMS_V33} from './equipment-items-v33';
 import {EQ2_MATERIAL_ITEMS} from './equipment-v2-materials';
 import {EQ2_BLUEPRINT_ITEMS,EQ2_GEAR_ITEMS} from './equipment-v2-items';
 import {GEM_ITEMS_V1,RAW_GEM_ITEMS_V1,type MobileGemGradeV1} from './gems-v1';
+import {gatheringEquipmentDefinitionReview} from './world-boss-gathering-catalog-review';
 export interface ItemDef {
   id:string; name:string; guildOnly?:boolean; type:'material'|'gear'|'quest'|'food'|'tool'|'gem'|'potion'; slot?:GearSlot;
   attack?:number; defense?:number; hp?:number; heal?:number; readiness?:number;
@@ -167,4 +168,23 @@ if(itemsById.size!==ITEMS.length)throw new Error('Duplicate item IDs in the item
 // Historical ownership remains sellable at its original value, but is no longer in the active item catalog.
 export const RETIRED_PASSIVE_RECOVERY_GEM_ID='RENEWAL_SIGIL';
 const RETIRED_RECOVERY_SIGIL:ItemDef={id:RETIRED_PASSIVE_RECOVERY_GEM_ID,name:'Renewal Sigil',type:'gem',gemTier:1,value:560,rarity:'rare',passive:'Retired. Sell for Gold.'};
-export function itemDef(id:string){const x=id===RETIRED_PASSIVE_RECOVERY_GEM_ID?RETIRED_RECOVERY_SIGIL:itemsById.get(id); if(!x) throw new Error(`Unknown item ${id}`); return x;}
+/**
+ * World Boss gathering equipment (hidden, unreleased). The 30 pieces resolve
+ * through itemDef so a save or chest receipt that holds one stays readable,
+ * but they are deliberately NOT in ITEMS: no shop, loot table, codex, market
+ * or crafting list can enumerate them. Rarity, quality and gathering bonuses
+ * belong to the rolled copy, never to this definition. Combat stats are zero,
+ * and the set is a gathering set, so no combat set bonus is attached.
+ */
+const worldBossGatheringItems=new Map<string,ItemDef>();
+export function worldBossGatheringItemDef(id:string):ItemDef|undefined{
+ const known=worldBossGatheringItems.get(id);
+ if(known)return known;
+ const piece=id.startsWith('WB64_')?gatheringEquipmentDefinitionReview(id):undefined;
+ if(!piece)return undefined;
+ const item:ItemDef={id:piece.itemId,name:piece.name,type:'gear',slot:piece.slot,attack:0,defense:0,hp:0,value:0,
+  passive:`${piece.setName} gathering equipment from World Boss chests. No combat stats.`};
+ worldBossGatheringItems.set(id,item);
+ return item;
+}
+export function itemDef(id:string){const x=id===RETIRED_PASSIVE_RECOVERY_GEM_ID?RETIRED_RECOVERY_SIGIL:itemsById.get(id)??worldBossGatheringItemDef(id); if(!x) throw new Error(`Unknown item ${id}`); return x;}

@@ -7,6 +7,7 @@ create table if not exists private.market_listing_lot_policies_v11 (
  item_id text primary key check(length(item_id) between 1 and 180),
  min_quantity integer not null check(min_quantity between 1 and 2147483647),
  approved boolean not null default false,
+ constraint market_listing_lot_policies_v11_unapproved_check check(not approved),
  updated_at timestamptz not null default now()
 );
 alter table private.market_listing_lot_policies_v11 enable row level security;

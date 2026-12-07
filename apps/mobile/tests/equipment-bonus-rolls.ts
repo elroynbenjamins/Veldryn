@@ -69,15 +69,24 @@ ok(equipmentBonusRange(2,'healingPower','gloves','mythic',4)![1]<
 
 ok(equipmentBonusConfig(t5,'common')?.count===2,'T5 Common has two bonuses');
 const earlyEquipmentPool=new Set(CLASSES.flatMap(cls=>equipmentBonusConfig(item('T5',cls.id,'gloves'),'uncommon')?.pool??[]));
-ok(earlyEquipmentPool.size===7,'Exactly seven cross-mode stats remain available for new equipment');
-for(const excluded of ['ward','penetration','potency','healingPower','abilityDamage','tenacity'] as const)
+ok(earlyEquipmentPool.size===9,'New v7 equipment: seven cross-mode stats plus Ability Damage and Healing Power');
+for(const excluded of ['ward','penetration','potency','tenacity'] as const)
   ok(!earlyEquipmentPool.has(excluded),'Deferred stat must not mint under new v6: '+excluded);
 ok(equipmentBonusConfig(t5,'uncommon',4)?.pool.includes('penetration'),
   'Historical v4 Damage rolls remain readable even after the launch pool shrinks');
-ok(!earlyEquipmentPool.has('abilityDamage')&&!earlyEquipmentPool.has('tenacity'),
-  'No new nonweapon receipt may mint attributes deferred until Combat 2.0');
-ok(!equipmentBonusConfig(t5,'common')?.pool.includes('abilityDamage'),
-  'The early-release armor pool excludes the combat-incomplete Ability Damage affix');
+ok(!earlyEquipmentPool.has('tenacity'),
+  'No new nonweapon receipt may mint Tenacity');
+ok(equipmentBonusConfig(t5,'common')?.pool.includes('abilityDamage')&&equipmentBonusConfig(t5,'common')?.pool.includes('healingPower'),
+  '2.0 v7 armor can roll Ability Damage and Healing Power');
+ok(!equipmentBonusConfig(t5,'common',6)?.pool.includes('abilityDamage'),'v6 receipts keep their seven-stat pool');
+{
+  const ad=equipmentBonusRange(5,'abilityDamage','gloves','uncommon')!,haste=equipmentBonusRange(5,'haste','gloves','uncommon')!;
+  ok(ad&&ad[1]<=haste[1]*3.3&&ad[1]>=haste[1]*2.7,'v7 armor Ability Damage budget is about 3x Haste (slot rounding)');
+  let minted=0;
+  for(let i=0;i<200;i++){const rolls=rollEquipmentBonuses(t5,'common','eq-ad-policy-'+i,(i+.5)/200)!;if(rolls.some(b=>b.stat==='abilityDamage'))minted++;
+    ok(JSON.stringify(normalizeEquipmentBonuses(t5,'common',rolls,7))===JSON.stringify(rolls),'v7 armor rolls normalize exactly');}
+  ok(minted>20,'Ability Damage must actually mint on new T5 armor, got '+minted+'/200');
+}
 ok(equipmentBonusConfig(t5,'common',2)?.pool.includes('abilityDamage'),
   'Prior v2 nonweapon development receipts retain their original pool');
 ok(!equipmentBonusRange(5,'abilityDamage','gloves','uncommon',4),
@@ -100,16 +109,16 @@ ok(!normalizeEquipmentBonuses(t5,'common',[{stat:'haste',basisPoints:50},{stat:'
 
 const initial=createCharacter(newGame(1),'WAYFINDER','Roll Tester','male');
 const starter=draftCraftedGearInstance({itemId:t1,ownerCharacterId:initial.character!.id,jobId:'t1-gloves-receipt',createdAtMs:1,roll:.3});
-ok(starter.equipmentBonuses?.length===1&&starter.equipmentBonusRollVersion===6,
+ok(starter.equipmentBonuses?.length===1&&starter.equipmentBonusRollVersion===7,
   'T1 forged gloves must gain one permanent safe roll');
 ok(JSON.stringify(normalizeCraftedGearInstances([starter])[0].equipmentBonuses)===JSON.stringify(starter.equipmentBonuses),
   'T1 roll must survive the exact-copy save/load normalization');
 const crafted=draftCraftedGearInstance({itemId:t2,ownerCharacterId:initial.character!.id,jobId:'t2-gloves-receipt',createdAtMs:1,roll:.3});
-ok(crafted.equipmentBonuses?.length===1&&crafted.equipmentBonusRollVersion===6,
+ok(crafted.equipmentBonuses?.length===1&&crafted.equipmentBonusRollVersion===7,
   'A fresh T2 forged glove must gain a persistent single bonus');
 const loaded=normalizeCraftedGearInstances([crafted])[0];
-ok(!crafted.equipmentBonuses?.some(b=>b.stat==='abilityDamage'||b.stat==='tenacity'),
-  'Fresh nonweapon rolls must not include Ability Damage or Tenacity');
+ok(!crafted.equipmentBonuses?.some(b=>b.stat==='tenacity'),
+  'Fresh nonweapon rolls must not include Tenacity');
 const previousV1={...crafted,equipmentBonusRollVersion:1 as const,
   equipmentBonuses:[{stat:'evasion' as const,basisPoints:30}]};
 const preservedV1=normalizeCraftedGearInstances([previousV1])[0];

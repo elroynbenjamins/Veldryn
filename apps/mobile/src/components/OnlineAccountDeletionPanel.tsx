@@ -50,7 +50,7 @@ export function OnlineAccountDeletionPanel({language}:{language:Language}){
   finally{if(accountRef.current===accountId)setBusy(false);}
  };
  const activeRequest=status?.status==='pending_review'||status?.status==='reviewing'||status?.status==='erasure_blocked';
- return <Panel>
+ return <Panel flat>
   <Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityLabel={a('Online account deletion')} onPress={()=>setExpanded(value=>!value)}
    style={s.heading}>
    <View style={s.headingText}>

@@ -55,7 +55,8 @@ ok(character.includes('rollCountLabel')&&character.includes('expectedRollCount>=
 ok(character.includes('s.innateStrip')&&character.includes('borderLeftColor:C.special')&&character.includes('rarityNameColor(roll.rollQuality,C.dark,C.muted)')&&character.includes('selected.item?.passive?.trim()'),'Innate traits and random bonus values must be visually distinct and conditional');
 ok(character.includes('stackSockets=gearWidth-18<270||effectiveTextScale>1.2')&&character.includes('s.socketGrid,stackSockets&&s.stackedActions')&&character.includes('stackSockets&&s.stackedAction'),'Sockets must share a row when space permits and stack on narrow or large-text layouts');
 ok(character.includes('minHeight:44')&&character.includes('accessibilityLabel={profileT(language,kind')&&character.includes('equippedGemLabel(id,kind)'),'Socket targets and full gem accessibility labels must be preserved');
-ok(character.includes('showSelectedSet?<View style={s.setTrack}')&&character.includes('activeMilestones.length'),'Set progress remains available without a permanent secondary progress bar');
+ok(character.includes('showSelectedSet?<SetStripes count={setCount}')&&character.includes('activeMilestones.length'),'Set progress remains available without a permanent secondary progress bar');
+ok(character.includes('function SetStripes(')&&character.includes('Array.from({length:total}')&&character.includes('next===index+1?marker')&&(character.match(/<SetStripes /g)||[]).length===2,'Set progress is drawn as one stripe per piece with the next bonus marked, in the item and equipped-set panels');
 
 
 ok(preview.includes('useGameTheme'),'Equipment comparison must use the active theme');

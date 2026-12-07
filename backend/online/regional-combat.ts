@@ -1,7 +1,11 @@
+import {createHash} from 'node:crypto';
 import type {GameState} from '../../apps/mobile/src/core/types';
+import {frostWyrmPlayerSnapshot,sandTyrantPlayerSnapshot} from '../../apps/mobile/src/core/game';
+import {potionDef} from '../../apps/mobile/src/content/alchemy';
+import {FROST_WYRM_ENCOUNTER,SAND_TYRANT_ENCOUNTER,simulateStoryBossBattle,type FallenKnightPlayerSnapshot,type StoryBossEncounter,type StoryBossBattleResult} from '../../apps/mobile/src/core/story-boss';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../../apps/mobile/src/core/progression';
 import type {CombatantDefinition} from '../src/server/combat/types';
-import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
+import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,type RegionalBossOutcomeV1,type RegionalCombatReplayCueV1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
 import {deriveOnlineCoopLoadout} from './coop-loadout';
 import {deriveRole} from '../src/server/coop/role-readiness';
 import {GameplayError,type GameplayServices} from './gameplay';
@@ -14,18 +18,72 @@ interface CadenceRowV1{cooldownSeconds:number;readyAtMs?:number|null;dailyWins?:
 class RpcRegionalCombatStore implements RegionalCombatStoreV1{
  constructor(private services:Pick<GameplayServices,'rpc'>,private accountId:string){}
  reserve(input:RegionalCombatReservationV1){
-  return this.services.rpc<RegionalCombatReservationV1>('reserve_regional_combat_server_v1',{
+  const args={
    p_account_id:this.accountId,p_character_id:input.characterId,p_request_id:input.requestId,p_request_hash:input.requestHash,
    p_receipt_id:input.receiptId,p_encounter_id:input.encounterId,p_zone_id:input.zoneId,p_encounter_kind:input.kind,p_content_id:input.contentId,
    p_server_seed:input.serverSeed,p_player_definition:input.player,
-  });
+  };
+  // A brought tonic is spent in the same transaction that reserves the attempt.
+  const tonicId=(input.player as StoryBossReservedPlayer).storyBossTonicId;
+  return tonicId
+   ?this.services.rpc<RegionalCombatReservationV1>('reserve_regional_combat_with_tonic_server_v1',{...args,p_tonic_id:tonicId})
+   :this.services.rpc<RegionalCombatReservationV1>('reserve_regional_combat_server_v1',args);
  }
  async load(receiptId:string){const row=await this.services.rpc<LoadedReceipt>('load_regional_combat_server_v1',{p_account_id:this.accountId,p_receipt_id:receiptId});return row.reservation;}
  async readResult(receiptId:string){const row=await this.services.rpc<LoadedReceipt>('load_regional_combat_server_v1',{p_account_id:this.accountId,p_receipt_id:receiptId});return row.result??undefined;}
  async commitResult(input:RegionalCombatStoredResultV1){return this.services.rpc<{duplicate:boolean;result:RegionalCombatStoredResultV1}>('commit_regional_combat_result_server_v1',{p_account_id:this.accountId,p_receipt_id:input.receiptId,p_result:input});}
 }
 
-export interface RegionalCombatStartRequestV1{requestId:string;characterId:string;encounterId:string;}
+/** Regional bosses that fight on the 2.0 story-boss engine (class skill kits, compact
+ * stats, a per-region gear-tier check). Each one's character snapshot is frozen with
+ * the reservation, and the snapshot carries that boss's own gear check. Any other
+ * encounter keeps the shared co-op engine. */
+const STORY_BOSSES_V1:Readonly<Record<string,{encounter:StoryBossEncounter;snapshot:typeof sandTyrantPlayerSnapshot}>>={
+ BOSS_002:{encounter:SAND_TYRANT_ENCOUNTER,snapshot:sandTyrantPlayerSnapshot},
+ BOSS_003:{encounter:FROST_WYRM_ENCOUNTER,snapshot:frostWyrmPlayerSnapshot},
+};
+type StoryBossReservedPlayer=RegionalCombatReservationV1['player']&{storyBossSnapshot?:FallenKnightPlayerSnapshot;storyBossTonicId?:string};
+/** The one buff tonic brought to a story-boss attempt. Only the catalog effect is
+ * read here; carried stock is checked and spent by the reservation transaction, so a
+ * retry of an already reserved request still resolves after its last tonic is gone. */
+export function storyBossTonicV1(contentId:string,tonicId:string|undefined){
+ if(tonicId===undefined)return undefined;
+ const tonic=STORY_BOSSES_V1[contentId]&&/^[A-Z_]{2,64}$/.test(tonicId)?potionDef(tonicId):undefined;
+ if(!tonic||tonic.effect.kind!=='preparation')throw new GameplayError('invalid_tonic_selection');
+ return tonic;
+}
+function storyBossReplayCues(battle:StoryBossBattleResult,playerName:string):RegionalCombatReplayCueV1[]{
+ const important:RegionalCombatReplayCueV1[]=[],actions:RegionalCombatReplayCueV1[]=[];
+ for(const event of battle.events){
+  const amount=event.amount===undefined?undefined:Number(event.amount.toFixed(2));
+  if(event.type==='phase')important.push({atMs:event.atMs,type:'phase',actorName:battle.bossName,abilityName:event.label});
+  else if(event.type==='telegraph')important.push({atMs:event.atMs,type:'cast',actorName:battle.bossName,targetName:playerName,abilityName:event.label.replace(/ incoming$/,'')});
+  else if(event.type==='victory')important.push({atMs:event.atMs,type:'victory'});
+  else if(event.type==='defeat')important.push({atMs:event.atMs,type:'wipe'});
+  else if(event.type==='boss_hit'&&amount!==undefined)actions.push({atMs:event.atMs,type:'damage',actorName:battle.bossName,targetName:playerName,abilityName:event.label,amount,...(event.critical?{critical:true}:{})});
+  else if(event.type==='player_hit'&&amount!==undefined&&(event.critical||event.skillKind==='damage'))actions.push({atMs:event.atMs,type:'damage',actorName:playerName,targetName:battle.bossName,abilityName:event.skillKind==='damage'?event.label:'Basic Attack',amount,...(event.critical?{critical:true}:{})});
+  else if(event.type==='class_skill'&&amount!==undefined)actions.push({atMs:event.atMs,type:event.skillKind==='heal'?'heal':'shield',actorName:playerName,targetName:playerName,abilityName:event.label,amount});
+ }
+ const sampled=actions.length<=14?actions:Array.from({length:14},(_,i)=>actions[Math.min(actions.length-1,Math.floor(i*actions.length/14))]);
+ return [...important,...sampled].sort((a,b)=>a.atMs-b.atMs).slice(0,24);
+}
+export function resolveStoryBossReservationV1(reservation:RegionalCombatReservationV1,seed:string):RegionalBossOutcomeV1|undefined{
+ const snapshot=(reservation.player as StoryBossReservedPlayer).storyBossSnapshot;
+ const boss=STORY_BOSSES_V1[reservation.contentId];
+ if(!boss||!snapshot||typeof snapshot!=='object')return undefined;
+ const battle=simulateStoryBossBattle(boss.encounter,snapshot,seed,'story');
+ const healingDone=battle.events.reduce((total,event)=>total+(event.type==='class_skill'&&event.skillKind==='heal'?event.amount??0:0),0);
+ return {
+  victory:battle.won,reason:battle.won?'victory':'wipe',durationMs:battle.durationMs,
+  eventDigest:createHash('sha256').update(JSON.stringify(battle.events)).digest().toString('hex'),
+  damageDone:battle.bossMaxHp-battle.finalBossHp,healingDone,
+  playerHp:battle.finalPlayerHp,playerMaxHp:battle.playerMaxHp,playerName:snapshot.name,
+  enemyHp:battle.finalBossHp,enemyMaxHp:battle.bossMaxHp,enemyName:battle.bossName,
+  replayCues:storyBossReplayCues(battle,snapshot.name),
+ };
+}
+
+export interface RegionalCombatStartRequestV1{requestId:string;characterId:string;encounterId:string;tonicId?:string;}
 
 function projection(reservation:RegionalCombatReservationV1){
  return {receiptId:reservation.receiptId,encounterId:reservation.encounterId,zoneId:reservation.zoneId,kind:reservation.kind,contentId:reservation.contentId,status:'ready_to_resolve' as const};
@@ -38,24 +96,27 @@ export class OnlineRegionalCombatRuntimeV1{
   const game=await this.services.rpc<LoadedGame>('load_online_game_server_v1',{p_account_id:accountId});
   if(!game.state?.character)throw new GameplayError('character_required');
   if(game.state.character.id!==request.characterId)throw new GameplayError('character_not_owned',403);
+  const tonic=storyBossTonicV1(encounter.contentId,request.tonicId);
   const loadout=deriveOnlineCoopLoadout(accountId,game.state,game.version);
   if(!loadout.legalEquipment)throw new GameplayError('illegal_equipment');
   const access=await this.services.rpc<AccessResult>('regional_combat_access_server_v1',{p_account_id:accountId,p_character_id:request.characterId,p_zone_id:encounter.zoneId,p_content_id:encounter.contentId,p_required_level:rebaseLevel(encounter.level)});
   if(!access.allowed)throw new GameplayError(access.reason??'regional_encounter_locked',403);
   const role=deriveRole(loadout.classId),snapshot={...loadout.stats,role};
+  const storyBoss=STORY_BOSSES_V1[encounter.contentId];
+  const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic),...(tonic?{storyBossTonicId:tonic.id}:{})}:undefined;
   const store=new RpcRegionalCombatStore(this.services,accountId);
   const reservation=await startRegionalCombatV1({
    store,
    authorizer:{
     async assertEncounterUnlocked(){},
-    async loadVerifiedPlayer(){return {snapshot,abilities:structuredClone(loadout.abilities)};},
+    async loadVerifiedPlayer(){return {snapshot,abilities:structuredClone(loadout.abilities),...(extra?{extra}:{})};},
    },
    rewards:this.services,
    randomId:()=>this.services.randomId(),
    randomSeed:()=>this.services.randomId()+this.services.randomId(),
    nowMs:()=>game.serverNow,
-  },{accountId,characterId:request.characterId,encounterId:request.encounterId,requestId:request.requestId});
-  return projection(reservation);
+  },{accountId,characterId:request.characterId,encounterId:request.encounterId,requestId:request.requestId,...(tonic?{tonicId:tonic.id}:{})});
+  return {...projection(reservation),tonicId:(reservation.player as StoryBossReservedPlayer).storyBossTonicId??null};
  }
  async cadence(accountId:string){
   const game=await this.services.rpc<LoadedGame>('load_online_game_server_v1',{p_account_id:accountId});
@@ -68,7 +129,7 @@ export class OnlineRegionalCombatRuntimeV1{
  async resolve(accountId:string,receiptId:string){
   const store=new RpcRegionalCombatStore(this.services,accountId);
   const resolution=await resolveRegionalCombatV1({
-   store,
+   store,resolveBoss:resolveStoryBossReservationV1,
    authorizer:{async assertEncounterUnlocked(){throw new Error('not_used');},async loadVerifiedPlayer(){throw new Error('not_used');}},
    rewards:this.services,
    randomId:()=>this.services.randomId(),randomSeed:()=>this.services.randomId(),nowMs:()=>Date.now(),
@@ -105,11 +166,11 @@ export function regionalCombatHandlerV1(services:GameplayServices){
    let body:unknown;try{body=JSON.parse(raw);}catch{throw new GameplayError('invalid_json');}
    if(!body||typeof body!=='object'||Array.isArray(body))throw new GameplayError('invalid_request');
    const row=body as Record<string,unknown>;
-   if(Object.keys(row).some(key=>!['requestId','characterId','encounterId'].includes(key))||typeof row.requestId!=='string'||typeof row.characterId!=='string'||typeof row.encounterId!=='string')throw new GameplayError('invalid_request');
+   if(Object.keys(row).some(key=>!['requestId','characterId','encounterId','tonicId'].includes(key))||typeof row.requestId!=='string'||typeof row.characterId!=='string'||typeof row.encounterId!=='string'||(row.tonicId!==undefined&&typeof row.tonicId!=='string'))throw new GameplayError('invalid_request');
    return json(await runtime.start(accountId,row as unknown as RegionalCombatStartRequestV1));
   }catch(error){
    const message=error instanceof Error?error.message:'server_error';
-   const status=error instanceof GameplayError?error.status:/owner_mismatch|not_owned/.test(message)?403:/cooldown|daily_cap/.test(message)?429:/invalid_|unknown_|locked|below_level|not_active/.test(message)?400:503;
+   const status=error instanceof GameplayError?error.status:/owner_mismatch|not_owned/.test(message)?403:/cooldown|daily_cap/.test(message)?429:/invalid_|unknown_|locked|below_level|not_active|tonic_not_carried|character_mismatch/.test(message)?400:503;
    return json({error:status===503?'Server temporarily unavailable. Retry the pending action.':message},status);
   }
  };

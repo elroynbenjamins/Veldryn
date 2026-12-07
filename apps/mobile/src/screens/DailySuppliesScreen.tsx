@@ -11,6 +11,7 @@ import {ProgressMark} from '../components/StateMark';
 import {ActionFeedback,type FeedbackTone} from '../components/ActionFeedback';
 import {StatusPill} from '../components/StatusPill';
 import {UiIcon} from '../components/UiIcon';
+import {ScreenTitleV2} from '../components/GameUiV2';
 import {SupplyJourneyGlyph} from '../components/SupplyJourneyGlyph';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -54,7 +55,7 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
  const todayReward=status.reward;
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <Panel style={s.progressPanel}>
-   <View style={s.headingRow}><View style={s.flex}><Text accessibilityRole="header" style={s.heading}>{a('Supply Journey')}</Text><Text style={s.meta}>{a('One claim per UTC day. Missed days pause, never reset, the journey.')}</Text></View><View style={s.chapterIcon}><UiIcon name="rewards" size={26}/></View></View>
+   <ScreenTitleV2 title={a('Supply Journey')} domain="quests" summary={a('One claim per UTC day. Missed days pause, never reset, the journey.')} trailing={<View style={s.chapterIcon}><UiIcon name="rewards" size={26}/></View>}/>
    {tab==='path'?<>
     <View style={s.between}><Text style={s.title}>{a('Journey {cycle}',{cycle:displayCycle})}</Text><StatusPill label={status.canClaim?a('READY'):a('CLAIMED TODAY')} tone={status.canClaim?'good':'muted'}/></View>
     <View accessibilityRole="progressbar" accessibilityLabel={a('Supply Journey progress')} accessibilityValue={{min:0,max:28,now:completed}} style={s.progress}><View style={[s.progressFill,{width:(completed/28*100)+'%'}]}/></View>

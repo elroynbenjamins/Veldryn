@@ -13,8 +13,8 @@ export const REGIONAL_COMBAT_FIXTURES:readonly RegionalCombatFixtureDef[]=[
  {regionId:'IRONWOOD',regionName:'Ironwood Forest',monsterId:'ANCIENT_TREANT',level:15,tier:'T2',foodId:'ROASTED_ROOTSTREAM_TROUT'},
  {regionId:'OLD_MINES',regionName:'Old Mines',monsterId:'RUNEBOUND_MINER',level:19,tier:'T2',foodId:'BAKED_CAVE_LOACH'},
  {regionId:'KINGS_ROAD',regionName:"King's Road",monsterId:'OATHGLASS_REVENANT',level:25,tier:'T2',foodId:'ROASTED_CROWN_CARP'},
- {regionId:'SUNSCAR',regionName:'Sunscar',monsterId:'GLASSBOUND_SENTINEL',level:40,tier:'T4',foodId:'GRILLED_OASIS_CARP'},
- {regionId:'FROSTMARCH',regionName:'Frostmarch',monsterId:'CHOIR_HUNTER',level:66,tier:'T5',foodId:'FROSTED_ICEFIN'},
+ {regionId:'MIRAGE_BASIN',regionName:'Mirage Basin',monsterId:'GLASSBOUND_SENTINEL',level:40,tier:'T4',foodId:'GRILLED_OASIS_CARP'},
+ {regionId:'SHIVERLAKE',regionName:'Shiverlake',monsterId:'CHOIR_HUNTER',level:66,tier:'T5',foodId:'FROSTED_ICEFIN'},
  {regionId:'ASHLANDS',regionName:'Ashlands',monsterId:'ASHEN_REVENANT',level:88,tier:'T7',foodId:'CHARRED_EMBERFIN'},
 ] as const;
 
@@ -32,10 +32,10 @@ export function regionalCombatFixture(def:RegionalCombatFixtureDef,preparation:R
  const equipment=equipmentFor(classId,def.tier,preparation,level);
  // Test fixtures must satisfy real world-travel prerequisites. Merely setting
  // currentRegionId now falls back to the previous zone when a route is locked.
- const scoutChain=['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD','SCOUT_SUNSCAR','SCOUT_FROSTMARCH'];
- const scoutCount=def.regionId==='OLD_MINES'?1:def.regionId==='KINGS_ROAD'?2:
-  def.regionId==='SUNSCAR'?3:def.regionId==='FROSTMARCH'?4:def.regionId==='ASHLANDS'?5:0;
- const postChapterOne=['SUNSCAR','FROSTMARCH','ASHLANDS'].includes(def.regionId);
+ const scoutChain=['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD','SCOUT_SUNSCAR','SCOUT_SUNSCAR_SCORCHWIND','SCOUT_SUNSCAR_MIRAGE','SCOUT_SUNSCAR_CROWN','SCOUT_FROSTMARCH','SCOUT_FROSTMARCH_WHITEPINE','SCOUT_FROSTMARCH_SHIVERLAKE','SCOUT_FROSTMARCH_WYRMSPINE'];
+ const SCOUT_INDEX:Record<string,number>={OLD_MINES:1,KINGS_ROAD:2,SAFFRON_GATE:3,SCORCHWIND_FLATS:4,MIRAGE_BASIN:5,TYRANTS_CROWN:6,THAWGATE:7,WHITEPINE_REACH:8,SHIVERLAKE:9,WYRMSPINE:10,ASHLANDS:11};
+ const scoutCount=SCOUT_INDEX[def.regionId]??0;
+ const postChapterOne=['SAFFRON_GATE','SCORCHWIND_FLATS','MIRAGE_BASIN','TYRANTS_CROWN','THAWGATE','WHITEPINE_REACH','SHIVERLAKE','WYRMSPINE','ASHLANDS'].includes(def.regionId);
  state={...state,currentRegionId:def.regionId,
   exploredRouteIds:[...new Set([...(state.exploredRouteIds??[]),...scoutChain.slice(0,scoutCount)])],
   defeatedBossIds:postChapterOne?[...new Set([...state.defeatedBossIds,'FALLEN_KNIGHT'])]:state.defeatedBossIds,

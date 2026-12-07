@@ -1,4 +1,5 @@
 import {gameAlert} from '../core/game-alerts';
+import {SectionHeadingV2} from './GameUiV2';
 import {accountText,accountError} from '../i18n/account';
 import {GameTextInput as TextInput} from './GameTextInput';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -97,8 +98,8 @@ export function OnlineAccountPanel({state}:{state:GameState}){
  const emailInput=<><Text style={s.label}>{a("Email address")}</Text><TextInput accessibilityLabel={a("Email address")} value={email} onChangeText={setEmail} editable={!busy} keyboardType="email-address" autoCapitalize="none" autoComplete="email" autoCorrect={false} placeholder="you@example.com" placeholderTextColor={C.muted} style={s.input}/></>;
  const passwordLabel=editingPassword?a("New password"):a("Password");
  const passwordInput=<><View style={s.passwordLabelRow}><Text style={s.passwordLabel}>{passwordLabel}</Text><Pressable accessibilityRole="button" accessibilityLabel={a(passwordVisible?"Hide password":"Show password")} accessibilityState={{selected:passwordVisible,disabled:busy}} disabled={busy} onPress={()=>setPasswordVisible(value=>!value)} style={({pressed})=>[s.passwordToggle,pressed&&{opacity:.76},busy&&{opacity:.45}]}><Text style={s.passwordToggleText}>{a(passwordVisible?"Hide password":"Show password")}</Text></Pressable></View><TextInput accessibilityLabel={passwordLabel} value={password} onChangeText={setPassword} editable={!busy} secureTextEntry={!passwordVisible} autoCorrect={false} autoCapitalize="none" autoComplete={showPasswordRules?'new-password':'current-password'} placeholder={showPasswordRules?a("Create a strong password"):a("Password")} placeholderTextColor={C.muted} style={[s.input,s.passwordInput]}/>{showPasswordRules&&<View accessibilityLabel={a("Password requirements")} style={s.passwordRules}><Text style={s.passwordRulesTitle}>{a("Password requirements")}</Text>{([[a("8–128 characters"),requirements.length],[a("One uppercase letter"),requirements.uppercase],[a("One lowercase letter"),requirements.lowercase],[a("One number"),requirements.number],[a("One special character"),requirements.symbol]] as const).map(([label,met])=><Text key={label} style={[s.passwordRule,met&&s.passwordRuleMet]}>{met?'✓':'○'} {a(label)}</Text>)}</View>}</>;
- if(!onlineConfigured)return <Panel><Text style={s.title}>{a("Online account unavailable")}</Text><Text style={s.text}>{a("This build has no online connection configured.")}</Text></Panel>;
-  return <Panel key={`${generation}:${recoveryGeneration.current}`}>
+ if(!onlineConfigured)return <Panel flat><SectionHeadingV2 domain="social">{a("Online account unavailable")}</SectionHeadingV2><Text style={s.text}>{a("This build has no online connection configured.")}</Text></Panel>;
+  return <Panel flat key={`${generation}:${recoveryGeneration.current}`}>
   {auth.session&&ACCOUNT_SOCIAL_IDENTITY_RELEASED?<SocialNameEditor/>:null}
   {!auth.session&&!editingPassword?<View style={s.entryHeader}>
     <Text style={s.entryEyebrow}>{a(entryRecovery?"ACCOUNT RECOVERY":creating?"NEW ACCOUNT":"WELCOME TO VELDRYN")}</Text>
@@ -207,7 +208,7 @@ export function OnlineAccountPanel({state}:{state:GameState}){
    <GameButton title={a("Sign out")} tone="secondary" loading={busy} disabled={busy} onPress={()=>{if(auth.session?.user.is_anonymous)gameAlert.alert(a("Sign out of guest account?"),a("Add an email first so you can recover this account."),[{text:a("Stay signed in")},{text:a("Sign out"),style:'destructive',onPress:()=>void run(signOut)}]);else return run(signOut);}}/>
   </>}
   {verificationPrompt&&verificationPrompt.accountId===accountId&&<GameModalSurface visible onClose={closeVerification} presentation="fullscreen" reduceMotion={state.settings.reduceMotion} dismissOnBackdrop={false}>
-   <GameModalHeader eyebrow={a("STEP 2 OF 3 · VERIFY EMAIL")} title={a("Verify your email")} onClose={closeVerification}/>
+   <GameModalHeader domain="social" eyebrow={a("STEP 2 OF 3 · VERIFY EMAIL")} title={a("Verify your email")} onClose={closeVerification}/>
    <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={s.verificationScroll} contentContainerStyle={s.verificationContent}>
     <View style={[s.noticeCard,s.noticeSuccessCard]}><Text style={s.noticeLabelSuccess}>{a("Check your email")}</Text><Text style={s.notice}>{a("Check the inbox for this email address:")}</Text><Text selectable style={s.verificationEmail}>{verificationPrompt.email}</Text></View>
     <Text style={s.text}>{a("Open your inbox and tap the latest verification link. Check your spam or junk folder if you do not see it.")}</Text>

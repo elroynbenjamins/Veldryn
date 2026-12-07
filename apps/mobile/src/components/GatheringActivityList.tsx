@@ -27,7 +27,7 @@ import {activityQueueCapacity} from '../core/activity-queue';
 const IRONWOOD_T2_BINDING_RECIPE=RECIPES.find(recipe=>recipe.id==='BREW_IRONWOOD_BINDING_RESIN');
 
 /** A normal gathering skill is deliberately one tap: select a resource and begin. */
-export function GatheringActivityList({state,skillId,skillLevel,preferredActionId,startingGatherId,onGather,onQueue,onQueueCommand,onNavigate,currentRegionOnly=false,areaId,showInstruction=true}:{state:GameState;skillId:GatheringSkillId;skillLevel:number;preferredActionId?:string;startingGatherId?:string|null;onGather:(id:string)=>void;onQueue?:(id:string)=>void;onQueueCommand?:(command:GameCommand)=>Promise<void>;onNavigate?:(destination:WorkingTowardDestination)=>void;currentRegionOnly?:boolean;areaId?:string;showInstruction?:boolean}){
+export function GatheringActivityList({state,skillId,skillLevel,preferredActionId,startingGatherId,onGather,onQueue,onQueueCommand,onNavigate,currentRegionOnly=false,showInstruction=true}:{state:GameState;skillId:GatheringSkillId;skillLevel:number;preferredActionId?:string;startingGatherId?:string|null;onGather:(id:string)=>void;onQueue?:(id:string)=>void;onQueueCommand?:(command:GameCommand)=>Promise<void>;onNavigate?:(destination:WorkingTowardDestination)=>void;currentRegionOnly?:boolean;showInstruction?:boolean}){
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [expandedDropId,setExpandedDropId]=useState<string|null>(null);
@@ -37,11 +37,11 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
  const regionId=currentRegionId(state),region=WORLD_ZONES.find(row=>row.id===regionId)??WORLD_ZONES[0];
  // Use one availability rule for every profession and both gathering screens.
  const entries=useMemo(()=>[...GATHERING,...HERB_NODES]
-  .filter(activity=>activity.skillId===skillId&&(!currentRegionOnly||activity.zoneId===region.id)&&(!areaId||activity.zoneId!==region.id||activity.areaId===areaId))
+  .filter(activity=>activity.skillId===skillId&&(!currentRegionOnly||activity.zoneId===region.id))
   .map(activity=>gatheringNodeAvailability(state,activity,skillLevel))
   .sort((a,b)=>a.rank-b.rank||Number(b.activity.id===preferredActionId)-Number(a.activity.id===preferredActionId)||a.activity.unlockLevel-b.activity.unlockLevel)
   .map(entry=>({...entry,cycleSeconds:entry.readyHere&&!entry.active?Math.ceil(gatheringBalanceProjection(state,entry.activity,0).cycleSeconds):0})),
-  [state,skillId,skillLevel,currentRegionOnly,region.id,areaId,preferredActionId]);
+  [state,skillId,skillLevel,currentRegionOnly,region.id,preferredActionId]);
  const queueFull=(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state);
  const readyCount=entries.filter(entry=>entry.readyHere||entry.active).length;
  const travelCount=entries.filter(entry=>entry.travelReady).length;
@@ -63,7 +63,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
     <Text style={s.filterText}>{hideLocked?gt('Show locked ({count})',{count:lockedCount}):gt('Hide locked')}</Text>
    </Pressable>:null}
   </View>:null}
-  {visibleEntries.map(({activity,cycleSeconds,zone,area,inCurrentRegion,skillReady,areaReady,zoneStatus,active,status,readyHere,travelReady,zoneLockReason})=>{
+  {visibleEntries.map(({activity,cycleSeconds,zone,inCurrentRegion,skillReady,zoneStatus,active,status,readyHere,travelReady,zoneLockReason})=>{
    const starting=startingGatherId===activity.id;
    const canTap=!active&&!(readyHere&&startingGatherId)&&(readyHere||(travelReady&&!!onNavigate)||(status==='skill-locked'&&inCurrentRegion&&!!onNavigate));
    const start=()=>{
@@ -85,10 +85,9 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
    const locked=!readyHere&&!travelReady&&!active;
    const statusLabel=starting?gt('Starting…'):active?gt('ACTIVE'):readyHere?gt('TAP TO GATHER'):travelReady?gt('CAN TRAVEL')
     :status==='upcoming'?gt('COMING SOON'):status==='zone-locked'?gt('ZONE LOCKED')
-    :status==='area-locked'?gt('AREA LOCKED'):gt('SKILL LOCKED');
+    :gt('SKILL LOCKED');
    const missingRequirements:string[]=[];
    if(!skillReady)missingRequirements.push(gt('{skill} Lv {level}',{skill:gl(skillId),level:activity.unlockLevel}));
-   if(!areaReady)missingRequirements.push(gt('Character Lv {level} ({area})',{level:area?.minLevel??1,area:gl(area?.name??regionName)}));
    if(zoneStatus==='locked')missingRequirements.push(zoneLockReason??gt('Region not unlocked'));
    const detail=active?gt('Gathering now')
     :readyHere?gt('Have: {count} {resource} · {seconds}s',{count:formatGameNumber(stock(activity.itemId),state.settings.numberMode,language),resource:resourceName,seconds:cycleSeconds})
@@ -113,7 +112,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
        </View>
        <View style={s.metaLine}>
         <Text style={[s.statusTag,(active||readyHere)&&s.statusReady,travelReady&&s.statusTravel,locked&&s.statusLocked]}>{statusLabel}</Text>
-        <Text numberOfLines={1} style={s.locationMeta}>{area?(inCurrentRegion?gl(area.name):regionName+' · '+gl(area.name)):inCurrentRegion?gt('Here'):regionName}</Text>
+        <Text numberOfLines={1} style={s.locationMeta}>{inCurrentRegion?gt('Here'):regionName}</Text>
        </View>
        <Text numberOfLines={3} style={[s.meta,(active||readyHere)&&s.activeMeta]}>{detail}</Text>
        {readyHere&&!active&&activity.id===preferredActionId?<Text style={s.preferredLabel}>{gt('Selected destination')}</Text>:null}

@@ -27,7 +27,7 @@ check(legacy.length===3&&legacy.some(row=>row.stat==='ward'&&row.deltaBps===-100
   &&legacy.some(row=>row.stat==='penetration'&&row.deltaBps===-150),
   'Old Ward and Penetration roll values must remain visible in equipment comparisons');
 check(weaponBonusComparisonRows([],[]).length===0,'Unrolled copies should have no bonus table');
-check(new Set(WEAPON_BONUS_CURRENT_POOL).size===7,'Seven class-neutral live roll types expected');
+check(new Set(WEAPON_BONUS_CURRENT_POOL).size===9,'Nine class-neutral live roll types expected (v8 adds Ability Damage and Healing Power)');
 const nonWeapon=V33_EQUIPMENT_RECIPES.find(row=>row.v33EquipmentTier==='T1'&&itemDef(row.output.itemId).slot==='chest');
 check(nonWeapon&&!weaponBonusConfig(nonWeapon.output.itemId,'common'),
   'Forge must not promise weapon-specific affixes on armor or other gear slots');
@@ -44,7 +44,7 @@ for(const tier of ['T1','T2','T3','T4','T5','T6','T7','T8','T9']){
   check(recipe,`Missing ${tier} forged weapon recipe`);
   const config=weaponBonusConfig(recipe!.output.itemId,'common');
   check(config?.tier===Number(tier.slice(1)),'Forge disclosure must match selected recipe tier');
-  check(config?.pool.length===7,'Forge disclosure must include exactly seven live stats');
+  check(config?.pool.length===9,'Forge disclosure must include exactly nine live stats');
   check(config?.count===(Number(tier.slice(1))>=5?2:1),'Per-tier bonus count must match Forge eligibility');
   for(const stat of WEAPON_BONUS_CURRENT_POOL){
     const range=weaponBonusRange(config!.tier,stat);

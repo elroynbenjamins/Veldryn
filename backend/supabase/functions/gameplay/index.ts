@@ -43284,15 +43284,15 @@ var POTIONS = [
   { id: "DEWLEAF_DRAUGHT", name: "Dewleaf Draught", tier: 1, effect: { kind: "healing", maxHpFraction: 0.2 }, description: "Restore 20% max HP in boss fights or dungeons. Not usable in ordinary hunts." },
   { id: "RIVERHEART_DRAUGHT", name: "Riverheart Draught", tier: 2, effect: { kind: "healing", maxHpFraction: 0.35 }, description: "Restore 35% max HP in boss fights or dungeons. Not usable in ordinary hunts." },
   { id: "OATHBLOOM_DRAUGHT", name: "Oathbloom Draught", tier: 3, effect: { kind: "healing", maxHpFraction: 0.5 }, description: "Restore 50% max HP in boss fights or dungeons. Not usable in ordinary hunts." },
-  { id: "VIGOR_TONIC", name: "Vigor Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.05, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 30 }, description: "+5% damage throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "GREATER_VIGOR_TONIC", name: "Greater Vigor Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.1, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 45 }, description: "+10% damage throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "OATH_VIGOR_TONIC", name: "Oath Vigor Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.15, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 60 }, description: "+15% damage throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "WARD_TONIC", name: "Ward Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.05, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 30 }, description: "5% less damage taken throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "GREATER_WARD_TONIC", name: "Greater Ward Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.1, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 45 }, description: "10% less damage taken throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "OATH_WARD_TONIC", name: "Oath Ward Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.15, healingStrengthFraction: 0, shieldStrengthFraction: 0, encounters: 60 }, description: "15% less damage taken throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "HARMONY_TONIC", name: "Harmony Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.02, damageReductionFraction: 0, healingStrengthFraction: 0.05, shieldStrengthFraction: 0.05, encounters: 30 }, description: "+2% damage and +5% healing/shielding throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "GREATER_HARMONY_TONIC", name: "Greater Harmony Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.04, damageReductionFraction: 0, healingStrengthFraction: 0.1, shieldStrengthFraction: 0.1, encounters: 45 }, description: "+4% damage and +10% healing/shielding throughout one dungeon run. One tonic per run, consumed even on failure." },
-  { id: "OATH_HARMONY_TONIC", name: "Oath Harmony Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.06, damageReductionFraction: 0, healingStrengthFraction: 0.15, shieldStrengthFraction: 0.15, encounters: 60 }, description: "+6% damage and +15% healing/shielding throughout one dungeon run. One tonic per run, consumed even on failure." }
+  { id: "VIGOR_TONIC", name: "Vigor Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.05, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 30 }, description: "+5% damage throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "GREATER_VIGOR_TONIC", name: "Greater Vigor Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.1, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 45 }, description: "+10% damage throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "OATH_VIGOR_TONIC", name: "Oath Vigor Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.15, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 60 }, description: "+15% damage throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "WARD_TONIC", name: "Ward Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.05, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 30 }, description: "5% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "GREATER_WARD_TONIC", name: "Greater Ward Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.1, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 45 }, description: "10% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "OATH_WARD_TONIC", name: "Oath Ward Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.15, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 60 }, description: "15% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "HARMONY_TONIC", name: "Harmony Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.02, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.1, encounters: 30 }, description: "+2% damage and +10% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "GREATER_HARMONY_TONIC", name: "Greater Harmony Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.04, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.2, encounters: 45 }, description: "+4% damage and +20% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "OATH_HARMONY_TONIC", name: "Oath Harmony Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.06, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.3, encounters: 60 }, description: "+6% damage and +30% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." }
 ];
 var ALCHEMY_EQUIPMENT_INFUSIONS = Object.freeze([
   { id: "VERDANT_BINDING_RESIN", name: "Verdant Binding Resin", rarity: "rare", value: 70, description: "A dewleaf resin that binds first-tier gear." },
@@ -44814,6 +44814,68 @@ function classWeightedGearStats(classId, attack, defense) {
   const share = CLASS_EQUIPMENT_ATTACK_SHARE[classId];
   const convertedAttack = share >= 0.5 ? gearAttack + gearDefense * (2 * share - 1) : gearAttack * (2 * share);
   return { attack: convertedAttack, defense: total - convertedAttack };
+}
+var LEGACY_POWER_WEIGHTS = Object.freeze({ attack: 1.5, defense: 0.8, hp: 0.08 });
+var LEGACY_RATING_WEIGHTS = Object.freeze({ attack: 18, defense: 11, hp: 0.7 });
+var CLASS_SCALING_SEEDS = Object.freeze({
+  IRONWARDEN: { shares: [0.3, 0.4, 0.3], defensePerAttack: 2.23203, hpPerAttack: 6.20063, offenseAtReference: 1.638 },
+  BASTION: { shares: [0.28, 0.42, 0.3], defensePerAttack: 2.40045, hpPerAttack: 5.6882, offenseAtReference: 1.676 },
+  DREADGUARD: { shares: [0.4, 0.33, 0.27], defensePerAttack: 1.7335, hpPerAttack: 5.5131, offenseAtReference: 1.466 },
+  DAWNKEEPER: { shares: [0.45, 0.25, 0.3], defensePerAttack: 1.50975, hpPerAttack: 4.03345, offenseAtReference: 1.17 },
+  STONECALLER: { shares: [0.45, 0.2, 0.35], defensePerAttack: 0.99013, hpPerAttack: 3.58745, offenseAtReference: 1.033 }
+});
+var ATTACK_SCALED = Object.freeze({
+  shares: [1, 0, 0],
+  reference: Object.freeze({ defensePerAttack: 0, hpPerAttack: 0 }),
+  scaled: false,
+  offenseAtReference: 1,
+  powerAtReference: 0,
+  ratingAtReference: 0
+});
+var CLASS_COMBAT_SCALING = Object.freeze(
+  Object.fromEntries(Object.keys(CLASS_EQUIPMENT_ATTACK_SHARE).map((id) => {
+    const seed = CLASS_SCALING_SEEDS[id];
+    if (!seed) return [id, ATTACK_SCALED];
+    const atReference = (w) => w.attack + w.defense * seed.defensePerAttack + w.hp * seed.hpPerAttack;
+    return [id, Object.freeze({
+      shares: seed.shares,
+      reference: Object.freeze({ defensePerAttack: seed.defensePerAttack, hpPerAttack: seed.hpPerAttack }),
+      scaled: true,
+      offenseAtReference: seed.offenseAtReference,
+      powerAtReference: atReference(LEGACY_POWER_WEIGHTS),
+      ratingAtReference: atReference(LEGACY_RATING_WEIGHTS)
+    })];
+  }))
+);
+var nonNegative = (value) => Number.isFinite(value) ? Math.max(0, value) : 0;
+var applyWeights = (w, attack, defense, hp) => w.attack * nonNegative(attack) + w.defense * nonNegative(defense) + w.hp * nonNegative(hp);
+var MIN_RATIO = 1e-4;
+function scalingFactor(scaling, attack, defense, hp) {
+  const a = nonNegative(attack);
+  if (a <= 0) return 0;
+  const [, defenseShare, hpShare] = scaling.shares;
+  const defenseRatio = Math.max(nonNegative(defense) / a, MIN_RATIO) / scaling.reference.defensePerAttack;
+  const hpRatio = Math.max(nonNegative(hp) / a, MIN_RATIO) / scaling.reference.hpPerAttack;
+  return Math.pow(defenseRatio, defenseShare) * Math.pow(hpRatio, hpShare);
+}
+var project = (scaling, perAttack, attack, defense, hp) => {
+  const value = nonNegative(attack) * perAttack * scalingFactor(scaling, attack, defense, hp);
+  return Number.isFinite(value) ? Math.max(0, value) : 0;
+};
+function classScaledOffense(classId, attack, defense, hp) {
+  const scaling = CLASS_COMBAT_SCALING[classId];
+  if (!scaling?.scaled) return nonNegative(attack);
+  return project(scaling, scaling.offenseAtReference, attack, defense, hp);
+}
+function classScaledRating(classId, attack, defense, hp) {
+  const scaling = CLASS_COMBAT_SCALING[classId];
+  if (!scaling?.scaled) return applyWeights(LEGACY_RATING_WEIGHTS, attack, defense, hp);
+  return project(scaling, scaling.ratingAtReference, attack, defense, hp);
+}
+function classScaledPower(classId, attack, defense, hp) {
+  const scaling = CLASS_COMBAT_SCALING[classId];
+  if (!scaling?.scaled) return applyWeights(LEGACY_POWER_WEIGHTS, attack, defense, hp);
+  return project(scaling, scaling.powerAtReference, attack, defense, hp);
 }
 
 // ../apps/mobile/src/core/combat-timing.ts
@@ -46375,7 +46437,7 @@ var MONSTERS_RAW = [
   { id: "FROSTNEEDLE_BROOD", name: "Frostneedle Brood", level: 64, hp: 2080, attack: 135, defense: 81, xp: 1510, gold: 80, secondsPerKill: 52, unlockLevel: 63, zone: "Frostmarch", areaId: "ZONE_012", regionalAreaAutoUnlock: true, drops: [{ itemId: "WHITEPINE_LOG", chance: 0.35, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.3, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }] },
   { id: "CHOIR_DEFILER", name: "Choir Defiler", level: 70, hp: 2530, attack: 160, defense: 96, xp: 1910, gold: 99, secondsPerKill: 60, unlockLevel: 69, zone: "Frostmarch", areaId: "ZONE_013", regionalAreaAutoUnlock: true, drops: [{ itemId: "RIMEGLASS", chance: 0.35, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.19, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.13, min: 1, max: 1 }] },
   { id: "STORMGLASS_COLOSSUS", name: "Stormglass Colossus", level: 75, hp: 3230, attack: 175, defense: 127, xp: 2400, gold: 124, secondsPerKill: 66, unlockLevel: 74, zone: "Frostmarch", areaId: "ZONE_015", regionalAreaAutoUnlock: true, drops: [{ itemId: "FROSTIRON", chance: 0.51, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.38, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.22, min: 1, max: 1 }] },
-  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 75e3, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
+  { id: "FALLEN_KNIGHT", name: "Fallen Knight", level: 25, hp: 72e3, attack: 68, defense: 36, xp: 3e3, gold: 180, secondsPerKill: 75, unlockLevel: 25, zone: "King's Road", boss: true, drops: [{ itemId: "ECHO_TOUCHED_PELT", chance: 1, min: 2, max: 4 }, { itemId: "TORN_OATHCLOTH", chance: 1, min: 4, max: 6 }] }
 ];
 var toolBlueprintItemIds = new Set(TOOL_BLUEPRINT_ITEMS.map((blueprint2) => blueprint2.id));
 var MONSTER_TIME_SCALE = 1.95;
@@ -47332,7 +47394,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation2, vari
   return crit ? normal * critMultiplier : normal;
 }
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -47413,7 +47475,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash3, _key) {
     super();
@@ -47481,7 +47543,7 @@ var HMAC = class extends Hash {
 var hmac = (hash3, key, message) => new HMAC(hash3, key).update(message).digest();
 hmac.create = (hash3, key) => new HMAC(hash3, key);
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -47601,7 +47663,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -47741,7 +47803,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -48070,6 +48132,19 @@ function memoizeCombatQuery(query) {
     cache.set(key, value);
     return value;
   };
+}
+
+// src/server/combat/alchemy-ability.ts
+function gearAbilityDamageMultiplier(definition, abilityId) {
+  const bonus = definition.gearAbilityDamage;
+  if (!bonus || abilityId === "BASIC" || !Number.isFinite(bonus)) return 1;
+  return definition.abilities.some((a) => a.id === abilityId) ? 1 + Math.max(0, Math.min(0.5, bonus)) : 1;
+}
+function alchemyAbilityMultiplier(definition, abilityId) {
+  const ability2 = definition.alchemyModifiers?.ability;
+  if (ability2 === void 0 || ability2 === 1 || abilityId === "BASIC") return 1;
+  if (!Number.isFinite(ability2) || ability2 < 1 || ability2 > 1.5) return 1;
+  return definition.abilities.some((a) => a.id === abilityId) ? ability2 : 1;
 }
 
 // src/server/combat/gem-effects-v1.ts
@@ -48693,6 +48768,8 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     raw2 *= 1 + (target2.modifiers.some((m) => m.kind === "debuff" && m.expiresAt > now) ? sync(source, "damage_vs_debuffed_pct") : 0);
     raw2 *= source.definition.alchemyModifiers?.outgoing ?? 1;
     raw2 *= target2.definition.alchemyModifiers?.incoming ?? 1;
+    raw2 *= alchemyAbilityMultiplier(source.definition, abilityId);
+    raw2 *= gearAbilityDamageMultiplier(source.definition, abilityId);
     raw2 *= gemOutgoingDamageMultiplierV1(source, target2, now, abilityId, eventType === "dot_tick");
     raw2 *= Math.max(0.1, 1 + modifier(source, "damage_done", now));
     raw2 *= Math.max(0.1, 1 + modifier(target2, "damage_taken", now));
@@ -49245,7 +49322,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     const authoredClassHeal = v2Encounter && source.definition.team === "players" && Boolean(source.definition.combatV2) && source.definition.abilities.some((a) => a.id === abilityId);
     const forgeHealMultiplier = authoredClassHeal ? 1 + clamp4(source.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct ?? 0, 0, 1) : 1;
     const hpBeforeHeal = target2.hp;
-    const amount = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * sourceMult * receivedMult * (source.definition.alchemyModifiers?.healing ?? 1) * v2HealBonus * (direct && source.combatV2 ? reactiveHealingMultiplierV2(source, target2, now) : 1) * forgeHealMultiplier * (direct ? privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "heal") ?? 1 : 1) * // Derived Renewal and Restorative Bloom already include original heal multipliers.
+    const amount = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * sourceMult * receivedMult * (source.definition.alchemyModifiers?.healing ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * v2HealBonus * (direct && source.combatV2 ? reactiveHealingMultiplierV2(source, target2, now) : 1) * forgeHealMultiplier * (direct ? privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "heal") ?? 1 : 1) * // Derived Renewal and Restorative Bloom already include original heal multipliers.
     (eventType === "hot_tick" && (abilityId === "GEM_RENEWAL" || abilityId === "V2_EQUIPMENT_TRAIT:restorative_bloom") ? 1 : (1 + sync(source, "healing_done_pct")) * (1 + sync(target2, "healing_received_pct"))));
     const actual = Math.min(amount, target2.definition.stats.maxHp - target2.hp);
     target2.hp += actual;
@@ -49413,7 +49490,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (effect2.kind === "heal") return applyHeal(now, source, target2, effect2, abilityId);
     if (effect2.kind === "shield") {
       if (v2Encounter && !target2.alive) return;
-      const requested = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? 1 + clamp4(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
+      const requested = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? 1 + clamp4(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
       const privateAegis = privateDamageGem?.aegisBarrier(now, source, target2, abilityId, requested, effect2);
       const amt = privateAegis?.amount ?? (enemyV2Effects && target2.definition.team === "enemies" ? enemyV2AllowedShieldAmount(target2.definition.stats.maxHp, target2.shield, requested) : requested);
       target2.shield += amt;
@@ -54460,15 +54537,15 @@ function earlyLevelBaseStatScale(level) {
 
 // ../apps/mobile/src/core/class-combat.ts
 var CLASS_COMBAT_STYLES = {
-  IRONWARDEN: { name: "Runic Guard", description: "Reduces incoming damage by 12%.", speedMultiplier: 0.98, damageTakenMultiplier: 0.88, recoveryPct: 0.012, soloHuntDamageMultiplier: 1.85, soloHuntTempoMultiplier: 1.08 },
-  BASTION: { name: "Hold the Line", description: "Reduces incoming damage by 16%, but attacks more slowly.", speedMultiplier: 0.94, damageTakenMultiplier: 0.84, recoveryPct: 0.014, soloHuntDamageMultiplier: 1.9, soloHuntTempoMultiplier: 1.08 },
-  DREADGUARD: { name: "Dread Momentum", description: "Hunts 4% faster while retaining heavy protection.", speedMultiplier: 1.04, damageTakenMultiplier: 0.94, recoveryPct: 0.01, soloHuntDamageMultiplier: 1.6, soloHuntTempoMultiplier: 1.05 },
-  DAWNKEEPER: { name: "Sunlit Guard", description: "Trades stronger protection for a slightly faster, steadier hunt.", speedMultiplier: 1.03, damageTakenMultiplier: 0.94, recoveryPct: 1e-3, soloHuntDamageMultiplier: 1.22, soloHuntTempoMultiplier: 1.04 },
+  IRONWARDEN: { name: "Runic Guard", description: "Reduces incoming damage by 12%.", speedMultiplier: 0.98, damageTakenMultiplier: 0.88, recoveryPct: 0.012, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.08 },
+  BASTION: { name: "Hold the Line", description: "Reduces incoming damage by 16%, but attacks more slowly.", speedMultiplier: 0.94, damageTakenMultiplier: 0.84, recoveryPct: 0.014, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.08 },
+  DREADGUARD: { name: "Dread Momentum", description: "Hunts 4% faster while retaining heavy protection.", speedMultiplier: 1.04, damageTakenMultiplier: 0.94, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.05 },
+  DAWNKEEPER: { name: "Sunlit Guard", description: "Trades stronger protection for a slightly faster, steadier hunt.", speedMultiplier: 1.03, damageTakenMultiplier: 0.94, recoveryPct: 1e-3, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.04 },
   WAYFINDER: { name: "Marked Quarry", description: "Hunts 8% faster through careful targeting.", speedMultiplier: 1.08, damageTakenMultiplier: 1, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1 },
   RAVAGER: { name: "Bloodrush", description: "Hunts 14% faster, takes 9% more damage and restores a little HP after kills.", speedMultiplier: 1.14, damageTakenMultiplier: 1.09, recoveryPct: 8e-3, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1, onKillAttackHealPct: 0.01 },
   HEXWEAVER: { name: "Withering Hex", description: "Hunts 7% faster and weakens incoming attacks.", speedMultiplier: 1.07, damageTakenMultiplier: 0.95, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1 },
   KNIFE_DANCER: { name: "Blade Rhythm", description: "Hunts 13% faster and avoids 12% of incoming damage.", speedMultiplier: 1.13, damageTakenMultiplier: 0.88, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1 },
-  STONECALLER: { name: "Earthen Ward", description: "Strong damage reduction and offense at the cost of a slower hunt.", speedMultiplier: 0.95, damageTakenMultiplier: 0.91, recoveryPct: 1e-3, soloHuntDamageMultiplier: 1.04, soloHuntTempoMultiplier: 1.06 }
+  STONECALLER: { name: "Earthen Ward", description: "Strong damage reduction and offense at the cost of a slower hunt.", speedMultiplier: 0.95, damageTakenMultiplier: 0.91, recoveryPct: 1e-3, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.06 }
 };
 var classCombatStyle = (id) => CLASS_COMBAT_STYLES[id];
 
@@ -55267,7 +55344,7 @@ function rarityAdjustedBonusRange(base, rarity) {
 }
 
 // ../apps/mobile/src/core/weapon-bonus-rolls.ts
-var WEAPON_BONUS_ROLL_VERSION = 7;
+var WEAPON_BONUS_ROLL_VERSION = 8;
 var WEAPON_BONUS_LABELS = {
   maxHp: "Max HP",
   armor: "Armor",
@@ -55304,7 +55381,14 @@ var ROLE_POOL = {
   Support: ["healingPower", "potency", "haste", "ward", "maxHp", "critRate"]
 };
 var LAUNCH_SAFE_BONUS_STATS = ["maxHp", "armor", "critRate", "critDamage", "accuracy", "evasion", "haste"];
-var WEAPON_BONUS_CURRENT_POOL = LAUNCH_SAFE_BONUS_STATS;
+var ABILITY_POWER_BONUS_STATS = [...LAUNCH_SAFE_BONUS_STATS, "abilityDamage", "healingPower"];
+var ABILITY_POWER_BPS_BY_BAND = {
+  2: [120, 330],
+  3: [240, 600],
+  5: [360, 750],
+  7: [450, 900],
+  9: [600, 1050]
+};
 var LAUNCH_SAFE_ROLE_POOL = {
   Tank: ["maxHp", "armor", "evasion", "haste"],
   Damage: ["critRate", "critDamage", "accuracy", "evasion", "haste"],
@@ -55381,16 +55465,17 @@ var V1_RANGE_BY_BAND = {
   9: [400, 600]
 };
 function weaponBonusRange(tier, stat, version = WEAPON_BONUS_ROLL_VERSION, rarity = "uncommon") {
-  const band = tier === 1 && (version === 6 || version === 7) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
-  if (band === void 0 || tier === 1 && version !== 6 && version !== 7) return void 0;
+  const band = tier === 1 && (version === 6 || version === 7 || version === 8) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
+  if (band === void 0 || tier === 1 && version !== 6 && version !== 7 && version !== 8) return void 0;
   if ((version === 6 || version === 7) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
+  if (version === 8 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
   const legacy = WEAPON_BONUS_BPS_BY_BAND[band][stat];
   if (version === 1) return V1_RANGE_BY_BAND[band];
   if (version === 2) return legacy;
-  if (version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
+  if (version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8) return void 0;
   if ((version === 4 || version === 5 || version === 6 || version === 7) && stat === "abilityDamage") return void 0;
-  if ((version === 5 || version === 6 || version === 7) && stat === "tenacity") return void 0;
-  const baseline = legacy ?? V3_EXTRA_BPS_BY_BAND[band][stat];
+  if ((version === 5 || version === 6 || version === 7 || version === 8) && stat === "tenacity") return void 0;
+  const baseline = version === 8 && (stat === "abilityDamage" || stat === "healingPower") ? ABILITY_POWER_BPS_BY_BAND[band] : legacy ?? V3_EXTRA_BPS_BY_BAND[band][stat];
   if (!baseline) return void 0;
   if (tier === 1) {
     const low = Math.max(10, Math.round(baseline[0] / 20) * 10);
@@ -55410,9 +55495,9 @@ function weaponBonusConfig(itemId, rarity, version = WEAPON_BONUS_ROLL_VERSION) 
   }
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 || version !== 7 && !role) return void 0;
-  const count = tier >= 5 || (version === 7 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
-  const pool = version === 7 ? WEAPON_BONUS_CURRENT_POOL : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role] : version === 5 ? ROLE_POOL[role] : version === 4 ? V4_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL[role] : LEGACY_ROLE_POOL[role];
+  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 || version !== 7 && version !== 8 && !role) return void 0;
+  const count = tier >= 5 || (version === 7 || version === 8 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
+  const pool = version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role] : version === 5 ? ROLE_POOL[role] : version === 4 ? V4_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL[role] : LEGACY_ROLE_POOL[role];
   return { tier, role, count, pool };
 }
 function rollWeaponBonuses(itemId, rarity, receiptKey, trustedRoll) {
@@ -55422,10 +55507,10 @@ function rollWeaponBonuses(itemId, rarity, receiptKey, trustedRoll) {
   const pool = [...cfg.pool], out = [];
   const seed = `${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
   for (let index = 0; index < cfg.count; index++) {
-    const statUnit = deterministicCraftRarityRoll(`weapon-affix:v7:stat:${seed}:${index}`);
+    const statUnit = deterministicCraftRarityRoll(`weapon-affix:v8:stat:${seed}:${index}`);
     const position = Math.min(pool.length - 1, Math.floor(statUnit * pool.length));
     const [stat] = pool.splice(position, 1);
-    const valueUnit = deterministicCraftRarityRoll(`weapon-affix:v7:value:${seed}:${index}`);
+    const valueUnit = deterministicCraftRarityRoll(`weapon-affix:v8:value:${seed}:${index}`);
     const range = weaponBonusRange(cfg.tier, stat, WEAPON_BONUS_ROLL_VERSION, rarity);
     const steps = (range[1] - range[0]) / STEP_BPS2;
     out.push({ stat, basisPoints: range[0] + STEP_BPS2 * Math.min(steps, Math.floor(valueUnit * (steps + 1))) });
@@ -55448,7 +55533,7 @@ function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROL
 }
 
 // ../apps/mobile/src/core/equipment-bonus-rolls.ts
-var EQUIPMENT_BONUS_ROLL_VERSION = 6;
+var EQUIPMENT_BONUS_ROLL_VERSION = 7;
 var HIGH_RARITIES2 = ["epic", "legendary", "mythic"];
 var LEGACY_ROLE_POOL2 = {
   Tank: ["maxHp", "armor", "ward", "tenacity", "evasion", "haste"],
@@ -55494,19 +55579,20 @@ function equipmentBonusConfig(itemId, rarity, version = EQUIPMENT_BONUS_ROLL_VER
   }
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 || version !== 6 && !role) return void 0;
-  const count = tier >= 5 || (version === 6 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
-  const pool = version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role] : version === 2 ? V2_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL2[role] : version === 4 ? ROLE_POOL2[role] : LAUNCH_SAFE_ROLE_POOL[role];
+  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 && version !== 7 || version !== 6 && version !== 7 && !role) return void 0;
+  const count = tier >= 5 || (version === 6 || version === 7 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
+  const pool = version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role] : version === 2 ? V2_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL2[role] : version === 4 ? ROLE_POOL2[role] : LAUNCH_SAFE_ROLE_POOL[role];
   return { tier, role, slot: item.slot, count, pool };
 }
 function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQUIPMENT_BONUS_ROLL_VERSION) {
-  const band = tier === 1 && (version === 5 || version === 6) ? 2 : bandForTier(tier);
-  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6) return void 0;
-  if (tier === 1 && version !== 5 && version !== 6) return void 0;
+  const band = tier === 1 && (version === 5 || version === 6 || version === 7) ? 2 : bandForTier(tier);
+  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
+  if (tier === 1 && version !== 5 && version !== 6 && version !== 7) return void 0;
+  if (version === 7 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
   if ((version === 5 || version === 6) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
   if ((version === 3 || version === 4 || version === 5 || version === 6) && stat === "abilityDamage") return void 0;
-  if ((version === 4 || version === 5 || version === 6) && stat === "tenacity") return void 0;
-  const base = version === 1 ? stat === "evasion" || stat === "critDamage" ? EXTRA_RANGES[band][stat] : weaponBonusRange(tier, stat, 2) : weaponBonusRange(tier, stat, version === 6 ? 7 : version === 5 ? 6 : 3, "uncommon");
+  if ((version === 4 || version === 5 || version === 6 || version === 7) && stat === "tenacity") return void 0;
+  const base = version === 1 ? stat === "evasion" || stat === "critDamage" ? EXTRA_RANGES[band][stat] : weaponBonusRange(tier, stat, 2) : weaponBonusRange(tier, stat, version === 7 ? 8 : version === 6 ? 7 : version === 5 ? 6 : 3, "uncommon");
   if (!base) return void 0;
   const factor = slot === "offhand" ? 0.8 : slot === "amulet" || slot === "ring" ? 0.7 : 0.55;
   const min = Math.max(STEP_BPS3, Math.ceil(base[0] * factor / STEP_BPS3) * STEP_BPS3);
@@ -55520,17 +55606,17 @@ function rollEquipmentBonuses(itemId, rarity, receiptKey, trustedRoll) {
   const available = [...cfg.pool], result = [];
   const seed = `${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
   for (let index = 0; index < cfg.count; index++) {
-    const choice = deterministicCraftRarityRoll(`equipment-affix:v6:stat:${seed}:${index}`);
+    const choice = deterministicCraftRarityRoll(`equipment-affix:v7:stat:${seed}:${index}`);
     const [stat] = available.splice(Math.min(available.length - 1, Math.floor(choice * available.length)), 1);
     const [minimum, maximum] = equipmentBonusRange(cfg.tier, stat, cfg.slot, rarity);
     const steps = (maximum - minimum) / STEP_BPS3;
-    const roll = deterministicCraftRarityRoll(`equipment-affix:v6:value:${seed}:${index}`);
+    const roll = deterministicCraftRarityRoll(`equipment-affix:v7:value:${seed}:${index}`);
     result.push({ stat, basisPoints: minimum + STEP_BPS3 * Math.min(steps, Math.floor(roll * (steps + 1))) });
   }
   return result;
 }
 function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6) return void 0;
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return void 0;
   const cfg = equipmentBonusConfig(itemId, rarity, version);
   if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
   const seen = /* @__PURE__ */ new Set(), result = [];
@@ -55583,7 +55669,7 @@ function normalizeCraftedGearInstances(raw2) {
       if (item.type !== "gear") return [];
       const rarity = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
       const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
-      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
+      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
       return [{
         id: String(row.id).slice(0, 180),
         itemId: item.id,
@@ -55596,7 +55682,7 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity, row.weaponBonuses, version) : void 0,
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity, row.equipmentBonuses, row.equipmentBonusRollVersion),
-        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 ? row.equipmentBonusRollVersion : void 0,
+        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 ? row.equipmentBonusRollVersion : void 0,
         acquireSource: "craft",
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
         createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),
@@ -56489,8 +56575,9 @@ function activeEquipmentBuildStats(state) {
     critRate: sets.critRate + (pp.critRate ?? 0) + rolled("critRate"),
     critDamage: (0.5 + sets.critDamage) * (1 + (p.critDamage ?? 0)) - 0.5 + rolled("critDamage"),
     evasion: sets.evasion + (pp.evasion ?? 0) + rolled("evasion"),
-    abilityDamage: sets.abilityDamage + rolled("abilityDamage"),
-    healingPower: sets.healingPower + rolled("healingPower")
+    // Ability power stats only scale the class-skill share of output; cap each at +50%.
+    abilityDamage: Math.min(0.5, sets.abilityDamage + rolled("abilityDamage")),
+    healingPower: Math.min(0.5, sets.healingPower + rolled("healingPower"))
   };
 }
 function equipmentSetCombatModifiers(state, baseCritChance = 0.05, baseAccuracy = 0.84) {
@@ -58165,13 +58252,127 @@ var FALLEN_KNIGHT_MAX_DURATION_MS = 1e5;
 function mitigation(defense) {
   return clamp8(defense / Math.max(1, defense + 110), 0, 0.72);
 }
-function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
+var FALLEN_KNIGHT_SKILL_KITS = {
+  IRONWARDEN: { damageShare: 0.08, guard: 0.55, pressure: 2.15, resilience: 1.28 },
+  BASTION: { damageShare: 0.06, guard: 0.42, followupGuard: 0.16, pressure: 2.31, resilience: 1.21 },
+  DREADGUARD: { damageShare: 0.1, guard: 0.45, recoverPrevented: 0.3, pressure: 1.78, resilience: 1.15 },
+  WAYFINDER: { damageShare: 0.33, strikeTune: 1.2, pressure: 0.36, resilience: 1.8 },
+  RAVAGER: { damageShare: 0.3, strikeTune: 1.12, pressure: 0.378, resilience: 1.9 },
+  HEXWEAVER: { damageShare: 0.35, pressure: 0.41, resilience: 1.8 },
+  KNIFE_DANCER: { damageShare: 0.35, strikeTune: 1.18, pressure: 0.41, resilience: 2 },
+  DAWNKEEPER: { damageShare: 0.18, heal: 0.8, pressure: 1.99, resilience: 1.15 },
+  STONECALLER: { damageShare: 0.26, guard: 0.5, recoverPrevented: 0.2, pressure: 1.6, resilience: 1.23 }
+};
+function classSkillDamageShare(classId) {
+  return Object.prototype.hasOwnProperty.call(FALLEN_KNIGHT_SKILL_KITS, classId) ? FALLEN_KNIGHT_SKILL_KITS[classId].damageShare : 0;
+}
+var classPressure = (pick) => Object.fromEntries(Object.entries(FALLEN_KNIGHT_SKILL_KITS).map(([id, kit]) => [id, pick(kit)]));
+function fallenKnightEncounter() {
   const monster = MONSTERS.find((row) => row.id === "FALLEN_KNIGHT");
   if (!monster) throw new Error("fallen_knight_missing");
-  const bossSecondary = regionalEnemySecondaryStats(monster);
+  return {
+    id: "FALLEN_KNIGHT",
+    name: "Fallen Knight",
+    level: monster.level,
+    hp: monster.hp,
+    attack: monster.attack,
+    defense: monster.defense,
+    secondary: regionalEnemySecondaryStats(monster),
+    maxDurationMs: FALLEN_KNIGHT_MAX_DURATION_MS,
+    phase2At: 0.65,
+    phase3At: 0.3,
+    pressure: classPressure((kit) => kit.pressure ?? 1),
+    resilience: classPressure((kit) => kit.resilience ?? 1),
+    basic: { id: "FALLEN_SLASH", label: "Fallen Slash", coeff: 1, telegraphMs: 0 },
+    heavy: { id: "OATHBREAKER", label: "Oathbreaker", coeff: 1.62, telegraphMs: 900 },
+    collapse: { id: "OATHGLASS_COLLAPSE", label: "Oathglass Collapse", coeff: 1.38, telegraphMs: 1250 },
+    text: {
+      start: "The Fallen Knight raises the oathglass blade.",
+      phase2Id: "OATHGLASS_WARD",
+      phase2Telegraph: "Oathglass Ward forming",
+      phase2Label: "PHASE II \xB7 Oathglass Ward",
+      phase3Id: "LAST_OATH",
+      phase3Telegraph: "The Last Oath ignites",
+      phase3Label: "PHASE III \xB7 Last Oath",
+      enrageId: "OATHGLASS_ENRAGE",
+      enrageTelegraph: "The oathglass blade overloads.",
+      enrageLabel: "Oathglass Rupture",
+      victory: "The Fallen Knight falls.",
+      defeat: "You are forced back from the oathglass road."
+    }
+  };
+}
+var SAND_TYRANT_ENCOUNTER = {
+  id: "BOSS_002",
+  name: "The Sand Tyrant",
+  level: 45,
+  hp: 2e5,
+  attack: 120,
+  defense: 60,
+  secondary: { accuracy: 0.93, evasion: 0.05, critChance: 0.08, critMultiplier: 1.6, haste: 0.03 },
+  maxDurationMs: 1e5,
+  phase2At: 0.66,
+  phase3At: 0.33,
+  pressure: { IRONWARDEN: 4.42, BASTION: 5.5, DREADGUARD: 3.45, WAYFINDER: 0.508, RAVAGER: 0.52, HEXWEAVER: 0.515, KNIFE_DANCER: 0.565, DAWNKEEPER: 4.18, STONECALLER: 2.71 },
+  resilience: { IRONWARDEN: 1.3, BASTION: 1.01, DREADGUARD: 1.19, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.18, STONECALLER: 1.11 },
+  basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
+  heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900 },
+  collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250 },
+  text: {
+    start: "The Sand Tyrant rises from the dunes.",
+    phase2Id: "CROWN_OF_PILLARS",
+    phase2Telegraph: "Crown of Pillars rising",
+    phase2Label: "PHASE II \xB7 Crown of Pillars",
+    phase3Id: "TYRANT_SANDSTORM",
+    phase3Telegraph: "The Tyrant Sandstorm closes in",
+    phase3Label: "PHASE III \xB7 Tyrant Sandstorm",
+    enrageId: "SANDSTORM_COLLAPSE",
+    enrageTelegraph: "The sandstorm collapses inward.",
+    enrageLabel: "Sandstorm Collapse",
+    victory: "The Sand Tyrant falls.",
+    defeat: "The sandstorm drives you back from the Crown."
+  }
+};
+var FROST_WYRM_ENCOUNTER = {
+  id: "BOSS_003",
+  name: "Frost Wyrm",
+  level: 70,
+  hp: 34e4,
+  attack: 196,
+  defense: 96,
+  secondary: { accuracy: 0.9, evasion: 0.2, critChance: 0.14, critMultiplier: 1.75, haste: 0.05 },
+  maxDurationMs: 1e5,
+  phase2At: 0.68,
+  phase3At: 0.32,
+  pressure: { IRONWARDEN: 3.827, BASTION: 4.233, DREADGUARD: 3.8, WAYFINDER: 0.3086, RAVAGER: 0.2968, HEXWEAVER: 0.3268, KNIFE_DANCER: 0.311, DAWNKEEPER: 3.05, STONECALLER: 1.75 },
+  resilience: { IRONWARDEN: 0.88, BASTION: 0.79, DREADGUARD: 0.68, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 0.82, STONECALLER: 0.82 },
+  basic: { id: "FROST_FANG", label: "Frost Fang", coeff: 1, telegraphMs: 0 },
+  heavy: { id: "WYRM_DIVE", label: "Wyrm Dive", coeff: 1.62, telegraphMs: 900 },
+  collapse: { id: "FROST_BREATH", label: "Frost Breath", coeff: 1.38, telegraphMs: 1250 },
+  text: {
+    start: "The Frost Wyrm uncoils from the Wyrmspine roost.",
+    phase2Id: "AIRBORNE_HUNT",
+    phase2Telegraph: "The Wyrm takes to the air",
+    phase2Label: "PHASE II \xB7 Airborne Hunt",
+    phase3Id: "WYRMSTORM",
+    phase3Telegraph: "The Wyrmstorm closes in",
+    phase3Label: "PHASE III \xB7 Wyrmstorm",
+    enrageId: "ICE_PRISON_COLLAPSE",
+    enrageTelegraph: "Every Ice Prison collapses at once.",
+    enrageLabel: "Ice Prison Collapse",
+    victory: "The Frost Wyrm falls.",
+    defeat: "The Wyrmstorm drives you off the Wyrmspine."
+  }
+};
+function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
+  return simulateStoryBossBattle(fallenKnightEncounter(), player, seed, mode);
+}
+function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
+  const monster = boss2, bossSecondary = boss2.secondary, maxDurationMs = boss2.maxDurationMs;
   const bossMaxHp = monster.hp, playerMaxHp = Math.max(1, Math.round(player.maxHp));
   let bossHp = bossMaxHp, playerHp = clamp8(Math.round(player.currentHp || playerMaxHp), 1, playerMaxHp);
   let phase = 1, phaseWardUntilMs = 0, rngIndex = 0, bossAttackCount = 0;
+  const phase2GateHp = Math.ceil(bossMaxHp * boss2.phase2At), phase3GateHp = Math.ceil(bossMaxHp * boss2.phase3At);
   const classId = Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES, player.classId) ? player.classId : void 0;
   const classAbility = classId ? HUNT_CLASS_TECHNIQUES[classId] : void 0;
   const classRank = Number.isFinite(player.classSkillLevel) ? Math.max(1, Math.min(100, Math.floor(player.classSkillLevel))) : 1;
@@ -58179,28 +58380,36 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   const armorBreak = classId === "RAVAGER" ? clamp8(player.armorPenetration ?? 0, 0, 0.05) : 0;
   const hexPower = classId === "HEXWEAVER" ? clamp8(player.hexPotency ?? 0, 0, 0.05) : 0;
   const classHealingScale = clamp8(player.classHealingMultiplier ?? 1, 1, 1.2);
-  const tonicHealing = clamp8(player.tonicHealingMultiplier ?? 1, 1, 1.25), tonicShield = clamp8(player.tonicShieldMultiplier ?? 1, 1, 1.25);
-  let nextClassReadyAtMs = 0, fortressFollowup = false, hexMarkPending = false;
+  const abilityPower = 1 + clamp8(player.tonicAbilityPower ?? 0, 0, 1);
+  const ap = abilityPower;
+  const skillDamage = ap * (1 + clamp8(player.gearAbilityDamage ?? 0, 0, 0.5));
+  const playerAttackIntervalMs = clamp8(Math.round(2350 / Math.max(0.65, (1 + player.haste) * player.actionSpeedMultiplier)), 900, 3200);
+  let nextClassReadyAtMs = 0, fortressFollowup = false, skillStrikePending = false;
+  const kit = classId ? { ...FALLEN_KNIGHT_SKILL_KITS[classId], pressure: boss2.pressure[classId] } : void 0;
+  const bossResilience = Math.max(0.1, classId ? boss2.resilience[classId] ?? 1 : 1);
+  const skillStrikeShare = kit?.damageShare ?? 0, plainStrikeScale = 1 - skillStrikeShare;
+  const castEveryMs = classAbility ? Math.ceil(classAbility.cooldownSeconds * 1e3 / (kit?.guard || kit?.heal ? 2850 : 1)) * (kit?.guard || kit?.heal ? 2850 : 1) : 0;
+  const strikesPerCast = Math.max(1, castEveryMs / playerAttackIntervalMs);
+  const skillStrikeCoeff = skillStrikeShare * strikesPerCast * (kit?.strikeTune ?? 1);
   const phasesReached = [1], events = [];
   const playerHitChance = clamp8(player.accuracy - bossSecondary.evasion, 0.55, 0.99);
-  const playerAttackIntervalMs = clamp8(Math.round(2350 / Math.max(0.65, (1 + player.haste) * player.actionSpeedMultiplier)), 900, 3200);
   let nextPlayerAt = 650, nextBossAt = 1800;
   const push = (event) => events.push({ ...event, playerHp: Math.max(0, Math.round(playerHp)), bossHp: Math.max(0, Math.round(bossHp)), phase });
-  push({ atMs: 0, type: "battle_start", label: "The Fallen Knight raises the oathglass blade." });
+  push({ atMs: 0, type: "battle_start", label: boss2.text.start });
   const enterPhase = (atMs, next) => {
     phase = next;
     phasesReached.push(next);
     if (next === 2) {
       phaseWardUntilMs = atMs + 7e3;
-      push({ atMs: Math.max(0, atMs - 220), type: "telegraph", label: "Oathglass Ward forming", abilityId: "OATHGLASS_WARD" });
-      push({ atMs: atMs + 30, type: "phase", label: "PHASE II \xB7 Oathglass Ward" });
+      push({ atMs: Math.max(0, atMs - 220), type: "telegraph", label: boss2.text.phase2Telegraph, abilityId: boss2.text.phase2Id });
+      push({ atMs: atMs + 30, type: "phase", label: boss2.text.phase2Label });
     } else {
-      push({ atMs: Math.max(0, atMs - 220), type: "telegraph", label: "The Last Oath ignites", abilityId: "LAST_OATH" });
-      push({ atMs: atMs + 30, type: "phase", label: "PHASE III \xB7 Last Oath" });
+      push({ atMs: Math.max(0, atMs - 220), type: "telegraph", label: boss2.text.phase3Telegraph, abilityId: boss2.text.phase3Id });
+      push({ atMs: atMs + 30, type: "phase", label: boss2.text.phase3Label });
     }
   };
   let now = 0;
-  while (now < FALLEN_KNIGHT_MAX_DURATION_MS && bossHp > 0 && playerHp > 0) {
+  while (now < maxDurationMs && bossHp > 0 && playerHp > 0) {
     if (nextPlayerAt <= nextBossAt) {
       now = nextPlayerAt;
       const hit = random01(seed, rngIndex++) <= playerHitChance;
@@ -58210,35 +58419,27 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
         const critical = random01(seed, rngIndex++) < clamp8(player.critChance, 0, 0.75);
         const variance = 0.94 + random01(seed, rngIndex++) * 0.12;
         const bossWard = now < phaseWardUntilMs ? 0.86 : 1;
-        const base = Math.max(1, player.power * 38 + player.attack * 14 - monster.defense * (1 - armorBreak) * 15);
-        const offensive = !!classAbility && now >= nextClassReadyAtMs && (classId === "WAYFINDER" || classId === "RAVAGER" || classId === "HEXWEAVER" || classId === "KNIFE_DANCER");
-        const bonus = offensive ? classId === "WAYFINDER" ? 0.025 : classId === "RAVAGER" ? 0.045 : classId === "HEXWEAVER" ? 0.02 : 0.025 : 0;
-        const markedBonus = hexMarkPending ? 0.02 : 0;
-        const rolledAmount = Math.max(1, Math.round(base * variance * player.damageMultiplier * (1 + hexPower) * bossWard * (critical ? player.critMultiplier : 1) * (1 + Math.min(0.05, bonus * classScale) + markedBonus)));
-        let nextBossHp = Math.max(0, bossHp - rolledAmount);
-        if (mode === "story" && phase === 1 && nextBossHp <= bossMaxHp * 0.65) nextBossHp = Math.max(1, Math.ceil(bossMaxHp * 0.65));
-        else if (mode === "story" && phase === 2 && nextBossHp <= bossMaxHp * 0.3) nextBossHp = Math.max(1, Math.ceil(bossMaxHp * 0.3));
-        const amount = Math.max(1, bossHp - nextBossHp);
-        bossHp = nextBossHp;
-        const castName = offensive ? classAbility.name : void 0;
-        push({
-          atMs: now,
-          type: "player_hit",
-          label: castName ?? (critical ? "Critical strike!" : "Strike"),
-          abilityId: offensive ? classAbility.id : "PLAYER_STRIKE",
-          skillKind: offensive ? "damage" : void 0,
-          amount,
-          critical
-        });
-        if (hexMarkPending) hexMarkPending = false;
-        if (offensive) {
-          nextClassReadyAtMs = now + Math.round(classAbility.cooldownSeconds * 1e3);
-          if (classId === "HEXWEAVER") hexMarkPending = true;
-          if (classId === "KNIFE_DANCER") nextPlayerAt -= Math.min(140, Math.round(playerAttackIntervalMs * 0.055));
+        const base = Math.max(1, player.power * 38 + (player.offense ?? player.attack) * 14 - monster.defense * (1 - armorBreak) * 15);
+        const offensive = !!classAbility && now >= nextClassReadyAtMs && !kit?.guard && !kit?.heal;
+        const strikeDamage = base * variance * player.damageMultiplier * (1 + hexPower) * bossWard * (critical ? player.critMultiplier : 1) / bossResilience;
+        const resolve = (raw2) => {
+          let nextBossHp = Math.max(0, bossHp - Math.max(1, Math.round(raw2)));
+          if (mode === "story" && phase === 1 && nextBossHp <= phase2GateHp) nextBossHp = Math.max(1, phase2GateHp);
+          else if (mode === "story" && phase === 2 && nextBossHp <= phase3GateHp) nextBossHp = Math.max(1, phase3GateHp);
+          const dealt = Math.max(1, bossHp - nextBossHp);
+          bossHp = nextBossHp;
+          return dealt;
+        };
+        const amount = resolve(strikeDamage * plainStrikeScale);
+        push({ atMs: now, type: "player_hit", label: critical ? "Critical strike!" : "Strike", abilityId: "PLAYER_STRIKE", amount, critical });
+        if ((offensive || skillStrikePending) && bossHp > 0 && skillStrikeCoeff > 0) {
+          const skillAmount = resolve(strikeDamage * skillStrikeCoeff * classScale * skillDamage);
+          push({ atMs: now + 1, type: "player_hit", label: classAbility.name, abilityId: classAbility.id, skillKind: "damage", amount: skillAmount, critical });
         }
-        const hpPct2 = bossHp / bossMaxHp;
-        if (phase === 1 && hpPct2 <= 0.65 && bossHp > 0) enterPhase(now, 2);
-        else if (phase === 2 && hpPct2 <= 0.3 && bossHp > 0) enterPhase(now, 3);
+        skillStrikePending = false;
+        if (offensive) nextClassReadyAtMs = now + Math.round(classAbility.cooldownSeconds * 1e3);
+        if (phase === 1 && bossHp <= phase2GateHp && bossHp > 0) enterPhase(now, 2);
+        else if (phase === 2 && bossHp <= phase3GateHp && bossHp > 0) enterPhase(now, 3);
       }
       nextPlayerAt += playerAttackIntervalMs;
       continue;
@@ -58247,18 +58448,8 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
     bossAttackCount++;
     const phaseHaste = phase === 3 ? 0.18 : phase === 2 ? 0.07 : 0;
     const attackInterval = clamp8(Math.round(2850 / (1 + bossSecondary.haste + phaseHaste)), 1450, 3400);
-    let abilityId = "FALLEN_SLASH", label = "Fallen Slash", coeff = 1, telegraph = 0;
-    if (bossAttackCount % 6 === 0) {
-      abilityId = "OATHGLASS_COLLAPSE";
-      label = "Oathglass Collapse";
-      coeff = 1.38;
-      telegraph = 1250;
-    } else if (bossAttackCount % 3 === 0) {
-      abilityId = "OATHBREAKER";
-      label = "Oathbreaker";
-      coeff = 1.62;
-      telegraph = 900;
-    }
+    const strike = bossAttackCount % 6 === 0 ? boss2.collapse : bossAttackCount % 3 === 0 ? boss2.heavy : boss2.basic;
+    const abilityId = strike.id, label = strike.label, coeff = strike.coeff, telegraph = strike.telegraphMs;
     if (telegraph) push({ atMs: Math.max(0, now - telegraph), type: "telegraph", label: `${label} incoming`, abilityId });
     const bossAccuracy = clamp8(bossSecondary.accuracy + (phase === 3 ? 0.025 : 0), 0.55, 0.99);
     const bossHitChance = clamp8(bossAccuracy - player.evasion, 0.55, 0.99);
@@ -58270,31 +58461,29 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
       const variance = 0.95 + random01(seed, rngIndex++) * 0.1;
       const raw2 = monster.attack * 0.29 + monster.level * 0.14;
       const phaseDamage = phase === 3 ? 1.18 : phase === 2 ? 1.06 : 1;
-      const incoming = Math.max(1, Math.round(raw2 * (1 - mitigation(player.defense)) * coeff * phaseDamage * variance * player.incomingDamageMultiplier * (critical ? bossSecondary.critMultiplier : 1)));
+      const incoming = Math.max(1, Math.round(raw2 * (1 - mitigation(player.defense)) * coeff * phaseDamage * variance * player.incomingDamageMultiplier * (kit?.pressure ?? 1) * (critical ? bossSecondary.critMultiplier : 1)));
       let amount = incoming, prevented = 0, restored = 0;
-      const defensive = !!classAbility && now >= nextClassReadyAtMs && (classId === "IRONWARDEN" || classId === "BASTION" || classId === "DREADGUARD" || classId === "DAWNKEEPER" || classId === "STONECALLER");
-      if (defensive && classId !== "DAWNKEEPER") {
-        const guardPct = classId === "IRONWARDEN" ? 0.055 : classId === "BASTION" ? 0.065 : classId === "DREADGUARD" ? 0.05 : 0.06;
-        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.09 * tonicShield, guardPct * classScale * tonicShield)));
+      const defensive = !!classAbility && now >= nextClassReadyAtMs && !!(kit?.guard || kit?.heal);
+      if (defensive && kit.guard) {
+        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.8, kit.guard * classScale * ap)));
         prevented = incoming - amount;
-        if (classId === "BASTION") fortressFollowup = true;
-      } else if (fortressFollowup && classId === "BASTION" && !defensive) {
-        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.04 * tonicShield, 0.025 * classScale * tonicShield)));
+        if (kit.followupGuard) fortressFollowup = true;
+      } else if (fortressFollowup && kit?.followupGuard && !defensive) {
+        amount = Math.max(1, incoming - Math.round(incoming * Math.min(0.8, kit.followupGuard * classScale * ap)));
         prevented = incoming - amount;
         fortressFollowup = false;
       }
       playerHp = Math.max(0, playerHp - amount);
       push({ atMs: now, type: "boss_hit", label, abilityId, amount, critical });
       if (defensive) {
-        const restorationPct = classId === "DAWNKEEPER" ? 0.3 : classId === "DREADGUARD" ? 0.3 : classId === "STONECALLER" ? 0.2 : 0;
-        const restorationBase = classId === "DAWNKEEPER" ? amount : prevented;
-        if (playerHp > 0 && restorationPct > 0) {
-          const healBudget = Math.floor(restorationBase * (classId === "DAWNKEEPER" ? Math.min(0.45, restorationPct * classScale * classHealingScale) : restorationPct * classScale * classHealingScale) * tonicHealing);
+        const healBudget = kit.heal ? Math.floor(amount * Math.min(1.5, kit.heal * classScale * classHealingScale * ap)) : Math.floor(prevented * (kit.recoverPrevented ?? 0) * classScale * classHealingScale);
+        if (playerHp > 0 && healBudget > 0) {
           restored = Math.max(0, Math.min(playerMaxHp - playerHp, healBudget));
           if (restored > 0) playerHp += restored;
         }
         if (prevented > 0 || restored > 0) {
           nextClassReadyAtMs = now + Math.round(classAbility.cooldownSeconds * 1e3);
+          skillStrikePending = true;
           push({
             atMs: now + 1,
             type: "class_skill",
@@ -58327,21 +58516,21 @@ function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
     nextBossAt += attackInterval;
   }
   if (bossHp > 0 && playerHp > 0) {
-    now = FALLEN_KNIGHT_MAX_DURATION_MS;
-    push({ atMs: now - 900, type: "telegraph", label: "The oathglass blade overloads.", abilityId: "OATHGLASS_ENRAGE" });
+    now = maxDurationMs;
+    push({ atMs: now - 900, type: "telegraph", label: boss2.text.enrageTelegraph, abilityId: boss2.text.enrageId });
     const amount = Math.max(playerHp, Math.round(playerMaxHp * 0.75));
     playerHp = 0;
-    push({ atMs: now, type: "boss_hit", label: "Oathglass Rupture", abilityId: "OATHGLASS_ENRAGE", amount });
+    push({ atMs: now, type: "boss_hit", label: boss2.text.enrageLabel, abilityId: boss2.text.enrageId, amount });
   }
   const won = bossHp <= 0 && playerHp > 0;
-  push({ atMs: Math.min(FALLEN_KNIGHT_MAX_DURATION_MS, now + 450), type: won ? "victory" : "defeat", label: won ? "The Fallen Knight falls." : "You are forced back from the oathglass road." });
+  push({ atMs: Math.min(maxDurationMs, now + 450), type: won ? "victory" : "defeat", label: won ? boss2.text.victory : boss2.text.defeat });
   events.sort((a, b) => a.atMs - b.atMs || a.type.localeCompare(b.type));
   return {
-    bossId: "FALLEN_KNIGHT",
-    bossName: "Fallen Knight",
+    bossId: boss2.id,
+    bossName: boss2.name,
     mode,
     won,
-    durationMs: Math.min(FALLEN_KNIGHT_MAX_DURATION_MS, now + 450),
+    durationMs: Math.min(maxDurationMs, now + 450),
     bossMaxHp,
     playerMaxHp,
     finalBossHp: Math.max(0, Math.round(bossHp)),
@@ -58527,7 +58716,7 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
 }
 function effectiveStats(state) {
   const c = state.character;
-  if (!c) return { hp: 0, attack: 0, defense: 0, power: 0, critChance: 0, critMultiplier: 1.5, accuracy: 0.84, evasion: 0.04, haste: 0.05, armor: 0, ward: 0, tenacity: 0, potency: 0, penetration: 0, classHealing: 1, abilityDamage: 0, healingPower: 0 };
+  if (!c) return { hp: 0, attack: 0, defense: 0, power: 0, offense: 0, critChance: 0, critMultiplier: 1.5, accuracy: 0.84, evasion: 0.04, haste: 0.05, armor: 0, ward: 0, tenacity: 0, potency: 0, penetration: 0, classHealing: 1, abilityDamage: 0, healingPower: 0 };
   const baseScale = earlyLevelBaseStatScale(c.level);
   let hp = c.hp * baseScale, attack = c.attack * baseScale, defense = c.defense * baseScale;
   let gearAttack = 0, gearDefense = 0;
@@ -58566,12 +58755,14 @@ function effectiveStats(state) {
   const prep = c.preparation ? preparationEffects(c.preparation) : void 0;
   if (prep) attack *= prep.attack;
   const role = CLASSES.find((def) => def.id === c.classId)?.role, baseCritChance = role === "Damage" ? 0.1 : 0.05, baseEvasion = role === "Damage" ? 0.07 : 0.04;
-  const basePower = Math.round(attack * 1.5 + defense * 0.8 + hp * 0.08 + legacyCharacterLevelFromXp(c.xp) * 2.5);
+  const basePower = Math.round(classScaledPower(c.classId, attack, defense, hp) + legacyCharacterLevelFromXp(c.xp) * 2.5);
   return {
     hp,
     attack,
     defense,
     power: Math.round(basePower * (1 + setStats.power)),
+    // Attack-scale throughput: equals Attack for Damage/Support classes.
+    offense: classScaledOffense(c.classId, attack, defense, hp),
     critChance: Math.min(0.75, baseCritChance + setStats.critRate),
     critMultiplier: 1.5 + setStats.critDamage,
     accuracy: Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy),
@@ -58616,14 +58807,15 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
   if (zoneIdForTarget(monsterId) !== currentRegionId(state)) throw new Error(`Travel to ${m.zone} before fighting ${m.name}`);
   return { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: normalizeTrainingFocus(state.character.trainingFocus), classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
 }
-function regionalEquippedTierGap(state, expectedTier) {
+function regionalEquippedTierGap(state, expectedTier, tierOf) {
   if (!state.character || expectedTier <= 0) return 0;
   const items = Object.values(state.character.equipment).filter((id) => typeof id === "string" && id.length > 0);
   const gap = items.reduce((total, id) => {
-    const match = /^T([1-9])P_/.exec(id), tier = match ? Number(match[1]) : 0;
+    const match = /^T([1-9])P_/.exec(id), tier = tierOf ? tierOf(id) : match ? Number(match[1]) : 0;
     return total + Math.max(0, expectedTier - tier);
   }, 0);
-  return (gap + Math.max(0, 10 - items.length) * expectedTier) / 10;
+  const filled = tierOf ? items.length - (state.character.equipment.offhand ? 1 : 0) : items.length;
+  return (gap + Math.max(0, (tierOf ? 9 : 10) - filled) * expectedTier) / 10;
 }
 function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index = 0, allowAutoTravel = true, boundaryReview, previousKind) {
   state = recoverOrphanedFaithPractice(state, nowMs);
@@ -58872,14 +59064,15 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
   const progressionDamagePenalty = tierGap === 0 ? 1 : 1 + tierGap * 0.2;
   const gearAttritionMultiplier = 1 + tierGap * MISSING_GEAR_HUNT_ATTRITION_PER_TIER;
   const outgoingPreparation = c.preparation ? preparationEffects(c.preparation).outgoing : 1;
+  const skillOutput = 1 + classSkillDamageShare(c.classId) * Math.max(0, Math.min(0.5, stats4.abilityDamage ?? 0));
   const speed = Math.max(COMBAT_SPEED_MIN, Math.min(COMBAT_SPEED_MAX, boostedPower / Math.max(1, expected))) * style.speedMultiplier * tactic.speedMultiplier * modifiers.combatSpeedMultiplier * companion.outputMultiplier * masteryBonuses.damageMultiplier * (1 + effectGems.combat_speed) * setOutput * (combatCandy + supplyCombatSpeed - 1) * progressionSpeedPenalty * outgoingPreparation;
   const huntOptions = usesDamageDrivenHunts(m.zone) && !m.boss ? {
     zone: m.zone,
     monsterHp: m.hp,
     playerHit: huntBasePlayerHit(
-      Math.round(stats4.attack),
+      Math.round(stats4.offense),
       m.defense,
-      setCombat.penetrationMultiplier * masteryBonuses.damageMultiplier * progressionSpeedPenalty * outgoingPreparation
+      setCombat.penetrationMultiplier * masteryBonuses.damageMultiplier * progressionSpeedPenalty * outgoingPreparation * skillOutput
     ) * style.soloHuntDamageMultiplier * classCounter.outputMultiplier,
     hitChance: secondary.playerHitChance,
     critChance: stats4.critChance,
@@ -58891,7 +59084,7 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
     environmentTimeMultiplier: environment?.actionTimeMultiplier ?? 1,
     seed: regionalHuntSeed(state, monsterId, 0)
   } : void 0;
-  const legacyKillCycleSeconds = m.secondsPerKill * COMBAT_TIME_SCALE * (environment?.actionTimeMultiplier ?? 1) / speed;
+  const legacyKillCycleSeconds = m.secondsPerKill * COMBAT_TIME_SCALE * (environment?.actionTimeMultiplier ?? 1) / (speed * skillOutput);
   const killCycleSeconds = huntOptions ? regionalHuntPlan(huntOptions).cycleSeconds : legacyKillCycleSeconds;
   return { c, m, stats: stats4, modifiers, companion, style, tactic, environment, effectGems, setCombat, secondary, classCounter, boostedDefense, killCycleSeconds, legacyKillCycleSeconds, progressionDamagePenalty, gearAttritionMultiplier, huntOptions };
 }
@@ -58973,7 +59166,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
       hits = regionalHuntHits(plan, { monsterDamage: exchange.monsterDamage, fatigueDamage: exchange.fatigue, healingPerEncounter: exchange.healing });
     } else {
       const exchange = combatEncounterDamage(runtime, champion);
-      hits = huntHitEvents({ monsterHp: runtime.m.hp, basePlayerHit: huntBasePlayerHit(runtime.stats.attack, runtime.m.defense, runtime.secondary.playerOutputMultiplier), incomingDamage: exchange.damage, healingPerEncounter: exchange.healing, cycleSeconds: attackCadenceSeconds, critChance: runtime.stats.critChance, seed: seedFor(index) });
+      hits = huntHitEvents({ monsterHp: runtime.m.hp, basePlayerHit: huntBasePlayerHit(runtime.stats.offense, runtime.m.defense, runtime.secondary.playerOutputMultiplier), incomingDamage: exchange.damage, healingPerEncounter: exchange.healing, cycleSeconds: attackCadenceSeconds, critChance: runtime.stats.critChance, seed: seedFor(index) });
     }
     const cooldownTiming = { combatStartedAtMs: activity.startedAtMs ?? startsAtMs, encounterStartedAtMs, cycleSeconds: runtime.killCycleSeconds };
     const offensive = huntActiveDamageEvents(hits, {
@@ -59745,7 +59938,7 @@ function usePotion(state, itemId) {
   const potion = potionDef(itemId);
   if (!potion) throw new Error("Unknown potion.");
   if (potion.effect.kind === "healing") throw new Error("Select a healing potion under the HP bar for dungeons. Boss fights allow no healing potions.");
-  throw new Error("Tonics are dungeon-only. Select one before the first dungeon room. It lasts the full run, even if the run fails.");
+  throw new Error("Tonics are not drunk on their own. Choose one in the HP menu; one is used at the start of your next dungeon run or boss attempt.");
 }
 function discardPreparation(state) {
   return state.character?.preparation ? { ...state, character: { ...state.character, preparation: void 0 } } : state;
@@ -60199,7 +60392,24 @@ function equipNoviceSet(state) {
 }
 var FALLEN_KNIGHT_EXPECTED_GEAR_TIER = 2;
 function fallenKnightGearReadiness(state) {
-  const tierGap = regionalEquippedTierGap(state, FALLEN_KNIGHT_EXPECTED_GEAR_TIER);
+  return storyBossGearReadiness(state, FALLEN_KNIGHT_EXPECTED_GEAR_TIER, equippedGearTier);
+}
+var SAND_TYRANT_EXPECTED_GEAR_TIER = 4;
+function sandTyrantGearReadiness(state) {
+  return storyBossGearReadiness(state, SAND_TYRANT_EXPECTED_GEAR_TIER, equippedGearTier);
+}
+var FROST_WYRM_EXPECTED_GEAR_TIER = 5;
+function frostWyrmGearReadiness(state) {
+  return storyBossGearReadiness(state, FROST_WYRM_EXPECTED_GEAR_TIER, equippedGearTier);
+}
+function equippedGearTier(itemId) {
+  const tier = itemDef(itemId).equipmentTier;
+  if (typeof tier === "number" && tier > 0) return tier;
+  const match = /^T([1-9])[PX]_/.exec(itemId);
+  return match ? Number(match[1]) : 0;
+}
+function storyBossGearReadiness(state, expectedTier, tierOf) {
+  const tierGap = regionalEquippedTierGap(state, expectedTier, tierOf);
   return {
     tierGap,
     outgoingDamageMultiplier: Math.max(0.7, 1 - tierGap * 0.15),
@@ -60214,12 +60424,12 @@ function fallenKnightTonic(state, tonicId) {
   if (stackQty2(state.inventory.stacks, tonic.id) < 1) throw new Error(`No ${tonic.name} carried. Brew one in Alchemy or withdraw it from the Bank.`);
   return tonic;
 }
-function fallenKnightPlayerSnapshot(state, tonic) {
+function fallenKnightPlayerSnapshot(state, tonic, gear = fallenKnightGearReadiness(state)) {
   const character = state.character;
   if (!character) throw new Error("No character");
   const stats4 = effectiveStats(state), multipliers = characterPermanentMultipliers(state), companion = companionCombatContribution(state), style = classCombatStyle(character.classId);
   const effectGems = equippedEffectGemBonuses(state), baseCritChance = CLASSES.find((def) => def.id === character.classId)?.role === "Damage" ? 0.1 : 0.05, setCombat = equipmentSetCombatModifiers(state, baseCritChance, 0.84);
-  const prep = tonic?.effect.kind === "preparation" ? tonic.effect : void 0, gear = fallenKnightGearReadiness(state);
+  const prep = tonic?.effect.kind === "preparation" ? tonic.effect : void 0;
   return {
     name: character.name,
     classId: character.classId,
@@ -60227,6 +60437,7 @@ function fallenKnightPlayerSnapshot(state, tonic) {
     maxHp: stats4.hp,
     currentHp: Math.max(1, Math.min(stats4.hp, character.currentHp || stats4.hp)),
     attack: stats4.attack,
+    offense: stats4.offense,
     defense: stats4.defense,
     power: stats4.power,
     accuracy: stats4.accuracy,
@@ -60243,10 +60454,18 @@ function fallenKnightPlayerSnapshot(state, tonic) {
     actionSpeedMultiplier: Math.max(0.65, style.speedMultiplier * multipliers.combatSpeedMultiplier * companion.outputMultiplier * (1 + effectGems.combat_speed)) * gear.actionSpeedMultiplier,
     incomingDamageMultiplier: Math.max(0.45, style.damageTakenMultiplier * multipliers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (1 - (prep?.damageReductionFraction ?? 0))) * gear.incomingDamageMultiplier,
     // Boss encounters never drink healing potions; the snapshot carries no potion stock.
-    tonicHealingMultiplier: 1 + (prep?.healingStrengthFraction ?? 0),
-    tonicShieldMultiplier: 1 + (prep?.shieldStrengthFraction ?? 0),
+    tonicAbilityPower: prep?.abilityPowerFraction ?? 0,
+    gearAbilityDamage: stats4.abilityDamage,
     autoEatThresholdPct: state.settings.autoEatThresholdPct
   };
+}
+function sandTyrantPlayerSnapshot(state, tonic) {
+  const snapshot2 = fallenKnightPlayerSnapshot(state, tonic, sandTyrantGearReadiness(state));
+  return { ...snapshot2, currentHp: snapshot2.maxHp };
+}
+function frostWyrmPlayerSnapshot(state, tonic) {
+  const snapshot2 = fallenKnightPlayerSnapshot(state, tonic, frostWyrmGearReadiness(state));
+  return { ...snapshot2, currentHp: snapshot2.maxHp };
 }
 function fallenKnightDropRoll(state, seed) {
   const boss2 = MONSTERS.find((row) => row.id === "FALLEN_KNIGHT");
@@ -65813,6 +66032,7 @@ function releasePolicyLoader(url2, publicKey) {
 }
 
 // online/regional-combat.ts
+import { createHash as createHash3 } from "node:crypto";
 init_progression();
 
 // src/server/combat/regional-combat-runtime-v1.ts
@@ -65893,11 +66113,102 @@ function applyCharacterCompanionAssist(owner, progress) {
   return { ...owner, stats: stats4, abilities: [...owner.abilities, ability2], tags: [...owner.tags ?? [], `companion:${def.id}`] };
 }
 
+// src/server/combat/content/launch-combat.ts
+var stats2 = (maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance = 0.08, haste = 0.05) => ({ maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance, critMultiplier: 1.5, haste });
+var dmg = (id, name, coeff, cooldownMs, priority, extra = {}) => ({ id, name, cooldownMs, castTimeMs: 0, target: "current_target", priority, effects: [{ kind: "damage", coeff, damageType: "physical" }], ...extra });
+var LAUNCH_SKILL_SHARE_TUNING = {
+  Ironwarden: { skill: 0.526, basic: 1.29 },
+  Bastion: { skill: 0.625, basic: 1.176 },
+  Dreadguard: { skill: 0.55, basic: 1.3 },
+  Wayfinder: { skill: 0.516, basic: 1.861 },
+  Ravager: { skill: 0.469, basic: 1.944 },
+  Hexweaver: { skill: 0.636, basic: 1.444 },
+  "Knife Dancer": { skill: 0.53, basic: 1.912 },
+  Dawnkeeper: { skill: 0.909, basic: 1.045 },
+  Stonecaller: { skill: 0.778, basic: 1.125 }
+};
+var GAME_CLASS_LAUNCH_NAMES = {
+  IRONWARDEN: "Ironwarden",
+  BASTION: "Bastion",
+  DREADGUARD: "Dreadguard",
+  WAYFINDER: "Wayfinder",
+  RAVAGER: "Ravager",
+  HEXWEAVER: "Hexweaver",
+  KNIFE_DANCER: "Knife Dancer",
+  DAWNKEEPER: "Dawnkeeper",
+  STONECALLER: "Stonecaller"
+};
+function launchSkillShareTuning(classId) {
+  return LAUNCH_SKILL_SHARE_TUNING[GAME_CLASS_LAUNCH_NAMES[classId] ?? classId];
+}
+function tuneSkillShare(classId, abilities) {
+  const k = launchSkillShareTuning(classId)?.skill ?? 1;
+  return abilities.map((ability2) => ({ ...ability2, effects: ability2.effects.map((effect2) => effect2.kind === "damage" || effect2.kind === "dot" ? { ...effect2, coeff: effect2.coeff === void 0 ? effect2.coeff : effect2.coeff * k, ...effect2.kind === "damage" && effect2.threatMultiplier !== void 0 ? { threatMultiplier: effect2.threatMultiplier / k } : {} } : effect2) }));
+}
+function withLaunchSkillShare(definition) {
+  const tuning = launchSkillShareTuning(definition.classId ?? "");
+  if (!tuning) return definition;
+  return { ...definition, basicAttackCoeff: definition.basicAttackCoeff * tuning.basic, abilities: tuneSkillShare(definition.classId, definition.abilities) };
+}
+function launchPlayer(classId, level = 25) {
+  const scale = level / 25;
+  const common = { team: "players", level, basicAttackMs: 2400, basicAttackCoeff: 0.7 };
+  const make = (name, role, s, abilities) => ({ id: `P_${classId}`, classId, name, ...common, role, stats: s, abilities });
+  switch (classId) {
+    case "Ironwarden":
+      return make("Ironwarden", "tank", stats2(5200 * scale, 420 * scale, 180 * scale, 1500 * scale, 680, 180, 0.05, 0.03), [
+        { id: "IW_TAUNT", name: "Rune Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.55, threatMultiplier: 4 }] },
+        { id: "IW_WARD", name: "Oathwall", cooldownMs: 12e3, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "shield", coeff: 2.4 }] },
+        dmg("IW_BASH", "Rune Bash", 1.05, 6500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 1.05, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
+      ]);
+    // Newer solo tanks retain their relative base HP/ATK/DEF budgets against
+    // Ironwarden (164/155,14/15,20/19 and 150/155,17/15,17/19).
+    case "Bastion":
+      return make("Bastion", "tank", stats2(5200 * 164 / 155 * scale, 420 * 14 / 15 * scale, 180 * scale, 1500 * 20 / 19 * scale, 680, 180, 0.05, 0.03), [
+        { id: "BT_CHALLENGE", name: "Bastion Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.45, threatMultiplier: 4 }] },
+        { id: "BT_FORTRESS", name: "Layered Fortress", cooldownMs: 12e3, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "shield", coeff: 2.7 }] },
+        dmg("BT_REBUFF", "Fortress Rebuff", 0.8, 7500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 0.8, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
+      ]);
+    case "Dreadguard":
+      return make("Dreadguard", "tank", stats2(5200 * 150 / 155 * scale, 420 * 17 / 15 * scale, 180 * scale, 1500 * 17 / 19 * scale, 680, 180, 0.05, 0.03), [
+        { id: "DG_CHALLENGE", name: "Dread Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.75, threatMultiplier: 4 }] },
+        { id: "DG_SUSTAIN", name: "Grim Resolve", cooldownMs: 6500, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "heal", coeff: 3 }] },
+        dmg("DG_BIND", "Binding Chain", 0.95, 6500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 0.95, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
+      ]);
+    case "Dawnkeeper":
+      return make("Dawnkeeper", "support", stats2(3600 * scale, 300 * scale, 720 * scale, 820 * scale, 720, 230, 0.07, 0.08), [
+        { id: "DK_HEAL", name: "Dawn Mend", cooldownMs: 4200, castTimeMs: 500, target: "lowest_hp_ally", priority: 100, aiCondition: "ally_below_50", effects: [{ kind: "heal", coeff: 1.25 }] },
+        { id: "DK_HOT", name: "Sunthread", cooldownMs: 8e3, castTimeMs: 0, target: "threatened_ally", priority: 80, aiCondition: "ally_below_80_or_targeted", effects: [{ kind: "hot", coeff: 0.34, durationMs: 6e3, tickMs: 2e3 }] },
+        dmg("DK_SMITE", "Sun Smite", 0.75, 5500, 40)
+      ]);
+    case "Stonecaller":
+      return make("Stonecaller", "support", stats2(4100 * scale, 340 * scale, 570 * scale, 1050 * scale, 690, 190, 0.06, 0.04), [
+        { id: "SC_SHIELD", name: "Resonant Armor", cooldownMs: 7e3, castTimeMs: 0, target: "threatened_ally", priority: 90, aiCondition: "ally_below_80_or_targeted", effects: [{ kind: "shield", coeff: 1.1 }] },
+        { id: "SC_HEAL", name: "River Stone", cooldownMs: 6500, castTimeMs: 0, target: "lowest_hp_ally", priority: 85, aiCondition: "ally_below_50", effects: [{ kind: "heal", coeff: 0.8 }] },
+        dmg("SC_THUNDER", "Thunder Totem", 0.95, 6e3, 55, { effects: [{ kind: "damage", coeff: 0.95, damageType: "nature" }, { kind: "debuff", tag: "damage_taken", value: 0.05, durationMs: 4e3 }] })
+      ]);
+    case "Wayfinder":
+      return make("Wayfinder", "damage", stats2(3300 * scale, 610 * scale, 100, 700 * scale, 810, 270, 0.15, 0.1), [dmg("WF_QUARRY", "Perfect Quarry", 1.75, 7e3, 90), dmg("WF_SHOT", "Windshot", 1.1, 4500, 70)]);
+    case "Ravager":
+      return make("Ravager", "damage", stats2(4e3 * scale, 650 * scale, 80, 900 * scale, 700, 160, 0.12, 0.05), [dmg("RV_CRUSH", "Crush Guard", 1.6, 6500, 85, { effects: [{ kind: "damage", coeff: 1.6 }, { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 5e3 }] }), dmg("RV_SWING", "Titan Swing", 1.15, 4200, 65)]);
+    case "Hexweaver":
+      return make("Hexweaver", "damage", stats2(3e3 * scale, 620 * scale, 120, 620 * scale, 790, 250, 0.13, 0.09), [
+        { id: "HX_CURSE", name: "Black Thread", cooldownMs: 6500, castTimeMs: 600, target: "current_target", priority: 90, effects: [{ kind: "damage", coeff: 0.65, damageType: "shadow" }, { kind: "dot", coeff: 0.3, damageType: "shadow", durationMs: 6e3, tickMs: 2e3 }] },
+        dmg("HX_NULL", "Null Script", 1.25, 7e3, 80, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 1.25, damageType: "arcane" }, { kind: "interrupt" }], aiCondition: "target_casting" })
+      ]);
+    case "Knife Dancer":
+      return make("Knife Dancer", "damage", stats2(3150 * scale, 640 * scale, 70, 660 * scale, 800, 330, 0.18, 0.14), [dmg("KD_LOOP", "Scarlet Loop", 1.35, 5e3, 85), dmg("KD_FEINT", "Feintstep", 1, 3800, 75)]);
+    default:
+      throw new Error(`unknown_class:${classId}`);
+  }
+}
+
 // src/server/combat/snapshot-adapter.ts
 function combatantFromVerifiedSnapshot(s, abilities) {
   if (!Number.isInteger(s.level) || s.level < 1 || s.level > 100) throw new Error("invalid_snapshot_level");
   if ([s.maxHp, s.attackPower, s.healingPower, s.defense, s.accuracy, s.evasion, s.critChance, s.haste, s.critMultiplier ?? COMBAT_LIMITS.defaultCritMultiplier].some((value) => !Number.isFinite(value)) || s.maxHp <= 0 || [s.attackPower, s.healingPower, s.defense, s.accuracy, s.evasion].some((value) => value < 0)) throw new Error("invalid_snapshot_stats");
-  return applyCharacterCompanionAssist({
+  const gearAbilityDamage = Math.max(0, Math.min(0.5, Number.isFinite(s.abilityDamagePct) ? s.abilityDamagePct : 0));
+  return applyCharacterCompanionAssist(withLaunchSkillShare({
     id: s.characterId,
     classId: s.classId,
     name: s.displayName || s.classId,
@@ -65909,8 +66220,9 @@ function combatantFromVerifiedSnapshot(s, abilities) {
     basicAttackCoeff: 0.7,
     abilities,
     tags: s.bodyPresentation ? [`body:${s.bodyPresentation}`] : [],
-    effectGems: s.effectGems
-  }, s.combatCompanion);
+    effectGems: s.effectGems,
+    ...gearAbilityDamage > 0 ? { gearAbilityDamage } : {}
+  }), s.combatCompanion);
 }
 
 // src/server/content/combat-stat-contract-v20.ts
@@ -65926,8 +66238,8 @@ function validateCombatStatsV20(stats4) {
   for (const key of positive) {
     if (!Number.isFinite(stats4[key]) || stats4[key] <= 0) errors.push(`${key}_must_be_positive`);
   }
-  const nonNegative = ["armor", "ward", "evasion", "healingPower", "shieldingPower"];
-  for (const key of nonNegative) {
+  const nonNegative2 = ["armor", "ward", "evasion", "healingPower", "shieldingPower"];
+  for (const key of nonNegative2) {
     if (!Number.isFinite(stats4[key]) || stats4[key] < 0) errors.push(`${key}_must_be_non_negative`);
   }
   if (stats4.critChance < COMBAT_STAT_LIMITS_V20.critChance.min || stats4.critChance > COMBAT_STAT_LIMITS_V20.critChance.max) errors.push("critChance_out_of_range");
@@ -65942,35 +66254,35 @@ function mechanicDamagePolicyV20(input) {
 }
 
 // src/server/content/sunscar-region-v20.ts
-var stats2 = (v) => {
+var stats3 = (v) => {
   const errors = validateCombatStatsV20(v);
   if (errors.length) throw new Error(`invalid_sunscar_stats:${errors.join(",")}`);
   return v;
 };
 var mech = mechanicDamagePolicyV20;
 var SUNSCAR_ENEMIES_V20 = [
-  { id: "SUNMON_001", name: "Dune Jackal", level: 25, zoneId: "ZONE_006", role: "striker", damageType: "physical", stats: stats2({ maxHp: 565, power: 52, accuracy: 82, armor: 34, ward: 18, evasion: 20, critChance: 0.08, critDamage: 1.5, haste: 0.04, tenacity: 0.08, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Pack Hunt: gains modest accuracy when another Jackal is present.", mechanicPolicy: mech({ telegraphed: false, avoidable: false, basicAttack: true }), drops: ["jackal_leather", "dune_fang"] },
-  { id: "SUNMON_002", name: "Spice Thief", level: 27, zoneId: "ZONE_006", role: "skirmisher", damageType: "physical", stats: stats2({ maxHp: 590, power: 54, accuracy: 88, armor: 30, ward: 24, evasion: 28, critChance: 0.09, critDamage: 1.55, haste: 0.07, tenacity: 0.1, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Smoke Step: brief accuracy penalty, then a repositioning strike.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["saffron_cloth", "thief_coins"] },
-  { id: "SUNMON_003", name: "Glasswing Locust", level: 29, zoneId: "ZONE_006", role: "swarm", damageType: "physical", stats: stats2({ maxHp: 520, power: 51, accuracy: 86, armor: 28, ward: 20, evasion: 34, critChance: 0.06, critDamage: 1.45, haste: 0.14, tenacity: 0.06, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Wingstorm: rapid low-damage multi-hit sequence.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["glass_chitin"] },
-  { id: "SUNMON_004", name: "Scorchscale Lizard", level: 30, zoneId: "ZONE_007", role: "bruiser", damageType: "fire", stats: stats2({ maxHp: 760, power: 60, accuracy: 84, armor: 46, ward: 35, evasion: 16, critChance: 0.06, critDamage: 1.5, haste: 0.02, tenacity: 0.14, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Heat Scale: repeated hits build a short fire-pressure stack.", mechanicPolicy: mech({ telegraphed: false, avoidable: false, basicAttack: true }), drops: ["scorchscale", "desert_meat"] },
-  { id: "SUNMON_005", name: "Sunspine Scorpion", level: 32, zoneId: "ZONE_007", role: "assassin", damageType: "poison", stats: stats2({ maxHp: 690, power: 64, accuracy: 94, armor: 38, ward: 30, evasion: 26, critChance: 0.12, critDamage: 1.6, haste: 0.08, tenacity: 0.12, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Sunspine Sting: clear telegraph; failure applies poison pressure.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["SUNRES_009", "scorpion_carapace"] },
-  { id: "SUNMON_006", name: "Dune Strider", level: 34, zoneId: "ZONE_007", role: "tank", damageType: "physical", stats: stats2({ maxHp: 1040, power: 62, accuracy: 82, armor: 72, ward: 42, evasion: 10, critChance: 0.04, critDamage: 1.45, haste: -0.02, tenacity: 0.24, healingPower: 0, shieldingPower: 16 }), signatureMechanic: "Shell Brace: short high-armor state that rewards timing rather than raw DPS.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["strider_hide", "sunstone_fragment"] },
-  { id: "SUNMON_007", name: "Ash Vulture", level: 35, zoneId: "ZONE_007", role: "hunter", damageType: "physical", stats: stats2({ maxHp: 740, power: 69, accuracy: 96, armor: 34, ward: 32, evasion: 32, critChance: 0.13, critDamage: 1.55, haste: 0.09, tenacity: 0.1, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Carrion Focus: prioritizes wounded targets but exposes itself during the dive.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["ash_feather", "vulture_talon"] },
-  { id: "SUNMON_008", name: "Mirage Eel", level: 32, zoneId: "ZONE_008", role: "caster", damageType: "arcane", stats: stats2({ maxHp: 650, power: 66, accuracy: 91, armor: 26, ward: 54, evasion: 30, critChance: 0.08, critDamage: 1.55, haste: 0.08, tenacity: 0.14, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "False Current: creates an illusion copy; the true cast has a subtle tell.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["mirage_essence", "oasis_fish"] },
-  { id: "SUNMON_009", name: "Oasis Keeper", level: 35, zoneId: "ZONE_008", role: "support", damageType: "nature", stats: stats2({ maxHp: 830, power: 56, accuracy: 84, armor: 40, ward: 60, evasion: 16, critChance: 0.04, critDamage: 1.4, haste: 0.05, tenacity: 0.2, healingPower: 46, shieldingPower: 18 }), signatureMechanic: "Keeper Bloom: heals nearby monsters unless interrupted or pressured.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["oasis_herb", "water_pearl"] },
-  { id: "SUNMON_010", name: "Shimmer Wraith", level: 38, zoneId: "ZONE_008", role: "disruptor", damageType: "arcane", stats: stats2({ maxHp: 800, power: 74, accuracy: 98, armor: 28, ward: 68, evasion: 38, critChance: 0.09, critDamage: 1.55, haste: 0.1, tenacity: 0.24, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Refraction: applies a temporary accuracy debuff and shifts position.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["mirage_essence"] },
-  { id: "SUNMON_011", name: "Star-Scribed Scarab", level: 37, zoneId: "ZONE_009", role: "tank", damageType: "arcane", stats: stats2({ maxHp: 1200, power: 68, accuracy: 88, armor: 80, ward: 72, evasion: 8, critChance: 0.04, critDamage: 1.45, haste: -0.03, tenacity: 0.3, healingPower: 0, shieldingPower: 30 }), signatureMechanic: "Runic Shell: alternates Armor- and Ward-favored protection.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["star_glass", "scarab_plate"] },
-  { id: "SUNMON_012", name: "Dustbound Astronomer", level: 39, zoneId: "ZONE_009", role: "caster", damageType: "arcane", stats: stats2({ maxHp: 900, power: 82, accuracy: 101, armor: 34, ward: 74, evasion: 20, critChance: 0.08, critDamage: 1.6, haste: 0.06, tenacity: 0.22, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Starfall Script: interruptible cast placing deterministic impact zones.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["SUNRES_011", "relic_script"] },
-  { id: "SUNMON_013", name: "Solar Construct", level: 41, zoneId: "ZONE_009", role: "artillery", damageType: "fire", stats: stats2({ maxHp: 1120, power: 87, accuracy: 104, armor: 68, ward: 58, evasion: 12, critChance: 0.05, critDamage: 1.5, haste: 0.01, tenacity: 0.28, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Solar Beam: fixed line telegraph; the beam itself cannot crit.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["sun_core", "amberglass_shard"] },
-  { id: "SUNMON_014", name: "Void Lens", level: 43, zoneId: "ZONE_009", role: "disruptor", damageType: "shadow", stats: stats2({ maxHp: 1050, power: 92, accuracy: 108, armor: 46, ward: 82, evasion: 24, critChance: 0.07, critDamage: 1.6, haste: 0.08, tenacity: 0.32, healingPower: 0, shieldingPower: 22 }), signatureMechanic: "Reflection Window: attacking into the obvious reflect state is punished.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["void_lens_shard", "SUNRES_011"] },
-  { id: "SUNMON_015", name: "Crown Guard Scarab", level: 43, zoneId: "ZONE_010", role: "guardian", damageType: "physical", stats: stats2({ maxHp: 1420, power: 88, accuracy: 96, armor: 96, ward: 66, evasion: 8, critChance: 0.04, critDamage: 1.45, haste: 0, tenacity: 0.38, healingPower: 0, shieldingPower: 40 }), signatureMechanic: "Royal Guard: redirects part of an ally's incoming damage until broken.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["SUNRES_010", "royal_shell"] },
-  { id: "SUNMON_016", name: "Tyrant Herald", level: 45, zoneId: "ZONE_010", role: "caster", damageType: "fire", stats: stats2({ maxHp: 1240, power: 101, accuracy: 110, armor: 52, ward: 86, evasion: 18, critChance: 0.09, critDamage: 1.6, haste: 0.08, tenacity: 0.36, healingPower: 18, shieldingPower: 20 }), signatureMechanic: "Sand Pillar: summons a clearly marked pillar that must be repositioned around.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["SUNRES_012", "tyrant_seal_fragment"] }
+  { id: "SUNMON_001", name: "Dune Jackal", level: 25, zoneId: "ZONE_006", role: "striker", damageType: "physical", stats: stats3({ maxHp: 565, power: 52, accuracy: 82, armor: 34, ward: 18, evasion: 20, critChance: 0.08, critDamage: 1.5, haste: 0.04, tenacity: 0.08, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Pack Hunt: gains modest accuracy when another Jackal is present.", mechanicPolicy: mech({ telegraphed: false, avoidable: false, basicAttack: true }), drops: ["jackal_leather", "dune_fang"] },
+  { id: "SUNMON_002", name: "Spice Thief", level: 27, zoneId: "ZONE_006", role: "skirmisher", damageType: "physical", stats: stats3({ maxHp: 590, power: 54, accuracy: 88, armor: 30, ward: 24, evasion: 28, critChance: 0.09, critDamage: 1.55, haste: 0.07, tenacity: 0.1, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Smoke Step: brief accuracy penalty, then a repositioning strike.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["saffron_cloth", "thief_coins"] },
+  { id: "SUNMON_003", name: "Glasswing Locust", level: 29, zoneId: "ZONE_006", role: "swarm", damageType: "physical", stats: stats3({ maxHp: 520, power: 51, accuracy: 86, armor: 28, ward: 20, evasion: 34, critChance: 0.06, critDamage: 1.45, haste: 0.14, tenacity: 0.06, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Wingstorm: rapid low-damage multi-hit sequence.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["glass_chitin"] },
+  { id: "SUNMON_004", name: "Scorchscale Lizard", level: 30, zoneId: "ZONE_007", role: "bruiser", damageType: "fire", stats: stats3({ maxHp: 760, power: 60, accuracy: 84, armor: 46, ward: 35, evasion: 16, critChance: 0.06, critDamage: 1.5, haste: 0.02, tenacity: 0.14, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Heat Scale: repeated hits build a short fire-pressure stack.", mechanicPolicy: mech({ telegraphed: false, avoidable: false, basicAttack: true }), drops: ["scorchscale", "desert_meat"] },
+  { id: "SUNMON_005", name: "Sunspine Scorpion", level: 32, zoneId: "ZONE_007", role: "assassin", damageType: "poison", stats: stats3({ maxHp: 690, power: 64, accuracy: 94, armor: 38, ward: 30, evasion: 26, critChance: 0.12, critDamage: 1.6, haste: 0.08, tenacity: 0.12, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Sunspine Sting: clear telegraph; failure applies poison pressure.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["SUNRES_009", "scorpion_carapace"] },
+  { id: "SUNMON_006", name: "Dune Strider", level: 34, zoneId: "ZONE_007", role: "tank", damageType: "physical", stats: stats3({ maxHp: 1040, power: 62, accuracy: 82, armor: 72, ward: 42, evasion: 10, critChance: 0.04, critDamage: 1.45, haste: -0.02, tenacity: 0.24, healingPower: 0, shieldingPower: 16 }), signatureMechanic: "Shell Brace: short high-armor state that rewards timing rather than raw DPS.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["strider_hide", "sunstone_fragment"] },
+  { id: "SUNMON_007", name: "Ash Vulture", level: 35, zoneId: "ZONE_007", role: "hunter", damageType: "physical", stats: stats3({ maxHp: 740, power: 69, accuracy: 96, armor: 34, ward: 32, evasion: 32, critChance: 0.13, critDamage: 1.55, haste: 0.09, tenacity: 0.1, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Carrion Focus: prioritizes wounded targets but exposes itself during the dive.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["ash_feather", "vulture_talon"] },
+  { id: "SUNMON_008", name: "Mirage Eel", level: 32, zoneId: "ZONE_008", role: "caster", damageType: "arcane", stats: stats3({ maxHp: 650, power: 66, accuracy: 91, armor: 26, ward: 54, evasion: 30, critChance: 0.08, critDamage: 1.55, haste: 0.08, tenacity: 0.14, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "False Current: creates an illusion copy; the true cast has a subtle tell.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["mirage_essence", "oasis_fish"] },
+  { id: "SUNMON_009", name: "Oasis Keeper", level: 35, zoneId: "ZONE_008", role: "support", damageType: "nature", stats: stats3({ maxHp: 830, power: 56, accuracy: 84, armor: 40, ward: 60, evasion: 16, critChance: 0.04, critDamage: 1.4, haste: 0.05, tenacity: 0.2, healingPower: 46, shieldingPower: 18 }), signatureMechanic: "Keeper Bloom: heals nearby monsters unless interrupted or pressured.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["oasis_herb", "water_pearl"] },
+  { id: "SUNMON_010", name: "Shimmer Wraith", level: 38, zoneId: "ZONE_008", role: "disruptor", damageType: "arcane", stats: stats3({ maxHp: 800, power: 74, accuracy: 98, armor: 28, ward: 68, evasion: 38, critChance: 0.09, critDamage: 1.55, haste: 0.1, tenacity: 0.24, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Refraction: applies a temporary accuracy debuff and shifts position.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["mirage_essence"] },
+  { id: "SUNMON_011", name: "Star-Scribed Scarab", level: 37, zoneId: "ZONE_009", role: "tank", damageType: "arcane", stats: stats3({ maxHp: 1200, power: 68, accuracy: 88, armor: 80, ward: 72, evasion: 8, critChance: 0.04, critDamage: 1.45, haste: -0.03, tenacity: 0.3, healingPower: 0, shieldingPower: 30 }), signatureMechanic: "Runic Shell: alternates Armor- and Ward-favored protection.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["star_glass", "scarab_plate"] },
+  { id: "SUNMON_012", name: "Dustbound Astronomer", level: 39, zoneId: "ZONE_009", role: "caster", damageType: "arcane", stats: stats3({ maxHp: 900, power: 82, accuracy: 101, armor: 34, ward: 74, evasion: 20, critChance: 0.08, critDamage: 1.6, haste: 0.06, tenacity: 0.22, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Starfall Script: interruptible cast placing deterministic impact zones.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["SUNRES_011", "relic_script"] },
+  { id: "SUNMON_013", name: "Solar Construct", level: 41, zoneId: "ZONE_009", role: "artillery", damageType: "fire", stats: stats3({ maxHp: 1120, power: 87, accuracy: 104, armor: 68, ward: 58, evasion: 12, critChance: 0.05, critDamage: 1.5, haste: 0.01, tenacity: 0.28, healingPower: 0, shieldingPower: 0 }), signatureMechanic: "Solar Beam: fixed line telegraph; the beam itself cannot crit.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["sun_core", "amberglass_shard"] },
+  { id: "SUNMON_014", name: "Void Lens", level: 43, zoneId: "ZONE_009", role: "disruptor", damageType: "shadow", stats: stats3({ maxHp: 1050, power: 92, accuracy: 108, armor: 46, ward: 82, evasion: 24, critChance: 0.07, critDamage: 1.6, haste: 0.08, tenacity: 0.32, healingPower: 0, shieldingPower: 22 }), signatureMechanic: "Reflection Window: attacking into the obvious reflect state is punished.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["void_lens_shard", "SUNRES_011"] },
+  { id: "SUNMON_015", name: "Crown Guard Scarab", level: 43, zoneId: "ZONE_010", role: "guardian", damageType: "physical", stats: stats3({ maxHp: 1420, power: 88, accuracy: 96, armor: 96, ward: 66, evasion: 8, critChance: 0.04, critDamage: 1.45, haste: 0, tenacity: 0.38, healingPower: 0, shieldingPower: 40 }), signatureMechanic: "Royal Guard: redirects part of an ally's incoming damage until broken.", mechanicPolicy: mech({ telegraphed: true, avoidable: false }), drops: ["SUNRES_010", "royal_shell"] },
+  { id: "SUNMON_016", name: "Tyrant Herald", level: 45, zoneId: "ZONE_010", role: "caster", damageType: "fire", stats: stats3({ maxHp: 1240, power: 101, accuracy: 110, armor: 52, ward: 86, evasion: 18, critChance: 0.09, critDamage: 1.6, haste: 0.08, tenacity: 0.36, healingPower: 18, shieldingPower: 20 }), signatureMechanic: "Sand Pillar: summons a clearly marked pillar that must be repositioned around.", mechanicPolicy: mech({ telegraphed: true, avoidable: true }), drops: ["SUNRES_012", "tyrant_seal_fragment"] }
 ];
 var SUNSCAR_BOSSES_V20 = [
-  { id: "SUNBOSS_DUN_001", name: "The Shardback Colossus", level: 30, zoneId: "ZONE_007", role: "boss", damageTypes: ["physical", "fire"], stats: stats2({ maxHp: 6900, power: 83, accuracy: 98, armor: 92, ward: 58, evasion: 4, critChance: 0.06, critDamage: 1.5, haste: 0, tenacity: 0.48, healingPower: 0, shieldingPower: 40 }), phases: [{ id: "plate", startsAtHpFraction: 1, name: "Armored Crossing", mechanics: ["exposed crystal plates", "caravan aggro routing"] }, { id: "glasswind", startsAtHpFraction: 0.6, name: "Glasswind", mechanics: ["alternating haste/slow wind lanes", "party split pressure"] }, { id: "fracture", startsAtHpFraction: 0.25, name: "Fracture Run", mechanics: ["rapid plate break", "caravan final stand"] }], telegraphedMechanics: ["Shard Charge", "Glasswind Wall", "Crystal Slam"], rewardHooks: ["sunstone", "cosmetic_cache", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false },
-  { id: "SUNBOSS_DUN_002", name: "The Thirsting Reflection", level: 36, zoneId: "ZONE_008", role: "boss", damageTypes: ["arcane", "nature"], stats: stats2({ maxHp: 9100, power: 96, accuracy: 108, armor: 62, ward: 102, evasion: 18, critChance: 0.07, critDamage: 1.55, haste: 0.05, tenacity: 0.52, healingPower: 48, shieldingPower: 30 }), phases: [{ id: "mirrors", startsAtHpFraction: 1, name: "Mirrored Surface", mechanics: ["identify true target", "false heal bait"] }, { id: "drain", startsAtHpFraction: 0.65, name: "Dry Basin", mechanics: ["resource-drain channels", "oasis anchors"] }, { id: "many_faces", startsAtHpFraction: 0.3, name: "Many Faces", mechanics: ["three illusion lanes", "shared reveal mechanic"] }], telegraphedMechanics: ["Mirror Burst", "Thirst Wave", "False Bloom"], rewardHooks: ["mirage_materials", "REL_013_chance", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false },
-  { id: "SUNBOSS_DUN_003", name: "The Starwheel Custodian", level: 40, zoneId: "ZONE_009", role: "boss", damageTypes: ["arcane", "fire"], stats: stats2({ maxHp: 11800, power: 108, accuracy: 114, armor: 88, ward: 112, evasion: 8, critChance: 0.06, critDamage: 1.55, haste: 0.04, tenacity: 0.58, healingPower: 0, shieldingPower: 55 }), phases: [{ id: "alignment", startsAtHpFraction: 1, name: "Alignment", mechanics: ["rotating lens", "interrupt order"] }, { id: "starfall", startsAtHpFraction: 0.6, name: "Falling Stars", mechanics: ["safe quadrants", "charged lenses"] }, { id: "overclock", startsAtHpFraction: 0.25, name: "Overclock", mechanics: ["lens rotation accelerates", "burnout windows"] }], telegraphedMechanics: ["Lens Sweep", "Starfall Array", "Solar Overload"], rewardHooks: ["astral_materials", "REL_015_chance", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false },
-  { id: "BOSS_002", name: "The Sand Tyrant", level: 45, zoneId: "ZONE_010", role: "boss", damageTypes: ["physical", "fire"], stats: stats2({ maxHp: 16800, power: 124, accuracy: 120, armor: 118, ward: 94, evasion: 10, critChance: 0.08, critDamage: 1.6, haste: 0.03, tenacity: 0.65, healingPower: 0, shieldingPower: 70 }), phases: [{ id: "burrow", startsAtHpFraction: 1, name: "Buried King", mechanics: ["burrow tremors", "add routing"] }, { id: "pillars", startsAtHpFraction: 0.66, name: "Crown of Pillars", mechanics: ["solar pillars", "royal scarabs"] }, { id: "sandstorm", startsAtHpFraction: 0.33, name: "Tyrant Sandstorm", mechanics: ["moving safe lanes", "final seal break"] }], telegraphedMechanics: ["Tyrant Charge", "Solar Pillar", "Sandstorm Collapse"], rewardHooks: ["SUNRES_012", "sunscar_regional_chest", "frostmarch_unlock", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false }
+  { id: "SUNBOSS_DUN_001", name: "The Shardback Colossus", level: 30, zoneId: "ZONE_007", role: "boss", damageTypes: ["physical", "fire"], stats: stats3({ maxHp: 6900, power: 83, accuracy: 98, armor: 92, ward: 58, evasion: 4, critChance: 0.06, critDamage: 1.5, haste: 0, tenacity: 0.48, healingPower: 0, shieldingPower: 40 }), phases: [{ id: "plate", startsAtHpFraction: 1, name: "Armored Crossing", mechanics: ["exposed crystal plates", "caravan aggro routing"] }, { id: "glasswind", startsAtHpFraction: 0.6, name: "Glasswind", mechanics: ["alternating haste/slow wind lanes", "party split pressure"] }, { id: "fracture", startsAtHpFraction: 0.25, name: "Fracture Run", mechanics: ["rapid plate break", "caravan final stand"] }], telegraphedMechanics: ["Shard Charge", "Glasswind Wall", "Crystal Slam"], rewardHooks: ["sunstone", "cosmetic_cache", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false },
+  { id: "SUNBOSS_DUN_002", name: "The Thirsting Reflection", level: 36, zoneId: "ZONE_008", role: "boss", damageTypes: ["arcane", "nature"], stats: stats3({ maxHp: 9100, power: 96, accuracy: 108, armor: 62, ward: 102, evasion: 18, critChance: 0.07, critDamage: 1.55, haste: 0.05, tenacity: 0.52, healingPower: 48, shieldingPower: 30 }), phases: [{ id: "mirrors", startsAtHpFraction: 1, name: "Mirrored Surface", mechanics: ["identify true target", "false heal bait"] }, { id: "drain", startsAtHpFraction: 0.65, name: "Dry Basin", mechanics: ["resource-drain channels", "oasis anchors"] }, { id: "many_faces", startsAtHpFraction: 0.3, name: "Many Faces", mechanics: ["three illusion lanes", "shared reveal mechanic"] }], telegraphedMechanics: ["Mirror Burst", "Thirst Wave", "False Bloom"], rewardHooks: ["mirage_materials", "REL_013_chance", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false },
+  { id: "SUNBOSS_DUN_003", name: "The Starwheel Custodian", level: 40, zoneId: "ZONE_009", role: "boss", damageTypes: ["arcane", "fire"], stats: stats3({ maxHp: 11800, power: 108, accuracy: 114, armor: 88, ward: 112, evasion: 8, critChance: 0.06, critDamage: 1.55, haste: 0.04, tenacity: 0.58, healingPower: 0, shieldingPower: 55 }), phases: [{ id: "alignment", startsAtHpFraction: 1, name: "Alignment", mechanics: ["rotating lens", "interrupt order"] }, { id: "starfall", startsAtHpFraction: 0.6, name: "Falling Stars", mechanics: ["safe quadrants", "charged lenses"] }, { id: "overclock", startsAtHpFraction: 0.25, name: "Overclock", mechanics: ["lens rotation accelerates", "burnout windows"] }], telegraphedMechanics: ["Lens Sweep", "Starfall Array", "Solar Overload"], rewardHooks: ["astral_materials", "REL_015_chance", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false },
+  { id: "BOSS_002", name: "The Sand Tyrant", level: 45, zoneId: "ZONE_010", role: "boss", damageTypes: ["physical", "fire"], stats: stats3({ maxHp: 16800, power: 124, accuracy: 120, armor: 118, ward: 94, evasion: 10, critChance: 0.08, critDamage: 1.6, haste: 0.03, tenacity: 0.65, healingPower: 0, shieldingPower: 70 }), phases: [{ id: "burrow", startsAtHpFraction: 1, name: "Buried King", mechanics: ["burrow tremors", "add routing"] }, { id: "pillars", startsAtHpFraction: 0.66, name: "Crown of Pillars", mechanics: ["solar pillars", "royal scarabs"] }, { id: "sandstorm", startsAtHpFraction: 0.33, name: "Tyrant Sandstorm", mechanics: ["moving safe lanes", "final seal break"] }], telegraphedMechanics: ["Tyrant Charge", "Solar Pillar", "Sandstorm Collapse"], rewardHooks: ["SUNRES_012", "sunscar_regional_chest", "frostmarch_unlock", "generic_equipment_reward_hook"], equipmentRewardsFinalized: false }
 ];
 for (const enemy2 of SUNSCAR_ENEMIES_V20) {
   if (validateCombatStatsV20(enemy2.stats).length) throw new Error(`invalid_enemy:${enemy2.id}`);
@@ -66175,8 +66487,8 @@ async function startRegionalCombatV1(deps, input) {
   await deps.authorizer.assertEncounterUnlocked({ accountId: input.accountId, characterId: input.characterId, encounter });
   const verified = await deps.authorizer.loadVerifiedPlayer({ accountId: input.accountId, characterId: input.characterId, encounter });
   if (verified.snapshot.characterId !== input.characterId) throw new Error("regional_snapshot_character_mismatch");
-  const player = combatantFromVerifiedSnapshot(verified.snapshot, [...verified.abilities]);
-  const requestHash = createHash("sha256").update(JSON.stringify({ characterId: input.characterId, encounterId: encounter.encounterId })).digest().toString("hex");
+  const player = { ...combatantFromVerifiedSnapshot(verified.snapshot, [...verified.abilities]), ...verified.extra ?? {} };
+  const requestHash = createHash("sha256").update(JSON.stringify({ characterId: input.characterId, encounterId: encounter.encounterId, ...input.tonicId ? { tonicId: input.tonicId } : {} })).digest().toString("hex");
   const reservation = {
     receiptId: deps.randomId(),
     requestId: input.requestId,
@@ -66205,9 +66517,17 @@ async function resolveRegionalCombatV1(deps, input) {
   if (reservation.accountId !== input.accountId) throw new Error("regional_combat_owner_mismatch");
   const encounter = regionalCombatCatalogEntryV1(reservation.encounterId);
   if (!encounter || encounter.zoneId !== reservation.zoneId || encounter.contentId !== reservation.contentId || encounter.kind !== reservation.kind) throw new Error("regional_combat_receipt_content_mismatch");
+  const seed = "regional:" + reservation.serverSeed + ":" + reservation.receiptId;
+  const bossOutcome = encounter.kind === "regional_boss" ? deps.resolveBoss?.(reservation, seed) : void 0;
+  const stored = bossOutcome ? { ...bossOutcome, receiptId: reservation.receiptId } : engineResult(reservation, encounter, seed);
+  const committed = await deps.store.commitResult(stored);
+  const reward3 = committed.result.victory ? await settleVerifiedRegionalGemEncounterV1(deps.rewards, { accountId: input.accountId, receiptKey: "regional:" + reservation.receiptId, zoneId: reservation.zoneId, kind: gemKind(reservation.kind), victory: true }) : void 0;
+  return { result: committed.result, reward: reward3, duplicate: committed.duplicate };
+}
+function engineResult(reservation, encounter, seed) {
   const enemy2 = buildRegionalCombatEnemyV1(encounter);
-  const combat = simulateCombat({ seed: "regional:" + reservation.serverSeed + ":" + reservation.receiptId, players: [structuredClone(reservation.player)], enemies: [enemy2], maxDurationMs: 18e4 });
-  const stored = {
+  const combat = simulateCombat({ seed, players: [structuredClone(reservation.player)], enemies: [enemy2], maxDurationMs: 18e4 });
+  return {
     receiptId: reservation.receiptId,
     victory: combat.victory,
     reason: combat.reason,
@@ -66223,9 +66543,6 @@ async function resolveRegionalCombatV1(deps, input) {
     enemyName: combat.enemies[0].definition.name,
     replayCues: regionalReplayCuesV1(combat)
   };
-  const committed = await deps.store.commitResult(stored);
-  const reward3 = committed.result.victory ? await settleVerifiedRegionalGemEncounterV1(deps.rewards, { accountId: input.accountId, receiptKey: "regional:" + reservation.receiptId, zoneId: reservation.zoneId, kind: gemKind(reservation.kind), victory: true }) : void 0;
-  return { result: committed.result, reward: reward3, duplicate: committed.duplicate };
 }
 
 // online/coop-loadout.ts
@@ -66242,29 +66559,31 @@ function redistributeCompanionCombatPower(personal, companion) {
 }
 var COMBAT_POWER_LEVEL_WEIGHT = 17;
 var COMBAT_POWER_BOOST = 1.04;
-var statScore = (stats4, level) => Math.max(0, Math.round(
-  COMBAT_POWER_BOOST * (stats4.attack * 18 + stats4.defense * 11 + stats4.hp * 0.7 + (stats4.power ?? 0) * 4 + level * COMBAT_POWER_LEVEL_WEIGHT + (stats4.critChance ?? 0) * 220 + (stats4.critMultiplier ?? 1.5) * 18 + (stats4.accuracy ?? 0.84) * 45 + (stats4.evasion ?? 0.04) * 50 + (stats4.haste ?? 0.05) * 150 + (stats4.armor ?? 0) * 110 + (stats4.ward ?? 0) * 140 + (stats4.tenacity ?? 0) * 60 + (stats4.potency ?? 0) * 80 + (stats4.penetration ?? 0) * 135 + Math.max(0, (stats4.classHealing ?? 1) - 1) * 80)
+var statScore = (stats4, level, classId) => Math.max(0, Math.round(
+  COMBAT_POWER_BOOST * // Per-class primary-stat weighting: the rating must value the stats a class
+  // actually fights with, or it understates every Tank build. See CLASS_COMBAT_SCALING.
+  (classScaledRating(classId, stats4.attack, stats4.defense, stats4.hp) + (stats4.power ?? 0) * 4 + level * COMBAT_POWER_LEVEL_WEIGHT + (stats4.critChance ?? 0) * 220 + (stats4.critMultiplier ?? 1.5) * 18 + (stats4.accuracy ?? 0.84) * 45 + (stats4.evasion ?? 0.04) * 50 + (stats4.haste ?? 0.05) * 150 + (stats4.armor ?? 0) * 110 + (stats4.ward ?? 0) * 140 + (stats4.tenacity ?? 0) * 60 + (stats4.potency ?? 0) * 80 + (stats4.penetration ?? 0) * 135 + Math.max(0, (stats4.classHealing ?? 1) - 1) * 80)
 ));
 function combatPowerRating(state) {
   const character = state.character;
   if (!character) return { total: 0, player: 0, companion: 0, rows: [] };
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
-  const stats4 = effectiveStats(state), player = statScore(stats4, powerLevel);
+  const stats4 = effectiveStats(state), player = statScore(stats4, powerLevel, character.classId);
   const role = CLASSES.find((def2) => def2.id === character.classId)?.role;
   const baseScale = earlyLevelBaseStatScale(character.level), baseHp = character.hp * baseScale, baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
   const base = statScore({
     hp: baseHp,
     attack: baseAttack,
     defense: baseDefense,
-    power: Math.round(baseAttack * 1.5 + baseDefense * 0.8 + baseHp * 0.08 + powerLevel * 3.5),
+    power: Math.round(classScaledPower(character.classId, baseAttack, baseDefense, baseHp) + powerLevel * 3.5),
     critChance: role === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,
     evasion: role === "Damage" ? 0.07 : 0.04,
     haste: 0.05
-  }, powerLevel);
+  }, powerLevel, character.classId);
   const unequipped = { ...state, character: { ...character, equipment: {}, equipmentInstanceIds: {} } };
-  const withoutGear = statScore(effectiveStats(unequipped), powerLevel);
+  const withoutGear = statScore(effectiveStats(unequipped), powerLevel, character.classId);
   const build = player - withoutGear;
   const passive2 = withoutGear - base;
   const id = character.equippedCombatCompanionId, def = id ? combatCompanionDef(id) : void 0, progress = id ? state.account.combatCompanionProgress?.[id] : void 0;
@@ -66314,62 +66633,6 @@ function summarizeGemLoadoutV1(entries) {
 // online/coop-loadout.ts
 init_progression();
 
-// src/server/combat/content/launch-combat.ts
-var stats3 = (maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance = 0.08, haste = 0.05) => ({ maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance, critMultiplier: 1.5, haste });
-var dmg = (id, name, coeff, cooldownMs, priority, extra = {}) => ({ id, name, cooldownMs, castTimeMs: 0, target: "current_target", priority, effects: [{ kind: "damage", coeff, damageType: "physical" }], ...extra });
-function launchPlayer(classId, level = 25) {
-  const scale = level / 25;
-  const common = { team: "players", level, basicAttackMs: 2400, basicAttackCoeff: 0.7 };
-  const make = (name, role, s, abilities) => ({ id: `P_${classId}`, classId, name, ...common, role, stats: s, abilities });
-  switch (classId) {
-    case "Ironwarden":
-      return make("Ironwarden", "tank", stats3(5200 * scale, 420 * scale, 180 * scale, 1500 * scale, 680, 180, 0.05, 0.03), [
-        { id: "IW_TAUNT", name: "Rune Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.55, threatMultiplier: 4 }] },
-        { id: "IW_WARD", name: "Oathwall", cooldownMs: 12e3, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "shield", coeff: 2.4 }] },
-        dmg("IW_BASH", "Rune Bash", 1.05, 6500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 1.05, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
-      ]);
-    // Newer solo tanks retain their relative base HP/ATK/DEF budgets against
-    // Ironwarden (164/155,14/15,20/19 and 150/155,17/15,17/19).
-    case "Bastion":
-      return make("Bastion", "tank", stats3(5200 * 164 / 155 * scale, 420 * 14 / 15 * scale, 180 * scale, 1500 * 20 / 19 * scale, 680, 180, 0.05, 0.03), [
-        { id: "BT_CHALLENGE", name: "Bastion Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.45, threatMultiplier: 4 }] },
-        { id: "BT_FORTRESS", name: "Layered Fortress", cooldownMs: 12e3, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "shield", coeff: 2.7 }] },
-        dmg("BT_REBUFF", "Fortress Rebuff", 0.8, 7500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 0.8, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
-      ]);
-    case "Dreadguard":
-      return make("Dreadguard", "tank", stats3(5200 * 150 / 155 * scale, 420 * 17 / 15 * scale, 180 * scale, 1500 * 17 / 19 * scale, 680, 180, 0.05, 0.03), [
-        { id: "DG_CHALLENGE", name: "Dread Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.75, threatMultiplier: 4 }] },
-        { id: "DG_SUSTAIN", name: "Grim Resolve", cooldownMs: 6500, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "heal", coeff: 3 }] },
-        dmg("DG_BIND", "Binding Chain", 0.95, 6500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 0.95, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
-      ]);
-    case "Dawnkeeper":
-      return make("Dawnkeeper", "support", stats3(3600 * scale, 300 * scale, 720 * scale, 820 * scale, 720, 230, 0.07, 0.08), [
-        { id: "DK_HEAL", name: "Dawn Mend", cooldownMs: 4200, castTimeMs: 500, target: "lowest_hp_ally", priority: 100, aiCondition: "ally_below_50", effects: [{ kind: "heal", coeff: 1.25 }] },
-        { id: "DK_HOT", name: "Sunthread", cooldownMs: 8e3, castTimeMs: 0, target: "threatened_ally", priority: 80, aiCondition: "ally_below_80_or_targeted", effects: [{ kind: "hot", coeff: 0.34, durationMs: 6e3, tickMs: 2e3 }] },
-        dmg("DK_SMITE", "Sun Smite", 0.75, 5500, 40)
-      ]);
-    case "Stonecaller":
-      return make("Stonecaller", "support", stats3(4100 * scale, 340 * scale, 570 * scale, 1050 * scale, 690, 190, 0.06, 0.04), [
-        { id: "SC_SHIELD", name: "Resonant Armor", cooldownMs: 7e3, castTimeMs: 0, target: "threatened_ally", priority: 90, aiCondition: "ally_below_80_or_targeted", effects: [{ kind: "shield", coeff: 1.1 }] },
-        { id: "SC_HEAL", name: "River Stone", cooldownMs: 6500, castTimeMs: 0, target: "lowest_hp_ally", priority: 85, aiCondition: "ally_below_50", effects: [{ kind: "heal", coeff: 0.8 }] },
-        dmg("SC_THUNDER", "Thunder Totem", 0.95, 6e3, 55, { effects: [{ kind: "damage", coeff: 0.95, damageType: "nature" }, { kind: "debuff", tag: "damage_taken", value: 0.05, durationMs: 4e3 }] })
-      ]);
-    case "Wayfinder":
-      return make("Wayfinder", "damage", stats3(3300 * scale, 610 * scale, 100, 700 * scale, 810, 270, 0.15, 0.1), [dmg("WF_QUARRY", "Perfect Quarry", 1.75, 7e3, 90), dmg("WF_SHOT", "Windshot", 1.1, 4500, 70)]);
-    case "Ravager":
-      return make("Ravager", "damage", stats3(4e3 * scale, 650 * scale, 80, 900 * scale, 700, 160, 0.12, 0.05), [dmg("RV_CRUSH", "Crush Guard", 1.6, 6500, 85, { effects: [{ kind: "damage", coeff: 1.6 }, { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 5e3 }] }), dmg("RV_SWING", "Titan Swing", 1.15, 4200, 65)]);
-    case "Hexweaver":
-      return make("Hexweaver", "damage", stats3(3e3 * scale, 620 * scale, 120, 620 * scale, 790, 250, 0.13, 0.09), [
-        { id: "HX_CURSE", name: "Black Thread", cooldownMs: 6500, castTimeMs: 600, target: "current_target", priority: 90, effects: [{ kind: "damage", coeff: 0.65, damageType: "shadow" }, { kind: "dot", coeff: 0.3, damageType: "shadow", durationMs: 6e3, tickMs: 2e3 }] },
-        dmg("HX_NULL", "Null Script", 1.25, 7e3, 80, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 1.25, damageType: "arcane" }, { kind: "interrupt" }], aiCondition: "target_casting" })
-      ]);
-    case "Knife Dancer":
-      return make("Knife Dancer", "damage", stats3(3150 * scale, 640 * scale, 70, 660 * scale, 800, 330, 0.18, 0.14), [dmg("KD_LOOP", "Scarlet Loop", 1.35, 5e3, 85), dmg("KD_FEINT", "Feintstep", 1, 3800, 75)]);
-    default:
-      throw new Error(`unknown_class:${classId}`);
-  }
-}
-
 // src/server/coop/role-readiness.ts
 var CLASS_ROLES = Object.freeze({
   IRONWARDEN: "tank",
@@ -66411,6 +66674,7 @@ var ROOTBOUND_ROLE_REFERENCES = Object.freeze({
 function referenceStats(classId) {
   const reference = createCharacter(newGame(0), classId, "Calibration");
   reference.character.equipment = Object.fromEntries(noviceSetFor(classId).slots.map((slot) => [slot, noviceItemId(classId, slot)]));
+  reference.character.level = EARLY_LEVEL_FULL_STRENGTH_LEVEL;
   return effectiveStats(reference);
 }
 function deriveOnlineCoopLoadout(accountId, state, version) {
@@ -66475,6 +66739,8 @@ function deriveOnlineCoopLoadout(accountId, state, version) {
       evasion: kit.stats.evasion * actual.evasion / reference.evasion * levelScale,
       critChance: kit.stats.critChance + (actual.critChance - reference.critChance),
       haste: kit.stats.haste + (actual.haste - reference.haste),
+      // Equipment Ability Damage (class-skill damage only); omitted at 0 so unchanged loadouts keep their hash.
+      ...bonus.abilityDamage > 0 ? { abilityDamagePct: Math.min(0.5, bonus.abilityDamage) } : {},
       ...actual.critMultiplier !== reference.critMultiplier ? { critMultiplier: kit.stats.critMultiplier + (actual.critMultiplier - reference.critMultiplier) } : {},
       ...effectGems.length ? { effectGems } : {}
     }
@@ -66490,7 +66756,7 @@ var RpcRegionalCombatStore = class {
   services;
   accountId;
   reserve(input) {
-    return this.services.rpc("reserve_regional_combat_server_v1", {
+    const args = {
       p_account_id: this.accountId,
       p_character_id: input.characterId,
       p_request_id: input.requestId,
@@ -66502,7 +66768,9 @@ var RpcRegionalCombatStore = class {
       p_content_id: input.contentId,
       p_server_seed: input.serverSeed,
       p_player_definition: input.player
-    });
+    };
+    const tonicId = input.player.storyBossTonicId;
+    return tonicId ? this.services.rpc("reserve_regional_combat_with_tonic_server_v1", { ...args, p_tonic_id: tonicId }) : this.services.rpc("reserve_regional_combat_server_v1", args);
   }
   async load(receiptId) {
     const row = await this.services.rpc("load_regional_combat_server_v1", { p_account_id: this.accountId, p_receipt_id: receiptId });
@@ -66516,6 +66784,53 @@ var RpcRegionalCombatStore = class {
     return this.services.rpc("commit_regional_combat_result_server_v1", { p_account_id: this.accountId, p_receipt_id: input.receiptId, p_result: input });
   }
 };
+var STORY_BOSSES_V1 = {
+  BOSS_002: { encounter: SAND_TYRANT_ENCOUNTER, snapshot: sandTyrantPlayerSnapshot },
+  BOSS_003: { encounter: FROST_WYRM_ENCOUNTER, snapshot: frostWyrmPlayerSnapshot }
+};
+function storyBossTonicV1(contentId, tonicId) {
+  if (tonicId === void 0) return void 0;
+  const tonic = STORY_BOSSES_V1[contentId] && /^[A-Z_]{2,64}$/.test(tonicId) ? potionDef(tonicId) : void 0;
+  if (!tonic || tonic.effect.kind !== "preparation") throw new GameplayError("invalid_tonic_selection");
+  return tonic;
+}
+function storyBossReplayCues(battle, playerName) {
+  const important = [], actions = [];
+  for (const event of battle.events) {
+    const amount = event.amount === void 0 ? void 0 : Number(event.amount.toFixed(2));
+    if (event.type === "phase") important.push({ atMs: event.atMs, type: "phase", actorName: battle.bossName, abilityName: event.label });
+    else if (event.type === "telegraph") important.push({ atMs: event.atMs, type: "cast", actorName: battle.bossName, targetName: playerName, abilityName: event.label.replace(/ incoming$/, "") });
+    else if (event.type === "victory") important.push({ atMs: event.atMs, type: "victory" });
+    else if (event.type === "defeat") important.push({ atMs: event.atMs, type: "wipe" });
+    else if (event.type === "boss_hit" && amount !== void 0) actions.push({ atMs: event.atMs, type: "damage", actorName: battle.bossName, targetName: playerName, abilityName: event.label, amount, ...event.critical ? { critical: true } : {} });
+    else if (event.type === "player_hit" && amount !== void 0 && (event.critical || event.skillKind === "damage")) actions.push({ atMs: event.atMs, type: "damage", actorName: playerName, targetName: battle.bossName, abilityName: event.skillKind === "damage" ? event.label : "Basic Attack", amount, ...event.critical ? { critical: true } : {} });
+    else if (event.type === "class_skill" && amount !== void 0) actions.push({ atMs: event.atMs, type: event.skillKind === "heal" ? "heal" : "shield", actorName: playerName, targetName: playerName, abilityName: event.label, amount });
+  }
+  const sampled = actions.length <= 14 ? actions : Array.from({ length: 14 }, (_, i) => actions[Math.min(actions.length - 1, Math.floor(i * actions.length / 14))]);
+  return [...important, ...sampled].sort((a, b) => a.atMs - b.atMs).slice(0, 24);
+}
+function resolveStoryBossReservationV1(reservation, seed) {
+  const snapshot2 = reservation.player.storyBossSnapshot;
+  const boss2 = STORY_BOSSES_V1[reservation.contentId];
+  if (!boss2 || !snapshot2 || typeof snapshot2 !== "object") return void 0;
+  const battle = simulateStoryBossBattle(boss2.encounter, snapshot2, seed, "story");
+  const healingDone = battle.events.reduce((total, event) => total + (event.type === "class_skill" && event.skillKind === "heal" ? event.amount ?? 0 : 0), 0);
+  return {
+    victory: battle.won,
+    reason: battle.won ? "victory" : "wipe",
+    durationMs: battle.durationMs,
+    eventDigest: createHash3("sha256").update(JSON.stringify(battle.events)).digest().toString("hex"),
+    damageDone: battle.bossMaxHp - battle.finalBossHp,
+    healingDone,
+    playerHp: battle.finalPlayerHp,
+    playerMaxHp: battle.playerMaxHp,
+    playerName: snapshot2.name,
+    enemyHp: battle.finalBossHp,
+    enemyMaxHp: battle.bossMaxHp,
+    enemyName: battle.bossName,
+    replayCues: storyBossReplayCues(battle, snapshot2.name)
+  };
+}
 function projection(reservation) {
   return { receiptId: reservation.receiptId, encounterId: reservation.encounterId, zoneId: reservation.zoneId, kind: reservation.kind, contentId: reservation.contentId, status: "ready_to_resolve" };
 }
@@ -66530,11 +66845,14 @@ var OnlineRegionalCombatRuntimeV1 = class {
     const game = await this.services.rpc("load_online_game_server_v1", { p_account_id: accountId });
     if (!game.state?.character) throw new GameplayError("character_required");
     if (game.state.character.id !== request.characterId) throw new GameplayError("character_not_owned", 403);
+    const tonic = storyBossTonicV1(encounter.contentId, request.tonicId);
     const loadout = deriveOnlineCoopLoadout(accountId, game.state, game.version);
     if (!loadout.legalEquipment) throw new GameplayError("illegal_equipment");
     const access = await this.services.rpc("regional_combat_access_server_v1", { p_account_id: accountId, p_character_id: request.characterId, p_zone_id: encounter.zoneId, p_content_id: encounter.contentId, p_required_level: rebasedCombatLevelFromLegacyLevel(encounter.level) });
     if (!access.allowed) throw new GameplayError(access.reason ?? "regional_encounter_locked", 403);
     const role = deriveRole(loadout.classId), snapshot2 = { ...loadout.stats, role };
+    const storyBoss = STORY_BOSSES_V1[encounter.contentId];
+    const extra = storyBoss ? { storyBossSnapshot: storyBoss.snapshot(game.state, tonic), ...tonic ? { storyBossTonicId: tonic.id } : {} } : void 0;
     const store = new RpcRegionalCombatStore(this.services, accountId);
     const reservation = await startRegionalCombatV1({
       store,
@@ -66542,15 +66860,15 @@ var OnlineRegionalCombatRuntimeV1 = class {
         async assertEncounterUnlocked() {
         },
         async loadVerifiedPlayer() {
-          return { snapshot: snapshot2, abilities: structuredClone(loadout.abilities) };
+          return { snapshot: snapshot2, abilities: structuredClone(loadout.abilities), ...extra ? { extra } : {} };
         }
       },
       rewards: this.services,
       randomId: () => this.services.randomId(),
       randomSeed: () => this.services.randomId() + this.services.randomId(),
       nowMs: () => game.serverNow
-    }, { accountId, characterId: request.characterId, encounterId: request.encounterId, requestId: request.requestId });
-    return projection(reservation);
+    }, { accountId, characterId: request.characterId, encounterId: request.encounterId, requestId: request.requestId, ...tonic ? { tonicId: tonic.id } : {} });
+    return { ...projection(reservation), tonicId: reservation.player.storyBossTonicId ?? null };
   }
   async cadence(accountId) {
     const game = await this.services.rpc("load_online_game_server_v1", { p_account_id: accountId });
@@ -66564,6 +66882,7 @@ var OnlineRegionalCombatRuntimeV1 = class {
     const store = new RpcRegionalCombatStore(this.services, accountId);
     const resolution = await resolveRegionalCombatV1({
       store,
+      resolveBoss: resolveStoryBossReservationV1,
       authorizer: { async assertEncounterUnlocked() {
         throw new Error("not_used");
       }, async loadVerifiedPlayer() {
@@ -66612,11 +66931,11 @@ function regionalCombatHandlerV1(services2) {
       }
       if (!body || typeof body !== "object" || Array.isArray(body)) throw new GameplayError("invalid_request");
       const row = body;
-      if (Object.keys(row).some((key) => !["requestId", "characterId", "encounterId"].includes(key)) || typeof row.requestId !== "string" || typeof row.characterId !== "string" || typeof row.encounterId !== "string") throw new GameplayError("invalid_request");
+      if (Object.keys(row).some((key) => !["requestId", "characterId", "encounterId", "tonicId"].includes(key)) || typeof row.requestId !== "string" || typeof row.characterId !== "string" || typeof row.encounterId !== "string" || row.tonicId !== void 0 && typeof row.tonicId !== "string") throw new GameplayError("invalid_request");
       return json3(await runtime.start(accountId, row));
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error";
-      const status = error instanceof GameplayError ? error.status : /owner_mismatch|not_owned/.test(message) ? 403 : /cooldown|daily_cap/.test(message) ? 429 : /invalid_|unknown_|locked|below_level|not_active/.test(message) ? 400 : 503;
+      const status = error instanceof GameplayError ? error.status : /owner_mismatch|not_owned/.test(message) ? 403 : /cooldown|daily_cap/.test(message) ? 429 : /invalid_|unknown_|locked|below_level|not_active|tonic_not_carried|character_mismatch/.test(message) ? 400 : 503;
       return json3({ error: status === 503 ? "Server temporarily unavailable. Retry the pending action." : message }, status);
     }
   };

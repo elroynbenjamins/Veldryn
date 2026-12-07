@@ -61,7 +61,7 @@ If a request cannot be completed within 30 days, tell the player why before the 
 ## 3a. The blocking cases and the default for each (owner decisions)
 
 These are the records that stop or distort a plain account deletion. Each default below is what the
-script does today. **Each is a recommendation for the owner to confirm or change.**
+script does today. The owner approved these defaults on 2026-12-06; they remain the owner's to change.
 
 | Case | What a plain delete would do | Recommended default |
 |---|---|---|
@@ -91,5 +91,5 @@ script does today. **Each is a recommendation for the owner to confirm or change
 - Foreign keys were read from production on 2026-12-06: 172 cascade, 20 set to empty, 11 block. Of the 11
   blocking ones, only guild ownership and event dungeon completions concern ordinary players; the rest
   are staff tables. New tables added later may add blockers; the script then stops safely.
-- The rule in step 3 of section 2 (hand a finished co-op run to another member) is a proposal and should
-  be confirmed by the owner.
+- The owner confirmed on 2026-12-06: 30 days, the 7-day wait, and handing a finished co-op run to another
+  member.

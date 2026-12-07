@@ -20,9 +20,11 @@ export interface DungeonShopServerAccountSnapshot {
  shopEnabled:boolean;
 }
 const category=(offer:typeof DUNGEON_SHOP_CATALOG_V1[number])=>
+ offer.grant.kind==='regional_chest'?'Regional Chest · 2 reward rolls':
  offer.grant.kind==='crafting_bundle'?offer.grant.quantity+' × '+offer.grant.itemId.replace(/_/g,' ')+' · Shared Bank':
  offer.grant.kind==='material'?offer.grant.quantity+' × '+offer.grant.itemId.replace(/_/g,' '):
  offer.grant.kind==='account_resource'?offer.grant.quantity+' '+(offer.grant.field==='bondstones'?'Bondstones':'Companion Essence'):
+ offer.grant.kind==='timed_consumable'?'+'+offer.grant.percent+'% '+offer.grant.buffTarget.replace(/_/g,' ')+' · '+Math.floor(offer.grant.durationSeconds/3600)+'h':
  offer.grant.bonus?'+ '+(offer.grant.bonus.activeBps/100).toFixed(2)+'% '+offer.grant.bonus.target+' equipped; +'+(offer.grant.bonus.ownedBps/100).toFixed(2)+'% owned':'Profile icon · visual only';
 
 function sanitizedSnapshot(raw:unknown):DungeonShopAccountViewV1 & Pick<DungeonShopServerAccountSnapshot,'releasedPrices'|'shopEnabled'>{
@@ -84,6 +86,8 @@ export function makeDungeonShopController(services:Services){
   async purchase(accountId:string,offerId:string,requestId:string){
    if(!dungeonShopPurchasesEnabledV1())throw new GameplayError('dungeon_shop_unreleased',403);
    if(!/^dshop_[a-z0-9_]{1,80}$/.test(offerId)||!DUNGEON_SHOP_CATALOG_V1.some(v=>v.id===offerId)||!/^[A-Za-z0-9_-]{8,128}$/.test(requestId))throw new GameplayError('invalid_dungeon_shop_request');
+   const offer=DUNGEON_SHOP_CATALOG_V1.find(v=>v.id===offerId);
+   if(offer?.grant.kind==='regional_chest')throw new GameplayError('use_chest_endpoint');
    return services.rpc<{status:'purchased'|'already_owned';balance:number}>('dungeon_shop_purchase_server_v1',{p_account_id:accountId,p_item_id:offerId,p_request_id:requestId});
   },
  };

@@ -1,9 +1,9 @@
 {
   "music": {
     "asterfall": {
-      "bpm": 102,
-      "seconds": 38.09,
-      "selection": "First Light",
+      "bpm": 112,
+      "seconds": 102.857,
+      "selection": "Hearthstone Square",
       "rights_status": "original-synthesis-no-third-party-samples"
     },
     "boss": {

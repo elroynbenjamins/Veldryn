@@ -8,7 +8,7 @@ import {deriveOnlineCoopLoadout} from '../coop-loadout';
 import {resolveAndFreezeLoadout} from '../../src/server/coop/loadout-snapshots';
 import {MemoryQModeRunRepository,QModeService} from '../../src/server/coop/qmode';
 import {EXPEDITIONS} from '../../src/server/expeditions/content/launch-content';
-import {publishedRegularDungeon,regularDungeonTierRequiredLevel,regularDungeonTierRequiredPower} from '../../src/server/coop/dungeon-entry-policy';
+import {publishedRegularDungeon,regularDungeonTierRequiredLevel,regularDungeonTierCalibrationPower} from '../../src/server/coop/dungeon-entry-policy';
 import {REGIONAL_DUNGEON_BALANCE_VERSION} from '../../src/server/coop/regional-power-balance';
 
 /** Test real published regional runs at 105% of the tier-one entry CP floor.
@@ -19,7 +19,7 @@ import {REGIONAL_DUNGEON_BALANCE_VERSION} from '../../src/server/coop/regional-p
 function frozen(classId:ClassId,index:number,dungeonId:string){
  const dungeon=EXPEDITIONS[dungeonId];
  const minimumLevel=regularDungeonTierRequiredLevel(dungeon,1);
- const minimumPower=regularDungeonTierRequiredPower(dungeon,1);
+ const minimumPower=regularDungeonTierCalibrationPower(dungeon,1);
  const state=createCharacter(newGame(0),classId,'Balance '+String.fromCharCode(65+index));
  const character=state.character!;
  character.id='character-'+index;

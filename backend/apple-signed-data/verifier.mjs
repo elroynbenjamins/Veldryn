@@ -1,7 +1,7 @@
 // Node.js server-only adapter. Not a Supabase Edge Function or HTTP service.
 import { SignedDataVerifier, Environment } from '@apple/app-store-server-library';
 import { Buffer } from 'node:buffer';
-import { X509Certificate } from 'node:crypto';
+import { X509Certificate, createHash } from 'node:crypto';
 import { APPLE_BUNDLE_ID, normalizeVerifiedAppleTransaction } from '../supabase/functions/_shared/apple-commerce-policy.mjs';
 import {APPLE_APP_ID,appleDeploymentEnvironments,appleDeploymentKnown} from '../supabase/functions/_shared/apple-deployment.mjs';
 
@@ -18,9 +18,13 @@ function requireStage(config){
 function trustedRoot(bytes){
  try{
   if(!(bytes instanceof Uint8Array)||bytes.length<100||bytes.length>4096)throw Error();
-  const certificate=new X509Certificate(Buffer.from(bytes));
-  if(!certificate.ca||certificate.fingerprint256.replace(/:/g,'').toLowerCase()!==APPLE_ROOT_G3_SHA256)throw Error();
-  return certificate.raw;
+  // A certificate's SHA-256 fingerprint is the SHA-256 of its DER bytes. It is
+  // computed from the bytes because Supabase's Edge runtime does not implement
+  // X509Certificate.fingerprint256 or .raw. Parsing still has to succeed.
+  const der=Buffer.from(bytes);
+  const certificate=new X509Certificate(der);
+  if(certificate.ca!==true||createHash('sha256').update(der).digest('hex')!==APPLE_ROOT_G3_SHA256)throw Error();
+  return der;
  }catch{throw new AppleSignedDataError('trust_configuration');}
 }
 function compactJws(value){

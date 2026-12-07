@@ -2,7 +2,7 @@
  * Never mounts authentication, live transports, save persistence, or privileged APIs.
  * Do not replace production release flags or grant real account entitlements here. */
 import {useState} from 'react';
-import {View,Text} from 'react-native';
+import {ScrollView,View,Text} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {GameThemeProvider} from '../theme/ThemeContext';
 import {GameLanguageProvider} from '../i18n/GameLanguageProvider';
@@ -20,11 +20,12 @@ import {CollectionsScreen} from '../screens/CollectionsScreen';
 import {MoreScreen} from '../screens/MoreScreen';
 import {NewUnlocksScreen} from '../screens/NewUnlocksScreen';
 import {AdminQaScreen} from '../screens/AdminQaScreen';
+import {WorldBossSeasonPreview} from '../components/WorldBossSeasonPreview';
 import type {ClassId} from '../core/types';
 
 export type AdditionalReviewScreen=
  'resources'|'journal'|'bestiary'|'mastery'|'daily'|'inbox'|'bonuses'|'characters'|
- 'arena'|'collections'|'account'|'unlocks'|'admin';
+ 'arena'|'collections'|'account'|'unlocks'|'admin'|'worldboss';
 
 const noop=()=>{};
 export default function AdditionalScreensReview({screen}:{screen:AdditionalReviewScreen}){
@@ -54,6 +55,7 @@ export default function AdditionalScreensReview({screen}:{screen:AdditionalRevie
   case 'collections':body=<CollectionsScreen state={state} onChange={setState}/>;break;
   case 'account':body=<MoreScreen language={state.settings.language} character={state.character} accountStatus="local" onNavigate={navigate} onOpenAdminQa={()=>setSelected('admin')} onOpenRoadmap={noop}/>;break;
   case 'unlocks':body=<NewUnlocksScreen language={state.settings.language} entries={[]} onBack={noop} onCustomize={noop}/>;break;
+  case 'worldboss':body=<ScrollView contentContainerStyle={{padding:10}}><WorldBossSeasonPreview/></ScrollView>;break;
   case 'admin':body=<AdminQaScreen state={state} onChange={setState} onClose={()=>setSelected('account')} onOpenDungeon={noop}/>;break;
  }
  return <SafeAreaProvider><GameThemeProvider themeId="obsidian"><GameLanguageProvider language="en">

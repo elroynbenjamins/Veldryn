@@ -44,36 +44,36 @@ function addMods(to:MutableMods,from:Modifiers,scale=1){
 }
 /** Unique per-specialization bounded modifiers; no client-provided values. */
 const specMods:Readonly<Record<string,Modifiers>>={
-  Sentinel:{defense:.04,shield:.06},Warlord:{attack:.05,direct:.03},
-  Fortress:{defense:.06,hp:.03,shield:.07},Guardian:{shield:.12,healingPower:.02},
-  Bloodbound:{hp:.04,heal:.09},Harbinger:{attack:.05,direct:.04},
-  Deadeye:{critChance:.02,direct:.04},Pathfinder:{haste:.04,cooldown:-.03},
-  Executioner:{direct:.05,critMultiplier:.04},Berserker:{haste:.05,attack:.02},
+  Sentinel:{defense:.06,shield:.10},Warlord:{attack:.06,direct:.06},
+  Fortress:{defense:.06,hp:.04,shield:.08},Guardian:{shield:.12,healingPower:.05},
+  Bloodbound:{hp:.05,heal:.12},Harbinger:{attack:.06,direct:.06},
+  Deadeye:{critChance:.04,direct:.06},Pathfinder:{haste:.06,cooldown:-.05},
+  Executioner:{direct:.07,critMultiplier:.10},Berserker:{haste:.07,attack:.04},
   // Hidden balance candidate: modest shared spell-power floor, separate DoT/direct identities.
   // Preserve healing, critical chance, control timing and resource mechanics.
   Cursebinder:{attack:.06,dot:.20,heal:.02},Voidcaller:{attack:.06,direct:.14,critChance:.01},
-  Bladedancer:{haste:.04,critChance:.015},Shadowblade:{evasion:28,defense:.02},
-  Lightbringer:{heal:.10,hot:.06},Sunwarden:{direct:.05,shield:.04},
-  Earthwarden:{shield:.12,defense:.03},Runeshaper:{haste:.03,direct:.04},
+  Bladedancer:{haste:.06,critChance:.03},Shadowblade:{evasion:42,defense:.04,direct:.04},
+  Lightbringer:{heal:.12,hot:.08},Sunwarden:{direct:.08,shield:.07},
+  Earthwarden:{shield:.12,defense:.05},Runeshaper:{haste:.05,direct:.07},
 };
 /** Stat-only passive effects implemented in this slice. More complex procs are gated. */
 const passiveMods:Readonly<Record<string,Modifiers>>={
-  'IRONWARDEN:Iron Skin':{defense:.015},'IRONWARDEN:Firm Challenge':{threat:.05},
-  'IRONWARDEN:Shared Resolve':{shield:.02},
-  'BASTION:Stonehide':{defense:.015},'BASTION:Thick Walls':{shield:.02},
-  'BASTION:Cover Line':{shield:.02},'BASTION:Heavy Presence':{threat:.05},
-  'DREADGUARD:Blood Iron':{heal:.02},'DREADGUARD:Dark Presence':{threat:.05},
-  'WAYFINDER:Eagle Eye':{accuracy:14},'WAYFINDER:Quick Nock':{haste:.01},
-  'WAYFINDER:Lightfoot':{evasion:14},
-  'RAVAGER:Scarred':{hp:.01},
-  'HEXWEAVER:Deep Ink':{dot:.02},
-  'HEXWEAVER:Spell Force':{direct:.015},'HEXWEAVER:Arcane Footing':{evasion:14},
-  'KNIFE_DANCER:Quick Steel':{haste:.01},'KNIFE_DANCER:Fine Edge':{accuracy:14},
-  'KNIFE_DANCER:Light Steps':{evasion:14},
-  'DAWNKEEPER:Gentle Hands':{heal:.015},'DAWNKEEPER:Healing Flow':{hot:.02},
-  'DAWNKEEPER:Blessed Shield':{shield:.02},
-  'STONECALLER:Stone Bond':{shield:.02},'STONECALLER:Earthskin':{defense:.01},
-  'STONECALLER:Clear Tone':{heal:.015},
+  'IRONWARDEN:Iron Skin':{defense:.03},'IRONWARDEN:Firm Challenge':{threat:.05},
+  'IRONWARDEN:Shared Resolve':{shield:.04},
+  'BASTION:Stonehide':{defense:.03},'BASTION:Thick Walls':{shield:.04},
+  'BASTION:Cover Line':{shield:.04},'BASTION:Heavy Presence':{threat:.05},
+  'DREADGUARD:Blood Iron':{heal:.04},'DREADGUARD:Dark Presence':{threat:.05},
+  'WAYFINDER:Eagle Eye':{accuracy:28},'WAYFINDER:Quick Nock':{haste:.02},
+  'WAYFINDER:Lightfoot':{evasion:28},
+  'RAVAGER:Scarred':{hp:.02},
+  'HEXWEAVER:Deep Ink':{dot:.04},
+  'HEXWEAVER:Spell Force':{direct:.03},'HEXWEAVER:Arcane Footing':{evasion:28},
+  'KNIFE_DANCER:Quick Steel':{haste:.02},'KNIFE_DANCER:Fine Edge':{accuracy:28},
+  'KNIFE_DANCER:Light Steps':{evasion:28},
+  'DAWNKEEPER:Gentle Hands':{heal:.03},'DAWNKEEPER:Healing Flow':{hot:.04},
+  'DAWNKEEPER:Blessed Shield':{shield:.04},
+  'STONECALLER:Stone Bond':{shield:.04},'STONECALLER:Earthskin':{defense:.02},
+  'STONECALLER:Clear Tone':{heal:.03},
 };
 // Passive procs requiring resources, conditional triggers or extra duration are deliberately gated.
 const supportedPassiveKeys=new Set(Object.keys(passiveMods));

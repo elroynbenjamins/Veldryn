@@ -54,17 +54,13 @@ assert(backend.includes('account.releasedPrices[offer.id]'),'server prices come 
 assert(backend.includes("published?quote.status:'unreleased'"),'disabled offers cannot render as purchasable');
 assert(catalog.includes("DUNGEON_SHOP_LIVE_V1 = true"),'DB gate, not stale hardcoded preview, owns release');
 
-// Every active Dungeon Shop material/currency offer must render its exact existing
-// pixel artwork, not the generic diamond that previously filled all item cards.
-for(const [offerId,resourceId] of Object.entries({
- dshop_tempering_satchel:'TEMPERING_DUST',
- dshop_gem_dust_cache:'GEM_DUST',
- dshop_tempering_core_cache:'TEMPERING_CORE',
- dshop_companion_essence:'essence',
- dshop_bondstone:'bondstones',
+// Regional chest offers must map to their chest region artwork.
+for(const [offerId,chestRegion] of Object.entries({
+ dshop_asterfall_chest:'Asterfall',
+ dshop_sunscar_chest:'Sunscar',
+ dshop_frostmarch_chest:'Frostmarch',
 })){
- assert(shopView.includes(offerId+ ":'" +resourceId+ "'"),'missing shop icon mapping: '+offerId);
- assert((resourceId==='essence'||resourceId==='bondstones'?resourceArt:ingredientArt).includes(resourceId+':require('),'missing pixel art: '+resourceId);
+ assert(shopView.includes(offerId+":'"+chestRegion+"'"),'missing chest region mapping: '+offerId);
 }
 assert(shopView.includes('<DungeonShopOfferIcon item={item}/>'),'offers must render their artwork');
 assert(shopView.includes('CATEGORY_PREVIEW_ART[item.category]'),'unreleased collectible previews must have category artwork');

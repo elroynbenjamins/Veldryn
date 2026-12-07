@@ -9,8 +9,8 @@ type LegacyWeaponBonusStat='maxHp'|'armor'|'ward'|'tenacity'|'critRate'|'haste'|
 export type WeaponBonusStat=LegacyWeaponBonusStat|'evasion'|'critDamage'|'abilityDamage'|'healingPower';
 type NewBonusStat=Exclude<WeaponBonusStat,LegacyWeaponBonusStat>;
 export interface WeaponBonusRoll{stat:WeaponBonusStat;basisPoints:number;}
-export const WEAPON_BONUS_ROLL_VERSION=7;
-export type WeaponBonusRollVersion=1|2|3|4|5|6|7;
+export const WEAPON_BONUS_ROLL_VERSION=8;
+export type WeaponBonusRollVersion=1|2|3|4|5|6|7|8;
 export const WEAPON_BONUS_LABELS:Readonly<Record<WeaponBonusStat,string>>={
   maxHp:'Max HP',armor:'Armor',ward:'Ward',tenacity:'Tenacity',
   critRate:'Crit Rate',haste:'Haste',penetration:'Penetration',
@@ -43,8 +43,19 @@ const ROLE_POOL:Readonly<Record<'Tank'|'Damage'|'Support',readonly WeaponBonusSt
 };
 /** A deliberately narrow, live-combat-safe pool: each stat changes hunts, bosses and frozen dungeon loadouts. */
 export const LAUNCH_SAFE_BONUS_STATS:readonly WeaponBonusStat[]=['maxHp','armor','critRate','critDamage','accuracy','evasion','haste'];
-/** 1.0.11 v7: identical, already-functional seven-stat pool for all classes and weapon tiers. */
-export const WEAPON_BONUS_CURRENT_POOL=LAUNCH_SAFE_BONUS_STATS;
+/** 2.0 v8: the seven v7 stats plus Ability Damage (class-skill damage in hunts, the
+ * Fallen Knight and dungeons) and Healing Power (class-skill healing). Each is
+ * capped at +50% in total (equipment-set-runtime), and only scales the class-skill
+ * share of output (20-35%), so a full stack is worth at most share x 50%. */
+export const ABILITY_POWER_BONUS_STATS:readonly WeaponBonusStat[]=[...LAUNCH_SAFE_BONUS_STATS,'abilityDamage','healingPower'];
+/** Pool newly minted weapons and equipment roll from. v7 receipts used LAUNCH_SAFE_BONUS_STATS. */
+export const WEAPON_BONUS_CURRENT_POOL=ABILITY_POWER_BONUS_STATS;
+/** Ability Damage and Healing Power ranges for v8: 3x the Haste range at the same band.
+ * 1% of either moves 0.2-0.35% of output (the class-skill share), so 3x keeps a roll's
+ * value in line with a Haste roll and a full stack in line with a full Haste stack. */
+export const ABILITY_POWER_BPS_BY_BAND:Readonly<Record<2|3|5|7|9,readonly [number,number]>>={
+  2:[120,330],3:[240,600],5:[360,750],7:[450,900],9:[600,1050],
+};
 export const LAUNCH_SAFE_ROLE_POOL:Readonly<Record<'Tank'|'Damage'|'Support',readonly WeaponBonusStat[]>>={
   Tank:['maxHp','armor','evasion','haste'],
   Damage:['critRate','critDamage','accuracy','evasion','haste'],
@@ -93,17 +104,18 @@ const V1_RANGE_BY_BAND:Readonly<Partial<Record<WeaponTierBand,readonly [number,n
 export function weaponBonusRange(
   tier:number,stat:WeaponBonusStat,version:WeaponBonusRollVersion=WEAPON_BONUS_ROLL_VERSION,rarity:ItemRarity='uncommon',
 ):readonly [number,number]|undefined{
-  const band:WeaponTierBand|undefined=tier===1&&(version===6||version===7)?2:tier===9?9:tier>=7&&tier<=8?7:tier>=5&&tier<=6?5:tier>=3&&tier<=4?3:tier===2?2:undefined;
-  if(band===undefined||(tier===1&&version!==6&&version!==7))return undefined;
+  const band:WeaponTierBand|undefined=tier===1&&(version===6||version===7||version===8)?2:tier===9?9:tier>=7&&tier<=8?7:tier>=5&&tier<=6?5:tier>=3&&tier<=4?3:tier===2?2:undefined;
+  if(band===undefined||(tier===1&&version!==6&&version!==7&&version!==8))return undefined;
   if((version===6||version===7)&&!LAUNCH_SAFE_BONUS_STATS.includes(stat))return undefined;
+  if(version===8&&!ABILITY_POWER_BONUS_STATS.includes(stat))return undefined;
   const legacy=(WEAPON_BONUS_BPS_BY_BAND[band] as Partial<Record<WeaponBonusStat,readonly [number,number]>>)[stat];
   if(version===1)return V1_RANGE_BY_BAND[band];
   if(version===2)return legacy;
-  if(version!==3&&version!==4&&version!==5&&version!==6&&version!==7)return undefined;
+  if(version!==3&&version!==4&&version!==5&&version!==6&&version!==7&&version!==8)return undefined;
   // Historical v1-v6 ranges remain untouched; newly minted v7 uses only seven universally useful stats.
   if((version===4||version===5||version===6||version===7)&&stat==='abilityDamage')return undefined;
-  if((version===5||version===6||version===7)&&stat==='tenacity')return undefined;
-  const baseline=legacy??V3_EXTRA_BPS_BY_BAND[band][stat as NewBonusStat];
+  if((version===5||version===6||version===7||version===8)&&stat==='tenacity')return undefined;
+  const baseline=version===8&&(stat==='abilityDamage'||stat==='healingPower')?ABILITY_POWER_BPS_BY_BAND[band]:legacy??V3_EXTRA_BPS_BY_BAND[band][stat as NewBonusStat];
   if(!baseline)return undefined;
   if(tier===1){
     // T1 receives one smaller roll. Quantize before rarity scaling; never exceed T2 base strength.
@@ -122,9 +134,9 @@ export function weaponBonusConfig(itemId:string,rarity:ItemRarity,version:Weapon
   try{item=itemDef(itemId);}catch{return undefined;}
   const tier=Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0);
   const role=CLASSES.find(c=>c.id===item.classRestriction)?.role;
-  if(item.type!=='gear'||item.slot!=='weapon'||tier<1||tier>9||(tier===1&&version!==6&&version!==7)||(version!==7&&!role))return undefined;
-  const count=tier>=5||((version===7||tier>=3)&&HIGH_RARITIES.includes(rarity))?2:1;
-  const pool:readonly WeaponBonusStat[]=version===7?WEAPON_BONUS_CURRENT_POOL:version===6?LAUNCH_SAFE_ROLE_POOL[role!]:version===5?ROLE_POOL[role!]:version===4?V4_ROLE_POOL[role!]:version===3?V3_ROLE_POOL[role!]:LEGACY_ROLE_POOL[role!];
+  if(item.type!=='gear'||item.slot!=='weapon'||tier<1||tier>9||(tier===1&&version!==6&&version!==7&&version!==8)||(version!==7&&version!==8&&!role))return undefined;
+  const count=tier>=5||((version===7||version===8||tier>=3)&&HIGH_RARITIES.includes(rarity))?2:1;
+  const pool:readonly WeaponBonusStat[]=version===8?ABILITY_POWER_BONUS_STATS:version===7?LAUNCH_SAFE_BONUS_STATS:version===6?LAUNCH_SAFE_ROLE_POOL[role!]:version===5?ROLE_POOL[role!]:version===4?V4_ROLE_POOL[role!]:version===3?V3_ROLE_POOL[role!]:LEGACY_ROLE_POOL[role!];
   return {tier,role,count,pool};
 }
 
@@ -136,10 +148,10 @@ export function rollWeaponBonuses(itemId:string,rarity:ItemRarity,receiptKey:str
   const pool=[...cfg.pool],out:WeaponBonusRoll[]=[];
   const seed=`${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
   for(let index=0;index<cfg.count;index++){
-    const statUnit=deterministicCraftRarityRoll(`weapon-affix:v7:stat:${seed}:${index}`);
+    const statUnit=deterministicCraftRarityRoll(`weapon-affix:v8:stat:${seed}:${index}`);
     const position=Math.min(pool.length-1,Math.floor(statUnit*pool.length));
     const [stat]=pool.splice(position,1); // Two bonuses must have different stat types.
-    const valueUnit=deterministicCraftRarityRoll(`weapon-affix:v7:value:${seed}:${index}`);
+    const valueUnit=deterministicCraftRarityRoll(`weapon-affix:v8:value:${seed}:${index}`);
     const range=weaponBonusRange(cfg.tier,stat,WEAPON_BONUS_ROLL_VERSION,rarity)!;
     const steps=(range[1]-range[0])/STEP_BPS;
     out.push({stat,basisPoints:range[0]+STEP_BPS*Math.min(steps,Math.floor(valueUnit*(steps+1)))});

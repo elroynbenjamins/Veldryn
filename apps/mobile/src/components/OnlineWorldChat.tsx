@@ -1,4 +1,5 @@
 import {gameAlert} from '../core/game-alerts';
+import {SectionHeadingV2} from './GameUiV2';
 import {useSocialText} from '../i18n/social';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
@@ -31,7 +32,7 @@ export function OnlineWorldChat({playerName,language,unlockedEmoteIds=[],trayIds
  useEffect(()=>{setDrafts({});setSelected(null);pending.current.clear();},[accountId]);
  useEffect(()=>setSelected(null),[channelId]);
  if(!onlineConfigured)return null;
- if(!open&&!embedded)return <Panel><Text style={s.title}>{ot(language,'chat.world')}</Text><Text style={s.note}>{ot(language,'chat.closed')}</Text><GameButton title={ot(language,'chat.open')} onPress={()=>setOpen(true)}/></Panel>;
+ if(!open&&!embedded)return <Panel><SectionHeadingV2 domain="social">{ot(language,'chat.world')}</SectionHeadingV2><Text style={s.note}>{ot(language,'chat.closed')}</Text><GameButton title={ot(language,'chat.open')} onPress={()=>setOpen(true)}/></Panel>;
  const send=async()=>{
   const body=text.trim();if(!body||sending.current||!accountId)return;
   if(chatEmoteCount(body)>CHAT_MAX_EMOTES_PER_MESSAGE){gameAlert.alert(st("World chat"),st("Use at most 2 emotes in one message."));return}

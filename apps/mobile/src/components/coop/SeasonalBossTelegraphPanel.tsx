@@ -1,5 +1,5 @@
-import {useState} from 'react';
-import {Pressable,StyleSheet,Text,View} from 'react-native';
+import {useEffect,useRef,useState} from 'react';
+import {Animated,Easing,Pressable,StyleSheet,Text,View} from 'react-native';
 import {useCoopStyles} from '../../theme/useCoopStyles';
 import {useSocialText} from '../../i18n/social';
 import {useGameLanguage} from '../../i18n/GameLanguageProvider';
@@ -20,12 +20,18 @@ export function SeasonalBossTelegraphPanel({mechanic,recap,showPlan}:{mechanic?:
  const telegraph=mechanic?.telegraph;
  const priorityCast=telegraph?.castAbilities.find(ability=>ability.interruptible)??telegraph?.castAbilities[0];
  const priorityPhase=telegraph?.phases[0];
+ const kickerPulse=useRef(new Animated.Value(1)).current;
+ useEffect(()=>{
+  if(!showPlan){kickerPulse.stopAnimation();kickerPulse.setValue(1);return;}
+  const loop=Animated.loop(Animated.sequence([Animated.timing(kickerPulse,{toValue:1,duration:900,easing:Easing.inOut(Easing.quad),useNativeDriver:true}),Animated.timing(kickerPulse,{toValue:.55,duration:900,easing:Easing.inOut(Easing.quad),useNativeDriver:true})]));
+  loop.start();return()=>loop.stop();
+ },[showPlan,kickerPulse]);
  if(!mechanic&&!recap)return null;
  return <View style={s.stack}>
   {mechanic?<FantasyPanel variant={mechanic.tone==='danger'?'danger':mechanic.tone==='benefit'?'success':'default'}>
    <View style={s.head}>
     <View style={s.grow}>
-     <Text style={s.kicker}>{showPlan?st('FINAL BOSS'):st('BOSS OUTLOOK')}</Text>
+     <View style={s.kickerRow}><Animated.View style={[s.kickerDot,{opacity:kickerPulse}]}/><Text style={s.kicker}>{showPlan?st('FINAL BOSS'):st('BOSS OUTLOOK')}</Text></View>
      <Text style={s.title} numberOfLines={1}>{showPlan&&telegraph?telegraph.bossName:seasonalBossDisplayName(language,mechanic.label)}</Text>
     </View>
     {showPlan&&telegraph&&telegraph.phases.length>1?<Text style={s.phaseCount}>{telegraph.phases.length} {telegraph.phases.length===1?st('phase'):st('phases')}</Text>:null}
@@ -34,6 +40,7 @@ export function SeasonalBossTelegraphPanel({mechanic,recap,showPlan}:{mechanic?:
    {showPlan&&telegraph&&!detailsOpen&&(priorityCast||priorityPhase)?<View style={s.glance}>
     {priorityCast?<View style={s.glanceRow}><Text style={[s.actionLabel,priorityCast.interruptible?s.interrupt:s.watch]}>{priorityCast.interruptible?st('INTERRUPT'):st('WATCH')}</Text><Text style={s.glanceValue} numberOfLines={1}>{seasonalBossDisplayName(language,priorityCast.label)}</Text></View>:null}
     {priorityPhase?<View style={s.glanceRow}><Text style={s.threshold}>{priorityPhase.hpPct}% HP</Text><Text style={s.glanceValue} numberOfLines={1}>{seasonalBossDisplayName(language,priorityPhase.label)}</Text></View>:null}
+    {telegraph.phases.length>1?<View style={s.phaseBar}>{telegraph.phases.map(phase=><View key={phase.id} style={[s.phaseMark,{left:`${100-phase.hpPct}%`}]}/>)}</View>:null}
    </View>:null}
    {showPlan&&telegraph?<Pressable accessibilityRole="button" accessibilityLabel={detailsOpen?st('Hide boss details'):st('Boss details')} accessibilityState={{expanded:detailsOpen}} onPress={()=>setDetailsOpen(open=>!open)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
     <Text style={s.disclosureLabel}>{detailsOpen?st('Hide boss details'):st('Boss details')}</Text><Text style={s.disclosureGlyph}>{detailsOpen?'−':'+'}</Text>
@@ -66,6 +73,10 @@ const makeStyles=(C:CoopColors)=>StyleSheet.create({
  head:{flexDirection:'row',alignItems:'center',gap:coopSpacing.sm},
  grow:{flex:1,minWidth:0},
  kicker:{fontSize:11,lineHeight:16,color:C.gold,fontWeight:'800',letterSpacing:.8},
+ kickerRow:{flexDirection:'row',alignItems:'center',gap:6},
+ kickerDot:{width:7,height:7,borderRadius:4,backgroundColor:C.danger},
+ phaseBar:{height:4,marginTop:4,borderRadius:999,backgroundColor:C.surfaceRaised,position:'relative'},
+ phaseMark:{position:'absolute',top:-2,width:2,height:8,backgroundColor:C.gold,borderRadius:1},
  title:{fontSize:18,lineHeight:24,color:C.text,fontWeight:'800'},
  copy:{fontSize:13,lineHeight:19,color:C.textSecondary},
  phaseCount:{fontSize:11,lineHeight:16,color:C.textMuted,fontWeight:'700'},

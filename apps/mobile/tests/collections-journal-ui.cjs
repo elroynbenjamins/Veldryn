@@ -27,7 +27,7 @@ const modules={
  'react':React,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':native,
  '../i18n/GameLanguageProvider':{useGameLanguage:()=> 'en'},'../i18n/companions':{companionContent:(_,value)=>value},
  '../i18n/shared':{sharedText:(_,value)=>value},
- '../components/GameButton':{GameButton:'GameButton'},'../components/GameTextInput':{GameTextInput:'GameTextInput'},
+ '../components/GameButton':{GameButton:'GameButton'},'../components/GameUiV2':{ScreenTitleV2:({title,trailing})=>React.createElement(React.Fragment,null,React.createElement('Text',{accessibilityRole:'header'},title),trailing)},'../components/GameTextInput':{GameTextInput:'GameTextInput'},
  '../components/GameModalSurface':{GameModalSurface:'GameModalSurface',GameModalHeader:'GameModalHeader'},
  '../components/ProfileFrameOverlay':{ProfileFrameOverlay:'ProfileFrameOverlay'},'../components/ProfileIcon':{ProfileIcon:'ProfileIcon'},'../components/RegionArtwork':{RegionArtwork:'RegionArtwork'},
  '../core/profile-cosmetics':{BASE_PROFILE_BACKGROUNDS:[]},'../content/collectibles':{COLLECTIBLE_TARGET_LABELS:{attack:'Attack'}},

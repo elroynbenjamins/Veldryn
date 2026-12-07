@@ -4,6 +4,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {companionContent} from '../i18n/companions';
 import {sharedText} from '../i18n/shared';
 import {GameButton} from '../components/GameButton';
+import {ScreenTitleV2} from '../components/GameUiV2';
 import {GameTextInput} from '../components/GameTextInput';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {ProfileFrameOverlay} from '../components/ProfileFrameOverlay';
@@ -59,7 +60,7 @@ export function CollectionsScreen({state,onChange,initialCategory='profile_icon'
  return <View style={s.screen} onLayout={event=>setWidth(event.nativeEvent.layout.width)}>
   <FlatList key={`${category}:${columns}`} data={visible} numColumns={columns} keyExtractor={entryKey} renderItem={renderEntry} contentContainerStyle={s.root} columnWrapperStyle={columns>1?s.gridRow:undefined} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} initialNumToRender={8} maxToRenderPerBatch={6} windowSize={3} removeClippedSubviews
    ListHeaderComponent={<View style={s.header}><View style={s.collectionHeader}>
-    <View style={s.between}><Text accessibilityRole="header" style={[s.heading,s.flex]}>{text('Collections')}</Text><View style={s.count}><Text style={s.body}>{owned} / {rows.length}</Text><Text style={s.meta}>{text('unlocked')}</Text></View></View>
+    <ScreenTitleV2 title={text('Collections')} domain="inventory" trailing={<View style={s.count}><Text style={s.body}>{owned} / {rows.length}</Text><Text style={s.meta}>{text('unlocked')}</Text></View>}/>
     <View accessibilityRole="progressbar" accessibilityLabel={text('Collection progress')} accessibilityValue={{min:0,max:rows.length,now:owned}} style={s.track}><View style={[s.fill,{width:((progress*100)+'%') as DimensionValue}]}/></View>
     <View accessibilityRole="tablist" style={s.tabs}>{categories.map(row=><Pressable key={row.id} accessibilityRole="tab" accessibilityLabel={text(row.label)} accessibilityState={{selected:category===row.id}} onPress={()=>changeCategory(row.id)} style={[s.tab,category===row.id&&s.activeTab]}><Text style={[s.tabText,category===row.id&&s.bright]}>{text(row.label)}</Text></Pressable>)}</View>
     {equipped?<Pressable accessibilityRole="button" accessibilityLabel={text('Currently equipped')+': '+text(equipped.name)} onPress={()=>setDetailId(equipped.id)} style={({pressed})=>[s.equipped,pressed&&s.pressed]}><View style={s.equippedArt}>{artwork(equipped)}</View><View style={s.flex}><Text style={s.eyebrow}>{text('Currently equipped')}</Text><Text style={s.title}>{text(equipped.name)}</Text><Text style={s.meta}>{text(equipped.group)}</Text></View></Pressable>:null}
@@ -72,7 +73,7 @@ export function CollectionsScreen({state,onChange,initialCategory='profile_icon'
    ListFooterComponent={category!=='profile_icon'?<View style={s.footer}><GameButton tone="secondary" title={text(showBonuses?'Hide account bonuses':'View account bonuses')} onPress={()=>setShowBonuses(!showBonuses)}/>{showBonuses?<View style={s.panel}><Text style={s.eyebrow}>{text('ACTIVE BONUS SUMMARY')}</Text>{breakdown.length?breakdown.map(row=><View key={row.target} style={s.between}><View style={s.flex}><Text style={s.body}>{text(COLLECTIBLE_TARGET_LABELS[row.target])}</Text><Text style={s.copy}>{pct(row.ownedAppliedBps)} {text('passive')} · {pct(row.activeAppliedBps)} {text('active')}</Text></View><Text style={s.good}>+{pct(row.appliedBps)}</Text></View>):<Text style={s.copy}>{text('No owned collectible bonuses yet.')}</Text>}</View>:null}</View>:undefined} showsHorizontalScrollIndicator={false}
   />
   {detail?<GameModalSurface visible presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={()=>setDetailId(null)}>
-   <GameModalHeader eyebrow={text(detail.group).toLocaleUpperCase(language)} title={text(detail.name)} onClose={()=>setDetailId(null)}/>
+   <GameModalHeader domain="inventory" eyebrow={text(detail.group).toLocaleUpperCase(language)} title={text(detail.name)} onClose={()=>setDetailId(null)}/>
    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.detail} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <View style={s.hero}>{artwork(detail,true)}</View>
     <Text style={[s.status,detail.owned&&s.good]}>{text(detail.selected?'Equipped':detail.owned?'Owned':'Locked')}</Text>

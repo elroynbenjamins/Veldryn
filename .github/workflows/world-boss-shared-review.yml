@@ -1,0 +1,71 @@
+name: Hidden World Boss shared-engine review
+on:
+  pull_request:
+    paths:
+      - 'backend/src/server/combat/v2/world-boss-*-review.ts'
+      - 'backend/src/server/combat/v2/world-boss-*-v108.ts'
+      - 'backend/src/server/combat/v2/__tests__/world-boss-*-v108.ts'
+      - 'backend/src/server/combat/v2/world-boss-*-v109.ts'
+      - 'backend/src/server/combat/v2/__tests__/world-boss-*-v109.ts'
+      - 'backend/src/server/combat/v2/world-boss-*-v110.ts'
+      - 'backend/src/server/combat/v2/__tests__/world-boss-*-v110.ts'
+      - 'backend/tests/world-boss-postgres-v110.mjs'
+      - 'backend/supabase/release-candidates/world_boss_runtime_v110*.sql'
+      - 'backend/src/server/combat/v2/world-boss-*-v111.ts'
+      - 'backend/src/server/combat/v2/__tests__/world-boss-*-v111.ts'
+      - 'backend/src/server/combat/v2/equipment-trait-exact-copy-adapter.ts'
+      - 'backend/src/server/combat/v2/choice-progression-class-curve.ts'
+      - 'backend/src/server/equipment/equipment-crafting-v2-rolls.ts'
+      - 'docs/2-0/choice-equipment-*.json'
+      - 'backend/src/server/combat/engine-v2-review.ts'
+      - 'backend/src/server/combat/v2/__tests__/world-boss-shared-engine-review.ts'
+      - 'backend/src/server/combat/v2/unified-equipment-encounter.ts'
+      - '.github/workflows/world-boss-shared-review.yml'
+  workflow_dispatch:
+jobs:
+  nonpaying-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir backend build
+      - name: Run local boss profiles, replay and contribution review
+        run: node backend/dist/server/combat/v2/__tests__/world-boss-shared-engine-review.js
+      - name: Run hidden V108 balance for parties of one to three characters
+        run: node backend/dist/server/combat/v2/__tests__/world-boss-balance-v108.js
+      - name: Run hidden V108 event, Sigil ledger, chests, shop and rankings
+        run: node backend/dist/server/combat/v2/__tests__/world-boss-season-v108.js
+      - name: Run hidden V109 reserve / fight / settle service
+        run: node backend/dist/server/combat/v2/__tests__/world-boss-service-v109.js
+      - name: Run hidden V110 saved-character roster snapshots
+        run: node backend/dist/server/combat/v2/__tests__/world-boss-roster-live-v110.js
+      - name: Run hidden V111 World Boss combat policy (class numbers, Forge scaling, every class against every boss)
+        run: node backend/dist/server/combat/v2/__tests__/world-boss-combat-policy-v111.js
+      - name: Run hidden V110 schema, Postgres store and runtime on a disposable database
+        run: |
+          pnpm --dir backend exec tsc -p tsconfig.world-boss-shared.json
+          node backend/tests/world-boss-postgres-v110.mjs
+      - name: Confirm the World Boss schema is not in the deployed migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -R -l 'world_boss_v110' backend/supabase/migrations; then
+            echo 'World Boss V110 storage must stay a release candidate until release is approved'
+            exit 1
+          fi
+      - name: Confirm no public route imports hidden preview and contribution tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -R -E 'compileWorldBossRosterReviewV2|simulateWorldBossSharedEngineReviewV2|buildWorldBossAuthoredReviewV2|reviewWorldBossContributionV2|reviewWorldBossFixedLedgerWeightV2|createWorldBossGuardRuntimeReviewV2|deriveWorldBossPreparationReviewV2|reviewWorldBossAccountFairnessV2|fightWorldBossRosterV109|worldBossCombatPortsV109|attackWorldBossV109|openWorldBossChestV109|buyWorldSigilItemV109|createWorldBossRuntimeV110|createWorldBossStorePgV110|createWorldBossLiveRosterSourceV110' backend/online backend/supabase/functions apps/mobile/src --include='*.ts' --include='*.tsx'; then
+            echo 'Unreleased World Boss review referenced by public runtime'
+            exit 1
+          fi

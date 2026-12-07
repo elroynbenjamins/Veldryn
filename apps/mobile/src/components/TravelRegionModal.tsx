@@ -28,7 +28,7 @@ export function TravelRegionModal({visible,state,zone,onClose,onTravel}:{visible
   const bosses=summary.bossesTotal?`${summary.bossesReady}/${summary.bossesTotal} bosses`:undefined;
   const contentSummary=[combat,gathering,bosses].filter(Boolean).join(' · ');
   return <GameModalSurface visible={visible} presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={onClose} backdropLabel={t("Close travel destination")}>
-    <GameModalHeader eyebrow={inDevelopment?t("REGION PREVIEW"):locked?t("LOCKED REGION PREVIEW"):t("TRAVEL DESTINATION")} title={zone.name} onClose={onClose}/>
+    <GameModalHeader domain="dungeons" eyebrow={inDevelopment?t("REGION PREVIEW"):locked?t("LOCKED REGION PREVIEW"):t("TRAVEL DESTINATION")} title={zone.name} onClose={onClose}/>
     <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.content} showsHorizontalScrollIndicator={false}>
       <View style={[s.hero,{borderColor:zone.accent}]}>
         <ZoneSceneArtwork regionId={zone.id} muted={inDevelopment} blurRadius={2}/>

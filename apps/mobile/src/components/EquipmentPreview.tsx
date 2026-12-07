@@ -71,7 +71,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  let projected:GameState;
  try{projected=previewEquipment(state,itemId,instanceId,source)}catch(cause){
   return <GameModalSurface visible reduceMotion={state.settings.reduceMotion} onClose={onClose}>
-   <GameModalHeader title={gl('Compare equipment')} onClose={onClose}/>
+   <GameModalHeader domain="inventory" title={gl('Compare equipment')} onClose={onClose}/>
    <View style={s.errorBox}>
     <Text style={s.note}>{gl(cause instanceof Error?cause.message:'Equipment unavailable')}</Text>
     {!!error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}

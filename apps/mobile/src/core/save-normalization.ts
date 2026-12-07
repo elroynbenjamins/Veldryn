@@ -22,6 +22,7 @@ import {potionDef} from '../content/alchemy';
 import {normalizeProcessingBatch} from './processing';
 import {normalizeWinterHearthCraftLedger} from './winter-hearth-2026';
 import {normalizeMealBuff} from './meal-buffs';
+import {normalizeActiveDungeonCandy} from './dungeon-candy';
 import {normalizeCollectionPreferences} from './collection-preferences';
 import {normalizeCharacterLoadouts,normalizeActivityLoadoutBindings} from './character-loadouts';
 import {normalizeFoodQueueIds} from './food-queue';
@@ -187,6 +188,7 @@ export function normalizeSave(input:any):GameState{
     ,dailySupplyBoostBank:normalizeDailySupplyBank(input.character.dailySupplyBoostBank)
     ,activeDailySupplyBoost:normalizeActiveDailySupplyBoost(input.character.activeDailySupplyBoost)
     ,activeMealBuff:normalizeMealBuff(input.character.activeMealBuff)
+    ,activeDungeonCandy:normalizeActiveDungeonCandy(input.character.activeDungeonCandy)
     ,activeDailySupplyBoosts:activeDailySupplyBoosts(input.character)
     ,activeEventCandy:(input.character.activeEventCandy&&typeof input.character.activeEventCandy==='object'&&typeof input.character.activeEventCandy.eventId==='string'&&typeof input.character.activeEventCandy.itemId==='string'&&Number.isFinite(Number(input.character.activeEventCandy.remainingSeconds))&&Number(input.character.activeEventCandy.remainingSeconds)>0?{eventId:input.character.activeEventCandy.eventId,itemId:input.character.activeEventCandy.itemId,remainingSeconds:Math.min(FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS,Math.max(1,Math.floor(Number(input.character.activeEventCandy.remainingSeconds)))),lastUpdatedAtMs:Math.max(0,Math.floor(Number(input.character.activeEventCandy.lastUpdatedAtMs??0)))}:undefined)
     ,activeEventCandies:input.character.activeEventCandies
@@ -212,13 +214,13 @@ export function normalizeSave(input:any):GameState{
   // A historical Ashlands visit after completing Frostmarch scouting proves prior
   // access even when old combat levels were rebased below Frostmarch's new Level 51 gate.
   // Do not promote an arbitrary/unproven unreleased-region save.
-  const legacyAshlandsReturn=savedZone?.id==='ASHLANDS'&&Array.isArray(input.exploredRouteIds)&&input.exploredRouteIds.includes('SCOUT_FROSTMARCH');
-  // Restore a veteran from a newly unreleased region to the nearest
-  // preceding released one. Existing quests, items and exploration remain.
-  const currentRegionId=legacyAshlandsReturn?'FROSTMARCH':savedZone&&!worldZoneInDevelopment(savedZone)&&combatLevel>=savedZone.minLevel
-    ?savedZone.id
-    :savedZone&&worldZoneInDevelopment(savedZone)
-      ?[...WORLD_ZONES].reverse().find(zone=>!worldZoneInDevelopment(zone)&&zone.minLevel<savedZone.minLevel&&combatLevel>=zone.minLevel)?.id??'GREENFIELDS'
+  const legacyRegionId=savedRegionId==='SUNSCAR'?'SAFFRON_GATE':savedRegionId==='FROSTMARCH'?'THAWGATE':undefined;
+  const resolvedZone=legacyRegionId?WORLD_ZONES.find(zone=>zone.id===legacyRegionId):savedZone;
+  const legacyAshlandsReturn=resolvedZone?.id==='ASHLANDS'&&Array.isArray(input.exploredRouteIds)&&input.exploredRouteIds.includes('SCOUT_FROSTMARCH');
+  const currentRegionId=legacyAshlandsReturn?'THAWGATE':resolvedZone&&!worldZoneInDevelopment(resolvedZone)&&combatLevel>=resolvedZone.minLevel
+    ?resolvedZone.id
+    :resolvedZone&&worldZoneInDevelopment(resolvedZone)
+      ?[...WORLD_ZONES].reverse().find(zone=>!worldZoneInDevelopment(zone)&&zone.minLevel<resolvedZone.minLevel&&combatLevel>=zone.minLevel)?.id??'GREENFIELDS'
       :'GREENFIELDS';
   const rawLiveEvent=input.account?.liveEvent;
   const skillIds=['mining','woodcutting','fishing','smithing','cooking','herbalism','alchemy','exploration','tailoring','enchanting','faith','forge'];
@@ -308,7 +310,9 @@ export function normalizeSave(input:any):GameState{
   normalized.account.guideState=normalizeOnboardingGuideState(input.account?.guideState);
   normalized.account.seasonalContractProgress=normalizeSeasonalProgress(input.account?.seasonalContractProgress);
   const rawFp=input.account?.faithProgress;
-  normalized.account.faithProgress=rawFp&&rawFp.version===1&&typeof rawFp.earnedXp==='number'&&Number.isFinite(rawFp.earnedXp)&&rawFp.earnedXp>=0?{version:1 as const,earnedXp:Math.floor(rawFp.earnedXp)} as AccountFaithProgressV1:undefined;
+  const rawGbl=rawFp?.guaranteedBlessingLevel;
+  const safeGbl=typeof rawGbl==='number'&&Number.isSafeInteger(rawGbl)&&rawGbl>=1&&rawGbl<=100?rawGbl:undefined;
+  normalized.account.faithProgress=rawFp&&rawFp.version===1&&typeof rawFp.earnedXp==='number'&&Number.isFinite(rawFp.earnedXp)&&rawFp.earnedXp>=0?{version:1 as const,earnedXp:Math.floor(rawFp.earnedXp),guaranteedBlessingLevel:safeGbl} as AccountFaithProgressV1:undefined;
   normalized.account.monthlyQuestMilestones=normalizeMonthlyQuestMilestones(input.account?.monthlyQuestMilestones);
   // Monster and family mastery are account-wide. Migrate legacy character-scoped
   // data by merging the highest kill count from any character with the existing

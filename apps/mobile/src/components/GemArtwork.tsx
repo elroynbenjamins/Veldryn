@@ -7,6 +7,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {ResourceArtwork} from './ResourceArtwork';
 import {resourceIconSource} from '../theme/resource-assets';
 import {GEM_GRADE_RARITY_V1} from '../content/gems-v1';
+import {GEM_GRADE_RARITY_V2} from '../content/gems-v2';
 import {rarityMeta} from '../core/item-rarity';
 import {
   GEM_SPRITE_V1_CELL,
@@ -16,10 +17,29 @@ import {
   gemSpriteSourceV1,
   rawGemSpriteSourceV1,
 } from '../theme/gem-assets';
+import {gemVisualIdentityV2} from '../theme/gem-assets-v2';
+import {gemIconSourceV2} from '../theme/gem-icons-v2';
 
 export function GemArtwork({itemId,size=58,framed=true}:{itemId:string;size?:number;framed?:boolean}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage(),tr=(source:string,params?:Record<string,string|number>)=>visualText(language,source,params);
+  const v2=gemVisualIdentityV2(itemId);
+  const v2Icon=v2?gemIconSourceV2(v2.familyId,v2.raw):undefined;
+  if(v2&&v2Icon){
+    const gradeColor=rarityMeta(GEM_GRADE_RARITY_V2[v2.grade]).color;
+    return <View accessibilityLabel={tr('Gem artwork')} style={[s.art,{width:size,height:size},framed&&s.frame]}>
+      <View style={{width:size,height:size,overflow:'hidden'}}>
+        <Image source={v2Icon} resizeMode="contain" fadeDuration={0}
+          style={{position:'absolute',width:size*.88,height:size*.88,left:size*.06,top:size*.06}}/>
+        {v2.raw?<View pointerEvents="none" style={[s.rawFlag,{bottom:Math.max(0,size*.02),left:1}]}>
+          <Text style={[s.rawText,{fontSize:size>=60?10:7}]}>RAW</Text>
+        </View>:null}
+        <View pointerEvents="none" style={[s.gradeBadge,{top:1,right:1,borderColor:gradeColor,minWidth:Math.max(17,size*.34),height:Math.max(15,size*.25)}]}>
+          <Text style={[s.gradeText,{color:gradeColor,fontSize:size>=60?12:9}]}>G{v2.grade}</Text>
+        </View>
+      </View>
+    </View>;
+  }
   const identity=gemVisualIdentityV1(itemId);
   const cell=gemArtworkCellV1(identity?.artworkId??itemId);
   if(!cell)return null;

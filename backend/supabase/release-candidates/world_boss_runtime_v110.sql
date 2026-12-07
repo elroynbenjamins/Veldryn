@@ -1,0 +1,118 @@
+-- World Boss V110 — storage for the reserve / fight / settle service.
+-- UNAPPLIED release candidate. It is deliberately NOT in supabase/migrations,
+-- because `supabase db push` applies everything in that folder. To go live,
+-- copy this file there under a new timestamp (see
+-- docs/roadmap/world-boss-go-live-v110.md). Undo: world_boss_runtime_v110.rollback.sql.
+--
+-- Used only by backend/src/server/combat/v2/world-boss-store-pg-v110.ts.
+--   * One transaction per command, scoped to (event_id, account_id).
+--   * The account row is locked first ("for update"). The event row is never
+--     locked for reading: the world pool is written with a revision check and
+--     the command is retried when another attempt settled in between.
+--   * The Combat 2.0 fight runs BETWEEN the reserve and settle transactions.
+--   * Only the service role reaches this schema. No client policy exists and
+--     the schema must stay out of the Data API's exposed schemas.
+begin;
+
+create schema world_boss_v110;
+revoke all on schema world_boss_v110 from public, anon, authenticated;
+grant usage on schema world_boss_v110 to service_role;
+
+-- One row per event: the shared world pool and the War Camp.
+create table world_boss_v110.events (
+  event_id          text primary key check (event_id ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'),
+  boss_id           text not null check (boss_id in ('hollowroot','sunscar','frostmarch')),
+  starts_at_ms      bigint not null,
+  ends_at_ms        bigint not null check (ends_at_ms > starts_at_ms),
+  shop_closes_at_ms bigint not null check (shop_closes_at_ms >= ends_at_ms),
+  world_max_hp      bigint not null check (world_max_hp between 1 and 10000000000000),
+  remaining_hp      bigint not null check (remaining_hp >= 0 and remaining_hp <= world_max_hp),
+  revision          bigint not null default 1 check (revision >= 1),
+  camp_levels       jsonb  not null default '{"fortifications":0,"fieldProvisions":0,"siegecraft":0}',
+  created_at        timestamptz not null default now()
+);
+create index events_window_idx on world_boss_v110.events (starts_at_ms desc);
+
+-- One row per account and event: WorldBossAccountRowV109 as a document
+-- (attempts, Sigil ledger, chests, pending reservation, request receipts).
+-- At most three attempts, two donations and six chests, so it stays small.
+-- "doc is null" is the lock row of an account that has done nothing yet.
+create table world_boss_v110.accounts (
+  event_id   text not null references world_boss_v110.events(event_id) on delete cascade,
+  account_id uuid not null,
+  doc        jsonb,
+  updated_at timestamptz not null default now(),
+  primary key (event_id, account_id)
+);
+create index accounts_account_idx on world_boss_v110.accounts (account_id);
+
+-- Account-wide World Sigil wallet (WorldSigilWalletV108). Survives events.
+create table world_boss_v110.wallets (
+  account_id uuid primary key,
+  balance    bigint not null check (balance >= 0),
+  doc        jsonb  not null,
+  updated_at timestamptz not null default now()
+);
+
+-- Per-event boards. Written in the settle transaction; read without locks.
+create table world_boss_v110.rankings (
+  event_id            text not null references world_boss_v110.events(event_id) on delete cascade,
+  account_id          uuid not null,
+  display_name        text not null check (char_length(display_name) between 1 and 64),
+  attempts            smallint not null check (attempts between 1 and 3),
+  credited_damage     bigint not null check (credited_damage >= 0),
+  impact              numeric(8,4) not null check (impact >= 0),
+  best_attempt_damage bigint not null check (best_attempt_damage >= 0),
+  reached_at_ms       bigint not null,
+  primary key (event_id, account_id)
+);
+create index rankings_damage_idx on world_boss_v110.rankings (event_id, credited_damage desc, reached_at_ms, account_id);
+create index rankings_impact_idx on world_boss_v110.rankings (event_id, impact desc, reached_at_ms, account_id);
+
+-- The recorded fight of each settled attempt, for the fight screen.
+create table world_boss_v110.replays (
+  event_id   text not null,
+  account_id uuid not null,
+  ordinal    smallint not null check (ordinal between 1 and 3),
+  replay     jsonb not null,
+  primary key (event_id, account_id, ordinal),
+  foreign key (event_id, account_id) references world_boss_v110.accounts(event_id, account_id) on delete cascade
+);
+
+-- The characters of one attempt exactly as they were when it was reserved, so
+-- the fight can be repeated after a crash even if the player changed gear.
+create table world_boss_v110.rosters (
+  account_id uuid not null,
+  digest     text not null check (digest ~ '^[a-f0-9]{64}$'),
+  event_id   text not null,
+  snapshots  jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (account_id, digest)
+);
+create index rosters_created_idx on world_boss_v110.rosters (created_at);
+
+-- Reward outbox. A grant is queued in the same transaction that earned it and
+-- delivered exactly once by the reward ledger, which sets delivered_at.
+create table world_boss_v110.grants (
+  grant_key    text primary key check (char_length(grant_key) between 1 and 400),
+  account_id   uuid not null,
+  event_id     text not null,
+  grant_doc    jsonb not null,
+  created_at   timestamptz not null default now(),
+  delivered_at timestamptz
+);
+create index grants_pending_idx on world_boss_v110.grants (created_at) where delivered_at is null;
+create index grants_account_idx on world_boss_v110.grants (account_id);
+
+alter table world_boss_v110.events   enable row level security;
+alter table world_boss_v110.accounts enable row level security;
+alter table world_boss_v110.wallets  enable row level security;
+alter table world_boss_v110.rankings enable row level security;
+alter table world_boss_v110.replays  enable row level security;
+alter table world_boss_v110.rosters  enable row level security;
+alter table world_boss_v110.grants   enable row level security;
+-- No policies on purpose: only the service role (which bypasses RLS) may read or write.
+revoke all on all tables in schema world_boss_v110 from public, anon, authenticated;
+grant select, insert, update, delete on all tables in schema world_boss_v110 to service_role;
+
+commit;

@@ -3,6 +3,7 @@ import {CLASSES} from '../../apps/mobile/src/content/classes';
 import {itemDef} from '../../apps/mobile/src/content/items';
 import {noviceItemId,noviceSetFor} from '../../apps/mobile/src/content/novice-sets';
 import {createCharacter,effectiveStats,newGame} from '../../apps/mobile/src/core/game';
+import {EARLY_LEVEL_FULL_STRENGTH_LEVEL} from '../../apps/mobile/src/core/early-level-scaling';
 import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
 import {activeEquipmentBuildStats} from '../../apps/mobile/src/core/equipment-set-runtime';
 import {canonicalGemMetaV1,equippedCanonicalSocketsV1} from '../../apps/mobile/src/core/gem-progression-v1';
@@ -26,6 +27,9 @@ export function onlineCoopConsumablePolicy(tier:number){return dungeonConsumable
 function referenceStats(classId:ClassId){
  const reference=createCharacter(newGame(0),classId,'Calibration');
  reference.character!.equipment=Object.fromEntries(noviceSetFor(classId).slots.map(slot=>[slot,noviceItemId(classId,slot)]));
+ // Calibrate against the full class baseline. A fresh character is level 1, where early-level
+ // scaling shrinks class base stats; measuring against that would inflate every loadout.
+ reference.character!.level=EARLY_LEVEL_FULL_STRENGTH_LEVEL;
  return effectiveStats(reference);
 }
 
@@ -77,6 +81,8 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
    evasion:kit.stats.evasion*actual.evasion/reference.evasion*levelScale,
    critChance:kit.stats.critChance+(actual.critChance-reference.critChance),
    haste:kit.stats.haste+(actual.haste-reference.haste),
+   // Equipment Ability Damage (class-skill damage only); omitted at 0 so unchanged loadouts keep their hash.
+   ...(bonus.abilityDamage>0?{abilityDamagePct:Math.min(.5,bonus.abilityDamage)}:{}),
    ...(actual.critMultiplier!==reference.critMultiplier?{critMultiplier:kit.stats.critMultiplier+(actual.critMultiplier-reference.critMultiplier)}:{}),
    ...(effectGems.length?{effectGems}:{}),
   }};

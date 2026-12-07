@@ -16,13 +16,20 @@ const caps:Readonly<Record<string,number>>=Object.freeze({...policy.caps});
 
 const fail=(reason:string):never=>{throw Error('combat_v2_choice_'+reason);};
 const id=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_:-]{1,128}$/.test(v)&&!['constructor','prototype','__proto__'].includes(v);
-interface ClassTreeProfile{readonly name:string;readonly paths:readonly string[];readonly roots:readonly string[];readonly rotationSpokes:number;readonly overrides:Readonly<Record<string,{stat:string;amount:number}>>;readonly links:readonly (readonly string[])[]}
+interface ClassTreeProfile{readonly name:string;readonly paths:readonly string[];readonly roots:readonly string[];readonly rotationSpokes:number;readonly overrides:Readonly<Record<string,{stat:string;amount:number;kind?:string;name?:string;tradeoff?:{stat:string;amount:number}}>>;readonly links:readonly (readonly string[])[]}
 const profiles:Readonly<Record<ClassIdV2,ClassTreeProfile>>=policy.classTrees;
+type LocalNode=typeof policy.nodes[number]&{name?:string;tradeoff?:{stat:string;amount:number}};
 const scopedId=(cls:ClassIdV2,localId:string)=>cls+':'+localId;
 /** One immutable, class-owned graph. Common lattice is content reuse, not a shared player tree. */
 export function classChoiceTreeV2(classId:ClassIdV2){
  if(!Object.hasOwn(CLASS_ROLES_V2,classId))return fail('budget_or_class');
- const profile=profiles[classId],local=new Map(policy.nodes.map(n=>[n.id,{...n,...profile.overrides[n.id],neighbors:[...n.neighbors]}]));
+ const profile=profiles[classId],local=new Map<string,LocalNode>(policy.nodes.map(n=>[n.id,{...n,...profile.overrides[n.id],neighbors:[...n.neighbors]}]));
+ // A keystone is one larger bonus paid for with one authored penalty.
+ for(const n of local.values()){
+  const t=n.tradeoff;
+  if(!Object.hasOwn(caps,n.stat)||!Number.isSafeInteger(n.amount)||n.amount<=0||(n.kind==='keystone')!==Boolean(t)||
+   t&&(!Object.hasOwn(caps,t.stat)||t.stat===n.stat||!Number.isSafeInteger(t.amount)||t.amount>=0||t.amount< -1000))return fail('invalid_class_tree');
+ }
  for(const [a,b] of profile.links){
   const one=local.get(a),two=local.get(b);
   if(!one||!two||a===b||one.neighbors.includes(b)||two.neighbors.includes(a))return fail('invalid_class_tree');
@@ -44,7 +51,9 @@ export function compileChoiceNodesV2(classId:ClassIdV2,level:number,selected:rea
  while(pending.length){const n=pending.pop()!;if(reached.has(n))continue;reached.add(n);for(const other of map.get(n)!.neighbors)if(ids.has(other)&&!reached.has(other))pending.push(other);}
  if(reached.size!==ids.size)fail('disconnected_nodes');
  const result:Record<string,number>=Object.create(null);
- for(const n of ids){const row=map.get(n)!;result[row.stat]=Math.min(caps[row.stat],(result[row.stat]??0)+row.amount);}
+ // Sum first, cap once: a keystone penalty must not depend on selection order.
+ for(const n of ids){const row=map.get(n)!;result[row.stat]=(result[row.stat]??0)+row.amount;if(row.tradeoff)result[row.tradeoff.stat]=(result[row.tradeoff.stat]??0)+row.tradeoff.amount;}
+ for(const k of Object.keys(result))result[k]=Math.min(caps[k],result[k]);
  return Object.freeze(result);
 }
 export interface ChoicePlayerSource{
@@ -82,18 +91,19 @@ function applyStats(actor:CombatantDefinition,nodes:Nodes):CombatantDefinition{
   const projected=simplifiedSpeedProjectionQA(speed),prior=simplifiedSpeedProjectionQA(t.speed);
   return {...actor,stats:{...s,maxHp:(s.maxHp+get(nodes,'maxHpFlat'))*mult(nodes,'maxHpBps'),attackPower:s.attackPower+get(nodes,'attackFlat'),
    defense:(s.defense+get(nodes,'defenseFlat'))*mult(nodes,'defenseBps'),healingPower:s.healingPower+get(nodes,'healingPowerFlat'),
-   accuracy:s.accuracy+get(nodes,'accuracyFlat'),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,
+   accuracy:s.accuracy+get(nodes,'accuracyFlat'),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,critMultiplier:Math.max(1,s.critMultiplier+get(nodes,'critDamageBps')/10000),
    haste:round(s.haste+projected.haste-prior.haste)},
    combatV2:{...meta,simplifiedStatTotalsQA:{speed,abilityPower},equipmentEffects:{...e,
-    wardPp:Math.min(1,e.wardPp+get(nodes,'wardBps')/10000),evasionPp:projected.evasionPp,abilityDamagePct:abilityPower,forgeHealingPowerPct:abilityPower}}};
+    wardPp:Math.min(1,e.wardPp+get(nodes,'wardBps')/10000),penetrationPp:Math.min(1,e.penetrationPp+get(nodes,'penetrationBps')/10000),evasionPp:projected.evasionPp,abilityDamagePct:abilityPower,forgeHealingPowerPct:abilityPower}}};
  }
- return {...actor,stats:{...s,maxHp:(s.maxHp+get(nodes,'maxHpFlat'))*mult(nodes,'maxHpBps'),attackPower:s.attackPower+get(nodes,'attackFlat'),defense:(s.defense+get(nodes,'defenseFlat'))*mult(nodes,'defenseBps'),healingPower:(s.healingPower+get(nodes,'healingPowerFlat'))*mult(nodes,'healingPowerBps'),accuracy:s.accuracy+get(nodes,'accuracyFlat'),evasion:s.evasion+get(nodes,'evasionFlat'),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,haste:s.haste+get(nodes,'hasteBps')/10000},
+ return {...actor,stats:{...s,maxHp:(s.maxHp+get(nodes,'maxHpFlat'))*mult(nodes,'maxHpBps'),attackPower:s.attackPower+get(nodes,'attackFlat'),defense:(s.defense+get(nodes,'defenseFlat'))*mult(nodes,'defenseBps'),healingPower:(s.healingPower+get(nodes,'healingPowerFlat'))*mult(nodes,'healingPowerBps'),accuracy:s.accuracy+get(nodes,'accuracyFlat'),evasion:s.evasion+get(nodes,'evasionFlat'),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,critMultiplier:Math.max(1,s.critMultiplier+get(nodes,'critDamageBps')/10000),haste:s.haste+get(nodes,'hasteBps')/10000},
   // Ward and shield modifiers combine with the existing verified equipment
   // effects in the same channel, rather than installing a second Ward pass.
   combatV2:{...actor.combatV2!,equipmentEffects:{
-   accuracyPp:0,evasionPp:0,penetrationPp:0,hexPotencyPct:0,
+   accuracyPp:0,evasionPp:0,hexPotencyPct:0,
    ...actor.combatV2?.equipmentEffects,
    wardPp:Math.min(1,(actor.combatV2?.equipmentEffects?.wardPp??0)+get(nodes,'wardBps')/10000),
+   penetrationPp:Math.min(1,(actor.combatV2?.equipmentEffects?.penetrationPp??0)+get(nodes,'penetrationBps')/10000),
    shieldStrengthPct:(actor.combatV2?.equipmentEffects?.shieldStrengthPct??0)+get(nodes,'shieldStrengthBps')/10000,
   }}};
 }

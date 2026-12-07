@@ -18,7 +18,8 @@ export const HERBALISM_ESSENCE_BY_ZONE:Readonly<Record<string,{itemId:string;bas
   // Verdant Binding Resin is required by every T1 class kit. Double only the
   // underlying Asterfall rare botanical drop; T2+ essences remain unchanged.
   GREENFIELDS:{itemId:'ASTERFALL_BOTANICAL_ESSENCE',baseChance:.020},SILVERBROOK:{itemId:'ASTERFALL_BOTANICAL_ESSENCE',baseChance:.020},IRONWOOD:{itemId:'ASTERFALL_BOTANICAL_ESSENCE',baseChance:.020},OLD_MINES:{itemId:'ASTERFALL_BOTANICAL_ESSENCE',baseChance:.020},KINGS_ROAD:{itemId:'ASTERFALL_BOTANICAL_ESSENCE',baseChance:.025},
-  SUNSCAR:{itemId:'SUNSCAR_BOTANICAL_ESSENCE',baseChance:.015},FROSTMARCH:{itemId:'FROSTMARCH_BOTANICAL_ESSENCE',baseChance:.0175},ASHLANDS:{itemId:'ASHLANDS_BOTANICAL_ESSENCE',baseChance:.020},
+  SAFFRON_GATE:{itemId:'SUNSCAR_BOTANICAL_ESSENCE',baseChance:.015},SCORCHWIND_FLATS:{itemId:'SUNSCAR_BOTANICAL_ESSENCE',baseChance:.015},MIRAGE_BASIN:{itemId:'SUNSCAR_BOTANICAL_ESSENCE',baseChance:.015},TYRANTS_CROWN:{itemId:'SUNSCAR_BOTANICAL_ESSENCE',baseChance:.015},
+  THAWGATE:{itemId:'FROSTMARCH_BOTANICAL_ESSENCE',baseChance:.0175},WHITEPINE_REACH:{itemId:'FROSTMARCH_BOTANICAL_ESSENCE',baseChance:.0175},SHIVERLAKE:{itemId:'FROSTMARCH_BOTANICAL_ESSENCE',baseChance:.0175},WYRMSPINE:{itemId:'FROSTMARCH_BOTANICAL_ESSENCE',baseChance:.0175},ASHLANDS:{itemId:'ASHLANDS_BOTANICAL_ESSENCE',baseChance:.020},
 };
 
 /** Regional nodes continue the same hand-picking activity lane beyond Asterfall. */
@@ -29,12 +30,12 @@ export const HERB_NODES:GatherDef[]=[
   {id:'CAVELICHEN_COLONY',name:'Cavelichen Colony',itemId:'CAVELICHEN',zoneId:'OLD_MINES',unlockLevel:30,seconds:60,xp:68},
   {id:'CROWN_SAGE_GROVE',name:'Crown Sage Grove',itemId:'CROWN_SAGE',zoneId:'KINGS_ROAD',unlockLevel:45,seconds:70,xp:110},
   {id:'OATHBLOSSOM_PATCH',name:'Oathblossom Patch',itemId:'OATHBLOSSOM',zoneId:'KINGS_ROAD',unlockLevel:60,seconds:80,xp:170},
-  {id:'SUNSCALE_BLOOM',name:'Sunscale Bloom',itemId:'SUNSCALE',zoneId:'SUNSCAR',areaId:'ZONE_006',unlockLevel:26,seconds:92,xp:215},
-  {id:'FROSTBELL_FLOWER',name:'Frostbell Flower',itemId:'FROSTBLOOM',zoneId:'FROSTMARCH',areaId:'ZONE_011',unlockLevel:46,seconds:118,xp:310},
-{id:'WINTERMINT_PATCH',name:'Wintermint Patch',itemId:'WINTERMINT',zoneId:'FROSTMARCH',areaId:'ZONE_011',unlockLevel:48,seconds:122,xp:325},
-  {id:'MIRAGE_SALTBLOOM',name:'Mirage Saltbloom',itemId:'SUNSCALE',zoneId:'SUNSCAR',areaId:'ZONE_008',unlockLevel:36,seconds:108,xp:250},
-  {id:'ASTRAL_SAGE',name:'Observatory Astral Sage',itemId:'SUNSCALE',zoneId:'SUNSCAR',areaId:'ZONE_010',unlockLevel:43,seconds:124,xp:305},
-  {id:'WHITEPINE_FROSTBELL',name:'Whitepine Frostbell Thicket',itemId:'FROSTBLOOM',zoneId:'FROSTMARCH',areaId:'ZONE_012',unlockLevel:53,seconds:132,xp:340},
+  {id:'SUNSCALE_BLOOM',name:'Sunscale Bloom',itemId:'SUNSCALE',zoneId:'SAFFRON_GATE',unlockLevel:26,seconds:92,xp:215},
+  {id:'FROSTBELL_FLOWER',name:'Frostbell Flower',itemId:'FROSTBLOOM',zoneId:'THAWGATE',unlockLevel:46,seconds:118,xp:310},
+{id:'WINTERMINT_PATCH',name:'Wintermint Patch',itemId:'WINTERMINT',zoneId:'THAWGATE',unlockLevel:48,seconds:122,xp:325},
+  {id:'MIRAGE_SALTBLOOM',name:'Mirage Saltbloom',itemId:'SUNSCALE',zoneId:'MIRAGE_BASIN',unlockLevel:36,seconds:108,xp:250},
+  {id:'ASTRAL_SAGE',name:'Observatory Astral Sage',itemId:'SUNSCALE',zoneId:'TYRANTS_CROWN',unlockLevel:43,seconds:124,xp:305},
+  {id:'WHITEPINE_FROSTBELL',name:'Whitepine Frostbell Thicket',itemId:'FROSTBLOOM',zoneId:'WHITEPINE_REACH',unlockLevel:53,seconds:132,xp:340},
   {id:'ASHEN_MYRRH_GROVE',name:'Ashen Myrrh Grove',itemId:'ASHEN_MYRRH',zoneId:'ASHLANDS',unlockLevel:71,seconds:145,xp:440},
   ...EQ2_HERB_NODES,
   {id:'ASHEN_MYRRH_CROWN',name:'Ashen Myrrh Crown',itemId:'ASHEN_MYRRH',zoneId:'ASHLANDS',unlockLevel:86,seconds:164,xp:560},

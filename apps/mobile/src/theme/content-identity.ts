@@ -16,11 +16,11 @@ import type {StatIconKind} from '../components/StatIcon';
 export function statIdentityColor(C:ThemeColors,kind:StatIconKind):string{
  switch(kind){
   case 'health':case 'currentHealth':return C.good;
-  case 'attack':case 'penetration':return C.bad;
-  case 'power':case 'potency':case 'critDamage':return C.warning;
-  case 'defense':case 'armor':case 'tenacity':case 'ward':return C.info;
-  case 'critChance':case 'accuracy':case 'readiness':return C.good;
-  case 'evasion':case 'haste':return C.special;
+  case 'attack':case 'penetration':case 'physical':case 'retaliation':return C.bad;
+  case 'power':case 'potency':case 'critDamage':case 'fire':return C.warning;
+  case 'defense':case 'armor':case 'tenacity':case 'ward':case 'resistance':case 'arcane':return C.info;
+  case 'critChance':case 'accuracy':case 'readiness':case 'nature':return C.good;
+  case 'evasion':case 'haste':case 'shadow':return C.special;
   // Gear and progression tools share the crafting accent.
   case 'enhance':case 'gems':case 'sets':case 'slots':case 'guide':return C.accent;
  }

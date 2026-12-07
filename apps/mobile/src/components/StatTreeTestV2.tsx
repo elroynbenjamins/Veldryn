@@ -31,7 +31,7 @@ export function TestLevelPicker({ownLevel,level,onChange}:{ownLevel:number;level
 const picks=new Map<ClassId,readonly string[]>();
 const SIZE={small:18,notable:36,keystone:52} as const;
 /** The game's stat icon for each tree stat, drawn inside notables and masteries. */
-const STAT_ICONS:Readonly<Record<string,StatIconKind>>={attackFlat:'attack',defenseFlat:'defense',maxHpFlat:'health',maxHpBps:'health',healingPowerFlat:'currentHealth',healingPowerBps:'currentHealth',accuracyFlat:'accuracy',evasionFlat:'evasion',hasteBps:'haste',critChanceBps:'critChance',damageReductionBps:'armor',retaliationBps:'penetration',wardBps:'ward',shieldStrengthBps:'tenacity',physicalDamageBps:'power',fireDamageBps:'power',shadowDamageBps:'power',arcaneDamageBps:'power',natureDamageBps:'power',arcaneResistanceBps:'ward'};
+const STAT_ICONS:Readonly<Record<string,StatIconKind>>={attackFlat:'attack',defenseFlat:'defense',maxHpFlat:'health',maxHpBps:'health',healingPowerFlat:'currentHealth',healingPowerBps:'currentHealth',accuracyFlat:'accuracy',evasionFlat:'evasion',hasteBps:'haste',critChanceBps:'critChance',damageReductionBps:'armor',retaliationBps:'retaliation',wardBps:'ward',shieldStrengthBps:'tenacity',physicalDamageBps:'physical',fireDamageBps:'fire',shadowDamageBps:'shadow',arcaneDamageBps:'arcane',natureDamageBps:'nature',arcaneResistanceBps:'resistance'};
 const statIcon=(stat:string):StatIconKind=>STAT_ICONS[stat]??'power';
 const MAP_SIZE={small:8,notable:11,keystone:16} as const;
 const PATH_NODES=31;
@@ -63,7 +63,7 @@ export function StatTreeTestV2({visible,classId,ownLevel,reduceMotion,onClose}:{
  const routeGain=selected?route.reduce((sum,id)=>{const node=tree.byId.get(id)!;return node.stat===selected.stat?sum+node.amount:sum;},0):0;
 
  const all=view==='all';
- const unit=all?(width-32)/15.6:Math.min((width-44)/6.8,64);
+ const unit=all?(width-32)/15.6:Math.min((width-60)/6.8,64);
  const height=all?width+40:unit*7.75+56;
  const base=all?height/2+18:height-30;
  const position=(node:StatTreeNodeV2)=>all?{x:width/2+node.mapX*unit,y:base+node.mapY*unit}:{x:width/2+node.x*unit,y:base-node.y*unit};

@@ -1,6 +1,6 @@
 # Equipment 2.0 pieces missing artwork
 
-296 of 498 pieces have no art. Generated from the launch catalogue and equipment-v2-runtime-art.generated.ts.
+156 of 498 pieces have no art. Generated from the launch catalogue and equipment-v2-runtime-art.generated.ts.
 
 ## Tier 1
 
@@ -41,11 +41,6 @@
 ## Tier 2
 
 ### Ironwood Echohide (set) — 4 pieces
-
-- Ironwood Echohide Boots — boots · `EQ2_LAUNCH_T2_ECHOHIDE_BOOTS`
-- Ironwood Echohide Helm — helmet · `EQ2_LAUNCH_T2_ECHOHIDE_HELMET`
-- Ironwood Echohide Legguards — legs · `EQ2_LAUNCH_T2_ECHOHIDE_LEGS`
-- Ironwood Echohide Ring — ring · `EQ2_LAUNCH_T2_ECHOHIDE_RING`
 
 ### Singles — 34 pieces
 
@@ -88,68 +83,21 @@
 
 ### Sunscar Blackscript (set) — 4 pieces
 
-- Sunscar Blackscript Boots — boots · `EQ2_LAUNCH_T3_BLACKSCRIPT_BOOTS`
-- Sunscar Blackscript Mantle — cape · `EQ2_LAUNCH_T3_BLACKSCRIPT_CAPE`
-- Sunscar Blackscript Chestpiece — chest · `EQ2_LAUNCH_T3_BLACKSCRIPT_CHEST`
-- Sunscar Blackscript Legguards — legs · `EQ2_LAUNCH_T3_BLACKSCRIPT_LEGS`
-
 ### Sunscar Bloodsteel (set) — 4 pieces
-
-- Sunscar Bloodsteel Pendant — amulet · `EQ2_LAUNCH_T3_BLOODSTEEL_AMULET`
-- Sunscar Bloodsteel Boots — boots · `EQ2_LAUNCH_T3_BLOODSTEEL_BOOTS`
-- Sunscar Bloodsteel Gloves — gloves · `EQ2_LAUNCH_T3_BLOODSTEEL_GLOVES`
-- Sunscar Bloodsteel Ring — ring · `EQ2_LAUNCH_T3_BLOODSTEEL_RING`
 
 ### Sunscar Breakerforge (set) — 6 pieces
 
-- Sunscar Breakerforge Pendant — amulet · `EQ2_LAUNCH_T3_BREAKERFORGE_AMULET`
-- Sunscar Breakerforge Boots — boots · `EQ2_LAUNCH_T3_BREAKERFORGE_BOOTS`
-- Sunscar Breakerforge Chestpiece — chest · `EQ2_LAUNCH_T3_BREAKERFORGE_CHEST`
-- Sunscar Breakerforge Helm — helmet · `EQ2_LAUNCH_T3_BREAKERFORGE_HELMET`
-- Sunscar Breakerforge Legguards — legs · `EQ2_LAUNCH_T3_BREAKERFORGE_LEGS`
-- Sunscar Breakerforge Ring — ring · `EQ2_LAUNCH_T3_BREAKERFORGE_RING`
-
 ### Sunscar Brightweave (set) — 4 pieces
-
-- Sunscar Brightweave Pendant — amulet · `EQ2_LAUNCH_T3_BRIGHTWEAVE_AMULET`
-- Sunscar Brightweave Mantle — cape · `EQ2_LAUNCH_T3_BRIGHTWEAVE_CAPE`
-- Sunscar Brightweave Chestpiece — chest · `EQ2_LAUNCH_T3_BRIGHTWEAVE_CHEST`
-- Sunscar Brightweave Gloves — gloves · `EQ2_LAUNCH_T3_BRIGHTWEAVE_GLOVES`
 
 ### Sunscar Citadel (set) — 6 pieces
 
-- Sunscar Citadel Boots — boots · `EQ2_LAUNCH_T3_CITADEL_BOOTS`
-- Sunscar Citadel Mantle — cape · `EQ2_LAUNCH_T3_CITADEL_CAPE`
-- Sunscar Citadel Chestpiece — chest · `EQ2_LAUNCH_T3_CITADEL_CHEST`
-- Sunscar Citadel Helm — helmet · `EQ2_LAUNCH_T3_CITADEL_HELMET`
-- Sunscar Citadel Legguards — legs · `EQ2_LAUNCH_T3_CITADEL_LEGS`
-- Sunscar Citadel Ring — ring · `EQ2_LAUNCH_T3_CITADEL_RING`
-
 ### Sunscar Horizon (set) — 4 pieces
-
-- Sunscar Horizon Pendant — amulet · `EQ2_LAUNCH_T3_HORIZON_AMULET`
-- Sunscar Horizon Gloves — gloves · `EQ2_LAUNCH_T3_HORIZON_GLOVES`
-- Sunscar Horizon Helm — helmet · `EQ2_LAUNCH_T3_HORIZON_HELMET`
-- Sunscar Horizon Ring — ring · `EQ2_LAUNCH_T3_HORIZON_RING`
 
 ### Sunscar Oathplate (set) — 4 pieces
 
-- Sunscar Oathplate Mantle — cape · `EQ2_LAUNCH_T3_OATHPLATE_CAPE`
-- Sunscar Oathplate Chestpiece — chest · `EQ2_LAUNCH_T3_OATHPLATE_CHEST`
-- Sunscar Oathplate Helm — helmet · `EQ2_LAUNCH_T3_OATHPLATE_HELMET`
-- Sunscar Oathplate Legguards — legs · `EQ2_LAUNCH_T3_OATHPLATE_LEGS`
-
 ### Sunscar Quickstep (set) — 3 pieces
 
-- Sunscar Quickstep Boots — boots · `EQ2_LAUNCH_T3_QUICKSTEP_BOOTS`
-- Sunscar Quickstep Mantle — cape · `EQ2_LAUNCH_T3_QUICKSTEP_CAPE`
-- Sunscar Quickstep Gloves — gloves · `EQ2_LAUNCH_T3_QUICKSTEP_GLOVES`
-
 ### Sunscar Vigilhide (set) — 3 pieces
-
-- Sunscar Vigilhide Boots — boots · `EQ2_LAUNCH_T3_VIGILHIDE_BOOTS`
-- Sunscar Vigilhide Gloves — gloves · `EQ2_LAUNCH_T3_VIGILHIDE_GLOVES`
-- Sunscar Vigilhide Helm — helmet · `EQ2_LAUNCH_T3_VIGILHIDE_HELMET`
 
 ### Singles — 34 pieces
 
@@ -192,83 +140,25 @@
 
 ### Glassbound Blackscript (set) — 4 pieces
 
-- Glassbound Blackscript Boots — boots · `EQ2_LAUNCH_T4_BLACKSCRIPT_BOOTS`
-- Glassbound Blackscript Mantle — cape · `EQ2_LAUNCH_T4_BLACKSCRIPT_CAPE`
-- Glassbound Blackscript Chestpiece — chest · `EQ2_LAUNCH_T4_BLACKSCRIPT_CHEST`
-- Glassbound Blackscript Legguards — legs · `EQ2_LAUNCH_T4_BLACKSCRIPT_LEGS`
-
 ### Glassbound Bloodsteel (set) — 4 pieces
-
-- Glassbound Bloodsteel Pendant — amulet · `EQ2_LAUNCH_T4_BLOODSTEEL_AMULET`
-- Glassbound Bloodsteel Boots — boots · `EQ2_LAUNCH_T4_BLOODSTEEL_BOOTS`
-- Glassbound Bloodsteel Gloves — gloves · `EQ2_LAUNCH_T4_BLOODSTEEL_GLOVES`
-- Glassbound Bloodsteel Ring — ring · `EQ2_LAUNCH_T4_BLOODSTEEL_RING`
 
 ### Glassbound Breakerforge (set) — 6 pieces
 
-- Glassbound Breakerforge Pendant — amulet · `EQ2_LAUNCH_T4_BREAKERFORGE_AMULET`
-- Glassbound Breakerforge Boots — boots · `EQ2_LAUNCH_T4_BREAKERFORGE_BOOTS`
-- Glassbound Breakerforge Chestpiece — chest · `EQ2_LAUNCH_T4_BREAKERFORGE_CHEST`
-- Glassbound Breakerforge Helm — helmet · `EQ2_LAUNCH_T4_BREAKERFORGE_HELMET`
-- Glassbound Breakerforge Legguards — legs · `EQ2_LAUNCH_T4_BREAKERFORGE_LEGS`
-- Glassbound Breakerforge Ring — ring · `EQ2_LAUNCH_T4_BREAKERFORGE_RING`
-
 ### Glassbound Brightweave (set) — 4 pieces
-
-- Glassbound Brightweave Pendant — amulet · `EQ2_LAUNCH_T4_BRIGHTWEAVE_AMULET`
-- Glassbound Brightweave Mantle — cape · `EQ2_LAUNCH_T4_BRIGHTWEAVE_CAPE`
-- Glassbound Brightweave Chestpiece — chest · `EQ2_LAUNCH_T4_BRIGHTWEAVE_CHEST`
-- Glassbound Brightweave Gloves — gloves · `EQ2_LAUNCH_T4_BRIGHTWEAVE_GLOVES`
 
 ### Glassbound Citadel (set) — 6 pieces
 
-- Glassbound Citadel Boots — boots · `EQ2_LAUNCH_T4_CITADEL_BOOTS`
-- Glassbound Citadel Mantle — cape · `EQ2_LAUNCH_T4_CITADEL_CAPE`
-- Glassbound Citadel Chestpiece — chest · `EQ2_LAUNCH_T4_CITADEL_CHEST`
-- Glassbound Citadel Helm — helmet · `EQ2_LAUNCH_T4_CITADEL_HELMET`
-- Glassbound Citadel Legguards — legs · `EQ2_LAUNCH_T4_CITADEL_LEGS`
-- Glassbound Citadel Ring — ring · `EQ2_LAUNCH_T4_CITADEL_RING`
-
 ### Glassbound Echohide (set) — 4 pieces
-
-- Glassbound Echohide Boots — boots · `EQ2_LAUNCH_T4_ECHOHIDE_BOOTS`
-- Glassbound Echohide Helm — helmet · `EQ2_LAUNCH_T4_ECHOHIDE_HELMET`
-- Glassbound Echohide Legguards — legs · `EQ2_LAUNCH_T4_ECHOHIDE_LEGS`
-- Glassbound Echohide Ring — ring · `EQ2_LAUNCH_T4_ECHOHIDE_RING`
 
 ### Glassbound Horizon (set) — 4 pieces
 
-- Glassbound Horizon Pendant — amulet · `EQ2_LAUNCH_T4_HORIZON_AMULET`
-- Glassbound Horizon Gloves — gloves · `EQ2_LAUNCH_T4_HORIZON_GLOVES`
-- Glassbound Horizon Helm — helmet · `EQ2_LAUNCH_T4_HORIZON_HELMET`
-- Glassbound Horizon Ring — ring · `EQ2_LAUNCH_T4_HORIZON_RING`
-
 ### Glassbound Quickstep (set) — 3 pieces
-
-- Glassbound Quickstep Boots — boots · `EQ2_LAUNCH_T4_QUICKSTEP_BOOTS`
-- Glassbound Quickstep Mantle — cape · `EQ2_LAUNCH_T4_QUICKSTEP_CAPE`
-- Glassbound Quickstep Gloves — gloves · `EQ2_LAUNCH_T4_QUICKSTEP_GLOVES`
 
 ### Glassbound Rootshield (set) — 6 pieces
 
-- Glassbound Rootshield Boots — boots · `EQ2_LAUNCH_T4_ROOTSHIELD_BOOTS`
-- Glassbound Rootshield Mantle — cape · `EQ2_LAUNCH_T4_ROOTSHIELD_CAPE`
-- Glassbound Rootshield Chestpiece — chest · `EQ2_LAUNCH_T4_ROOTSHIELD_CHEST`
-- Glassbound Rootshield Helm — helmet · `EQ2_LAUNCH_T4_ROOTSHIELD_HELMET`
-- Glassbound Rootshield Legguards — legs · `EQ2_LAUNCH_T4_ROOTSHIELD_LEGS`
-- Glassbound Rootshield Ring — ring · `EQ2_LAUNCH_T4_ROOTSHIELD_RING`
-
 ### Glassbound Stormthread (set) — 3 pieces
 
-- Glassbound Stormthread Boots — boots · `EQ2_LAUNCH_T4_STORMTHREAD_BOOTS`
-- Glassbound Stormthread Gloves — gloves · `EQ2_LAUNCH_T4_STORMTHREAD_GLOVES`
-- Glassbound Stormthread Helm — helmet · `EQ2_LAUNCH_T4_STORMTHREAD_HELMET`
-
 ### Glassbound Vigilhide (set) — 3 pieces
-
-- Glassbound Vigilhide Boots — boots · `EQ2_LAUNCH_T4_VIGILHIDE_BOOTS`
-- Glassbound Vigilhide Gloves — gloves · `EQ2_LAUNCH_T4_VIGILHIDE_GLOVES`
-- Glassbound Vigilhide Helm — helmet · `EQ2_LAUNCH_T4_VIGILHIDE_HELMET`
 
 ### Singles — 28 pieces
 
@@ -305,105 +195,41 @@
 
 ### Astral Rime (set) — 2 pieces
 
-- Astral Rime Mantle — cape · `EQ2_COMBO_T5_ASTRAL_RIME_CAPE`
-- Astral Rime Ring — ring · `EQ2_COMBO_T5_ASTRAL_RIME_RING`
-
 ### Dawnmender Chain (set) — 2 pieces
-
-- Dawnmender Chain Amulet — amulet · `EQ2_COMBO_T5_DAWNMENDER_CHAIN_AMULET`
-- Dawnmender Chain Legguards — legs · `EQ2_COMBO_T5_DAWNMENDER_CHAIN_LEGS`
 
 ### Frostclasp Aegis (set) — 2 pieces
 
-- Frostclasp Aegis Mantle — cape · `EQ2_COMBO_T5_FROSTCLASP_AEGIS_CAPE`
-- Frostclasp Aegis Helm — helmet · `EQ2_COMBO_T5_FROSTCLASP_AEGIS_HELMET`
-
 ### Frostmarch Avalanche (set) — 2 of 6 missing
-
-- Frostmarch Avalanche Amulet — amulet · `EQ2_LAUNCH_T5_AVALANCHE_AMULET`
-- Frostmarch Avalanche Ring — ring · `EQ2_LAUNCH_T5_AVALANCHE_RING`
 
 ### Frostmarch Dawnspire (set) — 6 pieces
 
-- Frostmarch Dawnspire Boots — boots · `EQ2_RARE_T5_DAWNSPIRE_BOOTS`
-- Frostmarch Dawnspire Mantle — cape · `EQ2_RARE_T5_DAWNSPIRE_CAPE`
-- Frostmarch Dawnspire Chestpiece — chest · `EQ2_RARE_T5_DAWNSPIRE_CHEST`
-- Frostmarch Dawnspire Gloves — gloves · `EQ2_RARE_T5_DAWNSPIRE_GLOVES`
-- Frostmarch Dawnspire Helm — helmet · `EQ2_RARE_T5_DAWNSPIRE_HELMET`
-- Frostmarch Dawnspire Ring — ring · `EQ2_RARE_T5_DAWNSPIRE_RING`
-
 ### Frostmarch Oathplate (set) — 4 pieces
-
-- Frostmarch Oathplate Mantle — cape · `EQ2_LAUNCH_T5_OATHPLATE_CAPE`
-- Frostmarch Oathplate Chestpiece — chest · `EQ2_LAUNCH_T5_OATHPLATE_CHEST`
-- Frostmarch Oathplate Helm — helmet · `EQ2_LAUNCH_T5_OATHPLATE_HELMET`
-- Frostmarch Oathplate Legguards — legs · `EQ2_LAUNCH_T5_OATHPLATE_LEGS`
 
 ### Frostmarch Rimebrand (set) — 4 pieces
 
-- Frostmarch Rimebrand Amulet — amulet · `EQ2_LAUNCH_T5_RIMEBRAND_AMULET`
-- Frostmarch Rimebrand Boots — boots · `EQ2_LAUNCH_T5_RIMEBRAND_BOOTS`
-- Frostmarch Rimebrand Gloves — gloves · `EQ2_LAUNCH_T5_RIMEBRAND_GLOVES`
-- Frostmarch Rimebrand Ring — ring · `EQ2_LAUNCH_T5_RIMEBRAND_RING`
-
 ### Frostmarch Rimewatch (set) — 6 pieces
-
-- Frostmarch Rimewatch Boots — boots · `EQ2_LAUNCH_T5_RIMEWATCH_BOOTS`
-- Frostmarch Rimewatch Mantle — cape · `EQ2_LAUNCH_T5_RIMEWATCH_CAPE`
-- Frostmarch Rimewatch Chestpiece — chest · `EQ2_LAUNCH_T5_RIMEWATCH_CHEST`
-- Frostmarch Rimewatch Helm — helmet · `EQ2_LAUNCH_T5_RIMEWATCH_HELMET`
-- Frostmarch Rimewatch Legguards — legs · `EQ2_LAUNCH_T5_RIMEWATCH_LEGS`
-- Frostmarch Rimewatch Ring — ring · `EQ2_LAUNCH_T5_RIMEWATCH_RING`
 
 ### Frostmarch Shardrunner (set) — 4 pieces
 
-- Frostmarch Shardrunner Amulet — amulet · `EQ2_RARE_T5_SHARDRUNNER_AMULET`
-- Frostmarch Shardrunner Boots — boots · `EQ2_RARE_T5_SHARDRUNNER_BOOTS`
-- Frostmarch Shardrunner Mantle — cape · `EQ2_RARE_T5_SHARDRUNNER_CAPE`
-- Frostmarch Shardrunner Gloves — gloves · `EQ2_RARE_T5_SHARDRUNNER_GLOVES`
-
 ### Glacier Talons (set) — 2 pieces
-
-- Glacier Talons Boots — boots · `EQ2_COMBO_T5_GLACIER_TALONS_BOOTS`
-- Glacier Talons Gloves — gloves · `EQ2_COMBO_T5_GLACIER_TALONS_GLOVES`
 
 ### Runeforge Link (set) — 2 pieces
 
-- Runeforge Link Amulet — amulet · `EQ2_COMBO_T5_RUNEFORGE_LINK_AMULET`
-- Runeforge Link Gloves — gloves · `EQ2_COMBO_T5_RUNEFORGE_LINK_GLOVES`
-
 ### Shiverlake Bellwake (set) — 4 pieces
-
-- Shiverlake Bellwake Mantle — cape · `EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CAPE`
-- Shiverlake Bellwake Chestpiece — chest · `EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CHEST`
-- Shiverlake Bellwake Helm — helmet · `EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_HELMET`
-- Shiverlake Bellwake Ring — ring · `EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_RING`
 
 ### Shiverlake Cantorshard (set) — 4 pieces
 
-- Shiverlake Cantorshard Amulet — amulet · `EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_AMULET`
-- Shiverlake Cantorshard Boots — boots · `EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_BOOTS`
 - Shiverlake Cantorshard Mantle — cape · `EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_CAPE`
-- Shiverlake Cantorshard Gloves — gloves · `EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_GLOVES`
 
 ### Shiverlake Frosthymn (set) — 4 pieces
 
-- Shiverlake Frosthymn Mantle — cape · `EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CAPE`
-- Shiverlake Frosthymn Chestpiece — chest · `EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CHEST`
 - Shiverlake Frosthymn Helm — helmet · `EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_HELMET`
-- Shiverlake Frosthymn Ring — ring · `EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_RING`
 
 ### Shiverlake Rimevanguard (set) — 4 pieces
 
-- Shiverlake Rimevanguard Chestpiece — chest · `EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_CHEST`
-- Shiverlake Rimevanguard Helm — helmet · `EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_HELMET`
-- Shiverlake Rimevanguard Legguards — legs · `EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_LEGS`
 - Shiverlake Rimevanguard Ring — ring · `EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_RING`
 
 ### Stonewinter Frame (set) — 2 pieces
-
-- Stonewinter Frame Chestpiece — chest · `EQ2_COMBO_T5_STONEWINTER_FRAME_CHEST`
-- Stonewinter Frame Legguards — legs · `EQ2_COMBO_T5_STONEWINTER_FRAME_LEGS`
 
 ### Dungeon drops — 13 pieces
 

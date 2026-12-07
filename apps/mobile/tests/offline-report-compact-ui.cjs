@@ -29,7 +29,7 @@ assert(summary.includes('overflow=tiles.length>columns*2&&!showAllLoot'));
 assert(summary.includes("accessibilityLabel={hiddenCount>0?gt('Show {count} more',{count:hiddenCount}):gt(\"Show less\")}"));
 
 // Both reports resolve recipe IDs and wrap mastery values.
-assert(popup.includes("activity?activityTargetLabel(activity):'Activity'"));
+assert(summary.includes('gl(activityTargetLabel(activity))'));
 assert(summary.includes('gl(rewardSourceLabel(row.actionId))'));
 assert(!summary.includes("row.actionId.replace(/_/g,' ')")&&!popup.includes("row.actionId.replace(/_/g,' ')"));
 assert(summary.includes("gt('R{rank} · {percent}% to R{next}'"));

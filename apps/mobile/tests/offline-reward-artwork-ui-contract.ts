@@ -12,9 +12,9 @@ ok(timeline.includes("import {MonsterPortraitFrame} from './MonsterPortraitFrame
 ok(timeline.includes("monster=combat?MONSTERS.find(entry=>entry.id===row.activity.targetId):undefined"),'Combat timeline rows must resolve their hunted monster');
 ok(timeline.includes('<MonsterPortraitFrame monster={monster} size={40} framed={false}/>'),'Combat timeline rows must show the hunted enemy, not the generic combat skill icon');
 ok(fs.readFileSync('src/components/WelcomeBackSummary.tsx','utf8').includes('<ItemArtwork itemId={row.itemId} size={compact?28:32}/>'),'Offline loot summary must show the shared item icon for every reward type');
-ok(artwork.includes('export function EventDiscoveryArtwork')&&popup.includes("import {EventCurrencyArtwork,EventDiscoveryArtwork} from './RewardEventArtwork'"),'Reward popup must resolve event discovery art');
+ok(artwork.includes('export function EventDiscoveryArtwork')&&fs.readFileSync('src/components/WelcomeBackSummary.tsx','utf8').includes("import {EventCurrencyArtwork,EventDiscoveryArtwork} from './RewardEventArtwork'"),'Reward popup must resolve event discovery art');
 ok(artwork.includes('.discoveryArt[discoveryId]'),'Event discovery rows must use their dedicated event artwork');
-ok(popup.includes('<EventDiscoveryArtwork eventId={x.eventId} discoveryId={x.discoveryId}/>'),'Reward breakdown must display the discovered item icon');
+ok(popup.includes('<WelcomeBackSummary collected={!welcomeBack}')&&read('src/components/WelcomeBackSummary.tsx').includes('<EventDiscoveryArtwork eventId={find.eventId} discoveryId={find.discoveryId} size={compact?30:34}/>'),'Reward breakdown must display the discovered item icon');
 
 ok(summary.includes('<ItemArtwork itemId={row.itemId} size={compact?28:32}/>')&&summary.includes('<EventDiscoveryArtwork eventId={find.eventId} discoveryId={find.discoveryId}'),'Welcome-back loot grid and highlights must use the shared item and event discovery artwork');
 ok(summary.includes('<MonsterPortraitFrame monster={monster} size={28} framed={false}/>'),'Welcome-back queue rows must show the hunted enemy');

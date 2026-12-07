@@ -26,3 +26,9 @@ ok(statTreeTotalsV2(tree,taken).reduce((sum,row)=>sum+row.amount,0)===root.amoun
 ok(statTreeSanitizeV2(tree,taken,2).length===0&&statTreeSanitizeV2(tree,taken,10).length===2,'picks beyond the level budget are dropped');
 ok(statTreeApplyV2(tree,taken,10,{kind:'reset'}).length===0,'reset clears the tree');
 console.log('PASS: stat tree concept — three branching paths per class, connection, refund and budget rules');
+import {statTreeRouteV2,statTreeTakeRouteV2} from '../src/core/stat-tree-concept-v2';
+const mastery=tree.nodes.find(node=>node.kind==='keystone'&&node.path===0)!;
+ok(statTreeRouteV2(tree,new Set(),mastery.id).length===7&&statTreeRouteV2(tree,new Set(),mastery.id)[0]===root.id,'the route to a mastery starts at the path origin');
+ok(statTreeRouteV2(tree,new Set(taken),mastery.id).length===5&&statTreeRouteV2(tree,new Set(taken),root.id).length===0,'taken nodes are not on the route');
+ok(statTreeTakeRouteV2(tree,[],5,mastery.id).length===0&&statTreeTakeRouteV2(tree,[],8,mastery.id).length===7,'a route is taken whole or not at all');
+console.log('PASS: stat tree routes');

@@ -151,3 +151,22 @@ export function statTreeSanitizeV2(tree:StatTreeV2,taken:readonly string[],level
  const known=taken.filter(id=>tree.byId.has(id));
  return known.length<=statTreePointsV2(level)&&connected(tree,new Set(known))?known:[];
 }
+/** Untaken nodes, nearest first, that lead from what is already taken (or the
+ * path origin) to this node. Empty when the node is already taken. */
+export function statTreeRouteV2(tree:StatTreeV2,taken:ReadonlySet<string>,id:string):readonly string[]{
+ if(!tree.byId.has(id)||taken.has(id))return [];
+ const parent=new Map<string,string|null>([[id,null]]),queue=[id];
+ while(queue.length){
+  const at=queue.shift()!,node=tree.byId.get(at)!;
+  const anchored=node.root||node.neighbors.some(next=>taken.has(next));
+  if(anchored){const route:string[]=[];for(let step:string|null=at;step;step=parent.get(step)??null)route.push(step);return route;}
+  for(const next of node.neighbors)if(!parent.has(next)&&!taken.has(next)){parent.set(next,at);queue.push(next);}
+ }
+ return [];
+}
+/** Takes every node on the route when the points allow it; otherwise changes nothing. */
+export function statTreeTakeRouteV2(tree:StatTreeV2,taken:readonly string[],level:number,id:string):readonly string[]{
+ const route=statTreeRouteV2(tree,new Set(taken),id);
+ if(!route.length||taken.length+route.length>statTreePointsV2(level))return taken;
+ return [...taken,...route];
+}

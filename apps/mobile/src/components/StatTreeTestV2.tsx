@@ -28,7 +28,9 @@ export function TestLevelPicker({ownLevel,level,onChange}:{ownLevel:number;level
 }
 
 const picks=new Map<ClassId,readonly string[]>();
-const SIZE={small:26,notable:30,keystone:44} as const;
+const SIZE={small:18,notable:30,keystone:46} as const;
+/** Short stat marks shown inside notables and masteries. */
+const STAT_CODES:Readonly<Record<string,string>>={attackFlat:'ATK',defenseFlat:'DEF',maxHpFlat:'HP',maxHpBps:'HP',healingPowerFlat:'HEAL',healingPowerBps:'HEAL',accuracyFlat:'ACC',evasionFlat:'EVA',hasteBps:'HST',critChanceBps:'CRIT',damageReductionBps:'DR',retaliationBps:'RET',wardBps:'WARD',shieldStrengthBps:'SHD',physicalDamageBps:'PHY',fireDamageBps:'FIRE',shadowDamageBps:'SHA',arcaneDamageBps:'ARC',natureDamageBps:'NAT',arcaneResistanceBps:'RES'};
 const MAP_SIZE={small:8,notable:11,keystone:16} as const;
 const PATH_NODES=31;
 const KIND_LABEL={small:'Small bonus',notable:'Notable',keystone:'Path mastery'} as const;
@@ -66,8 +68,10 @@ export function StatTreeTestV2({visible,classId,ownLevel,reduceMotion,onClose}:{
  const shown=all?tree.nodes:tree.nodes.filter(node=>node.path===view);
  const origin={x:width/2,y:base};
  const line=(key:string,from:{x:number;y:number},to:{x:number;y:number},mode:'taken'|'route'|'idle',color:string)=>{
-  const dx=to.x-from.x,dy=to.y-from.y,length=Math.sqrt(dx*dx+dy*dy),thick=mode==='idle'?(all?1:2):(all?2:4);
-  return <View key={key} pointerEvents="none" style={{position:'absolute',left:(from.x+to.x)/2-length/2,top:(from.y+to.y)/2-thick/2,width:length,height:thick,borderRadius:thick,backgroundColor:mode==='taken'?color:mode==='route'?C.good:C.line,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
+  const dx=to.x-from.x,dy=to.y-from.y,length=Math.sqrt(dx*dx+dy*dy),tone=mode==='taken'?color:mode==='route'?C.good:C.lineStrong;
+  const bar=(suffix:string,thick:number,background:string,opacity:number)=><View key={key+suffix} pointerEvents="none" style={{position:'absolute',left:(from.x+to.x)/2-length/2,top:(from.y+to.y)/2-thick/2,width:length,height:thick,borderRadius:thick,backgroundColor:background,opacity,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
+  // A lit link is a thin bright core over a soft halo; an unlit one is a hairline.
+  return mode==='idle'?[bar('',all?1:1.5,tone,.7)]:[bar('h',all?4:8,tone,.22),bar('',all?1.5:2.5,tone,1)];
  };
  const lit=(id:string|null)=>id===null||takenSet.has(id);
  const linkMode=(a:string|null,b:string)=>{
@@ -82,18 +86,22 @@ export function StatTreeTestV2({visible,classId,ownLevel,reduceMotion,onClose}:{
  });
  const dots=shown.map(node=>{
   const at=position(node),reach=statTreeNodeStateV2(tree,takenSet,node.id),state=reach==='available'&&left<=0?'locked':reach,color=pathColors[node.path];
-  const size=(all?MAP_SIZE:SIZE)[node.kind],hit=all?Math.max(size,22):Math.max(size,touchTargetMin-4),isSelected=node.id===selectedId,onRoute=routeSet.has(node.id);
-  const sameStat=!selected||selected.stat===node.stat||state==='taken'||onRoute;
-  const open=state==='available'||onRoute;
-  const label=node.name+', '+statTreeValueV2(node.stat,node.amount)+' '+statTreeLabelV2(node.stat)+', '+(state==='taken'?'taken':state==='available'?'available':'locked');
+  const isSelected=node.id===selectedId,onRoute=routeSet.has(node.id),open=state==='available'||onRoute,on=state==='taken';
+  const sameStat=!selected||selected.stat===node.stat||on||onRoute;
+  const size=(all?MAP_SIZE:SIZE)[node.kind],hit=all?Math.max(size,22):Math.max(size,touchTargetMin-4);
+  const tone=on?color:open?C.good:C.lineStrong,turn=node.kind==='notable'?[{rotate:'45deg'}]:undefined;
+  const corner=(box:number)=>node.kind==='small'?box/2:node.kind==='notable'?Math.max(2,box*.16):Math.max(3,box*.24);
+  const label=node.name+', '+statTreeValueV2(node.stat,node.amount)+' '+statTreeLabelV2(node.stat)+', '+(on?'taken':state==='available'?'available':'locked');
+  const halo=size+(all?6:12),core=node.kind==='small'?size*.42:size*.5;
   return <Pressable key={node.id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected:isSelected}} testID={'stat-node-'+node.id}
    onPress={()=>{setSelectedId(node.id);if(all)setView(node.path);}}
-   style={{position:'absolute',left:at.x-hit/2,top:at.y-hit/2,width:hit,height:hit,alignItems:'center',justifyContent:'center',opacity:all||sameStat?1:.45}}>
-   {isSelected&&!all?<View pointerEvents="none" style={{position:'absolute',width:size+12,height:size+12,borderRadius:node.kind==='small'?(size+12)/2:10,borderWidth:2,borderColor:C.text,transform:node.kind==='notable'?[{rotate:'45deg'}]:undefined}}/>:null}
-   <View style={{width:size,height:size,alignItems:'center',justifyContent:'center',borderRadius:node.kind==='small'?size/2:all?2:node.kind==='notable'?5:10,transform:node.kind==='notable'?[{rotate:'45deg'}]:undefined,
-    backgroundColor:state==='taken'?color:open?C.goodSurface:C.panel,
-    borderWidth:state==='taken'?0:open?2:1.5,borderColor:open?C.good:C.lineStrong}}>
-    {state==='taken'&&!all?<View style={{width:size*.34,height:size*.34,borderRadius:size,backgroundColor:C.bg,opacity:.55}}/>:null}
+   style={{position:'absolute',left:at.x-hit/2,top:at.y-hit/2,width:hit,height:hit,alignItems:'center',justifyContent:'center',opacity:all||sameStat?1:.4}}>
+   {on||open?<View pointerEvents="none" style={{position:'absolute',width:halo,height:halo,borderRadius:corner(halo),backgroundColor:tone,opacity:on?.2:.12,transform:turn}}/>:null}
+   {isSelected&&!all?<View pointerEvents="none" style={{position:'absolute',width:halo+4,height:halo+4,borderRadius:corner(halo+4),borderWidth:1.5,borderColor:C.text,transform:turn}}/>:null}
+   <View style={{width:size,height:size,alignItems:'center',justifyContent:'center',borderRadius:corner(size),transform:turn,backgroundColor:C.bg,borderWidth:all?1:on||open?2:1.5,borderColor:tone}}>
+    {all||node.kind==='small'
+     ?<View style={{width:core,height:core,borderRadius:core,backgroundColor:on?color:open?C.good:'transparent',opacity:on?1:.55}}/>
+     :<Text allowFontScaling={false} style={{fontSize:node.kind==='keystone'?12:10,lineHeight:node.kind==='keystone'?15:13,fontWeight:'800',letterSpacing:.3,color:on?color:open?C.good:C.muted,transform:node.kind==='notable'?[{rotate:'-45deg'}]:undefined}}>{STAT_CODES[node.stat]??''}</Text>}
    </View>
   </Pressable>;
  });
@@ -128,12 +136,12 @@ export function StatTreeTestV2({visible,classId,ownLevel,reduceMotion,onClose}:{
    </View>
    <View style={[s.canvas,{width,height}]}>
     {rings}{edges}
-    <View pointerEvents="none" style={{position:'absolute',left:origin.x-(all?8:13),top:origin.y-(all?8:13),width:all?16:26,height:all?16:26,borderRadius:13,backgroundColor:C.accent,borderWidth:all?2:3,borderColor:C.stage}}/>
+    <View pointerEvents="none" style={{position:'absolute',left:origin.x-(all?9:15),top:origin.y-(all?9:15),width:all?18:30,height:all?18:30,borderRadius:15,alignItems:'center',justifyContent:'center',backgroundColor:C.bg,borderWidth:all?1.5:2,borderColor:C.accent}}><View style={{width:all?6:10,height:all?6:10,borderRadius:5,backgroundColor:C.accent}}/></View>
     {dots}{pathLabels}
     {!all?<View pointerEvents="none" style={s.canvasTitle}><Text style={[typography.title,{color:pathColors[view as number]}]}>{tree.paths[view as number]}</Text><Text style={[typography.caption,{color:C.muted}]}>{spent[view as number]} of {PATH_NODES} taken</Text></View>:null}
    </View>
    <View style={s.legend}>
-    {[{label:'Small',shape:{borderRadius:7}},{label:'Notable',shape:{borderRadius:3,transform:[{rotate:'45deg'}]}},{label:'Mastery',shape:{borderRadius:4}}].map(item=><View key={item.label} style={s.legendItem}><View style={[{width:14,height:14,borderWidth:1.5,borderColor:C.lineStrong},item.shape]}/><Text style={[typography.caption,{color:C.muted}]}>{item.label}</Text></View>)}
+    {[{label:'Small',shape:{borderRadius:7,transform:[{scale:.75}]}},{label:'Notable',shape:{borderRadius:3,transform:[{rotate:'45deg'}]}},{label:'Mastery',shape:{borderRadius:4}}].map(item=><View key={item.label} style={s.legendItem}><View style={[{width:14,height:14,borderWidth:1.5,borderColor:C.lineStrong},item.shape]}/><Text style={[typography.caption,{color:C.muted}]}>{item.label}</Text></View>)}
     <View style={s.legendItem}><View style={{width:14,height:14,borderRadius:7,borderWidth:2,borderColor:C.good,backgroundColor:C.goodSurface}}/><Text style={[typography.caption,{color:C.muted}]}>Can take</Text></View>
    </View>
    <View style={s.pad}>

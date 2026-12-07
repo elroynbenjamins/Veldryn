@@ -1,6 +1,8 @@
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import {GameButton} from './GameButton';
+import {FilterChipV2,ProgressLineV2,SectionHeadingV2} from './GameUiV2';
+import {ItemIdentityV2} from './ItemIdentityV2';
 import {ResourceArtwork} from './ResourceArtwork';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useOnlineGuildProjectUiText} from '../i18n/online-guild-project-ui';
@@ -61,15 +63,15 @@ export function GuildProjectSupplyDonationPanel({goals,inventory,busy,personalSh
  const valid=!!selected&&!!goal&&quantityProblem===null&&amount>=1;
  if(!goals.some(goal=>goal.resourceId.startsWith('supply:')))return null;
  return <View style={s.root}>
-  <Text style={s.heading}>{ui('Supply donations')}</Text>
+  <SectionHeadingV2 domain="quests">{ui('Supply donations')}</SectionHeadingV2>
   <Text style={s.muted}>{ui('Donated resources are permanently consumed to help your Guild.')}</Text>
   {goals.filter(row=>row.resourceId.startsWith('supply:')).map(row=>{
    const label=row.resourceId==='supply:wood'?ui('Wood supplies'):row.resourceId==='supply:fish'?ui('Food supplies'):ui('Ore supplies');
    const pct=row.target>0?Math.min(100,row.current/row.target*100):100;
    const personal=supplyAllowances?.find(entry=>row.resourceId==='supply:'+entry.category);
    return <View key={row.resourceId} style={s.goal}>
-    <View style={s.between}><Text style={s.text}>{label}</Text><Text style={s.muted}>{row.current.toLocaleString(language)} / {row.target.toLocaleString(language)}</Text></View>
-    <View style={s.track}><View style={[s.fill,{width:`${pct}%` as any}]}/></View>
+    <View style={s.between}><Text style={s.text}>{label}</Text><Text style={[s.amount,pct>=100&&s.done]}>{row.current.toLocaleString(language)} / {row.target.toLocaleString(language)}</Text></View>
+    <ProgressLineV2 label={label} current={row.current} max={Math.max(1,row.target)} domain="quests" complete={pct>=100}/>
     {personal?<Text style={[s.muted,personal.remainingPersonal===0&&row.current<row.target&&s.limitReached]}>
      {personal.remainingPersonal===0&&row.current<row.target?ui('Personal limit reached'):
       ui('Your share: {donated} / {limit} supply',{donated:personal.donated.toLocaleString(language),limit:personal.personalLimit.toLocaleString(language)})}
@@ -77,16 +79,14 @@ export function GuildProjectSupplyDonationPanel({goals,inventory,busy,personalSh
    </View>;
   })}
   {available.length?<View style={s.selector}>
-   <Text style={s.headingSmall}>{ui('Your available materials')}</Text>
+   <Text accessibilityRole="header" style={s.headingSmall}>{ui('Your available materials')}</Text>
    <View style={s.options}>
     {available.map(item=><Pressable key={item.itemId} accessibilityRole="button"
      accessibilityLabel={ui('{name} · {count} owned · {value} supply each',{name:item.name,count:item.available,value:item.value})}
      accessibilityState={{selected:item.itemId===selected?.itemId}}
      disabled={busy} onPress={()=>{setSelectedId(item.itemId);setQuantity('1');}}
      style={({pressed})=>[s.option,selected?.itemId===item.itemId&&s.chosen,pressed&&s.pressed]}>
-     <ResourceArtwork itemId={item.itemId} size={31} framed={false}/>
-     <View style={s.flex}><Text style={s.optionName} numberOfLines={1}>{item.name}</Text>
-      <Text style={s.muted}>{item.available.toLocaleString(language)} × {item.value.toLocaleString(language)} {ui('supply')}</Text></View>
+     <ItemIdentityV2 name={item.name} artwork={<ResourceArtwork itemId={item.itemId} size={34} framed={false}/>} details={[item.available.toLocaleString(language)+' × '+item.value.toLocaleString(language)+' '+ui('supply')]}/>
     </Pressable>)}
    </View>
    <View style={s.between}>
@@ -108,42 +108,32 @@ export function GuildProjectSupplyDonationPanel({goals,inventory,busy,personalSh
        count:maxQuantity.toLocaleString(language),supply:(maxQuantity*selected.value).toLocaleString(language)})}</Text>
    </View>:null}
    {maxQuantity>0?<View style={s.presets}>
-    <Pressable accessibilityRole="button" accessibilityLabel={ui('Half')} disabled={busy}
-     style={({pressed})=>[s.preset,pressed&&s.pressed]} onPress={()=>setQuantity(String(Math.max(1,Math.floor(maxQuantity/2))))}>
-     <Text style={s.presetText}>{ui('Half')}</Text>
-    </Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel={ui('Max')} disabled={busy}
-     style={({pressed})=>[s.preset,pressed&&s.pressed]} onPress={()=>setQuantity(String(maxQuantity))}>
-     <Text style={s.presetText}>{ui('Max')}</Text>
-    </Pressable>
+    <FilterChipV2 domain="quests" label={ui('Half')} disabled={busy} selected={quantity===String(Math.max(1,Math.floor(maxQuantity/2)))} onPress={()=>setQuantity(String(Math.max(1,Math.floor(maxQuantity/2))))}/>
+    <FilterChipV2 domain="quests" label={ui('Max')} disabled={busy} selected={quantity===String(maxQuantity)} onPress={()=>setQuantity(String(maxQuantity))}/>
    </View>:null}
    <GameButton title={valid?ui('Donate {value} supply',{value:units.toLocaleString(language)}):ui('Donate supplies')}
     disabled={busy||!valid} loading={busy} onPress={()=>{if(valid&&selected)onDonate(selected.itemId,amount)}}/>
-   {quantityProblem?<Text accessibilityRole="alert" style={[s.muted,{color:C.warning}]}>{quantityProblem}</Text>:null}
+   {quantityProblem?<View style={s.problem}><Text accessibilityRole="alert" style={s.problemText}>{quantityProblem}</Text></View>:null}
    <Text style={s.muted}>{ui('Your personal limit also accounts for earlier donations. The server confirms every donation.')}</Text>
   </View>:activeGoals.length?<Text style={s.muted}>{ui('No eligible common resources are available for the unfinished supply goals. Check your inventory or gather more.')}</Text>
     :<Text style={s.muted}>{ui('All supply goals are complete. No further donations are needed.')}</Text>}
  </View>;
 }
 function styles(C:ThemeColors){const quest=gameplayAccentV2(C,'quests');return StyleSheet.create({
- root:{gap:9,padding:12,backgroundColor:C.panel,borderRadius:14},
- heading:{fontSize:15,lineHeight:20,fontWeight:'800',color:quest},
- headingSmall:{fontSize:12,lineHeight:17,fontWeight:'700',color:C.text},
- text:{fontSize:12,lineHeight:17,fontWeight:'700',color:C.text},
- muted:{fontSize:11,lineHeight:16,color:C.muted},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
- goal:{gap:5},track:{height:6,borderRadius:3,backgroundColor:C.panel2,overflow:'hidden'},
- fill:{height:'100%',backgroundColor:C.good},
+ root:{gap:10,padding:14,backgroundColor:C.panel,borderRadius:16},
+ headingSmall:{fontSize:14,lineHeight:19,fontWeight:'800',color:C.text},
+ text:{fontSize:14,lineHeight:19,fontWeight:'700',color:C.text},
+ amount:{fontSize:13,fontWeight:'800',color:quest,fontVariant:['tabular-nums']},done:{color:C.good},
+ muted:{fontSize:12,lineHeight:17,color:C.muted},
+ problem:{paddingVertical:10,paddingHorizontal:12,borderLeftWidth:3,borderLeftColor:C.warning,borderRadius:12,backgroundColor:C.panelRaised},problemText:{fontSize:13,lineHeight:18,color:C.text},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
+ goal:{gap:6},
  selector:{gap:9,marginTop:4},options:{flexDirection:'row',flexWrap:'wrap',gap:7},flex:{flex:1,minWidth:0},
- limitInfo:{gap:3},limitText:{fontSize:11,lineHeight:16,fontWeight:'700',color:C.good},
+ limitInfo:{gap:3},limitText:{fontSize:12,lineHeight:17,fontWeight:'700',color:C.good},
  limitReached:{color:C.warning},
- presets:{flexDirection:'row',gap:7,justifyContent:'flex-end'},
- preset:{minWidth:70,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:22,
-  backgroundColor:C.panel2,paddingHorizontal:14},
- presetText:{fontSize:12,fontWeight:'700',color:C.text},
- option:{flexDirection:'row',alignItems:'center',gap:6,width:'48%',minWidth:125,minHeight:48,flexGrow:1,borderRadius:12,borderWidth:1.5,
-  borderColor:'transparent',backgroundColor:C.panel2,padding:6},
+ presets:{flexDirection:'row',gap:8,justifyContent:'flex-end'},
+ option:{flexDirection:'row',alignItems:'center',gap:6,width:'48%',minWidth:140,minHeight:56,flexGrow:1,borderRadius:12,borderWidth:1.5,
+  borderColor:'transparent',backgroundColor:C.panel2,paddingVertical:8,paddingHorizontal:10},
  chosen:{borderColor:quest,backgroundColor:C.panelRaised},pressed:{opacity:.75},
- optionName:{fontSize:11.5,lineHeight:16,fontWeight:'700',color:C.text},
  quantity:{minWidth:74,maxWidth:112,textAlign:'center',color:C.text,backgroundColor:C.inputBg,
   borderColor:C.lineStrong,borderWidth:1,borderRadius:10,minHeight:44,fontSize:15},
 });}

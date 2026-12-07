@@ -6,6 +6,10 @@ import {accountText} from './account';
 /** New player-facing copy in Roadmap, Market Inbox and badges. Columns DE/ES/NL/IT/FR/RU/TR.
  * Only fixed product-authored UI strings belong here; never translate player or server content. */
 export const recentScreenTranslationRows = {
+  "No paid premium currency · no paid PvP power": ["Keine bezahlte Premiumwährung · keine bezahlte PvP-Stärke","Sin moneda prémium de pago · sin poder JcJ de pago","Geen betaalde premiumvaluta · geen betaalde PvP-kracht","Nessuna valuta premium a pagamento · nessun potere PvP a pagamento","Aucune monnaie premium payante · aucune puissance JcJ payante","Без платной премиум-валюты · без платной силы в PvP","Ücretli premium para yok · ücretli PvP gücü yok"],
+  "Account required": ["Konto erforderlich","Cuenta requerida","Account vereist","Account richiesto","Compte requis","Требуется аккаунт","Hesap gerekli"],
+  "Your account benefits": ["Deine Kontovorteile","Ventajas de tu cuenta","Je accountvoordelen","I vantaggi del tuo account","Avantages de votre compte","Преимущества вашего аккаунта","Hesap avantajların"],
+  "Enter code": ["Code eingeben","Introduce el código","Code invoeren","Inserisci il codice","Saisir le code","Введите код","Kodu gir"],
   "Strongest professions": ["Stärkste Berufe","Mejores profesiones","Sterkste beroepen","Professioni migliori","Meilleures professions","Лучшие профессии","En güçlü meslekler"],
   "Recommended mastery target · optional": ["Empfohlenes Meisterschaftsziel · optional","Objetivo de maestría recomendado · opcional","Aanbevolen beheersingsdoel · optioneel","Obiettivo maestria consigliato · facoltativo","Cible de maîtrise conseillée · facultative","Рекомендуемая цель мастерства · необязательно","Önerilen ustalık hedefi · isteğe bağlı"],
   "Ready": ["Bereit","Listo","Klaar","Pronto","Prêt","Готово","Hazır"],

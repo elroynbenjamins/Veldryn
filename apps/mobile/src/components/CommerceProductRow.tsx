@@ -1,3 +1,4 @@
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useMemo} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {CommerceProductId} from '../content/commerce-products';
@@ -25,7 +26,7 @@ export function CommerceProductRow({productId,price,owned=false,confirmed,compac
  const supporter=productId==='supporter_monthly',plus=productId==='vip_plus';
  const name=supporter?'Supporter':plus?'VIP+':'VIP';
  const color=supporter?(C.dark?'#F1C76A':'#9A6A1D'):plus?(C.dark?'#E4A5FA':'#9234AC'):(C.dark?'#8BBEFD':'#236AAE');
- const shade=supporter?C.warningSurface:plus?C.specialSurface:C.infoSurface;
+ const shade=supporter?C.warningSurface:plus?C.specialSurface:C.panelRaised;
  const perks=supporter?['+1 active Forge slot','Animated name styles']:plus?['+30 bank slots','+10% Crafting speed']:['+10 inventory slots','+5% Gathering speed'];
  return <Pressable accessibilityRole="button" accessibilityLabel={de('View {name} benefits',{name})} accessibilityHint={de('Opens membership details and purchase availability')}
   onPress={onDetails} style={({pressed})=>[s.card,compact?s.compact:s.wide,{borderColor:color,backgroundColor:shade},pressed&&s.pressed]}>
@@ -55,8 +56,8 @@ function styles(C:ThemeColors){return StyleSheet.create({
  symbolPlate:{width:42,height:42,alignItems:'center',justifyContent:'center',borderWidth:1,borderRadius:8},
  topCopy:{minWidth:0,flex:1,gap:3},
  name:{fontSize:18,lineHeight:22,fontWeight:'800'},
- type:{fontSize:9,lineHeight:13,letterSpacing:.6,fontWeight:'900'},
- state:{alignSelf:'flex-start',fontSize:9,lineHeight:13,fontWeight:'900',paddingHorizontal:6,paddingVertical:3,borderRadius:5,borderWidth:1},
+ type:{fontSize:11,lineHeight:13,fontWeight:'900'},
+ state:{alignSelf:'flex-start',fontSize:11,lineHeight:13,fontWeight:'900',paddingHorizontal:6,paddingVertical:3,borderRadius:5,borderWidth:1},
  body:{flex:1,gap:10,minWidth:0},
  compactBody:{justifyContent:'space-between'},
  perks:{gap:4},perk:{fontSize:11,lineHeight:16,color:C.muted},

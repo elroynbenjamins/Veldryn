@@ -19,7 +19,7 @@ assert(src.includes("value==='appearance'||value==='accessibility'?'display'"),'
 assert(!src.includes("onPress={()=>setSection('store')}"),'Settings no longer duplicates the Account Store shortcut');
 assert(src.includes("onPress={()=>setSection('guide')}"),'Guide remains independently reachable');
 assert(storeScreen.includes('<GooglePlayCommercePanel')&&storeScreen.includes('onRedeemCode(normalized)'),'Dedicated Store retains purchases and promo redemption');
-assert(storeScreen.includes('showPromoCode?<View'),'Redeem code remains progressively disclosed');
+assert(storeScreen.includes('expanded={showPromoCode}'),'Redeem code remains progressively disclosed');
 assert(app.includes("tab==='Store'&&<StoreScreen")&&!app.includes("setSettingsSection('store')"),'Account Store shortcut opens a dedicated route');
 assert(app.includes('onSectionChange={setSettingsSection}'),'Settings selection is kept in sync with navigation');
 assert(!app.includes('s.backBar')&&!app.includes('s.backButton')&&!app.includes('s.backTitle'),'Settings, Store, Codex and all detail routes omit the redundant global Back/title bar');

@@ -30,6 +30,7 @@ assert.ok(auth.includes('presentation="fullscreen"')&&auth.includes('verificatio
 assert.ok(auth.includes('passwordRequirements(password)')&&auth.includes('currentAccount.current===accountId'),'Password validation and stale-account ownership checks remain intact');
 assert.ok(auth.includes("linkStep==='linked'")&&auth.includes('signInPlayGames()'),'Linked accounts keep separate Google Play Games connection');
 assert.ok(auth.includes('Connected services')&&auth.includes('Account security')&&auth.includes('s.accountIdentity'),'Linked account status, services and security are clearly grouped');
+assert.ok(auth.includes('appleAccountLinkingEnabled&&<View style={s.serviceCard}')&&auth.includes('appleMarkText')&&auth.includes(''),'iOS Apple account link status shows a recognizable Apple brand mark when the Apple link feature is available');
 assert.ok(auth.includes('redundantLinkSuccess')&&auth.includes('!redundantLinkSuccess'),'Reflected link success does not create duplicate green confirmation cards');
 // Social Names production backend is migrated and owner-approved for 1.0.11. Only the exact production build triple gate can mount the editor.
 const socialGate=read('src/online/social-identity-client-gate.ts');

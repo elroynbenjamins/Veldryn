@@ -44815,6 +44815,56 @@ function classWeightedGearStats(classId, attack, defense) {
   const convertedAttack = share >= 0.5 ? gearAttack + gearDefense * (2 * share - 1) : gearAttack * (2 * share);
   return { attack: convertedAttack, defense: total - convertedAttack };
 }
+var LEGACY_POWER_WEIGHTS = Object.freeze({ attack: 1.5, defense: 0.8, hp: 0.08 });
+var LEGACY_RATING_WEIGHTS = Object.freeze({ attack: 18, defense: 11, hp: 0.7 });
+var TANK_SCALING_SEEDS = Object.freeze({
+  IRONWARDEN: { shares: [0.3, 0.4, 0.3], defensePerAttack: 2.23203, hpPerAttack: 6.20063, offenseAtReference: 1.638 },
+  BASTION: { shares: [0.28, 0.42, 0.3], defensePerAttack: 2.40045, hpPerAttack: 5.6882, offenseAtReference: 1.676 },
+  DREADGUARD: { shares: [0.4, 0.33, 0.27], defensePerAttack: 1.7335, hpPerAttack: 5.5131, offenseAtReference: 1.466 }
+});
+var weightsFor = (total, seed) => Object.freeze({
+  attack: total * seed.shares[0],
+  defense: total * seed.shares[1] / seed.defensePerAttack,
+  hp: total * seed.shares[2] / seed.hpPerAttack
+});
+var ATTACK_SCALED = Object.freeze({
+  shares: [1, 0, 0],
+  reference: Object.freeze({ defensePerAttack: 0, hpPerAttack: 0 }),
+  offense: Object.freeze({ attack: 1, defense: 0, hp: 0 }),
+  power: LEGACY_POWER_WEIGHTS,
+  rating: LEGACY_RATING_WEIGHTS
+});
+var CLASS_COMBAT_SCALING = Object.freeze(
+  Object.fromEntries(Object.keys(CLASS_EQUIPMENT_ATTACK_SHARE).map((id) => {
+    const seed = TANK_SCALING_SEEDS[id];
+    if (!seed) return [id, ATTACK_SCALED];
+    const atReference = (w) => w.attack + w.defense * seed.defensePerAttack + w.hp * seed.hpPerAttack;
+    return [id, Object.freeze({
+      shares: seed.shares,
+      reference: Object.freeze({ defensePerAttack: seed.defensePerAttack, hpPerAttack: seed.hpPerAttack }),
+      offense: weightsFor(seed.offenseAtReference, seed),
+      power: weightsFor(atReference(LEGACY_POWER_WEIGHTS), seed),
+      rating: weightsFor(atReference(LEGACY_RATING_WEIGHTS), seed)
+    })];
+  }))
+);
+var nonNegative = (value) => Number.isFinite(value) ? Math.max(0, value) : 0;
+var applyWeights = (w, attack, defense, hp) => w.attack * nonNegative(attack) + w.defense * nonNegative(defense) + w.hp * nonNegative(hp);
+function classScaledOffense(classId, attack, defense, hp) {
+  const scaling = CLASS_COMBAT_SCALING[classId];
+  if (!scaling) return nonNegative(attack);
+  return applyWeights(scaling.offense, attack, defense, hp);
+}
+function classScaledRating(classId, attack, defense, hp) {
+  const scaling = CLASS_COMBAT_SCALING[classId];
+  if (!scaling) return applyWeights(LEGACY_RATING_WEIGHTS, attack, defense, hp);
+  return applyWeights(scaling.rating, attack, defense, hp);
+}
+function classScaledPower(classId, attack, defense, hp) {
+  const scaling = CLASS_COMBAT_SCALING[classId];
+  if (!scaling) return applyWeights(LEGACY_POWER_WEIGHTS, attack, defense, hp);
+  return applyWeights(scaling.power, attack, defense, hp);
+}
 
 // ../apps/mobile/src/core/combat-timing.ts
 function combatTimeline(input) {
@@ -54462,9 +54512,9 @@ function characterNameError(value) {
 
 // ../apps/mobile/src/core/class-combat.ts
 var CLASS_COMBAT_STYLES = {
-  IRONWARDEN: { name: "Runic Guard", description: "Reduces incoming damage by 12%.", speedMultiplier: 0.98, damageTakenMultiplier: 0.88, recoveryPct: 0.012, soloHuntDamageMultiplier: 1.85, soloHuntTempoMultiplier: 1.08 },
-  BASTION: { name: "Hold the Line", description: "Reduces incoming damage by 16%, but attacks more slowly.", speedMultiplier: 0.94, damageTakenMultiplier: 0.84, recoveryPct: 0.014, soloHuntDamageMultiplier: 1.9, soloHuntTempoMultiplier: 1.08 },
-  DREADGUARD: { name: "Dread Momentum", description: "Hunts 4% faster while retaining heavy protection.", speedMultiplier: 1.04, damageTakenMultiplier: 0.94, recoveryPct: 0.01, soloHuntDamageMultiplier: 1.6, soloHuntTempoMultiplier: 1.05 },
+  IRONWARDEN: { name: "Runic Guard", description: "Reduces incoming damage by 12%.", speedMultiplier: 0.98, damageTakenMultiplier: 0.88, recoveryPct: 0.012, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.08 },
+  BASTION: { name: "Hold the Line", description: "Reduces incoming damage by 16%, but attacks more slowly.", speedMultiplier: 0.94, damageTakenMultiplier: 0.84, recoveryPct: 0.014, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.08 },
+  DREADGUARD: { name: "Dread Momentum", description: "Hunts 4% faster while retaining heavy protection.", speedMultiplier: 1.04, damageTakenMultiplier: 0.94, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1.05 },
   DAWNKEEPER: { name: "Sunlit Guard", description: "Trades stronger protection for a slightly faster, steadier hunt.", speedMultiplier: 1.03, damageTakenMultiplier: 0.94, recoveryPct: 1e-3, soloHuntDamageMultiplier: 1.22, soloHuntTempoMultiplier: 1.04 },
   WAYFINDER: { name: "Marked Quarry", description: "Hunts 8% faster through careful targeting.", speedMultiplier: 1.08, damageTakenMultiplier: 1, recoveryPct: 0.01, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1 },
   RAVAGER: { name: "Bloodrush", description: "Hunts 14% faster, takes 9% more damage and restores a little HP after kills.", speedMultiplier: 1.14, damageTakenMultiplier: 1.09, recoveryPct: 8e-3, soloHuntDamageMultiplier: 1, soloHuntTempoMultiplier: 1, onKillAttackHealPct: 0.01 },
@@ -58178,9 +58228,9 @@ function mitigation(defense) {
   return clamp8(defense / Math.max(1, defense + 110), 0, 0.72);
 }
 var FALLEN_KNIGHT_SKILL_KITS = {
-  IRONWARDEN: { damageShare: 0.08, guard: 0.55, pressure: 2.15, resilience: 1.15 },
-  BASTION: { damageShare: 0.06, guard: 0.42, followupGuard: 0.16, pressure: 2.31, resilience: 1.05 },
-  DREADGUARD: { damageShare: 0.1, guard: 0.45, recoverPrevented: 0.3, pressure: 1.78, resilience: 1.07 },
+  IRONWARDEN: { damageShare: 0.08, guard: 0.55, pressure: 2.15, resilience: 1.317 },
+  BASTION: { damageShare: 0.06, guard: 0.42, followupGuard: 0.16, pressure: 2.31, resilience: 1.254 },
+  DREADGUARD: { damageShare: 0.1, guard: 0.45, recoverPrevented: 0.3, pressure: 1.78, resilience: 1.181 },
   WAYFINDER: { damageShare: 0.33, strikeTune: 1.2, pressure: 0.36, resilience: 1.8 },
   RAVAGER: { damageShare: 0.3, strikeTune: 1.12, pressure: 0.378, resilience: 1.9 },
   HEXWEAVER: { damageShare: 0.35, pressure: 0.41, resilience: 1.8 },
@@ -58239,7 +58289,7 @@ var SAND_TYRANT_ENCOUNTER = {
   phase2At: 0.66,
   phase3At: 0.33,
   pressure: { IRONWARDEN: 4.42, BASTION: 5.5, DREADGUARD: 3.45, WAYFINDER: 0.508, RAVAGER: 0.52, HEXWEAVER: 0.515, KNIFE_DANCER: 0.565, DAWNKEEPER: 4.18, STONECALLER: 2.71 },
-  resilience: { IRONWARDEN: 1.15, BASTION: 0.92, DREADGUARD: 1.1, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.07, STONECALLER: 1.01 },
+  resilience: { IRONWARDEN: 1.314, BASTION: 1.094, DREADGUARD: 1.208, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.07, STONECALLER: 1.01 },
   basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
   heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900 },
   collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250 },
@@ -58270,7 +58320,7 @@ var FROST_WYRM_ENCOUNTER = {
   phase2At: 0.68,
   phase3At: 0.32,
   pressure: { IRONWARDEN: 3.827, BASTION: 4.233, DREADGUARD: 3.8, WAYFINDER: 0.3086, RAVAGER: 0.2968, HEXWEAVER: 0.3268, KNIFE_DANCER: 0.311, DAWNKEEPER: 2.929, STONECALLER: 1.75 },
-  resilience: { IRONWARDEN: 0.742, BASTION: 0.713, DREADGUARD: 0.64, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 0.714, STONECALLER: 0.75 },
+  resilience: { IRONWARDEN: 0.86, BASTION: 0.832, DREADGUARD: 0.695, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 0.714, STONECALLER: 0.75 },
   basic: { id: "FROST_FANG", label: "Frost Fang", coeff: 1, telegraphMs: 0 },
   heavy: { id: "WYRM_DIVE", label: "Wyrm Dive", coeff: 1.62, telegraphMs: 900 },
   collapse: { id: "FROST_BREATH", label: "Frost Breath", coeff: 1.38, telegraphMs: 1250 },
@@ -58344,7 +58394,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
         const critical = random01(seed, rngIndex++) < clamp8(player.critChance, 0, 0.75);
         const variance = 0.94 + random01(seed, rngIndex++) * 0.12;
         const bossWard = now < phaseWardUntilMs ? 0.86 : 1;
-        const base = Math.max(1, player.power * 38 + player.attack * 14 - monster.defense * (1 - armorBreak) * 15);
+        const base = Math.max(1, player.power * 38 + (player.offense ?? player.attack) * 14 - monster.defense * (1 - armorBreak) * 15);
         const offensive = !!classAbility && now >= nextClassReadyAtMs && !kit?.guard && !kit?.heal;
         const strikeDamage = base * variance * player.damageMultiplier * (1 + hexPower) * bossWard * (critical ? player.critMultiplier : 1) / bossResilience;
         const resolve = (raw2) => {
@@ -58641,7 +58691,7 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
 }
 function effectiveStats(state) {
   const c = state.character;
-  if (!c) return { hp: 0, attack: 0, defense: 0, power: 0, critChance: 0, critMultiplier: 1.5, accuracy: 0.84, evasion: 0.04, haste: 0.05, armor: 0, ward: 0, tenacity: 0, potency: 0, penetration: 0, classHealing: 1, abilityDamage: 0, healingPower: 0 };
+  if (!c) return { hp: 0, attack: 0, defense: 0, power: 0, offense: 0, critChance: 0, critMultiplier: 1.5, accuracy: 0.84, evasion: 0.04, haste: 0.05, armor: 0, ward: 0, tenacity: 0, potency: 0, penetration: 0, classHealing: 1, abilityDamage: 0, healingPower: 0 };
   let hp = c.hp, attack = c.attack, defense = c.defense;
   let gearAttack = 0, gearDefense = 0;
   for (const id of Object.values(c.equipment)) {
@@ -58679,12 +58729,14 @@ function effectiveStats(state) {
   const prep = c.preparation ? preparationEffects(c.preparation) : void 0;
   if (prep) attack *= prep.attack;
   const role = CLASSES.find((def) => def.id === c.classId)?.role, baseCritChance = role === "Damage" ? 0.1 : 0.05, baseEvasion = role === "Damage" ? 0.07 : 0.04;
-  const basePower = Math.round(attack * 1.5 + defense * 0.8 + hp * 0.08 + legacyCharacterLevelFromXp(c.xp) * 2.5);
+  const basePower = Math.round(classScaledPower(c.classId, attack, defense, hp) + legacyCharacterLevelFromXp(c.xp) * 2.5);
   return {
     hp,
     attack,
     defense,
     power: Math.round(basePower * (1 + setStats.power)),
+    // Attack-scale throughput: equals Attack for Damage/Support classes.
+    offense: classScaledOffense(c.classId, attack, defense, hp),
     critChance: Math.min(0.75, baseCritChance + setStats.critRate),
     critMultiplier: 1.5 + setStats.critDamage,
     accuracy: Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy),
@@ -58992,7 +59044,7 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
     zone: m.zone,
     monsterHp: m.hp,
     playerHit: huntBasePlayerHit(
-      Math.round(stats4.attack),
+      Math.round(stats4.offense),
       m.defense,
       setCombat.penetrationMultiplier * masteryBonuses.damageMultiplier * progressionSpeedPenalty * outgoingPreparation * skillOutput
     ) * style.soloHuntDamageMultiplier * classCounter.outputMultiplier,
@@ -59088,7 +59140,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
       hits = regionalHuntHits(plan, { monsterDamage: exchange.monsterDamage, fatigueDamage: exchange.fatigue, healingPerEncounter: exchange.healing });
     } else {
       const exchange = combatEncounterDamage(runtime, champion);
-      hits = huntHitEvents({ monsterHp: runtime.m.hp, basePlayerHit: huntBasePlayerHit(runtime.stats.attack, runtime.m.defense, runtime.secondary.playerOutputMultiplier), incomingDamage: exchange.damage, healingPerEncounter: exchange.healing, cycleSeconds: attackCadenceSeconds, critChance: runtime.stats.critChance, seed: seedFor(index) });
+      hits = huntHitEvents({ monsterHp: runtime.m.hp, basePlayerHit: huntBasePlayerHit(runtime.stats.offense, runtime.m.defense, runtime.secondary.playerOutputMultiplier), incomingDamage: exchange.damage, healingPerEncounter: exchange.healing, cycleSeconds: attackCadenceSeconds, critChance: runtime.stats.critChance, seed: seedFor(index) });
     }
     const cooldownTiming = { combatStartedAtMs: activity.startedAtMs ?? startsAtMs, encounterStartedAtMs, cycleSeconds: runtime.killCycleSeconds };
     const offensive = huntActiveDamageEvents(hits, {
@@ -60359,6 +60411,7 @@ function fallenKnightPlayerSnapshot(state, tonic, gear = fallenKnightGearReadine
     maxHp: stats4.hp,
     currentHp: Math.max(1, Math.min(stats4.hp, character.currentHp || stats4.hp)),
     attack: stats4.attack,
+    offense: stats4.offense,
     defense: stats4.defense,
     power: stats4.power,
     accuracy: stats4.accuracy,
@@ -66159,8 +66212,8 @@ function validateCombatStatsV20(stats4) {
   for (const key of positive) {
     if (!Number.isFinite(stats4[key]) || stats4[key] <= 0) errors.push(`${key}_must_be_positive`);
   }
-  const nonNegative = ["armor", "ward", "evasion", "healingPower", "shieldingPower"];
-  for (const key of nonNegative) {
+  const nonNegative2 = ["armor", "ward", "evasion", "healingPower", "shieldingPower"];
+  for (const key of nonNegative2) {
     if (!Number.isFinite(stats4[key]) || stats4[key] < 0) errors.push(`${key}_must_be_non_negative`);
   }
   if (stats4.critChance < COMBAT_STAT_LIMITS_V20.critChance.min || stats4.critChance > COMBAT_STAT_LIMITS_V20.critChance.max) errors.push("critChance_out_of_range");
@@ -66480,28 +66533,30 @@ function redistributeCompanionCombatPower(personal, companion) {
 }
 var COMBAT_POWER_LEVEL_WEIGHT = 17;
 var COMBAT_POWER_BOOST = 1.04;
-var statScore = (stats4, level) => Math.max(0, Math.round(
-  COMBAT_POWER_BOOST * (stats4.attack * 18 + stats4.defense * 11 + stats4.hp * 0.7 + (stats4.power ?? 0) * 4 + level * COMBAT_POWER_LEVEL_WEIGHT + (stats4.critChance ?? 0) * 220 + (stats4.critMultiplier ?? 1.5) * 18 + (stats4.accuracy ?? 0.84) * 45 + (stats4.evasion ?? 0.04) * 50 + (stats4.haste ?? 0.05) * 150 + (stats4.armor ?? 0) * 110 + (stats4.ward ?? 0) * 140 + (stats4.tenacity ?? 0) * 60 + (stats4.potency ?? 0) * 80 + (stats4.penetration ?? 0) * 135 + Math.max(0, (stats4.classHealing ?? 1) - 1) * 80)
+var statScore = (stats4, level, classId) => Math.max(0, Math.round(
+  COMBAT_POWER_BOOST * // Per-class primary-stat weighting: the rating must value the stats a class
+  // actually fights with, or it understates every Tank build. See CLASS_COMBAT_SCALING.
+  (classScaledRating(classId, stats4.attack, stats4.defense, stats4.hp) + (stats4.power ?? 0) * 4 + level * COMBAT_POWER_LEVEL_WEIGHT + (stats4.critChance ?? 0) * 220 + (stats4.critMultiplier ?? 1.5) * 18 + (stats4.accuracy ?? 0.84) * 45 + (stats4.evasion ?? 0.04) * 50 + (stats4.haste ?? 0.05) * 150 + (stats4.armor ?? 0) * 110 + (stats4.ward ?? 0) * 140 + (stats4.tenacity ?? 0) * 60 + (stats4.potency ?? 0) * 80 + (stats4.penetration ?? 0) * 135 + Math.max(0, (stats4.classHealing ?? 1) - 1) * 80)
 ));
 function combatPowerRating(state) {
   const character = state.character;
   if (!character) return { total: 0, player: 0, companion: 0, rows: [] };
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
-  const stats4 = effectiveStats(state), player = statScore(stats4, powerLevel);
+  const stats4 = effectiveStats(state), player = statScore(stats4, powerLevel, character.classId);
   const role = CLASSES.find((def2) => def2.id === character.classId)?.role;
   const base = statScore({
     hp: character.hp,
     attack: character.attack,
     defense: character.defense,
-    power: Math.round(character.attack * 1.5 + character.defense * 0.8 + character.hp * 0.08 + powerLevel * 3.5),
+    power: Math.round(classScaledPower(character.classId, character.attack, character.defense, character.hp) + powerLevel * 3.5),
     critChance: role === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,
     evasion: role === "Damage" ? 0.07 : 0.04,
     haste: 0.05
-  }, powerLevel);
+  }, powerLevel, character.classId);
   const unequipped = { ...state, character: { ...character, equipment: {}, equipmentInstanceIds: {} } };
-  const withoutGear = statScore(effectiveStats(unequipped), powerLevel);
+  const withoutGear = statScore(effectiveStats(unequipped), powerLevel, character.classId);
   const build = player - withoutGear;
   const passive2 = withoutGear - base;
   const id = character.equippedCombatCompanionId, def = id ? combatCompanionDef(id) : void 0, progress = id ? state.account.combatCompanionProgress?.[id] : void 0;

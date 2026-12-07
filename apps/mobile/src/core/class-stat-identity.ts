@@ -136,9 +136,9 @@ export const CLASS_COMBAT_SCALING:Readonly<Record<ClassId,ClassCombatScaling>>=O
     })];
   })) as Record<ClassId,ClassCombatScaling>,
 );
-const finite=(value:number)=>Number.isFinite(value)?Math.max(0,value):0;
+const nonNegative=(value:number)=>Number.isFinite(value)?Math.max(0,value):0;
 const applyWeights=(w:ClassScalingWeights,attack:number,defense:number,hp:number)=>
-  w.attack*finite(attack)+w.defense*finite(defense)+w.hp*finite(hp);
+  w.attack*nonNegative(attack)+w.defense*nonNegative(defense)+w.hp*nonNegative(hp);
 /**
  * Attack-scale throughput for this class. Equal to Attack for Damage and
  * Support; for Tanks a Defense/HP-led blend on the same scale. Use this
@@ -146,7 +146,7 @@ const applyWeights=(w:ClassScalingWeights,attack:number,defense:number,hp:number
  */
 export function classScaledOffense(classId:ClassId,attack:number,defense:number,hp:number):number{
   const scaling=CLASS_COMBAT_SCALING[classId];
-  if(!scaling)return finite(attack);
+  if(!scaling)return nonNegative(attack);
   return applyWeights(scaling.offense,attack,defense,hp);
 }
 /** Combat Power's primary-stat term, per class. Unchanged at the reference spread. */

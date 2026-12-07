@@ -606,6 +606,78 @@ var ALL_COMBAT_COMPANIONS = [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ..
 var COMBAT_COMPANIONS = EVENTS_RELEASED ? [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ...GUILD_COMBAT_COMPANIONS, ...RELEASED_EVENT_COMPANIONS] : [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ...GUILD_COMBAT_COMPANIONS];
 var combatCompanionDef = (id) => ALL_COMBAT_COMPANIONS.find((entry2) => entry2.id === id);
 
+// ../apps/mobile/src/core/class-stat-identity.ts
+var CLASS_EQUIPMENT_ATTACK_SHARE = Object.freeze({
+  IRONWARDEN: 0.45,
+  BASTION: 0.4,
+  DREADGUARD: 0.5,
+  WAYFINDER: 0.6,
+  RAVAGER: 0.65,
+  HEXWEAVER: 0.6,
+  KNIFE_DANCER: 0.65,
+  DAWNKEEPER: 0.45,
+  STONECALLER: 0.55
+});
+function classWeightedGearStats(classId, attack, defense) {
+  const gearAttack = Math.max(0, Number.isFinite(attack) ? attack : 0);
+  const gearDefense = Math.max(0, Number.isFinite(defense) ? defense : 0);
+  const total = gearAttack + gearDefense;
+  if (total <= 0) return { attack: 0, defense: 0 };
+  const share = CLASS_EQUIPMENT_ATTACK_SHARE[classId];
+  const convertedAttack = share >= 0.5 ? gearAttack + gearDefense * (2 * share - 1) : gearAttack * (2 * share);
+  return { attack: convertedAttack, defense: total - convertedAttack };
+}
+var LEGACY_POWER_WEIGHTS = Object.freeze({ attack: 1.5, defense: 0.8, hp: 0.08 });
+var LEGACY_RATING_WEIGHTS = Object.freeze({ attack: 18, defense: 11, hp: 0.7 });
+var TANK_SCALING_SEEDS = Object.freeze({
+  IRONWARDEN: { shares: [0.3, 0.4, 0.3], defensePerAttack: 2.23203, hpPerAttack: 6.20063, offenseAtReference: 1.638 },
+  BASTION: { shares: [0.28, 0.42, 0.3], defensePerAttack: 2.40045, hpPerAttack: 5.6882, offenseAtReference: 1.676 },
+  DREADGUARD: { shares: [0.4, 0.33, 0.27], defensePerAttack: 1.7335, hpPerAttack: 5.5131, offenseAtReference: 1.466 }
+});
+var weightsFor = (total, seed) => Object.freeze({
+  attack: total * seed.shares[0],
+  defense: total * seed.shares[1] / seed.defensePerAttack,
+  hp: total * seed.shares[2] / seed.hpPerAttack
+});
+var ATTACK_SCALED = Object.freeze({
+  shares: [1, 0, 0],
+  reference: Object.freeze({ defensePerAttack: 0, hpPerAttack: 0 }),
+  offense: Object.freeze({ attack: 1, defense: 0, hp: 0 }),
+  power: LEGACY_POWER_WEIGHTS,
+  rating: LEGACY_RATING_WEIGHTS
+});
+var CLASS_COMBAT_SCALING = Object.freeze(
+  Object.fromEntries(Object.keys(CLASS_EQUIPMENT_ATTACK_SHARE).map((id) => {
+    const seed = TANK_SCALING_SEEDS[id];
+    if (!seed) return [id, ATTACK_SCALED];
+    const atReference = (w) => w.attack + w.defense * seed.defensePerAttack + w.hp * seed.hpPerAttack;
+    return [id, Object.freeze({
+      shares: seed.shares,
+      reference: Object.freeze({ defensePerAttack: seed.defensePerAttack, hpPerAttack: seed.hpPerAttack }),
+      offense: weightsFor(seed.offenseAtReference, seed),
+      power: weightsFor(atReference(LEGACY_POWER_WEIGHTS), seed),
+      rating: weightsFor(atReference(LEGACY_RATING_WEIGHTS), seed)
+    })];
+  }))
+);
+var nonNegative = (value) => Number.isFinite(value) ? Math.max(0, value) : 0;
+var applyWeights = (w, attack, defense, hp) => w.attack * nonNegative(attack) + w.defense * nonNegative(defense) + w.hp * nonNegative(hp);
+function classScaledOffense(classId, attack, defense, hp) {
+  const scaling = CLASS_COMBAT_SCALING[classId];
+  if (!scaling) return nonNegative(attack);
+  return applyWeights(scaling.offense, attack, defense, hp);
+}
+function classScaledRating(classId, attack, defense, hp) {
+  const scaling = CLASS_COMBAT_SCALING[classId];
+  if (!scaling) return applyWeights(LEGACY_RATING_WEIGHTS, attack, defense, hp);
+  return applyWeights(scaling.rating, attack, defense, hp);
+}
+function classScaledPower(classId, attack, defense, hp) {
+  const scaling = CLASS_COMBAT_SCALING[classId];
+  if (!scaling) return applyWeights(LEGACY_POWER_WEIGHTS, attack, defense, hp);
+  return applyWeights(scaling.power, attack, defense, hp);
+}
+
 // ../apps/mobile/src/core/companion-mastery.ts
 var COMPANION_MASTERY_MAX_STAT_BONUS = 0.05;
 var COMPANION_MASTERY_MAX_XP_BONUS = 0.1;
@@ -45366,28 +45438,6 @@ if (recipesById.size !== RECIPES.length) throw new Error("Duplicate recipe IDs i
 // ../apps/mobile/src/core/legacy-seasonal-claim.ts
 var LEGACY_SEASONAL_CLAIM_CUTOFF_MS = Date.UTC(2026, 11, 1);
 
-// ../apps/mobile/src/core/class-stat-identity.ts
-var CLASS_EQUIPMENT_ATTACK_SHARE = Object.freeze({
-  IRONWARDEN: 0.45,
-  BASTION: 0.4,
-  DREADGUARD: 0.5,
-  WAYFINDER: 0.6,
-  RAVAGER: 0.65,
-  HEXWEAVER: 0.6,
-  KNIFE_DANCER: 0.65,
-  DAWNKEEPER: 0.45,
-  STONECALLER: 0.55
-});
-function classWeightedGearStats(classId, attack, defense) {
-  const gearAttack = Math.max(0, Number.isFinite(attack) ? attack : 0);
-  const gearDefense = Math.max(0, Number.isFinite(defense) ? defense : 0);
-  const total = gearAttack + gearDefense;
-  if (total <= 0) return { attack: 0, defense: 0 };
-  const share = CLASS_EQUIPMENT_ATTACK_SHARE[classId];
-  const convertedAttack = share >= 0.5 ? gearAttack + gearDefense * (2 * share - 1) : gearAttack * (2 * share);
-  return { attack: convertedAttack, defense: total - convertedAttack };
-}
-
 // ../apps/mobile/src/content/frostfall-christmas-sale.ts
 var FROSTFALL_CHRISTMAS_SALE_START_MS = Date.parse("2026-12-25T00:00:00Z");
 var FROSTFALL_CHRISTMAS_SALE_END_MS = Date.parse("2026-12-29T00:00:00Z");
@@ -50832,7 +50882,7 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
 }
 function effectiveStats(state) {
   const c = state.character;
-  if (!c) return { hp: 0, attack: 0, defense: 0, power: 0, critChance: 0, critMultiplier: 1.5, accuracy: 0.84, evasion: 0.04, haste: 0.05, armor: 0, ward: 0, tenacity: 0, potency: 0, penetration: 0, classHealing: 1, abilityDamage: 0, healingPower: 0 };
+  if (!c) return { hp: 0, attack: 0, defense: 0, power: 0, offense: 0, critChance: 0, critMultiplier: 1.5, accuracy: 0.84, evasion: 0.04, haste: 0.05, armor: 0, ward: 0, tenacity: 0, potency: 0, penetration: 0, classHealing: 1, abilityDamage: 0, healingPower: 0 };
   let hp = c.hp, attack = c.attack, defense = c.defense;
   let gearAttack = 0, gearDefense = 0;
   for (const id of Object.values(c.equipment)) {
@@ -50870,12 +50920,14 @@ function effectiveStats(state) {
   const prep = c.preparation ? preparationEffects(c.preparation) : void 0;
   if (prep) attack *= prep.attack;
   const role2 = CLASSES.find((def) => def.id === c.classId)?.role, baseCritChance = role2 === "Damage" ? 0.1 : 0.05, baseEvasion = role2 === "Damage" ? 0.07 : 0.04;
-  const basePower = Math.round(attack * 1.5 + defense * 0.8 + hp * 0.08 + legacyCharacterLevelFromXp(c.xp) * 2.5);
+  const basePower = Math.round(classScaledPower(c.classId, attack, defense, hp) + legacyCharacterLevelFromXp(c.xp) * 2.5);
   return {
     hp,
     attack,
     defense,
     power: Math.round(basePower * (1 + setStats.power)),
+    // Attack-scale throughput: equals Attack for Damage/Support classes.
+    offense: classScaledOffense(c.classId, attack, defense, hp),
     critChance: Math.min(0.75, baseCritChance + setStats.critRate),
     critMultiplier: 1.5 + setStats.critDamage,
     accuracy: Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy),
@@ -50904,28 +50956,30 @@ function redistributeCompanionCombatPower(personal, companion) {
 }
 var COMBAT_POWER_LEVEL_WEIGHT = 17;
 var COMBAT_POWER_BOOST = 1.04;
-var statScore = (stats6, level) => Math.max(0, Math.round(
-  COMBAT_POWER_BOOST * (stats6.attack * 18 + stats6.defense * 11 + stats6.hp * 0.7 + (stats6.power ?? 0) * 4 + level * COMBAT_POWER_LEVEL_WEIGHT + (stats6.critChance ?? 0) * 220 + (stats6.critMultiplier ?? 1.5) * 18 + (stats6.accuracy ?? 0.84) * 45 + (stats6.evasion ?? 0.04) * 50 + (stats6.haste ?? 0.05) * 150 + (stats6.armor ?? 0) * 110 + (stats6.ward ?? 0) * 140 + (stats6.tenacity ?? 0) * 60 + (stats6.potency ?? 0) * 80 + (stats6.penetration ?? 0) * 135 + Math.max(0, (stats6.classHealing ?? 1) - 1) * 80)
+var statScore = (stats6, level, classId) => Math.max(0, Math.round(
+  COMBAT_POWER_BOOST * // Per-class primary-stat weighting: the rating must value the stats a class
+  // actually fights with, or it understates every Tank build. See CLASS_COMBAT_SCALING.
+  (classScaledRating(classId, stats6.attack, stats6.defense, stats6.hp) + (stats6.power ?? 0) * 4 + level * COMBAT_POWER_LEVEL_WEIGHT + (stats6.critChance ?? 0) * 220 + (stats6.critMultiplier ?? 1.5) * 18 + (stats6.accuracy ?? 0.84) * 45 + (stats6.evasion ?? 0.04) * 50 + (stats6.haste ?? 0.05) * 150 + (stats6.armor ?? 0) * 110 + (stats6.ward ?? 0) * 140 + (stats6.tenacity ?? 0) * 60 + (stats6.potency ?? 0) * 80 + (stats6.penetration ?? 0) * 135 + Math.max(0, (stats6.classHealing ?? 1) - 1) * 80)
 ));
 function combatPowerRating(state) {
   const character = state.character;
   if (!character) return { total: 0, player: 0, companion: 0, rows: [] };
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
-  const stats6 = effectiveStats(state), player2 = statScore(stats6, powerLevel);
+  const stats6 = effectiveStats(state), player2 = statScore(stats6, powerLevel, character.classId);
   const role2 = CLASSES.find((def2) => def2.id === character.classId)?.role;
   const base = statScore({
     hp: character.hp,
     attack: character.attack,
     defense: character.defense,
-    power: Math.round(character.attack * 1.5 + character.defense * 0.8 + character.hp * 0.08 + powerLevel * 3.5),
+    power: Math.round(classScaledPower(character.classId, character.attack, character.defense, character.hp) + powerLevel * 3.5),
     critChance: role2 === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,
     evasion: role2 === "Damage" ? 0.07 : 0.04,
     haste: 0.05
-  }, powerLevel);
+  }, powerLevel, character.classId);
   const unequipped = { ...state, character: { ...character, equipment: {}, equipmentInstanceIds: {} } };
-  const withoutGear = statScore(effectiveStats(unequipped), powerLevel);
+  const withoutGear = statScore(effectiveStats(unequipped), powerLevel, character.classId);
   const build = player2 - withoutGear;
   const passive2 = withoutGear - base;
   const id = character.equippedCombatCompanionId, def = id ? combatCompanionDef(id) : void 0, progress = id ? state.account.combatCompanionProgress?.[id] : void 0;

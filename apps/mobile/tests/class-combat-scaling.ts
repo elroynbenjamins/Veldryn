@@ -5,6 +5,7 @@ import {CLASS_COMBAT_STYLES} from '../src/core/class-combat';
 import {createCharacter,effectiveStats,newGame} from '../src/core/game';
 import {classCombatSkillTotalXpAtLevel} from '../src/core/progression';
 import {classSkillsFor} from '../src/content/class-skills';
+import {FALLEN_KNIGHT_SKILL_KITS} from '../src/core/story-boss';
 import type {ClassId,GameState} from '../src/core/types';
 
 const almost=(actual:number,expected:number,message:string)=>
@@ -19,20 +20,30 @@ for(const cls of CLASSES){
  almost(scaling.shares[0]+scaling.shares[1]+scaling.shares[2],1,label+' shares must sum to 1');
  for(const share of scaling.shares)assert.ok(share>=0&&share<=1,label+' shares must be fractions');
 
- if(cls.role==='Tank'){
-  // A Tank must draw most of its throughput from Defense and HP, or this whole
-  // mechanism has regressed to Attack-led scaling with extra steps.
+ if(cls.role!=='Damage'){
+  // A Tank or Support must draw most of its throughput from Defense and HP, or this
+  // whole mechanism has regressed to Attack-led scaling with extra steps.
   assert.ok(scaling.shares[1]+scaling.shares[2]>=.55,
-   label+' Tanks must draw the majority of throughput from Defense and HP, got '+(scaling.shares[1]+scaling.shares[2]).toFixed(3));
-  assert.ok(scaling.offense.defense>0&&scaling.offense.hp>0,label+' Tank offense must read Defense and HP');
+   label+' Tanks and Supports must draw the majority of throughput from Defense and HP, got '+(scaling.shares[1]+scaling.shares[2]).toFixed(3));
+  assert.ok(scaling.offense.defense>0&&scaling.offense.hp>0,label+' scaled-role offense must read Defense and HP');
   // The flat per-class hunt multiplier is replaced by the conversion, not stacked with it.
   assert.equal(CLASS_COMBAT_STYLES[cls.id].soloHuntDamageMultiplier,1,
-   label+' Tank solo-hunt offense must come from scaling, not a flat multiplier');
+   label+' scaled-role solo-hunt offense must come from scaling, not a flat multiplier');
+  // Supports are the HP-and-ability-power role: HP must be a real share of the
+  // vector, and ability power a real third axis. damageShare is what decides how
+  // much of their output flows through skill strikes, and so what gear/tonic
+  // Ability Damage is worth to them; Tanks sit far below this.
+  if(cls.role==='Support'){
+   assert.ok(scaling.shares[2]>=.3,label+' Support HP share must be substantial, got '+scaling.shares[2].toFixed(3));
+   const tankShares=CLASSES.filter(row=>row.role==='Tank').map(row=>FALLEN_KNIGHT_SKILL_KITS[row.id].damageShare);
+   assert.ok(FALLEN_KNIGHT_SKILL_KITS[cls.id].damageShare>Math.max(...tankShares),
+    label+' Support ability power must outweigh every Tank, damageShare '+FALLEN_KNIGHT_SKILL_KITS[cls.id].damageShare);
+  }
  }else{
-  // Damage and Support keep Attack as their scaling stat, exactly.
-  assert.deepEqual({...scaling.offense},{attack:1,defense:0,hp:0},label+' non-Tank offense must be exactly Attack');
-  assert.deepEqual({...scaling.power},{...LEGACY_POWER_WEIGHTS},label+' non-Tank power must use the legacy weights');
-  assert.deepEqual({...scaling.rating},{...LEGACY_RATING_WEIGHTS},label+' non-Tank rating must use the legacy weights');
+  // Damage classes keep Attack as their scaling stat, exactly.
+  assert.deepEqual({...scaling.offense},{attack:1,defense:0,hp:0},label+' Damage offense must be exactly Attack');
+  assert.deepEqual({...scaling.power},{...LEGACY_POWER_WEIGHTS},label+' Damage power must use the legacy weights');
+  assert.deepEqual({...scaling.rating},{...LEGACY_RATING_WEIGHTS},label+' Damage rating must use the legacy weights');
   for(const [a,d,h] of [[100,50,300],[7,3,19],[512.5,331.25,1480.75]]){
    almost(classScaledOffense(cls.id,a,d,h),a,label+' offense is Attack');
    almost(classScaledPower(cls.id,a,d,h),legacyPower(a,d,h),label+' power is unchanged');
@@ -68,7 +79,7 @@ for(const cls of CLASSES){
 for(const cls of CLASSES){
  const base=classScaledOffense(cls.id,100,200,600);
  const moreDefense=classScaledOffense(cls.id,100,260,600),moreHp=classScaledOffense(cls.id,100,200,780);
- if(cls.role==='Tank'){
+ if(cls.role!=='Damage'){
   assert.ok(moreDefense>base*1.01,cls.id+' stacking Defense must raise throughput');
   assert.ok(moreHp>base*1.01,cls.id+' stacking HP must raise throughput');
  }else{
@@ -89,4 +100,4 @@ for(const cls of CLASSES){
  assert.ok(trained.offense>untrained.offense*1.01,
   cls.id+' maxed class mastery must raise combat throughput: '+untrained.offense.toFixed(2)+' -> '+trained.offense.toFixed(2));
 }
-console.log('PASS: per-class combat scaling -- Tanks scale by Defense and HP, Damage/Support unchanged, mastery moves every class');
+console.log('PASS: per-class combat scaling -- Tanks and Supports scale by Defense and HP, Supports also by ability power, Damage unchanged, mastery moves every class');

@@ -1733,16 +1733,13 @@ export const accountTranslationRows = {
   "Temporary bonuses": ["Temporary bonuses","Temporäre Boni","Bonificaciones temporales","Tijdelijke bonussen","Bonus temporanei","Bonus temporaires"],
   "Combined": ["Combined","Kombiniert","Combinadas","Gecombineerd","Combinati","Cumulés"],
   "Permanent modifiers": ["Permanent modifiers","Dauerhafte Modifikatoren","Modificadores permanentes","Permanente modifiers","Modificatori permanenti","Modificateurs permanents"],
-  "Temporary": ["Temporary","Temporär","Temporales","Tijdelijk","Temporanei","Temporaires"],
-  "Modifiers": ["Modifiers","Modifikatoren","Modificadores","Modifiers","Modificatori","Modificateurs"],
-  "Sources": ["Sources","Quellen","Fuentes","Bronnen","Fonti","Sources"],
   "Active right now on this character.": ["Active right now on this character.","Gerade auf diesem Charakter aktiv.","Activo ahora mismo en este personaje.","Nu actief op dit personage.","Attivo ora su questo personaggio.","Actif en ce moment sur ce personnage."],
 } as const satisfies Record<string,readonly [string,string,string,string,string,string]>;
 
 export type AccountKey=keyof typeof accountTranslationRows;
 const languages:readonly Language[]=['en','de','es','nl','it','fr','ru','tr'];
 // Newly introduced module labels support all eight UI languages without altering the six-column legacy contract.
-const accountModuleExtraLocales:Partial<Record<AccountKey,readonly [string,string]>>={
+const accountModuleExtraLocales:Partial<Record<AccountKey,readonly [string,string]>>={
   'Adventure':['Приключения','Macera'],
   'Social':['Общение','Sosyal'],
   'Rewards & bonuses':['Награды и бонусы','Ödüller ve bonuslar'],

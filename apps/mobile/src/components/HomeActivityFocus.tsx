@@ -122,7 +122,7 @@ export function HomeActivityFocus(props:Props){
    <View style={s.actions}><View style={s.flex}><GameButton testID={canCollect?'activity-collect-ready':'activity-collect-waiting'} title={canCollect?gl('Collect rewards'):gl('Rewards building…')} disabled={!canCollect} onPress={()=>{setDetailOpen(false);props.onClaim()}}/></View><View style={s.secondary}><GameButton title={gl('Stop')} tone="secondary" onPress={()=>requestStop()}/></View></View>
   </View>
   {quickOpen&&state&&command?<GameModalSurface visible onClose={closeQuick} dismissOnBackdrop={!quickBusy} reduceMotion={props.reduceMotion} surfaceStyle={s.sheet}>
-   <GameModalHeader title={quickOpen==='faith'?gl('ACTIVE BLESSINGS'):pt('Choose Active Pet')} onClose={closeQuick} closeDisabled={quickBusy}/>
+   <GameModalHeader domain="quests" title={quickOpen==='faith'?gl('ACTIVE BLESSINGS'):pt('Choose Active Pet')} onClose={closeQuick} closeDisabled={quickBusy}/>
    {quickOpen==='faith'?<ScrollView style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><FaithPanel state={state} onCommand={runQuick} blessingsOnly/></ScrollView>:<>
     <Text style={s.sub}>{pt('The pet remains owned account-wide; this only changes the stronger active bonus.')}</Text>
     {activePet?<View style={[s.petOption,s.petSelected,s.petActiveSummary]}><View style={s.petActiveArt}>{activePetArt?<Image accessible={false} source={activePetArt} resizeMode="contain" style={s.petActiveImage}/>:<Text style={s.quickGlyph}>🐾</Text>}</View><View style={s.copy}><Text style={s.name}>{companionContent(language,activePet.name)}</Text><Text style={s.sub}>{pt('{value0} · +{value1} active',{value0:pl(COLLECTIBLE_TARGET_LABELS[activePet.target]),value1:(activePet.activeBps/100).toFixed(2)+'%'})}</Text></View><GameButton compact title={pt('Clear Active Pet')} tone="secondary" disabled={quickBusy} loading={quickBusy&&pendingPet===null} onPress={()=>choosePet()}/></View>:null}
@@ -137,14 +137,14 @@ export function HomeActivityFocus(props:Props){
    </>}
   </GameModalSurface>:null}
   {detailOpen?<GameModalSurface visible onClose={()=>setDetailOpen(false)} reduceMotion={props.reduceMotion} surfaceStyle={s.sheet}>
-   <GameModalHeader eyebrow={gl('CURRENT ACTIVITY')} title={gl(props.title)} onClose={()=>setDetailOpen(false)}/>
+   <GameModalHeader domain="quests" eyebrow={gl('CURRENT ACTIVITY')} title={gl(props.title)} onClose={()=>setDetailOpen(false)}/>
    <ScrollView style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <ActivityCard {...props} onClaim={()=>{setDetailOpen(false);props.onClaim()}} onStop={()=>{setDetailOpen(false);requestStop()}}/>
     {insights.combat?.lowProjectedHp?<Text style={[s.warning,{color:C.warning}]}>{gl('Projected health is low. Check food before continuing.')}</Text>:null}
    </ScrollView>
   </GameModalSurface>:null}
   {stopOpen?<GameModalSurface visible presentation="dialog" onClose={()=>setStopOpen(false)} reduceMotion={props.reduceMotion} surfaceStyle={s.confirmSheet}>
-   <GameModalHeader eyebrow={gl('STOP ACTIVITY')} title={gl('Collect & stop?')} onClose={()=>setStopOpen(false)}/>
+   <GameModalHeader domain="quests" eyebrow={gl('STOP ACTIVITY')} title={gl('Collect & stop?')} onClose={()=>setStopOpen(false)}/>
    <Text style={s.confirmCopy}>{gl('Collect the current activity rewards and stop this activity. Queued actions still follow their goal and safety rules.')}</Text>
    <View style={[s.confirmPreview,{backgroundColor:C.panel2,borderColor:C.line}]}>
     <Text style={s.name}>{gl(props.title)}</Text><Text style={s.sub}>{formatted(count)} {gl(unitNames[kind])} · +{formatted(preview.xp)} XP</Text>

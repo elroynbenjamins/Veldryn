@@ -3,7 +3,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import {accountBonusOverview} from '../core/account-bonuses';
-import {DisclosureV2,ScreenTitleV2,SectionV2,StatStripV2} from '../components/GameUiV2';
+import {DisclosureV2,ScreenTitleV2,SectionV2} from '../components/GameUiV2';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
@@ -26,7 +26,6 @@ export function AccountBonusesScreen({state,nowMs}:{state:GameState;nowMs?:numbe
  const permanentSources=overview.sources.filter(row=>row.scope!=='temporary');
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <ScreenTitleV2 title={a("Bonuses")} domain="magic" summary={a("Active right now on this character.")}/>
-  <StatStripV2 domain="magic" items={[{label:a("Temporary"),value:String(overview.temporaries.length)},{label:a("Modifiers"),value:String(overview.modifiers.length)},{label:a("Sources"),value:String(permanentSources.length)}]}/>
 
   {overview.temporaries.length?<SectionV2 title={a("Temporary bonuses")} domain="magic" summary={overview.temporaries.length+' '+a("Active")}>
    {overview.temporaries.map(row=><View key={row.id} style={s.source}>

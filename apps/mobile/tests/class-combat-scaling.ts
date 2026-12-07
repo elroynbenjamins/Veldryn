@@ -25,7 +25,7 @@ for(const cls of CLASSES){
   // whole mechanism has regressed to Attack-led scaling with extra steps.
   assert.ok(scaling.shares[1]+scaling.shares[2]>=.55,
    label+' Tanks and Supports must draw the majority of throughput from Defense and HP, got '+(scaling.shares[1]+scaling.shares[2]).toFixed(3));
-  assert.ok(scaling.offense.defense>0&&scaling.offense.hp>0,label+' scaled-role offense must read Defense and HP');
+  assert.ok(scaling.scaled&&scaling.shares[1]>0&&scaling.shares[2]>0,label+' scaled-role offense must read Defense and HP');
   // The flat per-class hunt multiplier is replaced by the conversion, not stacked with it.
   assert.equal(CLASS_COMBAT_STYLES[cls.id].soloHuntDamageMultiplier,1,
    label+' scaled-role solo-hunt offense must come from scaling, not a flat multiplier');
@@ -41,9 +41,8 @@ for(const cls of CLASSES){
   }
  }else{
   // Damage classes keep Attack as their scaling stat, exactly.
-  assert.deepEqual({...scaling.offense},{attack:1,defense:0,hp:0},label+' Damage offense must be exactly Attack');
-  assert.deepEqual({...scaling.power},{...LEGACY_POWER_WEIGHTS},label+' Damage power must use the legacy weights');
-  assert.deepEqual({...scaling.rating},{...LEGACY_RATING_WEIGHTS},label+' Damage rating must use the legacy weights');
+  assert.equal(scaling.scaled,false,label+' Damage must not use the per-class form');
+  assert.deepEqual([...scaling.shares],[1,0,0],label+' Damage draws throughput from Attack alone');
   for(const [a,d,h] of [[100,50,300],[7,3,19],[512.5,331.25,1480.75]]){
    almost(classScaledOffense(cls.id,a,d,h),a,label+' offense is Attack');
    almost(classScaledPower(cls.id,a,d,h),legacyPower(a,d,h),label+' power is unchanged');
@@ -59,12 +58,30 @@ for(const cls of CLASSES){
    const defense=attack*defensePerAttack,hp=attack*hpPerAttack;
    almost(classScaledPower(cls.id,attack,defense,hp),legacyPower(attack,defense,hp),label+' power is unchanged at its reference spread');
    almost(classScaledRating(cls.id,attack,defense,hp),legacyRating(attack,defense,hp),label+' rating is unchanged at its reference spread');
-   // Each stat supplies exactly its declared share there.
-   const total=classScaledOffense(cls.id,attack,defense,hp);
-   almost(scaling.offense.attack*attack/total,scaling.shares[0],label+' Attack supplies its declared share');
-   almost(scaling.offense.defense*defense/total,scaling.shares[1],label+' Defense supplies its declared share');
-   almost(scaling.offense.hp*hp/total,scaling.shares[2],label+' HP supplies its declared share');
+   almost(classScaledOffense(cls.id,attack,defense,hp),attack*scaling.offenseAtReference,label+' offense is its reference value at the reference spread');
   }
+ }
+
+ // The shares are elasticities: a 1% rise in one stat must raise throughput by
+ // share% at EVERY spread, not only at the reference one. This is what keeps a new
+ // gear paradigm from quietly re-weighting a role, as the old linear form allowed.
+ if(scaling.scaled){
+  for(const [a,d,h] of [[100,200,600],[640,2800,9000],[1200,180,17000]]){
+   const base=classScaledOffense(cls.id,a,d,h),step=1.0001;
+   const elasticity=(moved:number)=>Math.log(moved/base)/Math.log(step);
+   almost(elasticity(classScaledOffense(cls.id,a*step,d,h))
+    +elasticity(classScaledOffense(cls.id,a,d*step,h))
+    +elasticity(classScaledOffense(cls.id,a,d,h*step)),1,label+' elasticities must sum to 1 at any spread');
+   assert.ok(Math.abs(elasticity(classScaledOffense(cls.id,a,d*step,h))-scaling.shares[1])<1e-3,
+    label+' Defense elasticity must equal its share at any spread');
+   assert.ok(Math.abs(elasticity(classScaledOffense(cls.id,a,d,h*step))-scaling.shares[2])<1e-3,
+    label+' HP elasticity must equal its share at any spread');
+  }
+  // A uniform gear upgrade must scale throughput proportionally for every class,
+  // so no role gains or loses ground purely from gear tier inflation.
+  for(const k of [1.5,4,12])
+   almost(classScaledOffense(cls.id,100*k,200*k,600*k)/classScaledOffense(cls.id,100,200,600),k,
+    label+' a uniform stat upgrade must scale throughput proportionally');
  }
 
  // Zero and malformed inputs must never produce NaN or negative throughput.

@@ -56,7 +56,7 @@ export function WorldBossChestOpeningPreview({reduceMotion=false}:{reduceMotion?
       transform:[{scale:revealed?1:glow.interpolate({inputRange:[0,1],outputRange:[.85,1.08]})}]}]}>
       <UiIcon name="rewards" size={64}/>
      </Animated.View>
-     {revealed&&result?<ScrollView style={s.scroll} contentContainerStyle={{gap:10}} showsVerticalScrollIndicator>
+     {revealed&&result?<ScrollView style={s.scroll} contentContainerStyle={{gap:10}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
       <Text style={[s.kicker,{color:C.muted}]}>EQUIPMENT FOUND</Text>
       {result.gear.length?result.gear.map(g=><View key={g.instanceId} style={[s.gear,{backgroundColor:C.panelRaised,borderColor:rarityColor[g.rarity]}]}>
        <UiIcon name="rewards" size={32}/><View style={s.flex}>

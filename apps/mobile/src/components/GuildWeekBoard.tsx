@@ -69,11 +69,11 @@ export function GuildTodoRow({title,detail,action,onPress,onAction,tone='default
 }
 
 /** A small weekly goal: kind, headline, a progress bar and one quiet meta line. */
-export function GuildGoalTile({kind,title,meta,percent,accent,onPress}:{kind:string;title:string;meta:string;percent:number;accent:string;onPress:()=>void}){
+export function GuildGoalTile({heading,title,meta,percent,accent,onPress}:{heading:string;title:string;meta:string;percent:number;accent:string;onPress:()=>void}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const pct=Math.max(0,Math.min(100,Math.round(percent)));
- return <Pressable accessibilityRole="button" accessibilityLabel={`${kind}, ${title}, ${meta}`} onPress={onPress} style={({pressed})=>[s.goal,{backgroundColor:C.panel},pressed&&s.pressed]}>
-  <Text style={[s.goalKind,{color:accent}]}>{kind}</Text>
+ return <Pressable accessibilityRole="button" accessibilityLabel={`${heading}, ${title}, ${meta}`} onPress={onPress} style={({pressed})=>[s.goal,{backgroundColor:C.panel},pressed&&s.pressed]}>
+  <Text style={[s.goalKind,{color:accent}]}>{heading}</Text>
   <Text numberOfLines={2} style={s.goalTitle}>{title}</Text>
   <View accessible={false} style={[s.goalTrack,{backgroundColor:C.panel2}]}><View style={[s.goalFill,{width:`${pct}%`,backgroundColor:accent}]}/></View>
   <Text numberOfLines={1} style={s.goalMeta}>{meta} ›</Text>
@@ -86,10 +86,10 @@ export function GuildWeekGoals({week,onProjects,onQuests,onMuster,onPve}:{week:G
  const quest=gameplayAccentV2(C,'quests'),social=gameplayAccentV2(C,'social'),combat=gameplayAccentV2(C,'combat');
  const tiles:ReactNode[]=[];
  const {project,quests,muster,boss}=week;
- if(project){const pct=project.targetPoints>0?project.completionPoints/project.targetPoints*100:0;tiles.push(<GuildGoalTile key="project" kind={st('Guild Project')} title={project.name} meta={`${Math.min(100,Math.round(pct))}%`} percent={pct} accent={quest} onPress={onProjects}/>)}
- if(quests&&quests.length){const done=quests.filter(row=>row.target>0&&row.progress>=row.target).length,sum=quests.reduce((total,row)=>total+Math.min(1,row.target>0?row.progress/row.target:0),0);tiles.push(<GuildGoalTile key="quests" kind={st('Guild Quests')} title={st('{done} of {total} complete',{done,total:quests.length})} meta={st('Your contribution')} percent={sum/quests.length*100} accent={quest} onPress={onQuests}/>)}
- if(muster&&muster.rallyTarget>0)tiles.push(<GuildGoalTile key="rally" kind={st('Weekly Rally')} title={st('{marks} of {target} Rally Marks',{marks:muster.rallyMarks,target:muster.rallyTarget})} meta={st('{count} members today',{count:muster.qualifiedMembersToday.toLocaleString(language)})} percent={muster.rallyMarks/muster.rallyTarget*100} accent={social} onPress={onMuster}/>);
- if(boss){const view=guildPveView(boss);tiles.push(<GuildGoalTile key="boss" kind={st('Guild Boss')} title={guildPvePresentation(boss).bossName} meta={st('{percent}% HP left',{percent:Math.max(0,Math.round(100-view.percent))})} percent={100-view.percent} accent={combat} onPress={onPve}/>)}
+ if(project){const pct=project.targetPoints>0?project.completionPoints/project.targetPoints*100:0;tiles.push(<GuildGoalTile key="project" heading={st('Guild Project')} title={project.name} meta={`${Math.min(100,Math.round(pct))}%`} percent={pct} accent={quest} onPress={onProjects}/>)}
+ if(quests&&quests.length){const done=quests.filter(row=>row.target>0&&row.progress>=row.target).length,sum=quests.reduce((total,row)=>total+Math.min(1,row.target>0?row.progress/row.target:0),0);tiles.push(<GuildGoalTile key="quests" heading={st('Guild Quests')} title={st('{done} of {total} complete',{done,total:quests.length})} meta={st('Your contribution')} percent={sum/quests.length*100} accent={quest} onPress={onQuests}/>)}
+ if(muster&&muster.rallyTarget>0)tiles.push(<GuildGoalTile key="rally" heading={st('Weekly Rally')} title={st('{marks} of {target} Rally Marks',{marks:muster.rallyMarks,target:muster.rallyTarget})} meta={st('{count} members today',{count:muster.qualifiedMembersToday.toLocaleString(language)})} percent={muster.rallyMarks/muster.rallyTarget*100} accent={social} onPress={onMuster}/>);
+ if(boss){const view=guildPveView(boss);tiles.push(<GuildGoalTile key="boss" heading={st('Guild Boss')} title={guildPvePresentation(boss).bossName} meta={st('{percent}% HP left',{percent:Math.max(0,Math.round(100-view.percent))})} percent={100-view.percent} accent={combat} onPress={onPve}/>)}
  if(!tiles.length)return week.loading?<Text style={s.quiet}>{st('Loading this week…')}</Text>:null;
  return <View style={s.goalGrid}>{tiles}</View>;
 }

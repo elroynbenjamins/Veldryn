@@ -45,7 +45,7 @@ export function RegionalChestPanel({onBack}:{onBack?:()=>void}){
   finally{if(mounted.current)setBusy(false);}
  };
 
- return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
+ return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   {onBack?<GameButton compact title="‹ Back" tone="secondary" disabled={loading||busy} onPress={onBack}/>:null}
   <Text style={s.heading}>Regional Chests</Text>
   {!!error&&<Text style={s.error}>{error}</Text>}

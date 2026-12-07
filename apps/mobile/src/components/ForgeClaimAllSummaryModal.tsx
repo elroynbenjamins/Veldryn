@@ -75,7 +75,7 @@ export function ForgeClaimAllSummaryModal({results,remainingCount=0,reduceMotion
   if(!results.length)return null;
   const {kept,sold,replaced,incomingGold,replacedGold}=groups;
   return <GameModalSurface visible presentation="dialog" reduceMotion={reduceMotion} onClose={onClose} backdropLabel={gt('Close Forge collection')} surfaceStyle={s.dialog}>
-    <GameModalHeader eyebrow={gt('FORGE · CLAIM ALL')} title={gt('Collection summary')} onClose={onClose}/>
+    <GameModalHeader domain="crafting" eyebrow={gt('FORGE · CLAIM ALL')} title={gt('Collection summary')} onClose={onClose}/>
     <View style={s.overview}>
       <Text style={s.overviewCount}>{gt('Equipment collected: {count}',{count:kept.length})}</Text>
       {kept.length>0?<Text style={s.overviewDetail}>{gt('Equipment Pouch first · Inventory or Bank if full')}</Text>:null}

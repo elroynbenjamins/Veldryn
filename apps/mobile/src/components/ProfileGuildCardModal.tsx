@@ -21,7 +21,7 @@ export function ProfileGuildCardModal({guild,onClose}:{guild:ProfileGuildIdentit
  },[guild,attempt]);
  const card=result.card;
  return <GameModalSurface visible onClose={onClose} presentation="dialog" surfaceStyle={{maxHeight:Math.max(160,height-100)}}>
-  <GameModalHeader title={profileT(language,'Guild card')} onClose={onClose}/>
+  <GameModalHeader domain="social" title={profileT(language,'Guild card')} onClose={onClose}/>
   <ScrollView style={{flexGrow:0}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingVertical:12}}>
    {card?<GuildIdentitySummary name={card.name} tag={card.tag} tagColorId={card.tagColorId} nameColorId={card.nameColorId??undefined} level={card.level} bannerId={card.bannerId??undefined} frameId={card.frameId} backgroundId={card.backgroundId} motto={card.motto} memberCap={card.memberCap}/>
     :result.error?<View style={{gap:12}}><Text accessibilityRole="alert" style={{color:C.muted}}>{profileT(language,'Unable to load this guild card.')}</Text><GameButton title={profileT(language,'Retry')} onPress={()=>setAttempt(value=>value+1)}/></View>

@@ -99,7 +99,7 @@ export function GatheringToolsModal({visible,state,initialSkillId,onClose,onComm
  // Every route out of this screen closes it first, so the destination is visible.
  const leave=<T extends unknown[]>(action:(...args:T)=>void)=>(...args:T)=>{onClose();action(...args);};
  return <GameModalSurface visible={visible} presentation="fullscreen" onClose={onClose} reduceMotion={state.settings.reduceMotion}>
-  <GameModalHeader eyebrow={gt('Gathering').toLocaleUpperCase()} title={gt('Gathering Tools')} onClose={onClose}/>
+  <GameModalHeader domain="gathering" eyebrow={gt('Gathering').toLocaleUpperCase()} title={gt('Gathering Tools')} onClose={onClose}/>
   <ScrollView style={s.modalScroll} contentContainerStyle={s.modalBody} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <Text style={s.modalIntro}>{gt('Equip, switch and craft the tools for every gathering skill here. Herbalism needs no tools.')}</Text>
    {visible?TOOL_GATHERING_SKILLS.map(skillId=>{

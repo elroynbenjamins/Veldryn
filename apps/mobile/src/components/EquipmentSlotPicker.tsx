@@ -138,7 +138,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
   finally{pending.current=false;setBusy(false)}
  }
  return <GameModalSurface visible onClose={close} dismissOnBackdrop={!busy} reduceMotion={state.settings.reduceMotion} surfaceStyle={[s.surface,{height:Math.min(height*.82,short?570:690)}]}>
-  <GameModalHeader eyebrow={profileText(language,'Compare & Swap')} title={profileText(language,EQUIPMENT_SLOT_LABELS[slot])} onClose={close} closeDisabled={busy}/>
+  <GameModalHeader domain="inventory" eyebrow={profileText(language,'Compare & Swap')} title={profileText(language,EQUIPMENT_SLOT_LABELS[slot])} onClose={close} closeDisabled={busy}/>
   <ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={s.body} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <Pressable accessibilityRole="button" accessibilityState={{expanded:choosing,disabled:busy}} disabled={busy} onPress={()=>changeView(!choosing)} style={s.pickerToggle}>
     <Text style={s.heading}>{gl('AVAILABLE EQUIPMENT')} ({choices.length})</Text><Text style={s.moreText}>{choosing?gl('SWAP PREVIEW')+' ↑':ui('Choose equipment')+' ↓'}</Text>

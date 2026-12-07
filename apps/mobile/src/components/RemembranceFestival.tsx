@@ -187,7 +187,7 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
   {(uncertain||stale)?<Text accessibilityLiveRegion="polite" style={[s.copy,{color:C.warning}]}>{t('retry')}</Text>:null}
   {onRefresh?<GameButton compact tone="secondary" title={t('refresh')} loading={busy&&!selected} disabled={busy} onPress={refresh}/>:null}
   <GameModalSurface visible={!!selection} onClose={close} dismissOnBackdrop={!busy} reduceMotion={reduceMotion} presentation="sheet">
-   {selection?<View style={s.stack}><GameModalHeader eyebrow={gl(selection.definition.name)} title={gl(selection.reward.name)} onClose={close}/>
+   {selection?<View style={s.stack}><GameModalHeader domain="events" eyebrow={gl(selection.definition.name)} title={gl(selection.reward.name)} onClose={close}/>
     <ScrollView contentContainerStyle={s.details} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      <View style={s.detailRow}><RewardArt reward={selection.reward} definition={selection.definition} size={96}/><View style={s.flex}>
       <Text style={[s.title,{color:eventRewardRarity[selection.reward.rarity]}]}>{gl(selection.reward.rarity)}</Text>

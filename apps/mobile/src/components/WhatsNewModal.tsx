@@ -38,7 +38,7 @@ export function WhatsNewModal({mode='highlights',onModeChange,visible,currentVer
  const installedNotes=notes.filter(note=>compareReleaseVersions(note.version,currentVersion)<=0).slice(0,8);
  const upcomingNotes=notes.filter(note=>compareReleaseVersions(note.version,currentVersion)>0).slice(0,2);
  return <GameModalSurface visible={visible} onClose={onClose} reduceMotion={reduceMotion} presentation="dialog">
-  <GameModalHeader eyebrow="VELDRYN RELEASES" title={mode==='details'?'Detailed Patch Notes':"What's New"} onClose={onClose}/>
+  <GameModalHeader domain="events" eyebrow="VELDRYN RELEASES" title={mode==='details'?'Detailed Patch Notes':"What's New"} onClose={onClose}/>
   <Text style={s.current}>Installed version {currentVersion}</Text>
   {onModeChange?<View style={s.modeRow}>{(['highlights','details'] as const).map(item=><Pressable key={item} accessibilityRole="tab" accessibilityState={{selected:mode===item}} onPress={()=>onModeChange(item)} style={[s.modeButton,mode===item&&s.modeSelected]}><Text style={[s.modeText,mode===item&&s.modeTextSelected]}>{item==='highlights'?'Highlights':'Detailed'}</Text></Pressable>)}</View>:null}
   <ScrollView style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>

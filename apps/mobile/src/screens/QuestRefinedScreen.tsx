@@ -392,7 +392,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
    {!unifiedQuest?contractSection:null}
   </ScrollView>}
    <GameModalSurface visible={sheetOpen} onClose={closeSheet} reduceMotion={state.settings.reduceMotion} surfaceStyle={styles.sheetSurface}>
-   <GameModalHeader eyebrow={selected?.kind==='story'?p('STORY CHAPTER'):selected?.kind==='contract'?p('WEEKLY CONTRACT'):p(unifiedQuest?'PERSONAL QUEST':'CLASS CHALLENGE')} title={selectedTitle} onClose={closeSheet}/>
+   <GameModalHeader domain="quests" eyebrow={selected?.kind==='story'?p('STORY CHAPTER'):selected?.kind==='contract'?p('WEEKLY CONTRACT'):p(unifiedQuest?'PERSONAL QUEST':'CLASS CHALLENGE')} title={selectedTitle} onClose={closeSheet}/>
    <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
     <>
       <View style={[styles.detailIdentity,{backgroundColor:C.panelRaised,borderColor:C.line}]}>

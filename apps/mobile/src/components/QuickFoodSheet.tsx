@@ -64,7 +64,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
   const addBackup=async()=>{await run({type:'food_queue',args:{ids:[backupId,...queuedFoodIds.filter(id=>id!==backupId)].slice(0,MAX_FOOD_BACKUPS)}});};
   const confirmThreshold=async()=>{if(await run({type:'settings',args:{settings:{...state.settings,autoEatThresholdPct:40}}})){tutorial.onComplete();onClose();}};
   return <GameModalSurface visible onClose={()=>{if(!busy)onClose();}} dismissOnBackdrop={false} reduceMotion={reduceMotion} surfaceStyle={s.surface}>
-   <GameModalHeader eyebrow={copy('PREPARE FOR COMBAT')} title={gt('Food & potions')} onClose={()=>{if(!busy)onClose();}} closeDisabled={busy}/>
+   <GameModalHeader domain="inventory" eyebrow={copy('PREPARE FOR COMBAT')} title={gt('Food & potions')} onClose={()=>{if(!busy)onClose();}} closeDisabled={busy}/>
    <View style={[s.queueCard,{borderColor:C.selectionLine,backgroundColor:C.selection,gap:6}]}>
     <View style={s.cardHeading}><Text style={[s.queueTitle,{color:C.accent}]}>{copy('Set up automatic healing')}</Text><Text style={s.queueCount}>{phaseNumber} / 3</Text></View>
     <View accessibilityRole="progressbar" accessibilityLabel={copy('Set up automatic healing')} accessibilityValue={{min:1,max:3,now:phaseNumber}} style={{flexDirection:'row',gap:4}}>{[1,2,3].map(n=><View key={n} style={{flex:1,height:4,borderRadius:2,backgroundColor:n<phaseNumber?C.good:n===phaseNumber?C.accent:C.line}}/>)}</View>
@@ -100,7 +100,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
  }
  return <GameModalSurface visible onClose={()=>{if(!busy)onClose();}} reduceMotion={state.settings.reduceMotion} surfaceStyle={s.surface}>
   <View style={s.healingHeader}>
-  <GameModalHeader title={gt('Food & potions')} onClose={onClose} closeDisabled={busy}/>
+  <GameModalHeader domain="inventory" title={gt('Food & potions')} onClose={onClose} closeDisabled={busy}/>
   <View style={s.healthCard}>
    <View style={s.healthHead}><View><Text style={s.healthLabel}>{accountText(language,'HEALTH')}</Text><Text style={s.healthValue}>{displayStat(Math.floor(hp))}<Text style={s.healthMax}> / {displayStat(Math.floor(maxHp))}</Text></Text></View><Text style={[s.percentText,{color:hpPct<=25?C.bad:hpPct<=50?C.warning:C.good}]}>{hpPct}%</Text></View>
    <View style={s.track}><View style={[s.fill,{width:hpPct+'%',backgroundColor:hpPct<=25?C.bad:hpPct<=50?C.warning:C.good}]}/></View>

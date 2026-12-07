@@ -31,7 +31,7 @@ ok(construction.includes('onOpenBank(chosen.key,selectedBuilding'),'A missing up
 ok(bank.includes('onFocusHandled?.()')&&bank.includes('focusResourceId'),'Guild Bank must focus the requested material only once');
 ok(bank.includes("windowWidth<430||fontScale>=1.25")&&bank.includes("accessibleSlot:{width:'31%'")&&bank.includes("roomySlot:{width:'47%'"),'Bank needs a three-column narrow/mobile font mode');
 ok(paths.includes('const narrow=windowWidth<350||fontScale>=1.25')&&paths.includes("tilesNarrow:{flexWrap:'wrap'"),'Guild Skill nodes must wrap on small phones or large fonts');
-ok(management.includes('filterChip:{minHeight:44'),'Roster filters must meet 44dp touch target');
+ok(management.includes('<FilterChipV2 key={value} domain="social"'),'Roster filters must meet 44dp touch target');
 ok(raid.indexOf('<GameButton title={actionLabel}')<raid.indexOf("Your battle party"),'Raid primary action must precede optional party details');
 ok(!projects.includes('will appear here automatically'),'Inactive project guidance must not falsely promise automatic starts');
 console.log('PASS: Guild mobile navigation, claims, Bank funding, accessibility and Raid action contracts');

@@ -30,7 +30,7 @@ for(const marker of [
 ])assert.ok(identity.includes(marker),'Guild identity UI localization missing: '+marker);
 const roster=fs.readFileSync(path.join(app,'src/components/GuildMemberRosterPanel.tsx'),'utf8');
 for(const marker of [
- 'socialLabel(language,formatGuildRole(m.role)).toLocaleUpperCase(language)',
+ 'socialLabel(language,formatGuildRole(m.role))',
  'm.contributionThisWeek.toLocaleString(language)',
 ])assert.ok(roster.includes(marker),'Guild roster localization missing: '+marker);
 const social=fs.readFileSync(path.join(app,'src/i18n/social.ts'),'utf8');

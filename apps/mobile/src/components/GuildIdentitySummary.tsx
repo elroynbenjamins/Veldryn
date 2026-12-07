@@ -12,6 +12,9 @@ import type {GuildTagColorId} from '../core/guild-tags';
 import {equipmentTheme,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
+/** Text over a guild's shaded background art reads light in every theme. */
+export const GUILD_ART_TEXT={text:'#f5f1e8',muted:'#d3dce8'} as const;
+
 export function GuildIdentitySummary({
  name,tag,tagColorId,level,memberCount,memberCap,bannerId,frameId,backgroundId,nameColorId,motto,compact=false,
 }:{
@@ -20,7 +23,7 @@ export function GuildIdentitySummary({
 }){
  // Existing nameplate IDs stay in saved data, but profile names are intentionally plain.
  const st=useSocialText();
- const C=useGameTheme(),artBacked=!compact&&!!backgroundId&&backgroundId!=='plain',s=useMemo(()=>makeStyles(artBacked?{...C,text:'#f5f1e8',muted:'#d3dce8'}:C),[C,artBacked]);
+ const C=useGameTheme(),artBacked=!compact&&!!backgroundId&&backgroundId!=='plain',s=useMemo(()=>makeStyles(artBacked?{...C,...GUILD_ART_TEXT}:C),[C,artBacked]);
  const {fontScale}=useWindowDimensions();
  const [width,setWidth]=useState(400);
  const stacked=width<340||fontScale>=1.25;

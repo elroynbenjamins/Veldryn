@@ -56,6 +56,7 @@ export const guildConstructionUiRows={
  "Reward: {reward}": ["Belohnung: {reward}","Recompensa: {reward}","Beloning: {reward}","Ricompensa: {reward}","Récompense : {reward}","Награда: {reward}","Ödül: {reward}"],
  "Awaiting construction release": ["Baufreigabe ausstehend","Pendiente de disponibilidad","Wachten op vrijgave","In attesa del rilascio","En attente de disponibilité","Ожидает открытия строительства","İnşaatın açılması bekleniyor"],
  "UPGRADE ROADMAP": ["AUSBAUPLAN","PLAN DE MEJORAS","UPGRADEPLANNING","PIANO POTENZIAMENTI","PLAN DES AMÉLIORATIONS","ПЛАН УЛУЧШЕНИЙ","YÜKSELTME PLANI"],
+ "Upgrade roadmap": ["Ausbauplan","Plan de mejoras","Upgradeplanning","Piano potenziamenti","Plan des améliorations","План улучшений","Yükseltme planı"],
  "Guild Lv {level}": ["Gilde St. {level}","Gremio Nv. {level}","Gilde Nv. {level}","Gilda Liv. {level}","Guilde Niv. {level}","Гильдия ур. {level}","Lonca Sv. {level}"],
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
 export type GuildConstructionUiKey=keyof typeof guildConstructionUiRows;

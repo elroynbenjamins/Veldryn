@@ -5,8 +5,9 @@ const mock=name=>props=>React.createElement(name,props,props.children);
 const code=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/components/OnlineGuildManagement.tsx'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 function load(role){
  const social={guildLeadershipStatus:async()=>null,myGuild:async()=>({guild_id:'guild',role,account_id:'self'}),socialInvitations:async()=>({guild:[]}),socialOutgoingInvitations:async()=>({guild:[]}),guildDetails:async()=>({name:'Stormwatch',tag:'STW',level:8,member_cap:30}),guildRoster:async()=>[{account_id:'self',display_name:'Elowen',role,joined_at:'2026-10-01',last_active_at:'2026-11-12T14:00:00Z'},{account_id:'other',display_name:'Brann',role:'member',joined_at:'2026-10-02',last_active_at:'2026-11-11T14:00:00Z'}],guildApplications:async()=>[{id:'application',account_id:'applicant'}]};
- const dependencies={react:React,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':{View:'View',Text:'Text',Pressable:'Pressable',StyleSheet:{create:x=>x}},'../i18n/social':{useSocialText:()=>s=>s},'../i18n/guild-flow-ui':{useGuildFlowUiText:()=>s=>s},'../core/guild-member-last-active':{sortGuildMembersByActivity:rows=>rows.sort((a,b)=>Date.parse(a.last_active_at??'')-Date.parse(b.last_active_at??''))},'../theme/ThemeContext':{useGameTheme:()=>({})},'../theme/theme':{spacing:{md:12,sm:8},typography:{}},'../online/supabase':{onlineConfigured:true},'../online/social':social,'../online/profile-extension-v43':{publicPlayerProfileV43:async()=>({displayName:'Aster'})},'./GuildMemberActionSheet':{GuildMemberActionSheet:mock('GuildMemberActionSheet')},'../core/social-management':{guildMemberManagement:(viewer,target,self)=>({canPromote:viewer==='leader'&&target==='member'&&!self})}};
- for(const name of ['GameButton','Panel','BoardTabs','GameTextInput','ChatPlayerSheet','CompactPlayerIdentity','GuildMemberActivityLabel','SocialInvitationCard','GuildIdentitySummary','LoadingState','ActionFeedback'])dependencies['./'+name]={[name]:mock(name)};
+ const dependencies={react:React,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':{View:'View',Text:'Text',Pressable:'Pressable',StyleSheet:{create:x=>x}},'../i18n/social':{useSocialText:()=>s=>s},'../i18n/guild-flow-ui':{useGuildFlowUiText:()=>s=>s},'../core/guild-member-last-active':{sortGuildMembersByActivity:rows=>rows.sort((a,b)=>Date.parse(a.last_active_at??'')-Date.parse(b.last_active_at??''))},'../theme/ThemeContext':{useGameTheme:()=>({})},'../theme/gameplay-identity-v2':{gameplayAccentV2:()=>'#83D0CD'},'../theme/theme':{spacing:{md:12,sm:8},typography:{}},'../online/supabase':{onlineConfigured:true},'../online/social':social,'../online/profile-extension-v43':{publicPlayerProfileV43:async()=>({displayName:'Aster'})},'./GuildMemberActionSheet':{GuildMemberActionSheet:mock('GuildMemberActionSheet')},'../core/social-management':{guildMemberManagement:(viewer,target,self)=>({canPromote:viewer==='leader'&&target==='member'&&!self})}};
+ dependencies['./GameUiV2']={TabsV2:mock('TabsV2'),FilterChipV2:mock('FilterChipV2'),ProgressLineV2:mock('ProgressLineV2'),SectionHeadingV2:mock('SectionHeadingV2')};
+ for(const name of ['GameButton','Panel','GameTextInput','ChatPlayerSheet','CompactPlayerIdentity','GuildMemberActivityLabel','SocialInvitationCard','GuildIdentitySummary','LoadingState','ActionFeedback'])dependencies['./'+name]={[name]:mock(name)};
  const sandbox={exports:{},Error,require:name=>dependencies[name]??{}};vm.runInNewContext(code,sandbox);return sandbox.exports.OnlineGuildManagement;
 }
 (async()=>{
@@ -34,9 +35,9 @@ function load(role){
   await act(async()=>sheet.props.onClose());
   await act(async()=>renderer.root.findByType('GameTextInput').props.onChangeText('missing'));
   assert.ok(buttons().some(button=>button.props.title==='Clear search'));
-  await act(async()=>renderer.root.findByType('BoardTabs').props.onChange('Requests'));
+  await act(async()=>renderer.root.findByType('TabsV2').props.onChange('Requests'));
   assert.equal(renderer.root.findAllByType('SocialInvitationCard').length,role==='leader'?1:0,'ordinary members never see application review actions');
-  await act(async()=>renderer.root.findByType('BoardTabs').props.onChange('Safety'));
+  await act(async()=>renderer.root.findByType('TabsV2').props.onChange('Safety'));
   assert.ok(buttons().some(button=>button.props.title===(role==='leader'?'Disband Guild':'Leave Guild')),'membership view preserves the correct permissioned departure action');
   assert.equal(renderer.root.findAllByType('CompactPlayerIdentity').length,0);
   await act(async()=>renderer.unmount());

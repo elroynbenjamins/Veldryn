@@ -4,7 +4,10 @@ import {Image,Pressable,StyleSheet,Text,TextInput,View,useWindowDimensions} from
 import {GameButton} from './GameButton';
 import {ResourceArtwork} from './ResourceArtwork';
 import {guildUpgradeComponentArtwork,guildUpgradeComponentName} from '../theme/guild-upgrade-component-art';
-import {Panel} from './Panel';
+import {StripeBar} from './StripeBar';
+import {FilterChipV2,ProgressLineV2,SectionHeadingV2} from './GameUiV2';
+import {ItemIdentityV2} from './ItemIdentityV2';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {gameAlert} from '../core/game-alerts';
 import {guildConstructionBlueprint,GUILD_CONSTRUCTION_BLUEPRINTS} from '../content/guild-construction-blueprints';
 import {guildConstructionProgress} from '../core/guild-construction-progress';
@@ -41,7 +44,7 @@ export function OnlineGuildConstructionPanel({
  initialSelection?:{templateId:string;resourceId:string};
  onOpenBank?:(resourceId:string,building:string,selection:{templateId:string;resourceId:string})=>void;
 }){
- const ui=useGuildConstructionUiText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{width,fontScale}=useWindowDimensions();
+ const ui=useGuildConstructionUiText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{width,fontScale}=useWindowDimensions(),quest=gameplayAccentV2(C,'quests');
  const compactLayout=width<390||fontScale>=1.25;
  const [selected,setSelected]=useState<{templateId:string;resourceId:string}|null>(initialSelection??null);
  const [selectedBuilding,setSelectedBuilding]=useState<(typeof BUILDINGS)[number]['id']>(()=>{
@@ -92,17 +95,16 @@ export function OnlineGuildConstructionPanel({
   [{text:ui('Keep request'),style:'cancel'},
    {text:ui('Discard local retry'),style:'destructive',onPress:()=>void discardPendingGuildConstructionDonation().then(()=>setPending(null)).catch(reason=>setError(String(reason)))}],
  );
- return <Panel>
-  <Text style={s.kicker}>{ui('GUILD CONSTRUCTION')}</Text>
-  <Text accessibilityRole="header" style={s.title}>{ui('Build something together')}</Text>
+ return <View style={s.root}>
+  <SectionHeadingV2 domain="social">{ui('Build something together')}</SectionHeadingV2>
   <Text style={s.copy}>{ui('Deposit resources into the Guild Bank, then allocate them here. Deposits and allocations cannot be reversed.')}</Text>
-  <View style={s.buildingGrid}>{BUILDINGS.map(building=><Pressable key={building.id} accessibilityRole="button" accessibilityLabel={ui('View {title} upgrades',{title:ui(building.title)})} accessibilityState={{selected:selectedBuilding===building.id}} onPress={()=>{setSelectedBuilding(building.id);setSelected(null)}} style={({pressed})=>[s.building,compactLayout&&s.buildingWide,{borderColor:selectedBuilding===building.id?C.selectionLine:C.lineStrong,backgroundColor:selectedBuilding===building.id?C.selection:C.panel2},pressed&&s.pressed]}><Image source={guildFacilityArtwork(building.art)} style={s.buildingArt} resizeMode="contain" accessible={false}/><Text style={[s.buildingName,{color:selectedBuilding===building.id?C.text:C.muted}]}>{ui(building.title)}</Text></Pressable>)}</View>
+  <View style={s.buildingGrid}>{BUILDINGS.map(building=><Pressable key={building.id} accessibilityRole="button" accessibilityLabel={ui('View {title} upgrades',{title:ui(building.title)})} accessibilityState={{selected:selectedBuilding===building.id}} onPress={()=>{setSelectedBuilding(building.id);setSelected(null)}} style={({pressed})=>[s.building,compactLayout&&s.buildingWide,{borderColor:selectedBuilding===building.id?quest:'transparent',backgroundColor:selectedBuilding===building.id?C.panelRaised:C.panel},pressed&&s.pressed]}><Image source={guildFacilityArtwork(building.art)} style={s.buildingArt} resizeMode="contain" accessible={false}/><Text style={[s.buildingName,{color:selectedBuilding===building.id?C.text:C.muted}]}>{ui(building.title)}</Text></Pressable>)}</View>
   {snapshot.unavailableSections?.includes('constructionCosts')
-   ?<Text style={s.error}>{ui('Current Guild Construction prices are unavailable. Refresh before funding.')}</Text>
+   ?<View style={[s.banner,{borderLeftColor:C.warning}]}><Text style={s.bannerText}>{ui('Current Guild Construction prices are unavailable. Refresh before funding.')}</Text></View>
    :null}
-  {error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
-  {notice?<Text accessibilityLiveRegion="polite" style={s.notice}>{notice}</Text>:null}
-  {pending?<View style={s.pending}>
+  {error?<View style={[s.banner,{borderLeftColor:C.bad}]}><Text accessibilityRole="alert" style={s.bannerText}>{error}</Text></View>:null}
+  {notice?<View style={[s.banner,{borderLeftColor:C.good}]}><Text accessibilityLiveRegion="polite" style={s.bannerText}>{notice}</Text></View>:null}
+  {pending?<View accessibilityRole="alert" style={[s.pending,{borderLeftColor:C.warning}]}>
    <Text style={s.projectName}>{ui('Previous donation needs confirmation')}</Text>
    <Text style={s.copy}>{pending.amount.toLocaleString()} {resourceName(pending.resourceId)} · {resourceName(pending.templateId)}</Text>
    <View style={s.actions}>
@@ -129,7 +131,8 @@ export function OnlineGuildConstructionPanel({
      <Text style={s.projectName}>{resourceName(template.id)}</Text>
      <Text style={s.projectMeta}>{ui('Guild Level {level}',{level:template.guildLevel})} · {ui(row?.completed?'Completed':!unlocked?'Guild level locked':template.enabled?'Donations open':'Coming soon')}</Text>
      {template.costMemberCount?<Text style={s.projectMeta}>{ui(template.costMemberCount===1?'Costs for {count} member':'Costs for {count} members',{count:template.costMemberCount})}</Text>:null}
-    </View><Text style={s.percent}>{Math.round(completion*100)}%</Text></View>
+    </View><Text style={[s.percent,{color:row?.completed?C.good:quest}]}>{Math.round(completion*100)}%</Text></View>
+    <StripeBar value={completion*100} fill={row?.completed?C.good:quest} label={resourceName(template.id)}/>
     {requirements.map(res=>{
      const amount=Math.max(0,row?.resources[res.key]??0),pct=res.required?Math.min(100,Math.round(amount/res.required*100)):100;
      const active=selectedHere&&selected?.resourceId===res.key;
@@ -137,16 +140,16 @@ export function OnlineGuildConstructionPanel({
       accessibilityRole="button" accessibilityState={{selected:active,disabled:!canDonate||amount>=res.required}}
       accessibilityLabel={ui('Donate {resource} to {upgrade}',{resource:resourceName(res.key),upgrade:resourceName(template.id)})}
       onPress={()=>{setSelected({templateId:template.id,resourceId:res.key});const available=snapshot.bank?.balances.find(item=>item.resourceId===res.key)?.amount??0;setQuantity(String(Math.min(res.key==='gold'?1000:100,res.required-amount,available)));}}
-      style={[s.resource,active&&s.resourceSelected]}>
+      style={[s.resource,active&&[s.resourceSelected,{borderColor:quest}]]}>
       <View style={[s.head,compactLayout&&s.compactHead]}>
-       {res.key==='gold'?<Text style={[s.resourceName,{color:C.accent}]}>◈</Text>:guildUpgradeComponentArtwork(res.key)?<Image source={guildUpgradeComponentArtwork(res.key)} style={s.materialIcon} resizeMode="contain" accessible={false}/>:<ResourceArtwork itemId={res.key} size={28} framed/>}
-       <Text style={[s.resourceName,{flex:1}]}>{resourceName(res.key)}</Text>
-       <Text style={s.resourceAmount}>{amount.toLocaleString()} / {res.required.toLocaleString()}</Text>
+       <ItemIdentityV2 name={resourceName(res.key)}
+        artwork={res.key==='gold'?<View style={s.goldArt}><Text style={[s.goldGlyph,{color:quest}]}>◈</Text></View>:guildUpgradeComponentArtwork(res.key)?<Image source={guildUpgradeComponentArtwork(res.key)} style={s.materialIcon} resizeMode="contain" accessible={false}/>:<ResourceArtwork itemId={res.key} size={32} framed/>}
+        details={[ui('Bank {bank} · Allocated {allocated} · Need {needed}',{
+         bank:(snapshot.bank?.balances.find(item=>item.resourceId===res.key)?.amount??0).toLocaleString(),
+         allocated:amount.toLocaleString(),needed:Math.max(0,res.required-amount).toLocaleString()})]}/>
+       <Text style={[s.resourceAmount,{color:pct>=100?C.good:quest}]}>{amount.toLocaleString()} / {res.required.toLocaleString()}</Text>
       </View>
-      <Text style={s.resourceMeta}>{ui('Bank {bank} · Allocated {allocated} · Need {needed}',{
-       bank:(snapshot.bank?.balances.find(item=>item.resourceId===res.key)?.amount??0).toLocaleString(),
-       allocated:amount.toLocaleString(),needed:Math.max(0,res.required-amount).toLocaleString()})}</Text>
-      <View style={s.track}><View style={[s.fill,{width:`${pct}%` as `${number}%`}]}/></View>
+      <ProgressLineV2 label={resourceName(res.key)} current={amount} max={res.required||1} domain="quests" complete={pct>=100}/>
      </Pressable>;
     })}
     {canDonate&&selectedHere&&chosen&&remaining>0?<View style={s.donationControls}>
@@ -157,43 +160,41 @@ export function OnlineGuildConstructionPanel({
       <GameButton compact title={ui(busy?'Funding…':'Fund project')} disabled={busy||!validQuantity}
        onPress={()=>confirmFunding(template.id,chosen.key,donationAmount)}/>
      </View>
-     <View style={s.actions}>{[10,100,'Max' as const].map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={ui('Set funding amount to {amount}',{amount:value==='Max'?ui('Max'):value})} disabled={busy} onPress={()=>setQuantity(String(Math.min(value==='Max'?1000000:value,remaining,bankAmount,1000000)))} style={s.preset}><Text style={s.presetText}>{value==='Max'?ui('Max'):value.toLocaleString()}</Text></Pressable>)}</View>
+     <View accessibilityLabel={ui('Set funding amount to {amount}',{amount:quantity})} style={s.actions}>{[10,100,'Max' as const].map(value=>{const amount=Math.min(value==='Max'?1000000:value,remaining,bankAmount,1000000);return <FilterChipV2 key={value} domain="quests" label={value==='Max'?ui('Max'):value.toLocaleString()} selected={quantity===String(amount)} disabled={busy} onPress={()=>setQuantity(String(amount))}/>;})}</View>
       {bankAmount<remaining&&onOpenBank?<GameButton compact tone="secondary" title={ui('Deposit {resource} into Guild Bank',{resource:resourceName(chosen.key)})} disabled={busy}
        onPress={()=>onOpenBank(chosen.key,selectedBuilding,{templateId:template.id,resourceId:chosen.key})}/>:null}
     </View>:null}
-    <Text style={s.unlock}>{row?.completed?ui('Guild upgrade completed'):ui('Reward: {reward}',{reward:guildConstructionBlueprint(template.id)?.benefit??resourceName(template.unlockId)})}</Text>
+    <View style={s.rewardRow}><View style={[s.dot,{backgroundColor:C.good}]}/><Text style={s.unlock}>{row?.completed?ui('Guild upgrade completed'):ui('Reward: {reward}',{reward:guildConstructionBlueprint(template.id)?.benefit??resourceName(template.unlockId)})}</Text></View>
     {!template.enabled?<Text style={s.projectMeta}>{ui('Awaiting construction release')}</Text>:null}
    </View>;
   })}
-  <Text style={s.kicker}>{ui('UPGRADE ROADMAP')}</Text>
-  {GUILD_CONSTRUCTION_BLUEPRINTS.filter(plan=>plan.id.startsWith('construction_'+selectedBuilding+'_')&&!snapshot.constructionTemplates.some(template=>template.id===plan.id&&template.enabled)).map(plan=><View key={plan.id} style={s.lockedTier}><View style={[s.head,compactLayout&&s.compactHead]}><Text style={s.projectName}>{plan.name}</Text><Text style={s.projectMeta}>{ui('Guild Lv {level}',{level:plan.requiredGuildLevel})}</Text></View><Text style={s.unlock}>{plan.benefit}</Text><Text style={s.projectMeta}>{ui('Coming soon')}</Text></View>)}
- </Panel>;
+  <View style={s.roadmap}><SectionHeadingV2 domain="social">{ui('Upgrade roadmap')}</SectionHeadingV2></View>
+  {GUILD_CONSTRUCTION_BLUEPRINTS.filter(plan=>plan.id.startsWith('construction_'+selectedBuilding+'_')&&!snapshot.constructionTemplates.some(template=>template.id===plan.id&&template.enabled)).map(plan=><View key={plan.id} style={s.lockedTier}><View style={[s.head,compactLayout&&s.compactHead]}><Text style={s.projectName}>{plan.name}</Text><Text style={[s.levelTag,{color:quest}]}>{ui('Guild Lv {level}',{level:plan.requiredGuildLevel})}</Text></View><Text style={s.planBenefit}>{plan.benefit}</Text><View style={s.rewardRow}><View style={[s.dot,{backgroundColor:C.muted}]}/><Text style={s.projectMeta}>{ui('Coming soon')}</Text></View></View>)}
+ </View>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({
- kicker:{fontSize:11,color:C.accent,fontWeight:'900',letterSpacing:1,marginTop:8},
+ root:{minWidth:0},
+ roadmap:{marginTop:20,paddingTop:14,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,marginBottom:4},
+ banner:{marginTop:10,paddingVertical:10,paddingHorizontal:12,borderLeftWidth:3,borderRadius:12,backgroundColor:C.panelRaised},bannerText:{fontSize:13,lineHeight:18,color:C.text},
+ rewardRow:{flexDirection:'row',alignItems:'center',gap:7},dot:{width:7,height:7,borderRadius:4},
+ levelTag:{fontSize:12,fontWeight:'800'},planBenefit:{fontSize:13,lineHeight:18,color:C.text},
+ goldArt:{width:32,height:32,borderRadius:8,alignItems:'center',justifyContent:'center',backgroundColor:C.panel2},goldGlyph:{fontSize:18,fontWeight:'800'},
  buildingGrid:{flexDirection:'row',flexWrap:'wrap',gap:7,marginTop:13},
- building:{width:'31%',flexGrow:1,minHeight:80,alignItems:'center',justifyContent:'center',gap:5,padding:6,borderWidth:1,borderRadius:9},
+ building:{width:'31%',flexGrow:1,minHeight:80,alignItems:'center',justifyContent:'center',gap:5,padding:6,borderWidth:1.5,borderRadius:14},
   buildingWide:{width:'47%',minHeight:88},
  buildingArt:{width:38,height:38},buildingName:{fontSize:11,fontWeight:'800',textAlign:'center'},pressed:{opacity:.72},
- lockedTier:{marginTop:7,gap:6,borderColor:C.line,borderWidth:1,borderRadius:9,padding:10,backgroundColor:C.panel2},
- title:{fontSize:18,lineHeight:24,color:C.text,fontWeight:'900',marginTop:3},
- copy:{fontSize:12,color:C.muted,lineHeight:17,marginTop:7},
- note:{fontSize:12,color:C.warning,marginTop:10,lineHeight:17},
- error:{color:C.bad,fontSize:12,marginTop:8},
- notice:{color:C.good,fontSize:12,marginTop:8},
- pending:{padding:10,borderWidth:1,borderRadius:9,borderColor:C.warning,backgroundColor:C.panel2,gap:7,marginTop:10},
- project:{marginTop:12,padding:12,borderWidth:1,borderColor:C.lineStrong,borderRadius:10,backgroundColor:C.panel2,gap:8},
+ lockedTier:{gap:5,paddingVertical:12,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
+ copy:{fontSize:13,color:C.muted,lineHeight:18,marginTop:8},
+ pending:{padding:12,borderLeftWidth:3,borderRadius:12,backgroundColor:C.panelRaised,gap:7,marginTop:12},
+ project:{marginTop:14,padding:14,borderRadius:16,backgroundColor:C.panel,gap:10},
  head:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},compactHead:{flexWrap:'wrap',alignItems:'flex-start'},
- flex:{flex:1},projectName:{fontSize:14,lineHeight:19,color:C.text,fontWeight:'800'},projectMeta:{fontSize:12,lineHeight:17,color:C.info,marginTop:3},
- percent:{fontSize:18,lineHeight:22,color:C.accent,fontWeight:'900'},
- resource:{gap:6,padding:8,minHeight:48,borderWidth:1,borderColor:'transparent',borderRadius:8},
- materialIcon:{width:28,height:28},resourceSelected:{borderColor:C.accent},
- resourceName:{fontSize:12,lineHeight:16,color:C.text,fontWeight:'700'},
- resourceAmount:{fontSize:11,color:C.muted,flexShrink:1},resourceMeta:{fontSize:11,lineHeight:16,color:C.muted},track:{height:5,borderRadius:4,overflow:'hidden',backgroundColor:C.panel},
- fill:{height:'100%',backgroundColor:C.accent},unlock:{color:C.good,fontSize:12,fontWeight:'700'},
+ flex:{flex:1},projectName:{fontSize:16,lineHeight:21,color:C.text,fontWeight:'800'},projectMeta:{fontSize:12,lineHeight:17,color:C.muted,marginTop:2},
+ percent:{fontSize:22,lineHeight:26,fontWeight:'800'},
+ resource:{gap:8,paddingVertical:10,paddingHorizontal:10,minHeight:56,borderWidth:1.5,borderColor:'transparent',borderRadius:12},
+ materialIcon:{width:32,height:32},resourceSelected:{backgroundColor:C.panelRaised},
+ resourceAmount:{fontSize:13,fontWeight:'800',fontVariant:['tabular-nums'],flexShrink:0},
+ unlock:{color:C.good,fontSize:13,lineHeight:18,fontWeight:'700',flex:1},
  actions:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8},
- donationControls:{gap:8,padding:8,borderRadius:8,backgroundColor:C.panel},
- input:{minWidth:90,minHeight:40,flex:1,borderWidth:1,borderColor:C.lineStrong,borderRadius:7,paddingHorizontal:9,color:C.text,backgroundColor:C.inputBg},
- preset:{minHeight:44,minWidth:55,alignItems:'center',justifyContent:'center',paddingHorizontal:12,paddingVertical:8,borderWidth:1,borderColor:C.lineStrong,borderRadius:8},
- presetText:{color:C.info,fontSize:12,fontWeight:'800'},
+ donationControls:{gap:8,padding:10,borderRadius:12,backgroundColor:C.panel2},
+ input:{minWidth:90,minHeight:44,flex:1,borderWidth:1,borderColor:C.lineStrong,borderRadius:10,paddingHorizontal:12,color:C.text,backgroundColor:C.inputBg,fontSize:15},
  });}

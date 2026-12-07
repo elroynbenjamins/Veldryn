@@ -42,13 +42,14 @@ for(const key of [
  'Open Guild Bank','Dismiss upgrade confirmation','CONFIRM GUILD UPGRADE','BEFORE','AFTER',
  'BANK MATERIALS & GOLD · 1 SKILL POINT',
  'This permanently spends 1 Guild Skill point, materials and Guild Bank Gold shown above. The server will recheck permissions and balances.',
- 'Confirm upgrade'
+ 'Confirm upgrade','Ranks earned','Not released','Current bonus','Max rank','Next rank','Upgrade cost',
+ 'Confirm guild upgrade','Before','Bank materials & Gold · 1 Skill Point'
 ])isGerman(key,'tree UI');
 
 for(const callsite of [
  'de(n.label)','label:de(id)','de(n.name)','de(node.scope)','de(node.name)',
  'de(node.summary)',"de('Guild Skill branches')","de('Confirm upgrade')",
- "de('Dismiss upgrade confirmation')","de('BANK MATERIALS & GOLD · 1 SKILL POINT')",
+ "de('Dismiss upgrade confirmation')","de('Bank materials & Gold · 1 Skill Point')",
  "language==='de'?' Mitglieder':' members'",
  "de('Missing')+' '+missing.toLocaleString()"
 ])assert.ok(tree.includes(callsite),'Missing localized tree callsite: '+callsite);

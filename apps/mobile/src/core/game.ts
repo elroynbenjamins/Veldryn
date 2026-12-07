@@ -80,7 +80,7 @@ import {CHAMPION_DAMAGE_MULTIPLIER,championBonus,isChampionEncounter} from './hu
 import {applyDailySupplyCraft,commitDailySupplyTimedBoost,dailySupplyActivityMode,previewDailySupplyTimedReward,dailySupplySpeedMultiplier,dailySupplyCraftWorkSeconds,dailySupplyAdjustTimedCraftReward,dailySupplyCraftCompletionClock} from './daily-supplies';
 import {professionMasteryMultipliers} from './profession-mastery-v40';
 import {regionalSecondaryExchange} from './regional-enemy-stats';
-import {simulateFallenKnightStoryBattle,type FallenKnightBattleResult,type FallenKnightPlayerSnapshot} from './story-boss';
+import {classSkillDamageShare,SAND_TYRANT_ENCOUNTER,simulateFallenKnightStoryBattle,simulateStoryBossBattle,type FallenKnightBattleResult,type FallenKnightPlayerSnapshot,type StoryBossBattleResult} from './story-boss';
 import {FALLEN_KNIGHT_CLEAR_REWARD,FALLEN_KNIGHT_WEEKLY_BOUNTY_REWARD,fallenKnightWeeklyStatus,recordFallenKnightWeeklyVictory} from './weekly-boss';
 /** Optional fixed batch count; omitted counts preserve existing AFK-limited production. */
 export function beginAlchemyBatch(state:GameState,recipeId:string,nowMs:number,batches?:number){
@@ -289,14 +289,16 @@ export function startCombat(state:GameState,monsterId:string,nowMs:number,combat
 
 /** Average missing tier across all 10 gear slots, including empty/novice slots.
  * One high-tier item must not bypass the entire regional readiness check. */
-function regionalEquippedTierGap(state:GameState,expectedTier:number){
+function regionalEquippedTierGap(state:GameState,expectedTier:number,tierOf?:(itemId:string)=>number){
   if(!state.character||expectedTier<=0)return 0;
   const items=Object.values(state.character.equipment).filter((id):id is string=>typeof id==='string'&&id.length>0);
   const gap=items.reduce((total,id)=>{
-    const match=/^T([1-9])P_/.exec(id),tier=match?Number(match[1]):0;
+    const match=/^T([1-9])P_/.exec(id),tier=tierOf?tierOf(id):match?Number(match[1]):0;
     return total+Math.max(0,expectedTier-tier);
   },0);
-  return (gap+Math.max(0,10-items.length)*expectedTier)/10;
+  // Tier-aware callers do not count an empty offhand as missing: two-handed classes have none.
+  const filled=tierOf?items.length-(state.character.equipment.offhand?1:0):items.length;
+  return (gap+Math.max(0,(tierOf?9:10)-filled)*expectedTier)/10;
 }
 
 /** Nonpersisted internal review hook. Existing runtime callers omit it. */
@@ -583,6 +585,9 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   const gearAttritionMultiplier=1+tierGap*MISSING_GEAR_HUNT_ATTRITION_PER_TIER;
   // Legacy preparations are inert outside dungeons; dungeon boosts use a server-owned snapshot.
   const outgoingPreparation=c.preparation?preparationEffects(c.preparation).outgoing:1;
+  // Class skills deliver a share of hunt damage; gear Ability Damage scales only
+  // that share, so kill rates are unchanged without it.
+  const skillOutput=1+classSkillDamageShare(c.classId)*Math.max(0,Math.min(.5,stats.abilityDamage??0));
   const speed=Math.max(COMBAT_SPEED_MIN,Math.min(COMBAT_SPEED_MAX,boostedPower/Math.max(1,expected)))*style.speedMultiplier*tactic.speedMultiplier*modifiers.combatSpeedMultiplier*companion.outputMultiplier*masteryBonuses.damageMultiplier*(1+effectGems.combat_speed)*setOutput*(combatCandy+supplyCombatSpeed-1)*progressionSpeedPenalty*outgoingPreparation;
   // Early regions resolve actual landed attacks rather than scaling an
   // authored monster timer. Crits and misses can change the number of swings;
@@ -590,7 +595,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   const huntOptions=usesDamageDrivenHunts(m.zone)&&!m.boss?{
     zone:m.zone,monsterHp:m.hp,
     playerHit:huntBasePlayerHit(Math.round(stats.attack),m.defense,
-      setCombat.penetrationMultiplier*masteryBonuses.damageMultiplier*progressionSpeedPenalty*outgoingPreparation)*style.soloHuntDamageMultiplier*classCounter.outputMultiplier,
+      setCombat.penetrationMultiplier*masteryBonuses.damageMultiplier*progressionSpeedPenalty*outgoingPreparation*skillOutput)*style.soloHuntDamageMultiplier*classCounter.outputMultiplier,
     hitChance:secondary.playerHitChance,critChance:stats.critChance,critMultiplier:stats.critMultiplier,
     haste:stats.haste,enemyHaste:secondary.enemy.haste,
     // Role conversion applies only to ordinary solo-hunt strikes, never bosses or co-op.
@@ -598,7 +603,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
     environmentTimeMultiplier:environment?.actionTimeMultiplier??1,
     seed:regionalHuntSeed(state,monsterId,0),
   }:undefined;
-  const legacyKillCycleSeconds=m.secondsPerKill*COMBAT_TIME_SCALE*(environment?.actionTimeMultiplier??1)/speed;
+  const legacyKillCycleSeconds=m.secondsPerKill*COMBAT_TIME_SCALE*(environment?.actionTimeMultiplier??1)/(speed*skillOutput);
   const killCycleSeconds=huntOptions?regionalHuntPlan(huntOptions).cycleSeconds:legacyKillCycleSeconds;
   return {c,m,stats,modifiers,companion,style,tactic,environment,effectGems,setCombat,secondary,classCounter,boostedDefense,killCycleSeconds,legacyKillCycleSeconds,progressionDamagePenalty,gearAttritionMultiplier,huntOptions};
 }
@@ -1531,9 +1536,9 @@ export function usePotion(state:GameState,itemId:string):GameState{
  if(!state.character)throw new Error('Create a character first.');
  const potion=potionDef(itemId);if(!potion)throw new Error('Unknown potion.');
  if(potion.effect.kind==='healing')throw new Error('Select a healing potion under the HP bar for dungeons. Boss fights allow no healing potions.');
- // Only the authoritative co-op dungeon preparation transaction may consume tonics.
- // Never spend one locally or allow it to buff hunts/story bosses.
- throw new Error('Tonics are dungeon-only. Select one before the first dungeon room. It lasts the full run, even if the run fails.');
+ // Tonics are spent only by the dungeon preparation transaction or a boss
+ // attempt (challengeFallenKnight); never on their own, and never for hunts.
+ throw new Error('Tonics are not drunk on their own. Choose one in the HP menu; one is used at the start of your next dungeon run or boss attempt.');
 }
 export function discardPreparation(state:GameState):GameState{return state.character?.preparation?{...state,character:{...state.character,preparation:undefined}}:state;}
 export function unequipItem(state:GameState,slot:GearSlot):GameState{if(!state.character)return state;const old=state.character.equipment[slot];if(!old)return state;if(state.character.equipmentInstanceIds?.[slot])throw new Error('Choose the exact equipped copy before unequipping uniquely identified gear');const eq={...state.character.equipment};delete eq[slot];const next={...state,inventory:{...state.inventory,stacks:stackItems(state.inventory.stacks,[{itemId:old,quantity:1}])},character:{...state.character,equipment:eq}} as GameState;next.character!.currentHp=Math.min(effectiveStats(next).hp,next.character!.currentHp);return next}
@@ -1960,8 +1965,21 @@ export function regionalReadiness(state:GameState){
 /** Chapter 1's first boss is a T2 preparation checkpoint. This only affects
  * the dedicated Fallen Knight story/rematch simulator, not ordinary hunts. */
 export const FALLEN_KNIGHT_EXPECTED_GEAR_TIER=2;
-export function fallenKnightGearReadiness(state:GameState){
- const tierGap=regionalEquippedTierGap(state,FALLEN_KNIGHT_EXPECTED_GEAR_TIER);
+export function fallenKnightGearReadiness(state:GameState){return storyBossGearReadiness(state,FALLEN_KNIGHT_EXPECTED_GEAR_TIER,equippedGearTier);}
+/** The Sand Tyrant closes Sunscar: a T4 preparation checkpoint. */
+export const SAND_TYRANT_EXPECTED_GEAR_TIER=4;
+export function sandTyrantGearReadiness(state:GameState){return storyBossGearReadiness(state,SAND_TYRANT_EXPECTED_GEAR_TIER,equippedGearTier);}
+/** Tier of an equipped piece: Equipment 2.0 gear carries equipmentTier; legacy gear
+ * and accessories encode it in the id (T<n>P_ / T<n>X_). */
+function equippedGearTier(itemId:string){
+ const tier=(itemDef(itemId) as {equipmentTier?:number}).equipmentTier;
+ if(typeof tier==='number'&&tier>0)return tier;
+ const match=/^T([1-9])[PX]_/.exec(itemId);return match?Number(match[1]):0;
+}
+/** Boss gear checks read real tiers and never count the empty offhand of a
+ * two-handed class as missing gear. */
+function storyBossGearReadiness(state:GameState,expectedTier:number,tierOf:(itemId:string)=>number){
+ const tierGap=regionalEquippedTierGap(state,expectedTier,tierOf);
  return {
   tierGap,
   outgoingDamageMultiplier:Math.max(.70,1-tierGap*.15),
@@ -1977,12 +1995,12 @@ export function fallenKnightTonic(state:GameState,tonicId?:string):PotionDefinit
   if(stackQty(state.inventory.stacks,tonic.id)<1)throw new Error(`No ${tonic.name} carried. Brew one in Alchemy or withdraw it from the Bank.`);
   return tonic;
 }
-export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefinition):FallenKnightPlayerSnapshot{
+export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefinition,gear=fallenKnightGearReadiness(state)):FallenKnightPlayerSnapshot{
   const character=state.character;if(!character)throw new Error('No character');
   const stats=effectiveStats(state),multipliers=characterPermanentMultipliers(state),companion=companionCombatContribution(state),style=classCombatStyle(character.classId);
   const effectGems=equippedEffectGemBonuses(state),baseCritChance=CLASSES.find(def=>def.id===character.classId)?.role==='Damage'?.10:.05,setCombat=equipmentSetCombatModifiers(state,baseCritChance,.84);
   // Legacy saved preparations grant nothing; only the tonic brought to this attempt applies.
-  const prep=tonic?.effect.kind==='preparation'?tonic.effect:undefined,gear=fallenKnightGearReadiness(state);
+  const prep=tonic?.effect.kind==='preparation'?tonic.effect:undefined;
   return {
     name:character.name,classId:character.classId,classSkillLevel:characterClassSkills(character)[0]?.level??1,maxHp:stats.hp,currentHp:Math.max(1,Math.min(stats.hp,character.currentHp||stats.hp)),
     attack:stats.attack,defense:stats.defense,power:stats.power,accuracy:stats.accuracy,evasion:stats.evasion,critChance:stats.critChance,critMultiplier:stats.critMultiplier,haste:stats.haste,
@@ -1993,9 +2011,20 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
     actionSpeedMultiplier:Math.max(.65,style.speedMultiplier*multipliers.combatSpeedMultiplier*companion.outputMultiplier*(1+effectGems.combat_speed))*gear.actionSpeedMultiplier,
     incomingDamageMultiplier:Math.max(.45,style.damageTakenMultiplier*multipliers.incomingDamageMultiplier*companion.incomingDamageMultiplier*(1-effectGems.damage_reduction)*Math.max(.5,1-stats.ward)*(1-(prep?.damageReductionFraction??0)))*gear.incomingDamageMultiplier,
     // Boss encounters never drink healing potions; the snapshot carries no potion stock.
-    tonicHealingMultiplier:1+(prep?.healingStrengthFraction??0),tonicShieldMultiplier:1+(prep?.shieldStrengthFraction??0),
+    tonicAbilityPower:prep?.abilityPowerFraction??0,gearAbilityDamage:stats.abilityDamage,
     autoEatThresholdPct:state.settings.autoEatThresholdPct,
   };
+}
+
+/** Sand Tyrant fights are resolved by the server from a full-health snapshot: the
+ * regional encounter neither reads nor spends current HP, food or potions. */
+export function sandTyrantPlayerSnapshot(state:GameState,tonic?:PotionDefinition):FallenKnightPlayerSnapshot{
+  const snapshot=fallenKnightPlayerSnapshot(state,tonic,sandTyrantGearReadiness(state));
+  return {...snapshot,currentHp:snapshot.maxHp};
+}
+export function previewSandTyrantBattle(state:GameState,seed:string,tonicId?:string):StoryBossBattleResult{
+  if(!state.character)throw new Error('No character');
+  return simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,sandTyrantPlayerSnapshot(state,fallenKnightTonic(state,tonicId)),seed,'story');
 }
 
 function fallenKnightDropRoll(state:GameState,seed:string):ItemStack[]{

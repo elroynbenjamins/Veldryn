@@ -212,7 +212,7 @@ const affliction:AbilityDefinition={
   {kind:'dot',tag:'poison',coeff:.1,damageType:'nature',
    durationMs:5000,tickMs:1000}],
 };
-const tenacity=powered('EQ2_SOLO_FIELDBORN_STEEL_GREAVES','tenacity','tank',[]);
+const tenacity=powered('EQ2_FIELDBORN_GUARD_HELMET','tenacity','tank',[]);
 function adversaryWithCurse(boss=false):CombatantDefinition{
  return {...opponent(boss),abilities:[affliction]};
 }

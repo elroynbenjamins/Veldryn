@@ -1,33 +1,15 @@
 # Equipment 2.0 pieces missing artwork
 
-156 of 498 pieces have no art. Generated from the launch catalogue and equipment-v2-runtime-art.generated.ts.
+81 of 264 pieces have no art. Generated from the launch catalogue and equipment-v2-runtime-art.generated.ts.
 
 ## Tier 1
 
-### Singles — 31 pieces
+### Singles — 13 pieces
 
-- Fieldborn Keeneye Charm — amulet · `EQ2_EXP_T1_DAMAGE_AMULET`
-- Fieldborn Scout Cowl — helmet · `EQ2_EXP_T1_DAMAGE_HELMET`
-- Fieldborn Prowler Legwraps — legs · `EQ2_EXP_T1_DAMAGE_LEGS`
-- Fieldborn Quickstrike Ring — ring · `EQ2_EXP_T1_DAMAGE_RING`
-- Fieldborn Softstep Boots — boots · `EQ2_EXP_T1_SUPPORT_BOOTS`
-- Fieldborn Herbalist Vest — chest · `EQ2_EXP_T1_SUPPORT_CHEST`
-- Fieldborn Caretaker Trousers — legs · `EQ2_EXP_T1_SUPPORT_LEGS`
-- Fieldborn Shelter Signet — ring · `EQ2_EXP_T1_SUPPORT_RING`
-- Fieldborn Anchor Pendant — amulet · `EQ2_EXP_T1_TANK_AMULET`
-- Fieldborn Ironmarch Boots — boots · `EQ2_EXP_T1_TANK_BOOTS`
-- Fieldborn Weatherworn Mantle — cape · `EQ2_EXP_T1_TANK_CAPE`
-- Fieldborn Watcher's Grips — gloves · `EQ2_EXP_T1_TANK_GLOVES`
 - Fieldborn Tower Shield — offhand · bastion · `EQ2_OFFHAND_T1_BASTION`
 - Fieldborn Dawn Aegis — offhand · dawnkeeper · `EQ2_OFFHAND_T1_DAWNKEEPER`
 - Fieldborn Hex Focus — offhand · hexweaver · `EQ2_OFFHAND_T1_HEXWEAVER`
 - Fieldborn Guardian Shield — offhand · ironwarden · `EQ2_OFFHAND_T1_IRONWARDEN`
-- Fieldborn Guard Signet — ring · `EQ2_SOLO_FIELDBORN_GUARD_SIGNET`
-- Fieldborn Hunter Vest — chest · `EQ2_SOLO_FIELDBORN_HUNTER_VEST`
-- Fieldborn Longstride Cape — cape · `EQ2_SOLO_FIELDBORN_LONGSTRIDE_CAPE`
-- Fieldborn Mend Gloves — gloves · `EQ2_SOLO_FIELDBORN_MEND_GLOVES`
-- Fieldborn Prayer Hood — helmet · `EQ2_SOLO_FIELDBORN_PRAYER_HOOD`
-- Fieldborn Steel Greaves — legs · `EQ2_SOLO_FIELDBORN_STEEL_GREAVES`
 - Fieldborn Citadel Shieldblade — weapon · bastion · `EQ2_WEAPON_T1_BASTION`
 - Fieldborn Dawnkeeper Mace — weapon · dawnkeeper · `EQ2_WEAPON_T1_DAWNKEEPER`
 - Fieldborn Chained Scourge — weapon · dreadguard · `EQ2_WEAPON_T1_DREADGUARD`
@@ -42,33 +24,12 @@
 
 ### Ironwood Echohide (set) — 4 pieces
 
-### Singles — 34 pieces
+### Singles — 13 pieces
 
-- Ironwood Scoutline Grips — gloves · `EQ2_ALT_T2_DAMAGE_GLOVES`
-- Ironwood Thornmark Ring — ring · `EQ2_ALT_T2_DAMAGE_RING`
-- Ironwood Spiritseed Pendant — amulet · `EQ2_ALT_T2_SUPPORT_AMULET`
-- Ironwood Groveward Vest — chest · `EQ2_ALT_T2_SUPPORT_CHEST`
-- Ironwood Hearthstep Boots — boots · `EQ2_ALT_T2_TANK_BOOTS`
-- Ironwood Deepplate Cuirass — chest · `EQ2_ALT_T2_TANK_CHEST`
-- Ironwood Arrowcrest Pendant — amulet · `EQ2_EXP_T2_DAMAGE_AMULET`
-- Ironwood Pathfinder Boots — boots · `EQ2_EXP_T2_DAMAGE_BOOTS`
-- Ironwood Ambusher Leggings — legs · `EQ2_EXP_T2_DAMAGE_LEGS`
-- Ironwood Restorative Cloak — cape · `EQ2_EXP_T2_SUPPORT_CAPE`
-- Ironwood Groveweave Trousers — legs · `EQ2_EXP_T2_SUPPORT_LEGS`
-- Ironwood Sanctum Ring — ring · `EQ2_EXP_T2_SUPPORT_RING`
-- Ironwood Rootbound Pendant — amulet · `EQ2_EXP_T2_TANK_AMULET`
-- Ironwood Thornwall Gauntlets — gloves · `EQ2_EXP_T2_TANK_GLOVES`
-- Ironwood Watchsignet — ring · `EQ2_EXP_T2_TANK_RING`
 - Ironwood Tower Shield — offhand · bastion · `EQ2_OFFHAND_T2_BASTION`
 - Ironwood Dawn Aegis — offhand · dawnkeeper · `EQ2_OFFHAND_T2_DAWNKEEPER`
 - Ironwood Hex Focus — offhand · hexweaver · `EQ2_OFFHAND_T2_HEXWEAVER`
 - Ironwood Guardian Shield — offhand · ironwarden · `EQ2_OFFHAND_T2_IRONWARDEN`
-- Ironwood Aimstone Ring — ring · `EQ2_SOLO_IRONWOOD_AIMSTONE_RING`
-- Ironwood Bastion Cape — cape · `EQ2_SOLO_IRONWOOD_BASTION_CAPE`
-- Ironwood Caretaker Boots — boots · `EQ2_SOLO_IRONWOOD_CARETAKER_BOOTS`
-- Ironwood Duelist Vest — chest · `EQ2_SOLO_IRONWOOD_DUELIST_VEST`
-- Ironwood Ironcap — helmet · `EQ2_SOLO_IRONWOOD_IRONCAP`
-- Ironwood Verdant Robes — chest · `EQ2_SOLO_IRONWOOD_VERDANT_ROBES`
 - Ironwood Citadel Shieldblade — weapon · bastion · `EQ2_WEAPON_T2_BASTION`
 - Ironwood Dawnkeeper Mace — weapon · dawnkeeper · `EQ2_WEAPON_T2_DAWNKEEPER`
 - Ironwood Chained Scourge — weapon · dreadguard · `EQ2_WEAPON_T2_DREADGUARD`
@@ -99,33 +60,12 @@
 
 ### Sunscar Vigilhide (set) — 3 pieces
 
-### Singles — 34 pieces
+### Singles — 13 pieces
 
-- Sunscar Glassstep Boots — boots · `EQ2_ALT_T3_DAMAGE_BOOTS`
-- Sunscar Thornstrike Wraps — gloves · `EQ2_ALT_T3_DAMAGE_GLOVES`
-- Sunscar Miragesong Charm — amulet · `EQ2_ALT_T3_SUPPORT_AMULET`
-- Sunscar Veilguard Hood — helmet · `EQ2_ALT_T3_SUPPORT_HELMET`
-- Sunscar Duneplate Cuirass — chest · `EQ2_ALT_T3_TANK_CHEST`
-- Sunscar Quartzguard Signet — ring · `EQ2_ALT_T3_TANK_RING`
-- Sunscar Glassfang Talisman — amulet · `EQ2_EXP_T3_DAMAGE_AMULET`
-- Sunscar Sandstalker Mantle — cape · `EQ2_EXP_T3_DAMAGE_CAPE`
-- Sunscar Scorpion Ring — ring · `EQ2_EXP_T3_DAMAGE_RING`
-- Sunscar Wellspring Wraps — gloves · `EQ2_EXP_T3_SUPPORT_GLOVES`
-- Sunscar Lifebloom Leggings — legs · `EQ2_EXP_T3_SUPPORT_LEGS`
-- Sunscar Renewal Signet — ring · `EQ2_EXP_T3_SUPPORT_RING`
-- Sunscar Oathstone Pendant — amulet · `EQ2_EXP_T3_TANK_AMULET`
-- Sunscar Dunesentinel Boots — boots · `EQ2_EXP_T3_TANK_BOOTS`
-- Sunscar Stonewarden Greaves — legs · `EQ2_EXP_T3_TANK_LEGS`
 - Sunscar Tower Shield — offhand · bastion · `EQ2_OFFHAND_T3_BASTION`
 - Sunscar Dawn Aegis — offhand · dawnkeeper · `EQ2_OFFHAND_T3_DAWNKEEPER`
 - Sunscar Hex Focus — offhand · hexweaver · `EQ2_OFFHAND_T3_HEXWEAVER`
 - Sunscar Guardian Shield — offhand · ironwarden · `EQ2_OFFHAND_T3_IRONWARDEN`
-- Sunscar Duelist Boots — boots · `EQ2_SOLO_SUNSCAR_DUELIST_BOOTS`
-- Sunscar Gatehelm — helmet · `EQ2_SOLO_SUNSCAR_GATEHELM`
-- Sunscar Guardian Ring — ring · `EQ2_SOLO_SUNSCAR_GUARDIAN_RING`
-- Sunscar Runesilk Vest — chest · `EQ2_SOLO_SUNSCAR_RUNESILK_VEST`
-- Sunscar Spellthread Hood — helmet · `EQ2_SOLO_SUNSCAR_SPELLTHREAD_HOOD`
-- Sunscar Wellspring Amulet — amulet · `EQ2_SOLO_SUNSCAR_WELLSPRING_AMULET`
 - Sunscar Citadel Shieldblade — weapon · bastion · `EQ2_WEAPON_T3_BASTION`
 - Sunscar Dawnkeeper Mace — weapon · dawnkeeper · `EQ2_WEAPON_T3_DAWNKEEPER`
 - Sunscar Chained Scourge — weapon · dreadguard · `EQ2_WEAPON_T3_DREADGUARD`
@@ -160,27 +100,12 @@
 
 ### Glassbound Vigilhide (set) — 3 pieces
 
-### Singles — 28 pieces
+### Singles — 13 pieces
 
-- Glassbound Nightglass Boots — boots · `EQ2_ALT_T4_DAMAGE_BOOTS`
-- Glassbound Whirlcrest Band — ring · `EQ2_ALT_T4_DAMAGE_RING`
-- Glassbound Starloom Robe — chest · `EQ2_ALT_T4_SUPPORT_CHEST`
-- Glassbound Dawnthread Ring — ring · `EQ2_ALT_T4_SUPPORT_RING`
-- Glassbound Hearthward Cloak — cape · `EQ2_ALT_T4_TANK_CAPE`
-- Glassbound Oathplate Helm — helmet · `EQ2_ALT_T4_TANK_HELMET`
-- Glassbound Razorwind Legguards — legs · `EQ2_EXP_T4_DAMAGE_LEGS`
-- Glassbound Starweave Pendant — amulet · `EQ2_EXP_T4_SUPPORT_AMULET`
-- Glassbound Citadel Signet — ring · `EQ2_EXP_T4_TANK_RING`
 - Glassbound Tower Shield — offhand · bastion · `EQ2_OFFHAND_T4_BASTION`
 - Glassbound Dawn Aegis — offhand · dawnkeeper · `EQ2_OFFHAND_T4_DAWNKEEPER`
 - Glassbound Hex Focus — offhand · hexweaver · `EQ2_OFFHAND_T4_HEXWEAVER`
 - Glassbound Guardian Shield — offhand · ironwarden · `EQ2_OFFHAND_T4_IRONWARDEN`
-- Glassbound Clarity Ring — ring · `EQ2_SOLO_GLASSBOUND_CLARITY_RING`
-- Glassbound Devotion Cape — cape · `EQ2_SOLO_GLASSBOUND_DEVOTION_CAPE`
-- Glassbound Ember Ring — ring · `EQ2_SOLO_GLASSBOUND_EMBER_RING`
-- Glassbound Fortress Amulet — amulet · `EQ2_SOLO_GLASSBOUND_FORTRESS_AMULET`
-- Glassbound Swiftguard Cape — cape · `EQ2_SOLO_GLASSBOUND_SWIFTGUARD_CAPE`
-- Glassbound Ward Gloves — gloves · `EQ2_SOLO_GLASSBOUND_WARD_GLOVES`
 - Glassbound Citadel Shieldblade — weapon · bastion · `EQ2_WEAPON_T4_BASTION`
 - Glassbound Dawnkeeper Mace — weapon · dawnkeeper · `EQ2_WEAPON_T4_DAWNKEEPER`
 - Glassbound Chained Scourge — weapon · dreadguard · `EQ2_WEAPON_T4_DREADGUARD`

@@ -50,4 +50,13 @@ export const regionScenes:Readonly<Record<string,ImageSourcePropType>>={
   ZONE_013:require('../../assets/world/chapters-v1/shiverlake-pixel-v1.webp'),
   ZONE_014:require('../../assets/world/chapters-v1/wyrmspine-pixel-v1.webp'),
   ZONE_015:require('../../assets/world/chapters-v1/wyrmspine-pixel-v1.webp'),
+  // Promoted chapter regions use the same panoramas as the areas they replaced.
+  SAFFRON_GATE:require('../../assets/world/chapters-v1/saffron-gate-pixel-v1.webp'),
+  SCORCHWIND_FLATS:require('../../assets/world/chapters-v1/scorchwind-flats-pixel-v1.webp'),
+  MIRAGE_BASIN:require('../../assets/world/chapters-v1/mirage-basin-pixel-v1.webp'),
+  TYRANTS_CROWN:require('../../assets/world/chapters-v1/tyrants-crown-pixel-v1.webp'),
+  THAWGATE:require('../../assets/world/chapters-v1/thawgate-pixel-v1.webp'),
+  WHITEPINE_REACH:require('../../assets/world/chapters-v1/whitepine-reach-pixel-v1.webp'),
+  SHIVERLAKE:require('../../assets/world/chapters-v1/shiverlake-pixel-v1.webp'),
+  WYRMSPINE:require('../../assets/world/chapters-v1/wyrmspine-pixel-v1.webp'),
 };

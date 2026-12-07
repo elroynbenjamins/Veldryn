@@ -24,7 +24,7 @@ ok(activeBar.includes('useLiveHuntProjection(props.state,')&&huntTab.includes('u
 ok(activeBar.includes('activeGatheringRuntimeProjection(state)'),'Active gathering bar must use runtime-equivalent gathering pace');
 const combatBar=activeBar.slice(activeBar.indexOf('function CombatActivityBar('),activeBar.indexOf('function RunningActivityBar('));
 ok(combatBar.includes('fight.enemyHp/Math.max(1,fight.enemyMaxHp)')&&combatBar.includes('fight&&!fight.searching?')&&!combatBar.includes('cycleRemaining')&&!combatBar.includes('elapsed(')&&!activeBar.includes('Next kill {seconds}s'),'Combat feedback must show remaining HP, not a countdown, and clear the track while searching');
-ok(activeBar.includes("gt('{count} kills'")&&activeBar.includes('combatTrack'),'Active combat feedback must keep compact kill progress and an enemy HP bar');
+ok(activeBar.includes("gt(kills===1?'{count} kill':'{count} kills',{count:kills})")&&activeBar.includes('combatTrack'),'Active combat feedback must keep compact kill progress and an enemy HP bar');
 
 const battleStage=read('src/components/BattleStage.tsx');
 ok(battleStage.includes('slashBright')&&battleStage.includes('sparkTravel'),'Expanded combat preview must include slash and particle hit feedback');

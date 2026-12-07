@@ -162,7 +162,7 @@ ok(petBonus.includes('filterWrapStack')&&petBonus.includes('petCardStack'),'Pet 
 
 const eventResponsive=read('src/screens/EventScreen.tsx');
 const boardTabs=read('src/components/BoardTabs.tsx');
-ok(eventResponsive.includes('<BoardTabs')&&boardTabs.includes('minHeight:54')&&boardTabs.includes('minWidth:0'),'Event navigation must use the shared flexible tabs with accessible touch targets');
+ok(eventResponsive.includes('<TabsV2 domain="events"')&&read('src/components/GameUiV2.tsx').includes('minHeight:touchTargetMin')&&boardTabs.includes('minWidth:0'),'Event navigation must use the shared flexible tabs with accessible touch targets');
 const eventTrail=read('src/components/EventRewardTrail.tsx');
 const eventShop=read('src/components/EventShopCatalogue.tsx');
 ok(eventShop.includes('flexWrap:\'wrap\'')&&eventTrail.includes('narrow=width<360||fontScale>=1.25')&&eventTrail.includes('narrow&&s.statusStack')&&eventTrail.includes("statusStack:{flexDirection:'column',alignItems:'flex-start'}"),'Event shop details and reward trail labels must wrap or stack instead of squeezing on constrained layouts');

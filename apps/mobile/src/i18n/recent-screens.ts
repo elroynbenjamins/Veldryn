@@ -6,6 +6,20 @@ import {accountText} from './account';
 /** New player-facing copy in Roadmap, Market Inbox and badges. Columns DE/ES/NL/IT/FR/RU/TR.
  * Only fixed product-authored UI strings belong here; never translate player or server content. */
 export const recentScreenTranslationRows = {
+  "Coming events": ["Kommende Ereignisse","Próximos eventos","Komende evenementen","Prossimi eventi","Événements à venir","Ближайшие события","Yaklaşan etkinlikler"],
+  "Dates set": ["Termine festgelegt","Fechas fijadas","Data vastgelegd","Date fissate","Dates fixées","Даты определены","Tarihler belirlendi"],
+  "Claimed": ["Abgeholt","Reclamado","Geclaimd","Riscattato","Récupéré","Получено","Alındı"],
+  "Weekly activities": ["Wöchentliche Aktivitäten","Actividades semanales","Wekelijkse activiteiten","Attività settimanali","Activités hebdomadaires","Еженедельные задания","Haftalık etkinlikler"],
+  "Bonus cache": ["Bonusvorrat","Almacén extra","Bonusvoorraad","Scorta bonus","Cache bonus","Бонусный тайник","Bonus zulası"],
+  "Community rewards": ["Community-Belohnungen","Recompensas comunitarias","Communitybeloningen","Ricompense della comunità","Récompenses communautaires","Награды сообщества","Topluluk ödülleri"],
+  "Folklore discoveries": ["Entdeckungen aus Sagen","Descubrimientos de folclore","Folklore-ontdekkingen","Scoperte del folclore","Découvertes du folklore","Фольклорные находки","Folklor keşifleri"],
+  "Featured activities": ["Besondere Aktivitäten","Actividades destacadas","Uitgelichte activiteiten","Attività in evidenza","Activités à la une","Избранные занятия","Öne çıkan etkinlikler"],
+  "Guild event boss": ["Gilden-Ereignisboss","Jefe del evento del gremio","Gilde-evenementbaas","Boss dell'evento di gilda","Boss d'événement de guilde","Гильдейский босс события","Lonca etkinlik boss'u"],
+  "Seasonal expedition": ["Saisonale Expedition","Expedición de temporada","Seizoensexpeditie","Spedizione stagionale","Expédition saisonnière","Сезонная экспедиция","Sezonluk sefer"],
+  "Daily festival gift · day": ["Tägliches Festgeschenk · Tag","Regalo diario del festival · día","Dagelijks festivalgeschenk · dag","Dono giornaliero del festival · giorno","Cadeau quotidien du festival · jour","Ежедневный подарок фестиваля · день","Günlük festival hediyesi · gün"],
+  "Event overview": ["Ereignisübersicht","Resumen del evento","Evenementoverzicht","Panoramica dell'evento","Aperçu de l'événement","Обзор события","Etkinlik özeti"],
+  "Today": ["Heute","Hoy","Vandaag","Oggi","Aujourd'hui","Сегодня","Bugün"],
+  "Current": ["Aktuell","Actual","Huidig","Attuale","Actuel","Текущий","Mevcut"],
   "No paid premium currency · no paid PvP power": ["Keine bezahlte Premiumwährung · keine bezahlte PvP-Stärke","Sin moneda prémium de pago · sin poder JcJ de pago","Geen betaalde premiumvaluta · geen betaalde PvP-kracht","Nessuna valuta premium a pagamento · nessun potere PvP a pagamento","Aucune monnaie premium payante · aucune puissance JcJ payante","Без платной премиум-валюты · без платной силы в PvP","Ücretli premium para yok · ücretli PvP gücü yok"],
   "Account required": ["Konto erforderlich","Cuenta requerida","Account vereist","Account richiesto","Compte requis","Требуется аккаунт","Hesap gerekli"],
   "Your account benefits": ["Deine Kontovorteile","Ventajas de tu cuenta","Je accountvoordelen","I vantaggi del tuo account","Avantages de votre compte","Преимущества вашего аккаунта","Hesap avantajların"],

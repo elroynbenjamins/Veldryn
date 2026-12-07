@@ -258,6 +258,7 @@ export const germanGameplayCoverage: Readonly<Record<string,string>>={
   "Check again": "Erneut prüfen",
   "Join a Guild to shape shared Skill Trees.": "Tritt einer Gilde bei, um gemeinsame Fertigkeitsbäume zu entwickeln.",
   "BONUSES ACTIVATING SOON": "BONI WERDEN BALD FREIGESCHALTET",
+  "Bonuses activating soon": "Boni werden bald freigeschaltet",
   "Skill ranks and materials can be reviewed. Upgrades remain disabled until released.": "Fertigkeitsränge und Materialien können eingesehen werden. Verbesserungen bleiben bis zur Freischaltung gesperrt.",
   "Processing upgrade…": "Verbesserung wird verarbeitet…",
   "Refreshing…": "Wird aktualisiert…",

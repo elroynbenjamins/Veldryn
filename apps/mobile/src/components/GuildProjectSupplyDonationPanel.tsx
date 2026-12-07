@@ -127,7 +127,7 @@ function styles(C:ThemeColors){const quest=gameplayAccentV2(C,'quests');return S
  muted:{fontSize:12,lineHeight:17,color:C.muted},
  problem:{paddingVertical:10,paddingHorizontal:12,borderLeftWidth:3,borderLeftColor:C.warning,borderRadius:12,backgroundColor:C.panelRaised},problemText:{fontSize:13,lineHeight:18,color:C.text},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  goal:{gap:6},
- selector:{gap:9,marginTop:4},options:{flexDirection:'row',flexWrap:'wrap',gap:7},flex:{flex:1,minWidth:0},
+ selector:{gap:9,marginTop:4},options:{flexDirection:'row',flexWrap:'wrap',gap:7},
  limitInfo:{gap:3},limitText:{fontSize:12,lineHeight:17,fontWeight:'700',color:C.good},
  limitReached:{color:C.warning},
  presets:{flexDirection:'row',gap:8,justifyContent:'flex-end'},

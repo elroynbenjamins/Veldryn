@@ -117,7 +117,6 @@ export function GuildProjectContributionsPanel({projects,embedded=false}:{
 function makeStyles(C:ThemeColors){const social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests');return StyleSheet.create({
  panel:{gap:10},divided:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,paddingTop:14},embedded:{gap:9,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,paddingTop:12},
  flex:{flex:1,minWidth:0},
- header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  projectTabs:{flexDirection:'row',gap:7},
  projectTab:{flex:1,minWidth:0,minHeight:48,flexDirection:'row',alignItems:'center',gap:5,borderWidth:1.5,borderColor:'transparent',borderRadius:12,backgroundColor:C.panel,padding:6},
  projectTabActive:{borderColor:quest,backgroundColor:C.panelRaised},

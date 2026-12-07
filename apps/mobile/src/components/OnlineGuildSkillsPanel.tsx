@@ -9,6 +9,7 @@ import {GuildSpecializationPaths} from './GuildSpecializationPaths';
 import {loadOnlineGuildSkills,upgradeOnlineGuildSkill,type GuildSkillsSnapshot} from '../online/guild-skills';
 import {typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {openStoreListing} from '../online/app-version-gate';
 
 /** Server-verified skill ranks and bank balances become the metrics record the
@@ -98,7 +99,7 @@ export function OnlineGuildSkillsPanel({onViewBank}:{onViewBank?:()=>void}){
 
  const noneReleased=releasedIds.size===0;
  return <View style={s.root}>
-  {noneReleased?<View accessibilityRole="summary" style={[s.releaseNotice,{borderLeftColor:C.info}]}><Text style={s.kicker}>{de('BONUSES ACTIVATING SOON')}</Text><Text style={s.copy}>{de('Skill ranks and materials can be reviewed. Upgrades remain disabled until released.')}</Text></View>:null}
+  {noneReleased?<View accessibilityRole="summary" style={[s.releaseNotice,{borderLeftColor:gameplayAccentV2(C,'social')}]}><Text accessibilityRole="header" style={s.kicker}>{de('Bonuses activating soon')}</Text><Text style={s.copy}>{de('Skill ranks and materials can be reviewed. Upgrades remain disabled until released.')}</Text></View>:null}
   <GuildSpecializationPaths
    guildLevel={snapshot.guildLevel}
    skillPoints={snapshot.skillPoints}
@@ -119,7 +120,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{gap:16,minWidth:0},
  releaseNotice:{gap:4,padding:12,borderLeftWidth:3,borderRadius:12,backgroundColor:C.panelRaised},
  title:{...typography.title,color:C.text},
- kicker:{fontSize:12,lineHeight:16,color:C.info,fontWeight:'800'},
+ kicker:{fontSize:14,lineHeight:19,color:gameplayAccentV2(C,'social'),fontWeight:'800'},
  copy:{fontSize:13,lineHeight:19,color:C.muted},
  error:{fontSize:13,color:C.bad},
  notice:{fontSize:12.5,fontWeight:'700'},

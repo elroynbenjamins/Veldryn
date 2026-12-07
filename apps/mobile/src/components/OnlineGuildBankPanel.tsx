@@ -263,7 +263,7 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
     <ItemIdentityV2 name={ui(item.kind==='project_reward'?'Guild Project reward':item.kind==='deposit'?(item.mine?'You donated':'Member donated'):item.kind==='skill_upgrade'?'Spent on Guild Skill':'Allocated to construction')}
      artwork={<View style={s.neededArt}>{item.resourceId==='gold'?<GoldIcon size={30}/>:<ResourceArtwork itemId={item.resourceId} size={30} framed={false}/>}</View>}
      details={[resourceTitle(item.resourceId)+' · '+activityTime(item.createdAt)]}/>
-    <Text style={[s.activityAmount,{color:item.kind==='deposit'||item.kind==='project_reward'?C.good:C.info}]}>
+    <Text style={[s.activityAmount,{color:item.kind==='deposit'||item.kind==='project_reward'?C.good:C.muted}]}>
      {item.kind==='deposit'||item.kind==='project_reward'?'+':'−'}{item.amount.toLocaleString(language)}
     </Text>
    </View>):<View style={s.empty}><Text style={s.name}>{ui('No recorded activity yet')}</Text>
@@ -326,8 +326,6 @@ function styles(C:ThemeColors){const social=gameplayAccentV2(C,'social'),quest=g
  help:{fontSize:12,lineHeight:18,color:C.muted},
  meta:{fontSize:11,lineHeight:16,color:C.muted},
  warning:{fontSize:12,lineHeight:18,color:C.warning,marginTop:6},
- error:{fontSize:12,lineHeight:18,color:C.bad,marginTop:6},
- success:{fontSize:12,lineHeight:18,color:C.good,marginTop:6},
  name:{fontSize:13,lineHeight:18,fontWeight:'800',color:C.text},
  fundingGuide:{gap:4,marginTop:12,paddingVertical:12,paddingHorizontal:14,borderLeftWidth:3,borderLeftColor:social,borderRadius:12,backgroundColor:C.panelRaised},
  guideTitle:{fontSize:13,fontWeight:'800',color:social,marginBottom:2},
@@ -339,14 +337,14 @@ function styles(C:ThemeColors){const social=gameplayAccentV2(C,'social'),quest=g
  accessibleSlot:{width:'31%',maxWidth:'32%',minHeight:119},roomySlot:{width:'47%',maxWidth:'49%',minHeight:134},
  fundedSlot:{opacity:.72},nowSlot:{borderColor:quest,backgroundColor:C.panelRaised},futureSlot:{},
  statusDot:{position:'absolute',width:7,height:7,borderRadius:4,right:7,top:7},
- nowDot:{backgroundColor:C.good},futureDot:{backgroundColor:C.info},fundedDot:{backgroundColor:C.muted},
+ nowDot:{backgroundColor:C.good},futureDot:{backgroundColor:social},fundedDot:{backgroundColor:C.muted},
  artFrame:{width:49,height:45,alignItems:'center',justifyContent:'center'},
  stackCount:{position:'absolute',right:-4,bottom:-1,backgroundColor:C.bg,borderRadius:6,minWidth:20,maxWidth:51,paddingHorizontal:4,alignItems:'center'},
- stackText:{fontSize:10,fontWeight:'800',color:quest,fontVariant:['tabular-nums']},
+ stackText:{fontSize:11,fontWeight:'800',color:quest,fontVariant:['tabular-nums']},
  slotName:{fontSize:11,lineHeight:13,color:C.text,textAlign:'center',fontWeight:'700',minHeight:26},
- slotOwned:{fontSize:10,lineHeight:13,color:C.muted,textAlign:'center',fontWeight:'600'},
+ slotOwned:{fontSize:11,lineHeight:14,color:C.muted,textAlign:'center',fontWeight:'600'},
  slotNeed:{fontSize:10,lineHeight:13,color:C.muted,textAlign:'center',fontWeight:'700'},
- nowText:{color:quest},futureText:{color:C.info},
+ nowText:{color:quest},futureText:{color:social},
  footerHelp:{fontSize:11,lineHeight:16,color:C.muted},
  neededRow:{flexDirection:'row',alignItems:'center',gap:10,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line,paddingVertical:8,minHeight:58},
  neededArt:{width:38,height:38,alignItems:'center',justifyContent:'center'},

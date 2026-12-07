@@ -159,7 +159,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  activeDot:{width:7,height:7,borderRadius:4},activeText:{fontSize:12,lineHeight:16,color:C.text,fontWeight:'700'},
  tiles:{flexDirection:'row',gap:8},tilesNarrow:{flexWrap:'wrap'},tileNarrow:{flex:0,width:'48%',minHeight:132},
  tile:{flex:1,minWidth:0,minHeight:132,alignItems:'center',justifyContent:'center',gap:5,paddingHorizontal:6,paddingVertical:10,borderRadius:14,borderWidth:1.5},
- tileIcon:{width:40,height:40},statusRow:{flexDirection:'row',alignItems:'center',gap:4},unreleased:{fontSize:10,lineHeight:13,fontWeight:'700'},
+ tileIcon:{width:40,height:40},statusRow:{flexDirection:'row',alignItems:'center',gap:4},unreleased:{fontSize:11,lineHeight:14,fontWeight:'700'},
  tileName:{fontSize:12,lineHeight:15,minHeight:30,textAlign:'center',color:C.text,fontWeight:'800'},
  tileBonus:{fontSize:11,lineHeight:14,fontWeight:'700'},rankDots:{flexDirection:'row',gap:3},rankDot:{width:12,height:5,borderRadius:2},
  detail:{gap:12,paddingTop:14,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},detailPips:{flexDirection:'row',gap:3},detailPip:{width:14,height:6,borderRadius:2},

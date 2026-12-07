@@ -7,6 +7,7 @@ import {formatGuildRole,type GuildMemberRow} from '../core/guild-projects-v18';
 import {CompactPlayerIdentity} from './CompactPlayerIdentity';
 import {type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 
 export function GuildMemberRosterPanel({members,onOpenMember,onManageRole}:{members:GuildMemberRow[];onOpenMember?:Function;onManageRole?:Function}){
  const st=useSocialText(),ui=useGuildFlowUiText(),language=useGameLanguage();
@@ -14,7 +15,7 @@ export function GuildMemberRosterPanel({members,onOpenMember,onManageRole}:{memb
  return <View style={s.panel}>{members.map(m=><View key={m.accountId} style={s.row}>
   <Pressable accessibilityRole="button" disabled={!onOpenMember} onPress={()=>onOpenMember?.(m.accountId)} style={({pressed})=>[s.identity,pressed&&s.pressed]}>
    <CompactPlayerIdentity accountId={m.accountId} name={m.displayName} status={socialLabel(language,formatGuildRole(m.role))} statusTone={m.onlineState==='online'?'good':m.onlineState==='recent'?'info':'muted'} hint={onOpenMember?st("VIEW PROFILE ›"):undefined}/>
-   <View style={s.metaRow}>{m.onlineState?<View style={[s.dot,{backgroundColor:m.onlineState==='online'?C.good:m.onlineState==='recent'?C.info:C.muted}]}/>:null}<Text style={s.meta}>{ui('{count} weekly contribution',{count:m.contributionThisWeek.toLocaleString(language)})}{m.onlineState?' · '+ui(m.onlineState):''}</Text></View>
+   <View style={s.metaRow}>{m.onlineState?<View style={[s.dot,{backgroundColor:m.onlineState==='online'?C.good:m.onlineState==='recent'?gameplayAccentV2(C,'social'):C.muted}]}/>:null}<Text style={s.meta}>{ui('{count} weekly contribution',{count:m.contributionThisWeek.toLocaleString(language)})}{m.onlineState?' · '+ui(m.onlineState):''}</Text></View>
   </Pressable>
   {onManageRole?<Pressable accessibilityRole="button" style={({pressed})=>[s.manage,pressed&&s.pressed]} onPress={()=>onManageRole?.(m.accountId)}><Text style={s.manageText}>{st("Manage")}</Text></Pressable>:null}
  </View>)}</View>;

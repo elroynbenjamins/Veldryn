@@ -92,7 +92,7 @@ ok(memberIdentity.includes('useGameTheme')&&memberIdentity.includes('C.panelRais
  'Member identity must use shared theme surfaces and color tokens');
 ok(screen.includes('<GuildMemberIdentity onRoster=')&&screen.includes('<GuildHomeActions summary=')&&homeActions.includes('onPress={onRoster}')&&homeActions.includes("{title:'Token Shop',action:onShop}"),
  'Guild Home must prioritize the real Guild identity, preserve Roster access and move Shop to secondary actions');
-ok(homeActions.includes("weekGrid:{flexDirection:'row',gap:8}")&&homeActions.includes('weekCard:{flex:1,minWidth:0'),
+ok(read('src/components/GuildWeekBoard.tsx').includes("goalGrid:{flexDirection:'row',flexWrap:'wrap',gap:8}")&&read('src/components/GuildWeekBoard.tsx').includes("goal:{flexGrow:1,flexBasis:'45%',minWidth:140"),
  'Guild weekly cards must remain a readable, responsive two-column mobile layout');
 
 
@@ -136,14 +136,14 @@ ok(customization.includes('backgroundColor:C.warningSurface'),'Permanent tag war
 ok(customization.includes('backgroundColor:C.selection'),'Selected Guild cosmetics must be theme-safe');
 
 ok(identity.includes('plainTag')&&identity.includes('color:nameColor.color')&&identity.includes('color:C.text'),"Guild identity must retain plain names with selected name color and theme text");
-ok(hall.includes('AUTOMATIC HALL PROGRESSION')&&hall.includes('OnlineGuildBankPanel')&&hall.includes('OnlineGuildConstructionPanel')&&hall.includes('OnlineGuildTokenShopPanel')&&screen.includes('GuildProgressPanel'),'Guild Hall must preserve automatic progression and bank/construction/shop flows while Skills remain in Progress');
+ok(hall.includes('const renderHallProgress=')&&hall.includes('levelStripes')&&hall.includes('OnlineGuildBankPanel')&&hall.includes('OnlineGuildConstructionPanel')&&hall.includes('OnlineGuildTokenShopPanel')&&screen.includes('GuildProgressPanel'),'Guild Hall must preserve automatic progression and bank/construction/shop flows while Skills remain in Progress');
 ok(hall.includes('Launch Hall level cap reached.')&&hall.includes('Lv {level}')&&hall.includes('/ 10'),'Guild Hall UI must expose the current 10-level launch cap');
 ok(hall.includes('backgroundColor:C.panel2')&&hall.includes('borderColor:C.lineStrong'),'Guild Hall level badge must use theme-aware surfaces and borders');
-ok(pve.includes("'EVENT BOSS':'WEEKLY BOSS'")&&pve.includes('MILESTONE REWARDS'),"Guild PvE must distinguish weekly and event bosses and milestone rewards");
+ok(pve.includes("'Event boss':'Weekly boss'")&&pve.includes("st('Milestone rewards')"),"Guild PvE must distinguish weekly and event bosses and milestone rewards");
 ok(pve.includes('accessibilityRole="alert" style={{color:C.bad}}')&&pve.includes('backgroundColor:C.panel2'),"Guild PvE must use semantic error and progress colors");
-ok(pve.includes('guildRaidEncountersForTab(rows,encounterKind,clockNow)')&&pve.includes('selected={encounterKind===kind}')&&pve.includes('onPress={()=>setEncounterKind(kind)}'),'Raid Gate must present weekly and event encounters as selectable destinations');
-ok(pve.includes('<ImageBackground')&&pve.includes("overflow:'hidden'},backdrop:{opacity:.7,width:'100%',height:'100%'}"),'Boss scenes must bound their artwork to the stage instead of overflowing over the action area');
-ok(pve.includes("accessibilityLabel={st('Boss health')}")&&pve.includes('now:Math.round(100-view.percent)')&&pve.includes('width:`${100-view.percent}%`'),'Boss HP label, accessible value and remaining-health fill must agree');
+ok(pve.includes('guildRaidEncountersForTab(rows,encounterKind,clockNow)')&&pve.includes('selected=encounterKind===kind')&&pve.includes('accessibilityState={{selected}}')&&pve.includes('onPress={()=>setEncounterKind(kind)}'),'Raid Gate must present weekly and event encounters as selectable destinations');
+ok(pve.includes('<ImageBackground')&&pve.includes("hero:{minHeight:340,justifyContent:'space-between',overflow:'hidden'}")&&pve.includes("backdrop:{opacity:.75,width:'100%',height:'100%'}"),'Boss scenes must bound their artwork to the stage instead of overflowing over the action area');
+ok(pve.includes("accessibilityLabel={st('Boss health')}")&&pve.includes('const hpLeft=Math.max(0,100-view.percent)')&&pve.includes('now:Math.round(hpLeft)')&&pve.includes('index<hpStripes'),'Boss HP label, accessible value and remaining-health fill must agree');
 ok(pve.includes('state?.character?.equippedCombatCompanionId')&&pve.includes('classIconArtwork[state.character.classId]')&&pve.includes('companionArtSource(companionId)'),'Raid party must show the actual current class and equipped companion artwork');
 ok(pve.includes('disabled={busy||characterLocked||!view.canContribute||!onAttempt}')&&pve.includes("st('Begin 3-minute attempt')"),'The primary attempt action must respect server-derived eligibility and pending requests');
 ok(pve.includes('function RaidCountdown')&&pve.includes('setInterval(tick,1000)')&&pve.includes('clearInterval(timer);sub.remove()')&&pve.includes("st('Resolving attempt…')"),'Pending attempt countdown must clean up its timer and never invent a resolved reward at zero');

@@ -1,69 +1,68 @@
-import type {ReactNode} from 'react';
-import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {useMemo,type ReactNode} from 'react';
+import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
+import type {ThemeColors} from '../theme/theme';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {useSocialText} from '../i18n/social';
 import {guildGuideLibraryText} from '../i18n/guild-guide-library';
 import {ThemedIcon} from './ThemedNavigationIcon';
+import {GuildWeekGoals,GuildWeekTodos,guildWeekResetLabel,useGuildWeek} from './GuildWeekBoard';
 
-/** Prioritize actionable rewards and weekly play over utility navigation. */
-export function GuildHomeActions({activity,board,summary,voteReminder,chatUnread=0,canManage=false,onProjects,onQuests,onShop,onPve,onRoster,onChat,onManage,onRoadmap,onGuide}:{
- activity:ReactNode;board?:ReactNode;summary?:ReactNode;voteReminder?:ReactNode;chatUnread?:number;canManage?:boolean;
- onProjects:()=>void;onQuests:()=>void;onShop:()=>void;onPve:()=>void;onRoster:()=>void;onChat:()=>void;onManage:()=>void;onRoadmap:()=>void;onGuide?:()=>void;
+/**
+ * Guild Home as "This week": what you can do now first, then the guild's shared
+ * goals, activity, the notice board and the rest of the guild as plain rows.
+ */
+export function GuildHomeActions({activity,board,summary,voteReminder,chatUnread=0,canManage=false,characterId,onProjects,onQuests,onMuster,onShop,onPve,onRoster,onChat,onManage,onRoadmap,onGuide}:{
+ activity:ReactNode;board?:ReactNode;summary?:ReactNode;voteReminder?:ReactNode;chatUnread?:number;canManage?:boolean;characterId?:string;
+ onProjects:()=>void;onQuests:()=>void;onMuster?:()=>void;onShop:()=>void;onPve:()=>void;onRoster:()=>void;onChat:()=>void;onManage:()=>void;onRoadmap:()=>void;onGuide?:()=>void;
 }){
- const C=useGameTheme(),language=useGameLanguage(),guideLabel=guildGuideLibraryText(language,'Guild Guide');
- const {width,fontScale}=useWindowDimensions(),stackWeek=width<350||fontScale>=1.3;
- const week=[{title:'Guild Projects',detail:'Weekly shared progress',icon:'guild' as const,action:onProjects},{title:'Guild Boss',detail:'Weekly & event encounters',icon:'dungeon' as const,action:onPve}];
+ const C=useGameTheme(),st=useSocialText(),language=useGameLanguage(),s=useMemo(()=>makeStyles(C),[C]);
+ const social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests');
+ const week=useGuildWeek(characterId),reset=guildWeekResetLabel(week.muster),openMuster=onMuster??onQuests;
+ const guideLabel=guildGuideLibraryText(language,'Guild Guide');
  const more=[{title:'Token Shop',action:onShop},...(onGuide?[{title:guideLabel,action:onGuide}]:[]),...(canManage?[{title:'Manage',action:onManage}]:[]),{title:'Roadmap',action:onRoadmap}];
  return <View style={s.stack}>
-  <View accessibilityRole="group" accessibilityLabel="Your Guild actions" style={s.priority}>{summary}{voteReminder}</View>
-  <View accessibilityRole="group" accessibilityLabel="This week's Guild activities" style={s.section}>
-   <Text style={[s.kicker,{color:C.accentSoft}]}>This week</Text>
-   <View style={[s.weekGrid,stackWeek&&s.weekGridStack]}>{week.map(item=><Pressable key={item.title} accessibilityRole="button" accessibilityLabel={'Open '+item.title} onPress={item.action} style={({pressed})=>[s.weekCard,{borderColor:C.line,backgroundColor:C.panel},pressed&&s.pressed]}>
-    <View style={[s.weekIcon,{backgroundColor:C.panel2,borderColor:C.lineStrong}]}><ThemedIcon name={item.icon} size={23}/></View>
-    <Text style={[s.weekTitle,{color:C.text}]}>{item.title}</Text>
-    <Text style={[s.weekDetail,{color:C.muted}]}>{item.detail}</Text>
-    <Text style={[s.open,{color:C.info}]}>Open ›</Text>
-   </Pressable>)}</View>
-   <Pressable accessibilityRole="button" accessibilityLabel="Open Guild Quests" onPress={onQuests} style={({pressed})=>[s.questRow,{backgroundColor:C.panel,borderColor:C.line},pressed&&s.pressed]}>
-    <ThemedIcon name="quests" size={21}/>
-    <View style={s.flex}><Text style={[s.rowTitle,{color:C.text}]}>Guild Quests</Text><Text style={[s.rowDetail,{color:C.muted}]}>Weekly objectives & rewards</Text></View>
-    <Text style={[s.chevron,{color:C.muted}]}>›</Text>
+  <View style={s.head}>
+   <Text accessibilityRole="header" style={s.title}>{st('This week')}</Text>
+   {reset?<Text style={s.reset}>{st('Resets in {time}',{time:reset})}</Text>:null}
+  </View>
+  <View accessibilityRole="group" accessibilityLabel={st('Your to-do')} style={s.section}>
+   <Text accessibilityRole="header" style={[s.heading,{color:quest}]}>{st('Your to-do')}</Text>
+   <View>{summary}{voteReminder}<GuildWeekTodos week={week} onPve={onPve} onMuster={openMuster}/></View>
+  </View>
+  <View accessibilityRole="group" accessibilityLabel={st('Guild goals')} style={s.section}>
+   <Text accessibilityRole="header" style={[s.heading,{color:social}]}>{st('Guild goals')}</Text>
+   <GuildWeekGoals week={week} onProjects={onProjects} onQuests={onQuests} onMuster={openMuster} onPve={onPve}/>
+  </View>
+  <View accessibilityRole="group" accessibilityLabel={st('Guild activity')} style={[s.section,s.divided]}>{activity}</View>
+  {board?<View accessibilityRole="group" accessibilityLabel={st('Notice Board')} style={[s.section,s.divided]}>{board}</View>:null}
+  <View accessibilityRole="group" accessibilityLabel={st('More Guild destinations')} style={s.links}>
+   <Pressable accessibilityRole="button" accessibilityLabel={chatUnread>0?st('Guild Chat')+' · '+st('{count} unread',{count:chatUnread}):st('Guild Chat')} onPress={onChat} style={({pressed})=>[s.link,pressed&&s.pressed]}>
+    <ThemedIcon name="chat" size={20} tint={social}/><Text style={s.linkTitle}>{st('Chat')}</Text>
+    {chatUnread>0?<Text style={[s.linkMeta,{color:C.notification}]}>{st('{count} new',{count:chatUnread>99?'99+':chatUnread})}</Text>:null}<Text style={s.chevron}>›</Text>
    </Pressable>
-  </View>
-  <View accessibilityRole="group" accessibilityLabel="Guild activity and bonuses" style={s.section}>
-   <Text style={[s.kicker,{color:C.accentSoft}]}>Guild activity</Text>{activity}
-  </View>
-  <View accessibilityRole="group" accessibilityLabel="Guild community" style={s.section}>
-   <Text style={[s.kicker,{color:C.accentSoft}]}>Community</Text>
-   {board?<View style={s.notice}>{board}</View>:null}
-   <View style={s.communityRow}>
-    <Pressable accessibilityRole="button" accessibilityLabel={chatUnread>0?'Guild Chat, '+chatUnread+' unread':'Guild Chat'} onPress={onChat} style={({pressed})=>[s.communityLink,{backgroundColor:C.panel,borderColor:C.line},pressed&&s.pressed]}>
-     <ThemedIcon name="chat" size={18}/><Text numberOfLines={1} style={[s.communityTitle,{color:chatUnread>0?C.notification:C.text}]}>{chatUnread>0?'Chat · '+(chatUnread>99?'99+':chatUnread):'Chat'}</Text>
-    </Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel="Guild Members" onPress={onRoster} style={({pressed})=>[s.communityLink,{backgroundColor:C.panel,borderColor:C.line},pressed&&s.pressed]}>
-     <ThemedIcon name="friends" size={18}/><Text numberOfLines={1} style={[s.communityTitle,{color:C.text}]}>Members</Text>
-    </Pressable>
-   </View>
-  </View>
-  <View accessibilityRole="group" accessibilityLabel="More Guild destinations" style={s.section}>
-   <Text style={[s.kicker,{color:C.muted}]}>More</Text>
-   <View style={s.moreRow}>{more.map(item=><Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} onPress={item.action} style={({pressed})=>[s.moreLink,{borderColor:C.lineStrong,backgroundColor:C.panel},pressed&&s.pressed]}>
-    <Text numberOfLines={1} style={[s.moreText,{color:C.text}]}>{item.title}</Text>
-   </Pressable>)}</View>
+   <Pressable accessibilityRole="button" accessibilityLabel={st('Members')} onPress={onRoster} style={({pressed})=>[s.link,pressed&&s.pressed]}>
+    <ThemedIcon name="friends" size={20} tint={social}/><Text style={s.linkTitle}>{st('Members')}</Text><Text style={s.chevron}>›</Text>
+   </Pressable>
+   {more.map(row=>({...row,title:st(row.title)})).map(item=><Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} onPress={item.action} style={({pressed})=>[s.link,pressed&&s.pressed]}>
+    <View style={s.iconSpace}/><Text style={s.linkTitle}>{item.title}</Text><Text style={s.chevron}>›</Text>
+   </Pressable>)}
   </View>
  </View>;
 }
-const s=StyleSheet.create({
- stack:{gap:12},priority:{gap:8},section:{gap:7},notice:{gap:5},
- kicker:{fontSize:13,lineHeight:18,fontWeight:'700'},
- weekGrid:{flexDirection:'row',gap:8},weekGridStack:{flexDirection:'column'},weekCard:{flex:1,minWidth:0,minHeight:106,gap:4,padding:10,borderWidth:0,borderRadius:12},
- weekIcon:{width:36,height:36,alignItems:'center',justifyContent:'center',borderRadius:9,borderWidth:0},
- weekTitle:{fontSize:13,lineHeight:18,fontWeight:'900'},weekDetail:{fontSize:10.5,lineHeight:15,flexGrow:1},
- open:{fontSize:11,lineHeight:16,fontWeight:'800'},questRow:{minHeight:52,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:12,paddingVertical:8,borderWidth:0,borderRadius:10},
- flex:{flex:1,minWidth:0},rowTitle:{fontSize:13,lineHeight:18,fontWeight:'800'},rowDetail:{fontSize:10.5,lineHeight:15},
- chevron:{fontSize:22,lineHeight:25},communityRow:{flexDirection:'row',gap:8},
- communityLink:{flex:1,minWidth:0,minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,paddingHorizontal:8,borderWidth:0,borderRadius:9},
- communityTitle:{fontSize:12,lineHeight:17,fontWeight:'800'},moreRow:{flexDirection:'row',flexWrap:'wrap',gap:7},
- moreLink:{minHeight:44,minWidth:82,flexGrow:1,alignItems:'center',justifyContent:'center',paddingHorizontal:11,borderWidth:0,borderRadius:9},
- moreText:{fontSize:11,lineHeight:16,fontWeight:'800',textAlign:'center'},pressed:{opacity:.76},
-});
+function makeStyles(C:ThemeColors){return StyleSheet.create({
+ stack:{gap:18},
+ head:{flexDirection:'row',alignItems:'baseline',flexWrap:'wrap',gap:8,paddingTop:2},
+ title:{flex:1,fontSize:22,lineHeight:28,fontWeight:'800',color:C.text},
+ reset:{fontSize:12,lineHeight:17,color:C.muted},
+ section:{gap:8},divided:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,paddingTop:12},
+ heading:{fontSize:16,lineHeight:21,fontWeight:'800'},
+ links:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
+ link:{minHeight:50,flexDirection:'row',alignItems:'center',gap:12,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
+ iconSpace:{width:20},
+ linkTitle:{flex:1,fontSize:14,lineHeight:19,fontWeight:'600',color:C.text},
+ linkMeta:{fontSize:12,lineHeight:17,fontWeight:'800'},
+ chevron:{fontSize:20,lineHeight:22,color:C.muted},
+ pressed:{opacity:.72},
+});}

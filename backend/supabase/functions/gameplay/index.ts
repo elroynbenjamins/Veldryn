@@ -58258,6 +58258,37 @@ var SAND_TYRANT_ENCOUNTER = {
     defeat: "The sandstorm drives you back from the Crown."
   }
 };
+var FROST_WYRM_ENCOUNTER = {
+  id: "BOSS_003",
+  name: "Frost Wyrm",
+  level: 70,
+  hp: 34e4,
+  attack: 196,
+  defense: 96,
+  secondary: { accuracy: 0.9, evasion: 0.2, critChance: 0.14, critMultiplier: 1.75, haste: 0.05 },
+  maxDurationMs: 1e5,
+  phase2At: 0.68,
+  phase3At: 0.32,
+  pressure: { IRONWARDEN: 3.827, BASTION: 4.233, DREADGUARD: 3.8, WAYFINDER: 0.3086, RAVAGER: 0.2968, HEXWEAVER: 0.3268, KNIFE_DANCER: 0.311, DAWNKEEPER: 2.929, STONECALLER: 1.75 },
+  resilience: { IRONWARDEN: 0.742, BASTION: 0.713, DREADGUARD: 0.64, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 0.714, STONECALLER: 0.75 },
+  basic: { id: "FROST_FANG", label: "Frost Fang", coeff: 1, telegraphMs: 0 },
+  heavy: { id: "WYRM_DIVE", label: "Wyrm Dive", coeff: 1.62, telegraphMs: 900 },
+  collapse: { id: "FROST_BREATH", label: "Frost Breath", coeff: 1.38, telegraphMs: 1250 },
+  text: {
+    start: "The Frost Wyrm uncoils from the Wyrmspine roost.",
+    phase2Id: "AIRBORNE_HUNT",
+    phase2Telegraph: "The Wyrm takes to the air",
+    phase2Label: "PHASE II \xB7 Airborne Hunt",
+    phase3Id: "WYRMSTORM",
+    phase3Telegraph: "The Wyrmstorm closes in",
+    phase3Label: "PHASE III \xB7 Wyrmstorm",
+    enrageId: "ICE_PRISON_COLLAPSE",
+    enrageTelegraph: "Every Ice Prison collapses at once.",
+    enrageLabel: "Ice Prison Collapse",
+    victory: "The Frost Wyrm falls.",
+    defeat: "The Wyrmstorm drives you off the Wyrmspine."
+  }
+};
 function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   return simulateStoryBossBattle(fallenKnightEncounter(), player, seed, mode);
 }
@@ -60289,6 +60320,10 @@ var SAND_TYRANT_EXPECTED_GEAR_TIER = 4;
 function sandTyrantGearReadiness(state) {
   return storyBossGearReadiness(state, SAND_TYRANT_EXPECTED_GEAR_TIER, equippedGearTier);
 }
+var FROST_WYRM_EXPECTED_GEAR_TIER = 5;
+function frostWyrmGearReadiness(state) {
+  return storyBossGearReadiness(state, FROST_WYRM_EXPECTED_GEAR_TIER, equippedGearTier);
+}
 function equippedGearTier(itemId) {
   const tier = itemDef(itemId).equipmentTier;
   if (typeof tier === "number" && tier > 0) return tier;
@@ -60347,6 +60382,10 @@ function fallenKnightPlayerSnapshot(state, tonic, gear = fallenKnightGearReadine
 }
 function sandTyrantPlayerSnapshot(state, tonic) {
   const snapshot2 = fallenKnightPlayerSnapshot(state, tonic, sandTyrantGearReadiness(state));
+  return { ...snapshot2, currentHp: snapshot2.maxHp };
+}
+function frostWyrmPlayerSnapshot(state, tonic) {
+  const snapshot2 = fallenKnightPlayerSnapshot(state, tonic, frostWyrmGearReadiness(state));
   return { ...snapshot2, currentHp: snapshot2.maxHp };
 }
 function fallenKnightDropRoll(state, seed) {
@@ -66662,10 +66701,13 @@ var RpcRegionalCombatStore = class {
     return this.services.rpc("commit_regional_combat_result_server_v1", { p_account_id: this.accountId, p_receipt_id: input.receiptId, p_result: input });
   }
 };
-var SAND_TYRANT_CONTENT_ID = "BOSS_002";
-function sandTyrantTonicV1(contentId, tonicId) {
+var STORY_BOSSES_V1 = {
+  BOSS_002: { encounter: SAND_TYRANT_ENCOUNTER, snapshot: sandTyrantPlayerSnapshot },
+  BOSS_003: { encounter: FROST_WYRM_ENCOUNTER, snapshot: frostWyrmPlayerSnapshot }
+};
+function storyBossTonicV1(contentId, tonicId) {
   if (tonicId === void 0) return void 0;
-  const tonic = contentId === SAND_TYRANT_CONTENT_ID && /^[A-Z_]{2,64}$/.test(tonicId) ? potionDef(tonicId) : void 0;
+  const tonic = STORY_BOSSES_V1[contentId] && /^[A-Z_]{2,64}$/.test(tonicId) ? potionDef(tonicId) : void 0;
   if (!tonic || tonic.effect.kind !== "preparation") throw new GameplayError("invalid_tonic_selection");
   return tonic;
 }
@@ -66684,10 +66726,11 @@ function storyBossReplayCues(battle, playerName) {
   const sampled = actions.length <= 14 ? actions : Array.from({ length: 14 }, (_, i) => actions[Math.min(actions.length - 1, Math.floor(i * actions.length / 14))]);
   return [...important, ...sampled].sort((a, b) => a.atMs - b.atMs).slice(0, 24);
 }
-function resolveSandTyrantReservationV1(reservation, seed) {
+function resolveStoryBossReservationV1(reservation, seed) {
   const snapshot2 = reservation.player.storyBossSnapshot;
-  if (reservation.contentId !== SAND_TYRANT_CONTENT_ID || !snapshot2 || typeof snapshot2 !== "object") return void 0;
-  const battle = simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER, snapshot2, seed, "story");
+  const boss2 = STORY_BOSSES_V1[reservation.contentId];
+  if (!boss2 || !snapshot2 || typeof snapshot2 !== "object") return void 0;
+  const battle = simulateStoryBossBattle(boss2.encounter, snapshot2, seed, "story");
   const healingDone = battle.events.reduce((total, event) => total + (event.type === "class_skill" && event.skillKind === "heal" ? event.amount ?? 0 : 0), 0);
   return {
     victory: battle.won,
@@ -66719,13 +66762,14 @@ var OnlineRegionalCombatRuntimeV1 = class {
     const game = await this.services.rpc("load_online_game_server_v1", { p_account_id: accountId });
     if (!game.state?.character) throw new GameplayError("character_required");
     if (game.state.character.id !== request.characterId) throw new GameplayError("character_not_owned", 403);
-    const tonic = sandTyrantTonicV1(encounter.contentId, request.tonicId);
+    const tonic = storyBossTonicV1(encounter.contentId, request.tonicId);
     const loadout = deriveOnlineCoopLoadout(accountId, game.state, game.version);
     if (!loadout.legalEquipment) throw new GameplayError("illegal_equipment");
     const access = await this.services.rpc("regional_combat_access_server_v1", { p_account_id: accountId, p_character_id: request.characterId, p_zone_id: encounter.zoneId, p_content_id: encounter.contentId, p_required_level: rebasedCombatLevelFromLegacyLevel(encounter.level) });
     if (!access.allowed) throw new GameplayError(access.reason ?? "regional_encounter_locked", 403);
     const role = deriveRole(loadout.classId), snapshot2 = { ...loadout.stats, role };
-    const extra = encounter.contentId === SAND_TYRANT_CONTENT_ID ? { storyBossSnapshot: sandTyrantPlayerSnapshot(game.state, tonic), ...tonic ? { storyBossTonicId: tonic.id } : {} } : void 0;
+    const storyBoss = STORY_BOSSES_V1[encounter.contentId];
+    const extra = storyBoss ? { storyBossSnapshot: storyBoss.snapshot(game.state, tonic), ...tonic ? { storyBossTonicId: tonic.id } : {} } : void 0;
     const store = new RpcRegionalCombatStore(this.services, accountId);
     const reservation = await startRegionalCombatV1({
       store,
@@ -66755,7 +66799,7 @@ var OnlineRegionalCombatRuntimeV1 = class {
     const store = new RpcRegionalCombatStore(this.services, accountId);
     const resolution = await resolveRegionalCombatV1({
       store,
-      resolveBoss: resolveSandTyrantReservationV1,
+      resolveBoss: resolveStoryBossReservationV1,
       authorizer: { async assertEncounterUnlocked() {
         throw new Error("not_used");
       }, async loadVerifiedPlayer() {

@@ -79,7 +79,7 @@ import {CHAMPION_DAMAGE_MULTIPLIER,championBonus,isChampionEncounter} from './hu
 import {applyDailySupplyCraft,commitDailySupplyTimedBoost,dailySupplyActivityMode,previewDailySupplyTimedReward,dailySupplySpeedMultiplier,dailySupplyCraftWorkSeconds,dailySupplyAdjustTimedCraftReward,dailySupplyCraftCompletionClock} from './daily-supplies';
 import {professionMasteryMultipliers} from './profession-mastery-v40';
 import {regionalSecondaryExchange} from './regional-enemy-stats';
-import {classSkillDamageShare,SAND_TYRANT_ENCOUNTER,simulateFallenKnightStoryBattle,simulateStoryBossBattle,type FallenKnightBattleResult,type FallenKnightPlayerSnapshot,type StoryBossBattleResult} from './story-boss';
+import {classSkillDamageShare,FROST_WYRM_ENCOUNTER,SAND_TYRANT_ENCOUNTER,simulateFallenKnightStoryBattle,simulateStoryBossBattle,type FallenKnightBattleResult,type FallenKnightPlayerSnapshot,type StoryBossBattleResult} from './story-boss';
 import {FALLEN_KNIGHT_CLEAR_REWARD,FALLEN_KNIGHT_WEEKLY_BOUNTY_REWARD,fallenKnightWeeklyStatus,recordFallenKnightWeeklyVictory} from './weekly-boss';
 /** Optional fixed batch count; omitted counts preserve existing AFK-limited production. */
 export function beginAlchemyBatch(state:GameState,recipeId:string,nowMs:number,batches?:number){
@@ -1967,6 +1967,9 @@ export function fallenKnightGearReadiness(state:GameState){return storyBossGearR
 /** The Sand Tyrant closes Sunscar: a T4 preparation checkpoint. */
 export const SAND_TYRANT_EXPECTED_GEAR_TIER=4;
 export function sandTyrantGearReadiness(state:GameState){return storyBossGearReadiness(state,SAND_TYRANT_EXPECTED_GEAR_TIER,equippedGearTier);}
+/** The Frost Wyrm closes Frostmarch: a T5 preparation checkpoint. */
+export const FROST_WYRM_EXPECTED_GEAR_TIER=5;
+export function frostWyrmGearReadiness(state:GameState){return storyBossGearReadiness(state,FROST_WYRM_EXPECTED_GEAR_TIER,equippedGearTier);}
 /** Tier of an equipped piece: Equipment 2.0 gear carries equipmentTier; legacy gear
  * and accessories encode it in the id (T<n>P_ / T<n>X_). */
 function equippedGearTier(itemId:string){
@@ -2023,6 +2026,18 @@ export function sandTyrantPlayerSnapshot(state:GameState,tonic?:PotionDefinition
 export function previewSandTyrantBattle(state:GameState,seed:string,tonicId?:string):StoryBossBattleResult{
   if(!state.character)throw new Error('No character');
   return simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,sandTyrantPlayerSnapshot(state,fallenKnightTonic(state,tonicId)),seed,'story');
+}
+
+/** Frost Wyrm fights are resolved by the server from a full-health snapshot, exactly
+ * like the Sand Tyrant: the regional encounter neither reads nor spends current HP,
+ * food or potions. Only the T5 gear check differs. */
+export function frostWyrmPlayerSnapshot(state:GameState,tonic?:PotionDefinition):FallenKnightPlayerSnapshot{
+  const snapshot=fallenKnightPlayerSnapshot(state,tonic,frostWyrmGearReadiness(state));
+  return {...snapshot,currentHp:snapshot.maxHp};
+}
+export function previewFrostWyrmBattle(state:GameState,seed:string,tonicId?:string):StoryBossBattleResult{
+  if(!state.character)throw new Error('No character');
+  return simulateStoryBossBattle(FROST_WYRM_ENCOUNTER,frostWyrmPlayerSnapshot(state,fallenKnightTonic(state,tonicId)),seed,'story');
 }
 
 function fallenKnightDropRoll(state:GameState,seed:string):ItemStack[]{

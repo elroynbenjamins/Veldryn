@@ -31,17 +31,28 @@ export function wearCommon(base:GameState,equipment:Record<string,string>,qualit
  * Page (the rare companion earned from the Fallen Knight) at level 10, Bond 3. */
 export const SUNSCAR_KIT={enchantRank:2,companionId:'UNIT_006',companionLevel:10,companionBond:3,
  gems:{weapon:'gem:stat_might:g2',chest:'gem:stat_vitality:g2',legs:'gem:stat_vitality:g2',helmet:'gem:stat_iron:g2',boots:'gem:stat_iron:g2'} as Record<string,string>} as const;
-export function withSunscarKit(state:GameState):GameState{
+export function withSunscarKit(state:GameState):GameState{return withBossKit(state,SUNSCAR_KIT);}
+
+/** What a character is expected to bring to the Frost Wyrm on top of tier-5 gear:
+ * every piece enchanted to +3, a Grade III stat gem in five pieces, and the Rime Wolf
+ * Pup (the Frostmarch companion earned from Frostwolf mastery) at level 25, Bond 5 —
+ * the same reference preparation the server's Frostmarch balance profile names. */
+export const FROSTMARCH_KIT={enchantRank:3,companionId:'UNIT_017',companionLevel:25,companionBond:5,
+ gems:{weapon:'gem:stat_might:g3',chest:'gem:stat_vitality:g3',legs:'gem:stat_vitality:g3',helmet:'gem:stat_iron:g3',boots:'gem:stat_iron:g3'} as Record<string,string>} as const;
+export function withFrostmarchKit(state:GameState):GameState{return withBossKit(state,FROSTMARCH_KIT);}
+
+interface BossKit{enchantRank:number;companionId:string;companionLevel:number;companionBond:number;gems:Record<string,string>}
+function withBossKit(state:GameState,kit:BossKit):GameState{
  const slotById=new Map(Object.entries(state.character!.equipmentInstanceIds??{}).map(([slot,id])=>[id as string,slot]));
  const instances=(state.account.craftedGearInstances??[]).map(instance=>{
-  const gem=SUNSCAR_KIT.gems[slotById.get(instance.id)??''];
-  return {...instance,enhancement:{rank:SUNSCAR_KIT.enchantRank,failures:0,gemIds:gem?[gem]:[],...(gem?{statGemId:gem}:{})}};
+  const gem=kit.gems[slotById.get(instance.id)??''];
+  return {...instance,enhancement:{rank:kit.enchantRank,failures:0,gemIds:gem?[gem]:[],...(gem?{statGemId:gem}:{})}};
  });
- const id=SUNSCAR_KIT.companionId;
+ const id=kit.companionId;
  const next={...state,
   account:{...state.account,craftedGearInstances:instances,
    unlockedCombatCompanionIds:[...new Set([...(state.account.unlockedCombatCompanionIds??[]),id])],
-   combatCompanionProgress:{...(state.account.combatCompanionProgress??{}),[id]:{level:SUNSCAR_KIT.companionLevel,xp:0,ascensionTier:1,bondLevel:SUNSCAR_KIT.companionBond,bondXp:0,bondCurveVersion:2,bondTraitUnlocked:false}}},
+   combatCompanionProgress:{...(state.account.combatCompanionProgress??{}),[id]:{level:kit.companionLevel,xp:0,ascensionTier:1,bondLevel:kit.companionBond,bondXp:0,bondCurveVersion:2,bondTraitUnlocked:false}}},
   character:{...state.character!,equippedCombatCompanionId:id}} as unknown as GameState;
  next.character!.currentHp=effectiveStats(next).hp;
  return next;

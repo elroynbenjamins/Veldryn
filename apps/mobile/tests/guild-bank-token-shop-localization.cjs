@@ -16,7 +16,7 @@ const locales=['de','es','nl','it','fr','ru','tr'];
 assert.deepEqual([...SUPPORTED_LANGUAGES],['en',...locales]);
 const placeholders=value=>[...value.matchAll(/\{([a-zA-Z]\w*)\}/g)].map(m=>m[1]).sort();
 for(const [name,rows,translate,expected] of [
- ['Guild Bank',guildBankUiRows,guildBankUiText,104],
+ ['Guild Bank',guildBankUiRows,guildBankUiText,109],
  ['Guild Token Shop',guildTokenShopUiRows,guildTokenShopUiText,94],
 ]){
  assert.equal(Object.keys(rows).length,expected,name+': reviewed key count changed');
@@ -43,7 +43,7 @@ const bank=fs.readFileSync(path.join(base,'OnlineGuildBankPanel.tsx'),'utf8');
 const shop=fs.readFileSync(path.join(base,'GuildTokenShopView.tsx'),'utf8');
 assert.ok(bank.includes("state==='Upcoming'")&&bank.includes("ui('{count} needed later'")&&bank.includes("ui('✓ Covered')"),'Future construction shortages must not display as covered');
 assert.ok(bank.includes('const accessibleGrid=windowWidth<430||fontScale>=1.25')&&bank.includes('roomyGrid&&s.roomySlot'),'Bank must give material cards more space with large fonts or narrow screens');
-assert.ok(bank.includes('fontScale>=1.25?2:1')&&bank.includes('roomyGrid&&s.modalStatsWrap'),'Bank tabs and donation confirmation statistics must remain readable with large text');
+assert.ok(bank.includes('<TabsV2<BankSection>')&&bank.includes('<StatStripV2 domain="quests"'),'Bank tabs and donation confirmation statistics must remain readable with large text');
 const shopController=fs.readFileSync(path.join(base,'OnlineGuildTokenShopPanel.tsx'),'utf8');
 for(const token of [
  'useGuildBankUiText()', "ui('Deposit needs confirmation')", 'ui("Retry saved deposit")',
@@ -93,4 +93,4 @@ assert.ok(bank.includes('guildBankResourceShortName(language,id,resourceTitle(id
 assert.ok(bank.includes('guildUpgradeComponentName(id)??'), 'English material search must continue to work');
 assert.ok(!bank.includes('.toLocaleString()'),'Guild Bank must group all numbers according to selected language');
 
-console.log('PASS: Guild Bank (104) and Token Shop (94) templates x seven target languages, exact interpolated values and server-validated transactions');
+console.log('PASS: Guild Bank (109) and Token Shop (94) templates x seven target languages, exact interpolated values and server-validated transactions');

@@ -4,6 +4,8 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {Keyboard,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {GameButton} from './GameButton';
+import {FilterChipV2,ScreenTitleV2,SectionHeadingV2,StatStripV2,TabsV2} from './GameUiV2';
+import {ItemIdentityV2} from './ItemIdentityV2';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import {ResourceArtwork} from './ResourceArtwork';
 import {GoldIcon} from './GoldIcon';
@@ -186,30 +188,23 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
  const neededRow=(id:string,upcoming:boolean)=>{
   const shortage=upcoming?shortageUpcoming(id):shortageNow(id);
   return <View key={(upcoming?'later-':'now-')+id} style={s.neededRow}>
-   <View style={s.neededArt}>{id==='gold'?<GoldIcon size={34}/>:<ResourceArtwork itemId={id} size={34} framed={false}/>}</View>
-   <View style={s.flex}><Text numberOfLines={2} style={s.name}>{resourceTitle(id)}</Text>
-    <Text style={s.meta}>{ui('{stored} stored · {more} more to deposit',{stored:balance(id).toLocaleString(language),more:shortage.toLocaleString(language)})}{!upcoming&&(needs.get(id)?.skills??0)>0?' · '+ui('Guild Skills'):''}</Text>
+   <ItemIdentityV2 name={resourceTitle(id)} artwork={<View style={s.neededArt}>{id==='gold'?<GoldIcon size={34}/>:<ResourceArtwork itemId={id} size={34} framed={false}/>}</View>}
+    details={[ui('{stored} stored · {more} more to deposit',{stored:balance(id).toLocaleString(language),more:shortage.toLocaleString(language)})+(!upcoming&&(needs.get(id)?.skills??0)>0?' · '+ui('Guild Skills'):'')]}>
     {playerState?<Text style={s.meta}>{ui('You own {count} · {available} available',{count:ownedQuantity(id).toLocaleString(language),available:(availableQuantity(id)??0).toLocaleString(language)})}</Text>:null}
-   </View>
+   </ItemIdentityV2>
    {shortage>0?<GameButton compact tone="secondary" title={ui("Donate")} disabled={depositDisabled} onPress={()=>choose(id)}/>:
-    <Text style={[s.meta,s.nowText]}>{ui('In bank')}</Text>}
+    <View style={s.inlineStatus}><View style={[s.dot,{backgroundColor:C.good}]}/><Text style={[s.meta,s.nowText]}>{ui('In bank')}</Text></View>}
   </View>;
  };
  const canDonateSelected=!!selected&&!depositDisabled&&maxDeposit(selected)>0;
  const maxAmount=selected?maxDeposit(selected):0;
  return <View style={s.root}>
-  <View style={s.headingRow}>
-   <View style={s.flex}>
-    <Text accessibilityRole="header" style={s.heading}>{ui("Guild Bank")}</Text>
-    <Text style={s.meta}>{ui('Deposit only · Construction & Guild Skills')}</Text>
-   </View>
-   <View style={s.vaultMark}><Text style={s.vaultGlyph}>▣</Text></View>
-  </View>
-  <View style={[s.stats,roomyGrid&&s.statsWrap]}>
-   <View style={[s.stat,roomyGrid&&s.wideStat]}><Text style={s.statLabel}>{ui('STORED MATERIALS')}</Text><Text style={s.statValue}>{snapshot.bank?storedTypes:'—'}<Text style={s.statSuffix}>{' '+ui('types')}</Text></Text></View>
-   {!roomyGrid?<View style={s.statDivider}/>:null}
-   <View style={[s.stat,roomyGrid&&s.wideStat]}><Text style={s.statLabel}>{ui('STILL TO DEPOSIT')}</Text><Text style={s.statValue}>{snapshot.bank?remainingTotal.toLocaleString(language):'—'}<Text style={s.statSuffix}>{' '+ui('units')}</Text></Text></View>
-  </View>
+  <ScreenTitleV2 title={ui("Guild Bank")} domain="social" summary={ui('Deposit only · Construction & Guild Skills')}/>
+  <View style={s.statsGap}><StatStripV2 domain="quests" items={[
+   {label:ui('Stored materials'),value:snapshot.bank?storedTypes+' '+ui('types'):'—'},
+   {label:ui('Still to deposit'),value:snapshot.bank?remainingTotal.toLocaleString(language)+' '+ui('units'):'—'},
+   {label:ui('Needed now'),value:snapshot.bank?currentIds.length.toLocaleString(language):'—'},
+  ]}/></View>
   <View style={s.fundingGuide}>
    <Text style={s.guideTitle}>{ui('How Guild funding works')}</Text>
    <Text style={s.help}>{ui('1. Deposit your resources here into shared Guild storage.')}</Text>
@@ -217,14 +212,14 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
    {view!=='needed'&&currentIds.length>0?<GameButton compact tone="secondary"
     title={ui('See {count} materials needed now',{count:currentIds.length})} onPress={()=>setView('needed')}/>:null}
   </View>
-  {snapshot.bank===null?<Text accessibilityRole="alert" style={s.warning}>{ui('Bank balances are unavailable. Donations are paused until a refresh succeeds.')}</Text>:null}
+  {snapshot.bank===null?<View style={[s.banner,{borderLeftColor:C.warning}]}><Text accessibilityRole="alert" style={s.bannerText}>{ui('Bank balances are unavailable. Donations are paused until a refresh succeeds.')}</Text></View>:null}
   {skillLoading?<Text style={s.meta}>{ui('Checking released Guild Skill requirements…')}</Text>:null}
   {skillError?<View style={s.actions}>
    <Text accessibilityRole="alert" style={[s.warning,s.flex]}>{ui('Guild Skill requirements could not load. Construction deposits remain available.')}</Text>
    <GameButton compact tone="secondary" title={ui("Retry")} onPress={()=>setSkillRefresh(v=>v+1)}/>
   </View>:null}
-  {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-  {!!notice&&<Text accessibilityLiveRegion="polite" style={s.success}>{notice}</Text>}
+  {!!error&&<View style={[s.banner,{borderLeftColor:C.bad}]}><Text accessibilityRole="alert" style={s.bannerText}>{error}</Text></View>}
+  {!!notice&&<View style={[s.banner,{borderLeftColor:C.good}]}><Text accessibilityLiveRegion="polite" style={s.bannerText}>{notice}</Text></View>}
   {pending?<View style={s.pending}>
    <Text style={s.name}>{ui('Deposit needs confirmation')}</Text>
    <Text style={s.help}>{ui('{amount} {resource} · Retry the saved receipt. Do not create a second donation.',{amount:pending.amount.toLocaleString(language),resource:resourceTitle(pending.resourceId)})}</Text>
@@ -233,15 +228,10 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
     <GameButton compact tone="secondary" title={ui("Discard local retry")} disabled={busy} onPress={discard}/>
    </View>
   </View>:null}
-  <View style={s.tabs} accessibilityRole="tablist">
-   {([{id:'inventory',label:ui('Inventory')},{id:'needed',label:ui('Needed')},{id:'activity',label:ui('Activity')}] as const).map(tab=><Pressable key={tab.id} accessibilityRole="tab"
-    accessibilityState={{selected:view===tab.id}} onPress={()=>{setView(tab.id);setNotice('')}}
-    style={({pressed})=>[s.tab,fontScale>=1.25&&s.accessibleTab,view===tab.id&&s.activeTab,pressed&&s.pressed]}>
-    <Text numberOfLines={fontScale>=1.25?2:1} style={[s.tabText,view===tab.id&&s.activeTabText]}>{tab.label}</Text>
-   </Pressable>)}
-  </View>
+  <View style={s.tabsGap}><TabsV2<BankSection> domain="social" options={[{id:'inventory',label:ui('Inventory')},{id:'needed',label:ui('Needed')},{id:'activity',label:ui('Activity')}]}
+   active={view} onChange={id=>{setView(id);setNotice('')}}/></View>
   {view==='inventory'?<View style={s.section}>
-   <View style={s.sectionHead}><Text style={s.sectionTitle}>{ui('Guild materials')}</Text><Text style={s.meta}>{ui('Tap to inspect')}</Text></View>
+   <SectionHeadingV2 domain="social" summary={ui('Tap to inspect')}>{ui('Guild materials')}</SectionHeadingV2>
    <TextInput value={search} onChangeText={setSearch} placeholder={ui("Search materials")}
     placeholderTextColor={C.muted} accessibilityLabel={ui("Search Guild Bank materials")}
     autoCorrect={false} returnKeyType="search" style={s.search}/>
@@ -252,29 +242,27 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
    <GameButton compact tone="secondary" title={ui("View materials needed")} onPress={()=>{setView('needed');setNotice('')}}/>
   </View>:null}
   {view==='needed'?<View style={s.section}>
-   <View style={s.sectionHead}><Text style={s.sectionTitle}>{ui('Guild supply requirements')}</Text><Text style={s.meta}>{ui('{count} needed now',{count:currentIds.length})}</Text></View>
+   <SectionHeadingV2 domain="social" summary={ui('{count} needed now',{count:currentIds.length})}>{ui('Guild supply requirements')}</SectionHeadingV2>
    <GameButton compact tone="secondary" title={ui(skillLoading?'Refreshing Guild Skill needs…':'Refresh requirements')} disabled={skillLoading}
     onPress={()=>{setSkillRefresh(v=>v+1);void onReload()}}/>
-   <Text style={s.groupLabel}>{ui('NEEDED NOW')}</Text>
+   <View style={s.group}><SectionHeadingV2 domain="quests">{ui('Needed now')}</SectionHeadingV2></View>
    {currentIds.length?currentIds.map(id=>neededRow(id,false)):
     <Text style={s.help}>{ui('No current construction or released Guild Skill requirements need more materials.')}</Text>}
-   <Text style={s.groupLabel}>{ui('UPCOMING')}</Text>
+   <View style={s.group}><SectionHeadingV2 domain="quests">{ui('Upcoming')}</SectionHeadingV2></View>
    {upcomingIds.length?upcomingIds.map(id=>neededRow(id,true)):
     <Text style={s.help}>{ui('No upcoming published material requirements.')}</Text>}
    <View style={s.constructionCard}>
-    <Text style={s.sectionTitle}>{ui('Guild Construction')}</Text>
+    <SectionHeadingV2 domain="social">{ui('Guild Construction')}</SectionHeadingV2>
     <Text style={s.help}>{ui('Use stored resources to fund specific Hall, Forge, Library, Treasury, War Room or Lodge upgrades.')}</Text>
     {onOpenConstruction?<GameButton compact tone="secondary" title={ui("Open Construction")} onPress={onOpenConstruction}/>:null}
    </View>
   </View>:null}
   {view==='activity'?<View style={s.section}>
-   <View style={s.sectionHead}><Text style={s.sectionTitle}>{ui('Recent guild activity')}</Text><Text style={s.meta}>{ui('Shared ledger')}</Text></View>
+   <SectionHeadingV2 domain="social" summary={ui('Shared ledger')}>{ui('Recent guild activity')}</SectionHeadingV2>
    {snapshot.bank?.activity.length?snapshot.bank.activity.slice(0,20).map((item,index)=><View key={item.createdAt+'-'+item.resourceId+'-'+index} style={s.activityRow}>
-    <View style={s.neededArt}>{item.resourceId==='gold'?<GoldIcon size={30}/>:<ResourceArtwork itemId={item.resourceId} size={30} framed={false}/>}</View>
-    <View style={s.flex}>
-     <Text numberOfLines={2} style={s.name}>{ui(item.kind==='project_reward'?'Guild Project reward':item.kind==='deposit'?(item.mine?'You donated':'Member donated'):item.kind==='skill_upgrade'?'Spent on Guild Skill':'Allocated to construction')}</Text>
-     <Text numberOfLines={2} style={s.meta}>{resourceTitle(item.resourceId)} · {activityTime(item.createdAt)}</Text>
-    </View>
+    <ItemIdentityV2 name={ui(item.kind==='project_reward'?'Guild Project reward':item.kind==='deposit'?(item.mine?'You donated':'Member donated'):item.kind==='skill_upgrade'?'Spent on Guild Skill':'Allocated to construction')}
+     artwork={<View style={s.neededArt}>{item.resourceId==='gold'?<GoldIcon size={30}/>:<ResourceArtwork itemId={item.resourceId} size={30} framed={false}/>}</View>}
+     details={[resourceTitle(item.resourceId)+' · '+activityTime(item.createdAt)]}/>
     <Text style={[s.activityAmount,{color:item.kind==='deposit'||item.kind==='project_reward'?C.good:C.info}]}>
      {item.kind==='deposit'||item.kind==='project_reward'?'+':'−'}{item.amount.toLocaleString(language)}
     </Text>
@@ -308,21 +296,17 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
       <Text style={s.meta}>{ui('Only published Construction and released Skill materials can be deposited')}</Text>
      </View>
     </View>
-    <View style={[s.modalStats,roomyGrid&&s.modalStatsWrap]}>
-     <View style={[s.modalStat,roomyGrid&&s.modalStatWide]}><Text style={s.statLabel}>{ui('GUILD OWNS')}</Text><Text style={s.modalNumber}>{balance(selected).toLocaleString(language)}</Text></View>
-     <View style={[s.modalStat,roomyGrid&&s.modalStatWide]}><Text style={s.statLabel}>{ui('YOU OWN')}</Text><Text style={s.modalNumber}>{playerState?ownedQuantity(selected).toLocaleString(language):'—'}</Text></View>
-     <View style={[s.modalStat,roomyGrid&&s.modalStatWide]}><Text style={s.statLabel}>{ui('CAN DONATE')}</Text><Text style={s.modalNumber}>{maxAmount.toLocaleString(language)}</Text></View>
-    </View>
+    <StatStripV2 domain="quests" items={[
+     {label:ui('Guild owns'),value:balance(selected).toLocaleString(language)},
+     {label:ui('You own'),value:playerState?ownedQuantity(selected).toLocaleString(language):'—'},
+     {label:ui('Can donate'),value:maxAmount.toLocaleString(language)},
+    ]}/>
     <Text style={s.name}>{ui('Donation amount')}</Text>
     <TextInput value={quantity} onChangeText={setQuantity} selectTextOnFocus keyboardType="number-pad"
      maxLength={7} accessibilityLabel={ui("Guild Bank donation amount")} style={s.input}
      editable={canDonateSelected}/>
-    <View style={s.presetRow}>{[1,10,'Half' as const,'Max' as const].map(preset=><Pressable key={preset}
-     accessibilityRole="button" accessibilityLabel={ui('Donate quantity {amount}',{amount:typeof preset==='number'?preset:ui(preset)})} disabled={!canDonateSelected}
-     onPress={()=>setQuantity(String(preset==='Max'?maxAmount:preset==='Half'?Math.max(1,Math.floor(maxAmount/2)):Math.min(maxAmount,preset)))}
-     style={({pressed})=>[s.preset,pressed&&s.pressed]}>
-     <Text style={s.presetText}>{typeof preset==='number'?preset:ui(preset)}</Text>
-    </Pressable>)}</View>
+    <View accessibilityLabel={ui('Donate quantity {amount}',{amount:quantity})} style={s.presetRow}>{[1,10,'Half' as const,'Max' as const].map(preset=>{const value=String(preset==='Max'?maxAmount:preset==='Half'?Math.max(1,Math.floor(maxAmount/2)):Math.min(maxAmount,preset));return <FilterChipV2 key={preset} domain="quests"
+     label={typeof preset==='number'?String(preset):ui(preset)} selected={quantity===value} disabled={!canDonateSelected} onPress={()=>setQuantity(value)}/>;})}</View>
     {playerState?<Text style={s.meta}>{ui('Available unlocked: {count}',{count:(availableQuantity(selected)??0).toLocaleString(language)})}</Text>:null}
     {maxAmount<=0?<Text style={s.warning}>{depositCapacity(selected)>0?ui('No unlocked stock available to donate.'):ui('The Guild Bank has enough for current requirements. Upcoming construction unlocks at its required Guild Level.')}</Text>:
      !valid?<Text style={s.warning}>{ui('Enter a whole number between 1 and {max}.',{max:maxAmount.toLocaleString(language)})}</Text>:
@@ -336,52 +320,39 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
 }
 function styles(C:ThemeColors){const social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests');return StyleSheet.create({
  root:{minWidth:0},flex:{flex:1,minWidth:0},
- headingRow:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12},
- heading:{fontSize:20,lineHeight:26,fontWeight:'800',color:C.text},
- vaultMark:{width:44,height:44,alignItems:'center',justifyContent:'center',borderRadius:12,backgroundColor:C.panel},
- vaultGlyph:{color:social,fontSize:26,fontWeight:'800'},
- stats:{flexDirection:'row',gap:12,alignItems:'center',paddingVertical:10,borderTopWidth:StyleSheet.hairlineWidth,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:C.line},
- stat:{flex:1,minWidth:0,gap:3},statsWrap:{flexWrap:'wrap'},wideStat:{flexBasis:'100%'},statDivider:{width:1,height:38,backgroundColor:C.lineStrong},
- statLabel:{fontSize:11,lineHeight:15,color:C.muted,fontWeight:'700',letterSpacing:.3},
- statValue:{fontSize:22,lineHeight:28,color:quest,fontWeight:'800'},
- statSuffix:{fontSize:10,color:C.muted,fontWeight:'500'},
+ statsGap:{marginTop:10},tabsGap:{marginTop:16},group:{marginTop:8},
+ banner:{marginTop:10,paddingVertical:10,paddingHorizontal:12,borderLeftWidth:3,borderRadius:12,backgroundColor:C.panelRaised},bannerText:{fontSize:13,lineHeight:18,color:C.text},
+ inlineStatus:{flexDirection:'row',alignItems:'center',gap:6},dot:{width:7,height:7,borderRadius:4},
  help:{fontSize:12,lineHeight:18,color:C.muted},
  meta:{fontSize:11,lineHeight:16,color:C.muted},
  warning:{fontSize:12,lineHeight:18,color:C.warning,marginTop:6},
  error:{fontSize:12,lineHeight:18,color:C.bad,marginTop:6},
  success:{fontSize:12,lineHeight:18,color:C.good,marginTop:6},
  name:{fontSize:13,lineHeight:18,fontWeight:'800',color:C.text},
- fundingGuide:{gap:4,marginTop:12,padding:12,borderRadius:12,backgroundColor:C.panel},
+ fundingGuide:{gap:4,marginTop:12,paddingVertical:12,paddingHorizontal:14,borderLeftWidth:3,borderLeftColor:social,borderRadius:12,backgroundColor:C.panelRaised},
  guideTitle:{fontSize:13,fontWeight:'800',color:social,marginBottom:2},
  section:{gap:10,marginTop:12},
- sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},
- sectionTitle:{fontSize:15,fontWeight:'800',color:social,flexShrink:1},
- tabs:{flexDirection:'row',borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line,marginTop:16},
- tab:{flex:1,minWidth:0,minHeight:46,paddingHorizontal:3,alignItems:'center',justifyContent:'center',borderBottomWidth:3,borderBottomColor:'transparent'},accessibleTab:{minHeight:58,paddingVertical:5},
- activeTab:{borderBottomColor:social},
- tabText:{fontSize:13,color:C.muted,fontWeight:'600',textAlign:'center'},
- activeTabText:{color:social,fontWeight:'800'},pressed:{opacity:.75},
+ pressed:{opacity:.75},
  search:{minHeight:44,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.sm,backgroundColor:C.inputBg,color:C.text,paddingHorizontal:12,fontSize:13},
  bankGrid:{flexDirection:'row',flexWrap:'wrap',columnGap:6,rowGap:7},
- bankSlot:{width:'23%',flexGrow:1,maxWidth:'24%',minWidth:0,minHeight:119,gap:4,paddingHorizontal:3,paddingTop:12,paddingBottom:7,alignItems:'center',justifyContent:'space-between',position:'relative',borderWidth:1,borderColor:'transparent',borderRadius:12,backgroundColor:C.panel},
+ bankSlot:{width:'23%',flexGrow:1,maxWidth:'24%',minWidth:0,minHeight:124,gap:4,paddingHorizontal:4,paddingTop:12,paddingBottom:8,alignItems:'center',justifyContent:'space-between',position:'relative',borderWidth:1.5,borderColor:'transparent',borderRadius:14,backgroundColor:C.panel},
  accessibleSlot:{width:'31%',maxWidth:'32%',minHeight:119},roomySlot:{width:'47%',maxWidth:'49%',minHeight:134},
- fundedSlot:{opacity:.75},nowSlot:{borderColor:C.good},futureSlot:{borderColor:C.info},
- statusDot:{position:'absolute',width:6,height:6,borderRadius:4,right:6,top:6},
+ fundedSlot:{opacity:.72},nowSlot:{borderColor:quest,backgroundColor:C.panelRaised},futureSlot:{},
+ statusDot:{position:'absolute',width:7,height:7,borderRadius:4,right:7,top:7},
  nowDot:{backgroundColor:C.good},futureDot:{backgroundColor:C.info},fundedDot:{backgroundColor:C.muted},
  artFrame:{width:49,height:45,alignItems:'center',justifyContent:'center'},
- stackCount:{position:'absolute',right:-4,bottom:-1,backgroundColor:C.panelRaised,borderWidth:1,borderColor:C.lineStrong,borderRadius:4,minWidth:19,maxWidth:51,paddingHorizontal:3,alignItems:'center'},
- stackText:{fontSize:10,fontWeight:'900',color:C.text},
- slotName:{fontSize:10,lineHeight:12,color:C.text,textAlign:'center',fontWeight:'800',minHeight:24},
- slotOwned:{fontSize:9,lineHeight:12,color:C.info,textAlign:'center',fontWeight:'700'},
- slotNeed:{fontSize:9,lineHeight:12,color:C.muted,textAlign:'center'},
- nowText:{color:C.good},futureText:{color:C.info},
+ stackCount:{position:'absolute',right:-4,bottom:-1,backgroundColor:C.bg,borderRadius:6,minWidth:20,maxWidth:51,paddingHorizontal:4,alignItems:'center'},
+ stackText:{fontSize:10,fontWeight:'800',color:quest,fontVariant:['tabular-nums']},
+ slotName:{fontSize:11,lineHeight:13,color:C.text,textAlign:'center',fontWeight:'700',minHeight:26},
+ slotOwned:{fontSize:10,lineHeight:13,color:C.muted,textAlign:'center',fontWeight:'600'},
+ slotNeed:{fontSize:10,lineHeight:13,color:C.muted,textAlign:'center',fontWeight:'700'},
+ nowText:{color:quest},futureText:{color:C.info},
  footerHelp:{fontSize:11,lineHeight:16,color:C.muted},
- groupLabel:{fontSize:11,lineHeight:15,color:C.muted,letterSpacing:.4,fontWeight:'700',marginTop:8},
- neededRow:{flexDirection:'row',alignItems:'center',gap:9,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line,paddingVertical:7,minHeight:54},
+ neededRow:{flexDirection:'row',alignItems:'center',gap:10,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line,paddingVertical:8,minHeight:58},
  neededArt:{width:38,height:38,alignItems:'center',justifyContent:'center'},
  constructionCard:{gap:10,padding:12,borderRadius:14,backgroundColor:C.panel,marginTop:12},
  activityRow:{flexDirection:'row',gap:8,paddingVertical:9,alignItems:'center',borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
- activityAmount:{fontSize:13,fontWeight:'900'},
+ activityAmount:{fontSize:14,fontWeight:'800',fontVariant:['tabular-nums']},
  empty:{padding:12,borderRadius:12,backgroundColor:C.panel,gap:5},
  pending:{gap:8,padding:12,borderLeftWidth:3,borderLeftColor:C.warning,borderRadius:12,backgroundColor:C.panelRaised,marginTop:12},
  actions:{flexDirection:'row',gap:8,alignItems:'center',flexWrap:'wrap'},
@@ -389,12 +360,7 @@ function styles(C:ThemeColors){const social=gameplayAccentV2(C,'social'),quest=g
  confirmBody:{paddingTop:8,paddingBottom:20,gap:14},
  modalSummary:{flexDirection:'row',alignItems:'center',gap:11,borderRadius:12,backgroundColor:C.panel2,padding:12},
  modalArt:{width:59,height:59,alignItems:'center',justifyContent:'center'},
- modalStats:{flexDirection:'row',gap:6},modalStatsWrap:{flexWrap:'wrap'},
- modalStat:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,padding:10,borderRadius:12,backgroundColor:C.panel2},modalStatWide:{flexBasis:'47%',minHeight:72},
- modalNumber:{fontSize:18,fontWeight:'800',color:quest},
  input:{minHeight:48,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.sm,color:C.text,backgroundColor:C.inputBg,paddingHorizontal:12,fontSize:17},
- presetRow:{flexDirection:'row',gap:6},
- preset:{flex:1,minWidth:0,minHeight:44,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2},
- presetText:{fontSize:12,color:C.text,fontWeight:'800'},
- warningCard:{borderLeftWidth:3,borderLeftColor:C.warning,padding:10,backgroundColor:C.warningSurface,borderRadius:radii.sm},
+ presetRow:{flexDirection:'row',flexWrap:'wrap',gap:8},
+ warningCard:{borderLeftWidth:3,borderLeftColor:C.warning,paddingVertical:10,paddingHorizontal:12,backgroundColor:C.panelRaised,borderRadius:12},
  });}

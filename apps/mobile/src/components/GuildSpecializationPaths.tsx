@@ -1,6 +1,6 @@
 import {useMemo,useState} from 'react';
 import {useGameplayText} from '../i18n/gameplay';
-import {Image,Modal,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameModalSurface} from './GameModalSurface';
 import {GUILD_MAJOR_BRANCHES,GUILD_SKILL_NODES,type GuildSkillNode} from '../content/guild-skill-paths';
 import {itemDef} from '../content/items';
@@ -8,7 +8,8 @@ import {useGameTheme} from '../theme/ThemeContext';
 import type {ThemeColors} from '../theme/theme';
 import {ResourceIcon} from './ResourceIcon';
 import {GameButton} from './GameButton';
-import {BoardTabs} from './BoardTabs';
+import {ItemIdentityV2} from './ItemIdentityV2';
+import {ScreenTitleV2,SectionHeadingV2,StatStripV2,TabsV2} from './GameUiV2';
 import {guildSkillArtwork} from '../theme/guild-remaster-art';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 
@@ -67,82 +68,76 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
   onSpend?.(node.id);
  };
  const resources=Object.entries(cost);
+ const materialRow=(id:string,needed:number,modal=false)=>{
+  const owned=Math.max(0,metrics?.[`guild_bank_${id}`]??0),missing=Math.max(0,needed-owned),remaining=owned-needed;
+  const name=id==='gold'?'Gold':de(itemDef(id).name);
+  return <View key={id} style={s.material}>
+   <ItemIdentityV2 name={name} artwork={<ResourceIcon resourceId={id} size={30}/>} details={[modal?`${de('Bank')} ${owned.toLocaleString()} · ${de('Cost')} ${needed.toLocaleString()}`:`${de('Bank')}: ${owned.toLocaleString()}`]}/>
+   {modal
+    ?<Text style={[s.materialAmount,{color:remaining>=0?C.good:C.warning}]}>{language==='de'?(remaining>=0?`${remaining.toLocaleString()} übrig`:`${Math.abs(remaining).toLocaleString()} fehlen`):(remaining>=0?`${remaining.toLocaleString()} left`:`${Math.abs(remaining).toLocaleString()} short`)}</Text>
+    :<View style={s.materialRight}><Text style={[s.materialAmount,{color:quest}]}>{needed.toLocaleString()}</Text><Text style={[s.materialStatus,{color:missing?C.warning:C.good}]}>{missing?de('Missing')+' '+missing.toLocaleString():de('Ready')}</Text></View>}
+  </View>;
+ };
 
  return <View style={s.root}>
-  <View style={s.overview}>
-   <View style={s.header}>
-    <View style={s.flex}>
-     <Text style={s.title} accessibilityRole="header">{de('Guild Skills')}</Text>
-     <Text style={s.copy}>{guildLevel===undefined?de('Shared guild progression'):language==='de'?`Gildenstufe ${guildLevel} · +2 pro Aufstieg`:`Guild Level ${guildLevel} · +2 per level-up`}</Text>
-    </View>
-    <View accessible accessibilityLabel={(skillPoints===undefined?'—':skillPoints.toLocaleString())+' '+de('Skill points')} style={s.points}><Text style={[s.pointsValue,{color:quest}]}>{skillPoints===undefined?'—':skillPoints.toLocaleString()}</Text><Text style={s.pointsLabel}>{de('Skill points')}</Text></View>
-   </View>
-   <View style={s.summary}>
-    <Text style={[s.heading,{color:social}]}>{de('Active skills')}</Text><Text style={s.summaryValue}>{known?`${active.length} / ${GUILD_SKILL_NODES.length}`:'—'}</Text>
-   </View>
-   {active.length?<View style={s.active}>
-    {active.map(n=><View key={n.id} style={s.activeChip}><Text style={s.activeText}>{de(n.label)} {bonus(n,rank(n.id),true)}</Text></View>)}
-   </View>:null}
-  </View>
+  <ScreenTitleV2 title={de('Guild Skills')} domain="social" summary={guildLevel===undefined?de('Shared guild progression'):language==='de'?`Gildenstufe ${guildLevel} · +2 pro Aufstieg`:`Guild Level ${guildLevel} · +2 per level-up`}/>
+  <StatStripV2 domain="quests" items={[
+   {label:de('Skill points'),value:skillPoints===undefined?'—':skillPoints.toLocaleString()},
+   {label:de('Active skills'),value:known?`${active.length} / ${GUILD_SKILL_NODES.length}`:'—'},
+   {label:de('Ranks earned'),value:known?String(GUILD_SKILL_NODES.reduce((sum,n)=>sum+rank(n.id),0)):'—'},
+  ]}/>
+  {active.length?<View style={s.active}>
+   {active.map(n=><View key={n.id} style={s.activeChip}><View style={[s.activeDot,{backgroundColor:C.good}]}/><Text style={s.activeText}>{de(n.label)} {bonus(n,rank(n.id),true)}</Text></View>)}
+  </View>:null}
 
-  <BoardTabs variant="underline" accent={social} label={de('Guild Skill branches')} items={GUILD_MAJOR_BRANCHES.map(id=>({id,label:de(id)}))} value={branch} onChange={changeBranch}/>
-  <View style={[s.tiles,narrow&&s.tilesNarrow]}>
+  <TabsV2 domain="social" options={GUILD_MAJOR_BRANCHES.map(id=>({id,label:de(id)}))} active={branch} onChange={changeBranch}/>
+  <View accessibilityLabel={de('Guild Skill branches')} style={[s.tiles,narrow&&s.tilesNarrow]}>
    {nodes.map(n=>{const current=rank(n.id),chosen=n.id===node.id,live=isReleased?.(n.id)??true;return <Pressable key={n.id}
      accessibilityRole="button" accessibilityLabel={language==='de'?`${de(n.name)}, Rang ${current} von 3${live?'':', nicht freigeschaltet'}. Fertigkeit ansehen.`:`${n.name}, rank ${current} of 3${live?'':', not released'}. View skill.`}
      accessibilityState={{selected:chosen}} onPress={()=>{setSelected(n.id);setReview(false)}}
      style={({pressed})=>[s.tile,narrow&&s.tileNarrow,{borderColor:chosen?quest:'transparent',backgroundColor:chosen?C.panelRaised:C.panel},pressed&&s.pressed]}>
     <Image source={guildSkillArtwork(n.id)} resizeMode="contain" style={s.tileIcon} accessible={false}/>
     <Text numberOfLines={2} style={s.tileName}>{de(n.name)}</Text>
-    <Text style={s.tileBonus}>{known?bonus(n,current,true):de('3 ranks')}</Text>
     <View style={s.rankDots}>{[1,2,3].map(k=><View key={k} style={[s.rankDot,{backgroundColor:current>=k?quest:C.panel2}]}/>)}</View>
-    {!live?<Text style={s.unreleased}>{de('NOT RELEASED')}</Text>:null}
+    <Text style={[s.tileBonus,{color:current?C.good:C.muted}]}>{known?bonus(n,current,true):de('3 ranks')}</Text>
+    {!live?<View style={s.statusRow}><View style={[s.activeDot,{backgroundColor:C.warning}]}/><Text style={[s.unreleased,{color:C.warning}]}>{de('Not released')}</Text></View>:null}
    </Pressable>})}
   </View>
 
   <View style={s.detail}>
    <View style={s.header}>
     <Image source={guildSkillArtwork(node.id)} resizeMode="contain" style={s.detailIcon} accessible={false}/>
-    <View style={s.flex}><Text style={[s.scope,{color:social}]}>{de(node.scope)}</Text><Text style={s.detailTitle}>{de(node.name)}</Text><Text style={s.copy}>{language==='de'?`Rang ${known?level:'—'} / 3`:`Rank ${known?level:'—'} / 3`}</Text></View>
+    <View style={s.flex}><Text style={[s.scope,{color:social}]}>{de(node.scope)}</Text><Text accessibilityRole="header" style={s.detailTitle}>{de(node.name)}</Text><Text style={s.copy}>{language==='de'?`Rang ${known?level:'—'} / 3`:`Rank ${known?level:'—'} / 3`}</Text></View>
     <View accessible={false} style={s.detailPips}>{[1,2,3].map(k=><View key={k} style={[s.detailPip,{backgroundColor:known&&level>=k?quest:C.panel2}]}/>)}</View>
    </View>
-   <Text style={s.copy}>{de(node.summary)}{node.major==='Vanguard'?' '+de('Bonuses apply only in Guild encounters.'):''}</Text>
+   <Text style={s.body}>{de(node.summary)}{node.major==='Vanguard'?' '+de('Bonuses apply only in Guild encounters.'):''}</Text>
    <View style={s.compare}>
-    <View style={s.compareCell}><Text style={s.compareLabel}>{de('CURRENT BONUS')}</Text><Text style={s.compareValue}>{known?bonus(node,level):'—'}</Text></View>
-    <Text style={s.compareArrow}>→</Text>
-    <View style={s.compareCell}><Text style={s.compareLabel}>{de(level>=3?'MAX RANK':'NEXT RANK')}</Text><Text style={[s.compareValue,{color:C.good}]}>{known?(level>=3?de('MAX'):bonus(node,level+1)):'—'}</Text></View>
+    <View style={s.compareCell}><Text style={s.compareLabel}>{de('Current bonus')}</Text><Text style={s.compareValue}>{known?bonus(node,level):'—'}</Text></View>
+    <Text accessible={false} style={s.compareArrow}>→</Text>
+    <View style={s.compareCell}><Text style={s.compareLabel}>{de(level>=3?'Max rank':'Next rank')}</Text><Text style={[s.compareValue,{color:C.good}]}>{known?(level>=3?de('MAX'):bonus(node,level+1)):'—'}</Text></View>
    </View>
    {known&&level<3?<View style={s.costSection}>
-    <View style={s.sectionHeader}><Text style={s.eyebrow}>{de('UPGRADE COST')}</Text><Text style={[s.costPoint,{color:quest}]}>{de('1 Skill Point')}</Text></View>
-    <View style={s.materials}>{resources.map(([id,needed])=>{
-      const owned=Math.max(0,metrics?.[`guild_bank_${id}`]??0),missing=Math.max(0,needed-owned);
-      return <View key={id} style={s.material}>
-       <ResourceIcon resourceId={id} size={27}/>
-       <View style={s.flex}><Text numberOfLines={1} style={s.materialName}>{id==='gold'?'Gold':de(itemDef(id).name)}</Text><Text style={s.materialOwned}>{de('Bank')}: {owned.toLocaleString()}</Text></View>
-       <View style={s.materialRight}><Text style={[s.materialAmount,{color:missing?C.warning:C.good}]}>{needed.toLocaleString()}</Text><Text style={[s.materialStatus,{color:missing?C.warning:C.good}]}>{missing?de('Missing')+' '+missing.toLocaleString():de('Ready')}</Text></View>
-      </View>;
-    })}</View>
-    {!costsKnown?<Text style={[s.warning,{color:C.warning}]}>{de("The Guild Bank upgrade costs are unavailable. Refresh Guild Skills before upgrading.")}</Text>:!released?<Text style={[s.warning,{color:C.warning}]}>{de("This bonus has not been released yet. You can review it but cannot upgrade it.")}</Text>:!canUpgrade?<Text style={s.copy}>{de("Only Guild Officers and Leaders may allocate skill points.")}</Text>:!(skillPoints??0)?<Text style={s.copy}>{de("Earn Guild XP to receive more skill points.")}</Text>:!affordable?<Text style={s.copy}>{de("Deposit the missing materials or Gold into the Guild Bank before upgrading.")}</Text>:null}
+    <SectionHeadingV2 domain="quests" summary={de('1 Skill Point')}>{de('Upgrade cost')}</SectionHeadingV2>
+    <View style={s.materials}>{resources.map(([id,needed])=>materialRow(id,needed))}</View>
+    {!costsKnown?<Notice color={C.warning} s={s}>{de("The Guild Bank upgrade costs are unavailable. Refresh Guild Skills before upgrading.")}</Notice>:!released?<Notice color={C.warning} s={s}>{de("This bonus has not been released yet. You can review it but cannot upgrade it.")}</Notice>:!canUpgrade?<Text style={s.copy}>{de("Only Guild Officers and Leaders may allocate skill points.")}</Text>:!(skillPoints??0)?<Text style={s.copy}>{de("Earn Guild XP to receive more skill points.")}</Text>:!affordable?<Notice color={C.warning} s={s}>{de("Deposit the missing materials or Gold into the Guild Bank before upgrading.")}</Notice>:null}
     <GameButton title={de('Upgrade · Review cost')} disabled={!reviewable} onPress={()=>setReview(true)}/>
-   </View>:known?<Text style={[s.warning,{color:C.good}]}>{de('Maximum rank reached.')}</Text>:<Text style={s.copy}>{de('Live skill ranks and bank materials are unavailable in this preview.')}</Text>}
+   </View>:known?<Notice color={C.good} s={s}>{de('Maximum rank reached.')}</Notice>:<Text style={s.copy}>{de('Live skill ranks and bank materials are unavailable in this preview.')}</Text>}
    {onViewBank?<GameButton compact title={de('Open Guild Bank')} tone="secondary" onPress={onViewBank}/>:null}
   </View>
 
   <GameModalSurface visible={review} onClose={close} presentation="dialog" backdropLabel={de('Dismiss upgrade confirmation')} surfaceStyle={s.modalCard}>
      <ScrollView style={s.modalScroll} contentContainerStyle={s.modalBody} bounces={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-      <Text style={s.eyebrow}>{de('CONFIRM GUILD UPGRADE')}</Text>
+      <SectionHeadingV2 domain="quests">{de('Confirm guild upgrade')}</SectionHeadingV2>
       <View style={s.header}><Image source={guildSkillArtwork(node.id)} style={s.detailIcon} resizeMode="contain" accessible={false}/>
        <View style={s.flex}><Text style={s.modalTitle}>{de(node.name)}</Text><Text style={s.copy}>{language==='de'?`Rang ${level} → Rang ${level+1} von 3`:`Rank ${level} → Rank ${level+1} of 3`}</Text></View>
       </View>
       <View style={s.compare}>
-       <View style={s.compareCell}><Text style={s.compareLabel}>{de('BEFORE')}</Text><Text style={s.compareValue}>{bonus(node,level)}</Text></View>
-       <Text style={s.compareArrow}>→</Text>
-       <View style={s.compareCell}><Text style={s.compareLabel}>{de('AFTER')}</Text><Text style={[s.compareValue,{color:C.good}]}>{bonus(node,level+1)}</Text></View>
+       <View style={s.compareCell}><Text style={s.compareLabel}>{de('Before')}</Text><Text style={s.compareValue}>{bonus(node,level)}</Text></View>
+       <Text accessible={false} style={s.compareArrow}>→</Text>
+       <View style={s.compareCell}><Text style={s.compareLabel}>{de('After')}</Text><Text style={[s.compareValue,{color:C.good}]}>{bonus(node,level+1)}</Text></View>
       </View>
-      <Text style={s.eyebrow}>{de('BANK MATERIALS & GOLD · 1 SKILL POINT')}</Text>
-      {resources.map(([id,needed])=>{const owned=Math.max(0,metrics?.[`guild_bank_${id}`]??0),remaining=owned-needed;return <View key={id} style={s.modalMaterial}>
-       <ResourceIcon resourceId={id} size={26}/><View style={s.flex}><Text style={s.materialName}>{id==='gold'?'Gold':de(itemDef(id).name)}</Text><Text style={s.materialOwned}>{de('Bank')} {owned.toLocaleString()} · {de('Cost')} {needed.toLocaleString()}</Text></View>
-       <Text style={[s.materialAmount,{color:remaining>=0?C.good:C.warning}]}>{language==='de'?(remaining>=0?`${remaining.toLocaleString()} übrig`:`${Math.abs(remaining).toLocaleString()} fehlen`):(remaining>=0?`${remaining.toLocaleString()} left`:`${Math.abs(remaining).toLocaleString()} short`)}</Text>
-      </View>})}
+      <SectionHeadingV2 domain="quests">{de('Bank materials & Gold · 1 Skill Point')}</SectionHeadingV2>
+      <View style={s.materials}>{resources.map(([id,needed])=>materialRow(id,needed,true))}</View>
       <Text style={s.copy}>{de('This permanently spends 1 Guild Skill point, materials and Guild Bank Gold shown above. The server will recheck permissions and balances.')}</Text>
      </ScrollView>
      <View style={s.modalActions}>
@@ -152,32 +147,31 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
   </GameModalSurface>
  </View>;
 }
+/** Left-edge notice, the 2.0 pattern for blockers and confirmations. */
+function Notice({color,children,s}:{color:string;children:string;s:ReturnType<typeof styles>}){
+ return <View style={[s.notice,{borderLeftColor:color}]}><Text style={s.noticeText}>{children}</Text></View>;
+}
 function styles(C:ThemeColors){return StyleSheet.create({
- root:{gap:12,minWidth:0},flex:{flex:1,minWidth:0},header:{flexDirection:'row',alignItems:'center',gap:10},
- eyebrow:{fontSize:11,lineHeight:15,fontWeight:'700',letterSpacing:.4,color:C.muted},scope:{fontSize:12,lineHeight:16,fontWeight:'700'},
- heading:{fontSize:15,lineHeight:20,fontWeight:'800'},
- title:{fontSize:20,lineHeight:26,fontWeight:'800',color:C.text},copy:{fontSize:12,lineHeight:18,color:C.muted},
- overview:{gap:10},
- points:{alignItems:'flex-end',justifyContent:'center',minWidth:72},
- pointsValue:{fontSize:26,lineHeight:30,fontWeight:'800'},pointsLabel:{fontSize:11,lineHeight:15,color:C.muted},
- summary:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},summaryValue:{fontSize:13,fontWeight:'800',color:C.text},
- active:{flexDirection:'row',gap:6,flexWrap:'wrap'},activeChip:{paddingHorizontal:10,paddingVertical:6,borderRadius:12,backgroundColor:C.panel2},activeText:{fontSize:11,lineHeight:15,color:C.good,fontWeight:'700'},
- tiles:{flexDirection:'row',gap:7},tilesNarrow:{flexWrap:'wrap'},tileNarrow:{flex:0,width:'48%',minHeight:128},tile:{flex:1,minWidth:0,minHeight:126,alignItems:'center',justifyContent:'center',gap:4,paddingHorizontal:4,paddingVertical:9,borderRadius:14,borderWidth:1.5},
- tileIcon:{width:38,height:38},unreleased:{fontSize:8,lineHeight:11,fontWeight:'800',color:C.warning,letterSpacing:.2},tileName:{fontSize:11,lineHeight:14,minHeight:28,textAlign:'center',color:C.text,fontWeight:'800'},
- tileBonus:{fontSize:10,color:C.good,fontWeight:'700'},rankDots:{flexDirection:'row',gap:3,marginTop:2},rankDot:{width:12,height:5,borderRadius:2},
- detail:{gap:11,paddingTop:14,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},detailPips:{flexDirection:'row',gap:3},detailPip:{width:14,height:6,borderRadius:2},
- detailIcon:{width:45,height:45},detailTitle:{fontSize:16,lineHeight:22,fontWeight:'800',color:C.text},
- compare:{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:12,backgroundColor:C.panel},
- compareCell:{flex:1,minWidth:0},compareLabel:{fontSize:10,lineHeight:15,fontWeight:'700',color:C.muted},compareValue:{fontSize:23,lineHeight:30,fontWeight:'800',color:C.text},compareArrow:{fontSize:17,fontWeight:'800',color:C.muted},
- costSection:{gap:9},sectionHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},costPoint:{fontSize:11,fontWeight:'700',color:C.accent},
- materials:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},material:{flexDirection:'row',alignItems:'center',gap:9,minHeight:54,paddingVertical:7,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
- materialName:{fontSize:12,lineHeight:17,fontWeight:'700',color:C.text},materialOwned:{fontSize:10,lineHeight:15,color:C.muted},
- materialRight:{alignItems:'flex-end',minWidth:60},materialAmount:{fontSize:13,lineHeight:17,fontWeight:'800'},materialStatus:{fontSize:10,lineHeight:14},
- warning:{fontSize:12,lineHeight:18,fontWeight:'700'},footer:{fontSize:11,lineHeight:16,color:C.muted,textAlign:'center',paddingHorizontal:8},
+ root:{gap:14,minWidth:0},flex:{flex:1,minWidth:0},header:{flexDirection:'row',alignItems:'center',gap:10},
+ scope:{fontSize:12,lineHeight:16,fontWeight:'700'},
+ copy:{fontSize:12,lineHeight:18,color:C.muted},body:{fontSize:14,lineHeight:20,color:C.text},
+ active:{flexDirection:'row',gap:6,flexWrap:'wrap'},activeChip:{flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:10,paddingVertical:6,borderRadius:12,backgroundColor:C.panel2},
+ activeDot:{width:7,height:7,borderRadius:4},activeText:{fontSize:12,lineHeight:16,color:C.text,fontWeight:'700'},
+ tiles:{flexDirection:'row',gap:8},tilesNarrow:{flexWrap:'wrap'},tileNarrow:{flex:0,width:'48%',minHeight:132},
+ tile:{flex:1,minWidth:0,minHeight:132,alignItems:'center',justifyContent:'center',gap:5,paddingHorizontal:6,paddingVertical:10,borderRadius:14,borderWidth:1.5},
+ tileIcon:{width:40,height:40},statusRow:{flexDirection:'row',alignItems:'center',gap:4},unreleased:{fontSize:10,lineHeight:13,fontWeight:'700'},
+ tileName:{fontSize:12,lineHeight:15,minHeight:30,textAlign:'center',color:C.text,fontWeight:'800'},
+ tileBonus:{fontSize:11,lineHeight:14,fontWeight:'700'},rankDots:{flexDirection:'row',gap:3},rankDot:{width:12,height:5,borderRadius:2},
+ detail:{gap:12,paddingTop:14,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},detailPips:{flexDirection:'row',gap:3},detailPip:{width:14,height:6,borderRadius:2},
+ detailIcon:{width:48,height:48},detailTitle:{fontSize:18,lineHeight:24,fontWeight:'800',color:C.text},
+ compare:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:12,paddingHorizontal:14,borderRadius:14,backgroundColor:C.panel},
+ compareCell:{flex:1,minWidth:0,gap:2},compareLabel:{fontSize:12,lineHeight:16,fontWeight:'600',color:C.muted},compareValue:{fontSize:22,lineHeight:28,fontWeight:'800',color:C.text,fontVariant:['tabular-nums']},compareArrow:{fontSize:17,fontWeight:'800',color:C.muted},
+ costSection:{gap:10},
+ materials:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},material:{flexDirection:'row',alignItems:'center',gap:10,minHeight:56,paddingVertical:8,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
+ materialRight:{alignItems:'flex-end',minWidth:64},materialAmount:{fontSize:14,lineHeight:18,fontWeight:'800',fontVariant:['tabular-nums']},materialStatus:{fontSize:11,lineHeight:15,fontWeight:'600'},
+ notice:{paddingVertical:10,paddingHorizontal:12,borderLeftWidth:3,borderRadius:12,backgroundColor:C.panelRaised},noticeText:{fontSize:13,lineHeight:18,color:C.text},
  pressed:{opacity:.75},
- 
  modalCard:{maxWidth:440,padding:0,overflow:'hidden'},
  modalScroll:{flexShrink:1},modalBody:{padding:16,gap:12},modalTitle:{fontSize:18,lineHeight:24,color:C.text,fontWeight:'800'},
- modalMaterial:{flexDirection:'row',alignItems:'center',gap:9,paddingVertical:8,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
- modalActions:{padding:14,gap:8,borderTopWidth:1,borderTopColor:C.line},
+ modalActions:{padding:14,gap:8,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
 });}

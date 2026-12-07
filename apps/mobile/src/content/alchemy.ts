@@ -95,8 +95,27 @@ export const ALCHEMY_RECIPES:readonly AlchemyRecipe[]=([
     inputs:[...recipe.inputs.map(input=>({...input,quantity:input.quantity*costMultiplier})),
       ...(isTonic?[{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:2}]:[])]};
 });
+/** Vendor value of a brewed consumable, by tier and kind.
+ *
+ * These were previously a flat 4/8/20/32 ladder matched on the item's name, authored before
+ * COMBAT_POTION_CRAFT_COST_MULTIPLIER multiplied every potion's inputs and Gold by five and
+ * before tonics gained their Holy Water and Tempering Dust rider. The result was an Oath tonic
+ * costing roughly 1,500 Gold of inputs and selling for 32 - about 2% of its cost, where every
+ * other crafted good in the game vendors for 25-65% of what went into it.
+ *
+ * Each row is about 30% of its recipe's input value plus Gold, which keeps brewing-to-vendor a
+ * clear loss (the no-vendor-arbitrage invariant in tests/herbalism-alchemy.ts still holds with a
+ * wide margin) while putting a sold potion in the same range as every other crafted item.
+ * Tonics sit above draughts of the same tier because of that same rider.
+ */
+const POTION_VENDOR_VALUE:Readonly<Record<PotionEffect['kind'],Readonly<Record<PotionTier,number>>>>={
+  healing:{1:12,2:60,3:215},
+  preparation:{1:45,2:105,3:460},
+};
 export const POTION_ITEMS:ItemDef[]=POTIONS.map(potion=>({id:potion.id,name:potion.name,type:'potion',
-  value:potion.id==='DEWLEAF_DRAUGHT'?4:potion.id.includes('OATH')?32:potion.id.includes('GREATER')?20:8,
+  value:POTION_VENDOR_VALUE[potion.effect.kind][potion.tier],
+  // Rarity is deliberately left on its original name match: retiering it here would flip
+  // Riverheart Draught from common to uncommon, which is a separate presentation change.
   rarity:potion.id.includes('OATH')?'rare':potion.id.includes('GREATER')?'uncommon':'common',passive:potion.description}));
 export const ALCHEMY_EQUIPMENT_INFUSION_ITEMS:ItemDef[]=ALCHEMY_EQUIPMENT_INFUSIONS.map(infusion=>({id:infusion.id,name:infusion.name,type:'material',value:infusion.value,rarity:infusion.rarity,passive:infusion.description}));
 export const potionDef=(id:string|undefined)=>POTIONS.find(p=>p.id===id);

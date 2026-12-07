@@ -2,7 +2,7 @@ import type {ClassId,GearSlot} from '../core/types';
 import type {ItemRarity} from '../core/item-rarity';
 import {LAUNCH_PIECES_V2} from './equipment-v2-launch-preview.generated';
 import {workshopProfileV2,workshopStatsV2} from '../core/workshop-v2';
-import {eq2BlueprintKnowledgeId,eq2RareSetRecipe,eq2RuntimeSetId,isEq2LivePiece,isEq2RareSet} from './equipment-v2-ids';
+import {eq2BlueprintKnowledgeId,eq2RareSetRecipe,eq2RuntimeSetId,eq2TierScaledRecipe,isEq2LivePiece,isEq2RareSet} from './equipment-v2-ids';
 
 /** Live Equipment 2.0 gear, recipes and master blueprints, generated from the launch catalogue.
  *
@@ -57,7 +57,8 @@ export const EQ2_GEAR_RECIPES:Eq2GearRecipe[]=pieces.flatMap(p=>{
  if(!p.recipe)return [];
  const [,profession,level,baseGold,baseXp,seconds,blueprintId,tupleInputs]=p.recipe;
  const catalogueRecipe={gold:baseGold,xp:baseXp,inputs:tupleInputs.map(([itemId,quantity])=>({itemId,quantity}))};
- const {gold,xp,inputs}=isEq2RareSet(p.setId)?eq2RareSetRecipe(p.tier,catalogueRecipe):catalogueRecipe;
+ // Rare sets (T1-T4) and the Tier 5 capstone multiplier are disjoint, so the order is immaterial.
+ const {gold,xp,inputs}=eq2TierScaledRecipe(p.tier,isEq2RareSet(p.setId)?eq2RareSetRecipe(p.tier,catalogueRecipe):catalogueRecipe);
  return [{
   id:'CRAFT_'+p.id,name:p.name,skillId:profession,level,xp,gold,seconds,
   inputs:inputs.map(({itemId,quantity})=>({itemId,quantity})),output:{itemId:p.id,quantity:1},

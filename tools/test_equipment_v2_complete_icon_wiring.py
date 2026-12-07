@@ -11,9 +11,9 @@ STAGED=ROOT/"apps/mobile/src/content/equipment-v2-staged-art-identities.generate
 LAUNCH=ROOT/"apps/mobile/src/content/equipment-v2-launch-preview.generated.ts"
 ITEM_ARTWORK=ROOT/"apps/mobile/src/components/ItemArtwork.tsx"
 CATALOGUE=ROOT/"apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx"
-EXPECTED_ASSETS=264
-EXPECTED_RUNTIME_KEYS=277
-EXPECTED_LAUNCH_BOUND=215
+EXPECTED_ASSETS=391
+EXPECTED_RUNTIME_KEYS=404
+EXPECTED_LAUNCH_BOUND=342
 EXPECTED_STAGED=62
 
 class CompleteEquipmentV2IconWiring(unittest.TestCase):

@@ -43201,7 +43201,7 @@ var LAUNCH_PIECES_V2 = [
   ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_RAVAGER", "Frostmarch Ravager Greatblade", 5, "weapon", "all", "RAVAGER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_RAVAGER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_STONECALLER", "Frostmarch Stonecaller Staff", 5, "weapon", "all", "STONECALLER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_STONECALLER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
-  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]],
+  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
 ];
 var LAUNCH_MATERIALS_V2 = [
   ["AMBERGLASS", "Amberglass", "Sunscar", 4, "gather", ["Buried Observatory"], 36, null, null],
@@ -43619,10 +43619,6 @@ function equipmentV2QualityMultiplier(quality) {
   if (!Number.isInteger(quality) || quality < 0 || quality > 100) throw new Error("Quality must be an integer 0..100");
   return 0.75 + quality * 5e-3;
 }
-
-// ../apps/mobile/src/content/equipment-v2-expansion.ts
-var EQUIPMENT_V2_EXPANDED_STANDALONES = [
-];
 
 // ../apps/mobile/src/content/equipment-v2-catalog.ts
 var EQUIPMENT_V2_SETS = [
@@ -44122,199 +44118,81 @@ var EQUIPMENT_V2_SETS = [
     ]
   }
 ];
-var EQUIPMENT_V2_STANDALONE = [
+var EQUIPMENT_V2_CLASS_WEAPONS = [
   {
-    "tier": 1,
-    "name": "Fieldborn Steel Greaves",
-    "role": "tank",
-    "material": "steel",
-    "slot": "legs",
-    "profile": "defense"
+    "classId": "IRONWARDEN",
+    "name": "Oathbound Sword",
+    "weaponKind": "sword",
+    "profile": "attack_defense",
+    "hands": "one"
   },
   {
-    "tier": 1,
-    "name": "Fieldborn Guard Signet",
-    "role": "tank",
-    "material": "jewelry",
-    "slot": "ring",
-    "profile": "health"
+    "classId": "BASTION",
+    "name": "Citadel Shieldblade",
+    "weaponKind": "shieldblade",
+    "profile": "attack_defense",
+    "hands": "one"
   },
   {
-    "tier": 1,
-    "name": "Fieldborn Hunter Vest",
-    "role": "damage",
-    "material": "leather",
-    "slot": "chest",
-    "profile": "defense_health"
+    "classId": "DREADGUARD",
+    "name": "Chained Scourge",
+    "weaponKind": "chain",
+    "profile": "attack_health",
+    "hands": "two"
   },
   {
-    "tier": 1,
-    "name": "Fieldborn Longstride Cape",
-    "role": "damage",
-    "material": "leather",
-    "slot": "cape",
-    "profile": "attack_health"
+    "classId": "WAYFINDER",
+    "name": "Wayfinder Bow",
+    "weaponKind": "bow",
+    "profile": "attack",
+    "hands": "two"
   },
   {
-    "tier": 1,
-    "name": "Fieldborn Prayer Hood",
-    "role": "support",
-    "material": "cloth",
-    "slot": "helmet",
-    "profile": "health"
+    "classId": "RAVAGER",
+    "name": "Ravager Greatblade",
+    "weaponKind": "greatblade",
+    "profile": "attack",
+    "hands": "two"
   },
   {
-    "tier": 1,
-    "name": "Fieldborn Mend Gloves",
-    "role": "support",
-    "material": "cloth",
-    "slot": "gloves",
-    "profile": "attack_defense"
+    "classId": "HEXWEAVER",
+    "name": "Hexweaver Wand",
+    "weaponKind": "wand",
+    "profile": "attack_health",
+    "hands": "one"
   },
   {
-    "tier": 2,
-    "name": "Ironwood Ironcap",
-    "role": "tank",
-    "material": "steel",
-    "slot": "helmet",
-    "profile": "defense"
+    "classId": "KNIFE_DANCER",
+    "name": "Knife Dancer Blades",
+    "weaponKind": "blades",
+    "profile": "attack",
+    "hands": "dual"
   },
   {
-    "tier": 2,
-    "name": "Ironwood Bastion Cape",
-    "role": "tank",
-    "material": "mail",
-    "slot": "cape",
-    "profile": "defense_health"
+    "classId": "DAWNKEEPER",
+    "name": "Dawnkeeper Mace",
+    "weaponKind": "mace",
+    "profile": "attack_defense",
+    "hands": "one"
   },
   {
-    "tier": 2,
-    "name": "Ironwood Duelist Vest",
-    "role": "damage",
-    "material": "leather",
-    "slot": "chest",
-    "profile": "defense_health"
-  },
-  {
-    "tier": 2,
-    "name": "Ironwood Aimstone Ring",
-    "role": "damage",
-    "material": "jewelry",
-    "slot": "ring",
-    "profile": "attack"
-  },
-  {
-    "tier": 2,
-    "name": "Ironwood Verdant Robes",
-    "role": "support",
-    "material": "cloth",
-    "slot": "chest",
-    "profile": "health"
-  },
-  {
-    "tier": 2,
-    "name": "Ironwood Caretaker Boots",
-    "role": "support",
-    "material": "cloth",
-    "slot": "boots",
-    "profile": "defense_health"
-  },
-  {
-    "tier": 3,
-    "name": "Sunscar Gatehelm",
-    "role": "tank",
-    "material": "steel",
-    "slot": "helmet",
-    "profile": "defense"
-  },
-  {
-    "tier": 3,
-    "name": "Sunscar Guardian Ring",
-    "role": "tank",
-    "material": "jewelry",
-    "slot": "ring",
-    "profile": "health"
-  },
-  {
-    "tier": 3,
-    "name": "Sunscar Duelist Boots",
-    "role": "damage",
-    "material": "leather",
-    "slot": "boots",
-    "profile": "attack_health"
-  },
-  {
-    "tier": 3,
-    "name": "Sunscar Spellthread Hood",
-    "role": "damage",
-    "material": "cloth",
-    "slot": "helmet",
-    "profile": "health"
-  },
-  {
-    "tier": 3,
-    "name": "Sunscar Runesilk Vest",
-    "role": "support",
-    "material": "cloth",
-    "slot": "chest",
-    "profile": "health"
-  },
-  {
-    "tier": 3,
-    "name": "Sunscar Wellspring Amulet",
-    "role": "support",
-    "material": "jewelry",
-    "slot": "amulet",
-    "profile": "health"
-  },
-  {
-    "tier": 4,
-    "name": "Glassbound Ward Gloves",
-    "role": "tank",
-    "material": "steel",
-    "slot": "gloves",
-    "profile": "attack_defense"
-  },
-  {
-    "tier": 4,
-    "name": "Glassbound Fortress Amulet",
-    "role": "tank",
-    "material": "jewelry",
-    "slot": "amulet",
-    "profile": "health"
-  },
-  {
-    "tier": 4,
-    "name": "Glassbound Swiftguard Cape",
-    "role": "damage",
-    "material": "leather",
-    "slot": "cape",
-    "profile": "attack_health"
-  },
-  {
-    "tier": 4,
-    "name": "Glassbound Ember Ring",
-    "role": "damage",
-    "material": "jewelry",
-    "slot": "ring",
-    "profile": "attack"
-  },
-  {
-    "tier": 4,
-    "name": "Glassbound Devotion Cape",
-    "role": "support",
-    "material": "cloth",
-    "slot": "cape",
-    "profile": "health"
-  },
-  {
-    "tier": 4,
-    "name": "Glassbound Clarity Ring",
-    "role": "support",
-    "material": "jewelry",
-    "slot": "ring",
-    "profile": "health"
+    "classId": "STONECALLER",
+    "name": "Stonecaller Staff",
+    "weaponKind": "staff",
+    "profile": "attack_health",
+    "hands": "two"
   }
+];
+var EQUIPMENT_V2_CLASS_ALT_WEAPONS = [
+  { classId: "IRONWARDEN", name: "Oathbound Greathammer", weaponKind: "greathammer", profile: "attack_health", hands: "two" },
+  { classId: "BASTION", name: "Citadel Warmaul", weaponKind: "warmaul", profile: "attack_health", hands: "two" },
+  { classId: "DREADGUARD", name: "Dread Falchion", weaponKind: "falchion", profile: "attack_defense", hands: "two" },
+  { classId: "WAYFINDER", name: "Wayfinder Shortbow", weaponKind: "shortbow", profile: "attack_health", hands: "two" },
+  { classId: "RAVAGER", name: "Ravager War Cleaver", weaponKind: "cleaver", profile: "attack_defense", hands: "two" },
+  { classId: "HEXWEAVER", name: "Hexweaver Staff", weaponKind: "hexstaff", profile: "attack", hands: "two" },
+  { classId: "KNIFE_DANCER", name: "Knife Dancer Venom Blades", weaponKind: "venom_blades", profile: "attack_health", hands: "dual" },
+  { classId: "DAWNKEEPER", name: "Dawnkeeper Crozier", weaponKind: "crozier", profile: "attack_health", hands: "two" },
+  { classId: "STONECALLER", name: "Stonecaller Totem", weaponKind: "totem", profile: "attack_defense", hands: "two" }
 ];
 var EQUIPMENT_V2_PIECES = [
   ...EQUIPMENT_V2_SETS.flatMap((set) => set.pieces.map((piece) => ({
@@ -44324,9 +44202,7 @@ var EQUIPMENT_V2_PIECES = [
     tier: set.tier,
     role: set.role,
     material: set.material
-  }))),
-  ...EQUIPMENT_V2_STANDALONE.map((piece) => ({ ...piece })),
-  ...EQUIPMENT_V2_EXPANDED_STANDALONES.map((piece) => ({ ...piece }))
+  })))
 ];
 
 // ../apps/mobile/src/content/equipment-v2-ids.ts
@@ -44464,14 +44340,36 @@ var ROLE_PROFILE_ORDER = {
   support: ["health", "attack_health", "defense_health"],
   all: ["attack_defense", "defense_health", "attack_health", "attack", "defense", "health"]
 };
-var catalogueProfiles = new Map(EQUIPMENT_V2_PIECES.map((p) => [p.id, p.profile]));
+var catalogueProfiles = new Map([
+  ...EQUIPMENT_V2_PIECES.map((p) => [p.id, p.profile]),
+  ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
+    "EQ2_WEAPON_T" + tier + "_" + p.classId,
+    p.profile
+  ])),
+  ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
+    "EQ2_ALT_WEAPON_T" + tier + "_" + p.classId,
+    p.profile
+  ]))
+]);
+var catalogueWeaponHands = new Map([
+  ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
+    "EQ2_WEAPON_T" + tier + "_" + p.classId,
+    p.hands
+  ])),
+  ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
+    "EQ2_ALT_WEAPON_T" + tier + "_" + p.classId,
+    p.hands
+  ]))
+]);
 function workshopProfileV2(piece) {
   const allowed2 = EQUIPMENT_V2_PROFILES[piece.slot], known2 = catalogueProfiles.get(piece.id);
   if (known2 && allowed2.includes(known2)) return known2;
   return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed2.includes(p)) ?? allowed2[0];
 }
 function workshopStatsV2(piece, quality) {
-  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1);
+  const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) : void 0;
+  const handBudget = hands && hands !== "one" ? (EQUIPMENT_V2_T1_SLOT_BUDGET.weapon + EQUIPMENT_V2_T1_SLOT_BUDGET.offhand) / EQUIPMENT_V2_T1_SLOT_BUDGET.weapon : 1;
+  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * handBudget;
   const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
   return { attack: total * split[0], defense: total * split[1], hp: total * split[2] * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
 }
@@ -44480,7 +44378,7 @@ function workshopStatsV2(piece, quality) {
 var round = (n) => Math.round(n);
 var pieces = LAUNCH_PIECES_V2.map(([id, name, tier, slot, role2, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id, name, tier, slot, role: role2, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
-  const stats6 = workshopStatsV2({ tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
+  const stats6 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
   return {
     id: p.id,
     name: p.name,

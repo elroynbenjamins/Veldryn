@@ -1,15 +1,21 @@
 import {CLASSES} from '../src/content/classes';
-import {statTreeV2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2,statTreeLabelV2} from '../src/core/stat-tree-concept-v2';
+import {statTreeV2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2,statTreeLabelV2,statTreeRouteV2,statTreeTakeRouteV2} from '../src/core/stat-tree-concept-v2';
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 for(const cls of CLASSES){
  const tree=statTreeV2(cls.id);
- ok(tree.paths.length===3&&tree.nodes.length===93,cls.id+' has three paths of 31 nodes');
+ ok(tree.paths.length===3&&tree.nodes.length===108,cls.id+' has three paths of 31 nodes plus three 5-node bridges');
  for(let path=0;path<3;path+=1){
-  const nodes=tree.nodes.filter(node=>node.path===path);
+  const nodes=tree.nodes.filter(node=>node.path===path&&!node.bridge);
   ok(nodes.filter(node=>node.root).length===1&&nodes.filter(node=>node.kind==='keystone').length===1&&nodes.filter(node=>node.kind==='notable').length===8,cls.id+' path '+path+' has one root, one mastery and eight notables');
-  ok(nodes.every(node=>node.neighbors.every(id=>tree.byId.get(id)?.path===path&&tree.byId.get(id)!.neighbors.includes(node.id))),cls.id+' links stay inside a path and are mutual');
+  ok(nodes.every(node=>node.neighbors.every(id=>tree.byId.get(id)!.neighbors.includes(node.id)&&(tree.byId.get(id)!.path===path||tree.byId.get(id)!.bridge))),cls.id+' links are mutual and only bridges cross paths');
+  const bridge=tree.nodes.filter(node=>node.bridge&&node.path===path);
+  ok(bridge.length===5&&bridge.filter(node=>node.kind==='notable').length===1,cls.id+' bridge '+path+' has five nodes with one hybrid Major');
+  const keystone=nodes.find(node=>node.kind==='keystone')!;
+  ok(keystone.effects.length===3&&keystone.effects.some(effect=>effect.amount<0),cls.id+' keystone '+path+' carries a trade-off');
+  ok(nodes.filter(node=>node.kind==='notable').every(node=>node.effects.length===2&&node.effects[0].stat!==node.effects[1].stat),cls.id+' Majors give two different stats');
  }
- ok(tree.nodes.every(node=>statTreeLabelV2(node.stat)!==node.stat&&node.amount>0),cls.id+' every node has a labelled stat');
+ ok(tree.nodes.every(node=>node.effects.every(effect=>statTreeLabelV2(effect.stat)!==effect.stat)&&node.amount>0),cls.id+' every node has labelled stats');
+ ok(new Set(tree.nodes.flatMap(node=>node.effects.map(effect=>effect.stat))).size>=10,cls.id+' offers at least ten different stats');
  const spots=new Set(tree.nodes.map(node=>Math.round(node.mapX*4)+':'+Math.round(node.mapY*4)));
  ok(spots.size===tree.nodes.length,cls.id+' no two nodes share a spot on the map');
 }
@@ -25,8 +31,11 @@ ok(statTreeApplyV2(tree,taken,10,{kind:'refund',id:root.id})===taken,'refunding 
 ok(statTreeTotalsV2(tree,taken).reduce((sum,row)=>sum+row.amount,0)===root.amount+second.amount,'totals add the taken nodes');
 ok(statTreeSanitizeV2(tree,taken,2).length===0&&statTreeSanitizeV2(tree,taken,10).length===2,'picks beyond the level budget are dropped');
 ok(statTreeApplyV2(tree,taken,10,{kind:'reset'}).length===0,'reset clears the tree');
-console.log('PASS: stat tree concept — three branching paths per class, connection, refund and budget rules');
-import {statTreeRouteV2,statTreeTakeRouteV2} from '../src/core/stat-tree-concept-v2';
+const bridgeMajor=tree.nodes.find(node=>node.bridge&&node.kind==='notable'&&node.path===0)!;
+const bridgeRoute=statTreeRouteV2(tree,new Set(),bridgeMajor.id);
+ok(bridgeRoute.length>0&&statTreeTakeRouteV2(tree,[],100,bridgeMajor.id).includes(bridgeMajor.id),'a bridge Major is reachable from a path origin');
+ok(new Set(bridgeMajor.effects.map(effect=>effect.stat)).size===2,'a bridge Major mixes the two paths');
+console.log('PASS: stat tree concept — three branching paths per class with bridges, connection, refund and budget rules');
 const mastery=tree.nodes.find(node=>node.kind==='keystone'&&node.path===0)!;
 ok(statTreeRouteV2(tree,new Set(),mastery.id).length===7&&statTreeRouteV2(tree,new Set(),mastery.id)[0]===root.id,'the route to a mastery starts at the path origin');
 ok(statTreeRouteV2(tree,new Set(taken),mastery.id).length===5&&statTreeRouteV2(tree,new Set(taken),root.id).length===0,'taken nodes are not on the route');

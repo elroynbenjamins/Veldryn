@@ -9,6 +9,8 @@ import {BodyPresentation,ClassId,GameState} from '../core/types';
 import {characterNameError,normalizeCharacterName} from '../core/character-creation';
 import {CLASS_COMBAT_TRAITS,CLASS_PLAYSTYLE,classSelectionDetails} from '../core/class-selection';
 import {creationT as ct,creationText} from '../i18n/creation';
+import {recentScreenText} from '../i18n/recent-screens';
+import {labelCaseV2} from '../ui/label-case';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {t} from '../i18n';
 import {UI_THEMES,type ThemeColors,type UiThemeId} from '../theme/theme';
@@ -131,7 +133,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
   <ScrollView ref={scroll} style={s.scroll} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <View pointerEvents={saving?'none':'auto'} style={s.section}>
     {step==='welcome'&&<>
-     <Text style={s.eyebrow}>{ct(language,'CREATE A CHARACTER')}</Text>
+     <Text style={s.eyebrow}>{labelCaseV2(ct(language,'CREATE A CHARACTER'),language)}</Text>
      <Text accessibilityRole="header" style={s.heading}>{ct(language,'Your adventure begins here.')}</Text>
      <Text style={s.description}>{ct(language,'Choose your class, name your character, and begin your journey through Asterfall.')}</Text>
      <View style={s.welcomeStage}>
@@ -156,7 +158,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      </Pressable>}
     </>}
     {step==='class'&&<>
-     <Text style={s.eyebrow}>{ct(language,'CREATE A CHARACTER')}</Text>
+     <Text style={s.eyebrow}>{labelCaseV2(ct(language,'CREATE A CHARACTER'),language)}</Text>
      <Text accessibilityRole="header" style={s.heading}>{t(language,'onboarding.chooseCalling')}</Text>
      <Text style={s.description}>{creationText(language,'Choose the playstyle that suits you.')}</Text>
      {/* ── Role tabs ── */}
@@ -169,13 +171,13 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      <View style={[s.hero,{borderColor:roleColor}]}>
       <Image accessible={false} source={classStageArt} resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%',opacity:.18}]}/>
       <Image accessible={false} source={classEmblemArtwork[selected.id]} resizeMode="contain" style={s.cinematicHeroArt}/>
-      <Text style={[s.roleTag,{color:roleColor,textAlign:'center'}]}>{ROLE_GLYPH[selected.role]} {ct(language,selected.role).toUpperCase()}</Text>
+      <Text style={[s.roleTag,{color:roleColor,textAlign:'center'}]}>{ROLE_GLYPH[selected.role]} {ct(language,selected.role)}</Text>
       <Text style={[s.heroTitle,{textAlign:'center'}]} numberOfLines={2}>{selected.name}</Text>
       <Text style={[s.heroDescription,{textAlign:'center'}]}>{creationText(language,selected.description)}</Text>
       <Text style={s.useHint}>{creationText(language,BEST_USE[selected.id])}</Text>
      </View>
      {/* ── Filtered class grid ── */}
-     <Text style={s.label}>{ct(language,'AVAILABLE CLASSES')} · {roleClasses.length}</Text>
+     <Text style={s.label}>{recentScreenText(language,'Available classes')} · {roleClasses.length}</Text>
      <View style={s.classGrid}>{CLASSES.map((item,i)=>{
       if(item.role!==selected.role)return null;
       const locked=lockedRoles.includes(item.role);
@@ -243,7 +245,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      <Text style={s.note}>{ct(language,'Your class cannot be changed after creating this character.')}</Text>
     </>}
     {step==='identity'&&<>
-     <Text style={s.eyebrow}>{ct(language,'CREATE A CHARACTER')}</Text>
+     <Text style={s.eyebrow}>{labelCaseV2(ct(language,'CREATE A CHARACTER'),language)}</Text>
      <Text accessibilityRole="header" style={s.heading}>{ct(language,'Name your adventurer')}</Text>
      <Text style={s.description}>{onTheme?ct(language,'Choose your character name and interface theme.'):ct(language,'Choose your character name.')}</Text>
      <View style={s.identityStage}>
@@ -261,7 +263,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
       <View style={s.inputMeta}><Text accessibilityLiveRegion="polite" style={[s.nameHint,nameTouched&&!!nameError&&s.invalidName]}>{nameTouched?(nameError?creationText(language,nameError):ct(language,'Valid name')):ct(language,'2–20 characters · Name required')}</Text><Text style={s.counter}>{name.length}/20</Text></View>
      </View>
      {!!onTheme&&<View style={s.themeBlock}>
-      <Text style={s.label}>{ct(language,'INTERFACE THEME')}</Text>
+      <Text style={s.label}>{labelCaseV2(ct(language,'INTERFACE THEME'),language)}</Text>
       <View style={s.themeGrid}>{THEME_IDS.map(id=>{
        const theme=UI_THEMES[id],isSelected=id===activeThemeId;
        return <Pressable key={id} accessibilityRole="button" accessibilityLabel={creationText(language,'{name} interface theme',{name:theme.name})} accessibilityState={{selected:isSelected,disabled:saving}} disabled={saving} onPress={()=>void onTheme?.(id)} style={({pressed})=>[s.themeCard,isSelected&&s.themeSelected,pressed&&s.pressed]}>
@@ -276,7 +278,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      </View>}
     </>}
     {step==='review'&&<>
-     <Text style={s.eyebrow}>{ct(language,'CREATE A CHARACTER')}</Text>
+     <Text style={s.eyebrow}>{labelCaseV2(ct(language,'CREATE A CHARACTER'),language)}</Text>
      <Text accessibilityRole="header" style={s.heading}>{t(language,'onboarding.ready')}</Text>
      <Text style={s.description}>{ct(language,'Review your choices before entering Asterfall.')}</Text>
      <View style={s.reviewHero}>
@@ -289,22 +291,22 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      <View style={s.summary}>
       <View style={s.summaryRow}><Text style={s.summaryLabel}>{t(language,'onboarding.characterName')}</Text><Text style={s.summaryValue}>{safeName}</Text></View>
       <View style={s.summaryRow}><Text style={s.summaryLabel}>{t(language,'onboarding.stepClass')}</Text><Text style={s.summaryValue}>{selected.name}</Text></View>
-      <View style={[s.summaryRow,!onTheme&&s.summaryLast]}><Text style={s.summaryLabel}>{ct(language,'ROLE')}</Text><Text style={[s.summaryValue,{color:roleColor}]}>{ct(language,selected.role)}</Text></View>
-      {!!onTheme&&<View style={[s.summaryRow,s.summaryLast]}><Text style={s.summaryLabel}>{ct(language,'INTERFACE THEME')}</Text><Text style={s.summaryValue}>{activeTheme.name}</Text></View>}
+      <View style={[s.summaryRow,!onTheme&&s.summaryLast]}><Text style={s.summaryLabel}>{labelCaseV2(ct(language,'ROLE'),language)}</Text><Text style={[s.summaryValue,{color:roleColor}]}>{ct(language,selected.role)}</Text></View>
+      {!!onTheme&&<View style={[s.summaryRow,s.summaryLast]}><Text style={s.summaryLabel}>{labelCaseV2(ct(language,'INTERFACE THEME'),language)}</Text><Text style={s.summaryValue}>{activeTheme.name}</Text></View>}
      </View>
      <View style={s.reviewNote}><Text style={s.reviewNoteText}>{ct(language,'Your class cannot be changed after creating this character.')}</Text></View>
-     <View style={s.firstStep}><Text style={s.firstStepTitle}>{ct(language,'WHAT HAPPENS NEXT')}</Text><Text style={s.firstStepDescription}>{ct(language,'A small first hunt. We will explain each new screen when you need it.')}</Text></View>
+     <View style={s.firstStep}><Text style={s.firstStepTitle}>{recentScreenText(language,'What happens next')}</Text><Text style={s.firstStepDescription}>{ct(language,'A small first hunt. We will explain each new screen when you need it.')}</Text></View>
     </>}
    </View>
   </ScrollView>
   <View style={s.footer}>
-   {!!saveError&&<View accessibilityRole="alert" style={s.saveErrorCard}><Text style={s.errorLabel}>{ct(language,'CHARACTER SAVE FAILED')}</Text><Text style={s.errorText}>{saveError}</Text></View>}
+   {!!saveError&&<View accessibilityRole="alert" style={s.saveErrorCard}><Text style={s.errorLabel}>{labelCaseV2(ct(language,'CHARACTER SAVE FAILED'),language)}</Text><Text style={s.errorText}>{saveError}</Text></View>}
    <View style={s.actions}>
     {(step!=='welcome'||!!onCancel)&&<Pressable accessibilityRole="button" disabled={saving} onPress={goBack} style={({pressed})=>[s.secondaryAction,pressed&&s.pressed]}>
      <Text style={s.secondaryText}>{step==='class'&&onCancel?cancelLabel??t(language,'common.back'):t(language,'common.back')}</Text>
     </Pressable>}
     <Pressable accessibilityRole="button" testID={'creation-next-'+step} disabled={saving||(step==='class'&&selectedLocked)||(step==='identity'&&!!nameError)} onPress={goNext} style={({pressed})=>[s.primaryAction,(saving||(step==='class'&&selectedLocked)||(step==='identity'&&!!nameError))&&s.disabled,pressed&&s.pressed]}>
-     <Text style={s.primaryText}>{saving?ct(language,'Saving character…'):step==='welcome'?ct(language,'CREATE A CHARACTER'):step==='class'?t(language,'onboarding.chooseIdentity'):step==='identity'?t(language,'onboarding.reviewCharacter'):ct(language,'Enter Asterfall')}</Text>
+     <Text style={s.primaryText}>{saving?ct(language,'Saving character…'):step==='welcome'?labelCaseV2(ct(language,'CREATE A CHARACTER'),language):step==='class'?t(language,'onboarding.chooseIdentity'):step==='identity'?t(language,'onboarding.reviewCharacter'):ct(language,'Enter Asterfall')}</Text>
     </Pressable>
    </View>
   </View>
@@ -324,10 +326,10 @@ function makeStyles(C:ThemeColors){
  progressSegmentDone:{backgroundColor:C.accent,opacity:0.65},
  progressSegmentActive:{backgroundColor:C.selectionLine},
  progressCaption:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
- progressText:{fontSize:10,lineHeight:15,letterSpacing:1,color:C.muted,fontWeight:'800',textTransform:'uppercase'},
+ progressText:{fontSize:11,lineHeight:15,color:C.muted,fontWeight:'800'},
  scroll:{flex:1},root:{width:'100%',maxWidth:520,alignSelf:'center',paddingHorizontal:16,paddingTop:16,paddingBottom:24},
  section:{gap:10},
- eyebrow:{fontSize:10,lineHeight:15,fontWeight:'900',letterSpacing:1.2,color:C.accent,textTransform:'uppercase'},
+ eyebrow:{fontSize:11,lineHeight:15,fontWeight:'900',color:C.accent},
  heading:{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:27,lineHeight:34,color:C.accentSoft,fontWeight:'600'},
  description:{fontSize:13,lineHeight:19,color:C.muted,marginBottom:2},
  flex:{flex:1,minWidth:0},
@@ -355,7 +357,7 @@ function makeStyles(C:ThemeColors){
  hero:{overflow:'hidden',backgroundColor:C.panel,borderWidth:1,borderRadius:12,padding:12,gap:6,alignItems:'center'},
  heroTitle:{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:22,lineHeight:27,color:C.accentSoft,fontWeight:'600',marginTop:3,marginBottom:3},
  heroDescription:{fontSize:12,lineHeight:17,color:C.text},
- roleTag:{fontSize:11,lineHeight:16,fontWeight:'900',letterSpacing:1},
+ roleTag:{fontSize:11,lineHeight:16,fontWeight:'900'},
  useHint:{fontSize:12,lineHeight:17,color:C.accent,textAlign:'center'},
  // Class grid
  classGrid:{flexDirection:'row',flexWrap:'wrap',gap:8,justifyContent:'flex-start'},
@@ -364,12 +366,12 @@ function makeStyles(C:ThemeColors){
  classCardLocked:{backgroundColor:C.panel2,borderColor:C.line},
  classIconLocked:{opacity:0.35},
  classTextLocked:{color:C.muted},
- classLockLabel:{fontSize:9,lineHeight:12,fontWeight:'800',textAlign:'center',color:C.muted},
+ classLockLabel:{fontSize:11,lineHeight:12,fontWeight:'800',textAlign:'center',color:C.muted},
  classSelectedMark:{position:'absolute',right:6,top:3,fontSize:11,fontWeight:'900',color:C.accentSoft},
  classIcon:{width:48,height:48},
  className:{fontSize:11,lineHeight:14,fontWeight:'800',color:C.text,textAlign:'center'},
- classRole:{fontSize:10,lineHeight:14,fontWeight:'700',color:C.muted,textAlign:'center'},
- label:{fontSize:10,lineHeight:16,color:C.muted,fontWeight:'900',letterSpacing:1},
+ classRole:{fontSize:11,lineHeight:14,fontWeight:'700',color:C.muted,textAlign:'center'},
+ label:{fontSize:11,lineHeight:16,color:C.muted,fontWeight:'900'},
  // Section tabs (underline style)
  sectionTabs:{flexDirection:'row',borderBottomWidth:1,borderBottomColor:C.line,gap:4},
  sectionTab:{flex:1,minHeight:44,justifyContent:'center',alignItems:'center',borderBottomWidth:2,borderBottomColor:'transparent'},
@@ -380,7 +382,7 @@ function makeStyles(C:ThemeColors){
  soloPartyRow:{flexDirection:'row',gap:12},
  ratingRow:{flexDirection:'row',gap:11},
  ratingItem:{flex:1,gap:6},
- ratingLabel:{fontSize:10,lineHeight:15,color:C.muted,fontWeight:'800'},
+ ratingLabel:{fontSize:11,lineHeight:15,color:C.muted,fontWeight:'800'},
  ratingBars:{flexDirection:'row',gap:3},
  ratingBar:{height:5,flex:1,borderRadius:3,backgroundColor:C.lineStrong},
  traits:{fontSize:12,lineHeight:18,color:C.accentSoft,fontWeight:'800'},
@@ -423,7 +425,7 @@ function makeStyles(C:ThemeColors){
  reviewArt:{width:112,height:112},
  reviewName:{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:25,lineHeight:31,color:C.accentSoft,fontWeight:'700',textAlign:'center'},
  reviewClass:{fontSize:13,lineHeight:19,color:C.text,textAlign:'center'},
- reviewLevel:{fontSize:10,lineHeight:15,color:C.accent,fontWeight:'900',letterSpacing:1},
+ reviewLevel:{fontSize:11,lineHeight:15,color:C.accent,fontWeight:'900'},
  summary:{backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:11,paddingHorizontal:12},
  summaryRow:{flexDirection:'row',gap:10,alignItems:'center',justifyContent:'space-between',paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.line},
  summaryLast:{borderBottomWidth:0},
@@ -432,7 +434,7 @@ function makeStyles(C:ThemeColors){
  reviewNote:{borderWidth:1,borderColor:C.warning,borderRadius:10,backgroundColor:C.warningSurface,padding:11},
  reviewNoteText:{fontSize:11,lineHeight:17,color:C.warning},
  firstStep:{borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2,padding:12,gap:4},
- firstStepTitle:{fontSize:10,lineHeight:16,fontWeight:'900',letterSpacing:1,color:C.accent},
+ firstStepTitle:{fontSize:11,lineHeight:16,fontWeight:'900',color:C.accent},
  firstStepDescription:{fontSize:12,lineHeight:18,color:C.text},
  // Footer
  footer:{backgroundColor:C.panel,borderTopColor:C.line,borderTopWidth:1,paddingHorizontal:16,paddingTop:10,paddingBottom:12,gap:8},
@@ -444,7 +446,7 @@ function makeStyles(C:ThemeColors){
  disabled:{opacity:0.4},
  pressed:{opacity:0.75},
  saveErrorCard:{width:'100%',maxWidth:488,alignSelf:'center',borderWidth:1,borderColor:C.bad,borderRadius:10,backgroundColor:C.badSurface,padding:10,gap:4},
- errorLabel:{fontSize:10,lineHeight:15,color:C.bad,fontWeight:'900'},
+ errorLabel:{fontSize:11,lineHeight:15,color:C.bad,fontWeight:'900'},
  errorText:{fontSize:12,lineHeight:18,color:C.bad},
  });
 }

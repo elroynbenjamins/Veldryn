@@ -6,6 +6,8 @@ import {accountText} from './account';
 /** New player-facing copy in Roadmap, Market Inbox and badges. Columns DE/ES/NL/IT/FR/RU/TR.
  * Only fixed product-authored UI strings belong here; never translate player or server content. */
 export const recentScreenTranslationRows = {
+  "Available classes": ["Verfügbare Klassen","Clases disponibles","Beschikbare klassen","Classi disponibili","Classes disponibles","Доступные классы","Mevcut sınıflar"],
+  "What happens next": ["Was als Nächstes passiert","Qué viene después","Wat er hierna gebeurt","Cosa succede dopo","La suite","Что дальше","Sonra ne olacak"],
   "Unsaved changes": ["Ungespeicherte Änderungen","Cambios sin guardar","Niet-opgeslagen wijzigingen","Modifiche non salvate","Modifications non enregistrées","Несохранённые изменения","Kaydedilmemiş değişiklikler"],
   "Kills": ["Besiegte Gegner","Bajas","Verslagen vijanden","Nemici sconfitti","Ennemis vaincus","Убийства","Öldürülen düşmanlar"],
   "Public profile": ["Öffentliches Profil","Perfil público","Openbaar profiel","Profilo pubblico","Profil public","Общедоступный профиль","Herkese açık profil"],

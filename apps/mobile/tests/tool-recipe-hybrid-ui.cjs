@@ -35,8 +35,7 @@ assert.match(panel,/equipmentCraftDurationSeconds\(state,recipeId\)/,'Inline too
 assert.match(panel,/tool\.recipe\.inputs\.map/,'Ingredients must come from the actual recipe definition');
 assert.match(panel,/state\.inventory\.stacks,\.\.\.state\.bank\.stacks/,'Ingredient and blueprint quantities include Inventory and Bank');
 assert.match(panel,/workingTowardItemSourceEntries\(state,input\.itemId\)/,'Missing materials reuse existing source resolution and region context');
-assert.match(panel,/onNavigate\(source\.destination\)/,'Missing material Find source shortcuts must navigate to exact destinations');
-assert.match(panel,/otherSourcesOpen\[input\.itemId\]/,'Additional sources must be optionally expandable');
+assert.match(panel,/onNavigate\(input\.source!\.destination\)/,'Missing material Find source shortcuts must navigate to exact destinations');
 assert.match(panel,/drop=monster\?\.drops\.find/,'Blueprint rate shown comes from actual drop data');
 assert.match(panel,/!learned&&tool\.blueprint&&!blueprintHeld/,'Hunt CTA should disappear if blueprint is owned or learned');
 assert.match(panel,/minHeight:44/,'Every material source control must meet minimum touch height');

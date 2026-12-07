@@ -21,9 +21,10 @@ assert.match(panel,/const selectTier=\(tier:Tier\)=>setInspected\(tier\)/);
 assert.match(panel,/accessibilityState=\{\{selected:isSelected\}\}/);
 assert.match(panel,/const defaultTool=\[\.\.\.tools\]\.reverse\(\)\.find\(tool=>equipped\.some/);
 assert.match(panel,/<GatheringToolInspector key=\{props\.skillId\}/);
-assert.match(panel,/s\.slotEmpty,!!active&&s\.slotOccupied/);
-assert.match(panel,/s\.slotEmpty,!!saved&&s\.slotOccupied/);
-assert.match(panel,/T\{tools\[0\]\.tier\}–T\{tools\[tools\.length-1\]\.tier\}/);
+// Simplified detail card: three short tabs and one row per copy slot (active, reserve, inventory).
+assert.match(panel,/\[\['saved',gt\('Tools'\)\],\['bonuses',gt\('Stats'\)\],\['recipe',gt\('Craft'\)\]\]/);
+assert.match(panel,/gt\('RESERVE'\)/);
+assert.doesNotMatch(panel,/TOOL TIERS · SELECT TO INSPECT/);
 assert.match(panel,/accessibilityState=\{\{expanded:totalsOpen\}\}/);
 assert.match(panel,/gatheringToolContribution\(selected,activeCopy\)/);
 assert.match(panel,/gatheringToolBonusLabel\(activeCopy\)/);
@@ -31,6 +32,5 @@ for(const command of ['tool_vault_activate','tool_vault_withdraw','tool_vault_sa
 assert.match(panel,/instanceId:stack\.instanceId/);
 assert.match(panel,/validateGatheringToolRoll/);
 assert.match(panel,/onOpenSmithing=\{openSmithing\}/);
-assert.ok(panel.includes("gt('Only the active tool contributes bonuses. The reserve stays outside Inventory until withdrawn.')"));
-for(const key of ["ACTION TIME","RARE FINDS","Shorter gathering actions","Slower without tools","How tool bonuses work","Not equipped","tier time"])assert.ok(locale.includes(JSON.stringify(key)+':'),key);
+for(const key of ["ACTION TIME","RARE FINDS","Slower without tools","How tool bonuses work","Not equipped","tier time"])assert.ok(locale.includes(JSON.stringify(key)+':'),key);
 console.log('PASS: compact gathering tier selector, visible totals, progressive math, exact-copy vault and recipe navigation');

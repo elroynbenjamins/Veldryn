@@ -31,11 +31,11 @@ interface Props{
  onNavigateCraftingSource?:(destination:WorkingTowardDestination)=>void;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- root:{gap:8},header:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},
+ root:{gap:8},
  eyebrow:{fontSize:11,fontWeight:'900',letterSpacing:.7,color:C.muted},
  sub:{fontSize:11,lineHeight:16,color:C.muted},
- info:{fontSize:12,color:C.info},
- good:{fontSize:12,color:C.good,fontWeight:'800'},
+ info:{fontSize:12,color:C.info,fontWeight:'700'},
+ warn:{fontSize:12,color:C.warning,fontWeight:'700'},
  tiers:{flexGrow:1,flexDirection:'row',gap:5,paddingBottom:3},
  tier:{flexGrow:1,minWidth:65,minHeight:64,borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel2,paddingVertical:5,paddingHorizontal:5,alignItems:'center',justifyContent:'center',gap:2},
  tierWide:{minWidth:76},
@@ -43,48 +43,45 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  tierIconRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},
  tierActiveMark:{fontSize:12,color:C.good,fontWeight:'900'},
  tierFocus:{borderColor:C.info},
- metrics:{flexDirection:'row',flexWrap:'wrap',gap:6},
- metric:{flexGrow:1,flexBasis:82,minWidth:0,gap:2,padding:6,backgroundColor:C.panel2,borderWidth:1,borderColor:C.line,borderRadius:8},
+ metrics:{flexDirection:'row',gap:6},
+ metric:{flex:1,minWidth:0,alignItems:'center',gap:1,paddingVertical:7,paddingHorizontal:4,backgroundColor:C.panel2,borderWidth:1,borderColor:C.line,borderRadius:8},
+ metricLabel:{fontSize:10,fontWeight:'900',letterSpacing:.5,color:C.muted},
+ metricValue:{fontSize:16,fontWeight:'900'},
  tierSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},
  tierLabel:{fontSize:11,color:C.text,fontWeight:'900'},
  tierCount:{fontSize:10,color:C.muted,fontWeight:'700',textAlign:'center'},
  tierActive:{color:C.good},
- details:{borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2,padding:9,gap:8},
- detailsHead:{flexDirection:'row',alignItems:'center',gap:9},
+ details:{borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2,padding:10,gap:10},
+ detailsHead:{flexDirection:'row',alignItems:'center',gap:10},
  detailsName:{fontSize:15,fontWeight:'800',color:C.text,flexShrink:1},
- statusLine:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:5},
- slots:{flexDirection:'row',flexWrap:'wrap',gap:6},
- slotEmpty:{flexGrow:1,flexBasis:115,minWidth:0},
- slotOccupied:{flexBasis:'100%'},
  headCopy:{flex:1,minWidth:0,gap:2},
- tabs:{flexDirection:'row',flexWrap:'wrap',gap:3,borderWidth:1,borderColor:C.line,borderRadius:8,padding:3},
- tab:{flexGrow:1,flexBasis:76,minWidth:0,minHeight:44,justifyContent:'center',alignItems:'center',borderWidth:1,borderColor:'transparent',borderRadius:7},
- tabActive:{backgroundColor:C.selection,borderColor:C.selectionLine},
- tabText:{color:C.muted,fontSize:11,fontWeight:'800',textAlign:'center',paddingHorizontal:3},
+ pill:{fontSize:10,fontWeight:'900',color:C.muted,borderWidth:1,borderColor:C.lineStrong,borderRadius:6,paddingHorizontal:7,paddingVertical:4,overflow:'hidden',alignSelf:'flex-start'},
+ pillGood:{color:C.good,borderColor:C.good},
+ pillWarn:{color:C.warning,borderColor:C.warning},
+ tabs:{flexDirection:'row',gap:3,borderRadius:8,padding:3,backgroundColor:C.panel},
+ tab:{flex:1,minWidth:0,minHeight:40,justifyContent:'center',alignItems:'center',borderRadius:6},
+ tabActive:{backgroundColor:C.selection},
+ tabText:{color:C.muted,fontSize:12,fontWeight:'800',textAlign:'center',paddingHorizontal:3},
  tabTextActive:{color:C.text},
- copy:{borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel2,padding:8,gap:6},
- copyActive:{borderColor:C.good},
- copyHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:4},
- copyLabel:{fontSize:11,color:C.text,fontWeight:'800',flexShrink:1},
- copyBadge:{fontSize:10,fontWeight:'800',color:C.muted,borderWidth:1,borderColor:C.lineStrong,borderRadius:5,paddingHorizontal:6,paddingVertical:3},
- copyBadgeActive:{color:C.good,borderColor:C.good},
- copyActions:{flexDirection:'row',flexWrap:'wrap',gap:7},
- action:{flexGrow:1,flexBasis:115,minWidth:0},
- row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10,paddingVertical:8,borderBottomWidth:1,borderBottomColor:C.line},
+ slotList:{gap:0},
+ slotRow:{flexDirection:'row',alignItems:'center',gap:8,minHeight:52,paddingVertical:7,borderBottomWidth:1,borderBottomColor:C.line},
+ slotCopy:{flex:1,minWidth:0,gap:2},
+ slotLabel:{fontSize:10,fontWeight:'900',letterSpacing:.6,color:C.muted},
+ slotValue:{fontSize:12,color:C.text,fontWeight:'700'},
+ slotValueGood:{fontSize:12,color:C.good,fontWeight:'800'},
+ slotValueEmpty:{fontSize:12,color:C.muted},
+ slotActions:{flexDirection:'row',gap:6},
+ slotAction:{minWidth:84},
+ emptyBlock:{gap:8,paddingTop:10},
+ row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10,paddingVertical:9,borderBottomWidth:1,borderBottomColor:C.line},
+ rowLast:{borderBottomWidth:0},
  rowLabel:{fontSize:12,color:C.muted,flexShrink:1},
  rowValue:{fontSize:12,color:C.text,fontWeight:'800',textAlign:'right',flexShrink:1},
- showTotals:{minHeight:44,padding:10,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,borderRadius:8,justifyContent:'center'},
+ showTotals:{minHeight:44,padding:10,justifyContent:'center',alignItems:'center'},
  showTotalsText:{fontSize:11,color:C.info,fontWeight:'800'},
  totals:{gap:8,padding:10,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel2},
- totalValues:{flexDirection:'row',gap:5},
- total:{flex:1,minWidth:0,alignItems:'center',gap:4},
- totalNumber:{fontSize:17,color:C.text,fontWeight:'900'},
- totalCaption:{fontSize:10,color:C.muted,textAlign:'center'},
  note:{fontSize:11,lineHeight:17,color:C.muted},
- emptyHint:{fontSize:11,color:C.muted,lineHeight:17},
- inventoryChoice:{flexDirection:'row',alignItems:'center',gap:8,paddingVertical:7,borderTopWidth:1,borderTopColor:C.line},
- inventoryChoiceLabel:{flex:1,minWidth:0,fontSize:11,color:C.text},
- recipeView:{gap:8}
+ emptyHint:{fontSize:12,color:C.muted,textAlign:'center'},
 });}
 function copyLabel(copy?:CraftedGatheringTool){
  return copy?copy.rarity+' · Q'+copy.quality+' · '+gatheringToolBonusLabel(copy):'Legacy · Uncommon · Q50 · Base bonus only';
@@ -119,7 +116,6 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
  const [totalsOpen,setTotalsOpen]=useState(false);
  if(!tools.length)return null;
  const effects=gatheringToolEffects(state,skillId),totals=gatheringToolTotalBreakdown(effects);
- const storedCount=tools.reduce((sum,tool)=>sum+(equipped.some(entry=>entry.tier===tool.tier)?1:0)+(reservedGatheringTool(state,skillId,tool.tier)?1:0),0);
  const dispatch=(type:string,args:Record<string,unknown>)=>onCommand({type,args});
  const selected=tools.find(tool=>tool.tier===inspected)??defaultTool;
  const selectTier=(tier:Tier)=>setInspected(tier);
@@ -154,19 +150,21 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
   else onViewToolRecipes();
  };
  const activeContribution=selected?gatheringToolContribution(selected,activeCopy):undefined;
+ const lockedSelected=!!selected&&!canEquip;
+ const requirementText=selected?gl(skillId)+' '+selected.unlockLevel+' · '+gt('Character level')+' '+selected.requiredCharacterLevel:'';
+ const metricTiles:[string,string,string][]=[
+  [gt('SPEED'),effects.count?'−'+gatheringToolPercent(totals.effectivePercent)+'%':'+15%',effects.count?C.good:C.warning],
+  [gt('RARE FINDS'),'+'+gatheringToolPercent(totals.rarityChanceRelativePercent)+'%',C.info],
+  [gl(skillId)+' XP','+'+gatheringToolPercent(totals.skillXpRelativePercent)+'%',C.text],
+ ];
  return <View style={s.root}>
-  <View style={s.header}>
-   <View style={{flex:1,minWidth:0,gap:3}}>
-    <Text style={s.eyebrow}>{gt('TOOL TIERS · SELECT TO INSPECT')}</Text>
-    <Text style={s.sub}>{storedCount} {gt('saved copies')} · {gt('Up to 2 per tier')}</Text>
-   </View>
-   <Text style={s.sub}>T{tools[0].tier}–T{tools[tools.length-1].tier}</Text>
-  </View>
   <View style={s.metrics}>
-   <View style={s.metric}><Text style={s.eyebrow}>{gt('ACTION TIME')}</Text><Text style={[s.totalNumber,{color:effects.count?C.good:C.warning}]}>{effects.count?'−'+gatheringToolPercent(totals.effectivePercent)+'%':'+15%'}</Text><Text style={s.sub}>{effects.count?gt('Shorter gathering actions'):gt('Slower without tools')}</Text></View>
-   <View style={s.metric}><Text style={s.eyebrow}>{gt('RARE FINDS')}</Text><Text style={[s.totalNumber,{color:C.info}]}>+{gatheringToolPercent(totals.rarityChanceRelativePercent)}%</Text><Text style={s.sub}>{gt('relative chance')}</Text></View>
-   <View style={s.metric}><Text style={s.eyebrow}>{gl(skillId)} XP</Text><Text style={s.totalNumber}>+{gatheringToolPercent(totals.skillXpRelativePercent)}%</Text></View>
+   {metricTiles.map(([label,value,color])=><View key={label} style={s.metric}>
+    <Text numberOfLines={1} style={s.metricLabel}>{label}</Text>
+    <Text style={[s.metricValue,{color}]}>{value}</Text>
+   </View>)}
   </View>
+  {!effects.count?<Text style={s.sub}>{gt('Slower without tools')}</Text>:null}
   <ScrollView ref={selector} horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false}
     contentContainerStyle={s.tiers} keyboardShouldPersistTaps="handled"
     onContentSizeChange={()=>{contentMeasured.current=true;revealInitialTier();}}>
@@ -201,66 +199,57 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
   </ScrollView>
   {selected?<View style={s.details}>
     <View style={s.detailsHead}>
-     <GatheringToolArtwork itemId={selected.id} size={small?44:56}/>
+     <GatheringToolArtwork itemId={selected.id} size={small?40:48}/>
      <View style={s.headCopy}>
-      <Text style={s.eyebrow}>{gt('TIER {tier}',{tier:selected.tier})} · {Number(!!active)+Number(!!saved)}/2</Text>
-      <Text style={s.detailsName}>{localizedItemName(language,selected.id)}</Text>
-      <View style={s.statusLine}>
-       <Text style={s.info}>{Math.round((1-selected.actionTimeMultiplier)*100)}% {gt('shorter action time')}</Text>
-       <Text style={[s.copyBadge,active&&s.copyBadgeActive]}>{active?gt('ACTIVE'):gt('Not equipped')}</Text>
-      </View>
-      {!canEquip?<Text style={s.sub}>{gl(skillId)} {gt('required')} {selected.unlockLevel} · {gt('Character level required')} {selected.requiredCharacterLevel}</Text>:null}
+      <Text numberOfLines={2} style={s.detailsName}>{localizedItemName(language,selected.id)}</Text>
+      <Text style={s.info}>−{Math.round((1-selected.actionTimeMultiplier)*100)}% {gt('shorter action time')}</Text>
      </View>
+     <Text style={[s.pill,active?s.pillGood:lockedSelected?s.pillWarn:null]}>{active?gt('ACTIVE'):lockedSelected?'🔒 '+gt('Locked'):gt('Not equipped')}</Text>
     </View>
+    {lockedSelected?<Text style={s.warn}>{gt('Requires')} {requirementText}</Text>:null}
     <View style={s.tabs}>
-     {([['saved',gt('Saved Tools')],['bonuses',gt('Bonuses')],['recipe',gt('Recipe')]] as const).map(([key,label])=>
+     {([['saved',gt('Tools')],['bonuses',gt('Stats')],['recipe',gt('Craft')]] as const).map(([key,label])=>
       <Pressable key={key} accessibilityRole="tab" accessibilityState={{selected:tab===key}} onPress={()=>setTab(key)}
         style={({pressed})=>[s.tab,tab===key&&s.tabActive,pressed&&{opacity:.72}]}>
        <Text style={[s.tabText,tab===key&&s.tabTextActive]}>{label}</Text>
       </Pressable>)}
     </View>
-    {tab==='saved'?<View style={{gap:7}}>
-      <View style={s.slots}>
-      <View style={[s.copy,s.slotEmpty,!!active&&s.slotOccupied,active&&s.copyActive]}>
-       <View style={s.copyHead}><Text style={s.copyLabel}>{gt('ACTIVE TOOL')}</Text><Text style={[s.copyBadge,active&&s.copyBadgeActive]}>{active?gt('ACTIVE'):gt('EMPTY')}</Text></View>
-       {active?<><Text style={s.good}>{copyLabel(activeCopy)}</Text>
-        <Text style={s.sub}>{gt('This copy currently contributes to gathering.')}</Text>
-        <View style={s.copyActions}><View style={s.action}><GameButton compact title={gt('Move to Inventory')} tone="secondary" onPress={()=>dispatch('unequip_tool',{id:active.id})}/></View><View style={s.action}><GameButton compact title={gt('To Bank')} tone="secondary" onPress={()=>dispatch('unequip_tool',{id:active.id,to:'bank'})}/></View></View>
-       </>:<Text style={s.emptyHint}>{gt('Choose an inventory copy below to equip this tier.')}</Text>}
+    {tab==='saved'?<View style={s.slotList}>
+      <View style={s.slotRow}>
+       <View style={s.slotCopy}>
+        <Text style={s.slotLabel}>{gt('ACTIVE')}</Text>
+        <Text numberOfLines={2} style={active?s.slotValueGood:s.slotValueEmpty}>{active?copyLabel(activeCopy):gt('Empty')}</Text>
+       </View>
+       {active?<View style={s.slotAction}><GameButton compact title={gt('Unequip')} tone="secondary" onPress={()=>dispatch('unequip_tool',{id:active.id})}/></View>:null}
       </View>
-      <View style={[s.copy,s.slotEmpty,!!saved&&s.slotOccupied]}>
-       <View style={s.copyHead}><Text style={s.copyLabel}>{gt('SAVED RESERVE')}</Text><Text style={s.copyBadge}>{saved?gt('SAVED'):gt('EMPTY')}</Text></View>
-       {saved?<><Text style={s.info}>{copyLabel(saved.copy)}</Text>
-        <Text style={s.sub}>{gt('Stored safely; grants no bonus until activated.')}</Text>
-        <View style={s.copyActions}>
-         <View style={s.action}><GameButton title={gt('Activate')} selected tone="primary" onPress={()=>dispatch('tool_vault_activate',{skillId,tier:selected.tier})} disabled={!canEquip}/></View>
-         <View style={s.action}><GameButton compact title={gt('Move to Inventory')} tone="secondary" onPress={()=>dispatch('tool_vault_withdraw',{skillId,tier:selected.tier})}/></View>
-         <View style={s.action}><GameButton compact title={gt('To Bank')} tone="secondary" onPress={()=>dispatch('tool_vault_withdraw',{skillId,tier:selected.tier,to:'bank'})}/></View>
-        </View>
-       </>:<Text style={s.emptyHint}>{gt('Save a second copy here to switch without using Inventory.')}</Text>}
+      <View style={s.slotRow}>
+       <View style={s.slotCopy}>
+        <Text style={s.slotLabel}>{gt('RESERVE')}</Text>
+        <Text numberOfLines={2} style={saved?s.slotValue:s.slotValueEmpty}>{saved?copyLabel(saved.copy):gt('Empty')}</Text>
+       </View>
+       {saved?<View style={s.slotActions}>
+        <View style={s.slotAction}><GameButton compact title={gt('Activate')} tone="primary" disabled={!canEquip} onPress={()=>dispatch('tool_vault_activate',{skillId,tier:selected.tier})}/></View>
+        <View style={s.slotAction}><GameButton compact title={gt('Take out')} tone="secondary" onPress={()=>dispatch('tool_vault_withdraw',{skillId,tier:selected.tier})}/></View>
+       </View>:null}
       </View>
-      </View>
-      {(!active||!saved)?<View style={{gap:6}}>
-       <Text style={s.eyebrow}>{gt('AVAILABLE IN INVENTORY')}</Text>
-       {held.map(({stack,copy},index)=><View key={stack.instanceId??'legacy-'+index} style={s.inventoryChoice}>
-        <Text style={s.inventoryChoiceLabel}>{copyLabel(copy)}{stack.quantity>1?' · ×'+stack.quantity:''}</Text>
-        <View style={{minWidth:72,maxWidth:'48%'}}><GameButton compact title={!active?gt('Equip'):gt('Save')} tone="secondary" disabled={!active&&!canEquip} onPress={()=>dispatch(active?'tool_vault_save':'equip_tool',{id:selected.id,...(stack.instanceId?{instanceId:stack.instanceId}:{})})}/></View>
-       </View>)}
-       {!held.length?<Text style={s.emptyHint}>{gt('No additional copy in Inventory. Craft one in Smithing or withdraw one from Bank.')}</Text>:null}
-       {inBank&&onWithdrawTool?<GameButton title={gt('Withdraw from Bank')} tone="secondary" onPress={()=>onWithdrawTool(selected.id)}/>:null}
-       {inBank&&!onWithdrawTool?<GameButton title={gt('Open Inventory')} tone="secondary" onPress={onInventory}/>:null}
-       <GameButton compact title={gt('Craft another tool')} tone={!held.length&&!inBank?'primary':'secondary'} onPress={openSmithing}/>
+      {(!active||!saved)&&held.map(({stack,copy},index)=><View key={stack.instanceId??'legacy-'+index} style={s.slotRow}>
+       <View style={s.slotCopy}>
+        <Text style={s.slotLabel}>{gt('Inventory')}{stack.quantity>1?' ×'+stack.quantity:''}</Text>
+        <Text numberOfLines={2} style={s.slotValue}>{copyLabel(copy)}</Text>
+       </View>
+       <View style={s.slotAction}><GameButton compact title={!active?gt('Equip'):gt('Save')} tone={!active?'primary':'secondary'} disabled={!active&&!canEquip} onPress={()=>dispatch(active?'tool_vault_save':'equip_tool',{id:selected.id,...(stack.instanceId?{instanceId:stack.instanceId}:{})})}/></View>
+      </View>)}
+      {!active&&!saved&&!held.length?<View style={s.emptyBlock}>
+       <Text style={s.emptyHint}>{gt('No copies yet')}</Text>
+       {inBank?<GameButton title={gt('Withdraw from Bank')} tone="secondary" onPress={()=>onWithdrawTool?onWithdrawTool(selected.id):onInventory()}/>:null}
+       <GameButton title={gt('Craft')} tone={inBank?'secondary':'primary'} onPress={()=>setTab('recipe')}/>
       </View>:null}
-      <Text style={s.note}>{gt('Only the active tool contributes bonuses. The reserve stays outside Inventory until withdrawn.')}</Text>
      </View>:null}
-    {tab==='bonuses'?<View style={{gap:4}}>
-      <View style={s.row}><Text style={s.rowLabel}>{gt('Base tier speed')}</Text><Text style={s.rowValue}>{Math.round((1-selected.actionTimeMultiplier)*100)}%</Text></View>
-      <View style={s.row}><Text style={s.rowLabel}>{gt('Rarity and Quality')}</Text><Text style={s.rowValue}>{activeCopy?activeCopy.rarity+' · Q'+activeCopy.quality:active?'Legacy · Q50':gt('No active copy')}</Text></View>
-      <View style={s.row}><Text style={s.rowLabel}>{gt('Adjusted tier reduction')}</Text><Text style={s.rowValue}>{activeContribution&&active?gatheringToolPercent(activeContribution.adjustedBasePercent)+'%':'—'}</Text></View>
-      <View style={s.row}><Text style={s.rowLabel}>{gt('Random bonus roll')}</Text><Text style={s.rowValue}>{activeCopy?gatheringToolBonusLabel(activeCopy):gt('None')}</Text></View>
-      <View style={s.row}><Text style={s.rowLabel}>{gl(skillId)} {gt('required')}</Text><Text style={s.rowValue}>{selected.unlockLevel}</Text></View>
-      <View style={s.row}><Text style={s.rowLabel}>{gt('Character level required')}</Text><Text style={s.rowValue}>{selected.requiredCharacterLevel}</Text></View>
-      <Text style={s.note}>{gt('Tier speed bonuses add across equipped tiers. Speed rolls reduce the remaining time; rare-find and skill XP rolls apply only to this skill.')}</Text>
+    {tab==='bonuses'?<View>
+      <View style={s.row}><Text style={s.rowLabel}>{gt('SPEED')}</Text><Text style={s.rowValue}>{activeContribution&&active?'−'+gatheringToolPercent(activeContribution.adjustedBasePercent)+'%':'−'+Math.round((1-selected.actionTimeMultiplier)*100)+'%'}</Text></View>
+      <View style={s.row}><Text style={s.rowLabel}>{gt('Rarity and Quality')}</Text><Text style={s.rowValue}>{activeCopy?activeCopy.rarity+' · Q'+activeCopy.quality:active?'Legacy · Q50':'—'}</Text></View>
+      <View style={s.row}><Text style={s.rowLabel}>{gt('Random bonus roll')}</Text><Text style={s.rowValue}>{activeCopy?gatheringToolBonusLabel(activeCopy):'—'}</Text></View>
+      <View style={[s.row,s.rowLast]}><Text style={s.rowLabel}>{gt('Requires')}</Text><Text style={[s.rowValue,{color:canEquip?C.good:C.warning}]}>{requirementText}</Text></View>
      </View>:null}
     {tab==='recipe'?<ToolRecipeInlinePanel state={state} tool={selected} key={selected.id} blueprintDestination={blueprintDestination}
       onNavigate={onNavigateCraftingSource} onOpenSmithing={openSmithing}/>:null}

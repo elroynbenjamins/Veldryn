@@ -39,7 +39,8 @@ type Draft={
  signatureIds:string[];
 };
 type Saved={name:string;draft:Draft}|null;
-const TAB_LABELS:Readonly<Record<Tab,string>>={skills:'Skills',talents:'Skill tree',stats:'Stat tree',builds:'Builds'};
+/** Short labels fit four tabs in one row on a phone; Talents is the skill tree, Stats the stat tree. */
+const TAB_LABELS:Readonly<Record<Tab,string>>={skills:'Skills',talents:'Talents',stats:'Stats',builds:'Builds'};
 const UNLOCK_SKILL=[1,1,10,20,30,40];
 const UNLOCK_NODE=[10,20,30];
 const TALENT_LEVELS=[10,15,20,25,30,35,40,45,50];

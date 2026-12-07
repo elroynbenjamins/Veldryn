@@ -10,7 +10,7 @@ const detail=fs.readFileSync(path.join(root,'src/content/skills-v2-preview-descr
 const app=fs.readFileSync(path.join(root,'App.tsx'),'utf8');
 assert.match(content,/SKILLS_V2_PUBLIC_ENABLED=false/,'Preview must default to private');
 assert.doesNotMatch(app,/SkillsV2PreviewScreen/,'Preview must not be routed in live app');
-assert.match(screen,/DEVELOPMENT PREVIEW · No live character changes/);
+assert.match(screen,/Preview · choices here are not saved to your character yet/);
 assert.match(screen,/useGameTheme/);
 assert.match(screen,/<TabsV2<Tab>/);
 assert.match(fs.readFileSync(path.join(root,'src/components/GameUiV2.tsx'),'utf8'),/accessibilityRole="tablist"/);
@@ -66,8 +66,8 @@ console.log('PASS: hidden Skills 2.0 preview has nine classes, 162 variants, 81 
 const mastery=fs.readFileSync(path.join(root,'src/components/CombinedClassMasteryV2.tsx'),'utf8');
 const masteryProjection=fs.readFileSync(path.join(root,'src/core/combined-class-mastery-preview-v2.ts'),'utf8');
 assert.doesNotMatch(screen,/CLASS TRAINING \(UNCHANGED\)|classSkillsFor|discipline\[|trainingFocus/);
-assert.match(screen,/\{id:'overview',label:'Overview'\},\{id:'skills',label:'Skills'\}/);
-assert.match(screen,/\{id:'talents',label:'Skill tree'\},\{id:'stats',label:'Stat tree'\},\{id:'builds',label:'Builds'\}/,'the skill tree and the stat tree are separate tabs');
+assert.match(screen,/initialTab==='overview'\?'skills'/,'older callers asking for the overview land on Skills');
+assert.match(screen,/skills:'Skills',talents:'Talents',stats:'Stats',builds:'Builds'/,'the skill tree and the stat tree are separate tabs');
 assert.match(screen,/const renderStats=/,'the stat tree has its own tab body');
 assert.doesNotMatch(screen,/tab==='overview'\?<>[\s\S]{0,400}Open stat tree/,'the stat tree is no longer tucked into the overview');
 assert.equal((screen.match(/<CombinedClassMasteryV2 /g)||[]).length,2,'Local and repository paths each show one mastery card');
@@ -80,11 +80,11 @@ assert.doesNotMatch(mastery,/\bonCommand\b|\bfetch\(|\bAsyncStorage\b|supabase\.
 assert.doesNotMatch(app,/CombinedClassMasteryV2|combined-class-mastery-preview-v2/);
 console.log('PASS: hidden single mastery UI, unchanged tab IDs, exact scope and unavailable evidence guard');
 
-assert.match(screen,/accessibilityLabel="Stats, open stat tree"/);
-assert.match(screen,/disabled=\{!scopedTree\} onPress=\{\(\)=>setShowPassiveTree\(true\)\}/);
-assert.match(screen,/accessibilityLabel="Abilities, open ability choices" onPress=\{\(\)=>setTab\('skills'\)\}/);
+assert.match(screen,/<StatTreeBoardV2 classId=\{classId\} level=\{level\}/,'without a server tree the Stat tree tab shows the local constellation');
+assert.match(screen,/<SkillIconV2 classId=\{classId\} name=\{skill.name\} variant=\{variant\}/,'variants show their own skill icon');
+assert.match(screen,/<TabsV2<Tab> options=\{tabOptions\}/);
 const account=fs.readFileSync(path.join(root,'src/screens/MoreScreen.tsx'),'utf8');
 assert.match(account,/const accountDomains:Record<MoreDestination,GameplayDomainV2>/);
 assert.match(account,/tint=tintOverride\?\?gameplayAccentV2\(C,accountDomains\[id\]\)/);
 assert.doesNotMatch(account,/items:\[[^\]]*'Arena'/);
-console.log('PASS: private combat shortcuts and Account semantic identity contract');
+console.log('PASS: combat build tabs, local stat tree and Account semantic identity contract');

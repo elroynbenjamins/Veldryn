@@ -17,6 +17,6 @@ assert.match(tree,/pendingRef.current\|\|tree.busy\|\|awaitingRevision!==null\|\
 assert.match(tree,/node.allocated\?setConfirmation\(\{kind:'refund'/);
 assert.match(tree,/tree.resetAllowed/);
 assert.match(skills,/passiveTree.characterId===characterId/);
-assert.match(skills,/value:level<30\?'Lv 30'/);
+assert.match(skills,/level<30\?'Lv 30'/);
 assert.doesNotMatch(read('App.tsx'),/PassiveTreeV2Modal|SkillsV2PreviewScreen/);
 console.log('PASS: passive tree hierarchy, list inspection, responsive controls and existing mutation safeguards');

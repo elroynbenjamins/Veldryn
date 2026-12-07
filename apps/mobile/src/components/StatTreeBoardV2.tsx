@@ -41,18 +41,19 @@ export function StatTreeBoardV2({classId,level,taken,onChange,footer}:{classId:C
 
  const all=view==='all';
  const unit=all?(width-24)/15.4:Math.min((width-60)/6.8,64);
- const height=all?width+24:unit*7.75+56;
- const base=all?height/2+8:height-30;
+ // Room above the map for the top path label, so it never covers that path's Keystone.
+ const height=all?width+60:unit*7.75+56;
+ const base=all?height/2+26:height-30;
  const position=(node:StatTreeNodeV2)=>all?{x:width/2+node.mapX*unit,y:base+node.mapY*unit}:{x:width/2+node.x*unit,y:base-node.y*unit};
  // A path view shows its own nodes; bridges live on the whole map, where they connect two paths.
  const shown=all?tree.nodes:tree.nodes.filter(node=>node.path===view&&!node.bridge);
  const shownSet=new Set(shown.map(node=>node.id));
  const origin={x:width/2,y:base};
  const line=(key:string,from:{x:number;y:number},to:{x:number;y:number},mode:'taken'|'route'|'idle',color:string)=>{
-  const dx=to.x-from.x,dy=to.y-from.y,length=Math.sqrt(dx*dx+dy*dy),tone=mode==='taken'?color:mode==='route'?C.good:C.lineStrong;
+  const dx=to.x-from.x,dy=to.y-from.y,length=Math.sqrt(dx*dx+dy*dy),bridgeIdle=mode==='idle'&&color===C.good,tone=mode==='taken'?color:mode==='route'||bridgeIdle?C.good:C.lineStrong;
   const bar=(suffix:string,thick:number,background:string,opacity:number)=><View key={key+suffix} pointerEvents="none" style={{position:'absolute',left:(from.x+to.x)/2-length/2,top:(from.y+to.y)/2-thick/2,width:length,height:thick,borderRadius:thick,backgroundColor:background,opacity,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
   // A lit link is a thin bright core over a soft halo; an unlit one is a hairline.
-  return mode==='idle'?[bar('',all?1:1.5,tone,.7)]:[bar('h',all?4:8,tone,.22),bar('',all?1.5:2.5,tone,1)];
+  return mode==='idle'?[bar('',all?1:1.5,tone,bridgeIdle?.45:.7)]:[bar('h',all?4:8,tone,.22),bar('',all?1.5:2.5,tone,1)];
  };
  const lit=(id:string|null)=>id===null||takenSet.has(id);
  const linkMode=(a:string|null,b:string)=>{

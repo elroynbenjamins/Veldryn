@@ -1699,12 +1699,12 @@ export const socialTranslationRows = {
     "Chiudi dettagli",
     "Fermer les détails"
   ],
-  "PARTY INVITES": [
-    "GRUPPENEINLADUNGEN",
-    "INVITACIONES DE GRUPO",
-    "GROEPSUITNODIGINGEN",
-    "INVITI AL GRUPPO",
-    "INVITATIONS DE GROUPE"
+  "Party invites": [
+    "Gruppeneinladungen",
+    "Invitaciones de grupo",
+    "Groepsuitnodigingen",
+    "Inviti al gruppo",
+    "Invitations de groupe"
   ],
   "{count} pending": [
     "{count} ausstehend",
@@ -1720,12 +1720,12 @@ export const socialTranslationRows = {
     "INVITO AL GRUPPO",
     "INVITATION DE GROUPE"
   ],
-  "OUTGOING PARTY INVITES": [
-    "GESENDETE GRUPPENEINLADUNGEN",
-    "INVITACIONES DE GRUPO ENVIADAS",
-    "VERSTUURDE GROEPSUITNODIGINGEN",
-    "INVITI AL GRUPPO INVIATI",
-    "INVITATIONS DE GROUPE ENVOYÉES"
+  "Outgoing Party invites": [
+    "Gesendete Gruppeneinladungen",
+    "Invitaciones de grupo enviadas",
+    "Verstuurde groepsuitnodigingen",
+    "Inviti al gruppo inviati",
+    "Invitations de groupe envoyées"
   ],
   "INVITE SENT": [
     "EINLADUNG GESENDET",

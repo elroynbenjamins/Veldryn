@@ -2,6 +2,7 @@ import {ENEMY_FAMILIES,enemyFamilyForMonster,type EnemyFamilyId} from '../conten
 import {MONSTERS} from '../content/monsters';
 import {masteryRewardBonuses} from './mastery-rewards';
 import type {GameState} from './types';
+import {balanceZone} from './balance-zone';
 
 /** Escalating 30-rank progression to 50,000 total family points.
  * Rank 1: 300 points; Rank 30: 50,000. Earn 1–6 points per ordinary kill,
@@ -26,7 +27,7 @@ export function enemyFamilyMasteryPointsPerKill(monsterId:string):number{
  const monster=MONSTERS.find(row=>row.id===monsterId&&!row.boss);
  if(!monster)return 0;
  const byLevel=monster.level>=75?6:monster.level>=55?4:monster.level>=35?3:monster.level>=20?2:1;
- return Math.max(1,Math.min(6,Math.max(FAMILY_MASTERY_ZONE_REWARDS[monster.zone]??1,byLevel)));
+ return Math.max(1,Math.min(6,Math.max(FAMILY_MASTERY_ZONE_REWARDS[balanceZone(monster.zone)]??1,byLevel)));
 }
 
 export function normalizeEnemyFamilyMastery(raw:unknown):Record<string,number>{

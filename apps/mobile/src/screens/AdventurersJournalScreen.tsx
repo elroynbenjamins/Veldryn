@@ -10,6 +10,8 @@ import {bestiaryProjection} from '../core/bestiary-v40';
 import {monsterCodexRegions} from '../core/monster-codex';
 import {journalMetrics} from '../core/long-term-progression-runtime';
 import {UiIcon} from '../components/UiIcon';
+import {DisclosureV2,StatStripV2} from '../components/GameUiV2';
+import {labelCaseV2} from '../ui/label-case';
 import {spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {PersonalRecordsPanel} from '../components/PersonalRecordsPanel';
@@ -43,11 +45,7 @@ export function AdventurersJournalScreen({state,onNavigate,embedded=false}:{stat
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={s.journalHeader}>{!embedded?<Text accessibilityRole="header" style={s.heading}>{t("Adventurer's Journal")}</Text>:null}
   <View style={[s.accountTotal,stackTiles&&s.accountTotalStack]}><Text style={s.overline}>{t("Account Progress")}</Text><Text style={s.accountLevels}>{(currentLevels+reserveLevels).toLocaleString(language)}</Text></View>
-  <View style={[s.stats,stackTiles&&s.statsStack]}>
-    <View style={s.stat}><Text style={s.statValue}>{earnedAchievements}<Text style={s.statTotal}>/{JOURNAL_ACHIEVEMENTS_V42.length}</Text></Text><Text style={s.statLabel}>{t("ACHIEVEMENTS")}</Text></View>
-    <View style={s.stat}><Text style={s.statValue}>{earnedTitles}<Text style={s.statTotal}>/{JOURNAL_TITLES_V42.length}</Text></Text><Text style={s.statLabel}>{t("TITLES")}</Text></View>
-    <View style={s.stat}><Text style={s.statValue}>{earnedRecords}<Text style={s.statTotal}>/{PERSONAL_RECORDS_V43.length}</Text></Text><Text style={s.statLabel}>{t("RECORDS")}</Text></View>
-  </View>
+  <StatStripV2 domain="quests" items={[{label:labelCaseV2(t("ACHIEVEMENTS"),language),value:earnedAchievements+'/'+JOURNAL_ACHIEVEMENTS_V42.length},{label:labelCaseV2(t("TITLES"),language),value:earnedTitles+'/'+JOURNAL_TITLES_V42.length},{label:labelCaseV2(t("RECORDS"),language),value:earnedRecords+'/'+PERSONAL_RECORDS_V43.length}]}/>
   <Text style={s.sub}>{t("Combined account skill levels across your character roster.")}</Text></View>
   <View style={s.section}>
     <View style={s.sectionTitle}><Text style={s.title}>{p("Monster Codex")}</Text><Text style={s.sectionValue}>{codexDiscovered}/{codexTotal}</Text></View>
@@ -58,35 +56,26 @@ export function AdventurersJournalScreen({state,onNavigate,embedded=false}:{stat
       <Pressable accessibilityRole="button" accessibilityLabel={t("Open Collections")} onPress={()=>onNavigate('Collections')} style={({pressed})=>[s.destination,pressed&&s.pressed]}><UiIcon name="inventory" size={25}/><Text style={s.destinationLabel}>{t("Open Collections")}</Text><UiIcon name="next" size={16}/></Pressable>
     </View>
   </View>
-  <Pressable accessibilityRole="button" accessibilityState={{expanded:showAchievementInfo}} accessibilityLabel={t("Long-term Achievements")} onPress={()=>setShowAchievementInfo(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
-    <View style={s.flex}><Text style={s.title}>{t("Long-term Achievements")}</Text><Text style={s.sub}>{earnedAchievements}/{JOURNAL_ACHIEVEMENTS_V42.length} · {categories.length} {t("categories")}</Text></View><Text style={s.chevron}>{showAchievementInfo?'−':'+'}</Text>
-  </Pressable>
-  {showAchievementInfo?<View style={s.expanded}>
+  <DisclosureV2 title={t("Long-term Achievements")} summary={earnedAchievements+'/'+JOURNAL_ACHIEVEMENTS_V42.length+' · '+categories.length+' '+t("categories")} expanded={showAchievementInfo} onToggle={()=>setShowAchievementInfo(value=>!value)}>
     {nextAchievement?<View style={s.nextAchievement}><Text style={s.nextTitle}>{t("Next milestone: {title}",{title:journalAchievementDisplayTitle(language,nextAchievement.row.title)})}</Text>
       <View style={s.sectionTitle}><Text style={s.sub}>{Math.floor(nextAchievement.progress).toLocaleString(language)} / {nextAchievement.row.target.toLocaleString(language)}</Text><Text style={s.sub}>{Math.min(100,Math.floor(nextAchievement.progress/nextAchievement.row.target*100))}%</Text></View>
       <View accessibilityRole="progressbar" accessibilityLabel={journalAchievementDisplayTitle(language,nextAchievement.row.title)} accessibilityValue={{min:0,max:nextAchievement.row.target,now:Math.min(nextAchievement.progress,nextAchievement.row.target)}} style={s.track}><View style={[s.trackFill,{width:`${Math.min(100,Math.max(0,nextAchievement.progress/nextAchievement.row.target*100))}%`}]}/></View>
       <Text style={s.sub}>{t("Rewards are cosmetic titles rather than power.")}</Text>
     </View>:<Text style={s.nextTitle}>{t("All long-term achievements earned")}</Text>}
-  </View>:null}
-  <Pressable accessibilityRole="button" accessibilityState={{expanded:showMastery}} accessibilityLabel={t("Mastery Hall")} onPress={()=>setShowMastery(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
-    <View style={s.flex}><Text style={s.title}>{t("Mastery Hall")}</Text><Text style={s.sub}>{mastery.mastered} R50 · {mastery.trained} {t("TRAINED")}</Text></View><Text style={s.chevron}>{showMastery?'−':'+'}</Text>
-  </Pressable>
-  {showMastery?<MasteryHallPanel state={state}/>:null}
-  <Pressable accessibilityRole="button" accessibilityState={{expanded:showRecords}} accessibilityLabel={t("Personal Records")} onPress={()=>setShowRecords(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
-    <View style={s.flex}><Text style={s.title}>{t("Personal Records")}</Text><Text style={s.sub}>{earnedRecords}/{PERSONAL_RECORDS_V43.length} {t("RECORDS")}</Text></View><Text style={s.chevron}>{showRecords?'−':'+'}</Text>
-  </Pressable>
-  {showRecords?<PersonalRecordsPanel state={state}/>:null}
+  </DisclosureV2>
+  <DisclosureV2 title={t("Mastery Hall")} summary={mastery.mastered+' R50 · '+mastery.trained+' '+t("TRAINED").toLocaleLowerCase(language)} expanded={showMastery} onToggle={()=>setShowMastery(value=>!value)}><MasteryHallPanel state={state}/></DisclosureV2>
+  <DisclosureV2 title={t("Personal Records")} summary={earnedRecords+'/'+PERSONAL_RECORDS_V43.length+' '+labelCaseV2(t("RECORDS"),language)} expanded={showRecords} onToggle={()=>setShowRecords(value=>!value)}><PersonalRecordsPanel state={state}/></DisclosureV2>
   <Pressable accessibilityRole="button" onPress={()=>onNavigate('Profile')} style={({pressed})=>[s.profileAction,pressed&&s.pressed]}>
-    <UiIcon name="character" size={27}/><View style={s.flex}><Text style={s.title}>{t("Titles")}</Text><Text style={s.sub}>{earnedTitles}/{JOURNAL_TITLES_V42.length} {t("TITLES")}</Text></View><Text style={s.actionText}>{t("Open Profile & Titles")} ›</Text>
+    <UiIcon name="character" size={27}/><View style={s.flex}><Text style={s.title}>{t("Titles")}</Text><Text style={s.sub}>{earnedTitles}/{JOURNAL_TITLES_V42.length} {labelCaseV2(t("TITLES"),language)}</Text></View><Text style={s.actionText}>{t("Open Profile & Titles")} ›</Text>
   </Pressable>
  </ScrollView>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- root:{padding:spacing.md,gap:spacing.md,paddingBottom:110},kicker:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:1.1},heading:{...typography.hero,color:C.text},title:{...typography.title,color:C.text},sub:{...typography.caption,color:C.muted,lineHeight:18},overline:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.7},flex:{flex:1,minWidth:0},
- journalHeader:{padding:10,gap:6,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},stats:{flexDirection:'row',gap:5,flexWrap:'wrap'},statsStack:{flexDirection:'column'},stat:{flex:1,minWidth:0,minHeight:54,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,borderRadius:12,alignItems:'center',justifyContent:'center',padding:6},statValue:{color:C.text,fontSize:22,fontWeight:'900'},statTotal:{fontSize:12,color:C.muted},statLabel:{color:C.muted,fontSize:11,lineHeight:16,fontWeight:'700',textAlign:'center',flexShrink:1},
+ root:{padding:spacing.md,gap:spacing.md,paddingBottom:110},heading:{...typography.hero,color:C.text},title:{...typography.title,color:C.text},sub:{...typography.caption,color:C.muted,lineHeight:18},overline:{...typography.caption,color:C.accent,fontWeight:'900'},flex:{flex:1,minWidth:0},
+ journalHeader:{padding:10,gap:6,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},
  accountTotal:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},accountTotalStack:{flexDirection:'column',alignItems:'flex-start'},accountLevels:{fontSize:20,fontWeight:'800',color:C.text},
  section:{padding:12,gap:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},sectionTitle:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},sectionValue:{...typography.bodyStrong,color:C.accent},track:{height:6,overflow:'hidden',borderRadius:6,backgroundColor:C.panel2},trackFill:{height:'100%',borderRadius:6,backgroundColor:C.good},
  destinations:{flexDirection:'row',gap:8},destinationsStack:{flexDirection:'column'},destination:{flex:1,minWidth:0,minHeight:44,paddingHorizontal:10,gap:7,flexDirection:'row',alignItems:'center',borderRadius:10,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},destinationLabel:{fontSize:12,color:C.text,fontWeight:'800',flex:1},
- disclosure:{minHeight:62,padding:12,flexDirection:'row',alignItems:'center',gap:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},chevron:{fontSize:22,fontWeight:'800',color:C.accent},expanded:{paddingHorizontal:12,paddingBottom:8},nextAchievement:{gap:8,padding:12,borderRadius:10,backgroundColor:C.panel,borderWidth:1,borderColor:C.line},nextTitle:{...typography.bodyStrong,color:C.text},
+ nextAchievement:{gap:8,padding:12,borderRadius:10,backgroundColor:C.panel,borderWidth:1,borderColor:C.line},nextTitle:{...typography.bodyStrong,color:C.text},
  profileAction:{minHeight:60,flexDirection:'row',alignItems:'center',gap:10,padding:12,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},actionText:{fontSize:11,color:C.accent,fontWeight:'800',maxWidth:110},pressed:{opacity:.76}
 });}

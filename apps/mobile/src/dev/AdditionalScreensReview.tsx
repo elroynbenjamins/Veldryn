@@ -55,7 +55,7 @@ export default function AdditionalScreensReview({screen}:{screen:AdditionalRevie
   case 'collections':body=<CollectionsScreen state={state} onChange={setState}/>;break;
   case 'account':body=<MoreScreen language={state.settings.language} character={state.character} accountStatus="local" onNavigate={navigate} onOpenAdminQa={()=>setSelected('admin')} onOpenRoadmap={noop}/>;break;
   case 'unlocks':body=<NewUnlocksScreen language={state.settings.language} entries={[]} onBack={noop} onCustomize={noop}/>;break;
-  case 'worldboss':body=<ScrollView contentContainerStyle={{padding:10}}><WorldBossSeasonPreview/></ScrollView>;break;
+  case 'worldboss':body=<ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{padding:10}}><WorldBossSeasonPreview/></ScrollView>;break;
   case 'admin':body=<AdminQaScreen state={state} onChange={setState} onClose={()=>setSelected('account')} onOpenDungeon={noop}/>;break;
  }
  return <SafeAreaProvider><GameThemeProvider themeId="obsidian"><GameLanguageProvider language="en">

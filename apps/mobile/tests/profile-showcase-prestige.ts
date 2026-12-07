@@ -54,7 +54,7 @@ const app=fs.readFileSync('App.tsx','utf8');
 const profileCustomize=fs.readFileSync('src/screens/ProfileCustomizeScreen.tsx','utf8');
 ok(hallScreen.includes('<ScreenTitleV2 title={t("Mastery Hall")}')&&hallScreen.includes('MASTERY HALL LADDER')&&hallScreen.includes('MASTERED RECORDS'),'Dedicated Mastery Hall must combine account summary, achievement ladder and R50 records');
 ok(hallScreen.includes('Masterwork Savant')||hallScreen.includes("masterwork_savant"),'Mastery Hall must surface its Grandmaster title reward');
-ok(hallScreen.includes('PRESTIGE, NOT POWER')&&hallScreen.includes('do not add another damage, yield, speed or account-wide multiplier'),'Mastery Hall must explicitly remain recognition-only');
+ok(hallScreen.includes('Prestige, not power')&&hallScreen.includes('do not add another damage, yield, speed or account-wide multiplier'),'Mastery Hall must explicitly remain recognition-only');
 ok(hallScreen.includes('Choose Profile Mastery Showcase'),'Mastery Hall must hand off R50 records to Profile showcase selection');
 ok(hallPanel.includes('Open Mastery Hall'),'Compact Profile Hall panel must link to the full account Hall');
 ok(more.includes("'MasteryHall'")&&more.includes('title:a("Mastery Hall")'),'Account navigation must expose the localized Mastery Hall directly');

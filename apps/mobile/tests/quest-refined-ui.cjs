@@ -48,7 +48,7 @@ assert.ok(screen.includes('storyRewardTitle(quest:QuestDef)')&&screen.includes('
   'Act III permanent title must appear in detail previews and confirmed receipt text');
 assert.ok(screen.includes('onClaimContract(chosenChallenge.period,chosenChallenge.id,rewardChoiceByQuest[id]??chosenChallenge.rewardOptions[0].id)'),
   'challenge claims must send their actual period, id and selected reward choice');
-assert.ok(screen.includes("p('CHOOSE ONE REWARD')")&&screen.includes('accessibilityRole="radio"')&&screen.includes('seasonalContractRewardChoices'),
+assert.ok(screen.includes("p('Choose one reward')")&&screen.includes('accessibilityRole="radio"')&&screen.includes('seasonalContractRewardChoices'),
   'ready challenge selection must be accessible and confirmed receipts must reflect the server-selected reward');
 assert.ok(screen.includes('onQueueWeeklyOrder(chosenOrder)')&&screen.includes('onStopWeeklyOrder(chosenOrder)'),
   'weekly orders must retain Queue and Stop at done actions');
@@ -74,7 +74,7 @@ assert.ok(screen.includes("selectedStatus==='claimed'&&storyDiscoveryText(langua
   'New lore remains available only after a story chapter is claimed');
 assert.ok(screen.includes("selectedStatus==='locked'?<Text")&&screen.includes('Complete earlier chapters to read this story page.'),
   'Locked chapter story pages cannot disclose future plot');
-assert.ok(screen.includes("campaignFinished?<View")&&screen.includes("zoneId:'SUNSCAR'")&&screen.includes("p('Open Sunscar')"),
+assert.ok(screen.includes("campaignFinished?<View")&&screen.includes("zoneId:'SAFFRON_GATE'")&&screen.includes("p('Open Sunscar')"),
   'Claiming all Asterfall chapters offers a clear, region-safe Sunscar story handoff');
 assert.ok(screen.includes('accessibilityState={{expanded:chronicleExpanded}}')&&screen.includes('chronicleToggle:{minHeight:touchTargetMin'),
   'Chronicle archive is accessible and touch-friendly');
@@ -103,7 +103,7 @@ const personalHeader=screen.indexOf('<View style={styles.questListHead}>');
 const monthlyPanel=screen.indexOf('<MonthlyQuestMilestonesPanel state=');
 assert.ok(monthlyPanel>=0&&monthlyPanel<personalHeader&&personalHeader<screen.indexOf("(['daily','weekly','monthly'] as const).filter"),'milestones stay above the period-filtered personal quest list');
 assert.ok(!screen.includes("(!unifiedQuest||challengePeriod==='all'||challengePeriod==='monthly')?<MonthlyQuestMilestonesPanel")&&!screen.includes('selected={challengePeriod}'),'milestones remain visible in every period and the standalone period rail is removed');
-assert.ok(screen.includes('questPeriodFilters:{flexDirection:')&&screen.includes("questListHead:{flexDirection:'row',flexWrap:'wrap'")&&screen.includes('questPeriodChip:{minHeight:touchTargetMin,minWidth:touchTargetMin')&&screen.includes('accessibilityState={{selected:item.id===challengePeriod}}'),'inline period tabs wrap on narrow layouts and retain accessible targets and selection');
+assert.ok(screen.includes('questPeriodFilters:{flexDirection:')&&screen.includes("questListHead:{gap:spacing.sm")&&screen.includes('<FilterChipV2 key={item.id} domain="quests"')&&screen.includes('selected={item.id===challengePeriod}'),'inline period tabs wrap on narrow layouts and retain accessible targets and selection');
 const milestoneSyntax=ts.transpileModule(milestonePanel,{fileName:'MonthlyQuestMilestonesPanel.tsx',reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).diagnostics??[];
 assert.equal(milestoneSyntax.filter(d=>d.category===ts.DiagnosticCategory.Error).length,0,'compact milestone panel must parse as TypeScript/JSX');
 assert.ok(milestonePanel.includes('milestoneInfo:{flex:1,minWidth:0,flexDirection:')&&milestonePanel.includes('minHeight:44,paddingVertical:5')&&milestonePanel.includes("t('Daily +1 · Weekly +3 · Monthly +5 Quest Points · Account-wide.')")&&!milestonePanel.includes('styles.pointsBadge'),'milestone rewards use compact wrapping rows, retain touch targets and explain point earning once');

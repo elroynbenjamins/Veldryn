@@ -24,7 +24,7 @@ for(const forbidden of ['#172c3c','#20384A','#101B27','#132737','#332515','#101b
 ok(editor.includes('C.infoSurface')&&editor.includes('C.selection'),'Appearance editor must use semantic info/selection surfaces');
 ok(look.includes('C.selection')&&stage.includes('C.infoSurface'),'Look tab and stage must use semantic selection/info surfaces');
 ok(identity.includes('C.warningSurface')&&showcase.includes('C.warningSurface')&&showcase.includes('GameModalSurface')&&look.includes('C.warningSurface')&&modalShell.includes('C.overlay'),'Social profile settings must keep semantic warning surfaces and delegate overlay rendering to the shared modal shell');
-ok(profile.includes('C.goodSurface')&&profile.includes('C.warningSurface'),'Profile status badges must use semantic success/warning surfaces');
+ok(profile.includes('color={publicError?C.warning:online?C.good:C.muted}'),'Profile status badges must use semantic success/warning surfaces');
 ok(publicScene.includes("C.dark?'rgba(3,4,5,.72)':'rgba(255,255,255,.68)'"),"Public showcase identity plate must remain legible in dark and light themes");
 ok(preview.includes('profileT(language,"Pet preview")')&&!preview.includes("'Companion preview'"),'Cosmetic profile preview must call the cosmetic a Pet');
 

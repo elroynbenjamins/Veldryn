@@ -8,7 +8,7 @@ import type {GameState} from '../src/core/types';
 
 // The Sand Tyrant closes Sunscar at level 45 in tier-4 Equipment 2.0 gear.
 const LEVEL=45,SEEDS=48,TONICS=['GREATER_VIGOR_TONIC','GREATER_WARD_TONIC','GREATER_HARMONY_TONIC'];
-const sunscar=REGIONAL_COMBAT_FIXTURES.find(row=>row.regionId==='SUNSCAR')!;
+const sunscar=REGIONAL_COMBAT_FIXTURES.find(row=>row.regionId==='MIRAGE_BASIN')!;
 const wear=(base:GameState,equipment:Record<string,string>,quality:number)=>wearCommon(base,equipment,quality,LEVEL);
 const report:Record<string,Record<string,number>>={};
 let q50Total=0;

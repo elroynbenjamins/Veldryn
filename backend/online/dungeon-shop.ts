@@ -37,7 +37,9 @@ function sanitizedSnapshot(raw:unknown):DungeonShopAccountViewV1 & Pick<DungeonS
  if(Object.entries(purchases).some(([key,value])=>!/^dshop_[a-z0-9_]{1,80}$/.test(key)||!Number.isSafeInteger(value)||Number(value)<0))throw new GameplayError('invalid_dungeon_shop_snapshot');
  if(typeof s.shopEnabled!=='boolean'||!s.releasedPrices||typeof s.releasedPrices!=='object'||Array.isArray(s.releasedPrices))throw new GameplayError('invalid_dungeon_shop_snapshot');
  const released=s.releasedPrices as Record<string,unknown>;
- if(Object.entries(released).some(([key,value])=>!DUNGEON_SHOP_CATALOG_V1.some(offer=>offer.id===key)||!Number.isSafeInteger(value)||Number(value)<1||Number(value)>=1000000))throw new GameplayError('invalid_dungeon_shop_snapshot');
+ // The database may still release offers this build has retired; those are ignored, not fatal.
+ for(const key of Object.keys(released))if(!DUNGEON_SHOP_CATALOG_V1.some(offer=>offer.id===key))delete released[key];
+ if(Object.values(released).some(value=>!Number.isSafeInteger(value)||Number(value)<1||Number(value)>=1000000))throw new GameplayError('invalid_dungeon_shop_snapshot');
  return {marks:Number(s.marks),clearedRegions:s.clearedRegions as DungeonShopRegion[],ownedRewardIds:s.ownedRewardIds as string[],unlockedCraftingTiers:(s.unlockedCraftingTiers??[]) as number[],purchasesThisUtcWeek:purchases as Record<string,number>,releasedPrices:released as Record<string,number>,shopEnabled:s.shopEnabled};
 }
 function nextUtcMonday(nowMs:number):string{
@@ -87,7 +89,10 @@ export function makeDungeonShopController(services:Services){
    if(!dungeonShopPurchasesEnabledV1())throw new GameplayError('dungeon_shop_unreleased',403);
    if(!/^dshop_[a-z0-9_]{1,80}$/.test(offerId)||!DUNGEON_SHOP_CATALOG_V1.some(v=>v.id===offerId)||!/^[A-Za-z0-9_-]{8,128}$/.test(requestId))throw new GameplayError('invalid_dungeon_shop_request');
    const offer=DUNGEON_SHOP_CATALOG_V1.find(v=>v.id===offerId);
-   if(offer?.grant.kind==='regional_chest')throw new GameplayError('use_chest_endpoint');
+   // Chests are bought like any other offer; they settle into the chest inventory instead of the Bank.
+   if(offer?.grant.kind==='regional_chest')return services.rpc<{status:'purchased'|'already_owned';balance:number}>('regional_chest_purchase_server_v2',{p_account_id:accountId,p_item_id:offerId,p_request_id:requestId});
+   // Candy writes its timed buff into the game state inside the same purchase transaction.
+   if(offer?.grant.kind==='timed_consumable')return services.rpc<{status:'purchased'|'already_owned';balance:number}>('dungeon_candy_purchase_server_v1',{p_account_id:accountId,p_item_id:offerId,p_request_id:requestId});
    return services.rpc<{status:'purchased'|'already_owned';balance:number}>('dungeon_shop_purchase_server_v1',{p_account_id:accountId,p_item_id:offerId,p_request_id:requestId});
   },
  };

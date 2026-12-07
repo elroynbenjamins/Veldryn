@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=relative=>fs.readFileSync(path.join(root,relative),'utf8');
-const weaponDir=path.join(root,'apps/mobile/assets/equipment-2-0/weapons-chat');
+const weaponDir=path.join(root,'apps/mobile/assets/equipment-v2/weapons');
 const glyphDir=path.join(root,'apps/mobile/assets/combat-glyphs-v2');
 const weaponRegistry=read('apps/mobile/src/theme/equipment-v2-weapon-art.generated.ts');
 const glyphRegistry=read('apps/mobile/src/theme/combat-glyph-assets.generated.ts');

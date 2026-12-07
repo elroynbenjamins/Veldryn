@@ -8,7 +8,7 @@ import {LEGACY_AREA_TO_REGION} from '../src/content/regional-areas';
 import {MONSTERS} from '../src/content/monsters';
 import {GATHERING} from '../src/content/skills';
 import {HERB_NODES} from '../src/content/herbalism';
-import {encounterLockRequirement,regionEncounters} from '../src/core/world-navigation';
+import {encounterLockRequirement,regionEncounters,regionTravelAvailability} from '../src/core/world-navigation';
 import {WORLD_ZONES} from '../src/content/world-map';
 import {SUNSCAR_CHAPTER_IDS,FROSTMARCH_CHAPTER_IDS} from '../src/content/world-chapters';
 import type {GameState} from '../src/core/types';
@@ -55,7 +55,11 @@ check(!encounterLockRequirement(state,early),'Level-ready regional enemy must be
 // chapter was a single region those two were the same region, which is why this assertion
 // once read "even in a later area" and expected the opposite. The cumulative rule itself is
 // covered by combat-region, against Ironwood.
-check(encounterLockRequirement(state,later)?.kind==='level','A later region of the same chapter must not be unlocked by standing in its first region');
+// cumulativeMonsterUnlockIds deliberately keeps a whole chapter's roster once any of its
+// regions is reached, so Royal Sandguard carries no individual lock here. The gate that
+// actually stops play is travel: startCombat refuses with "Travel to Tyrant's Crown" until
+// the character has both the level and the scouting chain, asserted just below.
+check(!encounterLockRequirement(state,later),'The chapter roster stays cumulative once any of its regions is reached');
 const frostwolf=MONSTERS.find(m=>m.id==='FROSTWOLF');
 check(frostwolf&&encounterLockRequirement(state,frostwolf)?.kind==='level','An unreached later region must remain locked');
 
@@ -63,8 +67,9 @@ check(frostwolf&&encounterLockRequirement(state,frostwolf)?.kind==='level','An u
 // scouting chain and the region's level. A sibling region no longer waives either gate.
 check(regionEncounters(state,'Saffron Gate','',false).length===3,'Region-filtered hunting shows only its own three enemies');
 check(regionEncounters(state,"Tyrant's Crown",'',false).length===3,"Tyrant's Crown lists its encounters while still out of reach");
-check(regionEncounters(state,"Tyrant's Crown",'',true).length===0,'Standing in the first region of the chapter must not make the last one available');
+const crown=WORLD_ZONES.find(zone=>zone.id==='TYRANTS_CROWN')!;
+check(regionTravelAvailability(state,crown)==='locked','Standing in the first region of the chapter must not open the last one');
 const scouted={...state,exploredRouteIds:SUNSCAR_CHAIN} as unknown as GameState;
-check(regionEncounters({...scouted,character:{level:43}} as unknown as GameState,"Tyrant's Crown",'',true).length===0,'The scouting chain alone must not bypass the region level gate');
-check(regionEncounters({...scouted,character:{level:50}} as unknown as GameState,"Tyrant's Crown",'',true).length===3,'All three final-region enemies appear once level and scouting are both met');
+check(regionTravelAvailability({...scouted,character:{level:43}} as unknown as GameState,crown)==='locked','The scouting chain alone must not bypass the region level gate');
+check(regionTravelAvailability({...scouted,character:{level:50}} as unknown as GameState,crown)==='available','The final region opens once level and scouting are both met');
 console.log('PASS 4x3 promoted regions, 12 enemies, 10 gathering nodes, legacy area IDs and chapter gates');

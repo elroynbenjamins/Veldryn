@@ -1,3 +1,4 @@
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {profileT,profileText} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -22,6 +23,9 @@ import {invalidatePlayerIdentity} from '../online/player-identity-cache';
 import {useProfileExtensionDraft} from '../online/useProfileExtensionDraft';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {StatusDotV2,TabsV2} from '../components/GameUiV2';
+import {recentScreenText} from '../i18n/recent-screens';
+import {labelCaseV2} from '../ui/label-case';
 import {useProfileStagePreference} from '../storage/profile-stage-preference';
 
 /** Legacy callers still ask for 'Appearance'; it resolves to the Look tab. */
@@ -99,16 +103,11 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
   <View style={s.header} onLayout={({nativeEvent:{layout}})=>setHeaderHeight(previous=>previous===layout.height?previous:layout.height)}>
    <View style={s.headRow}>
     <Text accessibilityRole="header" style={s.heading}>{profileT(language,"Customize")}</Text>
-    <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Preview as others see me")} onPress={()=>setPreviewOpen(true)} style={s.previewAction}><Text style={s.previewText}>{profileT(language,"PREVIEW")}</Text></Pressable>
-    {dirty?<Text style={s.pillTextDirty}>{profileT(language,"UNSAVED CHANGES")}</Text>:null}
+    <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Preview as others see me")} onPress={()=>setPreviewOpen(true)} style={s.previewAction}><Text style={s.previewText}>{labelCaseV2(profileT(language,"PREVIEW"),language)}</Text></Pressable>
+    {dirty?<View style={s.dirty}><StatusDotV2 label={recentScreenText(language,'Unsaved changes')} color={C.warning}/></View>:null}
    </View>
    <ProfileStage managedPrivateName={onEquipUltraLuxe?{style:verifiedNames.style}:undefined} state={previewState} collapsed={collapsed} active={!previewOpen} onToggle={toggleExpanded} onAudiencePreview={()=>setPreviewOpen(true)}/>
-   <View accessibilityRole="tablist" style={s.tabs}>
-    {TABS.map(value=><Pressable key={value} accessibilityRole="tab" accessibilityState={{selected:tab===value}} onPress={()=>openTab(value)}
-      style={({pressed})=>[s.tab,tab===value&&s.tabOn,pressed&&s.pressed]}>
-     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.tabText,tab===value&&s.tabTextOn]}>{profileText(language,value==='Look'?'Appearance':value)}</Text>
-    </Pressable>)}
-   </View>
+   <TabsV2 domain="social" active={tab} onChange={openTab} options={TABS.map(value=>({id:value,label:profileText(language,value==='Look'?'Appearance':value)}))}/>
    {tab==='Look'?<ProfileWardrobeChips categories={categories} chip={chip} onChange={openCategory} reduceMotion={state.settings.reduceMotion}/>:null}
   </View>
 
@@ -149,21 +148,16 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  header:{gap:5,paddingBottom:5,backgroundColor:C.bg,borderBottomWidth:1,borderBottomColor:C.line},
  headRow:{flexDirection:'row',alignItems:'center',gap:8},
  heading:{...typography.title,color:C.text,flex:1,minWidth:0},
- pillTextDirty:{color:C.warning,fontSize:9,fontWeight:'700',maxWidth:'30%'},
+ dirty:{maxWidth:'40%'},
  previewAction:{minHeight:44,justifyContent:'center',paddingHorizontal:6},previewText:{...typography.caption,color:C.accent,fontWeight:'800'},
- tabs:{flexDirection:'row',gap:3,borderBottomWidth:1,borderBottomColor:C.line},
- tab:{flex:1,minWidth:0,minHeight:44,paddingHorizontal:4,alignItems:'center',justifyContent:'center',borderBottomWidth:2,borderBottomColor:'transparent'},
- tabOn:{borderBottomColor:C.selectionLine},
- tabText:{...typography.bodyStrong,color:C.muted},
- tabTextOn:{color:C.text},
  pressed:{opacity:.72},
  sectionShown:{display:'flex'},
  sectionHidden:{display:'none'},
  choiceBar:{flexDirection:'row',alignItems:'center',gap:8,padding:10,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.bg},choiceCopy:{flex:1,minWidth:0},choiceName:{...typography.bodyStrong,color:C.text},choiceMeta:{...typography.caption,color:C.muted},
  toast:{position:'absolute',left:spacing.lg,right:spacing.lg,minHeight:52,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:12,
-  borderRadius:radii.md,borderWidth:1,borderColor:C.info,backgroundColor:C.infoSurface,
+  borderRadius:radii.md,borderWidth:1,borderColor:gameplayAccentV2(C,'social'),backgroundColor:C.panelRaised,
   shadowColor:'#000',shadowOpacity:.45,shadowRadius:12,shadowOffset:{width:0,height:6},elevation:8},
  toastText:{flex:1,minWidth:0,...typography.caption,color:C.text,fontWeight:'800'},
  undo:{minHeight:44,justifyContent:'center',paddingHorizontal:4},
- undoText:{fontSize:10.5,color:C.info,fontWeight:'900',letterSpacing:.7},
+ undoText:{...typography.bodyStrong,color:gameplayAccentV2(C,'social')},
 });}

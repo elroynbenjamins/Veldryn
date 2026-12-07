@@ -14,7 +14,7 @@ export const REGIONAL_COMBAT_FIXTURES:readonly RegionalCombatFixtureDef[]=[
  {regionId:'OLD_MINES',regionName:'Old Mines',monsterId:'RUNEBOUND_MINER',level:19,tier:'T2',foodId:'BAKED_CAVE_LOACH'},
  {regionId:'KINGS_ROAD',regionName:"King's Road",monsterId:'OATHGLASS_REVENANT',level:25,tier:'T2',foodId:'ROASTED_CROWN_CARP'},
  {regionId:'MIRAGE_BASIN',regionName:'Mirage Basin',monsterId:'GLASSBOUND_SENTINEL',level:40,tier:'T4',foodId:'GRILLED_OASIS_CARP'},
- {regionId:'SHIVERLAKE',regionName:'Shiverlake',monsterId:'CHOIR_HUNTER',level:66,tier:'T5',foodId:'FROSTED_ICEFIN'},
+ {regionId:'WYRMSPINE',regionName:'Wyrmspine',monsterId:'CHOIR_HUNTER',level:66,tier:'T5',foodId:'FROSTED_ICEFIN'},
  {regionId:'ASHLANDS',regionName:'Ashlands',monsterId:'ASHEN_REVENANT',level:88,tier:'T7',foodId:'CHARRED_EMBERFIN'},
 ] as const;
 

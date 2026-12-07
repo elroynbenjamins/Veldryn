@@ -11,6 +11,36 @@ export const germanDungeonShopCopy:Readonly<Record<string,string>>={
  'Permanent account currency':'Dauerhafte Kontowährung',
  'Shop not available yet':'Shop derzeit nicht verfügbar',
  'Refresh':'Aktualisieren',
+ '{count} chest ready to open':'{count} Truhe bereit zum Öffnen',
+ '{count} chests ready to open':'{count} Truhen bereit zum Öffnen',
+ 'Your first 3 dungeon clears per region each week earn a chest.':'Deine ersten 3 Dungeon-Abschlüsse pro Region bringen jede Woche je eine Truhe.',
+ 'Open':'Öffnen',
+ 'View':'Ansehen',
+ 'Open {count}':'{count} öffnen',
+ 'Chest opened':'Truhe geöffnet',
+ '{count} chests opened':'{count} Truhen geöffnet',
+ 'Asterfall Chest':'Sternenfall-Truhe',
+ 'Sunscar Chest':'Sonnennarbe-Truhe',
+ 'Frostmarch Chest':'Frostmarsch-Truhe',
+ 'Added to your account':'Deinem Konto hinzugefügt',
+ 'Done':'Fertig',
+ 'Each chest gives 2 rewards. Earn one from each of your first 3 dungeon clears per region every week, or buy up to 3 per region in the shop. Resets Monday 00:00 UTC.':'Jede Truhe gibt 2 Belohnungen. Verdiene je eine mit deinen ersten 3 Dungeon-Abschlüssen pro Region und Woche oder kaufe bis zu 3 pro Region im Shop. Zurücksetzung montags um 00:00 UTC.',
+ 'Dungeon clears {earned}/3 · Shop {bought}/3 this week':'Dungeon-Abschlüsse {earned}/3 · Shop {bought}/3 diese Woche',
+ 'Possible rewards':'Mögliche Belohnungen',
+ 'Hide rewards':'Belohnungen ausblenden',
+ 'Companion Essence':'Gefährtenessenz',
+ 'Bondstones':'Bindungssteine',
+ 'Your inventory and Bank are full. Free a slot, then open the chest again.':'Dein Inventar und deine Bank sind voll. Schaffe einen Platz und öffne die Truhe erneut.',
+ 'Opened {opened} of {requested}. Free inventory or Bank space to open the rest.':'{opened} von {requested} geöffnet. Schaffe Platz im Inventar oder in der Bank, um den Rest zu öffnen.',
+ 'Rewards granted. Reopen your inventory to see them.':'Belohnungen gewährt. Öffne dein Inventar erneut, um sie zu sehen.',
+ 'Another Dungeon Candy is still active. Wait until it runs out.':'Ein anderes Dungeon-Bonbon ist noch aktiv. Warte, bis es abgelaufen ist.',
+ 'Weekly limit reached. Resets Monday 00:00 UTC.':'Wochenlimit erreicht. Zurücksetzung montags um 00:00 UTC.',
+ 'Clear a dungeon in this region first.':'Schließe zuerst einen Dungeon in dieser Region ab.',
+ 'This offer is not available right now.':'Dieses Angebot ist derzeit nicht verfügbar.',
+ 'No chest of this region left to open.':'Keine Truhe dieser Region mehr zum Öffnen.',
+ 'Regional Chests are not available right now.':'Regionale Truhen sind derzeit nicht verfügbar.',
+ 'Unable to load your chests. Try again.':'Deine Truhen konnten nicht geladen werden. Versuche es erneut.',
+ 'Unable to open the chest. Try again.':'Die Truhe konnte nicht geöffnet werden. Versuche es erneut.',
  'Weekly supplies reset Monday 00:00 UTC. Permanent collectibles do not rotate.':'Wöchentliche Vorräte werden montags um 00:00 UTC zurückgesetzt. Dauerhafte Sammlerstücke wechseln nicht.',
  'Supplies':'Vorräte',
  'Resources & Materials':'Rohstoffe und Materialien',
@@ -99,6 +129,17 @@ export const germanDungeonShopOfferNames:Readonly<Record<string,readonly [string
  dshop_candy_skill_xp:['Delver Skill Candy','Erkunder-Fertigkeitsbonbon'],
  dshop_candy_gathering_speed:['Delver Gathering Candy','Erkunder-Sammelbonbon'],
 };
+
+/** Friendly text for the purchase rejections the shop RPCs raise; other messages pass through. */
+export function dungeonShopErrorText(language:Language,message:string):string{
+ const known=message.includes('dungeon_candy_already_active')?'Another Dungeon Candy is still active. Wait until it runs out.'
+  :message.includes('dungeon_shop_weekly_limit')?'Weekly limit reached. Resets Monday 00:00 UTC.'
+  :message.includes('insufficient_expedition_marks')?'Not enough Expedition Marks.'
+  :message.includes('dungeon_shop_region_locked')?'Clear a dungeon in this region first.'
+  :/dungeon_shop_(offer_)?unreleased|unknown_dungeon_shop_offer/.test(message)?'This offer is not available right now.'
+  :'';
+ return known?dungeonShopText(language,known):message;
+}
 
 export function dungeonShopText(language:Language,source:string,params:Record<string,string|number>={}):string{
  if(language==='de'&&Object.prototype.hasOwnProperty.call(germanDungeonShopCopy,source))

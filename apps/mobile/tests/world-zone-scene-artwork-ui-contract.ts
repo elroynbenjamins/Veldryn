@@ -9,7 +9,7 @@ const world=read('src/screens/WorldScreen.tsx');
 const chapters=read('src/components/WorldChapterNavigator.tsx');
 const skills=read('src/screens/SkillsScreen.tsx');
 
-const ids=['GREENFIELDS','SILVERBROOK','IRONWOOD','OLD_MINES','KINGS_ROAD','SUNSCAR','FROSTMARCH','ASHLANDS'];
+const ids=['GREENFIELDS','SILVERBROOK','IRONWOOD','OLD_MINES','KINGS_ROAD','SAFFRON_GATE','SCORCHWIND_FLATS','MIRAGE_BASIN','TYRANTS_CROWN','THAWGATE','WHITEPINE_REACH','SHIVERLAKE','WYRMSPINE','ASHLANDS'];
 const upgraded=read('src/theme/upgraded-artwork.ts');
 for(const id of ids)ok(upgraded.includes(id+':require('),'Missing dedicated panorama for '+id);
 ok(scene.includes('regionScenes[regionId]'),'Scenes must use upgraded panoramas');
@@ -18,10 +18,10 @@ ok(scene.includes('muted&&s.muted'),'Unavailable regions must retain muted treat
 ok(scene.includes('resizeMode="cover"'),'Panoramas must fill cards without stretching');
 ok(world.includes('<WorldChapterNavigator')&&chapters.includes('<ZoneSceneArtwork regionId={current.id}/>'),'Current location must display the same scenic region art');
 ok(chapters.includes('<ZoneSceneArtwork regionId={chapter.artRegionId} muted={!access}/>'),'Chapter rows must use the chapter panorama and dim locked chapters');
-ok(chapters.includes('<ZoneSceneArtwork regionId={artId} muted={!access}/>')&&chapters.includes('<ZoneSceneArtwork regionId={artId}/>'),'Expanded chapter zones must use their own scene, with the HERE zone shown unmuted');
+ok(chapters.includes('<ZoneSceneArtwork regionId={region.id} muted={!access}/>')&&chapters.includes('<ZoneSceneArtwork regionId={region.id}/>'),'Expanded chapter zones must use their own scene, with the HERE zone shown unmuted');
 const artwork=['asterfall-heartlands','saffron-gate','scorchwind-flats','mirage-basin','tyrants-crown','thawgate','whitepine-reach','shiverlake','wyrmspine'];
 for(const name of artwork)ok(fs.existsSync('assets/world/chapters-v1/'+name+'-pixel-v1.webp'),'Missing new world artwork: '+name);
-for(const id of ['ASTERFALL_HEARTLANDS','ZONE_006','ZONE_007','ZONE_008','ZONE_010','ZONE_011','ZONE_012','ZONE_013','ZONE_015'])
+for(const id of ['ASTERFALL_HEARTLANDS','SAFFRON_GATE','SCORCHWIND_FLATS','MIRAGE_BASIN','TYRANTS_CROWN','THAWGATE','WHITEPINE_REACH','SHIVERLAKE','WYRMSPINE'])
   ok(upgraded.includes(id+':require('),'Missing new art registry entry for '+id);
 ok(!fs.existsSync('assets/world/current-region-hero-v1.png')&&!fs.existsSync('assets/world/world-zone-scenes-v1.jpg'),'Unused legacy world art should be removed');
 const regionalGathering=skills.split("if(mode==='gathering'&&initialSkill==='regional-gathering'){")[1]?.split("if(mode==='crafting'")[0]??'';

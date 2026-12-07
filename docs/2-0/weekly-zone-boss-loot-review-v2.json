@@ -57,11 +57,7 @@
       "rareMaterialIds": [
         "RUNEBOUND_CORE"
       ],
-      "gearIds": [
-        "EQ2_EXP_T2_TANK_RING",
-        "EQ2_EXP_T2_DAMAGE_AMULET",
-        "EQ2_EXP_T2_SUPPORT_RING"
-      ],
+      "gearIds": [],
       "blueprintCandidates": [
         "EQ2_BP_T2_IRONROOT_GUARD",
         "EQ2_BP_T2_WOODLAND_MENDING"
@@ -78,11 +74,7 @@
       "rareMaterialIds": [
         "ASTRAL_SCRIPT"
       ],
-      "gearIds": [
-        "EQ2_EXP_T4_TANK_RING",
-        "EQ2_EXP_T4_DAMAGE_LEGS",
-        "EQ2_EXP_T4_SUPPORT_AMULET"
-      ],
+      "gearIds": [],
       "blueprintCandidates": [
         "EQ2_BP_T4_STEADFAST_ANCHOR",
         "EQ2_BP_T4_SPELLTHREAD_ECHO"

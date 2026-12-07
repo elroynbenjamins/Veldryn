@@ -1,8 +1,10 @@
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {accountText,accountError,accountDuration} from '../i18n/account';
 import {characterRosterText} from '../i18n/character-roster';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Keyboard,Platform,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import {GameButton} from '../components/GameButton';
+import {labelCaseV2} from '../ui/label-case';
 import {GameTextInput} from '../components/GameTextInput';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {ProfileIcon} from '../components/ProfileIcon';
@@ -110,7 +112,7 @@ export function ActivityOverviewScreen({state,now,accountId,onSwitch,onCreate,on
     </View>
     <View style={s.slotBadge}><Text style={s.slotBadgeText}>{r('{count}/{total} slots',{count:entries.length,total:visibleSlots})}</Text></View>
    </View>
-    <View style={s.overviewLine}><Text style={s.sectionLabel}>{r('Character roster')}</Text><Text style={s.skillTotal}>{a('ACCOUNT SKILL')} {skillTotal.toLocaleString(language)}</Text></View>
+    <View style={s.overviewLine}><Text style={s.sectionLabel}>{r('Character roster')}</Text><Text style={s.skillTotal}>{labelCaseV2(a('ACCOUNT SKILL'),language)} {skillTotal.toLocaleString(language)}</Text></View>
     {nextThreshold!==undefined?<View style={s.slotProgress}>
       <View style={s.slotProgressHead}><Text style={s.slotHint}>{r('Next slot at {count}',{count:nextThreshold})}</Text><Text style={s.slotCount}>{Math.min(skillTotal,nextThreshold).toLocaleString(language)}/{nextThreshold.toLocaleString(language)}</Text></View>
       <View style={s.track} accessible accessibilityRole="progressbar" accessibilityLabel={a('Account skill')} accessibilityValue={{min:0,max:nextThreshold,now:Math.min(nextThreshold,skillTotal)}}><View style={[s.trackFill,{width:`${Math.min(100,Math.max(0,skillTotal/Math.max(1,nextThreshold)*100))}%`}]}/></View>
@@ -147,7 +149,7 @@ export function ActivityOverviewScreen({state,now,accountId,onSwitch,onCreate,on
    {canCreate?<GameButton title={a('Create another character')} tone="secondary" disabled={controlsBusy} onPress={()=>onCreate?.()}/>:null}
   </ScrollView>
   <GameModalSurface visible={!!target} presentation="dialog" surfaceStyle={s.modalSurface} reduceMotion={state.settings.reduceMotion} onClose={close} backdropLabel={a('Close character management')}>
-   <GameModalHeader domain="quests" eyebrow={a('CHARACTER MANAGEMENT')} title={target?.character.name??'Character'} onClose={close} closeDisabled={busy}/>
+   <GameModalHeader domain="quests" eyebrow={labelCaseV2(a('CHARACTER MANAGEMENT'),language)} title={target?.character.name??'Character'} onClose={close} closeDisabled={busy}/>
    {target?<ScrollView ref={modalScrollRef} style={s.modalScroll} contentContainerStyle={s.modalBody} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     {!showDeleteOptions?<View style={s.manageOverview}>
      <View style={s.manageProfile}>
@@ -197,9 +199,9 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  slotHint:{...typography.caption,color:C.muted,flex:1},
  slotProgress:{gap:4},
  slotProgressHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},
- slotCount:{fontSize:11,fontWeight:'900',color:C.info},
+ slotCount:{fontSize:11,fontWeight:'900',color:gameplayAccentV2(C,'quests')},
  track:{height:5,borderRadius:4,overflow:'hidden',backgroundColor:C.panel2},
- trackFill:{height:'100%',backgroundColor:C.info},
+ trackFill:{height:'100%',backgroundColor:gameplayAccentV2(C,'quests')},
  list:{gap:6},
  characterCard:{padding:9,gap:6,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
  characterActive:{borderColor:equipmentColors.selectedLine,backgroundColor:C.selection},
@@ -221,7 +223,7 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  dotOn:{backgroundColor:C.good},dotIdle:{backgroundColor:C.disabled},
  activity:{...typography.caption,color:C.good,flex:1,minWidth:0},
  idle:{color:C.muted},
- combatTone:{color:C.bad},gatheringTone:{color:equipmentColors.goldSoft},trainingTone:{color:C.info},faithTone:{color:C.special},
+ combatTone:{color:C.bad},gatheringTone:{color:equipmentColors.goldSoft},trainingTone:{color:gameplayAccentV2(C,'quests')},faithTone:{color:C.special},
  duration:{...typography.caption,color:C.muted,flexShrink:0,marginLeft:'auto'},
  rolesPanel:{paddingTop:5,borderTopWidth:1,borderColor:C.line,gap:4},
  rolesTitle:{...typography.caption,color:C.muted,fontWeight:'900'},
@@ -241,7 +243,7 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  detailsToggle:{minHeight:44,justifyContent:'center',alignSelf:'flex-start'},
  detailsToggleText:{...typography.bodyStrong,color:C.accent},
  preserved:{borderWidth:1,borderColor:C.good,backgroundColor:C.goodSurface,padding:spacing.sm,borderRadius:9,gap:4},
- preservedTitle:{...typography.caption,color:C.good,fontWeight:'900',letterSpacing:.7},
+ preservedTitle:{...typography.caption,color:C.good,fontWeight:'900'},
  preservedText:{...typography.caption,color:C.text,lineHeight:18},
  block:{borderWidth:1,borderColor:C.warning,backgroundColor:C.warningSurface,padding:spacing.sm,borderRadius:9,gap:4},
  blockTitle:{...typography.bodyStrong,color:C.warning},

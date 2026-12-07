@@ -16,7 +16,7 @@ for(const path of paths){
 const store=read(paths[0]),collections=read(paths[1]),billing=read(paths[2]),catalog=read(paths[3]),cards=read(paths[4]);
 const flags=read('src/core/release-flags.ts');
 assert.ok(flags.includes('PROFILE_COSMETICS_STORE_RELEASED=false')&&store.includes('const STORE_COSMETICS_VISIBLE=PROFILE_COSMETICS_STORE_RELEASED;'),'Unreleased store collections are disabled');
-assert.ok(store.includes('STORE_COSMETICS_VISIBLE?<BoardTabs')&&store.includes("STORE_COSMETICS_VISIBLE&&section==='Cosmetics'"),'Collections tab and preview are both hidden behind the release flag');
+assert.ok(store.includes('STORE_COSMETICS_VISIBLE?<View accessibilityLabel={cosmeticCopy("Store categories")}><TabsV2')&&store.includes("STORE_COSMETICS_VISIBLE&&section==='Cosmetics'"),'Collections tab and preview are both hidden behind the release flag');
 assert.ok(store.includes("type StoreSection='Memberships'|'Cosmetics'"),'The concept can be restored without recreating its UI');
 assert.ok(store.includes("s.hidden")&&store.includes("<GooglePlayCommercePanel state={state}"),'Switching tabs retains mounted billing listeners');
 assert.ok(store.includes('onRedeemCode(normalized)')&&store.includes('redeemFlight.current'),'Promo redemptions retain server authority and prevent double submit');

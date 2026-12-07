@@ -1,6 +1,8 @@
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useMemo,useState} from 'react';
 import {ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {accountText} from '../i18n/account';
+import {recentScreenText} from '../i18n/recent-screens';
 import {commerceDisplayText} from '../i18n/commerce-display-de';
 import type {Language} from '../i18n/languages';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -45,7 +47,7 @@ export function CommerceCatalog({language:languageOverride,owned,checking=false,
  const confirm=()=>{if(!current||disabled)return;const id=current.id;setSelected(null);onBuy(id);};
  return <View style={s.root}>
   <View style={[s.ownership,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}>
-   <View style={s.between}><View style={s.flex}><Text style={s.eyebrow}>{de('YOUR ACCOUNT BENEFITS')}</Text><Text style={s.ownershipText}>{de(!signedIn?'Secure your account to buy':!owned?'Checking verified ownership…':active?'Your active and permanent upgrades':'Your adventure starts here')}</Text></View>
+   <View style={s.between}><View style={s.flex}><Text style={s.eyebrow}>{recentScreenText(language,'Your account benefits')}</Text><Text style={s.ownershipText}>{de(!signedIn?'Secure your account to buy':!owned?'Checking verified ownership…':active?'Your active and permanent upgrades':'Your adventure starts here')}</Text></View>
     <Text style={[s.count,{color:owned?C.good:C.muted}]}>{owned?`${active}/3`:'—'}</Text>
    </View>
    <View style={s.chips}>{rows.map(row=><View key={row.id} style={[s.chip,{borderColor:row.owned?C.good:C.line,backgroundColor:row.owned?C.goodSurface:C.panel2}]}><Text style={[s.chipText,{color:row.owned?C.good:C.muted}]}>{!owned?'○':row.owned?'✓':'○'} {row.title}</Text></View>)}</View>
@@ -62,7 +64,7 @@ export function CommerceCatalog({language:languageOverride,owned,checking=false,
     <GameModalHeader eyebrow={de(definition.billing==='subscription'?'MONTHLY SUBSCRIPTION':'ONE-TIME UPGRADE')} title={definition.name} onClose={()=>setSelected(null)}/>
     <ScrollView style={{maxHeight:Math.max(180,height*.46)}} contentContainerStyle={s.modalBody} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      <View style={[s.modalHero,{borderColor:C.lineStrong,backgroundColor:C.panelRaised}]}>
-      <View style={[s.modalIcon,{borderColor:current.id==='supporter_monthly'?C.warning:current.id==='vip_plus'?C.special:C.info,backgroundColor:C.panel2}]}>
+      <View style={[s.modalIcon,{borderColor:current.id==='supporter_monthly'?C.warning:current.id==='vip_plus'?C.special:gameplayAccentV2(C,'events'),backgroundColor:C.panel2}]}>
        <CommerceProductBadge productId={current.id} size={52}/>
       </View>
       <View style={s.flex}><Text style={s.modalTitle}>{definition.name}</Text><Text style={s.copy}>{de(definition.description)}</Text></View>
@@ -90,12 +92,12 @@ function supporterExpiry(value:string|null|undefined,language:Language){
 function styles(C:ThemeColors){return StyleSheet.create({
  root:{gap:11},flex:{flex:1,minWidth:0},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  ownership:{gap:10,padding:12,borderWidth:1,borderRadius:radii.md},
- eyebrow:{fontSize:10,lineHeight:15,fontWeight:'900',letterSpacing:.75,color:C.accent},
+ eyebrow:{fontSize:14,lineHeight:19,fontWeight:'800',color:gameplayAccentV2(C,'events')},
  ownershipText:{fontSize:12,lineHeight:18,color:C.muted,marginTop:3},
  count:{fontSize:19,lineHeight:24,fontWeight:'900'},
  chips:{flexDirection:'row',flexWrap:'wrap',gap:6},
  chip:{borderWidth:1,borderRadius:7,paddingHorizontal:8,paddingVertical:6},
- chipText:{fontSize:10,lineHeight:15,fontWeight:'800'},
+ chipText:{fontSize:11,lineHeight:15,fontWeight:'800'},
  heading:{gap:3,marginTop:2},
  title:{fontSize:16,lineHeight:22,fontWeight:'800',color:C.text},
  copy:{fontSize:11,lineHeight:17,color:C.muted},
@@ -112,5 +114,5 @@ function styles(C:ThemeColors){return StyleSheet.create({
  modalFooter:{paddingTop:10,paddingBottom:12,borderTopWidth:1,gap:9},
  modalPrice:{flexShrink:1,fontSize:14,lineHeight:20,fontWeight:'900',color:C.text,textAlign:'right'},
  availability:{fontSize:11,lineHeight:16,fontWeight:'700'},
- disclaimer:{fontSize:10,lineHeight:15,color:C.muted,textAlign:'center'},
+ disclaimer:{fontSize:11,lineHeight:15,color:C.muted,textAlign:'center'},
 });}

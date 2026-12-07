@@ -26,8 +26,8 @@ ok(gathered.state.inventory.stacks.some(s=>s.itemId==='GREENWOOD_LOG'&&s.quantit
 const waiting=executeGameCommand(gathering,{type:'queue_add',args:{kind:'combat',id:'MOSS_RAT',keepCurrentRunning:true}},1000).state;
 ok(waiting.activity?.targetId==='GREENWOOD_TREE','Queue leaves current gathering running');
 ok(waiting.character?.activityQueue?.[0]?.targetId==='MOSS_RAT','Queue records the requested future hunt');
-const immediate=executeGameCommand(waiting,{type:'start',args:{kind:'gathering',id:'COPPER_VEIN'}},61000).state;
-ok(immediate.activity?.targetId==='COPPER_VEIN','Primary start switches immediately even with queued work');
+const immediate=executeGameCommand(waiting,{type:'start',args:{kind:'gathering',id:'GREENFIELDS_COPPER_OUTCROP'}},61000).state;
+ok(immediate.activity?.targetId==='GREENFIELDS_COPPER_OUTCROP','Primary start switches immediately even with queued work');
 ok(immediate.character?.activityQueue?.[0]?.targetId==='MOSS_RAT','Manual switch preserves waiting queue');
 ok(immediate.skills.find(sk=>sk.skillId==='woodcutting')!.xp===gatherPreview.xp,'Manual switch credits completed gathering');
 const snapshot=JSON.stringify(combat);
@@ -43,13 +43,13 @@ for(const item of expected.items){
 const capped=transitionActivity(combat,30*3600*1000);
 ok(capped.reward.elapsedSeconds===offlineCapSeconds(combat),'Transition respects the account offline cap');
 ok(!recipeAvailability(initial,'SMELT_COPPER_INGOT').ready,'Missing materials disables recipe');
-const supplied={...initial,bank:{...initial.bank,stacks:[{itemId:'COPPER_ORE',quantity:10}]}};
+const supplied={...initial,bank:{...initial.bank,stacks:[{itemId:'COPPER_ORE',quantity:10},{itemId:'GREENWOOD_LOG',quantity:2}]}};
 ok(recipeAvailability(supplied,'SMELT_COPPER_INGOT').ready,'Bank-only materials work');
 ok(recipeAvailability(supplied,'SMELT_COPPER_INGOT').inputs[0].bank===10,'Bank breakdown');
 ok(craftRecipe(supplied,'SMELT_COPPER_INGOT').inventory.stacks.some(s=>s.itemId==='COPPER_INGOT'),'Craft availability matches operation');
 ok(!recipeAvailability({...supplied,character:{...supplied.character!,gold:0}},'SMELT_COPPER_INGOT').ready,'Gold gate');
 ok(!recipeAvailability({...supplied,inventory:{stacks:[],capacity:0},bank:{stacks:[{itemId:'COPPER_ORE',quantity:20}],capacity:1}},'SMELT_COPPER_INGOT').ready,'Output storage gate');
-ok(nextRegionUnlock(1)?.minLevel===5,'Next region sorted by level');
+ok(nextRegionUnlock(1)?.id==='SILVERBROOK','Next region sorted by level');
 const highestReleasedRegionLevel=Math.max(...WORLD_ZONES.filter(zone=>!worldZoneInDevelopment(zone)).map(zone=>zone.minLevel));
 ok(nextRegionUnlock(highestReleasedRegionLevel)===undefined,'No level unlock remains after the highest released region');
 ok(regionEncounters(initial,'Greenfields',' MOSS ',true).length===1,'Search trims and ignores case');

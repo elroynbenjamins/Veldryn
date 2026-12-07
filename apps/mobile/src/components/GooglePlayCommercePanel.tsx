@@ -1,4 +1,5 @@
 import {accountText,accountError} from '../i18n/account';
+import {recentScreenText} from '../i18n/recent-screens';
 import type {Language} from '../i18n/languages';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
@@ -283,7 +284,7 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
   const manageSupporter=()=>void deepLinkToSubscriptions({skuAndroid:'supporter_monthly',packageNameAndroid:PLAY_BILLING_PACKAGE_NAME}).catch(e=>setError(googlePlayBillingErrorMessage(e)));
 
   return <View style={s.store}>
-    {!signedIn&&<View style={s.warning}><Text style={s.warningTitle}>{a("ACCOUNT REQUIRED")}</Text><Text style={s.body}>{a("Secure your guest account or sign in before buying. Purchases are bound to that VELDRYN account for safe restore.")}</Text></View>}
+    {!signedIn&&<View style={s.warning}><Text style={s.warningTitle}>{recentScreenText(language,"Account required")}</Text><Text style={s.body}>{a("Secure your guest account or sign in before buying. Purchases are bound to that VELDRYN account for safe restore.")}</Text></View>}
     {!connected&&<Text style={s.muted}>{a("Connecting to Google Play Billing…")}</Text>}
     {!!ownershipError&&<Text accessibilityRole="alert" style={s.error}>{accountError(language,ownershipError,'Could not load account benefits. Please try again.')}</Text>}
     {!!error&&<Text accessibilityRole="alert" style={s.error}>{accountError(language,error,'Google Play billing could not complete that request.')}</Text>}
@@ -323,7 +324,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
   muted:{color:C.muted,fontSize:12,lineHeight:17},
   error:{color:C.bad,lineHeight:19,marginTop:spacing.sm},
   success:{color:C.good,lineHeight:19,marginTop:spacing.sm},
-  warning:{borderWidth:1,borderColor:C.warning,borderRadius:8,padding:spacing.sm,marginTop:spacing.sm},
-  warningTitle:{...typography.caption,color:C.warning,fontWeight:'900',letterSpacing:.8},
+  warning:{borderLeftWidth:3,borderLeftColor:C.warning,borderRadius:12,backgroundColor:C.panelRaised,padding:spacing.sm,marginTop:spacing.sm,gap:4},
+  warningTitle:{...typography.bodyStrong,color:C.warning},
   foot:{...typography.caption,color:C.muted,lineHeight:17,marginTop:spacing.sm},
 })}

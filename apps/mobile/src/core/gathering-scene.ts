@@ -17,7 +17,7 @@ export interface GatheringSceneModel{
   underground:boolean;
 }
 
-const ZONE_BIOME:Readonly<Record<string,GatheringSceneBiome>>={SUNSCAR:'sunscar',FROSTMARCH:'frostmarch',ASHLANDS:'ashlands'};
+const ZONE_BIOME:Readonly<Record<string,GatheringSceneBiome>>={SUNSCAR:'sunscar',SAFFRON_GATE:'sunscar',SCORCHWIND_FLATS:'sunscar',MIRAGE_BASIN:'sunscar',TYRANTS_CROWN:'sunscar',FROSTMARCH:'frostmarch',THAWGATE:'frostmarch',WHITEPINE_REACH:'frostmarch',SHIVERLAKE:'frostmarch',WYRMSPINE:'frostmarch',ASHLANDS:'ashlands'};
 const CAVE_ZONES=new Set(['OLD_MINES']);
 
 /** Regions without a dedicated palette fall back to the temperate Asterfall look. */

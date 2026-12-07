@@ -198,7 +198,8 @@ assert(read('apps/mobile/src/core/release-flags.ts').includes('DUNGEON_MARKS_SHO
 assert(bundles.includes("'crafting_bundle'")&&bundles.includes("'quantity',v_offer.reward_quantity"),'bank grant must be server-owned');
 assert(bundles.includes("dungeon_shop_bank_full")&&bundles.includes("jsonb_set(v_game.state,'{bank,stacks}'"),'full Bank rejection must precede spending');
 assert(bundles.includes("to service_role")&&bundles.includes("from public,anon,authenticated"),'purchase RPC must stay service-role-only');
-assert(catalog.includes("dshop_moss_fiber_100")&&catalog.includes("dshop_sunstone_ingot_100"),'tier resource offers missing');
+// 2.0 retired the x100 material bundles in favour of regional chests; the grant kind stays for old receipts.
+assert(!catalog.includes("dshop_moss_fiber_100")&&!catalog.includes("dshop_sunstone_ingot_100")&&catalog.includes("dshop_asterfall_chest")&&catalog.includes("dshop_frostmarch_chest"),'regional chests must replace the retired tier resource offers');
 assert(shopView.includes("materialTier")&&shopView.includes("item.materialItemId??OFFER_RESOURCE_ART[item.id]"),'existing artwork must work for selected resources');
 assert(shopView.includes("material:'inventory'"),'preview art must support the material category');
-console.log('PASS Expedition Shop: original artwork, 17 baseline SKUs + 7 tiered x100 shared-Bank materials');
+console.log('PASS Expedition Shop: original artwork, cosmetic SKUs and regional chests replacing the retired x100 material bundles');

@@ -5,10 +5,10 @@ import {equal,test,throws} from './account-test-helpers';
 test('Account Faith imports each distinct legacy character once, not both XP mirrors',()=>{
   const roster=[{id:'tank',faithXp:1000,skillXp:1000},{id:'damage',faithXp:2000,skillXp:1800},{id:'support',skillXp:500}];
   const migrated=planAccountFaithMigration(roster);
-  equal(migrated,{status:'ready',progress:{version:1,earnedXp:3500},migrated:true},'sum larger mirror per character');
+  equal(migrated,{status:'ready',progress:{version:1,earnedXp:3500,guaranteedBlessingLevel:5},migrated:true},'sum larger mirror per character');
   if(migrated.status!=='ready')throw Error('migration blocked');
   equal(planAccountFaithMigration(roster.map(row=>({...row,faithXp:3500})),migrated.progress),
-    {status:'ready',progress:{version:1,earnedXp:3500},migrated:false},'retry does not reimport mirrors');
+    {status:'ready',progress:{version:1,earnedXp:3500,guaranteedBlessingLevel:5},migrated:false},'retry does not reimport mirrors');
 });
 
 test('Account Faith migration rejects duplicate IDs and invalid XP',()=>{
@@ -35,7 +35,7 @@ test('Account Faith cutover blocks active and orphaned escrow across all charact
 test('Account Faith preserves migrated overflow and caps new XP at the chosen mastery threshold',()=>{
   const cap=totalXpAtLevel(100);
   equal(planAccountFaithMigration([{id:'a',faithXp:cap},{id:'b',faithXp:cap}]),
-    {status:'ready',progress:{version:1,earnedXp:2*cap},migrated:true},'preserve total lifetime XP');
+    {status:'ready',progress:{version:1,earnedXp:2*cap,guaranteedBlessingLevel:100},migrated:true},'preserve total lifetime XP');
   equal(creditAccountFaithXp({version:1,earnedXp:2*cap},100,cap),
     {progress:{version:1,earnedXp:2*cap},creditedXp:0},'no loss or new credit above cap');
   equal(creditAccountFaithXp({version:1,earnedXp:cap-10},100,cap),

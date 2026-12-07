@@ -103,7 +103,11 @@ export function cumulativeMonsterUnlockIds(state:GameState):string[]{
   const original=state.unlockedMonsterIds??[];
   if(!furthest)return original;
   const released=WORLD_ZONES.filter(zone=>!worldZoneInDevelopment(zone));
-  const maxIndex=released.findIndex(zone=>zone.id===furthest.id);
+  // Sunscar and Frostmarch were single regions before their play areas were
+  // promoted. Reaching any region of the chapter keeps the whole chapter's
+  // original roster, exactly as reaching the old region did.
+  const chapterIds=SUNSCAR_CHAPTER_IDS.has(furthest.id)?SUNSCAR_CHAPTER_IDS:FROSTMARCH_CHAPTER_IDS.has(furthest.id)?FROSTMARCH_CHAPTER_IDS:undefined;
+  const maxIndex=released.reduce((highest,zone,index)=>zone.id===furthest.id||chapterIds?.has(zone.id)?Math.max(highest,index):highest,-1);
   const level=state.character?.level??0;
   // Only the eight new encounters follow staged level gates. The old roster
   // remains cumulative for returning characters and migrated save files.

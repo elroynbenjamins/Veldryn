@@ -16,8 +16,8 @@ const app=path.resolve(__dirname,'..');
 const backend=fs.readFileSync(path.join(app,'../../backend/src/server/expeditions/dungeon-shop-catalog-v1.ts'),'utf8');
 const offers=[...backend.matchAll(/\{id:'(dshop_[^']+)',name:(?:"([^"]+)"|'([^']+)')/g)]
  .map(match=>({id:match[1],name:match[2]??match[3]}));
-assert.equal(offers.length,24,'Expected all 24 canonical Expedition Shop offers, including seven 100-unit crafting bundles');
-assert.equal(Object.keys(germanDungeonShopOfferNames).length,offers.length,'German offer names must cover every canonical offer ID');
+assert.equal(offers.length,18,'Expected all 18 canonical Expedition Shop offers: twelve collectibles, three regional chests and three candies');
+for(const offer of offers)assert.ok(Object.prototype.hasOwnProperty.call(germanDungeonShopOfferNames,offer.id),'German offer names must cover every canonical offer ID: '+offer.id);
 const approvedDungeonAvatarDisplayNames={
  dshop_asterfall_icon:'Thornwarden',
  dshop_sunscar_icon:'Dune Sovereign',
@@ -91,6 +91,42 @@ const expectedCopy=[
  'Equipment crafting materials · 100 per bundle',
  'Choose a tier and resource. Purchases go directly to your shared Bank.',
  'Profile icon · visual only',
+ // Regional chests, Dungeon Candy and readable purchase rejections.
+ "{count} chest ready to open",
+ "{count} chests ready to open",
+ "Your first 3 dungeon clears per region each week earn a chest.",
+ "Open",
+ "View",
+ "Open {count}",
+ "Chest opened",
+ "{count} chests opened",
+ "Asterfall Chest",
+ "Sunscar Chest",
+ "Frostmarch Chest",
+ "Added to your account",
+ "Done",
+ "Each chest gives 2 rewards. Earn one from each of your first 3 dungeon clears per region every week, or buy up to 3 per region in the shop. Resets Monday 00:00 UTC.",
+ "Dungeon clears {earned}/3 · Shop {bought}/3 this week",
+ "Possible rewards",
+ "Hide rewards",
+ "Companion Essence",
+ "Bondstones",
+ "Your inventory and Bank are full. Free a slot, then open the chest again.",
+ "Opened {opened} of {requested}. Free inventory or Bank space to open the rest.",
+ "Rewards granted. Reopen your inventory to see them.",
+ "Another Dungeon Candy is still active. Wait until it runs out.",
+ "Weekly limit reached. Resets Monday 00:00 UTC.",
+ "Clear a dungeon in this region first.",
+ "This offer is not available right now.",
+ "No chest of this region left to open.",
+ "Regional Chests are not available right now.",
+ "Unable to load your chests. Try again.",
+ "Unable to open the chest. Try again.",
+ "Regional Chests",
+ "Regional Chest · 2 reward rolls",
+ "chest",
+ "candy",
+ "Dungeon Candy",
 ];
 const placeholders=source=>[...source.matchAll(/\{(\w+)\}/g)].map(match=>match[1]).sort();
 assert.deepEqual(Object.keys(germanDungeonShopCopy).sort(),expectedCopy.sort(),'German shop UI keys changed without review');
@@ -151,7 +187,6 @@ for(const marker of [
  'dungeonShopOfferBonusDetails(language,item.summary)',
  "dungeonShopBonusLabel(language,'equipped')",
  "dungeonShopBonusLabel(language,'owned')",
- "dungeonShopBonusLabel(language,'preview')",
  "t('Not yet released — no Marks can be spent on this offer.')",
  'dungeonShopLockReason(language,item.lockReason)',
  "t('{name}, {marks} Expedition Marks, {status}'",

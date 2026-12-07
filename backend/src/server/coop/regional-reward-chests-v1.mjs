@@ -3,7 +3,7 @@
  * Do not enable until PostgreSQL transaction adapters, migration and mobile
  * inventory integration are verified. No client-supplied RNG or grant amounts.
  */
-export const REGIONAL_CHESTS_ENABLED = false;
+export const REGIONAL_CHESTS_ENABLED = true;
 export const CHEST_RULE_VERSION = 'regional-chests-v1';
 export const WEEKLY_EARNED_LIMIT = 3;
 export const WEEKLY_SHOP_LIMIT = 3;

@@ -14,7 +14,7 @@ const wardrobe=read('src/components/profile/ProfileWardrobeChips.tsx');
 assert.ok(wardrobe.includes('accessibilityState={{expanded:open}}')&&wardrobe.includes('row.owned')&&wardrobe.includes('row.total'),'Wardrobe direct category menu announces selection and retains completion counts');
 
 const profile=read('src/screens/ProfileCustomizeScreen.tsx');
-assert.ok(profile.includes('minimumFontScale={0.8}'),'Compact profile tabs must adapt to large font settings');
+assert.ok(profile.includes('<TabsV2 domain="social"'),'Compact profile tabs must adapt to large font settings');
 assert.ok(profile.includes('<Text numberOfLines={2} style={s.toastText}'),'Equipped cosmetic names must not be clipped to one line');
 
 const showcase=read('src/components/profile/ProfileShowcasePanel.tsx');
@@ -58,9 +58,9 @@ assert.ok(expeditionShop.includes('disabled={loading||purchasing} onPress={onBac
 
 const chapters=read('src/components/WorldChapterNavigator.tsx');
 assert.ok(chapters.includes('<Text style={s.meta}>{p(current.name)}')&&!chapters.includes('<Text numberOfLines={2} style={s.meta}>'),'Current chapter progress metrics must wrap without a line cap');
-assert.ok(chapters.includes('const here=!!siblingRegion&&siblingRegion.id===current.id;'),'Only a travelled-to sibling region should be marked HERE: chapter sub-areas need their own lock-aware compact rows');
-assert.ok(chapters.includes('disabled={!access} onPress={()=>onOpenCombat(zone.areaId)}'),'Locked regional areas must not expose active Combat actions');
-assert.ok(chapters.includes('disabled={!access} onPress={()=>onOpenSkills(zone.areaId)}'),'Locked regional areas must not expose active Gathering actions');
+assert.ok(chapters.includes('const here=region.id===current.id;')&&chapters.includes('if(here)return <View key={zone.id} style={s.zoneHereCard}>'),'Only the travelled-to region should be marked HERE; every other chapter region keeps its lock-aware compact row');
+assert.ok(chapters.includes("<GameButton compact title={t('Combat')} onPress={()=>onOpenCombat()}/>")&&!chapters.includes('onOpenCombat(zone'),'Combat actions exist only on the current region card, never on locked or remote regions');
+assert.ok(chapters.includes("title={p('Gathering')} onPress={()=>onOpenSkills()}/>")&&!chapters.includes('onOpenSkills(zone'),'Gathering actions exist only on the current region card, never on locked or remote regions');
 assert.ok(shop.includes('minimumFontScale={0.85}'),'The Dungeon Shop balance should fit narrow wallet rows');
 assert.ok(shop.includes('tab:{flex:1,minHeight:44'),'Shop tabs must meet the 44-point touch minimum');
 assert.ok(shop.includes('disabled:busy||!!pending||refreshing'),'Shop tab and card actions must respect an externally busy state');

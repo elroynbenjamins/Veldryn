@@ -42,10 +42,6 @@ export function ExpeditionShopPanel({onRewardsChanged,onCommand,api=expeditionSh
   try{
    const status=await api.buy(id);
    if(status==='purchased'){
-    const offer=DUNGEON_SHOP_CATALOG_V1.find(v=>v.id===id);
-    if(offer?.grant.kind==='timed_consumable'&&onCommand){
-     try{await onCommand({type:'dungeon_candy',args:{buffTarget:offer.grant.buffTarget,percent:offer.grant.percent,durationSeconds:offer.grant.durationSeconds}});}catch{}
-    }
     try{await onRewardsChanged?.();}
     catch{if(mounted.current)setSyncWarning(t('Purchase confirmed. Reopen your inventory to refresh rewards.'));}
    }
@@ -58,7 +54,7 @@ export function ExpeditionShopPanel({onRewardsChanged,onCommand,api=expeditionSh
   {!!syncWarning?<Text accessibilityLiveRegion="polite" style={{color:C.warning,fontSize:12}}>{syncWarning}</Text>:null}
   {loading&&!snapshot?<View style={{paddingVertical:24,alignItems:'center',gap:8}}><ActivityIndicator color={C.accent}/><Text style={{color:C.muted}}>{t('Loading Expedition Shop…')}</Text></View>:null}
   <DungeonMarksShopView snapshot={snapshot}
-   onRefresh={refresh} busy={loading||purchasing}
+   onRefresh={refresh} busy={loading||purchasing} onRewardsChanged={onRewardsChanged}
    onPurchase={snapshot?.shopEnabled?purchase:undefined}/>
  </View>;
 }

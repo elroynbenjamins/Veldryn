@@ -65,6 +65,10 @@ for(const id of ['first_hunt','first_hunt_collect','first_skill','first_skill_co
 const armorHost=(stacks:{itemId:string;quantity:number}[],gold=0)=>({...gap,character:{...gap.character!,gold},inventory:{...gap.inventory,stacks}}) as typeof gap;
 const gearRows=tutorialVisual(armorHost([{itemId:'COPPER_ORE',quantity:40},{itemId:'GREENWOOD_LOG',quantity:5}],100),stepById('first_gear'))!.rows;
 const gearRow=(id:string)=>gearRows.find(row=>row.id===id)!;
+ok(new Set(gearRows.map(row=>row.id)).size===gearRows.length,'the first-armor checklist never repeats the same material objective');
+ok(gearRow('GREENWOOD_LOG').icon.kind==='item'&&(gearRow('GREENWOOD_LOG').icon as {kind:'item';id:string}).id==='GREENWOOD_LOG','the wood objective uses the Greenwood Log item artwork, not the Woodcutting skill icon');
+const emptyGearRows=tutorialVisual(armorHost([]),stepById('first_gear'))!.rows;
+ok(emptyGearRows.filter(row=>row.id==='GREENWOOD_LOG').length===1&&emptyGearRows.find(row=>row.id==='GREENWOOD_LOG')?.need===5,'duplicate Greenwood Log requirements combine into one 0/5 objective');
 ok(gearRow('COPPER_INGOT').openSkill==='smithing'&&gearRow('COPPER_INGOT').openRecipeId==='SMELT_COPPER_INGOT'&&gearRow('COPPER_INGOT').need===2,'with ore and logs owned the ingot row opens the smelting recipe');
 ok(gearRow('EQ2_GREENWOOD_PLANK').openRecipeId==='EQ2_PROCESS_GREENWOOD_PLANK','the remaining logs cover the plank, so its row opens the saw recipe');
 ok(gearRow('EQ2_STARTER_SOFT_LEATHER').openSkill==='combat'&&gearRow('EQ2_STARTER_SOFT_LEATHER').have===0&&gearRow('EQ2_STARTER_SOFT_LEATHER').need===2,'without pelts the leather row sends the player hunting');

@@ -8,7 +8,7 @@ import type {GameState} from '../src/core/types';
 
 // The Frost Wyrm closes Frostmarch at level 70 in tier-5 Equipment 2.0 gear.
 const LEVEL=70,SEEDS=48,TONICS=['OATH_VIGOR_TONIC','OATH_WARD_TONIC','OATH_HARMONY_TONIC'];
-const frostmarch=REGIONAL_COMBAT_FIXTURES.find(row=>row.regionId==='FROSTMARCH')!;
+const frostmarch=REGIONAL_COMBAT_FIXTURES.find(row=>row.regionId==='WYRMSPINE')!;
 const wear=(base:GameState,equipment:Record<string,string>,quality:number)=>wearCommon(base,equipment,quality,LEVEL);
 const report:Record<string,Record<string,number>>={};
 let q50Total=0;

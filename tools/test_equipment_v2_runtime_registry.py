@@ -5,7 +5,7 @@ import re
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
-ASSETS=ROOT/"apps/mobile/assets/equipment-2-0/accepted"
+ASSETS=ROOT/"apps/mobile/assets/equipment-v2/icons"
 REGISTRY=ROOT/"apps/mobile/src/theme/equipment-v2-runtime-art.generated.ts"
 CATALOG=ROOT/"apps/mobile/src/content/equipment-v2-launch-preview.generated.ts"
 STAGED=ROOT/"apps/mobile/src/content/equipment-v2-staged-art-identities.generated.ts"
@@ -19,7 +19,7 @@ class EquipmentV2RuntimeRegistryTests(unittest.TestCase):
         self.registry=REGISTRY.read_text(encoding="utf-8")
         self.catalog=CATALOG.read_text(encoding="utf-8").split("export const LAUNCH_MATERIALS_V2",1)[0]
         self.registered=dict(re.findall(
-            r"^\s+(EQ2_[A-Z0-9_]+): require\('\.\./\.\./assets/equipment-2-0/accepted/(EQ2_[A-Z0-9_]+)\.webp'\),$",
+            r"^\s+(EQ2_[A-Z0-9_]+): require\('\.\./\.\./assets/equipment-v2/icons/(EQ2_[A-Z0-9_]+)\.webp'\),$",
             self.registry,re.M,
         ))
 
@@ -36,7 +36,7 @@ class EquipmentV2RuntimeRegistryTests(unittest.TestCase):
     def test_registry_uses_only_static_exact_id_requires(self):
         requires=re.findall(r"require\('([^']+)'\)",self.registry)
         self.assertEqual(len(requires),len(self.registered))
-        self.assertEqual(set(requires),{f"../../assets/equipment-2-0/accepted/{name}.webp" for name in self.registered.values()})
+        self.assertEqual(set(requires),{f"../../assets/equipment-v2/icons/{name}.webp" for name in self.registered.values()})
         self.assertNotIn("name",self.registry.lower().split("export function",1)[0])
 
     def test_equipment_renderer_prefers_exact_icons_without_changing_legacy_fallback(self):

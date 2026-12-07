@@ -116,6 +116,6 @@ Applied to staging (`iqfmmpvwanvvmxcftfxw`) only; production is held for the coo
 - `20261207090000_regional_combat_boss_tonic.sql` was run with `supabase db query`, so it is **not** recorded in the staging migration ledger. It only creates `reserve_regional_combat_with_tonic_server_v1` (service role only).
 - The function was exercised on staging inside a rolled-back block: one tonic spent, a retry of the same request spends nothing, an unknown or uncarried tonic and a non-boss encounter are refused, and a cooldown refusal costs no tonic.
 - `gameplay` Edge function deployed from PR #2399 (staging version 45). Unauthenticated requests to `/regional-combat` answer 401 as expected; no signed-in end-to-end attempt has been run yet.
-- Not deployed to staging: the `coop` function and `20261206120000_coop_harmony_ability_power_tonic.sql`, so dungeon Harmony tonics there still use the old healing/shield effect.
+- Also on staging since 2026-12-07: `20261206120000_coop_harmony_ability_power_tonic.sql` (same way, not in the ledger; it redefines `consume_online_coop_preparation_tonic_server_v1` with an unchanged signature and grants) and the `coop` Edge function (staging version 47), so dungeon Harmony tonics grant ability power there too. Dungeon runs frozen before this keep their old Harmony numbers until they end.
 
 Production order when the time comes: apply the migration first, then deploy `gameplay`. Attempts without a tonic keep using the existing reservation function either way.

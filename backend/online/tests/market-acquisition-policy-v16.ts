@@ -152,12 +152,6 @@ for(const itemId of stackCases){
  assert.deepEqual(requirement.blockers,['market_not_released']);
  assert.equal(requirement.rarityPremium,0,'Stack rarity must never add market levels');
  assert.equal(requirement.marketTierFloor,null,'Stacks do not use the equipment tier ladder');
-<<<<<<< HEAD
- // A persisted rarity on a stack SKU must not move the requirement.
- for(const rarity of ['rare','mythic'] as ItemRarity[])
-  assert.equal(marketAcquisitionRequirementV16({itemId,rarity}).requiredCharacterLevel,
-   requirement.requiredCharacterLevel,itemId+' '+rarity+' must not be re-gated by rarity');
-=======
  // An instance rarity on a stack SKU is a confused caller, not a re-gating:
  // it must fail closed, exactly as private.market_acquisition_requirement_v16 does.
  for(const rarity of ['rare','mythic'] as ItemRarity[]){
@@ -167,7 +161,6 @@ for(const itemId of stackCases){
   assert(claimed.blockers.includes('stack_rarity_claim_invalid'),
    itemId+' '+rarity+' must report the invalid stack rarity claim');
  }
->>>>>>> claude/player-market-v16
 }
 // The approved gates are the live rebased zone gates, not the pre-rebase ladder.
 assert.equal(marketAcquisitionRequirementV16({itemId:'COPPER_ORE'}).requiredCharacterLevel,1);

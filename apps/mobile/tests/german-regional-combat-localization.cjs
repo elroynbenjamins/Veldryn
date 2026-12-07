@@ -48,5 +48,5 @@ assert.ok(panel.includes("cue.targetName??text('Combatant')"),'Replay target nam
 assert.ok(panel.includes("cue.actorName??text('Attack')"),'Replay actor names must not be transformed');
 assert.ok(panel.includes('encounter.zoneId.slice(-3)'), 'Encounter zone ID should stay canonical');
 assert.ok(panel.includes('regionalCombatAvailabilityV1(encounter,cadenceRow,projectedNow)'), 'Server cadence calculation must stay unchanged');
-assert.ok(panel.includes('runRegionalCombatV1(state.character.id,encounterId)'), 'Server-authoritative combat must stay unchanged');
+assert.ok(panel.includes('runRegionalCombatV1(state.character.id,encounterId,boss?bossTonic?.id:undefined)'), 'Server-authoritative combat must stay unchanged');
 console.log('PASS: German Sunscar regional combat, 5 authored encounters, UI and reward/replay labels');

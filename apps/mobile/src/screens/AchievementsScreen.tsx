@@ -3,6 +3,7 @@ import {progressionT,progressionText,progressionError,type ProgressionKey} from 
 import {useEffect,useRef,useState,useMemo} from 'react';
 import {Animated,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameButton} from '../components/GameButton';
+import {ScreenTitleV2} from '../components/GameUiV2';
 import {ProgressMark} from '../components/StateMark';
 import {GameModalSurface,GameModalHeader} from '../components/GameModalSurface';
 import {ActionFeedback} from '../components/ActionFeedback';
@@ -72,7 +73,7 @@ function AchievementsViewer({reduceMotion=false,onProfile}:AchievementScreenProp
   const showcaseChanged=!!snapshot&&(showcase.length!==snapshot.showcaseIds.length||showcase.some((id,index)=>id!==snapshot.showcaseIds[index]));
   return <>
   <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-    <Text accessibilityRole="header" style={s.heading}>{t("Achievements")}</Text>
+    <ScreenTitleV2 title={t("Achievements")} domain="quests"/>
     <View style={s.summary}>
       <View style={s.summaryMain}><Text style={s.summaryLabel}>{p("ACHIEVEMENT SCORE")}</Text><Text style={s.score}>{snapshot?.score??'—'}</Text></View>
       <View style={s.summaryMetrics}><Text style={s.metricValue}>{claimedCount}<Text style={s.metricTotal}>/{entries.length}</Text></Text><Text style={s.metricLabel}>{t("Claimed")}</Text></View>

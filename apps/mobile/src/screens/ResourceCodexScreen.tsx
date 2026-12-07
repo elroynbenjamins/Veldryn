@@ -84,7 +84,7 @@ export function ResourceCodexScreen({state,onNavigateSource,onOpenCompanions}:{s
    ListEmptyComponent={<View style={s.empty}><Text style={s.body}>{a('No resources match your search.')}</Text><Pressable onPress={()=>{setQuery('');setCategory('All');}} accessibilityRole="button" style={s.secondaryAction}><Text style={s.secondaryText}>{a('Clear filters')}</Text></Pressable></View>}
   />}
   {activeView==='Resources'&&selected?<GameModalSurface visible presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={onClose}>
-   <GameModalHeader eyebrow={a(selected.companionRelated?'Companions':selected.category).toLocaleUpperCase(language)} title={resourceName(language,selected)} onClose={onClose}/>
+   <GameModalHeader domain="gathering" eyebrow={a(selected.companionRelated?'Companions':selected.category).toLocaleUpperCase(language)} title={resourceName(language,selected)} onClose={onClose}/>
    <ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.detail} showsVerticalScrollIndicator={false}>
     <View style={s.hero}>
      <View style={[s.heroArt,{borderColor:rarityMeta(selected.rarity).color}]}><ResourceArt entry={selected} size={64}/></View>

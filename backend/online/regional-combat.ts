@@ -1,8 +1,8 @@
 import {createHash} from 'node:crypto';
 import type {GameState} from '../../apps/mobile/src/core/types';
-import {sandTyrantPlayerSnapshot} from '../../apps/mobile/src/core/game';
+import {frostWyrmPlayerSnapshot,sandTyrantPlayerSnapshot} from '../../apps/mobile/src/core/game';
 import {potionDef} from '../../apps/mobile/src/content/alchemy';
-import {SAND_TYRANT_ENCOUNTER,simulateStoryBossBattle,type FallenKnightPlayerSnapshot,type StoryBossBattleResult} from '../../apps/mobile/src/core/story-boss';
+import {FROST_WYRM_ENCOUNTER,SAND_TYRANT_ENCOUNTER,simulateStoryBossBattle,type FallenKnightPlayerSnapshot,type StoryBossEncounter,type StoryBossBattleResult} from '../../apps/mobile/src/core/story-boss';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../../apps/mobile/src/core/progression';
 import type {CombatantDefinition} from '../src/server/combat/types';
 import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,type RegionalBossOutcomeV1,type RegionalCombatReplayCueV1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
@@ -34,16 +34,21 @@ class RpcRegionalCombatStore implements RegionalCombatStoreV1{
  async commitResult(input:RegionalCombatStoredResultV1){return this.services.rpc<{duplicate:boolean;result:RegionalCombatStoredResultV1}>('commit_regional_combat_result_server_v1',{p_account_id:this.accountId,p_receipt_id:input.receiptId,p_result:input});}
 }
 
-/** The Sand Tyrant fights on the 2.0 story-boss engine (class skill kits, compact
- * stats, tier-4 gear check). Its character snapshot is frozen with the reservation. */
-const SAND_TYRANT_CONTENT_ID='BOSS_002';
+/** Regional bosses that fight on the 2.0 story-boss engine (class skill kits, compact
+ * stats, a per-region gear-tier check). Each one's character snapshot is frozen with
+ * the reservation, and the snapshot carries that boss's own gear check. Any other
+ * encounter keeps the shared co-op engine. */
+const STORY_BOSSES_V1:Readonly<Record<string,{encounter:StoryBossEncounter;snapshot:typeof sandTyrantPlayerSnapshot}>>={
+ BOSS_002:{encounter:SAND_TYRANT_ENCOUNTER,snapshot:sandTyrantPlayerSnapshot},
+ BOSS_003:{encounter:FROST_WYRM_ENCOUNTER,snapshot:frostWyrmPlayerSnapshot},
+};
 type StoryBossReservedPlayer=RegionalCombatReservationV1['player']&{storyBossSnapshot?:FallenKnightPlayerSnapshot;storyBossTonicId?:string};
-/** The one buff tonic brought to a Sand Tyrant attempt. Only the catalog effect is
+/** The one buff tonic brought to a story-boss attempt. Only the catalog effect is
  * read here; carried stock is checked and spent by the reservation transaction, so a
  * retry of an already reserved request still resolves after its last tonic is gone. */
-export function sandTyrantTonicV1(contentId:string,tonicId:string|undefined){
+export function storyBossTonicV1(contentId:string,tonicId:string|undefined){
  if(tonicId===undefined)return undefined;
- const tonic=contentId===SAND_TYRANT_CONTENT_ID&&/^[A-Z_]{2,64}$/.test(tonicId)?potionDef(tonicId):undefined;
+ const tonic=STORY_BOSSES_V1[contentId]&&/^[A-Z_]{2,64}$/.test(tonicId)?potionDef(tonicId):undefined;
  if(!tonic||tonic.effect.kind!=='preparation')throw new GameplayError('invalid_tonic_selection');
  return tonic;
 }
@@ -62,10 +67,11 @@ function storyBossReplayCues(battle:StoryBossBattleResult,playerName:string):Reg
  const sampled=actions.length<=14?actions:Array.from({length:14},(_,i)=>actions[Math.min(actions.length-1,Math.floor(i*actions.length/14))]);
  return [...important,...sampled].sort((a,b)=>a.atMs-b.atMs).slice(0,24);
 }
-export function resolveSandTyrantReservationV1(reservation:RegionalCombatReservationV1,seed:string):RegionalBossOutcomeV1|undefined{
+export function resolveStoryBossReservationV1(reservation:RegionalCombatReservationV1,seed:string):RegionalBossOutcomeV1|undefined{
  const snapshot=(reservation.player as StoryBossReservedPlayer).storyBossSnapshot;
- if(reservation.contentId!==SAND_TYRANT_CONTENT_ID||!snapshot||typeof snapshot!=='object')return undefined;
- const battle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,snapshot,seed,'story');
+ const boss=STORY_BOSSES_V1[reservation.contentId];
+ if(!boss||!snapshot||typeof snapshot!=='object')return undefined;
+ const battle=simulateStoryBossBattle(boss.encounter,snapshot,seed,'story');
  const healingDone=battle.events.reduce((total,event)=>total+(event.type==='class_skill'&&event.skillKind==='heal'?event.amount??0:0),0);
  return {
   victory:battle.won,reason:battle.won?'victory':'wipe',durationMs:battle.durationMs,
@@ -90,13 +96,14 @@ export class OnlineRegionalCombatRuntimeV1{
   const game=await this.services.rpc<LoadedGame>('load_online_game_server_v1',{p_account_id:accountId});
   if(!game.state?.character)throw new GameplayError('character_required');
   if(game.state.character.id!==request.characterId)throw new GameplayError('character_not_owned',403);
-  const tonic=sandTyrantTonicV1(encounter.contentId,request.tonicId);
+  const tonic=storyBossTonicV1(encounter.contentId,request.tonicId);
   const loadout=deriveOnlineCoopLoadout(accountId,game.state,game.version);
   if(!loadout.legalEquipment)throw new GameplayError('illegal_equipment');
   const access=await this.services.rpc<AccessResult>('regional_combat_access_server_v1',{p_account_id:accountId,p_character_id:request.characterId,p_zone_id:encounter.zoneId,p_content_id:encounter.contentId,p_required_level:rebaseLevel(encounter.level)});
   if(!access.allowed)throw new GameplayError(access.reason??'regional_encounter_locked',403);
   const role=deriveRole(loadout.classId),snapshot={...loadout.stats,role};
-  const extra=encounter.contentId===SAND_TYRANT_CONTENT_ID?{storyBossSnapshot:sandTyrantPlayerSnapshot(game.state,tonic),...(tonic?{storyBossTonicId:tonic.id}:{})}:undefined;
+  const storyBoss=STORY_BOSSES_V1[encounter.contentId];
+  const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic),...(tonic?{storyBossTonicId:tonic.id}:{})}:undefined;
   const store=new RpcRegionalCombatStore(this.services,accountId);
   const reservation=await startRegionalCombatV1({
    store,
@@ -122,7 +129,7 @@ export class OnlineRegionalCombatRuntimeV1{
  async resolve(accountId:string,receiptId:string){
   const store=new RpcRegionalCombatStore(this.services,accountId);
   const resolution=await resolveRegionalCombatV1({
-   store,resolveBoss:resolveSandTyrantReservationV1,
+   store,resolveBoss:resolveStoryBossReservationV1,
    authorizer:{async assertEncounterUnlocked(){throw new Error('not_used');},async loadVerifiedPlayer(){throw new Error('not_used');}},
    rewards:this.services,
    randomId:()=>this.services.randomId(),randomSeed:()=>this.services.randomId(),nowMs:()=>Date.now(),

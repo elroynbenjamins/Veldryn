@@ -92,7 +92,6 @@ for(const [key,value] of Object.entries({
   EXPO_PUBLIC_RELEASE_CHANNEL:'staging',
   EXPO_PUBLIC_SOCIAL_NAMES_STAGING_PREVIEW:'true',
   EXPO_PUBLIC_IOS_SMOKE_RUN_ID:marker,
-  EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:'true',
   EXPO_PUBLIC_SERVER_GAMEPLAY:undefined
 })) assert.throws(() => assertIosProductionEnvironment({...prodEnv,[key]:value}),undefined,key);
 assert.match(read('scripts/write-build-source.mjs'), /assertIosProductionEnvironment\(process\.env\)/);

@@ -61,6 +61,13 @@ const text = (env, name) => { const value = env(name); return typeof value === '
  * function (Deno.env.get in production). Unknown attestation names are a
  * configuration error, not something to ignore.
  */
+// Why a function stayed closed, for the function log. Library errors are short codes
+// ("disabled", "trust_configuration", ...); nothing from configuration is included.
+function reportClosed(where, error) {
+  const reason = String(error?.code ?? error?.message ?? 'unknown').replace(/[^A-Za-z0-9_ .:-]/g, '?').slice(0, 80);
+  console.error('[apple] ' + where + ' is closed: ' + reason);
+}
+
 export function readAppleEdgeConfig(env) {
   const listed = text(env, 'APPLE_COMMERCE_ATTESTATIONS').split(',').map(name => name.trim()).filter(Boolean);
   const unknown = listed.filter(name => !APPLE_ATTESTATIONS.includes(name));
@@ -135,8 +142,9 @@ export function createAppleBillingHost({env, auth, openPool, createVerifier, cre
     const ledger = createAppleSettlementDatabase({config, permanentPool: pools.interactivePermanent, supporterPool: pools.interactiveSupporter, now});
     const provider = createProvider(config, {verifier, allocateSequence: binding => ledger.allocateSequence(binding), now});
     deps = {config, sessions: account.sessions, readContext: account.readContext, verifier, provider, ledger, now};
-  } catch {
+  } catch (error) {
     // Missing secrets, an unlisted project or an unverified attestation: stay closed.
+    reportClosed('apple-billing', error);
     return {handle: async () => disabled()};
   }
   return {handle: request => handleAppleBilling(request, deps)};
@@ -151,7 +159,7 @@ export function createAppleNotificationIngressHost({env, openPool, createVerifie
     const pools = openApplePools(env, openPool, ['notificationReader', 'notificationIngress']);
     const verifier = createVerifier(config);
     return createAppleSandboxNotificationRuntime({config, verifier, db: pools.notificationReader, pool: pools.notificationIngress, now});
-  } catch { return closed; }
+  } catch (error) { reportClosed('apple-notifications', error); return closed; }
 }
 
 function sameSecret(a, b) {
@@ -204,7 +212,7 @@ export function createAppleNotificationWorkerHost({env, openPool, createVerifier
         return respond(200, await run());
       },
     };
-  } catch { return {handle: async () => respond(503, {error: 'APPLE_WORKER_DISABLED'})}; }
+  } catch (error) { reportClosed('apple-notification-worker', error); return {handle: async () => respond(503, {error: 'APPLE_WORKER_DISABLED'})}; }
 }
 
 /**

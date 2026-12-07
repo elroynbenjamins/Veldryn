@@ -183,8 +183,9 @@ export function activeEquipmentBuildStats(state:GameState):EquipmentSetStats{
     critRate:sets.critRate+(pp.critRate??0)+rolled('critRate'),
     critDamage:(.5+sets.critDamage)*(1+(p.critDamage??0))-.5+rolled('critDamage'),
     evasion:sets.evasion+(pp.evasion??0)+rolled('evasion'),
-    abilityDamage:sets.abilityDamage+rolled('abilityDamage'),
-    healingPower:sets.healingPower+rolled('healingPower'),
+    // Ability power stats only scale the class-skill share of output; cap each at +50%.
+    abilityDamage:Math.min(.5,sets.abilityDamage+rolled('abilityDamage')),
+    healingPower:Math.min(.5,sets.healingPower+rolled('healingPower')),
   };
 }
 

@@ -4,6 +4,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameButton} from '../components/GameButton';
 import {Panel} from '../components/Panel';
+import {ScreenTitleV2} from '../components/GameUiV2';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {UiIcon} from '../components/UiIcon';
 import {onlineConfigured} from '../online/supabase';
@@ -28,9 +29,7 @@ export function WorldMilestoneFeedScreen(){
 
  return <>
  <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-  <Text style={s.kicker}>{t("SOCIAL")}</Text>
-  <Text accessibilityRole="header" style={s.heading}>{t("World Milestones")}</Text>
-  <Text style={s.sub}>{t("Recent accomplishments published by players who allow world-feed visibility.")}</Text>
+  <ScreenTitleV2 title={t("World Milestones")} domain="social" summary={t("Recent accomplishments published by players who allow world-feed visibility.")}/>
   {!onlineConfigured?<Panel><Text style={s.title}>{t("Online services unavailable")}</Text><Text style={s.sub}>{t("The world feed becomes available when this build is connected to Supabase.")}</Text></Panel>:
     <>
       <View style={[s.toolbar,stackToolbar&&s.toolbarStack]}>
@@ -54,7 +53,7 @@ export function WorldMilestoneFeedScreen(){
   }
  </ScrollView>
  <GameModalSurface visible={filterOpen} onClose={()=>setFilterOpen(false)} reduceMotion={true}>
-   <GameModalHeader title={t("Milestone type")} onClose={()=>setFilterOpen(false)}/>
+   <GameModalHeader domain="social" title={t("Milestone type")} onClose={()=>setFilterOpen(false)}/>
    <ScrollView style={s.options} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {['all',...kinds].map(value=><Pressable key={value} accessibilityRole="radio" accessibilityState={{selected:filter===value}} onPress={()=>{setFilter(value);setFilterOpen(false);setExpanded(null)}} style={[s.option,filter===value&&s.optionSelected]}><Text style={s.optionText}>{filter===value?'✓  ':''}{value==='all'?t("All milestones"):p(kindLabel(value))}</Text><Text style={s.optionCount}>{value==='all'?rows.length:rows.filter(row=>row.kind===value).length}</Text></Pressable>)}
    </ScrollView>
@@ -62,7 +61,7 @@ export function WorldMilestoneFeedScreen(){
  </>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- root:{padding:spacing.md,gap:spacing.md,paddingBottom:110},kicker:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:1},heading:{...typography.hero,color:C.text},title:{...typography.title,color:C.text},sub:{...typography.caption,color:C.muted,lineHeight:18},error:{...typography.body,color:C.bad},flex:{flex:1,minWidth:0},
+ root:{padding:spacing.md,gap:spacing.md,paddingBottom:110},title:{...typography.title,color:C.text},sub:{...typography.caption,color:C.muted,lineHeight:18},error:{...typography.body,color:C.bad},flex:{flex:1,minWidth:0},
  toolbar:{flexDirection:'row',alignItems:'center',gap:9},toolbarStack:{flexWrap:'wrap'},filterButtonStack:{flexBasis:'100%',flexGrow:0},filterButton:{flex:1,minWidth:110,minHeight:44,flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:10,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},filterText:{...typography.caption,color:C.text,flex:1,fontWeight:'800'},count:{fontSize:10,color:C.muted,textAlign:'center'},
  feedback:{padding:12,gap:10,alignItems:'center'},list:{gap:7},card:{flexDirection:'row',alignItems:'center',gap:9,padding:11,borderWidth:1,borderColor:C.line,borderRadius:radii.lg,backgroundColor:C.panel},marker:{width:42,height:42,borderRadius:10,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
  between:{flexDirection:'row',justifyContent:'space-between',gap:7},name:{...typography.bodyStrong,color:C.text,flex:1},time:{color:C.muted,fontSize:10},subject:{color:C.text,fontSize:13,fontWeight:'900',marginTop:3},kind:{color:C.info,fontSize:10,fontWeight:'900',letterSpacing:.35,marginTop:3},detail:{color:C.muted,fontSize:11,lineHeight:17,marginTop:6},chevron:{fontSize:16,color:C.accent,alignSelf:'center'},pressed:{opacity:.77},

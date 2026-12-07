@@ -31,7 +31,8 @@ export function combatPresentation(state:GameState,monster:MonsterDef,elapsedSec
   const secondary=regionalSecondaryExchange(stats,tuned,baseCritChance);
   const cycle=Math.max(1,cycleSeconds),within=elapsedSeconds%cycle;
   const enemyProgress=Math.min(.96,within/cycle);
-  const boostedAttack=Math.max(1,Math.round(stats.attack));
+  // Float text must track the engine, which strikes with the class's scaled offense.
+  const boostedAttack=Math.max(1,Math.round(stats.offense));
   const boostedDefense=Math.max(1,Math.round(stats.defense));
   const visualOffense=Math.max(.72,Math.min(1.35,secondary.playerOutputMultiplier/(Math.max(.75,(1+stats.haste)/1.05))));
   const playerHit=Math.max(1,Math.round((boostedAttack*1.35-tuned.defense*.45)*visualOffense));

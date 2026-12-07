@@ -86,7 +86,7 @@ export function ActivityQueuePlanner({state,onCommand}:{state:GameState;onComman
    <Image source={uiIcons.quests} style={s.icon}/><Text style={s.triggerText}>{gt("Queue activity")}</Text>
   </Pressable>
   <GameModalSurface visible={open} onClose={close} reduceMotion={state.settings.reduceMotion} surfaceStyle={{maxHeight:height*.9}}>
-   <GameModalHeader eyebrow={gt("Skills").toLocaleUpperCase(language)} title={gt("Activity queue")} onClose={close} closeDisabled={busy}/>
+   <GameModalHeader domain="quests" eyebrow={gt("Skills").toLocaleUpperCase(language)} title={gt("Activity queue")} onClose={close} closeDisabled={busy}/>
    <ScrollView style={s.scroll} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <View pointerEvents={busy?'none':'auto'}><ActionQueuePanel state={state} onRemove={index=>void manage({type:'queue_remove',args:{index}})} onMove={(index,direction)=>void manage({type:'queue_move',args:{index,direction}})} onClear={()=>void manage({type:'queue_clear'})} onStartNext={()=>void manage({type:'queue_start'})}/></View>
     <Text style={s.meta}>{gt('Queue location: {region}',{region:WORLD_ZONES.find(zone=>zone.id===selectedRegion)?.name??selectedRegion})} · {activityQueueCrossRegionAllowed(state)?gt('VIP, VIP+ and Supporter can plan activities in unlocked regions.'):gt('Regional activities must be queued in their own region.')}</Text>

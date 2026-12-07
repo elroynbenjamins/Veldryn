@@ -149,7 +149,7 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
     void run(async()=>{await onSocket(selectedGem.id);setGemPickerOpen(false);setSelectedGemId(null)});
   };
   return <GameModalSurface visible={visible} reduceMotion={state.settings.reduceMotion} onClose={close} backdropLabel={gt("Close equipment enhancement")} surfaceStyle={[s.card,{borderColor:rarity.color}]}>
-    <GameModalHeader eyebrow={rarity.label+' · '+item.slot} title={item.name} onClose={close} closeDisabled={busy} leading={leading}/>
+    <GameModalHeader domain="crafting" eyebrow={rarity.label+' · '+item.slot} title={item.name} onClose={close} closeDisabled={busy} leading={leading}/>
     <View style={s.compactContext}>
       <Text style={s.compactContextText}>{gt("Equipment enhancement")}</Text>
       <Text style={s.compactRankBadge}>{'+'+enhancement.rank+' / '+MAX_UPGRADE_RANK}</Text>

@@ -10,6 +10,7 @@ import {loadRewardInbox,claimInboxReward,claimAllInboxRewards,type InboxEntry,ty
 import {useGameTheme} from '../theme/ThemeContext';
 import {recentScreenText} from '../i18n/recent-screens';
 import {SocialActionButton} from '../components/SocialActionButton';
+import {ScreenTitleV2} from '../components/GameUiV2';
 import {ResourceIcon} from '../components/ResourceIcon';
 import {UiIcon} from '../components/UiIcon';
 import {LoadingState} from '../components/LoadingState';
@@ -43,8 +44,7 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={s.inboxHeader}><View style={[s.header,stackHeader&&s.headerStack]}>
     <View style={s.headCopy}>
-      <View style={s.headTitle}><UiIcon name="rewards" size={26}/><Text accessibilityRole="header" style={s.heading}>{a('Rewards Inbox')}</Text></View>
-      <Text style={s.sub}>{!history&&!marketTab&&pending>0?a('{count} rewards waiting',{count:pending}):a('Earned rewards and gifts stay safe here until claimed.')}</Text>
+      <ScreenTitleV2 title={a('Rewards Inbox')} domain="quests" summary={!history&&!marketTab&&pending>0?a('{count} rewards waiting',{count:pending}):a('Earned rewards and gifts stay safe here until claimed.')}/>
     </View>
     {!marketTab&&!history&&pending>0?<View style={[s.headerAction,stackHeader&&s.headerActionStack]}>
       <SocialActionButton primary label={a('Claim all')} busy={busy} disabled={loading||(!online&&!preview)} onPress={()=>run()}/>

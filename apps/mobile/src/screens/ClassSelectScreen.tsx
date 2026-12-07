@@ -95,6 +95,10 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
   if(selectedLocked){setConfirming(false);setStep('class');return;}
   if(error){setConfirming(false);setNameTouched(true);setSaveError(error);setStep('identity');return;}
   submitting.current=true;setSaving(true);setSaveError('');setConfirming(false);Keyboard.dismiss();
+  // Allow the native iOS Modal to fully dismiss before the async create
+  // can unmount this screen. Without this yield the native ViewController
+  // may survive as an invisible touch-absorbing window (RN Modal dismiss race).
+  await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
   try{await onSelect(selected.id,normalizeCharacterName(name),LEGACY_BODY);}
   catch{setSaveError(ct(language,'Your character could not be saved. Your choices are still here; please try again.'));}
   finally{submitting.current=false;setSaving(false);}

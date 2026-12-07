@@ -19,7 +19,10 @@ const combatBoostState={...state,character:{...state.character!,ownedBoostIds:['
 const boostedStats=effectiveStats(combatBoostState),boostedReadiness=combatReadiness(combatBoostState,monster),boostedPresentation=combatPresentation(combatBoostState,monster,0,monster.secondsPerKill);
 if(boostedReadiness.power!==boostedStats.power)throw new Error('Canonical Combat Power must not be applied a second time by readiness');
 const visualOffense=Math.max(.72,Math.min(1.35,boostedPresentation.secondary.playerOutputMultiplier/Math.max(.75,(1+boostedStats.haste)/1.05)));
-const expectedBoostedHit=Math.max(1,Math.round((Math.round(boostedStats.attack)*1.35-monster.defense*.45)*visualOffense));
+// Float text mirrors the engine, which strikes with the class's scaled offense
+// (equal to Attack for Damage/Support; Defense/HP-led for Tanks). The contract
+// here is that presentation re-applies no multiplier the canonical stat already has.
+const expectedBoostedHit=Math.max(1,Math.round((Math.round(boostedStats.offense)*1.35-monster.defense*.45)*visualOffense));
 if(boostedPresentation.playerHit!==expectedBoostedHit)throw new Error('Canonical Attack must not be applied a second time by combat presentation');
 const assaultReadiness=combatReadiness(state,monster,undefined,undefined,'assault'),balancedReadiness=combatReadiness(state,monster,undefined,undefined,'balanced'),guardedReadiness=combatReadiness(state,monster,undefined,undefined,'guarded');
 if(!(assaultReadiness.recommendedPower>balancedReadiness.recommendedPower&&guardedReadiness.recommendedPower<balancedReadiness.recommendedPower))throw new Error('Combat tactics should visibly trade safety');

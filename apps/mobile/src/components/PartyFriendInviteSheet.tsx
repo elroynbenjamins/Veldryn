@@ -53,7 +53,7 @@ export function PartyFriendInviteSheet({visible,partyId,openSpots,pendingAccount
   finally{setBusyId(null);}
  };
  return <GameModalSurface visible={visible} presentation="sheet" onClose={onClose} dismissOnBackdrop={!busyId}>
-  <GameModalHeader eyebrow={st('PRIVATE PARTY INVITATIONS')} title={st('Invite friends')} onClose={onClose} closeDisabled={!!busyId}/>
+  <GameModalHeader domain="social" eyebrow={st('PRIVATE PARTY INVITATIONS')} title={st('Invite friends')} onClose={onClose} closeDisabled={!!busyId}/>
   <Text style={s.hint}>{st('Choose a friend to send a Party invitation. It appears with their Party invites, not in public chat. Expires after 24 hours.')}</Text>
   <Text style={s.status}>{openSpots===1?st('{count} open slot',{count:openSpots}):st('{count} open slots',{count:openSpots})} · {st('Party leader only')}</Text>
   {loading?<View style={s.loading}><ActivityIndicator color={C.accent}/><Text style={s.hint}>{st('Loading friends…')}</Text></View>:null}

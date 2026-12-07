@@ -25,6 +25,7 @@ on:
       - 'apps/mobile/tests/ordinary-hunt.ts'
       - 'apps/mobile/src/core/class-combat.ts'
       - 'apps/mobile/tests/solo-role-hunt-parity.ts'
+      - 'apps/mobile/tests/class-combat-scaling.ts'
       - 'apps/mobile/tests/solo-hunt-role-inversion-silverbrook.ts'
       - 'apps/mobile/src/core/class-stat-identity.ts'
       - 'apps/mobile/tests/class-stat-identity.ts'
@@ -87,7 +88,8 @@ jobs:
             .core-build/apps/mobile/tests/fallen-knight-gear-food.js \
             .core-build/apps/mobile/tests/fallen-knight-ability-power-cap.js \
             .core-build/apps/mobile/tests/story-boss-class-abilities.js \
-            .core-build/apps/mobile/tests/class-stat-identity.js
+            .core-build/apps/mobile/tests/class-stat-identity.js \
+            .core-build/apps/mobile/tests/class-combat-scaling.js
           do
             if [ -f "$test" ]; then
               node "$test" || { echo "FAILED: $test"; failed=1; }

@@ -44,7 +44,7 @@ export function ForgeRarityRevealModal({results,reduceMotion,onClose,onInventory
   useEffect(()=>{scale.stopAnimation();scale.setValue(1);if(!procs.length||reduceMotion)return;Animated.sequence([Animated.spring(scale,{toValue:best?.rarity==='mythic'?1.085:1.045,damping:9,stiffness:200,mass:.65,useNativeDriver:true}),Animated.spring(scale,{toValue:1,damping:15,stiffness:190,mass:.8,useNativeDriver:true})]).start();return()=>scale.stopAnimation()},[best?.instanceId,best?.rarity,procs.length,reduceMotion,scale]);
   if(!procs.length)return null;
   return <GameModalSurface visible presentation="dialog" reduceMotion={reduceMotion} onClose={onClose} backdropLabel={gt("Close Forge result")} surfaceStyle={[s.dialog,bestMeta&&{borderColor:bestMeta.color,borderWidth:best?.rarity==='mythic'?3:2}]}>
-    <GameModalHeader eyebrow={gt("EXCEPTIONAL FORGE RESULT")} title={procs.length===1?`${bestMeta!.label} gear forged`:`${procs.length} exceptional Forge results`} onClose={onClose}/>
+    <GameModalHeader domain="crafting" eyebrow={gt("EXCEPTIONAL FORGE RESULT")} title={procs.length===1?`${bestMeta!.label} gear forged`:`${procs.length} exceptional Forge results`} onClose={onClose}/>
     <Animated.View style={[s.reveal,bestMeta&&{borderColor:bestMeta.color,borderWidth:bestMeta.borderWidth,backgroundColor:bestMeta.surface},{transform:[{scale}]}]}>
       <Text style={[s.revealMark,{color:bestMeta?.color}]}>{bestMeta?.symbol} {bestMeta?.label.toUpperCase()} {bestMeta?.symbol}</Text>
       <Text style={s.revealCopy}>{"Equipment Pouch first · Inventory or Bank if full"}</Text>

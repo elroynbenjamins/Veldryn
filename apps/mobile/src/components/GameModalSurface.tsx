@@ -7,6 +7,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {sharedText} from '../i18n/shared';
 import {useSystemReduceMotion} from './ScreenTransition';
 import {resolveModalBottomInset,resolveModalKeyboardOverlap} from './modal-safe-area';
+import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
 
 type Presentation='sheet'|'dialog'|'fullscreen';
 type GameModalSurfaceProps=PropsWithChildren<{visible:boolean;onClose:()=>void;reduceMotion?:boolean;presentation?:Presentation;surfaceStyle?:StyleProp<ViewStyle>;backdropLabel?:string;dismissOnBackdrop?:boolean}>;
@@ -55,12 +56,13 @@ function GameModalWindow({visible,onClose,presentation='sheet',children,surfaceS
     </View>;
 }
 
-export function GameModalHeader({eyebrow,title,onClose,closeDisabled=false,leading,trailing,titleColor}:{eyebrow?:string;title:string;titleColor?:string;onClose:()=>void;closeDisabled?:boolean;leading?:ReactNode;trailing?:ReactNode}){
+/** `domain` applies the 2.0 gameplay accent: a heading marker and accent title on the neutral surface. */
+export function GameModalHeader({eyebrow,title,onClose,closeDisabled=false,leading,trailing,titleColor,domain}:{eyebrow?:string;title:string;titleColor?:string;onClose:()=>void;closeDisabled?:boolean;leading?:ReactNode;trailing?:ReactNode;domain?:GameplayDomainV2}){
   const language=useGameLanguage();
-  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),accent=domain?gameplayAccentV2(C,domain):undefined;
   return <View style={s.header}>
     {leading}
-    <View style={s.headerCopy}>{eyebrow?<Text style={s.eyebrow}>{eyebrow}</Text>:null}<Text accessibilityRole="header" style={[s.title,titleColor?{color:titleColor}:undefined]}>{title}</Text></View>
+    <View style={[s.headerCopy,accent?[s.headerMarked,{borderLeftColor:accent}]:undefined]}>{eyebrow?<Text style={[s.eyebrow,accent?{color:accent}:undefined]}>{eyebrow}</Text>:null}<Text accessibilityRole="header" style={[s.title,titleColor?{color:titleColor}:accent&&!eyebrow?{color:accent}:undefined]}>{title}</Text></View>
     {trailing}
     <Pressable accessibilityRole="button" accessibilityLabel={sharedText(language,'Close')} accessibilityState={{disabled:closeDisabled}} disabled={closeDisabled} onPress={onClose} style={({pressed})=>[s.close,pressed&&!closeDisabled&&s.pressed,closeDisabled&&s.disabled]}>
       <Text style={s.closeText}>×</Text>
@@ -82,7 +84,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   fullscreen:{flex:1,borderWidth:0,paddingHorizontal:spacing.md,backgroundColor:C.bg},
   grabber:{width:42,height:4,alignSelf:'center',marginBottom:8,borderRadius:99,backgroundColor:C.lineStrong},
   header:{minHeight:48,flexDirection:'row',alignItems:'center',gap:10},
-  compactSurface:{paddingHorizontal:spacing.sm},headerCopy:{flex:1,minWidth:0},
+  compactSurface:{paddingHorizontal:spacing.sm},headerCopy:{flex:1,minWidth:0},headerMarked:{borderLeftWidth:3,paddingLeft:spacing.sm},
   eyebrow:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:1},
   title:{...typography.title,color:C.text},
   close:{width:44,height:44,alignItems:'center',justifyContent:'center',borderRadius:22},

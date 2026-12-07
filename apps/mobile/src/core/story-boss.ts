@@ -33,6 +33,9 @@ export interface FallenKnightPlayerSnapshot{
   maxHp:number;
   currentHp:number;
   attack:number;
+  /** Attack-scale throughput for this class (Defense/HP-led for Tanks).
+   * Optional so older story snapshots still replay; falls back to attack. */
+  offense?:number;
   defense:number;
   power:number;
   accuracy:number;
@@ -113,16 +116,33 @@ export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupG
 // (damage classes ~130 HP, tanks ~400 HP and 105 defense), hence the pressure spread.
 // resilience divides the fighter's damage so damage classes fight about as long as
 // tanks: every class takes roughly 32-36 seconds in matching gear.
+//
+// The Tank and Support divisors differ from their pre-2.0 values because of per-class
+// combat scaling (CLASS_COMBAT_SCALING): their strikes read a Defense/HP-led offense,
+// and Equipment 2.0 gear carries far more HP per point of Attack than the regional
+// gear the scaling is normalized on (H/A ~10-16 here against ~4-6 there). Under the
+// multiplicative form that mismatch raises raw boss output by 1.34-1.61x for Tanks
+// and 1.07-1.24x for Supports, and these divisors cancel it, holding the measured
+// win bands while Defense and HP -- not Attack -- are what their boss damage comes
+// from. They are set where both the Q50 and Q25 bands hold rather than where they
+// cancel the offense change exactly, because resilience divides final damage while
+// the offense change lands before the armour subtraction.
+//
+// Dawnkeeper's Frost Wyrm `pressure` is also slightly above the others': its heal
+// makes survival rather than damage the binding constraint in that fight, so no
+// resilience value alone brings its win rate into band.
+//
+// Damage-class divisors are unchanged because their offense is still exactly Attack.
 export const FALLEN_KNIGHT_SKILL_KITS:Readonly<Record<ClassId,FallenKnightSkillKit>>={
-  IRONWARDEN:{damageShare:.08,guard:.55,pressure:1.97,resilience:1.15},
-  BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.2,resilience:1.05},
-  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:1.59,resilience:1.15},
+  IRONWARDEN:{damageShare:.08,guard:.55,pressure:2.15,resilience:1.28},
+  BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.31,resilience:1.21},
+  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:1.78,resilience:1.15},
   WAYFINDER:{damageShare:.33,strikeTune:1.2,pressure:.36,resilience:1.8},
-  RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:.36,resilience:1.9},
-  HEXWEAVER:{damageShare:.35,pressure:.39,resilience:1.8},
-  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:.4,resilience:2},
-  DAWNKEEPER:{damageShare:.06,heal:.8,pressure:1.86,resilience:1},
-  STONECALLER:{damageShare:.12,guard:.5,recoverPrevented:.2,pressure:1.52,resilience:1.05},
+  RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:.378,resilience:1.9},
+  HEXWEAVER:{damageShare:.35,pressure:.41,resilience:1.8},
+  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:.41,resilience:2},
+  DAWNKEEPER:{damageShare:.18,heal:.8,pressure:1.99,resilience:1.15},
+  STONECALLER:{damageShare:.26,guard:.5,recoverPrevented:.2,pressure:1.6,resilience:1.23},
 };
 
 /** Share of a class's damage that comes from its class skill (0 for unknown classes). */
@@ -181,8 +201,8 @@ export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
   id:'BOSS_002',name:'The Sand Tyrant',level:45,hp:200000,attack:120,defense:60,
   secondary:{accuracy:.93,evasion:.05,critChance:.08,critMultiplier:1.6,haste:.03},
   maxDurationMs:100_000,phase2At:.66,phase3At:.33,
-  pressure:{IRONWARDEN:3.91,BASTION:5.24,DREADGUARD:3.05,WAYFINDER:.484,RAVAGER:.5,HEXWEAVER:.506,KNIFE_DANCER:.55,DAWNKEEPER:3.7,STONECALLER:2.47},
-  resilience:{IRONWARDEN:1.15,BASTION:.85,DREADGUARD:1.1,WAYFINDER:1.65,RAVAGER:1.65,HEXWEAVER:1.8,KNIFE_DANCER:1.8,DAWNKEEPER:1.01,STONECALLER:.95},
+  pressure:{IRONWARDEN:4.42,BASTION:5.5,DREADGUARD:3.45,WAYFINDER:.508,RAVAGER:.52,HEXWEAVER:.515,KNIFE_DANCER:.565,DAWNKEEPER:4.18,STONECALLER:2.71},
+  resilience:{IRONWARDEN:1.3,BASTION:1.01,DREADGUARD:1.19,WAYFINDER:1.65,RAVAGER:1.65,HEXWEAVER:1.8,KNIFE_DANCER:1.8,DAWNKEEPER:1.18,STONECALLER:1.11},
   basic:{id:'TYRANT_STRIKE',label:'Tyrant Strike',coeff:1,telegraphMs:0},
   heavy:{id:'TYRANT_CHARGE',label:'Tyrant Charge',coeff:1.62,telegraphMs:900},
   collapse:{id:'SOLAR_PILLAR',label:'Solar Pillar',coeff:1.38,telegraphMs:1250},
@@ -191,6 +211,32 @@ export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
     phase3Id:'TYRANT_SANDSTORM',phase3Telegraph:'The Tyrant Sandstorm closes in',phase3Label:'PHASE III · Tyrant Sandstorm',
     enrageId:'SANDSTORM_COLLAPSE',enrageTelegraph:'The sandstorm collapses inward.',enrageLabel:'Sandstorm Collapse',
     victory:'The Sand Tyrant falls.',defeat:'The sandstorm drives you back from the Crown.'},
+};
+
+/** The Frost Wyrm (Frostmarch, level 70) closes chapter 2 on the same engine and
+ * class kits as the Fallen Knight and the Sand Tyrant. Frostmarch raises the
+ * preparation again: the reference loadout is common Q50 T5 Equipment 2.0 gear
+ * enchanted to +3, five Grade III stat gems, a levelled Frostmarch companion and one
+ * tier-3 buff tonic (spent by the server with the attempt). Measured at level 70 over
+ * 48 seeds (tests/frost-wyrm-gear-balance.ts): that preparation with its best tonic
+ * wins 10.25-11/12 per class, 6.5-8/12 at Q25, bare T5 gear without enchants,
+ * gems, companion or tonic at most 2.25/12, and T4 gear 0/12 even with every extra.
+ * Fights last roughly 29-40 seconds for every class. Phase gates follow the authored
+ * Frostmarch boss: Airborne Hunt at 68% and Wyrmstorm at 32%. */
+export const FROST_WYRM_ENCOUNTER:StoryBossEncounter={
+  id:'BOSS_003',name:'Frost Wyrm',level:70,hp:340000,attack:196,defense:96,
+  secondary:{accuracy:.90,evasion:.20,critChance:.14,critMultiplier:1.75,haste:.05},
+  maxDurationMs:100_000,phase2At:.68,phase3At:.32,
+  pressure:{IRONWARDEN:3.827,BASTION:4.233,DREADGUARD:3.8,WAYFINDER:.3086,RAVAGER:.2968,HEXWEAVER:.3268,KNIFE_DANCER:.311,DAWNKEEPER:3.05,STONECALLER:1.75},
+  resilience:{IRONWARDEN:.88,BASTION:.79,DREADGUARD:.68,WAYFINDER:1.571,RAVAGER:1.551,HEXWEAVER:1.526,KNIFE_DANCER:1.714,DAWNKEEPER:.82,STONECALLER:.82},
+  basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
+  heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900},
+  collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250},
+  text:{start:'The Frost Wyrm uncoils from the Wyrmspine roost.',
+    phase2Id:'AIRBORNE_HUNT',phase2Telegraph:'The Wyrm takes to the air',phase2Label:'PHASE II · Airborne Hunt',
+    phase3Id:'WYRMSTORM',phase3Telegraph:'The Wyrmstorm closes in',phase3Label:'PHASE III · Wyrmstorm',
+    enrageId:'ICE_PRISON_COLLAPSE',enrageTelegraph:'Every Ice Prison collapses at once.',enrageLabel:'Ice Prison Collapse',
+    victory:'The Frost Wyrm falls.',defeat:'The Wyrmstorm drives you off the Wyrmspine.'},
 };
 
 export function simulateFallenKnightStoryBattle(player:FallenKnightPlayerSnapshot,seed:string,mode:'story'|'rematch'='story'):FallenKnightBattleResult{
@@ -268,7 +314,9 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         const critical=random01(seed,rngIndex++)<clamp(player.critChance,0,.75);
         const variance=.94+random01(seed,rngIndex++)*.12;
         const bossWard=now<phaseWardUntilMs ? .86 : 1;
-        const base=Math.max(1,player.power*38+player.attack*14-monster.defense*(1-armorBreak)*15);
+        // Reads the class's scaled offense, not raw Attack: a Tank's Defense and HP
+        // pool is what drives its strikes. See CLASS_COMBAT_SCALING.
+        const base=Math.max(1,player.power*38+(player.offense??player.attack)*14-monster.defense*(1-armorBreak)*15);
         const offensive=!!classAbility&&now>=nextClassReadyAtMs&&!kit?.guard&&!kit?.heal;
         const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1)/bossResilience;
         const resolve=(raw:number)=>{

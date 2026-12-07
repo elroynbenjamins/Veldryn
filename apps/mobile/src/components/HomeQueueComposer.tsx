@@ -44,7 +44,7 @@ export function HomeQueueComposer({visible,state,onClose,onAdd,onOpenSkills}:Pro
  const selectCategory=(next:Category)=>{if(!busy){setCategory(next);setSelectedId('');}};
  const submit=async(entry:QueuedActivity,handoff?:CurrentHandoffPlan)=>{if(!await onAdd(entry,handoff))throw new Error(gl('Could not update the queue.'));};
  return <GameModalSurface visible={visible} reduceMotion={state.settings.reduceMotion} onClose={()=>{if(!busy)onClose()}} dismissOnBackdrop={!busy} surfaceStyle={s.surface}>
-   <GameModalHeader eyebrow="HOME · COMMAND DECK" title="Add to activity queue" onClose={onClose} closeDisabled={busy}/>
+   <GameModalHeader domain="quests" eyebrow="HOME · COMMAND DECK" title="Add to activity queue" onClose={onClose} closeDisabled={busy}/>
    <View style={s.headline}><Text style={s.muted}>Choose a job for the next free queue slot.</Text><Text style={s.count}>{queue.length}/{capacity} queued</Text></View>
    <View style={s.tabs}>
     {([['combat','Combat'],['gathering','Gathering'],['faith','Faith'],['crafting','Crafting']] as const).map(([id,label])=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:category===id,disabled:busy}} disabled={busy} onPress={()=>selectCategory(id)} style={[s.tab,category===id&&s.activeTab]}><Text style={[s.tabLabel,category===id&&s.activeTabLabel]}>{label}</Text></Pressable>)}

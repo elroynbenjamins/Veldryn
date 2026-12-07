@@ -2,6 +2,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {recentScreenText} from '../i18n/recent-screens';
 import {NavigationLinework,navigationLinework} from '../components/NavigationLinework';
+import {ScreenTitleV2} from '../components/GameUiV2';
 import type {GameState} from '../core/types';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
@@ -105,9 +106,7 @@ export function CommunityRoadmapScreen({language}:{language:Language}){
  const used=snapshot?.votes_used??0,limit=snapshot?.vote_limit??3;
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <View style={s.hero}>
-     <Text style={s.kicker}>{a('THE FUTURE OF VELDRYN')}</Text>
-     <Text accessibilityRole="header" style={s.heading}>{a('Community Roadmap')}</Text>
-     <Text style={s.subtitle}>{a("Explore upcoming updates, vote on future ideas and revisit released features.")}</Text>
+     <ScreenTitleV2 title={a('Community Roadmap')} domain="events" summary={a("Explore upcoming updates, vote on future ideas and revisit released features.")}/>
    </View>
 
    {selected==='considering'?<View style={s.voteBudget}>

@@ -1820,7 +1820,32 @@ const welcomeBackSummary={
  "Show less":["Show less","Weniger anzeigen","Mostrar menos","Minder tonen","Mostra meno","Afficher moins"],
  "Unlocked · {items}":["Unlocked · {items}","Freigeschaltet · {items}","Desbloqueado · {items}","Ontgrendeld · {items}","Sbloccato · {items}","Débloqué · {items}"],
 } as const satisfies Record<string,TranslationRow>;
-const rows={...welcomeBackSummary,...starterFlow,...common,...storyBossRewardCopy,...combat,...queue,...skills,...inventory,...rewards,...crafting,...details,...enhancement};
+const gemsV2={
+ "EQUIPMENT · GEMS 2.0":["EQUIPMENT · GEMS 2.0","AUSRÜSTUNG · EDELSTEINE 2.0","EQUIPO · GEMAS 2.0","UITRUSTING · EDELSTENEN 2.0","EQUIPAGGIAMENTO · GEMME 2.0","ÉQUIPEMENT · GEMMES 2.0"],
+ "Complete":["Complete","Vollständig","Completo","Volledig","Completo","Complet"],
+ "to find":["to find","noch zu finden","por encontrar","nog te vinden","ancora da trovare","à trouver"],
+ "Refined":["Refined","Veredelt","Refinadas","Geslepen","Raffinate","Raffinées"],
+ "Unrefined":["Unrefined","Roh","Sin refinar","Ruw","Grezze","Brutes"],
+ "Socketed":["Socketed","Eingesetzt","Engarzadas","Gezet","Incastonate","Serties"],
+ "Best grade":["Best grade","Beste Stufe","Mejor grado","Beste graad","Grado migliore","Meilleur grade"],
+ "Live co-op clears":["Live co-op clears","Live-Koop-Abschlüsse","Victorias cooperativas en vivo","Livecoöp-voltooiingen","Completamenti coop dal vivo","Victoires coop en direct"],
+ "No gems of this type yet. Turn off Owned only to explore the full catalog.":["No gems of this type yet. Turn off Owned only to explore the full catalog.","Noch keine Edelsteine dieser Art. Deaktiviere „Nur im Besitz“, um den gesamten Katalog zu sehen.","Aún no hay gemas de este tipo. Desactiva «Solo en posesión» para explorar el catálogo completo.","Nog geen edelstenen van dit type. Schakel ‘Alleen in bezit’ uit om de volledige catalogus te bekijken.","Nessuna gemma di questo tipo. Disattiva «Solo possedute» per esplorare l’intero catalogo.","Aucune gemme de ce type. Désactivez « Possédées uniquement » pour explorer tout le catalogue."],
+ "RECOMMENDED":["RECOMMENDED","EMPFOHLEN","RECOMENDADA","AANBEVOLEN","CONSIGLIATA","CONSEILLÉE"],
+ "MERGED":["MERGED","ZUSAMMENGEFÜHRT","FUSIONADA","SAMENGEVOEGD","UNIFICATA","FUSIONNÉE"],
+ "socketed":["socketed","eingesetzt","engarzada","gezet","incastonata","sertie"],
+ "Not collected yet.":["Not collected yet.","Noch nicht gesammelt.","Aún no coleccionada.","Nog niet verzameld.","Non ancora raccolta.","Pas encore collectée."],
+ "Resonance II":["Resonance II","Resonanz II","Resonancia II","Resonantie II","Risonanza II","Résonance II"],
+ "Resonance III":["Resonance III","Resonanz III","Resonancia III","Resonantie III","Risonanza III","Résonance III"],
+ "Source":["Source","Quelle","Origen","Bron","Fonte","Source"],
+ "Dismantle value":["Dismantle value","Zerlegewert","Valor de desmontaje","Ontmantelwaarde","Valore di scomposizione","Valeur de démontage"],
+ "Turn unrefined finds into socketable gems.":["Turn unrefined finds into socketable gems.","Mache aus rohen Funden einsetzbare Edelsteine.","Convierte hallazgos sin refinar en gemas engarzables.","Maak van ruwe vondsten zetbare edelstenen.","Trasforma i ritrovamenti grezzi in gemme incastonabili.","Transformez les trouvailles brutes en gemmes sertissables."],
+ "ENCHANTING LV":["ENCHANTING LV","VERZAUBERN LV","ENCANTAMIENTO NV","BETOVEREN NV","INCANTESIMI LV","ENCHANTEMENT NIV"],
+ "Enchanting Lv":["Enchanting Lv","Verzaubern Lv","Encantamiento Nv","Betoveren Nv","Incantesimi Lv","Enchantement Niv"],
+ "Three of a grade become one of the next.":["Three of a grade become one of the next.","Drei einer Stufe werden zu einem der nächsten.","Tres de un grado se convierten en una del siguiente.","Drie van één graad worden er één van de volgende.","Tre di un grado diventano una del grado successivo.","Trois d’un grade deviennent une du grade suivant."],
+ "Combine":["Combine","Kombinieren","Combinar","Combineren","Combina","Combiner"],
+} as const satisfies Record<string,TranslationRow>;
+
+const rows={...welcomeBackSummary,...starterFlow,...common,...storyBossRewardCopy,...combat,...queue,...skills,...inventory,...rewards,...crafting,...details,...enhancement,...gemsV2};
 export type GameplayKey=keyof typeof rows;
 export const gameplayCatalogs=catalogsFor(rows);
 const frostfallExchangeEarlyLocales={

@@ -23,7 +23,7 @@ export const GEM_ARTWORK_CELL_BY_KEY_V2:Readonly<Record<string,GemArtworkCellV2>
   stat2_sharpness:{column:4,row:0},
   stat2_swift:{column:5,row:0},
 
-  effect2_potent:{column:0,row:1},
+  stat2_potent:{column:0,row:1},
   effect2_momentum:{column:1,row:1},
   effect2_execution:{column:2,row:1},
   effect2_predator:{column:3,row:1},

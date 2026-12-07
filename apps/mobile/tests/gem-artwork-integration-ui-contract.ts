@@ -35,13 +35,13 @@ for(const [id,file] of [
 ok(artwork.includes('gemVisualIdentityV1(itemId)')&&artwork.includes("identity?.raw")&&artwork.includes('G{identity.grade}'),'Gem artwork must use distinct family art, raw marker, and grade indicator');
 ok(gemAssets.includes('gemVisualIdentityV1'),'Gem asset resolver must expose raw/refined tier identity');
 ok(itemArtwork.includes('if(hasRawGemArtworkV1(itemId))return <GemArtwork'),'Unrefined items must not use one identical raw gem illustration');
-ok(pouch.includes('GameModalSurface visible={!!selectedStack}')&&pouch.includes('onPress={()=>setSelected(stack?.itemId??null)}'),'Pouch taps must open an immediate inspection modal instead of offscreen details');
+ok(pouch.includes('GameModalSurface visible={!!selectedStack}')&&pouch.includes('if(gemSelectMode)toggleGemSelection(stack.itemId);else setSelected(stack.itemId)'),'Pouch taps must open an immediate inspection modal instead of offscreen details');
 ok(pouch.includes('setSelected(null);setPendingSell')&&pouch.includes('setSelected(null);setPendingDismantle'),'Destructive confirmations must close inspection modal to avoid nested Android modals');
 ok(pouch.includes("type:'gem_refine'")&&pouch.includes('refinement.ready'),'Raw gems must expose guarded Enchanting refinement in their modal');
 ok(itemArtwork.includes('hasGemArtworkV1(itemId)'),'Shared ItemArtwork must route gems and catalysts to GemArtwork');
-ok(codex.includes('mobileGemItemIdV1(row.family.familyId,row.highestOwned??1)'),'Gem Codex family rows must show the correct family art');
-ok(codex.includes('itemId={recipe.output.itemId}'),'Gem combine rows must show the output gem art');
-ok(codex.includes("mobileGemItemIdV1(familyId,3)"),'Resonance Cache choices must show their Grade III gem art');
+ok(codex.includes('gemCodexArtIdV2(family.familyId,row.highestOwned??1)'),'Gem Codex family rows must show the correct 2.0 family art');
+ok(codex.includes('gemCodexArtIdV2(familyId,toGrade):recipe.output.itemId')&&codex.includes('gemCodexArtIdV2(familyId,grade):recipe.output.itemId'),'Gem refine and combine rows must show the output gem art');
+ok(codex.includes('gemCodexArtIdV2(familyId??legacyFamilyId,3,true)'),'Resonance Cache choices must show their unrefined Grade III gem art');
 ok(enhancement.includes('itemId={gem.id} size={44}'),'Socket candidate rows must show the actual owned gem');
 ok(enhancement.includes('gemResultBody'),'Socket result feedback must include gem art');
 ok(enhancement.includes('gemCompareArt'),'Replace/extract confirmation must visually identify the selected gems');

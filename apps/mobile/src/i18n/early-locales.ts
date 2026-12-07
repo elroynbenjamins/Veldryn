@@ -2662,8 +2662,6 @@ export const EARLY_LOCALE_ROWS={
   "Sources": ["Источники","Kaynaklar"],
   "Active right now on this character.": ["Сейчас действует на этого персонажа.","Şu anda bu karakterde etkin."],
   "Combined": ["Суммарно","Toplam"],
-  "Active sources": ["Активные источники","Etkin kaynaklar"],
-  "What counts here": ["Что здесь учитывается","Burada neler sayılır"],
   "A single view of modifiers that are actually active in gameplay right now. Collection ownership is account-wide; selected Faith and permanent boost sources follow the active character.": ["Здесь показаны только бонусы, которые сейчас реально действуют в игре. Коллекции общие для аккаунта, а выбранные бонусы Веры и постоянные усиления зависят от активного персонажа.","Şu anda oyunda gerçekten etkin olan bonusların tek görünümü. Koleksiyon sahipliği hesap genelindedir; seçilen İnanç ve kalıcı güçlendirme kaynakları etkin karaktere bağlıdır."],
   "TEMPORARY BOOST": ["ВРЕМЕННОЕ УСИЛЕНИЕ","GEÇİCİ GÜÇLENDİRME"],
   "{time} qualifying activity time remaining. The timer only consumes time from eligible activities.": ["Осталось {time} подходящих занятий. Время расходуется только во время занятий, на которые действует бонус.","{time} uygun etkinlik süresi kaldı. Sayaç yalnızca bonusun geçerli olduğu etkinliklerde ilerler."],

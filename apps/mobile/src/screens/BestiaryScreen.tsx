@@ -9,6 +9,7 @@ import {monsterMasteryCombatBonuses,MONSTER_MASTERY_MAX_KILLS} from '../core/mon
 import {ENEMY_FAMILIES,enemyFamilyById,enemyFamilyForMonster} from '../content/enemy-families';
 import {enemyFamilyMasteryGuidance,enemyFamilyMasteryPointsPerKill,ENEMY_FAMILY_MASTERY_MILESTONES,FAMILY_MASTERY_MAX_POINTS} from '../core/enemy-family-mastery';
 import {SearchField} from '../components/SearchField';
+import {ScreenTitleV2} from '../components/GameUiV2';
 import {GameButton} from '../components/GameButton';
 import {StatBar} from '../components/StatBar';
 import {MonsterPortraitFrame} from '../components/MonsterPortraitFrame';
@@ -68,9 +69,7 @@ export function BestiaryScreen({state}:{state:GameState}){
  const tabChoices:readonly {id:CodexTab;label:string}[]=[{id:'monsters',label:'Monsters'},{id:'types',label:'Types'},{id:'rewards',label:'Rewards'}];
  return <>
  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-  <Text style={s.kicker}>{t("ADVENTURER'S JOURNAL")}</Text>
-  <Text accessibilityRole="header" style={s.heading}>{t('Monster Codex')}</Text>
-  <Text style={s.description}>{t('Hunt. Discover. Master. Every creature and enemy family in one place.')}</Text>
+  <ScreenTitleV2 title={t('Monster Codex')} domain="combat" summary={t('Hunt. Discover. Master. Every creature and enemy family in one place.')}/>
   <View style={s.summary}>
    <View style={s.flex}><Text style={s.summaryLabel}>{t('DISCOVERED')}</Text><Text style={s.summaryValue}>{number(discovered)}<Text style={s.summaryTotal}>/{number(visibleTotal)}</Text></Text></View>
    <View style={s.summaryRight}><Text style={s.percent}>{completion}%</Text><View accessibilityRole="progressbar" accessibilityLabel={t("Discovery progress")} accessibilityValue={{min:0,max:100,now:completion}} style={s.progressTrack}><View style={[s.progressFill,{width:String(completion)+'%'}]}/></View></View>
@@ -152,7 +151,7 @@ export function BestiaryScreen({state}:{state:GameState}){
   </>}
  </ScrollView>
  <GameModalSurface visible={!!selected} onClose={()=>setDetailId(null)} reduceMotion={state.settings.reduceMotion} surfaceStyle={s.sheet}>
-  <GameModalHeader title={selectedKnown&&selected?translated(selected.monster.name):t('Unknown Creature')} onClose={()=>setDetailId(null)}/>
+  <GameModalHeader domain="combat" title={selectedKnown&&selected?translated(selected.monster.name):t('Unknown Creature')} onClose={()=>setDetailId(null)}/>
   {selected?<ScrollView style={s.detailScroll} contentContainerStyle={s.detailContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <View style={s.detailHero}>
     <View style={s.detailPortrait}>{selectedKnown?<MonsterPortraitFrame monster={selected.monster} size={96} framed={false} reduceMotion={state.settings.reduceMotion}/>:<Text style={s.unknownLarge}>?</Text>}</View>
@@ -183,7 +182,7 @@ export function BestiaryScreen({state}:{state:GameState}){
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,gap:spacing.md,paddingBottom:110},flex:{flex:1,minWidth:0},
- kicker:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:1},heading:{...typography.hero,color:C.text},description:{...typography.caption,color:C.muted,lineHeight:18},
+ description:{...typography.caption,color:C.muted,lineHeight:18},
  summary:{flexDirection:'row',alignItems:'center',gap:14,padding:13,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,borderRadius:radii.lg},
  summaryLabel:{fontSize:10,fontWeight:'900',color:C.accent,letterSpacing:.6},summaryValue:{fontSize:26,fontWeight:'900',color:C.text},summaryTotal:{fontSize:13,color:C.muted},
  summaryRight:{width:96,gap:5,alignItems:'flex-end'},percent:{fontSize:17,color:C.text,fontWeight:'900'},

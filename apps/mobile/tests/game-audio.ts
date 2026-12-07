@@ -27,8 +27,8 @@ for(const required of ['ui_tap','reward_collect','level_up','rare_drop','unlock'
  assert.ok(required in manifest.sfx,'Missing required effect '+required);
 for(const track of MUSIC_TRACKS)assert.ok(track in manifest.music,'Missing music '+track);
 
-// Asterfall is the selected original-synthesis track.
-for(const [track,selection] of Object.entries({asterfall:'First Light'})){
+// Asterfall (also the pre-character town theme) is the selected original-synthesis track.
+for(const [track,selection] of Object.entries({asterfall:'Hearthstone Square'})){
  assert.equal(manifest.music[track]?.selection,selection,'Wrong approved soundtrack for '+track);
  assert.equal(manifest.music[track]?.rights_status,'original-synthesis-no-third-party-samples',
    'Unexpected sample provenance for '+track);

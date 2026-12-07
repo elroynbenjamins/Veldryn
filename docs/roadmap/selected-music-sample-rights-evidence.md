@@ -15,7 +15,7 @@ Five Veldryn original MIDI compositions rendered using TimGM6mb SoundFont — Ti
 | Selected runtime ID | Source musical concept | Rendering source | SHA-256 of staged in-game MP3 | Status |
 | --- | --- | --- | --- | --- |
 | `town` | Lanterns at Hearth | Original synthesized voices; no SoundFont | `a9f8db961ba798e3e8ccdf30204357f83d10e8065a36c35a8bc02f95c8429537` | No third-party samples identified |
-| `asterfall` | First Light | Original synthesized voices; no SoundFont | `5627d558c2dcefd16c28c809272fcccee8e86703b87b3e38095fddf910839324` | No third-party samples identified |
+| `asterfall` | Hearthstone Square (replaced First Light on 7 December 2026) | Original synthesized voices; no SoundFont; source in `tools/audio/town-theme/` | `6539823dbd9abb692ef29701bb5a9237684b3fe3a59c8a41a983facc5a02c304` | No third-party samples identified |
 | `sunscar` | Evening Oasis V3 | TimGM6mb.sf2 (GPL-2.0) | `361c0171d42bdc6a9865d4446f6bbabe1b42ce6d9ed7476f3f1d02f15de0dd8d` | Creator permission received; owner approved; third-party uncertainty documented |
 | `frostmarch` | Soft Snowfall V2 | TimGM6mb.sf2 (GPL-2.0) | `f27c92bf4ff1e4b4267d0a098d8d8420177e1df4f0baa30d282a985533bc567` | Creator permission received; owner approved; third-party uncertainty documented |
 | `dungeon` | Midnight Machinery V9 extended | TimGM6mb.sf2 (GPL-2.0) | `308be7f00ada99b1d4be29ef8d58057bc65dc2d1bbabcae8d36af6f1ba` | Creator permission received; owner approved; third-party uncertainty documented |

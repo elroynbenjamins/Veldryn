@@ -4,7 +4,7 @@ Preserve the six approved regional and battle compositions. The separate Town tr
 
 | Context | Recording | Seconds |
 |---|---|---:|
-| asterfall | First Light | 38.09 |
+| asterfall | Hearthstone Square (replaces First Light, 7 December 2026) | 102.86 |
 | boss | Break the Sigil V9 — extended original instruments | 102.92 |
 | dungeon | Midnight Machinery V9 — extended original instruments | 105.26 |
 | frostmarch | Soft Snowfall V2 | 50.04 |

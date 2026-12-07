@@ -29,3 +29,17 @@ They are at the existing Metro asset paths and require no routing changes.
 
 Sunscar V3, Frostmarch V2 and all three V9 battle themes remain in the distinct
 rights-review draft PR #1489. Their TimGM6mb sample rights must be verified separately.
+
+## Update — 7 December 2026: Hearthstone Square replaces First Light
+
+`asterfall` (also the music before a character is selected) now plays **Hearthstone Square**,
+an original village waltz (F major, 3/4, 112 bpm, 64 bars, 102.86 sec) chosen by the maintainer
+from five town concepts. It is rendered entirely from code with original synthesized voices
+(no SoundFont, no samples): `tools/audio/town-theme/hearthstone.mjs`.
+
+- Seamless by construction: the arrangement is rendered twice through all effects and only the
+  second copy is kept, so release and reverb tails already sit in the loop's head.
+- 32 kHz stereo, 96 kbps CBR MP3 (same as the other loops), with a LAME `Info` frame giving
+  encoder delay 576 and padding, so gapless players trim priming silence. Chromium decodes it to
+  exactly the 3,291,429 source samples at zero offset.
+- SHA-256: `6539823dbd9abb692ef29701bb5a9237684b3fe3a59c8a41a983facc5a02c304`.

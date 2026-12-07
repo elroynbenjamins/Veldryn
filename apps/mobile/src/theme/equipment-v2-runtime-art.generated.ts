@@ -323,6 +323,16 @@ export const equipmentV2RuntimeArtworkById: Readonly<Partial<Record<string,Image
   EQ2_LAUNCH_T3_VIGILHIDE_BOOTS: require('../../assets/equipment-2-0/accepted/EQ2_LAUNCH_T3_VIGILHIDE_BOOTS.webp'),
   EQ2_LAUNCH_T3_VIGILHIDE_GLOVES: require('../../assets/equipment-2-0/accepted/EQ2_LAUNCH_T3_VIGILHIDE_GLOVES.webp'),
   EQ2_LAUNCH_T3_VIGILHIDE_HELMET: require('../../assets/equipment-2-0/accepted/EQ2_LAUNCH_T3_VIGILHIDE_HELMET.webp'),
+  EQ2_LAUNCH_T4_BLOODSTEEL_AMULET: require('../../assets/equipment-2-0/accepted/EQ2_LAUNCH_T4_BLOODSTEEL_AMULET.webp'),
+  EQ2_LAUNCH_T4_BLOODSTEEL_BOOTS: require('../../assets/equipment-2-0/accepted/EQ2_LAUNCH_T4_BLOODSTEEL_BOOTS.webp'),
+  EQ2_LAUNCH_T4_BLOODSTEEL_GLOVES: require('../../assets/equipment-2-0/accepted/EQ2_LAUNCH_T4_BLOODSTEEL_GLOVES.webp'),
+  EQ2_LAUNCH_T4_BLOODSTEEL_RING: require('../../assets/equipment-2-0/accepted/EQ2_LAUNCH_T4_BLOODSTEEL_RING.webp'),
+  EQ2_LAUNCH_T4_CITADEL_BOOTS: require('../../assets/equipment-2-0/accepted/EQ2_LAUNCH_T4_CITADEL_BOOTS.webp'),
+  EQ2_LAUNCH_T4_CITADEL_CAPE: require('../../assets/equipment-2-0/accepted/EQ2_LAUNCH_T4_CITADEL_CAPE.webp'),
+  EQ2_LAUNCH_T4_CITADEL_CHEST: require('../../assets/equipment-2-0/accepted/EQ2_LAUNCH_T4_CITADEL_CHEST.webp'),
+  EQ2_LAUNCH_T4_CITADEL_HELMET: require('../../assets/equipment-2-0/accepted/EQ2_LAUNCH_T4_CITADEL_HELMET.webp'),
+  EQ2_LAUNCH_T4_CITADEL_LEGS: require('../../assets/equipment-2-0/accepted/EQ2_LAUNCH_T4_CITADEL_LEGS.webp'),
+  EQ2_LAUNCH_T4_CITADEL_RING: require('../../assets/equipment-2-0/accepted/EQ2_LAUNCH_T4_CITADEL_RING.webp'),
 };
 
 export function equipmentV2RuntimeArtworkSource(itemId:string):ImageSourcePropType|undefined{

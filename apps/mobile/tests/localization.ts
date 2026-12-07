@@ -189,6 +189,6 @@ const recipeCodexUi=fs.readFileSync('src/screens/RecipeCodexPanel.tsx','utf8');
 ok(resourceCodexUi.includes('localizedItemName(language,entry.id)')&&resourceCodexUi.includes('[entry.name,resourceName(language,entry)]'),'Resource Codex German display and search must share item names');
 ok(recipeCodexUi.includes('localizedRecipeName(language,entry.recipe)')&&recipeCodexUi.includes('recipeMatchesLocalizedSearch(language,entry.recipe,needle)')&&recipeCodexUi.includes('localizedItemName(language,input.itemId)'),'Recipe Codex German search must include recipes, output names and ingredients');
 ok(fs.readFileSync('src/screens/InventoryScreen.tsx','utf8').includes('title={gl("Sell this gathering tool?")}'),'Exact-copy destructive confirmation must use translated copy');
-ok(fs.readFileSync('src/components/RewardPopup.tsx','utf8').includes("gl('LOOT GATHERED')"),'Offline reward heading must use localized display text');
+ok(fs.readFileSync('src/components/WelcomeBackSummary.tsx','utf8').includes("gl('LOOT GATHERED')"),'Offline reward heading must use localized display text');
 
 console.log(`Localization tests passed (${SUPPORTED_LANGUAGES.length} languages, ${MESSAGE_COUNT} shared and ${OPERATIONAL_MESSAGE_COUNT} operational messages each).`);

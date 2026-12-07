@@ -11,7 +11,7 @@ const summary=read('src/components/WelcomeBackSummary.tsx');
 ok(timeline.includes("import {MonsterPortraitFrame} from './MonsterPortraitFrame'"),'Activity timeline must have access to monster portraits');
 ok(timeline.includes("monster=combat?MONSTERS.find(entry=>entry.id===row.activity.targetId):undefined"),'Combat timeline rows must resolve their hunted monster');
 ok(timeline.includes('<MonsterPortraitFrame monster={monster} size={40} framed={false}/>'),'Combat timeline rows must show the hunted enemy, not the generic combat skill icon');
-ok(popup.includes('<ItemArtwork itemId={row.itemId} size={30}/>'),'Offline loot summary must show the shared item icon for every reward type');
+ok(fs.readFileSync('src/components/WelcomeBackSummary.tsx','utf8').includes('<ItemArtwork itemId={row.itemId} size={compact?28:32}/>'),'Offline loot summary must show the shared item icon for every reward type');
 ok(artwork.includes('export function EventDiscoveryArtwork')&&popup.includes("import {EventCurrencyArtwork,EventDiscoveryArtwork} from './RewardEventArtwork'"),'Reward popup must resolve event discovery art');
 ok(artwork.includes('.discoveryArt[discoveryId]'),'Event discovery rows must use their dedicated event artwork');
 ok(popup.includes('<EventDiscoveryArtwork eventId={x.eventId} discoveryId={x.discoveryId}/>'),'Reward breakdown must display the discovered item icon');

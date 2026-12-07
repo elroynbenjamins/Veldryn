@@ -60,11 +60,11 @@ function ProgressTrack({bar,color,C}:{bar:WelcomeBackProgressBar;color:string;C:
 }
 
 /**
- * The welcome-back report: status first, then headline numbers, the biggest
+ * The rewards report, used after time away and after collecting in game: status first, then headline numbers, the biggest
  * moments, progress bars and a loot grid. Rewards are already committed; this
  * only presents them. Handles one activity or a finished activity queue.
  */
-export function WelcomeBackSummary({reward,activity,report,progressionMoments,numberMode,reduceMotion,compact,classAccent}:{reward:RewardBundle;activity:ActiveActivity|null;report?:WelcomeBackProgressReport;progressionMoments:readonly RewardProgressionMoment[];numberMode:NumberMode;reduceMotion:boolean;compact:boolean;classAccent:string}){
+export function WelcomeBackSummary({reward,activity,report,progressionMoments,numberMode,reduceMotion,compact,classAccent,collected=false}:{/** Shown right after pressing Collect in game, instead of after time away. Same layout, different heading. */collected?:boolean;reward:RewardBundle;activity:ActiveActivity|null;report?:WelcomeBackProgressReport;progressionMoments:readonly RewardProgressionMoment[];numberMode:NumberMode;reduceMotion:boolean;compact:boolean;classAccent:string}){
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [showAllLoot,setShowAllLoot]=useState(false),[pickedLoot,setPickedLoot]=useState<string|null>(null),[gridWidth,setGridWidth]=useState(0);
@@ -77,7 +77,10 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
  const duration=localizedCompactDuration(language,awayDuration(reward.elapsedSeconds));
  const heroActivity:{kind:ActivityKind;targetId:string}|null=queue?(current??queue[queue.length-1]?.activity??null):activity;
  const heroMonster=heroActivity?.kind==='combat'?MONSTERS.find(row=>row.id===heroActivity.targetId):undefined;
- const subtitle=queue?gt('{count} activities · {duration}',{count:queue.length,duration}):activity?[gl(kindLabel(activity.kind)),gl(activityTargetLabel(activity)),duration].join(' · '):duration;
+ const progressText=gt('{duration} of progress',{duration});
+ const collectedTitle=queue?gt("Activity summary"):activity?gl(activityTargetLabel(activity)):gt("REWARDS COLLECTED");
+ const collectedSubtitle=queue?gt('{count} activities · {duration}',{count:queue.length,duration}):activity?gl(kindLabel(activity.kind))+' · '+progressText:progressText;
+ const subtitle=collected?collectedSubtitle:queue?gt('{count} activities · {duration}',{count:queue.length,duration}):activity?[gl(kindLabel(activity.kind)),gl(activityTargetLabel(activity)),duration].join(' · '):duration;
  const combatOnly=queue?queue.every(row=>row.activity.kind==='combat'):activity?.kind==='combat';
  const actionCount=reward.kills||reward.craftingActions||reward.faithActions||reward.trainingActions||0;
 
@@ -140,8 +143,8 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
    <View style={s.hero}>
     <View style={[s.heroArt,compact&&s.heroArtCompact]}>{heroMonster?<MonsterPortraitFrame monster={heroMonster} size={compact?40:46} framed={false}/>:heroActivity?<ActivityArtwork id={activityIconId(heroActivity)} size={compact?34:38}/>:<Text style={[s.glyph,{color:C.accent}]}>✦</Text>}</View>
     <View style={s.flex}>
-     <Text testID="reward-offline-progress" style={s.eyebrow}>{gt("OFFLINE PROGRESS")}</Text>
-     <Text accessibilityRole="header" style={[s.title,compact&&s.titleCompact]}>{gt("Welcome back")}</Text>
+     {collected?<Text testID="reward-collected" style={s.eyebrow}>{gt("REWARDS COLLECTED")}</Text>:<Text testID="reward-offline-progress" style={s.eyebrow}>{gt("OFFLINE PROGRESS")}</Text>}
+     <Text accessibilityRole="header" numberOfLines={2} style={[s.title,compact&&s.titleCompact]}>{collected?collectedTitle:gt("Welcome back")}</Text>
      <Text style={s.subtitle}>{subtitle}</Text>
     </View>
    </View>

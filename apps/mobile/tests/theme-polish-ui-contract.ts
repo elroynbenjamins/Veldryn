@@ -45,7 +45,7 @@ const checks:Array<[string,string[],string[]]>= [
   ['src/components/BoardTabs.tsx',['selected?C.selection:C.panel','selected?C.selectionLine:C.line'],["backgroundColor:'#20384A'"]],
   ['src/components/EventOverview.tsx',['backgroundColor:C.accentSurface','accentSurface={C.goodSurface}','backgroundColor:C.panel2'],["backgroundColor:'#20180f'","backgroundColor:'#2b2317'","backgroundColor:'#17352a'"]],
   ['src/components/WelcomeBackSummary.tsx',['C.warningSurface','C.goodSurface','backgroundColor:C.panel2','backgroundColor:C.stage'],["backgroundColor:'#05090f'","backgroundColor:'#2b2417'","backgroundColor:'#14261d'","backgroundColor:'#132333'","backgroundColor:'#332515'"]],
-  ['src/components/RewardPopup.tsx',['backgroundColor:C.accentSurface','backgroundColor:C.goodSurface','backgroundColor:C.infoSurface','backgroundColor:C.specialSurface','color:C.special'],["backgroundColor:'#05090f'","backgroundColor:'#2b2417'","backgroundColor:'#14261d'","backgroundColor:'#132333'","backgroundColor:'#332515'","#cba0f5","#d6b1ee","#f4d8ff","#5d3674"]],
+  ['src/components/RewardPopup.tsx',['backgroundColor:C.overlay','backgroundColor:C.panel','borderColor:C.accent'],["backgroundColor:'#05090f'","backgroundColor:'#2b2417'","backgroundColor:'#14261d'","backgroundColor:'#132333'","backgroundColor:'#332515'","#cba0f5","#d6b1ee","#f4d8ff","#5d3674"]],
   ['src/screens/QuestScreen.tsx',['C.special'],['#b88ae3']],
 ];
 

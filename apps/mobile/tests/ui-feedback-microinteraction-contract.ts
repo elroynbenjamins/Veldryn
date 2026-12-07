@@ -65,7 +65,7 @@ ok(app.includes('if(onlineStartupSettlementAccountRef.current===arrivalKey)retur
 ok(app.includes('offlineSettling||(online.busy&&!quietCraftSaving))?<View pointerEvents="none" accessible accessibilityRole="progressbar"')&&app.includes("Calculating offline rewards…")&&app.includes('{!serverGameplayEnabled&&offlineSettling&&<View style={s.offlineLoadingOverlay}>'),'Online progress is accessible and nonblocking; only local settlement uses the full overlay');
 
 const rewards=read('src/components/RewardPopup.tsx');
-ok(rewards.includes('StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"'),'Reward discoveries must use the shared localized special NEW badge');
+ok(rewards.includes('<WelcomeBackSummary collected={!welcomeBack}')&&read('src/components/WelcomeBackSummary.tsx').includes('StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"'),'Reward discoveries must use the shared localized special NEW badge');
 const welcomeBack=read('src/components/WelcomeBackSummary.tsx');
 ok(welcomeBack.includes('StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"'),'Welcome-back discoveries must use the shared localized special NEW badge');
 ok(welcomeBack.includes('StatusPill label={gt("COMPLETE")} tone="good"'),'Reward completion moments must use the shared localized success badge');

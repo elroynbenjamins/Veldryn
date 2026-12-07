@@ -48,5 +48,5 @@ ok(quickInspect.includes('const model=useMemo(()=>itemId?itemInspectModel(state,
 ok(queue.includes('<Text style={s.name}>{label}</Text>')&&queue.includes('<Text style={readiness.ready?s.readyMeta:s.blockedMeta}>'),'Queue activity names, goals and blocking reasons must wrap rather than truncate');
 ok(!popup.includes('LOOT TYPES')&&!popup.includes('Effective pace')&&!popup.includes('actionsPerHour'),'Irrelevant summary metrics remain removed');
 const footer=popup.indexOf('</ScrollView><View'),continueButton=popup.indexOf('title={gt("Continue")}');
-ok(popup.includes('<ActivityQueueResults')&&footer>=0&&continueButton>footer,'Localized Continue remains outside the scrollable rewards');
+ok(popup.includes('<WelcomeBackSummary collected={!welcomeBack}')&&footer>=0&&continueButton>footer,'Localized Continue remains outside the scrollable rewards');
 console.log('PASS: central Skills queue planner, goal selection, safeguards and summary controls');

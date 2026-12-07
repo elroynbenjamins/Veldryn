@@ -19,7 +19,7 @@ assert(popup.includes('compactOffline&&s.compactCardContent'));
 assert(popup.includes('compactOffline&&s.compactActionArea'));
 assert(popup.includes("compactCard:{maxHeight:'96%'"));
 // Welcome-back reports render the dedicated summary; narrow screens get its compact variant.
-assert(popup.includes('{welcomeBack?<WelcomeBackSummary ')&&popup.includes('compact={compactOffline}'));
+assert(popup.includes('<WelcomeBackSummary collected={!welcomeBack} ')&&popup.includes('compact={compactOffline}'));
 assert(summary.includes('const columns=compact?5:6'));
 assert(summary.includes('compact&&s.statValueCompact'));
 assert(summary.includes('compact&&s.highlightArtCompact'));

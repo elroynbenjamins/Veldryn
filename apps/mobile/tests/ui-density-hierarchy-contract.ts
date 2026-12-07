@@ -340,11 +340,11 @@ ok(milestoneFeed.includes("row.display_name")&&milestoneFeed.includes("row.occur
 const dailySupplies=read('src/screens/DailySuppliesScreen.tsx');
 // Supply Journey 2.0 shows the 28 days as four seven-day chapters.
 ok(dailySupplies.includes('Array.from({length:7}')&&dailySupplies.includes("days:{flexDirection:'row',gap:4}")&&dailySupplies.includes('day:{flex:1,minWidth:0,height:51')&&dailySupplies.includes('stackTrack&&s.dayWide')&&dailySupplies.includes('stackTrack&&s.trackWrap'),"Daily Supplies keeps seven days in the standard rail and wraps on narrow phones or enlarged text");
-ok(dailySupplies.includes('<Panel style={s.progressPanel}>')&&dailySupplies.includes('accessibilityRole="tablist" style={s.tabs}')&&dailySupplies.includes('<Panel style={s.chapterPanel}>'),'Supply Journey combines progress, navigation and chapter selectors without changing claims');
+ok(dailySupplies.includes('<Panel style={s.progressPanel}>')&&dailySupplies.includes('<TabsV2 domain="quests" active={tab} onChange={setTab}')&&dailySupplies.includes('<Panel style={s.chapterPanel}>'),'Supply Journey combines progress, navigation and chapter selectors without changing claims');
 ok(collections.includes('style={s.collectionHeader}')&&collections.includes('style={s.filterPanel}')&&collections.includes('equippedArt:{width:66,height:66')&&collections.includes('hero:{height:200'),'Collections consolidates controls without shrinking artwork');
 ok(activityOverview.indexOf('style={s.rosterOverview}')<activityOverview.indexOf('style={s.rolesPanel}')&&activityOverview.indexOf('style={s.rolesPanel}')<activityOverview.indexOf('style={s.list}')&&activityOverview.includes('stackRows?undefined:1'),'Roster integrates role slots and supports wrapping character identity');
 ok(/choice:\{[^\n]*minHeight:44/.test(dailySupplies),'Daily Supplies Blessing rows must remain compact');
-ok(dailySupplies.includes('accessibilityState={{expanded:showRules}}')&&dailySupplies.includes('HOW SUPPLY BUFFS WORK'),'Daily Supplies reference rules must stay collapsed until requested instead of lengthening the main claim/boost workflow');
+ok(dailySupplies.includes('expanded={showRules}')&&dailySupplies.includes('How supply buffs work'),'Daily Supplies reference rules must stay collapsed until requested instead of lengthening the main claim/boost workflow');
 
 const accountBonuses=read('src/screens/AccountBonusesScreen.tsx');
 ok(accountBonuses.includes('row:{minHeight:48'),'Account bonus totals must remain dense and scannable');

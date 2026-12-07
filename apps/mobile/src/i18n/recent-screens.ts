@@ -6,6 +6,15 @@ import {accountText} from './account';
 /** New player-facing copy in Roadmap, Market Inbox and badges. Columns DE/ES/NL/IT/FR/RU/TR.
  * Only fixed product-authored UI strings belong here; never translate player or server content. */
 export const recentScreenTranslationRows = {
+  "Ready": ["Bereit","Listo","Klaar","Pronto","Prêt","Готово","Hazır"],
+  "Claimed today": ["Heute abgeholt","Reclamado hoy","Vandaag opgehaald","Riscattato oggi","Récupéré aujourd'hui","Сегодня получено","Bugün alındı"],
+  "Day {day} reward": ["Belohnung Tag {day}","Recompensa del día {day}","Beloning dag {day}","Ricompensa giorno {day}","Récompense du jour {day}","Награда дня {day}","{day}. gün ödülü"],
+  "Collected": ["Abgeholt","Obtenido","Ontvangen","Ottenuto","Obtenu","Получено","Alındı"],
+  "Available": ["Verfügbar","Disponible","Beschikbaar","Disponibile","Disponible","Доступно","Mevcut"],
+  "Preview": ["Vorschau","Vista previa","Voorbeeld","Anteprima","Aperçu","Предпросмотр","Önizleme"],
+  "Choose your blessing": ["Wähle deinen Segen","Elige tu bendición","Kies je zegen","Scegli la tua benedizione","Choisis ta bénédiction","Выберите благословение","Kutsamanı seç"],
+  "How supply buffs work": ["So funktionieren Vorrats-Buffs","Cómo funcionan las bonificaciones de suministros","Zo werken voorraadbuffs","Come funzionano i potenziamenti delle provviste","Fonctionnement des bonus de provisions","Как работают усиления припасов","Erzak takviyeleri nasıl çalışır"],
+  "Chapter milestones": ["Kapitel-Meilensteine","Hitos del capítulo","Hoofdstukmijlpalen","Traguardi del capitolo","Étapes du chapitre","Ключевые награды глав","Bölüm dönüm noktaları"],
   "Saving settings…": ["Einstellungen werden gespeichert…","Guardando ajustes…","Instellingen opslaan…","Salvataggio impostazioni…","Enregistrement des paramètres…","Сохранение настроек…","Ayarlar kaydediliyor…"],
   "Settings save was not confirmed. Please try again.": ["Das Speichern der Einstellungen wurde nicht bestätigt. Bitte versuche es erneut.","No se confirmó el guardado de los ajustes. Inténtalo de nuevo.","Het opslaan van de instellingen is niet bevestigd. Probeer het opnieuw.","Il salvataggio delle impostazioni non è stato confermato. Riprova.","L’enregistrement des paramètres n’a pas été confirmé. Réessaie.","Сохранение настроек не подтверждено. Повтори попытку.","Ayarların kaydedildiği doğrulanamadı. Tekrar dene."],
   "Setting not saved": ["Einstellung nicht gespeichert","Ajuste no guardado","Instelling niet opgeslagen","Impostazione non salvata","Paramètre non enregistré","Настройка не сохранена","Ayar kaydedilmedi"],

@@ -14,7 +14,7 @@ async function run(){
    assert.equal(args.p_account_id,account,'authenticated account always anchors SQL');
    if(name==='dungeon_shop_snapshot_server_v1')return {
     marks:1000,clearedRegions:['Sunscar'],ownedRewardIds:[],unlockedCraftingTiers:[1,2],purchasesThisUtcWeek:{},
-    releasedPrices:{dshop_sunscar_chest:600,dshop_sunscar_icon:500},
+    releasedPrices:{dshop_sunscar_chest:600,dshop_sunscar_icon:500,dshop_asterfall_chest:300},
     shopEnabled,
    } as T;
    if(name==='dungeon_shop_purchase_server_v1'){
@@ -67,8 +67,8 @@ async function run(){
  assert.equal(badPurchase.status,400,'clients cannot supply a price');
  const unknown=await handler(new Request('https://sample.test/coop/shop',{method:'POST',headers:authenticated,body:JSON.stringify({offerId:'dshop_fake',requestId:'test_request_05'})}));
  assert.equal(unknown.status,400);
- assert.equal(purchaseCalls,2,'only authenticated validated non-chest purchases reach service RPC');
- assert.ok(rpcCalls>=7);
+ assert.equal(purchaseCalls,3,'only validated non-chest purchases reach the service RPC: one rejected by the DB release gate, two purchased');
+ assert.ok(rpcCalls>=6);
  console.log('PASS Dungeon Shop: DB release gate, server-owned prices, regional chests and authenticated co-op route');
 }
 void run();

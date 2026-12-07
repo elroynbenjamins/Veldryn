@@ -277,18 +277,18 @@ async function main(){
   state={...state!,character:{...state!.character!,level:30,xp:characterTotalXpAtLevel(30),gold:Math.max(state!.character!.gold,regionalRecipe.gold)},skills:state!.skills.map(skill=>skill.skillId==='herbalism'?{...skill,xp:totalXpAtLevel(26),level:26}:skill.skillId==='alchemy'?{...skill,xp:totalXpAtLevel(35),level:35}:skill.skillId==='exploration'?{...skill,xp:totalXpAtLevel(8),level:8}:skill),inventory:{...state!.inventory,stacks:[...tonicItems.values()]}};
  // This later-region fixture must satisfy the same scouting gates as a real character.
  const beforeLockedTravel=commits;
- const lockedTravel=await request({type:'travel',args:{id:'SUNSCAR'}},'sunscar-locked-01',8);
+ const lockedTravel=await request({type:'travel',args:{id:'SAFFRON_GATE'}},'sunscar-locked-01',8);
  assert.equal(lockedTravel.status,400,'Character level alone cannot bypass the Chapter 1 story boss');
  assert.match((await lockedTravel.json()).error,/Fallen Knight/);
  assert.equal(commits,beforeLockedTravel,'Rejected story-locked travel cannot commit progress');
  // Verify the separate scouting gate after the required Chapter 1 boss is defeated.
  state={...state!,defeatedBossIds:[...new Set([...(state!.defeatedBossIds??[]),'FALLEN_KNIGHT'])]};
- const scoutingLocked=await request({type:'travel',args:{id:'SUNSCAR'}},'sunscar-scout-locked-01',8);
+ const scoutingLocked=await request({type:'travel',args:{id:'SAFFRON_GATE'}},'sunscar-scout-locked-01',8);
  assert.equal(scoutingLocked.status,400,'Finishing Chapter 1 alone does not bypass scouting');
  assert.match((await scoutingLocked.json()).error,/Kings Road scouting/);
  assert.equal(commits,beforeLockedTravel,'Rejected scouting-locked travel cannot commit progress');
  state={...state!,exploredRouteIds:['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD']};
- assert.equal((await request({type:'travel',args:{id:'SUNSCAR'}},'sunscar-travel-01',8)).status,200,'Later-region travel persists online');
+ assert.equal((await request({type:'travel',args:{id:'SAFFRON_GATE'}},'sunscar-travel-01',8)).status,200,'Later-region travel persists online');
  assert.equal((await request({type:'explore',args:{id:'SCOUT_SUNSCAR'}},'sunscar-scout-01',9)).status,200,'Later-region scouting starts online');
  clock+=210000;
  const sunscarScout=await request({type:'claim'},'sunscar-scout-claim-01',10);assert.equal(sunscarScout.status,200,'Later-region scouting settles online');

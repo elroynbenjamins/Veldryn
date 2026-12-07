@@ -147,9 +147,14 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
      <View style={s.flex}><Text style={s.securityTitle}>{a('Secure your progress')}</Text><Text style={s.securityDescription}>{a(accountStatus==='pending'?'Complete email verification or password setup in Account settings.':'Link an email to protect access to this guest account.')}</Text></View>
      <Text style={s.securityArrow}>›</Text>
     </Pressable>:null}
-    {onOpenRoadmap?<Pressable accessibilityRole="button" accessibilityLabel={a('Community Roadmap')} accessibilityHint={a('Vote on upcoming features and improvements')} onPress={onOpenRoadmap} style={({pressed})=>[s.releaseRow,pressed&&s.pressed]}>
-      <UiIcon name="world" size={22}/><Text style={s.releaseTitle}>{a('Community Roadmap')}</Text><UiIcon name="next" size={18}/>
-    </Pressable>:null}
+    <View style={s.accountShortcutRow}>
+     {onOpenRoadmap?<Pressable accessibilityRole="button" accessibilityLabel={a('Community Roadmap')} accessibilityHint={a('Vote on upcoming features and improvements')} onPress={onOpenRoadmap} style={({pressed})=>[s.accountShortcut,pressed&&s.pressed]}>
+      <UiIcon name="world" size={20}/><Text style={s.releaseTitle} numberOfLines={1}>{a('Community Roadmap')}</Text><UiIcon name="next" size={16}/>
+     </Pressable>:null}
+     <Pressable accessibilityRole="button" accessibilityLabel={a('Store')} accessibilityHint={a('Open the Veldryn Store')} onPress={()=>onNavigate('Store')} style={({pressed})=>[s.accountShortcut,pressed&&s.pressed]}>
+      <UiIcon name="rewards" size={20}/><Text style={s.releaseTitle}>{a('Store')}</Text><UiIcon name="next" size={16}/>
+     </Pressable>
+    </View>
     {onOpenUpdates?<View style={s.releaseGroup}>
       <Text accessibilityRole="header" style={s.releaseGroupTitle}>{a("What's New & Updates")}</Text>
       <Pressable accessibilityRole="button" accessibilityHint={a("New features and major improvements")} onPress={()=>onOpenUpdates('highlights')} style={({pressed})=>[s.releaseLink,pressed&&s.pressed]}>
@@ -267,6 +272,8 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   headerAttention:{minWidth:28,height:28,alignItems:'center',justifyContent:'center',paddingHorizontal:7,borderWidth:1,borderColor:C.notification,borderRadius:14,backgroundColor:C.badSurface},
   headerAttentionValue:{fontSize:12,color:C.notification,fontWeight:'900'},
   releaseRow:{minHeight:48,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:10,borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel},
+  accountShortcutRow:{flexDirection:'row',gap:6},
+  accountShortcut:{flex:1,minWidth:0,minHeight:42,flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:8,borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel},
   releaseGroup:{borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel,paddingHorizontal:10,paddingTop:10},
   releaseGroupTitle:{fontSize:11,fontWeight:'700',color:C.muted},
   releaseLink:{minHeight:48,flexDirection:'row',alignItems:'center',gap:10,paddingVertical:8},

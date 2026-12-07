@@ -66568,6 +66568,7 @@ var ROOTBOUND_ROLE_REFERENCES = Object.freeze({
 function referenceStats(classId) {
   const reference = createCharacter(newGame(0), classId, "Calibration");
   reference.character.equipment = Object.fromEntries(noviceSetFor(classId).slots.map((slot) => [slot, noviceItemId(classId, slot)]));
+  reference.character.level = EARLY_LEVEL_FULL_STRENGTH_LEVEL;
   return effectiveStats(reference);
 }
 function deriveOnlineCoopLoadout(accountId, state, version) {

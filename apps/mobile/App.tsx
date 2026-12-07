@@ -1127,7 +1127,8 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   const theme=uiV2Theme?resolveVeldrynUiV2():resolveTheme(displayedThemeId);
   const primaryAccents:Record<PrimaryTab,GameplayDomainV2>={Home:'quests',Character:'combat',Skills:'crafting',World:'dungeons',Inventory:'inventory',More:'social'};
   const preview=activityPreview??previewActivityReward(state,now);
-  const {companionsUnlocked,dailySuppliesUnlocked,contractsUnlocked,friendsUnlocked,socialUnlocked,guildUnlocked,companionAttention,dailySuppliesReady,forgeReadyCount,questClaims,overflowStackCount,lockedAccountDestinations}=shellAttention!;
+  if(!shellAttention)return <SafeAreaView style={[s.safe,{backgroundColor:theme.bg}]}><StatusBar style={theme.dark?'light':'dark'}/></SafeAreaView>;
+  const {companionsUnlocked,dailySuppliesUnlocked,contractsUnlocked,friendsUnlocked,socialUnlocked,guildUnlocked,companionAttention,dailySuppliesReady,forgeReadyCount,questClaims,overflowStackCount,lockedAccountDestinations}=shellAttention;
   const storyClaimCount=questClaims.story;
   const partyContractClaims=partySocial.accountId===auth.session?.user.id&&partySocial.party?partyContractClaimableRewardIds(partySocial.contracts).length:0;
   const navigationNotifications:NavigationNotification[]=[

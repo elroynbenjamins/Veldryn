@@ -14,7 +14,7 @@ const keys=Object.keys(questJournalUiRows);
 assert.ok(keys.length>=60,'Journal includes existing translated controls and new Chronicle copy');
 const placeholders=text=>[...text.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(m=>m[1]).sort();
 // These four authored labels are valid, conventional local spellings shared with English.
-const identicalLocalizedLabels=new Set(['fr:Journal','nl:Records','fr:Records','de:Quests']);
+const identicalLocalizedLabels=new Set(['fr:Journal','nl:Records','fr:Records','de:Quests','es:Total','fr:Total']);
 for(const key of keys){
  const rows=questJournalUiRows[key];
  assert.equal(rows.length,7,key+' missing a translation');

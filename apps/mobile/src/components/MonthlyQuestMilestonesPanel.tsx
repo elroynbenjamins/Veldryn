@@ -7,6 +7,8 @@ import {monthlyQuestText} from '../i18n/monthly-quest-copy';
 import {useGameTheme} from '../theme/ThemeContext';
 import {type ThemeColors} from '../theme/theme';
 import {GameButton} from './GameButton';
+import {SectionHeadingV2} from './GameUiV2';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 
 type Selection={month:string;threshold:MonthlyQuestMilestoneThreshold};
@@ -67,12 +69,7 @@ export function MonthlyQuestMilestonesPanel({state,nowMs,onClaim,onClaimed}:Prop
   finally{claimInFlight.current=false;setBusy(false);}
  };
  return <View style={styles.panel}>
-  <View style={styles.heading}>
-   <View style={styles.fill}>
-    <Text style={styles.eyebrow}>{t('MONTHLY QUEST MILESTONES')}</Text>
-    <Text style={styles.title}>{t('Choose your Skill XP rewards')}</Text>
-   </View>
-  </View>
+  <SectionHeadingV2 domain="quests" summary={t('Choose your Skill XP rewards')}>{t('Monthly quest milestones')}</SectionHeadingV2>
   <Text style={styles.muted}>{t('Daily +1 · Weekly +3 · Monthly +5 Quest Points · Account-wide.')}</Text>
   {months.map(month=><View key={month.key} style={styles.month}>
    <View style={styles.heading}>
@@ -97,7 +94,7 @@ export function MonthlyQuestMilestonesPanel({state,nowMs,onClaim,onClaimed}:Prop
    </View>
   </View>)}
   <GameModalSurface visible={selection!==null} onClose={close} reduceMotion={state.settings.reduceMotion} dismissOnBackdrop={!busy}>
-   <GameModalHeader domain="quests" eyebrow={t('MONTHLY MILESTONE')} title={(selectedReward?.xp??0).toLocaleString(language)+' '+t('Skill XP')} onClose={close} closeDisabled={busy}/>
+   <GameModalHeader domain="quests" eyebrow={t('Monthly milestone')} title={(selectedReward?.xp??0).toLocaleString(language)+' '+t('Skill XP')} onClose={close} closeDisabled={busy}/>
    <ScrollView style={{maxHeight:480}} contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <Text style={styles.muted}>{t('Choose one character and an eligible skill. The reward is granted immediately and cannot be reassigned.')}</Text>
     <Text style={styles.sectionTitle}>{t('Character')}</Text>
@@ -123,15 +120,12 @@ export function MonthlyQuestMilestonesPanel({state,nowMs,onClaim,onClaimed}:Prop
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  panel:{padding:10,gap:6,borderRadius:14,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panelRaised},
  heading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
- fill:{flex:1,minWidth:0},
- eyebrow:{fontSize:10,color:C.accent,fontWeight:'900',letterSpacing:1},
- title:{fontSize:14,color:C.text,fontWeight:'800',marginTop:3},
  muted:{fontSize:11,color:C.muted,lineHeight:16},
  month:{gap:5,marginTop:2},
  monthTitle:{fontSize:12,color:C.text,fontWeight:'800',flex:1,minWidth:0},
- monthPoints:{fontSize:12,color:C.accent,fontWeight:'800'},
+ monthPoints:{fontSize:12,color:gameplayAccentV2(C,'quests'),fontWeight:'800'},
  progressTrack:{height:7,borderRadius:8,backgroundColor:C.line,overflow:'hidden'},
- progressFill:{height:'100%',backgroundColor:C.accent,borderRadius:8},
+ progressFill:{height:'100%',backgroundColor:gameplayAccentV2(C,'quests'),borderRadius:8},
  milestoneList:{gap:4},
  milestone:{flexDirection:'row',alignItems:'center',minHeight:44,paddingVertical:5,paddingHorizontal:8,borderRadius:8,borderWidth:1,gap:6},
  milestoneInfo:{flex:1,minWidth:0,flexDirection:'row',flexWrap:'wrap',alignItems:'center',columnGap:8,rowGap:2},

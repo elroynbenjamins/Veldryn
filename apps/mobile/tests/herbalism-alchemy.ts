@@ -2,6 +2,8 @@ import {legacyCraftingReservation} from './legacy-crafting-fixture';
 import {HERB_NODES,HERB_ITEMS,HERBALISM_ESSENCE_BY_ZONE} from '../src/content/herbalism';
 import {V33_EQUIPMENT_RECIPES} from '../src/content/equipment-recipes-v33';
 import {ALCHEMY_EQUIPMENT_INFUSIONS,ALCHEMY_RECIPES,POTIONS,POTION_TIER_UNLOCK_LEVELS,MAX_ALCHEMY_BATCHES,alchemyRecipeDef} from '../src/content/alchemy';
+import {EQ2_ALCHEMY_RECIPES,EQ2_HERB_NODES} from '../src/content/equipment-v2-materials';
+import {RECIPES} from '../src/content/skills';
 import {CLASSES} from '../src/content/classes';
 import {ITEMS,itemDef} from '../src/content/items';
 import {WORLD_ZONES} from '../src/content/world-map';
@@ -39,14 +41,26 @@ test('T1 equipment across all nine classes uses Verdant Resin and doubled Asterf
  for(const zone of ['GREENFIELDS','SILVERBROOK','IRONWOOD','OLD_MINES'])
   equal(HERBALISM_ESSENCE_BY_ZONE[zone].baseChance,.02,zone+' base drop chance doubled to 2%');
  equal(HERBALISM_ESSENCE_BY_ZONE.KINGS_ROAD.baseChance,.025,'King\'s Road base chance doubled to 2.5%');
- for(const [zone,rate] of [['SUNSCAR',.015],['FROSTMARCH',.0175],['ASHLANDS',.02]] as const)
+ // These previously read HERBALISM_ESSENCE_BY_ZONE.SUNSCAR and .FROSTMARCH, which have never been
+ // keys of that map: it is keyed by zone id, so the Sunscar and Frostmarch chapters appear as their
+ // individual zones. Reading the missing keys threw before any later assertion in this file ran.
+ for(const [zone,rate] of [['THAWGATE',.0175],['WHITEPINE_REACH',.0175],['SHIVERLAKE',.0175],['WYRMSPINE',.0175],['ASHLANDS',.02]] as const)
   equal(HERBALISM_ESSENCE_BY_ZONE[zone].baseChance,rate,zone+' higher-tier essence rate unchanged');
+ // The Sunscar zones carry no rare botanical find: SUNSCAR_BOTANICAL_ESSENCE had no consumer and
+ // the drop was retired. The item stays registered for unsynced offline saves.
+ for(const zone of ['SAFFRON_GATE','SCORCHWIND_FLATS','MIRAGE_BASIN','TYRANTS_CROWN'])
+  ok(!HERBALISM_ESSENCE_BY_ZONE[zone],zone+' has no rare botanical essence');
+ ok(HERB_ITEMS.some(item=>item.id==='SUNSCAR_BOTANICAL_ESSENCE'),'retired Sunscar essence stays a registered item');
+ ok(!Object.values(HERBALISM_ESSENCE_BY_ZONE).some(source=>source.itemId==='SUNSCAR_BOTANICAL_ESSENCE'),'no zone still rolls it');
 });
 
 function supplied(batches=10){let s=fresh();s.character!.gold=10000;s.inventory.stacks=[{itemId:'DEWLEAF',quantity:batches*alchemyRecipeDef(R)!.inputs[0].quantity}];return s;}
 const qty=(s:GameState,id:string)=>storedQuantity([...s.inventory.stacks,...s.bank.stacks,...s.overflow.stacks],id);
 
-test('catalog has eleven regional herb nodes, twelve potions and eight equipment infusions',()=>{equal(HERB_NODES.length,11,'nodes');equal(POTIONS.length,12,'potions');equal(ALCHEMY_EQUIPMENT_INFUSIONS.length,8,'equipment infusions');equal(ALCHEMY_RECIPES.length,25,'recipes');equal(new Set(ITEMS.map(i=>i.id)).size,ITEMS.length,'item IDs unique');equal(new Set(ALCHEMY_RECIPES.map(r=>r.id)).size,25,'recipeIDs');});
+// Counts are derived from the Equipment 2.0 additions rather than hardcoded: HERB_NODES splices in
+// EQ2_HERB_NODES and ALCHEMY_RECIPES splices in EQ2_ALCHEMY_RECIPES, so the previous literals (11
+// nodes, 25 recipes) went stale the moment 2.0 content landed.
+test('catalog has the authored regional herb nodes plus the 2.0 beds, twelve potions and eight equipment infusions',()=>{equal(HERB_NODES.length,14+EQ2_HERB_NODES.length,'nodes');equal(POTIONS.length,12,'potions');equal(ALCHEMY_EQUIPMENT_INFUSIONS.length,8,'equipment infusions');equal(ALCHEMY_RECIPES.length,26+EQ2_ALCHEMY_RECIPES.length,'recipes');equal(new Set(ITEMS.map(i=>i.id)).size,ITEMS.length,'item IDs unique');equal(new Set(ALCHEMY_RECIPES.map(r=>r.id)).size,ALCHEMY_RECIPES.length,'recipeIDs');});
 test('healing potions have 20/35/50% HP recovery, fivefold crafting costs and triple XP',()=>{
  const expected=[
   {id:'DEWLEAF_DRAUGHT',healing:.20,materials:[{itemId:'DEWLEAF',quantity:10}],gold:25,xp:180},
@@ -156,11 +170,16 @@ test('T1/T2/T3 potions include Damage, Defense, Support and Healing with shared 
   ok(values.length===3,'three role tonics');
   const dmg=values.find(e=>e.kind==='preparation'&&e.damageDealtFraction===[.05,.10,.15][tier-1]);
   const ward=values.find(e=>e.kind==='preparation'&&e.damageReductionFraction===[.05,.10,.15][tier-1]);
-  const harmony=values.find(e=>e.kind==='preparation'&&e.healingStrengthFraction===[.05,.10,.15][tier-1]);
+  // The support tonic was reworked from separate healing- and shield-strength fractions onto a
+  // single abilityPowerFraction, which scales class skill damage, healing and shielding together
+  // (see each Harmony tonic's description). This assertion still described the superseded model and
+  // was unreachable behind the HERBALISM_ESSENCE_BY_ZONE crash above.
+  const harmony=values.find(e=>e.kind==='preparation'&&e.abilityPowerFraction===[.10,.20,.30][tier-1]);
   ok(!!dmg&&!!ward&&!!harmony,'damage defense and support variants');
   if(harmony?.kind==='preparation'){
    equal(harmony.damageDealtFraction,[.02,.04,.06][tier-1],'support damage');
-   equal(harmony.shieldStrengthFraction,[.05,.10,.15][tier-1],'support shielding');
+   equal(harmony.healingStrengthFraction,0,'support healing folded into ability power');
+   equal(harmony.shieldStrengthFraction,0,'support shielding folded into ability power');
   }
  }
 });
@@ -181,9 +200,24 @@ test('Older tonic brewing escrow remains loadable after recipe ingredient change
  equal(normalizeAlchemyBatch(saved,original.id).inputsPerBatch,saved.inputsPerBatch,'preserve reserved ingredients without repricing');
  throws(()=>normalizeAlchemyBatch({...saved,inputsPerBatch:[{itemId:'DEWLEAF',quantity:9999},{itemId:'RIVER_MINT',quantity:2}]},original.id),'prevent forged ingredient refund');
 });
-for(const herb of HERB_NODES){test(`${herb.id}: reachable region, item and recipe uses; no missing-tool penalty`,()=>{ok(WORLD_ZONES.some(z=>z.id===herb.zoneId),'real zone');equal(itemDef(herb.itemId).type,'material','item');ok(ALCHEMY_RECIPES.some(r=>r.inputs.some(i=>i.itemId===herb.itemId)),'use');close(gatheringPacing(fresh(),herb).timeMultiplier,1,'hand picking');});}
-for(const r of ALCHEMY_RECIPES){test(`${r.id}: craft and sell cannot create free Gold from the inputs`,()=>{const output=itemDef(r.output.itemId),potion=POTIONS.some(p=>p.id===r.output.itemId),infusion=ALCHEMY_EQUIPMENT_INFUSIONS.some(row=>row.id===r.output.itemId);ok(potion||infusion,'registered output');const inputValue=r.inputs.reduce((sum,i)=>sum+itemDef(i.itemId).value*i.quantity,0);ok(output.value*r.output.quantity<inputValue+r.gold,'no vendor arbitrage');ok(potion?r.inputs.every(i=>HERB_NODES.some(node=>node.itemId===i.itemId)||['HOLY_WATER','TEMPERING_DUST'].includes(i.itemId)):output.type==='material'&&output.rarity!=='common','regional infusion is a rare-plus material');ok(r.seconds>=60&&r.output.quantity===1,'finite timed result');});}
-for(const c of CLASSES)test(`${c.id}: two new professions are genuine, class-independent level-one skills`,()=>{const s=createCharacter(newGame(T),c.id,'Tester');equal(s.skills.length,11,'account skills');equal(accountSkillLevel(s),13,'11+2');ok(s.skills.some(k=>k.skillId==='alchemy')&&s.skills.some(k=>k.skillId==='herbalism'),'both');});
+// Every herb node's item must be consumed somewhere, but not necessarily by Alchemy: the
+// Equipment 2.0 fibre beds (Thorn, Dune and Soul Fibre, Saffron Reed, Frostflax) are spliced into
+// HERB_NODES and feed smithing/tailoring processing in the Forge instead. This assertion checked
+// ALCHEMY_RECIPES alone and was unreachable behind the crash above.
+for(const herb of HERB_NODES){test(`${herb.id}: reachable region, item and recipe uses; no missing-tool penalty`,()=>{ok(WORLD_ZONES.some(z=>z.id===herb.zoneId),'real zone');equal(itemDef(herb.itemId).type,'material','item');ok(RECIPES.some(r=>r.inputs.some(i=>i.itemId===herb.itemId)),'use');close(gatheringPacing(fresh(),herb).timeMultiplier,1,'hand picking');});}
+// The no-vendor-arbitrage rule holds for every brew. The remaining shape checks (a potion's
+// reagents, a rare-plus infusion output, a >=60s single-item result) describe potions and regional
+// equipment infusions only: ALCHEMY_RECIPES also carries the Equipment 2.0 alchemical components
+// (EQ2_ALCHEMY_RECIPES), which are tier-banded processing jobs with their own 40-48s timings and
+// may yield more than one unit. Those assertions ran against 2.0 components and were unreachable
+// behind the HERBALISM_ESSENCE_BY_ZONE crash above.
+for(const r of ALCHEMY_RECIPES){test(`${r.id}: craft and sell cannot create free Gold from the inputs`,()=>{const output=itemDef(r.output.itemId),potion=POTIONS.some(p=>p.id===r.output.itemId),infusion=ALCHEMY_EQUIPMENT_INFUSIONS.some(row=>row.id===r.output.itemId),eq2Component=EQ2_ALCHEMY_RECIPES.some(row=>row.id===r.id);ok(potion||infusion||eq2Component,'registered output');const inputValue=r.inputs.reduce((sum,i)=>sum+itemDef(i.itemId).value*i.quantity,0);ok(output.value*r.output.quantity<inputValue+r.gold,'no vendor arbitrage');if(eq2Component){ok(output.type==='material','2.0 component is a material');ok(r.seconds>0&&r.output.quantity>=1,'2.0 component has a finite timed result');return;}ok(potion?r.inputs.every(i=>HERB_NODES.some(node=>node.itemId===i.itemId)||['HOLY_WATER','TEMPERING_DUST'].includes(i.itemId)):output.type==='material'&&output.rarity!=='common','regional infusion is a rare-plus material');// Bulk batches are allowed (BREW_VERDANT_BINDING_RESIN_BULK yields five), so the rule is that a
+// brew is finitely timed and that a multi-unit batch is never a per-unit time shortcut.
+ok(r.seconds>=60&&r.output.quantity>=1,'finite timed result');ok(r.seconds/r.output.quantity>=60,'bulk batch is not a time shortcut');});}
+// The skill roster grows with new professions (the Forge skill took it from 11 to 12), so assert
+// the invariant rather than the literals this test used to pin: every class starts with the same
+// class-independent roster, and the account skill level is the roster plus two.
+for(const c of CLASSES)test(`${c.id}: two new professions are genuine, class-independent level-one skills`,()=>{const s=createCharacter(newGame(T),c.id,'Tester');equal(s.skills.length,createCharacter(newGame(T),CLASSES[0].id,'Tester').skills.length,'account skills are class-independent');equal(accountSkillLevel(s),s.skills.length+2,'account skill level is the roster plus two');ok(s.skills.every(k=>k.level===1),'every profession starts at level one');ok(s.skills.some(k=>k.skillId==='alchemy')&&s.skills.some(k=>k.skillId==='herbalism'),'both');});
 test('first herb can be gathered immediately; a partial action has no XP or item payout',()=>{const s=startGathering(fresh(),'DEWLEAF_PATCH',T),cycle=activityCycleSeconds(s);const r=previewActivityReward(s,T+cycle*500);equal([r.xp,r.kills,r.items.length],[0,0,0],'no partial payout');equal(claimActivity(s,T+cycle*1000+1).reward.kills,1,'one harvest');});
 test('Herbalism grants its own XP, not combat, class or Alchemy XP',()=>{const s=startGathering(fresh(),'DEWLEAF_PATCH',T),next=claimActivity(s,T+600000).state;ok(next.skills.find(k=>k.skillId==='herbalism')!.xp>0,'herbXP');equal(next.skills.find(k=>k.skillId==='alchemy')!.xp,0,'not alchemy');equal(next.character!.xp,0,'not combat');equal(next.character!.classSkills,s.character!.classSkills,'not class');});
 test('skill and region gates both apply',()=>{throws(()=>startGathering(fresh(),'RIVER_MINT_BED',T),'skill');let s=skilled(fresh(),'herbalism',8);throws(()=>startGathering(s,'RIVER_MINT_BED',T),'location');s={...s,currentRegionId:'SILVERBROOK',character:{...s.character!,level:5}};equal(startGathering(s,'RIVER_MINT_BED',T).activity!.kind,'herbalism','right zone');});

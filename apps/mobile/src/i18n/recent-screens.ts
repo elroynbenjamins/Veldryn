@@ -6,6 +6,7 @@ import {accountText} from './account';
 /** New player-facing copy in Roadmap, Market Inbox and badges. Columns DE/ES/NL/IT/FR/RU/TR.
  * Only fixed product-authored UI strings belong here; never translate player or server content. */
 export const recentScreenTranslationRows = {
+  "Recommended mastery target · optional": ["Empfohlenes Meisterschaftsziel · optional","Objetivo de maestría recomendado · opcional","Aanbevolen beheersingsdoel · optioneel","Obiettivo maestria consigliato · facoltativo","Cible de maîtrise conseillée · facultative","Рекомендуемая цель мастерства · необязательно","Önerilen ustalık hedefi · isteğe bağlı"],
   "Ready": ["Bereit","Listo","Klaar","Pronto","Prêt","Готово","Hazır"],
   "Claimed today": ["Heute abgeholt","Reclamado hoy","Vandaag opgehaald","Riscattato oggi","Récupéré aujourd'hui","Сегодня получено","Bugün alındı"],
   "Day {day} reward": ["Belohnung Tag {day}","Recompensa del día {day}","Beloning dag {day}","Ricompensa giorno {day}","Récompense du jour {day}","Награда дня {day}","{day}. gün ödülü"],

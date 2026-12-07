@@ -67,7 +67,7 @@ const masteryHall=read('src/screens/MasteryHallScreen.tsx');
 ok(masteryHall.includes('<MasteryDiscoveryPanel'),'Mastery Hall must expose account-wide mastery discovery without making every skill detail screen taller');
 ok(masteryDiscovery.includes("label:'Closest to R50'")&&masteryDiscovery.includes("label:'Highest Rank'")&&masteryDiscovery.includes("label:'Mastered only'"),'Mastery discovery must support the requested R50/rank/mastered sorting and filtering');
 ok(masteryDiscovery.includes('All skills')&&masteryDiscovery.includes('All regions'),'Mastery discovery must support compact skill and region filters');
-ok(masteryDiscovery.includes('RECOMMENDED MASTERY TARGET · OPTIONAL'),'Mastery recommendation must stay explicitly optional rather than becoming another progression requirement');
+ok(masteryDiscovery.includes('Recommended mastery target · optional'),'Mastery recommendation must stay explicitly optional rather than becoming another progression requirement');
 ok(masteryDiscovery.includes('Unearned bonus visibility')&&masteryDiscovery.includes('t("{count} bonuses left",{count:row.remainingBonusCount})')&&masteryDiscovery.includes('t("R50 LEFT")'),'Mastery rows must make remaining authored bonuses visible');
 ok(masteryDiscovery.includes('rows.slice(0,ROW_LIMIT)')&&masteryDiscovery.includes('const ROW_LIMIT=12'),'Mastery discovery must cap its initial mobile render and offer expansion instead of creating an oversized Hall');
 ok(masteryDiscovery.includes('GameModalSurface')&&masteryDiscovery.includes("filterOption:{minHeight:44"),'Mastery filters must use the compact accessible dropdown/modal pattern rather than a long chip strip');
@@ -317,7 +317,7 @@ ok(collections.includes('columns=width<340||Math.max(fontScale,state.settings.te
 ok(collections.includes('onOpen(row.id)')&&collections.includes('GameModalSurface visible presentation="sheet"')&&collections.includes("detail.selected?'Currently equipped'")&&collections.includes('disabled={!state.character||!detail.owned||detail.selected'),"Journal cards must open themed details and prevent equipping locked or already selected items");
 
 const petBonusOverview=read('src/screens/PetBonusOverviewScreen.tsx');
-ok(petBonusOverview.includes('accessibilityState={{expanded:showBonusHelp}}')&&petBonusOverview.includes('HOW PET BONUSES WORK'),'Pet Bonus explanation must use progressive disclosure so collection controls remain closer to the top');
+ok(petBonusOverview.includes('expanded={showBonusHelp}')&&petBonusOverview.includes('How pet bonuses work'),'Pet Bonus explanation must use progressive disclosure so collection controls remain closer to the top');
 
 const achievements=read('src/screens/AchievementsScreen.tsx');
 ok(achievements.includes('<GameButton compact title={t("Save showcase")}'),"Achievements showcase action must not dominate the screen");

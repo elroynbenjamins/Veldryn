@@ -45,7 +45,7 @@ export function StatStripV2({items,domain}:{items:readonly {label:string;value:s
 }
 /** 2.0 status: a coloured dot and a sentence-case label instead of a boxed pill. Colour is never the only signal. */
 export function StatusDotV2({label,color}:{label:string;color:string}){
- return <View accessibilityLabel={label} style={s.statusDot}><View accessible={false} style={[s.dot,{backgroundColor:color}]}/><Text numberOfLines={1} style={[typography.caption,s.statusDotText,{color}]}>{label}</Text></View>;
+ return <View accessibilityLabel={label} style={s.statusDot}><View accessible={false} style={[s.dot,{backgroundColor:color}]}/><Text style={[typography.caption,s.statusDotText,{color}]}>{label}</Text></View>;
 }
 /** Compact selectable filter; selection, not color alone, is exposed to assistive technology. */
 export function FilterChipV2({label,selected,onPress,domain,disabled=false}:{label:string;selected:boolean;onPress:()=>void;domain:GameplayDomainV2;disabled?:boolean}){

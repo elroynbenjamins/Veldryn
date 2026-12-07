@@ -7,7 +7,7 @@ import {SAND_TYRANT_ENCOUNTER} from '../src/core/story-boss';
 import type {GameState} from '../src/core/types';
 
 // The Sand Tyrant closes Sunscar at level 45 in tier-4 Equipment 2.0 gear.
-const LEVEL=45,SEEDS=48;
+const LEVEL=45,SEEDS=48,TONICS=['GREATER_VIGOR_TONIC','GREATER_WARD_TONIC','GREATER_HARMONY_TONIC'];
 const sunscar=REGIONAL_COMBAT_FIXTURES.find(row=>row.regionId==='SUNSCAR')!;
 const wear=(base:GameState,equipment:Record<string,string>,quality:number)=>wearCommon(base,equipment,quality,LEVEL);
 const report:Record<string,Record<string,number>>={};
@@ -29,18 +29,24 @@ for(const cls of CLASSES){
  const kitStats=effectiveStats(q50),bareStats=effectiveStats(bare);
  assert.ok(kitStats.hp>bareStats.hp&&kitStats.attack>bareStats.attack&&kitStats.defense>bareStats.defense,label+' enchants and gems raise every core stat');
  assert.ok(sandTyrantPlayerSnapshot(q50).incomingDamageMultiplier<sandTyrantPlayerSnapshot(bare).incomingDamageMultiplier,label+' the companion reduces incoming damage');
- const fights=(state:GameState)=>Array.from({length:SEEDS},(_,i)=>previewSandTyrantBattle(state,`sand-tyrant:${cls.id}:${i+1}`));
- const wins=(state:GameState)=>fights(state).filter(b=>b.won).length*12/SEEDS;
- const q50Wins=wins(q50),q25Wins=wins(q25),bareWins=wins(bare),t3Wins=Math.max(wins(t3q50),wins(t3q60));
- // Win-rate targets (no tonic): the Sunscar preparation at common Q50 T4 ~10/12
- // (9-11 per class), the same at Q25 6-8/12, T3 0/12 even with the extras. Bare T4
- // gear is a real step down: the extras are part of the requirement.
+ // One tier-2 buff tonic is part of the preparation; the server spends it per attempt.
+ const carry=(state:GameState)=>({...state,inventory:{...state.inventory,stacks:[...state.inventory.stacks,...TONICS.map(itemId=>({itemId,quantity:1}))]}}) as GameState;
+ const fights=(state:GameState,tonicId?:string)=>Array.from({length:SEEDS},(_,i)=>previewSandTyrantBattle(carry(state),`sand-tyrant:${cls.id}:${i+1}`,tonicId));
+ const wins=(state:GameState,tonicId?:string)=>fights(state,tonicId).filter(b=>b.won).length*12/SEEDS;
+ const best=(state:GameState)=>Math.max(...TONICS.map(tonicId=>wins(state,tonicId)));
+ assert.equal(JSON.stringify(previewSandTyrantBattle(carry(q50),'sand-tyrant:carry')),JSON.stringify(previewSandTyrantBattle(q50,'sand-tyrant:carry')),label+' carrying a tonic without bringing it changes nothing');
+ const q50Wins=best(q50),q25Wins=best(q25),noTonicWins=wins(q50),bareWins=wins(bare),t3Wins=Math.max(best(t3q50),best(t3q60));
+ // Win-rate targets with the best of the three tier-2 tonics: the Sunscar preparation
+ // at common Q50 T4 ~10/12 (9-11 per class), the same at Q25 6-8/12, T3 0/12 even
+ // with every extra. Skipping the tonic costs wins, and bare T4 gear is far behind:
+ // the extras are part of the requirement.
  assert.ok(q50Wins>=9&&q50Wins<=11,label+' Sunscar preparation at common Q50 T4 wins 9-11 of 12, got '+q50Wins);
  assert.ok(q25Wins>=6&&q25Wins<=8,label+' Sunscar preparation at common Q25 T4 wins 6-8 of 12, got '+q25Wins);
- assert.ok(bareWins<=7.5&&bareWins<=q50Wins-3,label+' bare T4 gear without enchants, gems or a companion wins clearly less, got '+bareWins);
- assert.equal(t3Wins,0,label+' common T3 gear must lose every fight, even with the extras');
+ assert.ok(noTonicWins<=q50Wins,label+' fighting without a tonic never beats the best tonic, got '+noTonicWins);
+ assert.ok(bareWins<=5&&bareWins<=q50Wins-5,label+' bare T4 gear without enchants, gems, companion or tonic wins far less, got '+bareWins);
+ assert.equal(t3Wins,0,label+' common T3 gear must lose every fight, even with every extra');
  // Matching gear makes for a real fight, not a burst: 28-45 seconds on average.
- const seconds=fights(q50).reduce((total,b)=>total+b.durationMs,0)/SEEDS/1000;
+ const seconds=Math.max(...TONICS.map(tonicId=>fights(q50,tonicId).reduce((total,b)=>total+b.durationMs,0)/SEEDS/1000));
  assert.ok(seconds>=28&&seconds<=45,label+' fights in matching gear last 28-45 seconds, got '+seconds.toFixed(1));
  q50Total+=q50Wins;
  const battle=previewSandTyrantBattle(q50,`sand-tyrant:${cls.id}:1`);
@@ -53,8 +59,8 @@ for(const cls of CLASSES){
  // The fight starts at full health whatever the character's current HP.
  const hurt={...q50,character:{...q50.character!,currentHp:1}} as GameState;
  assert.equal(sandTyrantPlayerSnapshot(hurt).currentHp,sandTyrantPlayerSnapshot(hurt).maxHp,label+' starts at full health');
- report[label]={q50Wins,q25Wins,bareWins,t3Wins,seconds:Math.round(seconds)};
+ report[label]={q50Wins,q25Wins,noTonicWins,bareWins,t3Wins,seconds:Math.round(seconds)};
 }
 assert.ok(q50Total/CLASSES.length>=9.5&&q50Total/CLASSES.length<=10.75,'Average common Q50 T4 across classes is about 10/12, got '+(q50Total/CLASSES.length).toFixed(2));
-console.log('PASS Sand Tyrant on the 2.0 boss engine: Sunscar preparation (T4, +2 enchants, gems, companion) ~10/12, Q25 6-8/12, bare T4 lower, T3 0/12, 28-45s fights');
+console.log('PASS Sand Tyrant on the 2.0 boss engine: Sunscar preparation (T4, +2 enchants, gems, companion, tier-2 tonic) ~10/12, Q25 6-8/12, bare T4 lower, T3 0/12, 28-45s fights');
 console.log(JSON.stringify(report));

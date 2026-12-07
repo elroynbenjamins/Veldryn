@@ -181,14 +181,14 @@ function regionalReplayCuesV1(result:CombatResult):RegionalCombatReplayCueV1[]{
   return [...important,...sampled].sort((a,b)=>a.atMs-b.atMs).slice(0,24);
 }
 
-export async function startRegionalCombatV1(deps:RegionalCombatRuntimeDepsV1,input:{accountId:string;characterId:string;encounterId:string;requestId:string}):Promise<RegionalCombatReservationV1>{
+export async function startRegionalCombatV1(deps:RegionalCombatRuntimeDepsV1,input:{accountId:string;characterId:string;encounterId:string;requestId:string;tonicId?:string}):Promise<RegionalCombatReservationV1>{
   if(!/^[a-zA-Z0-9_-]{8,128}$/.test(input.requestId))throw new Error('invalid_request');
   const encounter=regionalCombatCatalogEntryV1(input.encounterId);if(!encounter)throw new Error('unknown_regional_encounter');
   await deps.authorizer.assertEncounterUnlocked({accountId:input.accountId,characterId:input.characterId,encounter});
   const verified=await deps.authorizer.loadVerifiedPlayer({accountId:input.accountId,characterId:input.characterId,encounter});
   if(verified.snapshot.characterId!==input.characterId)throw new Error('regional_snapshot_character_mismatch');
   const player={...combatantFromVerifiedSnapshot(verified.snapshot,[...verified.abilities]),...(verified.extra??{})};
-  const requestHash=createHash('sha256').update(JSON.stringify({characterId:input.characterId,encounterId:encounter.encounterId})).digest().toString('hex');
+  const requestHash=createHash('sha256').update(JSON.stringify({characterId:input.characterId,encounterId:encounter.encounterId,...(input.tonicId?{tonicId:input.tonicId}:{})})).digest().toString('hex');
   const reservation:RegionalCombatReservationV1={
     receiptId:deps.randomId(),requestId:input.requestId,requestHash,accountId:input.accountId,characterId:input.characterId,
     encounterId:encounter.encounterId,zoneId:encounter.zoneId,kind:encounter.kind,contentId:encounter.contentId,

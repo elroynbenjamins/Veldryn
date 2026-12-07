@@ -44,12 +44,12 @@ ok(rejected,'Later regions must require the prior scouting route even after the 
 
 const later={...beginner,defeatedBossIds:['FALLEN_KNIGHT'],character:{...beginner.character!,level:30},exploredRouteIds:['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD'],skills:beginner.skills.map(skill=>skill.skillId==='exploration'?{...skill,level:18}:skill)};
 const beforeBoss={...later,defeatedBossIds:[]};
-rejected=false;try{travelToRegion(beforeBoss,'SUNSCAR',7)}catch(error){rejected=String(error).includes('Fallen Knight')}
+rejected=false;try{travelToRegion(beforeBoss,'SAFFRON_GATE',7)}catch(error){rejected=String(error).includes('Fallen Knight')}
 ok(rejected,'Sunscar must remain locked until the opening Fallen Knight boss has been defeated');
-ok(currentRegionId({...beforeBoss,currentRegionId:'SUNSCAR'})==='SUNSCAR','A genuinely persisted Sunscar visit must survive story/progression rescaling');
+ok(currentRegionId({...beforeBoss,currentRegionId:'SAFFRON_GATE'})==='SAFFRON_GATE','A genuinely persisted Sunscar visit must survive story/progression rescaling');
 ok(currentRegionId({...beforeBoss,currentRegionId:'KINGS_ROAD'})==='KINGS_ROAD','A new unvisited character cannot bypass the opening story boss');
-const sunscar=travelToRegion(later,'SUNSCAR',7).state;
-ok(currentRegionId(sunscar)==='SUNSCAR','Later-region travel must persist Sunscar');
+const sunscar=travelToRegion(later,'SAFFRON_GATE',7).state;
+ok(currentRegionId(sunscar)==='SAFFRON_GATE','Later-region travel must persist Sunscar');
 const interruptedScout=startExploration(startCombat({...sunscar,unlockedMonsterIds:[...sunscar.unlockedMonsterIds,'SUNSCAR_SCORPION']},'SUNSCAR_SCORPION',8),'SCOUT_SUNSCAR',9);
 ok(interruptedScout.activity?.kind==='exploration'&&interruptedScout.activity.targetId==='SCOUT_SUNSCAR','Starting scouting should stop the current activity and begin exploration immediately');
 const sunscarScout=startExploration(sunscar,'SCOUT_SUNSCAR',8);
@@ -59,16 +59,16 @@ const sunscarCombat=startCombat(sunscarMapped,'SUNSCAR_SCORPION',218009);
 ok(sunscarCombat.activity?.targetId==='SUNSCAR_SCORPION','Sunscar encounters must use the normal combat activity lane');
 ok(!claimActivity(sunscarCombat,338009).state.unlockedMonsterIds.includes('BLACKGLASS_MIRELING'),'Sunscar combat must not bypass Ashlands scouting');
 
-const frost={...beginner,defeatedBossIds:['FALLEN_KNIGHT'],character:{...beginner.character!,level:51},exploredRouteIds:['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD','SCOUT_SUNSCAR'],skills:beginner.skills.map(skill=>skill.skillId==='exploration'?{...skill,level:28}:skill)};
-const frostmarch=travelToRegion(frost,'FROSTMARCH',9).state;
+const frost={...beginner,defeatedBossIds:['FALLEN_KNIGHT'],character:{...beginner.character!,level:51},exploredRouteIds:['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD','SCOUT_SUNSCAR','SCOUT_SUNSCAR_SCORCHWIND','SCOUT_SUNSCAR_MIRAGE','SCOUT_SUNSCAR_CROWN'],skills:beginner.skills.map(skill=>skill.skillId==='exploration'?{...skill,level:28}:skill)};
+const frostmarch=travelToRegion(frost,'THAWGATE',9).state;
 const frostScout=startExploration(frostmarch,'SCOUT_FROSTMARCH',10);
 const frostMapped=claimActivity(frostScout,310010).state;
 ok(startCombat(frostMapped,'FROSTWOLF',310011).activity?.targetId==='FROSTWOLF','Frostmarch encounters must be startable after scouting and its level gate');
 rejected=false;
-try{travelToRegion(later,'FROSTMARCH',11)}catch{rejected=true}
+try{travelToRegion(later,'THAWGATE',11)}catch{rejected=true}
 ok(rejected,'Frostmarch must remain locked below its level gate');
 
-const ash={...beginner,defeatedBossIds:['FALLEN_KNIGHT'],character:{...beginner.character!,level:75},exploredRouteIds:['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD','SCOUT_SUNSCAR','SCOUT_FROSTMARCH'],skills:beginner.skills.map(skill=>skill.skillId==='exploration'?{...skill,level:40}:skill)};
+const ash={...beginner,defeatedBossIds:['FALLEN_KNIGHT'],character:{...beginner.character!,level:75},exploredRouteIds:['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD','SCOUT_SUNSCAR','SCOUT_SUNSCAR_SCORCHWIND','SCOUT_SUNSCAR_MIRAGE','SCOUT_SUNSCAR_CROWN','SCOUT_FROSTMARCH'],skills:beginner.skills.map(skill=>skill.skillId==='exploration'?{...skill,level:40}:skill)};
 const ashZone=WORLD_ZONES.find(zone=>zone.id==='ASHLANDS')!;
 ok(ashZone.availability==='inDevelopment','Ashlands must show as In Development');
 ok(regionTravelAvailability(ash,ashZone)==='inDevelopment','Ashlands cannot become available through level, story or scouting');
@@ -76,7 +76,7 @@ rejected=false;
 try{travelToRegion(ash,'ASHLANDS',12)}catch(error){rejected=String(error).toLowerCase().includes('development')}
 ok(rejected,'Ashlands travel must be blocked, even for an eligible veteran');
 const preservedAsh={...ash,currentRegionId:'ASHLANDS',unlockedMonsterIds:[...ash.unlockedMonsterIds,'BLACKGLASS_MIRELING']};
-ok(currentRegionId(preservedAsh)==='FROSTMARCH','Legacy Ashlands saves should resolve to the previous available region without erasing unlocks');
+ok(currentRegionId(preservedAsh)==='WYRMSPINE','Legacy Ashlands saves should resolve to the previous available region without erasing unlocks');
 const ashMonster=MONSTERS.find(monster=>monster.id==='BLACKGLASS_MIRELING')!;
 ok(!encounterUnlocked(preservedAsh,ashMonster),'Pre-existing Ashlands encounter unlocks cannot bypass development lock');
 ok(regionEncounters(preservedAsh,'Ashlands','',false).length===0,'Development encounters must be hidden from world browsing');
@@ -84,20 +84,20 @@ const ashPreview=regionTravelPreview(preservedAsh,'ASHLANDS');
 ok(ashPreview.enemies.length===0&&ashPreview.drops.length===0&&ashPreview.activities.length>0,'Ashlands preview shows planned themes, not obtainable loot');
 const ashSummary=regionActivitySummary(preservedAsh,'ASHLANDS');
 ok(!ashSummary.unlocked&&ashSummary.combatReady===0&&ashSummary.gatheringReady===0,'Ashlands must have no playable activities');
-const frostmarchZone=WORLD_ZONES.find(zone=>zone.id==='FROSTMARCH')!,ashlandsZone=WORLD_ZONES.find(zone=>zone.id==='ASHLANDS')!;
+const frostmarchZone=WORLD_ZONES.find(zone=>zone.id==='THAWGATE')!,ashlandsZone=WORLD_ZONES.find(zone=>zone.id==='ASHLANDS')!;
 // Read the thresholds off the table so the combat-level rebase cannot drift this.
-ok(nextRegionUnlock(frostmarchZone.minLevel-1)?.id==='FROSTMARCH','The last released region must still be offered as the next unlock');
-ok(nextRegionUnlock(ashlandsZone.minLevel-1)===undefined,'Development regions must be excluded from the next level unlock');
+ok(nextRegionUnlock(frostmarchZone.minLevel-1)?.id==='THAWGATE','The last released region must still be offered as the next unlock');
+ok(nextRegionUnlock(ashlandsZone.minLevel-1)?.availability!=='inDevelopment'&&nextRegionUnlock(Math.max(...WORLD_ZONES.map(zone=>zone.minLevel)))===undefined,'Development regions must be excluded from the next level unlock');
 const greenfieldsSummary=regionActivitySummary(beginner,'GREENFIELDS');
 ok(greenfieldsSummary.unlocked,'Current starter region must report as unlocked');
 ok(greenfieldsSummary.combatTotal>0&&greenfieldsSummary.gatheringTotal>0,'Region summary must expose real authored combat and gathering counts');
 ok(greenfieldsSummary.gatheringSkills.includes('woodcutting'),'Region summary must expose authored gathering skill families');
-const frostSummaryAt30=regionActivitySummary(later,'FROSTMARCH');
+const frostSummaryAt30=regionActivitySummary(later,'THAWGATE');
 ok(!frostSummaryAt30.unlocked&&frostSummaryAt30.combatReady===0&&frostSummaryAt30.gatheringReady===0,'Locked regions must not report playable readiness');
-const ordered=orderedTravelRegions(later,'SUNSCAR','FROSTMARCH');
-ok(ordered[0]?.id==='FROSTMARCH','Pinned Working Toward destination must be promoted to the top of travel choices');
-const orderedNoGoal=orderedTravelRegions(later,'SUNSCAR');
-ok(orderedNoGoal[0]?.id==='KINGS_ROAD'&&orderedNoGoal.findIndex(zone=>zone.id==='FROSTMARCH')>orderedNoGoal.findIndex(zone=>zone.id==='GREENFIELDS'),'Travel ordering must show unlocked regions first and future locked regions after them');
+const ordered=orderedTravelRegions(later,'SAFFRON_GATE','THAWGATE');
+ok(ordered[0]?.id==='THAWGATE','Pinned Working Toward destination must be promoted to the top of travel choices');
+const orderedNoGoal=orderedTravelRegions(later,'SAFFRON_GATE');
+ok(orderedNoGoal[0]?.id==='KINGS_ROAD'&&orderedNoGoal.findIndex(zone=>zone.id==='THAWGATE')>orderedNoGoal.findIndex(zone=>zone.id==='GREENFIELDS'),'Travel ordering must show unlocked regions first and future locked regions after them');
 
 const future={...beginner,character:{...beginner.character!,level:120},currentRegionId:'VEILLANDS'};
 const recoveredRegion=currentRegionId(future);

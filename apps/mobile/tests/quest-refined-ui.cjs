@@ -74,7 +74,7 @@ assert.ok(screen.includes("selectedStatus==='claimed'&&storyDiscoveryText(langua
   'New lore remains available only after a story chapter is claimed');
 assert.ok(screen.includes("selectedStatus==='locked'?<Text")&&screen.includes('Complete earlier chapters to read this story page.'),
   'Locked chapter story pages cannot disclose future plot');
-assert.ok(screen.includes("campaignFinished?<View")&&screen.includes("zoneId:'SUNSCAR'")&&screen.includes("p('Open Sunscar')"),
+assert.ok(screen.includes("campaignFinished?<View")&&screen.includes("zoneId:'SAFFRON_GATE'")&&screen.includes("p('Open Sunscar')"),
   'Claiming all Asterfall chapters offers a clear, region-safe Sunscar story handoff');
 assert.ok(screen.includes('accessibilityState={{expanded:chronicleExpanded}}')&&screen.includes('chronicleToggle:{minHeight:touchTargetMin'),
   'Chronicle archive is accessible and touch-friendly');

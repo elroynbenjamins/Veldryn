@@ -7,8 +7,20 @@ Nothing deletes accounts automatically. This procedure is how each request is fu
 
 Who runs it: the owner, in the Supabase SQL editor of the production project.
 How often: check for requests at least once a week, so no request waits longer than 30 days.
+`node tools/check-deletion-requests.mjs` (section 1) does that check and flags anything approaching
+the deadline.
 
 ## 1. Find open requests
+
+Run this from the repository root:
+
+```
+node tools/check-deletion-requests.mjs
+```
+
+It lists every open request with the days it has waited and the days left of the 30-day promise, and
+exits non-zero when one is overdue or within a week of its deadline. Add `--staging` for the staging
+project. It only reads; it never deletes. Equivalent raw query, if the CLI is unavailable:
 
 ```sql
 select account_id, status, requested_at, now() - requested_at as waiting

@@ -16,7 +16,7 @@ function pureAudio(){
 test('existing audio volume settings migrate without losing area defaults',()=>{
  const {AUDIO_LEVEL_VOLUME,DEFAULT_AUDIO_PREFERENCES,parseAudioPreferences}=pureAudio();
  assert.deepEqual(AUDIO_LEVEL_VOLUME,{0:0,1:.35,2:.65,3:1});
- assert.deepEqual(DEFAULT_AUDIO_PREFERENCES,{music:2,effects:2,musicContexts:{}});
+ assert.deepEqual(DEFAULT_AUDIO_PREFERENCES,{music:1,effects:2,musicContexts:{}});
  assert.deepEqual(parseAudioPreferences('{"music":0,"effects":3}'),{music:0,effects:3,musicContexts:{}});
  assert.deepEqual(parseAudioPreferences('{broken'),DEFAULT_AUDIO_PREFERENCES);
 });

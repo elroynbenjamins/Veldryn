@@ -12,7 +12,8 @@ export interface AudioPreferences{
  musicContexts:Partial<Record<MusicContextId,MusicContextPreference>>;
 }
 export const AUDIO_LEVEL_VOLUME:Readonly<Record<AudioLevel,number>>={0:0,1:.35,2:.65,3:1};
-export const DEFAULT_AUDIO_PREFERENCES:AudioPreferences={music:2,effects:2,musicContexts:{}};
+/** New players start with music on Low (effects stay Medium); saved choices are kept as they are. */
+export const DEFAULT_AUDIO_PREFERENCES:AudioPreferences={music:1,effects:2,musicContexts:{}};
 const level=(value:unknown,fallback:AudioLevel):AudioLevel=>value===0||value===1||value===2||value===3?value:fallback;
 const record=(value:unknown):value is Record<string,unknown>=>typeof value==='object'&&value!==null&&!Array.isArray(value);
 const isTrack=(value:unknown):value is MusicSelectionId=>typeof value==='string'&&(MUSIC_TRACKS as readonly string[]).includes(value);

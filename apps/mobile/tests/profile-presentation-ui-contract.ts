@@ -19,8 +19,8 @@ ok(profile.includes('label={profileT(language,"BOSSES")}')&&profile.includes('la
 ok(profile.includes('<MasteryHallPanel state={state}')&&profile.includes("onNavigate?.('MasteryHall')"),'Profile must expose the account-wide Mastery Hall summary and link to the full Hall');
 ok(profile.includes('title={profileT(language,"MASTERY SHOWCASE")}')&&profile.includes("value:'R50'"),'Profile must show compact R50 mastery showcase slots');
 const masteryHall=read('src/components/MasteryHallPanel.tsx');
-ok(masteryHall.includes('ACCOUNT MASTERY HALL')&&masteryHall.includes('prestige, achievements and profile showcase options—not more power'),'Mastery Hall must frame R50 as recognition rather than another power layer');
-ok(masteryHall.includes('STRONGEST PROFESSIONS')&&masteryHall.includes('MASTERY HALL ACHIEVEMENTS'),'Mastery Hall must summarize profession prestige and Journal progression');
+ok(masteryHall.includes('prestige, achievements and profile showcase options—not more power'),'Mastery Hall must frame R50 as recognition rather than another power layer');
+ok(masteryHall.includes('Strongest professions')&&masteryHall.includes('labelCaseV2(t("ACHIEVEMENTS"),language)'),'Mastery Hall must summarize profession prestige and Journal progression');
 ok(masteryHall.includes("skill:{width:'48%'"),'Mastery Hall profession summary must remain compact on mobile');
 
 for(const [name,source] of [['showcases',showcases],['favorites',favorites]] as const){

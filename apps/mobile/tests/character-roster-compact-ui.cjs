@@ -82,7 +82,7 @@ test('roster keeps server-confirmed selection, shows pending switch and prevents
   '../core/activity-target-label':{activityTargetLabel:()=>''},
   '../core/account-roster':{accountSkillLevel:()=>800,CHARACTER_SLOT_THRESHOLDS:[0,250,800],MAX_NEW_ACCOUNT_CHARACTERS:3,occupiedCharacterRoles:()=>[],unlockedCharacterSlots:()=>3},
   '../core/equipment-crafting-queue':{equipmentCraftingQueue:()=>[]},
-  '../theme/theme':{spacing:{},typography:{},equipmentTheme:()=>({})},'../theme/ThemeContext':{useGameTheme:()=>({})},
+  '../theme/theme':{spacing:{},typography:{},equipmentTheme:()=>({})},'../theme/gameplay-identity-v2':{gameplayAccentV2:()=>'#83d0cd'},'../ui/label-case':{labelCaseV2:text=>text},'../theme/ThemeContext':{useGameTheme:()=>({})},
  };
  const module={exports:{}};
  const js=ts.transpileModule(roster,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;

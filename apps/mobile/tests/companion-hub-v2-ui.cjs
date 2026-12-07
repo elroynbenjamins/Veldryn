@@ -24,6 +24,16 @@ assert(hub.includes('next[key]>previous[key]')&&hub.includes('if(!previous)retur
 assert(hub.includes('MODAL_SWAP_MS'),'Sheets close before the next one opens (iOS modal stacking)');
 assert(hub.includes('if(!moment||reduceMotion)'),'Ascension animation respects Reduce Motion');
 
+// Codex and Sanctuary are native 2.0 pages; only the Challenges popup still comes from the owning panel.
+const pages=read('components/CompanionHubPagesV2.tsx');
+assert(hub.includes('<CompanionSanctuaryV2')&&hub.includes('<CompanionCodexV2'),'Codex and Sanctuary render as hub pages');
+assert(!hub.includes('initialNavigation={{section:'),'The hub no longer falls back to the legacy panel');
+assert(hub.includes('challengesOnly={{onClose:()=>setChallenges(false)}}'),'Special challenges stay reachable from Sanctuary');
+assert(hub.includes('onClaim={command=>run([command])}'),'Sanctuary claims feed the Collected summary');
+for(const type of ['companion_housing_upgrade','companion_upgrade','companion_showcase','companion_codex'])assert(pages.includes(`type:'${type}'`),`Pages send ${type}`);
+assert(pages.includes('companionSanctuaryUpgradeCost(state,id)')&&pages.includes('companionHousingUpgradeAffordability(clean,selected)'),'Costs come from the live game rules');
+assert(!/['"]Trials['"]/.test(pages)&&!pages.includes('Expedition'),'Pages never offer Trials or Expeditions');
+
 // Every hub string is translated for all seven non-English languages.
 require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
 const {COMPANION_HUB_ROWS,companionHubText}=require('../src/i18n/companion-hub-v2.ts');
@@ -32,7 +42,7 @@ for(const [key,row] of Object.entries(COMPANION_HUB_ROWS)){
  const holes=(key.match(/\{\w+\}/g)??[]).sort().join();
  for(const text of row)assert.equal((text.match(/\{\w+\}/g)??[]).sort().join(),holes,`${key} keeps its placeholders in "${text}"`);
 }
-const used=[...hub.matchAll(/\bh\('([^']+)'/g)].map(match=>match[1]);
+const used=[...(hub+pages).matchAll(/\bh\('([^']+)'/g)].map(match=>match[1]);
 for(const key of used)assert(Object.prototype.hasOwnProperty.call(COMPANION_HUB_ROWS,key),`Missing hub copy: ${key}`);
 assert.equal(companionHubText('de','{name} reached Lv {level}',{name:'Dawnwing',level:7}),'Dawnwing hat Stufe 7 erreicht');
 console.log('companion hub v2 ui contract ok');

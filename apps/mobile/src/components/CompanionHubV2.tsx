@@ -26,9 +26,10 @@ import {ResourceIcon} from './ResourceIcon';
 import {companionRarityBorder,companionRoleTone} from './CompanionPresentation';
 import {CompanionTrainingV50Panel} from './CompanionTrainingV50Panel';
 import {CombatCompanionPanel,type CompanionNavigationState} from './CombatCompanionPanel';
+import {CompanionCodexV2,CompanionSanctuaryV2} from './CompanionHubPagesV2';
 
 type Role='tank'|'damage'|'support';
-type Legacy='Codex'|'Sanctuary';
+type Page='Codex'|'Sanctuary';
 type ReadyItem={key:string;kind:'essence'|'training'|'bond'|'codex';command:GameCommand;value:number;timer:boolean};
 type Collected={essence:number;bondstones:number;xp:number;levelUps:{id:string;name:string;level:number}[];timersOnly:boolean};
 type Ascension={id:string;tier:number;fromCap:number;toCap:number};
@@ -64,7 +65,8 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
  const language=useGameLanguage(),C=useGameTheme(),accent=gameplayAccentV2(C,'companions'),s=useMemo(()=>makeStyles(C,accent),[C,accent]);
  const h=(key:CompanionHubKey,values?:Record<string,string|number>)=>companionHubText(language,key,values),amount=(value:number)=>value.toLocaleString(language);
  const reduceMotion=!!state.settings.reduceMotion;
- const [legacy,setLegacy]=useState<Legacy|null>(()=>initialNavigation?.section==='Codex'||initialNavigation?.section==='Sanctuary'?initialNavigation.section:null);
+ const [page,setPage]=useState<Page|null>(()=>initialNavigation?.section==='Codex'||initialNavigation?.section==='Sanctuary'?initialNavigation.section:null);
+ const [challenges,setChallenges]=useState(false);
  const [role,setRole]=useState<'all'|Role>('all');
  const [sheetId,setSheetId]=useState<string|null>(null),[trainId,setTrainId]=useState<string|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[collected,setCollected]=useState<Collected|null>(null),[ascension,setAscension]=useState<Ascension|null>(null);
@@ -78,7 +80,7 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
  const equippedId=state.character?.equippedCombatCompanionId;
  const power=(id:string)=>{const owned=view.owned[id];if(!owned||!companionServerDefinition(id))return 0;try{return individualCompanionPower(owned);}catch{return 0;}};
 
- useEffect(()=>{onNavigationChange?.({section:legacy??'Collection',selection:sheetId??trainId??equippedId??''});},[legacy,sheetId,trainId,equippedId]);
+ useEffect(()=>{onNavigationChange?.({section:page??'Collection',selection:sheetId??trainId??equippedId??''});},[page,sheetId,trainId,equippedId]);
  useEffect(()=>()=>{if(swapTimer.current)clearTimeout(swapTimer.current);},[]);
  useEffect(()=>{if(!collected)return;const timer=setTimeout(()=>setCollected(null),7000);return()=>clearTimeout(timer);},[collected]);
 
@@ -149,26 +151,15 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
   const guidance=companionUnlockGuidance(state,def),recruitable=guidance.ready&&companionCanRecruitFromRequirements(def);
   return {def,owned:false,power:0,level:0,canTrain:false,ready:recruitable,ratio:def.unlockRequirements.length?guidance.progress.ratio:-1};
  }).sort((a,b)=>Number(b.owned)-Number(a.owned)||b.power-a.power||Number(b.ready)-Number(a.ready)||b.ratio-a.ratio||a.def.name.localeCompare(b.def.name)),[roster,models,equippedId,economy,state]);
- // Codex and facility upgrades still live in the owning panel. Keep this below every hook.
- if(legacy)return <View style={s.root}>
-  <Pressable accessibilityRole="button" onPress={()=>setLegacy(null)} style={({pressed})=>[s.backRow,pressed&&s.pressed]}><Text style={s.backText}>‹ {h('Back to companions')}</Text></Pressable>
-  <CombatCompanionPanel state={state} now={now} onCommand={onCommand} onOpenScouting={onOpenScouting} onNavigateSource={onNavigateSource} initialNavigation={{section:legacy,selection:equippedId??''}} onNavigationChange={onNavigationChange}/>
- </View>;
  const visible=entries.filter(entry=>role==='all'||entry.def.role===role);
  const ownedCount=roster.filter(def=>models.get(def.id)?.owned).length;
  const columns=gridWidth>=560?4:3,cardWidth=gridWidth?Math.floor((gridWidth-spacing.sm*(columns-1))/columns):0;
  const equipped=equippedId?models.get(equippedId):undefined;
 
- return <View style={s.root}>
-  <View style={s.header}>
-   <Text accessibilityRole="header" style={s.title}>{companionTranslator(language)('Companions')}</Text>
-   <Pressable accessibilityRole="button" accessibilityLabel={h('Codex')+' · '+h('{owned} of {total}',{owned:ownedCount,total:roster.length})} onPress={()=>setLegacy('Codex')} style={({pressed})=>[s.headerChip,pressed&&s.pressed]}><Text style={s.headerChipText}>{h('Codex')} · {ownedCount}/{roster.length}</Text></Pressable>
-  </View>
-  <View style={s.wallet}>
+ const wallet=<View style={s.wallet}>
    {[{id:'essence',value:economy.companionEssence,label:h('Essence'),tone:C.special},{id:'bondstones',value:economy.bondstones,label:h('Bondstones'),tone:C.info},{id:'gold',value:economy.gold,label:h('Gold'),tone:C.warning}].map(item=><View key={item.id} accessibilityLabel={item.label+' '+amount(item.value)} style={s.walletItem}><ResourceIcon resourceId={item.id} size={18}/><Text style={[s.walletValue,{color:item.tone}]} numberOfLines={1}>{amount(item.value)}</Text></View>)}
-  </View>
-
-  {collected?<View accessibilityLiveRegion="polite" style={s.collected}>
+  </View>;
+ const collectedCard=collected?<View accessibilityLiveRegion="polite" style={s.collected}>
    <View style={s.rowCenter}><Text style={s.collectedMark}>✓</Text><Text style={[s.strong,s.flex]}>{h('Collected')}</Text><Pressable accessibilityRole="button" accessibilityLabel={h('Dismiss')} onPress={()=>setCollected(null)} style={s.iconButton}><Text style={s.muted}>✕</Text></Pressable></View>
    {collected.timersOnly?<Text style={s.body}>{h('Timers started. Come back when they fill.')}</Text>:<View style={s.collectedRow}>
     {collected.essence?<Text style={s.body}><Text style={[s.strong,{color:C.special}]}>+{amount(collected.essence)}</Text> {h('Essence')}</Text>:null}
@@ -176,14 +167,33 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
     {collected.bondstones?<Text style={s.body}><Text style={[s.strong,{color:C.info}]}>+{amount(collected.bondstones)}</Text> {h('Bondstones')}</Text>:null}
    </View>}
    {collected.levelUps.slice(0,3).map(row=><Text key={row.id} style={[s.body,{color:C.good}]}>{h('{name} reached Lv {level}',{name:row.name,level:row.level})}</Text>)}
-  </View>:ready.items.length?<View style={s.ready}>
+  </View>:null;
+ const errorLine=error?<Text accessibilityLiveRegion="assertive" style={s.error}>{h('Action failed')} · {error}</Text>:null;
+
+ return <View style={s.root}>
+  {page?<>
+   <Pressable accessibilityRole="button" accessibilityLabel={h('Back to companions')} onPress={()=>{setPage(null);setError('');}} style={({pressed})=>[s.backRow,pressed&&s.pressed]}><Text style={s.backText}>‹ {h('Back to companions')}</Text></Pressable>
+   <Text accessibilityRole="header" style={s.title}>{page==='Codex'?h('Codex'):h('Sanctuary')}</Text>
+   {wallet}
+   {page==='Sanctuary'?collectedCard:null}
+   {errorLine}
+   {page==='Sanctuary'?<CompanionSanctuaryV2 state={state} now={now} busy={busy} onAct={command=>act(command)} onClaim={command=>run([command])} onOpenChallenges={()=>setChallenges(true)} onNavigateSource={onNavigateSource}/>
+    :<CompanionCodexV2 state={state} now={now} busy={busy} onAct={command=>act(command)} onOpenCompanion={openSheet}/>}
+  </>:<>
+  <View style={s.header}>
+   <Text accessibilityRole="header" style={s.title}>{companionTranslator(language)('Companions')}</Text>
+   <Pressable accessibilityRole="button" accessibilityLabel={h('Codex')+' · '+h('{owned} of {total}',{owned:ownedCount,total:roster.length})} onPress={()=>setPage('Codex')} style={({pressed})=>[s.headerChip,pressed&&s.pressed]}><Text style={s.headerChipText}>{h('Codex')} · {ownedCount}/{roster.length}</Text></Pressable>
+  </View>
+  {wallet}
+
+  {collected?collectedCard:ready.items.length?<View style={s.ready}>
    <View style={s.rowBetween}><Text style={s.readyTitle}>{h('Ready now')}</Text><Text style={s.readyKicker}>{h('Sanctuary')}</Text></View>
    <View style={s.tiles}>{tiles.map(tile=><View key={tile.kind} style={s.tile}><Text style={[s.tileValue,{color:tile.tone}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.7}>{tile.text}</Text><Text style={s.tileLabel} numberOfLines={2}>{tile.label}</Text></View>)}</View>
    <GameButton title={busy?h('Collecting…'):ready.items.every(item=>item.timer)?h('Start timers'):h('Collect all')} loading={busy} disabled={busy} onPress={()=>run(ready.items.map(item=>item.command))}/>
-  </View>:<Pressable accessibilityRole="button" onPress={()=>setLegacy('Sanctuary')} style={({pressed})=>[s.quiet,pressed&&s.pressed]}>
+  </View>:<Pressable accessibilityRole="button" onPress={()=>setPage('Sanctuary')} style={({pressed})=>[s.quiet,pressed&&s.pressed]}>
    <View style={s.quietDot}/><Text style={[s.body,s.flex]}>{ready.nextAt?h('Nothing to collect. Next: {time}',{time:waitText(ready.nextAt-now)}):h('Nothing to collect right now.')}</Text><Text style={s.link}>{h('Sanctuary')} ›</Text>
   </Pressable>}
-  {error?<Text accessibilityLiveRegion="assertive" style={s.error}>{h('Action failed')} · {error}</Text>:null}
+  {errorLine}
 
   {equipped?.progress?<Pressable accessibilityRole="button" accessibilityLabel={equipped.def.name+' · '+h('Assisting')} onPress={()=>openSheet(equipped.def.id)} style={({pressed})=>[s.assist,pressed&&s.pressed]}>
    <View style={[s.assistArt,{borderColor:companionRarityBorder(equipped.def.rarity,C.dark)}]}>{companionArtSource(equipped.def.id)?<Image source={companionArtSource(equipped.def.id)} resizeMode="contain" style={s.assistImage}/>:null}</View>
@@ -205,9 +215,12 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
   </View>
 
   <View style={s.footer}>
-   <Pressable accessibilityRole="button" onPress={()=>setLegacy('Sanctuary')} style={({pressed})=>[s.footerLink,pressed&&s.pressed]}><Text style={s.link}>{h('Sanctuary')} ›</Text></Pressable>
+   <Pressable accessibilityRole="button" onPress={()=>setPage('Sanctuary')} style={({pressed})=>[s.footerLink,pressed&&s.pressed]}><Text style={s.link}>{h('Sanctuary')} ›</Text></Pressable>
    {onOpenScouting?<Pressable accessibilityRole="button" onPress={()=>{onOpenScouting();}} style={({pressed})=>[s.footerLink,s.footerEnd,pressed&&s.pressed]}><Text style={s.footerMuted}>{h('Expeditions now live in Exploration')} →</Text></Pressable>:null}
   </View>
+  </>}
+
+  {challenges?<CombatCompanionPanel state={state} now={now} onCommand={onCommand} onNavigateSource={onNavigateSource} challengesOnly={{onClose:()=>setChallenges(false)}}/>:null}
 
   <CompanionSheet id={sheetId} state={state} models={models} power={power} busy={busy} error={error} s={s} C={C} h={h} language={language} reduceMotion={reduceMotion}
    onClose={()=>{setSheetId(null);setError('');}}
@@ -217,7 +230,7 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
   <GameModalSurface visible={trainId!==null} onClose={()=>{if(!busy)setTrainId(null)}} reduceMotion={reduceMotion} surfaceStyle={s.trainSurface}>
    <GameModalHeader domain="companions" title={trainId?combatCompanionDef(trainId)?.name??'':''} onClose={()=>setTrainId(null)}/>
    {trainId?<ScrollView contentContainerStyle={s.trainBody} showsVerticalScrollIndicator={false}>
-    <CompanionTrainingV50Panel key={trainId} state={state} now={now} onCommand={onCommand} initialSelection={trainId} showPicker={false} onNavigateSource={source=>{setTrainId(null);if(source.kind==='companion'){if(source.section==='Sanctuary')setLegacy('Sanctuary');return;}onNavigateSource?.(source);}}/>
+    <CompanionTrainingV50Panel key={trainId} state={state} now={now} onCommand={onCommand} initialSelection={trainId} showPicker={false} onNavigateSource={source=>{setTrainId(null);if(source.kind==='companion'){if(source.section==='Sanctuary')setPage('Sanctuary');return;}onNavigateSource?.(source);}}/>
    </ScrollView>:null}
   </GameModalSurface>
 

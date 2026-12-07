@@ -6,8 +6,6 @@ import {combatBaselineProjection} from '../core/balance-projection';
 import {combatSustainProjection} from '../core/game';
 import {useLiveHuntProjection} from './useLiveHuntProjection';
 import {liveHuntNarration} from '../core/combat-narration';
-import {classSkillsFor} from '../content/class-skills';
-import {characterClassSkills} from '../core/class-skills';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
 import {companionCombatContribution} from '../core/combat-companions';
 import {dungeonCombatClassFx} from '../core/dungeon-combat-fx';
@@ -38,8 +36,6 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
  const {clock,fight}=useLiveHuntProjection(state,active,paused);
  const lastHit=!paused&&!fight?.searching&&fight?.lastHit&&clock-fight.lastHit.atMs<3500?fight.lastHit:undefined;
  const recentSkillEffects=active&&!paused&&!fight?.searching?(fight?.lastSkillEffects??[]).filter(effect=>clock-effect.atMs>=0&&clock-effect.atMs<2700).slice(-2):[];
- const classSkillLevels=useMemo(()=>state.character?characterClassSkills(state.character):[],[state.character]);
- const classSkillDefs=state.character?classSkillsFor(state.character.classId):[];
  const equippedCompanion=useMemo(()=>{
   const contribution=companionCombatContribution(state);
   return contribution.contributionPct>0?COMBAT_COMPANIONS.find(def=>def.id===state.character?.equippedCombatCompanionId):undefined;
@@ -181,10 +177,6 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
     {tr(narration.key,narration.params)}{narration.critical&&fight.lastHit?.actor==='player'?` · ${tr('CRITICAL!')}`:''}
    </Text>:null}
    {state.character?<View style={{gap:4,borderTopWidth:1,borderTopColor:C.line,paddingTop:6}}>
-    <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:5}}>
-     <Text style={{fontFamily:font,fontSize:9,fontWeight:'800',color:C.muted}}>{tr('CLASS SKILLS · PASSIVE')}</Text>
-     {classSkillLevels.map((skill,index)=><Text key={skill.skillId} numberOfLines={1} style={{fontFamily:font,fontSize:10,color:C.text,borderWidth:1,borderColor:C.lineStrong,borderRadius:5,paddingHorizontal:6,paddingVertical:2}}>{tr(classSkillDefs[index]?.name??skill.skillId)} · {tr('Lv. {level}',{level:skill.level})}</Text>)}
-    </View>
     {equippedCompanion?<Text numberOfLines={1} style={{fontFamily:font,fontSize:10,color:C.muted}}>{tr('COMPANION · PASSIVE BONUS')} · {equippedCompanion.name}</Text>:null}
    </View>:null}
   </View>:null}

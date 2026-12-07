@@ -6,6 +6,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {useOnlineGuildProjectUiText} from '../i18n/online-guild-project-ui';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import type {ThemeColors} from '../theme/theme';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import type {OnlineGuildProjectResourceGoal,OnlineGuildProjectSupplyItem,OnlineGuildProjectSupplyAllowance} from '../online/guild-projects-v18';
 
 export function GuildProjectSupplyDonationPanel({goals,inventory,busy,personalShareCap,supplyAllowances,onDonate}:{
@@ -124,25 +125,25 @@ export function GuildProjectSupplyDonationPanel({goals,inventory,busy,personalSh
     :<Text style={s.muted}>{ui('All supply goals are complete. No further donations are needed.')}</Text>}
  </View>;
 }
-function styles(C:ThemeColors){return StyleSheet.create({
- root:{gap:9,padding:10,backgroundColor:C.panel2,borderWidth:1,borderColor:C.line,borderRadius:9},
- heading:{fontSize:14,lineHeight:19,fontWeight:'800',color:C.text},
+function styles(C:ThemeColors){const quest=gameplayAccentV2(C,'quests');return StyleSheet.create({
+ root:{gap:9,padding:12,backgroundColor:C.panel,borderRadius:14},
+ heading:{fontSize:15,lineHeight:20,fontWeight:'800',color:quest},
  headingSmall:{fontSize:12,lineHeight:17,fontWeight:'700',color:C.text},
  text:{fontSize:12,lineHeight:17,fontWeight:'700',color:C.text},
  muted:{fontSize:11,lineHeight:16,color:C.muted},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
- goal:{gap:5},track:{height:7,borderRadius:5,backgroundColor:C.panel,borderWidth:1,borderColor:C.line,overflow:'hidden'},
+ goal:{gap:5},track:{height:6,borderRadius:3,backgroundColor:C.panel2,overflow:'hidden'},
  fill:{height:'100%',backgroundColor:C.good},
  selector:{gap:9,marginTop:4},options:{flexDirection:'row',flexWrap:'wrap',gap:7},flex:{flex:1,minWidth:0},
  limitInfo:{gap:3},limitText:{fontSize:11,lineHeight:16,fontWeight:'700',color:C.good},
  limitReached:{color:C.warning},
  presets:{flexDirection:'row',gap:7,justifyContent:'flex-end'},
- preset:{minWidth:70,minHeight:34,alignItems:'center',justifyContent:'center',borderRadius:7,borderWidth:1,
-  borderColor:C.lineStrong,backgroundColor:C.panel,paddingHorizontal:10},
+ preset:{minWidth:70,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:22,
+  backgroundColor:C.panel2,paddingHorizontal:14},
  presetText:{fontSize:12,fontWeight:'700',color:C.text},
- option:{flexDirection:'row',alignItems:'center',gap:6,width:'48%',minWidth:125,flexGrow:1,borderRadius:8,borderWidth:1,
-  borderColor:C.lineStrong,backgroundColor:C.panel,padding:6},
- chosen:{borderColor:C.accent,backgroundColor:C.selection},pressed:{opacity:.75},
+ option:{flexDirection:'row',alignItems:'center',gap:6,width:'48%',minWidth:125,minHeight:48,flexGrow:1,borderRadius:12,borderWidth:1.5,
+  borderColor:'transparent',backgroundColor:C.panel2,padding:6},
+ chosen:{borderColor:quest,backgroundColor:C.panelRaised},pressed:{opacity:.75},
  optionName:{fontSize:11.5,lineHeight:16,fontWeight:'700',color:C.text},
- quantity:{minWidth:74,maxWidth:112,textAlign:'center',color:C.text,backgroundColor:C.panel,
-  borderColor:C.lineStrong,borderWidth:1,borderRadius:7,minHeight:42,fontSize:15},
+ quantity:{minWidth:74,maxWidth:112,textAlign:'center',color:C.text,backgroundColor:C.inputBg,
+  borderColor:C.lineStrong,borderWidth:1,borderRadius:10,minHeight:44,fontSize:15},
 });}

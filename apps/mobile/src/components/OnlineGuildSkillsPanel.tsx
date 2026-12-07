@@ -98,7 +98,7 @@ export function OnlineGuildSkillsPanel({onViewBank}:{onViewBank?:()=>void}){
 
  const noneReleased=releasedIds.size===0;
  return <View style={s.root}>
-  {noneReleased?<View style={[s.releaseNotice,{backgroundColor:C.infoSurface,borderColor:C.info}]}><Text style={s.kicker}>{de('BONUSES ACTIVATING SOON')}</Text><Text style={s.copy}>{de('Skill ranks and materials can be reviewed. Upgrades remain disabled until released.')}</Text></View>:null}
+  {noneReleased?<View accessibilityRole="summary" style={[s.releaseNotice,{borderLeftColor:C.info}]}><Text style={s.kicker}>{de('BONUSES ACTIVATING SOON')}</Text><Text style={s.copy}>{de('Skill ranks and materials can be reviewed. Upgrades remain disabled until released.')}</Text></View>:null}
   <GuildSpecializationPaths
    guildLevel={snapshot.guildLevel}
    skillPoints={snapshot.skillPoints}
@@ -116,10 +116,10 @@ export function OnlineGuildSkillsPanel({onViewBank}:{onViewBank?:()=>void}){
 }
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- root:{gap:10,minWidth:0},
- releaseNotice:{gap:4,paddingHorizontal:11,paddingVertical:9,borderWidth:1,borderRadius:8},
+ root:{gap:16,minWidth:0},
+ releaseNotice:{gap:4,padding:12,borderLeftWidth:3,borderRadius:12,backgroundColor:C.panelRaised},
  title:{...typography.title,color:C.text},
- kicker:{...typography.caption,color:C.info,fontWeight:'900',letterSpacing:.8},
+ kicker:{fontSize:12,lineHeight:16,color:C.info,fontWeight:'800'},
  copy:{fontSize:13,lineHeight:19,color:C.muted},
  error:{fontSize:13,color:C.bad},
  notice:{fontSize:12.5,fontWeight:'700'},

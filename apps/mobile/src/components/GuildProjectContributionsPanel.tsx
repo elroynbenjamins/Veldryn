@@ -9,10 +9,10 @@ import {useOnlineGuildProjectUiText} from '../i18n/online-guild-project-ui';
 import type {OnlineGuildProjectMemberContribution,OnlineGuildProjectSummary} from '../online/guild-projects-v18';
 import {guildProjectArtwork} from '../theme/guild-remaster-art';
 import {guildUpgradeComponentArtwork} from '../theme/guild-upgrade-component-art';
-import {radii,type ThemeColors} from '../theme/theme';
+import {type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {ActivityArtwork} from './ActivityArtwork';
-import {Panel} from './Panel';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {IdentityArtwork} from './SocialIdentity';
 
 const TOP_COUNT=5;
@@ -46,8 +46,7 @@ export function GuildProjectContributionsPanel({projects,embedded=false}:{
  const content=<>
   <View style={s.header}>
    <View style={s.flex}>
-    <Text style={s.eyebrow}>{ui('GUILD COOPERATION')}</Text>
-    <Text style={s.title}>{ui('Member contributions')}</Text>
+    <Text accessibilityRole="header" style={s.title}>{ui('Member contributions')}</Text>
    </View>
    <Text style={s.memberCount}>{ui('{count} members',{count:members.length})}</Text>
   </View>
@@ -118,43 +117,42 @@ export function GuildProjectContributionsPanel({projects,embedded=false}:{
    {project.endsAt?<Text style={s.muted}>{ui('Ends {date}',{date:new Date(project.endsAt).toLocaleString(language)})}</Text>:null}
   </View>:null}
  </>;
- return embedded?<View style={s.embedded}>{content}</View>:<Panel style={s.panel}>{content}</Panel>;
+ return embedded?<View style={s.embedded}>{content}</View>:<View style={[s.panel,s.divided]}>{content}</View>;
 }
-function makeStyles(C:ThemeColors){return StyleSheet.create({
- panel:{gap:9},embedded:{gap:9,borderTopWidth:1,borderTopColor:C.line,paddingTop:12},
+function makeStyles(C:ThemeColors){const social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests');return StyleSheet.create({
+ panel:{gap:10},divided:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,paddingTop:14},embedded:{gap:9,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,paddingTop:12},
  flex:{flex:1,minWidth:0},
  header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
- eyebrow:{fontSize:10,lineHeight:14,color:C.accent,fontWeight:'900',letterSpacing:.7},
- title:{fontSize:16,lineHeight:21,color:C.text,fontWeight:'900'},
+ title:{fontSize:16,lineHeight:21,color:social,fontWeight:'800'},
  memberCount:{fontSize:11,color:C.muted},
  projectTabs:{flexDirection:'row',gap:7},
- projectTab:{flex:1,minWidth:0,minHeight:48,flexDirection:'row',alignItems:'center',gap:5,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2,padding:6},
- projectTabActive:{borderColor:C.accent,backgroundColor:C.panelRaised},
+ projectTab:{flex:1,minWidth:0,minHeight:48,flexDirection:'row',alignItems:'center',gap:5,borderWidth:1.5,borderColor:'transparent',borderRadius:12,backgroundColor:C.panel,padding:6},
+ projectTabActive:{borderColor:quest,backgroundColor:C.panelRaised},
  tabIcon:{width:28,height:28},tabLabel:{flex:1,minWidth:0,fontSize:10,lineHeight:14,color:C.muted,fontWeight:'800'},
  tabLabelActive:{color:C.text},
- hero:{flexDirection:'row',alignItems:'center',gap:8,padding:9,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2},
+ hero:{flexDirection:'row',alignItems:'center',gap:8,padding:10,borderRadius:12,backgroundColor:C.panel},
  projectIcon:{width:44,height:44},projectTitle:{fontSize:13,lineHeight:18,color:C.text,fontWeight:'900'},
  sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  sectionTitle:{fontSize:13,lineHeight:18,color:C.text,fontWeight:'800'},
  muted:{fontSize:10,lineHeight:15,color:C.muted},mutedSmall:{fontSize:9,lineHeight:13,color:C.muted},
- member:{minHeight:58,flexDirection:'row',alignItems:'center',gap:7,paddingVertical:7,paddingHorizontal:6,borderRadius:radii.sm,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
- topMember:{borderColor:C.lineStrong,backgroundColor:C.panelRaised},
+ member:{minHeight:58,flexDirection:'row',alignItems:'center',gap:7,paddingVertical:7,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
+ topMember:{},
  rank:{width:23,fontSize:11,lineHeight:16,fontWeight:'900',color:C.muted,textAlign:'center'},
- topRank:{color:C.accent},
+ topRank:{color:quest},
  memberBody:{flex:1,minWidth:0,gap:1},memberName:{fontSize:12,lineHeight:17,fontWeight:'800',color:C.text},
  source:{fontSize:10,lineHeight:14,color:C.muted},
  qualified:{fontSize:9,lineHeight:13,fontWeight:'800',color:C.good},
- points:{maxWidth:75,textAlign:'right',fontSize:11,lineHeight:15,fontWeight:'900',color:C.accent},
+ points:{maxWidth:75,textAlign:'right',fontSize:12,lineHeight:16,fontWeight:'800',color:quest},
  empty:{textAlign:'center',padding:12,fontSize:12,color:C.muted},
- pressed:{opacity:.72},disclosure:{minHeight:44,flexDirection:'row',justifyContent:'center',alignItems:'center',gap:9,borderWidth:1,borderRadius:radii.sm,borderColor:C.line,backgroundColor:C.panel2},
- disclosureLabel:{fontSize:12,lineHeight:17,color:C.info,fontWeight:'800'},
- disclosureArrow:{fontSize:15,color:C.accent,fontWeight:'900'},
- detailsToggle:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderTopWidth:1,borderTopColor:C.line,paddingHorizontal:2},
+ pressed:{opacity:.72},disclosure:{minHeight:44,flexDirection:'row',justifyContent:'center',alignItems:'center',gap:9},
+ disclosureLabel:{fontSize:13,lineHeight:17,color:social,fontWeight:'800'},
+ disclosureArrow:{fontSize:15,color:social,fontWeight:'800'},
+ detailsToggle:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,paddingHorizontal:2},
  detailsLabel:{color:C.muted,fontSize:11,fontWeight:'800'},
- details:{gap:8,borderTopWidth:1,borderTopColor:C.line,paddingTop:9},
+ details:{gap:8,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,paddingTop:9},
  description:{fontSize:11,lineHeight:16,color:C.muted},
  breakdown:{flexDirection:'row',flexWrap:'wrap',gap:9},
  resource:{flexDirection:'row',alignItems:'center',gap:7,paddingVertical:5},
- resourceIcon:{width:26,height:26},resourceAmount:{fontSize:11,fontWeight:'800',color:C.accent},
- rules:{padding:9,borderRadius:radii.sm,backgroundColor:C.panel2},
+ resourceIcon:{width:26,height:26},resourceAmount:{fontSize:11,fontWeight:'800',color:quest},
+ rules:{padding:10,borderRadius:12,backgroundColor:C.panel},
 });}

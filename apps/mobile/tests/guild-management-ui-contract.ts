@@ -83,7 +83,7 @@ ok(discovery.includes('accessibilityLabel={tr("Search Guild name or TAG")}')&&di
  'Guild discovery must be searchable, filterable, and debounced');
 ok(discovery.includes('GuildCrest size={56}')&&discovery.includes('GuildCrest size={70}')&&discovery.includes('GuildCrest size={68}'),
  'Directory, details and Guild creation must have appropriately sized real banners');
-ok(discovery.includes('StatusPill')&&discovery.includes('C.selectionLine')&&discovery.includes('C.inputBg'),
+ok(discovery.includes('StatusPill')&&discovery.includes("gameplayAccentV2(C,'social')")&&discovery.includes('C.inputBg'),
  'Guild discovery statuses, selection and input surfaces must use semantic theme colors');
 ok(!/#[0-9a-fA-F]{3,8}/.test(discovery),'Guild discovery must not hardcode dark-only or light-only colors');
 ok(memberIdentity.includes('myGuild,guildDetails,ownGuildMemberCount')&&memberIdentity.includes('GuildCrest size={52}'),

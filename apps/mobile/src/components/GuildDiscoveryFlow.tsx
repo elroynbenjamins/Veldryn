@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,View,type ScrollViewInstance} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {guildDiscoveryText,germanGuildDiscoveryMessage} from '../i18n/guild-discovery-de';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
@@ -236,22 +237,22 @@ function InfoStat({title,label,C}:{title:string;label:string;C:ThemeColors}){
   <Text style={{color:C.muted,fontSize:12,lineHeight:17}}>{label}</Text>
  </View>;
 }
-function styles(C:ThemeColors){return StyleSheet.create({
+function styles(C:ThemeColors){const social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests');return StyleSheet.create({
  root:{padding:spacing.md,gap:10,paddingBottom:20},unlockPanel:{gap:5},unlockTitle:{color:C.text,fontSize:13,fontWeight:'800'},levelHint:{color:C.muted,fontSize:12,lineHeight:17},flex:{flex:1,minWidth:0},entryPanel:{gap:8,padding:10},center:{alignItems:'flex-start',gap:5,paddingVertical:2,paddingHorizontal:0},centerText:{color:C.muted,fontSize:12,lineHeight:18},
- eyebrow:{fontSize:11,lineHeight:15,fontWeight:'900',letterSpacing:1.1,color:C.accent},title:{...typography.title,color:C.text,fontSize:21,lineHeight:27,textAlign:'center'},pageTitle:{...typography.title,color:C.text},section:{color:C.accent,fontSize:11,fontWeight:'900',letterSpacing:1},
- benefits:{borderTopWidth:1,borderColor:C.line,paddingTop:12,marginTop:5,gap:6},sectionRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:7},muted:{color:C.muted,fontSize:12,lineHeight:17},mutedCenter:{color:C.muted,fontSize:12,textAlign:'center'},stat:{color:C.muted,fontSize:11,fontWeight:'700'},count:{color:C.muted,fontSize:12,fontWeight:'700'},
- guildName:{color:C.text,fontSize:14,lineHeight:19,fontWeight:'800'},guildTitle:{color:C.text,fontSize:20,lineHeight:26,fontWeight:'800'},guildCard:{minHeight:102,flexDirection:'row',alignItems:'center',gap:10,borderRadius:12,padding:12,backgroundColor:C.panel,borderColor:C.line,borderWidth:1},pressed:{opacity:.76},
- metaRow:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:6,marginTop:5},motto:{color:C.muted,fontSize:11,lineHeight:16,fontStyle:'italic',marginTop:5},chevron:{color:C.accent,fontSize:25,lineHeight:30},
- invite:{gap:8,paddingTop:10,borderTopWidth:1,borderColor:C.line},inviteActions:{flexDirection:'row',flexWrap:'wrap',gap:8},pendingLine:{paddingVertical:6,gap:3},
- headingRow:{flexDirection:'row',alignItems:'center',gap:10},back:{minWidth:touchTargetMin,minHeight:touchTargetMin,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.lineStrong,borderRadius:10,backgroundColor:C.panel},backSymbol:{fontSize:30,lineHeight:34,color:C.text},
+ eyebrow:{fontSize:11,lineHeight:15,fontWeight:'700',letterSpacing:.4,color:C.muted},title:{...typography.title,color:C.text,fontSize:21,lineHeight:27,textAlign:'center'},pageTitle:{fontSize:20,lineHeight:26,fontWeight:'800',color:C.text},section:{color:social,fontSize:13,fontWeight:'800',letterSpacing:.3},
+ benefits:{borderTopWidth:StyleSheet.hairlineWidth,borderColor:C.line,paddingTop:12,marginTop:5,gap:6},sectionRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:7},muted:{color:C.muted,fontSize:12,lineHeight:17},mutedCenter:{color:C.muted,fontSize:12,textAlign:'center'},stat:{color:C.muted,fontSize:11,fontWeight:'700'},count:{color:C.muted,fontSize:12,fontWeight:'700'},
+ guildName:{color:C.text,fontSize:14,lineHeight:19,fontWeight:'800'},guildTitle:{color:C.text,fontSize:20,lineHeight:26,fontWeight:'800'},guildCard:{minHeight:102,flexDirection:'row',alignItems:'center',gap:10,borderRadius:14,padding:12,backgroundColor:C.panel},pressed:{opacity:.76},
+ metaRow:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:6,marginTop:5},motto:{color:C.muted,fontSize:11,lineHeight:16,fontStyle:'italic',marginTop:5},chevron:{color:social,fontSize:25,lineHeight:30},
+ invite:{gap:8,paddingTop:10,borderTopWidth:StyleSheet.hairlineWidth,borderColor:C.line},inviteActions:{flexDirection:'row',flexWrap:'wrap',gap:8},pendingLine:{paddingVertical:6,gap:3},
+ headingRow:{flexDirection:'row',alignItems:'center',gap:10},back:{minWidth:touchTargetMin,minHeight:touchTargetMin,alignItems:'center',justifyContent:'center',borderRadius:22,backgroundColor:C.panel},backSymbol:{fontSize:30,lineHeight:34,color:C.text},
  label:{color:C.text,fontSize:12,lineHeight:18,fontWeight:'800',marginTop:8},input:{minHeight:48,paddingHorizontal:12,marginTop:6,color:C.text,backgroundColor:C.inputBg,borderWidth:1,borderColor:C.lineStrong,borderRadius:9},
- filters:{flexDirection:'row',flexWrap:'wrap',gap:7,marginTop:10},filter:{minHeight:touchTargetMin,paddingHorizontal:12,borderRadius:9,alignItems:'center',justifyContent:'center',borderColor:C.line,borderWidth:1,backgroundColor:C.panel2},
- filterSelected:{backgroundColor:C.selection,borderColor:C.selectionLine},filterText:{color:C.muted,fontSize:12,fontWeight:'700'},filterTextSelected:{color:C.text},
+ filters:{flexDirection:'row',flexWrap:'wrap',gap:7,marginTop:10},filter:{minHeight:touchTargetMin,paddingHorizontal:14,borderRadius:22,alignItems:'center',justifyContent:'center',borderColor:'transparent',borderWidth:1.5,backgroundColor:C.panel2},
+ filterSelected:{backgroundColor:C.panelRaised,borderColor:social},filterText:{color:C.muted,fontSize:12,fontWeight:'600'},filterTextSelected:{color:social,fontWeight:'800'},
  emptyTitle:{color:C.text,fontSize:16,fontWeight:'800',textAlign:'center'},detailHeader:{flexDirection:'row',gap:13,alignItems:'center'},statRow:{flexDirection:'row',gap:8,marginTop:10,marginBottom:12},description:{color:C.text,fontSize:13,lineHeight:20},detailNote:{backgroundColor:C.panel2,borderRadius:10,padding:11},
- preview:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:C.panel2,borderWidth:1,borderColor:C.line,borderRadius:10,padding:9},
+ preview:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:C.panel2,borderRadius:12,padding:10},
  helper:{fontSize:11,lineHeight:16,color:C.muted,flexShrink:1},invalid:{color:C.bad,fontSize:12,lineHeight:18},available:{color:C.good},
  tagRow:{flexDirection:'row',alignItems:'center',gap:8},tagInput:{flex:1,minWidth:0,letterSpacing:3,fontWeight:'800'},check:{minWidth:112,marginTop:6},
- policyList:{gap:8,marginTop:5},policyCard:{minHeight:64,flexDirection:'row',alignItems:'center',gap:12,padding:11,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2},policySelected:{borderColor:C.selectionLine,backgroundColor:C.selection},radio:{width:18,height:18,borderRadius:9,borderWidth:2,borderColor:C.muted},radioSelected:{borderColor:C.accent,backgroundColor:C.accentSurface},
+ policyList:{gap:8,marginTop:5},policyCard:{minHeight:64,flexDirection:'row',alignItems:'center',gap:12,padding:11,borderWidth:1.5,borderColor:'transparent',borderRadius:12,backgroundColor:C.panel2},policySelected:{borderColor:quest,backgroundColor:C.panelRaised},radio:{width:18,height:18,borderRadius:9,borderWidth:2,borderColor:C.muted},radioSelected:{borderColor:quest,borderWidth:6},
  });}
 
 /** Shared welcome presentation; this component does not read account data. */

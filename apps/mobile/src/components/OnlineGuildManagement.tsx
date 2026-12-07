@@ -20,6 +20,7 @@ import {LoadingState} from './LoadingState';
 import {ActionFeedback} from './ActionFeedback';
 import {spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {onlineConfigured} from '../online/supabase';
 import {guildMemberManagement} from '../core/social-management';
 import {recruitmentTimeLabel} from '../core/party-social';
@@ -125,9 +126,9 @@ export function OnlineGuildManagement({onApplicationsChanged,initialView='Member
    <View style={s.capacityHeader}><Text style={s.capacityCount}>{members.length} / {guild.member_cap} {st("MEMBERS")}</Text><Text style={s.capacityFree}>{Math.max(0,guild.member_cap-members.length)} {"spaces available"}</Text></View>
    <View style={s.capacityTrack}><View style={[s.capacityFill,{width:((Math.min(1,members.length/Math.max(1,guild.member_cap))*100).toFixed(2)+'%') as `${number}%`}]}/></View>
   </Panel>
-  <BoardTabs compact label="Guild roster sections" items={[{id:'Members',label:'Members'},{id:'Requests',label:`Requests${applications.length+invitations.length+outgoingInvitations.length?' · '+(applications.length+invitations.length+outgoingInvitations.length):''}`},{id:'Safety',label:'Membership'}]} value={view} onChange={next=>{setView(next);setActiveMemberId(null)}}/>
+  <BoardTabs variant="underline" accent={gameplayAccentV2(C,'social')} label="Guild roster sections" items={[{id:'Members',label:'Members'},{id:'Requests',label:`Requests${applications.length+invitations.length+outgoingInvitations.length?' · '+(applications.length+invitations.length+outgoingInvitations.length):''}`},{id:'Safety',label:'Membership'}]} value={view} onChange={next=>{setView(next);setActiveMemberId(null)}}/>
   {view==='Requests'?invitePanel:null}
-  <Panel>
+  <Panel flat>
   {view==='Safety'&&leadership?<View style={[s.leadership,Number(leadership.inactiveDays??0)>=14&&s.leadershipWarn]}><View style={s.copy}><View style={s.leadershipHead}><Text style={s.section}>LEADERSHIP SAFETY · {leadership.thresholdDays} DAYS</Text><View style={[s.safetyPill,Number(leadership.inactiveDays??0)>=14&&s.safetyPillWarn]}><Text style={[s.safetyText,Number(leadership.inactiveDays??0)>=14&&s.safetyTextWarn]}>{Number(leadership.inactiveDays??0)>=14?st("WATCH"):st("ACTIVE")}</Text></View></View>
    <Text style={s.subCompact}>{leadership.leaderName??'Guild Leader'} · {Number(leadership.inactiveDays??0)>0?'inactive '+leadership.inactiveDays+'d':'active recently'}</Text>
    {Number(leadership.inactiveDays??0)>=14&&leadership.successorName?<Text style={s.warningText}>If inactivity reaches {leadership.thresholdDays} days, leadership passes to {leadership.successorName} ({leadership.successorRole}).</Text>:Number(leadership.inactiveDays??0)>=14?<Text style={s.warningText}>No active successor is currently eligible. Leadership stays in place until an Officer or Member has been active within the last {leadership.thresholdDays} days.</Text>:null}
@@ -148,21 +149,21 @@ export function OnlineGuildManagement({onApplicationsChanged,initialView='Member
  </Panel></View>;
 }
 
-function makeStyles(C:ThemeColors){return StyleSheet.create({
- managementTitle:{...typography.title,color:C.text,fontWeight:'800'},
+function makeStyles(C:ThemeColors){const social=gameplayAccentV2(C,'social');return StyleSheet.create({
+ managementTitle:{fontSize:20,lineHeight:26,color:C.text,fontWeight:'800'},
  capacityHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:10},
- capacityCount:{fontSize:11,lineHeight:16,fontWeight:'800',color:C.accent},
+ capacityCount:{fontSize:12,lineHeight:16,fontWeight:'800',color:social},
  capacityFree:{fontSize:11,lineHeight:16,fontWeight:'600',color:C.muted},
- capacityTrack:{height:5,backgroundColor:C.stage,borderRadius:5,overflow:'hidden',marginTop:5},
- capacityFill:{height:'100%',backgroundColor:C.accent,borderRadius:5},
+ capacityTrack:{height:6,backgroundColor:C.panel2,borderRadius:3,overflow:'hidden',marginTop:6},
+ capacityFill:{height:'100%',backgroundColor:social,borderRadius:3},
  filterRow:{flexDirection:'row',flexWrap:'wrap',gap:5,marginTop:10,marginBottom:4},
- filterChip:{minHeight:44,minWidth:54,paddingHorizontal:10,paddingVertical:7,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2,borderRadius:6,alignItems:'center',justifyContent:'center'},
- filterSelected:{backgroundColor:C.selection,borderColor:C.selectionLine},
- filterText:{fontSize:11,lineHeight:16,color:C.muted,fontWeight:'700'},
- filterTextSelected:{color:C.text,fontWeight:'900'},
- memberCard:{minHeight:62,flexDirection:'row',alignItems:'center',gap:8,paddingVertical:8,paddingHorizontal:9,borderWidth:1,borderRadius:8,borderColor:C.line,backgroundColor:C.panel2,marginTop:6},
+ filterChip:{minHeight:44,minWidth:54,paddingHorizontal:14,paddingVertical:7,borderWidth:1.5,borderColor:'transparent',backgroundColor:C.panel2,borderRadius:22,alignItems:'center',justifyContent:'center'},
+ filterSelected:{backgroundColor:C.panelRaised,borderColor:social},
+ filterText:{fontSize:12,lineHeight:16,color:C.muted,fontWeight:'600'},
+ filterTextSelected:{color:social,fontWeight:'800'},
+ memberCard:{minHeight:62,flexDirection:'row',alignItems:'center',gap:8,paddingVertical:8,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
  memberArrow:{fontSize:21,lineHeight:26,color:C.accentSoft},
- memberRolePill:{maxWidth:77,paddingHorizontal:6,paddingVertical:4,borderWidth:1,borderRadius:5},
+ memberRolePill:{maxWidth:77,paddingHorizontal:6,paddingVertical:4,borderWidth:0,borderRadius:5,backgroundColor:'transparent'},
  memberRoleText:{fontSize:9,lineHeight:12,fontWeight:'900',letterSpacing:.25},
  noMatches:{alignItems:'center',gap:4,paddingVertical:12},
  memberPressed:{opacity:.72},
@@ -170,12 +171,12 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
 
  stack:{gap:8},flex:{flex:1,minWidth:0},title:{...typography.title,color:C.text},sub:{...typography.body,color:C.muted,lineHeight:19,marginTop:4},managementHead:{flexDirection:'row',alignItems:'center',gap:8,paddingTop:9},rolePill:{paddingHorizontal:8,paddingVertical:5,borderWidth:1,borderRadius:99},roleLeader:{borderColor:C.lineStrong,backgroundColor:C.warningSurface},roleOfficer:{borderColor:C.info,backgroundColor:C.infoSurface},roleMember:{borderColor:C.line,backgroundColor:C.panel2},roleText:{fontSize:10,lineHeight:15,fontWeight:'700',letterSpacing:.5},roleTextLeader:{color:C.accent},roleTextOfficer:{color:C.info},roleTextMember:{color:C.muted},
  sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:spacing.md},
- section:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.8},
+ section:{fontSize:11,lineHeight:15,color:C.muted,fontWeight:'700',letterSpacing:.4},
  sectionMeta:{fontSize:12,lineHeight:17,color:C.muted,fontWeight:'600'},
  member:{minHeight:60,flexDirection:'row',alignItems:'center',gap:8,paddingVertical:8,borderTopWidth:1,borderColor:C.line},
  memberIdentity:{flex:1,minWidth:0},
  memberActions:{width:82},
- leadership:{padding:12,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2},leadershipWarn:{borderColor:C.warning,backgroundColor:C.warningSurface},leadershipHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},safetyPill:{paddingHorizontal:7,paddingVertical:4,borderWidth:1,borderColor:C.good,borderRadius:99,backgroundColor:C.goodSurface},safetyPillWarn:{borderColor:C.warning,backgroundColor:C.warningSurface},safetyText:{fontSize:10,lineHeight:15,color:C.good,fontWeight:'700',letterSpacing:.55},safetyTextWarn:{color:C.warning},warningText:{fontSize:13,lineHeight:19,color:C.warning,marginTop:3},rosterActions:{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap',justifyContent:'flex-end'},departure:{gap:10,marginTop:spacing.sm,padding:12,borderWidth:1,borderColor:C.bad,borderRadius:10,backgroundColor:C.badSurface},dangerLabel:{...typography.caption,color:C.bad,fontWeight:'700',letterSpacing:.6},departureNote:{fontSize:13,lineHeight:19,color:C.muted},
+ leadership:{padding:12,borderLeftWidth:3,borderLeftColor:C.good,borderRadius:12,backgroundColor:C.panelRaised},leadershipWarn:{borderLeftColor:C.warning},leadershipHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},safetyPill:{paddingHorizontal:7,paddingVertical:4,borderWidth:1,borderColor:C.good,borderRadius:99,backgroundColor:C.goodSurface},safetyPillWarn:{borderColor:C.warning,backgroundColor:C.warningSurface},safetyText:{fontSize:10,lineHeight:15,color:C.good,fontWeight:'700',letterSpacing:.55},safetyTextWarn:{color:C.warning},warningText:{fontSize:13,lineHeight:19,color:C.warning,marginTop:3},rosterActions:{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap',justifyContent:'flex-end'},departure:{gap:10,marginTop:spacing.md,padding:12,borderLeftWidth:3,borderLeftColor:C.bad,borderRadius:12,backgroundColor:C.panelRaised},dangerLabel:{...typography.caption,color:C.bad,fontWeight:'700',letterSpacing:.6},departureNote:{fontSize:13,lineHeight:19,color:C.muted},
  copy:{flex:1,minWidth:0},subCompact:{fontSize:12,lineHeight:17,color:C.muted,marginTop:2},
 empty:{...typography.body,color:C.muted,paddingVertical:spacing.sm},
 });}

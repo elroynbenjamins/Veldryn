@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {guildBankResourceName,guildBankResourceShortName,useGuildBankUiText} from '../i18n/guild-bank-ui';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {Keyboard,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
-import {Panel} from './Panel';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {GameButton} from './GameButton';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import {ResourceArtwork} from './ResourceArtwork';
@@ -197,9 +197,9 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
  };
  const canDonateSelected=!!selected&&!depositDisabled&&maxDeposit(selected)>0;
  const maxAmount=selected?maxDeposit(selected):0;
- return <Panel>
+ return <View style={s.root}>
   <View style={s.headingRow}>
-   <View style={s.flex}><Text style={s.kicker}>{ui('SHARED STORAGE')}</Text>
+   <View style={s.flex}>
     <Text accessibilityRole="header" style={s.heading}>{ui("Guild Bank")}</Text>
     <Text style={s.meta}>{ui('Deposit only · Construction & Guild Skills')}</Text>
    </View>
@@ -234,7 +234,7 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
    </View>
   </View>:null}
   <View style={s.tabs} accessibilityRole="tablist">
-   {([{id:'inventory',label:'▦  '+ui('Inventory')},{id:'needed',label:'◎  '+ui('Needed')},{id:'activity',label:'◷  '+ui('Activity')}] as const).map(tab=><Pressable key={tab.id} accessibilityRole="tab"
+   {([{id:'inventory',label:ui('Inventory')},{id:'needed',label:ui('Needed')},{id:'activity',label:ui('Activity')}] as const).map(tab=><Pressable key={tab.id} accessibilityRole="tab"
     accessibilityState={{selected:view===tab.id}} onPress={()=>{setView(tab.id);setNotice('')}}
     style={({pressed})=>[s.tab,fontScale>=1.25&&s.accessibleTab,view===tab.id&&s.activeTab,pressed&&s.pressed]}>
     <Text numberOfLines={fontScale>=1.25?2:1} style={[s.tabText,view===tab.id&&s.activeTabText]}>{tab.label}</Text>
@@ -332,19 +332,18 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
      <View style={s.flex}><GameButton title={ui("Review donation")} disabled={!valid||depositDisabled} loading={busy} onPress={confirmDeposit}/></View></View>
    </ScrollView>):null}
   </GameModalSurface>
- </Panel>;
+ </View>;
 }
-function styles(C:ThemeColors){return StyleSheet.create({
- flex:{flex:1,minWidth:0},
+function styles(C:ThemeColors){const social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests');return StyleSheet.create({
+ root:{minWidth:0},flex:{flex:1,minWidth:0},
  headingRow:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12},
- kicker:{fontSize:10,color:C.accent,fontWeight:'900',letterSpacing:1.1},
- heading:{fontSize:21,lineHeight:27,fontWeight:'900',color:C.text,marginTop:3},
- vaultMark:{width:47,height:47,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.md,backgroundColor:C.panel2},
- vaultGlyph:{color:C.accent,fontSize:29,fontWeight:'800'},
- stats:{flexDirection:'row',gap:12,alignItems:'center',borderRadius:radii.md,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,padding:12},
+ heading:{fontSize:20,lineHeight:26,fontWeight:'800',color:C.text},
+ vaultMark:{width:44,height:44,alignItems:'center',justifyContent:'center',borderRadius:12,backgroundColor:C.panel},
+ vaultGlyph:{color:social,fontSize:26,fontWeight:'800'},
+ stats:{flexDirection:'row',gap:12,alignItems:'center',paddingVertical:10,borderTopWidth:StyleSheet.hairlineWidth,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:C.line},
  stat:{flex:1,minWidth:0,gap:3},statsWrap:{flexWrap:'wrap'},wideStat:{flexBasis:'100%'},statDivider:{width:1,height:38,backgroundColor:C.lineStrong},
- statLabel:{fontSize:9,color:C.muted,fontWeight:'900',letterSpacing:.6},
- statValue:{fontSize:20,lineHeight:26,color:C.accent,fontWeight:'900'},
+ statLabel:{fontSize:11,lineHeight:15,color:C.muted,fontWeight:'700',letterSpacing:.3},
+ statValue:{fontSize:22,lineHeight:28,color:quest,fontWeight:'800'},
  statSuffix:{fontSize:10,color:C.muted,fontWeight:'500'},
  help:{fontSize:12,lineHeight:18,color:C.muted},
  meta:{fontSize:11,lineHeight:16,color:C.muted},
@@ -352,19 +351,19 @@ function styles(C:ThemeColors){return StyleSheet.create({
  error:{fontSize:12,lineHeight:18,color:C.bad,marginTop:6},
  success:{fontSize:12,lineHeight:18,color:C.good,marginTop:6},
  name:{fontSize:13,lineHeight:18,fontWeight:'800',color:C.text},
- fundingGuide:{gap:4,marginTop:10,padding:10,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
- guideTitle:{fontSize:12,fontWeight:'900',color:C.text,marginBottom:2},
+ fundingGuide:{gap:4,marginTop:12,padding:12,borderRadius:12,backgroundColor:C.panel},
+ guideTitle:{fontSize:13,fontWeight:'800',color:social,marginBottom:2},
  section:{gap:10,marginTop:12},
  sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},
- sectionTitle:{fontSize:14,fontWeight:'900',color:C.text,flexShrink:1},
- tabs:{flexDirection:'row',gap:4,padding:4,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2,marginTop:13},
- tab:{flex:1,minWidth:0,minHeight:44,paddingHorizontal:3,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'transparent',borderRadius:radii.sm},accessibleTab:{minHeight:58,paddingVertical:5},
- activeTab:{borderColor:C.selectionLine,backgroundColor:C.selection},
- tabText:{fontSize:11,color:C.muted,fontWeight:'800',textAlign:'center'},
- activeTabText:{color:C.text},pressed:{opacity:.75},
+ sectionTitle:{fontSize:15,fontWeight:'800',color:social,flexShrink:1},
+ tabs:{flexDirection:'row',borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line,marginTop:16},
+ tab:{flex:1,minWidth:0,minHeight:46,paddingHorizontal:3,alignItems:'center',justifyContent:'center',borderBottomWidth:3,borderBottomColor:'transparent'},accessibleTab:{minHeight:58,paddingVertical:5},
+ activeTab:{borderBottomColor:social},
+ tabText:{fontSize:13,color:C.muted,fontWeight:'600',textAlign:'center'},
+ activeTabText:{color:social,fontWeight:'800'},pressed:{opacity:.75},
  search:{minHeight:44,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.sm,backgroundColor:C.inputBg,color:C.text,paddingHorizontal:12,fontSize:13},
  bankGrid:{flexDirection:'row',flexWrap:'wrap',columnGap:6,rowGap:7},
- bankSlot:{width:'23%',flexGrow:1,maxWidth:'24%',minWidth:0,minHeight:119,gap:4,paddingHorizontal:3,paddingTop:12,paddingBottom:7,alignItems:'center',justifyContent:'space-between',position:'relative',borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2},
+ bankSlot:{width:'23%',flexGrow:1,maxWidth:'24%',minWidth:0,minHeight:119,gap:4,paddingHorizontal:3,paddingTop:12,paddingBottom:7,alignItems:'center',justifyContent:'space-between',position:'relative',borderWidth:1,borderColor:'transparent',borderRadius:12,backgroundColor:C.panel},
  accessibleSlot:{width:'31%',maxWidth:'32%',minHeight:119},roomySlot:{width:'47%',maxWidth:'49%',minHeight:134},
  fundedSlot:{opacity:.75},nowSlot:{borderColor:C.good},futureSlot:{borderColor:C.info},
  statusDot:{position:'absolute',width:6,height:6,borderRadius:4,right:6,top:6},
@@ -377,22 +376,22 @@ function styles(C:ThemeColors){return StyleSheet.create({
  slotNeed:{fontSize:9,lineHeight:12,color:C.muted,textAlign:'center'},
  nowText:{color:C.good},futureText:{color:C.info},
  footerHelp:{fontSize:11,lineHeight:16,color:C.muted},
- groupLabel:{fontSize:10,color:C.accent,letterSpacing:1.0,fontWeight:'900',marginTop:6},
- neededRow:{flexDirection:'row',alignItems:'center',gap:9,borderBottomWidth:1,borderBottomColor:C.line,paddingVertical:7,minHeight:54},
+ groupLabel:{fontSize:11,lineHeight:15,color:C.muted,letterSpacing:.4,fontWeight:'700',marginTop:8},
+ neededRow:{flexDirection:'row',alignItems:'center',gap:9,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line,paddingVertical:7,minHeight:54},
  neededArt:{width:38,height:38,alignItems:'center',justifyContent:'center'},
- constructionCard:{gap:10,padding:12,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.md,backgroundColor:C.panel2,marginTop:9},
- activityRow:{flexDirection:'row',gap:8,paddingVertical:9,alignItems:'center',borderBottomWidth:1,borderBottomColor:C.line},
+ constructionCard:{gap:10,padding:12,borderRadius:14,backgroundColor:C.panel,marginTop:12},
+ activityRow:{flexDirection:'row',gap:8,paddingVertical:9,alignItems:'center',borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
  activityAmount:{fontSize:13,fontWeight:'900'},
- empty:{padding:12,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2,gap:5},
- pending:{gap:8,padding:10,borderWidth:1,borderColor:C.warning,borderRadius:radii.md,backgroundColor:C.warningSurface,marginTop:9},
+ empty:{padding:12,borderRadius:12,backgroundColor:C.panel,gap:5},
+ pending:{gap:8,padding:12,borderLeftWidth:3,borderLeftColor:C.warning,borderRadius:12,backgroundColor:C.panelRaised,marginTop:12},
  actions:{flexDirection:'row',gap:8,alignItems:'center',flexWrap:'wrap'},
  modalBody:{paddingTop:8,paddingBottom:18,gap:11},
  confirmBody:{paddingTop:8,paddingBottom:20,gap:14},
- modalSummary:{flexDirection:'row',alignItems:'center',gap:11,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2,padding:10},
+ modalSummary:{flexDirection:'row',alignItems:'center',gap:11,borderRadius:12,backgroundColor:C.panel2,padding:12},
  modalArt:{width:59,height:59,alignItems:'center',justifyContent:'center'},
  modalStats:{flexDirection:'row',gap:6},modalStatsWrap:{flexWrap:'wrap'},
- modalStat:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,padding:9,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2},modalStatWide:{flexBasis:'47%',minHeight:72},
- modalNumber:{fontSize:17,fontWeight:'900',color:C.accent},
+ modalStat:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,padding:10,borderRadius:12,backgroundColor:C.panel2},modalStatWide:{flexBasis:'47%',minHeight:72},
+ modalNumber:{fontSize:18,fontWeight:'800',color:quest},
  input:{minHeight:48,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.sm,color:C.text,backgroundColor:C.inputBg,paddingHorizontal:12,fontSize:17},
  presetRow:{flexDirection:'row',gap:6},
  preset:{flex:1,minWidth:0,minHeight:44,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2},

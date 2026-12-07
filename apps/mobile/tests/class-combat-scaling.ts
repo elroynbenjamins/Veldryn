@@ -1,0 +1,92 @@
+import {assert} from './test-assert';
+import {CLASSES} from '../src/content/classes';
+import {CLASS_COMBAT_SCALING,LEGACY_POWER_WEIGHTS,LEGACY_RATING_WEIGHTS,classScaledOffense,classScaledPower,classScaledRating} from '../src/core/class-stat-identity';
+import {CLASS_COMBAT_STYLES} from '../src/core/class-combat';
+import {createCharacter,effectiveStats,newGame} from '../src/core/game';
+import {classCombatSkillTotalXpAtLevel} from '../src/core/progression';
+import {classSkillsFor} from '../src/content/class-skills';
+import type {ClassId,GameState} from '../src/core/types';
+
+const almost=(actual:number,expected:number,message:string)=>
+ assert.ok(Math.abs(actual-expected)<1e-6,`${message}: ${actual} vs ${expected}`);
+const legacyPower=(a:number,d:number,h:number)=>LEGACY_POWER_WEIGHTS.attack*a+LEGACY_POWER_WEIGHTS.defense*d+LEGACY_POWER_WEIGHTS.hp*h;
+const legacyRating=(a:number,d:number,h:number)=>LEGACY_RATING_WEIGHTS.attack*a+LEGACY_RATING_WEIGHTS.defense*d+LEGACY_RATING_WEIGHTS.hp*h;
+
+assert.equal(CLASSES.length,9,'all playable classes must be scaled');
+for(const cls of CLASSES){
+ const label=cls.id,scaling=CLASS_COMBAT_SCALING[cls.id];
+ assert.ok(!!scaling,label+' must have a combat scaling vector');
+ almost(scaling.shares[0]+scaling.shares[1]+scaling.shares[2],1,label+' shares must sum to 1');
+ for(const share of scaling.shares)assert.ok(share>=0&&share<=1,label+' shares must be fractions');
+
+ if(cls.role==='Tank'){
+  // A Tank must draw most of its throughput from Defense and HP, or this whole
+  // mechanism has regressed to Attack-led scaling with extra steps.
+  assert.ok(scaling.shares[1]+scaling.shares[2]>=.55,
+   label+' Tanks must draw the majority of throughput from Defense and HP, got '+(scaling.shares[1]+scaling.shares[2]).toFixed(3));
+  assert.ok(scaling.offense.defense>0&&scaling.offense.hp>0,label+' Tank offense must read Defense and HP');
+  // The flat per-class hunt multiplier is replaced by the conversion, not stacked with it.
+  assert.equal(CLASS_COMBAT_STYLES[cls.id].soloHuntDamageMultiplier,1,
+   label+' Tank solo-hunt offense must come from scaling, not a flat multiplier');
+ }else{
+  // Damage and Support keep Attack as their scaling stat, exactly.
+  assert.deepEqual({...scaling.offense},{attack:1,defense:0,hp:0},label+' non-Tank offense must be exactly Attack');
+  assert.deepEqual({...scaling.power},{...LEGACY_POWER_WEIGHTS},label+' non-Tank power must use the legacy weights');
+  assert.deepEqual({...scaling.rating},{...LEGACY_RATING_WEIGHTS},label+' non-Tank rating must use the legacy weights');
+  for(const [a,d,h] of [[100,50,300],[7,3,19],[512.5,331.25,1480.75]]){
+   almost(classScaledOffense(cls.id,a,d,h),a,label+' offense is Attack');
+   almost(classScaledPower(cls.id,a,d,h),legacyPower(a,d,h),label+' power is unchanged');
+   almost(classScaledRating(cls.id,a,d,h),legacyRating(a,d,h),label+' rating is unchanged');
+  }
+ }
+
+ // Normalization: at this class's own reference spread the projections reproduce
+ // today's numbers, so the change is a re-attribution and not a buff.
+ const {defensePerAttack,hpPerAttack}=scaling.reference;
+ if(defensePerAttack>0){
+  for(const attack of [1,37,214.5]){
+   const defense=attack*defensePerAttack,hp=attack*hpPerAttack;
+   almost(classScaledPower(cls.id,attack,defense,hp),legacyPower(attack,defense,hp),label+' power is unchanged at its reference spread');
+   almost(classScaledRating(cls.id,attack,defense,hp),legacyRating(attack,defense,hp),label+' rating is unchanged at its reference spread');
+   // Each stat supplies exactly its declared share there.
+   const total=classScaledOffense(cls.id,attack,defense,hp);
+   almost(scaling.offense.attack*attack/total,scaling.shares[0],label+' Attack supplies its declared share');
+   almost(scaling.offense.defense*defense/total,scaling.shares[1],label+' Defense supplies its declared share');
+   almost(scaling.offense.hp*hp/total,scaling.shares[2],label+' HP supplies its declared share');
+  }
+ }
+
+ // Zero and malformed inputs must never produce NaN or negative throughput.
+ for(const [a,d,h] of [[0,0,0],[-5,-5,-5],[Number.NaN,1,1],[Number.POSITIVE_INFINITY,0,0]]){
+  for(const value of [classScaledOffense(cls.id,a,d,h),classScaledPower(cls.id,a,d,h),classScaledRating(cls.id,a,d,h)])
+   assert.ok(Number.isFinite(value)&&value>=0,label+' scaling must stay finite and non-negative');
+ }
+}
+
+// The defect this replaced: Defense and HP had to actually move a Tank's damage,
+// and must still not move a Damage class's.
+for(const cls of CLASSES){
+ const base=classScaledOffense(cls.id,100,200,600);
+ const moreDefense=classScaledOffense(cls.id,100,260,600),moreHp=classScaledOffense(cls.id,100,200,780);
+ if(cls.role==='Tank'){
+  assert.ok(moreDefense>base*1.01,cls.id+' stacking Defense must raise throughput');
+  assert.ok(moreHp>base*1.01,cls.id+' stacking HP must raise throughput');
+ }else{
+  almost(moreDefense,base,cls.id+' Defense must not change Attack-scaled throughput');
+  almost(moreHp,base,cls.id+' HP must not change Attack-scaled throughput');
+ }
+ assert.ok(classScaledOffense(cls.id,130,200,600)>base,cls.id+' Attack must always still raise throughput');
+}
+
+// Guardcraft and Warding grant Defense and Ward and never Attack. Before per-class
+// scaling, Ironwarden and Bastion were the only classes whose mastery could not move
+// their damage at all. Through the real stat pipeline it now must.
+const maxed=(state:GameState,classId:ClassId):GameState=>({...state,character:{...state.character!,
+ classSkills:classSkillsFor(classId).map(skill=>({skillId:skill.id,xp:classCombatSkillTotalXpAtLevel(100),level:100}))}});
+for(const cls of CLASSES){
+ const fresh=createCharacter(newGame(0),cls.id,'Mastery');
+ const untrained=effectiveStats(fresh),trained=effectiveStats(maxed(fresh,cls.id));
+ assert.ok(trained.offense>untrained.offense*1.01,
+  cls.id+' maxed class mastery must raise combat throughput: '+untrained.offense.toFixed(2)+' -> '+trained.offense.toFixed(2));
+}
+console.log('PASS: per-class combat scaling -- Tanks scale by Defense and HP, Damage/Support unchanged, mastery moves every class');

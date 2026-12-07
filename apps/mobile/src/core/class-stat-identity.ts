@@ -65,9 +65,28 @@ export function classWeightedGearStats(classId:ClassId,attack:number,defense:num
  * Warding mastery -- which grants Defense and Ward and never Attack -- finally
  * moves its owner's damage at all.
  *
- * Damage and Support classes are deliberately absent from the seed table: they
- * keep Attack as their scaling stat, so `offense` is exactly Attack and
- * `power` is exactly the legacy formula, leaving their simulations unchanged.
+ * Damage classes are deliberately absent from the seed table: they keep Attack
+ * as their scaling stat, so `offense` is exactly Attack and `power` is exactly
+ * the legacy formula, leaving their simulations unchanged.
+ *
+ * Supports draw .55 of their throughput from Defense and HP at the reference
+ * spread, the same as the Tanks: Dawnkeeper .45/.25/.30 and Stonecaller .45/.20/.35.
+ * The shares look Attack-primary but are not in practice -- HP totals are an order
+ * of magnitude larger than Attack, so in real gear the HP term supplies most of a
+ * Support's offense (around 58% at Equipment 2.0 boss gear). The HP SHARE is held
+ * near .30 deliberately: HP/Attack varies far more between gear environments than
+ * Defense/Attack does (a Support wears H/A ~4 in regional hunt gear against ~11-14
+ * in Equipment 2.0 outfits), so a larger HP share multiplies that mismatch into
+ * boss output faster than the per-boss `resilience` divisors can absorb.
+ *
+ * Their third scaling axis is ability power, which cannot live in this vector:
+ * `abilityDamage` is a 0..0.5 FRACTION from set bonuses and gear rolls, not a flat
+ * Attack-scale stat, and it already multiplies output through
+ * `classSkillDamageShare` in game.ts. Weighting it here would be dimensionally
+ * wrong and would double-count. The Support ability-power axis is carried instead
+ * by raised `damageShare` values in FALLEN_KNIGHT_SKILL_KITS (Dawnkeeper .06 -> .14,
+ * Stonecaller .12 -> .16), which is what decides how much of a class's output flows
+ * through skill strikes and so what Ability Damage is worth to it; see story-boss.ts.
  *
  * Tanks used to reach the ordinary-hunt role band through a flat
  * `soloHuntDamageMultiplier` (Ironwarden 1.85, Bastion 1.90, Dreadguard 1.60)
@@ -101,11 +120,13 @@ interface ClassScalingSeed{
   readonly hpPerAttack:number;
   readonly offenseAtReference:number;
 }
-/** Tank seeds only. Shares are Attack / Defense / HP and must sum to 1. */
-const TANK_SCALING_SEEDS:Readonly<Partial<Record<ClassId,ClassScalingSeed>>>=Object.freeze({
+/** Tank and Support seeds. Shares are Attack / Defense / HP and must sum to 1. */
+const CLASS_SCALING_SEEDS:Readonly<Partial<Record<ClassId,ClassScalingSeed>>>=Object.freeze({
   IRONWARDEN:{shares:[.30,.40,.30],defensePerAttack:2.23203,hpPerAttack:6.20063,offenseAtReference:1.638},
   BASTION:{shares:[.28,.42,.30],defensePerAttack:2.40045,hpPerAttack:5.68820,offenseAtReference:1.676},
   DREADGUARD:{shares:[.40,.33,.27],defensePerAttack:1.73350,hpPerAttack:5.51310,offenseAtReference:1.466},
+  DAWNKEEPER:{shares:[.45,.25,.30],defensePerAttack:1.50975,hpPerAttack:4.03345,offenseAtReference:1.170},
+  STONECALLER:{shares:[.45,.20,.35],defensePerAttack:.99013,hpPerAttack:3.58745,offenseAtReference:1.033},
 });
 /** Spread one total across Attack/Defense/HP so each stat supplies its share at the reference spread. */
 const weightsFor=(total:number,seed:ClassScalingSeed):ClassScalingWeights=>Object.freeze({
@@ -122,7 +143,7 @@ const ATTACK_SCALED:ClassCombatScaling=Object.freeze({
 });
 export const CLASS_COMBAT_SCALING:Readonly<Record<ClassId,ClassCombatScaling>>=Object.freeze(
   Object.fromEntries((Object.keys(CLASS_EQUIPMENT_ATTACK_SHARE) as ClassId[]).map(id=>{
-    const seed=TANK_SCALING_SEEDS[id];
+    const seed=CLASS_SCALING_SEEDS[id];
     if(!seed)return [id,ATTACK_SCALED];
     // Today's Power per point of Attack at this class's reference spread; the
     // Power projection reproduces it exactly, so Power does not move at reference.
@@ -140,8 +161,8 @@ const nonNegative=(value:number)=>Number.isFinite(value)?Math.max(0,value):0;
 const applyWeights=(w:ClassScalingWeights,attack:number,defense:number,hp:number)=>
   w.attack*nonNegative(attack)+w.defense*nonNegative(defense)+w.hp*nonNegative(hp);
 /**
- * Attack-scale throughput for this class. Equal to Attack for Damage and
- * Support; for Tanks a Defense/HP-led blend on the same scale. Use this
+ * Attack-scale throughput for this class. Equal to Attack for Damage classes;
+ * for Tanks and Supports a Defense/HP-led blend on the same scale. Use this
  * wherever player damage output used to read Attack directly.
  */
 export function classScaledOffense(classId:ClassId,attack:number,defense:number,hp:number):number{

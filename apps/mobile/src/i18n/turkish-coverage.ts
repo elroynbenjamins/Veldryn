@@ -1911,6 +1911,7 @@ export const TURKISH_COVERAGE = {
   "Queue hunt": "Avı sıraya al",
   "HUNTING": "AVLANIYOR",
   "Next kill {seconds}s": "Sonraki öldürme {seconds} sn",
+  "{count} kill": "{count} öldürme",
   "{count} kills": "{count} öldürme",
   "{count} enemies": "{count} düşman",
   "Training XP": "Eğitim XP'si",

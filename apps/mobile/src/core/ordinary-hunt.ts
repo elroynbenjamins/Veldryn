@@ -18,7 +18,12 @@ export interface RegionalHuntOptions {
   zone:string; monsterHp:number; playerHit:number; hitChance:number;
   critChance:number; critMultiplier:number; haste:number; tempo:number;
   enemyHaste:number; environmentTimeMultiplier:number; seed:string;
+  /** New characters find the first enemy of a hunt quickly. Applies only to the
+   * first encounter after starting (seed index 0), so it never raises long-run kill rates. */
+  quickFirstSearch?:boolean;
 }
+/** Search time of a new character's first encounter after starting a hunt. */
+export const QUICK_FIRST_SEARCH_SECONDS=1.5;
 export interface RegionalHuntStrike {
   actor:'player'|'enemy'; atSeconds:number; damage:number; critical:boolean; missed?:boolean;
 }
@@ -36,7 +41,8 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   const range=SEARCH_RANGES[options.zone];
   if(!range)throw new Error('Damage-driven hunt is not enabled in this region');
   const seed=options.seed,monsterHp=Math.max(1,Math.ceil(options.monsterHp));
-  const searchSeconds=round((range[0]+(range[1]-range[0])*random01(seed+':search',0))*clamp(options.environmentTimeMultiplier,.5,2));
+  const environmentTime=clamp(options.environmentTimeMultiplier,.5,2),rolledSearch=round((range[0]+(range[1]-range[0])*random01(seed+':search',0))*environmentTime);
+  const searchSeconds=options.quickFirstSearch&&seed.endsWith(':0')?Math.min(rolledSearch,round(QUICK_FIRST_SEARCH_SECONDS*environmentTime)):rolledSearch;
   const interval=round(clamp(2.5/(clamp(options.tempo,.35,3)*clamp(1+options.haste,.65,2)),1,5));
   const enemyInterval=round(clamp(3.5/clamp(1+options.enemyHaste,.65,2),2,5));
   const strikes:RegionalHuntStrike[]=[];

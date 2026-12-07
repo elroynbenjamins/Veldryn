@@ -6,7 +6,7 @@ import {EQUIPMENT_CRAFT_SKILL_BY_CLASS} from '../content/equipment-recipes-v33';
 import type {ClassId} from './types';
 import {tutorialEquippedGearCount,type FirstSessionTutorialHost,type FirstSessionTutorialStep} from './first-session-tutorial';
 /** Icon rows shown instead of paragraphs. Display only: rows never grant or complete anything. */
-export type TutorialVisualIcon={kind:'skill';id:string}|{kind:'item';id:string}|{kind:'gold'}|{kind:'nav';id:'world'|'skills'|'inventory'|'quests'|'home'};
+export type TutorialVisualIcon={kind:'skill';id:string}|{kind:'item';id:string}|{kind:'monster';id:string}|{kind:'gold'}|{kind:'nav';id:'world'|'skills'|'inventory'|'quests'|'home'};
 export interface TutorialVisualRow{
  id:string;icon:TutorialVisualIcon;label:string;detail?:string;
  /** Owned / required amount for material rows. */
@@ -26,8 +26,8 @@ const STARTER_PARTS:Record<string,string>={COPPER_INGOT:'Smelt Copper Ingots',EQ
 const RAW_ROWS:Record<string,{icon:TutorialVisualIcon;label:string;openSkill:string}>={
  COPPER_ORE:{icon:{kind:'skill',id:'mining'},label:'Gather Copper Ore',openSkill:'mining'},
  GREENWOOD_LOG:{icon:{kind:'skill',id:'woodcutting'},label:'Gather Greenwood Logs',openSkill:'woodcutting'},
- MOSS_FIBER:{icon:{kind:'skill',id:'combat'},label:'Hunt Moss Rats for Moss Fiber',openSkill:'combat'},
- EQ2_MOSS_RAT_PELT:{icon:{kind:'skill',id:'combat'},label:'Hunt Moss Rats for pelts',openSkill:'combat'},
+ MOSS_FIBER:{icon:{kind:'monster',id:'MOSS_RAT'},label:'Hunt Moss Rats for Moss Fiber',openSkill:'combat'},
+ EQ2_MOSS_RAT_PELT:{icon:{kind:'monster',id:'MOSS_RAT'},label:'Hunt Moss Rats for pelts',openSkill:'combat'},
 };
 const STARTER_SLOTS=['gloves','boots','helmet','cape','legs','chest'];
 /** The cheapest Tier 1 Workshop armor piece the class's own craft skill makes from starter parts only. */
@@ -78,10 +78,10 @@ export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionT
  switch(step.id){
   case 'first_hunt':return {rows:[
    {id:'open',icon:nav('world'),label:'Open Combat'},
-   {id:'tap',icon:skill('combat'),label:'Tap the Moss Rat',detail:'Tapping an enemy starts the hunt'},
+   {id:'tap',icon:{kind:'monster',id:'MOSS_RAT'},label:'Tap the Moss Rat',detail:'Tapping an enemy starts the hunt'},
    {id:'food',icon:item('TRAVEL_RATION'),label:'Food heals you automatically'}]};
   case 'first_hunt_collect':return {rows:[
-   {id:'run',icon:skill('combat'),label:'The hunt runs on its own'},
+   {id:'run',icon:{kind:'monster',id:'MOSS_RAT'},label:'The hunt runs on its own'},
    {id:'collect',icon:nav('home'),label:'Collect your rewards'}]};
   case 'first_skill':return {caption:'Pick one, then tap a resource to start',rows:[
    {id:'mining',icon:skill('mining'),label:'Mine ore',openSkill:'mining'},

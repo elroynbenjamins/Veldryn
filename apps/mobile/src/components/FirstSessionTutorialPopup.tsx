@@ -2,6 +2,8 @@ import {creationT,creationText} from '../i18n/creation';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {QUESTS} from '../content/quests';
+import {MONSTERS} from '../content/monsters';
+import {MonsterPortraitFrame} from './MonsterPortraitFrame';
 import {tutorialObjectiveProgress,tutorialPreparationProgress,type FirstSessionTutorialHost,type FirstSessionTutorialStep,type TutorialPreparationSkill} from '../core/first-session-tutorial';
 import {tutorialVisual,type TutorialVisualIcon} from '../core/first-session-tutorial-visual';
 import type {ActivityIconId} from '../theme/skill-assets';
@@ -53,7 +55,7 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
  </View>}>
   <View style={s.header}>
    <View accessible={false} style={[s.art,{backgroundColor:C.selection,borderColor:C.selectionLine}]}>
-    {prepare||required?<ActivityArtwork id="cooking" size={34}/>:step.destination==='Combat'?<ActivityArtwork id="combat" size={34}/>:<ThemedIcon name={destinationIcon[step.destination]} size={28}/>}
+    {prepare||required?<ActivityArtwork id="cooking" size={34}/>:step.questId==='QST_001'&&!completed&&mossRat?<MonsterPortraitFrame monster={mossRat} size={38} framed={false} reduceMotion/>:step.destination==='Combat'?<ActivityArtwork id="combat" size={34}/>:<ThemedIcon name={destinationIcon[step.destination]} size={28}/>}
    </View>
    <View style={s.copy}>
     <Text style={[s.eyebrow,{color:completed?C.good:C.accent}]}>{t(step.eyebrow)}</Text>
@@ -94,10 +96,12 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
   </View>:null}
  </OnboardingModalShell>;
 }
+const mossRat=MONSTERS.find(row=>row.id==='MOSS_RAT');
 const navIcon={world:'world',skills:'skills',inventory:'inventory',quests:'quests',home:'home'} as const;
 function TutorialRowIcon({icon}:{icon:TutorialVisualIcon}){
  if(icon.kind==='skill')return <ActivityArtwork id={icon.id as ActivityIconId} size={30}/>;
  if(icon.kind==='item')return <ItemArtwork itemId={icon.id} size={30}/>;
+ if(icon.kind==='monster'){const monster=MONSTERS.find(row=>row.id===icon.id);return monster?<MonsterPortraitFrame monster={monster} size={30} framed={false} reduceMotion/>:<ActivityArtwork id="combat" size={30}/>;}
  if(icon.kind==='gold')return <View style={s.navIcon}><GoldIcon size={26}/></View>;
  return <View style={s.navIcon}><ThemedIcon name={navIcon[icon.id]} size={24}/></View>;
 }

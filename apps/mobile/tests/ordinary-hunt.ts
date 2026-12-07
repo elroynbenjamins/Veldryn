@@ -95,7 +95,7 @@ assert.equal(dashboard.goldPerHour,Math.floor(strongRate.goldPerHour),'home gold
 assert.ok(sustain.netDamagePerKill>0&&sustain.foodPerHour>0,'overgeared easy farming still needs cooked food over time');
 const completed=previewActivityReward(strong,T+(Math.ceil(strongRate.killCycleSeconds)+2)*1000);
 assert.equal(completed.kills,1,'a completed encounter pays exactly one kill');
-const beforeKill=activeCombatHitProjection(strong,T+Math.floor(strongRate.killCycleSeconds*450))!;
+const beforeKill=activeCombatHitProjection(strong,T+Math.min(1000,Math.floor(strongRate.killCycleSeconds*450)))!; // a new character's first search lasts 1.5 seconds
 assert.ok(beforeKill.searching,'the search phase must be visible before engaging');
 assert.equal(beforeKill.enemyHp,beforeKill.enemyMaxHp,'no damage is taken by an unencountered monster');
 
@@ -127,4 +127,21 @@ assert.ok(encounterUi.includes('combatSustainProjection(state,monster.id,1,{tact
 assert.ok(huntUi.includes('combatSustainProjection(state,monster.id,1,{})')&&huntUi.includes('ESTIMATED REWARDS'),'active hunting must use the same forecast and label');
 assert.ok(huntUi.includes('fight.searching')&&huntUi.includes("!fight?.searching&&fight?.lastHit"),'hunting UI must hide unencountered enemy HP and stale hit effects');
 assert.ok(stageUi.includes("!fight?.searching&&fight?.lastHit"),'live combat theater must hide leftover hits while searching');
+// New characters find the first enemy of a hunt quickly; later encounters and forecasts are unchanged.
+{
+  const first={...base,seed:'starter:1700000000000:MOSS_RAT:0'},later={...base,seed:'starter:1700000000000:MOSS_RAT:10'};
+  const quick=regionalHuntPlan({...first,quickFirstSearch:true}),normal=regionalHuntPlan(first);
+  assert.equal(quick.searchSeconds,1.5,'a new character meets the first enemy after 1.5 seconds');
+  assert.ok(normal.searchSeconds>=3,'without the starter rule the first search keeps the regional window');
+  assert.equal(quick.fightSeconds,normal.fightSeconds,'the quick first search must not change the fight itself');
+  assert.equal(regionalHuntPlan({...later,quickFirstSearch:true}).searchSeconds,regionalHuntPlan(later).searchSeconds,'only the first encounter after starting is quick');
+  let starter=createCharacter(newGame(1_700_000_000_000),'IRONWARDEN','Quickfind');
+  const idle=combatSustainProjection(starter,'MOSS_RAT',1,{})!.killCycleSeconds;
+  assert.ok(idle>=3,'reward forecasts for a hunt that is not running keep the normal search time');
+  starter=startCombat(starter,'MOSS_RAT',1_700_000_000_000);
+  const live=activeCombatHitProjection(starter,1_700_000_000_000+2_900);
+  assert.equal(live?.searching,false,'a level 1 character is in the first fight within three seconds of starting, even in slow weather');
+  const veteran=startCombat({...starter,activity:null,character:{...starter.character!,level:10}},'MOSS_RAT',1_700_000_000_000);
+  assert.equal(activeCombatHitProjection(veteran,1_700_000_000_000+2_900)?.searching,true,'from level 10 the first search uses the regional window again');
+}
 console.log('PASS damage-based regional hunts, search-state polish, consistent HUD estimates, stamina food and split claims');

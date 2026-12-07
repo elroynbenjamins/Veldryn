@@ -3283,6 +3283,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Queue hunt": "Добавить охоту в очередь",
   "HUNTING": "ОХОТА",
   "Next kill {seconds}s": "Следующее убийство через {seconds} с",
+  "{count} kill": "Убийств: {count}",
   "{count} kills": "Убийств: {count}",
   "{count} enemies": "Врагов: {count}",
   "Training XP": "Опыт тренировки",

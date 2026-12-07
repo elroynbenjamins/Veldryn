@@ -837,6 +837,7 @@ const common={
   'Combat stopped. Too injured. Open food.':['Combat stopped. Too injured. Open food.','Kampf gestoppt. Zu verletzt. Nahrung öffnen.','Combate detenido. Demasiado herido. Abrir comida.','Gevecht gestopt. Te gewond. Voedsel openen.','Combattimento interrotto. Troppo ferito. Apri cibo.','Combat arrêté. Trop blessé. Ouvrir la nourriture.'],
   'Combat stopped. View results.':['Combat stopped. View results.','Kampf gestoppt. Ergebnisse ansehen.','Combate detenido. Ver resultados.','Gevecht gestopt. Resultaten bekijken.','Combattimento interrotto. Vedi risultati.','Combat arrêté. Voir les résultats.'],
   'Next kill {seconds}s':['Next kill {seconds}s','Nächster Sieg {seconds}s','Próxima victoria {seconds}s','Volgende zege {seconds}s','Prossima vittoria {seconds}s','Prochaine victoire {seconds}s'],
+  '{count} kill':['{count} kill','{count} Sieg','{count} victoria','{count} zege','{count} vittoria','{count} victoire'],
   '{count} kills':['{count} kills','{count} Siege','{count} victorias','{count} zeges','{count} vittorie','{count} victoires'],
   'World':['World','Welt','Mundo','Wereld','Mondo','Monde'],
   'Travel':['Travel','Reisen','Viajar','Reizen','Viaggia','Voyager'],

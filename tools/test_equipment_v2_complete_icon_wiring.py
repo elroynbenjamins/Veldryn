@@ -5,7 +5,7 @@ import re
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
-ASSETS=ROOT/"apps/mobile/assets/equipment-2-0/accepted"
+ASSETS=ROOT/"apps/mobile/assets/equipment-v2/icons"
 REGISTRY=ROOT/"apps/mobile/src/theme/equipment-v2-runtime-art.generated.ts"
 STAGED=ROOT/"apps/mobile/src/content/equipment-v2-staged-art-identities.generated.ts"
 LAUNCH=ROOT/"apps/mobile/src/content/equipment-v2-launch-preview.generated.ts"
@@ -22,7 +22,7 @@ class CompleteEquipmentV2IconWiring(unittest.TestCase):
         self.staged=STAGED.read_text(encoding="utf-8")
         self.launch=LAUNCH.read_text(encoding="utf-8").split("export const LAUNCH_MATERIALS_V2",1)[0]
         self.registered=dict(re.findall(
-            r"^\s+(EQ2_[A-Z0-9_]+): require\('\.\./\.\./assets/equipment-2-0/accepted/(EQ2_[A-Z0-9_]+)\.webp'\),$",
+            r"^\s+(EQ2_[A-Z0-9_]+): require\('\.\./\.\./assets/equipment-v2/icons/(EQ2_[A-Z0-9_]+)\.webp'\),$",
             self.registry,re.M,
         ))
 

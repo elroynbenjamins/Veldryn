@@ -75,7 +75,7 @@ function selfTest() {
   const mod = file => ({status: 'M', file});
   const route = (...files) => classify(files.map(mod)).route;
   assert.equal(route('apps/mobile/src/i18n/de.ts'), 'localization');
-  assert.equal(route('apps/mobile/assets/equipment-2-0/a.webp'), 'artwork');
+  assert.equal(route('apps/mobile/assets/equipment-v2/a.webp'), 'artwork');
   assert.equal(route('apps/mobile/src/components/coop/Panel.tsx'), 'ui');
   for (const file of ['backend/online/coop.ts', 'backend/supabase/migrations/test.sql',
     'apps/mobile/src/core/game.ts', 'apps/mobile/App.tsx', 'apps/mobile/package.json',

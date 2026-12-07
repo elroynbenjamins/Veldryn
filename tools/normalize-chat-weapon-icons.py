@@ -14,7 +14,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_FOLDER = ROOT / "apps/mobile/assets/equipment-2-0/weapons-chat"
+DEFAULT_FOLDER = ROOT / "apps/mobile/assets/equipment-v2/weapons"
 OFFHAND_TOKENS = (
     "AEGIS",
     "BUCKLER",

@@ -256,18 +256,18 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  header:{gap:8,padding:spacing.sm,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.lg,backgroundColor:C.panel2},
  headerTop:{flexDirection:'row',alignItems:'flex-start',justifyContent:'space-between',gap:8},
  headerLeft:{flex:1},
- headerEyebrow:{fontSize:10,color:C.info,fontWeight:'900',letterSpacing:.8},
+ headerEyebrow:{fontSize:11,color:C.info,fontWeight:'900'},
  headerLevel:{...typography.title,color:C.text},
  headerBadge:{flexDirection:'row',alignItems:'center',gap:4,paddingHorizontal:8,paddingVertical:4,borderRadius:radii.sm,backgroundColor:C.goodSurface,borderWidth:1,borderColor:C.good},
  headerBadgeText:{fontSize:11,color:C.good,fontWeight:'700'},
  statsRow:{flexDirection:'row',gap:8},
  stat:{flex:1,alignItems:'center',paddingVertical:6,borderRadius:radii.sm,backgroundColor:C.panel},
  statValue:{...typography.bodyStrong,color:C.text},
- statLabel:{fontSize:10,color:C.muted,letterSpacing:.4},
+ statLabel:{fontSize:11,color:C.muted},
  xpTrack:{height:5,borderRadius:3,backgroundColor:C.panel,overflow:'hidden'},
  xpFill:{height:'100%',borderRadius:3,backgroundColor:C.info},
  xpMeta:{flexDirection:'row',justifyContent:'space-between'},
- xpText:{fontSize:10,color:C.muted},
+ xpText:{fontSize:11,color:C.muted},
  perkHint:{...typography.caption,color:C.muted},
 
  tabBar:{flexDirection:'row',borderBottomWidth:1,borderBottomColor:C.line,backgroundColor:C.panel2,borderRadius:radii.md,overflow:'hidden'},
@@ -276,9 +276,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  tabLabel:{fontSize:12,color:C.muted,fontWeight:'500'},
  tabLabelActive:{color:C.info,fontWeight:'700'},
 
- sectionLabel:{fontSize:10,color:C.muted,fontWeight:'900',letterSpacing:.7,marginTop:8},
+ sectionLabel:{fontSize:11,color:C.muted,fontWeight:'900',marginTop:8},
  sectionRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:8},
- sectionProgress:{fontSize:10,color:C.good,fontWeight:'900'},
+ sectionProgress:{fontSize:11,color:C.good,fontWeight:'900'},
 
  bodyMuted:{...typography.caption,color:C.muted},
 
@@ -289,7 +289,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  routeNameCol:{flex:1,minWidth:0},
  routeName:{...typography.bodyStrong,color:C.text},
  routeArea:{...typography.caption,color:C.info},
- routeTag:{fontSize:9,fontWeight:'900',letterSpacing:.6},
+ routeTag:{fontSize:11,fontWeight:'900'},
  routeMeta:{...typography.caption,color:C.muted},
  routePrereq:{...typography.caption,color:C.warning},
  routeReward:{...typography.caption,color:C.accent},
@@ -298,12 +298,12 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
 
  disclosureRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingVertical:8},
  disclosureLabel:{...typography.caption,color:C.info,fontWeight:'600'},
- disclosureArrow:{fontSize:10,color:C.info},
+ disclosureArrow:{fontSize:11,color:C.info},
 
  backInline:{flexDirection:'row',alignItems:'center',gap:4,marginBottom:4},
  backArrowInline:{fontSize:18,color:C.info,fontWeight:'700'},
  backLabelInline:{...typography.caption,color:C.info,fontWeight:'600'},
- dispatchEyebrow:{fontSize:10,color:C.info,fontWeight:'900',letterSpacing:.8},
+ dispatchEyebrow:{fontSize:11,color:C.info,fontWeight:'900'},
  dispatchName:{...typography.title,color:C.text},
 
  costRow:{flexDirection:'row',justifyContent:'space-between',paddingVertical:4,borderBottomWidth:1,borderBottomColor:C.line},
@@ -331,5 +331,5 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  achievementName:{...typography.bodyStrong,color:C.text,fontSize:13},
  achievementProgress:{fontSize:12,fontWeight:'700'},
 
- mappedBadge:{color:C.special,fontSize:9,fontWeight:'900'}
+ mappedBadge:{color:C.special,fontSize:11,fontWeight:'900'}
 });}

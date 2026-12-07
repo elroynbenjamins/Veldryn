@@ -71,20 +71,20 @@ function SessionCell({label,value,tone,emphasized=false,stack=false,onPress}:{la
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  readySection:{gap:6},
   readyHeading:{minHeight:23,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
-  readyTitle:{fontSize:10,lineHeight:15,fontWeight:'900',color:C.accent,letterSpacing:.8},
-  readySummary:{fontSize:10,lineHeight:14,color:C.muted},
+  readyTitle:{fontSize:11,lineHeight:15,fontWeight:'900',color:C.accent},
+  readySummary:{fontSize:11,lineHeight:14,color:C.muted},
   readyRow:{minHeight:54,flexDirection:'row',alignItems:'center',gap:9,paddingHorizontal:10,paddingVertical:8,borderWidth:1,borderColor:C.good,borderRadius:10,backgroundColor:C.goodSurface},
   readyMark:{width:35,height:35,borderWidth:1,borderColor:C.line,borderRadius:9,alignItems:'center',justifyContent:'center',backgroundColor:C.panel},
   readyMarkText:{fontSize:19,lineHeight:24,color:C.accent},
   readyRowTitle:{fontSize:12,lineHeight:17,fontWeight:'900',color:C.text},
-  readyRowDetail:{fontSize:10,lineHeight:14,color:C.muted},
-  readyStatus:{fontSize:9,lineHeight:12,fontWeight:'900',color:C.good},
+  readyRowDetail:{fontSize:11,lineHeight:14,color:C.muted},
+  readyStatus:{fontSize:11,lineHeight:14,fontWeight:'900',color:C.good},
   readyArrow:{fontSize:23,lineHeight:26,color:C.accent},
   moreReady:{minHeight:44,justifyContent:'center',alignItems:'center',borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel2},
   moreReadyText:{fontSize:11,fontWeight:'800',color:C.info},
   root:{gap:6,padding:spacing.sm,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel},
  readyRoot:{borderLeftWidth:4,borderLeftColor:C.good},
- head:{flexDirection:'row',alignItems:'flex-start',gap:8},flex:{flex:1,minWidth:0},kicker:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.8},title:{...typography.bodyStrong,color:C.text},meta:{...typography.caption,color:C.muted,lineHeight:16},
- readyBadge:{fontSize:9,color:C.good,fontWeight:'900',letterSpacing:.5},clearBadge:{fontSize:9,color:C.muted,fontWeight:'900',letterSpacing:.5},
- cells:{flexDirection:'row',flexWrap:'wrap',gap:5},cell:{position:'relative',flex:1,minWidth:0,minHeight:48,alignItems:'center',justifyContent:'center',paddingHorizontal:4,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2},cellStack:{flex:0,flexBasis:'48%'},cellLabel:{fontSize:7.5,color:C.muted,fontWeight:'900',letterSpacing:.55},cellValue:{...typography.bodyStrong,fontWeight:'900'},cellArrow:{position:'absolute',right:7,top:15,fontSize:14,fontWeight:'900'},breakdown:{fontSize:9,color:C.muted,fontWeight:'700'},pressed:{opacity:.7,transform:[{translateY:1}]}
+ head:{flexDirection:'row',alignItems:'flex-start',gap:8},flex:{flex:1,minWidth:0},kicker:{...typography.caption,color:C.accent,fontWeight:'900'},title:{...typography.bodyStrong,color:C.text},meta:{...typography.caption,color:C.muted,lineHeight:16},
+ readyBadge:{fontSize:11,color:C.good,fontWeight:'900'},clearBadge:{fontSize:11,color:C.muted,fontWeight:'900'},
+ cells:{flexDirection:'row',flexWrap:'wrap',gap:5},cell:{position:'relative',flex:1,minWidth:0,minHeight:48,alignItems:'center',justifyContent:'center',paddingHorizontal:4,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2},cellStack:{flex:0,flexBasis:'48%'},cellLabel:{fontSize:11,color:C.muted,fontWeight:'900'},cellValue:{...typography.bodyStrong,fontWeight:'900'},cellArrow:{position:'absolute',right:7,top:15,fontSize:14,fontWeight:'900'},breakdown:{fontSize:11,color:C.muted,fontWeight:'700'},pressed:{opacity:.7,transform:[{translateY:1}]}
 });}

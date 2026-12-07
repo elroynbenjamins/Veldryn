@@ -103,7 +103,7 @@ function ChestRegionCard({region,onOpen,onBulkOpen,busy,enabled,C,s}:{
 
   <View style={s.actionRow}>
    {region.inventory>0&&enabled&&<GameButton compact title="Open 1" tone="primary" disabled={busy} onPress={()=>onOpen(region.region)}/>}
-   {region.inventory>1&&enabled&&<GameButton compact title={`Open All (${region.inventory})`} tone="accent" disabled={busy} onPress={()=>onBulkOpen(region.region,Math.min(region.inventory,10))}/>}
+   {region.inventory>1&&enabled&&<GameButton compact title={`Open All (${region.inventory})`} tone="secondary" disabled={busy} onPress={()=>onBulkOpen(region.region,Math.min(region.inventory,10))}/>}
    {region.inventory===0&&<Text style={{color:C.muted,fontSize:12}}>No chests to open</Text>}
   </View>
  </View>;
@@ -111,12 +111,12 @@ function ChestRegionCard({region,onOpen,onBulkOpen,busy,enabled,C,s}:{
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,gap:spacing.md},
- heading:{...typography.headingMd,color:C.text},
+ heading:{...typography.title,color:C.text},
  error:{color:C.bad,fontSize:13},
  loadingBox:{paddingVertical:24,alignItems:'center',gap:8},
- card:{backgroundColor:C.surface,borderRadius:radii.lg,padding:spacing.md,gap:spacing.sm},
+ card:{backgroundColor:C.panel,borderRadius:radii.lg,padding:spacing.md,gap:spacing.sm},
  cardHeader:{flexDirection:'row',alignItems:'center'},
- regionName:{...typography.headingSm,color:C.text},
+ regionName:{...typography.bodyStrong,color:C.text},
  price:{color:C.accent,fontSize:13,fontWeight:'600'},
  badge:{backgroundColor:C.accent,borderRadius:12,paddingHorizontal:8,paddingVertical:2},
  badgeText:{color:'#fff',fontSize:12,fontWeight:'700'},
@@ -130,8 +130,8 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  rewardWeight:{color:C.accent,fontSize:11,width:34,textAlign:'right'},
  actionRow:{flexDirection:'row',gap:spacing.sm,justifyContent:'flex-end'},
  modalOverlay:{flex:1,backgroundColor:'rgba(0,0,0,0.6)',justifyContent:'center',alignItems:'center'},
- modalContent:{backgroundColor:C.surface,borderRadius:radii.lg,padding:spacing.lg,width:280,gap:spacing.md},
- modalTitle:{...typography.headingSm,color:C.text,textAlign:'center'},
+ modalContent:{backgroundColor:C.panel,borderRadius:radii.lg,padding:spacing.lg,width:280,gap:spacing.md},
+ modalTitle:{...typography.bodyStrong,color:C.text,textAlign:'center'},
  rollRow:{flexDirection:'row',alignItems:'center',paddingVertical:4},
  rollName:{color:C.text,fontSize:13,fontWeight:'600'},
  rollQty:{color:C.accent,fontSize:12},

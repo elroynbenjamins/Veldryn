@@ -98,7 +98,7 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
   const gridColumns=gridWidth<300?3:gridWidth>=600?7:gridWidth>=440?5:4,tileSize=Math.max(56,Math.floor((gridWidth-(gridColumns-1)*8)/gridColumns)),iconSize=Math.min(44,tileSize-20);
   const memory=useRef(viewMemory??newInventoryScreenState()).current;
   const initial=useRef(foodRequest>memory.foodRequest?openInventoryFood(memory,foodRequest):{...memory}).current;
-  const scrollRef=useRef<FlatList<ItemStack|null>>(null),scrollY=useRef(initial.scrollY),restored=useRef<number|null>(null);
+  const scrollRef=useRef<FlatList<GridRow>>(null),scrollY=useRef(initial.scrollY),restored=useRef<number|null>(null);
   const [bankGoldAmount,setBankGoldAmount]=useState('');const [copyPending,setCopyPending]=useState<{instanceId:string;method:'sell'|'salvage';name:string}|null>(null);const [toolSalePending,setToolSalePending]=useState<{instanceId:string;itemId:string}|null>(null);const [pending,setPending]=useState<Pending>(null),[location,setLocation]=useState<'inventory'|'bank'>(initial.location);
   const [pouchOpen,setPouchOpen]=useState(initial.pouchOpen===true);
   const [equipmentPouchOpen,setEquipmentPouchOpen]=useState(()=>{const open=initial.equipmentPouchOpen===true;if(open)memory.equipmentPouchOpen=false;return open;});

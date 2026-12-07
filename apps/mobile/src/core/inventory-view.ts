@@ -50,6 +50,25 @@ export function visibleStacks(stacks:ItemStack[],query:string,filter:InventoryFi
     return newDifference||favoriteDifference||difference||first.name.localeCompare(second.name);
   });
 }
+/** Shelf order for the grouped Inventory and Bank view: what you equip and use first, then crafting stock. */
+export const INVENTORY_SHELF_ORDER=['gear','tool','food','potion','material','gem','quest'] as const;
+export type InventoryShelfCategory=typeof INVENTORY_SHELF_ORDER[number];
+export type InventoryShelf={category:InventoryShelfCategory;stacks:ItemStack[]};
+/** Groups already-sorted visible stacks into category shelves, keeping each shelf's order. */
+export function inventoryShelves(stacks:readonly ItemStack[]):InventoryShelf[]{
+  const groups=new Map<InventoryShelfCategory,ItemStack[]>();
+  for(const stack of stacks){const type=itemDef(stack.itemId).type as InventoryShelfCategory;const list=groups.get(type);if(list)list.push(stack);else groups.set(type,[stack]);}
+  return INVENTORY_SHELF_ORDER.flatMap(category=>{const list=groups.get(category);return list?.length?[{category,stacks:list}]:[];});
+}
+export type InventoryCategoryOption={id:InventoryFilter;count:number;sampleItemId?:string};
+/** Filter options with live counts and a sample item for artwork; empty categories are left out (the selected one always stays). */
+export function inventoryCategoryOptions(stacks:ItemStack[],favoriteItemIds:readonly string[]=[],newItemIds:readonly string[]=[],selected:InventoryFilter='all'):InventoryCategoryOption[]{
+  const all=visibleStacks(stacks,'','all','quantity',favoriteItemIds,newItemIds);
+  const option=(id:InventoryFilter,list:ItemStack[]):InventoryCategoryOption=>({id,count:list.length,sampleItemId:list[0]?.itemId});
+  const favorites=new Set(favoriteItemIds),newItems=new Set(newItemIds);
+  const options=[option('all',all),option('new',all.filter(stack=>newItems.has(stack.itemId))),option('favorites',all.filter(stack=>favorites.has(stack.itemId))),...INVENTORY_SHELF_ORDER.map(category=>option(category,all.filter(stack=>itemDef(stack.itemId).type===category)))];
+  return options.filter(entry=>entry.id==='all'||entry.id===selected||entry.count>0);
+}
 export function transferAmount(quantity:number,choice:number|'all'){return Math.min(quantity,choice==='all'?quantity:Math.max(1,Math.floor(choice)))}
 export function transferError(state:GameState,id:string,quantity:number,from:'inventory'|'bank'){
   try{(from==='inventory'?depositToBank:withdrawFromBank)(state,id,quantity);return ''}

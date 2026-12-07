@@ -6,7 +6,7 @@ import {CLASSES} from '../src/content/classes';
 import {combatSustainProjection,activeCombatHitProjection,claimActivity,effectiveStats} from '../src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 
-const regions=new Set(['GREENFIELDS','KINGS_ROAD','SUNSCAR','FROSTMARCH']);
+const regions=new Set(['GREENFIELDS','KINGS_ROAD','MIRAGE_BASIN','WYRMSPINE']);
 const preparations=['prepared','optimized'] as const;
 const START=1_700_000_000_000;
 let cases=0;

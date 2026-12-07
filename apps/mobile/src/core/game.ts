@@ -8,6 +8,7 @@ import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHu
 import {huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents} from './hunt-active-abilities';
 import {huntClassSurvivalEvents} from './hunt-class-identity';
 import {regionalHuntPlan,usesDamageDrivenHunts} from './ordinary-hunt';
+import {balanceZone} from './balance-zone';
 import {characterCombatXpScale} from './combat-progression-pacing';
 import {eventCandyWindow} from './live-events';
 import {candyXpAtCompletion,seasonalActionXpFactor,seasonalActionXpAverage} from './seasonal-action-xp';
@@ -527,7 +528,7 @@ function removeItemStacksPreservingCopies(stacks:ItemStack[],itemId:string,quant
 
 export function regionalMonsterPressureBand(monsterId:string):RegionalMonsterPressureBand{
  const m=MONSTERS.find(row=>row.id===monsterId);if(!m||m.boss)return 'hard';
- const peers=MONSTERS.filter(row=>!row.boss&&row.zone===m.zone).sort((a,b)=>a.level-b.level||a.attack-b.attack);
+ const peers=MONSTERS.filter(row=>!row.boss&&balanceZone(row.zone)===balanceZone(m.zone)).sort((a,b)=>a.level-b.level||a.attack-b.attack);
  if(peers.length<=1)return 'standard';
  const index=peers.findIndex(row=>row.id===monsterId);
  if(index<=Math.floor((peers.length-1)*.25))return 'entry';
@@ -571,16 +572,17 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   // Gear preparation is measured over the whole loadout, not the best item.
   // Region-entry gear matters even when combat power reaches the speed cap.
   // Never require a tier before its character-level floor is attainable.
-  const regionalGearTier=m.zone==='Silverbrook'?(m.level>=20?2:1):
-    m.zone==='Ironwood Forest'?(m.level>=14?2:1):
-    m.zone==='Old Mines'?2:
-    m.zone==="King's Road"?2:
-    m.zone==='Sunscar'?(m.level>=42?4:3):
-    m.zone==='Frostmarch'?(m.level>=67?6:5):
-    m.zone==='Ashlands'?(m.level>=82?7:6):undefined;
+  const balance=balanceZone(m.zone);
+  const regionalGearTier=balance==='Silverbrook'?(m.level>=20?2:1):
+    balance==='Ironwood Forest'?(m.level>=14?2:1):
+    balance==='Old Mines'?2:
+    balance==="King's Road"?2:
+    balance==='Sunscar'?(m.level>=42?4:3):
+    balance==='Frostmarch'?(m.level>=67?6:5):
+    balance==='Ashlands'?(m.level>=82?7:6):undefined;
   const expectedTier=regionalGearTier===undefined
     ?(regionalMonsterPressureBand(m.id)==='hard'?(m.level>=22?2:m.level>=10?1:0):0)
-    :m.zone==='Frostmarch'?Math.min(MAX_RELEASED_EQUIPMENT_TIER,regionalGearTier):regionalGearTier;
+    :balance==='Frostmarch'?Math.min(MAX_RELEASED_EQUIPMENT_TIER,regionalGearTier):regionalGearTier;
   const tierGap=regionalEquippedTierGap(state,expectedTier);
   const progressionSpeedPenalty=tierGap===0?1:Math.max(.50,1-tierGap*.24);
   const progressionDamagePenalty=tierGap===0?1:1+tierGap*.20;
@@ -616,8 +618,8 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
 function combatEncounterDamage(runtime:ReturnType<typeof combatRuntimeDetails>,champion=false,enemyAttackCount?:number,fightSeconds?:number){
  const {m,c,stats,modifiers,companion,style,tactic,effectGems,setCombat,secondary,classCounter,boostedDefense,killCycleSeconds}=runtime;
  const raw=Math.max(1,Math.round(m.attack*COMBAT_MONSTER_DAMAGE_SCALE)-Math.floor(boostedDefense*.58));
- const regionalPressure=(REGIONAL_COMBAT_PRESSURE[m.zone]??1)*REGIONAL_MONSTER_PRESSURE_MULTIPLIER[regionalMonsterPressureBand(m.id)];
- const damage=Math.max(.1,(raw*.48+m.level*.16)*(REGIONAL_HUNT_DAMAGE_TUNING[m.zone]??1)*regionalPressure*secondary.incomingPressureMultiplier*classCounter.incomingMultiplier*style.damageTakenMultiplier*tactic.damageTakenMultiplier*(champion?CHAMPION_DAMAGE_MULTIPLIER:1)*modifiers.incomingDamageMultiplier*companion.incomingDamageMultiplier*(1-effectGems.damage_reduction)*Math.max(.5,1-stats.ward)*(c.preparation?preparationEffects(c.preparation).damage:1)*runtime.progressionDamagePenalty);
+ const regionalPressure=(REGIONAL_COMBAT_PRESSURE[balanceZone(m.zone)]??1)*REGIONAL_MONSTER_PRESSURE_MULTIPLIER[regionalMonsterPressureBand(m.id)];
+ const damage=Math.max(.1,(raw*.48+m.level*.16)*(REGIONAL_HUNT_DAMAGE_TUNING[balanceZone(m.zone)]??1)*regionalPressure*secondary.incomingPressureMultiplier*classCounter.incomingMultiplier*style.damageTakenMultiplier*tactic.damageTakenMultiplier*(champion?CHAMPION_DAMAGE_MULTIPLIER:1)*modifiers.incomingDamageMultiplier*companion.incomingDamageMultiplier*(1-effectGems.damage_reduction)*Math.max(.5,1-stats.ward)*(c.preparation?preparationEffects(c.preparation).damage:1)*runtime.progressionDamagePenalty);
  // Ravager's Bloodrush converts its offensive investment into modest
  // post-kill sustain. It cannot prevent a lethal hit and remains much weaker
  // when nearly all equipment slots are missing. This belongs to the same
@@ -625,7 +627,7 @@ function combatEncounterDamage(runtime:ReturnType<typeof combatRuntimeDetails>,c
  // Regional minimum attrition must not be erased by offense-based
  // Bloodrush healing. This also keeps easy-area food use meaningful while
  // letting aggressive Ravagers counter some real, above-floor enemy hits.
- const floor=Math.max(REGIONAL_MIN_ATTRITION_HP_PER_HOUR[m.zone]??0,stats.hp*MIN_UNHEALED_HP_FRACTION_PER_HOUR)*runtime.gearAttritionMultiplier*killCycleSeconds/3600;
+ const floor=Math.max(REGIONAL_MIN_ATTRITION_HP_PER_HOUR[balanceZone(m.zone)]??0,stats.hp*MIN_UNHEALED_HP_FRACTION_PER_HOUR)*runtime.gearAttritionMultiplier*killCycleSeconds/3600;
  // Even a one-shot fight expends energy. Food still matters in starter areas
  // for overgeared players; fatigue is attributed to the fight, never search.
  const fatigue=runtime.huntOptions?Math.max(floor,Math.min(stats.hp*.0006,m.hp*.02)*runtime.gearAttritionMultiplier):0;
@@ -703,7 +705,7 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
  const healingPerFood=food?.heal?Math.max(1,Math.ceil(food.heal*runtime.modifiers.healingEffectivenessMultiplier)):0;
  const netHpLossPerHour=netDamagePerKill*killsPerHour;
  const foodPerHour=healingPerFood>0?Math.max(0,netHpLossPerHour)/healingPerFood:netDamagePerKill>0?Infinity:0;
- const target=REGIONAL_FOOD_SUSTAIN_TARGETS[runtime.m.zone];
+ const target=REGIONAL_FOOD_SUSTAIN_TARGETS[balanceZone(runtime.m.zone)];
  return {monsterId,region:runtime.m.zone,killCycleSeconds,killsPerHour,xpPerHour,goldPerHour,damagePerKill,recoveryPerKill,companionHealingPerHour,netDamagePerKill,netHpLossPerHour,estimatedUnfedHours:netHpLossPerHour>0?Math.max(0,Math.min(runtime.stats.hp,state.character.currentHp))/netHpLossPerHour:Infinity,foodId,healingPerFood,foodPerHour,projectedFood:foodPerHour*hours,target};
 }
 

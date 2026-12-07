@@ -348,7 +348,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
      <Text style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{p('NEXT FRONTIER')}</Text>
      <Text style={[styles.featuredTitle,{color:C.text}]}>{p('Follow the oathglass signal into Sunscar.')}</Text>
      <Text style={[styles.subtitle,{color:C.muted}]}>{p('Regional story leads continue in the World.')}</Text>
-     <GameButton compact title={p('Open Sunscar')} onPress={()=>onNavigate({tab:'World',zoneId:'SUNSCAR',label:'Visit Sunscar',hint:'Follow the regional story leads beyond Asterfall.'})}/>
+     <GameButton compact title={p('Open Sunscar')} onPress={()=>onNavigate({tab:'World',zoneId:'SAFFRON_GATE',label:'Visit Sunscar',hint:'Follow the regional story leads beyond Asterfall.'})}/>
     </View>:null}
     <JournalSkillPathsPanel state={state} onNavigate={onNavigate}/>
     <View style={styles.sectionHead}><Text style={[styles.sectionTitle,{color:gameplayAccentV2(C,'quests'),borderLeftColor:gameplayAccentV2(C,'quests')}]}>{p('STORY CHAPTERS')}</Text><Text style={[styles.mini,{color:C.muted}]}>{QUESTS.length} {p('total')}</Text></View>

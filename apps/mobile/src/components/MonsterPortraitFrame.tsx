@@ -1,6 +1,7 @@
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {visualText} from '../i18n/visuals';
 import {useEffect,useMemo,useRef} from 'react';
+import {balanceZone} from '../core/balance-zone';
 import {Animated,Easing,Image,StyleSheet,Text,View} from 'react-native';
 import type {MonsterDef} from '../content/monsters';
 import {monsterPortraitSource,regionalMonsterPortraitAtlas,regionalMonsterPortraitCell,REGIONAL_MONSTER_CELL,REGIONAL_MONSTER_SHEET_SIZE,newRegionalMonsterPortraitAtlas,newRegionalMonsterPortraitCell,NEW_REGIONAL_MONSTER_CELL,NEW_REGIONAL_MONSTER_SHEET_SIZE} from '../theme/monster-assets';
@@ -10,7 +11,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 export function MonsterPortraitFrame({monster,size=96,active=false,framed=true,reduceMotion=false,silhouette=false}:{monster:MonsterDef;size?:number;active?:boolean;framed?:boolean;reduceMotion?:boolean;/** Draw only the dark outline shape, for an enemy that has not appeared yet. */silhouette?:boolean}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage(),tr=(source:string,params?:Record<string,string|number>)=>visualText(language,source,params);
-  const accent=monster.boss?'#e2ad52':monster.zone==='Sunscar'?'#d7a164':monster.zone==='Frostmarch'?'#8fc4dd':monster.level>=20?'#a783d8':monster.level>=10?'#5ea3c7':C.good;
+  const accent=monster.boss?'#e2ad52':balanceZone(monster.zone)==='Sunscar'?'#d7a164':balanceZone(monster.zone)==='Frostmarch'?'#8fc4dd':monster.level>=20?'#a783d8':monster.level>=10?'#5ea3c7':C.good;
   const portrait=monsterPortraitSource(monster.id),regionalCell=regionalMonsterPortraitCell(monster.id);
   const newCell=newRegionalMonsterPortraitCell(monster.id);
   const activeCell=newCell??regionalCell;

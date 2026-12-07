@@ -1,4 +1,5 @@
 import {random01} from './rng';
+import {balanceZone} from './balance-zone';
 
 /** Region-specific search time is the anti-farming floor (2 seconds less than\n * the previous baseline in every region); actual Attack,
  * Defense, accuracy, crit and haste determine the fight itself. */
@@ -12,7 +13,7 @@ const SEARCH_RANGES:Readonly<Record<string,readonly [number,number]>>={
   Frostmarch:[7,11],
   Ashlands:[8,12],
 };
-export function usesDamageDrivenHunts(zone:string){return Object.prototype.hasOwnProperty.call(SEARCH_RANGES,zone);}
+export function usesDamageDrivenHunts(zone:string){return Object.prototype.hasOwnProperty.call(SEARCH_RANGES,balanceZone(zone));}
 
 export interface RegionalHuntOptions {
   zone:string; monsterHp:number; playerHit:number; hitChance:number;
@@ -38,7 +39,7 @@ const round=(v:number)=>Math.round(v*1000)/1000;
  * absorb artificial damage. Every landed strike uses actual Attack, Defense,
  * accuracy and critical hits. Its final damage, not a timer, ends the fight. */
 export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
-  const range=SEARCH_RANGES[options.zone];
+  const range=SEARCH_RANGES[balanceZone(options.zone)];
   if(!range)throw new Error('Damage-driven hunt is not enabled in this region');
   const seed=options.seed,monsterHp=Math.max(1,Math.ceil(options.monsterHp));
   const environmentTime=clamp(options.environmentTimeMultiplier,.5,2),rolledSearch=round((range[0]+(range[1]-range[0])*random01(seed+':search',0))*environmentTime);

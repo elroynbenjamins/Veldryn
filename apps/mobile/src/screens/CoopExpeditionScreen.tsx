@@ -528,7 +528,7 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
         {!!marksShopError&&<Text accessibilityRole="alert" style={{color:C.warning}}>{marksShopError}</Text>}
       </View>
       <DungeonMarksShopView snapshot={marksShopSnapshot} busy={marksShopLoading}
-        onRefresh={refreshDungeonMarksShop}
+        onRefresh={refreshDungeonMarksShop} onRewardsChanged={onRewardsChanged}
         onPurchase={marksShopSnapshot?.shopEnabled?async offerId=>{
           const receipt=await coopClient.purchaseDungeonMarksShop(offerId,coopRequestId());
           const offer=DUNGEON_SHOP_CATALOG_V1.find(v=>v.id===offerId);

@@ -37,7 +37,7 @@ const sunscar=offlineCapBreakdown(state);
 if(sunscar.hours!==20||!sunscar.sources.some(source=>source.id==='region_sunscar'&&source.earned&&source.hours===2))throw new Error('Actual Sunscar unlock must grant +2h');
 if(accountRegionAfkUnlocked(state,'FROSTMARCH'))throw new Error('Frostmarch must still require Sunscar scouting');
 
-state={...state,exploredRouteIds:['SCOUT_KINGS_ROAD','SCOUT_SUNSCAR']};
+state={...state,exploredRouteIds:['SCOUT_KINGS_ROAD','SCOUT_SUNSCAR','SCOUT_SUNSCAR_SCORCHWIND','SCOUT_SUNSCAR_MIRAGE','SCOUT_SUNSCAR_CROWN']};
 const frostmarch=offlineCapBreakdown(state);
 if(frostmarch.hours!==22||!frostmarch.sources.some(source=>source.id==='region_frostmarch'&&source.earned&&source.hours===2))throw new Error('Actual Frostmarch unlock must grant +2h');
 if(accountRegionAfkUnlocked({...state,currentRegionId:'ASHLANDS',account:{...state.account,earnedAfkRegionIds:['ASHLANDS']}},'ASHLANDS'))throw new Error('Ashlands preview must never claim +2h before release');

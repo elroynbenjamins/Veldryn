@@ -20,6 +20,7 @@ import type {UiIconName} from '../../theme/ui-icons';
 import {dungeonShopPetOfferArt,dungeonShopPetOfferPortraitArt} from '../../theme/dungeon-shop-pet-art';
 import {dungeonShopCosmeticOfferArt} from '../../theme/dungeon-shop-cosmetic-art';
 import {regionalChestArt} from '../../theme/regional-chest-art';
+import {RegionalChestEntry} from './RegionalChestPanel';
 import {dungeonShopCandyOfferArt} from '../../theme/dungeon-shop-candy-art';
 import type {ChestRegion} from '../../core/regional-chest-types';
 export type {DungeonMarksShopSnapshot,DungeonMarksShopCard,DungeonMarksShopItemStatus} from '../../core/dungeon-marks-shop-types';
@@ -55,7 +56,8 @@ function DungeonShopOfferIcon({item}:{item:DungeonMarksShopCard}){
  * T1–T4 selector for x100 Bank-delivered equipment crafting materials.
  * The retired in-run dungeon Merchant remains outside this system.
  */
-export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,busy=false}:{
+export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,onRewardsChanged,busy=false}:{
+ onRewardsChanged?:()=>void|Promise<unknown>;
  snapshot:DungeonMarksShopSnapshot|null;
  onPurchase?:(offerId:string)=>Promise<'purchased'|'already_owned'>;
  onRefresh?:()=>Promise<unknown>|void;
@@ -65,6 +67,7 @@ export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,busy=false}:
  const language=useGameLanguage();
  const t=(source:string,params:Record<string,string|number>={})=>dungeonShopText(language,source,params);
  const [shelf,setShelf]=useState<Shelf>('Supplies');
+ const [chestRefresh,setChestRefresh]=useState(0);
  const [materialTier,setMaterialTier]=useState<1|2|3|4>(1);
  const [selected,setSelected]=useState<string|null>(null);
  const [pending,setPending]=useState<string|null>(null);
@@ -86,6 +89,7 @@ export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,busy=false}:
   requestLock.current=true;setPending(id);setError('');setNotice('');
   try{
    const status=await onPurchase(id);
+   setChestRefresh(value=>value+1);
    setNotice(t(status==='purchased'?'Purchase confirmed. Refresh to view your balance and reward.':'Already owned. No Marks spent.'));
    setSelected(null);
    try{await onRefresh?.()}
@@ -112,6 +116,7 @@ export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,busy=false}:
    {onRefresh?<GameButton compact title={t("Refresh")} tone="secondary" loading={refreshing} disabled={busy||pending!==null||refreshing} onPress={()=>void refresh()}/>:null}
   </View>
   <Text style={s.meta}>{t('Weekly supplies reset Monday 00:00 UTC. Permanent collectibles do not rotate.')}</Text>
+  {snapshot?.shopEnabled&&onPurchase?<RegionalChestEntry refreshKey={chestRefresh} onRewardsChanged={onRewardsChanged}/>:null}
   <View accessibilityRole="tablist" style={s.tabs}>
    {(['Supplies','Collections','Owned'] as const).map(tab=><Pressable key={tab} accessibilityRole="tab"
     accessibilityState={{selected:shelf===tab,disabled:busy||!!pending||refreshing}} disabled={busy||!!pending||refreshing} onPress={()=>{setShelf(tab);setSelected(null)}}

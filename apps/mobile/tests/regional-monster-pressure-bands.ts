@@ -1,10 +1,12 @@
 import {assert} from './test-assert';
 import {MONSTERS} from '../src/content/monsters';
 import {REGIONAL_MONSTER_PRESSURE_MULTIPLIER,regionalMonsterPressureBand} from '../src/core/game';
+import {balanceZone} from '../src/core/balance-zone';
 
-const regions=[...new Set(MONSTERS.filter(m=>!m.boss).map(m=>m.zone))];
+// Sunscar and Frostmarch regions share one pressure ladder per chapter.
+const regions=[...new Set(MONSTERS.filter(m=>!m.boss).map(m=>balanceZone(m.zone)))];
 for(const region of regions){
- const monsters=MONSTERS.filter(m=>!m.boss&&m.zone===region).sort((a,b)=>a.level-b.level||a.attack-b.attack);
+ const monsters=MONSTERS.filter(m=>!m.boss&&balanceZone(m.zone)===region).sort((a,b)=>a.level-b.level||a.attack-b.attack);
  if(monsters.length<2)continue;
  const first=regionalMonsterPressureBand(monsters[0].id),last=regionalMonsterPressureBand(monsters[monsters.length-1].id);
  assert.equal(first,'entry',region+' lowest normal encounter should be entry pressure');

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {CHESTS,REGIONAL_CHESTS_ENABLED,REPLACED_SHOP_OFFERS,WEEKLY_EARNED_LIMIT,WEEKLY_SHOP_LIMIT,ROLLS_PER_CHEST,rollRegionalChest,regionalChestWeek,chestAllowance} from '../regional-reward-chests-v1.mjs';
 test('staged policy, exact weights and unique offer replacement',()=>{
- assert.equal(REGIONAL_CHESTS_ENABLED,false);
+ assert.equal(REGIONAL_CHESTS_ENABLED,true);
  assert.equal(Object.keys(CHESTS).length,3);
  assert.equal(new Set(REPLACED_SHOP_OFFERS).size,12);
  for(const [region,pool] of Object.entries(CHESTS)){
@@ -67,4 +67,13 @@ test('chestAllowance boundary: none used',()=>{
 test('regionalChestWeek rejects invalid input',()=>{
  assert.throws(()=>regionalChestWeek('invalid'));
  assert.throws(()=>regionalChestWeek(undefined));
+});
+
+test('SQL reward table mirrors the JS chest pools exactly',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const sql=readFileSync(new URL('../../../../supabase/migrations/20261207230000_regional_chests_v2.sql',import.meta.url),'utf8');
+ const body=sql.split('create or replace function public.regional_chest_reward_table_v2()')[1].split('$$')[1];
+ const rows=[...body.matchAll(/\('(\w+)','(\w+)','(\w+)',(\d+),(\d+)\)/g)].map(m=>[m[1],m[2],m[3],Number(m[4]),Number(m[5])].join('|')).sort();
+ const expected=Object.entries(CHESTS).flatMap(([region,pool])=>pool.rows.map(r=>[region,r.kind,r.id,r.min,r.max].join('|'))).sort();
+ assert.deepEqual(rows,expected);
 });

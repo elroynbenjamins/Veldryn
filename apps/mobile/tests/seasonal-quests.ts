@@ -206,7 +206,7 @@ check(monthlyAlternatives.some(choice=>choice.id==='item:RUNEBOUND_CORE'&&choice
 check(monthlyAlternatives.some(choice=>choice.id==='item:ECHO_QUARTZ'&&choice.rewardItemQty===3),'Monthly Rare needs an Echo Quartz material');
 check(!seasonalQuestRewardOptions(state,'monthly','epic').some(choice=>choice.id==='item:REGIONAL_CATALYST'),'Locked endgame catalyst must not appear to early accounts');
 check(!seasonalQuestRewardOptions(state,'monthly','legendary').some(choice=>choice.id==='item:ASTRAL_SCRIPT'),'Late-region reagents must remain locked before region access');
-const highState:GameState={...state,character:{...state.character!,level:70},currentRegionId:'SUNSCAR',skills:state.skills.map(row=>row.skillId==='enchanting'?{...row,level:45}:row)};
+const highState:GameState={...state,character:{...state.character!,level:70},currentRegionId:'SAFFRON_GATE',skills:state.skills.map(row=>row.skillId==='enchanting'?{...row,level:45}:row)};
 check(seasonalQuestRewardOptions(highState,'monthly','epic').some(choice=>choice.id==='item:REGIONAL_CATALYST'),'Qualified Enchanting accounts can select a catalyst');
 check(seasonalQuestRewardOptions(highState,'monthly','legendary').some(choice=>choice.id==='item:ASTRAL_SCRIPT'),'Unlocked region grants targeted late-game material choice');
 check(!seasonalQuestRewardOptions(highState,'monthly','legendary').some(choice=>choice.id==='item:RADIANT_CATALYST'||choice.id==='item:REGENT_SIGIL'||choice.id==='item:TRIAL_SANCTUARY_MATERIAL'),'Exclusive resources must remain unavailable from quests');

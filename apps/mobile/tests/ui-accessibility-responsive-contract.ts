@@ -40,7 +40,7 @@ const reward=read('src/components/RewardPopup.tsx');
 ok(reward.includes('useSafeAreaInsets')&&reward.includes('statusBarTranslucent'),'Reward results must honor modal safe areas on edge-to-edge devices');
 ok(reward.includes('useWindowDimensions')&&reward.includes('rewardActionsStack'),'Reward follow-up actions must stack on narrow phones or large text');
 ok(reward.includes('accessibilityViewIsModal')&&reward.includes('onAccessibilityEscape={onClose}'),'Reward results must expose modal accessibility semantics');
-ok(reward.includes('<View style={s.rewardHeading}>')&&reward.includes('compact={compactOffline}')&&reward.includes('asterfall-map-v1.webp'),'Reward heading stays compact, narrow welcome-back reports get the compact summary, and the full map remains');
+ok(reward.includes('<WelcomeBackSummary collected={!welcomeBack}')&&reward.includes('compact={compactOffline}')&&reward.includes('asterfall-map-v1.webp'),'Reward heading stays compact, narrow welcome-back reports get the compact summary, and the full map remains');
 const welcome=read('src/components/WelcomeBackSummary.tsx');
 ok(welcome.includes('accessibilityRole="header"')&&welcome.includes('accessibilityState={{selected}}')&&welcome.includes("gt('Show {count} more',{count:hiddenCount})"),'Welcome-back sections expose headings, selectable loot tiles and a labelled loot expander');
 

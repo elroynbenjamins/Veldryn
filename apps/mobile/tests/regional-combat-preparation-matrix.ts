@@ -1,3 +1,4 @@
+import {balanceZone} from '../src/core/balance-zone';
 import {assert} from './test-assert';
 import {combatSustainProjection,REGIONAL_FOOD_SUSTAIN_TARGETS} from '../src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
@@ -26,7 +27,7 @@ for(const def of REGIONAL_COMBAT_FIXTURES){
  const under=combatSustainProjection(regionalCombatFixture(def,'underprepared'),def.monsterId)!;
  const prepared=combatSustainProjection(regionalCombatFixture(def,'prepared'),def.monsterId)!;
  const optimized=combatSustainProjection(regionalCombatFixture(def,'optimized'),def.monsterId)!;
- const target=REGIONAL_FOOD_SUSTAIN_TARGETS[def.regionName];
+ const target=REGIONAL_FOOD_SUSTAIN_TARGETS[balanceZone(def.regionName)];
  assert.ok(target,def.regionName+' must have a sustain target');
  assert.ok(Number.isFinite(prepared.foodPerHour)&&prepared.killsPerHour>0);
  assert.ok(prepared.foodPerHour>=target.foodPerHourMin&&prepared.foodPerHour<=target.foodPerHourMax,def.regionName+' prepared local-food sustain is outside its authored band: '+prepared.foodPerHour.toFixed(2)+'/hr');

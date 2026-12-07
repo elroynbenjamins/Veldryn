@@ -26,7 +26,7 @@ ok(queueSkillReadiness(capped,'woodcutting').ready,'Local unlocked woodcutting i
 ok(queueSkillReadiness(capped,'mining').ready,'Starting-region Copper Outcrop makes Mining accessible from Level 1');
 const noMineZone={...capped,currentRegionId:'IRONWOOD'};
 ok(!queueSkillReadiness(noMineZone,'mining').ready&&queueSkillReadiness(noMineZone,'mining').blocker?.includes('Ironwood'),'Unavailable regional Mining explains the region');
-const frost={...capped,currentRegionId:'FROSTMARCH'};
+const frost={...capped,currentRegionId:'THAWGATE'};
 ok(!queueSkillReadiness(frost,'woodcutting').ready&&queueSkillReadiness(frost,'woodcutting').blocker?.includes('level 46'),'Local locked skill explains minimum level');
 ok(queueSkillReadiness({...frost,skills:frost.skills.map(row=>row.skillId==='woodcutting'?{...row,level:46}:row)},'woodcutting').ready,'Meeting local minimum unlocks skill choice');
 ok(!queueSkillReadiness({...capped,unlockedMonsterIds:[]},'combat').ready,'Combat requires an unlocked local enemy');

@@ -86,7 +86,7 @@ ok(masteryCore.includes("{rank:10,kind:'xp'")&&masteryCore.includes("{rank:20,ki
 const gatheringSkills=read('src/components/GatheringActivityList.tsx');
 ok(gatheringSkills.includes('Ready resources appear first. Travel to other unlocked regions for more.')&&gatheringSkills.includes('if(readyHere){onGather(activity.id);return;}'),'Gathering should describe location readiness and immediately start a tapped available resource');
 ok(gatheringSkills.includes('accessibilityRole="button"')&&gatheringSkills.includes('onPress={start}'),'Each gathering resource must begin directly from its row');
-ok(gatheringSkills.includes("gt('Have: {count} {resource} · {seconds}s'")&&gatheringSkills.includes('count:formatGameNumber(stock(activity.itemId),state.settings.numberMode,language)')&&gatheringSkills.includes('seconds:cycleSeconds')&&gatheringSkills.includes('cycleSeconds:entry.readyHere&&!entry.active?Math.ceil(gatheringBalanceProjection(state,entry.activity,0).cycleSeconds):0')&&gatheringSkills.includes('[state,skillId,skillLevel,currentRegionOnly,region.id,areaId,preferredActionId]'),'Gathering rows must show stored resource count and an easy-to-scan rounded action duration');
+ok(gatheringSkills.includes("gt('Have: {count} {resource} · {seconds}s'")&&gatheringSkills.includes('count:formatGameNumber(stock(activity.itemId),state.settings.numberMode,language)')&&gatheringSkills.includes('seconds:cycleSeconds')&&gatheringSkills.includes('cycleSeconds:entry.readyHere&&!entry.active?Math.ceil(gatheringBalanceProjection(state,entry.activity,0).cycleSeconds):0')&&gatheringSkills.includes('[state,skillId,skillLevel,currentRegionOnly,region.id,preferredActionId]'),'Gathering rows must show stored resource count and an easy-to-scan rounded action duration');
 ok(gatheringSkills.includes('gatheringProgressionAction'),'Locked gathering rows must still route to the useful training destination');
 ok(gatheringSkills.includes('gatheringBalanceProjection'),'Gathering duration must continue using the shared rate projection');
 const balanceProjection=read('src/core/balance-projection.ts');
@@ -443,12 +443,12 @@ ok(compactInventory.split('style={s.storageHeader}').length===4&&compactInventor
 ok(worldPolish.includes('destGoal:{borderColor:C.info,borderWidth:2}')&&worldPolish.includes('destMetaLocked:{color:C.muted'),'World locked-region states must remain theme-safe');
 
 const encounterList=read('src/components/RegionEncounterList.tsx');
-ok(encounterList.includes('BASELINE REWARDS')&&encounterList.includes('rewardValue')&&encounterList.includes('readiness.safety'),'Expanded encounters must expose compact reward and readiness context');
+ok(encounterList.includes('BASELINE REWARDS')&&encounterList.includes('s.rewardNumber')&&encounterList.includes('encounterDifficulty(readiness.percent)'),'Expanded encounters must expose compact reward and readiness context');
 ok(encounterList.includes('DROP TABLE')&&encounterList.includes('(drop.chance*100).toFixed(1)'),'Combat drop rows must retain clear per-item drop chances');
 
 const combatPolish=read('src/screens/CombatScreen.tsx');
 ok(combatPolish.includes('<GameButton compact title={gt("Change")} tone="secondary" onPress={onChangeRegion}'),"Combat region change must stay a compact secondary action");
-ok(combatPolish.includes('<ZoneSceneArtwork regionId={zone.id}/>')&&combatPolish.indexOf('style={s.combatHero}')<combatPolish.indexOf('style={s.xpRow}')&&combatPolish.indexOf('style={s.xpRow}')<combatPolish.indexOf('style={s.areaPicker}'),'Combat region and XP share the scenic header before the existing area selector');
+ok(combatPolish.includes('<ZoneSceneArtwork regionId={zone.id}/>')&&combatPolish.indexOf('style={s.combatHero}')<combatPolish.indexOf('style={s.xpRow}')&&combatPolish.indexOf('style={s.xpRow}')<combatPolish.indexOf('<HuntingPreview')&&!combatPolish.includes('style={s.areaPicker}'),'Combat region and XP share the scenic header above the hunting preview');
 ok(compactSkillDetails.includes('compactRegion&&s.skillHeroTopWrap')&&compactCharacterHero.includes("identityStack:{flexDirection:'column',alignItems:'stretch'}"),'Gathering and character headers must reflow with enlarged text');
 const compactGuild=read('src/screens/GuildScreen.tsx'),compactGuildIdentity=read('src/components/GuildMemberIdentity.tsx');
 ok(compactGuild.includes('<GuildOnlineHome eventAction=')&&compactGuild.includes("setOnlineSection('Events')")&&compactGuild.includes('{eventAction}')&&compactGuildIdentity.includes('{stackActions?actions:null}')&&compactGuildIdentity.includes('{eventAction}</Panel>'),'Guild event access belongs inside the identity banner, with a narrow and loading/error fallback');

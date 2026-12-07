@@ -128,4 +128,50 @@ if(candidateSuffix){
   const median=values=>{const sorted=[...values].sort((a,b)=>a-b);return (sorted[2]+sorted[3])/2;};
   console.log(JSON.stringify({candidateSuffix,gameplayGetSamplesMs:timings,medianMs:{canonical:median(timings.canonical),candidate:median(timings.candidate)},scope:'six interleaved dedicated-account GET samples per target, not a Q-mode benchmark'}));
 }
-console.log(JSON.stringify({status:'PASS',initialVersion:before.version,committedVersion:committed.version,checks:['authenticated_read','authoritative_write','idempotent_retry','authenticated_coop_entry','android_version_headers',...(candidateSuffix?['ios_version_headers_authenticated_reads']:[]),'staging_origin_guard']}));
+// Optional gameplay-loop rehearsal for a release candidate: hunt, settle, queue
+// and stop on the dedicated account, through the same authoritative commands a
+// client sends. Checks invariants only; engine parity is proven separately by
+// tools/verify-gameplay-edge.mjs. Leaves the account idle with an empty queue.
+const gameplayLoop=process.env.ONLINE_SMOKE_GAMEPLAY_LOOP==='true';
+const loopChecks=[];
+if(gameplayLoop){
+  const huntId=process.env.ONLINE_SMOKE_HUNT_ID??'MOSS_RAT';
+  if(!/^[A-Z0-9_]{2,64}$/.test(huntId))throw new Error('Invalid ONLINE_SMOKE_HUNT_ID.');
+  const waitSeconds=Number(process.env.ONLINE_SMOKE_HUNT_SECONDS??'60');
+  if(!Number.isSafeInteger(waitSeconds)||waitSeconds<20||waitSeconds>600)throw new Error('ONLINE_SMOKE_HUNT_SECONDS must be 20-600.');
+  let version=committed.version,sequence=0;
+  const send=async command=>{
+    const body={requestId:`staging-loop-${Date.now()}-${sequence++}-${Math.random().toString(36).slice(2,10)}`,expectedVersion:version,command};
+    const result=await gameplay('POST',body);
+    if(result.accountId!==session.user.id||result.version!==version+1)throw new Error(`Gameplay loop ${command.type} did not commit exactly one version.`);
+    version=result.version;
+    return {result,body};
+  };
+  const character=state=>state.character??{};
+  const started=(await send({type:'start',args:{kind:'combat',id:huntId}})).result;
+  if(started.state.activity?.kind!=='combat'||started.state.activity.targetId!==huntId)throw new Error('Hunt did not start on the requested enemy.');
+  loopChecks.push('hunt_start');
+  const queued=(await send({type:'queue_add',args:{kind:'combat',id:huntId}})).result;
+  if(!Array.isArray(queued.state.character?.activityQueue)||queued.state.character.activityQueue.length<1)throw new Error('Queued activity was not stored.');
+  const cleared=(await send({type:'queue_clear'})).result;
+  if((cleared.state.character?.activityQueue??[]).length!==0)throw new Error('Queue clear left entries behind.');
+  loopChecks.push('queue_add_clear');
+  await new Promise(resolve=>setTimeout(resolve,waitSeconds*1000));
+  const during=await gameplay('GET');
+  if(during.version!==version||during.state.activity?.targetId!==huntId)throw new Error('Reading a running hunt must not commit or drop it.');
+  const claim=await send({type:'claim'});
+  const before0=character(cleared.state),after=character(claim.result.state);
+  if(!(after.xp>=before0.xp)||!(after.gold>=before0.gold))throw new Error('Collecting a hunt reduced XP or gold.');
+  const kills=claim.result.reward?.kills??0;
+  if(!Number.isSafeInteger(kills)||kills<0)throw new Error('Collected hunt reported an invalid kill count.');
+  if(kills>0&&!(after.xp>before0.xp))throw new Error('Kills were credited without combat XP.');
+  if(kills>Math.ceil(waitSeconds/2))throw new Error('More kills were credited than the elapsed time can allow.');
+  const replayed=await gameplay('POST',claim.body);
+  if(replayed.version!==claim.result.version||JSON.stringify(replayed.state.character)!==JSON.stringify(claim.result.state.character))throw new Error('Repeated collect receipt granted rewards twice.');
+  loopChecks.push('hunt_settle','collect_idempotent');
+  const stopped=(await send({type:'stop'})).result;
+  if(stopped.state.activity)throw new Error('Stop left an activity running.');
+  loopChecks.push('activity_stop');
+  console.log(JSON.stringify({gameplayLoop:{huntId,waitSeconds,kills,xpGained:after.xp-before0.xp,goldGained:after.gold-before0.gold,finalVersion:version}}));
+}
+console.log(JSON.stringify({status:'PASS',initialVersion:before.version,committedVersion:committed.version,checks:['authenticated_read','authoritative_write','idempotent_retry','authenticated_coop_entry','android_version_headers',...(candidateSuffix?['ios_version_headers_authenticated_reads']:[]),'staging_origin_guard',...loopChecks]}));

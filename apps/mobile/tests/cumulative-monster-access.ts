@@ -26,7 +26,7 @@ const veteran={...starter,
  exploredRouteIds:['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD'],
  defeatedBossIds:['FALLEN_KNIGHT'],
 };
-assert(furthestUnlockedCombatZone(veteran)?.id==='SUNSCAR','A veteran backtracking to Ironwood must retain Sunscar');
+assert(furthestUnlockedCombatZone(veteran)?.id==='SAFFRON_GATE','A veteran backtracking to Ironwood must retain Sunscar');
 const repaired=restoreCumulativeMonsterUnlocks(veteran);
 for(const id of ['VENOM_WEAVER','IRONBACK_MOLE','DROWNED_PILGRIM','OATHGLASS_REVENANT','DUNE_ORACLE','ROYAL_SANDGUARD']){
  assert(repaired.unlockedMonsterIds.includes(id),'Restore missing '+id+' from the highest unlocked zone');
@@ -38,7 +38,7 @@ assert(!repaired.unlockedMonsterIds.includes('FROSTWOLF'),'Future released zones
 
 // Scouting flags can also be lost: unlocked monster IDs prove the character reached the zone.
 const missingRoutes={...veteran,exploredRouteIds:[],defeatedBossIds:[],unlockedMonsterIds:['MOSS_RAT','IRONWOOD_WOLF','DUNE_ORACLE']};
-assert(furthestUnlockedCombatZone(missingRoutes)?.id==='SUNSCAR','Persisted monster unlocks prove historical access even when route flags were lost');
+assert(['SAFFRON_GATE','SCORCHWIND_FLATS','MIRAGE_BASIN','TYRANTS_CROWN'].includes(furthestUnlockedCombatZone(missingRoutes)?.id??''),'Persisted monster unlocks prove historical access even when route flags were lost');
 assert(restoreCumulativeMonsterUnlocks(missingRoutes).unlockedMonsterIds.includes('DUNE_ORACLE'),'Monster-backed zone history must repair missing monster IDs');
 
 const altCreated=createCharacter(newGame(0),'STONECALLER','Separate alt');

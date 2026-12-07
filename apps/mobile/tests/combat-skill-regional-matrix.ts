@@ -5,8 +5,15 @@ import {assert} from './test-assert';
 import {CLASSES} from '../src/content/classes';
 import {combatSustainProjection,activeCombatHitProjection,claimActivity,effectiveStats} from '../src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
+import {worldChapterForRegionId} from '../src/content/world-chapters';
 
-const regions=new Set(['GREENFIELDS','KINGS_ROAD','SUNSCAR','FROSTMARCH']);
+// SUNSCAR and FROSTMARCH are chapters rather than regions now, and their fixtures sit on
+// the promoted regions (Mirage Basin, Shiverlake). Pick each late chapter's representative
+// by membership, so changing which region represents a chapter cannot silently drop its
+// rows from the matrix and leave a smaller run still reporting a pass.
+const chapterFixtures=(chapter:string)=>REGIONAL_COMBAT_FIXTURES.filter(row=>worldChapterForRegionId(row.regionId)?.id===chapter).map(row=>row.regionId);
+const regions=new Set(['GREENFIELDS','KINGS_ROAD',...chapterFixtures('SUNSCAR'),...chapterFixtures('FROSTMARCH')]);
+assert.equal(regions.size,4,'The matrix must cover four representative regions: two early, one per late chapter');
 const preparations=['prepared','optimized'] as const;
 const START=1_700_000_000_000;
 let cases=0;

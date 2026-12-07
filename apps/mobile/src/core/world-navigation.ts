@@ -1,6 +1,6 @@
 import {MONSTERS,REGIONAL_CHAPTER_NEW_MONSTER_IDS,type MonsterDef} from '../content/monsters';
 import {WORLD_ZONES,type WorldZoneDef,worldZoneInDevelopment} from '../content/world-map';
-import {SUNSCAR_CHAPTER_IDS,FROSTMARCH_CHAPTER_IDS,SUNSCAR_CHAPTER_ZONE_NAMES,FROSTMARCH_CHAPTER_ZONE_NAMES} from '../content/world-chapters';
+import {SUNSCAR_CHAPTER_IDS,FROSTMARCH_CHAPTER_IDS,WORLD_CHAPTER_GROUPS} from '../content/world-chapters';
 import {GATHERING} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
 import {GameState} from './types';
@@ -24,14 +24,29 @@ const REGION_SCOUT_REQUIREMENTS:Partial<Record<string,string>>={
  ASHLANDS:'SCOUT_FROSTMARCH_WYRMSPINE',
 };
 const RETAINED_VISIT_IDS=new Set([...SUNSCAR_CHAPTER_IDS,...FROSTMARCH_CHAPTER_IDS]);
+/** Whether the character has already been as far as `zone` and is merely backtracking.
+ *
+ * A retained visit waives the level, Fallen Knight and scouting gates, so the evidence has
+ * to be about this zone, not about its chapter. Accepting any sibling region of the same
+ * chapter let a character who had only just earned the chapter's first region travel
+ * straight to its last: at Level 26 in Saffron Gate, Tyrant's Crown (Level 44) opened with
+ * three chained scouting routes skipped, and one unlocked monster anywhere in the chapter
+ * did the same from outside it entirely. WORLD_ZONES is in progression order, so a current
+ * location at or beyond the zone is the test that actually means "has been here".
+ */
 function retainedRegionalVisit(state:GameState,zone:WorldZoneDef){
   if(!RETAINED_VISIT_IDS.has(zone.id))return false;
-  if(state.currentRegionId===zone.id)return true;
-  // Old saves had currentRegionId 'SUNSCAR' or 'FROSTMARCH'; treat them as visiting the first sub-region.
-  if(SUNSCAR_CHAPTER_IDS.has(zone.id)&&(state.currentRegionId==='SUNSCAR'||SUNSCAR_CHAPTER_IDS.has(state.currentRegionId)))return true;
-  if(FROSTMARCH_CHAPTER_IDS.has(zone.id)&&(state.currentRegionId==='FROSTMARCH'||state.currentRegionId==='ASHLANDS'||FROSTMARCH_CHAPTER_IDS.has(state.currentRegionId)))return true;
-  const chapterNames=SUNSCAR_CHAPTER_IDS.has(zone.id)?SUNSCAR_CHAPTER_ZONE_NAMES:FROSTMARCH_CHAPTER_ZONE_NAMES;
-  return MONSTERS.some(monster=>chapterNames.has(monster.zone)
+  const order=(id?:string|null)=>WORLD_ZONES.findIndex(row=>row.id===id);
+  // Saves older than the sub-area promotion persist the chapter ID itself; such a save was
+  // standing in what is now the chapter's first region, so read it as that region.
+  const here=WORLD_CHAPTER_GROUPS.find(chapter=>chapter.id===state.currentRegionId)?.regionIds[0]??state.currentRegionId;
+  if(here===zone.id)return true;
+  const position=order(here);
+  // Still generous for a later chapter: being in Ashlands retains all of Frostmarch.
+  if(position>=0&&position>order(zone.id))return true;
+  // Combat mastery proves a region was reached even when travel flags were dropped by an
+  // older client or a roster migration, but only for the zone whose monsters were fought.
+  return MONSTERS.some(monster=>monster.zone===zone.name
     &&(state.unlockedMonsterIds??[]).includes(monster.id));
 }
 export function regionTravelLockReason(state:GameState,zone:WorldZoneDef){

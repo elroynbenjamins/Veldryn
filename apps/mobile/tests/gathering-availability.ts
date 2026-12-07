@@ -3,7 +3,7 @@ import type {WorkingTowardDestination} from '../src/core/working-toward';
 import {GATHERING} from '../src/content/skills';
 import {HERB_NODES} from '../src/content/herbalism';
 import {WORLD_ZONES} from '../src/content/world-map';
-import {regionalArea} from '../src/content/regional-areas';
+import {SUNSCAR_CHAPTER_IDS} from '../src/content/world-chapters';
 import {gatheringNodeAvailability,regionalGatheringNodes} from '../src/core/regional-gathering';
 import type {GameState,GatheringSkillId} from '../src/core/types';
 
@@ -32,35 +32,41 @@ check(entry(starting,'DEWLEAF_PATCH',1).status==='ready','Starting Herbalism is 
 check(entry(state(regionLevel('SILVERBROOK')),'SILVERBROOK_SHOAL',1).status==='travel','Unblocked off-region fishing must be shown as travel-ready');
 check(entry(state(regionLevel('OLD_MINES')),'CAVE_LOACH_POOL',40).status==='zone-locked','Skill level alone must not bypass locked scouting routes');
 check(entry(state(100),'EMBERFIN_POOL',100).status==='upcoming','Unreleased zones must never appear doable');
-const zone=state(regionLevel('SUNSCAR'),'SUNSCAR',{
- defeatedBossIds:['FALLEN_KNIGHT'],exploredRouteIds:['SCOUT_KINGS_ROAD'],
+// Sunscar's sub-areas are independent regions now, so what used to be an area gate inside
+// one SUNSCAR region is an ordinary region gate: Saffron Gate is the chapter's entry
+// (Level 26) and Mirage Basin, which holds Glassfin, sits later at Level 38 behind its own
+// link in the scouting chain. The gate being checked is the same one either way.
+const SUNSCAR_ROUTES=['SCOUT_KINGS_ROAD','SCOUT_SUNSCAR','SCOUT_SUNSCAR_SCORCHWIND'];
+const zone=state(regionLevel('SAFFRON_GATE'),'SAFFRON_GATE',{
+ defeatedBossIds:['FALLEN_KNIGHT'],exploredRouteIds:SUNSCAR_ROUTES,
 });
 check(entry(zone,'OASIS_CARP_POOL',1).status==='skill-locked','Unlocked region must still check profession level');
-const glassfinArea=regionalArea('SUNSCAR','ZONE_008');
-if(!glassfinArea)throw new Error('Mirage Basin area exists');
-const earlySunscar=state(glassfinArea.minLevel-1,'SUNSCAR',{
- defeatedBossIds:['FALLEN_KNIGHT'],exploredRouteIds:['SCOUT_KINGS_ROAD'],
+const glassfinLevel=regionLevel('MIRAGE_BASIN');
+const earlySunscar=state(glassfinLevel-1,'SAFFRON_GATE',{
+ defeatedBossIds:['FALLEN_KNIGHT'],exploredRouteIds:SUNSCAR_ROUTES,
 });
-const glassfin=entry(earlySunscar,'GLASSFIN_POOL',100);
-check(glassfin.status==='area-locked'&&glassfin.area?.id==='ZONE_008','High profession level cannot bypass character subarea level');
-const advancedSunscar=state(glassfinArea.minLevel,'SUNSCAR',{
- defeatedBossIds:['FALLEN_KNIGHT'],exploredRouteIds:['SCOUT_KINGS_ROAD'],
+check(entry(earlySunscar,'GLASSFIN_POOL',100).status==='zone-locked','High profession level cannot bypass the character level of a later region in the same chapter');
+const advancedSunscar=state(glassfinLevel,'MIRAGE_BASIN',{
+ defeatedBossIds:['FALLEN_KNIGHT'],exploredRouteIds:SUNSCAR_ROUTES,
 });
-check(entry(advancedSunscar,'GLASSFIN_POOL',100).status==='ready','Area and profession level together unlock current node');
-check(entry({...advancedSunscar,currentRegionId:'GREENFIELDS'},'GLASSFIN_POOL',100).status==='travel','Reachable regional area should show travel not locked');
-const progressing=state(glassfinArea.minLevel,'SUNSCAR',{
- defeatedBossIds:['FALLEN_KNIGHT'],exploredRouteIds:['SCOUT_KINGS_ROAD'],
+check(entry(advancedSunscar,'GLASSFIN_POOL',100).status==='ready','Region and profession level together unlock current node');
+check(entry({...advancedSunscar,currentRegionId:'SAFFRON_GATE'},'GLASSFIN_POOL',100).status==='travel','Reachable later region should show travel not locked');
+const progressing=state(glassfinLevel,'MIRAGE_BASIN',{
+ defeatedBossIds:['FALLEN_KNIGHT'],exploredRouteIds:SUNSCAR_ROUTES,
  skills:[{skillId:'mining',level:100,xp:0},{skillId:'woodcutting',level:100,xp:0},{skillId:'fishing',level:100,xp:0},{skillId:'herbalism',level:100,xp:0}] as GameState['skills'],
 });
 const regional=regionalGatheringNodes(progressing);
-check(regional.length>0&&regional.every(row=>row.zoneId==='SUNSCAR'),'Regional view only shows the selected region');
+check(regional.length>0&&regional.every(row=>row.zoneId==='MIRAGE_BASIN'),'Regional view only shows the selected region');
 check(regional.every((row,i)=>i===0||gatheringNodeAvailability(progressing,regional[i-1]).rank<=gatheringNodeAvailability(progressing,row).rank),'Regional list sorts doable activities before locked areas');
 for(const skillId of ['mining','woodcutting','fishing','herbalism'] as GatheringSkillId[]){
  check(nodes.some(row=>row.skillId===skillId),'Missing resource catalog for '+skillId);
- check(regional.some(row=>row.skillId===skillId),'Regional gathering must include '+skillId);
+ // Promotion split one four-skill SUNSCAR region into four that each specialize (Mirage
+ // Basin has no Woodcutting, Tyrant's Crown no Fishing), so full coverage is a property of
+ // the chapter, not of any single region. regional-skill-loops owns the per-loop checks.
+ check(nodes.some(row=>row.skillId===skillId&&SUNSCAR_CHAPTER_IDS.has(row.zoneId)),'Sunscar must offer '+skillId+' somewhere in the chapter');
  check(nodes.filter(row=>row.skillId===skillId).every(row=>typeof gatheringNodeAvailability(progressing,row).rank==='number'),'Availability must cover every '+skillId+' node');
 }
-console.log('PASS: all gathering skills distinguish current, travel, level, area, route and unreleased-zone locks');
+console.log('PASS: all gathering skills distinguish current, travel, level, route and unreleased-zone locks');
 
 const travelGoal=(id:string):WorkingTowardDestination=>{const target=node(id);return {kind:'skills',skillId:target.skillId,mode:'gathering',actionId:target.id,regionId:target.zoneId,button:'Travel',detail:target.name};};
 const fishingGoal=travelGoal('SILVERBROOK_SHOAL');
@@ -73,9 +79,9 @@ check(!contextualTravelObjective(state(1),fishingGoal)?.canTravel,'Character reg
 check(!contextualTravelObjective(state(regionLevel('OLD_MINES')),travelGoal('CAVE_LOACH_POOL'))?.canTravel,'Scouting gate is not bypassed by contextual travel');
 check(!contextualTravelObjective(state(100),travelGoal('EMBERFIN_POOL'))?.canStart,'Unreleased regions cannot auto-start');
 const lockedArea=contextualTravelObjective({...earlySunscar,skills:progressing.skills},travelGoal('GLASSFIN_POOL'));
-check(lockedArea?.canTravel&&!lockedArea.canStart&&lockedArea.area?.id==='ZONE_008','Character subarea gate blocks start and preserves area identity');
+check(!lockedArea?.canTravel&&!lockedArea?.canStart&&lockedArea?.region.id==='MIRAGE_BASIN','Character level gate blocks travel and start while still naming the target region');
 const crossRegion=contextualTravelObjective({...progressing,currentRegionId:'GREENFIELDS'},travelGoal('GLASSFIN_POOL'));
-check(crossRegion?.canStart&&crossRegion.area?.id==='ZONE_008'&&crossRegion.region.id==='SUNSCAR','Cross-chapter goal resolves exact area and node');
+check(crossRegion?.canStart&&crossRegion.region.id==='MIRAGE_BASIN','Cross-chapter goal resolves the exact region and node');
 const wrongRegion:WorkingTowardDestination={kind:'skills',mode:'gathering',actionId:'SILVERBROOK_SHOAL',regionId:'GREENFIELDS',button:'Travel',detail:'Mismatch'};
 check(!contextualTravelObjective(fishingSource,wrongRegion)?.canStart,'Mismatched target and region cannot auto-start');
 console.log('PASS: contextual travel destination, arrival, region and activity gates');

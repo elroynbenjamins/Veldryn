@@ -44824,17 +44824,13 @@ var CLASS_SCALING_SEEDS = Object.freeze({
   DAWNKEEPER: { shares: [0.45, 0.25, 0.3], defensePerAttack: 1.50975, hpPerAttack: 4.03345, offenseAtReference: 1.17 },
   STONECALLER: { shares: [0.45, 0.2, 0.35], defensePerAttack: 0.99013, hpPerAttack: 3.58745, offenseAtReference: 1.033 }
 });
-var weightsFor = (total, seed) => Object.freeze({
-  attack: total * seed.shares[0],
-  defense: total * seed.shares[1] / seed.defensePerAttack,
-  hp: total * seed.shares[2] / seed.hpPerAttack
-});
 var ATTACK_SCALED = Object.freeze({
   shares: [1, 0, 0],
   reference: Object.freeze({ defensePerAttack: 0, hpPerAttack: 0 }),
-  offense: Object.freeze({ attack: 1, defense: 0, hp: 0 }),
-  power: LEGACY_POWER_WEIGHTS,
-  rating: LEGACY_RATING_WEIGHTS
+  scaled: false,
+  offenseAtReference: 1,
+  powerAtReference: 0,
+  ratingAtReference: 0
 });
 var CLASS_COMBAT_SCALING = Object.freeze(
   Object.fromEntries(Object.keys(CLASS_EQUIPMENT_ATTACK_SHARE).map((id) => {
@@ -44844,28 +44840,42 @@ var CLASS_COMBAT_SCALING = Object.freeze(
     return [id, Object.freeze({
       shares: seed.shares,
       reference: Object.freeze({ defensePerAttack: seed.defensePerAttack, hpPerAttack: seed.hpPerAttack }),
-      offense: weightsFor(seed.offenseAtReference, seed),
-      power: weightsFor(atReference(LEGACY_POWER_WEIGHTS), seed),
-      rating: weightsFor(atReference(LEGACY_RATING_WEIGHTS), seed)
+      scaled: true,
+      offenseAtReference: seed.offenseAtReference,
+      powerAtReference: atReference(LEGACY_POWER_WEIGHTS),
+      ratingAtReference: atReference(LEGACY_RATING_WEIGHTS)
     })];
   }))
 );
 var nonNegative = (value) => Number.isFinite(value) ? Math.max(0, value) : 0;
 var applyWeights = (w, attack, defense, hp) => w.attack * nonNegative(attack) + w.defense * nonNegative(defense) + w.hp * nonNegative(hp);
+var MIN_RATIO = 1e-4;
+function scalingFactor(scaling, attack, defense, hp) {
+  const a = nonNegative(attack);
+  if (a <= 0) return 0;
+  const [, defenseShare, hpShare] = scaling.shares;
+  const defenseRatio = Math.max(nonNegative(defense) / a, MIN_RATIO) / scaling.reference.defensePerAttack;
+  const hpRatio = Math.max(nonNegative(hp) / a, MIN_RATIO) / scaling.reference.hpPerAttack;
+  return Math.pow(defenseRatio, defenseShare) * Math.pow(hpRatio, hpShare);
+}
+var project = (scaling, perAttack, attack, defense, hp) => {
+  const value = nonNegative(attack) * perAttack * scalingFactor(scaling, attack, defense, hp);
+  return Number.isFinite(value) ? Math.max(0, value) : 0;
+};
 function classScaledOffense(classId, attack, defense, hp) {
   const scaling = CLASS_COMBAT_SCALING[classId];
-  if (!scaling) return nonNegative(attack);
-  return applyWeights(scaling.offense, attack, defense, hp);
+  if (!scaling?.scaled) return nonNegative(attack);
+  return project(scaling, scaling.offenseAtReference, attack, defense, hp);
 }
 function classScaledRating(classId, attack, defense, hp) {
   const scaling = CLASS_COMBAT_SCALING[classId];
-  if (!scaling) return applyWeights(LEGACY_RATING_WEIGHTS, attack, defense, hp);
-  return applyWeights(scaling.rating, attack, defense, hp);
+  if (!scaling?.scaled) return applyWeights(LEGACY_RATING_WEIGHTS, attack, defense, hp);
+  return project(scaling, scaling.ratingAtReference, attack, defense, hp);
 }
 function classScaledPower(classId, attack, defense, hp) {
   const scaling = CLASS_COMBAT_SCALING[classId];
-  if (!scaling) return applyWeights(LEGACY_POWER_WEIGHTS, attack, defense, hp);
-  return applyWeights(scaling.power, attack, defense, hp);
+  if (!scaling?.scaled) return applyWeights(LEGACY_POWER_WEIGHTS, attack, defense, hp);
+  return project(scaling, scaling.powerAtReference, attack, defense, hp);
 }
 
 // ../apps/mobile/src/core/combat-timing.ts
@@ -58230,15 +58240,15 @@ function mitigation(defense) {
   return clamp8(defense / Math.max(1, defense + 110), 0, 0.72);
 }
 var FALLEN_KNIGHT_SKILL_KITS = {
-  IRONWARDEN: { damageShare: 0.08, guard: 0.55, pressure: 2.15, resilience: 1.317 },
-  BASTION: { damageShare: 0.06, guard: 0.42, followupGuard: 0.16, pressure: 2.31, resilience: 1.254 },
-  DREADGUARD: { damageShare: 0.1, guard: 0.45, recoverPrevented: 0.3, pressure: 1.78, resilience: 1.181 },
+  IRONWARDEN: { damageShare: 0.08, guard: 0.55, pressure: 2.15, resilience: 1.28 },
+  BASTION: { damageShare: 0.06, guard: 0.42, followupGuard: 0.16, pressure: 2.31, resilience: 1.21 },
+  DREADGUARD: { damageShare: 0.1, guard: 0.45, recoverPrevented: 0.3, pressure: 1.78, resilience: 1.15 },
   WAYFINDER: { damageShare: 0.33, strikeTune: 1.2, pressure: 0.36, resilience: 1.8 },
   RAVAGER: { damageShare: 0.3, strikeTune: 1.12, pressure: 0.378, resilience: 1.9 },
   HEXWEAVER: { damageShare: 0.35, pressure: 0.41, resilience: 1.8 },
   KNIFE_DANCER: { damageShare: 0.35, strikeTune: 1.18, pressure: 0.41, resilience: 2 },
-  DAWNKEEPER: { damageShare: 0.14, heal: 0.8, pressure: 1.99, resilience: 1.46 },
-  STONECALLER: { damageShare: 0.16, guard: 0.5, recoverPrevented: 0.2, pressure: 1.6, resilience: 1.51 }
+  DAWNKEEPER: { damageShare: 0.18, heal: 0.8, pressure: 1.99, resilience: 1.15 },
+  STONECALLER: { damageShare: 0.26, guard: 0.5, recoverPrevented: 0.2, pressure: 1.6, resilience: 1.23 }
 };
 function classSkillDamageShare(classId) {
   return Object.prototype.hasOwnProperty.call(FALLEN_KNIGHT_SKILL_KITS, classId) ? FALLEN_KNIGHT_SKILL_KITS[classId].damageShare : 0;
@@ -58291,7 +58301,7 @@ var SAND_TYRANT_ENCOUNTER = {
   phase2At: 0.66,
   phase3At: 0.33,
   pressure: { IRONWARDEN: 4.42, BASTION: 5.5, DREADGUARD: 3.45, WAYFINDER: 0.508, RAVAGER: 0.52, HEXWEAVER: 0.515, KNIFE_DANCER: 0.565, DAWNKEEPER: 4.18, STONECALLER: 2.71 },
-  resilience: { IRONWARDEN: 1.314, BASTION: 1.094, DREADGUARD: 1.208, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.53, STONECALLER: 1.5 },
+  resilience: { IRONWARDEN: 1.3, BASTION: 1.01, DREADGUARD: 1.19, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.18, STONECALLER: 1.11 },
   basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
   heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900 },
   collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250 },
@@ -58321,8 +58331,8 @@ var FROST_WYRM_ENCOUNTER = {
   maxDurationMs: 1e5,
   phase2At: 0.68,
   phase3At: 0.32,
-  pressure: { IRONWARDEN: 3.827, BASTION: 4.233, DREADGUARD: 3.8, WAYFINDER: 0.3086, RAVAGER: 0.2968, HEXWEAVER: 0.3268, KNIFE_DANCER: 0.311, DAWNKEEPER: 3.1, STONECALLER: 1.75 },
-  resilience: { IRONWARDEN: 0.86, BASTION: 0.832, DREADGUARD: 0.695, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 1.02, STONECALLER: 1.12 },
+  pressure: { IRONWARDEN: 3.827, BASTION: 4.233, DREADGUARD: 3.8, WAYFINDER: 0.3086, RAVAGER: 0.2968, HEXWEAVER: 0.3268, KNIFE_DANCER: 0.311, DAWNKEEPER: 3.05, STONECALLER: 1.75 },
+  resilience: { IRONWARDEN: 0.88, BASTION: 0.79, DREADGUARD: 0.68, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 0.82, STONECALLER: 0.82 },
   basic: { id: "FROST_FANG", label: "Frost Fang", coeff: 1, telegraphMs: 0 },
   heavy: { id: "WYRM_DIVE", label: "Wyrm Dive", coeff: 1.62, telegraphMs: 900 },
   collapse: { id: "FROST_BREATH", label: "Frost Breath", coeff: 1.38, telegraphMs: 1250 },

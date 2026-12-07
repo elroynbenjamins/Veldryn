@@ -636,17 +636,13 @@ var CLASS_SCALING_SEEDS = Object.freeze({
   DAWNKEEPER: { shares: [0.45, 0.25, 0.3], defensePerAttack: 1.50975, hpPerAttack: 4.03345, offenseAtReference: 1.17 },
   STONECALLER: { shares: [0.45, 0.2, 0.35], defensePerAttack: 0.99013, hpPerAttack: 3.58745, offenseAtReference: 1.033 }
 });
-var weightsFor = (total, seed) => Object.freeze({
-  attack: total * seed.shares[0],
-  defense: total * seed.shares[1] / seed.defensePerAttack,
-  hp: total * seed.shares[2] / seed.hpPerAttack
-});
 var ATTACK_SCALED = Object.freeze({
   shares: [1, 0, 0],
   reference: Object.freeze({ defensePerAttack: 0, hpPerAttack: 0 }),
-  offense: Object.freeze({ attack: 1, defense: 0, hp: 0 }),
-  power: LEGACY_POWER_WEIGHTS,
-  rating: LEGACY_RATING_WEIGHTS
+  scaled: false,
+  offenseAtReference: 1,
+  powerAtReference: 0,
+  ratingAtReference: 0
 });
 var CLASS_COMBAT_SCALING = Object.freeze(
   Object.fromEntries(Object.keys(CLASS_EQUIPMENT_ATTACK_SHARE).map((id) => {
@@ -656,28 +652,42 @@ var CLASS_COMBAT_SCALING = Object.freeze(
     return [id, Object.freeze({
       shares: seed.shares,
       reference: Object.freeze({ defensePerAttack: seed.defensePerAttack, hpPerAttack: seed.hpPerAttack }),
-      offense: weightsFor(seed.offenseAtReference, seed),
-      power: weightsFor(atReference(LEGACY_POWER_WEIGHTS), seed),
-      rating: weightsFor(atReference(LEGACY_RATING_WEIGHTS), seed)
+      scaled: true,
+      offenseAtReference: seed.offenseAtReference,
+      powerAtReference: atReference(LEGACY_POWER_WEIGHTS),
+      ratingAtReference: atReference(LEGACY_RATING_WEIGHTS)
     })];
   }))
 );
 var nonNegative = (value) => Number.isFinite(value) ? Math.max(0, value) : 0;
 var applyWeights = (w, attack, defense, hp) => w.attack * nonNegative(attack) + w.defense * nonNegative(defense) + w.hp * nonNegative(hp);
+var MIN_RATIO = 1e-4;
+function scalingFactor(scaling, attack, defense, hp) {
+  const a = nonNegative(attack);
+  if (a <= 0) return 0;
+  const [, defenseShare, hpShare] = scaling.shares;
+  const defenseRatio = Math.max(nonNegative(defense) / a, MIN_RATIO) / scaling.reference.defensePerAttack;
+  const hpRatio = Math.max(nonNegative(hp) / a, MIN_RATIO) / scaling.reference.hpPerAttack;
+  return Math.pow(defenseRatio, defenseShare) * Math.pow(hpRatio, hpShare);
+}
+var project = (scaling, perAttack, attack, defense, hp) => {
+  const value = nonNegative(attack) * perAttack * scalingFactor(scaling, attack, defense, hp);
+  return Number.isFinite(value) ? Math.max(0, value) : 0;
+};
 function classScaledOffense(classId, attack, defense, hp) {
   const scaling = CLASS_COMBAT_SCALING[classId];
-  if (!scaling) return nonNegative(attack);
-  return applyWeights(scaling.offense, attack, defense, hp);
+  if (!scaling?.scaled) return nonNegative(attack);
+  return project(scaling, scaling.offenseAtReference, attack, defense, hp);
 }
 function classScaledRating(classId, attack, defense, hp) {
   const scaling = CLASS_COMBAT_SCALING[classId];
-  if (!scaling) return applyWeights(LEGACY_RATING_WEIGHTS, attack, defense, hp);
-  return applyWeights(scaling.rating, attack, defense, hp);
+  if (!scaling?.scaled) return applyWeights(LEGACY_RATING_WEIGHTS, attack, defense, hp);
+  return project(scaling, scaling.ratingAtReference, attack, defense, hp);
 }
 function classScaledPower(classId, attack, defense, hp) {
   const scaling = CLASS_COMBAT_SCALING[classId];
-  if (!scaling) return applyWeights(LEGACY_POWER_WEIGHTS, attack, defense, hp);
-  return applyWeights(scaling.power, attack, defense, hp);
+  if (!scaling?.scaled) return applyWeights(LEGACY_POWER_WEIGHTS, attack, defense, hp);
+  return project(scaling, scaling.powerAtReference, attack, defense, hp);
 }
 
 // ../apps/mobile/src/core/companion-mastery.ts

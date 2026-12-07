@@ -152,7 +152,7 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
       <UiIcon name="world" size={20}/><Text style={s.releaseTitle} numberOfLines={1}>{a('Community Roadmap')}</Text><UiIcon name="next" size={16}/>
      </Pressable>:null}
      <Pressable accessibilityRole="button" accessibilityLabel={a('Store')} accessibilityHint={a('Open the Veldryn Store')} onPress={()=>onNavigate('Store')} style={({pressed})=>[s.accountShortcut,pressed&&s.pressed]}>
-      <UiIcon name="rewards" size={20}/><Text style={s.releaseTitle}>{a('Store')}</Text><UiIcon name="next" size={18}/>
+      <UiIcon name="rewards" size={20}/><Text style={s.releaseTitle}>{a('Store')}</Text><UiIcon name="next" size={16}/>
      </Pressable>
     </View>
     {onOpenUpdates?<View style={s.releaseGroup}>

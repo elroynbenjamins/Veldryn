@@ -45164,6 +45164,13 @@ function huntClassSurvivalEvents(events, input) {
   return result;
 }
 
+// ../apps/mobile/src/core/balance-zone.ts
+var SUNSCAR_ZONES = /* @__PURE__ */ new Set(["Saffron Gate", "Scorchwind Flats", "Mirage Basin", "Tyrant's Crown"]);
+var FROSTMARCH_ZONES = /* @__PURE__ */ new Set(["Thawgate", "Whitepine Reach", "Shiverlake", "Wyrmspine"]);
+function balanceZone(zone) {
+  return SUNSCAR_ZONES.has(zone) ? "Sunscar" : FROSTMARCH_ZONES.has(zone) ? "Frostmarch" : zone;
+}
+
 // ../apps/mobile/src/core/ordinary-hunt.ts
 var SEARCH_RANGES = {
   Greenfields: [3, 6],
@@ -45176,13 +45183,13 @@ var SEARCH_RANGES = {
   Ashlands: [8, 12]
 };
 function usesDamageDrivenHunts(zone) {
-  return Object.prototype.hasOwnProperty.call(SEARCH_RANGES, zone);
+  return Object.prototype.hasOwnProperty.call(SEARCH_RANGES, balanceZone(zone));
 }
 var QUICK_FIRST_SEARCH_SECONDS = 1.5;
 var clamp3 = (v, low, high) => Math.max(low, Math.min(high, Number.isFinite(v) ? v : low));
 var round2 = (v) => Math.round(v * 1e3) / 1e3;
 function regionalHuntPlan(options) {
-  const range = SEARCH_RANGES[options.zone];
+  const range = SEARCH_RANGES[balanceZone(options.zone)];
   if (!range) throw new Error("Damage-driven hunt is not enabled in this region");
   const seed = options.seed, monsterHp = Math.max(1, Math.ceil(options.monsterHp));
   const environmentTime = clamp3(options.environmentTimeMultiplier, 0.5, 2), rolledSearch = round2((range[0] + (range[1] - range[0]) * random01(seed + ":search", 0)) * environmentTime);
@@ -46818,7 +46825,7 @@ function enemyFamilyMasteryPointsPerKill(monsterId) {
   const monster = MONSTERS.find((row) => row.id === monsterId && !row.boss);
   if (!monster) return 0;
   const byLevel = monster.level >= 75 ? 6 : monster.level >= 55 ? 4 : monster.level >= 35 ? 3 : monster.level >= 20 ? 2 : 1;
-  return Math.max(1, Math.min(6, Math.max(FAMILY_MASTERY_ZONE_REWARDS[monster.zone] ?? 1, byLevel)));
+  return Math.max(1, Math.min(6, Math.max(FAMILY_MASTERY_ZONE_REWARDS[balanceZone(monster.zone)] ?? 1, byLevel)));
 }
 function normalizeEnemyFamilyMastery(raw2) {
   const data = raw2 && typeof raw2 === "object" && !Array.isArray(raw2) ? raw2 : {};
@@ -47538,7 +47545,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation2, vari
   return crit ? normal * critMultiplier : normal;
 }
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -47619,7 +47626,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash3, _key) {
     super();
@@ -47687,7 +47694,7 @@ var HMAC = class extends Hash {
 var hmac = (hash3, key, message) => new HMAC(hash3, key).update(message).digest();
 hmac.create = (hash3, key) => new HMAC(hash3, key);
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -47807,7 +47814,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -47947,7 +47954,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// ../../Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -54069,7 +54076,8 @@ function cumulativeMonsterUnlockIds(state) {
   const original = state.unlockedMonsterIds ?? [];
   if (!furthest) return original;
   const released = WORLD_ZONES.filter((zone) => !worldZoneInDevelopment(zone));
-  const maxIndex = released.findIndex((zone) => zone.id === furthest.id);
+  const chapterIds = SUNSCAR_CHAPTER_IDS.has(furthest.id) ? SUNSCAR_CHAPTER_IDS : FROSTMARCH_CHAPTER_IDS.has(furthest.id) ? FROSTMARCH_CHAPTER_IDS : void 0;
+  const maxIndex = released.reduce((highest, zone, index) => zone.id === furthest.id || chapterIds?.has(zone.id) ? Math.max(highest, index) : highest, -1);
   const level = state.character?.level ?? 0;
   const eligible = MONSTERS.filter((monster) => !monster.boss && (!REGIONAL_CHAPTER_NEW_MONSTER_IDS.has(monster.id) || level >= monster.unlockLevel) && released.some((zone, index) => index <= maxIndex && zone.name === monster.zone)).map((monster) => monster.id);
   return [.../* @__PURE__ */ new Set([...original, ...eligible])];
@@ -59118,7 +59126,7 @@ function removeItemStacksPreservingCopies(stacks, itemId, quantity2) {
 function regionalMonsterPressureBand(monsterId) {
   const m = MONSTERS.find((row) => row.id === monsterId);
   if (!m || m.boss) return "hard";
-  const peers = MONSTERS.filter((row) => !row.boss && row.zone === m.zone).sort((a, b) => a.level - b.level || a.attack - b.attack);
+  const peers = MONSTERS.filter((row) => !row.boss && balanceZone(row.zone) === balanceZone(m.zone)).sort((a, b) => a.level - b.level || a.attack - b.attack);
   if (peers.length <= 1) return "standard";
   const index = peers.findIndex((row) => row.id === monsterId);
   if (index <= Math.floor((peers.length - 1) * 0.25)) return "entry";
@@ -59146,8 +59154,9 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
   const setOutput = secondary.playerOutputMultiplier * setCombat.penetrationMultiplier * classCounter.outputMultiplier * (1 + skillEffects.potency) * (usesDamageDrivenHunts(m.zone) ? 1 : 1 + skillEffects.penetration);
   const combatCandy = eventCandyUtilityMultiplier(state, nowMs, "combat");
   const supplyCombatSpeed = dailySupplySpeedMultiplier(state, "combat_speed", elapsedForSupply);
-  const regionalGearTier = m.zone === "Silverbrook" ? m.level >= 20 ? 2 : 1 : m.zone === "Ironwood Forest" ? m.level >= 14 ? 2 : 1 : m.zone === "Old Mines" ? 2 : m.zone === "King's Road" ? 2 : m.zone === "Sunscar" ? m.level >= 42 ? 4 : 3 : m.zone === "Frostmarch" ? m.level >= 67 ? 6 : 5 : m.zone === "Ashlands" ? m.level >= 82 ? 7 : 6 : void 0;
-  const expectedTier = regionalGearTier === void 0 ? regionalMonsterPressureBand(m.id) === "hard" ? m.level >= 22 ? 2 : m.level >= 10 ? 1 : 0 : 0 : m.zone === "Frostmarch" ? Math.min(MAX_RELEASED_EQUIPMENT_TIER, regionalGearTier) : regionalGearTier;
+  const balance = balanceZone(m.zone);
+  const regionalGearTier = balance === "Silverbrook" ? m.level >= 20 ? 2 : 1 : balance === "Ironwood Forest" ? m.level >= 14 ? 2 : 1 : balance === "Old Mines" ? 2 : balance === "King's Road" ? 2 : balance === "Sunscar" ? m.level >= 42 ? 4 : 3 : balance === "Frostmarch" ? m.level >= 67 ? 6 : 5 : balance === "Ashlands" ? m.level >= 82 ? 7 : 6 : void 0;
+  const expectedTier = regionalGearTier === void 0 ? regionalMonsterPressureBand(m.id) === "hard" ? m.level >= 22 ? 2 : m.level >= 10 ? 1 : 0 : 0 : balance === "Frostmarch" ? Math.min(MAX_RELEASED_EQUIPMENT_TIER, regionalGearTier) : regionalGearTier;
   const tierGap = regionalEquippedTierGap(state, expectedTier);
   const progressionSpeedPenalty = tierGap === 0 ? 1 : Math.max(0.5, 1 - tierGap * 0.24);
   const progressionDamagePenalty = tierGap === 0 ? 1 : 1 + tierGap * 0.2;
@@ -59182,9 +59191,9 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
 function combatEncounterDamage(runtime, champion = false, enemyAttackCount, fightSeconds) {
   const { m, c, stats: stats4, modifiers, companion, style, tactic, effectGems, setCombat, secondary, classCounter, boostedDefense, killCycleSeconds } = runtime;
   const raw2 = Math.max(1, Math.round(m.attack * COMBAT_MONSTER_DAMAGE_SCALE) - Math.floor(boostedDefense * 0.58));
-  const regionalPressure = (REGIONAL_COMBAT_PRESSURE[m.zone] ?? 1) * REGIONAL_MONSTER_PRESSURE_MULTIPLIER[regionalMonsterPressureBand(m.id)];
-  const damage = Math.max(0.1, (raw2 * 0.48 + m.level * 0.16) * (REGIONAL_HUNT_DAMAGE_TUNING[m.zone] ?? 1) * regionalPressure * secondary.incomingPressureMultiplier * classCounter.incomingMultiplier * style.damageTakenMultiplier * tactic.damageTakenMultiplier * (champion ? CHAMPION_DAMAGE_MULTIPLIER : 1) * modifiers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (c.preparation ? preparationEffects(c.preparation).damage : 1) * runtime.progressionDamagePenalty);
-  const floor = Math.max(REGIONAL_MIN_ATTRITION_HP_PER_HOUR[m.zone] ?? 0, stats4.hp * MIN_UNHEALED_HP_FRACTION_PER_HOUR) * runtime.gearAttritionMultiplier * killCycleSeconds / 3600;
+  const regionalPressure = (REGIONAL_COMBAT_PRESSURE[balanceZone(m.zone)] ?? 1) * REGIONAL_MONSTER_PRESSURE_MULTIPLIER[regionalMonsterPressureBand(m.id)];
+  const damage = Math.max(0.1, (raw2 * 0.48 + m.level * 0.16) * (REGIONAL_HUNT_DAMAGE_TUNING[balanceZone(m.zone)] ?? 1) * regionalPressure * secondary.incomingPressureMultiplier * classCounter.incomingMultiplier * style.damageTakenMultiplier * tactic.damageTakenMultiplier * (champion ? CHAMPION_DAMAGE_MULTIPLIER : 1) * modifiers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (c.preparation ? preparationEffects(c.preparation).damage : 1) * runtime.progressionDamagePenalty);
+  const floor = Math.max(REGIONAL_MIN_ATTRITION_HP_PER_HOUR[balanceZone(m.zone)] ?? 0, stats4.hp * MIN_UNHEALED_HP_FRACTION_PER_HOUR) * runtime.gearAttritionMultiplier * killCycleSeconds / 3600;
   const fatigue = runtime.huntOptions ? Math.max(floor, Math.min(stats4.hp * 6e-4, m.hp * 0.02) * runtime.gearAttritionMultiplier) : 0;
   const huntPlan = runtime.huntOptions && (enemyAttackCount === void 0 || fightSeconds === void 0) ? regionalHuntPlan(runtime.huntOptions) : void 0;
   const attackCount = enemyAttackCount ?? huntPlan?.enemyAttackCount ?? 1;

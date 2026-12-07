@@ -43,18 +43,18 @@ const REGION_RE=/^(\S+)\s/;
 // and alternate archetypes explicitly so the Workshop never guesses their profile from role.
 const catalogueProfiles=new Map([
  ...EQUIPMENT_V2_PIECES.map(p=>[p.id,p.profile] as const),
- ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap(p=>([1,2,3,4] as const).map(tier=>[
+ ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap(p=>([1,2,3,4,5] as const).map(tier=>[
   'EQ2_WEAPON_T'+tier+'_'+p.classId,p.profile,
  ] as const)),
- ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap(p=>([1,2,3,4] as const).map(tier=>[
+ ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap(p=>([1,2,3,4,5] as const).map(tier=>[
   'EQ2_ALT_WEAPON_T'+tier+'_'+p.classId,p.profile,
  ] as const)),
 ]);
 const catalogueWeaponHands=new Map([
- ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap(p=>([1,2,3,4] as const).map(tier=>[
+ ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap(p=>([1,2,3,4,5] as const).map(tier=>[
   'EQ2_WEAPON_T'+tier+'_'+p.classId,p.hands,
  ] as const)),
- ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap(p=>([1,2,3,4] as const).map(tier=>[
+ ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap(p=>([1,2,3,4,5] as const).map(tier=>[
   'EQ2_ALT_WEAPON_T'+tier+'_'+p.classId,p.hands,
  ] as const)),
 ]);

@@ -33,7 +33,7 @@ const pieces=LAUNCH_PIECES_V2.map(([id,name,tier,slot,role,classRestriction,setI
  ({id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel:wearLevel??1,recipe})).filter(isEq2LivePiece);
 
 export const EQ2_GEAR_ITEMS:Eq2GearItemDef[]=pieces.map(p=>{
- const stats=workshopStatsV2({tier:p.tier,slot:p.slot,profile:workshopProfileV2(p),rare:isEq2RareSet(p.setId)},50);
+ const stats=workshopStatsV2({id:p.id,tier:p.tier,slot:p.slot,profile:workshopProfileV2(p),rare:isEq2RareSet(p.setId)},50);
  return {
   id:p.id,name:p.name,type:'gear',slot:p.slot,attack:round(stats.attack),defense:round(stats.defense),hp:round(stats.hp),
   readiness:Math.max(1,Math.ceil(p.wearLevel/4)),value:Math.max(10,p.wearLevel*p.tier*12),

@@ -7,7 +7,9 @@ import {GATHERING} from '../src/content/skills';
 import {ALCHEMY_RECIPES} from '../src/content/alchemy';
 import {LAUNCH_PIECES_V2,LAUNCH_MATERIALS_V2} from '../src/content/equipment-v2-launch-preview.generated';
 import {EQ2_MATERIAL_IDS,eq2MaterialSourceGaps} from '../src/content/equipment-v2-materials';
-import {EQ2_BLUEPRINT_ITEMS,EQ2_GEAR_RECIPES} from '../src/content/equipment-v2-items';
+import {EQ2_BLUEPRINT_ITEMS,EQ2_GEAR_ITEMS,EQ2_GEAR_RECIPES} from '../src/content/equipment-v2-items';
+import {EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_CLASS_ALT_WEAPONS} from '../src/content/equipment-v2-catalog';
+import {workshopProfileV2} from '../src/core/workshop-v2';
 import {EQ2_SETS} from '../src/content/equipment-v2-sets';
 import {equipmentSetDef} from '../src/content/equipment-sets';
 import {eq2BlueprintKnowledgeId,eq2RuntimeSetId,isEq2LivePiece} from '../src/content/equipment-v2-ids';
@@ -51,6 +53,36 @@ for(const [id,,tier,slot,,,setId,,,,recipe] of LIVE_PIECES){
 }
 assert.equal(EQ2_GEAR_RECIPES.length,craftable);
 assert.ok(equipmentBonusConfig(LIVE_PIECES.find(p=>!p[6]&&p[3]==='offhand')![0],'common'),'set-less off-hands roll bonus stats too');
+
+// 3. Weapon archetypes: authored primary/alternate profiles must win over role fallbacks.
+const weaponRoles:Record<string,'tank'|'damage'|'support'>={
+ IRONWARDEN:'tank',BASTION:'tank',DREADGUARD:'tank',WAYFINDER:'damage',RAVAGER:'damage',
+ HEXWEAVER:'damage',KNIFE_DANCER:'damage',DAWNKEEPER:'support',STONECALLER:'support',
+};
+for(const weapon of EQUIPMENT_V2_CLASS_WEAPONS)for(const tier of [1,2,3,4,5] as const){
+ const id='EQ2_WEAPON_T'+tier+'_'+weapon.classId;
+ assert.equal(workshopProfileV2({id,slot:'weapon',role:weaponRoles[weapon.classId]}),weapon.profile,
+  'primary weapon keeps its authored stat profile: '+id);
+}
+for(const primary of EQUIPMENT_V2_CLASS_WEAPONS){
+ const alternate=EQUIPMENT_V2_CLASS_ALT_WEAPONS.find(row=>row.classId===primary.classId)!;
+ assert.notEqual(primary.profile,alternate.profile,
+  'primary and alternate weapon archetypes must have different base-stat identities: '+primary.classId);
+}
+for(const weapon of EQUIPMENT_V2_CLASS_ALT_WEAPONS)for(const tier of [1,2,3,4,5] as const){
+ const id='EQ2_ALT_WEAPON_T'+tier+'_'+weapon.classId;
+ assert.equal(workshopProfileV2({id,slot:'weapon',role:weaponRoles[weapon.classId]}),weapon.profile,
+  'alternate weapon keeps its authored stat profile: '+id);
+}
+const sunscarSword=EQ2_GEAR_ITEMS.find(item=>item.id==='EQ2_WEAPON_T3_IRONWARDEN')!;
+const sunscarGreathammer=EQ2_GEAR_ITEMS.find(item=>item.id==='EQ2_ALT_WEAPON_T3_IRONWARDEN')!;
+assert.ok(sunscarSword&&sunscarGreathammer,'both Sunscar Ironwarden weapon variants are live gear');
+assert.ok(sunscarSword.attack>0&&sunscarSword.defense>0&&sunscarSword.hp===0,
+ 'the one-handed Oathbound Sword is an attack/defense weapon');
+assert.ok(sunscarGreathammer.attack>0&&sunscarGreathammer.hp>0&&sunscarGreathammer.defense===0,
+ 'the two-handed Oathbound Greathammer is an attack/health weapon');
+assert.ok(sunscarGreathammer.attack>sunscarSword.attack&&sunscarGreathammer.hp>0,
+ 'the two-handed Greathammer spends its combined weapon/off-hand budget on a different stat profile');
 
 // 3. Rarity: the 2.0 design table drives EQ2 pieces; legacy gear keeps its own table.
 assert.deepEqual(EQ2_RARITY_ROLLS.map(r=>r.chance).reverse(),EQUIPMENT_V2_RARITIES.map(r=>r.chance),'Forge table = design table');

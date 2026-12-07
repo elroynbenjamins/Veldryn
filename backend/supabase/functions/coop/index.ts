@@ -53794,6 +53794,7 @@ function makeDungeonShopController(services) {
       if (!/^dshop_[a-z0-9_]{1,80}$/.test(offerId) || !DUNGEON_SHOP_CATALOG_V1.some((v) => v.id === offerId) || !/^[A-Za-z0-9_-]{8,128}$/.test(requestId)) throw new GameplayError("invalid_dungeon_shop_request");
       const offer = DUNGEON_SHOP_CATALOG_V1.find((v) => v.id === offerId);
       if (offer?.grant.kind === "regional_chest") return services.rpc("regional_chest_purchase_server_v2", { p_account_id: accountId, p_item_id: offerId, p_request_id: requestId });
+      if (offer?.grant.kind === "timed_consumable") return services.rpc("dungeon_candy_purchase_server_v1", { p_account_id: accountId, p_item_id: offerId, p_request_id: requestId });
       return services.rpc("dungeon_shop_purchase_server_v1", { p_account_id: accountId, p_item_id: offerId, p_request_id: requestId });
     }
   };

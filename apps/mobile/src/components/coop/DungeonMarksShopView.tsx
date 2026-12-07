@@ -13,7 +13,7 @@ import {GameButton} from '../GameButton';
 import {GameModalHeader,GameModalSurface} from '../GameModalSurface';
 import {useGameLanguage} from '../../i18n/GameLanguageProvider';
 import {formatLocalizedNumber} from '../../i18n/translator';
-import {dungeonShopText,dungeonShopOfferName,dungeonShopOfferSummary,dungeonShopOfferBonusDetails,dungeonShopBonusLabel,dungeonShopLockReason} from '../../i18n/dungeon-shop';
+import {dungeonShopText,dungeonShopErrorText,dungeonShopOfferName,dungeonShopOfferSummary,dungeonShopOfferBonusDetails,dungeonShopBonusLabel,dungeonShopLockReason} from '../../i18n/dungeon-shop';
 
 import type {DungeonMarksShopSnapshot,DungeonMarksShopCard} from '../../core/dungeon-marks-shop-types';
 import type {UiIconName} from '../../theme/ui-icons';
@@ -95,7 +95,7 @@ export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,onRewardsCha
    try{await onRefresh?.()}
    catch{setError(t('Purchase confirmed, but refresh failed. Reopen the shop to synchronize your account.'));}
   }catch(cause){
-   setError(cause instanceof Error?cause.message:t('Unable to confirm purchase. Refresh before retrying.'));
+   setError(cause instanceof Error?dungeonShopErrorText(language,cause.message):t('Unable to confirm purchase. Refresh before retrying.'));
   }finally{requestLock.current=false;setPending(null)}
  };
  const availableMaterialTiers=([1,2,3,4] as const).filter(tier=>snapshot?.offers.some(item=>item.category==='material'&&item.tier===tier));

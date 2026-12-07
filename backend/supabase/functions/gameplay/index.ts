@@ -53324,12 +53324,6 @@ function tickDungeonCandy(candy, nowMs) {
 function activeDungeonCandyBonus(character, nowMs = Date.now()) {
   return tickDungeonCandy(character?.activeDungeonCandy, nowMs);
 }
-function activateDungeonCandy(character, buffTarget, percent, durationSeconds, nowMs = Date.now()) {
-  const ticked = tickDungeonCandy(character.activeDungeonCandy, nowMs);
-  const remaining = ticked && ticked.buffTarget === buffTarget ? Math.max(0, ticked.remainingSeconds) : 0;
-  const remainingSeconds = Math.min(DUNGEON_CANDY_MAX_SECONDS, remaining + durationSeconds);
-  return { ...character, activeDungeonCandy: { buffTarget, percent, remainingSeconds, lastUpdatedAtMs: nowMs } };
-}
 
 // ../apps/mobile/src/core/guild-skill-effects.ts
 var BPS = 1e4;
@@ -64608,7 +64602,6 @@ var fields = {
   food_queue: ["ids"],
   eat: ["id"],
   meal_bonus: ["id"],
-  dungeon_candy: ["buffTarget", "percent", "durationSeconds"],
   sell: ["id", "quantity"],
   salvage: ["id"],
   bank_sell: ["id", "quantity"],
@@ -65286,14 +65279,6 @@ function executeGameCommand(previous, value, now, options = {}) {
       const prior = state.character;
       state = retimeReservedMealCraft(eatMealForBonus(state, text2(a, "id")), prior);
       message = "Meal bonus activated";
-      break;
-    }
-    case "dungeon_candy": {
-      if (!state.character) throw new Error("no character");
-      const bt = text2(a, "buffTarget");
-      if (!["combat_xp", "skill_xp", "gathering_speed"].includes(bt)) throw new Error("invalid buff target");
-      state = { ...state, character: activateDungeonCandy(state.character, bt, integer(a, "percent"), integer(a, "durationSeconds")) };
-      message = "Dungeon candy activated";
       break;
     }
     case "sell":

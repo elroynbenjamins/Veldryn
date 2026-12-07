@@ -59,12 +59,12 @@ const weaponRoles:Record<string,'tank'|'damage'|'support'>={
  IRONWARDEN:'tank',BASTION:'tank',DREADGUARD:'tank',WAYFINDER:'damage',RAVAGER:'damage',
  HEXWEAVER:'damage',KNIFE_DANCER:'damage',DAWNKEEPER:'support',STONECALLER:'support',
 };
-for(const weapon of EQUIPMENT_V2_CLASS_WEAPONS)for(const tier of [1,2,3,4] as const){
+for(const weapon of EQUIPMENT_V2_CLASS_WEAPONS)for(const tier of [1,2,3,4,5] as const){
  const id='EQ2_WEAPON_T'+tier+'_'+weapon.classId;
  assert.equal(workshopProfileV2({id,slot:'weapon',role:weaponRoles[weapon.classId]}),weapon.profile,
   'primary weapon keeps its authored stat profile: '+id);
 }
-for(const weapon of EQUIPMENT_V2_CLASS_ALT_WEAPONS)for(const tier of [1,2,3,4] as const){
+for(const weapon of EQUIPMENT_V2_CLASS_ALT_WEAPONS)for(const tier of [1,2,3,4,5] as const){
  const id='EQ2_ALT_WEAPON_T'+tier+'_'+weapon.classId;
  assert.equal(workshopProfileV2({id,slot:'weapon',role:weaponRoles[weapon.classId]}),weapon.profile,
   'alternate weapon keeps its authored stat profile: '+id);

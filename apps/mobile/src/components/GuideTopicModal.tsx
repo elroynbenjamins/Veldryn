@@ -40,7 +40,7 @@ export function GuideTopicModal({language:languageOverride,definition,visible,on
  const category=categories[GAME_GUIDE_CATEGORIES[definition.id]];
  const target=definition.destination==='More'?'Account':definition.destination==='Coop'?'Co-op Dungeons':definition.destination;
  return <GameModalSurface visible={visible} onClose={onClose} backdropLabel={a('Close Game Guide')}>
-  <GameModalHeader eyebrow={t(category)} title={a(definition.title)} leading={<View style={s.art}><ThemedIcon name={guideIcons[definition.destination]} size={28}/></View>} onClose={onClose}/>
+  <GameModalHeader domain="quests" eyebrow={t(category)} title={a(definition.title)} leading={<View style={s.art}><ThemedIcon name={guideIcons[definition.destination]} size={28}/></View>} onClose={onClose}/>
   <ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} nestedScrollEnabled>
    <View style={s.summaryCard}>
     {position&&position.total>0?<><Text style={s.pageCount}>{position.index} / {position.total} {t('Guides').toLocaleLowerCase(language)}</Text><View accessibilityRole="progressbar" accessibilityValue={{min:0,max:position.total,now:Math.min(position.total,Math.max(0,position.index))}} style={s.track}><View style={[s.fill,{width:`${Math.max(0,Math.min(1,position.index/position.total))*100}%`}]}/></View></>:null}

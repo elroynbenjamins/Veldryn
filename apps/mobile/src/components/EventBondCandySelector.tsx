@@ -42,7 +42,7 @@ export function EventBondCandySelector({
    <GameButton compact title={ownedIds.length?'Choose companion':'No companion owned'} tone="secondary" disabled={!ownedIds.length||busy||!active||ownedCharges<1} onPress={choose}/>
   </View>
   <GameModalSurface visible={open} onClose={()=>setOpen(false)} surfaceStyle={{maxHeight:Math.min(height*.86,670)}}>
-   <GameModalHeader eyebrow="EVENT BOND CANDY" title="Choose companion" onClose={()=>setOpen(false)} closeDisabled={busy}/>
+   <GameModalHeader domain="companions" eyebrow="EVENT BOND CANDY" title="Choose companion" onClose={()=>setOpen(false)} closeDisabled={busy}/>
    <Text style={[s.helper,{color:C.muted}]}>Every use gives +75 Companion XP. Each companion can earn 5 bonus Bondbloom per event.</Text>
    <ScrollView style={s.scroll} contentContainerStyle={s.list} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     {ownedIds.map(id=>{

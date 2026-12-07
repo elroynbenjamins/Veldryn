@@ -1,4 +1,5 @@
 import {useMemo,useState} from 'react';
+import {SectionHeadingV2,ScreenTitleV2} from '../components/GameUiV2';
 import {FlatList,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {ActivityArtwork} from '../components/ActivityArtwork';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
@@ -101,7 +102,7 @@ export function SkillGuideScreen({state,onClose,onOpenSkill,onOpenCombat,onOpenM
    ListHeaderComponent={<View style={s.header}>
     <View style={s.heading}>
      <Pressable accessibilityRole="button" accessibilityLabel={t('Back to Account')} onPress={onClose} style={s.backButton}><Text style={s.backGlyph}>‹</Text></Pressable>
-     <View style={s.headingCopy}><Text accessibilityRole="header" style={s.title}>{t('Skill Guide')}</Text><Text style={s.caption}>{t('Browse skills, training and unlocks.')}</Text></View>
+     <View style={s.headingCopy}><ScreenTitleV2 title={t('Skill Guide')} domain="crafting" summary={t('Browse skills, training and unlocks.')}/></View>
     </View>
     <View style={s.controls}>
      <Pressable accessibilityRole="button" accessibilityLabel={t('Filter skills')} accessibilityState={{expanded:filtersOpen}} onPress={()=>setFiltersOpen(v=>!v)} style={[s.filterButton,filter!=='All'&&s.activeButton]}><UiIcon name="filter" size={18}/><Text style={s.filterButtonLabel} numberOfLines={1}>{t(filter)}</Text></Pressable>
@@ -115,7 +116,7 @@ export function SkillGuideScreen({state,onClose,onOpenSkill,onOpenCombat,onOpenM
    ListFooterComponent={<View style={s.footer}><Text style={s.small}>{t('Profession levels and companion progression are separate systems.')}</Text></View>}
   />
   <GameModalSurface visible={!!selected} presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={()=>setSelectedId(null)}>
-   {selected&&selectedId?<><GameModalHeader eyebrow={selectedCategory?t(selectedCategory).toLocaleUpperCase(language):undefined} title={selected.title} onClose={()=>setSelectedId(null)}/>
+   {selected&&selectedId?<><GameModalHeader domain="crafting" eyebrow={selectedCategory?t(selectedCategory).toLocaleUpperCase(language):undefined} title={selected.title} onClose={()=>setSelectedId(null)}/>
     <ScrollView contentContainerStyle={s.detail} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      <View style={s.hero}>
       <View style={s.heroArt}>{art(selectedId,60)}</View>
@@ -124,10 +125,10 @@ export function SkillGuideScreen({state,onClose,onOpenSkill,onOpenCombat,onOpenM
        <Text style={s.body}>{selected.summary}</Text>
       </View>
      </View>
-     <View style={s.infoBlock}><Text style={s.sectionTitle}>{t('How to train')}</Text><Text style={s.body}>{selected.training}</Text></View>
-     <View style={s.infoBlock}><Text style={s.sectionTitle}>{t('Used for')}</Text><Text style={s.body}>{selected.usage}</Text></View>
+     <View style={s.infoBlock}><SectionHeadingV2 domain="crafting">{t('How to train')}</SectionHeadingV2><Text style={s.body}>{selected.training}</Text></View>
+     <View style={s.infoBlock}><SectionHeadingV2 domain="crafting">{t('Used for')}</SectionHeadingV2><Text style={s.body}>{selected.usage}</Text></View>
      {selectedId==='combat'&&state.character&&classDefinitions.length>0?<View style={s.infoBlock}>
-      <Text style={s.sectionTitle}>{t('Your class skills')}</Text>
+      <SectionHeadingV2 domain="crafting">{t('Your class skills')}</SectionHeadingV2>
       {classDefinitions.map(definition=>{
        const row=classLevels.find(value=>value.skillId===definition.id),bonuses=classSkillBonuses(state.character!,definition.id);
        return <View key={definition.id} style={s.milestone}><Text style={s.milestoneTitle}>{gl(definition.name)} · {t('Lv')} {row?.level??1}</Text>
@@ -138,7 +139,7 @@ export function SkillGuideScreen({state,onClose,onOpenSkill,onOpenCombat,onOpenM
      </View>:null}
      <View style={s.tip}><Text style={s.tipTitle}>{t('Good to know').toLocaleUpperCase(language)}</Text><Text style={s.body}>{selected.tip}</Text></View>
      {isProfession(selectedId)?<View style={s.infoBlock}>
-      <Text style={s.sectionTitle}>{t('Next unlocks')}{next?.nextLevel?' · '+t('Lv')+' '+next.nextLevel:''}</Text>
+      <SectionHeadingV2 domain="crafting">{t('Next unlocks')}{next?.nextLevel?' · '+t('Lv')+' '+next.nextLevel:''}</SectionHeadingV2>
       {next?.next.length?next.next.slice(0,3).map(row=><View key={row.id} style={s.milestone}>
         <Text style={s.milestoneTitle} numberOfLines={2}>{gl(row.title)}</Text>
         <Text style={s.small}>{t(MILESTONE_LABEL[row.kind])} · {t('Lv')} {row.level}</Text>

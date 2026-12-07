@@ -1,4 +1,5 @@
 import {socialLabel,useSocialText} from '../i18n/social';
+import {SectionHeadingV2} from './GameUiV2';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
@@ -22,8 +23,8 @@ export function OnlineGuildMusterPanel(){
  const load=async()=>{setLoading(true);setError('');try{const snapshot=await loadOnlineGuildMuster();setState(snapshot?.state??null);setMembers(snapshot?.members??[]);}catch(reason){setError(reason instanceof Error?reason.message:st("Unable to load Guild Muster."))}finally{setLoading(false)}};
  useEffect(()=>{void load()},[]);
  if(loading&&!state)return <LoadingState label={st("Loading Guild Muster…")} detail={st("Checking today’s attendance and verified Guild contribution.")}/>;
- if(error&&!state)return <Panel><Text style={s.title}>{st("Guild Muster")}</Text><Text style={s.error}>{error}</Text><GameButton compact title={st("Retry")} tone="secondary" onPress={()=>load()}/></Panel>;
- if(!state)return <Panel><Text style={s.title}>{st("Guild Muster")}</Text><Text style={s.copy}>{st('Join a Guild to take part in daily Muster and the shared weekly Rally.')}</Text></Panel>;
+ if(error&&!state)return <Panel><SectionHeadingV2 domain="social">{st("Guild Muster")}</SectionHeadingV2><Text style={s.error}>{error}</Text><GameButton compact title={st("Retry")} tone="secondary" onPress={()=>load()}/></Panel>;
+ if(!state)return <Panel><SectionHeadingV2 domain="social">{st("Guild Muster")}</SectionHeadingV2><Text style={s.copy}>{st('Join a Guild to take part in daily Muster and the shared weekly Rally.')}</Text></Panel>;
 
  const dailyPct=guildMusterDailyPercent(state.dailyPoints),rallyPct=guildMusterRallyPercent(state.rallyMarks,state.rallyTarget),hallBonus=state.hallBonusBps/100,activityPct=state.activityPercent,nextActivity=guildActivityNextMilestone(activityPct);
  const remainingToday=Math.max(0,state.rallyMarkThreshold-state.dailyPoints);

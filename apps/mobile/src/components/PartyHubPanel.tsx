@@ -197,7 +197,7 @@ export function PartyHubPanel(props: PartyHubPanelProps){
    {props.ownedAdverts}
   </View>}
   <GameModalSurface visible={showSettings&&inParty} presentation="sheet" onClose={()=>setShowSettings(false)} surfaceStyle={{maxHeight:windowHeight*.90}}>
-   <GameModalHeader eyebrow={st('ACTIVE PARTY')} title={st('Party options')} onClose={()=>setShowSettings(false)}/>
+   <GameModalHeader domain="social" eyebrow={st('ACTIVE PARTY')} title={st('Party options')} onClose={()=>setShowSettings(false)}/>
    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.modalBody}>
     <View style={s.optionSummary}><Text style={s.sectionTitle}>{namedParty??(socialLabel(language,props.party?.focus??'mixed')+' '+st('Party'))}</Text><Text style={s.muted}>{props.party?.members.length??0}/4 {st('Members')} · {openSpots} {st('open spots')}</Text><Text style={s.muted}>{socialLabel(language,partyActivityLabel(preferences.activityLevel))} · {languageLabel}{preferences.minimumLevel?' · '+partyMinimumLevelLabel(language,preferences.minimumLevel):''}</Text></View>
     {(props.invitationCount??0)>0?props.partyInvitations:<Text style={s.muted}>{st('No pending invitations.')}</Text>}
@@ -212,7 +212,7 @@ export function PartyHubPanel(props: PartyHubPanelProps){
    </ScrollView>
   </GameModalSurface>
   <GameModalSurface visible={showRename&&inParty} presentation="sheet" onClose={()=>{if(!nameBusy)setShowRename(false)}} dismissOnBackdrop={!nameBusy}>
-   <GameModalHeader eyebrow={st('PARTY IDENTITY')} title={namedParty?st('Party name'):st('Choose Party name')} onClose={()=>setShowRename(false)} closeDisabled={nameBusy}/>
+   <GameModalHeader domain="social" eyebrow={st('PARTY IDENTITY')} title={namedParty?st('Party name'):st('Choose Party name')} onClose={()=>setShowRename(false)} closeDisabled={nameBusy}/>
    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.modalBody} style={{maxHeight:windowHeight*.74}}>
     <Text style={s.muted}>{st('Choose 3–5 letters (A–Z). Names must be unique across active Parties. Your Party keeps the same members and ranking history.')}</Text>
     <GameTextInput accessibilityLabel={st('Party name')} value={nameDraft} onChangeText={value=>{setNameDraft(value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,5));setNameError('')}} maxLength={5} autoCapitalize="characters" autoCorrect={false} editable={!nameBusy&&nameCanChange} placeholder="FROST"/>
@@ -225,7 +225,7 @@ export function PartyHubPanel(props: PartyHubPanelProps){
    </ScrollView>
   </GameModalSurface>
   <GameModalSurface visible={!!focusedMember&&inParty} presentation="dialog" onClose={()=>setSelectedMember(null)}>
-   <GameModalHeader eyebrow={st('PARTY MEMBERS')} title={st('Manage member')} onClose={()=>setSelectedMember(null)}/>
+   <GameModalHeader domain="social" eyebrow={st('PARTY MEMBERS')} title={st('Manage member')} onClose={()=>setSelectedMember(null)}/>
    {focusedMember?<View style={s.modalBody}>
      <CompactPlayerIdentity accountId={focusedMember.accountId} badges={focusedMember.playerBadges} name={focusedMember.socialName??focusedMember.characterName} className={focusedMember.className} status={socialLabel(language,focusedMember.role).toLocaleUpperCase(language)} statusTone="info"/>
      <View style={s.divider}/>

@@ -73,7 +73,7 @@ export function CollectionsScreen({state,onChange,initialCategory='profile_icon'
    ListFooterComponent={category!=='profile_icon'?<View style={s.footer}><GameButton tone="secondary" title={text(showBonuses?'Hide account bonuses':'View account bonuses')} onPress={()=>setShowBonuses(!showBonuses)}/>{showBonuses?<View style={s.panel}><Text style={s.eyebrow}>{text('ACTIVE BONUS SUMMARY')}</Text>{breakdown.length?breakdown.map(row=><View key={row.target} style={s.between}><View style={s.flex}><Text style={s.body}>{text(COLLECTIBLE_TARGET_LABELS[row.target])}</Text><Text style={s.copy}>{pct(row.ownedAppliedBps)} {text('passive')} · {pct(row.activeAppliedBps)} {text('active')}</Text></View><Text style={s.good}>+{pct(row.appliedBps)}</Text></View>):<Text style={s.copy}>{text('No owned collectible bonuses yet.')}</Text>}</View>:null}</View>:undefined} showsHorizontalScrollIndicator={false}
   />
   {detail?<GameModalSurface visible presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={()=>setDetailId(null)}>
-   <GameModalHeader eyebrow={text(detail.group).toLocaleUpperCase(language)} title={text(detail.name)} onClose={()=>setDetailId(null)}/>
+   <GameModalHeader domain="inventory" eyebrow={text(detail.group).toLocaleUpperCase(language)} title={text(detail.name)} onClose={()=>setDetailId(null)}/>
    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.detail} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <View style={s.hero}>{artwork(detail,true)}</View>
     <Text style={[s.status,detail.owned&&s.good]}>{text(detail.selected?'Equipped':detail.owned?'Owned':'Locked')}</Text>

@@ -98,7 +98,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
     </View>:null}
     <GameModalSurface visible={!!selectedStack} reduceMotion={state.settings.reduceMotion} onClose={()=>setSelected(null)}
       backdropLabel={p('Close Gem Pouch item details')} surfaceStyle={s.sheet}>
-      <GameModalHeader eyebrow={p('GEM POUCH · ACCOUNT STORAGE')} title={selectedItem?localizedItemName(language,selectedItem.id):p('Gem details')} onClose={()=>setSelected(null)}
+      <GameModalHeader domain="inventory" eyebrow={p('GEM POUCH · ACCOUNT STORAGE')} title={selectedItem?localizedItemName(language,selectedItem.id):p('Gem details')} onClose={()=>setSelected(null)}
         trailing={selectedStack?<InventoryItemHeaderControls favorite={favorite} locked={locked}
           onFavorite={onFavorite?()=>onFavorite(selectedStack.itemId):undefined}
           onLock={onLock?()=>onLock(selectedStack.itemId):undefined}

@@ -1,4 +1,5 @@
 import {profileT,profileText,profileBadge,profileRecordValue} from '../i18n/profile';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {socialIdentityT} from '../i18n/social-identity';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
@@ -140,7 +141,7 @@ function Stat({value,label}:{value:string;label:string}){const C=useGameTheme(),
 
 function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);return StyleSheet.create({
  root:{padding:spacing.md,gap:10,paddingBottom:104},
- profilePresentation:{borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel,overflow:'hidden'},presentationHeader:{padding:8,gap:3},presentationTitle:{...typography.title,color:C.text},visibilityRow:{flexDirection:'row',alignItems:'center',flexWrap:'wrap'},headingRow:{flexWrap:'wrap',flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},
+ profilePresentation:{borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel,overflow:'hidden'},presentationHeader:{padding:8,gap:3},presentationTitle:{...typography.hero,color:gameplayAccentV2(C,'social')},visibilityRow:{flexDirection:'row',alignItems:'center',flexWrap:'wrap'},headingRow:{flexWrap:'wrap',flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},
  kicker:{...typography.caption,color:equipmentColors.goldSoft,fontWeight:'900',letterSpacing:1},
  heading:{...typography.hero,color:C.text},
  socialLabel:{...typography.caption,color:C.muted,fontWeight:'800'},

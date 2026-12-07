@@ -62,7 +62,7 @@ export function IdleRulesEditorV40({state,rules,activeRuleId,busy,onSave}:{state
   <GameButton title={rules.length>=MAX_IDLE_RULE_SETS?t("{count} rules saved",{count:MAX_IDLE_RULE_SETS}):t("Create Custom Rule")} disabled={busy||rules.length>=MAX_IDLE_RULE_SETS} onPress={()=>setOpen(true)}/>
  {!!notice?<Text accessibilityLiveRegion="polite" style={s.notice}>{notice}</Text>:null}</Panel>
  <GameModalSurface visible={open} reduceMotion={state.settings.reduceMotion} onClose={()=>setOpen(false)} backdropLabel={t("Cancel Idle Rule creation")}>
-  <GameModalHeader eyebrow={t("ADVANCED IDLE RULES")} title={t("Create Idle Rule")} onClose={()=>setOpen(false)}/>
+  <GameModalHeader domain="quests" eyebrow={t("ADVANCED IDLE RULES")} title={t("Create Idle Rule")} onClose={()=>setOpen(false)}/>
   <Text style={s.modalIntro}>{t("Add up to six stop conditions. The earliest reached condition stops the activity. Safety stops always pause the Action Queue.")}</Text>
   <ScrollView style={s.modalScroll} contentContainerStyle={s.sheetContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <Text style={s.label}>{t("Rule name")}</Text><GameTextInput value={name} onChangeText={setName} maxLength={40} placeholder={t("My Idle Rule")}/>

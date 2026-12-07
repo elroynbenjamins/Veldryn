@@ -17,6 +17,8 @@ import {ConfirmModal} from '../components/ConfirmModal';
 import {SettingToggle} from '../components/SettingToggle';
 import {dungeonReminderEnabled,registerDungeonReminderTimeZone,setDungeonReminderEnabled} from '../online/dungeon-weekly-reminder';
 import {Panel} from '../components/Panel';
+import {SectionHeadingV2} from '../components/GameUiV2';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {DeveloperTools} from '../components/DeveloperTools';
 import {OnlineAccountPanel} from '../components/OnlineAccountPanel';
 import {OnlineAccountDeletionPanel} from '../components/OnlineAccountDeletionPanel';
@@ -209,13 +211,13 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
     </View>
     {savingSettings?<Text accessibilityLiveRegion="polite" style={{color:theme.muted}}>{a('Saving settings…')}</Text>:null}
     {settingsSaveFailed?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{color:theme.bad}}>{a('Settings save was not confirmed. Please try again.')}</Text>:null}
-    {section==='display'&&<Panel><Text style={[s.title,{color:theme.text}]}>{a("Interface theme")}</Text><View style={s.themeList}>{(['obsidian','onyx','ember','ivory'] as const).map(id=><ThemeChoice key={id} id={id} selected={(uiThemeId??state.settings.uiTheme??'obsidian')===id} onPress={()=>onUiThemeChange?onUiThemeChange(id):update({uiTheme:id})}/>)}</View></Panel>}
+    {section==='display'&&<Panel><SectionHeadingV2 domain="social">{a("Interface theme")}</SectionHeadingV2><View style={s.themeList}>{(['obsidian','onyx','ember','ivory'] as const).map(id=><ThemeChoice key={id} id={id} selected={(uiThemeId??state.settings.uiTheme??'obsidian')===id} onPress={()=>onUiThemeChange?onUiThemeChange(id):update({uiTheme:id})}/>)}</View></Panel>}
     {section==='guide'&&<GameGuidePanel state={state} seenGuideIds={online&&localGuideRead.scope===guideScope?localGuideRead.ids:undefined} onStartTour={onStartMainScreenTour} onResumeTutorial={onResumeTutorial} onOpen={openGuide}/>}
     {section==='account'&&<><Panel>
       <Text style={[s.sub,{color:theme.muted}]}>{a('Character: {name} · {save}',{name:state.character?.name??a('Not created yet'),save:a(online?'Online save':'Local save')})}</Text>
 
     </Panel>
-    <OnlineAccountPanel state={state}/>{online&&remembranceArchive?<Panel><Text style={[s.title,{color:theme.text}]}>{remembranceText(language,'chronicle')} · {remembranceArchive.year}</Text><RemembranceChroniclePanel view={remembranceArchive}/></Panel>:null}</>}
+    <OnlineAccountPanel state={state}/>{online&&remembranceArchive?<Panel><SectionHeadingV2 domain="social">{remembranceText(language,'chronicle')} · {remembranceArchive.year}</SectionHeadingV2><RemembranceChroniclePanel view={remembranceArchive}/></Panel>:null}</>}
     {section==='gameplay'&&<><Panel>
       <View style={s.afkBox}><View style={s.afkHead}><Text style={[s.settingLabel,{color:theme.text,marginTop:0}]}>{a("AFK reserve")}</Text><Text style={[s.afkValue,{color:theme.good}]}>{accountDuration(language,afk.hours*3600)}</Text></View><Pressable accessibilityRole="button" accessibilityState={{expanded:showAfkDetails}} onPress={()=>setShowAfkDetails(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}><Text style={s.disclosureLabel}>{a("AFK details")}</Text></Pressable>{showAfkDetails?<View style={s.detailStack}><Text style={[s.muted,{color:theme.muted}]}>{a('{base}h base · up to {free}h through progression · {max}h maximum',{base:afk.baseHours,free:afk.freeMaxHours,max:afk.maxHours})}</Text><Text style={[s.muted,{color:theme.muted}]}>{a("Earned milestones include class, quest, boss, guild and character-slot progression through slot #5.")}</Text><Text style={[s.afkPaid,{color:theme.info}]}>{a("Final +6h: VIP +2h · VIP+ +2h extra · Supporter +2h")}</Text></View>:null}</View>
       <Text style={[s.settingLabel,{color:theme.text}]}>{a("Auto-eat threshold")}</Text><View style={s.choices}>{([20,40,60,80] as const).map(threshold=><SettingChip key={threshold} label={a('{percent}% HP',{percent:threshold})} selected={state.settings.autoEatThresholdPct===threshold} onPress={()=>update({autoEatThresholdPct:threshold})}/>)}</View>
@@ -240,9 +242,9 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
         <View style={s.choices}>{([{id:1,label:'English'},{id:2,label:'Spanish'}] as const).map(channel=><SettingChip key={channel.id} label={channel.label} selected={defaultVisibleWorldChatIndex(state.settings.defaultWorldChat)+1===channel.id} onPress={()=>update({defaultWorldChat:channel.id})}/>)}</View>
       </View>:null}
     </Panel>
-    {CHAT_TRANSLATION_RELEASED?<Panel><Text style={[s.title,{color:theme.text}]}>{chatTranslationPrivacy(language).title}</Text><Text style={[s.muted,{color:theme.muted}]}>{chatTranslationPrivacy(language).description}</Text></Panel>:null}
+    {CHAT_TRANSLATION_RELEASED?<Panel><SectionHeadingV2 domain="social">{chatTranslationPrivacy(language).title}</SectionHeadingV2><Text style={[s.muted,{color:theme.muted}]}>{chatTranslationPrivacy(language).description}</Text></Panel>:null}
     <View onLayout={event=>{emotesOffset.current=event.nativeEvent.layout.y;scrollToEmotes();}}><Panel><Pressable accessibilityRole="button" accessibilityState={{expanded:showEmotes}} onPress={()=>setShowEmotes(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
-        <View style={s.flex}><Text style={[s.title,{color:theme.text}]}>{a("Chat emotes")}</Text><Text style={[s.muted,{color:theme.muted}]}>{a("Choose the five emotes available from the chat composer.")}</Text></View>
+        <View style={s.flex}><SectionHeadingV2 domain="social">{a("Chat emotes")}</SectionHeadingV2><Text style={[s.muted,{color:theme.muted}]}>{a("Choose the five emotes available from the chat composer.")}</Text></View>
         
       </Pressable>
       {showEmotes?<View style={s.detailStack}><ChatEmotePicker settingsMode initiallyOpen={focusChatEmotes} unlockedIds={state.account.unlockedEmoteIds} trayIds={state.settings.chatEmoteTrayIds} bodyPresentation={state.character?.bodyPresentation} onPick={()=>{}} onTrayChange={async chatEmoteTrayIds=>{if(!await update({chatEmoteTrayIds}))throw new Error('Emote tray could not be saved. Please try again.');}}/></View>:null}
@@ -252,7 +254,7 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
     <Panel>
       <Text style={[s.settingLabel,{color:theme.text,marginTop:0}]}>{a("Number display")}</Text><View style={s.choices}>{(['abbreviated','exact'] as const).map(mode=><SettingChip key={mode} label={mode==='abbreviated'?a("Abbreviated · 1.2K"):a("Exact · 1,200")} selected={state.settings.numberMode===mode} onPress={()=>update({numberMode:mode})}/>)}</View>
 
-      <Text style={[s.title,{color:theme.text}]}>{t(state.settings.language,'settings.accessibility')}</Text>
+      <SectionHeadingV2 domain="social">{t(state.settings.language,'settings.accessibility')}</SectionHeadingV2>
       <Text style={[s.muted,{color:theme.muted}]}>{a("Text size follows your device settings.")}</Text>
       {showCombatEffectSettings?<View>
         <Text style={[s.settingLabel,{color:theme.text}]}>{a('Combat effects (2.0 preview)')}</Text>
@@ -263,24 +265,24 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
       <SettingToggle language={language} label={a("Haptic feedback")} description={a("Vibrate on big combat moments, such as boss specials and finishing blows.")} value={hapticsOn} onValueChange={setHapticsOn}/>
     </Panel>
     <Panel>
-      <Text style={[s.title,{color:theme.text}]}>{a('Sound')}</Text>
+      <SectionHeadingV2 domain="social">{a('Sound')}</SectionHeadingV2>
       <Text style={[s.muted,{color:theme.muted}]}>{a('Choose a theme or mute individual areas.')}</Text>
       <GameButton compact title={a('Music & Audio')} tone="secondary" onPress={()=>setSection('sound')}/>
     </Panel>
     <Panel>
-      <Text style={[s.title,{color:theme.text}]}>{t(state.settings.language,'settings.language')}</Text>
+      <SectionHeadingV2 domain="social">{t(state.settings.language,'settings.language')}</SectionHeadingV2>
       
       <View style={s.languageGrid}>{SUPPORTED_LANGUAGES.map(id=><SettingChip key={id} label={LANGUAGE_NAMES[id]} selected={state.settings.language===id} onPress={()=>{if(onSettingsPatch)void update({language:id});else onLanguage(id);}}/>)}</View>
       {(state.settings.language==='ru'||state.settings.language==='tr')&&<Text style={[s.muted,{color:theme.muted,marginTop:8}]}>{t(state.settings.language,'settings.languageStatus')}</Text>}
     </Panel></>}
     {section==='data'&&<>
       {online?<Panel>
-        <Text style={[s.title,{color:theme.text}]}>{a("Save backup")}</Text>
+        <SectionHeadingV2 domain="social">{a("Save backup")}</SectionHeadingV2>
         <Text style={[s.muted,{color:theme.muted}]}>{a("Your progress is saved after every successful action.")}</Text>
         <GameButton title={a("Export a copy of my online save")} tone="secondary" onPress={()=>onExport()}/>
       </Panel>:<SaveTransferPanel language={language} onExport={onExport} onImport={onImport} reduceMotion={state.settings.reduceMotion}/>}
       <Panel>
-        <Text style={[s.title,{color:theme.text}]}>{t(state.settings.language,'settings.privacy')}</Text>
+        <SectionHeadingV2 domain="social">{t(state.settings.language,'settings.privacy')}</SectionHeadingV2>
         <Text style={[s.sub,{color:theme.muted}]}>{online?a("Your account and gameplay progress are stored on VELDRYN servers. Your older local save stays on this device."):a("Offline progress remains on this device. Local progress cannot be uploaded as online rewards.")}</Text>
         {CHAT_TRANSLATION_RELEASED?<Text style={[s.sub,{color:theme.muted}]}>{chatTranslationPrivacy(language).description}</Text>:null}
         <GameButton title={a("Privacy Policy")} tone="secondary" onPress={()=>openExternal(PRIVACY_POLICY_URL)}/>
@@ -310,7 +312,7 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
 
 function makeNavigationStyles(C:ThemeColors){return StyleSheet.create({
   screen:{flex:1,minHeight:0,backgroundColor:C.bg},
-  settingsHeader:{gap:6,padding:8,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},settingsHeadingRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},settingsTitle:{...typography.title,color:C.text,flexShrink:1},categoryGrid:{flexDirection:'row',flexWrap:'wrap',gap:5},
+  settingsHeader:{gap:6,padding:8,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},settingsHeadingRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},settingsTitle:{...typography.hero,color:gameplayAccentV2(C,'social'),flexShrink:1},categoryGrid:{flexDirection:'row',flexWrap:'wrap',gap:5},
   categoryTile:{flexGrow:1,flexBasis:'30%' as const,minWidth:0,minHeight:44,paddingHorizontal:7,paddingVertical:7,alignItems:'center',justifyContent:'center',gap:4,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
   categoryTileWide:{flexBasis:'47%'},
   categorySelected:{backgroundColor:C.selection,borderColor:C.selectionLine},

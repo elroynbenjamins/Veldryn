@@ -117,7 +117,7 @@ function AchievementsViewer({reduceMotion=false,onProfile}:AchievementScreenProp
     <Text style={s.footerNote}>{t("Progress, score, Gold, and titles are calculated by the authenticated server. Achievements do not grant combat power or multipliers.")}</Text>
   </ScrollView>
   <GameModalSurface visible={categoryOpen} onClose={()=>setCategoryOpen(false)} reduceMotion={reduceMotion}>
-    <GameModalHeader title={p("Achievement categories")} onClose={()=>setCategoryOpen(false)}/>
+    <GameModalHeader domain="quests" title={p("Achievement categories")} onClose={()=>setCategoryOpen(false)}/>
     <ScrollView style={s.categoryList} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
       {categories.map(value=><Pressable key={value} accessibilityRole="radio" accessibilityState={{selected:category===value}} onPress={()=>{setCategory(value);setCategoryOpen(false);setExpandedId(null)}} style={[s.categoryOption,category===value&&s.categorySelected]}><Text style={s.categoryOptionText}>{category===value?'✓  ':''}{value==='all'?p("All categories"):value}</Text></Pressable>)}
     </ScrollView>

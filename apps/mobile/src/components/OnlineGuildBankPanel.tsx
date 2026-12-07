@@ -283,7 +283,7 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
   </View>:null}
   <GameModalSurface visible={!!selected} presentation="sheet" surfaceStyle={{maxHeight:windowHeight*.86}}
    dismissOnBackdrop={!busy} onClose={close}>
-   <GameModalHeader eyebrow={ui(confirming?"CONFIRM DONATION":"GUILD BANK · DONATE")} title={confirming?ui("Donate to Guild Bank?"):selected?resourceTitle(selected):ui("Guild Bank")}
+   <GameModalHeader domain="social" eyebrow={ui(confirming?"CONFIRM DONATION":"GUILD BANK · DONATE")} title={confirming?ui("Donate to Guild Bank?"):selected?resourceTitle(selected):ui("Guild Bank")}
     closeDisabled={busy} onClose={close}/>
    {selected?(confirming?<View style={s.confirmBody}>
     <View style={s.modalSummary}>

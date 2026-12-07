@@ -7,7 +7,7 @@ import {timedEventRewards,eventEffectiveDropRate} from '../src/core/live-events'
 import {eventDropTotals,combineActivityRewards} from '../src/core/activity-rewards';
 import type {GameState,RewardBundle} from '../src/core/types';
 import {equal} from './assertions';
-const T=Date.UTC(2026,9,15,12),H=3600000,ID='EVT_ANNUAL_009_2026';
+const T=Date.UTC(2026,9,15,12),H=3600000,ID='EVT_ANNUAL_010_2026';
 const fresh=()=>createCharacter(newGame(T),'IRONWARDEN','Event settlement');
 const event=(state:GameState,start=T-H,end=T+4*H):GameState=>({...state,account:{...state.account,liveEvent:{eventId:ID,enabled:true,startsAtMs:start,endsAtMs:end}}});
 const gather=()=>startGathering(fresh(),'GREENWOOD_TREE',T);
@@ -43,7 +43,7 @@ equal(all.stoppedReason?.includes('injured'),true,'combat fixture stops from inj
 equal(units(lateReward),0,'kills before the event do not earn currency even when return is later');
 verify(combat,T+H,all.kills,'combat wallet parity');
 // Crafting outputs have exact completion timestamps, including partially completed batches.
-let processing=fresh();processing.character!.gold=10000;processing.inventory.stacks=[{itemId:'COPPER_ORE',quantity:100}];
+let processing=fresh();processing.character!.gold=10000;processing.inventory.stacks=[{itemId:'COPPER_ORE',quantity:100},{itemId:'GREENWOOD_LOG',quantity:100}];
 processing=startProcessingBatch(processing,'SMELT_COPPER_INGOT',5,T);
 const cycle=processing.activity!.processing!.cycleSeconds*1000;
 verify(event(processing,T+cycle*1.5,T+cycle*4.5),T+cycle*6,3,'processing across event boundaries');

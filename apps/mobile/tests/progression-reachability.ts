@@ -1,3 +1,4 @@
+import {balanceZone} from '../src/core/balance-zone';
 import {ITEMS,itemDef} from '../src/content/items';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../src/core/progression';
 import {V33_EQUIPMENT_RECIPES} from '../src/content/equipment-recipes-v33';
@@ -87,7 +88,7 @@ ok(kingsRoadMonsters.filter(monster=>monster.drops.some(drop=>['WOLF_PELT','THOR
 ok(kingsRoadMonsters.every(monster=>monster.drops.every(drop=>drop.itemId!=='GLASSBOUND_CORE')),'T4 trophy must never drop before Sunscar');
 const glassbound=MONSTERS.find(monster=>monster.id==='GLASSBOUND_SENTINEL')!;
 ok(glassbound.level>=40&&glassbound.drops.some(drop=>drop.itemId==='GLASSBOUND_CORE'),'Late Sunscar must be the source of fourth-tier core');
-ok(MONSTERS.every(monster=>!monster.drops.some(drop=>drop.itemId==='GLASSBOUND_CORE')||monster.zone==='Sunscar'&&monster.unlockLevel>=rebaseLevel(38)),'Glassbound Core must have no early-region source');
+ok(MONSTERS.every(monster=>!monster.drops.some(drop=>drop.itemId==='GLASSBOUND_CORE')||balanceZone(monster.zone)==='Sunscar'&&monster.unlockLevel>=rebaseLevel(38)),'Glassbound Core must have no early-region source');
 for(const recipe of gearInTier('T4')){
  const inputs=recipe.inputs.map(row=>row.itemId);
  ok(recipe.inputs.find(row=>row.itemId==='GLASSBOUND_BINDER')?.quantity===1,'Each T4 item must use a single Glassbound Binder');
@@ -108,7 +109,7 @@ ok(after[0].status==='mastered'&&after[1].status==='available','Sunscar story ad
 
 
 // Sunscar 1.2.0 hunt identities: test final normalized drop rates, not authored rates.
-const sunscarHunts=MONSTERS.filter(m=>m.zone==='Sunscar'&&!m.boss);
+const sunscarHunts=MONSTERS.filter(m=>balanceZone(m.zone)==='Sunscar'&&!m.boss);
 const sunscarMaterials=['SUNSTONE_ORE','DUNEWOOD','SUNSCALE','AMBERGLASS','SCORPION_VENOM','ASTRAL_SCRIPT','GLASSBOUND_CORE'];
 const oldExpected:Record<string,number>={SUNSTONE_ORE:3.45,DUNEWOOD:2.16,SUNSCALE:1.50,AMBERGLASS:3.09,SCORPION_VENOM:.15,ASTRAL_SCRIPT:.95,GLASSBOUND_CORE:1.37};
 const expectedUnits=(m:typeof MONSTERS[number],id:string)=>m.drops.filter(d=>d.itemId===id).reduce((sum,d)=>sum+d.chance*(d.min+d.max)/2,0);

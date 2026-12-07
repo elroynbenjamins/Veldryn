@@ -1,4 +1,5 @@
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {SectionHeadingV2} from './GameUiV2';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,Easing,Pressable,StyleSheet,Text,View} from 'react-native';
@@ -29,8 +30,8 @@ import {masteryMilestoneAnticipation} from '../core/progress-anticipation';
 import {itemRarity,rarityNameColor} from '../core/item-rarity';
 import {ItemArtwork} from './ItemArtwork';
 
-type Props={state:GameState;zone:WorldZoneDef;areaId?:string;tacticId?:CombatTacticId;goalId?:HuntGoalId;onStart:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void;onQueue?:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void;onQueueCommand?:(command:GameCommand)=>Promise<void>;onBoss:()=>void;showFilters?:boolean;compact?:boolean;presentation?:'all'|'rows'|'details';detailId?:string;onInspect?:(id:string)=>void;initialExpandedId?:string;hideKicker?:boolean};
-export function RegionEncounterList({state,zone,areaId,tacticId='balanced',goalId='open',onStart,onQueue,onQueueCommand,onBoss,initialExpandedId,compact=false,presentation='all',detailId,onInspect,hideKicker=false}:Props){
+type Props={state:GameState;zone:WorldZoneDef;tacticId?:CombatTacticId;goalId?:HuntGoalId;onStart:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void;onQueue?:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void;onQueueCommand?:(command:GameCommand)=>Promise<void>;onBoss:()=>void;showFilters?:boolean;compact?:boolean;presentation?:'all'|'rows'|'details';detailId?:string;onInspect?:(id:string)=>void;initialExpandedId?:string;hideKicker?:boolean};
+export function RegionEncounterList({state,zone,tacticId='balanced',goalId='open',onStart,onQueue,onQueueCommand,onBoss,initialExpandedId,compact=false,presentation='all',detailId,onInspect,hideKicker=false}:Props){
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const t=(key:ProgressionKey,params?:Record<string,string|number>)=>progressionT(language,key,params);
@@ -52,9 +53,9 @@ export function RegionEncounterList({state,zone,areaId,tacticId='balanced',goalI
  },[state.settings.reduceMotion,tutorialPulse,tutorialTarget]);
  const tutorialScale=tutorialPulse.interpolate({inputRange:[0,1],outputRange:[1,1.08]});
  useEffect(()=>{if(initialExpandedId)setExpandedId(initialExpandedId)},[initialExpandedId]);
- const monsters=regionEncounters(state,zone.name,'',false,areaId),queueFull=(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state);
+ const monsters=regionEncounters(state,zone.name,'',false),queueFull=(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state);
   const weeklyBossClearsComplete=state.defeatedBossIds.includes('FALLEN_KNIGHT')&&fallenKnightWeeklyStatus(state,Date.now()).remaining===0;
- return <View style={s.list}>{!compact&&!hideKicker&&<Text style={s.kicker}>{monsters.length} {t("ENEMIES · TAP AN ENEMY TO HUNT")}</Text>}{monsters.length===0&&<Panel><Text style={s.title}>{t("No encounters here")}</Text></Panel>}{monsters.filter(monster=>presentation!=='details'||monster.id===detailId).map(monster=>{const lock=encounterLockRequirement(state,monster),unlocked=!lock,active=state.activity?.kind==='combat'&&state.activity.targetId===monster.id,expanded=presentation==='details'||(presentation==='all'&&expandedId===monster.id),tutorialTargetCard=tutorialTarget&&monster.id==='MOSS_RAT',sustain=expanded&&!monster.boss?combatSustainProjection(state,monster.id,1,{tacticId}):undefined,pace=sustain?{cycleSeconds:sustain.killCycleSeconds,killsPerHour:sustain.killsPerHour,xpPerHour:sustain.xpPerHour,goldPerHour:sustain.goldPerHour}:combatBaselineProjection(monster),levelPace=characterLevelPace(state,pace.xpPerHour),identity=encounterIdentity(monster),
+ return <View style={s.list}>{!compact&&!hideKicker&&<Text style={s.kicker}>{monsters.length} {t("ENEMIES · TAP AN ENEMY TO HUNT")}</Text>}{monsters.length===0&&<Panel><SectionHeadingV2 domain="dungeons">{t("No encounters here")}</SectionHeadingV2></Panel>}{monsters.filter(monster=>presentation!=='details'||monster.id===detailId).map(monster=>{const lock=encounterLockRequirement(state,monster),unlocked=!lock,active=state.activity?.kind==='combat'&&state.activity.targetId===monster.id,expanded=presentation==='details'||(presentation==='all'&&expandedId===monster.id),tutorialTargetCard=tutorialTarget&&monster.id==='MOSS_RAT',sustain=expanded&&!monster.boss?combatSustainProjection(state,monster.id,1,{tacticId}):undefined,pace=sustain?{cycleSeconds:sustain.killCycleSeconds,killsPerHour:sustain.killsPerHour,xpPerHour:sustain.xpPerHour,goldPerHour:sustain.goldPerHour}:combatBaselineProjection(monster),levelPace=characterLevelPace(state,pace.xpPerHour),identity=encounterIdentity(monster),
 counter=state.character?regionalClassCounter(monster.id,state.character.classId):undefined,
 advantageText=[
  ...(counter&&counter.outputMultiplier>1?[`+${Math.round((counter.outputMultiplier-1)*100)}% ${battleText(language,'strike damage')}`]:[]),

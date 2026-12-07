@@ -65,7 +65,7 @@ export function RecruitmentBoardPanel({area,onAreaChange,cards,own,filters,onFil
   </>}
   <GameButton compact tone="secondary" title={area==='party'?st('Open my Party'):st('Open Guild')} onPress={area==='party'?onOpenParty:onOpenGuild}/>
   <GameModalSurface visible={showCreate} presentation="sheet" onClose={()=>setShowCreate(false)}>
-   <GameModalHeader eyebrow={st('NEW RECRUITMENT POST')} title={st('What are you looking for?')} onClose={()=>setShowCreate(false)}/>
+   <GameModalHeader domain="social" eyebrow={st('NEW RECRUITMENT POST')} title={st('What are you looking for?')} onClose={()=>setShowCreate(false)}/>
    <View style={s.modalBody}><Text style={s.copy}>{st('Choose a post type.')}</Text>
    {options.filter(option=>area==='party'?option.id.includes('party'):option.id.includes('guild')).map(option=><Pressable key={option.id} accessibilityRole="button" accessibilityState={{disabled:!option.enabled}} disabled={!option.enabled||busy} onPress={()=>{setShowCreate(false);onPost(option.id)}} style={({pressed})=>[s.option,!option.enabled&&s.disabled,pressed&&s.pressed]}><View style={s.flex}><Text style={s.headingSmall}>{option.title}</Text><Text style={s.copy}>{option.detail}{!option.enabled?' · '+st('Unavailable'):''}</Text></View><Text style={s.arrow}>›</Text></Pressable>)}
    </View>

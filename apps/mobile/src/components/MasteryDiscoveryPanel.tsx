@@ -70,7 +70,7 @@ export function MasteryDiscoveryPanel({state,onNavigate}:{state:GameState;onNavi
   </Panel>
 
   <GameModalSurface visible={filtersOpen} reduceMotion={state.settings.reduceMotion} onClose={()=>setFiltersOpen(false)} backdropLabel={t("Close mastery filters")} surfaceStyle={s.filterSheet}>
-   <GameModalHeader eyebrow={t("MASTERY DISCOVERY")} title={t("Sort & filter")} onClose={()=>setFiltersOpen(false)}/>
+   <GameModalHeader domain="crafting" eyebrow={t("MASTERY DISCOVERY")} title={t("Sort & filter")} onClose={()=>setFiltersOpen(false)}/>
    <ScrollView style={s.filterList} contentContainerStyle={s.filterListContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <Text style={s.filterGroupLabel}>{t("SORT")}</Text>
     {SORT_OPTIONS.map(option=><FilterOption key={option.id} label={p(option.label)} selected={sort===option.id} onPress={()=>chooseSort(option.id)}/>)}

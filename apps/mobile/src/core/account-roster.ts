@@ -33,12 +33,14 @@ export function unlockedCharacterSlots(state:GameState){
  // Existing four/five-character rosters remain readable and switchable; no NEW slot opens beyond three.
  return Math.min(5,Math.max(accountCharacters(state).length,Math.min(MAX_NEW_ACCOUNT_CHARACTERS,Math.max(1,earned,threshold))));
 }
+const MILESTONE_ZONE_ID:Record<string,string>={SUNSCAR:'SAFFRON_GATE',FROSTMARCH:'THAWGATE'};
 /** Per-character travel proofs count account-wide, and earned region milestones stay earned across deletion and switching. */
 export function accountRegionAfkUnlocked(state:GameState,id:RegionAfkMilestone):boolean{
- const zone=WORLD_ZONES.find(row=>row.id===id);
- if(!zone||worldZoneInDevelopment(zone))return false; // A preview is not an actual region unlock.
+ const zoneId=MILESTONE_ZONE_ID[id]??id;
+ const zone=WORLD_ZONES.find(row=>row.id===zoneId);
+ if(!zone||worldZoneInDevelopment(zone))return false;
  if(state.account.earnedAfkRegionIds?.includes(id))return true;
- const targetIndex=WORLD_ZONES.findIndex(row=>row.id===id);
+ const targetIndex=WORLD_ZONES.findIndex(row=>row.id===zoneId);
  const roster=[{character:state.character,currentRegionId:state.currentRegionId,defeatedBossIds:state.defeatedBossIds,exploredRouteIds:state.exploredRouteIds},...(state.otherCharacters??[])];
  return roster.some(entry=>{
   if(!entry.character)return false;

@@ -155,7 +155,7 @@ export function CompanionTrainingV50Panel({state,now,onCommand,onNavigateSource,
       </Pressable>    </View>
   </View>:null}
   <GameModalSurface visible={tab!==null} onClose={()=>{if(!busy)setTab(null)}} dismissOnBackdrop={!busy} reduceMotion={state.settings.reduceMotion} surfaceStyle={{maxHeight:windowHeight*.9}}>
-   <GameModalHeader title={tab==='Roster'?t('Change companion'):tab==='Bond'?t('Bond'):tab==='Skills'?t('Abilities & Techniques'):t('Materials & Ascension')} onClose={()=>{if(!busy)setTab(null)}} closeDisabled={busy}/>
+   <GameModalHeader domain="companions" title={tab==='Roster'?t('Change companion'):tab==='Bond'?t('Bond'):tab==='Skills'?t('Abilities & Techniques'):t('Materials & Ascension')} onClose={()=>{if(!busy)setTab(null)}} closeDisabled={busy}/>
    <ScrollView key={tab} style={{flexShrink:1}} showsVerticalScrollIndicator={false} contentContainerStyle={{paddingVertical:16,gap:14,paddingBottom:28}} showsHorizontalScrollIndicator={false}>
     {tab==='Roster'?<>
       <View style={s.filterGroup}>

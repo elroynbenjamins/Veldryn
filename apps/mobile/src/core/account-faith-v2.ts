@@ -3,12 +3,16 @@
  * Do not activate from client normalization: the trusted save authority must
  * settle legacy reservations and persist the migration in one transaction.
  */
-import {totalXpAtLevel} from './progression';
+import {totalXpAtLevel,levelFromXp} from './progression';
 
 export interface AccountFaithProgressV1 {
   version: 1;
   /** Lifetime earned XP, including legacy XP above the eventual mastery cap. */
   earnedXp: number;
+  /** Faith level computed at migration time under the pre-rework XP curve.
+   * Blessing and tier unlocks use max(currentLevel, this) so players never
+   * lose access to buffs they already earned. */
+  guaranteedBlessingLevel?: number;
 }
 export interface FaithMigrationCharacter {
   id: string;
@@ -52,7 +56,8 @@ export function planAccountFaithMigration(
   if(unsettled.length)return {status:'blocked',reason:'unsettled_practice',characterIds:unsettled};
   const earnedXp=roster.reduce((sum,row)=>sum+Math.max(row.faithXp??0,row.skillXp??0),0);
   if(!validXp(earnedXp))return {status:'blocked',reason:'invalid_xp',characterIds:[]};
-  return {status:'ready',progress:{version:1,earnedXp},migrated:true};
+  const guaranteedBlessingLevel=Math.min(100,levelFromXp(earnedXp));
+  return {status:'ready',progress:{version:1,earnedXp,guaranteedBlessingLevel:guaranteedBlessingLevel>0?guaranteedBlessingLevel:undefined},migrated:true};
 }
 
 /** Include parked characters and orphaned escrow, not just the visible hero. */

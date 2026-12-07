@@ -9,7 +9,7 @@ import {CHAT_TRANSLATION_RELEASED} from '../core/release-flags';
 import {chatTranslationPrivacy} from '../i18n/chat-translation-privacy';
 import {appBuildText} from '../i18n/app-build';
 import {APP_BUILD_INFO} from '../app-build';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useCombatEffectQualityV2,setCombatEffectQualityV2} from '../storage/combat-effect-preferences-v2';
 import {Linking,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import {GameButton} from '../components/GameButton';
@@ -17,6 +17,8 @@ import {ConfirmModal} from '../components/ConfirmModal';
 import {SettingToggle} from '../components/SettingToggle';
 import {dungeonReminderEnabled,registerDungeonReminderTimeZone,setDungeonReminderEnabled} from '../online/dungeon-weekly-reminder';
 import {Panel} from '../components/Panel';
+import {SectionHeadingV2} from '../components/GameUiV2';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {DeveloperTools} from '../components/DeveloperTools';
 import {OnlineAccountPanel} from '../components/OnlineAccountPanel';
 import {OnlineAccountDeletionPanel} from '../components/OnlineAccountDeletionPanel';
@@ -26,7 +28,7 @@ import {remembranceText} from '../i18n/remembrance';
 import {SaveTransferPanel} from '../components/SaveTransferPanel';
 import {GameState} from '../core/types';
 import type {SettingsPatch} from '../core/game-commands';
-import {typography,UI_THEMES,equipmentTheme,type ThemeColors,type UiThemeId} from '../theme/theme';
+import {spacing,typography,UI_THEMES,equipmentTheme,type ThemeColors,type UiThemeId} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {LANGUAGE_NAMES,SUPPORTED_LANGUAGES,t} from '../i18n';
 import {GameGuidePanel} from '../components/GameGuidePanel';
@@ -71,6 +73,7 @@ const normalizeSettingsSection=(value?:SettingsSection):SettingsSection=>value==
 const PRIVACY_POLICY_URL='https://elroynbenjamins.github.io/veldryn/privacy/';
 const guideReadPreferences=createGameGuideReadPreferenceStore(AsyncStorage);
 const openExternal=(url:string)=>{void Linking.openURL(url)};
+function SettingsGroup({children}:{children:ReactNode}){return <Panel flat>{children}</Panel>}
 function SettingChip({label,selected,onPress}:{label:string;selected:boolean;onPress:()=>void}){const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);return <Pressable accessibilityRole="button" accessibilityState={{selected}} onPress={onPress} style={({pressed})=>[s.chip,selected&&s.chipSelected,pressed&&s.pressed]}><Text style={[s.chipText,selected&&s.chipTextSelected]}>{selected?'✓ ':''}{label}</Text></Pressable>}
 function ThemeChoice({id,selected,onPress}:{id:UiThemeId;selected:boolean;onPress:()=>void}){
 const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),p=UI_THEMES[id];return <Pressable accessibilityRole="button" accessibilityLabel={p.name} accessibilityState={{selected}} onPress={onPress} style={({pressed})=>[s.themeChoice,{backgroundColor:p.panel,borderColor:selected?p.selectionLine:p.line},pressed&&s.pressed]}><View style={s.themeChoiceHead}><View style={s.flex}><Text style={[s.themeChoiceName,{color:p.text}]}>{p.name}</Text></View>{selected?<Text style={[s.themeCheck,{color:p.selectionLine}]}>✓</Text>:null}</View><View style={s.swatches}>{[p.bg,p.panelRaised,p.accent,p.selectionLine,p.good,p.bad].map((color,index)=><View key={index} style={[s.swatch,{backgroundColor:color,borderColor:p.line}]}/>)}</View></Pressable>}
@@ -209,14 +212,14 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
     </View>
     {savingSettings?<Text accessibilityLiveRegion="polite" style={{color:theme.muted}}>{a('Saving settings…')}</Text>:null}
     {settingsSaveFailed?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{color:theme.bad}}>{a('Settings save was not confirmed. Please try again.')}</Text>:null}
-    {section==='display'&&<Panel><Text style={[s.title,{color:theme.text}]}>{a("Interface theme")}</Text><View style={s.themeList}>{(['obsidian','onyx','ember','ivory'] as const).map(id=><ThemeChoice key={id} id={id} selected={(uiThemeId??state.settings.uiTheme??'obsidian')===id} onPress={()=>onUiThemeChange?onUiThemeChange(id):update({uiTheme:id})}/>)}</View></Panel>}
+    {section==='display'&&<SettingsGroup><SectionHeadingV2 domain="social">{a("Interface theme")}</SectionHeadingV2><View style={s.themeList}>{(['obsidian','onyx','ember','ivory'] as const).map(id=><ThemeChoice key={id} id={id} selected={(uiThemeId??state.settings.uiTheme??'obsidian')===id} onPress={()=>onUiThemeChange?onUiThemeChange(id):update({uiTheme:id})}/>)}</View></SettingsGroup>}
     {section==='guide'&&<GameGuidePanel state={state} seenGuideIds={online&&localGuideRead.scope===guideScope?localGuideRead.ids:undefined} onStartTour={onStartMainScreenTour} onResumeTutorial={onResumeTutorial} onOpen={openGuide}/>}
-    {section==='account'&&<><Panel>
+    {section==='account'&&<><SettingsGroup>
       <Text style={[s.sub,{color:theme.muted}]}>{a('Character: {name} · {save}',{name:state.character?.name??a('Not created yet'),save:a(online?'Online save':'Local save')})}</Text>
 
-    </Panel>
-    <OnlineAccountPanel state={state}/>{online&&remembranceArchive?<Panel><Text style={[s.title,{color:theme.text}]}>{remembranceText(language,'chronicle')} · {remembranceArchive.year}</Text><RemembranceChroniclePanel view={remembranceArchive}/></Panel>:null}</>}
-    {section==='gameplay'&&<><Panel>
+    </SettingsGroup>
+    <OnlineAccountPanel state={state}/>{online&&remembranceArchive?<SettingsGroup><SectionHeadingV2 domain="social">{remembranceText(language,'chronicle')} · {remembranceArchive.year}</SectionHeadingV2><RemembranceChroniclePanel view={remembranceArchive}/></SettingsGroup>:null}</>}
+    {section==='gameplay'&&<><SettingsGroup>
       <View style={s.afkBox}><View style={s.afkHead}><Text style={[s.settingLabel,{color:theme.text,marginTop:0}]}>{a("AFK reserve")}</Text><Text style={[s.afkValue,{color:theme.good}]}>{accountDuration(language,afk.hours*3600)}</Text></View><Pressable accessibilityRole="button" accessibilityState={{expanded:showAfkDetails}} onPress={()=>setShowAfkDetails(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}><Text style={s.disclosureLabel}>{a("AFK details")}</Text></Pressable>{showAfkDetails?<View style={s.detailStack}><Text style={[s.muted,{color:theme.muted}]}>{a('{base}h base · up to {free}h through progression · {max}h maximum',{base:afk.baseHours,free:afk.freeMaxHours,max:afk.maxHours})}</Text><Text style={[s.muted,{color:theme.muted}]}>{a("Earned milestones include class, quest, boss, guild and character-slot progression through slot #5.")}</Text><Text style={[s.afkPaid,{color:theme.info}]}>{a("Final +6h: VIP +2h · VIP+ +2h extra · Supporter +2h")}</Text></View>:null}</View>
       <Text style={[s.settingLabel,{color:theme.text}]}>{a("Auto-eat threshold")}</Text><View style={s.choices}>{([20,40,60,80] as const).map(threshold=><SettingChip key={threshold} label={a('{percent}% HP',{percent:threshold})} selected={state.settings.autoEatThresholdPct===threshold} onPress={()=>update({autoEatThresholdPct:threshold})}/>)}</View>
       <SettingToggle language={language} label={a("Stop combat when out of food")} value={state.settings.stopCombatWhenOutOfFood} onValueChange={value=>update({stopCombatWhenOutOfFood:value})}/>
@@ -229,9 +232,9 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
         {reminderError?<GameButton compact title={a('Retry')} tone="secondary" onPress={()=>setReminderRetry(previous=>previous+1)}/>:null}
       </View>:null}
       <GameButton compact title={a("Restore gameplay defaults")} tone="secondary" onPress={()=>setConfirmDefaults(true)}/>
-    </Panel>
+    </SettingsGroup>
     </>}
-    {section==='chat'&&<><Panel>
+    {section==='chat'&&<><SettingsGroup>
       <SettingToggle language={language} label={a("Show chat")} description={a("Show the chat dock while playing.")} value={state.settings.autoJoinWorldChat!==false} onValueChange={autoJoinWorldChat=>update({autoJoinWorldChat})}/>
       {state.settings.autoJoinWorldChat!==false?<View style={s.chatSettings}>
         <Text style={[s.settingLabel,{color:theme.text}]}>{a("Collapsed chat preview")}</Text>
@@ -239,20 +242,20 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
         <Text style={[s.settingLabel,{color:theme.text}]}>{a("Default World channel")}</Text>
         <View style={s.choices}>{([{id:1,label:'English'},{id:2,label:'Spanish'}] as const).map(channel=><SettingChip key={channel.id} label={channel.label} selected={defaultVisibleWorldChatIndex(state.settings.defaultWorldChat)+1===channel.id} onPress={()=>update({defaultWorldChat:channel.id})}/>)}</View>
       </View>:null}
-    </Panel>
-    {CHAT_TRANSLATION_RELEASED?<Panel><Text style={[s.title,{color:theme.text}]}>{chatTranslationPrivacy(language).title}</Text><Text style={[s.muted,{color:theme.muted}]}>{chatTranslationPrivacy(language).description}</Text></Panel>:null}
-    <View onLayout={event=>{emotesOffset.current=event.nativeEvent.layout.y;scrollToEmotes();}}><Panel><Pressable accessibilityRole="button" accessibilityState={{expanded:showEmotes}} onPress={()=>setShowEmotes(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
-        <View style={s.flex}><Text style={[s.title,{color:theme.text}]}>{a("Chat emotes")}</Text><Text style={[s.muted,{color:theme.muted}]}>{a("Choose the five emotes available from the chat composer.")}</Text></View>
+    </SettingsGroup>
+    {CHAT_TRANSLATION_RELEASED?<SettingsGroup><SectionHeadingV2 domain="social">{chatTranslationPrivacy(language).title}</SectionHeadingV2><Text style={[s.muted,{color:theme.muted}]}>{chatTranslationPrivacy(language).description}</Text></SettingsGroup>:null}
+    <View onLayout={event=>{emotesOffset.current=event.nativeEvent.layout.y;scrollToEmotes();}}><SettingsGroup><Pressable accessibilityRole="button" accessibilityState={{expanded:showEmotes}} onPress={()=>setShowEmotes(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
+        <View style={s.flex}><SectionHeadingV2 domain="social">{a("Chat emotes")}</SectionHeadingV2><Text style={[s.muted,{color:theme.muted}]}>{a("Choose the five emotes available from the chat composer.")}</Text></View>
         
       </Pressable>
       {showEmotes?<View style={s.detailStack}><ChatEmotePicker settingsMode initiallyOpen={focusChatEmotes} unlockedIds={state.account.unlockedEmoteIds} trayIds={state.settings.chatEmoteTrayIds} bodyPresentation={state.character?.bodyPresentation} onPick={()=>{}} onTrayChange={async chatEmoteTrayIds=>{if(!await update({chatEmoteTrayIds}))throw new Error('Emote tray could not be saved. Please try again.');}}/></View>:null}
-    </Panel></View></>}
+    </SettingsGroup></View></>}
     {section==='sound'&&<MusicSettingsPanel language={language}/>}
     {section==='display'&&<>
-    <Panel>
+    <SettingsGroup>
       <Text style={[s.settingLabel,{color:theme.text,marginTop:0}]}>{a("Number display")}</Text><View style={s.choices}>{(['abbreviated','exact'] as const).map(mode=><SettingChip key={mode} label={mode==='abbreviated'?a("Abbreviated · 1.2K"):a("Exact · 1,200")} selected={state.settings.numberMode===mode} onPress={()=>update({numberMode:mode})}/>)}</View>
 
-      <Text style={[s.title,{color:theme.text}]}>{t(state.settings.language,'settings.accessibility')}</Text>
+      <SectionHeadingV2 domain="social">{t(state.settings.language,'settings.accessibility')}</SectionHeadingV2>
       <Text style={[s.muted,{color:theme.muted}]}>{a("Text size follows your device settings.")}</Text>
       {showCombatEffectSettings?<View>
         <Text style={[s.settingLabel,{color:theme.text}]}>{a('Combat effects (2.0 preview)')}</Text>
@@ -261,32 +264,32 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
       </View>:null}
       <SettingToggle language={language} label={a("Reduced motion")} description={a("Disable repeating combat and progress effects.")} value={state.settings.reduceMotion} onValueChange={value=>update({reduceMotion:value})}/>
       <SettingToggle language={language} label={a("Haptic feedback")} description={a("Vibrate on big combat moments, such as boss specials and finishing blows.")} value={hapticsOn} onValueChange={setHapticsOn}/>
-    </Panel>
-    <Panel>
-      <Text style={[s.title,{color:theme.text}]}>{a('Sound')}</Text>
+    </SettingsGroup>
+    <SettingsGroup>
+      <SectionHeadingV2 domain="social">{a('Sound')}</SectionHeadingV2>
       <Text style={[s.muted,{color:theme.muted}]}>{a('Choose a theme or mute individual areas.')}</Text>
       <GameButton compact title={a('Music & Audio')} tone="secondary" onPress={()=>setSection('sound')}/>
-    </Panel>
-    <Panel>
-      <Text style={[s.title,{color:theme.text}]}>{t(state.settings.language,'settings.language')}</Text>
+    </SettingsGroup>
+    <SettingsGroup>
+      <SectionHeadingV2 domain="social">{t(state.settings.language,'settings.language')}</SectionHeadingV2>
       
       <View style={s.languageGrid}>{SUPPORTED_LANGUAGES.map(id=><SettingChip key={id} label={LANGUAGE_NAMES[id]} selected={state.settings.language===id} onPress={()=>{if(onSettingsPatch)void update({language:id});else onLanguage(id);}}/>)}</View>
       {(state.settings.language==='ru'||state.settings.language==='tr')&&<Text style={[s.muted,{color:theme.muted,marginTop:8}]}>{t(state.settings.language,'settings.languageStatus')}</Text>}
-    </Panel></>}
+    </SettingsGroup></>}
     {section==='data'&&<>
-      {online?<Panel>
-        <Text style={[s.title,{color:theme.text}]}>{a("Save backup")}</Text>
+      {online?<SettingsGroup>
+        <SectionHeadingV2 domain="social">{a("Save backup")}</SectionHeadingV2>
         <Text style={[s.muted,{color:theme.muted}]}>{a("Your progress is saved after every successful action.")}</Text>
         <GameButton title={a("Export a copy of my online save")} tone="secondary" onPress={()=>onExport()}/>
-      </Panel>:<SaveTransferPanel language={language} onExport={onExport} onImport={onImport} reduceMotion={state.settings.reduceMotion}/>}
-      <Panel>
-        <Text style={[s.title,{color:theme.text}]}>{t(state.settings.language,'settings.privacy')}</Text>
+      </SettingsGroup>:<SaveTransferPanel language={language} onExport={onExport} onImport={onImport} reduceMotion={state.settings.reduceMotion}/>}
+      <SettingsGroup>
+        <SectionHeadingV2 domain="social">{t(state.settings.language,'settings.privacy')}</SectionHeadingV2>
         <Text style={[s.sub,{color:theme.muted}]}>{online?a("Your account and gameplay progress are stored on VELDRYN servers. Your older local save stays on this device."):a("Offline progress remains on this device. Local progress cannot be uploaded as online rewards.")}</Text>
         {CHAT_TRANSLATION_RELEASED?<Text style={[s.sub,{color:theme.muted}]}>{chatTranslationPrivacy(language).description}</Text>:null}
         <GameButton title={a("Privacy Policy")} tone="secondary" onPress={()=>openExternal(PRIVACY_POLICY_URL)}/>
-      </Panel>
+      </SettingsGroup>
       {online&&<OnlineAccountDeletionPanel language={language}/>}
-      {!online?<Panel>
+      {!online?<SettingsGroup>
         <Pressable accessibilityRole="button" accessibilityState={{expanded:showDeleteControls}} onPress={()=>setShowDeleteControls(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
           <Text style={[s.disclosureLabel,{color:theme.bad}]}>{a("Delete local save")}</Text>
           
@@ -295,7 +298,7 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
           <Text style={[s.sub,{color:theme.muted}]}>{a("Deleting your local save removes progress stored on this device.")}</Text>
           <GameButton title={a("Delete local save")} tone="danger" onPress={()=>setConfirmDelete(true)}/>
         </View>:null}
-      </Panel>:null}
+      </SettingsGroup>:null}
     </>}
     {section==='developer'&&__DEV__&&!online&&<DeveloperTools state={state} onChange={onChange} onOpenCoopUiGallery={onOpenCoopUiGallery}/>}
     {__DEV__&&!online&&<GameButton compact title={a('Developer tools')} tone="secondary" onPress={()=>setSection('developer')}/>}
@@ -310,7 +313,7 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
 
 function makeNavigationStyles(C:ThemeColors){return StyleSheet.create({
   screen:{flex:1,minHeight:0,backgroundColor:C.bg},
-  settingsHeader:{gap:6,padding:8,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},settingsHeadingRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},settingsTitle:{...typography.title,color:C.text,flexShrink:1},categoryGrid:{flexDirection:'row',flexWrap:'wrap',gap:5},
+  settingsHeader:{gap:spacing.sm,paddingBottom:spacing.xs},settingsHeadingRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},settingsTitle:{...typography.hero,color:gameplayAccentV2(C,'social'),flexShrink:1},categoryGrid:{flexDirection:'row',flexWrap:'wrap',gap:5},
   categoryTile:{flexGrow:1,flexBasis:'30%' as const,minWidth:0,minHeight:44,paddingHorizontal:7,paddingVertical:7,alignItems:'center',justifyContent:'center',gap:4,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
   categoryTileWide:{flexBasis:'47%'},
   categorySelected:{backgroundColor:C.selection,borderColor:C.selectionLine},
@@ -322,4 +325,4 @@ function makeNavigationStyles(C:ThemeColors){return StyleSheet.create({
   shortcutText:{...typography.caption,fontWeight:'800',color:C.text,flexShrink:1},
 });}
 
-function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);return StyleSheet.create({root:{padding:14,gap:10},h:{...typography.hero,color:C.text},title:{...typography.title,color:C.text,marginBottom:5},sub:{color:C.muted,lineHeight:20,marginBottom:8},muted:{color:C.muted,lineHeight:19,opacity:.8},tabs:{gap:6,paddingRight:16},sectionHint:{...typography.caption,color:C.info,lineHeight:18},chip:{minHeight:44,paddingHorizontal:13,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.bg},chipSelected:{borderColor:equipmentColors.selectedLine,backgroundColor:equipmentColors.selected},chipText:{fontSize:12,color:C.muted,fontWeight:'700'},chipTextSelected:{color:C.text},pressed:{opacity:.76},settingLabel:{...typography.bodyStrong,color:C.text,marginTop:8},choices:{flexDirection:'row',flexWrap:'wrap',gap:8},choice:{flexGrow:1,flexBasis:120,minWidth:120},largeChoice:{flexBasis:'100%' as const},languageGrid:{flexDirection:'row',flexWrap:'wrap',gap:8},languageChoice:{minWidth:96,flexGrow:1},flex:{flex:1},communityRow:{flexDirection:'row',alignItems:'center',gap:10},communityLabel:{...typography.caption,fontWeight:'900',letterSpacing:.8},communityText:{...typography.caption,lineHeight:17},chatSettings:{gap:10,paddingTop:8},disclosure:{minHeight:44,flexDirection:'row',alignItems:'center',gap:8,justifyContent:'space-between'},disclosureLabel:{...typography.caption,color:C.info,fontWeight:'700'},disclosureArrowOpen:{transform:[{rotate:'90deg'}]},detailStack:{gap:8,paddingTop:8,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},afkBox:{gap:4,padding:10,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2},afkHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},afkValue:{...typography.title,fontWeight:'900'},afkPaid:{...typography.caption,fontWeight:'800',lineHeight:17},footerLinks:{paddingTop:4,paddingBottom:10},themeList:{flexDirection:'row',gap:8},themeChoice:{flex:1,minWidth:0,minHeight:78,borderWidth:2,borderRadius:12,padding:8,gap:8},themeChoiceHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},themeChoiceName:{...typography.caption,fontWeight:'800'},themeChoiceSub:{...typography.caption},themeCheck:{fontSize:20,fontWeight:'900'},swatches:{flexDirection:'row',gap:6},swatch:{flex:1,height:16,borderWidth:1,borderRadius:5}});}
+function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);return StyleSheet.create({root:{padding:14,gap:10},h:{...typography.hero,color:C.text},title:{...typography.title,color:C.text,marginBottom:5},sub:{color:C.muted,lineHeight:20,marginBottom:8},muted:{color:C.muted,lineHeight:19,opacity:.8},tabs:{gap:6,paddingRight:16},sectionHint:{...typography.caption,color:C.info,lineHeight:18},chip:{minHeight:44,paddingHorizontal:13,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.bg},chipSelected:{borderColor:equipmentColors.selectedLine,backgroundColor:equipmentColors.selected},chipText:{fontSize:12,color:C.muted,fontWeight:'700'},chipTextSelected:{color:C.text},pressed:{opacity:.76},settingLabel:{...typography.bodyStrong,color:C.text,marginTop:8},choices:{flexDirection:'row',flexWrap:'wrap',gap:8},choice:{flexGrow:1,flexBasis:120,minWidth:120},largeChoice:{flexBasis:'100%' as const},languageGrid:{flexDirection:'row',flexWrap:'wrap',gap:8},languageChoice:{minWidth:96,flexGrow:1},flex:{flex:1},communityRow:{flexDirection:'row',alignItems:'center',gap:10},communityLabel:{...typography.caption,fontWeight:'900',letterSpacing:.8},communityText:{...typography.caption,lineHeight:17},chatSettings:{gap:10,paddingTop:8},disclosure:{minHeight:44,flexDirection:'row',alignItems:'center',gap:8,justifyContent:'space-between'},disclosureLabel:{...typography.caption,color:C.info,fontWeight:'700'},disclosureArrowOpen:{transform:[{rotate:'90deg'}]},detailStack:{gap:8,paddingTop:8,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},afkBox:{gap:4},afkHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},afkValue:{...typography.title,fontWeight:'900'},afkPaid:{...typography.caption,fontWeight:'800',lineHeight:17},footerLinks:{paddingTop:4,paddingBottom:10},themeList:{flexDirection:'row',gap:8},themeChoice:{flex:1,minWidth:0,minHeight:78,borderWidth:2,borderRadius:12,padding:8,gap:8},themeChoiceHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},themeChoiceName:{...typography.caption,fontWeight:'800'},themeChoiceSub:{...typography.caption},themeCheck:{fontSize:20,fontWeight:'900'},swatches:{flexDirection:'row',gap:6},swatch:{flex:1,height:16,borderWidth:1,borderRadius:5}});}

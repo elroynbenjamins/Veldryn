@@ -1,6 +1,6 @@
 import {MONSTERS,REGIONAL_CHAPTER_NEW_MONSTER_IDS,type MonsterDef} from '../content/monsters';
-import {regionalArea} from '../content/regional-areas';
 import {WORLD_ZONES,type WorldZoneDef,worldZoneInDevelopment} from '../content/world-map';
+import {SUNSCAR_CHAPTER_IDS,FROSTMARCH_CHAPTER_IDS,SUNSCAR_CHAPTER_ZONE_NAMES,FROSTMARCH_CHAPTER_ZONE_NAMES} from '../content/world-chapters';
 import {GATHERING} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
 import {GameState} from './types';
@@ -8,24 +8,30 @@ import {ITEMS} from '../content/items';
 import {EXPLORATION_ROUTES} from '../content/exploration';
 
 export type RegionTravelAvailability='available'|'locked'|'inDevelopment';
-// The opening story boss is mandatory before entering the second region or beyond.
 const FIRST_CHAPTER_BOSS_ID='FALLEN_KNIGHT';
-const POST_CHAPTER_ONE_REGIONS=new Set(['SUNSCAR','FROSTMARCH','ASHLANDS']);
+const POST_CHAPTER_ONE_REGIONS=new Set([...SUNSCAR_CHAPTER_IDS,...FROSTMARCH_CHAPTER_IDS,'ASHLANDS']);
 const REGION_SCOUT_REQUIREMENTS:Partial<Record<string,string>>={
  OLD_MINES:'SCOUT_IRONWOOD',
  KINGS_ROAD:'SCOUT_OLD_MINES',
- SUNSCAR:'SCOUT_KINGS_ROAD',
- FROSTMARCH:'SCOUT_SUNSCAR',
- ASHLANDS:'SCOUT_FROSTMARCH',
+ SAFFRON_GATE:'SCOUT_KINGS_ROAD',
+ SCORCHWIND_FLATS:'SCOUT_SUNSCAR',
+ MIRAGE_BASIN:'SCOUT_SUNSCAR_SCORCHWIND',
+ TYRANTS_CROWN:'SCOUT_SUNSCAR_MIRAGE',
+ THAWGATE:'SCOUT_SUNSCAR_CROWN',
+ WHITEPINE_REACH:'SCOUT_FROSTMARCH',
+ SHIVERLAKE:'SCOUT_FROSTMARCH_WHITEPINE',
+ WYRMSPINE:'SCOUT_FROSTMARCH_SHIVERLAKE',
+ ASHLANDS:'SCOUT_FROSTMARCH_WYRMSPINE',
 };
+const RETAINED_VISIT_IDS=new Set([...SUNSCAR_CHAPTER_IDS,...FROSTMARCH_CHAPTER_IDS]);
 function retainedRegionalVisit(state:GameState,zone:WorldZoneDef){
-  if(zone.id!=='SUNSCAR'&&zone.id!=='FROSTMARCH')return false;
-  // Only a persisted visit or actual monster mastery counts as old access.
-  // A monster unlock ID alone is insufficient because old saves can auto-grant
-  // all ordinary hunts in a visited region. Never inspect otherCharacters.
-  return state.currentRegionId===zone.id
-    ||(zone.id==='FROSTMARCH'&&state.currentRegionId==='ASHLANDS')
-    ||MONSTERS.some(monster=>monster.zone===zone.name
+  if(!RETAINED_VISIT_IDS.has(zone.id))return false;
+  if(state.currentRegionId===zone.id)return true;
+  // Old saves had currentRegionId 'SUNSCAR' or 'FROSTMARCH'; treat them as visiting the first sub-region.
+  if(SUNSCAR_CHAPTER_IDS.has(zone.id)&&(state.currentRegionId==='SUNSCAR'||SUNSCAR_CHAPTER_IDS.has(state.currentRegionId)))return true;
+  if(FROSTMARCH_CHAPTER_IDS.has(zone.id)&&(state.currentRegionId==='FROSTMARCH'||state.currentRegionId==='ASHLANDS'||FROSTMARCH_CHAPTER_IDS.has(state.currentRegionId)))return true;
+  const chapterNames=SUNSCAR_CHAPTER_IDS.has(zone.id)?SUNSCAR_CHAPTER_ZONE_NAMES:FROSTMARCH_CHAPTER_ZONE_NAMES;
+  return MONSTERS.some(monster=>chapterNames.has(monster.zone)
     &&(state.unlockedMonsterIds??[]).includes(monster.id));
 }
 export function regionTravelLockReason(state:GameState,zone:WorldZoneDef){
@@ -102,17 +108,16 @@ export function restoreCumulativeMonsterUnlocks(state:GameState):GameState{
 export function nextRegionUnlock(level:number){
   return WORLD_ZONES.filter(zone=>!worldZoneInDevelopment(zone)&&zone.minLevel>level).sort((a,b)=>a.minLevel-b.minLevel)[0];
 }
-export function regionEncounters(state:GameState,zoneName:string,query:string,availableOnly:boolean,areaId?:string){
+export function regionEncounters(state:GameState,zoneName:string,query:string,availableOnly:boolean){
   const search=query.trim().toLowerCase();
   const zone=WORLD_ZONES.find(zone=>zone.name===zoneName);
   if(zone&&worldZoneInDevelopment(zone))return [];
   const regionId=zone?.id;
-  const area=regionId?regionalArea(regionId,areaId):undefined;
-  const encounters=MONSTERS.filter(monster=>monster.zone===zoneName&&(!area||monster.areaId===area.id)&&monster.name.toLowerCase().includes(search)&&(!availableOnly||encounterUnlocked(state,monster)));
+  const encounters=MONSTERS.filter(monster=>monster.zone===zoneName&&monster.name.toLowerCase().includes(search)&&(!availableOnly||encounterUnlocked(state,monster)));
   // Authoring order differs from level order in Mirage Basin and Whitepine Reach.
   // Show the easiest enemy first in the new 25-level chapters; do not
   // rearrange the historical Asterfall hunt list or its tutorial order.
-  return regionId==='SUNSCAR'||regionId==='FROSTMARCH'
+  return (regionId&&SUNSCAR_CHAPTER_IDS.has(regionId))||(regionId&&FROSTMARCH_CHAPTER_IDS.has(regionId))
     ?encounters.sort((a,b)=>a.level-b.level||a.unlockLevel-b.unlockLevel||a.id.localeCompare(b.id))
     :encounters;
 }
@@ -130,8 +135,7 @@ export function encounterLockRequirement(state:GameState,monster:MonsterDef):Enc
   // even if a legacy snapshot already contains their ID or the region is open.
   // This is intentionally narrower than changing old cumulative hunt access.
   if(REGIONAL_CHAPTER_NEW_MONSTER_IDS.has(monster.id)){
-    const area=region?regionalArea(region.id,monster.areaId):undefined;
-    const required=Math.max(monster.unlockLevel,area?.minLevel??1,region?.minLevel??1);
+    const required=Math.max(monster.unlockLevel,region?.minLevel??1);
     if(level<required)return {kind:'level',level:required};
   }
   // Already-reached zones never lose ordinary encounters due to missing
@@ -141,12 +145,6 @@ export function encounterLockRequirement(state:GameState,monster:MonsterDef):Enc
   if(monster.boss){
     if(level<monster.unlockLevel)return {kind:'level',level:monster.unlockLevel};
     return state.quests.find(q=>q.questId==='QST_014')?.status==='locked'?{kind:'story'}:undefined;
-  }
-  if(monster.regionalAreaAutoUnlock){
-    const area=region?regionalArea(region.id,monster.areaId):undefined;
-    const requiredLevel=Math.max(monster.unlockLevel,area?.minLevel??1);
-    if(level<requiredLevel)return {kind:'level',level:requiredLevel};
-    return region&&regionTravelAvailability(state,region)!=='available'?{kind:'regionProgression'}:undefined;
   }
   if(state.unlockedMonsterIds.includes(monster.id))return undefined;
   if(level<monster.unlockLevel)return {kind:'level',level:monster.unlockLevel};

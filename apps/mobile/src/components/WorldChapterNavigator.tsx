@@ -3,9 +3,7 @@ import {StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
 import {WORLD_ZONES,type WorldZoneDef} from '../content/world-map';
 import {WORLD_CHAPTER_GROUPS,worldChapterForRegionId,type WorldChapterGroup} from '../content/world-chapters';
-import {regionAreas} from '../content/regional-areas';
 import {regionActivitySummary,regionTravelAvailability,regionTravelLockReason} from '../core/world-navigation';
-import {regionalAreaActivityCounts} from '../core/region-area-activities';
 import {progressionT,progressionText,progressionTravelReason,type ProgressionKey} from '../i18n/progression';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -20,8 +18,8 @@ type Props={
   currentRegionId:string;
   goalRegionId?:string;
   onTravel:(regionId:string)=>void;
-  onOpenCombat:(areaId?:string)=>void;
-  onOpenSkills:(areaId?:string)=>void;
+  onOpenCombat:()=>void;
+  onOpenSkills:()=>void;
   onOpenDungeon:()=>void;
 };
 
@@ -31,27 +29,14 @@ type ZoneRow={
   name:string;
   minLevel:number;
   maxLevel:number;
-  /** When set, this zone is itself a travelable region (Chapter I's siblings). */
-  region?:WorldZoneDef;
-  /** When set, this zone is a combat area inside the chapter's region (Sunscar/Frostmarch). */
-  areaRegionId?:string;
-  areaId?:string;
+  region:WorldZoneDef;
 };
 
 function zonesForChapter(chapter:WorldChapterGroup):ZoneRow[]{
-  if(chapter.regionIds.length>1){
-    return chapter.regionIds.map(id=>{
-      const region=WORLD_ZONES.find(zone=>zone.id===id)!;
-      return {id:region.id,name:region.name,minLevel:region.minLevel,maxLevel:region.maxLevel,region};
-    });
-  }
-  const region=WORLD_ZONES.find(zone=>zone.id===chapter.regionIds[0]);
-  if(!region)return [];
-  const areas=regionAreas(region.id);
-  return areas.length?areas.map(area=>({
-    id:area.id,name:area.name,minLevel:area.minLevel,maxLevel:area.maxLevel,
-    areaRegionId:region.id,areaId:area.id,
-  })):[{id:region.id,name:region.name,minLevel:region.minLevel,maxLevel:region.maxLevel,region}];
+  return chapter.regionIds.map(id=>{
+    const region=WORLD_ZONES.find(zone=>zone.id===id)!;
+    return {id:region.id,name:region.name,minLevel:region.minLevel,maxLevel:region.maxLevel,region};
+  });
 }
 function chapterLevelRange(chapter:WorldChapterGroup){
   const rows=zonesForChapter(chapter);
@@ -115,43 +100,29 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
       </View>
       <View style={s.zoneList}>
         {currentZones.map(zone=>{
-          const artId=zone.areaId??zone.region?.id??zone.id;
-          const siblingRegion=zone.region;
-          // The character travels between regions, not sub-areas. A regional chapter
-          // must not show every sub-area as HERE (including level-locked ones).
-          // Keep its area rows compact with their level gates and action states.
-          const here=!!siblingRegion&&siblingRegion.id===current.id;
-          let access:boolean,subtitle:string;
-          if(siblingRegion){
-            const availability=regionTravelAvailability(state,siblingRegion);
-            access=availability==='available';
-            const lockReason=availability==='locked'?regionTravelLockReason(state,siblingRegion):undefined;
-            subtitle=availability==='inDevelopment'?p('In Development')
-              :access?p(siblingRegion.subtitle)
-              :(lockReason?progressionTravelReason(language,lockReason):t('Unlocks at level {level}',{level:zone.minLevel}));
-          }else{
-            const regionAvailable=zone.areaRegionId?regionTravelAvailability(state,WORLD_ZONES.find(wz=>wz.id===zone.areaRegionId)!)==='available':false;
-            access=regionAvailable&&level>=zone.minLevel;
-            const counts=zone.areaId?regionalAreaActivityCounts(zone.areaRegionId!,zone.areaId):{enemies:0,gathering:0};
-            subtitle=access
-              ?counts.enemies+' '+p('enemies')+' · '+counts.gathering+' '+p('gathering')
-              :t('Unlocks at level {level}',{level:zone.minLevel});
-          }
+          const region=zone.region;
+          const here=region.id===current.id;
+          const availability=regionTravelAvailability(state,region);
+          const access=availability==='available';
+          const lockReason=availability==='locked'?regionTravelLockReason(state,region):undefined;
+          const subtitle=availability==='inDevelopment'?p('In Development')
+            :access?p(region.subtitle)
+            :(lockReason?progressionTravelReason(language,lockReason):t('Unlocks at level {level}',{level:zone.minLevel}));
           if(here)return <View key={zone.id} style={s.zoneHereCard}>
-            <View style={s.zoneHereArtwork}><ZoneSceneArtwork regionId={artId}/></View>
+            <View style={s.zoneHereArtwork}><ZoneSceneArtwork regionId={region.id}/></View>
             <View style={s.zoneHereShade}/>
             <View style={s.zoneHereBody}>
               <Text style={s.zoneHereKicker}>{p('HERE')} · {t('Levels {min}–{max}',{min:zone.minLevel,max:zone.maxLevel})}</Text>
               <Text numberOfLines={stackZone?undefined:1} style={s.zoneHereName}>{p(zone.name)}</Text>
               <Text numberOfLines={2} style={s.zoneHereSubtitle}>{subtitle}</Text>
               <View style={[s.zoneHereActions,stackZone&&s.zoneHereActionsStack]}>
-                <View style={[s.flex,stackZone&&s.zoneHereActionStack]}><GameButton compact title={t('Combat')} onPress={()=>siblingRegion?onOpenCombat():onOpenCombat(zone.areaId)}/></View>
-                <View style={[s.flex,stackZone&&s.zoneHereActionStack]}><GameButton compact tone="secondary" title={p('Gathering')} onPress={()=>siblingRegion?onOpenSkills():onOpenSkills(zone.areaId)}/></View>
+                <View style={[s.flex,stackZone&&s.zoneHereActionStack]}><GameButton compact title={t('Combat')} onPress={()=>onOpenCombat()}/></View>
+                <View style={[s.flex,stackZone&&s.zoneHereActionStack]}><GameButton compact tone="secondary" title={p('Gathering')} onPress={()=>onOpenSkills()}/></View>
               </View>
             </View>
           </View>;
           return <View key={zone.id} style={[s.zone,stackZone&&s.zoneStack,!access&&s.zoneLocked,goalRegionId===zone.id&&s.destGoal]}>
-            <View style={s.zoneArtwork}><ZoneSceneArtwork regionId={artId} muted={!access}/></View>
+            <View style={s.zoneArtwork}><ZoneSceneArtwork regionId={region.id} muted={!access}/></View>
             <View style={s.flex}>
               <Text numberOfLines={stackZone?undefined:1} style={s.zoneName}>{p(zone.name)}</Text>
               {goalRegionId===zone.id?<Text style={s.goalBadge}>{t('GOAL')}</Text>:null}
@@ -159,12 +130,7 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
               <Text numberOfLines={stackZone?undefined:2} style={[s.zoneSubtitle,!access&&s.zoneSubtitleLocked]}>{subtitle}</Text>
             </View>
             <View style={[s.zoneActions,stackZone&&s.zoneActionsStack]}>
-              {siblingRegion
-                ?<GameButton compact title={t('Travel')} disabled={!access} onPress={()=>onTravel(zone.id)}/>
-                :<>
-                  <GameButton compact title={t('Combat')} disabled={!access} onPress={()=>onOpenCombat(zone.areaId)}/>
-                  <GameButton compact tone="secondary" title={p('Gather')} disabled={!access} onPress={()=>onOpenSkills(zone.areaId)}/>
-                </>}
+              <GameButton compact title={t('Travel')} disabled={!access} onPress={()=>onTravel(zone.id)}/>
             </View>
           </View>;
         })}

@@ -202,7 +202,7 @@ export function RankingsScreen(){
   <Text style={s.liveNote}>{st("Live rankings can change while players progress.")}</Text>
  </ScrollView>
  <GameModalSurface visible={guideOpen} onClose={()=>setGuideOpen(false)} reduceMotion={true}>
-   <GameModalHeader title={st("Rankings guide")} onClose={()=>setGuideOpen(false)}/>
+   <GameModalHeader domain="social" title={st("Rankings guide")} onClose={()=>setGuideOpen(false)}/>
    <ScrollView style={s.guideScroll} contentContainerStyle={s.guideContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      <Text style={s.guideSection}>{socialLabel(language,definition.name)}</Text>
      <Text style={s.guideCopy}>{definition.group==='Professions'?st('Highest {profession} level on one account character.',{profession:socialLabel(language,definition.name)}):socialLabel(language,definition.description)}</Text>
@@ -214,7 +214,7 @@ export function RankingsScreen(){
    </ScrollView>
  </GameModalSurface>
  <GameModalSurface visible={boardPickerOpen} onClose={()=>setBoardPickerOpen(false)} reduceMotion={true}>
-   <GameModalHeader title={st("BOARD")} onClose={()=>setBoardPickerOpen(false)}/>
+   <GameModalHeader domain="social" title={st("BOARD")} onClose={()=>setBoardPickerOpen(false)}/>
    <ScrollView style={s.optionList} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {boards.map(value=><Pressable key={value.id} accessibilityRole="radio" accessibilityState={{selected:board===value.id}} onPress={()=>selectBoard(value.id)} style={[s.boardOption,board===value.id&&s.boardOptionActive]}>
        <View style={s.flex}><Text style={s.boardOptionTitle}>{socialLabel(language,value.name)}</Text><Text numberOfLines={2} style={s.boardOptionDetail}>{socialLabel(language,value.description)}</Text></View><Text style={s.optionMark}>{board===value.id?'✓':' '}</Text>

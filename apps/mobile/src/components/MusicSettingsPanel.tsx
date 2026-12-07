@@ -77,7 +77,7 @@ export function MusicSettingsPanel({language}:{language:Language}){
    </View>:null}
   </View>;
  };
- return <Panel>
+ return <Panel flat>
   <Text style={s.title}>{a('Music & Audio')}</Text>
   <Text style={s.hint}>{a('Sound plays only while Veldryn is open and follows your device\'s silent mode.')}</Text>
   {(['music','effects'] as const).map(channel=><View key={channel} style={s.volumeBlock}>

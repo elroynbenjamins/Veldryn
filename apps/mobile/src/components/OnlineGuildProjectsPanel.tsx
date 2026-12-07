@@ -1,4 +1,5 @@
 import {useSocialText} from '../i18n/social';
+import {SectionHeadingV2} from './GameUiV2';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {guildProjectAuthoredCopy} from '../i18n/guild-project-authored';
 import {guildFlowFocusText,guildFlowUiText} from '../i18n/guild-flow-ui';
@@ -102,8 +103,8 @@ export function OnlineGuildProjectsPanel({onRewardsChanged,onNavigateActivity}:{
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[]);
  if(loading&&!snapshot)return <LoadingState label={st('Loading Guild Projects…')} detail={st('Syncing shared Project progress and recent Guild activity.')}/>;
- if(error&&!snapshot)return <Panel><Text style={s.title}>{ui("Guild Projects")}</Text><Text style={s.error}>{error}</Text><GameButton title={st("Retry")} tone="secondary" disabled={loading} loading={loading} onPress={()=>void load(true)}/></Panel>;
- if(!snapshot)return <Panel><Text style={s.title}>{ui("Guild Projects")}</Text><Text style={s.copy}>{ui("Join a Guild to view shared weekly progress.")}</Text></Panel>;
+ if(error&&!snapshot)return <Panel><SectionHeadingV2 domain="social">{ui("Guild Projects")}</SectionHeadingV2><Text style={s.error}>{error}</Text><GameButton title={st("Retry")} tone="secondary" disabled={loading} loading={loading} onPress={()=>void load(true)}/></Panel>;
+ if(!snapshot)return <Panel><SectionHeadingV2 domain="social">{ui("Guild Projects")}</SectionHeadingV2><Text style={s.copy}>{ui("Join a Guild to view shared weekly progress.")}</Text></Panel>;
  const active=snapshot.projects.filter(row=>row.status==='active').sort((a,b)=>a.slotIndex-b.slotIndex);
  const completed=snapshot.projects.filter(row=>row.status==='completed');
  const claimableIds=new Set(claimableGuildProjectRewardIds(completed));

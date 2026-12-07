@@ -56,19 +56,19 @@ export const EQ2_ALCHEMY_RECIPES:Eq2AlchemyRecipe[]=processRows.filter(row=>row[
 
 /** Raw gathering nodes for catalogue "gather candidate" materials. */
 export const EQ2_MINING_NODES=[
- {id:'EQ2_MIRAGE_GLASS_DRIFT',skillId:'mining' as const,name:'Glassbound Dust Drift',unlockLevel:34,seconds:54,xp:120,itemId:'EQ2_GLASSBOUND_DUST',min:1,max:2,zoneId:'SUNSCAR',areaId:'ZONE_008'},
- {id:'EQ2_FROSTSALT_CRUST',skillId:'mining' as const,name:'Frostsalt Crust',unlockLevel:46,seconds:62,xp:180,itemId:'EQ2_FROSTSALT',min:1,max:2,zoneId:'FROSTMARCH',areaId:'ZONE_011'},
+ {id:'EQ2_MIRAGE_GLASS_DRIFT',skillId:'mining' as const,name:'Glassbound Dust Drift',unlockLevel:34,seconds:54,xp:120,itemId:'EQ2_GLASSBOUND_DUST',min:1,max:2,zoneId:'MIRAGE_BASIN'},
+ {id:'EQ2_FROSTSALT_CRUST',skillId:'mining' as const,name:'Frostsalt Crust',unlockLevel:46,seconds:62,xp:180,itemId:'EQ2_FROSTSALT',min:1,max:2,zoneId:'THAWGATE'},
 ];
 export const EQ2_WOODCUTTING_NODES=[
- {id:'EQ2_CHARBARK_STAND',skillId:'woodcutting' as const,name:'Charbark Stand',unlockLevel:33,seconds:53,xp:108,itemId:'CHARBARK',min:1,max:1,zoneId:'SUNSCAR',areaId:'ZONE_007'},
+ {id:'EQ2_CHARBARK_STAND',skillId:'woodcutting' as const,name:'Charbark Stand',unlockLevel:33,seconds:53,xp:108,itemId:'CHARBARK',min:1,max:1,zoneId:'SCORCHWIND_FLATS'},
 ];
 export const EQ2_HERB_NODES=[
  {id:'EQ2_THORN_FIBRE_TANGLE',name:'Thorn Fibre Tangle',itemId:'EQ2_THORN_FIBRE',zoneId:'IRONWOOD',unlockLevel:8,seconds:40,xp:20},
- {id:'EQ2_DUNE_FIBRE_TUFT',name:'Dune Fibre Tufts',itemId:'EQ2_DUNE_FIBRE',zoneId:'SUNSCAR',areaId:'ZONE_006',unlockLevel:26,seconds:92,xp:215},
- {id:'EQ2_SOUL_FIBRE_BED',name:'Soul Fibre Bed',itemId:'EQ2_SOUL_FIBRE',zoneId:'SUNSCAR',areaId:'ZONE_007',unlockLevel:34,seconds:104,xp:245},
- {id:'EQ2_SAFFRON_REED_BED',name:'Saffron Reed Bed',itemId:'SAFFRON_REED',zoneId:'SUNSCAR',areaId:'ZONE_008',unlockLevel:32,seconds:100,xp:235},
- {id:'EQ2_MIRAGE_BLOOM_PATCH',name:'Mirage Bloom Patch',itemId:'MIRAGE_BLOOM',zoneId:'SUNSCAR',areaId:'ZONE_008',unlockLevel:36,seconds:108,xp:255},
- {id:'EQ2_FROSTFLAX_FIELD',name:'Frostflax Field',itemId:'EQ2_FROSTFLAX',zoneId:'FROSTMARCH',areaId:'ZONE_011',unlockLevel:46,seconds:118,xp:310},
+ {id:'EQ2_DUNE_FIBRE_TUFT',name:'Dune Fibre Tufts',itemId:'EQ2_DUNE_FIBRE',zoneId:'SAFFRON_GATE',unlockLevel:26,seconds:92,xp:215},
+ {id:'EQ2_SOUL_FIBRE_BED',name:'Soul Fibre Bed',itemId:'EQ2_SOUL_FIBRE',zoneId:'SCORCHWIND_FLATS',unlockLevel:34,seconds:104,xp:245},
+ {id:'EQ2_SAFFRON_REED_BED',name:'Saffron Reed Bed',itemId:'SAFFRON_REED',zoneId:'MIRAGE_BASIN',unlockLevel:32,seconds:100,xp:235},
+ {id:'EQ2_MIRAGE_BLOOM_PATCH',name:'Mirage Bloom Patch',itemId:'MIRAGE_BLOOM',zoneId:'MIRAGE_BASIN',unlockLevel:36,seconds:108,xp:255},
+ {id:'EQ2_FROSTFLAX_FIELD',name:'Frostflax Field',itemId:'EQ2_FROSTFLAX',zoneId:'THAWGATE',unlockLevel:46,seconds:118,xp:310},
 ];
 
 /** Hunt sources: catalogue enemy candidates mapped onto the live monster roster by region and theme.

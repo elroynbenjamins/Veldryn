@@ -4,7 +4,11 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameButton} from '../components/GameButton';
 import {Panel} from '../components/Panel';
+<<<<<<< HEAD
 import {ScreenTitleV2} from '../components/GameUiV2';
+=======
+import {ScreenTitleV2,SectionHeadingV2} from '../components/GameUiV2';
+>>>>>>> claude/ui-2-0-upgrade-pass-1
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {UiIcon} from '../components/UiIcon';
 import {onlineConfigured} from '../online/supabase';
@@ -30,7 +34,11 @@ export function WorldMilestoneFeedScreen(){
  return <>
  <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <ScreenTitleV2 title={t("World Milestones")} domain="social" summary={t("Recent accomplishments published by players who allow world-feed visibility.")}/>
+<<<<<<< HEAD
   {!onlineConfigured?<Panel><Text style={s.title}>{t("Online services unavailable")}</Text><Text style={s.sub}>{t("The world feed becomes available when this build is connected to Supabase.")}</Text></Panel>:
+=======
+  {!onlineConfigured?<Panel><SectionHeadingV2 domain="social">{t("Online services unavailable")}</SectionHeadingV2><Text style={s.sub}>{t("The world feed becomes available when this build is connected to Supabase.")}</Text></Panel>:
+>>>>>>> claude/ui-2-0-upgrade-pass-1
     <>
       <View style={[s.toolbar,stackToolbar&&s.toolbarStack]}>
         <Pressable accessibilityRole="button" accessibilityState={{expanded:filterOpen}} onPress={()=>setFilterOpen(true)} style={[s.filterButton,stackToolbar&&s.filterButtonStack]}><UiIcon name="filter" size={21}/><Text numberOfLines={1} style={s.filterText}>{filter==='all'?t("All milestones"):p(kindLabel(filter))} ▾</Text></Pressable>

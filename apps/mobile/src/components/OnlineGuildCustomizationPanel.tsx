@@ -1,4 +1,5 @@
 import {gameAlert} from '../core/game-alerts';
+import {SectionHeadingV2} from './GameUiV2';
 import {useSocialText} from '../i18n/social';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
@@ -36,8 +37,8 @@ export function OnlineGuildCustomizationPanel(){
  }
  setBusy(true);try{const cleanMotto=normalizeGuildMotto(motto);const result=await updateGuildAppearance({backgroundId,bannerId,borderId:frameId,nameColorId,tagColorId,nameplateId,motto:cleanMotto});if(result&&guild)apply({...guild,background_id:result.background_id,banner_id:result.banner_id,profile_frame_id:result.border_id,name_color_id:result.name_color_id,tag_color_id:result.tag_color_id,nameplate_id:result.nameplate_id,motto:result.motto});gameAlert.alert(st("Guild updated"),st("Your entitlement-validated guild visuals are now visible across social surfaces."));}catch(error){gameAlert.alert(st("Guild customization"),error instanceof Error?error.message:st("Unable to save guild customization."))}finally{setBusy(false)}};
  const saveTag=async()=>{if(!editable||busy||normalizeGuildTag(tag)===guild?.tag)return;gameAlert.alert(st("Change guild tag?"),st("The old tag is permanently retired and can never be claimed again."),[{text:st("Cancel"),style:'cancel'},{text:st("Change tag"),style:'destructive',onPress:async()=>{setBusy(true);try{const result=await updateOnlineGuildTag(tag);if(result&&guild)apply({...guild,tag:result.tag});gameAlert.alert(st("Guild tag updated"),`[${result?.tag??normalizeGuildTag(tag)}] is now active.`)}catch(error){gameAlert.alert(st("Guild tag"),error instanceof Error?error.message:st("Unable to change the guild tag."))}finally{setBusy(false)}}}])};
- if(!loaded)return <Panel><Text style={s.title}>{st("Guild customization")}</Text>{busy?<LoadingState compact/>:<GameButton title={st('Retry')} tone="secondary" onPress={load}/>}</Panel>;
- if(!guild)return <Panel><Text style={s.title}>{st("Guild customization")}</Text><Text style={s.help}>{st("Join or create a guild before choosing guild visuals.")}</Text></Panel>;
+ if(!loaded)return <Panel><SectionHeadingV2 domain="social">{st("Guild customization")}</SectionHeadingV2>{busy?<LoadingState compact/>:<GameButton title={st('Retry')} tone="secondary" onPress={load}/>}</Panel>;
+ if(!guild)return <Panel><SectionHeadingV2 domain="social">{st("Guild customization")}</SectionHeadingV2><Text style={s.help}>{st("Join or create a guild before choosing guild visuals.")}</Text></Panel>;
  const appearanceDirty=backgroundId!==normalizeGuildBackgroundId(guild.background_id)||bannerId!==normalizeGuildBannerId(guild.banner_id)||frameId!==normalizeGuildFrameId(guild.profile_frame_id)||nameColorId!==normalizeGuildNameColorId(guild.name_color_id)||nameplateId!==normalizeGuildNameplateId(guild.nameplate_id)||tagColorId!==(guild.tag_color_id??'tag_silver')||normalizeGuildMotto(motto)!==normalizeGuildMotto(guild.motto);
  const tagDirty=normalizeGuildTag(tag)!==(guild.tag??'');
  const selectedBanner=GUILD_BANNERS.find(entry=>entry.id===bannerId);

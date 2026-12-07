@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {SectionHeadingV2} from './GameUiV2';
 import {useGuildHallUiText} from '../i18n/guild-hall-ui';
 import {ActivityIndicator,Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import {GameButton} from './GameButton';
@@ -41,9 +42,9 @@ export function OnlineGuildHallPanel(navigation:HallNavigation){
   finally{setLoading(false)}
  },[ui]);
  useEffect(()=>{void load()},[load]);
- if(loading&&!projection)return <Panel><Text style={s.title}>{ui('Guild Hall')}</Text><ActivityIndicator color={C.accent}/></Panel>;
- if(error&&!projection)return <Panel><Text style={s.title}>{ui('Guild Hall')}</Text><Text accessibilityRole="alert" style={s.error}>{error}</Text><GameButton title={ui("Retry Guild Hall")} tone="secondary" loading={loading} disabled={loading} onPress={()=>void load(true)}/></Panel>;
- if(!projection)return <Panel><Text style={s.title}>{ui('Guild Hall')}</Text><Text style={s.copy}>{ui('Join a Guild to unlock shared Hall progression.')}</Text></Panel>;
+ if(loading&&!projection)return <Panel><SectionHeadingV2 domain="social">{ui('Guild Hall')}</SectionHeadingV2><ActivityIndicator color={C.accent}/></Panel>;
+ if(error&&!projection)return <Panel><SectionHeadingV2 domain="social">{ui('Guild Hall')}</SectionHeadingV2><Text accessibilityRole="alert" style={s.error}>{error}</Text><GameButton title={ui("Retry Guild Hall")} tone="secondary" loading={loading} disabled={loading} onPress={()=>void load(true)}/></Panel>;
+ if(!projection)return <Panel><SectionHeadingV2 domain="social">{ui('Guild Hall')}</SectionHeadingV2><Text style={s.copy}>{ui('Join a Guild to unlock shared Hall progression.')}</Text></Panel>;
  return <GuildHallView {...navigation} projection={projection} loading={loading} error={error} onRefresh={()=>void load(true)}/>;
 }
 

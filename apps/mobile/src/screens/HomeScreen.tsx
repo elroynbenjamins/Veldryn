@@ -1,4 +1,5 @@
 import type {GameCommand} from '../core/game-commands';
+import {SectionHeadingV2} from '../components/GameUiV2';
 import {recentScreenText} from '../i18n/recent-screens';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {creationText} from '../i18n/creation';
@@ -56,7 +57,7 @@ export function HomeScreen({starterGoal,state,preview,nowMs,onClaim,onStop,onQue
  const guidePanel=(<View style={[s.guide,guide.priority==='urgent'&&s.urgent]}><View style={s.guideTop}><Text style={[s.guideKicker,guide.priority==='urgent'&&s.guideKickerUrgent]}>{guide.priority==='urgent'?a("ATTENTION"):a("NEXT STEP")}</Text><Text style={[s.guideState,guide.priority==='urgent'&&s.guideStateUrgent]}>{guide.priority==='urgent'?a("NOW"):a("RECOMMENDED")}</Text></View><Text style={s.title}>{a(guide.title)}</Text><Text style={s.small}>{a(guide.detail)}</Text><GameButton compact title={a(guide.button)} tone={guide.priority==='urgent'?'primary':'secondary'} onPress={()=>onNavigate(guide.destination,guide.zoneId)}/></View>);
  return <><ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <HomeAdventureHeader state={state} compactHome/>
-  <TutorialBeacon id="home-primary" reduceMotion={state.settings.reduceMotion}>{state.activity&&activityName?<HomeActivityFocus title={activityName} kind={state.activity.kind} activity={state.activity} cycleSeconds={cycle} capHours={afk.hours} preview={preview} rates={rate} resourceRate={resourceRate} maxHp={combatMaxHp} levelPace={levelPace} reduceMotion={state.settings.reduceMotion} numberMode={state.settings.numberMode} onClaim={onClaim} onStop={onStop} gatheringCycleSeconds={gatherPace?.cycleSeconds} gameState={state} onQuickCommand={onQuickCommand}/>:<Panel><Text style={s.title}>{a("Your next adventure")}</Text><Text style={s.small}>{a("Choose a hunt or gathering activity to start earning.")}</Text><GameButton title={a("Explore activities")} onPress={onOpenCombat}/></Panel>}</TutorialBeacon>
+  <TutorialBeacon id="home-primary" reduceMotion={state.settings.reduceMotion}>{state.activity&&activityName?<HomeActivityFocus title={activityName} kind={state.activity.kind} activity={state.activity} cycleSeconds={cycle} capHours={afk.hours} preview={preview} rates={rate} resourceRate={resourceRate} maxHp={combatMaxHp} levelPace={levelPace} reduceMotion={state.settings.reduceMotion} numberMode={state.settings.numberMode} onClaim={onClaim} onStop={onStop} gatheringCycleSeconds={gatherPace?.cycleSeconds} gameState={state} onQuickCommand={onQuickCommand}/>:<Panel><SectionHeadingV2 domain="quests">{a("Your next adventure")}</SectionHeadingV2><Text style={s.small}>{a("Choose a hunt or gathering activity to start earning.")}</Text><GameButton title={a("Explore activities")} onPress={onOpenCombat}/></Panel>}</TutorialBeacon>
   {starterGoal?<Pressable testID="home-starter-goal" accessibilityRole="button" accessibilityLabel={creationText(language,starterGoal.eyebrow)+' · '+creationText(language,starterGoal.title)} onPress={starterGoal.onOpen} style={({pressed})=>[s.starterGoal,pressed&&{opacity:.8}]}><View style={s.starterGoalMark}><Text style={s.starterGoalMarkText}>✦</Text></View><View style={s.flex}><Text style={s.kicker}>{creationText(language,starterGoal.eyebrow)}</Text><Text numberOfLines={1} style={s.campaignTitle}>{creationText(language,starterGoal.title)}</Text></View><Text accessible={false} style={s.starterGoalArrow}>›</Text></Pressable>:null}
   <HomeQueueSummary state={state} onOpen={()=>setQueueSheetOpen(true)}/>
   {guide.priority==='urgent'?guidePanel:null}
@@ -67,7 +68,7 @@ export function HomeScreen({starterGoal,state,preview,nowMs,onClaim,onStop,onQue
   <HomeCommandDeck state={state} onGuild={()=>onNavigate('Guild')} onDungeons={()=>onNavigate('Coop')}/>
  </ScrollView>
   <GameModalSurface visible={queueSheetOpen} onClose={()=>setQueueSheetOpen(false)} reduceMotion={state.settings.reduceMotion} surfaceStyle={s.queueSurface}>
-    <GameModalHeader eyebrow={a('ACTIVITY QUEUE')} title={a('Manage waiting activities')} onClose={()=>setQueueSheetOpen(false)}/>
+    <GameModalHeader domain="quests" eyebrow={a('ACTIVITY QUEUE')} title={a('Manage waiting activities')} onClose={()=>setQueueSheetOpen(false)}/>
     <ScrollView style={s.queueScroll} contentContainerStyle={s.queueContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <ActionQueuePanel state={state} onRemove={onQueueRemove} onMove={onQueueMove} onClear={onQueueClear} onStartNext={onQueueStart}
         onAdd={()=>{setQueueSheetOpen(false);setQueueComposerOpen(true)}} onSetCurrentHandoff={onSetCurrentHandoff}

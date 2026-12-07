@@ -1,5 +1,6 @@
 import type {GameState} from './types';
 import {WORLD_ZONES} from '../content/world-map';
+import {FROSTMARCH_CHAPTER_IDS} from '../content/world-chapters';
 import {MONSTERS} from '../content/monsters';
 import {GATHERING} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
@@ -29,7 +30,7 @@ export function regionCompletionFromGameState(state:GameState,regionId:string):R
  const resourceDone=resources.filter(row=>owned.has(row.itemId)).length;
  const regionSets=EQUIPMENT_SETS.filter(set=>set.source.toLowerCase().includes(zone.name.toLowerCase()));
  const setDone=regionSets.filter(set=>set.itemIds.every(id=>owned.has(id))).length;
- const regional=state.regionalProgressById?.[regionId]??{};
- const dungeonTotal=zone.id==='FROSTMARCH'?3:0,dungeonsDone=dungeonTotal?Math.min(dungeonTotal,regional.dungeonsCompleted??0):0;
+ const regional=state.regionalProgressById?.[regionId]??state.regionalProgressById?.['REG_003']??{};
+ const dungeonTotal=FROSTMARCH_CHAPTER_IDS.has(zone.id)?3:0,dungeonsDone=dungeonTotal?Math.min(dungeonTotal,regional.dungeonsCompleted??0):0;
  return regionCompletionView({regionId,name:zone.name,monsters:{done:monsterDone,total:monsters.length},mastery:{done:masteryDone,total:normal.length},resources:{done:resourceDone,total:resources.length},dungeons:{done:dungeonsDone,total:dungeonTotal},equipmentSets:{done:setDone,total:regionSets.length},pets:{done:0,total:0},lore:{done:0,total:0}});
 }

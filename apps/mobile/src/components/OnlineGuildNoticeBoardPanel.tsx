@@ -1,4 +1,5 @@
 import {gameAlert} from '../core/game-alerts';
+import {SectionHeadingV2} from './GameUiV2';
 import {useSocialText} from '../i18n/social';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useGuildHallUiText} from '../i18n/guild-hall-ui';
@@ -31,7 +32,7 @@ export function OnlineGuildNoticeBoardPanel({compact=false}:{compact?:boolean}={
  const save=async()=>{if(!board?.canEdit||busy||!dirty)return;setBusy(true);setError('');try{const next=await updateGuildNoticeBoard(clean);setBoard(next);setDraft(next.body);setEditing(false)}catch(reason){const message=reason instanceof Error?reason.message:st("Unable to update the Guild Notice Board.");setError(message);gameAlert.alert(st("Guild Notice Board"),message)}finally{setBusy(false)}};
 
  if(loading&&!board)return <LoadingState label={st("Loading Guild Notice Board…")} detail={st("Syncing the private member bulletin.")} compact/>;
- if(!board)return <Panel><Text style={s.title}>{st("Guild Notice Board")}</Text><Text style={s.copy}>{error||ui('Join a Guild to view its member-only Notice Board.')}</Text><GameButton compact title={st("Retry")} tone="secondary" onPress={()=>load()}/></Panel>;
+ if(!board)return <Panel><SectionHeadingV2 domain="social">{st("Guild Notice Board")}</SectionHeadingV2><Text style={s.copy}>{error||ui('Join a Guild to view its member-only Notice Board.')}</Text><GameButton compact title={st("Retry")} tone="secondary" onPress={()=>load()}/></Panel>;
 
  return <Panel style={compact&&!editing?s.compactPanel:undefined}>
   <View style={s.head}><View style={s.flex}><Text style={s.kicker}>{st("MEMBER NOTICE BOARD")}</Text>{!compact?<><Text style={s.title}>{st("Guild Notice Board")}</Text><Text style={s.meta}>{updatedLabel(board.updatedAt,language,ui)}</Text></>:null}</View>{!compact?<StatusPill label={st("MEMBERS ONLY")} tone="good"/>:null}</View>

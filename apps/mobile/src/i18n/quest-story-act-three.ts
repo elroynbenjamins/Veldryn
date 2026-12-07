@@ -1,4 +1,5 @@
 import type {QuestActDef} from '../content/quests';
+import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../core/progression';
 import {withRebasedLevels} from './quest-level-copy';
 
 /** Act III authored copy. English + DE/ES/NL/IT/FR/RU/TR; keep monster names, quest IDs, counts and rewards authoritative. */

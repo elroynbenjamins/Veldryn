@@ -3,7 +3,7 @@ import {progressionT,progressionText,type ProgressionKey} from '../i18n/progress
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {RegionDungeonCardV21,RegionProgressV21,RegionZoneCardV21} from '../core/region-content-v21';
 import {completionPercentV21,nextRegionalGoalV21} from '../core/region-content-v21';
-import {regionalAreaActivityCounts} from '../core/region-area-activities';
+import {regionActivitySummary} from '../core/world-navigation';
 
 /** Compact four-area overview. Co-op content and the REG_003 journal remain unchanged. */
 export function FrostmarchRegionPanel({zones,progress,contentVersion,dungeons,onZone,onGather,onDungeon}:{zones:readonly RegionZoneCardV21[];progress:RegionProgressV21;contentVersion?:string;dungeons:readonly RegionDungeonCardV21[];onZone?:(id:string)=>void;onGather?:(id:string)=>void;onDungeon?:(id:string)=>void}){
@@ -19,7 +19,7 @@ export function FrostmarchRegionPanel({zones,progress,contentVersion,dungeons,on
      {contentVersion?<Text style={s.version}>{t("Active content ·")} {contentVersion}</Text>:null}
    </View>
    {zones.map(z=>{
-     const counts=regionalAreaActivityCounts('FROSTMARCH',z.id);
+     const counts={enemies:0,gathering:0};
      return <View key={z.id} style={[s.card,z.locked&&s.locked]}>
        <Pressable accessibilityRole="button" accessibilityLabel={p(z.name)+' · '+t('Combat')} accessibilityState={{disabled:z.locked}} disabled={z.locked||!onZone} onPress={()=>onZone?.(z.id)} style={s.mainAction}>
          <View style={s.headRow}><Text style={s.cardTitle}>{p(z.name)}</Text><Text style={s.level}>{z.levelRange}</Text></View>

@@ -1,7 +1,5 @@
 /** Hidden Exploration 2.0 review. No live command, wallet, XP or unlock mutation. */
 import {EXPLORATION_ROUTES,explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier} from '../content/exploration';
-import {REGIONAL_AREAS} from '../content/regional-areas';
-import {FROSTMARCH_SCOUT_ADDITIONS_V2} from '../content/scouting-ui-reference-v2';
 import {LAUNCH_ZONE_BANDS} from '../../../../backend/src/server/progression/v2/combat-launch-balance';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
 import {companionServerDefinition} from '../../../../backend/src/server/companions/content';
@@ -24,16 +22,11 @@ export function scoutingTrainingMinutes(kind:ScoutKind,minutes?:number){
 const launchAreaLevel=(zoneId:string,areaId:string|undefined)=>LAUNCH_ZONE_BANDS.find(z=>z.region===zoneId&&z.id===areaId)?.min;
 export type ScoutRoute={id:string;legacyId:string;zoneId:string;name:string;areaId?:string;requiredExplorationLevel:number;legacyCharacterLevel:number;launchAreaLevel?:number;prerequisite?:string;targetRegion?:string;monsterId?:string;seconds:number;xp:number;released:boolean};
 export const SCOUT_ROUTES:readonly ScoutRoute[]=[...EXPLORATION_ROUTES.map(r=>({
- id:'scout2:'+r.id,legacyId:r.id,zoneId:r.zoneId,name:r.name,areaId:r.areaId??(r.id==='SCOUT_FROSTMARCH'?'ZONE_011':undefined),requiredExplorationLevel:r.requiredExplorationLevel,legacyCharacterLevel:r.requiredLevel,launchAreaLevel:launchAreaLevel(r.zoneId,r.areaId??(r.id==='SCOUT_FROSTMARCH'?'ZONE_011':undefined)),
- prerequisite:r.prerequisiteRouteId??({SCOUT_SILVERBROOK:'SCOUT_GREENFIELDS',SCOUT_IRONWOOD:'SCOUT_SILVERBROOK',SCOUT_OLD_MINES:'SCOUT_IRONWOOD',SCOUT_KINGS_ROAD:'SCOUT_OLD_MINES',SCOUT_SUNSCAR:'SCOUT_KINGS_ROAD',SCOUT_FROSTMARCH:'SCOUT_SUNSCAR'} as Record<string,string>)[r.id],
+ id:'scout2:'+r.id,legacyId:r.id,zoneId:r.zoneId,name:r.name,requiredExplorationLevel:r.requiredExplorationLevel,legacyCharacterLevel:r.requiredLevel,launchAreaLevel:launchAreaLevel(r.zoneId,undefined),
+ prerequisite:r.prerequisiteRouteId??({SCOUT_SILVERBROOK:'SCOUT_GREENFIELDS',SCOUT_IRONWOOD:'SCOUT_SILVERBROOK',SCOUT_OLD_MINES:'SCOUT_IRONWOOD',SCOUT_KINGS_ROAD:'SCOUT_OLD_MINES',SCOUT_SUNSCAR:'SCOUT_KINGS_ROAD',SCOUT_FROSTMARCH:'SCOUT_SUNSCAR_CROWN'} as Record<string,string>)[r.id],
  targetRegion:r.unlockZoneId,monsterId:r.unlockMonsterId,seconds:r.seconds,xp:r.xp,
  released:WORLD_ZONES.some(z=>z.id===r.zoneId&&!worldZoneInDevelopment(z))
-})),
- ...FROSTMARCH_SCOUT_ADDITIONS_V2.map(({id:legacyId,...r})=>{
-  const area=REGIONAL_AREAS.find(a=>a.regionId==='FROSTMARCH'&&a.id===r.areaId)!;
-  return {...r,legacyId,id:'scout2:'+legacyId,zoneId:area.regionId,name:'Survey '+area.name,legacyCharacterLevel:area.minLevel,launchAreaLevel:launchAreaLevel(area.regionId,r.areaId),released:WORLD_ZONES.some(z=>z.id===area.regionId&&!worldZoneInDevelopment(z))};
- })
-];
+}))];
 export type ScoutState={accountId:string;characterId:string;explorationLevel:number;explorationXp:number;discoveredRouteIds:readonly string[];visitedZoneIds:readonly string[];retainedPrerequisiteRouteIds?:readonly string[]};
 export type ScoutReceipt={accountId:string;characterId:string;requestId:string;routeId:string;kind:ScoutKind;companionIds:readonly string[];loanedGuide:boolean;trainingMinutes?:ScoutTrainingMinutes;startedAt:number;endsAt:number;xp:number;policyVersion:string;status:'active'|'claimed';discovery:boolean};
 export type ScoutCampAssignment={accountId:string;characterId:string;assignmentId:string;missionId:string;companionIds:readonly string[];endsAt:number;status:'active'|'claimed';explorationXp:number};

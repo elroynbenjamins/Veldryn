@@ -246,7 +246,7 @@ const inventory=read('src/screens/InventoryScreen.tsx');
 const itemCard=read('src/components/ItemCard.tsx');
 const inventoryBulk=read('src/core/inventory-bulk.ts');
 ok(inventory.includes("root:{padding:16,gap:12,paddingBottom:100"),"Inventory should keep compact screen padding");
-ok(inventory.includes("storageChip:{flex:1,minWidth:0,minHeight:48"),'Inventory storage selector should remain compact');
+ok(inventory.includes("storageChip:{flex:1,minWidth:0,minHeight:52")&&inventory.includes('borderBottomWidth:3'),'Inventory storage selector is a compact underline tab row with capacity');
 ok(/utilityChip:\{[^}]*minHeight:44/.test(inventory),"Inventory quick controls must retain accessible touch height");
 ok(inventory.includes('visible={filterOpen}'),'Inventory categories must open in a compact filter sheet');
 ok(inventory.includes('filterOption:{minHeight:44'),'Inventory filter rows must retain accessible touch height');

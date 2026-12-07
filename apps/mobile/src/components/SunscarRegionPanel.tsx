@@ -3,7 +3,7 @@ import {progressionT,progressionText,type ProgressionKey} from '../i18n/progress
 import {useMemo} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {SunscarZoneSummaryV20} from '../core/live-dungeon-sunscar-v20';
-import {regionalAreaActivityCounts} from '../core/region-area-activities';
+import {regionActivitySummary} from '../core/world-navigation';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {ThemeColors} from '../theme/theme';
 
@@ -20,7 +20,7 @@ export function SunscarRegionPanel({zones,onZone,onGather}:{zones:readonly Sunsc
       <Text style={s.headerCount}>{available}/{zones.length}</Text>
     </View>
     {zones.map(zone=>{
-      const counts=regionalAreaActivityCounts('SUNSCAR',zone.id);
+      const counts={enemies:0,gathering:0};
       return <View key={zone.id} style={[s.zone,zone.locked&&s.locked]}>
         <Pressable accessibilityRole="button" accessibilityLabel={p(zone.name)+' · '+t('Combat')} accessibilityState={{disabled:zone.locked}}
           disabled={zone.locked||!onZone} onPress={()=>onZone?.(zone.id)} style={s.mainAction}>

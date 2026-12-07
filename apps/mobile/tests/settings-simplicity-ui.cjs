@@ -27,14 +27,14 @@ assert(app.includes("BackHandler.addEventListener('hardwareBackPress',()=>foodGu
 assert(!src.includes("accessibilityLabel={a('Back to settings')}"),'Settings no longer renders its own redundant back row');
 assert(!gameplay.includes('chatDockLines')&&!gameplay.includes('ChatEmotePicker'),'Chat settings are separate');
 assert(!gameplay.includes('Number display')&&display.includes('Number display'),'Number formatting moved into Display');
-assert(src.includes("{section==='display'&&<Panel>")&&display.includes('Reduced motion')&&display.includes('SUPPORTED_LANGUAGES'),'Display combines Appearance, accessibility and language');
+assert(src.includes("{section==='display'&&<SettingsGroup>")&&display.includes('Reduced motion')&&display.includes('SUPPORTED_LANGUAGES'),'Display combines Appearance, accessibility and language');
 assert(gameplay.includes('accessibilityState={{expanded:showAfkDetails}}')&&gameplay.includes('showAfkDetails?<View'),'AFK information is collapsed by default');
 assert(gameplay.includes('stopCombatWhenOutOfFood')&&gameplay.includes('autoTravelQueuedActivities'),'Gameplay safety and queue preferences remain editable');
 assert(gameplay.includes('onPress={()=>setConfirmDefaults(true)}')&&src.includes('<ConfirmModal visible={confirmDefaults}'),'Restoring defaults requires confirmation');
 assert(!gameplay.includes('Stop current activity')&&!src.includes('showActivityControls'),'Stop control is not duplicated in Settings');
 assert(chat.includes('autoJoinWorldChat!==false?<View')&&chat.includes('showEmotes?<View'),'Chat options and emotes remain progressively disclosed');
 assert(chat.includes('onTrayChange={async chatEmoteTrayIds=>{if(!await update({chatEmoteTrayIds}))throw new Error'),'Emote choices are persisted');
-assert(data.includes('online?<Panel>')&&data.includes('<SaveTransferPanel'),'Online save export and offline transfer are preserved');
+assert(data.includes('online?<SettingsGroup>')&&data.includes('<SaveTransferPanel'),'Online save export and offline transfer are preserved');
 assert(data.includes('showDeleteControls?<View')&&data.includes('onPress={()=>setConfirmDelete(true)}'),'Delete controls remain collapsed and require confirmation');
 assert(src.includes('<ConfirmModal visible={confirmDelete}')&&src.includes('onReset();'),'Delete callback is only invoked after confirmation');
 assert(data.includes('onPress={()=>openExternal(PRIVACY_POLICY_URL)}'),'Privacy policy is available');

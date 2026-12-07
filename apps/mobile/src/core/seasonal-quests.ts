@@ -1,6 +1,7 @@
 import type {GameState} from './types';
 import {hash32} from './rng';
 import {RECIPES} from '../content/skills';
+import {SUNSCAR_CHAPTER_IDS,FROSTMARCH_CHAPTER_IDS} from '../content/world-chapters';
 import {normalizeSeasonalProgress,SEASONAL_ACTIVITY_TAGS,SEASONAL_QUEST_COUNTS,ensurePersonalSeasonalState,updatePersonalSeasonalState} from './personal-seasonal-state';
 export {normalizeSeasonalProgress,SEASONAL_ACTIVITY_TAGS} from './personal-seasonal-state';
 
@@ -155,9 +156,10 @@ export function seasonalQuestRewardOptions(state:GameState,period:SeasonalPeriod
    else item('ASTERFALL_BOTANICAL_ESSENCE',2);
   }else if(rarity==='legendary'){
    add({rewardBondstones:1});
-   const regional=state.currentRegionId==='SUNSCAR'&&level>=45?'ASTRAL_SCRIPT'
-     :state.currentRegionId==='FROSTMARCH'&&level>=60?'CHOIR_BLOOM'
-     :state.currentRegionId==='ASHLANDS'&&level>=75?'CINDER_HEART':undefined;
+   const rid=state.currentRegionId;
+   const regional=SUNSCAR_CHAPTER_IDS.has(rid)&&level>=45?'ASTRAL_SCRIPT'
+     :FROSTMARCH_CHAPTER_IDS.has(rid)&&level>=60?'CHOIR_BLOOM'
+     :rid==='ASHLANDS'&&level>=75?'CINDER_HEART':undefined;
    if(regional)item(regional,1);else item('GEM_DUST',15);
   }
  }

@@ -6,7 +6,6 @@ import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
 import {EXPLORATION_ROUTES,explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier,unmetScoutingPrerequisite} from '../content/exploration';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
-import {regionalArea} from '../content/regional-areas';
 import {currentRegionId} from '../core/combat-region';
 import {progressWithinLevel} from '../core/progression';
 import {formatGameNumber} from '../core/number-format';
@@ -17,7 +16,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 
 export type ExplorationTab='Routes'|'Missions'|'Reports'|'Collection';
 
-type RouteView={id:string;name:string;zoneId:string;areaId?:string;areaName?:string;requiredLevel:number;requiredExplorationLevel:number;unlockZoneId?:string;unlockMonsterId?:string;seconds:number;xp:number;discovered:boolean;available:boolean;ready:boolean;statusLabel:string;prerequisiteName?:string};
+type RouteView={id:string;name:string;zoneId:string;requiredLevel:number;requiredExplorationLevel:number;unlockZoneId?:string;unlockMonsterId?:string;seconds:number;xp:number;discovered:boolean;available:boolean;ready:boolean;statusLabel:string;prerequisiteName?:string};
 
 export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state:GameState;now?:number;onCommand:(command:GameCommand)=>Promise<void>;onBack?:()=>void}){
  const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
@@ -44,7 +43,6 @@ export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state
 
  const routes:RouteView[]=EXPLORATION_ROUTES.map(route=>{
   const zone=WORLD_ZONES.find(z=>z.id===route.zoneId);
-  const area=route.areaId?regionalArea(route.zoneId,route.areaId):undefined;
   const here=regionId===route.zoneId;
   const discovered=explored.includes(route.id);
   const zoneAvailable=!!zone&&!worldZoneInDevelopment(zone);
@@ -53,7 +51,7 @@ export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state
   const prerequisite=unmetScoutingPrerequisite(route,explored);
   const ready=here&&zoneAvailable&&characterReady&&explorationReady&&!prerequisite;
   const statusLabel=discovered?t('MAPPED'):!zoneAvailable?t('In Development'):!characterReady?p('Char Lv')+' '+route.requiredLevel:!explorationReady?p('Exp Lv')+' '+route.requiredExplorationLevel:prerequisite?p('PRIOR SURVEY'):!here?t('TRAVEL'):t('READY');
-  return {id:route.id,name:route.name,zoneId:route.zoneId,areaId:route.areaId,areaName:area?.name,requiredLevel:route.requiredLevel,requiredExplorationLevel:route.requiredExplorationLevel,unlockZoneId:route.unlockZoneId,unlockMonsterId:route.unlockMonsterId,seconds:route.seconds,xp:route.xp,discovered,available:zoneAvailable,ready,statusLabel,prerequisiteName:prerequisite?.name};
+  return {id:route.id,name:route.name,zoneId:route.zoneId,requiredLevel:route.requiredLevel,requiredExplorationLevel:route.requiredExplorationLevel,unlockZoneId:route.unlockZoneId,unlockMonsterId:route.unlockMonsterId,seconds:route.seconds,xp:route.xp,discovered,available:zoneAvailable,ready,statusLabel,prerequisiteName:prerequisite?.name};
  });
 
  const totalRoutes=routes.filter(r=>r.available).length;
@@ -137,7 +135,6 @@ function RouteCard({route,scoutSpeed,onSelect,s,C,p,t}:{route:RouteView;scoutSpe
   <View style={s.routeTop}>
    <View style={s.routeNameCol}>
     <Text style={s.routeName}>{route.name}</Text>
-    {route.areaName?<Text style={s.routeArea}>{p(route.areaName)}</Text>:null}
    </View>
    <Text style={[s.routeTag,{color:statusColor}]}>{route.statusLabel}</Text>
   </View>
@@ -157,7 +154,6 @@ function RouteDispatchPanel({route,scoutSpeed,level,onDispatch,onBack,s,C,p,t}:{
   <Panel>
    <Text style={s.dispatchEyebrow}>{route.discovered?p('PRACTICE SCOUT'):p('DISCOVERY SCOUT')}</Text>
    <Text style={s.dispatchName}>{route.name}</Text>
-   {route.areaName?<Text style={s.routeArea}>{p(route.areaName)}</Text>:null}
    <Text style={s.routeMeta}>{WORLD_ZONES.find(z=>z.id===route.zoneId)?.name??route.zoneId} · {p('Exp Lv')} {route.requiredExplorationLevel}</Text>
   </Panel>
 
@@ -222,7 +218,7 @@ function CollectionTab({routes,discoveredCount,totalRoutes,s,C,p,t}:{routes:Rout
      <View style={[s.discoveryDot,{backgroundColor:r.discovered?C.info:C.disabled}]}/>
      <View style={s.discoveryInfo}>
       <Text style={[s.discoveryName,!r.discovered&&{color:C.disabled}]}>{r.discovered?r.name:p('Undiscovered route')}</Text>
-      <Text style={s.discoveryMeta}>{r.areaName?p(r.areaName)+' · ':''}{p('Exp Lv')} {r.requiredExplorationLevel}</Text>
+      <Text style={s.discoveryMeta}>{p('Exp Lv')} {r.requiredExplorationLevel}</Text>
      </View>
      {r.discovered&&<Text style={s.mappedBadge}>{t('MAPPED')}</Text>}
     </View>)}

@@ -25,33 +25,6 @@
     },
     {
       "kind": "historical",
-      "pieceId": "EQ2_RARE_T2_WOODLAND_MENDING",
-      "blueprintId": "EQ2_BP_T2_WOODLAND_MENDING",
-      "tier": 2,
-      "referencePieceId": "EQ2_EXP_T2_SUPPORT_CAPE",
-      "wearLevel": 14,
-      "signature": "EQ2_TROLL_SINEW"
-    },
-    {
-      "kind": "historical",
-      "pieceId": "EQ2_RARE_T3_MIRAGE_PRECISION",
-      "blueprintId": "EQ2_BP_T3_MIRAGE_PRECISION",
-      "tier": 3,
-      "referencePieceId": "EQ2_ALT_T3_DAMAGE_GLOVES",
-      "wearLevel": 32,
-      "signature": "EQ2_MIRAGE_ESSENCE"
-    },
-    {
-      "kind": "historical",
-      "pieceId": "EQ2_RARE_T3_AMBERGLASS_WARD",
-      "blueprintId": "EQ2_BP_T3_AMBERGLASS_WARD",
-      "tier": 3,
-      "referencePieceId": "EQ2_EXP_T3_SUPPORT_RING",
-      "wearLevel": 36,
-      "signature": "AMBERGLASS"
-    },
-    {
-      "kind": "historical",
       "pieceId": "EQ2_RARE_T4_STEADFAST_ANCHOR",
       "blueprintId": "EQ2_BP_T4_STEADFAST_ANCHOR",
       "tier": 4,

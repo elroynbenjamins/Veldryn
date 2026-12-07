@@ -1,7 +1,6 @@
 import type {ClassId,GearSlot} from '../core/types';
 import type {EquipmentV2Tier,EquipmentV2Profile,EquipmentV2Affix} from '../core/equipment-crafting-v2-foundation';
 import {EQUIPMENT_V2_PROFILES} from '../core/equipment-crafting-v2-foundation';
-import {EQUIPMENT_V2_EXPANDED_STANDALONES} from './equipment-v2-expansion';
 
 /** HIDDEN Equipment 2.0 catalogue. Stable EQ2_* IDs never alias a live V33 ID.
  * No item is spawned, equipped, traded, rendered in public lists or rolled by this module.
@@ -12,7 +11,6 @@ export type EquipmentV2Material='steel'|'mail'|'leather'|'cloth'|'jewelry';
 export interface EquipmentV2Bonus{pieces:number;affix:EquipmentV2Affix;percent:number}
 export interface EquipmentV2SetPiece{id:string;slot:GearSlot;profile:EquipmentV2Profile}
 export interface EquipmentV2Set{id:string;tier:EquipmentV2Tier;name:string;role:EquipmentV2Role;material:EquipmentV2Material;pieces:readonly EquipmentV2SetPiece[];bonuses:readonly EquipmentV2Bonus[]}
-export interface EquipmentV2Standalone{id:string;tier:EquipmentV2Tier;name:string;role:EquipmentV2Role;material:EquipmentV2Material;slot:GearSlot;profile:EquipmentV2Profile}
 export interface EquipmentV2ClassWeapon{classId:ClassId;name:string;weaponKind:string;profile:EquipmentV2Profile;hands:'one'|'two'|'dual'}
 export const EQUIPMENT_V2_SETS:readonly EquipmentV2Set[]=[
   {
@@ -511,224 +509,6 @@ export const EQUIPMENT_V2_SETS:readonly EquipmentV2Set[]=[
     ]
   }
 ];
-export const EQUIPMENT_V2_STANDALONE:readonly EquipmentV2Standalone[]=[
-  {
-    "id": "EQ2_SOLO_FIELDBORN_STEEL_GREAVES",
-    "tier": 1,
-    "name": "Fieldborn Steel Greaves",
-    "role": "tank",
-    "material": "steel",
-    "slot": "legs",
-    "profile": "defense"
-  },
-  {
-    "id": "EQ2_SOLO_FIELDBORN_GUARD_SIGNET",
-    "tier": 1,
-    "name": "Fieldborn Guard Signet",
-    "role": "tank",
-    "material": "jewelry",
-    "slot": "ring",
-    "profile": "health"
-  },
-  {
-    "id": "EQ2_SOLO_FIELDBORN_HUNTER_VEST",
-    "tier": 1,
-    "name": "Fieldborn Hunter Vest",
-    "role": "damage",
-    "material": "leather",
-    "slot": "chest",
-    "profile": "defense_health"
-  },
-  {
-    "id": "EQ2_SOLO_FIELDBORN_LONGSTRIDE_CAPE",
-    "tier": 1,
-    "name": "Fieldborn Longstride Cape",
-    "role": "damage",
-    "material": "leather",
-    "slot": "cape",
-    "profile": "attack_health"
-  },
-  {
-    "id": "EQ2_SOLO_FIELDBORN_PRAYER_HOOD",
-    "tier": 1,
-    "name": "Fieldborn Prayer Hood",
-    "role": "support",
-    "material": "cloth",
-    "slot": "helmet",
-    "profile": "health"
-  },
-  {
-    "id": "EQ2_SOLO_FIELDBORN_MEND_GLOVES",
-    "tier": 1,
-    "name": "Fieldborn Mend Gloves",
-    "role": "support",
-    "material": "cloth",
-    "slot": "gloves",
-    "profile": "attack_defense"
-  },
-  {
-    "id": "EQ2_SOLO_IRONWOOD_IRONCAP",
-    "tier": 2,
-    "name": "Ironwood Ironcap",
-    "role": "tank",
-    "material": "steel",
-    "slot": "helmet",
-    "profile": "defense"
-  },
-  {
-    "id": "EQ2_SOLO_IRONWOOD_BASTION_CAPE",
-    "tier": 2,
-    "name": "Ironwood Bastion Cape",
-    "role": "tank",
-    "material": "mail",
-    "slot": "cape",
-    "profile": "defense_health"
-  },
-  {
-    "id": "EQ2_SOLO_IRONWOOD_DUELIST_VEST",
-    "tier": 2,
-    "name": "Ironwood Duelist Vest",
-    "role": "damage",
-    "material": "leather",
-    "slot": "chest",
-    "profile": "defense_health"
-  },
-  {
-    "id": "EQ2_SOLO_IRONWOOD_AIMSTONE_RING",
-    "tier": 2,
-    "name": "Ironwood Aimstone Ring",
-    "role": "damage",
-    "material": "jewelry",
-    "slot": "ring",
-    "profile": "attack"
-  },
-  {
-    "id": "EQ2_SOLO_IRONWOOD_VERDANT_ROBES",
-    "tier": 2,
-    "name": "Ironwood Verdant Robes",
-    "role": "support",
-    "material": "cloth",
-    "slot": "chest",
-    "profile": "health"
-  },
-  {
-    "id": "EQ2_SOLO_IRONWOOD_CARETAKER_BOOTS",
-    "tier": 2,
-    "name": "Ironwood Caretaker Boots",
-    "role": "support",
-    "material": "cloth",
-    "slot": "boots",
-    "profile": "defense_health"
-  },
-  {
-    "id": "EQ2_SOLO_SUNSCAR_GATEHELM",
-    "tier": 3,
-    "name": "Sunscar Gatehelm",
-    "role": "tank",
-    "material": "steel",
-    "slot": "helmet",
-    "profile": "defense"
-  },
-  {
-    "id": "EQ2_SOLO_SUNSCAR_GUARDIAN_RING",
-    "tier": 3,
-    "name": "Sunscar Guardian Ring",
-    "role": "tank",
-    "material": "jewelry",
-    "slot": "ring",
-    "profile": "health"
-  },
-  {
-    "id": "EQ2_SOLO_SUNSCAR_DUELIST_BOOTS",
-    "tier": 3,
-    "name": "Sunscar Duelist Boots",
-    "role": "damage",
-    "material": "leather",
-    "slot": "boots",
-    "profile": "attack_health"
-  },
-  {
-    "id": "EQ2_SOLO_SUNSCAR_SPELLTHREAD_HOOD",
-    "tier": 3,
-    "name": "Sunscar Spellthread Hood",
-    "role": "damage",
-    "material": "cloth",
-    "slot": "helmet",
-    "profile": "health"
-  },
-  {
-    "id": "EQ2_SOLO_SUNSCAR_RUNESILK_VEST",
-    "tier": 3,
-    "name": "Sunscar Runesilk Vest",
-    "role": "support",
-    "material": "cloth",
-    "slot": "chest",
-    "profile": "health"
-  },
-  {
-    "id": "EQ2_SOLO_SUNSCAR_WELLSPRING_AMULET",
-    "tier": 3,
-    "name": "Sunscar Wellspring Amulet",
-    "role": "support",
-    "material": "jewelry",
-    "slot": "amulet",
-    "profile": "health"
-  },
-  {
-    "id": "EQ2_SOLO_GLASSBOUND_WARD_GLOVES",
-    "tier": 4,
-    "name": "Glassbound Ward Gloves",
-    "role": "tank",
-    "material": "steel",
-    "slot": "gloves",
-    "profile": "attack_defense"
-  },
-  {
-    "id": "EQ2_SOLO_GLASSBOUND_FORTRESS_AMULET",
-    "tier": 4,
-    "name": "Glassbound Fortress Amulet",
-    "role": "tank",
-    "material": "jewelry",
-    "slot": "amulet",
-    "profile": "health"
-  },
-  {
-    "id": "EQ2_SOLO_GLASSBOUND_SWIFTGUARD_CAPE",
-    "tier": 4,
-    "name": "Glassbound Swiftguard Cape",
-    "role": "damage",
-    "material": "leather",
-    "slot": "cape",
-    "profile": "attack_health"
-  },
-  {
-    "id": "EQ2_SOLO_GLASSBOUND_EMBER_RING",
-    "tier": 4,
-    "name": "Glassbound Ember Ring",
-    "role": "damage",
-    "material": "jewelry",
-    "slot": "ring",
-    "profile": "attack"
-  },
-  {
-    "id": "EQ2_SOLO_GLASSBOUND_DEVOTION_CAPE",
-    "tier": 4,
-    "name": "Glassbound Devotion Cape",
-    "role": "support",
-    "material": "cloth",
-    "slot": "cape",
-    "profile": "health"
-  },
-  {
-    "id": "EQ2_SOLO_GLASSBOUND_CLARITY_RING",
-    "tier": 4,
-    "name": "Glassbound Clarity Ring",
-    "role": "support",
-    "material": "jewelry",
-    "slot": "ring",
-    "profile": "health"
-  }
-];
 export const EQUIPMENT_V2_CLASS_WEAPONS:readonly EquipmentV2ClassWeapon[]=[
   {
     "classId": "IRONWARDEN",
@@ -813,8 +593,6 @@ export const EQUIPMENT_V2_PIECES:readonly EquipmentV2PieceDescriptor[]=[
    ...piece,name:set.name+' '+piece.slot[0].toUpperCase()+piece.slot.slice(1),
    setId:set.id,tier:set.tier,role:set.role,material:set.material,
  }))),
- ...EQUIPMENT_V2_STANDALONE.map(piece=>({...piece})),
- ...EQUIPMENT_V2_EXPANDED_STANDALONES.map(piece=>({...piece})),
 ];
 export function equipmentV2Piece(id:string){return EQUIPMENT_V2_PIECES.find(piece=>piece.id===id);}
 export function equipmentV2Set(id:string){return EQUIPMENT_V2_SETS.find(set=>set.id===id);}
@@ -836,7 +614,7 @@ export function equipmentV2CatalogAudit(){
     ||set.bonuses.some(bonus=>bonus.pieces<2||bonus.pieces>set.pieces.length||bonus.percent<=0);
  });
  return {setCount:EQUIPMENT_V2_SETS.length,setPieceCount:EQUIPMENT_V2_SETS.reduce((n,set)=>n+set.pieces.length,0),
-  standaloneCount:EQUIPMENT_V2_STANDALONE.length+EQUIPMENT_V2_EXPANDED_STANDALONES.length,weaponArchetypes:EQUIPMENT_V2_CLASS_WEAPONS.length,
+  weaponArchetypes:EQUIPMENT_V2_CLASS_WEAPONS.length,
   uniqueIds:ids.length===new Set(ids).size&&setIds.length===new Set(setIds).size,
   invalidProfiles:invalidProfiles.map(piece=>piece.id),badSets:badSets.map(set=>set.id)};
 }

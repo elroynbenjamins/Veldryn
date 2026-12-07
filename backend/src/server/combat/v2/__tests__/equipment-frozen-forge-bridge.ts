@@ -161,17 +161,15 @@ function eligible(pieceId:string){
  });
 }
 const tierItems:Readonly<Record<1|2|3|4,Readonly<Record<'tank'|'damage'|'support',string>>>>={
- 1:{tank:'EQ2_SOLO_FIELDBORN_STEEL_GREAVES',
-   damage:'EQ2_EXP_T1_DAMAGE_RING',support:'EQ2_SOLO_FIELDBORN_PRAYER_HOOD'},
- 2:{tank:'EQ2_SOLO_IRONWOOD_IRONCAP',
-   damage:'EQ2_EXP_T2_DAMAGE_AMULET',support:'EQ2_EXP_T2_SUPPORT_CAPE'},
- 3:{tank:'EQ2_SOLO_SUNSCAR_GATEHELM',
-   damage:'EQ2_EXP_T3_DAMAGE_RING',support:'EQ2_EXP_T3_SUPPORT_RING'},
- // The actual T4 Tank expansion RING permits Forge MaxHP, which Combat
- // explicitly supports on rings; no imaginary slot override is needed.
- 4:{tank:'EQ2_EXP_T4_TANK_RING',
-   damage:'EQ2_SOLO_GLASSBOUND_EMBER_RING',
-   support:'EQ2_SOLO_GLASSBOUND_DEVOTION_CAPE'},
+ 1:{tank:'EQ2_FIELDBORN_GUARD_HELMET',
+   damage:'EQ2_FIELDBORN_TRAIL_BOOTS',support:'EQ2_FIELDBORN_ACOLYTE_AMULET'},
+ 2:{tank:'EQ2_IRONWOOD_SENTINEL_CHEST',
+   damage:'EQ2_IRONWOOD_STALKER_CAPE',support:'EQ2_IRONWOOD_MENDER_HELMET'},
+ 3:{tank:'EQ2_SUNSCAR_BREAKSTEEL_CHEST',
+   damage:'EQ2_SUNSCAR_THORNHIDE_CAPE',support:'EQ2_SUNSCAR_WILDROOT_BOOTS'},
+ 4:{tank:'EQ2_GLASSBOUND_BULWARK_HELMET',
+   damage:'EQ2_GLASSBOUND_SHADOWSTEP_BOOTS',
+   support:'EQ2_GLASSBOUND_SPELLWEAVE_CAPE'},
 };
 const minByTier:Readonly<Record<1|2|3|4,number>>={1:2,2:12,3:26,4:40};
 function make(classId:ClassIdV2,specIndex:0|1,

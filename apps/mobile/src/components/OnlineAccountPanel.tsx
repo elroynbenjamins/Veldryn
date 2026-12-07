@@ -140,7 +140,9 @@ export function OnlineAccountPanel({state}:{state:GameState}){
     </View>
    </View>
    {appleAccountLinkingEnabled&&<View style={s.serviceCard}>
-    <View style={s.serviceRow}><View style={s.serviceCopy}><Text style={s.serviceTitle}>{a("Apple account")}</Text><Text style={s.serviceDescription}>{a(appleLinked?"Sign in with Apple":"Link Apple to keep your progress.")}</Text></View>
+    <View style={s.serviceRow}>
+     <View style={s.serviceMark}><Text style={s.appleMarkText}></Text></View>
+     <View style={s.serviceCopy}><Text style={s.serviceTitle}>{a("Apple account")}</Text><Text style={s.serviceDescription}>{a(appleLinked?"Sign in with Apple":"Link Apple to keep your progress.")}</Text></View>
      {appleLinked&&<View style={s.servicePill}><Text style={s.servicePillText}>✓ {a("Linked")}</Text></View>}
     </View>
     {!appleLinked&&appleConnection.status==='not_linked'&&<AppleBrandButton disabled={busy||auth.refreshing} onPress={()=>void run(async()=>{
@@ -244,7 +246,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  serviceCard:{gap:10,padding:12,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2},
  serviceRow:{flexDirection:'row',alignItems:'center',gap:10},
  serviceMark:{width:32,height:32,alignItems:'center',justifyContent:'center',borderRadius:9,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel},
- googleMarkText:{fontSize:18,fontWeight:'800',color:'#4285F4'},gamesMarkText:{fontSize:19,fontWeight:'800',color:C.accent},
+ googleMarkText:{fontSize:18,fontWeight:'800',color:'#4285F4'},appleMarkText:{fontFamily:'Apple Symbols',fontSize:19,fontWeight:'700',color:C.text},gamesMarkText:{fontSize:19,fontWeight:'800',color:C.accent},
  serviceCopy:{flex:1,gap:2,minWidth:0},serviceTitle:{fontSize:13,lineHeight:18,fontWeight:'800',color:C.text},
  serviceDescription:{fontSize:11,lineHeight:16,color:C.muted},servicePill:{borderRadius:14,paddingHorizontal:7,paddingVertical:4,backgroundColor:C.goodSurface},
  servicePillText:{fontSize:11,fontWeight:'800',color:C.good},serviceError:{color:C.bad,fontSize:11,lineHeight:16},

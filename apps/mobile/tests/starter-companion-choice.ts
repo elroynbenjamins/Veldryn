@@ -64,45 +64,38 @@ equal(supportWithHound.account.starterFollowupCombatCompanionId,'UNIT_003','Silv
 deepEqual(supportWithHound.account.unlockedCombatCompanionIds?.sort(),['UNIT_001','UNIT_003'],'support classes may now own and use Sprite');
 const tankWithHound=reconcileCombatCompanionUnlocks(silverbrookReady(chooseStarterCombatCompanion(unlocked('IRONWARDEN'),'UNIT_001',now)),now+1);
 equal(tankWithHound.account.starterFollowupCombatCompanionId,'UNIT_003','the normal Silverbrook reward remains unchanged when it is compatible and missing');
-// Regression: previous builds gave Runebound Sentry at Silverbrook and left
-// Silverbrook Sprite showing 2/2 complete but Locked. Preserve the Sentry.
-const legacyWrong=companionsLegacySentry();
-function companionsLegacySentry(){
- const ready=silverbrookReady(chooseStarterCombatCompanion(unlocked('DAWNKEEPER'),'UNIT_001',now));
- const withSentry=unlockCombatCompanion(ready,'UNIT_002',now);
- return {...withSentry,account:{...withSentry.account,starterFollowupCombatCompanionId:'UNIT_002'}};
-}
-const recovered=reconcileCombatCompanionUnlocks(legacyWrong,now+3);
-deepEqual(recovered.account.unlockedCombatCompanionIds?.slice().sort(),['UNIT_001','UNIT_002','UNIT_003'],'legacy Sentry reward is kept and Sprite is granted');
-equal(recovered.account.starterFollowupCombatCompanionId,'UNIT_002','legacy followup receipt is not rewritten');
-equal(reconcileCombatCompanionUnlocks(recovered,now+4).account.unlockedCombatCompanionIds?.filter(id=>id==='UNIT_003').length,1,'repeated reconciliation must not grant duplicate Sprites');
-equal(reconcileCombatCompanionUnlocks(oldMinesReady(recovered),now+5).account.starterThirdCombatCompanionId,'UNIT_003','already owned third starter still completes the Old Mines milestone');
-const automatic=executeGameCommand(silverbrookReady(chooseStarterCombatCompanion(unlocked('IRONWARDEN'),'UNIT_001',now)),{type:'inventory_seen_all'},now+6).state;
+// Each starter is earned from its own authored requirement, regardless of
+// which companion was selected first. Requirements settle independently.
+const damageChoice=chooseStarterCombatCompanion(unlocked('WAYFINDER'),'UNIT_003',now);
+const afterChoice=reconcileCombatCompanionUnlocks(damageChoice,now+1);
+deepEqual(afterChoice.account.unlockedCombatCompanionIds?.slice().sort(),['UNIT_001','UNIT_003'],'claimed Into Ironwood grants Hound even when Sprite was selected');
+equal(afterChoice.account.starterFollowupCombatCompanionId,'UNIT_001','first additional starter is recorded');
+const at99=oldMinesReady(afterChoice);
+at99.account.companionUnlockProgress={...at99.account.companionUnlockProgress,OLD_MINES_KILLS:99};
+equal(reconcileCombatCompanionUnlocks(at99,now+2).account.unlockedCombatCompanionIds?.includes('UNIT_002'),false,'99 Old Mines kills cannot grant Sentry');
+const at100=reconcileCombatCompanionUnlocks(oldMinesReady(afterChoice),now+3);
+equal(at100.account.unlockedCombatCompanionIds?.includes('UNIT_002'),true,'100 Old Mines kills grant Sentry independently of Sprite progress');
+deepEqual(at100.account.unlockedCombatCompanionIds?.slice().sort(),['UNIT_001','UNIT_002','UNIT_003'],'player can own all three starter companions');
+equal(reconcileCombatCompanionUnlocks(at100,now+4).account.unlockedCombatCompanionIds?.filter(id=>id==='UNIT_002').length,1,'reconciliation never duplicates Sentry');
+
+const supportChoice=chooseStarterCombatCompanion(unlocked('DAWNKEEPER'),'UNIT_001',now);
+const spriteOnly=reconcileCombatCompanionUnlocks(silverbrookReady(supportChoice),now+5);
+equal(spriteOnly.account.unlockedCombatCompanionIds?.includes('UNIT_003'),true,'Fishing 8 and both pools grant Sprite');
+equal(spriteOnly.account.unlockedCombatCompanionIds?.includes('UNIT_002'),false,'Sprite requirements do not bypass Old Mines requirement');
+const tankChoice=chooseStarterCombatCompanion(unlocked('IRONWARDEN'),'UNIT_002',now);
+const tankRecovery=reconcileCombatCompanionUnlocks(tankChoice,now+6);
+equal(tankRecovery.account.unlockedCombatCompanionIds?.includes('UNIT_001'),true,'existing Hound requirement is recovered after selecting Sentry');
+const legacyWrong={...spriteOnly,account:{...spriteOnly.account,starterFollowupCombatCompanionId:'UNIT_002'}};
+const legacyRecovered=reconcileCombatCompanionUnlocks(legacyWrong,now+7);
+deepEqual(legacyRecovered.account.unlockedCombatCompanionIds?.slice().sort(),['UNIT_001','UNIT_003'],'legacy follow-up metadata does not fabricate an unmet Sentry reward');
+
+const automatic=executeGameCommand(silverbrookReady(chooseStarterCombatCompanion(unlocked('IRONWARDEN'),'UNIT_001',now)),{type:'inventory_seen_all'},now+8).state;
 equal(automatic.account.unlockedCombatCompanionIds?.includes('UNIT_003'),true,'normal gameplay command automatically recruits earned Sprite');
 equal(automatic.account.combatCompanionProgress?.UNIT_003?.bondLevel,1,'automatic recruitment initializes permanent Bond progress');
+const reload=parseSaveBackup(createSaveBackup(at100));
+deepEqual(reload.account.unlockedCombatCompanionIds?.slice().sort(),['UNIT_001','UNIT_002','UNIT_003'],'all starter ownership survives save normalization');
 
-const followupReload=parseSaveBackup(createSaveBackup(damageWithSprite));
-equal(followupReload.account.starterFollowupCombatCompanionId,'UNIT_001','resolved second-companion reward survives save normalization');
-
-const thirdWaits=reconcileCombatCompanionUnlocks(oldMinesReady(chooseStarterCombatCompanion(unlocked('IRONWARDEN'),'UNIT_001',now)),now+2);
-equal(thirdWaits.account.starterThirdCombatCompanionId,undefined,'third milestone waits until the second companion is recruited');
-deepEqual(thirdWaits.account.unlockedCombatCompanionIds,['UNIT_001'],'Old Mines progress cannot skip the second-companion milestone');
-const at99=oldMinesReady(damageWithSprite);
-at99.account.companionUnlockProgress={...at99.account.companionUnlockProgress,OLD_MINES_KILLS:99};
-equal(reconcileCombatCompanionUnlocks(at99,now+2).account.starterThirdCombatCompanionId,undefined,'99 kills cannot award third starter');
-const damageThird=reconcileCombatCompanionUnlocks(oldMinesReady(damageWithSprite),now+2);
-equal(damageThird.account.starterThirdCombatCompanionId,'UNIT_002','Old Mines awards the remaining Sentry starter');
-deepEqual(damageThird.account.unlockedCombatCompanionIds?.sort(),['UNIT_001','UNIT_002','UNIT_003'],'damage class can collect all three starters');
-const tankThird=reconcileCombatCompanionUnlocks(oldMinesReady(tankWithSprite),now+2);
-equal(tankThird.account.starterThirdCombatCompanionId,'UNIT_002','tank class receives the missing Tank starter');
-deepEqual(tankThird.account.unlockedCombatCompanionIds?.sort(),['UNIT_001','UNIT_002','UNIT_003'],'tank class can collect all three starters');
-const supportThird=reconcileCombatCompanionUnlocks(oldMinesReady(supportWithHound),now+2);
-equal(supportThird.account.starterThirdCombatCompanionId,'UNIT_002','support class receives the missing Tank starter');
-deepEqual(supportThird.account.unlockedCombatCompanionIds?.sort(),['UNIT_001','UNIT_002','UNIT_003'],'support class can collect all three starters');
-const thirdReload=parseSaveBackup(createSaveBackup(supportThird));
-equal(thirdReload.account.starterThirdCombatCompanionId,'UNIT_002','resolved third-companion reward survives save normalization');
-
-console.log('PASS: unrestricted starter choice with guided follow-up roles');
+console.log('PASS: independent starter companion requirements and idempotent grants');
 
  // Coordinated 2.0 policy: server caller opts in, never the command payload.
  const early=createCharacter(newGame(now),'IRONWARDEN','Early Starter');

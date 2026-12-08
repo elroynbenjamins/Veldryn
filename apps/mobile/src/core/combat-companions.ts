@@ -286,45 +286,32 @@ export function chooseStarterCombatCompanion<T extends CombatCompanionStateHost>
  const unlocked=unlockCombatCompanion(clean,choice.id,nowMs);
  return {...unlocked,character:{...unlocked.character!,equippedCombatCompanionId:choice.id},account:{...unlocked.account,starterCombatCompanionId:choice.id}} as T;
 }
-function starterFollowupCandidate(state:CombatCompanionStateHost){
- const owned=new Set(state.account.unlockedCombatCompanionIds??[]);
- return STARTER_COMPANION_IDS.map(id=>combatCompanionDef(id)!).find(def=>!owned.has(def.id));
-}
+/** Reconcile the three starter companions independently against their own authored requirements. */
 export function reconcileCombatCompanionUnlocks<T extends CombatCompanionStateHost>(state:T,nowMs=Date.now()):T{
   let next=sanitizeCombatCompanionState(state);
-  // Progression companions auto-join when their server-verified requirements
-  // are complete. Shop and event acquisition continue through their own flows.
+  // Keep the existing automatic recruitment paths for non-starter companions.
   for(const def of COMBAT_COMPANIONS){
     if(isStarterCompanionId(def.id)||(next.account.unlockedCombatCompanionIds??[]).includes(def.id))continue;
     if(companionCanRecruitFromRequirements(def)&&def.unlockRequirements.every(requirement=>companionUnlockRequirementMet(next,requirement)))
       next=unlockCombatCompanion(next,def.id,nowMs);
   }
-  const sprite=combatCompanionDef('UNIT_003')!,sentry=combatCompanionDef('UNIT_002')!;
-  if(next.account.starterCombatCompanionId&&sprite.unlockRequirements.every(requirement=>companionUnlockRequirementMet(next,requirement))){
-    // Silverbrook specifically earns the Sprite, regardless of player class.
-    // Older saves sometimes received the Sentry instead: retain that earned
-    // companion while also granting the missing Sprite, exactly once.
-    next=unlockCombatCompanion(next,sprite.id,nowMs);
-    if(!next.account.starterFollowupCombatCompanionId){
-      const candidate=next.account.starterCombatCompanionId===sprite.id?starterFollowupCandidate(next):sprite;
-      if(candidate){
-        next=unlockCombatCompanion(next,candidate.id,nowMs);
-        next={...next,account:{...next.account,starterFollowupCombatCompanionId:candidate.id}} as T;
-      }
-    }
+  // A chosen starter opens the three independent, permanent starter reward paths.
+  // Each companion is granted only when its own authored requirements are met.
+  if(!next.account.starterCombatCompanionId)return next;
+  for(const id of STARTER_COMPANION_IDS){
+    const def=combatCompanionDef(id)!;
+    if((next.account.unlockedCombatCompanionIds??[]).includes(id))continue;
+    if(def.unlockRequirements.every(requirement=>companionUnlockRequirementMet(next,requirement)))
+      next=unlockCombatCompanion(next,id,nowMs);
   }
-  if(next.account.starterFollowupCombatCompanionId&&!next.account.starterThirdCombatCompanionId&&sentry.unlockRequirements.every(requirement=>companionUnlockRequirementMet(next,requirement))){
-    const owned=new Set(next.account.unlockedCombatCompanionIds??[]);
-    const missing=STARTER_COMPANION_IDS.find(id=>!owned.has(id));
-    // A legacy account may already own all three after Silverbrook recovery.
-    // Mark the third milestone complete without creating a duplicate grant.
-    const thirdId=missing??STARTER_COMPANION_IDS.find(id=>id!==next.account.starterCombatCompanionId&&id!==next.account.starterFollowupCombatCompanionId);
-    if(thirdId){
-      next=unlockCombatCompanion(next,thirdId,nowMs);
-      next={...next,account:{...next.account,starterThirdCombatCompanionId:thirdId}} as T;
-    }
-  }
-  return next;
+  // Rebuild milestone receipts from actual ownership. This repairs older saves
+  // where the companion was granted but the follow-up marker was not persisted.
+  const extras=(next.account.unlockedCombatCompanionIds??[]).filter(id=>isStarterCompanionId(id)&&id!==next.account.starterCombatCompanionId);
+  return {...next,account:{
+    ...next.account,
+    starterFollowupCombatCompanionId:extras[0],
+    starterThirdCombatCompanionId:extras[1],
+  }} as T;
 }
 /** Idempotent, server-authoritative retry for a fully completed recruitment.
  * The client never submits progress or grants. Eligibility is recomputed from

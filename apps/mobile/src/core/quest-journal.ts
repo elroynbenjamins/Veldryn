@@ -6,7 +6,7 @@ import {GATHERING} from '../content/skills';
 import {EXPLORATION_ROUTES} from '../content/exploration';
 import {GameState,SkillId} from './types';
 
-export type JournalFilter='current'|'all'|'claimed'|'locked';
+export type JournalFilter='current'|'all'|'claimed'|'locked'|'boss';
 export type QuestDestination={tab:'World'|'Skills'|'Inventory'|'Combat'|'Events';zoneId?:string;skillId?:SkillId;mode?:'gathering'|'crafting'|'faith';label:string;hint:string};
 export function questLockHint(state:Pick<GameState,'character'|'quests'>,def:QuestDef):string{
   if(def.requiredCharacterLevel&&(state.character?.level??0)<def.requiredCharacterLevel)return `Reach character level ${def.requiredCharacterLevel} through Combat to unlock this objective.`;
@@ -43,7 +43,7 @@ export function journalEntries(state:GameState,filter:JournalFilter,query:string
     const def=scoutingJournalCopy(original);
     const quest=state.quests.find(item=>item.questId===def.id);
     if(!quest)return [];
-    const matches=filter==='all'||(filter==='current'?quest.status==='active'||quest.status==='complete'||(!hasCurrent&&quest.questId===nextLocked):quest.status===filter);
+    const matches=filter==='boss'?def.kind==='boss':filter==='all'||(filter==='current'?quest.status==='active'||quest.status==='complete'||(!hasCurrent&&quest.questId===nextLocked):quest.status===filter);
     return matches&&`${def.name} ${def.description} ${def.location} ${def.story}`.toLowerCase().includes(search)?[{def,quest,chapter:index+1,remaining:Math.max(0,def.required-quest.progress),previous:QUESTS[index-1]?.name,lockedHint:quest.status==='locked'?questLockHint(state,def):undefined}]:[];
   });
 }

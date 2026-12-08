@@ -29,19 +29,18 @@ export function HomeSessionOverview({state,nowMs,onQuests,onDaily,onEvents,onWee
  if(summary.eventRewards)parts.push(a('{count} event',{count:summary.eventRewards}));
  if(summary.forgeReady)parts.push(a('{count} forge',{count:summary.forgeReady}));
  if(summary.weeklyRewards)parts.push(a('{count} contract',{count:summary.weeklyRewards}));
- if(summary.companionAttention)parts.push(a('{count} companion',{count:summary.companionAttention}));
- const visibleParts=parts.slice(0,4),hiddenPartCount=Math.max(0,parts.length-visibleParts.length),readyDisplay=summary.readyTotal>99?'99+':String(summary.readyTotal);
+ const homeReadyTotal=summary.readyTotal-summary.companionAttention;
+ const visibleParts=parts.slice(0,4),hiddenPartCount=Math.max(0,parts.length-visibleParts.length),readyDisplay=homeReadyTotal>99?'99+':String(homeReadyTotal);
  const event=eventLifecycle(state,nowMs),eventBadge=summary.primaryReady?.kind==='events'&&event?liveEventVisuals(event.definition.visualKey).badgeIcon:undefined;
  const readyRows=[
   ...(summary.forgeReady?[{id:'forge',title:summary.forgeReady===1?'Forge craft ready':summary.forgeReady+' Forge crafts ready',detail:'Collect finished equipment',onPress:onForge,mark:'⚒'}]:[]),
   ...(summary.storyRewards?[{id:'story',title:summary.storyRewards===1?'Story reward ready':summary.storyRewards+' story rewards ready',detail:'Claim your completed chapter',onPress:onQuests,mark:'✦'}]:[]),
   ...(summary.dailyReady?[{id:'daily',title:'Daily Supplies ready',detail:'Claim today’s account-wide supplies',onPress:onDaily,mark:'☀'}]:[]),
   ...(summary.eventRewards?[{id:'event',title:summary.eventRewards+' Event reward'+(summary.eventRewards===1?'':'s')+' ready',detail:'Open the active Event',onPress:onEvents,mark:'✧'}]:[]),
-  ...(summary.companionAttention?[{id:'companion',title:summary.companionAttention+' Companion action'+(summary.companionAttention===1?'':'s')+' ready',detail:'Review companion progression',onPress:onCompanions,mark:'♙'}]:[]),
   ...(summary.weeklyRewards?[{id:'weekly',title:summary.weeklyRewards+' Contract rewards',detail:'Review the weekly board',onPress:onWeekly,mark:'▤'}]:[]),
  ];
- if(compact)return summary.readyTotal>0?<View style={s.readySection}>
-   <View style={s.readyHeading}><Text style={s.readyTitle}>{a('READY NOW')}</Text><Text style={s.readySummary}>{summary.readyTotal===1?a('1 action needs attention'):a('{count} actions need attention',{count:summary.readyTotal})}</Text></View>
+ if(compact)return homeReadyTotal>0?<View style={s.readySection}>
+   <View style={s.readyHeading}><Text style={s.readyTitle}>{a('READY NOW')}</Text><Text style={s.readySummary}>{homeReadyTotal===1?a('1 action needs attention'):a('{count} actions need attention',{count:homeReadyTotal})}</Text></View>
    {(showAllReady?readyRows:readyRows.slice(0,3)).map(row=><Pressable key={row.id} accessibilityRole="button" accessibilityLabel={a(row.title)} accessibilityHint={a(row.detail)} onPress={row.onPress} style={({pressed})=>[s.readyRow,pressed&&s.pressed]}>
     <View style={s.readyMark}><Text style={s.readyMarkText}>{row.mark}</Text></View>
     <View style={s.flex}><Text numberOfLines={2} style={s.readyRowTitle}>{a(row.title)}</Text><Text numberOfLines={2} style={s.readyRowDetail}>{a(row.detail)}</Text></View>
@@ -49,10 +48,10 @@ export function HomeSessionOverview({state,nowMs,onQuests,onDaily,onEvents,onWee
    </Pressable>)}
    {readyRows.length>3?<Pressable accessibilityRole="button" accessibilityState={{expanded:showAllReady}} onPress={()=>setShowAllReady(value=>!value)} style={s.moreReady}><Text style={s.moreReadyText}>{showAllReady?a('Show fewer'):a('Show {count} more',{count:readyRows.length-3})}</Text></Pressable>:null}
   </View>:null;
- return <View style={[s.root,summary.readyTotal>0&&s.readyRoot]}>
-  <View style={s.head}><View style={s.flex}><Text style={s.kicker}>{a('SESSION OVERVIEW')}</Text><Text style={s.title}>{a(summary.primaryReady?.title??'No immediate claims')}</Text><Text style={s.meta}>{summary.primaryReady?a(summary.primaryReady.detail):a(weeklyUnlocked?'Your next progression step is shown above. Use this row to jump into weekly progress.':'Keep following the campaign to unlock weekly systems.')}</Text></View>{summary.readyTotal>0?<Text style={s.readyBadge}>{a('{count} READY',{count:readyDisplay})}</Text>:<Text style={s.clearBadge}>{a('CLEAR')}</Text>}</View>
+ return <View style={[s.root,homeReadyTotal>0&&s.readyRoot]}>
+  <View style={s.head}><View style={s.flex}><Text style={s.kicker}>{a('SESSION OVERVIEW')}</Text><Text style={s.title}>{a(summary.primaryReady?.title??'No immediate claims')}</Text><Text style={s.meta}>{summary.primaryReady?a(summary.primaryReady.detail):a(weeklyUnlocked?'Your next progression step is shown above. Use this row to jump into weekly progress.':'Keep following the campaign to unlock weekly systems.')}</Text></View>{homeReadyTotal>0?<Text style={s.readyBadge}>{a('{count} READY',{count:readyDisplay})}</Text>:<Text style={s.clearBadge}>{a('CLEAR')}</Text>}</View>
   <View style={s.cells}>
-   <SessionCell label={a("READY")} value={readyDisplay} tone={summary.readyTotal?'good':'muted'} emphasized={summary.readyTotal>0} stack={stackCells} onPress={summary.primaryReady?()=>openReady(summary.primaryReady!.kind):undefined}/>
+   <SessionCell label={a("READY")} value={readyDisplay} tone={homeReadyTotal?'good':'muted'} emphasized={homeReadyTotal>0} stack={stackCells} onPress={summary.primaryReady?()=>openReady(summary.primaryReady!.kind):undefined}/>
    <SessionCell label={a('WEEKLY')} value={weeklyUnlocked?(summary.weeklyRewards?a('{count} ready',{count:summary.weeklyRewards}):summary.weeklyComplete+'/'+summary.weeklyTotal):a("LOCKED")} tone={weeklyUnlocked?(summary.weeklyRewards?'good':summary.weeklyTotal&&summary.weeklyComplete===summary.weeklyTotal?'good':'accent'):'muted'} emphasized={weeklyUnlocked&&(summary.weeklyRewards>0||summary.weeklyTotal>0)} stack={stackCells} onPress={weeklyUnlocked?onWeekly:undefined}/>
    <SessionCell label={a('NEW')} value={String(summary.newUnlocks)} tone={summary.newUnlocks?'special':'muted'} emphasized={summary.newUnlocks>0} stack={stackCells} onPress={onNew}/>
   </View>

@@ -46989,6 +46989,11 @@ function chooseStarterCombatCompanion(state, id, nowMs = Date.now(), earlyStarte
 }
 function reconcileCombatCompanionUnlocks(state, nowMs = Date.now()) {
   let next = sanitizeCombatCompanionState(state);
+  for (const def of COMBAT_COMPANIONS) {
+    if (isStarterCompanionId(def.id) || (next.account.unlockedCombatCompanionIds ?? []).includes(def.id)) continue;
+    if (companionCanRecruitFromRequirements(def) && def.unlockRequirements.every((requirement) => companionUnlockRequirementMet(next, requirement)))
+      next = unlockCombatCompanion(next, def.id, nowMs);
+  }
   if (!next.account.starterCombatCompanionId) return next;
   for (const id of STARTER_COMPANION_IDS) {
     const def = combatCompanionDef(id);

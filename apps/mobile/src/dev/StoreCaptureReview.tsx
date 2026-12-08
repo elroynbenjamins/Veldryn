@@ -1,3 +1,4 @@
+import {WorldChatReview} from './WorldChatReview';
 import {seedStatTreePicksForReview} from '../screens/SkillsV2PreviewScreen';
 import {statTreeV2,statTreeRouteV2} from '../core/stat-tree-concept-v2';
 import {ClassSelectScreen} from '../screens/ClassSelectScreen';
@@ -99,6 +100,7 @@ export default function StoreCaptureReview(){
   {screen==='party-combat'&&<DungeonCombatReview live/>}
   {screen==='combat-stats'&&(seedStatTreePicksForReview(state.character!.id,state.character!.classId,storeStatBuild(state.character!.classId,24)),null)}
   {(screen==='combat-stats'||screen==='combat-abilities')&&<SkillsScreen {...sharedSkills} initialSkill={screen}/>}
+  {screen==='world-chat'&&<WorldChatReview/>}
   {screen==='class-select'&&<ClassSelectScreen language="en" themeId={themeId} onSelect={noop}/>}
   {screen==='skill-grid'&&<SkillsScreen {...sharedSkills} onOpenCombat={noop}/>}
   {screen==='pets'&&<CollectionsScreen state={state} onChange={noop} initialCategory="pet"/>}

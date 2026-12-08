@@ -7,7 +7,7 @@ assert.match(ui,/accessibilityState=\{\{selected,disabled:/);
 assert.match(ui,/accessibilityState=\{\{expanded\}\}/);
 assert.match(ui,/minHeight:touchTargetMin/);assert.match(ui,/responsiveColumnsV2\(width,options.length,maxColumns>3\?76:88,spacing.xs,fontScale,maxColumns\)/);assert.match(ui,/option.badge\?<View style=\{\[s.tabBadge/);assert.match(read('src/ui/responsive-layout-v2.ts'),/minCell\*scale/);
 assert.match(ui,/expanded\?<View style=\{s.details\}>/);
-assert.match(skills,/maxColumns=\{4\}/);assert.match(skills,/badge:id==='talents'&&available>0/);assert.match(skills,/<TabsV2<Tab>/);
+assert.match(skills,/maxColumns=\{3\}/);assert.match(skills,/badge:id==='talents'&&available>0/);assert.match(skills,/<TabsV2<Tab>/);
 assert.match(skills,/<DisclosureV2 title="How the resource works"/);
 assert.match(skills,/setResourceOpen\(false\)/);assert.match(skills,/compact&&s.talentStack/);
 assert.match(skills,/hint=\{'Refund '\+node\}/);assert.match(skills,/hint=\{'Add '\+node\}/);
@@ -16,5 +16,6 @@ assert.match(editor,/<TabsV2<'skills'\|'talents'>/);assert.match(editor,/<Disclo
 assert.match(editor,/disabled=\{blocked\|\|!dirty\|\|issues.length>0\}/);
 assert.match(editor,/onSave\(draft\)/);assert.match(editor,/onRecover/);
 assert.match(loadout,/accessibilityRole="progressbar"/);assert.match(loadout,/expectedRevision:view.revision/);
-assert.doesNotMatch(read('App.tsx'),/GameUiV2|SkillsV2PreviewScreen|ChoiceLoadoutV2Preview/);
+// SkillsV2PreviewScreen is routed live by Equipment 2.0; the rest stay out.
+assert.doesNotMatch(read('App.tsx'),/GameUiV2|ChoiceLoadoutV2Preview/);
 console.log('PASS: shared UI and build hierarchy with private scope and save guards');

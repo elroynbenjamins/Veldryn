@@ -55,6 +55,8 @@ const clone=(draft:Draft):Draft=>({
 });
 /** Local stat tree picks per character, kept while the app is open. */
 const statPicks=new Map<string,readonly string[]>();
+/** Dev and store-capture fixtures only: preload a character's local stat tree picks. */
+export function seedStatTreePicksForReview(characterId:string|undefined,classId:ClassId,taken:readonly string[]){statPicks.set((characterId??'local')+':'+classId,taken);}
 /** Design guidance only. Server-authoritative class/role eligibility is
  * checked again against the actual item instance when activating a build. */
 const GEAR_GUIDANCE_V2:Record<ClassId,{weapon:string;sets:string;stats:string}>={

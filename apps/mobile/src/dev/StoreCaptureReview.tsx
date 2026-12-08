@@ -1,3 +1,6 @@
+import {seedStatTreePicksForReview} from '../screens/SkillsV2PreviewScreen';
+import {statTreeV2,statTreeRouteV2} from '../core/stat-tree-concept-v2';
+import {ClassSelectScreen} from '../screens/ClassSelectScreen';
 import {DungeonCombatReview} from './DungeonCombatReview';
 import type {LiveReadyView} from '../core/coop-live-lobby';
 import type {SkillId} from '../core/types';
@@ -65,6 +68,15 @@ function fixture(){
  state.account.unlockedCosmeticPetIds=COLLECTIBLES.filter(p=>p.kind==='pet'&&!p.id.includes('EVT')).slice(0,8).map(p=>p.id);
  return state;
 }
+
+/** A believable mid-level build for the store capture: out to a keystone on the
+ * first path, then notables on a second, leaving a few points unspent. */
+function storeStatBuild(classId:import('../core/types').ClassId,budget:number):string[]{
+ const tree=statTreeV2(classId),taken=new Set<string>();
+ const targets=[...tree.nodes.filter(n=>n.path===0&&n.kind==='keystone'),...tree.nodes.filter(n=>n.path===1&&n.kind==='notable'),...tree.nodes.filter(n=>n.path===2&&n.kind==='notable')];
+ for(const target of targets){const route=statTreeRouteV2(tree,taken,target.id);if(route.length&&taken.size+route.length<=budget)route.forEach(id=>taken.add(id));}
+ return [...taken];
+}
 export default function StoreCaptureReview(){
  const C=useGameTheme();
  const [state,setState]=useState(fixture);
@@ -85,6 +97,9 @@ export default function StoreCaptureReview(){
  return <GameThemeProvider themeId={themeId}><SafeAreaProvider><View style={{flex:1,backgroundColor:C.bg}}>
   {screen==='dungeon-combat'&&<DungeonCombatReview/>}
   {screen==='party-combat'&&<DungeonCombatReview live/>}
+  {screen==='combat-stats'&&(seedStatTreePicksForReview(state.character!.id,state.character!.classId,storeStatBuild(state.character!.classId,24)),null)}
+  {(screen==='combat-stats'||screen==='combat-abilities')&&<SkillsScreen {...sharedSkills} initialSkill={screen}/>}
+  {screen==='class-select'&&<ClassSelectScreen language="en" themeId={themeId} onSelect={noop}/>}
   {screen==='skill-grid'&&<SkillsScreen {...sharedSkills} onOpenCombat={noop}/>}
   {screen==='pets'&&<CollectionsScreen state={state} onChange={noop} initialCategory="pet"/>}
   {screen==='event'&&<EventScreen state={festival} onChange={noop}/>}

@@ -3,12 +3,34 @@
  * Kept free of dependencies so the co-op surfaces, and the sandboxed sync tests,
  * can share one definition without pulling in the co-op network client.
  */
+const COOP_ERROR_LABELS:Record<string,string>={
+ account_already_participating:'This account is already in a dungeon run. Finish or leave it first.',
+ social_echo_unavailable:'That ally is no longer available. Try someone else.',
+ echo_no_longer_eligible:'That ally is no longer eligible for this dungeon.',
+ rematch_closed:'The rematch window has closed.',
+ rematch_vote_locked:'Your rematch vote is already locked in.',
+ rematch_loadout_changed:'Your loadout changed since the vote — re-queue to continue.',
+ reservation_conflict:'Another run claimed your spot. Try queuing again.',
+ potion_charges_exhausted:'No potion charges left for this run.',
+ tonic_already_prepared:'A tonic is already prepared for this dungeon.',
+ tonic_preparation_closed:'Tonic preparation is closed for this run.',
+ insufficient_run_resources:'Not enough resources to start this run.',
+ merchant_offer_already_purchased:'You already purchased this merchant offer.',
+ ticket_not_queued:'Your ticket is not in the queue.',
+ ready_check_closed:'The ready check has closed.',
+ loadout_changed_since_queue:'Your loadout changed since you queued — re-queue to continue.',
+ event_not_live:'This event is not currently active.',
+ event_claim_closed:'The reward claim window has closed.',
+ event_daily_clear_limit:'You have reached the daily clear limit for this event.',
+ dungeon_weekly_quest_expired:'This weekly quest has expired.',
+ dungeon_weekly_quest_incomplete:'Complete the weekly quest objectives first.',
+};
 export function coopErrorMessage(error:unknown,fallback='Dungeons are temporarily unavailable. Try again.'){
- if(error instanceof Error&&error.message.trim())return error.message;
- if(typeof error==='string'&&error.trim())return error;
+ if(error instanceof Error&&error.message.trim())return COOP_ERROR_LABELS[error.message]??error.message;
+ if(typeof error==='string'&&error.trim())return COOP_ERROR_LABELS[error]??error;
  if(error&&typeof error==='object'){
   const row=error as Record<string,unknown>;
-  for(const key of ['message','error','code']){const value=row[key];if(typeof value==='string'&&value.trim())return value;}
+  for(const key of ['message','error','code']){const value=row[key];if(typeof value==='string'&&value.trim())return COOP_ERROR_LABELS[value]??value;}
  }
  return fallback;
 }

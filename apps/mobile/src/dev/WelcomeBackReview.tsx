@@ -36,11 +36,11 @@ function fixture(mode:Mode):Fixture{
  };
  if(mode==='queue')return {
   activity:null,
-  reward:{xp:24600,gold:880,kills:301,elapsedSeconds:28800,items:[{itemId:'COPPER_ORE',quantity:212},{itemId:'CROWNWOOD_LOG',quantity:96},{itemId:'OATHSTONE_ORE',quantity:30}],
+  reward:{xp:24600,gold:880,kills:301,elapsedSeconds:28800,items:[{itemId:'COPPER_ORE',quantity:212},{itemId:'GREENWOOD_LOG',quantity:96},{itemId:'BOAR_HIDE',quantity:31},{itemId:'EQ2_MOSS_RAT_PELT',quantity:8}],
    activityResults:[
     {activity:mining,goalReached:true,reward:{xp:14200,gold:0,kills:220,elapsedSeconds:14400,items:[{itemId:'COPPER_ORE',quantity:212}]}},
-    {activity:hunt,goalReached:false,reward:{xp:6400,gold:880,kills:41,elapsedSeconds:9000,foodConsumed:8,items:[{itemId:'OATHSTONE_ORE',quantity:30}]}},
-    {activity:woodcutting,goalReached:false,reward:{xp:4000,gold:0,kills:40,elapsedSeconds:5400,items:[{itemId:'CROWNWOOD_LOG',quantity:96}]}},
+    {activity:hunt,goalReached:false,reward:{xp:6400,gold:880,kills:41,elapsedSeconds:9000,foodConsumed:8,items:[{itemId:'BOAR_HIDE',quantity:31},{itemId:'EQ2_MOSS_RAT_PELT',quantity:8}]}},
+    {activity:woodcutting,goalReached:false,reward:{xp:4000,gold:0,kills:40,elapsedSeconds:5400,items:[{itemId:'GREENWOOD_LOG',quantity:96}]}},
    ],
    continuingActivity:{kind:'woodcutting',targetId:'GREENWOOD_TREE',queueGoalsCompleted:false},
    pendingQueue:[{kind:'gathering',targetId:'IRONWOOD_TREE'}],

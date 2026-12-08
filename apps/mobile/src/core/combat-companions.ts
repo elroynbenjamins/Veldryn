@@ -286,6 +286,7 @@ export function chooseStarterCombatCompanion<T extends CombatCompanionStateHost>
  const unlocked=unlockCombatCompanion(clean,choice.id,nowMs);
  return {...unlocked,character:{...unlocked.character!,equippedCombatCompanionId:choice.id},account:{...unlocked.account,starterCombatCompanionId:choice.id}} as T;
 }
+/** Reconcile the three starter companions independently against their own authored requirements. */
 export function reconcileCombatCompanionUnlocks<T extends CombatCompanionStateHost>(state:T,nowMs=Date.now()):T{
   let next=sanitizeCombatCompanionState(state);
   // A chosen starter opens the three independent, permanent starter reward paths.

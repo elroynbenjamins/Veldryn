@@ -142,10 +142,7 @@ export function CharacterScreen({state,onEquip,onEquipInstance,onEquipPouch,onUn
   const headerName=selectedItemName+(selectedEnhancement?.rank?' +'+selectedEnhancement.rank:'');
   // Budget the actual measured panel width, not the physical screen width. Keep a
   // generous identity column, and avoid hiding long translated names or stat values.
-  const longestStatValue=Math.max(0,...visibleBaseStats.map(([,value])=>String(displayStat(value)).length));
-  const statRailWidth=Math.ceil(Math.max(82,56+longestStatValue*8)*Math.max(1,effectiveTextScale));
-  const identityMin=headerName.length>26?146:headerName.length>17?112:94;
-  const headerStatsInline=visibleBaseStats.length>0&&effectiveTextScale<=1.2&&gearWidth-18>=(stackItem?50:58)+44+18+statRailWidth+Math.ceil(identityMin*Math.max(1,effectiveTextScale));
+  const headerStatsInline=false;
   const baseHelpEntries:StatHelpEntry[]=[...visibleBaseStats.map(([, ,icon])=>({id:icon,label:gl(icon==='health'?'Max HP':icon==='attack'?'Attack':'Defense')})),...(quality!==undefined?[{id:'gearQuality' as const,label:'Q'+quality}]:[])];
   const baseStatSummary=visibleBaseStats.length>0?<StatHelpDisclosure key={character.id+':'+selected.slot+':'+selectedCopyId+':base'} label={gl('BASE STATS')} summaryLabel={gl('BASE STATS')+': '+visibleBaseStats.map(([label,value])=>label+' '+displayStat(value)).join(' · ')+(quality!==undefined?' · '+gl('Quality')+' Q'+quality+'/100':'')} entries={baseHelpEntries} expanded={showBaseHelp} onExpandedChange={setShowBaseHelp} externalContent inline={headerStatsInline} summary={<View style={[s.baseGrid,headerStatsInline&&s.baseRailGrid]}>
     {visibleBaseStats.map(([label,value,icon])=><View key={label} style={[s.baseCell,headerStatsInline&&s.baseRailCell]}>{!headerStatsInline?<StatIcon kind={icon} size={16}/>:null}<Text style={s.detailStats}>{label}</Text><Text style={[s.baseValue,headerStatsInline&&s.baseRailValue]}>{displayStat(value)}</Text></View>)}
@@ -186,7 +183,6 @@ export function CharacterScreen({state,onEquip,onEquipInstance,onEquipPouch,onUn
             </View>:null}
             {locked||favorite?<View style={s.protectionRow}>{locked?<Text style={s.protectionTag}>{gl('Locked')}</Text>:null}{favorite?<Text style={s.protectionTag}>★ {gl('Favorite')}</Text>:null}</View>:null}
           </View>
-          {headerStatsInline?<View style={[s.headerStatRail,{width:statRailWidth}]}>{baseStatSummary}</View>:null}
           {selected.item?<Pressable accessibilityRole="button" accessibilityLabel={profileText(language,'More equipment actions')} accessibilityState={{expanded:showMore}} disabled={busy!==null} onPress={()=>setShowMore(value=>!value)} style={s.moreTrigger}><Text accessible={false} style={s.moreText}>{headerStatsInline?'⋮':'•••'}</Text></Pressable>:null}
         </View>
         {!headerStatsInline?baseStatSummary:null}

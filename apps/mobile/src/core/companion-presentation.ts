@@ -106,15 +106,26 @@ export function companionUnlockGuidance(state:GameState,def:CompanionDefinition)
 }
 /** Shows guaranteed starter progression separately from optional rare/elite recruits. */
 export function companionStarterMilestone(state:GameState){
- const progress=state.account.companionUnlockProgress??{};
+ const owned=new Set(state.account.unlockedCombatCompanionIds??[]);
  if(!state.account.starterCombatCompanionId)return {stage:'first' as const,current:0,total:1,description:'Complete Into Ironwood and choose your starter companion.'};
- if(!state.account.starterFollowupCombatCompanionId){
-  const fishing=state.skills.find(skill=>skill.skillId==='fishing')?.level??0;
-  const visited=SILVERBROOK_STARTER_FISHING_NODES.filter(id=>(progress[`node:${id}`]??0)>0).length;
-  return {stage:'second' as const,current:Math.min(8,fishing),total:8,spotsCurrent:(progress.SILVERBROOK_NODES??0)>=1?2:visited,spotsTotal:2,description:'Reach Fishing 8 and fish both early Silverbrook pools.'};
+ const hound=COMBAT_COMPANIONS.find(def=>def.id==='UNIT_001')!;
+ if(!owned.has(hound.id)&&!hound.unlockRequirements.every(req=>companionUnlockRequirementMet(state,req))){
+  const claimed=state.quests.some(q=>q.questId==='QST_005'&&q.status==='claimed');
+  return {stage:'third' as const,current:claimed?1:0,total:1,description:'Claim the Into Ironwood story reward to recruit the Ironwood Hound.'};
  }
- if(!state.account.starterThirdCombatCompanionId)return {stage:'third' as const,current:Math.min(100,progress.OLD_MINES_KILLS??0),total:100,description:'Defeat 100 Old Mines enemies.'};
- return {stage:'complete' as const,current:3,total:3,description:'All three starter roles recruited.'};
+ const sprite=COMBAT_COMPANIONS.find(def=>def.id==='UNIT_003')!;
+ if(!owned.has(sprite.id)){
+  const fishing=state.skills.find(skill=>skill.skillId==='fishing')?.level??0;
+  const progress=state.account.companionUnlockProgress??{};
+  const visited=SILVERBROOK_STARTER_FISHING_NODES.filter(id=>(progress[`node:${id}`]??0)>0).length;
+  return {stage:'second' as const,current:Math.min(8,fishing),total:8,spotsCurrent:(progress.SILVERBROOK_NODES??0)>=1?2:visited,spotsTotal:2,description:'Reach Fishing 8 and fish both early Silverbrook pools to recruit the Silverbrook Sprite.'};
+ }
+ const sentry=COMBAT_COMPANIONS.find(def=>def.id==='UNIT_002')!;
+ if(!owned.has(sentry.id)){
+  const progress=state.account.companionUnlockProgress??{};
+  return {stage:'third' as const,current:Math.min(100,progress.OLD_MINES_KILLS??0),total:100,description:'Defeat 100 Old Mines enemies to recruit the Runebound Sentry.'};
+ }
+ return {stage:'complete' as const,current:3,total:3,description:'All three starter companions recruited.'};
 }
 export function companionStarterTeamProgress(state:GameState){
  const owned=new Set(state.account.unlockedCombatCompanionIds??[]),roles=(['tank','damage','support'] as CombatCompanionRole[]).map(role=>({role,owned:visibleCombatCompanions(state.account).some(def=>def.role===role&&owned.has(def.id))}));

@@ -3,12 +3,13 @@ import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {BackHandler,Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState,GearSlot} from '../core/types';
 import {
- WORKSHOP_QUALITY_PRESETS_V2,WORKSHOP_SLOT_LABELS_V2,workshopBonusStatsV2,workshopCodexV2,workshopDurationV2,workshopOddsV2,
+ WORKSHOP_SLOT_LABELS_V2,workshopBonusStatsV2,workshopCodexV2,workshopDurationV2,workshopOddsV2,
  workshopPercentV2,workshopPieceV2,workshopPlayerV2,workshopRareMaterialV2,workshopRecipeV2,workshopSetV2,workshopStatsV2,workshopSumStatsV2,workshopTiersV2,
  type WorkshopPieceV2,type WorkshopPlayerV2,type WorkshopProfessionV2,type WorkshopSetV2,type WorkshopTabV2,
 } from '../core/workshop-v2';
 import type {EquipmentV2BaseStats} from '../core/equipment-crafting-v2-foundation';
 import {equipmentV2RuntimeArtworkById} from '../theme/equipment-v2-runtime-art.generated';
+import {equipmentV2WeaponArtworkSource} from '../theme/equipment-v2-weapon-art.generated';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {displayStat} from '../core/stat-display';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -23,6 +24,7 @@ import {equipmentCraftAvailability,equipmentCraftQueueModel} from '../core/equip
 import {eq2BlueprintSources} from '../content/equipment-v2-items';
 import {MONSTERS} from '../content/monsters';
 import {progressWithinLevel} from '../core/progression';
+import {workingTowardItemSourceEntries,type WorkingTowardDestination} from '../core/working-toward';
 
 /** Workshop 2.0: Codex (sets per tier, Forge queue) → Set (pieces, stats, set bonus) → Piece (stats, recipe, odds, Craft).
  * Crafting reserves a timed Forge job through the shared craft action; the result's rarity and quality are
@@ -44,16 +46,23 @@ export type WorkshopForgeActionsV2={
  onOpenForge?:()=>void;
 };
 type Forge=WorkshopForgeActionsV2&{state:GameState};
-type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';quality:number;equippable:boolean};
+type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';equippable:boolean};
 /** Rare sets (T1-T4 rare sets and T5 blueprint sets) wear the Rare gear colour on their name, border and badge. */
 const rareSetTone=(C:ThemeColors)=>{const m=rarityMeta('rare');return {fg:C.dark?m.color:m.lightTextColor,bg:m.surface};};
 const RARITY_LABEL:Record<string,string>={common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary',mythic:'Mythic'};
+/** The shared gear-rarity palette, in the variant the current theme can read. */
+function rarityTone(rarity:string,C:ThemeColors){
+ const meta=rarityMeta(rarity as Parameters<typeof rarityMeta>[0]);
+ return rarity==='common'?C.muted:C.dark?meta.color:meta.lightTextColor;
+}
 
-export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=false,onScreenChange,initialPieceId}:{
+export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=false,onScreenChange,initialPieceId,onNavigate}:{
  /** Opens straight on this piece (a guided link); Back returns to the Codex. */
  initialPieceId?:string;
  state:GameState;onExit?:()=>void;exitLabel?:string;notice?:string;forge?:WorkshopForgeActionsV2;
  scope?:WorkshopScopeV2;embedded?:boolean;
+ /** Leaves the Workshop for a material's own source, so a crafted input opens its recipe. */
+ onNavigate?:(destination:WorkingTowardDestination)=>void;
  /** Called after moving between Codex, Set and Piece, so an embedding screen can scroll back to the top. */
  onScreenChange?:()=>void;
 }){
@@ -63,7 +72,7 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
  const tiers=useMemo(()=>workshopTiersV2(player.classId),[player.classId]);
  const [v,setV]=useState<View_>(()=>{
   const linked=initialPieceId?workshopPieceV2(initialPieceId,player.classId,false):undefined;
-  return {screen:linked?'piece':'codex',pieceId:linked?.id,from:'codex',tier:linked?.tier??startTier(tiers,player,scope),profession:scope??'all',tab:'sets',quality:42,equippable:true};
+  return {screen:linked?'piece':'codex',pieceId:linked?.id,from:'codex',tier:linked?.tier??startTier(tiers,player,scope),profession:scope??'all',tab:'sets',equippable:true};
  });
  const go=(patch:Partial<View_>)=>{setV(old=>({...old,...patch}));if(patch.screen||patch.material!==undefined||'material' in patch)onScreenChange?.();};
  const set=v.setId?workshopSetV2(v.setId,player.classId,!v.equippable):undefined;
@@ -79,9 +88,9 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
  const body=<>
    {v.screen==='codex'&&forge&&!embedded?<ForgeQueue forge={forge} s={s} C={C}/>:null}
    {v.screen==='codex'?<Codex v={v} go={go} tiers={tiers} player={player} scope={scope} xp={scope?skillProgress(state,scope):undefined} s={s} C={C} accent={accent}/>:null}
-   {v.screen==='set'&&set?<SetPage set={set} player={player} s={s} C={C} open={id=>go({screen:'piece',pieceId:id,from:'set',quality:42})}/>:null}
+   {v.screen==='set'&&set?<SetPage set={set} player={player} s={s} C={C} open={id=>go({screen:'piece',pieceId:id,from:'set'})}/>:null}
    {v.material?<MaterialSourceInspectorV2 itemId={v.material} launchCandidate returnLabel="Back" onClose={()=>go({material:undefined})}/>
-    :v.screen==='piece'&&piece?<PiecePage piece={piece} player={player} forge={forge} quality={v.quality} setQuality={q=>go({quality:q})} openMaterial={id=>go({material:id})} s={s} C={C}/>:null}
+    :v.screen==='piece'&&piece?<PiecePage piece={piece} player={player} forge={forge} state={state} onNavigate={onNavigate} openMaterial={id=>go({material:id})} s={s} C={C}/>:null}
  </>;
  if(embedded)return <View style={s.embedded}>
   {nested&&!v.material?<ScreenHeadingV2 title={title} domain="crafting" onBack={back} backLabel={v.screen==='piece'&&v.from==='set'&&set?'Back to '+set.shortName:'Back to '+codexTitle}/>:null}
@@ -140,7 +149,7 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
   {tab==='drops'?<Text style={[typography.caption,s.note,{color:C.muted}]}>Found in dungeons at this tier. These can't be crafted.</Text>:null}
   {tab==='sets'&&codex.rare.length?<Text style={[typography.caption,s.note,{color:C.muted}]}>Sets with a Blueprint badge need a rare blueprint drop from hunts.</Text>:null}
   {sorted.map(set=><SetRow key={set.id} set={set} player={player} s={s} C={C} onPress={()=>go({screen:'set',setId:set.id})}/>)}
-  {loose.map(p=><PieceRow key={p.id} piece={p} player={player} s={s} C={C} name={p.name} onPress={()=>go({screen:'piece',pieceId:p.id,from:'codex',quality:42})}/>)}
+  {loose.map(p=><PieceRow key={p.id} piece={p} player={player} s={s} C={C} name={p.name} onPress={()=>go({screen:'piece',pieceId:p.id,from:'codex'})}/>)}
   {(tab==='weapons'||tab==='drops'?loose.length:sorted.length)===0?<Text style={[typography.body,s.empty,{color:C.muted,borderColor:C.line}]}>{'Nothing to craft at this tier'+(scope?' for '+cap(scope):'')+'.'}</Text>:null}
  </>;
 }
@@ -200,15 +209,18 @@ function PieceRow({piece,player,s,C,name,onPress}:{piece:WorkshopPieceV2;player:
   <View style={[s.artBox,{borderColor:own?C.good:C.line}]}><Art id={piece.id} slot={piece.slot} tier={piece.tier} size={44} C={C}/></View>
   <View style={s.flex}>
    <View style={s.rowTight}><Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{name}</Text>{own?<Text style={[s.badge,{color:C.good,backgroundColor:C.goodSurface}]}>OWNED</Text>:null}</View>
-   <StatChips stats={workshopStatsV2(piece,42)} s={s} C={C}/>
+   <StatChips stats={workshopStatsV2(piece,50)} s={s} C={C}/>
    <Text style={[s.tiny,{color:C.muted}]}>{r?r.gold.toLocaleString()+' g · '+workshopDurationV2(r.seconds)+' · '+r.inputs.length+(r.inputs.length===1?' material':' materials'):WORKSHOP_SLOT_LABELS_V2[piece.slot]+' · dungeon drop'+(piece.wearLevel?' · wear Lv '+piece.wearLevel:'')}</Text>
   </View>
   <Text style={[typography.title,{color:C.disabled}]}>›</Text>
  </Pressable>;
 }
 
-function PiecePage({piece,player,forge,quality,setQuality,openMaterial,s,C}:{piece:WorkshopPieceV2;player:WorkshopPlayerV2;forge?:Forge;quality:number;setQuality:(q:number)=>void;openMaterial:(id:string)=>void;s:S;C:ThemeColors}){
- const recipe=workshopRecipeV2(piece,player),stats=workshopStatsV2(piece,quality),max=workshopStatsV2(piece,100),odds=workshopOddsV2(),bonus=workshopBonusStatsV2(piece);
+function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece:WorkshopPieceV2;player:WorkshopPlayerV2;forge?:Forge;state:GameState;onNavigate?:(destination:WorkingTowardDestination)=>void;openMaterial:(id:string)=>void;s:S;C:ThemeColors}){
+ // Q50 Common is the neutral roll every craft starts from, and the stats the live item carries.
+ const recipe=workshopRecipeV2(piece,player),stats=workshopStatsV2(piece,50),odds=workshopOddsV2(),bonus=workshopBonusStatsV2(piece);
+ // Bars compare this piece's own stats against each other, so the profile reads at a glance.
+ const peak=Math.max(...STAT_KEYS.map(k=>stats[k]),1);
  const [oddsOpen,setOddsOpen]=useState(false);
  // Met = green; not yet = muted with a lock (locked content is not an error).
  const req=(ok:boolean,label:string)=><Text key={label} style={[s.badge,{color:ok?C.good:C.muted,backgroundColor:ok?C.goodSurface:C.panel2}]}>{ok?'✓ ':'🔒 '}{label}</Text>;
@@ -226,16 +238,15 @@ function PiecePage({piece,player,forge,quality,setQuality,openMaterial,s,C}:{pie
   </View>
 
   <View style={[s.card,s.gap]}>
-   <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>Stats</Text><Text style={[typography.caption,{color:C.muted}]}>Common · Q{quality}</Text></View>
-   <View style={s.chips}>{WORKSHOP_QUALITY_PRESETS_V2.map(p=><FilterChipV2 key={p.quality} label={p.label+' Q'+p.quality} selected={quality===p.quality} onPress={()=>setQuality(p.quality)} domain="crafting"/>)}</View>
-   {STAT_KEYS.filter(k=>max[k]>0).map(k=><View key={k} style={s.gapXs}>
+   <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>Stats</Text><Text style={[typography.caption,{color:C.muted}]}>Common · Q50</Text></View>
+   {STAT_KEYS.filter(k=>stats[k]>0).map(k=><View key={k} style={s.gapXs}>
     <View style={s.rowBetween}><Text style={[typography.body,{color:C.muted}]}>{STAT_META[k].label}</Text><Text style={[typography.bodyStrong,{color:C.text,fontVariant:['tabular-nums']}]}>{displayStat(stats[k])}</Text></View>
-    <View style={[s.bar,{backgroundColor:C.panel2}]}><View style={{height:'100%',borderRadius:3,width:(stats[k]/max[k]*100)+'%' as `${number}%`,backgroundColor:statColor(k,C)}}/></View>
+    <View style={[s.bar,{backgroundColor:C.panel2}]}><View style={{height:'100%',borderRadius:3,width:(stats[k]/peak*100)+'%' as `${number}%`,backgroundColor:statColor(k,C)}}/></View>
    </View>)}
-   <Text style={[typography.caption,{color:C.muted}]}>Typical is the most common quality. Higher rarity raises these stats (up to ×1.85) and adds more bonus stats.</Text>
+   <Text style={[typography.caption,{color:C.muted}]}>The base roll every craft starts from. Quality (Q0–Q100) moves these ×0.75–×1.25 and higher rarity raises them further, up to ×1.85.</Text>
   </View>
 
-  {recipe?<RecipeCard recipe={recipe} player={player} openMaterial={openMaterial} s={s} C={C}/>
+  {recipe?<RecipeCard recipe={recipe} player={player} state={state} onNavigate={onNavigate} openMaterial={openMaterial} s={s} C={C}/>
    :<View style={[s.card,s.gapXs]}><Text style={[typography.bodyStrong,{color:C.text}]}>How to get it</Text><Text style={[typography.body,{color:C.muted}]}>Dungeon drop at Tier {piece.tier}. It can't be crafted.</Text></View>}
 
   <View style={[s.card,s.gap]}>
@@ -245,7 +256,11 @@ function PiecePage({piece,player,forge,quality,setQuality,openMaterial,s,C}:{pie
 
   {recipe?<DisclosureV2 title="Craft odds" summary={'Common '+workshopPercentV2(odds.rarities[0].chance)+' · Rare or better '+workshopPercentV2(odds.rareOrBetter)+' · Q75+ '+workshopPercentV2(odds.goodOrBetter)} expanded={oddsOpen} onToggle={()=>setOddsOpen(o=>!o)}>
    <View style={s.gapXs}>
-    {odds.rarities.map(r=><View key={r.rarity} style={s.rowBetween}><Text style={[typography.body,{color:C.text}]}>{RARITY_LABEL[r.rarity]}</Text><Text style={[typography.bodyStrong,{color:C.muted,fontVariant:['tabular-nums']}]}>{workshopPercentV2(r.chance)}</Text></View>)}
+    {odds.rarities.map(r=>{const tone=rarityTone(r.rarity,C);return <View key={r.rarity} style={s.gapXs}>
+     <View style={s.rowBetween}><Text style={[typography.body,{color:tone}]}>{RARITY_LABEL[r.rarity]}</Text><Text style={[typography.bodyStrong,{color:tone,fontVariant:['tabular-nums']}]}>{workshopPercentV2(r.chance)}</Text></View>
+     {/* Scaled against the likeliest outcome, so the rare tail stays visible instead of vanishing. */}
+     <View style={[s.bar,{backgroundColor:C.panel2}]}><View style={{height:'100%',borderRadius:3,width:Math.max(2,r.chance/odds.rarities[0].chance*100)+'%' as `${number}%`,backgroundColor:tone}}/></View>
+    </View>;})}
     <Text style={[typography.caption,{color:C.muted}]}>Every craft rolls rarity and quality (Q0–Q100) separately. Quality changes base stats from ×0.75 to ×1.25.</Text>
    </View>
   </DisclosureV2>:null}
@@ -306,7 +321,7 @@ function ForgeQueue({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
 }
 
 type RecipeView=NonNullable<ReturnType<typeof workshopRecipeV2>>;
-function RecipeCard({recipe,player,openMaterial,s,C}:{recipe:RecipeView;player:WorkshopPlayerV2;openMaterial:(id:string)=>void;s:S;C:ThemeColors}){
+function RecipeCard({recipe,player,state,onNavigate,openMaterial,s,C}:{recipe:RecipeView;player:WorkshopPlayerV2;state:GameState;onNavigate?:(destination:WorkingTowardDestination)=>void;openMaterial:(id:string)=>void;s:S;C:ThemeColors}){
  const [openInput,setOpenInput]=useState<string|null>(null);
  return <View style={[s.card,s.gap]}>
    <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>Recipe</Text><Text style={[typography.caption,{color:recipe.missing?C.warning:C.good}]}>{(n=>n?n+(n===1?' material short':' materials short'):'All materials on hand')(recipe.inputs.filter(i=>i.missing).length)}</Text></View>
@@ -327,10 +342,24 @@ function RecipeCard({recipe,player,openMaterial,s,C}:{recipe:RecipeView;player:W
      <Text style={[typography.caption,s.flex,{color:C.text}]}>{p.name}</Text>
      <Text style={[typography.caption,{color:i.missing&&p.have<Math.ceil(p.perOutput*i.missing)?C.warning:C.muted}]}>{i.missing?p.have+' / '+Math.ceil(p.perOutput*i.missing):fmtPer(p.perOutput)+' each'}</Text>
     </View>)}
-     <Pressable accessibilityRole="button" accessibilityLabel={'Where to get '+i.name} onPress={()=>openMaterial(i.itemId)} style={({pressed})=>[s.linkRow,pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.accent}]}>Where to get it ›</Text></Pressable>
+     <MaterialSourceLink itemId={i.itemId} name={i.name} state={state} onNavigate={onNavigate} openMaterial={openMaterial} s={s} C={C}/>
     </View>:null}
    </View>;})}
   </View>;
+}
+
+/** A material the player makes themselves opens its own recipe; anything else opens the source codex. */
+function MaterialSourceLink({itemId,name,state,onNavigate,openMaterial,s,C}:{itemId:string;name:string;state:GameState;onNavigate?:(destination:WorkingTowardDestination)=>void;openMaterial:(id:string)=>void;s:S;C:ThemeColors}){
+ const craft=useMemo(()=>{
+  if(!onNavigate)return undefined;
+  const source=workingTowardItemSourceEntries(state,itemId)[0]?.destination;
+  return source?.kind==='skills'&&source.recipeId?source:undefined;
+ },[state,itemId,onNavigate]);
+ const label=craft?'Craft it ›':'Where to get it ›';
+ return <Pressable accessibilityRole="button" accessibilityLabel={craft?'Craft '+name:'Where to get '+name}
+  onPress={()=>craft&&onNavigate?onNavigate(craft):openMaterial(itemId)} style={({pressed})=>[s.linkRow,pressed&&s.pressed]}>
+  <Text style={[typography.bodyStrong,{color:C.accent}]}>{label}</Text>
+ </Pressable>;
 }
 
 const STAT_KEYS=['attack','defense','hp'] as const;
@@ -345,6 +374,8 @@ function Stat({label,value,tone,s,C}:{label:string;value:string;tone:string;s:S;
 function Art({id,slot,tier,size,C}:{id:string;slot:GearSlot;tier:number;size:number;C:ThemeColors}):ReactNode{
  const src=Object.prototype.hasOwnProperty.call(equipmentV2RuntimeArtworkById,id)?equipmentV2RuntimeArtworkById[id]:undefined;
  if(src)return <Image source={src} resizeMode="contain" fadeDuration={0} style={{width:size,height:size}}/>;
+ const weaponSrc=equipmentV2WeaponArtworkSource(id);
+ if(weaponSrc)return <Image source={weaponSrc} resizeMode="contain" fadeDuration={0} style={{width:size,height:size}}/>;
  // Art pending: a slot glyph in the tier colour, so the card still reads as gear of that tier.
  const tone=tierTone(tier,C);
  return <View accessibilityLabel={WORKSHOP_SLOT_LABELS_V2[slot]} style={{alignItems:'center',justifyContent:'center',gap:size>=60?4:0}}>

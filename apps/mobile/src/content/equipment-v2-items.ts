@@ -1,6 +1,6 @@
 import type {ClassId,GearSlot} from '../core/types';
 import type {ItemRarity} from '../core/item-rarity';
-import {LAUNCH_PIECES_V2} from './equipment-v2-launch-preview.generated';
+import {LAUNCH_CATALOGUE_PIECES_V2} from './equipment-v2-launch-catalogue';
 import {workshopProfileV2,workshopStatsV2} from '../core/workshop-v2';
 import {eq2BlueprintKnowledgeId,eq2RareSetRecipe,eq2RuntimeSetId,eq2TierScaledRecipe,isEq2LivePiece,isEq2RareSet} from './equipment-v2-ids';
 
@@ -29,7 +29,7 @@ export interface Eq2GearRecipe{
 }
 
 const round=(n:number)=>Math.round(n);
-const pieces=LAUNCH_PIECES_V2.map(([id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel,recipe])=>
+const pieces=LAUNCH_CATALOGUE_PIECES_V2.map(([id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel,recipe])=>
  ({id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel:wearLevel??1,recipe})).filter(isEq2LivePiece);
 
 export const EQ2_GEAR_ITEMS:Eq2GearItemDef[]=pieces.map(p=>{

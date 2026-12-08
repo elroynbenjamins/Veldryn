@@ -69,8 +69,10 @@ console.log('PASS: 29 Character/Profile strings and UI wiring in 8 supported lan
 
 // Current stat help is localized and deliberately excludes unverified 2.0 mechanics.
 const {STAT_HELP,statHelpText}=require('../src/i18n/stat-help.ts');
-const expectedHelp=['health','currentHealth','attack','defense','power','critChance','critDamage','accuracy','evasion','haste','armor','ward'];
-const extraHelp=['gearQuality','toolQuality','gatheringSpeed','gatheringRarity','gatheringXp'];
+// Equipment 2.0 folds Haste and Evasion into one Speed row on the Character screen;
+// both originals stay for gear tooltips, which still name them per bonus stat.
+const expectedHelp=['health','currentHealth','attack','defense','power','critChance','critDamage','accuracy','speed','armor','ward'];
+const extraHelp=['evasion','haste','gearQuality','toolQuality','gatheringSpeed','gatheringRarity','gatheringXp'];
 assert.deepEqual(Object.keys(STAT_HELP).sort(),[...expectedHelp,...extraHelp].sort());
 for(const id of [...expectedHelp,...extraHelp]){
  assert.equal(STAT_HELP[id].length,SUPPORTED_LANGUAGES.length);

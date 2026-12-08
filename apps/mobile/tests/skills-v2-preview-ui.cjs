@@ -68,7 +68,7 @@ console.log('PASS: hidden Skills 2.0 preview has nine classes, 162 variants, 81 
 const mastery=fs.readFileSync(path.join(root,'src/components/CombinedClassMasteryV2.tsx'),'utf8');
 const masteryProjection=fs.readFileSync(path.join(root,'src/core/combined-class-mastery-preview-v2.ts'),'utf8');
 assert.doesNotMatch(screen,/CLASS TRAINING \(UNCHANGED\)|classSkillsFor|discipline\[|trainingFocus/);
-assert.match(screen,/initialTab==='overview'\?'skills'/,'older callers asking for the overview land on Skills');
+assert.match(screen,/initialTabProp==='overview'\?'skills'/,'older callers asking for the overview land on Skills');
 assert.match(screen,/skills:'Skills',talents:'Talents',builds:'Builds'/,'the combat build screen keeps three tabs once Stats moves out');
 assert.doesNotMatch(screen,/const renderStats=|StatTreeBoardV2|statTreePointsV2/,'the stat tree is no longer a tab of the combat build screen');
 assert.match(statScreen,/export function StatTreeScreen/,'stat growth is its own screen');

@@ -76,7 +76,7 @@ export default function StoreCaptureReview(){
  const requestedSkill=typeof window==='undefined'?null:new URLSearchParams(window.location.search).get('storeSkill');
  const selectedSkill:SkillId=(['mining','woodcutting','fishing','herbalism','exploration','smithing','tailoring','cooking','alchemy','enchanting','faith'] as string[]).includes(requestedSkill??'')?requestedSkill as SkillId:'mining';
  const requestedTheme=typeof window==='undefined'?'obsidian':new URLSearchParams(window.location.search).get('storeTheme');
- const themeId=requestedTheme==='ivory'||requestedTheme==='ember'?requestedTheme:'obsidian';
+ const themeId=(['obsidian','onyx','ember','ivory'] as const).find(id=>id===requestedTheme)??'onyx';
  const festival=applyEventDrops(setLocalEventEnabled(state,true,now),[{eventId:'EVT_ANNUAL_009_2026',currencyId:'HARVEST_MARK',name:'Harvest Marks',quantity:0,source:'gathering',units:560,recordedAtMs:now},{eventId:'EVT_ANNUAL_009_2026',currencyId:'HARVEST_MARK',name:'Harvest Marks',quantity:0,source:'crafting',units:32,recordedAtMs:now},{eventId:'EVT_ANNUAL_009_2026',currencyId:'HARVEST_MARK',name:'Harvest Marks',quantity:0,source:'combat',units:1120,recordedAtMs:now}]);
  festival.account={...festival.account,eventProgressById:{EVT_ANNUAL_009_2026:1250},eventCurrencyBalanceById:{EVT_ANNUAL_009_2026:680},eventPrestigeBalanceById:{EVT_ANNUAL_009_2026:12},eventActivityById:{EVT_ANNUAL_009_2026:{combat:680,gathering:320,crafting:180,boss:70}}};
  const captureDungeon=presentCoopDungeon({id:'EXP_001',name:'Rootbound Vault',region:'Asterfall',description:'Descend beneath the ancient forest. Choose your route, overcome elite encounters and confront the heart of the vault.',minLevel:15,recommendedLevel:25,syncLevel:25,available:true,difficulties:[1,2,3,4,5],tierMinLevels:{1:15,2:20,3:25,4:30,5:35},enabledRoomTypes:['battle','elite','camp','treasure','boss']});
@@ -84,6 +84,7 @@ export default function StoreCaptureReview(){
  const sharedSkills={state,now,onGather:noop,onQueueGather:noop,onQueueRemove:noop,onQueueMove:noop,onQueueClear:noop,onQueueStart:noop,onCraft:noop,onClaimCraft:noop,onClaimAllCrafts:noop,onCancelCraft:noop,onMoveCraftWaiting:noop,onCraftPrerequisites:noop,onEquipTool:noop,onCharacter:noop,onInventory:noop,onViewToolRecipes:noop};
  return <GameThemeProvider themeId={themeId}><SafeAreaProvider><View style={{flex:1,backgroundColor:C.bg}}>
   {screen==='dungeon-combat'&&<DungeonCombatReview/>}
+  {screen==='party-combat'&&<DungeonCombatReview live/>}
   {screen==='skill-grid'&&<SkillsScreen {...sharedSkills} onOpenCombat={noop}/>}
   {screen==='pets'&&<CollectionsScreen state={state} onChange={noop} initialCategory="pet"/>}
   {screen==='event'&&<EventScreen state={festival} onChange={noop}/>}

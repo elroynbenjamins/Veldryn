@@ -8,7 +8,7 @@ const {chromium}=require(path.join(runtime,'playwright'));
  let browser;try{browser=await chromium.launch();}catch{browser=await chromium.launch({channel:'msedge'});}
  const page=await browser.newPage({viewport:{width:+w,height:+h},deviceScaleFactor:2.5});
  await page.goto(url,{waitUntil:'networkidle',timeout:240000});
- await page.waitForTimeout(4000);
+ await page.waitForTimeout(+(process.env.CAPTURE_WAIT_MS||4000));
  await page.screenshot({path:out});
  await browser.close();console.log('saved',out);
 })().catch(e=>{console.error(e);process.exit(1);});

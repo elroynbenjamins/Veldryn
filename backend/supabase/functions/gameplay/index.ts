@@ -43883,6 +43883,31 @@ var EQUIPMENT_V2_PIECES = [
   })))
 ];
 
+// ../apps/mobile/src/content/equipment-v2-launch-catalogue.ts
+var ALT_BY_CLASS = new Map(EQUIPMENT_V2_CLASS_ALT_WEAPONS.map((w) => [w.classId, w]));
+var ALT_WEAPON_PIECES_V2 = LAUNCH_PIECES_V2.flatMap((row) => {
+  const [id, name, tier, slot, role, classRestriction, , , acquisition, wearLevel, recipe2] = row;
+  if (slot !== "weapon" || !classRestriction || !recipe2 || !id.startsWith("EQ2_WEAPON_T")) return [];
+  const alt = ALT_BY_CLASS.get(classRestriction);
+  if (!alt) return [];
+  const region = name.slice(0, name.indexOf(" "));
+  const altRecipe = [recipe2[0].replace("EQ2_WEAPON_", "EQ2_ALT_WEAPON_"), ...recipe2.slice(1)];
+  return [[
+    "EQ2_ALT_WEAPON_T" + tier + "_" + classRestriction,
+    region + " " + alt.name,
+    tier,
+    slot,
+    role,
+    classRestriction,
+    null,
+    null,
+    acquisition,
+    wearLevel,
+    altRecipe
+  ]];
+});
+var LAUNCH_CATALOGUE_PIECES_V2 = [...LAUNCH_PIECES_V2, ...ALT_WEAPON_PIECES_V2];
+
 // ../apps/mobile/src/content/equipment-v2-ids.ts
 function eq2RuntimeSetId(tier, catalogueSetId) {
   return "T" + tier + "_" + catalogueSetId.toUpperCase();
@@ -44060,7 +44085,7 @@ function workshopStatsV2(piece, quality) {
 
 // ../apps/mobile/src/content/equipment-v2-items.ts
 var round = (n) => Math.round(n);
-var pieces = LAUNCH_PIECES_V2.map(([id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 })).filter(isEq2LivePiece);
+var pieces = LAUNCH_CATALOGUE_PIECES_V2.map(([id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
   const stats4 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
   return {

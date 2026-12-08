@@ -175,7 +175,7 @@ export function CharacterScreen({state,onEquip,onEquipInstance,onEquipPouch,onUn
         <View style={[s.itemFocusHead,headerStatsInline&&s.itemFocusHeadInline]}>
           {selected.item?<View style={[s.inspectArt,selectedRarity&&{borderColor:selectedRarity.color,backgroundColor:selectedRarity.surface}]}><EquipmentArtwork item={selected.item} rarity={selectedRarity?.id} size={stackItem?40:48} framed={false}/></View>:<View style={s.emptyGearPreview}><Text style={s.emptyGearPreviewMark}>+</Text></View>}
           <View style={s.detailCopy}>
-            <Text style={[s.rarityLabel,{color:selectedRarity?rarityNameColor(selectedRarity.id,C.dark,C.muted):C.muted}]}>{selectedRarity?selectedRarity.symbol+' '+profileText(language,selectedRarity.label)+' · ':''}{selectedTier?'T'+selectedTier+' · ':''}{profileText(language,selected.label)}</Text>
+            <Text style={[s.rarityLabel,{color:selectedRarity?rarityNameColor(selectedRarity.id,C.dark,C.muted):C.muted}]}>{selectedRarity?selectedRarity.symbol+' '+profileText(language,selectedRarity.label):''}{selectedTier?' · T'+selectedTier:''}</Text>
             <Text style={[s.detailName,s.headerItemName,selectedDecision&&{color:rarityNameColor(selectedDecision.rarity,C.dark,C.text)}]}>{headerName}</Text>
             {quality!==undefined?<View style={s.qualityBlock}>
               <View style={s.qualityInline}><Text style={s.qualityValue}>{gl('Quality')} Q{quality}/100</Text><View style={s.qualityTrack} accessible={false}><View style={[s.qualityFill,{width:`${quality}%`,backgroundColor:quality>=75?C.good:quality>=40?C.info:C.warning}]}/></View></View>

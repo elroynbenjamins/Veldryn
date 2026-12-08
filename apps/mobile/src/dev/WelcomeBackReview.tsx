@@ -60,7 +60,7 @@ function fixture(mode:Mode):Fixture{
 export default function WelcomeBackReview(){return <SafeAreaProvider><WelcomeBackReviewContent/></SafeAreaProvider>;}
 function WelcomeBackReviewContent(){
  const query=typeof window==='undefined'?new URLSearchParams():new URLSearchParams(window.location.search);
- const theme:UiThemeId=query.get('theme')==='ivory'?'ivory':'obsidian',language=query.get('language'),C=resolveTheme(theme);
+ const theme:UiThemeId=(['obsidian','onyx','ember','ivory'] as const).find(id=>id===query.get('theme'))??'onyx',language=query.get('language'),C=resolveTheme(theme);
  const initial=(['haul','stopped','queue'] as const).find(mode=>mode===query.get('mode'))??'haul';
  const [mode,setMode]=useState<Mode>(initial),[open,setOpen]=useState(true),data=fixture(mode);
  return <GameThemeProvider themeId={theme}><GameLanguageProvider language={isSupportedLanguage(language)?language:'en'}>

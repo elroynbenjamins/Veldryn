@@ -20,6 +20,8 @@ import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import {GatheringScene} from './GatheringScene';
 import {WorkshopScene} from './WorkshopScene';
 import {HuntingPreview} from './HuntingPreview';
+import {useLiveHuntProjection} from './useLiveHuntProjection';
+import {unclaimedCombatKillCount} from '../core/activity-rewards';
 import {isGatheringSceneKind} from '../core/gathering-scene';
 import type {GameCommand} from '../core/game-commands';
 import {FaithPanel} from './FaithPanel';
@@ -77,12 +79,15 @@ export function HomeActivityFocus(props:Props){
  const activityKey=activity.kind+':'+activity.targetId+':'+activity.startedAtMs;
  useEffect(()=>{if(stopFor&&stopFor!==activityKey){setStopOpen(false);setStopFor(null)}},[stopFor,activityKey]);
  const requestStop=()=>{setStopFor(activityKey);setStopOpen(true)};
+ const isCombat=kind==='combat';
+ const stopped=!!preview.stoppedReason;
+ const {fight}=useLiveHuntProjection(state??{} as GameState,isCombat&&!stopped&&!!state);
  const insights=useMemo(()=>idleActivityInsights({kind,rates,preview,resource:resourceRate,maxHp:props.maxHp}),[kind,rates,preview,resourceRate,props.maxHp]);
  const formatted=(n:number)=>formatGameNumber(Math.max(0,Math.round(n)),props.numberMode??'abbreviated',language);
  const count=kind==='combat'?preview.kills:kind==='alchemy'||kind==='processing'?(preview.craftingActions??0):kind==='faith'?(preview.faithActions??0):kind==='training'?(preview.trainingActions??0):preview.kills;
- const canCollect=count>0||!!preview.stoppedReason;
+ const liveKills=isCombat&&fight?unclaimedCombatKillCount(Math.max(0,(fight.cursor.projected.activity?.sessionKills??0)-(activity.sessionKills??0)),0):count;
+ const canCollect=(isCombat?liveKills:count)>0||stopped;
  const capped=preview.elapsedSeconds>=props.capHours*3600;
- const stopped=!!preview.stoppedReason;
  const reserve=Math.max(0,props.capHours-preview.elapsedSeconds/3600);
  const progress=stopped||capped?100:Math.max(0,Math.min(100,100*(preview.nextProgressFraction??((preview.elapsedSeconds%Math.max(1,props.cycleSeconds))/Math.max(1,props.cycleSeconds)))));
  const remaining=Math.max(1,Math.ceil(props.cycleSeconds*(1-progress/100)));
@@ -109,17 +114,34 @@ export function HomeActivityFocus(props:Props){
    </View>
    {isGatheringSceneKind(kind)?<GatheringScene activity={activity} cycleSeconds={props.gatheringCycleSeconds??props.cycleSeconds} reduceMotion={props.reduceMotion} working={!stopped&&!capped}/>:null}
    {kind==='processing'||kind==='alchemy'?<WorkshopScene activity={activity} reduceMotion={props.reduceMotion} working={!stopped&&!capped&&(activity.processing??activity.brew)?.remainingBatches!==0}/>:null}
-   {kind==='combat'&&monster&&props.gameState?<HuntingPreview state={props.gameState} monster={monster} regionId={WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id??'GREENFIELDS'} sceneOnly/>:null}
+   {isCombat&&monster&&props.gameState?<HuntingPreview state={props.gameState} monster={monster} regionId={WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id??'GREENFIELDS'} sceneOnly showVitals/>:null}
    {stop?<Text accessibilityRole="alert" style={[s.warning,{color:C.bad}]}>{gl(stop.title)} · {gl(preview.stoppedReason??'')}</Text>:null}
-   <View style={s.progressHead}><Text style={s.meta}>{stopped?gl('ACTIVITY STOPPED'):capped?gl('OFFLINE STORAGE FULL'):gl('NEXT ACTION')}</Text><Text style={s.time}>{stopped||capped?'—':remaining+'s'}</Text></View>
-   <View accessible accessibilityRole="progressbar" accessibilityLabel={gl('Activity progress')} accessibilityValue={{min:0,max:100,now:Math.round(progress)}} style={s.track}><View style={[s.fill,{width:(progress+'%') as `${number}%`,backgroundColor:stopped?C.bad:C.good}]}/></View>
-   <View style={s.metrics}>
-    <View style={s.metric}><Text style={s.metricLabel}>{kind==='combat'?gl('KILLS / HR'):gl('ACTIONS / HR')}</Text><Text style={s.metricValue}>≈ {formatted(rates.actionsPerHour)}</Text></View>
-    <View style={s.metric}><Text style={s.metricLabel}>{gl('XP / HR')}</Text><Text style={s.metricValue}>≈ {formatted(rates.xpPerHour)}</Text></View>
-    <View style={s.metric}><Text style={s.metricLabel}>{gl('AFK LEFT')}</Text><Text style={s.metricValue}>{reserve>0?reserve.toFixed(1)+'h':'0h'}</Text></View>
-   </View>
-   <View style={s.bottom}><View style={s.flex}><Text style={s.reward}>{formatted(count)} {gl(unitNames[kind])} {gl('ready')}</Text><Text style={s.sub}>+{formatted(preview.xp)} XP{resourceRate?' · '+resourceRate.name:''}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={gl('More activity details')} onPress={()=>setDetailOpen(true)} style={s.detailLink}><Text style={s.detailText}>{gl('Details')} ›</Text></Pressable></View>
-   <View style={s.actions}><View style={s.flex}><GameButton testID={canCollect?'activity-collect-ready':'activity-collect-waiting'} title={canCollect?gl('Collect rewards'):gl('Rewards building…')} disabled={!canCollect} onPress={()=>{setDetailOpen(false);props.onClaim()}}/></View><View style={s.secondary}><GameButton title={gl('Stop')} tone="secondary" onPress={()=>requestStop()}/></View></View>
+   {isCombat?<>
+    <View style={s.statChips}>
+     <View style={s.chip}><View style={[s.chipDot,{backgroundColor:C.bad}]}/><Text style={s.chipValue}>{formatted(liveKills)}</Text><Text style={s.chipLabel}>{gl('kills')}</Text></View>
+     <View style={s.chip}><View style={[s.chipDot,{backgroundColor:C.warning}]}/><Text style={s.chipValue}>≈{formatted(rates.actionsPerHour)}</Text><Text style={s.chipLabel}>{gl('/hr')}</Text></View>
+     <View style={s.chip}><View style={[s.chipDot,{backgroundColor:C.info}]}/><Text style={s.chipValue}>≈{formatted(rates.xpPerHour)}</Text><Text style={s.chipLabel}>{gl('XP/h')}</Text></View>
+     <View style={s.chip}><View style={[s.chipDot,{backgroundColor:C.muted}]}/><Text style={s.chipValue}>{reserve>0?reserve.toFixed(1)+'h':'0h'}</Text><Text style={s.chipLabel}>{gl('AFK')}</Text></View>
+    </View>
+    <View style={s.collectRow}>
+     <Pressable accessibilityRole="button" accessibilityLabel={gl('More activity details')} onPress={()=>setDetailOpen(true)} style={[s.collectInfo,s.pressed&&s.pressed]}>
+      <Text style={s.reward}>{formatted(liveKills)} {gl('kills')} · +{formatted(preview.xp)} XP {gl('ready')}</Text>
+      <Text style={s.sub}>+{formatted(preview.gold)} {gl('gold')} · {formatted(preview.items.length)} {gl('drops')}</Text>
+     </Pressable>
+     <GameButton compact testID={canCollect?'activity-collect-ready':'activity-collect-waiting'} title={canCollect?gl('Collect'):gl('Waiting…')} disabled={!canCollect} onPress={()=>{setDetailOpen(false);props.onClaim()}}/>
+    </View>
+    <Pressable accessibilityRole="button" onPress={()=>requestStop()} style={s.stopLink}><Text style={[s.detailText,{color:C.muted}]}>{gl('Stop activity')}</Text></Pressable>
+   </>:<>
+    <View style={s.progressHead}><Text style={s.meta}>{stopped?gl('ACTIVITY STOPPED'):capped?gl('OFFLINE STORAGE FULL'):gl('NEXT ACTION')}</Text><Text style={s.time}>{stopped||capped?'—':remaining+'s'}</Text></View>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={gl('Activity progress')} accessibilityValue={{min:0,max:100,now:Math.round(progress)}} style={s.track}><View style={[s.fill,{width:(progress+'%') as `${number}%`,backgroundColor:stopped?C.bad:C.good}]}/></View>
+    <View style={s.metrics}>
+     <View style={s.metric}><Text style={s.metricLabel}>{gl('ACTIONS / HR')}</Text><Text style={s.metricValue}>≈ {formatted(rates.actionsPerHour)}</Text></View>
+     <View style={s.metric}><Text style={s.metricLabel}>{gl('XP / HR')}</Text><Text style={s.metricValue}>≈ {formatted(rates.xpPerHour)}</Text></View>
+     <View style={s.metric}><Text style={s.metricLabel}>{gl('AFK LEFT')}</Text><Text style={s.metricValue}>{reserve>0?reserve.toFixed(1)+'h':'0h'}</Text></View>
+    </View>
+    <View style={s.bottom}><View style={s.flex}><Text style={s.reward}>{formatted(count)} {gl(unitNames[kind])} {gl('ready')}</Text><Text style={s.sub}>+{formatted(preview.xp)} XP{resourceRate?' · '+resourceRate.name:''}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={gl('More activity details')} onPress={()=>setDetailOpen(true)} style={s.detailLink}><Text style={s.detailText}>{gl('Details')} ›</Text></Pressable></View>
+    <View style={s.actions}><View style={s.flex}><GameButton testID={canCollect?'activity-collect-ready':'activity-collect-waiting'} title={canCollect?gl('Collect rewards'):gl('Rewards building…')} disabled={!canCollect} onPress={()=>{setDetailOpen(false);props.onClaim()}}/></View><View style={s.secondary}><GameButton title={gl('Stop')} tone="secondary" onPress={()=>requestStop()}/></View></View>
+   </>}
   </View>
   {quickOpen&&state&&command?<GameModalSurface visible onClose={closeQuick} dismissOnBackdrop={!quickBusy} reduceMotion={props.reduceMotion} surfaceStyle={s.sheet}>
    <GameModalHeader domain="quests" title={quickOpen==='faith'?gl('ACTIVE BLESSINGS'):pt('Choose Active Pet')} onClose={closeQuick} closeDisabled={quickBusy}/>
@@ -167,6 +189,8 @@ function styles(C:ThemeColors){return StyleSheet.create({
  metrics:{flexDirection:'row',gap:6},metric:{minWidth:0,flex:1,padding:7,borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel2,alignItems:'center',gap:3},metricLabel:{fontSize:8,lineHeight:12,color:C.muted,fontWeight:'900'},metricValue:{fontSize:12,lineHeight:17,fontWeight:'900',color:C.text},
  bottom:{flexDirection:'row',alignItems:'center',gap:8},flex:{flex:1,minWidth:0},reward:{fontSize:11,lineHeight:16,fontWeight:'800',color:C.good},
  detailLink:{minHeight:44,justifyContent:'center',paddingHorizontal:7},detailText:{fontSize:11,fontWeight:'800',color:C.info},
+ statChips:{flexDirection:'row',gap:5},chip:{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:4,padding:5,borderWidth:1,borderColor:C.line,borderRadius:7,backgroundColor:C.panel2},chipDot:{width:6,height:6,borderRadius:3,flexShrink:0},chipValue:{fontSize:10,fontWeight:'800',color:C.text,fontVariant:['tabular-nums']},chipLabel:{fontSize:8,fontWeight:'700',color:C.muted},
+ collectRow:{flexDirection:'row',alignItems:'center',gap:8},collectInfo:{flex:1,minWidth:0,minHeight:44,justifyContent:'center'},stopLink:{alignSelf:'center',minHeight:36,justifyContent:'center',paddingHorizontal:8},
  actions:{flexDirection:'row',gap:8,alignItems:'stretch'},secondary:{flex:0.57,minWidth:0},pressed:{opacity:.72},
  sheet:{paddingHorizontal:spacing.md},scroll:{flexShrink:1,minHeight:0},content:{gap:spacing.md,paddingBottom:spacing.md},petList:{gap:6,paddingVertical:4},
  warning:{fontSize:11,lineHeight:16,fontWeight:'700'},confirmSheet:{gap:spacing.md},confirmCopy:{fontSize:13,lineHeight:19,color:C.muted},

@@ -22,7 +22,6 @@ import {GameButton} from '../components/GameButton';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
-import {CombatGlyph} from '../components/CombatGlyph';
 import {SkillIconV2} from '../components/SkillIconV2';
 
 /** 'overview' is kept for older callers; it opens the Skills tab. */
@@ -252,7 +251,7 @@ export function SkillsV2PreviewScreen({
     <SkillIconV2 classId={classId} name={skill.name} variant={skill.variants[variantIndex]} size={48} locked={!unlocked}/>
     <View style={s.flex}>
      <Text style={s.skillName}>{skill.name}</Text>
-     <View style={s.timingRow}><CombatGlyph kind="cooldown" size={15}/><Text style={s.mutedSmall}>Base {skill.cooldownSeconds}s cooldown{unlocked?' · '+skill.variants[variantIndex]:''}</Text></View>
+     <Text style={s.mutedSmall}>Base {skill.cooldownSeconds}s cooldown{unlocked?' · '+skill.variants[variantIndex]:''}</Text>
     </View>
     <View style={[s.tag,{backgroundColor:tag.bg,borderColor:tag.bg==='transparent'?C.line:tag.bg}]}><Text style={[s.tagText,{color:tag.fg}]}>{tag.label}</Text></View>
    </Pressable>
@@ -413,7 +412,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  detail:{gap:8,borderTopWidth:1,borderColor:C.line,padding:spacing.md,paddingTop:spacing.sm},
  variant:{flexDirection:'row',alignItems:'center',gap:10,minHeight:44,padding:spacing.sm,borderRadius:radii.md,borderWidth:1.5},
  fieldLabel:{...typography.caption,fontWeight:'700',color:C.accent,letterSpacing:.6},
- row:{flexDirection:'row',gap:8,flexWrap:'wrap',alignItems:'center'},timingRow:{flexDirection:'row',gap:5,alignItems:'center',flexWrap:'wrap'},
+ row:{flexDirection:'row',gap:8,flexWrap:'wrap',alignItems:'center'},
  slotChip:{flex:1,minWidth:100},
  pointCount:{...typography.bodyStrong,color:C.good},
  branchName:{...typography.title,color:gameplayAccentV2(C,'magic')},

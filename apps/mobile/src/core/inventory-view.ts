@@ -51,7 +51,7 @@ export function visibleStacks(stacks:ItemStack[],query:string,filter:InventoryFi
   });
 }
 /** Shelf order for the grouped Inventory and Bank view: what you equip and use first, then crafting stock. */
-export const INVENTORY_SHELF_ORDER=['gear','tool','food','potion','material','gem','quest'] as const;
+export const INVENTORY_SHELF_ORDER=['gear','tool','material','gem','food','potion','quest'] as const;
 export type InventoryShelfCategory=typeof INVENTORY_SHELF_ORDER[number];
 export type InventoryShelf={category:InventoryShelfCategory;stacks:ItemStack[]};
 /** Groups already-sorted visible stacks into category shelves, keeping each shelf's order. */

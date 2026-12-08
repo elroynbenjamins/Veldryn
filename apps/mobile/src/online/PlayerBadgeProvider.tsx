@@ -137,3 +137,8 @@ export function useIdentityIcon(accountId:string|undefined){
  useEffect(()=>accountId?watch(accountId):undefined,[accountId,watch]);
  return accountId?context.icons.get(accountId):undefined;
 }
+
+/** Dev and store-capture fixtures only: fixed profile icons for sample players, no network. */
+export function PlayerBadgeReviewProvider({icons,children}:{icons:Map<string,SocialProfileIcon>;children:ReactNode}){
+ return <Context.Provider value={{...empty,setVisible:async()=>{},setProfileBadges:async()=>{},setEquipped:async()=>{},refresh:async()=>{},remote:new Map(),icons,watch:()=>()=>{}}}>{children}</Context.Provider>;
+}

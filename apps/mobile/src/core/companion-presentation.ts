@@ -110,7 +110,7 @@ export function companionStarterMilestone(state:GameState){
  if(!state.account.starterCombatCompanionId)return {stage:'first' as const,current:0,total:1,description:'Complete Into Ironwood and choose your starter companion.'};
  const hound=COMBAT_COMPANIONS.find(def=>def.id==='UNIT_001')!;
  if(!owned.has(hound.id)&&!hound.unlockRequirements.every(req=>companionUnlockRequirementMet(state,req))){
-  const claimed=state.quests.some(q=>q.questId==='QST_005'&&q.status==='claimed');
+  const claimed=companionUnlockRequirementMet(state,hound.unlockRequirements[0]!);
   return {stage:'third' as const,current:claimed?1:0,total:1,description:'Claim the Into Ironwood story reward to recruit the Ironwood Hound.'};
  }
  const sprite=COMBAT_COMPANIONS.find(def=>def.id==='UNIT_003')!;

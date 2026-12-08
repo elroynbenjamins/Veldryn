@@ -148,12 +148,12 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
      <Text style={s.securityArrow}>›</Text>
     </Pressable>:null}
     <View style={s.accountShortcutRow}>
-     {onOpenRoadmap?<Pressable accessibilityRole="button" accessibilityLabel={a('Community Roadmap')} accessibilityHint={a('Vote on upcoming features and improvements')} onPress={onOpenRoadmap} style={({pressed})=>[s.accountShortcut,pressed&&s.pressed]}>
-      <UiIcon name="world" size={20}/><Text style={s.releaseTitle} numberOfLines={1}>{a('Community Roadmap')}</Text><UiIcon name="next" size={16}/>
-     </Pressable>:null}
-     <Pressable accessibilityRole="button" accessibilityLabel={a('Store')} accessibilityHint={a('Open the Veldryn Store')} onPress={()=>onNavigate('Store')} style={({pressed})=>[s.accountShortcut,pressed&&s.pressed]}>
+     <Pressable accessibilityRole="button" accessibilityLabel={a('Store')} accessibilityHint={a('Open the Veldryn Store')} onPress={()=>onNavigate('Store')} style={({pressed})=>[s.accountShortcut,{flex:3},pressed&&s.pressed]}>
       <UiIcon name="rewards" size={20}/><Text style={s.releaseTitle}>{a('Store')}</Text><UiIcon name="next" size={16}/>
      </Pressable>
+     {onOpenRoadmap?<Pressable accessibilityRole="button" accessibilityLabel={a('Community Roadmap')} accessibilityHint={a('Vote on upcoming features and improvements')} onPress={onOpenRoadmap} style={({pressed})=>[s.accountShortcut,{flex:7},pressed&&s.pressed]}>
+      <UiIcon name="world" size={20}/><Text style={s.releaseTitle} numberOfLines={1}>{a('Community Roadmap')}</Text><UiIcon name="next" size={16}/>
+     </Pressable>:null}
     </View>
     {onOpenUpdates?<View style={s.releaseGroup}>
       <Text accessibilityRole="header" style={s.releaseGroupTitle}>{a("What's New & Updates")}</Text>

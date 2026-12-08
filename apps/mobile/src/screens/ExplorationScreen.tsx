@@ -60,9 +60,7 @@ export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state
  const otherRoutes=routes.filter(r=>r.zoneId!==regionId&&r.available);
 
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-  {onBack?<Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" style={s.backRow}><Text style={s.backArrow}>‹</Text><Text style={s.backLabel}>{p('Skills')}</Text></Pressable>:null}
-
-  <ExplorationHeader level={level} progress={progress} ratio={ratio} gatheringPercent={gatheringPercent} scoutPercent={scoutPercent} discoveredCount={discoveredCount} totalRoutes={totalRoutes} formatNum={formatNum} s={s} C={C} t={t} p={p}/>
+  <ExplorationHeader level={level} progress={progress} ratio={ratio} gatheringPercent={gatheringPercent} scoutPercent={scoutPercent} discoveredCount={discoveredCount} totalRoutes={totalRoutes} formatNum={formatNum} s={s} C={C} t={t} p={p} onBack={onBack}/>
 
   <View style={s.tabBar}>
    {(['Routes','Missions','Reports','Collection'] as ExplorationTab[]).map(id=><Pressable key={id} onPress={()=>{setTab(id);setSelectedRouteId(null);}} accessibilityRole="tab" accessibilityState={{selected:tab===id}} accessibilityLabel={p(id)} style={[s.tab,tab===id&&s.tabActive]}>
@@ -82,30 +80,35 @@ export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state
  </ScrollView>;
 }
 
-function ExplorationHeader({level,progress,ratio,gatheringPercent,scoutPercent,discoveredCount,totalRoutes,formatNum,s,C,t,p}:{level:number;progress:{current:number;need:number};ratio:number;gatheringPercent:number;scoutPercent:number;discoveredCount:number;totalRoutes:number;formatNum:(n:number)=>string;s:ReturnType<typeof makeStyles>;C:ThemeColors;t:Function;p:Function}){
+function ExplorationHeader({level,progress,ratio,gatheringPercent,scoutPercent,discoveredCount,totalRoutes,formatNum,s,C,t,p,onBack}:{level:number;progress:{current:number;need:number};ratio:number;gatheringPercent:number;scoutPercent:number;discoveredCount:number;totalRoutes:number;formatNum:(n:number)=>string;s:ReturnType<typeof makeStyles>;C:ThemeColors;t:Function;p:Function;onBack?:()=>void}){
+ const [collapsed,setCollapsed]=useState(false);
  const nextPerkLevel=level>=100?undefined:Math.min(100,(Math.floor(level/10)+1)*10);
- return <View style={s.header}>
+ return <Pressable accessibilityRole="button" accessibilityHint={collapsed?'Expand exploration summary':'Collapse exploration summary'} onPress={()=>setCollapsed(v=>!v)} style={s.header}>
   <View style={s.headerTop}>
    <View style={s.headerLeft}>
+    {onBack?<Pressable accessibilityRole="button" accessibilityLabel="Back to Skills" onPress={onBack} hitSlop={{top:8,bottom:8,left:8,right:8}} style={s.headerBack}><Text style={s.headerBackText}>‹ {p('Skills')}</Text></Pressable>:null}
     <Text style={s.headerEyebrow}>{p('ACCOUNT EXPLORATION')}</Text>
     <Text style={s.headerLevel}>{p('Level')} {level}</Text>
    </View>
-   <View style={s.headerBadge}>
-    <Text style={s.headerBadgeText}>+{gatheringPercent}% {p('gathering')}</Text>
+   <View style={s.headerRight}>
+    <View style={s.headerBadge}><Text style={s.headerBadgeText}>+{gatheringPercent}% {p('gathering')}</Text></View>
+    <Text style={s.collapseChevron}>{collapsed?'▾':'▴'}</Text>
    </View>
   </View>
-  <View style={s.statsRow}>
-   <View style={s.stat}><Text style={s.statValue}>{discoveredCount}/{totalRoutes}</Text><Text style={s.statLabel}>{t('MAPPED')}</Text></View>
-   <View style={s.stat}><Text style={s.statValue}>+{gatheringPercent}%</Text><Text style={s.statLabel}>{p('Gather')}</Text></View>
-   <View style={s.stat}><Text style={s.statValue}>+{scoutPercent}%</Text><Text style={s.statLabel}>{p('Scout')}</Text></View>
-  </View>
-  <View style={s.xpTrack}><View style={[s.xpFill,{width:`${Math.max(3,ratio*100)}%`}]}/></View>
-  <View style={s.xpMeta}>
-   <Text style={s.xpText}>{formatNum(progress.current)} / {formatNum(progress.need)} XP</Text>
-   <Text style={s.xpText}>{level>=100?p('Mastered'):`${Math.floor(ratio*100)}%`}</Text>
-  </View>
-  {nextPerkLevel?<Text style={s.perkHint}>{p('Next Trailcraft upgrade at Exploration Lv')} {nextPerkLevel}</Text>:null}
- </View>;
+  {!collapsed&&<>
+   <View style={s.statsRow}>
+    <View style={s.stat}><Text style={s.statValue}>{discoveredCount}/{totalRoutes}</Text><Text style={s.statLabel}>{t('MAPPED')}</Text></View>
+    <View style={s.stat}><Text style={s.statValue}>+{gatheringPercent}%</Text><Text style={s.statLabel}>{p('Gather')}</Text></View>
+    <View style={s.stat}><Text style={s.statValue}>+{scoutPercent}%</Text><Text style={s.statLabel}>{p('Scout')}</Text></View>
+   </View>
+   <View style={s.xpTrack}><View style={[s.xpFill,{width:`${Math.max(3,ratio*100)}%`}]}/></View>
+   <View style={s.xpMeta}>
+    <Text style={s.xpText}>{formatNum(progress.current)} / {formatNum(progress.need)} XP</Text>
+    <Text style={s.xpText}>{level>=100?p('Mastered'):`${Math.floor(ratio*100)}%`}</Text>
+   </View>
+   {nextPerkLevel?<Text style={s.perkHint}>{p('Next Trailcraft upgrade at Exploration Lv')} {nextPerkLevel}</Text>:null}
+  </>}
+ </Pressable>;
 }
 
 function RoutesTab({currentRoutes,otherRoutes,regionId,scoutSpeed,onSelect,s,C,p,t}:{currentRoutes:RouteView[];otherRoutes:RouteView[];regionId:string;scoutSpeed:number;onSelect:(id:string)=>void;s:ReturnType<typeof makeStyles>;C:ThemeColors;p:Function;t:Function}){
@@ -249,17 +252,19 @@ function formatSeconds(sec:number){
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,gap:spacing.sm,paddingBottom:spacing.xl,maxWidth:660,width:'100%',alignSelf:'center'},
- backRow:{flexDirection:'row',alignItems:'center',gap:4,marginBottom:4},
- backArrow:{fontSize:22,color:C.info,fontWeight:'700',lineHeight:24},
- backLabel:{...typography.body,color:C.info,fontWeight:'600'},
+ backRow:{flexDirection:'row',alignItems:'center',gap:4,marginBottom:4},backArrow:{fontSize:22,color:C.info,fontWeight:'700',lineHeight:24},backLabel:{...typography.body,color:C.info,fontWeight:'600'},
 
  header:{gap:8,padding:spacing.sm,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.lg,backgroundColor:C.panel2},
  headerTop:{flexDirection:'row',alignItems:'flex-start',justifyContent:'space-between',gap:8},
  headerLeft:{flex:1},
+ headerRight:{alignItems:'flex-end',gap:6},
+ headerBack:{marginBottom:2},
+ headerBackText:{...typography.body,color:C.info,fontWeight:'700'},
  headerEyebrow:{fontSize:11,color:C.info,fontWeight:'900'},
  headerLevel:{...typography.title,color:C.text},
  headerBadge:{flexDirection:'row',alignItems:'center',gap:4,paddingHorizontal:8,paddingVertical:4,borderRadius:radii.sm,backgroundColor:C.goodSurface,borderWidth:1,borderColor:C.good},
  headerBadgeText:{fontSize:11,color:C.good,fontWeight:'700'},
+ collapseChevron:{fontSize:14,color:C.muted,fontWeight:'700'},
  statsRow:{flexDirection:'row',gap:8},
  stat:{flex:1,alignItems:'center',paddingVertical:6,borderRadius:radii.sm,backgroundColor:C.panel},
  statValue:{...typography.bodyStrong,color:C.text},

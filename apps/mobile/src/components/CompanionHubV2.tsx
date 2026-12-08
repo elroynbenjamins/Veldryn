@@ -173,8 +173,12 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
  return <View style={s.root}>
   {page?<>
    <Pressable accessibilityRole="button" accessibilityLabel={h('Back to companions')} onPress={()=>{setPage(null);setError('');}} style={({pressed})=>[s.backRow,pressed&&s.pressed]}><Text style={s.backText}>‹ {h('Back to companions')}</Text></Pressable>
-   <Text accessibilityRole="header" style={s.title}>{page==='Codex'?h('Codex'):h('Sanctuary')}</Text>
-   {wallet}
+   <View style={s.subHeader}>
+    <Text accessibilityRole="header" style={s.title}>{page==='Codex'?h('Codex'):h('Sanctuary')}</Text>
+    <View style={s.walletInline}>
+     {[{id:'essence',value:economy.companionEssence,label:h('Essence'),tone:C.special},{id:'bondstones',value:economy.bondstones,label:h('Bondstones'),tone:C.info},{id:'gold',value:economy.gold,label:h('Gold'),tone:C.warning}].map(item=><View key={item.id} accessibilityLabel={item.label+' '+amount(item.value)} style={s.walletItem}><ResourceIcon resourceId={item.id} size={16}/><Text style={[s.walletValueSmall,{color:item.tone}]} numberOfLines={1}>{amount(item.value)}</Text></View>)}
+    </View>
+   </View>
    {page==='Sanctuary'?collectedCard:null}
    {errorLine}
    {page==='Sanctuary'?<CompanionSanctuaryV2 state={state} now={now} busy={busy} onAct={command=>act(command)} onClaim={command=>run([command])} onOpenChallenges={()=>setChallenges(true)} onNavigateSource={onNavigateSource}/>
@@ -182,6 +186,7 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
   </>:<>
   <View style={s.header}>
    <Text accessibilityRole="header" style={s.title}>{companionTranslator(language)('Companions')}</Text>
+   <Pressable accessibilityRole="button" accessibilityLabel={h('Sanctuary')} onPress={()=>setPage('Sanctuary')} style={({pressed})=>[s.headerChip,pressed&&s.pressed]}><Text style={s.headerChipText}>{h('Sanctuary')}</Text></Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel={h('Codex')+' · '+h('{owned} of {total}',{owned:ownedCount,total:roster.length})} onPress={()=>setPage('Codex')} style={({pressed})=>[s.headerChip,pressed&&s.pressed]}><Text style={s.headerChipText}>{h('Codex')} · {ownedCount}/{roster.length}</Text></Pressable>
   </View>
   {wallet}
@@ -214,10 +219,9 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
    {!visible.length?<Text style={s.muted}>{h('No companions match this filter.')}</Text>:null}
   </View>
 
-  <View style={s.footer}>
-   <Pressable accessibilityRole="button" onPress={()=>setPage('Sanctuary')} style={({pressed})=>[s.footerLink,pressed&&s.pressed]}><Text style={s.link}>{h('Sanctuary')} ›</Text></Pressable>
-   {onOpenScouting?<Pressable accessibilityRole="button" onPress={()=>{onOpenScouting();}} style={({pressed})=>[s.footerLink,s.footerEnd,pressed&&s.pressed]}><Text style={s.footerMuted}>{h('Expeditions now live in Exploration')} →</Text></Pressable>:null}
-  </View>
+  {onOpenScouting?<View style={s.footer}>
+   <Pressable accessibilityRole="button" onPress={()=>{onOpenScouting();}} style={({pressed})=>[s.footerLink,pressed&&s.pressed]}><Text style={s.footerMuted}>{h('Expeditions now live in Exploration')} →</Text></Pressable>
+  </View>:null}
   </>}
 
   {challenges?<CombatCompanionPanel state={state} now={now} onCommand={onCommand} onNavigateSource={onNavigateSource} challengesOnly={{onClose:()=>setChallenges(false)}}/>:null}
@@ -340,6 +344,8 @@ function makeStyles(C:ThemeColors,accent:string){return StyleSheet.create({
  root:{gap:spacing.md},flex:{flex:1,minWidth:0},gapXs:{gap:spacing.xs},pressed:{opacity:.78},dim:{opacity:.62},
  rowCenter:{flexDirection:'row',alignItems:'center',gap:spacing.sm},rowBetween:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:spacing.sm},
  header:{flexDirection:'row',alignItems:'center',gap:spacing.sm,flexWrap:'wrap'},
+ subHeader:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:spacing.sm,paddingBottom:spacing.sm,borderBottomWidth:1,borderBottomColor:C.line},
+ walletInline:{flexDirection:'row',gap:spacing.md,alignItems:'center'},walletValueSmall:{...typography.caption,fontWeight:'700'},
  title:{...typography.hero,color:C.text,flex:1,minWidth:160},
  headerChip:{minHeight:44,justifyContent:'center',paddingHorizontal:spacing.md,borderRadius:22,borderWidth:1,borderColor:C.line},
  headerChipText:{...typography.caption,color:accent,fontWeight:'700'},

@@ -31,5 +31,6 @@ assert.match(equipment,/gameplayAccentV2\(C,'crafting'\)/);
 assert.match(skills,/useState<number\|null>\(null\)/);
 assert.match(skills,/accessibilityState=\{\{selected:active,disabled\}\}/);
 assert.match(equipment,/accessibilityState=\{\{selected:selected\?\.id===row\.piece\.id\}\}/);
-assert.doesNotMatch(read('App.tsx'),/SkillsV2PreviewScreen|EquipmentCraftingV2CataloguePreview/);
+// SkillsV2PreviewScreen is routed live by Equipment 2.0; the catalogue stays out.
+assert.doesNotMatch(read('App.tsx'),/EquipmentCraftingV2CataloguePreview/);
 console.log('PASS: 120 gameplay accent contrast pairs and private pilot wiring');

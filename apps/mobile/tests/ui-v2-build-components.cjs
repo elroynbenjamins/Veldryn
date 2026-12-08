@@ -16,5 +16,6 @@ assert.match(editor,/<TabsV2<'skills'\|'talents'>/);assert.match(editor,/<Disclo
 assert.match(editor,/disabled=\{blocked\|\|!dirty\|\|issues.length>0\}/);
 assert.match(editor,/onSave\(draft\)/);assert.match(editor,/onRecover/);
 assert.match(loadout,/accessibilityRole="progressbar"/);assert.match(loadout,/expectedRevision:view.revision/);
-assert.doesNotMatch(read('App.tsx'),/GameUiV2|SkillsV2PreviewScreen|ChoiceLoadoutV2Preview/);
+// SkillsV2PreviewScreen is routed live by Equipment 2.0; the rest stay out.
+assert.doesNotMatch(read('App.tsx'),/GameUiV2|ChoiceLoadoutV2Preview/);
 console.log('PASS: shared UI and build hierarchy with private scope and save guards');

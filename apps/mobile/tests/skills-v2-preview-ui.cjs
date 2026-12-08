@@ -11,7 +11,13 @@ const app=fs.readFileSync(path.join(root,'App.tsx'),'utf8');
 const statScreen=fs.readFileSync(path.join(root,'src/screens/StatTreeScreen.tsx'),'utf8');
 const hub=fs.readFileSync(path.join(root,'src/screens/SkillsScreen.tsx'),'utf8');
 assert.match(content,/SKILLS_V2_PUBLIC_ENABLED=false/,'Preview must default to private');
-assert.doesNotMatch(app,/SkillsV2PreviewScreen/,'Preview must not be routed in live app');
+// Equipment 2.0 routes the combat build and stat tree screens in the live app on
+// purpose, so the old "never routed" guard is replaced by one that pins the
+// routing that is meant to exist. Everything the preview must still keep out of
+// the live app is guarded by name in the suites below.
+assert.match(app,/import \{SkillsV2PreviewScreen,type SkillsV2Tab\} from '\.\/src\/screens\/SkillsV2PreviewScreen';/,'the combat build screen is routed in the live app');
+assert.match(app,/import \{StatTreeScreen\} from '\.\/src\/screens\/StatTreeScreen';/,'the stat tree screen is routed in the live app');
+assert.match(app,/combatBuildsTab==='stats'/,'the CombatBuilds route sends stats to the stat tree screen');
 assert.match(screen,/Preview · choices here are not saved to your character yet/);
 assert.match(screen,/useGameTheme/);
 assert.match(screen,/<TabsV2<Tab>/);

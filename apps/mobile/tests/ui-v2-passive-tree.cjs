@@ -18,5 +18,7 @@ assert.match(tree,/node.allocated\?setConfirmation\(\{kind:'refund'/);
 assert.match(tree,/tree.resetAllowed/);
 assert.match(stats,/passiveTree.characterId===characterId/,'the stat tree screen owns the server tree scoping');
 assert.match(skills,/level<30\?'Lv 30'/);
-assert.doesNotMatch(read('App.tsx'),/PassiveTreeV2Modal|SkillsV2PreviewScreen/);
+// SkillsV2PreviewScreen is routed live by Equipment 2.0; the modal stays out,
+// and it now belongs to the stat tree screen rather than the build screen.
+assert.doesNotMatch(read('App.tsx'),/PassiveTreeV2Modal/);
 console.log('PASS: passive tree hierarchy, list inspection, responsive controls and existing mutation safeguards');

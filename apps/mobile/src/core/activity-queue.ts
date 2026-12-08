@@ -18,7 +18,7 @@ import {processingAvailability,processingRecipeDef} from './processing';
 
 export const BASE_ACTIVITY_QUEUE=2;
 export const MAX_ACTIVITY_QUEUE=3;
-function processingRecipesForSkill(skillId:'smithing'|'cooking'){
+function processingRecipesForSkill(skillId:'smithing'|'cooking'|'tailoring'){
  return RECIPES.filter(recipe=>recipe.skillId===skillId&&!!processingRecipeDef(recipe.id));
 }
 export function normalizeQueueCombatRecovery(value:unknown):{needsHealing:boolean;minimumFood:number}|undefined{
@@ -241,7 +241,7 @@ export interface ActivityQueueHandoffStatus{
  nextBlocker?:string;
 }
 export interface QueuedActivityReadiness{ready:boolean;blocker?:string}
-export function queueSkillReadiness(state:GameState,skillId:GatheringSkillId|'combat'|'faith'|'exploration'|'alchemy'|'smithing'|'cooking'):QueuedActivityReadiness{
+export function queueSkillReadiness(state:GameState,skillId:GatheringSkillId|'combat'|'faith'|'exploration'|'alchemy'|'smithing'|'cooking'|'tailoring'):QueuedActivityReadiness{
  if(!state.character)return {ready:false,blocker:'Create a character first.'};
  const region=WORLD_ZONES.find(zone=>zone.id===state.currentRegionId),regionName=region?.name??state.currentRegionId;
  if(skillId==='combat'){
@@ -264,7 +264,7 @@ export function queueSkillReadiness(state:GameState,skillId:GatheringSkillId|'co
   const level=state.skills.find(row=>row.skillId==='alchemy')?.level??0;
   return ALCHEMY_RECIPES.some(recipe=>recipe.level<=level)?{ready:true}:{ready:false,blocker:'No Alchemy recipes are unlocked yet.'};
  }
- if(skillId==='smithing'||skillId==='cooking'){
+ if(skillId==='smithing'||skillId==='cooking'||skillId==='tailoring'){
   const level=state.skills.find(row=>row.skillId===skillId)?.level??0;
   return processingRecipesForSkill(skillId).some(recipe=>recipe.level<=level)?{ready:true}:{ready:false,blocker:`No ${skillId} recipes are unlocked yet.`};
  }

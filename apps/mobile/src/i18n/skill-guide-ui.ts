@@ -1,7 +1,7 @@
 import type {Language} from './languages';
 
 /** Localized Skill Guide controls; positions correspond to UI_KEYS. */
-export const SKILL_GUIDE_UI_KEYS=["Skill Guide","Browse skills, training and unlocks.","Back to Account","Filter skills","Search skills","Search skills…","All","Gathering","Crafting","Adventure","Combat","Companions","entries","Tap a skill for details","Level","Lv","Facility","Training Ground","No skills match your search.","Clear filters","How to train","Used for","Good to know","Next unlocks","Other conditions may also apply.","Open Combat","Open Companions","View mastery bonuses","Open skill","Your class skills","Gathering spot","Tool","Recipe","Method","Service","Practice","Blessing","Cross-skill","No further unlocks listed.","Profession levels and companion progression are separate systems.","Current level"] as const;
+export const SKILL_GUIDE_UI_KEYS=["Skill Guide","Browse skills, training and unlocks.","Back to Account","Filter skills","Search skills","Search skills…","All","Gathering","Crafting","Adventure","Combat","Companions","entries","Tap a skill for details","Level","Lv","Facility","Training Ground","No skills match your search.","Clear filters","How to train","Used for","Good to know","Next unlocks","Other conditions may also apply.","Open Combat","Open Companions","View mastery bonuses","Open skill","Your class skills","Gathering spot","Tool","Recipe","Method","Service","Practice","Blessing","Cross-skill","No further unlocks listed.","Profession levels and companion progression are separate systems.","Current level","Combat level","Earns allocation points for your stat tree and skill tree."] as const;
 export type SkillGuideUiKey=typeof SKILL_GUIDE_UI_KEYS[number];
 const UI:Record<Language,readonly string[]>={
   "en": [
@@ -45,7 +45,9 @@ const UI:Record<Language,readonly string[]>={
     "Cross-skill",
     "No further unlocks listed.",
     "Profession levels and companion progression are separate systems.",
-    "Current level"
+    "Current level",
+    "Combat level",
+    "Earns allocation points for your stat tree and skill tree."
   ],
   "de": [
     "Fertigkeitsratgeber",
@@ -88,7 +90,9 @@ const UI:Record<Language,readonly string[]>={
     "Kombination",
     "Keine weiteren Freischaltungen aufgeführt.",
     "Berufsstufen und Begleiterfortschritt sind getrennte Systeme.",
-    "Aktuelle Stufe"
+    "Aktuelle Stufe",
+    "Kampfstufe",
+    "Vergibt Zuteilungspunkte für deinen Attribut- und Fertigkeitenbaum."
   ],
   "es": [
     "Guía de habilidades",
@@ -131,7 +135,9 @@ const UI:Record<Language,readonly string[]>={
     "Habilidad combinada",
     "No se muestran más desbloqueos.",
     "Los niveles de profesión y el progreso de compañeros son distintos.",
-    "Nivel actual"
+    "Nivel actual",
+    "Nivel de combate",
+    "Otorga puntos de asignación para tu árbol de estadísticas y árbol de habilidades."
   ],
   "nl": [
     "Vaardighedengids",
@@ -174,7 +180,9 @@ const UI:Record<Language,readonly string[]>={
     "Combinatie",
     "Geen verdere ontgrendelingen vermeld.",
     "Beroepsniveaus en metgezelvoortgang zijn aparte systemen.",
-    "Huidig niveau"
+    "Huidig niveau",
+    "Gevechtsniveau",
+    "Levert toewijzingspunten op voor je stat- en vaardigheidsboom."
   ],
   "it": [
     "Guida alle abilità",
@@ -217,7 +225,9 @@ const UI:Record<Language,readonly string[]>={
     "Abilità combinata",
     "Nessun altro sblocco disponibile nell'elenco.",
     "I livelli di professione e i progressi dei compagni sono distinti.",
-    "Livello attuale"
+    "Livello attuale",
+    "Livello di combattimento",
+    "Assegna punti di allocazione per il tuo albero statistiche e abilità."
   ],
   "fr": [
     "Guide des compétences",
@@ -260,7 +270,9 @@ const UI:Record<Language,readonly string[]>={
     "Compétence croisée",
     "Aucun autre déblocage répertorié.",
     "Niveaux de métier et progression des compagnons sont distincts.",
-    "Niveau actuel"
+    "Niveau actuel",
+    "Niveau de combat",
+    "Rapporte des points d'allocation pour votre arbre de stats et de compétences."
   ],
   "ru": [
     "Справочник навыков",
@@ -303,7 +315,9 @@ const UI:Record<Language,readonly string[]>={
     "Совмещение навыков",
     "Дальнейшие открытия не указаны.",
     "Профессии и развитие спутников — разные системы.",
-    "Текущий уровень"
+    "Текущий уровень",
+    "Уровень боя",
+    "Даёт очки распределения для дерева характеристик и дерева навыков."
   ],
   "tr": [
     "Beceri Rehberi",
@@ -346,7 +360,9 @@ const UI:Record<Language,readonly string[]>={
     "Çapraz beceri",
     "Listelenen başka açılım yok.",
     "Meslek seviyeleri ve yoldaş gelişimi ayrı sistemlerdir.",
-    "Mevcut seviye"
+    "Mevcut seviye",
+    "Savaş seviyesi",
+    "Stat ağacınız ve beceri ağacınız için tahsis puanı kazandırır."
   ]
 };
 export function skillGuideUi(language:Language,key:SkillGuideUiKey):string{

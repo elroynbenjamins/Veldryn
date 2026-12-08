@@ -228,7 +228,7 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
      <View style={s.barHead}><Text style={s.rowTitle}>{gl(row.title)}</Text><Text style={s.rowMeta}>{row.afterProgress} / {row.target}</Text></View>
      <ProgressTrack bar={bar} color={C.accent} C={C}/>
     </View>;})}
-    {classXpTotal>0?<Text style={[s.rowMeta,{color:classAccent}]}>✦ {gt('Combat: +{xp} class XP',{xp:fmt(classXpTotal)})}</Text>:null}
+    {classXpTotal>0?<Text style={[s.rowMeta,{color:classAccent}]}>✦ {gt('{skill}: +{xp} class XP',{skill:'Combat',xp:fmt(classXpTotal)})}</Text>:null}
     {reward.trainingActions!==undefined?<Text style={s.rowMeta}>{gt('Safe training · {count} completed drills',{count:reward.trainingActions})}</Text>:null}
    </View>
   </Reveal>:null}

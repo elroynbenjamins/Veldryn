@@ -221,6 +221,7 @@ function tabLabel(language:Language,tab:Tab):string{
      case 'SkillGuide':return skillGuideUi(language,'Skill Guide');
     case 'Profile':return appText(language,'Profile');
     case 'ProfileCustomize':return appText(language,'Customize Profile');case 'NewUnlocks':return appText(language,'New Unlocks');
+    default:return tab;
   }
 }
 const repo=new AsyncStorageGameRepository();

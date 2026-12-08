@@ -132,6 +132,7 @@ export const progressionTranslationRows = {
   "CLAIMED": ["ABGEHOLT","RECLAMADO","OPGEHAALD","RISCATTATO","RÉCUPÉRÉ"],
   "All": ["Alle","Todos","Alle","Tutti","Tout"],
   "Current": ["Aktuell","Actual","Huidig","Attuale","Actuel"],
+  "Boss": ["Boss","Jefe","Baas","Boss","Boss"],
   "Completed": ["Abgeschlossen","Completado","Voltooid","Completato","Terminé"],
   "Active": ["Aktiv","Activo","Actief","Attivo","Actif"],
   "ACTIVE": ["AKTIV","ACTIVO","ACTIEF","ATTIVO","ACTIF"],

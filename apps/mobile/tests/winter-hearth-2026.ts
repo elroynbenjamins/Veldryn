@@ -64,14 +64,24 @@ for(const bad of ['','0','-1','1.5','1e2',' 1','2501','NaN'])ok(!winterHearthVal
 ok(winterHearthValidQuantity('250',2500)&&winterHearthValidQuantity('50',250),'Approved quantities valid');
 console.log('PASS Winter Hearth quantity presets and boundary validation');
 
-import {winterHearthReceiptMatches} from '../src/core/winter-hearth-donations';
+import {winterHearthReceiptMatches,winterHearthPersonalLogReward,WINTER_HEARTH_LOG_DONATION_XP} from '../src/core/winter-hearth-donations';
 const request={guildId:'qa-guild',itemId:WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID,quantity:50,weekStartUtc:'2026-12-07'};
-const donationReceipt={...request,track:'lights',alreadyProcessed:false,logs:12500,lights:1250,newMilestones:[50],newGuildGold:20000,newPermanentColor:false};
+const donationReceipt={...request,track:'lights',alreadyProcessed:false,logs:12500,lights:1250,newMilestones:[50],newGuildGold:20000,newPermanentColor:false,personalGold:0,personalWoodcuttingXp:0};
 ok(winterHearthReceiptMatches(donationReceipt,request),'Confirmed donation and exact milestone gold');
 ok(winterHearthReceiptMatches({...donationReceipt,alreadyProcessed:true},request),'Lost ACK replay retains original immutable receipt');
-for(const invalid of [{...donationReceipt,guildId:'another-guild'},{...donationReceipt,quantity:51},{...donationReceipt,weekStartUtc:'2026-12-14'},{...donationReceipt,lights:1249},{...donationReceipt,logs:12501.5},{...donationReceipt,newMilestones:[50,50],newGuildGold:40000},{...donationReceipt,newGuildGold:20001},{...donationReceipt,newPermanentColor:true},{...donationReceipt,alreadyProcessed:'false'}])ok(!winterHearthReceiptMatches(invalid,request),'Malformed or mismatched receipt retains saved request');
+for(const invalid of [{...donationReceipt,guildId:'another-guild'},{...donationReceipt,quantity:51},{...donationReceipt,weekStartUtc:'2026-12-14'},{...donationReceipt,lights:1249},{...donationReceipt,logs:12501.5},{...donationReceipt,newMilestones:[50,50],newGuildGold:40000},{...donationReceipt,newGuildGold:20001},{...donationReceipt,newPermanentColor:true},{...donationReceipt,alreadyProcessed:'false'},{...donationReceipt,personalGold:-1},{...donationReceipt,personalWoodcuttingXp:999999}])ok(!winterHearthReceiptMatches(invalid,request),'Malformed or mismatched receipt retains saved request');
 ok(winterHearthReceiptMatches({...donationReceipt,logs:25000,lights:2500,newMilestones:[100],newGuildGold:50000,newPermanentColor:true},request),'Final threshold includes permanent name color');
-console.log('PASS donation receipt, replay and exact milestone entitlement validation');
+
+// Personal log donation rewards
+const logRequest={guildId:'qa-guild',itemId:'CINDERWOOD_LOG',quantity:100,weekStartUtc:'2026-12-07'};
+const logReceipt={...logRequest,track:'logs',alreadyProcessed:false,logs:5000,lights:500,newMilestones:[],newGuildGold:0,newPermanentColor:false,personalGold:100,personalWoodcuttingXp:15000};
+ok(winterHearthReceiptMatches(logReceipt,logRequest),'Log donation receipt with personal rewards validates');
+ok(winterHearthPersonalLogReward('GREENWOOD_LOG',10).gold===10&&winterHearthPersonalLogReward('GREENWOOD_LOG',10).woodcuttingXp===40,'Greenwood: 1 gold + 4 XP per log');
+ok(winterHearthPersonalLogReward('CINDERWOOD_LOG',1).woodcuttingXp===150,'Cinderwood grants highest tier XP');
+ok(winterHearthPersonalLogReward('FROSTFALL_CHRISTMAS_LIGHTS_2026',10).gold===0,'Lights give no personal reward');
+ok(winterHearthPersonalLogReward('GREENWOOD_LOG',0).gold===0,'Zero quantity gives no reward');
+ok(Object.keys(WINTER_HEARTH_LOG_DONATION_XP).length===6,'All six log tiers have donation XP');
+console.log('PASS donation receipt, replay, personal rewards and exact milestone entitlement validation');
 
 import {winterHearthCraftSettlementWindow,WINTER_HEARTH_2026_END_MS} from '../src/core/winter-hearth-2026';
 const finish=WINTER_HEARTH_2026_END_MS;

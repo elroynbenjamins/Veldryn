@@ -2,6 +2,8 @@ import type {GameState} from './types';
 import {WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID} from './winter-hearth-2026';
 
 export const WINTER_HEARTH_LOG_IDS=['GREENWOOD_LOG','IRONWOOD_LOG','CROWNWOOD_LOG','DUNEWOOD','WHITEPINE_LOG','CINDERWOOD_LOG'] as const;
+export const WINTER_HEARTH_LOG_DONATION_XP:Record<string,number>={GREENWOOD_LOG:4,IRONWOOD_LOG:9,CROWNWOOD_LOG:14,DUNEWOOD:44,WHITEPINE_LOG:86,CINDERWOOD_LOG:150};
+export const WINTER_HEARTH_LOG_DONATION_GOLD_PER_UNIT=1;
 export const WINTER_HEARTH_DONATION_IDS=[...WINTER_HEARTH_LOG_IDS,WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID] as const;
 export type WinterHearthTrack='logs'|'lights';
 export function winterHearthDonationTrack(itemId:string):WinterHearthTrack|null{
@@ -21,6 +23,11 @@ export function winterHearthQuickDonation(track:WinterHearthTrack,choice:'preset
  const cap=Math.min(maximum,track==='logs'?2500:250);
  return choice==='Max'?cap:choice==='Half'?Math.max(1,Math.floor(cap/2)):Math.min(cap,track==='logs'?250:50);
 }
+export function winterHearthPersonalLogReward(itemId:string,quantity:number):{gold:number;woodcuttingXp:number}{
+ const xpPer=WINTER_HEARTH_LOG_DONATION_XP[itemId];
+ if(!xpPer||!Number.isSafeInteger(quantity)||quantity<1)return {gold:0,woodcuttingXp:0};
+ return {gold:quantity*WINTER_HEARTH_LOG_DONATION_GOLD_PER_UNIT,woodcuttingXp:quantity*xpPer};
+}
 export function winterHearthValidQuantity(text:string,maximum:number):boolean{
  const quantity=Number(text);
  return /^[1-9][0-9]*$/.test(text)&&Number.isSafeInteger(quantity)&&Number.isSafeInteger(maximum)&&quantity<=maximum;
@@ -34,7 +41,7 @@ export function winterHearthReceiptMatches(input:unknown,request:{guildId:string
  const r=input as Record<string,unknown>;
  const track=winterHearthDonationTrack(request.itemId);
  const whole=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max;
- if(!track||!whole(request.quantity,1,track==='logs'?2500:250)||r.guildId!==request.guildId||r.itemId!==request.itemId||r.quantity!==request.quantity||r.weekStartUtc!==request.weekStartUtc||r.track!==track||typeof r.alreadyProcessed!=='boolean'||typeof r.newPermanentColor!=='boolean'||!whole(r.newGuildGold,0,110000)||!Array.isArray(r.newMilestones))return false;
+ if(!track||!whole(request.quantity,1,track==='logs'?2500:250)||r.guildId!==request.guildId||r.itemId!==request.itemId||r.quantity!==request.quantity||r.weekStartUtc!==request.weekStartUtc||r.track!==track||typeof r.alreadyProcessed!=='boolean'||typeof r.newPermanentColor!=='boolean'||!whole(r.newGuildGold,0,110000)||!Array.isArray(r.newMilestones)||!whole(r.personalGold,0,2500)||!whole(r.personalWoodcuttingXp,0,2500*150))return false;
  // Legacy receipts lack goal metadata and were all standard-size projects.
  const logsGoal=r.logsGoal===undefined&&r.lightsGoal===undefined?25000:r.logsGoal;
  const lightsGoal=r.logsGoal===undefined&&r.lightsGoal===undefined?2500:r.lightsGoal;

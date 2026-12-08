@@ -15,6 +15,7 @@ export interface WinterHearthDonationReceipt {
  quantity:number;logs:number;lights:number;weekStartUtc:string;
  logsGoal?:15000|25000|35000;lightsGoal?:1500|2500|3500;
  newMilestones:number[];newGuildGold:number;newPermanentColor:boolean;
+ personalGold:number;personalWoodcuttingXp:number;
 }
 const integers=(value:unknown,min:number,max:number):value is number=>
  Number.isSafeInteger(value)&&Number(value)>=min&&Number(value)<=max;
@@ -54,7 +55,8 @@ function parseDonation(input:unknown):WinterHearthDonationReceipt {
   ||!integers(row.lights,0,Number(row.lightsGoal??2500))||!integers(row.newGuildGold,0,110000)
   ||typeof row.newPermanentColor!=='boolean'
   ||typeof row.weekStartUtc!=='string'||!Array.isArray(row.newMilestones)
-  ||row.newMilestones.some((percent:unknown)=>![25,50,75,100].includes(Number(percent))))
+  ||row.newMilestones.some((percent:unknown)=>![25,50,75,100].includes(Number(percent)))
+  ||!integers(row.personalGold,0,2500)||!integers(row.personalWoodcuttingXp,0,2500*150))
   throw new Error('Invalid Winter Hearth donation confirmation.');
  return row as unknown as WinterHearthDonationReceipt;
 }

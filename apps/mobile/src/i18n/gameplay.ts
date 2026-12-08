@@ -931,6 +931,7 @@ const common={
 
 const combat={
   'Combat XP':['Combat XP','Kampf-EP','EXP de combate','Gevechts-XP','PE combattimento','EXP de combat'],
+  'Woodcutting XP':['Woodcutting XP','Holzfällen-EP','EXP de tala','Houthak-XP','PE taglio legna','EXP de bûcheronnage'],
   'TRAINING XP':['TRAINING XP','TRAININGS-EP','EXP DE ENTRENAMIENTO','TRAININGS-XP','PE ALLENAMENTO','EXP D’ENTRAÎNEMENT'],
   'Choose how new combat XP is split between your class skills.':['Choose how new combat XP is split between your class skills.','Wähle die Verteilung neuer Kampf-EP auf deine Klassenfertigkeiten.','Elige cómo repartir la nueva EXP de combate entre tus habilidades de clase.','Kies hoe nieuwe gevechts-XP over je klassevaardigheden wordt verdeeld.','Scegli come distribuire i nuovi PE di combattimento tra le abilità di classe.','Choisissez la répartition de la nouvelle EXP de combat entre vos compétences de classe.'],
   'CURRENT REGION':['CURRENT REGION','AKTUELLE REGION','REGIÓN ACTUAL','HUIDIGE REGIO','REGIONE ATTUALE','RÉGION ACTUELLE'],

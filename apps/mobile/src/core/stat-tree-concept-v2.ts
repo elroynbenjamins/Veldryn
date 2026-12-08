@@ -49,7 +49,8 @@ const TREES:Readonly<Record<ClassId,{name:string;paths:readonly [PathDef,PathDef
   P('Dread',['shadowDamageBps','attackFlat','accuracyFlat','critChanceBps','hasteBps','maxHpFlat'],'defenseFlat'),
   P('Reprisal',['retaliationBps','damageReductionBps','attackFlat','defenseFlat','shadowDamageBps','maxHpBps'],'healingPowerFlat')]},
  WAYFINDER:{name:"Hunter's Web",paths:[
-  P('Marksman',['accuracyFlat','critChanceBps','attackFlat','physicalDamageBps','hasteBps','natureDamageBps'],'evasionFlat'),
+  // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
+  P('Marksman',['accuracyFlat','critChanceBps','attackFlat','physicalDamageBps','hasteBps','natureDamageBps'],'defenseFlat'),
   P('Skirmisher',['evasionFlat','hasteBps','attackFlat','maxHpFlat','damageReductionBps','critChanceBps'],'physicalDamageBps'),
   P('Wild Arrow',['natureDamageBps','attackFlat','hasteBps','accuracyFlat','critChanceBps','evasionFlat'],'defenseFlat')]},
  RAVAGER:{name:'Warpath',paths:[
@@ -75,8 +76,11 @@ const TREES:Readonly<Record<ClassId,{name:string;paths:readonly [PathDef,PathDef
 };
 
 const STAT_LABELS:Readonly<Record<string,string>>={
- attackFlat:'Attack',defenseFlat:'Defense',maxHpFlat:'Max HP',healingPowerFlat:'Healing Power',accuracyFlat:'Accuracy',evasionFlat:'Evasion',
- hasteBps:'Haste',critChanceBps:'Critical Chance',damageReductionBps:'Damage Reduction',retaliationBps:'Damage Retaliation',wardBps:'Elemental Ward',
+ // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
+ // own projection does (speed = hasteBps/10000 + evasionFlat/1400). Flat and basis-point sources
+ // of one stat share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
+ attackFlat:'Attack',defenseFlat:'Defense',maxHpFlat:'Max HP',healingPowerFlat:'Healing Power',accuracyFlat:'Accuracy',evasionFlat:'Speed',
+ hasteBps:'Speed',critChanceBps:'Critical Chance',damageReductionBps:'Damage Reduction',retaliationBps:'Damage Retaliation',wardBps:'Elemental Ward',
  shieldStrengthBps:'Shield Strength',maxHpBps:'Max HP',healingPowerBps:'Healing Power',physicalDamageBps:'Physical Damage',fireDamageBps:'Fire Damage',
  shadowDamageBps:'Shadow Damage',arcaneDamageBps:'Arcane Damage',natureDamageBps:'Nature Damage',arcaneResistanceBps:'Arcane Resistance',
 };

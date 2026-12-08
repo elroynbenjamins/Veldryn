@@ -34,10 +34,11 @@ export function passiveStatFamilyV2(stat:string):PassiveNodeFamily{
  if(['defenseFlat','defenseBps','damageReductionBps','wardBps','shieldStrengthBps'].includes(stat))return 'defense';
  if(['maxHpFlat','maxHpBps'].includes(stat))return 'vitality';
  if(['healingPowerFlat','healingPowerBps'].includes(stat))return 'support';
- if(['accuracyFlat','evasionFlat','critChanceBps','critDamageBps'].includes(stat))return 'precision';
+ // evasionFlat sits with hasteBps in 'tempo': both are Speed sources in Equipment 2.0.
+ if(['accuracyFlat','critChanceBps','critDamageBps'].includes(stat))return 'precision';
  return 'tempo';
 }
-const glyphs:Readonly<Record<string,string>>={attackFlat:'ATK',physicalDamageBps:'PHY',retaliationBps:'RET',defenseFlat:'DEF',defenseBps:'DEF',damageReductionBps:'DR',wardBps:'WRD',shieldStrengthBps:'SHL',maxHpFlat:'HP',maxHpBps:'HP',healingPowerFlat:'HEAL',healingPowerBps:'HEAL',accuracyFlat:'ACC',evasionFlat:'EVA',critChanceBps:'CRIT',critDamageBps:'CDMG',penetrationBps:'PEN',hasteBps:'HST'};
+const glyphs:Readonly<Record<string,string>>={attackFlat:'ATK',physicalDamageBps:'PHY',retaliationBps:'RET',defenseFlat:'DEF',defenseBps:'DEF',damageReductionBps:'DR',wardBps:'WRD',shieldStrengthBps:'SHL',maxHpFlat:'HP',maxHpBps:'HP',healingPowerFlat:'HEAL',healingPowerBps:'HEAL',accuracyFlat:'ACC',evasionFlat:'SPD',critChanceBps:'CRIT',critDamageBps:'CDMG',penetrationBps:'PEN',hasteBps:'SPD'};
 export function passiveStatStyleV2(stat:string,dark:boolean){
  const family=passiveStatFamilyV2(stat),style=FAMILIES[family];
  return {family,label:style.label,glyph:glyphs[stat]??style.glyph+(stat.endsWith('ResistanceBps')?' R':''),color:dark?style.tint.dark:style.tint.light};

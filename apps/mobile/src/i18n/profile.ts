@@ -226,6 +226,8 @@ export const profileTranslationRows = {
   "Accuracy": ["Genauigkeit","Precisión","Nauwkeurigheid","Precisione","Précision"],
   "Evasion": ["Ausweichen","Evasión","Ontwijking","Elusione","Esquive"],
   "Haste": ["Tempo","Celeridad","Haast","Celerità","Hâte"],
+  "Speed": ["Tempo","Velocidad","Snelheid","Rapidità","Vitesse"],
+  "dodge": ["Ausweichen","esquiva","ontwijking","schivata","esquive"],
   "ACTIVE SET STATS": ["AKTIVE SETWERTE","ATRIBUTOS DE CONJUNTO","ACTIEVE SETSTATISTIEKEN","STATISTICHE SET ATTIVE","STATISTIQUES D'ENSEMBLE ACTIVES"],
   "Armor": ["Rüstung","Armadura","Pantser","Armatura","Armure"],
   "Ward": ["Schutz","Resguardo","Afweer","Protezione","Protection"],

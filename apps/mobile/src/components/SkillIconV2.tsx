@@ -143,7 +143,7 @@ export function SkillIconV2({classId,name,variant,capstone=false,size=40,locked=
 }
 
 const s=StyleSheet.create({
- root:{alignItems:'center',justifyContent:'center',position:'relative'},
+ root:{alignItems:'center',justifyContent:'center',position:'relative',overflow:'hidden'},
  // Square clip, so a rotated diamond plate reads as a cut corner rather than spilling past the icon.
  clip:{position:'absolute',top:0,left:0,right:0,bottom:0,overflow:'hidden'},
  plate:{position:'absolute',top:0,left:0},

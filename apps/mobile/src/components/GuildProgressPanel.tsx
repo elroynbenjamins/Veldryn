@@ -17,13 +17,21 @@ export function GuildProgressPanel({tab,onChange,projects,onViewBank,headerHelp}
  headerHelp?:ReactNode;
 }){
  const C=useGameTheme(),st=useSocialText();
+ const tabs=<BoardTabs variant="underline" accent={gameplayAccentV2(C,'social')} label="Guild progression" items={[{id:'Skills',label:st('Skills')},{id:'Projects',label:st('Projects')}] as const} value={tab} onChange={onChange}/>;
  return <View style={s.root}>
-  {headerHelp?<View style={s.header}><Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{st('Guild Progress')}</Text>{headerHelp}</View>:null}
-  <BoardTabs variant="underline" accent={gameplayAccentV2(C,'social')} label="Guild progression" items={[{id:'Skills',label:st('Skills')},{id:'Projects',label:st('Projects')}] as const} value={tab} onChange={onChange}/>
+  {/* On the standalone screen the tabs ride in the heading row, between the title and the help button. */}
+  {headerHelp
+   ?<View style={s.header}>
+     <Text accessibilityRole="header" numberOfLines={1} style={[s.heading,s.shrink,{color:C.text}]}>{st('Guild Progress')}</Text>
+     {tabs}
+     {headerHelp}
+    </View>
+   :tabs}
   {tab==='Projects'?projects??<Text style={[s.message,{color:C.muted}]}>Guild Projects are unavailable. Return to this board after reconnecting.</Text>:<OnlineGuildSkillsPanel onViewBank={onViewBank}/>}
  </View>;
 }
 const s=StyleSheet.create({
  root:{gap:12,minWidth:0},header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},heading:{fontSize:20,lineHeight:26,fontWeight:'800'},
+ shrink:{flexShrink:1,minWidth:0},
  message:{fontSize:13,lineHeight:19,padding:12},
 });

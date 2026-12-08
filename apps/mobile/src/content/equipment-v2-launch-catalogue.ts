@@ -1,0 +1,30 @@
+import type {LaunchPieceTupleV2} from './equipment-v2-launch-preview-types';
+import {LAUNCH_PIECES_V2 as DESIGN_PIECES_V2} from './equipment-v2-launch-preview.generated';
+import {EQUIPMENT_V2_CLASS_ALT_WEAPONS} from './equipment-v2-catalog';
+
+/** The launch catalogue plus each class's alternate weapon, which is the list live content uses.
+ *
+ * The generated file stays the pinned design catalogue of 498 rows. Every class has a second
+ * weapon archetype per tier (EQUIPMENT_V2_CLASS_ALT_WEAPONS), authored after that catalogue was
+ * pinned, so its rows are derived here from the matching primary weapon: same tier, wear level,
+ * profession, gold, XP and materials. Only the name and the authored stat profile differ, and
+ * workshopProfileV2 reads the profile straight from the catalogue, so the two variants of a class
+ * cost the same and spend the same budget on a different stat identity.
+ */
+const ALT_BY_CLASS=new Map(EQUIPMENT_V2_CLASS_ALT_WEAPONS.map(w=>[w.classId,w] as const));
+
+const ALT_WEAPON_PIECES_V2:readonly LaunchPieceTupleV2[]=DESIGN_PIECES_V2.flatMap(row=>{
+ const [id,name,tier,slot,role,classRestriction,,,acquisition,wearLevel,recipe]=row;
+ if(slot!=='weapon'||!classRestriction||!recipe||!id.startsWith('EQ2_WEAPON_T'))return [];
+ const alt=ALT_BY_CLASS.get(classRestriction);
+ if(!alt)return [];
+ // Primary weapon names are "<Tier region> <archetype>"; the alternate keeps the region word.
+ const region=name.slice(0,name.indexOf(' '));
+ const altRecipe=[recipe[0].replace('EQ2_WEAPON_','EQ2_ALT_WEAPON_'),...recipe.slice(1)] as unknown as typeof recipe;
+ return [[
+  'EQ2_ALT_WEAPON_T'+tier+'_'+classRestriction,region+' '+alt.name,tier,slot,role,classRestriction,
+  null,null,acquisition,wearLevel,altRecipe,
+ ] as LaunchPieceTupleV2];
+});
+
+export const LAUNCH_CATALOGUE_PIECES_V2:readonly LaunchPieceTupleV2[]=[...DESIGN_PIECES_V2,...ALT_WEAPON_PIECES_V2];

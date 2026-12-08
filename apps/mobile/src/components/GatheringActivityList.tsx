@@ -18,8 +18,6 @@ import type {WorkingTowardDestination} from '../core/working-toward';
 import {gatheringBalanceProjection} from '../core/balance-projection';
 import {gatheringDropPercent,gatheringDropPreview,type GatheringDropPreviewRow} from '../core/gathering-drop-preview';
 import {petArtSource} from '../theme/pet-art';
-import {DisclosureControl} from './DisclosureControl';
-import {GameButton} from './GameButton';
 import {QueueActivitySheet} from './QueueActivitySheet';
 import type {GameCommand} from '../core/game-commands';
 import {activityQueueCapacity} from '../core/activity-queue';
@@ -119,9 +117,12 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
       </View>
      </Pressable>
      <View style={s.inlineActions}>
-      {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):queueTarget===activity.id?gt('Close'):'+ '+gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueueCommand?setQueueTarget(value=>value===activity.id?null:activity.id):onQueue(activity.id)}/>:null}
-      <DisclosureControl label={gt('Drop %')} mark={false} expanded={expanded}
-       onPress={()=>setExpandedDropId(value=>value===activity.id?null:activity.id)}/>
+      {state.activity&&readyHere&&!active&&onQueue?<Pressable accessibilityRole="button" accessibilityLabel={queueFull?gt('Queue full'):gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueueCommand?setQueueTarget(value=>value===activity.id?null:activity.id):onQueue(activity.id)} style={({pressed})=>[s.ghostAction,pressed&&s.ghostPressed,(queueFull||!!startingGatherId)&&s.ghostDisabled]}>
+       <Text style={s.ghostLabel}>{queueFull?gt('Queue full'):queueTarget===activity.id?gt('Close'):'+ '+gt('Queue')}</Text>
+      </Pressable>:null}
+      <Pressable accessibilityRole="button" accessibilityLabel={gt('Drop %')} accessibilityState={{expanded}} onPress={()=>setExpandedDropId(value=>value===activity.id?null:activity.id)} style={({pressed})=>[s.ghostAction,pressed&&s.ghostPressed]}>
+       <Text style={[s.ghostLabel,expanded&&s.ghostLabelActive]}>{gt('Drop %')}</Text>
+      </Pressable>
      </View>
     </View>
     {queueTarget===activity.id&&!active&&readyHere&&onQueueCommand?<QueueActivitySheet key={activity.id} state={state} entry={{kind:'gathering',targetId:activity.id}} onClose={()=>setQueueTarget(null)} onCommand={onQueueCommand}/>:null}
@@ -148,7 +149,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
 }
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- root:{gap:6},
+ root:{gap:4},
  instruction:{fontSize:11,lineHeight:16,color:C.muted,textAlign:'center',fontWeight:'600'},
  availabilitySummary:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,paddingHorizontal:2},
  summaryCounts:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:8},
@@ -157,11 +158,15 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  summaryReady:{fontSize:11,fontWeight:'800',color:C.good},
  summaryTravel:{fontSize:11,fontWeight:'800',color:C.info},
  summaryLocked:{fontSize:11,fontWeight:'700',color:C.muted},
- card:{minHeight:48,paddingHorizontal:10,paddingVertical:6,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
+ card:{minHeight:44,paddingHorizontal:10,paddingVertical:5,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
  cardReady:{borderColor:C.good,backgroundColor:C.goodSurface},cardTravel:{borderColor:C.info,backgroundColor:C.infoSurface},cardActive:{borderColor:C.good,backgroundColor:C.goodSurface},
  cardPreferred:{borderColor:C.info,borderWidth:2},preferredLabel:{fontSize:10,lineHeight:14,color:C.info,fontWeight:'800'},
  cardRow:{flexDirection:'row',alignItems:'center',gap:8},
- inlineActions:{flexShrink:0,alignItems:'flex-end',gap:4},
+ inlineActions:{flexShrink:0,alignItems:'flex-end',gap:0},
+ ghostAction:{minHeight:32,paddingHorizontal:6,justifyContent:'center',alignItems:'center'},
+ ghostPressed:{opacity:.5},ghostDisabled:{opacity:.35},
+ ghostLabel:{fontSize:11,lineHeight:15,fontWeight:'800',color:C.accent},
+ ghostLabelActive:{color:C.good},
  activityTap:{flex:1,minWidth:0,minHeight:44,flexDirection:'row',alignItems:'center',gap:10},
  cardLocked:{opacity:.75},pressed:{opacity:.76},
  chevron:{color:C.accent,fontSize:17,lineHeight:20,fontWeight:'700'}, 

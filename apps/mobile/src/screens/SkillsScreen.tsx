@@ -38,6 +38,7 @@ import {assertCompanionIdle} from '../core/companion-runtime';
 import {companionMasteryBonuses,companionMasteryProgress} from '../core/companion-mastery';
 import {EquipmentCraftQueuePanel} from '../components/EquipmentCraftQueuePanel';
 import {SkillsV2PreviewScreen} from './SkillsV2PreviewScreen';
+import {StatTreeScreen} from './StatTreeScreen';
 import {ForgeScreen} from './ForgeScreen';
 import {WorkshopV2,type WorkshopForgeActionsV2} from '../components/WorkshopV2';
 import {useCraftActionFeedback,type CraftActionOutcome} from '../components/useCraftActionFeedback';
@@ -127,7 +128,10 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
     <ActiveWorkshopScene state={state} nowMs={now} skillId={initialSkill}/>
     <ConsumableWorkshop state={state} skillId={initialSkill} preferredRecipeId={initialRecipeId} onQueueCommand={onCommand} onStart={(id,batches)=>onCommand({type:initialSkill==='alchemy'?'alchemy_start':'processing_start',args:{id,batches,batchMode:'selected'}})}/>
   </ScrollView>;
-  if(initialSkill==='combat-stats'||initialSkill==='combat-abilities')return <SkillsV2PreviewScreen classId={state.character!.classId} level={state.character!.level} characterLabel={state.character!.name} characterId={state.character!.id} initialTab={initialSkill==='combat-stats'?'stats':'skills'} onClose={onBackToHub}/>;
+  // Stats and Skills are separate destinations: the hub already offers them as
+  // two buttons, so neither screen repeats that choice as a tab.
+  if(initialSkill==='combat-stats')return <StatTreeScreen classId={state.character!.classId} level={state.character!.level} characterLabel={state.character!.name} characterId={state.character!.id} onClose={onBackToHub}/>;
+  if(initialSkill==='combat-abilities')return <SkillsV2PreviewScreen classId={state.character!.classId} level={state.character!.level} characterLabel={state.character!.name} characterId={state.character!.id} initialTab='skills' onClose={onBackToHub}/>;
   if(!initialSkill||initialSkill==='companion-mastery')return <><SkillHub state={state} now={now} onSelect={onSelectSkill??(()=>{})} onCombat={onOpenCombat} onCharacter={onCharacter} combatV2={combatV2} onOpenCombatBuilds={onOpenCombatBuilds} onCommand={onCommand} initialMasteryInfoOpen={initialSkill==='companion-mastery'} onMasteryClosed={onBackToHub} onOpenTools={()=>setToolsScreen('all')}/>{toolsModal}</>;
   if(initialSkill==='exploration'&&SCOUTING_2_UI_CUTOVER_RELEASED)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={s.sub}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text><GameButton title={scoutingReviewText(language,'Open Exploration')} disabled={!onOpenScouting} onPress={()=>{onOpenScouting?.();}}/></ScrollView>;
   if(initialSkill==='exploration')return <ExplorationScreen state={state} now={now} onCommand={onCommand} onBack={onBackToHub}/>;

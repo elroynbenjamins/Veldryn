@@ -8,6 +8,8 @@ const meter=fs.readFileSync(path.join(root,'src/components/ClassResourceMeterV2.
 const gear=fs.readFileSync(path.join(root,'src/components/EquipmentPowerBreakdownV2.tsx'),'utf8');
 const detail=fs.readFileSync(path.join(root,'src/content/skills-v2-preview-descriptions.ts'),'utf8');
 const app=fs.readFileSync(path.join(root,'App.tsx'),'utf8');
+const statScreen=fs.readFileSync(path.join(root,'src/screens/StatTreeScreen.tsx'),'utf8');
+const hub=fs.readFileSync(path.join(root,'src/screens/SkillsScreen.tsx'),'utf8');
 assert.match(content,/SKILLS_V2_PUBLIC_ENABLED=false/,'Preview must default to private');
 assert.doesNotMatch(app,/SkillsV2PreviewScreen/,'Preview must not be routed in live app');
 assert.match(screen,/Preview · choices here are not saved to your character yet/);
@@ -67,8 +69,12 @@ const mastery=fs.readFileSync(path.join(root,'src/components/CombinedClassMaster
 const masteryProjection=fs.readFileSync(path.join(root,'src/core/combined-class-mastery-preview-v2.ts'),'utf8');
 assert.doesNotMatch(screen,/CLASS TRAINING \(UNCHANGED\)|classSkillsFor|discipline\[|trainingFocus/);
 assert.match(screen,/initialTab==='overview'\?'skills'/,'older callers asking for the overview land on Skills');
-assert.match(screen,/skills:'Skills',talents:'Talents',stats:'Stats',builds:'Builds'/,'the skill tree and the stat tree are separate tabs');
-assert.match(screen,/const renderStats=/,'the stat tree has its own tab body');
+assert.match(screen,/skills:'Skills',talents:'Talents',builds:'Builds'/,'the combat build screen keeps three tabs once Stats moves out');
+assert.doesNotMatch(screen,/const renderStats=|StatTreeBoardV2|statTreePointsV2/,'the stat tree is no longer a tab of the combat build screen');
+assert.match(statScreen,/export function StatTreeScreen/,'stat growth is its own screen');
+assert.match(hub,/if\(initialSkill==='combat-stats'\)return <StatTreeScreen/,'the hub Stats button opens the stat tree screen');
+assert.match(hub,/if\(initialSkill==='combat-abilities'\)return <SkillsV2PreviewScreen/,'the hub Skills button opens the combat build screen');
+assert.doesNotMatch(statScreen,/<TabsV2/,'the stat tree screen carries no tab bar of its own');
 assert.doesNotMatch(screen,/tab==='overview'\?<>[\s\S]{0,400}Open stat tree/,'the stat tree is no longer tucked into the overview');
 assert.equal((screen.match(/<CombinedClassMasteryV2 /g)||[]).length,2,'Local and repository paths each show one mastery card');
 assert.match(mastery,/One class skill · All earned class XP/);
@@ -80,7 +86,9 @@ assert.doesNotMatch(mastery,/\bonCommand\b|\bfetch\(|\bAsyncStorage\b|supabase\.
 assert.doesNotMatch(app,/CombinedClassMasteryV2|combined-class-mastery-preview-v2/);
 console.log('PASS: hidden single mastery UI, unchanged tab IDs, exact scope and unavailable evidence guard');
 
-assert.match(screen,/<StatTreeBoardV2 classId=\{classId\} level=\{level\}/,'without a server tree the Stat tree tab shows the local constellation');
+assert.match(statScreen,/<StatTreeBoardV2 classId=\{classId\} level=\{level\}/,'without a server tree the Stats screen shows the local constellation');
+assert.doesNotMatch(statScreen,/\bonCommand\b|\bfetch\(|\bAsyncStorage\b|supabase\./,'no live writes from the stat tree screen');
+assert.match(statScreen,/Preview · choices here are not saved to your character yet/);
 assert.match(screen,/<SkillIconV2 classId=\{classId\} name=\{skill.name\} variant=\{variant\}/,'variants show their own skill icon');
 assert.match(screen,/<TabsV2<Tab> options=\{tabOptions\}/);
 const account=fs.readFileSync(path.join(root,'src/screens/MoreScreen.tsx'),'utf8');

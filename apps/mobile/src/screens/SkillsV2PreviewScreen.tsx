@@ -1,6 +1,6 @@
 /**
  * Combat build screen (Skills 2.0): action bar, skills and variants, skill
- * tree, stat tree and saved builds.
+ * tree and saved builds. Stat growth is its own screen (StatTreeScreen).
  *
  * All actions edit a local draft only unless a private authenticated review
  * repository is explicitly injected; the connected host is separate from the
@@ -19,9 +19,6 @@ import {Panel} from '../components/Panel';
 import {SectionV2,DisclosureV2,TabsV2} from '../components/GameUiV2';
 import {ClassResourceMeterV2} from '../components/ClassResourceMeterV2';
 import {GameButton} from '../components/GameButton';
-import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
-import {StatTreeBoardV2} from '../components/StatTreeBoardV2';
-import {statTreePointsV2,statTreeSanitizeV2,statTreeV2} from '../core/stat-tree-concept-v2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
@@ -29,7 +26,7 @@ import {CombatGlyph} from '../components/CombatGlyph';
 import {SkillIconV2} from '../components/SkillIconV2';
 
 /** 'overview' is kept for older callers; it opens the Skills tab. */
-type Tab='skills'|'talents'|'stats'|'builds';
+type Tab='skills'|'talents'|'builds';
 export type SkillsV2Tab=Tab|'overview';
 type Draft={
  specialization:number;
@@ -39,8 +36,8 @@ type Draft={
  signatureIds:string[];
 };
 type Saved={name:string;draft:Draft}|null;
-/** Short labels fit four tabs in one row on a phone; Talents is the skill tree, Stats the stat tree. */
-const TAB_LABELS:Readonly<Record<Tab,string>>={skills:'Skills',talents:'Talents',stats:'Stats',builds:'Builds'};
+/** Short labels fit three tabs in one row on a phone; Talents is the skill tree. Stats is its own screen. */
+const TAB_LABELS:Readonly<Record<Tab,string>>={skills:'Skills',talents:'Talents',builds:'Builds'};
 const UNLOCK_SKILL=[1,1,10,20,30,40];
 const UNLOCK_NODE=[10,20,30];
 const TALENT_LEVELS=[10,15,20,25,30,35,40,45,50];
@@ -53,10 +50,6 @@ const clone=(draft:Draft):Draft=>({
  specialization:draft.specialization,equipped:[...draft.equipped],
  variants:{...draft.variants},talentRanks:{...draft.talentRanks},signatureIds:[...draft.signatureIds],
 });
-/** Local stat tree picks per character, kept while the app is open. */
-const statPicks=new Map<string,readonly string[]>();
-/** Dev and store-capture fixtures only: preload a character's local stat tree picks. */
-export function seedStatTreePicksForReview(characterId:string|undefined,classId:ClassId,taken:readonly string[]){statPicks.set((characterId??'local')+':'+classId,taken);}
 /** Design guidance only. Server-authoritative class/role eligibility is
  * checked again against the actual item instance when activating a build. */
 const GEAR_GUIDANCE_V2:Record<ClassId,{weapon:string;sets:string;stats:string}>={
@@ -105,41 +98,32 @@ function Chip({title,active,disabled=false,hint,onPress,C}:ChipProps){
 }
 
 export function SkillsV2PreviewScreen({
- classId,level,characterLabel,characterId,masteryEvidence,masteryReader,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,initialTab:initialTabProp,
-}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;masteryReader?:CombinedMasteryReadV2;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2;initialTab?:SkillsV2Tab}){
+ classId,level,characterLabel,characterId,masteryEvidence,masteryReader,onClose,loadoutRepository,initialTab:initialTabProp,
+}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;masteryReader?:CombinedMasteryReadV2;onClose?:()=>void;loadoutRepository?:ChoiceLoadoutRepositoryV2;initialTab?:SkillsV2Tab}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  const compact=width<375||fontScale>=1.3;
  const data=skillsV2PreviewFor(classId);
  const startTab:Tab=!initialTabProp||initialTabProp==='overview'?'skills':initialTabProp;
  const [tab,setTab]=useState<Tab>(startTab);
- const [showPassiveTree,setShowPassiveTree]=useState(false);
  const [talentFocus,setTalentFocus]=useState(()=>nodeId(0,0));
  const [resourceOpen,setResourceOpen]=useState(false);
- useEffect(()=>{setShowPassiveTree(false);},[classId,characterId,passiveTree?.characterId,passiveTree?.version]);
- const scopedTree=passiveTree?.classId===classId&&(!characterId||passiveTree.characterId===characterId)?passiveTree:undefined;
  const [draft,setDraft]=useState<Draft>(()=>newDraft(level));
  const [selectedSlot,setSelectedSlot]=useState(0);
  const [expanded,setExpanded]=useState<number|null>(null);
  const [saved,setSaved]=useState<[Saved,Saved]>([null,null]);
  const [slot,setSlot]=useState<0|1>(0);
  const [notice,setNotice]=useState('');
- // Local stat tree picks: one set per character, trimmed to what the level allows.
- const statKey=(characterId??'local')+':'+classId,statTree=statTreeV2(classId);
- const [statTaken,setStatTaken]=useState<readonly string[]>(()=>statTreeSanitizeV2(statTree,statPicks.get(statKey)??[],level));
  useEffect(()=>{
   // Never carry another character's draft, talent ranks or selected build.
   setDraft(newDraft(level));setSaved([null,null]);setSelectedSlot(0);
   setTab(startTab);setNotice('');setExpanded(null);setResourceOpen(false);setTalentFocus(nodeId(0,0));
-  setStatTaken(statTreeSanitizeV2(statTreeV2(classId),statPicks.get((characterId??'local')+':'+classId)??[],level));
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[classId,characterId,characterLabel,level]);
  useEffect(()=>{if(initialTabProp)setTab(initialTabProp==='overview'?'skills':initialTabProp);},[initialTabProp]);
- const changeStats=(next:readonly string[])=>{statPicks.set(statKey,next);setStatTaken(next);};
  const points=tpoints(level);
  const used=Object.values(draft.talentRanks).reduce((sum,v)=>sum+v,0);
  const available=points-used;
- const statLeft=scopedTree?scopedTree.pointsAvailable:statTreePointsV2(level)-statTaken.length;
  const specialization=data.specializations[draft.specialization];
  const capacity=activeCount(level);
  const assign=(index:number)=>{
@@ -359,18 +343,6 @@ export function SkillsV2PreviewScreen({
   })()}
  </View>;
 
- // Stat tree tab ------------------------------------------------------------
- // Stat growth is its own tree with its own points, separate from the skill tree.
- const renderStats=()=><View style={s.section}>
-  {scopedTree?<Panel style={s.panel}>
-   <View style={s.between}><Text style={s.sectionLabel}>STAT TREE</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} available / {scopedTree.pointsTotal} earned</Text></View>
-   <Text style={s.helper}>Separate from the skill tree. Choose your character stat growth along {scopedTree.paths.length||'its'} paths.</Text>
-   {scopedTree.effects.length?scopedTree.effects.slice(0,8).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{effect.label}</Text><Text style={s.skillName}>{(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text></View>)
-     :<Text style={s.mutedSmall}>No stat nodes allocated yet.</Text>}
-   <GameButton title="Open stat tree" onPress={()=>setShowPassiveTree(true)}/>
-  </Panel>:<StatTreeBoardV2 classId={classId} level={level} taken={statTaken} onChange={changeStats}/>}
- </View>;
-
  // Builds tab ---------------------------------------------------------------
  const renderBuilds=()=><View style={s.section}>
   {[0,1].map(i=>{
@@ -398,8 +370,8 @@ export function SkillsV2PreviewScreen({
  </View>;
 
  if(loadoutRepository?.classId===classId)return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}><CombinedClassMasteryV2 classId={classId} characterId={loadoutRepository.characterId} evidence={masteryEvidence} reader={masteryReader}/><ChoiceLoadoutV2Preview repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
- const tabOptions=(['skills','talents','stats','builds'] as const).map(id=>({id,label:TAB_LABELS[id],
-  badge:id==='talents'&&available>0?String(available):id==='stats'&&statLeft>0?String(statLeft):undefined}));
+ const tabOptions=(['skills','talents','builds'] as const).map(id=>({id,label:TAB_LABELS[id],
+  badge:id==='talents'&&available>0?String(available):undefined}));
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>
   <View style={s.topRow}>
@@ -407,11 +379,11 @@ export function SkillsV2PreviewScreen({
     <Text style={s.subtitle}>{characterLabel&&characterLabel!==data.name?characterLabel+' · ':''}{data.name} · {data.role} · Lv {level}</Text></View>
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
   </View>
-  <TabsV2<Tab> options={tabOptions} active={tab} domain="magic" maxColumns={4} onChange={id=>{setTab(id);setNotice('');}}/>
-  {tab==='skills'?renderSkills():tab==='talents'?renderTalents():tab==='stats'?renderStats():renderBuilds()}
+  <TabsV2<Tab> options={tabOptions} active={tab} domain="magic" maxColumns={3} onChange={id=>{setTab(id);setNotice('');}}/>
+  {tab==='skills'?renderSkills():tab==='talents'?renderTalents():renderBuilds()}
   {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}
   <Text style={s.previewText}>Preview · choices here are not saved to your character yet.</Text>
- </ScrollView>{scopedTree?<PassiveTreeV2Modal visible={showPassiveTree} tree={scopedTree} onClose={()=>setShowPassiveTree(false)} onMutate={onPassiveMutation} onRefresh={onPassiveRefresh}/>:null}</>;
+ </ScrollView></>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,paddingBottom:40,gap:spacing.md,maxWidth:720,width:'100%',alignSelf:'center'},

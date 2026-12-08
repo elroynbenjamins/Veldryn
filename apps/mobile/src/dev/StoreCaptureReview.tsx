@@ -1,5 +1,5 @@
 import {WorldChatReview} from './WorldChatReview';
-import {seedStatTreePicksForReview} from '../screens/SkillsV2PreviewScreen';
+import {seedStatTreePicksForReview} from '../screens/StatTreeScreen';
 import {statTreeV2,statTreeRouteV2} from '../core/stat-tree-concept-v2';
 import {ClassSelectScreen} from '../screens/ClassSelectScreen';
 import {DungeonCombatReview} from './DungeonCombatReview';

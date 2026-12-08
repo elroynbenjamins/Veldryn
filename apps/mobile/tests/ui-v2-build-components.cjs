@@ -7,7 +7,7 @@ assert.match(ui,/accessibilityState=\{\{selected,disabled:/);
 assert.match(ui,/accessibilityState=\{\{expanded\}\}/);
 assert.match(ui,/minHeight:touchTargetMin/);assert.match(ui,/responsiveColumnsV2\(width,options.length,maxColumns>3\?76:88,spacing.xs,fontScale,maxColumns\)/);assert.match(ui,/option.badge\?<View style=\{\[s.tabBadge/);assert.match(read('src/ui/responsive-layout-v2.ts'),/minCell\*scale/);
 assert.match(ui,/expanded\?<View style=\{s.details\}>/);
-assert.match(skills,/maxColumns=\{4\}/);assert.match(skills,/badge:id==='talents'&&available>0/);assert.match(skills,/<TabsV2<Tab>/);
+assert.match(skills,/maxColumns=\{3\}/);assert.match(skills,/badge:id==='talents'&&available>0/);assert.match(skills,/<TabsV2<Tab>/);
 assert.match(skills,/<DisclosureV2 title="How the resource works"/);
 assert.match(skills,/setResourceOpen\(false\)/);assert.match(skills,/compact&&s.talentStack/);
 assert.match(skills,/hint=\{'Refund '\+node\}/);assert.match(skills,/hint=\{'Add '\+node\}/);

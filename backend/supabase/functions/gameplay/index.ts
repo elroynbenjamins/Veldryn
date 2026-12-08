@@ -43248,11 +43248,17 @@ var ALCHEMY_RECIPES = [
     ]
   };
 });
+var POTION_VENDOR_VALUE = {
+  healing: { 1: 12, 2: 60, 3: 215 },
+  preparation: { 1: 45, 2: 105, 3: 460 }
+};
 var POTION_ITEMS = POTIONS.map((potion) => ({
   id: potion.id,
   name: potion.name,
   type: "potion",
-  value: potion.id === "DEWLEAF_DRAUGHT" ? 4 : potion.id.includes("OATH") ? 32 : potion.id.includes("GREATER") ? 20 : 8,
+  value: POTION_VENDOR_VALUE[potion.effect.kind][potion.tier],
+  // Rarity is deliberately left on its original name match: retiering it here would flip
+  // Riverheart Draught from common to uncommon, which is a separate presentation change.
   rarity: potion.id.includes("OATH") ? "rare" : potion.id.includes("GREATER") ? "uncommon" : "common",
   passive: potion.description
 }));
@@ -43909,6 +43915,12 @@ function eq2RareSetRecipe(tier, recipe2) {
     inputs: [...recipe2.inputs.map((i) => ({ itemId: i.itemId, quantity: Math.ceil(i.quantity * EQ2_RARE_SET_COST_MULTIPLIER) })), { ...rare }]
   };
 }
+var EQ2_TIER_INPUT_SCALE = { 5: 1.9 };
+function eq2TierScaledRecipe(tier, recipe2) {
+  const scale = EQ2_TIER_INPUT_SCALE[tier];
+  if (!scale || scale === 1) return recipe2;
+  return { ...recipe2, inputs: recipe2.inputs.map((i) => ({ itemId: i.itemId, quantity: Math.ceil(i.quantity * scale) })) };
+}
 
 // ../apps/mobile/src/content/equipment-v2-sets.ts
 var AFFIX_LABEL = {
@@ -44089,7 +44101,7 @@ var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
   if (!p.recipe) return [];
   const [, profession, level, baseGold, baseXp, seconds, blueprintId, tupleInputs] = p.recipe;
   const catalogueRecipe = { gold: baseGold, xp: baseXp, inputs: tupleInputs.map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })) };
-  const { gold, xp, inputs } = isEq2RareSet(p.setId) ? eq2RareSetRecipe(p.tier, catalogueRecipe) : catalogueRecipe;
+  const { gold, xp, inputs } = eq2TierScaledRecipe(p.tier, isEq2RareSet(p.setId) ? eq2RareSetRecipe(p.tier, catalogueRecipe) : catalogueRecipe);
   return [{
     id: "CRAFT_" + p.id,
     name: p.name,
@@ -44240,6 +44252,48 @@ var SUNSCAR_CHAPTER_IDS = /* @__PURE__ */ new Set(["SAFFRON_GATE", "SCORCHWIND_F
 var FROSTMARCH_CHAPTER_IDS = /* @__PURE__ */ new Set(["THAWGATE", "WHITEPINE_REACH", "SHIVERLAKE", "WYRMSPINE"]);
 var SUNSCAR_CHAPTER_ZONE_NAMES = /* @__PURE__ */ new Set(["Saffron Gate", "Scorchwind Flats", "Mirage Basin", "Tyrant's Crown"]);
 var FROSTMARCH_CHAPTER_ZONE_NAMES = /* @__PURE__ */ new Set(["Thawgate", "Whitepine Reach", "Shiverlake", "Wyrmspine"]);
+var WORLD_CHAPTER_GROUPS = [
+  {
+    id: "ASTERFALL_HEARTLANDS",
+    name: "Asterfall Heartlands",
+    numeral: "I",
+    artRegionId: "ASTERFALL_HEARTLANDS",
+    regionIds: ["GREENFIELDS", "SILVERBROOK", "IRONWOOD", "OLD_MINES", "KINGS_ROAD"],
+    description: "The first roads, forests, mines and the Fallen Knight."
+  },
+  {
+    id: "SUNSCAR",
+    name: "Sunscar",
+    numeral: "II",
+    artRegionId: "SAFFRON_GATE",
+    regionIds: ["SAFFRON_GATE", "SCORCHWIND_FLATS", "MIRAGE_BASIN", "TYRANTS_CROWN"],
+    description: "Glass deserts and buried royal ruins."
+  },
+  {
+    id: "FROSTMARCH",
+    name: "Frostmarch",
+    numeral: "III",
+    artRegionId: "THAWGATE",
+    regionIds: ["THAWGATE", "WHITEPINE_REACH", "SHIVERLAKE", "WYRMSPINE"],
+    description: "Frozen passes and the lair of the Frost Wyrm."
+  },
+  {
+    id: "ASHLANDS",
+    name: "Ashlands",
+    numeral: "IV",
+    artRegionId: "ASHLANDS",
+    regionIds: ["ASHLANDS"],
+    description: "Blackglass marshes and the crucible."
+  },
+  {
+    id: "VEILLANDS",
+    name: "The Veillands",
+    numeral: "V",
+    artRegionId: "VEILLANDS",
+    regionIds: ["VEILLANDS"],
+    description: "A reality-thin frontier beyond the known road."
+  }
+];
 
 // ../apps/mobile/src/core/seasonal-quests.ts
 var periods2 = ["daily", "weekly", "monthly"];
@@ -45841,10 +45895,15 @@ var HERBALISM_ESSENCE_BY_ZONE = {
   IRONWOOD: { itemId: "ASTERFALL_BOTANICAL_ESSENCE", baseChance: 0.02 },
   OLD_MINES: { itemId: "ASTERFALL_BOTANICAL_ESSENCE", baseChance: 0.02 },
   KINGS_ROAD: { itemId: "ASTERFALL_BOTANICAL_ESSENCE", baseChance: 0.025 },
-  SAFFRON_GATE: { itemId: "SUNSCAR_BOTANICAL_ESSENCE", baseChance: 0.015 },
-  SCORCHWIND_FLATS: { itemId: "SUNSCAR_BOTANICAL_ESSENCE", baseChance: 0.015 },
-  MIRAGE_BASIN: { itemId: "SUNSCAR_BOTANICAL_ESSENCE", baseChance: 0.015 },
-  TYRANTS_CROWN: { itemId: "SUNSCAR_BOTANICAL_ESSENCE", baseChance: 0.015 },
+  // The four Sunscar zones deliberately have no rare botanical find. Every other regional essence
+  // has a consumer -- Asterfall feeds Verdant Binding Resin and Oathglass Solvent, Frostmarch the
+  // Regional Catalyst, Ashlands the Radiant Catalyst -- but no recipe ever consumed
+  // SUNSCAR_BOTANICAL_ESSENCE, so harvesting Saffron Gate, Scorchwind Flats, Mirage Basin and
+  // Tyrant's Crown only accumulated a dead item. At .015 on 92-124s nodes it arrives about once
+  // per 1.7 hours, which is far too scarce for any sink to be worth farming for, so the drop is
+  // retired rather than given a rate it would need to be useful.
+  // SUNSCAR_BOTANICAL_ESSENCE itself stays a registered item (see HERB_ITEMS): offline-first saves
+  // may still hold stacks that have not synced, and it remains sellable.
   THAWGATE: { itemId: "FROSTMARCH_BOTANICAL_ESSENCE", baseChance: 0.0175 },
   WHITEPINE_REACH: { itemId: "FROSTMARCH_BOTANICAL_ESSENCE", baseChance: 0.0175 },
   SHIVERLAKE: { itemId: "FROSTMARCH_BOTANICAL_ESSENCE", baseChance: 0.0175 },
@@ -53723,11 +53782,12 @@ var REGION_SCOUT_REQUIREMENTS = {
 var RETAINED_VISIT_IDS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS]);
 function retainedRegionalVisit(state, zone) {
   if (!RETAINED_VISIT_IDS.has(zone.id)) return false;
-  if (state.currentRegionId === zone.id) return true;
-  if (SUNSCAR_CHAPTER_IDS.has(zone.id) && (state.currentRegionId === "SUNSCAR" || SUNSCAR_CHAPTER_IDS.has(state.currentRegionId))) return true;
-  if (FROSTMARCH_CHAPTER_IDS.has(zone.id) && (state.currentRegionId === "FROSTMARCH" || state.currentRegionId === "ASHLANDS" || FROSTMARCH_CHAPTER_IDS.has(state.currentRegionId))) return true;
-  const chapterNames = SUNSCAR_CHAPTER_IDS.has(zone.id) ? SUNSCAR_CHAPTER_ZONE_NAMES : FROSTMARCH_CHAPTER_ZONE_NAMES;
-  return MONSTERS.some((monster) => chapterNames.has(monster.zone) && (state.unlockedMonsterIds ?? []).includes(monster.id));
+  const order = (id) => WORLD_ZONES.findIndex((row) => row.id === id);
+  const here = WORLD_CHAPTER_GROUPS.find((chapter) => chapter.id === state.currentRegionId)?.regionIds[0] ?? state.currentRegionId;
+  if (here === zone.id) return true;
+  const position = order(here);
+  if (position >= 0 && position > order(zone.id)) return true;
+  return MONSTERS.some((monster) => monster.zone === zone.name && (state.unlockedMonsterIds ?? []).includes(monster.id));
 }
 function regionTravelLockReason(state, zone) {
   if (worldZoneInDevelopment(zone)) return zone.name + " is still in development";
@@ -55097,6 +55157,8 @@ function currentRegionId(state) {
   if (saved) return saved;
   const activityZone = usable(state.activity?.environment?.zoneId);
   if (activityZone) return activityZone;
+  const chapterRegion = WORLD_CHAPTER_GROUPS.find((chapter) => chapter.id === state.currentRegionId)?.regionIds.map(usable).find(Boolean);
+  if (chapterRegion) return chapterRegion;
   const savedIndex = WORLD_ZONES.findIndex((zone) => zone.id === state.currentRegionId);
   if (savedIndex > 0) {
     const previous = [...WORLD_ZONES.slice(0, savedIndex)].reverse().find((zone) => usable(zone.id));

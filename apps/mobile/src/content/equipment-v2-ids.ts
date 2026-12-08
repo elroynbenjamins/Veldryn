@@ -56,3 +56,24 @@ export function eq2RareSetRecipe<T extends {gold:number;xp:number;inputs:readonl
  return {...recipe,gold:Math.round(recipe.gold*EQ2_RARE_SET_COST_MULTIPLIER),xp:Math.round(recipe.xp*EQ2_RARE_SET_COST_MULTIPLIER),
   inputs:[...recipe.inputs.map(i=>({itemId:i.itemId,quantity:Math.ceil(i.quantity*EQ2_RARE_SET_COST_MULTIPLIER)})),{...rare}]};
 }
+
+/** Catalogue material quantities per tier, relative to the launch catalogue's own numbers.
+ *
+ * Measured against the live acquisition rates (gather node yields and post-normalisation hunt
+ * chances), a full ten-slot ordinary set costs roughly 1 / 3.8 / 10.6 / 30.5 / 31.5 hours of
+ * farming at Tiers 1-5. Every step is about a 3x increase except the last, where Tier 5 lands
+ * within 3% of Tier 4 and the capstone tier is effectively free once Tier 4 is reachable.
+ *
+ * Tier 5 therefore carries a material multiplier, restoring a real final step (~60 hours, about
+ * 1.9x Tier 4) while staying below the ~3x of the earlier steps because Tier 5 sets are also
+ * gated behind a master blueprint drop. Gold and craft XP are deliberately NOT scaled: materials
+ * are the binding constraint at this tier, and leaving XP alone keeps Tier 5 from doubling as a
+ * crafting-XP shortcut. Earlier tiers keep the catalogue's authored quantities exactly.
+ */
+export const EQ2_TIER_INPUT_SCALE:Readonly<Record<number,number>>={5:1.9};
+/** A catalogue recipe rewritten with its tier's material multiplier (see EQ2_TIER_INPUT_SCALE). */
+export function eq2TierScaledRecipe<T extends {inputs:readonly {itemId:string;quantity:number}[]}>(tier:number,recipe:T):T{
+ const scale=EQ2_TIER_INPUT_SCALE[tier];
+ if(!scale||scale===1)return recipe;
+ return {...recipe,inputs:recipe.inputs.map(i=>({itemId:i.itemId,quantity:Math.ceil(i.quantity*scale)}))};
+}

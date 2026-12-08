@@ -43496,11 +43496,17 @@ var ALCHEMY_RECIPES = [
     ]
   };
 });
+var POTION_VENDOR_VALUE = {
+  healing: { 1: 12, 2: 60, 3: 215 },
+  preparation: { 1: 45, 2: 105, 3: 460 }
+};
 var POTION_ITEMS = POTIONS.map((potion) => ({
   id: potion.id,
   name: potion.name,
   type: "potion",
-  value: potion.id === "DEWLEAF_DRAUGHT" ? 4 : potion.id.includes("OATH") ? 32 : potion.id.includes("GREATER") ? 20 : 8,
+  value: POTION_VENDOR_VALUE[potion.effect.kind][potion.tier],
+  // Rarity is deliberately left on its original name match: retiering it here would flip
+  // Riverheart Draught from common to uncommon, which is a separate presentation change.
   rarity: potion.id.includes("OATH") ? "rare" : potion.id.includes("GREATER") ? "uncommon" : "common",
   passive: potion.description
 }));
@@ -44237,6 +44243,12 @@ function eq2RareSetRecipe(tier, recipe2) {
     inputs: [...recipe2.inputs.map((i) => ({ itemId: i.itemId, quantity: Math.ceil(i.quantity * EQ2_RARE_SET_COST_MULTIPLIER) })), { ...rare }]
   };
 }
+var EQ2_TIER_INPUT_SCALE = { 5: 1.9 };
+function eq2TierScaledRecipe(tier, recipe2) {
+  const scale = EQ2_TIER_INPUT_SCALE[tier];
+  if (!scale || scale === 1) return recipe2;
+  return { ...recipe2, inputs: recipe2.inputs.map((i) => ({ itemId: i.itemId, quantity: Math.ceil(i.quantity * scale) })) };
+}
 
 // ../apps/mobile/src/content/equipment-v2-sets.ts
 var AFFIX_LABEL = {
@@ -44417,7 +44429,7 @@ var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
   if (!p.recipe) return [];
   const [, profession, level, baseGold, baseXp, seconds, blueprintId, tupleInputs] = p.recipe;
   const catalogueRecipe = { gold: baseGold, xp: baseXp, inputs: tupleInputs.map(([itemId, quantity]) => ({ itemId, quantity })) };
-  const { gold, xp, inputs } = isEq2RareSet(p.setId) ? eq2RareSetRecipe(p.tier, catalogueRecipe) : catalogueRecipe;
+  const { gold, xp, inputs } = eq2TierScaledRecipe(p.tier, isEq2RareSet(p.setId) ? eq2RareSetRecipe(p.tier, catalogueRecipe) : catalogueRecipe);
   return [{
     id: "CRAFT_" + p.id,
     name: p.name,

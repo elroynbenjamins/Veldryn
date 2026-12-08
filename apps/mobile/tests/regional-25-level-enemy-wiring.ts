@@ -1,5 +1,6 @@
 import {MONSTERS} from '../src/content/monsters';
-import {REGIONAL_AREAS} from '../src/content/regional-areas';
+import {LEGACY_AREA_TO_REGION} from '../src/content/regional-areas';
+import {worldChapterForRegionId} from '../src/content/world-chapters';
 import {WORLD_ZONES} from '../src/content/world-map';
 import {encounterIdentity,encounterProfileCoverage} from '../src/core/encounter-identity';
 import {regionalEnemySecondaryStats} from '../src/core/regional-enemy-stats';
@@ -10,7 +11,6 @@ import {cumulativeMonsterUnlockIds,encounterLockRequirement,regionEncounters,reg
 import {combatSustainProjection,startCombat} from '../src/core/game';
 import {regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
-import {validateRegionalAreaContent} from '../src/core/region-area-activities';
 import {progressionText} from '../src/i18n/progression';
 
 const fs=require('fs') as {
@@ -19,14 +19,14 @@ const fs=require('fs') as {
 };
 const check=(value:unknown,message:string)=>{if(!value)throw Error(message);};
 const models=[
- ['DUSTVEIL_RUNNER','Saffron Gate','SAFFRON_GATE',32],
- ['SANDPLATE_JUGGERNAUT','Scorchwind Flats','SCORCHWIND_FLATS',39],
- ['PRISM_HEXER','Mirage Basin','MIRAGE_BASIN',45],
- ['CROWN_EXECUTIONER',"Tyrant's Crown",'TYRANTS_CROWN',50],
- ['RIME_BERSERKER','Thawgate','THAWGATE',57],
- ['FROSTNEEDLE_BROOD','Whitepine Reach','WHITEPINE_REACH',64],
- ['CHOIR_DEFILER','Shiverlake','SHIVERLAKE',70],
- ['STORMGLASS_COLOSSUS','Wyrmspine','WYRMSPINE',75],
+ ['DUSTVEIL_RUNNER','Sunscar','ZONE_006',32],
+ ['SANDPLATE_JUGGERNAUT','Sunscar','ZONE_007',39],
+ ['PRISM_HEXER','Sunscar','ZONE_008',45],
+ ['CROWN_EXECUTIONER','Sunscar','ZONE_010',50],
+ ['RIME_BERSERKER','Frostmarch','ZONE_011',57],
+ ['FROSTNEEDLE_BROOD','Frostmarch','ZONE_012',64],
+ ['CHOIR_DEFILER','Frostmarch','ZONE_013',70],
+ ['STORMGLASS_COLOSSUS','Frostmarch','ZONE_015',75],
 ] as const;
 const assets=fs.readFileSync('src/theme/monster-assets.ts','utf8');
 const frame=fs.readFileSync('src/components/MonsterPortraitFrame.tsx','utf8');
@@ -40,33 +40,53 @@ check(pngColorType===6||pngColorType===4||(pngColorType===3&&png.includes(Buffer
 check(png.byteLength<32768,'New regional atlas exceeds the mobile 32KB asset budget');
 check(assets.includes('newRegionalMonsterPortraitAtlas'),'New atlas must be statically bundled');
 check(frame.includes('newRegionalMonsterPortraitCell(monster.id)'),'Portrait must select the new atlas cells');
-for(const [id,region,regionId,level] of models){
+// The table still names each enemy's authored sub-area, but areas are regions now and no
+// monster carries an areaId. Resolve the area ID through the migration map and check the
+// monster sits in the region that absorbed it, inside the chapter it was authored for:
+// that keeps the authored intent and verifies the map at the same time.
+for(const [id,chapter,area,level] of models){
  const row=MONSTERS.find(m=>m.id===id);
- check(row&&row.zone===region&&WORLD_ZONES.find(z=>z.id===regionId)?.name===region&&row.level===level,id+' must resolve correct authored difficulty and region');
+ const region=WORLD_ZONES.find(zone=>zone.id===LEGACY_AREA_TO_REGION[area]);
+ check(region&&worldChapterForRegionId(region.id)?.id===chapter.toUpperCase(),area+' must resolve to a region of '+chapter);
+ check(row&&row.zone===region!.name&&row.level===level,id+' must resolve correct authored difficulty and region');
  check(row!.hp>0&&row!.attack>0&&row!.defense>0&&row!.xp>0&&row!.drops.length>0,id+' combat and reward configuration missing');
+ // regionalAreaAutoUnlock drove progression between sub-areas of one region and is now set
+ // on no monster and read nowhere; the field is left on MonsterDef for callers outside this
+ // app to keep parsing saves. Region entry is gated by level and scouting, which
+ // regional-four-areas and combat-region assert directly.
  check(assets.includes(id+':{column:'),id+' dedicated portrait cell missing');
  check(encounterIdentity(row!).id!=='OATHBOUND',id+' profile must be deliberate rather than generic default');
  const secondary=regionalEnemySecondaryStats(row!);
  check(secondary.accuracy>=.80&&secondary.accuracy<=.99,id+' secondary stats out of bounds');
 }
-check(validateRegionalAreaContent().length===0,'Region content validator must accept three enemies per region');
-for(const [chapter,minimum,maximum,regionIds] of [
- ['Sunscar',26,50,['SAFFRON_GATE','SCORCHWIND_FLATS','MIRAGE_BASIN','TYRANTS_CROWN']],
- ['Frostmarch',51,75,['THAWGATE','WHITEPINE_REACH','SHIVERLAKE','WYRMSPINE']],
-] as const){
- const zones=regionIds.map(id=>WORLD_ZONES.find(z=>z.id===id)!);
- check(zones.every(Boolean)&&zones[0].minLevel===minimum&&zones[3].maxLevel===maximum,chapter+' travel chapter band incorrect');
- const local=MONSTERS.filter(m=>zones.some(z=>z.name===m.zone)&&!m.boss);
- check(local.length===12,chapter+' must have twelve ordinary enemies');
- check(Math.min(...local.map(m=>m.level))===minimum,chapter+' opening enemy must start at chapter minimum');
- check(Math.max(...local.map(m=>m.level))===maximum,chapter+' final enemy must end at chapter maximum');
- for(let i=0;i<zones.length;i++){
-  const zone=zones[i],here=local.filter(m=>m.zone===zone.name);
-  check(here.length===3,zone.id+' must contain three huntable enemies');
-  check(here.every(m=>m.level>=zone.minLevel&&m.level<=zone.maxLevel),zone.id+' level band must contain all authored local enemies');
-  if(i)check(zones[i-1].maxLevel>=zone.minLevel,chapter+' adjacent regions should overlap');
+// The area content validator went away with the sub-area model: REGIONAL_AREAS is empty
+// and its validator had been reduced to a stub that always returned no errors, so this
+// check could no longer fail. Per-region encounter counts are asserted in
+// regional-four-areas instead, against the promoted regions.
+// A chapter's level band is the union of its four regions' bands now that it is no longer
+// one region with sub-areas: Saffron Gate opens Sunscar at 26 and Tyrant's Crown closes it
+// at 50. The band, the count of places and the twelve enemies are all unchanged by the
+// promotion; only the level at which they are read off the table moved.
+for(const [region,minimum,maximum] of [['SUNSCAR',26,50],['FROSTMARCH',51,75]] as const){
+ const chapterRegions=WORLD_ZONES.filter(z=>worldChapterForRegionId(z.id)?.id===region);
+ check(Math.min(...chapterRegions.map(z=>z.minLevel))===minimum&&Math.max(...chapterRegions.map(z=>z.maxLevel))===maximum,region+' travel chapter band incorrect');
+ check(chapterRegions.length===4,region+' must preserve four original subzones, now as regions');
+ const chapterNames=chapterRegions.map(z=>z.name);
+ const local=MONSTERS.filter(m=>chapterNames.includes(m.zone)&&!m.boss);
+ check(local.length===12,region+' must have twelve ordinary enemies');
+ check(Math.min(...local.map(m=>m.level))===minimum,region+' opening enemy must start at chapter minimum');
+ check(Math.max(...local.map(m=>m.level))===maximum,region+' final enemy must end at chapter maximum');
+ // Each place keeps three enemies inside its own level band, and consecutive bands still
+ // overlap so there is no gap a character can fall into. Monsters carry no areaId any more,
+ // so membership is the region's own name.
+ for(let i=0;i<chapterRegions.length;i++){
+  const place=chapterRegions[i];
+  const here=local.filter(m=>m.zone===place.name);
+  check(here.length===3,place.name+' must contain three huntable enemies');
+  check(here.every(m=>m.level>=place.minLevel&&m.level<=place.maxLevel),place.name+' level bands must contain all authored local enemies');
+  if(i)check(chapterRegions[i-1].maxLevel>=place.minLevel,region+' adjacent regions should overlap');
  }
- check(encounterProfileCoverage(local).missing.length===0,chapter+' monster identity coverage incomplete');
+ check(encounterProfileCoverage(local).missing.length===0,region+' monster identity coverage incomplete');
 }
 const covered=new Set(regionalCounterCoverage());
 for(const cls of CLASSES)check(covered.has(cls.id),cls.id+' requires at least one favorable monster');
@@ -81,14 +101,14 @@ check(regionalClassCounter('MOSS_RAT','WAYFINDER').outputMultiplier===1,'Asterfa
 // Regression: saved/cumulative region flags never bypass the new enemy level curve.
 // Existing Asterfall and legacy regional monster unlocks are unchanged.
 const balanceRows:Array<{id:string;classId:string;killsPerHour:number;foodPerHour:number}>=[];
-for(const [id,region,promotedRegionId] of models){
+for(const [id,region,area] of models){
  const monster=MONSTERS.find(m=>m.id===id)!;
  for(const drop of monster.drops){
   check(!!itemDef(drop.itemId),id+' loot must resolve to a valid item: '+drop.itemId);
   check(drop.chance>=0&&drop.chance<=1&&drop.min>=1&&drop.max>=drop.min,id+' invalid drop probability or stack');
  }
- const regionId=promotedRegionId;
- const isFrost=['THAWGATE','WHITEPINE_REACH','SHIVERLAKE','WYRMSPINE'].includes(promotedRegionId);
+ const regionId=region.toUpperCase();
+ const isFrost=region==='Frostmarch';
  const preparedLevel=monster.unlockLevel;
  const base={regionId,regionName:region,monsterId:id,level:preparedLevel,tier:isFrost?'T5':preparedLevel>=42?'T4':'T3',foodId:isFrost?'FROSTED_ICEFIN':'GRILLED_OASIS_CARP'};
  const early=regionalCombatFixture({...base,level:preparedLevel-1},'prepared','WAYFINDER');
@@ -116,7 +136,9 @@ console.log('REGIONAL BALANCE '+JSON.stringify(models.map(([id])=>{
  const values=balanceRows.filter(x=>x.id===id);
  return {id,killsPerHourMin:Number(Math.min(...values.map(x=>x.killsPerHour)).toFixed(1)),killsPerHourMax:Number(Math.max(...values.map(x=>x.killsPerHour)).toFixed(1)),foodPerHourMax:Number(Math.max(...values.map(x=>x.foodPerHour)).toFixed(1))};
 })));
-const previewState=regionalCombatFixture({regionId:'SAFFRON_GATE',regionName:'Saffron Gate',monsterId:'DUSTVEIL_RUNNER',level:32,tier:'T3',foodId:'GRILLED_OASIS_CARP'},'prepared','WAYFINDER');
+const previewState=regionalCombatFixture({regionId:'SUNSCAR',regionName:'Sunscar',monsterId:'DUSTVEIL_RUNNER',level:32,tier:'T3',foodId:'GRILLED_OASIS_CARP'},'prepared','WAYFINDER');
+// The promoted regions are the browsing unit now, so regionEncounters no longer takes an
+// area ID: Mirage Basin and Whitepine Reach are what ZONE_008 and ZONE_012 became.
 for(const name of ['Mirage Basin','Whitepine Reach'] as const){
  const rows=regionEncounters(previewState,name,'',false);
  check(rows.length===3,name+' must show all three encounters');
@@ -141,7 +163,7 @@ for(const [regionId,entryLevel,oldId,food,tier] of [
  const withUnlock={...newArrival,unlockedMonsterIds:[oldId]} as GameState;
  check(regionTravelAvailability(withUnlock,world)==='available',regionId+' unlocked monster must preserve a historical visit');
 }
-check(REGIONAL_AREAS.length===0,'Play areas are regions now; do not reintroduce subzones');
+check(WORLD_ZONES.filter(z=>['SUNSCAR','FROSTMARCH'].includes(worldChapterForRegionId(z.id)?.id??'')).length===8,'Do not introduce additional subzones');
 check(MONSTERS.find(m=>m.id==='FALLEN_KNIGHT')?.level===25,'Asterfall story boss unchanged');
 // Every released regional label must render in each supported non-English locale.
 for(const key of ['REGION II · LEVEL 26–50','REGION III · LEVEL 51–75','enemies','gathering','Gathering','Gather']){

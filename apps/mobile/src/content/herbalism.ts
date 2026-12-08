@@ -18,7 +18,15 @@ export const HERBALISM_ESSENCE_BY_ZONE:Readonly<Record<string,{itemId:string;bas
   // Verdant Binding Resin is required by every T1 class kit. Double only the
   // underlying Asterfall rare botanical drop; T2+ essences remain unchanged.
   GREENFIELDS:{itemId:'ASTERFALL_BOTANICAL_ESSENCE',baseChance:.020},SILVERBROOK:{itemId:'ASTERFALL_BOTANICAL_ESSENCE',baseChance:.020},IRONWOOD:{itemId:'ASTERFALL_BOTANICAL_ESSENCE',baseChance:.020},OLD_MINES:{itemId:'ASTERFALL_BOTANICAL_ESSENCE',baseChance:.020},KINGS_ROAD:{itemId:'ASTERFALL_BOTANICAL_ESSENCE',baseChance:.025},
-  SAFFRON_GATE:{itemId:'SUNSCAR_BOTANICAL_ESSENCE',baseChance:.015},SCORCHWIND_FLATS:{itemId:'SUNSCAR_BOTANICAL_ESSENCE',baseChance:.015},MIRAGE_BASIN:{itemId:'SUNSCAR_BOTANICAL_ESSENCE',baseChance:.015},TYRANTS_CROWN:{itemId:'SUNSCAR_BOTANICAL_ESSENCE',baseChance:.015},
+  // The four Sunscar zones deliberately have no rare botanical find. Every other regional essence
+  // has a consumer -- Asterfall feeds Verdant Binding Resin and Oathglass Solvent, Frostmarch the
+  // Regional Catalyst, Ashlands the Radiant Catalyst -- but no recipe ever consumed
+  // SUNSCAR_BOTANICAL_ESSENCE, so harvesting Saffron Gate, Scorchwind Flats, Mirage Basin and
+  // Tyrant's Crown only accumulated a dead item. At .015 on 92-124s nodes it arrives about once
+  // per 1.7 hours, which is far too scarce for any sink to be worth farming for, so the drop is
+  // retired rather than given a rate it would need to be useful.
+  // SUNSCAR_BOTANICAL_ESSENCE itself stays a registered item (see HERB_ITEMS): offline-first saves
+  // may still hold stacks that have not synced, and it remains sellable.
   THAWGATE:{itemId:'FROSTMARCH_BOTANICAL_ESSENCE',baseChance:.0175},WHITEPINE_REACH:{itemId:'FROSTMARCH_BOTANICAL_ESSENCE',baseChance:.0175},SHIVERLAKE:{itemId:'FROSTMARCH_BOTANICAL_ESSENCE',baseChance:.0175},WYRMSPINE:{itemId:'FROSTMARCH_BOTANICAL_ESSENCE',baseChance:.0175},ASHLANDS:{itemId:'ASHLANDS_BOTANICAL_ESSENCE',baseChance:.020},
 };
 

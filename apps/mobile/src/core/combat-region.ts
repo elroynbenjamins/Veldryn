@@ -1,4 +1,5 @@
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
+import {WORLD_CHAPTER_GROUPS} from '../content/world-chapters';
 import type {GameState} from './types';
 import {regionTravelAvailability} from './world-navigation';
 
@@ -9,6 +10,14 @@ export function currentRegionId(state:GameState){
   if(saved)return saved;
   const activityZone=usable(state.activity?.environment?.zoneId);
   if(activityZone)return activityZone;
+  // SUNSCAR and FROSTMARCH were region IDs until their sub-areas were promoted to
+  // independent regions, so saves older than that still persist a chapter ID here.
+  // Resolve one to a reachable region of the same chapter: the unknown-ID path below
+  // cannot order an ID that no longer exists and would otherwise drop the player all
+  // the way back to Chapter I. Only travel-available regions qualify, so a save that
+  // has not earned the chapter still falls through to the nearest earlier region.
+  const chapterRegion=WORLD_CHAPTER_GROUPS.find(chapter=>chapter.id===state.currentRegionId)?.regionIds.map(usable).find(Boolean);
+  if(chapterRegion)return chapterRegion;
   // Existing saves may point into a newly story-locked *or unreleased* region.
   // Resolve to the nearest earlier playable region without altering stored progress.
   const savedIndex=WORLD_ZONES.findIndex(zone=>zone.id===state.currentRegionId);

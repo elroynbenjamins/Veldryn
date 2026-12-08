@@ -46,7 +46,10 @@ const later={...beginner,defeatedBossIds:['FALLEN_KNIGHT'],character:{...beginne
 const beforeBoss={...later,defeatedBossIds:[]};
 rejected=false;try{travelToRegion(beforeBoss,'SAFFRON_GATE',7)}catch(error){rejected=String(error).includes('Fallen Knight')}
 ok(rejected,'Sunscar must remain locked until the opening Fallen Knight boss has been defeated');
-ok(currentRegionId({...beforeBoss,currentRegionId:'SAFFRON_GATE'})==='SAFFRON_GATE','A genuinely persisted Sunscar visit must survive story/progression rescaling');
+// Sunscar and Frostmarch became chapters when their sub-areas were promoted to regions, so
+// travel targets and persisted locations are now the member regions. A save still holding
+// the retired chapter ID must resolve into that chapter rather than back to Chapter I.
+ok(currentRegionId({...beforeBoss,currentRegionId:'SUNSCAR'})==='SAFFRON_GATE','A genuinely persisted Sunscar visit must survive story rescaling and the sub-area promotion');
 ok(currentRegionId({...beforeBoss,currentRegionId:'KINGS_ROAD'})==='KINGS_ROAD','A new unvisited character cannot bypass the opening story boss');
 const sunscar=travelToRegion(later,'SAFFRON_GATE',7).state;
 ok(currentRegionId(sunscar)==='SAFFRON_GATE','Later-region travel must persist Sunscar');
@@ -68,7 +71,7 @@ rejected=false;
 try{travelToRegion(later,'THAWGATE',11)}catch{rejected=true}
 ok(rejected,'Frostmarch must remain locked below its level gate');
 
-const ash={...beginner,defeatedBossIds:['FALLEN_KNIGHT'],character:{...beginner.character!,level:75},exploredRouteIds:['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD','SCOUT_SUNSCAR','SCOUT_SUNSCAR_SCORCHWIND','SCOUT_SUNSCAR_MIRAGE','SCOUT_SUNSCAR_CROWN','SCOUT_FROSTMARCH'],skills:beginner.skills.map(skill=>skill.skillId==='exploration'?{...skill,level:40}:skill)};
+const ash={...beginner,defeatedBossIds:['FALLEN_KNIGHT'],character:{...beginner.character!,level:75},exploredRouteIds:['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD','SCOUT_SUNSCAR','SCOUT_SUNSCAR_SCORCHWIND','SCOUT_SUNSCAR_MIRAGE','SCOUT_SUNSCAR_CROWN','SCOUT_FROSTMARCH','SCOUT_FROSTMARCH_WHITEPINE','SCOUT_FROSTMARCH_SHIVERLAKE','SCOUT_FROSTMARCH_WYRMSPINE'],skills:beginner.skills.map(skill=>skill.skillId==='exploration'?{...skill,level:40}:skill)};
 const ashZone=WORLD_ZONES.find(zone=>zone.id==='ASHLANDS')!;
 ok(ashZone.availability==='inDevelopment','Ashlands must show as In Development');
 ok(regionTravelAvailability(ash,ashZone)==='inDevelopment','Ashlands cannot become available through level, story or scouting');
@@ -84,10 +87,13 @@ const ashPreview=regionTravelPreview(preservedAsh,'ASHLANDS');
 ok(ashPreview.enemies.length===0&&ashPreview.drops.length===0&&ashPreview.activities.length>0,'Ashlands preview shows planned themes, not obtainable loot');
 const ashSummary=regionActivitySummary(preservedAsh,'ASHLANDS');
 ok(!ashSummary.unlocked&&ashSummary.combatReady===0&&ashSummary.gatheringReady===0,'Ashlands must have no playable activities');
-const frostmarchZone=WORLD_ZONES.find(zone=>zone.id==='THAWGATE')!,ashlandsZone=WORLD_ZONES.find(zone=>zone.id==='ASHLANDS')!;
+const releasedZones=WORLD_ZONES.filter(zone=>zone.availability==='released'),lastReleasedZone=releasedZones[releasedZones.length-1],ashlandsZone=WORLD_ZONES.find(zone=>zone.id==='ASHLANDS')!;
 // Read the thresholds off the table so the combat-level rebase cannot drift this.
-ok(nextRegionUnlock(frostmarchZone.minLevel-1)?.id==='THAWGATE','The last released region must still be offered as the next unlock');
-ok(nextRegionUnlock(ashlandsZone.minLevel-1)?.availability!=='inDevelopment'&&nextRegionUnlock(Math.max(...WORLD_ZONES.map(zone=>zone.minLevel)))===undefined,'Development regions must be excluded from the next level unlock');
+ok(nextRegionUnlock(lastReleasedZone.minLevel-1)?.id===lastReleasedZone.id,'The last released region must still be offered as the next unlock');
+// Ashlands shares Thawgate's Level 51 threshold, so reading one level off it proves
+// nothing: sweep the whole band instead and require that no level ever offers an
+// in-development region as its next unlock.
+ok(Array.from({length:130},(_,level)=>level).every(level=>nextRegionUnlock(level)?.availability!=='inDevelopment'),'Development regions must be excluded from the next level unlock');
 const greenfieldsSummary=regionActivitySummary(beginner,'GREENFIELDS');
 ok(greenfieldsSummary.unlocked,'Current starter region must report as unlocked');
 ok(greenfieldsSummary.combatTotal>0&&greenfieldsSummary.gatheringTotal>0,'Region summary must expose real authored combat and gathering counts');

@@ -13,10 +13,23 @@ export interface RegionDungeonCardV21{id:string;name:string;minLevel:number;lock
 /** Region journal IDs remain REG_003 and BOSS_003. ZONE_014 is not removed from
  * historic server progress; Choir Caverns remains COP_009 rather than a fifth
  * open-world area. */
+/** Authored draws and hazards per Frostmarch region, as the journal cards list them.
+ *
+ * Promoting the sub-areas to regions moved each area's level range and identity onto the
+ * world zone itself (zone.subtitle carries the identity verbatim), but these two lists had
+ * nowhere to go and were left empty, so every card shipped with no metadata and
+ * validateFrostmarchCardsV21 rejected all four. They are authored content rather than
+ * anything derivable from the zone, so they live here keyed by the promoted region ID. */
+const FROSTMARCH_ZONE_DRAWS_V21:Readonly<Record<string,{activities:readonly string[];hazards:readonly string[]}>>={
+ THAWGATE:{activities:['Frostiron','Whitepine','Icefin'],hazards:['black ice']},
+ WHITEPINE_REACH:{activities:['Snowbound timber','Rime herbs'],hazards:['whiteout trails']},
+ SHIVERLAKE:{activities:['Under-ice fishing','Frostiron'],hazards:['thin ice']},
+ WYRMSPINE:{activities:['Wyrmspine ore','Highland herbs'],hazards:['ice prison','breath lines']},
+};
 export const FROSTMARCH_ZONE_DEFINITIONS_V21:readonly Omit<RegionZoneCardV21,'locked'>[]=
   WORLD_ZONES.filter(z=>FROSTMARCH_CHAPTER_IDS.has(z.id)).map(zone=>({
     id:zone.id,name:zone.name,levelRange:'Lv '+zone.minLevel+'–'+zone.maxLevel,
-    identity:zone.subtitle??'',activities:[],hazards:[],
+    identity:zone.subtitle??'',...(FROSTMARCH_ZONE_DRAWS_V21[zone.id]??{activities:[],hazards:[]}),
   }));
 export const FROSTMARCH_DUNGEON_DEFINITIONS_V21:readonly Omit<RegionDungeonCardV21,'locked'>[]=([
  {id:'COP_007',name:'Whitepine Hunt',minLevel:52,modeAvailability:'live_and_q'},

@@ -46987,38 +46987,17 @@ function chooseStarterCombatCompanion(state, id, nowMs = Date.now(), earlyStarte
   const unlocked = unlockCombatCompanion(clean2, choice.id, nowMs);
   return { ...unlocked, character: { ...unlocked.character, equippedCombatCompanionId: choice.id }, account: { ...unlocked.account, starterCombatCompanionId: choice.id } };
 }
-function starterFollowupCandidate(state) {
-  const owned = new Set(state.account.unlockedCombatCompanionIds ?? []);
-  return STARTER_COMPANION_IDS.map((id) => combatCompanionDef(id)).find((def) => !owned.has(def.id));
-}
 function reconcileCombatCompanionUnlocks(state, nowMs = Date.now()) {
   let next = sanitizeCombatCompanionState(state);
-  for (const def of COMBAT_COMPANIONS) {
-    if (isStarterCompanionId(def.id) || (next.account.unlockedCombatCompanionIds ?? []).includes(def.id)) continue;
-    if (companionCanRecruitFromRequirements(def) && def.unlockRequirements.every((requirement) => companionUnlockRequirementMet(next, requirement)))
-      next = unlockCombatCompanion(next, def.id, nowMs);
+  if (!next.account.starterCombatCompanionId) return next;
+  for (const id of STARTER_COMPANION_IDS) {
+    const def = combatCompanionDef(id);
+    if ((next.account.unlockedCombatCompanionIds ?? []).includes(id)) continue;
+    if (def.unlockRequirements.every((requirement) => companionUnlockRequirementMet(next, requirement)))
+      next = unlockCombatCompanion(next, id, nowMs);
   }
-  const sprite = combatCompanionDef("UNIT_003"), sentry = combatCompanionDef("UNIT_002");
-  if (next.account.starterCombatCompanionId && sprite.unlockRequirements.every((requirement) => companionUnlockRequirementMet(next, requirement))) {
-    next = unlockCombatCompanion(next, sprite.id, nowMs);
-    if (!next.account.starterFollowupCombatCompanionId) {
-      const candidate = next.account.starterCombatCompanionId === sprite.id ? starterFollowupCandidate(next) : sprite;
-      if (candidate) {
-        next = unlockCombatCompanion(next, candidate.id, nowMs);
-        next = { ...next, account: { ...next.account, starterFollowupCombatCompanionId: candidate.id } };
-      }
-    }
-  }
-  if (next.account.starterFollowupCombatCompanionId && !next.account.starterThirdCombatCompanionId && sentry.unlockRequirements.every((requirement) => companionUnlockRequirementMet(next, requirement))) {
-    const owned = new Set(next.account.unlockedCombatCompanionIds ?? []);
-    const missing = STARTER_COMPANION_IDS.find((id) => !owned.has(id));
-    const thirdId = missing ?? STARTER_COMPANION_IDS.find((id) => id !== next.account.starterCombatCompanionId && id !== next.account.starterFollowupCombatCompanionId);
-    if (thirdId) {
-      next = unlockCombatCompanion(next, thirdId, nowMs);
-      next = { ...next, account: { ...next.account, starterThirdCombatCompanionId: thirdId } };
-    }
-  }
-  return next;
+  const extras = (next.account.unlockedCombatCompanionIds ?? []).filter((id) => isStarterCompanionId(id) && id !== next.account.starterCombatCompanionId);
+  return { ...next, account: { ...next.account, starterFollowupCombatCompanionId: extras[0], starterThirdCombatCompanionId: extras[1] } };
 }
 function recruitEligibleCombatCompanion(state, id, nowMs = Date.now()) {
   const def = combatCompanionDef(id);

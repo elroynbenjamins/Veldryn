@@ -4,11 +4,13 @@
 const path=require('node:path');const fs=require('node:fs');
 const runtime=process.env.VELDRYN_ART_NODE_MODULES||'C:/Users/elroy/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules';
 const {chromium}=require(path.join(runtime,'playwright'));const sharp=require(path.join(runtime,'sharp'));
-const W=1080,H=Math.round(2868*1080/1320); // 2347 CSS px tall
+const [OW,OH]=(process.env.IOS_SIZE||'1320x2868').split('x').map(Number); // e.g. IOS_SIZE=1206x2622
+const OUT='exports-ios'+(OW===1320?'':'-'+OW+'x'+OH);
+const W=1080,H=Math.round(OH*1080/OW);
 const IOS_FIT={}; // e.g. {'01':{grow:300}} extends a .shot card's height by 300 px before fitting
 (async()=>{let b;try{b=await chromium.launch();}catch{b=await chromium.launch({channel:'msedge'});}
- const p=await b.newPage({viewport:{width:W,height:H},deviceScaleFactor:1320/1080});
- fs.mkdirSync(path.join(__dirname,'exports-ios'),{recursive:true});
+ const p=await b.newPage({viewport:{width:W,height:H},deviceScaleFactor:OW/1080});
+ fs.mkdirSync(path.join(__dirname,OUT),{recursive:true});
  for(const n of process.argv.slice(2)){
   await p.goto('file:///'+path.resolve(__dirname,`slide-${n}.html`).split(path.sep).join('/'));
   await p.evaluate(({H,fit})=>{
@@ -26,6 +28,6 @@ const IOS_FIT={}; // e.g. {'01':{grow:300}} extends a .shot card's height by 300
   },{H,fit:IOS_FIT[n]||{}});
   await p.waitForTimeout(500);
   const buf=await p.screenshot();
-  await sharp(buf).resize(1320,2868,{fit:'fill'}).flatten({background:'#050505'}).removeAlpha().png({compressionLevel:9}).toFile(path.join(__dirname,'exports-ios',`${n}.png`));
+  await sharp(buf).resize(OW,OH,{fit:'fill'}).flatten({background:'#050505'}).removeAlpha().png({compressionLevel:9}).toFile(path.join(__dirname,OUT,`${n}.png`));
   console.log('rendered ios',n);}
  await b.close();})().catch(e=>{console.error(e);process.exit(1);});

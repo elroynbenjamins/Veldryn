@@ -74,10 +74,10 @@ ok(winterHearthReceiptMatches({...donationReceipt,logs:25000,lights:2500,newMile
 
 // Personal log donation rewards
 const logRequest={guildId:'qa-guild',itemId:'CINDERWOOD_LOG',quantity:100,weekStartUtc:'2026-12-07'};
-const logReceipt={...logRequest,track:'logs',alreadyProcessed:false,logs:5000,lights:500,newMilestones:[],newGuildGold:0,newPermanentColor:false,personalGold:100,personalWoodcuttingXp:15000};
+const logReceipt={...logRequest,track:'logs',alreadyProcessed:false,logs:5000,lights:500,newMilestones:[],newGuildGold:0,newPermanentColor:false,personalGold:100,personalWoodcuttingXp:7500};
 ok(winterHearthReceiptMatches(logReceipt,logRequest),'Log donation receipt with personal rewards validates');
-ok(winterHearthPersonalLogReward('GREENWOOD_LOG',10).gold===10&&winterHearthPersonalLogReward('GREENWOOD_LOG',10).woodcuttingXp===40,'Greenwood: 1 gold + 4 XP per log');
-ok(winterHearthPersonalLogReward('CINDERWOOD_LOG',1).woodcuttingXp===150,'Cinderwood grants highest tier XP');
+ok(winterHearthPersonalLogReward('GREENWOOD_LOG',10).gold===10&&winterHearthPersonalLogReward('GREENWOOD_LOG',10).woodcuttingXp===20,'Greenwood: 1 gold + 2 XP per log');
+ok(winterHearthPersonalLogReward('CINDERWOOD_LOG',1).woodcuttingXp===75,'Cinderwood grants highest tier XP');
 ok(winterHearthPersonalLogReward('FROSTFALL_CHRISTMAS_LIGHTS_2026',10).gold===0,'Lights give no personal reward');
 ok(winterHearthPersonalLogReward('GREENWOOD_LOG',0).gold===0,'Zero quantity gives no reward');
 ok(Object.keys(WINTER_HEARTH_LOG_DONATION_XP).length===6,'All six log tiers have donation XP');

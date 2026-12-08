@@ -56,7 +56,7 @@ function parseDonation(input:unknown):WinterHearthDonationReceipt {
   ||typeof row.newPermanentColor!=='boolean'
   ||typeof row.weekStartUtc!=='string'||!Array.isArray(row.newMilestones)
   ||row.newMilestones.some((percent:unknown)=>![25,50,75,100].includes(Number(percent)))
-  ||!integers(row.personalGold,0,2500)||!integers(row.personalWoodcuttingXp,0,2500*150))
+  ||!integers(row.personalGold,0,2500)||!integers(row.personalWoodcuttingXp,0,2500*75))
   throw new Error('Invalid Winter Hearth donation confirmation.');
  return row as unknown as WinterHearthDonationReceipt;
 }

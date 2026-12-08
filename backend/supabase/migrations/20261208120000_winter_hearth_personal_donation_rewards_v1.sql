@@ -37,12 +37,12 @@ begin
 
  -- Personal reward rates: XP per log by tier, 1 gold per log.
  v_xp_per_log:=case p_item_id
-  when 'GREENWOOD_LOG' then 4
-  when 'IRONWOOD_LOG' then 9
-  when 'CROWNWOOD_LOG' then 14
-  when 'DUNEWOOD' then 44
-  when 'WHITEPINE_LOG' then 86
-  when 'CINDERWOOD_LOG' then 150
+  when 'GREENWOOD_LOG' then 2
+  when 'IRONWOOD_LOG' then 5
+  when 'CROWNWOOD_LOG' then 7
+  when 'DUNEWOOD' then 22
+  when 'WHITEPINE_LOG' then 43
+  when 'CINDERWOOD_LOG' then 75
   else 0 end;
  if v_track='logs' then
   v_personal_gold:=p_quantity;

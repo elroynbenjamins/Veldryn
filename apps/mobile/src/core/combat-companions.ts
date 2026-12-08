@@ -289,6 +289,12 @@ export function chooseStarterCombatCompanion<T extends CombatCompanionStateHost>
 /** Reconcile the three starter companions independently against their own authored requirements. */
 export function reconcileCombatCompanionUnlocks<T extends CombatCompanionStateHost>(state:T,nowMs=Date.now()):T{
   let next=sanitizeCombatCompanionState(state);
+  // Keep the existing automatic recruitment paths for non-starter companions.
+  for(const def of COMBAT_COMPANIONS){
+    if(isStarterCompanionId(def.id)||(next.account.unlockedCombatCompanionIds??[]).includes(def.id))continue;
+    if(companionCanRecruitFromRequirements(def)&&def.unlockRequirements.every(requirement=>companionUnlockRequirementMet(next,requirement)))
+      next=unlockCombatCompanion(next,def.id,nowMs);
+  }
   // A chosen starter opens the three independent, permanent starter reward paths.
   // Each companion is granted only when its own authored requirements are met.
   if(!next.account.starterCombatCompanionId)return next;

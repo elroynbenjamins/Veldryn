@@ -47002,7 +47002,11 @@ function reconcileCombatCompanionUnlocks(state, nowMs = Date.now()) {
       next = unlockCombatCompanion(next, id, nowMs);
   }
   const extras = (next.account.unlockedCombatCompanionIds ?? []).filter((id) => isStarterCompanionId(id) && id !== next.account.starterCombatCompanionId);
-  return { ...next, account: { ...next.account, starterFollowupCombatCompanionId: extras[0], starterThirdCombatCompanionId: extras[1] } };
+  return { ...next, account: {
+    ...next.account,
+    starterFollowupCombatCompanionId: extras[0],
+    starterThirdCombatCompanionId: extras[1]
+  } };
 }
 function recruitEligibleCombatCompanion(state, id, nowMs = Date.now()) {
   const def = combatCompanionDef(id);

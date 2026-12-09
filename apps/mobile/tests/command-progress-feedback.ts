@@ -52,12 +52,12 @@ async function main(){
  combat={...combat,defeatedBossIds:[]};
  const cosmeticWithUnlock=executeGameCommand(combat,{type:'profile_icon',args:{id:'starter:hooded-ranger'}},later);
  cosmeticWithUnlock.state={...cosmeticWithUnlock.state,defeatedBossIds:['FALLEN_KNIGHT']};
- ok(newlyUnlockedProfileIcons(combat,cosmeticWithUnlock.state).some(row=>row.id==='creature:FALLEN_KNIGHT'),'genuine mastery icon unlock must survive an incidental cosmetic settlement');
+ ok(!newlyUnlockedProfileIcons(combat,cosmeticWithUnlock.state).some(row=>row.id==='creature:FALLEN_KNIGHT'),'retired boss icon never announces');
  equal(commandProgressFeedback({type:'profile_icon'},combat,cosmeticWithUnlock).collected,null,'a genuine unlock does not turn profile editing into a reward claim popup');
  const earnedUnlock=executeGameCommand(combat,{type:'claim'},later);
  earnedUnlock.state={...earnedUnlock.state,defeatedBossIds:['FALLEN_KNIGHT']};
  ok(commandProgressFeedback({type:'claim'},combat,earnedUnlock).collected,'genuine combat reward claim must still be presented');
- ok(newlyUnlockedProfileIcons(combat,earnedUnlock.state).some(row=>row.id==='creature:FALLEN_KNIGHT'),'genuine reward claims must still expose new cosmetic unlocks');
+ ok(!newlyUnlockedProfileIcons(combat,earnedUnlock.state).some(row=>row.id==='creature:FALLEN_KNIGHT'),'combat reward claim never exposes retired portrait');
 
  const masteryBefore={...before,account:{...before.account,professionMasteryByAction:{GREENWOOD_TREE:{actionId:'GREENWOOD_TREE',points:masteryPointsForRank(9),updatedAtMs:now}}}};
  const masteryAfter={...masteryBefore,account:{...masteryBefore.account,professionMasteryByAction:{GREENWOOD_TREE:{actionId:'GREENWOOD_TREE',points:masteryPointsForRank(10),updatedAtMs:later}}}};

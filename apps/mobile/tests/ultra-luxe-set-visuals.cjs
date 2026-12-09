@@ -161,3 +161,17 @@ for(const name of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiu
 for(const name of ['PublicProfileScene','ProfileScenePreview'])assert(read(name+'.tsx').includes(' combatPower={'));
 assert(read('profile/VerifiedCandidateShowcase.tsx').includes('combatPower={combatPower}'));
 console.log('PASS: all retained Luxe paths use a separate protected CP plaque');
+
+const plaque=read('profile/LuxeCombatPower.tsx');
+assert(plaque.includes("accessibilityLabel={accountText(language,'COMBAT POWER')+' '+formatted}"),'localized full rating announced to assistive technology');
+assert((plaque.match(/allowFontScaling=\{false\}/g)||[]).length===2,'fixed plaque cannot independently overflow its supported layout');
+assert(plaque.includes('lineHeight:14*ratio')&&plaque.includes('borderWidth:ratio'),'plaque text and border scale together');
+for(const width of [320,340,390,480]){
+ const k=width/340;
+ assert((14+2)*k<cpBox.h*k,'one scaled line and two borders fit in protected plaque height');
+}
+for(const [file,gate] of [['draconic-showcase-layout.ts','draconicStageSupported'],['paradox-showcase-layout.ts','paradoxStageSupported'],['next-premium-set-review.ts','nextPremiumStageSupported']]){
+ const src=fs.readFileSync(path.join(__dirname,'../src/core',file),'utf8');
+ assert(src.includes(gate)&&src.includes('fontScale<='),'large text uses the ordinary layout: '+gate);
+}
+console.log('PASS: shared Luxe power plaque geometry and accessible rating contract');

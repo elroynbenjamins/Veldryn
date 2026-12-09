@@ -29,7 +29,7 @@ assert(!fx.includes('Animated.loop('),'effect layers must not create their own c
 assert(fx.includes('pointerEvents="none"')&&fx.includes('importantForAccessibility="no-hide-descendants"'));
 for(const name of ['CelestialSovereignPreview','DraconicDominionPreview']){
  const s=read('components/profile/'+name+'.tsx');
- assert(s.includes('duration:ULTRA_LUXE_CYCLE_MS')&&s.includes('useNativeDriver:true'));
+ assert(s.includes('duration:ULTRA_LUXE_CYCLE_MS')&&s.includes(name==='DraconicDominionPreview'?'useNativeDriver:LOOP_NATIVE_DRIVER':'useNativeDriver:true'));
  assert(s.includes('loop.stop()')&&s.includes('useCosmeticMotionPolicy(')&&!s.includes('AppState.addEventListener')&&!s.includes('AccessibilityInfo.addEventListener'));
  assert(s.includes('<UltraLuxeEnvironment')&&s.includes('<UltraLuxeRail'));
  assert(s.includes('<Image source={alternatePetSource}'));

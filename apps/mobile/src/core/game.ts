@@ -1977,10 +1977,10 @@ export const FALLEN_KNIGHT_EXPECTED_GEAR_TIER=2;
 export function fallenKnightGearReadiness(state:GameState){return storyBossGearReadiness(state,FALLEN_KNIGHT_EXPECTED_GEAR_TIER,equippedGearTier);}
 /** The Sand Tyrant closes Sunscar: a T4 preparation checkpoint. */
 export const SAND_TYRANT_EXPECTED_GEAR_TIER=4;
-export function sandTyrantGearReadiness(state:GameState){return storyBossGearReadiness(state,SAND_TYRANT_EXPECTED_GEAR_TIER,equippedGearTier);}
+export function sandTyrantGearReadiness(state:GameState){return storyBossGearReadiness(state,SAND_TYRANT_EXPECTED_GEAR_TIER,equippedGearTier,true);}
 /** The Frost Wyrm closes Frostmarch: a T5 preparation checkpoint. */
 export const FROST_WYRM_EXPECTED_GEAR_TIER=5;
-export function frostWyrmGearReadiness(state:GameState){return storyBossGearReadiness(state,FROST_WYRM_EXPECTED_GEAR_TIER,equippedGearTier);}
+export function frostWyrmGearReadiness(state:GameState){return storyBossGearReadiness(state,FROST_WYRM_EXPECTED_GEAR_TIER,equippedGearTier,true);}
 /** Tier of an equipped piece: Equipment 2.0 gear carries equipmentTier; legacy gear
  * and accessories encode it in the id (T<n>P_ / T<n>X_). */
 function equippedGearTier(itemId:string){
@@ -1990,13 +1990,17 @@ function equippedGearTier(itemId:string){
 }
 /** Boss gear checks read real tiers and never count the empty offhand of a
  * two-handed class as missing gear. */
-function storyBossGearReadiness(state:GameState,expectedTier:number,tierOf:(itemId:string)=>number){
+function storyBossGearReadiness(state:GameState,expectedTier:number,tierOf:(itemId:string)=>number,strongerRegionalCheckpoint=false){
  const tierGap=regionalEquippedTierGap(state,expectedTier,tierOf);
+ // The later regional preparation checkpoints use the measured stronger curve.
+ // Correct-tier builds are unaffected; missing gear is a proportional penalty,
+ // not a hard tier gate. Fallen Knight and ordinary hunts keep their own rules.
+ const outputPenalty=strongerRegionalCheckpoint?.24:.15,incomingPenalty=strongerRegionalCheckpoint?.40:.25;
  return {
   tierGap,
-  outgoingDamageMultiplier:Math.max(.70,1-tierGap*.15),
-  actionSpeedMultiplier:Math.max(.70,1-tierGap*.15),
-  incomingDamageMultiplier:1+tierGap*.25,
+  outgoingDamageMultiplier:Math.max(.70,1-tierGap*outputPenalty),
+  actionSpeedMultiplier:Math.max(.70,1-tierGap*outputPenalty),
+  incomingDamageMultiplier:1+tierGap*incomingPenalty,
  };
 }
 /** The one buff tonic a player brings to a Fallen Knight attempt. Validated against carried stock. */

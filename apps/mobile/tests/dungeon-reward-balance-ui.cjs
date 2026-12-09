@@ -48,3 +48,15 @@ const standardRewardEnd=details.indexOf('</FantasyPanel>',standardDropRows);
 const standardPartyDisclosure=details.indexOf("<DungeonDisclosure title={ct(language,'details.party')}",standardRewardEnd);
 assert(standardRewardStart>=0&&standardRewardStart<standardRewardTitle&&standardRewardTitle<standardDropRows&&standardDropRows<standardRewardEnd&&standardRewardEnd<standardPartyDisclosure,'Published standard-dungeon drops remain visible inside their reward panel before secondary disclosures');
 assert(details.includes('gemPityClears')&&details.includes('rawGemPercent')&&details.includes('recipePercent')&&details.includes('catalystPercent'),'Show the existing pity and drop-rate data without fabricating rates');
+
+// The production quarter-rate migration already changed random boss drops to
+// 4.5% and source pity to 32. Server and development preview must agree.
+const gemRotation=read('backend/src/server/expeditions/content/dungeon-boss-rotation.ts');
+const gemFixtures=read('apps/mobile/src/dev/coop-dungeon-fixtures.ts');
+const gemCodex=read('apps/mobile/src/components/GemCodexModal.tsx');
+const quarterRates=read('backend/supabase/migrations/20261121234512_gem_drop_rate_quarter_v1.sql');
+assert(quarterRates.includes('v_pity+1>=32')&&quarterRates.includes('0.045'));
+assert(gemRotation.includes('rawGemPercent:4.5,recipePercent:8,catalystPercent:15,gemPityClears:32'));
+assert.equal((gemFixtures.match(/rawGemPercent:4\\.5,recipePercent:8,catalystPercent:15,gemPityClears:32/g)||[]).length,4);
+assert(gemCodex.includes("id:'EXP_001',name:'Rootbound Vault',pityAt:32")&&gemCodex.includes("id:'EXP_003',name:'Buried Observatory',pityAt:32"));
+console.log('PASS current dungeon gem odds and actual source pity presentation');

@@ -35,9 +35,10 @@ begin
  select jsonb_build_object('accountId',g.account_id,'characterId',g.character_id,
   'gameRevision',g.revision,'buildRevision',b.revision,
   'classId',c.class_id,'policyVersion',b.state->>'policyVersion',
+  'slotEmpty',coalesce(b.state#>'{builds,presets,0}'='null'::jsonb and b.state#>'{trees,0}'='null'::jsonb and b.state#>'{builds,selectedSlot}'='null'::jsonb,false),
   'nodes',case when b.revision is null then null
-   when b.state#>'{builds,presets,0}' is null or b.state#>'{builds,presets,0}'='null'::jsonb
-    or b.state#>'{builds,selectedSlot}'='1'::jsonb then 'false'::jsonb
+   when b.state#>'{builds,selectedSlot}'='1'::jsonb or b.state#>'{builds,presets,0}' is null then 'false'::jsonb
+   when b.state#>'{builds,presets,0}'='null'::jsonb and b.state#>'{trees,0}'='null'::jsonb and b.state#>'{builds,selectedSlot}'='null'::jsonb then null
    else b.state#>'{trees,0}' end)
  into result from public.online_game_states g
  join public.characters c on c.id=g.character_id and c.account_id=g.account_id

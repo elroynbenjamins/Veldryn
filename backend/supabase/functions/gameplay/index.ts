@@ -59591,15 +59591,17 @@ function recoverOrphanedFaithPractice(state, nowMs) {
   if (cancelled.refund <= 0) return state;
   return { ...cancelled.state, ...routeRewards(cancelled.state, [{ itemId: HOLY_WATER_ID, quantity: cancelled.refund }], nowMs) };
 }
-function claimActivity(state, nowMs, boundaryReview, rateReview) {
+function claimActivity(state, nowMs, boundaryReview, rateReview, confirmedTree) {
+  if (confirmedTree !== void 0) projectConfirmedTreeEffectsV2(confirmedTree);
+  const effects = confirmedTree && Object.values(confirmedTree).some((value) => value !== 0) ? Object.freeze({ ...confirmedTree }) : void 0;
   state = recoverOrphanedFaithPractice(state, nowMs);
   const source = state.activity;
-  if (!source || !source.queueManaged && !state.character?.activityQueue?.length) return claimActivitySegment(state, nowMs, boundaryReview, rateReview);
+  if (!source || !source.queueManaged && !state.character?.activityQueue?.length) return claimActivitySegment(state, nowMs, boundaryReview, rateReview, effects);
   const until = Math.max(source.lastClaimAtMs, Math.min(nowMs, source.lastClaimAtMs + offlineCapSeconds(state) * 1e3));
   const results = [];
   const limit = (state.character?.activityQueue?.length ?? 0) + 2;
   for (let index = 0; index < limit && state.activity; index++) {
-    const activity = state.activity, completion = queuedReservationEnd(state), segmentUntil = completion === void 0 ? until : Math.min(until, Math.max(activity.lastClaimAtMs, completion)), result = claimActivitySegment(state, segmentUntil, boundaryReview, rateReview);
+    const activity = state.activity, completion = queuedReservationEnd(state), segmentUntil = completion === void 0 ? until : Math.min(until, Math.max(activity.lastClaimAtMs, completion)), result = claimActivitySegment(state, segmentUntil, boundaryReview, rateReview, effects);
     if (completion !== void 0 && completion <= until && result.state.activity !== activity && !(result.state.activity?.kind === activity.kind && result.state.activity.startedAtMs === activity.startedAtMs)) result.reward.goalReached = true;
     results.push({ activity, reward: result.reward, goalReached: !!result.reward.goalReached });
     state = result.state;
@@ -64708,6 +64710,10 @@ function validateGameSettings(value) {
 }
 function executeGameCommand(previous, value, now, options = {}) {
   const command = validateGameCommand(value), a = command.args ?? {}, activity = previous.activity, contributions = [];
+  const confirmed = options.confirmedTree;
+  if (confirmed && (options.adminQa || !options.accountId || confirmed.accountId !== options.accountId || confirmed.characterId !== previous.character?.id)) throw Error("choice_command_scope");
+  if (confirmed) projectConfirmedTreeEffectsV2(confirmed.effects);
+  const confirmedEffects = confirmed ? Object.freeze({ ...confirmed.effects }) : void 0;
   let state = ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous), now)), reward3, message, won, storyBossBattle, upgrade, forgeResults;
   if (!Number.isSafeInteger(now) || now < previous.createdAtMs) throw new Error("invalid_server_clock");
   if (options.accountId) state.account.longTermAccountScopeId = options.accountId;
@@ -64721,7 +64727,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     else if (["mining", "woodcutting", "fishing", "herbalism"].includes(source.kind)) contributions.push({ kind: "gathering", contentId: source.targetId, units: earned.kills, startedAtMs: Math.max(source.lastClaimAtMs, now - earned.elapsedSeconds * 1e3) });
   };
   const settle = () => {
-    const source = state.activity, result = claimActivity(state, now);
+    const source = state.activity, result = claimActivity(state, now, void 0, void 0, confirmedEffects);
     state = result.state;
     reward3 = result.reward;
     if (result.reward.activityResults) {

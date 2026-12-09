@@ -207,6 +207,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
     if(confirmUltraLuxeFullSetReadback(plan,{accountId:owner,characterId},{replayed:next.ultraLuxeFullSetReplayed,gameplay:next,nameSelection:next.ultraLuxeNameSelection,badgeSelection:next.ultraLuxeBadgeSelection})!=='confirmed')throw Error('unconfirmed_full_set');
     const confirmed=wardrobeEquipped(next.state);
     selectionRef.current=confirmed;setSelection(confirmed);setCustomTitle(confirmed.title);
+    setUndoToken(validLuxeEquipReceipt(next.ultraLuxeUndoEquipRequestId)?{accountId:owner,characterId,equipRequestId:next.ultraLuxeUndoEquipRequestId}:null);
     void badges.refresh();
     setFullSetStatus('Luxe set equipped, including badge and animated name.');
    }).catch(()=>{if(mounted.current&&accountRef.current===owner&&stateRef.current.character?.id===characterId)setFullSetStatus('Full set equip could not be confirmed.');}).finally(()=>{fullSetInFlight.current=false;if(mounted.current)setFullSetBusy(false);});
@@ -281,6 +282,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
     {quickSets.length===0?<Text style={s.rowMeta}>{profileT(language,"No complete sets owned yet.")}</Text>:null}
     <Text style={s.rowMeta}>{fullSetPort?profileText(language,'Luxe sets equip their matching badge and animated name. Pets and titles stay unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
     {fullSetBusy||fullSetStatus?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
+    {undoToken&&fullSetPort?.undo?<Pressable accessibilityRole="button" disabled={fullSetBusy||badges.busy} onPress={undoSet} style={[s.quickChoice,s.tileOn]}><Text style={s.rowName}>{profileText(language,'Undo last Luxe equip')}</Text></Pressable>:null}
     {quickSets.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}>
      <Text style={s.rowName}>{set.name}</Text>
      <View style={s.quickChoices}>

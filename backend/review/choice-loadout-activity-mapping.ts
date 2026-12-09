@@ -2,7 +2,7 @@
  * gathering and manual gear presets retain their original identities and slots.
  * This is a migration plan only, not a grant or an equipment operation. */
 import {lockedChoiceCharacterV2,type LockedChoiceGameV2,type ChoiceLoadoutScopeV2} from '../src/server/combat/v2/choice-loadout-sql-review';
-import {reviewActivityLoadoutRoute,type ActivityLoadoutBinding} from '../../apps/mobile/src/core/activity-loadout-routing-review';
+import {reviewActivityLoadoutRoute,type ActivityLoadoutBinding} from '../../apps/mobile/src/core/activity-loadout-routing';
 const fail=():never=>{throw Error('choice_activity_mapping_invalid');};
 const obj=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 export function planExistingCombatActivityMappingV2(game:LockedChoiceGameV2,scope:ChoiceLoadoutScopeV2,slotCount:number){

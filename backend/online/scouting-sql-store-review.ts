@@ -50,7 +50,7 @@ export function createScoutingSqlStoreReview(db:StarterSqlDatabase):ScoutingTran
    if(!save.state?.character||save.state.character.id!==save.character_id)return fail('active_character');
    const char=one((await sql.query<{gold:string}>('select gold::text from public.characters where id=$1 and account_id=$2 for update',[save.character_id,accountId])).rows);
    const wallet=one((await sql.query<{gold:string}>('select gold::text from public.character_wallets where character_id=$1 for update',[save.character_id])).rows);
-   if(safe(char.gold)!==safe(wallet.gold))return fail('wallet_reconciliation_required');
+   if(safe(char.gold)!==safe(wallet.gold)||!Number.isSafeInteger(save.state.character.gold)||save.state.character.gold!==safe(wallet.gold))return fail('wallet_reconciliation_required');
    const revision=safe(save.revision);
    const ar=one((await sql.query<AccountRow>('select xp::text,level,credited_discovery_ids,retained_slots,source_character_ids from public.account_exploration_v1 where account_id=$1 for update',[accountId])).rows);
    const account:AccountExploration={version:'account-exploration-v1',accountId,xp:safe(ar.xp),level:ar.level,creditedDiscoveryIds:ar.credited_discovery_ids,retainedSlots:ar.retained_slots,sourceCharacterIds:ar.source_character_ids};

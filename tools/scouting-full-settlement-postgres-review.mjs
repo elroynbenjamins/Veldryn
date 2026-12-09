@@ -77,6 +77,20 @@ await repo.migrateAccount({accountId:A,nowMs:0});
 assert.equal((await repo.snapshot(A,C)).account.level,20);
 const camp={accountId:A,characterId:C,requestId:'camp_real_001',nowMs:0,command:{kind:'camp',missionId:'MISSION_SCOUT_2H',companionIds:['UNIT_001'],earnExplorationXp:true,food:[{itemId:'TRAVEL_RATION',quantity:34}]}};
 const saved=async()=>{const [r]=await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]);const [w]=await read('select gold::text as gold from public.character_wallets where character_id=$1',[C]);return {...r,wallet:Number(w.gold)}};
+// Locked/favorite provisions and locked individual stacks must not fund a paid mission.
+for(const protectedState of [
+ {...state,settings:{...state.settings,lockedItemIds:['TRAVEL_RATION']}},
+ {...state,settings:{...state.settings,favoriteItemIds:['TRAVEL_RATION']}},
+ {...state,inventory:{...state.inventory,stacks:state.inventory.stacks.map(x=>({...x,locked:true}))},bank:{...state.bank,stacks:state.bank.stacks.map(x=>({...x,locked:true}))}},
+]){
+ await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(protectedState)]);
+ const before=await saved();
+ await assert.rejects(repo.dispatch(camp),/missing_material/);
+ assert.deepEqual(await saved(),before);
+}
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify({...state,character:{...state.character,gold:999}})]);
+await assert.rejects(repo.dispatch(camp),/wallet_reconciliation_required/);
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(state)]);
 const initial=await saved();
 failSave=true;
 try{await assert.rejects(repo.dispatch(camp),/injected_save_failure/);}finally{failSave=false;}

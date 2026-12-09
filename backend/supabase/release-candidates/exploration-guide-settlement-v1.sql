@@ -50,7 +50,7 @@ begin
   if v_char_id is null or v_char_id=any(v_roster) then raise exception 'SCOUTING_ROSTER_DRIFT';end if;
   v_roster:=array_append(v_roster,v_char_id);
   if v_char_id=p_character_id then v_count:=v_count+1;end if;
-  if v_char#>>'{activity,kind}'='exploration' or exists(select 1 from jsonb_array_elements(coalesce(v_char->'activityQueue','[]'::jsonb)) q where q->>'kind'='exploration') then raise exception 'LEGACY_EXPLORATION_NOT_DRAINED';end if;
+  if v_char#>>'{activity,kind}'='exploration' or exists(select 1 from jsonb_array_elements(coalesce(v_char#>'{character,activityQueue}',v_char->'activityQueue','[]'::jsonb)) q where q->>'kind'='exploration') then raise exception 'LEGACY_EXPLORATION_NOT_DRAINED';end if;
   v_xp:=0;
   for v_skill in select value from jsonb_array_elements(coalesce(v_char->'skills','[]'::jsonb)) loop
    if v_skill->>'skillId'='exploration' then

@@ -88,7 +88,7 @@ for(const c of Object.values(policy.classTrees)){
 assert.equal(labelCases,1944);
 assert.deepEqual(treeDetailLabels([],new Set(),null,FIT_TREE_CAMERA,size),[]);
 const ui=readFileSync(new URL('../apps/mobile/src/components/PassiveTreeV2Modal.tsx',import.meta.url),'utf8');
-const preview=readFileSync(new URL('../apps/mobile/src/screens/SkillsV2PreviewScreen.tsx',import.meta.url),'utf8');
+const preview=readFileSync(new URL('../apps/mobile/src/screens/StatTreeScreen.tsx',import.meta.url),'utf8');
 const live=readFileSync(new URL('../apps/mobile/App.tsx',import.meta.url),'utf8');
 assert.match(ui,/presentationStyle="fullScreen" allowSwipeDismissal=\{false\}/);
 assert.match(ui,/onRequestClose=\{\(\)=>\{/);
@@ -107,7 +107,12 @@ assert.match(ui,/s\.legend/);
 assert.match(ui,/requestAnimationFrame\(/);
 assert.match(ui,/dragging\?\[\]:treeDetailLabels/);
 assert.doesNotMatch(ui,/<Graph[^>]*focus=/);
-assert.match(preview,/passiveTree\?\.classId===classId/);
+assert.match(preview,/passiveTree\?\.classId===classId&&\(!characterId\|\|passiveTree\.characterId===characterId\)/);
 assert.match(preview,/<PassiveTreeV2Modal/);
-assert.doesNotMatch(live,/PassiveTreeV2Modal|SkillsV2PreviewScreen/);
+assert.match(live,/<StatTreeScreen classId=\{state\.character\.classId\}/);
+assert.doesNotMatch(live,/PassiveTreeV2Modal|ChoiceLoadoutV2Preview|PassiveTreeV2ConnectedPreview/);
+if(/loadoutRepository=\{choiceRepository\}/.test(live)){
+ assert.match(live,/productionChoiceRepository\.probeAvailability\(\)/);
+ assert.match(live,/approvedChoiceRepository===productionChoiceRepository\?productionChoiceRepository:undefined/);
+}
 console.log('PASS: passive tree camera, focal pinch, hit selection, isolated swipe-back guard and preview-only mount contract.');

@@ -8,10 +8,13 @@ const root=join(__dirname,'../..');
 const read=p=>JSON.parse(readFileSync(join(root,p),'utf8'));
 const policy=read('docs/2-0/eq2-blueprint-discovery-review-v1.json');
 const overlay=read('docs/2-0/eq2-rare-standalone-overlay-v1.json');
-const catalog=[...policy.blueprints.map(b=>[b.blueprintId,b.tier,b.kind]),...overlay.items.filter(b=>b.kind==='new').map(b=>[b.blueprintId,b.tier,'individual'])];
-assert.equal(catalog.length,22);assert.equal(new Set(catalog.map(x=>x[0])).size,22);
-const gates=[...policy.blueprints.flatMap(b=>b.pieceIds.map(id=>[id+'_FOUNDATION_REVIEW',id,b.blueprintId])),...overlay.items.filter(b=>b.kind==='new').map(b=>[b.pieceId+'_FOUNDATION_REVIEW',b.pieceId,b.blueprintId])];
-assert.equal(gates.length,38);assert.equal(new Set(gates.map(g=>g[0])).size,38);
+const currentPolicy=policy.blueprints.filter(b=>b.kind==='master'||overlay.items.some(x=>x.blueprintId===b.blueprintId));
+const retired=policy.blueprints.filter(b=>!currentPolicy.includes(b));
+assert.deepEqual(retired.map(b=>b.blueprintId).sort(),["EQ2_BP_T2_WOODLAND_MENDING","EQ2_BP_T3_AMBERGLASS_WARD","EQ2_BP_T3_MIRAGE_PRECISION"]);
+const catalog=[...currentPolicy.map(b=>[b.blueprintId,b.tier,b.kind]),...overlay.items.filter(b=>b.kind==='new').map(b=>[b.blueprintId,b.tier,'individual'])];
+assert.equal(catalog.length,19);assert.equal(new Set(catalog.map(x=>x[0])).size,19);
+const gates=[...currentPolicy.flatMap(b=>b.pieceIds.map(id=>[id+'_FOUNDATION_REVIEW',id,b.blueprintId])),...overlay.items.filter(b=>b.kind==='new').map(b=>[b.pieceId+'_FOUNDATION_REVIEW',b.pieceId,b.blueprintId])];
+assert.equal(gates.length,35);assert.equal(new Set(gates.map(g=>g[0])).size,35);
 const dir=mkdtempSync(join(tmpdir(),'eq2-blueprint-'));
 async function main(){
  let db=new PGlite(dir);
@@ -33,6 +36,7 @@ async function main(){
   for(const recipe of masterRecipes)assert.equal(await known('A','hero',recipe),false);
   for(const [s,a,c,b] of [['one','A','hero',bp],['two','A','alt',bp],['three','B','other',bp],['escrow','A','hero',bp2],['inactive','inactive','disabled',bp],['rollback','A','hero',bp2],['race1','A','hero',bp2],['race2','A','alt',bp2]])await seed(s,a,c,b);
   await assert.rejects(()=>seed('forged','A','hero','EQ2_BP_FAKE'),/foreign key/);
+  for(const [i,b] of retired.entries())await assert.rejects(()=>seed('retired-'+i,'A','hero',b.blueprintId),/foreign key/);
   await assert.rejects(()=>claim('A','hero','missing'),/source_unavailable/);
   await assert.rejects(()=>claim('B','other','one'),/source_unavailable/);
   await assert.rejects(()=>claim('A','alt','one'),/source_unavailable/);
@@ -84,7 +88,7 @@ async function main(){
   // No public schema or function access.
   await db.exec('create role qa_untrusted; set role qa_untrusted');
   try{await assert.rejects(()=>q('select * from eq2_blueprint_qa.copies'),/permission denied/);await assert.rejects(()=>learn('A','hero',two,'forged'),/permission denied/);}finally{await db.exec('reset role');}
-  console.log('PASS: 22 catalogue identities, exact custody, duplicate preservation, 16 retries, rollback, alternate-character and restart persistence; no live grants');
+  console.log('PASS: 19 retained catalogue identities, three retired blueprints rejected, exact custody, duplicate preservation, 16 retries, rollback, alternate-character and restart persistence; no live grants');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

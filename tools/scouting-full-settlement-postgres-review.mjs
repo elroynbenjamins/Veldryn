@@ -4,11 +4,13 @@ import {createRequire} from 'node:module';
 import {createInterface} from 'node:readline';
 const require=createRequire(import.meta.url);
 if(process.env.PGDATABASE!=='scouting_review_ci'||process.env.PGHOST!=='127.0.0.1')throw Error('disposable database only');
+const {migrateCanonicalScoutingReview}=require('../apps/mobile/.core-build/backend/online/scouting-canonical-migration-review.js');
 const {createScoutingSqlRepositoryReview}=require('../apps/mobile/.core-build/backend/online/scouting-sql-repository-review.js');
 const {createScoutingRuntimeReview}=require('../apps/mobile/.core-build/backend/online/scouting-runtime-review.js');
 const {newGame,createCharacter}=require('../apps/mobile/.core-build/apps/mobile/src/core/game.js');
 const {totalXpAtLevel}=require('../apps/mobile/.core-build/apps/mobile/src/core/progression.js');
 const {defaultCompanionSanctuary}=require('../apps/mobile/.core-build/apps/mobile/src/core/combat-companions.js');
+const {applyScoutingGameReview,loadScoutingGameReview,emptyScoutingHistory}=require('../apps/mobile/.core-build/backend/online/scouting-game-save-codec-review.js');
 // Test-only pinned psql transport; no package dependency or hosted credentials.
 // All parameters are fixed synthetic fixture values or trusted engine outputs.
 const literal=v=>{
@@ -73,11 +75,79 @@ await db.transaction(async sql=>{
 const repo=createScoutingSqlRepositoryReview(db,true);
 const closed=createScoutingSqlRepositoryReview(db);
 assert.throws(()=>closed.snapshot(A,C),/UNAVAILABLE/);
-await repo.migrateAccount({accountId:A,nowMs:0});
+// Refuse conversion of a still-running legacy activity; no migration rows
+// or XP can be partially persisted. The original state is restored in this fixture.
+const blockedLegacy={...state,activity:{kind:'exploration',targetId:'SCOUT_GREENFIELDS',startedAtMs:0,lastClaimAtMs:0}};
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(blockedLegacy)]);
+await assert.rejects(repo.migrateAccount({accountId:A,nowMs:0}),/legacy_drain_required/);
+assert.equal((await read('select account_id from public.account_exploration_v1 where account_id=$1',[A])).length,0);
+assert.equal((await read('select character_id from public.character_scouting_access_v1 where account_id=$1',[A])).length,0);
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(state)]);
+const beforeMigration=(await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]))[0];
+const migrations=await Promise.all([repo.migrateAccount({accountId:A,nowMs:0}),repo.migrateAccount({accountId:A,nowMs:0})]);
+assert.equal(migrations.filter(x=>!x.alreadyMigrated).length,1);
+assert.equal(migrations[0].xp,totalXpAtLevel(20));
+assert.equal(migrations[1].xp,migrations[0].xp);
+const afterMigration=(await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]))[0];
+assert.deepEqual(afterMigration.state,{...beforeMigration.state,account:{...beforeMigration.state.account,explorationProgress:{version:1,accountId:A,xp:totalXpAtLevel(20),retainedSlots:migrations[0].retainedSlots}}},'migration changes only the account mirror');
+assert.equal(Number(afterMigration.revision),Number(beforeMigration.revision)+1,'one migration advances revision exactly once');
 assert.equal((await repo.snapshot(A,C)).account.level,20);
+assert.equal((await repo.snapshot(A,C)).character.discoveredRouteIds[0],'SCOUT_GREENFIELDS');
+const migrateAgain=await repo.migrateAccount({accountId:A,nowMs:0});
+assert.equal(migrateAgain.alreadyMigrated,true);
+assert.equal(migrateAgain.xp,migrations[0].xp);
+assert.equal((await read('select revision::text as revision from public.online_game_states where account_id=$1',[A]))[0].revision,afterMigration.revision);
+// Rehearse an existing legacy SQL capture that lacks the canonical marker.
+// Only the explicit repair path can change the save; no second XP award.
+const repair=()=>db.transaction(sql=>migrateCanonicalScoutingReview(sql,A,'disposable-review'));
+const captureBefore=await read('select * from public.account_exploration_v1 where account_id=$1',[A]);
+const accessBefore=await read('select * from public.character_scouting_access_v1 where account_id=$1',[A]);
+const noMarker=structuredClone(afterMigration.state);delete noMarker.account.explorationProgress;
+const drift=structuredClone(noMarker);drift.skills=drift.skills.map(s=>s.skillId==='exploration'?{...s,xp:s.xp+1}:s);
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(drift)]);
+await assert.rejects(repair(),/projection_capture_drift/);
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(noMarker)]);
+await assert.rejects(repo.migrateAccount({accountId:A,nowMs:0}),/projection_reconciliation_required/);
+const priorRepair=(await read('select revision::text as revision from public.online_game_states where account_id=$1',[A]))[0];
+assert.equal((await repair()).alreadyMigrated,true);
+const repaired=(await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]))[0];
+assert.deepEqual(repaired.state,afterMigration.state);assert.equal(Number(repaired.revision),Number(priorRepair.revision)+1);
+assert.deepEqual(await read('select * from public.account_exploration_v1 where account_id=$1',[A]),captureBefore);
+assert.deepEqual(await read('select * from public.character_scouting_access_v1 where account_id=$1',[A]),accessBefore);
+await repair();assert.equal((await read('select revision::text as revision from public.online_game_states where account_id=$1',[A]))[0].revision,repaired.revision);
 const camp={accountId:A,characterId:C,requestId:'camp_real_001',nowMs:0,command:{kind:'camp',missionId:'MISSION_SCOUT_2H',companionIds:['UNIT_001'],earnExplorationXp:true,food:[{itemId:'TRAVEL_RATION',quantity:34}]}};
 const saved=async()=>{const [r]=await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]);const [w]=await read('select gold::text as gold from public.character_wallets where character_id=$1',[C]);return {...r,wallet:Number(w.gold)}};
+const migratedState=structuredClone(afterMigration.state);
+// Locked/favorite provisions and locked individual stacks must not fund a paid mission.
+for(const protectedState of [
+ {...migratedState,settings:{...migratedState.settings,lockedItemIds:['TRAVEL_RATION']}},
+ {...migratedState,settings:{...migratedState.settings,favoriteItemIds:['TRAVEL_RATION']}},
+ {...migratedState,inventory:{...migratedState.inventory,stacks:migratedState.inventory.stacks.map(x=>({...x,locked:true}))},bank:{...migratedState.bank,stacks:migratedState.bank.stacks.map(x=>({...x,locked:true}))}},
+]){
+ await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(protectedState)]);
+ const before=await saved();
+ await assert.rejects(repo.dispatch(camp),/missing_material/);
+ assert.deepEqual(await saved(),before);
+}
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify({...migratedState,character:{...migratedState.character,gold:999}})]);
+await assert.rejects(repo.dispatch(camp),/wallet_reconciliation_required/);
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(migratedState)]);
 const initial=await saved();
+// Exercise the canonical save bridge with trusted synthetic regional counter
+// transitions, independently of the actual Asterfall camp tested below.
+const recruitmentGame=structuredClone(initial.state);
+recruitmentGame.account.companionUnlockProgress={'COMPANION_MISSIONS:REG_SUNSCAR':3,'COMPANION_S_GRADE:REG_SUNSCAR':1};
+const recruitmentAccount={version:'account-exploration-v1',accountId:A,xp:totalXpAtLevel(20),level:20,creditedDiscoveryIds:[],retainedSlots:1,sourceCharacterIds:[C]};
+const recruitmentBefore=loadScoutingGameReview(recruitmentGame,recruitmentAccount,{[C]:{accountId:A,characterId:C,explorationLevel:20,explorationXp:recruitmentAccount.xp,discoveredRouteIds:[],visitedZoneIds:[]}}, {[C]:[]},emptyScoutingHistory(),initial.wallet);
+assert.ok(!applyScoutingGameReview(recruitmentGame,recruitmentBefore,recruitmentBefore,Date.now()).account.unlockedCombatCompanionIds.includes('UNIT_014'));
+const recruitmentAfter=structuredClone(recruitmentBefore);
+recruitmentAfter.ledger.companionUnlockProgress={'COMPANION_MISSIONS:REG_SUNSCAR':4,'COMPANION_S_GRADE:REG_SUNSCAR':2};
+const recruited=applyScoutingGameReview(recruitmentGame,recruitmentBefore,recruitmentAfter,Date.now());
+assert.ok(recruited.account.unlockedCombatCompanionIds.includes('UNIT_014'),'fourth regional scouting claim must immediately recruit Oasis Djinnling');
+assert.ok(recruited.account.unlockedCombatCompanionIds.includes('UNIT_015'),'second regional S grade must immediately recruit Solar Scarab');
+assert.ok(!recruited.account.unlockedCombatCompanionIds.includes('UNIT_016'),'Prestige reward still requires its own challenge');
+assert.equal(recruited.account.unlockedCombatCompanionIds.filter(id=>id==='UNIT_014').length,1);
+assert.ok(!recruitmentGame.account.unlockedCombatCompanionIds.includes('UNIT_014'),'the pre-claim save must remain unchanged');
 failSave=true;
 try{await assert.rejects(repo.dispatch(camp),/injected_save_failure/);}finally{failSave=false;}
 assert.deepEqual(await saved(),initial);
@@ -110,6 +180,7 @@ assert.deepEqual(paid[0].reward,paid[1].reward);
 const after=await saved(),reward=paid[0].reward.companionReward;
 assert.equal(after.wallet,700+reward.gold);
 assert.equal(after.state.character.gold,after.wallet);
+assert.equal(after.state.account.companionUnlockProgress?.['COMPANION_MISSIONS:REG_001'],(debited.state.account.companionUnlockProgress?.['COMPANION_MISSIONS:REG_001']??0)+1,'a real camp claim increments regional recruitment progress exactly once');
 assert.equal(Number(after.revision),Number(debited.revision)+1);
 assert.equal((await read('select assignment_id from public.scouting_claims_v1 where account_id=$1',[A])).length,1);
 assert.equal((await repo.resolve({accountId:A,characterId:C,command:{operation:'claim',requestId:claim.requestId,assignmentId:camp.requestId}})).outcome,'committed');
@@ -151,6 +222,28 @@ assert.equal((await repo.claim({accountId:A,characterId:C,assignmentId:special.r
 assert.equal((await saved()).wallet,specialAfter.wallet);
 await assert.rejects(repo.dispatch({...special,requestId:'special_real_002'}),/special_mission_already_reserved/);
 
+// A real settled mapping must reach the same canonical save read by the
+// existing travel/quest policies, without altering unrelated resources.
+const mapped={accountId:A,characterId:C,requestId:'map_real_001',nowMs:0,command:{kind:'route',routeId:'scout2:SCOUT_SILVERBROOK',companionIds:[]}};
+const beforeMapping=await saved(),xpBeforeMapping=(await repo.snapshot(A,C)).account.xp;
+const mapStart=await repo.dispatch(mapped);
+assert.ok(!(await saved()).state.exploredRouteIds.includes('SCOUT_SILVERBROOK'));
+await db.transaction(async sql=>{
+ const [{payload}]=(await sql.query('select payload from scouting_qa.full_history_v1 where account_id=$1 for update',[A])).rows;
+ const r=payload.ledger.training.find(x=>x.requestId===mapped.requestId),duration=r.endsAt-r.startedAt;r.endsAt=Date.now()-1000;r.startedAt=r.endsAt-duration;
+ await sql.query('update scouting_qa.full_history_v1 set payload=$2::jsonb where account_id=$1 returning account_id',[A,JSON.stringify(payload)]);
+ await sql.query('update public.scouting_assignments_v1 set started_at=$3,ends_at=$4 where account_id=$1 and assignment_id=$2 returning assignment_id',[A,mapped.requestId,new Date(r.startedAt).toISOString(),new Date(r.endsAt).toISOString()]);
+});
+const mapClaim={accountId:A,characterId:C,assignmentId:mapStart.assignment.assignmentId,requestId:'map_claim_001',nowMs:0};
+const mappedResult=await repo.claim(mapClaim);
+assert.equal(mappedResult.explorationXpAwarded,42);
+assert.equal(mappedResult.snapshot.account.xp,xpBeforeMapping+42);
+assert.equal((await saved()).state.account.explorationProgress.xp,xpBeforeMapping+42);
+const afterMap=await saved();
+assert.ok(afterMap.state.exploredRouteIds.includes('SCOUT_SILVERBROOK'));
+assert.equal(afterMap.wallet,beforeMapping.wallet);
+assert.equal((await repo.claim(mapClaim)).idempotentReplay,true);
+assert.deepEqual(await saved(),afterMap);
 const authenticate=async token=>token==='Bearer qa-fixture'?{accountId:A}:null;
 const closedRuntime=createScoutingRuntimeReview({db,authenticate});
 const runtime=createScoutingRuntimeReview({db,authenticate,enabled:true,cutover:()=>({phase:'scouting',releaseGatesPassed:true})});

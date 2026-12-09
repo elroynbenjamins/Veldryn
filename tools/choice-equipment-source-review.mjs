@@ -11,9 +11,10 @@ export function auditChoiceEquipmentSourcesV2(s){
  assert.equal(s.sourceCommit,'087be0d98978c7fdf4889f9a1c4f74c13cafb233');
  assert.equal(s.sources.length,4);assert.ok(s.sources.every(x=>/^[a-f0-9]{40}$/.test(x.blobSha)));
  const items=new Map(s.entries.map(x=>[x.id,x])),sets=new Map(s.sets.map(x=>[x.id,x])),forge=new Map(s.forge.map(x=>[x.id,x])),recipes=new Map(s.recipes.map(x=>[x.id,x]));
- assert.equal(items.size,554);assert.equal(items.size,s.entries.length);assert.equal(sets.size,95);assert.equal(sets.size,s.sets.length);assert.equal(forge.size,169);assert.equal(forge.size,s.forge.length);assert.equal(recipes.size,338);assert.equal(recipes.size,s.recipes.length);
+ assert.equal(items.size,479);assert.equal(items.size,s.entries.length);assert.equal(sets.size,95);assert.equal(sets.size,s.sets.length);assert.equal(forge.size,94);assert.equal(forge.size,s.forge.length);assert.equal(recipes.size,188);assert.equal(recipes.size,s.recipes.length);
  assert.equal(s.retired.length,10);assert.equal(new Set(s.retired).size,10);for(const id of s.retired)assert.ok(!items.has(id)&&!forge.has(id));
  for(const x of items.values()){
+  assert.ok(!/^EQ2_(EXP_|SOLO_|ALT_(?!WEAPON))/.test(x.id),'retired armor single returned');
   assert.ok(slots.includes(x.slot)&&Number.isInteger(x.tier)&&x.tier>=1&&x.tier<=5);
   assert.equal(x.mayMint,false);assert.equal(x.mayEquip,false);assert.equal(x.combatEnabled,false);
   if(x.setId!==null){const set=sets.get(x.setId);assert.ok(set&&set.tier===x.tier&&set.members.includes(x.id));}

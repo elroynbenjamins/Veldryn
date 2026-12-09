@@ -52,6 +52,30 @@ def inventory():
         raise ValueError(f"Unexpected profile icon registry: {len(ids)} entries")
     return rows
 
+def verify_approved_portraits(rows):
+    # The original upload is preserved in Git history. Verify the exact
+    # bytes in the shipping locations rather than regenerating/re-encoding them.
+    manifest = json.loads((MOBILE / "art-review/manifest.json").read_text())
+    approved = manifest["assets"]
+    by_id = {icon_id: (path, cell) for icon_id, path, cell in rows}
+    if len(approved) != 40 or len({item["id"] for item in approved}) != 40:
+        raise ValueError("Expected 40 distinct owner-approved portraits")
+    for item in approved:
+        icon_id = item["id"]
+        path = (ROOT / item["suggestedRepositoryPath"]).resolve()
+        if icon_id not in by_id or by_id[icon_id] != (path, None):
+            raise ValueError(f"Approved portrait does not resolve to its exact runtime file: {icon_id}")
+        if (MOBILE / "assets").resolve() not in path.parents or path.suffix != ".webp":
+            raise ValueError(f"Unexpected approved portrait path: {path}")
+        data = path.read_bytes()
+        blob_hash = hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
+        if hashlib.sha256(data).hexdigest() != item["sha256"] or blob_hash != item["gitBlobSha"] or len(data) != item["bytes"]:
+            raise ValueError(f"Approved profile portrait bytes changed: {icon_id}")
+        with Image.open(path) as raw:
+            if raw.format != "WEBP" or data[12:16] != b"VP8L" or raw.size != (512, 512) or raw.mode != "RGBA" or raw.getchannel("A").getextrema() != (0, 255):
+                raise ValueError(f"Approved portrait format, size or alpha mismatch: {icon_id}")
+    print("Verified 40 exact approved lossless WebP runtime portraits")
+
 def open_source(path, cell):
     with Image.open(path) as raw:
         image = raw.convert("RGBA")
@@ -135,7 +159,9 @@ def main():
     references.mkdir(exist_ok=True)
     report = []
     sheets = []
-    for icon_id, path, cell in inventory():
+    inventory_rows = inventory()
+    verify_approved_portraits(inventory_rows)
+    for icon_id, path, cell in inventory_rows:
         original = open_source(path,cell)
         name = re.sub(r"[^a-zA-Z0-9_-]+","__",icon_id)+".webp"
         protected = icon_id in PROTECTED_REFERENCES

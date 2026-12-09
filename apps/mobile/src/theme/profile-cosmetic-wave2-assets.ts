@@ -87,12 +87,12 @@ export const WAVE2_ART:readonly Wave2CosmeticArt[]=[{
  ],
 }];
 export const WAVE2_PORTRAIT_ART:Readonly<Record<string,ImageSourcePropType>>={
- 'cosmetic:tideborne:portrait-siren':require('../../assets/profile-cosmetics-wave2/tideborne/siren.png'),
- 'cosmetic:tideborne:portrait-corsair':require('../../assets/profile-cosmetics-wave2/tideborne/corsair.png'),
+ 'cosmetic:tideborne:portrait-siren':require('../../assets/profile-cosmetics-wave2/tideborne/siren.webp'),
+ 'cosmetic:tideborne:portrait-corsair':require('../../assets/profile-cosmetics-wave2/tideborne/corsair.webp'),
  'cosmetic:clockwork:portrait-artificer':require('../../assets/profile-cosmetics-wave2/clockwork/artificer.png'),
  'cosmetic:clockwork:portrait-engineer':require('../../assets/profile-cosmetics-wave2/clockwork/engineer.png'),
  'cosmetic:stormforged:portrait-tempest':require('../../assets/profile-cosmetics-wave2/stormforged/tempest.png'),
  'cosmetic:stormforged:portrait-sentinel':require('../../assets/profile-cosmetics-wave2/stormforged/sentinel.png'),
- 'cosmetic:crimson-oath:portrait-justicar':require('../../assets/profile-cosmetics-wave2/crimson-oath/justicar.png'),
- 'cosmetic:crimson-oath:portrait-knight':require('../../assets/profile-cosmetics-wave2/crimson-oath/knight.png'),
+ 'cosmetic:crimson-oath:portrait-justicar':require('../../assets/profile-cosmetics-wave2/crimson-oath/justicar.webp'),
+ 'cosmetic:crimson-oath:portrait-knight':require('../../assets/profile-cosmetics-wave2/crimson-oath/knight.webp'),
 };

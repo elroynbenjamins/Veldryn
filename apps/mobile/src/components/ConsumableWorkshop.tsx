@@ -8,7 +8,6 @@ import {alchemyAvailability} from '../core/alchemy';
 import {alchemyPotionRows} from '../core/alchemy-workshop-choices';
 import {processingRunCapacity,processingRecipeDef} from '../core/processing';
 import {alchemyRecipeDef} from '../content/alchemy';
-import {activityQueueCapacity} from '../core/activity-queue';
 import type {GameCommand} from '../core/game-commands';
 import {QueueActivitySheet} from './QueueActivitySheet';
 import {GameButton} from './GameButton';
@@ -50,7 +49,7 @@ function timeLabel(seconds:number){
 
 /** Compact, one-tap Cooking/Alchemy. Only commands reserve materials; previews never mutate game state. */
 export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQueueCommand}:Props){
- const [queueOpenId,setQueueOpenId]=useState<string|null>(null);
+ const [queueBusy,setQueueBusy]=useState(false);
  const C=useGameTheme(),{gt,gl,language}=useGameplayText(),{width,fontScale}=useWindowDimensions();
  // Generate player-facing benefits from the same values used by combat and crafting.
  // Do not translate potion IDs, recipe IDs, or player-provided text.
@@ -99,7 +98,10 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQu
  }),[all,state,skillId,afkCap]);
  const counts=new Map(capacities);
  const count=(recipe:Recipe)=>counts.get(recipe.id)??0;
- const chosen=(recipe:Recipe)=>count(recipe)>0?Math.max(1,Math.min(count(recipe),selectedBatches[recipe.id]??1)):1;
+ const queueable=(recipe:Recipe)=>!!onQueueCommand&&!!(recipe.skillId==='alchemy'?alchemyRecipeDef(recipe.id):processingRecipeDef(recipe.id))&&recipe.level<=skillLevel;
+ const planningMax=(recipe:Recipe)=>queueable(recipe)?Math.min(10000,Math.floor(afkCap/professionActionPace(state,recipe,'batch').cycleSeconds)):count(recipe);
+ const chosen=(recipe:Recipe)=>planningMax(recipe)>0?Math.max(1,Math.min(planningMax(recipe),selectedBatches[recipe.id]??1)):1;
+ const canStart=(recipe:Recipe)=>count(recipe)>=chosen(recipe)&&recipe.id!==activeId;
  const visible=all.filter(r=>categoryOf(r)===category&&(!readyOnly||r.id===activeId||(r.level<=skillLevel&&count(r)>0)));
  const potionRows=skillId==='alchemy'&&category==='Potions'
   ?alchemyPotionRows(all.filter(r=>categoryOf(r)==='Potions'),count,skillLevel,{
@@ -107,17 +109,17 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQu
    }):[];
  const recipes=skillId==='alchemy'&&category==='Potions'?potionRows.map(row=>row.recipe):visible;
  const potionOptions=new Map<string,readonly Recipe[]>(potionRows.map(row=>[row.outputId,row.options] as const));
- const missingReason=(recipe:Recipe):string=>{
+ const missingReason=(recipe:Recipe,batches=1):string=>{
   if(recipe.level>skillLevel)return gt('Requires {skill} level {level}.',{skill:gl(skillId),level:recipe.level});
-  const goldShortfall=Math.max(0,recipe.gold-(state.character?.gold??0));
+  const goldShortfall=Math.max(0,recipe.gold*batches-(state.character?.gold??0));
   if(goldShortfall>0)return gt('Need {amount} more Gold',{amount:goldShortfall});
   const missing=recipe.inputs.find(input=>state.inventory.stacks.filter(row=>row.itemId===input.itemId).reduce((total,row)=>total+row.quantity,0)
-    +state.bank.stacks.filter(row=>row.itemId===input.itemId).reduce((total,row)=>total+row.quantity,0)<input.quantity);
+    +state.bank.stacks.filter(row=>row.itemId===input.itemId).reduce((total,row)=>total+row.quantity,0)<input.quantity*batches);
   if(missing){
    const owned=[...state.inventory.stacks,...state.bank.stacks].filter(row=>row.itemId===missing.itemId).reduce((total,row)=>total+row.quantity,0);
-   return gt('Need {amount} more {item}',{amount:missing.quantity-owned,item:itemName(missing.itemId)});
+   return gt('Need {amount} more {item}',{amount:missing.quantity*batches-owned,item:itemName(missing.itemId)});
   }
-  if(professionActionPace(state,recipe,'batch').cycleSeconds>afkCap)return gt('Not enough AFK time for one batch.');
+  if(professionActionPace(state,recipe,'batch').cycleSeconds*batches>afkCap)return gt('Not enough AFK time for one batch.');
   return gt('Requirements missing');
  };
  const detail=all.find(r=>r.id===detailId);
@@ -130,13 +132,14 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQu
   finally{busyRef.current=false;setBusy(false);}
  };
  const start=(recipe:Recipe)=>{
-  if(busyRef.current||recipe.id===activeId)return;
+  if(busyRef.current||queueBusy||recipe.id===activeId)return;
   setError('');
   // The player now chooses a fixed batch quantity in details before reserving.
   // A zero-max preview must never silently start a different run.
-  if(count(recipe)<1){setError(missingReason(recipe));if(skillId==='cooking')setDetailId(recipe.id);return;}
+  if(!canStart(recipe)){setError(missingReason(recipe,chosen(recipe)));if(skillId==='cooking')setDetailId(recipe.id);return;}
   void submit(recipe.id,chosen(recipe));
  };
+ const startAction=(recipe:Recipe)=> <GameButton title={recipe.id===activeId?gt('Active'):(recipe.skillId==='cooking'?gt('Start Cooking'):gt('Brew'))+' '+chosen(recipe)} loading={busy} disabled={busy||queueBusy||activeId===recipe.id||!canStart(recipe)} onPress={()=>start(recipe)}/>;
  const regionVariant=(recipe:Recipe)=>recipe.id.endsWith('_SUNSCAR')?'Sunscar':recipe.id.endsWith('_FROSTMARCH')?'Frostmarch':recipe.id.endsWith('_ASHLANDS')?'Ashlands':undefined;
  const effectiveScale=Math.max(fontScale,state.settings.textScale??1),mobile=width<(skillId==='cooking'?420:360)||effectiveScale>=1.3,stackPotion=width<340||effectiveScale>=1.3;
  /** Potion tiers are visual section breaks inside the existing Alchemy categories, not tabs. */
@@ -159,14 +162,11 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQu
       </View>
     </View>:null}
     <Text style={[s.caption,{color:C.muted}]}>{gt('Per batch')}: {recipe.output.quantity} {gt('items')} · {recipe.gold} {gt('Gold')} · {timeLabel(professionActionPace(state,recipe,'batch').cycleSeconds)} · +{recipe.xp} {gt('Base XP')}</Text>
-    {count(recipe)>0?<CraftQuantitySelector key={recipe.id} value={chosen(recipe)} max={count(recipe)} onChange={value=>setSelectedBatches(prev=>({...prev,[recipe.id]:value}))} disabled={busy||activeId===recipe.id} unit={gt('batches')} limitLabel={gt('Maximum production')+': '+count(recipe)}/>:null}
-     {count(recipe)>0?<Text style={[s.caption,{color:C.text}]}>{gt('Selected')}: {chosen(recipe)*recipe.output.quantity} {gt('items')} · {chosen(recipe)*recipe.gold} {gt('Gold')} · +{Math.floor(chosen(recipe)*professionActionPace(state,recipe,'batch').xpPerAction)} {gt('XP')} · {timeLabel(chosen(recipe)*professionActionPace(state,recipe,'batch').cycleSeconds)}</Text>:<Text style={[s.caption,{color:C.warning}]}>{activity?gt('Stop the current activity to release reserved materials before starting another recipe.'):missingReason(recipe)}</Text>}
+    {planningMax(recipe)>0?<CraftQuantitySelector key={recipe.id} value={chosen(recipe)} max={planningMax(recipe)} affordableMax={queueable(recipe)?count(recipe):undefined} presets={queueable(recipe)?[1,25,50,100]:undefined} onChange={value=>setSelectedBatches(prev=>({...prev,[recipe.id]:value}))} disabled={busy||queueBusy||(!queueable(recipe)&&activeId===recipe.id)} unit={gt('batches')} limitLabel={gt(queueable(recipe)?'Maximum craftable quantity':'Maximum production')+': '+count(recipe)}/>:null}
+     {planningMax(recipe)>0?<Text style={[s.caption,{color:C.text}]}>{gt('Selected')}: {chosen(recipe)*recipe.output.quantity} {gt('items')} · {chosen(recipe)*recipe.gold} {gt('Gold')} · +{Math.floor(chosen(recipe)*professionActionPace(state,recipe,'batch').xpPerAction)} {gt('XP')} · {timeLabel(chosen(recipe)*professionActionPace(state,recipe,'batch').cycleSeconds)}</Text>:<Text style={[s.caption,{color:C.warning}]}>{activity?gt('Stop the current activity to release reserved materials before starting another recipe.'):missingReason(recipe)}</Text>}
     <IngredientList inputs={recipe.inputs.map(input=>({...input,quantity:input.quantity*Math.max(1,chosen(recipe)),inventory:state.inventory.stacks.filter(stack=>stack.itemId===input.itemId).reduce((total,stack)=>total+stack.quantity,0),bank:state.bank.stacks.filter(stack=>stack.itemId===input.itemId).reduce((total,stack)=>total+stack.quantity,0)}))} numberMode={state.settings.numberMode} showStorage/>
-    <Pressable accessibilityRole="button" disabled={busy||activeId===recipe.id||count(recipe)<1} accessibilityState={{disabled:busy||activeId===recipe.id||count(recipe)<1}} onPress={()=>start(recipe)} style={[s.primary,{backgroundColor:C.accent,opacity:(busy||activeId===recipe.id||count(recipe)<1)?0.5:1}]}><Text style={[s.bold,{color:C.panel}]}>{activeId===recipe.id?gt('Active'):count(recipe)<1?missingReason(recipe):gt('Brew')+' '+chosen(recipe)+' '+gt('batches')}</Text></Pressable>
-    {onQueueCommand&&alchemyRecipeDef(recipe.id)?<>
-     <View style={{alignSelf:'flex-end'}}><GameButton compact tone="secondary" testID={'consumable-queue-'+recipe.id} title={queueOpenId===recipe.id?gt('Close'):'+ '+gt('Queue')} accessibilityLabel={gt('Add to queue')} disabled={busy||(queueOpenId!==recipe.id&&(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state))} onPress={()=>setQueueOpenId(value=>value===recipe.id?null:recipe.id)}/></View>
-     {queueOpenId===recipe.id?<QueueActivitySheet key={recipe.id} state={state} entry={{kind:'alchemy',targetId:recipe.id,craftBatchCount:50}} onClose={()=>setQueueOpenId(null)} onCommand={onQueueCommand}/>:null}
-    </>:null}
+    {!queueable(recipe)&&!canStart(recipe)&&activeId!==recipe.id&&planningMax(recipe)>0?<Text style={[s.caption,{color:C.warning}]}>{missingReason(recipe,chosen(recipe))}</Text>:null}
+    {queueable(recipe)?<QueueActivitySheet key={recipe.id} state={state} entry={{kind:recipe.skillId==='alchemy'?'alchemy':'processing',targetId:recipe.id}} sharedCraftCount={chosen(recipe)} startAction={startAction(recipe)} disabled={busy} onBusyChange={setQueueBusy} onClose={()=>setDetailId(null)} onCommand={onQueueCommand}/>:startAction(recipe)}
      {potionDef(recipe.output.itemId)?.effect.kind==='healing'?<Text style={[s.caption,{color:C.info}]}>{gt('Healing potions work between dungeon rooms, where food is disabled. Boss fights allow no healing potions. Choose a potion from the HP menu.')}</Text>:null}
   </View>
  );
@@ -238,16 +238,13 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQu
         {detailXp?.usingReservedRate?<Text style={[s.caption,{color:C.muted}]}>{ct('Current cooking run uses the XP rate reserved when it started.')}</Text>:null}
         {detailMeal?<><Text style={[s.buff,{color:C.info}]}>{cookingMealEffectText(language,detailMeal)} · {detailMeal.durationHours}h</Text><Text style={[s.caption,{color:C.muted}]}>{ct('Activate meal buffs from Inventory. Auto-eat only restores HP.')} {ct('Same meal extends duration up to {hours}h.',{hours:MAX_MEAL_BUFF_HOURS})}</Text></>:null}
         <Text style={[s.caption,{color:C.muted}]}>{gt('Per batch')}: {detail.output.quantity} {gt('items')} · {detail.gold} {gt('Gold')} · {timeLabel(professionActionPace(state,detail,'batch').cycleSeconds)}</Text>
-        {count(detail)>0?<CraftQuantitySelector key={detail.id} value={chosen(detail)} max={count(detail)} onChange={value=>setSelectedBatches(prev=>({...prev,[detail.id]:value}))} disabled={busy||activeId===detail.id} unit={gt('batches')} limitLabel={gt('Maximum production')+': '+count(detail)}/>:null}
-         {count(detail)>0?<Text style={[s.caption,{color:C.text}]}>{gt('Selected')}: {chosen(detail)*detail.output.quantity} {gt('items')} · {chosen(detail)*detail.gold} {gt('Gold')} ·  +{formatGameNumber(Math.min(detailXp?.remainingToCap??0,Math.floor((detailXp?.rawXpPerBatch??0)*chosen(detail)+1e-9)),state.settings.numberMode,language)} {gt('XP')} · {timeLabel(chosen(detail)*professionActionPace(state,detail,'batch').cycleSeconds)}</Text>:<Text style={[s.caption,{color:C.warning}]}>{activity?gt('Stop the current activity to release reserved materials before starting another recipe.'):missingReason(detail)}</Text>}
+        {planningMax(detail)>0?<CraftQuantitySelector key={detail.id} value={chosen(detail)} max={planningMax(detail)} affordableMax={queueable(detail)?count(detail):undefined} presets={queueable(detail)?[1,25,50,100]:undefined} onChange={value=>setSelectedBatches(prev=>({...prev,[detail.id]:value}))} disabled={busy||queueBusy||(!queueable(detail)&&activeId===detail.id)} unit={gt('batches')} limitLabel={gt(queueable(detail)?'Maximum craftable quantity':'Maximum production')+': '+count(detail)}/>:null}
+         {planningMax(detail)>0?<Text style={[s.caption,{color:C.text}]}>{gt('Selected')}: {chosen(detail)*detail.output.quantity} {gt('items')} · {chosen(detail)*detail.gold} {gt('Gold')} ·  +{formatGameNumber(Math.min(detailXp?.remainingToCap??0,Math.floor((detailXp?.rawXpPerBatch??0)*chosen(detail)+1e-9)),state.settings.numberMode,language)} {gt('XP')} · {timeLabel(chosen(detail)*professionActionPace(state,detail,'batch').cycleSeconds)}</Text>:<Text style={[s.caption,{color:C.warning}]}>{activity?gt('Stop the current activity to release reserved materials before starting another recipe.'):missingReason(detail)}</Text>}
         <IngredientList inputs={detail.inputs.map(r=>({...r,quantity:r.quantity*Math.max(1,chosen(detail)),inventory:state.inventory.stacks.filter(s=>s.itemId===r.itemId).reduce((n,s)=>n+s.quantity,0),bank:state.bank.stacks.filter(s=>s.itemId===r.itemId).reduce((n,s)=>n+s.quantity,0)}))} numberMode={state.settings.numberMode} showStorage/>
         {skillId==='alchemy'&&potionDef(detail.output.itemId)?.effect.kind==='healing'?<Text style={[s.caption,{color:C.info}]}>{gt('Healing potions work between dungeon rooms, where food is disabled. Boss fights allow no healing potions. Choose a potion from the HP menu.')}</Text>:null}
       </ScrollView>
-      <Pressable accessibilityRole="button" accessibilityState={{disabled:busy||count(detail)<1||activeId===detail.id,busy}} disabled={busy||count(detail)<1||activeId===detail.id} onPress={()=>start(detail)} style={[s.primary,{backgroundColor:C.accent,opacity:(busy||count(detail)<1)?0.5:1}]}><Text style={[s.bold,{color:C.panel}]}>{activeId===detail.id?gt('Active'):busy?gt('Starting…'):skillId==='cooking'?gt('Start Cooking'):gt('Start Brewing')}</Text></Pressable>
-      {onQueueCommand&&(skillId==='alchemy'?alchemyRecipeDef(detail.id):processingRecipeDef(detail.id))?<>
-       <View style={{alignSelf:'flex-end'}}><GameButton compact tone="secondary" testID={'consumable-queue-'+detail.id} title={queueOpenId===detail.id?gt('Close'):'+ '+gt('Queue')} accessibilityLabel={gt('Add to queue')} disabled={busy||(queueOpenId!==detail.id&&(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state))} onPress={()=>setQueueOpenId(value=>value===detail.id?null:detail.id)}/></View>
-       {queueOpenId===detail.id?<QueueActivitySheet key={detail.id} state={state} entry={{kind:skillId==='alchemy'?'alchemy':'processing',targetId:detail.id,craftBatchCount:50}} onClose={()=>setQueueOpenId(null)} onCommand={onQueueCommand}/>:null}
-      </>:null}
+    {!queueable(detail)&&!canStart(detail)&&activeId!==detail.id&&planningMax(detail)>0?<Text style={[s.caption,{color:C.warning}]}>{missingReason(detail,chosen(detail))}</Text>:null}
+    {queueable(detail)?<QueueActivitySheet key={detail.id} state={state} entry={{kind:detail.skillId==='alchemy'?'alchemy':'processing',targetId:detail.id}} sharedCraftCount={chosen(detail)} startAction={startAction(detail)} disabled={busy} onBusyChange={setQueueBusy} onClose={()=>setDetailId(null)} onCommand={onQueueCommand}/>:startAction(detail)}
       {error?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[s.caption,{color:C.bad}]}>{error}</Text>:null}
     </>:null}
   </GameModalSurface>

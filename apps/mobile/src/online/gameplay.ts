@@ -27,8 +27,8 @@ export function createOnlineGameRepository(accountId:string){
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
   try{const response=await fetch(`${url}/functions/v1/gameplay`,{method:body?'POST':'GET',signal:controller.signal,headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:key,'Content-Type':'application/json',...compactHeaders},body:body?JSON.stringify(body):undefined});
    const payload=await response.json();if(!response.ok)throw new OnlineCommandError(payload.error??payload.message??'Online service unavailable.',response.status>=400&&response.status<500&&![408,426,429].includes(response.status));if(body?.command?.type===ULTRA_LUXE_FULL_SET_COMMAND){
-    if(!payload?.gameplay||payload.gameplay.accountId!==accountId||payload.nameSelection?.accountId!==accountId||typeof payload.replayed!=='boolean')throw new Error('Full set readback unavailable. Retry the pending action.');
-    return {...payload.gameplay,ultraLuxeNameSelection:payload.nameSelection,ultraLuxeFullSetReplayed:payload.replayed} as OnlineSnapshot;
+    if(!payload?.gameplay||payload.gameplay.accountId!==accountId||payload.nameSelection?.accountId!==accountId||payload.badgeSelection?.accountId!==accountId||typeof payload.replayed!=='boolean')throw new Error('Full set readback unavailable. Retry the pending action.');
+    return {...payload.gameplay,ultraLuxeNameSelection:payload.nameSelection,ultraLuxeBadgeSelection:payload.badgeSelection,ultraLuxeFullSetReplayed:payload.replayed} as OnlineSnapshot;
    }
    if(!negotiated){
     if(compactEnabled){if(payload?.snapshotDeltaV1!==undefined)throw Error('unexpected_compact_snapshot');return decodeWireSnapshotV1(payload,accountId,null,!!body).snapshot as unknown as OnlineSnapshot;}

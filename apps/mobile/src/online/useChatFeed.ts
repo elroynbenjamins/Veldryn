@@ -88,6 +88,23 @@ function getFeed<T>(accountId:string,options:FeedOptions<T>):FeedEntry<T>{
  return entry;
 }
 
+/** Remove an acknowledged block from every cached conversation for this viewer.
+ * setValue also invalidates older in-flight reads; inactive feeds catch up on resume.
+ */
+export function refreshChatFeedsAfterBlock(viewerAccountId:string,blockedId:string,blocked:boolean){
+ if(!viewerAccountId)return;
+ const filter=(rows:unknown[])=>rows.filter(row=>!row||typeof row!=='object'||!('account_id' in row)||row.account_id!==blockedId);
+ for(const entry of feeds.values()){
+  if(entry.accountId!==viewerAccountId)continue;
+  if(blocked)entry.cache.setValue((value:unknown)=>{
+   if(Array.isArray(value))return filter(value);
+   if(value&&typeof value==='object'&&'messages' in value&&Array.isArray(value.messages))return {...value,messages:filter(value.messages)};
+   return value;
+  });
+  void entry.cache.refresh(true);
+ }
+}
+
 export function useChatFeed<T>(options:FeedOptions<T>){
  const {session}=useAuthSession(),accountId=session?.user.id??'',active=options.active??true;
  const entry=useMemo(()=>accountId?getFeed(accountId,options):null,[accountId,options.key]);

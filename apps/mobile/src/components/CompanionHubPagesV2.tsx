@@ -64,7 +64,7 @@ export function CompanionSanctuaryV2({state,now,busy,onAct,onClaim,onOpenChallen
 
   <Text accessibilityRole="header" style={s.section}>{t('Companion Quarters')}</Text>
   {ownedIds.length?<View style={s.card}>
-   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.picker}>
+   <ScrollView horizontal showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.picker}>
     {ownedIds.map(id=>{const def=combatCompanionDef(id)!,art=companionArtSource(id),active=id===selected,level=companionHousingTier(id,clean.account.companionHousingTiers);
      return <Pressable key={id} accessibilityRole="button" accessibilityState={{selected:active}} accessibilityLabel={def.name+' · '+t('Housing Tier {value0}',{value0:level})} onPress={()=>setSelected(id)} style={({pressed})=>[s.pick,{borderColor:active?accent:C.line},active&&s.pickActive,pressed&&s.pressed]}>
       {art?<Image source={art} resizeMode="contain" style={s.pickArt}/>:null}

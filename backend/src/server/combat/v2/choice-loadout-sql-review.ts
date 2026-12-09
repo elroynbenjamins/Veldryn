@@ -4,7 +4,7 @@
 import {savedCombatChoiceLevelV2} from './solo-reward-xp-projection-review';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
-import {assertChoiceLoadoutStateV2,planChoiceLoadoutMutationV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from './choice-loadout-review';
+import {assertChoiceLoadoutStateV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from './choice-loadout-review';
 import type {CombatV2SqlPool,CombatV2RewardSqlTransaction} from './solo-reward-transactional-store';
 import {projectChoiceLoadoutsV2} from './choice-loadout-view-review';
 export type ChoiceLoadoutScopeV2={accountId:string;characterId:string;classId:ClassIdV2;level:number};
@@ -35,15 +35,26 @@ export interface ChoiceLoadoutSqlDepsV2{
   * records and require approved migration disposition. No implicit empty seed. */
  resolveInitial:(tx:CombatV2RewardSqlTransaction,ctx:ChoiceLoadoutContextV2)=>Promise<ChoiceLoadoutStateV2>;
 }
+/** Candidate encounter issuer binding. The actual issuer must write and
+ * read back its immutable snapshot on the SAME SQL transaction. */
+export type LockedChoiceEncounterV2={
+ readonly reservationId:string;readonly accountId:string;readonly characterId:string;
+ readonly gameRevision:string;readonly buildRevision:number;
+ readonly selected:ReturnType<typeof selectedChoiceLoadoutV2>;
+ readonly digest:string;
+};
+export type ChoiceEncounterWriteProofV2=Pick<LockedChoiceEncounterV2,'reservationId'|'accountId'|'characterId'|'gameRevision'|'buildRevision'|'digest'>;
+type EncounterRequest={reservationId:string;actorId:string;persist:(tx:CombatV2RewardSqlTransaction,source:LockedChoiceEncounterV2)=>Promise<ChoiceEncounterWriteProofV2>};
 type Row={account_id:string;revision:string;state:ChoiceLoadoutStateV2};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const fail=(code:string):never=>{throw Error('choice_loadout_sql_'+code);};
 function revision(raw:string){const n=Number(raw);if(!/^[0-9]+$/.test(raw)||!Number.isSafeInteger(n)||n<1||n>=Number.MAX_SAFE_INTEGER)fail('revision');return n;}
 export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
  if(!deps?.pool||typeof deps.resolveContext!=='function'||typeof deps.resolveInitial!=='function')fail('dependencies');
- async function execute(accountId:string,characterId:string,command?:{requestId:string;request:ChoiceLoadoutMutationV2}){
+ async function execute(accountId:string,characterId:string,command?:{requestId:string;request:ChoiceLoadoutMutationV2},encounter?:EncounterRequest){
   if(!uuid.test(accountId)||!uuid.test(characterId))fail('scope');
   if(command&&!/^[A-Za-z0-9_:-]{1,128}$/.test(command.requestId))fail('request_id');
+  if(encounter&&(command||!/^[A-Za-z0-9_:-]{1,128}$/.test(encounter.reservationId)||!/^[A-Za-z0-9_:-]{1,128}$/.test(encounter.actorId)||typeof encounter.persist!=='function'))fail('encounter_scope');
   // Snapshot before any asynchronous work. Exact canonical fingerprint includes slot and revision.
   const mutation=command?structuredClone(command):undefined;
   const fingerprint=mutation?enemyV2SnapshotDigest(mutation.request):null;
@@ -85,10 +96,25 @@ export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
      if(receipt.rows.length!==1)fail('receipt');
     }
    }
+   let encounterSource:LockedChoiceEncounterV2|null=null;
+   if(encounter){
+    if(ctx.busyReason)fail('encounter_busy');
+    if(!stored)fail('encounter_build_not_persisted');
+    // No client-selected slot. Freeze exactly the currently active preset,
+    // tree and effects with the same locked account/game/build revisions.
+    const selected=selectedChoiceLoadoutV2(current,ctx,encounter.actorId);
+    const payload={reservationId:encounter.reservationId,accountId,characterId,gameRevision:game.rows[0].revision,buildRevision:current.builds.revision,selected};
+    const digest=enemyV2SnapshotDigest(payload);
+    encounterSource={...payload,digest};
+    const proof=await encounter.persist(tx,structuredClone(encounterSource));
+    if(!proof||proof.reservationId!==payload.reservationId||proof.accountId!==accountId||proof.characterId!==characterId||
+     proof.gameRevision!==payload.gameRevision||proof.buildRevision!==payload.buildRevision||proof.digest!==digest)fail('encounter_write_proof');
+   }
    const view=projectChoiceLoadoutsV2(current,ctx);
    await tx.query('COMMIT');open=false;
-   return {state:structuredClone(current),view,receiptRevision};
+   return {state:structuredClone(current),view,receiptRevision,encounterSource:structuredClone(encounterSource)};
   }catch(e){if(open)try{await tx.query('ROLLBACK');}catch{/* preserve original */}throw e;}finally{tx.release();}
  }
- return {read:(accountId:string,characterId:string)=>execute(accountId,characterId),mutate:(accountId:string,characterId:string,requestId:string,request:ChoiceLoadoutMutationV2)=>execute(accountId,characterId,{requestId,request})};
+ return {read:(accountId:string,characterId:string)=>execute(accountId,characterId),mutate:(accountId:string,characterId:string,requestId:string,request:ChoiceLoadoutMutationV2)=>execute(accountId,characterId,{requestId,request}),
+  freezeSelectedForEncounter:(accountId:string,characterId:string,encounter:EncounterRequest)=>execute(accountId,characterId,undefined,encounter)};
 }

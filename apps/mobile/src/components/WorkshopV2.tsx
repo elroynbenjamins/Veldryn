@@ -16,7 +16,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
 import {DisclosureV2,FilterChipV2,ScreenHeadingV2} from './GameUiV2';
 import {ReviewMaterialArtworkV2} from './ReviewMaterialArtworkV2';
-import {MaterialSourceInspectorV2} from './MaterialSourceInspectorV2';
+import {ResourceCodexDetailSheet} from '../screens/ResourceCodexScreen';
 import {hasEq2Icon} from '../theme/eq2-icons.generated';
 import {hasResourceArtwork} from '../theme/resource-assets';
 import {hasGemArtworkV1,hasRawGemArtworkV1} from '../theme/gem-assets';
@@ -56,13 +56,14 @@ function rarityTone(rarity:string,C:ThemeColors){
  return rarity==='common'?C.muted:C.dark?meta.color:meta.lightTextColor;
 }
 
-export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=false,onScreenChange,initialPieceId,onNavigate}:{
+export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=false,onScreenChange,initialPieceId,onNavigate,onOpenCompanions}:{
  /** Opens straight on this piece (a guided link); Back returns to the Codex. */
  initialPieceId?:string;
  state:GameState;onExit?:()=>void;exitLabel?:string;notice?:string;forge?:WorkshopForgeActionsV2;
  scope?:WorkshopScopeV2;embedded?:boolean;
  /** Leaves the Workshop for a material's own source, so a crafted input opens its recipe. */
  onNavigate?:(destination:WorkingTowardDestination)=>void;
+ onOpenCompanions?:()=>void;
  /** Called after moving between Codex, Set and Piece, so an embedding screen can scroll back to the top. */
  onScreenChange?:()=>void;
 }){
@@ -74,7 +75,7 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
   const linked=initialPieceId?workshopPieceV2(initialPieceId,player.classId,false):undefined;
   return {screen:linked?'piece':'codex',pieceId:linked?.id,from:'codex',tier:linked?.tier??startTier(tiers,player,scope),profession:scope??'all',tab:'sets',equippable:true};
  });
- const go=(patch:Partial<View_>)=>{setV(old=>({...old,...patch}));if(patch.screen||patch.material!==undefined||'material' in patch)onScreenChange?.();};
+ const go=(patch:Partial<View_>)=>{setV(old=>({...old,...patch}));if(patch.screen)onScreenChange?.();};
  const set=v.setId?workshopSetV2(v.setId,player.classId,!v.equippable):undefined;
  const piece=v.pieceId?workshopPieceV2(v.pieceId,player.classId,!v.equippable):undefined;
  const back=()=>v.material?go({material:undefined}):v.screen==='piece'?go({screen:v.from==='set'&&set?'set':'codex'}):v.screen==='set'?go({screen:'codex'}):onExit?.();
@@ -89,18 +90,18 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
    {v.screen==='codex'&&forge&&!embedded?<ForgeQueue forge={forge} s={s} C={C}/>:null}
    {v.screen==='codex'?<Codex v={v} go={go} tiers={tiers} player={player} scope={scope} xp={scope?skillProgress(state,scope):undefined} s={s} C={C} accent={accent}/>:null}
    {v.screen==='set'&&set?<SetPage set={set} player={player} s={s} C={C} open={id=>go({screen:'piece',pieceId:id,from:'set'})}/>:null}
-   {v.material?<MaterialSourceInspectorV2 itemId={v.material} launchCandidate returnLabel="Back" onClose={()=>go({material:undefined})}/>
-    :v.screen==='piece'&&piece?<PiecePage piece={piece} player={player} forge={forge} state={state} onNavigate={onNavigate} openMaterial={id=>go({material:id})} s={s} C={C}/>:null}
+   {v.screen==='piece'&&piece?<PiecePage piece={piece} player={player} forge={forge} state={state} onNavigate={onNavigate} openMaterial={id=>go({material:id})} s={s} C={C}/>:null}
+   {v.material?<ResourceCodexDetailSheet key={v.material} itemId={v.material} state={state} onClose={()=>go({material:undefined})} onNavigateSource={onNavigate} onOpenCompanions={onOpenCompanions}/>:null}
  </>;
  if(embedded)return <View style={s.embedded}>
-  {nested&&!v.material?<ScreenHeadingV2 title={title} domain="crafting" onBack={back} backLabel={v.screen==='piece'&&v.from==='set'&&set?'Back to '+set.shortName:'Back to '+codexTitle}/>:null}
+  {v.screen!=='codex'?<ScreenHeadingV2 title={title} domain="crafting" onBack={back} backLabel={v.screen==='piece'&&v.from==='set'&&set?'Back to '+set.shortName:'Back to '+codexTitle}/>:null}
   {body}
  </View>;
  return <View style={s.root}>
   {/* The Codex needs no heading row: the tier banner names the place, and Android back / the tab bar leave the route. */}
   {nested?<View style={s.head}><ScreenHeadingV2 title={title} domain="crafting" onBack={back} backLabel="Back"/></View>
    :notice&&v.screen==='codex'?<View style={s.head}><Text style={[typography.caption,{color:C.muted}]}>{notice}</Text></View>:null}
-  <ScrollView key={(v.material??'')+v.screen+(v.screen==='codex'?'':v.screen==='set'?v.setId:v.pieceId)} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{body}</ScrollView>
+  <ScrollView key={v.screen+(v.screen==='codex'?'':v.screen==='set'?v.setId:v.pieceId)} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{body}</ScrollView>
  </View>;
 }
 
@@ -348,18 +349,18 @@ function RecipeCard({recipe,player,state,onNavigate,openMaterial,s,C}:{recipe:Re
   </View>;
 }
 
-/** A material the player makes themselves opens its own recipe; anything else opens the source codex. */
+/** Every material opens the shared Codex; craftable inputs also retain a separate recipe shortcut. */
 function MaterialSourceLink({itemId,name,state,onNavigate,openMaterial,s,C}:{itemId:string;name:string;state:GameState;onNavigate?:(destination:WorkingTowardDestination)=>void;openMaterial:(id:string)=>void;s:S;C:ThemeColors}){
  const craft=useMemo(()=>{
   if(!onNavigate)return undefined;
   const source=workingTowardItemSourceEntries(state,itemId)[0]?.destination;
   return source?.kind==='skills'&&source.recipeId?source:undefined;
  },[state,itemId,onNavigate]);
- const label=craft?'Craft it ›':'Where to get it ›';
- return <Pressable accessibilityRole="button" accessibilityLabel={craft?'Craft '+name:'Where to get '+name}
-  onPress={()=>craft&&onNavigate?onNavigate(craft):openMaterial(itemId)} style={({pressed})=>[s.linkRow,pressed&&s.pressed]}>
+ const label='Where to get it ›';
+ return <View><Pressable accessibilityRole="button" accessibilityLabel={'Where to get '+name}
+  onPress={()=>openMaterial(itemId)} style={({pressed})=>[s.linkRow,pressed&&s.pressed]}>
   <Text style={[typography.bodyStrong,{color:C.accent}]}>{label}</Text>
- </Pressable>;
+ </Pressable>{craft&&onNavigate?<Pressable accessibilityRole="button" accessibilityLabel={'Craft '+name} onPress={()=>onNavigate(craft)} style={s.linkRow}><Text style={[typography.bodyStrong,{color:C.accent}]}>Craft it ›</Text></Pressable>:null}</View>;
 }
 
 const STAT_KEYS=['attack','defense','hp'] as const;

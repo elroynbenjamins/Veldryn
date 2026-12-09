@@ -1,6 +1,7 @@
 import {createCharacter,newGame} from '../src/core/game';
 import {resourceCodexEntries,resourceCodexCategoryEntries,resourceCodexMatchesCategory,resourceCodexQuantity,resourceCodexSources,resourceCodexUse,companionMaterialUseLabels,RESOURCE_CATEGORIES} from '../src/core/resource-codex';
 import {COMPANION_MISSIONS} from '../../../backend/src/server/companions/content';
+import {recipeCodexUsesIngredient} from '../src/core/recipe-codex';
 import {COMBAT_COMPANIONS} from '../src/content/combat-companions';
 
 function assert(condition:unknown,message:string):asserts condition{if(!condition)throw new Error(message)}
@@ -51,3 +52,12 @@ assert(companionMaterialUseLabels('RUNEBOUND_CORE').includes('Runebound Sentry a
 assert(companionMaterialUseLabels('RUNEBOUND_CORE').includes('Expedition Pens upgrade'),'Runebound Core inspector must identify Sanctuary consumer');
 assert(companionMaterialUseLabels('ECHO_BAT_WING').length===0,'No generic companion use may be invented for an unresolved item');
 console.log('PASS: Account Resource Codex cached catalog, companion categories, responsive sources and live balances');
+
+const coreEntry=byId('RUNEBOUND_CORE')!;
+const coreSources=resourceCodexSources(state,coreEntry);
+assert(coreSources.some(source=>source.title==='Runebound Miner'&&source.detail.includes('3.8%')),'Core must expose normalized Miner odds');
+assert(coreSources.some(source=>source.title==='Fallen Sentinel'&&source.detail.includes('5.7%')),'Core must expose normalized Sentinel odds');
+assert(coreSources.some(source=>source.title==='Rare monthly quest'&&source.status==='locked'),'Core quest option must explain level gate');
+const highState={...state,character:{...state.character!,level:20}};
+assert(resourceCodexSources(highState,coreEntry).some(source=>source.title==='Rare monthly quest'&&source.detail.includes('3 per claim')&&source.status==='info'),'Core quest option must match eligible reward');
+assert(recipeCodexUsesIngredient('RUNEBOUND_CORE').some(entry=>entry.outputId.startsWith('EQ2_')&&entry.recipe.inputs.some(input=>input.itemId==='RUNEBOUND_CORE'&&input.quantity===1)),'Live EQ2 recipes must appear in Core usage');

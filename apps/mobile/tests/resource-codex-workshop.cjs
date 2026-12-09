@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const workshop=read('src/components/WorkshopV2.tsx'),codex=read('src/screens/ResourceCodexScreen.tsx');
+assert.match(workshop,/<ResourceCodexDetailSheet/);
+assert.doesNotMatch(workshop,/MaterialSourceInspectorV2/);
+assert.match(codex,/export function ResourceCodexDetailSheet/);
+assert.match(codex,/<ResourceCodexDetailSheet/);
+assert.match(workshop,/if\(patch.screen\)onScreenChange/);
+assert.match(workshop,/key=\{v.screen\+/);
+assert.match(workshop,/onPress=\{\(\)=>openMaterial\(itemId\)\}/);
+for(const p of ['src/screens/ForgeScreen.tsx','src/screens/ForgeV2Screen.tsx','src/screens/SkillsScreen.tsx'])assert.match(read(p),/onOpenCompanions=/);
+console.log('PASS: shared Codex material sheet, stable Workshop return, all live Forge hosts');

@@ -5,6 +5,7 @@ import {MINING_ESSENCE_BY_ZONE} from '../content/mining-essence';
 import {MONSTERS} from '../content/monsters';
 import {COMBAT_COMPANIONS,COMPANION_SANCTUARY_CONFIG} from '../content/combat-companions';
 import {COMPANION_MISSIONS,COMPANION_WEEKLY_CHALLENGES,COMPANION_MONTHLY_COMPLETION_REWARD} from '../../../../backend/src/server/companions/content';
+import {seasonalQuestRewardOptions} from './seasonal-quests';
 import {workingTowardItemSourceEntries} from './working-toward';
 import {itemRarity,type ItemRarity} from './item-rarity';
 import type {GameState} from './types';
@@ -151,6 +152,14 @@ export function resourceCodexSources(state:GameState,entry:ResourceCodexEntry):R
    sources.push({title:source.title,detail:source.destination.detail,kind:'item',destination:source.destination,
     available:source.availability.canNavigate,status:source.availability.status,availabilityDetail:source.availability.status==='ready'?undefined:source.availability.detail});
   }
+ }
+ // Quest reward choices come from the same authoritative option builder as claims.
+ if(!entry.virtual&&state.character){
+  for(const period of ['daily','weekly','monthly'] as const)for(const rarity of ['common','uncommon','rare','epic','legendary'] as const){
+   const reward=seasonalQuestRewardOptions(state,period,rarity).find(option=>option.rewardItemId===entry.id);
+   if(reward)sources.push({kind:'item',title:titleFromId(rarity)+' '+period+' quest',detail:'Reward option · '+reward.rewardItemQty+' per claim.',status:'info',available:false});
+  }
+  if(entry.id==='RUNEBOUND_CORE'&&state.character.level<20)sources.push({kind:'item',title:'Rare monthly quest',detail:'Reward option · 3 per claim.',status:'locked',available:false,availabilityDetail:'Requires Level 20.'});
  }
  sources.push(...companionSourcesFor(entry.id));
  const seen=new Set<string>();

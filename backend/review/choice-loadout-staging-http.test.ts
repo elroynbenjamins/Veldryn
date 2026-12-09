@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {parseProductionChoiceSaveGateV2,sameProductionChoiceSaveGateV2,CHOICE_PRODUCTION_SAVE_GATE_SQL} from './choice-loadout-production-gate';
 import {createStagingChoiceHttpV2,STAGING_CHOICE_PROJECT_URL,createProductionChoiceHttpV2,PRODUCTION_CHOICE_PROJECT_URL} from './choice-loadout-staging-http';
 import {choiceDatabaseMatchesProjectV2} from './choice-loadout-project-scope';
 import {readStagingChoiceActivityV2,CHOICE_ACTIVITY_SQL_V2,readProductionChoiceActivityV2,CHOICE_MARKET_SCHEMA_PROOF_SQL_V2,CHOICE_LEGACY_MARKET_ACTIVITY_SQL_V2} from './choice-loadout-activity-sql';
@@ -8,6 +9,18 @@ const A='00000000-0000-4000-8000-000000000001',C='00000000-0000-4000-8000-000000
 const scope={accountId:A,characterId:C,classId:'WAYFINDER' as const,level:25},game={character_id:C,revision:'9',state:{}};
 const flags={dungeon:false,world_boss:false,party_event:false,guild_pve:false,equipment_transfer:false};
 async function main(){
+ assert.match(CHOICE_PRODUCTION_SAVE_GATE_SQL,/exposure='server_only'/);
+ assert.match(CHOICE_PRODUCTION_SAVE_GATE_SQL,/rollout_percent=100/);
+ assert.match(CHOICE_PRODUCTION_SAVE_GATE_SQL,/active_until>statement_timestamp/);
+ const enabled=parseProductionChoiceSaveGateV2([{current_value:{mode:'save_only',accounts:[B,A]}}]);
+ assert.deepEqual(enabled,[A,B]);
+ assert.equal(sameProductionChoiceSaveGateV2(enabled!,[A,B]),true);
+ assert.equal(sameProductionChoiceSaveGateV2(enabled!,[A]),false);
+ assert.equal(sameProductionChoiceSaveGateV2(enabled!,null),false);
+ for(const current_value of [null,{},[],{mode:'combat',accounts:[A]},{mode:'save_only',accounts:[]},{mode:'save_only',accounts:[A,A]},{mode:'save_only',accounts:['*']},{mode:'save_only',accounts:[A],other:true}])assert.equal(parseProductionChoiceSaveGateV2([{current_value}]),null);
+ assert.equal(parseProductionChoiceSaveGateV2([]),null);
+ assert.equal(parseProductionChoiceSaveGateV2([{current_value:{mode:'save_only',accounts:[A]}},{current_value:{mode:'save_only',accounts:[B]}}]),null);
+
  let checked=0;
  const read=(row:unknown)=>readStagingChoiceActivityV2({query:async <Row>(sql:string,args?:readonly unknown[])=>{
   assert.equal(sql,CHOICE_ACTIVITY_SQL_V2);assert.deepEqual(args,[A]);checked++;return {rows:[row] as Row[]};

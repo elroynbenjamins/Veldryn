@@ -34,6 +34,7 @@ function createSaveOnlyChoiceHttpV2(deps:Dependencies,expectedProject:string){
    // Pilot one normal combat build only. Existing activity presets are not
    // mutated; final paid-slot policy remains separate from this test.
    resolveCombatSlots:async()=>[0],
+   inheritSingleSlotEquipment:expectedProject===PRODUCTION_CHOICE_PROJECT_URL,
    readActivity:expectedProject===PRODUCTION_CHOICE_PROJECT_URL?readProductionChoiceActivityV2:readStagingChoiceActivityV2,
   }),resolveInitial:resolveCanonicalFirstChoiceV2});
  return async(req:Request)=>{

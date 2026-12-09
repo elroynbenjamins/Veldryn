@@ -113,6 +113,17 @@
         "EXPO_PUBLIC_SOCIAL_NAMES_PRODUCTION_ENABLED": "false",
         "EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED": "true"
       }
+    },
+    "production-choice": {
+      "extends": "production",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_NO_DOTENV": "1",
+        "EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE": "true"
+      }
     }
   },
   "submit": {

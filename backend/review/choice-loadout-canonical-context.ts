@@ -136,11 +136,25 @@ export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV
     !Array.isArray(activity.checked)||activity.checked.length!==CHOICE_ACTIVITY_GUARDS_V2.length||new Set(activity.checked).size!==CHOICE_ACTIVITY_GUARDS_V2.length||
     CHOICE_ACTIVITY_GUARDS_V2.some(mode=>!activity.checked.includes(mode))||
     !(activity.busyReason===null||CHOICE_ACTIVITY_GUARDS_V2.includes(activity.busyReason)))return fail('activity_unverified');
-  const {state}=validState(game,scope);
+  const {state,selected}=validState(game,scope);
   const savedActivity=state.character?.id===scope.characterId?state.activity:state.otherCharacters?.find(x=>x.character.id===scope.characterId)?.activity;
   // A stale external "idle" proof must never bypass the canonical combat flag.
   const busyReason=savedActivity?.kind==='combat'?'combat':activity.busyReason??undefined;
-  const context:ChoiceLoadoutContextV2={policyVersion:CONSTELLATION_POLICY_VERSION_V2,authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:inventory.verified,catalog:inventory.catalog,
+  let inheritedCombatGear:LoadoutGearV2|null|undefined;
+  if(deps.inheritSingleSlotEquipment){
+   inheritedCombatGear={};
+   if(slots.length!==1||slots[0]!==0)return fail('inherit_slot_policy');
+   const gear=record(selected.equipment)?selected.equipment:{},markers=record(selected.equipmentInstanceIds)?selected.equipmentInstanceIds:{};
+   for(const [slot,itemId] of Object.entries(gear)){
+    if(itemId===undefined||itemId===null||itemId==='')continue;
+    const marker=markers[slot];
+    if(!GEAR_SLOTS_V2.includes(slot as typeof GEAR_SLOTS_V2[number])||typeof itemId!=='string'||typeof marker!=='string'||
+     !inventory.exactCopies.some(copy=>copy.location==='equipped'&&copy.itemId===itemId&&copy.instanceId===marker)||
+     inventory.catalog.itemsByInstanceId[marker]?.slot!==slot){inheritedCombatGear=null;break;}
+    inheritedCombatGear[slot as keyof LoadoutGearV2]=marker;
+   }
+  }
+  const context:ChoiceLoadoutContextV2={...(inheritedCombatGear!==undefined?{inheritedCombatGear}:{}),policyVersion:CONSTELLATION_POLICY_VERSION_V2,authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:inventory.verified,catalog:inventory.catalog,
     gearDisplayById:inventory.gearDisplayById,allowedSlots:[...slots],...(busyReason?{busyReason}:{})};
   return {context,activityVerified:true as const};
  };

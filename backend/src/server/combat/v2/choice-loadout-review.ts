@@ -28,6 +28,9 @@ export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
  readonly allowedSlots:readonly BuildSlotV2[];
  readonly extrasCatalog?:LoadoutExtrasCatalogV2;
  readonly gearDisplayById?:Readonly<Record<string,GearDisplayV2>>;
+ /** Presence means the single-slot production policy inherits equipped copies.
+  * Null is an unresolved legacy copy: saving remains available, freeze fails. */
+ readonly inheritedCombatGear?:LoadoutGearV2|null;
 };
 export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'tree_route';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly nodeIds:readonly string[]}|{readonly action:'create';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly name:string;readonly selected:BuildSelectionV2}|{readonly action:'gear';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutGearV2}|{readonly action:'skills';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutSkillsV2}|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
 const fail=(code:string):never=>{throw Error('choice_loadout_'+code);};
@@ -144,16 +147,19 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
  * locked read. Never sum trees or accept a client-selected combat slot. */
 export function selectedChoiceLoadoutV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2,actorId:string){
  assertChoiceLoadoutStateV2(state,ctx);
- const slot=state.builds.selectedSlot;
+ const inherit=ctx.inheritedCombatGear!==undefined;
+ if(inherit&&(ctx.allowedSlots.length!==1||ctx.allowedSlots[0]!==0||state.builds.selectedSlot===1||ctx.inheritedCombatGear===null))return fail('inherited_equipment_unresolved');
+ const slot=inherit?0:state.builds.selectedSlot;
  if(slot===null||!ctx.allowedSlots.includes(slot))return fail('active_slot_required');
  const preset=state.builds.presets[slot],tree=state.trees[slot];
  if(!preset||!tree)return fail('active_slot_required');
- if(!checkLoadoutGearHandsV2(preset.selected.equipment,ctx))fail('gear_hands');
- if(!validateBuildV2(ctx.verified,preset.selected,ctx.catalog).valid)fail('active_build_invalid');
+ const selected=inherit?{...preset.selected,equipment:{...ctx.inheritedCombatGear!}}:preset.selected;
+ if(!checkLoadoutGearHandsV2(selected.equipment,ctx))fail('gear_hands');
+ if(!validateBuildV2(ctx.verified,selected,ctx.catalog).valid)fail('active_build_invalid');
  const extras=state.extras?.[slot]??null;
  if(ctx.extrasCatalog&&!extras)fail('extras_unresolved');
  if(extras){const problem=checkLoadoutExtrasV2(extras,ctx.extrasCatalog,true);if(problem)fail(problem);}
  if(!actorId)fail('actor');
  const source:ChoicePlayerSource=Object.freeze({actorId,accountId:state.accountId,characterId:state.builds.characterId,classId:state.classId,level:ctx.verified.level,revision:state.builds.revision+1,policyVersion:state.policyVersion,selectedNodeIds:Object.freeze([...tree])});
- return {slot,revision:state.builds.revision,selected:structuredClone(preset.selected),extras:structuredClone(extras),source,effects:compileVersionedChoiceNodesV2(state.policyVersion,state.classId,ctx.verified.level,tree),releaseActivation:false as const};
+ return {slot,revision:state.builds.revision,selected:structuredClone(selected),extras:structuredClone(extras),source,effects:compileVersionedChoiceNodesV2(state.policyVersion,state.classId,ctx.verified.level,tree),releaseActivation:false as const};
 }

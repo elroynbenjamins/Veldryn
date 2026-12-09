@@ -34,10 +34,13 @@ assert.equal(profile.env.EXPO_PUBLIC_STAGING_CHOICE_SAVE,'true');
 assert.equal(eas.build.staging.env.EXPO_PUBLIC_SUPABASE_URL,CHOICE_STAGING_URL_V2);
 assert.equal(eas.build.staging.env.EXPO_PUBLIC_SERVER_GAMEPLAY,'true');
 for(const [name,config] of Object.entries(eas.build)){
+ if(name==='production-choice'){
+  assert.equal(config.extends,'production');assert.equal(config.distribution,'internal');assert.equal(config.android?.buildType,'apk');assert.equal(config.env.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE,'true');continue;
+ }
  assert.notEqual(config.env?.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE,'true');
  if(name==='staging-choice')continue;
  assert.notEqual(config.extends,'staging-choice');
  assert.notEqual(config.env?.EXPO_PUBLIC_STAGING_CHOICE_SAVE,'true');
 }
-assert.ok(!eas.submit?.['staging-choice']);
+assert.ok(!eas.submit?.['staging-choice']);assert.ok(!eas.submit?.['production-choice']);
 console.log('PASS: dedicated internal choice QA build; regular staging and store release profiles remain disabled.');

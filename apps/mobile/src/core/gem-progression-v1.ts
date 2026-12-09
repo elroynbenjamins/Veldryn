@@ -1,5 +1,6 @@
 import {skillAffinityModifiers} from './class-skill-affinities';
 import {itemDef} from '../content/items';
+import {gemFamilyV2,gemItemIdV2,rawGemItemIdV2,GEM_GRADE_LABEL_V2} from '../content/gems-v2';
 import {GEM_GRADE_LABEL_V1,MOBILE_GEM_FAMILIES_V1,mobileGemFamilyV1,mobileGemItemIdV1,mobileRawGemItemIdV1,type MobileGemGradeV1,normalizeGemRollPercentV1,gemRolledValueV1,gemValueRangeV1} from '../content/gems-v1';
 import type {ClassId,GameState,ItemStack} from './types';
 import {levelFromXp,totalXpAtLevel} from './progression';
@@ -147,7 +148,7 @@ export function recommendedEffectFamiliesV1(state:GameState,classId:ClassId){
 }
 
 export function gemFamilyRecipeIdV1(familyId:string){return 'recipe_gem_'+familyId.replace(/^effect_|^stat_/,'');}
-export function isGemFamilyRecipeUnlockedV1(state:GameState,familyId:string){const family=mobileGemFamilyV1(familyId);return Boolean(family&&(family.kind==='stat'||(state.account.unlockedKnowledgeIds??[]).includes(gemFamilyRecipeIdV1(familyId))));}
+export function isGemFamilyRecipeUnlockedV1(state:GameState,familyId:string){if(MERGED_GEM_FORGE_RELEASE_ENABLED&&gemFamilyV2(familyId))return isMergedGemRecipeUnlockedV2(familyId,state.account.unlockedKnowledgeIds??[]);const family=mobileGemFamilyV1(familyId);return Boolean(family&&(family.kind==='stat'||(state.account.unlockedKnowledgeIds??[]).includes(gemFamilyRecipeIdV1(familyId))));}
 
 export function gemCodexRowsV1(state:GameState){
  // Snapshot the active gem sockets only once for the whole Codex.
@@ -174,6 +175,7 @@ export function parseGemRefineRecipeIdV1(recipeId:string){
 }
 export interface GemRefineRecipeV1{id:string;familyId:string;grade:MobileGemGradeV1;name:string;skillId:'enchanting';level:number;xp:number;inputs:ItemStack[];output:ItemStack;gold:number;seconds:number;}
 export function gemRefineRecipeV1(recipeId:string):GemRefineRecipeV1|undefined{
+ if(MERGED_GEM_FORGE_RELEASE_ENABLED){const modern=previewGemRefineRecipeV2(recipeId);if(modern)return modern;}
  const parsed=parseGemRefineRecipeIdV1(recipeId);if(!parsed)return undefined;
  const family=mobileGemFamilyV1(parsed.familyId)!;const cost=GEM_REFINE_COSTS_V1[parsed.grade];
  return {id:recipeId,familyId:parsed.familyId,grade:parsed.grade,name:'Refine '+family.name+' Gem · G'+parsed.grade,skillId:'enchanting',level:cost.level,xp:cost.xp,
@@ -220,6 +222,7 @@ export function parseGemCombineRecipeIdV1(recipeId:string){
 }
 export interface GemCombineRecipeV1{id:string;familyId:string;fromGrade:1|2|3|4;toGrade:2|3|4|5;successChancePercent:number;name:string;skillId:'enchanting';level:number;xp:number;inputs:ItemStack[];output:ItemStack;gold:number;seconds:number;}
 export function gemCombineRecipeV1(recipeId:string):GemCombineRecipeV1|undefined{
+ if(MERGED_GEM_FORGE_RELEASE_ENABLED){const modern=previewGemCombineRecipeV2(recipeId);if(modern)return modern;}
  const parsed=parseGemCombineRecipeIdV1(recipeId);if(!parsed)return undefined;
  const family=mobileGemFamilyV1(parsed.familyId)!;const cost=GEM_COMBINE_COSTS_V1[parsed.fromGrade];
  const inputs:ItemStack[]=[{itemId:mobileGemItemIdV1(parsed.familyId,parsed.fromGrade),quantity:3}];
@@ -291,4 +294,41 @@ export function formatGemRollRangeV1(familyId:string,grade:MobileGemGradeV1){
  const unit=family.unit==='percentage_point'?' pp':'%';
  const label=family.description.replace(/^Increases\s+/i,'').replace(/\.$/,'');
  return '+'+fmt(min)+'–'+fmt(max)+unit+(family.kind==='stat'?' '+label:' effect strength');
+}
+
+
+/** New Forge recipes share the existing costs and timed-job contract. This
+ * gate is intentionally closed until item custody, effects and authoritative
+ * settlement have passed integrated validation. Never change legacy IDs. */
+export const MERGED_GEM_FORGE_RELEASE_ENABLED=false as const;
+export function mergedGemRecipeKnowledgeIdV2(familyId:string):string|undefined{
+ const family=gemFamilyV2(familyId);
+ return family?.kind==='effect'?'recipe_gem_'+familyId:undefined;
+}
+export function isMergedGemRecipeUnlockedV2(familyId:string,knowledge:readonly string[]){
+ const family=gemFamilyV2(familyId);
+ if(!family)return false;
+ return family.kind==='stat'||knowledge.includes(mergedGemRecipeKnowledgeIdV2(familyId)!);
+}
+export function previewGemRefineRecipeV2(recipeId:string):GemRefineRecipeV1|undefined{
+ const match=/^gem_refine:((?:stat2|effect2)_[a-z_]+):g([1-5])$/.exec(recipeId);
+ if(!match)return;
+ const family=gemFamilyV2(match[1]);if(!family)return;
+ const familyId=family.familyId,grade=Number(match[2]) as MobileGemGradeV1,cost=GEM_REFINE_COSTS_V1[grade];
+ return {id:recipeId,familyId,grade,name:'Refine '+family.name+' Gem · G'+grade,
+  skillId:'enchanting',level:cost.level,xp:cost.xp,gold:cost.gold,seconds:cost.seconds,
+  inputs:[{itemId:rawGemItemIdV2(familyId,grade),quantity:1},...cost.reagents.map(row=>({...row}))],
+  output:{itemId:gemItemIdV2(familyId,grade),quantity:1}};
+}
+export function previewGemCombineRecipeV2(recipeId:string):GemCombineRecipeV1|undefined{
+ const match=/^gem_combine:((?:stat2|effect2)_[a-z_]+):g([1-4])$/.exec(recipeId);
+ if(!match)return;
+ const family=gemFamilyV2(match[1]);if(!family)return;
+ const familyId=family.familyId,fromGrade=Number(match[2]) as 1|2|3|4,cost=GEM_COMBINE_COSTS_V1[fromGrade];
+ const inputs:ItemStack[]=[{itemId:gemItemIdV2(familyId,fromGrade),quantity:3}];
+ if(cost.dust)inputs.push({itemId:'GEM_DUST',quantity:cost.dust});
+ if(cost.catalystId)inputs.push({itemId:cost.catalystId,quantity:1});
+ return {id:recipeId,familyId,fromGrade,toGrade:cost.to,successChancePercent:gemCombineSuccessPercentV1(fromGrade),
+  name:GEM_GRADE_LABEL_V2[cost.to]+' '+family.name+' Gem',skillId:'enchanting',level:cost.level,xp:cost.xp,
+  gold:cost.gold,seconds:cost.seconds,inputs,output:{itemId:gemItemIdV2(familyId,cost.to),quantity:1}};
 }

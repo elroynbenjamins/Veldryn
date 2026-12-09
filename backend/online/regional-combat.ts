@@ -70,10 +70,15 @@ function storyBossReplayCues(battle:StoryBossBattleResult,playerName:string):Reg
 export function resolveStoryBossReservationV1(reservation:RegionalCombatReservationV1,seed:string):RegionalBossOutcomeV1|undefined{
  const reservedPlayer=reservation.player as StoryBossReservedPlayer;
  const snapshot=reservedPlayer.storyBossSnapshot;
- const boss=STORY_BOSSES_V1[reservation.contentId];
- if(!boss||!snapshot||typeof snapshot!=='object')return undefined;
+ const boss=Object.hasOwn(STORY_BOSSES_V1,reservation.contentId)?STORY_BOSSES_V1[reservation.contentId]:undefined;
  const version=reservedPlayer.storyBossBalanceVersion;
  if(version!==undefined&&version!==REGIONAL_STORY_BOSS_BALANCE_VERSION)throw new Error('unknown_story_boss_balance_version');
+ // Only truly pre-story reservations may use the legacy engine. A versioned
+ // attempt with a lost snapshot must not silently resolve a different fight.
+ if(!boss||!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot)){
+  if(version!==undefined||snapshot!==undefined)throw new Error('invalid_story_boss_reservation');
+  return undefined;
+ }
  const encounter=version===undefined&&reservation.contentId==='BOSS_002'?SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER:boss.encounter;
  const battle=simulateStoryBossBattle(encounter,snapshot,seed,'story');
  const healingDone=battle.events.reduce((total,event)=>total+(event.type==='class_skill'&&event.skillKind==='heal'?event.amount??0:0),0);

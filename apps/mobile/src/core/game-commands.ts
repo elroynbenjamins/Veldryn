@@ -1,3 +1,4 @@
+import {canUseProfileCosmetic} from './profile-cosmetics';
 import {accountExplorationProgress} from './account-exploration-progress';
 import type {BodyPresentation,ClassId,GameState,GearSlot,RewardBundle,GatheringToolTier} from './types';
 import * as game from './game';
@@ -626,7 +627,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
    // grant cannot equip a private animated collection without release access.
    for(const id of [patch.profileIconId,patch.profileBackgroundId,patch.profileBorderId,patch.profileEffectId])if(id&&!privateAnimatedProfileAccess(state,id))throw new Error('feature_not_released');
    if(patch.profileIconId&&!canUseProfileIcon(state,patch.profileIconId))throw new Error('cosmetic_not_owned');
-   if(patch.profileBackgroundId&&!['asterfall-night','ironwood-dawn','silverbrook-mist','oathglass-hall',...(state.account.unlockedProfileBackgroundIds??[])].includes(patch.profileBackgroundId))throw new Error('cosmetic_not_owned');
+   if(patch.profileBackgroundId&&!canUseProfileCosmetic(state,'background',patch.profileBackgroundId))throw new Error('cosmetic_not_owned');
    if(patch.profileBorderId&&(wave2SetFor('border',patch.profileBorderId)?!wave2Owned(state.account,'border',patch.profileBorderId):!state.account.unlockedProfileBorderIds?.includes(patch.profileBorderId)))throw new Error('cosmetic_not_owned');
    if(patch.profileEffectId&&!profileAnimatedPieceEnabled(state,'effect',patch.profileEffectId)&&patch.profileEffectId!==state.character.profileEffectId)throw new Error('feature_not_released');
    if(patch.profileEffectId&&!canUseProfileEffect(state,patch.profileEffectId))throw new Error('cosmetic_not_owned');

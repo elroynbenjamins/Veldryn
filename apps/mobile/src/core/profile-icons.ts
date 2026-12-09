@@ -1,3 +1,4 @@
+import {standardReplacementFor} from './profile-standard-replacement-catalogue';
 import {ownedUltraLuxeIcons} from './ultra-luxe-prestige';
 import {CLASSES} from '../content/classes';
 import {LIVE_EVENT_CATALOG} from '../content/live-events';
@@ -83,7 +84,7 @@ export function profileIconCollection(state:GameState,nowMs=Date.now()):ProfileI
  const tester=profileCosmeticsTester(state);
  const portraits=PROFILE_ICON_CATALOG.filter(row=>privateAnimatedProfileAccess(state,row.id)).filter(row=>!wave2SetFor('icon',row.id)||wave2Owned(state.account,'icon',row.id)).filter(row=>(row.group!=='Dungeon'||DUNGEON_MARKS_SHOP_RELEASED||owned.has(row.id))&&(row.group!=='Cosmetics'||PROFILE_COSMETICS_STORE_RELEASED||tester||owned.has(row.id))).map(row=>{const artworkReady=row.group==='Cosmetics'&&tester&&!wave2SetFor('icon',row.id)?true:row.artworkReady??true;return {...row,artworkReady,selected:selected===row.id,unlocked:
   row.group==='Starter'||(artworkReady&&owned.has(row.id))}});
- const replacementPortraits=STANDARD_REWORK_PROFILE_PORTRAITS.filter(row=>privateAnimatedProfileAccess(state,row.id)&&owned.has(row.id)).map(row=>({...row,artworkReady:true,unlocked:true,selected:selected===row.id}));
+ const replacementPortraits=STANDARD_REWORK_PROFILE_PORTRAITS.filter(row=>standardReplacementFor('icon',row.id)&&privateAnimatedProfileAccess(state,row.id)&&owned.has(row.id)).map(row=>({...row,artworkReady:true,unlocked:true,selected:selected===row.id}));
  const known=new Set<string>([...portraits,...replacementPortraits].map(row=>row.id));
  const rewards=LIVE_EVENT_CATALOG.flatMap(event=>[...CLASSES.flatMap(c=>event.milestones(c.id).map(row=>row.reward)),...event.shop.map(row=>row.reward),...event.communityMilestones.flatMap(row=>row.reward?[row.reward]:[]),...event.discoveries.map(row=>row.reward)]);
  const frostfallIds=new Set(LIVE_EVENT_CATALOG.filter(event=>event.id===FROSTFALL_2026_EVENT_ID).flatMap(event=>[...CLASSES.flatMap(c=>event.milestones(c.id).map(row=>row.reward)),...event.shop.map(row=>row.reward),...event.communityMilestones.flatMap(row=>row.reward?[row.reward]:[]),...event.discoveries.map(row=>row.reward)]).filter(row=>row.kind==='profile_icon').map(row=>row.id));

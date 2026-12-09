@@ -1,3 +1,4 @@
+import {standardSetScene} from './profile-standard-scenes';
 import {CELESTIAL_COLLECTION,CELESTIAL_IDS,isCelestialBackground,isCelestialBorder} from './ascendant-cosmetics';
 import {ownedUltraLuxeTitles} from './ultra-luxe-titles';
 import {DRACONIC_IDS,DRACONIC_COLLECTION} from './draconic-showcase-layout';
@@ -41,7 +42,7 @@ export function wardrobeAnimatedSetPiece(row:Pick<WardrobeRow,'kind'|'id'|'clear
  if(row.clear||!row.id)return false;
  if(row.kind==='effect')return !!profileEffectDefinition(row.id);
  if(row.kind==='frame')return !!profileAnimatedBorderDefinition(row.id)||row.id===CELESTIAL_IDS.border||row.id===DRACONIC_IDS.border;
- if(row.kind==='scene')return row.id===CELESTIAL_IDS.background||row.id===DRACONIC_IDS.background||PREMIUM_PROFILE_COSMETICS.some(set=>set.backgroundId===row.id);
+ if(row.kind==='scene')return !!standardSetScene(row.id)||row.id===CELESTIAL_IDS.background||row.id===DRACONIC_IDS.background||PREMIUM_PROFILE_COSMETICS.some(set=>set.backgroundId===row.id);
  if(row.kind==='pet')return false;
  return false;
 }
@@ -72,7 +73,7 @@ function sceneRows(state:GameState,assets:WardrobeAssets,nowMs:number):WardrobeR
  const base=BASE_PROFILE_BACKGROUNDS.map(item=>({kind:'scene' as const,id:item.id,name:item.name,group:'Starter',unlocked:true,equipped:equipped===item.id}));
  const released=assets.scenes.filter(item=>!BASE_PROFILE_BACKGROUNDS.some(row=>row.id===item.id)&&profileCosmeticReleased(state,'background',item.id,nowMs));
  return [...base,...released.map(item=>{const unlocked=canUseProfileCosmetic(state,'background',item.id);
-  return {kind:'scene' as const,id:item.id,name:item.name,group:(isCelestialBackground(item.id)||item.id===DRACONIC_IDS.background)?'Ascendant':item.id.startsWith('dungeon:')?'Dungeon':'Event',unlocked,equipped:equipped===item.id,...(unlocked?{}:lockFields(state,'background',item.id))};})];
+  return {kind:'scene' as const,id:item.id,name:item.name,group:standardSetScene(item.id)?'Cosmetics':(isCelestialBackground(item.id)||item.id===DRACONIC_IDS.background)?'Ascendant':item.id.startsWith('dungeon:')?'Dungeon':'Event',unlocked,equipped:equipped===item.id,...(unlocked?{}:lockFields(state,'background',item.id))};})];
 }
 
 function frameRows(state:GameState,assets:WardrobeAssets,nowMs:number):WardrobeRow[]{

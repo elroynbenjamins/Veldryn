@@ -35,7 +35,7 @@ export const ParadoxEternalPreview=memo(function ParadoxEternalPreview({assets,a
     {alternatePetSource?<Image source={alternatePetSource} fadeDuration={0} resizeMode="contain" style={box(k,B.alternate)}/>:null}
    </Decorative>
    {alternatePetSource&&petAccessibilityLabel?<View accessible accessibilityLabel={petAccessibilityLabel} pointerEvents="none" style={box(k,B.alternate)}/>:null}
-  <LuxeCombatPower value={combatPower} ratio={k} accent="#c4a4ff"/>
+  <LuxeCombatPower value={combatPower} ratio={k} theme="paradox"/>
    <View style={[box(k,identityBoxes.plate),s.plate]}/>
    <View style={[box(k,identityBoxes.portrait),s.portrait]}>{portrait}</View>
    <UltraLuxeIdentityMotionProvider clock={clock} fullSet={verifiedFullSet} active={running}>

@@ -42,7 +42,7 @@ export function DraconicDominionPreview({assets,alternatePetSource,petAccessibil
    {alternatePetSource?<Image source={alternatePetSource} fadeDuration={0} resizeMode="contain" style={box(B.alternate)}/>:null}
   </View>
   {alternatePetSource&&petAccessibilityLabel?<View accessible accessibilityLabel={petAccessibilityLabel} pointerEvents="none" style={box(B.alternate)}/>:null}
-  <LuxeCombatPower value={combatPower} ratio={k} accent="#f6bd75"/>
+  <LuxeCombatPower value={combatPower} ratio={k} theme="draconic"/>
   <View style={[box(identityBoxes.plate),s.plate]}/>
   <View style={[box(identityBoxes.portrait),s.portrait]}>{portrait}</View>
   <UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>

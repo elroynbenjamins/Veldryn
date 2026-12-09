@@ -16,3 +16,9 @@
 6. Confirm save reload and next gameplay command retain XP/gold; parked characters unaffected. Confirm ACL unchanged and RLS/security regression passes.
 
 This is a draft candidate, not an applied migration or a production authorization.
+
+## Additional rollout findings
+- Production and staging expose the authenticated context-bound v2 wrapper; v1 is service-only. Keep these grants unchanged. The candidate normalizes legacy receipt replay to zero personal rewards without re-debiting, preserves stored rewards when present, and includes characterId in future receipts for attribution.
+- 4 affected accounts currently have one character, 5 have multiple; none of the 18 old receipts includes characterId. Do not assume the current active character was the donor.
+- Staging has Winter Hearth disabled and no eligible existing donor save; create disposable test fixtures before end-to-end testing. No event flag changed in this pass.
+- The client rate table and unit assertions use the same new linear rates; retain historical receipt parser maximum for backwards compatibility.

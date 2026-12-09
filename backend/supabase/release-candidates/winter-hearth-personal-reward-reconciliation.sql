@@ -41,7 +41,7 @@ begin
   if v_existing.item_id is distinct from p_item_id
     or v_existing.quantity is distinct from p_quantity
   then raise exception 'WINTER_HEARTH_NONCE_CONFLICT';end if;
-  return jsonb_set(v_existing.receipt,'{alreadyProcessed}','true'::jsonb);
+  return jsonb_build_object('personalGold',0,'personalWoodcuttingXp',0)||v_existing.receipt||jsonb_build_object('alreadyProcessed',true);
  end if;
 
  if not exists(
@@ -174,9 +174,38 @@ insert into public.guild_winter_hearth_2026_projects(guild_id,logs_goal) values 
   'logsGoal',v_project.logs_goal,'lightsGoal',v_project.logs_goal/10,
   'weekStartUtc',v_week,'newMilestones',to_jsonb(v_new_percents),
   'newGuildGold',v_new_gold,'newPermanentColor',v_color,
-  'personalGold',v_personal_gold,'personalWoodcuttingXp',v_personal_xp);
+  'personalGold',v_personal_gold,'personalWoodcuttingXp',v_personal_xp,'characterId',v_game.character_id);
  insert into public.guild_winter_hearth_2026_donations
  (account_id,request_key,guild_id,item_id,track,quantity,week_start,receipt)
  values(v_uid,p_request_key,v_gid,p_item_id,v_track,p_quantity,v_week,v_result);
  return v_result;
 end $function$;
+
+-- Keep the authenticated context-bound wrapper and existing ACL. Legacy replay confirms the original debit with zero previously ungranted personal rewards; no compensation here.
+CREATE OR REPLACE FUNCTION public.winter_hearth_2026_donate_v2(p_item_id text, p_quantity integer, p_request_key text, p_account_id uuid, p_guild_id uuid, p_character_id text, p_week_start date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+ v_uid uuid:=auth.uid();v_existing public.guild_winter_hearth_2026_donations;
+ v_gid uuid;v_character text;
+BEGIN
+ IF v_uid IS NULL OR v_uid IS DISTINCT FROM p_account_id THEN RAISE EXCEPTION 'WINTER_HEARTH_CONTEXT_CHANGED'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('winter-hearth-account:'||v_uid::text,0));
+ SELECT * INTO v_existing FROM public.guild_winter_hearth_2026_donations WHERE account_id=v_uid AND request_key=p_request_key;
+ IF FOUND THEN
+  IF v_existing.guild_id IS DISTINCT FROM p_guild_id OR v_existing.item_id IS DISTINCT FROM p_item_id OR v_existing.quantity IS DISTINCT FROM p_quantity OR v_existing.week_start IS DISTINCT FROM p_week_start THEN RAISE EXCEPTION 'WINTER_HEARTH_NONCE_CONFLICT';END IF;
+  return jsonb_build_object('personalGold',0,'personalWoodcuttingXp',0)||v_existing.receipt||jsonb_build_object('alreadyProcessed',true);
+ END IF;
+ IF p_week_start IS DISTINCT FROM (date_trunc('week',now() AT TIME ZONE 'UTC'))::date THEN RAISE EXCEPTION 'WINTER_HEARTH_CONTEXT_CHANGED';END IF;
+ -- Lock inventory, guild, then membership.
+ SELECT g.character_id::text INTO v_character FROM public.online_game_states g WHERE g.account_id=v_uid FOR UPDATE;
+ IF v_character IS NULL OR v_character IS DISTINCT FROM p_character_id THEN RAISE EXCEPTION 'WINTER_HEARTH_CONTEXT_CHANGED';END IF;
+ PERFORM 1 FROM public.guilds g WHERE g.id=p_guild_id FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'WINTER_HEARTH_CONTEXT_CHANGED';END IF;
+ SELECT m.guild_id INTO v_gid FROM public.guild_members m WHERE m.account_id=v_uid AND m.guild_id=p_guild_id FOR SHARE;
+ IF v_gid IS NULL THEN RAISE EXCEPTION 'WINTER_HEARTH_CONTEXT_CHANGED';END IF;
+ RETURN public.winter_hearth_2026_donate_v1(p_item_id,p_quantity,p_request_key);
+END $function$;

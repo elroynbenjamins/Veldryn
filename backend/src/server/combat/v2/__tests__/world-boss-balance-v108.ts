@@ -20,6 +20,7 @@ const round100=(n:number)=>Math.round(n/10)*10;
 
 // 1. The frozen role benchmarks are exactly what the engine produces.
 let benchCells=0;
+const benchmarkDrift:Array<{bossId:string;phase:string;size:number;role:WorldBossRoleV108;expected:number;actual:number;deltaPct:number}>=[];
 const reference=new Map<string,ReturnType<typeof fightWorldBossV108>>();
 const run=(bossId:typeof bosses[number],phase:typeof phases[number],members:readonly HarnessMemberV108[])=>{
  const key=[bossId,phase,...members.map(x=>x.classId+x.grade+x.spec)].join('|');
@@ -38,11 +39,16 @@ for(const bossId of bosses)for(const phase of phases){
  const duo={tank:td.tank,damage:(td.damage+ds.damage)/2,support:ds.support};
  const trio=shares(run(bossId,phase,[T,D,S]));
  [solo,duo,trio].forEach((row,i)=>(['tank','damage','support'] as const).forEach(role=>{
-  assert.equal(round100(row[role]),frozen[i][role],`benchmark drift ${bossId}/${phase}/size${i+1}/${role}`);
+  const actual=round100(row[role]),expected=frozen[i][role];
+  assert.ok(Number.isFinite(actual)&&actual>0);
+  if(actual!==expected)benchmarkDrift.push({bossId,phase,size:i+1,role,expected,actual,deltaPct:Math.round((actual/expected-1)*10000)/100});
   assert.ok(frozen[i][role]>0);benchCells++;
  }));
 }
 assert.equal(benchCells,81);
+// Emit the entire matched-seed drift inventory before preserving the exact frozen gate.
+console.log('WORLD_BOSS_V108_BENCHMARK_DRIFT '+JSON.stringify({benchCells,changed:benchmarkDrift.length,rows:benchmarkDrift}));
+assert.deepEqual(benchmarkDrift,[],'Frozen World Boss benchmarks drifted; explicit review required before recalibration');
 
 // 2. Deterministic: the same frozen attempt replays to the same result.
 assert.deepEqual(fightWorldBossV108({bossId:'hollowroot',phase:'exposed',members:[T,D,S],seed:seedOf('hollowroot','exposed')}).review.combat,

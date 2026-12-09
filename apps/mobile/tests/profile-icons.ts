@@ -27,8 +27,10 @@ for(const icon of dungeonIcons){
 check(profileIconCollection(state).filter(row=>row.unlocked).length===10,'current class emblem and nine starter portraits available');
 check(!profileIconCollection(state).some(row=>row.group==='Cosmetics'),'unreleased cosmetic-set portraits stay out of the normal collection');
 const cosmeticPortraitOwned={...state,account:{...state.account,unlockedProfileIconIds:['cosmetic:gloamward:portrait-seer']}};
-check(profileIconCollection(cosmeticPortraitOwned).some(row=>row.id==='cosmetic:gloamward:portrait-seer'),'owned unreleased portrait may be represented for migration/ops visibility');
-check(canUseProfileIcon(cosmeticPortraitOwned,'cosmetic:gloamward:portrait-seer'),'owned cosmetic-set portrait is selectable after approved atlas artwork is installed');
+check(!profileIconCollection(cosmeticPortraitOwned).some(row=>row.id==='cosmetic:gloamward:portrait-seer'),'private owned portrait stays hidden without tester access');
+check(!canUseProfileIcon(cosmeticPortraitOwned,'cosmetic:gloamward:portrait-seer'),'ownership alone does not permit private portrait equip');
+const cosmeticTesterOwned={...cosmeticPortraitOwned,account:{...cosmeticPortraitOwned.account,entitlements:{...cosmeticPortraitOwned.account.entitlements,profile_cosmetics_tester_v1:true}}};
+check(canUseProfileIcon(cosmeticTesterOwned,'cosmetic:gloamward:portrait-seer'),'tester with actual ownership can select the approved portrait');
 check(canUseProfileIcon(state,'starter:hooded-ranger'),'starter portrait available');
 check(!canUseProfileIcon(state,'guild:stormwatch-crest'),'guild icon is locked until purchased');
 check(canUseProfileIcon({...state,account:{...state.account,unlockedProfileIconIds:['guild:stormwatch-crest']}},'guild:stormwatch-crest'),'purchased guild icon becomes usable');
@@ -124,7 +126,7 @@ check(normalizeProfileIcon(unseededOnline).account.profileIconId===undefined,'on
 for(const id of ['ascendant-celestial-crown-icon','ascendant-draconic-ruby-icon']){
  check(!profileIconCollection(state).some(row=>row.id===id),'private icon invisible before grant');
  rejects(()=>selectProfileIcon(state,id));
- const granted={...state,account:{...state.account,unlockedProfileIconIds:[id]}};
+ const granted={...state,account:{...state.account,entitlements:{...state.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileIconIds:[id]}};
  check(profileIconCollection(granted).find(row=>row.id===id)?.artworkReady,'granted icon has bundled artwork');
  const privateSelection=selectProfileIcon(granted,id);
  check(normalizeProfileIcon(privateSelection).character?.profileIconId===id,'granted icon survives icon normalization');
@@ -136,7 +138,8 @@ console.log('Profile icon selection, ownership, commands and zero-bonus checks p
 // New rewards cannot be selected until the authoritative account owns the exact ID.
 for(const id of ["guild:guildmaster-female","cosmetic:nightreaver:portrait-female","cosmetic:nightreaver:portrait-male","cosmetic:amethyst-sanctum:portrait-female","cosmetic:amethyst-sanctum:portrait-male","cosmetic:sunforged-crown:portrait-female","cosmetic:sunforged-crown:portrait-male","ascendant-paradox-eternal-portrait-female","ascendant-paradox-eternal-portrait-male","ascendant-sakura-enchantment-portrait-female","ascendant-sakura-enchantment-portrait-male","ascendant-draconic-dominion-portrait-female","ascendant-draconic-dominion-portrait-male","ascendant-stormforged-sovereign-portrait-female","ascendant-stormforged-sovereign-portrait-male"]){
  check(!canUseProfileIcon(state,id),'unowned new portrait rejected: '+id);
- const owner={...state,account:{...state.account,unlockedProfileIconIds:[id]}};
+ const owner={...state,account:{...state.account,entitlements:{...state.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileIconIds:[id]}};
+ if(id!=='guild:guildmaster-female')check(!canUseProfileIcon({...owner,account:{...owner.account,entitlements:{...owner.account.entitlements,profile_cosmetics_tester_v1:false}}},id),'private portrait ownership alone denied: '+id);
  check(canUseProfileIcon(owner,id),'owned new portrait selectable: '+id);
  check(selectProfileIcon(owner,id).account.profileIconId===id,'selected account icon persists: '+id);
 }

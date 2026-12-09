@@ -1,4 +1,5 @@
 import type {GameState} from './types';
+import {privateAnimatedProfileAccess} from './profile-cosmetic-access';
 import {WAVE2_SETS,WAVE2_READY_SET_IDS,wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
 import {PREMIUM_PROFILE_COSMETICS} from './profile-premium-cosmetics';
 
@@ -16,6 +17,7 @@ export function profileAnimatedBorderDefinition(id:string){return PROFILE_ALL_EF
 /** Ownership is account-wide; the equipped choice remains character-scoped. */
 export function canUseProfileEffect(state:GameState,id:string){
  if(!id)return true;
+ if(!privateAnimatedProfileAccess(state,id))return false;
  if(wave2SetFor('effect',id))return wave2Owned(state.account,'effect',id);
  return state.account.unlockedProfileEffectIds?.includes(id)??false;
 }

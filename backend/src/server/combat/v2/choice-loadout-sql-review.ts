@@ -7,11 +7,12 @@ import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {assertChoiceLoadoutStateV2,planChoiceLoadoutMutationV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from './choice-loadout-review';
 import type {CombatV2SqlPool,CombatV2RewardSqlTransaction} from './solo-reward-transactional-store';
 import {projectChoiceLoadoutsV2} from './choice-loadout-view-review';
-type Scope={accountId:string;characterId:string;classId:ClassIdV2;level:number};
+export type ChoiceLoadoutScopeV2={accountId:string;characterId:string;classId:ClassIdV2;level:number};
+export type LockedChoiceGameV2={character_id:string|null;revision:string;state:unknown};
 const object=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 /** Resolve only the requested, owned character from the locked canonical save.
  * A legacy save without a parked roster may still resolve its verified active character. */
-export function lockedChoiceCombatLevelV2(game:{character_id:string|null;state:unknown},characterId:string,classId:ClassIdV2){
+export function lockedChoiceCharacterV2(game:{character_id:string|null;state:unknown},characterId:string,classId:ClassIdV2){
  const state=game.state;
  if(!object(state)||!object(state.character)||state.character.id!==game.character_id)return fail('save_scope');
  const parked=state.otherCharacters===undefined?[]:state.otherCharacters;
@@ -22,11 +23,14 @@ export function lockedChoiceCombatLevelV2(game:{character_id:string|null;state:u
  const matches=roster.filter(row=>object(row)&&row.id===characterId);
  const selected=matches[0];
  if(matches.length!==1||!object(selected)||selected.classId!==classId)return fail('save_scope');
- return savedCombatChoiceLevelV2(selected);
+ return selected;
+}
+export function lockedChoiceCombatLevelV2(game:{character_id:string|null;state:unknown},characterId:string,classId:ClassIdV2){
+ return savedCombatChoiceLevelV2(lockedChoiceCharacterV2(game,characterId,classId));
 }
 export interface ChoiceLoadoutSqlDepsV2{
  pool:CombatV2SqlPool;
- resolveContext:(tx:CombatV2RewardSqlTransaction,scope:Scope)=>Promise<{context:ChoiceLoadoutContextV2;activityVerified:true}>;
+ resolveContext:(tx:CombatV2RewardSqlTransaction,scope:ChoiceLoadoutScopeV2,game:LockedChoiceGameV2)=>Promise<{context:ChoiceLoadoutContextV2;activityVerified:true}>;
  /** Explicit server-owned initialization only; must check previous build/tree
   * records and require approved migration disposition. No implicit empty seed. */
  resolveInitial:(tx:CombatV2RewardSqlTransaction,ctx:ChoiceLoadoutContextV2)=>Promise<ChoiceLoadoutStateV2>;
@@ -46,12 +50,15 @@ export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
   const tx=await deps.pool.connect();let open=false;
   try{
    await tx.query('BEGIN');open=true;
+   // Match the existing authoritative account-save serialization fence before
+   // acquiring row locks. This is required for inventory and activity races.
+   await tx.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::uuid,0))",[accountId]);
    const owner=await tx.query<{class_id:string;level:number}>('select class_id,level from public.characters where id=$1::uuid and account_id=$2::uuid for update',[characterId,accountId]);
    const c=owner.rows[0];if(owner.rows.length!==1||!c||!Object.hasOwn(CLASS_ROLES_V2,c.class_id)||!Number.isSafeInteger(c.level)||c.level<1||c.level>100)fail('ownership');
-   const game=await tx.query<{character_id:string|null;state:unknown}>('select character_id::text,state from public.online_game_states where account_id=$1::uuid for update',[accountId]);
-   if(game.rows.length!==1)fail('online_state');
+   const game=await tx.query<LockedChoiceGameV2>('select character_id::text,revision::text,state from public.online_game_states where account_id=$1::uuid for update',[accountId]);
+   if(game.rows.length!==1||!/^\d+$/.test(game.rows[0].revision)||!Number.isSafeInteger(Number(game.rows[0].revision)))fail('online_state');
    const level=lockedChoiceCombatLevelV2(game.rows[0],characterId,c.class_id as ClassIdV2);
-   const trusted=await deps.resolveContext(tx,{accountId,characterId,classId:c.class_id as ClassIdV2,level});
+   const trusted=await deps.resolveContext(tx,{accountId,characterId,classId:c.class_id as ClassIdV2,level},structuredClone(game.rows[0]));
    const ctx=trusted?.context;
    if(trusted?.activityVerified!==true||!ctx||ctx.authenticatedAccountId!==accountId||ctx.authenticatedCharacterId!==characterId||ctx.verified.classId!==c.class_id||ctx.verified.level!==level)fail('context');
    const saved=await tx.query<Row>('select account_id::text,revision::text,state from private.combat_v2_choice_loadouts_review_v1 where character_id=$1::uuid for update',[characterId]);

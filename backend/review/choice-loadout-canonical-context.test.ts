@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {compileGameplayTreeV2,readGameplayTreeV2,GAMEPLAY_TREE_CAPS_V2} from '../online/gameplay-tree-authority-v2';
+import {compileGameplayTreeV2,readGameplayTreeV2,readEncounterTreeV2,encounterTreeAuthorityActiveV2,GAMEPLAY_TREE_CAPS_V2} from '../online/gameplay-tree-authority-v2';
 import {confirmedTreeDisplayEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {equipmentScreenModel} from '../../apps/mobile/src/core/equipment-screen';
 import choicePolicy from '../src/server/combat/v2/choice-progression-policy.json';
@@ -230,6 +230,11 @@ async function main(){
  const savedRow={accountId:A,characterId:C,gameRevision:9,buildRevision:3,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,nodes};
  const rpc=async <T>(name:string,args:Record<string,unknown>)=>{assert.equal(name,'read_gameplay_tree_server_v2');assert.deepEqual(args,{p_account_id:A,p_character_id:C,p_expected_version:9});return savedRow as T;};
  const projection=await readGameplayTreeV2(rpc,A,equipped,9);
+ assert.equal(encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:100},99),false);
+ assert.equal(encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:100},100),true);
+ assert.equal(await readEncounterTreeV2({rpc,statTreeAuthorityFromMs:100},A,equipped,9,99),undefined);
+ assert.deepEqual(await readEncounterTreeV2({rpc,statTreeAuthorityFromMs:100},A,equipped,9,100),projection);
+ await assert.rejects(readEncounterTreeV2({rpc,statTreeAuthorityFromMs:100},P,equipped,9,100),/scope/);
  assert.deepEqual(projection?.effects,effects);
  const displayScope={accountId:A,characterId:C,gameRevision:9};
  const display=confirmedTreeDisplayEffectsV2(projection,displayScope);

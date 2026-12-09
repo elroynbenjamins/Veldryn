@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'apps/mobile/app.json'
+      - 'apps/mobile/app.config.js'
+      - 'apps/mobile/src/components/AccountWelcomeScreen.tsx'
+      - 'apps/mobile/src/components/OnlineAccountDeletionPanel.tsx'
+      - 'apps/mobile/src/online/account-deletion.ts'
+      - 'apps/mobile/src/core/release-flags.ts'
       - 'apps/mobile/eas.json'
       - 'apps/mobile/package.json'
       - 'apps/mobile/pnpm-lock.yaml'
@@ -115,6 +120,10 @@ jobs:
           node scripts/repair-frostfall-currency-images.cjs
           node scripts/repair-frostfall-currency-images.cjs --verify
           node scripts/write-build-source.mjs
+      - name: Verify production configuration without Apple sign-in capability
+        run: |
+          EXPO_PUBLIC_RELEASE_CHANNEL=production EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED=false pnpm exec expo config --type prebuild --json > "$RUNNER_TEMP/veldryn-production-config.json"
+          node -e 'const c=require(process.argv[1]);const a=require("node:assert/strict");a.equal(c.ios.usesAppleSignIn,false);a.equal(c.ios.bundleIdentifier,"com.elroybenjamins.veldryn");a.ok(!(c.plugins||[]).some(p=>(Array.isArray(p)?p[0]:p)==="expo-apple-authentication"));a.ok(!c.ios.entitlements?.["com.apple.developer.applesignin"]);' "$RUNNER_TEMP/veldryn-production-config.json"
       - name: Generate iOS native project
         run: pnpm exec expo prebuild --platform ios --clean --no-install
       - name: Verify generated Sign in with Apple entitlement

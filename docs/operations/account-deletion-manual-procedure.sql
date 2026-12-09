@@ -10,6 +10,9 @@
 -- It refuses to run unless the account itself asked for deletion in the app and has not
 -- withdrawn the request.
 begin;
+set local lock_timeout='3s';
+set local statement_timeout='60s';
+set local row_security=off;
 create temporary table deletion_target on commit drop as
  select '00000000-0000-0000-0000-000000000000'::uuid as id,
         '00000000-0000-0000-0000-000000000000'::uuid as request_id; -- PASTE both IDs here
@@ -92,6 +95,17 @@ where r.created_by=(select id from deletion_target)
     where m.run_id=r.id and m.account_id is not null
       and m.account_id<>(select id from deletion_target));
 
+-- Guild membership has no FK to Auth, so deleting the Auth user is insufficient.
+-- The owner guard above excludes guild leaders; never remove another member.
+-- Explicitly remove the account-owned settings and profile rows that also lack that FK.
+-- Run during a maintenance window with gameplay writes quiesced; NOWAIT on these
+-- relations stops instead of competing with an active writer.
+lock table public.guild_members,public.account_settings,public.device_settings,public.character_profile_showcases_v1 in share row exclusive mode nowait;
+delete from public.guild_members where account_id=(select id from deletion_target);
+delete from public.account_settings where account_id=(select id from deletion_target);
+delete from public.device_settings where account_id=(select id from deletion_target);
+delete from public.character_profile_showcases_v1 where account_id=(select id from deletion_target);
+
 -- Rows that would otherwise block the deletion.
 delete from public.event_dungeon_completions_v1 where account_id=(select id from deletion_target);
 
@@ -122,10 +136,38 @@ $apple$;
 -- (cascade), including its sessions, sign-in identities and the deletion request.
 delete from auth.users where id=(select id from deletion_target);
 
+-- Verify rather than assume that all account references cascaded. The catalog scan
+-- is read-only and deliberately fails closed on unreviewed residuals. Do NOT
+-- automatically delete arbitrary shared, financial, or security records.
 do $verify$
+declare
+ v_id uuid := (select id from deletion_target);
+ r record; has_match boolean;
 begin
- if exists(select 1 from auth.users where id=(select id from deletion_target)) then
+ if exists(select 1 from auth.users where id=v_id) then
   raise exception 'DELETE_DID_NOT_HAPPEN';
+ end if;
+ if exists(select 1 from auth.sessions where user_id=v_id) or exists(select 1 from auth.identities where user_id=v_id) then
+  raise exception 'AUTH_REFERENCE_REMAINS';
+ end if;
+ if exists(select 1 from pg_constraint k where k.contype='f' and k.confrelid='auth.users'::regclass
+  and (cardinality(k.conkey)<>1 or cardinality(k.confkey)<>1 or k.confkey[1]<>(select attnum from pg_attribute where attrelid='auth.users'::regclass and attname='id'))) then
+  raise exception 'UNSUPPORTED_AUTH_FK';
+ end if;
+ for r in
+  select distinct n.nspname schema_name,c.relname table_name,a.attname column_name
+  from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  join pg_attribute a on a.attrelid=c.oid
+  where c.relkind in ('r','p') and a.attnum>0 and not a.attisdropped
+  and (exists(select 1 from pg_constraint k where k.contype='f' and k.confrelid='auth.users'::regclass and k.conrelid=c.oid and a.attnum=any(k.conkey))
+   or (n.nspname in ('public','private') and a.atttypid='uuid'::regtype and a.attname ~ '(account_id|user_id|owner_id)$'))
+  order by 1,2,3
+ loop
+  execute format('select exists(select 1 from only %I.%I where %I=$1)',r.schema_name,r.table_name,r.column_name) into has_match using v_id;
+  if has_match then raise exception 'RESIDUAL_ACCOUNT_REFERENCE: %.%.%',r.schema_name,r.table_name,r.column_name;end if;
+ end loop;
+ if exists(select 1 from storage.objects where owner=v_id or owner_id=v_id::text) then
+  raise exception 'STORAGE_REFERENCE_REMAINS';
  end if;
 end
 $verify$;

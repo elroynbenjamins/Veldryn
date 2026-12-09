@@ -134,3 +134,29 @@ console.log('PASS eight approved frame assets and three isolated review routes, 
  ok(publicRenderer.includes('review?.backgroundSources?<CardBackground sources={review.backgroundSources}'),'scene override follows dev-only review gate');
  console.log('PASS candidate scene previews use uploaded art, not live release authorization');
  
+// Candidate choreography is confined to the same DEV review override; never
+// register pending effects in live lookup maps or grant readiness.
+import {STANDARD_REWORK_MOTION_REVIEW} from '../src/dev/standard-rework-motion-review';
+import {samplePresentedCosmeticTrack,samplePresentedCosmeticGlow,standardCosmeticTracks,standardTrackInterpolation,MOTION_STEPS} from '../src/core/profile-cosmetic-motion-v2';
+import {profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect,usesArtworkGlowAnchors} from '../src/theme/profile-cosmetic-runtime-v1';
+ok(STANDARD_REWORK_MOTION_REVIEW.length===3&&new Set(STANDARD_REWORK_MOTION_REVIEW.map(r=>r.motionProfile)).size===3,'distinct replacement motion identities');
+for(const row of STANDARD_REWORK_MOTION_REVIEW){
+ ok(!profileCosmeticRuntimeByBorder.has(row.borderId)&&!profileCosmeticRuntimeByEffect.has(row.effectId),'candidate motion not live: '+row.collection);
+ ok(usesArtworkGlowAnchors(row.motionProfile)&&row.glows.length===8&&row.tracks.length===5&&row.effectPeriodMs>=10800&&row.effectPeriodMs<=13200,'standard motion budget: '+row.collection);
+ const tracks=standardCosmeticTracks(row.motionProfile,row.tracks);
+ ok(tracks.length===7,'two signature tracks: '+row.collection);
+ for(const [w,h] of [[104,72],[260,174],[340,205],[480,270]])for(const [i,t] of tracks.entries()){
+  const sample=(f:number)=>samplePresentedCosmeticTrack(row.motionProfile,t,f,w,h,i);
+  ok(JSON.stringify(sample(0))===JSON.stringify(sample(1)),'candidate loop closes: '+row.collection);
+  const {inputRange,samples}=standardTrackInterpolation(row.motionProfile,t,w,h,i,sample);
+  ok(inputRange.every((f,j)=>j===0||f>inputRange[j-1]),'strict candidate clock: '+row.collection);
+  ok(samples.every(p=>Number.isFinite(p.opacity)&&p.opacity>=0&&p.opacity<=.88&&p.scale>=.68&&p.scale<=1&&p.x>=-1e-6&&p.y>=-1e-6&&p.x+p.width<=w+1e-6&&p.y+p.height<=h+1e-6),'candidate motion within scene: '+row.collection);
+ }
+ for(const g of row.glows){
+  const sample=(f:number)=>samplePresentedCosmeticGlow(row.motionProfile,f,g.periodMs,g.phaseMs,g.peakOpacity,g.x,g.y);
+  ok(JSON.stringify(sample(0))===JSON.stringify(sample(1)),'candidate glow loop closes');
+  ok(MOTION_STEPS.every(f=>{const p=sample(f);return Number.isFinite(p.opacity)&&p.opacity>=0&&p.opacity<=g.peakOpacity&&p.scale>=.82&&p.scale<=1;}),'candidate glow bounded');
+ }
+}
+ok(localReview.includes('borderRuntime:candidateMotion??')&&localReview.includes('effectRuntime:candidateMotion??'),'native review receives both candidate layers');
+console.log('PASS three distinct replacement motion previews, bounded loops, no live grants');

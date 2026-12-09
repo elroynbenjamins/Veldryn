@@ -1,5 +1,5 @@
 export type ProfileParticleKind='arcane'|'snowflake'|'ember'|'leaf'|'firefly';
-export type ProfileMotionProfile='gloamward'|'frostbound'|'amberglass'|'briarbound'|'celestial'|'draconic'|'abyssal'|'paradox';
+export type ProfileMotionProfile='gloamward'|'frostbound'|'amberglass'|'briarbound'|'celestial'|'draconic'|'abyssal'|'paradox'|'nightreaver'|'amethyst-sanctum'|'sunforged-crown';
 export interface ProfileProceduralTrack{
  particle:ProfileParticleKind;points:readonly (readonly [number,number])[];phase:number;width:number;maxDp:number;opacity:number;rotation:number;cycles:number;
 }
@@ -66,7 +66,7 @@ export function isPremiumCosmeticMotion(profile:string):profile is 'celestial'|'
 }
 /** Only standard frames use ornament anchors calibrated in artwork space. */
 export function usesArtworkGlowAnchors(profile:ProfileMotionProfile){
- return profile==='gloamward'||profile==='frostbound'||profile==='amberglass'||profile==='briarbound';
+ return profile==='gloamward'||profile==='frostbound'||profile==='amberglass'||profile==='briarbound'||profile==='nightreaver'||profile==='amethyst-sanctum'||profile==='sunforged-crown';
 }
 export const profileCosmeticRuntimeByBorder=new Map(PROFILE_COSMETIC_RUNTIME.map(row=>[row.borderId,row]));
 export const profileCosmeticRuntimeByEffect=new Map(PROFILE_COSMETIC_RUNTIME.map(row=>[row.effectId,row]));

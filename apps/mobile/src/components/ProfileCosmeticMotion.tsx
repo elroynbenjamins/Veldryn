@@ -70,6 +70,8 @@ const AMBIENT_ATLAS={
 } as const;
 type SignatureSprite={source:ImageSourcePropType;translateX:Animated.AnimatedInterpolation<number>};
 function signatureSprite(profile:Parameters<typeof isStandardCosmeticMotion>[0],index:number,width:number,clock:Animated.Value,ornament=false,track?:MotionTrack):SignatureSprite|undefined{
+ // Candidate effects use their own procedural shapes until matching atlases are approved.
+ if(profile==='nightreaver'||profile==='amethyst-sanctum'||profile==='sunforged-crown')return undefined;
  if(!ornament&&isStandardCosmeticMotion(profile)&&index===0&&width>=7){
   const timeline=ambientFrameTimeline(profile,track);
   return {source:AMBIENT_ATLAS[profile],translateX:clock.interpolate({inputRange:timeline.inputRange,outputRange:timeline.frames.map(frame=>-frame*width)})};
@@ -82,7 +84,7 @@ const SignatureSpriteFrame=memo(function SignatureSpriteFrame({sprite,size}:{spr
  return <View style={{width:size,height:size,overflow:'hidden'}}><Animated.Image source={sprite.source} fadeDuration={0} resizeMode="stretch" style={{position:'absolute',left:0,top:0,width:size*4,height:size,transform:[{translateX:sprite.translateX}]}}/></View>;
 });
 const StaticSignatureSprite=memo(function StaticSignatureSprite({profile,size}:{profile:Parameters<typeof isStandardCosmeticMotion>[0];size:number}){
- if(!isStandardCosmeticMotion(profile))return null;
+ if(profile==='nightreaver'||profile==='amethyst-sanctum'||profile==='sunforged-crown'||!isStandardCosmeticMotion(profile))return null;
  return <View style={{width:size,height:size,overflow:'hidden'}}><Image source={SIGNATURE_ATLAS[profile]} fadeDuration={0} resizeMode="stretch" style={{position:'absolute',left:-size*2,top:0,width:size*4,height:size}}/></View>;
 });
 type Segment=ReturnType<typeof profileFrameSegments>[number];

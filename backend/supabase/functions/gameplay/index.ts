@@ -44967,6 +44967,10 @@ var SEARCH_RANGES = {
 function usesDamageDrivenHunts(zone) {
   return Object.prototype.hasOwnProperty.call(SEARCH_RANGES, balanceZone(zone));
 }
+function ordinaryHuntProgressionModifiers(characterLevel, monsterLevel, role) {
+  const surplus = Number.isFinite(characterLevel) && Number.isFinite(monsterLevel) ? Math.max(0, Math.min(25, characterLevel - monsterLevel)) : 0;
+  return { tempo: 1 + surplus * 0.01, damage: role === "Tank" ? 0.96 : 1 };
+}
 var QUICK_FIRST_SEARCH_SECONDS = 1.5;
 var clamp3 = (v, low, high) => Math.max(low, Math.min(high, Number.isFinite(v) ? v : low));
 var round2 = (v) => Math.round(v * 1e3) / 1e3;
@@ -58940,6 +58944,7 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
   const outgoingPreparation = c.preparation ? preparationEffects(c.preparation).outgoing : 1;
   const skillOutput = 1 + classSkillDamageShare(c.classId) * Math.max(0, Math.min(0.5, stats4.abilityDamage ?? 0));
   const speed = Math.max(COMBAT_SPEED_MIN, Math.min(COMBAT_SPEED_MAX, boostedPower / Math.max(1, expected))) * style.speedMultiplier * tactic.speedMultiplier * modifiers.combatSpeedMultiplier * companion.outputMultiplier * masteryBonuses.damageMultiplier * (1 + effectGems.combat_speed) * setOutput * (combatCandy + supplyCombatSpeed - 1) * progressionSpeedPenalty * outgoingPreparation;
+  const huntProgression = ordinaryHuntProgressionModifiers(c.level, m.level, CLASSES.find((def) => def.id === c.classId)?.role);
   const huntOptions = usesDamageDrivenHunts(m.zone) && !m.boss ? {
     zone: m.zone,
     monsterHp: m.hp,
@@ -58947,14 +58952,14 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
       Math.round(stats4.offense),
       m.defense,
       setCombat.penetrationMultiplier * masteryBonuses.damageMultiplier * progressionSpeedPenalty * outgoingPreparation * skillOutput
-    ) * style.soloHuntDamageMultiplier * classCounter.outputMultiplier,
+    ) * style.soloHuntDamageMultiplier * classCounter.outputMultiplier * huntProgression.damage,
     hitChance: secondary.playerHitChance,
     critChance: stats4.critChance,
     critMultiplier: stats4.critMultiplier,
     haste: stats4.haste,
     enemyHaste: secondary.enemy.haste,
     // Role conversion applies only to ordinary solo-hunt strikes, never bosses or co-op.
-    tempo: style.speedMultiplier * style.soloHuntTempoMultiplier * tactic.speedMultiplier * modifiers.combatSpeedMultiplier * companion.outputMultiplier * (1 + effectGems.combat_speed) * supplyCombatSpeed,
+    tempo: style.speedMultiplier * style.soloHuntTempoMultiplier * tactic.speedMultiplier * modifiers.combatSpeedMultiplier * companion.outputMultiplier * (1 + effectGems.combat_speed) * supplyCombatSpeed * huntProgression.tempo,
     environmentTimeMultiplier: environment?.actionTimeMultiplier ?? 1,
     seed: regionalHuntSeed(state, monsterId, 0),
     // Starter arc only, and only for a hunt that is actually running: reward forecasts keep the normal search time.

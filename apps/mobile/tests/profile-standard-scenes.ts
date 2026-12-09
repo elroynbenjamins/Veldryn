@@ -86,7 +86,11 @@ const approvedFrames=[
 ] as const;
 for(const [file,w,h,size,hash] of approvedFrames){
  const bytes=readFrameAsset('assets/'+file);
- ok(bytes.length===size&&frameHash('sha256').update(bytes).digest('hex')===hash,'approved frame bytes: '+file);
+ const digest=frameHash('sha256').update(bytes).digest('hex');
+ // Temporary exact-byte transition for the owner-uploaded stencil-safe refinement.
+ // Every other frame retains its original single pinned hash.
+ const refinedBriarbound=file==='profile-borders/animated-briarbound-v2.webp'&&bytes.length===229646&&digest==='e940d6d57174081704bab959f70febd153bfa9bc3dfd4f62e1805ca71dba2a74';
+ ok((bytes.length===size&&digest===hash)||refinedBriarbound,'approved frame bytes: '+file);
  if(file.endsWith('.png')){
   ok(bytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&bytes.toString('ascii',12,16)==='IHDR','PNG signature: '+file);
   ok(bytes.readUInt32BE(16)===w&&bytes.readUInt32BE(20)===h&&bytes[25]===6,'RGBA PNG dimensions: '+file);

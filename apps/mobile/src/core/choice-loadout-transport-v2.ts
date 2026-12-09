@@ -8,7 +8,7 @@ type Deps={accountId:string;characterId:string;policyVersion:string;session:()=>
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const uncertain=():LoadoutReplyV2=>({ok:false,error:'loadout_unavailable',definitive:false});
 export function createChoiceLoadoutTransportV2(deps:Deps):LoadoutTransportV2{
- async function request(body:{characterId:string;policyVersion:string}){
+ async function request(body:{characterId:string;policyVersion:string}):Promise<LoadoutReplyV2>{
   if(body.characterId!==deps.characterId||body.policyVersion!==deps.policyVersion)throw Error('loadout_transport_scope');
   const session=await deps.session();
   if(!session||session.accountId!==deps.accountId||!session.accessToken)throw Error('loadout_transport_session');

@@ -10,6 +10,7 @@ on:
       - 'apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'
       - 'backend/src/server/combat/v2/choice-progression-policy.json'
       - 'backend/src/server/combat/**'
+      - 'backend/review/choice-loadout-canonical-context*'
       - 'tools/combat-v2-live-edge-isolation.mjs'
       - 'tools/tests/combat-v2-edge-isolation.test.mjs'
       - 'tools/*choice-equipment-source-review.mjs'
@@ -27,6 +28,7 @@ on:
       - 'apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'
       - 'backend/src/server/combat/v2/choice-progression-policy.json'
       - 'backend/src/server/combat/**'
+      - 'backend/review/choice-loadout-canonical-context*'
       - 'tools/combat-v2-live-edge-isolation.mjs'
       - 'tools/tests/combat-v2-edge-isolation.test.mjs'
       - 'tools/*choice-equipment-source-review.mjs'
@@ -81,6 +83,24 @@ jobs:
             exit 1
           fi
 
+  canonical-context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-canonical-context.test.ts --bundle --platform=node --format=cjs --outfile=choice-context-test.cjs
+      - run: node backend/choice-context-test.cjs
   isolated-server:
     runs-on: ubuntu-latest
     timeout-minutes: 15

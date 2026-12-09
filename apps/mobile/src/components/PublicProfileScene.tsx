@@ -12,7 +12,7 @@ import {accountText} from '../i18n/account';
 import {profileT} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useMemo} from 'react';
-import {Image,StyleSheet,Text,View} from 'react-native';
+import {Image,StyleSheet,Text,View,type ImageSourcePropType} from 'react-native';
 import type {PublicPlayerProfileV43} from '../online/profile-extension-v43';
 import {CharacterPortraitSelection} from './CharacterVisual';
 import {RegionArtwork} from './RegionArtwork';
@@ -43,7 +43,7 @@ import {CELESTIAL_IDS,getEnabledCelestialAssets} from '../theme/celestial-integr
 import {CelestialStandardBackgroundEffects,CelestialStandardBorderEffects} from './profile/CelestialStandardEffects';
 
 /** Local-only QA overrides. Never derive effects from a border or grant ownership. */
-export type ProfileCosmeticReviewSelection={borderArt?:CosmeticRenderArt;effectArt?:CosmeticRenderArt;borderRuntime?:ProfileCosmeticRuntime;effectRuntime?:ProfileCosmeticRuntime;active:boolean;surroundColor:string};
+export type ProfileCosmeticReviewSelection={borderSource?:ImageSourcePropType;reviewFrameId?:string;borderArt?:CosmeticRenderArt;effectArt?:CosmeticRenderArt;borderRuntime?:ProfileCosmeticRuntime;effectRuntime?:ProfileCosmeticRuntime;active:boolean;surroundColor:string};
 export function PublicProfileScene({profile,height=205,reduceMotion=false,showGuild=true,reviewCosmetics,allowUnreleasedCosmetics=false,cosmeticsActive=true,active:stageActive}:{profile:PublicPlayerProfileV43;height?:number;reduceMotion?:boolean;showGuild?:boolean;reviewCosmetics?:ProfileCosmeticReviewSelection;allowUnreleasedCosmetics?:boolean;cosmeticsActive?:boolean;active?:boolean}){
  const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -70,11 +70,11 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const equippedBorderArt=!review&&borderAnimated&&renderBorderId?cosmeticArtByBorder.get(renderBorderId):undefined;
  const borderArt=review?.borderArt??equippedBorderArt,effectArt=review?.effectArt??(!review&&effectAnimated&&profile.effectId?cosmeticArtByEffect.get(profile.effectId):undefined);
  const borderRuntime=review?.borderRuntime??(!review&&borderAnimated&&renderBorderId?profileCosmeticRuntimeByBorder.get(renderBorderId):undefined),effectRuntime=review?.effectRuntime??(!review&&effectAnimated&&profile.effectId?profileCosmeticRuntimeByEffect.get(profile.effectId):undefined);
- const reviewBorderId=review?.borderRuntime?.borderId;
+ const reviewBorderId=review?.reviewFrameId??review?.borderRuntime?.borderId;
  const runtimeFallbackBorderId=review?.borderRuntime?.fallbackBorderId??borderRuntime?.fallbackBorderId;
  const directBorder=!review&&renderBorderId?(newLuxeBorder(renderBorderId)??profileBorderSourceById.get(renderBorderId)):undefined;
  const reviewArtworkId=review?resolveProfileBorderArtworkId(reviewBorderId,runtimeFallbackBorderId):undefined;
- const border=review?(borderArt?.border??(reviewArtworkId?profileBorderSourceById.get(reviewArtworkId):undefined)):borderArt?.border??directBorder??(borderRuntime?profileBorderSourceById.get(borderRuntime.fallbackBorderId):undefined),pet=renderPetId?petArtSource(renderPetId):undefined;
+ const border=review?(review.borderSource??borderArt?.border??(reviewArtworkId?profileBorderSourceById.get(reviewArtworkId):undefined)):borderArt?.border??directBorder??(borderRuntime?profileBorderSourceById.get(borderRuntime.fallbackBorderId):undefined),pet=renderPetId?petArtSource(renderPetId):undefined;
  const anchors=profileSceneContentAnchors(border?8:0);
  const classId=(CLASSES.some(row=>row.id===profile.character.classId)?profile.character.classId:'IRONWARDEN') as ClassId;
  const className=CLASSES.find(row=>row.id===classId)!.name;
@@ -118,21 +118,21 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
   {!review&&newLuxeBorder(renderBorderId)?<VerifiedCandidateBorderEffects id={renderBorderId} active={active} reduceMotion={reduceMotion}/>:null}
  </View>;
  const candidate=!review&&height>=205?candidateShowcase({...visualSelection,effect:profile.effectId},allowed):undefined;
- if(candidate)return <VerifiedCandidateShowcase collectionId={candidate.id} fullSet={candidate.fullSet} alternatePetSource={pet} active={active} reduceMotion={reduceMotion} fallback={standard}
+ if(candidate)return <VerifiedCandidateShowcase collectionId={candidate.id} combatPower={candidate.id==='ascendant-abyssal-majesty'?undefined:profile.combatPower} fullSet={candidate.fullSet} alternatePetSource={pet} active={active} reduceMotion={reduceMotion} fallback={standard}
   portrait={<CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={{width:'100%',height:'100%'}}/>}
   identity={<View style={s.draconicIdentity}>
    <GuildTaggedPlayerName accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.draconicName} badgeSize={11}/>
    <UltraLuxeTitleText title={profile.title} verified={!!candidateTitle} color={candidateTitle?.accent??'#EDEBFF'} style={s.draconicTitle}/>
-   <Text numberOfLines={1} style={s.draconicMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>{profile.combatPower!==undefined?<Text numberOfLines={1} style={s.draconicMeta}>{profile.combatPower.toLocaleString()} CP</Text>:null}
+   <Text numberOfLines={1} style={s.draconicMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>{candidate.id==='ascendant-abyssal-majesty'&&profile.combatPower!==undefined?<Text numberOfLines={1} style={s.draconicMeta}>{profile.combatPower.toLocaleString()} CP</Text>:null}
   </View>} badges={<PlayerBadgeShowcase identity={profile.playerBadges} size={12} variant="bare"/>} guild={showGuild&&guild?<ProfileGuildAffiliation guild={guild} showcase/>:undefined}/>;
  const celestial=!review&&height>=205&&ultraLuxeSceneEffectCompatible(profile.effectId,'premium:celestial-sovereign:celestial-alignment')&&visualSelection.background===CELESTIAL_IDS.background&&visualSelection.border===CELESTIAL_IDS.border?celestialAssets:undefined;
  if(!review&&draconic&&ultraLuxeSceneEffectCompatible(profile.effectId,'premium:draconic-dominion:awakening-of-the-dragon')&&visualSelection.background===DRACONIC_IDS.background&&visualSelection.border===DRACONIC_IDS.border&&height>=205){
- return <DraconicDominionPreview fullSet={ultraLuxeVisualTier({...DRACONIC_IDS,title:'ascendant-draconic-title'},visualSelection)==='ascendant'} assets={draconic.scene} alternatePetSource={pet} petAccessibilityLabel={profileT(language,'Pet preview')} active={active} reduceMotion={reduceMotion} fallback={standard}
+ return <DraconicDominionPreview combatPower={profile.combatPower} fullSet={ultraLuxeVisualTier({...DRACONIC_IDS,title:'ascendant-draconic-title'},visualSelection)==='ascendant'} assets={draconic.scene} alternatePetSource={pet} petAccessibilityLabel={profileT(language,'Pet preview')} active={active} reduceMotion={reduceMotion} fallback={standard}
   portrait={<CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={{width:'100%',height:'100%'}}/>}
   identity={<View style={s.draconicIdentity}>
    <GuildTaggedPlayerName accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.draconicName} badgeSize={11}/>
    <UltraLuxeTitleText title={profile.title} verified={!!verifiedTitleId} color={verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,true)??'#ffb76b'} style={s.draconicTitle}/>
-   <Text numberOfLines={1} style={s.draconicMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>{profile.combatPower!==undefined?<Text numberOfLines={1} style={s.draconicMeta}>{profile.combatPower.toLocaleString()} CP</Text>:null}
+   <Text numberOfLines={1} style={s.draconicMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
   </View>}
   badges={<PlayerBadgeShowcase identity={profile.playerBadges} size={12} variant="bare"/>}
   guild={showGuild&&guild?<ProfileGuildAffiliation guild={guild} showcase/>:undefined}/>;

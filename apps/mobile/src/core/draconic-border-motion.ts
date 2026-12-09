@@ -11,6 +11,7 @@ export function draconicBorderTracks(width:number,height:number,showcase:boolean
  const k=Math.min(showcase?1.42:1,width/340,height/205);
  const safeScale=Math.min(1,width/SAFE.referenceWidth,height/SAFE.referenceHeight);
  const side=showcase?28*k:SAFE.sideRail*safeScale,rail=showcase?32*k:SAFE.horizontalRail*safeScale;
+ // New narrow molten channels and shallow crests: keep heat within the frame.
  const phase=DRACONIC_BORDER_PHASE;
  const cycle=(t:number,offset:number)=>((t===1?0:t)*3+offset)%1;
  const pulse=(t:number,o:number)=>.5-.5*Math.cos(2*Math.PI*cycle(t,o));
@@ -34,16 +35,16 @@ export function draconicBorderTracks(width:number,height:number,showcase:boolean
  const ember=(t:number,o:number)=>.08+(.72+.16*energy(t))*Math.pow(Math.max(0,Math.sin(2*Math.PI*cycle(t,o))),1.2);
  const molten=(t:number,o:number)=>.20+.48*pulse(t,o)+.26*energy(t);
  const tracks=[
-  make('left-ember','ember',10,'left',t=>side*(.50+.07*Math.sin(2*Math.PI*cycle(t,0))),t=>height*(.78-.56*rise(t,0)),t=>ember(t,0)),
-  make('right-ember','ember',10,'right',t=>width-side*(.50+.07*Math.sin(2*Math.PI*cycle(t,.5))),t=>height*(.78-.56*rise(t,.5)),t=>ember(t,.5)),
-  make('crest-heat','glow',27,'top',()=>width/2,()=>rail*.58,t=>molten(t,.08)),
-  make('lower-heat','glow',24,'bottom',()=>width/2,()=>height-rail*.58,t=>molten(t,.58)),
-  make('crest-ember','ember',13,'top',()=>width/2,()=>rail*.58,t=>molten(t,.08)),
-  make('lower-ember','ember',12,'bottom',()=>width/2,()=>height-rail*.58,t=>molten(t,.58)),
+  make('left-ember','ember',10,'left',t=>side*(.36+.045*Math.sin(2*Math.PI*cycle(t,0))),t=>height*(.78-.56*rise(t,0)),t=>ember(t,0)),
+  make('right-ember','ember',10,'right',t=>width-side*(.36+.045*Math.sin(2*Math.PI*cycle(t,.5))),t=>height*(.78-.56*rise(t,.5)),t=>ember(t,.5)),
+  make('crest-heat','glow',27,'top',()=>width/2,()=>showcase?19*k:rail*.58,t=>molten(t,.08)),
+  make('lower-heat','glow',24,'bottom',()=>width/2,()=>height-(showcase?19*k:rail*.58),t=>molten(t,.58)),
+  make('crest-ember','ember',13,'top',()=>width/2,()=>showcase?19*k:rail*.58,t=>molten(t,.08)),
+  make('lower-ember','ember',12,'bottom',()=>width/2,()=>height-(showcase?19*k:rail*.58),t=>molten(t,.58)),
  ];
  if(showcase)tracks.push(
-  make('left-wing-heat','glow',18,'top',()=>width*.24,()=>rail*.55,t=>molten(t,.32)),
-  make('right-wing-heat','glow',18,'top',()=>width*.76,()=>rail*.55,t=>molten(t,.82)),
+  make('left-wing-heat','glow',18,'top',()=>width*.35,()=>rail*.42,t=>molten(t,.32)),
+  make('right-wing-heat','glow',18,'top',()=>width*.65,()=>rail*.42,t=>molten(t,.82)),
  );
  return tracks;
 }

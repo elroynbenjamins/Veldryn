@@ -1,3 +1,4 @@
+import {LuxeCombatPower} from './LuxeCombatPower';
 import {luxeIdentityBoxes} from '../../core/luxe-showcase-identity-layout';
 import {useCosmeticMotionPolicy} from '../anim/motion';
 import {DraconicBorderLight} from './DraconicBorderLight';
@@ -11,7 +12,7 @@ import {DRACONIC_BOXES as B,DRACONIC_STAGE as S,draconicStageSupported} from '..
 export type DraconicSceneAssets={
  background:ImageSourcePropType;border:ImageSourcePropType;ember:ImageSourcePropType;
 };
-type Props={assets:DraconicSceneAssets;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
+type Props={assets:DraconicSceneAssets;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;combatPower?:number;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
 
 function useEmberClock(active:boolean,reduceMotion:boolean){
  const [clock]=useState(()=>new Animated.Value(0));
@@ -24,7 +25,7 @@ function useEmberClock(active:boolean,reduceMotion:boolean){
  },[running,clock]);
  return {clock,running};
 }
-export function DraconicDominionPreview({assets,alternatePetSource,petAccessibilityLabel,portrait,identity,badges,guild,fallback,fullSet=false,active=false,reduceMotion=false}:Props){
+export function DraconicDominionPreview({assets,alternatePetSource,petAccessibilityLabel,portrait,identity,combatPower,badges,guild,fallback,fullSet=false,active=false,reduceMotion=false}:Props){
  const [width,setWidth]=useState(0),{fontScale}=useWindowDimensions();
  const supported=draconicStageSupported(width,fontScale),{clock,running}=useEmberClock(active&&supported,reduceMotion);
  const k=width/S.width;
@@ -41,6 +42,7 @@ export function DraconicDominionPreview({assets,alternatePetSource,petAccessibil
    {alternatePetSource?<Image source={alternatePetSource} fadeDuration={0} resizeMode="contain" style={box(B.alternate)}/>:null}
   </View>
   {alternatePetSource&&petAccessibilityLabel?<View accessible accessibilityLabel={petAccessibilityLabel} pointerEvents="none" style={box(B.alternate)}/>:null}
+  <LuxeCombatPower value={combatPower} ratio={k} accent="#f6bd75"/>
   <View style={[box(identityBoxes.plate),s.plate]}/>
   <View style={[box(identityBoxes.portrait),s.portrait]}>{portrait}</View>
   <UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>

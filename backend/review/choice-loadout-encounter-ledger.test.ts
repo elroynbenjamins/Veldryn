@@ -39,8 +39,11 @@ async function main(){
   c.equipment={weapon:weapon.id};c.equipmentInstanceIds={weapon:copy.id};state.account.craftedGearInstances=[copy];
   await db.query('insert into public.online_game_states values($1::uuid,$2::uuid,9,$3::jsonb)',[A,C,JSON.stringify(state)]);
   let tail=Promise.resolve();
+  // Deterministic server-clock boundary for catalog settlement; other SQL
+  // continues to use the disposable database's real transaction semantics.
+  let simulatedClock:number|undefined;
   const pool:CombatV2SqlPool={async connect(){const prior=tail;let unlock!:()=>void;tail=new Promise<void>(r=>{unlock=r;});await prior;return{
-   query:async <Row>(sql:string,params:readonly unknown[]=[])=>({rows:(await db.query<Row>(sql,[...params])).rows}),release:unlock};}};
+   query:async <Row>(sql:string,params:readonly unknown[]=[])=>({rows:simulatedClock!==undefined&&sql==='select floor(extract(epoch from transaction_timestamp())*1000)::bigint::text as now_ms'?(await db.query<Row>('select $1::bigint::text as now_ms',[simulatedClock])).rows:(await db.query<Row>(sql,[...params])).rows}),release:unlock};}};
   const deps:ChoiceLoadoutSqlDepsV2={pool,resolveContext:async(_tx,scope,game)=>{
    const inventory=projectCanonicalChoiceInventoryV2(game,scope);
    return {context:{authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,
@@ -141,16 +144,26 @@ async function main(){
   assert.equal(applied.classXp,q1.catalog!.rawClassXp);
   const catalogLedger=createChoiceEncounterReviewLedgerV2(deps,true,policy);
   const actual={...winning,reservationId:'ledger-catalog',encounter:{...winning.encounter,enemies:[catalogEnemy]},enemySources:[catalogSource]};
+  simulatedClock=Date.now();
   const reservation=await catalogLedger.reserve(actual);
   assert.equal(reservation.reservation.rewardQuote?.catalog?.monsterId,rat.id);
+  const competingHunt={...actual,reservationId:'ledger-catalog-next'};
+  assert.equal((await catalogLedger.reserve(actual)).duplicate,true);
+  await assert.rejects(catalogLedger.reserve(competingHunt),/catalog_hunt_pending/);
+  const completion=reservation.reservation.rewardQuote!.catalog!.completedAtMs;
+  simulatedClock=completion-1;
+  await assert.rejects(catalogLedger.resolve(actual),/reward_not_complete/);
+  assert.equal((await db.query('select * from private.combat_v2_choice_outcomes_review_v1 where reservation_id=$1',[actual.reservationId])).rows.length,0);
+  simulatedClock=completion;
   const actualWin=await catalogLedger.resolve(actual);assert.equal(actualWin.receipt.victory,true);
-  // The actual elapsed clock must reach the frozen completion boundary.
-  const wait=Math.max(0,reservation.reservation.rewardQuote!.catalog!.completedAtMs-Date.now());
-  if(wait>0)await new Promise(resolve=>setTimeout(resolve,wait+50));
+  await assert.rejects(catalogLedger.reserve(competingHunt),/catalog_hunt_pending/);
   const grant=await catalogLedger.settleRewards(actual);
   assert.equal(grant.duplicate,false);
   assert.equal((await catalogLedger.settleRewards(actual)).duplicate,true);
   assert.equal((await db.query('select * from private.combat_v2_choice_rewards_review_v1')).rows.length,2);
+  assert.equal((await catalogLedger.reserve(competingHunt)).duplicate,false);
+  simulatedClock=undefined;
+  console.log('PASS: catalog hunt exclusivity, completion boundary, idempotent retry and release after reward settlement');
   console.log('PASS: catalog reward policy, exact enemy binding, deterministic drops, fractional rewards and mastery');
   const eventId='EVT_ANNUAL_012_2026',end=Date.UTC(2026,11,27),start=end-10_000;
   const boosted={...structuredClone(current),account:{...current.account,

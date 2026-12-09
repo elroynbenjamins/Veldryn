@@ -164,7 +164,10 @@ jobs:
       - run: node backend/dist/server/combat/v2/__tests__/choice-hybrid-party-review.js
       - name: Confirm no public route imports private allocation or loadout authorities
         run: |
-          if git grep -n -E 'prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api|choice-loadout-review|choice-loadout-sql-review|choice-loadout-api-review|choice-loadout-view-review|choice-loadout-extras-review|choice-loadout-skills-review|choice-loadout-gear-review' -- apps/mobile/src backend/online backend/supabase; then
+          # The applied storage migration contains the literal JSON schema identity
+          # choice-loadout-review-v1, not a runtime import. Exclude only that one
+          # reviewed migration from the import search; all Edge entries remain scanned.
+          if git grep -n -E 'prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api|choice-loadout-review|choice-loadout-sql-review|choice-loadout-api-review|choice-loadout-view-review|choice-loadout-extras-review|choice-loadout-skills-review|choice-loadout-gear-review' -- apps/mobile/src backend/online backend/supabase ':!backend/supabase/migrations/20261209092024_combat_v2_choice_loadout_storage_guarded_v1.sql'; then
             exit 1
           fi
           if git grep -n -E 'choice-equipment-source-review|choice-equipment-t5-budget-candidates|choice-equipment-budget-review|choice-equipment-budget-matrix|choice-hybrid-gear-review|choice-hybrid-party-review|choice-hybrid-contribution-review' -- apps/mobile/src backend/src backend/online backend/supabase ':!backend/src/server/combat/v2/__tests__/*'; then

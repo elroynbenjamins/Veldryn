@@ -85,6 +85,11 @@ async function main(){
   assert.deepEqual(initialView.body.view.slots.map(s=>s.tree?.loadoutSlot),[0,1]);
   assert.deepEqual(initialView.body.view.slots.map(s=>s.tree?.pointsSpent),[0,1]);
   assert.ok(!JSON.stringify(initialView.body).includes('"accountId"'));
+  const invalid=await api({...read,requestId:'invalid-node',request:{action:'tree',slot:0,expectedRevision:7,operation:{kind:'allocate',nodeId:'not-a-node'}}});
+  assert.equal(invalid.status,409);assert.deepEqual(invalid.body,{ok:false,error:'choice_loadout_tree_invalid',definitive:true});
+  assert.equal((await store.read(A,C)).state.builds.revision,7);
+  await assert.rejects(db.query("update private.combat_v2_choice_loadouts_review_v1 set state='{}'::jsonb"));
+  assert.equal((await store.read(A,C)).state.builds.revision,7);
   const apiCommand={...read,requestId:'api-select',request:{action:'activate',slot:0,expectedRevision:7}};
   assert.equal((await api({...apiCommand,request:{...apiCommand.request,level:100}})).status,400);
   const activated=await api(apiCommand);assert.ok(activated.body.ok);

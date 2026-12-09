@@ -133,16 +133,19 @@ export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupG
 // resilience value alone brings its win rate into band.
 //
 // Damage-class divisors are unchanged because their offense is still exactly Attack.
+// Calibration candidate, 2026-12-09: pressure/resilience only; verified against
+// 48 reference and 192 additional seeds at level 25. Full regression and fresh
+// independent confirmation remain release gates. Class technique behavior unchanged.
 export const FALLEN_KNIGHT_SKILL_KITS:Readonly<Record<ClassId,FallenKnightSkillKit>>={
-  IRONWARDEN:{damageShare:.08,guard:.55,pressure:2.15,resilience:1.28},
-  BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.31,resilience:1.21},
-  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:1.78,resilience:1.15},
-  WAYFINDER:{damageShare:.33,strikeTune:1.2,pressure:.36,resilience:1.8},
-  RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:.378,resilience:1.9},
-  HEXWEAVER:{damageShare:.35,pressure:.41,resilience:1.8},
-  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:.41,resilience:2},
-  DAWNKEEPER:{damageShare:.18,heal:.8,pressure:1.99,resilience:1.15},
-  STONECALLER:{damageShare:.26,guard:.5,recoverPrevented:.2,pressure:1.6,resilience:1.23},
+  IRONWARDEN:{damageShare:.08,guard:.55,pressure:2.58,resilience:1.024},
+  BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.4832,resilience:1.089},
+  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:2.047,resilience:1.2075},
+  WAYFINDER:{damageShare:.33,strikeTune:1.2,pressure:0.396,resilience:1.935},
+  RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:0.4158,resilience:1.9},
+  HEXWEAVER:{damageShare:.35,pressure:0.41,resilience:2.07},
+  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:0.4305,resilience:2},
+  DAWNKEEPER:{damageShare:.18,heal:.8,pressure:1.99,resilience:1.2075},
+  STONECALLER:{damageShare:.26,guard:.5,recoverPrevented:.2,pressure:1.76,resilience:1.23},
 };
 
 /** Share of a class's damage that comes from its class skill (0 for unknown classes). */
@@ -201,8 +204,8 @@ export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
   id:'BOSS_002',name:'The Sand Tyrant',level:45,hp:200000,attack:120,defense:60,
   secondary:{accuracy:.93,evasion:.05,critChance:.08,critMultiplier:1.6,haste:.03},
   maxDurationMs:100_000,phase2At:.66,phase3At:.33,
-  pressure:{IRONWARDEN:4.42,BASTION:5.5,DREADGUARD:3.45,WAYFINDER:.508,RAVAGER:.52,HEXWEAVER:.515,KNIFE_DANCER:.565,DAWNKEEPER:4.18,STONECALLER:2.71},
-  resilience:{IRONWARDEN:1.3,BASTION:1.01,DREADGUARD:1.19,WAYFINDER:1.65,RAVAGER:1.65,HEXWEAVER:1.8,KNIFE_DANCER:1.8,DAWNKEEPER:1.18,STONECALLER:1.11},
+  pressure:{IRONWARDEN:4.42,BASTION:5.6375,DREADGUARD:3.45,WAYFINDER:.508,RAVAGER:0.546,HEXWEAVER:.515,KNIFE_DANCER:0.5791,DAWNKEEPER:4.18,STONECALLER:2.5745},
+  resilience:{IRONWARDEN:1.3,BASTION:1.01,DREADGUARD:1.19,WAYFINDER:1.65,RAVAGER:1.7737,HEXWEAVER:1.8,KNIFE_DANCER:1.845,DAWNKEEPER:1.357,STONECALLER:1.332},
   basic:{id:'TYRANT_STRIKE',label:'Tyrant Strike',coeff:1,telegraphMs:0},
   heavy:{id:'TYRANT_CHARGE',label:'Tyrant Charge',coeff:1.62,telegraphMs:900},
   collapse:{id:'SOLAR_PILLAR',label:'Solar Pillar',coeff:1.38,telegraphMs:1250},

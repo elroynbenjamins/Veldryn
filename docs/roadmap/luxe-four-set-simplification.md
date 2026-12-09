@@ -16,10 +16,16 @@ Luxe = matching scene + frame, enhanced signature effects and themed showcase, c
 - Existing palette names and artwork retained; existing badge ownership retained.
 - Source regression expectations updated for independent pet/title.
 
-## Remaining release gates (not implemented by this branch)
-1. Integrate matching badge selection and readback with the authoritative full-set transaction and undo journal. Badge is an account-level selection in a separate preference store; never spoof a user session or write unverified badge IDs. Preserve independent edits and avoid overriding a later selected badge on undo. Include badge ID in receipt readback and refresh badge provider. Retain the single-badge selection rule.
+## Second pass — badge and showcase integration
+- Added four-set badge mapping, authoritative equip/undo SQL candidate, matching receipt check through Edge and mobile transport, provider refresh and full-set equipped indicator tied to current matching badge. Existing three-slot profile badge shelf stays untouched; the worn single badge is the set badge.
+- Undo candidate records prior/applied worn badge preferences inside the existing bounded journal, compares before restoring, validates current entitlement via service-authorized identity projection, and returns verified current effective badge on replay. Existing manual changes are preserved. No new public role privileges.
+- Staging read-only inspection confirmed exact equip/undo and pet/title patch anchors plus service access to badge preference table, unlock helper and badge identity projection. Direct commerce helper was not service-accessible; corrected candidate to use identity projection instead. No staging DDL applied; actual transaction/rollback test remains outstanding.
+- All four live showcase paths use shared centered identity bounds without a pet. Draconic/Paradox live paths render independently selected pets as ordinary static art; historical review paths and artwork retained. Sakura/Stormforged no longer load special pet assets for showcase. Geometry and transport test expectations updated, not yet verified by completed CI.
+
+## Remaining release gates
+1. Execute and validate both SQL candidates together in a rollback rehearsal with seeded staging fixtures. Test badge-only undo, no previous preference row, expiry/revocation, concurrent manual edits, stale receipt replay, and existing account-erasure lock. Full-set client undo action is still not wired; ensure it consumes authoritative undo receipt rather than local rollback. Version/fence the old client contract before release.
 2. Finish the pet entitlement migration: grandfather already-owned pets as individual entitlements, stop collection-derived pet grants for future owners, audit legacy tester aliases. Do not simply remove reserved IDs from sanitization. Keep title/icon selections independently owned and selectable.
-3. Consolidate a shared Luxe showcase shell and polish pet-free Draconic/Paradox compositions; keep reduced-motion/inactive rendering, readable name/guild/badge and accessible compact fallback. Verify theme-specific signature effects on Android/iOS with and without pets.
+3. Visually polish and validate the shared Luxe identity layout and thematic compositions; keep reduced-motion/inactive rendering, readable name/guild/badge and accessible compact fallback. Verify theme-specific signature effects on Android/iOS with and without pets.
 4. Stage guarded SQL changes alongside corresponding Edge/client changes; ensure old clients cannot silently fail or overwrite independent slots. Run account-erasure fence, replay, revocation/regrant, undo, cross-account isolation and full badge/name/appearance transaction tests. Verify existing eight regular animated collections.
 5. Update remaining legacy tests and run TypeScript, mobile UX, backend and staging DB tests; verify installed app on IScaredMeAHat before merge/deploy.
 

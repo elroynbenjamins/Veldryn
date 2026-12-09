@@ -92,3 +92,13 @@ for(const [i,titleName] of [[4,'Sakura Dreamkeeper'],[5,'Stormforged Warden']]){
  for(const id of [ownId,...row.backgrounds,...row.borders,...row.pets,...row.titles,...row.badges])assert(sixSql.includes(id),id+' must agree with six-set SQL candidate');
 }
 console.log('PASS: six-set authority is explicitly gated, revocation fails closed and legacy authority remains unchanged');
+
+// New server projection is explicitly independent from collection grants; legacy undefined remains compatible.
+assert.deepEqual(ultraLuxeGrantProjection([b.id],true,true,[]).pets,[]);
+assert.deepEqual(ultraLuxeGrantProjection([],true,true,[b.pet,'ascendant-forged-pet']).pets,[b.pet]);
+assert.deepEqual(ultraLuxeGrantProjection([b.id],true,true,null).pets,[]);
+const separated=withVerifiedUltraLuxeGrants({...base,character:{...base.character,selectedCosmeticPetId:b.pet}},[],true,true,[b.pet]);
+assert(separated.account.unlockedCosmeticPetIds.includes(b.pet));
+assert.equal(separated.character.selectedCosmeticPetId,b.pet);
+assert(!withVerifiedUltraLuxeGrants(base,[b.id],true,true,[]).account.unlockedCosmeticPetIds.includes(b.pet));
+console.log('PASS: independent private pets survive collection revocation; future grants add no pet');

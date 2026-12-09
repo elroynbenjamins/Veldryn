@@ -4,6 +4,8 @@ import {combineGemV1,dismantleGemV1,gemCombineSuccessPercentV1,type GemWallet} f
 import {applyStatGemsV1,summarizeGemLoadoutV1} from './gem-runtime-v1';
 import {MERGED_GEM_DROP_RELEASE_ENABLED,mergedGemSourceCandidate,previewMergedGemSelection} from './gem-acquisition-v2-candidate';
 import {V1_TO_V2_GEM_CONVERSION,STAT_GEMS_V2,EFFECT_GEMS_V2} from './gem-catalog-v2';
+import {buildMixedTriggerChannels,reviewMergedPredatorHit,MERGED_EFFECT_TRIGGER_RELEASE_ENABLED} from '../../combat/gem-merged-trigger-candidate';
+import {emptyEffectStackReviewV2,reviewEffectStackTransitionV2,reviewMercyBarrierV2,reviewRenewalApplyV2,reviewRenewalTicksV2} from '../../combat/v2/effect-gem-trigger-review';
 import {summarizeMixedEffectGems,MIXED_EFFECT_RELEASE_ENABLED} from './gem-mixed-effect-candidate';
 import {resolveMixedGemIdentity,projectMixedStatGem,MIXED_GEM_RUNTIME_RELEASE_ENABLED} from './gem-mixed-runtime-candidate';
 import {GEM_SOURCE_POOLS_V1,buildGemDropsForSourceV1,gemPoolForSourceV1,settleGemSourceV1,validateGemAcquisitionV1} from './gem-acquisition-v1';
@@ -184,3 +186,61 @@ assert.equal(summarizeMixedEffectGems([{instanceId:'a',itemId:'gem:effect_mercy:
 for(const itemId of ['raw_gem:effect2_mercy:g5','gem:stat2_might:g5','gem:effect2_unknown:g1'])assert.throws(()=>summarizeMixedEffectGems([{instanceId:'a',itemId}]));
 assert.throws(()=>summarizeMixedEffectGems([{instanceId:'a',itemId:'gem:effect2_mercy:g5'},{instanceId:'a',itemId:'gem:effect2_ruin:g5'}]));
 console.log('mixed effect resonance compatibility tests passed (release disabled)');
+
+assert.equal(MERGED_EFFECT_TRIGGER_RELEASE_ENABLED,false);
+for(const family of EFFECT_GEMS_V2)for(const grade of [1,2,3,4,5] as const)for(let roll=80;roll<=120;roll+=5){
+ const channels=buildMixedTriggerChannels([{instanceId:'a',itemId:'gem:'+family.familyId+':g'+grade,rollPercent:roll}]);
+ assert.equal(channels.length,family.mergedFrom.length);
+ assert.deepEqual(new Set(channels.map(c=>c.familyId)),new Set(family.mergedFrom));
+ for(const channel of channels){
+  assert.equal(channel.sourceFamilyId,family.familyId);
+  assert.equal(channel.generation,2);
+  assert.equal(channel.runtimeEnabled,false);
+  assert.equal(channel.resonance,1);
+  assert.ok(channel.totalValue>0);
+  if(channel.calibration==='proposed_secondary'){
+   const old=EFFECT_GEMS_V1.find(f=>f.familyId===channel.familyId)!;
+   assert.ok(channel.totalValue<=old.values[grade]*roll/100+1e-9);
+  }
+ }
+}
+for(const family of EFFECT_GEMS_V1){
+ const [channel]=buildMixedTriggerChannels([{instanceId:'a',itemId:'gem:'+family.familyId+':g5',rollPercent:120}]);
+ assert.equal(channel.familyId,family.familyId);
+ assert.equal(channel.totalValue,Math.round(family.values[5]*1.2*1e9)/1e9);
+ assert.equal(channel.calibration,'legacy');
+}
+const momentumChannels=buildMixedTriggerChannels([{instanceId:'a',itemId:'gem:effect2_momentum:g5'}]);
+const m=momentumChannels.find(c=>c.familyId==='effect_momentum')!;
+const surge=momentumChannels.find(c=>c.familyId==='effect_critical_surge')!;
+const event={now:1000,actionSequence:1,kind:'direct_hit' as const,eligible:true,successful:true,critical:true,abilityId:'BASIC'};
+const momentumHit=reviewEffectStackTransitionV2(m,emptyEffectStackReviewV2(),event);
+const surgeHit=reviewEffectStackTransitionV2(surge,emptyEffectStackReviewV2(),event);
+assert.equal(momentumHit.stacks,1);assert.equal(surgeHit.stacks,1);
+assert.equal(reviewEffectStackTransitionV2(m,momentumHit.state,event).stacks,1);
+assert.equal(reviewEffectStackTransitionV2(surge,emptyEffectStackReviewV2(),{...event,critical:false}).stacks,0);
+const mercyChannels=buildMixedTriggerChannels([{instanceId:'a',itemId:'gem:effect2_mercy:g5'}]);
+const mercy=mercyChannels.find(c=>c.familyId==='effect_mercy')!;
+const renewal=mercyChannels.find(c=>c.familyId==='effect_renewal')!;
+assert.equal(mercy.totalValue,.075);assert.equal(renewal.totalValue,.01875);
+const barrier=reviewMercyBarrierV2(mercy,{id:'b',casterId:'a',recipientId:'t',now:0,attempted:1000,actual:600,maxHp:1000,externalShield:0,rows:[],authoredDirect:true});
+assert.equal(barrier.granted,30);
+const healing=reviewRenewalApplyV2(renewal,{id:'h',casterId:'a',targetId:'t',now:0,actualHeal:600,authoredDirect:true,rows:[]});
+assert.equal(healing.total,11.25);
+const ticks=reviewRenewalTicksV2(healing.rows,4000);
+assert.equal(ticks.heals.reduce((sum,h)=>sum+h.amount,0),11.25);
+assert.ok(ticks.heals.every(h=>h.mayTriggerEffects===false));
+assert.equal(reviewRenewalTicksV2(ticks.rows,4000).heals.length,0);
+const predatorChannels=buildMixedTriggerChannels([1,2,3].map(i=>({instanceId:'p'+i,itemId:'gem:effect2_predator:g5'})));
+const boss={id:'boss',boss:true,tags:[]};
+const initialPred=reviewMergedPredatorHit(predatorChannels,boss,0,[],null,true,true);
+assert.equal(initialPred.bonus,.078);
+const boostedPred=reviewMergedPredatorHit(predatorChannels,boss,1000,initialPred.windows,initialPred.openingState,true,true);
+assert.equal(boostedPred.bonus,.0858);
+const expiredPred=reviewMergedPredatorHit(predatorChannels,boss,11000,boostedPred.windows,boostedPred.openingState,true,true);
+assert.equal(expiredPred.bonus,.039);
+const phasePred=reviewMergedPredatorHit(predatorChannels,boss,12000,expiredPred.windows,expiredPred.openingState,true,true,true);
+assert.equal(phasePred.bonus,.078);
+const noDamage=reviewMergedPredatorHit(predatorChannels,boss,13000,phasePred.windows,phasePred.openingState,true,false);
+assert.equal(noDamage.bonus,0);
+console.log('merged trigger channel tests passed (release disabled)');

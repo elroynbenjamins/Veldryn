@@ -5,6 +5,8 @@
 import {ITEMS} from '../../apps/mobile/src/content/items';
 import {isReleasedEquipmentItemId} from '../../apps/mobile/src/content/equipment-release';
 import {auditCraftedGearOwnership} from '../../apps/mobile/src/core/crafted-gear-ownership';
+import {enhancedGearStatsAtRank} from '../../apps/mobile/src/core/equipment-enhancement';
+import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
 import {isValidCraftedGearQuality} from '../../apps/mobile/src/core/crafted-gear-instances';
 import {EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_CLASS_ALT_WEAPONS} from '../../apps/mobile/src/content/equipment-v2-catalog';
 import {accountEntitlementBenefits,withServerCommerceEntitlements} from '../../apps/mobile/src/core/account-entitlements';
@@ -75,7 +77,7 @@ export function projectCanonicalChoiceInventoryV2(game:LockedChoiceGameV2,scope:
   if(!id(entry.id)||!def||def.type!=='gear'||!def.slot||!GEAR_SLOTS_V2.includes(def.slot)||!isReleasedEquipmentItemId(def.id)||
     (def.classRestriction!==undefined&&!classes.includes(def.classRestriction))||
     (def.requiredLevel!==undefined&&(!Number.isSafeInteger(def.requiredLevel)||def.requiredLevel<1))||
-    !rarity.has(entry.rarity)||!isValidCraftedGearQuality(entry.quality)){
+    !rarity.has(entry.rarity)||!isValidCraftedGearQuality(entry.quality)||!entry.enhancement||!Number.isSafeInteger(entry.enhancement.rank)||entry.enhancement.rank<0||entry.enhancement.rank>4){
    unresolved.push(loc.instanceId);continue;
   }
   owned.add(entry.id);
@@ -84,8 +86,11 @@ export function projectCanonicalChoiceInventoryV2(game:LockedChoiceGameV2,scope:
   equipment[entry.id]={instanceId:entry.id,slot:def.slot,eligibleClasses:def.classRestriction?[def.classRestriction]:classes,
     requiredLevel:def.requiredLevel??1,...(def.equipmentTier?{tier:'T'+def.equipmentTier}:{})};
   const hands=handsByItem.get(def.id);
+  const stats=enhancedGearStatsAtRank(state,entry.itemId,entry.enhancement.rank,entry.id);
+  const primary=[{key:'attack',label:'Attack',value:stats.attack,unit:'flat' as const},{key:'defense',label:'Defense',value:stats.defense,unit:'flat' as const},{key:'hp',label:'Max HP',value:stats.hp,unit:'flat' as const}].filter(s=>s.value!==0);
+  if(primary.some(s=>!Number.isFinite(s.value)))return fail('inventory_conflict');
   gearDisplayById[entry.id]={instanceId:entry.id,label:def.name,rarity:entry.rarity,quality:entry.quality,
-    ...(hands?{hands}:{}),primary:[],bonus:[],innate:[]};
+    ...(hands?{hands}:{}),primary,bonus:[],innate:[]};
   exactCopies.push({instanceId:entry.id,itemId:entry.itemId,location:loc.place});
  }
  const equipped=record(selected.equipment)?selected.equipment:fail('equipment');
@@ -134,7 +139,7 @@ export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV
   const savedActivity=state.character?.id===scope.characterId?state.activity:state.otherCharacters?.find(x=>x.character.id===scope.characterId)?.activity;
   // A stale external "idle" proof must never bypass the canonical combat flag.
   const busyReason=savedActivity?.kind==='combat'?'combat':activity.busyReason??undefined;
-  const context:ChoiceLoadoutContextV2={authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:inventory.verified,catalog:inventory.catalog,
+  const context:ChoiceLoadoutContextV2={policyVersion:CONSTELLATION_POLICY_VERSION_V2,authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:inventory.verified,catalog:inventory.catalog,
     gearDisplayById:inventory.gearDisplayById,allowedSlots:[...slots],...(busyReason?{busyReason}:{})};
   return {context,activityVerified:true as const};
  };

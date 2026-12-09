@@ -44,11 +44,14 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
   for(const row of preview.characters){
    one((await sql.query('insert into public.character_scouting_access_v1(account_id,character_id,retained_region_ids,retained_area_ids,retained_regular_encounter_ids,prerequisite_route_ids,completed_route_ids,migrated_at,updated_at) values($1,$2,$3,$4,$5,$6,$7,$8,$8) returning character_id',[accountId,row.characterId,[...row.regionIds],[...row.areaIds],[...row.regularEncounterIds],[...row.prerequisiteRouteIds],[...row.completedRouteIds],date])).rows);
   }
-  // Invalidate a gameplay command simulated before capture; do not rewrite player state.
-  one((await sql.query('update public.online_game_states set revision=revision+1,updated_at=$3 where account_id=$1 and revision=$2 returning revision',[accountId,int(saved.revision),date])).rows);
+  // Install only the read-only account mirror; legacy skills and other save data stay untouched.
+  const projected={...saved.state,account:{...saved.state.account,longTermAccountScopeId:accountId,explorationProgress:{version:1,accountId,xp:a.xp,retainedSlots:a.retainedSlots}}};
+  one((await sql.query('update public.online_game_states set state=$3::jsonb,revision=revision+1,updated_at=$4 where account_id=$1 and revision=$2 returning revision',[accountId,int(saved.revision),JSON.stringify(projected),date])).rows);
   return {accountId,alreadyMigrated:false,xp:a.xp,level:a.level,retainedSlots:a.retainedSlots,characters:preview.characters.length};
  }
  const a=existing[0];
+ const progress=saved.state.account.explorationProgress;
+ if(!progress||progress.version!==1||progress.accountId!==accountId||progress.xp!==int(a.xp)||progress.retainedSlots!==a.retained_slots)return fail('projection_reconciliation_required');
  // A deleted character's historical migration evidence remains; never silently
  // zero a missing historical access row or add a new character's XP a second time.
  if(a.source_character_ids.some(id=>!known.has(id)))return fail('historical_access_missing');

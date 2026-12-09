@@ -1,0 +1,7 @@
+• Improved combat and regional boss balancing.
+• Reduced ordinary gem drop rates.
+• Increased Frostfall dungeon rewards by 50%.
+• Added optional Frostfall elite encounters.
+• Improved crafting, inventory and Resource Codex.
+• Improved Guilds and Winter Hearth rewards.
+• Interface improvements, stability updates and bug fixes.

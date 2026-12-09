@@ -25,6 +25,24 @@ assert.ok(!settledEat.state.activity&&settledEat.state.character!.currentHp>1,'p
 const stocked=structuredClone(state);stocked.inventory.stacks=[{itemId:region.foodId,quantity:100}];stocked.character!.equippedFoodId=region.foodId;
 const foodReward=previewActivityReward(stocked,T+H),foodView=liveHealthState(stocked,T+H);
 assert.equal(foodView.inventory.stacks[0].quantity,100-(foodReward.foodConsumed??0),'quick food excludes food already consumed by combat');
+// Explicit multi-food consumption must match the pending settlement view.
+const rotation=structuredClone(stocked);
+rotation.character!.equippedFoodId='TRAVEL_RATION';
+rotation.character!.foodQueueIds=['COOKED_MEADOW_PERCH'];
+rotation.inventory.stacks=[{itemId:'TRAVEL_RATION',quantity:2},{itemId:'COOKED_MEADOW_PERCH',quantity:10}];
+const rotationBefore=JSON.stringify(rotation);
+const rotationReward={...foodReward,foodConsumed:5,foodConsumedById:[{itemId:'TRAVEL_RATION',quantity:2},{itemId:'COOKED_MEADOW_PERCH',quantity:3}]};
+const rotationView=liveHealthState(rotation,T+H,rotationReward);
+assert.equal(rotationView.inventory.stacks[0].quantity,0,'primary food is exhausted');
+assert.equal(rotationView.inventory.stacks[1].quantity,7,'backup food reflects its own pending consumption');
+assert.equal(rotationView.character!.equippedFoodId,'COOKED_MEADOW_PERCH','next stocked backup becomes the displayed primary');
+assert.equal(rotationView.character!.foodQueueIds?.length,0,'promoted food is not duplicated as backup');
+assert.equal(JSON.stringify(rotation),rotationBefore,'food rotation projection must not mutate saved inventory or selection');
+const legacyFoodView=liveHealthState(rotation,T+H,{...rotationReward,foodConsumed:1,foodConsumedById:undefined});
+assert.equal(legacyFoodView.inventory.stacks[0].quantity,1,'legacy aggregate-only preview still subtracts primary food');
+assert.equal(legacyFoodView.inventory.stacks[1].quantity,10,'legacy preview does not guess backup consumption');
+const emptyBreakdownView=liveHealthState(rotation,T+H,{...rotationReward,foodConsumedById:[]});
+assert.equal(emptyBreakdownView.inventory.stacks[0].quantity,2,'explicit empty breakdown does not fall back to aggregate consumption');
 const injured=claimActivity(state,T+8*H).state;
 injured.inventory.stacks=[{itemId:region.foodId,quantity:3}];
 const ate=executeGameCommand(injured,{type:'eat',args:{id:region.foodId}},T+8*H).state;

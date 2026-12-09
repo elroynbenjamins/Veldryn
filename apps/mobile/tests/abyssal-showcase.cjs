@@ -54,7 +54,7 @@ assert(preview.indexOf('source={assets.border}')<preview.indexOf('running?<Abyss
 assert(!preview.includes('motion.crest'));
 for(const b of [{x:157,y:5,w:26,h:26},{x:158,y:176,w:24,h:24}]){
  assert(b.x>=0&&b.y>=0&&b.x+b.w<=S.width&&b.y+b.h<=S.height);
- for(const protectedBox of [B.plate,B.guild,B.leviathan,B.aura]){
+ for(const protectedBox of [B.plate,B.guild,B.alternate]){
   assert(b.x+b.w<=protectedBox.x||b.x>=protectedBox.x+protectedBox.w||b.y+b.h<=protectedBox.y||b.y>=protectedBox.y+protectedBox.h);
  }
 }

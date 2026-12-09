@@ -99,7 +99,7 @@ begin
  -- Append current badge selection to both fresh and replay returns without mutation on replay.
  anchor:='return jsonb_build_object(''replayed'',';
  if (length(d)-length(replace(d,anchor,'')))/length(anchor)<>2 then raise exception 'LUXE_BADGE_UNDO_READBACK_DRIFT';end if;
- d:=replace(d,anchor,'return jsonb_build_object(''badgeSelection'',jsonb_build_object(''accountId'',p_account_id,''selectedId'',private.luxe_badge_snapshot_v1(p_account_id)->>''id''),''replayed'',');
+ d:=replace(d,anchor,'return jsonb_build_object(''badgeSelection'',jsonb_build_object(''accountId'',p_account_id,''selectedId'',coalesce(private.player_badges_v1(p_account_id)->>''equippedBadgeId'',''none'')),''replayed'',');
  execute d;
  if has_function_privilege('authenticated',eq,'EXECUTE') or has_function_privilege('anon',eq,'EXECUTE')
  or has_function_privilege('authenticated',un,'EXECUTE') or has_function_privilege('anon',un,'EXECUTE')

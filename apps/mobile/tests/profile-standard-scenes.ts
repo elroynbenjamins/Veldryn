@@ -23,3 +23,29 @@ for(const row of STANDARD_SET_SCENES){
  ok(JSON.stringify(collectionBonusBreakdown(owner))===JSON.stringify(collectionBonusBreakdown({...owner,account:{...owner.account,unlockedProfileBorderIds:[]}})),'set ownership adds no collection bonus: '+row.setKey);
 }
 console.log('PASS standard set scenes: frame-derived ownership, art-gated, pure cosmetic');
+
+
+// Target rework must not change any current ownership or grant rules before cutover.
+import {STANDARD_REWORK_TARGET_SETS,STANDARD_REWORK_LEGACY_KEYS,STANDARD_REWORK_REPLACEMENTS,STANDARD_REWORK_RETAINED_KEYS} from '../src/core/profile-standard-rework';
+import {profileEffectDefinition,profileAnimatedBorderDefinition} from '../src/core/profile-effects';
+import {PROFILE_COSMETIC_PORTRAITS} from '../src/core/profile-cosmetic-icons';
+ok(STANDARD_REWORK_TARGET_SETS.length===8,'approved rework has exactly eight target sets');
+ok(new Set(STANDARD_REWORK_TARGET_SETS.map(row=>row.setKey)).size===8,'target identities unique');
+ok(new Set(STANDARD_REWORK_TARGET_SETS.map(row=>row.backgroundFile)).size===8,'one distinct uploaded background per target');
+for(const key of STANDARD_REWORK_RETAINED_KEYS){
+ const old=STANDARD_SET_SCENES.find(row=>row.setKey===key),target=STANDARD_REWORK_TARGET_SETS.find(row=>row.setKey===key);
+ ok(old&&target&&old.sceneId===target.sceneId&&old.borderId===target.borderId,'retained set keeps IDs: '+key);
+}
+for(const key of STANDARD_REWORK_LEGACY_KEYS){
+ ok(STANDARD_SET_SCENES.some(row=>row.setKey===key),'legacy ownership registry retained: '+key);
+ ok(!STANDARD_REWORK_TARGET_SETS.some(row=>row.setKey===key),'legacy excluded from target: '+key);
+}
+const reservedIds=STANDARD_REWORK_REPLACEMENTS.flatMap(row=>[row.sceneId,row.borderId,row.effectId,...row.iconIds]);
+ok(new Set(reservedIds).size===15,'replacement piece IDs unique');
+for(const row of STANDARD_REWORK_REPLACEMENTS){
+ ok(!row.ready&&!standardSetScene(row.sceneId),'pending scenes not live');
+ ok(!profileEffectDefinition(row.effectId)&&!profileAnimatedBorderDefinition(row.borderId),'pending frame and effect not live');
+ ok(row.iconIds.every(id=>!PROFILE_COSMETIC_PORTRAITS.some(p=>p.id===id)),'pending portraits not live');
+ ok(!canUseProfileCosmetic(base,'background',row.sceneId),'pending background not granted to fresh player');
+}
+console.log('PASS standard rework target catalogue and legacy preservation fences');

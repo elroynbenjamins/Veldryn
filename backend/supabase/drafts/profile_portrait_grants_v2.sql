@@ -57,7 +57,8 @@ returns text language sql immutable security invoker set search_path = '' as $$
  and (p_account->(case p_kind when 'border' then 'unlockedProfileBorderIds' when 'effect' then 'unlockedProfileEffectIds' else 'unlockedProfileIconIds' end)) @> jsonb_build_array(p_id)
  then p_id
  else null end
-$$$helper$;
+$
+$helper$;
   execute $helper$revoke all on function private.wave2_profile_owned_id_v1(jsonb,text,text) from public, anon, authenticated$helper$;
   execute $helper$create or replace function private.wave2_profile_icon_v1(p_account jsonb,p_hero_icon text,p_fallback text)
 returns text language sql immutable security invoker set search_path = '' as $$
@@ -67,7 +68,8 @@ returns text language sql immutable security invoker set search_path = '' as $$
  when p_hero_icon = any(array['cosmetic:tideborne:portrait-siren','cosmetic:tideborne:portrait-corsair','cosmetic:clockwork:portrait-artificer','cosmetic:clockwork:portrait-engineer','cosmetic:stormforged:portrait-tempest','cosmetic:stormforged:portrait-sentinel','cosmetic:crimson-oath:portrait-justicar','cosmetic:crimson-oath:portrait-knight']::text[])
  then coalesce(private.wave2_profile_owned_id_v1(p_account,'icon',nullif(p_account->>'profileIconId','')),p_fallback)
  else coalesce(private.wave2_profile_owned_id_v1(p_account,'icon',p_hero_icon),p_fallback) end
-$$$helper$;
+$
+$helper$;
   execute $helper$revoke all on function private.wave2_profile_icon_v1(jsonb,text,text) from public, anon, authenticated$helper$;
  elsif to_regprocedure('private.wave2_profile_owned_id_v1(jsonb,text,text)') is null
  or to_regprocedure('private.wave2_profile_icon_v1(jsonb,text,text)') is null then

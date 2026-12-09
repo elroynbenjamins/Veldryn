@@ -152,7 +152,7 @@ async function main(){
   assert.equal(reopened.view.version,CONSTELLATION_POLICY_VERSION_V2);
   assert.deepEqual(await api2({...newRead,requestId:'new-activate',request:{action:'activate',slot:0,expectedRevision:2}}).then(r=>r.status),200);
   const newFrozen=await fresh().freezeSelectedForEncounter(A,C,{reservationId:'visible-encounter',actorId:'P',persist});
-  assert.deepEqual(newFrozen.encounterSource?.selected.effects,compileConstellationV2(cls,60,route));
+  assert.ok(newFrozen.encounterSource);assert.deepEqual({...newFrozen.encounterSource.selected.effects},{...compileConstellationV2(cls,60,route)});
   await assert.rejects(make().read(A,C),/schema/);
   console.log('PASS: visible constellation API route persists atomically, replays once and freezes confirmed effects');
  }finally{await db.close();}

@@ -25,7 +25,7 @@ import policy from '../choice-progression-policy.json';
 import {classChoiceTreeV2} from '../choice-progression-engine-authority';
 import {extraAbilityDefinitionV2} from '../extra-active-skills';
 
-import {loadCandidateEquipmentV2} from './choice-equipment-budget-matrix';
+import {loadHistoricalCandidateEquipmentV2} from './choice-equipment-budget-matrix';
 import {candidateLoadoutV2} from './choice-equipment-budget-review';
 import {frostWyrmLaunchCandidateV2,sandTyrantLaunchCandidateV2,FROST_WYRM_TUNING_PROFILES_V2} from './frost-wyrm-launch-balance-review';
 const launchMode=process.env.FROST_WYRM_LAUNCH_REVIEW==='1'||process.env.SAND_TYRANT_LAUNCH_REVIEW==='1';
@@ -39,7 +39,7 @@ const launchBoss=launchMode?(sandMode?sandTyrantLaunchCandidateV2(pressureBps):f
 const potionProfile=process.env.SOLO_POTION_REVIEW_PROFILE??'none';
 if(potionProfile!=='none')throw Error('boss_healing_potions_retired');
 const sourceMode=launchMode||process.env.CHOICE_SOURCE_EQUIPMENT_REVIEW==='1';
-const sourcePieces=sourceMode?loadCandidateEquipmentV2():[];
+const sourcePieces=sourceMode?loadHistoricalCandidateEquipmentV2():[];
 const simplifiedCore=process.env.REGIONAL_LAUNCH_GEAR_POLICY==='core-roll-v2';
 const exactCore=simplifiedCore||process.env.REGIONAL_LAUNCH_GEAR_POLICY==='core-roll-v1';
 if(exactCore&&(!launchMode||sandMode||process.env.NODE_ENV==='production'))throw Error('core_roll_qa_frost_only');

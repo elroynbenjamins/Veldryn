@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-const [templatesPath,expandedPath,inheritedPath]=process.argv.slice(2);
+const [templatesPath,expandedPath,inheritedPath,earlierPath]=process.argv.slice(2);
 assert(templatesPath&&expandedPath&&inheritedPath);
 const read=p=>JSON.parse(readFileSync(p,'utf8'));
 const pin=(p,expected)=>{const b=readFileSync(p);assert.equal(createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),expected);return JSON.parse(b);};
@@ -62,8 +62,8 @@ if(earlierPath){
  // Historical set definitions remain a distinct namespace. Numeric UI
  // drafts are retained for review, NOT promoted to static combat rules.
  const historicalBytes=readFileSync(new URL('../apps/mobile/src/content/equipment-v2-catalog.ts',import.meta.url));
- assert.equal(createHash('sha1').update('blob '+historicalBytes.length+'\0').update(historicalBytes).digest('hex'),'b3f631b9d1918a913ea62ca9abadc3be355f4dcc');
- const raw=historicalBytes.toString('utf8'),start=raw.indexOf('=[',raw.indexOf('export const EQUIPMENT_V2_SETS'))+1,end=raw.indexOf(';\nexport const EQUIPMENT_V2_STANDALONE',start);
+ assert.equal(createHash('sha1').update('blob '+historicalBytes.length+'\0').update(historicalBytes).digest('hex'),'6a1d36945ce683d18397365fbe496b3b6b4d3d15');
+ const raw=historicalBytes.toString('utf8'),start=raw.indexOf('=[',raw.indexOf('export const EQUIPMENT_V2_SETS'))+1,end=raw.indexOf(';\nexport const EQUIPMENT_V2_CLASS_WEAPONS',start);
  const historical=JSON.parse(raw.slice(start,end));assert.equal(historical.length,15);
  for(const s of historical){
   const members=s.pieces.map(m=>member(m.id,m.slot,s.id,s.tier,s.role));

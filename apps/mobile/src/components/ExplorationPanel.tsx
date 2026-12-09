@@ -1,3 +1,4 @@
+import {explorationSkillView} from '../core/account-exploration-progress';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
 import React,{useMemo,useState} from 'react';
@@ -21,7 +22,7 @@ export function ExplorationPanel({state,onCommand}:{state:GameState;onCommand:(c
  const [showOtherRegions,setShowOtherRegions]=useState(false);
  if(!c)return null;
  const regionId=currentRegionId(state),region=WORLD_ZONES.find(item=>item.id===regionId);
- const exploration=state.skills.find(skill=>skill.skillId==='exploration')?.level??1;
+ const exploration=explorationSkillView(state).level;
  const currentRoutes=EXPLORATION_ROUTES.filter(route=>route.zoneId===regionId);
  const otherRoutes=EXPLORATION_ROUTES.filter(route=>route.zoneId!==regionId);
  const shownRoutes=showOtherRegions?[...currentRoutes,...otherRoutes]:currentRoutes;

@@ -107,7 +107,11 @@ for(const set of WAVE2_SETS){
  for(const [filename,meta] of Object.entries(manifest.files)){
   const bytes=readFileSync(dir+'/'+filename);
   ok(bytes.length===meta.bytes&&createHash('sha256').update(bytes).digest('hex')===meta.sha256,set.name+' asset exact bytes: '+filename);
-  ok(bytes.readUInt32BE(16)===meta.size[0]&&bytes.readUInt32BE(20)===meta.size[1]&&bytes[25]===6,set.name+' RGBA dimensions: '+filename);
+  if(filename.endsWith('.webp')){
+   ok(bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,16)==='WEBPVP8L'&&bytes[20]===0x2f,set.name+' lossless WebP: '+filename);
+   const packed=bytes.readUInt32LE(21);
+   ok((packed&0x3fff)+1===meta.size[0]&&((packed>>>14)&0x3fff)+1===meta.size[1]&&((packed>>>28)&1)===1,set.name+' alpha WebP dimensions: '+filename);
+  }else ok(bytes.readUInt32BE(16)===meta.size[0]&&bytes.readUInt32BE(20)===meta.size[1]&&bytes[25]===6,set.name+' RGBA dimensions: '+filename);
  }
  ok(set.iconIds.every(id=>registry.includes("'"+id+"':require(")),set.name+' both portrait assets registered');
  activeProfiles.add(set.id);

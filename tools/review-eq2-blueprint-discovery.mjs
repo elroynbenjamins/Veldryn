@@ -55,7 +55,7 @@ export function reviewCatalogue(policy,staged,sourceBytes){
   const ids=bp.filter(x=>x.tier===tier&&x.sourceFamilies.includes(family)).map(x=>x.blueprintId).sort();
   if(ids.length)pools.push({tier,family,blueprintIds:ids,ratePpmRange:policy.ratesPpm[family],sourceIds:[],enabled:false});
  }
- return {status:'BLOCKED_PENDING_REAL_SOURCE_AND_KNOWLEDGE_AUTHORITY',releaseEnabled:false,craftableDesigns:recipes.length,ordinaryDesigns:recipes.length-gated.length,stagedGatedDesigns:gated.length,masterBlueprints:4,missingIndividualRecipes:6,dungeonExclusive:29,pools};
+ return {status:'BLOCKED_PENDING_REAL_SOURCE_AND_KNOWLEDGE_AUTHORITY',scope:'HISTORICAL_DISCOVERY_BASELINE_ONLY_CURRENT_OVERLAY_FILTERS_RETIREMENTS',releaseEnabled:false,craftableDesigns:recipes.length,ordinaryDesigns:recipes.length-gated.length,stagedGatedDesigns:gated.length,masterBlueprints:4,missingIndividualRecipes:6,dungeonExclusive:29,pools};
 }
 
 // Reference math only; no RNG, receipt acceptance or award. Continuous

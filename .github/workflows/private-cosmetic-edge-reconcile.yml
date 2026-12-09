@@ -1,0 +1,50 @@
+name: Reconcile private cosmetic Edge bundles
+on:
+  push:
+    branches: ['fix/2-0-1-private-animated-cosmetic-access']
+    paths:
+      - '.github/workflows/private-cosmetic-edge-reconcile.yml'
+      - 'apps/mobile/src/core/profile-*.ts'
+      - 'apps/mobile/src/core/game-commands.ts'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: private-cosmetic-edge-reconcile
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    if: github.ref == 'refs/heads/fix/2-0-1-private-animated-cosmetic-access'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - name: Install locked dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Rebuild and verify canonical Edge artifacts
+        run: |
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+      - name: Run private cosmetic regression suite
+        run: node tools/run-mobile-tests.mjs profile-icons profile-cosmetic-tester-access profile-cosmetic-wave2-integration profile-standard-scenes profile-wardrobe
+      - name: Commit generated artifacts on this branch only
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'build(edge): reconcile private animated cosmetic authority'
+          git push origin HEAD:refs/heads/fix/2-0-1-private-animated-cosmetic-access

@@ -9,17 +9,17 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import type {LoadoutSkillsV2,LoadoutSkillOptionsV2} from '../core/choice-loadout-repository-v2';
 import {skillDraftIssuesV2,changeTalentDraftV2,toggleSkillDraftV2} from '../core/choice-loadout-skill-draft-v2';
-export function ChoiceLoadoutSkillsV2({initial,options,busy,locked,needsRecovery,onSave,onRecover,onCancel}:{initial:LoadoutSkillsV2;options:LoadoutSkillOptionsV2;busy:boolean;locked:boolean;needsRecovery:boolean;onSave:(selected:LoadoutSkillsV2)=>Promise<void>;onRecover:()=>Promise<void>;onCancel:()=>void}){
+export function ChoiceLoadoutSkillsV2({initial,options,busy,locked,needsRecovery,onSave,onRecover,onCancel,creating=false,initialTab='skills'}:{initial:LoadoutSkillsV2;options:LoadoutSkillOptionsV2;busy:boolean;locked:boolean;needsRecovery:boolean;onSave:(selected:LoadoutSkillsV2)=>Promise<void>;onRecover:()=>Promise<void>;onCancel:()=>void;creating?:boolean;initialTab?:'skills'|'talents'}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{width,fontScale}=useWindowDimensions(),compact=width<360||fontScale>1.2;
  const [draft,setDraft]=useState<LoadoutSkillsV2>(()=>({...initial,activeSkills:initial.activeSkills.map(x=>({...x})),talentRanks:{...initial.talentRanks},signaturePassiveIds:[...initial.signaturePassiveIds]}));
- const [tab,setTab]=useState<'skills'|'talents'>('skills'),[expanded,setExpanded]=useState<string|null>(null),[discard,setDiscard]=useState(false);
+ const [tab,setTab]=useState<'skills'|'talents'>(initialTab),[expanded,setExpanded]=useState<string|null>(null),[discard,setDiscard]=useState(false);
  const dirty=JSON.stringify(draft)!==JSON.stringify(initial),blocked=busy||locked||needsRecovery;
  const issues=skillDraftIssuesV2(draft,options),spent=Object.values(draft.talentRanks).reduce((a,b)=>a+b,0);
  const spec=options.specializations.find(x=>x.id===draft.specializationId);
  const close=()=>{if(busy)return;if(dirty)setDiscard(true);else onCancel();};
  return <Modal visible presentationStyle="fullScreen" allowSwipeDismissal={false} onRequestClose={close}>
   <SafeAreaView style={s.safe} edges={['top','bottom','left','right']} accessibilityViewIsModal>
-   <View style={s.row}><GameButton compact tone="secondary" title="Back" disabled={busy} onPress={close}/><Text accessibilityRole="header" style={[s.title,s.flex]}>Skills & talents</Text></View>
+   <View style={s.row}><GameButton compact tone="secondary" title="Back" disabled={busy} onPress={close}/><Text accessibilityRole="header" style={[s.title,s.flex]}>{creating?'Create test build':'Skills & talents'}</Text></View>
    <TabsV2<'skills'|'talents'> domain="magic" active={tab} onChange={setTab} options={[{id:'skills',label:'Skills '+draft.activeSkills.length+'/'+options.activeSlots},{id:'talents',label:'Talents '+spent+'/'+options.talentPoints}]}/>
    {locked?<Text style={s.warning}>Changes locked during combat.</Text>:null}
    {needsRecovery?<View style={s.notice}><Text style={s.body} accessibilityLiveRegion="polite">Save not confirmed.</Text><GameButton compact title="Refresh" disabled={busy} onPress={onRecover}/></View>:null}
@@ -42,7 +42,7 @@ export function ChoiceLoadoutSkillsV2({initial,options,busy,locked,needsRecovery
       {rank>0&&options.signatureSlots>0?<GameButton compact tone="secondary" title={signature?'Signature · Equipped':'Set signature'} selected={signature} disabled={blocked||!signature&&draft.signaturePassiveIds.length>=options.signatureSlots} onPress={()=>setDraft(d=>({...d,signaturePassiveIds:signature?d.signaturePassiveIds.filter(id=>id!==t.id):[...d.signaturePassiveIds,t.id]}))}/>:null}</View>;})}
     </>}
    </ScrollView>
-   <View style={s.footer}>{issues.length?<Text style={s.warning}>{issues[0]}</Text>:null}{discard?<><Text style={s.body}>Discard unsaved changes?</Text><View style={s.row}><GameButton compact tone="secondary" title="Keep editing" style={s.flex} onPress={()=>setDiscard(false)}/><GameButton compact tone="danger" title="Discard" style={s.flex} onPress={onCancel}/></View></>:<GameButton title="Save build skills" disabled={blocked||!dirty||issues.length>0} onPress={()=>onSave(draft)}/>}</View>
+   <View style={s.footer}>{issues.length?<Text style={s.warning}>{issues[0]}</Text>:null}{discard?<><Text style={s.body}>Discard unsaved changes?</Text><View style={s.row}><GameButton compact tone="secondary" title="Keep editing" style={s.flex} onPress={()=>setDiscard(false)}/><GameButton compact tone="danger" title="Discard" style={s.flex} onPress={onCancel}/></View></>:<GameButton title={creating?"Create test build":"Save build skills"} disabled={blocked||(!creating&&!dirty)||issues.length>0} onPress={()=>onSave(draft)}/>}</View>
   </SafeAreaView>
  </Modal>;
 }

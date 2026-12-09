@@ -226,6 +226,15 @@ export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
  * gems, companion or tonic at most 2.25/12, and T4 gear 0/12 even with every extra.
  * Fights last roughly 29-40 seconds for every class. Phase gates follow the authored
  * Frostmarch boss: Airborne Hunt at 68% and Wyrmstorm at 32%. */
+/** Existing unresolved receipts carry no explicit calibration version. Preserve
+ * the exact pre-calibration encounter coefficients for those frozen snapshots. */
+export const REGIONAL_STORY_BOSS_BALANCE_VERSION='regional-story-boss-20261209-v2' as const;
+export const SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER:StoryBossEncounter={
+ ...SAND_TYRANT_ENCOUNTER,
+ pressure:{IRONWARDEN:4.42,BASTION:5.5,DREADGUARD:3.45,WAYFINDER:.508,RAVAGER:.52,HEXWEAVER:.515,KNIFE_DANCER:.565,DAWNKEEPER:4.18,STONECALLER:2.71},
+ resilience:{IRONWARDEN:1.3,BASTION:1.01,DREADGUARD:1.19,WAYFINDER:1.65,RAVAGER:1.65,HEXWEAVER:1.8,KNIFE_DANCER:1.8,DAWNKEEPER:1.18,STONECALLER:1.11},
+};
+
 export const FROST_WYRM_ENCOUNTER:StoryBossEncounter={
   id:'BOSS_003',name:'Frost Wyrm',level:70,hp:340000,attack:196,defense:96,
   secondary:{accuracy:.90,evasion:.20,critChance:.14,critMultiplier:1.75,haste:.05},

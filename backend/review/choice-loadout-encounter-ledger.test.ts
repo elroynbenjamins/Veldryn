@@ -16,6 +16,8 @@ import {projectCanonicalChoiceInventoryV2} from './choice-loadout-canonical-cont
 import {skillIdV2,variantIdV2,specializationIdV2} from '../src/server/combat/v2/skill-catalog';
 import {launchPlayer} from '../src/server/combat/content/launch-combat';
 import {createChoiceEncounterReviewLedgerV2} from './choice-loadout-encounter-ledger';
+import {createRegionalChoiceSqlReviewV2} from './choice-regional-skills-sql';
+import {REGIONAL_SKILLS_REVIEW_POLICY} from './choice-regional-skills-runtime';
 import type {CombatV2SqlPool} from '../src/server/combat/v2/solo-reward-transactional-store';
 
 const A='00000000-0000-4000-8000-000000000001',C='00000000-0000-4000-8000-000000000002',B='00000000-0000-4000-8000-000000000003';
@@ -229,6 +231,72 @@ async function main(){
   assert.deepEqual((await reserve(stale)).rows[0].receipt,reserved);
   assert.equal((await db.query('select * from public.regional_combat_receipts_v1')).rows.length,1);
   console.log('PASS: actual regional reservation SQL rejects stale builds and replays the original frozen receipt');
+
+  // Regional Skills 2.0 uses the REAL existing regional receipt writer
+  // inside the same transaction that freezes the selected build and gear.
+  await db.exec(`create table public.active_region_content_records_v21(region_id text,record_type text,record_id text);
+   create table public.region_progress_v21(account_id uuid,region_id text,story_completed integer);
+   insert into public.active_region_content_records_v21 values ('REG_002','zone','ZONE_006'),('REG_002','monster','SUNMON_001');
+   insert into public.region_progress_v21 values ('${A}','REG_002',1);
+   update public.regional_combat_receipts_v1 set created_at=clock_timestamp()-interval '31 seconds';`);
+  const regionalStrong=structuredClone(savedAfter.state);
+  regionalStrong.character!.attack*=20;regionalStrong.character!.defense*=20;regionalStrong.character!.hp*=20;
+  regionalStrong.character!.currentHp=regionalStrong.character!.hp;
+  await db.query('update public.online_game_states set state=$2::jsonb,revision=revision+1 where account_id=$1::uuid',[A,JSON.stringify(regionalStrong)]);
+  const regionalRequests=new Set<string>();let regionalRewardCalls=0,regionalSequence=100;
+  const regionalReview=createRegionalChoiceSqlReviewV2(deps,{
+   randomId:()=>`00000000-0000-4000-8000-${String(++regionalSequence).padStart(12,'0')}`,
+   randomSeed:()=>'private-sql-skill-seed',
+  },{async rpc<T>(name:string,args:Record<string,unknown>){
+   assert.equal(name,'settle_regional_gem_source_server_v1');
+   assert.equal(args.p_account_id,A);assert.equal(args.p_source_id,'ZONE_006');
+   const key=String(args.p_receipt_key),duplicate=regionalRequests.has(key);
+   regionalRequests.add(key);regionalRewardCalls++;
+   return {eligible:true,duplicate,sourceId:'ZONE_006'} as T;
+  }},true);
+  const regionalRequest={accountId:A,characterId:C,requestId:'regional-sql-skill-01',encounterId:'REGCOM_SUN_006_STANDARD'};
+  await assert.rejects(regionalReview.reserve({...regionalRequest,accountId:B}),/ownership/);
+  await assert.rejects(regionalReview.reserve({...regionalRequest,encounterId:'REGCOM_SUN_010_BOSS'}),/encounter_unsupported/);
+  await db.exec('update public.region_progress_v21 set story_completed=0');
+  await assert.rejects(regionalReview.reserve(regionalRequest),/encounter_locked/);
+  await db.exec('update public.region_progress_v21 set story_completed=1');
+  // A refused receipt insert must roll back, leaving no alternate reward.
+  await db.exec("alter table public.regional_combat_receipts_v1 add constraint qa_skill_reserve_fail check(request_id<>'regional-sql-skill-01')");
+  await assert.rejects(regionalReview.reserve(regionalRequest));
+  assert.equal((await db.query('select * from public.regional_combat_receipts_v1')).rows.length,1);
+  await db.exec('alter table public.regional_combat_receipts_v1 drop constraint qa_skill_reserve_fail');
+  const regionalFirst=await regionalReview.reserve(regionalRequest);
+  assert.equal(regionalFirst.duplicate,false);
+  assert.equal(regionalFirst.reservation.player.regionalSkillPolicy,REGIONAL_SKILLS_REVIEW_POLICY);
+  assert.equal(regionalFirst.reservation.player.id,C);
+  const regionId=regionalFirst.reservation.receiptId;
+  assert.deepEqual((await regionalReview.reserve(regionalRequest)).reservation,regionalFirst.reservation);
+  await assert.rejects(regionalReview.reserve({...regionalRequest,encounterId:'REGCOM_SUN_007_ELITE'}),/request_conflict/);
+  await assert.rejects(regionalReview.reserve({...regionalRequest,requestId:'regional-sql-skill-02'}),/regional_combat_cooldown/);
+  await assert.rejects(regionalReview.resolve(B,regionId),/not_found/);
+  const regionCurrent=(await db.query<{revision:number}>('select revision::integer from private.combat_v2_choice_loadouts_review_v1')).rows[0].revision;
+  await choices.mutate(A,C,'region-tree-edit',{action:'tree',slot:0,expectedRevision:regionCurrent,operation:{kind:'allocate',nodeId:'WAYFINDER:2:t1'}});
+  assert.deepEqual((await regionalReview.reserve(regionalRequest)).reservation,regionalFirst.reservation);
+  // A receipt write failure cannot create a partial reward or a new roll.
+  await db.exec("alter table public.regional_combat_receipts_v1 add constraint qa_skill_result_fail check(result is null)");
+  await assert.rejects(regionalReview.resolve(A,regionId));
+  assert.equal(regionalRewardCalls,0);
+  await db.exec('alter table public.regional_combat_receipts_v1 drop constraint qa_skill_result_fail');
+  // A corrupt saved actor must be rejected before the existing result writer.
+  const storedActor=JSON.stringify(regionalFirst.reservation.player);
+  await db.query("update public.regional_combat_receipts_v1 set player_definition=jsonb_set(player_definition,'{stats,attackPower}','999999999'::jsonb) where receipt_id=$1::uuid",[regionId]);
+  await assert.rejects(regionalReview.resolve(A,regionId),/evidence_integrity/);
+  await db.query('update public.regional_combat_receipts_v1 set player_definition=$2::jsonb where receipt_id=$1::uuid',[regionId,storedActor]);
+  const actualRegion=await regionalReview.resolve(A,regionId);
+  assert.equal(actualRegion.duplicate,false);assert.equal(actualRegion.result.victory,true);
+  const regionReplay=await regionalReview.resolve(A,regionId);
+  assert.equal(regionReplay.duplicate,true);assert.deepEqual(regionReplay.result,actualRegion.result);
+  assert.equal(regionalRequests.size,1);assert.equal(regionalRewardCalls,2);
+  assert.ok(regionalRequests.has('regional:'+regionId));
+  assert.equal((await db.query('select * from public.regional_combat_receipts_v1 where receipt_id=$1::uuid and result is not null',[regionId])).rows.length,1);
+  assert.equal((await db.query<{state:typeof state}>('select state from public.online_game_states')).rows[0].state.character!.gold,regionalStrong.character!.gold);
+  console.log('PASS: real regional SQL skill reservation, access and cadence, rollback, scoped frozen replay after allocation change, tamper rejection and unchanged idempotent gem handoff');
+
   console.log('PASS: service-only saved tree read, exact revision CAS fence, idempotency, rollback and unchanged gameplay state');
 
  }finally{await db.close();}

@@ -11,6 +11,7 @@ on:
       - 'backend/online/scouting-hosted-*-candidate.ts'
       - 'tools/scouting-hosted-db-candidate-test.mjs'
       - 'backend/supabase/release-candidates/exploration-*.sql'
+      - 'backend/supabase/release-candidates/scouting-*.sql'
       - 'backend/supabase/tests/exploration-*.sql'
       - 'backend/supabase/migrations/20261124123857_exploration_scouting_2_hidden_foundation_v1.sql'
       - '.github/workflows/exploration-scouting-postgres-review.yml'

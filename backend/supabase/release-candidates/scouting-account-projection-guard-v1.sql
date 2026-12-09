@@ -36,6 +36,14 @@ begin
 end $$;
 revoke all on function private.scouting_account_projection_guard_v1() from public,anon,authenticated;
 grant execute on function private.scouting_account_projection_guard_v1() to service_role;
+-- The isolated hosted QA writer must be able to run the same guard, but
+-- the staging-only role is deliberately absent in production.
+do $qa$
+begin
+ if exists(select 1 from pg_roles where rolname='veldryn_scouting_hosted_qa') then
+  grant execute on function private.scouting_account_projection_matches_v1(jsonb,uuid,bigint,integer),private.scouting_account_projection_guard_v1() to veldryn_scouting_hosted_qa;
+ end if;
+end $qa$;
 create trigger scouting_account_projection_guard_v1
  before insert or update of state on public.online_game_states
  for each row execute function private.scouting_account_projection_guard_v1();

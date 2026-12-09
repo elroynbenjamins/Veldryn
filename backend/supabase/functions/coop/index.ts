@@ -53370,7 +53370,7 @@ function coopEntryHandler(services) {
         dungeons: Object.values(EXPEDITIONS).filter(listedRegularDungeon).map((def) => ({ id: def.id, name: def.name, region: def.region, baseMarks: def.baseMarks, expectedMarksByTier: Object.fromEntries(tiers.map((tier) => [tier, baseMarks(def.baseMarks, tier)])), minLevel: regularDungeonTierRequiredLevel(def, 1), recommendedLevel: Math.max(regularDungeonTierRequiredLevel(def, 1), rebasedCombatLevelFromLegacyLevel(def.recommendedLevel)), recommendedLiveTier: !regularDungeonEntryError(def, gameState, character.level, combatPower) && prepared?.assessment.readiness.ready ? regularDungeonReadyTier(def, character.level, prepared.assessment.readiness.normalizedScore, combatPower) : void 0, recommendedPower: regularDungeonTierRequiredPower(def, 1), itemDropRates: [], bossVariants: publishedRegularDungeon(def) ? publishedDungeonBossVariants(def.id) : [], companionCounterIds: possibleDungeonCompanionCounters(def.id), syncLevel: def.recommendedLevel, available: !regularDungeonEntryError(def, gameState, character.level, combatPower, 1, "qmode"), lockedReason: regularDungeonLockedReason(def, gameState, character.level, combatPower, "qmode"), difficulties: tiers, tierMinLevels: Object.fromEntries(tiers.map((tier) => [tier, regularDungeonTierRequiredLevel(def, tier)])), tierMinPower: Object.fromEntries(tiers.map((tier) => [tier, regularDungeonTierRequiredPower(def, tier)])), preBossRoomMin: 7, preBossRoomMax: 7, estimatedMinutes: { min: 8, max: 12 } })),
         eventExpeditions: eventExpeditionPreviews(loaded.serverNow).map((def) => {
           const matches = Boolean(activeLiveEventId && activeLiveEventId.startsWith(`${def.liveEventSeriesId}_`)), levelReady = character.level >= (isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel)), prelaunchPractice = isFrostfallEventExpedition(def.id) && Boolean(frostfallPracticeId) && !matches, moduleReady = prelaunchPractice || !isFrostfallEventExpedition(def.id) || runtime?.modules?.includes("expedition") === true, available = (matches || prelaunchPractice) && moduleReady && levelReady && prepared?.assessment.readiness.ready === true;
-          return { ...def, ...isFrostfallEventExpedition(def.id) ? { routeNodeCount: void 0, endurance: { checkpointInterval: 7, maxNormalRooms: 42 }, ...prelaunchPractice ? { prelaunchPractice: true } : matches && frostfallDailyBudget !== void 0 ? { rewardedClearsRemaining: frostfallDailyBudget } : {} } : {}, minLevel: isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel), tiers: isFrostfallEventExpedition(def.id) ? [1, 2, 3, 4, 5] : [1], tierMinLevels: isFrostfallEventExpedition(def.id) ? [10, 15, 20, 25, 30] : [rebasedCombatLevelFromLegacyLevel(def.minLevel)], tierRewardMarks: isFrostfallEventExpedition(def.id) ? [1, 2, 3, 4, 5].map((tier) => eventTierRewardMarks(def, tier)) : [def.rewardMarks], status: available ? "available" : "preview", liveEventId: prelaunchPractice ? frostfallPracticeId : matches ? activeLiveEventId : void 0, lockedReason: available ? void 0 : !matches && !prelaunchPractice ? `Available only while ${def.eventName} is active.` : !moduleReady ? "Seasonal expedition is not yet available." : !levelReady ? `Requires level ${isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel)}` : "Current co-op loadout is not expedition-ready." };
+          return { ...def, ...isFrostfallEventExpedition(def.id) ? { rewardMarks: Math.round(def.rewardMarks * 1.5), routeNodeCount: void 0, endurance: { checkpointInterval: 7, maxNormalRooms: 42 }, ...prelaunchPractice ? { prelaunchPractice: true } : matches && frostfallDailyBudget !== void 0 ? { rewardedClearsRemaining: frostfallDailyBudget } : {} } : {}, minLevel: isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel), tiers: isFrostfallEventExpedition(def.id) ? [1, 2, 3, 4, 5] : [1], tierMinLevels: isFrostfallEventExpedition(def.id) ? [10, 15, 20, 25, 30] : [rebasedCombatLevelFromLegacyLevel(def.minLevel)], tierRewardMarks: isFrostfallEventExpedition(def.id) ? [1, 2, 3, 4, 5].map((tier) => Math.round(eventTierRewardMarks(def, tier) * 1.5)) : [def.rewardMarks], status: available ? "available" : "preview", liveEventId: prelaunchPractice ? frostfallPracticeId : matches ? activeLiveEventId : void 0, lockedReason: available ? void 0 : !matches && !prelaunchPractice ? `Available only while ${def.eventName} is active.` : !moduleReady ? "Seasonal expedition is not yet available." : !levelReady ? `Requires level ${isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel)}` : "Current co-op loadout is not expedition-ready." };
         }),
         loadouts: prepared ? [{ id: "current", characterId: character.id, revision: loaded.version, verifiedRevision: loaded.version, name: "Current equipment", characterName: character.name, className: CLASSES.find((row) => row.id === character.classId).name, role: prepared.assessment.readiness.role, status: prepared.assessment.readiness.ready ? "verified" : "ineligible", ready: prepared.assessment.readiness.ready, failures: prepared.assessment.readiness.failures, level: character.level, effectiveLevel: prepared.assessment.normalized.effectiveLevel, beforeStats: prepared.assessment.normalized.before, effectiveStats: prepared.assessment.normalized.snapshot, normalizationVersion: prepared.assessment.normalized.normalizationVersion, verifiedAt: new Date(loaded.serverNow).toISOString(), skills: prepared.record.abilities.map((row) => row.name), equipment: Object.values(character.equipment).filter(Boolean) }] : []
       });
@@ -54040,6 +54040,7 @@ function buildPveSimulationTelemetry(result, encounterId) {
 
 // src/server/expeditions/coop-room-modifiers.ts
 var COOP_ROOM_MODIFIERS = {
+  "frostfall-frostburst": { name: "Frostburst", description: "A frozen elite casts an interruptible frost wave." },
   steady: { name: "Steady", description: "Standard encounter. No extra effects." },
   thorned: { name: "Thorned", description: "Enemies spread damaging thorns over time." },
   volatile: { name: "Volatile", description: "More aggressive enemies with lower health and an interruptible blast." },
@@ -54054,6 +54055,11 @@ function applyCoopRoomModifier(enemy4, id, index, eliteAbilities = false) {
   let basicAttackMs = enemy4.basicAttackMs;
   const abilities = [...enemy4.abilities];
   switch (id) {
+    case "frostfall-frostburst":
+      stats6.maxHp *= 1.12;
+      stats6.attackPower *= 1.05;
+      if (index === 0) abilities.push(pveInterruptibleWave(`${enemy4.id}_ROOM_FROSTBURST`, "Frostburst", "ice", 0.42, 11e3, 1500));
+      break;
     case "thorned":
       stats6.maxHp *= 1.006;
       if (index === 0 && eliteAbilities) {
@@ -56273,13 +56279,23 @@ var FROSTFALL_ENDURANCE_ENEMY_PACING_V3 = { attack: 0.72, hp: 0.8, defense: 0.9 
 var FROSTFALL_ENDURANCE_TIER1_EXTRA_V3 = { attack: 0.7, hp: 0.85, defense: 0.9 };
 var FROSTFALL_ENDURANCE_TIER2_EXTRA_V3 = { attack: 0.85, hp: 0.9, defense: 0.95 };
 var FROSTFALL_ENDURANCE_BALANCE_V3 = "event-frostfall-endurance-v3";
+var FROSTFALL_ENDURANCE_BALANCE_V4 = "event-frostfall-endurance-v4";
+var isFrostfallV4 = (graph2) => graph2.generatorVersion === FROSTFALL_ENDURANCE_GENERATOR && graph2.balanceVersion === FROSTFALL_ENDURANCE_BALANCE_V4;
+var frostfallRewardScale = (graph2) => isFrostfallV4(graph2) ? 1.5 : 1;
+var V4_DEPTH = [{ attack: 1.01, hp: 1.016, defense: 1.005 }, { attack: 1.011, hp: 1.017, defense: 1.005 }, { attack: 1.012, hp: 1.018, defense: 1.006 }, { attack: 1.014, hp: 1.02, defense: 1.006 }, { attack: 1.015, hp: 1.022, defense: 1.007 }];
+var V4_ENTRY = [{ attack: 0.95, hp: 1, defense: 1 }, { attack: 1, hp: 1, defense: 1 }, { attack: 1.03, hp: 1.04, defense: 1 }, { attack: 1.07, hp: 1.09, defense: 1.02 }, { attack: 1.12, hp: 1.15, defense: 1.03 }];
 var FROSTFALL_ENDURANCE_DEPTH_CURVE_V3 = { attack: 1.01, hp: 1.016, defense: 1.005 };
 var ORIGINAL_FROSTFALL_DEPTH_CURVE = { attack: 1.022, hp: 1.035, defense: 1.012 };
-function frostfallDepthCurveForGraph(graph2) {
+function frostfallDepthCurveForGraph(graph2, tier = 1) {
+  if (isFrostfallV4(graph2)) return V4_DEPTH[tier - 1] ?? V4_DEPTH[0];
   return graph2.generatorVersion === FROSTFALL_ENDURANCE_GENERATOR && graph2.balanceVersion === FROSTFALL_ENDURANCE_BALANCE_V3 ? FROSTFALL_ENDURANCE_DEPTH_CURVE_V3 : ORIGINAL_FROSTFALL_DEPTH_CURVE;
 }
 var ORIGINAL_FROSTFALL_ENEMY_PACING = { attack: 1, hp: 1, defense: 1 };
 function frostfallEnemyPacingForGraph(graph2, tier) {
+  if (isFrostfallV4(graph2)) {
+    const previous = frostfallEnemyPacingForGraph({ ...graph2, balanceVersion: FROSTFALL_ENDURANCE_BALANCE_V3 }, tier), extra2 = V4_ENTRY[tier - 1] ?? V4_ENTRY[0];
+    return { attack: previous.attack * extra2.attack, hp: previous.hp * extra2.hp, defense: previous.defense * extra2.defense };
+  }
   if (graph2.generatorVersion !== FROSTFALL_ENDURANCE_GENERATOR || graph2.balanceVersion !== FROSTFALL_ENDURANCE_BALANCE_V3) return ORIGINAL_FROSTFALL_ENEMY_PACING;
   const extra = tier === 1 ? FROSTFALL_ENDURANCE_TIER1_EXTRA_V3 : tier === 2 ? FROSTFALL_ENDURANCE_TIER2_EXTRA_V3 : null;
   if (!extra) return FROSTFALL_ENDURANCE_ENEMY_PACING_V3;
@@ -56326,11 +56342,15 @@ function generateFrostfallEnduranceGraph(def, runId, secret) {
       }
       const contentIndex = (base + choice - 1) % 3 + 1;
       const highlight = def.routeHighlights[(depth - 1) % def.routeHighlights.length];
+      if (depth >= 16 && localDepth === 2 && choice === 0) {
+        nodes.push({ nodeId, depth, kind: "elite", contentId: def.encounterPrefix + "_BATTLE_0" + contentIndex, modifierId: "frostfall-frostburst", risk: 1.16, rewardTag: "elite", nextNodeIds: next, title: "Frozen Vanguard \xB7 Frostburst", mechanicDelta: 8, objectiveDelta: 0 });
+        continue;
+      }
       nodes.push({ nodeId, depth, kind: "battle", contentId: def.encounterPrefix + "_BATTLE_0" + contentIndex, modifierId: "frostfall-" + choice, risk: 1, rewardTag: "battle", nextNodeIds: next, title: "Battle through " + highlight, mechanicDelta: -4, objectiveDelta: 0 });
     }
   }
   nodes.push({ nodeId: "boss", depth: count + 1, kind: "boss", contentId: def.bossEncounterId, modifierId: "final", risk: 1.25, rewardTag: "boss", nextNodeIds: [], title: def.finalBoss });
-  const graph2 = { schemaVersion: 1, generatorVersion: FROSTFALL_ENDURANCE_GENERATOR, runId, expeditionId: def.id, contentVersion: "event-frostfall-endurance-v2", balanceVersion: FROSTFALL_ENDURANCE_BALANCE_V3, preBossNodeCount: count, entryNodeId: "entry", bossNodeId: "boss", nodes };
+  const graph2 = { schemaVersion: 1, generatorVersion: FROSTFALL_ENDURANCE_GENERATOR, runId, expeditionId: def.id, contentVersion: "event-frostfall-endurance-v2", balanceVersion: FROSTFALL_ENDURANCE_BALANCE_V4, preBossNodeCount: count, entryNodeId: "entry", bossNodeId: "boss", nodes };
   validateCoopRouteGraph(graph2);
   return graph2;
 }
@@ -56361,7 +56381,8 @@ var definitionFor = (eventId) => {
 function eventMechanicProjection(run) {
   const definition = definitionFor(run.eventId), config = definition.mechanic, value = clamp6(run.mechanic?.value ?? config.startValue, 0, config.maxValue);
   const status = value <= config.lowThreshold ? "critical" : value >= config.highThreshold ? "strong" : "steady";
-  const bossAttackMultiplier = status === "critical" ? config.lowBossAttackMultiplier : status === "strong" ? config.highBossAttackMultiplier : 1;
+  const strongerWarmth = isFrostfallV4(run.graph) && (run.tier ?? 1) >= 3;
+  const bossAttackMultiplier = status === "critical" ? strongerWarmth ? 1.24 : config.lowBossAttackMultiplier : status === "strong" ? strongerWarmth ? 0.88 : config.highBossAttackMultiplier : 1;
   const rewardBonus = status === "strong" ? config.highRewardBonus : 0;
   const bossPct = Math.round(Math.abs(bossAttackMultiplier - 1) * 100);
   const bossEffect = status === "critical" ? `Boss attack +${bossPct}% while ${config.label.toLowerCase()} is critical.` : status === "strong" ? `Boss attack -${bossPct}% \xB7 +${rewardBonus} event currency on clear.` : `Reach ${config.highThreshold}+ for a boss advantage and +${config.highRewardBonus} event currency.`;
@@ -56528,9 +56549,10 @@ function effectiveEventNode(run, node) {
       if (mechanic.status === "critical" && battleLike) {
         next.kind = "elite";
         next.risk = clamp6(next.risk + 0.1, 0.75, 1.4);
-        next.encounterAttackMultiplier = 1.08;
+        next.encounterAttackMultiplier = isFrostfallV4(run.graph) && (run.tier ?? 1) >= 3 ? 1.16 : 1.08;
         prefix("Deep Freeze");
       }
+      if (isFrostfallV4(run.graph) && node.modifierId === "frostfall-frostburst") next.reactionLabel = "Elite \xB7 interrupt Frostburst; victory restores Warmth";
       break;
   }
   return next;
@@ -56613,13 +56635,13 @@ var EventExpeditionService = class {
     const beforeMechanic = eventMechanicProjection(run), beforeObjective = eventObjectiveProjection(run), bossMechanic = selected2.kind === "boss" ? eventBossMechanicProjection(run) : void 0;
     const isFrostfallEndurance = run.graph.generatorVersion === FROSTFALL_ENDURANCE_GENERATOR;
     const depthBeyondOpening = isFrostfallEndurance && ["battle", "elite", "boss"].includes(selected2.kind) ? Math.max(0, selected2.depth - 8) : 0;
-    const curve = frostfallDepthCurveForGraph(run.graph);
+    const curve = frostfallDepthCurveForGraph(run.graph, run.tier ?? 1);
     const depthAttack = Math.pow(curve.attack, depthBeyondOpening), depthHp = Math.pow(curve.hp, depthBeyondOpening), depthDefense = Math.pow(curve.defense, depthBeyondOpening);
     const seasonalPacing = frostfallEnemyPacingForGraph(run.graph, run.tier ?? 1);
-    const eventBossShieldMultiplier = selected2.kind === "boss" && run.graph.balanceVersion === FROSTFALL_ENDURANCE_BALANCE_V3 && isFrostfallEndurance ? seasonalPacing.hp * Math.max(0.25, (run.syncLevel ?? 35) / 35) : void 0;
+    const eventBossShieldMultiplier = selected2.kind === "boss" && (run.graph.balanceVersion === FROSTFALL_ENDURANCE_BALANCE_V3 || isFrostfallV4(run.graph)) && isFrostfallEndurance ? Math.min(1, seasonalPacing.hp * Math.max(0.25, (run.syncLevel ?? 35) / 35)) : void 0;
     let startingState = run.persistentState;
     if (selected2.kind === "boss" && beforeObjective.preBossHealPct > 0) startingState = healBeforeBoss(startingState, run.players, beforeObjective.preBossHealPct);
-    const result = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: run.players, state: startingState, enemyLevel: run.syncLevel, enemyAttackMultiplier: seasonalPacing.attack * depthAttack * (selected2.kind === "boss" ? beforeMechanic.bossAttackMultiplier * beforeObjective.bossAttackMultiplier : selected2.encounterAttackMultiplier ?? 1), enemyHpMultiplier: seasonalPacing.hp * depthHp * (selected2.kind === "boss" ? beforeObjective.bossHpMultiplier : 1), enemyDefenseMultiplier: seasonalPacing.defense * depthDefense * (selected2.kind === "boss" ? beforeObjective.bossDefenseMultiplier : 1), enemyShieldMultiplier: eventBossShieldMultiplier, bossTuning: bossMechanic?.tuning, ...isFrostfallEndurance ? { enduranceLootVersion: 1, campfireBalanceVersion: 2 } : {} });
+    const result = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: run.players, state: startingState, enemyLevel: run.syncLevel, enemyAttackMultiplier: seasonalPacing.attack * depthAttack * (isFrostfallV4(run.graph) && (run.tier ?? 1) === 1 && selected2.kind === "boss" ? 0.9 / 0.95 : 1) * (selected2.kind === "boss" ? beforeMechanic.bossAttackMultiplier * beforeObjective.bossAttackMultiplier : selected2.encounterAttackMultiplier ?? 1), enemyHpMultiplier: seasonalPacing.hp * depthHp * (selected2.kind === "boss" ? beforeObjective.bossHpMultiplier : 1), enemyDefenseMultiplier: seasonalPacing.defense * depthDefense * (selected2.kind === "boss" ? beforeObjective.bossDefenseMultiplier : 1), enemyShieldMultiplier: eventBossShieldMultiplier, bossTuning: bossMechanic?.tuning, ...isFrostfallEndurance ? { enduranceLootVersion: 1, campfireBalanceVersion: 2 } : {} });
     run.lastResolution = { nodeId: selected2.nodeId, result: structuredClone(result) };
     run.persistentState = result.state;
     run.currentNodeId = selected2.nodeId;
@@ -56639,7 +56661,7 @@ var EventExpeditionService = class {
       run.phase = "completed";
       const definition = definitionFor(run.eventId), mechanic = eventMechanicProjection(run), objective = eventObjectiveProjection(run);
       const tierBase = eventTierRewardMarks(definition, run.tier ?? 1), depthMultiplier = isFrostfallEndurance ? frostfallRewardMultiplierForBoss(run.graph, baseSelected) : 1;
-      run.rewardMarks = run.practiceOnly ? 0 : Math.round(tierBase * depthMultiplier) + mechanic.rewardBonus + objective.rewardBonus;
+      run.rewardMarks = run.practiceOnly ? 0 : Math.round((Math.round(tierBase * depthMultiplier) + mechanic.rewardBonus + objective.rewardBonus) * frostfallRewardScale(run.graph));
       if (run.practiceOnly) run.settlement = "claimed";
     }
     this.repository.save(run);
@@ -56715,7 +56737,7 @@ function projectOnlineEventRun(run, version, liveEventId, serverNow = Date.now()
     bossRecap,
     lastCombat: projectCombatReplay(run.lastResolution),
     lastRoomOutcome: publicCoopRoomOutcome(run.lastResolution?.nodeId, run.lastResolution?.result.summary),
-    settlement: { status: run.settlement, rewardMarks: run.rewardMarks ?? (run.practiceOnly ? 0 : promotedEventCurrency(liveEventId, eventTierRewardMarks(definition, run.tier ?? 1) + mechanic.rewardBonus + objective.rewardBonus, serverNow)) }
+    settlement: { status: run.settlement, rewardMarks: run.rewardMarks ?? (run.practiceOnly ? 0 : promotedEventCurrency(liveEventId, Math.round((eventTierRewardMarks(definition, run.tier ?? 1) + mechanic.rewardBonus + objective.rewardBonus) * frostfallRewardScale(run.graph)), serverNow)) }
   };
 }
 var OnlineEventExpeditionRuntime = class {

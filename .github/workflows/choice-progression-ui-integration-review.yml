@@ -124,6 +124,8 @@ jobs:
       - run: node backend/choice-shared-engine-test.cjs
       - run: pnpm --dir backend exec esbuild review/choice-loadout-dungeon-review.test.ts --bundle --platform=node --format=cjs --outfile=choice-dungeon-review-test.cjs
       - run: node backend/choice-dungeon-review-test.cjs
+      - run: pnpm --dir backend exec esbuild src/server/combat/v2/__tests__/guild-weekly-concurrency-review.ts --bundle --platform=node --format=cjs --outfile=choice-guild-weekly-review-test.cjs
+      - run: node backend/choice-guild-weekly-review-test.cjs
       - run: pnpm --dir backend exec esbuild review/choice-loadout-world-boss-review.test.ts --bundle --platform=node --format=cjs --outfile=src/server/combat/v2/__tests__/choice-world-boss-review-bundle.cjs
       - run: node backend/src/server/combat/v2/__tests__/choice-world-boss-review-bundle.cjs
       - run: pnpm --dir backend exec esbuild review/choice-loadout-party-event-review.test.ts --bundle --platform=node --format=cjs --outfile=choice-party-event-review-test.cjs

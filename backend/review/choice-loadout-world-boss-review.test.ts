@@ -22,7 +22,7 @@ function chosen(s:WorldBossCharacterSourceV110,nodes:readonly string[]):WorldBos
  return {...s,choice:{...body,digest:digest(body)}};
 }
 let withNodes=true;
-const sourceRows=()=>sources.map(s=>chosen(s,withNodes&&s.classId==='WAYFINDER'?['WAYFINDER:2:t1']:[]));
+const sourceRows=()=>sources.map(s=>chosen(s,withNodes&&s.classId==='WAYFINDER'?['WAYFINDER:2:t1','WAYFINDER:2:t2']:[]));
 const rows=new Map<string,WorldBossCharacterSnapshotV110[]>();
 const snapshots:WorldBossSnapshotStoreV110={
  put:async({accountId,digest:h,snapshots:ss})=>{if(!rows.has(accountId+'|'+h))rows.set(accountId+'|'+h,JSON.parse(JSON.stringify(ss)));},

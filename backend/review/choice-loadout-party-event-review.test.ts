@@ -114,7 +114,7 @@ function denied(fn:()=>unknown,needle:string){
 }
 
 const f=fixture('broken_caravan','standard',4,1,false);
-const members=f.witness.roster.map((m,i)=>({source:{actorId:m.actorId,accountId:m.accountId,characterId:m.characterId,classId:(['IRONWARDEN','DAWNKEEPER','WAYFINDER','RAVAGER'] as const)[i],level:25,revision:4,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds:i===2?['WAYFINDER:2:t1']:[]},choiceDigest:enemyV2SnapshotDigest(m),gameRevision:3}));
+const members=f.witness.roster.map((m,i)=>({source:{actorId:m.actorId,accountId:m.accountId,characterId:m.characterId,classId:(['IRONWARDEN','DAWNKEEPER','WAYFINDER','RAVAGER'] as const)[i],level:25,revision:4,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds:i===2?['WAYFINDER:2:t1','WAYFINDER:2:t2']:[]},choiceDigest:enemyV2SnapshotDigest(m),gameRevision:3}));
 const orders=[{stage:1 as const,kind:'required' as const,itemId:'MOSS_FIBER',category:'wood' as const,tier:1 as const,quantity:10,donatedQuantity:10,estimatedGatherSeconds:100}];
 const witness:FrozenPartyEventV92Witness={...f.witness,choiceReview:{policy:'party-choice-preparation-v1',members,orders}};
 let verified=0;

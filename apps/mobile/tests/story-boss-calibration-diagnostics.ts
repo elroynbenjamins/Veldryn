@@ -1,7 +1,7 @@
 // Diagnostic-only calibration. Existing regression assertions remain authoritative.
 import {CLASSES} from '../src/content/classes';
 import {fallenKnightPlayerSnapshot,fallenKnightTonic,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot,fallenKnightGearReadiness,sandTyrantGearReadiness,frostWyrmGearReadiness} from '../src/core/game';
-import {fallenKnightEncounter,SAND_TYRANT_ENCOUNTER,FROST_WYRM_ENCOUNTER,simulateStoryBossBattle,type StoryBossEncounter} from '../src/core/story-boss';
+import {fallenKnightEncounter,SAND_TYRANT_ENCOUNTER,FROST_WYRM_ENCOUNTER,FROST_WYRM_LAUNCH60_CALIBRATION_CANDIDATE,simulateStoryBossBattle,type StoryBossEncounter} from '../src/core/story-boss';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState,ClassId} from '../src/core/types';
 import {eq2Outfit,wearCommon,withSunscarKit,withFrostmarchKit} from './eq2-boss-fixtures';
@@ -18,7 +18,7 @@ const cases=[
  {region:'WYRMSPINE',level:70,tier:5,boss:FROST_WYRM_ENCOUNTER,prefix:'frost-wyrm',tonics:['OATH_VIGOR_TONIC','OATH_WARD_TONIC','OATH_HARMONY_TONIC'],kit:withFrostmarchKit,snapshot:frostWyrmPlayerSnapshot},
 ];
 // Keep historical fixture results comparable, then calibrate at the intended launch checkpoints.
-const variants=[...cases.map(c=>({...c,profile:'historical'})),...cases.map(c=>({...c,profile:'launch',level:c.prefix==='frost-wyrm'?60:c.level,boss:c.prefix==='frost-wyrm'?{...c.boss,level:60}:c.boss})),{...cases[0],profile:'current-entry',level:20}];
+const variants=[...cases.map(c=>({...c,profile:'historical'})),...cases.map(c=>({...c,profile:'launch',level:c.prefix==='frost-wyrm'?60:c.level,boss:c.prefix==='frost-wyrm'?FROST_WYRM_LAUNCH60_CALIBRATION_CANDIDATE:c.boss})),{...cases[0],profile:'current-entry',level:20}];
 for(const c of variants){
  for(const cls of CLASSES){
   const id=cls.id,base=regionalCombatFixture(REGIONAL_COMBAT_FIXTURES.find(r=>r.regionId===c.region)!,'prepared',id);
@@ -46,22 +46,30 @@ for(const c of variants){
    const lower=Math.max(...(['lower50','lower60'] as const).flatMap(k=>[0,1,2,3].map(i=>measure(boss,k,i,sample,penalty).wins)));
    return {q50:best(q50),q25:best(q25),noTonic,lower,bare:measure(boss,'bare',0,sample).wins,tonics:q50.map(x=>x.wins),seconds:c.prefix==='fallen'?q50[1].seconds:Math.max(...q50.map(x=>x.seconds))};
   };
-  const original=report(c.boss);
-  const baselineHoldout=report(c.boss,holdoutSeeds);
+  const penalty=c.profile==='launch'&&c.prefix!=='fallen'?PENALTIES[1]:undefined;
+  const original=report(c.boss,seeds,penalty);
+  const baselineHoldout=report(c.boss,holdoutSeeds,penalty);
   console.log('BOSS_CALIBRATION_BASELINE '+JSON.stringify({profile:c.profile,level:c.level,boss:c.boss.id,class:id,...original,holdout:baselineHoldout,slots:Object.keys(states.q50.character!.equipment).length}));
   if(c.profile!=='launch')continue;
-  const confirmation=report(c.boss,confirmationSeeds);
+  const confirmation=report(c.boss,confirmationSeeds,penalty);
   console.log('BOSS_CALIBRATION_CONFIRMATION '+JSON.stringify({boss:c.boss.id,class:id,level:c.level,report:confirmation}));
   if(c.prefix!=='fallen')console.log('BOSS_GEAR_GAP_PROBE '+JSON.stringify({boss:c.boss.id,class:id,level:c.level,policies:PENALTIES.map(p=>({p,reference:report(c.boss,seeds,p).lower,screen:report(c.boss,holdoutSeeds,p).lower,confirmation:report(c.boss,confirmationSeeds,p).lower}))}));
   const meets=(m:ReturnType<typeof report>)=>m.q50>=9&&m.q50<=11&&m.q25>=6&&m.q25<=8&&m.lower===0&&m.seconds>=28&&m.seconds<=45&&m.noTonic<=m.q50&&(c.prefix==='fallen'?m.tonics[1]>=9&&m.tonics.every(x=>x>=m.noTonic)&&(id!=='DAWNKEEPER'||m.tonics.every(x=>x>=10)):m.bare<=5&&m.bare<=m.q50-5);
-  if(meets(original)&&meets(baselineHoldout)){console.log('BOSS_CALIBRATION_KEEP '+JSON.stringify({boss:c.boss.id,class:id,level:c.level}));continue;}
+  if(meets(original)&&meets(baselineHoldout)&&meets(confirmation)){console.log('BOSS_CALIBRATION_KEEP '+JSON.stringify({boss:c.boss.id,class:id,level:c.level}));continue;}
   const p0=c.boss.pressure[id],r0=c.boss.resilience[id];
   const candidates:{pressure:number;resilience:number;report:ReturnType<typeof report>;holdout:ReturnType<typeof report>;distance:number;penalty?:Penalty}[]=[];
-  const penalty=c.prefix==='fallen'?undefined:PENALTIES[1];
+  // Search a finer neighborhood around measured near-misses rather than
+  // forcing the next class onto the coarse global grid.
+  const near:Record<string,readonly [number,number]>={
+   'BOSS_002:IRONWARDEN':[4.42,1.3],'BOSS_002:DREADGUARD':[3.7088,1.428],'BOSS_002:HEXWEAVER':[.6438,1.89],
+   'BOSS_003:DREADGUARD':[3.895,.612],'BOSS_003:DAWNKEEPER':[2.745,.861],'BOSS_003:STONECALLER':[1.6625,.82],
+  };
+  const center=near[c.boss.id+':'+id]??[p0,r0];
+  const factors=[.85,.875,.9,.925,.95,.965,.98,.99,1,1.01,1.02,1.035,1.05,1.075,1.10,1.15];
   // Bounded encounter-local search; never change the class kit or shared hunt stats.
-  for(const p of [.7,.8,.85,.9,.95,1,1.025,1.05,1.075,1.1,1.15,1.2,1.25,1.3,1.4,1.5]){
-   for(const r of [.7,.8,.85,.9,.95,1,1.025,1.05,1.075,1.1,1.15,1.2,1.25,1.3,1.4,1.5]){
-    const pressure=Number((p0*p).toFixed(4)),resilience=Number((r0*r).toFixed(4));
+  for(const p of factors){
+   for(const r of factors){
+    const pressure=Number((center[0]*p).toFixed(4)),resilience=Number((center[1]*r).toFixed(4));
     const boss={...c.boss,pressure:{...c.boss.pressure,[id]:pressure},resilience:{...c.boss.resilience,[id]:resilience}};
     const q50=all(boss,'q50'),w=best(q50);
     if(w<9||w>11||c.prefix==='fallen'&&q50[1].wins<9)continue;
@@ -69,7 +77,7 @@ for(const c of variants){
     const m=report(boss,seeds,penalty);
     if(!meets(m))continue;
     const holdout=report(boss,holdoutSeeds,penalty);
-    candidates.push({pressure,resilience,report:m,holdout,penalty,distance:Math.abs(p-1)+Math.abs(r-1)+.03*Math.abs(m.q50-10)+.03*Math.abs(m.q25-7)});
+    candidates.push({pressure,resilience,report:m,holdout,penalty,distance:Math.abs(pressure/p0-1)+Math.abs(resilience/r0-1)+.05*Math.abs(m.q50-10)+.05*Math.abs(m.q25-7)});
    }
   }
   candidates.sort((a,b)=>a.distance-b.distance);

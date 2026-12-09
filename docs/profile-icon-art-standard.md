@@ -1,60 +1,55 @@
-# Profile icon art standard and review gate
+# Veldryn profile icon art standard — Frostfall reference
 
-Scope: every registered profile icon, including class emblems, starter portraits,
-creatures, event rewards, dungeon and guild rewards, standard cosmetic atlas cells,
-wave-two cosmetic portraits and Ascendant profile symbols. Preserve existing
-IDs, ownership, unlock conditions, and release flags. Profile borders, pets,
-backgrounds, navigation glyphs and animated badges are not profile icons.
+Owner direction, 2026-12-09: use the existing Frostfall 2026 icons as the visual baseline for the entire profile icon catalogue. Do not regenerate, reframe, recolor, upscale or re-encode those three originals.
+
+## Protected reference assets
+
+| Registry ID | Runtime asset | Use |
+| --- | --- | --- |
+| event:frostfall-2026-maiden | frostfall-2026-maiden.webp | Female human bust, facial proportions, cloth and hair shading |
+| event:frostfall-2026-adventurer | frostfall-2026-adventurer.webp | Male human bust, facial proportions, metal and cloth shading |
+| event:frostfall-2026-snowbell | frostfall-2026-snowman.webp | Non-human silhouette and optical weight |
+
+All three are under `apps/mobile/assets/profile-icons-v1/`. The review tool checks their existing Git blob hashes and copies the original files unchanged to its references directory, never to its replacement candidates. Hooded Ranger is a secondary reference and a provisional keep; it is not a locked reference. The Frostfall design language takes precedence over older art prompts.
 
 ## Art standard
 
-- Reference: Stonebound Explorer and Dawn Priestess for human portrait quality;
-  retain the cohesive existing class emblem designs.
-- 512 × 512 runtime canvas, true alpha, optimized WebP; high-quality master kept
-  separately where available. No visible background, watermark or added frame.
-- Aim for about 92% meaningful silhouette on the longest axis with balanced
-  transparent margins; never stretch anatomy or remove important features.
-- Human portraits: close head-and-shoulders composition, consistent face scale and
-  eye-line, clearly defined pixel clusters, controlled shading, crisp silhouettes.
-  Creatures and emblems retain recognizable shapes, matching detail and lighting.
-- Free, earned and premium icons share the same technical quality floor.
-- Test on dark UI at 32, 96 and 160px; validate native roster, chat, collection,
-  profile showcase and public player inspection. Inspect actual facial scale,
-  not just silhouette measurements.
+- Author independent high-resolution artwork; deliver 512 × 512 square transparent lossless WebP (or RGBA PNG where an existing renderer requires it until coordinated migration). No baked frame, backdrop, typography, watermark, floor or backdrop glow.
+- Grounded fantasy illustration in the Frostfall style: detailed but readable, restrained painterly shading, subtle crisp pixel-like contours, warm directional highlights, believable materials. Avoid coarse pixel clusters, glossy plastic, photo-real rendering, flat vector styling and blurred gradients.
+- Human portraits: close head-and-shoulders three-quarter bust, complete head/hat, natural facial proportions, comparable head/face scale and eye-line; keep strong readable silhouettes. Use the actual Frostfall originals side by side for framing; approximately 2–6% breathing room for important edges, allowing an intentional lower bust crop. Do not mechanically force all subjects to one bounding box.
+- Creatures, objects and class/guild emblems: retain identity, shape, palette and recognizable motifs; match optical weight, material quality and readability. Keep the existing class-emblem designs as symbols, not human portraits.
+- Premium/Luxe icons meet the identical technical and stylistic floor. Richer materials and motifs are appropriate; premium distinction also comes from separate showcase effects, not oversized heads or a different art style.
+- Compare on dark UI at 32, 44, 64, 96 and 160px; verify both ProfileIcon and SocialIdentity, wardrobe, chat, guild roster, dungeon party, player inspection and showcase. Do not double-scale normalized assets via legacy per-icon zoom.
 
-## Initial visual audit (49 registry entries)
+## Current registry inventory (49 entries)
 
-| Group | Count | Review |
+| Group | Count | Initial disposition |
 | --- | ---: | --- |
-| Classes | 9 | Cohesive palette/detail; verify padding and tips |
-| Starters | 9 | Dune Warden, Gilded Duelist, Runic Scholar have extra padding |
-| Standard cosmetics | 8 | Atlas cells are low resolution; recover high-resolution masters or redraw |
-| Wave-two cosmetics | 8 | Review face framing, shading, and pixel density; preserve collection motifs |
-| Events | 6 | Spirit Lantern, Veilbreak pair, Frostfall trio: variable resolution/detail |
-| Creature/combat | 3 | Review edge clearance and silhouette; retain creature identity |
-| Dungeon | 3 | Asterfall, Sunscar, Frostmarch portraits require detail/style review |
-| Guild | 1 | Stormwatch Crest: low resolution; recover master or redraw |
-| Ascendant | 2 | Crown and Ruby: small source symbols; require dedicated high-res profile masters |
+| Frostfall event | 3 | Locked; no changes |
+| Starter portraits | 9 | Review; Hooded Ranger provisional keep; Dune Warden, Gilded Duelist and Runic Scholar framing priority |
+| Class emblems | 9 | Preserve designs; review optical weight and edge clearance |
+| Standard animated atlas | 8 | Recover high-resolution masters or redraw retained portraits; 128px cells are insufficient |
+| Wave-two animated | 8 | Review/redraw retained portraits; Tideborne Siren backdrop/crop is a known mismatch |
+| Other events | 3 | Review; preserve Spirit Lantern and Veilbreak identities |
+| Creature/combat | 3 | Review and redraw only where inconsistent |
+| Dungeon | 3 | Detail and style review |
+| Guild | 1 | Stormwatch Crest low-resolution; recover or redraw |
+| Ascendant symbols | 2 | Recover or redraw dedicated high-resolution profile masters |
 
-The review tool inventories both registry maps and the atlas. Any future registered
-entries in those maps are included automatically. New independent registries must
-be added to the inventory. It makes review-only 512px candidates and before/after
-sheets; it cannot improve original drawing detail or certify art style. Upscaling
-a 48px symbol or a 128px atlas cell is not a quality upgrade. Redraws or recovered
-masters need visual approval before replacing runtime assets.
+This is a registry count, not a count of approved redraws. The review tool inventories both existing asset maps and atlas cells; new independent registries must be added explicitly. No upscaled candidate constitutes a visual approval.
 
-## Acceptance and rollout
+## Animated set coordination
 
-1. Inspect audit and contact sheets. Verify every ID is represented; compare
-   face size and optical weight in each category.
-2. Recover or redraw insufficient sources first (Ascendant, guild, atlas, dungeon).
-   Preserve character identities, event motifs, emblem designs and ownership IDs.
-3. Approve representative art and then every replacement batch. Re-run audit;
-   compare actual runtime byte sizes, keep the app bundle efficient.
-4. Once baked assets replace the existing art, remove overlapping per-icon runtime
-   zoom (including the compact portrait calibration from PR #1969 if merged).
-   Do not double-scale; use the same normalized source on all surfaces.
-5. Verify native screenshots at compact and showcase sizes, test existing selection
-   and public projection, and only then merge and ship approved art.
+PR #2432 stages five retained normal sets (Frostbound, Amberglass, Briarbound, Tideborne, Crimson Oath) and three new normal sets (Nightreaver, Amethyst Sanctum, Sunforged Crown). The ten retained portraits keep existing IDs; the six new candidate portraits must follow this standard from the start. Deliver two independent 512px portraits per new set, not a low-resolution atlas.
 
-No runtime file or release switch is changed by the review workflow.
+Gloamward, Clockwork and normal Stormforged account for six legacy portraits; defer costly redraws until their ownership-preserving cutover is decided. Do not remove the legacy artwork, IDs or grants. Normal Stormforged is distinct from the Luxe collection. Coordinate any Luxe additions with their separately approved catalogue; no premium grant, pet or ownership change is part of this art pass.
+
+## Rollout
+
+1. Inspect protected references and full registry contact sheets, assign keep / reframe / recover / redraw / legacy-defer per ID. Check small-size readability and genuine alpha, not only silhouette measurements.
+2. First new pair: Amethyst Sanctum female/male, using Frostfall references with an amethyst/obsidian theme, without hats or winter clothing. Then handle retained low-resolution animated portraits and inconsistent starters; use small batches for approval.
+3. Recover or redraw weak creature, dungeon, guild and Ascendant sources; retain existing icon identities. New Nightreaver and Sunforged pairs use the same style.
+4. Only after visual approval, integrate individual assets and resolve atlas precedence and old compact avatar zoom in a separately tested runtime change. Preserve selections, unlock requirements, ownership, database IDs, release flags and public visibility.
+5. Check native screenshots at compact and showcase sizes, alpha and bundle sizes, existing selection and public projection; ship only approved art.
+
+Profile borders (including the separate rectangular Amethyst frame), pets, backgrounds, navigation glyphs, and badges are outside this profile-icon workstream. No runtime file or release switch is changed by the review workflow.

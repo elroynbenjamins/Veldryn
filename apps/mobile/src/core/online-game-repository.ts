@@ -3,7 +3,8 @@ import type {VerifiedFullSetNames} from './ultra-luxe-full-set-name';
 import type {GameRepository} from './repository';
 import type {GameState,RewardBundle} from './types';
 import type {GameCommand,GameCommandResult} from './game-commands';
-export interface OnlineSnapshot {ultraLuxeUndoEquipRequestId?:string|null;ultraLuxeNameSelection?:VerifiedFullSetNames;ultraLuxeBadgeSelection?:{accountId:string;selectedId:string|null};ultraLuxeFullSetReplayed?:boolean;accountId:string;state:GameState;version:number;serverNow:number;reward?:RewardBundle;activity?:GameState['activity'];message?:string;won?:boolean;storyBossBattle?:GameCommandResult['storyBossBattle'];upgrade?:GameCommandResult['upgrade'];forgeResults?:GameCommandResult['forgeResults']}
+import type {ConfirmedTreeDisplayV2} from './stat-tree-stat-projection-v2';
+export interface OnlineSnapshot {statTreeProjectionV2?:ConfirmedTreeDisplayV2;ultraLuxeUndoEquipRequestId?:string|null;ultraLuxeNameSelection?:VerifiedFullSetNames;ultraLuxeBadgeSelection?:{accountId:string;selectedId:string|null};ultraLuxeFullSetReplayed?:boolean;accountId:string;state:GameState;version:number;serverNow:number;reward?:RewardBundle;activity?:GameState['activity'];message?:string;won?:boolean;storyBossBattle?:GameCommandResult['storyBossBattle'];upgrade?:GameCommandResult['upgrade'];forgeResults?:GameCommandResult['forgeResults']}
 /** Local command context for presentation, including a retry loaded from storage.
  * It is never sent to the server, persisted in a save, or added to a receipt.
  */

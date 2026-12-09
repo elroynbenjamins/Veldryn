@@ -24,6 +24,7 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {radii,spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
 import {GemArtwork} from './GemArtwork';
 import {pityAnticipation} from '../core/progress-anticipation';
+import {mergedStatPreviewComponentsV2,MERGED_STAT_PREVIEW_LABELS_V2} from '../core/gem-stat-preview-v2';
 
 type KindFilter='all'|'stat'|'effect';
 const PITY_SOURCES_V1=[
@@ -36,10 +37,10 @@ const GRADE_ROMAN:Readonly<Record<number,string>>={1:'I',2:'II',3:'III',4:'IV',5
 const CATEGORY_LABEL:Readonly<Record<GemFamilyV2['category'],string>>={stat:'STAT',damage:'DAMAGE',defense:'DEFENSE',support:'SUPPORT',hybrid:'HYBRID'};
 const duration=(seconds:number)=>{const total=Math.ceil(seconds),h=Math.floor(total/3600),m=Math.floor(total%3600/60),s=total%60;return h?`${h}h${m?' '+m+'m':''}`:m?`${m}m${s?' '+s+'s':''}`:`${s}s`;};
 const trimNumber=(value:number)=>String(Number(value.toFixed(3)));
-function formatGemValueV2(family:GemFamilyV2,grade:GemGradeV2){
- const value=trimNumber(family.values[grade]*100);
- if(family.unit==='percentage_point')return '+'+value+' pp';
- return family.kind==='stat'?'+'+value+'%':value+'% effect value';
+function formatGemValueV2(family:GemFamilyV2,grade:GemGradeV2,translate:(key:string)=>string){
+ const components=mergedStatPreviewComponentsV2(family,grade);
+ if(components.length)return components.map(c=>'+'+trimNumber(c.value*100)+(c.unit==='percentage_points'?' pp':'%')+' '+translate(MERGED_STAT_PREVIEW_LABELS_V2[c.stat])).join(' · ');
+ return trimNumber(family.values[grade]*100)+'% '+translate('effect value');
 }
 
 /** Five-cell grade ladder: one cell per grade, lit by what the player owns. */
@@ -148,11 +149,11 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
        {family.kind==='effect'&&row.resonance>0?<Text style={s.resonance}>{gt('Preview')} R{row.resonance}/III</Text>:null}
        <Text accessible={false} style={s.expandMark}>{expanded?'−':'+'}</Text>
       </Pressable>
-      <Text numberOfLines={expanded?undefined:2} style={[s.description,!row.collected&&{color:C.muted}]}>{gt("New family preview")}: {family.description}</Text>
+      <Text numberOfLines={expanded?undefined:2} style={[s.description,!row.collected&&{color:C.muted}]}>{gt("New family preview")}: {family.kind==='stat'?mergedStatPreviewComponentsV2(family,row.highestOwned??1).map(c=>gt(MERGED_STAT_PREVIEW_LABELS_V2[c.stat])).join(" · "):family.description}</Text>
       <GradeLadder row={row} s={s} C={C}/>
       {expanded?<View style={s.details}>
-       <Text style={s.value}>{gt("Preview")} · {GEM_GRADE_LABEL_V2[row.highestOwned??1]} · {formatGemValueV2(family,row.highestOwned??1)}</Text>
-       {family.secondaryDescription?<Text style={s.caption}>{gt("Preview")}: {family.secondaryDescription}</Text>:null}
+       <Text style={s.value}>{gt("Preview")} · {GEM_GRADE_LABEL_V2[row.highestOwned??1]} · {formatGemValueV2(family,row.highestOwned??1,gt)}</Text>
+       {family.kind!=='stat'&&family.secondaryDescription?<Text style={s.caption}>{gt("Preview")}: {family.secondaryDescription}</Text>:null}
        {family.kind==='effect'&&family.resonance2?<Text style={s.caption}>{gt("Preview")} · {gt("Resonance II")}: {family.resonance2}</Text>:null}
        {family.kind==='effect'&&family.resonance3?<Text style={s.caption}>{gt("Preview")} · {gt("Resonance III")}: {family.resonance3}</Text>:null}
        <Text style={s.source}>{gt("Source")} · {family.sources.join(' · ')}</Text>

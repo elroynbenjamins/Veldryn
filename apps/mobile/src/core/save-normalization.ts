@@ -1,4 +1,4 @@
-import {normalizeAccountExplorationProgress} from './account-exploration-progress';
+import {normalizeAccountExplorationProgress,normalizeExplorationGatheringLevel,gatheringActivityKind} from './account-exploration-progress';
 import {normalizeSkillAffinitySnapshot} from './class-skill-affinities';
 import {migrateAccountEventCandies} from './live-events';
 import {FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS,frostfallChristmasTimer} from '../content/frostfall-christmas-sale';
@@ -204,6 +204,7 @@ export function normalizeSave(input:any):GameState{
   const activityHerbalismMethod=input.activity?.kind==='herbalism'&&['balanced','quick','careful','bountiful'].includes(input.activity.herbalismMethodId)?input.activity.herbalismMethodId:input.activity?.kind==='herbalism'?'balanced':undefined;
   const activity=input.activity?{...input.activity,skillAffinity:normalizeSkillAffinitySnapshot(input.activity.skillAffinity),environment,herbalismMethodId:activityHerbalismMethod,brew:input.activity.kind==='alchemy'?normalizeAlchemyBatch(input.activity.brew,input.activity.targetId):undefined,processing:input.activity.kind==='processing'?normalizeProcessingBatch(input.activity.processing,input.activity.targetId):undefined}:null;
   if(activity){
+    activity.explorationGatheringLevel=gatheringActivityKind(activity.kind)?normalizeExplorationGatheringLevel(activity.explorationGatheringLevel):undefined;
     activity.queueManaged=activity.queueManaged===true;
     activity.queueGoal=activity.queueManaged?normalizeActivityQueueGoal(activity.queueGoal):undefined;
     activity.queueGoalCompletedAtMs=activity.queueManaged&&Number.isSafeInteger(activity.queueGoalCompletedAtMs)&&activity.queueGoalCompletedAtMs<=activity.lastClaimAtMs?activity.queueGoalCompletedAtMs:undefined;

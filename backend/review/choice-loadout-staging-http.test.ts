@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {createStagingChoiceHttpV2,STAGING_CHOICE_PROJECT_URL} from './choice-loadout-staging-http';
+import {createStagingChoiceHttpV2,STAGING_CHOICE_PROJECT_URL,createProductionChoiceHttpV2,PRODUCTION_CHOICE_PROJECT_URL} from './choice-loadout-staging-http';
+import {choiceDatabaseMatchesProjectV2} from './choice-loadout-project-scope';
 import {readStagingChoiceActivityV2,CHOICE_ACTIVITY_SQL_V2} from './choice-loadout-activity-sql';
 import type {CombatV2RewardSqlTransaction} from '../src/server/combat/v2/solo-reward-transactional-store';
 import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
@@ -37,6 +38,32 @@ async function main(){
  assert.equal(dbCalls,0);
  const unavailable=await handler(request(body));assert.equal(unavailable.status,503);assert.equal((await unavailable.json()).definitive,false);assert.equal(dbCalls,1);
  assert.equal(unavailable.headers.get('Cache-Control'),'no-store');
- console.log('PASS: staging-only URL, explicit allowlist, verified identity, bounded request, disabled equipment/activation, conservative failures and real reservation query contract');
+ const stageRef='iqfmmpvwanvvmxcftfxw',prodRef='nyjwigipamnvpdvpauuv';
+ for(const ref of [stageRef,prodRef]){
+  assert.equal(choiceDatabaseMatchesProjectV2('postgresql://postgres:pw@db.'+ref+'.supabase.co:5432/postgres',ref),true);
+  assert.equal(choiceDatabaseMatchesProjectV2('postgresql://postgres.'+ref+':pw@aws-0-eu.pooler.supabase.com:6543/postgres',ref),true);
+  assert.equal(choiceDatabaseMatchesProjectV2('postgresql://postgres:pw@db.'+ref+'.supabase.co.evil.example/postgres',ref),false);
+  assert.equal(choiceDatabaseMatchesProjectV2('postgresql://postgres:pw@db.'+ref+'.supabase.co/another',ref),false);
+ }
+ assert.equal(choiceDatabaseMatchesProjectV2('postgresql://postgres.'+stageRef+':pw@aws-0-eu.pooler.supabase.com/postgres',prodRef),false);
+ assert.equal(choiceDatabaseMatchesProjectV2('postgresql://postgres:pw@db.'+stageRef+'.supabase.co/postgres',prodRef),false);
+ let prodAuth=0,prodDb=0,prodEnabled=false,prodIdentity=A;
+ const prodConfig={...config,projectUrl:PRODUCTION_CHOICE_PROJECT_URL,enabled:()=>prodEnabled,
+  pool:{connect:async()=>{prodDb++;throw Error('test_db_unavailable');}},
+  fetchUser:async(input:RequestInfo|URL)=>{prodAuth++;assert.equal(input,PRODUCTION_CHOICE_PROJECT_URL+'/auth/v1/user');return Response.json({id:prodIdentity,user_metadata:{id:A}});}};
+ const prodHandler=createProductionChoiceHttpV2(prodConfig);
+ const prodRequest=(payload:unknown,token=true)=>new Request(PRODUCTION_CHOICE_PROJECT_URL+'/functions/v1/choice-loadouts',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer test-token'}:{})},body:JSON.stringify(payload)});
+ assert.equal((await prodHandler(prodRequest(body))).status,404);assert.equal(prodAuth,0);
+ prodEnabled=true;
+ assert.equal((await createProductionChoiceHttpV2({...prodConfig,projectUrl:STAGING_CHOICE_PROJECT_URL})(prodRequest(body))).status,404);
+ assert.equal((await createProductionChoiceHttpV2({...prodConfig,allowlistedAccounts:[]})(prodRequest(body))).status,404);
+ assert.equal((await prodHandler(prodRequest(body,false))).status,401);assert.equal(prodAuth,0);
+ prodIdentity=B;assert.equal((await prodHandler(prodRequest(body))).status,404);assert.equal(prodDb,0);
+ prodIdentity=A;
+ for(const action of ['activate','gear','extras'])assert.equal((await prodHandler(prodRequest({...body,requestId:action,request:{action,slot:0,expectedRevision:1}}))).status,409);
+ assert.equal((await prodHandler(prodRequest({...body,accountId:B}))).status,400);
+ assert.equal((await prodHandler(prodRequest({...body,policyVersion:'old'}))).status,409);assert.equal(prodDb,0);
+ const prodUnavailable=await prodHandler(prodRequest(body));assert.equal(prodUnavailable.status,503);assert.equal((await prodUnavailable.json()).definitive,false);assert.equal(prodDb,1);
+ console.log('PASS: exact environment and database isolation, independent production pilot gate, explicit allowlist, verified identity, bounded request, blocked equipment/activation and conservative failures');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

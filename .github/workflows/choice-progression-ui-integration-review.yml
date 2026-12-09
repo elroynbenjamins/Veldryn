@@ -124,6 +124,12 @@ jobs:
       - run: pnpm --dir backend exec esbuild review/choice-loadout-staging-http.test.ts --bundle --platform=node --format=cjs --outfile=choice-http-test.cjs
       - run: node backend/choice-http-test.cjs
       - run: pnpm --dir backend exec esbuild review/choice-loadout-staging-edge.ts --bundle --platform=node --format=esm --external:npm:* --outfile=choice-loadouts-staging/index.ts
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-production-edge.ts --bundle --platform=node --format=esm --external:npm:* --outfile=choice-loadouts/index.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: choice-loadouts-production-candidate-edge
+          path: backend/choice-loadouts/index.ts
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: choice-loadouts-staging-edge

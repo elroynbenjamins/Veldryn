@@ -53,7 +53,7 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
  };
  return <View style={s.root}>
   <View style={s.header}><Text accessibilityRole="header" style={s.title}>Combat loadouts</Text><Text style={s.muted}>{view?view.slots.filter(x=>x.name!==null).length+'/'+view.slots.length+' saved':''}</Text></View>
-  {saveOnly?<Text style={s.warning}>Staging test · saved choices do not affect combat or equipped items yet.</Text>:null}
+  {saveOnly?<Text style={s.warning}>Save-only preview · saved choices do not affect combat or equipped items yet.</Text>:null}
   {view?.busy?<Text style={{color:C.warning}}>Changes locked during combat.</Text>:null}
   {error?<View style={s.notice}><Text accessibilityLiveRegion="polite" style={s.body}>{error}</Text><GameButton compact title="Refresh" disabled={busy} onPress={()=>refresh().catch(()=>{})}/></View>:null}
   {!view&&!error?<Text style={{color:C.muted}}>Loading loadouts…</Text>:null}

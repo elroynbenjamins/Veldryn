@@ -9,8 +9,8 @@ export const SCOUTING_ELITES:readonly Readonly<Elite>[]=Object.freeze(([
  {id:'SCOUT_ELITE_MINES',name:'Runebound Skitter',location:'Sealed mine chamber',region:'ASTERFALL',zoneId:'OLD_MINES',routeId:'SCOUT_OLD_MINES',baseEnemyId:'CAVE_SKITTER',combatLevel:18,explorationLevel:12},
  {id:'SCOUT_ELITE_SUNSPINE',name:'Embersting Matriarch',location:'Buried scorpion nest',region:'SUNSCAR',zoneId:'SUNSCAR',areaId:'ZONE_007',routeId:'SCOUT_SUNSCAR_SCORCHWIND',baseEnemyId:'SUNMON_005',combatLevel:34,explorationLevel:20},
  {id:'SCOUT_ELITE_MIRAGE',name:'Prismatic Wraith',location:'Mirage sanctum',region:'SUNSCAR',zoneId:'SUNSCAR',areaId:'ZONE_008',routeId:'SCOUT_SUNSCAR_MIRAGE',baseEnemyId:'SUNMON_010',combatLevel:39,explorationLevel:30},
- {id:'SCOUT_ELITE_WHITEPINE',name:'Needlefang Stalker',location:'Whitepine hollow',region:'FROSTMARCH',zoneId:'FROSTMARCH',areaId:'ZONE_012',routeId:'SCOUT2_FROST_WHITEPINE',baseEnemyId:'FRMON_005',combatLevel:52,explorationLevel:40},
- {id:'SCOUT_ELITE_WYRMSPINE',name:'Rimewing Sentinel',location:'Frozen brood chamber',region:'FROSTMARCH',zoneId:'FROSTMARCH',areaId:'ZONE_015',routeId:'SCOUT2_FROST_WYRMSPINE',baseEnemyId:'FRMON_016',combatLevel:59,explorationLevel:50},
+ {id:'SCOUT_ELITE_WHITEPINE',name:'Needlefang Stalker',location:'Whitepine hollow',region:'FROSTMARCH',zoneId:'FROSTMARCH',areaId:'ZONE_012',routeId:'SCOUT_FROSTMARCH_WHITEPINE',baseEnemyId:'FRMON_005',combatLevel:52,explorationLevel:40},
+ {id:'SCOUT_ELITE_WYRMSPINE',name:'Rimewing Sentinel',location:'Frozen brood chamber',region:'FROSTMARCH',zoneId:'FROSTMARCH',areaId:'ZONE_015',routeId:'SCOUT_FROSTMARCH_WYRMSPINE',baseEnemyId:'FRMON_016',combatLevel:59,explorationLevel:50},
 ] satisfies Elite[]).map(e=>Object.freeze(e)));
 if(new Set(SCOUTING_ELITES.map(e=>e.id)).size!==SCOUTING_ELITES.length||SCOUTING_ELITES.some(e=>{
  if(e.region==='ASTERFALL')return e.areaId!==undefined||e.combatLevel>25;

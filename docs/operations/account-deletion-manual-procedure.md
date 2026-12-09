@@ -23,9 +23,9 @@ exits non-zero when one is overdue or within a week of its deadline. Add `--stag
 project. It only reads; it never deletes. Equivalent raw query, if the CLI is unavailable:
 
 ```sql
-select account_id, status, requested_at, now() - requested_at as waiting
+select account_id, request_id, status, requested_at, now() - requested_at as waiting
 from private.online_account_deletion_requests_v1
-where status in ('pending_review','reviewing')
+where status in ('pending_review','reviewing','erasure_blocked')
 order by requested_at;
 ```
 
@@ -38,13 +38,12 @@ withdraw. A withdrawn request has status `cancelled` and must not be acted on.
 
 ## 2. Delete the account
 
-Open [account-deletion-manual-procedure.sql](account-deletion-manual-procedure.sql), paste the account
-ID on the marked line and run the whole script. It is a single transaction: either the account is
+Open [account-deletion-manual-procedure.sql](account-deletion-manual-procedure.sql), paste the account ID and current request ID on the marked line and run the whole script. It is a single transaction: either the account is
 completely deleted or nothing changes.
 
 What it does, in order:
 
-1. Refuses unless the account exists and has an open request.
+1. Locks the current pending request, checks the exact request ID and seven-day withdrawal window, and refuses Apple-linked accounts or accounts with a separate erasure job. Acquires the Apple commerce serialization gate when installed.
 2. Refuses in the cases of section 3.
 3. For finished co-op runs the account started with other players, moves "started by" to another member
    so those players keep the run and their reward records.
@@ -62,7 +61,11 @@ There are no file storage buckets on production, so there are no files to remove
 | Message | Meaning | What to do |
 |---|---|---|
 | `ACCOUNT_NOT_FOUND` | Wrong ID, or already deleted. | Check the ID. |
-| `NO_OPEN_DELETION_REQUEST` | No request, or the player withdrew it. | Do nothing. |
+| `NO_OPEN_DELETION_REQUEST` | No pending request; it was withdrawn or already under separate review. | Do not delete; reconcile current status. |
+| `REQUEST_CHANGED` | The request was replaced. | Refresh the queue and use the exact current request ID only. |
+| `WITHDRAWAL_WINDOW_ACTIVE` | Seven days have not elapsed. | Wait until eligible. |
+| `APPLE_AUTH_REVOCATION_REQUIRED` | The account uses Sign in with Apple. | Complete and verify the provider revocation workflow; never bypass the guard. |
+| `APPLE_SERIAL_GATE_MISSING` / `ERASURE_JOB_EXISTS` | Commerce locking or a separate erasure job requires reconciliation. | Escalate to a developer; never bypass the guard. |
 | `ACCOUNT_OWNS_A_GUILD` | Deleting would leave a guild without an owner. | Ask the player to hand over or disband the guild in the game, then run the script again. If the player does not respond, decide who takes the guild; this needs a developer. |
 | `UNFINISHED_SHARED_COOP_RUN` | Other players are in a co-op run this account started. | Run the script again a day later. |
 | `STAFF_ACCOUNT` | A staff or operator account with audit history. | Not handled here. Needs a developer. |
@@ -87,7 +90,8 @@ script does today. The owner approved these defaults on 2026-12-06; they remain 
 ## 4. Afterwards
 
 - The request row disappears with the account, so the list in section 1 is the to-do list.
-- Keep a private log outside the database: date, and that a request was fulfilled. Do not log the email.
+- Notify the player when deletion completes using an available verified contact or an agreed privacy-safe support channel. Do not require support contact to initiate deletion. For guests without a contact channel, record completion against the request ID and make confirmation available via privacy support. Do not retain email addresses in an operational deletion log.
+- Keep a minimal private completion record (request ID, completion date and outcome), with restricted access and a documented retention period.
 - Store subscriptions are not cancelled by deletion. The app tells the player to cancel in the App Store
   or Google Play; Apple and Google keep their own purchase records.
 - A deleted player who signs up again starts empty. Past Apple purchases cannot be restored to the new
@@ -97,6 +101,7 @@ script does today. The owner approved these defaults on 2026-12-06; they remain 
 
 - The script was run on staging on 2026-12-06 against a non-existent account with a rollback: every
   statement is valid there. The unmodified script correctly refused with `ACCOUNT_NOT_FOUND`.
+- On 2026-12-09 the exact hardened procedure successfully erased a synthetic guest and its request on hosted staging inside a rolled-back transaction. The exact guard rejected too-early, stale-ID and cancelled requests. No fixture survived. This is SQL rehearsal evidence, not a real signed-in device or populated-account deletion test.
 - **No real account has been deleted with it yet.** Before the first production use, delete one
   disposable staging account that has a character, a guild membership and a sandbox Apple purchase, and
   confirm the player can no longer sign in (step 9 of the sandbox test script).

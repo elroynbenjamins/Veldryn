@@ -2,7 +2,7 @@
 -- account lives in. Read docs/operations/account-deletion-manual-procedure.md first.
 --
 -- How to use:
---   1. Replace the all-zero UUID on the line marked PASTE with the account ID of the request.
+--   1. Replace both all-zero UUIDs on the line marked PASTE with the account ID and current request ID.
 --   2. Run the whole script once. It is one transaction: it either deletes the account
 --      completely or stops with a message in CAPITALS and changes nothing.
 --   3. If it stops, look the message up in the procedure document. Do not edit the checks out.
@@ -11,18 +11,46 @@
 -- withdrawn the request.
 begin;
 create temporary table deletion_target on commit drop as
- select '00000000-0000-0000-0000-000000000000'::uuid as id;   -- PASTE the account ID here
+ select '00000000-0000-0000-0000-000000000000'::uuid as id,
+        '00000000-0000-0000-0000-000000000000'::uuid as request_id; -- PASTE both IDs here
 
 do $check$
 declare
  v_id uuid := (select id from deletion_target);
+ v_request uuid := (select request_id from deletion_target);
+ v_row private.online_account_deletion_requests_v1%rowtype;
 begin
  if not exists(select 1 from auth.users where id=v_id) then
   raise exception 'ACCOUNT_NOT_FOUND';
  end if;
- if not exists(select 1 from private.online_account_deletion_requests_v1
-   where account_id=v_id and status in ('pending_review','reviewing')) then
+ -- Hold the same serialization gate used by Apple commerce before touching
+ -- the request or purchase records. Missing gate helper is acceptable only on
+ -- a database without the Apple commerce schema.
+ if to_regprocedure('private.account_erasure_serial_gate_begin_candidate(uuid)') is not null then
+  perform private.account_erasure_serial_gate_begin_candidate(v_id);
+ elsif to_regclass('private.apple_account_bindings_candidate') is not null then
+  raise exception 'APPLE_SERIAL_GATE_MISSING';
+ end if;
+ -- A stale operator selection must not delete an account whose owner has
+ -- withdrawn and submitted a different request. Hold the row until commit.
+ select * into v_row from private.online_account_deletion_requests_v1
+  where account_id=v_id for update;
+ if not found or v_row.status<>'pending_review' then
   raise exception 'NO_OPEN_DELETION_REQUEST';
+ end if;
+ if v_row.request_id is distinct from v_request then raise exception 'REQUEST_CHANGED'; end if;
+ if v_row.requested_at>clock_timestamp()-interval '7 days' then
+  raise exception 'WITHDRAWAL_WINDOW_ACTIVE';
+ end if;
+ -- Never bypass the provider-specific revocation workflow or a separate
+ -- erasure job. StoreKit purchases alone do not constitute an Apple login.
+ if exists(select 1 from auth.identities where user_id=v_id and provider='apple') then
+  raise exception 'APPLE_AUTH_REVOCATION_REQUIRED';
+ end if;
+ if to_regclass('private.account_erasure_jobs_candidate') is not null then
+  if exists(select 1 from private.account_erasure_jobs_candidate where account_id=v_id) then
+   raise exception 'ERASURE_JOB_EXISTS';
+  end if;
  end if;
  -- Staff and operator accounts carry audit history that must not be deleted this way.
  if exists(select 1 from public.liveops_admin_users where account_id=v_id)
@@ -46,6 +74,9 @@ begin
        where m.run_id=r.id and m.account_id is not null and m.account_id<>v_id)) then
   raise exception 'UNFINISHED_SHARED_COOP_RUN';
  end if;
+ -- Transition only after all guards succeed; a rollback restores pending status.
+ update private.online_account_deletion_requests_v1 set status='reviewing',updated_at=clock_timestamp()
+  where account_id=v_id and request_id=v_request;
 end
 $check$;
 

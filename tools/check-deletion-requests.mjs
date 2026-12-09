@@ -34,11 +34,11 @@ console.log(`${openCount} open: ${overdue} overdue, ${actionNeeded} need action,
 const label={OVERDUE:'OVERDUE   ',ACTION_NEEDED:'ACT NOW   ',ELIGIBLE:'eligible  ',WITHDRAWAL_WINDOW:'waiting   '};
 for(const r of requests){
  const due=r.daysRemaining<0?`${-r.daysRemaining}d past the 30-day promise`:`${r.daysRemaining}d left`;
- console.log(`  ${label[r.verdict]??r.verdict} ${r.accountId}  waiting ${r.waitingDays}d, ${due}  [${r.status}]`);
+ console.log(`  ${label[r.verdict]??r.verdict} account=${r.accountId} request=${r.requestId}  waiting ${r.waitingDays}d, ${due}  [${r.status}]`);
 }
-if(overdue||actionNeeded){
- console.log('\nRun docs/operations/account-deletion-manual-procedure.sql for each account listed above.');
+if(overdue||actionNeeded||eligible){
+ console.log('\nReview eligible requests now. Use both the account and current request IDs in docs/operations/account-deletion-manual-procedure.sql; never run it for a waiting, blocked or withdrawn request.');
  console.log('Read docs/operations/account-deletion-manual-procedure.md first.');
  process.exit(1);
 }
-console.log('\nNothing urgent. Requests become eligible 7 days after they are made.');
+console.log('\nNothing eligible yet. Requests become eligible 7 days after they are made.');

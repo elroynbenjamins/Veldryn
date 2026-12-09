@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {createCharacter,newGame} from '../../apps/mobile/src/core/game';
 import {draftCraftedGearInstance} from '../../apps/mobile/src/core/crafted-gear-instances';
+import {enhancedGearStatsAtRank} from '../../apps/mobile/src/core/equipment-enhancement';
+import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
 import {EQ2_GEAR_ITEMS} from '../../apps/mobile/src/content/equipment-v2-items';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {combatTotalXpForLevelV2} from '../src/server/progression/v2/combat-xp-curve';
@@ -29,6 +31,7 @@ const inventory=projectCanonicalChoiceInventoryV2(game(),scope);
 assert.deepEqual([...inventory.verified.ownedInstanceIds].sort(),[current.id,bank.id].sort());
 assert.equal(inventory.catalog.itemsByInstanceId[bank.id].slot,gear.slot);
 assert.equal(inventory.gearDisplayById[current.id].quality,current.quality);
+for(const copy of [current,bank]){const stats=enhancedGearStatsAtRank(state,copy.itemId,copy.enhancement.rank,copy.id);assert.deepEqual(Object.fromEntries(inventory.gearDisplayById[copy.id].primary.map(row=>[row.key,row.value])),Object.fromEntries(Object.entries(stats).filter(([,n])=>n!==0)));}
 assert.ok(inventory.unresolved.includes(legacy.id));
 assert.ok(inventory.unlocated.includes(missing.id));
 assert.deepEqual(inventory.legacyPresetIndices,[4]);
@@ -46,6 +49,7 @@ async function main(){
  let activity:ChoiceActivityEvidenceV2={accountId:A,characterId:C,gameRevision:'9',checked:CHOICE_ACTIVITY_GUARDS_V2,busyReason:null};
  const resolve=createCanonicalChoiceContextResolverV2({resolveCombatSlots:async(_tx,e)=>{assert.deepEqual(e.legacyPresetIndices,[4]);assert.equal(e.existingActivitySlotCount,2);return [0,1];},readActivity:async()=>activity});
  const ctx=await resolve(tx,scope,game());
+ assert.equal(ctx.context.policyVersion,CONSTELLATION_POLICY_VERSION_V2);
  assert.equal(ctx.activityVerified,true);assert.equal(ctx.context.busyReason,undefined);
  assert.deepEqual(ctx.context.allowedSlots,[0,1]);assert.ok(ctx.context.verified.ownedInstanceIds.has(bank.id));
  activity={...activity,checked:['combat']};

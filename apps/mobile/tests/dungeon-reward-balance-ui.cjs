@@ -57,6 +57,6 @@ const gemCodex=read('apps/mobile/src/components/GemCodexModal.tsx');
 const quarterRates=read('backend/supabase/migrations/20261121234512_gem_drop_rate_quarter_v1.sql');
 assert(quarterRates.includes('v_pity+1>=32')&&quarterRates.includes('0.045'));
 assert(gemRotation.includes('rawGemPercent:4.5,recipePercent:8,catalystPercent:15,gemPityClears:32'));
-assert.equal((gemFixtures.match(/rawGemPercent:4\\.5,recipePercent:8,catalystPercent:15,gemPityClears:32/g)||[]).length,4);
+assert.equal(gemFixtures.split('rawGemPercent:4.5,recipePercent:8,catalystPercent:15,gemPityClears:32').length-1,4);
 assert(gemCodex.includes("id:'EXP_001',name:'Rootbound Vault',pityAt:32")&&gemCodex.includes("id:'EXP_003',name:'Buried Observatory',pityAt:32"));
 console.log('PASS current dungeon gem odds and actual source pity presentation');

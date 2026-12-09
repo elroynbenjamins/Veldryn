@@ -1,0 +1,48 @@
+# Temporary branch-only canonical builder; remove before merging.
+name: Merged gem candidate Edge rebuild
+on:
+  push:
+    branches:
+      - fix/2-0-1-gem-value-preservation
+  workflow_dispatch:
+concurrency:
+  group: merged-gem-candidate-edge-rebuild
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    if: github.repository == 'elroynbenjamins/Veldryn' && github.ref == 'refs/heads/fix/2-0-1-gem-value-preservation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile --prefer-offline
+      - run: pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline
+      - name: Rebuild canonical artifacts and check parity
+        run: |
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+      - name: Commit only canonical generated bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git add -- backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Rebuild canonical merged gem candidate Edge artifacts"
+          git push origin HEAD:refs/heads/fix/2-0-1-gem-value-preservation

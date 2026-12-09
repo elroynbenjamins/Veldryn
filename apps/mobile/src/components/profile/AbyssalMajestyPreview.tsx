@@ -8,7 +8,7 @@ import {ABYSSAL_BOXES as B,ABYSSAL_STAGE as S,ABYSSAL_BUDGET as Q,ABYSSAL_CYCLE_
 
 /** Review component only. All artwork is supplied by its caller; no release registration. */
 export type AbyssalSceneAssets={
- background:ImageSourcePropType;border:ImageSourcePropType;leviathan:ImageSourcePropType;idleAtlas?:ImageSourcePropType;
+ background:ImageSourcePropType;border:ImageSourcePropType;leviathan?:ImageSourcePropType;idleAtlas?:ImageSourcePropType;
  tide:ImageSourcePropType;mote:ImageSourcePropType;aura:ImageSourcePropType;
 };
 type Props={assets:AbyssalSceneAssets;equippedPetId?:string|null;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
@@ -90,7 +90,7 @@ export const AbyssalMajestyPreview=memo(function AbyssalMajestyPreview({assets,e
  const supported=abyssalStageSupported(width,fontScale);
  const {running}=useCosmeticMotionPolicy(active&&supported,reduceMotion);
  const clock=useLoopProgress(ABYSSAL_CYCLE_MS,running);
- const k=width/S.width,mode=abyssalPetMode(equippedPetId,!!alternatePetSource);
+ const k=width/S.width,mode=abyssalPetMode(assets.leviathan?equippedPetId:undefined,!!alternatePetSource);
  const verifiedFullSet=fullSet&&mode==='matching';
  const reactionEnabled=running&&mode==='matching';
  const {reaction,trigger}=useUltraLuxePetReaction(reactionEnabled);

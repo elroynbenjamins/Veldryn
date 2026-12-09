@@ -16,7 +16,7 @@ import {CELESTIAL_STAGE,CELESTIAL_PET_BOX,CELESTIAL_IDENTITY_BOX,celestialPetMod
 export type CelestialPreviewAssets={
  background:ImageSourcePropType;
  border:ImageSourcePropType;
- petShowcase:ImageSourcePropType;
+ petShowcase?:ImageSourcePropType;
  smoothPoseAtlas?:ImageSourcePropType;
  orrery:ImageSourcePropType;
  star:ImageSourcePropType;
@@ -43,7 +43,7 @@ export function CelestialSovereignPreview({assets,equippedPetId,matchingPetId,al
  const {fontScale}=useWindowDimensions();
  const supported=celestialStageSupported(width,fontScale);
  const {running}=useCosmeticMotionPolicy(supported&&active,reduceMotion);
- const petMode=celestialPetMode(equippedPetId,matchingPetId,alternatePetSource!=null);
+ const petMode=celestialPetMode(assets.petShowcase?equippedPetId:undefined,matchingPetId,alternatePetSource!=null);
  const reactionEnabled=running&&petMode==='matching';
  const {reaction,trigger}=useUltraLuxePetReaction(reactionEnabled);
  useEffect(()=>{

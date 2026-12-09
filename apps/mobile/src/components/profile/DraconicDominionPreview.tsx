@@ -11,7 +11,7 @@ import {Animated,Easing,Image,Pressable,StyleSheet,View,useWindowDimensions,type
 import {DRACONIC_BOXES as B,DRACONIC_STAGE as S,draconicPetMode,draconicStageSupported} from '../../core/draconic-showcase-layout';
 
 export type DraconicSceneAssets={
- background:ImageSourcePropType;border:ImageSourcePropType;dragon:ImageSourcePropType;
+ background:ImageSourcePropType;border:ImageSourcePropType;dragon?:ImageSourcePropType;
  smoothPoseAtlas?:ImageSourcePropType;flames:ImageSourcePropType;ember:ImageSourcePropType;fallbackGlow:ImageSourcePropType;
 };
 type Props={assets:DraconicSceneAssets;independentPets?:boolean;equippedPetId?:string|null;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
@@ -33,7 +33,7 @@ export function DraconicDominionPreview({assets,independentPets=false,equippedPe
  const k=width/S.width;
  const pos=(x:number,y:number,w:number,h:number)=>({position:'absolute' as const,left:x*k,top:y*k,width:w*k,height:h*k});
  const box=(b:{x:number;y:number;w:number;h:number})=>pos(b.x,b.y,b.w,b.h);
- const mode=independentPets?(alternatePetSource?'alternate':'none'):draconicPetMode(equippedPetId,!!alternatePetSource);
+ const mode=independentPets?(alternatePetSource?'alternate':'none'):draconicPetMode(assets.dragon?equippedPetId:undefined,!!alternatePetSource);
  const identityBoxes=independentPets?luxeIdentityBoxes(B,!!alternatePetSource):B;
  const reactionEnabled=running&&mode==='matching';
  const {reaction,trigger}=useUltraLuxePetReaction(reactionEnabled);

@@ -7,7 +7,7 @@ import {ParadoxBorderLight} from './ParadoxBorderLight';
 import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
 import {PARADOX_BOXES as B,PARADOX_STAGE as S,PARADOX_CYCLE_MS,PARADOX_IDLE_PHASE,PARADOX_IDLE_LIFT,PARADOX_AMBIENT_PATHS,PARADOX_POSE_ATLAS,PARADOX_REACTION,paradoxPoseTimeline,paradoxPoseCell,paradoxAwakeningCurve,paradoxStageSupported,paradoxPetMode} from '../../core/paradox-showcase-layout';
 
-export type ParadoxSceneAssets={background:ImageSourcePropType;border:ImageSourcePropType;aeon:ImageSourcePropType;idleAtlas?:ImageSourcePropType;glint:ImageSourcePropType;aura:ImageSourcePropType};
+export type ParadoxSceneAssets={background:ImageSourcePropType;border:ImageSourcePropType;aeon?:ImageSourcePropType;idleAtlas?:ImageSourcePropType;glint:ImageSourcePropType;aura:ImageSourcePropType};
 type Props={assets:ParadoxSceneAssets;independentPets?:boolean;equippedPetId?:string|null;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
 const CURVE=paradoxAwakeningCurve();
 const pos=(k:number,x:number,y:number,w:number,h:number)=>({position:'absolute' as const,left:x*k,top:y*k,width:w*k,height:h*k});
@@ -68,7 +68,7 @@ export const ParadoxEternalPreview=memo(function ParadoxEternalPreview({assets,i
  const [width,setWidth]=useState(0),{fontScale}=useWindowDimensions();
  const supported=paradoxStageSupported(width,fontScale),{running}=useCosmeticMotionPolicy(active&&supported,reduceMotion);
  const clock=useLoopProgress(PARADOX_CYCLE_MS,running);
- const k=width/S.width,mode=independentPets?(alternatePetSource?'alternate':'none'):paradoxPetMode(equippedPetId,!!alternatePetSource),verifiedFullSet=fullSet;
+ const k=width/S.width,mode=independentPets?(alternatePetSource?'alternate':'none'):paradoxPetMode(assets.aeon?equippedPetId:undefined,!!alternatePetSource),verifiedFullSet=fullSet;
  const identityBoxes=independentPets?luxeIdentityBoxes(B,!!alternatePetSource):B;
  const reactionEnabled=running&&mode==='matching';
  const {reaction,trigger}=useUltraLuxePetReaction(reactionEnabled);

@@ -171,3 +171,16 @@ assert.equal(present,4);
 assert.equal((registry.match(/require\(/g)||[]).length,8);
 assert(375090+305454+171310<1024*1024);
 console.log('PASS: all eight remaining Paradox assets, exact hashes, registered pet-free bundle');
+
+const {paradoxAmbientEnergy}=mod.exports;
+const riftTracks=[0,1,2].map(paradoxAmbientEnergy);
+for(const track of riftTracks){
+ assert.equal(track.phase.length,track.opacity.length);
+ assert.equal(track.opacity[0],track.opacity.at(-1));
+ assert(track.opacity.every(v=>Number.isFinite(v)&&v>=0&&v<=.74));
+ assert(track.opacity.some((v,i)=>track.phase[i]<=4/24&&v>.25));
+ assert(track.opacity[track.phase.indexOf(.5)]<.15);
+}
+assert.notDeepEqual(riftTracks[0].opacity,riftTracks[1].opacity);
+assert(preview.includes('paradoxAmbientEnergy(i)'));
+console.log('PASS: staggered Paradox ambient energy and dimmed fold');

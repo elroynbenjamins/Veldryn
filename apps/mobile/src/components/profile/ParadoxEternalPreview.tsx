@@ -5,18 +5,18 @@ import {Animated,Image,StyleSheet,View,useWindowDimensions,type ImageSourcePropT
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
 import {ParadoxBorderLight} from './ParadoxBorderLight';
 import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
-import {PARADOX_BOXES as B,PARADOX_STAGE as S,PARADOX_CYCLE_MS,PARADOX_AMBIENT_PATHS,paradoxAwakeningCurve,paradoxStageSupported} from '../../core/paradox-showcase-layout';
+import {PARADOX_BOXES as B,PARADOX_STAGE as S,PARADOX_CYCLE_MS,PARADOX_AMBIENT_PATHS,paradoxAmbientEnergy,paradoxStageSupported} from '../../core/paradox-showcase-layout';
 
 export type ParadoxSceneAssets={background:ImageSourcePropType;border:ImageSourcePropType;glint:ImageSourcePropType;aura:ImageSourcePropType};
 type Props={assets:ParadoxSceneAssets;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;combatPower?:number;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
-const CURVE=paradoxAwakeningCurve();
 const pos=(k:number,x:number,y:number,w:number,h:number)=>({position:'absolute' as const,left:x*k,top:y*k,width:w*k,height:h*k});
 const box=(k:number,b:{x:number;y:number;w:number;h:number})=>pos(k,b.x,b.y,b.w,b.h);
 const Decorative=({children}:{children:ReactNode})=><View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>{children}</View>;
 const ParadoxAmbient=memo(function ParadoxAmbient({clock,k,source}:{clock:Animated.Value;k:number;source:ImageSourcePropType}){
  const tracks=useMemo(()=>PARADOX_AMBIENT_PATHS.map((p,i)=>{
   const inputRange=p.map((_,j)=>j/(p.length-1));
-  return {x:clock.interpolate({inputRange,outputRange:p.map(([x])=>x*k)}),y:clock.interpolate({inputRange,outputRange:p.map(([,y])=>y*k)}),opacity:clock.interpolate({inputRange:CURVE.phase,outputRange:CURVE.energy.map(e=>.24+(.46-i*.06)*e)})};
+  const illumination=paradoxAmbientEnergy(i);
+  return {x:clock.interpolate({inputRange,outputRange:p.map(([x])=>x*k)}),y:clock.interpolate({inputRange,outputRange:p.map(([,y])=>y*k)}),opacity:clock.interpolate({inputRange:illumination.phase,outputRange:illumination.opacity})};
  }),[clock,k]);
  return <Decorative>{tracks.map((t,i)=><Animated.Image key={i} source={source} fadeDuration={0} resizeMode="contain" style={[pos(k,-4,-4,8,8),{opacity:t.opacity,transform:[{translateX:t.x},{translateY:t.y}]}]}/>)}</Decorative>;
 });

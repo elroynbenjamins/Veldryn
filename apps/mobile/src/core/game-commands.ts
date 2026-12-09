@@ -225,7 +225,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  const confirmed=options.confirmedTree;
  if(confirmed&&(options.adminQa||!options.accountId||confirmed.accountId!==options.accountId||confirmed.characterId!==previous.character?.id))throw Error('choice_command_scope');
  if(confirmed)projectConfirmedTreeEffectsV2(confirmed.effects);
- const confirmedEffects=confirmed?Object.freeze({...confirmed.effects}):undefined;
+ const confirmedEffects=confirmed&&Object.values(confirmed.effects).some(value=>value!==0)?Object.freeze({...confirmed.effects}):undefined;
  let state=ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous),now)),reward:RewardBundle|undefined,message:string|undefined,won:boolean|undefined,storyBossBattle:FallenKnightBattleResult|undefined,upgrade:GameCommandResult['upgrade'],forgeResults:ForgeCraftResult[]|undefined;
  if(!Number.isSafeInteger(now)||now<previous.createdAtMs)throw new Error('invalid_server_clock');
  // The trusted account ID must be present before converting legacy rewards or

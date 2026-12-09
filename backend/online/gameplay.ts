@@ -36,6 +36,9 @@ export interface GameplayServices{
  scoutingCustodyAuthority?:boolean;
  /** Trusted coordinated cutover; default preserves legacy dispatch. */
  scoutingLegacyDispatchClosed?:boolean;
+ /** Hosted cutover phase is read from the database, never from a client flag. */
+ scoutingCutoverPhase?:(accountId:string)=>Promise<'legacy'|'drain'|'scouting'>;
+ scoutingHostedCustodyAuthority?:boolean;
  /** Optional trusted, authenticated account and source-release loader. Absent = hard off.
   * Never wire this to client data or a schedule-only calendar. */
  remembranceAuthority?:(accountId:string)=>Promise<Pick<TrustedRemembranceContext,'accountCreatedAtMs'|'releasedSourceEventIds'>&{festivalReleased?:boolean}>;
@@ -199,13 +202,18 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    if(committed){if(committed.requestHash===requestHash){await recordOutcome('replayed');return json(committed.response);}await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}
    await recordOutcome('conflict');return json({error:'stale_state',state,version:loaded.version,serverNow:loaded.serverNow,accountId},409);
   }
-  if(services.scoutingLegacyDispatchClosed===true&&(command.type==='companion_assignment_start'||command.type==='explore'||(command.type==='queue_add'&&command.args?.kind==='exploration'))){
+  const legacyDispatch=command.type==='companion_assignment_start'||command.type==='explore'||(command.type==='queue_add'&&command.args?.kind==='exploration');
+  if(legacyDispatch){
+   const phase=services.scoutingCutoverPhase?await services.scoutingCutoverPhase(accountId):undefined;
+   if(services.scoutingCutoverPhase&&phase!=='legacy'&&phase!=='drain'&&phase!=='scouting')throw new GameplayError('scouting_cutover_unavailable',503);
+   if(services.scoutingLegacyDispatchClosed===true||phase==='drain'||phase==='scouting'){
    // Old reports retain their original claim handler. Existing foreground and
    // queued Exploration must be drained before this policy is enabled.
    throw new GameplayError('legacy_exploration_dispatch_closed');
+   }
   }
-  if(services.scoutingCustodyAuthority===true&&command.type.startsWith('companion_')){
-   const reserved=await services.rpc<unknown>('scouting_reserved_ids_review_v1',{p_account_id:accountId});
+  if((services.scoutingCustodyAuthority===true||services.scoutingHostedCustodyAuthority===true)&&command.type.startsWith('companion_')){
+   const reserved=await services.rpc<unknown>(services.scoutingHostedCustodyAuthority===true?'scouting_reserved_ids_server_v1':'scouting_reserved_ids_review_v1',{p_account_id:accountId});
    if(!Array.isArray(reserved)||reserved.some(id=>typeof id!=='string'))throw new GameplayError('scouting_custody_unavailable',503);
    if(reserved.length){
     // Transient Trial fights may start and finish without leaving an active run

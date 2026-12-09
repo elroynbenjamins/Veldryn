@@ -1,3 +1,4 @@
+import {accountExplorationProgress} from './account-exploration-progress';
 import type {BodyPresentation,ClassId,GameState,GearSlot,RewardBundle,GatheringToolTier} from './types';
 import * as game from './game';
 import {migrateRetiredStoryRewards} from './retired-story-rewards';
@@ -224,6 +225,8 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  // The trusted account ID must be present before converting legacy rewards or
  // granting account-bound titles, including on a quest-only command.
  if(options.accountId)state.account.longTermAccountScopeId=options.accountId;
+ // A migrated account must never earn additional XP in the old dispatch lane.
+ if(accountExplorationProgress(state)&&(command.type==='explore'||command.type==='companion_assignment_start'||(command.type==='queue_add'&&a.kind==='exploration')))throw Error('legacy_exploration_dispatch_closed');
  // Reconcile retired story rewards within the same authoritative command write.
  state=reconcileAccountProfileIcon(migrateRetiredStoryRewards(state,now));
  state=migrateRetiredCompanionSupplies(state);

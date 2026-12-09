@@ -30,7 +30,11 @@ const byTemplate=new Map(templates.templates.map(r=>[r.template.id,r]));
 assert.equal(byPiece.size,469);assert.equal(byTemplate.size,469);
 const unique=a=>new Set(a).size===a.length;
 const candidates=policy.items;
-assert.equal(candidates.length,18);assert(unique(candidates.map(x=>x.pieceId)));assert(unique(candidates.map(x=>x.blueprintId)));
+// The December 7 removal retired three historical individual designs.
+const retired=discovery.blueprints.filter(b=>b.kind==='individual'&&!candidates.some(c=>c.blueprintId===b.blueprintId));
+assert.deepEqual(retired.map(b=>b.blueprintId).sort(),["EQ2_BP_T2_WOODLAND_MENDING","EQ2_BP_T3_AMBERGLASS_WARD","EQ2_BP_T3_MIRAGE_PRECISION"]);
+assert.deepEqual(retired.flatMap(b=>b.pieceIds).sort(),["EQ2_RARE_T2_WOODLAND_MENDING","EQ2_RARE_T3_AMBERGLASS_WARD","EQ2_RARE_T3_MIRAGE_PRECISION"]);
+assert.equal(candidates.length,15);assert(unique(candidates.map(x=>x.pieceId)));assert(unique(candidates.map(x=>x.blueprintId)));
 const rows=candidates.map(c=>{
  assert(!byPiece.has(c.pieceId)&&!stage.dungeonExclusiveIds.includes(c.pieceId));
  const ref=byPiece.get(c.referencePieceId),tr=byTemplate.get(c.referencePieceId);
@@ -75,10 +79,11 @@ const rows=candidates.map(c=>{
  const template={...standalone,id:c.pieceId,name};
  return {terms,termsDigest:digest(terms),template,baseBudgetMultiplier,innate,trait,physicalWeights:tr.physicalWeights,sourceFamilies,sourceAuthority:'UNBOUND',knowledgeScope:'account_candidate',futureMarket:true,referencePieceId:c.referencePieceId,referenceTermsDigest:ref.termsDigest,referenceTemplateDigest:tr.templateDigest,signature:c.signature,replacedRareInputs:replaced,maxNumericSourceFloor:Math.max(...all.map(floor)),sourceFloorCaveat:'Skill and combat floors are different domains; not proof of actual access.',mayRegister:false,mayStart:false,mayMint:false,mayDrop:false,mayLearn:false,mayTrade:false,combatReady:false};
 });
-assert.equal(rows.filter(r=>r.trait).length,6);
+assert.deepEqual(rows.filter(r=>r.trait).map(r=>r.terms.pieceId).sort(),["EQ2_RARE_T2_IRONROOT_GUARD","EQ2_RARE_T4_SPELLTHREAD_ECHO","EQ2_RARE_T4_STEADFAST_ANCHOR"]);
+assert(rows.every(r=>!retired.some(b=>b.blueprintId===r.terms.blueprintId||b.pieceIds.includes(r.terms.pieceId))));
 assert.equal(new Set(rows.filter(r=>r.template.slot==='weapon').map(r=>r.template.classRestriction)).size,9);
 assert.equal(rows.filter(r=>['ring','amulet'].includes(r.template.slot)&&r.terms.tier===5).length,3);
 assert(rows.every(r=>!r.template.setId&&r.terms.craftCombatLevelRequired===0));
-const body={schema:'eq2-rare-standalone-candidate-v1',status:'STAGED_DISABLED_NOT_AUTHORIZED',releaseEnabled:false,baseRecipeDigest:candidateDigest,baseTemplateDigest:templateCatalogueDigest,ordinaryDesigns:449,existingMasterMembers:20,additionalIndividualMembers:18,totalCraftableCandidates:487,totalEquipmentCandidates:516,blueprintIdentities:22,dungeonExclusive:29,rows};
+const body={schema:'eq2-rare-standalone-candidate-v1',status:'STAGED_DISABLED_NOT_AUTHORIZED',releaseEnabled:false,baseRecipeDigest:candidateDigest,baseTemplateDigest:templateCatalogueDigest,scope:'DISABLED_HISTORICAL_BASE_WITH_CURRENT_RARE_OVERLAY',retiredBlueprintIds:retired.map(b=>b.blueprintId).sort(),retiredPieceIds:retired.flatMap(b=>b.pieceIds).sort(),ordinaryDesigns:449,existingMasterMembers:20,additionalIndividualMembers:15,totalCraftableCandidates:484,totalEquipmentCandidates:513,blueprintIdentities:19,dungeonExclusive:29,rows};
 writeFileSync(outputPath,JSON.stringify({...body,digest:digest(body)},null,2)+'\n');
-console.log(JSON.stringify({total:rows.length,old:6,new:12,byTier:Object.fromEntries([2,3,4,5].map(t=>[t,rows.filter(r=>r.terms.tier===t).length])),sourceFloors:rows.map(r=>[r.terms.pieceId,r.maxNumericSourceFloor]),releaseEnabled:false},null,2));
+console.log(JSON.stringify({total:rows.length,old:3,new:12,byTier:Object.fromEntries([2,3,4,5].map(t=>[t,rows.filter(r=>r.terms.tier===t).length])),sourceFloors:rows.map(r=>[r.terms.pieceId,r.maxNumericSourceFloor]),releaseEnabled:false},null,2));

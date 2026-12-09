@@ -16,7 +16,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 
 /** Account identity supplied by the authenticated shell when mounted in World.
  * Existing gated Skills entry also requires a matching persisted account scope. */
-export function ExplorationScoutingOnlineReview({state,accountId=state.account.longTermAccountScopeId??'',nowMs=Date.now(),onGameplayRefresh,starterTutorial}:{state:GameState;accountId?:string;nowMs?:number;onGameplayRefresh?:()=>void;starterTutorial?:{onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean}}){
+export function ExplorationScoutingOnlineReview({state,accountId=state.account.longTermAccountScopeId??'',nowMs=Date.now(),onGameplayRefresh,starterTutorial,productionReady=false}:{state:GameState;productionReady?:boolean;accountId?:string;nowMs?:number;onGameplayRefresh?:()=>void;starterTutorial?:{onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean}}){
  const C=useGameTheme(),language=useGameLanguage(),characterId=state.character?.id??'',s=useMemo(()=>styles(),[]);
  const scopeMatches=!!accountId&&state.account.longTermAccountScopeId===accountId&&!!characterId;
  const {snapshot,loadStatus,recovery,canRefresh,refresh}=useScoutingStoryRecoveryReview({enabled:scopeMatches,accountId,characterId,quest:scopeMatches?{accountId,characterId,host:state}:undefined,nowMs});
@@ -40,7 +40,7 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.title,{color:C.text}]}>Exploration · Account Lv. {view.account.level}</Text><Text style={{color:C.text}}>{view.account.xp.toLocaleString()} total XP</Text><Text style={{color:C.muted}}>Account-wide skill · 0 contribution to character-slot unlocks</Text></View>
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>Scouting Camp</Text><Text style={{color:C.text}}>{view.camp.active}/{view.camp.capacity} teams active · {view.camp.free} free</Text><Text style={{color:C.muted}}>{view.legacyReports} previous expedition report{view.legacyReports===1?'':'s'} retained</Text></View>
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>Character access retained</Text><Text style={{color:C.text}}>{view.character.regions.length?view.character.regions.join(' · '):'No retained regions'}</Text><Text style={{color:C.muted}}>{view.character.routes.length} mapped routes · {view.character.areas.length} retained regional areas</Text></View>
-  {!SCOUTING_2_ACTIONS_RELEASED?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Reports')}</Text>{view.assignments.length?view.assignments.map(a=><Text key={a.assignmentId} style={{color:C.muted}}>{a.kind} · {a.status}{a.otherCharacter?' · another character':''}</Text>):<Text style={{color:C.muted}}>No new Scouting assignments.</Text>}{SCOUTING_2_ACTIONS_RELEASED?null:<Text style={{color:C.muted}}>Dispatch and claim remain disabled until settlement passes the 2.0 release gate.</Text>}</View>:null}
+  {!(SCOUTING_2_ACTIONS_RELEASED||productionReady)?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Reports')}</Text>{view.assignments.length?view.assignments.map(a=><Text key={a.assignmentId} style={{color:C.muted}}>{a.kind} · {a.status}{a.otherCharacter?' · another character':''}</Text>):<Text style={{color:C.muted}}>No new Scouting assignments.</Text>}{(SCOUTING_2_ACTIONS_RELEASED||productionReady)?null:<Text style={{color:C.muted}}>Dispatch and claim remain disabled until settlement passes the 2.0 release gate.</Text>}</View>:null}
   {starterTutorial&&scopeMatches&&(state.account.companionAssignments??[]).some(a=>a.status==='active'||a.status==='completed')?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
    <Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Previous expedition')}</Text>
    <Text style={{color:C.muted}}>{scoutingReviewText(language,'Original rewards preserved')}</Text>
@@ -50,7 +50,7 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
    })}
    {legacyError?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{SCOUT_ACTION_COPY[language].failed}</Text>:null}
   </View>:null}
-  {SCOUTING_2_ACTIONS_RELEASED&&scopeMatches&&!mustChooseStarter?<ScoutingActionsReview state={state} scope={{accountId,characterId}} snapshot={snapshot} nowMs={nowMs} onRefresh={reload}/>:null}
+  {(SCOUTING_2_ACTIONS_RELEASED||productionReady)&&scopeMatches&&!mustChooseStarter?<ScoutingActionsReview state={state} scope={{accountId,characterId}} snapshot={snapshot} nowMs={nowMs} onRefresh={reload}/>:null}
   <Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>{SCOUT_ACTION_COPY[language].refresh}</Text></Pressable>
  </View>;
 }

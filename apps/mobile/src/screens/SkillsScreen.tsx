@@ -1,3 +1,4 @@
+import {projectExplorationSkillRows} from '../core/account-exploration-progress';
 import {useGameplayText} from '../i18n/gameplay';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {accountText} from '../i18n/account';
@@ -133,7 +134,7 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
   if(initialSkill==='combat-stats')return <StatTreeScreen classId={state.character!.classId} level={state.character!.level} characterLabel={state.character!.name} characterId={state.character!.id} onClose={onBackToHub}/>;
   if(initialSkill==='combat-abilities')return <SkillsV2PreviewScreen classId={state.character!.classId} level={state.character!.level} characterLabel={state.character!.name} characterId={state.character!.id} initialTab='skills' onClose={onBackToHub}/>;
   if(!initialSkill||initialSkill==='companion-mastery')return <><SkillHub state={state} now={now} onSelect={onSelectSkill??(()=>{})} onCombat={onOpenCombat} onCharacter={onCharacter} combatV2={combatV2} onOpenCombatBuilds={onOpenCombatBuilds} onCommand={onCommand} initialMasteryInfoOpen={initialSkill==='companion-mastery'} onMasteryClosed={onBackToHub} onOpenTools={()=>setToolsScreen('all')}/>{toolsModal}</>;
-  if(initialSkill==='exploration'&&SCOUTING_2_UI_CUTOVER_RELEASED)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={s.sub}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text><GameButton title={scoutingReviewText(language,'Open Exploration')} disabled={!onOpenScouting} onPress={()=>{onOpenScouting?.();}}/></ScrollView>;
+  if(initialSkill==='exploration'&&(SCOUTING_2_UI_CUTOVER_RELEASED||!!onOpenScouting))return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={s.sub}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text><GameButton title={scoutingReviewText(language,'Open Exploration')} disabled={!onOpenScouting} onPress={()=>{onOpenScouting?.();}}/></ScrollView>;
   if(initialSkill==='exploration')return <ExplorationScreen state={state} now={now} onCommand={onCommand} onBack={onBackToHub}/>;
   const detailKind=initialSkill==='faith'?gt("Devotion skill"):(["mining","woodcutting","fishing","herbalism"] as string[]).includes(initialSkill)?gt("Gathering skill"):gt("Crafting skill");
   return <><ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
@@ -258,7 +259,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   ...(combinedClassCombat?[{id:'class-combat',name:n('Combat skill'),subtitle:n('Class disciplines'),
    level:combinedClassCombat.level,xp:combinedClassCombat.xp,category:'combat' as const,route:'combat-skill' as const}]:[])
  ];
- const professionRows:SkillNavigatorEntry[]=state.skills.map(row=>{
+ const professionRows:SkillNavigatorEntry[]=projectExplorationSkillRows(state).map(row=>{
   const category=skillNavigatorCategoryFor(row.skillId);
   return {id:row.skillId,name:row.skillId==='forge'?gt('Forge'):gl(row.skillId),level:row.level,xp:row.xp,
    subtitle:row.skillId==='faith'?gl('devotion'):row.skillId==='exploration'?gl('adventure skill'):category==='other'?n('Other'):gl(category==='crafting'?'crafting':'gathering'),

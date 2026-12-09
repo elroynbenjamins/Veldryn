@@ -389,6 +389,38 @@ var init_faith2 = __esm({
   }
 });
 
+// ../apps/mobile/src/core/account-exploration-progress.ts
+init_progression();
+function normalizeAccountExplorationProgress(value) {
+  if (!value || typeof value !== "object") return;
+  const v = value;
+  if (v.version !== 1 || typeof v.accountId !== "string" || !v.accountId || v.accountId.length > 128 || typeof v.xp !== "number" || !Number.isSafeInteger(v.xp) || v.xp < 0 || typeof v.retainedSlots !== "number" || !Number.isInteger(v.retainedSlots) || v.retainedSlots < 1 || v.retainedSlots > 5) return;
+  return { version: 1, accountId: v.accountId, xp: v.xp, retainedSlots: v.retainedSlots };
+}
+function accountExplorationProgress(state) {
+  const p = normalizeAccountExplorationProgress(state.account.explorationProgress);
+  return p && state.account.longTermAccountScopeId === p.accountId ? p : void 0;
+}
+function explorationSkillView(state) {
+  const p = accountExplorationProgress(state);
+  return p ? { skillId: "exploration", xp: p.xp, level: levelFromXp(p.xp) } : state.skills.find((s) => s.skillId === "exploration") ?? { skillId: "exploration", xp: 0, level: 1 };
+}
+function gatheringActivityKind(kind) {
+  return kind === "mining" || kind === "woodcutting" || kind === "fishing" || kind === "herbalism";
+}
+function normalizeExplorationGatheringLevel(value) {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 100 ? value : void 0;
+}
+function explorationGatheringLevel(state) {
+  if (accountExplorationProgress(state) && gatheringActivityKind(state.activity?.kind)) {
+    return normalizeExplorationGatheringLevel(state.activity?.explorationGatheringLevel) ?? normalizeExplorationGatheringLevel(state.skills.find((s) => s.skillId === "exploration")?.level) ?? 1;
+  }
+  return explorationSkillView(state).level;
+}
+function nextExplorationGatheringLevel(state) {
+  return accountExplorationProgress(state) ? explorationSkillView(state).level : void 0;
+}
+
 // ../apps/mobile/src/core/release-flags.ts
 var EVENTS_RELEASED = true;
 var FROSTFALL_REWARDS_RELEASED = true;
@@ -45735,16 +45767,16 @@ var regional = (id, name, rarity, role, unlockRequirements, identity, region, ma
 };
 var REGIONAL_COMPANIONS = [
   regional("UNIT_013", "Dune Stalker", "rare", "damage", [req("monster_mastery", "Reach Sunscar Scorpion Mastery 20", "SUNSCAR_SCORPION", 20)], "Assassin / poison pressure", SUNSCAR, "AMBERGLASS", "damage"),
-  regional("UNIT_014", "Oasis Djinnling", "elite", "support", [req("achievement", "Complete 4 Sunscar Sanctuary assignments", "COMPANION_MISSIONS:REG_SUNSCAR", 4)], "Support / resource utility", SUNSCAR, "ASTRAL_SCRIPT", "resource_restore"),
-  regional("UNIT_015", "Solar Scarab", "elite", "tank", [req("achievement", "Earn S grade on 2 Sunscar Sanctuary assignments", "COMPANION_S_GRADE:REG_SUNSCAR", 2)], "Guardian / reflect timing", SUNSCAR, "SUNSTONE_ORE", "damage_reduction"),
+  regional("UNIT_014", "Oasis Djinnling", "elite", "support", [req("achievement", "Complete 4 Sunscar scouting assignments", "COMPANION_MISSIONS:REG_SUNSCAR", 4)], "Support / resource utility", SUNSCAR, "ASTRAL_SCRIPT", "resource_restore"),
+  regional("UNIT_015", "Solar Scarab", "elite", "tank", [{ ...req("monster_mastery", "Reach Sandplate Juggernaut Mastery 20 or earn S grade on 2 Sunscar scouting assignments", "SANDPLATE_JUGGERNAUT", 20), alternativeScouting: { target: "COMPANION_S_GRADE:REG_SUNSCAR", amount: 2 } }], "Guardian / reflect timing", SUNSCAR, "SUNSTONE_ORE", "damage_reduction"),
   regional("UNIT_016", "Tyrant's Heir", "prestige", "tank", [req("event_challenge", "Defeat the Tyrant's Heir companion challenge", "CHALLENGE_TYRANTS_HEIR", 1)], "Champion / defensive sidegrade", SUNSCAR, "ASTRAL_SCRIPT", "shield"),
   regional("UNIT_017", "Rime Wolf Pup", "rare", "damage", [req("monster_mastery", "Reach Frostwolf Mastery 20", "FROSTWOLF", 20)], "Striker / chill setup", FROST, "RIMEGLASS", "damage"),
   regional("UNIT_018", "Bell Sprite", "elite", "support", [req("meta", "Raise Rime Wolf Pup to Bond 5", "COMPANION_BOND:UNIT_017", 5)], "Support / cooldown rhythm", FROST, "CHOIR_BLOOM", "cooldown_reduction"),
-  regional("UNIT_019", "Choir Golem", "elite", "tank", [req("achievement", "Complete 5 Frostmarch Sanctuary assignments", "COMPANION_MISSIONS:REG_FROSTMARCH", 5)], "Guardian / armour break", FROST, "FROSTIRON", "damage_reduction"),
+  regional("UNIT_019", "Choir Golem", "elite", "tank", [req("achievement", "Complete 5 Frostmarch scouting assignments", "COMPANION_MISSIONS:REG_FROSTMARCH", 5)], "Guardian / armour break", FROST, "FROSTIRON", "damage_reduction"),
   regional("UNIT_020", "Wyrm Echo", "prestige", "damage", [req("event_challenge", "Defeat the Wyrm Echo companion challenge", "CHALLENGE_WYRM_ECHO", 1)], "Champion / telegraph reward", FROST, "RIMEGLASS", "damage"),
   regional("UNIT_021", "Obsidian Drakelet", "rare", "damage", [req("monster_mastery", "Reach Blackglass Mireling Mastery 20", "BLACKGLASS_MIRELING", 20)], "Hunter / armour pierce", ASH, "BANNER_ASH", "armor_pierce"),
   regional("UNIT_022", "Forge Custodian", "elite", "tank", [req("meta", "Raise Obsidian Drakelet to Bond 6", "COMPANION_BOND:UNIT_021", 6)], "Guardian / barrier", ASH, "BANNER_ASH", "shield"),
-  regional("UNIT_023", "Primal Spark", "elite", "damage", [req("achievement", "Earn S grade on 2 Ashlands Sanctuary assignments", "COMPANION_S_GRADE:REG_ASHLANDS", 2)], "Artillery / chain hits", ASH, "BANNER_ASH", "chain_damage"),
+  regional("UNIT_023", "Primal Spark", "elite", "damage", [{ ...req("monster_mastery", "Reach Cinder Titan Mastery 20 or earn S grade on 2 Ashlands scouting assignments", "CINDER_TITAN", 20), alternativeScouting: { target: "COMPANION_S_GRADE:REG_ASHLANDS", amount: 2 } }], "Artillery / chain hits", ASH, "BANNER_ASH", "chain_damage"),
   regional("UNIT_024", "Regent Shade", "prestige", "support", [req("event_challenge", "Defeat the Regent Shade companion challenge", "CHALLENGE_REGENT_SHADE", 1)], "Champion / tactical utility", ASH, "BANNER_ASH", "utility")
 ];
 var ALL_COMBAT_COMPANIONS = [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ...GUILD_COMBAT_COMPANIONS, ...EVENT_COMPANIONS];
@@ -46975,6 +47007,7 @@ function isCombatCompanionMastered(def, progress) {
 function companionUnlockRequirementMet(state, requirement) {
   const target2 = requirement.target ?? requirement.description, amount = Math.max(1, requirement.amount ?? 1);
   const characters = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)].filter((row) => !!row);
+  if (requirement.alternativeScouting && (state.account.companionUnlockProgress?.[requirement.alternativeScouting.target] ?? 0) >= requirement.alternativeScouting.amount) return true;
   if (requirement.type === "monster_mastery") return monsterMasteryRankFromKills(normalizeMonsterMastery(state.account.monsterMasteryPoints)[target2] ?? 0) >= amount || (state.account.companionUnlockProgress?.[target2] ?? 0) >= amount;
   if (target2 === "ASTERFALL_MASTERY_20_ALL") return Object.values(normalizeMonsterMastery(state.account.monsterMasteryPoints)).filter((n) => monsterMasteryRankFromKills(n) >= 20).length >= amount || (state.account.companionUnlockProgress?.[target2] ?? 0) >= amount;
   if (requirement.type === "meta" && target2.startsWith("COMPANION_BOND:")) {
@@ -53291,7 +53324,7 @@ function characterPermanentMultipliers(state) {
   let result = { ...BASE };
   const c = state.character;
   if (!c) return result;
-  const explorationLevel = state.skills.find((skill2) => skill2.skillId === "exploration")?.level ?? 1;
+  const explorationLevel = explorationGatheringLevel(state);
   result = merge(result, { ...BASE, gatheringSpeedMultiplier: 1 + explorationGatheringSpeedBonus(explorationLevel) });
   for (const blessing of selectedFaithBlessings(state)) {
     if (blessing.family === "attack") result = merge(result, { ...BASE, attackMultiplier: 1 + blessing.bonus, combatPowerMultiplier: 1 + blessing.bonus });
@@ -54046,6 +54079,7 @@ function activityQueueCrossRegionAllowed(state) {
   return accountEntitlementBenefits(state).crossRegionActivityQueue;
 }
 function activityQueueSchedulingIssue(state, activity) {
+  if (activity.kind === "exploration" && accountExplorationProgress(state)) return "Use Scouting to explore this route.";
   if (activity.kind === "faith" || activity.kind === "alchemy" || activity.kind === "processing") return void 0;
   const required = activityQueueRegion(activity);
   if (!required) return "This activity has no valid region. Choose a different activity.";
@@ -54712,8 +54746,10 @@ function occupiedCharacterRoles(state) {
 }
 function unlockedCharacterSlots(state) {
   const saved = Number(state.account.unlockedCharacterSlots ?? 0), earned = Number.isFinite(saved) ? Math.max(0, Math.floor(saved)) : 0;
-  const threshold = CHARACTER_SLOT_THRESHOLDS.filter((n) => n <= accountSkillLevel(state)).length;
-  return Math.min(5, Math.max(accountCharacters(state).length, Math.min(MAX_NEW_ACCOUNT_CHARACTERS, Math.max(1, earned, threshold))));
+  const shared = accountExplorationProgress(state);
+  const slotTotal = shared ? accountSkillLevel({ ...state, skills: state.skills.filter((s) => s.skillId !== "exploration"), otherCharacters: state.otherCharacters?.map((c) => ({ ...c, skills: c.skills.filter((s) => s.skillId !== "exploration") })) }) : accountSkillLevel(state);
+  const threshold = CHARACTER_SLOT_THRESHOLDS.filter((n) => n <= slotTotal).length;
+  return Math.min(5, Math.max(accountCharacters(state).length, shared?.retainedSlots ?? 1, Math.min(MAX_NEW_ACCOUNT_CHARACTERS, Math.max(1, earned, threshold))));
 }
 var MILESTONE_ZONE_ID = { SUNSCAR: "SAFFRON_GATE", FROSTMARCH: "THAWGATE" };
 function accountRegionAfkUnlocked(state, id) {
@@ -59546,6 +59582,15 @@ function recoverOrphanedFaithPractice(state, nowMs) {
   return { ...cancelled.state, ...routeRewards(cancelled.state, [{ itemId: HOLY_WATER_ID, quantity: cancelled.refund }], nowMs) };
 }
 function claimActivity(state, nowMs, boundaryReview, rateReview) {
+  const cursor = state.activity?.lastClaimAtMs;
+  const result = claimActivityWithQueue(state, nowMs, boundaryReview, rateReview);
+  const current = result.state.activity;
+  if (current && gatheringActivityKind(current.kind) && accountExplorationProgress(result.state) && cursor !== void 0 && current.lastClaimAtMs > cursor) {
+    result.state = { ...result.state, activity: { ...current, explorationGatheringLevel: nextExplorationGatheringLevel(result.state) } };
+  }
+  return result;
+}
+function claimActivityWithQueue(state, nowMs, boundaryReview, rateReview) {
   state = recoverOrphanedFaithPractice(state, nowMs);
   const source = state.activity;
   if (!source || !source.queueManaged && !state.character?.activityQueue?.length) return claimActivitySegment(state, nowMs, boundaryReview, rateReview);
@@ -60028,7 +60073,7 @@ function startGathering(state, targetId, nowMs) {
     const zone = WORLD_ZONES.find((entry2) => entry2.id === g.zoneId);
     throw new Error(`Travel to ${zone?.name ?? g.zoneId} before gathering ${g.name}`);
   }
-  return { ...state, outOfCombatSinceMs: state.activity?.kind === "combat" ? nowMs : state.outOfCombatSinceMs ?? nowMs, outOfCombatRegenRemainder: state.activity?.kind === "combat" ? void 0 : state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { skillAffinity: captureSkillAffinity(state, g.skillId), kind: g.skillId, targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs) } };
+  return { ...state, outOfCombatSinceMs: state.activity?.kind === "combat" ? nowMs : state.outOfCombatSinceMs ?? nowMs, outOfCombatRegenRemainder: state.activity?.kind === "combat" ? void 0 : state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { explorationGatheringLevel: nextExplorationGatheringLevel(state), skillAffinity: captureSkillAffinity(state, g.skillId), kind: g.skillId, targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs) } };
 }
 function startHerbalism(state, targetId, nowMs) {
   state = settleOutOfCombatRecovery(finishClassDrills(state, nowMs), nowMs);
@@ -60039,9 +60084,10 @@ function startHerbalism(state, targetId, nowMs) {
   if (g.zoneId !== currentRegionId(state)) throw new Error(`Travel to ${g.zoneId} before gathering ${g.name}`);
   if (state.activity) throw new Error("Settle and stop the current activity first");
   const method = herbalismMethod(state.character?.herbalismMethodId, skill2.level);
-  return { ...state, outOfCombatSinceMs: state.outOfCombatSinceMs ?? nowMs, outOfCombatRegenRemainder: state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { skillAffinity: captureSkillAffinity(state, "herbalism"), kind: "herbalism", targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs), herbalismMethodId: method.id } };
+  return { ...state, outOfCombatSinceMs: state.outOfCombatSinceMs ?? nowMs, outOfCombatRegenRemainder: state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { explorationGatheringLevel: nextExplorationGatheringLevel(state), skillAffinity: captureSkillAffinity(state, "herbalism"), kind: "herbalism", targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs), herbalismMethodId: method.id } };
 }
 function startExploration(state, routeId, nowMs) {
+  if (accountExplorationProgress(state)) throw new Error("legacy_exploration_dispatch_closed");
   const route = explorationRoute(routeId);
   if (!route) throw new Error("Unknown exploration route");
   const zone = WORLD_ZONES.find((item) => item.id === route.zoneId);
@@ -64662,6 +64708,7 @@ function executeGameCommand(previous, value, now, options = {}) {
   let state = ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous), now)), reward3, message, won, storyBossBattle, upgrade, forgeResults;
   if (!Number.isSafeInteger(now) || now < previous.createdAtMs) throw new Error("invalid_server_clock");
   if (options.accountId) state.account.longTermAccountScopeId = options.accountId;
+  if (accountExplorationProgress(state) && (command.type === "explore" || command.type === "companion_assignment_start" || command.type === "queue_add" && a.kind === "exploration")) throw Error("legacy_exploration_dispatch_closed");
   state = reconcileAccountProfileIcon(migrateRetiredStoryRewards(state, now));
   state = migrateRetiredCompanionSupplies(state);
   state = recoverOrphanedFaithPractice(state, now);
@@ -65779,11 +65826,16 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         await recordOutcome("conflict");
         return json({ error: "stale_state", state, version: loaded.version, serverNow: loaded.serverNow, accountId }, 409);
       }
-      if (services2.scoutingLegacyDispatchClosed === true && (command.type === "companion_assignment_start" || command.type === "explore" || command.type === "queue_add" && command.args?.kind === "exploration")) {
-        throw new GameplayError("legacy_exploration_dispatch_closed");
+      const legacyDispatch = command.type === "companion_assignment_start" || command.type === "explore" || command.type === "queue_add" && command.args?.kind === "exploration";
+      if (legacyDispatch) {
+        const phase = services2.scoutingCutoverPhase ? await services2.scoutingCutoverPhase(accountId) : void 0;
+        if (services2.scoutingCutoverPhase && phase !== "legacy" && phase !== "drain" && phase !== "scouting") throw new GameplayError("scouting_cutover_unavailable", 503);
+        if (services2.scoutingLegacyDispatchClosed === true || phase === "drain" || phase === "scouting") {
+          throw new GameplayError("legacy_exploration_dispatch_closed");
+        }
       }
-      if (services2.scoutingCustodyAuthority === true && command.type.startsWith("companion_")) {
-        const reserved = await services2.rpc("scouting_reserved_ids_review_v1", { p_account_id: accountId });
+      if ((services2.scoutingCustodyAuthority === true || services2.scoutingHostedCustodyAuthority === true) && command.type.startsWith("companion_")) {
+        const reserved = await services2.rpc(services2.scoutingHostedCustodyAuthority === true ? "scouting_reserved_ids_server_v1" : "scouting_reserved_ids_review_v1", { p_account_id: accountId });
         if (!Array.isArray(reserved) || reserved.some((id) => typeof id !== "string")) throw new GameplayError("scouting_custody_unavailable", 503);
         if (reserved.length) {
           const safe = ["companion_unequip", "companion_assignment_claim", "companion_trial_abandon", "companion_essence"];
@@ -67395,6 +67447,17 @@ var services = {
   randomId: () => crypto.randomUUID(),
   randomRoll: () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
 };
+if (Deno.env.get("SCOUTING_HOSTED_GATEWAY_V1") === "true") {
+  services.scoutingCutoverPhase = async (accountId) => {
+    try {
+      const phase = await services.rpc("scouting_cutover_phase_server_v1", { p_account_id: accountId });
+      if (phase === "legacy" || phase === "drain" || phase === "scouting") return phase;
+    } catch {
+    }
+    throw new GameplayError("scouting_cutover_unavailable", 503);
+  };
+  services.scoutingHostedCustodyAuthority = true;
+}
 if (Deno.env.get("REMEMBRANCE_2026_AUTHORITY") === "true") {
   services.remembranceAuthority = async (accountId) => {
     const value = await services.rpc("remembrance_authority_server_2026", { p_account_id: accountId });

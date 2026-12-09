@@ -35,7 +35,7 @@ type Props={
   travelBusy?:boolean;
   onStartTravelObjective?:()=>unknown;
   onCancelTravelObjective?:()=>void;
-  scoutingReview?:{state:GameState;accountId:string;nowMs:number;openRequest?:number;onGameplayRefresh?:()=>void;onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean};
+  scoutingReview?:{state:GameState;accountId:string;nowMs:number;productionReady?:boolean;openRequest?:number;onGameplayRefresh?:()=>void;onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean};
 };
 
 export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDungeon,onRegionalRewardsChanged,goalRegionId,travelObjective,travelBusy=false,onStartTravelObjective,onCancelTravelObjective,scoutingReview}:Props){
@@ -48,7 +48,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
   const storyRegion=sunscar?'SUNSCAR' as const:frostmarch?'FROSTMARCH' as const:currentId==='ASHLANDS'?'ASHLANDS' as const:undefined;
   const [expandedProgress,setExpandedProgress]=useState(false);
   const [scoutingOpen,setScoutingOpen]=useState(!!scoutingReview?.openRequest);
-  const scoutingReady=SCOUT_TUTORIAL_RELEASED&&SCOUTING_2_UI_CUTOVER_RELEASED&&!!scoutingReview&&scoutingReview.state.character?.id===state.character?.id&&scoutingReview.state.account.longTermAccountScopeId===scoutingReview.accountId;
+  const scoutingReady=!!scoutingReview&&(scoutingReview.productionReady===true||(SCOUT_TUTORIAL_RELEASED&&SCOUTING_2_UI_CUTOVER_RELEASED))&&scoutingReview.state.character?.id===state.character?.id&&scoutingReview.state.account.longTermAccountScopeId===scoutingReview.accountId;
   const starterStory=scoutingReview?.state.quests.some(q=>q.questId==='QST_003'&&q.status==='active')===true;
   useEffect(()=>{setScoutingOpen(!!scoutingReview?.openRequest);},[scoutingReview?.accountId,state.character?.id,scoutingReview?.openRequest]);
   const [serverFrostmarchProgress,setServerFrostmarchProgress]=useState<RegionProgressV21|null>(null);
@@ -69,7 +69,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
     {travelObjective&&onStartTravelObjective&&onCancelTravelObjective?<ContextualTravelCard state={state} destination={travelObjective} busy={travelBusy} onTravel={onTravel} onStart={onStartTravelObjective} onCancel={onCancelTravelObjective}/>:null}
     {scoutingReady&&scoutingReview?<View style={[s.extraWrap,{borderColor:explorationAccent}]}>
       <Pressable accessibilityRole="button" accessibilityState={{expanded:scoutingOpen||starterStory}} onPress={()=>setScoutingOpen(open=>!open)} disabled={starterStory} style={s.extraToggle}><LineworkIcon name="expedition" size={24} tint={explorationAccent}/><View style={s.flex}><Text style={[s.extraTitle,{color:explorationAccent}]}>{scoutingReviewText(language,'Exploration')}</Text><Text style={s.extraHint}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text></View><Text style={[s.extraChevron,{color:explorationAccent}]}>{scoutingOpen||starterStory?'⌃':'⌄'}</Text></Pressable>
-      {scoutingOpen||starterStory?<View style={s.extraContent}><ExplorationScoutingOnlineReview state={scoutingReview.state} accountId={scoutingReview.accountId} nowMs={scoutingReview.nowMs} onGameplayRefresh={scoutingReview.onGameplayRefresh} starterTutorial={{onCommand:scoutingReview.onCommand,onOpenCombat:scoutingReview.onOpenCombat}}/></View>:null}
+      {scoutingOpen||starterStory?<View style={s.extraContent}><ExplorationScoutingOnlineReview productionReady={scoutingReview.productionReady} state={scoutingReview.state} accountId={scoutingReview.accountId} nowMs={scoutingReview.nowMs} onGameplayRefresh={scoutingReview.onGameplayRefresh} starterTutorial={{onCommand:scoutingReview.onCommand,onOpenCombat:scoutingReview.onOpenCombat}}/></View>:null}
     </View>:null}
     <WorldChapterNavigator
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}

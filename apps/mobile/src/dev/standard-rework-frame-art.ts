@@ -1,3 +1,4 @@
+import type {CardBackgroundSources} from '../theme/card-background-assets';
 import type {ImageSourcePropType} from 'react-native';
 import {STANDARD_REWORK_REPLACEMENTS} from '../core/profile-standard-rework';
 
@@ -12,4 +13,21 @@ const frames:Readonly<Record<(typeof STANDARD_REWORK_REPLACEMENTS)[number]['setK
 export const STANDARD_REWORK_FRAME_REVIEW=STANDARD_REWORK_REPLACEMENTS.map(row=>({...row,source:frames[row.setKey]}));
 export function standardReworkFrameReview(id:string){
  return STANDARD_REWORK_FRAME_REVIEW.find(row=>row.borderId===id)?.source;
+}
+
+// Amethyst has its approved, dedicated high-resolution pair. The other
+// thumbnails are review placeholders only; do not certify them for runtime.
+const nightreaverThumb=require('../../assets/profile-backgrounds/bg_nightreaver.webp') as ImageSourcePropType;
+const sunforgedThumb=require('../../assets/profile-backgrounds/bg_sunforged_crown.webp') as ImageSourcePropType;
+const backgrounds:Readonly<Record<(typeof STANDARD_REWORK_REPLACEMENTS)[number]['setKey'],{sources:CardBackgroundSources;fullResolution:boolean}>>={
+ nightreaver:{sources:{wide:nightreaverThumb,square:nightreaverThumb},fullResolution:false},
+ 'amethyst-sanctum':{sources:{
+  wide:require('../../assets/card-backgrounds/scene_amethyst_sanctum_wide_v2.webp'),
+  square:require('../../assets/card-backgrounds/scene_amethyst_sanctum_square_v2.webp'),
+ },fullResolution:true},
+ 'sunforged-crown':{sources:{wide:sunforgedThumb,square:sunforgedThumb},fullResolution:false},
+};
+export function standardReworkSceneReview(id:string){
+ const row=STANDARD_REWORK_REPLACEMENTS.find(row=>row.borderId===id);
+ return row?backgrounds[row.setKey]:undefined;
 }

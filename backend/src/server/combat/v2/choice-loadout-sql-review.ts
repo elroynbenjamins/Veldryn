@@ -51,7 +51,7 @@ const fail=(code:string):never=>{throw Error('choice_loadout_sql_'+code);};
 function revision(raw:string){const n=Number(raw);if(!/^[0-9]+$/.test(raw)||!Number.isSafeInteger(n)||n<1||n>=Number.MAX_SAFE_INTEGER)fail('revision');return n;}
 export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
  if(!deps?.pool||typeof deps.resolveContext!=='function'||typeof deps.resolveInitial!=='function')fail('dependencies');
- async function execute(accountId:string,characterId:string,command?:{requestId:string;request:ChoiceLoadoutMutationV2},encounter?:EncounterRequest){
+ async function execute(accountId:string,characterId:string,command?:{requestId:string;request:ChoiceLoadoutMutationV2;policyVersion?:string},encounter?:EncounterRequest){
   if(!uuid.test(accountId)||!uuid.test(characterId))fail('scope');
   if(command&&!/^[A-Za-z0-9_:-]{1,128}$/.test(command.requestId))fail('request_id');
   if(encounter&&(command||!/^[A-Za-z0-9_:-]{1,128}$/.test(encounter.reservationId)||!/^[A-Za-z0-9_:-]{1,128}$/.test(encounter.actorId)||typeof encounter.persist!=='function'))fail('encounter_scope');
@@ -78,6 +78,7 @@ export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
    const stored=saved.rows[0];
    const state=stored?stored.state:await deps.resolveInitial(tx,ctx);
    assertChoiceLoadoutStateV2(state,ctx);
+   if(mutation?.policyVersion!==undefined&&mutation.policyVersion!==state.policyVersion)fail('policy_version');
    if(stored&&(stored.account_id!==accountId||revision(stored.revision)!==state.builds.revision))fail('corrupt_state');
    let current=state,receiptRevision:number|null=null;
    if(mutation){
@@ -116,6 +117,6 @@ export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
    return {state:structuredClone(current),view,receiptRevision,encounterSource:structuredClone(encounterSource)};
   }catch(e){if(open)try{await tx.query('ROLLBACK');}catch{/* preserve original */}throw e;}finally{tx.release();}
  }
- return {read:(accountId:string,characterId:string)=>execute(accountId,characterId),mutate:(accountId:string,characterId:string,requestId:string,request:ChoiceLoadoutMutationV2)=>execute(accountId,characterId,{requestId,request}),
+ return {read:(accountId:string,characterId:string)=>execute(accountId,characterId),mutate:(accountId:string,characterId:string,requestId:string,request:ChoiceLoadoutMutationV2,policyVersion?:string)=>execute(accountId,characterId,{requestId,request,policyVersion}),
   freezeSelectedForEncounter:(accountId:string,characterId:string,encounter:EncounterRequest)=>execute(accountId,characterId,undefined,encounter)};
 }

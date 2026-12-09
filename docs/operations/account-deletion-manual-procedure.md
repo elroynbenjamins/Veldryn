@@ -41,18 +41,17 @@ withdraw. A withdrawn request has status `cancelled` and must not be acted on.
 Open [account-deletion-manual-procedure.sql](account-deletion-manual-procedure.sql), paste the account ID and current request ID on the marked line and run the whole script. It is a single transaction: either the account is
 completely deleted or nothing changes.
 
+Before execution, arrange a maintenance window and quiesce gameplay/social/background writers; the script takes short, fail-closed locks but does not prove complete cross-service writer fencing. Never operate on a real account without a verified current request.
+
 What it does, in order:
 
 1. Locks the current pending request, checks the exact request ID and seven-day withdrawal window, and refuses Apple-linked accounts or accounts with a separate erasure job. Acquires the Apple commerce serialization gate when installed.
 2. Refuses in the cases of section 3.
 3. For finished co-op runs the account started with other players, moves "started by" to another member
    so those players keep the run and their reward records.
-4. Deletes the account's event dungeon completions and its Apple purchase records (bindings,
-   transactions, subscription snapshots, stored notifications).
-5. Deletes the Auth user. The database then removes everything else that belongs to the account:
-   characters, inventory, bank, progress, chat messages, friends, guild membership, co-op membership,
-   Google Play purchase links, sessions and sign-in identities. Fields in other players' or staff records
-   that merely name the account (for example "last edited by") are set to empty.
+4. Explicitly removes the target account's guild membership, account/device settings and profile showcase records (these may lack Auth foreign keys), event dungeon completions and Apple purchase records (bindings, transactions, subscription snapshots, stored notifications).
+5. Deletes the Auth user; declared foreign keys remove or detach dependent rows according to their constraints. Do not assume that all other data cascades.
+6. Verifies Auth/session/identity absence and scans direct Auth foreign keys, conventionally named account UUID columns and storage ownership for residuals. Any match rolls back the transaction for developer review. This scan does not prove absence from arbitrary JSON/text, indirect identifiers, external services or backups; review those separately. Never silently waive shared, market, security or financial retention cases.
 
 There are no file storage buckets on production, so there are no files to remove.
 
@@ -69,6 +68,7 @@ There are no file storage buckets on production, so there are no files to remove
 | `ACCOUNT_OWNS_A_GUILD` | Deleting would leave a guild without an owner. | Ask the player to hand over or disband the guild in the game, then run the script again. If the player does not respond, decide who takes the guild; this needs a developer. |
 | `UNFINISHED_SHARED_COOP_RUN` | Other players are in a co-op run this account started. | Run the script again a day later. |
 | `STAFF_ACCOUNT` | A staff or operator account with audit history. | Not handled here. Needs a developer. |
+| `RESIDUAL_ACCOUNT_REFERENCE` / `AUTH_REFERENCE_REMAINS` / `STORAGE_REFERENCE_REMAINS` | A residual account reference remains. | The deletion has rolled back. Review the named dependency and its retention/shared-state policy; never blindly delete other players' records. |
 | Any other error | Something this procedure did not foresee. Nothing was changed. | Keep the message and ask a developer. Do not remove checks from the script. |
 
 If a request cannot be completed within 30 days, tell the player why before the deadline.
@@ -102,6 +102,7 @@ script does today. The owner approved these defaults on 2026-12-06; they remain 
 - The script was run on staging on 2026-12-06 against a non-existent account with a rollback: every
   statement is valid there. The unmodified script correctly refused with `ACCOUNT_NOT_FOUND`.
 - On 2026-12-09 the exact hardened procedure successfully erased a synthetic guest and its request on hosted staging inside a rolled-back transaction. The exact guard rejected too-early, stale-ID and cancelled requests. No fixture survived. This is SQL rehearsal evidence, not a real signed-in device or populated-account deletion test.
+- A subsequent populated staging SQL rehearsal on 2026-12-09 found that the original procedure left a guild membership behind. The revised procedure explicitly removes it and performs a fail-closed residual scan. Rehearsal passed with two synthetic characters, a guild, leader and member; the target character and membership were removed while the other account, character, gold, guild and leadership remained. Rollback left no fixtures behind. This does not cover every gameplay subsystem, actual device sessions or signed StoreKit purchases.
 - **No real account has been deleted with it yet.** Before the first production use, delete one
   disposable staging account that has a character, a guild membership and a sandbox Apple purchase, and
   confirm the player can no longer sign in (step 9 of the sandbox test script).

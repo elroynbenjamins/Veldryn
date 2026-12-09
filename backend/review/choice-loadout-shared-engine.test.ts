@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import {createCharacter,newGame} from '../../apps/mobile/src/core/game';
+import {combatTotalXpForLevelV2} from '../src/server/progression/v2/combat-xp-curve';
+import {compileConstellationV2,CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
+import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
+import {launchPlayer} from '../src/server/combat/content/launch-combat';
+import {equipmentQualityMultiplierV2} from '../src/server/combat/v2/equipment-scaling-policy';
+import {specializationIdV2,skillIdV2,variantIdV2,passiveIdV2} from '../src/server/combat/v2/skill-catalog';
+import type {LockedChoiceEncounterV2} from '../src/server/combat/v2/choice-loadout-sql-review';
+import type {BuildSelectionV2} from '../src/server/combat/v2/build-contract';
+import type {TrustedEquipmentRuntimeV2} from '../src/server/combat/v2/unified-equipment-encounter';
+import type {CombatStats} from '../src/server/combat/types';
+import {prepareFrozenChoiceSkillBuildV2,simulateFrozenChoiceSoloReviewV2} from './choice-loadout-shared-engine';
+const A='00000000-0000-4000-8000-000000000001',C='00000000-0000-4000-8000-000000000002',B='00000000-0000-4000-8000-000000000003';
+const cls='WAYFINDER' as const,level=25;
+const state=createCharacter(newGame(0),cls,'Frozen build');
+state.character!.id=C;
+state.character!.level=level;
+state.character!.equipment={};
+state.character!.equipmentInstanceIds={};
+state.character!.classSkills=[{skillId:'marksmanship',xp:combatTotalXpForLevelV2(level),level:1},{skillId:'tracking',xp:0,level:1}];
+state.account.longTermAccountScopeId=A;
+const game={character_id:C,revision:'9',state};
+const original=JSON.stringify(game);
+const skill=(name:string,variant:string)=>({skillId:skillIdV2(cls,name),variantId:variantIdV2(cls,name,variant)});
+const passive=passiveIdV2(cls,'Eagle Eye');
+const selection:BuildSelectionV2={specializationId:specializationIdV2(cls,'Deadeye'),equipment:{},activeSkills:[skill('Windshot','Gale')],talentRanks:{},signaturePassiveIds:[],capstoneId:null};
+const nodes=['WAYFINDER:2:t1','WAYFINDER:2:t2'];
+const make=(selected:BuildSelectionV2,selectedNodeIds=nodes):LockedChoiceEncounterV2=>{
+ const payload:Omit<LockedChoiceEncounterV2,'digest'>={reservationId:'solo-choice-fixture',accountId:A,characterId:C,gameRevision:'9',buildRevision:3,selected:{
+  slot:0,revision:3,selected,extras:null,source:{actorId:'P',accountId:A,characterId:C,classId:cls,level,revision:4,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds},
+  effects:compileConstellationV2(cls,level,selectedNodeIds),releaseActivation:false}};
+ return {...payload,digest:enemyV2SnapshotDigest(payload)};
+};
+const base=launchPlayer('Wayfinder',level),foe=launchPlayer('Ravager',level);
+const enemy={...foe,id:'E',team:'enemies' as const,role:'enemy' as const,abilities:[],stats:{...foe.stats,maxHp:1000000,attackPower:1},tags:[]};
+const encounter={seed:'frozen-selected-abilities-replay',enemies:[enemy],maxDurationMs:40_000};
+const enemySources=[{actorId:'E',kitId:'fixture',revision:1,resistanceBps:{}}];
+const ceilings=Object.fromEntries(Object.keys(base.stats).map(k=>[k,1e8])) as Record<keyof CombatStats,number>;
+const rarity={common:1,rare:1.03};
+const runtime:TrustedEquipmentRuntimeV2={actorId:'P',characterId:C,classBaselinePolicy:{version:'synthetic-frozen-skill-test',profiles:{WAYFINDER:{
+ classId:cls,minLevel:1,maxLevel:60,statsAtLevel:()=>({...base.stats}),basicAttackMs:base.basicAttackMs,basicAttackCoeff:base.basicAttackCoeff,abilities:base.abilities}}},
+ instancesById:{},definitionsByItemId:{},affixesByInstanceId:{},basePolicy:{rarityMultipliers:rarity,qualityMultiplier:equipmentQualityMultiplierV2,ceilings},
+ rarityPolicy:{version:'fixture-rarity',order:['common','rare'],multipliers:rarity},setsPolicy:{effectsByThreshold:{},ceilings},
+ affixPolicy:{limits:Object.fromEntries(['attack_pct','defense_pct','max_hp_pct','haste_pp','crit_rate_pp','crit_damage_pct','accuracy_pp','evasion_pp','penetration_pp','ward_pp','shield_strength_pct','class_healing_pct','hex_potency_pct'].map(k=>[k,{min:.01,max:.1}])) as TrustedEquipmentRuntimeV2['affixPolicy']['limits'],countsByTierRarity:{},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:4}};
+const run=(snapshot:LockedChoiceEncounterV2)=>{
+ let proofs=0;
+ const r=simulateFrozenChoiceSoloReviewV2(game,snapshot,A,encounter,runtime,enemySources,proof=>{
+  // Test stands in for a persisted proof port, not a production authorizer.
+  proofs++;assert.equal(proof.snapshot.digest,snapshot.digest);
+  assert.deepEqual(proof.playerSources,[snapshot.selected.source]);
+  assert.match(proof.compiledDigest,/^[a-f0-9]{64}$/);assert.match(proof.effectDigest,/^[a-f0-9]{64}$/);return true;
+ },true);
+ assert.equal(proofs,1);assert.equal(r.releaseReady,false);return r;
+};
+const frozen=make(selection);
+const prepared=prepareFrozenChoiceSkillBuildV2(game,frozen,A);
+assert.deepEqual(prepared.build.selected,selection);assert.equal(prepared.build.actor.id,'P');
+const gale=run(frozen),piercing=run(make({...selection,activeSkills:[skill('Windshot','Piercing')]}));
+assert.equal(gale.combat.players[0].definition.abilities.length,1);
+assert.ok(gale.combat.players[0].definition.abilities[0].effects.some(e=>e.kind==='damage'&&e.damageType==='nature'));
+assert.ok(!piercing.combat.players[0].definition.abilities[0].effects.some(e=>e.kind==='damage'&&e.damageType==='nature'));
+assert.notDeepEqual(gale.combat.events,piercing.combat.events,'selected variant changes the actual replay');
+assert.ok(gale.combat.events.some(e=>e.actorId==='P'&&e.abilityId===gale.combat.players[0].definition.abilities[0].id));
+const talented=run(make({...selection,talentRanks:{[passive]:1}}));
+assert.equal(talented.combat.players[0].definition.stats.accuracy,gale.combat.players[0].definition.stats.accuracy+28);
+assert.equal(talented.combat.players[0].definition.combatV2?.passiveRanks?.[passive],1);
+const noTree=run(make(selection,[]));
+assert.equal(gale.combat.players[0].definition.stats.attackPower,noTree.combat.players[0].definition.stats.attackPower+1);
+assert.deepEqual(run(frozen),gale);
+const bad=(selected:BuildSelectionV2)=>assert.throws(()=>prepareFrozenChoiceSkillBuildV2(game,make(selected),A),/build_invalid/);
+bad({...selection,activeSkills:[{skillId:'invalid',variantId:'invalid'}]});
+bad({...selection,activeSkills:[skill('Heartseeker','Execution')]});
+bad({...selection,talentRanks:{[passive]:4}});
+bad({...selection,capstoneId:'v2:capstone:wayfinder:perfect_aim'});
+bad({...selection,specializationId:null});
+assert.throws(()=>prepareFrozenChoiceSkillBuildV2(game,frozen,B),/scope/);
+assert.throws(()=>prepareFrozenChoiceSkillBuildV2({...game,revision:'10'},frozen,A),/scope/);
+assert.throws(()=>prepareFrozenChoiceSkillBuildV2(game,{...frozen,digest:'fake'},A),/scope/);
+assert.throws(()=>simulateFrozenChoiceSoloReviewV2(game,frozen,A,encounter,runtime,enemySources,()=>false,true),/unverified_source/);
+assert.throws(()=>simulateFrozenChoiceSoloReviewV2(game,frozen,A,encounter,{...runtime,characterId:B},enemySources,()=>true,true),/runtime_scope/);
+assert.throws(()=>simulateFrozenChoiceSoloReviewV2(game,frozen,A,encounter,runtime,enemySources,()=>true),/review_disabled/);
+assert.equal(JSON.stringify(game),original);
+console.log('PASS: locked choice selection to shared combat compiler; variant, talent, tree, elemental and deterministic replay; reject invalid level/owner/revision and unverified proof');

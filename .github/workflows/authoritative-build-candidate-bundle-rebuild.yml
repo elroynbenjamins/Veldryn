@@ -8,6 +8,7 @@ on:
       - 'apps/mobile/src/**'
       - 'backend/online/**'
       - 'backend/src/**'
+      - 'backend/review/choice-loadout-*'
       - 'backend/package.json'
       - 'backend/pnpm-lock.yaml'
       - 'tools/build-online.mjs'

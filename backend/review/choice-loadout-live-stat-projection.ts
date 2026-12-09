@@ -12,7 +12,7 @@ import {compileVersionedChoiceNodesV2} from '../src/server/combat/v2/choice-prog
 import {lockedChoiceCombatLevelV2,type LockedChoiceGameV2,type LockedChoiceEncounterV2} from '../src/server/combat/v2/choice-loadout-sql-review';
 import {projectCanonicalChoiceInventoryV2} from './choice-loadout-canonical-context';
 const fail=(s:string):never=>{throw Error('choice_live_projection_'+s);};
-function verifiedFrozenChoiceV2(game:LockedChoiceGameV2,snapshot:LockedChoiceEncounterV2,authenticatedAccountId:string){
+export function verifiedFrozenChoiceV2(game:LockedChoiceGameV2,snapshot:LockedChoiceEncounterV2,authenticatedAccountId:string){
  const {digest,...payload}=snapshot;
  if(enemyV2SnapshotDigest(payload)!==digest||snapshot.accountId!==authenticatedAccountId||snapshot.characterId!==game.character_id||snapshot.gameRevision!==game.revision)return fail('scope');
  const {selected}=snapshot,source=selected.source;
@@ -35,7 +35,7 @@ function verifiedFrozenChoiceV2(game:LockedChoiceGameV2,snapshot:LockedChoiceEnc
  for(const [slot,marker] of Object.entries(selected.selected.equipment)){
   if(c.equipmentInstanceIds?.[slot as GearSlot]!==marker||!c.equipment[slot as GearSlot])return fail('equipment_not_applied');
  }
- return {state,effects};
+ return {state,effects,inventory};
 }
 export function projectFrozenChoiceGameplayV2(game:LockedChoiceGameV2,snapshot:LockedChoiceEncounterV2,authenticatedAccountId:string){
  const {state,effects}=verifiedFrozenChoiceV2(game,snapshot,authenticatedAccountId);

@@ -36,6 +36,18 @@ const services:GameplayServices={
  background:typeof EdgeRuntime!=='undefined'&&typeof EdgeRuntime?.waitUntil==='function'?work=>EdgeRuntime!.waitUntil!(work):undefined,
  randomId:()=>crypto.randomUUID(),randomRoll:()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,
 };
+// Default off. Enable only after the cutover and custody migrations, and
+// regenerate the committed gameplay Edge bundle before deployment.
+if(Deno.env.get('SCOUTING_HOSTED_GATEWAY_V1')==='true'){
+ services.scoutingCutoverPhase=async()=>{
+  try{
+   const phase=await services.rpc<unknown>('scouting_cutover_phase_server_v1',{});
+   if(phase==='legacy'||phase==='drain'||phase==='scouting')return phase;
+  }catch{/* fail closed for new legacy dispatch only */}
+  throw new GameplayError('scouting_cutover_unavailable',503);
+ };
+ services.scoutingHostedCustodyAuthority=true;
+}
 // Off until the reviewed service-only RPCs and storage are installed and tested.
 if(Deno.env.get('REMEMBRANCE_2026_AUTHORITY')==='true'){
  services.remembranceAuthority=async accountId=>{

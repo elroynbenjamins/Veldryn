@@ -2,11 +2,12 @@
 do $test$
 declare a uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); st jsonb; dup jsonb; active jsonb; claimed jsonb; persisted jsonb;
 begin
- st:=jsonb_build_object('character',jsonb_build_object('id',c,'gold',100,'activityQueue',jsonb_build_array(jsonb_build_object('kind','exploration','targetId','SCOUT_GREENFIELDS'))),'account',jsonb_build_object('companionAssignments',jsonb_build_array(jsonb_build_object('assignmentId','legacy_001','missionId','MISSION_SCOUT_2H','companionIds',jsonb_build_array('UNIT_001'),'status','completed','startedAtMs',1,'endsAtMs',2))));
+ st:=jsonb_build_object('character',jsonb_build_object('id',c,'gold',100,'activityQueue',jsonb_build_array(jsonb_build_object('kind','exploration','targetId','SCOUT_GREENFIELDS'))),'account',jsonb_build_object('companionAssignments',jsonb_build_array(jsonb_build_object('assignmentId','legacy_001','missionId','MISSION_SCOUT_2H','companionIds',jsonb_build_array('UNIT_001'),'status','completed','startedAt','2026-12-09T01:00:00Z','endsAt','2026-12-09T03:00:00Z','seed','qa-frozen','missionVersion',1))));
  dup:=jsonb_set(st,'{character,activityQueue}',(st#>'{character,activityQueue}')||(st#>'{character,activityQueue}'));
  begin perform private.scouting_assert_legacy_drain_v1(st,dup,'drain');raise exception 'pure queue duplicate allowed';exception when raise_exception then if sqlerrm<>'LEGACY_EXPLORATION_QUEUE_CLOSED' then raise;end if;end;
  active:=jsonb_set(jsonb_set(st,'{character,activityQueue}','[]'),'{activity}','{"kind":"exploration","targetId":"SCOUT_GREENFIELDS","startedAtMs":10,"queueManaged":true}');
  claimed:=jsonb_set(jsonb_set(active,'{activity}','null'),'{account,companionAssignments,0,status}','"claimed"');
+ begin perform private.scouting_assert_legacy_drain_v1(st,jsonb_set(st,'{account,companionAssignments,0,endsAt}','"2026-12-09T01:01:00Z"'),'drain');raise exception 'changed end allowed';exception when raise_exception then if sqlerrm<>'LEGACY_COMPANION_DISPATCH_CLOSED' then raise;end if;end;
  perform private.scouting_assert_legacy_drain_v1(st,active,'drain');
  perform private.scouting_assert_legacy_drain_v1(active,claimed,'drain');
  begin perform private.scouting_assert_legacy_drain_v1(st,jsonb_set(st,'{activity}','{"kind":"exploration","targetId":"SCOUT_GREENFIELDS","startedAtMs":10}'),'drain');raise exception 'fresh activity allowed';exception when raise_exception then if sqlerrm<>'LEGACY_EXPLORATION_DISPATCH_CLOSED' then raise;end if;end;

@@ -39,3 +39,11 @@ create trigger scouting_save_custody_v1 before insert or update of state on publ
 revoke all on function private.scouting_saved_busy_ids_v1(jsonb),private.scouting_reserved_ids_v1(uuid),private.scouting_save_custody_v1() from public,anon,authenticated;
 grant execute on function private.scouting_saved_busy_ids_v1(jsonb),private.scouting_reserved_ids_v1(uuid),private.scouting_save_custody_v1() to service_role;
 
+
+-- PostgREST service-only wrapper for the actual gameplay gateway. Private
+-- reservation helpers and underlying tables remain inaccessible to clients.
+create or replace function public.scouting_reserved_ids_server_v1(p_account_id uuid)
+returns text[] language sql stable security invoker set search_path=pg_catalog
+as $$ select private.scouting_reserved_ids_v1(p_account_id) $$;
+revoke all on function public.scouting_reserved_ids_server_v1(uuid) from public,anon,authenticated;
+grant execute on function public.scouting_reserved_ids_server_v1(uuid) to service_role;

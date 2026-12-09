@@ -38,7 +38,8 @@ begin
   select z.value into oldr from jsonb_array_elements(coalesce(prior#>'{account,companionAssignments}','[]'::jsonb)) z where z.value->>'assignmentId'=nr->>'assignmentId';
   if oldr is null or coalesce(oldr->>'status','') in ('claimed','cancelled')
    or oldr->'missionId' is distinct from nr->'missionId' or oldr->'companionIds' is distinct from nr->'companionIds'
-   or oldr->'startedAtMs' is distinct from nr->'startedAtMs' or oldr->'endsAtMs' is distinct from nr->'endsAtMs'
+   or oldr->'startedAt' is distinct from nr->'startedAt' or oldr->'endsAt' is distinct from nr->'endsAt'
+   or oldr->'seed' is distinct from nr->'seed' or oldr->'missionVersion' is distinct from nr->'missionVersion'
   then raise exception 'LEGACY_COMPANION_DISPATCH_CLOSED';end if;
   if p_phase='scouting' then raise exception 'LEGACY_COMPANION_REPORT_NOT_DRAINED';end if;
  end loop;

@@ -1977,10 +1977,10 @@ export const FALLEN_KNIGHT_EXPECTED_GEAR_TIER=2;
 export function fallenKnightGearReadiness(state:GameState){return storyBossGearReadiness(state,FALLEN_KNIGHT_EXPECTED_GEAR_TIER,equippedGearTier);}
 /** The Sand Tyrant closes Sunscar: a T4 preparation checkpoint. */
 export const SAND_TYRANT_EXPECTED_GEAR_TIER=4;
-export function sandTyrantGearReadiness(state:GameState){return storyBossGearReadiness(state,SAND_TYRANT_EXPECTED_GEAR_TIER,equippedGearTier,true);}
+export function sandTyrantGearReadiness(state:GameState){return storyBossGearReadiness(state,SAND_TYRANT_EXPECTED_GEAR_TIER,equippedGearTier,'regional');}
 /** The Frost Wyrm closes Frostmarch: a T5 preparation checkpoint. */
 export const FROST_WYRM_EXPECTED_GEAR_TIER=5;
-export function frostWyrmGearReadiness(state:GameState){return storyBossGearReadiness(state,FROST_WYRM_EXPECTED_GEAR_TIER,equippedGearTier,true);}
+export function frostWyrmGearReadiness(state:GameState){return storyBossGearReadiness(state,FROST_WYRM_EXPECTED_GEAR_TIER,equippedGearTier,'final');}
 /** Tier of an equipped piece: Equipment 2.0 gear carries equipmentTier; legacy gear
  * and accessories encode it in the id (T<n>P_ / T<n>X_). */
 function equippedGearTier(itemId:string){
@@ -1990,12 +1990,12 @@ function equippedGearTier(itemId:string){
 }
 /** Boss gear checks read real tiers and never count the empty offhand of a
  * two-handed class as missing gear. */
-function storyBossGearReadiness(state:GameState,expectedTier:number,tierOf:(itemId:string)=>number,strongerRegionalCheckpoint=false){
+function storyBossGearReadiness(state:GameState,expectedTier:number,tierOf:(itemId:string)=>number,checkpoint:'early'|'regional'|'final'='early'){
  const tierGap=regionalEquippedTierGap(state,expectedTier,tierOf);
  // The later regional preparation checkpoints use the measured stronger curve.
  // Correct-tier builds are unaffected; missing gear is a proportional penalty,
  // not a hard tier gate. Fallen Knight and ordinary hunts keep their own rules.
- const outputPenalty=strongerRegionalCheckpoint?.24:.15,incomingPenalty=strongerRegionalCheckpoint?.40:.25;
+ const outputPenalty=checkpoint==='final'?.30:checkpoint==='regional'?.24:.15,incomingPenalty=checkpoint==='final'?.50:checkpoint==='regional'?.40:.25;
  return {
   tierGap,
   outgoingDamageMultiplier:Math.max(.70,1-tierGap*outputPenalty),

@@ -1,5 +1,5 @@
 // Production-only public path. Auth and database-owned gate are both required.
-import {createScoutingProductionRuntime} from './scouting-production-runtime';
+import {createScoutingProductionRuntime,scoutingProductionAvailable} from './scouting-production-runtime';
 import {openScoutingProductionPool} from './scouting-production-pool.mjs';
 import {supportsScoutingQaClient} from './scouting-hosted-route-candidate';
 import {releasePolicyLoader,withReleaseGate} from './release-gate';
@@ -17,7 +17,7 @@ if(env('SUPABASE_URL')===production&&env('SCOUTING_PRODUCTION_ENABLED')==='true'
   for(const prefix of ['/functions/v1/scouting','/scouting']){
    if(u.pathname.startsWith(prefix+'/scouting')){u.pathname=u.pathname.slice(prefix.length);break;}
   }
-  if(!/^\/scouting(?:\/(?:dispatch|claim|resolve))?$/.test(u.pathname))return json('NOT_FOUND',404);
+  if(!/^\/scouting(?:\/(?:dispatch|claim|resolve|status))?$/.test(u.pathname))return json('NOT_FOUND',404);
   const auth=request.headers.get('authorization')??'';
   if(!/^Bearer [^\s]+$/.test(auth))return json('AUTH_REQUIRED',401);
   let owner;
@@ -27,7 +27,13 @@ if(env('SUPABASE_URL')===production&&env('SCOUTING_PRODUCTION_ENABLED')==='true'
    owner=(await r.json()).id;
    if(typeof owner!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(owner))return json('AUTH_REQUIRED',401);
   }catch{return json('AUTH_UNAVAILABLE',503);}
-  const runtime=createScoutingProductionRuntime({pool:pool.forAccount(owner),accountId:owner,authenticate:async value=>value===auth?{accountId:owner}:null});
+  const scoped=pool.forAccount(owner);
+  if(u.pathname==='/scouting/status'){
+   if(request.method!=='GET'||u.searchParams.size!==0)return json('INVALID_REQUEST',400);
+   try{return new Response(JSON.stringify({available:await scoutingProductionAvailable(scoped)}),{headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});}
+   catch{return json('SCOUTING_UNAVAILABLE',503);}
+  }
+  const runtime=createScoutingProductionRuntime({pool:scoped,accountId:owner,authenticate:async value=>value===auth?{accountId:owner}:null});
   return runtime(new Request(u,request));
  },releasePolicyLoader(production,key));
 }

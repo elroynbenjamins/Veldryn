@@ -7,6 +7,14 @@ import {ScoutingApplicationService} from '../src/server/exploration/scouting-app
 import {ScoutingHttpApplication} from '../src/server/exploration/scouting-http-application';
 import {createScoutingHttpHandlerReview} from '../src/server/exploration/scouting-http-handler-review';
 import type {ScoutingRepository} from '../src/server/exploration/scouting-persistence';
+export async function scoutingProductionAvailable(pool:ScoutingPgPool):Promise<boolean>{
+ const db=createScoutingHostedDatabaseCandidate(pool,'production');
+ return db.transaction(async sql=>{
+  await sql.query("select pg_advisory_xact_lock_shared(hashtextextended('scouting-hosted-cutover-v1',0))");
+  const rows=(await sql.query<{phase:string;gates_passed:boolean;released:boolean;policy_version:string}>('select g.phase,g.gates_passed,r.released,r.policy_version from private.scouting_hosted_cutover_v1 g cross join public.scouting_runtime_config_v1 r where g.singleton and r.singleton')).rows;
+  return rows.length===1&&rows[0].phase==='scouting'&&rows[0].gates_passed===true&&rows[0].released===true&&rows[0].policy_version==='full-scouting-hosted-v1';
+ });
+}
 export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accountId:string;authenticate:(authorization:string)=>Promise<{accountId:string}|null>}){
  const db=createScoutingHostedDatabaseCandidate(input.pool,'production');
  const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreProduction(db),true);

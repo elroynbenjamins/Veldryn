@@ -9,8 +9,8 @@ import {initializeChoiceLoadoutsV2,selectedChoiceLoadoutV2,type ChoiceLoadoutCon
 import {handlePrivateChoiceLoadoutV2} from '../choice-loadout-api-review';
 import {CHOICE_POLICY_VERSION} from '../choice-progression-engine-authority';
 import {combatTotalXpForLevelV2} from '../../../progression/v2/combat-xp-curve';
-import {transactionalChoiceLoadoutsV2,lockedChoiceCombatLevelV2} from '../choice-loadout-sql-review';
-import type {CombatV2SqlPool} from '../solo-reward-transactional-store';
+import {transactionalChoiceLoadoutsV2,lockedChoiceCombatLevelV2,type LockedChoiceEncounterV2,type ChoiceEncounterWriteProofV2} from '../choice-loadout-sql-review';
+import type {CombatV2SqlPool,CombatV2RewardSqlTransaction} from '../solo-reward-transactional-store';
 const A='00000000-0000-4000-8000-000000000001',B='00000000-0000-4000-8000-000000000002',C='00000000-0000-4000-8000-000000000003';
 const cls='DAWNKEEPER' as const;
 const savedCharacter=(id:string,xp:number)=>({id,classId:cls,level:75,classSkills:[{skillId:'restoration',xp},{skillId:'sanctity',xp:0}]});
@@ -77,6 +77,19 @@ async function main(){
   await assert.rejects(mutate('locked',{action:'tree',slot:1,expectedRevision:6,operation:{kind:'reset'}}),/slot_locked/);
   await db.exec('update public.online_game_states set slot_two=true');
   const final=(await mutate('reset',reset)).state;assert.deepEqual(final.trees,[[],[roots[1]]]);assert.equal(final.builds.selectedSlot,1);assert.equal(final.builds.revision,7);
+  await db.exec('create table private.qa_choice_encounters(reservation_id text primary key, source jsonb not null)');
+  const persist=async(tx:CombatV2RewardSqlTransaction,source:LockedChoiceEncounterV2)=>{
+   const q=await tx.query<{source:ChoiceEncounterWriteProofV2}>('insert into private.qa_choice_encounters values($1,$2::jsonb) returning source',[source.reservationId,JSON.stringify(source)]);
+   assert.equal(q.rows.length,1);return q.rows[0].source;
+  };
+  const frozen=await make().freezeSelectedForEncounter(A,C,{reservationId:'encounter-1',actorId:'P',persist});
+  assert.equal(frozen.encounterSource?.gameRevision,'1');assert.equal(frozen.encounterSource?.buildRevision,7);
+  assert.equal(frozen.encounterSource?.selected.slot,1);assert.deepEqual(frozen.encounterSource?.selected.source.selectedNodeIds,[roots[1]]);
+  await assert.rejects(make().freezeSelectedForEncounter(A,C,{reservationId:'failed-encounter',actorId:'P',persist:async(tx,source)=>({...await persist(tx,source),digest:'wrong'})}),/encounter_write_proof/);
+  assert.equal((await db.query('select * from private.qa_choice_encounters')).rows.length,1);
+  await db.exec('update public.online_game_states set busy=true');
+  await assert.rejects(make().freezeSelectedForEncounter(A,C,{reservationId:'busy-encounter',actorId:'P',persist}),/encounter_busy/);
+  await db.exec('update public.online_game_states set busy=false');
   const ctx:ChoiceLoadoutContextV2={authenticatedAccountId:A,authenticatedCharacterId:C,verified:{classId:cls,level:60,ownedInstanceIds:new Set()},catalog:serverBuildCatalogV2({},{}),allowedSlots:[0,1]};
   const chosen=selectedChoiceLoadoutV2(final,ctx,'P');assert.deepEqual(chosen.source.selectedNodeIds,[roots[1]]);assert.deepEqual(chosen.selected,selection(1));
   assert.equal(initialCalls,2);
@@ -106,6 +119,9 @@ async function main(){
   assert.equal(activated.body.view.activeSlot,0);assert.equal(activated.body.receiptRevision,8);
   assert.deepEqual(activated.body.view.slots.map(s=>s.tree?.pointsSpent),[0,1]);
   const duplicate=await api(apiCommand);assert.deepEqual(duplicate,activated);
+  const persisted=await db.query<{source:LockedChoiceEncounterV2}>('select source from private.qa_choice_encounters where reservation_id=$1',['encounter-1']);
+  assert.equal(persisted.rows[0].source.selected.slot,1);assert.equal(persisted.rows[0].source.buildRevision,7);
+  assert.deepEqual(persisted.rows[0].source.selected.source.selectedNodeIds,[roots[1]]);
   await db.exec('update public.online_game_states set slot_two=false');
   const locked=await api(read);assert.ok(locked.body.ok);
   if(!locked.body.ok)throw Error('loadout_locked_read_failed');

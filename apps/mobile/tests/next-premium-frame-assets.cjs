@@ -34,7 +34,7 @@ for(const [file,[w,h,size,hash]] of Object.entries(expected)){
  assert.deepEqual([m.width,m.height,m.bytes,m.sha256],[w,h,size,hash]);
  assertStaticAlphaWebp(b,w,h);
 }
-assert.equal(total,902846);
+assert.equal(total,Object.values(expected).reduce((sum,row)=>sum+row[2],0));
 const src=path.join(repo,'apps/mobile/src');
 const registry=fs.readFileSync(path.join(src,'theme/next-premium-frame-review-assets.ts'),'utf8');
 for(const file of Object.keys(expected).filter(f=>!f.endsWith('/sakura/blossom_crown.webp')&&!f.endsWith('/sakura/blossom_crown_standard.webp')&&!f.endsWith('/stormforged/steel_crown.webp')&&!f.endsWith('/stormforged/steel_crown_standard.webp')))assert(registry.includes(file.replace('apps/mobile/','../../')));

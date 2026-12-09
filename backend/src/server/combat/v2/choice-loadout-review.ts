@@ -4,7 +4,7 @@
  * and persist an idempotency receipt. Do not mix with character-scoped v1 rows. */
 import {planBuildMutationV2,type BuildSlotV2,type BuildMutationV2,type CharacterBuildStateV2,type AuthorizedBuildContextV2} from './build-mutations';
 import {validateBuildV2,type ClassIdV2,type BuildSelectionV2} from './build-contract';
-import {CHOICE_POLICY_VERSION,compileChoiceNodesV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
+import {CHOICE_POLICY_VERSION,compileVersionedChoiceNodesV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
 import {parseLoadoutGearV2,checkLoadoutGearHandsV2,type LoadoutGearV2,type GearDisplayV2} from './choice-loadout-gear-review';
 import {parseLoadoutSkillsV2,type LoadoutSkillsV2} from './choice-loadout-skills-review';
 import {parseLoadoutExtrasV2,checkLoadoutExtrasV2,type LoadoutExtrasV2,type LoadoutExtrasCatalogV2} from './choice-loadout-extras-review';
@@ -21,6 +21,8 @@ export interface ChoiceLoadoutStateV2 {
 }
 export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
  readonly authenticatedAccountId:string;
+ /** Server-selected policy; older review graph is the compatibility default. */
+ readonly policyVersion?:string;
  /** Server-owned entitlement list, never supplied by client. */
  readonly allowedSlots:readonly BuildSlotV2[];
  readonly extrasCatalog?:LoadoutExtrasCatalogV2;
@@ -30,14 +32,14 @@ export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'create';re
 const fail=(code:string):never=>{throw Error('choice_loadout_'+code);};
 export function assertChoiceLoadoutStateV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2){
  if(!ctx.authenticatedAccountId||!ctx.authenticatedCharacterId||state.accountId!==ctx.authenticatedAccountId||state.builds.characterId!==ctx.authenticatedCharacterId||state.classId!==ctx.verified.classId)fail('ownership');
- if(state.schema!=='choice-loadout-review-v1'||state.policyVersion!==CHOICE_POLICY_VERSION||state.trees.length!==2||state.builds.presets.length!==2||state.builds.schemaVersion!==1||!(state.builds.selectedSlot===null||state.builds.selectedSlot===0||state.builds.selectedSlot===1))fail('schema');
+ if(state.schema!=='choice-loadout-review-v1'||state.policyVersion!==(ctx.policyVersion??CHOICE_POLICY_VERSION)||state.trees.length!==2||state.builds.presets.length!==2||state.builds.schemaVersion!==1||!(state.builds.selectedSlot===null||state.builds.selectedSlot===0||state.builds.selectedSlot===1))fail('schema');
  if(!Number.isSafeInteger(state.builds.revision)||state.builds.revision<0||state.builds.revision>=Number.MAX_SAFE_INTEGER)fail('revision');
  if(!Array.isArray(ctx.allowedSlots)||ctx.allowedSlots.some(s=>s!==0&&s!==1))fail('entitlement');
  if(state.extras!==undefined&&(!Array.isArray(state.extras)||state.extras.length!==2))fail('extras_schema');
  for(const slot of [0,1] as const){
   const tree=state.trees[slot],preset=state.builds.presets[slot];
   if((tree===null)!==(preset===null))fail('tree_preset_mismatch');
-  if(tree!==null)compileChoiceNodesV2(state.classId,ctx.verified.level,tree);
+  if(tree!==null)compileVersionedChoiceNodesV2(state.policyVersion,state.classId,ctx.verified.level,tree);
   const extra=state.extras?.[slot];if(extra!=null&&(!preset||!parseLoadoutExtrasV2(extra)))fail('extras_schema');
  }
 }
@@ -50,7 +52,7 @@ export function initializeChoiceLoadoutsV2(ctx:ChoiceLoadoutContextV2,builds:Cha
  if(legacy.length&&(destination===null||(destination!==0&&destination!==1)||!builds.presets[destination]||!ctx.allowedSlots.includes(destination)))fail('migration_destination_required');
  const trees:[readonly string[]|null,readonly string[]|null]=[builds.presets[0]?[]:null,builds.presets[1]?[]:null];
  if(destination!==null&&legacy.length)trees[destination]=[...legacy];
- const state:ChoiceLoadoutStateV2={schema:'choice-loadout-review-v1',accountId:ctx.authenticatedAccountId,classId:ctx.verified.classId,policyVersion:CHOICE_POLICY_VERSION,builds:structuredClone(builds),trees:frozenTrees(trees)};
+ const state:ChoiceLoadoutStateV2={schema:'choice-loadout-review-v1',accountId:ctx.authenticatedAccountId,classId:ctx.verified.classId,policyVersion:ctx.policyVersion??CHOICE_POLICY_VERSION,builds:structuredClone(builds),trees:frozenTrees(trees)};
  assertChoiceLoadoutStateV2(state,ctx);return Object.freeze(state);
 }
 export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2,request:ChoiceLoadoutMutationV2):ChoiceLoadoutStateV2{
@@ -110,7 +112,7 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   }else if(op.kind==='reset'){
    if(!existing.length)fail('empty_reset');selected=[];
   }else return fail('operation');
-  try{compileChoiceNodesV2(state.classId,ctx.verified.level,selected);}catch(e){
+  try{compileVersionedChoiceNodesV2(state.policyVersion,state.classId,ctx.verified.level,selected);}catch(e){
    // Only proposed invalid player choices are definitive. Corrupt stored trees
    // or unknown engine failures must remain recoverable, not clear receipts.
    if(e instanceof Error&&['combat_v2_choice_budget_or_class','combat_v2_choice_node_identity','combat_v2_choice_disconnected_nodes'].includes(e.message))return fail('tree_invalid');
@@ -142,5 +144,5 @@ export function selectedChoiceLoadoutV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoa
  if(extras){const problem=checkLoadoutExtrasV2(extras,ctx.extrasCatalog,true);if(problem)fail(problem);}
  if(!actorId)fail('actor');
  const source:ChoicePlayerSource=Object.freeze({actorId,accountId:state.accountId,characterId:state.builds.characterId,classId:state.classId,level:ctx.verified.level,revision:state.builds.revision+1,policyVersion:state.policyVersion,selectedNodeIds:Object.freeze([...tree])});
- return {slot,revision:state.builds.revision,selected:structuredClone(preset.selected),extras:structuredClone(extras),source,effects:compileChoiceNodesV2(state.classId,ctx.verified.level,tree),releaseActivation:false as const};
+ return {slot,revision:state.builds.revision,selected:structuredClone(preset.selected),extras:structuredClone(extras),source,effects:compileVersionedChoiceNodesV2(state.policyVersion,state.classId,ctx.verified.level,tree),releaseActivation:false as const};
 }

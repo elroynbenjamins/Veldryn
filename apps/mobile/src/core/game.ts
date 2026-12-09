@@ -1295,16 +1295,21 @@ export function recoverOrphanedFaithPractice(state:GameState,nowMs:number):GameS
  return {...cancelled.state,...routeRewards(cancelled.state,[{itemId:HOLY_WATER_ID,quantity:cancelled.refund}],nowMs)};
 }
 
-export function claimActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview):{state:GameState;reward:RewardBundle}{
+/** Confirmed tree effects are supplied by the trusted server caller only.
+ * The same effective stats and reward path serve normal and queued hunts.
+ * Do not read an allocation from the mutable GameState or command payload. */
+export function claimActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,confirmedTree?:ConfirmedTreeEffectsV2):{state:GameState;reward:RewardBundle}{
+ if(confirmedTree!==undefined)projectConfirmedTreeEffectsV2(confirmedTree);
+ const effects=confirmedTree&&Object.values(confirmedTree).some(value=>value!==0)?Object.freeze({...confirmedTree}):undefined;
  state=recoverOrphanedFaithPractice(state,nowMs);
  const source=state.activity;
- if(!source||(!source.queueManaged&&!state.character?.activityQueue?.length))return claimActivitySegment(state,nowMs,boundaryReview,rateReview);
+ if(!source||(!source.queueManaged&&!state.character?.activityQueue?.length))return claimActivitySegment(state,nowMs,boundaryReview,rateReview,effects);
  // All handoffs share the original offline allowance, even if progression increases it.
  const until=Math.max(source.lastClaimAtMs,Math.min(nowMs,source.lastClaimAtMs+offlineCapSeconds(state)*1000));
  const results:NonNullable<RewardBundle['activityResults']>=[];
  const limit=(state.character?.activityQueue?.length??0)+2;
  for(let index=0;index<limit&&state.activity;index++){
-  const activity=state.activity,completion=queuedReservationEnd(state),segmentUntil=completion===undefined?until:Math.min(until,Math.max(activity.lastClaimAtMs,completion)),result=claimActivitySegment(state,segmentUntil,boundaryReview,rateReview);
+  const activity=state.activity,completion=queuedReservationEnd(state),segmentUntil=completion===undefined?until:Math.min(until,Math.max(activity.lastClaimAtMs,completion)),result=claimActivitySegment(state,segmentUntil,boundaryReview,rateReview,effects);
   if(completion!==undefined&&completion<=until&&result.state.activity!==activity&&!(result.state.activity?.kind===activity.kind&&result.state.activity.startedAtMs===activity.startedAtMs))result.reward.goalReached=true;
   results.push({activity,reward:result.reward,goalReached:!!result.reward.goalReached});
   state=result.state;
@@ -1341,8 +1346,7 @@ export function projectConfirmedHuntSettlementV2(state:GameState,nowMs:number,co
  // Validate effects before settling; no client-supplied values are read here.
  projectConfirmedTreeEffectsV2(confirmedTree);
  const effects=Object.freeze({...confirmedTree});
- const working=recoverOrphanedFaithPractice(structuredClone(state),nowMs);
- return claimActivitySegment(working,nowMs,undefined,undefined,effects);
+ return claimActivity(structuredClone(state),nowMs,undefined,undefined,effects);
 }
 
 /** Respect meal duration even if an entire AFK window is claimed at once.

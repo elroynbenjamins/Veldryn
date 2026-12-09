@@ -350,6 +350,11 @@ console.log(JSON.stringify({
  caveat:'same-build relative uplift; synthetic review gear budgets are not final equal-CP certification',
 }));
 
+// Emit compact loss evidence before the large role calibration report, which can
+// obscure subsequent log lines in CI viewers. The release fence stays unchanged.
+const victoryLossCases=victoryTransitions.filter(row=>row.baseline.reason==='victory'&&row.synchronized.reason!=='victory');
+assert.equal(victoryLossCases.length,overall.victoryLosses,'victory-loss evidence must account for every lost victory');
+for(const row of victoryLossCases)console.log('PERSISTED_SYNC_VICTORY_LOSS '+JSON.stringify({rngEvidencePolicy,seedBatch,reviewWindowMs,...row}));
 const roleReport=summarizeRoleCalibrationV2(roleObservations);
 assert.equal(roleReport.observations,432*4);
 assert.equal(roleReport.cells.length,18*6);
@@ -364,7 +369,7 @@ console.log('PERSISTED_SYNC_TEMPO_EVIDENCE '+JSON.stringify({rngEvidencePolicy,s
 console.log('PERSISTED_SYNC_BALANCE_FENCES '+JSON.stringify({rngEvidencePolicy,seedBatch,damage:[.85,1.50],healing:[.80,1.60],violations:balanceViolations,victoryLosses:overall.victoryLosses}));
 assert.equal(victoryTransitions.length,overall.victoryGains+overall.victoryLosses);
 console.log('PERSISTED_SYNC_VICTORY_TRANSITIONS '+JSON.stringify({rngEvidencePolicy,seedBatch,reviewWindowMs,transitions:victoryTransitions,releaseApproved:false}));
-assert.equal(overall.victoryLosses,0,'Synchronization must not turn a matched baseline victory into a loss in this fixture');
+assert.equal(overall.victoryLosses,0,'Synchronization must not turn a matched baseline victory into a loss in this fixture: '+JSON.stringify(victoryLossCases));
 assert.equal(balanceViolations.length,0,'persisted Synchronization numerical outliers: '+JSON.stringify(balanceViolations));
 if(reviewWindowMs===30000){
  assert.ok(matchedVictoryTempoRatios.length>0,'long-window tempo evidence must include matched victories');

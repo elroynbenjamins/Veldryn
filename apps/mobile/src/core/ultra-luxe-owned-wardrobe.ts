@@ -69,6 +69,7 @@ export function newUltraLuxePatchAllowed(state:GameState,scope:ReviewScope,proje
  // The two newest icon designs and implicit signature effects are not equipable pieces.
  if(NEXT_PREMIUM_SETS.some(set=>patch.icon===set.icon||patch.effect===set.showcase))return false;
  const owned=ownedNewUltraLuxeCollections(state,scope,projection);
+ if(projection?.petIds!==undefined&&NEW_ULTRA_LUXE_WARDROBE.some(c=>patch.pet===c.ids.pet)&&!independentlyOwnedLuxePets(state,scope,projection).includes(patch.pet!))return false;
  return NEW_ULTRA_LUXE_WARDROBE.every(c=>!(
   patch.scene===c.ids.background||patch.frame===c.ids.border||(patch.pet===c.ids.pet&&!independentlyOwnedLuxePets(state,scope,projection).includes(c.ids.pet))||patch.title?.trim().toLowerCase()===c.titleName.toLowerCase()
  )||owned.some(row=>row.id===c.id));

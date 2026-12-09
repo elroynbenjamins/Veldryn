@@ -116,3 +116,11 @@ for(const width of [320,340,390,480]){
  assert((b.identity.y+b.identity.h)*k<=b.badges.y*k);
 }
 console.log('PASS: shared protected identity slots, static reduced-motion path and no synthetic matching badge');
+
+const cpBox=layoutMod.exports.LUXE_COMBAT_POWER_BOX;
+assert(cpBox.x>=40&&cpBox.x+cpBox.w<=300);
+assert(cpBox.y>=51&&cpBox.y+cpBox.h<=b.plate.y);
+for(const name of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiumShowcaseReview'])assert(read('profile/'+name+'.tsx').includes('<LuxeCombatPower value={combatPower}'));
+for(const name of ['PublicProfileScene','ProfileScenePreview'])assert(read(name+'.tsx').includes(' combatPower={'));
+assert(read('profile/VerifiedCandidateShowcase.tsx').includes('combatPower={combatPower}'));
+console.log('PASS: all retained Luxe paths use a separate protected CP plaque');

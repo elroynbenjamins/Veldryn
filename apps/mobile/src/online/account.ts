@@ -153,7 +153,7 @@ export async function signInOrLinkGoogle(){
    if(!latest||latest.user.id!==before.user.id)throw new Error('Your signed-in account changed. Reopen Account and try again.');
    if(existing.identities.some(item=>item.provider==='google'))return latest.user;
   }
-  const {requestNativeGoogleIdentity}=await import('./google-signin');
+  const {requestNativeGoogleIdentity}=await import('./google-signin.js');
   const identity=await requestNativeGoogleIdentity();
   if(before){
    const latest=await currentSession();
@@ -263,7 +263,7 @@ export async function signInOrLinkApple(expectedAccountId:string|null){
     return latest!.user;
    }
   }
-  const {requestNativeAppleIdentity}=await import('./apple-signin');
+  const {requestNativeAppleIdentity}=await import('./apple-signin.js');
   const identity=await requestNativeAppleIdentity();
   if(!identity)return null;
   await ensureSession();

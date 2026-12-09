@@ -23,16 +23,11 @@ jobs:
       - name: Install pinned backend dependencies
         working-directory: backend
         run: pnpm install --frozen-lockfile
-      - name: Generate migration filename using repository Supabase CLI
-        working-directory: backend
-        run: |
-          pnpm exec supabase --version
-          pnpm exec supabase migration new --help
-          pnpm exec supabase migration new stackable_grant_conservation_v1
-          file=$(find supabase/migrations -maxdepth 1 -name '*_stackable_grant_conservation_v1.sql')
-          test -f "$file"
-          echo "GENERATED_MIGRATION=backend/$file"
-          cp ../tools/qa/stackable-grant-conservation-release-candidate.sql "$file"
+      - name: Install mobile dependencies required by shared engine
+        working-directory: apps/mobile
+        run: pnpm install --frozen-lockfile
+      - name: Validate committed migration version
+        run: node tools/validate-recent-migration-versions.mjs
       - name: Validate regional combat and replay regression
         working-directory: backend
         run: |

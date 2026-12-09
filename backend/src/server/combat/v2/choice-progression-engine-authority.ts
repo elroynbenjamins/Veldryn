@@ -244,6 +244,52 @@ export function bindChoicePartyDomainRoomReviewV2(
  const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;
  issued.set(token,Object.freeze({digest,profiles}));return token;
 }
+/** Q-Mode has exactly one owned choice actor. Legacy Echo/NPC definitions
+ * remain frozen and do not acquire another account's private tree authority.
+ * The controller is compiled once, then normalized using the live host policy. */
+export function prepareChoiceQModeControllerReviewV2(actor:CombatantDefinition,source:ChoicePlayerSource,
+ enemies:CombatantDefinition[],enemySources:readonly ChoiceEnemySource[],seed:string,calibrationLevel:number,syncLevel:number,visibleLevel:number|undefined,reviewOnly=false){
+ if(reviewOnly!==true||process.env.NODE_ENV==='production')return fail('qmode_review_disabled');
+ const raw=prepareChoiceEncounterV2({players:[actor],enemies,seed},[source],enemySources,()=>true);
+ const chosen=raw.input.players[0],role=CLASS_ROLES_V2[source.classId];
+ const scaled=normalizeCombatInput({...chosen.stats,characterId:source.characterId,classId:CLASS_NAMES_V2[source.classId],role,level:calibrationLevel},chosen.abilities,syncLevel,ROOTBOUND_ROLE_REFERENCES[role],undefined,visibleLevel);
+ const s=scaled.snapshot;
+ const controller={...chosen,classId:CLASS_NAMES_V2[source.classId],level:scaled.effectiveLevel,abilities:scaled.abilities,stats:{...chosen.stats,maxHp:s.maxHp,attackPower:s.attackPower,healingPower:s.healingPower,defense:s.defense,accuracy:s.accuracy,evasion:s.evasion}};
+ return {controller,raw};
+}
+/** A trusted Q-Mode domain owns the complete frozen party and applies normal
+ * room modifiers before invoking this port. Only the controller has earned
+ * choices; legacy allies get neutral channel profiles, preserving the
+ * controller's mitigation against ordinary authored hits. */
+export function bindChoiceQModeRoomReviewV2(raw:ReturnType<typeof prepareChoiceEncounterV2>,room:CombatInput,frozenParty:readonly CombatantDefinition[],controllerId:string,
+ verify:(proof:{roomDigest:string;partyDigest:string})=>boolean,reviewOnly=false):ChoiceEngineAuthority{
+ if(reviewOnly!==true||process.env.NODE_ENV==='production'||typeof verify!=='function')return fail('qmode_review_disabled');
+ const scope=issued.get(raw.authority);
+ if(!scope||scope.digest!==enemyV2SnapshotDigest(raw.input)||raw.input.players.length!==1||raw.input.players[0].id!==controllerId||
+  room.enemyDamageProfile!=='qmode-v1'||room.seed!==raw.input.seed||enemyV2SnapshotDigest(room.enemies)!==enemyV2SnapshotDigest(raw.input.enemies)||
+  room.players.length!==4||frozenParty.length!==4||!room.initialPlayerState||Object.keys(room.initialPlayerState).length!==4)return fail('qmode_scope');
+ const ids=new Set<string>(),profiles=new Map(scope.profiles);
+ for(const actor of room.players){
+  const before=frozenParty.find(a=>a.id===actor.id);
+  if(!before||ids.has(actor.id)||actor.team!=='players'||actor.role!==before.role||actor.classId!==before.classId||actor.level!==before.level||
+   enemyV2SnapshotDigest(actor.combatV2??null)!==enemyV2SnapshotDigest(before.combatV2??null)||actor.abilities.some(a=>!before.abilities.some(b=>a.id===b.id))||
+   Object.values(actor.stats).some(v=>typeof v!=='number'||!Number.isFinite(v))||(actor.id!==controllerId&&actor.combatV2!==undefined))return fail('qmode_actor');
+  ids.add(actor.id);
+  const c=room.initialPlayerState[actor.id];
+  if(!c||!Number.isFinite(c.hp)||c.hp<0||typeof c.downed!=='boolean'||c.downed!==(c.hp===0)||!Number.isFinite(c.basicAttackRemainingMs)||c.basicAttackRemainingMs<0||
+   !c.cooldownRemainingMs||Object.entries(c.cooldownRemainingMs).some(([k,v])=>!before.abilities.some(a=>a.id===k)||!Number.isFinite(v)||v<0))return fail('qmode_carry');
+  const p=profiles.get(actor.id);
+  if(actor.id===controllerId&&!p)return fail('qmode_controller');
+  profiles.set(actor.id,Object.freeze(p?{...p,ordinaryIds:ordinaryIds(actor)}:{outgoing:Object.freeze({}),resistance:Object.freeze({}),damageReductionBps:0,retaliationBps:0,ordinaryIds:ordinaryIds(actor)}));
+ }
+ const roles=room.players.map(a=>a.role);
+ if(roles.filter(r=>r==='tank').length!==1||roles.filter(r=>r==='damage').length!==2||roles.filter(r=>r==='support').length!==1||
+  new Set(room.players.filter(a=>a.role==='damage').map(a=>a.classId?.toUpperCase().replace(/ /g,'_'))).size!==2)return fail('qmode_roles');
+ const digest=enemyV2SnapshotDigest(room),partyDigest=enemyV2SnapshotDigest(frozenParty);
+ let verified=false;try{verified=verify(Object.freeze({roomDigest:digest,partyDigest}))===true;}catch{}
+ if(!verified||enemyV2SnapshotDigest(room)!==digest||enemyV2SnapshotDigest(frozenParty)!==partyDigest)return fail('qmode_unverified');
+ const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;issued.set(token,Object.freeze({digest,profiles}));return token;
+}
 export function authorizeChoiceEngineV2(input:CombatInput,token?:ChoiceEngineAuthority):ReadonlyMap<string,ChannelProfile>{
  if(token===undefined)return new Map();
  const scope=token&&issued.get(token);

@@ -30,7 +30,7 @@ export function ownedNewUltraLuxeCollections(state:GameState,scope:ReviewScope,p
  if(state.character?.id!==scope.characterId)return [];
  const a=state.account;
  if(!Array.isArray(projection?.collectionIds))return [];
- return NEW_ULTRA_LUXE_WARDROBE.filter(c=>reviewGrantAllowsFullSet(projection,scope,c.id)&&a.unlockedProfileBackgroundIds?.includes(c.ids.background)&&a.unlockedProfileBorderIds?.includes(c.ids.border));
+ return NEW_ULTRA_LUXE_WARDROBE.filter(c=>c.id!=='ascendant-abyssal-majesty'&&reviewGrantAllowsFullSet(projection,scope,c.id)&&a.unlockedProfileBackgroundIds?.includes(c.ids.background)&&a.unlockedProfileBorderIds?.includes(c.ids.border));
 }
 /** Existing live categories remain unchanged unless the new set is verified and complete.
  * No locked tiles or total-count inflation for non-owners. */

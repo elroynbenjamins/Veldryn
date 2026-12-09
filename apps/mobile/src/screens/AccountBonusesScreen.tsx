@@ -1,8 +1,9 @@
 import {accountText,accountDuration} from '../i18n/account';
 import {useEffect,useMemo,useState} from 'react';
-import {ScrollView,StyleSheet,Text,View} from 'react-native';
+import {Image,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import {accountBonusOverview} from '../core/account-bonuses';
+import {dungeonShopCandyOfferArt} from '../theme/dungeon-shop-candy-art';
 import {DisclosureV2,ScreenTitleV2,SectionV2} from '../components/GameUiV2';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -28,11 +29,14 @@ export function AccountBonusesScreen({state,nowMs}:{state:GameState;nowMs?:numbe
   <ScreenTitleV2 title={a("Bonuses")} domain="magic" summary={a("Active right now on this character.")}/>
 
   {overview.temporaries.length?<SectionV2 title={a("Temporary bonuses")} domain="magic" summary={overview.temporaries.length+' '+a("Active")}>
-   {overview.temporaries.map(row=><View key={row.id} style={s.source}>
+   {overview.temporaries.map(row=>{
+    const candyArt=row.id.startsWith('dungeon-candy:')?dungeonShopCandyOfferArt('dshop_candy_'+row.id.slice('dungeon-candy:'.length)):undefined;
+    return <View key={row.id} style={s.source}>
+    {candyArt?<Image source={candyArt} resizeMode="contain" style={s.candyIcon} accessible={false}/>:null}
     <View style={s.flex}><Text style={s.name}>{a(row.label)}</Text><Text style={s.meta}>{a(row.source)} · {accountDuration(language,row.remainingSeconds)} · {a(row.clock==='real'?'Real time':'Activity time')}{row.queuedSeconds?' · '+accountDuration(language,row.queuedSeconds)+' '+a('queued'):''}</Text>
     <Text style={s.meta}>{row.effects.map(effect=>a(effect.label)).join(' · ')}</Text></View>
     <View>{row.effects.map(effect=><Text key={effect.label} style={s.value}>+{pct(effect.percent)}</Text>)}</View>
-   </View>)}
+   </View>})}
    <Text style={s.subhead}>{a("Combined")}</Text>
    {overview.combinedTemporary.map(effect=><View key={effect.label} style={s.row}><Text style={[s.name,s.flex]}>{a(effect.label)}</Text><Text style={s.value}>+{pct(effect.percent)}</Text></View>)}
   </SectionV2>:null}
@@ -57,6 +61,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  copy:{...typography.body,color:C.muted,lineHeight:20},
  subhead:{...typography.bodyStrong,color:C.muted,marginTop:spacing.xs},
  flex:{flex:1,minWidth:0},
+ candyIcon:{width:36,height:36},
  row:{minHeight:48,flexDirection:'row',alignItems:'center',gap:spacing.sm,borderBottomWidth:1,borderBottomColor:C.line},
  name:{...typography.bodyStrong,color:C.text},
  meta:{...typography.caption,color:C.muted},

@@ -42,7 +42,7 @@ export function wardrobeAnimatedSetPiece(row:Pick<WardrobeRow,'kind'|'id'|'clear
  if(row.kind==='effect')return !!profileEffectDefinition(row.id);
  if(row.kind==='frame')return !!profileAnimatedBorderDefinition(row.id)||row.id===CELESTIAL_IDS.border||row.id===DRACONIC_IDS.border;
  if(row.kind==='scene')return row.id===CELESTIAL_IDS.background||row.id===DRACONIC_IDS.background||PREMIUM_PROFILE_COSMETICS.some(set=>set.backgroundId===row.id);
- if(row.kind==='pet')return row.id===CELESTIAL_IDS.pet||row.id===DRACONIC_IDS.pet||PREMIUM_PROFILE_COSMETICS.some(set=>set.petId===row.id);
+ if(row.kind==='pet')return false;
  return false;
 }
 export function wardrobeDisplaySections(rows:readonly WardrobeRow[]){

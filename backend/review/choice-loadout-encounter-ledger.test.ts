@@ -186,6 +186,37 @@ async function main(){
   assert.throws(()=>applyCatalogChoiceRewardV2({...boosted,account:{...boosted.account,dailySupplies:{...boosted.account.dailySupplies,active:{combat_xp:{...boosted.account.dailySupplies.active.combat_xp,remainingSeconds:3500}}}}},on),/supply_changed/);
   assert.equal(boosted.account.dailySupplies.active.combat_xp.remainingSeconds,3600,'pure quote does not spend charge');
   console.log('PASS: completion-time candy expiry, event currency boundary, frozen XP charge and stale supply rejection');
+  // Apply the release-candidate read/fence against the actual disposable
+  // storage, not a second hand-authored SQL implementation.
+  await db.exec(readFileSync('backend/supabase/release-candidates/gameplay-tree-authority-v2.sql','utf8'));
+  const readTree=async(version:number,account=A,character=C)=>(await db.query<{projection:{accountId:string;characterId:string;gameRevision:number;buildRevision:number;nodes:string[]}}>('select public.read_gameplay_tree_server_v2($1::uuid,$2::uuid,$3) as projection',[account,character,version])).rows[0].projection;
+  const beforeFence=(await db.query<{revision:number;state:typeof state}>('select revision::integer,state from public.online_game_states')).rows[0];
+  const initialTree=await readTree(beforeFence.revision);
+  assert.equal(initialTree.accountId,A);assert.equal(initialTree.characterId,C);
+  assert.equal(initialTree.gameRevision,beforeFence.revision);
+  assert.deepEqual(initialTree.nodes,['WAYFINDER:2:t1','WAYFINDER:2:t2']);
+  await assert.rejects(readTree(beforeFence.revision,B,C),/stale_state/);
+  const permissions=(await db.query<{anon:boolean;authenticated:boolean;service_role:boolean}>("select has_function_privilege('anon','public.read_gameplay_tree_server_v2(uuid,uuid,bigint)','execute') as anon,has_function_privilege('authenticated','public.read_gameplay_tree_server_v2(uuid,uuid,bigint)','execute') as authenticated,has_function_privilege('service_role','public.read_gameplay_tree_server_v2(uuid,uuid,bigint)','execute') as service_role")).rows[0];
+  assert.deepEqual(permissions,{anon:false,authenticated:false,service_role:true});
+  // A legitimate reset advances both build and gameplay revisions atomically.
+  await choices.mutate(A,C,'fence-reset',{action:'tree',slot:0,expectedRevision:initialTree.buildRevision,operation:{kind:'reset'}});
+  await assert.rejects(readTree(beforeFence.revision),/stale_state/);
+  const afterFence=await readTree(beforeFence.revision+1);
+  assert.equal(afterFence.buildRevision,initialTree.buildRevision+1);
+  assert.deepEqual(afterFence.nodes,[]);
+  const savedAfter=(await db.query<{revision:number;state:typeof state}>('select revision::integer,state from public.online_game_states')).rows[0];
+  assert.deepEqual(savedAfter.state,beforeFence.state,'tree save must not overwrite character progress or equipment');
+  assert.equal(savedAfter.revision,beforeFence.revision+1);
+  // A retry is a receipt read, not another gameplay revision bump.
+  await choices.mutate(A,C,'fence-reset',{action:'tree',slot:0,expectedRevision:initialTree.buildRevision,operation:{kind:'reset'}});
+  assert.deepEqual(await readTree(savedAfter.revision),afterFence);
+  // A failed receipt insert rolls back both the tree mutation and its fence.
+  await db.exec("alter table private.combat_v2_choice_loadout_receipts_review_v1 add constraint qa_fence_fail check(request_id<>'fence-fail')");
+  await assert.rejects(choices.mutate(A,C,'fence-fail',{action:'tree',slot:0,expectedRevision:afterFence.buildRevision,operation:{kind:'allocate',nodeId:'WAYFINDER:2:t1'}}));
+  assert.deepEqual(await readTree(savedAfter.revision),afterFence);
+  await db.exec('alter table private.combat_v2_choice_loadout_receipts_review_v1 drop constraint qa_fence_fail');
+  console.log('PASS: service-only saved tree read, exact revision CAS fence, idempotency, rollback and unchanged gameplay state');
+
  }finally{await db.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

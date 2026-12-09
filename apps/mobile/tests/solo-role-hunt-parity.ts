@@ -4,7 +4,8 @@ import {CLASS_COMBAT_STYLES} from '../src/core/class-combat';
 import {combatSustainProjection} from '../src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 
-const selected=['KINGS_ROAD','SUNSCAR','FROSTMARCH','ASHLANDS'];
+// Select actual fixture IDs (not chapter labels) so late regions are exercised.
+const selected=['SILVERBROOK','IRONWOOD','OLD_MINES','KINGS_ROAD','MIRAGE_BASIN','WYRMSPINE','ASHLANDS'];
 const preparations=['prepared','optimized'] as const;
 const average=(values:number[])=>values.reduce((sum,value)=>sum+value,0)/values.length;
 const violations:string[]=[];

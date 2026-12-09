@@ -2,17 +2,17 @@ import {GEM_FAMILIES_V2} from '../src/content/gems-v2';
 import {MERGED_GEM_FORGE_RELEASE_ENABLED,previewGemRefineRecipeV2,previewGemCombineRecipeV2,mergedGemRecipeKnowledgeIdV2,isMergedGemRecipeUnlockedV2,gemRefineRecipeV1,gemCombineRecipeV1,GEM_COMBINE_COSTS_V1} from '../src/core/gem-progression-v1';
 import {upgradeGuideText} from '../src/i18n/upgrade-guide';
 import {createCharacter,newGame} from '../src/core/game';
-import {equippedCanonicalStatGemBonusesV1,equippedGemBonuses,equippedEffectGemBonuses,gearEnhancement,normalizeEnhancementGemSlots,replaceGem,socketGem,unsocketGem} from '../src/core/equipment-enhancement';
+import {MERGED_GEM_SOCKET_RELEASE_ENABLED,gemSocketKind,equippedCanonicalStatGemBonusesV1,equippedGemBonuses,equippedEffectGemBonuses,gearEnhancement,normalizeEnhancementGemSlots,replaceGem,socketGem,unsocketGem} from '../src/core/equipment-enhancement';
 import {startGemCombine,startGemRefinement,claimForgeJob,equipmentCraftQueueModel,normalizeEquipmentCraftingQueue} from '../src/core/equipment-crafting-queue';
 import {availableGemCombinesV1,availableGemRefinementsV1,availableGemResearchV1,claimResonanceCacheV1,dismantleGemV1,gemCodexRowsV1,gemCombineRecipeIdV1,gemCombineSuccessPercentV1,gemCombineSucceededV1,gemRefineRecipeIdV1,GEM_REFINE_COSTS_V1,formatGemValueV1,recommendedEffectFamiliesV1,researchEffectGemV1,resonanceCacheStatusV1,resonanceForFamilyV1} from '../src/core/gem-progression-v1';
 import {V33_EQUIPMENT_RECIPES} from '../src/content/equipment-recipes-v33';
-import {itemDef} from '../src/content/items';
+import {itemDef,ITEMS,isMergedGemItemId} from '../src/content/items';
 import {gemRollPercentFromUnitV1,gemRolledValueV1,gemValueRangeV1} from '../src/content/gems-v1';
 import {executeGameCommand} from '../src/core/game-commands';
 import {totalXpAtLevel} from '../src/core/progression';
 import {RECIPES} from '../src/content/skills';
 import {MONSTERS} from '../src/content/monsters';
-import {gemPouch,gemStorageQuantity} from '../src/core/gem-pouch';
+import {gemPouch,gemStorageQuantity,isGemPouchItemId,normalizeGemPouch,storePouchGem,consumeGemFromStorage} from '../src/core/gem-pouch';
 
 function ok(value:unknown,message:string){if(!value)throw new Error(message)}
 const t1Ironwarden=V33_EQUIPMENT_RECIPES.filter(row=>row.classId==='IRONWARDEN'&&row.v33EquipmentTier==='T1');
@@ -241,3 +241,33 @@ for(const id of ['gem_refine:stat_might:g1','gem_refine:stat2_missing:g1','gem_r
 for(const id of ['gem_combine:stat_might:g1','gem_combine:effect2_missing:g1','gem_combine:stat2_might:g5'])ok(!previewGemCombineRecipeV2(id),'Invalid merged combination rejected');
 ok(!!gemRefineRecipeV1('gem_refine:stat_might:g1')&&!!gemCombineRecipeV1('gem_combine:stat_might:g1'),'Legacy jobs remain resolvable');
 console.log('PASS: merged gem recipe candidates preserve identity, grade and cost; release gate closed');
+
+
+ok(!MERGED_GEM_SOCKET_RELEASE_ENABLED,'Merged socket mutation must remain gated');
+const mergedStacks=GEM_FAMILIES_V2.flatMap(family=>([1,2,3,4,5] as const).flatMap(grade=>['gem','raw_gem'].map(prefix=>({itemId:prefix+':'+family.familyId+':g'+grade,quantity:grade}))));
+ok(mergedStacks.length===210,'Expected all 210 merged item variants');
+for(const row of mergedStacks){
+ const definition=itemDef(row.itemId);
+ ok(definition.id===row.itemId&&isMergedGemItemId(row.itemId)&&isGemPouchItemId(row.itemId),'Recognize exact new gem in custody');
+ ok(!ITEMS.some(item=>item.id===row.itemId),'Unreleased gem not enumerated for rewards');
+ if(definition.type==='gem')ok(gemSocketKind(row.itemId)===definition.gemKind,'Recognize correct socket kind without enabling mutation');
+}
+const overflowPouch=normalizeGemPouch({capacity:30,stacks:[...mergedStacks,{itemId:'gem:stat_might:g5',quantity:7},...mergedStacks.slice(0,1)]});
+ok(overflowPouch.stacks.length===211,'Do not truncate existing pouch stacks above capacity');
+ok(overflowPouch.stacks.find(row=>row.itemId===mergedStacks[0].itemId)?.quantity===2,'Exact item stacking only');
+ok(overflowPouch.stacks.find(row=>row.itemId==='gem:stat_might:g5')?.quantity===7,'Legacy ownership remains independent');
+const normalizedMixed=normalizeEnhancementGemSlots({statGemId:'gem:stat2_might:g5',effectGemId:'gem:effect_mercy:g5',statGemRollPercent:120,effectGemRollPercent:115});
+ok(normalizedMixed.statGemId==='gem:stat2_might:g5'&&normalizedMixed.statGemRollPercent===120&&normalizedMixed.effectGemId==='gem:effect_mercy:g5'&&normalizedMixed.effectGemRollPercent===115,'Mixed saved socket identities and rolls survive normalization');
+const storageState=createCharacter(newGame(10),'IRONWARDEN','Mixed custody','male');
+const modernId='gem:stat2_might:g5',oldId='gem:stat_might:g5';
+const ownedMixed=storePouchGem(storePouchGem(storageState,modernId,2),oldId,3);
+const afterMixed=consumeGemFromStorage(ownedMixed,modernId,1);
+ok(gemStorageQuantity(afterMixed,modernId)===1&&gemStorageQuantity(afterMixed,oldId)===3,'Consuming new gem never consumes a legacy alias');
+const beforeBlocked=JSON.stringify(ownedMixed);
+for(const operation of [socketGem,replaceGem]){
+ let blocked=false;
+ try{operation(ownedMixed,'basic_sword',modernId,.5);}catch(error){blocked=String(error).includes('New gem sockets are not available yet');}
+ ok(blocked,'New socket mutation remains gated');
+}
+ok(JSON.stringify(ownedMixed)===beforeBlocked,'Blocked socket cannot alter ownership or equipment');
+console.log('PASS: merged gem custody and socket recognition; new socket writes disabled');

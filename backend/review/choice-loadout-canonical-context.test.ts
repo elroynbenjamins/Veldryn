@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
 import {projectConfirmedTreeEffectsV2,treeSpeedDeltaV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {resolveCanonicalFirstChoiceV2} from './choice-loadout-initializer';
+import {planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2} from '../src/server/combat/v2/choice-loadout-review';
 import {projectFrozenChoiceGameplayV2,projectFrozenChoiceStoryBossV2,projectFrozenChoiceHuntV2,frozenChoiceHuntReservationIdV2} from './choice-loadout-live-stat-projection';
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
 import {compileConstellationV2} from '../src/server/combat/v2/stat-tree-constellation-authority';
@@ -184,6 +185,29 @@ async function main(){
  const initTx:CombatV2RewardSqlTransaction={query:async <Row>(sql:string)=>{assert.match(sql,/to_regclass/);return {rows:[{old_tree:competing?'old_tree':null,old_build:null}] as unknown as Row[]};}};
  const initial=await resolveCanonicalFirstChoiceV2(initTx,ctx.context,game());
  assert.deepEqual(initial.builds.presets,[null,null]);assert.deepEqual(initial.trees,[null,null]);assert.equal(initial.builds.revision,0);
+ // Single production slot inherits currently equipped copies at freeze.
+ // No equipment writes and no automatic slot activation in the saved state.
+ const prodResolve=createCanonicalChoiceContextResolverV2({resolveCombatSlots:async()=>[0],readActivity:async()=>activity,inheritSingleSlotEquipment:true});
+ const prod=(await prodResolve(tx,scope,game(equipped))).context;
+ assert.deepEqual(prod.inheritedCombatGear,{[gear.slot!]:current.id});
+ const prodEmpty=await resolveCanonicalFirstChoiceV2(initTx,prod,game(equipped));
+ const created=planChoiceLoadoutMutationV2(prodEmpty,prod,{action:'create',slot:0,expectedRevision:0,name:'Combat',selected:{specializationId:null,equipment:{},activeSkills:[],talentRanks:{},signaturePassiveIds:[],capstoneId:null}});
+ assert.equal(created.builds.selectedSlot,null);
+ assert.deepEqual(created.builds.presets[0]!.selected.equipment,{});
+ const allocated=planChoiceLoadoutMutationV2(created,prod,{action:'tree_route',slot:0,expectedRevision:1,nodeIds:nodes});
+ const inherited=selectedChoiceLoadoutV2(allocated,prod,C);
+ assert.deepEqual(inherited.selected.equipment,{[gear.slot!]:current.id});
+ assert.deepEqual(inherited.source.selectedNodeIds,[...nodes].sort());
+ assert.equal(inherited.effects.attackFlat,1);
+ assert.equal(inherited.releaseActivation,false);
+ assert.deepEqual(allocated.builds.presets[0]!.selected.equipment,{});
+ assert.throws(()=>selectedChoiceLoadoutV2(allocated,{...prod,inheritedCombatGear:null},C),/inherited_equipment_unresolved/);
+ assert.throws(()=>selectedChoiceLoadoutV2(allocated,ctx.context,C),/active_slot_required/);
+ const unresolved=(await prodResolve(tx,scope,game())).context;
+ assert.equal(unresolved.inheritedCombatGear,null);
+ assert.equal(JSON.stringify(equipped),exactBefore);
+ assert.equal(JSON.stringify(state),before);
+ console.log('PASS: save-only production slot freezes exact current gear without equipping, handles legacy unresolved copies and never claims release activation');
  competing=true;await assert.rejects(resolveCanonicalFirstChoiceV2(initTx,ctx.context,game()),/legacy_reconciliation_required/);
  assert.equal(JSON.stringify(state),before);assert.equal(ctx.context.busyReason,undefined);
  assert.deepEqual(ctx.context.allowedSlots,[0,1]);assert.ok(ctx.context.verified.ownedInstanceIds.has(bank.id));

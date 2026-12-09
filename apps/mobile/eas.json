@@ -83,6 +83,14 @@
       },
       "node": "22.16.0"
     },
+    "staging-choice": {
+      "extends": "staging",
+      "distribution": "internal",
+      "env": {
+        "EXPO_NO_DOTENV": "1",
+        "EXPO_PUBLIC_STAGING_CHOICE_SAVE": "true"
+      }
+    },
     "ios-simulator": {
       "extends": "staging",
       "distribution": "internal",

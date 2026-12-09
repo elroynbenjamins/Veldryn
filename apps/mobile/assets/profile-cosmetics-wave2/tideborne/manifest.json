@@ -5,8 +5,8 @@
     432
   ],
   "portraitSize": [
-    256,
-    256
+    512,
+    512
   ],
   "effectPeriodMs": 13200,
   "glowClockMs": 12000,
@@ -279,15 +279,6 @@
       "sha256": "bc804bb36952b7b4fb36600c82fc9cc8b7ca66324387282329a4af8e66750045",
       "bytes": 441
     },
-    "corsair.png": {
-      "size": [
-        256,
-        256
-      ],
-      "mode": "RGBA",
-      "sha256": "4a256705d8217c6cf405f8ee2d9cfd0adbc0de129f866c93eb29392b906c835b",
-      "bytes": 140180
-    },
     "pearl-glint.png": {
       "size": [
         64,
@@ -315,15 +306,6 @@
       "sha256": "71933470baa03976194ec798ba0ef1c5972839c6629483a662caec434c5b7e42",
       "bytes": 363
     },
-    "siren.png": {
-      "size": [
-        256,
-        256
-      ],
-      "mode": "RGBA",
-      "sha256": "1682ceff2051d3dc58bcec37bb328afc034bba329e2b5e988a89045798c048bd",
-      "bytes": 144781
-    },
     "static-effect.png": {
       "size": [
         768,
@@ -332,6 +314,24 @@
       "mode": "RGBA",
       "sha256": "fb099f52bbabacd789740d922c4dca8a5e3d1290261ad582602ab170c1862b7c",
       "bytes": 2411
+    },
+    "siren.webp": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "sha256": "fb89507ee69a5ae932bcd6fe736f29f38ef10a7ee7662e74271a470035c440a7",
+      "bytes": 296024
+    },
+    "corsair.webp": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "sha256": "b3dd5c67dcc51506a62c64bc8708a84fe376a458585cda7301292d7e82ede7d7",
+      "bytes": 265338
     }
   },
   "portraitReview": {
@@ -339,7 +339,7 @@
     "change": "edge crop to remove concept-sheet corner trim; original item IDs and backgrounds retained",
     "nativeReview": "pending"
   },
-  "portraitTreatment": "Regenerated borderless transparent bust candidates; same collection identity and IDs; native visual approval pending.",
+  "portraitTreatment": "Owner-approved 512px lossless WebP remaster; original portrait IDs preserved",
   "historicalReviewMetrics": [
     {
       "size": [

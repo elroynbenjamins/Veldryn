@@ -2,45 +2,17 @@
   "apps/mobile/assets/ascendant/stormforged/steel_crown_v2.webp": {
     "width": 1020,
     "height": 615,
-    "bytes": 119716,
-    "sha256": "3c2774af8bda91a3a7fbc3e6cb850bb397d34f61d7ad40a5becdc03a8f46492f",
-    "alpha_gt_32_fraction": 0.21165,
-    "protected_max_alpha": 0,
-    "all_maxes": [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-    ]
+    "bytes": 259106,
+    "sha256": "47c83fc0851268a7f3b8e3b099155940035f67a74ad60089dccb205d99bb616c",
+    "alpha_gt_32_fraction": 0.23183,
+    "protected_max_alpha": 0
   },
   "apps/mobile/assets/ascendant/stormforged/steel_crown_v2_standard.webp": {
     "width": 1024,
     "height": 576,
-    "bytes": 116826,
-    "sha256": "2216104f3aea5b35beedb7bab30fd8a2e425019c89a09b4010f36c6032b624de",
-    "alpha_gt_32_fraction": 0.22073,
-    "protected_max_alpha": 0,
-    "all_maxes": [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-    ]
+    "bytes": 243586,
+    "sha256": "81bbfd091ee6d46deb7b2998e6e9ad3b9376e227624f3709fa89b27dee4bb363",
+    "alpha_gt_32_fraction": 0.23158,
+    "protected_max_alpha": 0
   }
 }

@@ -46,7 +46,7 @@ for(const c of variants){
    const lower=Math.max(...(['lower50','lower60'] as const).flatMap(k=>[0,1,2,3].map(i=>measure(boss,k,i,sample,penalty).wins)));
    return {q50:best(q50),q25:best(q25),noTonic,lower,bare:measure(boss,'bare',0,sample).wins,tonics:q50.map(x=>x.wins),seconds:c.prefix==='fallen'?q50[1].seconds:Math.max(...q50.map(x=>x.seconds))};
   };
-  const penalty=c.profile==='launch'&&c.prefix!=='fallen'?PENALTIES[1]:undefined;
+  const penalty=c.profile==='launch'&&c.prefix!=='fallen'?PENALTIES[c.prefix==='frost-wyrm'?2:1]:undefined;
   const original=report(c.boss,seeds,penalty);
   const baselineHoldout=report(c.boss,holdoutSeeds,penalty);
   console.log('BOSS_CALIBRATION_BASELINE '+JSON.stringify({profile:c.profile,level:c.level,boss:c.boss.id,class:id,...original,holdout:baselineHoldout,slots:Object.keys(states.q50.character!.equipment).length}));

@@ -1,6 +1,6 @@
 import {skillAffinityModifiers} from './class-skill-affinities';
 import {itemDef} from '../content/items';
-import {gemFamilyV2,gemItemIdV2,rawGemItemIdV2,GEM_GRADE_LABEL_V2} from '../content/gems-v2';
+import {gemFamilyV2,gemItemIdV2,rawGemItemIdV2,gemRecipeIdV2,GEM_GRADE_LABEL_V2} from '../content/gems-v2';
 import {GEM_GRADE_LABEL_V1,MOBILE_GEM_FAMILIES_V1,mobileGemFamilyV1,mobileGemItemIdV1,mobileRawGemItemIdV1,type MobileGemGradeV1,normalizeGemRollPercentV1,gemRolledValueV1,gemValueRangeV1} from '../content/gems-v1';
 import type {ClassId,GameState,ItemStack} from './types';
 import {levelFromXp,totalXpAtLevel} from './progression';
@@ -303,7 +303,7 @@ export function formatGemRollRangeV1(familyId:string,grade:MobileGemGradeV1){
 export const MERGED_GEM_FORGE_RELEASE_ENABLED=false as const;
 export function mergedGemRecipeKnowledgeIdV2(familyId:string):string|undefined{
  const family=gemFamilyV2(familyId);
- return family?.kind==='effect'?'recipe_gem_'+familyId:undefined;
+ return family?.kind==='effect'?gemRecipeIdV2(familyId):undefined;
 }
 export function isMergedGemRecipeUnlockedV2(familyId:string,knowledge:readonly string[]){
  const family=gemFamilyV2(familyId);

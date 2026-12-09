@@ -1,4 +1,7 @@
-import {useMemo} from 'react';
+import {accountText} from '../i18n/account';
+import {useMemo,useState} from 'react';
+import {ResourceCodexDetailSheet} from '../screens/ResourceCodexScreen';
+import {resourceCodexEntryById} from '../core/resource-codex';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import type {GatheringToolDef} from '../content/gathering-tools';
@@ -20,6 +23,7 @@ export function ToolRecipeInlinePanel({state,tool,blueprintDestination,onNavigat
   onNavigate?:(destination:WorkingTowardDestination)=>void;onOpenSmithing:()=>void;
 }){
   const {gt,language}=useGameplayText();
+  const [materialId,setMaterialId]=useState<string|null>(null);
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   const f=(amount:number)=>formatGameNumber(amount,state.settings.numberMode,language);
   const count=(id:string)=>[...state.inventory.stacks,...state.bank.stacks].reduce((total,stack)=>total+(stack.itemId===id?stack.quantity:0),0);
@@ -56,7 +60,7 @@ export function ToolRecipeInlinePanel({state,tool,blueprintDestination,onNavigat
             <View style={s.track}><View style={[s.fill,{backgroundColor:enough?C.good:C.warning,width:(progress+"%") as `${number}%`}]}/></View>
           </View>
           <Text style={[s.quantity,{color:enough?C.good:C.warning}]}>{f(input.owned)}/{f(input.quantity)}</Text>
-          {!enough&&input.source&&onNavigate?<Pressable accessibilityRole="button" accessibilityLabel={gt("Find source")+": "+localizedItemName(language,input.itemId)} hitSlop={6} onPress={()=>onNavigate(input.source!.destination)} style={({pressed})=>[s.find,pressed&&s.pressed]}><Text style={s.findText}>›</Text></Pressable>:<View style={s.find}/>}
+          {resourceCodexEntryById(input.itemId)?<Pressable accessibilityRole="button" accessibilityLabel={accountText(language,'Where to get it')+': '+localizedItemName(language,input.itemId)} accessibilityState={{expanded:materialId===input.itemId}} onPress={()=>setMaterialId(old=>old===input.itemId?null:input.itemId)} style={s.find}><Text style={s.findText}>{materialId===input.itemId?'−':'›'}</Text></Pressable>:!enough&&input.source&&onNavigate?<Pressable accessibilityRole="button" accessibilityLabel={gt("Find source")+": "+localizedItemName(language,input.itemId)} hitSlop={6} onPress={()=>onNavigate(input.source!.destination)} style={({pressed})=>[s.find,pressed&&s.pressed]}><Text style={s.findText}>›</Text></Pressable>:<View style={s.find}/>}
         </View>;
       })}
       <View style={[s.ingredient,s.lastRow]}>
@@ -66,6 +70,7 @@ export function ToolRecipeInlinePanel({state,tool,blueprintDestination,onNavigat
         <View style={s.find}/>
       </View>
     </View>
+    {materialId?<ResourceCodexDetailSheet embedded key={materialId} itemId={materialId} state={state} onClose={()=>setMaterialId(null)} onNavigateSource={onNavigate}/>:null}
     {!availability.ready?<Text accessibilityLiveRegion="polite" style={[s.status,{color:C.warning}]}>{availability.reason}</Text>:null}
     <GameButton title={availability.ready?gt("Craft {name}",{name:localizedItemName(language,tool.id)}):gt("Open in Smithing")} onPress={onOpenSmithing} tone="primary"/>
   </View>;

@@ -31,7 +31,16 @@ export function ultraLuxeGradientColor(id:UltraLuxeGradientId,position:number,ph
  const row=ultraLuxeGradient(id);
  if(!row)return undefined;
  const direction=row.motion==='tidal'||row.motion==='temporal'?-1:1;
- const t=cycle(position*.78+direction*phase);
+ const p=cycle(phase);
+ // Four retained collections use different spatial wavelengths and softly
+ // modulated speeds, but retain the same five-second shared ticker and RGB
+ // palettes projected by the existing server. Historical styles are unchanged.
+ const wave=row.motion==='ember'?{span:.84,drift:.032,offset:0}:
+  row.motion==='temporal'?{span:.94,drift:.042,offset:.25}:
+  row.motion==='petal'?{span:.62,drift:.026,offset:.50}:
+  row.motion==='storm'?{span:.89,drift:.036,offset:.75}:null;
+ const drift=wave?wave.drift*(Math.sin(2*Math.PI*(p+wave.offset))-Math.sin(2*Math.PI*wave.offset)):0;
+ const t=cycle(position*(wave?.span??.78)+direction*(p+drift));
  const peak=row.motion==='storm'?.23:row.motion==='ember'?.30:row.motion==='petal'?.39:.34;
  const tail=row.motion==='storm'?.62:row.motion==='temporal'?.68:.72;
  const [a,b,c]=row.colors;

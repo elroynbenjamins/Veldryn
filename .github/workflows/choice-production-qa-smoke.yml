@@ -1,0 +1,58 @@
+name: Choice loadouts production QA smoke (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Read-only by default; writes require a dedicated disposable QA character.
+        type: choice
+        required: true
+        default: READ_ONLY
+        options:
+          - READ_ONLY
+          - I_UNDERSTAND_PRODUCTION_QA_CHOICE_WRITES
+  pull_request:
+    paths:
+      - 'tools/choice-production-endpoint-smoke.mjs'
+      - 'tools/test-choice-production-endpoint-smoke.mjs'
+      - '.github/workflows/choice-production-qa-smoke.yml'
+permissions:
+  contents: read
+concurrency:
+  group: choice-production-qa-smoke
+  cancel-in-progress: false
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check tools/choice-production-endpoint-smoke.mjs
+      - run: node tools/test-choice-production-endpoint-smoke.mjs
+  qa:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: syntax
+    environment: supabase-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Authenticate exact dedicated QA identity and exercise deployed endpoint
+        env:
+          CHOICE_PROD_SMOKE_MODE: ${{ inputs.mode }}
+          CHOICE_PROD_QA_ACCOUNT_ID: ${{ secrets.CHOICE_PROD_QA_ACCOUNT_ID }}
+          CHOICE_PROD_QA_CHARACTER_ID: ${{ secrets.CHOICE_PROD_QA_CHARACTER_ID }}
+          CHOICE_PROD_QA_EMAIL: ${{ secrets.CHOICE_PROD_QA_EMAIL }}
+          CHOICE_PROD_QA_PASSWORD: ${{ secrets.CHOICE_PROD_QA_PASSWORD }}
+        run: node tools/choice-production-endpoint-smoke.mjs
+      - name: Scope
+        if: always()
+        run: echo 'Dedicated QA identity only. No deploy, environment flag edits, database migration, gameplay, equipment or reward mutations. Write mode may create a QA draft and retain receipts; exact edits are restored using revision checks.' >> "$GITHUB_STEP_SUMMARY"

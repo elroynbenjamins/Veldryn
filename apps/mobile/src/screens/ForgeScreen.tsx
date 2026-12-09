@@ -14,11 +14,11 @@ type Profession='smithing'|'tailoring'|'enchanting';
 type Section='workshop'|'queue'|'mastery';
 type Props={state:GameState;now:number;onOpenProfession:(id:Profession)=>void;queueProps:ComponentProps<typeof EquipmentCraftQueuePanel>;
  /** Craft/claim actions for the combined Equipment 2.0 Workshop tab. */
- workshopForge?:WorkshopForgeActionsV2};
+ workshopForge?:WorkshopForgeActionsV2;onNavigate?:(destination:import('../core/working-toward').WorkingTowardDestination)=>void;onOpenCompanions?:()=>void};
 const MILESTONES=[{level:25,luck:5},{level:50,luck:10},{level:75,luck:15}] as const;
 
 /** One Forge screen, shared by every profession; recipe requirements stay with professions. */
-export function ForgeScreen({state,now,onOpenProfession,queueProps,workshopForge}:Props){
+export function ForgeScreen({state,now,onOpenProfession,queueProps,workshopForge,onNavigate,onOpenCompanions}:Props){
  const C=useGameTheme(),{gt,gl}=useGameplayText(),styles=useMemo(()=>createStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  // Open on the Workshop unless crafts are queued or waiting to be claimed.
@@ -86,7 +86,7 @@ export function ForgeScreen({state,now,onOpenProfession,queueProps,workshopForge
       </Pressable>)}
     </View>
    </>:null}
-   {section==='workshop'&&workshopForge?<WorkshopV2 state={state} embedded forge={workshopForge} onScreenChange={()=>scrollRef.current?.scrollTo({y:0,animated:false})}/>:null}
+   {section==='workshop'&&workshopForge?<WorkshopV2 state={state} embedded forge={workshopForge} onNavigate={onNavigate} onOpenCompanions={onOpenCompanions} onScreenChange={()=>scrollRef.current?.scrollTo({y:0,animated:false})}/>:null}
    {section==='mastery'?<View style={styles.panel}>
     <Text style={styles.panelTitle}>{gt('Mastery benefits')}</Text>
     <View style={styles.line}><Text style={styles.label}>{gt('Crafting speed')}</Text><Text style={styles.value}>+{speed}%</Text></View>

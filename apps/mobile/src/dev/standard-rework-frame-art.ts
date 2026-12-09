@@ -15,17 +15,21 @@ export function standardReworkFrameReview(id:string){
  return STANDARD_REWORK_FRAME_REVIEW.find(row=>row.borderId===id)?.source;
 }
 
-// Amethyst has its approved, dedicated high-resolution pair. The other
-// thumbnails are review placeholders only; do not certify them for runtime.
-const nightreaverThumb=require('../../assets/profile-backgrounds/bg_nightreaver.webp') as ImageSourcePropType;
-const sunforgedThumb=require('../../assets/profile-backgrounds/bg_sunforged_crown.webp') as ImageSourcePropType;
+// All three replacement scenes now have their approved, dedicated HD pairs.
+// This art registry remains review-only until complete bundles are certified.
 const backgrounds:Readonly<Record<(typeof STANDARD_REWORK_REPLACEMENTS)[number]['setKey'],{sources:CardBackgroundSources;fullResolution:boolean}>>={
- nightreaver:{sources:{wide:nightreaverThumb,square:nightreaverThumb},fullResolution:false},
+ nightreaver:{sources:{
+  wide:require('../../assets/card-backgrounds/scene_nightreaver_wide_v2.webp'),
+  square:require('../../assets/card-backgrounds/scene_nightreaver_square_v2.webp'),
+ },fullResolution:true},
  'amethyst-sanctum':{sources:{
   wide:require('../../assets/card-backgrounds/scene_amethyst_sanctum_wide_v2.webp'),
   square:require('../../assets/card-backgrounds/scene_amethyst_sanctum_square_v2.webp'),
  },fullResolution:true},
- 'sunforged-crown':{sources:{wide:sunforgedThumb,square:sunforgedThumb},fullResolution:false},
+ 'sunforged-crown':{sources:{
+  wide:require('../../assets/card-backgrounds/scene_sunforged_crown_wide_v2.webp'),
+  square:require('../../assets/card-backgrounds/scene_sunforged_crown_square_v2.webp'),
+ },fullResolution:true},
 };
 export function standardReworkSceneReview(id:string){
  const row=STANDARD_REWORK_REPLACEMENTS.find(row=>row.borderId===id);

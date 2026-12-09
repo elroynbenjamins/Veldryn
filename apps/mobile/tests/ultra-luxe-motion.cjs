@@ -208,3 +208,18 @@ assert(!drLayer.includes('Animated.loop(')&&!drLayer.includes('setInterval('));
 assert(drLayer.includes('pointerEvents="none"')&&drLayer.includes('useMemo('));
 assert(dragonScene.includes('running?<DraconicBorderLight'));
 console.log('Draconic parity: rising embers, staggered molten ornament pulses, safe perimeter and equal native node budget passed.');
+
+const {draconicHeatTrack}=mod.exports;
+const heat=[0,1,2].map(draconicHeatTrack);
+for(const t of heat){
+ assert.equal(t.phase.length,97);
+ for(const [values,min,max] of [[t.opacity,0,.9],[t.lift,-23,0],[t.stretch,.65,1.3]]){
+  assert.equal(values.length,t.phase.length);
+  assert.equal(values[0],values.at(-1));
+  assert(values.every(v=>Number.isFinite(v)&&v>=min-1e-9&&v<=max+1e-9));
+ }
+ assert(t.opacity.some((v,i)=>t.phase[i]<=4/24&&v>.25));
+}
+assert(heat[0].opacity.indexOf(Math.max(...heat[0].opacity))<heat[2].opacity.indexOf(Math.max(...heat[2].opacity)));
+assert(fx.includes('draconicHeatTrack(i)'));
+console.log('PASS: staggered molten channels on the existing clock');

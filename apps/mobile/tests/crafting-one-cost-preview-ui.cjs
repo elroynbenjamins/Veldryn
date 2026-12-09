@@ -14,7 +14,10 @@ assert.ok(equipment.includes('recipe.gold*craftCount'));
 assert.ok(equipment.includes("craftMax<1?unavailableCraftLabel:craftCount+' × '"));
 assert.ok(equipment.includes('disabled={!ready||craftMax<1||craftPending}'));
 const ingredients=read('IngredientList.tsx');
-assert.ok(recipes.includes('numberMode={state.settings.numberMode} compact/>'));
+// The compact cost preview also exposes the selected ingredient in the Codex.
+const ingredientTag=recipes.match(/<IngredientList\b[^\n]*?\/>/)?.[0]??'';
+assert.match(ingredientTag, /numberMode=\{state\.settings\.numberMode\}\s+compact\b/, 'Ingredient costs must remain compact and respect number mode');
+assert.match(ingredientTag, /onInspect=\{setMaterialId\}/, 'Ingredient inspection must preserve the shared Codex link');
 assert.ok(ingredients.includes('ItemArtwork itemId={input.itemId} size={compact?28:32}'));
 
 assert.ok(recipes.includes('quantity=planningMax>0?Math.min(planningMax,Math.max(1,wantedQuantity)):1;'));

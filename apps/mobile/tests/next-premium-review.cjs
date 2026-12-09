@@ -108,6 +108,7 @@ for(const theme of ['petal-waltz','thunder-pulse']){
   const accented=sig.nextPremiumSignatureTracks(theme,base,layer,true);
   assert.equal(accented.length,base.length);assert.equal(sig.nextPremiumSignatureTracks(theme,base,layer,false),base);
   assert(accented.some((track,k)=>track.frames.some((f,i)=>f.opacity>base[k].frames[i].opacity+.01)));
+  assert(accented.some((track,k)=>track.frames.slice(0,13).some((f,i)=>f.opacity>base[k].frames[i].opacity+.01)),'full-set accent must be visible in first three seconds');
   for(const [k,track] of accented.entries()){
    assert.deepEqual(track.frames[0],track.frames.at(-1));
    for(const [i,f] of track.frames.entries()){
@@ -115,6 +116,7 @@ for(const theme of ['petal-waltz','thunder-pulse']){
     assert.deepEqual({...f,opacity:0},{...original,opacity:0});
     const cap=layer==='border'?.84:track.kind==='haze'?.10:track.kind==='light'?.23:theme==='petal-waltz'?.68:.52;
     assert(f.opacity>=original.opacity-1e-9&&f.opacity<=cap+1e-9);
+    if(['rail','petal','mote'].includes(track.kind)&&original.opacity===0)assert.equal(f.opacity,0,'hidden return must remain invisible');
     assert(layer==='border'?m.nextPremiumOrnamentFits(f,track.radius):env.nextPremiumEnvironmentFits(f,track.radius));
     signatureChecks+=3;
    }

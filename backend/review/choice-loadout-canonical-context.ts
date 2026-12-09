@@ -124,8 +124,8 @@ export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV
   const commerce=await readCanonicalChoiceCommerceV2(tx,scope,game);
   const evidence:SlotEvidence={accountId:scope.accountId,characterId:scope.characterId,gameRevision:game.revision,...commerce,legacyPresetIndices:Object.freeze([...inventory.legacyPresetIndices])};
   const slots=await deps.resolveCombatSlots(tx,Object.freeze(evidence));
-  if(!Array.isArray(slots)||slots.length<1||slots.length>2||!slots.includes(0)||new Set(slots).size!==slots.length||slots.some(s=>s!==0&&s!==1))return fail('combat_slot_policy');
-  const activity=await deps.readActivity(tx,scope,structuredClone(game));
+  if(!Array.isArray(slots)||slots.length<1||slots.length>2||slots.length>commerce.existingActivitySlotCount||!slots.includes(0)||new Set(slots).size!==slots.length||slots.some(s=>s!==0&&s!==1))return fail('combat_slot_policy');
+  const activity=await deps.readActivity(tx,Object.freeze({...scope}),structuredClone(game));
   if(!activity||activity.accountId!==scope.accountId||activity.characterId!==scope.characterId||activity.gameRevision!==game.revision||
     !Array.isArray(activity.checked)||activity.checked.length!==CHOICE_ACTIVITY_GUARDS_V2.length||new Set(activity.checked).size!==CHOICE_ACTIVITY_GUARDS_V2.length||
     CHOICE_ACTIVITY_GUARDS_V2.some(mode=>!activity.checked.includes(mode))||

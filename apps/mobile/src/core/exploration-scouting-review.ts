@@ -2,6 +2,7 @@
 import {EXPLORATION_ROUTES,explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier} from '../content/exploration';
 import {LAUNCH_ZONE_BANDS} from '../../../../backend/src/server/progression/v2/combat-launch-balance';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
+import {LEGACY_AREA_TO_REGION} from '../content/regional-areas';
 import {companionServerDefinition} from '../../../../backend/src/server/companions/content';
 import {busyCompanionIds} from '../../../../backend/src/server/companions/assignments';
 import type {CompanionAssignment,OwnedCompanionSnapshot} from '../../../../backend/src/server/companions/domain';
@@ -19,10 +20,12 @@ export function scoutingTrainingMinutes(kind:ScoutKind,minutes?:number){
  return value as ScoutTrainingMinutes;
 }
 /** Launch area level is descriptive only; mapping remains Exploration-gated. */
-const launchAreaLevel=(zoneId:string,areaId:string|undefined)=>LAUNCH_ZONE_BANDS.find(z=>z.region===zoneId&&z.id===areaId)?.min;
+// The world now uses promoted region IDs; the old area ID is retained only for catalogue parity.
+const launchArea=(zoneId:string)=>[...LAUNCH_ZONE_BANDS].reverse().find(z=>LEGACY_AREA_TO_REGION[z.id]===zoneId);
+const launchAreaLevel=(zoneId:string)=>launchArea(zoneId)?.min;
 export type ScoutRoute={id:string;legacyId:string;zoneId:string;name:string;areaId?:string;requiredExplorationLevel:number;legacyCharacterLevel:number;launchAreaLevel?:number;prerequisite?:string;targetRegion?:string;monsterId?:string;seconds:number;xp:number;released:boolean};
 export const SCOUT_ROUTES:readonly ScoutRoute[]=[...EXPLORATION_ROUTES.map(r=>({
- id:'scout2:'+r.id,legacyId:r.id,zoneId:r.zoneId,name:r.name,requiredExplorationLevel:r.requiredExplorationLevel,legacyCharacterLevel:r.requiredLevel,launchAreaLevel:launchAreaLevel(r.zoneId,undefined),
+ id:'scout2:'+r.id,legacyId:r.id,zoneId:r.zoneId,name:r.name,requiredExplorationLevel:r.requiredExplorationLevel,legacyCharacterLevel:r.requiredLevel,areaId:launchArea(r.zoneId)?.id,launchAreaLevel:launchAreaLevel(r.zoneId),
  prerequisite:r.prerequisiteRouteId??({SCOUT_SILVERBROOK:'SCOUT_GREENFIELDS',SCOUT_IRONWOOD:'SCOUT_SILVERBROOK',SCOUT_OLD_MINES:'SCOUT_IRONWOOD',SCOUT_KINGS_ROAD:'SCOUT_OLD_MINES',SCOUT_SUNSCAR:'SCOUT_KINGS_ROAD',SCOUT_FROSTMARCH:'SCOUT_SUNSCAR_CROWN'} as Record<string,string>)[r.id],
  targetRegion:r.unlockZoneId,monsterId:r.unlockMonsterId,seconds:r.seconds,xp:r.xp,
  released:WORLD_ZONES.some(z=>z.id===r.zoneId&&!worldZoneInDevelopment(z))

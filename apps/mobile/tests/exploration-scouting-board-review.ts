@@ -21,7 +21,11 @@ assert.equal(collection?.regions[0].count,2);
 assert.equal(scoutingBoardReview(state,authority,[],2,200,{...account,accountId:'other'}).collection,undefined);
 
 import {SCOUTING_ELITES,scoutingEliteAccessReview} from '../../../backend/src/server/exploration/scouting-elite-review';
-import {SCOUT_ROUTES} from '../src/core/exploration-scouting-review';
+import {SCOUT_ROUTES,scoutingPreferredAffinities} from '../src/core/exploration-scouting-review';
+import {SCOUT_OPTIONAL_MISSIONS} from '../src/core/exploration-scouting-missions-review';
+assert.ok(SCOUT_OPTIONAL_MISSIONS.every(m=>SCOUT_ROUTES.some(r=>r.released&&r.id===m.routeId)));
+assert.deepEqual(scoutingPreferredAffinities({zoneId:'SCORCHWIND_FLATS'}),['primal','radiant']);
+assert.deepEqual(scoutingPreferredAffinities({zoneId:'WHITEPINE_REACH'}),['arcane','construct']);
 import {MONSTERS} from '../src/content/monsters';
 assert.equal(SCOUTING_ELITES.length,6);
 assert.ok(SCOUTING_ELITES.every(e=>SCOUT_ROUTES.some(r=>r.released&&r.legacyId===e.routeId&&r.zoneId===e.zoneId&&r.areaId===e.areaId)));
@@ -44,6 +48,8 @@ assert.equal(check([ev]).status,'eligible_review');assert.equal(check([ev]).mayE
 assert.equal(scoutingBoardReview(state,authority,[],2,200,account,[],[ev],access).elites[0].name,elite.name);
 const frost=SCOUTING_ELITES[4],fe={...ev,eliteId:frost.id,routeId:frost.routeId,explorationLevelAtDispatch:frost.explorationLevel};
 assert.equal(scoutingEliteAccessReview(frost.id,'a','c',[fe],{...access,combatLevel:60,zoneIds:['FROSTMARCH'],areaIds:[]}).status,'travel_required');
+assert.equal(scoutingEliteAccessReview(frost.id,'a','c',[fe],{...access,combatLevel:60,zoneIds:['WHITEPINE_REACH'],areaIds:[]}).status,'eligible_review');
+assert.equal(scoutingEliteAccessReview(frost.id,'a','c',[fe],{...access,combatLevel:60,zoneIds:['FROSTMARCH'],areaIds:['ZONE_012']}).status,'eligible_review');
 
 import {SPECIAL_SCOUTING_MISSIONS,specialScoutingCollection} from '../../../backend/src/server/exploration/scouting-special-missions-review';
 assert.equal(b.specialMissions.length,6);assert.equal(b.landmarks.length,6);

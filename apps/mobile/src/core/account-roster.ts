@@ -1,3 +1,4 @@
+import {accountExplorationProgress} from './account-exploration-progress';
 import type {GameState,CharacterState,SkillState} from './types';
 import {classSkillsFor} from '../content/class-skills';
 import {CLASSES} from '../content/classes';
@@ -29,9 +30,11 @@ export function occupiedCharacterRoles(state:GameState):AccountCharacterRole[]{
 }
 export function unlockedCharacterSlots(state:GameState){
  const saved=Number(state.account.unlockedCharacterSlots??0),earned=Number.isFinite(saved)?Math.max(0,Math.floor(saved)):0;
- const threshold=CHARACTER_SLOT_THRESHOLDS.filter(n=>n<=accountSkillLevel(state)).length;
+ const shared=accountExplorationProgress(state);
+ const slotTotal=shared?accountSkillLevel({...state,skills:state.skills.filter(s=>s.skillId!=='exploration'),otherCharacters:state.otherCharacters?.map(c=>({...c,skills:c.skills.filter(s=>s.skillId!=='exploration')}))}):accountSkillLevel(state);
+ const threshold=CHARACTER_SLOT_THRESHOLDS.filter(n=>n<=slotTotal).length;
  // Existing four/five-character rosters remain readable and switchable; no NEW slot opens beyond three.
- return Math.min(5,Math.max(accountCharacters(state).length,Math.min(MAX_NEW_ACCOUNT_CHARACTERS,Math.max(1,earned,threshold))));
+ return Math.min(5,Math.max(accountCharacters(state).length,shared?.retainedSlots??1,Math.min(MAX_NEW_ACCOUNT_CHARACTERS,Math.max(1,earned,threshold))));
 }
 const MILESTONE_ZONE_ID:Record<string,string>={SUNSCAR:'SAFFRON_GATE',FROSTMARCH:'THAWGATE'};
 /** Per-character travel proofs count account-wide, and earned region milestones stay earned across deletion and switching. */

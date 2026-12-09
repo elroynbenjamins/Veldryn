@@ -2,7 +2,7 @@
 name: Veldryn 2.0 core/save candidate Edge reconciliation
 on:
   push:
-    branches: ['integration/v2-core-save-release-20261203','codex/2.0-ios-consolidation-20261203']
+    branches: ['integration/v2-core-save-release-20261203','codex/2.0-ios-consolidation-20261203','integration/2-0-1-scouting-release-candidate']
     paths:
       - '.github/workflows/v2-core-save-candidate-edge-reconcile.yml'
       - 'apps/mobile/src/**'
@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   rebuild:
-    if: github.ref == 'refs/heads/integration/v2-core-save-release-20261203' || github.ref == 'refs/heads/codex/2.0-ios-consolidation-20261203'
+    if: github.ref == 'refs/heads/integration/v2-core-save-release-20261203' || github.ref == 'refs/heads/codex/2.0-ios-consolidation-20261203' || github.ref == 'refs/heads/integration/2-0-1-scouting-release-candidate'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -54,7 +54,7 @@ jobs:
           set -euo pipefail
           branch="$GITHUB_REF_NAME"
           case "$branch" in
-            integration/v2-core-save-release-20261203|codex/2.0-ios-consolidation-20261203) ;;
+            integration/v2-core-save-release-20261203|codex/2.0-ios-consolidation-20261203|integration/2-0-1-scouting-release-candidate) ;;
             *) echo 'Not a permitted release candidate branch'; exit 1 ;;
           esac
           unexpected=$(git diff --name-only HEAD | grep -Ev '^backend/supabase/functions/(gameplay|coop)/index\.ts$' || true)
@@ -76,4 +76,5 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'build(edge): reconcile consolidated 2.0 candidate bundles'
           git push origin "HEAD:refs/heads/$branch"
-          echo 'Verified bundle-only commit; full release regression required on new SHA.'
+          echo "Verified bundle-only commit $(git rev-parse HEAD); full release regression required on new SHA."
+          echo 'Token-authored push may not trigger follow-up CI; validate exact new head separately.' >> "$GITHUB_STEP_SUMMARY"

@@ -3,7 +3,7 @@ import {MERGED_GEM_FORGE_RELEASE_ENABLED,mixedEffectSocketConflictV2,previewGemR
 import {upgradeGuideText} from '../src/i18n/upgrade-guide';
 import {createCharacter,newGame} from '../src/core/game';
 import {MERGED_GEM_SOCKET_RELEASE_ENABLED,gemSocketKind,equippedCanonicalStatGemBonusesV1,equippedGemBonuses,equippedEffectGemBonuses,gearEnhancement,normalizeEnhancementGemSlots,replaceGem,socketGem,unsocketGem} from '../src/core/equipment-enhancement';
-import {startGemCombine,startGemRefinement,claimForgeJob,equipmentCraftQueueModel,normalizeEquipmentCraftingQueue} from '../src/core/equipment-crafting-queue';
+import {startGemCombine,startGemRefinement,claimForgeJob,cancelEquipmentCraft,equipmentCraftQueueModel,normalizeEquipmentCraftingQueue} from '../src/core/equipment-crafting-queue';
 import {availableGemCombinesV1,availableGemRefinementsV1,availableGemResearchV1,claimResonanceCacheV1,dismantleGemV1,gemCodexRowsV1,gemCombineRecipeIdV1,gemCombineSuccessPercentV1,gemCombineSucceededV1,gemRefineRecipeIdV1,GEM_REFINE_COSTS_V1,formatGemValueV1,recommendedEffectFamiliesV1,researchEffectGemV1,resonanceCacheStatusV1,resonanceForFamilyV1} from '../src/core/gem-progression-v1';
 import {V33_EQUIPMENT_RECIPES} from '../src/content/equipment-recipes-v33';
 import {itemDef,ITEMS,isMergedGemItemId} from '../src/content/items';
@@ -59,6 +59,12 @@ for(const [grade,xp] of [[1,110],[2,260],[3,720],[4,1620],[5,3620]] as const){
  ok(GEM_REFINE_COSTS_V1[grade].xp===xp,`Refining Grade ${grade} gems should grant the previous reward plus 20 XP`);
 }
 const enchantingBeforeRefine=state.skills.find(row=>row.skillId==='enchanting')!.xp;
+// Duplicate historical stack rows must not multiply a cancelled reservation.
+const cancelRaw='raw_gem:stat_vitality:g1';
+const cancelFixture={...state,inventory:{...state.inventory,stacks:[...state.inventory.stacks.filter(row=>row.itemId!==cancelRaw&&row.itemId!=='WISP_DUST'),{itemId:cancelRaw,quantity:3},{itemId:cancelRaw,quantity:4},{itemId:'WISP_DUST',quantity:3},{itemId:'WISP_DUST',quantity:4}]}};
+const cancelJob=startGemRefinement(cancelFixture,gemRefineRecipeIdV1('stat_vitality',1),500);
+const cancelled=cancelEquipmentCraft(cancelJob.state,cancelJob.job.id,500);
+for(const id of [cancelRaw,'WISP_DUST'])ok(gemStorageQuantity(cancelled.state,id)===gemStorageQuantity(cancelFixture,id),'Cancelled gem production returns each reserved material exactly once: '+id);
 const refineStarted=startGemRefinement(state,gemRefineRecipeIdV1('stat_vitality',1),500);
 const refineClaimed=claimForgeJob(refineStarted.state,refineStarted.job.id,refineStarted.job.completesAtMs);
 state=refineClaimed.state;
@@ -69,6 +75,9 @@ ok(state.skills.find(row=>row.skillId==='enchanting')!.xp===enchantingBeforeRefi
 const lockedEffect=availableGemCombinesV1(state).find(row=>row.recipe.familyId==='effect_bulwark'&&row.recipe.fromGrade===1);
 ok(Boolean(lockedEffect&&!lockedEffect.recipeReady),'Effect Gem combining must remain locked until its recipe is discovered');
 
+const duplicateDustState={...state,inventory:{...state.inventory,stacks:[...state.inventory.stacks.filter(row=>row.itemId!=='GEM_DUST'),{itemId:'GEM_DUST',quantity:2},{itemId:'GEM_DUST',quantity:3}]}};
+const duplicateDustAfter=dismantleGemV1(duplicateDustState,'gem:effect_bulwark:g1',1);
+ok(gemStorageQuantity(duplicateDustAfter,'GEM_DUST')===gemStorageQuantity(duplicateDustState,'GEM_DUST')+1,'Dismantling must grant dust once, even with duplicate historical material stacks');
 const dustBefore=state.inventory.stacks.filter(row=>row.itemId==='GEM_DUST').reduce((sum,row)=>sum+row.quantity,0);
 state=dismantleGemV1(state,'gem:effect_bulwark:g1',1);
 const dustAfter=state.inventory.stacks.filter(row=>row.itemId==='GEM_DUST').reduce((sum,row)=>sum+row.quantity,0);

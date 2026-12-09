@@ -572,8 +572,8 @@ export function claimAllReadyEquipmentCrafts(state:GameState,nowMs:number,truste
 export const EQUIPMENT_CRAFT_CANCEL_GOLD_REFUND=0;
 
 function addStackable(stacks:ItemStack[],capacity:number,itemId:string,quantityToAdd:number){
-  const existing=stacks.find(row=>row.itemId===itemId);
-  if(existing)return {stacks:stacks.map(row=>row.itemId===itemId?{...row,quantity:row.quantity+quantityToAdd}:row),remaining:0};
+  const index=stacks.findIndex(row=>row.itemId===itemId&&row.instanceId===undefined);
+  if(index>=0)return {stacks:stacks.map((row,i)=>i===index?{...row,quantity:row.quantity+quantityToAdd}:row),remaining:0};
   if(stacks.filter(row=>row.quantity>0).length>=capacity)return {stacks,remaining:quantityToAdd};
   return {stacks:[...stacks,{itemId,quantity:quantityToAdd}],remaining:0};
 }

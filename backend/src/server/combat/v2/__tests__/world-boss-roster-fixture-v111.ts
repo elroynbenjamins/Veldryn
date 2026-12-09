@@ -14,7 +14,7 @@ import {WORLD_BOSS_COMBAT_POLICY_V111} from '../world-boss-combat-policy-v111';
 import type {WorldBossCompiledCharacterV109} from '../world-boss-fight-v109';
 import {compileWorldBossSnapshotV110,snapshotWorldBossCharacterV110,type WorldBossCharacterSourceV110,
  type WorldBossItemSnapshotV110,type WorldBossLoadoutLoaderV110} from '../world-boss-roster-live-v110';
-import {loadCandidateEquipmentV2} from './choice-equipment-budget-matrix';
+import {loadHistoricalCandidateEquipmentV2} from './choice-equipment-budget-matrix';
 import {candidateLoadoutV2} from './choice-equipment-budget-review';
 
 /**
@@ -26,13 +26,13 @@ export const FIXTURE_GRADES_V111=[
  {rarity:'common' as const,quality:50,affix:0},
  {rarity:'rare' as const,quality:75,affix:.03},
 ] as const;
-let pieces:ReturnType<typeof loadCandidateEquipmentV2>|undefined;
+let pieces:ReturnType<typeof loadHistoricalCandidateEquipmentV2>|undefined;
 const affixFor=(slot:GearSlotV2):EquipmentAffixIdV2=>
  slot==='weapon'||slot==='gloves'||slot==='amulet'||slot==='ring'?'attack_pct':slot==='cape'?'max_hp_pct':'defense_pct';
 
 export function fixtureItemsV111(classId:ClassIdV2,bossId:WorldBossReviewId,grade:0|1,characterId:string):WorldBossItemSnapshotV110[]{
  const band=WORLD_BOSS_BANDS_V108[bossId],g=FIXTURE_GRADES_V111[grade],tier=('T'+band.tier) as 'T2'|'T4'|'T5';
- pieces??=loadCandidateEquipmentV2();
+ pieces??=loadHistoricalCandidateEquipmentV2();
  return candidateLoadoutV2(pieces,classId,band.tier).map(({piece,definition})=>{
   const slot=piece.slot,copy='WB111_'+characterId+'_'+slot;
   return {

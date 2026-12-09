@@ -39,19 +39,18 @@ for(const name of [
  'GUILD_UNIT_003_Dawncall_Herald',
 ])expectWebp(`apps/mobile/assets/guild-token-shop/companions/${name}.webp`);
 expectWebp('apps/mobile/assets/guild-token-shop/guild-token.webp');
-expectPng('apps/mobile/assets/profile-icons-v1/guild-stormwatch-crest.png',128,128);
-// Regenerated profile frames use the standard wide canvas, not the legacy square export.
+expectWebp('apps/mobile/assets/profile-icons-v1/guildmaster-male.webp');
+expectWebp('apps/mobile/assets/profile-icons-v1/guildmaster-female.webp');
 for(const id of ['silver','emerald','royal']){
  const path=`apps/mobile/assets/profile-borders/guild-border-${id}.png`;
  expectPng(path,1024,576);
  const bytes=readFileSync(src(path));
  if(bytes.length<33||bytes.toString('ascii',12,16)!=='IHDR'||bytes.readUInt32BE(8)!==13)fail(`Invalid PNG header: ${path}`);
- // PNG color types 4 and 6 encode an alpha channel.
  if(bytes[25]!==4&&bytes[25]!==6)fail(`Transparent profile frame PNG required: ${path}`);
 }
 
 const shopArt=read('apps/mobile/src/theme/guild-token-shop-art.ts');
-for(const id of ['guild_pet_01','guild_pet_02','guild_companion_01','guild_companion_02','guild_companion_03','border_silver','border_emerald','border_royal','icon_guild','emotes_fellowship','emotes_adventure','emotes_legends']){
+for(const id of ['guild_pet_01','guild_pet_02','guild_companion_01','guild_companion_02','guild_companion_03','border_silver','border_emerald','border_royal','icon_guild','icon_guild_female','emotes_fellowship','emotes_adventure','emotes_legends']){
  if(!shopArt.includes(`'${id}'`))fail(`Guild Token Shop artwork is missing SKU ${id}`);
 }
 for(const [id,name] of compactPets){
@@ -67,7 +66,7 @@ for(const [id,name] of compactPets){
 const companionArt=read('apps/mobile/src/theme/companion-art.ts');
 for(const id of ['GUILD_UNIT_001','GUILD_UNIT_002','GUILD_UNIT_003'])if(!companionArt.includes(`'${id}'`))fail(`Companion resolver is missing ${id}`);
 const profileIcons=read('apps/mobile/src/theme/profile-icon-assets.ts');
-if(!profileIcons.includes("'guild:stormwatch-crest'"))fail('Profile icon artwork is missing Stormwatch Crest');
+for(const id of ['guild:stormwatch-crest','guild:guildmaster-female'])if(!profileIcons.includes(`'${id}'`))fail(`Missing Guildmaster artwork: ${id}`);
 const borders=read('apps/mobile/src/theme/profile-border-assets.ts');
 for(const id of ['guild-border-silver','guild-border-emerald','guild-border-royal'])if(!borders.includes(`'${id}'`))fail(`Profile border artwork is missing ${id}`);
-console.log('PASS: Guild Token Shop artwork validated (12 SKUs + 2 high-resolution pet portraits + compact exports)');
+console.log('PASS: Guild Token Shop artwork validated (13 SKU artwork mappings + 2 high-resolution pet portraits + compact exports)');

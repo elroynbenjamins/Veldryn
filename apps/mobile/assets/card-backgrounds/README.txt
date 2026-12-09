@@ -1,0 +1,1 @@
+Extract apps/ at repository root. Four replacement high-resolution background files. Sunforged wide resized from 1671x941 to 1672x941 before lossless encoding. Existing thumbnails unchanged. Runtime registration, effects, ownership, and native QA pending. Amethyst assets already in repository, not included.

@@ -81,8 +81,13 @@ assert.equal(firstPlainHit(apBoost.events),firstPlainHit(apBase.events),'Gear Ab
 for(const classId of ['IRONWARDEN','RAVAGER','WAYFINDER','HEXWEAVER','KNIFE_DANCER'] as const){
  const plain=simulateFallenKnightStoryBattle({...dummy,classId,gearAbilityDamage:0},'specialist-cap-'+classId,'rematch');
  const capped=simulateFallenKnightStoryBattle({...dummy,classId,gearAbilityDamage:5},'specialist-cap-'+classId,'rematch');
- const ratio=firstSkillHit(capped.events)/firstSkillHit(plain.events);
- assert.ok(ratio>1.45&&ratio<=1.5001,`Ability Damage must cap at +50% skill damage, got x${ratio.toFixed(3)}: ${classId}`);
+ const atCap=simulateFallenKnightStoryBattle({...dummy,classId,gearAbilityDamage:.5},'specialist-cap-'+classId,'rematch');
+ const baseHit=firstSkillHit(plain.events),capHit=firstSkillHit(capped.events);
+ assert.ok(baseHit>0,'Expected a real baseline skill strike: '+classId);
+ // Both strikes are rounded independently to integer damage. The maximum
+ // discrepancy from 1.5 times the rounded base is .5 + 1.5*.5 = 1.25 HP.
+ assert.ok(Math.abs(capHit-1.5*baseHit)<=1.25,`Ability Damage must scale skill damage by exactly +50% before integer rounding: ${classId}`);
+ assert.equal(JSON.stringify(capped),JSON.stringify(atCap),'Ability Damage above +50% must resolve identically to the exact cap: '+classId);
  assert.equal(firstPlainHit(capped.events),firstPlainHit(plain.events),'Capped Ability Damage never touches plain strikes: '+classId);
  assert.ok(classSkillDamageShare(classId)*.5<=.175,'A full Ability Damage stack is worth at most 17.5% of output: '+classId);
 }

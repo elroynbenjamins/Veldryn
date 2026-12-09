@@ -1,5 +1,5 @@
 import {reviewGrantAllowsFullSet} from '../../core/ultra-luxe-review-integration';
-import {ULTRA_LUXE_FULL_SET_DEFINITIONS,verifiedUltraLuxeFullSetPlan} from '../../core/ultra-luxe-full-set-command';
+import {ULTRA_LUXE_FULL_SET_DEFINITIONS,verifiedUltraLuxeFullSetPlan,validLuxeEquipReceipt,type LuxeUndoToken} from '../../core/ultra-luxe-full-set-command';
 import {usePlayerBadges} from '../../online/PlayerBadgeProvider';
 import {luxeFullSetBadge,confirmUltraLuxeFullSetReadback,ultraLuxeFullSetEquipped,ultraLuxeFullSetNamePreset,type FullSetPlan,type VerifiedFullSetNames} from '../../core/ultra-luxe-full-set-name';
 import type {OnlineSnapshot} from '../../core/online-game-repository';
@@ -51,7 +51,7 @@ const COMMIT_DELAY_MS=700;
 export interface ProfileEquipNotice{name:string;undo:()=>void}
 export interface ProfilePreviewChoice{name:string;unlocked:boolean;equipped:boolean;equip:()=>void;cancel:()=>void}
 /** Optional port, supplied only after the combined command and fresh self-only name readback are available. */
-export interface UltraLuxeFullSetPort{names:VerifiedFullSetNames;apply:(plan:FullSetPlan)=>Promise<OnlineSnapshot>}
+export interface UltraLuxeFullSetPort{names:VerifiedFullSetNames;apply:(plan:FullSetPlan)=>Promise<OnlineSnapshot>;undo?:(token:LuxeUndoToken)=>Promise<OnlineSnapshot>}
 const LUXE_LABELS=['Celestial Sovereign','Draconic Dominion','Abyssal Majesty','Paradox Eternal','Sakura Enchantment','Stormforged Sovereign'];
 const LUXE_ACCENTS=['#F3C86F','#FF9460','#55C8C9','#B9A0F9','#F5A6C8','#63CFFF'];
 
@@ -70,6 +70,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
  const grantScope=useMemo(()=>({accountId,characterId:character?.id??''}),[accountId,character?.id]);
  const [tryOn,setTryOn]=useState<WardrobeRow|null>(null),[sheet,setSheet]=useState<WardrobeRow|null>(null);
  const [fullSetBusy,setFullSetBusy]=useState(false),[fullSetStatus,setFullSetStatus]=useState('');
+ const [undoToken,setUndoToken]=useState<LuxeUndoToken|null>(null);
  const fullSetInFlight=useRef(false),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  const [gridWidth,setGridWidth]=useState(0),[showAll,setShowAll]=useState(false);
@@ -124,7 +125,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
    if(timerRef.current){clearTimeout(timerRef.current);timerRef.current=null;}
    pendingRef.current=null;sentRef.current=null;
    const next=JSON.parse(savedKey) as WardrobeEquipped;
-   selectionRef.current=next;setSelection(next);setCustomTitle(next.title);setTryOn(null);setSheet(null);setShowAll(false);setFullSetStatus('');
+   selectionRef.current=next;setSelection(next);setCustomTitle(next.title);setTryOn(null);setSheet(null);setShowAll(false);setFullSetStatus('');setUndoToken(null);
    return;
   }
   if(pendingRef.current)return;
@@ -179,6 +180,17 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
    if(row.kind==='title'&&restored.title!==current.title)setCustomTitle(restored.title);
    setSelection(restored);queueCommit(restored);onNotice?.(null)
   }});
+ };
+ const undoSet=()=>{
+  const token=undoToken,undo=fullSetPort?.undo;
+  if(!token||!undo||fullSetInFlight.current||pendingRef.current||sentRef.current||badges.busy||accountRef.current!==token.accountId||stateRef.current.character?.id!==token.characterId)return;
+  fullSetInFlight.current=true;setFullSetBusy(true);setFullSetStatus('');setTryOn(null);setSheet(null);onNotice?.(null);
+  void undo(token).then(next=>{
+   if(!mounted.current||accountRef.current!==token.accountId||stateRef.current.character?.id!==token.characterId)return;
+   const confirmed=wardrobeEquipped(next.state);
+   selectionRef.current=confirmed;setSelection(confirmed);setCustomTitle(confirmed.title);setUndoToken(null);
+   void badges.refresh();setFullSetStatus(next.ultraLuxeFullSetReplayed?'Undo recovered. Current look refreshed.':'Luxe equip undone.');
+  }).catch(()=>{if(mounted.current&&accountRef.current===token.accountId&&stateRef.current.character?.id===token.characterId)setFullSetStatus('Undo could not be confirmed. Retry or refresh your look.');}).finally(()=>{fullSetInFlight.current=false;if(mounted.current)setFullSetBusy(false);});
  };
  const equipSet=(setId:string,choiceId:string,name:string)=>{
   if(fullSetInFlight.current)return;

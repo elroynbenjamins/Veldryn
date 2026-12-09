@@ -21,7 +21,7 @@ const number=(line,key)=>{
 };
 const inputs=line=>[...line.slice(line.indexOf('inputs:['),line.indexOf(']',line.indexOf('inputs:['))+1).matchAll(/itemId:'([^']+)',quantity:(\d+)/g)].map(m=>({itemId:m[1],quantity:+m[2]}));
 const multipliers=Object.fromEntries([...tools.split('TOOL_CRAFT_COST_MULTIPLIER_BY_TIER:')[1].split('};')[0].matchAll(/(\d):(\d+)/g)].map(m=>[+m[1],+m[2]]));
-assert.deepEqual(multipliers,{1:3,2:5,3:7,4:9});
+assert.deepEqual(multipliers,{1:3,2:5,3:7,4:9,5:11});
 assert.match(tools,/inputs:definition\.recipe\.inputs\.map\(input=>\(\{\.\.\.input,quantity:input\.quantity\*TOOL_CRAFT_COST_MULTIPLIER_BY_TIER\[definition\.tier\]\}\)\)/);
 assert.equal(FABRIC_UTILITY_RELEASED,false);
 assert.throws(assertFabricUtilityReleased,/not_released/);

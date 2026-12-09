@@ -55,7 +55,7 @@ begin
   if v_char_id is null or v_char_id=any(v_roster) then raise exception 'SCOUTING_ROSTER_DRIFT';end if;
   v_roster:=array_append(v_roster,v_char_id);
   if v_char_id=p_character_id then v_count:=v_count+1;end if;
-  if v_char#>>'{activity,kind}'='exploration' or exists(select 1 from jsonb_array_elements(coalesce(v_char->'activityQueue','[]'::jsonb)) q where q->>'kind'='exploration') then raise exception 'LEGACY_EXPLORATION_NOT_DRAINED';end if;
+  if v_char#>>'{activity,kind}'='exploration' or exists(select 1 from jsonb_array_elements((case when jsonb_typeof(v_char->'activityQueue')='array' then v_char->'activityQueue' else '[]'::jsonb end)||(case when jsonb_typeof(v_char#>'{character,activityQueue}')='array' then v_char#>'{character,activityQueue}' else '[]'::jsonb end)) q where q->>'kind'='exploration') then raise exception 'LEGACY_EXPLORATION_NOT_DRAINED';end if;
   v_xp:=0;
   for v_skill in select value from jsonb_array_elements(coalesce(v_char->'skills','[]'::jsonb)) loop
    if v_skill->>'skillId'='exploration' then
@@ -138,7 +138,7 @@ declare v_a public.scouting_assignments_v1%rowtype;v_c public.scouting_claims_v1
  v_xp bigint;v_discovery text;v_reward jsonb;v_replay boolean:=false;
 begin
  if not coalesce((select released from public.scouting_runtime_config_v1 where singleton),false) then raise exception 'SCOUTING_2_NOT_RELEASED';end if;
- if p_account_id is null or p_character_id is null or p_now is null or not isfinite(p_now) or p_request_id is null or p_request_id !~ '^[A-Za-z0-9_-]{8,128}$' or p_assignment_id is null or p_assignment_id !~ '^[A-Za-z0-9:_-]{1,128} then raise exception 'INVALID_REQUEST';end if;
+ if p_account_id is null or p_character_id is null or p_now is null or not isfinite(p_now) or p_request_id is null or p_request_id !~ '^[A-Za-z0-9_-]{8,128}$' or p_assignment_id is null or p_assignment_id !~ '^[A-Za-z0-9:_-]{1,128} raise exception 'INVALID_REQUEST';end if;
  perform public.scouting_guide_lock_candidate_v1(p_account_id,p_character_id);
  select * into v_a from public.scouting_assignments_v1 where account_id=p_account_id and assignment_id=p_assignment_id for update;
  if not found or v_a.character_id<>p_character_id then raise exception 'SCOUTING_OWNER_MISMATCH';end if;
@@ -175,6 +175,42 @@ end $$;
 -- Existing RPC grants are preserved by CREATE OR REPLACE; restate explicitly.
 revoke all on function public.scouting_dispatch_server_v1(uuid,uuid,jsonb,text,timestamptz),public.scouting_claim_server_v1(uuid,uuid,text,text,timestamptz) from public,anon,authenticated;
 grant execute on function public.scouting_dispatch_server_v1(uuid,uuid,jsonb,text,timestamptz),public.scouting_claim_server_v1(uuid,uuid,text,text,timestamptz) to service_role;
+-- Backward-compatible tutorial projection. No private reward snapshot or quote exposed.
+create or replace function public.scouting_snapshot_server_v1(p_account_id uuid,p_character_id uuid)
+returns jsonb
+language plpgsql
+security invoker
+set search_path=public,pg_temp
+as $$
+declare
+ v_account public.account_exploration_v1%rowtype;
+ v_access public.character_scouting_access_v1%rowtype;
+ v_state jsonb;
+ v_camp_level integer:=0;
+ v_active integer:=0;
+ v_legacy integer:=0;
+ v_assignments jsonb:='[]'::jsonb;
+begin
+ select * into strict v_account from public.account_exploration_v1 where account_id=p_account_id;
+ select * into strict v_access from public.character_scouting_access_v1 where account_id=p_account_id and character_id=p_character_id;
+ select state into v_state from public.online_game_states where account_id=p_account_id;
+ v_camp_level:=greatest(0,least(3,coalesce((v_state#>>'{account,companionSanctuary,expeditionPensLevel}')::integer,0)));
+ select count(*) into v_active from public.scouting_assignments_v1 where account_id=p_account_id and kind='camp' and status='active' and ends_at>clock_timestamp();
+ select count(*) into v_legacy
+ from jsonb_array_elements(case when jsonb_typeof(v_state#>'{account,companionAssignments}')='array' then v_state#>'{account,companionAssignments}' else '[]'::jsonb end) a
+ where coalesce(a->>'status','') in('active','completed');
+ select coalesce(jsonb_agg(jsonb_build_object(
+  'assignmentId',assignment_id,'characterId',character_id,'kind',kind,'status',case when status='active' and ends_at<=clock_timestamp() then 'completed' else status end,'endsAt',ends_at,'routeId',case when route_id is null then null when route_id like 'scout2:%' then route_id else 'scout2:'||route_id end,'missionId',mission_id,
+  'companionIds',companion_ids,'explorationXp',exploration_xp) order by created_at),'[]'::jsonb)
+ into v_assignments from public.scouting_assignments_v1 where account_id=p_account_id and status<>'cancelled';
+ return jsonb_build_object(
+  'account',jsonb_build_object('accountId',v_account.account_id,'xp',v_account.xp,'level',v_account.level,'creditedDiscoveryIds',v_account.credited_discovery_ids,'retainedSlots',v_account.retained_slots),
+  'character',jsonb_build_object('characterId',v_access.character_id,'retainedRegionIds',v_access.retained_region_ids,'retainedAreaIds',v_access.retained_area_ids,'discoveredRouteIds',v_access.completed_route_ids,'retainedPrerequisiteRouteIds',v_access.prerequisite_route_ids),
+  'assignments',v_assignments,
+  'camp',jsonb_build_object('level',v_camp_level,'capacity',v_camp_level,'active',v_active),
+  'legacyReports',v_legacy);
+end $$;
+
  then raise exception 'INVALID_REQUEST';end if;
  perform public.scouting_guide_lock_candidate_v1(p_account_id,p_character_id);
  select * into v_a from public.scouting_assignments_v1 where account_id=p_account_id and assignment_id=p_assignment_id for update;
@@ -200,7 +236,7 @@ grant execute on function public.scouting_dispatch_server_v1(uuid,uuid,jsonb,tex
     if not(v_discovery=any(v_account.credited_discovery_ids)) then v_account.credited_discovery_ids:=array_append(v_account.credited_discovery_ids,v_discovery);end if;
    end if;
   end if;
-  if v_account.xp+v_xp>9007199254740991 then raise exception 'SCOUTING_XP_OVERFLOW';end if;
+  if v_account.xp>9007199254740991-v_xp then raise exception 'SCOUTING_XP_OVERFLOW';end if;
   update public.account_exploration_v1 set xp=v_account.xp+v_xp,level=public.scouting_skill_level_from_xp_v1(v_account.xp+v_xp),credited_discovery_ids=v_account.credited_discovery_ids,updated_at=p_now where account_id=p_account_id;
   v_reward:=jsonb_build_object('discoveryId',v_discovery,'travelUnlocked',false,'materialsGranted',false);
   insert into public.scouting_claims_v1(account_id,request_id,assignment_id,character_id,exploration_xp_awarded,reward,created_at) values(p_account_id,p_request_id,p_assignment_id,p_character_id,v_xp,v_reward,p_now);
@@ -212,7 +248,6 @@ end $$;
 -- Existing RPC grants are preserved by CREATE OR REPLACE; restate explicitly.
 revoke all on function public.scouting_dispatch_server_v1(uuid,uuid,jsonb,text,timestamptz),public.scouting_claim_server_v1(uuid,uuid,text,text,timestamptz) from public,anon,authenticated;
 grant execute on function public.scouting_dispatch_server_v1(uuid,uuid,jsonb,text,timestamptz),public.scouting_claim_server_v1(uuid,uuid,text,text,timestamptz) to service_role;
-
 -- Backward-compatible tutorial projection. No private reward snapshot or quote exposed.
 create or replace function public.scouting_snapshot_server_v1(p_account_id uuid,p_character_id uuid)
 returns jsonb

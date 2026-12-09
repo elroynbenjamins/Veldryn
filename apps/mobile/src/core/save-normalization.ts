@@ -1,3 +1,4 @@
+import {normalizeAccountExplorationProgress} from './account-exploration-progress';
 import {normalizeSkillAffinitySnapshot} from './class-skill-affinities';
 import {migrateAccountEventCandies} from './live-events';
 import {FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS,frostfallChristmasTimer} from '../content/frostfall-christmas-sale';
@@ -309,6 +310,7 @@ export function normalizeSave(input:any):GameState{
     : [];
   normalized.account.guideState=normalizeOnboardingGuideState(input.account?.guideState);
   normalized.account.seasonalContractProgress=normalizeSeasonalProgress(input.account?.seasonalContractProgress);
+  normalized.account.explorationProgress=normalizeAccountExplorationProgress(input.account?.explorationProgress);
   const rawFp=input.account?.faithProgress;
   const rawGbl=rawFp?.guaranteedBlessingLevel;
   const safeGbl=typeof rawGbl==='number'&&Number.isSafeInteger(rawGbl)&&rawGbl>=1&&rawGbl<=100?rawGbl:undefined;

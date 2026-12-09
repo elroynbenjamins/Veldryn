@@ -8,12 +8,12 @@ import {eventExpeditionPreviews,isFrostfallEventExpedition,eventTierRewardMarks}
 import {PUBLISHED_COOP_TIERS,type CoopTier} from '../src/server/coop/config';
 import {listedRegularDungeon,publishedRegularDungeon,regularDungeonEntryError,regularDungeonLockedReason,regularDungeonReadyTier,regularDungeonTierRequiredLevel,regularDungeonTierRequiredPower} from '../src/server/coop/dungeon-entry-policy';
 import {publishedDungeonBossVariants} from '../src/server/expeditions/content/dungeon-boss-rotation';
-import {assessOnlineCoopLoadout,deriveOnlineCoopLoadout} from './coop-loadout';
+import {assessOnlineCoopLoadout,deriveOnlineCoopLoadout,deriveConfirmedOnlineCoopLoadout} from './coop-loadout';
 import {possibleDungeonCompanionCounters} from '../src/server/coop/dungeon-companion-preview';
 import {GameplayError,type GameplayServices} from './gameplay';
 import {readFrostfallPracticeEventId} from './frostfall-preview-practice';
 
-type Services=Pick<GameplayServices,'authenticate'|'rpc'>;
+type Services=Pick<GameplayServices,'authenticate'|'rpc'|'statTreeAuthorityFromMs'>;
 interface Loaded {state:GameState|null;version:number;serverNow:number;liveEvent?:GameState['account']['liveEvent'];}
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers});
@@ -38,12 +38,12 @@ export function coopEntryHandler(services:Services){return async(request:Request
   // No publication or manual sharing choice is made during browsing.
   let prepared:{record:ReturnType<typeof deriveOnlineCoopLoadout>;assessment:ReturnType<typeof assessOnlineCoopLoadout>}|undefined;
   try{
-   const record=deriveOnlineCoopLoadout(accountId,gameState,loaded.version);
+   const record=await deriveConfirmedOnlineCoopLoadout(services,accountId,gameState,loaded.version,loaded.serverNow);
    prepared={record,assessment:assessOnlineCoopLoadout(record)};
   }catch(error){
    console.error('coop_entry_loadout_invalid',error instanceof Error?error.message:'unknown');
   }
-  const character=gameState.character!,combatPower=combatPowerRating(gameState).total;
+  const character=gameState.character!,combatPower=prepared?.record.combatPower??combatPowerRating(gameState).total;
   const participation=await services.rpc<Record<string,unknown>>('online_coop_entry_state_server_v1',{p_account_id:accountId});
   // Optional until the read-only projection migration is released. Missing
   // budget data never prevents browsing or fabricates remaining charges.

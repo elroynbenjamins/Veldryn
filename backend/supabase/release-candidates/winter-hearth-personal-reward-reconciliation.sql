@@ -1,3 +1,32 @@
+-- Preserve all existing trigger fences except exact owner-bound gold-only reconciliation to already-settled protected save and wallet.
+CREATE OR REPLACE FUNCTION public.protect_online_character_v1()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_id uuid;
+begin
+ v_id:=coalesce(to_jsonb(new)->>case when tg_table_name='characters' then 'id' else 'character_id' end,to_jsonb(old)->>case when tg_table_name='characters' then 'id' else 'character_id' end)::uuid;
+ if exists(select 1 from public.online_game_states g join public.characters c on c.account_id=g.account_id where c.id=v_id)
+  and coalesce(current_setting('request.jwt.claim.role',true),(nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'role'),'') in ('anon','authenticated') then
+  -- Permit only an owner-bound gold projection already settled in the protected save AND wallet.
+  -- No direct table write permissions are granted; all other fields and operations stay fenced.
+  if tg_table_name='characters' and tg_op='UPDATE' then
+   if auth.uid() is not null and auth.uid()::text=to_jsonb(new)->>'account_id'
+    and (to_jsonb(new)-'gold'-'updated_at')=(to_jsonb(old)-'gold'-'updated_at')
+    and (to_jsonb(new)->>'gold')::bigint>(to_jsonb(old)->>'gold')::bigint
+    and (to_jsonb(new)->>'gold')::bigint-(to_jsonb(old)->>'gold')::bigint<=2500
+    and exists(select 1 from public.online_game_states g join public.character_wallets w on w.character_id=g.character_id
+      where g.account_id=auth.uid() and g.character_id=v_id and g.state#>>'{character,id}'=v_id::text
+      and g.state#>>'{character,gold}'=to_jsonb(new)->>'gold' and w.gold=(to_jsonb(new)->>'gold')::bigint)
+   then return new; end if;
+  end if;
+  raise exception 'use_authoritative_gameplay';
+ end if;
+ if tg_op='DELETE' then return old;else return new;end if;
+end $function$;
+
 -- REVIEW CANDIDATE ONLY: not automatically deployed. Replaces live variable-goal donation RPC.
 -- Preserve locked save XP, wallet parity, dynamic guild targets and receipt idempotency.
 -- Validate actual authenticated donations, retries, locks, XP boundaries and save persistence in disposable DB before promoting.
@@ -127,6 +156,10 @@ insert into public.guild_winter_hearth_2026_projects(guild_id,logs_goal) values 
  -- This revision increments exactly once, including for the final stack.
  update public.online_game_states set state=v_next_state,
  revision=revision+1,updated_at=v_now where account_id=v_uid;
+ if v_personal_gold>0 then
+  update public.characters set gold=v_saved_gold+v_personal_gold,updated_at=v_now where id=v_game.character_id and account_id=v_uid and gold=v_saved_gold;
+  if not found then raise exception 'WINTER_HEARTH_CHARACTER_GOLD_MISMATCH';end if;
+ end if;
  if v_track='logs' then
   update public.guild_winter_hearth_2026_projects
    set logs=logs+p_quantity,updated_at=v_now where guild_id=v_gid;

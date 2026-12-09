@@ -35,6 +35,9 @@ on:
       - 'apps/mobile/src/core/profile-unlocks.ts'
       - 'apps/mobile/tests/regional-*.ts'
       - 'apps/mobile/tests/fallen-knight-gear-food.ts'
+      - 'apps/mobile/tests/sand-tyrant-gear-balance.ts'
+      - 'apps/mobile/tests/frost-wyrm-gear-balance.ts'
+      - 'apps/mobile/tests/frost-wyrm-launch60-balance.ts'
       - 'apps/mobile/tests/fallen-knight-ability-power-cap.ts'
       - 'apps/mobile/tests/account-collectibles.ts'
       - 'apps/mobile/tests/combat-buff-boundaries.ts'
@@ -86,6 +89,9 @@ jobs:
             .core-build/apps/mobile/tests/combat-buff-boundaries.js \
             .core-build/apps/mobile/tests/account-collectibles.js \
             .core-build/apps/mobile/tests/fallen-knight-gear-food.js \
+            .core-build/apps/mobile/tests/sand-tyrant-gear-balance.js \
+            .core-build/apps/mobile/tests/frost-wyrm-gear-balance.js \
+            .core-build/apps/mobile/tests/frost-wyrm-launch60-balance.js \
             .core-build/apps/mobile/tests/fallen-knight-ability-power-cap.js \
             .core-build/apps/mobile/tests/story-boss-class-abilities.js \
             .core-build/apps/mobile/tests/class-stat-identity.js \

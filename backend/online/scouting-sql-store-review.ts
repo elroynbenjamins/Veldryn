@@ -47,7 +47,10 @@ export function createScoutingSqlStoreReview(db:StarterSqlDatabase):ScoutingTran
 export function createScoutingSqlStoreHostedCandidate(db:StarterSqlDatabase):ScoutingTransactionStore{
  return createScoutingSqlStore(db,'hosted-candidate');
 }
-function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-candidate'):ScoutingTransactionStore{
+export function createScoutingSqlStoreProduction(db:StarterSqlDatabase):ScoutingTransactionStore{
+ return createScoutingSqlStore(db,'production');
+}
+function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-candidate'|'production'):ScoutingTransactionStore{
  const historyTable=target==='review'?'scouting_qa.full_history_v1':'private.scouting_full_history_v1';
  return {transact<T>(accountId:string,work:(state:ScoutingTransactionState,now:number)=>{state:ScoutingTransactionState;value:T}){
   if(!uuid(accountId))return Promise.reject(Error('scouting_sql_owner'));
@@ -55,6 +58,13 @@ function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-ca
    if(target==='review'){
    const guard=one((await sql.query<{db:string;released:boolean}>('select current_database() as db,coalesce((select released from public.scouting_runtime_config_v1 where singleton),false) as released')).rows);
    if(guard.db!=='scouting_review_ci'||guard.released!==true)return fail('disposable_only');
+   }else if(target==='production'){
+    await sql.query("select pg_advisory_xact_lock_shared(hashtextextended('scouting-hosted-cutover-v1',0))");
+    const scope=one((await sql.query<{account_id:string}>("select private.scouting_production_account_v1()::text as account_id")).rows);
+    if(scope.account_id!==accountId)return fail('production_account_scope');
+    const gate=one((await sql.query<{phase:string;gates_passed:boolean}>('select phase,gates_passed from private.scouting_hosted_cutover_v1 where singleton')).rows);
+    const runtime=one((await sql.query<{released:boolean;policy_version:string}>('select released,policy_version from public.scouting_runtime_config_v1 where singleton')).rows);
+    if(gate.phase!=='scouting'||gate.gates_passed!==true||runtime.released!==true||runtime.policy_version!=='full-scouting-hosted-v1')return fail('production_cutover_closed');
    }else{
     // Coordinate with the operator's exclusive cutover advisory lock.
     await sql.query("select pg_advisory_xact_lock_shared(hashtextextended('scouting-hosted-cutover-v1',0))");

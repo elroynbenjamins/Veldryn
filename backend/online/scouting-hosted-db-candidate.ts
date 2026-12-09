@@ -4,7 +4,7 @@
 import type {StarterSqlDatabase,StarterSqlTransaction} from '../src/server/equipment/equipment-crafting-v2-starter-material-sql-adapter';
 export type ScoutingPgClient={query(sql:string,params?:unknown[]):Promise<{rows:unknown[];command?:string}>;release(discard?:boolean):void};
 export type ScoutingPgPool={connect():Promise<ScoutingPgClient>};
-export function createScoutingHostedDatabaseCandidate(pool:ScoutingPgPool):StarterSqlDatabase{
+export function createScoutingHostedDatabaseCandidate(pool:ScoutingPgPool,target:'qa'|'production'='qa'):StarterSqlDatabase{
  return {async transaction<T>(work:(tx:StarterSqlTransaction)=>Promise<T>):Promise<T>{
   const c=await pool.connect();let begun=false,committing=false,discard=false;
   try{
@@ -13,7 +13,8 @@ export function createScoutingHostedDatabaseCandidate(pool:ScoutingPgPool):Start
    await c.query("SET LOCAL lock_timeout = '3s'");
    const identity=await c.query('select current_user::text as role_name,session_user::text as login_name');
    const row=identity.rows[0] as {role_name?:string;login_name?:string}|undefined;
-   if(identity.rows.length!==1||row?.role_name!=='veldryn_scouting_hosted_qa'||row.login_name!=='veldryn_scouting_hosted_login')throw Error('scouting_database_identity');
+   const expected=target==='production'?{role:'veldryn_scouting_production',login:'veldryn_scouting_production_login'}:{role:'veldryn_scouting_hosted_qa',login:'veldryn_scouting_hosted_login'};
+   if(identity.rows.length!==1||row?.role_name!==expected.role||row.login_name!==expected.login)throw Error('scouting_database_identity');
    const tx:StarterSqlTransaction={async query<Row>(sql:string,params?:unknown[]){const result=await c.query(sql,params);return {rows:result.rows as Row[]};}};
    const value=await work(tx);
    committing=true;

@@ -4,6 +4,7 @@ on:
     branches:
       - feature/gathering-v2-resource-families-20261129
       - review/world-boss-v91-shared-engine-preview-20261126
+      - fix/2-0-authoritative-build-wiring-pass1
     paths:
       - 'apps/mobile/src/components/*V2*.tsx'
       - 'apps/mobile/src/core/*-v2.ts'
@@ -119,10 +120,10 @@ jobs:
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm --dir backend install --frozen-lockfile
-      - run: pnpm --dir backend exec esbuild review/choice-loadout-canonical-context.test.ts --bundle --platform=node --format=cjs --outfile=choice-context-test.cjs
-      - run: node backend/choice-context-test.cjs
       - run: pnpm --dir backend exec esbuild review/choice-loadout-shared-engine.test.ts --bundle --platform=node --format=cjs --outfile=choice-shared-engine-test.cjs
       - run: node backend/choice-shared-engine-test.cjs
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-canonical-context.test.ts --bundle --platform=node --format=cjs --outfile=choice-context-test.cjs
+      - run: node backend/choice-context-test.cjs
       - run: pnpm --dir backend exec esbuild review/choice-loadout-staging-http.test.ts --bundle --platform=node --format=cjs --outfile=choice-http-test.cjs
       - run: node backend/choice-http-test.cjs
       - run: pnpm --dir backend exec esbuild review/choice-loadout-staging-edge.ts --bundle --platform=node --format=esm --external:npm:* --outfile=choice-loadouts-staging/index.ts

@@ -193,9 +193,11 @@ for(const showcase of [false,true]){
     assert(x-r>=-1e-6&&x+r<=w+1e-6&&y-r>=-1e-6&&y+r<=h+1e-6);
     assert(x+r<=side+1e-6||x-r>=w-side-1e-6||y+r<=rail+1e-6||y-r>=h-rail-1e-6);
     assert(t.opacity[i]>=0&&t.opacity[i]<=.98);
+    if(showcase){const f=w/340,b={x:100,y:51,w:140,h:17};assert(x+r<=b.x*f+1e-6||x-r>=(b.x+b.w)*f-1e-6||y+r<=b.y*f+1e-6||y-r>=(b.y+b.h)*f-1e-6,'CP plaque stays clear of Draconic border effects');}
    }
   }
   const left=tracks.find(t=>t.key==='left-ember');
+  if(showcase)assert(left.x.every(x=>x<=12*w/340));
   assert(Math.max(...left.y)-Math.min(...left.y)>.4*h);
   assert(left.opacity[4]>left.opacity[12],'visible rise, dim return');
   assert.notDeepEqual(left.opacity,tracks.find(t=>t.key==='right-ember').opacity);

@@ -257,7 +257,10 @@ export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameStat
   if(!state.character||state.activity?.kind==='combat'||!Number.isFinite(nowMs))return state;
   const maxHp=effectiveStats(state).hp,currentHp=Math.max(1,Math.min(maxHp,state.character.currentHp));
   // Do not bank recovery at full HP, or apply an idle interval to later damage.
-  if(currentHp>=maxHp)return state.outOfCombatSinceMs===undefined&&state.outOfCombatRegenRemainder===undefined?state:{...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined};
+  if(currentHp>=maxHp){
+    if(state.character.currentHp===currentHp&&state.outOfCombatSinceMs===undefined&&state.outOfCombatRegenRemainder===undefined)return state;
+    return {...state,character:{...state.character,currentHp},outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined};
+  }
   // Legacy non-combat activities have a trusted settlement timestamp. For an
   // idle legacy save without a timestamp, begin at the first observation.
   const stored=state.outOfCombatSinceMs;
@@ -1454,7 +1457,13 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   const petResult=applyCorePetCombatDrops(progressed,state.activity.targetId,reward.kills,`${state.character.id}:${state.activity.lastClaimAtMs}:${settledAtMs}`,undefined,(()=>{const candy=eventCandyWindow(state,'pet');return candy?{startsAtMs:candy.startsAtMs,endsAtMs:candy.endsAtMs,settlementStartsAtMs:state.activity.lastClaimAtMs,settlementEndsAtMs:settledAtMs}:undefined;})());
   progressed=petResult.state;
   const petReward:RewardBundle=petResult.drops.length?{...reward,petDrops:petResult.drops}:reward;
-  const finalState=recordCompanionActivity(progressed,'combat',state.activity.targetId,reward.kills,settledAtMs);
+  let finalState=recordCompanionActivity(progressed,'combat',state.activity.targetId,reward.kills,settledAtMs);
+  // Progression, mastery or expired preparation can change the final stat cap.
+  // Keep the settled HP within the new cap before a queued hunt can start.
+  if(finalState.character){
+    const currentHp=Math.max(1,Math.min(finalState.character.currentHp,effectiveStats(finalState).hp));
+    if(currentHp!==finalState.character.currentHp)finalState={...finalState,character:{...finalState.character,currentHp}};
+  }
   const plannedQueueAdvance=idleWindow.shouldStop&&!idleWindow.safety&&!reward.stoppedReason?.includes('injured')&&!reward.stoppedReason?.includes('Out of food');
   const queuedState=plannedQueueAdvance?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward,boundaryReview):shouldStop?(idleWindow.combatRecovery?recoverCombatQueue(finalState,combatStoppedAtMs,reward.stoppedReason??idleStopReason??'Combat recovery required.',boundaryReview):pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.')):finalState;
   // A combat stop can occur well before the player returns. Apply the recovery

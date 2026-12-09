@@ -65,6 +65,17 @@ resting.activity=null;
 resting.character!.currentHp=1;
 resting.outOfCombatSinceMs=T;
 const maxHp=effectiveStats(resting).hp;
+const overCap:typeof resting={...resting,character:{...resting.character!,currentHp:maxHp+25},outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined};
+const corrected=settleOutOfCombatRecovery(overCap,T);
+assert.equal(corrected.character!.currentHp,maxHp,'idle settlement must repair saved HP above the effective cap even without a recovery cursor');
+assert.equal(overCap.character!.currentHp,maxHp+25,'cap reconciliation does not mutate the source snapshot');
+assert.equal(settleOutOfCombatRecovery(corrected,T),corrected,'valid full HP settlement stays referentially stable');
+const overCapWithCursor={...overCap,outOfCombatSinceMs:T-interval,outOfCombatRegenRemainder:50};
+const correctedWithCursor=settleOutOfCombatRecovery(overCapWithCursor,T);
+assert.equal(correctedWithCursor.character!.currentHp,maxHp,'over-cap HP with pending recovery is clamped');
+assert.equal(correctedWithCursor.outOfCombatSinceMs,undefined,'full HP clears the recovery cursor');
+assert.equal(correctedWithCursor.outOfCombatRegenRemainder,undefined,'full HP clears fractional recovery');
+
 const baseUnits=Math.round(maxHp*2);
 const expected=(ticks:number)=>Math.min(maxHp,1+Math.floor(baseUnits*ticks/100));
 assert.equal(settleOutOfCombatRecovery(resting,T+interval-1).character!.currentHp,1,'no early recovery');

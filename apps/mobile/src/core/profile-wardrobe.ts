@@ -1,7 +1,7 @@
-import {CELESTIAL_COLLECTION,CELESTIAL_IDS,isCelestialBackground,isCelestialBorder,releasedCelestialPetWardrobeDefinition} from './ascendant-cosmetics';
+import {CELESTIAL_COLLECTION,CELESTIAL_IDS,isCelestialBackground,isCelestialBorder} from './ascendant-cosmetics';
 import {ownedUltraLuxeTitles} from './ultra-luxe-titles';
 import {DRACONIC_IDS,DRACONIC_COLLECTION} from './draconic-showcase-layout';
-import {ownsUltraLuxeProfileCosmetic} from './ultra-luxe-cosmetics';
+import {isRetiredDeluxePet} from './ultra-luxe-cosmetics';
 import type {GameState} from './types';
 import {profileIconCollection} from './profile-icons';
 import {BASE_PROFILE_BACKGROUNDS,canUseProfileCosmetic,profileCosmeticReleased} from './profile-cosmetics';
@@ -89,17 +89,11 @@ function effectRows(state:GameState,assets:WardrobeAssets,includeUnreleased=fals
   ...(assets.effects??[]).filter(item=>wave2SetFor('effect',item.id)?wave2Owned(state.account,'effect',item.id):profileAnimatedCosmeticsEnabled(state)||includeUnreleased).map(item=>{const unlocked=canUseProfileEffect(state,item.id);return {kind:'effect' as const,id:item.id,name:item.name,group:'Cosmetics',unlocked,equipped:equipped===item.id,...(unlocked?{}:lockFields(state,'effect',item.id))};})];
 }
 
-function petRows(state:GameState,assets:WardrobeAssets):WardrobeRow[]{
+function petRows(state:GameState):WardrobeRow[]{
  const equipped=state.character?.selectedCosmeticPetId??'';
- const premium=PREMIUM_PROFILE_COSMETICS.filter(row=>state.account.unlockedCosmeticPetIds?.includes(row.petId)).map(row=>({kind:'pet' as const,id:row.petId,name:row.petName,group:'Ascendant',unlocked:true,equipped:equipped===row.petId}));
- const rows=collectibleJournal(state).filter(row=>row.kind==='pet'&&(row.owned||row.collectionGroup==='event'))
+ const rows=collectibleJournal(state).filter(row=>row.kind==='pet'&&!isRetiredDeluxePet(row.id)&&(row.owned||row.collectionGroup==='event'))
   .sort((a,b)=>Number(b.owned)-Number(a.owned)||a.name.localeCompare(b.name));
- const celestial=releasedCelestialPetWardrobeDefinition(state);
- const draconic=assets.scenes.some(s=>s.id===DRACONIC_IDS.background)&&assets.frames.includes(DRACONIC_IDS.border)&&ownsUltraLuxeProfileCosmetic(state,'pet',DRACONIC_IDS.pet);
  return [{kind:'pet' as const,id:'',name:'No Pet',group:'Starter',unlocked:true,equipped:!equipped,clear:true},
-  ...(draconic?[{kind:'pet' as const,id:DRACONIC_IDS.pet,name:DRACONIC_COLLECTION.petName,group:'Ascendant',unlocked:true,equipped:equipped===DRACONIC_IDS.pet}]:[]),
-  ...(celestial?[{kind:'pet' as const,id:CELESTIAL_IDS.pet,name:celestial.name,group:celestial.group,unlocked:true,equipped:equipped===CELESTIAL_IDS.pet}]:[]),
-  ...premium,
   ...rows.map(row=>({kind:'pet' as const,id:row.id,name:row.name,group:row.collectionGroup==='event'?'Event':'Collection',unlocked:row.owned,equipped:equipped===row.id,
    ...(row.owned?{}:{lockTag:'COLLECTION',sourceLabel:'Collections',sourceDetail:'Unlock this Pet through its collection source.',destination:'Collections' as ProfileCustomizationDestination,actionLabel:'Open Collections'})}))];
 }
@@ -122,7 +116,7 @@ function titleRows(state:GameState,nowMs:number):WardrobeRow[]{
 
 export function profileWardrobe(state:GameState,assets:WardrobeAssets,options?:{includeUnreleasedEffects?:boolean;nowMs?:number}):WardrobeCategory[]{
  const nowMs=options?.nowMs??Date.now();
- const byKind:Record<WardrobeKind,WardrobeRow[]>={icon:iconRows(state),scene:sceneRows(state,assets,nowMs),frame:frameRows(state,assets,nowMs),effect:effectRows(state,assets,options?.includeUnreleasedEffects),pet:petRows(state,assets),title:titleRows(state,nowMs)};
+ const byKind:Record<WardrobeKind,WardrobeRow[]>={icon:iconRows(state),scene:sceneRows(state,assets,nowMs),frame:frameRows(state,assets,nowMs),effect:effectRows(state,assets,options?.includeUnreleasedEffects),pet:petRows(state),title:titleRows(state,nowMs)};
  const kinds=profileAnimatedEffectCategoryEnabled(state)||options?.includeUnreleasedEffects?WARDROBE_KINDS:WARDROBE_KINDS.filter(kind=>kind!=='effect');
  return kinds.map(kind=>{const rows=byKind[kind],counted=rows.filter(row=>!row.clear);
   return {kind,label:WARDROBE_LABELS[kind],rows,owned:counted.filter(row=>row.unlocked).length,total:counted.length};});

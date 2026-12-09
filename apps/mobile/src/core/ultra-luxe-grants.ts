@@ -19,11 +19,12 @@ const SIX_ONLY_COLLECTIONS=[
 ] as const;
 const ALL_COLLECTIONS=[...ULTRA_LUXE_GRANT_COLLECTIONS,{...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0],nameStyle:'ascendant-abyssal-name'},{...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[1],nameStyle:'ascendant-paradox-name'},...SIX_ONLY_COLLECTIONS] as const;
 function grantRows(includeCandidates:boolean,includeSix=false){return includeCandidates&&includeSix?ALL_COLLECTIONS:includeCandidates?FOUR_COLLECTIONS:ULTRA_LUXE_GRANT_COLLECTIONS;}
-export function ultraLuxeGrantProjection(raw:unknown,includeCandidates=false,includeSix=false,independentPetIds?:unknown){
+export function ultraLuxeGrantProjection(raw:unknown,includeCandidates=false,includeSix=false){
  const ids=new Set(Array.isArray(raw)?raw.filter((id):id is string=>typeof id==='string'):[]);
  const rows=grantRows(includeCandidates,includeSix).filter(row=>ids.has(row.id));
- return {collectionIds:rows.map(row=>row.id),backgrounds:rows.map(row=>row.background),borders:rows.map(row=>row.border),pets:independentPetIds===undefined?rows.map(row=>row.pet):ALL_COLLECTIONS.filter(row=>Array.isArray(independentPetIds)&&independentPetIds.includes(row.pet)).map(row=>row.pet),icons:rows.flatMap(row=>row.icon?[row.icon]:[]),titles:rows.map(row=>row.title),badges:rows.map(row=>row.badge),nameStyles:rows.flatMap(row=>row.nameStyle?[row.nameStyle]:[])};
+ return {collectionIds:rows.map(row=>row.id),backgrounds:rows.map(row=>row.background),borders:rows.map(row=>row.border),pets:[] as string[],icons:rows.flatMap(row=>row.icon?[row.icon]:[]),titles:rows.map(row=>row.title),badges:rows.map(row=>row.badge),nameStyles:rows.flatMap(row=>row.nameStyle?[row.nameStyle]:[])};
 }
+const retiredPetIds=new Set<string>(["ascendant-celestial-aetherion","ascendant-draconic-vharaxis","ascendant-abyssal-nhalzuun","ascendant-paradox-aeon","ascendant-sakura-spirit-fox","ascendant-stormforged-direwolf","premium:celestial-sovereign:aetherion-starborn","premium:draconic-dominion:vharaxis-eternal-flame","premium:abyssal-majesty:nhalzuun-abyssborn","premium:paradox-eternal:aeon-timeless"]);
 const privateId=(id:string)=>id.startsWith('ascendant-')||id.startsWith('ascendant_');
 function replacePrivate(existing:readonly string[]|undefined,verified:readonly string[]){
  return [...new Set([...(existing??[]).filter(id=>!privateId(id)),...verified])];
@@ -34,14 +35,14 @@ function allowed(id:string|undefined,owned:readonly string[]){
 /** Rebuild only reserved private IDs, keeping all earned/ordinary cosmetics intact.
  * Pure and idempotent; no auto-equip, currency, CP or other gameplay change.
  * The caller must supply fresh service-only grant rows, not a client payload. */
-export function withVerifiedUltraLuxeGrants(state:GameState,raw:unknown,includeCandidates=false,includeSix=false,independentPetIds?:unknown):GameState{
- const grants=ultraLuxeGrantProjection(raw,includeCandidates,includeSix,independentPetIds);
+export function withVerifiedUltraLuxeGrants(state:GameState,raw:unknown,includeCandidates=false,includeSix=false):GameState{
+ const grants=ultraLuxeGrantProjection(raw,includeCandidates,includeSix);
  const sanitize=(c:CharacterState):CharacterState=>{
   const title=ALL_COLLECTIONS.find(row=>row.titleName.toLowerCase()===c.profileTitle?.trim().toLowerCase());
   return {...c,
    profileBackgroundId:allowed(c.profileBackgroundId,grants.backgrounds)?c.profileBackgroundId:'asterfall-night',
    profileBorderId:allowed(c.profileBorderId,grants.borders)?c.profileBorderId:undefined,
-   selectedCosmeticPetId:allowed(c.selectedCosmeticPetId,grants.pets)?c.selectedCosmeticPetId:undefined,
+   selectedCosmeticPetId:!retiredPetIds.has(c.selectedCosmeticPetId??'')&&allowed(c.selectedCosmeticPetId,grants.pets)?c.selectedCosmeticPetId:undefined,
    profileIconId:allowed(c.profileIconId,grants.icons)?c.profileIconId:'class:'+c.classId,
    profileTitle:title&&!grants.titles.includes(title.title)?'New Adventurer':c.profileTitle,
   };
@@ -50,7 +51,7 @@ export function withVerifiedUltraLuxeGrants(state:GameState,raw:unknown,includeC
   profileIconId:allowed(state.account.profileIconId,grants.icons)?state.account.profileIconId:state.character?'class:'+state.character.classId:undefined,
   unlockedProfileBackgroundIds:replacePrivate(state.account.unlockedProfileBackgroundIds,grants.backgrounds),
   unlockedProfileBorderIds:replacePrivate(state.account.unlockedProfileBorderIds,grants.borders),
-  unlockedCosmeticPetIds:replacePrivate(state.account.unlockedCosmeticPetIds,grants.pets),
+  unlockedCosmeticPetIds:replacePrivate(state.account.unlockedCosmeticPetIds?.filter(id=>!retiredPetIds.has(id)),grants.pets),
   unlockedProfileIconIds:replacePrivate(state.account.unlockedProfileIconIds,grants.icons),
   unlockedTitleIds:replacePrivate(state.account.unlockedTitleIds,grants.titles),
  },character:state.character?sanitize(state.character):state.character,

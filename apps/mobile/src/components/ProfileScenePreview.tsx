@@ -1,7 +1,7 @@
 import {useAuthSession} from '../online/AuthSessionProvider';
 import {useUltraLuxeCollectionProjection} from '../online/useUltraLuxeCollectionProjection';
 import {sixLuxeNamesEnabled} from '../online/ultra-luxe-name-readback';
-import {independentlyOwnedLuxePets,candidateAppearanceIds,candidateAppearanceHint,candidateShowcase,ownedNewUltraLuxeCollections} from '../core/ultra-luxe-owned-wardrobe';
+import {candidateAppearanceIds,candidateAppearanceHint,candidateShowcase,ownedNewUltraLuxeCollections} from '../core/ultra-luxe-owned-wardrobe';
 import {newLuxeBackground,newLuxeBorder,newLuxePet} from '../theme/ultra-luxe-candidate-art';
 import {VerifiedCandidateShowcase,VerifiedCandidateBorderEffects} from './profile/VerifiedCandidateShowcase';
 import {useUltraLuxeNameSelection} from '../online/useUltraLuxeNameSelection';
@@ -57,7 +57,7 @@ export function ProfileScenePreview({state,backgroundId,active=false}:{state:Gam
  const projection=useUltraLuxeCollectionProjection(candidateAppearanceHint(raw),sixLuxeNamesEnabled);
  const owned=ownedNewUltraLuxeCollections(state,{accountId,characterId:character.id},projection);
  const allowed=owned.map(c=>c.id);
- const safe=candidateAppearanceIds({...raw,displayedBadges:[]},allowed,independentlyOwnedLuxePets(state,{accountId,characterId:character.id},projection));
+ const safe=candidateAppearanceIds({...raw,displayedBadges:[]},allowed);
  const candidateTitle=owned.find(c=>c.titleName===character.profileTitle);
  const base=BASE_PROFILE_BACKGROUNDS.find(item=>item.id===safe.background);
  const badgeNow=useBadgeClock(badges.identity);

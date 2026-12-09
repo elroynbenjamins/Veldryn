@@ -1,3 +1,4 @@
+import {explorationSkillView} from './account-exploration-progress';
 import {BUYABLE_PERMANENT_BOOSTS,type PermanentBoostDefinition} from '../content/permanent-boosts';
 import type {CollectibleTarget} from '../content/collectibles';
 import {GameState} from './types';
@@ -145,7 +146,7 @@ export function characterPermanentMultipliers(state:GameState):PermanentMultipli
 
   // Exploration levels grant modest, permanent Trailcraft efficiency to
   // mining, woodcutting, fishing and herbalism (not crafting or combat).
-  const explorationLevel=state.skills.find(skill=>skill.skillId==='exploration')?.level??1;
+  const explorationLevel=explorationSkillView(state).level;
   result=merge(result,{...BASE,gatheringSpeedMultiplier:1+explorationGatheringSpeedBonus(explorationLevel)});
 
   for(const blessing of selectedFaithBlessings(state)){

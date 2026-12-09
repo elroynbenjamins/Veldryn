@@ -3,7 +3,7 @@
  * accepts HTTP payloads. The live caller must load both rows under the lock.
  * Until skill/elemental/retaliation engines are wired, do not settle combat
  * from this partial compatibility projection. */
-import {effectiveStats,fallenKnightPlayerSnapshot,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot} from '../../apps/mobile/src/core/game';
+import {effectiveStats,fallenKnightPlayerSnapshot,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot,projectConfirmedHuntSettlementV2} from '../../apps/mobile/src/core/game';
 import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
 import {projectConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import type {GameState,GearSlot} from '../../apps/mobile/src/core/types';
@@ -60,6 +60,31 @@ export function projectFrozenChoiceStoryBossV2(game:LockedChoiceGameV2,snapshot:
   bossId==='BOSS_003'?frostWyrmPlayerSnapshot(state,tonic,effects):fail('unknown_story_boss');
  return {bossId,reservationId:snapshot.reservationId,gameRevision:game.revision,buildRevision:snapshot.buildRevision,choiceDigest:snapshot.digest,player,
   // This engine still has a fixed class kit and no typed damage channels.
+  unboundEffects:['healingFlat','retaliation','elementalDamage','elementalResistance','penetration','guardAbilityPower','selectedAbilities','talents','extras'] as const,
+  releaseReady:false as const};
+}
+
+/** Candidate settlement for one locked ordinary hunt. The reservation identity
+ * is bound to the exact character, target and start clock, preventing reuse of
+ * a choice snapshot for another hunt. The existing choice store does not yet
+ * issue/persist this reservation for a live hunt; no reward write is authorized.
+ * The current game revision must equal the frozen revision. Continuing hunts
+ * need a separate immutable session ledger before later-revision claims work. */
+export function frozenChoiceHuntReservationIdV2(characterId:string,activity:{targetId:string;startedAtMs:number}){
+ if(!/^[A-Za-z0-9_-]{1,64}$/.test(characterId)||!/^[A-Za-z0-9_-]{1,48}$/.test(activity.targetId)||!Number.isSafeInteger(activity.startedAtMs)||activity.startedAtMs<0)return fail('hunt_identity');
+ const id='hunt:'+characterId+':'+activity.targetId+':'+activity.startedAtMs;
+ if(id.length>128)return fail('hunt_identity');
+ return id;
+}
+export function projectFrozenChoiceHuntV2(game:LockedChoiceGameV2,snapshot:LockedChoiceEncounterV2,authenticatedAccountId:string,nowMs:number){
+ const {state,effects}=verifiedFrozenChoiceV2(game,snapshot,authenticatedAccountId);
+ const activity=state.activity;
+ if(!activity||activity.kind!=='combat'||snapshot.reservationId!==frozenChoiceHuntReservationIdV2(snapshot.characterId,activity))return fail('hunt_reservation');
+ const result=projectConfirmedHuntSettlementV2(state,nowMs,effects);
+ return {reservationId:snapshot.reservationId,choiceDigest:snapshot.digest,gameRevision:game.revision,buildRevision:snapshot.buildRevision,
+  proposedState:result.state,reward:result.reward,
+  // Hunts still use the authored fixed class kit; typed hits, counters and
+  // explicit healing/penetration effects must be bound before public release.
   unboundEffects:['healingFlat','retaliation','elementalDamage','elementalResistance','penetration','guardAbilityPower','selectedAbilities','talents','extras'] as const,
   releaseReady:false as const};
 }

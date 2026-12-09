@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
 import {projectConfirmedTreeEffectsV2,treeSpeedDeltaV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {resolveCanonicalFirstChoiceV2} from './choice-loadout-initializer';
-import {projectFrozenChoiceGameplayV2,projectFrozenChoiceStoryBossV2} from './choice-loadout-live-stat-projection';
+import {projectFrozenChoiceGameplayV2,projectFrozenChoiceStoryBossV2,projectFrozenChoiceHuntV2,frozenChoiceHuntReservationIdV2} from './choice-loadout-live-stat-projection';
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
 import {compileConstellationV2} from '../src/server/combat/v2/stat-tree-constellation-authority';
 import type {LockedChoiceEncounterV2} from '../src/server/combat/v2/choice-loadout-sql-review';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../src/server/combat/v2/build-contract';
-import {createCharacter,newGame,effectiveStats,fallenKnightPlayerSnapshot,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot} from '../../apps/mobile/src/core/game';
+import {createCharacter,newGame,effectiveStats,fallenKnightPlayerSnapshot,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot,claimActivity,projectConfirmedHuntSettlementV2} from '../../apps/mobile/src/core/game';
 import {simulateFallenKnightStoryBattle,simulateStoryBossBattle,SAND_TYRANT_ENCOUNTER,FROST_WYRM_ENCOUNTER} from '../../apps/mobile/src/core/story-boss';
 import {draftCraftedGearInstance} from '../../apps/mobile/src/core/crafted-gear-instances';
 import {planExistingCombatActivityMappingV2} from './choice-loadout-activity-mapping';
@@ -131,7 +131,39 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
  assert.deepEqual({...mitigated,incomingDamageMultiplier:normal.incomingDamageMultiplier},normal,'damage reduction is applied once and does not change offensive stats');
  assert.throws(()=>fallenKnightPlayerSnapshot(fixture,undefined,undefined,{fake:1}),/invalid_confirmed_tree_effects/);
 }
+// The same claim path produces XP, drops, HP and food from one frozen hunt.
+// An empty allocation is exactly the original settlement, not a second formula.
+const huntStart=Date.UTC(2026,11,9,10),huntEnd=huntStart+60_000;
+const hunting:GameState={...structuredClone(equipped),activity:{kind:'combat',targetId:'MOSS_RAT',startedAtMs:huntStart,lastClaimAtMs:huntStart,sessionKills:0,sessionChampions:0}};
+hunting.character!.currentHp=effectiveStats(hunting).hp;
+const huntBefore=JSON.stringify(hunting);
+const huntPayload={...snapshotPayload,reservationId:frozenChoiceHuntReservationIdV2(C,hunting.activity!)};
+const huntSnapshot={...huntPayload,digest:enemyV2SnapshotDigest(huntPayload)};
+const emptyHuntPayload={...huntPayload,selected:{...huntPayload.selected,source:{...huntPayload.selected.source,selectedNodeIds:[]},effects:compileConstellationV2('WAYFINDER',25,[])}};
+const emptyHunt={...emptyHuntPayload,digest:enemyV2SnapshotDigest(emptyHuntPayload)};
+const legacyClaim=claimActivity(structuredClone(hunting),huntEnd);
+const noNodesClaim=projectFrozenChoiceHuntV2(game(hunting),emptyHunt,A,huntEnd);
+assert.deepEqual(noNodesClaim.proposedState,legacyClaim.state);
+assert.deepEqual(noNodesClaim.reward,legacyClaim.reward);
+const withNodesClaim=projectFrozenChoiceHuntV2(game(hunting),huntSnapshot,A,huntEnd);
+assert.equal(withNodesClaim.releaseReady,false);
+assert.deepEqual(withNodesClaim,projectFrozenChoiceHuntV2(game(hunting),huntSnapshot,A,huntEnd));
+assert.ok(withNodesClaim.reward.kills>=0&&withNodesClaim.reward.endHp!>=0);
+assert.throws(()=>projectFrozenChoiceHuntV2(game(hunting),snapshot,A,huntEnd),/hunt_reservation/);
+assert.throws(()=>projectFrozenChoiceHuntV2({...game(hunting),revision:'10'},huntSnapshot,A,huntEnd),/scope/);
+assert.throws(()=>projectFrozenChoiceHuntV2(game(hunting),huntSnapshot,P,huntEnd),/scope/);
+assert.throws(()=>projectFrozenChoiceHuntV2(game({...hunting,activity:{...hunting.activity!,startedAtMs:huntStart+1}}),huntSnapshot,A,huntEnd),/hunt_reservation/);
+assert.throws(()=>projectConfirmedHuntSettlementV2({...hunting,activity:{...hunting.activity!,queueManaged:true}},huntEnd,effects),/choice_hunt_scope/);
+assert.throws(()=>projectConfirmedHuntSettlementV2(hunting,huntStart-1,effects),/choice_hunt_scope/);
+assert.throws(()=>projectConfirmedHuntSettlementV2(hunting,huntEnd,{fake:1}),/invalid_confirmed_tree_effects/);
+// Synthetic larger primary effect proves the actual simulator consumes the
+// projection even when the earned +1 node rounds to the same early-hunt kill.
+const strong=projectConfirmedHuntSettlementV2(hunting,huntEnd,{attackFlat:100,defenseFlat:200});
+assert.ok(strong.reward.kills>=legacyClaim.reward.kills);
+assert.notDeepEqual(strong.reward,legacyClaim.reward);
+assert.equal(JSON.stringify(hunting),huntBefore);
 assert.equal(JSON.stringify(equipped),exactBefore);
+console.log('PASS: single-hunt settlement, zero-node parity, immutable replay and stale/foreign/queued reservation rejection');
 console.log('PASS: shared stats and CP attribution for all classes, three actual story-boss simulators, zero-choice parity, frozen replay, one-time mitigation, no gear replacement, stale snapshot rejection');
 async function main(){
  assert.deepEqual(await readCanonicalChoiceCommerceV2(tx,scope,game()),{premiumSlots:1,existingActivitySlotCount:2});

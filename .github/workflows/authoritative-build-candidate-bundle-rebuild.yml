@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/authoritative-build-candidate-bundle-rebuild.yml'
       - 'apps/mobile/src/**'
+      - 'apps/mobile/tests/dungeon-social-echo-picker-ui.cjs'
+      - 'tools/party-events-authoritative-calibration-entry.ts'
       - 'backend/online/**'
       - 'backend/src/**'
       - 'backend/review/choice-loadout-*'
@@ -58,6 +60,8 @@ jobs:
           pnpm --dir backend test:online
           node backend/dist/online/backend/online/tests/compact-gameplay-wire-v1.js
           pnpm --dir backend test:coop-live-social
+          pnpm --dir apps/mobile test:dungeon-social-echo-ui
+          node tools/party-events-authoritative-calibration.mjs
           pnpm --dir backend build:online
           node tools/verify-gameplay-edge.mjs
           node tools/tests/combat-v2-edge-isolation.test.mjs

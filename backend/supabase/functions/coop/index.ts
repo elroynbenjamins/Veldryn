@@ -51507,7 +51507,7 @@ function regularDungeonLockedReason(def, state, level, combatPower = 0, mode = "
 }
 
 // src/server/expeditions/content/dungeon-boss-rotation.ts
-var DUNGEON_BOSS_REWARD_RATES = Object.freeze({ rawGemPercent: 18, recipePercent: 8, catalystPercent: 15, gemPityClears: 8 });
+var DUNGEON_BOSS_REWARD_RATES = Object.freeze({ rawGemPercent: 4.5, recipePercent: 8, catalystPercent: 15, gemPityClears: 32 });
 var DUNGEON_BOSS_VARIANTS = Object.freeze({
   EXP_001: [
     { bossId: "BOSS_EXP_ROOT", name: "Rootbound Heart", gemFamilies: ["effect_bulwark", "effect_renewal", "effect_unyielding", "stat_vitality"] },

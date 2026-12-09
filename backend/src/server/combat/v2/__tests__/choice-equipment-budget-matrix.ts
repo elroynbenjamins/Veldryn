@@ -19,11 +19,11 @@ export function loadCandidateEquipmentV2():CandidatePieceV2[]{
  assert.equal(new Set(pieces.map(p=>p.id)).size,316);
  // Match every QA candidate against the actual retained design identities.
  const source=readFileSync(resolve(docs,'../../apps/mobile/src/content/equipment-v2-launch-preview.generated.ts'),'utf8');
- const block=source.match(/LAUNCH_PIECES_V2:[^=]+=\\s*(\\[[\\s\\S]*?\\n\\]);/);
+ const block=source.match(/LAUNCH_PIECES_V2:[^=]+=\s*(\[[\s\S]*?\n\]);/);
  assert.ok(block);
- const rows:unknown[][]=JSON.parse(block[1].replace(/,\\s*\\]$/,']'));
+ const rows:unknown[][]=JSON.parse(block[1].replace(/,\s*\]$/,']'));
  assert.equal(rows.length,423);
- const launch=new Map(rows.map(row=>[row[0],row]));
+ const launch=new Map(rows.map(row=>[row[0],row] as const));
  assert.equal(launch.size,423);
  for(const p of pieces){
   assert.ok(!/^EQ2_(EXP_|SOLO_|ALT_(?!WEAPON))/.test(p.id));

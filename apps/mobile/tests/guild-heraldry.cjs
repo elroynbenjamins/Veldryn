@@ -54,6 +54,9 @@ for(const [id,asset] of [
 }
 // Regenerated frames use the standard 1024x576 canvas; banners keep their released geometry.
 for(const [id,asset,width,height] of [
+ ['border_founder_iron','../../assets/guild-customization/borders/border_founder_iron.webp',1024,576],
+ ['border_bronze_fellowship','../../assets/guild-customization/borders/border_bronze_fellowship.webp',1024,576],
+ ['border_halloween_veil','../../assets/guild-customization/borders/border_halloween_veil_runtime.webp',1024,576],
  ['border_frostfall_frozen_majesty_2026','../../assets/events/frostfall/winter-hearth/border_frostfall_frozen_majesty_2026.webp',1024,576],
  ['banner_frostfall_standard_2026','../../assets/events/frostfall/winter-hearth/banner_frostfall_standard_2026.webp',1024,1536],
 ]){

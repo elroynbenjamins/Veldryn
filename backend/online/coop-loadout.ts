@@ -1,3 +1,4 @@
+import {assertNoUnreleasedEquippedGems} from './merged-gem-combat-rehearsal';
 import {createHash} from 'node:crypto';
 import {CLASSES} from '../../apps/mobile/src/content/classes';
 import {itemDef} from '../../apps/mobile/src/content/items';
@@ -36,6 +37,7 @@ function referenceStats(classId:ClassId){
 /** Only call with a state loaded from online_game_states by the trusted server.
  * HTTP callers supply a selection/revision, never this state or its stats. */
 export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version:number):AuthoritativeLoadoutRecord{
+ assertNoUnreleasedEquippedGems(state);
  const character=state.character?rebaseCombatCharacter(state.character):null;if(!character)throw new Error('character_required');
  if(!Number.isSafeInteger(version)||version<1)throw new Error('invalid_game_version');
  const definition=CLASSES.find(row=>row.id===character.classId);if(!definition)throw new Error('unknown_class');

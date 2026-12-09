@@ -1,4 +1,5 @@
 name: Hidden choice progression UI integration review
+# Validate the reconciled candidate after the generated Edge rebuild and identical storage migration merge.
 on:
   push:
     branches:

@@ -54,10 +54,11 @@ for(const s of sets){
  assert(m.nextPremiumPatchAllowed(scope,scope,grant,pieces,{icon:s.icon},ready));
  assert(m.nextPremiumPatchAllowed(scope,scope,undefined,undefined,{scene:'asterfall-night'},ready));
  const wardrobe=m.appendNextPremiumWardrobe(categories,draft,scope,grant,pieces,ready);
- assert.equal(wardrobe.reduce((n,c)=>n+c.total,0),5);
- assert.equal(wardrobe.reduce((n,c)=>n+c.owned,0),5);
- assert.equal(m.appendNextPremiumWardrobe(wardrobe,draft,scope,grant,pieces,ready).reduce((n,c)=>n+c.total,0),5);
- assert.equal(m.appendNextPremiumWardrobe(categories,draft,scope,grant,pieces,{...ready,iconArt:false}).reduce((n,c)=>n+c.total,0),4);
+ assert.equal(wardrobe.reduce((n,c)=>n+c.total,0),4);
+ assert.equal(wardrobe.find(c=>c.kind==='pet').total,0);
+ assert.equal(wardrobe.reduce((n,c)=>n+c.owned,0),4);
+ assert.equal(m.appendNextPremiumWardrobe(wardrobe,draft,scope,grant,pieces,ready).reduce((n,c)=>n+c.total,0),4);
+ assert.equal(m.appendNextPremiumWardrobe(categories,draft,scope,grant,pieces,{...ready,iconArt:false}).reduce((n,c)=>n+c.total,0),3);
  assert.deepEqual(m.nextPremiumNameStyle(s.nameStyle,scope,grant,pieces,ready),{mode:'gradient',gradientColors:[...ultraLuxeGradient(s.nameStyle).colors],animation:'flow'});
  assert.equal(m.nextPremiumNameStyle(s.colors,scope,grant,pieces,ready),undefined);
  assert.equal(m.nextPremiumNameStyle(s.nameStyle,scope,grant,{...pieces,nameStyles:[]},ready),undefined);

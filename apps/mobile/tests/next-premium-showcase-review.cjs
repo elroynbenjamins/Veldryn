@@ -18,7 +18,7 @@ function load(file){
  assert(!transpile.diagnostics.some(d=>d.category===ts.DiagnosticCategory.Error),file);
  const mod={exports:{}};cache.set(file,mod.exports);
  const req=name=>{
-  if(name==='react')return {memo:x=>x,useMemo:f=>f(),useRef:x=>({current:x}),useState:x=>[typeof x==='number'?mockWidth:mockSize,()=>{}],useEffect:f=>{const cleanup=f();if(cleanup)cleanups.push(cleanup);}};
+  if(name==='react')return {createContext:()=>({Provider:({children})=>({type:'Context',props:{children}})}),useContext:()=>null,memo:x=>x,useMemo:f=>f(),useRef:x=>({current:x}),useState:x=>[typeof x==='number'?mockWidth:mockSize,()=>{}],useEffect:f=>{const cleanup=f();if(cleanup)cleanups.push(cleanup);}};
   if(name==='react/jsx-runtime')return {jsx,jsxs:jsx,Fragment:'Fragment'};
   if(name==='react-native')return rn;
   if(name.endsWith('.webp'))return name;
@@ -43,36 +43,27 @@ function nodes(node){
 const count=(tree,type)=>nodes(tree).filter(x=>x.type===type).length;
 const bySource=(tree,fragment)=>nodes(tree).filter(x=>typeof x.props?.source==='string'&&x.props.source.includes(fragment));
 for(const [i,set] of sets.entries()){
- const stem=i===0?'spirit_fox':'direwolf',badge=i===0?'blossom_crest_64':'wolf_crest_64';
- const p={setId:set.id,width:340,fontScale:1,clock,running:true,fullSet:true,petId:set.pet,badgeId:set.badge,identity:'Identity',guild:'Guild',fallback:'Fallback'};
+ const badge=i===0?'blossom_crest_64':'wolf_crest_64';
+ const p={setId:set.id,width:340,fontScale:1,clock,running:true,fullSet:true,badgeId:set.badge,identity:'Identity',guild:'Guild',fallback:'Fallback'};
  const live=render(p);
- assert.equal(count(live,'Animated.Image'),15); // 8 border + 6 environment + 1 atlas
- assert.equal(bySource(live,stem+'_idle_atlas').length,1);
+ assert.equal(count(live,'Animated.Image'),14);
+ assert.equal(count(live,'Pressable'),0);
  assert.equal(bySource(live,badge).length,1);
- assert.equal(bySource(live,badge)[0].type,'Image'); // badge never animated
+ assert.equal(bySource(live,badge)[0].type,'Image');
  assert.equal(bySource(live,badge)[0].props.accessibilityLabel,set.badgeName);
- const press=nodes(live).find(n=>n.type==='Pressable');assert(press);
- assert.equal(press.props.accessibilityLabel,set.petName);
- const before=starts;press.props.onPress();press.props.onPress();assert.equal(starts,before+1);
- finish({finished:true});press.props.onPress();assert.equal(starts,before+2);
- const previousStops=stops;for(const cleanup of cleanups)cleanup();cleanups=[];assert.equal(stops,previousStops+1);
  const still=render({...p,running:false});
  assert.equal(count(still,'Animated.Image'),0);assert.equal(count(still,'Pressable'),0);
- assert.equal(bySource(still,stem+'_showcase').length,1);
  assert.equal(bySource(still,badge).length,1);
  const realIdentity=render({...p,portrait:{type:'Portrait',props:{}},badges:{type:'BadgeShelf',props:{}}});
  assert.equal(count(realIdentity,'Portrait'),1);assert.equal(count(realIdentity,'BadgeShelf'),1);
- assert.equal(bySource(realIdentity,badge).length,0); // real badge shelf, no synthetic duplicate
- assert.equal(count(realIdentity,'Animated.Image'),15);
- const alternate=render({...p,petId:'other',alternatePetArt:'other.webp'});
+ assert.equal(bySource(realIdentity,badge).length,0);
+ assert.equal(count(realIdentity,'Animated.Image'),14);
+ const alternate=render({...p,alternatePetArt:'other.webp'});
  assert.equal(count(alternate,'Animated.Image'),14);assert.equal(count(alternate,'Pressable'),0);
  assert.equal(bySource(alternate,'other.webp').length,1);
- assert.equal(bySource(alternate,stem+'_idle_atlas').length,0);
- const noPet=render({...p,petId:undefined});
- assert.equal(count(noPet,'Animated.Image'),14);assert.equal(count(noPet,'Pressable'),0);
- assert.equal(bySource(noPet,stem).length,0);
+ assert.equal(bySource(live,'other.webp').length,0);
  assert.equal(bySource(render({...p,badgeId:'other'}),badge).length,0);
- for(const width of [320,480])assert.equal(count(render({...p,width}),'Animated.Image'),15);
+ for(const width of [320,480])assert.equal(count(render({...p,width}),'Animated.Image'),14);
  for(const invalid of [{width:319},{width:481},{fontScale:1.06},{setId:'unknown'}]){
   const tree=render({...p,...invalid});assert.equal(tree.type,'Fragment');assert.equal(tree.props.children,'Fallback');
  }
@@ -83,10 +74,10 @@ for(const file of [...walk(src),...walk(path.join(mobile,'app'))]){
  assert(!fs.readFileSync(file,'utf8').includes('NextPremiumShowcaseReview'),'isolated showcase cannot be imported by '+file);
 }
 const adapter=fs.readFileSync(path.join(src,'components/profile/VerifiedCandidateShowcase.tsx'),'utf8');
-assert(adapter.includes('useCosmeticMotionPolicy(active&&supported,reduceMotion)')&&adapter.includes('useLoopProgress(NEXT_PREMIUM_STAGE.loopMs,running)')&&adapter.includes('badgeId={fullSet?set.badge:undefined}')&&adapter.includes('portrait={portrait}')&&adapter.includes('badges={badges}'));
+assert(adapter.includes('useCosmeticMotionPolicy(active&&supported,reduceMotion)')&&adapter.includes('useLoopProgress(NEXT_PREMIUM_STAGE.loopMs,running)')&&adapter.includes('alternatePetArt={alternatePetSource}')&&adapter.includes('portrait={portrait}')&&adapter.includes('badges={badges}'));
 const source=fs.readFileSync(component,'utf8');
 assert(!/Animated\.loop\(|setInterval\(|setTimeout\(|\.start\(/.test(source));
-console.log('Both isolated showcase trees, 14 FX nodes + atlas, static badge, fallback and import isolation passed in mocked host.');
+console.log('Both isolated showcase trees, 14 FX nodes, no pet atlas, static badge, fallback and import isolation passed in mocked host.');
 
 const standard=load(path.join(src,'core/next-premium-standard-border.ts'));
 const safe=load(path.join(src,'core/profile-frame-layout.ts')).PROFILE_SCENE_SAFE_LAYOUT;
@@ -108,10 +99,10 @@ for(const set of sets){
   }
  }
  assert.deepEqual(standard.nextPremiumStandardBorderTracks(set.motion,43,32),[]);
- const props={collectionId:set.id,active:true,fullSet:true,equippedPetId:set.pet,portrait:'Portrait',identity:'Identity',badges:'Badge shelf',guild:'Guild',fallback:'Fallback'};
+ const props={collectionId:set.id,active:true,fullSet:true,portrait:'Portrait',identity:'Identity',badges:'Badge shelf',guild:'Guild',fallback:'Fallback'};
  mockWidth=340;mockFontScale=1;
  const tree=VerifiedCandidateShowcase(props);
- assert.equal(count(tree,'Animated.Image'),15);
+ assert.equal(count(tree,'Animated.Image'),14);
  assert.equal(bySource(tree,'_crest_64').length,0,'avoid duplicate static badge when a shelf is supplied');
  assert(JSON.stringify(tree).includes('Portrait')&&JSON.stringify(tree).includes('Badge shelf'));
  assert.equal(count(VerifiedCandidateShowcase({...props,active:false}),'Animated.Image'),0);

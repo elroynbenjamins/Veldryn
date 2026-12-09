@@ -7,7 +7,9 @@ const cat=read('apps/mobile/src/content/equipment-v2-launch-preview.generated.ts
 const [gear,materials]=cat.split('export const LAUNCH_MATERIALS_V2');
 const tuples=s=>s.split('\n').filter(l=>l.startsWith('["')).map(l=>JSON.parse(l.replace(/,$/,'')));
 const pieces=tuples(gear),rows=tuples(materials),ids=new Set(rows.map(r=>r[0]));
-assert.equal(pieces.length,498);assert.equal(ids.size,80);
+assert.equal(pieces.length,423);assert.equal(ids.size,80);
+assert.equal(new Set(pieces.map(p=>p[0])).size,423);
+assert.ok(pieces.every(p=>!/^EQ2_(EXP_|SOLO_|ALT_(?!WEAPON))/.test(p[0])));
 const registryNames=['resource-assets','core-material-assets','crafted-item-assets','ingredient-assets','cross-profession-assets','consumable-assets','misc-item-assets','asterfall-ingredient-assets','asterfall-ore-assets','asterfall-gathering-assets','arcane-material-assets','regional-resource-assets','guild-upgrade-component-art'];
 const registries=registryNames.map(name=>[name,read('apps/mobile/src/theme/'+name+'.ts')]);
 const handoff=readJSON('docs/art/eq2-material-recovery-crosswalk.json').items;

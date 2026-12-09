@@ -116,3 +116,40 @@ for(const width of [320,340,390,480]){
  assert((b.identity.y+b.identity.h)*k<=b.badges.y*k);
 }
 console.log('PASS: shared protected identity slots, static reduced-motion path and no synthetic matching badge');
+
+
+// All four retained Luxe collections must ship their own artwork; do not silently
+// fall back to another theme, a retired pet, or an unresolved Git LFS pointer.
+const retainedLuxeArtwork={
+ paradox:{
+  'paradox-integration-assets.ts':['fractured_eternity.webp','fractured_eternity_standard.webp','beyond_the_veil.webp','beyond_the_veil_square.webp','paradox_aura.webp','paradox_glint.webp','beyond_existence_64.webp','beyond_existence_256.webp'],
+ },
+ draconic:{
+  'draconic-integration-assets.ts':['dominion_of_ash.webp','dominion_of_ash_square.webp','throne_of_embers.webp','throne_of_embers_standard.webp','ember.webp','dragon_sovereign_64.webp'],
+ },
+ sakura:{
+  'next-premium-frame-review-assets.ts':['blossom_crown_v2.webp','blossom_crown_v2_standard.webp'],
+  'next-premium-background-review-assets.ts':['petal_sanctuary.webp','petal_sanctuary_square.webp'],
+  'next-premium-decoration-review-assets.ts':['blossom_crest_64.webp','blossom_crest_256.webp','petal.webp','crest_glow.webp','ambient_haze.webp'],
+ },
+ stormforged:{
+  'next-premium-frame-review-assets.ts':['steel_crown_v2.webp','steel_crown_v2_standard.webp'],
+  'next-premium-background-review-assets.ts':['thunderkeep.webp','thunderkeep_square.webp'],
+  'next-premium-decoration-review-assets.ts':['wolf_crest_64.webp','wolf_crest_256.webp','lightning_arc.webp','crest_glow.webp','ambient_haze.webp'],
+ },
+};
+let retainedArtCount=0;
+for(const [theme,registries] of Object.entries(retainedLuxeArtwork)){
+ for(const [registry,files] of Object.entries(registries)){
+  const source=fs.readFileSync(path.join(__dirname,'../src/theme',registry),'utf8');
+  for(const file of files){
+   const relative='ascendant/'+theme+'/'+file;
+   assert(source.includes("require('../../assets/"+relative+"')"),'Missing dedicated registry reference: '+relative);
+   const buf=fs.readFileSync(path.join(__dirname,'../assets',relative));
+   assert(buf.length>=20&&buf.toString('ascii',0,4)==='RIFF'&&buf.toString('ascii',8,12)==='WEBP','Expected real WebP, not an LFS pointer: '+relative);
+   retainedArtCount++;
+  }
+ }
+}
+assert.equal(retainedArtCount,32);
+console.log('PASS: all four retained Luxe collections have 32 dedicated, bundled WebP assets');

@@ -258,7 +258,8 @@ ok(overflowPouch.stacks.find(row=>row.itemId===mergedStacks[0].itemId)?.quantity
 ok(overflowPouch.stacks.find(row=>row.itemId==='gem:stat_might:g5')?.quantity===7,'Legacy ownership remains independent');
 const normalizedMixed=normalizeEnhancementGemSlots({statGemId:'gem:stat2_might:g5',effectGemId:'gem:effect_mercy:g5',statGemRollPercent:120,effectGemRollPercent:115});
 ok(normalizedMixed.statGemId==='gem:stat2_might:g5'&&normalizedMixed.statGemRollPercent===120&&normalizedMixed.effectGemId==='gem:effect_mercy:g5'&&normalizedMixed.effectGemRollPercent===115,'Mixed saved socket identities and rolls survive normalization');
-const storageState=createCharacter(newGame(10),'IRONWARDEN','Mixed custody','male');
+const storageBase=createCharacter(newGame(10),'IRONWARDEN','Mixed custody','male');
+const storageState={...storageBase,character:{...storageBase.character!,equipment:{...storageBase.character!.equipment,weapon:'basic_sword'}}};
 const modernId='gem:stat2_might:g5',oldId='gem:stat_might:g5';
 const ownedMixed=storePouchGem(storePouchGem(storageState,modernId,2),oldId,3);
 const afterMixed=consumeGemFromStorage(ownedMixed,modernId,1);

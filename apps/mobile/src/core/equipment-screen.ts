@@ -10,9 +10,11 @@ import {equipmentDecisionModel,equipmentUpgradeSummary} from './equipment-decisi
 export const EQUIPMENT_SLOT_ORDER:GearSlot[]=['helmet','chest','gloves','legs','boots','weapon','offhand','cape','amulet','ring'];
 export const EQUIPMENT_SLOT_LABELS:Record<GearSlot,string>={helmet:'Helmet',amulet:'Amulet',chest:'Chest',ring:'Ring',gloves:'Gloves',weapon:'Weapon',legs:'Legs',offhand:'Off-hand',boots:'Boots',cape:'Cape'};
 
-export function equipmentScreenModel(state:GameState){
+import type {ConfirmedTreeEffectsV2} from './stat-tree-stat-projection-v2';
+
+export function equipmentScreenModel(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2){
   if(!state.character)throw new Error('Equipment requires a character');
-  const stats=effectiveStats(state),readiness=regionalReadiness(state);
+  const stats=effectiveStats(state,confirmedTree),readiness=regionalReadiness(state);
   const slots=EQUIPMENT_SLOT_ORDER.map(slot=>{const itemId=state.character!.equipment[slot],enhancement=itemId?gearEnhancement(state,itemId):undefined,sockets=itemId?gemSocketState(state,itemId):undefined;return {slot,label:EQUIPMENT_SLOT_LABELS[slot],itemId,item:itemId?itemDef(itemId):undefined,enhancement,enhancedStats:itemId?enhancedGearStats(state,itemId):undefined,socketCapacity:itemId?gemSocketCapacity(itemId):0,statGemFilled:Boolean(sockets?.statGemId),effectGemFilled:Boolean(sockets?.effectGemId)};});
   return {slots,equippedCount:slots.filter(slot=>slot.item).length,stats:{...stats,maxHp:stats.hp,currentHp:Math.max(0,Math.min(stats.hp,state.character.currentHp)),readiness:readiness.total},loadouts:equipmentLoadoutGuidesFor(state.character.classId)};
 }

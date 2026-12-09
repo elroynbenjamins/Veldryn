@@ -1,5 +1,6 @@
 export {};
-const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
+const fs=require('fs') as typeof import('node:fs');
+const path=require('path') as typeof import('node:path');
 const read=(p:string)=>fs.readFileSync(p,'utf8');
 const ok=(v:unknown,m:string)=>{if(!v)throw new Error(m)};
 const home=read('src/components/GuildHomeActions.tsx');
@@ -23,4 +24,17 @@ ok(wallet.includes("const claims=readyClaims(loading?null:shop)")&&wallet.includ
 ok(wallet.includes('claimAll(true)')&&wallet.includes("if(includeDaily)for(const row of dailyRewards.filter(row=>row.status==='ready'))"),'Claim-all includes eligible daily rewards, never blocked claims');
 ok(wallet.includes("guildDailyTokenClaimStatus(shop,muster,kind)!=='ready'")&&wallet.includes('claimPending.current'),'Server eligibility and in-flight protection stay in place');
 ok(wallet.includes('failed. Retry remaining rewards.')&&wallet.includes('return <View style={[s.homeTodo,stackHome&&s.homeActionStack]}>'),'Partial failures are reported and compact dashboard no longer stacks two panels');
+// React Native 0.88 Android rejects these legacy accessibilityRole values.
+// Scan the mobile source, not only Guild, to catch copy/paste UI regressions.
+const scanNativeRoles=(directory:string):string[]=>fs.readdirSync(directory,{withFileTypes:true}).flatMap(entry=>{
+ const file=path.join(directory,entry.name);
+ if(entry.isDirectory())return scanNativeRoles(file);
+ if(!/\\.[jt]sx?$/.test(file))return [];
+ return /accessibilityRole\\s*=\\s*(?:\\{\\s*)?(['"])(?:group|tabbar)\\1/.test(read(file))?[file]:[];
+});
+const invalidRoles=[...scanNativeRoles('src'),...(/accessibilityRole\\s*=\\s*(?:\\{\\s*)?(['"])(?:group|tabbar)\\1/.test(read('App.tsx'))?['App.tsx']:[])];
+ok(invalidRoles.length===0,'Unsupported native accessibilityRole in '+invalidRoles.join(', '));
+ok(screen.indexOf('const [memberRoles,setMemberRoles]')<screen.indexOf("if(online&&guildMembership==='loading')return"),'Guild hooks must run before conditional online returns');
+const week=read('src/components/GuildWeekBoard.tsx');
+ok(week.includes('Promise.allSettled')&&week.includes('Array.isArray(value?.projects)')&&week.includes('Array.isArray(row.claimed)')&&week.includes('request!==generation'),'Guild weekly dashboard isolates missing sources and stale responses');
 console.log('PASS: Guild Home hierarchy, claims, voting and navigation contracts');

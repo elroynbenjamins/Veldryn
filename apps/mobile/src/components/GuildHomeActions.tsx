@@ -27,17 +27,17 @@ export function GuildHomeActions({activity,board,summary,voteReminder,chatUnread
    <Text accessibilityRole="header" style={s.title}>{st('This week')}</Text>
    {reset?<Text style={s.reset}>{st('Resets in {time}',{time:reset})}</Text>:null}
   </View>
-  <View accessibilityRole="group" accessibilityLabel={st('Your to-do')} style={s.section}>
+  <View style={s.section}>
    <Text accessibilityRole="header" style={[s.heading,{color:quest}]}>{st('Your to-do')}</Text>
    <View>{summary}{voteReminder}<GuildWeekTodos week={week} onPve={onPve} onMuster={openMuster}/></View>
   </View>
-  <View accessibilityRole="group" accessibilityLabel={st('Guild goals')} style={s.section}>
+  <View style={s.section}>
    <Text accessibilityRole="header" style={[s.heading,{color:social}]}>{st('Guild goals')}</Text>
    <GuildWeekGoals week={week} onProjects={onProjects} onQuests={onQuests} onMuster={openMuster} onPve={onPve}/>
   </View>
-  <View accessibilityRole="group" accessibilityLabel={st('Guild activity')} style={[s.section,s.divided]}>{activity}</View>
-  {board?<View accessibilityRole="group" accessibilityLabel={st('Notice Board')} style={[s.section,s.divided]}>{board}</View>:null}
-  <View accessibilityRole="group" accessibilityLabel={st('More Guild destinations')} style={s.links}>
+  <View style={[s.section,s.divided]}>{activity}</View>
+  {board?<View style={[s.section,s.divided]}>{board}</View>:null}
+  <View style={s.links}>
    <Pressable accessibilityRole="button" accessibilityLabel={chatUnread>0?st('Guild Chat')+' · '+st('{count} unread',{count:chatUnread}):st('Guild Chat')} onPress={onChat} style={({pressed})=>[s.link,pressed&&s.pressed]}>
     <ThemedIcon name="chat" size={20} tint={social}/><Text style={s.linkTitle}>{st('Chat')}</Text>
     {chatUnread>0?<Text style={[s.linkMeta,{color:C.notification}]}>{st('{count} new',{count:chatUnread>99?'99+':chatUnread})}</Text>:null}<Text style={s.chevron}>›</Text>

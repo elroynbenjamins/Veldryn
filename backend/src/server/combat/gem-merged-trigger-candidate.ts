@@ -53,7 +53,7 @@ export function buildMixedTriggerChannels(copies:readonly MixedEffectCopy[]):rea
    if(!Number.isFinite(totalValue)||totalValue<=0||channels.some(c=>c.familyId===familyId))
     throw Error('invalid_merged_trigger_channel');
    channels.push({sourceFamilyId:g.familyId,generation:g.generation,calibration,
-    familyId,totalValue,copies:g.copies,resonance:g.resonance,runtimeEnabled:false});
+    familyId,totalValue,copies:g.resonance,resonance:g.resonance,runtimeEnabled:false});
   }
  }
  return channels;

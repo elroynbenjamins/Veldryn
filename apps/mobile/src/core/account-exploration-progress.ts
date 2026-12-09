@@ -26,3 +26,25 @@ export function projectExplorationSkillRows(state:Pick<GameState,'account'|'skil
  const p=accountExplorationProgress(state);
  return p?state.skills.map(s=>s.skillId==='exploration'?explorationSkillView(state):s):state.skills;
 }
+
+/** A claim uses the rate frozen at its previous settlement boundary, not a
+ * newly earned account level for time already elapsed. On the next boundary
+ * the server captures the latest shared level. Legacy accounts are unaffected. */
+export function gatheringActivityKind(kind:unknown){
+ return kind==='mining'||kind==='woodcutting'||kind==='fishing'||kind==='herbalism';
+}
+export function normalizeExplorationGatheringLevel(value:unknown){
+ return typeof value==='number'&&Number.isInteger(value)&&value>=1&&value<=100?value:undefined;
+}
+export function explorationGatheringLevel(state:Pick<GameState,'account'|'skills'|'activity'>){
+ if(accountExplorationProgress(state)&&gatheringActivityKind(state.activity?.kind)){
+  // Old saves lacking a capture must use the historical character rate,
+  // never retroactively apply the account's latest boost.
+  return normalizeExplorationGatheringLevel(state.activity?.explorationGatheringLevel)
+   ??normalizeExplorationGatheringLevel(state.skills.find(s=>s.skillId==='exploration')?.level)??1;
+ }
+ return explorationSkillView(state).level;
+}
+export function nextExplorationGatheringLevel(state:Pick<GameState,'account'|'skills'>){
+ return accountExplorationProgress(state)?explorationSkillView(state).level:undefined;
+}

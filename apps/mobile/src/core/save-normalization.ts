@@ -310,7 +310,11 @@ export function normalizeSave(input:any):GameState{
     : [];
   normalized.account.guideState=normalizeOnboardingGuideState(input.account?.guideState);
   normalized.account.seasonalContractProgress=normalizeSeasonalProgress(input.account?.seasonalContractProgress);
-  normalized.account.explorationProgress=normalizeAccountExplorationProgress(input.account?.explorationProgress);
+  const explorationProgress=normalizeAccountExplorationProgress(input.account?.explorationProgress);
+  if(explorationProgress&&input.account?.longTermAccountScopeId===explorationProgress.accountId){
+   normalized.account.explorationProgress=explorationProgress;
+   normalized.account.longTermAccountScopeId=explorationProgress.accountId;
+  }
   const rawFp=input.account?.faithProgress;
   const rawGbl=rawFp?.guaranteedBlessingLevel;
   const safeGbl=typeof rawGbl==='number'&&Number.isSafeInteger(rawGbl)&&rawGbl>=1&&rawGbl<=100?rawGbl:undefined;

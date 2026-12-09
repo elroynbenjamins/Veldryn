@@ -5,6 +5,8 @@ Requires Pillow. Writes candidate artwork, contact sheets and measurements to
 an output directory; never alters runtime assets, registries or unlock rules.
 """
 import argparse
+import hashlib
+import shutil
 import json
 import re
 from pathlib import Path
@@ -13,7 +15,14 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[1]
 MOBILE = ROOT / "apps/mobile"
 CANVAS = 512
-SPAN = 470  # 91.8%, at least 21px nominal safe space
+SPAN = 470  # Review-only geometric candidate, not an art approval.
+# The owner-approved Frostfall references must remain byte-for-byte unchanged.
+# Git blob hashes include the standard "blob <length>\0" prefix.
+PROTECTED_REFERENCES = {
+    "event:frostfall-2026-maiden": "2535d1a7ecc13c2948ae7ffda06f29a0168ed72c",
+    "event:frostfall-2026-adventurer": "c2c6e91f81ebc271015a97f282f56aebd6d4501f",
+    "event:frostfall-2026-snowbell": "1ae6d8003450b0a3e441ef123406906d5afd1484",
+}
 REGISTRIES = (
     "src/theme/profile-icon-assets.ts",
     "src/theme/profile-cosmetic-wave2-assets.ts",
@@ -39,7 +48,7 @@ def inventory():
             for icon_id, col, row in CELL.findall(source):
                 rows.append((icon_id, atlas, (int(col), int(row))))
     ids = [row[0] for row in rows]
-    if len(ids) != len(set(ids)) or len(ids) < 49:
+    if len(ids) != len(set(ids)) or len(ids) < 49 or not PROTECTED_REFERENCES.keys() <= set(ids):
         raise ValueError(f"Unexpected profile icon registry: {len(ids)} entries")
     return rows
 
@@ -54,11 +63,22 @@ def open_source(path, cell):
         image = image.crop((x*w, y*h, (x+1)*w, (y+1)*h))
     return image
 
-def normalized(image):
-    alpha = image.getchannel("A")
-    bounds = alpha.point(lambda value: 255 if value >= 16 else 0).getbbox()
+def meaningful_bounds(image):
+    bounds = image.getchannel("A").point(lambda value: 255 if value >= 16 else 0).getbbox()
     if bounds is None:
         raise ValueError("Empty or nearly transparent profile icon")
+    return bounds
+
+def verify_reference(icon_id, path, cell, image):
+    data = path.read_bytes()
+    blob_hash = hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
+    if cell is not None or blob_hash != PROTECTED_REFERENCES[icon_id]:
+        raise ValueError(f"Protected Frostfall reference changed: {icon_id}")
+    if image.size != (CANVAS, CANVAS) or image.getchannel("A").getextrema()[0] != 0:
+        raise ValueError(f"Invalid protected Frostfall reference: {icon_id}")
+
+def normalized(image):
+    bounds = meaningful_bounds(image)
     left, top, right, bottom = bounds
     # Retain soft edge pixels adjacent to the meaningful silhouette.
     bounds_with_fringe = (max(0,left-2), max(0,top-2),
@@ -94,7 +114,7 @@ def contact_sheet(rows, output, size):
         # Use concise labels without losing the full id in the JSON report.
         label = icon_id if len(icon_id) <= 38 else icon_id[-38:]
         draw.text((x+8,y+5),label,fill="white")
-        for j, (name, image) in enumerate((("Original",before),("Candidate",after))):
+        for j, (name, image) in enumerate((("Original",before),("Protected" if icon_id in PROTECTED_REFERENCES else "Candidate",after))):
             offset = x+8+j*(size+10)
             sheet.paste(thumbnail(image,size).convert("RGB"),(offset,y+22))
             draw.text((offset,y+size+25),name,fill=(180,190,200))
@@ -111,17 +131,28 @@ def main():
     output.mkdir(parents=True,exist_ok=True)
     candidates = output/"candidates"
     candidates.mkdir(exist_ok=True)
+    references = output/"references"
+    references.mkdir(exist_ok=True)
     report = []
     sheets = []
     for icon_id, path, cell in inventory():
         original = open_source(path,cell)
-        result,bounds,scale = normalized(original)
         name = re.sub(r"[^a-zA-Z0-9_-]+","__",icon_id)+".webp"
-        target = candidates/name
-        result.save(target, "WEBP",lossless=True,method=6,exact=True)
-        with Image.open(target) as check:
-            assert check.convert("RGBA").tobytes() == result.tobytes()
-        flags = []
+        protected = icon_id in PROTECTED_REFERENCES
+        if protected:
+            verify_reference(icon_id, path, cell, original)
+            result, bounds, scale = original, meaningful_bounds(original), 1.0
+            target = references/path.name
+            shutil.copyfile(path, target)
+            # Avoid publishing stale replacement candidates if reusing an output directory.
+            (candidates/name).unlink(missing_ok=True)
+        else:
+            result,bounds,scale = normalized(original)
+            target = candidates/name
+            result.save(target, "WEBP",lossless=True,method=6,exact=True)
+            with Image.open(target) as check:
+                assert check.convert("RGBA").tobytes() == result.tobytes()
+        flags = ["protected-reference"] if protected else []
         if min(original.size)<512: flags.append("native-resolution-below-target")
         if min(original.size)<256: flags.append("redraw-priority")
         if icon_id.startswith("dungeon:"): flags.append("art-quality-review")
@@ -132,13 +163,15 @@ def main():
                        "source_visible_span":round(max(bounds[2]-bounds[0],bounds[3]-bounds[1])/max(original.size),3),
                        "candidate_pixels":result.size,"scale":round(scale,3),
                        "source_file_bytes":path.stat().st_size,"candidate_bytes":target.stat().st_size,
-                       "candidate":str(target.relative_to(output)),"flags":flags})
+                       "candidate":None if protected else str(target.relative_to(output)),
+                       "reference":str(target.relative_to(output)) if protected else None,
+                       "disposition":"protected-keep" if protected else "needs-visual-review","flags":flags})
         sheets.append((icon_id,original,result))
     (output/"audit.json").write_text(json.dumps({"count":len(report),"canvas":CANVAS,
-        "visible_span_target":SPAN,"review_only":True,"icons":report},indent=2)+"\n")
-    for size in (32,96,160):
+        "visible_span_target":SPAN,"review_only":True,"protected_reference_count":len(PROTECTED_REFERENCES),"icons":report},indent=2)+"\n")
+    for size in (32,44,64,96,160):
         contact_sheet(sheets,output/f"comparison-{size}px.png",size)
-    print(f"Prepared {len(report)} profile icon review candidates: {output}")
+    print(f"Reviewed {len(report)} profile icons; {len(PROTECTED_REFERENCES)} protected references: {output}")
 
 if __name__ == "__main__":
     main()

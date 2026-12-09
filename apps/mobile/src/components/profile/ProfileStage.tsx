@@ -1,6 +1,6 @@
 import {useAuthSession} from '../../online/AuthSessionProvider';
 import {useUltraLuxeCollectionProjection} from '../../online/useUltraLuxeCollectionProjection';
-import {candidateAppearanceHint,candidateAppearanceIds,ownedNewUltraLuxeCollections} from '../../core/ultra-luxe-owned-wardrobe';
+import {independentlyOwnedLuxePets,candidateAppearanceHint,candidateAppearanceIds,ownedNewUltraLuxeCollections} from '../../core/ultra-luxe-owned-wardrobe';
 import {newLuxeBackground,newLuxeBorder,newLuxePet} from '../../theme/ultra-luxe-candidate-art';
 import {sixLuxeNamesEnabled} from '../../online/ultra-luxe-name-readback';
 import {useUltraLuxeNameSelection} from '../../online/useUltraLuxeNameSelection';
@@ -54,7 +54,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
  const candidate=candidateAppearanceHint(raw);
  const projection=useUltraLuxeCollectionProjection(collapsed&&candidate,sixLuxeNamesEnabled);
  const allowed=ownedNewUltraLuxeCollections(state,{accountId,characterId:character?.id??''},projection).map(c=>c.id);
- const safe=candidateAppearanceIds({...raw,displayedBadges:[]},allowed);
+ const safe=candidateAppearanceIds({...raw,displayedBadges:[]},allowed,independentlyOwnedLuxePets(state,{accountId,characterId:character?.id??''},projection));
  if(!character)return null;
  const backgroundId=character.profileBackgroundId??'asterfall-night';
  const ownsBackground=canUseProfileCosmetic(state,'background',backgroundId),ownsBorder=!!character.profileBorderId&&canUseProfileCosmetic(state,'border',character.profileBorderId);

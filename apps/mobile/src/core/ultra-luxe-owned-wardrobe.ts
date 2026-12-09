@@ -9,12 +9,12 @@ import {NEXT_PREMIUM_SETS} from './next-premium-set-review';
 
 /** The legacy public boolean only certifies the original candidate pair. */
 export const LEGACY_PUBLIC_LUXE_WARDROBE=[
- {id:ABYSSAL_COLLECTION.id,name:ABYSSAL_COLLECTION.name,accent:ABYSSAL_COLLECTION.accent,ids:ABYSSAL_IDS,backgroundName:ABYSSAL_COLLECTION.backgroundName,borderName:ABYSSAL_COLLECTION.borderName,petName:ABYSSAL_COLLECTION.petName,titleId:'ascendant-abyssal-title',titleName:ABYSSAL_COLLECTION.badgeName},
- {id:PARADOX_COLLECTION.id,name:PARADOX_COLLECTION.name,accent:PARADOX_COLLECTION.accent,ids:PARADOX_IDS,backgroundName:PARADOX_COLLECTION.backgroundName,borderName:PARADOX_COLLECTION.borderName,petName:PARADOX_COLLECTION.petName,titleId:'ascendant-paradox-title',titleName:PARADOX_COLLECTION.badgeName},
+ {id:ABYSSAL_COLLECTION.id,name:ABYSSAL_COLLECTION.name,accent:ABYSSAL_COLLECTION.accent,ids:{background:ABYSSAL_IDS.background,border:ABYSSAL_IDS.border,badge:ABYSSAL_IDS.badge},backgroundName:ABYSSAL_COLLECTION.backgroundName,borderName:ABYSSAL_COLLECTION.borderName,titleId:'ascendant-abyssal-title',titleName:ABYSSAL_COLLECTION.badgeName},
+ {id:PARADOX_COLLECTION.id,name:PARADOX_COLLECTION.name,accent:PARADOX_COLLECTION.accent,ids:{background:PARADOX_IDS.background,border:PARADOX_IDS.border,badge:PARADOX_IDS.badge},backgroundName:PARADOX_COLLECTION.backgroundName,borderName:PARADOX_COLLECTION.borderName,titleId:'ascendant-paradox-title',titleName:PARADOX_COLLECTION.badgeName},
 ] as const;
 export const NEW_ULTRA_LUXE_WARDROBE=[...LEGACY_PUBLIC_LUXE_WARDROBE,...NEXT_PREMIUM_SETS.map(set=>({
- id:set.id,name:set.name,accent:set.colors[0],ids:{background:set.background,border:set.border,pet:set.pet,badge:set.badge},
- backgroundName:set.backgroundName,borderName:set.borderName,petName:set.petName,titleId:set.title,titleName:set.titleName,
+ id:set.id,name:set.name,accent:set.colors[0],ids:{background:set.background,border:set.border,badge:set.badge},
+ backgroundName:set.backgroundName,borderName:set.borderName,titleId:set.title,titleName:set.titleName,
 }))] as const;
 /** Public RPC v2 sanitizes all six sets. A legacy boolean alone never authorizes
  * the two new collections; neither marker exposes an account's grant list. */
@@ -25,7 +25,7 @@ export function verifiedPublicCandidateCollections(verified:unknown,version:unkn
 /** Discovery hint only. A verified, self-only RPC is independently required. */
 export function newUltraLuxeHint(state:GameState){
  const a=state.account;
- return NEW_ULTRA_LUXE_WARDROBE.some(c=>a.unlockedProfileBackgroundIds?.includes(c.ids.background)||a.unlockedProfileBorderIds?.includes(c.ids.border)||a.unlockedCosmeticPetIds?.includes(c.ids.pet)||a.unlockedTitleIds?.includes(c.titleId));
+ return NEW_ULTRA_LUXE_WARDROBE.some(c=>a.unlockedProfileBackgroundIds?.includes(c.ids.background)||a.unlockedProfileBorderIds?.includes(c.ids.border)||a.unlockedTitleIds?.includes(c.titleId));
 }
 export function ownedNewUltraLuxeCollections(state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined){
  if(state.character?.id!==scope.characterId)return [];
@@ -56,7 +56,7 @@ export function newUltraLuxeQuickSelection(state:GameState,scope:ReviewScope,pro
  return choice?{...current,...choice.patch}:null;
 }
 export function isNewUltraLuxeWardrobePiece(row:Pick<WardrobeRow,'kind'|'id'>){
- return NEW_ULTRA_LUXE_WARDROBE.some(c=>row.kind==='scene'&&row.id===c.ids.background||row.kind==='frame'&&row.id===c.ids.border||row.kind==='pet'&&row.id===c.ids.pet||row.kind==='title'&&row.id===c.titleId);
+ return NEW_ULTRA_LUXE_WARDROBE.some(c=>row.kind==='scene'&&row.id===c.ids.background||row.kind==='frame'&&row.id===c.ids.border||row.kind==='title'&&row.id===c.titleId);
 }
 /** Recheck candidate pieces at the queued write boundary. Server commit remains authority. */
 export function newUltraLuxePatchAllowed(state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined,patch:Partial<WardrobeEquipped>){
@@ -74,15 +74,14 @@ export function newUltraLuxePatchAllowed(state:GameState,scope:ReviewScope,proje
 export type NewLuxeAppearance={background?:string|null;border?:string|null;pet?:string|null;effect?:string|null;verifiedTitleId?:string|null;displayedBadges:readonly string[]};
 export function candidateAppearanceIds(selection:NewLuxeAppearance,allowed:readonly string[]){
  const rows=NEW_ULTRA_LUXE_WARDROBE;
- const resolve=(kind:'background'|'border'|'pet',id:string|null|undefined)=>{
+ const resolve=(kind:'background'|'border',id:string|null|undefined)=>{
   const row=rows.find(c=>c.ids[kind]===id);
-  if(kind==='pet'&&isRetiredDeluxePet(id))return undefined;
   return row&&!allowed.includes(row.id)?kind==='background'?'asterfall-night':undefined:id;
  };
- return {...selection,background:resolve('background',selection.background),border:resolve('border',selection.border),pet:resolve('pet',selection.pet)};
+ return {...selection,background:resolve('background',selection.background),border:resolve('border',selection.border),pet:isRetiredDeluxePet(selection.pet)?undefined:selection.pet};
 }
 export function candidateAppearanceHint(selection:Pick<NewLuxeAppearance,'background'|'border'|'pet'>){
- return NEW_ULTRA_LUXE_WARDROBE.some(c=>c.ids.background===selection.background||c.ids.border===selection.border||c.ids.pet===selection.pet);
+ return NEW_ULTRA_LUXE_WARDROBE.some(c=>c.ids.background===selection.background||c.ids.border===selection.border);
 }
 export function candidateShowcase(selection:NewLuxeAppearance,allowed:readonly string[]){
  const row=NEW_ULTRA_LUXE_WARDROBE.find(c=>allowed.includes(c.id)&&c.ids.background===selection.background&&c.ids.border===selection.border);

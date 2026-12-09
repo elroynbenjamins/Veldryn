@@ -11,3 +11,5 @@ await require('esbuild').build({absWorkingDir:path.join(root,'backend'),entryPoi
 await require('esbuild').build({absWorkingDir:path.join(root,'backend'),entryPoints:[path.join(root,'backend/online/scouting-hosted-qa-migrate.mjs')],outfile:path.join(out,'migrate.ts'),bundle:true,format:'esm',platform:'neutral',external:['node:*','npm:*'],target:'es2022',legalComments:'none',logLevel:'info'});
 
 await require('esbuild').build({absWorkingDir:path.join(root,'backend'),entryPoints:[path.join(root,'backend/online/scouting-production-edge.mjs')],outfile:path.join(out,'production.ts'),bundle:true,format:'esm',platform:'neutral',external:['node:*','npm:*'],target:'es2022',legalComments:'none',logLevel:'info'});
+
+await require('esbuild').build({absWorkingDir:path.join(root,'backend'),entryPoints:[path.join(root,'backend/online/scouting-production-migrate.mjs')],outfile:path.join(out,'production-migrate.ts'),bundle:true,format:'esm',platform:'neutral',external:['node:*','npm:*'],target:'es2022',legalComments:'none',logLevel:'info'});

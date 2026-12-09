@@ -12,6 +12,7 @@
  */
 import type {VisualStateFrameReviewV2} from '../combat/v2/visual-state-frames-review';
 import {simulateCombat} from '../combat/engine-v2-review';
+import {issueChoicePartySyncReviewV2} from '../combat/v2/party-sync-authority';
 import {prepareChoiceEncounterV2,type ChoicePlayerSource} from '../combat/v2/choice-progression-engine-authority';
 import type {CombatInput,CombatResult} from '../combat/types';
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
@@ -339,6 +340,7 @@ export function simulateFrozenPartyEventEquipmentV92(input:{
  const prepared=choice?deriveVerifiedPartyBossPreparation(choice.orders):undefined;
  const chosen=choice?prepareChoiceEncounterV2({...combat,players:combat.players.map(p=>applyVerifiedPartyPreparation(p,prepared!))},choice.members.map(m=>m.source),[{actorId:combat.enemies[0].id,kitId:combat.enemies[0].id,revision:1,resistanceBps:{}}],()=>true):undefined;
  const finalCombat=chosen?.input??combat;
+ const sync=chosen?issueChoicePartySyncReviewV2(finalCombat,chosen.authority,choice!.members.map(m=>m.source),{mode:'party_event',bindingDigest:enemyV2SnapshotDigest(witness)},(_binding,compiled)=>compiled===enemyV2SnapshotDigest(finalCombat),true):undefined;
  const witnessDigest=enemyV2SnapshotDigest({
   witness,combatDigest:enemyV2SnapshotDigest(combat),sources,
  });
@@ -346,10 +348,10 @@ export function simulateFrozenPartyEventEquipmentV92(input:{
   (verified,combatDigest)=>
    combatDigest===enemyV2SnapshotDigest(finalCombat)&&
    ports.verifyPersisted(witness,verified,
-    enemyV2SnapshotDigest({witness,combatDigest:enemyV2SnapshotDigest(combat),sources:verified,...(chosen?{compiledChoiceDigest:combatDigest}:{})}))===true&&
+    enemyV2SnapshotDigest({witness,combatDigest:enemyV2SnapshotDigest(combat),sources:verified,...(chosen?{compiledChoiceDigest:combatDigest,syncBinding:sync!.binding}:{})}))===true&&
    witnessDigest===enemyV2SnapshotDigest({witness,combatDigest:enemyV2SnapshotDigest(combat),sources}));
  // The entire witness + equipped source is bound to one verifier decision.
  // QA-only returned evidence has no grant or reward authority.
  if(witnessDigest.length!==64)fail('snapshot_digest_invalid');
- return simulateCombat(finalCombat,undefined,traitAuthority,undefined,undefined,undefined,chosen?'tactical':undefined,undefined,undefined,chosen?.authority,undefined,undefined,visualFrames);
+ return simulateCombat(finalCombat,undefined,traitAuthority,undefined,undefined,sync?.authority,chosen?'tactical':undefined,undefined,undefined,chosen?.authority,undefined,undefined,visualFrames);
 }

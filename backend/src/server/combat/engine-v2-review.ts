@@ -8,7 +8,7 @@ import { CombatRng,ActionStreamRngReview,ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_R
 import {applyEnemyV2Periodic,applyEnemyV2Modifier,enemyV2AllowedShieldAmount} from './enemy-v2-status-rules';
 import {authorizeEnemyV2EngineExecution,type EnemyV2EngineAuthority} from './v2/enemy-engine-authority';
 import {authorizeEquipmentV2TraitEngine,type EquipmentV2TraitEngineAuthority} from './v2/equipment-trait-engine-authority';
-import {authorizePartySyncV2,type PartySyncAuthorityV2,type PartySyncRuntimeStatV2} from './v2/party-sync-authority';
+import {authorizePartySyncV2,isCombinedChoicePartySyncReviewV2,type PartySyncAuthorityV2,type PartySyncRuntimeStatV2} from './v2/party-sync-authority';
 import {CRITICAL_SUPPORT_HP_V2,supportV2,tankV2,damageV2,emergencySupportRankV2,supportTargetsV2,incomingBossPressureV2,predictiveShieldTargetsV2,ordinaryHealSufficientV2,tankProtectionDecisionV2,damageTacticsV2,pureSingleHealV2,coordinatedHealV2,redundantPureShieldV2,sequenceDamageActionV2} from './v2/tactical-ai';
 import {EquipmentTraitRuntimeV2} from './v2/equipment-trait-engine-runtime';
 import {soloPotionReviewPlanV2,type SoloPotionReviewV2} from './v2/solo-potion-review';
@@ -93,7 +93,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     !Number.isFinite(worldBossGuardReview.bossIncomingMultiplier)||worldBossGuardReview.bossIncomingMultiplier<.8||worldBossGuardReview.bossIncomingMultiplier>1||
     !Number.isFinite(worldBossGuardReview.healingMultiplier)||worldBossGuardReview.healingMultiplier<1||worldBossGuardReview.healingMultiplier>1.05))
     throw Error('combat_v2_invalid_world_boss_review_scope');
-  if(choiceAuthority!==undefined&&(dungeonRewardAuthority!==undefined||eq2PrivateHitAuthority!==undefined||partySyncAuthority!==undefined||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined))
+  if(choiceAuthority!==undefined&&(dungeonRewardAuthority!==undefined||eq2PrivateHitAuthority!==undefined||(partySyncAuthority!==undefined&&!isCombinedChoicePartySyncReviewV2(input,choiceAuthority,partySyncAuthority))||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined))
     throw Error('combat_v2_mixed_choice_review_authority');
   const choiceProfiles=authorizeChoiceEngineV2(input,choiceAuthority);
   // Choice profiles include enemies as well as players; a solo boss has two.

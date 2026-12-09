@@ -8,6 +8,7 @@ import type {ReadyCheckRecord} from '../src/server/coop/ready-checks';
 import {projectFrozenChoiceLiveEquipmentV2} from './choice-loadout-live-equipment';
 import {enemyV2SnapshotDigest as digest} from '../src/server/combat/v2/enemy-engine-authority';
 import {prepareChoicePartyRoomReviewV2,type ChoicePlayerSource,type ChoiceEnemySource,type ChoicePartyNormalizationV2} from '../src/server/combat/v2/choice-progression-engine-authority';
+import {issueChoicePartySyncReviewV2} from '../src/server/combat/v2/party-sync-authority';
 import {reviewPartyV2RunBinding} from '../src/server/combat/v2/party-dungeon-persistence-review';
 import {simulateCombatWithServerAuthoritiesV2,persistentPlayerState} from '../src/server/combat/engine-v2-review';
 import type {LockedChoiceGameV2,LockedChoiceEncounterV2} from '../src/server/combat/v2/choice-loadout-sql-review';
@@ -74,7 +75,8 @@ export function simulateChoiceDungeonRoomReviewV2(rosterInput:ChoiceDungeonRoste
   },true);
  const binding=reviewPartyV2RunBinding({runId:roster.runId,nodeId:request.nodeId,encounterRevision:request.encounterRevision,stateRevision:request.stateRevision,contentVersion:request.contentVersion,balanceVersion:request.balanceVersion,
   seed:prepared.input.seed,readyCheck:roster.readyCheck,frozenRoster:roster.members.map(m=>m.loadout),actorCharacterIds:Object.fromEntries(roster.members.map(m=>[m.actor.id,m.characterId])),combatInput:prepared.input}).binding;
- const combat=simulateCombatWithServerAuthoritiesV2(prepared.input,{choice:prepared.authority,aiPolicy:'tactical'});
+ const sync=issueChoicePartySyncReviewV2(prepared.input,prepared.authority,roster.members.map(m=>m.source),{mode:'dungeon',bindingDigest:digest({binding,rosterDigest:roster.digest,roomDigest})},(_binding,compiled)=>compiled===compiledDigest,true);
+ const combat=simulateCombatWithServerAuthoritiesV2(prepared.input,{choice:prepared.authority,partySync:sync.authority,aiPolicy:'tactical'});
  const carry=persistentPlayerState(combat);
  const body={schema:'choice-dungeon-room-review-v1' as const,runId:roster.runId,rosterDigest:roster.digest,nodeId:request.nodeId,encounterRevision:request.encounterRevision,stateRevision:request.stateRevision,inputDigest:compiledDigest,effectDigest,previousReceiptDigest:previous?.digest??null,victory:combat.victory,reason:combat.reason,durationMs:combat.durationMs,eventDigest:digest(combat.events),carry};
  const receipt:ChoiceDungeonRoomReceiptV2={...body,digest:digest(body)};

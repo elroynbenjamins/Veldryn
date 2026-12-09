@@ -111,3 +111,20 @@ assert.throws(()=>prepareChoiceQModeFinalizeReviewV2(queuedQ,qs,{accountId:'A1',
 assert.throws(()=>prepareChoiceQModeFinalizeReviewV2(queuedQ,{...qs,serverNow:qs.serverNow-1},{accountId:'A0',characterId:'C0'},queuedQ.pendingDigest,true),/finalize_pin/);
 assert.equal(projectedDungeonCombatMarks(Array(42).fill('elite')),25);
 console.log('PASS: consented Echo plus NPC fallback, one owned choice actor, Endurance graph and checkpoint, canonical Q-Mode settlement packets and marks cap');
+
+import {issueChoicePartySyncReviewV2,authorizePartySyncV2} from '../src/server/combat/v2/party-sync-authority';
+import {listPartySynchronizationsV2,partySynchronizationScalePercentV2} from '../src/server/combat/v2/party-synchronization';
+import {simulateCombatWithServerAuthoritiesV2} from '../src/server/combat/engine-v2-review';
+assert.equal(listPartySynchronizationsV2().length,18);
+assert.deepEqual([1,2,3,4,5,6].map(partySynchronizationScalePercentV2),[100,100,80,65,55,50]);
+const syncInput=prepareChoicePartyRoomReviewV2(raw,members.map(m=>m.source),req.enemies,members.map(m=>m.normalization),undefined,()=>true,true);
+const sync=issueChoicePartySyncReviewV2(syncInput.input,syncInput.authority,members.map(m=>m.source),{mode:'dungeon',bindingDigest:roster.digest},()=>true,true);
+assert.ok(sync.plan.active.length>0);
+assert.equal(authorizePartySyncV2(syncInput.input,sync.authority).size,4);
+const syncCombat=simulateCombatWithServerAuthoritiesV2(syncInput.input,{choice:syncInput.authority,partySync:sync.authority,aiPolicy:'tactical'});
+assert.equal(syncCombat.victory,true);
+const another=prepareChoicePartyRoomReviewV2(raw,members.map(m=>m.source),req.enemies,members.map(m=>m.normalization),undefined,()=>true,true);
+assert.throws(()=>simulateCombatWithServerAuthoritiesV2(another.input,{choice:another.authority,partySync:sync.authority,aiPolicy:'tactical'}),/mixed_choice_review_authority/);
+assert.throws(()=>issueChoicePartySyncReviewV2(syncInput.input,syncInput.authority,members.map(m=>({...m.source,accountId:'same'})),{mode:'dungeon',bindingDigest:roster.digest},()=>true,true),/choice_scope/);
+assert.throws(()=>issueChoicePartySyncReviewV2(syncInput.input,syncInput.authority,members.map(m=>m.source),{mode:'dungeon',bindingDigest:roster.digest},()=>false,true),/unverified_scope/);
+console.log('PASS: existing 18 sync pairs and link scaling; exact paired choice and synchronization tokens; duplicate owner and mismatched token rejection');

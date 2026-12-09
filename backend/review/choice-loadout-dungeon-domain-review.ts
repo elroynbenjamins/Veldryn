@@ -7,6 +7,7 @@ import {QModeService,MemoryQModeRunRepository,type QModeRun} from '../src/server
 import {initialPersistentRunState} from '../src/server/expeditions/node-resolution';
 import {buildExpeditionEncounter} from '../src/server/combat/expedition-combat-service';
 import {prepareChoicePartyRoomReviewV2,bindChoicePartyDomainRoomReviewV2} from '../src/server/combat/v2/choice-progression-engine-authority';
+import {issueChoicePartySyncReviewV2} from '../src/server/combat/v2/party-sync-authority';
 import {simulateCombatWithServerAuthoritiesV2} from '../src/server/combat/engine-v2-review';
 import {regionalCombatPowerBoost,REGIONAL_DUNGEON_BALANCE_VERSION} from '../src/server/coop/regional-power-balance';
 import {enhancedDungeonMarks} from '../src/server/coop/dungeon-reward-balance';
@@ -69,7 +70,8 @@ export function prepareChoiceLiveQueueReviewV2(domainInput:FrozenDomain,pin:Pin,
   // modifiers operate on these, not a second application of the tree.
   if(digest(players)!==digest(run.players))return fail('frozen_party_changed');
   const authority=bindChoicePartyDomainRoomReviewV2(prepared,room,p=>p.roomDigest===digest(room),true);
-  return simulateCombatWithServerAuthoritiesV2(room,{choice:authority,aiPolicy:'tactical'});
+  const sync=issueChoicePartySyncReviewV2(room,authority,roster.members.map(m=>m.source),{mode:'dungeon',bindingDigest:digest({pin,domainDigest:domain.digest,roomDigest:digest(room)})},(_binding,compiled)=>compiled===digest(room),true);
+  return simulateCombatWithServerAuthoritiesV2(room,{choice:authority,partySync:sync.authority,aiPolicy:'tactical'});
  });
  const next=service.choose({runId:run.id,controllerAccountId:run.controllerAccountId,optionNodeId:pin.nodeId,safetyAiPlayerIds:args.safetyAiCharacterIds});
  const node=run.graph.nodes.find(n=>n.nodeId===pin.nodeId);if(!node||!next.lastResolution)return fail('node');

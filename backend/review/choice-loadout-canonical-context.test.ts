@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
 import {projectConfirmedTreeEffectsV2,treeSpeedDeltaV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import {resolveCanonicalFirstChoiceV2} from './choice-loadout-initializer';
 import {projectFrozenChoiceGameplayV2} from './choice-loadout-live-stat-projection';
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
 import {compileConstellationV2} from '../src/server/combat/v2/stat-tree-constellation-authority';
@@ -104,7 +105,13 @@ async function main(){
  const resolve=createCanonicalChoiceContextResolverV2({resolveCombatSlots:async(_tx,e)=>{assert.deepEqual(e.legacyPresetIndices,[4]);assert.equal(e.combatMapping.decision,'unassigned');assert.equal(e.existingActivitySlotCount,2);return [0,1];},readActivity:async()=>activity});
  const ctx=await resolve(tx,scope,game());
  assert.equal(ctx.context.policyVersion,CONSTELLATION_POLICY_VERSION_V2);
- assert.equal(ctx.activityVerified,true);assert.equal(ctx.context.busyReason,undefined);
+ assert.equal(ctx.activityVerified,true);
+ let competing=false;
+ const initTx:CombatV2RewardSqlTransaction={query:async <Row>(sql:string)=>{assert.match(sql,/to_regclass/);return {rows:[{old_tree:competing?'old_tree':null,old_build:null}] as unknown as Row[]};}};
+ const initial=await resolveCanonicalFirstChoiceV2(initTx,ctx.context,game());
+ assert.deepEqual(initial.builds.presets,[null,null]);assert.deepEqual(initial.trees,[null,null]);assert.equal(initial.builds.revision,0);
+ competing=true;await assert.rejects(resolveCanonicalFirstChoiceV2(initTx,ctx.context,game()),/legacy_reconciliation_required/);
+ assert.equal(JSON.stringify(state),before);assert.equal(ctx.context.busyReason,undefined);
  assert.deepEqual(ctx.context.allowedSlots,[0,1]);assert.ok(ctx.context.verified.ownedInstanceIds.has(bank.id));
  activity={...activity,checked:['combat']};
  await assert.rejects(resolve(tx,scope,game()),/activity_unverified/);

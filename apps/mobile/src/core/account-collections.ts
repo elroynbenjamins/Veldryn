@@ -1,7 +1,7 @@
 import type {CharacterState,GameState} from './types';
 import {normalizeOwnedPetIds} from './pet-collection';
 import {PROFILE_BACKGROUNDS,PROFILE_TITLES} from './profile-unlocks';
-import {PROFILE_ICON_CATALOG} from './profile-icons';
+import {isRetiredProfileIcon} from './profile-icons';
 
 /**
  * One permanent collection per account. Character profiles keep only their
@@ -26,10 +26,7 @@ export function reconcileAccountCollections(state:GameState):GameState{
  const pets=normalizeOwnedPetIds(state.account.unlockedCosmeticPetIds,...characters.map(c=>c.ownedPetIds));
  const titles=union(state.account.unlockedTitleIds,PROFILE_TITLES.filter(t=>!t.requiredGuild&&highestLevel>=(t.requiredLevel??1)).map(t=>t.id));
  const backgrounds=union(state.account.unlockedProfileBackgroundIds,PROFILE_BACKGROUNDS.filter(b=>highestLevel>=b.requiredLevel).map(b=>b.id));
- const icons=union(state.account.unlockedProfileIconIds,PROFILE_ICON_CATALOG.filter(icon=>
-   (icon.bossId!==undefined&&state.defeatedBossIds.includes(icon.bossId))
-   ||(icon.monsterId!==undefined&&(state.account.monsterMasteryPoints?.[icon.monsterId!]??0)>=10)
- ).map(icon=>icon.id));
+ const icons=(state.account.unlockedProfileIconIds??[]).filter(id=>!isRetiredProfileIcon(id));
  const nextAccount={...state.account};
  let changed=false;
  if(!same(state.account.unlockedCosmeticPetIds,pets)){nextAccount.unlockedCosmeticPetIds=pets;changed=true;}

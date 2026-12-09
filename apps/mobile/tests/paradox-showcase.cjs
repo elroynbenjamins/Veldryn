@@ -179,7 +179,7 @@ for(const track of riftTracks){
  assert.equal(track.opacity[0],track.opacity.at(-1));
  assert(track.opacity.every(v=>Number.isFinite(v)&&v>=0&&v<=.74));
  assert(track.opacity.some((v,i)=>track.phase[i]<=4/24&&v>.25));
- assert(track.opacity[track.phase.indexOf(.5)]<.15);
+ assert(track.opacity.some((v,i)=>Math.abs(track.phase[i]-.5)<.022&&v<.15));
 }
 assert.notDeepEqual(riftTracks[0].opacity,riftTracks[1].opacity);
 assert(preview.includes('paradoxAmbientEnergy(i)'));

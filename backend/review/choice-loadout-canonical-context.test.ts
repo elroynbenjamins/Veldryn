@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-import {createCharacter,newGame} from '../../apps/mobile/src/core/game';
+import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
+import {projectConfirmedTreeEffectsV2,treeSpeedDeltaV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import {projectFrozenChoiceGameplayV2} from './choice-loadout-live-stat-projection';
+import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
+import {compileConstellationV2} from '../src/server/combat/v2/stat-tree-constellation-authority';
+import type {LockedChoiceEncounterV2} from '../src/server/combat/v2/choice-loadout-sql-review';
+import {CLASS_ROLES_V2,type ClassIdV2} from '../src/server/combat/v2/build-contract';
+import {createCharacter,newGame,effectiveStats} from '../../apps/mobile/src/core/game';
 import {draftCraftedGearInstance} from '../../apps/mobile/src/core/crafted-gear-instances';
 import {planExistingCombatActivityMappingV2} from './choice-loadout-activity-mapping';
 import {enhancedGearStatsAtRank} from '../../apps/mobile/src/core/equipment-enhancement';
@@ -53,6 +60,44 @@ const tx:CombatV2RewardSqlTransaction={query:async <Row>(sql:string,args?:readon
  assert.match(sql,/private\.commerce_entitlements_v1/);assert.deepEqual(args,[A]);
  return {rows:[{vip:false,vip_plus:true,supporter:false}] as unknown as Row[]};
 }};
+// No allocation is inferred from arbitrary state fields; zero allocation is
+// unchanged, and confirmed primary changes feed the original class scaling.
+for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
+ const fixture=createCharacter(newGame(0),classId,'Tree projection');
+ const before=effectiveStats(fixture),baseRating=combatPowerRating(fixture);
+ assert.deepEqual(effectiveStats(fixture,{}),before);
+ assert.deepEqual(combatPowerRating(fixture,{}),baseRating);
+ const effects={attackFlat:3,maxHpFlat:20,defenseFlat:4,hasteBps:100,healingPowerBps:100};
+ const after=effectiveStats(fixture,effects),rating=combatPowerRating(fixture,effects);
+ assert.equal(after.attack,before.attack+3);assert.equal(after.hp,before.hp+20);assert.equal(after.defense,before.defense+4);
+ assert.ok(after.offense>before.offense);assert.ok(after.haste>before.haste);
+ assert.ok(after.abilityDamage>before.abilityDamage);assert.ok(after.healingPower>before.healingPower);
+ assert.ok(rating.total>baseRating.total);
+ assert.equal(rating.rows.find(x=>x.id==='stat_tree')?.value,rating.player-baseRating.player);
+ assert.equal(rating.rows.reduce((sum,row)=>sum+row.value,0),rating.total);
+ assert.equal(rating.rows.find(x=>x.id==='build')?.value,baseRating.rows.find(x=>x.id==='build')?.value);
+}
+assert.ok(Math.abs(treeSpeedDeltaV2(.3,.1)-.05)<1e-8);
+assert.equal(treeSpeedDeltaV2(.9,.2),0);
+assert.throws(()=>projectConfirmedTreeEffectsV2({fake:1}),/invalid_confirmed_tree_effects/);
+assert.throws(()=>projectConfirmedTreeEffectsV2({attackFlat:Infinity}),/invalid_confirmed_tree_effects/);
+const equipped:GameState={...state,character:{...state.character!,equipment:{[gear.slot!]:gear.id},equipmentInstanceIds:{[gear.slot!]:current.id}},inventory:{...state.inventory,stacks:[stack(legacy)]}};
+const nodes=['WAYFINDER:2:t1','WAYFINDER:2:t2'];
+const effects=compileConstellationV2('WAYFINDER',25,nodes);
+const snapshotPayload:Omit<LockedChoiceEncounterV2,'digest'>={reservationId:'encounter',accountId:A,characterId:C,gameRevision:'9',buildRevision:3,selected:{
+ slot:0,revision:3,selected:{specializationId:null,equipment:{[gear.slot!]:current.id},activeSkills:[],talentRanks:{},signaturePassiveIds:[],capstoneId:null},extras:null,
+ source:{actorId:'P',accountId:A,characterId:C,classId:'WAYFINDER',level:25,revision:4,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds:nodes},effects,releaseActivation:false}};
+const snapshot:LockedChoiceEncounterV2={...snapshotPayload,digest:enemyV2SnapshotDigest(snapshotPayload)};
+const exactBefore=JSON.stringify(equipped);
+const projected=projectFrozenChoiceGameplayV2(game(equipped),snapshot,A);
+assert.equal(projected.stats.attack,effectiveStats(equipped).attack+1);
+assert.ok(projected.combatChannels.elementalDamage.nature>0);
+assert.equal(projected.releaseReady,false);assert.equal(JSON.stringify(equipped),exactBefore);
+assert.throws(()=>projectFrozenChoiceGameplayV2(game(),snapshot,A),/equipment_not_applied/);
+assert.throws(()=>projectFrozenChoiceGameplayV2(game(equipped),snapshot,P),/scope/);
+assert.throws(()=>projectFrozenChoiceGameplayV2({...game(equipped),revision:'10'},snapshot,A),/scope/);
+assert.throws(()=>projectFrozenChoiceGameplayV2(game(equipped),{...snapshot,digest:'fake'},A),/scope/);
+console.log('PASS: shared stats and CP attribution for all classes, exact frozen scope, no gear replacement, stale snapshot rejection');
 async function main(){
  assert.deepEqual(await readCanonicalChoiceCommerceV2(tx,scope,game()),{premiumSlots:1,existingActivitySlotCount:2});
  let activity:ChoiceActivityEvidenceV2={accountId:A,characterId:C,gameRevision:'9',checked:CHOICE_ACTIVITY_GUARDS_V2,busyReason:null};

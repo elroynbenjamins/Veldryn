@@ -1,6 +1,6 @@
 import {skillAffinityModifiers} from './class-skill-affinities';
 import {itemDef,isMergedGemItemId} from '../content/items';
-import {gemFamilyV2,gemItemIdV2,rawGemItemIdV2,gemRecipeIdV2,GEM_GRADE_LABEL_V2} from '../content/gems-v2';
+import {gemFamilyV2,gemItemIdV2,rawGemItemIdV2,gemRecipeIdV2,GEM_GRADE_LABEL_V2,V1_TO_V2_GEM_CONVERSION} from '../content/gems-v2';
 import {GEM_GRADE_LABEL_V1,MOBILE_GEM_FAMILIES_V1,mobileGemFamilyV1,mobileGemItemIdV1,mobileRawGemItemIdV1,type MobileGemGradeV1,normalizeGemRollPercentV1,gemRolledValueV1,gemValueRangeV1} from '../content/gems-v1';
 import type {ClassId,GameState,ItemStack} from './types';
 import {levelFromXp,totalXpAtLevel} from './progression';
@@ -122,7 +122,35 @@ export function effectFamilyCopiesV1(state:GameState,familyId:string,excludeEqui
   row.equipmentItemId!==excludeEquipmentItemId
   &&canonicalGemMetaV1(row.effectGemId??'')?.familyId===familyId).length;
 }
+/** Preview the proposed socket AFTER replacing exactly the targeted piece's
+ * current effect. Old-only builds keep their independent legacy families.
+ * This is a compatibility check, not authorization to equip modern gems. */
+export function mixedEffectSocketConflictV2(state:GameState,equipmentItemId:string,gemId:string):'generation_overlap'|'family_cap'|undefined{
+ const familyOf=(id:string|undefined)=>{
+  if(!id)return undefined;
+  const legacy=canonicalGemMetaV1(id);
+  if(legacy?.kind==='effect')return {id:legacy.familyId,generation:1 as const};
+  const match=/^gem:(effect2_[a-z_]+):g[1-5]$/.exec(id);
+  if(match&&gemFamilyV2(match[1])?.kind==='effect')return {id:match[1],generation:2 as const};
+  return undefined;
+ };
+ const next=familyOf(gemId);if(!next)return;
+ const sockets=equippedGemSocketsForCutoverV2(state);
+ const target=sockets.findIndex(row=>row.equipmentItemId===equipmentItemId);
+ const remaining=sockets.flatMap((row,index)=>{
+  if(index===target)return [];
+  const family=familyOf(row.effectGemId);
+  return family?[family]:[];
+ });
+ if(remaining.some(f=>f.generation!==next.generation&&
+  (f.generation===1?V1_TO_V2_GEM_CONVERSION[f.id]===next.id:V1_TO_V2_GEM_CONVERSION[next.id]===f.id)))return 'generation_overlap';
+ if(next.generation===2&&remaining.filter(f=>f.id===next.id).length>=GEM_EFFECT_RESONANCE_CAP_V1)return 'family_cap';
+ return undefined;
+}
 export function assertEffectGemEquipAllowedV1(state:GameState,equipmentItemId:string,gemId:string){
+ const conflict=mixedEffectSocketConflictV2(state,equipmentItemId,gemId);
+ if(conflict==='generation_overlap')throw new Error('A legacy or merged gem with the same effect is already equipped on another piece.');
+ if(conflict==='family_cap')throw new Error('This Effect Gem family is already at Resonance III (3/3)');
  const meta=canonicalGemMetaV1(gemId);if(!meta||meta.kind!=='effect')return;
  const copies=effectFamilyCopiesV1(state,meta.familyId,equipmentItemId);
  if(copies>=GEM_EFFECT_RESONANCE_CAP_V1)throw new Error('This Effect Gem family is already at Resonance III (3/3)');

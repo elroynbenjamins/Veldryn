@@ -13,6 +13,7 @@ on:
   pull_request:
     paths:
       - 'tools/choice-production-endpoint-smoke.mjs'
+      - 'tools/test-choice-production-endpoint-smoke.mjs'
       - '.github/workflows/choice-production-qa-smoke.yml'
 permissions:
   contents: read
@@ -30,6 +31,7 @@ jobs:
         with:
           node-version: 22
       - run: node --check tools/choice-production-endpoint-smoke.mjs
+      - run: node tools/test-choice-production-endpoint-smoke.mjs
   qa:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: syntax

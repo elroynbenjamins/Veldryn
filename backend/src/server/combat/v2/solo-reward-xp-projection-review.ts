@@ -32,7 +32,9 @@ function validatedSkill(raw:unknown,id:string,table:readonly number[]){
   throw Error('combat_v2_xp_review_skill_state_unverified');
  return {...raw,skillId:id,xp:raw.xp,level:raw.level as number};
 }
-/** LEGACY parity oracle only. Never use for new 2.0 settlements. */
+/** Existing dual-bank parity oracle only. 2.0 retains both stored discipline banks
+ * and awards a balanced split regardless of the historical trainingFocus. Never
+ * use this strict projection as a new reward writer. */
 export function projectClassXpReviewV2(raw:unknown,pool:number){
  amount(pool);
  if(!object(raw)||typeof raw.classId!=='string'||!Object.prototype.hasOwnProperty.call(PAIRS,raw.classId))
@@ -41,7 +43,7 @@ export function projectClassXpReviewV2(raw:unknown,pool:number){
  if(!Array.isArray(raw.classSkills)||raw.classSkills.length!==2)throw Error('combat_v2_xp_review_class_skills_unverified');
  const skills=raw.classSkills;
  if(raw.trainingFocus!==undefined&&!['balanced','primary','secondary'].includes(String(raw.trainingFocus)))reject('focus_unverified');
- const shares=raw.trainingFocus==='primary'?[.75,.25]:raw.trainingFocus==='secondary'?[.25,.75]:[.5,.5];
+ const shares=[.5,.5] as const;
  if(raw.classSkillRemainders!==undefined&&!object(raw.classSkillRemainders))reject('remainder_unverified');
  const remainders:Record<string,unknown>={...(object(raw.classSkillRemainders)?raw.classSkillRemainders:{})};
  let oldTotal=0,newTotal=0;

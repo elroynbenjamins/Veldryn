@@ -33,5 +33,5 @@ export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameStat
  if(!record(row)||row.accountId!==accountId||row.characterId!==c.id||row.gameRevision!==version)return fail('read_scope');
  if(row.buildRevision===null&&row.nodes===null&&row.policyVersion===null)return undefined;
  if(!Number.isSafeInteger(row.buildRevision)||Number(row.buildRevision)<1||row.classId!==c.classId||row.policyVersion!==CONSTELLATION_POLICY_VERSION_V2||!Array.isArray(row.nodes))return fail('read_build');
- return {accountId,characterId:c.id,effects:compileGameplayTreeV2(c.classId,combinedClassCombatSkillProgress(c).level,row.nodes)};
+ return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects:compileGameplayTreeV2(c.classId,combinedClassCombatSkillProgress(c).level,row.nodes)};
 }

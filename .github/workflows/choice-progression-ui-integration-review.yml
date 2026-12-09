@@ -7,6 +7,10 @@ on:
     paths:
       - 'apps/mobile/src/components/*V2*.tsx'
       - 'apps/mobile/src/core/*-v2.ts'
+      - 'apps/mobile/App.tsx'
+      - 'apps/mobile/src/online/choice-loadouts.ts'
+      - 'apps/mobile/src/screens/SkillsScreen.tsx'
+      - 'apps/mobile/src/screens/StatTreeScreen.tsx'
       - 'apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'
       - 'backend/src/server/combat/v2/choice-progression-policy.json'
       - 'backend/src/server/combat/**'
@@ -30,6 +34,10 @@ on:
     paths:
       - 'apps/mobile/src/components/*V2*.tsx'
       - 'apps/mobile/src/core/*-v2.ts'
+      - 'apps/mobile/App.tsx'
+      - 'apps/mobile/src/online/choice-loadouts.ts'
+      - 'apps/mobile/src/screens/SkillsScreen.tsx'
+      - 'apps/mobile/src/screens/StatTreeScreen.tsx'
       - 'apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'
       - 'backend/src/server/combat/v2/choice-progression-policy.json'
       - 'backend/src/server/combat/**'
@@ -66,6 +74,7 @@ jobs:
       - run: node --experimental-strip-types tools/test-choice-loadout-transport-review.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-client-review.mjs
       - run: node apps/mobile/tests/skills-v2-preview-ui.cjs
+      - run: node --experimental-strip-types tools/test-choice-staging-scope-review.mjs
   isolated-client:
     runs-on: ubuntu-latest
     timeout-minutes: 10

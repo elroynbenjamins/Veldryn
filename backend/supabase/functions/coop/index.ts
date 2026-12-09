@@ -50144,7 +50144,8 @@ function equippedCanonicalSocketsV1(state) {
   return Object.entries(state.character.equipment).flatMap(([key, equipmentItemId]) => {
     if (!equipmentItemId) return [];
     const instanceId = state.character.equipmentInstanceIds?.[key];
-    const instance = instanceId ? instances.find((copy) => copy.id === instanceId && copy.itemId === equipmentItemId && copy.ownerCharacterId === state.character.id) : void 0;
+    const instance = instanceId ? instances.find((copy) => copy.id === instanceId && copy.itemId === equipmentItemId) : void 0;
+    if (instanceId && !instance) return [];
     const raw2 = instance?.enhancement ?? state.character.gearEnhancements?.[equipmentItemId];
     const valid = (id, kind) => {
       if (!id || id === "RENEWAL_SIGIL") return void 0;

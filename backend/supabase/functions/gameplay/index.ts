@@ -55774,7 +55774,8 @@ function equippedCanonicalSocketsV1(state) {
   return Object.entries(state.character.equipment).flatMap(([key, equipmentItemId]) => {
     if (!equipmentItemId) return [];
     const instanceId = state.character.equipmentInstanceIds?.[key];
-    const instance = instanceId ? instances.find((copy) => copy.id === instanceId && copy.itemId === equipmentItemId && copy.ownerCharacterId === state.character.id) : void 0;
+    const instance = instanceId ? instances.find((copy) => copy.id === instanceId && copy.itemId === equipmentItemId) : void 0;
+    if (instanceId && !instance) return [];
     const raw2 = instance?.enhancement ?? state.character.gearEnhancements?.[equipmentItemId];
     const valid = (id, kind) => {
       if (!id || id === "RENEWAL_SIGIL") return void 0;
@@ -58949,9 +58950,12 @@ function regionalHuntSeed(state, monsterId, index) {
   const activity = state.activity?.kind === "combat" && state.activity.targetId === monsterId ? state.activity : void 0;
   return `${state.character.id}:${activity?.startedAtMs ?? 0}:${monsterId}:${(activity?.sessionKills ?? 0) + index}`;
 }
-function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSupply = 0) {
+function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSupply = 0, confirmedTree) {
   const c = state.character, baseMonster = MONSTERS.find((x) => x.id === monsterId);
-  const m = baseMonster, stats4 = effectiveStats(state), modifiers = characterPermanentMultipliers(state), companion = companionCombatContribution(state);
+  const tree = projectConfirmedTreeEffectsV2(confirmedTree);
+  const hasEffects = confirmedTree !== void 0 && Object.values(confirmedTree).some((value) => value !== 0);
+  const choiceReduction = Math.max(0, Math.min(0.08, tree.damageReduction));
+  const m = baseMonster, stats4 = effectiveStats(state, hasEffects ? confirmedTree : void 0), modifiers = characterPermanentMultipliers(state), companion = companionCombatContribution(state);
   const masteryBonuses = monsterMasteryCombatBonuses(state, monsterId);
   const style = classCombatStyle(c.classId), tactic = combatTactic(state.activity?.kind === "combat" ? state.activity.combatTacticId : void 0);
   const environment = state.activity ? environmentEffectForActivity(state.activity).effect : void 0;
@@ -58998,13 +59002,13 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
   } : void 0;
   const legacyKillCycleSeconds = m.secondsPerKill * COMBAT_TIME_SCALE * (environment?.actionTimeMultiplier ?? 1) / (speed * skillOutput);
   const killCycleSeconds = huntOptions ? regionalHuntPlan(huntOptions).cycleSeconds : legacyKillCycleSeconds;
-  return { c, m, stats: stats4, modifiers, companion, style, tactic, environment, effectGems, setCombat, secondary, classCounter, boostedDefense, killCycleSeconds, legacyKillCycleSeconds, progressionDamagePenalty, gearAttritionMultiplier, huntOptions };
+  return { c, m, stats: stats4, modifiers, companion, style, tactic, environment, effectGems, setCombat, secondary, classCounter, boostedDefense, killCycleSeconds, legacyKillCycleSeconds, progressionDamagePenalty, gearAttritionMultiplier, huntOptions, choiceReduction };
 }
 function combatEncounterDamage(runtime, champion = false, enemyAttackCount, fightSeconds) {
   const { m, c, stats: stats4, modifiers, companion, style, tactic, effectGems, setCombat, secondary, classCounter, boostedDefense, killCycleSeconds } = runtime;
   const raw2 = Math.max(1, Math.round(m.attack * COMBAT_MONSTER_DAMAGE_SCALE) - Math.floor(boostedDefense * 0.58));
   const regionalPressure = (REGIONAL_COMBAT_PRESSURE[balanceZone(m.zone)] ?? 1) * REGIONAL_MONSTER_PRESSURE_MULTIPLIER[regionalMonsterPressureBand(m.id)];
-  const damage = Math.max(0.1, (raw2 * 0.48 + m.level * 0.16) * (REGIONAL_HUNT_DAMAGE_TUNING[balanceZone(m.zone)] ?? 1) * regionalPressure * secondary.incomingPressureMultiplier * classCounter.incomingMultiplier * style.damageTakenMultiplier * tactic.damageTakenMultiplier * (champion ? CHAMPION_DAMAGE_MULTIPLIER : 1) * modifiers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (c.preparation ? preparationEffects(c.preparation).damage : 1) * runtime.progressionDamagePenalty);
+  const damage = Math.max(0.1, (raw2 * 0.48 + m.level * 0.16) * (REGIONAL_HUNT_DAMAGE_TUNING[balanceZone(m.zone)] ?? 1) * regionalPressure * secondary.incomingPressureMultiplier * classCounter.incomingMultiplier * style.damageTakenMultiplier * tactic.damageTakenMultiplier * (champion ? CHAMPION_DAMAGE_MULTIPLIER : 1) * modifiers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (c.preparation ? preparationEffects(c.preparation).damage : 1) * runtime.progressionDamagePenalty * (1 - runtime.choiceReduction));
   const floor = Math.max(REGIONAL_MIN_ATTRITION_HP_PER_HOUR[balanceZone(m.zone)] ?? 0, stats4.hp * MIN_UNHEALED_HP_FRACTION_PER_HOUR) * runtime.gearAttritionMultiplier * killCycleSeconds / 3600;
   const fatigue = runtime.huntOptions ? Math.max(floor, Math.min(stats4.hp * 6e-4, m.hp * 0.02) * runtime.gearAttritionMultiplier) : 0;
   const huntPlan = runtime.huntOptions && (enemyAttackCount === void 0 || fightSeconds === void 0) ? regionalHuntPlan(runtime.huntOptions) : void 0;
@@ -59018,9 +59022,9 @@ function combatEncounterDamage(runtime, champion = false, enemyAttackCount, figh
   const healing = runtime.huntOptions ? Math.min(rawHealing, monsterDamage + fatigue * 0.65) : rawHealing;
   return { damage: incoming, monsterDamage, fatigue, healing, onKillHealing, net: incoming - healing };
 }
-function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
+function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), confirmedTree) {
   const c = state.character, activity = state.activity, startsAtMs = activity?.lastClaimAtMs ?? nowMs - elapsed * 1e3;
-  const unprepared = { ...state, character: { ...c, preparation: void 0 } }, plain = combatRuntimeDetails(unprepared, monsterId, startsAtMs, elapsed), prepared = combatRuntimeDetails(state, monsterId, startsAtMs, elapsed);
+  const unprepared = { ...state, character: { ...c, preparation: void 0 } }, plain = combatRuntimeDetails(unprepared, monsterId, startsAtMs, elapsed, confirmedTree), prepared = combatRuntimeDetails(state, monsterId, startsAtMs, elapsed, confirmedTree);
   const supplySpeed = dailySupplySpeedMultiplier(state, "combat_speed", elapsed), startCandy = 1 + (eventCandyUtilityMultiplier(state, startsAtMs, "combat") - 1) / supplySpeed;
   const seedFor = (index) => regionalHuntSeed(state, monsterId, index);
   const dynamic = !!plain.huntOptions;
@@ -59172,7 +59176,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
   }
   return { kills: completed.length, completed, championKills, foodConsumed, foodConsumedById: [...foodSpent].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })), endHp: hp, enemyHp, stoppedReason, qualifyingActivitySeconds, nextProgressFraction: stoppedReason ? 0 : timeline.nextProgressFraction, preparationEncounters, lastHit, lastSkillEffect, lastSkillEffects };
 }
-function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
+function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, confirmedTree) {
   if (!state.activity || !state.character) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: 0 };
   const elapsed = Math.min(offlineCapSeconds(state), Math.max(0, Math.floor((effectiveNowMs - state.activity.lastClaimAtMs) / 1e3)));
   const multipliers = characterPermanentMultipliers(state);
@@ -59268,7 +59272,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
   const m = MONSTERS.find((x) => x.id === state.activity.targetId);
   if (!m) throw new Error("Unknown monster");
   if (m.boss) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: elapsed };
-  const combatElapsed = Math.min(offlineCapSeconds(state), Math.max(0, (effectiveNowMs - state.activity.lastClaimAtMs) / 1e3)), sim = simulateCombat2(state, m.id, combatElapsed, effectiveNowMs);
+  const combatElapsed = Math.min(offlineCapSeconds(state), Math.max(0, (effectiveNowMs - state.activity.lastClaimAtMs) / 1e3)), sim = simulateCombat2(state, m.id, combatElapsed, effectiveNowMs, confirmedTree);
   const items = [];
   const effect2 = environmentEffectForActivity(state.activity).effect;
   for (const drop of m.drops) {
@@ -59329,8 +59333,8 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
   const reward3 = { supplyXpBase, nextRewardRemainders: { ...state.rewardRemainders ?? {}, [explorationRemainderKey]: explorationRemainder, [xpFractionKey]: nextXpFraction, [goldFractionKey]: nextGoldFraction }, combatEffort: { startsAtMs: state.activity.lastClaimAtMs, endsAtMs: state.activity.lastClaimAtMs + sim.qualifyingActivitySeconds * 1e3 }, classSkillXp: classGain.awards, nextCombatClassSkillRemainders: classGain.character.classSkillRemainders, explorationXp, xp: earnedBaseXp + momentumXp + champion.xp, gold: earnedBaseGold + momentumGold + champion.gold, items: rewardItems, kills: sim.kills, elapsedSeconds: elapsed, qualifyingActivitySeconds: sim.qualifyingActivitySeconds, preparationEncounters: sim.preparationEncounters, foodConsumed: sim.foodConsumed, foodConsumedById: sim.foodConsumedById, endHp: sim.endHp, nextCombatEnemyHp: sim.enemyHp, stoppedReason: sim.stoppedReason, nextProgressFraction: sim.nextProgressFraction, ...sim.championKills > 0 ? { championEncounters: { count: sim.championKills, bonusXp: champion.xp, bonusGold: champion.gold } } : {} };
   return { ...reward3, masteryMaterialRemainders: materialRemainders, ...timedEventRewards(state, "combat", sim.completed.map((row) => row.atMs), m.level) };
 }
-function previewStandardActivityRewardWithSupplies(state, effectiveNowMs, rateReview) {
-  const base = previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview), mode = dailySupplyActivityMode(state.activity);
+function previewStandardActivityRewardWithSupplies(state, effectiveNowMs, rateReview, confirmedTree) {
+  const base = previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, confirmedTree), mode = dailySupplyActivityMode(state.activity);
   return mode ? previewDailySupplyTimedReward(state, base, mode) : { reward: base, consumedSeconds: 0, nextRemainders: {} };
 }
 function activeIdleRuleForState(state) {
@@ -59388,16 +59392,16 @@ function projectedIdleContext(state, reward3, settleAtMs) {
     projectedRewardFits: afterOverflow <= beforeOverflow
   };
 }
-function idleRuleSettlementWindow(state, nowMs, rateReview) {
+function idleRuleSettlementWindow(state, nowMs, rateReview, confirmedTree) {
   const rule = activeIdleRuleForState(state), activity = state.activity;
-  if (!activity || !state.character) return { supply: previewStandardActivityRewardWithSupplies(state, nowMs, rateReview), settleAtMs: nowMs, shouldStop: false, safety: false, combatRecovery: false };
+  if (!activity || !state.character) return { supply: previewStandardActivityRewardWithSupplies(state, nowMs, rateReview, confirmedTree), settleAtMs: nowMs, shouldStop: false, safety: false, combatRecovery: false };
   const node = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId), queueGoal = activity.queueGoal;
   const condition = queueGoal ? { id: "queue-goal", kind: queueGoal.kind === "next_cycle" ? "session_kills" : queueGoal.kind === "character_level" ? "skill_level" : queueGoal.kind, targetId: queueGoal.kind === "character_level" ? "__character_level" : queueGoal.kind === "item_quantity" ? node?.itemId : queueGoal.kind === "skill_level" ? node?.skillId : void 0, value: queueGoal.value, enabled: true } : activity.kind === "combat" && activity.huntGoal ? { id: "hunt-goal-condition", kind: activity.huntGoal.kind, targetId: activity.targetId, value: activity.huntGoal.value, enabled: true } : void 0;
   const goalRule = condition && activity.queueGoalCompletedAtMs === void 0 ? { id: "activity-goal", characterId: state.character.id, name: "Activity goal", conditions: [condition], stopIfOutOfFood: false, stopIfRewardsWouldOverflow: false, finishCurrentCycle: true } : void 0;
-  if (!rule && !goalRule && !activity.queueManaged && !state.character.activityQueue?.length) return { supply: previewStandardActivityRewardWithSupplies(state, nowMs, rateReview), settleAtMs: nowMs, shouldStop: false, safety: false, combatRecovery: false };
+  if (!rule && !goalRule && !activity.queueManaged && !state.character.activityQueue?.length) return { supply: previewStandardActivityRewardWithSupplies(state, nowMs, rateReview, confirmedTree), settleAtMs: nowMs, shouldStop: false, safety: false, combatRecovery: false };
   const capAtMs = activity.lastClaimAtMs + offlineCapSeconds(state) * 1e3, upper = Math.max(activity.lastClaimAtMs, Math.min(nowMs, capAtMs));
   const evaluateAt = (time) => {
-    const supply2 = previewStandardActivityRewardWithSupplies(state, time, rateReview);
+    const supply2 = previewStandardActivityRewardWithSupplies(state, time, rateReview, confirmedTree);
     const reward3 = supply2.reward, ctx = projectedIdleContext(state, reward3, time), saved = rule ? evaluateIdleRuleSet(rule, ctx) : { shouldStop: false, safety: false }, goal = goalRule ? evaluateIdleRuleSet(goalRule, ctx) : { shouldStop: false, safety: false };
     const evaluation = reward3.stoppedReason ? { shouldStop: true, safety: true, reason: reward3.stoppedReason } : saved.safety ? saved : goal.shouldStop ? { ...goal, reason: queueGoal ? "Queue goal reached." : `Hunt goal reached: ${activity.huntGoal?.label ?? "target"}.` } : saved;
     const combatRecovery = activity.kind === "combat" && (!!reward3.stoppedReason?.toLowerCase().includes("injured") || saved.safety && (saved.reason === "Food reserve is empty." || rule?.conditions.some((row) => row.id === saved.conditionId && row.kind === "food_below") === true));
@@ -59422,7 +59426,7 @@ function idleRuleSettlementWindow(state, nowMs, rateReview) {
   let settleAtMs = high, supply = final.supply;
   if (final.evaluation.safety && final.evaluation.reason === "Storage cannot safely accept the next reward." && settleAtMs > activity.lastClaimAtMs) {
     settleAtMs = Math.max(activity.lastClaimAtMs, settleAtMs - 1);
-    supply = settleAtMs === low ? below.supply : previewStandardActivityRewardWithSupplies(state, settleAtMs, rateReview);
+    supply = settleAtMs === low ? below.supply : previewStandardActivityRewardWithSupplies(state, settleAtMs, rateReview, confirmedTree);
   }
   return { supply, settleAtMs, shouldStop: true, safety: final.evaluation.safety, combatRecovery: final.combatRecovery, reason: final.evaluation.reason ?? "Configured Idle Rule target reached." };
 }
@@ -59600,7 +59604,7 @@ function claimActivity(state, nowMs, boundaryReview, rateReview) {
   reward3.pendingQueue = state.character?.activityQueue;
   return { state: settleOutOfCombatRecovery(state, nowMs), reward: reward3 };
 }
-function claimActivitySegment(state, nowMs, boundaryReview, rateReview) {
+function claimActivitySegment(state, nowMs, boundaryReview, rateReview, confirmedTree) {
   const drill = state.character?.classTraining;
   const source = state.activity ?? (drill ? { kind: "training", targetId: "class_drills", startedAtMs: drill.lastClaimAtMs, lastClaimAtMs: drill.lastClaimAtMs } : null);
   const buff = state.character?.activeMealBuff;
@@ -59608,14 +59612,14 @@ function claimActivitySegment(state, nowMs, boundaryReview, rateReview) {
     const cappedEnd = Math.min(nowMs, source.lastClaimAtMs + offlineCapSeconds(state) * 1e3);
     const cut = source.lastClaimAtMs + buff.remainingSeconds * 1e3;
     if (cut > source.lastClaimAtMs && cut < cappedEnd) {
-      const first = claimActivitySegmentRaw(state, cut, boundaryReview, rateReview);
+      const first = claimActivitySegmentRaw(state, cut, boundaryReview, rateReview, confirmedTree);
       const mealElapsed = commitMealActivityTime(first.state, source, first.reward);
       const elapsedState = mealElapsed.character ? { ...mealElapsed, character: { ...mealElapsed.character, activeDungeonCandy: tickDungeonCandy(mealElapsed.character.activeDungeonCandy, cut) } } : mealElapsed;
       const updated = retimeReservedMealCraft(elapsedState, state.character);
       if (!updated.activity && !updated.character?.classTraining) return { state: updated, reward: first.reward };
       const nextDrill = updated.character?.classTraining;
       const nextSource = updated.activity ?? (nextDrill ? { kind: "training", targetId: "class_drills", startedAtMs: nextDrill.lastClaimAtMs, lastClaimAtMs: nextDrill.lastClaimAtMs } : source);
-      const second = claimActivitySegment(updated, cappedEnd, boundaryReview, rateReview);
+      const second = claimActivitySegment(updated, cappedEnd, boundaryReview, rateReview, confirmedTree);
       const combined = combineActivityRewards([
         { activity: source, reward: first.reward, goalReached: !!first.reward.goalReached },
         { activity: nextSource, reward: second.reward, goalReached: !!second.reward.goalReached }
@@ -59625,12 +59629,12 @@ function claimActivitySegment(state, nowMs, boundaryReview, rateReview) {
       return { state: final, reward: { ...combined, offlineCapReached: hasCappedRemainder || combined.offlineCapReached } };
     }
   }
-  const result = claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview);
+  const result = claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, confirmedTree);
   const mealTicked = commitMealActivityTime(result.state, source, result.reward);
   const candyTicked = mealTicked.character ? { ...mealTicked, character: { ...mealTicked.character, activeDungeonCandy: tickDungeonCandy(mealTicked.character.activeDungeonCandy, nowMs) } } : mealTicked;
   return { state: candyTicked, reward: result.reward };
 }
-function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
+function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, confirmedTree) {
   state = reconcileWeeklyOrderRollover(state, nowMs).state;
   if (state.character?.classTraining || !state.activity || ["faith", "alchemy", "processing"].includes(state.activity.kind)) state = settleOutOfCombatRecovery(state, nowMs);
   if (state.character?.classTraining) {
@@ -59687,7 +59691,7 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
     const recovered2 = settleOutOfCombatRecovery(state, nowMs);
     return { state: recovered2, reward: previewActivityReward(state, nowMs) };
   }
-  const idleWindow = idleRuleSettlementWindow(state, nowMs, rateReview), settledAtMs = idleWindow.settleAtMs, idleStopReason = idleWindow.shouldStop ? idleWindow.reason : void 0, supply = idleWindow.supply, boosted = supply.reward;
+  const idleWindow = idleRuleSettlementWindow(state, nowMs, rateReview, confirmedTree), settledAtMs = idleWindow.settleAtMs, idleStopReason = idleWindow.shouldStop ? idleWindow.reason : void 0, supply = idleWindow.supply, boosted = supply.reward;
   const reward3 = idleWindow.shouldStop && !boosted.stoppedReason ? { ...boosted, stoppedReason: idleStopReason, goalReached: !idleWindow.safety } : boosted;
   if (state.activity.kind !== "combat") {
     const recovering = settleOutOfCombatRecovery(state, settledAtMs);

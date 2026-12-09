@@ -8,6 +8,7 @@ import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
 import type {ConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {projectConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {readEncounterTreeV2} from './gameplay-tree-authority-v2';
+import {assertEquippedCopyCustody} from './equipped-copy-custody';
 import type {GameplayServices} from './gameplay';
 import {activeEquipmentBuildStats} from '../../apps/mobile/src/core/equipment-set-runtime';
 import {canonicalGemMetaV1,equippedCanonicalSocketsV1} from '../../apps/mobile/src/core/gem-progression-v1';
@@ -42,6 +43,7 @@ function referenceStats(classId:ClassId){
 export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version:number,confirmedTree?:ConfirmedTreeEffectsV2):AuthoritativeLoadoutRecord{
  const character=state.character?rebaseCombatCharacter(state.character):null;if(!character)throw new Error('character_required');
  if(!Number.isSafeInteger(version)||version<1)throw new Error('invalid_game_version');
+ assertEquippedCopyCustody(state);
  const definition=CLASSES.find(row=>row.id===character.classId);if(!definition)throw new Error('unknown_class');
  const role=deriveRole(character.classId);
  // Empty allocations keep the legacy calibration and publication hash exact.

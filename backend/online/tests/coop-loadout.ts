@@ -21,6 +21,15 @@ for(const definition of CLASSES){
  assert.equal(JSON.stringify(state),before,'publication never grants or changes gear');
  state.character!.equipment=Object.fromEntries(noviceSetFor(definition.id).slots.map(slot=>[slot,noviceItemId(definition.id,slot)]));
  const full=deriveOnlineCoopLoadout('owner',state,2);
+ // Confirmed primary effects enter the existing dungeon calibration once.
+ assert.deepEqual(deriveOnlineCoopLoadout('owner',state,2,{}),full);
+ const boosted=deriveOnlineCoopLoadout('owner',state,2,{attackFlat:10,defenseFlat:10,maxHpFlat:20,healingPowerBps:100});
+ assert.ok(boosted.stats.attackPower>full.stats.attackPower);
+ assert.ok(boosted.stats.defense>full.stats.defense);
+ assert.ok(boosted.stats.maxHp>full.stats.maxHp);
+ assert.ok(boosted.combatPower!>full.combatPower!);
+ assert.ok((boosted.stats.abilityDamagePct??0)>(full.stats.abilityDamagePct??0));
+ assert.notEqual(onlineCoopLoadoutHash(boosted),onlineCoopLoadoutHash(full));
  assert.ok(full.stats.maxHp>=weak.stats.maxHp);assert.ok(full.stats.attackPower>=weak.stats.attackPower);assert.ok(full.stats.defense>=weak.stats.defense);
  const frozen=resolveAndFreezeLoadout({accountId:'owner',characterId:full.characterId,loadoutId:'current',expectedRevision:2,minLevel:rebasedCombatLevelFromLegacyLevel(15),syncLevel:25,repository:{getOwnedLoadout:()=>full}});
  assert.equal(frozen.readiness.ready,true);assert.equal(full.legalEquipment,true);

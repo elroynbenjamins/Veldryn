@@ -6,7 +6,7 @@ import {COMBAT_COMPANIONS} from '../content/combat-companions';
 import {ITEMS} from '../content/items';
 import {COLLECTIBLES} from '../content/collectibles';
 import {CLASSES} from '../content/classes';
-import {profileIconCollection,PROFILE_ICON_CATALOG} from './profile-icons';
+import {profileIconCollection,PROFILE_ICON_CATALOG,isRetiredProfileIcon} from './profile-icons';
 
 const words=(value:string)=>value.replace(/^pet_|^bg_|^frame_/,'').replace(/[_:-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
 
@@ -63,11 +63,11 @@ export function profileRecordShowcase(state:GameState,profile?:PublicPlayerProfi
 }
 
 export function profileCollectionShowcase(state:GameState,profile?:PublicPlayerProfileV43|null):ProfileCollectionRefV43[]{
- if(profile)return profile.collectionShowcase;
+ if(profile)return profile.collectionShowcase.filter(ref=>ref.kind!=='profile_icon'||!isRetiredProfileIcon(ref.id));
  const rows:ProfileCollectionRefV43[]=[];
  const add=(kind:ProfileCollectionRefV43['kind'],id?:string)=>{if(id&&!rows.some(row=>row.kind===kind&&row.id===id))rows.push({kind,id})};
  add('pet',state.character?.selectedCosmeticPetId);
- add('profile_icon',state.character?.profileIconId);
+ if(!isRetiredProfileIcon(state.character?.profileIconId))add('profile_icon',state.character?.profileIconId);
  add('background',state.character?.profileBackgroundId);
  add('border',state.character?.profileBorderId);
  for(const id of state.account.unlockedCombatCompanionIds??[]){add('companion',id);if(rows.length>=3)break;}

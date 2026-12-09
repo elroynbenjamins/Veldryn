@@ -1,5 +1,5 @@
 import {createCharacter,newGame,effectiveStats} from '../src/core/game';
-import {EVENT_PROFILE_ICON_ARTWORK_IDS,profileIconCollection,selectProfileIcon,normalizeProfileIcon,canUseProfileIcon,newlyUnlockedProfileIcons,accountProfileIconId} from '../src/core/profile-icons';
+import {EVENT_PROFILE_ICON_ARTWORK_IDS,profileIconCollection,selectProfileIcon,normalizeProfileIcon,canUseProfileIcon,newlyUnlockedProfileIcons,accountProfileIconId,reconcileAccountProfileIcon,isRetiredProfileIcon} from '../src/core/profile-icons';
 import {executeGameCommand} from '../src/core/game-commands';
 import {LIVE_EVENT_CATALOG} from '../src/content/live-events';
 import {purchaseEventOffer} from '../src/core/live-events';
@@ -15,7 +15,7 @@ const otherClassCharacter=createCharacter(newGame(1000),'WAYFINDER','New Wayfind
 check(otherClassCharacter.character!.profileIconId==='class:WAYFINDER','another class starts with its own portrait');
 check(newlyUnlockedProfileIcons(newGame(1000),otherClassCharacter).length===0,'another class starter icon is not announced');
 check(newlyUnlockedProfileIcons(state,otherClassCharacter).length===0,'changing active class does not announce a free class portrait');
-check(profileIconCollection(state).length===18,'catalog includes class, starters, boss, two guild portraits, two Veilbreak and three released Dungeon icons');
+check(profileIconCollection(state).length===17,'catalog includes class, starters, two guild portraits, two Veilbreak and three released Dungeon icons');
 const dungeonIcons=profileIconCollection(state).filter(row=>row.group==='Dungeon');
 check(dungeonIcons.length===3,'all three Dungeon portraits are visible');
 for(const icon of dungeonIcons){
@@ -39,7 +39,7 @@ check(!canUseProfileIcon(recruited,'companion:UNIT_008'),'companion portraits st
 check(newlyUnlockedProfileIcons(state,recruited).length===0,'companion unlock does not announce a removed portrait');
 check(!collectionOwnershipSnapshotFromGameState(state).ownedKeys['profile_icon:companion:UNIT_008'],'locked icons excluded from ownership');
 for(const points of [9,10])check(canUseProfileIcon({...state,account:{...state.account,monsterMasteryPoints:{MOSS_RAT:points}}},'creature:MOSS_RAT')===false,'ordinary monster mastery no longer unlocks profile portraits');
-check(canUseProfileIcon({...state,defeatedBossIds:['FALLEN_KNIGHT']},'creature:FALLEN_KNIGHT'),'boss defeat unlocks portrait');
+check(!canUseProfileIcon({...state,defeatedBossIds:['FALLEN_KNIGHT']},'creature:FALLEN_KNIGHT'),'boss defeat no longer unlocks portrait');
 check(!canUseProfileIcon({...state,account:{...state.account,unlockedCosmeticPetIds:['EVT_PET_011']}},'event:pumpkin-piglet'),'festival pet portrait stays unavailable while removed');
 check(!canUseProfileIcon({...state,account:{...state.account,unlockedCombatCompanionIds:['EVT_UNIT_006']}},'event:harvest-guardian'),'festival companion portrait stays unavailable while removed');
 check(normalizeProfileIcon({...recruited,character:{...recruited.character!,profileIconId:'companion:UNIT_008'}}).character!.profileIconId==='class:IRONWARDEN','removed companion portrait falls back to class icon');
@@ -55,7 +55,17 @@ const eventIcon=LIVE_EVENT_CATALOG.flatMap(e=>e.milestones('IRONWARDEN')).find(r
 rejects(()=>selectProfileIcon(state,eventIcon.id));
 const earned={...state,account:{...state.account,unlockedProfileIconIds:[eventIcon.id]}};
 check(newlyUnlockedProfileIcons(state,earned).some(row=>row.id===eventIcon.id),'newly earned event icon still announces');
-check(newlyUnlockedProfileIcons(state,{...state,defeatedBossIds:['FALLEN_KNIGHT']}).some(row=>row.id==='creature:FALLEN_KNIGHT'),'newly earned boss icon still announces');
+check(!newlyUnlockedProfileIcons(state,{...state,defeatedBossIds:['FALLEN_KNIGHT']}).some(row=>row.id==='creature:FALLEN_KNIGHT'),'retired boss icon never announces');
+for(const id of ['creature:MOSS_RAT','creature:IRONWOOD_WOLF','creature:FALLEN_KNIGHT','companion:UNIT_008','pet:PET_001','event:pumpkin-piglet','event:harvest-guardian','event:spirit-lantern']){
+ const stale={...state,account:{...state.account,profileIconId:id,unlockedProfileIconIds:[id,'guild:stormwatch-crest']},character:{...state.character!,profileIconId:id}};
+ check(isRetiredProfileIcon(id)&&!canUseProfileIcon(stale,id),'retired ownership cannot authorize '+id);
+ rejects(()=>selectProfileIcon(stale,id));
+ check(!profileIconCollection(stale).some(row=>row.id===id),'retired icon absent from collection');
+ check(reconcileAccountProfileIcon(stale).account.profileIconId==='class:IRONWARDEN','stale equipped icon reconciles to class');
+ const clean=normalizeSave(stale);
+ check(clean.account.profileIconId==='class:IRONWARDEN'&&!clean.account.unlockedProfileIconIds?.includes(id)&&clean.account.unlockedProfileIconIds?.includes('guild:stormwatch-crest'),'normalize removes only retired icon ownership');
+}
+check(!isRetiredProfileIcon('event:frostfall-2026-snowbell'),'festival Snowbell preserved');
 const eventSelected=executeGameCommand(earned,{type:'profile_icon',args:{id:eventIcon.id}},1000).state;
 check(eventSelected.character!.profileIconId===eventIcon.id,'earned event icon selectable');
 check(normalizeSave(eventSelected).character!.profileIconId===eventIcon.id,'event icon survives save normalization');

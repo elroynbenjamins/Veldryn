@@ -87,7 +87,7 @@ assert.equal(migrations.filter(x=>!x.alreadyMigrated).length,1);
 assert.equal(migrations[0].xp,totalXpAtLevel(20));
 assert.equal(migrations[1].xp,migrations[0].xp);
 const afterMigration=(await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]))[0];
-assert.deepEqual(afterMigration.state,beforeMigration.state,'migration must not rewrite player state');
+assert.deepEqual(afterMigration.state,{...beforeMigration.state,account:{...beforeMigration.state.account,explorationProgress:{version:1,accountId:A,xp:totalXpAtLevel(20),retainedSlots:migrations[0].retainedSlots}}},'migration changes only the account mirror');
 assert.equal(Number(afterMigration.revision),Number(beforeMigration.revision)+1,'one migration advances revision exactly once');
 assert.equal((await repo.snapshot(A,C)).account.level,20);
 assert.equal((await repo.snapshot(A,C)).character.discoveredRouteIds[0],'SCOUT_GREENFIELDS');
@@ -187,6 +187,7 @@ const mapClaim={accountId:A,characterId:C,assignmentId:mapStart.assignment.assig
 const mappedResult=await repo.claim(mapClaim);
 assert.equal(mappedResult.explorationXpAwarded,42);
 assert.equal(mappedResult.snapshot.account.xp,xpBeforeMapping+42);
+assert.equal((await saved()).state.account.explorationProgress.xp,xpBeforeMapping+42);
 const afterMap=await saved();
 assert.ok(afterMap.state.exploredRouteIds.includes('SCOUT_SILVERBROOK'));
 assert.equal(afterMap.wallet,beforeMapping.wallet);

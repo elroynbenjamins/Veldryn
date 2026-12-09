@@ -63,7 +63,7 @@ const Stage=memo(function Stage({set,props,background,border,art}:{set:NextPremi
   <Image accessible={false} source={background} resizeMode="stretch" fadeDuration={0} style={s.cover}/>
   {running&&<FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet={synchronized} environment/>}
   {alternatePetArt&&<Image accessible={false} source={alternatePetArt} resizeMode="contain" fadeDuration={0} style={box(b.alternatePet)}/>}
-  <LuxeCombatPower value={combatPower} ratio={ratio} accent={palette.portrait}/>
+  <LuxeCombatPower value={combatPower} ratio={ratio} theme={set.motion==='petal-waltz'?'sakura':'stormforged'}/>
   <UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>
    {centered?<>
     <View pointerEvents="none" style={[box(LUXE_CENTERED_IDENTITY.plate),plateStyle]}/>

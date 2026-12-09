@@ -5,6 +5,7 @@ import {MINING_ESSENCE_BY_ZONE} from '../content/mining-essence';
 import {MONSTERS} from '../content/monsters';
 import {COMBAT_COMPANIONS,COMPANION_SANCTUARY_CONFIG} from '../content/combat-companions';
 import {COMPANION_MISSIONS,COMPANION_WEEKLY_CHALLENGES,COMPANION_MONTHLY_COMPLETION_REWARD} from '../../../../backend/src/server/companions/content';
+import {seasonalQuestRewardOptions} from './seasonal-quests';
 import {workingTowardItemSourceEntries} from './working-toward';
 import {itemRarity,type ItemRarity} from './item-rarity';
 import type {GameState} from './types';
@@ -42,6 +43,7 @@ for(const node of [...GATHERING,...HERB_NODES])if(!gatheringSkill.has(node.itemI
 for(const essence of Object.values(MINING_ESSENCE_BY_ZONE))gatheringSkill.set(essence.itemId,'mining');
 const monsterItems=new Set(MONSTERS.flatMap(monster=>monster.drops.map(drop=>drop.itemId)));
 const craftItems=new Set(RECIPES.map(recipe=>recipe.output.itemId));
+const recipeIngredientIds=new Set(RECIPES.flatMap(recipe=>recipe.inputs.map(input=>input.itemId)));
 function categoryFor(id:string,type:string):ResourceCodexEntry['category']{
  if(type==='gem')return 'Gems';
  const skill=gatheringSkill.get(id);
@@ -62,7 +64,9 @@ const CATALOG:readonly ResourceCodexEntry[]=(()=>{
   entries.push({id,name:titleFromId(id),category:'Companions',rarity:'common',virtual:true,companionRelated:true});
  return Object.freeze(entries.sort((a,b)=>a.name.localeCompare(b.name)).map(entry=>Object.freeze(entry)));
 })();
+const ENTRY_BY_ID=new Map(CATALOG.map(entry=>[entry.id,entry]));
 export function resourceCodexEntries():readonly ResourceCodexEntry[]{return CATALOG;}
+export function resourceCodexEntryById(id:string){return ENTRY_BY_ID.get(id);}
 /** Companion materials stay discoverable in their natural type and the companion filter. */
 export function resourceCodexMatchesCategory(entry:ResourceCodexEntry,category:ResourceCategory){
  return category==='All'||category==='Companions'&&entry.companionRelated||entry.category===category;
@@ -108,7 +112,7 @@ export function resourceCodexUse(entry:ResourceCodexEntry){
  }
  if(entry.id==='ASTERFALL_MINERAL_ESSENCE')return 'Rare Mining find used for +1 to +4 enchanting improvements on Tier 1 and Tier 2 equipment. Verdant Binding Resin is reserved for forging the equipment.';
  if(entry.category==='Gems')return 'Equipment gem sockets and gem progression.';
- return 'Crafting, equipment upgrades, recipes or other progression.';
+ return recipeIngredientIds.has(entry.id)?'Crafting recipes.':'No specific use is listed in the Codex.';
 }
 function computeCompanionSources(id:string):ResourceCodexSource[]{
  const sources:ResourceCodexSource[]=[];
@@ -151,6 +155,16 @@ export function resourceCodexSources(state:GameState,entry:ResourceCodexEntry):R
    sources.push({title:source.title,detail:source.destination.detail,kind:'item',destination:source.destination,
     available:source.availability.canNavigate,status:source.availability.status,availabilityDetail:source.availability.status==='ready'?undefined:source.availability.detail});
   }
+ }
+ // Quest reward choices come from the same authoritative option builder as claims.
+ if(!entry.virtual&&state.character){
+  // Match the rarity bands that rarityFor actually generates, not every possible cache argument.
+  const bands=[['daily',['common','uncommon','rare']],['weekly',['uncommon','rare','epic']],['monthly',['rare','epic','legendary']]] as const;
+  for(const [period,rarities] of bands)for(const rarity of rarities){
+   const reward=seasonalQuestRewardOptions(state,period,rarity).find(option=>option.rewardItemId===entry.id);
+   if(reward){const detail='Possible reward option · '+reward.rewardItemQty+' per claim.';sources.push({kind:'item',title:titleFromId(rarity)+' '+period+' quest',detail,status:'info',available:true,destination:{kind:'contracts',button:'Open quests',detail}});}
+  }
+  if(entry.id==='RUNEBOUND_CORE'&&state.character.level<20)sources.push({kind:'item',title:'Rare monthly quest',detail:'Possible reward option · 3 per claim.',status:'locked',available:false,availabilityDetail:'Requires Level 20.'});
  }
  sources.push(...companionSourcesFor(entry.id));
  const seen=new Set<string>();

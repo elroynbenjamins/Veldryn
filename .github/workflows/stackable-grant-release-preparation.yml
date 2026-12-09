@@ -1,0 +1,43 @@
+name: Stackable grant release preparation
+on:
+  push:
+    branches:
+      - fix/2-0-1-stackable-grant-conservation
+    paths:
+      - '.github/workflows/stackable-grant-release-preparation.yml'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned backend dependencies
+        working-directory: backend
+        run: pnpm install --frozen-lockfile
+      - name: Install mobile dependencies required by shared engine
+        working-directory: apps/mobile
+        run: pnpm install --frozen-lockfile
+      - name: Validate committed migration version
+        run: node tools/validate-recent-migration-versions.mjs
+      - name: Validate regional combat and replay regression
+        working-directory: backend
+        run: |
+          pnpm exec tsc -p tsconfig.online.json
+          node dist/online/backend/online/tests/regional-combat.js
+          node dist/online/backend/online/tests/qmode-runtime.js
+          node dist/online/backend/online/tests/gameplay.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generated-stackable-grant-migration
+          path: backend/supabase/migrations/*_stackable_grant_conservation_v1.sql
+          if-no-files-found: warn

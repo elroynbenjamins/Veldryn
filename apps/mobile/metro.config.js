@@ -27,18 +27,18 @@ if (sharedSources.length) {
   ])];
 }
 
-// NodeNext requires explicit .js specifiers for dynamic imports. Metro bundles
-// the TypeScript sources directly rather than the emitted Node.js files.
-// Limit the compatibility alias to the two known lazy native auth imports.
-const accountSource = path.resolve(__dirname, 'src/online/account.ts');
+// NodeNext compilation requires explicit .js specifiers for these dynamic
+// imports, while Metro bundles their TypeScript source. Restrict the alias
+// to the two auth modules and their actual importing file.
 const upstreamResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
-  const name = context.originModulePath === accountSource &&
-    (moduleName === './google-signin.js' || moduleName === './apple-signin.js')
+  const accountSource = path.resolve(__dirname, 'src/online/account.ts');
+  const nativeAuthSource = moduleName === './google-signin.js' || moduleName === './apple-signin.js';
+  const request = context.originModulePath === accountSource && nativeAuthSource
     ? moduleName.slice(0, -3) : moduleName;
   return upstreamResolveRequest
-    ? upstreamResolveRequest(context, name, platform)
-    : context.resolveRequest(context, name, platform);
+    ? upstreamResolveRequest(context, request, platform)
+    : context.resolveRequest(context, request, platform);
 };
 
 module.exports = config;

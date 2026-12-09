@@ -67,3 +67,18 @@ export const FRAME_ORNAMENTS={
  celestial:[[20,16],[310,16],[164,186]],
  draconic:[[13,91],[315,91],[164,184]],
 } as const;
+
+/** Sequential molten ignition, sampled against the existing 24s native clock.
+ * Phase shifts taper at loop edges; no discontinuity or extra clock. */
+export function draconicHeatTrack(index:number){
+ const phase=Array.from({length:97},(_,i)=>i/96);
+ const curve=AWAKENING_CURVES.draconic;
+ const sample=(t:number)=>{
+  const at=Math.max(0,Math.min(1,t));
+  const i=curve.phase.findIndex(p=>p>=at);
+  if(i<=0)return curve.energy[0];
+  return curve.energy[i-1]+(curve.energy[i]-curve.energy[i-1])*(at-curve.phase[i-1])/(curve.phase[i]-curve.phase[i-1]);
+ };
+ const energy=phase.map(t=>t===0||t===1?0:sample(t-index*.035)*Math.min(1,(1-t)*12));
+ return {phase,opacity:energy.map(v=>.9*v),lift:energy.map(v=>-23*v),stretch:energy.map(v=>.65+.65*v)};
+}

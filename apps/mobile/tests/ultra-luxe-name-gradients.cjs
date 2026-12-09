@@ -52,3 +52,16 @@ assert(renderer.includes('subscribeSharedTicker(ULTRA_LUXE_NAME_TICK_MS'));
 assert(renderer.includes('animated?phase:0'));
 assert(!/setInterval\(|Animated\.loop\(/.test(renderer));
 console.log('Six themed cyclic gradients; '+samples+' sampled glyph colors passed; private candidate grants closed.');
+
+const active=palettes.filter(row=>['ember','temporal','petal','storm'].includes(row.motion));
+assert.equal(active.length,4);
+for(const row of active){
+ const style={mode:'gradient',gradientColors:[...row.colors],animation:'flow'};
+ const samples=Array.from({length:29},(_,i)=>renderedPlayerNameColors('IScaredMeAHat',style,i/28));
+ assert.deepEqual(samples[0],samples.at(-1));
+ assert(new Set(samples.slice(0,-1).map(s=>s.join(','))).size>=26);
+ for(let i=1;i<samples.length;i++)for(let j=0;j<samples[i].length;j++){
+  const prev=rgb(samples[i-1][j]);assert(rgb(samples[i][j]).every((v,k)=>Math.abs(v-prev[k])<=40),'bounded shared-tick color change '+row.id);
+ }
+}
+console.log('PASS: retained Luxe name choreography closes over the actual 28-tick cycle');

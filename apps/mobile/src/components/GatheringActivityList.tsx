@@ -1,6 +1,8 @@
 import {useGameplayText} from '../i18n/gameplay';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {useMemo,useState} from 'react';
+import {ResourceCodexDetailSheet} from '../screens/ResourceCodexScreen';
+import {resourceCodexEntryById} from '../core/resource-codex';
 import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import type {GameState,GatheringSkillId} from '../core/types';
 import {GATHERING,RECIPES} from '../content/skills';
@@ -28,7 +30,7 @@ const IRONWOOD_T2_BINDING_RECIPE=RECIPES.find(recipe=>recipe.id==='BREW_IRONWOOD
 export function GatheringActivityList({state,skillId,skillLevel,preferredActionId,startingGatherId,onGather,onQueue,onQueueCommand,onNavigate,currentRegionOnly=false,showInstruction=true}:{state:GameState;skillId:GatheringSkillId;skillLevel:number;preferredActionId?:string;startingGatherId?:string|null;onGather:(id:string)=>void;onQueue?:(id:string)=>void;onQueueCommand?:(command:GameCommand)=>Promise<void>;onNavigate?:(destination:WorkingTowardDestination)=>void;currentRegionOnly?:boolean;showInstruction?:boolean}){
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
- const [expandedDropId,setExpandedDropId]=useState<string|null>(null);
+ const [expandedDropId,setExpandedDropId]=useState<string|null>(null),[materialId,setMaterialId]=useState<string|null>(null);
  // New players see what they can do now; locked resources stay one tap away.
  const [doableOnly,setDoableOnly]=useState(true);
  const [queueTarget,setQueueTarget]=useState<string|null>(null);
@@ -129,7 +131,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
     {expanded&&queueTarget!==activity.id?<View style={s.dropDetails}>
      {drops.map(drop=><GatheringDropLine key={drop.id} drop={drop} gl={gl} language={language} s={s}
       suffix={drop.kind==='yield'?gt('per action'):drop.kind==='essence'?gt('base chance'):drop.kind==='event_discovery'?gt('per event minute'):drop.kind==='event_currency'?gt('Event'):''}
-      petLabel={gt('Pet')} ownedLabel={gt('Owned')}/>)}
+      petLabel={gt('Pet')} ownedLabel={gt('Owned')} onInspect={drop.itemId&&resourceCodexEntryById(drop.itemId)?()=>setMaterialId(drop.itemId!):undefined}/>)}
      {drops.some(drop=>drop.kind==='pet')?<Text style={s.dropHint}>{drops.some(drop=>drop.kind==='pet'&&drop.locked)?gt('Pet drops unlock with the Pet collection.'):gt('Pet chances are per completed gathering action.')}</Text>:null}
      {drops.some(drop=>drop.kind==='essence')?<Text style={s.dropHint}>{gt('Essence chances are base rates; bonuses may change them.')}</Text>:null}
      {activity.id==='IRONWOOD_TREE'&&IRONWOOD_T2_BINDING_RECIPE?<Pressable accessibilityRole="button" accessibilityLabel={gt('Open Alchemy recipe for {name}',{name:localizedItemName(language,IRONWOOD_T2_BINDING_RECIPE.output.itemId)})} disabled={!onNavigate} onPress={()=>onNavigate?.({kind:'skills',skillId:'alchemy',mode:'crafting',recipeId:IRONWOOD_T2_BINDING_RECIPE.id,button:gt('Open Alchemy'),detail:gt('Craft the T2 equipment binding resin in Alchemy.')})} style={s.relatedCraft}>
@@ -145,6 +147,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
   })}
   {hideLocked&&visibleEntries.length===0&&entries.length>0?<Text style={s.empty}>{gt('Nothing doable yet. Show all resources to check unlock requirements.')}</Text>:null}
   {!entries.length&&<Text style={s.empty}>{gt('No {skill} resources are configured.',{skill:gl(skillId)})}</Text>}
+  {materialId?<ResourceCodexDetailSheet key={materialId} itemId={materialId} state={state} onClose={()=>setMaterialId(null)} onNavigateSource={onNavigate}/>:null}
  </View>;
 }
 
@@ -194,17 +197,18 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
 });}
 
 type GatheringDropStyles=ReturnType<typeof makeStyles>;
-function GatheringDropLine({drop,gl,language,s,suffix,petLabel,ownedLabel}:{
+function GatheringDropLine({drop,gl,language,s,suffix,petLabel,ownedLabel,onInspect}:{
  drop:GatheringDropPreviewRow;gl:(text:string)=>string;language:Language;s:GatheringDropStyles;
- suffix:string;petLabel:string;ownedLabel:string;
+ suffix:string;petLabel:string;ownedLabel:string;onInspect?:()=>void;
 }){
  const petSource=drop.petId?petArtSource(drop.petId):undefined;
  const amount=drop.min===drop.max?String(drop.min):`${drop.min}–${drop.max}`;
  const rate=drop.kind==='yield'?`${amount} / ${suffix}`
   :drop.chance!==undefined?`${gatheringDropPercent(drop.chance)}${suffix?' '+suffix:''}`:suffix;
- return <View style={s.dropRow}>
+ const content=<>
   {drop.itemId?<ResourceArtwork itemId={drop.itemId} size={20} framed={false}/>:petSource?<Image source={petSource} resizeMode="contain" style={s.dropIcon}/>:<Text style={s.dropSymbol}>✦</Text>}
   <Text numberOfLines={1} style={s.dropName}>{drop.itemId?localizedItemName(language,drop.itemId):gl(drop.name)}{drop.kind==='pet'?` · ${petLabel}${drop.owned?` (${ownedLabel})`:''}`:''}</Text>
   <Text style={s.dropRate}>{rate}</Text>
- </View>;
+ </>;
+ return onInspect?<Pressable accessibilityRole="button" accessibilityLabel={localizedItemName(language,drop.itemId!)+', '+rate} onPress={onInspect} style={[s.dropRow,{minHeight:40}]}>{content}<Text style={s.chevron}>›</Text></Pressable>:<View style={s.dropRow}>{content}</View>;
 }

@@ -123,7 +123,8 @@ jobs:
           pnpm --dir apps/mobile install --frozen-lockfile
           pnpm --dir backend build
           node backend/tests/combat-v2-xp-projection-review.cjs
-          node tools/run-mobile-tests.mjs activity-loadout-isolated-review gathering-frozen-settlement-matrix-review gathering-cumulative-tools-review apple-native-auth
+          node tools/run-mobile-tests.mjs activity-loadout-isolated-review gathering-frozen-settlement-matrix-review gathering-cumulative-tools-review
+          node apps/mobile/tests/apple-native-auth.cjs
           pnpm --dir backend build:online
           node tools/verify-gameplay-edge.mjs
           node tools/tests/combat-v2-edge-isolation.test.mjs

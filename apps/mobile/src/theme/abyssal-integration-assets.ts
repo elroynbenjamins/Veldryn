@@ -4,7 +4,7 @@ import type {AbyssalSceneAssets} from '../components/profile/AbyssalMajestyPrevi
  * until private grant, title/badge and mixed-piece rendering audits are complete. */
 export type AbyssalAssetBundle={
  scene:AbyssalSceneAssets;standardBorder:ImageSourcePropType;backgroundSquare:ImageSourcePropType;
- petRegular?:ImageSourcePropType;petPortrait?:ImageSourcePropType;badge:ImageSourcePropType;badgePortrait:ImageSourcePropType;
+ badge:ImageSourcePropType;badgePortrait:ImageSourcePropType;
 };
 const BUNDLE:AbyssalAssetBundle={
  scene:{

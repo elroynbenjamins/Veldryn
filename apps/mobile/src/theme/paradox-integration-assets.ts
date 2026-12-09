@@ -20,7 +20,6 @@ const BUNDLE={
   glint:require('../../assets/ascendant/paradox/paradox_glint.webp'),
  } satisfies ParadoxSceneAssets,
  standardBorder:FRAMES.standard,backgroundSquare:BACKGROUNDS.square,
- petRegular:undefined as ImageSourcePropType|undefined,petPortrait:undefined as ImageSourcePropType|undefined,
  badge:require('../../assets/ascendant/paradox/beyond_existence_64.webp') as ImageSourcePropType,
  badgePortrait:require('../../assets/ascendant/paradox/beyond_existence_256.webp') as ImageSourcePropType,
 };

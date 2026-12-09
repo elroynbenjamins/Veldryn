@@ -16,5 +16,3 @@ export function newLuxeBackground(id?:string|null){
 export function newLuxeBorder(id?:string|null){
  return id===ABYSSAL_IDS.border?getAbyssalReviewAssets().standardBorder:id===PARADOX_IDS.border?getParadoxReviewAssets().standardBorder:getNextPremiumReviewFrame(id??undefined,'standard');
 }
-/** Compatibility resolver for retired IDs; never returns artwork. */
-export function newLuxePet(_id?:string|null):import('react-native').ImageSourcePropType|undefined{return undefined;}

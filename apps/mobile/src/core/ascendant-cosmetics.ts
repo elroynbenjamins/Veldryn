@@ -1,5 +1,3 @@
-import type {GameState} from './types';
-import {ownsUltraLuxeProfileCosmetic} from './ultra-luxe-cosmetics';
 
 export const CELESTIAL_IDS={
  background:'ascendant-celestial-astral-sanctum',
@@ -19,13 +17,5 @@ export const CELESTIAL_COLLECTION={
  badgeName:'Sovereign of the Stars',
 } as const;
 
-/** Ascendant cosmetics deliberately do not enter the legacy COLLECTIBLES bonus catalogue. */
-export function ownsCelestialPet(state:GameState){
- return ownsUltraLuxeProfileCosmetic(state,'pet',CELESTIAL_IDS.pet);
-}
-export function releasedCelestialPetWardrobeDefinition(state:GameState){
- if(!ownsCelestialPet(state))return null;
- return {id:CELESTIAL_IDS.pet,name:CELESTIAL_COLLECTION.petName,group:'Ascendant'} as const;
-}
 export function isCelestialBackground(id:string){return id===CELESTIAL_IDS.background;}
 export function isCelestialBorder(id:string){return id===CELESTIAL_IDS.border;}

@@ -73,7 +73,7 @@ for(const name of ['CelestialSovereignPreview','DraconicDominionPreview']){
  const source=read('profile/'+name+'.tsx');
  for(const asset of ['background','border'])assert(source.includes('source={assets.'+asset+'} fadeDuration={0}'));
 }
-assert(read('profile/CelestialSovereignPreview.tsx').includes('const matchingLift=useMemo(()=>clock.interpolate('));
+assert(!read('profile/CelestialSovereignPreview.tsx').includes('const matchingLift='));
 console.log('Dedicated wardrobe stage, mixed effects, lifecycle and texture stability passed.');
 
 for(const name of ['ProfileScenePreview','PublicProfileScene']){

@@ -16,8 +16,6 @@ const scene:CelestialPreviewAssets={
 export type CelestialAssetBundle={
  scene:CelestialPreviewAssets;
  backgroundSquare:ImageSourcePropType;
- petRegular?:ImageSourcePropType;
- petPortrait?:ImageSourcePropType;
  badge:ImageSourcePropType;
 };
 
@@ -25,7 +23,6 @@ const BUNDLE:CelestialAssetBundle={
  scene,
  // The reviewed art is authored wide. CardBackground cover-crops it on square surfaces.
  backgroundSquare:background,
- // Regular Aetherion artwork is intentionally used outside the dedicated showcase.
  badge:require('../../assets/ascendant/celestial/sovereign_badge_64.webp'),
 };
 

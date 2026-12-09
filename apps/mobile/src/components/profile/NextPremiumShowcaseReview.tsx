@@ -76,7 +76,7 @@ const Stage=memo(function Stage({set,props,background,border,art}:{set:NextPremi
     {badges==null&&badgeId===set.badge&&<Image accessible accessibilityLabel={set.badgeName} source={art.badge} resizeMode="contain" fadeDuration={0} style={{width:18*ratio,height:18*ratio}}/>}
    </View>}
   </UltraLuxeIdentityMotionProvider>
-  {guild!=null&&<View style={[box(guildBox),s.guild,{backgroundColor:palette.guild,borderColor:palette.outline,borderWidth:1}]}>{guild}</View>
+  {guild!=null&&<View style={[box(guildBox),s.guild,{backgroundColor:palette.guild,borderColor:palette.outline,borderWidth:1}]}>{guild}</View>}
   <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
    <Image accessible={false} source={border} resizeMode="stretch" fadeDuration={0} style={s.cover}/>
    {running&&<FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet={synchronized} environment={false}/>}

@@ -1,8 +1,8 @@
 -- REVIEW ONLY: not an automatic migration. Do not execute in production until
 -- staging rollback rehearsal and complete merged gem release validation.
--- Restrict the existing stackable grant to ONE matching row, retaining all
--- other stack quantities and ordering. The production function currently
--- increments every duplicate stack. No existing state rows are rewritten.
+-- Verify the stackable grant increments ONE matching row, retaining all other
+-- quantities and ordering. Accept the exact repaired contract already present
+-- on hosted staging and production. No existing state rows are rewritten.
 do $review$
 declare
  v_old text;
@@ -10,12 +10,19 @@ declare
  v_anchor text:='case when entry->>''itemId''=p_item_id then jsonb_set(entry,''{quantity}'',to_jsonb(coalesce((entry->>''quantity'')::integer,0)+p_quantity),true) else entry end order by ord';
  v_replacement text:='case when ord=(select min(m.ord) from jsonb_array_elements(v_stacks) with ordinality as m(entry,ord) where m.entry->>''itemId''=p_item_id) then jsonb_set(entry,''{quantity}'',to_jsonb(coalesce((entry->>''quantity'')::integer,0)+p_quantity),true) else entry end order by ord';
  v_count integer;
+ v_repaired_count integer;
 begin
  select pg_get_functiondef('public.veldryn_game_state_add_stackable_v1(jsonb,text,integer,bigint)'::regprocedure) into v_old;
  v_count:=(length(v_old)-length(replace(v_old,v_anchor,'')))/length(v_anchor);
- if v_count<>3 then raise exception 'Unexpected stackable grant contract: %',v_count;end if;
- v_new:=replace(v_old,v_anchor,v_replacement);
- execute v_new;
+ v_repaired_count:=(length(v_old)-length(replace(v_old,v_replacement,'')))/length(v_replacement);
+ if v_count=0 and v_repaired_count=3 then
+  null; -- Exact repair already installed; exercise conservation below.
+ elsif v_count=3 and v_repaired_count=0 then
+  v_new:=replace(v_old,v_anchor,v_replacement);
+  execute v_new;
+ else
+  raise exception 'Unexpected stackable grant contract: old %, repaired %',v_count,v_repaired_count;
+ end if;
 end
 $review$;
 -- Expected: exactly six new gems (2 + 3 + 1), seven legacy gems.

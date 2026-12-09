@@ -39,6 +39,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/scouting-edge-artifacts
           cp build/scouting-hosted-qa/index.ts build/scouting-edge-artifacts/scouting-hosted-qa.ts
+          cp build/scouting-hosted-qa/migrate.ts build/scouting-edge-artifacts/scouting-hosted-qa-migrate.ts
           cp backend/supabase/functions/gameplay/index.ts build/scouting-edge-artifacts/gameplay.ts
           cp backend/supabase/functions/coop/index.ts build/scouting-edge-artifacts/coop.ts
           git rev-parse HEAD > build/scouting-edge-artifacts/commit.txt

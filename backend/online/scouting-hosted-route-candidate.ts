@@ -15,3 +15,16 @@ export function supportsScoutingQaClient(request:Request):boolean{
  const version=request.headers.get('x-app-version')??'';
  return /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version)&&compareVersions(version,'2.0.1')>=0;
 }
+
+/** Reject other project hosts, owner roles and SSL-overriding query options.
+ * Direct and session-pooler connections have different username formats. */
+export function assertScoutingQaDatabaseUrl(value:string):void{
+ let valid=false;
+ try{
+  const u=new URL(value),user=decodeURIComponent(u.username);
+  const direct=u.hostname==='db.iqfmmpvwanvvmxcftfxw.supabase.co'&&user==='veldryn_scouting_hosted_login';
+  const pooler=/^[a-z0-9-]+\.pooler\.supabase\.com$/.test(u.hostname)&&user==='veldryn_scouting_hosted_login.iqfmmpvwanvvmxcftfxw';
+  valid=['postgres:','postgresql:'].includes(u.protocol)&&!!u.password&&u.pathname==='/postgres'&&!u.search&&!u.hash&&(u.port===''||u.port==='5432')&&(direct||pooler);
+ }catch{/* never disclose credentials in a parsing error */}
+ if(!valid)throw Error('scouting_qa_database_target');
+}

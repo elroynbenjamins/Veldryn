@@ -34,9 +34,10 @@ async function main(){
   insert into public.online_game_states values ('${A}',1,'${C}',null,false,true);`);
   await db.query('update public.online_game_states set state=$1::jsonb',[JSON.stringify({character:active,otherCharacters:[]})]);
   await db.exec(readFileSync(resolve(__dirname,'../../../../../../docs/2-0/choice-loadout-storage-review.sql'),'utf8'));
-  let tail=Promise.resolve(),initialCalls=0;
-  const pool:CombatV2SqlPool={async connect(){const prior=tail;let unlock!:()=>void;tail=new Promise<void>(r=>{unlock=r;});await prior;return {query:async <Row>(sql:string,params:readonly unknown[]=[])=>({rows:(await db.query<Row>(sql,[...params])).rows}),release:unlock};}};
-  const make=()=>transactionalChoiceLoadoutsV2({pool,resolveContext:async(tx,scope)=>{
+  let tail=Promise.resolve(),initialCalls=0;const statements:string[]=[];
+  const pool:CombatV2SqlPool={async connect(){const prior=tail;let unlock!:()=>void;tail=new Promise<void>(r=>{unlock=r;});await prior;return {query:async <Row>(sql:string,params:readonly unknown[]=[])=>{statements.push(sql);return {rows:(await db.query<Row>(sql,[...params])).rows};},release:unlock};}};
+  const make=()=>transactionalChoiceLoadoutsV2({pool,resolveContext:async(tx,scope,game)=>{
+   assert.equal(game.character_id,C);assert.equal(game.revision,'1');assert.deepEqual(game.state,{character:active,otherCharacters:[]});
    const q=await tx.query<{busy:boolean;slot_two:boolean}>('select busy,slot_two from public.online_game_states where account_id=$1::uuid',[scope.accountId]);
    assert.equal(q.rows.length,1);
    const context:ChoiceLoadoutContextV2={authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:{classId:scope.classId,level:scope.level,ownedInstanceIds:new Set()},catalog:serverBuildCatalogV2({},{}),allowedSlots:q.rows[0].slot_two?[0,1]:[0],...(q.rows[0].busy?{busyReason:'dungeon' as const}:{})};
@@ -46,7 +47,7 @@ async function main(){
   const selection=(index:0|1)=>{const skill=SKILL_IDENTITIES_V2.find(x=>x.classId===cls&&x.name===(index===0?'Dawn Mend':'Sun Smite'))!;return {specializationId:specs[index].id,equipment:{},activeSkills:[{skillId:skill.id,variantId:skill.variants[0].id}],talentRanks:{},signaturePassiveIds:[],capstoneId:specs[index].capstoneId};};
   const allocate=(slot:0|1,expectedRevision:number,nodeId:string):ChoiceLoadoutMutationV2=>({action:'tree',slot,expectedRevision,operation:{kind:'allocate',nodeId}});
   const mutate=(id:string,r:ChoiceLoadoutMutationV2)=>store.mutate(A,C,id,r);
-  const initialRead=await store.read(A,C);assert.equal(initialRead.state.builds.revision,0);assert.equal(initialRead.view.level,60);
+  const initialRead=await store.read(A,C);assert.equal(statements[0],'BEGIN');assert.match(statements[1],/pg_advisory_xact_lock.*party-account:/);assert.match(statements[2],/public\.characters.*for update/);assert.match(statements[3],/public\.online_game_states.*for update/);assert.equal(initialRead.state.builds.revision,0);assert.equal(initialRead.view.level,60);
   await assert.rejects(store.read(B,C),/ownership/);
   const {equipment:gear,...skills}=selection(0);
   const createRequest={characterId:C,policyVersion:CHOICE_POLICY_VERSION,requestId:'save0',request:{action:'create',slot:0,expectedRevision:0,name:'Healer',skills,gear}};

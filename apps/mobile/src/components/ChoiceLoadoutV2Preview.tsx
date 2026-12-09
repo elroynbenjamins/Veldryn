@@ -2,6 +2,9 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Text,View,StyleSheet,useWindowDimensions} from 'react-native';
 import {spacing,radii,typography,type ThemeColors} from '../theme/theme';
+import {StatTreeBoardV2} from './StatTreeBoardV2';
+import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeValueV2} from '../core/stat-tree-concept-v2';
+import type {ClassId} from '../core/types';
 import {ChoiceLoadoutGearV2} from './ChoiceLoadoutGearV2';
 import {ChoiceLoadoutSkillsV2} from './ChoiceLoadoutSkillsV2';
 import {ChoiceLoadoutExtrasV2} from './ChoiceLoadoutExtrasV2';
@@ -31,6 +34,17 @@ function LoadoutHost({repository,onClose}:{repository:ChoiceLoadoutRepositoryV2;
  const execute=(request:LoadoutActionV2)=>run(()=>repository.execute(request));
  const chosen=view?.slots.find(s=>s.slot===slot);
  const tree=chosen?.tree;
+ const constellation=tree?.version===CONSTELLATION_POLICY_VERSION_V2;
+ const picked=tree?.nodes.filter(n=>n.allocated).map(n=>n.id)??[];
+ const matching=constellation&&tree&&Object.hasOwn(statTreeV2(tree.classId as ClassId),'byId')&&tree.nodes.length===statTreeV2(tree.classId as ClassId).nodes.length&&new Set(tree.nodes.map(n=>n.id)).size===tree.nodes.length&&tree.nodes.every(n=>statTreeV2(tree.classId as ClassId).byId.has(n.id));
+ const changeConstellation=(next:readonly string[])=>{
+  if(!tree||slot===null||!matching||!view||view.busy||pending.current||error)return;
+  const added=next.filter(id=>!picked.includes(id)),removed=picked.filter(id=>!next.includes(id));
+  const common={slot,expectedRevision:tree.revision};
+  if(added.length&&!removed.length)void execute({...common,action:'tree_route',nodeIds:added}).catch(()=>{});
+  else if(!added.length&&removed.length===1)void execute({...common,action:'tree',operation:{kind:'refund',nodeId:removed[0]}}).catch(()=>{});
+  else if(!next.length&&picked.length)void execute({...common,action:'tree',operation:{kind:'reset'}}).catch(()=>{});
+ };
  const mutate=(command:PassiveTreeCommandV2)=>{
   if(slot===null||!tree||command.characterId!==tree.characterId||command.policyVersion!==tree.version||command.expectedRevision!==tree.revision)throw Error('loadout_tree_scope');
   return execute({action:'tree',slot,expectedRevision:command.expectedRevision,operation:command.operation});
@@ -63,7 +77,7 @@ function LoadoutHost({repository,onClose}:{repository:ChoiceLoadoutRepositoryV2;
   </View>)}
   {!error?<GameButton compact title="Refresh" tone="secondary" disabled={busy||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={()=>refresh().catch(()=>{})}/>:null}
   <GameButton title="Back" tone="secondary" disabled={busy||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={onClose}/>
-  {tree&&slot!==null?<PassiveTreeV2Modal key={slot} visible tree={tree} onClose={()=>{if(!pending.current)setSlot(null);}} onMutate={mutate} onRefresh={refresh}/>:null}
+  {tree&&slot!==null?(constellation?(matching?<View style={s.root}><GameButton compact tone="secondary" title="Close stats" disabled={busy} onPress={()=>setSlot(null)}/><StatTreeBoardV2 key={repository.characterId+'|'+slot} classId={tree.classId as ClassId} level={tree.level} taken={picked} blocked={busy||!!error||tree.busy} onChange={changeConstellation} confirmedTotals={tree.effects.map(e=>{const amount=e.stat.endsWith('Bps')?e.value*100:e.value;return {stat:e.stat,label:e.label,amount,value:statTreeValueV2(e.stat,amount)};})}/></View>:<Text style={s.warning}>Stat tree version mismatch. Update the game before editing.</Text>):<PassiveTreeV2Modal key={slot} visible tree={tree} onClose={()=>{if(!pending.current)setSlot(null);}} onMutate={mutate} onRefresh={refresh}/>):null}
  </View>;
 }
 

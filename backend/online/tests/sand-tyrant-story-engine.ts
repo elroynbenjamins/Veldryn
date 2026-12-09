@@ -1,7 +1,9 @@
 import {strict as assert} from 'node:assert';
 import {createCharacter,newGame,previewSandTyrantBattle,sandTyrantPlayerSnapshot} from '../../../apps/mobile/src/core/game';
 import type {GameState} from '../../../apps/mobile/src/core/types';
-import {OnlineRegionalCombatRuntimeV1} from '../regional-combat';
+import {OnlineRegionalCombatRuntimeV1,resolveStoryBossReservationV1} from '../regional-combat';
+import {REGIONAL_STORY_BOSS_BALANCE_VERSION,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,simulateStoryBossBattle} from '../../../apps/mobile/src/core/story-boss';
+import {createHash} from 'node:crypto';
 import type {GameplayServices} from '../gameplay';
 
 // The live Sand Tyrant receipt resolves on the 2.0 story-boss engine, not the
@@ -44,6 +46,16 @@ async function main(){
  assert.equal(frozen.kind,'regional_boss');
  assert.ok(frozen.player.storyBossSnapshot,'The boss reservation freezes the 2.0 story-boss snapshot');
  assert.equal(frozen.player.storyBossSnapshot.classId,'WAYFINDER');
+ assert.equal(frozen.player.storyBossBalanceVersion,REGIONAL_STORY_BOSS_BALANCE_VERSION,'New reservations pin the new balance rules');
+ // An already reserved, unversioned story attempt must resolve against the exact old encounter.
+ const beforeCalibration=structuredClone(frozen);
+ delete beforeCalibration.player.storyBossBalanceVersion;
+ const oldSeed='regional:'+frozen.serverSeed+':'+frozen.receiptId;
+ const oldBattle=simulateStoryBossBattle(SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,beforeCalibration.player.storyBossSnapshot,oldSeed,'story');
+ const oldResolution=resolveStoryBossReservationV1(beforeCalibration,oldSeed);
+ assert.equal(oldResolution?.eventDigest,createHash('sha256').update(JSON.stringify(oldBattle.events)).digest('hex'));
+ assert.equal(oldResolution?.victory,oldBattle.won);
+ assert.throws(()=>resolveStoryBossReservationV1({...beforeCalibration,player:{...beforeCalibration.player,storyBossBalanceVersion:'unknown'}},oldSeed),/unknown_story_boss_balance_version/);
  assert.equal(frozen.player.storyBossSnapshot.currentHp,frozen.player.storyBossSnapshot.maxHp,'The fight starts at full health');
 
  const resolved=await runtime.resolve('account-1',started.receiptId);

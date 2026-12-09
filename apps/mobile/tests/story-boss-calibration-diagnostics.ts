@@ -64,12 +64,24 @@ for(const c of variants){
    'BOSS_002:IRONWARDEN':[4.42,1.3],'BOSS_002:DREADGUARD':[3.7088,1.428],'BOSS_002:HEXWEAVER':[.6438,1.89],
    'BOSS_003:DREADGUARD':[3.895,.612],'BOSS_003:DAWNKEEPER':[2.745,.861],'BOSS_003:STONECALLER':[1.6625,.82],
   };
-  const center=near[c.boss.id+':'+id]??[p0,r0];
+  const key=c.boss.id+':'+id;
+  const center=near[key]??[p0,r0];
+  const extra:Record<string,readonly (readonly [number,number])[]>={
+   'FALLEN_KNIGHT:STONECALLER':[[2,1.107],[1.68,1.2915]],
+   'BOSS_002:IRONWARDEN':[[4.8,1.17],[4.05,1.4]],
+   'BOSS_002:DREADGUARD':[[4.0,1.37],[3.4,1.62],[4.2,1.22]],
+   'BOSS_002:HEXWEAVER':[[.70,1.78],[.60,2.1],[.55,2.3]],
+   'BOSS_003:DREADGUARD':[[3.5,.65],[4.25,.57],[3.1,.75]],
+   'BOSS_003:STONECALLER':[[1.8,.77],[1.5,.92],[1.95,.72]],
+  };
+  const centers=[center,...(extra[key]??[])];
   const factors=[.85,.875,.9,.925,.95,.965,.98,.99,1,1.01,1.02,1.035,1.05,1.075,1.10,1.15];
+  const seen=new Set<string>();
   // Bounded encounter-local search; never change the class kit or shared hunt stats.
-  for(const p of factors){
+  for(const [centerP,centerR] of centers)for(const p of factors){
    for(const r of factors){
-    const pressure=Number((center[0]*p).toFixed(4)),resilience=Number((center[1]*r).toFixed(4));
+    const pressure=Number((centerP*p).toFixed(4)),resilience=Number((centerR*r).toFixed(4));
+    const pair=pressure+':'+resilience;if(seen.has(pair))continue;seen.add(pair);
     const boss={...c.boss,pressure:{...c.boss.pressure,[id]:pressure},resilience:{...c.boss.resilience,[id]:resilience}};
     const q50=all(boss,'q50'),w=best(q50);
     if(w<9||w>11||c.prefix==='fallen'&&q50[1].wins<9)continue;
@@ -81,6 +93,9 @@ for(const c of variants){
    }
   }
   candidates.sort((a,b)=>a.distance-b.distance);
-  console.log('BOSS_CALIBRATION_CANDIDATES '+JSON.stringify({profile:c.profile,level:c.level,boss:c.boss.id,class:id,original:{pressure:p0,resilience:r0},count:candidates.length,holdoutPass:candidates.filter(x=>meets(x.holdout)).length,top:candidates.slice(0,8),validated:candidates.filter(x=>meets(x.holdout)).slice(0,5).map(x=>({...x,confirmation:report({...c.boss,pressure:{...c.boss.pressure,[id]:x.pressure},resilience:{...c.boss.resilience,[id]:x.resilience}},confirmationSeeds,x.penalty)}))}));
+  const screened=candidates.filter(x=>meets(x.holdout));
+  const confirmed=screened.map(x=>({...x,confirmation:report({...c.boss,pressure:{...c.boss.pressure,[id]:x.pressure},resilience:{...c.boss.resilience,[id]:x.resilience}},confirmationSeeds,x.penalty)}));
+  const passing=confirmed.filter(x=>meets(x.confirmation));
+  console.log('BOSS_CALIBRATION_CANDIDATES '+JSON.stringify({profile:c.profile,level:c.level,boss:c.boss.id,class:id,original:{pressure:p0,resilience:r0},evaluated:seen.size,count:candidates.length,holdoutPass:screened.length,confirmationPass:passing.length,top:candidates.slice(0,3),validated:passing.slice(0,5),nearConfirmation:confirmed.slice(0,3)}));
  }
 }

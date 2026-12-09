@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const ts=require('typescript');
-const {projectClassXpReviewV2,projectProfessionXpReviewV2,previewCombinedClassSkillMigrationV2,projectCombinedClassXpReviewV2,combinedClassSkillTotalXpAtLevelV2,projectMigratedProfessionXpReviewV2}=require('../dist/server/combat/v2/solo-reward-xp-projection-review.js');
+const {projectClassXpReviewV2,projectProfessionXpReviewV2,previewCombinedClassSkillMigrationV2,projectCombinedClassXpReviewV2,combinedClassSkillTotalXpAtLevelV2,projectMigratedProfessionXpReviewV2,savedCombatChoiceLevelV2}=require('../dist/server/combat/v2/solo-reward-xp-projection-review.js');
 const root=path.resolve(__dirname,'../../apps/mobile/src');
 const cache=new Map();
 function sourceModule(rel){
@@ -15,7 +15,7 @@ function sourceModule(rel){
   const target=path.posix.normalize(path.posix.join(path.posix.dirname(rel),id));
   // Class XP never calls the unrelated meal-speed path; fail if it ever does.
   if(target==='core/meal-buffs')return {mealSpeedFactor(){throw Error('unexpected meal speed dependency');}};
-  if(!['content/class-skills','core/progression','core/class-skills','core/combined-class-mastery-preview-v2','core/character-progression-preview-v2'].includes(target))throw Error('unexpected source dependency '+target);
+  if(!['content/class-skills','core/progression','core/class-skills','core/combined-class-mastery-preview-v2','core/character-progression-preview-v2','core/combat-xp-curve-v2'].includes(target))throw Error('unexpected source dependency '+target);
   return sourceModule(target);
  };
  new Function('require','module','exports',code)(localRequire,mod,mod.exports);
@@ -181,3 +181,28 @@ for(let l=1;l<=100;l++){
  fullUiCases++;
 }
 console.log('PASS: '+fullUiCases+' complete progression UI threshold cases; separate combat, overall, mastery and profession levels.');
+
+// Actual released Combat skill, distinct from the older 100-level mastery
+// preview. Compare both sides of every floor and multiple bank splits.
+const curve=sourceModule('core/combat-xp-curve-v2');
+let combatChoiceCases=0;
+for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){
+ for(let l=1;l<=curve.COMBAT_LEVEL_CAP_V2;l++){
+  const floor=curve.combatTotalXpForLevelV2(l);
+  for(const xp of new Set([Math.max(0,floor-1),floor,floor+1])){
+   for(const a of [0,Math.floor(xp/2),xp]){
+    const b=xp-a;
+    if(a>cap||b>cap)continue;
+    const raw={classId,classSkills:defs.map((d,i)=>({skillId:d.id,xp:i?b:a,level:progression.classCombatSkillLevelFromXp(i?b:a)}))};
+    const mobile=legacy.combinedClassCombatSkillProgress(raw);
+    assert.equal(mobile.xp,xp);
+    assert.equal(mobile.level,curve.combatLevelFromXpV2(xp));
+    assert.equal(savedCombatChoiceLevelV2(raw),mobile.level);
+    combatChoiceCases++;
+   }
+  }
+ }
+}
+assert.throws(()=>savedCombatChoiceLevelV2({classId:'BASTION',classSkills:[{skillId:'guardcraft',xp:0},{skillId:'guardcraft',xp:0}]}),/choice_xp_unverified/);
+assert.throws(()=>savedCombatChoiceLevelV2({classId:'BASTION',classSkills:[{skillId:'guardcraft',xp:-1},{skillId:'warding',xp:0}]}),/choice_xp_unverified/);
+console.log('PASS: '+combatChoiceCases+' actual 2.0 Combat XP gate cases across nine classes and all 60 level thresholds.');

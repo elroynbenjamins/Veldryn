@@ -1,6 +1,7 @@
 import {assert} from './test-assert';
 import {CLASSES} from '../src/content/classes';
-import {combatSustainProjection} from '../src/core/game';
+import {combatSustainProjection,effectiveStats} from '../src/core/game';
+import {ordinaryHuntProgressionModifiers} from '../src/core/ordinary-hunt';
 import {regionalCombatFixture,type RegionalCombatFixtureDef} from '../src/core/regional-combat-fixtures';
 import type {ClassId} from '../src/core/types';
 
@@ -9,16 +10,19 @@ import type {ClassId} from '../src/core/types';
  *
  * Player report (December 2026): a level 19 Dreadguard in Tier 2 gear killed
  * Drowned Pilgrim slightly faster than a level 41 Wayfinder in Tier 2 gear
- * with higher Combat Power. Cause: the solo-hunt role conversion in
- * class-combat.ts (Dreadguard +60% damage, +5% tempo) fully closes the gap on
- * Silverbrook's Tier 2 band. solo-role-hunt-parity.ts does not cover this
- * region, where Ironwarden and Dreadguard exceed the Damage-class average.
- *
- * EXPECTED TO FAIL until the 2.0 ordinary-hunt balance
- * (backend/src/server/combat/v2/hunt-balance-candidate.ts, Tank ~80% and
- * Support ~85% of Damage) or an equivalent retune is mounted. Do not loosen
- * the bands to make it pass; fix the balance.
+ * with higher Combat Power. Character base stats reach full strength at 12;
+ * at equal gear above that level, ordinary hunts lacked direct level progression.
+ * This regression requires real damage-driven output, not a displayed rating.
+ * Keep the original bounds while the shared hunt-only modifiers are validated.
  */
+assert.equal(ordinaryHuntProgressionModifiers(10,12,'Damage').tempo,1,'below target does not incur a new level penalty');
+assert.equal(ordinaryHuntProgressionModifiers(22,22,'Damage').tempo,1,'same-level hunt tempo unchanged');
+assert.equal(ordinaryHuntProgressionModifiers(41,22,'Damage').tempo,1.19,'level surplus improves strike tempo');
+assert.equal(ordinaryHuntProgressionModifiers(100,1,'Damage').tempo,1.25,'level surplus capped at 25 percent');
+assert.equal(ordinaryHuntProgressionModifiers(NaN,22,'Damage').tempo,1,'invalid level cannot create invalid tempo');
+assert.equal(ordinaryHuntProgressionModifiers(22,22,'Tank').damage,.96);
+assert.equal(ordinaryHuntProgressionModifiers(22,22,'Support').damage,1);
+assert.equal(ordinaryHuntProgressionModifiers(22,22,'Damage').damage,1);
 const MONSTER='DROWNED_PILGRIM';
 const silverbrook=(level:number):RegionalCombatFixtureDef=>
  ({regionId:'SILVERBROOK',regionName:'Silverbrook',monsterId:MONSTER,level,tier:'T2',foodId:'COOKED_SILVERFIN'});
@@ -40,6 +44,10 @@ if(reportedRatio>.90)violations.push('level 19 Dreadguard clears at '+round(repo
 
 // 2. Level must matter for a Damage class inside one gear tier.
 const damageL22=killsPerHour('WAYFINDER',22);
+const level22=regionalCombatFixture(silverbrook(22),'prepared','WAYFINDER');
+const level41=regionalCombatFixture(silverbrook(41),'prepared','WAYFINDER');
+assert.equal(JSON.stringify(level22.character!.equipment),JSON.stringify(level41.character!.equipment),'level comparison must use identical gear');
+assert.equal(effectiveStats(level22).offense,effectiveStats(level41).offense,'hunt-only progression does not inflate global offense');
 const levelGain=damageL41/damageL22;
 if(levelGain<1.05)violations.push('Wayfinder gains only '+round(levelGain)+'x from level 22 to 41 in Tier 2 (min 1.05)');
 

@@ -48,7 +48,7 @@ def inventory():
             for icon_id, col, row in CELL.findall(source):
                 rows.append((icon_id, atlas, (int(col), int(row))))
     ids = [row[0] for row in rows]
-    if len(ids) != len(set(ids)) or len(ids) < 49 or not PROTECTED_REFERENCES.keys() <= set(ids):
+    if len(ids) != len(set(ids)) or len(ids) < 46 or not PROTECTED_REFERENCES.keys() <= set(ids) or any(i.startswith(('creature:', 'companion:', 'pet:')) or i in ('event:pumpkin-piglet', 'event:harvest-guardian') for i in ids):
         raise ValueError(f"Unexpected profile icon registry: {len(ids)} entries")
     return rows
 

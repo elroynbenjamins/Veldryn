@@ -1,0 +1,39 @@
+{
+  "setKey": "nightreaver",
+  "effectId": "effect_nightreaver",
+  "status": "approved source artwork; runtime wiring and visual QA pending",
+  "files": {
+    "crescent-slash.png": {
+      "size": [
+        64,
+        64
+      ],
+      "bytes": 4656,
+      "sha256": "f34276f19ff00426c4f0bab13363914b4bc982825228a471df1e33acdc180371"
+    },
+    "spirit-wisp.png": {
+      "size": [
+        64,
+        64
+      ],
+      "bytes": 4634,
+      "sha256": "5960c90461080067cde74834252bd6b4da72ebc2719960b41a49497a3d99cf84"
+    },
+    "static-effect.png": {
+      "size": [
+        768,
+        432
+      ],
+      "bytes": 6802,
+      "sha256": "6d511fe63a62234fcab69f3bca0e5b974af0625787d6fcfd11687f57c637d704"
+    },
+    "violet-petal.png": {
+      "size": [
+        64,
+        64
+      ],
+      "bytes": 4751,
+      "sha256": "ca38e19bcef00e7a92959e7d75e13d6f5cfe4cc7f5bf94b0099da1cb6ad83de6"
+    }
+  }
+}

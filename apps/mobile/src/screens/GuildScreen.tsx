@@ -163,6 +163,8 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
   },[online,guildMembership,membershipRevision,onlineSection]);
 
   useEffect(()=>{if(!canCustomize&&(onlineSection==='Manage'||onlineSection==='Appearance'))setOnlineSection('Home')},[canCustomize,onlineSection]);
+  // Keep the hook order invariant even when online availability changes.
+  const [memberRoles,setMemberRoles]=useState<Record<string,LocalGuildMember['role']>>({}),[selectedMember,setSelectedMember]=useState<LocalGuildMember|null>(null);
   if(online&&guildMembership==='loading')return <Panel><SectionHeadingV2 domain="social">{gl('Guild')}</SectionHeadingV2><ActivityIndicator color={C.accent}/></Panel>;
   if(online&&guildMembership==='error')return <Panel><SectionHeadingV2 domain="social">{gl('Unable to open Guilds')}</SectionHeadingV2><Text style={s.sub}>{guildLoadError}</Text><GameButton title={gl('Retry')} onPress={reloadGuildMembership}/></Panel>;
   if(online&&guildMembership==='none')return <GuildDiscoveryFlow onJoined={()=>{setGuildTourJustJoined(true);setOnlineSection('Home');reloadGuildMembership()}}/>;
@@ -232,7 +234,6 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
   // Local QA represents the player as an Officer so the permissioned upgrade path can be exercised.
   const localPlayerRole='Officer' as LocalGuildMember['role'];
   const canUpgradeSkills=localPlayerRole==='Leader'||localPlayerRole==='Officer';
-  const [memberRoles,setMemberRoles]=useState<Record<string,LocalGuildMember['role']>>({}),[selectedMember,setSelectedMember]=useState<LocalGuildMember|null>(null);
   const manageMember=(member:LocalGuildMember)=>{const current=memberRoles[member.name]??member.role;gameAlert.alert(member.name,`${current} · Level ${member.level}`,[{text:'Cancel',style:'cancel'},{text:current==='Member'?'Promote to Officer':'Demote to Member',onPress:()=>setMemberRoles(previous=>({...previous,[member.name]:current==='Member'?'Officer':'Member'}))},{text:'View member activity',onPress:()=>gameAlert.alert(member.name,member.status)}])};
   return <><ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <ScreenTitleV2 title={gl('Guild')} domain="social"/>

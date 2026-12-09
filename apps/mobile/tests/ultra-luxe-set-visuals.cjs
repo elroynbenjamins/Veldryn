@@ -175,3 +175,14 @@ for(const [file,gate] of [['draconic-showcase-layout.ts','draconicStageSupported
  assert(src.includes(gate)&&src.includes('fontScale<='),'large text uses the ordinary layout: '+gate);
 }
 console.log('PASS: shared Luxe power plaque geometry and accessible rating contract');
+
+for(const [theme,ornament] of [['draconic','ember'],['paradox','rift'],['sakura','petal'],['stormforged','bolt']]){
+ assert(plaque.includes(theme+':{')&&plaque.includes("ornament:'"+ornament+"'"),'distinct plaque treatment: '+theme);
+}
+assert(read('profile/DraconicDominionPreview.tsx').includes('theme="draconic"'));
+assert(read('profile/ParadoxEternalPreview.tsx').includes('theme="paradox"'));
+assert(read('profile/NextPremiumShowcaseReview.tsx').includes("theme={set.motion==='petal-waltz'?'sakura':'stormforged'}"));
+assert(2*9+3*3+2*4+2+20<cpBox.w-70,'ornaments leave at least 70 units for the rating');
+assert(12+2<cpBox.h,'ornament stays inside vertical aperture');
+assert(!plaque.includes('Animated.')&&!plaque.includes('setInterval('));
+console.log('PASS: four distinct static Luxe plaque treatments within existing aperture');

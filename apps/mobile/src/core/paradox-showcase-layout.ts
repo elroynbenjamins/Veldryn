@@ -17,7 +17,7 @@ export const PARADOX_BOXES={
 } as const;
 export const PARADOX_CYCLE_MS=24000;
 export const PARADOX_PHASE=[0,2/24,4/24,8/24,11/24,14/24,16/24,19/24,22/24,1] as const;
-export const PARADOX_ENERGY=[0,.22,.43,.18,.44,.78,1,.58,.15,0] as const;
+export const PARADOX_ENERGY=[0,.44,.64,.14,.56,.88,1,.48,.12,0] as const;
 export function paradoxAwakeningCurve(){
  const phase:number[]=[0],energy:number[]=[0];
  for(let i=1;i<PARADOX_PHASE.length;i++)for(let j=1;j<=4;j++){
@@ -56,3 +56,16 @@ export const PARADOX_AMBIENT_PATHS=[
  [[35,42],[75,37],[110,43],[145,36],[110,43],[75,37],[35,42]],
 ] as const;
 
+
+/** Three existing ambient nodes receive staggered rift illumination, with no
+ * geometry change or extra animation clock. Fold dimming precedes reversal. */
+export function paradoxAmbientEnergy(node:number){
+ const {phase,energy}=paradoxAwakeningCurve();
+ const offset=node*.055;
+ return {phase,opacity:phase.map((t,i)=>{
+  if(t===0||t===1)return .12;
+  const wave=.5-.5*Math.cos(2*Math.PI*(2*t-offset));
+  const fold=1-.78*Math.max(0,1-Math.abs(t-.5)/.10);
+  return (.12+(.62-node*.08)*energy[i]*(.45+.55*wave))*fold;
+ })};
+}

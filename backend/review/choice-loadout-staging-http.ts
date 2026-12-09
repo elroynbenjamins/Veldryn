@@ -7,7 +7,7 @@ import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree
 import type {CombatV2SqlPool} from '../src/server/combat/v2/solo-reward-transactional-store';
 import {createCanonicalChoiceContextResolverV2} from './choice-loadout-canonical-context';
 import {resolveCanonicalFirstChoiceV2} from './choice-loadout-initializer';
-import {readStagingChoiceActivityV2} from './choice-loadout-activity-sql';
+import {readStagingChoiceActivityV2,readProductionChoiceActivityV2} from './choice-loadout-activity-sql';
 export const STAGING_CHOICE_PROJECT_URL='https://iqfmmpvwanvvmxcftfxw.supabase.co';
 export const PRODUCTION_CHOICE_PROJECT_URL='https://nyjwigipamnvpdvpauuv.supabase.co';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -34,7 +34,7 @@ function createSaveOnlyChoiceHttpV2(deps:Dependencies,expectedProject:string){
    // Pilot one normal combat build only. Existing activity presets are not
    // mutated; final paid-slot policy remains separate from this test.
    resolveCombatSlots:async()=>[0],
-   readActivity:readStagingChoiceActivityV2,
+   readActivity:expectedProject===PRODUCTION_CHOICE_PROJECT_URL?readProductionChoiceActivityV2:readStagingChoiceActivityV2,
   }),resolveInitial:resolveCanonicalFirstChoiceV2});
  return async(req:Request)=>{
   if(!enabled())return reply(404,'feature_disabled');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createStagingChoiceHttpV2,STAGING_CHOICE_PROJECT_URL,createProductionChoiceHttpV2,PRODUCTION_CHOICE_PROJECT_URL} from './choice-loadout-staging-http';
 import {choiceDatabaseMatchesProjectV2} from './choice-loadout-project-scope';
-import {readStagingChoiceActivityV2,CHOICE_ACTIVITY_SQL_V2} from './choice-loadout-activity-sql';
+import {readStagingChoiceActivityV2,CHOICE_ACTIVITY_SQL_V2,readProductionChoiceActivityV2,CHOICE_MARKET_SCHEMA_PROOF_SQL_V2,CHOICE_LEGACY_MARKET_ACTIVITY_SQL_V2} from './choice-loadout-activity-sql';
 import type {CombatV2RewardSqlTransaction} from '../src/server/combat/v2/solo-reward-transactional-store';
 import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
 const A='00000000-0000-4000-8000-000000000001',C='00000000-0000-4000-8000-000000000002',B='00000000-0000-4000-8000-000000000003';
@@ -15,6 +15,19 @@ async function main(){
  assert.equal((await read(flags)).busyReason,null);
  for(const key of Object.keys(flags))assert.equal((await read({...flags,[key]:true})).busyReason,key);
  assert.equal(checked,6);await assert.rejects(read({...flags,dungeon:null}),/choice_activity_unavailable/);
+ const legacyMarket={escrow_present:false,equipment_guard_present:false,disabled_row:true,hard_disabled_constraints:true,no_equipment_writers:true};
+ const fullMarket={...legacyMarket,escrow_present:true,equipment_guard_present:true,no_equipment_writers:false};
+ const productionRead=(proof:unknown,expectedSql:string|null,row:unknown=flags)=>{
+  let calls=0;
+  return readProductionChoiceActivityV2({query:async <Row>(sql:string,args?:readonly unknown[])=>{
+   if(calls++===0){assert.equal(sql,CHOICE_MARKET_SCHEMA_PROOF_SQL_V2);assert.equal(args,undefined);return {rows:[proof] as Row[]};}
+   assert.equal(sql,expectedSql);assert.deepEqual(args,[A]);return {rows:[row] as Row[]};
+  }} as CombatV2RewardSqlTransaction,scope,game);
+ };
+ assert.equal((await productionRead(legacyMarket,CHOICE_LEGACY_MARKET_ACTIVITY_SQL_V2)).busyReason,null);
+ assert.equal((await productionRead(legacyMarket,CHOICE_LEGACY_MARKET_ACTIVITY_SQL_V2,{...flags,equipment_transfer:true})).busyReason,'equipment_transfer');
+ assert.equal((await productionRead(fullMarket,CHOICE_ACTIVITY_SQL_V2,{...flags,equipment_transfer:true})).busyReason,'equipment_transfer');
+ for(const patch of [{escrow_present:true},{equipment_guard_present:true},{disabled_row:false},{hard_disabled_constraints:false},{no_equipment_writers:false},{disabled_row:null}])await assert.rejects(productionRead({...legacyMarket,...patch},null),/choice_market_schema_unverified/);
  let authCalls=0,dbCalls=0,allowed=true,identity=A;
  const config={projectUrl:STAGING_CHOICE_PROJECT_URL,anonKey:'test-key',enabled:()=>allowed,allowlistedAccounts:[A],
   pool:{connect:async()=>{dbCalls++;throw Error('test_db_unavailable');}},

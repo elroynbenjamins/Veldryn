@@ -11,6 +11,7 @@ import {EQUIPMENT_ITEMS_V33} from './equipment-items-v33';
 import {EQ2_MATERIAL_ITEMS} from './equipment-v2-materials';
 import {EQ2_BLUEPRINT_ITEMS,EQ2_GEAR_ITEMS} from './equipment-v2-items';
 import {GEM_ITEMS_V1,RAW_GEM_ITEMS_V1,type MobileGemGradeV1} from './gems-v1';
+import {GEM_ITEMS_V2,RAW_GEM_ITEMS_V2} from './gems-v2';
 import {gatheringEquipmentDefinitionReview} from './world-boss-gathering-catalog-review';
 export interface ItemDef {
   id:string; name:string; guildOnly?:boolean; type:'material'|'gear'|'quest'|'food'|'tool'|'gem'|'potion'; slot?:GearSlot;
@@ -164,6 +165,11 @@ export const ITEMS:ItemDef[]=[...BASE_ITEMS.map(item=>item.requiredLevel===undef
  {id:'FROSTFALL_CHRISTMAS_LIGHTS_2026',name:'Christmas Lights',type:'material',value:0,rarity:'rare',passive:'Seasonal lights for your guild Winter Hearth Christmas Market. Redeem surplus at the Winter Hearth Exchange in Events.'},
 ];
 const itemsById=new Map(ITEMS.map(item=>[item.id,item]));
+// Compatibility lookup only: do not enumerate unreleased gems in the active item catalog.
+const mergedGemItemsById=new Map<string,ItemDef>([...GEM_ITEMS_V2,...RAW_GEM_ITEMS_V2].map(item=>[item.id,item]));
+if(mergedGemItemsById.size!==GEM_ITEMS_V2.length+RAW_GEM_ITEMS_V2.length||[...mergedGemItemsById.keys()].some(id=>itemsById.has(id)))throw Error('Duplicate merged gem item ID');
+export function isMergedGemItemId(id:string){return mergedGemItemsById.has(id);}
+export function mergedGemItemDef(id:string):ItemDef|undefined{return mergedGemItemsById.get(id);}
 if(itemsById.size!==ITEMS.length)throw new Error('Duplicate item IDs in the item catalog');
 // Historical ownership remains sellable at its original value, but is no longer in the active item catalog.
 export const RETIRED_PASSIVE_RECOVERY_GEM_ID='RENEWAL_SIGIL';
@@ -187,4 +193,4 @@ export function worldBossGatheringItemDef(id:string):ItemDef|undefined{
  worldBossGatheringItems.set(id,item);
  return item;
 }
-export function itemDef(id:string){const x=id===RETIRED_PASSIVE_RECOVERY_GEM_ID?RETIRED_RECOVERY_SIGIL:itemsById.get(id)??worldBossGatheringItemDef(id); if(!x) throw new Error(`Unknown item ${id}`); return x;}
+export function itemDef(id:string){const x=id===RETIRED_PASSIVE_RECOVERY_GEM_ID?RETIRED_RECOVERY_SIGIL:itemsById.get(id)??mergedGemItemDef(id)??worldBossGatheringItemDef(id); if(!x) throw new Error(`Unknown item ${id}`); return x;}

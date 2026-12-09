@@ -1,0 +1,71 @@
+name: Authoritative build candidate Edge reconciliation
+# Candidate only; remove this workflow when the authoritative build PR is integrated.
+on:
+  push:
+    branches: [fix/2-0-authoritative-build-wiring-pass1]
+    paths:
+      - '.github/workflows/authoritative-build-candidate-bundle-rebuild.yml'
+      - 'apps/mobile/src/**'
+      - 'backend/online/**'
+      - 'backend/src/**'
+      - 'backend/package.json'
+      - 'backend/pnpm-lock.yaml'
+      - 'tools/build-online.mjs'
+      - 'tools/verify-gameplay-edge.mjs'
+      - 'tools/combat-v2-live-edge-isolation.mjs'
+permissions:
+  contents: write
+concurrency:
+  group: authoritative-build-candidate-edge
+  cancel-in-progress: true
+jobs:
+  reconcile:
+    if: github.repository == 'elroynbenjamins/Veldryn' && github.ref == 'refs/heads/fix/2-0-authoritative-build-wiring-pass1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Install locked dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Validate routing and regenerate exact candidate
+        run: |
+          set -euo pipefail
+          node tools/run-mobile-tests.mjs activity-loadout-isolated-review gathering-frozen-settlement-matrix-review gathering-cumulative-tools-review
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+          node tools/tests/combat-v2-edge-isolation.test.mjs
+      - name: Commit only the two verified generated files to the candidate branch
+        env:
+          CANDIDATE_BRANCH: fix/2-0-authoritative-build-wiring-pass1
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF" = "refs/heads/$CANDIDATE_BRANCH"
+          git fetch origin "$CANDIDATE_BRANCH"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+          if git diff --cached --quiet; then
+            echo "Both bundles are already canonical."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'build(edge): reconcile authoritative build candidate bundles'
+          git push origin "HEAD:refs/heads/$CANDIDATE_BRANCH"
+      - name: Scope
+        if: always()
+        run: echo 'Candidate source and generated bundles only. No Supabase connection, migration, production deployment, or main push.' >> "$GITHUB_STEP_SUMMARY"

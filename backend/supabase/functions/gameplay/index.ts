@@ -60339,10 +60339,13 @@ function fallenKnightTonic(state, tonicId) {
   if (stackQty2(state.inventory.stacks, tonic.id) < 1) throw new Error(`No ${tonic.name} carried. Brew one in Alchemy or withdraw it from the Bank.`);
   return tonic;
 }
-function fallenKnightPlayerSnapshot(state, tonic, gear = fallenKnightGearReadiness(state)) {
+function fallenKnightPlayerSnapshot(state, tonic, gear = fallenKnightGearReadiness(state), confirmedTree) {
   const character = state.character;
   if (!character) throw new Error("No character");
-  const stats4 = effectiveStats(state), multipliers = characterPermanentMultipliers(state), companion = companionCombatContribution(state), style = classCombatStyle(character.classId);
+  const tree = projectConfirmedTreeEffectsV2(confirmedTree);
+  const hasEffects = confirmedTree !== void 0 && Object.values(confirmedTree).some((value) => value !== 0);
+  const stats4 = effectiveStats(state, hasEffects ? confirmedTree : void 0), multipliers = characterPermanentMultipliers(state), companion = companionCombatContribution(state), style = classCombatStyle(character.classId);
+  const choiceReduction = Math.max(0, Math.min(0.08, tree.damageReduction));
   const effectGems = equippedEffectGemBonuses(state), baseCritChance = CLASSES.find((def) => def.id === character.classId)?.role === "Damage" ? 0.1 : 0.05, setCombat = equipmentSetCombatModifiers(state, baseCritChance, 0.84);
   const prep = tonic?.effect.kind === "preparation" ? tonic.effect : void 0;
   return {
@@ -60367,19 +60370,19 @@ function fallenKnightPlayerSnapshot(state, tonic, gear = fallenKnightGearReadine
     // Stat Gem and set Haste are already included in stats.haste, used by the story-boss attack timer.
     // Do not apply them again through actionSpeedMultiplier.
     actionSpeedMultiplier: Math.max(0.65, style.speedMultiplier * multipliers.combatSpeedMultiplier * companion.outputMultiplier * (1 + effectGems.combat_speed)) * gear.actionSpeedMultiplier,
-    incomingDamageMultiplier: Math.max(0.45, style.damageTakenMultiplier * multipliers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (1 - (prep?.damageReductionFraction ?? 0))) * gear.incomingDamageMultiplier,
+    incomingDamageMultiplier: Math.max(0.45, style.damageTakenMultiplier * multipliers.incomingDamageMultiplier * companion.incomingDamageMultiplier * (1 - effectGems.damage_reduction) * Math.max(0.5, 1 - stats4.ward) * (1 - (prep?.damageReductionFraction ?? 0))) * gear.incomingDamageMultiplier * (1 - choiceReduction),
     // Boss encounters never drink healing potions; the snapshot carries no potion stock.
     tonicAbilityPower: prep?.abilityPowerFraction ?? 0,
     gearAbilityDamage: stats4.abilityDamage,
     autoEatThresholdPct: state.settings.autoEatThresholdPct
   };
 }
-function sandTyrantPlayerSnapshot(state, tonic) {
-  const snapshot2 = fallenKnightPlayerSnapshot(state, tonic, sandTyrantGearReadiness(state));
+function sandTyrantPlayerSnapshot(state, tonic, confirmedTree) {
+  const snapshot2 = fallenKnightPlayerSnapshot(state, tonic, sandTyrantGearReadiness(state), confirmedTree);
   return { ...snapshot2, currentHp: snapshot2.maxHp };
 }
-function frostWyrmPlayerSnapshot(state, tonic) {
-  const snapshot2 = fallenKnightPlayerSnapshot(state, tonic, frostWyrmGearReadiness(state));
+function frostWyrmPlayerSnapshot(state, tonic, confirmedTree) {
+  const snapshot2 = fallenKnightPlayerSnapshot(state, tonic, frostWyrmGearReadiness(state), confirmedTree);
   return { ...snapshot2, currentHp: snapshot2.maxHp };
 }
 function fallenKnightDropRoll(state, seed) {

@@ -1,6 +1,6 @@
 import {LuxeCombatPower} from './LuxeCombatPower';
 import {luxeIdentityBoxes} from '../../core/luxe-showcase-identity-layout';
-import {useCosmeticMotionPolicy} from '../anim/motion';
+import {LOOP_NATIVE_DRIVER,useCosmeticMotionPolicy} from '../anim/motion';
 import {DraconicBorderLight} from './DraconicBorderLight';
 import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
 import {ULTRA_LUXE_CYCLE_MS} from '../../core/ultra-luxe-motion';
@@ -20,7 +20,7 @@ function useEmberClock(active:boolean,reduceMotion:boolean){
  useEffect(()=>{
   clock.stopAnimation();clock.setValue(0);
   if(!running)return;
-  const loop=Animated.loop(Animated.timing(clock,{toValue:1,duration:ULTRA_LUXE_CYCLE_MS,easing:Easing.linear,useNativeDriver:true,isInteraction:false}));
+  const loop=Animated.loop(Animated.timing(clock,{toValue:1,duration:ULTRA_LUXE_CYCLE_MS,easing:Easing.linear,useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false}));
   loop.start();return()=>{loop.stop();clock.stopAnimation();};
  },[running,clock]);
  return {clock,running};

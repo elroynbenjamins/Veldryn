@@ -56637,6 +56637,10 @@ function profileAnimatedPieceEnabled(state, kind, id) {
 }
 
 // ../apps/mobile/src/core/profile-icons.ts
+function isRetiredProfileIcon(id) {
+  return !!id && (id.startsWith("creature:") || id.startsWith("companion:") || id.startsWith("pet:") || id === "event:pumpkin-piglet" || id === "event:harvest-guardian");
+}
+var fallbackProfileIcon = (state) => "class:" + (initialIconCharacter(state)?.classId ?? state.character?.classId ?? "IRONWARDEN");
 var EVENT_PROFILE_ICON_ARTWORK_IDS = /* @__PURE__ */ new Set([
   "event:veilbreak-2026-lantern-warden",
   "event:veilbreak-2026-pumpkin-moon",
@@ -56654,7 +56658,6 @@ var PROFILE_ICON_CATALOG = [
   { id: "starter:gilded-duelist", name: "Gilded Duelist", group: "Starter", source: "Available from the start." },
   { id: "starter:runic-scholar", name: "Runic Scholar", group: "Starter", source: "Available from the start." },
   { id: "starter:dune-warden", name: "Dune Warden", group: "Starter", source: "Available from the start." },
-  { id: "creature:FALLEN_KNIGHT", name: "Fallen Knight", group: "Combat", source: "Defeat the Fallen Knight.", bossId: "FALLEN_KNIGHT" },
   { id: "guild:stormwatch-crest", name: "Stormwatch Crest", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
   ...PROFILE_COSMETIC_PORTRAITS.map((row) => ({ id: row.id, name: row.name, group: "Cosmetics", source: wave2SetFor("icon", row.id) ? "Cosmetics set \xB7 Account ownership" : "Cosmetics set \xB7 Tester access", artworkReady: row.artworkReady })),
   ...DUNGEON_SHOP_PROFILE_ICONS_V1.map((row) => ({ id: row.id, name: row.name, group: "Dungeon", source: "Dungeon Marks Shop \xB7 " + row.region }))
@@ -56668,7 +56671,8 @@ function initialIconCharacter(state) {
 }
 function accountProfileIconId(state) {
   const first = initialIconCharacter(state);
-  return state.account.profileIconId ?? first?.profileIconId ?? (first ? "class:" + first.classId : state.character?.profileIconId ?? "class:" + (state.character?.classId ?? "IRONWARDEN"));
+  const id = state.account.profileIconId ?? first?.profileIconId ?? (first ? "class:" + first.classId : state.character?.profileIconId ?? "class:" + (state.character?.classId ?? "IRONWARDEN"));
+  return isRetiredProfileIcon(id) ? fallbackProfileIcon(state) : id;
 }
 function mirrorProfileIcon(state, id) {
   const active2 = state.character, others = state.otherCharacters;
@@ -56685,22 +56689,21 @@ function profileIconCollection(state, nowMs = Date.now()) {
   const rosterClasses = /* @__PURE__ */ new Set([state.character?.classId ?? "IRONWARDEN", ...(state.otherCharacters ?? []).map((row) => row.character.classId)]);
   const base = CLASSES.filter((row) => rosterClasses.has(row.id) || selected2 === `class:${row.id}`).map((row) => ({ id: `class:${row.id}`, name: row.name, group: "Class", source: "Your account character class.", unlocked: true, artworkReady: true, selected: selected2 === `class:${row.id}` }));
   const owned = new Set(state.account.unlockedProfileIconIds ?? []);
-  const characters = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)];
   const tester = profileCosmeticsTester(state);
   const portraits = PROFILE_ICON_CATALOG.filter((row) => !wave2SetFor("icon", row.id) || wave2Owned(state.account, "icon", row.id)).filter((row) => (row.group !== "Dungeon" || DUNGEON_MARKS_SHOP_RELEASED || owned.has(row.id)) && (row.group !== "Cosmetics" || PROFILE_COSMETICS_STORE_RELEASED || tester || owned.has(row.id))).map((row) => {
     const artworkReady = row.group === "Cosmetics" && tester && !wave2SetFor("icon", row.id) ? true : row.artworkReady ?? true;
-    return { ...row, artworkReady, selected: selected2 === row.id, unlocked: row.group === "Starter" || artworkReady && owned.has(row.id) || row.monsterId !== void 0 && (state.account.monsterMasteryPoints?.[row.monsterId] ?? 0) >= 10 || row.bossId !== void 0 && state.defeatedBossIds.includes(row.bossId) };
+    return { ...row, artworkReady, selected: selected2 === row.id, unlocked: row.group === "Starter" || artworkReady && owned.has(row.id) };
   });
   const known2 = new Set(portraits.map((row) => row.id));
   const rewards = LIVE_EVENT_CATALOG.flatMap((event) => [...CLASSES.flatMap((c) => event.milestones(c.id).map((row) => row.reward)), ...event.shop.map((row) => row.reward), ...event.communityMilestones.flatMap((row) => row.reward ? [row.reward] : []), ...event.discoveries.map((row) => row.reward)]);
   const frostfallIds = new Set(LIVE_EVENT_CATALOG.filter((event) => event.id === FROSTFALL_2026_EVENT_ID).flatMap((event) => [...CLASSES.flatMap((c) => event.milestones(c.id).map((row) => row.reward)), ...event.shop.map((row) => row.reward), ...event.communityMilestones.flatMap((row) => row.reward ? [row.reward] : []), ...event.discoveries.map((row) => row.reward)]).filter((row) => row.kind === "profile_icon").map((row) => row.id));
   const revealFrostfall = frostfallRewardsDiscoverable(state.account, nowMs);
-  const events = [...new Map(rewards.filter((row) => row.kind === "profile_icon" && !known2.has(row.id) && (!frostfallIds.has(row.id) || owned.has(row.id) || revealFrostfall)).map((row) => [row.id, row])).values()];
+  const events = [...new Map(rewards.filter((row) => row.kind === "profile_icon" && !isRetiredProfileIcon(row.id) && !known2.has(row.id) && (!frostfallIds.has(row.id) || owned.has(row.id) || revealFrostfall)).map((row) => [row.id, row])).values()];
   const privateIcons = ownedUltraLuxeIcons(state).map((row) => ({ ...row, group: "Ascendant", source: "Private account grant.", unlocked: true, artworkReady: true, selected: selected2 === row.id }));
   return [...base, ...privateIcons, ...portraits, ...events.map((row) => ({ id: row.id, name: row.name, group: "Event", source: "Earned festival reward.", unlocked: owned.has(row.id), artworkReady: EVENT_PROFILE_ICON_ARTWORK_IDS.has(row.id), selected: selected2 === row.id }))];
 }
 function canUseProfileIcon(state, id) {
-  return PROFILE_ICON_CATALOG.some((row) => row.id === id && row.group === "Starter") || profileIconCollection(state).some((row) => row.id === id && row.unlocked);
+  return !isRetiredProfileIcon(id) && (PROFILE_ICON_CATALOG.some((row) => row.id === id && row.group === "Starter") || profileIconCollection(state).some((row) => row.id === id && row.unlocked));
 }
 function selectProfileIcon(state, id) {
   if (!state.character) throw new Error("Create a character before choosing a profile icon.");
@@ -56710,13 +56713,14 @@ function selectProfileIcon(state, id) {
 function normalizeProfileIcon(state) {
   if (!state.character) return state;
   const first = initialIconCharacter(state);
-  if (!state.account.profileIconId && !first) return state;
+  if (!state.account.profileIconId && !first && !isRetiredProfileIcon(state.character.profileIconId)) return state;
   const id = accountProfileIconId(state);
   return mirrorProfileIcon(state, canUseProfileIcon(state, id) ? id : `class:${first?.classId ?? state.character.classId}`);
 }
 function reconcileAccountProfileIcon(state) {
   if (!state.character) return state;
   const id = state.account.profileIconId;
+  if (isRetiredProfileIcon(id) || !id && isRetiredProfileIcon(state.character.profileIconId)) return normalizeProfileIcon(state);
   if (id?.startsWith("ascendant-") && !ownedUltraLuxeIcons(state).some((row) => row.id === id)) return normalizeProfileIcon(state);
   return id ? mirrorProfileIcon(state, id) : normalizeProfileIcon(state);
 }
@@ -62649,9 +62653,7 @@ function reconcileAccountCollections(state) {
   const pets = normalizeOwnedPetIds(state.account.unlockedCosmeticPetIds, ...characters.map((c) => c.ownedPetIds));
   const titles = union(state.account.unlockedTitleIds, PROFILE_TITLES.filter((t) => !t.requiredGuild && highestLevel >= (t.requiredLevel ?? 1)).map((t) => t.id));
   const backgrounds = union(state.account.unlockedProfileBackgroundIds, PROFILE_BACKGROUNDS.filter((b) => highestLevel >= b.requiredLevel).map((b) => b.id));
-  const icons = union(state.account.unlockedProfileIconIds, PROFILE_ICON_CATALOG.filter(
-    (icon) => icon.bossId !== void 0 && state.defeatedBossIds.includes(icon.bossId) || icon.monsterId !== void 0 && (state.account.monsterMasteryPoints?.[icon.monsterId] ?? 0) >= 10
-  ).map((icon) => icon.id));
+  const icons = (state.account.unlockedProfileIconIds ?? []).filter((id) => !isRetiredProfileIcon(id));
   const nextAccount = { ...state.account };
   let changed = false;
   if (!same(state.account.unlockedCosmeticPetIds, pets)) {

@@ -1,3 +1,4 @@
+import {prepareMixedGemCombatFromSavedState} from '../merged-gem-combat-rehearsal';
 import {legacyCharacterTotalXpAtLevel,rebasedCombatLevelFromLegacyLevel} from '../../../apps/mobile/src/core/progression';
 import {rebaseLegacyCombatLevel} from '../../src/server/coop/config';
 import {strict as assert} from 'node:assert';
@@ -272,3 +273,34 @@ for(const test of [
   'Dungeon must not borrow an affix from an unselected equipment receipt: '+test.stat);
 }
 console.log('PASS: all seven new T1 stat affixes reach solo, story boss and frozen dungeon stats');
+
+
+// Real saved sockets -> server rehearsal -> the existing combat engine.
+// No fabricated client effect summaries; never enable public publication.
+for(const definition of CLASSES){
+ const state=createCharacter(newGame(0),definition.id,'Merged Gem Rehearsal');
+ state.character!.level=25;state.character!.xp=legacyCharacterTotalXpAtLevel(25);
+ state.character!.equipment=Object.fromEntries(noviceSetFor(definition.id).slots.map(slot=>[slot,noviceItemId(definition.id,slot)]));
+ const weapon=state.character!.equipment.weapon!;
+ const legacy=deriveOnlineCoopLoadout('owner',state,1);
+ const baseline=JSON.stringify(state);
+ assert.deepEqual(prepareMixedGemCombatFromSavedState(state).effectGems,legacy.stats.effectGems??[]);
+ assert.equal(JSON.stringify(state),baseline);
+ state.character!.gearEnhancements={...state.character!.gearEnhancements,[weapon]:{rank:0,failures:0,gemIds:[],statGemId:'gem:stat2_might:g5',statGemRollPercent:120,effectGemId:'gem:effect2_predator:g5',effectGemRollPercent:115}};
+ const before=JSON.stringify(state);
+ const rehearsal=prepareMixedGemCombatFromSavedState(state);
+ assert.equal(rehearsal.releaseEnabled,false);
+ assert.equal(rehearsal.statProjections[0].identity.itemId,'gem:stat2_might:g5');
+ assert.equal(rehearsal.statProjections[0].modern[0].value,.042);
+ assert.deepEqual(rehearsal.effectGems.map(g=>g.familyId),['effect_predator','effect_opening_strike']);
+ assert.ok(rehearsal.effectGems.every(g=>g.sourceFamilyId==='effect2_predator'&&g.totalValue===.01495));
+ assert.throws(()=>deriveOnlineCoopLoadout('owner',state,2),/merged_gem_combat_not_released/);
+ const combatant=combatantFromVerifiedSnapshot({...legacy.stats,role:definition.role==='Tank'?'tank':definition.role==='Support'?'support':'damage'},legacy.abilities);
+ const attackOnly={...combatant,basicAttackMs:1000,basicAttackCoeff:1,abilities:[],stats:{...combatant.stats,accuracy:10000,critChance:0}};
+ const enemy={...attackOnly,id:'merged-test-boss',team:'enemies' as const,role:'enemy' as const,boss:true,stats:{...attackOnly.stats,maxHp:10000000,attackPower:1,evasion:0,defense:0},basicAttackMs:999999};
+ const control=simulateCombat({seed:'merged-'+definition.id,players:[attackOnly],enemies:[enemy],maxDurationMs:5000});
+ const withGems=simulateCombat({seed:'merged-'+definition.id,players:[{...attackOnly,effectGems:rehearsal.effectGems}],enemies:[enemy],maxDurationMs:5000});
+ assert.ok(withGems.players[0].damageDone>control.players[0].damageDone,'Actual engine damage receives new Predator for '+definition.id);
+ assert.equal(JSON.stringify(state),before,'Rehearsal cannot mutate ownership or sockets');
+}
+console.log('PASS: all-class merged gem saved-socket engine rehearsal, publication still gated');

@@ -154,7 +154,7 @@ export function applyVerifiedPartyPreparation(actor:CombatantDefinition,prep:Par
   };
 }
 
-function tierBoss(family:WeeklyPartyFamily,partySize:number,medianLevel:number,tier:number,
+export function partyEventTierBossV2(family:WeeklyPartyFamily,partySize:number,medianLevel:number,tier:number,
   difficulty:WeeklyPartyDifficulty):CombatantDefinition {
   const difficultyScale={standard:1,veteran:1.20,heroic:1.40}[difficulty];
   const levelScale=Math.max(.045,medianLevel/25);
@@ -266,7 +266,7 @@ export function resolvePartyEventDayEightBoss(input:{
   const tiers:PartyBossTierResult[]=[];
   let tiersCleared=0,totalBossDamage=0,totalPossibleBossHp=0;
   for(let tier=1;tier<=PARTY_EVENT_BOSS_MAX_TIERS;tier++){
-    const enemy=tierBoss(input.family,players.length,medianLevel,tier,input.difficulty);
+    const enemy=partyEventTierBossV2(input.family,players.length,medianLevel,tier,input.difficulty);
     const result=simulateCombat({seed:input.eventId+':'+input.seed+':tier:'+tier,
       players,enemies:[enemy],maxDurationMs:PARTY_EVENT_BOSS_MAX_FIGHT_MS});
     const remaining=Math.max(0,result.enemies[0]?.hp??enemy.stats.maxHp);
@@ -305,8 +305,14 @@ export function resolvePartyEventDayEightBoss(input:{
   // needs to meet the existing personal EP eligibility rules to claim.
   const last=tiers[tiers.length-1]!;
   const fractional=last.cleared?0:last.partyDamage/Math.max(1,last.bossMaxHp);
-  const rewardBand=Math.min(6,Math.floor((tiersCleared+fractional)/2)+1);
+  const rewardBand=partyEventPerformanceBandV2(tiersCleared,fractional);
   return {completedAtMs:input.nowMs,tiersCleared,highestTierReached:tiers.length,
     totalBossDamage:Math.round(totalBossDamage),totalPossibleBossHp:Math.round(totalPossibleBossHp),
     rewardBand,preparation,contributions,tiers};
+}
+
+/** Shared existing diminishing-return band; a fraction is damage to the first failed tier. */
+export function partyEventPerformanceBandV2(tiersCleared:number,fractional:number){
+ if(!Number.isInteger(tiersCleared)||tiersCleared<0||tiersCleared>PARTY_EVENT_BOSS_MAX_TIERS||!Number.isFinite(fractional)||fractional<0||fractional>1)throw Error('party_event_invalid_performance');
+ return Math.min(6,Math.floor((tiersCleared+fractional)/2)+1);
 }

@@ -172,6 +172,7 @@ export async function signInOrLinkGoogle(expectedAccountId:string|null){
    if(error)accountFailure(error);
    // The link writes to the existing Supabase UUID. Never sign in as another
    // Google user, create a replacement account, or silently merge progress.
+   await ensureSession();
    const refreshed=await client.auth.refreshSession();
    if(refreshed.error)throw refreshed.error;
    const after=await currentSession();
@@ -284,6 +285,7 @@ export async function signInOrLinkApple(expectedAccountId:string|null){
   if(before){
    const {error}=await client.auth.linkIdentity({provider:'apple',token:identity.idToken,nonce:identity.nonce});
    if(error)appleAccountFailure(error);
+   await ensureSession();
    const refreshed=await client.auth.refreshSession();
    if(refreshed.error)throw new Error('Could not verify the Apple account link.');
    const latest=await ensureSession();

@@ -15,23 +15,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      PINNED_MAIN: '1bd4fdbee0f2eac6b998349cd7262bf3f055d31f'
+      PINNED_CLIENT: '102296a5c870ea900763be9b7d55e15bf86c84fb'
+      PINNED_RELEASE_MAIN: '6e00f5c2a763b02159de3040018fb8c441d6ec30'
+      CLIENT_BRANCH: fix/2-0-1-production-choice-save-client
       CANDIDATE_BRANCH: fix/2-0-authoritative-build-wiring-pass1
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Merge the reviewed main commit into candidate only
+      - name: Merge the reviewed release-client commit into candidate only
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$GITHUB_REF" = "refs/heads/$CANDIDATE_BRANCH"
-          git fetch origin main "$CANDIDATE_BRANCH"
-          git merge-base --is-ancestor "$PINNED_MAIN" origin/main
+          git fetch origin main "$CANDIDATE_BRANCH" "$CLIENT_BRANCH"
+          git merge-base --is-ancestor "$PINNED_RELEASE_MAIN" origin/main
+          git merge-base --is-ancestor "$PINNED_RELEASE_MAIN" "$PINNED_CLIENT"
+          git merge-base --is-ancestor "$PINNED_CLIENT" "origin/$CLIENT_BRANCH"
           test "$(git rev-parse "origin/$CANDIDATE_BRANCH")" = "$GITHUB_SHA"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if git merge --no-ff --no-commit "$PINNED_MAIN"; then
+          if git merge --no-ff --no-commit "$PINNED_CLIENT"; then
             echo "Git merged cleanly."
           else
             test -f .git/MERGE_HEAD
@@ -41,71 +45,34 @@ jobs:
           # Never choose an entire source tree or resolve unknown source conflicts.
           # Generated bundles are rebuilt from the fully merged source below.
           for f in backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts; do
-            git show "$PINNED_MAIN:$f" > "$f"
+            git show "$PINNED_CLIENT:$f" > "$f"
             git add "$f"
           done
-          # Both versions implement exactly the same routing policy; main renamed
-          # the export independently. Prove the bodies match, then retain main's
-          # canonical name and a compatibility alias for candidate-only readers.
-          python3 - <<'PY'
-          import pathlib, subprocess
-          def blob(ref, path):
-              return subprocess.check_output(['git','show',ref+':'+path],text=True)
-          def write(path, content):
-              pathlib.Path(path).write_text(content)
-              subprocess.check_call(['git','add',path])
-          import os
-          head=os.environ['GITHUB_SHA']; main=os.environ['PINNED_MAIN']
-          route='apps/mobile/src/core/activity-loadout-routing.ts'
-          a,b=blob(head,route),blob(main,route)
-          assert a[a.index('export type ActivityLoadoutCategory'):].replace('reviewActivityLoadoutRoute','resolveActivityLoadoutRoute') == b[b.index('export type ActivityLoadoutCategory'):]
-          write(route,b.rstrip()+'\n\n/** Compatibility alias for private review callers; identical pure policy. */\nexport const reviewActivityLoadoutRoute=resolveActivityLoadoutRoute;\n')
-          # Both playability sources also match after the independent rename.
-          play='apps/mobile/src/core/playability.ts'
-          a,b=blob(head,play),blob(main,play)
-          assert a.replace('reviewActivityLoadoutRoute','resolveActivityLoadoutRoute')==b
-          write(play,b)
-          # Main's Apple production hold and entitlement removal checks must
-          # survive. Apply only the candidate's NodeNext mock path correction.
-          apple='apps/mobile/tests/apple-native-auth.cjs'
-          x=blob(main,apple)
-          assert x.count("'./apple-signin':")==1
-          write(apple,x.replace("'./apple-signin':","'./apple-signin.js':"))
-          # Retain main's balanced mobile XP assertions and server curve checks,
-          # plus candidate's independent saved-build level threshold matrix.
-          xp='backend/tests/combat-v2-xp-projection-review.cjs'
-          x,y=blob(main,xp),blob(head,xp)
-          marker='// Actual released Combat skill, distinct from the older 100-level mastery'
-          assert y.count(marker)==1 and marker not in x
-          needle='projectMigratedProfessionXpReviewV2}=require('
-          assert x.count(needle)==1
-          # The candidate server projector now deliberately mirrors the released
-          # balanced mobile split for *all* stored legacy focus values. Preserve
-          # the main curve checks and independently assert exact fraction parity.
-          start=x.index('// The current mobile implementation is deliberately balanced,')
-          end=x.index('state=actual;cases++;',start)
-          x=x[:start]+'''const expected=legacy.awardClassSkillXp(state,amount).character;
-              const actual=projectClassXpReviewV2(state,amount);
-              assert.deepEqual(actual,expected);
-              for(const [i,row] of actual.classSkills.entries()){
-               const old=state.classSkills[i],allocated=amount*.5+(state.classSkillRemainders?.[row.skillId]??0);
-               const whole=Math.floor(allocated+1e-9);
-               assert.equal(row.xp,old.xp+whole);
-               assert.equal(row.level,progression.classCombatSkillLevelFromXp(row.xp));
-               assert.equal(actual.classSkillRemainders[row.skillId],Math.max(0,allocated-whole));
-              }
-              '''+x[end:]
-          x=x.replace('balanced mobile parity and historical focus conservation cases','balanced mobile parity and legacy focus conservation cases')
-          write(xp,x.replace(needle,'projectMigratedProfessionXpReviewV2,savedCombatChoiceLevelV2}=require(').rstrip()+'\n\n'+y[y.index(marker):])
-          PY
+          # Explicitly reviewed client-side overlaps. The production-client
+          # branch adds authenticated preflight, Expo Go discovery, source
+          # navigation, release-profile wiring, and regression coverage.
+          # Its remaining shared UI components are byte-identical.
+          # Only these paths may use the pinned client version.
+          for f in apps/mobile/App.tsx \
+            apps/mobile/eas.json \
+            apps/mobile/metro.config.js \
+            apps/mobile/src/core/choice-loadout-repository-v2.ts \
+            apps/mobile/src/core/choice-staging-scope-v2.ts \
+            apps/mobile/src/online/choice-loadouts.ts \
+            apps/mobile/src/screens/SkillsScreen.tsx \
+            apps/mobile/src/screens/StatTreeScreen.tsx \
+            apps/mobile/tests/ui-v2-build-components.cjs; do
+            git show "$PINNED_CLIENT:$f" > "$f"
+            git add "$f"
+          done
           if test -n "$(git diff --name-only --diff-filter=U)"; then
             echo 'Unresolved source conflicts; no branch update.' >> "$GITHUB_STEP_SUMMARY"
             git diff --name-only --diff-filter=U | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          # Validate candidate changes relative to the merged main baseline.
+          # Validate candidate changes relative to the merged release-client baseline.
           # Existing whitespace from main is not a candidate regression.
-          git diff --cached --check "$PINNED_MAIN"
+          git diff --cached --check "$PINNED_CLIENT"
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -125,6 +92,10 @@ jobs:
           node backend/tests/combat-v2-xp-projection-review.cjs
           node tools/run-mobile-tests.mjs activity-loadout-isolated-review gathering-frozen-settlement-matrix-review gathering-cumulative-tools-review
           node apps/mobile/tests/apple-native-auth.cjs
+          node --experimental-strip-types tools/test-choice-production-client.mjs
+          node --experimental-strip-types tools/test-choice-staging-scope-review.mjs
+          node apps/mobile/tests/ui-v2-build-components.cjs
+          pnpm --dir apps/mobile typecheck
           pnpm --dir backend build:online
           node tools/verify-gameplay-edge.mjs
           node tools/tests/combat-v2-edge-isolation.test.mjs
@@ -149,18 +120,18 @@ jobs:
           pnpm --dir backend exec esbuild review/choice-loadout-staging-edge.ts --bundle --platform=node --format=esm --external:npm:* --outfile=choice-loadouts-staging/index.ts
           pnpm --dir backend exec esbuild review/choice-loadout-production-edge.ts --bundle --platform=node --format=esm --external:npm:* --outfile=choice-loadouts/index.ts
           git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
-          # Validate candidate changes relative to the merged main baseline.
+          # Validate candidate changes relative to the merged release-client baseline.
           # Existing whitespace from main is not a candidate regression.
-          git diff --cached --check "$PINNED_MAIN"
+          git diff --cached --check "$PINNED_CLIENT"
       - name: Publish only validated candidate merge
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(cat .git/MERGE_HEAD)" = "$PINNED_MAIN"
+          test "$(cat .git/MERGE_HEAD)" = "$PINNED_CLIENT"
           git fetch origin "$CANDIDATE_BRANCH"
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
-          git commit -m 'merge: reconcile pinned main into authoritative build candidate'
-          git merge-base --is-ancestor "$PINNED_MAIN" HEAD
+          git commit -m 'merge: reconcile validated production client into authoritative build candidate'
+          git merge-base --is-ancestor "$PINNED_CLIENT" HEAD
           git push origin "HEAD:refs/heads/$CANDIDATE_BRANCH"
           git rev-parse HEAD >> "$GITHUB_STEP_SUMMARY"
       - name: Scope

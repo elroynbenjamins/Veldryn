@@ -40,7 +40,7 @@ for(const name of [
 ])expectWebp(`apps/mobile/assets/guild-token-shop/companions/${name}.webp`);
 expectWebp('apps/mobile/assets/guild-token-shop/guild-token.webp');
 expectPng('apps/mobile/assets/profile-icons-v1/guild-stormwatch-crest.png',128,128);
-for(const id of ['silver','emerald','royal'])expectPng(`apps/mobile/assets/profile-borders/guild-border-${id}.png`,512,512);
+for(const id of ['silver','emerald','royal'])expectPng(`apps/mobile/assets/profile-borders/guild-border-${id}.png`,1024,576);
 
 const shopArt=read('apps/mobile/src/theme/guild-token-shop-art.ts');
 for(const id of ['guild_pet_01','guild_pet_02','guild_companion_01','guild_companion_02','guild_companion_03','border_silver','border_emerald','border_royal','icon_guild','emotes_fellowship','emotes_adventure','emotes_legends']){

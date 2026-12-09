@@ -16,14 +16,15 @@ const snapshot=captureLegacyScoutingAccess(accountId,veteran,now);
 assert.equal(SCOUT_CUTOVER_RELEASED,false);
 for(const z of WORLD_ZONES){assert.equal(snapshot.regionIds.includes(z.id),regionTravelAvailability(veteran,z)==='available');}
 assert.ok(snapshot.regionIds.includes('SUNSCAR')&&snapshot.regionIds.includes('FROSTMARCH'));
-assert.ok(snapshot.areaIds.includes('ZONE_011')&&snapshot.areaIds.includes('ZONE_012')&&snapshot.areaIds.includes('ZONE_013'));
-assert.ok(!snapshot.areaIds.includes('ZONE_015'));
+assert.deepEqual(snapshot.areaIds,[]);
 const low:ScoutState={accountId,characterId:'veteran',explorationLevel:1,explorationXp:0,discoveredRouteIds:[],visitedZoneIds:[]};
 const retained=retainLegacyScoutingProgress(low,snapshot);
 assert.equal(retained.explorationXp,1200);assert.equal(retained.explorationLevel,4);
 assert.deepEqual(retained.discoveredRouteIds,['SCOUT_KINGS_ROAD','SCOUT_SUNSCAR']);
 assert.ok(retained.retainedPrerequisiteRouteIds?.includes('SCOUT_IRONWOOD'));
 assert.ok(retainedRegionAccess(retained,zone('FROSTMARCH'),snapshot,false));
+assert.ok(retainedAreaAccess(retained,'FROSTMARCH','ZONE_011',snapshot,false));
+assert.ok(retainedAreaAccess(retained,'FROSTMARCH','ZONE_012',snapshot,false));
 assert.ok(retainedAreaAccess(retained,'FROSTMARCH','ZONE_013',snapshot,false));
 assert.ok(!retainedAreaAccess(retained,'FROSTMARCH','ZONE_015',snapshot,false));
 assert.ok(!retainedRegionAccess(retained,zone('ASHLANDS'),snapshot,true));

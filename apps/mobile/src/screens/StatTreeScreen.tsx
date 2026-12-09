@@ -37,7 +37,7 @@ export function StatTreeScreen({
  const data=skillsV2PreviewFor(classId);
  const [showPassiveTree,setShowPassiveTree]=useState(false);
  useEffect(()=>{setShowPassiveTree(false);},[classId,characterId,passiveTree?.characterId,passiveTree?.version]);
- const scopedTree=passiveTree?.classId===classId&&(!characterId||passiveTree.characterId===characterId)?passiveTree:undefined;
+ const scopedTree=characterId&&passiveTree?.classId===classId&&passiveTree.characterId===characterId?passiveTree:undefined;
  const statKey=(characterId??'local')+':'+classId,statTree=statTreeV2(classId);
  const [statTaken,setStatTaken]=useState<readonly string[]>(()=>statTreeSanitizeV2(statTree,statPicks.get(statKey)??[],level));
  useEffect(()=>{

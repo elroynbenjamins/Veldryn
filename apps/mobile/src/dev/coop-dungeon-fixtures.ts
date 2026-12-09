@@ -22,11 +22,11 @@ export function createCoopDungeonFixtureSource(language:Language,character?:Char
     id:definition.id,name:definition.name,region:definition.region,description:ct(language,definition.description),minLevel:definition.min,recommendedLevel:definition.recommended,syncLevel:definition.recommended,
     available:definition.implemented&&characterLevel>=definition.min,lockedReason:!definition.implemented?ct(language,'browse.inDevelopment'):characterLevel<definition.min?ct(language,'browse.requiresLevel',{level:definition.min}):undefined,enabledRoomTypes:rooms,difficulties,preBossRoomMin:5,preBossRoomMax:5,estimatedMinutes:{min:6,max:8},tierMinLevels:{1:definition.min,2:definition.min,3:definition.min},tierMinPower:definition.id==='EXP_001'?{1:2500,2:3750,3:5000}:definition.id==='EXP_003'?{1:6000,2:7250,3:8500}:{1:0,2:0,3:0},
     bossVariants:definition.id==='EXP_001'?[
-      {bossId:'BOSS_EXP_ROOT',name:'Rootbound Heart',chancePercent:50,gemFamilies:['effect_bulwark','effect_renewal','effect_unyielding','stat_vitality'],rawGemPercent:18,recipePercent:8,catalystPercent:15,gemPityClears:8},
-      {bossId:'BOSS_EXP_BELL',name:'Bell-Warden',chancePercent:50,gemFamilies:['effect_bulwark','effect_ruin','effect_execution','stat_vitality'],rawGemPercent:18,recipePercent:8,catalystPercent:15,gemPityClears:8},
+      {bossId:'BOSS_EXP_ROOT',name:'Rootbound Heart',chancePercent:50,gemFamilies:['effect_bulwark','effect_renewal','effect_unyielding','stat_vitality'],rawGemPercent:4.5,recipePercent:8,catalystPercent:15,gemPityClears:32},
+      {bossId:'BOSS_EXP_BELL',name:'Bell-Warden',chancePercent:50,gemFamilies:['effect_bulwark','effect_ruin','effect_execution','stat_vitality'],rawGemPercent:4.5,recipePercent:8,catalystPercent:15,gemPityClears:32},
     ]:definition.id==='EXP_003'?[
-      {bossId:'BOSS_EXP_SOLAR',name:'The Buried Heliarch',chancePercent:50,gemFamilies:['effect_momentum','effect_critical_surge','effect_retaliation','stat_precision'],rawGemPercent:18,recipePercent:8,catalystPercent:15,gemPityClears:8},
-      {bossId:'BOSS_EXP_SPHINX',name:'The Veiled Sphinx',chancePercent:50,gemFamilies:['effect_momentum','effect_flow','effect_benediction','stat_precision'],rawGemPercent:18,recipePercent:8,catalystPercent:15,gemPityClears:8},
+      {bossId:'BOSS_EXP_SOLAR',name:'The Buried Heliarch',chancePercent:50,gemFamilies:['effect_momentum','effect_critical_surge','effect_retaliation','stat_precision'],rawGemPercent:4.5,recipePercent:8,catalystPercent:15,gemPityClears:32},
+      {bossId:'BOSS_EXP_SPHINX',name:'The Veiled Sphinx',chancePercent:50,gemFamilies:['effect_momentum','effect_flow','effect_benediction','stat_precision'],rawGemPercent:4.5,recipePercent:8,catalystPercent:15,gemPityClears:32},
     ]:[],rewardBudgetState:coopPolicyText(language,'rewardCadence'),
   }));
   const role=character?roles[character.classId]:'damage',characterId=character?.id??'fixture-character',level=characterLevel;

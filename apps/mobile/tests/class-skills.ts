@@ -56,7 +56,7 @@ shade.account={...shade.account,monsterMasteryPoints:{...(shade.account.monsterM
 const normalized=normalizeClassSkills('IRONWARDEN',[{skillId:'guardcraft',xp:NaN,level:100},{skillId:'spellcraft',xp:MAX_CLASS_SKILL_XP}]);ok(normalized.every(s=>s.level===1),'invalid XP and cross-class skills discarded');
 const legacyDrill=normalizeClassDrills({lastClaimAtMs:now,progressMs:0,focus:'balanced',xpPerDrill:8});ok(legacyDrill?.xpPerDrill===CLASS_DRILL_BASE_XP,'legacy slow drill snapshots upgrade to the current baseline');
 const a=awardClassSkillXp(fresh().character!,15,'primary');const b=awardClassSkillXp(a.character,15,'secondary');ok(b.character.classSkills!.every(s=>s.xp===15),'balanced fractional XP is retained, even for legacy focus arguments');
-rejects(()=>validateGameCommand({type:'class_focus',args:{focus:'primary',xp:1000}}),'forged XP rejected');rejects(()=>executeGameCommand(fresh(),{type:'class_focus',args:{focus:'fake'}},now),'invalid focus rejected');
+rejects(()=>validateGameCommand({type:'class_focus',args:{focus:'primary',xp:1000}}),'forged XP rejected');const ignored=executeGameCommand(fresh(),{type:'class_focus',args:{focus:'fake'}},now).state;ok(awardClassSkillXp(ignored.character!,100).awards.every(row=>row.xp===50),'obsolete invalid focus is a no-op and cannot change XP allocation');
 const nearCap=fresh();nearCap.character!.classSkills=classSkillsFor('IRONWARDEN').map(d=>({skillId:d.id,xp:MAX_CLASS_SKILL_XP-1,level:99}));const capClaim=claimActivity(startClassTraining(nearCap,now),now+3600000);ok(capClaim.reward.trainingActions===1,'stop counting drills when both skills cap');
 // 2.0 preserves two internal XP banks but exposes one Combat level.
 for(const focus of ['secondary','balanced','primary'] as const){

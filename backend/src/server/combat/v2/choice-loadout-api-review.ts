@@ -53,6 +53,10 @@ export async function handlePrivateChoiceLoadoutV2(deps:Deps,authorization:strin
    const selected=parseLoadoutExtrasV2(r.selected);if(!selected)return error(400,'invalid_command',true);
    request={...common,action:'extras',selected};
   }
+  else if(r.action==='tree_route'&&exact(r,['action','slot','expectedRevision','nodeIds'])){
+   if(!Array.isArray(r.nodeIds)||!r.nodeIds.length||r.nodeIds.length>59||r.nodeIds.some(n=>!id(n))||new Set(r.nodeIds).size!==r.nodeIds.length)return error(400,'invalid_command',true);
+   request={...common,action:'tree_route',nodeIds:[...r.nodeIds]};
+  }
   else if(r.action==='tree'&&exact(r,['action','slot','expectedRevision','operation'])&&record(r.operation)){
    const op=r.operation;
    if(op.kind==='reset'&&exact(op,['kind']))request={...common,action:'tree',operation:{kind:'reset'}};

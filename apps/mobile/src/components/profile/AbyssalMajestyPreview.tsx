@@ -1,42 +1,20 @@
 import {memo,useMemo,useState,type ReactNode} from 'react';
-import {Animated,Image,Pressable,StyleSheet,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
+import {Animated,Image,StyleSheet,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
-import {useUltraLuxePetReaction} from './UltraLuxePetReaction';
 import {AbyssalBorderLight} from './AbyssalBorderLight';
 import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
-import {ABYSSAL_BOXES as B,ABYSSAL_STAGE as S,ABYSSAL_BUDGET as Q,ABYSSAL_CYCLE_MS,ABYSSAL_MOTE_PATHS,ABYSSAL_POSE_ATLAS,ABYSSAL_REACTION,abyssalPoseTimeline,abyssalPoseCell,abyssalAwakeningCurve,abyssalPetMode,abyssalStageSupported} from '../../core/abyssal-showcase-layout';
+import {ABYSSAL_BOXES as B,ABYSSAL_STAGE as S,ABYSSAL_BUDGET as Q,ABYSSAL_CYCLE_MS,ABYSSAL_MOTE_PATHS,abyssalAwakeningCurve,abyssalStageSupported} from '../../core/abyssal-showcase-layout';
 
 /** Review component only. All artwork is supplied by its caller; no release registration. */
 export type AbyssalSceneAssets={
- background:ImageSourcePropType;border:ImageSourcePropType;leviathan?:ImageSourcePropType;idleAtlas?:ImageSourcePropType;
+ background:ImageSourcePropType;border:ImageSourcePropType;
  tide:ImageSourcePropType;mote:ImageSourcePropType;aura:ImageSourcePropType;
 };
 type Props={assets:AbyssalSceneAssets;equippedPetId?:string|null;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
 const CURVE=abyssalAwakeningCurve();
-const IDLE_PHASE=Array.from({length:49},(_,i)=>i/48);
-const periodic=(t:number)=>t===1?0:t;
-const IDLE_LIFT=IDLE_PHASE.map(t=>-1.5*(1-Math.cos(2*Math.PI*6*periodic(t)))/2);
-const IDLE_TILT=IDLE_PHASE.map(t=>1.4*Math.sin(2*Math.PI*4*periodic(t))+'deg');
 const pos=(k:number,x:number,y:number,w:number,h:number)=>({position:'absolute' as const,left:x*k,top:y*k,width:w*k,height:h*k});
 const box=(k:number,b:{x:number;y:number;w:number;h:number})=>pos(k,b.x,b.y,b.w,b.h);
 
-const POSES=abyssalPoseTimeline();
-/** Optional idle sprite atlas uses the same clock; no additional timer.
- * Clip to a single padded cell; static mode renders the standalone pose instead. */
-const AbyssalPoseSprite=memo(function AbyssalPoseSprite({source,clock,width,height}:{source:ImageSourcePropType;clock:Animated.Value;width:number;height:number}){
- const a=ABYSSAL_POSE_ATLAS,ratio=Math.min(width/a.frameWidth,height/a.frameHeight);
- const w=a.frameWidth*ratio,h=a.frameHeight*ratio;
- const phase=useMemo(()=>Animated.modulo(Animated.multiply(clock,a.cycles),1),[clock,a.cycles]);
- const [x,y]=useMemo(()=>[
-  phase.interpolate({inputRange:POSES.inputRange,outputRange:POSES.frames.map(f=>-abyssalPoseCell(f).column*w),extrapolate:'clamp'}),
-  phase.interpolate({inputRange:POSES.inputRange,outputRange:POSES.frames.map(f=>-abyssalPoseCell(f).row*h),extrapolate:'clamp'}),
- ] as const,[phase,w,h]);
- return <View pointerEvents="none" accessible={false} style={{width,height,alignItems:'center',justifyContent:'center'}}>
-  <View style={{width:w,height:h,overflow:'hidden'}}>
-   <Animated.Image source={source} resizeMode="stretch" fadeDuration={0} style={{position:'absolute',left:0,top:0,width:w*a.columns,height:h*a.rows,transform:[{translateX:x},{translateY:y}]}}/>
-  </View>
- </View>;
-});
 const Decorative=memo(function Decorative({children}:{children:ReactNode}){
  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>{children}</View>;
 });
@@ -56,53 +34,20 @@ const AbyssalTide=memo(function AbyssalTide({clock,k,assets}:{clock:Animated.Val
   {motion.motes.map((m,i)=><Animated.Image key={i} source={assets.mote} fadeDuration={0} resizeMode="contain" style={[pos(k,-r,-r,2*r,2*r),{opacity:m.opacity,transform:[{translateX:m.x},{translateY:m.y}]}]}/>)}
  </Decorative>;
 });
-const AbyssalPetReaction=memo(function AbyssalPetReaction({reaction,k,assets}:{reaction:Animated.Value;k:number;assets:AbyssalSceneAssets}){
- const {center,halo,bubbles,moteRadius:r}=ABYSSAL_REACTION;
- const effects=useMemo(()=>({
-  scale:reaction.interpolate({inputRange:[0,1],outputRange:[.75,halo.maxScale]}),
-  opacity:Animated.multiply(reaction,.72),
-  bubbles:bubbles.map(p=>({...p,xMotion:Animated.multiply(reaction,p.dx*k),yMotion:Animated.multiply(reaction,p.dy*k)})),
- }),[reaction,k,halo,bubbles]);
- return <Decorative>
-  <Animated.Image source={assets.aura} fadeDuration={0} resizeMode="contain" style={[pos(k,center.x-halo.w/2,center.y-halo.h/2,halo.w,halo.h),{opacity:effects.opacity,transform:[{scale:effects.scale}]}]}/>
-  {effects.bubbles.map((p,i)=><Animated.Image key={i} source={assets.mote} fadeDuration={0} resizeMode="contain" style={[pos(k,center.x+p.x-r,center.y+p.y-r,2*r,2*r),{opacity:reaction,transform:[{translateX:p.xMotion},{translateY:p.yMotion}]}]}/>)}
- </Decorative>;
-});
-const AbyssalPet=memo(function AbyssalPet({clock,k,assets,running,mode,alternatePetSource}:{clock:Animated.Value;k:number;assets:AbyssalSceneAssets;running:boolean;mode:'matching'|'alternate'|'none';alternatePetSource?:ImageSourcePropType}){
- const motion=useMemo(()=>{
-  if(!running||mode!=='matching')return null;
-  const lift=clock.interpolate({inputRange:IDLE_PHASE,outputRange:IDLE_LIFT.map(v=>v*k)});
-  const tideLift=clock.interpolate({inputRange:CURVE.phase,outputRange:CURVE.energy.map(e=>-1.5*e*k)});
-  const tilt=clock.interpolate({inputRange:IDLE_PHASE,outputRange:IDLE_TILT});
-  const aura=clock.interpolate({inputRange:CURVE.phase,outputRange:CURVE.energy.map(e=>.28+.55*e)});
-  return {lift:Animated.add(lift,tideLift),tilt,aura};
- },[running,clock,k,mode]);
- if(mode==='none')return null;
- if(mode==='alternate'&&alternatePetSource)return <Image source={alternatePetSource} fadeDuration={0} resizeMode="contain" style={box(k,B.alternate)}/>;
- if(mode!=='matching')return null;
- return <Decorative>
-  {motion?<Animated.Image source={assets.aura} fadeDuration={0} resizeMode="contain" style={[box(k,B.aura),{opacity:motion.aura}]}/>:<Image source={assets.aura} fadeDuration={0} resizeMode="contain" style={[box(k,B.aura),{opacity:.28}]}/>}
-  {motion&&assets.idleAtlas?<Animated.View style={[box(k,B.leviathan),{transform:[{translateY:motion.lift}]}]}><AbyssalPoseSprite source={assets.idleAtlas} clock={clock} width={B.leviathan.w*k} height={B.leviathan.h*k}/></Animated.View>:motion?<Animated.Image source={assets.leviathan} fadeDuration={0} resizeMode="contain" style={[box(k,B.leviathan),{transform:[{translateY:motion.lift},{rotate:motion.tilt}]}]}/>:<Image source={assets.leviathan} fadeDuration={0} resizeMode="contain" style={box(k,B.leviathan)}/>}
- </Decorative>;
-});
-export const AbyssalMajestyPreview=memo(function AbyssalMajestyPreview({assets,equippedPetId,alternatePetSource,petAccessibilityLabel,portrait,identity,badges,guild,fallback,fullSet=false,active=false,reduceMotion=false}:Props){
+export const AbyssalMajestyPreview=memo(function AbyssalMajestyPreview({assets,alternatePetSource,petAccessibilityLabel,portrait,identity,badges,guild,fallback,fullSet=false,active=false,reduceMotion=false}:Props){
  const [width,setWidth]=useState(0),{fontScale}=useWindowDimensions();
  const supported=abyssalStageSupported(width,fontScale);
  const {running}=useCosmeticMotionPolicy(active&&supported,reduceMotion);
  const clock=useLoopProgress(ABYSSAL_CYCLE_MS,running);
- const k=width/S.width,mode=abyssalPetMode(assets.leviathan?equippedPetId:undefined,!!alternatePetSource);
- const verifiedFullSet=fullSet&&mode==='matching';
- const reactionEnabled=running&&mode==='matching';
- const {reaction,trigger}=useUltraLuxePetReaction(reactionEnabled);
+ const k=width/S.width,verifiedFullSet=fullSet;
  return <View style={s.outer} onLayout={e=>{const next=e.nativeEvent.layout.width;setWidth(old=>Math.abs(old-next)<.5?old:next);}}>
   {!supported?fallback:<View style={[s.card,{height:S.height*k}]}>
    <Decorative>
     <Image source={assets.background} fadeDuration={0} resizeMode="cover" style={s.fill}/>
     {running?<AbyssalTide clock={clock} k={k} assets={assets}/>:null}
-    <AbyssalPet clock={clock} k={k} assets={assets} running={running} mode={mode} alternatePetSource={alternatePetSource}/>
-    {reactionEnabled?<AbyssalPetReaction reaction={reaction} k={k} assets={assets}/>:null}
+    {alternatePetSource?<Image source={alternatePetSource} fadeDuration={0} resizeMode="contain" style={box(k,B.alternate)}/>:null}
    </Decorative>
-   {reactionEnabled?<Pressable accessibilityRole="button" accessibilityLabel={petAccessibilityLabel??"Nhal'Zuun, the Abyssborn"} onPress={trigger} style={box(k,B.leviathan)}/>:mode!=='none'&&petAccessibilityLabel?<View accessible accessibilityLabel={petAccessibilityLabel} pointerEvents="none" style={box(k,mode==='matching'?B.leviathan:B.alternate)}/>:null}
+   {alternatePetSource&&petAccessibilityLabel?<View accessible accessibilityLabel={petAccessibilityLabel} pointerEvents="none" style={box(k,B.alternate)}/>:null}
    <View style={[box(k,B.plate),s.plate]}/>
    <View style={[box(k,B.portrait),s.portrait]}>{portrait}</View>
    <UltraLuxeIdentityMotionProvider clock={clock} fullSet={verifiedFullSet} active={running}>

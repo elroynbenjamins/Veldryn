@@ -11,7 +11,6 @@ const scene:CelestialPreviewAssets={
  orrery:require('../../assets/ascendant/celestial/celestial_orrery.webp'),
  star:require('../../assets/ascendant/celestial/celestial_star.webp'),
  corona:require('../../assets/ascendant/celestial/celestial_corona.webp'),
- fallbackGlow:require('../../assets/ascendant/celestial/celestial_fallback_glow.webp'),
 };
 
 export type CelestialAssetBundle={

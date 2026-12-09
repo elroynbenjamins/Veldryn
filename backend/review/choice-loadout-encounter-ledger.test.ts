@@ -22,9 +22,10 @@ async function main(){
  const db=new PGlite();
  try{
   await db.exec(`create role anon;create role authenticated;create role service_role;
-   create table public.characters(id uuid primary key,account_id uuid not null,class_id text not null,level integer not null);
+   create table public.characters(id uuid primary key,account_id uuid not null,class_id text not null,level integer not null,xp bigint not null default 0,gold bigint not null default 0);
+   create table public.character_wallets(character_id uuid primary key,gold bigint not null);
    create table public.online_game_states(account_id uuid primary key,character_id uuid,revision bigint not null,state jsonb);
-   insert into public.characters values ('${C}','${A}','${cls}',25);`);
+   insert into public.characters(id,account_id,class_id,level) values ('${C}','${A}','${cls}',25);`);
   await db.exec(readFileSync('docs/2-0/choice-loadout-storage-review.sql','utf8'));
   await db.exec(readFileSync('docs/2-0/choice-encounter-storage-review.sql','utf8'));
   const state=createCharacter(newGame(0),cls,'Ledger fixture');const c=state.character!;
@@ -80,6 +81,45 @@ async function main(){
   await assert.rejects(ledger.resolve(third),/snapshot_integrity/);
   assert.equal((await db.query('select * from private.combat_v2_choice_outcomes_review_v1')).rows.length,2);
   console.log('PASS: locked immutable reservation, exact replay after save/build changes, owner and request scope, atomic unique result, rollback and tamper rejection; no live grants');
+  // SQL contract fixture for the existing gameplay RPC. This is intentionally
+  // not a claim that the full deployed RPC has passed a staging rehearsal.
+  await db.query('insert into public.character_wallets values($1::uuid,$2)',[C,c.gold]);
+  await db.query('update public.characters set gold=$2,xp=$3 where id=$1::uuid',[C,c.gold,c.xp]);
+  await db.exec(`create function private.commerce_entitlements_v1(uuid) returns table(vip boolean,vip_plus boolean,supporter boolean) language sql as $select false,false,false$;
+   create table private.qa_reward_gameplay_calls(request_id text primary key,request_hash text not null);
+   create function public.commit_online_game_guild_pve_v1(a uuid,v bigint,gold_before bigint,rid text,h text,response jsonb,contrib jsonb,deleted uuid) returns jsonb language plpgsql as $
+   declare hero jsonb:=response#>'{state,character}'; cid uuid:=(hero->>'id')::uuid;begin
+    if deleted is not null or contrib<>'[]'::jsonb then raise exception 'unexpected arguments';end if;
+    insert into private.qa_reward_gameplay_calls values(rid,h);
+    update public.online_game_states set state=response->'state',revision=revision+1 where account_id=a and character_id=cid and revision=v;
+    if not found then raise exception 'stale_state';end if;
+    update public.character_wallets set gold=(hero->>'gold')::bigint where character_id=cid and gold=gold_before;
+    if not found then raise exception 'wallet_mismatch';end if;
+    update public.characters set gold=(hero->>'gold')::bigint,xp=(hero->>'xp')::bigint,level=(hero->>'level')::integer where id=cid and account_id=a;
+    if not found then raise exception 'owner_mismatch';end if;
+    return response;
+   end $;`);
+  const rewardLedger=createChoiceEncounterReviewLedgerV2(deps,true,{policyId:'fixture_reward_v1',approvedReview:true,quote:()=>({policyId:'fixture_reward_v1',characterXp:100,classXp:80,gold:12,items:[{itemId:'MOSS_FIBER',quantity:2}]})});
+  const winning={...req,reservationId:'ledger-win',encounter:{...req.encounter,enemies:[{...enemy,stats:{...enemy.stats,maxHp:1}}]}};
+  await rewardLedger.reserve(winning);
+  await assert.rejects(rewardLedger.settleRewards(winning),/outcome_required/);
+  const win=await rewardLedger.resolve(winning);assert.equal(win.receipt.victory,true);
+  await db.exec("alter table private.combat_v2_choice_rewards_review_v1 add constraint qa_fail check(reservation_id<>'ledger-win')");
+  await assert.rejects(rewardLedger.settleRewards(winning));
+  assert.equal((await db.query('select * from private.qa_reward_gameplay_calls')).rows.length,0);
+  assert.equal((await db.query('select revision::text from public.online_game_states')).rows[0].revision,'10');
+  await db.exec('alter table private.combat_v2_choice_rewards_review_v1 drop constraint qa_fail');
+  const credits=await Promise.all([rewardLedger.settleRewards(winning),rewardLedger.settleRewards(winning)]);
+  assert.equal(credits.filter(x=>x.duplicate).length,1);assert.deepEqual(credits[0].receipt,credits[1].receipt);
+  assert.equal((await db.query('select * from private.qa_reward_gameplay_calls')).rows.length,1);
+  const credited=(await db.query<{revision:string;state:typeof state}>('select revision::text,state from public.online_game_states')).rows[0];
+  assert.equal(credited.revision,'11');assert.equal(credited.state.character!.gold,c.gold+12);assert.equal(credited.state.character!.xp,c.xp+100);
+  assert.equal(credited.state.character!.classSkills!.reduce((sum,x)=>sum+x.xp,0),c.classSkills!.reduce((sum,x)=>sum+x.xp,0)+80);
+  assert.equal(credited.state.inventory.stacks.filter(x=>x.itemId==='MOSS_FIBER').reduce((n,x)=>n+x.quantity,0),state.inventory.stacks.filter(x=>x.itemId==='MOSS_FIBER').reduce((n,x)=>n+x.quantity,0)+2);
+  assert.equal((await db.query('select * from private.combat_v2_choice_rewards_review_v1')).rows.length,1);
+  // An outcome reserved without an approved reward policy cannot be credited.
+  await assert.rejects(ledger.settleRewards(scope),/not_victorious|reward_policy_missing/);
+  console.log('PASS: frozen reward quote, actual canonical gameplay SQL contract, rollback across wallet/XP/loot and receipt, one credit on concurrent retries');
  }finally{await db.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

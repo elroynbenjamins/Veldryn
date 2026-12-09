@@ -3,6 +3,7 @@
  * immutable reservation, never a new choice, current gear or caller outcome.
  * This module is not mounted. The schema deliberately cannot credit players. */
 import {createHash} from 'node:crypto';
+import {commitFrozenChoiceRewardReviewV2,validateChoiceRewardQuoteV2,type FrozenChoiceRewardQuoteV2,type ChoiceRewardCommitProofV2} from './choice-loadout-reward-commit';
 import {projectFrozenChoiceLiveEquipmentV2} from './choice-loadout-live-equipment';
 import {enemyV2SnapshotDigest as digest} from '../src/server/combat/v2/enemy-engine-authority';
 import {prepareChoiceEncounterV2,type ChoiceEnemySource} from '../src/server/combat/v2/choice-progression-engine-authority';
@@ -18,11 +19,14 @@ const sha=/^[0-9a-f]{64}$/;
 type Scope={accountId:string;characterId:string;reservationId:string};
 type Request=Scope&{actorId:string;encounter:Omit<CombatInput,'players'>;enemySources:readonly ChoiceEnemySource[]};
 type Frozen={schema:'choice-encounter-review-v1';requestDigest:string;source:LockedChoiceEncounterV2;
- input:CombatInput;enemySources:readonly ChoiceEnemySource[];equipmentDigest:string;compiledDigest:string;effectDigest:string;digest:string};
+ input:CombatInput;enemySources:readonly ChoiceEnemySource[];equipmentDigest:string;compiledDigest:string;effectDigest:string;rewardQuote?:FrozenChoiceRewardQuoteV2;digest:string};
 type Receipt=Scope&{snapshotDigest:string;victory:boolean;reason:string;durationMs:number;eventDigest:string;
  playerHp:number;playerMaxHp:number;enemyHp:number;rewardStatus:'not_granted';digest:string};
 type Row={request_digest:string;snapshot_digest:string;payload:Frozen};
 type OutcomeRow={outcome_digest:string;receipt:Receipt};
+type RewardReceipt=Scope&{snapshotDigest:string;outcomeDigest:string;policyId:string;proof:ChoiceRewardCommitProofV2;digest:string};
+type RewardRow={receipt_digest:string;receipt:RewardReceipt};
+type RewardPolicy={policyId:string;approvedReview:true;quote:(source:LockedChoiceEncounterV2,input:CombatInput,enemySources:readonly ChoiceEnemySource[])=>FrozenChoiceRewardQuoteV2|null};
 const cloneJson=<T>(value:T):T=>JSON.parse(JSON.stringify(value));
 function assertScope(scope:Scope){if(!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||!id.test(scope.reservationId))fail('scope');}
 function verifyFrozen(row:Row,scope:Scope){
@@ -41,9 +45,10 @@ function verifyReceipt(row:OutcomeRow,f:Frozen,scope:Scope){
   r.snapshotDigest!==f.digest||r.rewardStatus!=='not_granted'||!sha.test(r.eventDigest))return fail('receipt_integrity');
  return r;
 }
-export function createChoiceEncounterReviewLedgerV2(deps:ChoiceLoadoutSqlDepsV2,reviewOnly=false){
+export function createChoiceEncounterReviewLedgerV2(deps:ChoiceLoadoutSqlDepsV2,reviewOnly=false,rewardPolicy?:RewardPolicy){
  if(reviewOnly!==true||process.env.NODE_ENV==='production')return fail('disabled');
  const choices=transactionalChoiceLoadoutsV2(deps);
+ if(rewardPolicy&&(rewardPolicy.approvedReview!==true||typeof rewardPolicy.quote!=='function'||!/^[A-Za-z0-9_-]{1,100}$/.test(rewardPolicy.policyId)))return fail('reward_policy');
  async function locked<T>(scope:Scope,run:(tx:CombatV2RewardSqlTransaction)=>Promise<T>){
   assertScope(scope);const tx=await deps.pool.connect();let open=false;
   try{await tx.query('BEGIN');open=true;
@@ -82,8 +87,11 @@ export function createChoiceEncounterReviewLedgerV2(deps:ChoiceLoadoutSqlDepsV2,
       // and effect digests. Nothing is exposed or credited here.
       let compiledDigest='',effectDigest='';
       prepareChoiceEncounterV2(input,[projection.source],req.enemySources,(_i,_p,_e,c,_g,e)=>{compiledDigest=c;effectDigest=e;return true;});
+      const quoted=rewardPolicy?.quote(cloneJson(source),cloneJson(input),cloneJson(req.enemySources));
+      if(quoted&&(quoted.policyId!==rewardPolicy?.policyId))return fail('reward_policy');
+      const rewardQuote=quoted?cloneJson(validateChoiceRewardQuoteV2(quoted)):undefined;
       const body={schema:'choice-encounter-review-v1' as const,requestDigest,source,input,enemySources:req.enemySources,
-       equipmentDigest:projection.evidenceDigest,compiledDigest,effectDigest};
+       equipmentDigest:projection.evidenceDigest,compiledDigest,effectDigest,...(rewardQuote?{rewardQuote}:{})};
       const snapshot:Frozen=cloneJson({...body,digest:digest(body)});
       const result=await tx.query<Row>('insert into private.combat_v2_choice_encounters_review_v1(reservation_id,account_id,character_id,request_digest,snapshot_digest,payload) values($1,$2::uuid,$3::uuid,$4,$5,$6::jsonb) on conflict(reservation_id) do nothing returning request_digest,snapshot_digest,payload',
        [req.reservationId,req.accountId,req.characterId,requestDigest,snapshot.digest,JSON.stringify(snapshot)]);
@@ -97,6 +105,45 @@ export function createChoiceEncounterReviewLedgerV2(deps:ChoiceLoadoutSqlDepsV2,
     const committed=await retry(req,requestDigest);if(committed)return {reservation:committed,duplicate:true};throw e;
    }
    if(!frozen)return fail('reservation_write');return {reservation:frozen,duplicate:false};
+  },
+  /** Credit only a verified, already resolved victory using its original
+   * frozen server-authored quote. Separate from outcome creation so a
+   * failed credit is recoverable without rerolling the fight or loot. */
+  async settleRewards(scope:Scope){
+   return locked(scope,async tx=>{
+    const f=await readFrozen(tx,scope);if(!f)return fail('not_found');
+    const outcomes=await tx.query<OutcomeRow>('select outcome_digest,receipt from private.combat_v2_choice_outcomes_review_v1 where reservation_id=$1 and account_id=$2::uuid and character_id=$3::uuid',[scope.reservationId,scope.accountId,scope.characterId]);
+    if(outcomes.rows.length!==1)return fail('outcome_required');
+    const outcome=verifyReceipt(outcomes.rows[0],f,scope);
+    if(!outcome.victory||outcome.reason!=='victory'||outcome.enemyHp!==0)return fail('not_victorious');
+    if(!f.rewardQuote)return fail('reward_policy_missing');
+    const quote=validateChoiceRewardQuoteV2(f.rewardQuote);
+    const check=(row:RewardRow)=>{
+     const r=row.receipt,{digest:hash,...body}=r;
+     if(hash!==row.receipt_digest||digest(body)!==hash||r.accountId!==scope.accountId||r.characterId!==scope.characterId||
+      r.reservationId!==scope.reservationId||r.snapshotDigest!==f.digest||r.outcomeDigest!==outcome.digest||r.policyId!==quote.policyId||
+      r.proof.gold!==quote.gold||r.proof.characterXp!==quote.characterXp||digest(r.proof.items)!==digest(quote.items))return fail('reward_receipt_integrity');
+     return r;
+    };
+    const prior=await tx.query<RewardRow>('select receipt_digest,receipt from private.combat_v2_choice_rewards_review_v1 where reservation_id=$1 and account_id=$2::uuid and character_id=$3::uuid',[scope.reservationId,scope.accountId,scope.characterId]);
+    if(prior.rows.length>1)return fail('duplicate_reward');
+    if(prior.rows.length)return {receipt:check(prior.rows[0]),duplicate:true};
+    // Reproduce the stored victory, not just its hash. Never pay a caller
+    // supplied combat result or an unverified outcome row.
+    const prepared=prepareChoiceEncounterV2(cloneJson(f.input),[cloneJson(f.source.selected.source)],cloneJson(f.enemySources),
+     (_i,_p,_e,c,_g,e)=>c===f.compiledDigest&&e===f.effectDigest);
+    const combat=simulateCombatWithServerAuthoritiesV2(prepared.input,{choice:prepared.authority,aiPolicy:'tactical'});
+    if(!combat.victory||combat.reason!==outcome.reason||combat.durationMs!==outcome.durationMs||
+     combat.players[0].hp!==outcome.playerHp||combat.enemies[0].hp!==outcome.enemyHp||
+     createHash('sha256').update(JSON.stringify(combat.events)).digest('hex')!==outcome.eventDigest)return fail('outcome_replay_mismatch');
+    const proof=await commitFrozenChoiceRewardReviewV2(tx,scope,f.digest,outcome.digest,quote,true);
+    const body={reservationId:scope.reservationId,accountId:scope.accountId,characterId:scope.characterId,snapshotDigest:f.digest,outcomeDigest:outcome.digest,policyId:quote.policyId,proof};
+    const receipt={...body,digest:digest(body)};
+    const inserted=await tx.query<RewardRow>('insert into private.combat_v2_choice_rewards_review_v1(reservation_id,account_id,character_id,snapshot_digest,outcome_digest,receipt_digest,receipt) values($1,$2::uuid,$3::uuid,$4,$5,$6,$7::jsonb) returning receipt_digest,receipt',
+     [scope.reservationId,scope.accountId,scope.characterId,f.digest,outcome.digest,receipt.digest,JSON.stringify(receipt)]);
+    if(inserted.rows.length!==1)return fail('reward_write');
+    return {receipt:check(inserted.rows[0]),duplicate:false};
+   });
   },
   async resolve(scope:Scope){
    return locked(scope,async tx=>{

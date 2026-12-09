@@ -2,6 +2,7 @@ import {createCharacter,newGame} from '../src/core/game';
 import {monsterMasteryKillsForRank} from '../src/core/monster-mastery';
 import {COMBAT_COMPANIONS,combatCompanionDef} from '../src/content/combat-companions';
 import {companionUnlockRequirementMet,reconcileCombatCompanionUnlocks} from '../src/core/combat-companions';
+import {companionRequirementProgress} from '../src/core/companion-presentation';
 
 function fail(message:string):never{throw new Error(message)}
 function ok(value:unknown,message:string){if(!value)fail(message)}
@@ -76,6 +77,15 @@ all={...all,
 };
 for(const [id] of assignmentTargets)ok(companionUnlockRequirementMet(all,combatCompanionDef(id)!.unlockRequirements[0]!),`${id} Sanctuary requirement is reachable`);
 for(const [id] of bondTargets)ok(companionUnlockRequirementMet(all,combatCompanionDef(id)!.unlockRequirements[0]!),`${id} Bond requirement is reachable`);
+// A fresh account can recruit all four without any retired Trial or scouting receipts.
+for(const [id,source,bond] of [['UNIT_014','UNIT_013',4],['UNIT_015','UNIT_013',6],['UNIT_019','UNIT_017',6],['UNIT_023','UNIT_021',7]] as const){
+ const req=combatCompanionDef(id)!.unlockRequirements[0]!;
+ const fresh=(level:number)=>({...all,account:{...all.account,companionUnlockProgress:{},unlockedCombatCompanionIds:[source],combatCompanionProgress:{[source]:{level:10,xp:0,ascensionTier:0,bondLevel:level,bondXp:0,bondTraitUnlocked:false,obtainedAtMs:1}}}});
+ ok(!companionUnlockRequirementMet(fresh(bond-1),req),id+' must not recruit below Bond threshold');
+ ok(companionUnlockRequirementMet(fresh(bond),req),id+' should recruit through Bond without scouting');
+ ok(companionRequirementProgress(fresh(bond),req).complete,id+' UI should match eligibility');
+ ok(reconcileCombatCompanionUnlocks(fresh(bond),1000).account.unlockedCombatCompanionIds?.includes(id),id+' should be automatically recruited');
+}
 all=reconcileCombatCompanionUnlocks(all,1000);
 for(const id of ['UNIT_013','UNIT_014','UNIT_015','UNIT_017','UNIT_018','UNIT_019','UNIT_021','UNIT_022','UNIT_023'])ok(all.account.unlockedCombatCompanionIds?.includes(id),`${id} unlocks through its authored regional route`);
 for(const [id] of prestigeTargets)ok(!all.account.unlockedCombatCompanionIds?.includes(id),`${id} remains reserved for its special challenge`);

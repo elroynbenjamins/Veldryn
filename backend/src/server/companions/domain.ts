@@ -138,7 +138,7 @@ export interface CompanionProvingGroundChallengeDefinition{
 export interface CompanionProvingGroundState{weekKey:string;progress:Record<string,number>;completedIds:string[];claimedIds:string[];}
 
 export type CompanionUnlockRequirementType='trial_floor'|'special_boss_clear'|'boss_clear_count'|'region_completion'|'event_completion'|'companion_owned'|'companion_role_owned'|'companion_bond_total'|'companion_level_total'|'achievement'|'currency_cost'|'mastery'|'reputation'|'event_challenge';
-export interface CompanionAdvancedUnlockRequirement{type:CompanionUnlockRequirementType;target?:string;amount?:number;value?:string|number|boolean;originId?:string;legacyTrialFloor?:number;description:string;}
+export interface CompanionAdvancedUnlockRequirement{type:CompanionUnlockRequirementType;target?:string;amount?:number;value?:string|number|boolean;originId?:string;legacyTrialFloor?:number;alternativeRegionalLevelTotal?:number;description:string;}
 export interface CompanionSpecialChallengeDefinition{id:string;name:string;bossId:string;rewardCompanionId:string;requirements:CompanionAdvancedUnlockRequirement[];recommendedTeamPower:number;teamRestrictions?:CompanionTrialRestriction[];}
 export interface CompanionUnlockFacts{
   highestTrialFloor:number;specialBossClears:Set<string>;bossClearCounts:Record<string,number>;regionCompletion:Set<string>;eventCompletion:Set<string>;ownedCompanionIds:Set<string>;

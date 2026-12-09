@@ -1,0 +1,78 @@
+# Branch-scoped build only. No database connection, secrets or deployments.
+name: Profile portrait candidate reconciliation
+on:
+  push:
+    branches: ['elroynbenjamins-profile-icons-v2-full-rework']
+    paths:
+      - '.github/workflows/profile-portrait-candidate-reconcile.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: profile-portrait-candidate-reconcile
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/elroynbenjamins-profile-icons-v2-full-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Register reviewed SQL drafts with pinned CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          (cd backend && supabase migration new --help)
+          for name in retire_creature_profile_icons_v1 profile_portrait_grants_v2 guildmaster_female_profile_icon_v1; do
+            shopt -s nullglob
+            existing=(backend/supabase/migrations/*_"$name".sql)
+            if (( ${#existing[@]} == 0 )); then
+              (cd backend && supabase migration new "$name")
+              sleep 1
+              existing=(backend/supabase/migrations/*_"$name".sql)
+            fi
+            test "${#existing[@]}" = 1
+            cp "backend/supabase/drafts/$name.sql" "${existing[0]}"
+            cmp "backend/supabase/drafts/$name.sql" "${existing[0]}"
+            echo "Registered ${existing[0]}"
+          done
+          node tools/validate-recent-migration-versions.mjs
+      - name: Build and verify canonical gameplay and coop Edge
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+      - name: Commit only candidate migration files and generated bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="$GITHUB_REF_NAME"
+          test "$branch" = elroynbenjamins-profile-icons-v2-full-rework
+          git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "origin/$branch")"
+          for name in retire_creature_profile_icons_v1 profile_portrait_grants_v2 guildmaster_female_profile_icon_v1; do
+            git add backend/supabase/migrations/*_"$name".sql
+          done
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+          unexpected=$(git diff --cached --name-only | grep -Ev '^backend/supabase/(functions/(gameplay|coop)/index\.ts|migrations/[0-9]{14}_(retire_creature_profile_icons_v1|profile_portrait_grants_v2|guildmaster_female_profile_icon_v1)\.sql)$' || true)
+          test -z "$unexpected"
+          if git diff --cached --quiet; then echo 'Candidate already reconciled'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'build: register rehearsed portrait migrations and reconcile Edge bundles'
+          git push origin "HEAD:refs/heads/$branch"
+          echo 'Generation only; no staging or production deployment. Fresh full CI required on resulting SHA.'

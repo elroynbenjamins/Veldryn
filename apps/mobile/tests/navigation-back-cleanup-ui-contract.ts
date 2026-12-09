@@ -7,7 +7,7 @@ const forge=read('src/components/SmithingCollection.tsx');
 const unlocks=read('src/screens/NewUnlocksScreen.tsx');
 const settings=read('src/screens/SettingsScreen.tsx');
 const app=read('App.tsx');
-const companionPanel=read('src/components/CombatCompanionPanel.tsx');
+const companionPanel=read('src/components/CompanionHubV2.tsx');
 const companionScreen=read('src/screens/CompanionsScreen.tsx');
 ok(!skills.includes('<DetailBack')&&!skills.includes('function DetailBack'),'Skills details must not show an All skills back button');
 ok(!forge.includes('‹  {gl(\'Skills\')}'),'Forge header must not show a redundant back button');
@@ -19,6 +19,6 @@ ok(app.includes("if(destination==='Skills'&&selectedSkill)")&&app.includes('setS
 ok(app.includes("if(tab==='Skills'&&selectedSkill&&!skillsOpenedAsLink)"),'Android back-navigation for Skills should remain available');
 ok(!app.includes('s.backBar')&&!app.includes('s.backButton')&&!app.includes('s.backTitle'),'All secondary screens, including Store and Codex, omit the redundant global Back/title bar');
 ok(app.includes('<PrimaryNavigation destinations={primaryTabs}')&&app.includes('backSwipe.panHandlers'),'Bottom tabs and dock-only edge-swipe Back navigation remain available');
-ok(companionPanel.includes("const sections=['Collection','Training','Sanctuary','Trials','Expeditions']")&&companionPanel.includes('accessibilityRole="tablist"'),'The Companion internal tab navigation must remain available');
-ok(companionScreen.includes('<CombatCompanionPanel state={state}')&&app.includes("BackHandler.addEventListener('hardwareBackPress',()=>foodGuideActive||goBack())"),'Removing the visible Back bar must preserve Companion content and Android hardware Back behavior');
+ok(companionPanel.includes('accessibilityRole="tablist"')&&companionPanel.includes('accessibilityRole="tab"')&&companionPanel.includes('onNavigationChange?.({section:page??\'Collection\'')&&companionPanel.includes('initialNavigation?.section'),'The 2.0 Companion Hub retains role tabs and persists internal navigation');
+ok(companionScreen.includes('<CompanionHubV2 state={state}')&&app.includes("BackHandler.addEventListener('hardwareBackPress',()=>foodGuideActive||goBack())"),'Removing the visible Back bar must preserve Companion content and Android hardware Back behavior');
 console.log('PASS: back-button cleanup retains skill/settings navigation and Android Back.');

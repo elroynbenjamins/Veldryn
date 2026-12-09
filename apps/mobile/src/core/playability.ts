@@ -9,7 +9,7 @@ import {equipmentCraftAvailability} from './equipment-crafting-queue';
 import {processingAvailability} from './processing';
 import {isWinterHearthLightRecipe} from './winter-hearth-2026';
 import {applyCharacterLoadoutFull,characterLoadoutSlotCount,normalizeCharacterLoadouts} from './character-loadouts';
-import {reviewActivityLoadoutRoute} from './activity-loadout-routing-review';
+import {resolveActivityLoadoutRoute} from './activity-loadout-routing';
 
 function resolveCategory(next:{kind:'combat'|'gathering';id:string}):ActivityLoadoutCategory|undefined{
  if(next.kind==='combat')return 'combat';
@@ -28,7 +28,7 @@ export function transitionActivity(state:GameState,nowMs:number,next?:{kind:'com
     if(category){
       const slotCount=characterLoadoutSlotCount(stopped);
       const presets=normalizeCharacterLoadouts(stopped.character!.savedLoadouts,stopped.character!.classId,slotCount);
-      const route=reviewActivityLoadoutRoute({slotCount,autoSwitch:true,activity:category,
+      const route=resolveActivityLoadoutRoute({slotCount,autoSwitch:true,activity:category,
         bindings:stopped.character!.activityLoadoutBindings??[],
         availablePresets:presets.map(p=>({id:p.id,slotIndex:p.slotIndex}))});
       if(route.decision==='candidate'&&route.presetId){

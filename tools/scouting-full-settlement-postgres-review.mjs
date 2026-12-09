@@ -9,6 +9,7 @@ const {createScoutingRuntimeReview}=require('../apps/mobile/.core-build/backend/
 const {newGame,createCharacter}=require('../apps/mobile/.core-build/apps/mobile/src/core/game.js');
 const {totalXpAtLevel}=require('../apps/mobile/.core-build/apps/mobile/src/core/progression.js');
 const {defaultCompanionSanctuary}=require('../apps/mobile/.core-build/apps/mobile/src/core/combat-companions.js');
+const {applyScoutingGameReview,loadScoutingGameReview,emptyScoutingHistory}=require('../apps/mobile/.core-build/backend/online/scouting-game-save-codec-review.js');
 // Test-only pinned psql transport; no package dependency or hosted credentials.
 // All parameters are fixed synthetic fixture values or trusted engine outputs.
 const literal=v=>{
@@ -78,6 +79,21 @@ assert.equal((await repo.snapshot(A,C)).account.level,20);
 const camp={accountId:A,characterId:C,requestId:'camp_real_001',nowMs:0,command:{kind:'camp',missionId:'MISSION_SCOUT_2H',companionIds:['UNIT_001'],earnExplorationXp:true,food:[{itemId:'TRAVEL_RATION',quantity:34}]}};
 const saved=async()=>{const [r]=await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]);const [w]=await read('select gold::text as gold from public.character_wallets where character_id=$1',[C]);return {...r,wallet:Number(w.gold)}};
 const initial=await saved();
+// Exercise the canonical save bridge with trusted synthetic regional counter
+// transitions, independently of the actual Asterfall camp tested below.
+const recruitmentGame=structuredClone(initial.state);
+recruitmentGame.account.companionUnlockProgress={'COMPANION_MISSIONS:REG_SUNSCAR':3,'COMPANION_S_GRADE:REG_SUNSCAR':1};
+const recruitmentAccount={version:'account-exploration-v1',accountId:A,xp:totalXpAtLevel(20),level:20,creditedDiscoveryIds:[],retainedSlots:1,sourceCharacterIds:[C]};
+const recruitmentBefore=loadScoutingGameReview(recruitmentGame,recruitmentAccount,{[C]:{accountId:A,characterId:C,explorationLevel:20,explorationXp:recruitmentAccount.xp,discoveredRouteIds:[],visitedZoneIds:[]}}, {[C]:[]},emptyScoutingHistory(),initial.wallet);
+assert.ok(!applyScoutingGameReview(recruitmentGame,recruitmentBefore,recruitmentBefore,Date.now()).account.unlockedCombatCompanionIds.includes('UNIT_014'));
+const recruitmentAfter=structuredClone(recruitmentBefore);
+recruitmentAfter.ledger.companionUnlockProgress={'COMPANION_MISSIONS:REG_SUNSCAR':4,'COMPANION_S_GRADE:REG_SUNSCAR':2};
+const recruited=applyScoutingGameReview(recruitmentGame,recruitmentBefore,recruitmentAfter,Date.now());
+assert.ok(recruited.account.unlockedCombatCompanionIds.includes('UNIT_014'),'fourth regional scouting claim must immediately recruit Oasis Djinnling');
+assert.ok(recruited.account.unlockedCombatCompanionIds.includes('UNIT_015'),'second regional S grade must immediately recruit Solar Scarab');
+assert.ok(!recruited.account.unlockedCombatCompanionIds.includes('UNIT_016'),'Prestige reward still requires its own challenge');
+assert.equal(recruited.account.unlockedCombatCompanionIds.filter(id=>id==='UNIT_014').length,1);
+assert.ok(!recruitmentGame.account.unlockedCombatCompanionIds.includes('UNIT_014'),'the pre-claim save must remain unchanged');
 failSave=true;
 try{await assert.rejects(repo.dispatch(camp),/injected_save_failure/);}finally{failSave=false;}
 assert.deepEqual(await saved(),initial);
@@ -110,6 +126,7 @@ assert.deepEqual(paid[0].reward,paid[1].reward);
 const after=await saved(),reward=paid[0].reward.companionReward;
 assert.equal(after.wallet,700+reward.gold);
 assert.equal(after.state.character.gold,after.wallet);
+assert.equal(after.state.account.companionUnlockProgress?.['COMPANION_MISSIONS:REG_001'],(debited.state.account.companionUnlockProgress?.['COMPANION_MISSIONS:REG_001']??0)+1,'a real camp claim increments regional recruitment progress exactly once');
 assert.equal(Number(after.revision),Number(debited.revision)+1);
 assert.equal((await read('select assignment_id from public.scouting_claims_v1 where account_id=$1',[A])).length,1);
 assert.equal((await repo.resolve({accountId:A,characterId:C,command:{operation:'claim',requestId:claim.requestId,assignmentId:camp.requestId}})).outcome,'committed');

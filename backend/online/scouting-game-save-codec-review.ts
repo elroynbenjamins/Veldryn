@@ -6,6 +6,7 @@ import type {ScoutLedger} from '../../apps/mobile/src/core/exploration-scouting-
 import type {AccountExploration} from '../../apps/mobile/src/core/exploration-account-review';
 import type {ScoutState} from '../../apps/mobile/src/core/exploration-scouting-review';
 import {companionOwned} from '../../apps/mobile/src/core/companion-runtime';
+import {reconcileCombatCompanionUnlocks} from '../../apps/mobile/src/core/combat-companions';
 import {routeRewards} from '../../apps/mobile/src/core/game';
 import {GATHERING} from '../../apps/mobile/src/content/skills';
 import {ITEMS} from '../../apps/mobile/src/content/items';
@@ -82,6 +83,11 @@ export function applyScoutingGameReview(game:GameState,before:ScoutingTransactio
  if(!same(b.bondstoneWeek,a.bondstoneWeek)&&a.bondstoneWeek){result.account.companionAssignmentBondstoneWeek=a.bondstoneWeek.week;result.account.companionAssignmentBondstones=amount(a.bondstoneWeek.used);}
  if(!same(b.companionOverflow,a.companionOverflow))result.account.companionOverflow=a.companionOverflow;
  if(b.companionMasteryXp!==a.companionMasteryXp)result.account.companionMasteryXp=a.companionMasteryXp;
- if(!same(b.companionUnlockProgress,a.companionUnlockProgress))result.account.companionUnlockProgress=a.companionUnlockProgress;
+ if(!same(b.companionUnlockProgress,a.companionUnlockProgress)){
+  result.account.companionUnlockProgress=a.companionUnlockProgress;
+  // Recruitment is part of the same authoritative save as the claimed scouting
+  // receipt. Never grant from dispatch, a read-only snapshot or a replay.
+  result=reconcileCombatCompanionUnlocks(result,now);
+ }
  return result;
 }

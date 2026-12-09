@@ -130,6 +130,24 @@ assert.deepEqual(liveRun(),liveCombat);
 assert.equal(liveCombat.combat.players[0].definition.stats.attackPower,projected.actor.stats.attackPower+1);
 assert.ok(liveCombat.combat.players[0].definition.effectGems?.some(g=>g.familyId==='effect_momentum'));
 assert.equal(liveCombat.releaseReady,false);
+// Reuse the live equipment adapter for two saved skill configurations.
+// Only the selected skill/variant/spec/talent IDs change, not the equipment,
+// ownership, tree allocation or account/character revision.
+const liveVariantSnapshot=make({...liveSnapshot.selected.selected,activeSkills:[skill('Windshot','Piercing')]});
+const liveVariant=simulateFrozenChoiceLiveEquipmentReviewV2(liveGame,liveVariantSnapshot,A,encounter,enemySources,proof=>proof.snapshot.digest===liveVariantSnapshot.digest,true);
+assert.deepEqual(liveVariant.evidence.copies,liveCombat.evidence.copies);
+assert.deepEqual(liveVariant.evidence.effectGems,liveCombat.evidence.effectGems);
+assert.notDeepEqual(liveVariant.combat.players[0].definition.abilities,liveCombat.combat.players[0].definition.abilities);
+assert.notDeepEqual(liveVariant.combat.events,liveCombat.combat.events);
+const liveSpecSnapshot=make({...liveSnapshot.selected.selected,specializationId:specializationIdV2(cls,'Pathfinder'),talentRanks:{[passive]:1}});
+const liveSpec=simulateFrozenChoiceLiveEquipmentReviewV2(liveGame,liveSpecSnapshot,A,encounter,enemySources,proof=>proof.snapshot.digest===liveSpecSnapshot.digest,true);
+assert.deepEqual(liveSpec.evidence.copies,liveCombat.evidence.copies);
+assert.equal(liveSpec.combat.players[0].definition.combatV2?.specializationId,specializationIdV2(cls,'Pathfinder'));
+assert.equal(liveSpec.combat.players[0].definition.combatV2?.passiveRanks?.[passive],1);
+assert.notDeepEqual(liveSpec.combat.players[0].definition.abilities,liveCombat.combat.players[0].definition.abilities);
+assert.notDeepEqual(liveSpec.combat.events,liveCombat.combat.events);
+assert.equal(liveVariant.releaseReady,false);assert.equal(liveSpec.releaseReady,false);
+console.log('PASS: saved variants, specialization and talent choices alter the actual review-engine replay while preserving equipped copies and gems');
 assert.throws(()=>simulateFrozenChoiceLiveEquipmentReviewV2(liveGame,liveSnapshot,A,encounter,enemySources,()=>false,true),/unverified_source/);
 assert.throws(()=>projectFrozenChoiceLiveEquipmentV2({...liveGame,revision:'10'},liveSnapshot,A),/scope/);
 assert.equal(JSON.stringify(liveGame),liveBefore);

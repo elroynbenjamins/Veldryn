@@ -68,3 +68,40 @@ const freshChoices=quickCosmeticSets(base);
 ok(retainedCollections.every(row=>!freshChoices.some(set=>set.id===row.id)),'fresh unowned account does not see retained sets in quick equip');
 ok(STANDARD_REWORK_REPLACEMENTS.every(row=>!ownerChoices.some(set=>set.id===row.setKey)),'unfinished replacements never appear in owner quick equip');
 console.log('PASS retained owner quick-equip and pending replacement visibility');
+
+
+// Every approved normal animated frame is present as a real image, not an
+// unresolved Git LFS pointer. Pin the approved bytes independently of readiness.
+import {readFileSync as readFrameAsset} from 'node:fs';
+import {createHash as frameHash} from 'node:crypto';
+const approvedFrames=[
+ ['profile-borders/animated-frostbound-chime-v2.webp',1024,576,241792,'705aba43d74abc5687b1fed7c42c63cd0e6da52677b5c4141eb13c6ae8939bc4'],
+ ['profile-cosmetics-wave2/tideborne/pearlframe.png',768,432,186012,'e1bae3f463f79ed821577c843897d9df2125ab8b71925eec948d4b07bbf70871'],
+ ['profile-borders/animated-briarbound-v2.webp',1024,576,300200,'9b8cbb27b3dd537a2a31d79e7123e2bae23c46074aab9dae6670a817991d7467'],
+ ['profile-borders/animated-amberglass-loop-v2.webp',1024,576,203996,'004eb38b15a7a7195b8c7d46cd06dddf0365ac77948343ae8cadbf47821aba78'],
+ ['profile-cosmetics-wave2/crimson-oath/oathguard.png',768,432,165550,'9ee8ddf44394fdcc0ae68c55a9716c1dc0a1c696908d6ffa00ec3703e24ef5d1'],
+ ['profile-cosmetics-wave2/nightreaver/frame.png',768,432,125652,'c92951f964c26a9531b798f20fdb8218a8caeff163c95ebddb29d61ec2280d71'],
+ ['profile-cosmetics-wave2/amethyst-sanctum/frame.png',768,432,151363,'056fe95d915c8a335b3247257ac55b32500d6ce7774c2e5969b8c6b1cb82892b'],
+ ['profile-cosmetics-wave2/sunforged-crown/frame.png',768,432,145757,'e72bc3e389c4e280887fdb55dd689d780dc6f8284bd93f739d277c48cee06847'],
+] as const;
+for(const [file,w,h,size,hash] of approvedFrames){
+ const bytes=readFrameAsset('assets/'+file);
+ ok(bytes.length===size&&frameHash('sha256').update(bytes).digest('hex')===hash,'approved frame bytes: '+file);
+ if(file.endsWith('.png')){
+  ok(bytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&bytes.toString('ascii',12,16)==='IHDR','PNG signature: '+file);
+  ok(bytes.readUInt32BE(16)===w&&bytes.readUInt32BE(20)===h&&bytes[25]===6,'RGBA PNG dimensions: '+file);
+ }else{
+  ok(bytes.toString('ascii',0,4)==='RIFF'&&bytes.readUInt32LE(4)+8===bytes.length&&bytes.toString('ascii',8,16)==='WEBPVP8L','lossless WebP header: '+file);
+  const bits=bytes.readUInt32LE(21);
+  ok(bytes[20]===0x2f&&1+(bits&0x3fff)===w&&1+((bits>>>14)&0x3fff)===h&&((bits>>>28)&1)===1,'alpha WebP dimensions: '+file);
+ }
+}
+const localFrameRegistry=readFrameAsset('src/dev/standard-rework-frame-art.ts','utf8');
+const localReview=readFrameAsset('src/dev/ProfileCosmeticsReview.tsx','utf8');
+const publicRenderer=readFrameAsset('src/components/PublicProfileScene.tsx','utf8');
+for(const row of STANDARD_REWORK_REPLACEMENTS){
+ ok(localFrameRegistry.includes('profile-cosmetics-wave2/'+row.setKey+'/frame.png'),'candidate has dedicated reviewed art: '+row.setKey);
+}
+ok(localReview.includes('STANDARD_REWORK_FRAME_REVIEW.map')&&localReview.includes('borderSource:standardReworkFrameReview(set.borderId)'),'new frames selectable in developer preview');
+ok(publicRenderer.includes('const review=__DEV__?reviewCosmetics:undefined;')&&publicRenderer.includes('review.borderSource??borderArt?.border'),'review artwork override is developer-only');
+console.log('PASS eight approved frame assets and three isolated review routes, no live grants');

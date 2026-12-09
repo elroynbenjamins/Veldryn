@@ -12,7 +12,7 @@ import {accountText} from '../i18n/account';
 import {profileT} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useMemo} from 'react';
-import {Image,StyleSheet,Text,View} from 'react-native';
+import {Image,StyleSheet,Text,View,type ImageSourcePropType} from 'react-native';
 import type {PublicPlayerProfileV43} from '../online/profile-extension-v43';
 import {CharacterPortraitSelection} from './CharacterVisual';
 import {RegionArtwork} from './RegionArtwork';
@@ -43,7 +43,7 @@ import {CELESTIAL_IDS,getEnabledCelestialAssets} from '../theme/celestial-integr
 import {CelestialStandardBackgroundEffects,CelestialStandardBorderEffects} from './profile/CelestialStandardEffects';
 
 /** Local-only QA overrides. Never derive effects from a border or grant ownership. */
-export type ProfileCosmeticReviewSelection={borderArt?:CosmeticRenderArt;effectArt?:CosmeticRenderArt;borderRuntime?:ProfileCosmeticRuntime;effectRuntime?:ProfileCosmeticRuntime;active:boolean;surroundColor:string};
+export type ProfileCosmeticReviewSelection={borderSource?:ImageSourcePropType;reviewFrameId?:string;borderArt?:CosmeticRenderArt;effectArt?:CosmeticRenderArt;borderRuntime?:ProfileCosmeticRuntime;effectRuntime?:ProfileCosmeticRuntime;active:boolean;surroundColor:string};
 export function PublicProfileScene({profile,height=205,reduceMotion=false,showGuild=true,reviewCosmetics,allowUnreleasedCosmetics=false,cosmeticsActive=true,active:stageActive}:{profile:PublicPlayerProfileV43;height?:number;reduceMotion?:boolean;showGuild?:boolean;reviewCosmetics?:ProfileCosmeticReviewSelection;allowUnreleasedCosmetics?:boolean;cosmeticsActive?:boolean;active?:boolean}){
  const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -70,11 +70,11 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const equippedBorderArt=!review&&borderAnimated&&renderBorderId?cosmeticArtByBorder.get(renderBorderId):undefined;
  const borderArt=review?.borderArt??equippedBorderArt,effectArt=review?.effectArt??(!review&&effectAnimated&&profile.effectId?cosmeticArtByEffect.get(profile.effectId):undefined);
  const borderRuntime=review?.borderRuntime??(!review&&borderAnimated&&renderBorderId?profileCosmeticRuntimeByBorder.get(renderBorderId):undefined),effectRuntime=review?.effectRuntime??(!review&&effectAnimated&&profile.effectId?profileCosmeticRuntimeByEffect.get(profile.effectId):undefined);
- const reviewBorderId=review?.borderRuntime?.borderId;
+ const reviewBorderId=review?.reviewFrameId??review?.borderRuntime?.borderId;
  const runtimeFallbackBorderId=review?.borderRuntime?.fallbackBorderId??borderRuntime?.fallbackBorderId;
  const directBorder=!review&&renderBorderId?(newLuxeBorder(renderBorderId)??profileBorderSourceById.get(renderBorderId)):undefined;
  const reviewArtworkId=review?resolveProfileBorderArtworkId(reviewBorderId,runtimeFallbackBorderId):undefined;
- const border=review?(borderArt?.border??(reviewArtworkId?profileBorderSourceById.get(reviewArtworkId):undefined)):borderArt?.border??directBorder??(borderRuntime?profileBorderSourceById.get(borderRuntime.fallbackBorderId):undefined),pet=renderPetId?petArtSource(renderPetId):undefined;
+ const border=review?(review.borderSource??borderArt?.border??(reviewArtworkId?profileBorderSourceById.get(reviewArtworkId):undefined)):borderArt?.border??directBorder??(borderRuntime?profileBorderSourceById.get(borderRuntime.fallbackBorderId):undefined),pet=renderPetId?petArtSource(renderPetId):undefined;
  const anchors=profileSceneContentAnchors(border?8:0);
  const classId=(CLASSES.some(row=>row.id===profile.character.classId)?profile.character.classId:'IRONWARDEN') as ClassId;
  const className=CLASSES.find(row=>row.id===classId)!.name;

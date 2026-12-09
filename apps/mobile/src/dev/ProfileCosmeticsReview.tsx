@@ -1,3 +1,4 @@
+import {STANDARD_REWORK_FRAME_REVIEW,standardReworkFrameReview} from './standard-rework-frame-art';
 import {useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
@@ -17,6 +18,7 @@ const TIERS=['Standard','Premium','Event'] as const;
 type ReviewSet={key:string;label:string;tier:'Standard'|'Premium'|'Event';borderId:string;effectId:string};
 const SETS:readonly ReviewSet[]=[
  ...PROFILE_COSMETIC_RUNTIME.map(row=>({key:row.motionProfile,label:row.collection,tier:PREMIUM_PROFILE_COSMETICS.some(p=>p.borderId===row.borderId)?'Premium' as const:'Standard' as const,borderId:row.borderId,effectId:row.effectId})),
+ ...STANDARD_REWORK_FRAME_REVIEW.map(row=>({key:row.setKey,label:row.setName+' (frame review)',tier:'Standard' as const,borderId:row.borderId,effectId:''})),
  ...WAVE2_SETS.map(row=>({key:row.id,label:row.name,tier:'Standard' as const,borderId:row.borderId,effectId:row.effectId})),
  {key:'aurora-bellframe',label:'Frostfall Aurora Bellframe',tier:'Event' as const,borderId:'frame_frostfall_aurora_bellframe',effectId:''},
 ].sort((a,b)=>TIERS.indexOf(a.tier)-TIERS.indexOf(b.tier));
@@ -38,7 +40,7 @@ function Preview({theme,setTheme}:{theme:UiThemeId;setTheme:(id:UiThemeId)=>void
  {heading('PROFILE COSMETICS · '+set.tier.toUpperCase()+' · '+set.label)}
  <Text style={{color:C.muted}}>Local review only. No account writes, grants, purchases or publication.</Text>
  <View onLayout={cosmeticViewport.onSceneLayout} style={{width:Math.min(size,Math.max(0,width-24)),alignSelf:'center'}}>
- <PublicProfileScene cosmeticsActive={cosmeticViewport.visible} profile={profile} height={size===260?174:size===480?270:205} showGuild={guild} reduceMotion={reduce} reviewCosmetics={set.tier==='Event'?undefined:{borderArt:cosmeticArtByBorder.get(set.borderId),effectArt:cosmeticArtByEffect.get(set.effectId),borderRuntime:profileCosmeticRuntimeByBorder.get(set.borderId),effectRuntime:profileCosmeticRuntimeByEffect.get(set.effectId),active,surroundColor:C.bg}}/>
+ <PublicProfileScene cosmeticsActive={cosmeticViewport.visible} profile={profile} height={size===260?174:size===480?270:205} showGuild={guild} reduceMotion={reduce} reviewCosmetics={set.tier==='Event'?undefined:{borderSource:standardReworkFrameReview(set.borderId),reviewFrameId:set.borderId,borderArt:cosmeticArtByBorder.get(set.borderId),effectArt:cosmeticArtByEffect.get(set.effectId),borderRuntime:profileCosmeticRuntimeByBorder.get(set.borderId),effectRuntime:profileCosmeticRuntimeByEffect.get(set.effectId),active,surroundColor:C.bg}}/>
  </View>
  {TIERS.map(tier=><View key={tier} style={s.section}>{heading(tier==='Event'?'Event frames':tier+' animated sets')}<View style={s.row}>{SETS.filter(row=>row.tier===tier).map(row=>btn(row.key,row.label,set.key===row.key,()=>selectSet(row)))}</View></View>)}
  {heading('Profile icon')}

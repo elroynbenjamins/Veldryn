@@ -7,11 +7,14 @@ import {
  type V2ExactEquipmentTemplate,
 } from '../equipment-crafting-v2-instances';
 
-assert.equal(V2_SERVER_PIECES.length,169,'169 exact V2 normal equipment templates expected');
-assert.equal(V2_SERVER_RECIPES.length,338,'338 canonical methods must be retained');
+assert.equal(V2_SERVER_PIECES.length,94,'94 retained exact V2 normal equipment templates expected');
+assert.equal(V2_SERVER_RECIPES.length,188,'188 canonical methods must be retained');
 const pieceById=new Map(V2_SERVER_PIECES.map(piece=>[piece.id,piece]));
 const recipeByPiece=new Map(V2_SERVER_RECIPES.filter(r=>r.route==='foundation').map(r=>[r.pieceId,r]));
-assert.equal(recipeByPiece.size,169);
+assert.equal(recipeByPiece.size,94);
+assert.equal(pieceById.size,94);
+assert.ok(V2_SERVER_PIECES.every(p=>!/^EQ2_(EXP_|SOLO_|ALT_(?!WEAPON))/.test(p.id)));
+for(const piece of V2_SERVER_PIECES)assert.deepEqual(V2_SERVER_RECIPES.filter(r=>r.pieceId===piece.id).map(r=>r.route).sort(),['alternate','foundation']);
 const exactByPiece=new Map<string,V2ExactEquipmentTemplate>();
 for(const piece of V2_SERVER_PIECES){
  const recipe=recipeByPiece.get(piece.id);
@@ -104,4 +107,4 @@ assert.throws(()=>v2ServerCreateExactTemplate(legitimateSource,{
 }),/uncanonical_v2_item_template/,
  'A mint must use the exact canonical recipe that produces the selected gear');
 
-console.log('PASS: 169 immutable normally craftable Equipment V2 exact templates, stats, class/hand equip preflight and tamper rejection');
+console.log('PASS: 94 retained immutable normally craftable Equipment V2 exact templates, stats, class/hand equip preflight and tamper rejection');

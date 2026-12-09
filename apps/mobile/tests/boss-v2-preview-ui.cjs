@@ -120,8 +120,9 @@ console.log('PASS: private bounded cue renderer, static accessibility fallback a
 
 
 const creation=read('src/screens/ClassSelectScreen.tsx');
-assert.match(creation,/CINEMATIC_CLASS_REVIEW=__DEV__&&/);
-assert.match(creation,/cinematic&&candidate/);
+assert.match(creation,/const candidate=useMemo\(\(\)=>skillsV2PreviewFor\(selected\.id\),\[selected\.id\]\)/);
+assert.match(creation,/section==='Abilities'&&[\s\S]*?candidate\.skills\.slice\(/);
+assert.match(creation,/section==='Builds'&&[\s\S]*?candidate\.specializations\.map\(/);
 assert.match(creation,/<SkillIconV2 classId=\{selected\.id\} name=\{ability\.name\}/);
 assert.equal((creation.match(/<SkillEffectPreviewV2 /g)||[]).length,0);
 assert.match(cueLayer,/partyVisualStageHeightV2\(allyCount,enemyCount\)/);
@@ -131,7 +132,7 @@ assert.match(cueLayer,/replayVisualAnchorV2\(v,anchors\)/);
 assert.match(cueLayer,/quality==='enhanced'&&!reduced/);
 assert.match(combatReview,/anchors=\{QA_EFFECT_ANCHORS\}/);
 assert.doesNotMatch(renderer,/StyleSheet\.absoluteFillObject/);
-console.log('PASS: fixed positioned stage, enhanced particles, dev-only compact creation demonstration');
+console.log('PASS: fixed positioned stage, enhanced particles, live class preview without embedded combat effects');
 
 
 const introReview=read('src/dev/IntroV2Review.tsx');

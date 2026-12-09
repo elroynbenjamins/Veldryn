@@ -4,10 +4,11 @@ import {CLASSES} from '../content/classes';
 import {classScaledPower,classScaledRating} from './class-stat-identity';
 import {companionCombatContribution} from './combat-companions';
 import {effectiveStats} from './game';
+import type {ConfirmedTreeEffectsV2} from './stat-tree-stat-projection-v2';
 import type {ClassId,GameState} from './types';
 import {characterLevelFromXp} from './progression';
 
-export type CombatPowerBreakdownRow={id:'base'|'build'|'passives'|'allocation'|'companion';label:string;value:number;detail:string};
+export type CombatPowerBreakdownRow={id:'base'|'build'|'passives'|'stat_tree'|'allocation'|'companion';label:string;value:number;detail:string};
 
 export const MAX_COMPANION_COMBAT_POWER_SHARE=.18;
 
@@ -41,12 +42,13 @@ const statScore=(stats:{hp:number;attack:number;defense:number;power?:number;cri
 /** A readable build comparison score, not a replacement for encounter damage simulation.
  * Stat rows are exact marginal projections; the personal-weighting row explicitly
  * shows any companion rating redistribution, preserving the same total score. */
-export function combatPowerRating(state:GameState){
+export function combatPowerRating(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2){
   const character=state.character;
   if(!character)return {total:0,player:0,companion:0,rows:[] as CombatPowerBreakdownRow[]};
   // Combat Level follows the rebased curve here too; the weight and boost above keep the rating from dropping.
   const powerLevel=Number.isSafeInteger(character.xp)&&character.xp>=0?characterLevelFromXp(character.xp):Math.max(1,character.level);
-  const stats=effectiveStats(state),player=statScore(stats,powerLevel,character.classId);
+  const stats=effectiveStats(state,confirmedTree),player=statScore(stats,powerLevel,character.classId);
+  const beforeTree=confirmedTree?statScore(effectiveStats(state),powerLevel,character.classId):player;
   const role=CLASSES.find(def=>def.id===character.classId)?.role;
   const baseScale=earlyLevelBaseStatScale(character.level),baseHp=character.hp*baseScale,baseAttack=character.attack*baseScale,baseDefense=character.defense*baseScale;
   const base=statScore({
@@ -60,7 +62,7 @@ export function combatPowerRating(state:GameState){
   // gems. Differences telescope to the exact displayed player rating.
   const unequipped:GameState={...state,character:{...character,equipment:{},equipmentInstanceIds:{}}};
   const withoutGear=statScore(effectiveStats(unequipped),powerLevel,character.classId);
-  const build=player-withoutGear;
+  const build=beforeTree-withoutGear;
   const passive=withoutGear-base;
   const id=character.equippedCombatCompanionId,def=id?combatCompanionDef(id):undefined,progress=id?state.account.combatCompanionProgress?.[id]:undefined;
   const contribution=companionCombatContribution(state);
@@ -73,6 +75,7 @@ export function combatPowerRating(state:GameState){
     {id:'build',label:'Gear, sets & gems',value:build,detail:'Equipped stat gains and build effects'},
     {id:'passives',label:'Other character bonuses',value:passive,detail:'Class training, Faith, preparation and permanent boosts'},
   ];
+  if(confirmedTree&&Object.keys(confirmedTree).length)rows.push({id:'stat_tree',label:'Stat Tree',value:player-beforeTree,detail:'Confirmed active-build stat contribution; conditional combat effects not rated separately'});
   if(rating.reallocated>0)rows.push({id:'allocation',label:'Personal power weighting',value:rating.reallocated,detail:'Combat Power shifted from the companion rating; actual stats and effects are unchanged'});
   rows.push({id:'companion',label:'Combat companion',value:rating.companion,detail:def&&progress?`${def.name} · Lv. ${progress.level} · Bond ${progress.bondLevel}`:'No combat companion equipped'});
   return {total:rating.total,player:rating.player,companion:rating.companion,rows};

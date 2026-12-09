@@ -114,7 +114,6 @@ for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
 const self=read('components/ProfileScenePreview.tsx'),pub=read('components/PublicProfileScene.tsx'),stage=read('components/profile/ProfileStage.tsx');
 for(const route of [self,pub]){
  assert(route.includes('candidateAppearanceIds(')&&route.includes('candidateShowcase(')&&route.includes('<VerifiedCandidateShowcase'));
- assert(route.includes('newLuxeBackground(renderBackgroundId)')&&route.includes('newLuxeBorder(renderBorderId)')&&route.includes('newLuxePet(renderPetId)'));
  assert(route.includes('VerifiedCandidateBorderEffects'));
 }
 assert(self.includes('ownedNewUltraLuxeCollections(state,{accountId,characterId:character.id},projection)'));

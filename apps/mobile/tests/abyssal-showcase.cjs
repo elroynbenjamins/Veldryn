@@ -36,10 +36,8 @@ assert(preview.includes('useCosmeticMotionPolicy(active&&supported,reduceMotion)
 assert(preview.includes('useLoopProgress(ABYSSAL_CYCLE_MS,running)'));
 assert(!preview.includes('Animated.loop(')&&!preview.includes('AppState.addEventListener')&&!preview.includes('AccessibilityInfo.addEventListener'));
 assert(preview.indexOf('</UltraLuxeIdentityMotionProvider>')<preview.indexOf('{badges?<View'));
-assert(preview.includes("if(!running||mode!=='matching')return null"));
-assert(preview.includes("if(mode==='none')return null"));
 assert(preview.includes('source={alternatePetSource}'));
-assert(preview.includes('fullSet&&mode==='));
+assert(preview.includes('verifiedFullSet=fullSet'));
 assert(preview.includes('active={running}'));
 assert(preview.includes('!supported?fallback'));
 assert(preview.includes('running?<AbyssalTide'));
@@ -52,26 +50,7 @@ for(const name of ['PublicProfileScene.tsx','ProfileScenePreview.tsx','profile/P
 }
 console.log('PASS: isolated native preview, lifecycle, matching pet and static fallback contracts');
 
-const {ABYSSAL_POSE_ATLAS:A,abyssalPoseTimeline,abyssalPoseCell}=mod.exports;
-assert.equal(A.frames,A.columns*A.rows);
-assert.equal(A.frames/A.seconds,12);
-assert.equal(A.seconds*A.cycles*1000,ABYSSAL_CYCLE_MS);
-assert(A.frames<=Q.maxPetFrames);
-const timeline=abyssalPoseTimeline();
-assert.equal(timeline.inputRange.length,73);
-assert.equal(timeline.frames.length,73);
-assert.equal(timeline.frames[0],0);assert.equal(timeline.frames.at(-1),0);
-assert(timeline.inputRange.every((t,i)=>!i||t>timeline.inputRange[i-1]));
-for(const i of timeline.frames){
- const cell=abyssalPoseCell(i);
- assert(i>=0&&i<A.frames&&cell.column<A.columns&&cell.row<A.rows);
-}
-assert(A.frameWidth*A.frameHeight*A.frames*4<=2100000);
-assert(preview.includes('motion&&assets.idleAtlas?'));
-assert(preview.includes('Animated.modulo(Animated.multiply(clock,a.cycles),1)'));
-assert(preview.includes("width:w,height:h,overflow:'hidden'"));
-console.log('PASS: bounded single-clock Abyssal pet atlas and static fallback');
-
+assert(!preview.includes('idleAtlas')&&!preview.includes('AbyssalPoseSprite'));
 assert(preview.includes('running?<AbyssalBorderLight'));
 assert(preview.indexOf('source={assets.border}')<preview.indexOf('running?<AbyssalBorderLight'));
 assert(!preview.includes('motion.crest'));
@@ -189,20 +168,6 @@ assert(!borderLayer.includes('Animated.loop(')&&!borderLayer.includes('setInterv
 assert(borderLayer.includes('pointerEvents="none"')&&borderLayer.includes('running?<AbyssalBorderLight'));
 console.log('PASS: Abyssal tidal border parity, protected geometry, full-set intensity and native lifecycle');
 
-const {ABYSSAL_REACTION:reactionSpec}=mod.exports;
-const {center,halo,bubbles,moteRadius}=reactionSpec;
-assert.equal(bubbles.length,Q.maxPetMotes);
-for(const w of [320,340,390,480]){
- const k=w/S.width,a=B.aura;
- function within(x,y,rx,ry){
-  assert((x-rx)*k>=a.x*k&&(x+rx)*k<=(a.x+a.w)*k&&(y-ry)*k>=a.y*k&&(y+ry)*k<=(a.y+a.h)*k);
- }
- within(center.x,center.y,halo.w*halo.maxScale/2,halo.h*halo.maxScale/2);
- for(const p of bubbles)for(let j=0;j<=20;j++){
-  const v=j/20;within(center.x+p.x+v*p.dx,center.y+p.y+v*p.dy,moteRadius,moteRadius);
- }
-}
-assert(preview.includes("reactionEnabled=running&&mode==='matching'"));
-assert(preview.includes('useUltraLuxePetReaction(reactionEnabled)'));
-assert(preview.includes('reactionEnabled?<AbyssalPetReaction')&&preview.includes('onPress={trigger}'));
-console.log('PASS: matching leviathan tap, bounded tidal bubbles and static fallback');
+
+assert(!preview.includes('AbyssalPetReaction')&&!preview.includes('useUltraLuxePetReaction'));
+console.log('PASS: retired Abyssal pet rendering absent');

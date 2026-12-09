@@ -19,7 +19,7 @@ type Art=NonNullable<ReturnType<typeof getNextPremiumReviewDecoration>>;
 type Props={
  setId:string;width:number;fontScale:number;clock:Animated.Value;running:boolean;
  /** Review fixture explicitly supplies selections. This is not ownership validation. */
- petId?:string;alternatePetArt?:ImageSourcePropType;badgeId?:string;fullSet:boolean;
+ alternatePetArt?:ImageSourcePropType;badgeId?:string;fullSet:boolean;
  identity:ReactNode;portrait?:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;
 };
 type LayerProps={clock:Animated.Value;track:Track;phase:number[];source:ImageSourcePropType;ratio:number;spread?:number;tint?:string};

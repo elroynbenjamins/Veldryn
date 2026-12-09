@@ -25,10 +25,10 @@ export const UltraLuxeFourSetReview=memo(function UltraLuxeFourSetReview({review
  const fullSet=match.tier==='ascendant';
  if(match.id==='ascendant-abyssal-majesty')return <AbyssalReviewScene {...props} badges={badges} reviewEnabled={reviewEnabled} verifiedCollectionIds={ids} selection={selection}/>;
  if(match.id==='ascendant-paradox-eternal')return <ParadoxReviewScene {...props} badges={badges} reviewEnabled={reviewEnabled} verifiedCollectionIds={ids} selection={selection}/>;
- if(match.id==='ascendant-celestial-sovereign')return <CelestialSovereignPreview {...props} identity={celestialIdentity??props.identity} assets={getCelestialAssetBundle().scene} matchingPetId={CELESTIAL_IDS.pet} equippedPetId={selection.pet} fullSet={fullSet}/>;
+ if(match.id==='ascendant-celestial-sovereign')return <CelestialSovereignPreview {...props} identity={celestialIdentity??props.identity} assets={getCelestialAssetBundle().scene} fullSet={fullSet}/>;
  if(match.id==='ascendant-draconic-dominion'){
   const assets=getDraconicAssets();
-  return assets?<DraconicDominionPreview {...props} badges={badges} assets={assets.scene} equippedPetId={selection.pet} fullSet={fullSet}/>:<>{props.fallback}</>;
+  return assets?<DraconicDominionPreview {...props} badges={badges} assets={assets.scene} fullSet={fullSet}/>:<>{props.fallback}</>;
  }
  return <>{props.fallback}</>;
 });

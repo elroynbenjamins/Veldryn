@@ -11,7 +11,7 @@ import {DRACONIC_BOXES as B,DRACONIC_STAGE as S,draconicStageSupported} from '..
 export type DraconicSceneAssets={
  background:ImageSourcePropType;border:ImageSourcePropType;ember:ImageSourcePropType;
 };
-type Props={assets:DraconicSceneAssets;independentPets?:boolean;equippedPetId?:string|null;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
+type Props={assets:DraconicSceneAssets;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
 
 function useEmberClock(active:boolean,reduceMotion:boolean){
  const [clock]=useState(()=>new Animated.Value(0));

@@ -20,8 +20,6 @@ export type CelestialPreviewAssets={
 };
 type Props={
  assets:CelestialPreviewAssets;
- equippedPetId:string|null|undefined;
- matchingPetId:string;
  alternatePetSource?:ImageSourcePropType;
  petAccessibilityLabel?:string;
  portrait:ReactNode;

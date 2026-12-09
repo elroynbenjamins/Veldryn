@@ -7,7 +7,7 @@ import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
 import {PARADOX_BOXES as B,PARADOX_STAGE as S,PARADOX_CYCLE_MS,PARADOX_AMBIENT_PATHS,paradoxAwakeningCurve,paradoxStageSupported} from '../../core/paradox-showcase-layout';
 
 export type ParadoxSceneAssets={background:ImageSourcePropType;border:ImageSourcePropType;glint:ImageSourcePropType;aura:ImageSourcePropType};
-type Props={assets:ParadoxSceneAssets;independentPets?:boolean;equippedPetId?:string|null;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
+type Props={assets:ParadoxSceneAssets;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
 const CURVE=paradoxAwakeningCurve();
 const pos=(k:number,x:number,y:number,w:number,h:number)=>({position:'absolute' as const,left:x*k,top:y*k,width:w*k,height:h*k});
 const box=(k:number,b:{x:number;y:number;w:number;h:number})=>pos(k,b.x,b.y,b.w,b.h);

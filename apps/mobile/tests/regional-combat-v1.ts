@@ -13,16 +13,25 @@ ok(SUNSCAR_REGIONAL_ENCOUNTERS_V1.every(row=>row.level>=25&&row.level<=45),'Regi
 ok(SUNSCAR_REGIONAL_ENCOUNTERS_V1.filter(row=>row.kind==='elite').every(row=>row.zoneId!=='ZONE_006'&&row.zoneId!=='ZONE_010'),'Elite lanes must remain isolated from standard and boss pity sources');
 const patrol=SUNSCAR_REGIONAL_ENCOUNTERS_V1[0],elite=SUNSCAR_REGIONAL_ENCOUNTERS_V1[1],boss=SUNSCAR_REGIONAL_ENCOUNTERS_V1[4];
 equal(patrol.gemGrade,1,'Standard Sunscar combat should award Grade I gems');
-equal(patrol.gemChance,.0075,'Standard Sunscar gem chance must match backend acquisition tuning');
-equal(elite.pityAt,60,'Sunscar elite pity threshold must match backend settlement');
+equal(patrol.gemChance,.00046875,'Standard Sunscar gem chance must match backend acquisition tuning');
+equal(elite.pityAt,240,'Sunscar elite pity threshold must match backend settlement');
 equal(boss.gemGrade,3,'Sand Tyrant should award Grade III gems');
-equal(boss.pityAt,25,'Sand Tyrant pity threshold must match backend settlement');
+equal(boss.pityAt,100,'Sand Tyrant pity threshold must match backend settlement');
 equal(boss.recipeChance,.02,'Sand Tyrant recipe chance must match backend settlement');
 equal(boss.catalystChance,.05,'Sand Tyrant catalyst chance must match backend settlement');
-const eliteIntel=regionalGemIntelV1(elite,{ZONE_007:59});
-equal(eliteIntel.misses,59,'Regional pity UI should read persisted account misses');
-equal(eliteIntel.remaining,1,'59/60 elite pity must guarantee the next eligible victory');
-equal(eliteIntel.progress,59/60,'Regional pity progress should be proportional to source threshold');
+const eliteIntel=regionalGemIntelV1(elite,{ZONE_007:239});
+equal(eliteIntel.misses,239,'Regional pity UI should read persisted account misses');
+equal(eliteIntel.remaining,1,'239/240 elite pity must guarantee the next eligible victory');
+equal(eliteIntel.progress,239/240,'Regional pity progress should be proportional to source threshold');
+for(const lane of SUNSCAR_REGIONAL_ENCOUNTERS_V1.filter(row=>row.kind==='elite')){
+ equal(lane.gemChance,.00375,'Existing elite gem chance must remain unchanged');
+ equal(lane.pityAt,240,'Existing elite pity threshold must remain unchanged');
+ const capped=regionalGemIntelV1(lane,{[lane.zoneId]:240});
+ equal(capped.misses,239,'Elite pity progress must cap at one eligible victory remaining');
+ equal(capped.remaining,1,'Elite pity guarantee must be preserved');
+}
+equal(boss.gemChance,.0075,'Existing regional boss gem chance must remain unchanged');
+equal(regionalGemIntelV1(boss,{ZONE_010:99}).remaining,1,'Regional boss pity guarantee must be preserved');
 const noPity=regionalGemIntelV1(patrol,{ZONE_006:99});
 equal(noPity.pityAt,undefined,'Standard encounter must remain independent-roll only');
 equal(noPity.remaining,undefined,'Standard encounter must not show a fake guarantee');

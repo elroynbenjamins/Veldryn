@@ -5,10 +5,11 @@ import {rawGemItemId,type GemGrade} from './gem-catalog-v1';
 export type GemSourceKind='enemy'|'elite'|'regional_boss'|'dungeon_boss'|'contract'|'party_contract'|'live_coop_weekly'|'crafting';
 export interface GemSourcePoolV1{id:string;kind:GemSourceKind;regionId?:string;families:readonly string[];grade:GemGrade;chance:number;pityAt?:number;recipeChance?:number;catalystChance?:number;}
 
-// Random gem rolls are 25% of prior rates; source pity intervals are 4x.
+// Grade I ordinary enemy rolls are reduced a further 75% for 2.0.1.
+// Higher-grade rolls and their existing source pity intervals remain unchanged.
 // The earned Live Resonance Cache is a guaranteed reward, not a random drop.
 export const GEM_SOURCE_POOLS_V1:readonly GemSourcePoolV1[]=[
- {id:'ZONE_006',kind:'enemy',regionId:'REG_002',families:['stat_might','stat_vitality','effect_opening_strike','effect_sustenance'],grade:1,chance:.001875},
+ {id:'ZONE_006',kind:'enemy',regionId:'REG_002',families:['stat_might','stat_vitality','effect_opening_strike','effect_sustenance'],grade:1,chance:.00046875},
  {id:'ZONE_007',kind:'elite',regionId:'REG_002',families:['stat_iron','stat_piercing','effect_predator','effect_retaliation'],grade:2,chance:.00375,pityAt:240},
  {id:'ZONE_008',kind:'elite',regionId:'REG_002',families:['stat_precision','stat_potent','effect_ruin','effect_mercy','effect_opportunist'],grade:2,chance:.00375,pityAt:240},
  {id:'ZONE_009',kind:'elite',regionId:'REG_002',families:['stat_swift','stat_ward','effect_flow','effect_benediction','effect_aegis'],grade:2,chance:.00375,pityAt:240},

@@ -92,6 +92,12 @@ assert.match(picker,/await onSelect\(selected.id,normalizeCharacterName\(name\),
 assert.match(picker,/if\(submitting.current\)return/);
 assert.match(picker,/if\(selectedLocked\)\{setConfirming\(false\);setStep\('class'\);return;\}/);
 assert.match(picker,/source=\{classEmblemArtwork\[selected.id\]\}/);
+assert.match(picker,/const selectedLocked=lockedRoles\.includes\(selected\.role\)/);
+assert.match(picker,/candidate\.skills\.slice\(0,allSkills\?candidate\.skills\.length:3\)/);
+assert.match(picker,/candidate\.specializations\.map\(/);
+assert.match(picker,/const CLASS_SECTIONS:readonly ClassSection\[\]=\['Overview','Abilities','Builds'\]/);
+assert.match(picker,/disabled=\{saving\|\|locked\}/);
+
 assert.match(src,/page==='equipmentLesson'&&<IntroEquipmentLessonV2 onClose=\{\(\)=>setPage\('tutorial'\)\}/);
 assert.match(src,/p==='equipmentLesson'\?'tutorial'/);
 const lesson=read('src/dev/IntroEquipmentLessonV2.tsx');

@@ -1,0 +1,39 @@
+{
+  "setKey": "sunforged-crown",
+  "effectId": "effect_sunforged_crown",
+  "status": "prepared artwork; runtime wiring and visual QA pending",
+  "files": {
+    "solar-flare.png": {
+      "size": [
+        64,
+        64
+      ],
+      "bytes": 5267,
+      "sha256": "5dbc686534754dc7e52db77b9c44c370a51a0dacff76ac90bdc2a8a8e29cb88b"
+    },
+    "solar-wisp.png": {
+      "size": [
+        64,
+        64
+      ],
+      "bytes": 4918,
+      "sha256": "d7c39da9f406283e6dd3643932e0b8ab453e39b2003f3770aa20536e4e0a43f6"
+    },
+    "golden-feather.png": {
+      "size": [
+        64,
+        64
+      ],
+      "bytes": 5940,
+      "sha256": "af3c03baa91ce24cb7fce146431778f0dcbeed8149e9cacc22c67a71498259a7"
+    },
+    "static-effect.png": {
+      "size": [
+        768,
+        432
+      ],
+      "bytes": 6088,
+      "sha256": "238a339e9e3e9533fc94cb9a07305028045fabd916cbe433a2f3cb38de2f7e81"
+    }
+  }
+}

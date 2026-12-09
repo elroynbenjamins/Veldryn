@@ -1,9 +1,10 @@
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
-import {gameAlert} from '../core/game-alerts';
+import type {AlertButton} from 'react-native';
 import {useSocialText} from '../i18n/social';
 import {recentScreenText} from '../i18n/recent-screens';
 import {profileT} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {sharedText} from '../i18n/shared';
 import {useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {ActiveProfileCharacterContext} from './ActiveProfileCharacterContext';
 import {combatPowerRating} from '../core/combat-power';
@@ -15,6 +16,7 @@ import {
 } from '../online/social';
 import {publicPlayerProfileV43,type PublicPlayerProfileV43} from '../online/profile-extension-v43';
 import {coopClient} from '../online/coop-client';
+import {refreshChatFeedsAfterBlock} from '../online/useChatFeed';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {profileShowcaseArt} from '../theme/profile-showcase-art';
@@ -31,6 +33,11 @@ import {useAuthSession} from '../online/AuthSessionProvider';
 import {profileAchievementPrestige,profileCollectionPrestige,profileRecordPrestige} from '../core/profile-prestige';
 import {friendRelationshipActionPresentation} from '../core/social-identity';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
+
+// Supabase PostgREST errors are often plain objects rather than Error instances.
+function socialErrorMessage(error:unknown,fallback:string):string{
+ return error!==null&&typeof error==='object'&&'message' in error&&typeof error.message==='string'&&error.message.trim()?error.message:fallback;
+}
 
 export type ChatPlayerIdentity={player_badges?:import('../core/player-badges').PlayerBadgeIdentity;id?:string;message_id?:string;account_id:string;sender_name:string;guild_tag?:string|null;guild_tag_color_id?:string|null;relationship?:FriendRelationship};
 
@@ -50,6 +57,28 @@ export function ChatPlayerSheet({
  const [featuredCharacterId,setFeaturedCharacterId]=useState(''),[heroLoading,setHeroLoading]=useState(false),[heroError,setHeroError]=useState('');
  const [relationship,setRelationship]=useState<{relationship:FriendRelationship;requestId?:string}>({relationship:'none'}),[relationshipLoading,setRelationshipLoading]=useState(false),[relationshipError,setRelationshipError]=useState('');
  const [inviteCapabilities,setInviteCapabilities]=useState<SocialInviteCapabilities|null>(null),[inviteLoading,setInviteLoading]=useState(false),[inviteError,setInviteError]=useState('');
+
+ // Keep all confirmations and feedback in this native modal. Opening a second
+ // root-level native Modal while the profile sheet is visible is unreliable on iOS.
+ type ProfileDialog={scope:string;title:string;message?:string;buttons:AlertButton[]};
+ const scope=JSON.stringify([session?.user.id,message?.account_id,message?.id,message?.message_id]);
+ const scopeRef=useRef(scope);scopeRef.current=scope;
+ const [pendingDialog,setPendingDialog]=useState<ProfileDialog|null>(null);
+ const dialogRef=useRef<ProfileDialog|null>(null);
+ const dialog=pendingDialog?.scope===scope?pendingDialog:null;
+ useEffect(()=>{dialogRef.current=null;setPendingDialog(null)},[scope]);
+ function showAlert(title:string,message?:string,buttons?:AlertButton[]){
+  if(scopeRef.current!==scope)return;
+  const next={scope,title,message,buttons:buttons?.length?buttons:[{text:sharedText(language,'OK')}]};
+  dialogRef.current=next;setPendingDialog(next);
+ }
+ function dismissDialog(){dialogRef.current=null;setPendingDialog(null);}
+ function pressDialog(current:ProfileDialog,index:number){
+  if(dialogRef.current!==current||scopeRef.current!==current.scope)return;
+  const button=current.buttons[index];if(!button)return;
+  dismissDialog();button.onPress?.();
+ }
+ function closeSheet(){if(busy)return;if(dialog){dismissDialog();return;}onClose();}
 
  const isSelf=!!session?.user.id&&!!message&&message.account_id===session.user.id;
  // A self inspection follows gameplay; other viewers still land on the public featured hero.
@@ -75,14 +104,14 @@ export function ChatPlayerSheet({
   if(!message||isSelf){setRelationship({relationship:'none'});setRelationshipError('');return;}
   setRelationshipLoading(true);setRelationshipError('');
   try{setRelationshipAndNotify(await friendRelationshipState(message.account_id))}
-  catch(error){setRelationship({relationship:message.relationship??'none'});setRelationshipError(error instanceof Error?error.message:st("Friend status could not refresh."))}
+  catch(error){setRelationship({relationship:message.relationship??'none'});setRelationshipError(socialErrorMessage(error,st("Friend status could not refresh.")))}
   finally{setRelationshipLoading(false)}
  }
  async function loadInviteCapabilities(){
   if(!message||isSelf){setInviteCapabilities(null);setInviteError('');return;}
   setInviteLoading(true);setInviteError('');
   try{setInviteCapabilities(await socialInviteCapabilities(message.account_id))}
-  catch(error){setInviteCapabilities(null);setInviteError(error instanceof Error?error.message:st("Invitation actions are unavailable."))}
+  catch(error){setInviteCapabilities(null);setInviteError(socialErrorMessage(error,st("Invitation actions are unavailable.")))}
   finally{setInviteLoading(false)}
  }
  useEffect(()=>{
@@ -109,7 +138,7 @@ export function ChatPlayerSheet({
      }
     }
    }catch(error){
-    if(profileRequest.current===request){setProfile(null);setLoadError(error instanceof Error?error.message:st("Unable to load this player profile."));}
+    if(profileRequest.current===request){setProfile(null);setLoadError(socialErrorMessage(error,st("Unable to load this player profile.")));}
    }finally{
     if(profileRequest.current===request)setLoading(false);
    }
@@ -123,9 +152,9 @@ export function ChatPlayerSheet({
   if(message.account_id===session?.user.id){setRelationship({relationship:'none'});setRelationshipError('');setInviteCapabilities(null);setInviteError('');}
   else{
    setRelationshipLoading(true);setRelationshipError('');
-   void friendRelationshipState(message.account_id).then(next=>{if(active){setRelationship(next);onRelationshipChanged?.(message.account_id,next.relationship)}}).catch(error=>{if(active){setRelationship({relationship:message.relationship??'none'});setRelationshipError(error instanceof Error?error.message:st("Friend status could not refresh."))}}).finally(()=>{if(active)setRelationshipLoading(false)});
+   void friendRelationshipState(message.account_id).then(next=>{if(active){setRelationship(next);onRelationshipChanged?.(message.account_id,next.relationship)}}).catch(error=>{if(active){setRelationship({relationship:message.relationship??'none'});setRelationshipError(socialErrorMessage(error,st("Friend status could not refresh.")))}}).finally(()=>{if(active)setRelationshipLoading(false)});
    setInviteLoading(true);setInviteError('');
-   void socialInviteCapabilities(message.account_id).then(next=>{if(active)setInviteCapabilities(next)}).catch(error=>{if(active){setInviteCapabilities(null);setInviteError(error instanceof Error?error.message:st("Invitation actions are unavailable."))}}).finally(()=>{if(active)setInviteLoading(false)});
+   void socialInviteCapabilities(message.account_id).then(next=>{if(active)setInviteCapabilities(next)}).catch(error=>{if(active){setInviteCapabilities(null);setInviteError(socialErrorMessage(error,st("Invitation actions are unavailable.")))}}).finally(()=>{if(active)setInviteLoading(false)});
   }
   return()=>{active=false};
  },[message?.id,message?.account_id,session?.user.id]);
@@ -133,17 +162,17 @@ export function ChatPlayerSheet({
  if(!message)return null;
  const target=message;
 
- async function runRelationship(action:()=>Promise<void>){if(busy)return;setBusy(true);try{await action()}catch(error){gameAlert.alert(st("Friends"),error instanceof Error?error.message:st("Unable to update this friendship."))}finally{setBusy(false)}}
+ async function runRelationship(action:()=>Promise<void>){if(busy)return;setBusy(true);try{await action()}catch(error){showAlert(st("Friends"),socialErrorMessage(error,st("Unable to update this friendship.")))}finally{setBusy(false)}}
  async function addFriend(){await runRelationship(async()=>{const result=await sendFriendRequest(target.account_id);if(result==='sent'||result==='already_pending')setRelationshipAndNotify({relationship:'outgoing_pending'});else if(result==='already_friends')setRelationshipAndNotify({relationship:'friend'});else await loadRelationship();});}
- function confirmRemoveFriend(){gameAlert.alert(st('Remove {name}?',{name:target.sender_name}),st("They will be removed from your Friends list. You can send a new request later."),[{text:st("Cancel"),style:'cancel'},{text:st("Remove friend"),style:'destructive',onPress:()=>void runRelationship(async()=>{await removeFriend(target.account_id);setRelationshipAndNotify({relationship:'none'});})}]);}
+ function confirmRemoveFriend(){showAlert(st('Remove {name}?',{name:target.sender_name}),st("They will be removed from your Friends list. You can send a new request later."),[{text:st("Cancel"),style:'cancel'},{text:st("Remove friend"),style:'destructive',onPress:()=>void runRelationship(async()=>{await removeFriend(target.account_id);setRelationshipAndNotify({relationship:'none'});})}]);}
  async function cancelRequest(){if(!relationship.requestId){await loadRelationship();return;}await runRelationship(async()=>{await cancelFriendRequest(relationship.requestId!);setRelationshipAndNotify({relationship:'none'});});}
  async function acceptRequest(){if(!relationship.requestId){await loadRelationship();return;}await runRelationship(async()=>{await respondFriendRequest(relationship.requestId!,true);setRelationshipAndNotify({relationship:'friend'});});}
  async function declineRequest(){if(!relationship.requestId){await loadRelationship();return;}await runRelationship(async()=>{await respondFriendRequest(relationship.requestId!,false);setRelationshipAndNotify({relationship:'none'});});}
- function confirmBlock(){gameAlert.alert(st('Block {name}?',{name:target.sender_name}),st("Their messages will be hidden and they will be removed from your social lists."),[{text:st("Cancel"),style:'cancel'},{text:st("Block"),style:'destructive',onPress:async()=>{setBusy(true);try{await setPlayerBlocked(target.account_id,true);setRelationshipAndNotify({relationship:'none'});onBlocked(target.account_id);onClose();}catch(error){gameAlert.alert(st("Block player"),error instanceof Error?error.message:st("Unable to block player."));}finally{setBusy(false)}}}]);}
- async function submitReport(reason:SocialReportReason){if(busy)return;setBusy(true);try{const result=await reportSocialPlayer(target.account_id,reason,reason==='harassment_spam'?target.message_id:undefined);gameAlert.alert(st("Report player"),result==='already_reported'?st("You already submitted this report recently."):st("Report submitted for review. Blocking is separate and remains your choice."))}catch(error){gameAlert.alert(st("Report player"),error instanceof Error?error.message:st("Unable to submit this report."))}finally{setBusy(false)}}
- function reportPlayer(){gameAlert.alert(st('Report {name}',{name:target.sender_name}),st("Choose what needs review."),[{text:st("Cancel"),style:'cancel'},{text:st("Name / profile"),onPress:()=>void submitReport('identity')},{text:st("Harassment / spam"),style:'destructive',onPress:()=>void submitReport('harassment_spam')}]);}
- async function inviteToParty(){if(busy)return;setBusy(true);try{const result=await sendPartyInvitation(target.account_id);gameAlert.alert(st("Party invitation"),result.status==='already_pending'?st("A Party invitation is already pending."):st("Party invitation sent for 24 hours."));await loadInviteCapabilities()}catch(error){gameAlert.alert(st("Party invitation"),error instanceof Error?error.message:st("Unable to send Party invitation."))}finally{setBusy(false)}}
- async function inviteToGuild(){if(busy)return;setBusy(true);try{const result=await sendGuildInvitation(target.account_id);gameAlert.alert(st("Guild invitation"),result.status==='already_pending'?st("A Guild invitation is already pending."):st("Guild invitation sent for 24 hours."));await loadInviteCapabilities()}catch(error){gameAlert.alert(st("Guild invitation"),error instanceof Error?error.message:st("Unable to send Guild invitation."))}finally{setBusy(false)}}
+ function confirmBlock(){showAlert(st('Block {name}?',{name:target.sender_name}),st("Their messages will be hidden and they will be removed from your social lists."),[{text:st("Cancel"),style:'cancel'},{text:st("Block"),style:'destructive',onPress:async()=>{setBusy(true);try{await setPlayerBlocked(target.account_id,true);refreshChatFeedsAfterBlock(session?.user.id??'',target.account_id,true);if(scopeRef.current===scope){setRelationshipAndNotify({relationship:'none'});onBlocked(target.account_id);onClose();}}catch(error){showAlert(st("Block player"),socialErrorMessage(error,st("Unable to block player.")));}finally{setBusy(false)}}}]);}
+ async function submitReport(reason:SocialReportReason){if(busy)return;setBusy(true);try{const result=await reportSocialPlayer(target.account_id,reason,reason==='harassment_spam'?target.message_id:undefined);showAlert(st("Report player"),result==='already_reported'?st("You already submitted this report recently."):st("Report submitted for review. Blocking is separate and remains your choice."))}catch(error){showAlert(st("Report player"),socialErrorMessage(error,st("Unable to submit this report.")))}finally{setBusy(false)}}
+ function reportPlayer(){showAlert(st('Report {name}',{name:target.sender_name}),st("Choose what needs review."),[{text:st("Cancel"),style:'cancel'},{text:st("Name / profile"),onPress:()=>void submitReport('identity')},{text:st("Harassment / spam"),style:'destructive',onPress:()=>void submitReport('harassment_spam')}]);}
+ async function inviteToParty(){if(busy)return;setBusy(true);try{const result=await sendPartyInvitation(target.account_id);showAlert(st("Party invitation"),result.status==='already_pending'?st("A Party invitation is already pending."):st("Party invitation sent for 24 hours."));await loadInviteCapabilities()}catch(error){showAlert(st("Party invitation"),socialErrorMessage(error,st("Unable to send Party invitation.")))}finally{setBusy(false)}}
+ async function inviteToGuild(){if(busy)return;setBusy(true);try{const result=await sendGuildInvitation(target.account_id);showAlert(st("Guild invitation"),result.status==='already_pending'?st("A Guild invitation is already pending."):st("Guild invitation sent for 24 hours."));await loadInviteCapabilities()}catch(error){showAlert(st("Guild invitation"),socialErrorMessage(error,st("Unable to send Guild invitation.")))}finally{setBusy(false)}}
 
  const achievementEntries=profile?.achievementShowcaseIds.map(id=>{const prestige=profileAchievementPrestige(id);return {key:id,label:profileAchievementLabel(id),prestige:prestige.tone,badge:prestige.badge}})??[];
  const recordPrestige=profileRecordPrestige();
@@ -169,9 +198,12 @@ export function ChatPlayerSheet({
   </View>{partyInviteHint?<Text style={s.inviteError}>{partyInviteHint}</Text>:null}</>:inviteError?<Text style={s.inviteError}>{st("Direct invitations are temporarily unavailable.")}</Text>:null}
  </View>;
 
- return <GameModalSurface visible presentation="sheet" reduceMotion={reduceMotion} onClose={onClose} backdropLabel="Close player profile" surfaceStyle={s.sheet}>
-  <GameModalHeader domain="social" eyebrow={st("PLAYER PROFILE")} title={profile?.displayName??target.sender_name} onClose={onClose}/>
-  <ScrollView style={s.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll} showsHorizontalScrollIndicator={false}>
+ return <GameModalSurface visible presentation="sheet" reduceMotion={reduceMotion} onClose={closeSheet} dismissOnBackdrop={!busy} backdropLabel="Close player profile" surfaceStyle={s.sheet}>
+  <GameModalHeader domain="social" eyebrow={st("PLAYER PROFILE")} title={dialog?.title??profile?.displayName??target.sender_name} onClose={closeSheet} closeDisabled={busy}/>
+  {dialog?<View accessibilityViewIsModal style={s.dialogBody}>
+   {dialog.message?<Text style={s.dialogMessage}>{dialog.message}</Text>:null}
+   <View style={s.dialogActions}>{dialog.buttons.map((button,index)=><GameButton key={index} title={button.text??sharedText(language,'OK')} tone={button.style==='destructive'?'danger':button.style==='cancel'?'secondary':'primary'} onPress={()=>pressDialog(dialog,index)}/>)}</View>
+  </View>:<ScrollView style={s.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll} showsHorizontalScrollIndicator={false}>
     {loading?<View style={s.limitedCard}><CompactPlayerIdentity accountId={message.account_id} badges={message.player_badges} name={message.sender_name} guildTag={message.guild_tag} guildTagColorId={message.guild_tag_color_id} status={st("LOADING PROFILE")}/><ActivityIndicator color={C.accent}/></View>:profile?.accountId===message.account_id?<><PublicProfileScene profile={{...profile,combatPower:profile.character.id===featuredCharacterId?combatPower:undefined}}/>
     {ACCOUNT_SOCIAL_IDENTITY_RELEASED?<ProfileCharacterSelector choices={profile.characterChoices} selectedId={profile.character.id}
      onSelect={id=>void chooseCharacter(id)} disabled={heroLoading||busy}/>:null}
@@ -186,11 +218,12 @@ export function ChatPlayerSheet({
     <ProfileShowcaseSection title={profileT(language,'Collection showcase')} entries={collectionEntries} emptyLabel="No collectible selected"/>
    </>:<View style={s.limitedCard}><CompactPlayerIdentity accountId={message.account_id} badges={message.player_badges} name={message.sender_name} guildTag={message.guild_tag} guildTagColorId={message.guild_tag_color_id} status={recentScreenText(language,loadError?'Profile unavailable':'Limited profile')}/><View style={s.limitedCopy}><Text style={s.privateTitle}>{loadError?st("Public profile could not load"):unavailable?st("Full profile unavailable"):st("No published profile")}</Text><Text style={s.limitedText}>{loadError?st("The profile service did not respond successfully. The player identity and social actions below are still available."):st("This player may use Private or Guild visibility, may not have published a social profile yet, or may be hidden by a relationship rule.")}</Text></View>{loadError?<GameButton title={st("Retry profile")} tone="secondary" onPress={()=>loadProfile()}/>:null}</View>}
    {!profile&&socialActions}
-  </ScrollView>
+  </ScrollView>}
  </GameModalSurface>;
 }
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
+ dialogBody:{gap:16,paddingVertical:16},dialogMessage:{...typography.body,color:C.text,lineHeight:22},dialogActions:{gap:8},
  sheet:{maxWidth:640,maxHeight:'92%',backgroundColor:C.panel,borderColor:C.line},scrollView:{maxHeight:'100%'},scroll:{gap:spacing.md,paddingBottom:spacing.md},
  limitedCard:{gap:10,padding:spacing.md,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},limitedCopy:{gap:3},limitedText:{...typography.body,color:C.muted,lineHeight:20},privateTitle:{...typography.title,color:C.text},
  bioCard:{gap:3,padding:10,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},bioLabel:{fontSize:11,color:C.accent,fontWeight:'900'},bio:{...typography.body,color:C.text,lineHeight:20},

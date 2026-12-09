@@ -112,12 +112,85 @@ console.log('PASS eight approved frame assets and three isolated review routes, 
 
  // New scene assets must remain local review overrides until the authoritative
  // catalogue and complete matching bundles are certified together.
- for(const file of ['profile-backgrounds/bg_nightreaver.webp','profile-backgrounds/bg_sunforged_crown.webp','card-backgrounds/scene_amethyst_sanctum_wide_v2.webp','card-backgrounds/scene_amethyst_sanctum_square_v2.webp']){
+ const approvedScenes=[
+  ['card-backgrounds/scene_nightreaver_wide_v2.webp',1672,941,1864850,'effe407da59545c4923c66e768a3a722d1905a7322dda6c584b1d971b9e3d3c2'],
+  ['card-backgrounds/scene_nightreaver_square_v2.webp',1254,1254,2024234,'22280af39a73b6a3b43c0a78575e010c8e6bcf333d34a7216ed81a15f0f72f90'],
+  ['card-backgrounds/scene_sunforged_crown_wide_v2.webp',1672,941,2408896,'ff396e6f597158280f5e8369297ccd2884bab9db364394bf6eb5df34574c2df0'],
+  ['card-backgrounds/scene_sunforged_crown_square_v2.webp',1254,1254,2632518,'006209e966bfaedebcb9839dc8953f4c28d13a0686de70b12c46bc1ae8ee9749'],
+  ['card-backgrounds/scene_amethyst_sanctum_wide_v2.webp',1672,941,1653968,''],
+  ['card-backgrounds/scene_amethyst_sanctum_square_v2.webp',1254,1254,1471906,''],
+ ] as const;
+ for(const [file,w,h,size,hash] of approvedScenes){
   const data=readFrameAsset('assets/'+file);
-  ok(data.toString('ascii',0,4)==='RIFF'&&data.toString('ascii',8,12)==='WEBP','candidate scene is real WebP: '+file);
+  ok(data.length===size&&data.toString('ascii',0,4)==='RIFF'&&data.readUInt32LE(4)+8===data.length&&data.toString('ascii',8,16)==='WEBPVP8L','candidate scene is lossless WebP: '+file);
+  const bits=data.readUInt32LE(21);
+  ok(data[20]===0x2f&&1+(bits&0x3fff)===w&&1+((bits>>>14)&0x3fff)===h,'candidate scene exact dimensions: '+file);
+  if(hash)ok(frameHash('sha256').update(data).digest('hex')===hash,'uploaded approved scene bytes: '+file);
   ok(localFrameRegistry.includes(file),'candidate scene explicitly registered: '+file);
  }
+ ok(!localFrameRegistry.includes('assets/profile-backgrounds/'),'replacement previews never use thumbnail fallback');
+ ok((localFrameRegistry.match(/fullResolution:true/g)??[]).length===3,'all three replacement pairs are HD');
  ok(localReview.includes('backgroundSources:candidateScene?.sources'),'candidate background used by actual review renderer');
  ok(publicRenderer.includes('review?.backgroundSources?<CardBackground sources={review.backgroundSources}'),'scene override follows dev-only review gate');
  console.log('PASS candidate scene previews use uploaded art, not live release authorization');
  
+// Candidate choreography is confined to the same DEV review override; never
+// register pending effects in live lookup maps or grant readiness.
+import {STANDARD_REWORK_MOTION_REVIEW} from '../src/dev/standard-rework-motion-review';
+import {samplePresentedCosmeticTrack,samplePresentedCosmeticGlow,standardCosmeticTracks,standardTrackInterpolation,MOTION_STEPS} from '../src/core/profile-cosmetic-motion-v2';
+import {profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect,usesArtworkGlowAnchors} from '../src/theme/profile-cosmetic-runtime-v1';
+ok(STANDARD_REWORK_MOTION_REVIEW.length===3&&new Set(STANDARD_REWORK_MOTION_REVIEW.map(r=>r.motionProfile)).size===3,'distinct replacement motion identities');
+for(const row of STANDARD_REWORK_MOTION_REVIEW){
+ ok(!profileCosmeticRuntimeByBorder.has(row.borderId)&&!profileCosmeticRuntimeByEffect.has(row.effectId),'candidate motion not live: '+row.collection);
+ ok(usesArtworkGlowAnchors(row.motionProfile)&&row.glows.length===8&&row.tracks.length===5&&row.effectPeriodMs>=10800&&row.effectPeriodMs<=13200,'standard motion budget: '+row.collection);
+ const tracks=standardCosmeticTracks(row.motionProfile,row.tracks);
+ ok(tracks.length===7,'two signature tracks: '+row.collection);
+ for(const [w,h] of [[104,72],[260,174],[340,205],[480,270]])for(const [i,t] of tracks.entries()){
+  const sample=(f:number)=>samplePresentedCosmeticTrack(row.motionProfile,t,f,w,h,i);
+  ok(JSON.stringify(sample(0))===JSON.stringify(sample(1)),'candidate loop closes: '+row.collection);
+  const {inputRange,samples}=standardTrackInterpolation(row.motionProfile,t,w,h,i,sample);
+  ok(inputRange.every((f,j)=>j===0||f>inputRange[j-1]),'strict candidate clock: '+row.collection);
+  ok(samples.every(p=>Number.isFinite(p.opacity)&&p.opacity>=0&&p.opacity<=.88&&p.scale>=.68&&p.scale<=1&&p.x>=-1e-6&&p.y>=-1e-6&&p.x+p.width<=w+1e-6&&p.y+p.height<=h+1e-6),'candidate motion within scene: '+row.collection);
+ }
+ for(const g of row.glows){
+  const sample=(f:number)=>samplePresentedCosmeticGlow(row.motionProfile,f,g.periodMs,g.phaseMs,g.peakOpacity,g.x,g.y);
+  ok(JSON.stringify(sample(0))===JSON.stringify(sample(1)),'candidate glow loop closes');
+  ok(MOTION_STEPS.every(f=>{const p=sample(f);return Number.isFinite(p.opacity)&&p.opacity>=0&&p.opacity<=g.peakOpacity&&p.scale>=.82&&p.scale<=1;}),'candidate glow bounded');
+ }
+}
+ok(localReview.includes('borderRuntime:candidateMotion??')&&localReview.includes('effectRuntime:candidateMotion??'),'native review receives both candidate layers');
+console.log('PASS three distinct replacement motion previews, bounded loops, no live grants');
+
+// Exact uploaded Nightreaver assets: real transparent PNGs, all three unique
+// illustrated sources in the candidate scene, and a dedicated static fallback.
+const nightDir='assets/profile-cosmetics-wave2/nightreaver/';
+const nightEffectFiles=[
+ ['crescent-slash.png',64,64,4656,'f34276f19ff00426c4f0bab13363914b4bc982825228a471df1e33acdc180371'],
+ ['spirit-wisp.png',64,64,4634,'5960c90461080067cde74834252bd6b4da72ebc2719960b41a49497a3d99cf84'],
+ ['violet-petal.png',64,64,4751,'ca38e19bcef00e7a92959e7d75e13d6f5cfe4cc7f5bf94b0099da1cb6ad83de6'],
+ ['static-effect.png',768,432,6802,'6d511fe63a62234fcab69f3bca0e5b974af0625787d6fcfd11687f57c637d704'],
+] as const;
+const nightEffectSource=readFrameAsset('src/dev/standard-rework-effect-review.ts','utf8');
+for(const [file,w,h,size,hash] of nightEffectFiles){
+ const data=readFrameAsset(nightDir+file);
+ ok(data.length===size&&frameHash('sha256').update(data).digest('hex')===hash,'Nightreaver approved exact effect bytes: '+file);
+ ok(data.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&data.toString('ascii',12,16)==='IHDR'&&data.readUInt32BE(16)===w&&data.readUInt32BE(20)===h&&data[24]===8&&data[25]===6,'Nightreaver RGBA dimensions: '+file);
+ ok(nightEffectSource.includes('profile-cosmetics-wave2/nightreaver/'+file),'Nightreaver exact native art source: '+file);
+}
+ok(nightEffectSource.includes('const sources=[slash,petal,wisp,petal,wisp]')&&nightEffectSource.includes('tracks:runtime.tracks.map'),'all three original particle sprites use the authored five paths');
+ok(localReview.includes('effectArt:candidateEffect??cosmeticArtByEffect.get(set.effectId)')&&publicRenderer.includes('effectArt?<ProfileSceneEffect art={effectArt}'),'bitmap review uses actual shared native effect renderer');
+const sharedMotion=readFrameAsset('src/components/ProfileCosmeticMotion.tsx','utf8');
+ok(sharedMotion.includes('source={art.staticEffect}')&&sharedMotion.includes('ambientParticle(art.motionProfile,i)??t.source'),'native animated and reduced-motion bitmap paths');
+ok(!readFrameAsset('src/theme/profile-cosmetic-render-art.ts','utf8').includes('standard-rework-effect-review'),'candidate effects remain outside live art registry');
+console.log('PASS Nightreaver exact illustrated particle sources, static overlay, and dev-only isolation');
+
+const otherEffectFiles=[["amethyst-sanctum","crystal-shard.png",64,64,6571,"b0af9dc806cc49b22b37e6b942faf8271cb6da869680f31481e2135f705b9559"],["amethyst-sanctum","crystal-wisp.png",64,64,5323,"04da8b761008ef7035fa2b55945c8811669c5a5219260cd2bd3757009caced06"],["amethyst-sanctum","crystal-petal.png",64,64,5546,"34a72aa4feaeea4c7d3185bc1fcfcee8180dcfc200e1ce9bdbba209aeb0e400f"],["amethyst-sanctum","static-effect.png",768,432,6439,"b86a35669881956a4a5120cdb98cd9843a38dc8cd6871d1831a6ddbb497a8b09"],["sunforged-crown","solar-flare.png",64,64,5267,"5dbc686534754dc7e52db77b9c44c370a51a0dacff76ac90bdc2a8a8e29cb88b"],["sunforged-crown","solar-wisp.png",64,64,4918,"d7c39da9f406283e6dd3643932e0b8ab453e39b2003f3770aa20536e4e0a43f6"],["sunforged-crown","golden-feather.png",64,64,5940,"af3c03baa91ce24cb7fce146431778f0dcbeed8149e9cacc22c67a71498259a7"],["sunforged-crown","static-effect.png",768,432,6088,"238a339e9e3e9533fc94cb9a07305028045fabd916cbe433a2f3cb38de2f7e81"]] as const;
+for(const [key,file,w,h,size,hash] of otherEffectFiles){
+ const relative='profile-cosmetics-wave2/'+key+'/'+file;
+ const data=readFrameAsset('assets/'+relative);
+ ok(data.length===size&&frameHash('sha256').update(data).digest('hex')===hash,'approved effect bytes: '+relative);
+ ok(data.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&data.toString('ascii',12,16)==='IHDR'&&data.readUInt32BE(16)===w&&data.readUInt32BE(20)===h&&data[24]===8&&data[25]===6,'RGBA dimensions: '+relative);
+ ok(nightEffectSource.includes(relative),'native source: '+relative);
+}
+for(const key of ['amethyst-sanctum','sunforged-crown'])ok(nightEffectSource.includes("motionProfile:'"+key+"'"),'distinct effect motion: '+key);
+console.log('PASS all replacement illustrated effect assets, still review-only');

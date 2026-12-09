@@ -13,7 +13,7 @@ import type {CoopRunRequest,CoopDecisionCommand} from '../src/shared/coop-types'
 import {marksForRun} from '../src/server/expeditions/rewards';
 import {frozenRunBaseMarks} from '../src/server/expeditions/reward-base';
 import {dungeonRewardState} from '../src/server/coop/dungeon-reward-balance';
-import {deriveOnlineCoopLoadout,onlineCoopLoadoutHash,ONLINE_COOP_BALANCE_VERSION} from './coop-loadout';
+import {deriveConfirmedOnlineCoopLoadout,onlineCoopLoadoutHash,ONLINE_COOP_BALANCE_VERSION} from './coop-loadout';
 import {REGIONAL_DUNGEON_BALANCE_VERSION} from '../src/server/coop/regional-power-balance';
 import {GameplayError,type GameplayServices} from './gameplay';
 import {validateSelectedSocialEchoCharacterIds} from '../../apps/mobile/src/core/coop-social-echoes';
@@ -23,7 +23,7 @@ interface Game {state:GameState|null;version:number;serverNow:number;}
 interface Echo {profileId:string;sourceAccountId:string;publishedAtMs:number;record:AuthoritativeLoadoutRecord;}
 export interface OnlineQModeState {run:QModeRun;seed:string;pending?:{run:QModeRun;resolvesAtMs:number;startStateHash:string;settlement?:ReturnType<typeof qmodeSettlementForRun>};}
 interface Loaded {stateVersion:number;eventCursor:number;privateState:OnlineQModeState;clientProjection:unknown;serverNow:number;}
-type Services=Pick<GameplayServices,'rpc'|'randomId'>;
+type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'>;
 const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const content=ONLINE_COOP_BALANCE_VERSION;
 const projection=(run:QModeRun,version:number,seed:string)=>({...projectQModeRun(run,'qmode',seed),stateVersion:version,decisionId:run.currentNodeId,decisionRevision:version});
@@ -51,7 +51,7 @@ export class OnlineQModeRuntime{
   const definition=EXPEDITIONS[request.dungeonId];if(!definition)throw new GameplayError('dungeon_unavailable');
   const game=await this.services.rpc<Game>('load_online_game_server_v1',{p_account_id:accountId});
   if(!game.state?.character)throw new GameplayError('character_required');
-  const record=deriveOnlineCoopLoadout(accountId,game.state,game.version);
+  const record=await deriveConfirmedOnlineCoopLoadout(this.services,accountId,game.state,game.version,game.serverNow);
   const entryError=regularDungeonEntryError(definition,game.state,record.characterLevel,record.combatPower,request.tier,'qmode');
   if(entryError)throw new GameplayError(entryError);
   const minimum=regularDungeonTierRequiredLevel(definition,request.tier),sync=record.characterLevel;

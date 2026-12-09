@@ -24,7 +24,12 @@ async function authenticatePlayer(token:string){
  const meta=user.app_metadata??{};
  return {accountId:user.id,adminQa:meta.admin_qa===true||(Array.isArray(meta.roles)&&meta.roles.includes('admin_qa'))};
 }
+// An explicit non-secret activation timestamp is required. No client flag or
+// save field can enable Stat Tree settlement, including on an old build.
+const treeFrom=Number(Deno.env.get('GAMEPLAY_STAT_TREE_ACTIVE_FROM_MS')??'0');
+if(Deno.env.get('GAMEPLAY_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger(treeFrom)||treeFrom<=0))throw Error('choice_stats_activation_configuration');
 const services:GameplayServices={
+ statTreeAuthorityFromMs:Deno.env.get('GAMEPLAY_STAT_TREE_AUTHORITY')==='true'?treeFrom:undefined,
  compactSnapshotWireV1:Deno.env.get('GAMEPLAY_COMPACT_WIRE_V1')==='true',
  // Both opt-in flags require the unified server schema and completed rendering QA.
  ultraLuxeGrantAuthority:Deno.env.get('ULTRA_LUXE_GRANT_AUTHORITY')==='true',

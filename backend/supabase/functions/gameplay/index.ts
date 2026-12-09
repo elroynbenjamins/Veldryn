@@ -66711,10 +66711,13 @@ function storyBossReplayCues(battle, playerName) {
 function resolveStoryBossReservationV1(reservation, seed) {
   const reservedPlayer = reservation.player;
   const snapshot2 = reservedPlayer.storyBossSnapshot;
-  const boss2 = STORY_BOSSES_V1[reservation.contentId];
-  if (!boss2 || !snapshot2 || typeof snapshot2 !== "object") return void 0;
+  const boss2 = Object.hasOwn(STORY_BOSSES_V1, reservation.contentId) ? STORY_BOSSES_V1[reservation.contentId] : void 0;
   const version = reservedPlayer.storyBossBalanceVersion;
   if (version !== void 0 && version !== REGIONAL_STORY_BOSS_BALANCE_VERSION) throw new Error("unknown_story_boss_balance_version");
+  if (!boss2 || !snapshot2 || typeof snapshot2 !== "object" || Array.isArray(snapshot2)) {
+    if (version !== void 0 || snapshot2 !== void 0) throw new Error("invalid_story_boss_reservation");
+    return void 0;
+  }
   const encounter = version === void 0 && reservation.contentId === "BOSS_002" ? SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER : boss2.encounter;
   const battle = simulateStoryBossBattle(encounter, snapshot2, seed, "story");
   const healingDone = battle.events.reduce((total, event) => total + (event.type === "class_skill" && event.skillKind === "heal" ? event.amount ?? 0 : 0), 0);

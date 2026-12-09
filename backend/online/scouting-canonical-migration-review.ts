@@ -1,6 +1,6 @@
 /** Canonical cutover writer; caller must use a pinned transaction and the
  * gameplay account lock. Never initialize from a client-supplied snapshot.
- * This module is still invoked only by the disposable repository. */
+ * Hosted calls must additionally pass the scoped drain gate. */
 import type {GameState} from '../../apps/mobile/src/core/types';
 import type {StarterSqlTransaction} from '../src/server/equipment/equipment-crafting-v2-starter-material-sql-adapter';
 import type {ScoutingMigrationResult} from '../src/server/exploration/scouting-types';
@@ -9,9 +9,12 @@ const fail=(code:string):never=>{throw Error('scouting_migration_'+code);};
 const one=<T>(rows:T[]):T=>rows.length===1?rows[0]:fail('row_count');
 const uuid=(s:string)=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
 const int=(n:unknown)=>{const v=Number(n);if(!Number.isSafeInteger(v)||v<0)return fail('integer');return v;};
-type AccountRow={xp:string;level:number;retained_slots:number;source_character_ids:string[]};
-type AccessRow={character_id:string};
-export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,accountId:string):Promise<ScoutingMigrationResult>{
+type AccountRow={xp:string;level:number;retained_slots:number;source_character_ids:string[];credited_discovery_ids:string[]};
+type AccessRow={character_id:string;retained_region_ids:string[];retained_area_ids:string[];retained_regular_encounter_ids:string[];prerequisite_route_ids:string[];completed_route_ids:string[]};
+const sameIds=(a:readonly string[],b:readonly string[])=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
+// Only the scoped hosted drain caller or disposable rehearsal can request repair.
+type ReconciliationTarget='hosted-drain'|'disposable-review';
+export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,accountId:string,reconcile?:ReconciliationTarget):Promise<ScoutingMigrationResult>{
  if(!uuid(accountId))return fail('owner');
  await sql.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::text,0))",[accountId]);
  // Also serialize the old migration entrypoint until it is retired.
@@ -26,9 +29,9 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
  }
  const now=int(one((await sql.query<{ms:string}>('select floor(extract(epoch from clock_timestamp())*1000)::bigint::text as ms')).rows).ms);
  const date=new Date(now).toISOString();
- const existing=(await sql.query<AccountRow>('select xp::text,level,retained_slots,source_character_ids from public.account_exploration_v1 where account_id=$1 for update',[accountId])).rows;
+ const existing=(await sql.query<AccountRow>('select xp::text,level,retained_slots,source_character_ids,credited_discovery_ids from public.account_exploration_v1 where account_id=$1 for update',[accountId])).rows;
  if(existing.length>1)return fail('duplicate_account');
- const access=(await sql.query<AccessRow>('select character_id from public.character_scouting_access_v1 where account_id=$1 for update',[accountId])).rows;
+ const access=(await sql.query<AccessRow>('select character_id,retained_region_ids,retained_area_ids,retained_regular_encounter_ids,prerequisite_route_ids,completed_route_ids from public.character_scouting_access_v1 where account_id=$1 for update',[accountId])).rows;
  const known=new Set(access.map(x=>x.character_id));
  // Only the first migration converts old XP/discoveries. Never re-add legacy XP.
  if(existing.length===0){
@@ -51,7 +54,25 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
  }
  const a=existing[0];
  const progress=saved.state.account.explorationProgress;
- if(!progress||progress.version!==1||progress.accountId!==accountId||progress.xp!==int(a.xp)||progress.retainedSlots!==a.retained_slots)return fail('projection_reconciliation_required');
+ if(progress==null&&reconcile){
+  // Old SQL captures can exist without the canonical save mirror. Repair only
+  // a never-used capture after the legacy drain, and require exact access and
+  // XP equivalence. Drift is a separate operator reconciliation, not a reset.
+  const table=reconcile==='hosted-drain'?'private.scouting_full_history_v1':'scouting_qa.full_history_v1';
+  const used=one((await sql.query<{n:string}>('select ((select count(*) from public.scouting_assignments_v1 where account_id=$1)+(select count(*) from public.scouting_claims_v1 where account_id=$1)+(select count(*) from '+table+' where account_id=$1))::text as n',[accountId])).rows);
+  if(int(used.n)!==0)return fail('projection_history_exists');
+  const preview=scoutingCutoverPreflightReview(accountId,saved.state,now),p=preview.account;
+  if(!preview.readyForCutover)return fail('legacy_drain_required:'+preview.blockers.join(','));
+  if(p.xp!==int(a.xp)||p.level!==a.level||p.retainedSlots>a.retained_slots||!sameIds(p.sourceCharacterIds,a.source_character_ids)||!sameIds(p.creditedDiscoveryIds,a.credited_discovery_ids))return fail('projection_capture_drift');
+  if(access.length!==preview.characters.length||preview.characters.some(c=>{
+   const r=access.find(x=>x.character_id===c.characterId);
+   return !r||!sameIds(r.retained_region_ids,c.regionIds)||!sameIds(r.retained_area_ids,c.areaIds)||!sameIds(r.retained_regular_encounter_ids,c.regularEncounterIds)||!sameIds(r.prerequisite_route_ids,c.prerequisiteRouteIds)||!sameIds(r.completed_route_ids,c.completedRouteIds);
+  }))return fail('projection_access_drift');
+  const projected={...saved.state,account:{...saved.state.account,longTermAccountScopeId:accountId,explorationProgress:{version:1,accountId,xp:int(a.xp),retainedSlots:a.retained_slots}}};
+  one((await sql.query('update public.online_game_states set state=$3::jsonb,revision=revision+1,updated_at=$4 where account_id=$1 and revision=$2 returning revision',[accountId,int(saved.revision),JSON.stringify(projected),date])).rows);
+  return {accountId,alreadyMigrated:true,xp:int(a.xp),level:a.level,retainedSlots:a.retained_slots,characters:ids.length};
+ }
+ if(!progress||saved.state.account.longTermAccountScopeId!==accountId||progress.version!==1||progress.accountId!==accountId||progress.xp!==int(a.xp)||progress.retainedSlots!==a.retained_slots)return fail('projection_reconciliation_required');
  // A deleted character's historical migration evidence remains; never silently
  // zero a missing historical access row or add a new character's XP a second time.
  if(a.source_character_ids.some(id=>!known.has(id)))return fail('historical_access_missing');

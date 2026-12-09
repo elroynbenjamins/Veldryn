@@ -12,6 +12,6 @@ export async function migrateScoutingHostedCandidate(db:StarterSqlDatabase,accou
   const gate=one((await sql.query<{phase:string;gates_passed:boolean}>('select phase,gates_passed from private.scouting_hosted_cutover_v1 where singleton')).rows);
   const runtime=one((await sql.query<{released:boolean}>('select released from public.scouting_runtime_config_v1 where singleton')).rows);
   if(scope.account_id!==accountId||scope.phase!=='drain'||gate.phase!=='legacy'||gate.gates_passed!==false||runtime.released!==false)throw Error('scouting_migration_closed');
-  return migrateCanonicalScoutingReview(sql,accountId);
+  return migrateCanonicalScoutingReview(sql,accountId,'hosted-drain');
  });
 }

@@ -45,12 +45,13 @@ import {creationText} from '../i18n/creation';
 import {EQUIPMENT_SLOT_LABELS,EQUIPMENT_SLOT_ORDER} from '../core/equipment-screen';
 import {EquipmentSlotPicker} from '../components/EquipmentSlotPicker';
 import {combatPowerRating} from '../core/combat-power';
+import type {ConfirmedTreeEffectsV2} from '../core/stat-tree-stat-projection-v2';
 import {CharacterIdentityHero} from '../components/CharacterIdentityHero';
 import {characterLoadoutSlotCount,normalizeCharacterLoadouts} from '../core/character-loadouts';
 
 type Busy='save'|GearSlot|null;
 
-export function CharacterScreen({state,onEquip,onEquipInstance,onEquipPouch,onUnequip,onEquipSet,onCrafting,onInventory,onSave,onUpgrade,onSocket,onReplaceGem,onGemRefine,onGemCombine,onGemDismantle,onGemCacheClaim,children,companions,loadouts,onProfile,onCompanions}:{state:GameState;onEquip?:(itemId:string)=>Promise<void>|void;onEquipInstance?:(instanceId:string)=>Promise<void>|void;onEquipPouch?:(itemId:string)=>Promise<void>|void;onUnequip:(slot:GearSlot)=>Promise<void>|void;onEquipSet:()=>Promise<void>|void;onCrafting:()=>void;onInventory:()=>void;onSave:()=>Promise<void>|void;onUpgrade:(itemId:string)=>Promise<void>|void;onSocket:(itemId:string,gemId:string)=>Promise<void>|void;onReplaceGem:(itemId:string,gemId:string)=>Promise<void>|void;onGemRefine:(familyId:string,grade:1|2|3|4|5)=>Promise<void>|void;onGemCombine:(familyId:string,grade:1|2|3|4)=>Promise<void>|void;onGemDismantle:(gemId:string,quantity:number)=>Promise<void>|void;onGemCacheClaim:(familyId:string)=>Promise<void>|void;onProfile?:()=>void;onCompanions?:()=>void;children?:React.ReactNode;companions?:React.ReactNode;loadouts?:React.ReactNode}){
+export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onEquipPouch,onUnequip,onEquipSet,onCrafting,onInventory,onSave,onUpgrade,onSocket,onReplaceGem,onGemRefine,onGemCombine,onGemDismantle,onGemCacheClaim,children,companions,loadouts,onProfile,onCompanions}:{state:GameState;confirmedTree?:ConfirmedTreeEffectsV2;onEquip?:(itemId:string)=>Promise<void>|void;onEquipInstance?:(instanceId:string)=>Promise<void>|void;onEquipPouch?:(itemId:string)=>Promise<void>|void;onUnequip:(slot:GearSlot)=>Promise<void>|void;onEquipSet:()=>Promise<void>|void;onCrafting:()=>void;onInventory:()=>void;onSave:()=>Promise<void>|void;onUpgrade:(itemId:string)=>Promise<void>|void;onSocket:(itemId:string,gemId:string)=>Promise<void>|void;onReplaceGem:(itemId:string,gemId:string)=>Promise<void>|void;onGemRefine:(familyId:string,grade:1|2|3|4|5)=>Promise<void>|void;onGemCombine:(familyId:string,grade:1|2|3|4)=>Promise<void>|void;onGemDismantle:(gemId:string,quantity:number)=>Promise<void>|void;onGemCacheClaim:(familyId:string)=>Promise<void>|void;onProfile?:()=>void;onCompanions?:()=>void;children?:React.ReactNode;companions?:React.ReactNode;loadouts?:React.ReactNode}){
   const language=useGameLanguage();
   const {gl,gt}=useGameplayText();
   const ui=(label:string)=>equipmentPouchText(language,label);
@@ -100,7 +101,7 @@ export function CharacterScreen({state,onEquip,onEquipInstance,onEquipPouch,onUn
     setShowAllSets(false);
   },[state.character?.id]);
   const character=state.character!,classDef=CLASSES.find(item=>item.id===character.classId)!;
-  const model=equipmentScreenModel(state),progress=noviceSetProgress(state);
+  const model=equipmentScreenModel(state,confirmedTree),progress=noviceSetProgress(state);
   const selected=model.slots.find(entry=>entry.slot===selectedSlot)??model.slots[0],selectedEnhancement=selected.item?gearEnhancement(state,selected.item.id):null;
   const equippedGemLabel=(gemId:string|undefined,kind:'stat'|'effect')=>{
     if(!gemId)return profileT(language,'Empty');
@@ -156,7 +157,7 @@ export function CharacterScreen({state,onEquip,onEquipInstance,onEquipPouch,onUn
   const equippedSets=[...new Set(model.slots.map(row=>row.item?.equipmentSetId).filter(Boolean))].map(id=>equipmentSetDef(id!)).filter(Boolean).sort((a,b)=>equippedSetPieceCount(character.equipment,b!)-equippedSetPieceCount(character.equipment,a!));
   const visibleSets=showAllSets?equippedSets:equippedSets.slice(0,2);
   const savedPresets=normalizeCharacterLoadouts(character.savedLoadouts,character.classId,characterLoadoutSlotCount(state));
-  const activeCompanion=COMBAT_COMPANIONS.find(row=>row.id===character.equippedCombatCompanionId),powerRating=combatPowerRating(state);
+  const activeCompanion=COMBAT_COMPANIONS.find(row=>row.id===character.equippedCombatCompanionId),powerRating=combatPowerRating(state,confirmedTree);
   const companionProgress=activeCompanion?state.account.combatCompanionProgress?.[activeCompanion.id]:undefined;
   // The score is calculated by the gameplay model; only its authored labels are localized.
   const powerDetail=(row:(typeof powerRating.rows)[number])=>row.id==='base'

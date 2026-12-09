@@ -54,8 +54,12 @@ for(const showcase of [false,true]){
     const v=j/10,x=t.x[i-1]+v*(t.x[i]-t.x[i-1]),y=t.y[i-1]+v*(t.y[i]-t.y[i-1]);
     assert(x-r>=-1e-6&&x+r<=w+1e-6&&y-r>=-1e-6&&y+r<=h+1e-6);
     assert(x+r<=side+1e-6||x-r>=w-side-1e-6||y+r<=rail+1e-6||y-r>=h-rail-1e-6);
-    if(showcase)for(const b of [B.plate,B.guild,B.alternate])assert(x+r<=b.x*k+1e-6||x-r>=(b.x+b.w)*k-1e-6||y+r<=b.y*k+1e-6||y-r>=(b.y+b.h)*k-1e-6);
+    if(showcase)for(const b of [B.plate,B.guild,B.alternate,{x:100,y:51,w:140,h:17}])assert(x+r<=b.x*k+1e-6||x-r>=(b.x+b.w)*k-1e-6||y+r<=b.y*k+1e-6||y-r>=(b.y+b.h)*k-1e-6);
    }
+  }
+  if(showcase){
+   for(const t of tracks.slice(0,2))assert(t.y.every(y=>Math.min(y,h-y)<=12*k));
+   for(const t of tracks.slice(-2))assert(t.x.every(x=>Math.min(x,w-x)<=12*k));
   }
   for(const t of tracks.slice(0,2))assert.equal(t.opacity[BP.indexOf(.5)],0);
   assert(tracks[0].x[BP.indexOf(.5)]>tracks[0].x[0]);

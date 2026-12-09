@@ -4,6 +4,7 @@
  * CI compares with actual source, not a second hand-authored oracle.
  * No relational persistence, reward policy, or public route is authorized here.
  */
+import {combatLevelFromXpV2} from '../../progression/v2/combat-xp-curve';
 import {professionLevelFromXpV2,professionTotalXpForLevelV2} from '../../progression/v2/character-progression';
 const reject=(reason:string):never=>{throw Error('combat_v2_xp_review_'+reason);};
 const object=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -172,4 +173,22 @@ export function projectMigratedProfessionXpReviewV2(raw:unknown,skillId:string,g
  const xp=before+grant;
  if(!safe(xp)||xp>professionTotalXpForLevelV2(100))reject('profession_cap_exceeded');
  return {professionXp:{...raw,[skillId]:xp},skillId,level:professionLevelFromXpV2(xp)};
+}
+
+/** The live mobile 2.0 Combat skill uses the two discipline integer XP banks
+ * with the 60-level combat curve, NOT legacy character.level, discipline
+ * displayed levels, or the older proposed 100-level combined mastery curve.
+ * Missing, duplicate or out-of-range banks require reconciliation. */
+export function savedCombatChoiceLevelV2(raw:unknown):number{
+ if(!object(raw)||!knownClassId(raw.classId)||!Array.isArray(raw.classSkills)||raw.classSkills.length!==2)
+  throw Error('combat_v2_choice_xp_unverified');
+ const rows=raw.classSkills,ids=PAIRS[raw.classId];
+ let xp=0;
+ for(const id of ids){
+  const matches=rows.filter(s=>object(s)&&s.skillId===id);
+  const row=matches[0];
+  if(matches.length!==1||!object(row)||!safe(row.xp)||row.xp>classThresholds[99])throw Error('combat_v2_choice_xp_unverified');
+  xp+=row.xp;
+ }
+ return combatLevelFromXpV2(xp);
 }

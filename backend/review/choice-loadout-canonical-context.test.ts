@@ -191,7 +191,16 @@ async function main(){
  const prod=(await prodResolve(tx,scope,game(equipped))).context;
  assert.deepEqual(prod.inheritedCombatGear,{[gear.slot!]:current.id});
  const prodEmpty=await resolveCanonicalFirstChoiceV2(initTx,prod,game(equipped));
- const created=planChoiceLoadoutMutationV2(prodEmpty,prod,{action:'create',slot:0,expectedRevision:0,name:'Combat',selected:{specializationId:null,equipment:{},activeSkills:[],talentRanks:{},signaturePassiveIds:[],capstoneId:null}});
+ // Level 25 is above the specialization unlock. A missing specialization
+ // must remain invalid, including for a save-only first build.
+ const selection={specializationId:null,equipment:{},activeSkills:[],talentRanks:{},signaturePassiveIds:[],capstoneId:null};
+ const create={action:'create' as const,slot:0 as const,expectedRevision:0,name:'Combat',selected:selection};
+ assert.throws(()=>planChoiceLoadoutMutationV2(prodEmpty,prod,create),/create_validation/);
+ assert.equal(prodEmpty.builds.revision,0);
+ const specialization=Object.values(prod.catalog.specializationsById).find(spec=>spec.classId===scope.classId);
+ assert.ok(specialization,'Level 25 fixture requires a valid class specialization');
+ const created=planChoiceLoadoutMutationV2(prodEmpty,prod,{...create,selected:{...selection,specializationId:specialization.id}});
+ assert.equal(created.builds.presets[0]!.selected.specializationId,specialization.id);
  assert.equal(created.builds.selectedSlot,null);
  assert.deepEqual(created.builds.presets[0]!.selected.equipment,{});
  const allocated=planChoiceLoadoutMutationV2(created,prod,{action:'tree_route',slot:0,expectedRevision:1,nodeIds:nodes});

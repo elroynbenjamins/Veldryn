@@ -4,6 +4,7 @@ import {professionActionPace} from '../core/profession-action-pace';
 import {mealBonusDef,MAX_MEAL_BUFF_HOURS} from '../core/meal-buffs';
 import {cookingRecipeXpPreview} from '../core/cooking-xp-preview';
 import {useState,useMemo,useRef} from 'react';
+import {ResourceCodexDetailSheet} from '../screens/ResourceCodexScreen';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {Recipe} from '../content/skills';
 import {itemDef} from '../content/items';
@@ -49,7 +50,7 @@ type Status=ReturnType<typeof recipeAvailability>;
 
 export function RecipeCard({state,recipe,status,onCraft,craftFeedback,onNavigate,onCraftPrerequisites,onTrackPreparation,alchemy=false,onAlchemyStart,onProcessingStart,onQueueCommand,initialExpanded=false,controlledExpanded,onExpandedChange,detailsOnly=false,externalQuantity,variantRecipes,onSelectVariant}:{state:GameState;recipe:Recipe;status:Status;variantRecipes?:readonly Recipe[];onSelectVariant?:(recipeId:string)=>void;onCraft:(id:string,quantity?:number)=>void|Promise<void>;craftFeedback?:CraftActionFeedback;onNavigate?:(destination:WorkingTowardDestination)=>void;onCraftPrerequisites?:(recipeId:string)=>void;onTrackPreparation?:(recipe:Recipe,batches:number,initialStepCount:number)=>Promise<void>|void;alchemy?:boolean;onAlchemyStart?:(id:string,batches?:number)=>Promise<void>|void;onProcessingStart?:(id:string,batches?:number)=>Promise<void>|void;onQueueCommand?:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialExpanded?:boolean;controlledExpanded?:boolean;onExpandedChange?:(expanded:boolean)=>void;detailsOnly?:boolean;externalQuantity?:number}){
  const {gt,gl,language}=useGameplayText();
- const [queueBusy,setQueueBusy]=useState(false);
+ const [queueBusy,setQueueBusy]=useState(false),[materialId,setMaterialId]=useState<string|null>(null);
  const ct=(key:keyof typeof craftingDetailRows,params?:Record<string,string|number>)=>craftingDetailText(language,key,params);
  const craftText=(value:string|undefined)=>craftingDetailContent(language,value,gl);
  const C=useGameTheme(),equipmentColors=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
@@ -129,7 +130,7 @@ export function RecipeCard({state,recipe,status,onCraft,craftFeedback,onNavigate
       <Text style={s.craftSummaryText}>+{f(recipe.skillId==='cooking'&&cookingXpPreview?Math.min(cookingXpPreview.remainingToCap,Math.floor(quantity*cookingXpPreview.rawXpPerBatch+1e-9)):alchemy||processing?Math.floor(quantity*effectiveXpPerCraft+1e-9):quantity*effectiveXp)} {gt('XP')}{workTimeLabel?' · '+gt('Crafting time')+': '+workTimeLabel:''}</Text>
      </View>
    </View>:null}
-    {detailTab==='materials'?<><Text style={s.ingredientsSummary}>{gt('Materials')} · {(externalQuantity!==undefined||planningMax>0?quantityInputs:effectiveStatus.inputs).filter(input=>input.inventory+input.bank>=input.quantity).length}/{effectiveStatus.inputs.length} {gt('Ready')}</Text><IngredientList inputs={externalQuantity!==undefined?quantityInputs:planningMax>0?quantityInputs:effectiveStatus.inputs} numberMode={state.settings.numberMode} compact/>
+    {detailTab==='materials'?<><Text style={s.ingredientsSummary}>{gt('Materials')} · {(externalQuantity!==undefined||planningMax>0?quantityInputs:effectiveStatus.inputs).filter(input=>input.inventory+input.bank>=input.quantity).length}/{effectiveStatus.inputs.length} {gt('Ready')}</Text><IngredientList inputs={externalQuantity!==undefined?quantityInputs:planningMax>0?quantityInputs:effectiveStatus.inputs} numberMode={state.settings.numberMode} compact onInspect={setMaterialId}/>
     {missingMaterials&&(firstAvailableSource||canQuickTrack||canQuickPrereq)?<View style={s.materialActions}>
       <Text style={s.materialActionsTitle}>{gt('Missing a material?')}</Text>
       <View style={s.materialActionRow}>
@@ -151,6 +152,7 @@ export function RecipeCard({state,recipe,status,onCraft,craftFeedback,onNavigate
     {!detailsOnly?(sharedQueue?<QueueActivitySheet key={recipe.id} state={state} entry={{kind:alchemy?'alchemy':'processing',targetId:recipe.id}} sharedCraftCount={quantity} startAction={startAction} disabled={starting||!!craftPending} onBusyChange={setQueueBusy} onClose={()=>setExpanded(false)} onCommand={onQueueCommand}/>:<View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'stretch',gap:6}}>{startAction}</View>):null}
 
   </View>:null}
+ {materialId?<ResourceCodexDetailSheet key={materialId} itemId={materialId} state={state} onClose={()=>setMaterialId(null)} onNavigateSource={onNavigate}/>:null}
  </View>;
 }
 

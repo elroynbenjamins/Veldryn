@@ -1,3 +1,5 @@
+import {applyMergedStatGemsForRehearsal,MERGED_STAT_ENGINE_RELEASE_ENABLED} from '../../gem-merged-stat-rehearsal';
+import {STAT_GEMS_V2} from '../../../equipment/gems/gem-catalog-v2';
 import {temporarySpeedProjectionQA} from '../simplified-speed-policy';
 import {strict as assert} from 'node:assert';
 import {launchPlayer} from '../../content/launch-combat';
@@ -199,3 +201,50 @@ const intervals=basicTimes.slice(1).map((t,i)=>({from:basicTimes[i],delta:t-basi
 assert.ok(intervals.some(r=>r.from<2200&&r.delta===800),'active Speed above knee uses shared curve');
 assert.ok(intervals.some(r=>r.from>=2200&&r.delta===900),'expiry restores permanent Speed cadence');
 console.log('PASS: shared temporary Speed projection, slow boundary, and in-engine buff expiry cadence');
+
+
+assert.equal(MERGED_STAT_ENGINE_RELEASE_ENABLED,false);
+const mergedBase=(skill:AbilityDefinition):CombatantDefinition=>{
+ const actor=core({abilityDamagePct:0,forgeHealingPowerPct:0,evasionPp:0},skill);
+ return {...actor,tags:[...actor.tags!,SIMPLIFIED_STAT_TAG_V2],combatV2:{...actor.combatV2!,simplifiedStatTotalsQA:{speed:0,abilityPower:0}}};
+};
+const mergedSocket=(familyId:string,grade=5,rollPercent=120)=>({instanceId:'worn-one',itemId:'gem:'+familyId+':g'+grade,rollPercent});
+for(const family of STAT_GEMS_V2)for(const grade of [1,2,3,4,5])for(let roll=80;roll<=120;roll+=5){
+ const actor=mergedBase(hit),snapshot=JSON.stringify(actor);
+ const result=applyMergedStatGemsForRehearsal(actor,[mergedSocket(family.familyId,grade,roll)]);
+ assert.ok(Object.values(result.totals).every(v=>v>0));
+ assert.equal(result.releaseEnabled,false);
+ assert.equal(JSON.stringify(actor),snapshot);
+ assert.throws(()=>applyMergedStatGemsForRehearsal(result.actor,[mergedSocket(family.familyId,grade,roll)]),/scope/);
+}
+const actor=mergedBase(hit);
+assert.equal(applyMergedStatGemsForRehearsal(actor,[mergedSocket('stat_might')]).actor,actor);
+const modernMight=applyMergedStatGemsForRehearsal(actor,[mergedSocket('stat2_might')]).actor;
+assert.ok(Math.abs(modernMight.stats.attackPower/actor.stats.attackPower-1.042)<1e-8);
+const modernFortitude=applyMergedStatGemsForRehearsal(actor,[mergedSocket('stat2_fortitude')]).actor;
+assert.ok(Math.abs(modernFortitude.stats.defense/actor.stats.defense-1.03)<1e-8);
+assert.equal(modernFortitude.combatV2!.equipmentEffects!.wardPp,.0132);
+const modernSharpness=applyMergedStatGemsForRehearsal(actor,[mergedSocket('stat2_sharpness')]).actor;
+assert.equal(modernSharpness.combatV2!.equipmentEffects!.penetrationPp,.0084);
+assert.equal(modernSharpness.combatV2!.equipmentEffects!.accuracyPp,.0096);
+const modernSwift=applyMergedStatGemsForRehearsal(actor,[mergedSocket('stat2_swift')]).actor;
+assert.equal(modernSwift.combatV2!.simplifiedStatTotalsQA!.speed,.018);
+assert.equal(modernSwift.stats.haste,.018);
+assert.equal(modernSwift.combatV2!.equipmentEffects!.evasionPp,.0045);
+const modernPotent=applyMergedStatGemsForRehearsal(actor,[mergedSocket('stat2_potent')]).actor;
+assert.equal(modernPotent.combatV2!.equipmentEffects!.abilityDamagePct,.0168);
+assert.equal(modernPotent.combatV2!.equipmentEffects!.forgeHealingPowerPct,.0168);
+assert.equal(modernPotent.stats.healingPower,actor.stats.healingPower);
+const withGem=(skill:AbilityDefinition,familyId:string)=>applyMergedStatGemsForRehearsal(mergedBase(skill),[mergedSocket(familyId)]).actor;
+const baseDamage=simulateCoreCombat(encounter(actor,enemy(),'merged-stat-damage'));
+assert.ok(simulateCoreCombat(encounter(modernMight,enemy(),'merged-stat-damage')).players[0].damageDone>baseDamage.players[0].damageDone);
+assert.ok(simulateCoreCombat(encounter(modernPotent,enemy(),'merged-stat-damage')).players[0].damageDone>baseDamage.players[0].damageDone);
+const baseShield=simulateCoreCombat(encounter(mergedBase(shield),enemy(),'merged-stat-shield'));
+assert.ok(shieldAmount(simulateCoreCombat(encounter(withGem(shield,'stat2_potent'),enemy(),'merged-stat-shield')))>shieldAmount(baseShield));
+const baseWard=simulateCoreCombat(encounter(actor,enemy(enemySpell),'merged-stat-ward'));
+assert.ok(simulateCoreCombat(encounter(modernFortitude,enemy(enemySpell),'merged-stat-ward')).players[0].damageTaken<baseWard.players[0].damageTaken);
+assert.throws(()=>applyMergedStatGemsForRehearsal(actor,[mergedSocket('stat2_might'),mergedSocket('stat2_vitality')]),/invalid_socket/);
+const highSpeed={...actor,stats:{...actor.stats,haste:.495},combatV2:{...actor.combatV2!,simplifiedStatTotalsQA:{speed:.79,abilityPower:0},equipmentEffects:{...actor.combatV2!.equipmentEffects!,evasionPp:.12375}}};
+const capped=applyMergedStatGemsForRehearsal(highSpeed,[mergedSocket('stat2_swift')]).actor;
+assert.equal(capped.stats.haste,.5);assert.equal(capped.combatV2!.simplifiedStatTotalsQA!.speed,.8);
+console.log('PASS: merged stat gem actor projection and actual simplified combat replay coverage');

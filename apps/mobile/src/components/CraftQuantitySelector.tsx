@@ -61,7 +61,7 @@ export function CraftQuantitySelector({value,max,onChange,disabled=false,unit,li
     <View pointerEvents="none" style={s.track}><View style={[s.fill,{width:(thumbPercent+'%') as `${number}%`}]}/></View>
     <View pointerEvents="none" style={[s.thumb,{left:Math.max(0,trackWidth-22)*thumbPercent/100}]}/>
   </View>
-  <View style={s.scale}><Text style={s.scaleText}>{upper?1:0} {unitLabel}</Text><Text style={s.scaleText}>{upper}{affordableMax===undefined?' · '+gt('Max'):' · '+gt('Batches to craft')}</Text></View>
+  <View style={s.scale}><Text style={s.scaleText}>{upper?1:0} {unitLabel}</Text><Text style={s.scaleText}>{upper} · {affordableMax===undefined?gt('Max'):gt('Queue')+' '+gt('Max')}</Text></View>
  </View>;
 }
 

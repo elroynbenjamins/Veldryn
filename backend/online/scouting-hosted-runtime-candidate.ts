@@ -21,3 +21,23 @@ export function createScoutingHostedRuntimeCandidate(input:{pool:ScoutingPgPool;
  };
  return {repository,handler:createScoutingHttpHandlerReview(new ScoutingHttpApplication(new ScoutingApplicationService(repository,input.cutover)),input.authenticate,enabled)};
 }
+
+/** A read-only QA availability probe. Authentication must already have bound
+ * the caller to the configured QA account. Do not mount UI until the scoped
+ * drain, canonical capture and account mirror have all been verified. */
+export async function scoutingHostedQaAvailable(pool:ScoutingPgPool,accountId:string):Promise<boolean>{
+ const db=createScoutingHostedDatabaseCandidate(pool);
+ return db.transaction(async sql=>{
+  await sql.query("select pg_advisory_xact_lock_shared(hashtextextended('scouting-hosted-cutover-v1',0))");
+  const rows=(await sql.query<{available:boolean}>(`
+   select (q.phase='scouting' and g.phase='legacy' and not g.gates_passed and not r.released
+     and s.state#>'{account,explorationProgress}'=jsonb_build_object('version',1,'accountId',a.account_id::text,'xp',a.xp,'retainedSlots',a.retained_slots)
+     and s.state#>>'{account,longTermAccountScopeId}'=a.account_id::text) as available
+   from private.scouting_hosted_qa_scope_v1 q
+   join public.account_exploration_v1 a on a.account_id=q.account_id
+   join public.online_game_states s on s.account_id=q.account_id
+   cross join private.scouting_hosted_cutover_v1 g cross join public.scouting_runtime_config_v1 r
+   where q.singleton and g.singleton and r.singleton and q.account_id=$1`,[accountId])).rows;
+  return rows.length===1&&rows[0].available===true;
+ });
+}

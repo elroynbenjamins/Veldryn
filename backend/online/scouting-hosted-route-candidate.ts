@@ -1,6 +1,6 @@
 import {compareVersions} from '../../apps/mobile/src/core/app-release-policy';
 /** Exact paths only, no arbitrary path rewriting or identity in the URL. */
-const suffix=/^\/scouting(?:\/(?:dispatch|claim|resolve))?$/;
+const suffix=/^\/scouting(?:\/(?:dispatch|claim|resolve|status))?$/;
 export function normalizeScoutingAliasRequest(request:Request):Request|null{
  const u=new URL(request.url);
  for(const prefix of ['/functions/v1/scouting-hosted-qa','/scouting-hosted-qa']){

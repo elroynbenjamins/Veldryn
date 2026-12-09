@@ -4,8 +4,8 @@ import type {ScoutingClaimResult,ScoutingDispatchCommand,ScoutingDispatchResult,
 declare const process:{env:Record<string,string|undefined>};
 const production='https://nyjwigipamnvpdvpauuv.supabase.co';
 const project=supabasePublicEndpoint?.replace(/\/$/,'');
-const base=(process.env.EXPO_PUBLIC_SCOUTING_API_URL??(project===production?production+'/functions/v1/scouting':undefined))?.replace(/\/$/,'');
 const expected=project===production?production+'/functions/v1/scouting':project==='https://iqfmmpvwanvvmxcftfxw.supabase.co'?project+'/functions/v1/scouting-hosted-qa':undefined;
+const base=(process.env.EXPO_PUBLIC_SCOUTING_API_URL??expected)?.replace(/\/$/,'');
 // Do not send an authenticated player's bearer token to a mismatched project.
 export const scoutingOnlineConfigured=Boolean(process.env.EXPO_PUBLIC_SCOUTING_2==='true'&&base&&base===expected&&supabase);
 export const scoutingProductionConfigured=scoutingOnlineConfigured&&project===production;

@@ -31,3 +31,16 @@ const uncertain=fixture({commitUnknown:true});
 await assert.rejects(uncertain.db.transaction(async()=>42),/scouting_commit_unconfirmed/);
 assert.equal(uncertain.calls.at(-1)[0],'COMMIT');assert.equal(uncertain.connects(),1);assert.deepEqual(uncertain.released,[true]);
 console.log('PASS hosted transaction bridge: pinned connection, parameter forwarding, role identity, rollback, uncertain commit, connection eviction');
+
+const {scoutingHostedQaAvailable}=require('../apps/mobile/.core-build/backend/online/scouting-hosted-runtime-candidate.js');
+const qaAccount='00000000-0000-4000-8000-000000000101';
+for(const rows of [[{available:true}],[{available:false}],[{available:null}],[],[{available:true},{available:true}]]){
+ const calls=[];
+ const pool={async connect(){return {async query(sql,params){calls.push([sql,params]);if(sql.startsWith('select current_user'))return {rows:[{role_name:'veldryn_scouting_hosted_qa',login_name:'veldryn_scouting_hosted_login'}]};if(sql.includes('as available'))return {rows};return {rows:[],command:sql};},release(){}};}};
+ assert.equal(await scoutingHostedQaAvailable(pool,qaAccount),rows.length===1&&rows[0].available===true);
+ const probe=calls.find(([sql])=>sql.includes('as available'));
+ assert.deepEqual(probe[1],[qaAccount]);
+ for(const fence of ["q.phase='scouting'","g.phase='legacy'","not g.gates_passed","not r.released","explorationProgress","longTermAccountScopeId","q.account_id=$1"])assert.ok(probe[0].includes(fence));
+ assert.equal(calls.at(-1)[0],'COMMIT');
+}
+console.log('PASS QA readiness requires scoped migrated save and dormant global gate');

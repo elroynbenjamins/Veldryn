@@ -8,7 +8,7 @@ assert.equal(new URL(mapped.url).pathname,'/scouting/dispatch');
 assert.equal(new URL(mapped.url).search,'?characterId=test');
 assert.equal(mapped.headers.get('authorization'),'Bearer fixture');
 assert.equal(await mapped.text(),'{"requestId":"fixture"}');
-for(const p of ['/scouting','/scouting/claim','/scouting/resolve','/scouting-hosted-qa/scouting'])assert.ok(normalizeScoutingAliasRequest(new Request('https://example.invalid'+p)));
+for(const p of ['/scouting','/scouting/claim','/scouting/resolve','/scouting/status','/scouting-hosted-qa/scouting/status','/scouting-hosted-qa/scouting'])assert.ok(normalizeScoutingAliasRequest(new Request('https://example.invalid'+p)));
 for(const p of ['/scouting/migrate','/scouting/admin','/other/scouting','/scouting-hosted-qa/scouting/dispatch/extra'])assert.equal(normalizeScoutingAliasRequest(new Request('https://example.invalid'+p)),null);
 for(const version of [undefined,'2.0.0','1.0.13','2.0','2.0.1-beta','garbage']){
  const headers=version===undefined?{}:{'x-app-version':version};

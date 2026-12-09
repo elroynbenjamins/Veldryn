@@ -262,7 +262,7 @@ export function settleOutOfCombatRecovery(state:GameState,nowMs:number,confirmed
   const maxHp=effectiveStats(state,confirmedTree).hp,currentHp=Math.max(1,Math.min(maxHp,state.character.currentHp));
   // A refund or gear change can lower the cap. Never grant a free heal;
   // clamp only a confirmed projection here, preserving legacy callers.
-  if(confirmedTree&&Object.keys(confirmedTree).length&&state.character.currentHp>maxHp)state={...state,character:{...state.character,currentHp:maxHp}};
+  if(confirmedTree&&Object.keys(confirmedTree).length&&state.character.currentHp>maxHp)return {...state,character:{...state.character,currentHp:maxHp},outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined};
   // Do not bank recovery at full HP, or apply an idle interval to later damage.
   if(currentHp>=maxHp)return state.outOfCombatSinceMs===undefined&&state.outOfCombatRegenRemainder===undefined?state:{...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined};
   // Legacy non-combat activities have a trusted settlement timestamp. For an
@@ -343,7 +343,7 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
       ?beginAlchemyBatch(launch,next.targetId,nowMs,next.craftBatchCount)
       :next.kind==='processing'
        ?beginProcessingBatch(launch,next.targetId,nowMs,next.craftBatchCount)
-     :startGathering(launch,next.targetId,nowMs);
+     :startGathering(launch,next.targetId,nowMs,confirmedTree);
   if(next.kind==='combat'&&settledCharacter.activityQueueCombatRecovery){
    const firstCycle=combatRuntimeDetails(started,next.targetId,nowMs,0,confirmedTree).killCycleSeconds;
    if(simulateCombat(started,next.targetId,firstCycle,nowMs,confirmedTree).stoppedReason)throw new Error('Recover more health before resuming queued combat.');
@@ -401,20 +401,20 @@ function pauseActivityQueue(state:GameState,reason:string){
 }
 
 /** Travel settles earned work, but preserves region-independent tasks and their reservations. */
-export function travelToRegion(state:GameState,regionId:string,nowMs:number){
+export function travelToRegion(state:GameState,regionId:string,nowMs:number,confirmedTree?:ConfirmedTreeEffectsV2){
   const zone=WORLD_ZONES.find(entry=>entry.id===regionId);
   if(!zone)throw new Error('Unknown region');
   if(worldZoneInDevelopment(zone))throw new Error(`${zone.name} is still in development`);
   if(!state.character||regionTravelAvailability(state,zone)!=='available')throw new Error(regionTravelLockReason(state,zone)??`Cannot travel to ${zone.name} yet`);
   if(currentRegionId(state)===zone.id&&state.currentRegionId===zone.id)return {state,reward:{xp:0,gold:0,items:[],kills:0,elapsedSeconds:0} as RewardBundle};
-  const settled=claimActivity(state,nowMs);
+  const settled=claimActivity(state,nowMs,undefined,undefined,confirmedTree);
   // Cooking, smithing, enchanting, alchemy and Faith do not depend on location.
   // Keep their already-paid batches running instead of discarding the escrow.
   const portable=['processing','alchemy','faith'].includes(settled.state.activity?.kind??'')
     || (!settled.state.activity && !!settled.state.character?.classTraining);
   // Regional activities must stop; use the ordinary stop path to return any
   // unfinished reservation instead of clearing activity and losing materials.
-  const stopped=portable?settled.state:stopActivity(settled.state,nowMs);
+  const stopped=portable?settled.state:stopActivity(settled.state,nowMs,confirmedTree);
   const travelled={...stopped,currentRegionId:zone.id};
   const next=normalizeActivityQueue(travelled.character?.activityQueue,activityQueueCapacity(travelled))[0];
   const locationIssue=next?activityQueueLocationIssue(travelled,next):undefined;
@@ -1534,7 +1534,7 @@ export function stopActivity(state:GameState,nowMs=Date.now(),confirmedTree?:Con
 }
 /** Equip legacy/non-unique gear directly from the character's pouch.
  * No Inventory slot is required: an equipped predecessor returns to the freed pouch slot. */
-export function equipItemFromEquipmentPouch(state:GameState,itemId:string):GameState{
+export function equipItemFromEquipmentPouch(state:GameState,itemId:string,confirmedTree?:ConfirmedTreeEffectsV2):GameState{
   if(!state.character)throw new Error('No character');
   const def=itemDef(itemId);
   if(def.type!=='gear'||!def.slot)throw new Error('Not gear');
@@ -1550,19 +1550,19 @@ export function equipItemFromEquipmentPouch(state:GameState,itemId:string):GameS
   const updatedStacks=old?stackItems(stacks,[{itemId:old,quantity:1}]):stacks;
   if(updatedStacks.length>pouch.capacity)throw new Error('Equipment Pouch is full');
   const temp={...state,character:{...state.character,equipment:{...state.character.equipment,[def.slot]:itemId},equipmentPouch:{...pouch,stacks:updatedStacks}}} as GameState;
-  const maxHp=effectiveStats(temp).hp;
+  const maxHp=effectiveStats(temp,confirmedTree).hp;
   // An equipment swap must not serve as a free heal during an active hunt.
   temp.character!.currentHp=Math.min(maxHp,temp.character!.currentHp+(state.activity?.kind==='combat'?0:(def.hp||0)));
   return applyLocalBalanceSnapshot(refreshQuests(temp),Date.now());
 }
-export function equipItem(state:GameState,itemId:string):GameState{
+export function equipItem(state:GameState,itemId:string,confirmedTree?:ConfirmedTreeEffectsV2):GameState{
   if(!state.character)throw new Error('No character');const d=itemDef(itemId);if(d.type!=='gear'||!d.slot)throw new Error('Not gear');
   if(d.classRestriction&&d.classRestriction!==state.character.classId)throw new Error('This gear belongs to another class');
   if(state.character.level<(d.requiredLevel??1))throw new Error(`Requires character level ${d.requiredLevel}`);
   if(state.character.equipmentInstanceIds?.[d.slot])throw new Error('Select the exact equipped copy before replacing uniquely identified gear');
   let stacks=consume(state.inventory.stacks,itemId,1);const old=state.character.equipment[d.slot];if(old)stacks=stackItems(stacks,[{itemId:old,quantity:1}]);
   const temp={...state,inventory:{...state.inventory,stacks},character:{...state.character,equipment:{...state.character.equipment,[d.slot]:itemId}}} as GameState;
-  const maxHp=effectiveStats(temp).hp;temp.character!.currentHp=Math.min(maxHp,temp.character!.currentHp+(state.activity?.kind==='combat'?0:(d.hp||0)));
+  const maxHp=effectiveStats(temp,confirmedTree).hp;temp.character!.currentHp=Math.min(maxHp,temp.character!.currentHp+(state.activity?.kind==='combat'?0:(d.hp||0)));
   return applyLocalBalanceSnapshot(refreshQuests(temp),Date.now())
 }
 export function equipFood(state:GameState,itemId:string):GameState{if(!state.character)throw new Error('No character');const d=itemDef(itemId);if(d.type!=='food')throw new Error('Not food');if(stackQty(state.inventory.stacks,itemId)<=0)throw new Error('No food available');return {...state,character:{...state.character,equippedFoodId:itemId,foodQueueIds:(state.character.foodQueueIds??[]).filter(id=>id!==itemId)}}}
@@ -1584,7 +1584,7 @@ export function usePotion(state:GameState,itemId:string):GameState{
  throw new Error('Tonics are not drunk on their own. Choose one in the HP menu; one is used at the start of your next dungeon run or boss attempt.');
 }
 export function discardPreparation(state:GameState):GameState{return state.character?.preparation?{...state,character:{...state.character,preparation:undefined}}:state;}
-export function unequipItem(state:GameState,slot:GearSlot):GameState{if(!state.character)return state;const old=state.character.equipment[slot];if(!old)return state;if(state.character.equipmentInstanceIds?.[slot])throw new Error('Choose the exact equipped copy before unequipping uniquely identified gear');const eq={...state.character.equipment};delete eq[slot];const next={...state,inventory:{...state.inventory,stacks:stackItems(state.inventory.stacks,[{itemId:old,quantity:1}])},character:{...state.character,equipment:eq}} as GameState;next.character!.currentHp=Math.min(effectiveStats(next).hp,next.character!.currentHp);return next}
+export function unequipItem(state:GameState,slot:GearSlot,confirmedTree?:ConfirmedTreeEffectsV2):GameState{if(!state.character)return state;const old=state.character.equipment[slot];if(!old)return state;if(state.character.equipmentInstanceIds?.[slot])throw new Error('Choose the exact equipped copy before unequipping uniquely identified gear');const eq={...state.character.equipment};delete eq[slot];const next={...state,inventory:{...state.inventory,stacks:stackItems(state.inventory.stacks,[{itemId:old,quantity:1}])},character:{...state.character,equipment:eq}} as GameState;next.character!.currentHp=Math.min(effectiveStats(next,confirmedTree).hp,next.character!.currentHp);return next}
 export function sellItem(state:GameState,itemId:string,quantity=1):GameState{
   if(!state.character||quantity<=0)return state;
   if(itemId===HOLY_WATER_ID)throw new Error('Holy Water cannot be sold.');
@@ -1762,8 +1762,8 @@ export function claimOverflowToBank(state:GameState):GameState{
   return {...state,bank:{...state.bank,stacks:added.stacks},overflow:{stacks:added.overflow,expiresAtMs:added.overflow.length?state.overflow.expiresAtMs:null}};
 }
 
-export function startGathering(state:GameState,targetId:string,nowMs:number):GameState{if(HERB_NODES.some(x=>x.id===targetId))return startHerbalism(state,targetId,nowMs);state=settleOutOfCombatRecovery(finishClassDrills(state,nowMs),nowMs);const g=GATHERING.find(x=>x.id===targetId);if(!g)throw new Error('Unknown gathering target');const skill=state.skills.find(x=>x.skillId===g.skillId);if(!skill||skill.level<g.unlockLevel)throw new Error('Skill level too low');if(g.zoneId!==currentRegionId(state)){const zone=WORLD_ZONES.find(entry=>entry.id===g.zoneId);throw new Error(`Travel to ${zone?.name??g.zoneId} before gathering ${g.name}`)}return {...state,outOfCombatSinceMs:state.activity?.kind==='combat'?nowMs:state.outOfCombatSinceMs??nowMs,outOfCombatRegenRemainder:state.activity?.kind==='combat'?undefined:state.outOfCombatRegenRemainder,character:state.character?{...state.character,activityQueuePausedReason:undefined}:null,activity:{skillAffinity:captureSkillAffinity(state,g.skillId),kind:g.skillId,targetId,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(targetId,nowMs)}}}
-export function startHerbalism(state:GameState,targetId:string,nowMs:number):GameState{state=settleOutOfCombatRecovery(finishClassDrills(state,nowMs),nowMs);const g=HERB_NODES.find(x=>x.id===targetId);if(!g)throw new Error('Unknown herbalism node');const skill=state.skills.find(x=>x.skillId==='herbalism');if(!skill||skill.level<g.unlockLevel)throw new Error('Herbalism level too low');if(g.zoneId!==currentRegionId(state))throw new Error(`Travel to ${g.zoneId} before gathering ${g.name}`);if(state.activity)throw new Error('Settle and stop the current activity first');const method=herbalismMethod(state.character?.herbalismMethodId,skill.level);return {...state,outOfCombatSinceMs:state.outOfCombatSinceMs??nowMs,outOfCombatRegenRemainder:state.outOfCombatRegenRemainder,character:state.character?{...state.character,activityQueuePausedReason:undefined}:null,activity:{skillAffinity:captureSkillAffinity(state,'herbalism'),kind:'herbalism',targetId,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(targetId,nowMs),herbalismMethodId:method.id}}}
+export function startGathering(state:GameState,targetId:string,nowMs:number,confirmedTree?:ConfirmedTreeEffectsV2):GameState{if(HERB_NODES.some(x=>x.id===targetId))return startHerbalism(state,targetId,nowMs,confirmedTree);state=settleOutOfCombatRecovery(finishClassDrills(state,nowMs),nowMs,confirmedTree);const g=GATHERING.find(x=>x.id===targetId);if(!g)throw new Error('Unknown gathering target');const skill=state.skills.find(x=>x.skillId===g.skillId);if(!skill||skill.level<g.unlockLevel)throw new Error('Skill level too low');if(g.zoneId!==currentRegionId(state)){const zone=WORLD_ZONES.find(entry=>entry.id===g.zoneId);throw new Error(`Travel to ${zone?.name??g.zoneId} before gathering ${g.name}`)}return {...state,outOfCombatSinceMs:state.activity?.kind==='combat'?nowMs:state.outOfCombatSinceMs??nowMs,outOfCombatRegenRemainder:state.activity?.kind==='combat'?undefined:state.outOfCombatRegenRemainder,character:state.character?{...state.character,activityQueuePausedReason:undefined}:null,activity:{skillAffinity:captureSkillAffinity(state,g.skillId),kind:g.skillId,targetId,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(targetId,nowMs)}}}
+export function startHerbalism(state:GameState,targetId:string,nowMs:number,confirmedTree?:ConfirmedTreeEffectsV2):GameState{state=settleOutOfCombatRecovery(finishClassDrills(state,nowMs),nowMs,confirmedTree);const g=HERB_NODES.find(x=>x.id===targetId);if(!g)throw new Error('Unknown herbalism node');const skill=state.skills.find(x=>x.skillId==='herbalism');if(!skill||skill.level<g.unlockLevel)throw new Error('Herbalism level too low');if(g.zoneId!==currentRegionId(state))throw new Error(`Travel to ${g.zoneId} before gathering ${g.name}`);if(state.activity)throw new Error('Settle and stop the current activity first');const method=herbalismMethod(state.character?.herbalismMethodId,skill.level);return {...state,outOfCombatSinceMs:state.outOfCombatSinceMs??nowMs,outOfCombatRegenRemainder:state.outOfCombatRegenRemainder,character:state.character?{...state.character,activityQueuePausedReason:undefined}:null,activity:{skillAffinity:captureSkillAffinity(state,'herbalism'),kind:'herbalism',targetId,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(targetId,nowMs),herbalismMethodId:method.id}}}
 export function startExploration(state:GameState,routeId:string,nowMs:number):GameState{
  const route=explorationRoute(routeId);if(!route)throw new Error('Unknown exploration route');
  const zone=WORLD_ZONES.find(item=>item.id===route.zoneId);
@@ -1970,7 +1970,7 @@ export function craftRecipe(state:GameState,recipeId:string,nowMs=Date.now(),seq
 }
 
 /** Equip owned novice pieces atomically. No gear is granted, discarded or taken from overflow. */
-export function equipNoviceSet(state:GameState):GameState{
+export function equipNoviceSet(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2):GameState{
   if(!state.character)throw new Error('No character');
   const set=noviceSetFor(state.character.classId),equipment={...state.character.equipment};
   let next=state;const replaced:ItemStack[]=[];
@@ -1989,7 +1989,7 @@ export function equipNoviceSet(state:GameState):GameState{
   const bank=addBounded(next.bank.stacks,entitlementStorageCapacity(next,'bank'),inv.overflow);
   if(bank.overflow.length)throw new Error('Free Inventory or Bank space for replaced equipment');
   next={...next,inventory:{...next.inventory,stacks:inv.stacks},bank:{...next.bank,stacks:bank.stacks},character:{...state.character,equipment}};
-  next.character!.currentHp=Math.min(state.character.currentHp,effectiveStats(next).hp);
+  next.character!.currentHp=Math.min(state.character.currentHp,effectiveStats(next,confirmedTree).hp);
   return refreshQuests(next);
 }
 

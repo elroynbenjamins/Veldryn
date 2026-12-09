@@ -25,8 +25,6 @@ function Card({label,petId,petSource}:{label:string;petId?:string;petSource?:Ret
   <Text style={[s.label,{color:C.accent}]}>{label}</Text>
   <CelestialSovereignPreview
    assets={assets.scene}
-   equippedPetId={petId}
-   matchingPetId={CELESTIAL_IDS.pet}
    alternatePetSource={petSource}
    petAccessibilityLabel={petId?'Oathroot Seedling':undefined}
    active

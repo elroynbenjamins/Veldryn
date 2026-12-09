@@ -14,9 +14,9 @@ const before={icon:'old-icon',scene:'old-scene',frame:'old-frame',effect:'old-ef
 const sql=fs.readFileSync(path.join(repo,'docs/roadmap/ultra-luxe-full-set-commit-candidate.sql'),'utf8');
 (async()=>{
  for(const def of command.ULTRA_LUXE_FULL_SET_DEFINITIONS){
-  const [id,scene,frame,pet,title]=def,preset=m.ultraLuxeFullSetNamePreset(id),stem=id.split('-')[1];
-  assert(sql.includes("("+[...def,preset].map(v=>"'"+v+"'").join(',')+")"));
-  const state={character:{id:characterId,profileIconId:'old-icon',selectedCosmeticPetId:before.pet,profileTitle:before.title,gold:123,equipment:{weapon:'untouched'}},account:{unlockedProfileBackgroundIds:[scene],unlockedProfileBorderIds:[frame],unlockedCosmeticPetIds:[pet],unlockedTitleIds:['ascendant-'+stem+'-title']},settings:{reduceMotion:false}};
+  const [id,scene,frame]=def,preset=m.ultraLuxeFullSetNamePreset(id),stem=id.split('-')[1];
+  for(const id of [...def,preset])assert(sql.includes("'"+id+"'"));
+  const state={character:{id:characterId,profileIconId:'old-icon',selectedCosmeticPetId:before.pet,profileTitle:before.title,gold:123,equipment:{weapon:'untouched'}},account:{unlockedProfileBackgroundIds:[scene],unlockedProfileBorderIds:[frame],unlockedCosmeticPetIds:[],unlockedTitleIds:['ascendant-'+stem+'-title']},settings:{reduceMotion:false}};
   const names={accountId,ownedIds:[preset],selectedId:null};
   assert.deepEqual(nameReadback.normalizeLuxeNameReadback({...names,ownedIds:[preset,preset,'unknown']},accountId,true),names);
   assert.equal(nameReadback.normalizeLuxeNameReadback({...names,selectedId:'unknown'},accountId,true),undefined);

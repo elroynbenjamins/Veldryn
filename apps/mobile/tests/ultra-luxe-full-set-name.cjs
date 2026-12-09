@@ -50,7 +50,7 @@ for(const [i,set] of ids.entries()){
 assert.equal(m.ultraLuxeFullSetNamePreset('ordinary'),undefined);
 const ready={wardrobe:true,iconArt:false,namePresets:true};
 for(const s of NEXT_PREMIUM_SETS){
- const grant={accountId:'a',collectionIds:[s.id]},pieces={...scope,backgrounds:[s.background],borders:[s.border],pets:[s.pet],titles:[s.title],badges:[s.badge],icons:[],nameStyles:[s.nameStyle]},names={accountId:'a',ownedIds:[s.nameStyle],selectedId:null};
+ const grant={accountId:'a',collectionIds:[s.id]},pieces={...scope,backgrounds:[s.background],borders:[s.border],titles:[s.title],badges:[s.badge],icons:[],nameStyles:[s.nameStyle]},names={accountId:'a',ownedIds:[s.nameStyle],selectedId:null};
  assert.equal(n.nextPremiumFullSetPlan(scope,scope,grant,pieces,before,s.id,names),null);
  assert.equal(n.nextPremiumFullSetPlan(scope,scope,grant,{...pieces,nameStyles:[]},before,s.id,names,ready),null);
  const plan=n.nextPremiumFullSetPlan(scope,scope,grant,pieces,before,s.id,names,ready);

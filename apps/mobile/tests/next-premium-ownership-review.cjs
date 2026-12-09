@@ -18,7 +18,7 @@ const current={icon:'class:IRONWARDEN',scene:'asterfall-night',frame:'old-frame'
 const categories=['scene','frame','pet','title','icon','effect'].map(kind=>({kind,label:kind,owned:0,total:0,rows:[]}));
 for(const s of sets){
  const grant={accountId:'a',collectionIds:[s.id]};
- const pieces={...scope,backgrounds:[s.background],borders:[s.border],pets:[s.pet],titles:[s.title],badges:[s.badge],icons:[s.icon],nameStyles:[s.nameStyle]};
+ const pieces={...scope,backgrounds:[s.background],borders:[s.border],titles:[s.title],badges:[s.badge],icons:[s.icon],nameStyles:[s.nameStyle]};
  assert.deepEqual(m.nextPremiumOwnedSets(scope,grant,pieces),[]);
  assert.equal(m.appendNextPremiumWardrobe(categories,current,scope,grant,pieces),categories);
  assert.equal(m.nextPremiumQuickSelection(scope,scope,grant,pieces,current,s.id),null);
@@ -35,14 +35,14 @@ for(const s of sets){
  assert.equal(m.nextPremiumQuickSets(other,grant,pieces,ready).length,0);
  assert.equal(m.nextPremiumQuickSets(switched,grant,pieces,ready).length,0);
  assert.equal(m.nextPremiumQuickSets(scope,{...grant,collectionIds:[]},pieces,ready).length,0);
- for(const key of ['backgrounds','borders','pets','titles','badges']){
+ for(const key of ['backgrounds','borders','titles','badges']){
   const partial={...pieces,[key]:[]};
   assert.equal(m.nextPremiumQuickSets(scope,grant,partial,ready).length,0);
   assert.equal(m.appendNextPremiumWardrobe(categories,current,scope,grant,partial,ready),categories);
   assert.equal(m.nextPremiumPatchAllowed(scope,scope,grant,partial,{scene:s.background},ready),false);
  }
  const draft=m.nextPremiumQuickSelection(scope,scope,grant,pieces,current,s.id,ready);
- assert.deepEqual(draft,{...current,scene:s.background,frame:s.border,pet:s.pet,title:s.titleName,effect:''});
+ assert.deepEqual(draft,{...current,scene:s.background,frame:s.border,effect:''});
  assert.equal(m.nextPremiumQuickSelection(scope,switched,grant,pieces,current,s.id,ready),null);
  assert.equal(m.nextPremiumQuickSelection(scope,scope,grant,pieces,current,'unknown',ready),null);
  assert(m.nextPremiumPatchAllowed(scope,scope,grant,pieces,draft,ready));
@@ -66,14 +66,14 @@ for(const s of sets){
  assert(!m.nextPremiumTitleAllowed(title,scope,undefined,pieces,ready));
  assert(m.nextPremiumTitleAllowed(title,scope,grant,pieces,ready));
  assert(m.nextPremiumTitleAllowed('New Adventurer',scope,undefined,undefined,ready));
- const appearance={background:s.background,border:s.border,pet:s.pet,verifiedTitleId:s.title,displayedBadges:[s.badge]};
+ const appearance={background:s.background,border:s.border,pet:'PET_001',verifiedTitleId:s.title,displayedBadges:[s.badge]};
  assert.equal(m.nextPremiumPublicShowcase(appearance,[s.id]),undefined);
- assert.deepEqual(m.sanitizeNextPremiumAppearance({...appearance,displayedBadges:[s.badge,'ordinary']},[],true),{background:'asterfall-night',border:undefined,pet:undefined,verifiedTitleId:undefined,effect:undefined,displayedBadges:['ordinary']});
+ assert.deepEqual(m.sanitizeNextPremiumAppearance({...appearance,displayedBadges:[s.badge,'ordinary']},[],true),{background:'asterfall-night',border:undefined,pet:'PET_001',verifiedTitleId:undefined,effect:undefined,displayedBadges:['ordinary']});
  assert.deepEqual(m.sanitizeNextPremiumAppearance({...appearance,effect:s.showcase},[s.id],true),{...appearance,effect:s.showcase});
  assert.equal(m.sanitizeNextPremiumAppearance({...appearance,effect:s.showcase},[s.id]).effect,undefined);
  assert.equal(m.nextPremiumPublicShowcase(appearance,[],true),undefined);
  assert.deepEqual(m.nextPremiumPublicShowcase(appearance,[s.id],true),{id:s.id,fullSet:true});
- for(const partial of [{pet:'other'},{verifiedTitleId:null},{displayedBadges:[]}])assert.deepEqual(m.nextPremiumPublicShowcase({...appearance,...partial},[s.id],true),{id:s.id,fullSet:false});
+ for(const partial of [{pet:'other'},{verifiedTitleId:null},{displayedBadges:[]}])assert.deepEqual(m.nextPremiumPublicShowcase({...appearance,...partial},[s.id],true),{id:s.id,fullSet:true});
  assert.equal(m.nextPremiumPublicShowcase({...appearance,effect:'incompatible'},[s.id],true),undefined);
  assert.equal(m.nextPremiumPublicShowcase({...appearance,border:'other'},[s.id],true),undefined);
 }

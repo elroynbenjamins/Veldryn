@@ -23,7 +23,7 @@ const allow={background:true,border:true,pet:true},deny={background:false,border
 const groups=[[["background","premium:celestial-sovereign:astral-sanctum","ascendant-celestial-astral-sanctum"],["border","premium:celestial-sovereign:crown-of-cosmos","ascendant-celestial-crown-of-the-cosmos"],["pet","premium:celestial-sovereign:aetherion-starborn","ascendant-celestial-aetherion"]],[["background","premium:draconic-dominion:dominion-of-ash","ascendant-draconic-dominion-of-ash"],["border","premium:draconic-dominion:throne-of-embers","ascendant-draconic-throne-of-embers"],["pet","premium:draconic-dominion:vharaxis-eternal-flame","ascendant-draconic-vharaxis"]]];
 for(const group of groups){
  const old=Object.fromEntries(group.map(([kind,id])=>[kind,id]));
- const expected=Object.fromEntries(group.map(([kind,,id])=>[kind,id]));
+ const expected=Object.fromEntries(group.map(([kind,,id])=>[kind,kind==='pet'?group.find(g=>g[0]==='pet')[1]:id]));
  const selection={...old,verifiedTitleId:'verified',displayedBadges:['badge']};
  const original=JSON.stringify(selection);
  const resolved=resolveTesterUltraLuxeVisuals(selection,allow);
@@ -98,8 +98,8 @@ assert(b.identity.x+b.identity.w<=b.plate.x+b.plate.w);
 assert(b.badges.y+b.badges.h<=b.plate.y+b.plate.h);
 assert(b.guild.y>=b.plate.y+b.plate.h);
 assert.equal(luxeIdentityBoxes(b,true),b);
-for(const name of ['PublicProfileScene','ProfileScenePreview'])assert(read(name+'.tsx').includes('<DraconicDominionPreview independentPets'));
-assert(read('profile/VerifiedCandidateShowcase.tsx').includes('<ParadoxEternalPreview {...props} independentPets'));
+for(const name of ['PublicProfileScene','ProfileScenePreview'])assert(read(name+'.tsx').includes('<DraconicDominionPreview'));
+assert(read('profile/VerifiedCandidateShowcase.tsx').includes('<ParadoxEternalPreview {...props}'));
 assert(read('profile/NextPremiumShowcaseReview.tsx').includes('LUXE_CENTERED_IDENTITY.plate'));
 console.log('PASS: shared pet-free identity layout and production preview wiring');
 

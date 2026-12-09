@@ -1,3 +1,4 @@
+import {explorationSkillView} from '../core/account-exploration-progress';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
 import {useMemo,useState} from 'react';
@@ -30,7 +31,7 @@ export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state
  const [selectedRouteId,setSelectedRouteId]=useState<string|null>(null);
 
  const regionId=currentRegionId(state);
- const exploration=state.skills.find(skill=>skill.skillId==='exploration');
+ const exploration=explorationSkillView(state);
  const level=exploration?.level??1;
  const xp=exploration?.xp??0;
  const progress=progressWithinLevel(xp,level);

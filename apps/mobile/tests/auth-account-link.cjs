@@ -11,9 +11,10 @@ const verified=()=>({...guest(),email:'aster@example.test',is_anonymous:false,em
 const token=user=>`header.${Buffer.from(JSON.stringify({is_anonymous:Boolean(user.is_anonymous),email:user.email||''})).toString('base64url')}.signature`;
 const sessionFor=user=>({access_token:token(user),refresh_token:'test-refresh',user:copy(user)});
 function fixture(initial=guest()){
- const f={server:copy(initial),session:sessionFor(initial),writes:[],refreshes:0,resends:0,signups:0,exchanges:0,googleLinks:0,googleTokenSignIns:0,googlePickerCalls:0,identityReads:0,identityFailure:null,linkFailure:null,onGoogleIdentity:null,readFailure:null,writeFailure:null,refreshFailure:null,sessionReadFailure:null,guestSignIns:0};
+ const f={server:copy(initial),session:sessionFor(initial),writes:[],refreshes:0,resends:0,signups:0,exchanges:0,googleLinks:0,googleTokenSignIns:0,googlePickerCalls:0,signOuts:0,identityReads:0,identityFailure:null,linkFailure:null,onGoogleIdentity:null,readFailure:null,writeFailure:null,refreshFailure:null,sessionReadFailure:null,guestSignIns:0};
  const auth={
   getSession:async()=>({data:{session:f.session},error:f.sessionReadFailure}),
+  signOut:async()=>{f.signOuts++;f.session=null;return {error:null};},
   signInAnonymously:async()=>{f.guestSignIns++;f.session=sessionFor(guest());return {data:{user:f.session.user},error:null};},
   getUser:async()=>({data:{user:copy(f.server)},error:f.readFailure}),
   updateUser:async(attributes,options)=>{
@@ -30,7 +31,7 @@ function fixture(initial=guest()){
   exchangeCodeForSession:async()=>{f.exchanges++;return {error:null};},
   getUserIdentities:async()=>{f.identityReads++;return {data:{identities:copy(f.server.identities??[])},error:f.identityFailure};},
   linkIdentity:async credentials=>{f.googleLinks++;assert.equal(credentials.provider,'google');assert.equal(credentials.nonce,'fixture-raw-google-nonce');assert.ok(credentials.token);if(f.linkFailure)return {data:{user:null},error:f.linkFailure};f.server={...f.server,is_anonymous:false,email:'google@example.test',email_confirmed_at:'2026-10-06T08:00:00Z',identities:[{provider:'google'}]};f.session=sessionFor(f.server);return {data:{user:copy(f.server)},error:null};},
-  signInWithIdToken:async credentials=>{f.googleTokenSignIns++;assert.equal(credentials.provider,'google');assert.equal(credentials.token,'google-id-token');assert.equal(credentials.nonce,'fixture-raw-google-nonce');if(f.session)throw Error('Existing guest must link rather than replace its identity');f.server={...verified(),id:'new-google-user',email:'google@example.test',identities:[{provider:'google'}]};f.session=sessionFor(f.server);return {data:{user:copy(f.server)},error:null};},
+  signInWithIdToken:async credentials=>{f.googleTokenSignIns++;assert.equal(credentials.provider,'google');assert.equal(credentials.token,'google-id-token');assert.equal(credentials.nonce,'fixture-raw-google-nonce');if(f.session)throw Error('Existing guest must link rather than replace its identity');f.server={...verified(),id:'new-google-user',email:'google@example.test',identities:[{provider:'google'}]};f.session=sessionFor(f.server);return {data:{user:copy(f.server),session:f.session},error:null};},
  };
  const client={auth,from:()=>{throw Error('Account linking must not depend on a profile write');}};
  f.api=load('online/account.ts',{'expo-linking':{createURL:()=> 'veldryn://auth'},'./supabase':{supabase:client},'./google-signin.js':{requestNativeGoogleIdentity:async()=>{f.googlePickerCalls++;if(f.onGoogleIdentity)await f.onGoogleIdentity();return {idToken:'google-id-token',nonce:'fixture-raw-google-nonce',email:'google@example.test',displayName:'Google Aster'};}},'../core/auth-callback':callback,'../core/auth-account-link':link});
@@ -165,13 +166,13 @@ function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{reso
  assert.throws(()=>callback.authCallbackCode('veldryn://auth?error=access_denied','veldryn://auth'),/could not be verified/);checks++;
 
  const googleSignedOut=fixture();googleSignedOut.session=null;
- const googleSignedOutUser=await googleSignedOut.api.signInOrLinkGoogle();
+ const googleSignedOutUser=await googleSignedOut.api.signInOrLinkGoogle(null);
  assert.equal(googleSignedOutUser.id,'new-google-user');
  assert.equal(googleSignedOut.googleTokenSignIns,1,'Signed-out Google login uses the nonce-bound ID token');
  assert.equal(googleSignedOut.googleLinks,0,'Signed-out Google login does not link to an old account');checks++;
 
  const googleGuest=fixture();
- const googleUser=await googleGuest.api.signInOrLinkGoogle();
+ const googleUser=await googleGuest.api.signInOrLinkGoogle('guest-a');
  assert.equal(googleGuest.googleLinks,1);assert.equal(googleUser.id,'guest-a');
  assert.equal(googleUser.is_anonymous,false);assert.equal(googleUser.email,'google@example.test');
  assert.equal(googleGuest.refreshes,1,'Google linking refreshes the same VELDRYN session');
@@ -180,7 +181,7 @@ function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{reso
  assert.equal((await googleGuest.api.inspectGoogleAccountConnection('guest-a')).status,'linked','Google account connection uses fresh Supabase identities, not Play Games');checks++;
 
  const existingGoogle=fixture({...verified(),identities:[{provider:'google'}]});
- const already=await existingGoogle.api.signInOrLinkGoogle();
+ const already=await existingGoogle.api.signInOrLinkGoogle('guest-a');
  assert.equal(already.id,'guest-a');assert.equal(existingGoogle.googlePickerCalls,0,'already-linked Google account does not reopen the picker');
  assert.equal(existingGoogle.googleLinks,0,'already-linked Google account does not issue a duplicate mutation');checks++;
 
@@ -191,14 +192,39 @@ function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{reso
  assert.equal((await noGoogle.api.inspectGoogleAccountConnection('guest-a')).status,'error','unavailable status is not mistaken for unlinked');checks++;
 
  const alreadyUsed=fixture();alreadyUsed.linkFailure=Object.assign(Error('identity already exists'),{code:'identity_already_exists'});
- await assert.rejects(()=>alreadyUsed.api.signInOrLinkGoogle(),/another VELDRYN account/);
+ await assert.rejects(()=>alreadyUsed.api.signInOrLinkGoogle('guest-a'),/another VELDRYN account/);
  assert.equal(alreadyUsed.session.user.id,'guest-a','an identity conflict cannot replace existing progress');checks++;
 
  const changedDuringPicker=fixture();changedDuringPicker.onGoogleIdentity=async()=>{
   changedDuringPicker.session=sessionFor({...verified(),id:'different-user'});
  };
- await assert.rejects(()=>changedDuringPicker.api.signInOrLinkGoogle(),/account changed/);
+ await assert.rejects(()=>changedDuringPicker.api.signInOrLinkGoogle('guest-a'),/account changed/);
  assert.equal(changedDuringPicker.googleLinks,0,'account switch during Google picker must stop linking');checks++;
+
+ const wrongGoogleIntent=fixture();
+ await assert.rejects(()=>wrongGoogleIntent.api.signInOrLinkGoogle(null),/account changed/);
+ await assert.rejects(()=>wrongGoogleIntent.api.signInOrLinkGoogle('other-user'),/account changed/);
+ assert.equal(wrongGoogleIntent.googlePickerCalls,0);
+ const freshIntent=fixture();freshIntent.session=null;
+ freshIntent.onGoogleIdentity=async()=>{freshIntent.session=sessionFor({...verified(),id:'replacement-account'});};
+ await assert.rejects(()=>freshIntent.api.signInOrLinkGoogle(null),/account changed/);
+ assert.equal(freshIntent.googleTokenSignIns+freshIntent.googleLinks,0);
+ assert.equal(freshIntent.session.user.id,'replacement-account');checks++;
+
+ const staleLogout=fixture();
+ await assert.rejects(()=>staleLogout.api.signOut('previous-account'),/account changed/);
+ assert.equal(staleLogout.signOuts,0);
+ const pickerStarted=deferred(),pickerDone=deferred();
+ staleLogout.onGoogleIdentity=async()=>{pickerStarted.resolve();await pickerDone.promise;};
+ const linking=staleLogout.api.signInOrLinkGoogle('guest-a');
+ await pickerStarted.promise;
+ const logout=staleLogout.api.signOut('guest-a');
+ staleLogout.session=sessionFor({...verified(),id:'replacement-account'});
+ pickerDone.resolve();
+ await assert.rejects(linking,/account changed/);await assert.rejects(logout,/account changed/);
+ assert.equal(staleLogout.signOuts,0);
+ await staleLogout.api.signOut('replacement-account');
+ assert.equal(staleLogout.signOuts,1);assert.equal(staleLogout.session,null);checks++;
 
  const codeLess=fixture();codeLess.server=verified();
  await codeLess.api.completeMagicLink('veldryn://auth');assert.equal(codeLess.exchanges,0);

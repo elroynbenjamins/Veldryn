@@ -106,22 +106,30 @@ const bossCases=[
  ['BOSS_002',sandTyrantPlayerSnapshot,(p:ReturnType<typeof fallenKnightPlayerSnapshot>)=>simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,p,'choice-story-frozen')],
  ['BOSS_003',frostWyrmPlayerSnapshot,(p:ReturnType<typeof fallenKnightPlayerSnapshot>)=>simulateStoryBossBattle(FROST_WYRM_ENCOUNTER,p,'choice-story-frozen')],
 ] as const;
+// Use an on-strength synthetic primary-stat vector for the damage assertion.
+// The minimal custody fixture above has only a helmet and can fall below the
+// simulator's minimum strike clamp against higher regional bosses; equal hit
+// amounts there are legitimate despite the verified +1 Attack projection.
+const bossFixture:GameState={...structuredClone(equipped),character:{...equipped.character!,level:25,attack:120,defense:120,hp:1000,currentHp:1000}};
+const bossFixtureBefore=JSON.stringify(bossFixture);
 for(const [bossId,legacy,simulate] of bossCases){
- const normal=legacy(equipped),candidate=projectFrozenChoiceStoryBossV2(game(equipped),snapshot,A,bossId);
+ const normal=legacy(bossFixture),candidate=projectFrozenChoiceStoryBossV2(game(bossFixture),snapshot,A,bossId);
  assert.equal(candidate.releaseReady,false);
  assert.equal(candidate.choiceDigest,snapshot.digest);
  assert.equal(candidate.player.attack,normal.attack+1);
- assert.equal(candidate.player.attack,projected.stats.attack);
- assert.equal(candidate.player.maxHp,projected.stats.hp);
+ assert.equal(candidate.player.attack,effectiveStats(bossFixture,effects).attack);
+ assert.equal(candidate.player.maxHp,effectiveStats(bossFixture,effects).hp);
+ assert.ok(normal.power*38+(normal.offense??normal.attack)*14>96*15,'fixture must exceed every boss damage floor');
  assert.deepEqual(simulate(candidate.player),simulate(candidate.player),'frozen choice combat replays deterministically');
  const prior=simulate(normal),next=simulate(candidate.player);
- assert.notDeepEqual(next.events,prior.events,'an earned attack node must influence actual story-boss hits');
- assert.throws(()=>projectFrozenChoiceStoryBossV2(game(equipped),snapshot,P,bossId),/scope/);
+ assert.notDeepEqual(next.events,prior.events,bossId+': an earned attack node must influence actual story-boss hits above the minimum strike clamp');
+ assert.throws(()=>projectFrozenChoiceStoryBossV2(game(bossFixture),snapshot,P,bossId),/scope/);
  assert.throws(()=>projectFrozenChoiceStoryBossV2(game(),snapshot,A,bossId),/equipment_not_applied/);
  const emptyPayload={...snapshotPayload,selected:{...snapshotPayload.selected,source:{...snapshotPayload.selected.source,selectedNodeIds:[]},effects:compileConstellationV2('WAYFINDER',25,[])}};
  const empty={...emptyPayload,digest:enemyV2SnapshotDigest(emptyPayload)};
- assert.deepEqual(projectFrozenChoiceStoryBossV2(game(equipped),empty,A,bossId).player,normal,'zero allocations preserve the original snapshot');
+ assert.deepEqual(projectFrozenChoiceStoryBossV2(game(bossFixture),empty,A,bossId).player,normal,'zero allocations preserve the original snapshot');
 }
+assert.equal(JSON.stringify(bossFixture),bossFixtureBefore);
 for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
  const fixture=createCharacter(newGame(0),classId,'Choice mitigation');
  const normal=fallenKnightPlayerSnapshot(fixture);

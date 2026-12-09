@@ -1,3 +1,12 @@
+import {projectFrozenChoiceLiveEquipmentV2,simulateFrozenChoiceLiveEquipmentReviewV2} from './choice-loadout-live-equipment';
+import {deriveOnlineCoopLoadout} from '../online/coop-loadout';
+import {EQ2_GEAR_ITEMS} from '../../apps/mobile/src/content/equipment-v2-items';
+import {draftCraftedGearInstance} from '../../apps/mobile/src/core/crafted-gear-instances';
+import {characterTotalXpAtLevel} from '../../apps/mobile/src/core/progression';
+import {activeEquipmentBuildStats} from '../../apps/mobile/src/core/equipment-set-runtime';
+import {enhancedGearStatsAtRank} from '../../apps/mobile/src/core/equipment-enhancement';
+import {equippedCanonicalSocketsV1} from '../../apps/mobile/src/core/gem-progression-v1';
+import type {GameState} from '../../apps/mobile/src/core/types';
 import assert from 'node:assert/strict';
 import {createCharacter,newGame} from '../../apps/mobile/src/core/game';
 import {combatTotalXpForLevelV2} from '../src/server/progression/v2/combat-xp-curve';
@@ -82,3 +91,41 @@ assert.throws(()=>simulateFrozenChoiceSoloReviewV2(game,frozen,A,encounter,{...r
 assert.throws(()=>simulateFrozenChoiceSoloReviewV2(game,frozen,A,encounter,runtime,enemySources,()=>true),/review_disabled/);
 assert.equal(JSON.stringify(game),original);
 console.log('PASS: locked choice selection to shared combat compiler; variant, talent, tree, elemental and deterministic replay; reject invalid level/owner/revision and unverified proof');
+
+// Live equipment compatibility: a transferred, upgraded and socketed weapon
+// retains all actual live calculations without entering draft rarity scaling.
+const weapon=EQ2_GEAR_ITEMS.find(x=>x.slot==='weapon'&&x.classRestriction===cls&&x.equipmentTier===1)!;
+assert.ok(weapon);
+const minted=draftCraftedGearInstance({itemId:weapon.id,ownerCharacterId:B,jobId:'transferred-weapon-fixture',createdAtMs:0,roll:.4});
+const copy={...minted,enhancement:{rank:3,failures:0,statGemId:'gem:stat_might:g2',effectGemId:'gem:effect_momentum:g2',statGemRollPercent:100,effectGemRollPercent:100,gemIds:['gem:stat_might:g2','gem:effect_momentum:g2']}};
+const equipped:GameState={...structuredClone(state),character:{...state.character!,level,xp:characterTotalXpAtLevel(level),equipment:{weapon:weapon.id},equipmentInstanceIds:{weapon:copy.id}},
+ account:{...state.account,craftedGearInstances:[copy]}};
+const liveGame={...game,state:equipped},liveSnapshot=make({...selection,equipment:{weapon:copy.id}});
+const liveBefore=JSON.stringify(liveGame);
+const projected=projectFrozenChoiceLiveEquipmentV2(liveGame,liveSnapshot,A);
+const co=deriveOnlineCoopLoadout(A,equipped,9),bonus=activeEquipmentBuildStats(equipped);
+assert.equal(projected.evidence.copies[0].originalCrafterId,B);
+assert.deepEqual(projected.evidence.copies[0].primary,enhancedGearStatsAtRank(equipped,weapon.id,3,copy.id));
+assert.equal(projected.evidence.copies[0].enhancement.rank,3);
+assert.equal(projected.evidence.liveStats.attackPower,co.stats.attackPower);
+assert.equal(projected.evidence.liveStats.defense,co.stats.defense);
+assert.equal(projected.actor.gearAbilityDamage??0,bonus.abilityDamage);
+assert.equal(projected.actor.combatV2?.equipmentEffects?.abilityDamagePct,undefined,'never reapply existing class ability damage');
+assert.equal(projected.actor.combatV2?.equipmentEffects?.forgeHealingPowerPct,undefined,'healing already enters the live calibrated stats');
+assert.ok(projected.evidence.canonicalStatGems.statPercent.attack!>0);
+assert.ok(projected.actor.effectGems?.some(g=>g.familyId==='effect_momentum'),'transferred copy retains its effect socket');
+assert.equal(equippedCanonicalSocketsV1(equipped)[0].effectGemId,copy.enhancement.effectGemId);
+assert.deepEqual(equippedCanonicalSocketsV1({...equipped,character:{...equipped.character!,equipmentInstanceIds:{weapon:'missing'}}}),[],'stale marker never borrows a socket');
+const liveRun=()=>simulateFrozenChoiceLiveEquipmentReviewV2(liveGame,liveSnapshot,A,encounter,enemySources,proof=>{
+ assert.equal(proof.snapshot.digest,liveSnapshot.digest);assert.equal(proof.projection.evidenceDigest,projected.evidenceDigest);
+ assert.match(proof.compiledDigest,/^[a-f0-9]{64}$/);return true;
+},true);
+const liveCombat=liveRun();
+assert.deepEqual(liveRun(),liveCombat);
+assert.equal(liveCombat.combat.players[0].definition.stats.attackPower,projected.actor.stats.attackPower+1);
+assert.ok(liveCombat.combat.players[0].definition.effectGems?.some(g=>g.familyId==='effect_momentum'));
+assert.equal(liveCombat.releaseReady,false);
+assert.throws(()=>simulateFrozenChoiceLiveEquipmentReviewV2(liveGame,liveSnapshot,A,encounter,enemySources,()=>false,true),/unverified_source/);
+assert.throws(()=>projectFrozenChoiceLiveEquipmentV2({...liveGame,revision:'10'},liveSnapshot,A),/scope/);
+assert.equal(JSON.stringify(liveGame),liveBefore);
+console.log('PASS: live exact-copy gear projection, transferred sockets, enhancements, gem and ability-power single attribution, actual shared-engine replay and stale rejection');

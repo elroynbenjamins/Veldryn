@@ -89,7 +89,12 @@ export function equippedCanonicalSocketsV1(state:GameState){
  return Object.entries(state.character.equipment).flatMap(([key,equipmentItemId])=>{
   if(!equipmentItemId)return [];
   const instanceId=state.character!.equipmentInstanceIds?.[key as GearSlot];
-  const instance=instanceId?instances.find(copy=>copy.id===instanceId&&copy.itemId===equipmentItemId&&copy.ownerCharacterId===state.character!.id):undefined;
+  // The immutable ownerCharacterId identifies the original crafter, not
+  // current custody. An account-owned copy can move through shared Bank.
+  // Match the exact equipped marker (as gearEnhancement already does).
+  const instance=instanceId?instances.find(copy=>copy.id===instanceId&&copy.itemId===equipmentItemId):undefined;
+  // A stale exact marker must not borrow a different legacy item's sockets.
+  if(instanceId&&!instance)return [];
   const raw=instance?.enhancement??state.character!.gearEnhancements?.[equipmentItemId];
   // Match normalizeEnhancementGemSlots: a named legacy Stat Gem owns its
   // socket even if a stale gemIds array also contains a canonical gem.

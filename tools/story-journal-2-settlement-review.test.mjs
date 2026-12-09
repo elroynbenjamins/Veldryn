@@ -5,8 +5,12 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const book=JSON.parse(read('docs/2-0/story-asterfall-review-v1.json'));
 const old=[...read('apps/mobile/src/content/quests.ts').matchAll(/\{id:'(QST_\d+)'[^\n]*?rewardGold:(\d+)/g)].map(m=>({id:m[1],gold:+m[2]}));
 const rewards=rewardPacingReview(book,old);
-assert.equal(rewards.legacyBudget,6100);
-assert.equal(rewards.candidateBudget,6100);
+assert.equal(rewards.status,'review');
+// The current canonical legacy quest envelope is 6,220; no reward is minted by this projection.
+assert.equal(old.length,15);
+assert.equal(rewards.legacyBudget,6220);
+assert.equal(rewards.candidateBudget,rewards.legacyBudget);
+assert.deepEqual(rewards.rows.map(r=>r.candidateGold),old.map(r=>r.gold).sort((a,b)=>a-b));
 assert.ok(rewards.rows.every((r,i)=>!i||r.candidateGold>=rewards.rows[i-1].candidateGold));
 assert.equal(rewards.rows.at(-1).titleId,'oathbreaker');
 assert.equal(rewards.authorizesReward,false);

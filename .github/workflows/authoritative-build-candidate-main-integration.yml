@@ -1,5 +1,6 @@
 name: Authoritative build candidate main integration
-# One-shot candidate-only reconciliation. Remove before opening the release PR.
+# Candidate-only reconciliation; rerun after level-25 specialization fixture repair.
+# Remove before opening the release PR.
 on:
   push:
     branches: [fix/2-0-authoritative-build-wiring-pass1]

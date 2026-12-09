@@ -144,8 +144,8 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
    if(!reviewGrantAllowsFullSet(verifiedCollections,scope,def[0]))return [];
    const plan=verifiedUltraLuxeFullSetPlan(state,scope,def[0],current,fullSetPort.names);
    if(!plan)return [];
-   const {scene,frame,pet,title,effect}=plan.after.wardrobe;
-   return [{id:def[0],name:LUXE_LABELS[i],accent:LUXE_ACCENTS[i],choices:[{id:def[0],name:LUXE_LABELS[i],namePresetId:ultraLuxeFullSetNamePreset(def[0]),patch:{scene,frame,pet,title,effect}}]}];
+   const {scene,frame,effect}=plan.after.wardrobe;
+   return [{id:def[0],name:LUXE_LABELS[i],accent:LUXE_ACCENTS[i],choices:[{id:def[0],name:LUXE_LABELS[i],namePresetId:ultraLuxeFullSetNamePreset(def[0]),patch:{scene,frame,effect}}]}];
   });
   return [...ordinary,...canonical];
  },[state,accountId,grantScope,verifiedCollections,fullSetPort,fullSetEnabled]);
@@ -264,7 +264,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
   {chip==='badge'?<PlayerBadgeSettings/>:chip==='set'?<View style={s.quickSets}>
     <Text style={s.rowName}>{profileT(language,"Sets")} · {quickSets.length}</Text>
     {quickSets.length===0?<Text style={s.rowMeta}>{profileT(language,"No complete sets owned yet.")}</Text>:null}
-    <Text style={s.rowMeta}>{fullSetPort?profileText(language,'Ultra Luxe sets also equip their animated account name. Badges stay unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
+    <Text style={s.rowMeta}>{fullSetPort?profileText(language,'Luxe sets equip their animated account name. Pets and titles stay unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
     {fullSetBusy||fullSetStatus?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
     {quickSets.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}>
      <Text style={s.rowName}>{set.name}</Text>

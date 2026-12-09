@@ -2,12 +2,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const source=fs.readFileSync(path.join(__dirname,'../src/core/paradox-showcase-layout.ts'),'utf8');
 const mod={exports:{}};
 new Function('exports','module',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(mod.exports,mod);
-const {PARADOX_IDS:I,PARADOX_STAGE:S,PARADOX_BOXES:B,PARADOX_BUDGET:Q,PARADOX_CYCLE_MS:ms,PARADOX_GLINT_PHASE:P,PARADOX_GLINT_PATHS:T,PARADOX_GLINT_OPACITY:O,paradoxAwakeningCurve,paradoxStageSupported,paradoxPetMode}=mod.exports;
+const {PARADOX_IDS:I,PARADOX_STAGE:S,PARADOX_BOXES:B,PARADOX_BUDGET:Q,PARADOX_CYCLE_MS:ms,PARADOX_GLINT_PHASE:P,PARADOX_GLINT_PATHS:T,PARADOX_GLINT_OPACITY:O,paradoxAwakeningCurve,paradoxStageSupported}=mod.exports;
 assert.equal(ms,24000);assert.deepEqual([Q.standardBorderNodes,Q.showcaseBorderNodes,Q.badgeAnimatedNodes],[6,8,0]);
 assert(paradoxStageSupported(320,1.05));assert(paradoxStageSupported(480,1));assert(!paradoxStageSupported(319,1));assert(!paradoxStageSupported(340,1.1));assert(!paradoxStageSupported(NaN,1));
-assert.equal(paradoxPetMode(I.pet),'matching');assert.equal(paradoxPetMode('PET_001',true),'alternate');assert.equal(paradoxPetMode(null,true),'none');
 for(const b of Object.values(B))assert(b.x>=0&&b.y>=0&&b.x+b.w<=S.width&&b.y+b.h<=S.height);
-assert(B.plate.x+B.plate.w<B.aura.x);assert(B.identity.y+B.identity.h<=B.badges.y);assert(B.plate.y+B.plate.h<B.guild.y);
+assert(B.plate.x+B.plate.w<B.alternate.x);assert(B.identity.y+B.identity.h<=B.badges.y);assert(B.plate.y+B.plate.h<B.guild.y);
 const {phase,energy}=paradoxAwakeningCurve();
 assert.equal(phase.length,37);assert.equal(energy.length,37);assert.equal(phase[0],0);assert.equal(phase.at(-1),1);
 assert.equal(energy[0],0);assert.equal(energy.at(-1),0);assert.equal(Math.max(...energy),1);
@@ -20,7 +19,7 @@ for(const track of T){
  for(let i=1;i<track.length;i++)for(let j=0;j<=20;j++){
   const t=j/20,x=track[i-1][0]+t*(track[i][0]-track[i-1][0]),y=track[i-1][1]+t*(track[i][1]-track[i-1][1]),r=6;
   assert(x-r>=0&&x+r<=S.width&&y-r>=0&&y+r<=S.height);
-  for(const b of [B.plate,B.guild,B.aura])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
+  for(const b of [B.plate,B.guild,B.alternate])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
  }
 }
 for(const f of ['PublicProfileScene.tsx','ProfileScenePreview.tsx','profile/ProfileStage.tsx']){
@@ -55,7 +54,7 @@ for(const showcase of [false,true]){
     const v=j/10,x=t.x[i-1]+v*(t.x[i]-t.x[i-1]),y=t.y[i-1]+v*(t.y[i]-t.y[i-1]);
     assert(x-r>=-1e-6&&x+r<=w+1e-6&&y-r>=-1e-6&&y+r<=h+1e-6);
     assert(x+r<=side+1e-6||x-r>=w-side-1e-6||y+r<=rail+1e-6||y-r>=h-rail-1e-6);
-    if(showcase)for(const b of [B.plate,B.guild,B.aura])assert(x+r<=b.x*k+1e-6||x-r>=(b.x+b.w)*k-1e-6||y+r<=b.y*k+1e-6||y-r>=(b.y+b.h)*k-1e-6);
+    if(showcase)for(const b of [B.plate,B.guild,B.alternate])assert(x+r<=b.x*k+1e-6||x-r>=(b.x+b.w)*k-1e-6||y+r<=b.y*k+1e-6||y-r>=(b.y+b.h)*k-1e-6);
    }
   }
   for(const t of tracks.slice(0,2))assert.equal(t.opacity[BP.indexOf(.5)],0);
@@ -69,24 +68,23 @@ assert(!native.includes('Animated.loop(')&&!native.includes('setInterval('));
 assert(native.includes('pointerEvents="none"')&&native.includes('running?<ParadoxBorderLight'));
 console.log('PASS: Paradox native frame tracks, six/eight node parity, fade-before-reversal and protected geometry');
 
-const {PARADOX_REVIEW:R,paradoxReviewTier,PARADOX_IDLE_LIFT:lift,PARADOX_AMBIENT_PATHS:ambient}=mod.exports;
-const matching={background:I.background,border:I.border,pet:I.pet,effect:R.effectId,verifiedTitleId:R.titleId,displayedBadges:[I.badge]};
+const {PARADOX_REVIEW:R,paradoxReviewTier,PARADOX_AMBIENT_PATHS:ambient}=mod.exports;
+const matching={background:I.background,border:I.border,pet:'PET_001',effect:R.effectId,verifiedTitleId:R.titleId,displayedBadges:[I.badge]};
 assert.equal(paradoxReviewTier(false,[R.collectionId],matching),'hidden');
 assert.equal(paradoxReviewTier(true,[],matching),'hidden');
 assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,border:'wrong'}),'hidden');
 assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,effect:'other'}),'hidden');
-assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,pet:null}),'paired');
-assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,verifiedTitleId:null}),'awakened');
-assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,displayedBadges:[]}),'awakened');
+assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,pet:null}) ,'ascendant');
+assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,verifiedTitleId:null}) ,'ascendant');
+assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,displayedBadges:[]}) ,'ascendant');
 assert.equal(paradoxReviewTier(true,[R.collectionId],matching),'ascendant');
-assert.equal(lift[0],lift.at(-1));assert(lift.every(x=>x>=-1.5&&x<=0));
 assert(ambient.length<=Q.ambientNodes);
 for(const points of ambient){
  assert.deepEqual(points[0],points.at(-1));
  for(let i=1;i<points.length;i++)for(let j=0;j<=10;j++){
   const t=j/10,x=points[i-1][0]+t*(points[i][0]-points[i-1][0]),y=points[i-1][1]+t*(points[i][1]-points[i-1][1]),r=4;
   assert(x-r>=0&&x+r<=S.width&&y-r>=0&&y+r<=S.height);
-  for(const b of [B.plate,B.guild,B.aura])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
+  for(const b of [B.plate,B.guild,B.alternate])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
  }
 }
 const preview=read('components/profile/ParadoxEternalPreview.tsx');

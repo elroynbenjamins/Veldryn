@@ -10,7 +10,8 @@ const {ULTRA_LUXE_REVIEW_COLLECTIONS:rows,eligibleReviewCollections,reviewQuickS
 const {ultraLuxeGrantProjection,ULTRA_LUXE_GRANT_COLLECTIONS}=load(path.join(root,'core/ultra-luxe-grants.ts'));
 assert.equal(rows.length,4);assert.equal(ULTRA_LUXE_GRANT_COLLECTIONS.length,2);
 assert.equal(new Set(rows.map(c=>c.id)).size,4);
-for(const key of ['background','border','pet','title','badge','effect'])assert.equal(new Set(rows.map(c=>c[key])).size,4,key);
+for(const key of ['background','border','title','badge','effect'])assert.equal(new Set(rows.map(c=>c[key])).size,4,key);
+const retiredPetByCollection={'ascendant-celestial-sovereign':'ascendant-celestial-aetherion','ascendant-draconic-dominion':'ascendant-draconic-vharaxis','ascendant-abyssal-majesty':'ascendant-abyssal-nhalzuun','ascendant-paradox-eternal':'ascendant-paradox-aeon','ascendant-sakura-enchantment':'ascendant-sakura-spirit-fox','ascendant-stormforged-sovereign':'ascendant-stormforged-direwolf'};
 const scope={accountId:'a',characterId:'hero1'},other={accountId:'b',characterId:'hero1'},otherHero={...scope,characterId:'hero2'};
 const before={icon:'existing-icon',scene:'old-scene',frame:'old-frame',pet:'old-pet',title:'old-title',effect:'old-effect'};
 const full={accountId:'a',collectionIds:rows.map(c=>c.id)};
@@ -33,7 +34,7 @@ for(const row of rows){
  assert.equal(reviewQuickSetSelection(true,scope,otherHero,grant,before,row.id),null);
  assert.equal(reviewQuickSetSelection(true,scope,scope,{accountId:'a',collectionIds:[]},before,row.id),null);
  assert.equal(reviewQuickSetSelection(true,scope,scope,grant,before,'missing'),null);
- const actual={background:row.background,border:row.border,pet:row.pet,effect:'',verifiedTitleId:row.title,displayedBadges:[row.badge]};
+ const actual={background:row.background,border:row.border,pet:retiredPetByCollection[row.id],effect:'',verifiedTitleId:row.title,displayedBadges:[row.badge]};
  assert.deepEqual(reviewEquippedTier(true,scope,grant,actual),{id:row.id,tier:'ascendant'});
  assert.equal(reviewEquippedTier(true,scope,grant,{...actual,pet:null}).tier,'ascendant');
  assert.equal(reviewEquippedTier(true,scope,grant,{...actual,verifiedTitleId:null}).tier,'ascendant');
@@ -56,7 +57,7 @@ assert.equal(wardrobe.NEW_ULTRA_LUXE_WARDROBE.length,4);
 assert.equal(wardrobe.LEGACY_PUBLIC_LUXE_WARDROBE.length,2);
 const blank=['icon','scene','frame','effect','pet','title'].map(kind=>({kind,label:kind,owned:0,total:0,rows:[]}));
 for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
- const state={character:{id:scope.characterId},account:{unlockedProfileBackgroundIds:[row.ids.background],unlockedProfileBorderIds:[row.ids.border],unlockedCosmeticPetIds:[row.ids.pet],unlockedTitleIds:[row.titleId]}};
+ const state={character:{id:scope.characterId},account:{unlockedProfileBackgroundIds:[row.ids.background],unlockedProfileBorderIds:[row.ids.border],unlockedCosmeticPetIds:[retiredPetByCollection[row.id]],unlockedTitleIds:[row.titleId]}};
  const grant={accountId:scope.accountId,collectionIds:[row.id]};
  assert(wardrobe.newUltraLuxeHint(state));
  assert.deepEqual(wardrobe.appendOwnedUltraLuxeWardrobe(blank,state,scope,undefined),blank);
@@ -72,7 +73,7 @@ for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
  assert.equal(wardrobe.newUltraLuxeQuickSelection(state,otherHero,grant,before,row.id,row.id),null);
  assert(!wardrobe.newUltraLuxePatchAllowed(state,scope,undefined,{title:' '+row.titleName.toUpperCase()+' '}));
  assert(!wardrobe.newUltraLuxePatchAllowed(state,scope,{...grant,collectionIds:[]},{frame:row.ids.border}));
- assert(!wardrobe.newUltraLuxePatchAllowed(state,scope,grant,{pet:row.ids.pet}));
+ assert(!wardrobe.newUltraLuxePatchAllowed(state,scope,grant,{pet:retiredPetByCollection[row.id]}));
  assert(wardrobe.newUltraLuxePatchAllowed(state,scope,undefined,{pet:'PET_001'}));
  for(const key of ['unlockedProfileBackgroundIds','unlockedProfileBorderIds']){
   const partial={...state,account:{...state.account,[key]:[]}};
@@ -93,7 +94,7 @@ assert(hook.includes("rpc('ultra_luxe_collection_self_v1')")&&hook.includes('sco
 console.log('PASS: actual wardrobe candidate rows, independent readback, quick equip and queued grant revalidation');
 
 for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
- const selection={background:row.ids.background,border:row.ids.border,pet:row.ids.pet,verifiedTitleId:row.titleId,displayedBadges:[row.ids.badge]};
+ const selection={background:row.ids.background,border:row.ids.border,pet:retiredPetByCollection[row.id],verifiedTitleId:row.titleId,displayedBadges:[row.ids.badge]};
  const otherRow=wardrobe.NEW_ULTRA_LUXE_WARDROBE.find(c=>c.id!==row.id);
  assert(wardrobe.candidateAppearanceHint(selection));
  assert.deepEqual(wardrobe.candidateAppearanceIds(selection,[row.id]),{...selection,pet:undefined});
@@ -102,7 +103,7 @@ for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
  assert.equal(wardrobe.candidateShowcase(selection,[]),undefined);
  assert.equal(wardrobe.candidateShowcase(selection,[otherRow.id]),undefined);
  assert.deepEqual(wardrobe.candidateShowcase(selection,[row.id]),{id:row.id,fullSet:true});
- for(const patch of [{pet:otherRow.ids.pet},{pet:null},{verifiedTitleId:null},{displayedBadges:[]}]){
+ for(const patch of [{pet:retiredPetByCollection[otherRow.id]},{pet:null},{verifiedTitleId:null},{displayedBadges:[]}]){
   assert.deepEqual(wardrobe.candidateShowcase({...selection,...patch},[row.id]),{id:row.id,fullSet:true});
  }
  assert.equal(wardrobe.candidateShowcase({...selection,border:otherRow.ids.border},[row.id,otherRow.id]),undefined);
@@ -124,7 +125,7 @@ for(const verified of [false,undefined,'true',1])assert.deepEqual(wardrobe.verif
 assert(self.includes('candidateAppearanceHint(raw),sixLuxeNamesEnabled)'));
 assert(stage.includes('collapsed&&candidate,sixLuxeNamesEnabled)'));
 for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE.slice(2)){
- const selection={background:row.ids.background,border:row.ids.border,pet:row.ids.pet,displayedBadges:[]};
+ const selection={background:row.ids.background,border:row.ids.border,pet:retiredPetByCollection[row.id],displayedBadges:[]};
  const oldPublic=wardrobe.LEGACY_PUBLIC_LUXE_WARDROBE.map(c=>c.id);
  assert.equal(wardrobe.candidateAppearanceIds(selection,oldPublic).border,undefined);
  assert.equal(wardrobe.candidateShowcase(selection,oldPublic),undefined);
@@ -165,9 +166,9 @@ console.log('PASS: gated six-set self projection, exact canonical IDs, cross-acc
  // public version marker is attached. It must not mint grants or accept the
  // selected hero from a different account/character scope.
 for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
- const state={character:{id:scope.characterId},account:{unlockedProfileBackgroundIds:[row.ids.background],unlockedProfileBorderIds:[row.ids.border],unlockedCosmeticPetIds:[row.ids.pet],unlockedTitleIds:[row.titleId]}};
+ const state={character:{id:scope.characterId},account:{unlockedProfileBackgroundIds:[row.ids.background],unlockedProfileBorderIds:[row.ids.border],unlockedCosmeticPetIds:[retiredPetByCollection[row.id]],unlockedTitleIds:[row.titleId]}};
  const grant={accountId:scope.accountId,collectionIds:[row.id]};
- const selection={background:row.ids.background,border:row.ids.border,pet:row.ids.pet,displayedBadges:[]};
+ const selection={background:row.ids.background,border:row.ids.border,pet:retiredPetByCollection[row.id],displayedBadges:[]};
  const denied=wardrobe.verifiedLocalLuxeAppearance(state,scope,undefined,selection,row.titleName,true);
  assert.equal(denied.ultraLuxeAppearanceVerified,false);assert.equal(denied.backgroundId,'asterfall-night');assert.equal(denied.borderId,null);assert.equal(denied.petId,null);assert.equal(denied.ultraLuxeTitleId,undefined);
  const allowed=wardrobe.verifiedLocalLuxeAppearance(state,scope,grant,selection,row.titleName,true);
@@ -200,10 +201,10 @@ console.log('PASS: verified audience preview, all-six private name readback, mix
 
 
 for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
- const state={character:{id:scope.characterId},account:{unlockedCosmeticPetIds:[row.ids.pet]}};
+ const state={character:{id:scope.characterId},account:{unlockedCosmeticPetIds:[retiredPetByCollection[row.id]]}};
  const grant={accountId:scope.accountId,collectionIds:[row.id]};
- assert(!wardrobe.newUltraLuxePatchAllowed(state,scope,grant,{pet:row.ids.pet}));
- assert.equal(wardrobe.candidateAppearanceIds({pet:row.ids.pet,displayedBadges:[]},[row.id]).pet,undefined);
+ assert(!wardrobe.newUltraLuxePatchAllowed(state,scope,grant,{pet:retiredPetByCollection[row.id]}));
+ assert.equal(wardrobe.candidateAppearanceIds({pet:retiredPetByCollection[row.id],displayedBadges:[]},[row.id]).pet,undefined);
  assert.equal(wardrobe.appendOwnedUltraLuxeWardrobe(blank,state,scope,grant).find(c=>c.kind==='pet').rows.length,0);
 }
 console.log('PASS: retired pets hidden even with stale collection ownership');

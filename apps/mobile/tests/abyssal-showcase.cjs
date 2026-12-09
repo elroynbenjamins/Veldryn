@@ -2,11 +2,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const src=fs.readFileSync(path.join(__dirname,'../src/core/abyssal-showcase-layout.ts'),'utf8');
 const code=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
 const mod={exports:{}};new Function('exports','module',code)(mod.exports,mod);
-const {ABYSSAL_IDS:I,ABYSSAL_BOXES:B,ABYSSAL_STAGE:S,ABYSSAL_CYCLE_MS,ABYSSAL_MOTE_PATHS:P,ABYSSAL_BUDGET:Q,abyssalPair,abyssalPetMode,abyssalStageSupported,abyssalAwakeningCurve}=mod.exports;
+const {ABYSSAL_IDS:I,ABYSSAL_BOXES:B,ABYSSAL_STAGE:S,ABYSSAL_CYCLE_MS,ABYSSAL_MOTE_PATHS:P,ABYSSAL_BUDGET:Q,abyssalPair,abyssalStageSupported,abyssalAwakeningCurve}=mod.exports;
 assert(abyssalPair(I.background,I.border));assert(!abyssalPair(I.background,'other'));
-assert.equal(abyssalPetMode(I.pet),'matching');assert.equal(abyssalPetMode('PET_001',true),'alternate');assert.equal(abyssalPetMode(null,true),'none');
 for(const b of Object.values(B))assert(b.x>=10&&b.y>=10&&b.x+b.w<=S.width-10&&b.y+b.h<=S.height-10);
-for(const b of [B.leviathan,B.aura,B.ring,B.alternate])assert(B.plate.x+B.plate.w<b.x);
+for(const b of [B.alternate])assert(B.plate.x+B.plate.w<b.x);
 assert(B.portrait.x+B.portrait.w<B.identity.x);
 assert(B.identity.y+B.identity.h<=B.badges.y);
 assert(B.badges.y+B.badges.h<=B.plate.y+B.plate.h);
@@ -28,7 +27,6 @@ for(const p of P){
   for(const b of [B.plate,B.guild])assert(x+Q.moteRadius<=b.x||x-Q.moteRadius>=b.x+b.w||y+Q.moteRadius<=b.y||y-Q.moteRadius>=b.y+b.h);
  }
 }
-assert(Q.petAtlasFps<=12&&Q.maxPetFrames<=48&&Q.maxPetLift<=3);
 console.log('PASS: Abyssal geometry, pet modes, responsive fallback and closed tidal choreography');
 
 const preview=fs.readFileSync(path.join(__dirname,'../src/components/profile/AbyssalMajestyPreview.tsx'),'utf8');
@@ -95,16 +93,16 @@ for(const name of ['PublicProfileScene.tsx','ProfileScenePreview.tsx','profile/P
 console.log('PASS: all nine remaining artwork files match manifest and typed review registry');
 
 const {ABYSSAL_PRIVATE_REVIEW:R,abyssalReviewTier,ABYSSAL_RAIL_PHASE:RP,ABYSSAL_RAIL_PATHS:RR,ABYSSAL_RAIL_OPACITY:RO}=mod.exports;
-const actual={background:I.background,border:I.border,pet:I.pet,effect:R.effectId,verifiedTitleId:R.titleId,displayedBadges:[I.badge]};
+const actual={background:I.background,border:I.border,pet:'PET_001',effect:R.effectId,verifiedTitleId:R.titleId,displayedBadges:[I.badge]};
 assert.equal(abyssalReviewTier(false,[R.collectionId],actual),'hidden');
 assert.equal(abyssalReviewTier(true,[],actual),'hidden');
 assert.equal(abyssalReviewTier(true,['ascendant-celestial-sovereign'],actual),'hidden');
 assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,border:'other'}),'hidden');
 assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,effect:'other'}),'hidden');
-assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,pet:null}),'paired');
-assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,pet:'PET_001'}),'paired');
-assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,verifiedTitleId:null}),'awakened');
-assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,displayedBadges:[] }),'awakened');
+assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,pet:null}) ,'ascendant');
+assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,pet:'PET_001'}) ,'ascendant');
+assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,verifiedTitleId:null}) ,'ascendant');
+assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,displayedBadges:[] }) ,'ascendant');
 assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,effect:null}),'ascendant');
 assert.equal(abyssalReviewTier(true,[R.collectionId],actual),'ascendant');
 const review=fs.readFileSync(path.join(__dirname,'../src/components/profile/AbyssalReviewScene.tsx'),'utf8');
@@ -121,7 +119,7 @@ for(const track of RR){
   for(let j=0;j<=20;j++){
    const t=j/20,x=track[i-1][0]+t*(track[i][0]-track[i-1][0]),y=track[i-1][1]+t*(track[i][1]-track[i-1][1]),r=4;
    assert(x-r>=0&&x+r<=S.width&&y-r>=0&&y+r<=S.height);
-   for(const b of [B.plate,B.guild,B.aura])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
+   for(const b of [B.plate,B.guild,B.alternate])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
   }
  }
 }
@@ -154,7 +152,7 @@ for(const showcase of [false,true]){
     const v=j/10,x=t.x[i-1]+v*(t.x[i]-t.x[i-1]),y=t.y[i-1]+v*(t.y[i]-t.y[i-1]);
     assert(x-r>=-1e-6&&x+r<=w+1e-6&&y-r>=-1e-6&&y+r<=h+1e-6);
     assert(x+r<=side+1e-6||x-r>=w-side-1e-6||y+r<=rail+1e-6||y-r>=h-rail-1e-6);
-    if(showcase)for(const b of [B.plate,B.guild,B.aura])assert(x+r<=b.x*k+1e-6||x-r>=(b.x+b.w)*k-1e-6||y+r<=b.y*k+1e-6||y-r>=(b.y+b.h)*k-1e-6);
+    if(showcase)for(const b of [B.plate,B.guild,B.alternate])assert(x+r<=b.x*k+1e-6||x-r>=(b.x+b.w)*k-1e-6||y+r<=b.y*k+1e-6||y-r>=(b.y+b.h)*k-1e-6);
    }
   }
   const left=tracks[0],right=tracks[1];

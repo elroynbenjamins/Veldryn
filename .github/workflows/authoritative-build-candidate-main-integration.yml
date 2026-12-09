@@ -79,6 +79,23 @@ jobs:
           assert y.count(marker)==1 and marker not in x
           needle='projectMigratedProfessionXpReviewV2}=require('
           assert x.count(needle)==1
+          # The candidate server projector now deliberately mirrors the released
+          # balanced mobile split for *all* stored legacy focus values. Preserve
+          # the main curve checks and independently assert exact fraction parity.
+          start=x.index('// The current mobile implementation is deliberately balanced,')
+          end=x.index('state=actual;cases++;',start)
+          x=x[:start]+'''const expected=legacy.awardClassSkillXp(state,amount).character;
+              const actual=projectClassXpReviewV2(state,amount);
+              assert.deepEqual(actual,expected);
+              for(const [i,row] of actual.classSkills.entries()){
+               const old=state.classSkills[i],allocated=amount*.5+(state.classSkillRemainders?.[row.skillId]??0);
+               const whole=Math.floor(allocated+1e-9);
+               assert.equal(row.xp,old.xp+whole);
+               assert.equal(row.level,progression.classCombatSkillLevelFromXp(row.xp));
+               assert.equal(actual.classSkillRemainders[row.skillId],Math.max(0,allocated-whole));
+              }
+              '''+x[end:]
+          x=x.replace('balanced mobile parity and historical focus conservation cases','balanced mobile parity and legacy focus conservation cases')
           write(xp,x.replace(needle,'projectMigratedProfessionXpReviewV2,savedCombatChoiceLevelV2}=require(').rstrip()+'\n\n'+y[y.index(marker):])
           PY
           if test -n "$(git diff --name-only --diff-filter=U)"; then

@@ -1,3 +1,4 @@
+import {LUXE_CENTERED_IDENTITY} from '../../core/luxe-showcase-identity-layout';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
 import {nextPremiumStandardBorderTracks} from '../../core/next-premium-standard-border';
 import {memo,useMemo,useState,type ReactNode} from 'react';
@@ -49,8 +50,8 @@ const Stage=memo(function Stage({set,props,background,border,art}:{set:NextPremi
  const {width,clock,running,alternatePetArt,badgeId,fullSet,identity,portrait,badges,guild}=props;
  const ratio=width/NEXT_PREMIUM_STAGE.width,height=NEXT_PREMIUM_STAGE.height*ratio;
  const b=nextPremiumBoxes(set);
- const identityBox=alternatePetArt?b.identity:{x:40,y:69,w:260,h:72};
- const guildBox=alternatePetArt?b.guild:{x:40,y:143,w:260,h:16};
+ const identityBox=alternatePetArt?b.identity:LUXE_CENTERED_IDENTITY.plate;
+ const guildBox=alternatePetArt?b.guild:LUXE_CENTERED_IDENTITY.guild;
  const box=(v:{x:number;y:number;w:number;h:number})=>({position:'absolute' as const,left:v.x*ratio,top:v.y*ratio,width:v.w*ratio,height:v.h*ratio});
  const synchronized=fullSet;
  return <View style={[s.stage,{width,height}]}>

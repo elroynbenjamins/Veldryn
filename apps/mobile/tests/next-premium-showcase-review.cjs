@@ -63,6 +63,7 @@ for(const [i,set] of sets.entries()){
  assert.equal(count(alternate,'Animated.Image'),14);assert.equal(count(alternate,'Pressable'),0);
  assert.equal(bySource(alternate,'other.webp').length,1);
  assert.equal(bySource(alternate,'other.webp')[0].type,'Image');
+ assert.equal(bySource(live,'other.webp').length,0);
  assert.equal(bySource(render({...p,badgeId:'other'}),badge).length,0);
  for(const width of [320,480])assert.equal(count(render({...p,width}),'Animated.Image'),14);
  for(const invalid of [{width:319},{width:481},{fontScale:1.06},{setId:'unknown'}]){
@@ -75,7 +76,7 @@ for(const file of [...walk(src),...walk(path.join(mobile,'app'))]){
  assert(!fs.readFileSync(file,'utf8').includes('NextPremiumShowcaseReview'),'isolated showcase cannot be imported by '+file);
 }
 const adapter=fs.readFileSync(path.join(src,'components/profile/VerifiedCandidateShowcase.tsx'),'utf8');
-assert(adapter.includes('useCosmeticMotionPolicy(active&&supported,reduceMotion)')&&adapter.includes('useLoopProgress(NEXT_PREMIUM_STAGE.loopMs,running)')&&!adapter.includes('badgeId={fullSet?set.badge:undefined}')&&adapter.includes('portrait={portrait}')&&adapter.includes('badges={badges}'));
+assert(adapter.includes('useCosmeticMotionPolicy(active&&supported,reduceMotion)')&&adapter.includes('useLoopProgress(NEXT_PREMIUM_STAGE.loopMs,running)')&&adapter.includes('alternatePetArt={alternatePetSource}')&&!adapter.includes('badgeId={fullSet?set.badge:undefined}')&&adapter.includes('portrait={portrait}')&&adapter.includes('badges={badges}'));
 const source=fs.readFileSync(component,'utf8');
 assert(!/Animated\.loop\(|setInterval\(|setTimeout\(|\.start\(/.test(source));
 console.log('Both isolated showcase trees, 14 FX nodes, no Deluxe pet atlas, static badge, fallback and import isolation passed in mocked host.');

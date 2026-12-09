@@ -120,8 +120,9 @@ for(const theme of ['petal-waltz','thunder-pulse']){
    }
   }
  }
+ // Luxe pet-specific reactions were retired; border/environment signatures remain.
+ assert.equal(sig.NEXT_PREMIUM_REACTION,undefined);
 
 }
-assert.equal(sig.NEXT_PREMIUM_REACTION,undefined,'retired pet reaction must not return');
 assert.equal(sig.nextPremiumSignatureEnvelope('petal-waltz',NaN,0,'border'),0);
 console.log('Next premium signature: '+signatureChecks+' sample geometry/opacity assertions passed.');

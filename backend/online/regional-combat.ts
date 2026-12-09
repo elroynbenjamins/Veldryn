@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {frostWyrmPlayerSnapshot,sandTyrantPlayerSnapshot} from '../../apps/mobile/src/core/game';
 import {potionDef} from '../../apps/mobile/src/content/alchemy';
-import {FROST_WYRM_ENCOUNTER,SAND_TYRANT_ENCOUNTER,simulateStoryBossBattle,type FallenKnightPlayerSnapshot,type StoryBossEncounter,type StoryBossBattleResult} from '../../apps/mobile/src/core/story-boss';
+import {FROST_WYRM_ENCOUNTER,SAND_TYRANT_ENCOUNTER,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,REGIONAL_STORY_BOSS_BALANCE_VERSION,simulateStoryBossBattle,type FallenKnightPlayerSnapshot,type StoryBossEncounter,type StoryBossBattleResult} from '../../apps/mobile/src/core/story-boss';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../../apps/mobile/src/core/progression';
 import type {CombatantDefinition} from '../src/server/combat/types';
 import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,type RegionalBossOutcomeV1,type RegionalCombatReplayCueV1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
@@ -42,7 +42,7 @@ const STORY_BOSSES_V1:Readonly<Record<string,{encounter:StoryBossEncounter;snaps
  BOSS_002:{encounter:SAND_TYRANT_ENCOUNTER,snapshot:sandTyrantPlayerSnapshot},
  BOSS_003:{encounter:FROST_WYRM_ENCOUNTER,snapshot:frostWyrmPlayerSnapshot},
 };
-type StoryBossReservedPlayer=RegionalCombatReservationV1['player']&{storyBossSnapshot?:FallenKnightPlayerSnapshot;storyBossTonicId?:string};
+type StoryBossReservedPlayer=RegionalCombatReservationV1['player']&{storyBossSnapshot?:FallenKnightPlayerSnapshot;storyBossTonicId?:string;storyBossBalanceVersion?:string};
 /** The one buff tonic brought to a story-boss attempt. Only the catalog effect is
  * read here; carried stock is checked and spent by the reservation transaction, so a
  * retry of an already reserved request still resolves after its last tonic is gone. */
@@ -68,10 +68,19 @@ function storyBossReplayCues(battle:StoryBossBattleResult,playerName:string):Reg
  return [...important,...sampled].sort((a,b)=>a.atMs-b.atMs).slice(0,24);
 }
 export function resolveStoryBossReservationV1(reservation:RegionalCombatReservationV1,seed:string):RegionalBossOutcomeV1|undefined{
- const snapshot=(reservation.player as StoryBossReservedPlayer).storyBossSnapshot;
- const boss=STORY_BOSSES_V1[reservation.contentId];
- if(!boss||!snapshot||typeof snapshot!=='object')return undefined;
- const battle=simulateStoryBossBattle(boss.encounter,snapshot,seed,'story');
+ const reservedPlayer=reservation.player as StoryBossReservedPlayer;
+ const snapshot=reservedPlayer.storyBossSnapshot;
+ const boss=Object.hasOwn(STORY_BOSSES_V1,reservation.contentId)?STORY_BOSSES_V1[reservation.contentId]:undefined;
+ const version=reservedPlayer.storyBossBalanceVersion;
+ if(version!==undefined&&version!==REGIONAL_STORY_BOSS_BALANCE_VERSION)throw new Error('unknown_story_boss_balance_version');
+ // Only truly pre-story reservations may use the legacy engine. A versioned
+ // attempt with a lost snapshot must not silently resolve a different fight.
+ if(!boss||!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot)){
+  if(version!==undefined||snapshot!==undefined)throw new Error('invalid_story_boss_reservation');
+  return undefined;
+ }
+ const encounter=version===undefined&&reservation.contentId==='BOSS_002'?SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER:boss.encounter;
+ const battle=simulateStoryBossBattle(encounter,snapshot,seed,'story');
  const healingDone=battle.events.reduce((total,event)=>total+(event.type==='class_skill'&&event.skillKind==='heal'?event.amount??0:0),0);
  return {
   victory:battle.won,reason:battle.won?'victory':'wipe',durationMs:battle.durationMs,
@@ -103,7 +112,7 @@ export class OnlineRegionalCombatRuntimeV1{
   if(!access.allowed)throw new GameplayError(access.reason??'regional_encounter_locked',403);
   const role=deriveRole(loadout.classId),snapshot={...loadout.stats,role};
   const storyBoss=STORY_BOSSES_V1[encounter.contentId];
-  const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic),...(tonic?{storyBossTonicId:tonic.id}:{})}:undefined;
+  const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic),storyBossBalanceVersion:REGIONAL_STORY_BOSS_BALANCE_VERSION,...(tonic?{storyBossTonicId:tonic.id}:{})}:undefined;
   const store=new RpcRegionalCombatStore(this.services,accountId);
   const reservation=await startRegionalCombatV1({
    store,

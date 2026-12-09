@@ -33,7 +33,11 @@ export function projectCatalogue(input,legacyEvidence){
  assert.equal(bp.size,20);
  const recipes=new Map(design.recipes.map(r=>[r.pieceId,r]));
  assert.equal(recipes.size,469);
- const rows=walk.rows.map(w=>{
+ // Historical pinned inputs remain intact. The launch scope excludes the 75 retired armor singles.
+ const retained=walk.rows.filter(w=>!/^EQ2_(EXP_|SOLO_|ALT_(?!WEAPON))/.test(w.id));
+ assert.equal(retained.length,423);
+ assert.equal(retained.filter(w=>recipes.has(w.id)).length,394);
+ const rows=retained.map(w=>{
   const p=pieces.get(w.id),r=recipes.get(w.id),blueprint=bp.get(w.id);
   assert(p&&p.tier===w.tier&&p.slot===w.slot&&p.role===w.role);
   assert.equal(!!r,w.acquisition!=='dungeon_drop_candidate');

@@ -1,5 +1,5 @@
 /** Private, unmounted review API. Only existing preset activation and tree
- * editing are exposed; creation/gear save are separate future integrations. */
+ * editing and explicit empty-slot creation are exposed. */
 import {parseLoadoutGearV2} from './choice-loadout-gear-review';
 import {parseLoadoutSkillsV2} from './choice-loadout-skills-review';
 import {parseLoadoutExtrasV2} from './choice-loadout-extras-review';
@@ -34,6 +34,12 @@ export async function handlePrivateChoiceLoadoutV2(deps:Deps,authorization:strin
   const common={slot:r.slot as 0|1,expectedRevision:r.expectedRevision};
   let request:ChoiceLoadoutMutationV2;
   if(r.action==='activate'&&exact(r,['action','slot','expectedRevision']))request={...common,action:'activate'};
+  else if(r.action==='create'&&exact(r,['action','slot','expectedRevision','name','skills','gear'])){
+   if(typeof r.name!=='string'||r.name.trim().length<1||r.name.trim().length>28)return error(400,'invalid_command',true);
+   const skills=parseLoadoutSkillsV2(r.skills),gear=parseLoadoutGearV2(r.gear);
+   if(!skills||!gear)return error(400,'invalid_command',true);
+   request={...common,action:'create',name:r.name,selected:{...skills,equipment:gear}};
+  }
   else if(r.action==='gear'&&exact(r,['action','slot','expectedRevision','selected'])){
    const selected=parseLoadoutGearV2(r.selected);if(!selected)return error(400,'invalid_command',true);
    request={...common,action:'gear',selected};
@@ -57,7 +63,7 @@ export async function handlePrivateChoiceLoadoutV2(deps:Deps,authorization:strin
  }catch(e){
   const code=e instanceof Error?e.message:'';
   if(code==='choice_loadout_sql_ownership'||code==='choice_loadout_ownership')return error(404,'character_unavailable');
-  if(['choice_loadout_busy','choice_loadout_stale_revision','choice_loadout_slot_locked','choice_loadout_empty_slot','choice_loadout_tree_invalid','choice_loadout_duplicate_node','choice_loadout_missing_node','choice_loadout_empty_reset','choice_loadout_sql_request_id_conflict','choice_loadout_empty_build_slot','choice_loadout_extras_invalid','choice_loadout_extras_unresolved','choice_loadout_faith_not_unlocked','choice_loadout_pet_not_owned','choice_loadout_companion_not_owned','choice_loadout_companion_busy','choice_loadout_skills_invalid','choice_loadout_skills_validation','choice_loadout_gear_invalid','choice_loadout_gear_hands','choice_loadout_gear_validation'].includes(code))return error(409,code,true);
+  if(['choice_loadout_busy','choice_loadout_stale_revision','choice_loadout_slot_locked','choice_loadout_slot_occupied','choice_loadout_create_validation','choice_loadout_empty_slot','choice_loadout_tree_invalid','choice_loadout_duplicate_node','choice_loadout_missing_node','choice_loadout_empty_reset','choice_loadout_sql_request_id_conflict','choice_loadout_empty_build_slot','choice_loadout_extras_invalid','choice_loadout_extras_unresolved','choice_loadout_faith_not_unlocked','choice_loadout_pet_not_owned','choice_loadout_companion_not_owned','choice_loadout_companion_busy','choice_loadout_skills_invalid','choice_loadout_skills_validation','choice_loadout_gear_invalid','choice_loadout_gear_hands','choice_loadout_gear_validation'].includes(code))return error(409,code,true);
   return error(503,'loadout_unavailable'); // uncertain commit / unknown error, retain request
  }
 }

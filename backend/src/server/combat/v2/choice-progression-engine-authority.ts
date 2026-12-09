@@ -6,6 +6,8 @@ import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import type {CombatInput,CombatantDefinition,DamageType} from '../types';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {CLASS_NAMES_V2} from './skill-catalog';
+import {normalizeCombatInput,ROOTBOUND_ROLE_REFERENCES} from '../../coop/normalization';
+import type {PersistentActorState} from '../types';
 import {COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,isCompiledElementalGearV2,type ElementalGearEvidenceV2,type Element} from './choice-elemental-equipment';
 export const CHOICE_POLICY_VERSION=policy.version;
 const channels=['physical','fire','ice','shadow','arcane','nature'] as const;
@@ -153,6 +155,57 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
  // Scope freezes the compiled digest and derived values, not mutable client input.
  const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;
  issued.set(token,Object.freeze({digest,profiles}));return {input:final,authority:token};
+}
+/** Private live-dungeon rehearsal. Apply choices before the EXISTING dungeon
+ * normalization so tree and talent stats cannot bypass its soft/hard budgets.
+ * Reissue an authority for the exact normalized room and carried HP/cooldowns,
+ * never for arbitrary mutated input. Solo authority still rejects carry. */
+export type ChoicePartyNormalizationV2={actorId:string;calibrationLevel:number;syncLevel:number};
+export function prepareChoicePartyRoomReviewV2(
+ input:CombatInput,players:readonly ChoicePlayerSource[],enemies:readonly ChoiceEnemySource[],
+ normalization:readonly ChoicePartyNormalizationV2[],carry:Readonly<Record<string,PersistentActorState>>|undefined,
+ verify:(proof:{originalDigest:string;compiledDigest:string;effectDigest:string;normalizationDigest:string})=>boolean,reviewOnly=false,
+):{input:CombatInput;authority:ChoiceEngineAuthority}{
+ if(reviewOnly!==true||process.env.NODE_ENV==='production'||typeof verify!=='function')return fail('party_review_disabled');
+ if(input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||players.length!==4||normalization.length!==4||
+  new Set(players.map(p=>p.accountId)).size!==4||new Set(normalization.map(n=>n.actorId)).size!==4)return fail('party_scope');
+ const roles=players.map(p=>CLASS_ROLES_V2[p.classId]);
+ if(roles.filter(r=>r==='tank').length!==1||roles.filter(r=>r==='damage').length!==2||roles.filter(r=>r==='support').length!==1||
+  new Set(players.filter(p=>CLASS_ROLES_V2[p.classId]==='damage').map(p=>p.classId)).size!==2)return fail('party_roles');
+ const originalDigest=enemyV2SnapshotDigest({input,players,enemies,normalization,carry:carry??null});
+ let effectDigest='';
+ const raw=prepareChoiceEncounterV2(input,players,enemies,(_i,_p,_e,_c,_g,e)=>{effectDigest=e;return true;});
+ const profile=issued.get(raw.authority);if(!profile)return fail('party_authority');
+ const normalized=raw.input.players.map(actor=>{
+  const n=normalization.find(x=>x.actorId===actor.id),source=players.find(p=>p.actorId===actor.id)!;
+  const role=CLASS_ROLES_V2[source.classId];
+  if(!n||!Number.isInteger(n.calibrationLevel)||n.calibrationLevel<1||n.calibrationLevel>100||
+   !Number.isInteger(n.syncLevel)||n.syncLevel<1||n.syncLevel>100)return fail('party_normalization');
+  const snapshot={...actor.stats,characterId:source.characterId,classId:CLASS_NAMES_V2[source.classId],role,level:n.calibrationLevel};
+  const scaled=normalizeCombatInput(snapshot,actor.abilities,n.syncLevel,ROOTBOUND_ROLE_REFERENCES[role]);
+  const s=scaled.snapshot;
+  return {...actor,classId:CLASS_NAMES_V2[source.classId],level:scaled.effectiveLevel,abilities:scaled.abilities,
+   stats:{...actor.stats,maxHp:s.maxHp,attackPower:s.attackPower,healingPower:s.healingPower,defense:s.defense,accuracy:s.accuracy,evasion:s.evasion}};
+ });
+ const final:CombatInput={...raw.input,players:normalized};
+ if(carry!==undefined){
+  if(Object.keys(carry).length!==4)return fail('party_carry_roster');
+  for(const actor of normalized){
+   const state=carry[actor.id];
+   if(!state||!Number.isFinite(state.hp)||state.hp<0||state.hp>actor.stats.maxHp||typeof state.downed!=='boolean'||state.downed!==(state.hp===0)||
+    !Number.isFinite(state.basicAttackRemainingMs)||state.basicAttackRemainingMs<0||state.basicAttackRemainingMs>300000||
+    !state.cooldownRemainingMs||typeof state.cooldownRemainingMs!=='object'||Array.isArray(state.cooldownRemainingMs)||
+    Object.entries(state.cooldownRemainingMs).some(([key,ms])=>!actor.abilities.some(a=>a.id===key)||!Number.isFinite(ms)||ms<0||ms>300000))return fail('party_carry_state');
+  }
+  final.initialPlayerState=structuredClone(carry);
+ }
+ const digest=enemyV2SnapshotDigest(final);
+ const proof={originalDigest,compiledDigest:digest,effectDigest,normalizationDigest:enemyV2SnapshotDigest(normalization)};
+ let verified=false;try{verified=verify(Object.freeze(proof))===true;}catch{}
+ if(!verified||enemyV2SnapshotDigest({input,players,enemies,normalization,carry:carry??null})!==originalDigest||enemyV2SnapshotDigest(final)!==digest)return fail('party_unverified_source');
+ const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;
+ issued.set(token,Object.freeze({digest,profiles:profile.profiles}));
+ return {input:final,authority:token};
 }
 export function authorizeChoiceEngineV2(input:CombatInput,token?:ChoiceEngineAuthority):ReadonlyMap<string,ChannelProfile>{
  if(token===undefined)return new Map();

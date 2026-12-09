@@ -1,0 +1,69 @@
+/** Canonical cutover writer; caller must use a pinned transaction and the
+ * gameplay account lock. Never initialize from a client-supplied snapshot.
+ * This module is still invoked only by the disposable repository. */
+import type {GameState} from '../../apps/mobile/src/core/types';
+import type {StarterSqlTransaction} from '../src/server/equipment/equipment-crafting-v2-starter-material-sql-adapter';
+import type {ScoutingMigrationResult} from '../src/server/exploration/scouting-types';
+import {scoutingCutoverPreflightReview} from './scouting-cutover-preflight-review';
+const fail=(code:string):never=>{throw Error('scouting_migration_'+code);};
+const one=<T>(rows:T[]):T=>rows.length===1?rows[0]:fail('row_count');
+const uuid=(s:string)=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
+const int=(n:unknown)=>{const v=Number(n);if(!Number.isSafeInteger(v)||v<0)return fail('integer');return v;};
+type AccountRow={xp:string;level:number;retained_slots:number;source_character_ids:string[]};
+type AccessRow={character_id:string};
+export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,accountId:string):Promise<ScoutingMigrationResult>{
+ if(!uuid(accountId))return fail('owner');
+ await sql.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::text,0))",[accountId]);
+ // Also serialize the old migration entrypoint until it is retired.
+ await sql.query("select pg_advisory_xact_lock(hashtextextended('scouting-migrate:'||$1::text,0))",[accountId]);
+ const saved=one((await sql.query<{state:GameState;character_id:string|null;revision:string}>('select state,character_id,revision::text from public.online_game_states where account_id=$1 for update',[accountId])).rows);
+ if(!saved.state?.character||!saved.character_id||saved.state.character.id!==saved.character_id)return fail('save_missing');
+ const ids=[saved.character_id,...(saved.state.otherCharacters??[]).map(r=>r.character.id)].sort();
+ if(ids.length>5||new Set(ids).size!==ids.length||ids.some(id=>!uuid(id)))return fail('roster');
+ for(const id of ids){
+  const row=one((await sql.query<{id:string}>('select id from public.characters where account_id=$1 and id=$2 for share',[accountId,id])).rows);
+  if(row.id!==id)return fail('owner');
+ }
+ const now=int(one((await sql.query<{ms:string}>('select floor(extract(epoch from clock_timestamp())*1000)::bigint::text as ms')).rows).ms);
+ const date=new Date(now).toISOString();
+ const existing=(await sql.query<AccountRow>('select xp::text,level,retained_slots,source_character_ids from public.account_exploration_v1 where account_id=$1 for update',[accountId])).rows;
+ if(existing.length>1)return fail('duplicate_account');
+ const access=(await sql.query<AccessRow>('select character_id from public.character_scouting_access_v1 where account_id=$1 for update',[accountId])).rows;
+ const known=new Set(access.map(x=>x.character_id));
+ // Only the first migration converts old XP/discoveries. Never re-add legacy XP.
+ if(existing.length===0){
+  if(access.length)return fail('orphan_access');
+  const prior=(await sql.query<{n:string}>('select count(*)::text as n from public.scouting_assignments_v1 where account_id=$1',[accountId])).rows;
+  if(int(one(prior).n)!==0)return fail('orphan_assignments');
+  const preview=scoutingCutoverPreflightReview(accountId,saved.state,now);
+  if(!preview.readyForCutover)return fail('legacy_drain_required:'+preview.blockers.join(','));
+  const a=preview.account;
+  const level=one((await sql.query<{level:number}>('select public.scouting_skill_level_from_xp_v1($1) as level',[a.xp])).rows).level;
+  if(level!==a.level)return fail('xp_curve_drift');
+  one((await sql.query('insert into public.account_exploration_v1(account_id,xp,level,credited_discovery_ids,retained_slots,source_character_ids,migrated_at,updated_at) values($1,$2,$3,$4,$5,$6::uuid[],$7,$7) returning account_id',[accountId,a.xp,a.level,[...a.creditedDiscoveryIds],a.retainedSlots,[...a.sourceCharacterIds],date])).rows);
+  for(const row of preview.characters){
+   one((await sql.query('insert into public.character_scouting_access_v1(account_id,character_id,retained_region_ids,retained_area_ids,retained_regular_encounter_ids,prerequisite_route_ids,completed_route_ids,migrated_at,updated_at) values($1,$2,$3,$4,$5,$6,$7,$8,$8) returning character_id',[accountId,row.characterId,[...row.regionIds],[...row.areaIds],[...row.regularEncounterIds],[...row.prerequisiteRouteIds],[...row.completedRouteIds],date])).rows);
+  }
+  // Install only the read-only account mirror; legacy skills and other save data stay untouched.
+  const projected={...saved.state,account:{...saved.state.account,longTermAccountScopeId:accountId,explorationProgress:{version:1,accountId,xp:a.xp,retainedSlots:a.retainedSlots}}};
+  one((await sql.query('update public.online_game_states set state=$3::jsonb,revision=revision+1,updated_at=$4 where account_id=$1 and revision=$2 returning revision',[accountId,int(saved.revision),JSON.stringify(projected),date])).rows);
+  return {accountId,alreadyMigrated:false,xp:a.xp,level:a.level,retainedSlots:a.retainedSlots,characters:preview.characters.length};
+ }
+ const a=existing[0];
+ const progress=saved.state.account.explorationProgress;
+ if(!progress||progress.version!==1||progress.accountId!==accountId||progress.xp!==int(a.xp)||progress.retainedSlots!==a.retained_slots)return fail('projection_reconciliation_required');
+ // A deleted character's historical migration evidence remains; never silently
+ // zero a missing historical access row or add a new character's XP a second time.
+ if(a.source_character_ids.some(id=>!known.has(id)))return fail('historical_access_missing');
+ let added=0;
+ const roster=[{character:saved.state.character,skills:saved.state.skills,exploredRouteIds:saved.state.exploredRouteIds,currentRegionId:saved.state.currentRegionId,activity:saved.state.activity},...(saved.state.otherCharacters??[])];
+ for(const row of roster){
+  const id=row.character.id;
+  if(known.has(id))continue;
+  if(a.source_character_ids.includes(id)||row.character.level!==1||(row.exploredRouteIds??[]).length||row.skills.some(s=>s.skillId==='exploration'&&s.xp!==0)||row.activity?.kind==='exploration'||(row.character.activityQueue??[]).some(x=>x.kind==='exploration'))return fail('historical_character_reconciliation_required');
+  one((await sql.query("insert into public.character_scouting_access_v1(account_id,character_id,retained_region_ids,migrated_at,updated_at) values($1,$2,array['GREENFIELDS'],$3,$3) returning character_id",[accountId,id,date])).rows);
+  added++;
+ }
+ if(added)one((await sql.query('update public.online_game_states set revision=revision+1,updated_at=$3 where account_id=$1 and revision=$2 returning revision',[accountId,int(saved.revision),date])).rows);
+ return {accountId,alreadyMigrated:true,xp:int(a.xp),level:a.level,retainedSlots:a.retained_slots,characters:ids.length};
+}

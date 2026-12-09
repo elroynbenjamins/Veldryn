@@ -3,6 +3,9 @@ import type {Language} from './languages';
 /** Copy for the 2.0 companion hub. English is the key; each row lists
  * de, es, nl, it, fr, ru, tr in that order. Placeholders use {name}. */
 const rows={
+ 'Outstanding expeditions':['Ausstehende Expeditionen','Expediciones pendientes','Openstaande expedities','Spedizioni in sospeso','Expéditions en attente','Незавершённые экспедиции','Bekleyen seferler'],
+ 'Collect existing expedition rewards here. No new expeditions can be started.':['Hole hier bestehende Expeditionsbelohnungen ab. Neue Expeditionen sind nicht verfügbar.','Recoge aquí las recompensas de expediciones anteriores. No se pueden iniciar nuevas expediciones.','Claim hier bestaande expeditiebeloningen. Nieuwe expedities starten is niet mogelijk.','Riscatta qui le ricompense delle spedizioni esistenti. Non si possono avviare nuove spedizioni.','Récupérez ici les récompenses des expéditions existantes. Aucune nouvelle expédition ne peut être lancée.','Заберите награды за текущие экспедиции здесь. Новые экспедиции недоступны.','Mevcut sefer ödüllerini buradan topla. Yeni sefer başlatılamaz.'],
+ 'Claim expedition':['Expedition abholen','Reclamar expedición','Expeditie claimen','Riscatta spedizione','Récupérer l’expédition','Забрать награду экспедиции','Sefer ödülünü al'],
  'Ready now':['Jetzt bereit','Listo ahora','Nu klaar','Pronto ora','Prêt maintenant','Готово сейчас','Şimdi hazır'],
  'Collect all':['Alles einsammeln','Recoger todo','Alles ophalen','Raccogli tutto','Tout récupérer','Забрать всё','Tümünü topla'],
  'Collecting…':['Wird eingesammelt …','Recogiendo…','Ophalen…','Raccolta…','Récupération…','Сбор…','Toplanıyor…'],

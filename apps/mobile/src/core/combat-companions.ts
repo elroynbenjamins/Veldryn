@@ -239,6 +239,7 @@ export function companionUnlockRequirementMet(state:CombatCompanionStateHost,req
   // Companion ownership is account-wide. Any one qualifying character can
   // satisfy a character-bound milestone, including an inactive roster slot.
   const characters=[state.character,...(state.otherCharacters??[]).map(row=>row.character)].filter((row):row is HostCharacter=>!!row);
+  if(requirement.alternativeScouting&&(state.account.companionUnlockProgress?.[requirement.alternativeScouting.target]??0)>=requirement.alternativeScouting.amount)return true;
   if(requirement.type==='monster_mastery')return monsterMasteryRankFromKills(normalizeMonsterMastery(state.account.monsterMasteryPoints)[target]??0)>=amount||(state.account.companionUnlockProgress?.[target]??0)>=amount;
   if(target==='ASTERFALL_MASTERY_20_ALL')return Object.values(normalizeMonsterMastery(state.account.monsterMasteryPoints)).filter(n=>monsterMasteryRankFromKills(n)>=20).length>=amount||(state.account.companionUnlockProgress?.[target]??0)>=amount;
   if(requirement.type==='meta'&&target.startsWith('COMPANION_BOND:')){

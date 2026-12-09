@@ -119,6 +119,19 @@ async function main(){
  }
  assert.equal(commits,beforeCutover);
  assert.equal((await cutoverRequest({type:'companion_equip',args:{id:'UNIT_003'}},'scout-unrelated-equip')).status,200);
+ // Database phase changes are observed without restarting the Edge handler.
+ let phase:'legacy'|'drain'|'scouting'='drain';
+ let hostedReads=0;
+ const hostedHandle=gameplayHandler({...services,scoutingCutoverPhase:async()=>phase,scoutingHostedCustodyAuthority:true,rpc:async<T>(name:string,a:Record<string,unknown>):Promise<T>=>{
+  if(name==='scouting_reserved_ids_server_v1'){hostedReads++;assert.equal(a.p_account_id,'alice');return ['UNIT_003'] as T;}
+  return services.rpc<T>(name,a);
+ }});
+ const hostedRequest=(command:unknown,id:string)=>hostedHandle(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer alice'},body:JSON.stringify({command,requestId:id,expectedVersion:version})}));
+ assert.equal((await hostedRequest({type:'explore',args:{id:'SCOUT_GREENFIELDS'}},'hosted-drain-explore')).status,400);
+ phase='scouting';
+ assert.equal((await hostedRequest({type:'queue_add',args:{kind:'exploration',id:'SCOUT_GREENFIELDS'}},'hosted-scouting-queue')).status,400);
+ assert.equal((await hostedRequest({type:'companion_equip',args:{id:'UNIT_003'}},'hosted-reserved-equip')).status,400);
+ assert.equal(hostedReads,1);
  // A committed Ironwood receipt opens the existing quest claim, not a second payout.
  const story=createCharacter(newGame(serverNow),'IRONWARDEN','Ironwood Story');
  story.character!.xp=characterTotalXpAtLevel(20);story.character!.level=20;

@@ -1,3 +1,4 @@
+import {accountExplorationProgress} from './account-exploration-progress';
 import type {ActivityQueueGoal,GameState,GatheringSkillId,QueuedActivity} from './types';
 import type {IdleStopCondition} from './idle-rules-v40';
 import {GATHERING,RECIPES} from '../content/skills';
@@ -80,6 +81,7 @@ export function activityQueueAvailableRegions(state:GameState){
 }
 /** Called at queue creation, without requiring auto-travel to be switched on. */
 export function activityQueueSchedulingIssue(state:GameState,activity:Pick<QueuedActivity,'kind'|'targetId'>):string|undefined{
+ if(activity.kind==='exploration'&&accountExplorationProgress(state))return 'Use Scouting to explore this route.';
  if(activity.kind==='faith'||activity.kind==='alchemy'||activity.kind==='processing')return undefined;
  const required=activityQueueRegion(activity);
  if(!required)return 'This activity has no valid region. Choose a different activity.';

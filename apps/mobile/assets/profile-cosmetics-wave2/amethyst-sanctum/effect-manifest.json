@@ -1,0 +1,39 @@
+{
+  "setKey": "amethyst-sanctum",
+  "effectId": "effect_amethyst_sanctum",
+  "status": "prepared artwork; runtime wiring and visual QA pending",
+  "files": {
+    "crystal-shard.png": {
+      "size": [
+        64,
+        64
+      ],
+      "bytes": 6571,
+      "sha256": "b0af9dc806cc49b22b37e6b942faf8271cb6da869680f31481e2135f705b9559"
+    },
+    "crystal-wisp.png": {
+      "size": [
+        64,
+        64
+      ],
+      "bytes": 5323,
+      "sha256": "04da8b761008ef7035fa2b55945c8811669c5a5219260cd2bd3757009caced06"
+    },
+    "crystal-petal.png": {
+      "size": [
+        64,
+        64
+      ],
+      "bytes": 5546,
+      "sha256": "34a72aa4feaeea4c7d3185bc1fcfcee8180dcfc200e1ce9bdbba209aeb0e400f"
+    },
+    "static-effect.png": {
+      "size": [
+        768,
+        432
+      ],
+      "bytes": 6439,
+      "sha256": "b86a35669881956a4a5120cdb98cd9843a38dc8cd6871d1831a6ddbb497a8b09"
+    }
+  }
+}

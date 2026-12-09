@@ -28,7 +28,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {ProfileFrameOverlay} from './ProfileFrameOverlay';
 import {ProfileBorderBackdrop} from './ProfileBorderBackdrop';
 import {AnimatedProfileBorderGlows,ProceduralProfileBorderGlows,ProceduralProfileSceneEffect,ProfileCosmeticExteriorMatte,ProfileSceneEffect} from './ProfileCosmeticMotion';
-import {cosmeticArtByBorder,cosmeticArtByEffect,type CosmeticRenderArt} from '../theme/profile-cosmetic-render-art';
+import {cosmeticArtByBorder,cosmeticArtByEffect,type CosmeticRenderArt,type CosmeticSceneEffectArt} from '../theme/profile-cosmetic-render-art';
 import {PROFILE_ANIMATED_COSMETICS_RELEASED} from '../core/release-flags';
 import {wave2SetFor,wave2PublicRenderable} from '../core/profile-cosmetic-wave2';
 import {profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect,type ProfileCosmeticRuntime} from '../theme/profile-cosmetic-runtime-v1';
@@ -43,7 +43,7 @@ import {CELESTIAL_IDS,getEnabledCelestialAssets} from '../theme/celestial-integr
 import {CelestialStandardBackgroundEffects,CelestialStandardBorderEffects} from './profile/CelestialStandardEffects';
 
 /** Local-only QA overrides. Never derive effects from a border or grant ownership. */
-export type ProfileCosmeticReviewSelection={backgroundSources?:CardBackgroundSources;borderSource?:ImageSourcePropType;reviewFrameId?:string;borderArt?:CosmeticRenderArt;effectArt?:CosmeticRenderArt;borderRuntime?:ProfileCosmeticRuntime;effectRuntime?:ProfileCosmeticRuntime;active:boolean;surroundColor:string};
+export type ProfileCosmeticReviewSelection={backgroundSources?:CardBackgroundSources;borderSource?:ImageSourcePropType;reviewFrameId?:string;borderArt?:CosmeticRenderArt;effectArt?:CosmeticSceneEffectArt;borderRuntime?:ProfileCosmeticRuntime;effectRuntime?:ProfileCosmeticRuntime;active:boolean;surroundColor:string};
 export function PublicProfileScene({profile,height=205,reduceMotion=false,showGuild=true,reviewCosmetics,allowUnreleasedCosmetics=false,cosmeticsActive=true,active:stageActive}:{profile:PublicPlayerProfileV43;height?:number;reduceMotion?:boolean;showGuild?:boolean;reviewCosmetics?:ProfileCosmeticReviewSelection;allowUnreleasedCosmetics?:boolean;cosmeticsActive?:boolean;active?:boolean}){
  const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);

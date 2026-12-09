@@ -2,13 +2,13 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const ts=require('typescript'),React=require('react'),{act,create}=require('react-test-renderer');
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
-const ctx=React.createContext(null),calls=[],powerCalls=[];
+const ctx=React.createContext(null),calls=[],powerCalls=[],reports=[],blocks=[],cacheChanges=[];let closed=0,reportFailure=false;
 let failNext=false,resolveManual;
 const row=(account,id)=>({accountId:account,displayName:account,character:{id,name:id},characterChoices:[{id:'main'},{id:'alt'}],achievementShowcaseIds:[],recordShowcaseIds:[],collectionShowcase:[],equippedGear:[]});
 const deps={
  react:React,'react/jsx-runtime':require('react/jsx-runtime'),
  'react-native':{ActivityIndicator:'ActivityIndicator',Pressable:'Pressable',ScrollView:'ScrollView',Text:'Text',View:'View',StyleSheet:{create:x=>x,hairlineWidth:1},useWindowDimensions:()=>({width:400,fontScale:1})},
- '../i18n/social':{useSocialText:()=>x=>x},'../i18n/GameLanguageProvider':{useGameLanguage:()=>'en'},'../i18n/profile':{profileT:(_,x)=>x},'../i18n/recent-screens':{recentScreenText:(_,x)=>x},'../theme/gameplay-identity-v2':{gameplayAccentV2:()=>'#3a8'},
+ '../i18n/shared':{sharedText:(_,x)=>x},'../i18n/social':{useSocialText:()=>x=>x},'../i18n/GameLanguageProvider':{useGameLanguage:()=>'en'},'../i18n/profile':{profileT:(_,x)=>x},'../i18n/recent-screens':{recentScreenText:(_,x)=>x},'../theme/gameplay-identity-v2':{gameplayAccentV2:()=>'#3a8'},
  '../theme/ThemeContext':{useGameTheme:()=>({})},'../theme/theme':{radii:{},spacing:{},typography:{}},
  '../online/AuthSessionProvider':{useAuthSession:()=>({session:{user:{id:'self'}}})},
  './ActiveProfileCharacterContext':{ActiveProfileCharacterContext:ctx},
@@ -20,7 +20,8 @@ const deps={
   return row(account,id??'alt');
  }},
  '../online/coop-client':{coopClient:{profilePower:async account=>{powerCalls.push(account);return {combatPower:99};}}},
- '../online/social':{friendRelationshipState:async()=>({relationship:'none'}),socialInviteCapabilities:async()=>null},
+ '../online/social':{friendRelationshipState:async()=>({relationship:'none'}),socialInviteCapabilities:async()=>null,setPlayerBlocked:async(id,value)=>{blocks.push([id,value])},reportSocialPlayer:async(...args)=>{reports.push(args);if(reportFailure)throw Error('offline');return 'submitted'}},
+ '../online/useChatFeed':{refreshChatFeedsAfterBlock:(...args)=>cacheChanges.push(args)},
  '../core/social-identity':{friendRelationshipActionPresentation:()=>({status:'none'})},
  '../core/profile-prestige':{profileRecordPrestige:()=>({})},
  './GameModalSurface':{GameModalSurface:'GameModalSurface',GameModalHeader:'GameModalHeader'},
@@ -32,7 +33,7 @@ vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleK
 const Sheet=sandbox.exports.ChatPlayerSheet,noop=()=>{};
 (async()=>{
  let renderer;
- const element=(account,id='main')=>React.createElement(ctx.Provider,{value:{id,stateRef:{current:{character:{id}}}}},React.createElement(Sheet,{message:account?{id:'message',account_id:account,sender_name:'old name'}:null,onClose:noop,onBlocked:noop}));
+ const element=(account,id='main')=>React.createElement(ctx.Provider,{value:{id,stateRef:{current:{character:{id}}}}},React.createElement(Sheet,{message:account?{id:'message',account_id:account,sender_name:'old name',message_id:'chat-message'}:null,onClose:()=>closed++,onBlocked:noop}));
  const scene=()=>renderer.root.findByType('PublicProfileScene').props.profile;
  const select=()=>renderer.root.findByType('ProfileCharacterSelector').props;
  await act(async()=>{renderer=create(element('self'));});
@@ -51,11 +52,33 @@ const Sheet=sandbox.exports.ChatPlayerSheet,noop=()=>{};
  assert.equal(scene().character.id,'alt');assert.equal(scene().combatPower,5678);
  await act(async()=>renderer.update(element('other','main')));
  assert.deepEqual(calls.at(-1),['other',undefined]);assert.equal(scene().character.id,'alt');assert.equal(scene().combatPower,99);assert.deepEqual(powerCalls,['other']);
+ const button=title=>renderer.root.findAllByType('GameButton').find(x=>x.props.title===title);
+ const action=title=>renderer.root.findAllByType('Pressable').find(x=>x.findAllByType('Text').some(t=>t.props.children===title));
+ await act(async()=>action('Block').props.onPress());
+ assert.equal(renderer.root.findAllByType('GameModalSurface').length,1,'confirmation must remain in the existing native modal');
+ await act(async()=>button('Cancel').props.onPress());assert.equal(blocks.length,0);
+ await act(async()=>action('Report').props.onPress());
+ const report=button('Harassment / spam').props.onPress;
+ await act(async()=>{report();report();});
+ assert.deepEqual(reports,[['other','harassment_spam','chat-message']],'double confirmation submits exactly once with chat evidence');
+ assert.ok(button('OK'),'report feedback stays in the profile sheet');
+ await act(async()=>button('OK').props.onPress());
+ reportFailure=true;
+ await act(async()=>action('Report').props.onPress());
+ await act(async()=>button('Name / profile').props.onPress());
+ assert.ok(renderer.root.findAllByType('Text').some(t=>t.props.children==='offline'),'report failure is visible');
+ await act(async()=>button('OK').props.onPress());
+ await act(async()=>action('Block').props.onPress());
+ const block=button('Block').props.onPress;
+ await act(async()=>{block();block();});
+ assert.deepEqual(blocks,[['other',true]]);
+ assert.deepEqual(cacheChanges,[['self','other',true]]);
+ assert.equal(closed,1);
  await act(async()=>renderer.update(element(null)));
  failNext=true;await act(async()=>renderer.update(element('self')));
  const retry=renderer.root.findAllByType('GameButton').find(x=>x.props.title==='Retry profile');
  assert.ok(retry);await act(async()=>retry.props.onPress());
  assert.deepEqual(calls.at(-1),['self','main']);assert.equal(scene().character.id,'main');
  await act(async()=>renderer.unmount());
- console.log('PASS: own active hero, manual selection, reopen, stale response, retry and other-player featured landing');
+ console.log('PASS: own active hero, stale response, retry, other-player landing and in-sheet social safety actions');
 })().catch(error=>{console.error(error);process.exitCode=1});

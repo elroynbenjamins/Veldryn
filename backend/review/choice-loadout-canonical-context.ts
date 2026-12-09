@@ -2,6 +2,7 @@
  * Intentionally not imported by the public Edge entries. This reads the
  * locked game snapshot and current commerce benefits; no game state is written.
  * An approved slot migration and all-mode activity guard are still required. */
+import {planExistingCombatActivityMappingV2} from './choice-loadout-activity-mapping';
 import {ITEMS} from '../../apps/mobile/src/content/items';
 import {isReleasedEquipmentItemId} from '../../apps/mobile/src/content/equipment-release';
 import {auditCraftedGearOwnership} from '../../apps/mobile/src/core/crafted-gear-ownership';
@@ -33,7 +34,7 @@ type Busy=NonNullable<AuthorizedBuildContextV2['busyReason']>;
 export const CHOICE_ACTIVITY_GUARDS_V2=['combat','dungeon','world_boss','party_event','guild_pve','equipment_transfer'] as const;
 export type ChoiceActivityEvidenceV2={accountId:string;characterId:string;gameRevision:string;checked:readonly Busy[];busyReason:Busy|null};
 type Commerce={vip:boolean;vip_plus:boolean;supporter:boolean};
-type SlotEvidence={accountId:string;characterId:string;gameRevision:string;premiumSlots:number;existingActivitySlotCount:number;legacyPresetIndices:readonly number[]};
+type SlotEvidence={accountId:string;characterId:string;gameRevision:string;premiumSlots:number;existingActivitySlotCount:number;legacyPresetIndices:readonly number[];combatMapping:ReturnType<typeof planExistingCombatActivityMappingV2>};
 export type ChoiceCanonicalDepsV2={
  /** The current two-slot candidate must not reinterpret or remove 1–5 live
   * activity slots. Require an explicit server-owned approved migration policy. */
@@ -127,7 +128,7 @@ export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV
  return async(tx,scope,game)=>{
   const inventory=projectCanonicalChoiceInventoryV2(game,scope);
   const commerce=await readCanonicalChoiceCommerceV2(tx,scope,game);
-  const evidence:SlotEvidence={accountId:scope.accountId,characterId:scope.characterId,gameRevision:game.revision,...commerce,legacyPresetIndices:Object.freeze([...inventory.legacyPresetIndices])};
+  const evidence:SlotEvidence={accountId:scope.accountId,characterId:scope.characterId,gameRevision:game.revision,...commerce,legacyPresetIndices:Object.freeze([...inventory.legacyPresetIndices]),combatMapping:planExistingCombatActivityMappingV2(game,scope,commerce.existingActivitySlotCount)};
   const slots=await deps.resolveCombatSlots(tx,Object.freeze(evidence));
   if(!Array.isArray(slots)||slots.length<1||slots.length>2||slots.length>commerce.existingActivitySlotCount||!slots.includes(0)||new Set(slots).size!==slots.length||slots.some(s=>s!==0&&s!==1))return fail('combat_slot_policy');
   const activity=await deps.readActivity(tx,Object.freeze({...scope}),structuredClone(game));

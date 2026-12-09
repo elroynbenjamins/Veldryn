@@ -32,7 +32,11 @@ export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameStat
  const row=await rpc<unknown>('read_gameplay_tree_server_v2',{p_account_id:accountId,p_character_id:c.id,p_expected_version:version});
  if(!record(row)||row.accountId!==accountId||row.characterId!==c.id||row.gameRevision!==version)return fail('read_scope');
  if(row.buildRevision===null&&row.nodes===null&&row.policyVersion===null)return undefined;
- if(!Number.isSafeInteger(row.buildRevision)||Number(row.buildRevision)<1||row.classId!==c.classId||row.policyVersion!==CONSTELLATION_POLICY_VERSION_V2||!Array.isArray(row.nodes))return fail('read_build');
+ if(!Number.isSafeInteger(row.buildRevision)||Number(row.buildRevision)<1||row.classId!==c.classId||row.policyVersion!==CONSTELLATION_POLICY_VERSION_V2)return fail('read_build');
+ // A legitimately empty combat slot has no effects. An unsupported selected
+ // slot or corrupt tree still fails closed rather than pretending it is empty.
+ if(row.nodes===null&&row.slotEmpty===true)return undefined;
+ if(!Array.isArray(row.nodes)||row.slotEmpty===true)return fail('read_build');
  return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects:compileGameplayTreeV2(c.classId,combinedClassCombatSkillProgress(c).level,row.nodes)};
 }
 

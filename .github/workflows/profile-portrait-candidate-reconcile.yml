@@ -3,8 +3,6 @@ name: Profile portrait candidate reconciliation
 on:
   push:
     branches: ['elroynbenjamins-profile-icons-v2-full-rework']
-    paths:
-      - '.github/workflows/profile-portrait-candidate-reconcile.yml'
   workflow_dispatch:
 permissions:
   contents: write
@@ -27,20 +25,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 3.3.0
+      - name: Install repository-pinned dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
       - name: Register reviewed SQL drafts with pinned CLI
         shell: bash
         run: |
           set -euo pipefail
-          supabase --version
-          (cd backend && supabase migration new --help)
+          pnpm --dir backend exec supabase --version
+          pnpm --dir backend exec supabase migration new --help
           for name in retire_creature_profile_icons_v1 profile_portrait_grants_v2 guildmaster_female_profile_icon_v1; do
             shopt -s nullglob
             existing=(backend/supabase/migrations/*_"$name".sql)
             if (( ${#existing[@]} == 0 )); then
-              (cd backend && supabase migration new "$name")
+              pnpm --dir backend exec supabase migration new "$name"
               sleep 1
               existing=(backend/supabase/migrations/*_"$name".sql)
             fi
@@ -52,8 +51,6 @@ jobs:
           node tools/validate-recent-migration-versions.mjs
       - name: Build and verify canonical gameplay and coop Edge
         run: |
-          pnpm --dir backend install --frozen-lockfile
-          pnpm --dir apps/mobile install --frozen-lockfile
           pnpm --dir backend build:online
           node tools/verify-gameplay-edge.mjs
       - name: Commit only candidate migration files and generated bundles

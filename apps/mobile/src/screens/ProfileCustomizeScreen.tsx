@@ -6,6 +6,7 @@ import {Pressable,ScrollView,StyleSheet,Text,View,type ScrollViewInstance} from 
 import {GameButton} from '../components/GameButton';
 import {ProfileAudiencePreviewModal} from '../components/ProfileAudiencePreviewModal';
 import {ProfileIdentityPanel} from '../components/profile/ProfileIdentityPanel';
+import type {LuxeUndoToken} from '../core/ultra-luxe-full-set-command';
 import {ProfileLookPanel,WARDROBE_ASSETS,type ChipKind,type ProfileEquipNotice,type ProfilePreviewChoice,type UltraLuxeFullSetPort} from '../components/profile/ProfileLookPanel';
 import {ProfileShowcasePanel} from '../components/profile/ProfileShowcasePanel';
 import {ProfileStage} from '../components/profile/ProfileStage';
@@ -35,15 +36,15 @@ const TABS:readonly Tab[]=['Look','Identity','Showcase'];
 const resolveTab=(section:Section):Tab=>section==='Appearance'?'Look':section;
 const NOTICE_MS=6000;
 
-export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigateSource,onDirtyChange,fullSetPort,onEquipUltraLuxe,initialSection='Look'}:{
- state:GameState;onChange:(next:GameState)=>void|Promise<void>;onSaveNameStyle:SavePlayerNameStyle;fullSetPort?:UltraLuxeFullSetPort;onEquipUltraLuxe?:(plan:FullSetPlan)=>Promise<OnlineSnapshot>;
+export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigateSource,onDirtyChange,fullSetPort,onEquipUltraLuxe,onUndoUltraLuxe,initialSection='Look'}:{
+ state:GameState;onChange:(next:GameState)=>void|Promise<void>;onSaveNameStyle:SavePlayerNameStyle;fullSetPort?:UltraLuxeFullSetPort;onEquipUltraLuxe?:(plan:FullSetPlan)=>Promise<OnlineSnapshot>;onUndoUltraLuxe?:(token:LuxeUndoToken)=>Promise<OnlineSnapshot>;
  onNavigateSource?:(destination:ProfileCustomizationDestination)=>void;onDirtyChange?:(dirty:boolean)=>void;initialSection?:Section;
 }){
  const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const accountId=useAuthSession().session?.user.id??'';
  const verifiedNames=useUltraLuxeNameSelection(!!onEquipUltraLuxe&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-')));
- const combinedPort=fullSetPort??(onEquipUltraLuxe&&verifiedNames.projection&&!verifiedNames.saving?{names:verifiedNames.projection,apply:onEquipUltraLuxe}:undefined);
+ const combinedPort=fullSetPort??(onEquipUltraLuxe&&verifiedNames.projection&&!verifiedNames.saving?{names:verifiedNames.projection,apply:onEquipUltraLuxe,undo:onUndoUltraLuxe}:undefined);
  const [tab,setTab]=useState<Tab>(resolveTab(initialSection));
  useEffect(()=>{setTab(resolveTab(initialSection))},[initialSection]);
  const [appearanceDirty,setAppearanceDirty]=useState(false),[nameInputDirty,setNameInputDirty]=useState(false);

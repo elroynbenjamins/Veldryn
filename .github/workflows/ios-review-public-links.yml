@@ -1,0 +1,31 @@
+name: iOS review public links
+on:
+  pull_request:
+    paths:
+      - 'website/**'
+      - 'apps/mobile/src/screens/SettingsScreen.tsx'
+      - '.github/workflows/ios-review-public-links.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public website and privacy policy without authentication
+        run: |
+          set -euo pipefail
+          check() {
+            local name="$1" url="$2" marker="$3"
+            local out="$RUNNER_TEMP/$name.html"
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-redirs 5 --connect-timeout 10 --max-time 30 --retry 2 --retry-delay 2 --output "$out" --write-out "$name: HTTP %{http_code}, final URL %{url_effective}\n" "$url"
+            grep -Eiq "$marker" "$out" || { echo "$name: expected content missing"; return 1; }
+          }
+          failures=0
+          check website https://playveldryn.com/ 'Veldryn' || failures=$((failures+1))
+          check privacy https://elroynbenjamins.github.io/veldryn/privacy/ 'privacy policy|privacy notice|privacy statement' || failures=$((failures+1))
+          if [ -f "$RUNNER_TEMP/website.html" ]; then
+            grep -Fq 'https://elroynbenjamins.github.io/veldryn/privacy/' "$RUNNER_TEMP/website.html" || { echo 'Website privacy link missing'; failures=$((failures+1)); }
+          fi
+          test "$failures" -eq 0

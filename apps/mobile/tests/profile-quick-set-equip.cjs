@@ -40,21 +40,21 @@ for(const row of standard){
   assert.deepEqual(quickCosmeticSets({...state,account:{...account,[key]:[]}}),[]);
  }
 }
-for(const [i,ids,title] of [[0,C,'ascendant-celestial-title'],[1,D,'ascendant-draconic-title']]){
+for(const [i,ids,title] of [[1,D,'ascendant-draconic-title']]){
  const row=premium[i];
  for(const variant of ['legacy','dedicated']){
-  const a={...empty.account,unlockedProfileBackgroundIds:[variant==='legacy'?row.backgroundId:ids.background],unlockedProfileBorderIds:[variant==='legacy'?row.borderId:ids.border],unlockedCosmeticPetIds:[variant==='legacy'?row.petId:ids.pet],unlockedProfileEffectIds:[row.effectId]};
+  const a={...empty.account,unlockedProfileBackgroundIds:[variant==='legacy'?row.backgroundId:ids.background],unlockedProfileBorderIds:[variant==='legacy'?row.borderId:ids.border],unlockedProfileEffectIds:[row.effectId]};
   const state={...empty,account:a},set=quickCosmeticSets(state)[0];
   assert(set);assert.equal(set.id,row.id);
   const next=quickSetSelection(state,old,row.id,row.id);
-  assert.deepEqual(next,{...old,scene:a.unlockedProfileBackgroundIds[0],frame:a.unlockedProfileBorderIds[0],pet:a.unlockedCosmeticPetIds[0],effect:row.effectId});
+  assert.deepEqual(next,{...old,scene:a.unlockedProfileBackgroundIds[0],frame:a.unlockedProfileBorderIds[0],effect:row.effectId});
   const withTitle=quickSetSelection({...state,account:{...a,unlockedTitleIds:[title]}},old,row.id,row.id);
-  assert.equal(withTitle.title,row.badgeName);
-  for(const key of ['unlockedProfileBackgroundIds','unlockedProfileBorderIds','unlockedCosmeticPetIds','unlockedProfileEffectIds'])assert.equal(quickSetSelection({...state,account:{...a,[key]:[]}},old,row.id,row.id),null);
+  assert.equal(withTitle.title,old.title);assert.equal(withTitle.pet,old.pet);
+  for(const key of ['unlockedProfileBackgroundIds','unlockedProfileBorderIds','unlockedProfileEffectIds'])assert.equal(quickSetSelection({...state,account:{...a,[key]:[]}},old,row.id,row.id),null);
  }
 }
 for(const row of premium.slice(2)){
- const state={...empty,account:{...empty.account,unlockedProfileBackgroundIds:[row.backgroundId],unlockedProfileBorderIds:[row.borderId],unlockedProfileEffectIds:[row.effectId],unlockedCosmeticPetIds:[row.petId]}};
+ const state={...empty,account:{...empty.account,unlockedProfileBackgroundIds:[row.backgroundId],unlockedProfileBorderIds:[row.borderId],unlockedProfileEffectIds:[row.effectId]}};
  assert.deepEqual(quickCosmeticSets(state),[]);
 }
 const ui=fs.readFileSync(path.join(__dirname,'../src/components/profile/ProfileLookPanel.tsx'),'utf8');

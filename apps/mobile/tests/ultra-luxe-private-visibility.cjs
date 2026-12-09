@@ -25,8 +25,8 @@ for(const kind of ['background','border','pet']){
  assert(isUltraLuxeProfileCosmetic(kind,id),kind+' registered as ultra-luxe');
  assert.equal(ownsUltraLuxeProfileCosmetic(unowned,kind,id),false,kind+' unowned');
  assert.equal(ultraLuxeProfileCosmeticVisible(unowned,kind,id),false,kind+' must be absent before grant');
- assert.equal(ownsUltraLuxeProfileCosmetic(owned,kind,id),true,kind+' owned after grant');
- assert.equal(ultraLuxeProfileCosmeticVisible(owned,kind,id),true,kind+' visible after grant');
+ assert.equal(ownsUltraLuxeProfileCosmetic(owned,kind,id),kind!=='pet',kind+' owned after grant except retired pet');
+ assert.equal(ultraLuxeProfileCosmeticVisible(owned,kind,id),kind!=='pet',kind+' visible after grant except retired pet');
 }
 assert(isUltraLuxeBadge(ids.badge),'Celestial badge is private ultra-luxe');
 
@@ -35,7 +35,7 @@ assert(cosmetics.includes("if(isUltraLuxeProfileCosmetic(kind,id))return canUseP
  'scene/frame release discovery must reduce to ownership for ultra-luxe items');
 const celestial=fs.readFileSync(path.join(__dirname,'../src/core/ascendant-cosmetics.ts'),'utf8');
 assert(!celestial.includes('ASCENDANT_CELESTIAL_VISUALS_RELEASED'),'pet visibility must not depend on a public release flag');
-assert(celestial.includes("if(!ownsCelestialPet(state))return null"),'Aetherion must be absent before ownership');
+assert(!celestial.includes("ownsCelestialPet")&&!celestial.includes("releasedCelestialPetWardrobeDefinition"),"retired pet has no grant or wardrobe definition");
 const flags=fs.readFileSync(path.join(__dirname,'../src/core/release-flags.ts'),'utf8');
 assert(!flags.includes('ASCENDANT_CELESTIAL_VISUALS_RELEASED'),'ultra-luxe visuals must have no public release flag');
 console.log('Ultra-luxe visibility: absent before grant, visible after grant, never a public locked/released entry.');

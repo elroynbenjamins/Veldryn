@@ -6,7 +6,6 @@ export const NEXT_PREMIUM_SETS = [
     id:'ascendant-sakura-enchantment', name:'Sakura Enchantment', short:'Sakura',
     background:'ascendant-sakura-petal-sanctuary', backgroundName:'Sakura Petal Sanctuary',
     border:'ascendant-sakura-blossom-crown', borderName:'Sakura Blossom Crown',
-    pet:'ascendant-sakura-spirit-fox', petName:'Sakura Spirit Fox',
     showcase:'ascendant-sakura-petal-waltz', showcaseName:'Sakura Petal Waltz',
     badge:'ascendant_sakura_blossom_crest', badgeName:'Sakura Blossom Crest',
     icon:'ascendant-sakura-flower-icon', title:'ascendant-sakura-title', titleName:'Sakura Dreamkeeper',
@@ -17,7 +16,6 @@ export const NEXT_PREMIUM_SETS = [
     id:'ascendant-stormforged-sovereign', name:'Stormforged Sovereign', short:'Stormforged',
     background:'ascendant-stormforged-thunderkeep', backgroundName:'Stormforged Thunderkeep',
     border:'ascendant-stormforged-steel-crown', borderName:'Stormforged Steel Crown',
-    pet:'ascendant-stormforged-direwolf', petName:'Stormforged Direwolf',
     showcase:'ascendant-stormforged-thunder-pulse', showcaseName:'Stormforged Thunder Pulse',
     badge:'ascendant_stormforged_wolf_crest', badgeName:'Stormforged Wolf Crest',
     icon:'ascendant-stormforged-wolf-icon', title:'ascendant-stormforged-title', titleName:'Stormforged Warden',
@@ -35,9 +33,7 @@ export function nextPremiumBoxes(set:NextPremiumSet) {
   const pet=(b:Box)=>left?mirror(b):b;
   const identity=(b:Box)=>left?mirror(b):b;
   return {
-    pet:pet({x:229,y:75,w:74,h:76}),
     alternatePet:pet({x:243,y:87,w:46,h:46}),
-    platform:pet({x:229,y:143,w:74,h:12}),
     identity:identity({x:35,y:69,w:183,h:72}),
     guild:identity({x:35,y:143,w:183,h:16}),
   };
@@ -47,9 +43,6 @@ export function nextPremiumStageSupported(width:number,fontScale:number) {
 }
 export function nextPremiumPair(set:NextPremiumSet,background:unknown,border:unknown) {
   return background===set.background&&border===set.border;
-}
-export function nextPremiumPetMode(set:NextPremiumSet,pet:unknown,alternateArt:boolean) {
-  return pet===set.pet?'matching':typeof pet==='string'&&pet.length>0&&alternateArt?'alternate':'none';
 }
 /** Periodic and bounded; renderer must supply its existing native clock, not a timer. */
 export function nextPremiumEnvelope(elapsedMs:number) {

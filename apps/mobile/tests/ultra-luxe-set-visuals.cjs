@@ -5,9 +5,10 @@ const {ultraLuxeVisualTier,resolveTesterUltraLuxeVisuals}=mod.exports;
 const set={background:'b',border:'f',pet:'p',title:'t',badge:'g'};
 const matching={background:'b',border:'f',pet:'p',verifiedTitleId:'t',displayedBadges:['g']};
 assert.equal(ultraLuxeVisualTier(set,matching),'ascendant');
-assert.equal(ultraLuxeVisualTier(set,{...matching,verifiedTitleId:undefined}),'awakened');
-assert.equal(ultraLuxeVisualTier(set,{...matching,displayedBadges:[]}),'awakened');
-assert.equal(ultraLuxeVisualTier(set,{...matching,pet:'other'}),'paired');
+assert.equal(ultraLuxeVisualTier(set,{...matching,verifiedTitleId:undefined}),'ascendant');
+assert.equal(ultraLuxeVisualTier(set,{...matching,displayedBadges:[]}),'ascendant');
+assert.equal(ultraLuxeVisualTier(set,{...matching,pet:'other'}),'ascendant');
+assert.equal(ultraLuxeVisualTier(set,{...matching,pet:undefined,verifiedTitleId:undefined,displayedBadges:[]}),'ascendant');
 assert.equal(ultraLuxeVisualTier(set,{...matching,border:'other'}),'individual');
 assert.equal(ultraLuxeVisualTier(set,{...matching,background:'other'}),'individual');
 const root=path.join(__dirname,'../src/components');
@@ -22,7 +23,7 @@ const allow={background:true,border:true,pet:true},deny={background:false,border
 const groups=[[["background","premium:celestial-sovereign:astral-sanctum","ascendant-celestial-astral-sanctum"],["border","premium:celestial-sovereign:crown-of-cosmos","ascendant-celestial-crown-of-the-cosmos"],["pet","premium:celestial-sovereign:aetherion-starborn","ascendant-celestial-aetherion"]],[["background","premium:draconic-dominion:dominion-of-ash","ascendant-draconic-dominion-of-ash"],["border","premium:draconic-dominion:throne-of-embers","ascendant-draconic-throne-of-embers"],["pet","premium:draconic-dominion:vharaxis-eternal-flame","ascendant-draconic-vharaxis"]]];
 for(const group of groups){
  const old=Object.fromEntries(group.map(([kind,id])=>[kind,id]));
- const expected=Object.fromEntries(group.map(([kind,,id])=>[kind,id]));
+ const expected=Object.fromEntries(group.map(([kind,,id])=>[kind,kind==='pet'?group.find(g=>g[0]==='pet')[1]:id]));
  const selection={...old,verifiedTitleId:'verified',displayedBadges:['badge']};
  const original=JSON.stringify(selection);
  const resolved=resolveTesterUltraLuxeVisuals(selection,allow);
@@ -72,7 +73,7 @@ for(const name of ['CelestialSovereignPreview','DraconicDominionPreview']){
  const source=read('profile/'+name+'.tsx');
  for(const asset of ['background','border'])assert(source.includes('source={assets.'+asset+'} fadeDuration={0}'));
 }
-assert(read('profile/CelestialSovereignPreview.tsx').includes('const matchingLift=useMemo(()=>clock.interpolate('));
+assert(!read('profile/CelestialSovereignPreview.tsx').includes('const matchingLift='));
 console.log('Dedicated wardrobe stage, mixed effects, lifecycle and texture stability passed.');
 
 for(const name of ['ProfileScenePreview','PublicProfileScene']){
@@ -87,3 +88,31 @@ const ambient=read('profile/CelestialStandardEffects.tsx');
 assert(ambient.includes('running?<CelestialBorderLight'),'ordinary celestial rail uses the responsive closed-track renderer');
 assert(read('profile/CelestialBorderLight.tsx').includes('celestialBorderTracks(width,height,showcase)'),'ordinary rail and showcase share numerically tested closed trajectories');
 console.log('Direct artwork, inactive scene cleanup and closed ordinary border motion passed.');
+
+const sharedLayout=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/core/luxe-showcase-identity-layout.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+const layoutMod={exports:{}};new Function('exports','module',sharedLayout)(layoutMod.exports,layoutMod);
+const {LUXE_CENTERED_IDENTITY:b,luxeIdentityBoxes}=layoutMod.exports;
+assert.equal(b.plate.x*2+b.plate.w,340);
+assert(b.portrait.x+b.portrait.w<b.identity.x);
+assert(b.identity.x+b.identity.w<=b.plate.x+b.plate.w);
+assert(b.badges.y+b.badges.h<=b.plate.y+b.plate.h);
+assert(b.guild.y>=b.plate.y+b.plate.h);
+assert.equal(luxeIdentityBoxes(b,true),b);
+for(const name of ['PublicProfileScene','ProfileScenePreview'])assert(read(name+'.tsx').includes('<DraconicDominionPreview'));
+assert(read('profile/VerifiedCandidateShowcase.tsx').includes('<ParadoxEternalPreview {...props}'));
+assert(read('profile/NextPremiumShowcaseReview.tsx').includes('LUXE_CENTERED_IDENTITY.plate'));
+console.log('PASS: shared pet-free identity layout and production preview wiring');
+
+const premiumShowcase=read('profile/NextPremiumShowcaseReview.tsx'),verifiedShowcase=read('profile/VerifiedCandidateShowcase.tsx');
+for(const slot of ['portrait','identity','badges','guild'])assert(premiumShowcase.includes('LUXE_CENTERED_IDENTITY.'+slot),'Sakura/Stormforged share protected '+slot);
+assert(premiumShowcase.includes('<UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>'));
+assert(!verifiedShowcase.includes('badgeId={fullSet?set.badge:undefined}'),'never infer a worn badge from matching appearance');
+for(const width of [320,340,390,480]){
+ const k=width/340;
+ for(const slot of [b.plate,b.portrait,b.identity,b.badges,b.guild]){
+  assert(slot.x*k>=28*k&&((slot.x+slot.w)*k)<=width-28*k);
+  assert(slot.y*k>=34*k&&((slot.y+slot.h)*k)<=171*k);
+ }
+ assert((b.identity.y+b.identity.h)*k<=b.badges.y*k);
+}
+console.log('PASS: shared protected identity slots, static reduced-motion path and no synthetic matching badge');

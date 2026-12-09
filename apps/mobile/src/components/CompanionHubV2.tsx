@@ -233,7 +233,7 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
 
   <GameModalSurface visible={trainId!==null} onClose={()=>{if(!busy)setTrainId(null)}} reduceMotion={reduceMotion} surfaceStyle={s.trainSurface}>
    <GameModalHeader domain="companions" title={trainId?combatCompanionDef(trainId)?.name??'':''} onClose={()=>setTrainId(null)}/>
-   {trainId?<ScrollView contentContainerStyle={s.trainBody} showsVerticalScrollIndicator={false}>
+   {trainId?<ScrollView contentContainerStyle={s.trainBody} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <CompanionTrainingV50Panel key={trainId} state={state} now={now} onCommand={onCommand} initialSelection={trainId} showPicker={false} onNavigateSource={source=>{setTrainId(null);if(source.kind==='companion'){if(source.section==='Sanctuary')setPage('Sanctuary');return;}onNavigateSource?.(source);}}/>
    </ScrollView>:null}
   </GameModalSurface>
@@ -270,7 +270,7 @@ function CompanionSheet({id,state,models,power,busy,error,s,C,h,language,reduceM
   const guidance=progress?undefined:companionUnlockGuidance(state,def),recruitable=!!guidance?.ready&&companionCanRecruitFromRequirements(def);
   const bondUnlocked=!!progress?.bondTraitUnlocked;
   return <>
-   <ScrollView contentContainerStyle={s.sheetBody} showsVerticalScrollIndicator={false}>
+   <ScrollView contentContainerStyle={s.sheetBody} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <View style={s.sheetHero}>
      <View style={[s.sheetArt,{borderColor:rarity}]}>{art?<Image source={art} resizeMode="contain" style={s.sheetImage}/>:null}</View>
      <View style={[s.flex,s.gapXs]}>

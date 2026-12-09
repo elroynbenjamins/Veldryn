@@ -1,38 +1,6 @@
 {
   "files": [
     {
-      "name": "aeon_512.webp",
-      "width": 512,
-      "height": 512,
-      "bytes": 100624,
-      "sha256": "fd9d4eddc8b2ddbb2fac3ed5e37f1a86654dc1f4bceb3da93c01d070b07811e3",
-      "alpha": true
-    },
-    {
-      "name": "aeon_96.webp",
-      "width": 96,
-      "height": 96,
-      "bytes": 8064,
-      "sha256": "ef45bf178b72fa53c1b8202a60a131ce99b9bff46ee58f1ee06f6b031d15ccb8",
-      "alpha": true
-    },
-    {
-      "name": "aeon_idle_atlas.webp",
-      "width": 672,
-      "height": 768,
-      "bytes": 214792,
-      "sha256": "3421fbca4fe69b63996e12ad13356a8fd7266fb712aaf3fa14614ca2d4bae56c",
-      "alpha": true
-    },
-    {
-      "name": "aeon_showcase.webp",
-      "width": 224,
-      "height": 256,
-      "bytes": 27000,
-      "sha256": "931a90575b175acfeec17a514cfb93857a0370a405cce7a17a326ab11f3a2834",
-      "alpha": true
-    },
-    {
       "name": "beyond_existence_256.webp",
       "width": 256,
       "height": 256,
@@ -65,6 +33,6 @@
       "alpha": true
     }
   ],
-  "status": "uploaded; review-only",
+  "status": "pet art retired; retained badge and effect artwork",
   "badgeMotion": false
 }

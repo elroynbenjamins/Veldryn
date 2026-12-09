@@ -74,10 +74,10 @@ ok(winterHearthReceiptMatches({...donationReceipt,logs:25000,lights:2500,newMile
 
 // Personal log donation rewards
 const logRequest={guildId:'qa-guild',itemId:'CINDERWOOD_LOG',quantity:100,weekStartUtc:'2026-12-07'};
-const logReceipt={...logRequest,track:'logs',alreadyProcessed:false,logs:5000,lights:500,newMilestones:[],newGuildGold:0,newPermanentColor:false,personalGold:100,personalWoodcuttingXp:7500};
+const logReceipt={...logRequest,track:'logs',alreadyProcessed:false,logs:5000,lights:500,newMilestones:[],newGuildGold:0,newPermanentColor:false,personalGold:100,personalWoodcuttingXp:600};
 ok(winterHearthReceiptMatches(logReceipt,logRequest),'Log donation receipt with personal rewards validates');
-ok(winterHearthPersonalLogReward('GREENWOOD_LOG',10).gold===10&&winterHearthPersonalLogReward('GREENWOOD_LOG',10).woodcuttingXp===20,'Greenwood: 1 gold + 2 XP per log');
-ok(winterHearthPersonalLogReward('CINDERWOOD_LOG',1).woodcuttingXp===75,'Cinderwood grants highest tier XP');
+ok(winterHearthPersonalLogReward('GREENWOOD_LOG',10).gold===10&&winterHearthPersonalLogReward('GREENWOOD_LOG',10).woodcuttingXp===10,'Greenwood: 1 gold + 1 XP per log');
+ok(winterHearthPersonalLogReward('CINDERWOOD_LOG',1).woodcuttingXp===6,'Cinderwood grants highest tier XP');
 ok(winterHearthPersonalLogReward('FROSTFALL_CHRISTMAS_LIGHTS_2026',10).gold===0,'Lights give no personal reward');
 ok(winterHearthPersonalLogReward('GREENWOOD_LOG',0).gold===0,'Zero quantity gives no reward');
 ok(Object.keys(WINTER_HEARTH_LOG_DONATION_XP).length===6,'All six log tiers have donation XP');
@@ -112,3 +112,8 @@ for(const goal of [15000,25000,35000]){
 ok(!winterHearthReceiptMatches({...donationReceipt,logsGoal:15000,lightsGoal:3500},request),'Invalid bracket pair rejected');
 ok(winterHearthStageFromProgress(35000,3500,35000,1500)===0,'Mixed goal pairs fail closed');
 console.log('PASS all three Winter Hearth goal brackets, stage and receipt validation');
+
+for(const [index,id] of WINTER_HEARTH_LOG_IDS.entries()){
+ const reward=winterHearthPersonalLogReward(id,2500);
+ ok(reward.gold===2500&&reward.woodcuttingXp===2500*(index+1),'Linear tier reward at weekly cap: '+id);
+}

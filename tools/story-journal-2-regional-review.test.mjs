@@ -9,7 +9,18 @@ assert.equal(book.quests.length,15);
 assert.equal(book.finale.bindingStatus,'pending_authoritative_solo_boss_id');
 assert.equal(book.quests.some(q=>q.id===book.finale.id),false);
 const monsters=read('apps/mobile/src/content/monsters.ts'),routes=read('apps/mobile/src/content/exploration.ts'),areas=read('apps/mobile/src/content/regional-areas.ts');
-for(const z of book.zones){assert.ok(areas.includes("id:'"+z.zoneId+"'"));assert.ok(routes.includes("id:'"+z.routeId+"'"));}
+// Historical review zone IDs resolve through the explicit legacy alias map.
+const world=read('apps/mobile/src/content/world-map.ts');
+const mappedRegions={ZONE_006:'SAFFRON_GATE',ZONE_007:'SCORCHWIND_FLATS',ZONE_008:'MIRAGE_BASIN',ZONE_010:'TYRANTS_CROWN',ZONE_011:'THAWGATE',ZONE_012:'WHITEPINE_REACH',ZONE_013:'SHIVERLAKE',ZONE_015:'WYRMSPINE'};
+const frostRouteAliases={SCOUT2_FROST_WHITEPINE:'SCOUT_FROSTMARCH_WHITEPINE',SCOUT2_FROST_SHIVERLAKE:'SCOUT_FROSTMARCH_SHIVERLAKE',SCOUT2_FROST_WYRMSPINE:'SCOUT_FROSTMARCH_WYRMSPINE'};
+function verifyZone(z){
+ const region=mappedRegions[z.zoneId];assert.ok(region,z.zoneId);
+ assert.ok(areas.includes(z.zoneId+":'"+region+"'"),'Missing legacy region mapping '+z.zoneId);
+ assert.ok(world.includes("id:'"+region+"'"),'Missing live region '+region);
+ const routeId=frostRouteAliases[z.routeId]??z.routeId;
+ assert.ok(routes.includes("id:'"+routeId+"',zoneId:'"+region+"'"),'Missing exact regional route '+routeId);
+}
+for(const z of book.zones)verifyZone(z);
 for(const q of book.quests)for(const o of q.objectives)assert.ok((o.kind==='map'?routes:monsters).includes("id:'"+o.targetId+"'"),o.targetId);
 assert.equal(guide.steps.length,10);
 assert.equal(guide.policy.maxVisibleTips,1);
@@ -29,7 +40,7 @@ const frost=JSON.parse(read('docs/2-0/story-frostmarch-review-v1.json'));
 const sunSide=JSON.parse(read('docs/2-0/story-sunscar-side-review-v1.json'));
 const frostSide=JSON.parse(read('docs/2-0/story-frostmarch-side-review-v1.json'));
 const skills=read('apps/mobile/src/content/skills.ts');
-// Pinned review route identities from #1723; three new Frostmarch routes are not live yet.
+// Pinned historical review route identities from #1723; verify their explicit current counterparts without authorizing the review finale.
 const frostRouteIds=['SCOUT_FROSTMARCH','SCOUT2_FROST_WHITEPINE','SCOUT2_FROST_SHIVERLAKE','SCOUT2_FROST_WYRMSPINE'];
 assert.equal(validateStoryBook(frost),true);
 assert.equal(frost.quests.length,15);
@@ -37,7 +48,7 @@ assert.deepEqual(frost.zones.map(z=>z.routeId),frostRouteIds);
 assert.deepEqual(frost.equipmentBands.map(b=>b.tier),[5]);
 assert.equal(frost.entryRequirement.previousFinale,book.finale.id);
 assert.equal(frost.finale.bindingStatus,'pending_authoritative_solo_boss_id');
-for(const z of frost.zones)assert.ok(areas.includes("id:'"+z.zoneId+"'"));
+for(const z of frost.zones)verifyZone(z);
 for(const q of frost.quests)for(const o of q.objectives)assert.ok(o.kind==='map'?frostRouteIds.includes(o.targetId):monsters.includes("id:'"+o.targetId+"'"),o.targetId);
 for(const [regional,side] of [[book,sunSide],[frost,frostSide]]){
  assert.equal(side.quests.length,9);assert.equal(side.lore.length,4);

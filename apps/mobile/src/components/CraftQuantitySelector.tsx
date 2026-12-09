@@ -6,14 +6,15 @@ import {usePanelWidthV2} from './usePanelWidthV2';
 import {quantityRowLayoutV2} from '../ui/responsive-layout-v2';
 import type {ThemeColors} from '../theme/theme';
 
-type Props={value:number;max:number;onChange:(value:number)=>void;disabled?:boolean;unit?:string;limitLabel?:string};
+type Props={value:number;max:number;onChange:(value:number)=>void;disabled?:boolean;unit?:string;limitLabel?:string;affordableMax?:number;presets?:readonly number[]};
 
-export function CraftQuantitySelector({value,max,onChange,disabled=false,unit,limitLabel}:Props){
+export function CraftQuantitySelector({value,max,onChange,disabled=false,unit,limitLabel,affordableMax,presets}:Props){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{gt}=useGameplayText();
  const measure=usePanelWidthV2(46),{stackMax}=quantityRowLayoutV2(measure.width,measure.fontScale);
  const [trackWidth,setTrackWidth]=useState(1),[draft,setDraft]=useState(String(value)),[dragRatio,setDragRatio]=useState<number|null>(null);
  const dragOrigin=useRef<{pageX:number;localX:number}|null>(null),editing=useRef(false);
  const upper=Math.max(0,Math.floor(max)),current=upper>0?Math.max(1,Math.min(upper,value)):0,locked=disabled||upper===0;
+ const affordable=Math.min(upper,Math.max(0,Math.floor(affordableMax??upper)));
  const lastSelected=useRef(current);
  useEffect(()=>{if(!editing.current)setDraft(String(current))},[current]);
  useEffect(()=>{dragOrigin.current=null;setDragRatio(null)},[trackWidth,locked,upper]);
@@ -37,6 +38,7 @@ export function CraftQuantitySelector({value,max,onChange,disabled=false,unit,li
  const unitLabel=unit??gt('batches');
  return <View style={s.root}>
   <View style={s.head}><Text style={s.label}>{gt('Quantity')}</Text><Text style={s.limit} accessibilityLiveRegion="polite">{limitLabel??(gt('Max')+': '+upper)}</Text></View>
+  {presets?<View style={s.presets}>{presets.map(n=><Pressable key={n} accessibilityRole="radio" accessibilityState={{checked:current===n,disabled:locked||n>upper}} disabled={locked||n>upper} onPress={()=>select(n)} style={[s.preset,current===n&&s.max,(locked||n>upper)&&s.disabled]}><Text style={s.maxText}>{n}</Text></Pressable>)}</View>:null}
   <View onLayout={measure.onLayout} style={[s.row,stackMax&&s.rowWrap]}>
    <Pressable accessibilityRole="button" accessibilityLabel={gt('Decrease quantity')} disabled={locked||current<=1} onPress={()=>select(current-1)} style={[s.step,(locked||current<=1)&&s.disabled]}><Text style={s.stepText}>−</Text></Pressable>
    <TextInput accessibilityLabel={gt('Craft quantity')} keyboardType="number-pad" selectTextOnFocus maxLength={7} editable={!locked} value={draft} onFocus={()=>{editing.current=true}} onChangeText={text=>{
@@ -44,7 +46,7 @@ export function CraftQuantitySelector({value,max,onChange,disabled=false,unit,li
     const parsed=Number(clean);if(clean&&Number.isSafeInteger(parsed)&&parsed>=1)select(parsed);
    }} onEndEditing={event=>{editing.current=false;const parsed=Number(event.nativeEvent.text);const next=Number.isFinite(parsed)&&parsed>=1?Math.max(1,Math.min(upper,Math.round(parsed))):1;select(next);setDraft(String(locked?current:next));}} style={[s.input,locked&&s.disabled]}/>
    <Pressable accessibilityRole="button" accessibilityLabel={gt('Increase quantity')} disabled={locked||current>=upper} onPress={()=>select(current+1)} style={[s.step,(locked||current>=upper)&&s.disabled]}><Text style={s.stepText}>+</Text></Pressable>
-   <Pressable accessibilityRole="button" accessibilityLabel={gt('Maximum craftable quantity')+' '+upper} disabled={locked} onPress={()=>select(upper)} style={[s.max,stackMax&&s.maxWide,locked&&s.disabled]}><Text style={s.maxText}>{gt('MAX')}</Text></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel={gt('Maximum craftable quantity')+' '+affordable} disabled={locked||affordable<1} onPress={()=>select(affordable)} style={[s.max,stackMax&&s.maxWide,(locked||affordable<1)&&s.disabled]}><Text style={s.maxText}>{gt('MAX')}</Text></Pressable>
   </View>
   <View accessible accessibilityRole="adjustable" accessibilityLabel={gt('Craft quantity')} accessibilityState={{disabled:locked}} accessibilityValue={{min:upper?1:0,max:Math.max(1,upper),now:current,text:current+' / '+upper+' '+unitLabel}}
    accessibilityActions={[{name:'increment'},{name:'decrement'}]} onAccessibilityAction={event=>select(current+(event.nativeEvent.actionName==='increment'?1:-1))}
@@ -68,6 +70,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  head:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},
  label:{fontSize:11,fontWeight:'900',letterSpacing:.6,color:C.text},
  limit:{fontSize:10,fontWeight:'700',color:C.muted,flexShrink:1,textAlign:'right'},
+ presets:{flexDirection:'row',gap:6},preset:{flex:1,minHeight:40,alignItems:'center',justifyContent:'center',borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
  row:{flexDirection:'row',alignItems:'stretch',gap:7},rowWrap:{flexWrap:'wrap'},maxWide:{flexBasis:'100%'},
  step:{minWidth:44,minHeight:46,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel},
  stepText:{fontSize:23,fontWeight:'700',color:C.text},

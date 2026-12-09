@@ -56,14 +56,14 @@ assert.match(recipe,/onExpandedChange\?\.\(open\)/);
 assert.match(recipe,/\[wantedQuantity,setWantedQuantity\]=useState\(1\)/);
 assert.match(recipe,/!detailsOnly\?<View style=\{\{flexDirection:'row',flexWrap:'wrap'/);
 assert.match(recipe,/<GameButton title=\{craftConfirmed/);
-assert.ok(recipe.includes('onQueueCommand&&(alchemy||processing)')&&recipe.includes('onPress={()=>setQueueOpen(value=>!value)}')&&recipe.includes('<QueueActivitySheet'),'Repeatable crafting uses a separate queue action; Forge remains independent');
+assert.ok(recipe.includes('onQueueCommand&&(alchemy||processing)')&&recipe.includes('sharedCraftCount={quantity}')&&recipe.includes('<QueueActivitySheet'),'Repeatable crafting uses a separate queue action; Forge remains independent');
 for(const label of ['Stats','Progress','Materials & sources'])assert.ok(language.includes("'"+label+"'")||language.includes('"'+label+'"'),'Missing translation for '+label);
 console.log('PASS: compact tabbed crafting details preserve icons, quantities, sources and forge actions');
 
 assert.ok(equipment.includes('style={[s.professionHeader,')&&equipment.includes('style={[s.equipmentSelector,panel]}>{classScope}'),'Profession tier progression and class/set controls share compact containers');
 assert.ok(equipment.indexOf('void onCraft(recipe.id,craftCount)')<equipment.indexOf('<RecipeCard key={recipe.id}')&&equipment.indexOf('<RecipeCard key={recipe.id}')<equipment.indexOf("gl('Set bonuses')")&&equipment.includes('[bonusesOpen,setBonusesOpen]=useState(false)'),'Set bonuses follow the craft action and requirements, remain collapsed by default');
 assert.ok(equipment.includes('set.twoPiece,set.fourPiece,set.sixPiece,set.eightPiece,set.tenPiece')&&equipment.includes('size={artSize}')&&equipment.includes('size={Math.min(100,width*.25)}'),'Keep all set bonus thresholds and existing equipment artwork sizing');
-assert.ok(recipe.includes('style={s.productionControls}')&&recipe.includes('style={s.craftSummary}')&&recipe.includes('f(quantity*recipe.gold)')&&recipe.includes('quantity*effectiveXp'),'Quantity, exact costs and XP preview remain grouped');
+assert.ok(recipe.includes('style={s.productionControls}')&&recipe.includes('style={s.craftSummary}')&&recipe.includes('f(quantity*recipe.gold)')&&recipe.includes('quantity*effectiveXpPerCraft'),'Quantity, exact costs and XP preview remain grouped');
 
 assert.ok(recipe.includes("output.type==='gear'?(['materials','rarity','rolls'] as const):(['materials','stats','progress'] as const)")&&recipe.includes("output.type==='gear'&&detailTab==='rarity'")&&recipe.includes("output.type==='gear'&&detailTab==='rolls'"),'Gear uses three revised tabs; non-gear keeps original tabs');
 assert.ok(recipe.includes('alwaysOpen textScale={state.settings.textScale??1}')&&recipe.includes('<WeaponBonusPool key={output.id} itemId={output.id} alwaysOpen/>'),'Dedicated equipment tabs have no nested disclosure');

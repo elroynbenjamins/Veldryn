@@ -17,19 +17,19 @@ const ingredients=read('IngredientList.tsx');
 assert.ok(recipes.includes('numberMode={state.settings.numberMode} compact/>'));
 assert.ok(ingredients.includes('ItemArtwork itemId={input.itemId} size={compact?28:32}'));
 
-assert.ok(recipes.includes('quantity=quantityMax>0?Math.min(quantityMax,Math.max(1,wantedQuantity)):1;'));
-assert.ok(recipes.includes('externalQuantity!==undefined?quantityInputs:quantityMax>0?quantityInputs:effectiveStatus.inputs'));
+assert.ok(recipes.includes('quantity=planningMax>0?Math.min(planningMax,Math.max(1,wantedQuantity)):1;'));
+assert.ok(recipes.includes('externalQuantity!==undefined?quantityInputs:planningMax>0?quantityInputs:effectiveStatus.inputs'));
 assert.ok(recipes.includes('input.quantity*(recipe.requiredKnowledgeId'));
 assert.ok(recipes.includes('f(quantity*recipe.gold)'));
-assert.ok(recipes.includes(':!craftReady||quantityMax<1?unavailableActionLabel:alchemy?'));
-assert.ok(recipes.includes('disabled={!craftReady||quantityMax<1||starting||craftPending}'));
-assert.ok(recipes.includes('if(!onAlchemyStart||!craftReady||quantityMax<1||startingRef.current)return;'));
-assert.ok(recipes.includes('if(!onProcessingStart||!craftReady||quantityMax<1||startingRef.current)return;'));
+assert.ok(recipes.includes(':!canStartSelected?'));
+assert.ok(recipes.includes('disabled={!canStartSelected||starting||queueBusy||craftPending}'));
+assert.ok(recipes.includes('if(!onAlchemyStart||!canStartSelected||queueBusy||startingRef.current)return;'));
+assert.ok(recipes.includes('if(!onProcessingStart||!canStartSelected||queueBusy||startingRef.current)return;'));
 
 assert.ok(consumables.includes('selectedBatches[recipe.id]??1)):1;'));
-assert.ok(consumables.includes('{count(recipe)>0?<CraftQuantitySelector'));
-assert.ok(consumables.includes('{count(detail)>0?<CraftQuantitySelector'));
-assert.ok(consumables.includes(":count(recipe)<1?missingReason(recipe):gt('Brew')"));
+assert.ok(consumables.includes('{planningMax(recipe)>0?<CraftQuantitySelector'));
+assert.ok(consumables.includes('{planningMax(detail)>0?<CraftQuantitySelector'));
+assert.ok(consumables.includes(":!canStart(recipe)?missingReason(recipe):gt('Brew')"));
 assert.ok(consumables.includes('<IngredientList inputs={recipe.inputs.map'));
 assert.ok(consumables.includes('<IngredientList inputs={detail.inputs.map'));
 console.log('PASS: blocked crafting previews retain one-craft costs and disable unavailable actions');

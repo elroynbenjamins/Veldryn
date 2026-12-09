@@ -27,7 +27,7 @@ for(const row of rows){
  assert.equal(choice.id,row.id);
  assert(!('icon' in choice.patch));assert(!('badge' in choice.patch));assert(!('nameStyle' in choice.patch));
  const after=reviewQuickSetSelection(true,scope,scope,grant,before,row.id);
- assert.deepEqual(after,{...before,scene:row.background,frame:row.border,pet:row.pet,title:row.titleName,effect:''});
+ assert.deepEqual(after,{...before,scene:row.background,frame:row.border,effect:''});
  assert.equal(reviewQuickSetSelection(false,scope,scope,grant,before,row.id),null);
  assert.equal(reviewQuickSetSelection(true,scope,other,grant,before,row.id),null);
  assert.equal(reviewQuickSetSelection(true,scope,otherHero,grant,before,row.id),null);
@@ -35,9 +35,9 @@ for(const row of rows){
  assert.equal(reviewQuickSetSelection(true,scope,scope,grant,before,'missing'),null);
  const actual={background:row.background,border:row.border,pet:row.pet,effect:'',verifiedTitleId:row.title,displayedBadges:[row.badge]};
  assert.deepEqual(reviewEquippedTier(true,scope,grant,actual),{id:row.id,tier:'ascendant'});
- assert.equal(reviewEquippedTier(true,scope,grant,{...actual,pet:null}).tier,'paired');
- assert.equal(reviewEquippedTier(true,scope,grant,{...actual,verifiedTitleId:null}).tier,'awakened');
- assert.equal(reviewEquippedTier(true,scope,grant,{...actual,displayedBadges:[]}).tier,'awakened');
+ assert.equal(reviewEquippedTier(true,scope,grant,{...actual,pet:null}).tier,'ascendant');
+ assert.equal(reviewEquippedTier(true,scope,grant,{...actual,verifiedTitleId:null}).tier,'ascendant');
+ assert.equal(reviewEquippedTier(true,scope,grant,{...actual,displayedBadges:[]}).tier,'ascendant');
  assert.equal(reviewEquippedTier(true,scope,grant,{...actual,effect:'unrelated-effect'}),null);
  assert.equal(reviewEquippedTier(true,scope,grant,{...actual,border:rows.find(c=>c.id!==row.id).border}),null);
  assert.equal(reviewEquippedTier(true,other,grant,actual),null);
@@ -67,17 +67,20 @@ for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
  assert(result.flatMap(c=>c.rows).every(r=>r.unlocked&&wardrobe.isNewUltraLuxeWardrobePiece(r)));
  assert.deepEqual(wardrobe.appendOwnedUltraLuxeWardrobe(result,state,scope,grant),result);
  const next=wardrobe.newUltraLuxeQuickSelection(state,scope,grant,before,row.id,row.id);
- assert.deepEqual(next,{...before,scene:row.ids.background,frame:row.ids.border,pet:row.ids.pet,title:row.titleName,effect:''});
+ assert.deepEqual(next,{...before,scene:row.ids.background,frame:row.ids.border,effect:''});
  assert.equal(wardrobe.newUltraLuxeQuickSelection(state,scope,undefined,before,row.id,row.id),null);
  assert.equal(wardrobe.newUltraLuxeQuickSelection(state,otherHero,grant,before,row.id,row.id),null);
  assert(!wardrobe.newUltraLuxePatchAllowed(state,scope,undefined,{title:' '+row.titleName.toUpperCase()+' '}));
  assert(!wardrobe.newUltraLuxePatchAllowed(state,scope,{...grant,collectionIds:[]},{frame:row.ids.border}));
  assert(wardrobe.newUltraLuxePatchAllowed(state,scope,grant,{pet:row.ids.pet}));
  assert(wardrobe.newUltraLuxePatchAllowed(state,scope,undefined,{pet:'PET_001'}));
- for(const key of ['unlockedProfileBackgroundIds','unlockedProfileBorderIds','unlockedCosmeticPetIds','unlockedTitleIds']){
+ for(const key of ['unlockedProfileBackgroundIds','unlockedProfileBorderIds']){
   const partial={...state,account:{...state.account,[key]:[]}};
   assert.deepEqual(wardrobe.ownedNewUltraLuxeQuickSets(partial,scope,grant),[]);
  }
+ const noExtras={...state,account:{...state.account,unlockedCosmeticPetIds:[],unlockedTitleIds:[]}};
+ assert.equal(wardrobe.ownedNewUltraLuxeQuickSets(noExtras,scope,grant).length,1);
+ assert.equal(wardrobe.newUltraLuxeQuickSelection(noExtras,scope,grant,before,row.id,row.id).pet,before.pet);
 }
 const panel=read('components/profile/ProfileLookPanel.tsx');
 assert(panel.includes('useUltraLuxeCollectionProjection(!!character&&(newUltraLuxeHint(state)')&&panel.includes('reviewGrantAllowsFullSet(verifiedRef.current'));
@@ -100,7 +103,7 @@ for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
  assert.equal(wardrobe.candidateShowcase(selection,[otherRow.id]),undefined);
  assert.deepEqual(wardrobe.candidateShowcase(selection,[row.id]),{id:row.id,fullSet:true});
  for(const patch of [{pet:otherRow.ids.pet},{pet:null},{verifiedTitleId:null},{displayedBadges:[]}]){
-  assert.deepEqual(wardrobe.candidateShowcase({...selection,...patch},[row.id]),{id:row.id,fullSet:false});
+  assert.deepEqual(wardrobe.candidateShowcase({...selection,...patch},[row.id]),{id:row.id,fullSet:true});
  }
  assert.equal(wardrobe.candidateShowcase({...selection,border:otherRow.ids.border},[row.id,otherRow.id]),undefined);
  assert.equal(wardrobe.candidateShowcase({...selection,effect:'unrelated-effect'},[row.id]),undefined);

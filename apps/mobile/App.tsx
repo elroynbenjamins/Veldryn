@@ -193,7 +193,7 @@ import {QUESTS} from './src/content/quests';
 /** Returning after less than this settles progress quietly instead of opening the Welcome back report. */
 const WELCOME_BACK_MIN_SECONDS=120;
 import {confirmedWorldScoutingState} from './src/core/starter-companion-handoff-review';
-import {stagingChoiceScopeV2,productionChoiceScopeV2} from './src/core/choice-staging-scope-v2';
+import {stagingChoiceScopeV2,productionChoiceScopeV2,productionChoiceClientEnabledV2} from './src/core/choice-staging-scope-v2';
 import {createStagingChoiceRepositoryV2,createProductionChoiceRepositoryV2} from './src/online/choice-loadouts';
 import {SCOUT_TUTORIAL_RELEASED} from './src/core/exploration-scouting-tutorial-review';
 import {SCOUTING_2_UI_CUTOVER_RELEASED} from './src/core/exploration-scouting-cutover-ui-review';
@@ -602,7 +602,7 @@ function VeldrynApp(){
     visibleCharacter:state?.character,visibleAccountId:state?.account.longTermAccountScopeId,
     confirmed:online.snapshot?{accountId:online.snapshot.accountId,character:online.snapshot.state.character}:null};
   const stagingChoiceScope=stagingChoiceScopeV2({...choiceScopeInput,enabled:serverGameplayEnabled&&process.env.EXPO_PUBLIC_STAGING_CHOICE_SAVE==='true'});
-  const productionChoiceScope=productionChoiceScopeV2({...choiceScopeInput,enabled:serverGameplayEnabled&&process.env.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE==='true'});
+  const productionChoiceScope=productionChoiceScopeV2({...choiceScopeInput,enabled:serverGameplayEnabled&&productionChoiceClientEnabledV2(process.env.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE)});
   const stagingChoiceRepository=useMemo(()=>stagingChoiceScope?createStagingChoiceRepositoryV2(stagingChoiceScope):undefined,[stagingChoiceScope?.accountId,stagingChoiceScope?.characterId,stagingChoiceScope?.classId]);
   const productionChoiceRepository=useMemo(()=>productionChoiceScope?createProductionChoiceRepositoryV2(productionChoiceScope):undefined,[productionChoiceScope?.accountId,productionChoiceScope?.characterId,productionChoiceScope?.classId]);
   const [approvedChoiceRepository,setApprovedChoiceRepository]=useState<ReturnType<typeof createProductionChoiceRepositoryV2>|undefined>();

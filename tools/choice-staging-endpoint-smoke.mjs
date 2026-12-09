@@ -66,6 +66,55 @@ try {
   assert.deepEqual((await call(read)).view.slots[0].tree.nodes.filter(n=>n.allocated).map(n=>n.id).sort(),picked);
  }else if(JSON.stringify(ids)!==JSON.stringify(picked)){throw Error('QA tree changed concurrently; manual reconciliation required');}
 }
+// Read fresh skill options from the authenticated endpoint, not a local
+// catalogue. Preserve the existing specialization and every unrelated pick.
+const skillView=(await call(read)).view;
+const slot=skillView.slots[0],originalSkills=slot.skills,opts=skillView.skillOptions;
+assert.ok(originalSkills&&opts,'Saved ability editor is missing');
+const changedSkills=structuredClone(originalSkills);
+const unused=opts.skills.find(s=>s.unlocked&&!originalSkills.activeSkills.some(a=>a.skillId===s.id));
+const alternate=originalSkills.activeSkills.map((a,index)=>({index,skill:opts.skills.find(s=>s.id===a.skillId),current:a.variantId})).find(a=>a.skill?.variants.some(v=>v.unlocked&&v.id!==a.current));
+if(unused&&changedSkills.activeSkills.length<opts.activeSlots){
+ changedSkills.activeSkills.push({skillId:unused.id,variantId:unused.defaultVariantId});
+}else if(alternate){
+ changedSkills.activeSkills[alternate.index].variantId=alternate.skill.variants.find(v=>v.unlocked&&v.id!==alternate.current).id;
+}else if(unused&&changedSkills.activeSkills.length){
+ changedSkills.activeSkills[0]={skillId:unused.id,variantId:unused.defaultVariantId};
+}else if(changedSkills.activeSkills.length){
+ changedSkills.activeSkills.pop();
+}else throw Error('Dedicated QA character needs an unlocked active ability');
+const spent=Object.values(originalSkills.talentRanks).reduce((sum,n)=>sum+n,0);
+const talent=spent<opts.talentPoints?opts.talents.find(t=>t.unlocked&&(originalSkills.talentRanks[t.id]??0)<t.maxRank&&(!t.prerequisite||(originalSkills.talentRanks[t.prerequisite.id]??0)>=t.prerequisite.rank)):null;
+if(talent)changedSkills.talentRanks[talent.id]=(changedSkills.talentRanks[talent.id]??0)+1;
+const pickedIds=v=>v.slots[0].tree.nodes.filter(n=>n.allocated).map(n=>n.id).sort();
+function same(a,b){
+ try{assert.deepEqual(a,b);return true;}catch{return false;}
+}
+const skillEdit={...read,requestId:randomUUID(),request:{action:'skills',slot:0,expectedRevision:skillView.revision,selected:changedSkills}};
+try{
+ const saved=await call(skillEdit);
+ assert.equal(saved.receiptRevision,skillView.revision+1);
+ assert.deepEqual(await call(skillEdit),saved);
+ const reopened=(await call(read,{platform:'ios'})).view;
+ assert.equal(reopened.revision,saved.receiptRevision);
+ assert.deepEqual(reopened.slots[0].skills,changedSkills);
+ assert.deepEqual(pickedIds(reopened),pickedIds(skillView));
+ assert.deepEqual(reopened.slots[0].gear,slot.gear);
+ assert.deepEqual(reopened.slots[0].extras,slot.extras);
+ await call({...skillEdit,requestId:randomUUID()},{status:409});
+}finally{
+ // Restore only our own exact edit, with CAS and independent readback.
+ const current=(await call(read)).view;
+ if(current.revision===skillView.revision+1&&same(current.slots[0].skills,changedSkills)){
+  const restored=await call({...read,requestId:randomUUID(),request:{action:'skills',slot:0,expectedRevision:current.revision,selected:originalSkills}});
+  assert.equal(restored.receiptRevision,current.revision+1);
+  const reopened=(await call(read)).view;
+  assert.deepEqual(reopened.slots[0].skills,originalSkills);
+  assert.deepEqual(pickedIds(reopened),pickedIds(skillView));
+  assert.deepEqual(reopened.slots[0].gear,slot.gear);
+ }else if(!same(current.slots[0].skills,originalSkills))throw Error('QA abilities changed concurrently; manual reconciliation required');
+}
+console.log(talent?'PASS ability and talent persistence, replay, independent tree/gear, restoration':'PASS ability persistence, replay, independent tree/gear, restoration; talent not exercised (requires free unlocked talent point)');
 const after=await game();assert.equal(after.version,before.version,'Gameplay save revision changed during choice-only smoke');
 for(const key of ['xp','gold','equipment','equipmentInstanceIds','savedLoadouts'])assert.deepEqual(after.state.character[key],char[key],'Gameplay data changed: '+key);
-console.log('PASS authenticated staging creation/reopen, allocation, exact replay, stale revision, iOS read, refund, no gameplay data mutation');
+console.log('PASS authenticated staging creation/reopen, allocation, exact replay, stale revision, iOS read, refund, abilities, no gameplay data mutation');

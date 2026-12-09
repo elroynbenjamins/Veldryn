@@ -25,8 +25,8 @@ for(const kind of ['background','border','pet']){
  assert(isUltraLuxeProfileCosmetic(kind,id),kind+' registered as ultra-luxe');
  assert.equal(ownsUltraLuxeProfileCosmetic(unowned,kind,id),false,kind+' unowned');
  assert.equal(ultraLuxeProfileCosmeticVisible(unowned,kind,id),false,kind+' must be absent before grant');
- assert.equal(ownsUltraLuxeProfileCosmetic(owned,kind,id),true,kind+' owned after grant');
- assert.equal(ultraLuxeProfileCosmeticVisible(owned,kind,id),true,kind+' visible after grant');
+ assert.equal(ownsUltraLuxeProfileCosmetic(owned,kind,id),kind!=='pet',kind+' owned after grant except retired pet');
+ assert.equal(ultraLuxeProfileCosmeticVisible(owned,kind,id),kind!=='pet',kind+' visible after grant except retired pet');
 }
 assert(isUltraLuxeBadge(ids.badge),'Celestial badge is private ultra-luxe');
 

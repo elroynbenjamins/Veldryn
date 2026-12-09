@@ -88,8 +88,8 @@ const artDir=path.join(__dirname,'../assets/ascendant/abyssal');
 const manifest=JSON.parse(fs.readFileSync(path.join(artDir,'manifest.json'),'utf8'));
 const registry=fs.readFileSync(path.join(__dirname,'../src/theme/abyssal-integration-assets.ts'),'utf8');
 const expectedFiles=Object.keys(manifest.files);
-assert.equal(expectedFiles.length,13);
-assert.equal((registry.match(/require\(/g)||[]).length,13);
+assert.equal(expectedFiles.length,9);
+assert.equal((registry.match(/require\(/g)||[]).length,9);
 let totalBytes=0;
 for(const name of expectedFiles){
  const meta=manifest.files[name],buf=fs.readFileSync(path.join(artDir,name));
@@ -113,7 +113,7 @@ for(const name of ['PublicProfileScene.tsx','ProfileScenePreview.tsx','profile/P
  const live=fs.readFileSync(path.join(__dirname,'../src/components',name),'utf8');
  assert(!live.includes('abyssal-integration-assets'),'review registry must remain isolated');
 }
-console.log('PASS: all thirteen uploaded artwork files match manifest and typed review registry');
+console.log('PASS: all nine remaining artwork files match manifest and typed review registry');
 
 const {ABYSSAL_PRIVATE_REVIEW:R,abyssalReviewTier,ABYSSAL_RAIL_PHASE:RP,ABYSSAL_RAIL_PATHS:RR,ABYSSAL_RAIL_OPACITY:RO}=mod.exports;
 const actual={background:I.background,border:I.border,pet:I.pet,effect:R.effectId,verifiedTitleId:R.titleId,displayedBadges:[I.badge]};

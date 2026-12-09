@@ -165,8 +165,8 @@ assert(preview.includes('useUltraLuxePetReaction(reactionEnabled)'));
 assert(preview.includes('reactionEnabled?<ParadoxPetReaction')&&preview.includes('onPress={trigger}'));
 const artDir=path.join(__dirname,'../assets/ascendant/paradox');
 const pending=JSON.parse(fs.readFileSync(path.join(artDir,'pet-artwork-manifest.json'),'utf8'));
-assert.equal(pending.files.length,8);assert.equal(pending.badgeMotion,false);
-assert.equal(pending.files.reduce((sum,f)=>sum+f.bytes,0),375090);
+assert.equal(pending.files.length,4);assert.equal(pending.badgeMotion,false);
+assert.equal(pending.files.reduce((sum,f)=>sum+f.bytes,0),24610);
 let present=0;
 for(const art of pending.files){
  const file=path.join(artDir,art.name);
@@ -186,7 +186,7 @@ for(const art of pending.files){
   assert(bits&(1<<28));assert.equal(1+(bits&16383),art.width);assert.equal(1+((bits>>>14)&16383),art.height);
  }else assert.fail('Missing transparency header: '+art.name);
 }
-assert.equal(present,8);
-assert.equal((registry.match(/require\(/g)||[]).length,12);
+assert.equal(present,4);
+assert.equal((registry.match(/require\(/g)||[]).length,8);
 assert(375090+305454+171310<1024*1024);
-console.log('PASS: all twelve required Paradox assets, exact hashes, registered bundle and localized reaction');
+console.log('PASS: all eight remaining Paradox assets, exact hashes, registered bundle and localized reaction');

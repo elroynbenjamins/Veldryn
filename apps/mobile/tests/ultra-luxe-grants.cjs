@@ -13,7 +13,7 @@ assert.equal(none.character.profileBackgroundId,'asterfall-night');assert.equal(
 assert.equal(none.otherCharacters[0].character.profileIconId,'class:DAWNKEEPER');
 assert.equal(none.character.gold,123);assert.deepEqual(none.account.entitlements,{supporter:true});
 const owned=withVerifiedUltraLuxeGrants(base,[a.id,a.id,'fake']);
-assert.deepEqual(owned.character,hero);assert.deepEqual(owned.account.unlockedProfileIconIds,[a.icon]);
+assert.deepEqual(owned.character,{...hero,selectedCosmeticPetId:undefined});assert.deepEqual(owned.account.unlockedProfileIconIds,[a.icon]);
 assert.deepEqual(withVerifiedUltraLuxeGrants(owned,[a.id]),owned);
 assert.equal(JSON.stringify(base),original);
 const both=withVerifiedUltraLuxeGrants(none,[a.id,b.id]);
@@ -37,14 +37,14 @@ for(const row of N){
  assert.deepEqual(ultraLuxeGrantProjection([row.id]).collectionIds,[]);
  const g=ultraLuxeGrantProjection([row.id],true);
  assert.deepEqual(g.collectionIds,[row.id]);
- assert.deepEqual(g.backgrounds,[row.background]);assert.deepEqual(g.borders,[row.border]);assert.deepEqual(g.pets,[row.pet]);
+ assert.deepEqual(g.backgrounds,[row.background]);assert.deepEqual(g.borders,[row.border]);assert.deepEqual(g.pets,[]);
  assert.deepEqual(g.titles,[row.title]);assert.deepEqual(g.badges,[row.badge]);
  assert.deepEqual(g.icons,[]);assert.deepEqual(g.nameStyles,[]);
  const input={...base,character:{...hero,profileBackgroundId:row.background,profileBorderId:row.border,selectedCosmeticPetId:row.pet,profileTitle:row.titleName,profileIconId:'class:BASTION'},account:{...base.account,unlockedProfileBackgroundIds:[row.background],unlockedProfileBorderIds:[row.border],unlockedCosmeticPetIds:[row.pet],unlockedTitleIds:[row.title]}};
  const owned=withVerifiedUltraLuxeGrants(input,[row.id],true);
  assert.equal(owned.character.profileBackgroundId,row.background);
  assert.equal(owned.character.profileBorderId,row.border);
- assert.equal(owned.character.selectedCosmeticPetId,row.pet);
+ assert.equal(owned.character.selectedCosmeticPetId,undefined);
  assert.equal(owned.character.profileTitle,row.titleName);
  assert.equal(owned.character.profileIconId,'class:BASTION');
  assert.equal(verifiedUltraLuxeTitleId(row.titleName,[row.id],true),row.title);
@@ -93,12 +93,11 @@ for(const [i,titleName] of [[4,'Sakura Dreamkeeper'],[5,'Stormforged Warden']]){
 }
 console.log('PASS: six-set authority is explicitly gated, revocation fails closed and legacy authority remains unchanged');
 
-// New server projection is explicitly independent from collection grants; legacy undefined remains compatible.
-assert.deepEqual(ultraLuxeGrantProjection([b.id],true,true,[]).pets,[]);
-assert.deepEqual(ultraLuxeGrantProjection([],true,true,[b.pet,'ascendant-forged-pet']).pets,[b.pet]);
-assert.deepEqual(ultraLuxeGrantProjection([b.id],true,true,null).pets,[]);
-const separated=withVerifiedUltraLuxeGrants({...base,character:{...base.character,selectedCosmeticPetId:b.pet}},[],true,true,[b.pet]);
-assert(separated.account.unlockedCosmeticPetIds.includes(b.pet));
-assert.equal(separated.character.selectedCosmeticPetId,b.pet);
-assert(!withVerifiedUltraLuxeGrants(base,[b.id],true,true,[]).account.unlockedCosmeticPetIds.includes(b.pet));
-console.log('PASS: independent private pets survive collection revocation; future grants add no pet');
+
+assert.deepEqual(ultraLuxeGrantProjection(sixIds,true,true).pets,[]);
+const alias='premium:draconic-dominion:vharaxis-eternal-flame';
+const retired=withVerifiedUltraLuxeGrants({...base,character:{...hero,selectedCosmeticPetId:alias},account:{...base.account,unlockedCosmeticPetIds:['PET_001',alias,b.pet]}},sixIds,true,true);
+assert.equal(retired.character.selectedCosmeticPetId,undefined);
+assert.deepEqual(retired.account.unlockedCosmeticPetIds,['PET_001']);
+assert.equal(withVerifiedUltraLuxeGrants({...base,character:{...hero,selectedCosmeticPetId:'PET_001'}},sixIds,true,true).character.selectedCosmeticPetId,'PET_001');
+console.log('PASS: retired Deluxe pets cannot be granted or selected; ordinary pets preserved');

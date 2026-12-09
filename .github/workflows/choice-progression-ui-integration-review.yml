@@ -20,6 +20,8 @@ on:
       - 'docs/2-0/choice-*-storage-review.sql'
       - 'tools/test-passive-tree-*-review.mjs'
       - 'tools/test-choice-loadout-*-review.mjs'
+      - 'tools/check-stat-tree-constellation-parity.mjs'
+      - 'apps/mobile/src/core/stat-tree-concept-v2.ts'
       - '.github/workflows/choice-progression-ui-integration-review.yml'
   pull_request:
     paths:
@@ -38,6 +40,8 @@ on:
       - 'docs/2-0/choice-*-storage-review.sql'
       - 'tools/test-passive-tree-*-review.mjs'
       - 'tools/test-choice-loadout-*-review.mjs'
+      - 'tools/check-stat-tree-constellation-parity.mjs'
+      - 'apps/mobile/src/core/stat-tree-concept-v2.ts'
       - '.github/workflows/choice-progression-ui-integration-review.yml'
 permissions:
   contents: read
@@ -52,6 +56,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: node tools/check-stat-tree-constellation-parity.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-transport-review.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-client-review.mjs
       - run: node apps/mobile/tests/skills-v2-preview-ui.cjs
@@ -122,6 +127,7 @@ jobs:
       - run: node backend/dist/server/combat/v2/__tests__/choice-allocation-sql-store.js
       - run: node backend/dist/server/combat/v2/__tests__/choice-loadout-review.js
       - run: node backend/dist/server/combat/v2/__tests__/choice-loadout-sql-review.js
+      - run: node backend/dist/server/combat/v2/__tests__/stat-tree-constellation.js
       - run: node backend/dist/server/combat/v2/__tests__/choice-progression-engine.js
       - run: node backend/dist/server/combat/v2/__tests__/unified-equipment-encounter.js
       - run: node backend/dist/server/combat/v2/__tests__/advanced-affix-combat.js

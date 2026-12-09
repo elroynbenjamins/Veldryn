@@ -38,7 +38,7 @@ export function transitionActivity(state:GameState,nowMs:number,next?:{kind:'com
     }
   }
   const updated=next
-    ?next.kind==='combat'?startCombat(stopped,next.id,nowMs,next.tacticId??'balanced',next.goalId??'open',confirmedTree):startGathering(stopped,next.id,nowMs)
+    ?next.kind==='combat'?startCombat(stopped,next.id,nowMs,next.tacticId??'balanced',next.goalId??'open',confirmedTree):startGathering(stopped,next.id,nowMs,confirmedTree)
     :stopped;
   return {state:updated,reward:claimed.reward};
 }

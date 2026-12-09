@@ -4,7 +4,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const source=read('core/ultra-luxe-motion.ts');
 const mod={exports:{}};
 new Function('exports','module','require',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(mod.exports,mod,require);
-const {ULTRA_LUXE_CYCLE_MS,SIGNATURE_PHASE,SIGNATURE_ENERGY,RAIL_PATH,LOOP_PHASE,ORBIT_X,ORBIT_Y,FX_POINTS,shiftClosed,PET_IDLE_PHASE,PET_IDLE_POSES}=mod.exports;
+const {ULTRA_LUXE_CYCLE_MS,SIGNATURE_PHASE,SIGNATURE_ENERGY,RAIL_PATH,LOOP_PHASE,ORBIT_X,ORBIT_Y,FX_POINTS,shiftClosed}=mod.exports;
 assert.equal(ULTRA_LUXE_CYCLE_MS,24000);
 assert.equal(SIGNATURE_PHASE.length,SIGNATURE_ENERGY.length);
 assert.deepEqual(SIGNATURE_PHASE,[0,8/24,14/24,16/24,19/24,1]);
@@ -17,20 +17,6 @@ for(const path of [RAIL_PATH,ORBIT_X,ORBIT_Y]){
 }
 for(const [x,y] of RAIL_PATH)assert(x<=26||x>=314||y<=12||y>=190,'rail stays outside the identity and guild slots');
 for(const points of Object.values(FX_POINTS)){assert(points.length<=8);for(const [x,y] of points)assert(x>=0&&x<=340&&y>=0&&y<=205);}
-assert.equal(PET_IDLE_PHASE.length,97);
-for(const kind of ['celestial','draconic','alternate']){
- const frames=PET_IDLE_POSES[kind];
- assert.equal(frames.length,PET_IDLE_PHASE.length);
- assert.deepEqual(frames[0],frames.at(-1));
- assert(frames.some(p=>p.lift<-.8)&&frames.some(p=>p.scaleY>1.01));
- if(kind==='draconic')assert(frames.every(p=>Math.abs(p.tilt)<=.5&&p.scaleX<=1.006&&p.scaleY<=1.014&&p.lift>=-1.3));
- else assert(frames.some(p=>Math.abs(p.tilt)>1));
- for(const p of frames){
-  assert(p.lift>=-5&&p.lift<=0);
-  assert(p.scaleX>=1&&p.scaleX<=1.03&&p.scaleY>=1&&p.scaleY<=1.04);
-  assert(Math.abs(p.tilt)<=4.1&&p.glow>=0&&p.glow<=1);
- }
-}
 const fx=read('components/profile/UltraLuxeMotion.tsx');
 for(const name of ['soft_glow','drifting_haze']){
  const asset=fs.readFileSync(path.join(root,'../assets/ascendant/shared',name+'.webp'));
@@ -45,30 +31,17 @@ for(const name of ['CelestialSovereignPreview','DraconicDominionPreview']){
  const s=read('components/profile/'+name+'.tsx');
  assert(s.includes('duration:ULTRA_LUXE_CYCLE_MS')&&s.includes('useNativeDriver:true'));
  assert(s.includes('loop.stop()')&&s.includes('useCosmeticMotionPolicy(')&&!s.includes('AppState.addEventListener')&&!s.includes('AccessibilityInfo.addEventListener'));
- const environment=s.indexOf('<UltraLuxeEnvironment'),pet=s.indexOf(name.startsWith('Celestial')?"{petMode==='matching'":"{mode==='matching'"),aura=s.indexOf('<UltraLuxePetAura');
- assert(environment>=0&&environment<pet&&pet<aura,'environment is independent; matching aura follows pet condition');
- assert(s.includes('<UltraLuxeRail'));
- assert(s.includes('petIdleMotion(clock,')&&s.includes('idle.scaleY')&&s.includes('idle.tilt')&&s.includes('idle.lift'));
- assert(s.includes('<Animated.Image source={alternatePetSource}'));
-}
-const reaction=read('components/profile/UltraLuxePetReaction.tsx');
-assert(reaction.includes('if(!enabled||playing.current)return'));
-assert(reaction.includes('reaction.stopAnimation()')&&reaction.includes('reaction.setValue(0)'));
-assert(reaction.includes('useNativeDriver:true')&&!reaction.includes('Animated.loop(')&&!reaction.includes('setInterval'));
-for(const name of ['CelestialSovereignPreview','DraconicDominionPreview']){
- const source=read('components/profile/'+name+'.tsx');
- assert(source.includes('useUltraLuxePetReaction(reactionEnabled)')&&source.includes('onPress={trigger}'));
- assert(source.includes("reactionEnabled=running&&"));
+ assert(s.includes('<UltraLuxeEnvironment')&&s.includes('<UltraLuxeRail'));
+ assert(s.includes('<Image source={alternatePetSource}'));
+ assert(!s.includes('UltraLuxePetReaction')&&!s.includes('UltraLuxePetPoseSprite'));
 }
 console.log('Ultra Luxe shared timing, closed paths, native-driver and pet-independent layer contracts passed.');
 
 for(const name of ['CelestialSovereignPreview','DraconicDominionPreview']){
  const s=read('components/profile/'+name+'.tsx');
- for(const layer of ['UltraLuxeEnvironment','UltraLuxeRail','UltraLuxePetAura'])assert(s.includes('{running?<'+layer),'inactive scene must not mount '+layer);
+ for(const layer of ['UltraLuxeEnvironment','UltraLuxeRail'])assert(s.includes('{running?<'+layer),'inactive scene must not mount '+layer);
  assert(s.includes('{running&&fullSet?<UltraLuxeAscendantFlourish'));
- assert(s.includes('{reactionEnabled?<UltraLuxePetReaction'));
  assert(s.includes('fullSet={fullSet} active={running}'));
- assert(s.includes('useMemo(()=>petIdleMotion(clock,'));
 }
 assert(read('components/profile/UltraLuxeIdentityMotion.tsx').includes('active?{clock,fullSet}:null'));
 console.log('Inactive and reduced-motion layers remain static; verified identity motion is disabled.');
@@ -81,12 +54,12 @@ for(const [curve,min,max] of [[to,.96,1],[bo,.92,1],[bs,1,1.09],[ps,1,1.04]]){
  assert.equal(curve.length,cp.length);assert.equal(curve[0],curve.at(-1));
  assert(curve.every(v=>v>=min-1e-10&&v<=max+1e-10));assert(Math.abs(curve[12]-max)<1e-10);
 }
-for(const layer of ['UltraLuxeEnvironment','UltraLuxeRail','UltraLuxePetAura','UltraLuxeAscendantFlourish'])assert(fx.includes('export const '+layer+'=memo('));
+for(const layer of ['UltraLuxeEnvironment','UltraLuxeRail','UltraLuxeAscendantFlourish'])assert(fx.includes('export const '+layer+'=memo('));
 assert(read('components/profile/UltraLuxeIdentityMotion.tsx').includes('outputRange:SIGNATURE_TITLE_OPACITY'));
 assert(!read('components/PlayerBadges.tsx').includes('SIGNATURE_BADGE_'));
 console.log('Eased native signature, synchronized readable title and static badges and memoized layers passed.');
 
-const {AWAKENING_PHASE,AWAKENING_ENERGY,AWAKENING_CURVES,AWAKENING_PET_LIFT}=mod.exports;
+const {AWAKENING_PHASE,AWAKENING_ENERGY,AWAKENING_CURVES}=mod.exports;
 assert.equal(AWAKENING_PHASE[0],0);assert.equal(AWAKENING_PHASE.at(-1),1);
 for(const theme of ['celestial','draconic']){
  const {phase,energy}=AWAKENING_CURVES[theme],anchors=AWAKENING_ENERGY[theme];
@@ -98,48 +71,25 @@ for(const theme of ['celestial','draconic']){
  assert(anchors[2]>=.4,'visible early signature within four seconds');
  for(let i=0;i<anchors.length;i++){assert.equal(phase[i*4],AWAKENING_PHASE[i]);assert.equal(energy[i*4],anchors[i]);}
  for(let i=1;i<phase.length;i++){assert(phase[i]>phase[i-1]);assert(energy[i]>=0&&energy[i]<=1);}
- assert(AWAKENING_PET_LIFT[theme]>0&&AWAKENING_PET_LIFT[theme]<=7);
 }
 assert.notDeepEqual(AWAKENING_CURVES.celestial.energy,AWAKENING_CURVES.draconic.energy);
-assert(AWAKENING_PET_LIFT.celestial>AWAKENING_PET_LIFT.draconic);
 assert(fx.includes('AWAKENING_CURVES[theme]')&&fx.includes('awakeningEnergy(clock,theme)'));
 for(const [name,theme] of [['CelestialSovereignPreview','celestial'],['DraconicDominionPreview','draconic']]){
  const s=read('components/profile/'+name+'.tsx');
  assert(s.includes("awakeningEnergy(clock,'"+theme+"')"));
- assert(s.includes('signatureLift')&&s.includes('Animated.add('));
  assert.equal((s.match(/Animated.loop\(/g)||[]).length,1,'one ambient native clock per preview');
 }
-console.log('Distinct awakening envelopes, early signature, smooth closed loop and bounded matching-pet lift passed.');
+console.log('Distinct awakening envelopes, early signature, smooth closed loop and pet-independent effects passed.');
 
-const {PET_REACTION_TRAJECTORIES,PET_REACTION_GLOW}=mod.exports;
-for(const theme of ['celestial','draconic']){
- const tracks=PET_REACTION_TRAJECTORIES[theme],cx=theme==='celestial'?279:266,cy=theme==='celestial'?99:108;
- assert.equal(tracks.length,3);
- for(const p of tracks){
-  for(const progress of [0,.25,.5,.75,1]){
-   const x=cx+p.x+p.dx*progress,y=cy+p.y+p.dy*progress;
-   assert(x-4>=234&&x+4<=330&&y-4>=24&&y+4<=175,'reaction must stay in pet-side artwork zone');
-  }
- }
- assert(PET_REACTION_GLOW[theme].opacity<=1&&PET_REACTION_GLOW[theme].scale<=1.4);
-}
-assert.notDeepEqual(PET_REACTION_TRAJECTORIES.celestial,PET_REACTION_TRAJECTORIES.draconic);
-assert(reaction.includes('PET_REACTION_TRAJECTORIES[theme]')&&reaction.includes('memo(UltraLuxePetReactionLayer)'));
-assert(reaction.includes('tracks.map((p,i)')&&!reaction.includes('Animated.loop('));
 const badgeSource=read('components/PlayerBadges.tsx');
 assert(!badgeSource.includes('badgeMotion')&&!badgeSource.includes('Animated.')&&!badgeSource.includes('useUltraLuxeIdentityMotion'));
 assert(badgeSource.includes('source={source} fadeDuration={0} resizeMode="contain" style={{width:artSize,height:artSize}}'));
 assert(fx.includes("if(theme==='celestial')return <CelestialBorderLight"));
 assert(fx.includes("return <DraconicBorderLight"));
 assert(fx.includes('height={205*k} ember={particle} showcase'));
-console.log('Identity geometry, distinct pet reactions and synchronized rail energy passed.');
+console.log('Identity geometry, static ordinary-pet presentation and synchronized rail energy passed.');
 
-const {CELESTIAL_ATLAS_LIFT,RAIL_GLOW_RADIUS,railGlowPoint,FRAME_ORNAMENTS}=mod.exports;
-assert.equal(CELESTIAL_ATLAS_LIFT.length,PET_IDLE_PHASE.length);
-assert.equal(CELESTIAL_ATLAS_LIFT[0],CELESTIAL_ATLAS_LIFT.at(-1));
-assert(CELESTIAL_ATLAS_LIFT.every(v=>v>=-1.5&&v<=0));
-assert.equal(Math.min(...CELESTIAL_ATLAS_LIFT),-1.5);
-for(let i=1;i<CELESTIAL_ATLAS_LIFT.length;i++)assert(Math.abs(CELESTIAL_ATLAS_LIFT[i]-CELESTIAL_ATLAS_LIFT[i-1])<.30);
+const {RAIL_GLOW_RADIUS,railGlowPoint,FRAME_ORNAMENTS}=mod.exports;
 for(const point of RAIL_PATH){
  const [x,y]=railGlowPoint(point),r=RAIL_GLOW_RADIUS;
  assert(x-r>=0&&x+r<=340&&y-r>=0&&y+r<=205);
@@ -149,12 +99,8 @@ for(const theme of ['celestial','draconic']){
 }
 assert.notDeepEqual(FRAME_ORNAMENTS.celestial,FRAME_ORNAMENTS.draconic);
 const celScene=read('components/profile/CelestialSovereignPreview.tsx'),dragonScene=read('components/profile/DraconicDominionPreview.tsx');
-assert(celScene.includes('CELESTIAL_ATLAS_LIFT.map')&&celScene.includes('translateY:bodyLift'));
-assert(dragonScene.indexOf('style={[box(B.ring),{opacity:ringGlow}]}')<dragonScene.indexOf('translateY:bodyLift'),'ground ring remains independent of moving dragon');
-assert(celScene.includes('hitSlop={{top:10*scale')&&dragonScene.includes('hitSlop={{top:5*k'));
 assert(fx.includes('CelestialBorderLight')&&fx.includes('DraconicBorderLight'));
-assert(read('components/profile/UltraLuxePetPoseSprite.tsx').includes('memo(UltraLuxePetPoseSpriteLayer)'));
-console.log('Smooth atlas lift, grounded ring, frame glow bounds and stable sprite rendering passed.');
+console.log('Frame glow bounds and pet-independent rendering passed.');
 
 async function sharedMotionLifecycle(){
  const callbacks={},reads=[],counts={app:0,motion:0,removed:0};

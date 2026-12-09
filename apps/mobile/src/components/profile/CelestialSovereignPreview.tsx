@@ -1,12 +1,10 @@
 import {useCosmeticMotionPolicy} from '../anim/motion';
-import {useUltraLuxePetReaction,UltraLuxePetReaction} from './UltraLuxePetReaction';
 import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
-import {UltraLuxePetPoseSprite} from './UltraLuxePetPoseSprite';
-import {ULTRA_LUXE_CYCLE_MS,PET_IDLE_PHASE,CELESTIAL_ATLAS_LIFT} from '../../core/ultra-luxe-motion';
-import {UltraLuxeEnvironment,UltraLuxeRail,UltraLuxePetAura,UltraLuxeAscendantFlourish,petIdleMotion,awakeningEnergy,awakeningPetLift} from './UltraLuxeMotion';
+import {ULTRA_LUXE_CYCLE_MS} from '../../core/ultra-luxe-motion';
+import {UltraLuxeEnvironment,UltraLuxeRail,UltraLuxeAscendantFlourish,awakeningEnergy} from './UltraLuxeMotion';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
-import {Animated,Easing,Image,Pressable,StyleSheet,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
-import {CELESTIAL_STAGE,CELESTIAL_PET_BOX,CELESTIAL_IDENTITY_BOX,celestialPetMode,celestialStageSupported} from '../../core/celestial-showcase-layout';
+import {Animated,Easing,Image,StyleSheet,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
+import {CELESTIAL_STAGE,CELESTIAL_PET_BOX,CELESTIAL_IDENTITY_BOX,celestialStageSupported} from '../../core/celestial-showcase-layout';
 
 /** Preview-only stage. No catalogue IDs, entitlement, equip or bonus changes.
  * Caller must explicitly supply the preview artwork, protected identity slots,
@@ -16,17 +14,12 @@ import {CELESTIAL_STAGE,CELESTIAL_PET_BOX,CELESTIAL_IDENTITY_BOX,celestialPetMod
 export type CelestialPreviewAssets={
  background:ImageSourcePropType;
  border:ImageSourcePropType;
- petShowcase:ImageSourcePropType;
- smoothPoseAtlas?:ImageSourcePropType;
  orrery:ImageSourcePropType;
  star:ImageSourcePropType;
  corona:ImageSourcePropType;
- fallbackGlow:ImageSourcePropType;
 };
 type Props={
  assets:CelestialPreviewAssets;
- equippedPetId:string|null|undefined;
- matchingPetId:string;
  alternatePetSource?:ImageSourcePropType;
  petAccessibilityLabel?:string;
  portrait:ReactNode;
@@ -37,15 +30,12 @@ type Props={
  active?:boolean;
  reduceMotion?:boolean;
 };
-export function CelestialSovereignPreview({assets,equippedPetId,matchingPetId,alternatePetSource,petAccessibilityLabel,portrait,identity,guild,fallback,fullSet=false,active=false,reduceMotion=false}:Props){
+export function CelestialSovereignPreview({assets,alternatePetSource,petAccessibilityLabel,portrait,identity,guild,fallback,fullSet=false,active=false,reduceMotion=false}:Props){
  const [clock]=useState(()=>new Animated.Value(0));
  const [width,setWidth]=useState(0);
  const {fontScale}=useWindowDimensions();
  const supported=celestialStageSupported(width,fontScale);
  const {running}=useCosmeticMotionPolicy(supported&&active,reduceMotion);
- const petMode=celestialPetMode(equippedPetId,matchingPetId,alternatePetSource!=null);
- const reactionEnabled=running&&petMode==='matching';
- const {reaction,trigger}=useUltraLuxePetReaction(reactionEnabled);
  useEffect(()=>{
   clock.stopAnimation();clock.setValue(0);
   if(!running)return;
@@ -56,10 +46,6 @@ export function CelestialSovereignPreview({assets,equippedPetId,matchingPetId,al
  const pos=(x:number,y:number,w:number,h:number)=>({position:'absolute' as const,left:x*scale,top:y*scale,width:w*scale,height:h*scale});
  const box=(b:{x:number;y:number;width:number;height:number})=>pos(b.x,b.y,b.width,b.height);
  const pulse=useMemo(()=>awakeningEnergy(clock,'celestial'),[clock]);
- const signatureLift=useMemo(()=>awakeningPetLift(clock,scale,'celestial'),[clock,scale]);
- const idle=useMemo(()=>petIdleMotion(clock,scale,petMode==='alternate'?'alternate':'celestial'),[clock,scale,petMode]);
- const matchingLift=useMemo(()=>clock.interpolate({inputRange:PET_IDLE_PHASE,outputRange:CELESTIAL_ATLAS_LIFT.map(y=>y*scale)}),[clock,scale]);
- const bodyLift=useMemo(()=>Animated.add(assets.smoothPoseAtlas?matchingLift:idle.lift,signatureLift),[assets.smoothPoseAtlas,matchingLift,idle.lift,signatureLift]);
  const orbit=useMemo(()=>clock.interpolate({inputRange:[0,.25,.5,.75,1],outputRange:['0deg','180deg','360deg','540deg','720deg']}),[clock]);
  return <View style={styles.outer} onLayout={e=>{const next=e.nativeEvent.layout.width;setWidth(old=>Math.abs(old-next)<.5?old:next);}}>
   {!supported?fallback:<View style={[styles.card,{height:CELESTIAL_STAGE.height*scale}]}>
@@ -72,19 +58,9 @@ export function CelestialSovereignPreview({assets,equippedPetId,matchingPetId,al
      <Image source={assets.star} resizeMode="contain" style={{position:'absolute',right:0,top:21*scale,width:7*scale,height:7*scale}}/>
     </Animated.View>
     <Animated.Image source={assets.corona} fadeDuration={0} resizeMode="contain" style={[pos(130,26,80,48),{opacity:pulse}]}/>
-    {petMode==='matching'?<>
-     <Animated.View style={[StyleSheet.absoluteFill,{transform:[{translateY:bodyLift}]}]}>
-      {running&&assets.smoothPoseAtlas?<Animated.View style={box(CELESTIAL_PET_BOX.matching)}><UltraLuxePetPoseSprite source={assets.smoothPoseAtlas} clock={clock} theme="celestial" width={CELESTIAL_PET_BOX.matching.width*scale} height={CELESTIAL_PET_BOX.matching.height*scale}/></Animated.View>:<Animated.Image source={assets.petShowcase} fadeDuration={0} resizeMode="contain" style={[box(CELESTIAL_PET_BOX.matching),{transform:[{rotate:idle.tilt},{scaleX:idle.scaleX},{scaleY:idle.scaleY}]}]}/>}
-      {running?<UltraLuxePetAura clock={clock} scale={scale} theme="celestial" particle={assets.star}/>:null}
-      {reactionEnabled?<UltraLuxePetReaction reaction={reaction} scale={scale} theme="celestial" particle={assets.star} glow={assets.corona}/>:null}
-      <Animated.Image source={assets.star} resizeMode="contain" style={[pos(258,80,16,16),{opacity:Animated.add(Animated.multiply(idle.glow,.65),Animated.multiply(pulse,.55))}]}/>
-     </Animated.View>
-    </>:petMode==='alternate'&&alternatePetSource?<>
-     <Animated.Image source={assets.fallbackGlow} resizeMode="contain" style={[box(CELESTIAL_PET_BOX.glow),{opacity:Animated.add(.55,Animated.multiply(idle.glow,.5))}]}/>
-     <Animated.Image source={alternatePetSource} resizeMode="contain" style={[box(CELESTIAL_PET_BOX.alternate),{transform:[{translateY:idle.lift},{rotate:idle.tilt},{scaleX:idle.scaleX},{scaleY:idle.scaleY}]}]}/>
-    </>:null}
+    {alternatePetSource?<Image source={alternatePetSource} fadeDuration={0} resizeMode="contain" style={box(CELESTIAL_PET_BOX.alternate)}/>:null}
    </View>
-   {reactionEnabled?<Pressable accessibilityRole="button" accessibilityLabel={petAccessibilityLabel??'Aetherion'} onPress={trigger} hitSlop={{top:10*scale,bottom:0,left:0,right:0}} style={box(CELESTIAL_PET_BOX.matching)}/>:petMode!=='none'&&petAccessibilityLabel?<View accessible accessibilityLabel={petAccessibilityLabel} pointerEvents="none" style={box(CELESTIAL_PET_BOX[petMode])}/>:null}
+   {alternatePetSource&&petAccessibilityLabel?<View accessible accessibilityLabel={petAccessibilityLabel} pointerEvents="none" style={box(CELESTIAL_PET_BOX.alternate)}/>:null}
    <UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>
    <View style={[box(CELESTIAL_IDENTITY_BOX.plate),styles.identityPlate]}>
     <View style={box(CELESTIAL_IDENTITY_BOX.portrait)}>{portrait}</View>

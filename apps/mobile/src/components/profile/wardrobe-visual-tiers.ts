@@ -15,12 +15,10 @@ export function wardrobeVisualTier(row:Pick<WardrobeRow,'kind'|'id'|'clear'>):'s
  const premium=PREMIUM_PROFILE_COSMETICS.some(set=>
   row.kind==='frame'?set.borderId===row.id:
   row.kind==='effect'?set.effectId===row.id:
-  row.kind==='scene'?set.backgroundId===row.id:
-  row.kind==='pet'?set.petId===row.id:false);
+  row.kind==='scene'?set.backgroundId===row.id :false);
  const dedicated=[CELESTIAL_IDS,DRACONIC_IDS].some(ids=>
   row.kind==='frame'?ids.border===row.id:
-  row.kind==='scene'?ids.background===row.id:
-  row.kind==='pet'?ids.pet===row.id:false);
+  row.kind==='scene'?ids.background===row.id :false);
  if(premium||dedicated||isNewUltraLuxeWardrobePiece(row)||(row.kind==='icon'&&isUltraLuxeIcon(row.id)))return 'premium';
  if(wardrobeAnimatedSetPiece(row)||(row.kind==='icon'&&PROFILE_COSMETIC_PORTRAITS.some(icon=>icon.id===row.id)))return 'animated';
  return 'standard';
@@ -50,15 +48,15 @@ export function wardrobeCollectionName(row:Pick<WardrobeRow,'kind'|'id'|'clear'>
   if((row.kind==='frame'&&row.id===set.borderId)||(row.kind==='effect'&&row.id===set.effectId)||(row.kind==='icon'&&set.iconIds.some(id=>id===row.id)))return set.name;
  }
  for(const set of PREMIUM_PROFILE_COSMETICS){
-  if((row.kind==='frame'&&row.id===set.borderId)||(row.kind==='effect'&&row.id===set.effectId)||(row.kind==='scene'&&row.id===set.backgroundId)||(row.kind==='pet'&&row.id===set.petId))return set.name;
+  if((row.kind==='frame'&&row.id===set.borderId)||(row.kind==='effect'&&row.id===set.effectId)||(row.kind==='scene'&&row.id===set.backgroundId))return set.name;
  }
  for(const [ids,name,icon,title] of [
   [CELESTIAL_IDS,'Celestial Sovereign','ascendant-celestial-crown-icon','ascendant-celestial-title'],
   [DRACONIC_IDS,'Draconic Dominion','ascendant-draconic-ruby-icon','ascendant-draconic-title'],
  ] as const){
-  if((row.kind==='frame'&&row.id===ids.border)||(row.kind==='scene'&&row.id===ids.background)||(row.kind==='pet'&&row.id===ids.pet)||(row.kind==='icon'&&row.id===icon)||(row.kind==='title'&&row.id===title))return name;
+  if((row.kind==='frame'&&row.id===ids.border)||(row.kind==='scene'&&row.id===ids.background)||(row.kind==='icon'&&row.id===icon)||(row.kind==='title'&&row.id===title))return name;
  }
- const candidate=NEW_ULTRA_LUXE_WARDROBE.find(c=>row.kind==='frame'&&row.id===c.ids.border||row.kind==='scene'&&row.id===c.ids.background||row.kind==='pet'&&row.id===c.ids.pet||row.kind==='title'&&row.id===c.titleId);
+ const candidate=NEW_ULTRA_LUXE_WARDROBE.find(c=>row.kind==='frame'&&row.id===c.ids.border||row.kind==='scene'&&row.id===c.ids.background||row.kind==='title'&&row.id===c.titleId);
  return candidate?.name;
 }
 export function wardrobeCollectionLabel(row:SetLabelRow){

@@ -77,22 +77,29 @@ async function fullSetHttpRouting(){
  const uid='alice',cid='11111111-1111-4111-8111-111111111111';
  const state=createCharacter(newGame(0),'IRONWARDEN','Full Set Fixture');
  state.character!.id=cid;
- const collection='ascendant-sakura-enchantment',preset='ascendant-sakura-name';
+ const collection='ascendant-sakura-enchantment',preset='ascendant-sakura-name',badge='ascendant_sakura_blossom_crest';
+ const priorTitle=state.character!.profileTitle;
+ state.character!.selectedCosmeticPetId='PET_001';
  const command={type:'ultra_luxe_full_set',args:{collectionId:collection,characterId:cid,expectedNameId:null}};
  const body={requestId:'luxe_full_set_http_fixture_123456789',expectedVersion:7,command};
- let reads=0,commits=0,mode:'normal'|'stale'='normal';
+ let reads=0,commits=0,undos=0,mode:'normal'|'stale'='normal';
  const services:GameplayServices={
   authenticate:async token=>token==='alice-token'?uid:null,randomId:()=>{throw Error('unexpected_random');},randomRoll:()=>{throw Error('unexpected_random');},
   rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
    if(name==='record_online_command_outcome_server_v1')return null as T;
    assert.equal(args.p_account_id,uid);
    if(name==='load_online_game_ultra_luxe_v1'){reads++;return {state,version:7,walletGold:state.character!.gold,serverNow:1,ultraLuxeCollectionIds:[collection]} as T;}
+   if(name==='undo_ultra_luxe_full_set_server_v1'){
+    undos++;assert.equal(args.p_character_id,cid);assert.equal(args.p_equip_request_id,body.requestId);assert.equal(args.p_expected_version,8);
+    return {gameplay:{state,version:9,serverNow:1},replayed:false,nameSelection:{accountId:uid,ownedIds:[preset],selectedId:null},badgeSelection:{accountId:uid,selectedId:'none'}} as T;
+   }
    assert.equal(name,'commit_ultra_luxe_full_set_server_v1');commits++;
    if(mode==='stale')throw new GameplayError('STALE_ULTRA_LUXE_NAME_SELECTION');
    const response=args.p_response as {state:GameState;version:number};
-   assert.equal(response.state.character?.profileTitle,'Sakura Dreamkeeper');
+   assert.equal(response.state.character?.profileTitle,priorTitle);
+   assert.equal(response.state.character?.selectedCosmeticPetId,'PET_001');
    assert.equal(response.state.character?.profileBackgroundId,'ascendant-sakura-petal-sanctuary');
-   return {gameplay:response,replayed:false,nameSelection:{accountId:uid,ownedIds:[preset],selectedId:preset}} as T;
+   return {gameplay:response,replayed:false,nameSelection:{accountId:uid,ownedIds:[preset],selectedId:preset},badgeSelection:{accountId:uid,selectedId:badge},undoEquipRequestId:body.requestId} as T;
   }
  };
  const request=(flags:Partial<GameplayServices>,payload:unknown=body,token='alice-token')=>gameplayHandler({...services,...flags})(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify(payload)}));
@@ -105,7 +112,12 @@ async function fullSetHttpRouting(){
  assert.equal((await request(enabled,{...body,command:{...command,args:{...command.args,accountId:'other'}}})).status,400);
  assert.equal(reads,0);assert.equal(commits,0);
  const accepted=await request(enabled);assert.equal(accepted.status,200);
- assert.equal((await accepted.json()).nameSelection.selectedId,preset);
+ const receipt=await accepted.json();assert.equal(receipt.nameSelection.selectedId,preset);assert.equal(receipt.badgeSelection.selectedId,badge);assert.equal(receipt.undoEquipRequestId,body.requestId);
+ const undo={requestId:'luxe_undo_set_http_fixture_123456789',expectedVersion:8,command:{type:'ultra_luxe_full_set_undo',args:{characterId:cid,equipRequestId:body.requestId}}};
+ assert.equal((await request({},undo)).status,403);
+ assert.equal((await request(enabled,{...undo,command:{...undo.command,args:{...undo.command.args,oldSlots:{}}}})).status,400);
+ assert.equal(undos,0);
+ const undone=await request(enabled,undo);assert.equal(undone.status,200);assert.equal((await undone.json()).badgeSelection.selectedId,'none');assert.equal(undos,1);
  assert.equal(reads,1);assert.equal(commits,1);
  mode='stale';assert.equal((await request(enabled)).status,409);
  assert.equal(reads,2);assert.equal(commits,2);
@@ -136,7 +148,7 @@ async function grantAuthoritySurvivesFullSetPause(){
    const response=args.p_response as {state:GameState;version:number};
    assert.equal(response.state.character?.profileBackgroundId,scene);
    assert.equal(response.state.character?.profileBorderId,frame);
-   assert.equal(response.state.character?.selectedCosmeticPetId,pet);
+   assert.equal(response.state.character?.selectedCosmeticPetId,undefined);
    assert.equal(response.state.character?.profileTitle,'Sakura Dreamkeeper');
    assert.equal(response.state.character?.gold,originalGold);
    assert(response.state.account.unlockedTitleIds?.includes('ascendant-stormforged-title'));
@@ -149,6 +161,7 @@ async function grantAuthoritySurvivesFullSetPause(){
  const read=await get();assert.equal(read.status,200);
  const snapshot=await read.json();assert.equal(snapshot.state.character.profileBackgroundId,scene);
  assert(snapshot.state.account.unlockedTitleIds.includes('ascendant-stormforged-title'));
+ assert.equal(snapshot.state.character.selectedCosmeticPetId,undefined);assert(!snapshot.state.account.unlockedCosmeticPetIds.includes(pet));
  const saved=await post({type:'claim'},'grant-pause-claim-01');assert.equal(saved.status,200,await saved.clone().text());assert.equal(commits,1);
  assert.equal((await post({type:'ultra_luxe_full_set',args:{collectionId:storm,characterId:cid,expectedNameId:null}},'luxe_full_set_pause_fixture_123456789')).status,403);
  for(const malformed of [undefined,{},[sakura,'unknown-grant'],[sakura,sakura],['sakura-enchantment']]){

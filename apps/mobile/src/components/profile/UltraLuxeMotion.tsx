@@ -2,7 +2,7 @@ import {memo,type ReactNode} from 'react';
 import {Animated,StyleSheet,View,type ImageSourcePropType} from 'react-native';
 import {CelestialBorderLight} from './CelestialBorderLight';
 import {DraconicBorderLight} from './DraconicBorderLight';
-import {FX_POINTS,LOOP_PHASE,ORBIT_X,ORBIT_Y,SIGNATURE_PHASE,SIGNATURE_CURVE_PHASE,SIGNATURE_CURVE_ENERGY,shiftClosed,PET_IDLE_PHASE,PET_IDLE_POSES,AWAKENING_CURVES,AWAKENING_PET_LIFT,type PetIdleKind} from '../../core/ultra-luxe-motion';
+import {FX_POINTS,LOOP_PHASE,SIGNATURE_PHASE,SIGNATURE_CURVE_PHASE,SIGNATURE_CURVE_ENERGY,shiftClosed,AWAKENING_CURVES} from '../../core/ultra-luxe-motion';
 const GLOW=require('../../../assets/ascendant/shared/soft_glow.webp') as ImageSourcePropType;
 const HAZE=require('../../../assets/ascendant/shared/drifting_haze.webp') as ImageSourcePropType;
 const light=(theme:'celestial'|'draconic')=>theme==='celestial'?'#ffdf9b':'#ff6928';
@@ -14,16 +14,6 @@ export function signatureEnergy(clock:Clock){return clock.interpolate({inputRang
 export function awakeningEnergy(clock:Clock,theme:Common['theme']){
  const curve=AWAKENING_CURVES[theme];
  return clock.interpolate({inputRange:curve.phase,outputRange:curve.energy});
-}
-export function awakeningPetLift(clock:Clock,k:number,theme:Common['theme']){
- return Animated.multiply(awakeningEnergy(clock,theme),-AWAKENING_PET_LIFT[theme]*k);
-}
-/** Reuse the scene clock: no JS frame updates or independent pet timers. */
-export function petIdleMotion(clock:Clock,k:number,kind:PetIdleKind){
- const frames=PET_IDLE_POSES[kind], inputRange=PET_IDLE_PHASE;
- const channel=(key:'lift'|'scaleX'|'scaleY'|'glow',factor=1)=>clock.interpolate({inputRange,outputRange:frames.map(p=>p[key]*factor)});
- return {lift:channel('lift',k),scaleX:channel('scaleX'),scaleY:channel('scaleY'),glow:channel('glow'),
- tilt:clock.interpolate({inputRange,outputRange:frames.map(p=>p.tilt+'deg')})};
 }
 function pulse(clock:Clock,index:number){
  return clock.interpolate({inputRange:[...LOOP_PHASE],outputRange:shiftClosed([.25,.65,.35,.9,.3,.65,.25,.45,.25],index)});
@@ -48,7 +38,7 @@ function SignatureAwakening({clock,scale:k,theme,particle}:Common){
  </Decorative>;
 }
 
-/** Environment is mounted behind the identity plates, in all pet modes. */
+/** Environment is mounted behind the identity plates. */
 function UltraLuxeEnvironmentLayer({clock,scale:k,theme,particle}:Common){
  const celestial=theme==='celestial',energy=awakeningEnergy(clock,theme);
  const swell=clock.interpolate({inputRange:[...SIGNATURE_PHASE],outputRange:[.85,.85,1.2,1.5,1.12,.85]});
@@ -92,22 +82,7 @@ function UltraLuxeRailLayer({clock,scale:k,theme,particle}:Common){
  if(theme==='celestial')return <CelestialBorderLight clock={clock} width={340*k} height={205*k} star={particle} showcase/>;
  return <DraconicBorderLight clock={clock} width={340*k} height={205*k} ember={particle} showcase/>;
 }
-/** Matching pet only, synchronized with the same native clock. */
-function UltraLuxePetAuraLayer({clock,scale:k,theme,particle}:Common){
- const celestial=theme==='celestial',cx=celestial?279:266,cy=147,rx=celestial?27:33,ry=celestial?8:6;
- const energy=awakeningEnergy(clock,theme);
- return <Decorative>
-  <Animated.Image source={GLOW} resizeMode="stretch" style={[pos(k,cx-34,112,68,36),{tintColor:light(theme),opacity:Animated.multiply(energy,.85)}]}/>
-  {[0,4].map(offset=>{
-   const x=clock.interpolate({inputRange:[...LOOP_PHASE],outputRange:shiftClosed(ORBIT_X,offset).map(v=>v*rx*k)});
-   const y=clock.interpolate({inputRange:[...LOOP_PHASE],outputRange:shiftClosed(ORBIT_Y,offset).map(v=>v*ry*k)});
-   const opacity=clock.interpolate({inputRange:[...LOOP_PHASE],outputRange:shiftClosed([.75,.36,.2,.36,.75,1,1,1,.75],offset)});
-   return <Animated.Image key={offset} source={particle} resizeMode="contain" style={[pos(k,cx-4,cy-4,8,8),{opacity,transform:[{translateX:x},{translateY:y}]}]}/>;
-  })}
- </Decorative>;
-}
-
-/** Full five-piece visual reward. Extra crown motes only; never covers identity or guild. */
+/** Full set visual reward. Extra crown motes only; never covers identity or guild. */
 function UltraLuxeAscendantFlourishLayer({clock,scale:k,theme,particle}:Common){
  const energy=signatureEnergy(clock);
  const spread=clock.interpolate({inputRange:[...SIGNATURE_PHASE],outputRange:[0,0,3*k,11*k,6*k,0]});
@@ -120,5 +95,4 @@ function UltraLuxeAscendantFlourishLayer({clock,scale:k,theme,particle}:Common){
 // Stable clock, geometry and texture inputs avoid rebuilding native interpolation graphs.
 export const UltraLuxeEnvironment=memo(UltraLuxeEnvironmentLayer);
 export const UltraLuxeRail=memo(UltraLuxeRailLayer);
-export const UltraLuxePetAura=memo(UltraLuxePetAuraLayer);
 export const UltraLuxeAscendantFlourish=memo(UltraLuxeAscendantFlourishLayer);

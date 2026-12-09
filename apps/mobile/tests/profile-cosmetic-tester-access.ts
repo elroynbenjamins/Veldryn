@@ -24,7 +24,7 @@ for(const set of PREMIUM_PROFILE_COSMETICS){
  ok(PROFILE_ALL_EFFECTS.some(row=>row.id===set.effectId&&row.borderId===set.borderId),set.name+' is in the hidden effect/border catalog');
  ok(backgroundAssetSource.includes('id:'+JSON.stringify(set.backgroundId))||backgroundAssetSource.includes("id:'"+set.backgroundId+"'"),set.name+' tester background is registered');
  ok(!!profileCosmeticRuntimeByBorder.get(set.borderId)&&!!profileCosmeticRuntimeByEffect.get(set.effectId),set.name+' has a responsive native animation fallback');
- ok(String(set.borderId)!==String(set.fallbackBorderId)&&String(set.backgroundId)!==String(set.fallbackBackgroundId)&&String(set.petId)!==String(set.fallbackPetId),set.name+' ownership ids never reuse fallback identities');
+ ok(String(set.borderId)!==String(set.fallbackBorderId)&&String(set.backgroundId)!==String(set.fallbackBackgroundId),set.name+' ownership ids never reuse fallback identities');
  ok(COLLECTIBLE_PLAYER_BADGE_IDS.includes(set.badgeId as never),set.name+' Ascendant badge is a server-owned collectible badge');
 }
 const categories=profileWardrobe(state,{scenes:[],frames:[],effects:[]});
@@ -40,10 +40,6 @@ const lookPanel=fs.readFileSync('src/components/profile/ProfileLookPanel.tsx','u
 const stage=fs.readFileSync('src/components/profile/ProfileStage.tsx','utf8');
 for(const set of PREMIUM_PROFILE_COSMETICS.slice(0,2)){
  const celestial=set.id==='celestial-sovereign';
- const resolver=celestial?'getEnabledCelestialAssets':'getDraconicAssets';
- for(const variant of ['petRegular','petPortrait']){
-  ok(petArt.split('\n').some(line=>line.includes(set.petId)&&line.includes(resolver+'()?.'+variant)),set.name+' granted pet uses real '+variant+' artwork');
- }
  ok(backgroundAssetSource.split('\n').some(line=>line.includes(set.backgroundId)&&line.includes((celestial?'celestial':'draconic')+'.scene.background')),set.name+' granted background uses actual showcase art');
  ok(frameArt.split('\n').some(line=>line.includes(set.borderId)&&line.includes(celestial?'celestial_border_standard.webp':'draconic.standardBorder')),set.name+' granted frame uses actual showcase art');
 }
@@ -55,13 +51,12 @@ ok(stage.includes('borderArt?.border??directFrame??'), 'customization preview mu
 // Sectioning is a presentation-only partition: never manufacture hidden rows or change ownership.
 const row=(kind:WardrobeRow['kind'],id:string,unlocked=true,clear=false):WardrobeRow=>({kind,id,name:id,group:'Fixture',unlocked,equipped:false,clear});
 for(const set of PREMIUM_PROFILE_COSMETICS){
- for(const piece of [row('scene',set.backgroundId),row('frame',set.borderId),row('effect',set.effectId),row('pet',set.petId)])ok(wardrobeAnimatedSetPiece(piece),set.name+' animated set piece '+piece.kind);
- for(const fallback of [row('scene',set.fallbackBackgroundId),row('frame',set.fallbackBorderId),row('pet',set.fallbackPetId)])ok(!wardrobeAnimatedSetPiece(fallback),'ordinary fallback artwork is not labeled animated');
+ for(const piece of [row('scene',set.backgroundId),row('frame',set.borderId),row('effect',set.effectId)])ok(wardrobeAnimatedSetPiece(piece),set.name+' animated set piece '+piece.kind);
+ for(const fallback of [row('scene',set.fallbackBackgroundId),row('frame',set.fallbackBorderId)])ok(!wardrobeAnimatedSetPiece(fallback),'ordinary fallback artwork is not labeled animated');
 }
 for(const ids of [CELESTIAL_IDS,DRACONIC_IDS]){
  ok(wardrobeAnimatedSetPiece(row('scene',ids.background)),'private scene alias is grouped');
  ok(wardrobeAnimatedSetPiece(row('frame',ids.border)),'private frame alias is grouped');
- ok(wardrobeAnimatedSetPiece(row('pet',ids.pet)),'private pet alias is grouped');
 }
 for(const effect of PROFILE_ALL_EFFECTS){
  ok(wardrobeAnimatedSetPiece(row('frame',effect.borderId)),'animated border definition is grouped');

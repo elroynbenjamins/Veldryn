@@ -1,5 +1,5 @@
 {
-  "status": "accepted artwork, pending runtime wiring",
+  "status": "Approved source bytes imported into runtime paths; new normal and Luxe grants require coordinated activation; female guild shop entry pending server registration.",
   "assets": [
     {
       "id": "cosmetic:amethyst-sanctum:portrait-female",
@@ -15,7 +15,8 @@
         12,
         465,
         500
-      ]
+      ],
+      "gitBlobSha": "ebe6887a9d128f527bcb534a3ea68e1baefd3a12"
     },
     {
       "id": "cosmetic:amethyst-sanctum:portrait-male",
@@ -31,7 +32,8 @@
         13,
         478,
         499
-      ]
+      ],
+      "gitBlobSha": "aad92e9e2a8a048c8f1c6fc825bff6e0d1dd05ac"
     },
     {
       "id": "cosmetic:nightreaver:portrait-female",
@@ -47,7 +49,8 @@
         12,
         472,
         500
-      ]
+      ],
+      "gitBlobSha": "e51328345a3c9fa6a557e6df1890d7c3c899418c"
     },
     {
       "id": "cosmetic:nightreaver:portrait-male",
@@ -63,7 +66,8 @@
         12,
         477,
         500
-      ]
+      ],
+      "gitBlobSha": "2ca1d40925513537a726b104b6fd605c8bed772f"
     },
     {
       "id": "cosmetic:sunforged-crown:portrait-female",
@@ -79,7 +83,8 @@
         12,
         462,
         500
-      ]
+      ],
+      "gitBlobSha": "041a3a6c89a57bf4633b2c99c56281905a52b831"
     },
     {
       "id": "cosmetic:sunforged-crown:portrait-male",
@@ -95,7 +100,8 @@
         12,
         484,
         499
-      ]
+      ],
+      "gitBlobSha": "95e95d05e784fa03490ade646b2f9ef23f95e0f2"
     },
     {
       "id": "cosmetic:briarbound:portrait-ranger",
@@ -112,7 +118,8 @@
         464,
         500
       ],
-      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes."
+      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes.",
+      "gitBlobSha": "bc1365cef4717437bf498c5b46dd667164f9cb6c"
     },
     {
       "id": "cosmetic:briarbound:portrait-warden",
@@ -129,7 +136,8 @@
         489,
         500
       ],
-      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes."
+      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes.",
+      "gitBlobSha": "ac71574511d17c26e65ae7ba39cfd4ad0546dcf4"
     },
     {
       "id": "cosmetic:frostbound:portrait-oracle",
@@ -146,7 +154,8 @@
         474,
         500
       ],
-      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes."
+      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes.",
+      "gitBlobSha": "c578bdea18d7baaea1b1ddf8abcdd3e77c1a6a15"
     },
     {
       "id": "cosmetic:frostbound:portrait-warden",
@@ -163,7 +172,8 @@
         491,
         500
       ],
-      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes."
+      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes.",
+      "gitBlobSha": "73757276e5774134d992420fdaad5f250da3ae9a"
     },
     {
       "id": "cosmetic:amberglass:portrait-duelist",
@@ -180,7 +190,8 @@
         465,
         500
       ],
-      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes."
+      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes.",
+      "gitBlobSha": "d3f4b19017433334af7f3a96be368a335685cad6"
     },
     {
       "id": "cosmetic:amberglass:portrait-vanguard",
@@ -197,7 +208,8 @@
         497,
         500
       ],
-      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes."
+      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes.",
+      "gitBlobSha": "fc06ceb7d4c7db9fc0581567d42e751aa7757a7e"
     },
     {
       "id": "cosmetic:tideborne:portrait-siren",
@@ -214,7 +226,8 @@
         483,
         500
       ],
-      "integrationNote": "Retained cosmetic ID; update the existing Wave 2 portrait mapping from PNG to WebP. No ownership changes."
+      "integrationNote": "Retained cosmetic ID; update the existing Wave 2 portrait mapping from PNG to WebP. No ownership changes.",
+      "gitBlobSha": "66bc1587dff65fc17cbf3739a5392a7f85800071"
     },
     {
       "id": "cosmetic:tideborne:portrait-corsair",
@@ -231,7 +244,8 @@
         485,
         500
       ],
-      "integrationNote": "Retained cosmetic ID; update the existing Wave 2 portrait mapping from PNG to WebP. No ownership changes."
+      "integrationNote": "Retained cosmetic ID; update the existing Wave 2 portrait mapping from PNG to WebP. No ownership changes.",
+      "gitBlobSha": "0c9f1a9196b547f6873e1be582fa3f6434020a11"
     },
     {
       "id": "cosmetic:crimson-oath:portrait-justicar",
@@ -248,7 +262,8 @@
         471,
         500
       ],
-      "integrationNote": "Retained cosmetic ID; update the existing Wave 2 portrait mapping from PNG to WebP. No ownership changes."
+      "integrationNote": "Retained cosmetic ID; update the existing Wave 2 portrait mapping from PNG to WebP. No ownership changes.",
+      "gitBlobSha": "3e14e8f5efab6d9178399c6038dbffe28f377e32"
     },
     {
       "id": "cosmetic:crimson-oath:portrait-knight",
@@ -265,10 +280,11 @@
         489,
         500
       ],
-      "integrationNote": "Retained cosmetic ID; update the existing Wave 2 portrait mapping from PNG to WebP. No ownership changes."
+      "integrationNote": "Retained cosmetic ID; update the existing Wave 2 portrait mapping from PNG to WebP. No ownership changes.",
+      "gitBlobSha": "9ea53da3e39ddf334466c7efff8d5c5f6d4fe7d2"
     },
     {
-      "id": null,
+      "id": "ascendant-paradox-eternal-portrait-female",
       "candidateKey": "paradox-eternal:portrait-female",
       "file": "paradox-eternal/female.webp",
       "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/paradox-eternal-female.webp",
@@ -283,10 +299,11 @@
         473,
         500
       ],
-      "note": "Art approved; Luxe portrait registry ID and final repository path need verification before wiring."
+      "note": "Art approved; Luxe portrait registry ID and final repository path need verification before wiring.",
+      "gitBlobSha": "8d9c01d29ba8b3470d36b54e68dd8c9933bff725"
     },
     {
-      "id": null,
+      "id": "ascendant-paradox-eternal-portrait-male",
       "candidateKey": "paradox-eternal:portrait-male",
       "file": "paradox-eternal/male.webp",
       "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/paradox-eternal-male.webp",
@@ -301,7 +318,8 @@
         487,
         500
       ],
-      "note": "Art approved; Luxe portrait registry ID and final repository path need verification before wiring."
+      "note": "Art approved; Luxe portrait registry ID and final repository path need verification before wiring.",
+      "gitBlobSha": "06485d90e2b07483886d745c2ce89546f8df1668"
     },
     {
       "id": "starter:hooded-ranger",
@@ -318,7 +336,8 @@
         488,
         500
       ],
-      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership.",
+      "gitBlobSha": "bdfd2e45524a9642ae9b921577a19ec040633e95"
     },
     {
       "id": "starter:armored-sentinel",
@@ -335,7 +354,8 @@
         491,
         500
       ],
-      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership.",
+      "gitBlobSha": "a8a120ce9318c33e8c8ac618d84f05c2968d61b6"
     },
     {
       "id": "starter:masked-spellcaster",
@@ -352,7 +372,8 @@
         478,
         500
       ],
-      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership.",
+      "gitBlobSha": "73342275d2fef0b4d97dbd30e410a7c770163acd"
     },
     {
       "id": "starter:traveling-alchemist",
@@ -369,7 +390,8 @@
         483,
         500
       ],
-      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership.",
+      "gitBlobSha": "b1bdcbaada54bf3235ab45a1d72557ab9884ae30"
     },
     {
       "id": "starter:dawn-priestess",
@@ -386,7 +408,8 @@
         468,
         500
       ],
-      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership.",
+      "gitBlobSha": "e0b23f9146130da50cd9b14398bdcd18e169afa2"
     },
     {
       "id": "starter:stonebound-explorer",
@@ -403,7 +426,8 @@
         492,
         500
       ],
-      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership.",
+      "gitBlobSha": "b525b01fe2e576da3d4533a46670e38cb94d8369"
     },
     {
       "id": "starter:gilded-duelist",
@@ -420,7 +444,8 @@
         482,
         500
       ],
-      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership.",
+      "gitBlobSha": "5bb34509ea7fddc02d5bddb6395293acf0808c3b"
     },
     {
       "id": "starter:runic-scholar",
@@ -437,7 +462,8 @@
         490,
         500
       ],
-      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership.",
+      "gitBlobSha": "7366763475ff52040b82b9d356fcbc74f4baee0b"
     },
     {
       "id": "starter:dune-warden",
@@ -454,7 +480,8 @@
         471,
         500
       ],
-      "integrationNote": "Replace existing artwork at same path; preserve existing ID, unlock and ownership."
+      "integrationNote": "Replace existing artwork at same path; preserve existing ID, unlock and ownership.",
+      "gitBlobSha": "ba699880e53bbbd941d18aff224db2037eb269bc"
     },
     {
       "id": "dungeon:asterfall:wardens-lantern",
@@ -471,7 +498,8 @@
         477,
         500
       ],
-      "integrationNote": "Replace existing artwork at same path; preserve existing ID, unlock and ownership."
+      "integrationNote": "Replace existing artwork at same path; preserve existing ID, unlock and ownership.",
+      "gitBlobSha": "fb9b245105d782949b828abe88aff08aa2eda14b"
     },
     {
       "id": "dungeon:sunscar:solar-vault-key",
@@ -488,7 +516,8 @@
         475,
         500
       ],
-      "integrationNote": "Replace existing artwork at same path; preserve existing ID, unlock and ownership."
+      "integrationNote": "Replace existing artwork at same path; preserve existing ID, unlock and ownership.",
+      "gitBlobSha": "bee41193299c6b26f82071d43221126e8f13370f"
     },
     {
       "id": "dungeon:frostmarch:resonant-bell",
@@ -505,7 +534,8 @@
         491,
         500
       ],
-      "integrationNote": "Replace existing artwork at same path; preserve existing ID, unlock and ownership."
+      "integrationNote": "Replace existing artwork at same path; preserve existing ID, unlock and ownership.",
+      "gitBlobSha": "bd39b6753c3681a3bd4e9762ef4ae2283896bcf3"
     },
     {
       "id": "event:veilbreak-2026-lantern-warden",
@@ -522,7 +552,8 @@
         489,
         500
       ],
-      "integrationNote": "Replace runtime artwork; preserve existing event ID, ownership and unlock. Synchronize source PNG if needed."
+      "integrationNote": "Replace runtime artwork; preserve existing event ID, ownership and unlock. Synchronize source PNG if needed.",
+      "gitBlobSha": "b410530bfb251e6736c3de147760ae072277bd36"
     },
     {
       "id": "event:veilbreak-2026-pumpkin-moon",
@@ -539,7 +570,8 @@
         468,
         500
       ],
-      "integrationNote": "Replace runtime artwork with approved pumpkin mascot; preserve existing event ID, ownership and unlock. Synchronize source PNG if needed."
+      "integrationNote": "Replace runtime artwork with approved pumpkin mascot; preserve existing event ID, ownership and unlock. Synchronize source PNG if needed.",
+      "gitBlobSha": "3730e151704deb42f75f79a6191e060cc1b97439"
     },
     {
       "id": "guild:stormwatch-crest",
@@ -556,7 +588,8 @@
         486,
         500
       ],
-      "integrationNote": "Replace old crest art and display name with Guildmaster \u2014 Male; keep existing icon ID and icon_guild SKU to preserve ownership and purchases."
+      "integrationNote": "Replace old crest art and display name with Guildmaster — Male; keep existing icon ID and icon_guild SKU to preserve ownership and purchases.",
+      "gitBlobSha": "bca576fe604192b7c03cb62c55b0e354408892b7"
     },
     {
       "id": "guild:guildmaster-female",
@@ -573,10 +606,11 @@
         476,
         500
       ],
-      "integrationNote": "Proposed new icon ID and SKU icon_guild_female; register in client and authoritative guild shop catalogue; same guild level 4 and 1000 tokens, one-time account purchase. ID pending integration verification."
+      "integrationNote": "Proposed new icon ID and SKU icon_guild_female; register in client and authoritative guild shop catalogue; same guild level 4 and 1000 tokens, one-time account purchase. ID pending integration verification.",
+      "gitBlobSha": "8e9620ba2c5505bc9b4f9b99d1a98d0b8b4099d9"
     },
     {
-      "id": null,
+      "id": "ascendant-sakura-enchantment-portrait-male",
       "candidateKey": "sakura-enchantment:portrait-male",
       "file": "sakura-enchantment/male.webp",
       "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/sakura-enchantment-male.webp",
@@ -591,10 +625,11 @@
         498,
         500
       ],
-      "note": "Approved artwork; new Luxe portrait registry ID and final repository path need verification before wiring."
+      "note": "Approved artwork; new Luxe portrait registry ID and final repository path need verification before wiring.",
+      "gitBlobSha": "8a89dee5c978473ccdbbf42e9a923973c1215feb"
     },
     {
-      "id": null,
+      "id": "ascendant-sakura-enchantment-portrait-female",
       "candidateKey": "sakura-enchantment:portrait-female",
       "file": "sakura-enchantment/female.webp",
       "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/sakura-enchantment-female.webp",
@@ -609,10 +644,11 @@
         499,
         500
       ],
-      "note": "Approved artwork; new Luxe portrait registry ID and final repository path need verification before wiring."
+      "note": "Approved artwork; new Luxe portrait registry ID and final repository path need verification before wiring.",
+      "gitBlobSha": "82e71174de1ebacff7a4687d3dcdaaca76a3a34e"
     },
     {
-      "id": null,
+      "id": "ascendant-draconic-dominion-portrait-male",
       "candidateKey": "draconic-dominion:portrait-male",
       "file": "draconic-dominion/male.webp",
       "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/draconic-dominion-male.webp",
@@ -627,10 +663,11 @@
         499,
         500
       ],
-      "note": "Approved wingless artwork; new Luxe portrait registry ID and final repository path need verification before wiring."
+      "note": "Approved wingless artwork; new Luxe portrait registry ID and final repository path need verification before wiring.",
+      "gitBlobSha": "50f1a59c2254929127d5e96559a3d5c5822823a9"
     },
     {
-      "id": null,
+      "id": "ascendant-draconic-dominion-portrait-female",
       "candidateKey": "draconic-dominion:portrait-female",
       "file": "draconic-dominion/female.webp",
       "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/draconic-dominion-female.webp",
@@ -645,10 +682,11 @@
         498,
         500
       ],
-      "note": "Approved wingless artwork; new Luxe portrait registry ID and final repository path need verification before wiring."
+      "note": "Approved wingless artwork; new Luxe portrait registry ID and final repository path need verification before wiring.",
+      "gitBlobSha": "3989d99a5c8e83c368aa5e91b9d931ac3ae967a0"
     },
     {
-      "id": null,
+      "id": "ascendant-stormforged-sovereign-portrait-male",
       "candidateKey": "stormforged-sovereign:portrait-male",
       "file": "stormforged-sovereign/male.webp",
       "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/stormforged-sovereign-male.webp",
@@ -663,10 +701,11 @@
         488,
         500
       ],
-      "note": "Approved artwork; new Luxe portrait registry ID and final repository path need verification before wiring."
+      "note": "Approved artwork; new Luxe portrait registry ID and final repository path need verification before wiring.",
+      "gitBlobSha": "7db3c640760ed1c3a4413c18f1432863499e776f"
     },
     {
-      "id": null,
+      "id": "ascendant-stormforged-sovereign-portrait-female",
       "candidateKey": "stormforged-sovereign:portrait-female",
       "file": "stormforged-sovereign/female.webp",
       "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/stormforged-sovereign-female.webp",
@@ -681,7 +720,8 @@
         490,
         500
       ],
-      "note": "Approved artwork; new Luxe portrait registry ID and final repository path need verification before wiring."
+      "note": "Approved artwork; new Luxe portrait registry ID and final repository path need verification before wiring.",
+      "gitBlobSha": "a3f1c5b868dd3124f041915fde3789611209ec93"
     }
   ],
   "guildShopIntegration": {

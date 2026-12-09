@@ -39,7 +39,8 @@ for(const name of [
  'GUILD_UNIT_003_Dawncall_Herald',
 ])expectWebp(`apps/mobile/assets/guild-token-shop/companions/${name}.webp`);
 expectWebp('apps/mobile/assets/guild-token-shop/guild-token.webp');
-expectPng('apps/mobile/assets/profile-icons-v1/guild-stormwatch-crest.png',128,128);
+expectWebp('apps/mobile/assets/profile-icons-v1/guildmaster-male.webp');
+expectWebp('apps/mobile/assets/profile-icons-v1/guildmaster-female.webp');
 for(const id of ['silver','emerald','royal'])expectPng(`apps/mobile/assets/profile-borders/guild-border-${id}.png`,512,512);
 
 const shopArt=read('apps/mobile/src/theme/guild-token-shop-art.ts');

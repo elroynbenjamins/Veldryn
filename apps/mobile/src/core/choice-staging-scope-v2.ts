@@ -9,3 +9,8 @@ function choiceScopeV2(expectedUrl:string,input:{enabled:boolean;url:string|unde
 
 export function stagingChoiceScopeV2(input:Parameters<typeof choiceScopeV2>[1]){return choiceScopeV2(CHOICE_STAGING_URL_V2,input);}
 export function productionChoiceScopeV2(input:Parameters<typeof choiceScopeV2>[1]){return choiceScopeV2(CHOICE_PRODUCTION_URL_V2,input);}
+
+/** Production is discovered by authenticated server preflight, including Expo Go
+ * where EAS profile environment variables are not injected. An explicit false
+ * (or malformed value) remains a client-side kill switch. */
+export function productionChoiceClientEnabledV2(setting:string|undefined){return setting===undefined||setting==='true';}

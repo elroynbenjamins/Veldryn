@@ -35,3 +35,15 @@ export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameStat
  if(!Number.isSafeInteger(row.buildRevision)||Number(row.buildRevision)<1||row.classId!==c.classId||row.policyVersion!==CONSTELLATION_POLICY_VERSION_V2||!Array.isArray(row.nodes))return fail('read_build');
  return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects:compileGameplayTreeV2(c.classId,combinedClassCombatSkillProgress(c).level,row.nodes)};
 }
+
+/** New encounter reservations freeze current stats. Unlike offline claims,
+ * no elapsed legacy activity interval is reinterpreted here. */
+export async function readEncounterTreeV2(services:{rpc:Rpc;statTreeAuthorityFromMs?:number},accountId:string,state:GameState,version:number,serverNow=Date.now()){
+ const from=services.statTreeAuthorityFromMs;
+ if(!Number.isSafeInteger(from)||from!<=0||!Number.isFinite(serverNow)||serverNow<from!)return undefined;
+ // Only server-loaded state is accepted by callers. Older saves can lack
+ // the redundant account marker; the SQL checks the actual relational owner.
+ if(state.account.longTermAccountScopeId&&state.account.longTermAccountScopeId!==accountId)return fail('scope');
+ const scoped={...state,account:{...state.account,longTermAccountScopeId:accountId}};
+ return readGameplayTreeV2(services.rpc,accountId,scoped,version);
+}

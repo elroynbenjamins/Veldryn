@@ -1,5 +1,5 @@
 import {skillAffinityModifiers} from './class-skill-affinities';
-import {itemDef} from '../content/items';
+import {itemDef,isMergedGemItemId} from '../content/items';
 import {gemFamilyV2,gemItemIdV2,rawGemItemIdV2,gemRecipeIdV2,GEM_GRADE_LABEL_V2} from '../content/gems-v2';
 import {GEM_GRADE_LABEL_V1,MOBILE_GEM_FAMILIES_V1,mobileGemFamilyV1,mobileGemItemIdV1,mobileRawGemItemIdV1,type MobileGemGradeV1,normalizeGemRollPercentV1,gemRolledValueV1,gemValueRangeV1} from '../content/gems-v1';
 import type {ClassId,GameState,ItemStack} from './types';
@@ -85,6 +85,11 @@ export function combinedGemQuantityV1(state:GameState,itemId:string){return gemS
  * named slot.
  */
 export function equippedCanonicalSocketsV1(state:GameState){
+ return equippedGemSocketsForCutoverV2(state,false);
+}
+/** Exact saved socket selection, optionally including recognized merged gems.
+ * Reading their identities does not grant their combat effects. */
+export function equippedGemSocketsForCutoverV2(state:GameState,includeMerged=true){
  if(!state.character)return [] as Array<{equipmentItemId:string;statGemId?:string;effectGemId?:string;statGemRollPercent?:number;effectGemRollPercent?:number}>;
  const instances=craftedGearInstances(state);
  return Object.entries(state.character.equipment).flatMap(([key,equipmentItemId])=>{
@@ -104,8 +109,8 @@ export function equippedCanonicalSocketsV1(state:GameState){
   const ids=Array.isArray(raw?.gemIds)?raw.gemIds:[];
   const selectedStat=valid(raw?.statGemId,'stat')??ids.find(id=>valid(id,'stat'));
   const selectedEffect=valid(raw?.effectGemId,'effect')??ids.find(id=>valid(id,'effect'));
-  const statGemId=canonicalGemMetaV1(selectedStat??'')?selectedStat:undefined;
-  const effectGemId=canonicalGemMetaV1(selectedEffect??'')?selectedEffect:undefined;
+  const statGemId=canonicalGemMetaV1(selectedStat??'')||(includeMerged&&isMergedGemItemId(selectedStat??''))?selectedStat:undefined;
+  const effectGemId=canonicalGemMetaV1(selectedEffect??'')||(includeMerged&&isMergedGemItemId(selectedEffect??''))?selectedEffect:undefined;
   return [{equipmentItemId,statGemId,effectGemId,statGemRollPercent:normalizeGemRollPercentV1(raw?.statGemRollPercent),effectGemRollPercent:normalizeGemRollPercentV1(raw?.effectGemRollPercent)}];
  });
 }

@@ -1290,6 +1290,18 @@ export function recoverOrphanedFaithPractice(state:GameState,nowMs:number):GameS
 }
 
 export function claimActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview):{state:GameState;reward:RewardBundle}{
+ // A claim may split an offline interval around meal expiry or queue handoffs.
+ // Keep the rate frozen through every segment, and advance it only after the
+ // outer claim has actually moved the settlement cursor.
+ const cursor=state.activity?.lastClaimAtMs;
+ const result=claimActivityWithQueue(state,nowMs,boundaryReview,rateReview);
+ const current=result.state.activity;
+ if(current&&gatheringActivityKind(current.kind)&&accountExplorationProgress(result.state)&&cursor!==undefined&&current.lastClaimAtMs>cursor){
+  result.state={...result.state,activity:{...current,explorationGatheringLevel:nextExplorationGatheringLevel(result.state)}};
+ }
+ return result;
+}
+function claimActivityWithQueue(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview):{state:GameState;reward:RewardBundle}{
  state=recoverOrphanedFaithPractice(state,nowMs);
  const source=state.activity;
  if(!source||(!source.queueManaged&&!state.character?.activityQueue?.length))return claimActivitySegment(state,nowMs,boundaryReview,rateReview);
@@ -1416,7 +1428,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
     const skills=state.skills.map(x=>x.skillId===state.activity!.kind?{...x,xp:x.xp+reward.xp,level:levelFromXp(x.xp+reward.xp)}:x);
     const routed=routeRewards(recovering,reward.items,settledAtMs);
     const exploredRouteIds=state.activity.kind==='exploration'&&reward.kills>0?[...new Set([...(state.exploredRouteIds??[]),state.activity.targetId])]:(state.exploredRouteIds??[]);
-    const nextBase={...recovering,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...(reward.explorationDiscoveries??[])])],exploredRouteIds,activity:idleWindow.shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,progressFraction:reward.nextProgressFraction,...(gatheringActivityKind(state.activity.kind)&&settledAtMs>state.activity.lastClaimAtMs?{explorationGatheringLevel:nextExplorationGatheringLevel(state)}:{})}} as GameState;
+    const nextBase={...recovering,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...(reward.explorationDiscoveries??[])])],exploredRouteIds,activity:idleWindow.shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,progressFraction:reward.nextProgressFraction}} as GameState;
     const next=commitDailySupplyTimedBoost(nextBase,supply);
     const progression=applyTrustedLongTermProgression(next,[{kind:'gathering',contentId:state.activity.targetId,units:reward.kills,startedAtMs:state.activity.lastClaimAtMs}],reward,settledAtMs,{accountId:longTermAccountScope(state),eventId:`activity:${state.character.id}:${state.activity.targetId}:${state.activity.lastClaimAtMs}:${settledAtMs}`}).state;
     const gatherActions=['mining','woodcutting','fishing','herbalism'].includes(state.activity.kind)?Math.max(0,Math.floor(reward.kills)):0;

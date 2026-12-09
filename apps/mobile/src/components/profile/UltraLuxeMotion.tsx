@@ -2,7 +2,7 @@ import {memo,type ReactNode} from 'react';
 import {Animated,StyleSheet,View,type ImageSourcePropType} from 'react-native';
 import {CelestialBorderLight} from './CelestialBorderLight';
 import {DraconicBorderLight} from './DraconicBorderLight';
-import {FX_POINTS,LOOP_PHASE,SIGNATURE_PHASE,SIGNATURE_CURVE_PHASE,SIGNATURE_CURVE_ENERGY,shiftClosed,AWAKENING_CURVES} from '../../core/ultra-luxe-motion';
+import {FX_POINTS,LOOP_PHASE,SIGNATURE_PHASE,SIGNATURE_CURVE_PHASE,SIGNATURE_CURVE_ENERGY,shiftClosed,AWAKENING_CURVES,draconicHeatTrack} from '../../core/ultra-luxe-motion';
 const GLOW=require('../../../assets/ascendant/shared/soft_glow.webp') as ImageSourcePropType;
 const HAZE=require('../../../assets/ascendant/shared/drifting_haze.webp') as ImageSourcePropType;
 const light=(theme:'celestial'|'draconic')=>theme==='celestial'?'#ffdf9b':'#ff6928';
@@ -70,11 +70,10 @@ function CelestialAlignmentLines({clock,scale:k}:{clock:Clock;scale:number}){
 /** Narrow molten streaks and a rising heat plume in the open right-side scenery.
  * Layered authored ember/glow art supplies the texture; these are light channels, not smoke simulation. */
 function DraconicHeatChannels({clock,scale:k}:{clock:Clock;scale:number}){
- const energy=awakeningEnergy(clock,'draconic');
- const lift=clock.interpolate({inputRange:[...SIGNATURE_PHASE],outputRange:[0,0,-7*k,-23*k,-9*k,0]});
- return <>{[[227,174,29,-50],[261,177,31,-68],[292,169,27,-58]].map(([x,y,w,angle],i)=>
-  <Animated.Image key={i} source={GLOW} resizeMode="stretch" style={[pos(k,x,y,w,9),{tintColor:'#ff782c',opacity:Animated.multiply(energy,.9),transform:[{translateY:lift},{rotate:angle+'deg'},{scaleX:clock.interpolate({inputRange:[...SIGNATURE_PHASE],outputRange:[.65,.65,.95,1.3,.8,.65]})}]}]}/>
- )}</>;
+ return <>{[[227,174,29,-50],[261,177,31,-68],[292,169,27,-58]].map(([x,y,w,angle],i)=>{
+  const track=draconicHeatTrack(i);
+  return <Animated.Image key={i} source={GLOW} resizeMode="stretch" style={[pos(k,x,y,w,9),{tintColor:i===1?'#ffbf68':'#ff782c',opacity:clock.interpolate({inputRange:track.phase,outputRange:track.opacity}),transform:[{translateY:clock.interpolate({inputRange:track.phase,outputRange:track.lift.map(v=>v*k)})},{rotate:angle+'deg'},{scaleX:clock.interpolate({inputRange:track.phase,outputRange:track.stretch})}]}]}/>;
+ })}</>;
 }
 
 /** Closed perimeter paths and crest illumination, not over the readable identity area. */

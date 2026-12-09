@@ -2,7 +2,7 @@
  * deployed, approved Edge function name and exact policy version. Do not mount
  * before the authoritative server route and migration are ready. */
 import {randomUUID} from 'expo-crypto';
-import {CHOICE_STAGING_URL_V2,CHOICE_PRODUCTION_URL_V2} from '../core/choice-staging-scope-v2';
+import {CHOICE_STAGING_URL_V2,CHOICE_PRODUCTION_URL_V2,productionChoiceClientEnabledV2} from '../core/choice-staging-scope-v2';
 import {CONSTELLATION_POLICY_VERSION_V2} from '../core/stat-tree-concept-v2';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {supabase,edgeFunctionRegionHeaders} from './supabase';
@@ -41,6 +41,6 @@ export function createStagingChoiceRepositoryV2(scope:{accountId:string;characte
 /** Production candidate uses a separate function and pending-command namespace.
  * Do not enable a store build until the backend and combat release gates pass. */
 export function createProductionChoiceRepositoryV2(scope:{accountId:string;characterId:string;classId:string}){
- if(process.env.EXPO_PUBLIC_SUPABASE_URL!==CHOICE_PRODUCTION_URL_V2||process.env.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE!=='true')throw Error('choice_production_disabled');
+ if(process.env.EXPO_PUBLIC_SUPABASE_URL!==CHOICE_PRODUCTION_URL_V2||!productionChoiceClientEnabledV2(process.env.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE))throw Error('choice_production_disabled');
  return createOnlineChoiceLoadoutRepositoryV2({...scope,policyVersion:CONSTELLATION_POLICY_VERSION_V2,functionName:'choice-loadouts',newRequestId:randomUUID});
 }

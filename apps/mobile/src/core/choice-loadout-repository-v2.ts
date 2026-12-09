@@ -51,6 +51,8 @@ export class ChoiceLoadoutRepositoryV2{
    const v=this.accept(r);await this.pending.write(null);return v;
   }catch(e){if(e instanceof Rejected&&e.definitive)await this.pending.write(null);throw e;}
  }
+ /** Read-only eligibility probe. Deliberately never replays durable writes. */
+ probeAvailability(){return this.serial(()=>this.read());}
  refresh(){
   // Session/character-local single flight; a mutation establishes a new read boundary.
   if(this.refreshFlight)return this.refreshFlight;

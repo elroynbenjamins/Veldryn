@@ -32,6 +32,8 @@ assert(app.includes("dungeonFlowActive&&tab==='Coop'"),'Only the standalone dung
 assert(app.includes('{!immersiveDungeonFlow&&<GameTopBar'),'Active runs hide the global character and activity HUD');
 const activityBar=app.match(/showActivityBar=\{([^}]+)\}/)?.[1];
 assert(activityBar&&activityBar.split('&&').includes("tab!=='Coop'"),'The activity bar is hidden unconditionally on the entire Dungeon tab, including browser, loadout, shops and event details');
+assert(activityBar.split('&&').includes("tab!=='Events'")&&activityBar.endsWith('!featureHubShell.hideActivityBar'),'Seasonal and feature-specific chrome remains hidden');
+assert.match(activityBar,/!\(tab==='Guild'&&\(guildEventPageOpen\|\|guildInitialPve\|\|guildRaidScope===/);
 assert(app.includes("hideDock={uiV2Shell||tab==='PatchNotes'||tab==='ProfileCustomize'||tab==='Coop'||featureHubShell.hideGlobalChatDock||foodGuideActive}"),'Dungeon tab hides the global World chat dock so it cannot duplicate Live party chat');
 assert(run.includes("run.mode==='live'&&onChatSend&&!terminal?<CoopLiveChatBar"),'Only active Live runs show the dedicated party chat dock');
 assert(run.indexOf('<CoopLiveChatBar')>run.indexOf('</ExpeditionScreenShell>'),'Party chat stays docked below the dungeon scroll content');

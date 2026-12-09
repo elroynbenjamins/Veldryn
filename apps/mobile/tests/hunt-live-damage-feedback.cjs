@@ -7,6 +7,12 @@ const read=(name)=>fs.readFileSync(path.resolve(__dirname,'../src/components',na
 const hunt=read('HuntingPreview.tsx');
 const stage=read('BattleStage.tsx');
 
+// The hunting portrait uses the same unframed scene presentation as the monster.
+const playerFrame=hunt.match(/<Animated\.View style=\{\{([^{}]*?)transform:\[\s*\{translateX:playerStrike\.interpolate/);
+assert.ok(playerFrame,'Player portrait animation wrapper must remain present');
+assert.doesNotMatch(playerFrame[1],/border(?:Width|Color|Radius)|backgroundColor/,'No permanent circular frame or backing behind the hunting portrait');
+assert.ok(hunt.includes('<CharacterPortrait state={state} style={{width:72,height:72}}/>'),'Preserve the existing portrait size');
+
 // The hit cursor retains the previous strike while searching for a new foe.
 // A finished encounter must never trigger a phantom opening attack.
 assert.ok(hunt.includes('const hit=lastHit;'));

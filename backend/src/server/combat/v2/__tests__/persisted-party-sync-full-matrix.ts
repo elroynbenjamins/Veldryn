@@ -257,6 +257,32 @@ for(const specIndex of [0,1] as const)
         links:(sync.synchronizationReview?.active??[]).map(link=>link.id),
         baseline:terminal(base.combat),synchronized:terminal(sync.combat)});
     }
+    // A matched victory loss is not necessarily a survival failure. Compare
+    // the same frozen build, seed and roster in an extended diagnostic window,
+    // and the existing versioned full-range RNG review. Never replace the
+    // original 30s outcomes or their mandatory zero-loss assertion.
+    if(reviewWindowMs===30000&&base.combat.victory&&!sync.combat.victory){
+      const extended={...input,maxDurationMs:45000};
+      const longerBase=simulateUnifiedEquipmentPersistedPartyCombatV2(extended,builds,runtime,party,true,false,'tactical',requestedRngReviewPolicy);
+      const longerSync=simulateUnifiedEquipmentPersistedPartyCombatV2(extended,builds,runtime,party,true,true,'tactical',requestedRngReviewPolicy);
+      const summary=(r:CombatResult)=>({reason:r.reason,durationMs:r.durationMs,enemyHp:r.enemies.reduce((n,e)=>n+e.hp,0),playerHp:partyHp(r)});
+      console.log('PERSISTED_SYNC_LOSS_WINDOW '+JSON.stringify({caseId,seed,rngEvidencePolicy,originalWindowMs:reviewWindowMs,extendedWindowMs:extended.maxDurationMs,baseline:summary(longerBase.combat),synchronized:summary(longerSync.combat),releaseApproved:false}));
+      const originalTrace=diagnose(base.combat,sync.combat);
+      console.log('PERSISTED_SYNC_LOSS_TRACE '+JSON.stringify({caseId,seed,rngEvidencePolicy,firstActionDivergence:originalTrace.firstActionDivergence,baseline:originalTrace.base.players,synchronized:originalTrace.sync.players}));
+      if(balanceVersion!==PARTY_V2_FULL_RANGE_BALANCE_REVIEW){
+        const versionedParty={...party,balanceVersion:PARTY_V2_FULL_RANGE_BALANCE_REVIEW,
+          verifyPersisted: (binding,sources,digest)=>binding.combatInputDigest===digest&&binding.partyId===readyCheck.partyId&&binding.rosterRevision===readyCheck.rosterRevision&&binding.balanceVersion===PARTY_V2_FULL_RANGE_BALANCE_REVIEW&&sources.length===4} satisfies TrustedPersistedPartyExecutionV2;
+        const candidateBase=simulateUnifiedEquipmentPersistedPartyCombatV2(input,builds,runtime,versionedParty,true,false,'tactical');
+        const candidateSync=simulateUnifiedEquipmentPersistedPartyCombatV2(input,builds,runtime,versionedParty,true,true,'tactical');
+        assert.equal(candidateBase.partyPersistenceReview?.binding.balanceVersion,PARTY_V2_FULL_RANGE_BALANCE_REVIEW);
+        assert.equal(candidateSync.partyPersistenceReview?.binding.balanceVersion,PARTY_V2_FULL_RANGE_BALANCE_REVIEW);
+        assert.equal(candidateBase.combat.events[0].detail,ACTION_STREAM_RNG_QA_V2);
+        assert.equal(candidateSync.combat.events[0].detail,ACTION_STREAM_RNG_QA_V2);
+        assert.deepEqual(candidateBase.equipmentEvidence,candidateSync.equipmentEvidence);
+        assert.deepEqual(candidateBase.equipmentEvidence,base.equipmentEvidence);
+        console.log('PERSISTED_SYNC_LOSS_VERSIONED_COMPARISON '+JSON.stringify({caseId,seed,balanceVersion:PARTY_V2_FULL_RANGE_BALANCE_REVIEW,baseline:summary(candidateBase.combat),synchronized:summary(candidateSync.combat),releaseApproved:false}));
+      }
+    }
     const damageRatio=pct(partyDamage(sync.combat),partyDamage(base.combat));
     const healingRatio=pct(partyHealing(sync.combat),partyHealing(base.combat));
     // Damage totals saturate at enemy HP when both arms win. Report speed
@@ -350,6 +376,11 @@ console.log(JSON.stringify({
  caveat:'same-build relative uplift; synthetic review gear budgets are not final equal-CP certification',
 }));
 
+// Emit compact loss evidence before the large role calibration report, which can
+// obscure subsequent log lines in CI viewers. The release fence stays unchanged.
+const victoryLossCases=victoryTransitions.filter(row=>row.baseline.reason==='victory'&&row.synchronized.reason!=='victory');
+assert.equal(victoryLossCases.length,overall.victoryLosses,'victory-loss evidence must account for every lost victory');
+for(const row of victoryLossCases)console.log('PERSISTED_SYNC_VICTORY_LOSS '+JSON.stringify({rngEvidencePolicy,seedBatch,reviewWindowMs,...row}));
 const roleReport=summarizeRoleCalibrationV2(roleObservations);
 assert.equal(roleReport.observations,432*4);
 assert.equal(roleReport.cells.length,18*6);
@@ -364,7 +395,7 @@ console.log('PERSISTED_SYNC_TEMPO_EVIDENCE '+JSON.stringify({rngEvidencePolicy,s
 console.log('PERSISTED_SYNC_BALANCE_FENCES '+JSON.stringify({rngEvidencePolicy,seedBatch,damage:[.85,1.50],healing:[.80,1.60],violations:balanceViolations,victoryLosses:overall.victoryLosses}));
 assert.equal(victoryTransitions.length,overall.victoryGains+overall.victoryLosses);
 console.log('PERSISTED_SYNC_VICTORY_TRANSITIONS '+JSON.stringify({rngEvidencePolicy,seedBatch,reviewWindowMs,transitions:victoryTransitions,releaseApproved:false}));
-assert.equal(overall.victoryLosses,0,'Synchronization must not turn a matched baseline victory into a loss in this fixture');
+assert.equal(overall.victoryLosses,0,'Synchronization must not turn a matched baseline victory into a loss in this fixture: '+JSON.stringify(victoryLossCases));
 assert.equal(balanceViolations.length,0,'persisted Synchronization numerical outliers: '+JSON.stringify(balanceViolations));
 if(reviewWindowMs===30000){
  assert.ok(matchedVictoryTempoRatios.length>0,'long-window tempo evidence must include matched victories');

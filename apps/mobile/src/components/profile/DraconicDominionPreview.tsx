@@ -1,6 +1,6 @@
 import {LuxeCombatPower} from './LuxeCombatPower';
 import {luxeIdentityBoxes} from '../../core/luxe-showcase-identity-layout';
-import {useCosmeticMotionPolicy} from '../anim/motion';
+import {LOOP_NATIVE_DRIVER,useCosmeticMotionPolicy} from '../anim/motion';
 import {DraconicBorderLight} from './DraconicBorderLight';
 import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
 import {ULTRA_LUXE_CYCLE_MS} from '../../core/ultra-luxe-motion';
@@ -20,7 +20,7 @@ function useEmberClock(active:boolean,reduceMotion:boolean){
  useEffect(()=>{
   clock.stopAnimation();clock.setValue(0);
   if(!running)return;
-  const loop=Animated.loop(Animated.timing(clock,{toValue:1,duration:ULTRA_LUXE_CYCLE_MS,easing:Easing.linear,useNativeDriver:true,isInteraction:false}));
+  const loop=Animated.loop(Animated.timing(clock,{toValue:1,duration:ULTRA_LUXE_CYCLE_MS,easing:Easing.linear,useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false}));
   loop.start();return()=>{loop.stop();clock.stopAnimation();};
  },[running,clock]);
  return {clock,running};
@@ -42,7 +42,7 @@ export function DraconicDominionPreview({assets,alternatePetSource,petAccessibil
    {alternatePetSource?<Image source={alternatePetSource} fadeDuration={0} resizeMode="contain" style={box(B.alternate)}/>:null}
   </View>
   {alternatePetSource&&petAccessibilityLabel?<View accessible accessibilityLabel={petAccessibilityLabel} pointerEvents="none" style={box(B.alternate)}/>:null}
-  <LuxeCombatPower value={combatPower} ratio={k} accent="#f6bd75"/>
+  <LuxeCombatPower value={combatPower} ratio={k} theme="draconic"/>
   <View style={[box(identityBoxes.plate),s.plate]}/>
   <View style={[box(identityBoxes.portrait),s.portrait]}>{portrait}</View>
   <UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>

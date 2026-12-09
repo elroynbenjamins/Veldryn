@@ -10,6 +10,7 @@
   "tests/account-deletion-request-ui.cjs",
   ".core-build/apps/mobile/tests/equipment-bonus-rolls.js",
   ".core-build/apps/mobile/tests/resource-codex.js",
+  "tests/resource-codex-workshop.cjs",
   ".core-build/apps/mobile/tests/recipe-codex.js",
   ".core-build/apps/mobile/tests/unlock-inbox.js",
   ".core-build/apps/mobile/tests/companion-training-roster.js",

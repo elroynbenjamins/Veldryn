@@ -46417,13 +46417,13 @@ var ADVANCED_MONSTER_REGIONS = /* @__PURE__ */ new Set(["King's Road", ...SUNSCA
 function asterfallRawGemDrop(monster) {
   if (monster.boss || monster.level < 4 || monster.level > 25) return void 0;
   const familyId = monster.level >= 20 ? monster.attack >= monster.defense * 1.8 ? "stat_keen" : "stat_potent" : monster.level >= 16 ? monster.attack >= monster.defense * 1.7 ? "stat_precision" : "stat_ward" : monster.level >= 10 ? monster.attack >= monster.defense * 1.7 ? "stat_swift" : "stat_iron" : monster.attack >= monster.defense * 1.7 ? "stat_might" : "stat_vitality";
-  const chance = monster.level >= 20 ? 6e-3 : monster.level >= 16 ? 55e-4 : monster.level >= 10 ? 5e-3 : 4e-3;
+  const chance = monster.level >= 20 ? 15e-4 : monster.level >= 16 ? 1375e-6 : monster.level >= 10 ? 125e-5 : 1e-3;
   return { itemId: mobileRawGemItemIdV1(familyId, 1), chance, min: 1, max: 1 };
 }
 var enhancementDrops = (monster) => {
   if (monster.boss) return [{ itemId: "TEMPERING_DUST", chance: 1, min: 8, max: 14 }, { itemId: "TEMPERING_CORE", chance: 1, min: 1, max: 2 }, { itemId: "EMBERHEART_GEM", chance: 1e-3, min: 1, max: 1 }, { itemId: "WARDHEART_GEM", chance: 1e-3, min: 1, max: 1 }, { itemId: "VITALITY_HEART_GEM", chance: 1e-3, min: 1, max: 1 }];
   const raw2 = asterfallRawGemDrop(monster), gem2 = raw2 ? [raw2] : [];
-  if (monster.level >= 20) return [{ itemId: "TEMPERING_DUST", chance: 0.18, min: 1, max: 2 }, { itemId: monster.attack >= monster.defense * 1.7 ? "EMBER_SHARD" : monster.defense >= monster.attack * 0.65 ? "WARD_SHARD" : "VITALITY_SHARD", chance: 4e-3, min: 1, max: 1 }, ...gem2];
+  if (monster.level >= 20) return [{ itemId: "TEMPERING_DUST", chance: 0.18, min: 1, max: 2 }, { itemId: monster.attack >= monster.defense * 1.7 ? "EMBER_SHARD" : monster.defense >= monster.attack * 0.65 ? "WARD_SHARD" : "VITALITY_SHARD", chance: 1e-3, min: 1, max: 1 }, ...gem2];
   if (monster.level >= 10) return [{ itemId: "TEMPERING_DUST", chance: 0.1, min: 1, max: 1 }, ...gem2];
   return monster.level >= 4 ? [{ itemId: "TEMPERING_DUST", chance: 0.05, min: 1, max: 1 }, ...gem2] : gem2;
 };
@@ -66288,7 +66288,7 @@ function findEffectGem(familyId) {
 
 // src/server/equipment/gems/gem-acquisition-v1.ts
 var GEM_SOURCE_POOLS_V1 = [
-  { id: "ZONE_006", kind: "enemy", regionId: "REG_002", families: ["stat_might", "stat_vitality", "effect_opening_strike", "effect_sustenance"], grade: 1, chance: 1875e-6 },
+  { id: "ZONE_006", kind: "enemy", regionId: "REG_002", families: ["stat_might", "stat_vitality", "effect_opening_strike", "effect_sustenance"], grade: 1, chance: 46875e-8 },
   { id: "ZONE_007", kind: "elite", regionId: "REG_002", families: ["stat_iron", "stat_piercing", "effect_predator", "effect_retaliation"], grade: 2, chance: 375e-5, pityAt: 240 },
   { id: "ZONE_008", kind: "elite", regionId: "REG_002", families: ["stat_precision", "stat_potent", "effect_ruin", "effect_mercy", "effect_opportunist"], grade: 2, chance: 375e-5, pityAt: 240 },
   { id: "ZONE_009", kind: "elite", regionId: "REG_002", families: ["stat_swift", "stat_ward", "effect_flow", "effect_benediction", "effect_aegis"], grade: 2, chance: 375e-5, pityAt: 240 },

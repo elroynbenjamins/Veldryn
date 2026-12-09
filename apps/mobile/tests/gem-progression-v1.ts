@@ -74,6 +74,12 @@ ok(dustAfter===dustBefore+1,'Dismantling a Cut gem should return exactly 1 Gem D
 // Dismantling must never bypass the recipe unlock, even when an entry is still visible.
 ok(!availableGemCombinesV1(state).some(row=>row.recipe.familyId==='effect_bulwark'&&row.recipe.fromGrade===1&&row.ready),'Dismantling must not unlock Effect Gem combining');
 ok(MONSTERS.some(monster=>monster.level>=4&&monster.level<=25&&monster.drops.some(drop=>drop.itemId.startsWith('raw_gem:')&&drop.itemId.endsWith(':g1'))),'Asterfall combat should provide an early unrefined Grade I gem path');
+// Assert final normalized hunt rates (raw gems are materials; legacy shards are gems).
+const ordinaryRawGemDrops=MONSTERS.filter(m=>!m.boss).flatMap(m=>m.drops.filter(d=>d.itemId.startsWith('raw_gem:')&&d.itemId.endsWith(':g1')));
+ok(ordinaryRawGemDrops.length>0&&ordinaryRawGemDrops.every(d=>d.chance>0&&d.chance<=.0015*.5*.95+1e-12&&d.min===1&&d.max===1),'Ordinary raw Grade I gems must stay within the reduced normalized base drop envelope');
+const legacyShardIds=new Set(['EMBER_SHARD','WARD_SHARD','VITALITY_SHARD']);
+const ordinaryLegacyShardDrops=MONSTERS.filter(m=>!m.boss).flatMap(m=>m.drops.filter(d=>legacyShardIds.has(d.itemId)));
+ok(ordinaryLegacyShardDrops.every(d=>d.chance<=.001*.95+1e-12&&d.min===1&&d.max===1),'Legacy shard drops must not bypass the ordinary gem supply reduction');
 let researchState={...state,skills:state.skills.map(row=>row.skillId==='enchanting'?{...row,level:25,xp:totalXpAtLevel(25)}:row)};
 const researchBeforeDust=researchState.inventory.stacks.find(row=>row.itemId==='GEM_DUST')?.quantity??0,researchBeforeGold=researchState.character!.gold,researchBeforeXp=researchState.skills.find(row=>row.skillId==='enchanting')!.xp;
 ok(availableGemResearchV1(researchState).some(row=>row.family?.familyId==='effect_flow'&&row.ready),'Found Effect Gem family should become researchable at Enchanting 25');

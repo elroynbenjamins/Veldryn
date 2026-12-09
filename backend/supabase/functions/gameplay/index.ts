@@ -58121,15 +58121,15 @@ function mitigation(defense) {
   return clamp8(defense / Math.max(1, defense + 110), 0, 0.72);
 }
 var FALLEN_KNIGHT_SKILL_KITS = {
-  IRONWARDEN: { damageShare: 0.08, guard: 0.55, pressure: 2.15, resilience: 1.28 },
-  BASTION: { damageShare: 0.06, guard: 0.42, followupGuard: 0.16, pressure: 2.31, resilience: 1.21 },
-  DREADGUARD: { damageShare: 0.1, guard: 0.45, recoverPrevented: 0.3, pressure: 1.78, resilience: 1.15 },
-  WAYFINDER: { damageShare: 0.33, strikeTune: 1.2, pressure: 0.36, resilience: 1.8 },
-  RAVAGER: { damageShare: 0.3, strikeTune: 1.12, pressure: 0.378, resilience: 1.9 },
-  HEXWEAVER: { damageShare: 0.35, pressure: 0.41, resilience: 1.8 },
-  KNIFE_DANCER: { damageShare: 0.35, strikeTune: 1.18, pressure: 0.41, resilience: 2 },
-  DAWNKEEPER: { damageShare: 0.18, heal: 0.8, pressure: 1.99, resilience: 1.15 },
-  STONECALLER: { damageShare: 0.26, guard: 0.5, recoverPrevented: 0.2, pressure: 1.6, resilience: 1.23 }
+  IRONWARDEN: { damageShare: 0.08, guard: 0.55, pressure: 2.58, resilience: 1.024 },
+  BASTION: { damageShare: 0.06, guard: 0.42, followupGuard: 0.16, pressure: 2.4832, resilience: 1.089 },
+  DREADGUARD: { damageShare: 0.1, guard: 0.45, recoverPrevented: 0.3, pressure: 2.1339, resilience: 1.1978 },
+  WAYFINDER: { damageShare: 0.33, strikeTune: 1.2, pressure: 0.396, resilience: 1.935 },
+  RAVAGER: { damageShare: 0.3, strikeTune: 1.12, pressure: 0.4063, resilience: 1.995 },
+  HEXWEAVER: { damageShare: 0.35, pressure: 0.4305, resilience: 1.98 },
+  KNIFE_DANCER: { damageShare: 0.35, strikeTune: 1.18, pressure: 0.4202, resilience: 2.1 },
+  DAWNKEEPER: { damageShare: 0.18, heal: 0.8, pressure: 1.99, resilience: 1.2075 },
+  STONECALLER: { damageShare: 0.26, guard: 0.5, recoverPrevented: 0.2, pressure: 1.68, resilience: 1.2915 }
 };
 function classSkillDamageShare(classId) {
   return Object.prototype.hasOwnProperty.call(FALLEN_KNIGHT_SKILL_KITS, classId) ? FALLEN_KNIGHT_SKILL_KITS[classId].damageShare : 0;
@@ -58181,8 +58181,8 @@ var SAND_TYRANT_ENCOUNTER = {
   maxDurationMs: 1e5,
   phase2At: 0.66,
   phase3At: 0.33,
-  pressure: { IRONWARDEN: 4.42, BASTION: 5.5, DREADGUARD: 3.45, WAYFINDER: 0.508, RAVAGER: 0.52, HEXWEAVER: 0.515, KNIFE_DANCER: 0.565, DAWNKEEPER: 4.18, STONECALLER: 2.71 },
-  resilience: { IRONWARDEN: 1.3, BASTION: 1.01, DREADGUARD: 1.19, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.18, STONECALLER: 1.11 },
+  pressure: { IRONWARDEN: 5.5569, BASTION: 5.6375, DREADGUARD: 4.9251, WAYFINDER: 0.5461, RAVAGER: 0.5351, HEXWEAVER: 0.735, KNIFE_DANCER: 0.5791, DAWNKEEPER: 4.18, STONECALLER: 2.523 },
+  resilience: { IRONWARDEN: 0.9692, BASTION: 1.01, DREADGUARD: 1.0271, WAYFINDER: 1.65, RAVAGER: 1.7914, HEXWEAVER: 1.7177, KNIFE_DANCER: 1.845, DAWNKEEPER: 1.357, STONECALLER: 1.3453 },
   basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
   heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900 },
   collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250 },
@@ -58200,6 +58200,12 @@ var SAND_TYRANT_ENCOUNTER = {
     victory: "The Sand Tyrant falls.",
     defeat: "The sandstorm drives you back from the Crown."
   }
+};
+var REGIONAL_STORY_BOSS_BALANCE_VERSION = "regional-story-boss-20261209-v2";
+var SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER = {
+  ...SAND_TYRANT_ENCOUNTER,
+  pressure: { IRONWARDEN: 4.42, BASTION: 5.5, DREADGUARD: 3.45, WAYFINDER: 0.508, RAVAGER: 0.52, HEXWEAVER: 0.515, KNIFE_DANCER: 0.565, DAWNKEEPER: 4.18, STONECALLER: 2.71 },
+  resilience: { IRONWARDEN: 1.3, BASTION: 1.01, DREADGUARD: 1.19, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.18, STONECALLER: 1.11 }
 };
 var FROST_WYRM_ENCOUNTER = {
   id: "BOSS_003",
@@ -60269,11 +60275,11 @@ function fallenKnightGearReadiness(state) {
 }
 var SAND_TYRANT_EXPECTED_GEAR_TIER = 4;
 function sandTyrantGearReadiness(state) {
-  return storyBossGearReadiness(state, SAND_TYRANT_EXPECTED_GEAR_TIER, equippedGearTier);
+  return storyBossGearReadiness(state, SAND_TYRANT_EXPECTED_GEAR_TIER, equippedGearTier, "regional");
 }
 var FROST_WYRM_EXPECTED_GEAR_TIER = 5;
 function frostWyrmGearReadiness(state) {
-  return storyBossGearReadiness(state, FROST_WYRM_EXPECTED_GEAR_TIER, equippedGearTier);
+  return storyBossGearReadiness(state, FROST_WYRM_EXPECTED_GEAR_TIER, equippedGearTier, "final");
 }
 function equippedGearTier(itemId) {
   const tier = itemDef(itemId).equipmentTier;
@@ -60281,13 +60287,14 @@ function equippedGearTier(itemId) {
   const match = /^T([1-9])[PX]_/.exec(itemId);
   return match ? Number(match[1]) : 0;
 }
-function storyBossGearReadiness(state, expectedTier, tierOf) {
+function storyBossGearReadiness(state, expectedTier, tierOf, checkpoint = "early") {
   const tierGap = regionalEquippedTierGap(state, expectedTier, tierOf);
+  const outputPenalty = checkpoint === "final" ? 0.3 : checkpoint === "regional" ? 0.24 : 0.15, incomingPenalty = checkpoint === "final" ? 0.5 : checkpoint === "regional" ? 0.4 : 0.25;
   return {
     tierGap,
-    outgoingDamageMultiplier: Math.max(0.7, 1 - tierGap * 0.15),
-    actionSpeedMultiplier: Math.max(0.7, 1 - tierGap * 0.15),
-    incomingDamageMultiplier: 1 + tierGap * 0.25
+    outgoingDamageMultiplier: Math.max(0.7, 1 - tierGap * outputPenalty),
+    actionSpeedMultiplier: Math.max(0.7, 1 - tierGap * outputPenalty),
+    incomingDamageMultiplier: 1 + tierGap * incomingPenalty
   };
 }
 function fallenKnightTonic(state, tonicId) {
@@ -66697,10 +66704,14 @@ function storyBossReplayCues(battle, playerName) {
   return [...important, ...sampled].sort((a, b) => a.atMs - b.atMs).slice(0, 24);
 }
 function resolveStoryBossReservationV1(reservation, seed) {
-  const snapshot2 = reservation.player.storyBossSnapshot;
+  const reservedPlayer = reservation.player;
+  const snapshot2 = reservedPlayer.storyBossSnapshot;
   const boss2 = STORY_BOSSES_V1[reservation.contentId];
   if (!boss2 || !snapshot2 || typeof snapshot2 !== "object") return void 0;
-  const battle = simulateStoryBossBattle(boss2.encounter, snapshot2, seed, "story");
+  const version = reservedPlayer.storyBossBalanceVersion;
+  if (version !== void 0 && version !== REGIONAL_STORY_BOSS_BALANCE_VERSION) throw new Error("unknown_story_boss_balance_version");
+  const encounter = version === void 0 && reservation.contentId === "BOSS_002" ? SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER : boss2.encounter;
+  const battle = simulateStoryBossBattle(encounter, snapshot2, seed, "story");
   const healingDone = battle.events.reduce((total, event) => total + (event.type === "class_skill" && event.skillKind === "heal" ? event.amount ?? 0 : 0), 0);
   return {
     victory: battle.won,
@@ -66739,7 +66750,7 @@ var OnlineRegionalCombatRuntimeV1 = class {
     if (!access.allowed) throw new GameplayError(access.reason ?? "regional_encounter_locked", 403);
     const role = deriveRole(loadout.classId), snapshot2 = { ...loadout.stats, role };
     const storyBoss = STORY_BOSSES_V1[encounter.contentId];
-    const extra = storyBoss ? { storyBossSnapshot: storyBoss.snapshot(game.state, tonic), ...tonic ? { storyBossTonicId: tonic.id } : {} } : void 0;
+    const extra = storyBoss ? { storyBossSnapshot: storyBoss.snapshot(game.state, tonic), storyBossBalanceVersion: REGIONAL_STORY_BOSS_BALANCE_VERSION, ...tonic ? { storyBossTonicId: tonic.id } : {} } : void 0;
     const store = new RpcRegionalCombatStore(this.services, accountId);
     const reservation = await startRegionalCombatV1({
       store,

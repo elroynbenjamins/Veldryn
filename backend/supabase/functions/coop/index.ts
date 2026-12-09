@@ -50669,6 +50669,44 @@ var JOURNAL_ACHIEVEMENTS_V42 = [
 // ../apps/mobile/src/core/daily-supplies.ts
 var DAILY_SUPPLY_CHARGE_SECONDS = 2 * 60 * 60;
 
+// ../apps/mobile/src/core/story-boss.ts
+var SAND_TYRANT_ENCOUNTER = {
+  id: "BOSS_002",
+  name: "The Sand Tyrant",
+  level: 45,
+  hp: 2e5,
+  attack: 120,
+  defense: 60,
+  secondary: { accuracy: 0.93, evasion: 0.05, critChance: 0.08, critMultiplier: 1.6, haste: 0.03 },
+  maxDurationMs: 1e5,
+  phase2At: 0.66,
+  phase3At: 0.33,
+  pressure: { IRONWARDEN: 5.5569, BASTION: 5.6375, DREADGUARD: 4.9251, WAYFINDER: 0.5461, RAVAGER: 0.5351, HEXWEAVER: 0.735, KNIFE_DANCER: 0.5791, DAWNKEEPER: 4.18, STONECALLER: 2.523 },
+  resilience: { IRONWARDEN: 0.9692, BASTION: 1.01, DREADGUARD: 1.0271, WAYFINDER: 1.65, RAVAGER: 1.7914, HEXWEAVER: 1.7177, KNIFE_DANCER: 1.845, DAWNKEEPER: 1.357, STONECALLER: 1.3453 },
+  basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
+  heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900 },
+  collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250 },
+  text: {
+    start: "The Sand Tyrant rises from the dunes.",
+    phase2Id: "CROWN_OF_PILLARS",
+    phase2Telegraph: "Crown of Pillars rising",
+    phase2Label: "PHASE II \xB7 Crown of Pillars",
+    phase3Id: "TYRANT_SANDSTORM",
+    phase3Telegraph: "The Tyrant Sandstorm closes in",
+    phase3Label: "PHASE III \xB7 Tyrant Sandstorm",
+    enrageId: "SANDSTORM_COLLAPSE",
+    enrageTelegraph: "The sandstorm collapses inward.",
+    enrageLabel: "Sandstorm Collapse",
+    victory: "The Sand Tyrant falls.",
+    defeat: "The sandstorm drives you back from the Crown."
+  }
+};
+var SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER = {
+  ...SAND_TYRANT_ENCOUNTER,
+  pressure: { IRONWARDEN: 4.42, BASTION: 5.5, DREADGUARD: 3.45, WAYFINDER: 0.508, RAVAGER: 0.52, HEXWEAVER: 0.515, KNIFE_DANCER: 0.565, DAWNKEEPER: 4.18, STONECALLER: 2.71 },
+  resilience: { IRONWARDEN: 1.3, BASTION: 1.01, DREADGUARD: 1.19, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.18, STONECALLER: 1.11 }
+};
+
 // ../apps/mobile/src/core/game.ts
 var BASE_OFFLINE_CAP_HOURS = 8;
 var OFFLINE_CAP_SECONDS = BASE_OFFLINE_CAP_HOURS * 60 * 60;

@@ -6,6 +6,19 @@ import type {WardrobeEquipped} from './profile-wardrobe';
 import type {GameCommand} from './game-commands';
 export const ULTRA_LUXE_FULL_SET_COMMAND='ultra_luxe_full_set';
 export const ULTRA_LUXE_REQUEST_PREFIX='luxe_full_set_';
+export const ULTRA_LUXE_UNDO_COMMAND='ultra_luxe_full_set_undo';
+export const ULTRA_LUXE_UNDO_PREFIX='luxe_undo_set_';
+export type LuxeUndoToken={accountId:string;characterId:string;equipRequestId:string};
+export function validLuxeEquipReceipt(id:unknown):id is string{return typeof id==='string'&&/^luxe_full_set_[A-Za-z0-9_-]{16,80}$/.test(id);}
+export function ultraLuxeUndoCommand(token:LuxeUndoToken):GameCommand{
+ if(!token.accountId||!token.characterId||!validLuxeEquipReceipt(token.equipRequestId))throw Error('invalid_full_set_undo_token');
+ return {type:ULTRA_LUXE_UNDO_COMMAND,args:{characterId:token.characterId,equipRequestId:token.equipRequestId}};
+}
+export function ultraLuxeUndoRequestId(key:string){
+ if(!/^[A-Za-z0-9_-]{16,80}$/.test(key))throw Error('invalid_full_set_request_key');
+ return ULTRA_LUXE_UNDO_PREFIX+key;
+}
+export function isLuxeCommand(type:unknown){return type===ULTRA_LUXE_FULL_SET_COMMAND||type===ULTRA_LUXE_UNDO_COMMAND;}
 export function canonicalUltraLuxeCollection(id:unknown){
  if(typeof id!=='string'||!ultraLuxeFullSetNamePreset(id))return undefined;
  return id.startsWith('ascendant-')?id:'ascendant-'+id;

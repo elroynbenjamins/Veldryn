@@ -1,5 +1,5 @@
 import {confirmUltraLuxeFullSetReadback,type FullSetPlan} from '../core/ultra-luxe-full-set-name';
-import {ultraLuxeFullSetCommand} from '../core/ultra-luxe-full-set-command';
+import {ultraLuxeFullSetCommand,ultraLuxeUndoCommand,type LuxeUndoToken} from '../core/ultra-luxe-full-set-command';
 import {invalidatePlayerIdentity} from './player-identity-cache';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {AppState} from 'react-native';
@@ -121,6 +121,13 @@ export function useOnlineGame(){
   if(result!=='confirmed')throw new Error(result==='superseded'?'Full set selection has since changed.':'Full set equip could not be confirmed.');
   return next;
  };
+ const undoUltraLuxeFullSet=async(token:LuxeUndoToken)=>{
+  if(!fullSetReleased||!repo||active.current!==repo||repo.accountId!==token.accountId||repo.snapshot?.state.character?.id!==token.characterId)throw Error('Full set undo unavailable for this character.');
+  const next=await execute(ultraLuxeUndoCommand(token));
+  if(active.current!==repo||next.accountId!==token.accountId||next.state.character?.id!==token.characterId||next.ultraLuxeNameSelection?.accountId!==token.accountId||next.ultraLuxeBadgeSelection?.accountId!==token.accountId)throw Error('Full set undo could not be confirmed.');
+  invalidatePlayerIdentity(repo.accountId);
+  return next;
+ };
  const refreshSnapshot=useCallback(async()=>{await refresh();},[refresh]);
  // After an external guild inventory mutation, do not reuse a read started before the receipt.
  const refreshAfterExternalWrite=useCallback(async()=>{
@@ -128,5 +135,5 @@ export function useOnlineGame(){
   if(!repo||active.current!==repo||commandSaving.current===repo)throw new Error('Gameplay state is changing. Refresh again.');
   const next=await refresh();if(!next||active.current!==repo||await repo.hasPending())throw new Error('Inventory refresh was not confirmed.');
  },[repo,refresh]);
- return {snapshot:snapshot?.accountId===accountId? snapshot:null,loading,busy,error,pending,foregroundRevision,refresh:refreshSnapshot,refreshAfterExternalWrite,refreshCommerce,execute,saveNameStyle,equipUltraLuxeFullSet:fullSetReleased?equipUltraLuxeFullSet:undefined};
+ return {snapshot:snapshot?.accountId===accountId? snapshot:null,loading,busy,error,pending,foregroundRevision,refresh:refreshSnapshot,refreshAfterExternalWrite,refreshCommerce,execute,saveNameStyle,equipUltraLuxeFullSet:fullSetReleased?equipUltraLuxeFullSet:undefined,undoUltraLuxeFullSet:fullSetReleased?undoUltraLuxeFullSet:undefined};
 }

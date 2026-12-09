@@ -1,4 +1,4 @@
-import {canonicalUltraLuxeCollection,ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_REQUEST_PREFIX,ULTRA_LUXE_FULL_SET_DEFINITIONS} from '../../apps/mobile/src/core/ultra-luxe-full-set-command';
+import {canonicalUltraLuxeCollection,ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_REQUEST_PREFIX,ULTRA_LUXE_FULL_SET_DEFINITIONS,ULTRA_LUXE_UNDO_COMMAND,validLuxeEquipReceipt} from '../../apps/mobile/src/core/ultra-luxe-full-set-command';
 import {ultraLuxeGradient} from '../../apps/mobile/src/core/ultra-luxe-name-gradients';
 import type {GameState} from '../../apps/mobile/src/core/types';
 
@@ -52,5 +52,24 @@ export async function executeUltraLuxeFullSetCommand(services:FullSetCommandServ
   !Number.isSafeInteger(gameplay.version)||!object(gameplay.state))throw new FullSetCommandError('full_set_readback_invalid',503);
  // Normalize the existing load response's missing accountId on replay. The
  // authenticated session and service-owned name projection already match.
- return {replayed:result.replayed,gameplay:{...gameplay,accountId},nameSelection:names,badgeSelection:badge};
+ return {replayed:result.replayed,gameplay:{...gameplay,accountId},nameSelection:names,badgeSelection:badge,undoEquipRequestId:result.undoEquipRequestId===body.requestId?body.requestId:null};
+}
+
+/** Undo accepts only a server journal receipt and current gameplay revision. */
+export async function executeUltraLuxeUndoCommand(services:FullSetCommandServices,accountId:string,raw:unknown){
+ if(!services.enabled)throw new FullSetCommandError('feature_not_released',403);
+ if(!accountId)throw new FullSetCommandError('auth_required',401);
+ const body=object(raw),cmd=object(body?.command),a=object(cmd?.args);
+ if(!body||!cmd||!a||!exactKeys(body,['requestId','expectedVersion','command'])||
+  !exactKeys(cmd,['type','args'])||!exactKeys(a,['characterId','equipRequestId'])||cmd.type!==ULTRA_LUXE_UNDO_COMMAND||
+  typeof body.requestId!=='string'||!/^luxe_undo_set_[A-Za-z0-9_-]{16,80}$/.test(body.requestId)||
+  typeof body.expectedVersion!=='number'||!Number.isSafeInteger(body.expectedVersion)||body.expectedVersion<0||
+  typeof a.characterId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a.characterId)||
+  !validLuxeEquipReceipt(a.equipRequestId))throw new FullSetCommandError('invalid_full_set_undo_request');
+ const requestHash=await services.hash(JSON.stringify([ULTRA_LUXE_UNDO_COMMAND,body.expectedVersion,a.characterId,a.equipRequestId]));
+ const result=object(await services.rpc('undo_ultra_luxe_full_set_server_v1',{p_account_id:accountId,p_character_id:a.characterId,p_equip_request_id:a.equipRequestId,p_expected_version:body.expectedVersion,p_request_id:body.requestId,p_request_hash:requestHash}));
+ const gameplay=object(result?.gameplay),names=object(result?.nameSelection),badge=object(result?.badgeSelection);
+ if(!result||!gameplay||!names||names.accountId!==accountId||!badge||badge.accountId!==accountId||typeof badge.selectedId!=='string'||
+  (gameplay.accountId!==undefined&&gameplay.accountId!==accountId)||typeof result.replayed!=='boolean'||!Number.isSafeInteger(gameplay.version)||!object(gameplay.state))throw new FullSetCommandError('full_set_undo_readback_invalid',503);
+ return {replayed:result.replayed,gameplay:{...gameplay,accountId},nameSelection:names,badgeSelection:badge,undoEquipRequestId:null};
 }

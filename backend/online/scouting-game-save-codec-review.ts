@@ -93,5 +93,6 @@ export function applyScoutingGameReview(game:GameState,before:ScoutingTransactio
  if(!same(b.companionOverflow,a.companionOverflow))result.account.companionOverflow=a.companionOverflow;
  if(b.companionMasteryXp!==a.companionMasteryXp)result.account.companionMasteryXp=a.companionMasteryXp;
  if(!same(b.companionUnlockProgress,a.companionUnlockProgress))result.account.companionUnlockProgress=a.companionUnlockProgress;
+ result.account={...result.account,longTermAccountScopeId:a.account.accountId,explorationProgress:{version:1,accountId:a.account.accountId,xp:amount(a.account.xp),retainedSlots:a.account.retainedSlots}};
  return result;
 }

@@ -1,3 +1,4 @@
+import './story-boss-calibration-diagnostics';
 import {assert} from './test-assert';
 import {CLASSES} from '../src/content/classes';
 import {challengeFallenKnight,effectiveStats,fallenKnightGearReadiness,previewFallenKnightBattle} from '../src/core/game';

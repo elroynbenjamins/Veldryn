@@ -55,6 +55,7 @@ export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
   if(!uuid.test(accountId)||!uuid.test(characterId))fail('scope');
   if(command&&!/^[A-Za-z0-9_:-]{1,128}$/.test(command.requestId))fail('request_id');
   if(encounter&&(command||!/^[A-Za-z0-9_:-]{1,128}$/.test(encounter.reservationId)||!/^[A-Za-z0-9_:-]{1,128}$/.test(encounter.actorId)||typeof encounter.persist!=='function'))fail('encounter_scope');
+  encounter=encounter?{...encounter}:undefined;
   // Snapshot before any asynchronous work. Exact canonical fingerprint includes slot and revision.
   const mutation=command?structuredClone(command):undefined;
   const fingerprint=mutation?enemyV2SnapshotDigest(mutation.request):null;

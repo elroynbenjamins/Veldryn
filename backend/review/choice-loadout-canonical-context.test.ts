@@ -252,7 +252,10 @@ async function main(){
  await assert.rejects(readGameplayTreeV2(async <T>()=>({...savedRow,gameRevision:8}) as T,A,equipped,9),/read_scope/);
  await assert.rejects(readGameplayTreeV2(async <T>()=>({...savedRow,nodes:['foreign-node']}) as T,A,equipped,9),/node_identity/);
  assert.equal(await readGameplayTreeV2(async <T>()=>({...savedRow,buildRevision:null,nodes:null,policyVersion:null}) as T,A,equipped,9),undefined);
- console.log('PASS: saved tree server projection, all-class compiler parity and stale/foreign/invalid rejection');
+ assert.equal(await readGameplayTreeV2(async <T>()=>({...savedRow,nodes:null,slotEmpty:true}) as T,A,equipped,9),undefined);
+ await assert.rejects(readGameplayTreeV2(async <T>()=>({...savedRow,nodes:null,slotEmpty:false}) as T,A,equipped,9),/read_build/);
+ await assert.rejects(readGameplayTreeV2(async <T>()=>({...savedRow,nodes:false,slotEmpty:true}) as T,A,equipped,9),/read_build/);
+ console.log('PASS: saved tree server projection, all-class compiler parity, empty slots and stale/foreign/invalid rejection');
  assert.deepEqual(await readCanonicalChoiceCommerceV2(tx,scope,game()),{premiumSlots:1,existingActivitySlotCount:2});
  let activity:ChoiceActivityEvidenceV2={accountId:A,characterId:C,gameRevision:'9',checked:CHOICE_ACTIVITY_GUARDS_V2,busyReason:null};
  const resolve=createCanonicalChoiceContextResolverV2({resolveCombatSlots:async(_tx,e)=>{assert.deepEqual(e.legacyPresetIndices,[4]);assert.equal(e.combatMapping.decision,'unassigned');assert.equal(e.existingActivitySlotCount,2);return [0,1];},readActivity:async()=>activity});

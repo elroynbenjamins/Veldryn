@@ -13,6 +13,7 @@ import {expeditionEncounterPreview} from '../src/server/combat/expedition-combat
 import type {CoopDecisionCommand,CoopRole} from '../src/shared/coop-types';
 import {deriveOnlineCoopLoadout,onlineCoopLoadoutHash,ONLINE_COOP_BALANCE_VERSION} from './coop-loadout';
 import {GameplayError,type GameplayServices} from './gameplay';
+import {frostfallRewardScale} from '../src/server/expeditions/frostfall-endurance';
 import {readFrostfallPracticeEventId} from './frostfall-preview-practice';
 import {promotedEventCurrency} from '../../apps/mobile/src/content/event-currency-promotion';
 
@@ -49,7 +50,7 @@ export function projectOnlineEventRun(run:EventRun,version:number,liveEventId:st
   stateVersion:version,decisionId:run.currentNodeId,decisionRevision:version,
   ...(run.graph.generatorVersion==='event-route-v5-endurance-v2'&&current?{endurance:{normalRoomsCleared:Math.min(run.graph.preBossNodeCount,Math.max(0,current.kind==='boss'||run.phase==='failed'?current.depth-1:current.depth)),maxNormalRooms:run.graph.preBossNodeCount},practiceOnly:run.practiceOnly===true,...(run.prelaunchPractice?{prelaunchPractice:true as const}:{})}:{}),
   team:run.players.map((member,index)=>{const state=run.persistentState.actors[member.id],companionId=(member.tags??[]).find(tag=>tag.startsWith('companion:'))?.slice('companion:'.length),bodyTag=(member.tags??[]).find(tag=>tag.startsWith('body:'))?.slice('body:'.length),bodyPresentation=bodyTag==='female'?'female' as const:bodyTag==='male'?'male' as const:undefined;return{memberId:member.id,displayName:member.name,role:role(member.role),classId:member.classId??'',bodyPresentation,companionId,kind:index===0?'controller' as const:member.id.startsWith('npc:qmode:')?'npc' as const:'echo' as const,effectiveLevel:member.level,currentHp:state?.hp??member.stats.maxHp,maximumHp:member.stats.maxHp,downed:state?.downed??false};}),
-  options,mechanic,objective,bossMechanic,bossRecap,lastCombat:projectCombatReplay(run.lastResolution),lastRoomOutcome:publicCoopRoomOutcome(run.lastResolution?.nodeId,run.lastResolution?.result.summary),settlement:{status:run.settlement,rewardMarks:run.rewardMarks??(run.practiceOnly?0:promotedEventCurrency(liveEventId,eventTierRewardMarks(definition,run.tier??1)+mechanic.rewardBonus+objective.rewardBonus,serverNow))},
+  options,mechanic,objective,bossMechanic,bossRecap,lastCombat:projectCombatReplay(run.lastResolution),lastRoomOutcome:publicCoopRoomOutcome(run.lastResolution?.nodeId,run.lastResolution?.result.summary),settlement:{status:run.settlement,rewardMarks:run.rewardMarks??(run.practiceOnly?0:promotedEventCurrency(liveEventId,Math.round((eventTierRewardMarks(definition,run.tier??1)+mechanic.rewardBonus+objective.rewardBonus)*frostfallRewardScale(run.graph)),serverNow))},
  };
 }
 

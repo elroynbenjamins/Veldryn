@@ -78,13 +78,13 @@ function asterfallRawGemDrop(monster:MonsterDef):MonsterDef['drops'][number]|und
       :monster.level>=10
         ?(monster.attack>=monster.defense*1.7?'stat_swift':'stat_iron')
         :(monster.attack>=monster.defense*1.7?'stat_might':'stat_vitality');
-  const chance=monster.level>=20?.006:monster.level>=16?.0055:monster.level>=10?.005:.004;
+  const chance=monster.level>=20?.0015:monster.level>=16?.001375:monster.level>=10?.00125:.001;
   return {itemId:mobileRawGemItemIdV1(familyId,1),chance,min:1,max:1};
 }
 const enhancementDrops=(monster:MonsterDef):MonsterDef['drops']=>{
   if(monster.boss)return [{itemId:'TEMPERING_DUST',chance:1,min:8,max:14},{itemId:'TEMPERING_CORE',chance:1,min:1,max:2},{itemId:'EMBERHEART_GEM',chance:.001,min:1,max:1},{itemId:'WARDHEART_GEM',chance:.001,min:1,max:1},{itemId:'VITALITY_HEART_GEM',chance:.001,min:1,max:1}];
   const raw=asterfallRawGemDrop(monster),gem=raw?[raw]:[];
-  if(monster.level>=20)return [{itemId:'TEMPERING_DUST',chance:.18,min:1,max:2},{itemId:monster.attack>=monster.defense*1.7?'EMBER_SHARD':monster.defense>=monster.attack*.65?'WARD_SHARD':'VITALITY_SHARD',chance:.004,min:1,max:1},...gem];
+  if(monster.level>=20)return [{itemId:'TEMPERING_DUST',chance:.18,min:1,max:2},{itemId:monster.attack>=monster.defense*1.7?'EMBER_SHARD':monster.defense>=monster.attack*.65?'WARD_SHARD':'VITALITY_SHARD',chance:.001,min:1,max:1},...gem];
   if(monster.level>=10)return [{itemId:'TEMPERING_DUST',chance:.10,min:1,max:1},...gem];
   return monster.level>=4?[{itemId:'TEMPERING_DUST',chance:.05,min:1,max:1},...gem]:gem;
 };

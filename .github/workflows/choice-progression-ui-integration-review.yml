@@ -112,6 +112,14 @@ jobs:
       - run: pnpm --dir backend install --frozen-lockfile
       - run: pnpm --dir backend exec esbuild review/choice-loadout-canonical-context.test.ts --bundle --platform=node --format=cjs --outfile=choice-context-test.cjs
       - run: node backend/choice-context-test.cjs
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-staging-http.test.ts --bundle --platform=node --format=cjs --outfile=choice-http-test.cjs
+      - run: node backend/choice-http-test.cjs
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-staging-edge.ts --bundle --platform=node --format=esm --external:npm:* --outfile=choice-loadouts-staging/index.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: choice-loadouts-staging-edge
+          path: backend/choice-loadouts-staging/index.ts
+          if-no-files-found: error
   isolated-server:
     runs-on: ubuntu-latest
     timeout-minutes: 15

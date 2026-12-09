@@ -9,7 +9,14 @@ import {profileCosmeticsTester} from './profile-cosmetic-access';
 import type {GameState} from './types';
 import {frostfallRewardsDiscoverable,FROSTFALL_2026_EVENT_ID} from './frostfall-reward-visibility';
 
-type ProfileIconCatalogRow={id:string;name:string;group:string;source:string;monsterId?:string;bossId?:string;artworkReady?:boolean};
+type ProfileIconCatalogRow={id:string;name:string;group:string;source:string;artworkReady?:boolean};
+
+/** Avatar retirement only: never filter actual pets, companions or monsters. */
+export function isRetiredProfileIcon(id:string|undefined|null):boolean{
+ return !!id&&(id.startsWith('creature:')||id.startsWith('companion:')||id.startsWith('pet:')||id==='event:pumpkin-piglet'||id==='event:harvest-guardian');
+}
+const fallbackProfileIcon=(state:GameState)=>'class:'+(initialIconCharacter(state)?.classId??state.character?.classId??'IRONWARDEN');
+
 
 /** Event portraits with a concrete source in the shared profile artwork registry. */
 export const EVENT_PROFILE_ICON_ARTWORK_IDS=new Set([
@@ -30,7 +37,6 @@ export const PROFILE_ICON_CATALOG:readonly ProfileIconCatalogRow[] = [
  {id:'starter:gilded-duelist',name:'Gilded Duelist',group:'Starter',source:'Available from the start.'},
  {id:'starter:runic-scholar',name:'Runic Scholar',group:'Starter',source:'Available from the start.'},
  {id:'starter:dune-warden',name:'Dune Warden',group:'Starter',source:'Available from the start.'},
- {id:'creature:FALLEN_KNIGHT',name:'Fallen Knight',group:'Combat',source:'Defeat the Fallen Knight.',bossId:'FALLEN_KNIGHT'},
  {id:'guild:stormwatch-crest',name:'Stormwatch Crest',group:'Guild',source:'Guild Token Shop · Guild Level 4'},
  ...PROFILE_COSMETIC_PORTRAITS.map(row=>({id:row.id,name:row.name,group:'Cosmetics',source:wave2SetFor('icon',row.id)?'Cosmetics set · Account ownership':'Cosmetics set · Tester access',artworkReady:row.artworkReady})),
  ...DUNGEON_SHOP_PROFILE_ICONS_V1.map(row=>({id:row.id,name:row.name,group:'Dungeon',source:'Dungeon Marks Shop · '+row.region})),
@@ -47,7 +53,8 @@ function initialIconCharacter(state:GameState){
 }
 export function accountProfileIconId(state:GameState):string{
  const first=initialIconCharacter(state);
- return state.account.profileIconId??first?.profileIconId??(first?'class:'+first.classId:state.character?.profileIconId??'class:'+(state.character?.classId??'IRONWARDEN'));
+ const id=state.account.profileIconId??first?.profileIconId??(first?'class:'+first.classId:state.character?.profileIconId??'class:'+(state.character?.classId??'IRONWARDEN'));
+ return isRetiredProfileIcon(id)?fallbackProfileIcon(state):id;
 }
 /** Preserve the account choice across all character projections and legacy clients. */
 function mirrorProfileIcon(state:GameState,id:string):GameState{
@@ -62,21 +69,18 @@ export function profileIconCollection(state:GameState,nowMs=Date.now()):ProfileI
  const rosterClasses=new Set([state.character?.classId??'IRONWARDEN',...(state.otherCharacters??[]).map(row=>row.character.classId)]);
  const base=CLASSES.filter(row=>rosterClasses.has(row.id)||selected===`class:${row.id}`).map(row=>({id:`class:${row.id}`,name:row.name,group:'Class',source:'Your account character class.',unlocked:true,artworkReady:true,selected:selected===`class:${row.id}`}));
  const owned=new Set(state.account.unlockedProfileIconIds??[]);
- const characters=[state.character,...(state.otherCharacters??[]).map(row=>row.character)];
  const tester=profileCosmeticsTester(state);
  const portraits=PROFILE_ICON_CATALOG.filter(row=>!wave2SetFor('icon',row.id)||wave2Owned(state.account,'icon',row.id)).filter(row=>(row.group!=='Dungeon'||DUNGEON_MARKS_SHOP_RELEASED||owned.has(row.id))&&(row.group!=='Cosmetics'||PROFILE_COSMETICS_STORE_RELEASED||tester||owned.has(row.id))).map(row=>{const artworkReady=row.group==='Cosmetics'&&tester&&!wave2SetFor('icon',row.id)?true:row.artworkReady??true;return {...row,artworkReady,selected:selected===row.id,unlocked:
-  row.group==='Starter'||(artworkReady&&owned.has(row.id))
-  ||(row.monsterId!==undefined&&(state.account.monsterMasteryPoints?.[row.monsterId!]??0)>=10)
-  ||(row.bossId!==undefined&&state.defeatedBossIds.includes(row.bossId))}});
+  row.group==='Starter'||(artworkReady&&owned.has(row.id))}});
  const known=new Set<string>(portraits.map(row=>row.id));
  const rewards=LIVE_EVENT_CATALOG.flatMap(event=>[...CLASSES.flatMap(c=>event.milestones(c.id).map(row=>row.reward)),...event.shop.map(row=>row.reward),...event.communityMilestones.flatMap(row=>row.reward?[row.reward]:[]),...event.discoveries.map(row=>row.reward)]);
  const frostfallIds=new Set(LIVE_EVENT_CATALOG.filter(event=>event.id===FROSTFALL_2026_EVENT_ID).flatMap(event=>[...CLASSES.flatMap(c=>event.milestones(c.id).map(row=>row.reward)),...event.shop.map(row=>row.reward),...event.communityMilestones.flatMap(row=>row.reward?[row.reward]:[]),...event.discoveries.map(row=>row.reward)]).filter(row=>row.kind==='profile_icon').map(row=>row.id));
  const revealFrostfall=frostfallRewardsDiscoverable(state.account,nowMs);
- const events=[...new Map(rewards.filter(row=>row.kind==='profile_icon'&&!known.has(row.id)&&(!frostfallIds.has(row.id)||owned.has(row.id)||revealFrostfall)).map(row=>[row.id,row])).values()];
+ const events=[...new Map(rewards.filter(row=>row.kind==='profile_icon'&&!isRetiredProfileIcon(row.id)&&!known.has(row.id)&&(!frostfallIds.has(row.id)||owned.has(row.id)||revealFrostfall)).map(row=>[row.id,row])).values()];
  const privateIcons=ownedUltraLuxeIcons(state).map(row=>({...row,group:'Ascendant',source:'Private account grant.',unlocked:true,artworkReady:true,selected:selected===row.id}));
  return [...base,...privateIcons,...portraits,...events.map(row=>({id:row.id,name:row.name,group:'Event',source:'Earned festival reward.',unlocked:owned.has(row.id),artworkReady:EVENT_PROFILE_ICON_ARTWORK_IDS.has(row.id),selected:selected===row.id}))];
 }
-export function canUseProfileIcon(state:GameState,id:string){return PROFILE_ICON_CATALOG.some(row=>row.id===id&&row.group==='Starter')||profileIconCollection(state).some(row=>row.id===id&&row.unlocked);}
+export function canUseProfileIcon(state:GameState,id:string){return !isRetiredProfileIcon(id)&&(PROFILE_ICON_CATALOG.some(row=>row.id===id&&row.group==='Starter')||profileIconCollection(state).some(row=>row.id===id&&row.unlocked));}
 export function selectProfileIcon(state:GameState,id:string):GameState{
  if(!state.character)throw new Error('Create a character before choosing a profile icon.');
  if(!canUseProfileIcon(state,id))throw new Error('This profile icon is not unlocked.');
@@ -86,7 +90,7 @@ export function normalizeProfileIcon(state:GameState):GameState{
  if(!state.character)return state;
  const first=initialIconCharacter(state);
  // Never silently seed an online multi-character account from its active hero.
- if(!state.account.profileIconId&&!first)return state;
+ if(!state.account.profileIconId&&!first&&!isRetiredProfileIcon(state.character.profileIconId))return state;
  const id=accountProfileIconId(state);
  return mirrorProfileIcon(state,canUseProfileIcon(state,id)?id:`class:${first?.classId??state.character.classId}`);
 }
@@ -95,6 +99,7 @@ export function normalizeProfileIcon(state:GameState):GameState{
 export function reconcileAccountProfileIcon(state:GameState):GameState{
  if(!state.character)return state;
  const id=state.account.profileIconId;
+ if(isRetiredProfileIcon(id)||(!id&&isRetiredProfileIcon(state.character.profileIconId)))return normalizeProfileIcon(state);
  // A private grant can be revoked between requests. Never restore a stripped portrait.
  if(id?.startsWith('ascendant-')&&!ownedUltraLuxeIcons(state).some(row=>row.id===id))return normalizeProfileIcon(state);
  return id?mirrorProfileIcon(state,id):normalizeProfileIcon(state);

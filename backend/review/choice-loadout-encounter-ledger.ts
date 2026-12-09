@@ -26,7 +26,7 @@ type Row={request_digest:string;snapshot_digest:string;payload:Frozen};
 type OutcomeRow={outcome_digest:string;receipt:Receipt};
 type RewardReceipt=Scope&{snapshotDigest:string;outcomeDigest:string;policyId:string;proof:ChoiceRewardCommitProofV2;digest:string};
 type RewardRow={receipt_digest:string;receipt:RewardReceipt};
-type RewardPolicy={policyId:string;approvedReview:true;quote:(source:LockedChoiceEncounterV2,input:CombatInput,enemySources:readonly ChoiceEnemySource[])=>FrozenChoiceRewardQuoteV2|null};
+export type RewardPolicy={policyId:string;approvedReview:true;quote:(source:LockedChoiceEncounterV2,input:CombatInput,enemySources:readonly ChoiceEnemySource[],game:import('../src/server/combat/v2/choice-loadout-sql-review').LockedChoiceGameV2,nowMs:number)=>FrozenChoiceRewardQuoteV2|null};
 const cloneJson=<T>(value:T):T=>JSON.parse(JSON.stringify(value));
 function assertScope(scope:Scope){if(!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||!id.test(scope.reservationId))fail('scope');}
 function verifyFrozen(row:Row,scope:Scope){
@@ -87,7 +87,10 @@ export function createChoiceEncounterReviewLedgerV2(deps:ChoiceLoadoutSqlDepsV2,
       // and effect digests. Nothing is exposed or credited here.
       let compiledDigest='',effectDigest='';
       prepareChoiceEncounterV2(input,[projection.source],req.enemySources,(_i,_p,_e,c,_g,e)=>{compiledDigest=c;effectDigest=e;return true;});
-      const quoted=rewardPolicy?.quote(cloneJson(source),cloneJson(input),cloneJson(req.enemySources));
+      const clock=rewardPolicy?await tx.query<{now_ms:string}>('select floor(extract(epoch from transaction_timestamp())*1000)::bigint::text as now_ms'):null;
+      const nowMs=clock?Number(clock.rows[0]?.now_ms):0;
+      if(rewardPolicy&&(!Number.isSafeInteger(nowMs)||nowMs<0||clock?.rows.length!==1))return fail('reward_clock');
+      const quoted=rewardPolicy?.quote(cloneJson(source),cloneJson(input),cloneJson(req.enemySources),cloneJson(game),nowMs);
       if(quoted&&(quoted.policyId!==rewardPolicy?.policyId))return fail('reward_policy');
       const rewardQuote=quoted?cloneJson(validateChoiceRewardQuoteV2(quoted)):undefined;
       const body={schema:'choice-encounter-review-v1' as const,requestDigest,source,input,enemySources:req.enemySources,
@@ -122,7 +125,7 @@ export function createChoiceEncounterReviewLedgerV2(deps:ChoiceLoadoutSqlDepsV2,
      const r=row.receipt,{digest:hash,...body}=r;
      if(hash!==row.receipt_digest||digest(body)!==hash||r.accountId!==scope.accountId||r.characterId!==scope.characterId||
       r.reservationId!==scope.reservationId||r.snapshotDigest!==f.digest||r.outcomeDigest!==outcome.digest||r.policyId!==quote.policyId||
-      r.proof.gold!==quote.gold||r.proof.characterXp!==quote.characterXp||digest(r.proof.items)!==digest(quote.items))return fail('reward_receipt_integrity');
+      r.proof.quoteDigest!==digest(quote)||(!quote.catalog&&(r.proof.gold!==quote.gold||r.proof.characterXp!==quote.characterXp||digest(r.proof.items)!==digest(quote.items))))return fail('reward_receipt_integrity');
      return r;
     };
     const prior=await tx.query<RewardRow>('select receipt_digest,receipt from private.combat_v2_choice_rewards_review_v1 where reservation_id=$1 and account_id=$2::uuid and character_id=$3::uuid',[scope.reservationId,scope.accountId,scope.characterId]);

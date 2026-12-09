@@ -3,6 +3,7 @@
  * encounter; no reward amount or outcome is accepted from a public client.
  * This is not a new economy or a production payout schedule. */
 import {createHash} from 'node:crypto';
+import {applyCatalogChoiceRewardV2,validateCatalogChoiceEvidenceV2,type CatalogChoiceEvidenceV2} from './choice-loadout-catalog-rewards';
 import {routeRewards} from '../../apps/mobile/src/core/game';
 import {awardClassSkillXp} from '../../apps/mobile/src/core/class-skills';
 import {characterLevelFromXp} from '../../apps/mobile/src/core/progression';
@@ -15,18 +16,19 @@ const fail=(code:string):never=>{throw Error('choice_reward_commit_'+code);};
 const safe=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const cap=1_000_000;
 const bounded=(n:unknown):n is number=>safe(n)&&n<=cap;
-export type FrozenChoiceRewardQuoteV2={policyId:string;characterXp:number;classXp:number;gold:number;items:ItemStack[]};
+export type FrozenChoiceRewardQuoteV2={policyId:string;characterXp:number;classXp:number;gold:number;items:ItemStack[];catalog?:CatalogChoiceEvidenceV2};
 export function validateChoiceRewardQuoteV2(q:FrozenChoiceRewardQuoteV2){
  if(!q||!/^[A-Za-z0-9_-]{1,100}$/.test(q.policyId)||!bounded(q.characterXp)||!bounded(q.classXp)||!bounded(q.gold)||!Array.isArray(q.items)||q.items.length>16||
-  !Object.keys(q).every(k=>['policyId','characterXp','classXp','gold','items'].includes(k))||
-  q.items.some(x=>!x||!Object.keys(x).every(k=>['itemId','quantity'].includes(k))||!bounded(x.quantity)||x.quantity===0||itemDef(x.itemId).type!=='material')||
+  !Object.keys(q).every(k=>['policyId','characterXp','classXp','gold','items','catalog'].includes(k))||
+  q.items.some(x=>!x||!Object.keys(x).every(k=>['itemId','quantity'].includes(k))||!bounded(x.quantity)||x.quantity===0||!(q.catalog?['material','food','gem','quest'].includes(itemDef(x.itemId).type):itemDef(x.itemId).type==='material'))||
   new Set(q.items.map(x=>x.itemId)).size!==q.items.length||q.characterXp+q.classXp+q.gold+q.items.length===0)return fail('quote');
+ if(q.catalog)validateCatalogChoiceEvidenceV2(q);
  return q;
 }
 type Scope={accountId:string;characterId:string;reservationId:string};
 type GameRow={character_id:string;revision:string;state:GameState;now_ms:string};
 const numeric=(s:string)=>{const n=Number(s);if(!/^(0|[1-9][0-9]*)$/.test(s)||!safe(n))return fail('numeric');return n;};
-export type ChoiceRewardCommitProofV2={requestId:string;requestHash:string;gameRevision:number;gold:number;characterXp:number;classSkillXp:{skillId:string;xp:number}[];items:ItemStack[];};
+export type ChoiceRewardCommitProofV2={requestId:string;requestHash:string;quoteDigest:string;gameRevision:number;gold:number;characterXp:number;classSkillXp:{skillId:string;xp:number}[];items:ItemStack[];};
 export async function commitFrozenChoiceRewardReviewV2(tx:CombatV2RewardSqlTransaction,scope:Scope,snapshotDigest:string,outcomeDigest:string,quote:FrozenChoiceRewardQuoteV2,reviewOnly=false):Promise<ChoiceRewardCommitProofV2>{
  if(reviewOnly!==true||process.env.NODE_ENV==='production')return fail('disabled');
  validateChoiceRewardQuoteV2(quote);
@@ -43,17 +45,18 @@ export async function commitFrozenChoiceRewardReviewV2(tx:CombatV2RewardSqlTrans
  const ent=await tx.query<{vip:boolean;vip_plus:boolean;supporter:boolean}>('select vip,vip_plus,supporter from private.commerce_entitlements_v1($1::uuid)',[scope.accountId]);
  const e=ent.rows[0];if(ent.rows.length!==1||!e||[e.vip,e.vip_plus,e.supporter].some(v=>typeof v!=='boolean'))return fail('entitlements');
  if(state.overflow.stacks.length&&(!safe(state.overflow.expiresAtMs)||state.overflow.expiresAtMs<=now))return fail('expired_overflow');
- const xp=c.xp+quote.characterXp,gold=c.gold+quote.gold;
- if(!safe(xp)||!safe(gold)||!safe(version+1))return fail('overflow');
  const authoritative=withServerCommerceEntitlements(structuredClone(state),{vip:e.vip,vipPlus:e.vip_plus,supporter:e.supporter,supporterExpiresAt:null});
- const routed=routeRewards(authoritative,structuredClone(quote.items),now);
- const trained=awardClassSkillXp(authoritative.character!,quote.classXp);
- const next:GameState={...authoritative,...routed,character:{...trained.character,...(routed.character??{}),
+ const earned=quote.catalog?applyCatalogChoiceRewardV2(authoritative,quote):{state:authoritative,characterXp:quote.characterXp,classXp:quote.classXp,gold:quote.gold,items:quote.items};
+ const xp=c.xp+earned.characterXp,gold=c.gold+earned.gold;
+ if(!safe(xp)||!safe(gold)||!safe(version+1))return fail('overflow');
+ const routed=routeRewards(earned.state,structuredClone(earned.items),now);
+ const trained=awardClassSkillXp(earned.state.character!,earned.classXp);
+ const next:GameState={...earned.state,...routed,character:{...trained.character,...(routed.character??{}),
   classSkills:trained.character.classSkills,classSkillRemainders:trained.character.classSkillRemainders,xp,level:characterLevelFromXp(xp),gold}};
  const requestId='choice_reward_'+createHash('sha256').update(scope.reservationId).digest('hex');
  const requestHash=digest({scope,snapshotDigest,outcomeDigest,quote});
  const response={accountId:scope.accountId,state:next,version:version+1,serverNow:now,activity:next.activity,
-  reward:{xp:quote.characterXp,gold:quote.gold,items:quote.items,classSkillXp:trained.awards,kills:1,elapsedSeconds:0},guildProjectEffort:[],guildPveEffort:[]};
+  reward:{xp:earned.characterXp,gold:earned.gold,items:earned.items,classSkillXp:trained.awards,kills:1,elapsedSeconds:0},guildProjectEffort:[],guildPveEffort:[]};
  // Run the established service-only SQL function on the same connection as
  // the receipt. An independent REST request would break atomicity.
  const result=await tx.query<{result:{state:GameState;version:number;accountId:string}}>('select public.commit_online_game_guild_pve_v1($1::uuid,$2::bigint,$3::bigint,$4,$5,$6::jsonb,$7::jsonb,null::uuid) as result',
@@ -66,6 +69,7 @@ export async function commitFrozenChoiceRewardReviewV2(tx:CombatV2RewardSqlTrans
  if(proof.rows.length!==1||!hero||hero.id!==scope.characterId||numeric(p.revision)!==version+1||numeric(p.wallet_gold)!==gold||numeric(p.profile_gold)!==gold||numeric(p.profile_xp)!==xp||p.profile_level!==next.character!.level||
   hero.gold!==gold||hero.xp!==xp||digest(hero.classSkills)!==digest(next.character!.classSkills)||digest(hero.classSkillRemainders)!==digest(next.character!.classSkillRemainders)||
   digest(saved.inventory)!==digest(next.inventory)||digest(saved.bank)!==digest(next.bank)||digest(saved.overflow)!==digest(next.overflow)||
+  (quote.catalog&&(digest(saved.rewardRemainders??{})!==digest(next.rewardRemainders??{})||digest(saved.account.masteryMaterialRemainders??{})!==digest(next.account.masteryMaterialRemainders??{})||digest(saved.account.monsterMasteryPoints??{})!==digest(next.account.monsterMasteryPoints??{})))||
   digest(hero.equipment)!==digest(c.equipment)||digest(hero.equipmentInstanceIds??{})!==digest(c.equipmentInstanceIds??{}))return fail('readback_mismatch');
- return {requestId,requestHash,gameRevision:version+1,gold:quote.gold,characterXp:quote.characterXp,classSkillXp:trained.awards,items:structuredClone(quote.items)};
+ return {requestId,requestHash,quoteDigest:digest(quote),gameRevision:version+1,gold:earned.gold,characterXp:earned.characterXp,classSkillXp:trained.awards,items:structuredClone(earned.items)};
 }

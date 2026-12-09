@@ -1,3 +1,5 @@
+import {createCatalogChoiceRewardPolicyV2,applyCatalogChoiceRewardV2} from './choice-loadout-catalog-rewards';
+import {MONSTERS} from '../../apps/mobile/src/content/monsters';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
@@ -85,9 +87,9 @@ async function main(){
   // not a claim that the full deployed RPC has passed a staging rehearsal.
   await db.query('insert into public.character_wallets values($1::uuid,$2)',[C,c.gold]);
   await db.query('update public.characters set gold=$2,xp=$3 where id=$1::uuid',[C,c.gold,c.xp]);
-  await db.exec(`create function private.commerce_entitlements_v1(uuid) returns table(vip boolean,vip_plus boolean,supporter boolean) language sql as $select false,false,false$;
+  await db.exec(`create function private.commerce_entitlements_v1(uuid) returns table(vip boolean,vip_plus boolean,supporter boolean) language sql as $fixture$select false,false,false$fixture$;
    create table private.qa_reward_gameplay_calls(request_id text primary key,request_hash text not null);
-   create function public.commit_online_game_guild_pve_v1(a uuid,v bigint,gold_before bigint,rid text,h text,response jsonb,contrib jsonb,deleted uuid) returns jsonb language plpgsql as $
+   create function public.commit_online_game_guild_pve_v1(a uuid,v bigint,gold_before bigint,rid text,h text,response jsonb,contrib jsonb,deleted uuid) returns jsonb language plpgsql as $fixture$
    declare hero jsonb:=response#>'{state,character}'; cid uuid:=(hero->>'id')::uuid;begin
     if deleted is not null or contrib<>'[]'::jsonb then raise exception 'unexpected arguments';end if;
     insert into private.qa_reward_gameplay_calls values(rid,h);
@@ -98,7 +100,7 @@ async function main(){
     update public.characters set gold=(hero->>'gold')::bigint,xp=(hero->>'xp')::bigint,level=(hero->>'level')::integer where id=cid and account_id=a;
     if not found then raise exception 'owner_mismatch';end if;
     return response;
-   end $;`);
+   end $fixture$;`);
   const rewardLedger=createChoiceEncounterReviewLedgerV2(deps,true,{policyId:'fixture_reward_v1',approvedReview:true,quote:()=>({policyId:'fixture_reward_v1',characterXp:100,classXp:80,gold:12,items:[{itemId:'MOSS_FIBER',quantity:2}]})});
   const winning={...req,reservationId:'ledger-win',encounter:{...req.encounter,enemies:[{...enemy,stats:{...enemy.stats,maxHp:1}}]}};
   await rewardLedger.reserve(winning);
@@ -120,6 +122,33 @@ async function main(){
   // An outcome reserved without an approved reward policy cannot be credited.
   await assert.rejects(ledger.settleRewards(scope),/not_victorious|reward_policy_missing/);
   console.log('PASS: frozen reward quote, actual canonical gameplay SQL contract, rollback across wallet/XP/loot and receipt, one credit on concurrent retries');
+  // Real catalog values, not the synthetic 100/80/12 fixture above.
+  const rat=MONSTERS.find(m=>m.id==='MOSS_RAT')!;
+  const catalogEnemy={...enemy,id:rat.id,name:rat.name,level:rat.level,stats:{...enemy.stats,maxHp:rat.hp,attackPower:rat.attack,defense:rat.defense}};
+  const catalogSource={actorId:rat.id,kitId:rat.id,revision:1,resistanceBps:{}};
+  const policy=createCatalogChoiceRewardPolicyV2(rat.id,catalogEnemy,catalogSource);
+  const current=credited.state;
+  const rewardChoice=first.reservation.source;
+  const input={...first.reservation.input,enemies:[catalogEnemy]};
+  const at=Date.UTC(2026,11,9,12);
+  const q1=policy.quote(rewardChoice,input,[catalogSource],{character_id:C,revision:'11',state:current},at)!;
+  assert.ok(q1.catalog&&q1.catalog.rawCharacterXp>0);
+  assert.deepEqual(q1,policy.quote(rewardChoice,input,[catalogSource],{character_id:C,revision:'11',state:current},at));
+  assert.throws(()=>policy.quote(rewardChoice,{...input,enemies:[{...catalogEnemy,stats:{...catalogEnemy.stats,maxHp:1}}]},[catalogSource],{character_id:C,revision:'11',state:current},at),/enemy_mismatch/);
+  const applied=applyCatalogChoiceRewardV2(current,q1);
+  assert.equal(applied.state.account.monsterMasteryPoints?.[rat.id],(current.account.monsterMasteryPoints?.[rat.id]??0)+1);
+  assert.equal(applied.characterXp,Math.floor(q1.catalog!.rawCharacterXp+(current.rewardRemainders?.['combat:base-xp-fraction']??0)+1e-9));
+  assert.equal(applied.classXp,q1.catalog!.rawClassXp);
+  const catalogLedger=createChoiceEncounterReviewLedgerV2(deps,true,policy);
+  const actual={...winning,reservationId:'ledger-catalog',encounter:{...winning.encounter,enemies:[catalogEnemy]},enemySources:[catalogSource]};
+  const reservation=await catalogLedger.reserve(actual);
+  assert.equal(reservation.reservation.rewardQuote?.catalog?.monsterId,rat.id);
+  const actualWin=await catalogLedger.resolve(actual);assert.equal(actualWin.receipt.victory,true);
+  const grant=await catalogLedger.settleRewards(actual);
+  assert.equal(grant.duplicate,false);
+  assert.equal((await catalogLedger.settleRewards(actual)).duplicate,true);
+  assert.equal((await db.query('select * from private.combat_v2_choice_rewards_review_v1')).rows.length,2);
+  console.log('PASS: catalog reward policy, exact enemy binding, deterministic drops, fractional rewards and mastery');
  }finally{await db.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

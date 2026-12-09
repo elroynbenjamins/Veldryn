@@ -369,18 +369,21 @@ async function responsiveCardContract() {
     }
     await act(async () => { tree.unmount(); }); tree = null;
     h.mocks.delete(path.join(app, 'src/components/coop/CombatantProfileCard'));
+    h.mocks.set(path.join(app, 'src/components/ProfileIcon'), {ProfileIcon:'ProfileIcon'});
     const {CombatantProfileCard} = h.load(path.join(app, 'src/components/coop/CombatantProfileCard'));
     for (const width of [320, 360, 390]) {
       h.size.width = width; h.size.fontScale = 1;
       const layout = dungeonCombatLayout(width);
       await act(async () => { tree = create(React.createElement(CombatantProfileCard, {slot: run.roleSlots[1], layout, animateHealth: false})); });
-      const cardRoot = tree.root.findAllByType('Animated.View')[0], portrait = [...tree.root.findAllByType('Image'), ...tree.root.findAllByType('Animated.Image')].find(node => node.props.source?.kind === 'portrait');
+      const cardRoot = tree.root.findAllByType('Animated.View')[0], selectedIcon = tree.root.findByType('ProfileIcon');
       assert.equal(flattenStyle(cardRoot.props.style).minHeight, layout.cardMinHeight, 'actual card uses responsive minimum height');
-      assert.equal(flattenStyle(portrait.props.style).width, layout.portraitWidth, 'actual portrait uses responsive width');
-      assert.equal(flattenStyle(portrait.props.style).height, layout.portraitHeight, 'actual portrait uses responsive height');
-      assert.equal(flattenStyle(portrait.parent.props.style).height, layout.sceneHeight, 'actual scene uses responsive height');
-      assert.equal(portrait.props.source.classId, 'WAYFINDER', 'selected cosmetics never replace the canonical combat class artwork');
-      assert.equal(tree.root.findByType('IdentityArtwork').props.profileIconId, 'creature:IRONWOOD_WOLF');
+      assert.equal(selectedIcon.props.id, 'creature:IRONWOOD_WOLF', 'selected player icon is the combat portrait');
+      assert.equal(selectedIcon.props.classId, 'HEXWEAVER');
+      assert.equal(selectedIcon.props.size, layout.portraitWidth-3);
+      assert.equal(flattenStyle(selectedIcon.parent.props.style).width, layout.portraitWidth-3);
+      assert.equal(flattenStyle(selectedIcon.parent.props.style).height, layout.portraitWidth-3);
+      assert.ok(flattenStyle(selectedIcon.parent.parent.props.style).height >= layout.sceneHeight, 'scene accommodates responsive art and identity');
+      assert.equal(tree.root.findByType('IdentityArtwork').props.profileIconId, null, 'selected portrait is not duplicated in the identity header');
       assert.equal(tree.root.findByType('IdentityArtwork').props.className, 'HEXWEAVER');
       assert.ok(!text(tree).includes('ASSIST PROC'), 'idle companion badge does not claim an assist proc');
       await act(async () => { tree.update(React.createElement(CombatantProfileCard, {slot: run.roleSlots[1], layout, animateHealth: false, assistProc: true})); });
@@ -392,12 +395,19 @@ async function responsiveCardContract() {
       const role = namedText('DAMAGE'), name = namedText('Wayfinder'), className = namedText('WAYFINDER'), echo = namedText('ECHO');
       const identityBottom = plate.top + identity.props.size + head.gap + flattenStyle(role.props.style).lineHeight * 1.5 + plate.gap * 2 + (flattenStyle(name.props.style).lineHeight + flattenStyle(className.props.style).lineHeight) * 1.5;
       assert.equal(head.flexDirection, 'column', 'enlarged role text has the full identity-column width');
-      assert.ok(identityBottom <= flattenStyle(portrait.parent.props.style).height, '150% identity text fits inside the scene at every phone width');
+      const scene = tree.root.findByType('ProfileIcon').parent.parent;
+      assert.ok(identityBottom <= flattenStyle(scene.props.style).height, '150% identity text fits inside the scene at every phone width');
       assert.equal(name.parent, identity.parent.parent, 'the player name keeps the full identity-column width');
-      assert.ok(!portrait.parent.findAllByType('Text').includes(echo), 'Echo label is outside the companion/portrait scene');
+      assert.ok(!scene.findAllByType('Text').includes(echo), 'Echo label is outside the companion/portrait scene');
       assert.equal(flattenStyle(echo.props.style).fontSize, 10, 'Echo label retains its readable size');
       assert.equal(flattenStyle(echo.parent.parent.props.style).flexWrap, 'wrap', 'Echo/level metadata wraps with enlarged text');
       assert.equal(tree.root.findAllByType('Image').find(node => node.props.source?.kind === 'companion').props.source.id, 'UNIT_005');
+      await act(async () => { tree.update(React.createElement(CombatantProfileCard, {slot:{...run.roleSlots[1],profileIconId:undefined}, layout, animateHealth:false})); });
+      const fallback=tree.root.findAllByType('Animated.Image').find(node=>node.props.source?.kind==='portrait');
+      assert.ok(fallback,'missing profile icon uses canonical combat artwork');
+      assert.equal(fallback.props.source.classId,'WAYFINDER');
+      assert.equal(flattenStyle(fallback.props.style).width,layout.portraitWidth);
+      assert.equal(flattenStyle(fallback.props.style).height,layout.portraitHeight);
       await act(async () => { tree.unmount(); }); tree = null;
     }
     console.log('PASS dungeon responsive rendering: 320/360/390 widths, 100%/150% text, separate selected identity and class artwork, readable Echo/companion presentation');

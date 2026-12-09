@@ -1,8 +1,8 @@
 import {applySettledIronwoodStoryReview} from './scouting-ironwood-story-review';
 import {COMPACT_WIRE_MODE_V1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../apps/mobile/src/core/compact-gameplay-wire-v1';
 import {encodeGameplayWireV1,matchingWireBaselineV1} from './compact-gameplay-wire-v1';
-import {executeUltraLuxeFullSetCommand,FullSetCommandError} from './ultra-luxe-full-set-command';
-import {ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_REQUEST_PREFIX,canonicalUltraLuxeCollection} from '../../apps/mobile/src/core/ultra-luxe-full-set-command';
+import {executeUltraLuxeFullSetCommand,executeUltraLuxeUndoCommand,FullSetCommandError} from './ultra-luxe-full-set-command';
+import {ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_UNDO_COMMAND,ULTRA_LUXE_UNDO_PREFIX,ULTRA_LUXE_REQUEST_PREFIX,canonicalUltraLuxeCollection} from '../../apps/mobile/src/core/ultra-luxe-full-set-command';
 import {reconcileAccountProfileIcon} from '../../apps/mobile/src/core/profile-icons';
 import {executeGameCommand,validateGameCommand,type GameCommandResult} from '../../apps/mobile/src/core/game-commands';
 import {migrateRetiredCompanionSupplies} from '../../apps/mobile/src/core/retired-companion-supplies';
@@ -113,7 +113,13 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     await recordOutcome(result.replayed?'replayed':'committed');
     return json(result);
    }
-   if(body.requestId.startsWith(ULTRA_LUXE_REQUEST_PREFIX))throw new GameplayError('invalid_request');
+   if((body.command as {type?:unknown}|undefined)?.type===ULTRA_LUXE_UNDO_COMMAND){
+    telemetryCommandType=ULTRA_LUXE_UNDO_COMMAND;
+    const result=await executeUltraLuxeUndoCommand({enabled:fullSetAuthority,rpc:services.rpc,hash},accountId,body);
+    await recordOutcome(result.replayed?'replayed':'committed');
+    return json(result);
+   }
+   if(body.requestId.startsWith(ULTRA_LUXE_REQUEST_PREFIX)||body.requestId.startsWith(ULTRA_LUXE_UNDO_PREFIX))throw new GameplayError('invalid_request');
    try{
     if((body.command as {type?:unknown}|undefined)?.type==='event_remembrance_redeem'){
      if(!services.remembranceAuthority||adminQa)throw new GameplayError('remembrance_unavailable',403);

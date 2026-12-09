@@ -8,11 +8,12 @@ assert.match(shell,/ios\?'keyboardWillShow':'keyboardDidShow'/);
 assert.match(shell,/paddingBottom:keyboardOpen\?0:Math.max\(bottom,4\)/);
 assert.match(shell,/<ScreenTransition key=\{routeKey\}/);
 assert.match(host,/routeKey=\{context==='dungeonLive'\|\|context==='dungeonOffline'\?context:home\?'home':active\+':'\+\(detail\?\?'hub'\)\}/);
-assert.match(ui,/responsiveColumnsV2\(width,options.length,88,spacing.xs,fontScale,3\)/);
+assert.match(ui,/maxColumns=3/);
+assert.match(ui,/responsiveColumnsV2\(width,options\.length,maxColumns>3\?76:88,spacing\.xs,fontScale,maxColumns\)/);
 assert.match(ui,/responsiveColumnsV2\(width,items.length,84,spacing.sm,fontScale,3\)/);
 assert.match(measure,/previous\?\.windowWidth===width&&previous.value===value\?previous/);
 assert.match(quantity,/if\(!editing.current\)setDraft\(String\(current\)\)/);
-assert.match(quantity,/onEndEditing=\{event=>\{editing.current=false/);
+assert.match(quantity,/onEndEditing=\{\(\)=>\{editing.current=false;setDraft\(String\(lastSelected.current\)\)/,'Blur restores the last committed quantity instead of applying stale native input');
 assert.match(quantity,/trackWidth<=22/);
 assert.match(quantity,/stackMax&&s.maxWide/);
 assert.match(quantity,/origin.localX\+event.nativeEvent.pageX-origin.pageX/);
@@ -27,7 +28,7 @@ assert.equal((app.match(/backSwipe\.panHandlers/g)||[]).length,3);
  const {responsiveColumnsV2:columns,quantityRowLayoutV2:row}=await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(src)).toString('base64'));
  let checked=0;const check=value=>{assert.ok(value);checked++};
  for(const width of [320,360,390,430])for(const font of [1,1.3,1.6]){
-  for(const n of [2,3,4,5,6])for(const [min,gap,max] of [[60,0,n],[52,4,n],[88,4,3],[84,8,3]]){
+  for(const n of [2,3,4,5,6])for(const [min,gap,max] of [[60,0,n],[52,4,n],[88,4,3],[76,4,4],[84,8,3]]){
    const w=width-24,result=columns(w,n,min,gap,font,max);
    check(result.cellWidth>=44);check(result.columns*result.cellWidth+(result.columns-1)*gap<=w);
    check(result.columns<=Math.min(max,n));check(result.columns>=1);

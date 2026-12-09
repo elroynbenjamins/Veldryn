@@ -2,28 +2,29 @@ import type {GameState,CharacterState} from './types';
 
 /** Server-owned collection grants. Never use the mutable save's ownership lists as proof. */
 export const ULTRA_LUXE_GRANT_COLLECTIONS=[
- {id:'ascendant-celestial-sovereign',background:'ascendant-celestial-astral-sanctum',border:'ascendant-celestial-crown-of-the-cosmos',pet:'ascendant-celestial-aetherion',icon:'ascendant-celestial-crown-icon',title:'ascendant-celestial-title',titleName:'Sovereign of the Stars',badge:'ascendant_sovereign_of_stars',nameStyle:'ascendant-celestial-name'},
- {id:'ascendant-draconic-dominion',background:'ascendant-draconic-dominion-of-ash',border:'ascendant-draconic-throne-of-embers',pet:'ascendant-draconic-vharaxis',icon:'ascendant-draconic-ruby-icon',title:'ascendant-draconic-title',titleName:'Dragon Sovereign',badge:'ascendant_dragon_sovereign',nameStyle:'ascendant-draconic-name'},
+ {id:'ascendant-celestial-sovereign',background:'ascendant-celestial-astral-sanctum',border:'ascendant-celestial-crown-of-the-cosmos',icon:'ascendant-celestial-crown-icon',title:'ascendant-celestial-title',titleName:'Sovereign of the Stars',badge:'ascendant_sovereign_of_stars',nameStyle:'ascendant-celestial-name'},
+ {id:'ascendant-draconic-dominion',background:'ascendant-draconic-dominion-of-ash',border:'ascendant-draconic-throne-of-embers',icon:'ascendant-draconic-ruby-icon',title:'ascendant-draconic-title',titleName:'Dragon Sovereign',badge:'ascendant_dragon_sovereign',nameStyle:'ascendant-draconic-name'},
 ] as const;
 /** New collections are enabled only by the explicitly configured server authority.
  * No icon or name preset exists for these candidates. */
 export const ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS=[
- {id:'ascendant-abyssal-majesty',background:'ascendant-abyssal-forgotten-abyss',border:'ascendant-abyssal-crown-of-the-depths',pet:'ascendant-abyssal-nhalzuun',icon:null,title:'ascendant-abyssal-title',titleName:'Monarch of the Deep',badge:'ascendant_monarch_of_deep',nameStyle:null},
- {id:'ascendant-paradox-eternal',background:'ascendant-paradox-beyond-the-veil',border:'ascendant-paradox-fractured-eternity',pet:'ascendant-paradox-aeon',icon:null,title:'ascendant-paradox-title',titleName:'Beyond Existence',badge:'ascendant_beyond_existence',nameStyle:null},
+ {id:'ascendant-abyssal-majesty',background:'ascendant-abyssal-forgotten-abyss',border:'ascendant-abyssal-crown-of-the-depths',icon:null,title:'ascendant-abyssal-title',titleName:'Monarch of the Deep',badge:'ascendant_monarch_of_deep',nameStyle:null},
+ {id:'ascendant-paradox-eternal',background:'ascendant-paradox-beyond-the-veil',border:'ascendant-paradox-fractured-eternity',icon:null,title:'ascendant-paradox-title',titleName:'Beyond Existence',badge:'ascendant_beyond_existence',nameStyle:null},
 ] as const;
 const FOUR_COLLECTIONS=[...ULTRA_LUXE_GRANT_COLLECTIONS,...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS] as const;
 /** Six-set authority is separate from the existing four-set grant gate. */
 const SIX_ONLY_COLLECTIONS=[
- {id:'ascendant-sakura-enchantment',background:'ascendant-sakura-petal-sanctuary',border:'ascendant-sakura-blossom-crown',pet:'ascendant-sakura-spirit-fox',icon:null,title:'ascendant-sakura-title',titleName:'Sakura Dreamkeeper',badge:'ascendant_sakura_blossom_crest',nameStyle:'ascendant-sakura-name'},
- {id:'ascendant-stormforged-sovereign',background:'ascendant-stormforged-thunderkeep',border:'ascendant-stormforged-steel-crown',pet:'ascendant-stormforged-direwolf',icon:null,title:'ascendant-stormforged-title',titleName:'Stormforged Warden',badge:'ascendant_stormforged_wolf_crest',nameStyle:'ascendant-stormforged-name'},
+ {id:'ascendant-sakura-enchantment',background:'ascendant-sakura-petal-sanctuary',border:'ascendant-sakura-blossom-crown',icon:null,title:'ascendant-sakura-title',titleName:'Sakura Dreamkeeper',badge:'ascendant_sakura_blossom_crest',nameStyle:'ascendant-sakura-name'},
+ {id:'ascendant-stormforged-sovereign',background:'ascendant-stormforged-thunderkeep',border:'ascendant-stormforged-steel-crown',icon:null,title:'ascendant-stormforged-title',titleName:'Stormforged Warden',badge:'ascendant_stormforged_wolf_crest',nameStyle:'ascendant-stormforged-name'},
 ] as const;
 const ALL_COLLECTIONS=[...ULTRA_LUXE_GRANT_COLLECTIONS,{...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0],nameStyle:'ascendant-abyssal-name'},{...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[1],nameStyle:'ascendant-paradox-name'},...SIX_ONLY_COLLECTIONS] as const;
 function grantRows(includeCandidates:boolean,includeSix=false){return includeCandidates&&includeSix?ALL_COLLECTIONS:includeCandidates?FOUR_COLLECTIONS:ULTRA_LUXE_GRANT_COLLECTIONS;}
 export function ultraLuxeGrantProjection(raw:unknown,includeCandidates=false,includeSix=false){
  const ids=new Set(Array.isArray(raw)?raw.filter((id):id is string=>typeof id==='string'):[]);
  const rows=grantRows(includeCandidates,includeSix).filter(row=>ids.has(row.id));
- return {collectionIds:rows.map(row=>row.id),backgrounds:rows.map(row=>row.background),borders:rows.map(row=>row.border),pets:rows.map(row=>row.pet),icons:rows.flatMap(row=>row.icon?[row.icon]:[]),titles:rows.map(row=>row.title),badges:rows.map(row=>row.badge),nameStyles:rows.flatMap(row=>row.nameStyle?[row.nameStyle]:[])};
+ return {collectionIds:rows.map(row=>row.id),backgrounds:rows.map(row=>row.background),borders:rows.map(row=>row.border),pets:[] as string[],icons:rows.flatMap(row=>row.icon?[row.icon]:[]),titles:rows.map(row=>row.title),badges:rows.map(row=>row.badge),nameStyles:rows.flatMap(row=>row.nameStyle?[row.nameStyle]:[])};
 }
+const retiredPetIds=new Set<string>(["ascendant-celestial-aetherion","ascendant-draconic-vharaxis","ascendant-abyssal-nhalzuun","ascendant-paradox-aeon","ascendant-sakura-spirit-fox","ascendant-stormforged-direwolf","premium:celestial-sovereign:aetherion-starborn","premium:draconic-dominion:vharaxis-eternal-flame","premium:abyssal-majesty:nhalzuun-abyssborn","premium:paradox-eternal:aeon-timeless"]);
 const privateId=(id:string)=>id.startsWith('ascendant-')||id.startsWith('ascendant_');
 function replacePrivate(existing:readonly string[]|undefined,verified:readonly string[]){
  return [...new Set([...(existing??[]).filter(id=>!privateId(id)),...verified])];
@@ -41,7 +42,7 @@ export function withVerifiedUltraLuxeGrants(state:GameState,raw:unknown,includeC
   return {...c,
    profileBackgroundId:allowed(c.profileBackgroundId,grants.backgrounds)?c.profileBackgroundId:'asterfall-night',
    profileBorderId:allowed(c.profileBorderId,grants.borders)?c.profileBorderId:undefined,
-   selectedCosmeticPetId:allowed(c.selectedCosmeticPetId,grants.pets)?c.selectedCosmeticPetId:undefined,
+   selectedCosmeticPetId:!retiredPetIds.has(c.selectedCosmeticPetId??'')&&allowed(c.selectedCosmeticPetId,grants.pets)?c.selectedCosmeticPetId:undefined,
    profileIconId:allowed(c.profileIconId,grants.icons)?c.profileIconId:'class:'+c.classId,
    profileTitle:title&&!grants.titles.includes(title.title)?'New Adventurer':c.profileTitle,
   };
@@ -50,7 +51,7 @@ export function withVerifiedUltraLuxeGrants(state:GameState,raw:unknown,includeC
   profileIconId:allowed(state.account.profileIconId,grants.icons)?state.account.profileIconId:state.character?'class:'+state.character.classId:undefined,
   unlockedProfileBackgroundIds:replacePrivate(state.account.unlockedProfileBackgroundIds,grants.backgrounds),
   unlockedProfileBorderIds:replacePrivate(state.account.unlockedProfileBorderIds,grants.borders),
-  unlockedCosmeticPetIds:replacePrivate(state.account.unlockedCosmeticPetIds,grants.pets),
+  unlockedCosmeticPetIds:replacePrivate(state.account.unlockedCosmeticPetIds?.filter(id=>!retiredPetIds.has(id)),grants.pets),
   unlockedProfileIconIds:replacePrivate(state.account.unlockedProfileIconIds,grants.icons),
   unlockedTitleIds:replacePrivate(state.account.unlockedTitleIds,grants.titles),
  },character:state.character?sanitize(state.character):state.character,

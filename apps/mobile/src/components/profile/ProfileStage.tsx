@@ -1,7 +1,7 @@
 import {useAuthSession} from '../../online/AuthSessionProvider';
 import {useUltraLuxeCollectionProjection} from '../../online/useUltraLuxeCollectionProjection';
 import {candidateAppearanceHint,candidateAppearanceIds,ownedNewUltraLuxeCollections} from '../../core/ultra-luxe-owned-wardrobe';
-import {newLuxeBackground,newLuxeBorder,newLuxePet} from '../../theme/ultra-luxe-candidate-art';
+import {newLuxeBackground,newLuxeBorder} from '../../theme/ultra-luxe-candidate-art';
 import {sixLuxeNamesEnabled} from '../../online/ultra-luxe-name-readback';
 import {useUltraLuxeNameSelection} from '../../online/useUltraLuxeNameSelection';
 import {ownedUltraLuxeTitleColor,ownedUltraLuxeTitles} from '../../core/ultra-luxe-titles';
@@ -67,7 +67,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
  const borderArt=borderAnimated?cosmeticArtByBorder.get(character.profileBorderId??''):undefined,effectArt=effectAnimated?cosmeticArtByEffect.get(character.profileEffectId??''):undefined;
  const borderRuntime=borderAnimated?profileCosmeticRuntimeByBorder.get(character.profileBorderId??''):undefined,effectRuntime=effectAnimated?profileCosmeticRuntimeByEffect.get(character.profileEffectId??''):undefined;
  const directFrame=newLuxeBorder(safe.border)??profileBorderSourceById.get(safe.border??'');
- const frame=borderArt?.border??directFrame??(borderRuntime?profileBorderSourceById.get(borderRuntime.fallbackBorderId):undefined),pet=newLuxePet(safe.pet)??petArtSource(safe.pet??'');
+ const frame=borderArt?.border??directFrame??(borderRuntime?profileBorderSourceById.get(borderRuntime.fallbackBorderId):undefined),pet=petArtSource(safe.pet??'');
  const anchors=profileSceneContentAnchors(frame?8:1,true);
  const className=CLASSES.find(row=>row.id===character.classId)?.name??character.classId;
  const title=character.profileTitle??profileT(language,"New Adventurer");

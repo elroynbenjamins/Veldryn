@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'apps/mobile/app.json'
+      - 'apps/mobile/app.config.js'
+      - 'apps/mobile/src/components/AccountWelcomeScreen.tsx'
+      - 'apps/mobile/src/components/OnlineAccountDeletionPanel.tsx'
+      - 'apps/mobile/src/online/account-deletion.ts'
+      - 'apps/mobile/src/core/release-flags.ts'
       - 'apps/mobile/eas.json'
       - 'apps/mobile/package.json'
       - 'apps/mobile/pnpm-lock.yaml'
@@ -43,6 +48,29 @@ on:
       - 'apps/mobile/src/components/RewardPopup.tsx'
       - 'apps/mobile/src/screens/SkillsScreen.tsx'
       - 'apps/mobile/src/components/GameButton.tsx'
+      - '.github/workflows/ios-native-validation.yml'
+  # Validate the integrated source as well as PR heads. Keep this limited
+  # to native/auth/onboarding changes rather than every asset/content commit.
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/app.json'
+      - 'apps/mobile/app.config.js'
+      - 'apps/mobile/eas.json'
+      - 'apps/mobile/package.json'
+      - 'apps/mobile/pnpm-lock.yaml'
+      - 'apps/mobile/patches/**'
+      - 'apps/mobile/plugins/**'
+      - 'apps/mobile/modules/**'
+      - 'apps/mobile/src/online/apple-signin.ts'
+      - 'apps/mobile/src/online/account-deletion.ts'
+      - 'apps/mobile/src/components/OnlineAccountDeletionPanel.tsx'
+      - 'apps/mobile/src/components/AccountWelcomeScreen.tsx'
+      - 'apps/mobile/src/screens/ClassSelectScreen.tsx'
+      - 'apps/mobile/src/components/GatheringActivityList.tsx'
+      - 'apps/mobile/src/online/apple-native-purchase.ts'
+      - 'apps/mobile/src/online/apple-billing-transport.ts'
+      - 'apps/mobile/App.tsx'
       - '.github/workflows/ios-native-validation.yml'
   workflow_dispatch:
     inputs:
@@ -115,6 +143,21 @@ jobs:
           node scripts/repair-frostfall-currency-images.cjs
           node scripts/repair-frostfall-currency-images.cjs --verify
           node scripts/write-build-source.mjs
+      - name: Verify production configuration without Apple sign-in capability
+        run: |
+          EXPO_PUBLIC_RELEASE_CHANNEL=production EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED=false pnpm exec expo config --type prebuild --json > "$RUNNER_TEMP/veldryn-production-config.json"
+          node -e 'const c=require(process.argv[1]);const a=require("node:assert/strict");a.equal(c.ios.usesAppleSignIn,false);a.equal(c.ios.bundleIdentifier,"com.elroybenjamins.veldryn");a.ok(!(c.plugins||[]).some(p=>(Array.isArray(p)?p[0]:p)==="expo-apple-authentication"));a.ok(!c.ios.entitlements?.["com.apple.developer.applesignin"]);' "$RUNNER_TEMP/veldryn-production-config.json"
+      - name: Verify generated production native entitlements
+        run: |
+          EXPO_PUBLIC_RELEASE_CHANNEL=production EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED=false pnpm exec expo prebuild --platform ios --clean --no-install
+          python3 - <<'PY'
+          import pathlib, plistlib
+          files = list(pathlib.Path('ios').rglob('*.entitlements'))
+          assert pathlib.Path('ios').is_dir(), 'Production native project missing'
+          for f in files:
+              assert 'com.apple.developer.applesignin' not in plistlib.loads(f.read_bytes()), f'Unexpected Apple sign-in entitlement in {f.name}'
+          print('Generated production entitlement files checked:', len(files))
+          PY
       - name: Generate iOS native project
         run: pnpm exec expo prebuild --platform ios --clean --no-install
       - name: Verify generated Sign in with Apple entitlement

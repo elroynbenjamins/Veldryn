@@ -3,7 +3,7 @@ import { launchPlayer } from '../../combat/content/launch-combat';
 import {buildExpeditionEncounter,expeditionEncounterPreview} from '../../combat/expedition-combat-service';
 import { EVENT_EXPEDITIONS,eventTierMinLevel,eventTierRewardMarks } from '../content/event-expeditions';
 import { EventExpeditionService, MemoryEventRunRepository, eventBossMechanicProjection, eventMechanicProjection, eventObjectiveProjection } from '../event-service';
-import {FROSTFALL_ENDURANCE_GENERATOR,FROSTFALL_ENDURANCE_BALANCE_V3,FROSTFALL_ENDURANCE_ENEMY_PACING_V3,FROSTFALL_ENDURANCE_DEPTH_REWARDS,FROSTFALL_ENDURANCE_DEPTH_CURVE_V3,frostfallDepthCurveForGraph,frostfallEnemyPacingForGraph,frostfallRewardMultiplierForBoss} from '../frostfall-endurance';
+import {FROSTFALL_ENDURANCE_GENERATOR,FROSTFALL_ENDURANCE_BALANCE_V3,FROSTFALL_ENDURANCE_BALANCE_V4,frostfallRewardScale,FROSTFALL_ENDURANCE_ENEMY_PACING_V3,FROSTFALL_ENDURANCE_DEPTH_REWARDS,FROSTFALL_ENDURANCE_DEPTH_CURVE_V3,frostfallDepthCurveForGraph,frostfallEnemyPacingForGraph,frostfallRewardMultiplierForBoss} from '../frostfall-endurance';
 
 const players=['Ironwarden','Wayfinder','Ravager','Dawnkeeper'].map(classId=>launchPlayer(classId,80));
 const members=[['a','c1','tank'],['b','c2','damage'],['c','c3','damage'],['d','c4','support']].map(([accountId,characterId,role])=>({accountId,characterId,role:role as 'tank'|'damage'|'support'}));
@@ -83,10 +83,25 @@ const frostEnduranceService=new EventExpeditionService(new MemoryEventRunReposit
 const frostStart=frostEnduranceService.start({requestId:'frost-endurance-req',runId:'frost-endurance-run',accountId:'a',eventId:frostfall.id,activeLiveEventId:'EVT_ANNUAL_012_2026',members,players,nowMs:now});
 assert.equal(frostStart.graph.nodes.filter(node=>node.kind==='boss').length,6,'five optional exits and one mandatory final boss');
 assert.equal(frostStart.graph.nodes.find(node=>node.nodeId==='boss')?.depth,43);
-assert.equal(frostStart.graph.balanceVersion,FROSTFALL_ENDURANCE_BALANCE_V3);
-assert.deepEqual(frostfallEnemyPacingForGraph(frostStart.graph,3),FROSTFALL_ENDURANCE_ENEMY_PACING_V3);
+assert.equal(frostStart.graph.balanceVersion,FROSTFALL_ENDURANCE_BALANCE_V4);
+const savedV3={...frostStart.graph,balanceVersion:FROSTFALL_ENDURANCE_BALANCE_V3};
+assert.deepEqual(frostfallEnemyPacingForGraph(savedV3,3),FROSTFALL_ENDURANCE_ENEMY_PACING_V3);
+assert.equal(frostfallRewardScale(savedV3),1);
+assert.equal(frostfallRewardScale(frostStart.graph),1.5);
+assert.deepEqual(frostfallDepthCurveForGraph(savedV3),FROSTFALL_ENDURANCE_DEPTH_CURVE_V3);
+for(let tier=2;tier<=5;tier++){
+ assert.ok(frostfallEnemyPacingForGraph(frostStart.graph,tier).attack>frostfallEnemyPacingForGraph(frostStart.graph,tier-1).attack);
+ assert.ok(frostfallDepthCurveForGraph(frostStart.graph,tier).hp>frostfallDepthCurveForGraph(frostStart.graph,tier-1).hp);
+}
+const deepElites=frostStart.graph.nodes.filter(node=>node.modifierId==='frostfall-frostburst');
+assert.deepEqual(deepElites.map(node=>node.depth),[16,23,30,37]);
+for(const elite of deepElites){
+ assert.ok(frostStart.graph.nodes.some(node=>node.depth===elite.depth&&node.kind==='battle'));
+ const enemies=buildExpeditionEncounter({encounterId:elite.contentId,enemyLevel:20,roomModifierElite:true,roomModifierId:elite.modifierId});
+ assert.equal(enemies.flatMap(enemy=>enemy.abilities).filter(ability=>ability.name==='Frostburst'&&ability.interruptible).length,1);
+}
 const tier1Pace=frostfallEnemyPacingForGraph(frostStart.graph,1),tier2Pace=frostfallEnemyPacingForGraph(frostStart.graph,2);
-assert.deepEqual(tier1Pace,{attack:0.504,hp:0.68,defense:0.81},'Tier I receives explicit starter difficulty relief');
+assert.ok(Math.abs(tier1Pace.attack-.504*.95)<1e-9&&Math.abs(tier1Pace.hp-.68)<1e-9&&Math.abs(tier1Pace.defense-.81)<1e-9,'Tier I receives explicit starter difficulty relief');
 assert.ok(Math.abs(tier2Pace.attack-0.612)<1e-9&&Math.abs(tier2Pace.hp-0.72)<1e-9&&Math.abs(tier2Pace.defense-0.855)<1e-9,'Tier II pacing must remain a bounded step between Tier I and III');
 assert.ok(tier1Pace.attack<tier2Pace.attack&&tier2Pace.attack<FROSTFALL_ENDURANCE_ENEMY_PACING_V3.attack,'Tier I, II, III entry attack difficulty must progress in order');
 assert.deepEqual(frostfallEnemyPacingForGraph({...frostStart.graph,balanceVersion:'event-frostfall-endurance-v2'},1),{attack:1,hp:1,defense:1},'already saved 42-room v2 runs preserve their original enemy stats');
@@ -163,7 +178,7 @@ assert.equal(frostExit.kind,'boss');
 const frostBefore=eventMechanicProjection(frostRun),frostObjective=eventObjectiveProjection(frostRun);
 const frostCompleted=frostEnduranceService.choose({runId:frostRun.id,accountId:'a',optionNodeId:frostExit.nodeId,requestId:'frost-endurance-early-exit'});
 assert.equal(frostCompleted.phase,'completed');
-assert.equal(frostCompleted.rewardMarks,eventTierRewardMarks(frostfall,1)+frostBefore.rewardBonus+frostObjective.rewardBonus);
+assert.equal(frostCompleted.rewardMarks,Math.round((eventTierRewardMarks(frostfall,1)+frostBefore.rewardBonus+frostObjective.rewardBonus)*1.5));
 assert.equal(frostEnduranceService.claimReward({runId:frostCompleted.id,accountId:'a',requestId:'frost-endurance-claim',nowMs:now}).marks,frostCompleted.rewardMarks);
 const practiceService=new EventExpeditionService(new MemoryEventRunRepository(),'frostfall-practice-endurance');
 let practiceRun=practiceService.start({requestId:'frost-practice-start',runId:'frost-practice-run',accountId:'a',eventId:frostfall.id,practiceOnly:true,activeLiveEventId:'EVT_ANNUAL_012_2026',members,players,nowMs:now});

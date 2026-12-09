@@ -26,7 +26,7 @@ export function eligibleReviewCollections(enabled:boolean,scope:ReviewScope,snap
 }
 export function reviewQuickSetChoices(enabled:boolean,scope:ReviewScope,snapshot:ReviewGrantSnapshot|undefined){
  return eligibleReviewCollections(enabled,scope,snapshot).map(c=>({id:c.id,name:c.name,patch:{
-  scene:c.background,frame:c.border,pet:c.pet,title:c.titleName,
+  scene:c.background,frame:c.border,
   // Dedicated ambient signature works without a separately granted legacy effect.
   // Clear an incompatible effect; never equip an unowned premium:* ID.
   effect:'',

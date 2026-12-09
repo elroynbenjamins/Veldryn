@@ -45,7 +45,7 @@ for(const [id,skillHealing] of [['DAWNKEEPER',1.10],['STONECALLER',1.08]] as con
 }
 let train=startClassTraining(fresh(),now);train.character!.currentHp=5;const inventory=JSON.stringify(train.inventory);const first=claimActivity(train,now+60000);ok(first.reward.trainingActions===1&&total(first.state)===CLASS_DRILL_BASE_XP,'24 XP per drill');ok(first.state.character!.currentHp===5&&JSON.stringify(first.state.inventory)===inventory,'drills do not heal or spend food');ok(first.reward.xp===0&&first.reward.gold===0&&first.reward.kills===0&&!first.reward.eventDrops,'no unrelated rewards');
 let chunks=train;for(let sec=10;sec<=600;sec+=10)chunks=claimActivity(chunks,now+sec*1000).state;const long=claimActivity(train,now+600000).state;ok(JSON.stringify(chunks.character)===JSON.stringify(long.character),'drills independent of claim chunking');
-let focused=executeGameCommand(train,{type:'class_focus',args:{focus:'primary'}},now+30000).state;focused=claimActivity(focused,now+60000).state;ok(characterClassSkills(focused.character!).every(s=>s.xp===12),'partial drill keeps old focus');focused=claimActivity(focused,now+120000).state;ok(characterClassSkills(focused.character!)[0].xp===30&&characterClassSkills(focused.character!)[1].xp===18,'next drill uses focus');
+let focused=executeGameCommand(train,{type:'class_focus',args:{focus:'primary'}},now+30000).state;focused=claimActivity(focused,now+60000).state;ok(characterClassSkills(focused.character!).every(s=>s.xp===12),'partial drill keeps old focus');focused=claimActivity(focused,now+120000).state;ok(characterClassSkills(focused.character!).every(s=>s.xp===24),'deprecated focus command cannot change the balanced 2.0 XP split on later drills');
 const capped=claimActivity(train,now+10*86400000);ok(capped.reward.trainingActions===offlineCapSeconds(train)/60,'offline cap');ok(total(claimActivity(capped.state,now+10*86400000).state)===total(capped.state),'no old excess replay');
 const saved=parseSaveBackup(createSaveBackup(focused));ok(total(saved)===total(focused)&&saved.character!.classTraining?.progressMs===0,'save round trip');ok(settleStartupActivity(train,now+60000).reward?.classSkillXp?.length===2,'startup training settlement');
 ok(!startCombat(train,'MOSS_RAT',now+60000).character!.classTraining,'combat replaces drills');ok(!startGathering(train,'GREENWOOD_TREE',now+60000).character!.classTraining,'gathering replaces drills');
@@ -55,18 +55,20 @@ let shade=fresh('KNIFE_DANCER');shade.character!.classSkills=classSkillsFor('KNI
 shade.account={...shade.account,monsterMasteryPoints:{...(shade.account.monsterMasteryPoints??{}),GLOAM_MITE:monsterMasteryKillsForRank(20)}};shade=reconcileCombatCompanionUnlocks(shade,now);ok(shade.account.unlockedCombatCompanionIds?.includes('UNIT_007'),'Gloam Mite mastery unlocks Shade without class exclusivity');
 const normalized=normalizeClassSkills('IRONWARDEN',[{skillId:'guardcraft',xp:NaN,level:100},{skillId:'spellcraft',xp:MAX_CLASS_SKILL_XP}]);ok(normalized.every(s=>s.level===1),'invalid XP and cross-class skills discarded');
 const legacyDrill=normalizeClassDrills({lastClaimAtMs:now,progressMs:0,focus:'balanced',xpPerDrill:8});ok(legacyDrill?.xpPerDrill===CLASS_DRILL_BASE_XP,'legacy slow drill snapshots upgrade to the current baseline');
-const a=awardClassSkillXp(fresh().character!,14,'primary');const b=awardClassSkillXp(a.character,14,'primary');ok(b.character.classSkills![0].xp===21&&b.character.classSkills![1].xp===7,'fractional focus XP retained');
-rejects(()=>validateGameCommand({type:'class_focus',args:{focus:'primary',xp:1000}}),'forged XP rejected');rejects(()=>executeGameCommand(fresh(),{type:'class_focus',args:{focus:'fake'}},now),'invalid focus rejected');
+const a=awardClassSkillXp(fresh().character!,15,'primary');const b=awardClassSkillXp(a.character,15,'secondary');ok(b.character.classSkills!.every(s=>s.xp===15),'balanced fractional XP is retained, even for legacy focus arguments');
+rejects(()=>validateGameCommand({type:'class_focus',args:{focus:'primary',xp:1000}}),'forged XP rejected');const ignored=executeGameCommand(fresh(),{type:'class_focus',args:{focus:'fake'}},now).state;ok(awardClassSkillXp(ignored.character!,100).awards.every(row=>row.xp===50),'obsolete invalid focus is a no-op and cannot change XP allocation');
 const nearCap=fresh();nearCap.character!.classSkills=classSkillsFor('IRONWARDEN').map(d=>({skillId:d.id,xp:MAX_CLASS_SKILL_XP-1,level:99}));const capClaim=claimActivity(startClassTraining(nearCap,now),now+3600000);ok(capClaim.reward.trainingActions===1,'stop counting drills when both skills cap');
-// Each displayed ratio preserves class skill order and survives a save/load.
-for(const [focus,primary,secondary] of [['secondary',25,75],['balanced',50,50],['primary',75,25]] as const){
- const selected=executeGameCommand(fresh(),{type:'class_focus',args:{focus}},now).state;
+// 2.0 preserves two internal XP banks but exposes one Combat level.
+for(const focus of ['secondary','balanced','primary'] as const){
+ const legacy=fresh();
+ legacy.character!.trainingFocus=focus;
+ const selected=executeGameCommand(legacy,{type:'class_focus',args:{focus}},now).state;
  const restored=parseSaveBackup(createSaveBackup(selected));
- ok(restored.character!.trainingFocus===focus,'XP split persists: '+focus);
- const earned=awardClassSkillXp(restored.character!,100);
- ok(earned.awards[0].xp===primary&&earned.awards[1].xp===secondary,'Skill-order XP split: '+primary+'/'+secondary);
+ ok(restored.character!.trainingFocus==='balanced','Legacy save normalizes to balanced: '+focus);
+ const earned=awardClassSkillXp(restored.character!,100,focus);
+ ok(earned.awards.every(row=>row.xp===50)&&earned.awards.length===2,'Legacy focus cannot alter 50/50 XP allocation: '+focus);
  const hunting=startCombat(restored,'MOSS_RAT',now);
- ok(hunting.activity!.classFocus===focus,'New fight snapshots the selected XP split: '+focus);
+ ok(hunting.activity!.classFocus==='balanced','New fight snapshots balanced XP: '+focus);
 }
 {
  // Corrupt inputs never write NaN XP into a save.

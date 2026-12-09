@@ -2,12 +2,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const source=fs.readFileSync(path.join(__dirname,'../src/core/paradox-showcase-layout.ts'),'utf8');
 const mod={exports:{}};
 new Function('exports','module',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(mod.exports,mod);
-const {PARADOX_IDS:I,PARADOX_STAGE:S,PARADOX_BOXES:B,PARADOX_BUDGET:Q,PARADOX_CYCLE_MS:ms,PARADOX_GLINT_PHASE:P,PARADOX_GLINT_PATHS:T,PARADOX_GLINT_OPACITY:O,paradoxAwakeningCurve,paradoxStageSupported,paradoxPetMode}=mod.exports;
+const {PARADOX_IDS:I,PARADOX_STAGE:S,PARADOX_BOXES:B,PARADOX_BUDGET:Q,PARADOX_CYCLE_MS:ms,PARADOX_GLINT_PHASE:P,PARADOX_GLINT_PATHS:T,PARADOX_GLINT_OPACITY:O,paradoxAwakeningCurve,paradoxStageSupported}=mod.exports;
 assert.equal(ms,24000);assert.deepEqual([Q.standardBorderNodes,Q.showcaseBorderNodes,Q.badgeAnimatedNodes],[6,8,0]);
 assert(paradoxStageSupported(320,1.05));assert(paradoxStageSupported(480,1));assert(!paradoxStageSupported(319,1));assert(!paradoxStageSupported(340,1.1));assert(!paradoxStageSupported(NaN,1));
-assert.equal(paradoxPetMode(I.pet),'matching');assert.equal(paradoxPetMode('PET_001',true),'alternate');assert.equal(paradoxPetMode(null,true),'none');
 for(const b of Object.values(B))assert(b.x>=0&&b.y>=0&&b.x+b.w<=S.width&&b.y+b.h<=S.height);
-assert(B.plate.x+B.plate.w<B.aura.x);assert(B.identity.y+B.identity.h<=B.badges.y);assert(B.plate.y+B.plate.h<B.guild.y);
+assert(B.plate.x+B.plate.w<B.alternate.x);assert(B.identity.y+B.identity.h<=B.badges.y);assert(B.plate.y+B.plate.h<B.guild.y);
 const {phase,energy}=paradoxAwakeningCurve();
 assert.equal(phase.length,37);assert.equal(energy.length,37);assert.equal(phase[0],0);assert.equal(phase.at(-1),1);
 assert.equal(energy[0],0);assert.equal(energy.at(-1),0);assert.equal(Math.max(...energy),1);
@@ -20,7 +19,7 @@ for(const track of T){
  for(let i=1;i<track.length;i++)for(let j=0;j<=20;j++){
   const t=j/20,x=track[i-1][0]+t*(track[i][0]-track[i-1][0]),y=track[i-1][1]+t*(track[i][1]-track[i-1][1]),r=6;
   assert(x-r>=0&&x+r<=S.width&&y-r>=0&&y+r<=S.height);
-  for(const b of [B.plate,B.guild,B.aura])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
+  for(const b of [B.plate,B.guild,B.alternate])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
  }
 }
 for(const f of ['PublicProfileScene.tsx','ProfileScenePreview.tsx','profile/ProfileStage.tsx']){
@@ -55,8 +54,12 @@ for(const showcase of [false,true]){
     const v=j/10,x=t.x[i-1]+v*(t.x[i]-t.x[i-1]),y=t.y[i-1]+v*(t.y[i]-t.y[i-1]);
     assert(x-r>=-1e-6&&x+r<=w+1e-6&&y-r>=-1e-6&&y+r<=h+1e-6);
     assert(x+r<=side+1e-6||x-r>=w-side-1e-6||y+r<=rail+1e-6||y-r>=h-rail-1e-6);
-    if(showcase)for(const b of [B.plate,B.guild,B.aura])assert(x+r<=b.x*k+1e-6||x-r>=(b.x+b.w)*k-1e-6||y+r<=b.y*k+1e-6||y-r>=(b.y+b.h)*k-1e-6);
+    if(showcase)for(const b of [B.plate,B.guild,B.alternate,{x:100,y:51,w:140,h:17}])assert(x+r<=b.x*k+1e-6||x-r>=(b.x+b.w)*k-1e-6||y+r<=b.y*k+1e-6||y-r>=(b.y+b.h)*k-1e-6);
    }
+  }
+  if(showcase){
+   for(const t of tracks.slice(0,2))assert(t.y.every(y=>Math.min(y,h-y)<=12*k));
+   for(const t of tracks.slice(-2))assert(t.x.every(x=>Math.min(x,w-x)<=12*k));
   }
   for(const t of tracks.slice(0,2))assert.equal(t.opacity[BP.indexOf(.5)],0);
   assert(tracks[0].x[BP.indexOf(.5)]>tracks[0].x[0]);
@@ -69,24 +72,23 @@ assert(!native.includes('Animated.loop(')&&!native.includes('setInterval('));
 assert(native.includes('pointerEvents="none"')&&native.includes('running?<ParadoxBorderLight'));
 console.log('PASS: Paradox native frame tracks, six/eight node parity, fade-before-reversal and protected geometry');
 
-const {PARADOX_REVIEW:R,paradoxReviewTier,PARADOX_IDLE_LIFT:lift,PARADOX_AMBIENT_PATHS:ambient}=mod.exports;
-const matching={background:I.background,border:I.border,pet:I.pet,effect:R.effectId,verifiedTitleId:R.titleId,displayedBadges:[I.badge]};
+const {PARADOX_REVIEW:R,paradoxReviewTier,PARADOX_AMBIENT_PATHS:ambient}=mod.exports;
+const matching={background:I.background,border:I.border,pet:'PET_001',effect:R.effectId,verifiedTitleId:R.titleId,displayedBadges:[I.badge]};
 assert.equal(paradoxReviewTier(false,[R.collectionId],matching),'hidden');
 assert.equal(paradoxReviewTier(true,[],matching),'hidden');
 assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,border:'wrong'}),'hidden');
 assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,effect:'other'}),'hidden');
-assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,pet:null}),'paired');
-assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,verifiedTitleId:null}),'awakened');
-assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,displayedBadges:[]}),'awakened');
+assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,pet:null}) ,'ascendant');
+assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,verifiedTitleId:null}) ,'ascendant');
+assert.equal(paradoxReviewTier(true,[R.collectionId],{...matching,displayedBadges:[]}) ,'ascendant');
 assert.equal(paradoxReviewTier(true,[R.collectionId],matching),'ascendant');
-assert.equal(lift[0],lift.at(-1));assert(lift.every(x=>x>=-1.5&&x<=0));
 assert(ambient.length<=Q.ambientNodes);
 for(const points of ambient){
  assert.deepEqual(points[0],points.at(-1));
  for(let i=1;i<points.length;i++)for(let j=0;j<=10;j++){
   const t=j/10,x=points[i-1][0]+t*(points[i][0]-points[i-1][0]),y=points[i-1][1]+t*(points[i][1]-points[i-1][1]),r=4;
   assert(x-r>=0&&x+r<=S.width&&y-r>=0&&y+r<=S.height);
-  for(const b of [B.plate,B.guild,B.aura])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
+  for(const b of [B.plate,B.guild,B.alternate])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
  }
 }
 const preview=read('components/profile/ParadoxEternalPreview.tsx');
@@ -98,14 +100,28 @@ const review=read('components/profile/ParadoxReviewScene.tsx');
 assert(review.includes('reviewEnabled=false')&&review.includes("tier==='hidden'")&&review.includes("fullSet={tier==='ascendant'}"));
 const registry=read('theme/paradox-integration-assets.ts');
 const crypto=require('node:crypto');
+function assertStaticAlphaWebp(b,w,h){
+ assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.readUInt32LE(4)+8,b.length);
+ assert.equal(b.toString('ascii',8,12),'WEBP');
+ const kind=b.toString('ascii',12,16);
+ if(kind==='VP8L'){
+  assert.equal(b[20],0x2f,'lossless WebP signature');
+  const bits=b.readUInt32LE(21);
+  assert.equal((bits&0x3fff)+1,w);assert.equal(((bits>>>14)&0x3fff)+1,h);
+  assert.equal((bits>>>28)&1,1,'alpha flag required');assert.equal(bits>>>29,0,'WebP version');
+ }else{
+  assert.equal(kind,'VP8X');assert(b[20]&16,'alpha flag required');assert(!(b[20]&2),'static texture');
+  assert.equal(b.readUIntLE(24,3)+1,w);assert.equal(b.readUIntLE(27,3)+1,h);
+ }
+}
+
 for(const [name,w,h,bytes,sha] of [
- ['fractured_eternity.webp',1020,615,156512,'d8dae670e0b6600997a741c342eb0f8cd2ee1954e85f77c3c1e593bf2f911f90'],
- ['fractured_eternity_standard.webp',1024,576,148942,'bb012ba154a404d018f5c31ad8a5a715c4eca2f1c90f84dc2523d85689bd7d06'],
+ ['fractured_eternity.webp',1020,615,384882,'7f7473ef9d78304e8317e623395d5ebe15b0220f9c11a4e65cdbef59747f0a58'],
+ ['fractured_eternity_standard.webp',1024,576,363108,'e76d06ce55fa07f89bff87b1825cea13c9cd4747f9ed69ed21f5b6479a950b5f'],
 ]){
  const buf=fs.readFileSync(path.join(__dirname,'../assets/ascendant/paradox',name));
  assert.equal(buf.length,bytes);assert.equal(crypto.createHash('sha256').update(buf).digest('hex'),sha);
- assert.equal(buf.toString('ascii',12,16),'VP8X');assert(buf[20]&16);
- assert.equal(1+buf.readUIntLE(24,3),w);assert.equal(1+buf.readUIntLE(27,3),h);
+ assertStaticAlphaWebp(buf,w,h);
  assert(registry.includes(name));
 }
 for(const name of ['PublicProfileScene.tsx','ProfileScenePreview.tsx','profile/ProfileStage.tsx']){
@@ -127,46 +143,11 @@ for(const [name,w,h,bytes,sha] of [
 assert(review.includes('assets={getParadoxReviewAssets().scene}'));
 console.log('PASS: uploaded wide and square background integrity and fixed review selection');
 
-const {PARADOX_POSE_ATLAS:A,paradoxPoseTimeline,paradoxPoseCell}=mod.exports;
-assert.equal(A.columns*A.rows,A.frames);
-assert.equal(A.frames/A.seconds,Q.petAtlasFps);
-assert.equal(A.seconds*A.cycles*1000,ms);
-assert(A.frames<=Q.maxPetFrames);
-assert(A.frameWidth*A.frameHeight*A.frames*4<=2100000);
-const poseTimeline=paradoxPoseTimeline();
-assert.equal(poseTimeline.inputRange.length,73);
-assert.equal(poseTimeline.frames.length,73);
-assert.equal(poseTimeline.frames[0],0);
-assert.equal(poseTimeline.frames.at(-1),0);
-assert(poseTimeline.inputRange.every((t,i)=>!i||t>poseTimeline.inputRange[i-1]));
-for(const frame of poseTimeline.frames){
- const cell=paradoxPoseCell(frame);
- assert(frame>=0&&frame<A.frames&&cell.column<A.columns&&cell.row<A.rows);
-}
-assert(preview.includes('motion&&assets.idleAtlas?'));
-assert(preview.includes('Animated.modulo(Animated.multiply(clock,a.cycles),1)'));
-assert(preview.includes("width:w,height:h,overflow:'hidden'"));
-assert(preview.includes('source={assets.aeon}'));
-console.log('PASS: Aeon native atlas, bounded cells, loop continuity and standalone fallback');
-
-const {PARADOX_REACTION:reactionSpec}=mod.exports;
-const {center,halo,shards,moteRadius}=reactionSpec;
-assert.equal(shards.length,3);
-const aura=B.aura;
-function withinAura(x,y,rx,ry){
- assert(x-rx>=aura.x&&x+rx<=aura.x+aura.w&&y-ry>=aura.y&&y+ry<=aura.y+aura.h);
-}
-withinAura(center.x,center.y,halo.w*halo.maxScale/2,halo.h*halo.maxScale/2);
-for(const p of shards)for(let j=0;j<=20;j++){
- const t=j/20;withinAura(center.x+p.x+t*p.dx,center.y+p.y+t*p.dy,moteRadius,moteRadius);
-}
-assert(preview.includes("reactionEnabled=running&&mode==='matching'"));
-assert(preview.includes('useUltraLuxePetReaction(reactionEnabled)'));
-assert(preview.includes('reactionEnabled?<ParadoxPetReaction')&&preview.includes('onPress={trigger}'));
+assert(!preview.includes('idleAtlas')&&!preview.includes('ParadoxPoseSprite')&&!preview.includes('ParadoxPetReaction')&&!preview.includes('useUltraLuxePetReaction'));
 const artDir=path.join(__dirname,'../assets/ascendant/paradox');
 const pending=JSON.parse(fs.readFileSync(path.join(artDir,'pet-artwork-manifest.json'),'utf8'));
-assert.equal(pending.files.length,8);assert.equal(pending.badgeMotion,false);
-assert.equal(pending.files.reduce((sum,f)=>sum+f.bytes,0),375090);
+assert.equal(pending.files.length,4);assert.equal(pending.badgeMotion,false);
+assert.equal(pending.files.reduce((sum,f)=>sum+f.bytes,0),24610);
 let present=0;
 for(const art of pending.files){
  const file=path.join(artDir,art.name);
@@ -186,7 +167,7 @@ for(const art of pending.files){
   assert(bits&(1<<28));assert.equal(1+(bits&16383),art.width);assert.equal(1+((bits>>>14)&16383),art.height);
  }else assert.fail('Missing transparency header: '+art.name);
 }
-assert.equal(present,8);
-assert.equal((registry.match(/require\(/g)||[]).length,12);
+assert.equal(present,4);
+assert.equal((registry.match(/require\(/g)||[]).length,8);
 assert(375090+305454+171310<1024*1024);
-console.log('PASS: all twelve required Paradox assets, exact hashes, registered bundle and localized reaction');
+console.log('PASS: all eight remaining Paradox assets, exact hashes, registered pet-free bundle');

@@ -423,7 +423,7 @@ export const LAUNCH_PIECES_V2:readonly LaunchPieceTupleV2[]= [
 ["EQ2_WEAPON_T5_KNIFE_DANCER","Frostmarch Knife Dancer Paired Blades",5,"weapon","all","KNIFE_DANCER",null,null,"craft_candidate",52,["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW","smithing",44,15500,1741,1069,null,[["EQ2_FROSTIRON_FASTENING",7],["EQ2_RIMEWOLF_LEATHER",3],["EQ2_SALT_TEMPERED_PLATE",9],["EQ2_WHITEPINE_PLANK",6]]]],
 ["EQ2_WEAPON_T5_RAVAGER","Frostmarch Ravager Greatblade",5,"weapon","all","RAVAGER",null,null,"craft_candidate",52,["EQ2_WEAPON_T5_RAVAGER_FOUNDATION_REVIEW","smithing",44,15500,1741,1069,null,[["EQ2_FROSTIRON_FASTENING",7],["EQ2_RIMEWOLF_LEATHER",3],["EQ2_SALT_TEMPERED_PLATE",9],["EQ2_WHITEPINE_PLANK",6]]]],
 ["EQ2_WEAPON_T5_STONECALLER","Frostmarch Stonecaller Staff",5,"weapon","all","STONECALLER",null,null,"craft_candidate",52,["EQ2_WEAPON_T5_STONECALLER_FOUNDATION_REVIEW","tailoring",44,15500,1741,1069,null,[["EQ2_FROSTFLAX_WEAVE",8],["EQ2_WHITEPINE_PLANK",12],["EQ2_WINTER_OIL",7]]]],
-["EQ2_WEAPON_T5_WAYFINDER","Frostmarch Wayfinder Bow",5,"weapon","all","WAYFINDER",null,null,"craft_candidate",52,["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW","smithing",44,15500,1741,1069,null,[["EQ2_FROSTFLAX_WEAVE",6],["EQ2_NEEDLEFANG_PELT",3],["EQ2_RIMEWOLF_LEATHER",5],["EQ2_WHITEPINE_PLANK",14]]]],
+["EQ2_WEAPON_T5_WAYFINDER","Frostmarch Wayfinder Bow",5,"weapon","all","WAYFINDER",null,null,"craft_candidate",52,["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW","smithing",44,15500,1741,1069,null,[["EQ2_FROSTFLAX_WEAVE",6],["EQ2_NEEDLEFANG_PELT",3],["EQ2_RIMEWOLF_LEATHER",5],["EQ2_WHITEPINE_PLANK",14]]]]
 ];
 export const LAUNCH_MATERIALS_V2:readonly LaunchMaterialTupleV2[]= [
 ["AMBERGLASS","Amberglass","Sunscar",4,"gather",["Buried Observatory"],36,null,null],

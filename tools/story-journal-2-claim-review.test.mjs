@@ -7,18 +7,19 @@ const names=['asterfall','sunscar','frostmarch'];
 const books=names.map(n=>JSON.parse(read('docs/2-0/story-'+n+'-review-v1.json')));
 const sides=names.map(n=>JSON.parse(read('docs/2-0/story-'+n+'-side-review-v1.json')));
 const legacy=[...read('apps/mobile/src/content/quests.ts').matchAll(/\{id:'(QST_\d+)'[^\n]*?rewardGold:(\d+)/g)].map(m=>({id:m[1],gold:+m[2]}));
-const regions={'Greenfields':'ASTERFALL','Silverbrook':'ASTERFALL','Ironwood Forest':'ASTERFALL','Old Mines':'ASTERFALL',"King's Road":'ASTERFALL','Sunscar':'SUNSCAR','Frostmarch':'FROSTMARCH'};
+const regions={'Greenfields':'ASTERFALL','Silverbrook':'ASTERFALL','Ironwood Forest':'ASTERFALL','Old Mines':'ASTERFALL',"King's Road":'ASTERFALL','Saffron Gate':'SUNSCAR','Scorchwind Flats':'SUNSCAR','Mirage Basin':'SUNSCAR',"Tyrant's Crown":'SUNSCAR','Thawgate':'FROSTMARCH','Whitepine Reach':'FROSTMARCH','Shiverlake':'FROSTMARCH','Wyrmspine':'FROSTMARCH'};
 const enemies=[...read('apps/mobile/src/content/monsters.ts').matchAll(/\{id:'([^']+)',name:'[^']+',level:\d+,hp:\d+,attack:\d+,defense:\d+,xp:\d+,gold:(\d+),secondsPerKill:(\d+),[^\n]*?zone:('[^']+'|"[^"]+")([^\n]*)/g)].map(m=>({id:m[1],gold:+m[2],seconds:+m[3],regionId:regions[m[4].slice(1,-1)],boss:m[5].includes('boss:true')})).filter(e=>e.regionId);
 const budgets=regionalRewardReview(books,sides,enemies,legacy);
 assert.equal(budgets.status,'review');
-assert.equal(budgets.regions[0].mainBudget,6100);
+assert.equal(budgets.regions[0].mainBudget,6220);
+assert.equal(budgets.regions[0].mainBudget,legacy.reduce((n,r)=>n+r.gold,0));
 for(const r of budgets.regions){
  assert.equal(r.main.reduce((n,x)=>n+x.candidateGold,0),r.mainBudget);
  assert.equal(r.side.reduce((n,x)=>n+x.candidateGold,0),r.sideBudget);
  assert.ok(r.main.every(x=>!x.authorizesReward));
 }
-assert.ok(budgets.regions[1].mainBudget<=12200);
-assert.ok(budgets.regions[2].mainBudget<=18300);
+assert.ok(budgets.regions[1].mainBudget<=2*budgets.regions[0].mainBudget);
+assert.ok(budgets.regions[2].mainBudget<=3*budgets.regions[0].mainBudget);
 assert.equal(budgets.regions[2].main.at(-1).pendingBinding,true);
 console.log('Candidate regional budgets:',budgets.regions.map(r=>[r.regionId,r.mainBudget,r.sideBudget]));
 const expected={accountId:'a',characterId:'c'},book=books[0],side=sides[0],questId=book.quests[0].id;

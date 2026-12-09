@@ -14,6 +14,20 @@ const SET_PRESETS=[
 export function ultraLuxeFullSetNamePreset(setId:unknown):UltraLuxeGradientId|undefined{
  return SET_PRESETS.find(([id])=>setId===id||setId==='ascendant-'+id)?.[1];
 }
+/** The four active Luxe sets share a server-verified worn badge. Historical
+ * retired collections retain their name identifiers for compatibility. */
+const LUXE_BADGES={
+ 'draconic-dominion':'ascendant_dragon_sovereign',
+ 'paradox-eternal':'ascendant_beyond_existence',
+ 'sakura-enchantment':'ascendant_sakura_blossom_crest',
+ 'stormforged-sovereign':'ascendant_stormforged_wolf_crest',
+} as const;
+export function luxeFullSetBadge(setId:unknown){
+ if(typeof setId!=='string')return undefined;
+ const id=setId.startsWith('ascendant-')?setId.slice(10):setId;
+ return Object.prototype.hasOwnProperty.call(LUXE_BADGES,id)?LUXE_BADGES[id as keyof typeof LUXE_BADGES]:undefined;
+}
+export type VerifiedLuxeBadge={accountId:string;selectedId:string|null};
 export type FullSetScope={accountId:string;characterId:string};
 export type VerifiedFullSetNames={accountId:string;ownedIds:readonly string[];selectedId:string|null};
 /** Draft only. Adapter must supply an authenticated, fresh account readback.
@@ -67,11 +81,12 @@ export function confirmUltraLuxeFullSetReadback(plan:FullSetPlan,scope:FullSetSc
  if(!sameScope(plan.scope,scope))return 'scope-changed';
  const row=object(raw),game=object(row?.gameplay),state=object(game?.state),hero=object(state?.character),names=object(row?.nameSelection);
  if(!row||typeof row.replayed!=='boolean'||!game||!hero||!names||game.accountId!==scope.accountId||names.accountId!==scope.accountId)return 'unconfirmed';
- const expected=plan.after.wardrobe,preset=ultraLuxeFullSetNamePreset(plan.setId);
+ const expected=plan.after.wardrobe,preset=ultraLuxeFullSetNamePreset(plan.setId),badge=luxeFullSetBadge(plan.setId),badgeReadback=object(row.badgeSelection);
+ if(badge&&(!badgeReadback||badgeReadback.accountId!==scope.accountId))return 'unconfirmed';
  const matching=!!preset&&plan.after.namePresetId===preset&&hero.id===scope.characterId&&
   hero.profileBackgroundId===expected.scene&&(hero.profileBorderId??'')===expected.frame&&
   (hero.selectedCosmeticPetId??'')===expected.pet&&hero.profileTitle===expected.title&&
   (hero.profileEffectId??'')===expected.effect&&Array.isArray(names.ownedIds)&&
-  names.ownedIds.includes(preset)&&names.selectedId===preset;
+  names.ownedIds.includes(preset)&&names.selectedId===preset&&(!badge||badgeReadback?.selectedId===badge);
  return matching?'confirmed':row.replayed?'superseded':'unconfirmed';
 }

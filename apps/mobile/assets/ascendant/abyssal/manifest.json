@@ -110,58 +110,6 @@
         0,
         255
       ]
-    },
-    "nhalzuun_512.webp": {
-      "size_bytes": 94766,
-      "dimensions": [
-        512,
-        512
-      ],
-      "mode": "RGBA",
-      "sha256": "3c5884fb24e7aba7e9ef3b90b5de0d2eecbfce0d60a424a56b9b0145972e3fe7",
-      "alpha_range": [
-        0,
-        255
-      ]
-    },
-    "nhalzuun_96.webp": {
-      "size_bytes": 7808,
-      "dimensions": [
-        96,
-        96
-      ],
-      "mode": "RGBA",
-      "sha256": "b54f1b1ed154f4d25e56a1e17f8024b315e3739d5882eda5b4c790d8d46fc55a",
-      "alpha_range": [
-        0,
-        255
-      ]
-    },
-    "nhalzuun_idle_atlas.webp": {
-      "size_bytes": 224176,
-      "dimensions": [
-        672,
-        768
-      ],
-      "mode": "RGBA",
-      "sha256": "378230b42cec7d4482978ead5970582b14fb5576af2928736cf17dc1e997d5cc",
-      "alpha_range": [
-        0,
-        255
-      ]
-    },
-    "nhalzuun_showcase.webp": {
-      "size_bytes": 32676,
-      "dimensions": [
-        224,
-        256
-      ],
-      "mode": "RGBA",
-      "sha256": "2b05d061bcdffda48ddcc7dbcfda07dd45921321f0c464f261f4e3ef52f147b2",
-      "alpha_range": [
-        0,
-        255
-      ]
     }
   },
   "aperture_review": {

@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {AppState,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
@@ -24,25 +24,44 @@ export type GuildWeekSnapshot={
  * Each source fails on its own: a missing source hides its tile, never invents numbers. */
 export function useGuildWeek(characterId?:string):GuildWeekSnapshot{
  const [week,setWeek]=useState<GuildWeekSnapshot>({loading:true,muster:null,quests:null,project:null,boss:null});
- const mounted=useRef(true);
  useEffect(()=>{
-  mounted.current=true;
+  let alive=true,generation=0;
+  setWeek({loading:true,muster:null,quests:null,project:null,boss:null});
   const load=async()=>{
-   const [muster,quests,projects,board]=await Promise.allSettled([loadOnlineGuildMuster(),loadOnlineGuildQuests(),loadOnlineGuildProjectsV18(),loadGuildPveBoard(false,characterId)]);
-   if(!mounted.current)return;
-   const active=projects.status==='fulfilled'?projects.value?.projects.filter(project=>project.status==='active')??[]:[];
+   const request=++generation;
+   // Decode each source inside its own promise so malformed fulfilled responses
+   // cannot reject the whole dashboard or leave it stuck loading.
+   const [muster,quests,project,boss]=await Promise.allSettled([
+    Promise.resolve().then(async()=>{const value=(await loadOnlineGuildMuster())?.state;return value&&Number.isFinite(value.qualifiedMembersToday)&&Number.isFinite(value.rallyTarget)&&Number.isFinite(value.rallyMarks)?value:null;}),
+    Promise.resolve().then(async()=>{const value=await loadOnlineGuildQuests();return Array.isArray(value)?value.filter(row=>row&&Number.isFinite(row.target)&&Number.isFinite(row.progress)):null;}),
+    Promise.resolve().then(async()=>{
+     const value=await loadOnlineGuildProjectsV18();
+     const active=Array.isArray(value?.projects)?value.projects.filter(row=>row&&row.status==='active'&&typeof row.name==='string'&&Number.isFinite(row.targetPoints)&&Number.isFinite(row.completionPoints)):[];
+     return active.find(row=>row.launchWeekly)??active[0]??null;
+    }),
+    Promise.resolve().then(async()=>{
+     const value=await loadGuildPveBoard(false,characterId);
+     if(!Array.isArray(value))return null;
+     const valid=value.filter(row=>row&&row.kind==='weekly'&&Array.isArray(row.claimed)&&Number.isFinite(row.damage)&&Number.isFinite(row.maxHp)&&row.maxHp>0);
+     const active=guildWeeklyBossSections(valid).active[0];
+     if(!active)return null;
+     // Validate the same projections the tiles will render.
+     guildPveView(active);guildPvePresentation(active);
+     return active;
+    }),
+   ]);
+   if(!alive||request!==generation)return;
    setWeek({
     loading:false,
-    muster:muster.status==='fulfilled'?muster.value?.state??null:null,
+    muster:muster.status==='fulfilled'?muster.value:null,
     quests:quests.status==='fulfilled'?quests.value:null,
-    // The weekly shared project leads; otherwise the first active slot.
-    project:active.find(project=>project.launchWeekly)??active[0]??null,
-    boss:board.status==='fulfilled'?guildWeeklyBossSections(board.value).active[0]??null:null,
+    project:project.status==='fulfilled'?project.value:null,
+    boss:boss.status==='fulfilled'?boss.value:null,
    });
   };
   void load();
   const listener=AppState.addEventListener('change',next=>{if(next==='active')void load()});
-  return()=>{mounted.current=false;listener.remove()};
+  return()=>{alive=false;listener.remove()};
  },[characterId]);
  return week;
 }

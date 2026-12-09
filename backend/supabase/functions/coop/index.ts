@@ -50705,6 +50705,44 @@ var JOURNAL_ACHIEVEMENTS_V42 = [
 // ../apps/mobile/src/core/daily-supplies.ts
 var DAILY_SUPPLY_CHARGE_SECONDS = 2 * 60 * 60;
 
+// ../apps/mobile/src/core/story-boss.ts
+var SAND_TYRANT_ENCOUNTER = {
+  id: "BOSS_002",
+  name: "The Sand Tyrant",
+  level: 45,
+  hp: 2e5,
+  attack: 120,
+  defense: 60,
+  secondary: { accuracy: 0.93, evasion: 0.05, critChance: 0.08, critMultiplier: 1.6, haste: 0.03 },
+  maxDurationMs: 1e5,
+  phase2At: 0.66,
+  phase3At: 0.33,
+  pressure: { IRONWARDEN: 5.5569, BASTION: 5.6375, DREADGUARD: 4.9251, WAYFINDER: 0.5461, RAVAGER: 0.5351, HEXWEAVER: 0.735, KNIFE_DANCER: 0.5791, DAWNKEEPER: 4.18, STONECALLER: 2.523 },
+  resilience: { IRONWARDEN: 0.9692, BASTION: 1.01, DREADGUARD: 1.0271, WAYFINDER: 1.65, RAVAGER: 1.7914, HEXWEAVER: 1.7177, KNIFE_DANCER: 1.845, DAWNKEEPER: 1.357, STONECALLER: 1.3453 },
+  basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
+  heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900 },
+  collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250 },
+  text: {
+    start: "The Sand Tyrant rises from the dunes.",
+    phase2Id: "CROWN_OF_PILLARS",
+    phase2Telegraph: "Crown of Pillars rising",
+    phase2Label: "PHASE II \xB7 Crown of Pillars",
+    phase3Id: "TYRANT_SANDSTORM",
+    phase3Telegraph: "The Tyrant Sandstorm closes in",
+    phase3Label: "PHASE III \xB7 Tyrant Sandstorm",
+    enrageId: "SANDSTORM_COLLAPSE",
+    enrageTelegraph: "The sandstorm collapses inward.",
+    enrageLabel: "Sandstorm Collapse",
+    victory: "The Sand Tyrant falls.",
+    defeat: "The sandstorm drives you back from the Crown."
+  }
+};
+var SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER = {
+  ...SAND_TYRANT_ENCOUNTER,
+  pressure: { IRONWARDEN: 4.42, BASTION: 5.5, DREADGUARD: 3.45, WAYFINDER: 0.508, RAVAGER: 0.52, HEXWEAVER: 0.515, KNIFE_DANCER: 0.565, DAWNKEEPER: 4.18, STONECALLER: 2.71 },
+  resilience: { IRONWARDEN: 1.3, BASTION: 1.01, DREADGUARD: 1.19, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.18, STONECALLER: 1.11 }
+};
+
 // ../apps/mobile/src/core/game.ts
 var BASE_OFFLINE_CAP_HOURS = 8;
 var OFFLINE_CAP_SECONDS = BASE_OFFLINE_CAP_HOURS * 60 * 60;
@@ -52310,30 +52348,29 @@ var FROSTFALL_LIGHT_GOLD_START_MS = Date.parse("2026-12-29T00:00:00Z");
 
 // ../apps/mobile/src/core/ultra-luxe-grants.ts
 var ULTRA_LUXE_GRANT_COLLECTIONS = [
-  { id: "ascendant-celestial-sovereign", background: "ascendant-celestial-astral-sanctum", border: "ascendant-celestial-crown-of-the-cosmos", pet: "ascendant-celestial-aetherion", icon: "ascendant-celestial-crown-icon", title: "ascendant-celestial-title", titleName: "Sovereign of the Stars", badge: "ascendant_sovereign_of_stars", nameStyle: "ascendant-celestial-name" },
-  { id: "ascendant-draconic-dominion", background: "ascendant-draconic-dominion-of-ash", border: "ascendant-draconic-throne-of-embers", pet: "ascendant-draconic-vharaxis", icon: "ascendant-draconic-ruby-icon", title: "ascendant-draconic-title", titleName: "Dragon Sovereign", badge: "ascendant_dragon_sovereign", nameStyle: "ascendant-draconic-name" }
+  { id: "ascendant-celestial-sovereign", background: "ascendant-celestial-astral-sanctum", border: "ascendant-celestial-crown-of-the-cosmos", icon: "ascendant-celestial-crown-icon", title: "ascendant-celestial-title", titleName: "Sovereign of the Stars", badge: "ascendant_sovereign_of_stars", nameStyle: "ascendant-celestial-name" },
+  { id: "ascendant-draconic-dominion", background: "ascendant-draconic-dominion-of-ash", border: "ascendant-draconic-throne-of-embers", icon: "ascendant-draconic-ruby-icon", title: "ascendant-draconic-title", titleName: "Dragon Sovereign", badge: "ascendant_dragon_sovereign", nameStyle: "ascendant-draconic-name" }
 ];
 var ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS = [
-  { id: "ascendant-abyssal-majesty", background: "ascendant-abyssal-forgotten-abyss", border: "ascendant-abyssal-crown-of-the-depths", pet: "ascendant-abyssal-nhalzuun", icon: null, title: "ascendant-abyssal-title", titleName: "Monarch of the Deep", badge: "ascendant_monarch_of_deep", nameStyle: null },
-  { id: "ascendant-paradox-eternal", background: "ascendant-paradox-beyond-the-veil", border: "ascendant-paradox-fractured-eternity", pet: "ascendant-paradox-aeon", icon: null, title: "ascendant-paradox-title", titleName: "Beyond Existence", badge: "ascendant_beyond_existence", nameStyle: null }
+  { id: "ascendant-abyssal-majesty", background: "ascendant-abyssal-forgotten-abyss", border: "ascendant-abyssal-crown-of-the-depths", icon: null, title: "ascendant-abyssal-title", titleName: "Monarch of the Deep", badge: "ascendant_monarch_of_deep", nameStyle: null },
+  { id: "ascendant-paradox-eternal", background: "ascendant-paradox-beyond-the-veil", border: "ascendant-paradox-fractured-eternity", icon: null, title: "ascendant-paradox-title", titleName: "Beyond Existence", badge: "ascendant_beyond_existence", nameStyle: null }
 ];
 var FOUR_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS];
 var SIX_ONLY_COLLECTIONS = [
-  { id: "ascendant-sakura-enchantment", background: "ascendant-sakura-petal-sanctuary", border: "ascendant-sakura-blossom-crown", pet: "ascendant-sakura-spirit-fox", icon: null, title: "ascendant-sakura-title", titleName: "Sakura Dreamkeeper", badge: "ascendant_sakura_blossom_crest", nameStyle: "ascendant-sakura-name" },
-  { id: "ascendant-stormforged-sovereign", background: "ascendant-stormforged-thunderkeep", border: "ascendant-stormforged-steel-crown", pet: "ascendant-stormforged-direwolf", icon: null, title: "ascendant-stormforged-title", titleName: "Stormforged Warden", badge: "ascendant_stormforged_wolf_crest", nameStyle: "ascendant-stormforged-name" }
+  { id: "ascendant-sakura-enchantment", background: "ascendant-sakura-petal-sanctuary", border: "ascendant-sakura-blossom-crown", icon: null, title: "ascendant-sakura-title", titleName: "Sakura Dreamkeeper", badge: "ascendant_sakura_blossom_crest", nameStyle: "ascendant-sakura-name" },
+  { id: "ascendant-stormforged-sovereign", background: "ascendant-stormforged-thunderkeep", border: "ascendant-stormforged-steel-crown", icon: null, title: "ascendant-stormforged-title", titleName: "Stormforged Warden", badge: "ascendant_stormforged_wolf_crest", nameStyle: "ascendant-stormforged-name" }
 ];
 var ALL_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0], nameStyle: "ascendant-abyssal-name" }, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[1], nameStyle: "ascendant-paradox-name" }, ...SIX_ONLY_COLLECTIONS];
 
 // ../apps/mobile/src/core/profile-premium-cosmetics.ts
 var PREMIUM_PROFILE_COSMETICS = [
-  { id: "celestial-sovereign", name: "Celestial Sovereign", tier: "ascendant", borderId: "premium:celestial-sovereign:crown-of-cosmos", borderName: "Crown of the Cosmos", fallbackBorderId: "guild-border-royal", effectId: "premium:celestial-sovereign:celestial-alignment", effectName: "Celestial Alignment", backgroundId: "premium:celestial-sovereign:astral-sanctum", backgroundName: "Astral Sanctum", fallbackBackgroundId: "bg_frostfall", petId: "premium:celestial-sovereign:aetherion-starborn", petName: "Aetherion, the Starborn", fallbackPetId: "EVT_PET_009", badgeId: "ascendant_sovereign_of_stars", badgeName: "Sovereign of the Stars", accent: "#F5D982", softAccent: "#7181C8" },
-  { id: "draconic-dominion", name: "Draconic Dominion", tier: "ascendant", borderId: "premium:draconic-dominion:throne-of-embers", borderName: "Throne of Embers", fallbackBorderId: "dungeon:sunscar:amberglass-loop", effectId: "premium:draconic-dominion:awakening-of-the-dragon", effectName: "Awakening of the Dragon", backgroundId: "premium:draconic-dominion:dominion-of-ash", backgroundName: "Dominion of Ash", fallbackBackgroundId: "dungeon:sunscar:buried-observatory", petId: "premium:draconic-dominion:vharaxis-eternal-flame", petName: "Vharaxis, the Eternal Flame", fallbackPetId: "PET_036", badgeId: "ascendant_dragon_sovereign", badgeName: "Dragon Sovereign", accent: "#FF8A45", softAccent: "#9E332D" },
-  { id: "abyssal-majesty", name: "Abyssal Majesty", tier: "ascendant", borderId: "premium:abyssal-majesty:crown-of-the-depths", borderName: "Crown of the Depths", fallbackBorderId: "frame_gloamward", effectId: "premium:abyssal-majesty:call-of-the-deep", effectName: "Call of the Deep", backgroundId: "premium:abyssal-majesty:forgotten-abyss", backgroundName: "The Forgotten Abyss", fallbackBackgroundId: "bg_veilbreak", petId: "premium:abyssal-majesty:nhalzuun-abyssborn", petName: "Nhal'Zuun, the Abyssborn", fallbackPetId: "PET_039", badgeId: "ascendant_monarch_of_deep", badgeName: "Monarch of the Deep", accent: "#6CF2EB", softAccent: "#176F83" },
-  { id: "paradox-eternal", name: "Paradox Eternal", tier: "ascendant", borderId: "premium:paradox-eternal:fractured-eternity", borderName: "Fractured Eternity", fallbackBorderId: "guild-border-silver", effectId: "premium:paradox-eternal:reality-rewritten", effectName: "Reality Rewritten", backgroundId: "premium:paradox-eternal:beyond-the-veil", backgroundName: "Beyond the Veil", fallbackBackgroundId: "dungeon:frostmarch:shiverlake-reflections", petId: "premium:paradox-eternal:aeon-timeless", petName: "Aeon, the Timeless", fallbackPetId: "PET_016", badgeId: "ascendant_beyond_existence", badgeName: "Beyond Existence", accent: "#EDEBFF", softAccent: "#8E71C9" }
+  { id: "celestial-sovereign", name: "Celestial Sovereign", tier: "ascendant", borderId: "premium:celestial-sovereign:crown-of-cosmos", borderName: "Crown of the Cosmos", fallbackBorderId: "guild-border-royal", effectId: "premium:celestial-sovereign:celestial-alignment", effectName: "Celestial Alignment", backgroundId: "premium:celestial-sovereign:astral-sanctum", backgroundName: "Astral Sanctum", fallbackBackgroundId: "bg_frostfall", badgeId: "ascendant_sovereign_of_stars", badgeName: "Sovereign of the Stars", accent: "#F5D982", softAccent: "#7181C8" },
+  { id: "draconic-dominion", name: "Draconic Dominion", tier: "ascendant", borderId: "premium:draconic-dominion:throne-of-embers", borderName: "Throne of Embers", fallbackBorderId: "dungeon:sunscar:amberglass-loop", effectId: "premium:draconic-dominion:awakening-of-the-dragon", effectName: "Awakening of the Dragon", backgroundId: "premium:draconic-dominion:dominion-of-ash", backgroundName: "Dominion of Ash", fallbackBackgroundId: "dungeon:sunscar:buried-observatory", badgeId: "ascendant_dragon_sovereign", badgeName: "Dragon Sovereign", accent: "#FF8A45", softAccent: "#9E332D" },
+  { id: "abyssal-majesty", name: "Abyssal Majesty", tier: "ascendant", borderId: "premium:abyssal-majesty:crown-of-the-depths", borderName: "Crown of the Depths", fallbackBorderId: "frame_gloamward", effectId: "premium:abyssal-majesty:call-of-the-deep", effectName: "Call of the Deep", backgroundId: "premium:abyssal-majesty:forgotten-abyss", backgroundName: "The Forgotten Abyss", fallbackBackgroundId: "bg_veilbreak", badgeId: "ascendant_monarch_of_deep", badgeName: "Monarch of the Deep", accent: "#6CF2EB", softAccent: "#176F83" },
+  { id: "paradox-eternal", name: "Paradox Eternal", tier: "ascendant", borderId: "premium:paradox-eternal:fractured-eternity", borderName: "Fractured Eternity", fallbackBorderId: "guild-border-silver", effectId: "premium:paradox-eternal:reality-rewritten", effectName: "Reality Rewritten", backgroundId: "premium:paradox-eternal:beyond-the-veil", backgroundName: "Beyond the Veil", fallbackBackgroundId: "dungeon:frostmarch:shiverlake-reflections", badgeId: "ascendant_beyond_existence", badgeName: "Beyond Existence", accent: "#EDEBFF", softAccent: "#8E71C9" }
 ];
 var premiumProfileByBorder = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.borderId, row]));
 var premiumProfileByEffect = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.effectId, row]));
-var premiumProfileByPet = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.petId, row]));
 var PREMIUM_PROFILE_BADGE_IDS = PREMIUM_PROFILE_COSMETICS.map((row) => row.badgeId);
 
 // ../apps/mobile/src/core/profile-effects.ts
@@ -53416,7 +53453,7 @@ function coopEntryHandler(services) {
         dungeons: Object.values(EXPEDITIONS).filter(listedRegularDungeon).map((def) => ({ id: def.id, name: def.name, region: def.region, baseMarks: def.baseMarks, expectedMarksByTier: Object.fromEntries(tiers.map((tier) => [tier, baseMarks(def.baseMarks, tier)])), minLevel: regularDungeonTierRequiredLevel(def, 1), recommendedLevel: Math.max(regularDungeonTierRequiredLevel(def, 1), rebasedCombatLevelFromLegacyLevel(def.recommendedLevel)), recommendedLiveTier: !regularDungeonEntryError(def, gameState, character.level, combatPower) && prepared?.assessment.readiness.ready ? regularDungeonReadyTier(def, character.level, prepared.assessment.readiness.normalizedScore, combatPower) : void 0, recommendedPower: regularDungeonTierRequiredPower(def, 1), itemDropRates: [], bossVariants: publishedRegularDungeon(def) ? publishedDungeonBossVariants(def.id) : [], companionCounterIds: possibleDungeonCompanionCounters(def.id), syncLevel: def.recommendedLevel, available: !regularDungeonEntryError(def, gameState, character.level, combatPower, 1, "qmode"), lockedReason: regularDungeonLockedReason(def, gameState, character.level, combatPower, "qmode"), difficulties: tiers, tierMinLevels: Object.fromEntries(tiers.map((tier) => [tier, regularDungeonTierRequiredLevel(def, tier)])), tierMinPower: Object.fromEntries(tiers.map((tier) => [tier, regularDungeonTierRequiredPower(def, tier)])), preBossRoomMin: 7, preBossRoomMax: 7, estimatedMinutes: { min: 8, max: 12 } })),
         eventExpeditions: eventExpeditionPreviews(loaded.serverNow).map((def) => {
           const matches = Boolean(activeLiveEventId && activeLiveEventId.startsWith(`${def.liveEventSeriesId}_`)), levelReady = character.level >= (isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel)), prelaunchPractice = isFrostfallEventExpedition(def.id) && Boolean(frostfallPracticeId) && !matches, moduleReady = prelaunchPractice || !isFrostfallEventExpedition(def.id) || runtime?.modules?.includes("expedition") === true, available = (matches || prelaunchPractice) && moduleReady && levelReady && prepared?.assessment.readiness.ready === true;
-          return { ...def, ...isFrostfallEventExpedition(def.id) ? { routeNodeCount: void 0, endurance: { checkpointInterval: 7, maxNormalRooms: 42 }, ...prelaunchPractice ? { prelaunchPractice: true } : matches && frostfallDailyBudget !== void 0 ? { rewardedClearsRemaining: frostfallDailyBudget } : {} } : {}, minLevel: isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel), tiers: isFrostfallEventExpedition(def.id) ? [1, 2, 3, 4, 5] : [1], tierMinLevels: isFrostfallEventExpedition(def.id) ? [10, 15, 20, 25, 30] : [rebasedCombatLevelFromLegacyLevel(def.minLevel)], tierRewardMarks: isFrostfallEventExpedition(def.id) ? [1, 2, 3, 4, 5].map((tier) => eventTierRewardMarks(def, tier)) : [def.rewardMarks], status: available ? "available" : "preview", liveEventId: prelaunchPractice ? frostfallPracticeId : matches ? activeLiveEventId : void 0, lockedReason: available ? void 0 : !matches && !prelaunchPractice ? `Available only while ${def.eventName} is active.` : !moduleReady ? "Seasonal expedition is not yet available." : !levelReady ? `Requires level ${isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel)}` : "Current co-op loadout is not expedition-ready." };
+          return { ...def, ...isFrostfallEventExpedition(def.id) ? { rewardMarks: Math.round(def.rewardMarks * 1.5), routeNodeCount: void 0, endurance: { checkpointInterval: 7, maxNormalRooms: 42 }, ...prelaunchPractice ? { prelaunchPractice: true } : matches && frostfallDailyBudget !== void 0 ? { rewardedClearsRemaining: frostfallDailyBudget } : {} } : {}, minLevel: isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel), tiers: isFrostfallEventExpedition(def.id) ? [1, 2, 3, 4, 5] : [1], tierMinLevels: isFrostfallEventExpedition(def.id) ? [10, 15, 20, 25, 30] : [rebasedCombatLevelFromLegacyLevel(def.minLevel)], tierRewardMarks: isFrostfallEventExpedition(def.id) ? [1, 2, 3, 4, 5].map((tier) => Math.round(eventTierRewardMarks(def, tier) * 1.5)) : [def.rewardMarks], status: available ? "available" : "preview", liveEventId: prelaunchPractice ? frostfallPracticeId : matches ? activeLiveEventId : void 0, lockedReason: available ? void 0 : !matches && !prelaunchPractice ? `Available only while ${def.eventName} is active.` : !moduleReady ? "Seasonal expedition is not yet available." : !levelReady ? `Requires level ${isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel)}` : "Current co-op loadout is not expedition-ready." };
         }),
         loadouts: prepared ? [{ id: "current", characterId: character.id, revision: loaded.version, verifiedRevision: loaded.version, name: "Current equipment", characterName: character.name, className: CLASSES.find((row) => row.id === character.classId).name, role: prepared.assessment.readiness.role, status: prepared.assessment.readiness.ready ? "verified" : "ineligible", ready: prepared.assessment.readiness.ready, failures: prepared.assessment.readiness.failures, level: character.level, effectiveLevel: prepared.assessment.normalized.effectiveLevel, beforeStats: prepared.assessment.normalized.before, effectiveStats: prepared.assessment.normalized.snapshot, normalizationVersion: prepared.assessment.normalized.normalizationVersion, verifiedAt: new Date(loaded.serverNow).toISOString(), skills: prepared.record.abilities.map((row) => row.name), equipment: Object.values(character.equipment).filter(Boolean) }] : []
       });
@@ -54086,6 +54123,7 @@ function buildPveSimulationTelemetry(result, encounterId) {
 
 // src/server/expeditions/coop-room-modifiers.ts
 var COOP_ROOM_MODIFIERS = {
+  "frostfall-frostburst": { name: "Frostburst", description: "A frozen elite casts an interruptible frost wave." },
   steady: { name: "Steady", description: "Standard encounter. No extra effects." },
   thorned: { name: "Thorned", description: "Enemies spread damaging thorns over time." },
   volatile: { name: "Volatile", description: "More aggressive enemies with lower health and an interruptible blast." },
@@ -54100,6 +54138,11 @@ function applyCoopRoomModifier(enemy4, id, index, eliteAbilities = false) {
   let basicAttackMs = enemy4.basicAttackMs;
   const abilities = [...enemy4.abilities];
   switch (id) {
+    case "frostfall-frostburst":
+      stats6.maxHp *= 1.12;
+      stats6.attackPower *= 1.05;
+      if (index === 0) abilities.push(pveInterruptibleWave(`${enemy4.id}_ROOM_FROSTBURST`, "Frostburst", "ice", 0.42, 11e3, 1500));
+      break;
     case "thorned":
       stats6.maxHp *= 1.006;
       if (index === 0 && eliteAbilities) {
@@ -56321,13 +56364,23 @@ var FROSTFALL_ENDURANCE_ENEMY_PACING_V3 = { attack: 0.72, hp: 0.8, defense: 0.9 
 var FROSTFALL_ENDURANCE_TIER1_EXTRA_V3 = { attack: 0.7, hp: 0.85, defense: 0.9 };
 var FROSTFALL_ENDURANCE_TIER2_EXTRA_V3 = { attack: 0.85, hp: 0.9, defense: 0.95 };
 var FROSTFALL_ENDURANCE_BALANCE_V3 = "event-frostfall-endurance-v3";
+var FROSTFALL_ENDURANCE_BALANCE_V4 = "event-frostfall-endurance-v4";
+var isFrostfallV4 = (graph2) => graph2.generatorVersion === FROSTFALL_ENDURANCE_GENERATOR && graph2.balanceVersion === FROSTFALL_ENDURANCE_BALANCE_V4;
+var frostfallRewardScale = (graph2) => isFrostfallV4(graph2) ? 1.5 : 1;
+var V4_DEPTH = [{ attack: 1.01, hp: 1.016, defense: 1.005 }, { attack: 1.011, hp: 1.017, defense: 1.005 }, { attack: 1.012, hp: 1.018, defense: 1.006 }, { attack: 1.014, hp: 1.02, defense: 1.006 }, { attack: 1.015, hp: 1.022, defense: 1.007 }];
+var V4_ENTRY = [{ attack: 0.95, hp: 1, defense: 1 }, { attack: 1, hp: 1, defense: 1 }, { attack: 1.03, hp: 1.04, defense: 1 }, { attack: 1.07, hp: 1.09, defense: 1.02 }, { attack: 1.12, hp: 1.15, defense: 1.03 }];
 var FROSTFALL_ENDURANCE_DEPTH_CURVE_V3 = { attack: 1.01, hp: 1.016, defense: 1.005 };
 var ORIGINAL_FROSTFALL_DEPTH_CURVE = { attack: 1.022, hp: 1.035, defense: 1.012 };
-function frostfallDepthCurveForGraph(graph2) {
+function frostfallDepthCurveForGraph(graph2, tier = 1) {
+  if (isFrostfallV4(graph2)) return V4_DEPTH[tier - 1] ?? V4_DEPTH[0];
   return graph2.generatorVersion === FROSTFALL_ENDURANCE_GENERATOR && graph2.balanceVersion === FROSTFALL_ENDURANCE_BALANCE_V3 ? FROSTFALL_ENDURANCE_DEPTH_CURVE_V3 : ORIGINAL_FROSTFALL_DEPTH_CURVE;
 }
 var ORIGINAL_FROSTFALL_ENEMY_PACING = { attack: 1, hp: 1, defense: 1 };
 function frostfallEnemyPacingForGraph(graph2, tier) {
+  if (isFrostfallV4(graph2)) {
+    const previous = frostfallEnemyPacingForGraph({ ...graph2, balanceVersion: FROSTFALL_ENDURANCE_BALANCE_V3 }, tier), extra2 = V4_ENTRY[tier - 1] ?? V4_ENTRY[0];
+    return { attack: previous.attack * extra2.attack, hp: previous.hp * extra2.hp, defense: previous.defense * extra2.defense };
+  }
   if (graph2.generatorVersion !== FROSTFALL_ENDURANCE_GENERATOR || graph2.balanceVersion !== FROSTFALL_ENDURANCE_BALANCE_V3) return ORIGINAL_FROSTFALL_ENEMY_PACING;
   const extra = tier === 1 ? FROSTFALL_ENDURANCE_TIER1_EXTRA_V3 : tier === 2 ? FROSTFALL_ENDURANCE_TIER2_EXTRA_V3 : null;
   if (!extra) return FROSTFALL_ENDURANCE_ENEMY_PACING_V3;
@@ -56374,11 +56427,15 @@ function generateFrostfallEnduranceGraph(def, runId, secret) {
       }
       const contentIndex = (base + choice - 1) % 3 + 1;
       const highlight = def.routeHighlights[(depth - 1) % def.routeHighlights.length];
+      if (depth >= 16 && localDepth === 2 && choice === 0) {
+        nodes.push({ nodeId, depth, kind: "elite", contentId: def.encounterPrefix + "_BATTLE_0" + contentIndex, modifierId: "frostfall-frostburst", risk: 1.16, rewardTag: "elite", nextNodeIds: next, title: "Frozen Vanguard \xB7 Frostburst", mechanicDelta: 8, objectiveDelta: 0 });
+        continue;
+      }
       nodes.push({ nodeId, depth, kind: "battle", contentId: def.encounterPrefix + "_BATTLE_0" + contentIndex, modifierId: "frostfall-" + choice, risk: 1, rewardTag: "battle", nextNodeIds: next, title: "Battle through " + highlight, mechanicDelta: -4, objectiveDelta: 0 });
     }
   }
   nodes.push({ nodeId: "boss", depth: count + 1, kind: "boss", contentId: def.bossEncounterId, modifierId: "final", risk: 1.25, rewardTag: "boss", nextNodeIds: [], title: def.finalBoss });
-  const graph2 = { schemaVersion: 1, generatorVersion: FROSTFALL_ENDURANCE_GENERATOR, runId, expeditionId: def.id, contentVersion: "event-frostfall-endurance-v2", balanceVersion: FROSTFALL_ENDURANCE_BALANCE_V3, preBossNodeCount: count, entryNodeId: "entry", bossNodeId: "boss", nodes };
+  const graph2 = { schemaVersion: 1, generatorVersion: FROSTFALL_ENDURANCE_GENERATOR, runId, expeditionId: def.id, contentVersion: "event-frostfall-endurance-v2", balanceVersion: FROSTFALL_ENDURANCE_BALANCE_V4, preBossNodeCount: count, entryNodeId: "entry", bossNodeId: "boss", nodes };
   validateCoopRouteGraph(graph2);
   return graph2;
 }
@@ -56409,7 +56466,8 @@ var definitionFor = (eventId) => {
 function eventMechanicProjection(run) {
   const definition = definitionFor(run.eventId), config = definition.mechanic, value = clamp7(run.mechanic?.value ?? config.startValue, 0, config.maxValue);
   const status = value <= config.lowThreshold ? "critical" : value >= config.highThreshold ? "strong" : "steady";
-  const bossAttackMultiplier = status === "critical" ? config.lowBossAttackMultiplier : status === "strong" ? config.highBossAttackMultiplier : 1;
+  const strongerWarmth = isFrostfallV4(run.graph) && (run.tier ?? 1) >= 3;
+  const bossAttackMultiplier = status === "critical" ? strongerWarmth ? 1.24 : config.lowBossAttackMultiplier : status === "strong" ? strongerWarmth ? 0.88 : config.highBossAttackMultiplier : 1;
   const rewardBonus = status === "strong" ? config.highRewardBonus : 0;
   const bossPct = Math.round(Math.abs(bossAttackMultiplier - 1) * 100);
   const bossEffect = status === "critical" ? `Boss attack +${bossPct}% while ${config.label.toLowerCase()} is critical.` : status === "strong" ? `Boss attack -${bossPct}% \xB7 +${rewardBonus} event currency on clear.` : `Reach ${config.highThreshold}+ for a boss advantage and +${config.highRewardBonus} event currency.`;
@@ -56576,9 +56634,10 @@ function effectiveEventNode(run, node) {
       if (mechanic.status === "critical" && battleLike) {
         next.kind = "elite";
         next.risk = clamp7(next.risk + 0.1, 0.75, 1.4);
-        next.encounterAttackMultiplier = 1.08;
+        next.encounterAttackMultiplier = isFrostfallV4(run.graph) && (run.tier ?? 1) >= 3 ? 1.16 : 1.08;
         prefix("Deep Freeze");
       }
+      if (isFrostfallV4(run.graph) && node.modifierId === "frostfall-frostburst") next.reactionLabel = "Elite \xB7 interrupt Frostburst; victory restores Warmth";
       break;
   }
   return next;
@@ -56661,13 +56720,13 @@ var EventExpeditionService = class {
     const beforeMechanic = eventMechanicProjection(run), beforeObjective = eventObjectiveProjection(run), bossMechanic = selected2.kind === "boss" ? eventBossMechanicProjection(run) : void 0;
     const isFrostfallEndurance = run.graph.generatorVersion === FROSTFALL_ENDURANCE_GENERATOR;
     const depthBeyondOpening = isFrostfallEndurance && ["battle", "elite", "boss"].includes(selected2.kind) ? Math.max(0, selected2.depth - 8) : 0;
-    const curve = frostfallDepthCurveForGraph(run.graph);
+    const curve = frostfallDepthCurveForGraph(run.graph, run.tier ?? 1);
     const depthAttack = Math.pow(curve.attack, depthBeyondOpening), depthHp = Math.pow(curve.hp, depthBeyondOpening), depthDefense = Math.pow(curve.defense, depthBeyondOpening);
     const seasonalPacing = frostfallEnemyPacingForGraph(run.graph, run.tier ?? 1);
-    const eventBossShieldMultiplier = selected2.kind === "boss" && run.graph.balanceVersion === FROSTFALL_ENDURANCE_BALANCE_V3 && isFrostfallEndurance ? seasonalPacing.hp * Math.max(0.25, (run.syncLevel ?? 35) / 35) : void 0;
+    const eventBossShieldMultiplier = selected2.kind === "boss" && (run.graph.balanceVersion === FROSTFALL_ENDURANCE_BALANCE_V3 || isFrostfallV4(run.graph)) && isFrostfallEndurance ? Math.min(1, seasonalPacing.hp * Math.max(0.25, (run.syncLevel ?? 35) / 35)) : void 0;
     let startingState = run.persistentState;
     if (selected2.kind === "boss" && beforeObjective.preBossHealPct > 0) startingState = healBeforeBoss(startingState, run.players, beforeObjective.preBossHealPct);
-    const result = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: run.players, state: startingState, enemyLevel: run.syncLevel, enemyAttackMultiplier: seasonalPacing.attack * depthAttack * (selected2.kind === "boss" ? beforeMechanic.bossAttackMultiplier * beforeObjective.bossAttackMultiplier : selected2.encounterAttackMultiplier ?? 1), enemyHpMultiplier: seasonalPacing.hp * depthHp * (selected2.kind === "boss" ? beforeObjective.bossHpMultiplier : 1), enemyDefenseMultiplier: seasonalPacing.defense * depthDefense * (selected2.kind === "boss" ? beforeObjective.bossDefenseMultiplier : 1), enemyShieldMultiplier: eventBossShieldMultiplier, bossTuning: bossMechanic?.tuning, ...isFrostfallEndurance ? { enduranceLootVersion: 1, campfireBalanceVersion: 2 } : {} });
+    const result = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: run.players, state: startingState, enemyLevel: run.syncLevel, enemyAttackMultiplier: seasonalPacing.attack * depthAttack * (isFrostfallV4(run.graph) && (run.tier ?? 1) === 1 && selected2.kind === "boss" ? 0.9 / 0.95 : 1) * (selected2.kind === "boss" ? beforeMechanic.bossAttackMultiplier * beforeObjective.bossAttackMultiplier : selected2.encounterAttackMultiplier ?? 1), enemyHpMultiplier: seasonalPacing.hp * depthHp * (selected2.kind === "boss" ? beforeObjective.bossHpMultiplier : 1), enemyDefenseMultiplier: seasonalPacing.defense * depthDefense * (selected2.kind === "boss" ? beforeObjective.bossDefenseMultiplier : 1), enemyShieldMultiplier: eventBossShieldMultiplier, bossTuning: bossMechanic?.tuning, ...isFrostfallEndurance ? { enduranceLootVersion: 1, campfireBalanceVersion: 2 } : {} });
     run.lastResolution = { nodeId: selected2.nodeId, result: structuredClone(result) };
     run.persistentState = result.state;
     run.currentNodeId = selected2.nodeId;
@@ -56687,7 +56746,7 @@ var EventExpeditionService = class {
       run.phase = "completed";
       const definition = definitionFor(run.eventId), mechanic = eventMechanicProjection(run), objective = eventObjectiveProjection(run);
       const tierBase = eventTierRewardMarks(definition, run.tier ?? 1), depthMultiplier = isFrostfallEndurance ? frostfallRewardMultiplierForBoss(run.graph, baseSelected) : 1;
-      run.rewardMarks = run.practiceOnly ? 0 : Math.round(tierBase * depthMultiplier) + mechanic.rewardBonus + objective.rewardBonus;
+      run.rewardMarks = run.practiceOnly ? 0 : Math.round((Math.round(tierBase * depthMultiplier) + mechanic.rewardBonus + objective.rewardBonus) * frostfallRewardScale(run.graph));
       if (run.practiceOnly) run.settlement = "claimed";
     }
     this.repository.save(run);
@@ -56763,7 +56822,7 @@ function projectOnlineEventRun(run, version, liveEventId, serverNow = Date.now()
     bossRecap,
     lastCombat: projectCombatReplay(run.lastResolution),
     lastRoomOutcome: publicCoopRoomOutcome(run.lastResolution?.nodeId, run.lastResolution?.result.summary),
-    settlement: { status: run.settlement, rewardMarks: run.rewardMarks ?? (run.practiceOnly ? 0 : promotedEventCurrency(liveEventId, eventTierRewardMarks(definition, run.tier ?? 1) + mechanic.rewardBonus + objective.rewardBonus, serverNow)) }
+    settlement: { status: run.settlement, rewardMarks: run.rewardMarks ?? (run.practiceOnly ? 0 : promotedEventCurrency(liveEventId, Math.round((eventTierRewardMarks(definition, run.tier ?? 1) + mechanic.rewardBonus + objective.rewardBonus) * frostfallRewardScale(run.graph)), serverNow)) }
   };
 }
 var OnlineEventExpeditionRuntime = class {

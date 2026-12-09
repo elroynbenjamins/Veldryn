@@ -17,18 +17,28 @@ export const FROSTFALL_ENDURANCE_TIER1_EXTRA_V3={attack:0.70,hp:0.85,defense:0.9
 /** Tier II remains noticeably harder than I but needs a viable first clear. */
 export const FROSTFALL_ENDURANCE_TIER2_EXTRA_V3={attack:0.85,hp:0.90,defense:0.95} as const;
 export const FROSTFALL_ENDURANCE_BALANCE_V3='event-frostfall-endurance-v3';
+export const FROSTFALL_ENDURANCE_BALANCE_V4='event-frostfall-endurance-v4';
+export const isFrostfallV4=(graph:Pick<CoopRouteGraph,'generatorVersion'|'balanceVersion'>)=>graph.generatorVersion===FROSTFALL_ENDURANCE_GENERATOR&&graph.balanceVersion===FROSTFALL_ENDURANCE_BALANCE_V4;
+export const frostfallRewardScale=(graph:Pick<CoopRouteGraph,'generatorVersion'|'balanceVersion'>)=>isFrostfallV4(graph)?1.5:1;
+const V4_DEPTH=[{attack:1.010,hp:1.016,defense:1.005},{attack:1.011,hp:1.017,defense:1.005},{attack:1.012,hp:1.018,defense:1.006},{attack:1.014,hp:1.020,defense:1.006},{attack:1.015,hp:1.022,defense:1.007}] as const;
+const V4_ENTRY=[{attack:.95,hp:1,defense:1},{attack:1,hp:1,defense:1},{attack:1.03,hp:1.04,defense:1},{attack:1.07,hp:1.09,defense:1.02},{attack:1.12,hp:1.15,defense:1.03}] as const;
 /** The original 3.334x HP / 2.142x attack at floor 42 was unreachable in the
  * calibrated 125-case draft matrix. These slower multiplicative growth rates
  * apply only to new v3 seasonal runs; all saved v2 curves stay frozen. */
 export const FROSTFALL_ENDURANCE_DEPTH_CURVE_V3={attack:1.010,hp:1.016,defense:1.005} as const;
 const ORIGINAL_FROSTFALL_DEPTH_CURVE={attack:1.022,hp:1.035,defense:1.012} as const;
-export function frostfallDepthCurveForGraph(graph:Pick<CoopRouteGraph,'generatorVersion'|'balanceVersion'>){
+export function frostfallDepthCurveForGraph(graph:Pick<CoopRouteGraph,'generatorVersion'|'balanceVersion'>,tier=1){
+ if(isFrostfallV4(graph))return V4_DEPTH[tier-1]??V4_DEPTH[0];
  return graph.generatorVersion===FROSTFALL_ENDURANCE_GENERATOR&&graph.balanceVersion===FROSTFALL_ENDURANCE_BALANCE_V3
   ?FROSTFALL_ENDURANCE_DEPTH_CURVE_V3:ORIGINAL_FROSTFALL_DEPTH_CURVE;
 }
 
 const ORIGINAL_FROSTFALL_ENEMY_PACING={attack:1,hp:1,defense:1} as const;
-export function frostfallEnemyPacingForGraph(graph:Pick<CoopRouteGraph,'generatorVersion'|'balanceVersion'>,tier:number){
+export function frostfallEnemyPacingForGraph(graph:Pick<CoopRouteGraph,'generatorVersion'|'balanceVersion'>,tier:number):{attack:number;hp:number;defense:number}{
+ if(isFrostfallV4(graph)){
+  const previous=frostfallEnemyPacingForGraph({...graph,balanceVersion:FROSTFALL_ENDURANCE_BALANCE_V3},tier),extra=V4_ENTRY[tier-1]??V4_ENTRY[0];
+  return {attack:previous.attack*extra.attack,hp:previous.hp*extra.hp,defense:previous.defense*extra.defense};
+ }
  if(graph.generatorVersion!==FROSTFALL_ENDURANCE_GENERATOR||graph.balanceVersion!==FROSTFALL_ENDURANCE_BALANCE_V3)return ORIGINAL_FROSTFALL_ENEMY_PACING;
  const extra=tier===1?FROSTFALL_ENDURANCE_TIER1_EXTRA_V3:tier===2?FROSTFALL_ENDURANCE_TIER2_EXTRA_V3:null;
  if(!extra)return FROSTFALL_ENDURANCE_ENEMY_PACING_V3;
@@ -78,11 +88,13 @@ export function generateFrostfallEnduranceGraph(def:EventExpeditionDefinition,ru
    if(special){nodes.push({nodeId,depth,kind:special.kind,contentId:special.contentId,modifierId:'frostfall-'+choice,risk:special.risk??(special.kind==='risk'?1.18:special.kind==='elite'?1.10:1),rewardTag:special.rewardTag,nextNodeIds:next,title:special.title,mechanicDelta:special.mechanicDelta,objectiveDelta:special.objectiveDelta??0});continue;}
    const contentIndex=((base+choice-1)%3)+1;
    const highlight=def.routeHighlights[(depth-1)%def.routeHighlights.length];
+   // One optional elite lane in each deeper seven-room stretch, never a forced encounter.
+   if(depth>=16&&localDepth===2&&choice===0){nodes.push({nodeId,depth,kind:'elite',contentId:def.encounterPrefix+'_BATTLE_0'+contentIndex,modifierId:'frostfall-frostburst',risk:1.16,rewardTag:'elite',nextNodeIds:next,title:'Frozen Vanguard · Frostburst',mechanicDelta:8,objectiveDelta:0});continue;}
    nodes.push({nodeId,depth,kind:'battle',contentId:def.encounterPrefix+'_BATTLE_0'+contentIndex,modifierId:'frostfall-'+choice,risk:1,rewardTag:'battle',nextNodeIds:next,title:'Battle through '+highlight,mechanicDelta:-4,objectiveDelta:0});
   }
  }
  nodes.push({nodeId:'boss',depth:count+1,kind:'boss',contentId:def.bossEncounterId,modifierId:'final',risk:1.25,rewardTag:'boss',nextNodeIds:[],title:def.finalBoss});
- const graph:CoopRouteGraph={schemaVersion:1,generatorVersion:FROSTFALL_ENDURANCE_GENERATOR,runId,expeditionId:def.id,contentVersion:'event-frostfall-endurance-v2',balanceVersion:FROSTFALL_ENDURANCE_BALANCE_V3,preBossNodeCount:count,entryNodeId:'entry',bossNodeId:'boss',nodes};
+ const graph:CoopRouteGraph={schemaVersion:1,generatorVersion:FROSTFALL_ENDURANCE_GENERATOR,runId,expeditionId:def.id,contentVersion:'event-frostfall-endurance-v2',balanceVersion:FROSTFALL_ENDURANCE_BALANCE_V4,preBossNodeCount:count,entryNodeId:'entry',bossNodeId:'boss',nodes};
  validateCoopRouteGraph(graph);
  return graph;
 }

@@ -8,7 +8,7 @@ import {combatTimeline} from './combat-timing';
 import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHuntHits} from './combat-hit-timeline';
 import {huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents} from './hunt-active-abilities';
 import {huntClassSurvivalEvents} from './hunt-class-identity';
-import {regionalHuntPlan,usesDamageDrivenHunts} from './ordinary-hunt';
+import {ordinaryHuntProgressionModifiers,regionalHuntPlan,usesDamageDrivenHunts} from './ordinary-hunt';
 import {balanceZone} from './balance-zone';
 import {characterCombatXpScale} from './combat-progression-pacing';
 import {eventCandyWindow} from './live-events';
@@ -603,14 +603,15 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   // Early regions resolve actual landed attacks rather than scaling an
   // authored monster timer. Crits and misses can change the number of swings;
   // the search phase limits easy-area kill rates without artificial HP.
+  const huntProgression=ordinaryHuntProgressionModifiers(c.level,m.level,CLASSES.find(def=>def.id===c.classId)?.role);
   const huntOptions=usesDamageDrivenHunts(m.zone)&&!m.boss?{
     zone:m.zone,monsterHp:m.hp,
     playerHit:huntBasePlayerHit(Math.round(stats.offense),m.defense,
-      setCombat.penetrationMultiplier*masteryBonuses.damageMultiplier*progressionSpeedPenalty*outgoingPreparation*skillOutput)*style.soloHuntDamageMultiplier*classCounter.outputMultiplier,
+      setCombat.penetrationMultiplier*masteryBonuses.damageMultiplier*progressionSpeedPenalty*outgoingPreparation*skillOutput)*style.soloHuntDamageMultiplier*classCounter.outputMultiplier*huntProgression.damage,
     hitChance:secondary.playerHitChance,critChance:stats.critChance,critMultiplier:stats.critMultiplier,
     haste:stats.haste,enemyHaste:secondary.enemy.haste,
     // Role conversion applies only to ordinary solo-hunt strikes, never bosses or co-op.
-    tempo:style.speedMultiplier*style.soloHuntTempoMultiplier*tactic.speedMultiplier*modifiers.combatSpeedMultiplier*companion.outputMultiplier*(1+effectGems.combat_speed)*supplyCombatSpeed,
+    tempo:style.speedMultiplier*style.soloHuntTempoMultiplier*tactic.speedMultiplier*modifiers.combatSpeedMultiplier*companion.outputMultiplier*(1+effectGems.combat_speed)*supplyCombatSpeed*huntProgression.tempo,
     environmentTimeMultiplier:environment?.actionTimeMultiplier??1,
     seed:regionalHuntSeed(state,monsterId,0),
     // Starter arc only, and only for a hunt that is actually running: reward forecasts keep the normal search time.
@@ -2003,10 +2004,10 @@ export const FALLEN_KNIGHT_EXPECTED_GEAR_TIER=2;
 export function fallenKnightGearReadiness(state:GameState){return storyBossGearReadiness(state,FALLEN_KNIGHT_EXPECTED_GEAR_TIER,equippedGearTier);}
 /** The Sand Tyrant closes Sunscar: a T4 preparation checkpoint. */
 export const SAND_TYRANT_EXPECTED_GEAR_TIER=4;
-export function sandTyrantGearReadiness(state:GameState){return storyBossGearReadiness(state,SAND_TYRANT_EXPECTED_GEAR_TIER,equippedGearTier);}
+export function sandTyrantGearReadiness(state:GameState){return storyBossGearReadiness(state,SAND_TYRANT_EXPECTED_GEAR_TIER,equippedGearTier,'regional');}
 /** The Frost Wyrm closes Frostmarch: a T5 preparation checkpoint. */
 export const FROST_WYRM_EXPECTED_GEAR_TIER=5;
-export function frostWyrmGearReadiness(state:GameState){return storyBossGearReadiness(state,FROST_WYRM_EXPECTED_GEAR_TIER,equippedGearTier);}
+export function frostWyrmGearReadiness(state:GameState){return storyBossGearReadiness(state,FROST_WYRM_EXPECTED_GEAR_TIER,equippedGearTier,'final');}
 /** Tier of an equipped piece: Equipment 2.0 gear carries equipmentTier; legacy gear
  * and accessories encode it in the id (T<n>P_ / T<n>X_). */
 function equippedGearTier(itemId:string){
@@ -2016,13 +2017,17 @@ function equippedGearTier(itemId:string){
 }
 /** Boss gear checks read real tiers and never count the empty offhand of a
  * two-handed class as missing gear. */
-function storyBossGearReadiness(state:GameState,expectedTier:number,tierOf:(itemId:string)=>number){
+function storyBossGearReadiness(state:GameState,expectedTier:number,tierOf:(itemId:string)=>number,checkpoint:'early'|'regional'|'final'='early'){
  const tierGap=regionalEquippedTierGap(state,expectedTier,tierOf);
+ // The later regional preparation checkpoints use the measured stronger curve.
+ // Correct-tier builds are unaffected; missing gear is a proportional penalty,
+ // not a hard tier gate. Fallen Knight and ordinary hunts keep their own rules.
+ const outputPenalty=checkpoint==='final'?.30:checkpoint==='regional'?.24:.15,incomingPenalty=checkpoint==='final'?.50:checkpoint==='regional'?.40:.25;
  return {
   tierGap,
-  outgoingDamageMultiplier:Math.max(.70,1-tierGap*.15),
-  actionSpeedMultiplier:Math.max(.70,1-tierGap*.15),
-  incomingDamageMultiplier:1+tierGap*.25,
+  outgoingDamageMultiplier:Math.max(.70,1-tierGap*outputPenalty),
+  actionSpeedMultiplier:Math.max(.70,1-tierGap*outputPenalty),
+  incomingDamageMultiplier:1+tierGap*incomingPenalty,
  };
 }
 /** The one buff tonic a player brings to a Fallen Knight attempt. Validated against carried stock. */

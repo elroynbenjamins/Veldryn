@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'tools/review-profile-icon-catalogue.py'
+      - 'docs/profile-icon-art-standard.md'
       - '.github/workflows/profile-icon-catalogue-review.yml'
       - 'apps/mobile/src/theme/profile-icon-assets.ts'
       - 'apps/mobile/src/theme/profile-cosmetic-wave2-assets.ts'

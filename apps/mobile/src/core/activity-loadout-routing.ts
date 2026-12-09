@@ -1,10 +1,10 @@
-/** 2.0 shared routing policy. This pure function resolves a candidate only; it never equips or grants slots.
- * Activity kind must be resolved from the server's canonical target,
- * not a client-provided category. The caller owns equipment application and settlement validation. */
+/** Shared pure activity loadout routing policy. No equip or slot grant authority.
+ * Runtime callers resolve activity kind from the canonical target and separately
+ * own settlement, equipment application and entitlement checks. */
 export type ActivityLoadoutCategory='combat'|'mining'|'woodcutting'|'fishing'|'herbalism';
 export type ActivityLoadoutBinding={readonly slotIndex:number;readonly presetId:string;readonly category:ActivityLoadoutCategory};
 const categories:readonly ActivityLoadoutCategory[]=['combat','mining','woodcutting','fishing','herbalism'];
-export function reviewActivityLoadoutRoute(input:{
+export function resolveActivityLoadoutRoute(input:{
  readonly slotCount:number;readonly autoSwitch:boolean;readonly activity:string;
  readonly bindings:readonly ActivityLoadoutBinding[];
  readonly availablePresets:readonly {id:string;slotIndex:number}[];
@@ -39,3 +39,6 @@ export function reviewActivityLoadoutRoute(input:{
  if(validPresets.get(binding.slotIndex)!==binding.presetId)return result('missing');
  return result('candidate',binding.presetId);
 }
+
+/** Compatibility alias for private review callers; identical pure policy. */
+export const reviewActivityLoadoutRoute=resolveActivityLoadoutRoute;

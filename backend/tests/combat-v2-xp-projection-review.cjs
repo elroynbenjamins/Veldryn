@@ -15,7 +15,7 @@ function sourceModule(rel){
   const target=path.posix.normalize(path.posix.join(path.posix.dirname(rel),id));
   // Class XP never calls the unrelated meal-speed path; fail if it ever does.
   if(target==='core/meal-buffs')return {mealSpeedFactor(){throw Error('unexpected meal speed dependency');}};
-  if(!['content/class-skills','core/progression','core/class-skills','core/combined-class-mastery-preview-v2','core/character-progression-preview-v2','core/combat-xp-curve-v2'].includes(target))throw Error('unexpected source dependency '+target);
+  if(!['content/class-skills','core/progression','core/class-skills','core/combat-xp-curve-v2','core/combined-class-mastery-preview-v2','core/character-progression-preview-v2'].includes(target))throw Error('unexpected source dependency '+target);
   return sourceModule(target);
  };
  new Function('require','module','exports',code)(localRequire,mod,mod.exports);
@@ -35,6 +35,13 @@ for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){
     const expected=legacy.awardClassSkillXp(state,amount).character;
     const actual=projectClassXpReviewV2(state,amount);
     assert.deepEqual(actual,expected);
+    for(const [i,row] of actual.classSkills.entries()){
+     const old=state.classSkills[i],allocated=amount*.5+(state.classSkillRemainders?.[row.skillId]??0);
+     const whole=Math.floor(allocated+1e-9);
+     assert.equal(row.xp,old.xp+whole);
+     assert.equal(row.level,progression.classCombatSkillLevelFromXp(row.xp));
+     assert.equal(actual.classSkillRemainders[row.skillId],Math.max(0,allocated-whole));
+    }
     state=actual;cases++;
    }
    assert.equal(JSON.parse(snapshot).gold,state.gold);
@@ -59,7 +66,21 @@ assert.throws(()=>projectProfessionXpReviewV2([{skillId:'mining',xp:progression.
 assert.throws(()=>projectProfessionXpReviewV2([{skillId:'mining',xp:0,level:2}],'mining',1),/skill_state_unverified/);
 assert.throws(()=>projectProfessionXpReviewV2([],'mining',1),/profession_target_unverified/);
 assert.throws(()=>projectProfessionXpReviewV2([],'faith',1),/profession_not_approved/);
-console.log('PASS: '+cases+' source parity cases; invalid targets, drift and cap rejection. Pure projection only.');
+console.log('PASS: '+cases+' balanced mobile parity and legacy focus conservation cases; invalid targets, drift and cap rejection. Pure projection only.');
+const mobileCurve=sourceModule('core/combat-xp-curve-v2');
+const serverCurve=require('../dist/server/progression/v2/combat-xp-curve.js');
+assert.equal(mobileCurve.COMBAT_LEVEL_CAP_V2,serverCurve.COMBAT_LEVEL_CAP_V2);
+let curveCases=0;
+for(let l=1;l<=serverCurve.COMBAT_LEVEL_CAP_V2;l++){
+ const floor=serverCurve.combatTotalXpForLevelV2(l);
+ assert.equal(mobileCurve.combatTotalXpForLevelV2(l),floor,'Exact mobile/server XP floor at level '+l);
+ for(const xp of [Math.max(0,floor-1),floor,floor+1]){
+  const expected=serverCurve.combatXpProgressV2(xp),actual=mobileCurve.combatXpProgressV2(xp);
+  for(const key of ['xp','level','current','need','maxed'])assert.equal(actual[key],expected[key],key+' at XP '+xp);
+  curveCases++;
+ }
+}
+console.log('PASS: '+curveCases+' launch Combat XP curve boundary cases (mobile/backend cap 60).');
 
 let combinedCases=0;
 for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){

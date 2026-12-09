@@ -2,7 +2,7 @@ import type {GameState} from './types';
 import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
 import {standardSetScene} from './profile-standard-scenes';
 import {LIVE_EVENT_CATALOG} from '../content/live-events';
-import {isUltraLuxeProfileCosmetic} from './ultra-luxe-cosmetics';
+import {isUltraLuxeProfileCosmetic,isRetiredDeluxePet} from './ultra-luxe-cosmetics';
 import {frostfallRewardsDiscoverable,FROSTFALL_2026_EVENT_ID} from './frostfall-reward-visibility';
 export const BASE_PROFILE_BACKGROUNDS=[
   {id:'asterfall-night',name:'Asterfall Night',region:'KINGS_ROAD'},
@@ -14,6 +14,7 @@ export const BASE_PROFILE_BACKGROUNDS=[
 export const GUILD_TOKEN_PROFILE_BORDERS=new Set(['guild-border-silver','guild-border-emerald','guild-border-royal']);
 export function canUseProfileCosmetic(state:GameState,kind:'background'|'border'|'pet',id:string){
   if(!id)return kind!=='background';
+  if(kind==='pet'&&isRetiredDeluxePet(id))return false;
   if(kind==='border'&&wave2SetFor('border',id))return wave2Owned(state.account,'border',id);
   if(kind==='background'&&BASE_PROFILE_BACKGROUNDS.some(item=>item.id===id))return true;
   // A standard set's matching scene is owned exactly when its frame is owned.

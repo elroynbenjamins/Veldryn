@@ -2,11 +2,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const src=fs.readFileSync(path.join(__dirname,'../src/core/abyssal-showcase-layout.ts'),'utf8');
 const code=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
 const mod={exports:{}};new Function('exports','module',code)(mod.exports,mod);
-const {ABYSSAL_IDS:I,ABYSSAL_BOXES:B,ABYSSAL_STAGE:S,ABYSSAL_CYCLE_MS,ABYSSAL_MOTE_PATHS:P,ABYSSAL_BUDGET:Q,abyssalPair,abyssalPetMode,abyssalStageSupported,abyssalAwakeningCurve}=mod.exports;
+const {ABYSSAL_IDS:I,ABYSSAL_BOXES:B,ABYSSAL_STAGE:S,ABYSSAL_CYCLE_MS,ABYSSAL_MOTE_PATHS:P,ABYSSAL_BUDGET:Q,abyssalPair,abyssalStageSupported,abyssalAwakeningCurve}=mod.exports;
 assert(abyssalPair(I.background,I.border));assert(!abyssalPair(I.background,'other'));
-assert.equal(abyssalPetMode(I.pet),'matching');assert.equal(abyssalPetMode('PET_001',true),'alternate');assert.equal(abyssalPetMode(null,true),'none');
 for(const b of Object.values(B))assert(b.x>=10&&b.y>=10&&b.x+b.w<=S.width-10&&b.y+b.h<=S.height-10);
-for(const b of [B.leviathan,B.aura,B.ring,B.alternate])assert(B.plate.x+B.plate.w<b.x);
+for(const b of [B.alternate])assert(B.plate.x+B.plate.w<b.x);
 assert(B.portrait.x+B.portrait.w<B.identity.x);
 assert(B.identity.y+B.identity.h<=B.badges.y);
 assert(B.badges.y+B.badges.h<=B.plate.y+B.plate.h);
@@ -28,7 +27,6 @@ for(const p of P){
   for(const b of [B.plate,B.guild])assert(x+Q.moteRadius<=b.x||x-Q.moteRadius>=b.x+b.w||y+Q.moteRadius<=b.y||y-Q.moteRadius>=b.y+b.h);
  }
 }
-assert(Q.petAtlasFps<=12&&Q.maxPetFrames<=48&&Q.maxPetLift<=3);
 console.log('PASS: Abyssal geometry, pet modes, responsive fallback and closed tidal choreography');
 
 const preview=fs.readFileSync(path.join(__dirname,'../src/components/profile/AbyssalMajestyPreview.tsx'),'utf8');
@@ -36,10 +34,8 @@ assert(preview.includes('useCosmeticMotionPolicy(active&&supported,reduceMotion)
 assert(preview.includes('useLoopProgress(ABYSSAL_CYCLE_MS,running)'));
 assert(!preview.includes('Animated.loop(')&&!preview.includes('AppState.addEventListener')&&!preview.includes('AccessibilityInfo.addEventListener'));
 assert(preview.indexOf('</UltraLuxeIdentityMotionProvider>')<preview.indexOf('{badges?<View'));
-assert(preview.includes("if(!running||mode!=='matching')return null"));
-assert(preview.includes("if(mode==='none')return null"));
 assert(preview.includes('source={alternatePetSource}'));
-assert(preview.includes('fullSet&&mode==='));
+assert(preview.includes('verifiedFullSet=fullSet'));
 assert(preview.includes('active={running}'));
 assert(preview.includes('!supported?fallback'));
 assert(preview.includes('running?<AbyssalTide'));
@@ -52,32 +48,13 @@ for(const name of ['PublicProfileScene.tsx','ProfileScenePreview.tsx','profile/P
 }
 console.log('PASS: isolated native preview, lifecycle, matching pet and static fallback contracts');
 
-const {ABYSSAL_POSE_ATLAS:A,abyssalPoseTimeline,abyssalPoseCell}=mod.exports;
-assert.equal(A.frames,A.columns*A.rows);
-assert.equal(A.frames/A.seconds,12);
-assert.equal(A.seconds*A.cycles*1000,ABYSSAL_CYCLE_MS);
-assert(A.frames<=Q.maxPetFrames);
-const timeline=abyssalPoseTimeline();
-assert.equal(timeline.inputRange.length,73);
-assert.equal(timeline.frames.length,73);
-assert.equal(timeline.frames[0],0);assert.equal(timeline.frames.at(-1),0);
-assert(timeline.inputRange.every((t,i)=>!i||t>timeline.inputRange[i-1]));
-for(const i of timeline.frames){
- const cell=abyssalPoseCell(i);
- assert(i>=0&&i<A.frames&&cell.column<A.columns&&cell.row<A.rows);
-}
-assert(A.frameWidth*A.frameHeight*A.frames*4<=2100000);
-assert(preview.includes('motion&&assets.idleAtlas?'));
-assert(preview.includes('Animated.modulo(Animated.multiply(clock,a.cycles),1)'));
-assert(preview.includes("width:w,height:h,overflow:'hidden'"));
-console.log('PASS: bounded single-clock Abyssal pet atlas and static fallback');
-
+assert(!preview.includes('idleAtlas')&&!preview.includes('AbyssalPoseSprite'));
 assert(preview.includes('running?<AbyssalBorderLight'));
 assert(preview.indexOf('source={assets.border}')<preview.indexOf('running?<AbyssalBorderLight'));
 assert(!preview.includes('motion.crest'));
 for(const b of [{x:157,y:5,w:26,h:26},{x:158,y:176,w:24,h:24}]){
  assert(b.x>=0&&b.y>=0&&b.x+b.w<=S.width&&b.y+b.h<=S.height);
- for(const protectedBox of [B.plate,B.guild,B.leviathan,B.aura]){
+ for(const protectedBox of [B.plate,B.guild,B.alternate]){
   assert(b.x+b.w<=protectedBox.x||b.x>=protectedBox.x+protectedBox.w||b.y+b.h<=protectedBox.y||b.y>=protectedBox.y+protectedBox.h);
  }
 }
@@ -88,8 +65,8 @@ const artDir=path.join(__dirname,'../assets/ascendant/abyssal');
 const manifest=JSON.parse(fs.readFileSync(path.join(artDir,'manifest.json'),'utf8'));
 const registry=fs.readFileSync(path.join(__dirname,'../src/theme/abyssal-integration-assets.ts'),'utf8');
 const expectedFiles=Object.keys(manifest.files);
-assert.equal(expectedFiles.length,13);
-assert.equal((registry.match(/require\(/g)||[]).length,13);
+assert.equal(expectedFiles.length,9);
+assert.equal((registry.match(/require\(/g)||[]).length,9);
 let totalBytes=0;
 for(const name of expectedFiles){
  const meta=manifest.files[name],buf=fs.readFileSync(path.join(artDir,name));
@@ -113,19 +90,19 @@ for(const name of ['PublicProfileScene.tsx','ProfileScenePreview.tsx','profile/P
  const live=fs.readFileSync(path.join(__dirname,'../src/components',name),'utf8');
  assert(!live.includes('abyssal-integration-assets'),'review registry must remain isolated');
 }
-console.log('PASS: all thirteen uploaded artwork files match manifest and typed review registry');
+console.log('PASS: all nine remaining artwork files match manifest and typed review registry');
 
 const {ABYSSAL_PRIVATE_REVIEW:R,abyssalReviewTier,ABYSSAL_RAIL_PHASE:RP,ABYSSAL_RAIL_PATHS:RR,ABYSSAL_RAIL_OPACITY:RO}=mod.exports;
-const actual={background:I.background,border:I.border,pet:I.pet,effect:R.effectId,verifiedTitleId:R.titleId,displayedBadges:[I.badge]};
+const actual={background:I.background,border:I.border,pet:'PET_001',effect:R.effectId,verifiedTitleId:R.titleId,displayedBadges:[I.badge]};
 assert.equal(abyssalReviewTier(false,[R.collectionId],actual),'hidden');
 assert.equal(abyssalReviewTier(true,[],actual),'hidden');
 assert.equal(abyssalReviewTier(true,['ascendant-celestial-sovereign'],actual),'hidden');
 assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,border:'other'}),'hidden');
 assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,effect:'other'}),'hidden');
-assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,pet:null}),'paired');
-assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,pet:'PET_001'}),'paired');
-assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,verifiedTitleId:null}),'awakened');
-assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,displayedBadges:[] }),'awakened');
+assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,pet:null}) ,'ascendant');
+assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,pet:'PET_001'}) ,'ascendant');
+assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,verifiedTitleId:null}) ,'ascendant');
+assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,displayedBadges:[] }) ,'ascendant');
 assert.equal(abyssalReviewTier(true,[R.collectionId],{...actual,effect:null}),'ascendant');
 assert.equal(abyssalReviewTier(true,[R.collectionId],actual),'ascendant');
 const review=fs.readFileSync(path.join(__dirname,'../src/components/profile/AbyssalReviewScene.tsx'),'utf8');
@@ -142,7 +119,7 @@ for(const track of RR){
   for(let j=0;j<=20;j++){
    const t=j/20,x=track[i-1][0]+t*(track[i][0]-track[i-1][0]),y=track[i-1][1]+t*(track[i][1]-track[i-1][1]),r=4;
    assert(x-r>=0&&x+r<=S.width&&y-r>=0&&y+r<=S.height);
-   for(const b of [B.plate,B.guild,B.aura])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
+   for(const b of [B.plate,B.guild,B.alternate])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
   }
  }
 }
@@ -175,7 +152,7 @@ for(const showcase of [false,true]){
     const v=j/10,x=t.x[i-1]+v*(t.x[i]-t.x[i-1]),y=t.y[i-1]+v*(t.y[i]-t.y[i-1]);
     assert(x-r>=-1e-6&&x+r<=w+1e-6&&y-r>=-1e-6&&y+r<=h+1e-6);
     assert(x+r<=side+1e-6||x-r>=w-side-1e-6||y+r<=rail+1e-6||y-r>=h-rail-1e-6);
-    if(showcase)for(const b of [B.plate,B.guild,B.aura])assert(x+r<=b.x*k+1e-6||x-r>=(b.x+b.w)*k-1e-6||y+r<=b.y*k+1e-6||y-r>=(b.y+b.h)*k-1e-6);
+    if(showcase)for(const b of [B.plate,B.guild,B.alternate])assert(x+r<=b.x*k+1e-6||x-r>=(b.x+b.w)*k-1e-6||y+r<=b.y*k+1e-6||y-r>=(b.y+b.h)*k-1e-6);
    }
   }
   const left=tracks[0],right=tracks[1];
@@ -189,20 +166,6 @@ assert(!borderLayer.includes('Animated.loop(')&&!borderLayer.includes('setInterv
 assert(borderLayer.includes('pointerEvents="none"')&&borderLayer.includes('running?<AbyssalBorderLight'));
 console.log('PASS: Abyssal tidal border parity, protected geometry, full-set intensity and native lifecycle');
 
-const {ABYSSAL_REACTION:reactionSpec}=mod.exports;
-const {center,halo,bubbles,moteRadius}=reactionSpec;
-assert.equal(bubbles.length,Q.maxPetMotes);
-for(const w of [320,340,390,480]){
- const k=w/S.width,a=B.aura;
- function within(x,y,rx,ry){
-  assert((x-rx)*k>=a.x*k&&(x+rx)*k<=(a.x+a.w)*k&&(y-ry)*k>=a.y*k&&(y+ry)*k<=(a.y+a.h)*k);
- }
- within(center.x,center.y,halo.w*halo.maxScale/2,halo.h*halo.maxScale/2);
- for(const p of bubbles)for(let j=0;j<=20;j++){
-  const v=j/20;within(center.x+p.x+v*p.dx,center.y+p.y+v*p.dy,moteRadius,moteRadius);
- }
-}
-assert(preview.includes("reactionEnabled=running&&mode==='matching'"));
-assert(preview.includes('useUltraLuxePetReaction(reactionEnabled)'));
-assert(preview.includes('reactionEnabled?<AbyssalPetReaction')&&preview.includes('onPress={trigger}'));
-console.log('PASS: matching leviathan tap, bounded tidal bubbles and static fallback');
+
+assert(!preview.includes('AbyssalPetReaction')&&!preview.includes('useUltraLuxePetReaction'));
+console.log('PASS: retired Abyssal pet rendering absent');

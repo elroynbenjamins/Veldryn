@@ -45002,6 +45002,10 @@ var SEARCH_RANGES = {
 function usesDamageDrivenHunts(zone) {
   return Object.prototype.hasOwnProperty.call(SEARCH_RANGES, balanceZone(zone));
 }
+function ordinaryHuntProgressionModifiers(characterLevel, monsterLevel, role) {
+  const surplus = Number.isFinite(characterLevel) && Number.isFinite(monsterLevel) ? Math.max(0, Math.min(25, characterLevel - monsterLevel)) : 0;
+  return { tempo: 1 + surplus * 0.01, damage: role === "Tank" ? 0.96 : 1 };
+}
 var QUICK_FIRST_SEARCH_SECONDS = 1.5;
 var clamp4 = (v, low, high) => Math.max(low, Math.min(high, Number.isFinite(v) ? v : low));
 var round2 = (v) => Math.round(v * 1e3) / 1e3;
@@ -58157,15 +58161,15 @@ function mitigation(defense) {
   return clamp9(defense / Math.max(1, defense + 110), 0, 0.72);
 }
 var FALLEN_KNIGHT_SKILL_KITS = {
-  IRONWARDEN: { damageShare: 0.08, guard: 0.55, pressure: 2.15, resilience: 1.28 },
-  BASTION: { damageShare: 0.06, guard: 0.42, followupGuard: 0.16, pressure: 2.31, resilience: 1.21 },
-  DREADGUARD: { damageShare: 0.1, guard: 0.45, recoverPrevented: 0.3, pressure: 1.78, resilience: 1.15 },
-  WAYFINDER: { damageShare: 0.33, strikeTune: 1.2, pressure: 0.36, resilience: 1.8 },
-  RAVAGER: { damageShare: 0.3, strikeTune: 1.12, pressure: 0.378, resilience: 1.9 },
-  HEXWEAVER: { damageShare: 0.35, pressure: 0.41, resilience: 1.8 },
-  KNIFE_DANCER: { damageShare: 0.35, strikeTune: 1.18, pressure: 0.41, resilience: 2 },
-  DAWNKEEPER: { damageShare: 0.18, heal: 0.8, pressure: 1.99, resilience: 1.15 },
-  STONECALLER: { damageShare: 0.26, guard: 0.5, recoverPrevented: 0.2, pressure: 1.6, resilience: 1.23 }
+  IRONWARDEN: { damageShare: 0.08, guard: 0.55, pressure: 2.58, resilience: 1.024 },
+  BASTION: { damageShare: 0.06, guard: 0.42, followupGuard: 0.16, pressure: 2.4832, resilience: 1.089 },
+  DREADGUARD: { damageShare: 0.1, guard: 0.45, recoverPrevented: 0.3, pressure: 2.1339, resilience: 1.1978 },
+  WAYFINDER: { damageShare: 0.33, strikeTune: 1.2, pressure: 0.396, resilience: 1.935 },
+  RAVAGER: { damageShare: 0.3, strikeTune: 1.12, pressure: 0.4063, resilience: 1.995 },
+  HEXWEAVER: { damageShare: 0.35, pressure: 0.4305, resilience: 1.98 },
+  KNIFE_DANCER: { damageShare: 0.35, strikeTune: 1.18, pressure: 0.4202, resilience: 2.1 },
+  DAWNKEEPER: { damageShare: 0.18, heal: 0.8, pressure: 1.99, resilience: 1.2075 },
+  STONECALLER: { damageShare: 0.26, guard: 0.5, recoverPrevented: 0.2, pressure: 1.68, resilience: 1.2915 }
 };
 function classSkillDamageShare(classId) {
   return Object.prototype.hasOwnProperty.call(FALLEN_KNIGHT_SKILL_KITS, classId) ? FALLEN_KNIGHT_SKILL_KITS[classId].damageShare : 0;
@@ -58217,8 +58221,8 @@ var SAND_TYRANT_ENCOUNTER = {
   maxDurationMs: 1e5,
   phase2At: 0.66,
   phase3At: 0.33,
-  pressure: { IRONWARDEN: 4.42, BASTION: 5.5, DREADGUARD: 3.45, WAYFINDER: 0.508, RAVAGER: 0.52, HEXWEAVER: 0.515, KNIFE_DANCER: 0.565, DAWNKEEPER: 4.18, STONECALLER: 2.71 },
-  resilience: { IRONWARDEN: 1.3, BASTION: 1.01, DREADGUARD: 1.19, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.18, STONECALLER: 1.11 },
+  pressure: { IRONWARDEN: 5.5569, BASTION: 5.6375, DREADGUARD: 4.9251, WAYFINDER: 0.5461, RAVAGER: 0.5351, HEXWEAVER: 0.735, KNIFE_DANCER: 0.5791, DAWNKEEPER: 4.18, STONECALLER: 2.523 },
+  resilience: { IRONWARDEN: 0.9692, BASTION: 1.01, DREADGUARD: 1.0271, WAYFINDER: 1.65, RAVAGER: 1.7914, HEXWEAVER: 1.7177, KNIFE_DANCER: 1.845, DAWNKEEPER: 1.357, STONECALLER: 1.3453 },
   basic: { id: "TYRANT_STRIKE", label: "Tyrant Strike", coeff: 1, telegraphMs: 0 },
   heavy: { id: "TYRANT_CHARGE", label: "Tyrant Charge", coeff: 1.62, telegraphMs: 900 },
   collapse: { id: "SOLAR_PILLAR", label: "Solar Pillar", coeff: 1.38, telegraphMs: 1250 },
@@ -58236,6 +58240,12 @@ var SAND_TYRANT_ENCOUNTER = {
     victory: "The Sand Tyrant falls.",
     defeat: "The sandstorm drives you back from the Crown."
   }
+};
+var REGIONAL_STORY_BOSS_BALANCE_VERSION = "regional-story-boss-20261209-v2";
+var SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER = {
+  ...SAND_TYRANT_ENCOUNTER,
+  pressure: { IRONWARDEN: 4.42, BASTION: 5.5, DREADGUARD: 3.45, WAYFINDER: 0.508, RAVAGER: 0.52, HEXWEAVER: 0.515, KNIFE_DANCER: 0.565, DAWNKEEPER: 4.18, STONECALLER: 2.71 },
+  resilience: { IRONWARDEN: 1.3, BASTION: 1.01, DREADGUARD: 1.19, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.18, STONECALLER: 1.11 }
 };
 var FROST_WYRM_ENCOUNTER = {
   id: "BOSS_003",
@@ -58980,6 +58990,7 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
   const outgoingPreparation = c.preparation ? preparationEffects(c.preparation).outgoing : 1;
   const skillOutput = 1 + classSkillDamageShare(c.classId) * Math.max(0, Math.min(0.5, stats4.abilityDamage ?? 0));
   const speed = Math.max(COMBAT_SPEED_MIN, Math.min(COMBAT_SPEED_MAX, boostedPower / Math.max(1, expected))) * style.speedMultiplier * tactic.speedMultiplier * modifiers.combatSpeedMultiplier * companion.outputMultiplier * masteryBonuses.damageMultiplier * (1 + effectGems.combat_speed) * setOutput * (combatCandy + supplyCombatSpeed - 1) * progressionSpeedPenalty * outgoingPreparation;
+  const huntProgression = ordinaryHuntProgressionModifiers(c.level, m.level, CLASSES.find((def) => def.id === c.classId)?.role);
   const huntOptions = usesDamageDrivenHunts(m.zone) && !m.boss ? {
     zone: m.zone,
     monsterHp: m.hp,
@@ -58987,14 +58998,14 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
       Math.round(stats4.offense),
       m.defense,
       setCombat.penetrationMultiplier * masteryBonuses.damageMultiplier * progressionSpeedPenalty * outgoingPreparation * skillOutput
-    ) * style.soloHuntDamageMultiplier * classCounter.outputMultiplier,
+    ) * style.soloHuntDamageMultiplier * classCounter.outputMultiplier * huntProgression.damage,
     hitChance: secondary.playerHitChance,
     critChance: stats4.critChance,
     critMultiplier: stats4.critMultiplier,
     haste: stats4.haste,
     enemyHaste: secondary.enemy.haste,
     // Role conversion applies only to ordinary solo-hunt strikes, never bosses or co-op.
-    tempo: style.speedMultiplier * style.soloHuntTempoMultiplier * tactic.speedMultiplier * modifiers.combatSpeedMultiplier * companion.outputMultiplier * (1 + effectGems.combat_speed) * supplyCombatSpeed,
+    tempo: style.speedMultiplier * style.soloHuntTempoMultiplier * tactic.speedMultiplier * modifiers.combatSpeedMultiplier * companion.outputMultiplier * (1 + effectGems.combat_speed) * supplyCombatSpeed * huntProgression.tempo,
     environmentTimeMultiplier: environment?.actionTimeMultiplier ?? 1,
     seed: regionalHuntSeed(state, monsterId, 0),
     // Starter arc only, and only for a hunt that is actually running: reward forecasts keep the normal search time.
@@ -60315,11 +60326,11 @@ function fallenKnightGearReadiness(state) {
 }
 var SAND_TYRANT_EXPECTED_GEAR_TIER = 4;
 function sandTyrantGearReadiness(state) {
-  return storyBossGearReadiness(state, SAND_TYRANT_EXPECTED_GEAR_TIER, equippedGearTier);
+  return storyBossGearReadiness(state, SAND_TYRANT_EXPECTED_GEAR_TIER, equippedGearTier, "regional");
 }
 var FROST_WYRM_EXPECTED_GEAR_TIER = 5;
 function frostWyrmGearReadiness(state) {
-  return storyBossGearReadiness(state, FROST_WYRM_EXPECTED_GEAR_TIER, equippedGearTier);
+  return storyBossGearReadiness(state, FROST_WYRM_EXPECTED_GEAR_TIER, equippedGearTier, "final");
 }
 function equippedGearTier(itemId) {
   const tier = itemDef(itemId).equipmentTier;
@@ -60327,13 +60338,14 @@ function equippedGearTier(itemId) {
   const match = /^T([1-9])[PX]_/.exec(itemId);
   return match ? Number(match[1]) : 0;
 }
-function storyBossGearReadiness(state, expectedTier, tierOf) {
+function storyBossGearReadiness(state, expectedTier, tierOf, checkpoint = "early") {
   const tierGap = regionalEquippedTierGap(state, expectedTier, tierOf);
+  const outputPenalty = checkpoint === "final" ? 0.3 : checkpoint === "regional" ? 0.24 : 0.15, incomingPenalty = checkpoint === "final" ? 0.5 : checkpoint === "regional" ? 0.4 : 0.25;
   return {
     tierGap,
-    outgoingDamageMultiplier: Math.max(0.7, 1 - tierGap * 0.15),
-    actionSpeedMultiplier: Math.max(0.7, 1 - tierGap * 0.15),
-    incomingDamageMultiplier: 1 + tierGap * 0.25
+    outgoingDamageMultiplier: Math.max(0.7, 1 - tierGap * outputPenalty),
+    actionSpeedMultiplier: Math.max(0.7, 1 - tierGap * outputPenalty),
+    incomingDamageMultiplier: 1 + tierGap * incomingPenalty
   };
 }
 function fallenKnightTonic(state, tonicId) {
@@ -60575,17 +60587,22 @@ function ultraLuxeFullSetNamePreset(setId) {
 // ../apps/mobile/src/core/ultra-luxe-full-set-command.ts
 var ULTRA_LUXE_FULL_SET_COMMAND = "ultra_luxe_full_set";
 var ULTRA_LUXE_REQUEST_PREFIX = "luxe_full_set_";
+var ULTRA_LUXE_UNDO_COMMAND = "ultra_luxe_full_set_undo";
+var ULTRA_LUXE_UNDO_PREFIX = "luxe_undo_set_";
+function validLuxeEquipReceipt(id) {
+  return typeof id === "string" && /^luxe_full_set_[A-Za-z0-9_-]{16,80}$/.test(id);
+}
 function canonicalUltraLuxeCollection(id) {
   if (typeof id !== "string" || !ultraLuxeFullSetNamePreset(id)) return void 0;
   return id.startsWith("ascendant-") ? id : "ascendant-" + id;
 }
 var ULTRA_LUXE_FULL_SET_DEFINITIONS = [
-  ["ascendant-celestial-sovereign", "ascendant-celestial-astral-sanctum", "ascendant-celestial-crown-of-the-cosmos", "ascendant-celestial-aetherion", "Sovereign of the Stars"],
-  ["ascendant-draconic-dominion", "ascendant-draconic-dominion-of-ash", "ascendant-draconic-throne-of-embers", "ascendant-draconic-vharaxis", "Dragon Sovereign"],
-  ["ascendant-abyssal-majesty", "ascendant-abyssal-forgotten-abyss", "ascendant-abyssal-crown-of-the-depths", "ascendant-abyssal-nhalzuun", "Monarch of the Deep"],
-  ["ascendant-paradox-eternal", "ascendant-paradox-beyond-the-veil", "ascendant-paradox-fractured-eternity", "ascendant-paradox-aeon", "Beyond Existence"],
-  ["ascendant-sakura-enchantment", "ascendant-sakura-petal-sanctuary", "ascendant-sakura-blossom-crown", "ascendant-sakura-spirit-fox", "Sakura Dreamkeeper"],
-  ["ascendant-stormforged-sovereign", "ascendant-stormforged-thunderkeep", "ascendant-stormforged-steel-crown", "ascendant-stormforged-direwolf", "Stormforged Warden"]
+  ["ascendant-celestial-sovereign", "ascendant-celestial-astral-sanctum", "ascendant-celestial-crown-of-the-cosmos"],
+  ["ascendant-draconic-dominion", "ascendant-draconic-dominion-of-ash", "ascendant-draconic-throne-of-embers"],
+  ["ascendant-abyssal-majesty", "ascendant-abyssal-forgotten-abyss", "ascendant-abyssal-crown-of-the-depths"],
+  ["ascendant-paradox-eternal", "ascendant-paradox-beyond-the-veil", "ascendant-paradox-fractured-eternity"],
+  ["ascendant-sakura-enchantment", "ascendant-sakura-petal-sanctuary", "ascendant-sakura-blossom-crown"],
+  ["ascendant-stormforged-sovereign", "ascendant-stormforged-thunderkeep", "ascendant-stormforged-steel-crown"]
 ];
 
 // online/ultra-luxe-full-set-command.ts
@@ -60605,7 +60622,7 @@ async function executeUltraLuxeFullSetCommand(services2, accountId, raw2) {
   if (!body || !cmd || !a || !exactKeys(body, ["requestId", "expectedVersion", "command"]) || !exactKeys(cmd, ["type", "args"]) || !exactKeys(a, ["collectionId", "characterId", "expectedNameId"]) || cmd.type !== ULTRA_LUXE_FULL_SET_COMMAND || typeof body.requestId !== "string" || !body.requestId.startsWith(ULTRA_LUXE_REQUEST_PREFIX) || !/^luxe_full_set_[A-Za-z0-9_-]{16,80}$/.test(body.requestId) || typeof body.expectedVersion !== "number" || !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0 || typeof a.characterId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a.characterId) || !(a.expectedNameId === null || ultraLuxeGradient(a.expectedNameId))) throw new FullSetCommandError("invalid_full_set_request");
   const collection = canonicalUltraLuxeCollection(a.collectionId);
   const definition = ULTRA_LUXE_FULL_SET_DEFINITIONS.find((d) => d[0] === collection);
-  if (!definition || a.collectionId !== collection) throw new FullSetCommandError("invalid_full_set_collection");
+  if (!definition || !["ascendant-draconic-dominion", "ascendant-paradox-eternal", "ascendant-sakura-enchantment", "ascendant-stormforged-sovereign"].includes(definition[0]) || a.collectionId !== collection) throw new FullSetCommandError("invalid_full_set_collection");
   const requestHash = await services2.hash(JSON.stringify([ULTRA_LUXE_FULL_SET_COMMAND, body.expectedVersion, collection, a.characterId, a.expectedNameId]));
   const loaded = await services2.rpc("load_online_game_ultra_luxe_v1", { p_account_id: accountId });
   if (!loaded || !Array.isArray(loaded.ultraLuxeCollectionIds) || !Number.isSafeInteger(loaded.walletGold) || !loaded.state) throw new FullSetCommandError("full_set_authority_unavailable", 503);
@@ -60615,8 +60632,6 @@ async function executeUltraLuxeFullSetCommand(services2, accountId, raw2) {
       ...state.character,
       profileBackgroundId: definition[1],
       profileBorderId: definition[2],
-      selectedCosmeticPetId: definition[3],
-      profileTitle: definition[4],
       profileEffectId: void 0,
       gold: loaded.walletGold
     };
@@ -60634,9 +60649,20 @@ async function executeUltraLuxeFullSetCommand(services2, accountId, raw2) {
     p_request_hash: requestHash,
     p_response: response
   }));
-  const gameplay2 = object(result?.gameplay), names = object(result?.nameSelection);
-  if (!result || !gameplay2 || !names || names.accountId !== accountId || gameplay2.accountId !== void 0 && gameplay2.accountId !== accountId || typeof result.replayed !== "boolean" || !Number.isSafeInteger(gameplay2.version) || !object(gameplay2.state)) throw new FullSetCommandError("full_set_readback_invalid", 503);
-  return { replayed: result.replayed, gameplay: { ...gameplay2, accountId }, nameSelection: names };
+  const gameplay2 = object(result?.gameplay), names = object(result?.nameSelection), badge = object(result?.badgeSelection);
+  if (!result || !gameplay2 || !names || names.accountId !== accountId || !badge || badge.accountId !== accountId || typeof badge.selectedId !== "string" || gameplay2.accountId !== void 0 && gameplay2.accountId !== accountId || typeof result.replayed !== "boolean" || !Number.isSafeInteger(gameplay2.version) || !object(gameplay2.state)) throw new FullSetCommandError("full_set_readback_invalid", 503);
+  return { replayed: result.replayed, gameplay: { ...gameplay2, accountId }, nameSelection: names, badgeSelection: badge, undoEquipRequestId: result.undoEquipRequestId === body.requestId ? body.requestId : null };
+}
+async function executeUltraLuxeUndoCommand(services2, accountId, raw2) {
+  if (!services2.enabled) throw new FullSetCommandError("feature_not_released", 403);
+  if (!accountId) throw new FullSetCommandError("auth_required", 401);
+  const body = object(raw2), cmd = object(body?.command), a = object(cmd?.args);
+  if (!body || !cmd || !a || !exactKeys(body, ["requestId", "expectedVersion", "command"]) || !exactKeys(cmd, ["type", "args"]) || !exactKeys(a, ["characterId", "equipRequestId"]) || cmd.type !== ULTRA_LUXE_UNDO_COMMAND || typeof body.requestId !== "string" || !/^luxe_undo_set_[A-Za-z0-9_-]{16,80}$/.test(body.requestId) || typeof body.expectedVersion !== "number" || !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0 || typeof a.characterId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a.characterId) || !validLuxeEquipReceipt(a.equipRequestId)) throw new FullSetCommandError("invalid_full_set_undo_request");
+  const requestHash = await services2.hash(JSON.stringify([ULTRA_LUXE_UNDO_COMMAND, body.expectedVersion, a.characterId, a.equipRequestId]));
+  const result = object(await services2.rpc("undo_ultra_luxe_full_set_server_v1", { p_account_id: accountId, p_character_id: a.characterId, p_equip_request_id: a.equipRequestId, p_expected_version: body.expectedVersion, p_request_id: body.requestId, p_request_hash: requestHash }));
+  const gameplay2 = object(result?.gameplay), names = object(result?.nameSelection), badge = object(result?.badgeSelection);
+  if (!result || !gameplay2 || !names || names.accountId !== accountId || !badge || badge.accountId !== accountId || typeof badge.selectedId !== "string" || gameplay2.accountId !== void 0 && gameplay2.accountId !== accountId || typeof result.replayed !== "boolean" || !Number.isSafeInteger(gameplay2.version) || !object(gameplay2.state)) throw new FullSetCommandError("full_set_undo_readback_invalid", 503);
+  return { replayed: result.replayed, gameplay: { ...gameplay2, accountId }, nameSelection: names, badgeSelection: badge, undoEquipRequestId: null };
 }
 
 // ../apps/mobile/src/core/retired-story-rewards.ts
@@ -60742,17 +60768,17 @@ function redeemFrostfallLightGold(state, characterId, quantity2, nowMs) {
 
 // ../apps/mobile/src/core/ultra-luxe-grants.ts
 var ULTRA_LUXE_GRANT_COLLECTIONS = [
-  { id: "ascendant-celestial-sovereign", background: "ascendant-celestial-astral-sanctum", border: "ascendant-celestial-crown-of-the-cosmos", pet: "ascendant-celestial-aetherion", icon: "ascendant-celestial-crown-icon", title: "ascendant-celestial-title", titleName: "Sovereign of the Stars", badge: "ascendant_sovereign_of_stars", nameStyle: "ascendant-celestial-name" },
-  { id: "ascendant-draconic-dominion", background: "ascendant-draconic-dominion-of-ash", border: "ascendant-draconic-throne-of-embers", pet: "ascendant-draconic-vharaxis", icon: "ascendant-draconic-ruby-icon", title: "ascendant-draconic-title", titleName: "Dragon Sovereign", badge: "ascendant_dragon_sovereign", nameStyle: "ascendant-draconic-name" }
+  { id: "ascendant-celestial-sovereign", background: "ascendant-celestial-astral-sanctum", border: "ascendant-celestial-crown-of-the-cosmos", icon: "ascendant-celestial-crown-icon", title: "ascendant-celestial-title", titleName: "Sovereign of the Stars", badge: "ascendant_sovereign_of_stars", nameStyle: "ascendant-celestial-name" },
+  { id: "ascendant-draconic-dominion", background: "ascendant-draconic-dominion-of-ash", border: "ascendant-draconic-throne-of-embers", icon: "ascendant-draconic-ruby-icon", title: "ascendant-draconic-title", titleName: "Dragon Sovereign", badge: "ascendant_dragon_sovereign", nameStyle: "ascendant-draconic-name" }
 ];
 var ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS = [
-  { id: "ascendant-abyssal-majesty", background: "ascendant-abyssal-forgotten-abyss", border: "ascendant-abyssal-crown-of-the-depths", pet: "ascendant-abyssal-nhalzuun", icon: null, title: "ascendant-abyssal-title", titleName: "Monarch of the Deep", badge: "ascendant_monarch_of_deep", nameStyle: null },
-  { id: "ascendant-paradox-eternal", background: "ascendant-paradox-beyond-the-veil", border: "ascendant-paradox-fractured-eternity", pet: "ascendant-paradox-aeon", icon: null, title: "ascendant-paradox-title", titleName: "Beyond Existence", badge: "ascendant_beyond_existence", nameStyle: null }
+  { id: "ascendant-abyssal-majesty", background: "ascendant-abyssal-forgotten-abyss", border: "ascendant-abyssal-crown-of-the-depths", icon: null, title: "ascendant-abyssal-title", titleName: "Monarch of the Deep", badge: "ascendant_monarch_of_deep", nameStyle: null },
+  { id: "ascendant-paradox-eternal", background: "ascendant-paradox-beyond-the-veil", border: "ascendant-paradox-fractured-eternity", icon: null, title: "ascendant-paradox-title", titleName: "Beyond Existence", badge: "ascendant_beyond_existence", nameStyle: null }
 ];
 var FOUR_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS];
 var SIX_ONLY_COLLECTIONS = [
-  { id: "ascendant-sakura-enchantment", background: "ascendant-sakura-petal-sanctuary", border: "ascendant-sakura-blossom-crown", pet: "ascendant-sakura-spirit-fox", icon: null, title: "ascendant-sakura-title", titleName: "Sakura Dreamkeeper", badge: "ascendant_sakura_blossom_crest", nameStyle: "ascendant-sakura-name" },
-  { id: "ascendant-stormforged-sovereign", background: "ascendant-stormforged-thunderkeep", border: "ascendant-stormforged-steel-crown", pet: "ascendant-stormforged-direwolf", icon: null, title: "ascendant-stormforged-title", titleName: "Stormforged Warden", badge: "ascendant_stormforged_wolf_crest", nameStyle: "ascendant-stormforged-name" }
+  { id: "ascendant-sakura-enchantment", background: "ascendant-sakura-petal-sanctuary", border: "ascendant-sakura-blossom-crown", icon: null, title: "ascendant-sakura-title", titleName: "Sakura Dreamkeeper", badge: "ascendant_sakura_blossom_crest", nameStyle: "ascendant-sakura-name" },
+  { id: "ascendant-stormforged-sovereign", background: "ascendant-stormforged-thunderkeep", border: "ascendant-stormforged-steel-crown", icon: null, title: "ascendant-stormforged-title", titleName: "Stormforged Warden", badge: "ascendant_stormforged_wolf_crest", nameStyle: "ascendant-stormforged-name" }
 ];
 var ALL_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0], nameStyle: "ascendant-abyssal-name" }, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[1], nameStyle: "ascendant-paradox-name" }, ...SIX_ONLY_COLLECTIONS];
 function grantRows(includeCandidates, includeSix = false) {
@@ -60761,8 +60787,9 @@ function grantRows(includeCandidates, includeSix = false) {
 function ultraLuxeGrantProjection(raw2, includeCandidates = false, includeSix = false) {
   const ids2 = new Set(Array.isArray(raw2) ? raw2.filter((id) => typeof id === "string") : []);
   const rows2 = grantRows(includeCandidates, includeSix).filter((row) => ids2.has(row.id));
-  return { collectionIds: rows2.map((row) => row.id), backgrounds: rows2.map((row) => row.background), borders: rows2.map((row) => row.border), pets: rows2.map((row) => row.pet), icons: rows2.flatMap((row) => row.icon ? [row.icon] : []), titles: rows2.map((row) => row.title), badges: rows2.map((row) => row.badge), nameStyles: rows2.flatMap((row) => row.nameStyle ? [row.nameStyle] : []) };
+  return { collectionIds: rows2.map((row) => row.id), backgrounds: rows2.map((row) => row.background), borders: rows2.map((row) => row.border), pets: [], icons: rows2.flatMap((row) => row.icon ? [row.icon] : []), titles: rows2.map((row) => row.title), badges: rows2.map((row) => row.badge), nameStyles: rows2.flatMap((row) => row.nameStyle ? [row.nameStyle] : []) };
 }
+var retiredPetIds = /* @__PURE__ */ new Set(["ascendant-celestial-aetherion", "ascendant-draconic-vharaxis", "ascendant-abyssal-nhalzuun", "ascendant-paradox-aeon", "ascendant-sakura-spirit-fox", "ascendant-stormforged-direwolf", "premium:celestial-sovereign:aetherion-starborn", "premium:draconic-dominion:vharaxis-eternal-flame", "premium:abyssal-majesty:nhalzuun-abyssborn", "premium:paradox-eternal:aeon-timeless"]);
 var privateId = (id) => id.startsWith("ascendant-") || id.startsWith("ascendant_");
 function replacePrivate(existing, verified) {
   return [.../* @__PURE__ */ new Set([...(existing ?? []).filter((id) => !privateId(id)), ...verified])];
@@ -60778,7 +60805,7 @@ function withVerifiedUltraLuxeGrants(state, raw2, includeCandidates = false, inc
       ...c,
       profileBackgroundId: allowed2(c.profileBackgroundId, grants.backgrounds) ? c.profileBackgroundId : "asterfall-night",
       profileBorderId: allowed2(c.profileBorderId, grants.borders) ? c.profileBorderId : void 0,
-      selectedCosmeticPetId: allowed2(c.selectedCosmeticPetId, grants.pets) ? c.selectedCosmeticPetId : void 0,
+      selectedCosmeticPetId: !retiredPetIds.has(c.selectedCosmeticPetId ?? "") && allowed2(c.selectedCosmeticPetId, grants.pets) ? c.selectedCosmeticPetId : void 0,
       profileIconId: allowed2(c.profileIconId, grants.icons) ? c.profileIconId : "class:" + c.classId,
       profileTitle: title2 && !grants.titles.includes(title2.title) ? "New Adventurer" : c.profileTitle
     };
@@ -60790,7 +60817,7 @@ function withVerifiedUltraLuxeGrants(state, raw2, includeCandidates = false, inc
       profileIconId: allowed2(state.account.profileIconId, grants.icons) ? state.account.profileIconId : state.character ? "class:" + state.character.classId : void 0,
       unlockedProfileBackgroundIds: replacePrivate(state.account.unlockedProfileBackgroundIds, grants.backgrounds),
       unlockedProfileBorderIds: replacePrivate(state.account.unlockedProfileBorderIds, grants.borders),
-      unlockedCosmeticPetIds: replacePrivate(state.account.unlockedCosmeticPetIds, grants.pets),
+      unlockedCosmeticPetIds: replacePrivate(state.account.unlockedCosmeticPetIds?.filter((id) => !retiredPetIds.has(id)), grants.pets),
       unlockedProfileIconIds: replacePrivate(state.account.unlockedProfileIconIds, grants.icons),
       unlockedTitleIds: replacePrivate(state.account.unlockedTitleIds, grants.titles)
     },
@@ -60805,14 +60832,13 @@ function canUsePrivateTitleText(state, title2) {
 
 // ../apps/mobile/src/core/profile-premium-cosmetics.ts
 var PREMIUM_PROFILE_COSMETICS = [
-  { id: "celestial-sovereign", name: "Celestial Sovereign", tier: "ascendant", borderId: "premium:celestial-sovereign:crown-of-cosmos", borderName: "Crown of the Cosmos", fallbackBorderId: "guild-border-royal", effectId: "premium:celestial-sovereign:celestial-alignment", effectName: "Celestial Alignment", backgroundId: "premium:celestial-sovereign:astral-sanctum", backgroundName: "Astral Sanctum", fallbackBackgroundId: "bg_frostfall", petId: "premium:celestial-sovereign:aetherion-starborn", petName: "Aetherion, the Starborn", fallbackPetId: "EVT_PET_009", badgeId: "ascendant_sovereign_of_stars", badgeName: "Sovereign of the Stars", accent: "#F5D982", softAccent: "#7181C8" },
-  { id: "draconic-dominion", name: "Draconic Dominion", tier: "ascendant", borderId: "premium:draconic-dominion:throne-of-embers", borderName: "Throne of Embers", fallbackBorderId: "dungeon:sunscar:amberglass-loop", effectId: "premium:draconic-dominion:awakening-of-the-dragon", effectName: "Awakening of the Dragon", backgroundId: "premium:draconic-dominion:dominion-of-ash", backgroundName: "Dominion of Ash", fallbackBackgroundId: "dungeon:sunscar:buried-observatory", petId: "premium:draconic-dominion:vharaxis-eternal-flame", petName: "Vharaxis, the Eternal Flame", fallbackPetId: "PET_036", badgeId: "ascendant_dragon_sovereign", badgeName: "Dragon Sovereign", accent: "#FF8A45", softAccent: "#9E332D" },
-  { id: "abyssal-majesty", name: "Abyssal Majesty", tier: "ascendant", borderId: "premium:abyssal-majesty:crown-of-the-depths", borderName: "Crown of the Depths", fallbackBorderId: "frame_gloamward", effectId: "premium:abyssal-majesty:call-of-the-deep", effectName: "Call of the Deep", backgroundId: "premium:abyssal-majesty:forgotten-abyss", backgroundName: "The Forgotten Abyss", fallbackBackgroundId: "bg_veilbreak", petId: "premium:abyssal-majesty:nhalzuun-abyssborn", petName: "Nhal'Zuun, the Abyssborn", fallbackPetId: "PET_039", badgeId: "ascendant_monarch_of_deep", badgeName: "Monarch of the Deep", accent: "#6CF2EB", softAccent: "#176F83" },
-  { id: "paradox-eternal", name: "Paradox Eternal", tier: "ascendant", borderId: "premium:paradox-eternal:fractured-eternity", borderName: "Fractured Eternity", fallbackBorderId: "guild-border-silver", effectId: "premium:paradox-eternal:reality-rewritten", effectName: "Reality Rewritten", backgroundId: "premium:paradox-eternal:beyond-the-veil", backgroundName: "Beyond the Veil", fallbackBackgroundId: "dungeon:frostmarch:shiverlake-reflections", petId: "premium:paradox-eternal:aeon-timeless", petName: "Aeon, the Timeless", fallbackPetId: "PET_016", badgeId: "ascendant_beyond_existence", badgeName: "Beyond Existence", accent: "#EDEBFF", softAccent: "#8E71C9" }
+  { id: "celestial-sovereign", name: "Celestial Sovereign", tier: "ascendant", borderId: "premium:celestial-sovereign:crown-of-cosmos", borderName: "Crown of the Cosmos", fallbackBorderId: "guild-border-royal", effectId: "premium:celestial-sovereign:celestial-alignment", effectName: "Celestial Alignment", backgroundId: "premium:celestial-sovereign:astral-sanctum", backgroundName: "Astral Sanctum", fallbackBackgroundId: "bg_frostfall", badgeId: "ascendant_sovereign_of_stars", badgeName: "Sovereign of the Stars", accent: "#F5D982", softAccent: "#7181C8" },
+  { id: "draconic-dominion", name: "Draconic Dominion", tier: "ascendant", borderId: "premium:draconic-dominion:throne-of-embers", borderName: "Throne of Embers", fallbackBorderId: "dungeon:sunscar:amberglass-loop", effectId: "premium:draconic-dominion:awakening-of-the-dragon", effectName: "Awakening of the Dragon", backgroundId: "premium:draconic-dominion:dominion-of-ash", backgroundName: "Dominion of Ash", fallbackBackgroundId: "dungeon:sunscar:buried-observatory", badgeId: "ascendant_dragon_sovereign", badgeName: "Dragon Sovereign", accent: "#FF8A45", softAccent: "#9E332D" },
+  { id: "abyssal-majesty", name: "Abyssal Majesty", tier: "ascendant", borderId: "premium:abyssal-majesty:crown-of-the-depths", borderName: "Crown of the Depths", fallbackBorderId: "frame_gloamward", effectId: "premium:abyssal-majesty:call-of-the-deep", effectName: "Call of the Deep", backgroundId: "premium:abyssal-majesty:forgotten-abyss", backgroundName: "The Forgotten Abyss", fallbackBackgroundId: "bg_veilbreak", badgeId: "ascendant_monarch_of_deep", badgeName: "Monarch of the Deep", accent: "#6CF2EB", softAccent: "#176F83" },
+  { id: "paradox-eternal", name: "Paradox Eternal", tier: "ascendant", borderId: "premium:paradox-eternal:fractured-eternity", borderName: "Fractured Eternity", fallbackBorderId: "guild-border-silver", effectId: "premium:paradox-eternal:reality-rewritten", effectName: "Reality Rewritten", backgroundId: "premium:paradox-eternal:beyond-the-veil", backgroundName: "Beyond the Veil", fallbackBackgroundId: "dungeon:frostmarch:shiverlake-reflections", badgeId: "ascendant_beyond_existence", badgeName: "Beyond Existence", accent: "#EDEBFF", softAccent: "#8E71C9" }
 ];
 var premiumProfileByBorder = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.borderId, row]));
 var premiumProfileByEffect = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.effectId, row]));
-var premiumProfileByPet = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.petId, row]));
 var PREMIUM_PROFILE_BADGE_IDS = PREMIUM_PROFILE_COSMETICS.map((row) => row.badgeId);
 
 // ../apps/mobile/src/core/profile-effects.ts
@@ -62563,7 +62589,7 @@ function applyCharacterLoadoutFull(state, id) {
 
 // ../apps/mobile/src/core/activity-loadout-routing.ts
 var categories = ["combat", "mining", "woodcutting", "fishing", "herbalism"];
-function reviewActivityLoadoutRoute(input) {
+function resolveActivityLoadoutRoute(input) {
   if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > 5 || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
     throw Error("activity_loadout_invalid_context");
   const seenCategories = /* @__PURE__ */ new Set(), seenSlots = /* @__PURE__ */ new Set(), seenIds = /* @__PURE__ */ new Set();
@@ -62609,7 +62635,7 @@ function transitionActivity(state, nowMs, next) {
     if (category) {
       const slotCount = characterLoadoutSlotCount(stopped);
       const presets = normalizeCharacterLoadouts(stopped.character.savedLoadouts, stopped.character.classId, slotCount);
-      const route = reviewActivityLoadoutRoute({
+      const route = resolveActivityLoadoutRoute({
         slotCount,
         autoSwitch: true,
         activity: category,
@@ -65705,7 +65731,13 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           await recordOutcome(result2.replayed ? "replayed" : "committed");
           return json(result2);
         }
-        if (body.requestId.startsWith(ULTRA_LUXE_REQUEST_PREFIX)) throw new GameplayError("invalid_request");
+        if (body.command?.type === ULTRA_LUXE_UNDO_COMMAND) {
+          telemetryCommandType = ULTRA_LUXE_UNDO_COMMAND;
+          const result2 = await executeUltraLuxeUndoCommand({ enabled: fullSetAuthority, rpc: services2.rpc, hash: hash2 }, accountId, body);
+          await recordOutcome(result2.replayed ? "replayed" : "committed");
+          return json(result2);
+        }
+        if (body.requestId.startsWith(ULTRA_LUXE_REQUEST_PREFIX) || body.requestId.startsWith(ULTRA_LUXE_UNDO_PREFIX)) throw new GameplayError("invalid_request");
         try {
           if (body.command?.type === "event_remembrance_redeem") {
             if (!services2.remembranceAuthority || adminQa) throw new GameplayError("remembrance_unavailable", 403);
@@ -66728,10 +66760,17 @@ function storyBossReplayCues(battle, playerName) {
   return [...important, ...sampled].sort((a, b) => a.atMs - b.atMs).slice(0, 24);
 }
 function resolveStoryBossReservationV1(reservation, seed) {
-  const snapshot2 = reservation.player.storyBossSnapshot;
-  const boss2 = STORY_BOSSES_V1[reservation.contentId];
-  if (!boss2 || !snapshot2 || typeof snapshot2 !== "object") return void 0;
-  const battle = simulateStoryBossBattle(boss2.encounter, snapshot2, seed, "story");
+  const reservedPlayer = reservation.player;
+  const snapshot2 = reservedPlayer.storyBossSnapshot;
+  const boss2 = Object.hasOwn(STORY_BOSSES_V1, reservation.contentId) ? STORY_BOSSES_V1[reservation.contentId] : void 0;
+  const version = reservedPlayer.storyBossBalanceVersion;
+  if (version !== void 0 && version !== REGIONAL_STORY_BOSS_BALANCE_VERSION) throw new Error("unknown_story_boss_balance_version");
+  if (!boss2 || !snapshot2 || typeof snapshot2 !== "object" || Array.isArray(snapshot2)) {
+    if (version !== void 0 || snapshot2 !== void 0) throw new Error("invalid_story_boss_reservation");
+    return void 0;
+  }
+  const encounter = version === void 0 && reservation.contentId === "BOSS_002" ? SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER : boss2.encounter;
+  const battle = simulateStoryBossBattle(encounter, snapshot2, seed, "story");
   const healingDone = battle.events.reduce((total, event) => total + (event.type === "class_skill" && event.skillKind === "heal" ? event.amount ?? 0 : 0), 0);
   return {
     victory: battle.won,
@@ -66770,7 +66809,7 @@ var OnlineRegionalCombatRuntimeV1 = class {
     if (!access.allowed) throw new GameplayError(access.reason ?? "regional_encounter_locked", 403);
     const role = deriveRole(loadout.classId), snapshot2 = { ...loadout.stats, role };
     const storyBoss = STORY_BOSSES_V1[encounter.contentId];
-    const extra = storyBoss ? { storyBossSnapshot: storyBoss.snapshot(game.state, tonic), ...tonic ? { storyBossTonicId: tonic.id } : {} } : void 0;
+    const extra = storyBoss ? { storyBossSnapshot: storyBoss.snapshot(game.state, tonic), storyBossBalanceVersion: REGIONAL_STORY_BOSS_BALANCE_VERSION, ...tonic ? { storyBossTonicId: tonic.id } : {} } : void 0;
     const store = new RpcRegionalCombatStore(this.services, accountId);
     const reservation = await startRegionalCombatV1({
       store,

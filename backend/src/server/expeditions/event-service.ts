@@ -8,7 +8,7 @@ import { deterministicInt } from './rng';
 import { validateCoopRouteGraph } from './route-generation';
 import { eventBossMechanicProfile } from './event-boss-mechanics';
 import { buildExpeditionEncounter } from '../combat/expedition-combat-service';
-import {FROSTFALL_ENDURANCE_BALANCE_V3,FROSTFALL_ENDURANCE_GENERATOR,frostfallDepthCurveForGraph,frostfallEnemyPacingForGraph,generateFrostfallEnduranceGraph,frostfallRewardMultiplierForBoss} from './frostfall-endurance';
+import {FROSTFALL_ENDURANCE_BALANCE_V3,FROSTFALL_ENDURANCE_GENERATOR,frostfallDepthCurveForGraph,frostfallEnemyPacingForGraph,generateFrostfallEnduranceGraph,frostfallRewardMultiplierForBoss,frostfallRewardScale,isFrostfallV4} from './frostfall-endurance';
 
 export interface EventMechanicState {id:string;value:number;}
 export interface EventObjectiveState {id:string;count:number;}
@@ -22,7 +22,8 @@ const definitionFor=(eventId:string):EventExpeditionDefinition=>{const definitio
 export function eventMechanicProjection(run:EventRun){
  const definition=definitionFor(run.eventId),config=definition.mechanic,value=clamp(run.mechanic?.value??config.startValue,0,config.maxValue);
  const status=value<=config.lowThreshold?'critical' as const:value>=config.highThreshold?'strong' as const:'steady' as const;
- const bossAttackMultiplier=status==='critical'?config.lowBossAttackMultiplier:status==='strong'?config.highBossAttackMultiplier:1;
+ const strongerWarmth=isFrostfallV4(run.graph)&&(run.tier??1)>=3;
+ const bossAttackMultiplier=status==='critical'?(strongerWarmth?1.24:config.lowBossAttackMultiplier):status==='strong'?(strongerWarmth?.88:config.highBossAttackMultiplier):1;
  const rewardBonus=status==='strong'?config.highRewardBonus:0;
  const bossPct=Math.round(Math.abs(bossAttackMultiplier-1)*100);
  const bossEffect=status==='critical'?`Boss attack +${bossPct}% while ${config.label.toLowerCase()} is critical.`:status==='strong'?`Boss attack -${bossPct}% · +${rewardBonus} event currency on clear.`:`Reach ${config.highThreshold}+ for a boss advantage and +${config.highRewardBonus} event currency.`;
@@ -100,7 +101,8 @@ export function effectiveEventNode(run:EventRun,node:CoopRouteNode):EffectiveEve
    break;
   case 'EVENT_FROSTFALL_AURORA_HOLLOW':
    if(objective.count>=2&&battleLike){next.mechanicDelta=(next.mechanicDelta??0)+3;prefix('Hearthlit');}
-   if(mechanic.status==='critical'&&battleLike){next.kind='elite';next.risk=clamp(next.risk+.1,.75,1.4);next.encounterAttackMultiplier=1.08;prefix('Deep Freeze');}
+   if(mechanic.status==='critical'&&battleLike){next.kind='elite';next.risk=clamp(next.risk+.1,.75,1.4);next.encounterAttackMultiplier=isFrostfallV4(run.graph)&&(run.tier??1)>=3?1.16:1.08;prefix('Deep Freeze');}
+   if(isFrostfallV4(run.graph)&&node.modifierId==='frostfall-frostburst')next.reactionLabel='Elite · interrupt Frostburst; victory restores Warmth';
    break;
  }
  return next;
@@ -164,17 +166,17 @@ export class EventExpeditionService{
   const isFrostfallEndurance=run.graph.generatorVersion===FROSTFALL_ENDURANCE_GENERATOR;
   // Only new seasonal graphs receive depth attrition. Saved short events stay numerically identical.
   const depthBeyondOpening=isFrostfallEndurance&&['battle','elite','boss'].includes(selected.kind)?Math.max(0,selected.depth-8):0;
-  const curve=frostfallDepthCurveForGraph(run.graph);
+  const curve=frostfallDepthCurveForGraph(run.graph,run.tier??1);
   const depthAttack=Math.pow(curve.attack,depthBeyondOpening),depthHp=Math.pow(curve.hp,depthBeyondOpening),depthDefense=Math.pow(curve.defense,depthBeyondOpening);
   const seasonalPacing=frostfallEnemyPacingForGraph(run.graph,run.tier??1);
   // Event boss ward/carpace originally kept level-35 flat shield values at
   // tier-1 sync level 10. Scale only new v3 boss barriers to their actual HP
   // bracket; retain v2, saved legacy and every other dungeon unchanged.
-  const eventBossShieldMultiplier=selected.kind==='boss'&&run.graph.balanceVersion===FROSTFALL_ENDURANCE_BALANCE_V3&&isFrostfallEndurance
-   ?seasonalPacing.hp*Math.max(.25,(run.syncLevel??35)/35):undefined;
+  const eventBossShieldMultiplier=selected.kind==='boss'&&(run.graph.balanceVersion===FROSTFALL_ENDURANCE_BALANCE_V3||isFrostfallV4(run.graph))&&isFrostfallEndurance
+   ?Math.min(1,seasonalPacing.hp*Math.max(.25,(run.syncLevel??35)/35)):undefined;
   let startingState=run.persistentState;
   if(selected.kind==='boss'&&beforeObjective.preBossHealPct>0)startingState=healBeforeBoss(startingState,run.players,beforeObjective.preBossHealPct);
-  const result=resolveCoopNode({runId:run.id,serverSecret:this.serverSecret,node:selected,players:run.players,state:startingState,enemyLevel:run.syncLevel,enemyAttackMultiplier:seasonalPacing.attack*depthAttack*(selected.kind==='boss'?beforeMechanic.bossAttackMultiplier*beforeObjective.bossAttackMultiplier:(selected.encounterAttackMultiplier??1)),enemyHpMultiplier:seasonalPacing.hp*depthHp*(selected.kind==='boss'?beforeObjective.bossHpMultiplier:1),enemyDefenseMultiplier:seasonalPacing.defense*depthDefense*(selected.kind==='boss'?beforeObjective.bossDefenseMultiplier:1),enemyShieldMultiplier:eventBossShieldMultiplier,bossTuning:bossMechanic?.tuning,...(isFrostfallEndurance?{enduranceLootVersion:1 as const,campfireBalanceVersion:2 as const}:{})});
+  const result=resolveCoopNode({runId:run.id,serverSecret:this.serverSecret,node:selected,players:run.players,state:startingState,enemyLevel:run.syncLevel,enemyAttackMultiplier:seasonalPacing.attack*depthAttack*(isFrostfallV4(run.graph)&&(run.tier??1)===1&&selected.kind==='boss'?(.90/.95):1)*(selected.kind==='boss'?beforeMechanic.bossAttackMultiplier*beforeObjective.bossAttackMultiplier:(selected.encounterAttackMultiplier??1)),enemyHpMultiplier:seasonalPacing.hp*depthHp*(selected.kind==='boss'?beforeObjective.bossHpMultiplier:1),enemyDefenseMultiplier:seasonalPacing.defense*depthDefense*(selected.kind==='boss'?beforeObjective.bossDefenseMultiplier:1),enemyShieldMultiplier:eventBossShieldMultiplier,bossTuning:bossMechanic?.tuning,...(isFrostfallEndurance?{enduranceLootVersion:1 as const,campfireBalanceVersion:2 as const}:{})});
   run.lastResolution={nodeId:selected.nodeId,result:structuredClone(result)};run.persistentState=result.state;run.currentNodeId=selected.nodeId;
   if(result.success&&selected.kind!=='boss'){
    const definition=definitionFor(run.eventId);
@@ -182,7 +184,7 @@ export class EventExpeditionService{
    if(selected.objectiveDelta){const currentCount=run.objective?.count??definition.objective.startCount;run.objective={id:definition.objective.id,count:clamp(currentCount+selected.objectiveDelta,0,definition.objective.maxCount)};}
   }
   if(!result.success)run.phase='failed';
-  if(selected.kind==='boss'&&result.success){run.phase='completed';const definition=definitionFor(run.eventId),mechanic=eventMechanicProjection(run),objective=eventObjectiveProjection(run);const tierBase=eventTierRewardMarks(definition,run.tier??1),depthMultiplier=isFrostfallEndurance?frostfallRewardMultiplierForBoss(run.graph,baseSelected):1;run.rewardMarks=run.practiceOnly?0:Math.round(tierBase*depthMultiplier)+mechanic.rewardBonus+objective.rewardBonus;if(run.practiceOnly)run.settlement='claimed';}
+  if(selected.kind==='boss'&&result.success){run.phase='completed';const definition=definitionFor(run.eventId),mechanic=eventMechanicProjection(run),objective=eventObjectiveProjection(run);const tierBase=eventTierRewardMarks(definition,run.tier??1),depthMultiplier=isFrostfallEndurance?frostfallRewardMultiplierForBoss(run.graph,baseSelected):1;run.rewardMarks=run.practiceOnly?0:Math.round((Math.round(tierBase*depthMultiplier)+mechanic.rewardBonus+objective.rewardBonus)*frostfallRewardScale(run.graph));if(run.practiceOnly)run.settlement='claimed';}
   this.repository.save(run);this.commandReceipts.set(receiptKey,{hash,run:structuredClone(run)});return structuredClone(run);
  }
  claimReward(input:{runId:string;accountId:string;requestId:string;nowMs?:number}):{marks:number;idempotentReplay:boolean}{const key=`${input.accountId}:${input.runId}:${input.requestId}`,prior=this.claims.get(key);if(prior)return{marks:prior.marks,idempotentReplay:true};const run=this.repository.get(input.runId);if(!run)throw new Error('event_run_not_found');if(!run.accountIds.includes(input.accountId))throw new Error('not_participant');if(run.prelaunchPractice)throw new Error('event_practice_not_claimable');if(run.phase!=='completed'||!run.rewardMarks)throw new Error('event_reward_not_ready');if(run.settlement==='claimed')return{marks:run.rewardMarks,idempotentReplay:true};const day=new Date(input.nowMs??Date.now()).toISOString().slice(0,10),dailyKey=`${input.accountId}:${run.eventId}:${day}`,used=this.dailyClears.get(dailyKey)??0;if(used>=EVENT_EXPEDITION_DAILY_REWARDED_CLEARS)throw new Error('event_daily_clear_limit');this.dailyClears.set(dailyKey,used+1);run.settlement='claimed';this.repository.save(run);const result={marks:run.rewardMarks,idempotentReplay:false};this.claims.set(key,{marks:result.marks});return result;}

@@ -12,6 +12,7 @@ import {pveBarrier,pveDotWave,pveHealingPressure,pveInterruptibleWave} from '../
  * Q-Mode and Live use the same rules, and reward budgets stay unchanged.
  */
 export const COOP_ROOM_MODIFIERS={
+ 'frostfall-frostburst':{name:'Frostburst',description:'A frozen elite casts an interruptible frost wave.'},
  steady:{name:'Steady',description:'Standard encounter. No extra effects.'},
  thorned:{name:'Thorned',description:'Enemies spread damaging thorns over time.'},
  volatile:{name:'Volatile',description:'More aggressive enemies with lower health and an interruptible blast.'},
@@ -30,6 +31,11 @@ export function applyCoopRoomModifier(enemy:CombatantDefinition,id:string|undefi
  // Only one extra encounter ability per room. The first enemy carries
  // the modifier mechanic so mixed groups remain readable and balanced.
  switch(id){
+  case 'frostfall-frostburst':
+   stats.maxHp*=1.12;
+   stats.attackPower*=1.05;
+   if(index===0)abilities.push(pveInterruptibleWave(`${enemy.id}_ROOM_FROSTBURST`,'Frostburst','ice',.42,11000,1500));
+   break;
   case 'thorned':
    stats.maxHp*=1.006;
    if(index===0&&eliteAbilities){

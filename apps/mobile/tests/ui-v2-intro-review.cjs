@@ -58,7 +58,11 @@ assert.match(src,/Guidance only · no inventory, quest or combat changes/);
 assert.match(src,/setFoodDemo\('prepared'\)/);
 const accountShell=read('src/components/AccountWelcomeScreen.tsx');
 assert.match(accountShell,/__DEV__&&process\.env\.EXPO_PUBLIC_INTRO_V2_ACCOUNT_PRESENTATION==='1'/);
-assert.match(accountShell,/cinematic\?<View style=\{s\.cinematicFrame\}>.*\{children\}<\/View>:children/);
+// Production entry and developer cinematic presentation share one opaque frame.
+assert.match(accountShell,/<View style=\{\[s\.entryFrame,cinematic&&s\.cinematicFrame\]\}>.*\{children\}<\/View>/);
+assert.match(accountShell,/entryFrame:\{[^}]*backgroundColor:'#24262D'/);
+assert.match(accountShell,/cinematicFrame:\{borderColor:'#d5b77c'\}/);
+assert.match(accountShell,/source=\{scene\.source\}/);
 assert.match(read('App.tsx'),/<AccountWelcomeScreen scene=\{startupScene\}><OnlineAccountPanel state=\{state\?\?newGame\(Date\.now\(\)\)\}\/><\/AccountWelcomeScreen>/);
 assert.match(src,/accessibilityState=\{\{selected:foodChoice===food\}\}/);
 assert.match(src,/activity:hunt==='running'\?\{kind:'combat',targetId:'MOSS_RAT'\}:gather==='running'/);
@@ -78,13 +82,16 @@ assert.match(src,/questId:'QST_003',status:gather==='claimed'\?'active':'locked'
 assert.match(src,/disabled:gatherDemo!=='idle'/);
 for(const asset of ['items/resources/greenwood_log.webp','items/resources/copper_ore.webp','items/resources/meadow_perch.webp','ingredient-icons-v1/dewleaf.webp'])assert.ok(fs.existsSync(path.join(__dirname,'../assets',asset)),asset);
 const picker=read('src/screens/ClassSelectScreen.tsx');
-assert.match(picker,/__DEV__&&process\.env\.EXPO_PUBLIC_INTRO_V2_CLASS_PRESENTATION==='1'/);
-assert.match(picker,/if\(cinematic&&item.role!==selected.role\)return null/);
-assert.match(picker,/cinematic\?skillsV2PreviewFor\(selected.id\):null/);
+// The class picker is now production UI, not the former developer-only preview.
+assert.match(picker,/if\(item.role!==selected.role\)return null/);
+assert.match(picker,/useMemo\(\(\)=>skillsV2PreviewFor\(selected.id\),\[selected.id\]\)/);
+assert.match(picker,/style=\{s\.section\}/);
+assert.match(picker,/section:\{[^}]*backgroundColor:C.id==='obsidian'\?'#24262D':C.panelRaised/);
+assert.match(picker,/Math\.min\(width,520\)-32-26-\(classColumns-1\)\*8/);
 assert.match(picker,/await onSelect\(selected.id,normalizeCharacterName\(name\),LEGACY_BODY\)/);
 assert.match(picker,/if\(submitting.current\)return/);
 assert.match(picker,/if\(selectedLocked\)\{setConfirming\(false\);setStep\('class'\);return;\}/);
-assert.match(picker,/2.0 design preview · not current combat rules/);
+assert.match(picker,/source=\{classEmblemArtwork\[selected.id\]\}/);
 assert.match(src,/page==='equipmentLesson'&&<IntroEquipmentLessonV2 onClose=\{\(\)=>setPage\('tutorial'\)\}/);
 assert.match(src,/p==='equipmentLesson'\?'tutorial'/);
 const lesson=read('src/dev/IntroEquipmentLessonV2.tsx');

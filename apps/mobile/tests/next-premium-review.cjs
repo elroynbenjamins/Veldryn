@@ -10,12 +10,9 @@ assert.equal(m.ORNAMENT_PHASE.length,97);
 assert.equal(c.NEXT_PREMIUM_STAGE.loopMs,24000);
 for(const set of c.NEXT_PREMIUM_SETS){
  const b=c.nextPremiumBoxes(set);
- assert(b.pet.x+b.pet.w<=b.identity.x||b.identity.x+b.identity.w<=b.pet.x);
+ assert(b.alternatePet.x+b.alternatePet.w<=b.identity.x||b.identity.x+b.identity.w<=b.alternatePet.x);
  assert(c.nextPremiumPair(set,set.background,set.border));
  assert(!c.nextPremiumPair(set,set.background,'wrong'));
- assert.equal(c.nextPremiumPetMode(set,set.pet,false),'matching');
- assert.equal(c.nextPremiumPetMode(set,'other',true),'alternate');
- assert.equal(c.nextPremiumPetMode(set,'other',false),'none');
  for(const [width,scale,expected] of [[319,1,false],[320,1,true],[480,1.05,true],[481,1,false],[340,1.06,false],[NaN,1,false]])assert.equal(c.nextPremiumStageSupported(width,scale),expected);
  for(const showcase of [false,true])for(const full of [false,true]){
   const tracks=m.nextPremiumOrnamentTracks(set.motion,showcase,full);
@@ -123,15 +120,9 @@ for(const theme of ['petal-waltz','thunder-pulse']){
    }
   }
  }
- const cfg=sig.NEXT_PREMIUM_REACTION[theme];
- assert(cfg.duration>=600&&cfg.duration<=1000);
- assert.deepEqual([cfg.lift[0],cfg.scale[0],cfg.tilt[0]],[0,1,0]);
- assert.deepEqual([cfg.lift.at(-1),cfg.scale.at(-1),cfg.tilt.at(-1)],[0,1,0]);
- for(let i=1;i<cfg.phase.length;i++){
-  assert(cfg.phase[i]>cfg.phase[i-1]);
-  assert(cfg.lift[i]>=-2.3&&cfg.lift[i]<=0&&cfg.scale[i]>=1&&cfg.scale[i]<=1.035&&Math.abs(cfg.tilt[i])<=3);
- }
+ // Luxe pet-specific reactions were retired; border/environment signatures remain.
+ assert.equal(sig.NEXT_PREMIUM_REACTION,undefined);
+
 }
-assert.notEqual(sig.NEXT_PREMIUM_REACTION['petal-waltz'].duration,sig.NEXT_PREMIUM_REACTION['thunder-pulse'].duration);
 assert.equal(sig.nextPremiumSignatureEnvelope('petal-waltz',NaN,0,'border'),0);
 console.log('Next premium signature: '+signatureChecks+' sample geometry/opacity assertions passed.');

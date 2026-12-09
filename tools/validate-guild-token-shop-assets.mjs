@@ -40,7 +40,15 @@ for(const name of [
 ])expectWebp(`apps/mobile/assets/guild-token-shop/companions/${name}.webp`);
 expectWebp('apps/mobile/assets/guild-token-shop/guild-token.webp');
 expectPng('apps/mobile/assets/profile-icons-v1/guild-stormwatch-crest.png',128,128);
-for(const id of ['silver','emerald','royal'])expectPng(`apps/mobile/assets/profile-borders/guild-border-${id}.png`,512,512);
+// Regenerated profile frames use the standard wide canvas, not the legacy square export.
+for(const id of ['silver','emerald','royal']){
+ const path=`apps/mobile/assets/profile-borders/guild-border-${id}.png`;
+ expectPng(path,1024,576);
+ const bytes=readFileSync(src(path));
+ if(bytes.length<33||bytes.toString('ascii',12,16)!=='IHDR'||bytes.readUInt32BE(8)!==13)fail(`Invalid PNG header: ${path}`);
+ // PNG color types 4 and 6 encode an alpha channel.
+ if(bytes[25]!==4&&bytes[25]!==6)fail(`Transparent profile frame PNG required: ${path}`);
+}
 
 const shopArt=read('apps/mobile/src/theme/guild-token-shop-art.ts');
 for(const id of ['guild_pet_01','guild_pet_02','guild_companion_01','guild_companion_02','guild_companion_03','border_silver','border_emerald','border_royal','icon_guild','emotes_fellowship','emotes_adventure','emotes_legends']){

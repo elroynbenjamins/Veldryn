@@ -29,7 +29,7 @@ export async function executeUltraLuxeFullSetCommand(services:FullSetCommandServ
   !(a.expectedNameId===null||ultraLuxeGradient(a.expectedNameId)))throw new FullSetCommandError('invalid_full_set_request');
  const collection=canonicalUltraLuxeCollection(a.collectionId);
  const definition=ULTRA_LUXE_FULL_SET_DEFINITIONS.find(d=>d[0]===collection);
- if(!definition||a.collectionId!==collection)throw new FullSetCommandError('invalid_full_set_collection');
+ if(!definition||!['ascendant-draconic-dominion','ascendant-paradox-eternal','ascendant-sakura-enchantment','ascendant-stormforged-sovereign'].includes(definition[0])||a.collectionId!==collection)throw new FullSetCommandError('invalid_full_set_collection');
  const requestHash=await services.hash(JSON.stringify([ULTRA_LUXE_FULL_SET_COMMAND,body.expectedVersion,collection,a.characterId,a.expectedNameId]));
  const loaded=await services.rpc<Load>('load_online_game_ultra_luxe_v1',{p_account_id:accountId});
  if(!loaded||!Array.isArray(loaded.ultraLuxeCollectionIds)||!Number.isSafeInteger(loaded.walletGold)||!loaded.state)throw new FullSetCommandError('full_set_authority_unavailable',503);
@@ -38,7 +38,7 @@ export async function executeUltraLuxeFullSetCommand(services:FullSetCommandServ
  // inspecting this draft. On a new request its scope/revision checks reject it.
  if(state.character){
   state.character={...state.character,profileBackgroundId:definition[1],profileBorderId:definition[2],
-   selectedCosmeticPetId:definition[3],profileTitle:definition[4],profileEffectId:undefined,gold:loaded.walletGold!};
+   profileEffectId:undefined,gold:loaded.walletGold!};
  }
  const response={accountId,state,version:body.expectedVersion+1,serverNow:loaded.serverNow};
  const result=object(await services.rpc('commit_ultra_luxe_full_set_server_v1',{

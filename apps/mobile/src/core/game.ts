@@ -7,7 +7,7 @@ import {combatTimeline} from './combat-timing';
 import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHuntHits} from './combat-hit-timeline';
 import {huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents} from './hunt-active-abilities';
 import {huntClassSurvivalEvents} from './hunt-class-identity';
-import {regionalHuntPlan,usesDamageDrivenHunts} from './ordinary-hunt';
+import {ordinaryHuntProgressionModifiers,regionalHuntPlan,usesDamageDrivenHunts} from './ordinary-hunt';
 import {balanceZone} from './balance-zone';
 import {characterCombatXpScale} from './combat-progression-pacing';
 import {eventCandyWindow} from './live-events';
@@ -596,14 +596,15 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   // Early regions resolve actual landed attacks rather than scaling an
   // authored monster timer. Crits and misses can change the number of swings;
   // the search phase limits easy-area kill rates without artificial HP.
+  const huntProgression=ordinaryHuntProgressionModifiers(c.level,m.level,CLASSES.find(def=>def.id===c.classId)?.role);
   const huntOptions=usesDamageDrivenHunts(m.zone)&&!m.boss?{
     zone:m.zone,monsterHp:m.hp,
     playerHit:huntBasePlayerHit(Math.round(stats.offense),m.defense,
-      setCombat.penetrationMultiplier*masteryBonuses.damageMultiplier*progressionSpeedPenalty*outgoingPreparation*skillOutput)*style.soloHuntDamageMultiplier*classCounter.outputMultiplier,
+      setCombat.penetrationMultiplier*masteryBonuses.damageMultiplier*progressionSpeedPenalty*outgoingPreparation*skillOutput)*style.soloHuntDamageMultiplier*classCounter.outputMultiplier*huntProgression.damage,
     hitChance:secondary.playerHitChance,critChance:stats.critChance,critMultiplier:stats.critMultiplier,
     haste:stats.haste,enemyHaste:secondary.enemy.haste,
     // Role conversion applies only to ordinary solo-hunt strikes, never bosses or co-op.
-    tempo:style.speedMultiplier*style.soloHuntTempoMultiplier*tactic.speedMultiplier*modifiers.combatSpeedMultiplier*companion.outputMultiplier*(1+effectGems.combat_speed)*supplyCombatSpeed,
+    tempo:style.speedMultiplier*style.soloHuntTempoMultiplier*tactic.speedMultiplier*modifiers.combatSpeedMultiplier*companion.outputMultiplier*(1+effectGems.combat_speed)*supplyCombatSpeed*huntProgression.tempo,
     environmentTimeMultiplier:environment?.actionTimeMultiplier??1,
     seed:regionalHuntSeed(state,monsterId,0),
     // Starter arc only, and only for a hunt that is actually running: reward forecasts keep the normal search time.

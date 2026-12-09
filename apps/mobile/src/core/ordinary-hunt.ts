@@ -15,6 +15,18 @@ const SEARCH_RANGES:Readonly<Record<string,readonly [number,number]>>={
 };
 export function usesDamageDrivenHunts(zone:string){return Object.prototype.hasOwnProperty.call(SEARCH_RANGES,balanceZone(zone));}
 
+/** Ordinary-hunt-only progression, independent of global class stats and boss
+ * tuning. Base character growth reaches full strength at level 12; a character
+ * above the target's actual level earns additional attack tempo, not search
+ * speed or artificial enemy HP. Cap the surplus bonus at +25% to limit
+ * low-level farming. Tanks retain their defensive offense conversion and
+ * protection, with a small strike correction to preserve Damage throughput. */
+export function ordinaryHuntProgressionModifiers(characterLevel:number,monsterLevel:number,role:string|undefined){
+ const surplus=Number.isFinite(characterLevel)&&Number.isFinite(monsterLevel)
+  ?Math.max(0,Math.min(25,characterLevel-monsterLevel)):0;
+ return {tempo:1+surplus*.01,damage:role==='Tank'?.96:1};
+}
+
 export interface RegionalHuntOptions {
   zone:string; monsterHp:number; playerHit:number; hitChance:number;
   critChance:number; critMultiplier:number; haste:number; tempo:number;

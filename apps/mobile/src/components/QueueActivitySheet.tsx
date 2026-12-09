@@ -63,11 +63,15 @@ export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onCom
   }catch(e){setError(e instanceof Error?e.message:gt('Could not update the queue.'));}finally{busyRef.current=false;setBusy(false);onBusyChange?.(false);}
  };
  const chip=(key:string,label:string,selected:boolean,press:()=>void,disabled=false)=><Pressable key={key} accessibilityRole="radio" accessibilityState={{checked:selected,disabled:busy||disabled}} disabled={busy||disabled} onPress={press} style={[s.chip,selected&&s.selected,disabled&&s.disabled]}><Text numberOfLines={1} style={[s.chipText,selected&&s.selectedText]}>{label}</Text></Pressable>;
+ const missingGold=recipe?Math.max(0,recipe.gold*count-(state.character?.gold??0)):0;
+ const missingInputs=shared&&valid&&recipe?recipe.inputs.flatMap(input=>{const owned=[...state.inventory.stacks,...state.bank.stacks].filter(stack=>stack.itemId===input.itemId).reduce((total,stack)=>total+stack.quantity,0),missing=input.quantity*count-owned;return missing>0?[gt('Need {amount} more {item}',{amount:f(missing),item:localizedItemName(language,input.itemId)})]:[]}):[];
  if(shared)return <View style={s.shared} testID={'queue-inline-'+entry.targetId}>
+  {valid&&(missingGold>0||missingInputs.length>0)?<Text style={s.warning}>{[...(missingGold>0?[gt('Need {amount} more Gold',{amount:f(missingGold)})]:[]),...missingInputs].join(' · ')}</Text>:null}
+  {!valid?<Text style={s.warning}>{gt('Batches to craft')}: 1–{max}</Text>:null}
   {waiting?<Text style={s.warning}>{gt('The queue waits until the current activity stops.')}</Text>:null}
   {craft&&!runtime.ready&&ready.ready?<Text style={s.warning}>{gt('Materials and Gold are checked at start. Missing inputs pause the queue.')}</Text>:null}
   {full||currentIssue||!ready.ready||error?<Text accessibilityRole="alert" style={s.warning}>{gl(error||currentIssue||(full?'Queue full':ready.blocker))}</Text>:null}
-  <View style={s.actions}><View style={s.flex}>{startAction}</View><View style={s.flex}><GameButton compact tone="secondary" title={currentGoal?gt('Queue · current task 4h'):gt('Queue')} onPress={save} loading={busy} disabled={!canSave}/></View></View>
+  <View style={s.actions}><View style={s.action}>{startAction}</View><View style={s.action}><GameButton tone="secondary" title={currentGoal?gt('Queue · current task 4h'):gt('Queue')} onPress={save} loading={busy} disabled={!canSave}/></View></View>
  </View>;
  return <View style={s.body} testID={'queue-inline-'+entry.targetId}>
   <Text style={s.label}>{craft?gt('Batches to craft'):faith?gl('Practices to reserve'):gt('Duration')}</Text>
@@ -83,6 +87,6 @@ export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onCom
  </View>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({
- shared:{gap:6},actions:{flexDirection:'row',flexWrap:'wrap',alignItems:'stretch',gap:6},
+ shared:{gap:6},action:{flexGrow:1,flexBasis:120,minWidth:0},actions:{flexDirection:'row',flexWrap:'wrap',alignItems:'stretch',gap:6},
  body:{gap:6,padding:8,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.panel2},flex:{flex:1,minWidth:0},label:{fontSize:12,fontWeight:'700',color:C.text},meta:{fontSize:11,lineHeight:15,color:C.muted,flexShrink:1},preview:{fontSize:12,lineHeight:17,color:C.good,fontWeight:'700'},warning:{fontSize:11,lineHeight:15,color:C.warning},previewBox:{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:8,paddingVertical:6,borderRadius:8,backgroundColor:C.goodSurface},chips:{flexDirection:'row',gap:4},chip:{height:40,flexGrow:1,flexShrink:1,flexBasis:0,minWidth:0,paddingHorizontal:4,paddingVertical:0,alignItems:'center',justifyContent:'center',borderRadius:20,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel},selected:{borderColor:C.primaryButtonBorder,backgroundColor:C.primaryButton},selectedText:{color:C.primaryButtonText},disabled:{opacity:.4},chipText:{fontSize:12,fontWeight:'700',color:C.text},amountRow:{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap'},input:{textAlign:'center',color:C.text,fontSize:12,fontWeight:'700'},section:{gap:4,paddingTop:6,borderTopWidth:1,borderTopColor:C.line}
 });}

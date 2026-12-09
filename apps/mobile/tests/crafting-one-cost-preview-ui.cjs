@@ -29,7 +29,14 @@ assert.ok(recipes.includes('if(!onProcessingStart||!canStartSelected||queueBusy|
 assert.ok(consumables.includes('selectedBatches[recipe.id]??1)):1;'));
 assert.ok(consumables.includes('{planningMax(recipe)>0?<CraftQuantitySelector'));
 assert.ok(consumables.includes('{planningMax(detail)>0?<CraftQuantitySelector'));
-assert.ok(consumables.includes(":!canStart(recipe)?missingReason(recipe):gt('Brew')"));
+assert.ok(consumables.includes(":!canStart(recipe)?gt('Requirements missing'):gt('Brew')"));
 assert.ok(consumables.includes('<IngredientList inputs={recipe.inputs.map'));
 assert.ok(consumables.includes('<IngredientList inputs={detail.inputs.map'));
 console.log('PASS: blocked crafting previews retain one-craft costs and disable unavailable actions');
+
+const queue=read('QueueActivitySheet.tsx'),selector=read('CraftQuantitySelector.tsx');
+assert.ok(recipes.includes('sharedCraftCount={quantity}')&&recipes.includes('quantityMax>=quantity'));
+assert.ok(consumables.includes('sharedCraftCount={chosen(recipe)}')&&consumables.includes('sharedCraftCount={chosen(detail)}')&&consumables.includes('count(recipe)>=chosen(recipe)'));
+assert.ok(queue.includes('const count=shared?sharedCraftCount!:Number(amount)')&&queue.includes('if(shared)return')&&queue.includes('queuedActivityPlanningReadiness(state,job)'));
+assert.ok(selector.includes('onPress={()=>select(affordable)}')&&selector.includes('disabled={locked||affordable<1}'));
+assert.ok(!recipes.includes('craftBatchCount:50')&&!consumables.includes('craftBatchCount:50'),'No independent default batch selection in recipe details');

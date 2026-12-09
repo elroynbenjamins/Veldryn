@@ -27,7 +27,7 @@ assert.match(source,/try\{await onStart\(id,batches\);setDetailId\(null\);\}/,'S
 assert.match(source,/key=\{recipe\.output\.itemId\}/,'Potions keep stable visual identity when ingredient source changes');
 assert.match(source,/sourceChoices/,'Alternate brewing sources are selectable inside details without duplicate recipe rows');
 assert.match(source,/goldShortfall>0/,'Alchemy distinguishes missing Gold from missing ingredients');
-assert.match(source,/missing\.quantity-owned/,'Alchemy displays a numeric ingredient shortfall');
+assert.match(source,/missing\.quantity\*batches-owned/,'Alchemy displays a numeric ingredient shortfall');
 assert.match(source,/missingReason\(recipe\)/,'Alchemy infusion tiles and potion rows share detailed lock guidance');
 assert.match(source,/recipe\.gold\} \{gt\('Gold'\)\}/,'Potion rows display the true per-batch Gold price');
 assert.match(source,/preferred=all\.find\(r=>r\.id===preferredRecipeId\)\?\?all\.find\(r=>r\.output\.itemId===preferredRecipeId\)/,'Item-ID shortcuts still open the correct infusions category');

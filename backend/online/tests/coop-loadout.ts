@@ -1,3 +1,6 @@
+import {GEM_FAMILIES_V2} from '../../../apps/mobile/src/content/gems-v2';
+import {mergedStatPreviewComponentsV2} from '../../../apps/mobile/src/core/gem-stat-preview-v2';
+import {projectMixedStatGem} from '../../src/server/equipment/gems/gem-mixed-runtime-candidate';
 import {prepareMixedGemCombatFromSavedState} from '../merged-gem-combat-rehearsal';
 import {legacyCharacterTotalXpAtLevel,rebasedCombatLevelFromLegacyLevel} from '../../../apps/mobile/src/core/progression';
 import {rebaseLegacyCombatLevel} from '../../src/server/coop/config';
@@ -304,3 +307,14 @@ for(const definition of CLASSES){
  assert.equal(JSON.stringify(state),before,'Rehearsal cannot mutate ownership or sockets');
 }
 console.log('PASS: all-class merged gem saved-socket engine rehearsal, publication still gated');
+
+// Every displayed stat coefficient and unit must match the disabled server
+// rehearsal, including secondary components and retired stat exclusions.
+for(const family of GEM_FAMILIES_V2.filter(row=>row.kind==='stat')){
+ for(const grade of [1,2,3,4,5] as const){
+  assert.deepEqual(mergedStatPreviewComponentsV2(family,grade),
+   projectMixedStatGem('gem:'+family.familyId+':g'+grade,100).modern,
+   'Gem Codex stat preview must match server projection: '+family.familyId+' G'+grade);
+ }
+}
+console.log('PASS: all 35 merged stat-grade previews match disabled server projection');

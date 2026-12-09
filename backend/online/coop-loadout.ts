@@ -44,12 +44,14 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  if(!Number.isSafeInteger(version)||version<1)throw new Error('invalid_game_version');
  const definition=CLASSES.find(row=>row.id===character.classId);if(!definition)throw new Error('unknown_class');
  const role=deriveRole(character.classId);
- const kit=launchPlayer(definition.name,25),reference=referenceStats(character.classId),actual=effectiveStats(state,confirmedTree),combatScalingLevel=legacyCharacterLevelFromXp(character.xp),levelScale=combatScalingLevel/25;
+ // Empty allocations keep the legacy calibration and publication hash exact.
+ const treeEffects=confirmedTree&&Object.values(confirmedTree).some(value=>value!==0)?confirmedTree:undefined;
+ const kit=launchPlayer(definition.name,25),reference=referenceStats(character.classId),actual=effectiveStats(state,treeEffects),combatScalingLevel=legacyCharacterLevelFromXp(character.xp),levelScale=combatScalingLevel/25;
  const bonus=activeEquipmentBuildStats(state),tree=projectConfirmedTreeEffectsV2(confirmedTree);
  // Ability Power is a marginal tree contribution, not a second application
  // of the equipment bonus already used by the legacy dungeon kit.
- const abilityDelta=confirmedTree?actual.abilityDamage-effectiveStats(state).abilityDamage:0;
- const healingDelta=confirmedTree?actual.healingPower-effectiveStats(state).healingPower:0;
+ const abilityDelta=treeEffects?actual.abilityDamage-effectiveStats(state).abilityDamage:0;
+ const healingDelta=treeEffects?actual.healingPower-effectiveStats(state).healingPower:0;
  const abilityDamagePct=Math.max(0,Math.min(.5,bonus.abilityDamage+abilityDelta));
  // These gems come from the server-loaded character's *equipped* sockets,
  // including unique forged copies. Never accept client-supplied gem effects.
@@ -76,7 +78,7 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  if(companionId)assertCompanionIdle(state,companionId,{allowActiveTrial:true});
  const combatCompanion=companionId?companionOwned(state)[companionId]:undefined;
  if(companionId&&!combatCompanion)throw new Error('missing_companion_progress');
- return {accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:combatPowerRating(state,confirmedTree).total,combatScalingLevel,
+ return {accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:combatPowerRating(state,treeEffects).total,combatScalingLevel,
   dungeonUnlocked:true,legalEquipment,capabilities,abilities:structuredClone(kit.abilities),stats:{
    characterId:character.id,classId:character.classId,displayName:character.name,bodyPresentation:character.bodyPresentation??'male',level:character.level,
    ...(combatCompanion?{combatCompanion:structuredClone(combatCompanion)}:{}),
@@ -84,7 +86,7 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
    attackPower:kit.stats.attackPower*actual.attack/reference.attack*levelScale*(1+bonus.power),
    // The bonus is derived from the exact saved equipped copy. Apply only to
    // dungeon healing output; attack Power, consumables and basic strikes stay separate.
-   healingPower:kit.stats.healingPower*actual.attack/reference.attack*levelScale*(1+bonus.potency)*Math.max(0,1+bonus.healingPower+healingDelta)+tree.healingFlat*levelScale,
+   healingPower:treeEffects?kit.stats.healingPower*actual.attack/reference.attack*levelScale*(1+bonus.potency)*Math.max(0,1+bonus.healingPower+healingDelta)+tree.healingFlat*levelScale:kit.stats.healingPower*actual.attack/reference.attack*levelScale*(1+bonus.potency)*(1+bonus.healingPower),
    defense:kit.stats.defense*actual.defense/reference.defense*levelScale,
    accuracy:kit.stats.accuracy*actual.accuracy/reference.accuracy*levelScale,
    evasion:kit.stats.evasion*actual.evasion/reference.evasion*levelScale,

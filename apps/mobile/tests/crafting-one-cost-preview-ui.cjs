@@ -21,7 +21,7 @@ assert.ok(recipes.includes('quantity=planningMax>0?Math.min(planningMax,Math.max
 assert.ok(recipes.includes('externalQuantity!==undefined?quantityInputs:planningMax>0?quantityInputs:effectiveStatus.inputs'));
 assert.ok(recipes.includes('input.quantity*(recipe.requiredKnowledgeId'));
 assert.ok(recipes.includes('f(quantity*recipe.gold)'));
-assert.ok(recipes.includes(':!canStartSelected?'));
+assert.ok(recipes.includes(':!canStartSelected&&!sharedQueue?'));
 assert.ok(recipes.includes('disabled={!canStartSelected||starting||queueBusy||craftPending}'));
 assert.ok(recipes.includes('if(!onAlchemyStart||!canStartSelected||queueBusy||startingRef.current)return;'));
 assert.ok(recipes.includes('if(!onProcessingStart||!canStartSelected||queueBusy||startingRef.current)return;'));
@@ -29,7 +29,7 @@ assert.ok(recipes.includes('if(!onProcessingStart||!canStartSelected||queueBusy|
 assert.ok(consumables.includes('selectedBatches[recipe.id]??1)):1;'));
 assert.ok(consumables.includes('{planningMax(recipe)>0?<CraftQuantitySelector'));
 assert.ok(consumables.includes('{planningMax(detail)>0?<CraftQuantitySelector'));
-assert.ok(consumables.includes(":!canStart(recipe)?gt('Requirements missing'):gt('Brew')"));
+assert.ok(consumables.includes('disabled={busy||queueBusy||activeId===recipe.id||!canStart(recipe)}'));
 assert.ok(consumables.includes('<IngredientList inputs={recipe.inputs.map'));
 assert.ok(consumables.includes('<IngredientList inputs={detail.inputs.map'));
 console.log('PASS: blocked crafting previews retain one-craft costs and disable unavailable actions');
@@ -38,5 +38,9 @@ const queue=read('QueueActivitySheet.tsx'),selector=read('CraftQuantitySelector.
 assert.ok(recipes.includes('sharedCraftCount={quantity}')&&recipes.includes('quantityMax>=quantity'));
 assert.ok(consumables.includes('sharedCraftCount={chosen(recipe)}')&&consumables.includes('sharedCraftCount={chosen(detail)}')&&consumables.includes('count(recipe)>=chosen(recipe)'));
 assert.ok(queue.includes('const count=shared?sharedCraftCount!:Number(amount)')&&queue.includes('if(shared)return')&&queue.includes('queuedActivityPlanningReadiness(state,job)'));
-assert.ok(selector.includes('onPress={()=>select(affordable)}')&&selector.includes('disabled={locked||affordable<1}'));
+assert.ok(selector.includes('onPress={()=>choose(affordable)}')&&selector.includes('disabled={locked||affordable<1}'));
 assert.ok(!recipes.includes('craftBatchCount:50')&&!consumables.includes('craftBatchCount:50'),'No independent default batch selection in recipe details');
+
+assert.ok(selector.includes('!shared?<><View accessible')&&selector.includes('onEndEditing={()=>{editing.current=false;setDraft(String(lastSelected.current));}}'),'Compact shared editor has no long-range slider; blur cannot overwrite a preset with a stale draft');
+assert.ok(queue.includes("title={gt('Queue')+' '+f(count)}")&&queue.includes("gt('Queue · current task 4h')"),'Queue action names its chosen quantity and discloses the handoff independently');
+assert.ok(consumables.includes('startAction={startAction(recipe)}')&&consumables.includes('startAction={startAction(detail)}'),'Cooking and alchemy use one consistent start action');

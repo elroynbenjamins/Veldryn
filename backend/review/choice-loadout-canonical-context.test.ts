@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {compileGameplayTreeV2,readGameplayTreeV2,GAMEPLAY_TREE_CAPS_V2} from '../online/gameplay-tree-authority-v2';
+import {confirmedTreeDisplayEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import {equipmentScreenModel} from '../../apps/mobile/src/core/equipment-screen';
 import choicePolicy from '../src/server/combat/v2/choice-progression-policy.json';
 import {statTreeV2,statTreeRouteV2} from '../../apps/mobile/src/core/stat-tree-concept-v2';
 import {executeGameCommand,validateGameCommand} from '../../apps/mobile/src/core/game-commands';
@@ -208,7 +210,20 @@ async function main(){
  }
  const savedRow={accountId:A,characterId:C,gameRevision:9,buildRevision:3,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,nodes};
  const rpc=async <T>(name:string,args:Record<string,unknown>)=>{assert.equal(name,'read_gameplay_tree_server_v2');assert.deepEqual(args,{p_account_id:A,p_character_id:C,p_expected_version:9});return savedRow as T;};
- assert.deepEqual((await readGameplayTreeV2(rpc,A,equipped,9))?.effects,effects);
+ const projection=await readGameplayTreeV2(rpc,A,equipped,9);
+ assert.deepEqual(projection?.effects,effects);
+ const displayScope={accountId:A,characterId:C,gameRevision:9};
+ const display=confirmedTreeDisplayEffectsV2(projection,displayScope);
+ assert.deepEqual(display,{...effects});
+ assert.equal(equipmentScreenModel(equipped,display).stats.attack,effectiveStats(equipped,effects).attack);
+ assert.equal(equipmentScreenModel(equipped,display).stats.maxHp,effectiveStats(equipped,effects).hp);
+ assert.deepEqual(combatPowerRating(equipped,display),combatPowerRating(equipped,effects));
+ assert.equal(confirmedTreeDisplayEffectsV2(projection,{...displayScope,characterId:P}),undefined);
+ assert.equal(confirmedTreeDisplayEffectsV2(projection,{...displayScope,accountId:P}),undefined);
+ assert.equal(confirmedTreeDisplayEffectsV2(projection,{...displayScope,gameRevision:10}),undefined);
+ assert.equal(confirmedTreeDisplayEffectsV2({...projection,effects:{invalid:100}},displayScope),undefined);
+ assert.equal(confirmedTreeDisplayEffectsV2(undefined,displayScope),undefined);
+ console.log('PASS: confirmed Character stats and Combat Power match server effect projection; stale and foreign metadata rejected');
  await assert.rejects(readGameplayTreeV2(rpc,P,equipped,9),/scope/);
  await assert.rejects(readGameplayTreeV2(async <T>()=>({...savedRow,gameRevision:8}) as T,A,equipped,9),/read_scope/);
  await assert.rejects(readGameplayTreeV2(async <T>()=>({...savedRow,nodes:['foreign-node']}) as T,A,equipped,9),/node_identity/);

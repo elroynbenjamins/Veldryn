@@ -163,7 +163,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  cardPreferred:{borderColor:C.info,borderWidth:2},preferredLabel:{fontSize:10,lineHeight:14,color:C.info,fontWeight:'800'},
  cardRow:{flexDirection:'row',alignItems:'center',gap:8},
  inlineActions:{flexShrink:0,alignItems:'flex-end',gap:0},
- ghostAction:{minHeight:32,paddingHorizontal:6,justifyContent:'center',alignItems:'center'},
+ ghostAction:{minHeight:44,paddingHorizontal:6,justifyContent:'center',alignItems:'center'},
  ghostPressed:{opacity:.5},ghostDisabled:{opacity:.35},
  ghostLabel:{fontSize:11,lineHeight:15,fontWeight:'800',color:C.accent},
  ghostLabelActive:{color:C.good},

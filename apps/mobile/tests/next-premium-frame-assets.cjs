@@ -46,3 +46,17 @@ for(const file of walk(src)){
  assert(!fs.readFileSync(file,'utf8').includes('next-premium-frame-review-assets'),'review registry must remain confined to approved render adapters: '+file);
 }
 console.log('Eight pinned next-premium review textures verified; '+total+' bytes; only approved rendering adapter imports.');
+
+ // All four approved replacement pairs, including the two not covered by the legacy manifest.
+ const luxeApprovedFrames={
+ 'apps/mobile/assets/ascendant/paradox/fractured_eternity.webp':[1020,615,384882,'7f7473ef9d78304e8317e623395d5ebe15b0220f9c11a4e65cdbef59747f0a58'],
+ 'apps/mobile/assets/ascendant/paradox/fractured_eternity_standard.webp':[1024,576,363108,'e76d06ce55fa07f89bff87b1825cea13c9cd4747f9ed69ed21f5b6479a950b5f'],
+ 'apps/mobile/assets/ascendant/draconic/throne_of_embers.webp':[1020,615,150294,'3592a56d6f86cdb696451cbf238de3edc5f8e0ba519e5b99269a3ee8ec0d53c6'],
+ 'apps/mobile/assets/ascendant/draconic/throne_of_embers_standard.webp':[1024,576,142120,'51095ba947441e1b9e885d51e47d750e25c85c66df05d655c0f61bb004ffe460'],
+ };
+ for(const [file,[w,h,size,hash]] of Object.entries(luxeApprovedFrames)){
+  const b=fs.readFileSync(path.join(repo,file));assert.equal(b.length,size);
+  assert.equal(crypto.createHash('sha256').update(b).digest('hex'),hash);
+  assertStaticAlphaWebp(b,w,h);
+ }
+ console.log('All eight approved retained Luxe frame replacements verified.');

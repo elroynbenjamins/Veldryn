@@ -114,4 +114,57 @@ const Sheet=sandbox.exports.ChatPlayerSheet,noop=()=>{};
  assert.ok(!button('Harassment / spam'));
  await act(async()=>renderer.unmount());
  console.log('PASS: own active hero, stale profile and mutation responses, account switch, retry, duplicate tap locks and in-sheet social safety actions');
+
+ // Exercise the real Friends screen too: a late account-A read cannot
+ // restore account-A contacts into an authenticated account-B view.
+ const friendRow=name=>({account_id:name,display_name:name,relationship:'friend'});
+ const emptyOverview={friends:[],requests:[],blocked:[]};
+ const overviewCalls=[],searchCalls=[];
+ let deferOverview=true,finishOverview,finishSearch;
+ deps['../online/supabase']={onlineConfigured:true,supabase:{auth:{getSession:async()=>({data:{session:viewer?{user:{id:viewer}}:null}})}}};
+ deps['../online/social'].friendsOverview=async()=>{
+  const account=viewer;overviewCalls.push(account);
+  if(deferOverview)return new Promise(resolve=>{finishOverview=()=>resolve({...emptyOverview,friends:[friendRow('old-contact')]})});
+  return {...emptyOverview,friends:[friendRow('new-contact')]};
+ };
+ deps['../online/social'].searchPlayers=async term=>{
+  searchCalls.push(term);
+  if(term==='al')return new Promise(resolve=>{finishSearch=()=>resolve([{...friendRow('old-search'),relationship:'none'}])});
+  return [{...friendRow('new-search'),relationship:'none'}];
+ };
+ deps['../theme/theme'].equipmentTheme=()=>({});
+ deps['../components/GameUiV2']={ScreenTitleV2:'ScreenTitleV2',SectionHeadingV2:'SectionHeadingV2',TabsV2:'TabsV2'};
+ for(const name of ['CompactPlayerIdentity','SearchField','GameButton','Panel','ActionFeedback','EmptyState','LoadingState','ChatPlayerSheet'])deps['../components/'+name]={[name]:name};
+ deps['../core/game-alerts']={gameAlert:{alert:noop}};
+ const friendsSource=fs.readFileSync(path.join(__dirname,'../src/screens/FriendsScreen.tsx'),'utf8');
+ const friendsSandbox={exports:{},require:name=>deps[name]??{}};
+ vm.runInNewContext(ts.transpileModule(friendsSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,friendsSandbox);
+ const Friends=friendsSandbox.exports.FriendsScreen;
+ const friendsElement=()=>React.createElement(Friends,{});
+ viewer='account-one';
+ await act(async()=>{renderer=create(friendsElement());});
+ assert.deepEqual(overviewCalls,['account-one']);
+ deferOverview=false;viewer='account-two';
+ await act(async()=>renderer.update(friendsElement()));
+ await act(async()=>finishOverview());
+ const visibleContact=name=>renderer.root.findAllByType('CompactPlayerIdentity').some(x=>x.props.name===name);
+ assert.ok(visibleContact('new-contact'));assert.ok(!visibleContact('old-contact'));
+ assert.deepEqual(overviewCalls,['account-one','account-two']);
+ // Refresh is one request, not refresh() followed by another refresh().
+ const refresh=renderer.root.findByType('ScreenTitleV2').props.trailing.props.onPress;
+ await act(async()=>{refresh();refresh();});
+ assert.deepEqual(overviewCalls,['account-one','account-two','account-two']);
+ await act(async()=>renderer.root.findByType('TabsV2').props.onChange('Find'));
+ await act(async()=>renderer.root.findByType('SearchField').props.onChangeText('al'));
+ await act(async()=>button('Search').props.onPress());
+ await act(async()=>renderer.root.findByType('SearchField').props.onChangeText('be'));
+ await act(async()=>finishSearch());
+ assert.ok(!visibleContact('old-search'));
+ await act(async()=>button('Search').props.onPress());
+ assert.deepEqual(searchCalls,['al','be']);assert.ok(visibleContact('new-search'));
+ viewer='';await act(async()=>renderer.update(friendsElement()));
+ assert.ok(!visibleContact('new-search'));assert.ok(!visibleContact('new-contact'));
+ await act(async()=>renderer.unmount());
+ console.log('PASS: Friends account isolation, single refresh and stale query rejection');
+
 })().catch(error=>{console.error(error);process.exitCode=1});

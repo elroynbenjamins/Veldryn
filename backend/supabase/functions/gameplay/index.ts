@@ -62526,9 +62526,9 @@ function applyCharacterLoadoutFull(state, id) {
   return result;
 }
 
-// ../apps/mobile/src/core/activity-loadout-routing-review.ts
+// ../apps/mobile/src/core/activity-loadout-routing.ts
 var categories = ["combat", "mining", "woodcutting", "fishing", "herbalism"];
-function reviewActivityLoadoutRoute(input) {
+function resolveActivityLoadoutRoute(input) {
   if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > 5 || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
     throw Error("activity_loadout_invalid_context");
   const seenCategories = /* @__PURE__ */ new Set(), seenSlots = /* @__PURE__ */ new Set(), seenIds = /* @__PURE__ */ new Set();
@@ -62574,7 +62574,7 @@ function transitionActivity(state, nowMs, next) {
     if (category) {
       const slotCount = characterLoadoutSlotCount(stopped);
       const presets = normalizeCharacterLoadouts(stopped.character.savedLoadouts, stopped.character.classId, slotCount);
-      const route = reviewActivityLoadoutRoute({
+      const route = resolveActivityLoadoutRoute({
         slotCount,
         autoSwitch: true,
         activity: category,

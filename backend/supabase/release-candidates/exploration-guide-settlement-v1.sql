@@ -36,11 +36,6 @@ as $$
  ('SCOUT2_FROST_SHIVERLAKE','SCOUT2_FROST_WHITEPINE',14,264,590),
  ('SCOUT2_FROST_WYRMSPINE','SCOUT2_FROST_SHIVERLAKE',15,276,650);
 $$;
-revoke all on function public.scouting_guide_routes_candidate_v1() from public,anon,authenticated;
-grant execute on function public.scouting_guide_routes_candidate_v1() to service_role;
-
--- Use the existing save row as first lock; never write a second wallet/save.
--- Membership is checked against current roster, not stale migration rows.
 create function public.scouting_guide_lock_candidate_v1(p_account_id uuid,p_character_id uuid)
 returns void language plpgsql security invoker set search_path=pg_catalog,public
 as $$
@@ -82,9 +77,6 @@ begin
   if not(v_access.completed_route_ids @> v_routes and v_account.credited_discovery_ids @> v_routes) then raise exception 'SCOUTING_LEGACY_DISCOVERY_DRIFT';end if;
  end loop;
 end $$;
-revoke all on function public.scouting_guide_lock_candidate_v1(uuid,uuid) from public,anon,authenticated;
-grant execute on function public.scouting_guide_lock_candidate_v1(uuid,uuid) to service_role;
-
 create or replace function public.scouting_dispatch_server_v1(p_account_id uuid,p_character_id uuid,p_command jsonb,p_request_id text,p_now timestamptz)
 returns jsonb language plpgsql security invoker set search_path=pg_catalog,public
 as $$
@@ -95,6 +87,7 @@ declare v_kind text; v_route text; v_minutes integer; v_level integer; v_ms bigi
 begin
  if not coalesce((select released from public.scouting_runtime_config_v1 where singleton),false) then raise exception 'SCOUTING_2_NOT_RELEASED';end if;
  if p_account_id is null or p_character_id is null or p_now is null or not isfinite(p_now) or p_request_id is null or p_request_id !~ '^[A-Za-z0-9_-]{8,128}$' or jsonb_typeof(p_command) is distinct from 'object' then raise exception 'INVALID_REQUEST';end if;
+ p_now:=clock_timestamp();
  v_kind:=p_command->>'kind';
  if v_kind is null or v_kind not in('route','practice') or p_command->'companionIds' is distinct from '[]'::jsonb then raise exception 'SCOUTING_DISPATCH_SETTLEMENT_NOT_READY';end if;
  if jsonb_typeof(p_command->'routeId') is distinct from 'string' or not coalesce((p_command->>'routeId') ~ '^scout2:[A-Z0-9_]+$',false)
@@ -128,7 +121,6 @@ begin
  end if;
  return jsonb_build_object('requestId',p_request_id,'idempotentReplay',v_replay,'assignment',jsonb_build_object('assignmentId',v_assignment.assignment_id,'characterId',v_assignment.character_id,'kind',v_assignment.kind,'status',case when v_assignment.status='active' and v_assignment.ends_at<=p_now then 'completed' else v_assignment.status end,'endsAt',v_assignment.ends_at,'companionIds',v_assignment.companion_ids,'explorationXp',v_assignment.exploration_xp),'snapshot',public.scouting_snapshot_server_v1(p_account_id,p_character_id));
 end $$;
-
 create or replace function public.scouting_claim_server_v1(p_account_id uuid,p_character_id uuid,p_assignment_id text,p_request_id text,p_now timestamptz)
 returns jsonb language plpgsql security invoker set search_path=pg_catalog,public
 as $$
@@ -138,7 +130,41 @@ declare v_a public.scouting_assignments_v1%rowtype;v_c public.scouting_claims_v1
  v_xp bigint;v_discovery text;v_reward jsonb;v_replay boolean:=false;
 begin
  if not coalesce((select released from public.scouting_runtime_config_v1 where singleton),false) then raise exception 'SCOUTING_2_NOT_RELEASED';end if;
- if p_account_id is null or p_character_id is null or p_now is null or not isfinite(p_now) or p_request_id is null or p_request_id !~ '^[A-Za-z0-9_-]{8,128}$' or p_assignment_id is null or p_assignment_id !~ '^[A-Za-z0-9:_-]{1,128} then raise exception 'INVALID_REQUEST';end if;
+ if p_account_id is null or p_character_id is null or p_now is null or not isfinite(p_now) or p_request_id is null or p_request_id !~ '^[A-Za-z0-9_-]{8,128}$' or p_assignment_id is null or p_assignment_id !~ '^[A-Za-z0-9:_-]{1,128} raise exception 'INVALID_REQUEST';end if;
+ perform public.scouting_guide_lock_candidate_v1(p_account_id,p_character_id);
+ select * into v_a from public.scouting_assignments_v1 where account_id=p_account_id and assignment_id=p_assignment_id for update;
+ if not found or v_a.character_id<>p_character_id then raise exception 'SCOUTING_OWNER_MISMATCH';end if;
+ if v_a.kind not in('route','practice') or v_a.policy_version<>'exploration-2-guide-candidate-v1' or cardinality(v_a.companion_ids)<>0 then raise exception 'SCOUTING_CLAIM_SETTLEMENT_NOT_READY';end if;
+ select * into v_alias from public.scouting_claim_requests_v1 where account_id=p_account_id and request_id=p_request_id;
+ if found and (v_alias.assignment_id<>p_assignment_id or v_alias.character_id<>p_character_id) then raise exception 'SCOUTING_NONCE_CONFLICT';end if;
+ if exists(select 1 from public.scouting_claims_v1 where account_id=p_account_id and request_id=p_request_id and assignment_id<>p_assignment_id) then raise exception 'SCOUTING_NONCE_CONFLICT';end if;
+ select * into v_c from public.scouting_claims_v1 where account_id=p_account_id and assignment_id=p_assignment_id for update;
+ if found then
+  if v_c.character_id<>p_character_id or v_a.status<>'claimed' then raise exception 'SCOUTING_CLAIM_DRIFT';end if;
+  v_replay:=true;v_xp:=v_c.exploration_xp_awarded;v_reward:=v_c.reward;
+ else
+  if v_a.status not in('active','completed') or p_now<v_a.ends_at then raise exception 'SCOUTING_NOT_READY';end if;
+  select * into strict v_account from public.account_exploration_v1 where account_id=p_account_id;
+  select * into strict v_access from public.character_scouting_access_v1 where account_id=p_account_id and character_id=p_character_id;
+  v_xp:=v_a.exploration_xp;
+  if v_a.kind='route' then
+   if not(v_a.route_id=any(v_access.completed_route_ids)) then v_discovery:=v_a.route_id;end if;
+   if v_discovery is null or v_a.route_id=any(v_account.credited_discovery_ids) then v_xp:=0;end if;
+   if v_discovery is not null then
+    update public.character_scouting_access_v1 set completed_route_ids=array_append(completed_route_ids,v_discovery),updated_at=p_now where account_id=p_account_id and character_id=p_character_id;
+    if not(v_discovery=any(v_account.credited_discovery_ids)) then v_account.credited_discovery_ids:=array_append(v_account.credited_discovery_ids,v_discovery);end if;
+   end if;
+  end if;
+  if v_account.xp>9007199254740991-v_xp then raise exception 'SCOUTING_XP_OVERFLOW';end if;
+  update public.account_exploration_v1 set xp=v_account.xp+v_xp,level=public.scouting_skill_level_from_xp_v1(v_account.xp+v_xp),credited_discovery_ids=v_account.credited_discovery_ids,updated_at=p_now where account_id=p_account_id;
+  v_reward:=jsonb_build_object('discoveryId',v_discovery,'travelUnlocked',false,'materialsGranted',false);
+  insert into public.scouting_claims_v1(account_id,request_id,assignment_id,character_id,exploration_xp_awarded,reward,created_at) values(p_account_id,p_request_id,p_assignment_id,p_character_id,v_xp,v_reward,p_now);
+  update public.scouting_assignments_v1 set status='claimed',claimed_at=p_now,updated_at=p_now where account_id=p_account_id and assignment_id=p_assignment_id;
+ end if;
+ insert into public.scouting_claim_requests_v1(account_id,request_id,assignment_id,character_id) values(p_account_id,p_request_id,p_assignment_id,p_character_id) on conflict(account_id,request_id) do nothing;
+ return jsonb_build_object('requestId',p_request_id,'assignmentId',p_assignment_id,'idempotentReplay',v_replay,'explorationXpAwarded',v_xp,'reward',v_reward,'snapshot',public.scouting_snapshot_server_v1(p_account_id,p_character_id));
+end $$; then raise exception 'INVALID_REQUEST';end if;
+ p_now:=clock_timestamp();
  perform public.scouting_guide_lock_candidate_v1(p_account_id,p_character_id);
  select * into v_a from public.scouting_assignments_v1 where account_id=p_account_id and assignment_id=p_assignment_id for update;
  if not found or v_a.character_id<>p_character_id then raise exception 'SCOUTING_OWNER_MISMATCH';end if;
@@ -172,48 +198,6 @@ begin
  insert into public.scouting_claim_requests_v1(account_id,request_id,assignment_id,character_id) values(p_account_id,p_request_id,p_assignment_id,p_character_id) on conflict(account_id,request_id) do nothing;
  return jsonb_build_object('requestId',p_request_id,'assignmentId',p_assignment_id,'idempotentReplay',v_replay,'explorationXpAwarded',v_xp,'reward',v_reward,'snapshot',public.scouting_snapshot_server_v1(p_account_id,p_character_id));
 end $$;
--- Existing RPC grants are preserved by CREATE OR REPLACE; restate explicitly.
-revoke all on function public.scouting_dispatch_server_v1(uuid,uuid,jsonb,text,timestamptz),public.scouting_claim_server_v1(uuid,uuid,text,text,timestamptz) from public,anon,authenticated;
-grant execute on function public.scouting_dispatch_server_v1(uuid,uuid,jsonb,text,timestamptz),public.scouting_claim_server_v1(uuid,uuid,text,text,timestamptz) to service_role;
- then raise exception 'INVALID_REQUEST';end if;
- perform public.scouting_guide_lock_candidate_v1(p_account_id,p_character_id);
- select * into v_a from public.scouting_assignments_v1 where account_id=p_account_id and assignment_id=p_assignment_id for update;
- if not found or v_a.character_id<>p_character_id then raise exception 'SCOUTING_OWNER_MISMATCH';end if;
- if v_a.kind not in('route','practice') or v_a.policy_version<>'exploration-2-guide-candidate-v1' or cardinality(v_a.companion_ids)<>0 then raise exception 'SCOUTING_CLAIM_SETTLEMENT_NOT_READY';end if;
- select * into v_alias from public.scouting_claim_requests_v1 where account_id=p_account_id and request_id=p_request_id;
- if found and (v_alias.assignment_id<>p_assignment_id or v_alias.character_id<>p_character_id) then raise exception 'SCOUTING_NONCE_CONFLICT';end if;
- if exists(select 1 from public.scouting_claims_v1 where account_id=p_account_id and request_id=p_request_id and assignment_id<>p_assignment_id) then raise exception 'SCOUTING_NONCE_CONFLICT';end if;
- select * into v_c from public.scouting_claims_v1 where account_id=p_account_id and assignment_id=p_assignment_id for update;
- if found then
-  if v_c.character_id<>p_character_id or v_a.status<>'claimed' then raise exception 'SCOUTING_CLAIM_DRIFT';end if;
-  v_replay:=true;v_xp:=v_c.exploration_xp_awarded;v_reward:=v_c.reward;
- else
-  if v_a.status not in('active','completed') or p_now<v_a.ends_at then raise exception 'SCOUTING_NOT_READY';end if;
-  select * into strict v_account from public.account_exploration_v1 where account_id=p_account_id;
-  select * into strict v_access from public.character_scouting_access_v1 where account_id=p_account_id and character_id=p_character_id;
-  v_xp:=v_a.exploration_xp;
-  if v_a.kind='route' then
-   if not(v_a.route_id=any(v_access.completed_route_ids)) then v_discovery:=v_a.route_id;end if;
-   if v_discovery is null or v_a.route_id=any(v_account.credited_discovery_ids) then v_xp:=0;end if;
-   if v_discovery is not null then
-    update public.character_scouting_access_v1 set completed_route_ids=array_append(completed_route_ids,v_discovery),updated_at=p_now where account_id=p_account_id and character_id=p_character_id;
-    if not(v_discovery=any(v_account.credited_discovery_ids)) then v_account.credited_discovery_ids:=array_append(v_account.credited_discovery_ids,v_discovery);end if;
-   end if;
-  end if;
-  if v_account.xp+v_xp>9007199254740991 then raise exception 'SCOUTING_XP_OVERFLOW';end if;
-  update public.account_exploration_v1 set xp=v_account.xp+v_xp,level=public.scouting_skill_level_from_xp_v1(v_account.xp+v_xp),credited_discovery_ids=v_account.credited_discovery_ids,updated_at=p_now where account_id=p_account_id;
-  v_reward:=jsonb_build_object('discoveryId',v_discovery,'travelUnlocked',false,'materialsGranted',false);
-  insert into public.scouting_claims_v1(account_id,request_id,assignment_id,character_id,exploration_xp_awarded,reward,created_at) values(p_account_id,p_request_id,p_assignment_id,p_character_id,v_xp,v_reward,p_now);
-  update public.scouting_assignments_v1 set status='claimed',claimed_at=p_now,updated_at=p_now where account_id=p_account_id and assignment_id=p_assignment_id;
- end if;
- insert into public.scouting_claim_requests_v1(account_id,request_id,assignment_id,character_id) values(p_account_id,p_request_id,p_assignment_id,p_character_id) on conflict(account_id,request_id) do nothing;
- return jsonb_build_object('requestId',p_request_id,'assignmentId',p_assignment_id,'idempotentReplay',v_replay,'explorationXpAwarded',v_xp,'reward',v_reward,'snapshot',public.scouting_snapshot_server_v1(p_account_id,p_character_id));
-end $$;
--- Existing RPC grants are preserved by CREATE OR REPLACE; restate explicitly.
-revoke all on function public.scouting_dispatch_server_v1(uuid,uuid,jsonb,text,timestamptz),public.scouting_claim_server_v1(uuid,uuid,text,text,timestamptz) from public,anon,authenticated;
-grant execute on function public.scouting_dispatch_server_v1(uuid,uuid,jsonb,text,timestamptz),public.scouting_claim_server_v1(uuid,uuid,text,text,timestamptz) to service_role;
-
--- Backward-compatible tutorial projection. No private reward snapshot or quote exposed.
 create or replace function public.scouting_snapshot_server_v1(p_account_id uuid,p_character_id uuid)
 returns jsonb
 language plpgsql
@@ -249,3 +233,5 @@ begin
   'legacyReports',v_legacy);
 end $$;
 
+revoke all on function public.scouting_guide_routes_candidate_v1(),public.scouting_guide_lock_candidate_v1(uuid,uuid),public.scouting_dispatch_server_v1(uuid,uuid,jsonb,text,timestamptz),public.scouting_claim_server_v1(uuid,uuid,text,text,timestamptz),public.scouting_snapshot_server_v1(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.scouting_guide_routes_candidate_v1(),public.scouting_guide_lock_candidate_v1(uuid,uuid),public.scouting_dispatch_server_v1(uuid,uuid,jsonb,text,timestamptz),public.scouting_claim_server_v1(uuid,uuid,text,text,timestamptz),public.scouting_snapshot_server_v1(uuid,uuid) to service_role;

@@ -1,0 +1,694 @@
+{
+  "status": "accepted artwork, pending runtime wiring",
+  "assets": [
+    {
+      "id": "cosmetic:amethyst-sanctum:portrait-female",
+      "file": "amethyst-sanctum/female.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/amethyst-sanctum/female.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 241686,
+      "sha256": "130aa0e32b0ba2aa1297ffa7535609012dc4936001047df9fedc58f8b2c8d8e6",
+      "alphaBounds": [
+        45,
+        12,
+        465,
+        500
+      ]
+    },
+    {
+      "id": "cosmetic:amethyst-sanctum:portrait-male",
+      "file": "amethyst-sanctum/male.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/amethyst-sanctum/male.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 236934,
+      "sha256": "56eb60f4e1f1d72627bb8706365bbcdec8a5e69784e892e17d5a250fd49f8134",
+      "alphaBounds": [
+        34,
+        13,
+        478,
+        499
+      ]
+    },
+    {
+      "id": "cosmetic:nightreaver:portrait-female",
+      "file": "nightreaver/female.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/nightreaver/female.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 269470,
+      "sha256": "1b547177fb32f030685c2f55b8db42d85de8ea5317619d8c4cab7efb41dadaf0",
+      "alphaBounds": [
+        40,
+        12,
+        472,
+        500
+      ]
+    },
+    {
+      "id": "cosmetic:nightreaver:portrait-male",
+      "file": "nightreaver/male.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/nightreaver/male.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 239326,
+      "sha256": "3a7e2a433e444216deb814f10a31e3ee3d743ff4c64bd81c2c457ce69fa08cc1",
+      "alphaBounds": [
+        34,
+        12,
+        477,
+        500
+      ]
+    },
+    {
+      "id": "cosmetic:sunforged-crown:portrait-female",
+      "file": "sunforged-crown/female.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/sunforged-crown/female.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 282530,
+      "sha256": "b56545a2ef57b0d40227c728081b8cb123ed9f71ec87ada8b571fa62ec525d9a",
+      "alphaBounds": [
+        49,
+        12,
+        462,
+        500
+      ]
+    },
+    {
+      "id": "cosmetic:sunforged-crown:portrait-male",
+      "file": "sunforged-crown/male.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/sunforged-crown/male.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 270930,
+      "sha256": "1514e394a00b7317f30b96a6737206d28f0f6547453838fd3737c3187a3ab79c",
+      "alphaBounds": [
+        28,
+        12,
+        484,
+        499
+      ]
+    },
+    {
+      "id": "cosmetic:briarbound:portrait-ranger",
+      "file": "briarbound/female.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/briarbound/ranger.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 252736,
+      "sha256": "2c44ce9f9e3dda4e6b03d134880a7cbf2c39d8d3334d93f86349533bced78d2c",
+      "alphaBounds": [
+        47,
+        12,
+        464,
+        500
+      ],
+      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes."
+    },
+    {
+      "id": "cosmetic:briarbound:portrait-warden",
+      "file": "briarbound/male.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/briarbound/warden.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 262152,
+      "sha256": "53243fabce9be399c963a460acb507e793bed3099cf5153ee3029975bb18d3a4",
+      "alphaBounds": [
+        23,
+        12,
+        489,
+        500
+      ],
+      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes."
+    },
+    {
+      "id": "cosmetic:frostbound:portrait-oracle",
+      "file": "frostbound/female.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/frostbound/oracle.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 285348,
+      "sha256": "6ea1f572490b81b0db6534e1bdea9a8581a877a3d2d46fb5351ca5306801e38b",
+      "alphaBounds": [
+        37,
+        12,
+        474,
+        500
+      ],
+      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes."
+    },
+    {
+      "id": "cosmetic:frostbound:portrait-warden",
+      "file": "frostbound/male.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/frostbound/warden.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 270206,
+      "sha256": "daa2b3c59148fb7b8c74c2fcce08feafd8161e0c7811adf497259fc9164c6bf2",
+      "alphaBounds": [
+        20,
+        12,
+        491,
+        500
+      ],
+      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes."
+    },
+    {
+      "id": "cosmetic:amberglass:portrait-duelist",
+      "file": "amberglass/female.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/amberglass/duelist.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 277232,
+      "sha256": "1293662d79789be8dadfce6342d64e21967e53326c0ec4e935014a2829dc2d1e",
+      "alphaBounds": [
+        46,
+        13,
+        465,
+        500
+      ],
+      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes."
+    },
+    {
+      "id": "cosmetic:amberglass:portrait-vanguard",
+      "file": "amberglass/male.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/amberglass/vanguard.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 247178,
+      "sha256": "24eaf3691cb0171a90800abaf2add3c598fb1a33ed2c1709028ec70a82c4049d",
+      "alphaBounds": [
+        15,
+        12,
+        497,
+        500
+      ],
+      "integrationNote": "Retained cosmetic ID; existing atlas entry must be replaced or bypassed by individual artwork mapping. No ownership changes."
+    },
+    {
+      "id": "cosmetic:tideborne:portrait-siren",
+      "file": "tideborne/female.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/tideborne/siren.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 296024,
+      "sha256": "fb89507ee69a5ae932bcd6fe736f29f38ef10a7ee7662e74271a470035c440a7",
+      "alphaBounds": [
+        29,
+        12,
+        483,
+        500
+      ],
+      "integrationNote": "Retained cosmetic ID; update the existing Wave 2 portrait mapping from PNG to WebP. No ownership changes."
+    },
+    {
+      "id": "cosmetic:tideborne:portrait-corsair",
+      "file": "tideborne/male.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/tideborne/corsair.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 265338,
+      "sha256": "b3dd5c67dcc51506a62c64bc8708a84fe376a458585cda7301292d7e82ede7d7",
+      "alphaBounds": [
+        27,
+        12,
+        485,
+        500
+      ],
+      "integrationNote": "Retained cosmetic ID; update the existing Wave 2 portrait mapping from PNG to WebP. No ownership changes."
+    },
+    {
+      "id": "cosmetic:crimson-oath:portrait-justicar",
+      "file": "crimson-oath/female.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/crimson-oath/justicar.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 257164,
+      "sha256": "d6497db4d70d017dde87153c2a2c07e0b34740576751d5a17cb88f82846f1f3b",
+      "alphaBounds": [
+        40,
+        12,
+        471,
+        500
+      ],
+      "integrationNote": "Retained cosmetic ID; update the existing Wave 2 portrait mapping from PNG to WebP. No ownership changes."
+    },
+    {
+      "id": "cosmetic:crimson-oath:portrait-knight",
+      "file": "crimson-oath/male.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-cosmetics-wave2/crimson-oath/knight.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 255632,
+      "sha256": "40b969f6dc0f6a3e9b871a3f5c536420d5cd1a010d7c0140f0d7791a32e08c8f",
+      "alphaBounds": [
+        23,
+        12,
+        489,
+        500
+      ],
+      "integrationNote": "Retained cosmetic ID; update the existing Wave 2 portrait mapping from PNG to WebP. No ownership changes."
+    },
+    {
+      "id": null,
+      "candidateKey": "paradox-eternal:portrait-female",
+      "file": "paradox-eternal/female.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/paradox-eternal-female.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 274310,
+      "sha256": "b8e8f17ab5150b8e20ab9254ad11444960a10fa43f21bc690e229e57b6cda498",
+      "alphaBounds": [
+        39,
+        12,
+        473,
+        500
+      ],
+      "note": "Art approved; Luxe portrait registry ID and final repository path need verification before wiring."
+    },
+    {
+      "id": null,
+      "candidateKey": "paradox-eternal:portrait-male",
+      "file": "paradox-eternal/male.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/paradox-eternal-male.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 284528,
+      "sha256": "3fc21167061db534c79447da7f8a84c8c6d65222c2d992a0ded977e229b5eea9",
+      "alphaBounds": [
+        25,
+        12,
+        487,
+        500
+      ],
+      "note": "Art approved; Luxe portrait registry ID and final repository path need verification before wiring."
+    },
+    {
+      "id": "starter:hooded-ranger",
+      "file": "starters/hooded-ranger.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/hooded-ranger.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 279394,
+      "sha256": "38acb890b3979e254198d18c7786b95da96f097a5035790d7c4d4c53e8082830",
+      "alphaBounds": [
+        24,
+        12,
+        488,
+        500
+      ],
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+    },
+    {
+      "id": "starter:armored-sentinel",
+      "file": "starters/armored-sentinel.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/armored-sentinel.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 248156,
+      "sha256": "dea47205fcb6d8c30596cd7038465058b8ca5accd277b0c74fd3af942a78a660",
+      "alphaBounds": [
+        21,
+        12,
+        491,
+        500
+      ],
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+    },
+    {
+      "id": "starter:masked-spellcaster",
+      "file": "starters/masked-spellcaster.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/masked-spellcaster.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 246536,
+      "sha256": "1329a2d2a9f871ddb58d678713c9f193442ced9296b878dd2e98dbe77fd421da",
+      "alphaBounds": [
+        33,
+        12,
+        478,
+        500
+      ],
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+    },
+    {
+      "id": "starter:traveling-alchemist",
+      "file": "starters/traveling-alchemist.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/traveling-alchemist.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 246260,
+      "sha256": "2bb2e0682efc8caf6ffa09972ac16718256058fa65576211a5e3476cffc432c3",
+      "alphaBounds": [
+        29,
+        12,
+        483,
+        500
+      ],
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+    },
+    {
+      "id": "starter:dawn-priestess",
+      "file": "starters/dawn-priestess.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/dawn-priestess.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 295828,
+      "sha256": "55a17a9ce22db68bf32f29ade7ce0a6ae3bc08b66fb243fd80c4a855adfb466d",
+      "alphaBounds": [
+        43,
+        12,
+        468,
+        500
+      ],
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+    },
+    {
+      "id": "starter:stonebound-explorer",
+      "file": "starters/stonebound-explorer.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/stonebound-explorer.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 288122,
+      "sha256": "e6979ccf117a06bfd110c9d345891c42fd8533f3eaa059e0d54cfa3c653faa9d",
+      "alphaBounds": [
+        19,
+        12,
+        492,
+        500
+      ],
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+    },
+    {
+      "id": "starter:gilded-duelist",
+      "file": "starters/gilded-duelist.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/gilded-duelist.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 262358,
+      "sha256": "5fc98c0b1de49cc6c9983b4220b8c5b074436ca050d511741f8708ab57209094",
+      "alphaBounds": [
+        30,
+        12,
+        482,
+        500
+      ],
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+    },
+    {
+      "id": "starter:runic-scholar",
+      "file": "starters/runic-scholar.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/runic-scholar.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 265560,
+      "sha256": "3b92632111005ba742dedbcf3f31bb84ad3c67ae63039f4651b63c868143ae12",
+      "alphaBounds": [
+        21,
+        12,
+        490,
+        500
+      ],
+      "integrationNote": "Replace existing artwork at same path; preserve starter ID and ownership."
+    },
+    {
+      "id": "starter:dune-warden",
+      "file": "starters/dune-warden.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/dune-warden.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 261904,
+      "sha256": "ee5c51856ca0ca8ac49927b799792deeb1f839663fe0f26329aaccf3b1091b15",
+      "alphaBounds": [
+        41,
+        12,
+        471,
+        500
+      ],
+      "integrationNote": "Replace existing artwork at same path; preserve existing ID, unlock and ownership."
+    },
+    {
+      "id": "dungeon:asterfall:wardens-lantern",
+      "file": "dungeons/dungeon-asterfall-wardens-lantern.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/dungeon-asterfall-wardens-lantern.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 255518,
+      "sha256": "38bf9b345e69c1cf9e7c854f264276a2fea3f4e15b61aa74d61fea5947318d6d",
+      "alphaBounds": [
+        34,
+        12,
+        477,
+        500
+      ],
+      "integrationNote": "Replace existing artwork at same path; preserve existing ID, unlock and ownership."
+    },
+    {
+      "id": "dungeon:sunscar:solar-vault-key",
+      "file": "dungeons/dungeon-sunscar-solar-vault-key.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/dungeon-sunscar-solar-vault-key.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 279534,
+      "sha256": "83eee0fc96fedf6a31dbbba2891c4f133629bebe35f580063a31f931e411a83f",
+      "alphaBounds": [
+        36,
+        12,
+        475,
+        500
+      ],
+      "integrationNote": "Replace existing artwork at same path; preserve existing ID, unlock and ownership."
+    },
+    {
+      "id": "dungeon:frostmarch:resonant-bell",
+      "file": "dungeons/dungeon-frostmarch-resonant-bell.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/dungeon-frostmarch-resonant-bell.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 290892,
+      "sha256": "a8f07c5df842cd801fd58507a3a9e199e3b92cdd93f9ca77f143b8560db7e8b0",
+      "alphaBounds": [
+        20,
+        12,
+        491,
+        500
+      ],
+      "integrationNote": "Replace existing artwork at same path; preserve existing ID, unlock and ownership."
+    },
+    {
+      "id": "event:veilbreak-2026-lantern-warden",
+      "file": "events/veilbreak-2026-lantern-warden_runtime.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/veilbreak-2026-lantern-warden_runtime.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 319614,
+      "sha256": "5a612fc0eecd26897285cc578bc007c7c055144d958db25646acf27437835908",
+      "alphaBounds": [
+        23,
+        12,
+        489,
+        500
+      ],
+      "integrationNote": "Replace runtime artwork; preserve existing event ID, ownership and unlock. Synchronize source PNG if needed."
+    },
+    {
+      "id": "event:veilbreak-2026-pumpkin-moon",
+      "file": "events/veilbreak-2026-pumpkin-moon_runtime.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/veilbreak-2026-pumpkin-moon_runtime.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 249078,
+      "sha256": "ee7639006a8e0019fc67177e338d38a56f018341a8b17a86bb429632bfbc0235",
+      "alphaBounds": [
+        44,
+        12,
+        468,
+        500
+      ],
+      "integrationNote": "Replace runtime artwork with approved pumpkin mascot; preserve existing event ID, ownership and unlock. Synchronize source PNG if needed."
+    },
+    {
+      "id": "guild:stormwatch-crest",
+      "file": "guild/guildmaster-male.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/guildmaster-male.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 266292,
+      "sha256": "12f922eea1992b916bd4999732455abd78fed3533e5dd12badef62c401d21f74",
+      "alphaBounds": [
+        26,
+        12,
+        486,
+        500
+      ],
+      "integrationNote": "Replace old crest art and display name with Guildmaster \u2014 Male; keep existing icon ID and icon_guild SKU to preserve ownership and purchases."
+    },
+    {
+      "id": "guild:guildmaster-female",
+      "file": "guild/guildmaster-female.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/guildmaster-female.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 255188,
+      "sha256": "8e68e27be25a24a1649e1e888d5583e73b8e4be1893a96a1335a887cc461a0e1",
+      "alphaBounds": [
+        36,
+        12,
+        476,
+        500
+      ],
+      "integrationNote": "Proposed new icon ID and SKU icon_guild_female; register in client and authoritative guild shop catalogue; same guild level 4 and 1000 tokens, one-time account purchase. ID pending integration verification."
+    },
+    {
+      "id": null,
+      "candidateKey": "sakura-enchantment:portrait-male",
+      "file": "sakura-enchantment/male.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/sakura-enchantment-male.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 332614,
+      "sha256": "f97cbc270bd3af1f4074664aaf4fa99c8ce7f923a7725f52ad0ba7927c7c71cc",
+      "alphaBounds": [
+        13,
+        12,
+        498,
+        500
+      ],
+      "note": "Approved artwork; new Luxe portrait registry ID and final repository path need verification before wiring."
+    },
+    {
+      "id": null,
+      "candidateKey": "sakura-enchantment:portrait-female",
+      "file": "sakura-enchantment/female.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/sakura-enchantment-female.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 327368,
+      "sha256": "26778a229930b2a534c707fecc720db2dad876e2c38619749554fb811f80a3b3",
+      "alphaBounds": [
+        12,
+        12,
+        499,
+        500
+      ],
+      "note": "Approved artwork; new Luxe portrait registry ID and final repository path need verification before wiring."
+    },
+    {
+      "id": null,
+      "candidateKey": "draconic-dominion:portrait-male",
+      "file": "draconic-dominion/male.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/draconic-dominion-male.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 266500,
+      "sha256": "bbd2473e569a799dee646bf96b629d158b037992dd12006adf8d05818ced35dd",
+      "alphaBounds": [
+        12,
+        12,
+        499,
+        500
+      ],
+      "note": "Approved wingless artwork; new Luxe portrait registry ID and final repository path need verification before wiring."
+    },
+    {
+      "id": null,
+      "candidateKey": "draconic-dominion:portrait-female",
+      "file": "draconic-dominion/female.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/draconic-dominion-female.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 294306,
+      "sha256": "69ff484ec7b405f59c7b8de5d7d427d128da370ad00f21c1b617be327c150c7a",
+      "alphaBounds": [
+        13,
+        12,
+        498,
+        500
+      ],
+      "note": "Approved wingless artwork; new Luxe portrait registry ID and final repository path need verification before wiring."
+    },
+    {
+      "id": null,
+      "candidateKey": "stormforged-sovereign:portrait-male",
+      "file": "stormforged-sovereign/male.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/stormforged-sovereign-male.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 271854,
+      "sha256": "5643c5b9b68b21cb0564dea4c291d8d73d8f4d114b532693eaada7f64cd21e35",
+      "alphaBounds": [
+        23,
+        12,
+        488,
+        500
+      ],
+      "note": "Approved artwork; new Luxe portrait registry ID and final repository path need verification before wiring."
+    },
+    {
+      "id": null,
+      "candidateKey": "stormforged-sovereign:portrait-female",
+      "file": "stormforged-sovereign/female.webp",
+      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/stormforged-sovereign-female.webp",
+      "width": 512,
+      "height": 512,
+      "format": "lossless WebP",
+      "bytes": 287628,
+      "sha256": "67b5c2afc85e726bf08960104a505027c95ac13b48e1ed0e49a6ffd31a142cd0",
+      "alphaBounds": [
+        22,
+        12,
+        490,
+        500
+      ],
+      "note": "Approved artwork; new Luxe portrait registry ID and final repository path need verification before wiring."
+    }
+  ],
+  "guildShopIntegration": {
+    "existingSku": "icon_guild",
+    "newProposedSku": "icon_guild_female",
+    "guildLevel": 4,
+    "tokenCostEach": 1000,
+    "note": "Update profile and guild shop artwork resolvers, shop display and authoritative reward catalogue. Existing crest asset can be deleted after wiring. Spirit Lantern excluded; retirement requires separate runtime/database cleanup."
+  }
+}

@@ -67,7 +67,7 @@ export const ParadoxEternalPreview=memo(function ParadoxEternalPreview({assets,e
  const [width,setWidth]=useState(0),{fontScale}=useWindowDimensions();
  const supported=paradoxStageSupported(width,fontScale),{running}=useCosmeticMotionPolicy(active&&supported,reduceMotion);
  const clock=useLoopProgress(PARADOX_CYCLE_MS,running);
- const k=width/S.width,mode=paradoxPetMode(equippedPetId,!!alternatePetSource),verifiedFullSet=fullSet&&mode==='matching';
+ const k=width/S.width,mode=paradoxPetMode(equippedPetId,!!alternatePetSource),verifiedFullSet=fullSet;
  const reactionEnabled=running&&mode==='matching';
  const {reaction,trigger}=useUltraLuxePetReaction(reactionEnabled);
  return <View style={s.outer} onLayout={e=>{const w=e.nativeEvent.layout.width;setWidth(old=>Math.abs(old-w)<.5?old:w);}}>

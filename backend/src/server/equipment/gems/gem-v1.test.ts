@@ -2,7 +2,9 @@ import {strict as assert} from 'node:assert';
 import {EFFECT_GEMS_V1,STAT_GEMS_V1,validateGemCatalogV1} from './gem-catalog-v1';
 import {combineGemV1,dismantleGemV1,gemCombineSuccessPercentV1,type GemWallet} from './gem-progression-v1';
 import {applyStatGemsV1,summarizeGemLoadoutV1} from './gem-runtime-v1';
-import {buildGemDropsForSourceV1,gemPoolForSourceV1,settleGemSourceV1,validateGemAcquisitionV1} from './gem-acquisition-v1';
+import {MERGED_GEM_DROP_RELEASE_ENABLED,mergedGemSourceCandidate,previewMergedGemSelection} from './gem-acquisition-v2-candidate';
+import {V1_TO_V2_GEM_CONVERSION} from './gem-catalog-v2';
+import {GEM_SOURCE_POOLS_V1,buildGemDropsForSourceV1,gemPoolForSourceV1,settleGemSourceV1,validateGemAcquisitionV1} from './gem-acquisition-v1';
 
 assert.equal(STAT_GEMS_V1.length,12);
 assert.equal(EFFECT_GEMS_V1.length,20);
@@ -93,3 +95,27 @@ try{
 assert.ok(resonanceCapBlocked,'Fourth matching Effect Gem must be rejected');
 
 console.log('gem v1 tests passed');
+
+assert.equal(MERGED_GEM_DROP_RELEASE_ENABLED,false);
+for(const source of GEM_SOURCE_POOLS_V1){
+ const candidate=mergedGemSourceCandidate(source.id);
+ assert.equal(candidate.chance,source.chance);
+ assert.equal(candidate.pityAt,source.pityAt);
+ assert.equal(candidate.grade,source.grade);
+ assert.equal(candidate.totalWeight,source.families.length);
+ const expected=new Map<string,number>(),actual=new Map<string,number>();
+ for(const family of source.families){
+  const id='raw_gem:'+V1_TO_V2_GEM_CONVERSION[family]+':g'+source.grade;
+  expected.set(id,(expected.get(id)??0)+1);
+ }
+ for(let i=0;i<candidate.totalWeight;i++){
+  const id=previewMergedGemSelection(source.id,(i+.5)/candidate.totalWeight);
+  assert.match(id,/^raw_gem:(stat2_|effect2_)/);
+  actual.set(id,(actual.get(id)??0)+1);
+ }
+ assert.deepEqual(actual,expected);
+ assert.equal(new Set(candidate.options.map(x=>x.itemId)).size,candidate.options.length);
+}
+assert.throws(()=>previewMergedGemSelection('unknown',.5));
+for(const roll of [-1,1,NaN,Infinity])assert.throws(()=>previewMergedGemSelection('COP_004',roll));
+console.log('merged gem candidate tests passed (release disabled)');

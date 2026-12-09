@@ -73,7 +73,7 @@ export interface ChoiceEnemySource{
  readonly actorId:string;readonly kitId:string;readonly revision:number;
  readonly resistanceBps:ChannelMap;
 }
-interface ChannelProfile{readonly outgoing:ChannelMap;readonly resistance:ChannelMap;readonly damageReductionBps:number;readonly retaliationBps:number;readonly ordinaryIds:readonly string[]}
+interface ChannelProfile{readonly outgoing:ChannelMap;readonly resistance:ChannelMap;readonly damageReductionBps:number;readonly retaliationBps:number;readonly permanentIncomingMultiplier?:number;readonly ordinaryIds:readonly string[]}
 const ordinaryIds=(a:CombatantDefinition)=>Object.freeze(['BASIC',...a.abilities.map(x=>x.id),...(a.phases??[]).map(x=>x.id)]);
 const brand:unique symbol=Symbol('choice-progression-private');
 export type ChoiceEngineAuthority=Readonly<{readonly [brand]:true}>;
@@ -136,7 +136,9 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
    outgoing[ch]=ch==='physical'?get(nodes,ch+'DamageBps'):Math.min(COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,get(nodes,ch+'DamageBps')+(equipment?.outgoing[ch as Element]??0));
    resistance[ch]=ch==='physical'?0:Math.min(COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,get(nodes,ch+'ResistanceBps')+(equipment?.resistance[ch as Element]??0));
   }
-  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:get(nodes,'retaliationBps'),ordinaryIds:ordinaryIds(a)}));
+  const permanentIncomingMultiplier=a.combatV2?.choicePermanentIncomingMultiplier;
+  if(permanentIncomingMultiplier!==undefined&&(process.env.NODE_ENV==='production'||!a.tags?.includes('choice-live-equipment-compatibility-v2')||!Number.isFinite(permanentIncomingMultiplier)||permanentIncomingMultiplier<.75||permanentIncomingMultiplier>1))fail('permanent_incoming_scope');
+  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:get(nodes,'retaliationBps'),...(permanentIncomingMultiplier===undefined?{}:{permanentIncomingMultiplier}),ordinaryIds:ordinaryIds(a)}));
   return applyStats(a,nodes);
  });
  for(const a of input.enemies){

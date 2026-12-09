@@ -355,6 +355,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     raw*=1+(target.shield>0?sync(source,'damage_vs_shielded_pct'):0);
     raw*=1+(target.modifiers.some(m=>m.kind==='debuff'&&m.expiresAt>now)?sync(source,'damage_vs_debuffed_pct'):0);
     raw*=source.definition.alchemyModifiers?.outgoing??1; raw*=target.definition.alchemyModifiers?.incoming??1;
+    // Only the digest-bound private choice profile grants this multiplier.
+    raw*=choiceProfiles.get(target.definition.id)?.permanentIncomingMultiplier??1;
     raw*=gemOutgoingDamageMultiplierV1(source,target,now,abilityId,eventType==='dot_tick'); raw*=Math.max(.1,1+modifier(source,'damage_done',now)); raw*=Math.max(.1,1+modifier(target,'damage_taken',now)); raw*=gemIncomingDamageMultiplierV1(target,now);
     if(hpPct(target)<clamp(effect.executeBelowHpPct??0,0,1))raw*=1+clamp(effect.executeBonus??0,0,1);
     if(effect.bonusVsDebuffed&&target.modifiers.some(m=>m.kind==='debuff'&&m.expiresAt>now))raw*=1+clamp(effect.bonusVsDebuffed,0,.20);
@@ -370,7 +372,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(v2Encounter&&eventType==='damage'&&source.definition.combatV2&&
        source.definition.team==='players'&&abilityId!=='BASIC'&&
        !abilityId.startsWith('V2_')&&
-       source.definition.abilities.some(a=>a.id===abilityId))
+       source.definition.abilities.some(a=>a.id===abilityId&&(!source.definition.tags?.includes('choice-live-equipment-compatibility-v2')||!a.tags?.includes('combat_companion'))))
       raw*=1+clamp(sourceGear?.abilityDamagePct??0,0,1);
     // Private QA conditional damage lane, additive across equipped
     // families. Applied to original output before derived rupture.

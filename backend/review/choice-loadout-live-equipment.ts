@@ -2,6 +2,8 @@
  * calibration has already incorporated primary gear, rarity, quality, upgrades,
  * stat gems and static set/rolled bonuses. Do not feed those stats into the
  * unscaled draft equipment compiler again. No public route or rewards here. */
+import {projectCurrentChoiceExtrasV2} from './choice-loadout-live-extras';
+import {applyCharacterCompanionAssist} from '../src/server/companions/character-assist';
 import {verifiedFrozenChoiceV2} from './choice-loadout-live-stat-projection';
 import {prepareFrozenChoiceSkillBuildV2} from './choice-loadout-shared-engine';
 import {deriveOnlineCoopLoadout,ONLINE_COOP_BALANCE_VERSION} from '../online/coop-loadout';
@@ -29,7 +31,8 @@ export function projectFrozenChoiceLiveEquipmentV2(game:LockedChoiceGameV2,snaps
  const {state,inventory}=verifiedFrozenChoiceV2(game,snapshot,accountId);
  const {build,source}=prepareFrozenChoiceSkillBuildV2(game,snapshot,accountId);
  const c=state.character!;
- if(state.activity||c.classTraining||c.preparation||c.equippedCombatCompanionId||snapshot.selected.extras!==null)return fail('extras_or_activity_adapter_required');
+ if(state.activity||c.classTraining||c.preparation)return fail('activity_or_preparation_adapter_required');
+ const extras=projectCurrentChoiceExtrasV2(state,snapshot.selected.extras);
  const version=Number(game.revision);
  if(!/^[1-9][0-9]*$/.test(game.revision)||!Number.isSafeInteger(version))return fail('revision');
  const copies=Object.entries(c.equipment).flatMap(([slot,itemId])=>{
@@ -46,26 +49,39 @@ export function projectFrozenChoiceLiveEquipmentV2(game:LockedChoiceGameV2,snaps
  });
  const live=deriveOnlineCoopLoadout(accountId,state,version);
  if(!live.legalEquipment||live.characterId!==source.characterId||live.classId!==source.classId)return fail('legal_equipment');
- const liveActor=combatantFromVerifiedSnapshot({...live.stats,role:build.actor.role as 'tank'|'damage'|'support'},live.abilities);
+ // Attach the assist only once, after rebinding actor identity and skills.
+ const {combatCompanion,...liveStats}=live.stats;
+ if(enemyV2SnapshotDigest(combatCompanion??null)!==enemyV2SnapshotDigest(extras.companion))return fail('companion_snapshot');
+ const liveActor=combatantFromVerifiedSnapshot({...liveStats,role:build.actor.role as 'tank'|'damage'|'support'},live.abilities);
  const baseActor={...liveActor,id:source.actorId,level:source.level};
  const skillActor=compileServerSkillBuildV2(true,{...build,actor:baseActor},true);
  if(!skillActor.combatV2)return fail('skill_compilation');
  const bonuses=activeEquipmentBuildStats(state);
  // Existing attack/defense/HP/crit/speed and healing are already in live stats.
- // Keep gearAbilityDamage (the existing class-hit channel) exactly once.
+ // Transfer the existing class-hit bonus to the review engine channel exactly once.
  // Additional Ward/Penetration/Tenacity have explicit V2 runtime channels.
- const actor={...skillActor,combatV2:{...skillActor.combatV2,equipmentEffects:{
+ const {gearAbilityDamage,...compiled}=skillActor;
+ // The review engine consumes abilityDamagePct, not the legacy field.
+ // Transfer rather than duplicate the bonus. Attack/HP faith and collection
+ // effects are already included in liveStats; speed/mitigation were not.
+ const tempo=extras.multipliers.combatSpeedMultiplier;
+ const afterPermanent={...compiled,tags:[...(compiled.tags??[]),'choice-live-equipment-compatibility-v2'],
+  stats:{...compiled.stats,haste:tempo===1?compiled.stats.haste:Math.min(.75,(1+compiled.stats.haste)*tempo-1)},
+  combatV2:{...skillActor.combatV2,choicePermanentIncomingMultiplier:extras.multipliers.incomingDamageMultiplier,equipmentEffects:{
   accuracyPp:0,evasionPp:0,wardPp:cap(bonuses.ward),penetrationPp:cap(bonuses.penetration),
   tenacityPp:cap(bonuses.tenacity),hexPotencyPct:cap(bonuses.potency),shieldStrengthPct:0,
+  ...(gearAbilityDamage?{abilityDamagePct:gearAbilityDamage}:{}),
  }}};
+ const actor=applyCharacterCompanionAssist(afterPermanent,extras.companion??undefined);
  const sets=activeEquipmentSetRuntime(state);
  const evidence={policy:LIVE_CHOICE_EQUIPMENT_REVIEW_VERSION,baselinePolicy:ONLINE_COOP_BALANCE_VERSION,choiceDigest:snapshot.digest,
   gameRevision:game.revision,buildRevision:snapshot.buildRevision,choiceLevel:source.level,liveCharacterLevel:live.characterLevel,legacyCalibrationLevel:live.combatScalingLevel,
   copies,staticSets:sets.activeSets,rolledWeapon:equippedWeaponBonusStats(state),rolledEquipment:equippedEquipmentBonusStats(state),
   canonicalStatGems:equippedCanonicalStatGemBonusesV1(state),legacyStatGems:equippedGemBonuses(state),effectGems:live.stats.effectGems??[],
-  liveStats:baseActor.stats,afterSkills:actor.stats,gearAbilityDamage:actor.gearAbilityDamage??0};
+  liveStats:baseActor.stats,afterSkills:skillActor.stats,afterPermanent:afterPermanent.stats,afterCompanion:actor.stats,gearAbilityDamage:gearAbilityDamage??0,
+  extras:{current:extras.current,selectionSource:extras.selectionSource,faith:extras.faith,collection:extras.collection,multipliers:extras.multipliers,companion:extras.companion}};
  return {actor,source,evidence,evidenceDigest:enemyV2SnapshotDigest(evidence),releaseReady:false as const,
-  unboundEffects:['levelCalibrationBalance','conditionalSetHooks','typedEquipmentRolls','faithPetCompanion','persistedEncounterAndRewardWrites'] as const};
+  unboundEffects:['levelCalibrationBalance','conditionalSetHooks','typedEquipmentRolls','foodAndRewardMultipliers','companionBalanceCalibration','persistedEncounterAndRewardWrites'] as const};
 }
 type Projection=ReturnType<typeof projectFrozenChoiceLiveEquipmentV2>;
 /** Explicit isolated replay only. The proof port must independently bind the

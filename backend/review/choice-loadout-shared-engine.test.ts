@@ -1,3 +1,8 @@
+import {projectCurrentChoiceExtrasV2} from './choice-loadout-live-extras';
+import {faithLevel,accountFaithXp} from '../../apps/mobile/src/core/faith';
+import {collectibleCatalogForState} from '../../apps/mobile/src/core/collectibles';
+import {totalXpAtLevel} from '../../apps/mobile/src/core/progression';
+import {defaultOwnedCompanionProgress} from '../../apps/mobile/src/core/combat-companions';
 import {projectFrozenChoiceLiveEquipmentV2,simulateFrozenChoiceLiveEquipmentReviewV2} from './choice-loadout-live-equipment';
 import {deriveOnlineCoopLoadout} from '../online/coop-loadout';
 import {EQ2_GEAR_ITEMS} from '../../apps/mobile/src/content/equipment-v2-items';
@@ -109,8 +114,8 @@ assert.deepEqual(projected.evidence.copies[0].primary,enhancedGearStatsAtRank(eq
 assert.equal(projected.evidence.copies[0].enhancement.rank,3);
 assert.equal(projected.evidence.liveStats.attackPower,co.stats.attackPower);
 assert.equal(projected.evidence.liveStats.defense,co.stats.defense);
-assert.equal(projected.actor.gearAbilityDamage??0,bonus.abilityDamage);
-assert.equal(projected.actor.combatV2?.equipmentEffects?.abilityDamagePct,undefined,'never reapply existing class ability damage');
+assert.equal(projected.actor.gearAbilityDamage,undefined,'legacy field must not coexist with the new channel');
+assert.equal(projected.actor.combatV2?.equipmentEffects?.abilityDamagePct??0,bonus.abilityDamage,'transfer the existing bonus exactly once');
 assert.equal(projected.actor.combatV2?.equipmentEffects?.forgeHealingPowerPct,undefined,'healing already enters the live calibrated stats');
 assert.ok(projected.evidence.canonicalStatGems.statPercent.attack!>0);
 assert.ok(projected.actor.effectGems?.some(g=>g.familyId==='effect_momentum'),'transferred copy retains its effect socket');
@@ -129,3 +134,46 @@ assert.throws(()=>simulateFrozenChoiceLiveEquipmentReviewV2(liveGame,liveSnapsho
 assert.throws(()=>projectFrozenChoiceLiveEquipmentV2({...liveGame,revision:'10'},liveSnapshot,A),/scope/);
 assert.equal(JSON.stringify(liveGame),liveBefore);
 console.log('PASS: live exact-copy gear projection, transferred sockets, enhancements, gem and ability-power single attribution, actual shared-engine replay and stale rejection');
+
+// Account Faith is authoritative even when earned XP is zero. Legacy mirrors
+// cannot resurrect unlocked blessings after account migration.
+const zeroFaith:GameState={...structuredClone(equipped),account:{...equipped.account,faithProgress:{version:1,earnedXp:0}},
+ character:{...equipped.character!,faith:{xp:totalXpAtLevel(90),selectedBlessingIds:{combat:'UNDYING_LIGHT'},favoriteBlessingIds:[],hideWeakerBlessings:true}}};
+assert.equal(accountFaithXp(zeroFaith),0);
+assert.equal(faithLevel(zeroFaith),1);
+assert.deepEqual(projectCurrentChoiceExtrasV2(zeroFaith,null).current.faith,{});
+const pet=collectibleCatalogForState(equipped).find(p=>p.kind==='pet'&&p.target==='attack')!;
+assert.ok(pet);
+const companionId='UNIT_002';
+const extraState:GameState={...structuredClone(equipped),account:{...equipped.account,faithProgress:{version:1,earnedXp:totalXpAtLevel(90)},
+ unlockedCosmeticPetIds:[pet.id],unlockedCombatCompanionIds:[companionId],combatCompanionProgress:{[companionId]:defaultOwnedCompanionProgress(0)}},
+ character:{...equipped.character!,selectedCosmeticPetId:pet.id,equippedCombatCompanionId:companionId,
+ faith:{xp:0,selectedBlessingIds:{combat:'ETERNAL_BASTION',experience:'SCHOLARS_DEVOTION'},favoriteBlessingIds:[],hideWeakerBlessings:true}}};
+const extraGame={...game,state:extraState},extraBefore=JSON.stringify(extraGame);
+const extra=projectFrozenChoiceLiveEquipmentV2(extraGame,liveSnapshot,A);
+assert.equal(extra.evidence.extras.faith.level,90);
+assert.equal(extra.evidence.extras.current.faith.combat,'ETERNAL_BASTION');
+assert.equal(extra.evidence.extras.current.petId,pet.id);
+assert.equal(extra.evidence.extras.companion?.companionId,companionId);
+assert.ok(extra.evidence.extras.multipliers.incomingDamageMultiplier<1);
+assert.equal(extra.actor.combatV2?.choicePermanentIncomingMultiplier,extra.evidence.extras.multipliers.incomingDamageMultiplier);
+assert.equal(extra.actor.abilities.filter(a=>a.tags?.includes('combat_companion')).length,1);
+assert.ok(extra.actor.abilities.some(a=>a.id==='P:'+companionId+':assist'));
+assert.equal(extra.actor.abilities.filter(a=>!a.tags?.includes('combat_companion')).length,1,'assist never consumes a selected class slot');
+assert.equal(extra.evidence.liveStats.attackPower,deriveOnlineCoopLoadout(A,extraState,9).stats.attackPower);
+assert.ok(extra.evidence.liveStats.attackPower>projected.evidence.liveStats.attackPower,'owned and active pet bonuses enter the canonical stat projection');
+const explicitPayload={...liveSnapshot,selected:{...liveSnapshot.selected,extras:extra.evidence.extras.current}};
+const {digest:_old,...explicitBody}=explicitPayload;
+const explicit={...explicitBody,digest:enemyV2SnapshotDigest(explicitBody)};
+assert.equal(projectFrozenChoiceLiveEquipmentV2(extraGame,explicit,A).evidence.extras.selectionSource,'confirmed_current');
+const mismatched={...explicitBody,selected:{...explicitBody.selected,extras:{...explicitBody.selected.extras,petId:null}}};
+assert.throws(()=>projectFrozenChoiceLiveEquipmentV2(extraGame,{...mismatched,digest:enemyV2SnapshotDigest(mismatched)},A),/activation_required/);
+assert.throws(()=>projectCurrentChoiceExtrasV2({...extraState,account:{...extraState.account,unlockedCosmeticPetIds:[]}},null),/pet_not_owned/);
+assert.throws(()=>projectCurrentChoiceExtrasV2({...extraState,account:{...extraState.account,unlockedCombatCompanionIds:[]}},null),/companion_not_owned/);
+const busy={...extraState,account:{...extraState.account,companionAssignments:[{status:'active',companionIds:[companionId]}]}} as unknown as GameState;
+assert.throws(()=>projectCurrentChoiceExtrasV2(busy,null),/companion_busy/);
+const combat=simulateFrozenChoiceLiveEquipmentReviewV2(extraGame,explicit,A,encounter,enemySources,()=>true,true);
+assert.equal(combat.combat.players[0].definition.abilities.filter(a=>a.tags?.includes('combat_companion')).length,1);
+assert.equal(combat.releaseReady,false);
+assert.equal(JSON.stringify(extraGame),extraBefore);
+console.log('PASS: account Faith ownership, capped collectible bonuses, matching saved extras, verified companion assist and busy/unowned rejection');

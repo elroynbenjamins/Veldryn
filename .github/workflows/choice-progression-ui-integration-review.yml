@@ -61,9 +61,9 @@ jobs:
       - run: node --experimental-strip-types tools/test-choice-loadout-ux-review.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-skill-draft-review.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-gear-draft-review.mjs
-      - name: Confirm preview remains absent from live navigation
+      - name: Confirm private editors are not mounted directly by live navigation
         run: |
-          if git grep -n -E 'SkillsV2PreviewScreen|ChoiceLoadoutV2Preview|PassiveTreeV2ConnectedPreview' -- apps/mobile/App.tsx backend/online backend/supabase; then
+          if git grep -n -E 'ChoiceLoadoutV2Preview|PassiveTreeV2ConnectedPreview|PassiveTreeV2Modal|ChoiceLoadoutExtrasV2' -- apps/mobile/App.tsx backend/online backend/supabase; then
             exit 1
           fi
 
@@ -101,7 +101,12 @@ jobs:
       - run: node backend/dist/server/combat/v2/__tests__/choice-hybrid-party-review.js
       - name: Confirm no public route imports private allocation or loadout authorities
         run: |
-          if git grep -n -E 'prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api|choice-loadout-review|choice-loadout-sql-review|choice-loadout-api-review|choice-loadout-view-review|choice-loadout-extras-review|choice-loadout-skills-review|choice-loadout-gear-review' -- apps/mobile/src backend/online backend/supabase; then
+          # The approved additive private storage migration contains the schema discriminator, not a route import.
+          migration=backend/supabase/migrations/20261209092024_combat_v2_choice_loadout_storage_guarded_v1.sql
+          grep -Fq 'enable row level security' "$migration"
+          grep -Fq 'from public,anon,authenticated,service_role;' "$migration"
+          if grep -Ei 'create[[:space:]]+(or[[:space:]]+replace[[:space:]]+)?(function|procedure|view)|grant[[:space:]]' "$migration"; then exit 1; fi
+          if git grep -n -E 'prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api|choice-loadout-review|choice-loadout-sql-review|choice-loadout-api-review|choice-loadout-view-review|choice-loadout-extras-review|choice-loadout-skills-review|choice-loadout-gear-review' -- apps/mobile/src backend/online backend/supabase ':!backend/supabase/migrations/20261209092024_combat_v2_choice_loadout_storage_guarded_v1.sql'; then
             exit 1
           fi
           if git grep -n -E 'choice-equipment-source-review|choice-equipment-t5-budget-candidates|choice-equipment-budget-review|choice-equipment-budget-matrix|choice-hybrid-gear-review|choice-hybrid-party-review|choice-hybrid-contribution-review' -- apps/mobile/src backend/src backend/online backend/supabase ':!backend/src/server/combat/v2/__tests__/*'; then

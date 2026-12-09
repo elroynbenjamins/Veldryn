@@ -1,5 +1,5 @@
 {
-  "status": "Approved source bytes imported into runtime paths; new normal and Luxe grants require coordinated activation; female guild shop entry pending server registration.",
+  "status": "All 40 approved lossless WebP assets imported and registered; new normal collection activation, Luxe SQL authority and female Guildmaster SQL activation require staged rollout.",
   "assets": [
     {
       "id": "cosmetic:amethyst-sanctum:portrait-female",
@@ -729,6 +729,8 @@
     "newProposedSku": "icon_guild_female",
     "guildLevel": 4,
     "tokenCostEach": 1000,
-    "note": "Update profile and guild shop artwork resolvers, shop display and authoritative reward catalogue. Existing crest asset can be deleted after wiring. Spirit Lantern excluded; retirement requires separate runtime/database cleanup."
-  }
+    "note": "Male retains original SKU and ownership ID. Female is a separate account-wide offer; activation pending the SQL migration. Spirit Lantern is retired.",
+    "newSku": "icon_guild_female"
+  },
+  "importSourceCommit": "c7e3df5c2e3accb5470de634e6d25bfbd2c978d3"
 }

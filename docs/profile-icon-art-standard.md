@@ -54,3 +54,7 @@ Gloamward, Clockwork and normal Stormforged account for six legacy portraits; de
 Profile borders (including the separate rectangular Amethyst frame), pets, backgrounds, navigation glyphs, and badges are outside this profile-icon workstream. No runtime file or release switch is changed by the review workflow.
 
 Owner direction: creature, monster, boss, pet and companion-derived profile icons are retired, including the legacy Fallen Knight reward. Do not generate replacement art for them. Actual gameplay entities and standalone festival mascots (including Frostfall Snowbell) are unaffected.
+
+## 2.0.1 approved portrait integration
+
+The owner-approved 40-portrait package is imported byte-for-byte; see `apps/mobile/art-review/manifest.json` for source and runtime paths, IDs, SHA-256 and Git blob hashes. Nine starter portraits, three dungeon portraits, two Veilbreak portraits, 16 normal-set portraits, eight Luxe portraits and two Guildmasters. The three Frostfall references and class emblems are unchanged. Existing male Guildmaster buyers keep `guild:stormwatch-crest`; the female is a separate server-authoritative Level 4 / 1,000-token purchase. Spirit Lantern joins the retired avatar IDs. Legacy Gloamward, Clockwork and normal Stormforged artwork/ownership must survive until the separate normal-set cutover. No automatic production grants. Register and stage SQL drafts before enabling new server-backed entitlements.

@@ -49,7 +49,14 @@ assert.equal(l.wallets.c1.gold,700+reservedReward.gold);
 assert.ok(l.essence>=reservedReward.companionEssence);
 assert.equal(l.companionXp.UNIT_001,reservedReward.companionXpById?.UNIT_001);
 assert.equal(paid.claim.grade,reservedGrade);
-assert.deepEqual(paid.claim.companionReward,reservedReward);
+// The frozen roll fixes the ordinary reward. A qualifying 2h camp also
+// receives its first guaranteed weekly Bondstone at claim, not dispatch.
+assert.equal(reservedReward.bondstones,0);
+assert.deepEqual(paid.claim.companionReward,{...reservedReward,bondstones:1,materials:{...reservedReward.materials,TRIAL_SANCTUARY_MATERIAL:(reservedReward.materials.TRIAL_SANCTUARY_MATERIAL??0)+1}});
+assert.equal(l.bondstones,(beforeClaim.bondstones??0)+1);
+assert.equal(l.bondstoneWeek?.used,1);
+assert.equal(l.wallets.c1.materials.TRIAL_SANCTUARY_MATERIAL,(beforeClaim.wallets.c1.materials.TRIAL_SANCTUARY_MATERIAL??0)+(reservedReward.materials.TRIAL_SANCTUARY_MATERIAL??0)+1);
+assert.deepEqual(beforeClaim.camps[0].frozen.reward,reservedReward,'claim must not mutate frozen roll');
 assert.ok((l.companionMasteryXp??0)>0);
 assert.ok(Object.values(l.companionUnlockProgress??{}).some(x=>x===1));
 assert.equal(beforeClaim.companionXp.UNIT_001,undefined);

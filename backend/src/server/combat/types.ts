@@ -143,6 +143,8 @@ export interface EncounterBossTuning {
 
 export interface CombatGemEffect {
   familyId:string;
+  /** Optional originating merged family; server rehearsal only until cutover. */
+  sourceFamilyId?:string;
   copies:number;
   resonance:1|2|3;
   totalValue:number;

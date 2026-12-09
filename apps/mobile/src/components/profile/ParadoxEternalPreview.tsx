@@ -1,3 +1,4 @@
+import {luxeIdentityBoxes} from '../../core/luxe-showcase-identity-layout';
 import {memo,useMemo,useState,type ReactNode} from 'react';
 import {Animated,Image,Pressable,StyleSheet,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
@@ -7,7 +8,7 @@ import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
 import {PARADOX_BOXES as B,PARADOX_STAGE as S,PARADOX_CYCLE_MS,PARADOX_IDLE_PHASE,PARADOX_IDLE_LIFT,PARADOX_AMBIENT_PATHS,PARADOX_POSE_ATLAS,PARADOX_REACTION,paradoxPoseTimeline,paradoxPoseCell,paradoxAwakeningCurve,paradoxStageSupported,paradoxPetMode} from '../../core/paradox-showcase-layout';
 
 export type ParadoxSceneAssets={background:ImageSourcePropType;border:ImageSourcePropType;aeon:ImageSourcePropType;idleAtlas?:ImageSourcePropType;glint:ImageSourcePropType;aura:ImageSourcePropType};
-type Props={assets:ParadoxSceneAssets;equippedPetId?:string|null;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
+type Props={assets:ParadoxSceneAssets;independentPets?:boolean;equippedPetId?:string|null;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
 const CURVE=paradoxAwakeningCurve();
 const pos=(k:number,x:number,y:number,w:number,h:number)=>({position:'absolute' as const,left:x*k,top:y*k,width:w*k,height:h*k});
 const box=(k:number,b:{x:number;y:number;w:number;h:number})=>pos(k,b.x,b.y,b.w,b.h);
@@ -63,11 +64,12 @@ const ParadoxPet=memo(function ParadoxPet({clock,k,assets,mode,running,alternate
 });
 /** Review-only native showcase. One shared loop; no motion on badge art.
  * All assets supplied by caller; atlas optional with static pose fallback. */
-export const ParadoxEternalPreview=memo(function ParadoxEternalPreview({assets,equippedPetId,alternatePetSource,petAccessibilityLabel,portrait,identity,badges,guild,fallback,fullSet=false,active=false,reduceMotion=false}:Props){
+export const ParadoxEternalPreview=memo(function ParadoxEternalPreview({assets,independentPets=false,equippedPetId,alternatePetSource,petAccessibilityLabel,portrait,identity,badges,guild,fallback,fullSet=false,active=false,reduceMotion=false}:Props){
  const [width,setWidth]=useState(0),{fontScale}=useWindowDimensions();
  const supported=paradoxStageSupported(width,fontScale),{running}=useCosmeticMotionPolicy(active&&supported,reduceMotion);
  const clock=useLoopProgress(PARADOX_CYCLE_MS,running);
- const k=width/S.width,mode=paradoxPetMode(equippedPetId,!!alternatePetSource),verifiedFullSet=fullSet;
+ const k=width/S.width,mode=independentPets?(alternatePetSource?'alternate':'none'):paradoxPetMode(equippedPetId,!!alternatePetSource),verifiedFullSet=fullSet;
+ const identityBoxes=independentPets?luxeIdentityBoxes(B,!!alternatePetSource):B;
  const reactionEnabled=running&&mode==='matching';
  const {reaction,trigger}=useUltraLuxePetReaction(reactionEnabled);
  return <View style={s.outer} onLayout={e=>{const w=e.nativeEvent.layout.width;setWidth(old=>Math.abs(old-w)<.5?old:w);}}>
@@ -79,13 +81,13 @@ export const ParadoxEternalPreview=memo(function ParadoxEternalPreview({assets,e
     {reactionEnabled?<ParadoxPetReaction reaction={reaction} k={k} assets={assets}/>:null}
    </Decorative>
    {reactionEnabled?<Pressable accessibilityRole="button" accessibilityLabel={petAccessibilityLabel??'Aeon, the Timeless'} onPress={trigger} style={box(k,B.aeon)}/>:mode!=='none'&&petAccessibilityLabel?<View accessible accessibilityLabel={petAccessibilityLabel} pointerEvents="none" style={box(k,mode==='matching'?B.aeon:B.alternate)}/>:null}
-   <View style={[box(k,B.plate),s.plate]}/>
-   <View style={[box(k,B.portrait),s.portrait]}>{portrait}</View>
+   <View style={[box(k,identityBoxes.plate),s.plate]}/>
+   <View style={[box(k,identityBoxes.portrait),s.portrait]}>{portrait}</View>
    <UltraLuxeIdentityMotionProvider clock={clock} fullSet={verifiedFullSet} active={running}>
-    <View style={[box(k,B.identity),s.protected]}>{identity}</View>
+    <View style={[box(k,identityBoxes.identity),s.protected]}>{identity}</View>
    </UltraLuxeIdentityMotionProvider>
-   {badges?<View style={[box(k,B.badges),s.badges]}>{badges}</View>:null}
-   {guild?<View style={[box(k,B.guild),s.guild]}>{guild}</View>:null}
+   {badges?<View style={[box(k,identityBoxes.badges),s.badges]}>{badges}</View>:null}
+   {guild?<View style={[box(k,identityBoxes.guild),s.guild]}>{guild}</View>:null}
    <Decorative><Image source={assets.border} fadeDuration={0} resizeMode="stretch" style={s.fill}/>
     {running?<ParadoxBorderLight clock={clock} width={width} height={S.height*k} art={assets} showcase fullSet={verifiedFullSet}/>:null}
    </Decorative>

@@ -10,7 +10,7 @@ import {combatCompanionUiModels,companionCanRecruitFromRequirements} from '../co
 import {assertCompanionIdle,companionAvailability,companionEconomy,companionView} from '../core/companion-runtime';
 import {sanctuaryClaimReceipt} from '../core/sanctuary-claim-receipt';
 import {COMPANION_AFFINITIES,companionAffinity} from '../core/companion-affinities';
-import {companionServerDefinition} from '../../../../backend/src/server/companions/content';
+import {companionServerDefinition,companionMission} from '../../../../backend/src/server/companions/content';
 import {individualCompanionPower} from '../../../../backend/src/server/companions/team';
 import {companionArtSource} from '../theme/companion-art';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
@@ -87,6 +87,9 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
  const roster=useMemo(()=>visibleCombatCompanions(state.account,now),[state.account,now]);
  const view=useMemo(()=>companionView(state,now),[state,now]);
  const economy=useMemo(()=>companionEconomy(state),[state]);
+ // The original expedition screen is retired, but its outstanding receipts
+ // must remain claimable before, during and after Scouting cutover.
+ const legacyReports=view.assignments.filter(row=>row.status==='active'||row.status==='completed');
  const models=useMemo(()=>{const list=combatCompanionUiModels(state,roster.map(def=>def.id));return new Map(roster.map((def,index)=>[def.id,list[index]]));},[state,roster]);
  const equippedId=state.character?.equippedCombatCompanionId;
  const power=(id:string)=>{const owned=view.owned[id];if(!owned||!companionServerDefinition(id))return 0;try{return individualCompanionPower(owned);}catch{return 0;}};
@@ -201,6 +204,14 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
    <Pressable accessibilityRole="button" accessibilityLabel={h('Codex')+' · '+h('{owned} of {total}',{owned:ownedCount,total:roster.length})} onPress={()=>setPage('Codex')} style={({pressed})=>[s.headerChip,pressed&&s.pressed]}><Text style={s.headerChipText}>{h('Codex')} · {ownedCount}/{roster.length}</Text></Pressable>
   </View>
   {wallet}
+  {legacyReports.length>0?<View style={s.ready}>
+   <Text accessibilityRole="header" style={s.readyTitle}>{h('Outstanding expeditions')}</Text>
+   <Text style={s.body}>{h('Collect existing expedition rewards here. No new expeditions can be started.')}</Text>
+   {legacyReports.map(row=><View key={row.assignmentId} style={s.rowCenter}>
+    <View style={s.flex}><Text style={s.strong}>{companionContent(language,companionMission(row.missionId)?.name??row.missionId)}</Text><Text style={s.muted}>{row.companionIds.map(id=>combatCompanionDef(id)?.name??id).join(' · ')}</Text></View>
+    {row.status==='completed'?<GameButton compact title={h('Claim expedition')} disabled={busy} onPress={()=>act({type:'companion_assignment_claim',args:{id:row.assignmentId}})}/>:<Text style={s.muted}>{waitText(Date.parse(row.endsAt)-now)}</Text>}
+   </View>)}
+  </View>:null}
 
   {collected?collectedCard:ready.items.length?<View style={s.ready}>
    <View style={s.rowBetween}><Text style={s.readyTitle}>{h('Ready now')}</Text><Text style={s.readyKicker}>{h('Sanctuary')}</Text></View>

@@ -160,7 +160,7 @@ begin
    if v_prior is not null and not (v_prior=any(c.completed_route_ids||c.prerequisite_route_ids)) then raise exception 'PREREQUISITE';end if;
   else
    if not (v_route=any(c.completed_route_ids||c.prerequisite_route_ids)) then raise exception 'DISCOVER_FIRST';end if;
-   v_xp:=floor(v_xp::numeric/v_seconds*v_minutes*60)::bigint;
+   v_xp:=floor(v_xp::numeric*v_minutes*60/v_seconds)::bigint;
   end if;
   v_duration_ms:=greatest(30000,round((case when v_kind='route' then v_seconds*1000 else v_minutes*60000 end)::numeric*(case when cardinality(v_ids)=0 then 1.25 else 1 end)/((1+0.02*least(10,a.level/10))*(1+least(0.20,v_bonus))))::bigint);
   insert into public.scouting_assignments_v1(account_id,assignment_id,request_id,character_id,kind,route_id,companion_ids,training_minutes,started_at,ends_at,status,exploration_xp,quote,policy_version)

@@ -121,7 +121,7 @@ begin
   if not(v_route=any(v_access.completed_route_ids)) and v_r.prerequisite is not null and not(v_r.prerequisite=any(v_access.completed_route_ids||v_access.prerequisite_route_ids)) then raise exception 'SCOUTING_PREREQUISITE';end if;
   if exists(select 1 from public.scouting_assignments_v1 where account_id=p_account_id and status in('active','completed') and exploration_xp>0) then raise exception 'SCOUTING_SLOT_BUSY';end if;
   v_ms:=greatest(30000,round((case when v_kind='route' then v_r.seconds*1000 else v_minutes*60000 end)*1.25/(1+0.02*least(10,v_level/10))))::bigint;
-  v_xp:=case when v_kind='route' then v_r.xp else floor(v_r.xp::numeric/v_r.seconds*v_minutes*60)::bigint end;
+  v_xp:=case when v_kind='route' then v_r.xp else floor(v_r.xp::numeric*v_minutes*60/v_r.seconds)::bigint end;
   insert into public.scouting_assignments_v1(account_id,assignment_id,request_id,character_id,kind,route_id,training_minutes,started_at,ends_at,status,exploration_xp,quote,policy_version)
   values(p_account_id,'guide:'||gen_random_uuid()::text,p_request_id,p_character_id,v_kind,v_route,v_minutes,p_now,p_now+v_ms*interval '1 millisecond','active',v_xp,jsonb_build_object('command',p_command,'loanedGuide',true),'exploration-2-guide-candidate-v1')
   returning * into v_assignment;

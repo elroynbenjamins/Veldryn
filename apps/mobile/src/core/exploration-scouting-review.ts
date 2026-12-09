@@ -92,7 +92,7 @@ export function reserveScout(input:{state:ScoutState;authority:ScoutAuthority;re
  const duration=Math.max(30000,Math.round(baseMs*(loanedGuide?1.25:1)/(explorationScoutingSpeedMultiplier(state.explorationLevel)*(1+bonus))));
  // Survey XP uses the authored route rate, capped at one XP-earning team/account.
  // Parallel training economy and optional material payouts require calibration.
- const xp=kind==='route'?route.xp:Math.floor(route.xp/route.seconds*minutes!*60);
+ const xp=kind==='route'?route.xp:Math.floor(route.xp*minutes!*60/route.seconds);
  return {accountId:state.accountId,characterId:state.characterId,requestId,routeId,kind,companionIds:[...companionIds],loanedGuide,trainingMinutes:minutes,startedAt:now,endsAt:now+duration,xp,policyVersion:SCOUT_POLICY_VERSION,status:'active',discovery:kind==='route'};
 }
 export function scoutClaimPreview(receipt:ScoutReceipt,state:ScoutState,now:number){

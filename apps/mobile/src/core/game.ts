@@ -2011,9 +2011,18 @@ export function fallenKnightTonic(state:GameState,tonicId?:string):PotionDefinit
   if(stackQty(state.inventory.stacks,tonic.id)<1)throw new Error(`No ${tonic.name} carried. Brew one in Alchemy or withdraw it from the Bank.`);
   return tonic;
 }
-export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefinition,gear=fallenKnightGearReadiness(state)):FallenKnightPlayerSnapshot{
+/** The optional tree projection is supplied by the server's frozen-build adapter,
+ * never extracted from GameState or a request body. Omitted/empty effects preserve
+ * existing boss snapshots exactly. Typed damage and ability choices need their
+ * own engine binding; do not treat them as generic Attack. */
+export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefinition,gear=fallenKnightGearReadiness(state),confirmedTree?:ConfirmedTreeEffectsV2):FallenKnightPlayerSnapshot{
   const character=state.character;if(!character)throw new Error('No character');
-  const stats=effectiveStats(state),multipliers=characterPermanentMultipliers(state),companion=companionCombatContribution(state),style=classCombatStyle(character.classId);
+  const tree=projectConfirmedTreeEffectsV2(confirmedTree);
+  const hasEffects=confirmedTree!==undefined&&Object.values(confirmedTree).some(value=>value!==0);
+  const stats=effectiveStats(state,hasEffects?confirmedTree:undefined),multipliers=characterPermanentMultipliers(state),companion=companionCombatContribution(state),style=classCombatStyle(character.classId);
+  // Choice damage reduction is a distinct passive channel, applied once after
+  // the existing ward/equipment/companion/tonic mitigation and its floor.
+  const choiceReduction=Math.max(0,Math.min(.08,tree.damageReduction));
   const effectGems=equippedEffectGemBonuses(state),baseCritChance=CLASSES.find(def=>def.id===character.classId)?.role==='Damage'?.10:.05,setCombat=equipmentSetCombatModifiers(state,baseCritChance,.84);
   // Legacy saved preparations grant nothing; only the tonic brought to this attempt applies.
   const prep=tonic?.effect.kind==='preparation'?tonic.effect:undefined;
@@ -2025,7 +2034,7 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
     // Stat Gem and set Haste are already included in stats.haste, used by the story-boss attack timer.
     // Do not apply them again through actionSpeedMultiplier.
     actionSpeedMultiplier:Math.max(.65,style.speedMultiplier*multipliers.combatSpeedMultiplier*companion.outputMultiplier*(1+effectGems.combat_speed))*gear.actionSpeedMultiplier,
-    incomingDamageMultiplier:Math.max(.45,style.damageTakenMultiplier*multipliers.incomingDamageMultiplier*companion.incomingDamageMultiplier*(1-effectGems.damage_reduction)*Math.max(.5,1-stats.ward)*(1-(prep?.damageReductionFraction??0)))*gear.incomingDamageMultiplier,
+    incomingDamageMultiplier:Math.max(.45,style.damageTakenMultiplier*multipliers.incomingDamageMultiplier*companion.incomingDamageMultiplier*(1-effectGems.damage_reduction)*Math.max(.5,1-stats.ward)*(1-(prep?.damageReductionFraction??0)))*gear.incomingDamageMultiplier*(1-choiceReduction),
     // Boss encounters never drink healing potions; the snapshot carries no potion stock.
     tonicAbilityPower:prep?.abilityPowerFraction??0,gearAbilityDamage:stats.abilityDamage,
     autoEatThresholdPct:state.settings.autoEatThresholdPct,
@@ -2034,8 +2043,8 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
 
 /** Sand Tyrant fights are resolved by the server from a full-health snapshot: the
  * regional encounter neither reads nor spends current HP, food or potions. */
-export function sandTyrantPlayerSnapshot(state:GameState,tonic?:PotionDefinition):FallenKnightPlayerSnapshot{
-  const snapshot=fallenKnightPlayerSnapshot(state,tonic,sandTyrantGearReadiness(state));
+export function sandTyrantPlayerSnapshot(state:GameState,tonic?:PotionDefinition,confirmedTree?:ConfirmedTreeEffectsV2):FallenKnightPlayerSnapshot{
+  const snapshot=fallenKnightPlayerSnapshot(state,tonic,sandTyrantGearReadiness(state),confirmedTree);
   return {...snapshot,currentHp:snapshot.maxHp};
 }
 export function previewSandTyrantBattle(state:GameState,seed:string,tonicId?:string):StoryBossBattleResult{
@@ -2046,8 +2055,8 @@ export function previewSandTyrantBattle(state:GameState,seed:string,tonicId?:str
 /** Frost Wyrm fights are resolved by the server from a full-health snapshot, exactly
  * like the Sand Tyrant: the regional encounter neither reads nor spends current HP,
  * food or potions. Only the T5 gear check differs. */
-export function frostWyrmPlayerSnapshot(state:GameState,tonic?:PotionDefinition):FallenKnightPlayerSnapshot{
-  const snapshot=fallenKnightPlayerSnapshot(state,tonic,frostWyrmGearReadiness(state));
+export function frostWyrmPlayerSnapshot(state:GameState,tonic?:PotionDefinition,confirmedTree?:ConfirmedTreeEffectsV2):FallenKnightPlayerSnapshot{
+  const snapshot=fallenKnightPlayerSnapshot(state,tonic,frostWyrmGearReadiness(state),confirmedTree);
   return {...snapshot,currentHp:snapshot.maxHp};
 }
 export function previewFrostWyrmBattle(state:GameState,seed:string,tonicId?:string):StoryBossBattleResult{

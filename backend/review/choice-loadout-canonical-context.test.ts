@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
 import {projectConfirmedTreeEffectsV2,treeSpeedDeltaV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {resolveCanonicalFirstChoiceV2} from './choice-loadout-initializer';
-import {projectFrozenChoiceGameplayV2} from './choice-loadout-live-stat-projection';
+import {projectFrozenChoiceGameplayV2,projectFrozenChoiceStoryBossV2} from './choice-loadout-live-stat-projection';
 import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-authority';
 import {compileConstellationV2} from '../src/server/combat/v2/stat-tree-constellation-authority';
 import type {LockedChoiceEncounterV2} from '../src/server/combat/v2/choice-loadout-sql-review';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../src/server/combat/v2/build-contract';
-import {createCharacter,newGame,effectiveStats} from '../../apps/mobile/src/core/game';
+import {createCharacter,newGame,effectiveStats,fallenKnightPlayerSnapshot,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot} from '../../apps/mobile/src/core/game';
+import {simulateFallenKnightStoryBattle,simulateStoryBossBattle,SAND_TYRANT_ENCOUNTER,FROST_WYRM_ENCOUNTER} from '../../apps/mobile/src/core/story-boss';
 import {draftCraftedGearInstance} from '../../apps/mobile/src/core/crafted-gear-instances';
 import {planExistingCombatActivityMappingV2} from './choice-loadout-activity-mapping';
 import {enhancedGearStatsAtRank} from '../../apps/mobile/src/core/equipment-enhancement';
@@ -98,7 +99,40 @@ assert.throws(()=>projectFrozenChoiceGameplayV2(game(),snapshot,A),/equipment_no
 assert.throws(()=>projectFrozenChoiceGameplayV2(game(equipped),snapshot,P),/scope/);
 assert.throws(()=>projectFrozenChoiceGameplayV2({...game(equipped),revision:'10'},snapshot,A),/scope/);
 assert.throws(()=>projectFrozenChoiceGameplayV2(game(equipped),{...snapshot,digest:'fake'},A),/scope/);
-console.log('PASS: shared stats and CP attribution for all classes, exact frozen scope, no gear replacement, stale snapshot rejection');
+// The existing story-boss snapshot builders and actual deterministic simulator
+// consume the verified primary choice projection. No client state is trusted.
+const bossCases=[
+ ['FALLEN_KNIGHT',fallenKnightPlayerSnapshot,(p:ReturnType<typeof fallenKnightPlayerSnapshot>)=>simulateFallenKnightStoryBattle(p,'choice-story-frozen')],
+ ['BOSS_002',sandTyrantPlayerSnapshot,(p:ReturnType<typeof fallenKnightPlayerSnapshot>)=>simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,p,'choice-story-frozen')],
+ ['BOSS_003',frostWyrmPlayerSnapshot,(p:ReturnType<typeof fallenKnightPlayerSnapshot>)=>simulateStoryBossBattle(FROST_WYRM_ENCOUNTER,p,'choice-story-frozen')],
+] as const;
+for(const [bossId,legacy,simulate] of bossCases){
+ const normal=legacy(equipped),candidate=projectFrozenChoiceStoryBossV2(game(equipped),snapshot,A,bossId);
+ assert.equal(candidate.releaseReady,false);
+ assert.equal(candidate.choiceDigest,snapshot.digest);
+ assert.equal(candidate.player.attack,normal.attack+1);
+ assert.equal(candidate.player.attack,projected.stats.attack);
+ assert.equal(candidate.player.maxHp,projected.stats.hp);
+ assert.deepEqual(simulate(candidate.player),simulate(candidate.player),'frozen choice combat replays deterministically');
+ const prior=simulate(normal),next=simulate(candidate.player);
+ assert.notDeepEqual(next.events,prior.events,'an earned attack node must influence actual story-boss hits');
+ assert.throws(()=>projectFrozenChoiceStoryBossV2(game(equipped),snapshot,P,bossId),/scope/);
+ assert.throws(()=>projectFrozenChoiceStoryBossV2(game(),snapshot,A,bossId),/equipment_not_applied/);
+ const emptyPayload={...snapshotPayload,selected:{...snapshotPayload.selected,source:{...snapshotPayload.selected.source,selectedNodeIds:[]},effects:compileConstellationV2('WAYFINDER',25,[])}};
+ const empty={...emptyPayload,digest:enemyV2SnapshotDigest(emptyPayload)};
+ assert.deepEqual(projectFrozenChoiceStoryBossV2(game(equipped),empty,A,bossId).player,normal,'zero allocations preserve the original snapshot');
+}
+for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
+ const fixture=createCharacter(newGame(0),classId,'Choice mitigation');
+ const normal=fallenKnightPlayerSnapshot(fixture);
+ assert.deepEqual(fallenKnightPlayerSnapshot(fixture,undefined,undefined,{}),normal);
+ const mitigated=fallenKnightPlayerSnapshot(fixture,undefined,undefined,{damageReductionBps:800});
+ assert.ok(Math.abs(mitigated.incomingDamageMultiplier-normal.incomingDamageMultiplier*.92)<1e-10);
+ assert.deepEqual({...mitigated,incomingDamageMultiplier:normal.incomingDamageMultiplier},normal,'damage reduction is applied once and does not change offensive stats');
+ assert.throws(()=>fallenKnightPlayerSnapshot(fixture,undefined,undefined,{fake:1}),/invalid_confirmed_tree_effects/);
+}
+assert.equal(JSON.stringify(equipped),exactBefore);
+console.log('PASS: shared stats and CP attribution for all classes, three actual story-boss simulators, zero-choice parity, frozen replay, one-time mitigation, no gear replacement, stale snapshot rejection');
 async function main(){
  assert.deepEqual(await readCanonicalChoiceCommerceV2(tx,scope,game()),{premiumSlots:1,existingActivitySlotCount:2});
  let activity:ChoiceActivityEvidenceV2={accountId:A,characterId:C,gameRevision:'9',checked:CHOICE_ACTIVITY_GUARDS_V2,busyReason:null};

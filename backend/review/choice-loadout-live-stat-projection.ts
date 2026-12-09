@@ -3,7 +3,7 @@
  * accepts HTTP payloads. The live caller must load both rows under the lock.
  * Until skill/elemental/retaliation engines are wired, do not settle combat
  * from this partial compatibility projection. */
-import {effectiveStats} from '../../apps/mobile/src/core/game';
+import {effectiveStats,fallenKnightPlayerSnapshot,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot} from '../../apps/mobile/src/core/game';
 import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
 import {projectConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import type {GameState,GearSlot} from '../../apps/mobile/src/core/types';
@@ -12,7 +12,7 @@ import {compileVersionedChoiceNodesV2} from '../src/server/combat/v2/choice-prog
 import {lockedChoiceCombatLevelV2,type LockedChoiceGameV2,type LockedChoiceEncounterV2} from '../src/server/combat/v2/choice-loadout-sql-review';
 import {projectCanonicalChoiceInventoryV2} from './choice-loadout-canonical-context';
 const fail=(s:string):never=>{throw Error('choice_live_projection_'+s);};
-export function projectFrozenChoiceGameplayV2(game:LockedChoiceGameV2,snapshot:LockedChoiceEncounterV2,authenticatedAccountId:string){
+function verifiedFrozenChoiceV2(game:LockedChoiceGameV2,snapshot:LockedChoiceEncounterV2,authenticatedAccountId:string){
  const {digest,...payload}=snapshot;
  if(enemyV2SnapshotDigest(payload)!==digest||snapshot.accountId!==authenticatedAccountId||snapshot.characterId!==game.character_id||snapshot.gameRevision!==game.revision)return fail('scope');
  const {selected}=snapshot,source=selected.source;
@@ -35,11 +35,31 @@ export function projectFrozenChoiceGameplayV2(game:LockedChoiceGameV2,snapshot:L
  for(const [slot,marker] of Object.entries(selected.selected.equipment)){
   if(c.equipmentInstanceIds?.[slot as GearSlot]!==marker||!c.equipment[slot as GearSlot])return fail('equipment_not_applied');
  }
+ return {state,effects};
+}
+export function projectFrozenChoiceGameplayV2(game:LockedChoiceGameV2,snapshot:LockedChoiceEncounterV2,authenticatedAccountId:string){
+ const {state,effects}=verifiedFrozenChoiceV2(game,snapshot,authenticatedAccountId);
  const projected=projectConfirmedTreeEffectsV2(effects);
  return {reservationId:snapshot.reservationId,gameRevision:game.revision,buildRevision:snapshot.buildRevision,
   stats:effectiveStats(state,effects),combatPower:combatPowerRating(state,effects),combatChannels:projected,
   // These must be consumed by the actual encounter engine, not silently folded
   // into generic Attack or CP. No activation/settlement claim is made here.
   unboundEffects:['healingFlat','damageReduction','retaliation','elementalDamage','elementalResistance','selectedAbilities','talents','extras'] as const,
+  releaseReady:false as const};
+}
+
+/** Candidate adapter for the actual three regional story-boss snapshot builders.
+ * It consumes the same verified frozen allocation as the CP projection, without
+ * altering equipment, mutating rewards or changing the existing boss engine.
+ * A reservation issuer must still persist this exact snapshot under the account
+ * lock before it may be used for production settlement. */
+export function projectFrozenChoiceStoryBossV2(game:LockedChoiceGameV2,snapshot:LockedChoiceEncounterV2,authenticatedAccountId:string,bossId:'FALLEN_KNIGHT'|'BOSS_002'|'BOSS_003',tonic?:Parameters<typeof sandTyrantPlayerSnapshot>[1]){
+ const {state,effects}=verifiedFrozenChoiceV2(game,snapshot,authenticatedAccountId);
+ const player=bossId==='FALLEN_KNIGHT'?fallenKnightPlayerSnapshot(state,tonic,undefined,effects):
+  bossId==='BOSS_002'?sandTyrantPlayerSnapshot(state,tonic,effects):
+  bossId==='BOSS_003'?frostWyrmPlayerSnapshot(state,tonic,effects):fail('unknown_story_boss');
+ return {bossId,reservationId:snapshot.reservationId,gameRevision:game.revision,buildRevision:snapshot.buildRevision,choiceDigest:snapshot.digest,player,
+  // This engine still has a fixed class kit and no typed damage channels.
+  unboundEffects:['healingFlat','retaliation','elementalDamage','elementalResistance','penetration','guardAbilityPower','selectedAbilities','talents','extras'] as const,
   releaseReady:false as const};
 }

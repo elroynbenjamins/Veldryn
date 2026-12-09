@@ -21,8 +21,8 @@ jobs:
     env:
       PROJECT_REF: iqfmmpvwanvvmxcftfxw
       CHOICE_SMOKE_CONFIRM: ${{ inputs.confirmation }}
-      APPROVED_CANDIDATE_SHA: c7284f8991596da01c76eda0a8ddf227bed68775
-      APPROVED_RUN_ID: '48272497261'
+      APPROVED_CANDIDATE_SHA: 2ab51f2c6ca9c27c82e41205bf1b26342de71a2e
+      APPROVED_RUN_ID: '48285503068'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,12 +37,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN_ID" | jq -e --arg sha "$APPROVED_CANDIDATE_SHA" '.head_sha == $sha and .status == "completed"' >/dev/null
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN_ID/jobs" | jq -e '[.jobs[] | select(.name == "canonical-context" or .name == "isolated-transport")] | length == 2 and all(.conclusion == "success")' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN_ID" | jq -e --arg sha "$APPROVED_CANDIDATE_SHA" '.head_sha == $sha and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN_ID/jobs" | jq -e '[.jobs[] | select(.name == "canonical-context" or .name == "isolated-transport" or .name == "isolated-client" or .name == "isolated-server")] | length == 4 and all(.conclusion == "success")' >/dev/null
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 48272497261
+          run-id: 48285503068
           name: choice-loadouts-staging-edge
           path: verified-choice-edge
       - name: Verify exact downloaded Edge bundle

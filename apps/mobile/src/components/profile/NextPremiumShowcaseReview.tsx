@@ -48,12 +48,12 @@ const FxLayer=memo(function FxLayer({set,art,clock,ratio,fullSet,environment}:{s
  </View>;
 });
 const Stage=memo(function Stage({set,props,background,border,pet,art}:{set:NextPremiumSet;props:Props;background:ImageSourcePropType;border:ImageSourcePropType;pet:NonNullable<ReturnType<typeof getNextPremiumReviewPet>>;art:Art}){
- const {width,clock,running,petId,alternatePetArt,badgeId,fullSet,identity,portrait,badges,guild}=props;
+ const {width,clock,running,petId,alternatePetArt,fullSet,identity,portrait,badges,guild}=props;
  const ratio=width/NEXT_PREMIUM_STAGE.width,height=NEXT_PREMIUM_STAGE.height*ratio;
  const b=nextPremiumBoxes(set);
  const box=(v:{x:number;y:number;w:number;h:number})=>({position:'absolute' as const,left:v.x*ratio,top:v.y*ratio,width:v.w*ratio,height:v.h*ratio});
  const mode=nextPremiumPetMode(set,petId,!!alternatePetArt);
- const synchronized=fullSet&&mode==='matching'&&badgeId===set.badge;
+ const synchronized=fullSet;
  return <View style={[s.stage,{width,height}]}>
   <Image accessible={false} source={background} resizeMode="stretch" fadeDuration={0} style={s.cover}/>
   {running&&<FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet={synchronized} environment/>}

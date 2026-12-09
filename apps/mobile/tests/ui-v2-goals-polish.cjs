@@ -7,7 +7,8 @@ assert.match(shell,/detail==='quests'\|\|detail==='journal'\|\|detail==='events'
 assert.match(shell,/displayContext=context==='standard'/);
 assert.match(ui,/function ScreenHeadingV2/);
 assert.match(ui,/function ProgressLineV2/);
-assert.match(ui,/responsiveColumnsV2\(width,options.length,88,spacing.xs,fontScale,3\)/);
+assert.match(ui,/maxColumns=3/);
+assert.match(ui,/responsiveColumnsV2\(width,options\.length,maxColumns>3\?76:88,spacing\.xs,fontScale,maxColumns\)/);
 assert.match(ui,/fontWeight:'600'/);
 assert.match(hud,/Math.max\(0,Math.min\(progress.max,progress.now\)\)/);
 assert.match(shell,/setDungeonMode\('seasonal'\)/);

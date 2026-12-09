@@ -1,4 +1,4 @@
-/** Signature flourish and tap-reaction samples. Review-only; no clocks or native imports. */
+/** Signature flourish samples. Review-only; no clocks or native imports. */
 export type SignatureTheme='petal-waltz'|'thunder-pulse';
 type Layer='border'|'environment';
 type Sample={x:number;y:number;opacity:number;scale:number;rotate?:number};
@@ -32,7 +32,3 @@ export function nextPremiumSignatureTracks<T extends Track>(theme:SignatureTheme
   return {...f,opacity:clamp(f.opacity+Math.max(0,ceiling-f.opacity)*e*strength)};
  })}));
 }
-export const NEXT_PREMIUM_REACTION={
- 'petal-waltz':{duration:900,phase:[0,.18,.43,.70,1],lift:[0,-2.3,-1.1,-.4,0],scale:[1,1.035,1.018,1.005,1],tilt:[0,-3,1,-.5,0]},
- 'thunder-pulse':{duration:760,phase:[0,.16,.39,.68,1],lift:[0,-1.3,-.6,-.25,0],scale:[1,1.026,1.012,1.004,1],tilt:[0,1.4,-.7,.3,0]},
-} as const;

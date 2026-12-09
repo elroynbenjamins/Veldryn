@@ -123,7 +123,7 @@ ok(sections.standard[0]===clear&&sections.standard[1]===normal,'static rows pres
 ok(sections.animated[0]===animated&&sections.premium[0]===premium&&!premium.unlocked,'tiers do not mutate row ownership');
 for(const icon of PROFILE_COSMETIC_PORTRAITS)ok(wardrobeVisualTier(tile('icon',icon.id))==='animated','matching portrait belongs to animated collection');
 for(const set of PREMIUM_PROFILE_COSMETICS){
- for(const row of [tile('frame',set.borderId),tile('effect',set.effectId),tile('scene',set.backgroundId),tile('pet',set.petId)])ok(wardrobeVisualTier(row)==='premium','premium piece belongs to premium tier');
+ for(const row of [tile('frame',set.borderId),tile('effect',set.effectId),tile('scene',set.backgroundId)])ok(wardrobeVisualTier(row)==='premium','premium piece belongs to premium tier');
  ok(wardrobeVisualTier(tile('frame',set.fallbackBorderId))==='standard','ordinary fallback does not become premium');
 }
 console.log('PASS standard cosmetic parity, exact assets, tier grouping and readiness fences');
@@ -143,7 +143,6 @@ for(const set of PREMIUM_PROFILE_COSMETICS){
  ok(wardrobeCollectionName(tile('frame',set.borderId))===set.name,'premium border label');
  ok(wardrobeCollectionName(tile('effect',set.effectId))===set.name,'premium effect label');
  ok(wardrobeCollectionName(tile('scene',set.backgroundId))===set.name,'premium scene label');
- ok(wardrobeCollectionName(tile('pet',set.petId))===set.name,'premium pet label');
  ok(!wardrobeCollectionName(tile('frame',set.fallbackBorderId)),'no set label on ordinary fallback');
 }
 ok(!wardrobeCollectionName(clear),'no label on clear');

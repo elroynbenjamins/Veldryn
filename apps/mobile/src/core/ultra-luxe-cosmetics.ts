@@ -1,4 +1,7 @@
 import type {GameState} from './types';
+const RETIRED_DELUXE_PET_IDS=new Set<string>(["ascendant-celestial-aetherion","ascendant-draconic-vharaxis","ascendant-abyssal-nhalzuun","ascendant-paradox-aeon","ascendant-sakura-spirit-fox","ascendant-stormforged-direwolf","premium:celestial-sovereign:aetherion-starborn","premium:draconic-dominion:vharaxis-eternal-flame","premium:abyssal-majesty:nhalzuun-abyssborn","premium:paradox-eternal:aeon-timeless"]);
+export function isRetiredDeluxePet(id:unknown){return typeof id==='string'&&RETIRED_DELUXE_PET_IDS.has(id);}
+
 
 /** Ultra-luxe profile cosmetics are private/account-granted.
  * They are never advertised as locked/released wardrobe entries.
@@ -26,6 +29,7 @@ export function isUltraLuxeProfileCosmetic(kind:UltraLuxeProfileKind,id:string){
  return set.has(id);
 }
 export function ownsUltraLuxeProfileCosmetic(state:GameState,kind:UltraLuxeProfileKind,id:string){
+ if(kind==='pet'&&isRetiredDeluxePet(id))return false;
  if(!isUltraLuxeProfileCosmetic(kind,id))return false;
  const owned=kind==='background'?state.account.unlockedProfileBackgroundIds
   :kind==='border'?state.account.unlockedProfileBorderIds
@@ -36,5 +40,5 @@ export function isUltraLuxeBadge(id:string){return ULTRA_LUXE_BADGE_IDS.has(id);
 
 /** Wardrobe discovery rule: an ultra-luxe item is invisible until the account owns it. */
 export function ultraLuxeProfileCosmeticVisible(state:GameState,kind:UltraLuxeProfileKind,id:string){
- return !isUltraLuxeProfileCosmetic(kind,id)||ownsUltraLuxeProfileCosmetic(state,kind,id);
+ return !(kind==='pet'&&isRetiredDeluxePet(id))&&(!isUltraLuxeProfileCosmetic(kind,id)||ownsUltraLuxeProfileCosmetic(state,kind,id));
 }

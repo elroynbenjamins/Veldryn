@@ -27,8 +27,13 @@ for(const [i,set] of ids.entries()){
  assert(!m.ultraLuxeFullSetEquipped(after,after,set,read,scope));
  assert(m.ultraLuxeFullSetEquipped(after,after,set,{...read,selectedId:id},scope));
  const committed={...read,selectedId:id};
- const receipt={replayed:false,gameplay:{accountId:'a',state:{character:{id:'c',profileBackgroundId:after.scene,profileBorderId:after.frame,selectedCosmeticPetId:after.pet,profileTitle:after.title}}},nameSelection:committed};
+ const receipt={replayed:false,gameplay:{accountId:'a',state:{character:{id:'c',profileBackgroundId:after.scene,profileBorderId:after.frame,selectedCosmeticPetId:after.pet,profileTitle:after.title}}},nameSelection:committed,badgeSelection:{accountId:'a',selectedId:m.luxeFullSetBadge(set)}};
  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,scope,receipt),'confirmed');
+ if(m.luxeFullSetBadge(set)){
+  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,scope,{...receipt,badgeSelection:undefined}),'unconfirmed');
+  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,scope,{...receipt,badgeSelection:{accountId:'b',selectedId:m.luxeFullSetBadge(set)}}),'unconfirmed');
+  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,scope,{...receipt,replayed:true,badgeSelection:{accountId:'a',selectedId:'founder'}}),'superseded');
+ }
  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,switched,receipt),'scope-changed');
  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,scope,{...receipt,nameSelection:{...committed,accountId:'b'}}),'unconfirmed');
  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,scope,{...receipt,nameSelection:read}),'unconfirmed');
@@ -45,7 +50,7 @@ for(const [i,set] of ids.entries()){
 assert.equal(m.ultraLuxeFullSetNamePreset('ordinary'),undefined);
 const ready={wardrobe:true,iconArt:false,namePresets:true};
 for(const s of NEXT_PREMIUM_SETS){
- const grant={accountId:'a',collectionIds:[s.id]},pieces={...scope,backgrounds:[s.background],borders:[s.border],pets:[s.pet],titles:[s.title],badges:[s.badge],icons:[],nameStyles:[s.nameStyle]},names={accountId:'a',ownedIds:[s.nameStyle],selectedId:null};
+ const grant={accountId:'a',collectionIds:[s.id]},pieces={...scope,backgrounds:[s.background],borders:[s.border],titles:[s.title],badges:[s.badge],icons:[],nameStyles:[s.nameStyle]},names={accountId:'a',ownedIds:[s.nameStyle],selectedId:null};
  assert.equal(n.nextPremiumFullSetPlan(scope,scope,grant,pieces,before,s.id,names),null);
  assert.equal(n.nextPremiumFullSetPlan(scope,scope,grant,{...pieces,nameStyles:[]},before,s.id,names,ready),null);
  const plan=n.nextPremiumFullSetPlan(scope,scope,grant,pieces,before,s.id,names,ready);

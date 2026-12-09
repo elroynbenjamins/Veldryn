@@ -34,31 +34,6 @@ export function shiftClosed<T>(values:readonly T[],offset:number):T[]{
  return [...a.slice(n),...a.slice(0,n),a[n]];
 }
 
-/** Smooth sampled, periodic idle motion on the existing native signature clock.
- * Six breathing cycles per 24 seconds, plus occasional attentive posture changes.
- * Sampling is done once, not in an animation frame callback. */
-export const PET_IDLE_PHASE=Array.from({length:97},(_,i)=>i/96);
-export type PetIdleKind='celestial'|'draconic'|'alternate';
-export function petIdlePose(kind:PetIdleKind,t:number){
- const breath=(1-Math.cos(t*Math.PI*12))/2;
- const sway=Math.sin(t*Math.PI*8);
- const alert=Math.pow(Math.max(0,Math.sin(t*Math.PI*4)),8);
- const dragon=kind==='draconic',alternate=kind==='alternate';
- return {
-  lift:-(alternate?1.8:dragon?1.0:1.6)*breath-(alternate?1:dragon?.3:1.2)*alert,
-  scaleX:1+(alternate?.018:dragon?.006:.012)*breath,
-  scaleY:1+(alternate?.025:dragon?.014:.022)*breath,
-  tilt:(alternate?1.4:dragon?.35:1.25)*sway+(dragon?-.15:1)*alert,
-  glow:.22+.4*breath,
- };
-}
-export const PET_IDLE_POSES=Object.fromEntries((['celestial','draconic','alternate'] as const).map(kind=>{
- const frames=PET_IDLE_PHASE.map(t=>petIdlePose(kind,t));
- // Make the loop endpoint exactly equal to its start, including floating-point rounding.
- frames[frames.length-1]=frames[0];
- return [kind,frames];
-})) as Record<PetIdleKind,ReturnType<typeof petIdlePose>[]>;
-
 /** Authored, closed-loop accents on the existing native clock. Each theme has a
  * visible early beat, a distinct sustained signature, and a smooth cooldown.
  * No additional timers, layers, or changes to the verified identity envelope. */
@@ -67,7 +42,6 @@ export const AWAKENING_ENERGY={
  celestial:[0,.18,.42,.20,.40,.76,1,.80,.24,0],
  draconic:[0,.34,.64,.26,.52,.88,1,.65,.18,0],
 } as const;
-export const AWAKENING_PET_LIFT={celestial:7,draconic:2.5} as const;
 export function awakeningCurve(theme:keyof typeof AWAKENING_ENERGY){
  const values=AWAKENING_ENERGY[theme],phase:number[]=[0],energy:number[]=[0];
  for(let i=1;i<AWAKENING_PHASE.length;i++){
@@ -82,16 +56,6 @@ export function awakeningCurve(theme:keyof typeof AWAKENING_ENERGY){
 }
 export const AWAKENING_CURVES={celestial:awakeningCurve('celestial'),draconic:awakeningCurve('draconic')};
 
-/** Pet taps use bounded themed offsets in the existing pet-side safe zone.
- * Aetherion sends a symmetric constellation fan; Vharaxis sends rising embers. */
-export const PET_REACTION_TRAJECTORIES={
- celestial:[{x:-12,y:2,dx:-12,dy:-18},{x:0,y:-8,dx:0,dy:-25},{x:12,y:2,dx:12,dy:-18}],
- draconic:[{x:-12,y:8,dx:-7,dy:-29},{x:0,y:3,dx:4,dy:-35},{x:12,y:8,dx:10,dy:-22}],
-} as const;
-export const PET_REACTION_GLOW={celestial:{scale:1.32,opacity:.82},draconic:{scale:1.38,opacity:.88}} as const;
-
-/** Smooth, periodic lift for the existing atlas; no abrupt triangle-wave reversals. */
-export const CELESTIAL_ATLAS_LIFT=PET_IDLE_PHASE.map(t=>t===0||t===1?0:-1.5*(1-Math.cos(t*Math.PI*12))/2);
 /** Frame glows remain inside the stage while the smaller motes follow the authored edge. */
 export const RAIL_GLOW_RADIUS=17;
 export function railGlowPoint(point:readonly [number,number]):readonly [number,number]{

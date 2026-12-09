@@ -65,6 +65,7 @@ def patch_once(text, old, new, path):
     return text.replace(old, new, 1)
 
 def install(root, files, registry):
+    raise ValueError("Historical v3 pack is retired; it contains deleted Deluxe pet artwork. Verification only.")
     if not (root / ".git").exists():
         raise ValueError("Specify the root of a checked-out Veldryn repository")
     # Validate every destination before making any changes. Do not overwrite unrelated art.

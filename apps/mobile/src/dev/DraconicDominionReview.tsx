@@ -13,13 +13,13 @@ function Review(){
  const bundle=getDraconicAssets();
  if(!bundle)return <SafeAreaView style={s.root}><Text style={s.label}>Draconic artwork import required.</Text></SafeAreaView>;
  const alternate='DUNGEON_PET_ASTERFALL_001';
- const cases=[{label:'Matching Vharaxis',pet:DRACONIC_IDS.pet},{label:'Alternate pet',pet:alternate},{label:'No pet',pet:undefined}];
+ const cases=[{label:'Alternate pet',pet:alternate},{label:'No pet',pet:undefined}];
  return <SafeAreaView style={s.root}><ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <Text style={s.heading}>Draconic Dominion · Private QA</Text>
-  <View style={s.icons}><Image source={bundle.petRegular} style={s.icon}/><Image source={bundle.badge} style={s.icon}/></View>
+  <View style={s.icons}><Image source={bundle.badge} style={s.icon}/></View>
   {cases.map(({label,pet})=><View key={label} style={s.section}>
    <Text style={s.label}>{label}</Text>
-   <DraconicDominionPreview assets={bundle.scene} equippedPetId={pet} alternatePetSource={pet===alternate?petArtSource(alternate):undefined} active
+   <DraconicDominionPreview assets={bundle.scene} alternatePetSource={pet===alternate?petArtSource(alternate):undefined} active
     portrait={<ProfileIcon classId="BASTION" size={54} style={{width:'100%',height:'100%'}}/>}
     identity={<View><Text numberOfLines={1} style={s.name}>Aster Nightfall</Text><Text style={s.meta}>Dragon Sovereign</Text><Text numberOfLines={1} style={s.meta}>Lv. 50 · Knife Dancer</Text><Text style={s.meta}>142,580 CP</Text></View>}
     badges={<PlayerBadgeShowcase identity={{staff:null,supporter:false,featured:['founder','veteran','ascendant_sovereign_of_stars'],validUntilMs:Date.now()+3600000}} size={12} variant="bare"/>}

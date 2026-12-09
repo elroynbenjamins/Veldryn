@@ -4,7 +4,7 @@ import {getAbyssalReviewAssets} from '../../theme/abyssal-integration-assets';
 import {abyssalReviewTier,type AbyssalReviewSelection} from '../../core/abyssal-showcase-layout';
 
 type PreviewProps=ComponentProps<typeof AbyssalMajestyPreview>;
-type Props=Omit<PreviewProps,'assets'|'equippedPetId'|'fullSet'> & {
+type Props=Omit<PreviewProps,'assets'|'fullSet'> & {
  reviewEnabled?:boolean;
  /** Must be supplied by a trusted server grant projection or isolated QA fixture.
   * Never populate from mutable local save arrays or arbitrary profile text. */
@@ -17,5 +17,5 @@ export const AbyssalReviewScene=memo(function AbyssalReviewScene({reviewEnabled=
  const tier=abyssalReviewTier(reviewEnabled,verifiedCollectionIds,selection);
  if(tier==='hidden')return <>{props.fallback}</>;
  return <AbyssalMajestyPreview {...props} assets={getAbyssalReviewAssets().scene}
-  equippedPetId={selection.pet} fullSet={tier==='ascendant'}/>;
+  fullSet={tier==='ascendant'}/>;
 });

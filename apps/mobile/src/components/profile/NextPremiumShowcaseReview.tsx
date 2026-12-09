@@ -1,16 +1,16 @@
+import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
+import {LUXE_CENTERED_IDENTITY} from '../../core/luxe-showcase-identity-layout';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
 import {nextPremiumStandardBorderTracks} from '../../core/next-premium-standard-border';
 import {memo,useMemo,useState,type ReactNode} from 'react';
 import {Animated,Image,StyleSheet,View,type ImageSourcePropType} from 'react-native';
-import {NEXT_PREMIUM_SETS,NEXT_PREMIUM_STAGE,nextPremiumBoxes,nextPremiumStageSupported,nextPremiumPetMode,type NextPremiumSet} from '../../core/next-premium-set-review';
+import {NEXT_PREMIUM_SETS,NEXT_PREMIUM_STAGE,nextPremiumBoxes,nextPremiumStageSupported,type NextPremiumSet} from '../../core/next-premium-set-review';
 import {ORNAMENT_PHASE,sakuraV2OrnamentTracks,stormforgedV2OrnamentTracks} from '../../core/next-premium-motion-review';
 import {NEXT_ENVIRONMENT_PHASE,nextPremiumEnvironmentTracks} from '../../core/next-premium-environment-review';
 import {getNextPremiumReviewFrame} from '../../theme/next-premium-frame-review-assets';
 import {getNextPremiumReviewBackground} from '../../theme/next-premium-background-review-assets';
-import {getNextPremiumReviewPet} from '../../theme/next-premium-pet-review-assets';
 import {getNextPremiumReviewDecoration} from '../../theme/next-premium-decoration-review-assets';
 import {nextPremiumSignatureTracks} from '../../core/next-premium-signature-review';
-import {NextPremiumPetReviewSprite} from './NextPremiumPetReviewSprite';
 
 const PREMIUM_HALO=require('../../../assets/ascendant/shared/soft_glow.webp') as ImageSourcePropType;
 type Sample={x:number;y:number;opacity:number;scale:number;rotate?:number};
@@ -19,7 +19,7 @@ type Art=NonNullable<ReturnType<typeof getNextPremiumReviewDecoration>>;
 type Props={
  setId:string;width:number;fontScale:number;clock:Animated.Value;running:boolean;
  /** Review fixture explicitly supplies selections. This is not ownership validation. */
- petId?:string;alternatePetArt?:ImageSourcePropType;badgeId?:string;fullSet:boolean;
+ alternatePetArt?:ImageSourcePropType;badgeId?:string;fullSet:boolean;
  identity:ReactNode;portrait?:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;
 };
 type LayerProps={clock:Animated.Value;track:Track;phase:number[];source:ImageSourcePropType;ratio:number;spread?:number;tint?:string};
@@ -47,26 +47,36 @@ const FxLayer=memo(function FxLayer({set,art,clock,ratio,fullSet,environment}:{s
    source={track.kind==='haze'?art.haze:track.kind==='petal'||track.kind==='mote'||track.kind==='rail'?art.particle:art.glow}/>)}
  </View>;
 });
-const Stage=memo(function Stage({set,props,background,border,pet,art}:{set:NextPremiumSet;props:Props;background:ImageSourcePropType;border:ImageSourcePropType;pet:NonNullable<ReturnType<typeof getNextPremiumReviewPet>>;art:Art}){
- const {width,clock,running,petId,alternatePetArt,badgeId,fullSet,identity,portrait,badges,guild}=props;
+const Stage=memo(function Stage({set,props,background,border,art}:{set:NextPremiumSet;props:Props;background:ImageSourcePropType;border:ImageSourcePropType;art:Art}){
+ const {width,clock,running,alternatePetArt,badgeId,fullSet,identity,portrait,badges,guild}=props;
  const ratio=width/NEXT_PREMIUM_STAGE.width,height=NEXT_PREMIUM_STAGE.height*ratio;
  const b=nextPremiumBoxes(set);
+ const identityBox=alternatePetArt?b.identity:LUXE_CENTERED_IDENTITY.plate;
+ const guildBox=alternatePetArt?b.guild:LUXE_CENTERED_IDENTITY.guild;
  const box=(v:{x:number;y:number;w:number;h:number})=>({position:'absolute' as const,left:v.x*ratio,top:v.y*ratio,width:v.w*ratio,height:v.h*ratio});
- const mode=nextPremiumPetMode(set,petId,!!alternatePetArt);
- const synchronized=fullSet&&mode==='matching'&&badgeId===set.badge;
+ const synchronized=fullSet;
+ const palette=set.motion==='petal-waltz'?{plate:'#261625',outline:'#b26a94',portrait:'#f5a6c8',guild:'#362033'}:{plate:'#101e30',outline:'#47779e',portrait:'#63cfff',guild:'#182a40'};
+ const plateStyle={backgroundColor:palette.plate,borderColor:palette.outline,borderWidth:1,borderRadius:6};
+ const centered=!alternatePetArt;
  return <View style={[s.stage,{width,height}]}>
   <Image accessible={false} source={background} resizeMode="stretch" fadeDuration={0} style={s.cover}/>
   {running&&<FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet={synchronized} environment/>}
-  {mode==='matching'&&<View pointerEvents="box-none" style={box(b.pet)}>
-   <NextPremiumPetReviewSprite source={pet.showcase} atlas={pet.atlas} clock={clock} width={b.pet.w*ratio} height={b.pet.h*ratio} running={running} reactionTheme={set.motion} reactionLabel={set.petName}/>
-  </View>}
-  {mode==='alternate'&&alternatePetArt&&<Image accessible={false} source={alternatePetArt} resizeMode="contain" fadeDuration={0} style={box(b.alternatePet)}/>}
-  <View style={[box(b.identity),s.identity]}>
-   {portrait!=null&&<View style={{width:36*ratio,height:36*ratio,flexShrink:0}}>{portrait}</View>}
-   <View style={s.identityContent}>{identity}{badges!=null&&<View style={s.badges}>{badges}</View>}</View>
-   {badges==null&&badgeId===set.badge&&<Image accessible accessibilityLabel={set.badgeName} source={art.badge} resizeMode="contain" fadeDuration={0} style={{width:24*ratio,height:24*ratio}}/>}
-  </View>
-  {guild!=null&&<View style={[box(b.guild),s.guild]}>{guild}</View>}
+  {alternatePetArt&&<Image accessible={false} source={alternatePetArt} resizeMode="contain" fadeDuration={0} style={box(b.alternatePet)}/>}
+  <UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>
+   {centered?<>
+    <View pointerEvents="none" style={[box(LUXE_CENTERED_IDENTITY.plate),plateStyle]}/>
+    {portrait!=null&&<View style={[box(LUXE_CENTERED_IDENTITY.portrait),s.portrait,{borderColor:palette.portrait,backgroundColor:palette.plate}]}>{portrait}</View>}
+    <View style={[box(LUXE_CENTERED_IDENTITY.identity),s.protectedIdentity]}>{identity}</View>
+    <View style={[box(LUXE_CENTERED_IDENTITY.badges),s.badges]}>
+     {badges??(badgeId===set.badge?<Image accessible accessibilityLabel={set.badgeName} source={art.badge} resizeMode="contain" fadeDuration={0} style={{width:18*ratio,height:18*ratio}}/>:null)}
+    </View>
+   </>:<View style={[box(identityBox),s.identity,plateStyle]}>
+    {portrait!=null&&<View style={[s.portrait,{width:40*ratio,height:40*ratio,borderColor:palette.portrait,backgroundColor:palette.plate,flexShrink:0}]}>{portrait}</View>}
+    <View style={s.identityContent}>{identity}{badges!=null&&<View style={s.badges}>{badges}</View>}</View>
+    {badges==null&&badgeId===set.badge&&<Image accessible accessibilityLabel={set.badgeName} source={art.badge} resizeMode="contain" fadeDuration={0} style={{width:18*ratio,height:18*ratio}}/>}
+   </View>}
+  </UltraLuxeIdentityMotionProvider>
+  {guild!=null&&<View style={[box(guildBox),s.guild,{backgroundColor:palette.guild,borderColor:palette.outline,borderWidth:1}]}>{guild}</View>}
   <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
    <Image accessible={false} source={border} resizeMode="stretch" fadeDuration={0} style={s.cover}/>
    {running&&<FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet={synchronized} environment={false}/>}
@@ -81,10 +91,9 @@ export const NextPremiumShowcaseReview=memo(function NextPremiumShowcaseReview(p
  if(!set||!nextPremiumStageSupported(props.width,props.fontScale))return <>{props.fallback}</>;
  const background=getNextPremiumReviewBackground(set.background,'wide');
  const border=getNextPremiumReviewFrame(set.border,'showcase');
- const pet=getNextPremiumReviewPet(set.pet);
  const art=getNextPremiumReviewDecoration(set.id);
- if(!background||!border||!pet||!art)return <>{props.fallback}</>;
- return <Stage set={set} props={props} background={background} border={border} pet={pet} art={art}/>;
+ if(!background||!border||!art)return <>{props.fallback}</>;
+ return <Stage set={set} props={props} background={background} border={border} art={art}/>;
 });
 /** Ordinary profile frame: only six native nodes, mapped to the same
  * segmented artwork and safe rails as ProfileFrameOverlay. */
@@ -108,7 +117,9 @@ const s=StyleSheet.create({
  cover:{position:'absolute',top:0,left:0,width:'100%',height:'100%'},
  fx:{position:'absolute',top:0,left:0},
  identity:{flexDirection:'row',alignItems:'center',paddingHorizontal:4,backgroundColor:'rgba(8,10,20,0.70)',borderRadius:5},
- identityContent:{flex:1,minWidth:0},
- badges:{alignItems:'flex-start'},
+ portrait:{overflow:'hidden',borderWidth:1,borderRadius:5},
+ protectedIdentity:{overflow:'hidden'},
+ identityContent:{flex:1,minWidth:0,overflow:'hidden'},
+ badges:{alignItems:'flex-start',justifyContent:'center',overflow:'hidden'},
  guild:{justifyContent:'center',paddingHorizontal:4,backgroundColor:'rgba(8,10,20,0.70)',borderRadius:4},
 });

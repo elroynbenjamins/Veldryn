@@ -9,12 +9,9 @@ const draconicRegistry=fs.readFileSync(path.join(__dirname,'../src/theme/draconi
 const files=[
  'celestial_background_wide.webp',
  'celestial_border.webp',
- 'celestial_pet_showcase.webp',
  'celestial_orrery.webp',
  'celestial_star.webp',
  'celestial_corona.webp',
- 'celestial_fallback_glow.webp',
- 'aetherion_runtime.webp',
  'sovereign_badge_32.webp',
  'sovereign_badge_64.webp',
 ];

@@ -13,7 +13,7 @@ export type NextPremiumScope={accountId:string;characterId:string};
 export type NextPremiumGrantSnapshot={accountId:string;collectionIds:readonly string[]};
 export type NextPremiumOwnedPieces={
  accountId:string;characterId:string;
- backgrounds:readonly string[];borders:readonly string[];pets:readonly string[];
+ backgrounds:readonly string[];borders:readonly string[];
  titles:readonly string[];badges:readonly string[];icons:readonly string[];nameStyles:readonly string[];
 };
 export type NextPremiumReadiness={wardrobe:boolean;iconArt:boolean;namePresets:boolean};
@@ -28,14 +28,14 @@ function sameScope(a:NextPremiumScope,b:NextPremiumScope){
 function has(ids:readonly string[]|undefined,id:string){return Array.isArray(ids)&&ids.includes(id);}
 function projectedSets(scope:NextPremiumScope,grant:NextPremiumGrantSnapshot|undefined,pieces:NextPremiumOwnedPieces|undefined){
  if(!grant||!pieces||grant.accountId!==scope.accountId||!sameScope(scope,pieces))return [];
- return NEXT_PREMIUM_SETS.filter(s=>has(grant.collectionIds,s.id)&&has(pieces.backgrounds,s.background)&&has(pieces.borders,s.border)&&has(pieces.pets,s.pet)&&has(pieces.titles,s.title)&&has(pieces.badges,s.badge));
+ return NEXT_PREMIUM_SETS.filter(s=>has(grant.collectionIds,s.id)&&has(pieces.backgrounds,s.background)&&has(pieces.borders,s.border)&&has(pieces.titles,s.title)&&has(pieces.badges,s.badge));
 }
 export function nextPremiumOwnedSets(scope:NextPremiumScope,grant:NextPremiumGrantSnapshot|undefined,pieces:NextPremiumOwnedPieces|undefined,ready:NextPremiumReadiness=NEXT_PREMIUM_REVIEW_READINESS){
  return ready.wardrobe?projectedSets(scope,grant,pieces):[];
 }
 export function nextPremiumQuickSets(scope:NextPremiumScope,grant:NextPremiumGrantSnapshot|undefined,pieces:NextPremiumOwnedPieces|undefined,ready:NextPremiumReadiness=NEXT_PREMIUM_REVIEW_READINESS):QuickCosmeticSet[]{
  return nextPremiumOwnedSets(scope,grant,pieces,ready).map(s=>({id:s.id,name:s.name,accent:s.colors[0],choices:[{
-  id:s.id,name:s.name,namePresetId:s.nameStyle,patch:{scene:s.background,frame:s.border,pet:s.pet,title:s.titleName,effect:''},
+  id:s.id,name:s.name,namePresetId:s.nameStyle,patch:{scene:s.background,frame:s.border,effect:''},
  }]}));
 }
 /** Character-only draft helper; full set callers must use nextPremiumFullSetPlan.
@@ -51,7 +51,7 @@ export function nextPremiumPatchAllowed(scope:NextPremiumScope,requested:NextPre
  const owned=nextPremiumOwnedSets(scope,grant,pieces,ready);
  return NEXT_PREMIUM_SETS.every(s=>{
   if(patch.effect===s.showcase)return false; // implicit signature, never an equipable legacy effect
-  const referenced=patch.scene===s.background||patch.frame===s.border||patch.pet===s.pet||patch.title?.trim().toLowerCase()===s.titleName.toLowerCase();
+  const referenced=patch.scene===s.background||patch.frame===s.border||patch.title?.trim().toLowerCase()===s.titleName.toLowerCase();
   if(referenced&&!owned.some(o=>o.id===s.id))return false;
   return patch.icon!==s.icon||(ready.iconArt&&owned.some(o=>o.id===s.id)&&has(pieces?.icons,s.icon));
  });
@@ -63,7 +63,6 @@ export function appendNextPremiumWardrobe(categories:WardrobeCategory[],equipped
   const result:WardrobeRow[]=[
    {kind:'scene',id:s.background,name:s.backgroundName,group:'Ascendant',unlocked:true,equipped:equipped.scene===s.background},
    {kind:'frame',id:s.border,name:s.borderName,group:'Ascendant',unlocked:true,equipped:equipped.frame===s.border},
-   {kind:'pet',id:s.pet,name:s.petName,group:'Ascendant',unlocked:true,equipped:equipped.pet===s.pet},
    {kind:'title',id:s.title,name:s.titleName,group:'Ascendant',unlocked:true,equipped:equipped.title===s.titleName},
   ];
   if(ready.iconArt&&has(pieces?.icons,s.icon))result.push({kind:'icon',id:s.icon,name:NEXT_PREMIUM_PRESTIGE.find(p=>p.id===s.id)!.iconName,group:'Ascendant',unlocked:true,equipped:equipped.icon===s.icon});
@@ -88,7 +87,7 @@ export function nextPremiumPublicShowcase(selection:NextPremiumAppearance,allowe
  if(!enabled)return undefined;
  const row=NEXT_PREMIUM_SETS.find(s=>has(allowed,s.id)&&selection.background===s.background&&selection.border===s.border);
  if(!row||selection.effect&&selection.effect!==row.showcase)return undefined;
- const fullSet=selection.pet===row.pet&&selection.verifiedTitleId===row.title&&has(selection.displayedBadges,row.badge);
+ const fullSet=true;
  return {id:row.id,fullSet};
 }
 export function nextPremiumReservedTitle(text:string|undefined){
@@ -116,13 +115,12 @@ export function sanitizeNextPremiumAppearance(selection:NextPremiumAppearance,al
  const allowedRow=(id:string)=>enabled&&has(allowed,id);
  const background=NEXT_PREMIUM_SETS.find(s=>s.background===selection.background);
  const border=NEXT_PREMIUM_SETS.find(s=>s.border===selection.border);
- const pet=NEXT_PREMIUM_SETS.find(s=>s.pet===selection.pet);
  const title=NEXT_PREMIUM_SETS.find(s=>s.title===selection.verifiedTitleId);
  const effect=NEXT_PREMIUM_SETS.find(s=>s.showcase===selection.effect);
  return {...selection,
   background:background&&!allowedRow(background.id)?'asterfall-night':selection.background,
   border:border&&!allowedRow(border.id)?undefined:selection.border,
-  pet:pet&&!allowedRow(pet.id)?undefined:selection.pet,
+  pet:selection.pet,
   verifiedTitleId:title&&!allowedRow(title.id)?undefined:selection.verifiedTitleId,
   effect:effect&&!allowedRow(effect.id)?undefined:selection.effect,
   displayedBadges:selection.displayedBadges.filter(id=>{

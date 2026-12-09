@@ -2,9 +2,7 @@ import type {GameState} from './types';
 import type {WardrobeEquipped} from './profile-wardrobe';
 import {PROFILE_COSMETIC_WARDROBE_COLLECTIONS,profileCosmeticCollectionOwnership} from '../content/profile-cosmetic-store';
 import {PREMIUM_PROFILE_COSMETICS} from './profile-premium-cosmetics';
-import {CELESTIAL_IDS} from './ascendant-cosmetics';
 import {DRACONIC_IDS} from './draconic-showcase-layout';
-import {ownedUltraLuxeTitles} from './ultra-luxe-titles';
 import {profileAnimatedCosmeticsEnabled} from './profile-cosmetic-access';
 import {ultraLuxeFullSetNamePreset} from './ultra-luxe-full-set-name';
 import type {UltraLuxeGradientId} from './ultra-luxe-name-gradients';
@@ -13,7 +11,6 @@ import {wave2SetFor,wave2Complete} from './profile-cosmetic-wave2';
 export type QuickSetChoice={id:string;name:string;patch:Partial<WardrobeEquipped>;namePresetId?:UltraLuxeGradientId};
 export type QuickCosmeticSet={id:string;name:string;accent:string;choices:QuickSetChoice[]};
 const READY_LUXE=[
- {catalogue:'celestial-sovereign',ids:CELESTIAL_IDS,title:'ascendant-celestial-title'},
  {catalogue:'draconic-dominion',ids:DRACONIC_IDS,title:'ascendant-draconic-title'},
 ] as const;
 
@@ -39,11 +36,9 @@ export function quickCosmeticSets(state:GameState):QuickCosmeticSet[]{
   const pick=(owned:readonly string[]|undefined,authored:string,legacy:string)=>owned?.includes(authored)?authored:owned?.includes(legacy)?legacy:undefined;
   const scene=pick(a.unlockedProfileBackgroundIds,def.ids.background,row.backgroundId);
   const frame=pick(a.unlockedProfileBorderIds,def.ids.border,row.borderId);
-  const pet=pick(a.unlockedCosmeticPetIds,def.ids.pet,row.petId);
-  if(!scene||!frame||!pet)continue;
-  const title=ownedUltraLuxeTitles(state).find(t=>t.id===def.title);
+  if(!scene||!frame)continue;
   sets.push({id:row.id,name:row.name,accent:row.accent,choices:[{
-   id:row.id,name:row.name,namePresetId:ultraLuxeFullSetNamePreset(row.id),patch:{scene,frame,effect:row.effectId,pet,...(title?{title:title.name}:{})},
+   id:row.id,name:row.name,namePresetId:ultraLuxeFullSetNamePreset(row.id),patch:{scene,frame,effect:row.effectId},
   }]});
  }
  return sets;

@@ -45198,6 +45198,35 @@ function companionCombatContribution(state) {
 }
 var COMBAT_COMPANION_IDS = COMBAT_COMPANIONS.map((entry2) => entry2.id);
 
+// ../apps/mobile/src/core/account-exploration-progress.ts
+init_progression();
+function normalizeAccountExplorationProgress(value) {
+  if (!value || typeof value !== "object") return;
+  const v = value;
+  if (v.version !== 1 || typeof v.accountId !== "string" || !v.accountId || v.accountId.length > 128 || typeof v.xp !== "number" || !Number.isSafeInteger(v.xp) || v.xp < 0 || typeof v.retainedSlots !== "number" || !Number.isInteger(v.retainedSlots) || v.retainedSlots < 1 || v.retainedSlots > 5) return;
+  return { version: 1, accountId: v.accountId, xp: v.xp, retainedSlots: v.retainedSlots };
+}
+function accountExplorationProgress(state) {
+  const p = normalizeAccountExplorationProgress(state.account.explorationProgress);
+  return p && state.account.longTermAccountScopeId === p.accountId ? p : void 0;
+}
+function explorationSkillView(state) {
+  const p = accountExplorationProgress(state);
+  return p ? { skillId: "exploration", xp: p.xp, level: levelFromXp(p.xp) } : state.skills.find((s2) => s2.skillId === "exploration") ?? { skillId: "exploration", xp: 0, level: 1 };
+}
+function gatheringActivityKind(kind) {
+  return kind === "mining" || kind === "woodcutting" || kind === "fishing" || kind === "herbalism";
+}
+function normalizeExplorationGatheringLevel(value) {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 100 ? value : void 0;
+}
+function explorationGatheringLevel(state) {
+  if (accountExplorationProgress(state) && gatheringActivityKind(state.activity?.kind)) {
+    return normalizeExplorationGatheringLevel(state.activity?.explorationGatheringLevel) ?? normalizeExplorationGatheringLevel(state.skills.find((s2) => s2.skillId === "exploration")?.level) ?? 1;
+  }
+  return explorationSkillView(state).level;
+}
+
 // ../apps/mobile/src/core/equipment-vendor-value.ts
 var forgeGoldCostByItemId = new Map(V33_EQUIPMENT_RECIPES.map((recipe2) => [recipe2.output.itemId, recipe2.gold]));
 
@@ -49504,7 +49533,7 @@ function characterPermanentMultipliers(state) {
   let result = { ...BASE };
   const c = state.character;
   if (!c) return result;
-  const explorationLevel = state.skills.find((skill2) => skill2.skillId === "exploration")?.level ?? 1;
+  const explorationLevel = explorationGatheringLevel(state);
   result = merge(result, { ...BASE, gatheringSpeedMultiplier: 1 + explorationGatheringSpeedBonus(explorationLevel) });
   for (const blessing of selectedFaithBlessings(state)) {
     if (blessing.family === "attack") result = merge(result, { ...BASE, attackMultiplier: 1 + blessing.bonus, combatPowerMultiplier: 1 + blessing.bonus });

@@ -1,0 +1,45 @@
+name: Legacy Exploration settlement preview (operator only)
+on:
+  push:
+    branches: ['ops/legacy-exploration-settlement-20261209']
+    paths:
+      - 'tools/legacy-exploration-drain.mjs'
+      - '.github/workflows/legacy-exploration-drain-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/ops/legacy-exploration-settlement-20261209'
+    environment: supabase-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      LEGACY_DRAIN_GRANT_AUTHORITY: ${{ vars.ULTRA_LUXE_GRANT_AUTHORITY }}
+      LEGACY_DRAIN_PROJECT: nyjwigipamnvpdvpauuv
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Confirm reviewed legacy engine baseline
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor 6e00f5c2a763b02159de3040018fb8c441d6ec30 HEAD
+          test -z "$(git diff --name-only 6e00f5c2a763b02159de3040018fb8c441d6ec30 HEAD | grep -Ev '^(tools/legacy-exploration-drain\.mjs|\.github/workflows/legacy-exploration-drain-preview\.yml|docs/operations/2026-12-09-legacy-exploration-drain\.md)$' || true)"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - run: pnpm --dir backend exec tsc -p tsconfig.online.json
+      - run: node tools/legacy-exploration-drain.mjs --self-test
+      - name: Preview production settlement only (no commit)
+        run: node tools/legacy-exploration-drain.mjs

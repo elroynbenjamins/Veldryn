@@ -6,7 +6,8 @@ import type {ScoutLedger} from '../../apps/mobile/src/core/exploration-scouting-
 import type {AccountExploration} from '../../apps/mobile/src/core/exploration-account-review';
 import type {ScoutState} from '../../apps/mobile/src/core/exploration-scouting-review';
 import {companionOwned} from '../../apps/mobile/src/core/companion-runtime';
-import {routeRewards} from '../../apps/mobile/src/core/game';
+import {routeRewards,refreshQuests} from '../../apps/mobile/src/core/game';
+import {SCOUT_ROUTES} from '../../apps/mobile/src/core/exploration-scouting-review';
 import {GATHERING} from '../../apps/mobile/src/content/skills';
 import {ITEMS} from '../../apps/mobile/src/content/items';
 import type {ScoutingTransactionState} from './scouting-settlement-transaction-review';
@@ -52,6 +53,15 @@ export function applyScoutingGameReview(game:GameState,before:ScoutingTransactio
  // Read-only route claims never manufacture material changes. Camp deltas are
  // applied to the real inventory/bank/companion storage, not a second wallet.
  let result:GameState={...game,character:{...game.character!,gold:amount(next.gold)}};
+ // Only newly settled, character-scoped route discoveries enter the canonical
+ // game save. Account collection and inherited travel are never map discoveries.
+ // The existing world/quest reducers retain their normal combat and boss gates.
+ const previous=b.characters[id]?.discoveredRouteIds,discovered=a.characters[id]?.discoveredRouteIds;
+ if(!previous||!discovered||previous.some(route=>!discovered.includes(route)))return fail('discovery_regression');
+ if(Object.keys(b.characters).length!==Object.keys(a.characters).length||Object.keys(b.characters).some(cid=>cid!==id&&!same(b.characters[cid],a.characters[cid])))return fail('foreign_discovery_change');
+ const newlyMapped=discovered.filter(route=>!previous.includes(route));
+ if(newlyMapped.some(route=>!SCOUT_ROUTES.some(r=>r.released&&r.legacyId===route)))return fail('unreleased_discovery');
+ if(newlyMapped.length)result=refreshQuests({...result,exploredRouteIds:[...new Set([...(game.exploredRouteIds??[]),...newlyMapped])]});
  const materials={...(game.account.companionMaterials??{})};
  let inventory=game.inventory.stacks.map(x=>({...x})),bank=game.bank.stacks.map(x=>({...x}));
  const loot:{itemId:string;quantity:number}[]=[];

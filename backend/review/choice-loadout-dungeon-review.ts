@@ -44,7 +44,7 @@ export function freezeChoiceDungeonRosterReviewV2(input:{runId:string;readyCheck
 type RoomRequest={nodeId:string;encounterRevision:number;stateRevision:number;contentVersion:string;balanceVersion:string;encounter:Omit<CombatInput,'players'|'initialPlayerState'>;enemies:readonly ChoiceEnemySource[]};
 export type ChoiceDungeonRoomReceiptV2={schema:'choice-dungeon-room-review-v1';runId:string;rosterDigest:string;nodeId:string;encounterRevision:number;stateRevision:number;inputDigest:string;effectDigest:string;previousReceiptDigest:string|null;victory:boolean;reason:string;durationMs:number;eventDigest:string;carry:Record<string,PersistentActorState>;digest:string};
 type Proof={rosterDigest:string;previousReceiptDigest:string|null;roomDigest:string;compiledDigest:string;effectDigest:string;normalizationDigest:string};
-function validateRoster(roster:ChoiceDungeonRosterReviewV2){
+export function validateChoiceDungeonRosterReviewV2(roster:ChoiceDungeonRosterReviewV2){
  const {digest:hashValue,...body}=roster;
  if(roster.schema!=='choice-dungeon-roster-review-v1'||!hash(hashValue)||digest(body)!==hashValue||!id(roster.runId)||roster.members.length!==4)return fail('roster_integrity');
  for(const m of roster.members){
@@ -56,7 +56,7 @@ function validateRoster(roster:ChoiceDungeonRosterReviewV2){
 export function simulateChoiceDungeonRoomReviewV2(rosterInput:ChoiceDungeonRosterReviewV2,requestInput:RoomRequest,previousInput:ChoiceDungeonRoomReceiptV2|null,verify:(proof:Proof)=>boolean,reviewOnly=false){
  enabled(reviewOnly);if(typeof verify!=='function')return fail('proof');
  const roster=detached(rosterInput),request=detached(requestInput),previous=previousInput?detached(previousInput):null;
- validateRoster(roster);
+ validateChoiceDungeonRosterReviewV2(roster);
  if(!id(request.nodeId)||!Number.isSafeInteger(request.encounterRevision)||request.encounterRevision<1||!Number.isSafeInteger(request.stateRevision)||request.stateRevision<1||
   !id(request.contentVersion)||!id(request.balanceVersion)||(request.encounter as CombatInput).initialPlayerState!==undefined||request.encounter.enemyDamageProfile!==undefined)return fail('room_scope');
  if(previous){

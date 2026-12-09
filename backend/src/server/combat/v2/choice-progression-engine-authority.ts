@@ -207,6 +207,43 @@ export function prepareChoicePartyRoomReviewV2(
  issued.set(token,Object.freeze({digest,profiles:profile.profiles}));
  return {input:final,authority:token};
 }
+/** Rebind only inside the private, digest-pinned dungeon domain adapter.
+ * The room pipeline has already applied boons, artifacts, tonic effects,
+ * safety AI and companion counters to the once-normalized party. Do not
+ * reapply tree or talent stats. Enemies must be the same authored scaled
+ * definitions that produced the room profiles. */
+export function bindChoicePartyDomainRoomReviewV2(
+ baseline:ReturnType<typeof prepareChoicePartyRoomReviewV2>,room:CombatInput,
+ verify:(proof:{baselineDigest:string;roomDigest:string})=>boolean,reviewOnly=false,
+):ChoiceEngineAuthority{
+ if(reviewOnly!==true||process.env.NODE_ENV==='production'||typeof verify!=='function')return fail('party_review_disabled');
+ const scope=issued.get(baseline.authority);
+ if(!scope||scope.digest!==enemyV2SnapshotDigest(baseline.input)||baseline.input.players.length!==4||room.players.length!==4||
+  room.enemyDamageProfile!==undefined||room.seed!==baseline.input.seed||enemyV2SnapshotDigest(room.enemies)!==enemyV2SnapshotDigest(baseline.input.enemies))return fail('party_domain_scope');
+ const ids=new Set<string>(),profiles=new Map(scope.profiles);
+ for(const actor of room.players){
+  const before=baseline.input.players.find(p=>p.id===actor.id);
+  if(!before||ids.has(actor.id)||actor.team!==before.team||actor.role!==before.role||actor.classId!==before.classId||actor.level!==before.level||
+   enemyV2SnapshotDigest(actor.combatV2)!==enemyV2SnapshotDigest(before.combatV2)||
+   actor.abilities.some(a=>!before.abilities.some(b=>a.id===b.id))||
+   Object.values(actor.stats).some(v=>typeof v!=='number'||!Number.isFinite(v)))return fail('party_domain_actor');
+  ids.add(actor.id);
+  const p=profiles.get(actor.id);if(!p)return fail('party_domain_profile');
+  profiles.set(actor.id,Object.freeze({...p,ordinaryIds:ordinaryIds(actor)}));
+ }
+ if(!room.initialPlayerState||Object.keys(room.initialPlayerState).length!==4)return fail('party_domain_carry');
+ for(const actor of room.players){
+  const c=room.initialPlayerState[actor.id];
+  if(!c||!Number.isFinite(c.hp)||c.hp<0||typeof c.downed!=='boolean'||c.downed!==(c.hp===0)||
+   !Number.isFinite(c.basicAttackRemainingMs)||c.basicAttackRemainingMs<0||!c.cooldownRemainingMs||
+   Object.entries(c.cooldownRemainingMs).some(([k,v])=>!baseline.input.players.find(p=>p.id===actor.id)!.abilities.some(a=>a.id===k)||!Number.isFinite(v)||v<0))return fail('party_domain_carry');
+ }
+ const digest=enemyV2SnapshotDigest(room),proof={baselineDigest:scope.digest,roomDigest:digest};
+ let verified=false;try{verified=verify(Object.freeze(proof))===true;}catch{}
+ if(!verified||enemyV2SnapshotDigest(room)!==digest)return fail('party_domain_unverified');
+ const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;
+ issued.set(token,Object.freeze({digest,profiles}));return token;
+}
 export function authorizeChoiceEngineV2(input:CombatInput,token?:ChoiceEngineAuthority):ReadonlyMap<string,ChannelProfile>{
  if(token===undefined)return new Map();
  const scope=token&&issued.get(token);

@@ -6,12 +6,14 @@ import {assertEquipmentCraftingV2Released} from '../equipment-crafting-v2-gate';
 import {resolveEquipmentV2DraftCommand,runEquipmentV2Command,V2DraftCraftError,
  type V2DraftContext,type V2DraftSnapshot} from '../equipment-crafting-v2-transaction';
 
-assert.equal(V2_SERVER_PIECES.length,169,'Server only knows canonical 169 normal hidden item templates');
-assert.equal(V2_SERVER_RECIPES.length,338,'Historical recipe rows retained for receipt verification');
-assert.equal(new Set(V2_SERVER_PIECES.map(x=>x.id)).size,169);
-assert.equal(new Set(V2_SERVER_RECIPES.map(x=>x.id)).size,338);
-assert.equal(V2_SERVER_LAUNCH_RECIPES.length,169);
-assert.equal(new Set(V2_SERVER_LAUNCH_RECIPES.map(x=>x.pieceId)).size,169);
+assert.equal(V2_SERVER_PIECES.length,94,'Server only knows 94 retained canonical hidden item templates');
+assert.equal(V2_SERVER_RECIPES.length,188,'Retained recipe rows available for receipt verification');
+assert.equal(new Set(V2_SERVER_PIECES.map(x=>x.id)).size,94);
+assert.equal(new Set(V2_SERVER_RECIPES.map(x=>x.id)).size,188);
+assert.equal(V2_SERVER_LAUNCH_RECIPES.length,94);
+assert.equal(new Set(V2_SERVER_LAUNCH_RECIPES.map(x=>x.pieceId)).size,94);
+assert.ok(V2_SERVER_PIECES.every(p=>!/^EQ2_(EXP_|SOLO_|ALT_(?!WEAPON))/.test(p.id)));
+for(const p of V2_SERVER_PIECES)assert.deepEqual(V2_SERVER_RECIPES.filter(r=>r.pieceId===p.id).map(r=>r.route).sort(),['alternate','foundation']);
 assert.ok(V2_SERVER_LAUNCH_RECIPES.every(r=>r.route==='foundation'&&v2ServerLaunchRecipeAllowed(r.id)));
 assert.ok(V2_SERVER_RECIPES.filter(r=>r.route==='alternate').every(r=>!v2ServerLaunchRecipeAllowed(r.id)&&v2ServerRecipeAndPiece(r.id)));
 for(const recipe of V2_SERVER_RECIPES){

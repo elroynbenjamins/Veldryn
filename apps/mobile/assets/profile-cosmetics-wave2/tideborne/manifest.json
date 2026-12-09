@@ -1,5 +1,5 @@
 {
-  "status": "review-only; refined rails, not production-approved",
+  "status": "Owner-approved replacement frame; native QA pending",
   "sourceFrame": [
     768,
     432
@@ -13,75 +13,123 @@
   "glows": [
     {
       "name": "top-pearl",
-      "x": 0.50065,
-      "y": 0.09049,
+      "x": 0.5,
+      "y": 0.05092592592592592,
       "sizeDp": 9,
       "periodMs": 3200,
       "phaseMs": 0,
-      "peakOpacity": 0.86
+      "peakOpacity": 0.86,
+      "sourceRect": [
+        374,
+        12,
+        20,
+        20
+      ]
     },
     {
       "name": "upper-right",
-      "x": 0.95828,
-      "y": 0.06032,
+      "x": 0.9700520833333334,
+      "y": 0.04398148148148148,
       "sizeDp": 8,
       "periodMs": 3300,
       "phaseMs": 550,
-      "peakOpacity": 0.86
+      "peakOpacity": 0.86,
+      "sourceRect": [
+        735,
+        9,
+        20,
+        20
+      ]
     },
     {
       "name": "right-pearl",
-      "x": 0.97262,
-      "y": 0.529,
+      "x": 0.9752604166666666,
+      "y": 0.4791666666666667,
       "sizeDp": 9,
       "periodMs": 3100,
       "phaseMs": 1100,
-      "peakOpacity": 0.86
+      "peakOpacity": 0.86,
+      "sourceRect": [
+        739,
+        197,
+        20,
+        20
+      ]
     },
     {
       "name": "lower-right",
-      "x": 0.95567,
-      "y": 0.93968,
+      "x": 0.9700520833333334,
+      "y": 0.9560185185185185,
       "sizeDp": 8,
       "periodMs": 3500,
       "phaseMs": 1700,
-      "peakOpacity": 0.86
+      "peakOpacity": 0.86,
+      "sourceRect": [
+        735,
+        403,
+        20,
+        20
+      ]
     },
     {
       "name": "bottom-pearl",
-      "x": 0.50065,
-      "y": 0.96984,
+      "x": 0.5,
+      "y": 0.9490740740740741,
       "sizeDp": 9,
       "periodMs": 3200,
       "phaseMs": 2300,
-      "peakOpacity": 0.86
+      "peakOpacity": 0.86,
+      "sourceRect": [
+        374,
+        400,
+        20,
+        20
+      ]
     },
     {
       "name": "lower-left",
-      "x": 0.04433,
-      "y": 0.93968,
+      "x": 0.029947916666666668,
+      "y": 0.9560185185185185,
       "sizeDp": 8,
       "periodMs": 3500,
       "phaseMs": 2900,
-      "peakOpacity": 0.86
+      "peakOpacity": 0.86,
+      "sourceRect": [
+        13,
+        403,
+        20,
+        20
+      ]
     },
     {
       "name": "left-pearl",
-      "x": 0.02347,
-      "y": 0.529,
+      "x": 0.024739583333333332,
+      "y": 0.4791666666666667,
       "sizeDp": 9,
       "periodMs": 3100,
       "phaseMs": 3500,
-      "peakOpacity": 0.86
+      "peakOpacity": 0.86,
+      "sourceRect": [
+        9,
+        197,
+        20,
+        20
+      ]
     },
     {
       "name": "upper-left",
-      "x": 0.04433,
-      "y": 0.06032,
+      "x": 0.029947916666666668,
+      "y": 0.04398148148148148,
       "sizeDp": 8,
       "periodMs": 3300,
       "phaseMs": 4100,
-      "peakOpacity": 0.86
+      "peakOpacity": 0.86,
+      "sourceRect": [
+        13,
+        9,
+        20,
+        20
+      ]
     }
   ],
   "tracks": [
@@ -255,8 +303,8 @@
         432
       ],
       "mode": "RGBA",
-      "sha256": "3081cea90fc8f32376accf937786fc9f67fe119bc04f510bcf399c8490a4705f",
-      "bytes": 74721
+      "sha256": "e1bae3f463f79ed821577c843897d9df2125ab8b71925eec948d4b07bbf70871",
+      "bytes": 186012
     },
     "seafoam.png": {
       "size": [
@@ -286,7 +334,13 @@
       "bytes": 2411
     }
   },
-  "reviewMetrics": [
+  "portraitReview": {
+    "decorativeBorder": "none intended",
+    "change": "edge crop to remove concept-sheet corner trim; original item IDs and backgrounds retained",
+    "nativeReview": "pending"
+  },
+  "portraitTreatment": "Regenerated borderless transparent bust candidates; same collection identity and IDs; native visual approval pending.",
+  "historicalReviewMetrics": [
     {
       "size": [
         260,
@@ -341,11 +395,5 @@
         "side_rail_midspan_px": 16
       }
     }
-  ],
-  "portraitReview": {
-    "decorativeBorder": "none intended",
-    "change": "edge crop to remove concept-sheet corner trim; original item IDs and backgrounds retained",
-    "nativeReview": "pending"
-  },
-  "portraitTreatment": "Regenerated borderless transparent bust candidates; same collection identity and IDs; native visual approval pending."
+  ]
 }

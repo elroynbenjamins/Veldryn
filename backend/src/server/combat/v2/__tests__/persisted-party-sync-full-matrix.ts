@@ -257,6 +257,32 @@ for(const specIndex of [0,1] as const)
         links:(sync.synchronizationReview?.active??[]).map(link=>link.id),
         baseline:terminal(base.combat),synchronized:terminal(sync.combat)});
     }
+    // A matched victory loss is not necessarily a survival failure. Compare
+    // the same frozen build, seed and roster in an extended diagnostic window,
+    // and the existing versioned full-range RNG review. Never replace the
+    // original 30s outcomes or their mandatory zero-loss assertion.
+    if(reviewWindowMs===30000&&base.combat.victory&&!sync.combat.victory){
+      const extended={...input,maxDurationMs:45000};
+      const longerBase=simulateUnifiedEquipmentPersistedPartyCombatV2(extended,builds,runtime,party,true,false,'tactical',requestedRngReviewPolicy);
+      const longerSync=simulateUnifiedEquipmentPersistedPartyCombatV2(extended,builds,runtime,party,true,true,'tactical',requestedRngReviewPolicy);
+      const summary=(r:CombatResult)=>({reason:r.reason,durationMs:r.durationMs,enemyHp:r.enemies.reduce((n,e)=>n+e.hp,0),playerHp:partyHp(r)});
+      console.log('PERSISTED_SYNC_LOSS_WINDOW '+JSON.stringify({caseId,seed,rngEvidencePolicy,originalWindowMs:reviewWindowMs,extendedWindowMs:extended.maxDurationMs,baseline:summary(longerBase.combat),synchronized:summary(longerSync.combat),releaseApproved:false}));
+      const originalTrace=diagnose(base.combat,sync.combat);
+      console.log('PERSISTED_SYNC_LOSS_TRACE '+JSON.stringify({caseId,seed,rngEvidencePolicy,firstActionDivergence:originalTrace.firstActionDivergence,baseline:originalTrace.base.players,synchronized:originalTrace.sync.players}));
+      if(balanceVersion!==PARTY_V2_FULL_RANGE_BALANCE_REVIEW){
+        const versionedParty={...party,balanceVersion:PARTY_V2_FULL_RANGE_BALANCE_REVIEW,
+          verifyPersisted: (binding,sources,digest)=>binding.combatInputDigest===digest&&binding.partyId===readyCheck.partyId&&binding.rosterRevision===readyCheck.rosterRevision&&binding.balanceVersion===PARTY_V2_FULL_RANGE_BALANCE_REVIEW&&sources.length===4} satisfies TrustedPersistedPartyExecutionV2;
+        const candidateBase=simulateUnifiedEquipmentPersistedPartyCombatV2(input,builds,runtime,versionedParty,true,false,'tactical');
+        const candidateSync=simulateUnifiedEquipmentPersistedPartyCombatV2(input,builds,runtime,versionedParty,true,true,'tactical');
+        assert.equal(candidateBase.partyPersistenceReview?.binding.balanceVersion,PARTY_V2_FULL_RANGE_BALANCE_REVIEW);
+        assert.equal(candidateSync.partyPersistenceReview?.binding.balanceVersion,PARTY_V2_FULL_RANGE_BALANCE_REVIEW);
+        assert.equal(candidateBase.combat.events[0].detail,ACTION_STREAM_RNG_QA_V2);
+        assert.equal(candidateSync.combat.events[0].detail,ACTION_STREAM_RNG_QA_V2);
+        assert.deepEqual(candidateBase.equipmentEvidence,candidateSync.equipmentEvidence);
+        assert.deepEqual(candidateBase.equipmentEvidence,base.equipmentEvidence);
+        console.log('PERSISTED_SYNC_LOSS_VERSIONED_COMPARISON '+JSON.stringify({caseId,seed,balanceVersion:PARTY_V2_FULL_RANGE_BALANCE_REVIEW,baseline:summary(candidateBase.combat),synchronized:summary(candidateSync.combat),releaseApproved:false}));
+      }
+    }
     const damageRatio=pct(partyDamage(sync.combat),partyDamage(base.combat));
     const healingRatio=pct(partyHealing(sync.combat),partyHealing(base.combat));
     // Damage totals saturate at enemy HP when both arms win. Report speed

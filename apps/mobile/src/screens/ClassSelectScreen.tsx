@@ -75,7 +75,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
  const roleColor=roleColors[selected.role];
  const roleClasses=CLASSES.filter(c=>c.role===selected.role);
  const classColumns=roleClasses.length<=2?2:roleClasses.length===3?3:(width<400||fontScale>1.3)?2:4;
- const classWidth=Math.floor((Math.min(width-32,488)-(classColumns-1)*8)/classColumns);
+ const classWidth=Math.floor((Math.min(width,520)-32-26-(classColumns-1)*8)/classColumns);
  useEffect(()=>{scroll.current?.scrollTo({y:0,animated:false})},[step]);
  const goNext=()=>{
   if(submitting.current)return;
@@ -328,7 +328,7 @@ function makeStyles(C:ThemeColors){
  progressCaption:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
  progressText:{fontSize:11,lineHeight:15,color:C.muted,fontWeight:'800'},
  scroll:{flex:1},root:{width:'100%',maxWidth:520,alignSelf:'center',paddingHorizontal:16,paddingTop:16,paddingBottom:24},
- section:{gap:10},
+ section:{gap:10,padding:12,borderWidth:1,borderRadius:10,borderColor:C.id==='obsidian'?'#41434B':C.lineStrong,backgroundColor:C.id==='obsidian'?'#24262D':C.panelRaised},
  eyebrow:{fontSize:11,lineHeight:15,fontWeight:'900',color:C.accent},
  heading:{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:27,lineHeight:34,color:C.accentSoft,fontWeight:'600'},
  description:{fontSize:13,lineHeight:19,color:C.muted,marginBottom:2},

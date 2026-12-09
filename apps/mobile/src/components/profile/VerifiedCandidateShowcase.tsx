@@ -14,7 +14,7 @@ import {NextPremiumShowcaseReview,NextPremiumStandardBorderEffects} from './Next
 type Props=Omit<ComponentProps<typeof AbyssalMajestyPreview>,'assets'> & {collectionId:string};
 export function VerifiedCandidateShowcase({collectionId,...props}:Props){
  if(collectionId==='ascendant-abyssal-majesty')return <AbyssalMajestyPreview {...props} assets={getAbyssalReviewAssets().scene}/>;
- if(collectionId==='ascendant-paradox-eternal')return <ParadoxEternalPreview {...props} assets={getParadoxReviewAssets().scene}/>;
+ if(collectionId==='ascendant-paradox-eternal')return <ParadoxEternalPreview {...props} independentPets assets={getParadoxReviewAssets().scene}/>;
  if(NEXT_PREMIUM_SETS.some(set=>set.id===collectionId))return <VerifiedNextPremiumShowcase collectionId={collectionId} {...props}/>;
  return <>{props.fallback}</>;
 }

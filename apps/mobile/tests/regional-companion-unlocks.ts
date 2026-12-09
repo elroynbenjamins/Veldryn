@@ -80,7 +80,7 @@ for(const [id] of bondTargets)ok(companionUnlockRequirementMet(all,combatCompani
 // A fresh account can recruit all four without any retired Trial or scouting receipts.
 for(const [id,source,bond] of [['UNIT_014','UNIT_013',4],['UNIT_015','UNIT_013',6],['UNIT_019','UNIT_017',6],['UNIT_023','UNIT_021',7]] as const){
  const req=combatCompanionDef(id)!.unlockRequirements[0]!;
- const fresh=(level:number)=>({...all,account:{...all.account,companionUnlockProgress:{},unlockedCombatCompanionIds:[source],combatCompanionProgress:{[source]:{level:10,xp:0,ascensionTier:0,bondLevel:level,bondXp:0,bondTraitUnlocked:false,obtainedAtMs:1}}}});
+ const fresh=(level:number):typeof all=>({...all,account:{...all.account,companionUnlockProgress:{},unlockedCombatCompanionIds:[source],combatCompanionProgress:{[source]:{level:10,xp:0,ascensionTier:0,bondLevel:level,bondXp:0,bondTraitUnlocked:false,obtainedAtMs:1}}}});
  ok(!companionUnlockRequirementMet(fresh(bond-1),req),id+' must not recruit below Bond threshold');
  ok(companionUnlockRequirementMet(fresh(bond),req),id+' should recruit through Bond without scouting');
  ok(companionRequirementProgress(fresh(bond),req).complete,id+' UI should match eligibility');

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),ts=require('typescript');
 function load(file,dependencies={}){
  const box={exports:{},URL,URLSearchParams,require:name=>{if(!(name in dependencies))throw Error(`Unexpected dependency ${name}`);return dependencies[name];}};
- vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,box);
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,box);
  return box.exports;
 }
 const callback=load('core/auth-callback.ts'),link=load('core/auth-account-link.ts',{'./auth-callback':callback}),flag=link.GUEST_PASSWORD_PENDING;
@@ -229,5 +229,42 @@ function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{reso
  const codeLess=fixture();codeLess.server=verified();
  await codeLess.api.completeMagicLink('veldryn://auth');assert.equal(codeLess.exchanges,0);
  assert.equal((await codeLess.api.refreshCurrentAccountSession()).user.is_anonymous,false,'a code-less callback can discover external verification using the same guest');checks++;
+
+ // Exercise the real AuthSessionProvider: a delayed initial read and a
+ // failed deep link cannot disturb a newer session.
+ const React=require('react'),{act,create}=require('react-test-renderer');
+ globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+ const initial=deferred(),exchange=deferred();
+ let authListener,linkListener,refreshCalls=0,stops=0,unsubscribed=false,removed=false,latest;
+ let providerSession=sessionFor(guest());
+ const alerts=[];
+ const provider=load('online/AuthSessionProvider.tsx',{
+  react:React,'react/jsx-runtime':require('react/jsx-runtime'),
+  'react-native':{AppState:{currentState:'active',addEventListener:()=>({remove(){}})}},
+  'expo-linking':{getInitialURL:async()=>null,addEventListener:(_event,fn)=>{linkListener=fn;return{remove(){removed=true}}}},
+  '../core/game-alerts':{gameAlert:{alert:(...args)=>alerts.push(args)}},
+  '../core/auth-callback':callback,'../core/auth-account-link':link,
+  './account-recovery':{accountRecoveryStorage:{read:async()=>null,write:async()=>{}}},
+  './account':{accountRedirect:()=> 'veldryn://auth',currentSession:async()=>providerSession,completeMagicLink:()=>exchange.promise,
+   refreshCurrentAccountSession:async()=>{refreshCalls++;return providerSession;}},
+  './supabase':{supabase:{auth:{
+   onAuthStateChange:fn=>{authListener=fn;return{data:{subscription:{unsubscribe(){unsubscribed=true}}}}},
+   getSession:()=>initial.promise,startAutoRefresh:async()=>{},stopAutoRefresh:async()=>{stops++},
+  }}},
+ });
+ function Observe(){latest=provider.useAuthSession();return null;}
+ let renderer;
+ await act(async()=>{renderer=create(React.createElement(provider.AuthSessionProvider,null,React.createElement(Observe)));});
+ await act(async()=>{providerSession=null;authListener('SIGNED_OUT',null);});
+ await act(async()=>initial.resolve({data:{session:sessionFor(guest())},error:null}));
+ assert.equal(latest.session,null);assert.equal(refreshCalls,0,'stale initial session cannot refresh after sign-out');
+ await act(async()=>{providerSession=sessionFor(guest());authListener('SIGNED_IN',providerSession);});
+ await act(async()=>{linkListener({url:'veldryn://auth?code=old-confirmation'});});
+ await act(async()=>{providerSession=sessionFor({...verified(),id:'replacement'});authListener('SIGNED_IN',providerSession);});
+ await act(async()=>exchange.reject(Error('old callback expired')));
+ assert.equal(latest.session.user.id,'replacement');assert.equal(latest.error,'');assert.equal(alerts.length,0);assert.equal(refreshCalls,0);
+ await act(async()=>renderer.unmount());
+ assert.ok(unsubscribed&&removed);assert.equal(stops,1,'provider teardown stops auto refresh');
+ checks++;
  console.log(`PASS: ${checks} guest account linking, authenticated resend, verified password, stale JWT, callback and account-switch regressions`);
 })().catch(error=>{console.error(error);process.exitCode=1;});

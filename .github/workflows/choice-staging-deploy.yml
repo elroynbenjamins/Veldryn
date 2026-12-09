@@ -1,0 +1,97 @@
+name: Choice loadouts staging deployment (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type I_UNDERSTAND_STAGING_CHOICE_WRITES
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: choice-loadouts-staging
+  cancel-in-progress: false
+jobs:
+  staging:
+    if: github.ref == 'refs/heads/main'
+    environment: supabase-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PROJECT_REF: iqfmmpvwanvvmxcftfxw
+      CHOICE_SMOKE_CONFIRM: ${{ inputs.confirmation }}
+      APPROVED_CANDIDATE_SHA: c7284f8991596da01c76eda0a8ddf227bed68775
+      APPROVED_RUN_ID: '48272497261'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require deliberate staging deployment
+        run: |
+          set -euo pipefail
+          test "$CHOICE_SMOKE_CONFIRM" = I_UNDERSTAND_STAGING_CHOICE_WRITES
+          test "$PROJECT_REF" = iqfmmpvwanvvmxcftfxw
+      - name: Verify reviewed run identity and focused test result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN_ID" | jq -e --arg sha "$APPROVED_CANDIDATE_SHA" '.head_sha == $sha and .status == "completed"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN_ID/jobs" | jq -e '[.jobs[] | select(.name == "canonical-context" or .name == "isolated-transport")] | length == 2 and all(.conclusion == "success")' >/dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48272497261
+          name: choice-loadouts-staging-edge
+          path: verified-choice-edge
+      - name: Verify exact downloaded Edge bundle
+        run: |
+          set -euo pipefail
+          echo '539bdb5c923ee66fe631514c4e88090953cff524fb996c81724b34c62580cc58  verified-choice-edge/index.ts' | sha256sum -c -
+          mkdir -p backend/supabase/functions/choice-loadouts-staging
+          cp verified-choice-edge/index.ts backend/supabase/functions/choice-loadouts-staging/index.ts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Deploy exact staging-only endpoint and enable dedicated QA account
+        id: deploy
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          ONLINE_SMOKE_ACCOUNT_ID: ${{ secrets.ONLINE_SMOKE_ACCOUNT_ID }}
+          ONLINE_SMOKE_EMAIL: ${{ secrets.ONLINE_SMOKE_EMAIL }}
+          ONLINE_SMOKE_PASSWORD: ${{ secrets.ONLINE_SMOKE_PASSWORD }}
+        working-directory: backend/supabase
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          test -n "$ONLINE_SMOKE_EMAIL"
+          test -n "$ONLINE_SMOKE_PASSWORD"
+          [[ "$ONLINE_SMOKE_ACCOUNT_ID" =~ ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ ]]
+          test "$PROJECT_REF" = iqfmmpvwanvvmxcftfxw
+          # Never replace gameplay or coop, and never run db push.
+          supabase secrets set VELDRYN_STAGING_CHOICE_SAVE_ENABLED=false --project-ref "$PROJECT_REF"
+          supabase functions deploy choice-loadouts-staging --project-ref "$PROJECT_REF" --yes
+          supabase secrets set "VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=$ONLINE_SMOKE_ACCOUNT_ID" VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true --project-ref "$PROJECT_REF"
+      - name: Verify actual authenticated choice persistence
+        id: smoke
+        env:
+          ONLINE_SMOKE_ACCOUNT_ID: ${{ secrets.ONLINE_SMOKE_ACCOUNT_ID }}
+          ONLINE_SMOKE_EMAIL: ${{ secrets.ONLINE_SMOKE_EMAIL }}
+          ONLINE_SMOKE_PASSWORD: ${{ secrets.ONLINE_SMOKE_PASSWORD }}
+        run: node tools/choice-staging-endpoint-smoke.mjs
+      - name: Disable staging saving if deployment or smoke failed
+        if: always() && (steps.deploy.outcome == 'failure' || (steps.deploy.outcome == 'success' && steps.smoke.outcome != 'success'))
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$PROJECT_REF" = iqfmmpvwanvvmxcftfxw
+          supabase secrets set VELDRYN_STAGING_CHOICE_SAVE_ENABLED=false --project-ref "$PROJECT_REF"
+      - name: Record scope
+        if: always()
+        run: |
+          echo 'Only choice-loadouts-staging is targeted; no production deployment, gameplay activation or database migration.' >> "$GITHUB_STEP_SUMMARY"

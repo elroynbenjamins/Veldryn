@@ -17,11 +17,12 @@ const valid=(s:unknown):s is string=>typeof s==='string'&&s.length>0&&s.length<=
 export function journalHostIntentReview(destination:Destination,identity:Identity,knownQuestIds:readonly string[],explorationHostReady=false):Result{
  const r=destination?.returnTo;
  if(!valid(identity?.accountId)||!valid(identity?.characterId)||!r||r.screen!=='Journal'||r.accountId!==identity.accountId||r.characterId!==identity.characterId||!['story','quests'].includes(r.tab)||!knownQuestIds.includes(r.questId))return unavailable('stale_return_context');
+ if(destination.areaId!==undefined&&!valid(destination.areaId))return unavailable('invalid_regional_area');
  let intent:Intent;
  if(destination.screen==='World'){
   if(destination.monsterId&&(!valid(destination.monsterId)||!valid(destination.zoneId)))return unavailable('invalid_encounter');
   // World host uses actual zone ID, not narrative region label.
-  intent={tab:'World',goalRegionId:destination.zoneId,goalMonsterId:destination.monsterId};
+  intent={tab:'World',goalRegionId:destination.zoneId,regionalAreaId:destination.areaId,goalMonsterId:destination.monsterId};
  }else if(destination.screen==='Inventory')intent={tab:'Inventory'};
  else if(destination.screen==='Skills'){
   if(destination.skillId==='exploration'){
@@ -30,7 +31,7 @@ export function journalHostIntentReview(destination:Destination,identity:Identit
   }else{
    if(!destination.skillId||!['mining','woodcutting','fishing','herbalism','smithing','cooking','tailoring','alchemy','enchanting','faith'].includes(destination.skillId))return unavailable('unknown_skill');
    const mode=destination.skillId==='faith'?'faith':['mining','woodcutting','fishing','herbalism'].includes(destination.skillId)?'gathering':'crafting';
-   intent={tab:'Skills',selectedSkill:destination.skillId,skillsMode:mode,goalActionId:destination.gatheringId};
+   intent={tab:'Skills',selectedSkill:destination.skillId,skillsMode:mode,goalActionId:destination.gatheringId,regionalAreaId:destination.areaId};
   }
  }else return unavailable('unsupported_destination');
  return {status:'review',intent,returnTo:{...r},...flags};

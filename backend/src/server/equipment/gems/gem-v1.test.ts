@@ -2,7 +2,7 @@ import {strict as assert} from 'node:assert';
 import {EFFECT_GEMS_V1,STAT_GEMS_V1,validateGemCatalogV1} from './gem-catalog-v1';
 import {combineGemV1,dismantleGemV1,gemCombineSuccessPercentV1,type GemWallet} from './gem-progression-v1';
 import {applyStatGemsV1,summarizeGemLoadoutV1} from './gem-runtime-v1';
-import {MERGED_GEM_DROP_RELEASE_ENABLED,mergedGemSourceCandidate,previewMergedGemSelection} from './gem-acquisition-v2-candidate';
+import {MERGED_GEM_DROP_RELEASE_ENABLED,mergedGemSourceCandidate,previewMergedGemSelection,mergedDungeonBossSourceCandidate,previewMergedGemDrop,previewMergedAsterfallDrop,previewMergedCacheChoices,MERGED_ORDINARY_GEM_CHANCE_V2} from './gem-acquisition-v2-candidate';
 import {V1_TO_V2_GEM_CONVERSION,STAT_GEMS_V2,EFFECT_GEMS_V2} from './gem-catalog-v2';
 import {buildMixedTriggerChannels,reviewMergedPredatorHit,MERGED_EFFECT_TRIGGER_RELEASE_ENABLED} from '../../combat/gem-merged-trigger-candidate';
 import {emptyEffectStackReviewV2,reviewEffectStackTransitionV2,reviewMercyBarrierV2,reviewRenewalApplyV2,reviewRenewalTicksV2} from '../../combat/v2/effect-gem-trigger-review';
@@ -244,3 +244,46 @@ assert.equal(phasePred.bonus,.078);
 const noDamage=reviewMergedPredatorHit(predatorChannels,boss,13000,phasePred.windows,phasePred.openingState,true,false);
 assert.equal(noDamage.bonus,0);
 console.log('merged trigger channel tests passed (release disabled)');
+
+
+// Cutover economy: the live EXP rotation, not just historical COP aliases.
+for(const [exp,boss,expected] of [
+ ['EXP_001','BOSS_EXP_ROOT',['effect2_bulwark','effect2_mercy','stat2_vitality']],
+ ['EXP_001','BOSS_EXP_BELL',['effect2_bulwark','effect2_ruin','effect2_execution','stat2_vitality']],
+ ['EXP_003','BOSS_EXP_SOLAR',['effect2_momentum','effect2_retaliation','stat2_sharpness']],
+ ['EXP_003','BOSS_EXP_SPHINX',['effect2_momentum','effect2_cadence','effect2_benediction','stat2_sharpness']],
+] as const){
+ const pool=mergedDungeonBossSourceCandidate(exp,boss);
+ assert.equal(pool.sourceId,exp);
+ assert.equal(pool.totalWeight,4);
+ assert.equal(pool.grade,3);
+ assert.equal(pool.chance,.045);
+ assert.equal(pool.pityAt,32);
+ assert.deepEqual(pool.options.map(o=>o.familyId),expected);
+ const forced=previewMergedGemDrop(pool,31,.999,.1);
+ assert.equal(forced.pityTriggered,true);
+ assert.equal(forced.nextMisses,0);
+ assert.ok(forced.itemId?.endsWith(':g3'));
+ const missed=previewMergedGemDrop(pool,30,.999,.1);
+ assert.equal(missed.itemId,undefined);
+ assert.equal(missed.nextMisses,31);
+}
+assert.throws(()=>mergedDungeonBossSourceCandidate('EXP_005','BOSS_EXP_BELLBEAST'),/unreleased/);
+assert.throws(()=>mergedDungeonBossSourceCandidate('EXP_001','BOSS_EXP_SOLAR'),/unknown/);
+assert.equal(MERGED_ORDINARY_GEM_CHANCE_V2,.001875/4);
+const ordinary=mergedGemSourceCandidate('ZONE_006');
+assert.equal(previewMergedGemDrop(ordinary,0,.00046874,0).itemId,'raw_gem:stat2_might:g1');
+assert.equal(previewMergedGemDrop(ordinary,0,.00046875,0).itemId,undefined);
+for(const [family,chance] of [['stat_might',.004],['stat_swift',.005],['stat_precision',.0055],['stat_potent',.006]] as const){
+ const result=previewMergedAsterfallDrop(family,chance);
+ assert.equal(result.chance,chance/4);
+ assert.equal(result.itemId,'raw_gem:'+V1_TO_V2_GEM_CONVERSION[family]+':g1');
+}
+const newChoices=previewMergedCacheChoices([0,0,0]);
+assert.equal(new Set(newChoices).size,3);
+assert.ok(newChoices.every(id=>id.startsWith('effect2_')));
+assert.throws(()=>previewMergedCacheChoices([0,0]),/count/);
+assert.throws(()=>previewMergedCacheChoices([0,0,1]),/roll/);
+const earnedCache=previewMergedGemDrop(mergedGemSourceCandidate('LIVE_COOP_RESONANCE_CACHE'),0,.999,.5);
+assert.ok(earnedCache.itemId?.endsWith(':g3'));
+console.log('PASS: merged supply candidate retains live dungeon pity and guaranteed cache');

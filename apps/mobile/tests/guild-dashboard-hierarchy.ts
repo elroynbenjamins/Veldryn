@@ -29,10 +29,10 @@ ok(wallet.includes('failed. Retry remaining rewards.')&&wallet.includes('return 
 const scanNativeRoles=(directory:string):string[]=>fs.readdirSync(directory,{withFileTypes:true}).flatMap(entry=>{
  const file=path.join(directory,entry.name);
  if(entry.isDirectory())return scanNativeRoles(file);
- if(!/\\.[jt]sx?$/.test(file))return [];
- return /accessibilityRole\\s*=\\s*(?:\\{\\s*)?(['"])(?:group|tabbar)\\1/.test(read(file))?[file]:[];
+ if(!/\.[jt]sx?$/.test(file))return [];
+ return /accessibilityRole\s*=\s*(?:\{\s*)?(['"])(?:group|tabbar)\1/.test(read(file))?[file]:[];
 });
-const invalidRoles=[...scanNativeRoles('src'),...(/accessibilityRole\\s*=\\s*(?:\\{\\s*)?(['"])(?:group|tabbar)\\1/.test(read('App.tsx'))?['App.tsx']:[])];
+const invalidRoles=[...scanNativeRoles('src'),...(/accessibilityRole\s*=\s*(?:\{\s*)?(['"])(?:group|tabbar)\1/.test(read('App.tsx'))?['App.tsx']:[])];
 ok(invalidRoles.length===0,'Unsupported native accessibilityRole in '+invalidRoles.join(', '));
 ok(screen.indexOf('const [memberRoles,setMemberRoles]')<screen.indexOf("if(online&&guildMembership==='loading')return"),'Guild hooks must run before conditional online returns');
 const week=read('src/components/GuildWeekBoard.tsx');

@@ -87,7 +87,14 @@ function accountFixture(initial=guest){
  // Production strips the Sign in with Apple capability; every other build keeps app.json as written.
  const {applyAppleSignInHold}=require('../app.config.js');
  const held=applyAppleSignInHold(app,{EXPO_PUBLIC_RELEASE_CHANNEL:'production',EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:'false'});
- assert.equal(held.ios.usesAppleSignIn,false);assert.ok(!held.plugins.includes('expo-apple-authentication'));assert.equal(held.plugins.length,app.plugins.length-1);assert.equal(held.ios.bundleIdentifier,app.ios.bundleIdentifier);
- for(const env of [{EXPO_PUBLIC_RELEASE_CHANNEL:'staging'},{},{EXPO_PUBLIC_RELEASE_CHANNEL:'production',EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:'true'}])assert.equal(applyAppleSignInHold(app,env),app);
+ assert.equal(held.ios.usesAppleSignIn,false);assert.ok(!held.plugins.includes('expo-apple-authentication'));assert.equal(held.plugins.length,app.plugins.length);assert.equal(held.plugins.at(-1),'./plugins/with-veldryn-apple-signin-hold');assert.equal(held.ios.bundleIdentifier,app.ios.bundleIdentifier);
+ for(const env of [{EXPO_PUBLIC_RELEASE_CHANNEL:'staging'},{}])assert.equal(applyAppleSignInHold(app,env),app);
+ const conflicting=applyAppleSignInHold(app,{EXPO_PUBLIC_RELEASE_CHANNEL:'production',EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:'true'});
+ assert.deepEqual(conflicting,held,'a stray env flag cannot enable the production capability');
+ const entitlement='com.apple.developer.applesignin',original={[entitlement]:['Default'],'aps-environment':'development'};
+ const {removeAppleSignInEntitlement}=require('../plugins/with-veldryn-apple-signin-hold');
+ assert.deepEqual(removeAppleSignInEntitlement(original),{'aps-environment':'development'});
+ assert.deepEqual(original[entitlement],['Default'],'do not mutate unrelated config objects');
+ assert.deepEqual(applyAppleSignInHold({...app,ios:{...app.ios,entitlements:original}},{EXPO_PUBLIC_RELEASE_CHANNEL:'production'}).ios.entitlements,{'aps-environment':'development'});
  console.log('Apple native authentication: nonce, cancellation, account preservation, conflicts, session races and build fences passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -37,7 +37,7 @@ assert.ok(creation.includes('You can change this anytime in Settings.'),'theme i
 assert.ok(app.includes('themeId={displayedThemeId}')&&app.includes('onTheme={selectUiTheme}')&&app.includes('await flushThemeSave();if(serverGameplayEnabled)')&&app.includes('createCharacter(stateRef.current??state,id,name,body)'),'first-character theme previews immediately and persists before character creation');
 assert.ok(creation.includes('onSignInExisting')&&creation.includes("step==='welcome'"),'existing-player sign-in remains reachable');
 assert.ok(creation.includes("step==='class'&&!onCancel")&&creation.includes('onCancel?.()'),'roster cancellation returns to the roster without a welcome screen');
-assert.ok(creation.includes('WHAT HAPPENS NEXT')&&creation.includes('A small first hunt.'),'review retains a concise next action');
+assert.ok(creation.includes("recentScreenText(language,'What happens next')")&&creation.includes('A small first hunt.'),'review retains a concise next action');
 assert.ok(creation.includes('backgroundColor:C.badSurface'),'save errors use theme-safe surfaces');
 assert.ok(welcome.includes('WELCOME TO ASTERFALL'));
 assert.ok(welcome.includes("row.id==='QST_001'"),'first objective follows the quest catalog');

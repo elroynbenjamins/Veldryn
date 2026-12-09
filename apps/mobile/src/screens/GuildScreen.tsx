@@ -126,6 +126,8 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
   const [weeklyVotePending,setWeeklyVotePending]=useState(false);
   const [guideLibraryOpen,setGuideLibraryOpen]=useState(false);
   const [guildRole,setGuildRole]=useState<GuildManagementRole|null>(null);
+  const [memberRoles,setMemberRoles]=useState<Record<string,LocalGuildMember['role']>>({});
+  const [selectedMember,setSelectedMember]=useState<LocalGuildMember|null>(null);
   const canCustomize=canManageGuild(guildRole);
   const [guildLoadError,setGuildLoadError]=useState('');
   const guideIndex=onlineSection==='Progress'?2:onlineSection==='Activities'?1:onlineSection==='PvE'?3:onlineSection==='Hall'?4:0;
@@ -229,10 +231,8 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
     {onlineSection==='Future'?<GuildFutureContent/>:null}
   </ScrollView><GuildGuideLibrary visible={guideLibraryOpen} onClose={()=>setGuideLibraryOpen(false)} role={guildRole} onOpenSection={openGuildGuideSection}/></View>;
   const joined=state.account.guildMember,contribution=state.account.guildContribution??0,project=Math.max(state.account.guildProjectProgress??0,Math.min(1000,contribution)),bossHp=state.account.guildBossHp??100000;
-  // Local QA represents the player as an Officer so the permissioned upgrade path can be exercised.
   const localPlayerRole='Officer' as LocalGuildMember['role'];
   const canUpgradeSkills=localPlayerRole==='Leader'||localPlayerRole==='Officer';
-  const [memberRoles,setMemberRoles]=useState<Record<string,LocalGuildMember['role']>>({}),[selectedMember,setSelectedMember]=useState<LocalGuildMember|null>(null);
   const manageMember=(member:LocalGuildMember)=>{const current=memberRoles[member.name]??member.role;gameAlert.alert(member.name,`${current} · Level ${member.level}`,[{text:'Cancel',style:'cancel'},{text:current==='Member'?'Promote to Officer':'Demote to Member',onPress:()=>setMemberRoles(previous=>({...previous,[member.name]:current==='Member'?'Officer':'Member'}))},{text:'View member activity',onPress:()=>gameAlert.alert(member.name,member.status)}])};
   return <><ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <ScreenTitleV2 title={gl('Guild')} domain="social"/>

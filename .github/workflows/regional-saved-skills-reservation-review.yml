@@ -35,6 +35,8 @@ jobs:
           pnpm --dir backend build
           pnpm --dir backend exec esbuild review/choice-loadout-shared-engine.test.ts --bundle --platform=node --format=cjs --outfile=choice-shared-engine-test.cjs
           node backend/choice-shared-engine-test.cjs
+          pnpm --dir backend exec esbuild review/choice-loadout-encounter-ledger.test.ts --bundle --platform=node --format=cjs --external:@electric-sql/pglite --outfile=choice-encounter-ledger-test.cjs
+          node backend/choice-encounter-ledger-test.cjs
       - name: Preserve legacy Edge isolation
         run: |
           set -euo pipefail
@@ -42,4 +44,4 @@ jobs:
           node tools/tests/combat-v2-edge-isolation.test.mjs
       - name: Review scope
         if: always()
-        run: echo 'Disposable regional combat harness; no production mount, migration, deployment or rewards.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Disposable regional combat harness and real local SQL receipt rehearsal; no production mount, migration, deployment or live rewards.' >> "$GITHUB_STEP_SUMMARY"

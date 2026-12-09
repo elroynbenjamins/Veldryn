@@ -46,7 +46,7 @@ function accountFixture(initial=guest){
  };
  f.api=load('online/account.ts',{
   'expo-linking':{createURL:()=> 'veldryn://auth'},'./supabase':{supabase:{auth}},'../core/auth-callback':callback,'../core/auth-account-link':core,
-  './apple-signin':{requestNativeAppleIdentity:async()=>{f.pickers++;if(f.afterPicker)f.afterPicker();return f.identity;}}
+  './apple-signin.js':{requestNativeAppleIdentity:async()=>{f.pickers++;if(f.afterPicker)f.afterPicker();return f.identity;}}
  });
  return f;
 }

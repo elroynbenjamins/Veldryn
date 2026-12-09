@@ -120,14 +120,9 @@ for(const theme of ['petal-waltz','thunder-pulse']){
    }
   }
  }
- const cfg=sig.NEXT_PREMIUM_REACTION[theme];
- assert(cfg.duration>=600&&cfg.duration<=1000);
- assert.deepEqual([cfg.lift[0],cfg.scale[0],cfg.tilt[0]],[0,1,0]);
- assert.deepEqual([cfg.lift.at(-1),cfg.scale.at(-1),cfg.tilt.at(-1)],[0,1,0]);
- for(let i=1;i<cfg.phase.length;i++){
-  assert(cfg.phase[i]>cfg.phase[i-1]);
-  assert(cfg.lift[i]>=-2.3&&cfg.lift[i]<=0&&cfg.scale[i]>=1&&cfg.scale[i]<=1.035&&Math.abs(cfg.tilt[i])<=3);
- }
+ // Luxe pet-specific reactions were retired; border/environment signatures remain.
+ assert.equal(sig.NEXT_PREMIUM_REACTION,undefined);
+
 }
 assert.equal(sig.nextPremiumSignatureEnvelope('petal-waltz',NaN,0,'border'),0);
 console.log('Next premium signature: '+signatureChecks+' sample geometry/opacity assertions passed.');

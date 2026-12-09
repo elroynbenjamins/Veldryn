@@ -3,7 +3,7 @@
  * and Ashlands remain unlisted/unpublished until their respective content and
  * SQL reward-settlement gates are enabled; do not advertise gem odds early. */
 export interface DungeonBossVariant{bossId:string;name:string;gemFamilies:readonly string[];}
-export const DUNGEON_BOSS_REWARD_RATES=Object.freeze({rawGemPercent:18,recipePercent:8,catalystPercent:15,gemPityClears:8});
+export const DUNGEON_BOSS_REWARD_RATES=Object.freeze({rawGemPercent:4.5,recipePercent:8,catalystPercent:15,gemPityClears:32});
 export const DUNGEON_BOSS_VARIANTS:Readonly<Record<string,readonly DungeonBossVariant[]>>=Object.freeze({
  EXP_001:[
   {bossId:'BOSS_EXP_ROOT',name:'Rootbound Heart',gemFamilies:['effect_bulwark','effect_renewal','effect_unyielding','stat_vitality']},

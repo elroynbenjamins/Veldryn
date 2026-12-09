@@ -10,8 +10,10 @@ export async function migrateScoutingHostedCandidate(db:StarterSqlDatabase,accou
  if(!uuid(accountId))throw Error('scouting_migration_owner');
  return db.transaction(async sql=>{
   await sql.query("select pg_advisory_xact_lock_shared(hashtextextended('scouting-hosted-cutover-v1',0))");
-  const phase=one((await sql.query<{phase:string}>('select phase from private.scouting_hosted_cutover_v1 where singleton')).rows).phase;
-  if(phase!=='drain')throw Error('scouting_migration_closed');
+  const scope=one((await sql.query<{account_id:string;phase:string}>('select account_id,phase from private.scouting_hosted_qa_scope_v1 where singleton')).rows);
+  const gate=one((await sql.query<{phase:string;gates_passed:boolean}>('select phase,gates_passed from private.scouting_hosted_cutover_v1 where singleton')).rows);
+  const runtime=one((await sql.query<{released:boolean}>('select released from public.scouting_runtime_config_v1 where singleton')).rows);
+  if(scope.account_id!==accountId||scope.phase!=='drain'||gate.phase!=='legacy'||gate.gates_passed!==false||runtime.released!==false)throw Error('scouting_migration_closed');
   await sql.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::text,0))",[accountId]);
   const save=one((await sql.query<{state:GameState;character_id:string}>('select state,character_id from public.online_game_states where account_id=$1 for update',[accountId])).rows);
   if(!save.state.character||save.state.character.id!==save.character_id)throw Error('scouting_migration_active_character');

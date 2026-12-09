@@ -39,9 +39,9 @@ const services:GameplayServices={
 // Default off. Enable only after the cutover and custody migrations, and
 // regenerate the committed gameplay Edge bundle before deployment.
 if(Deno.env.get('SCOUTING_HOSTED_GATEWAY_V1')==='true'){
- services.scoutingCutoverPhase=async()=>{
+ services.scoutingCutoverPhase=async accountId=>{
   try{
-   const phase=await services.rpc<unknown>('scouting_cutover_phase_server_v1',{});
+   const phase=await services.rpc<unknown>('scouting_cutover_phase_server_v1',{p_account_id:accountId});
    if(phase==='legacy'||phase==='drain'||phase==='scouting')return phase;
   }catch{/* fail closed for new legacy dispatch only */}
   throw new GameplayError('scouting_cutover_unavailable',503);

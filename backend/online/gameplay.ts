@@ -37,7 +37,7 @@ export interface GameplayServices{
  /** Trusted coordinated cutover; default preserves legacy dispatch. */
  scoutingLegacyDispatchClosed?:boolean;
  /** Hosted cutover phase is read from the database, never from a client flag. */
- scoutingCutoverPhase?:()=>Promise<'legacy'|'drain'|'scouting'>;
+ scoutingCutoverPhase?:(accountId:string)=>Promise<'legacy'|'drain'|'scouting'>;
  scoutingHostedCustodyAuthority?:boolean;
  /** Optional trusted, authenticated account and source-release loader. Absent = hard off.
   * Never wire this to client data or a schedule-only calendar. */
@@ -198,7 +198,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   }
   const legacyDispatch=command.type==='companion_assignment_start'||command.type==='explore'||(command.type==='queue_add'&&command.args?.kind==='exploration');
   if(legacyDispatch){
-   const phase=services.scoutingCutoverPhase?await services.scoutingCutoverPhase():undefined;
+   const phase=services.scoutingCutoverPhase?await services.scoutingCutoverPhase(accountId):undefined;
    if(services.scoutingCutoverPhase&&phase!=='legacy'&&phase!=='drain'&&phase!=='scouting')throw new GameplayError('scouting_cutover_unavailable',503);
    if(services.scoutingLegacyDispatchClosed===true||phase==='drain'||phase==='scouting'){
    // Old reports retain their original claim handler. Existing foreground and

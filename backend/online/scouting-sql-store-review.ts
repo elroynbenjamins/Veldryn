@@ -58,11 +58,11 @@ function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-ca
    }else{
     // Coordinate with the operator's exclusive cutover advisory lock.
     await sql.query("select pg_advisory_xact_lock_shared(hashtextextended('scouting-hosted-cutover-v1',0))");
-    const scope=one((await sql.query<{account_id:string}>('select account_id from private.scouting_hosted_qa_scope_v1 where singleton')).rows);
+    const scope=one((await sql.query<{account_id:string;phase:string}>('select account_id,phase from private.scouting_hosted_qa_scope_v1 where singleton')).rows);
     if(scope.account_id!==accountId)return fail('hosted_qa_account_scope');
     const gate=one((await sql.query<{phase:string;gates_passed:boolean}>('select phase,gates_passed from private.scouting_hosted_cutover_v1 where singleton')).rows);
     const runtime=one((await sql.query<{released:boolean;policy_version:string}>('select released,policy_version from public.scouting_runtime_config_v1 where singleton')).rows);
-    if(gate.phase!=='scouting'||gate.gates_passed!==true||runtime.released!==true||runtime.policy_version!=='full-scouting-hosted-v1')return fail('hosted_cutover_closed');
+    if(scope.phase!=='scouting'||gate.phase!=='legacy'||gate.gates_passed!==false||runtime.released!==false)return fail('hosted_qa_cutover_closed');
    }
    await sql.query('select pg_advisory_xact_lock(hashtextextended(\'party-account:\'||$1::text,0))',[accountId]);
    const save=one((await sql.query<{state:GameState;character_id:string;revision:string}>('select state,character_id,revision::text from public.online_game_states where account_id=$1 for update',[accountId])).rows);

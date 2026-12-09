@@ -163,6 +163,27 @@ assert.equal((await repo.claim({accountId:A,characterId:C,assignmentId:special.r
 assert.equal((await saved()).wallet,specialAfter.wallet);
 await assert.rejects(repo.dispatch({...special,requestId:'special_real_002'}),/special_mission_already_reserved/);
 
+// A real settled mapping must reach the same canonical save read by the
+// existing travel/quest policies, without altering unrelated resources.
+const mapped={accountId:A,characterId:C,requestId:'map_real_001',nowMs:0,command:{kind:'route',routeId:'scout2:SCOUT_SILVERBROOK',companionIds:[]}};
+const beforeMapping=await saved(),xpBeforeMapping=(await repo.snapshot(A,C)).account.xp;
+const mapStart=await repo.dispatch(mapped);
+assert.ok(!(await saved()).state.exploredRouteIds.includes('SCOUT_SILVERBROOK'));
+await db.transaction(async sql=>{
+ const [{payload}]=(await sql.query('select payload from scouting_qa.full_history_v1 where account_id=$1 for update',[A])).rows;
+ const r=payload.ledger.training.find(x=>x.requestId===mapped.requestId),duration=r.endsAt-r.startedAt;r.endsAt=Date.now()-1000;r.startedAt=r.endsAt-duration;
+ await sql.query('update scouting_qa.full_history_v1 set payload=$2::jsonb where account_id=$1 returning account_id',[A,JSON.stringify(payload)]);
+ await sql.query('update public.scouting_assignments_v1 set started_at=$3,ends_at=$4 where account_id=$1 and assignment_id=$2 returning assignment_id',[A,mapped.requestId,new Date(r.startedAt).toISOString(),new Date(r.endsAt).toISOString()]);
+});
+const mapClaim={accountId:A,characterId:C,assignmentId:mapStart.assignment.assignmentId,requestId:'map_claim_001',nowMs:0};
+const mappedResult=await repo.claim(mapClaim);
+assert.equal(mappedResult.explorationXpAwarded,42);
+assert.equal(mappedResult.snapshot.account.xp,xpBeforeMapping+42);
+const afterMap=await saved();
+assert.ok(afterMap.state.exploredRouteIds.includes('SCOUT_SILVERBROOK'));
+assert.equal(afterMap.wallet,beforeMapping.wallet);
+assert.equal((await repo.claim(mapClaim)).idempotentReplay,true);
+assert.deepEqual(await saved(),afterMap);
 const authenticate=async token=>token==='Bearer qa-fixture'?{accountId:A}:null;
 const closedRuntime=createScoutingRuntimeReview({db,authenticate});
 const runtime=createScoutingRuntimeReview({db,authenticate,enabled:true,cutover:()=>({phase:'scouting',releaseGatesPassed:true})});

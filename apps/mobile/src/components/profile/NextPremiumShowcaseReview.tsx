@@ -1,3 +1,4 @@
+import {LuxeCombatPower} from './LuxeCombatPower';
 import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
 import {LUXE_CENTERED_IDENTITY} from '../../core/luxe-showcase-identity-layout';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
@@ -20,7 +21,7 @@ type Props={
  setId:string;width:number;fontScale:number;clock:Animated.Value;running:boolean;
  /** Review fixture explicitly supplies selections. This is not ownership validation. */
  alternatePetArt?:ImageSourcePropType;badgeId?:string;fullSet:boolean;
- identity:ReactNode;portrait?:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;
+ identity:ReactNode;combatPower?:number;portrait?:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;
 };
 type LayerProps={clock:Animated.Value;track:Track;phase:number[];source:ImageSourcePropType;ratio:number;spread?:number;tint?:string};
 const FxNode=memo(function FxNode({clock,track,phase,source,ratio,spread=1,tint}:LayerProps){
@@ -48,7 +49,7 @@ const FxLayer=memo(function FxLayer({set,art,clock,ratio,fullSet,environment}:{s
  </View>;
 });
 const Stage=memo(function Stage({set,props,background,border,art}:{set:NextPremiumSet;props:Props;background:ImageSourcePropType;border:ImageSourcePropType;art:Art}){
- const {width,clock,running,alternatePetArt,badgeId,fullSet,identity,portrait,badges,guild}=props;
+ const {width,clock,running,alternatePetArt,badgeId,fullSet,identity,combatPower,portrait,badges,guild}=props;
  const ratio=width/NEXT_PREMIUM_STAGE.width,height=NEXT_PREMIUM_STAGE.height*ratio;
  const b=nextPremiumBoxes(set);
  const identityBox=alternatePetArt?b.identity:LUXE_CENTERED_IDENTITY.plate;
@@ -62,6 +63,7 @@ const Stage=memo(function Stage({set,props,background,border,art}:{set:NextPremi
   <Image accessible={false} source={background} resizeMode="stretch" fadeDuration={0} style={s.cover}/>
   {running&&<FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet={synchronized} environment/>}
   {alternatePetArt&&<Image accessible={false} source={alternatePetArt} resizeMode="contain" fadeDuration={0} style={box(b.alternatePet)}/>}
+  <LuxeCombatPower value={combatPower} ratio={ratio} accent={palette.portrait}/>
   <UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>
    {centered?<>
     <View pointerEvents="none" style={[box(LUXE_CENTERED_IDENTITY.plate),plateStyle]}/>

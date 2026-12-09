@@ -14,3 +14,6 @@ type IdentityBoxes={plate:Rect;portrait:Rect;identity:Rect;badges:Rect;guild:Rec
 export function luxeIdentityBoxes(sideLayout:IdentityBoxes,hasOrdinaryPet:boolean):IdentityBoxes{
  return hasOrdinaryPet?sideLayout:LUXE_CENTERED_IDENTITY;
 }
+
+/** Separate power plaque, above the identity plate and clear of all four new frame apertures. */
+export const LUXE_COMBAT_POWER_BOX={x:100,y:51,w:140,h:17} as const;

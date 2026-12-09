@@ -153,3 +153,11 @@ for(const [theme,registries] of Object.entries(retainedLuxeArtwork)){
 }
 assert.equal(retainedArtCount,32);
 console.log('PASS: all four retained Luxe collections have 32 dedicated, bundled WebP assets');
+
+const cpBox=layoutMod.exports.LUXE_COMBAT_POWER_BOX;
+assert(cpBox.x>=40&&cpBox.x+cpBox.w<=300);
+assert(cpBox.y>=51&&cpBox.y+cpBox.h<=b.plate.y);
+for(const name of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiumShowcaseReview'])assert(read('profile/'+name+'.tsx').includes('<LuxeCombatPower value={combatPower}'));
+for(const name of ['PublicProfileScene','ProfileScenePreview'])assert(read(name+'.tsx').includes(' combatPower={'));
+assert(read('profile/VerifiedCandidateShowcase.tsx').includes('combatPower={combatPower}'));
+console.log('PASS: all retained Luxe paths use a separate protected CP plaque');

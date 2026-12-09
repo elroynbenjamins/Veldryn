@@ -1,3 +1,4 @@
+import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
 import {LUXE_CENTERED_IDENTITY} from '../../core/luxe-showcase-identity-layout';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
 import {nextPremiumStandardBorderTracks} from '../../core/next-premium-standard-border';
@@ -54,16 +55,28 @@ const Stage=memo(function Stage({set,props,background,border,art}:{set:NextPremi
  const guildBox=alternatePetArt?b.guild:LUXE_CENTERED_IDENTITY.guild;
  const box=(v:{x:number;y:number;w:number;h:number})=>({position:'absolute' as const,left:v.x*ratio,top:v.y*ratio,width:v.w*ratio,height:v.h*ratio});
  const synchronized=fullSet;
+ const palette=set.motion==='petal-waltz'?{plate:'#261625',outline:'#b26a94',portrait:'#f5a6c8',guild:'#362033'}:{plate:'#101e30',outline:'#47779e',portrait:'#63cfff',guild:'#182a40'};
+ const plateStyle={backgroundColor:palette.plate,borderColor:palette.outline,borderWidth:1,borderRadius:6};
+ const centered=!alternatePetArt;
  return <View style={[s.stage,{width,height}]}>
   <Image accessible={false} source={background} resizeMode="stretch" fadeDuration={0} style={s.cover}/>
   {running&&<FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet={synchronized} environment/>}
   {alternatePetArt&&<Image accessible={false} source={alternatePetArt} resizeMode="contain" fadeDuration={0} style={box(b.alternatePet)}/>}
-  <View style={[box(identityBox),s.identity]}>
-   {portrait!=null&&<View style={{width:36*ratio,height:36*ratio,flexShrink:0}}>{portrait}</View>}
-   <View style={s.identityContent}>{identity}{badges!=null&&<View style={s.badges}>{badges}</View>}</View>
-   {badges==null&&badgeId===set.badge&&<Image accessible accessibilityLabel={set.badgeName} source={art.badge} resizeMode="contain" fadeDuration={0} style={{width:24*ratio,height:24*ratio}}/>}
-  </View>
-  {guild!=null&&<View style={[box(guildBox),s.guild]}>{guild}</View>}
+  <UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>
+   {centered?<>
+    <View pointerEvents="none" style={[box(LUXE_CENTERED_IDENTITY.plate),plateStyle]}/>
+    {portrait!=null&&<View style={[box(LUXE_CENTERED_IDENTITY.portrait),s.portrait,{borderColor:palette.portrait,backgroundColor:palette.plate}]}>{portrait}</View>}
+    <View style={[box(LUXE_CENTERED_IDENTITY.identity),s.protectedIdentity]}>{identity}</View>
+    <View style={[box(LUXE_CENTERED_IDENTITY.badges),s.badges]}>
+     {badges??(badgeId===set.badge?<Image accessible accessibilityLabel={set.badgeName} source={art.badge} resizeMode="contain" fadeDuration={0} style={{width:18*ratio,height:18*ratio}}/>:null)}
+    </View>
+   </>:<View style={[box(identityBox),s.identity,plateStyle]}>
+    {portrait!=null&&<View style={[s.portrait,{width:40*ratio,height:40*ratio,borderColor:palette.portrait,backgroundColor:palette.plate,flexShrink:0}]}>{portrait}</View>}
+    <View style={s.identityContent}>{identity}{badges!=null&&<View style={s.badges}>{badges}</View>}</View>
+    {badges==null&&badgeId===set.badge&&<Image accessible accessibilityLabel={set.badgeName} source={art.badge} resizeMode="contain" fadeDuration={0} style={{width:18*ratio,height:18*ratio}}/>}
+   </View>}
+  </UltraLuxeIdentityMotionProvider>
+  {guild!=null&&<View style={[box(guildBox),s.guild,{backgroundColor:palette.guild,borderColor:palette.outline,borderWidth:1}]}>{guild}</View>
   <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
    <Image accessible={false} source={border} resizeMode="stretch" fadeDuration={0} style={s.cover}/>
    {running&&<FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet={synchronized} environment={false}/>}
@@ -104,7 +117,9 @@ const s=StyleSheet.create({
  cover:{position:'absolute',top:0,left:0,width:'100%',height:'100%'},
  fx:{position:'absolute',top:0,left:0},
  identity:{flexDirection:'row',alignItems:'center',paddingHorizontal:4,backgroundColor:'rgba(8,10,20,0.70)',borderRadius:5},
- identityContent:{flex:1,minWidth:0},
- badges:{alignItems:'flex-start'},
+ portrait:{overflow:'hidden',borderWidth:1,borderRadius:5},
+ protectedIdentity:{overflow:'hidden'},
+ identityContent:{flex:1,minWidth:0,overflow:'hidden'},
+ badges:{alignItems:'flex-start',justifyContent:'center',overflow:'hidden'},
  guild:{justifyContent:'center',paddingHorizontal:4,backgroundColor:'rgba(8,10,20,0.70)',borderRadius:4},
 });

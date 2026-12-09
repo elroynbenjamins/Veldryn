@@ -102,3 +102,17 @@ for(const name of ['PublicProfileScene','ProfileScenePreview'])assert(read(name+
 assert(read('profile/VerifiedCandidateShowcase.tsx').includes('<ParadoxEternalPreview {...props} independentPets'));
 assert(read('profile/NextPremiumShowcaseReview.tsx').includes('LUXE_CENTERED_IDENTITY.plate'));
 console.log('PASS: shared pet-free identity layout and production preview wiring');
+
+const premiumShowcase=read('profile/NextPremiumShowcaseReview.tsx'),verifiedShowcase=read('profile/VerifiedCandidateShowcase.tsx');
+for(const slot of ['portrait','identity','badges','guild'])assert(premiumShowcase.includes('LUXE_CENTERED_IDENTITY.'+slot),'Sakura/Stormforged share protected '+slot);
+assert(premiumShowcase.includes('<UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>'));
+assert(!verifiedShowcase.includes('badgeId={fullSet?set.badge:undefined}'),'never infer a worn badge from matching appearance');
+for(const width of [320,340,390,480]){
+ const k=width/340;
+ for(const slot of [b.plate,b.portrait,b.identity,b.badges,b.guild]){
+  assert(slot.x*k>=28*k&&((slot.x+slot.w)*k)<=width-28*k);
+  assert(slot.y*k>=34*k&&((slot.y+slot.h)*k)<=171*k);
+ }
+ assert((b.identity.y+b.identity.h)*k<=b.badges.y*k);
+}
+console.log('PASS: shared protected identity slots, static reduced-motion path and no synthetic matching badge');

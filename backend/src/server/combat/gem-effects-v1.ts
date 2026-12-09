@@ -15,6 +15,11 @@ function addStack(state:CombatantState,sourceId:string,tag:string,value:number,e
 function stackValue(state:CombatantState,tag:string,now:number,sourceId?:string){return active(state,tag,now,sourceId).reduce((sum,row)=>sum+row.value,0);}
 function stackCount(state:CombatantState,tag:string,now:number,sourceId?:string){return active(state,tag,now,sourceId).length;}
 function isEliteTarget(target:CombatantState){return Boolean(target.definition.boss||target.definition.tags?.some(tag=>['elite','champion','miniboss'].includes(tag)));}
+function predatorEligible(g:CombatGemEffect,target:CombatantState){
+ if(g.sourceFamilyId!=='effect2_predator')return isEliteTarget(target);
+ return Boolean(target.definition.boss||target.definition.tags?.includes('elite')||
+  (g.resonance>=2&&target.definition.tags?.some(tag=>tag==='champion'||tag==='miniboss')));
+}
 function abilityCategory(ability:AbilityDefinition):'offense'|'support'|'neutral'{
  const kinds=new Set(ability.effects.map(effect=>effect.kind));
  if(kinds.has('damage')||kinds.has('dot')||kinds.has('debuff')||kinds.has('interrupt'))return 'offense';
@@ -38,8 +43,8 @@ export function gemOutgoingDamageMultiplierV1(source:CombatantState,target:Comba
  if(abilityId.startsWith('COMPANION_'))return 1;
  let bonus=0;
  const execution=gem(source,'effect_execution');if(execution){const threshold=execution.resonance>=2?.35:.30;if(target.hp/Math.max(1,target.definition.stats.maxHp)<threshold){let value=execution.totalValue;if(execution.resonance>=3&&target.hp/Math.max(1,target.definition.stats.maxHp)<.15)value*=1.25;bonus+=value;}}
- const predator=gem(source,'effect_predator');if(predator&&isEliteTarget(target)){const boosted=has(source,'gem:predator_boost',now,source.definition.id);bonus+=predator.totalValue*(boosted?1.25:1);}
- const opening=gem(source,'effect_opening_strike');if(opening){const window=opening.resonance>=2?10000:8000;if(now<=window||has(source,'gem:opening_phase',now,source.definition.id))bonus+=opening.totalValue;}
+ const predator=gem(source,'effect_predator');if(predator&&predatorEligible(predator,target)){const merged=predator.sourceFamilyId==='effect2_predator';const boosted=has(source,merged?'gem:predator_boost:'+target.definition.id:'gem:predator_boost',now,source.definition.id);bonus+=predator.totalValue*(boosted?(merged?1.2:1.25):1);}
+ const opening=gem(source,'effect_opening_strike');if(opening){const window=opening.resonance>=2?10000:8000;if((opening.sourceFamilyId==='effect2_predator'?now<window:now<=window)||has(source,'gem:opening_phase',now,source.definition.id))bonus+=opening.totalValue;}
  const ruin=gem(source,'effect_ruin');if(ruin){const debuffs=target.modifiers.filter(row=>row.kind==='debuff'&&row.sourceId===source.definition.id&&row.expiresAt>now);const unique=new Map(debuffs.map(row=>[row.tag,row]));let count=0;for(const row of unique.values()){count++;if(ruin.resonance>=3&&row.tag.toLowerCase().includes('mark')&&now-(row.createdAt??now)<=4000)count++;}bonus+=ruin.totalValue*Math.min(ruin.resonance>=2?3:2,count);}
  if(!periodic&&directAllowed(abilityId)){
   const momentum=gem(source,'effect_momentum');if(momentum)bonus+=momentum.totalValue*stackCount(source,'gem:momentum',now,source.definition.id);
@@ -100,10 +105,11 @@ export function gemOnDirectHitV1(now:number,source:CombatantState,target:Combata
   const cap=surge.resonance>=2?4:3,rows=active(source,'gem:critical_surge',now,source.definition.id);
   if(rows.length<cap)addStack(source,source.definition.id,'gem:critical_surge',1,now+5000,now,cap);
   else if(surge.resonance>=3){rows.sort((a,b)=>a.expiresAt-b.expiresAt)[0].expiresAt=now+5000;}
+  if(surge.sourceFamilyId==='effect2_momentum'){const refreshed=active(source,'gem:critical_surge',now,source.definition.id).sort((a,b)=>(a.createdAt??0)-(b.createdAt??0));for(let i=0;i<refreshed.length;i++)refreshed[i].expiresAt=now+5000+(surge.resonance>=3?i*2000:0);}
   setOne(source,source.definition.id,'gem:critical_surge_cd',1,now+750,now);
  }
- const predator=gem(source,'effect_predator');if(predator&&isEliteTarget(target)&&predator.resonance>=3&&!has(source,'gem:predator_started:'+target.definition.id,now,source.definition.id)){
-  setOne(source,source.definition.id,'gem:predator_started:'+target.definition.id,1,FOREVER,now);setOne(source,source.definition.id,'gem:predator_boost',1,now+8000,now);
+ const predator=gem(source,'effect_predator');if(predator&&predatorEligible(predator,target)&&predator.resonance>=3&&!has(source,'gem:predator_started:'+target.definition.id,now,source.definition.id)){
+  setOne(source,source.definition.id,'gem:predator_started:'+target.definition.id,1,FOREVER,now);setOne(source,source.definition.id,predator.sourceFamilyId==='effect2_predator'?'gem:predator_boost:'+target.definition.id:'gem:predator_boost',1,now+8000,now);
  }
  const retaliation=gem(source,'effect_retaliation');let selfHeal=0;if(retaliation&&has(source,'gem:retaliation_ready',now,source.definition.id)){clear(source,'gem:retaliation_ready',source.definition.id);if(retaliation.resonance>=3&&!has(source,'gem:retaliation_heal_cd',now,source.definition.id)){selfHeal=.01;setOne(source,source.definition.id,'gem:retaliation_heal_cd',1,now+10000,now);}}
  if(has(source,'gem:battle_offense_ready',now,source.definition.id))clear(source,'gem:battle_offense_ready',source.definition.id);

@@ -57,7 +57,7 @@ function GradeLadder({row,s,C}:{row:GemCodexRowV2;s:ReturnType<typeof styles>;C:
 }
 
 export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDismantle,onClaimCache}:{visible:boolean;state:GameState;onClose:()=>void;onRefine:(familyId:string,grade:MobileGemGradeV1)=>Promise<void>|void;onCombine:(familyId:string,fromGrade:1|2|3|4)=>Promise<void>|void;onDismantle:(gemId:string,quantity:number)=>Promise<void>|void;onClaimCache:(familyId:string)=>Promise<void>|void}){
- const {gt,language}=useGameplayText();
+ const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),accent=gameplayAccentV2(C,'crafting');
  const [tab,setTab]=useState<'codex'|'forge'>('codex'),[filter,setFilter]=useState<KindFilter>('all'),[busy,setBusy]=useState(''),[confirmDismantle,setConfirmDismantle]=useState(''),[confirmCombine,setConfirmCombine]=useState('');
  const [showAllFamilies,setShowAllFamilies]=useState(true),[showProgress,setShowProgress]=useState(false),[expandedFamily,setExpandedFamily]=useState<string|null>(null),[showUnavailableRecipes,setShowUnavailableRecipes]=useState(false),[actionError,setActionError]=useState<string|null>(null);
@@ -149,10 +149,10 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
        {family.kind==='effect'&&row.resonance>0?<Text style={s.resonance}>{gt('Preview')} R{row.resonance}/III</Text>:null}
        <Text accessible={false} style={s.expandMark}>{expanded?'−':'+'}</Text>
       </Pressable>
-      <Text numberOfLines={expanded?undefined:2} style={[s.description,!row.collected&&{color:C.muted}]}>{gt("New family preview")}: {family.kind==='stat'?mergedStatPreviewComponentsV2(family,row.highestOwned??1).map(c=>gt(MERGED_STAT_PREVIEW_LABELS_V2[c.stat])).join(" · "):family.description}</Text>
+      <Text numberOfLines={expanded?undefined:2} style={[s.description,!row.collected&&{color:C.muted}]}>{gt("New family preview")}: {family.kind==='stat'?mergedStatPreviewComponentsV2(family,row.highestOwned??1).map(c=>gl(MERGED_STAT_PREVIEW_LABELS_V2[c.stat])).join(" · "):family.description}</Text>
       <GradeLadder row={row} s={s} C={C}/>
       {expanded?<View style={s.details}>
-       <Text style={s.value}>{gt("Preview")} · {GEM_GRADE_LABEL_V2[row.highestOwned??1]} · {formatGemValueV2(family,row.highestOwned??1,gt)}</Text>
+       <Text style={s.value}>{gt("Preview")} · {GEM_GRADE_LABEL_V2[row.highestOwned??1]} · {formatGemValueV2(family,row.highestOwned??1,gl)}</Text>
        {family.kind!=='stat'&&family.secondaryDescription?<Text style={s.caption}>{gt("Preview")}: {family.secondaryDescription}</Text>:null}
        {family.kind==='effect'&&family.resonance2?<Text style={s.caption}>{gt("Preview")} · {gt("Resonance II")}: {family.resonance2}</Text>:null}
        {family.kind==='effect'&&family.resonance3?<Text style={s.caption}>{gt("Preview")} · {gt("Resonance III")}: {family.resonance3}</Text>:null}

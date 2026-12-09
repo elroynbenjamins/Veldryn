@@ -34,7 +34,7 @@ export function frostfallDepthCurveForGraph(graph:Pick<CoopRouteGraph,'generator
 }
 
 const ORIGINAL_FROSTFALL_ENEMY_PACING={attack:1,hp:1,defense:1} as const;
-export function frostfallEnemyPacingForGraph(graph:Pick<CoopRouteGraph,'generatorVersion'|'balanceVersion'>,tier:number){
+export function frostfallEnemyPacingForGraph(graph:Pick<CoopRouteGraph,'generatorVersion'|'balanceVersion'>,tier:number):{attack:number;hp:number;defense:number}{
  if(isFrostfallV4(graph)){
   const previous=frostfallEnemyPacingForGraph({...graph,balanceVersion:FROSTFALL_ENDURANCE_BALANCE_V3},tier),extra=V4_ENTRY[tier-1]??V4_ENTRY[0];
   return {attack:previous.attack*extra.attack,hp:previous.hp*extra.hp,defense:previous.defense*extra.defense};

@@ -144,11 +144,35 @@ async function main(){
   const reservation=await catalogLedger.reserve(actual);
   assert.equal(reservation.reservation.rewardQuote?.catalog?.monsterId,rat.id);
   const actualWin=await catalogLedger.resolve(actual);assert.equal(actualWin.receipt.victory,true);
+  // The actual elapsed clock must reach the frozen completion boundary.
+  const wait=Math.max(0,reservation.reservation.rewardQuote!.catalog!.completedAtMs-Date.now());
+  if(wait>0)await new Promise(resolve=>setTimeout(resolve,wait+50));
   const grant=await catalogLedger.settleRewards(actual);
   assert.equal(grant.duplicate,false);
   assert.equal((await catalogLedger.settleRewards(actual)).duplicate,true);
   assert.equal((await db.query('select * from private.combat_v2_choice_rewards_review_v1')).rows.length,2);
   console.log('PASS: catalog reward policy, exact enemy binding, deterministic drops, fractional rewards and mastery');
+  const eventId='EVT_ANNUAL_012_2026',end=Date.UTC(2026,11,27),start=end-10_000;
+  const boosted={...structuredClone(current),account:{...current.account,
+   liveEvent:{eventId,enabled:true,startsAtMs:Date.UTC(2026,11,3),endsAtMs:end,graceEndsAtMs:end+2*86400000},
+   activeEventCandies:{combat:{eventId,itemId:eventId+':candy:combat',lastUpdatedAtMs:start-1000,remainingSeconds:6}},
+   dailySupplies:{schemaVersion:2 as const,totalClaims:1,active:{combat_xp:{type:'combat_xp' as const,bonus:.1,seconds:3600,remainingSeconds:3600}},queued:{}}}};
+  const plain={...boosted,account:{...boosted.account,activeEventCandies:{}}};
+  const quoteAt=(state:typeof current,duration:number)=>policy.quote(rewardChoice,input,[catalogSource],{character_id:C,revision:'11',state},start,duration)!;
+  const on=quoteAt(boosted,5000),off=quoteAt(boosted,5001),base=quoteAt(plain,5000);
+  assert.ok(Math.abs(on.catalog!.rawCharacterXp/base.catalog!.rawCharacterXp-1.1)<1e-8,'candy applies at exact expiry');
+  assert.ok(Math.abs(off.catalog!.rawCharacterXp/base.catalog!.rawCharacterXp-1)<1e-8,'candy cannot apply after expiry');
+  assert.equal(on.catalog!.completedAtMs,start+5000);
+  assert.equal(on.catalog!.supplyXpBase,base.catalog!.rawCharacterXp,'supply XP does not compound event candy');
+  assert.equal(on.catalog!.eventDrops.length,1);
+  assert.equal(quoteAt(boosted,10000).catalog!.eventDrops.length,0,'event currency ends at exclusive boundary');
+  const paid=applyCatalogChoiceRewardV2(boosted,on);
+  assert.equal(paid.supplyConsumedSeconds,5);
+  assert.equal(paid.state.account.dailySupplies?.active?.combat_xp?.remainingSeconds,3595);
+  assert.equal(paid.state.account.eventCurrencyBalanceById?.[eventId],(boosted.account.eventCurrencyBalanceById?.[eventId]??0)+on.catalog!.eventDrops[0].quantity);
+  assert.throws(()=>applyCatalogChoiceRewardV2({...boosted,account:{...boosted.account,dailySupplies:{...boosted.account.dailySupplies,active:{combat_xp:{...boosted.account.dailySupplies.active.combat_xp,remainingSeconds:3500}}}}},on),/supply_changed/);
+  assert.equal(boosted.account.dailySupplies.active.combat_xp.remainingSeconds,3600,'pure quote does not spend charge');
+  console.log('PASS: completion-time candy expiry, event currency boundary, frozen XP charge and stale supply rejection');
  }finally{await db.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

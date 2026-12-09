@@ -9,7 +9,7 @@ import {awardClassSkillXp} from '../../apps/mobile/src/core/class-skills';
 import {characterLevelFromXp} from '../../apps/mobile/src/core/progression';
 import {withServerCommerceEntitlements} from '../../apps/mobile/src/core/account-entitlements';
 import {itemDef} from '../../apps/mobile/src/content/items';
-import type {GameState,ItemStack} from '../../apps/mobile/src/core/types';
+import type {GameState,ItemStack,RewardBundle} from '../../apps/mobile/src/core/types';
 import type {CombatV2RewardSqlTransaction} from '../src/server/combat/v2/solo-reward-transactional-store';
 import {enemyV2SnapshotDigest as digest} from '../src/server/combat/v2/enemy-engine-authority';
 const fail=(code:string):never=>{throw Error('choice_reward_commit_'+code);};
@@ -28,7 +28,7 @@ export function validateChoiceRewardQuoteV2(q:FrozenChoiceRewardQuoteV2){
 type Scope={accountId:string;characterId:string;reservationId:string};
 type GameRow={character_id:string;revision:string;state:GameState;now_ms:string};
 const numeric=(s:string)=>{const n=Number(s);if(!/^(0|[1-9][0-9]*)$/.test(s)||!safe(n))return fail('numeric');return n;};
-export type ChoiceRewardCommitProofV2={requestId:string;requestHash:string;quoteDigest:string;gameRevision:number;gold:number;characterXp:number;classSkillXp:{skillId:string;xp:number}[];items:ItemStack[];};
+export type ChoiceRewardCommitProofV2={requestId:string;requestHash:string;quoteDigest:string;gameRevision:number;gold:number;characterXp:number;classSkillXp:{skillId:string;xp:number}[];items:ItemStack[];eventDrops?:RewardBundle['eventDrops'];eventDiscoveries?:RewardBundle['eventDiscoveries'];supplyConsumedSeconds?:number;};
 export async function commitFrozenChoiceRewardReviewV2(tx:CombatV2RewardSqlTransaction,scope:Scope,snapshotDigest:string,outcomeDigest:string,quote:FrozenChoiceRewardQuoteV2,reviewOnly=false):Promise<ChoiceRewardCommitProofV2>{
  if(reviewOnly!==true||process.env.NODE_ENV==='production')return fail('disabled');
  validateChoiceRewardQuoteV2(quote);
@@ -46,7 +46,7 @@ export async function commitFrozenChoiceRewardReviewV2(tx:CombatV2RewardSqlTrans
  const e=ent.rows[0];if(ent.rows.length!==1||!e||[e.vip,e.vip_plus,e.supporter].some(v=>typeof v!=='boolean'))return fail('entitlements');
  if(state.overflow.stacks.length&&(!safe(state.overflow.expiresAtMs)||state.overflow.expiresAtMs<=now))return fail('expired_overflow');
  const authoritative=withServerCommerceEntitlements(structuredClone(state),{vip:e.vip,vipPlus:e.vip_plus,supporter:e.supporter,supporterExpiresAt:null});
- const earned=quote.catalog?applyCatalogChoiceRewardV2(authoritative,quote):{state:authoritative,characterXp:quote.characterXp,classXp:quote.classXp,gold:quote.gold,items:quote.items};
+ const earned=quote.catalog?applyCatalogChoiceRewardV2(authoritative,quote):{state:authoritative,characterXp:quote.characterXp,classXp:quote.classXp,gold:quote.gold,items:quote.items,eventDrops:[],eventDiscoveries:[],supplyConsumedSeconds:0};
  const xp=c.xp+earned.characterXp,gold=c.gold+earned.gold;
  if(!safe(xp)||!safe(gold)||!safe(version+1))return fail('overflow');
  const routed=routeRewards(earned.state,structuredClone(earned.items),now);
@@ -56,7 +56,7 @@ export async function commitFrozenChoiceRewardReviewV2(tx:CombatV2RewardSqlTrans
  const requestId='choice_reward_'+createHash('sha256').update(scope.reservationId).digest('hex');
  const requestHash=digest({scope,snapshotDigest,outcomeDigest,quote});
  const response={accountId:scope.accountId,state:next,version:version+1,serverNow:now,activity:next.activity,
-  reward:{xp:earned.characterXp,gold:earned.gold,items:earned.items,classSkillXp:trained.awards,kills:1,elapsedSeconds:0},guildProjectEffort:[],guildPveEffort:[]};
+  reward:{xp:earned.characterXp,gold:earned.gold,items:earned.items,classSkillXp:trained.awards,kills:1,elapsedSeconds:(quote.catalog?.durationMs??0)/1000,eventDrops:earned.eventDrops,eventDiscoveries:earned.eventDiscoveries},guildProjectEffort:[],guildPveEffort:[]};
  // Run the established service-only SQL function on the same connection as
  // the receipt. An independent REST request would break atomicity.
  const result=await tx.query<{result:{state:GameState;version:number;accountId:string}}>('select public.commit_online_game_guild_pve_v1($1::uuid,$2::bigint,$3::bigint,$4,$5,$6::jsonb,$7::jsonb,null::uuid) as result',
@@ -69,7 +69,7 @@ export async function commitFrozenChoiceRewardReviewV2(tx:CombatV2RewardSqlTrans
  if(proof.rows.length!==1||!hero||hero.id!==scope.characterId||numeric(p.revision)!==version+1||numeric(p.wallet_gold)!==gold||numeric(p.profile_gold)!==gold||numeric(p.profile_xp)!==xp||p.profile_level!==next.character!.level||
   hero.gold!==gold||hero.xp!==xp||digest(hero.classSkills)!==digest(next.character!.classSkills)||digest(hero.classSkillRemainders)!==digest(next.character!.classSkillRemainders)||
   digest(saved.inventory)!==digest(next.inventory)||digest(saved.bank)!==digest(next.bank)||digest(saved.overflow)!==digest(next.overflow)||
-  (quote.catalog&&(digest(saved.rewardRemainders??{})!==digest(next.rewardRemainders??{})||digest(saved.account.masteryMaterialRemainders??{})!==digest(next.account.masteryMaterialRemainders??{})||digest(saved.account.monsterMasteryPoints??{})!==digest(next.account.monsterMasteryPoints??{})))||
+  (quote.catalog&&(digest(saved.rewardRemainders??{})!==digest(next.rewardRemainders??{})||digest(saved.account.masteryMaterialRemainders??{})!==digest(next.account.masteryMaterialRemainders??{})||digest(saved.account.monsterMasteryPoints??{})!==digest(next.account.monsterMasteryPoints??{})||['dailySupplies','eventProgressById','eventCurrencyBalanceById','eventActivityById','eventPeriodActivityById','eventDiscoveryCounts'].some(key=>digest((saved.account as unknown as Record<string,unknown>)[key]??null)!==digest((next.account as unknown as Record<string,unknown>)[key]??null))))||
   digest(hero.equipment)!==digest(c.equipment)||digest(hero.equipmentInstanceIds??{})!==digest(c.equipmentInstanceIds??{}))return fail('readback_mismatch');
- return {requestId,requestHash,quoteDigest:digest(quote),gameRevision:version+1,gold:earned.gold,characterXp:earned.characterXp,classSkillXp:trained.awards,items:structuredClone(earned.items)};
+ return {requestId,requestHash,quoteDigest:digest(quote),gameRevision:version+1,gold:earned.gold,characterXp:earned.characterXp,classSkillXp:trained.awards,items:structuredClone(earned.items),eventDrops:structuredClone(earned.eventDrops),eventDiscoveries:structuredClone(earned.eventDiscoveries),supplyConsumedSeconds:earned.supplyConsumedSeconds};
 }

@@ -26,7 +26,7 @@ type Row={request_digest:string;snapshot_digest:string;payload:Frozen};
 type OutcomeRow={outcome_digest:string;receipt:Receipt};
 type RewardReceipt=Scope&{snapshotDigest:string;outcomeDigest:string;policyId:string;proof:ChoiceRewardCommitProofV2;digest:string};
 type RewardRow={receipt_digest:string;receipt:RewardReceipt};
-export type RewardPolicy={policyId:string;approvedReview:true;quote:(source:LockedChoiceEncounterV2,input:CombatInput,enemySources:readonly ChoiceEnemySource[],game:import('../src/server/combat/v2/choice-loadout-sql-review').LockedChoiceGameV2,nowMs:number)=>FrozenChoiceRewardQuoteV2|null};
+export type RewardPolicy={policyId:string;approvedReview:true;quote:(source:LockedChoiceEncounterV2,input:CombatInput,enemySources:readonly ChoiceEnemySource[],game:import('../src/server/combat/v2/choice-loadout-sql-review').LockedChoiceGameV2,nowMs:number,durationMs?:number)=>FrozenChoiceRewardQuoteV2|null};
 const cloneJson=<T>(value:T):T=>JSON.parse(JSON.stringify(value));
 function assertScope(scope:Scope){if(!uuid.test(scope.accountId)||!uuid.test(scope.characterId)||!id.test(scope.reservationId))fail('scope');}
 function verifyFrozen(row:Row,scope:Scope){
@@ -86,11 +86,14 @@ export function createChoiceEncounterReviewLedgerV2(deps:ChoiceLoadoutSqlDepsV2,
       // Compile using the persisted source, recording the exact post-tree
       // and effect digests. Nothing is exposed or credited here.
       let compiledDigest='',effectDigest='';
-      prepareChoiceEncounterV2(input,[projection.source],req.enemySources,(_i,_p,_e,c,_g,e)=>{compiledDigest=c;effectDigest=e;return true;});
+      const prepared=prepareChoiceEncounterV2(input,[projection.source],req.enemySources,(_i,_p,_e,c,_g,e)=>{compiledDigest=c;effectDigest=e;return true;});
       const clock=rewardPolicy?await tx.query<{now_ms:string}>('select floor(extract(epoch from transaction_timestamp())*1000)::bigint::text as now_ms'):null;
       const nowMs=clock?Number(clock.rows[0]?.now_ms):0;
       if(rewardPolicy&&(!Number.isSafeInteger(nowMs)||nowMs<0||clock?.rows.length!==1))return fail('reward_clock');
-      const quoted=rewardPolicy?.quote(cloneJson(source),cloneJson(input),cloneJson(req.enemySources),cloneJson(game),nowMs);
+      // Derive the completion clock from the exact deterministic battle.
+      // No client time, claim time or later build enters reward calculation.
+      const duration=rewardPolicy?simulateCombatWithServerAuthoritiesV2(prepared.input,{choice:prepared.authority,aiPolicy:'tactical'}).durationMs:0;
+      const quoted=rewardPolicy?.quote(cloneJson(source),cloneJson(input),cloneJson(req.enemySources),cloneJson(game),nowMs,duration);
       if(quoted&&(quoted.policyId!==rewardPolicy?.policyId))return fail('reward_policy');
       const rewardQuote=quoted?cloneJson(validateChoiceRewardQuoteV2(quoted)):undefined;
       const body={schema:'choice-encounter-review-v1' as const,requestDigest,source,input,enemySources:req.enemySources,
@@ -139,6 +142,11 @@ export function createChoiceEncounterReviewLedgerV2(deps:ChoiceLoadoutSqlDepsV2,
     if(!combat.victory||combat.reason!==outcome.reason||combat.durationMs!==outcome.durationMs||
      combat.players[0].hp!==outcome.playerHp||combat.enemies[0].hp!==outcome.enemyHp||
      createHash('sha256').update(JSON.stringify(combat.events)).digest('hex')!==outcome.eventDigest)return fail('outcome_replay_mismatch');
+    if(quote.catalog){
+     if(quote.catalog.durationMs!==combat.durationMs)return fail('reward_duration');
+     const clock=await tx.query<{now_ms:string}>('select floor(extract(epoch from transaction_timestamp())*1000)::bigint::text as now_ms');
+     if(clock.rows.length!==1||!Number.isSafeInteger(Number(clock.rows[0].now_ms))||Number(clock.rows[0].now_ms)<quote.catalog.completedAtMs)return fail('reward_not_complete');
+    }
     const proof=await commitFrozenChoiceRewardReviewV2(tx,scope,f.digest,outcome.digest,quote,true);
     const body={reservationId:scope.reservationId,accountId:scope.accountId,characterId:scope.characterId,snapshotDigest:f.digest,outcomeDigest:outcome.digest,policyId:quote.policyId,proof};
     const receipt={...body,digest:digest(body)};

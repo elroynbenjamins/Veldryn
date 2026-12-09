@@ -138,7 +138,7 @@ function collectibleTargetMultipliers(target:CollectibleTarget,appliedBps:number
   return out;
 }
 
-export function characterPermanentMultipliers(state:GameState):PermanentMultipliers {
+export function characterPermanentMultipliers(state:GameState,nowMs=Date.now()):PermanentMultipliers {
   let result={...BASE};
   const c=state.character;
   if(!c)return result;
@@ -189,7 +189,7 @@ export function characterPermanentMultipliers(state:GameState):PermanentMultipli
     if(meal.kind==='combat_xp')result.characterXpMultiplier*=boost;
   }
 
-  const dungeonCandy=activeDungeonCandyBonus(c);
+  const dungeonCandy=activeDungeonCandyBonus(c,nowMs);
   if(dungeonCandy){
     const boost=1+dungeonCandy.percent/100;
     if(dungeonCandy.buffTarget==='gathering_speed')result.gatheringSpeedMultiplier*=boost;

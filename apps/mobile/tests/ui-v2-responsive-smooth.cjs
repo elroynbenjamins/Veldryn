@@ -13,7 +13,7 @@ assert.match(ui,/responsiveColumnsV2\(width,options\.length,maxColumns>3\?76:88,
 assert.match(ui,/responsiveColumnsV2\(width,items.length,84,spacing.sm,fontScale,3\)/);
 assert.match(measure,/previous\?\.windowWidth===width&&previous.value===value\?previous/);
 assert.match(quantity,/if\(!editing.current\)setDraft\(String\(current\)\)/);
-assert.match(quantity,/onEndEditing=\{event=>\{editing.current=false/);
+assert.match(quantity,/onEndEditing=\{\(\)=>\{editing.current=false;setDraft\(String\(lastSelected.current\)\)/,'Blur restores the last committed quantity instead of applying stale native input');
 assert.match(quantity,/trackWidth<=22/);
 assert.match(quantity,/stackMax&&s.maxWide/);
 assert.match(quantity,/origin.localX\+event.nativeEvent.pageX-origin.pageX/);

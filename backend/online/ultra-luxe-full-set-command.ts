@@ -46,11 +46,11 @@ export async function executeUltraLuxeFullSetCommand(services:FullSetCommandServ
   p_expected_version:body.expectedVersion,p_expected_gold:loaded.walletGold,p_expected_grants:loaded.ultraLuxeCollectionIds,
   p_expected_name_id:a.expectedNameId,p_request_id:body.requestId,p_request_hash:requestHash,p_response:response,
  }));
- const gameplay=object(result?.gameplay),names=object(result?.nameSelection);
- if(!result||!gameplay||!names||names.accountId!==accountId||
+ const gameplay=object(result?.gameplay),names=object(result?.nameSelection),badge=object(result?.badgeSelection);
+ if(!result||!gameplay||!names||names.accountId!==accountId||!badge||badge.accountId!==accountId||typeof badge.selectedId!=='string'||
   (gameplay.accountId!==undefined&&gameplay.accountId!==accountId)||typeof result.replayed!=='boolean'||
   !Number.isSafeInteger(gameplay.version)||!object(gameplay.state))throw new FullSetCommandError('full_set_readback_invalid',503);
  // Normalize the existing load response's missing accountId on replay. The
  // authenticated session and service-owned name projection already match.
- return {replayed:result.replayed,gameplay:{...gameplay,accountId},nameSelection:names};
+ return {replayed:result.replayed,gameplay:{...gameplay,accountId},nameSelection:names,badgeSelection:badge};
 }

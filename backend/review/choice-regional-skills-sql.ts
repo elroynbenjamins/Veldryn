@@ -125,9 +125,19 @@ export function createRegionalChoiceSqlReviewV2(deps:ChoiceLoadoutSqlDepsV2,issu
      async commitResult(result){
       if(result.receiptId!==receiptId)return fail('scope');
       return withClient(deps.pool,async tx=>{
-       const q=await tx.query<{outcome:{duplicate:boolean;result:RegionalCombatStoredResultV1}}>('select public.commit_regional_combat_result_server_v1($1::uuid,$2::uuid,$3::jsonb) as outcome',[accountId,receiptId,JSON.stringify(result)]);
-       if(q.rows.length!==1||q.rows[0].outcome?.result?.receiptId!==receiptId)return fail('result_readback');
-       return q.rows[0].outcome;
+       // Preserve the existing receipt lock order, then lock the immutable
+       // input row before committing the simulated outcome. A damaged or
+       // replaced snapshot must not be paid using a previously read actor.
+       await tx.query('BEGIN');
+       try{
+        await tx.query("select pg_advisory_xact_lock(hashtextextended('regional-combat-receipt:'||$1::uuid,0))",[receiptId]);
+        const locked=await tx.query<Row>(projection+' where account_id=$1::uuid and receipt_id=$2::uuid for update',[accountId,receiptId]);
+        if(locked.rows.length!==1||digest(clone(locked.rows[0].reservation))!==hash)return fail('reservation_changed');
+        const q=await tx.query<{outcome:{duplicate:boolean;result:RegionalCombatStoredResultV1}}>('select public.commit_regional_combat_result_server_v1($1::uuid,$2::uuid,$3::jsonb) as outcome',[accountId,receiptId,JSON.stringify(result)]);
+        if(q.rows.length!==1||q.rows[0].outcome?.result?.receiptId!==receiptId||digest(q.rows[0].outcome.result)!==digest(result))return fail('result_readback');
+        await tx.query('COMMIT');
+        return q.rows[0].outcome;
+       }catch(error){await tx.query('ROLLBACK').catch(()=>{});throw error;}
       });
      }},
     authorizer:{async assertEncounterUnlocked(){return fail('resolve_only');},async loadVerifiedPlayer(){return fail('resolve_only');}},

@@ -33,7 +33,7 @@ ok(dashboardCore.includes('homeSessionSummary')&&dashboardCore.includes("kind:'q
 ok(dashboardCore.includes('equipmentCraftQueueModel')&&dashboardCore.includes('companionAttentionSummary')&&dashboardCore.includes('weeklyRewards=0'),'Home ready-now counts must derive from authoritative systems and keep auto-settled Contract receipts out of the ready total');
 
 ok(!home.includes('<CharacterPortrait')&&!home.includes('<StatBar'),'Home must not repeat the character identity and XP already shown in the adventure header');
-ok(home.includes('guideTop:')&&home.includes('RECOMMENDED')&&home.includes("borderLeftColor:C.info"),'Home Next Step must retain a clear modern recommendation treatment');
+ok(home.includes('guideTop:')&&home.includes('a("NEXT STEP")')&&home.includes("borderLeftColor:C.info")&&home.includes('onPress={dismissGuide}')&&home.includes('onNavigate(guide.destination,guide.zoneId)'),'Home Next Step retains a clear recommendation, direct navigation and optional dismissal');
 
 const account=read('src/screens/MoreScreen.tsx');
 ok(account.includes('moduleRow:{minHeight:48')&&account.includes('moduleHeader:{minHeight:62')&&!account.includes('quickAccess.map'),'Account modules use compact single-column rows without duplicate shortcuts');

@@ -1,0 +1,9 @@
+# Gem supply cutover review — 2026-12-09
+
+Read-only production snapshot: 745 saved accounts, 65 owners of loose canonical raw/refined gems, 6,630 total, 6,493 Grade I (97.9%). Median among owners 8; p90 283; maximum 1,195. Five largest stockpiles hold 4,504 (67.9%). No merged IDs observed in inspected loose storage. Excludes sockets, reserved Forge inputs, older shard/sigil items and other storage not included in the query. Not a complete ownership ledger.
+
+Production regional settlement still uses 0.1875% for ZONE_006, 0.375% for ZONE_007–009 with pity 240, 0.75% for ZONE_010 with pity 100. Production co-op settlement uses 4.5% and pity 32, including EXP_001 (1,479 settlement records) and EXP_003 (194). Those are settlement counts, not guaranteed gem grants. Main ordinary Asterfall authored rates range 0.4–0.6%; branch has 0.1–0.15%.
+
+Decision proposed: target only ordinary Grade I oversupply; no confiscation, conversion, or reduction of owned gem value. Ordinary Asterfall and ZONE_006 random rolls quartered once. Preserve elite/boss rates, higher grades, earned pity, and weekly earned cache. Do not apply a second reduction to the already adjusted branch. Maintain exact original source keys and weight merged family aliases according to their original pool. New cache choices are distinct; already-earned choices remain legacy. Four live boss variants now have explicit candidate pools.
+
+All merged drop settlement remains disabled. No database changes performed. Before activation verify every authoritative reward writer, existing in-flight jobs/receipts, mobile and Edge parity, SQL migrations and older client compatibility. The production inventory sample supports targeting Grade I, but does not establish historical acquisition rates or a complete conservation proof. Future rate changes require observed post-release acquisition and crafting data.

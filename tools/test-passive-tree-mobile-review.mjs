@@ -110,7 +110,7 @@ assert.match(ui,/requestAnimationFrame\(/);
 assert.match(ui,/dragging\?\[\]:treeDetailLabels/);
 assert.doesNotMatch(ui,/<Graph[^>]*focus=/);
 // Stats now owns the tree; Skills injects the same character-scoped repository.
-assert.match(stats,/passiveTree\?\.classId===classId&&\(!characterId\|\|passiveTree\.characterId===characterId\)/);
+assert.match(stats,/const scopedTree=characterId&&passiveTree\?\.classId===classId&&passiveTree\.characterId===characterId/);
 assert.match(stats,/<PassiveTreeV2Modal/);
 assert.match(stats,/loadoutRepository\?\.classId===classId&&loadoutRepository\.characterId===characterId/);
 assert.match(preview,/loadoutRepository\?\.classId===classId&&loadoutRepository\.characterId===characterId/);

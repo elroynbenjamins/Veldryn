@@ -81,7 +81,7 @@ async function selfTest(){
 async function run(){
  const apply=process.argv.includes('--apply');
  assert([production,staging].includes(project),'unexpected project');
- assert(process.env.SUPABASE_ACCESS_TOKEN,'management token not configured');
+ if(!process.env.SUPABASE_ACCESS_TOKEN?.trim())throw Error('management token not configured');
  if(apply){
   assert(grantMode==='true'||grantMode==='false','match deployed ULTRA_LUXE_GRANT_AUTHORITY first');
   assert.equal(process.env.LEGACY_DRAIN_CONFIRM,'SETTLE_EXISTING_EXPLORATION_'+project,'explicit project confirmation required');
@@ -95,7 +95,9 @@ async function run(){
   return rows;
  }
  const list=()=>sql("select account_id::text as account_id,revision from public.online_game_states where state#>>'{activity,kind}'='exploration' order by account_id");
+ console.log('Management token configured; reading aggregate settlement scope');
  const rows=await list();
+ console.log(JSON.stringify({candidateAccounts:rows.length}));
  assert(rows.length<=100,'unexpected scope');
  if(apply)assert.equal(rows.length,Number(process.env.LEGACY_DRAIN_EXPECTED_ACCOUNTS),'scope changed; preview again');
  const plans=[];
@@ -125,6 +127,6 @@ async function run(){
 }
 if(process.argv.includes('--self-test'))await selfTest();else await run().catch(error=>{
  // Never log a private save, account identifier, SQL response or secret.
- console.error('Legacy drain stopped; recheck current counts before retry. '+(/^(management query HTTP \d{3}|unexpected management response)$/.test(error?.message)?error.message:'guard or settlement failed'));
+ console.error('Legacy drain stopped; recheck current counts before retry. '+(/^(management token not configured|management query HTTP \d{3}|unexpected management response)$/.test(error?.message)?error.message:'guard or settlement failed'));
  process.exitCode=1;
 });

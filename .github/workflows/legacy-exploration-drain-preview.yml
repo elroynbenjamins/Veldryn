@@ -1,5 +1,6 @@
 name: Legacy Exploration settlement preview (operator only)
 on:
+  workflow_dispatch:
   push:
     branches: ['ops/legacy-exploration-settlement-20261209']
     paths:
@@ -41,5 +42,11 @@ jobs:
       - run: pnpm --dir apps/mobile install --frozen-lockfile
       - run: pnpm --dir backend exec tsc -p tsconfig.online.json
       - run: node tools/legacy-exploration-drain.mjs --self-test
+      - name: Check protected environment configuration
+        run: |
+          if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+            echo '::error::Configure SUPABASE_ACCESS_TOKEN in the supabase-production GitHub Environment, then manually rerun this preview. Never paste the token into chat or logs.'
+            exit 1
+          fi
       - name: Preview production settlement only (no commit)
         run: node tools/legacy-exploration-drain.mjs

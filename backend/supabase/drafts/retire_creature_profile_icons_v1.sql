@@ -10,11 +10,11 @@ revoke all on function private.is_retired_profile_icon_v1(text) from public,anon
 do $patch$
 declare
  v_def text:=pg_get_functiondef('private.profile_collection_owned_v43(jsonb,text,text)'::regprocedure);
- v_anchor text:='elsif p_kind=''profile_icon'' then';
+ v_anchor text:='if p_state is null or p_id is null or p_id='''' then return false; end if;';
 begin
- if position('private.is_retired_profile_icon_v1(p_id)' in v_def)=0 then
+ if position('p_kind=''profile_icon'' and private.is_retired_profile_icon_v1(p_id)' in v_def)=0 then
   if position(v_anchor in v_def)=0 then raise exception 'profile_collection_guard_drift';end if;
-  execute replace(v_def,v_anchor,v_anchor||E'\n    if private.is_retired_profile_icon_v1(p_id) then return false;end if;');
+  execute replace(v_def,v_anchor,v_anchor||E'\n    if p_kind=''profile_icon'' and private.is_retired_profile_icon_v1(p_id) then return false;end if;');
  end if;
 end $patch$;
 -- END OWNERSHIP GUARD

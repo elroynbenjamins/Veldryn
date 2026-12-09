@@ -215,6 +215,20 @@ async function main(){
   await assert.rejects(choices.mutate(A,C,'fence-fail',{action:'tree',slot:0,expectedRevision:afterFence.buildRevision,operation:{kind:'allocate',nodeId:'WAYFINDER:2:t1'}}));
   assert.deepEqual(await readTree(savedAfter.revision),afterFence);
   await db.exec('alter table private.combat_v2_choice_loadout_receipts_review_v1 drop constraint qa_fence_fail');
+  // A stale regional reservation must be rejected before the existing
+  // reservation or tonic writer can be invoked. Use actual SQL definitions
+  // for the original receipt/cadence/tonic functions.
+  await db.exec(`create schema if not exists auth;create table if not exists auth.users(id uuid primary key);insert into auth.users values('${A}');alter table public.online_game_states add column if not exists updated_at timestamptz;`);
+  for(const name of ['20261025000000_regional_combat_runtime.sql','20261028000000_regional_combat_cadence.sql','20261207090000_regional_combat_boss_tonic.sql'])await db.exec(readFileSync('backend/supabase/migrations/'+name,'utf8'));
+  const regionalArgs=[A,C,'tree-region-01','a'.repeat(64),'00000000-0000-4000-8000-000000000099','REGCOM_SUN_006_STANDARD','ZONE_006','standard','MON_025','tree-fixture',JSON.stringify({name:'fixture'}),savedAfter.revision,null];
+  const reserve=(args:unknown[])=>db.query<{receipt:unknown}>('select public.reserve_regional_combat_tree_server_v2($1::uuid,$2::uuid,$3,$4,$5::uuid,$6,$7,$8,$9,$10,$11::jsonb,$12::bigint,$13) as receipt',args);
+  const stale=[...regionalArgs];stale[11]=beforeFence.revision;
+  await assert.rejects(reserve(stale),/stale_state/);
+  assert.equal((await db.query('select * from public.regional_combat_receipts_v1')).rows.length,0);
+  const reserved=(await reserve(regionalArgs)).rows[0].receipt;
+  assert.deepEqual((await reserve(stale)).rows[0].receipt,reserved);
+  assert.equal((await db.query('select * from public.regional_combat_receipts_v1')).rows.length,1);
+  console.log('PASS: actual regional reservation SQL rejects stale builds and replays the original frozen receipt');
   console.log('PASS: service-only saved tree read, exact revision CAS fence, idempotency, rollback and unchanged gameplay state');
 
  }finally{await db.close();}

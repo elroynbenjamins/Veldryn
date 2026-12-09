@@ -39,3 +39,38 @@ select
  (select count(*) from public.scouting_assignments_v1) as scouting_assignments,
  (select count(*) from saves s where s.character_id is not null and not exists(
   select 1 from public.account_exploration_v1 a where a.account_id=s.account_id)) as active_accounts_pending_migration;
+
+-- Validate the complete active/parked roster and every legacy XP input.
+-- No account identifiers or individual player balances are returned.
+with roster as (
+ select s.account_id,x.value as c
+ from public.online_game_states s cross join lateral jsonb_array_elements(
+  jsonb_build_array(s.state)||case when jsonb_typeof(s.state->'otherCharacters')='array'
+   then s.state->'otherCharacters' else '[]'::jsonb end) x
+ where s.character_id is not null
+), ownership as (
+ select r.account_id,count(*) as roster_count,count(distinct r.c#>>'{character,id}') as distinct_count,
+  count(*) filter(where ch.id is null) as unowned
+ from roster r left join public.characters ch on ch.id::text=r.c#>>'{character,id}' and ch.account_id=r.account_id
+ group by r.account_id
+), skill as (
+ select r.account_id,r.c#>>'{character,id}' as cid,x.value as sk
+ from roster r left join lateral jsonb_array_elements(case when jsonb_typeof(r.c->'skills')='array'
+  then r.c->'skills' else '[]'::jsonb end) x on x.value->>'skillId'='exploration'
+), grouped as (
+ select account_id,cid,count(sk) as entries,count(*) filter(where sk is not null and
+  (jsonb_typeof(sk->'xp') is distinct from 'number' or case when jsonb_typeof(sk->'xp')='number'
+   then (sk->>'xp')::numeric<0 or (sk->>'xp')::numeric<>trunc((sk->>'xp')::numeric)
+    or (sk->>'xp')::numeric>9007199254740991 else false end)) as invalid_entries,
+  coalesce(sum(case when jsonb_typeof(sk->'xp')='number' then (sk->>'xp')::numeric else 0 end),0) as xp
+ from skill group by account_id,cid
+), accounts as (
+ select account_id,sum(xp) as xp,bool_or(entries>1 or invalid_entries>0) as invalid,count(*) as chars
+ from grouped group by account_id
+)
+select count(*) as active_accounts,sum(chars) as roster_characters,
+ (select count(*) from ownership where roster_count<>distinct_count or roster_count>5 or unowned>0) as roster_blockers,
+ count(*) filter(where invalid or xp>9007199254740991) as xp_validation_blockers,
+ count(*) filter(where xp>0) as accounts_with_exploration_xp,
+ (select count(*) from grouped where entries=0) as missing_legacy_exploration_rows
+from accounts;

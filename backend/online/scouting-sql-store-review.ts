@@ -39,25 +39,46 @@ async function persistAssignments(sql:StarterSqlTransaction,accountId:string,b:S
   }
  }
 }
+// The existing disposable factory retains its original hard fence. The hosted
+// candidate has a separate, database-owned cutover gate and private storage.
 export function createScoutingSqlStoreReview(db:StarterSqlDatabase):ScoutingTransactionStore{
+ return createScoutingSqlStore(db,'review');
+}
+export function createScoutingSqlStoreHostedCandidate(db:StarterSqlDatabase):ScoutingTransactionStore{
+ return createScoutingSqlStore(db,'hosted-candidate');
+}
+function createScoutingSqlStore(db:StarterSqlDatabase,target:'review'|'hosted-candidate'):ScoutingTransactionStore{
+ const historyTable=target==='review'?'scouting_qa.full_history_v1':'private.scouting_full_history_v1';
  return {transact<T>(accountId:string,work:(state:ScoutingTransactionState,now:number)=>{state:ScoutingTransactionState;value:T}){
   if(!uuid(accountId))return Promise.reject(Error('scouting_sql_owner'));
   return db.transaction(async sql=>{
+   if(target==='review'){
    const guard=one((await sql.query<{db:string;released:boolean}>('select current_database() as db,coalesce((select released from public.scouting_runtime_config_v1 where singleton),false) as released')).rows);
    if(guard.db!=='scouting_review_ci'||guard.released!==true)return fail('disposable_only');
+   }else{
+    // Coordinate with the operator's exclusive cutover advisory lock.
+    await sql.query("select pg_advisory_xact_lock_shared(hashtextextended('scouting-hosted-cutover-v1',0))");
+    const scope=one((await sql.query<{account_id:string;phase:string}>('select account_id,phase from private.scouting_hosted_qa_scope_v1 where singleton')).rows);
+    if(scope.account_id!==accountId)return fail('hosted_qa_account_scope');
+    const gate=one((await sql.query<{phase:string;gates_passed:boolean}>('select phase,gates_passed from private.scouting_hosted_cutover_v1 where singleton')).rows);
+    const runtime=one((await sql.query<{released:boolean;policy_version:string}>('select released,policy_version from public.scouting_runtime_config_v1 where singleton')).rows);
+    if(scope.phase!=='scouting'||gate.phase!=='legacy'||gate.gates_passed!==false||runtime.released!==false)return fail('hosted_qa_cutover_closed');
+   }
    await sql.query('select pg_advisory_xact_lock(hashtextextended(\'party-account:\'||$1::text,0))',[accountId]);
    const save=one((await sql.query<{state:GameState;character_id:string;revision:string}>('select state,character_id,revision::text from public.online_game_states where account_id=$1 for update',[accountId])).rows);
    if(!save.state?.character||save.state.character.id!==save.character_id)return fail('active_character');
    const char=one((await sql.query<{gold:string}>('select gold::text from public.characters where id=$1 and account_id=$2 for update',[save.character_id,accountId])).rows);
    const wallet=one((await sql.query<{gold:string}>('select gold::text from public.character_wallets where character_id=$1 for update',[save.character_id])).rows);
-   if(safe(char.gold)!==safe(wallet.gold))return fail('wallet_reconciliation_required');
+   if(safe(char.gold)!==safe(wallet.gold)||!Number.isSafeInteger(save.state.character.gold)||save.state.character.gold!==safe(wallet.gold))return fail('wallet_reconciliation_required');
    const revision=safe(save.revision);
    const ar=one((await sql.query<AccountRow>('select xp::text,level,credited_discovery_ids,retained_slots,source_character_ids from public.account_exploration_v1 where account_id=$1 for update',[accountId])).rows);
    const account:AccountExploration={version:'account-exploration-v1',accountId,xp:safe(ar.xp),level:ar.level,creditedDiscoveryIds:ar.credited_discovery_ids,retainedSlots:ar.retained_slots,sourceCharacterIds:ar.source_character_ids};
+   const mirror=save.state.account.explorationProgress;
+   if(!mirror||mirror.version!==1||mirror.accountId!==accountId||mirror.xp!==account.xp||mirror.retainedSlots!==account.retainedSlots)return fail('xp_projection_reconciliation_required');
    const access=(await sql.query<Access>('select character_id,retained_region_ids,retained_area_ids,prerequisite_route_ids,completed_route_ids from public.character_scouting_access_v1 where account_id=$1 for update',[accountId])).rows;
    const characters:Record<string,ScoutState>=Object.fromEntries(access.map(c=>[c.character_id,{accountId,characterId:c.character_id,explorationLevel:account.level,explorationXp:account.xp,discoveredRouteIds:c.completed_route_ids,visitedZoneIds:c.retained_region_ids,retainedPrerequisiteRouteIds:c.prerequisite_route_ids}]));
    const areas=Object.fromEntries(access.map(c=>[c.character_id,c.retained_area_ids]));
-   const h=(await sql.query<{payload:ScoutingDurableHistory}>('select payload from scouting_qa.full_history_v1 where account_id=$1 for update',[accountId])).rows;
+   const h=(await sql.query<{payload:ScoutingDurableHistory}>('select payload from '+historyTable+' where account_id=$1 for update',[accountId])).rows;
    if(h.length>1)return fail('history_duplicate');
    const history=h[0]?.payload??emptyScoutingHistory();
    const mirrored=(await sql.query<{assignment_id:string;status:string;policy_version:string}>('select assignment_id,status,policy_version from public.scouting_assignments_v1 where account_id=$1 for update',[accountId])).rows;
@@ -76,7 +97,7 @@ export function createScoutingSqlStoreReview(db:StarterSqlDatabase):ScoutingTran
    for(const [id,c] of Object.entries(after.ledger.characters))if(!same(characters[id]?.discoveredRouteIds,c.discoveredRouteIds)){
     one((await sql.query('update public.character_scouting_access_v1 set completed_route_ids=$3,updated_at=$4 where account_id=$1 and character_id=$2 returning character_id',[accountId,id,[...c.discoveredRouteIds],iso(now)])).rows);
    }
-   one((await sql.query('insert into scouting_qa.full_history_v1(account_id,payload) values($1,$2::jsonb) on conflict(account_id) do update set payload=excluded.payload returning account_id',[accountId,JSON.stringify(updated)])).rows);
+   one((await sql.query('insert into '+historyTable+'(account_id,payload) values($1,$2::jsonb) on conflict(account_id) do update set payload=excluded.payload returning account_id',[accountId,JSON.stringify(updated)])).rows);
    if(next.character!.gold!==safe(wallet.gold)){
     one((await sql.query('update public.characters set gold=$3,updated_at=$4 where account_id=$1 and id=$2 and gold=$5 returning id',[accountId,save.character_id,next.character!.gold,iso(now),safe(wallet.gold)])).rows);
     one((await sql.query('update public.character_wallets set gold=$2,updated_at=$3 where character_id=$1 and gold=$4 returning character_id',[save.character_id,next.character!.gold,iso(now),safe(wallet.gold)])).rows);

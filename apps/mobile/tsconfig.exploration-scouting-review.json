@@ -35,7 +35,8 @@
     "src/components/ScoutingCampActionsReview.tsx",
     "../../backend/online/scouting-sql-repository-review.ts",
     "../../backend/online/scouting-runtime-review.ts",
-    "../../backend/online/scouting-hosted-runtime-candidate.ts"
+    "../../backend/online/scouting-hosted-runtime-candidate.ts",
+    "../../backend/online/scouting-hosted-route-candidate.ts"
   ],
   "exclude": []
 }

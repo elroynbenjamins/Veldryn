@@ -1,0 +1,9 @@
+import {createRequire} from 'node:module';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {mkdirSync} from 'node:fs';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const require=createRequire(path.join(root,'backend/package.json'));
+const out=path.join(root,'build/scouting-hosted-qa');
+mkdirSync(out,{recursive:true});
+await require('esbuild').build({absWorkingDir:path.join(root,'backend'),entryPoints:[path.join(root,'backend/online/scouting-hosted-edge-candidate.mjs')],outfile:path.join(out,'index.ts'),bundle:true,format:'esm',platform:'neutral',external:['node:*','npm:*'],target:'es2022',legalComments:'none',logLevel:'info'});

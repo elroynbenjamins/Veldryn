@@ -52,6 +52,12 @@ jobs:
             test -n "$conflicts"
             while IFS= read -r file; do
               case "$file" in
+                apps/mobile/metro.config.js)
+                  # Both reviewed versions implement the same narrow native-auth alias.
+                  # Prefer the exact main version that passed native platform validation.
+                  test "$(git rev-parse ":2:$file")" = 5d12dd2e53fb461e2e1c355ec187a91bbb12eefa
+                  test "$(git rev-parse ":3:$file")" = 684e92400afb70fcce6564e30915c5285fca667a
+                  git checkout --theirs -- "$file"; git add "$file" ;;
                 backend/supabase/functions/gameplay/index.ts|backend/supabase/functions/coop/index.ts)
                   # Generated artifacts only. Rebuild both from reconciled source below.
                   git checkout --ours -- "$file"; git add "$file" ;;

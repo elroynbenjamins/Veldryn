@@ -7,6 +7,7 @@ import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../../apps/mobil
 import type {CombatantDefinition} from '../src/server/combat/types';
 import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,type RegionalBossOutcomeV1,type RegionalCombatReplayCueV1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
 import {deriveOnlineCoopLoadout} from './coop-loadout';
+import {readEncounterTreeV2} from './gameplay-tree-authority-v2';
 import {deriveRole} from '../src/server/coop/role-readiness';
 import {GameplayError,type GameplayServices} from './gameplay';
 
@@ -16,7 +17,7 @@ interface LoadedReceipt{reservation:RegionalCombatReservationV1;result?:Regional
 interface CadenceRowV1{cooldownSeconds:number;readyAtMs?:number|null;dailyWins?:number;dailyCap?:number|null;dailyResetAtMs?:number|null;}
 
 class RpcRegionalCombatStore implements RegionalCombatStoreV1{
- constructor(private services:Pick<GameplayServices,'rpc'>,private accountId:string){}
+ constructor(private services:Pick<GameplayServices,'rpc'>,private accountId:string,private expectedGameRevision?:number){}
  reserve(input:RegionalCombatReservationV1){
   const args={
    p_account_id:this.accountId,p_character_id:input.characterId,p_request_id:input.requestId,p_request_hash:input.requestHash,
@@ -25,6 +26,7 @@ class RpcRegionalCombatStore implements RegionalCombatStoreV1{
   };
   // A brought tonic is spent in the same transaction that reserves the attempt.
   const tonicId=(input.player as StoryBossReservedPlayer).storyBossTonicId;
+  if(this.expectedGameRevision!==undefined)return this.services.rpc<RegionalCombatReservationV1>('reserve_regional_combat_tree_server_v2',{...args,p_expected_version:this.expectedGameRevision,p_tonic_id:tonicId??null});
   return tonicId
    ?this.services.rpc<RegionalCombatReservationV1>('reserve_regional_combat_with_tonic_server_v1',{...args,p_tonic_id:tonicId})
    :this.services.rpc<RegionalCombatReservationV1>('reserve_regional_combat_server_v1',args);
@@ -106,14 +108,15 @@ export class OnlineRegionalCombatRuntimeV1{
   if(!game.state?.character)throw new GameplayError('character_required');
   if(game.state.character.id!==request.characterId)throw new GameplayError('character_not_owned',403);
   const tonic=storyBossTonicV1(encounter.contentId,request.tonicId);
-  const loadout=deriveOnlineCoopLoadout(accountId,game.state,game.version);
+  const tree=await readEncounterTreeV2(this.services,accountId,game.state,game.version,game.serverNow);
+  const loadout=deriveOnlineCoopLoadout(accountId,game.state,game.version,tree?.effects);
   if(!loadout.legalEquipment)throw new GameplayError('illegal_equipment');
   const access=await this.services.rpc<AccessResult>('regional_combat_access_server_v1',{p_account_id:accountId,p_character_id:request.characterId,p_zone_id:encounter.zoneId,p_content_id:encounter.contentId,p_required_level:rebaseLevel(encounter.level)});
   if(!access.allowed)throw new GameplayError(access.reason??'regional_encounter_locked',403);
   const role=deriveRole(loadout.classId),snapshot={...loadout.stats,role};
   const storyBoss=STORY_BOSSES_V1[encounter.contentId];
-  const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic),storyBossBalanceVersion:REGIONAL_STORY_BOSS_BALANCE_VERSION,...(tonic?{storyBossTonicId:tonic.id}:{})}:undefined;
-  const store=new RpcRegionalCombatStore(this.services,accountId);
+  const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic,tree?.effects),storyBossBalanceVersion:REGIONAL_STORY_BOSS_BALANCE_VERSION,...(tonic?{storyBossTonicId:tonic.id}:{})}:undefined;
+  const store=new RpcRegionalCombatStore(this.services,accountId,tree?.gameRevision);
   const reservation=await startRegionalCombatV1({
    store,
    authorizer:{

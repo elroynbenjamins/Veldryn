@@ -1,0 +1,80 @@
+name: Export verified choice Edge bundles for direct deployment
+# No database access or Supabase credentials. Publish only the previously
+# validated, exact artifacts to this disposable QA branch; never main.
+on:
+  push:
+    branches: [qa/choice-staging-verified-save-pilot-20261209]
+    paths: ['.github/workflows/choice-verified-bundle-export.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: choice-verified-bundle-export
+  cancel-in-progress: false
+jobs:
+  export:
+    if: github.repository == 'elroynbenjamins/Veldryn' && github.ref == 'refs/heads/qa/choice-staging-verified-save-pilot-20261209'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APPROVED_RUN: '48330167250'
+      APPROVED_SHA: c970a4efc0021fe10ab9381bbd3f48465a83cab4
+      EXPORT_BRANCH: qa/choice-staging-verified-save-pilot-20261209
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Reconfirm all four review jobs succeeded
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN" | jq -e --arg sha "$APPROVED_SHA" '.head_sha == $sha and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN/jobs" | jq -e '[.jobs[] | select(.name == "canonical-context" or .name == "isolated-transport" or .name == "isolated-client" or .name == "isolated-server")] | length == 4 and all(.conclusion == "success")' >/dev/null
+      - name: Verify and export exact artifacts as bounded text chunks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export_dir=backend/review/verified-choice-edge-export
+          mkdir -p "$export_dir"
+          export_bundle() {
+            local kind="$1" id="$2" hash="$3" name="$4"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" | jq -e --arg name "$name" --arg digest "sha256:$hash" --arg sha "$APPROVED_SHA" --arg run "$APPROVED_RUN" '.name == $name and .expired == false and .digest == $digest and .workflow_run.head_sha == $sha and (.workflow_run.id|tostring) == $run' >/dev/null
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "/tmp/choice-$kind.zip"
+            echo "$hash  /tmp/choice-$kind.zip" | sha256sum -c -
+            test "$(unzip -Z1 "/tmp/choice-$kind.zip")" = index.ts
+            unzip -p "/tmp/choice-$kind.zip" index.ts > "/tmp/choice-$kind.ts"
+            python3 - "$kind" "$id" "$hash" "$export_dir" <<'PY'
+          import hashlib,json,pathlib,sys
+          kind,artifact,archive_hash,root=sys.argv[1:]
+          source=pathlib.Path('/tmp/choice-'+kind+'.ts').read_bytes()
+          assert 0<len(source)<8_000_000
+          decoded=source.decode('utf-8')
+          # Never split a UTF-8 code point or normalize source newlines.
+          parts=[]
+          for i in range(0,len(decoded),96000):
+              data=decoded[i:i+96000].encode('utf-8')
+              name=f'{kind}-{len(parts):03d}.txt'
+              (pathlib.Path(root)/name).write_bytes(data)
+              parts.append(dict(file=name,bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
+          assert b''.join((pathlib.Path(root)/p['file']).read_bytes() for p in parts)==source
+          (pathlib.Path(root)/(kind+'.json')).write_text(json.dumps(dict(artifact=artifact,archiveSha256=archive_hash,sourceSha256=hashlib.sha256(source).hexdigest(),bytes=len(source),parts=parts),indent=2)+'\n')
+          PY
+          }
+          export_bundle staging 16299035709 1f5ac53db81655edfe373c3343f6e2ee7aeb8d4cd0879acc1dd2c5600185c885 choice-loadouts-staging-edge
+          export_bundle production 16297768685 9d938c4c5ad7428bc8b28f2e5565e66742706793a369f83d1250563b576c7a1a choice-loadouts-production-candidate-edge
+          cat "$export_dir/staging.json" "$export_dir/production.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish only exact export directory to QA branch
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF" = "refs/heads/$EXPORT_BRANCH"
+          git fetch origin "$EXPORT_BRANCH"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git add backend/review/verified-choice-edge-export
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'qa: export exact verified choice Edge source for connector deployment'
+          git push origin "HEAD:refs/heads/$EXPORT_BRANCH"

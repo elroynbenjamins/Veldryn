@@ -3,7 +3,7 @@
  * recheck ownership, inventory, entitlement and busy state under the same lock,
  * and persist an idempotency receipt. Do not mix with character-scoped v1 rows. */
 import {planBuildMutationV2,type BuildSlotV2,type BuildMutationV2,type CharacterBuildStateV2,type AuthorizedBuildContextV2} from './build-mutations';
-import {validateBuildV2,type ClassIdV2} from './build-contract';
+import {validateBuildV2,type ClassIdV2,type BuildSelectionV2} from './build-contract';
 import {CHOICE_POLICY_VERSION,compileChoiceNodesV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
 import {parseLoadoutGearV2,checkLoadoutGearHandsV2,type LoadoutGearV2,type GearDisplayV2} from './choice-loadout-gear-review';
 import {parseLoadoutSkillsV2,type LoadoutSkillsV2} from './choice-loadout-skills-review';
@@ -26,7 +26,7 @@ export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
  readonly extrasCatalog?:LoadoutExtrasCatalogV2;
  readonly gearDisplayById?:Readonly<Record<string,GearDisplayV2>>;
 };
-export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'gear';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutGearV2}|{readonly action:'skills';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutSkillsV2}|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
+export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'create';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly name:string;readonly selected:BuildSelectionV2}|{readonly action:'gear';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutGearV2}|{readonly action:'skills';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutSkillsV2}|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
 const fail=(code:string):never=>{throw Error('choice_loadout_'+code);};
 export function assertChoiceLoadoutStateV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2){
  if(!ctx.authenticatedAccountId||!ctx.authenticatedCharacterId||state.accountId!==ctx.authenticatedAccountId||state.builds.characterId!==ctx.authenticatedCharacterId||state.classId!==ctx.verified.classId)fail('ownership');
@@ -59,6 +59,16 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
  if(request.expectedRevision!==state.builds.revision)fail('stale_revision');
  if((request.slot!==0&&request.slot!==1)||!ctx.allowedSlots.includes(request.slot))fail('slot_locked');
  const slot=request.slot,trees:[readonly string[]|null,readonly string[]|null]=[...state.trees];
+ if(request.action==='create'){
+  // Public creation must never overwrite an occupied slot or its passive tree.
+  if(state.builds.presets[slot]!==null||trees[slot]!==null)fail('slot_occupied');
+  const selected=request.selected;
+  if(!checkLoadoutGearHandsV2(selected.equipment,ctx))fail('gear_hands');
+  const planned=planBuildMutationV2(state.builds,ctx,{...request,action:'save'});
+  if(!planned.ok)return fail('create_validation');
+  trees[slot]=[];
+  return Object.freeze({...state,builds:planned.next,trees:frozenTrees(trees)});
+ }
  if(request.action==='gear'){
   const preset=state.builds.presets[slot];if(!preset)return fail('empty_slot');
   const selected=parseLoadoutGearV2(request.selected);if(!selected)return fail('gear_invalid');

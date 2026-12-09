@@ -16,6 +16,8 @@ import type {ClassId} from '../core/types';
 import {Panel} from '../components/Panel';
 import {GameButton} from '../components/GameButton';
 import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
+import {ChoiceLoadoutV2Preview} from '../components/ChoiceLoadoutV2Preview';
+import type {ChoiceLoadoutRepositoryV2} from '../core/choice-loadout-repository-v2';
 import {StatTreeBoardV2} from '../components/StatTreeBoardV2';
 import {statTreeSanitizeV2,statTreeV2} from '../core/stat-tree-concept-v2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
@@ -29,13 +31,13 @@ const statPicks=new Map<string,readonly string[]>();
 export function seedStatTreePicksForReview(characterId:string|undefined,classId:ClassId,taken:readonly string[]){statPicks.set((characterId??'local')+':'+classId,taken);}
 
 export function StatTreeScreen({
- classId,level,characterLabel,characterId,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,
-}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>}){
+ classId,level,characterLabel,characterId,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,
+}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const data=skillsV2PreviewFor(classId);
  const [showPassiveTree,setShowPassiveTree]=useState(false);
  useEffect(()=>{setShowPassiveTree(false);},[classId,characterId,passiveTree?.characterId,passiveTree?.version]);
- const scopedTree=passiveTree?.classId===classId&&(!characterId||passiveTree.characterId===characterId)?passiveTree:undefined;
+ const scopedTree=characterId&&passiveTree?.classId===classId&&passiveTree.characterId===characterId?passiveTree:undefined;
  const statKey=(characterId??'local')+':'+classId,statTree=statTreeV2(classId);
  const [statTaken,setStatTaken]=useState<readonly string[]>(()=>statTreeSanitizeV2(statTree,statPicks.get(statKey)??[],level));
  useEffect(()=>{
@@ -44,6 +46,7 @@ export function StatTreeScreen({
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[classId,characterId,characterLabel,level]);
  const changeStats=(next:readonly string[])=>{statPicks.set(statKey,next);setStatTaken(next);};
+ if(loadoutRepository?.classId===classId&&loadoutRepository.characterId===characterId)return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.root}><ChoiceLoadoutV2Preview saveOnly initialSection="stats" repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>
   <View style={s.topRow}>
@@ -51,6 +54,7 @@ export function StatTreeScreen({
     <Text style={s.subtitle}>{characterLabel&&characterLabel!==data.name?characterLabel+' · ':''}{data.name} · {data.role} · Lv {level}</Text></View>
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
   </View>
+  {!scopedTree?<Text accessibilityRole="alert" style={s.previewText}>Practice tree only. Points and bonuses are not applied to your character.</Text>:null}
   <View style={s.section}>
    {scopedTree?<Panel style={s.panel}>
     <View style={s.between}><Text style={s.sectionLabel}>STAT TREE</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} available / {scopedTree.pointsTotal} earned</Text></View>
@@ -60,7 +64,7 @@ export function StatTreeScreen({
     <GameButton title="Open stat tree" onPress={()=>setShowPassiveTree(true)}/>
    </Panel>:<StatTreeBoardV2 classId={classId} level={level} taken={statTaken} onChange={changeStats}/>}
   </View>
-  <Text style={s.previewText}>Preview · choices here are not saved to your character yet.</Text>
+  {!scopedTree?<Text style={s.previewText}>Preview · choices here are not saved to your character yet.</Text>:null}
  </ScrollView>{scopedTree?<PassiveTreeV2Modal visible={showPassiveTree} tree={scopedTree} onClose={()=>setShowPassiveTree(false)} onMutate={onPassiveMutation} onRefresh={onPassiveRefresh}/>:null}</>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({

@@ -51,7 +51,8 @@
         "EXPO_PUBLIC_GOOGLE_PLAY_GAMES_PROJECT_ID": "1011264688445",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1011264688445-389ovdnl0rk6bmk6scq8uooktt5jgb7m.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ACCOUNT_LINKING_ENABLED": "true",
-        "EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED": "false"
+        "EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED": "false",
+        "EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE": "true"
       },
       "environment": "production",
       "android": {
@@ -104,6 +105,28 @@
         "EXPO_PUBLIC_GOOGLE_ACCOUNT_LINKING_ENABLED": "false",
         "EXPO_PUBLIC_SOCIAL_NAMES_PRODUCTION_ENABLED": "false",
         "EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED": "true"
+      }
+    },
+    "production-choice": {
+      "extends": "production",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_NO_DOTENV": "1",
+        "EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE": "true"
+      }
+    },
+    "staging-choice": {
+      "extends": "staging",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_NO_DOTENV": "1",
+        "EXPO_PUBLIC_STAGING_CHOICE_SAVE": "true"
       }
     }
   },

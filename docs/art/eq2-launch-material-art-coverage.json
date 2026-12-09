@@ -919,6 +919,7 @@
       "source": "hunt candidate",
       "existingRegistry": [
         "resource-assets",
+        "ingredient-assets",
         "regional-resource-assets"
       ],
       "acceptedHandoff": false,

@@ -36,6 +36,66 @@ begin
   execute replace(v_def,v_old,v_new);
  end if;
 end $patch$;
+-- Repair missing historical helpers only on environments that lack them.
+-- Do not replay historical full public RPC definitions over newer privacy logic.
+do $prerequisite$
+begin
+ if to_regprocedure('private.wave2_profile_owned_id_v1(jsonb,text,text)') is null
+ and to_regprocedure('private.wave2_profile_icon_v1(jsonb,text,text)') is null then
+  execute $helper$create or replace function private.wave2_profile_owned_id_v1(p_account jsonb,p_kind text,p_id text)
+returns text language sql immutable security invoker set search_path = '' as $$
+ select case
+ when p_id is null then null
+ when p_kind is null or p_kind not in ('border','effect','icon') then null
+ when not (p_id = any(array['cosmetic:tideborne:pearlframe','cosmetic:clockwork:mechanism','cosmetic:stormforged:thunderframe','cosmetic:crimson-oath:oathguard','effect_tideborne_tidal_reverie','effect_clockwork_aetherwork_pulse','effect_stormforged_static_surge','effect_crimson_oath_scarlet_reverence','cosmetic:tideborne:portrait-siren','cosmetic:tideborne:portrait-corsair','cosmetic:clockwork:portrait-artificer','cosmetic:clockwork:portrait-engineer','cosmetic:stormforged:portrait-tempest','cosmetic:stormforged:portrait-sentinel','cosmetic:crimson-oath:portrait-justicar','cosmetic:crimson-oath:portrait-knight']::text[])) then p_id
+ when not (p_id = any(case p_kind
+  when 'border' then array['cosmetic:tideborne:pearlframe','cosmetic:clockwork:mechanism','cosmetic:stormforged:thunderframe','cosmetic:crimson-oath:oathguard']::text[]
+  when 'effect' then array['effect_tideborne_tidal_reverie','effect_clockwork_aetherwork_pulse','effect_stormforged_static_surge','effect_crimson_oath_scarlet_reverence']::text[]
+  when 'icon' then array['cosmetic:tideborne:portrait-siren','cosmetic:tideborne:portrait-corsair','cosmetic:clockwork:portrait-artificer','cosmetic:clockwork:portrait-engineer','cosmetic:stormforged:portrait-tempest','cosmetic:stormforged:portrait-sentinel','cosmetic:crimson-oath:portrait-justicar','cosmetic:crimson-oath:portrait-knight']::text[]
+ end)) then null
+ when jsonb_typeof(p_account->(case p_kind when 'border' then 'unlockedProfileBorderIds' when 'effect' then 'unlockedProfileEffectIds' else 'unlockedProfileIconIds' end))='array'
+ and (p_account->(case p_kind when 'border' then 'unlockedProfileBorderIds' when 'effect' then 'unlockedProfileEffectIds' else 'unlockedProfileIconIds' end)) @> jsonb_build_array(p_id)
+ then p_id
+ else null end
+$$$helper$;
+  execute $helper$revoke all on function private.wave2_profile_owned_id_v1(jsonb,text,text) from public, anon, authenticated$helper$;
+  execute $helper$create or replace function private.wave2_profile_icon_v1(p_account jsonb,p_hero_icon text,p_fallback text)
+returns text language sql immutable security invoker set search_path = '' as $$
+ select case
+ when p_account->>'profileIconId' = any(array['cosmetic:tideborne:portrait-siren','cosmetic:tideborne:portrait-corsair','cosmetic:clockwork:portrait-artificer','cosmetic:clockwork:portrait-engineer','cosmetic:stormforged:portrait-tempest','cosmetic:stormforged:portrait-sentinel','cosmetic:crimson-oath:portrait-justicar','cosmetic:crimson-oath:portrait-knight']::text[])
+ then coalesce(private.wave2_profile_owned_id_v1(p_account,'icon',p_account->>'profileIconId'),p_fallback)
+ when p_hero_icon = any(array['cosmetic:tideborne:portrait-siren','cosmetic:tideborne:portrait-corsair','cosmetic:clockwork:portrait-artificer','cosmetic:clockwork:portrait-engineer','cosmetic:stormforged:portrait-tempest','cosmetic:stormforged:portrait-sentinel','cosmetic:crimson-oath:portrait-justicar','cosmetic:crimson-oath:portrait-knight']::text[])
+ then coalesce(private.wave2_profile_owned_id_v1(p_account,'icon',nullif(p_account->>'profileIconId','')),p_fallback)
+ else coalesce(private.wave2_profile_owned_id_v1(p_account,'icon',p_hero_icon),p_fallback) end
+$$$helper$;
+  execute $helper$revoke all on function private.wave2_profile_icon_v1(jsonb,text,text) from public, anon, authenticated$helper$;
+ elsif to_regprocedure('private.wave2_profile_owned_id_v1(jsonb,text,text)') is null
+ or to_regprocedure('private.wave2_profile_icon_v1(jsonb,text,text)') is null then
+  raise exception 'partial_wave2_projection_prerequisite';
+ end if;
+end $prerequisite$;
+-- Staging may have the Luxe wrapper but not the historical normal projection.
+-- Patch only exact expressions in that known shape, keeping existing ACLs and checks.
+do $compat$
+declare v_def text; v_old text; v_new text; v_sig regprocedure;
+begin
+ foreach v_sig in array array['public.profile_public_v43(uuid)'::regprocedure,'public.profile_character_public_v1(uuid,uuid)'::regprocedure] loop
+  v_def:=pg_get_functiondef(v_sig);
+  if position('private.wave2_profile_icon_v1' in v_def)>0 then continue;end if;
+  if position('private.ultra_luxe_project_public_v1' in v_def)=0 or position('v_game' in v_def)=0 then raise exception 'profile_projection_compat_drift: %',v_sig;end if;
+  if v_sig='public.profile_public_v43(uuid)'::regprocedure then
+   v_old:=$old$coalesce(nullif(v_character->>'profileIconId',''),'class:'||coalesce(v_character->>'classId','IRONWARDEN'))$old$;
+   v_new:=$new$private.wave2_profile_icon_v1(v_game->'account',nullif(v_character->>'profileIconId',''),'class:'||coalesce(v_character->>'classId','IRONWARDEN'))$new$;
+  else
+   v_old:=$old$coalesce(nullif(v_hero->>'profileIconId',''),
+      nullif(v_character.customization->>'profileIconId',''),'default')$old$;
+   v_new:=$new$private.wave2_profile_icon_v1(v_game->'account',coalesce(nullif(v_hero->>'profileIconId',''),nullif(v_character.customization->>'profileIconId',''),'default'),'class:'||coalesce(nullif(v_hero->>'classId',''),v_character.class_id))$new$;
+  end if;
+  if length(v_def)-length(replace(v_def,v_old,''))<>length(v_old) then raise exception 'profile_icon_expression_drift: %',v_sig;end if;
+  execute replace(v_def,v_old,v_new);
+ end loop;
+end $compat$;
+
 -- Add the six exact normal rework IDs to the existing ownership-only public projection.
 -- This does not grant, sell or release any set.
 do $patch$

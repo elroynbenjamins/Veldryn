@@ -196,3 +196,95 @@ assert.equal(combat.combat.players[0].definition.abilities.filter(a=>a.tags?.inc
 assert.equal(combat.releaseReady,false);
 assert.equal(JSON.stringify(extraGame),extraBefore);
 console.log('PASS: account Faith ownership, capped collectible bonuses, matching saved extras, verified companion assist and busy/unowned rejection');
+
+
+// Actual regional start/resolve contract with the isolated Skills 2.0 port.
+// This harness has NO production RPC or database connection.
+import {prepareRegionalChoicePlayerReviewV2,createRegionalChoiceSkillPortReviewV2} from './choice-regional-skills-runtime';
+import {startRegionalCombatV1,resolveRegionalCombatV1,regionalCombatCatalogEntryV1,type RegionalCombatRuntimeDepsV1,type RegionalCombatReservationV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
+async function regionalSkillsReview(){
+ const R='00000000-0000-4000-8000-000000000099',serverSeed='fixed-private-regional-seed',encounterId='REGCOM_SUN_006_STANDARD';
+ const encounter=regionalCombatCatalogEntryV1(encounterId)!;
+ // Strong synthetic character ensures a victory exercises the existing
+ // gem-reward port. Gear and sockets still come from the same exact copy.
+ const regionalGame={...liveGame,state:structuredClone(liveGame.state)};
+ regionalGame.state.character!.attack*=20;
+ regionalGame.state.character!.defense*=20;
+ regionalGame.state.character!.hp*=20;
+ regionalGame.state.character!.currentHp=regionalGame.state.character!.hp;
+ const choiceFor=(selected:BuildSelectionV2,selectedNodeIds=nodes)=>{
+  const {digest:_hash,...body}=make(selected,selectedNodeIds);
+  const next={...body,reservationId:R,selected:{...body.selected,source:{...body.selected.source,actorId:C}}};
+  return {...next,digest:enemyV2SnapshotDigest(next)};
+ };
+ const selected=liveSnapshot.selected.selected;
+ const firstChoice=choiceFor(selected),otherChoice=choiceFor({...selected,activeSkills:[skill('Windshot','Piercing')]});
+ assert.throws(()=>prepareRegionalChoicePlayerReviewV2(regionalGame,firstChoice,A,encounterId,serverSeed),/review_disabled/);
+ assert.throws(()=>prepareRegionalChoicePlayerReviewV2(regionalGame,firstChoice,A,'REGCOM_SUN_010_BOSS',serverSeed,true),/encounter_unsupported/);
+ assert.throws(()=>prepareRegionalChoicePlayerReviewV2({...regionalGame,revision:'10'},firstChoice,A,encounterId,serverSeed,true),/scope/);
+ assert.throws(()=>prepareRegionalChoicePlayerReviewV2(regionalGame,firstChoice,B,encounterId,serverSeed,true),/scope/);
+ const request={accountId:A,characterId:C,requestId:'regional-skill-01',encounterId};
+ function harness(initial:LockedChoiceEncounterV2){
+  let current=initial,receipt:RegionalCombatReservationV1|undefined,outcome:RegionalCombatStoredResultV1|undefined;
+  const rewardKeys=new Set<string>();
+  let rewardCalls=0,proofs=0,writes=0;
+  const port=createRegionalChoiceSkillPortReviewV2((row,evidence)=>{
+   proofs++;
+   return !!receipt&&enemyV2SnapshotDigest(receipt)===enemyV2SnapshotDigest(row)&&
+    enemyV2SnapshotDigest(receipt.player.regionalSkillEvidence)===enemyV2SnapshotDigest(evidence);
+  },true);
+  const deps:RegionalCombatRuntimeDepsV1={reservedSkills:port,
+   store:{
+    async reserve(row){if(receipt){assert.equal(row.requestHash,receipt.requestHash);return structuredClone(receipt);}
+     receipt=JSON.parse(JSON.stringify(row));writes++;return structuredClone(receipt!);},
+    async load(id){assert.equal(id,R);return structuredClone(receipt!);},
+    async readResult(id){assert.equal(id,R);return outcome&&structuredClone(outcome);},
+    async commitResult(row){if(outcome)return {duplicate:true,result:structuredClone(outcome)};
+     outcome=structuredClone(row);return {duplicate:false,result:structuredClone(outcome)};}
+   },
+   authorizer:{
+    async assertEncounterUnlocked(scope){assert.equal(scope.accountId,A);assert.equal(scope.characterId,C);assert.equal(scope.encounter.encounterId,encounterId);},
+    async loadVerifiedPlayer(){return prepareRegionalChoicePlayerReviewV2(regionalGame,current,A,encounterId,serverSeed,true);}
+   },
+   rewards:{async rpc<T>(name:string,args:Record<string,unknown>){assert.equal(name,'settle_regional_gem_source_server_v1');assert.equal(args.p_account_id,A);
+    assert.equal(args.p_source_id,'ZONE_006');assert.equal(args.p_receipt_key,'regional:'+R);
+    rewardCalls++;const key=String(args.p_receipt_key),duplicate=rewardKeys.has(key);rewardKeys.add(key);
+    return {eligible:true,duplicate,sourceId:'ZONE_006'} as T;}},
+   randomId:()=>R,randomSeed:()=>serverSeed,nowMs:()=>1000,
+  };
+  return {deps,port,setChoice:(c:LockedChoiceEncounterV2)=>{current=c;},read:()=>receipt,counts:()=>({rewardCalls,uniqueRewards:rewardKeys.size,proofs,writes})};
+ }
+ const a=harness(firstChoice),b=harness(otherChoice);
+ const aFrozen=await startRegionalCombatV1(a.deps,request);
+ const bFrozen=await startRegionalCombatV1(b.deps,request);
+ assert.equal(aFrozen.player.id,C);
+ assert.notDeepEqual(aFrozen.player.abilities,bFrozen.player.abilities);
+ assert.deepEqual(aFrozen.player.effectGems,bFrozen.player.effectGems);
+ assert.equal(aFrozen.player.regionalSkillPolicy,bFrozen.player.regionalSkillPolicy);
+ // Unmounted or unknown runtime must fail closed instead of settling legacy.
+ await assert.rejects(resolveRegionalCombatV1({...a.deps,reservedSkills:undefined},{accountId:A,receiptId:R}),/regional_skill_policy_unavailable/);
+ const tampered=structuredClone(aFrozen);tampered.player.stats.attackPower*=2;
+ assert.throws(()=>a.port.validate(tampered,encounter),/evidence_integrity/);
+ assert.throws(()=>a.port.validate({...aFrozen,serverSeed:'different'},encounter),/evidence_integrity/);
+ assert.throws(()=>a.port.simulate(aFrozen,encounter,'different'),/persisted_proof/);
+ const denied=createRegionalChoiceSkillPortReviewV2(()=>false,true);
+ await assert.rejects(resolveRegionalCombatV1({...a.deps,reservedSkills:denied},{accountId:A,receiptId:R}),/persisted_proof/);
+ assert.equal(a.counts().rewardCalls,0);
+ // A saved build change cannot alter an existing receipt or its replay.
+ a.setChoice(otherChoice);
+ assert.deepEqual(await startRegionalCombatV1(a.deps,request),aFrozen);
+ assert.equal(a.counts().writes,1);
+ const resultA=await resolveRegionalCombatV1(a.deps,{accountId:A,receiptId:R});
+ const resultB=await resolveRegionalCombatV1(b.deps,{accountId:A,receiptId:R});
+ assert.equal(resultA.result.victory,true);
+ assert.notEqual(resultA.result.eventDigest,resultB.result.eventDigest,'actual variant effects must change same-seed regional replay');
+ const replay=await resolveRegionalCombatV1(a.deps,{accountId:A,receiptId:R});
+ assert.equal(replay.duplicate,true);
+ assert.deepEqual(replay.result,resultA.result);
+ assert.equal(a.counts().uniqueRewards,1);
+ assert.equal(a.counts().rewardCalls,2);
+ assert.equal(a.counts().proofs,1);
+ assert.equal(JSON.stringify(a.read()),JSON.stringify(aFrozen));
+ console.log('PASS: real regional reservation/resolution port uses saved Skills 2.0, immutable variant replay, exact gear, fail-closed policy/receipt proof and existing idempotent gem reward handoff (disposable harness only)');
+}
+void regionalSkillsReview().catch(error=>{console.error(error);process.exitCode=1;});

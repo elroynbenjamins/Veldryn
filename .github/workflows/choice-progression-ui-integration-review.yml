@@ -124,6 +124,8 @@ jobs:
       - run: node backend/choice-shared-engine-test.cjs
       - run: pnpm --dir backend exec esbuild review/choice-loadout-dungeon-review.test.ts --bundle --platform=node --format=cjs --outfile=choice-dungeon-review-test.cjs
       - run: node backend/choice-dungeon-review-test.cjs
+      - run: pnpm --dir backend exec esbuild review/choice-loadout-world-boss-review.test.ts --bundle --platform=node --format=cjs --outfile=choice-world-boss-review-test.cjs
+      - run: node backend/choice-world-boss-review-test.cjs
       - run: pnpm --dir backend exec esbuild review/choice-loadout-canonical-context.test.ts --bundle --platform=node --format=cjs --outfile=choice-context-test.cjs
       - run: node backend/choice-context-test.cjs
       - run: pnpm --dir backend exec esbuild review/choice-loadout-encounter-ledger.test.ts --bundle --platform=node --format=cjs --external:@electric-sql/pglite --outfile=choice-encounter-ledger-test.cjs

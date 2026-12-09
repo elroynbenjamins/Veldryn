@@ -8,6 +8,7 @@ import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {CLASS_NAMES_V2} from './skill-catalog';
 import {normalizeCombatInput,ROOTBOUND_ROLE_REFERENCES} from '../../coop/normalization';
 import type {PersistentActorState} from '../types';
+import {applyWorldBossStartingHpReviewV2,createWorldBossGuardRuntimeReviewV2,deriveWorldBossPreparationReviewV2,type WorldBossPreparationReviewV2,type WorldBossGuardPortReviewV2} from './world-boss-preparation-review';
 import {COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,isCompiledElementalGearV2,type ElementalGearEvidenceV2,type Element} from './choice-elemental-equipment';
 export const CHOICE_POLICY_VERSION=policy.version;
 const channels=['physical','fire','ice','shadow','arcane','nature'] as const;
@@ -289,6 +290,32 @@ export function bindChoiceQModeRoomReviewV2(raw:ReturnType<typeof prepareChoiceE
  let verified=false;try{verified=verify(Object.freeze({roomDigest:digest,partyDigest}))===true;}catch{}
  if(!verified||enemyV2SnapshotDigest(room)!==digest||enemyV2SnapshotDigest(frozenParty)!==partyDigest)return fail('qmode_unverified');
  const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;issued.set(token,Object.freeze({digest,profiles}));return token;
+}
+/** Exact combined choice + World Boss preparation scope. Independent
+ * equipment authority remains mandatory. Never authorize general mixing. */
+const choiceWorldBossGuards=new WeakMap<object,{digest:string;port:WorldBossGuardPortReviewV2}>();
+export function prepareChoiceWorldBossReviewV2(input:CombatInput,sources:readonly ChoicePlayerSource[],accountId:string,preparation:WorldBossPreparationReviewV2,reviewOnly=false){
+ if(reviewOnly!==true||process.env.NODE_ENV==='production'||!id(accountId)||input.players.length<1||input.players.length>3||
+  sources.length!==input.players.length||sources.some(s=>s.accountId!==accountId)||input.enemies.length!==1||
+  !input.enemies[0].boss||input.enemies[0].id!==preparation?.bossId||input.tickMs!==100||
+  !Number.isSafeInteger(input.maxDurationMs)||input.maxDurationMs!<1000||input.maxDurationMs!>180000||
+  input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined)return fail('world_boss_scope');
+ const effects=deriveWorldBossPreparationReviewV2(preparation,preparation);
+ const raw=prepareChoiceEncounterV2(input,sources,[{actorId:input.enemies[0].id,kitId:input.enemies[0].id,revision:1,resistanceBps:{}}],()=>true);
+ const scope=issued.get(raw.authority);if(!scope)return fail('world_boss_authority');
+ // Camp starting HP applies AFTER tree and equipment exactly once.
+ const final=structuredClone(applyWorldBossStartingHpReviewV2(raw.input,effects));
+ const digest=enemyV2SnapshotDigest(final),guardRuntime=createWorldBossGuardRuntimeReviewV2(preparation.bossId,effects);
+ const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;
+ issued.set(token,Object.freeze({digest,profiles:scope.profiles}));
+ Object.freeze(guardRuntime.port);
+ choiceWorldBossGuards.set(token,Object.freeze({digest,port:guardRuntime.port}));
+ return {input:final,authority:token,guardRuntime,unpreparedPlayers:raw.input.players};
+}
+export function isChoiceWorldBossGuardReviewV2(input:CombatInput,token:ChoiceEngineAuthority,port:WorldBossGuardPortReviewV2):boolean{
+ if(process.env.NODE_ENV==='production')return false;
+ const scope=choiceWorldBossGuards.get(token);
+ return !!scope&&scope.port===port&&scope.digest===enemyV2SnapshotDigest(input);
 }
 export function authorizeChoiceEngineV2(input:CombatInput,token?:ChoiceEngineAuthority):ReadonlyMap<string,ChannelProfile>{
  if(token===undefined)return new Map();

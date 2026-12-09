@@ -71,3 +71,24 @@ equal(partition.animated[0],locked,'animated row identity and locked state are p
 equal(partition.animated[0].unlocked,false,'partition does not unlock an item');
 equal(wardrobeDisplaySections([ordinary]).animated.length,0,'no animated items means no animated section');
 ok(lookPanel.includes('sections.animated.length>0?')&&lookPanel.includes('profileT(language,"Animated sets")'),'inline divider appears only for visible animated rows');
+
+// Revoking the test entitlement must block current private pieces even if their
+// ownership arrays still contain the IDs. Ordinary static rewards survive.
+import {privateAnimatedProfileAccess} from '../src/core/profile-cosmetic-access';
+import {canUseProfileCosmetic} from '../src/core/profile-cosmetics';
+import {canUseProfileEffect} from '../src/core/profile-effects';
+import {executeGameCommand} from '../src/core/game-commands';
+import {canUseProfileIcon} from '../src/core/profile-icons';
+import {PROFILE_COSMETIC_PORTRAITS} from '../src/core/profile-cosmetic-icons';
+import {STANDARD_REWORK_REPLACEMENTS} from '../src/core/profile-standard-rework';
+const revoked={...state,account:{...state.account,entitlements:{...state.account.entitlements,profile_cosmetics_tester_v1:false},unlockedProfileBorderIds:PROFILE_ALL_EFFECTS.map(r=>r.borderId),unlockedProfileEffectIds:PROFILE_ALL_EFFECTS.map(r=>r.id),unlockedProfileBackgroundIds:[...PREMIUM_PROFILE_COSMETICS.map(r=>r.backgroundId),'bg_veilbreak'],unlockedProfileIconIds:PROFILE_COSMETIC_PORTRAITS.map(r=>r.id)}};
+for(const r of PROFILE_ALL_EFFECTS){
+ ok(!canUseProfileCosmetic(revoked,'border',r.borderId)&&!canUseProfileEffect(revoked,r.id),'private frame and effect denied without entitlement');
+ for(const args of [{profileBorderId:r.borderId},{profileEffectId:r.id}]){let denied=false;try{executeGameCommand(revoked,{type:'profile',args},0);}catch(e){denied=String(e).includes('feature_not_released');}ok(denied,'shared command rejects private piece');}
+}
+for(const r of PREMIUM_PROFILE_COSMETICS)ok(!canUseProfileCosmetic(revoked,'background',r.backgroundId),'private Luxe scene denied');
+for(const r of PROFILE_COSMETIC_PORTRAITS)ok(!canUseProfileIcon(revoked,r.id),'private portrait denied');
+for(const r of STANDARD_REWORK_REPLACEMENTS)for(const id of [r.sceneId,r.borderId,r.effectId,...r.iconIds])ok(!privateAnimatedProfileAccess(revoked,id),'reserved replacement requires tester access');
+ok(canUseProfileCosmetic(revoked,'background','bg_veilbreak'),'ordinary owned scene unaffected');
+ok(privateAnimatedProfileAccess(revoked,'frame_gloamward')&&privateAnimatedProfileAccess(revoked,'guild-border-royal'),'ordinary reward namespaces unaffected');
+console.log('PASS private animated selection requires account entitlement in addition to ownership');

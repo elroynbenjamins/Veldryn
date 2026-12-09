@@ -5,7 +5,7 @@ import {DUNGEON_SHOP_PROFILE_ICONS_V1} from '../content/dungeon-shop-collectible
 import {DUNGEON_MARKS_SHOP_RELEASED,PROFILE_COSMETICS_STORE_RELEASED} from './release-flags';
 import {PROFILE_COSMETIC_PORTRAITS} from './profile-cosmetic-icons';
 import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
-import {profileCosmeticsTester} from './profile-cosmetic-access';
+import {profileCosmeticsTester,privateAnimatedProfileAccess} from './profile-cosmetic-access';
 import type {GameState} from './types';
 import {frostfallRewardsDiscoverable,FROSTFALL_2026_EVENT_ID} from './frostfall-reward-visibility';
 
@@ -70,14 +70,14 @@ export function profileIconCollection(state:GameState,nowMs=Date.now()):ProfileI
  const base=CLASSES.filter(row=>rosterClasses.has(row.id)||selected===`class:${row.id}`).map(row=>({id:`class:${row.id}`,name:row.name,group:'Class',source:'Your account character class.',unlocked:true,artworkReady:true,selected:selected===`class:${row.id}`}));
  const owned=new Set(state.account.unlockedProfileIconIds??[]);
  const tester=profileCosmeticsTester(state);
- const portraits=PROFILE_ICON_CATALOG.filter(row=>!wave2SetFor('icon',row.id)||wave2Owned(state.account,'icon',row.id)).filter(row=>(row.group!=='Dungeon'||DUNGEON_MARKS_SHOP_RELEASED||owned.has(row.id))&&(row.group!=='Cosmetics'||PROFILE_COSMETICS_STORE_RELEASED||tester||owned.has(row.id))).map(row=>{const artworkReady=row.group==='Cosmetics'&&tester&&!wave2SetFor('icon',row.id)?true:row.artworkReady??true;return {...row,artworkReady,selected:selected===row.id,unlocked:
+ const portraits=PROFILE_ICON_CATALOG.filter(row=>privateAnimatedProfileAccess(state,row.id)).filter(row=>!wave2SetFor('icon',row.id)||wave2Owned(state.account,'icon',row.id)).filter(row=>(row.group!=='Dungeon'||DUNGEON_MARKS_SHOP_RELEASED||owned.has(row.id))&&(row.group!=='Cosmetics'||PROFILE_COSMETICS_STORE_RELEASED||tester||owned.has(row.id))).map(row=>{const artworkReady=row.group==='Cosmetics'&&tester&&!wave2SetFor('icon',row.id)?true:row.artworkReady??true;return {...row,artworkReady,selected:selected===row.id,unlocked:
   row.group==='Starter'||(artworkReady&&owned.has(row.id))}});
  const known=new Set<string>(portraits.map(row=>row.id));
  const rewards=LIVE_EVENT_CATALOG.flatMap(event=>[...CLASSES.flatMap(c=>event.milestones(c.id).map(row=>row.reward)),...event.shop.map(row=>row.reward),...event.communityMilestones.flatMap(row=>row.reward?[row.reward]:[]),...event.discoveries.map(row=>row.reward)]);
  const frostfallIds=new Set(LIVE_EVENT_CATALOG.filter(event=>event.id===FROSTFALL_2026_EVENT_ID).flatMap(event=>[...CLASSES.flatMap(c=>event.milestones(c.id).map(row=>row.reward)),...event.shop.map(row=>row.reward),...event.communityMilestones.flatMap(row=>row.reward?[row.reward]:[]),...event.discoveries.map(row=>row.reward)]).filter(row=>row.kind==='profile_icon').map(row=>row.id));
  const revealFrostfall=frostfallRewardsDiscoverable(state.account,nowMs);
  const events=[...new Map(rewards.filter(row=>row.kind==='profile_icon'&&!isRetiredProfileIcon(row.id)&&!known.has(row.id)&&(!frostfallIds.has(row.id)||owned.has(row.id)||revealFrostfall)).map(row=>[row.id,row])).values()];
- const privateIcons=ownedUltraLuxeIcons(state).map(row=>({...row,group:'Ascendant',source:'Private account grant.',unlocked:true,artworkReady:true,selected:selected===row.id}));
+ const privateIcons=ownedUltraLuxeIcons(state).filter(row=>privateAnimatedProfileAccess(state,row.id)).map(row=>({...row,group:'Ascendant',source:'Private account grant.',unlocked:true,artworkReady:true,selected:selected===row.id}));
  return [...base,...privateIcons,...portraits,...events.map(row=>({id:row.id,name:row.name,group:'Event',source:'Earned festival reward.',unlocked:owned.has(row.id),artworkReady:EVENT_PROFILE_ICON_ARTWORK_IDS.has(row.id),selected:selected===row.id}))];
 }
 export function canUseProfileIcon(state:GameState,id:string){return !isRetiredProfileIcon(id)&&(PROFILE_ICON_CATALOG.some(row=>row.id===id&&row.group==='Starter')||profileIconCollection(state).some(row=>row.id===id&&row.unlocked));}

@@ -19,6 +19,7 @@ const READY_LUXE=[
 export function quickCosmeticSets(state:GameState):QuickCosmeticSet[]{
  if(!state.character)return [];
  const legacyEnabled=profileAnimatedCosmeticsEnabled(state);
+ if(!legacyEnabled)return [];
  const sets:QuickCosmeticSet[]=[];
  const a=state.account;
  for(const row of PROFILE_COSMETIC_WARDROBE_COLLECTIONS){

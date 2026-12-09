@@ -10,11 +10,20 @@ export function profileAnimatedCosmeticsEnabled(state:GameState){
  return PROFILE_ANIMATED_COSMETICS_RELEASED||profileCosmeticsTester(state);
 }
 
-import {wave2SetFor,wave2Owned,wave2HasEffect} from './profile-cosmetic-wave2';
-/** New standard items follow actual ownership and certification, never tester status. */
+import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
+// These namespaces are reserved for animated profile collections. Static dungeon,
+// event and guild rewards keep their own IDs and remain unaffected.
+export function privateAnimatedProfileId(id:string){
+ return id.startsWith('cosmetic:')||id.startsWith('premium:')||id.startsWith('ascendant-')||id.startsWith('effect_');
+}
+/** Private release requires the server-owned tester entitlement as well as
+ * ordinary ownership. Never use a display name or a client-side account list. */
+export function privateAnimatedProfileAccess(state:GameState,id:string){
+ return !privateAnimatedProfileId(id)||profileAnimatedCosmeticsEnabled(state);
+}
 export function profileAnimatedEffectCategoryEnabled(state:GameState){
- return profileAnimatedCosmeticsEnabled(state)||wave2HasEffect(state.account);
+ return profileAnimatedCosmeticsEnabled(state);
 }
 export function profileAnimatedPieceEnabled(state:GameState,kind:'border'|'effect',id:string){
- return wave2SetFor(kind,id)?wave2Owned(state.account,kind,id):profileAnimatedCosmeticsEnabled(state);
+ return profileAnimatedCosmeticsEnabled(state)&&(!wave2SetFor(kind,id)||wave2Owned(state.account,kind,id));
 }

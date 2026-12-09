@@ -21,7 +21,7 @@ export interface CompanionUnlockRequirement{
   amount?:number;
   value?:string|number|boolean;
   originId?:string;
-  alternativeBond?:{companionId:string;level:number};
+  alternativeScouting?:{target:string;amount:number};
   description:string;
 }
 export interface CompanionOrigin{

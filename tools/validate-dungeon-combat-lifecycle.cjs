@@ -264,10 +264,10 @@ async function inspectionAndStepping() {
     assert.strictEqual(currentCue(tree),cues[1],'inspection remains open while replay advances');
     let target=tree.root.findByType(CombatantInspectPanel).props.target;
     assert.equal(target.shield,160);assert.equal(target.statuses[0].label,'Dawn Renewal');assert.equal(target.statuses[0].remainingMs,5000);
-    const refreshedIdentity={...run,roleSlots:run.roleSlots.map(slot=>slot.memberId==='p0'?{...slot,profileIconId:'creature:IRONWOOD_WOLF'}:slot)};
+    const refreshedIdentity={...run,roleSlots:run.roleSlots.map(slot=>slot.memberId==='p0'?{...slot,profileIconId:'starter:dune-warden'}:slot)};
     await act(async()=>{tree.update(React.createElement(DungeonCombatStage,{run:refreshedIdentity,boss:true}));});
     assert.strictEqual(currentCue(tree),cues[1],'cosmetic refresh retains current replay cue');
-    assert.equal(tree.root.findByType('IdentityArtwork').props.profileIconId,'creature:IRONWOOD_WOLF','inspection receives updated player icon');
+    assert.equal(tree.root.findByType('IdentityArtwork').props.profileIconId,'starter:dune-warden','inspection receives updated player icon');
     assert.equal(tree.root.findByType(CombatantInspectPanel).props.target.shield,160,'refresh preserves replay-time combat state');
     await h.tick(timing.playbackAdvanceDelayMs(cues[1],cues[2],1));
     assert.strictEqual(currentCue(tree),cues[2]);
@@ -345,7 +345,7 @@ async function responsiveCardContract() {
   const h = makeHarness(); let tree;
   try {
     const run = makeRun();
-    run.roleSlots[1] = {...run.roleSlots[1], profileIconId: 'creature:IRONWOOD_WOLF', iconClassId: 'HEXWEAVER'};
+    run.roleSlots[1] = {...run.roleSlots[1], profileIconId: 'starter:dune-warden', iconClassId: 'HEXWEAVER'};
     const {DungeonCombatStage} = h.load(path.join(app, 'src/components/coop/DungeonCombatStage'));
     const {dungeonCombatLayout} = h.load(path.join(app, 'src/core/dungeon-combat-layout'));
     await act(async () => { tree = create(React.createElement(DungeonCombatStage, {run, boss: true})); });
@@ -377,7 +377,7 @@ async function responsiveCardContract() {
       await act(async () => { tree = create(React.createElement(CombatantProfileCard, {slot: run.roleSlots[1], layout, animateHealth: false})); });
       const cardRoot = tree.root.findAllByType('Animated.View')[0], selectedIcon = tree.root.findByType('ProfileIcon');
       assert.equal(flattenStyle(cardRoot.props.style).minHeight, layout.cardMinHeight, 'actual card uses responsive minimum height');
-      assert.equal(selectedIcon.props.id, 'creature:IRONWOOD_WOLF', 'selected player icon is the combat portrait');
+      assert.equal(selectedIcon.props.id, 'starter:dune-warden', 'selected player icon is the combat portrait');
       assert.equal(selectedIcon.props.classId, 'HEXWEAVER');
       assert.equal(selectedIcon.props.size, layout.portraitWidth-3);
       assert.equal(flattenStyle(selectedIcon.parent.props.style).width, layout.portraitWidth-3);
@@ -435,7 +435,7 @@ async function dungeonRosterIdentityRendering() {
     assert.equal(tree.root.findAllByType('Image').filter(node => node.props.source?.kind === 'role').length, 4, 'self/remote role badges and both empty-role placeholders remain');
     await h.tick(1500);
     assert.ok(text(tree).includes('29s'), 'ready countdown advances from the server clock');
-    const refreshedReady = {...ready, members: ready.members.map(member => member.self ? member : {...member, profileIconId: 'creature:IRONWOOD_WOLF'})};
+    const refreshedReady = {...ready, members: ready.members.map(member => member.self ? member : {...member, profileIconId: 'starter:dune-warden'})};
     await act(async () => { tree.update(React.createElement(CoopLiveLobbyView, {...callbacks, ready: refreshedReady, selfPortrait: {kind: 'self'}})); });
     assert.ok(text(tree).includes('29s'), 'an icon-only refresh cannot rewind the ready countdown');
     await h.tick(1000);
@@ -456,11 +456,11 @@ async function dungeonRosterIdentityRendering() {
 
     const {CoopRunOverview} = h.load(path.join(app, 'src/components/coop/CoopRunOverview'));
     const run = makeRun(); run.phase = 'awaiting_choice'; delete run.lastCombat; delete run.bossMechanic;
-    run.roleSlots[1] = {...run.roleSlots[1], profileIconId: 'creature:IRONWOOD_WOLF', iconClassId: 'HEXWEAVER'};
+    run.roleSlots[1] = {...run.roleSlots[1], profileIconId: 'starter:dune-warden', iconClassId: 'HEXWEAVER'};
     await act(async () => { tree = create(React.createElement(CoopRunOverview, {language: 'en', run, onBack: noop})); });
     const identities = tree.root.findAllByType('IdentityArtwork');
     assert.deepEqual(identities.map(node => node.props.name), run.roleSlots.map(slot => slot.name), 'the noncombat roster keeps each selected icon with its own player');
-    assert.equal(identities[1].props.profileIconId, 'creature:IRONWOOD_WOLF');
+    assert.equal(identities[1].props.profileIconId, 'starter:dune-warden');
     assert.equal(identities[1].props.className, 'HEXWEAVER');
     assert.ok(text(tree).includes('WAYFINDER'), 'roster class text still comes from the frozen run loadout');
     await act(async () => { tree.unmount(); }); tree = null;

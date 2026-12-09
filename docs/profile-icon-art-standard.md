@@ -17,11 +17,11 @@ All three are under `apps/mobile/assets/profile-icons-v1/`. The review tool chec
 - Author independent high-resolution artwork; deliver 512 × 512 square transparent lossless WebP (or RGBA PNG where an existing renderer requires it until coordinated migration). No baked frame, backdrop, typography, watermark, floor or backdrop glow.
 - Grounded fantasy illustration in the Frostfall style: detailed but readable, restrained painterly shading, subtle crisp pixel-like contours, warm directional highlights, believable materials. Avoid coarse pixel clusters, glossy plastic, photo-real rendering, flat vector styling and blurred gradients.
 - Human portraits: close head-and-shoulders three-quarter bust, complete head/hat, natural facial proportions, comparable head/face scale and eye-line; keep strong readable silhouettes. Use the actual Frostfall originals side by side for framing; approximately 2–6% breathing room for important edges, allowing an intentional lower bust crop. Do not mechanically force all subjects to one bounding box.
-- Creatures, objects and class/guild emblems: retain identity, shape, palette and recognizable motifs; match optical weight, material quality and readability. Keep the existing class-emblem designs as symbols, not human portraits.
+- Objects and class/guild emblems: retain identity, shape, palette and recognizable motifs; match optical weight, material quality and readability. Keep the existing class-emblem designs as symbols, not human portraits.
 - Premium/Luxe icons meet the identical technical and stylistic floor. Richer materials and motifs are appropriate; premium distinction also comes from separate showcase effects, not oversized heads or a different art style.
 - Compare on dark UI at 32, 44, 64, 96 and 160px; verify both ProfileIcon and SocialIdentity, wardrobe, chat, guild roster, dungeon party, player inspection and showcase. Do not double-scale normalized assets via legacy per-icon zoom.
 
-## Current registry inventory (49 entries)
+## Current registry inventory (46 entries)
 
 | Group | Count | Initial disposition |
 | --- | ---: | --- |
@@ -31,7 +31,6 @@ All three are under `apps/mobile/assets/profile-icons-v1/`. The review tool chec
 | Standard animated atlas | 8 | Recover high-resolution masters or redraw retained portraits; 128px cells are insufficient |
 | Wave-two animated | 8 | Review/redraw retained portraits; Tideborne Siren backdrop/crop is a known mismatch |
 | Other events | 3 | Review; preserve Spirit Lantern and Veilbreak identities |
-| Creature/combat | 3 | Review and redraw only where inconsistent |
 | Dungeon | 3 | Detail and style review |
 | Guild | 1 | Stormwatch Crest low-resolution; recover or redraw |
 | Ascendant symbols | 2 | Recover or redraw dedicated high-resolution profile masters |
@@ -48,8 +47,10 @@ Gloamward, Clockwork and normal Stormforged account for six legacy portraits; de
 
 1. Inspect protected references and full registry contact sheets, assign keep / reframe / recover / redraw / legacy-defer per ID. Check small-size readability and genuine alpha, not only silhouette measurements.
 2. First new pair: Amethyst Sanctum female/male, using Frostfall references with an amethyst/obsidian theme, without hats or winter clothing. Then handle retained low-resolution animated portraits and inconsistent starters; use small batches for approval.
-3. Recover or redraw weak creature, dungeon, guild and Ascendant sources; retain existing icon identities. New Nightreaver and Sunforged pairs use the same style.
+3. Recover or redraw weak dungeon, guild and Ascendant sources; retain existing icon identities. New Nightreaver and Sunforged pairs use the same style.
 4. Only after visual approval, integrate individual assets and resolve atlas precedence and old compact avatar zoom in a separately tested runtime change. Preserve selections, unlock requirements, ownership, database IDs, release flags and public visibility.
 5. Check native screenshots at compact and showcase sizes, alpha and bundle sizes, existing selection and public projection; ship only approved art.
 
 Profile borders (including the separate rectangular Amethyst frame), pets, backgrounds, navigation glyphs, and badges are outside this profile-icon workstream. No runtime file or release switch is changed by the review workflow.
+
+Owner direction: creature, monster, boss, pet and companion-derived profile icons are retired, including the legacy Fallen Knight reward. Do not generate replacement art for them. Actual gameplay entities and standalone festival mascots (including Frostfall Snowbell) are unaffected.

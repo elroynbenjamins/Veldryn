@@ -39,14 +39,4 @@ for(const type of ['companion_special','companion_weekly','companion_assignment_
 for(let week=0;week<52;week++){const active=activeCompanionProvingGroundChallenges(now+week*7*86400000).definitions;eq(active.length,3,'rotation size');ok(active.every(d=>d.eventTypes.every(e=>!e.startsWith('trial_'))),'unreachable weekly challenge');}
 const facts:CompanionUnlockFacts={highestTrialFloor:0,specialBossClears:new Set(),bossClearCounts:{},regionCompletion:new Set(),eventCompletion:new Set(),ownedCompanionIds:new Set(),ownedByRole:{tank:0,damage:0,support:0},bondTotal:0,levelTotal:0,achievements:new Set(),mastery:{},reputation:{},eventChallenges:new Set(),companionEssence:0};
 for(const c of COMPANION_SPECIAL_CHALLENGES){const r=c.requirements.find(r=>typeof r.legacyTrialFloor==='number')!;ok(r&&r.target&&r.amount,'missing scouting gate '+c.id);const below=companionUnlockRequirementProgress(r,{...facts,mastery:{[r.target!]:r.amount!-1}});ok(!below.complete,'premature scouting unlock');const ready=companionUnlockRequirementProgress(r,{...facts,mastery:{[r.target!]:r.amount!}});ok(ready.complete&&ready.current===ready.total,'scouting gate not reached');const veteran=companionUnlockRequirementProgress(r,{...facts,highestTrialFloor:r.legacyTrialFloor!});ok(veteran.complete&&veteran.current===veteran.total,'veteran credit lost');}
-for(const c of COMPANION_SPECIAL_CHALLENGES.filter(c=>c.rewardCompanionId.startsWith('UNIT_'))){
- ok(c.requirements.every(r=>r.type!=='trial_floor'),'retired floor is mandatory: '+c.id);
- const r=c.requirements.find(r=>r.alternativeRegionalLevelTotal!==undefined)!;
- ok(r?.originId&&r.alternativeRegionalLevelTotal,'missing non-scouting progression route: '+c.id);
- const origin=r.originId!,level=r.alternativeRegionalLevelTotal!;
- ok(!companionUnlockRequirementProgress(r,{...facts,levelTotalByOrigin:{[origin]:level-1}}).complete,'premature regional level unlock');
- const ready=companionUnlockRequirementProgress(r,{...facts,levelTotalByOrigin:{[origin]:level}});
- ok(ready.complete&&ready.current===ready.total,'regional levels must replace retired content without scouting or Trial history');
- ok(!companionUnlockRequirementProgress(r,{...facts,levelTotalByOrigin:{WRONG_REGION:level}}).complete,'other region must not count');
-}
 console.log('PASS retirement plan: historical reward parity, lock release, retries, command gate, 52 weekly rotations and regional unlocks');

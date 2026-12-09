@@ -45735,16 +45735,16 @@ var regional = (id, name, rarity, role, unlockRequirements, identity, region, ma
 };
 var REGIONAL_COMPANIONS = [
   regional("UNIT_013", "Dune Stalker", "rare", "damage", [req("monster_mastery", "Reach Sunscar Scorpion Mastery 20", "SUNSCAR_SCORPION", 20)], "Assassin / poison pressure", SUNSCAR, "AMBERGLASS", "damage"),
-  regional("UNIT_014", "Oasis Djinnling", "elite", "support", [{ ...req("achievement", "Reach Bond 4 with Dune Stalker, or complete 4 Sunscar Sanctuary assignments", "COMPANION_MISSIONS:REG_SUNSCAR", 4), alternativeBond: { companionId: "UNIT_013", level: 4 } }], "Support / resource utility", SUNSCAR, "ASTRAL_SCRIPT", "resource_restore"),
-  regional("UNIT_015", "Solar Scarab", "elite", "tank", [{ ...req("achievement", "Reach Bond 6 with Dune Stalker, or earn S grade on 2 Sunscar Sanctuary assignments", "COMPANION_S_GRADE:REG_SUNSCAR", 2), alternativeBond: { companionId: "UNIT_013", level: 6 } }], "Guardian / reflect timing", SUNSCAR, "SUNSTONE_ORE", "damage_reduction"),
+  regional("UNIT_014", "Oasis Djinnling", "elite", "support", [req("achievement", "Complete 4 Sunscar scouting assignments", "COMPANION_MISSIONS:REG_SUNSCAR", 4)], "Support / resource utility", SUNSCAR, "ASTRAL_SCRIPT", "resource_restore"),
+  regional("UNIT_015", "Solar Scarab", "elite", "tank", [{ ...req("monster_mastery", "Reach Sandplate Juggernaut Mastery 20 or earn S grade on 2 Sunscar scouting assignments", "SANDPLATE_JUGGERNAUT", 20), alternativeScouting: { target: "COMPANION_S_GRADE:REG_SUNSCAR", amount: 2 } }], "Guardian / reflect timing", SUNSCAR, "SUNSTONE_ORE", "damage_reduction"),
   regional("UNIT_016", "Tyrant's Heir", "prestige", "tank", [req("event_challenge", "Defeat the Tyrant's Heir companion challenge", "CHALLENGE_TYRANTS_HEIR", 1)], "Champion / defensive sidegrade", SUNSCAR, "ASTRAL_SCRIPT", "shield"),
   regional("UNIT_017", "Rime Wolf Pup", "rare", "damage", [req("monster_mastery", "Reach Frostwolf Mastery 20", "FROSTWOLF", 20)], "Striker / chill setup", FROST, "RIMEGLASS", "damage"),
   regional("UNIT_018", "Bell Sprite", "elite", "support", [req("meta", "Raise Rime Wolf Pup to Bond 5", "COMPANION_BOND:UNIT_017", 5)], "Support / cooldown rhythm", FROST, "CHOIR_BLOOM", "cooldown_reduction"),
-  regional("UNIT_019", "Choir Golem", "elite", "tank", [{ ...req("achievement", "Reach Bond 6 with Rime Wolf Pup, or complete 5 Frostmarch Sanctuary assignments", "COMPANION_MISSIONS:REG_FROSTMARCH", 5), alternativeBond: { companionId: "UNIT_017", level: 6 } }], "Guardian / armour break", FROST, "FROSTIRON", "damage_reduction"),
+  regional("UNIT_019", "Choir Golem", "elite", "tank", [req("achievement", "Complete 5 Frostmarch scouting assignments", "COMPANION_MISSIONS:REG_FROSTMARCH", 5)], "Guardian / armour break", FROST, "FROSTIRON", "damage_reduction"),
   regional("UNIT_020", "Wyrm Echo", "prestige", "damage", [req("event_challenge", "Defeat the Wyrm Echo companion challenge", "CHALLENGE_WYRM_ECHO", 1)], "Champion / telegraph reward", FROST, "RIMEGLASS", "damage"),
   regional("UNIT_021", "Obsidian Drakelet", "rare", "damage", [req("monster_mastery", "Reach Blackglass Mireling Mastery 20", "BLACKGLASS_MIRELING", 20)], "Hunter / armour pierce", ASH, "BANNER_ASH", "armor_pierce"),
   regional("UNIT_022", "Forge Custodian", "elite", "tank", [req("meta", "Raise Obsidian Drakelet to Bond 6", "COMPANION_BOND:UNIT_021", 6)], "Guardian / barrier", ASH, "BANNER_ASH", "shield"),
-  regional("UNIT_023", "Primal Spark", "elite", "damage", [{ ...req("achievement", "Reach Bond 7 with Obsidian Drakelet, or earn S grade on 2 Ashlands Sanctuary assignments", "COMPANION_S_GRADE:REG_ASHLANDS", 2), alternativeBond: { companionId: "UNIT_021", level: 7 } }], "Artillery / chain hits", ASH, "BANNER_ASH", "chain_damage"),
+  regional("UNIT_023", "Primal Spark", "elite", "damage", [{ ...req("monster_mastery", "Reach Cinder Titan Mastery 20 or earn S grade on 2 Ashlands scouting assignments", "CINDER_TITAN", 20), alternativeScouting: { target: "COMPANION_S_GRADE:REG_ASHLANDS", amount: 2 } }], "Artillery / chain hits", ASH, "BANNER_ASH", "chain_damage"),
   regional("UNIT_024", "Regent Shade", "prestige", "support", [req("event_challenge", "Defeat the Regent Shade companion challenge", "CHALLENGE_REGENT_SHADE", 1)], "Champion / tactical utility", ASH, "BANNER_ASH", "utility")
 ];
 var ALL_COMBAT_COMPANIONS = [...ASTERFALL_COMPANIONS, ...REGIONAL_COMPANIONS, ...GUILD_COMBAT_COMPANIONS, ...EVENT_COMPANIONS];
@@ -46975,10 +46975,7 @@ function isCombatCompanionMastered(def, progress) {
 function companionUnlockRequirementMet(state, requirement) {
   const target2 = requirement.target ?? requirement.description, amount = Math.max(1, requirement.amount ?? 1);
   const characters = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)].filter((row) => !!row);
-  if (requirement.alternativeBond) {
-    const { companionId, level } = requirement.alternativeBond;
-    if ((state.account.unlockedCombatCompanionIds ?? []).includes(companionId) && (state.account.combatCompanionProgress?.[companionId]?.bondLevel ?? 0) >= level) return true;
-  }
+  if (requirement.alternativeScouting && (state.account.companionUnlockProgress?.[requirement.alternativeScouting.target] ?? 0) >= requirement.alternativeScouting.amount) return true;
   if (requirement.type === "monster_mastery") return monsterMasteryRankFromKills(normalizeMonsterMastery(state.account.monsterMasteryPoints)[target2] ?? 0) >= amount || (state.account.companionUnlockProgress?.[target2] ?? 0) >= amount;
   if (target2 === "ASTERFALL_MASTERY_20_ALL") return Object.values(normalizeMonsterMastery(state.account.monsterMasteryPoints)).filter((n) => monsterMasteryRankFromKills(n) >= 20).length >= amount || (state.account.companionUnlockProgress?.[target2] ?? 0) >= amount;
   if (requirement.type === "meta" && target2.startsWith("COMPANION_BOND:")) {
@@ -50342,27 +50339,27 @@ var COMPANION_CODEX_MILESTONES = [
 ];
 var COMPANION_SPECIAL_CHALLENGES = [
   { id: "CHALLENGE_OATHGLASS_KNIGHTLING", name: "Oathglass Reflection Trial", bossId: "BOSS_COMPANION_OATHGLASS", rewardCompanionId: "UNIT_012", recommendedTeamPower: 3800, teamRestrictions: [{ type: "affinity_unique" }], requirements: [
-    { type: "mastery", target: "COMPANION_MISSIONS:REG_001", amount: 6, originId: "REG_001", legacyTrialFloor: 20, alternativeRegionalLevelTotal: 40, description: "Reach 40 total levels across Asterfall companions, or complete 6 regional scouting assignments (previous Trial milestone also counts)." },
+    { type: "mastery", target: "COMPANION_MISSIONS:REG_001", amount: 6, legacyTrialFloor: 20, description: "Complete 6 Asterfall companion scouting assignments (previous Trial milestone also counts)." },
     { type: "boss_clear_count", target: "FALLEN_KNIGHT", amount: 10, description: "Defeat the Fallen Knight 10 times." },
     { type: "companion_owned", target: "UNIT_007", amount: 1, description: "Own Gloamknife Shade." },
     { type: "companion_bond_total", amount: 18, originId: "REG_001", description: "Reach 18 total Bond across Asterfall companions." }
   ] },
   { id: "CHALLENGE_TYRANTS_HEIR", name: "Tyrant's Heir Trial", bossId: "BOSS_COMPANION_TYRANT_HEIR", rewardCompanionId: "UNIT_016", recommendedTeamPower: 3950, teamRestrictions: [{ type: "require_affinity", affinity: "primal", count: 1 }, { type: "require_affinity", affinity: "radiant", count: 1 }], requirements: [
-    { type: "mastery", target: "COMPANION_MISSIONS:REG_SUNSCAR", amount: 8, originId: "REG_SUNSCAR", legacyTrialFloor: 20, alternativeRegionalLevelTotal: 45, description: "Reach 45 total levels across Sunscar companions, or complete 8 regional scouting assignments (previous Trial milestone also counts)." },
+    { type: "mastery", target: "COMPANION_MISSIONS:REG_SUNSCAR", amount: 8, legacyTrialFloor: 20, description: "Complete 8 Sunscar companion scouting assignments (previous Trial milestone also counts)." },
     { type: "companion_owned", target: "UNIT_013", description: "Own Dune Stalker." },
     { type: "companion_owned", target: "UNIT_014", description: "Own Oasis Djinnling." },
     { type: "companion_owned", target: "UNIT_015", description: "Own Solar Scarab." },
     { type: "companion_bond_total", amount: 18, originId: "REG_SUNSCAR", description: "Reach 18 total Bond across Sunscar companions." }
   ] },
   { id: "CHALLENGE_WYRM_ECHO", name: "Wyrm Echo Trial", bossId: "BOSS_COMPANION_WYRM_ECHO", rewardCompanionId: "UNIT_020", recommendedTeamPower: 4200, teamRestrictions: [{ type: "require_affinity", affinity: "wild", count: 1 }, { type: "require_affinity", affinity: "arcane", count: 1 }], requirements: [
-    { type: "mastery", target: "COMPANION_MISSIONS:REG_FROSTMARCH", amount: 10, originId: "REG_FROSTMARCH", legacyTrialFloor: 25, alternativeRegionalLevelTotal: 50, description: "Reach 50 total levels across Frostmarch companions, or complete 10 regional scouting assignments (previous Trial milestone also counts)." },
+    { type: "mastery", target: "COMPANION_MISSIONS:REG_FROSTMARCH", amount: 10, legacyTrialFloor: 25, description: "Complete 10 Frostmarch companion scouting assignments (previous Trial milestone also counts)." },
     { type: "companion_owned", target: "UNIT_017", description: "Own Rime Wolf Pup." },
     { type: "companion_owned", target: "UNIT_018", description: "Own Bell Sprite." },
     { type: "companion_owned", target: "UNIT_019", description: "Own Choir Golem." },
     { type: "companion_bond_total", amount: 18, originId: "REG_FROSTMARCH", description: "Reach 18 total Bond across Frostmarch companions." }
   ] },
   { id: "CHALLENGE_REGENT_SHADE", name: "Regent Shade Trial", bossId: "BOSS_COMPANION_REGENT_SHADE", rewardCompanionId: "UNIT_024", recommendedTeamPower: 4400, teamRestrictions: [{ type: "affinity_diversity", count: 3 }], requirements: [
-    { type: "mastery", target: "COMPANION_MISSIONS:REG_ASHLANDS", amount: 12, originId: "REG_ASHLANDS", legacyTrialFloor: 30, alternativeRegionalLevelTotal: 55, description: "Reach 55 total levels across Ashlands companions, or complete 12 regional scouting assignments (previous Trial milestone also counts)." },
+    { type: "mastery", target: "COMPANION_MISSIONS:REG_ASHLANDS", amount: 12, legacyTrialFloor: 30, description: "Complete 12 Ashlands companion scouting assignments (previous Trial milestone also counts)." },
     { type: "companion_owned", target: "UNIT_021", description: "Own Obsidian Drakelet." },
     { type: "companion_owned", target: "UNIT_022", description: "Own Forge Custodian." },
     { type: "companion_owned", target: "UNIT_023", description: "Own Primal Spark." },
@@ -51202,7 +51199,7 @@ function companionUnlockRequirementSatisfied(r, f) {
     case "currency_cost":
       return f.companionEssence >= (r.amount ?? 0);
     case "mastery":
-      return !!r.originId && typeof r.alternativeRegionalLevelTotal === "number" && (f.levelTotalByOrigin?.[r.originId] ?? 0) >= r.alternativeRegionalLevelTotal || typeof r.legacyTrialFloor === "number" && r.legacyTrialFloor > 0 && f.highestTrialFloor >= r.legacyTrialFloor || !!r.target && (f.mastery[r.target] ?? 0) >= (r.amount ?? 1);
+      return typeof r.legacyTrialFloor === "number" && r.legacyTrialFloor > 0 && f.highestTrialFloor >= r.legacyTrialFloor || !!r.target && (f.mastery[r.target] ?? 0) >= (r.amount ?? 1);
     case "reputation":
       return !!r.target && (f.reputation[r.target] ?? 0) >= (r.amount ?? 1);
     case "event_challenge":
@@ -56641,6 +56638,10 @@ function profileAnimatedPieceEnabled(state, kind, id) {
 }
 
 // ../apps/mobile/src/core/profile-icons.ts
+function isRetiredProfileIcon(id) {
+  return !!id && (id.startsWith("creature:") || id.startsWith("companion:") || id.startsWith("pet:") || id === "event:pumpkin-piglet" || id === "event:harvest-guardian");
+}
+var fallbackProfileIcon = (state) => "class:" + (initialIconCharacter(state)?.classId ?? state.character?.classId ?? "IRONWARDEN");
 var EVENT_PROFILE_ICON_ARTWORK_IDS = /* @__PURE__ */ new Set([
   "event:veilbreak-2026-lantern-warden",
   "event:veilbreak-2026-pumpkin-moon",
@@ -56658,7 +56659,6 @@ var PROFILE_ICON_CATALOG = [
   { id: "starter:gilded-duelist", name: "Gilded Duelist", group: "Starter", source: "Available from the start." },
   { id: "starter:runic-scholar", name: "Runic Scholar", group: "Starter", source: "Available from the start." },
   { id: "starter:dune-warden", name: "Dune Warden", group: "Starter", source: "Available from the start." },
-  { id: "creature:FALLEN_KNIGHT", name: "Fallen Knight", group: "Combat", source: "Defeat the Fallen Knight.", bossId: "FALLEN_KNIGHT" },
   { id: "guild:stormwatch-crest", name: "Stormwatch Crest", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
   ...PROFILE_COSMETIC_PORTRAITS.map((row) => ({ id: row.id, name: row.name, group: "Cosmetics", source: wave2SetFor("icon", row.id) ? "Cosmetics set \xB7 Account ownership" : "Cosmetics set \xB7 Tester access", artworkReady: row.artworkReady })),
   ...DUNGEON_SHOP_PROFILE_ICONS_V1.map((row) => ({ id: row.id, name: row.name, group: "Dungeon", source: "Dungeon Marks Shop \xB7 " + row.region }))
@@ -56672,7 +56672,8 @@ function initialIconCharacter(state) {
 }
 function accountProfileIconId(state) {
   const first = initialIconCharacter(state);
-  return state.account.profileIconId ?? first?.profileIconId ?? (first ? "class:" + first.classId : state.character?.profileIconId ?? "class:" + (state.character?.classId ?? "IRONWARDEN"));
+  const id = state.account.profileIconId ?? first?.profileIconId ?? (first ? "class:" + first.classId : state.character?.profileIconId ?? "class:" + (state.character?.classId ?? "IRONWARDEN"));
+  return isRetiredProfileIcon(id) ? fallbackProfileIcon(state) : id;
 }
 function mirrorProfileIcon(state, id) {
   const active2 = state.character, others = state.otherCharacters;
@@ -56689,22 +56690,21 @@ function profileIconCollection(state, nowMs = Date.now()) {
   const rosterClasses = /* @__PURE__ */ new Set([state.character?.classId ?? "IRONWARDEN", ...(state.otherCharacters ?? []).map((row) => row.character.classId)]);
   const base = CLASSES.filter((row) => rosterClasses.has(row.id) || selected2 === `class:${row.id}`).map((row) => ({ id: `class:${row.id}`, name: row.name, group: "Class", source: "Your account character class.", unlocked: true, artworkReady: true, selected: selected2 === `class:${row.id}` }));
   const owned = new Set(state.account.unlockedProfileIconIds ?? []);
-  const characters = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)];
   const tester = profileCosmeticsTester(state);
   const portraits = PROFILE_ICON_CATALOG.filter((row) => !wave2SetFor("icon", row.id) || wave2Owned(state.account, "icon", row.id)).filter((row) => (row.group !== "Dungeon" || DUNGEON_MARKS_SHOP_RELEASED || owned.has(row.id)) && (row.group !== "Cosmetics" || PROFILE_COSMETICS_STORE_RELEASED || tester || owned.has(row.id))).map((row) => {
     const artworkReady = row.group === "Cosmetics" && tester && !wave2SetFor("icon", row.id) ? true : row.artworkReady ?? true;
-    return { ...row, artworkReady, selected: selected2 === row.id, unlocked: row.group === "Starter" || artworkReady && owned.has(row.id) || row.monsterId !== void 0 && (state.account.monsterMasteryPoints?.[row.monsterId] ?? 0) >= 10 || row.bossId !== void 0 && state.defeatedBossIds.includes(row.bossId) };
+    return { ...row, artworkReady, selected: selected2 === row.id, unlocked: row.group === "Starter" || artworkReady && owned.has(row.id) };
   });
   const known2 = new Set(portraits.map((row) => row.id));
   const rewards = LIVE_EVENT_CATALOG.flatMap((event) => [...CLASSES.flatMap((c) => event.milestones(c.id).map((row) => row.reward)), ...event.shop.map((row) => row.reward), ...event.communityMilestones.flatMap((row) => row.reward ? [row.reward] : []), ...event.discoveries.map((row) => row.reward)]);
   const frostfallIds = new Set(LIVE_EVENT_CATALOG.filter((event) => event.id === FROSTFALL_2026_EVENT_ID).flatMap((event) => [...CLASSES.flatMap((c) => event.milestones(c.id).map((row) => row.reward)), ...event.shop.map((row) => row.reward), ...event.communityMilestones.flatMap((row) => row.reward ? [row.reward] : []), ...event.discoveries.map((row) => row.reward)]).filter((row) => row.kind === "profile_icon").map((row) => row.id));
   const revealFrostfall = frostfallRewardsDiscoverable(state.account, nowMs);
-  const events = [...new Map(rewards.filter((row) => row.kind === "profile_icon" && !known2.has(row.id) && (!frostfallIds.has(row.id) || owned.has(row.id) || revealFrostfall)).map((row) => [row.id, row])).values()];
+  const events = [...new Map(rewards.filter((row) => row.kind === "profile_icon" && !isRetiredProfileIcon(row.id) && !known2.has(row.id) && (!frostfallIds.has(row.id) || owned.has(row.id) || revealFrostfall)).map((row) => [row.id, row])).values()];
   const privateIcons = ownedUltraLuxeIcons(state).map((row) => ({ ...row, group: "Ascendant", source: "Private account grant.", unlocked: true, artworkReady: true, selected: selected2 === row.id }));
   return [...base, ...privateIcons, ...portraits, ...events.map((row) => ({ id: row.id, name: row.name, group: "Event", source: "Earned festival reward.", unlocked: owned.has(row.id), artworkReady: EVENT_PROFILE_ICON_ARTWORK_IDS.has(row.id), selected: selected2 === row.id }))];
 }
 function canUseProfileIcon(state, id) {
-  return PROFILE_ICON_CATALOG.some((row) => row.id === id && row.group === "Starter") || profileIconCollection(state).some((row) => row.id === id && row.unlocked);
+  return !isRetiredProfileIcon(id) && (PROFILE_ICON_CATALOG.some((row) => row.id === id && row.group === "Starter") || profileIconCollection(state).some((row) => row.id === id && row.unlocked));
 }
 function selectProfileIcon(state, id) {
   if (!state.character) throw new Error("Create a character before choosing a profile icon.");
@@ -56714,13 +56714,14 @@ function selectProfileIcon(state, id) {
 function normalizeProfileIcon(state) {
   if (!state.character) return state;
   const first = initialIconCharacter(state);
-  if (!state.account.profileIconId && !first) return state;
+  if (!state.account.profileIconId && !first && !isRetiredProfileIcon(state.character.profileIconId)) return state;
   const id = accountProfileIconId(state);
   return mirrorProfileIcon(state, canUseProfileIcon(state, id) ? id : `class:${first?.classId ?? state.character.classId}`);
 }
 function reconcileAccountProfileIcon(state) {
   if (!state.character) return state;
   const id = state.account.profileIconId;
+  if (isRetiredProfileIcon(id) || !id && isRetiredProfileIcon(state.character.profileIconId)) return normalizeProfileIcon(state);
   if (id?.startsWith("ascendant-") && !ownedUltraLuxeIcons(state).some((row) => row.id === id)) return normalizeProfileIcon(state);
   return id ? mirrorProfileIcon(state, id) : normalizeProfileIcon(state);
 }
@@ -62653,9 +62654,7 @@ function reconcileAccountCollections(state) {
   const pets = normalizeOwnedPetIds(state.account.unlockedCosmeticPetIds, ...characters.map((c) => c.ownedPetIds));
   const titles = union(state.account.unlockedTitleIds, PROFILE_TITLES.filter((t) => !t.requiredGuild && highestLevel >= (t.requiredLevel ?? 1)).map((t) => t.id));
   const backgrounds = union(state.account.unlockedProfileBackgroundIds, PROFILE_BACKGROUNDS.filter((b) => highestLevel >= b.requiredLevel).map((b) => b.id));
-  const icons = union(state.account.unlockedProfileIconIds, PROFILE_ICON_CATALOG.filter(
-    (icon) => icon.bossId !== void 0 && state.defeatedBossIds.includes(icon.bossId) || icon.monsterId !== void 0 && (state.account.monsterMasteryPoints?.[icon.monsterId] ?? 0) >= 10
-  ).map((icon) => icon.id));
+  const icons = (state.account.unlockedProfileIconIds ?? []).filter((id) => !isRetiredProfileIcon(id));
   const nextAccount = { ...state.account };
   let changed = false;
   if (!same(state.account.unlockedCosmeticPetIds, pets)) {

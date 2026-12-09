@@ -62,10 +62,9 @@ export function companionRequirementProgress(state:GameState,req:CompanionDefini
    const visited=SILVERBROOK_STARTER_FISHING_NODES.filter(id=>(flags[`node:${id}`]??0)>0).length;
    return {current:(flags.SILVERBROOK_NODES??0)>=1?2:visited,total:2,complete:companionUnlockRequirementMet(state,req)};
  }
- if(req.alternativeBond){
-   const {companionId,level}=req.alternativeBond;
-   const bond=(state.account.unlockedCombatCompanionIds??[]).includes(companionId)?state.account.combatCompanionProgress?.[companionId]?.bondLevel??0:0;
-   if(bond/level>current/total)return {current:Math.min(level,bond),total:level,complete:companionUnlockRequirementMet(state,req)};
+ if(req.alternativeScouting){
+   const {target,amount}=req.alternativeScouting,scouting=state.account.companionUnlockProgress?.[target]??0;
+   if(scouting/amount>current/total)return {current:Math.min(amount,scouting),total:amount,complete:companionUnlockRequirementMet(state,req)};
  }
  return {current:Math.min(total,current),total,complete:companionUnlockRequirementMet(state,req)};
 }
@@ -89,13 +88,13 @@ const rarityPriority:Record<CompanionDefinition['rarity'],number>={standard:0,ra
 export function companionUnlockRequirementGuidance(req:CompanionDefinition['unlockRequirements'][number]){
  const target=req.target??'',amount=Math.max(1,req.amount??1);
  if(req.type==='quest')return {label:'Continue the campaign',detail:req.description};
+ if(req.type==='monster_mastery'&&req.alternativeScouting)return {label:`Hunt ${MONSTERS.find(m=>m.id===target)?.name??target.replace(/_/g,' ')}`,detail:req.description};
  if(req.type==='monster_mastery')return {label:`Hunt ${MONSTERS.find(m=>m.id===target)?.name??target.replace(/_/g,' ')}`,detail:`Reach Monster Mastery Rank ${amount} (${monsterMasteryKillsForRank(amount).toLocaleString('en-GB')} total kills).`};
  if(req.type==='skill_level')return {label:`Train ${target.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}`,detail:`Reach skill level ${amount}.`};
  if(req.type==='collection'&&target==='SILVERBROOK_NODES')return {label:'Explore Silverbrook fishing spots',detail:'Fish at Silverbrook Shoal and River Eel Pool once each (Fishing 8).'};
  if(req.type==='boss_kills')return {label:`Challenge ${MONSTERS.find(m=>m.id===target)?.name??target.replace(/_/g,' ')}`,detail:`Defeat it ${amount} time${amount===1?'':'s'}.`};
- if(req.alternativeBond){const {companionId,level}=req.alternativeBond,name=COMBAT_COMPANIONS.find(def=>def.id===companionId)?.name??companionId;return {label:`Raise ${name} Bond`,detail:req.description};}
- if(req.type==='achievement'&&target.startsWith('COMPANION_MISSIONS:'))return {label:'Run Sanctuary Expeditions',detail:`Complete ${amount} assignments in ${target.split(':')[1].replace('REG_','').replace(/_/g,' ').toLowerCase()}.`};
- if(req.type==='achievement'&&target.startsWith('COMPANION_S_GRADE:'))return {label:'Improve Expedition teams',detail:`Earn S grade on ${amount} regional Sanctuary assignments.`};
+ if(req.type==='achievement'&&target.startsWith('COMPANION_MISSIONS:'))return {label:'Scouting',detail:req.description};
+ if(req.type==='achievement'&&target.startsWith('COMPANION_S_GRADE:'))return {label:'Scouting',detail:req.description};
  if(req.type==='meta'&&target.startsWith('COMPANION_BOND:')){const id=target.slice('COMPANION_BOND:'.length),name=COMBAT_COMPANIONS.find(def=>def.id===id)?.name??id;return {label:`Raise ${name} Bond`,detail:`Reach Bond ${amount} with ${name}.`};}
  if(req.type==='event_challenge'&&target.startsWith('CHALLENGE_'))return {label:'Complete its Special Companion Challenge',detail:req.description};
  return {label:req.description,detail:`Progress ${amount} required.`};

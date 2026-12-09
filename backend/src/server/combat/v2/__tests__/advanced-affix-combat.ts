@@ -138,6 +138,8 @@ console.log('UNIFIED_OUTPUT_RESPONSE '+JSON.stringify({scope:'SYNTHETIC_ISOLATED
 
 // The isolated engine response is downstream of the new source compiler.
 // Test the effective channels together, including hybrid abilities and Ward.
+// Simplified stat projections are QA inputs for the unified equipment review
+// engine, not the historical replay engine. Preserve legacy probes above.
 const simplified=(ability:AbilityDefinition,abilityPower=0,speed=0,penetration=0):CombatantDefinition=>{
  const projection=simplifiedSpeedProjectionQA(speed);
  const a=core({abilityDamagePct:abilityPower,forgeHealingPowerPct:abilityPower,evasionPp:projection.evasionPp,penetrationPp:penetration},ability);

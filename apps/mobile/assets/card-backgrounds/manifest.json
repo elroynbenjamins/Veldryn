@@ -1,0 +1,36 @@
+{
+  "assets": [
+    {
+      "path": "apps/mobile/assets/card-backgrounds/scene_nightreaver_wide_v2.webp",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1864850,
+      "sha256": "effe407da59545c4923c66e768a3a722d1905a7322dda6c584b1d971b9e3d3c2",
+      "format": "WebP"
+    },
+    {
+      "path": "apps/mobile/assets/card-backgrounds/scene_nightreaver_square_v2.webp",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 2024234,
+      "sha256": "22280af39a73b6a3b43c0a78575e010c8e6bcf333d34a7216ed81a15f0f72f90",
+      "format": "WebP"
+    },
+    {
+      "path": "apps/mobile/assets/card-backgrounds/scene_sunforged_crown_wide_v2.webp",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2408896,
+      "sha256": "ff396e6f597158280f5e8369297ccd2884bab9db364394bf6eb5df34574c2df0",
+      "format": "WebP"
+    },
+    {
+      "path": "apps/mobile/assets/card-backgrounds/scene_sunforged_crown_square_v2.webp",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 2632518,
+      "sha256": "006209e966bfaedebcb9839dc8953f4c28d13a0686de70b12c46bc1ae8ee9749",
+      "format": "WebP"
+    }
+  ]
+}

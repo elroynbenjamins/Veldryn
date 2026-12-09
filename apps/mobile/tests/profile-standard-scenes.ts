@@ -112,11 +112,24 @@ console.log('PASS eight approved frame assets and three isolated review routes, 
 
  // New scene assets must remain local review overrides until the authoritative
  // catalogue and complete matching bundles are certified together.
- for(const file of ['profile-backgrounds/bg_nightreaver.webp','profile-backgrounds/bg_sunforged_crown.webp','card-backgrounds/scene_amethyst_sanctum_wide_v2.webp','card-backgrounds/scene_amethyst_sanctum_square_v2.webp']){
+ const approvedScenes=[
+  ['card-backgrounds/scene_nightreaver_wide_v2.webp',1672,941,1864850,'effe407da59545c4923c66e768a3a722d1905a7322dda6c584b1d971b9e3d3c2'],
+  ['card-backgrounds/scene_nightreaver_square_v2.webp',1254,1254,2024234,'22280af39a73b6a3b43c0a78575e010c8e6bcf333d34a7216ed81a15f0f72f90'],
+  ['card-backgrounds/scene_sunforged_crown_wide_v2.webp',1672,941,2408896,'ff396e6f597158280f5e8369297ccd2884bab9db364394bf6eb5df34574c2df0'],
+  ['card-backgrounds/scene_sunforged_crown_square_v2.webp',1254,1254,2632518,'006209e966bfaedebcb9839dc8953f4c28d13a0686de70b12c46bc1ae8ee9749'],
+  ['card-backgrounds/scene_amethyst_sanctum_wide_v2.webp',1672,941,1653968,''],
+  ['card-backgrounds/scene_amethyst_sanctum_square_v2.webp',1254,1254,1471906,''],
+ ] as const;
+ for(const [file,w,h,size,hash] of approvedScenes){
   const data=readFrameAsset('assets/'+file);
-  ok(data.toString('ascii',0,4)==='RIFF'&&data.toString('ascii',8,12)==='WEBP','candidate scene is real WebP: '+file);
+  ok(data.length===size&&data.toString('ascii',0,4)==='RIFF'&&data.readUInt32LE(4)+8===data.length&&data.toString('ascii',8,16)==='WEBPVP8L','candidate scene is lossless WebP: '+file);
+  const bits=data.readUInt32LE(21);
+  ok(data[20]===0x2f&&1+(bits&0x3fff)===w&&1+((bits>>>14)&0x3fff)===h,'candidate scene exact dimensions: '+file);
+  if(hash)ok(frameHash('sha256').update(data).digest('hex')===hash,'uploaded approved scene bytes: '+file);
   ok(localFrameRegistry.includes(file),'candidate scene explicitly registered: '+file);
  }
+ ok(!localFrameRegistry.includes('assets/profile-backgrounds/'),'replacement previews never use thumbnail fallback');
+ ok((localFrameRegistry.match(/fullResolution:true/g)??[]).length===3,'all three replacement pairs are HD');
  ok(localReview.includes('backgroundSources:candidateScene?.sources'),'candidate background used by actual review renderer');
  ok(publicRenderer.includes('review?.backgroundSources?<CardBackground sources={review.backgroundSources}'),'scene override follows dev-only review gate');
  console.log('PASS candidate scene previews use uploaded art, not live release authorization');

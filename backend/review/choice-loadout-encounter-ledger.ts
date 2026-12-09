@@ -63,6 +63,27 @@ export function createChoiceEncounterReviewLedgerV2(deps:ChoiceLoadoutSqlDepsV2,
   if(q.rows.length>1)return fail('duplicate_snapshot');
   return q.rows.length?verifyFrozen(q.rows[0],scope):null;
  }
+ // A reward-bearing catalog hunt owns the account until its terminal
+ // defeat or its victory and reward receipt have both committed. The
+ // caller already holds the same account advisory lock as choice mutation.
+ async function assertNoPendingCatalogHunt(tx:CombatV2RewardSqlTransaction,scope:Scope){
+  const q=await tx.query<{pending:boolean}>(`select exists(
+   select 1 from private.combat_v2_choice_encounters_review_v1 e
+   left join private.combat_v2_choice_outcomes_review_v1 o on o.reservation_id=e.reservation_id
+   left join private.combat_v2_choice_rewards_review_v1 r on r.reservation_id=e.reservation_id
+   where e.account_id=$1::uuid
+     and e.payload#>>'{rewardQuote,catalog,monsterId}' is not null
+     and (o.reservation_id is null or ((o.receipt->>'victory') is distinct from 'false' and r.reservation_id is null))
+  ) as pending`,[scope.accountId]);
+  if(q.rows.length!==1||typeof q.rows[0].pending!=='boolean')return fail('pending_unverified');
+  if(q.rows[0].pending)return fail('catalog_hunt_pending');
+ }
+ async function assertCatalogCompletion(tx:CombatV2RewardSqlTransaction,quote:FrozenChoiceRewardQuoteV2|undefined){
+  if(!quote?.catalog)return;
+  const clock=await tx.query<{now_ms:string}>('select floor(extract(epoch from transaction_timestamp())*1000)::bigint::text as now_ms');
+  const now=Number(clock.rows[0]?.now_ms);
+  if(clock.rows.length!==1||!Number.isSafeInteger(now)||now<quote.catalog.completedAtMs)return fail('reward_not_complete');
+ }
  const retry=async(scope:Scope,requestDigest:string)=>locked(scope,async tx=>{
   const existing=await readFrozen(tx,scope);if(existing&&existing.requestDigest!==requestDigest)fail('request_conflict');return existing;
  });
@@ -96,6 +117,7 @@ export function createChoiceEncounterReviewLedgerV2(deps:ChoiceLoadoutSqlDepsV2,
       const quoted=rewardPolicy?.quote(cloneJson(source),cloneJson(input),cloneJson(req.enemySources),cloneJson(game),nowMs,duration);
       if(quoted&&(quoted.policyId!==rewardPolicy?.policyId))return fail('reward_policy');
       const rewardQuote=quoted?cloneJson(validateChoiceRewardQuoteV2(quoted)):undefined;
+      if(rewardQuote?.catalog)await assertNoPendingCatalogHunt(tx,req);
       const body={schema:'choice-encounter-review-v1' as const,requestDigest,source,input,enemySources:req.enemySources,
        equipmentDigest:projection.evidenceDigest,compiledDigest,effectDigest,...(rewardQuote?{rewardQuote}:{})};
       const snapshot:Frozen=cloneJson({...body,digest:digest(body)});
@@ -144,8 +166,7 @@ export function createChoiceEncounterReviewLedgerV2(deps:ChoiceLoadoutSqlDepsV2,
      createHash('sha256').update(JSON.stringify(combat.events)).digest('hex')!==outcome.eventDigest)return fail('outcome_replay_mismatch');
     if(quote.catalog){
      if(quote.catalog.durationMs!==combat.durationMs)return fail('reward_duration');
-     const clock=await tx.query<{now_ms:string}>('select floor(extract(epoch from transaction_timestamp())*1000)::bigint::text as now_ms');
-     if(clock.rows.length!==1||!Number.isSafeInteger(Number(clock.rows[0].now_ms))||Number(clock.rows[0].now_ms)<quote.catalog.completedAtMs)return fail('reward_not_complete');
+     await assertCatalogCompletion(tx,quote);
     }
     const proof=await commitFrozenChoiceRewardReviewV2(tx,scope,f.digest,outcome.digest,quote,true);
     const body={reservationId:scope.reservationId,accountId:scope.accountId,characterId:scope.characterId,snapshotDigest:f.digest,outcomeDigest:outcome.digest,policyId:quote.policyId,proof};
@@ -162,6 +183,7 @@ export function createChoiceEncounterReviewLedgerV2(deps:ChoiceLoadoutSqlDepsV2,
     const existing=await tx.query<OutcomeRow>('select outcome_digest,receipt from private.combat_v2_choice_outcomes_review_v1 where reservation_id=$1 and account_id=$2::uuid and character_id=$3::uuid',[scope.reservationId,scope.accountId,scope.characterId]);
     if(existing.rows.length>1)return fail('duplicate_outcome');
     if(existing.rows.length)return {receipt:verifyReceipt(existing.rows[0],f,scope),duplicate:true};
+    await assertCatalogCompletion(tx,f.rewardQuote);
     const prepared=prepareChoiceEncounterV2(cloneJson(f.input),[cloneJson(f.source.selected.source)],cloneJson(f.enemySources),
      (_i,_p,_e,c,_g,e)=>c===f.compiledDigest&&e===f.effectDigest);
     const combat=simulateCombatWithServerAuthoritiesV2(prepared.input,{choice:prepared.authority,aiPolicy:'tactical'});

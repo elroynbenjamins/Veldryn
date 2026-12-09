@@ -1,5 +1,8 @@
 name: Build isolated scouting hosted Edge candidate
 on:
+  # Exact candidate push validation; retain all PR and manual checks.
+  push:
+    branches: ['integration/2-0-1-scouting-release-candidate']
   pull_request:
     paths:
       - 'backend/online/scouting-*'

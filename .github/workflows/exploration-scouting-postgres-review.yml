@@ -1,5 +1,8 @@
 name: Hidden Exploration 2.0 PostgreSQL transaction review
 on:
+  # Exact candidate push validation; retain all PR and manual checks.
+  push:
+    branches: ['integration/2-0-1-scouting-release-candidate']
   pull_request:
     paths:
       - 'tools/exploration-scouting-postgres-review*'

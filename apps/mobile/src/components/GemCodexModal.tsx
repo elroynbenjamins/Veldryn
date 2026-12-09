@@ -27,6 +27,7 @@ import {pityAnticipation} from '../core/progress-anticipation';
 
 type KindFilter='all'|'stat'|'effect';
 const PITY_SOURCES_V1=[
+ {id:'EXP_001',name:'Rootbound Vault',pityAt:32},{id:'EXP_003',name:'Buried Observatory',pityAt:32},
  {id:'COP_004',name:'Sunscar Dungeon I',pityAt:32},{id:'COP_005',name:'Sunscar Dungeon II',pityAt:32},{id:'COP_006',name:'Sunscar Dungeon III',pityAt:32},
  {id:'COP_007',name:'Frostmarch Dungeon I',pityAt:32},{id:'COP_008',name:'Frostmarch Dungeon II',pityAt:32},{id:'COP_009',name:'Frostmarch Dungeon III',pityAt:32},
  {id:'ZONE_007',name:'Sunscar Elite',pityAt:240},{id:'ZONE_008',name:'Sunscar Elite II',pityAt:240},{id:'ZONE_009',name:'Frostmarch Elite',pityAt:240},{id:'ZONE_010',name:'Regional Boss',pityAt:100},
@@ -144,16 +145,16 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
         <Text style={[s.name,!row.collected&&{color:C.muted}]}>{family.name}</Text>
        </View>
        {row.equipped?<Text style={s.socketed}>{row.equipped}×{gt("socketed")}</Text>:null}
-       {family.kind==='effect'&&row.resonance>0?<Text style={s.resonance}>R{row.resonance}/III</Text>:null}
+       {family.kind==='effect'&&row.resonance>0?<Text style={s.resonance}>{gt('Preview')} R{row.resonance}/III</Text>:null}
        <Text accessible={false} style={s.expandMark}>{expanded?'−':'+'}</Text>
       </Pressable>
       <Text numberOfLines={expanded?undefined:2} style={[s.description,!row.collected&&{color:C.muted}]}>{gt("New family preview")}: {family.description}</Text>
       <GradeLadder row={row} s={s} C={C}/>
       {expanded?<View style={s.details}>
        <Text style={s.value}>{gt("Preview")} · {GEM_GRADE_LABEL_V2[row.highestOwned??1]} · {formatGemValueV2(family,row.highestOwned??1)}</Text>
-       {family.secondaryDescription?<Text style={s.caption}>{family.secondaryDescription}</Text>:null}
-       {family.kind==='effect'&&family.resonance2?<Text style={s.caption}>{gt("Resonance II")}: {family.resonance2}</Text>:null}
-       {family.kind==='effect'&&family.resonance3?<Text style={s.caption}>{gt("Resonance III")}: {family.resonance3}</Text>:null}
+       {family.secondaryDescription?<Text style={s.caption}>{gt("Preview")}: {family.secondaryDescription}</Text>:null}
+       {family.kind==='effect'&&family.resonance2?<Text style={s.caption}>{gt("Preview")} · {gt("Resonance II")}: {family.resonance2}</Text>:null}
+       {family.kind==='effect'&&family.resonance3?<Text style={s.caption}>{gt("Preview")} · {gt("Resonance III")}: {family.resonance3}</Text>:null}
        <Text style={s.source}>{gt("Source")} · {family.sources.join(' · ')}</Text>
        {family.kind==='effect'?<Text style={[s.recipe,row.recipeUnlocked?{color:C.good}:s.muted]}>{row.recipeUnlocked?gt("Recipe unlocked"):gt("Recipe not discovered")}</Text>:null}
        {row.variants.filter(variant=>variant.total>0).map(variant=>{

@@ -9,7 +9,7 @@ assert.equal(EFFECT_GEMS_V1.length,20);
 assert.deepEqual(validateGemCatalogV1(),[]);
 assert.deepEqual(validateGemAcquisitionV1(),[]);
 for (const [sourceId,chance,pityAt] of [
- ['ZONE_006',.001875,undefined],
+ ['ZONE_006',.00046875,undefined],
  ['ZONE_007',.00375,240],
  ['ZONE_008',.00375,240],
  ['ZONE_009',.00375,240],
@@ -23,7 +23,7 @@ for (const [sourceId,chance,pityAt] of [
  ['PARTY_CONTRACT_WEEKLY',.0625,16],
 ] as const){
  const source=gemPoolForSourceV1(sourceId);
- assert.equal(source?.chance,chance,`${sourceId}: gem drop chance must be one quarter`);
+ assert.equal(source?.chance,chance,`${sourceId}: gem drop chance must match the 2.0.1 supply policy`);
  assert.equal(source?.pityAt,pityAt,`${sourceId}: pity must scale to match reduced drops`);
 }
 assert.equal(gemPoolForSourceV1('LIVE_COOP_RESONANCE_CACHE')?.chance,1,'Earned Live weekly cache stays guaranteed');

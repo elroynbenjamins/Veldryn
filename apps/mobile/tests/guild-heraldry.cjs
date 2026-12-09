@@ -52,19 +52,32 @@ for(const [id,asset] of [
  assert.ok(guildAssets.includes("'"+id+"',require('"+asset+"')"),'Missing seasonal guild frame mapping: '+id);
  assert.ok(fs.existsSync(path.resolve(root,'src/theme',asset)),'Missing seasonal guild frame artwork: '+id);
 }
-// Frostfall artwork must match the released seasonal guild asset geometry.
+// Regenerated frames use the standard 1024x576 canvas; banners keep their released geometry.
 for(const [id,asset,width,height] of [
- ['border_frostfall_frozen_majesty_2026','../../assets/events/frostfall/winter-hearth/border_frostfall_frozen_majesty_2026.webp',1672,941],
+ ['border_founder_iron','../../assets/guild-customization/borders/border_founder_iron.webp',1024,576],
+ ['border_bronze_fellowship','../../assets/guild-customization/borders/border_bronze_fellowship.webp',1024,576],
+ ['border_halloween_veil','../../assets/guild-customization/borders/border_halloween_veil_runtime.webp',1024,576],
+ ['border_frostfall_frozen_majesty_2026','../../assets/events/frostfall/winter-hearth/border_frostfall_frozen_majesty_2026.webp',1024,576],
  ['banner_frostfall_standard_2026','../../assets/events/frostfall/winter-hearth/banner_frostfall_standard_2026.webp',1024,1536],
 ]){
  assert.ok(guildAssets.includes("'"+id+"',require('"+asset+"')"),'Missing seasonal artwork mapping: '+id);
  const data=fs.readFileSync(path.resolve(root,'src/theme',asset));
  assert.ok(data.length>=30,'Truncated WebP: '+id);
  assert.equal(data.toString('ascii',0,4),'RIFF',id);
- assert.equal(data.toString('ascii',8,16),'WEBPVP8X',id);
+ assert.equal(data.toString('ascii',8,12),'WEBP',id);
  assert.equal(data.readUInt32LE(4)+8,data.length,'WebP container length: '+id);
- assert.ok((data[20]&0x10)!==0,'Transparent WebP required: '+id);
- assert.equal(data.readUIntLE(24,3)+1,width,'WebP width: '+id);
- assert.equal(data.readUIntLE(27,3)+1,height,'WebP height: '+id);
+ const type=data.toString('ascii',12,16);
+ let actualWidth,actualHeight,alpha;
+ if(type==='VP8L'){
+  assert.equal(data[20],0x2f,'Lossless WebP signature: '+id);
+  const bits=data.readUInt32LE(21);
+  actualWidth=1+(bits&0x3fff);actualHeight=1+((bits>>>14)&0x3fff);alpha=(bits&(1<<28))!==0;
+ }else{
+  assert.equal(type,'VP8X',id);
+  actualWidth=data.readUIntLE(24,3)+1;actualHeight=data.readUIntLE(27,3)+1;alpha=(data[20]&0x10)!==0;
+ }
+ assert.ok(alpha,'Transparent WebP required: '+id);
+ assert.equal(actualWidth,width,'WebP width: '+id);
+ assert.equal(actualHeight,height,'WebP height: '+id);
 }
 console.log('PASS: guild frame geometry, unclipped crests, full banners and shared appearance previews');

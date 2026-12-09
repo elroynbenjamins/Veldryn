@@ -1,0 +1,2307 @@
+ras_invalid", "choice_loadout_extras_unresolved", "choice_loadout_faith_not_unlocked", "choice_loadout_pet_not_owned", "choice_loadout_companion_not_owned", "choice_loadout_companion_busy", "choice_loadout_skills_invalid", "choice_loadout_skills_validation", "choice_loadout_gear_invalid", "choice_loadout_gear_hands", "choice_loadout_gear_validation"].includes(code)) return error(409, code, true);
+    return error(503, "loadout_unavailable");
+  }
+}
+
+// src/server/progression/v2/combat-xp-curve.ts
+var COMBAT_LEVEL_CAP_V2 = 60;
+var LEGACY_COMBAT_LEVEL_CAP = 100;
+var validXp = (xp) => Number.isSafeInteger(xp) && xp >= 0;
+var legacyNeed = (level) => Math.floor(90 * Math.pow(level, 1.65) + level * 35) * 8;
+var legacyFloors = [0, 0];
+var weightedFloors = [0n, 0n];
+for (let level = 1; level < LEGACY_COMBAT_LEVEL_CAP; level++) {
+  const need = legacyNeed(level);
+  legacyFloors[level + 1] = legacyFloors[level] + need;
+  weightedFloors[level + 1] = weightedFloors[level] + BigInt(need) * BigInt(Math.max(0, level - 10));
+}
+var anchorDelta = BigInt(legacyFloors[40] - legacyFloors[30]);
+var anchorWeight = weightedFloors[30];
+var floors = Object.freeze(legacyFloors.map((xp, level) => xp + Number(weightedFloors[level] * anchorDelta / anchorWeight)));
+function combatLevelFromXpV2(xp) {
+  if (!validXp(xp)) throw Error("combat_xp_v2_invalid_xp");
+  let level = 1;
+  while (level < COMBAT_LEVEL_CAP_V2 && floors[level + 1] <= xp) level++;
+  return level;
+}
+
+// src/server/progression/v2/character-progression.ts
+var PROFESSION_IDS_V2 = [
+  "mining",
+  "woodcutting",
+  "fishing",
+  "herbalism",
+  "smithing",
+  "tailoring",
+  "cooking",
+  "alchemy",
+  "enchanting",
+  "exploration",
+  "faith",
+  "forge"
+];
+var PROFESSION_ID_SET_V2 = new Set(PROFESSION_IDS_V2);
+
+// src/server/combat/v2/solo-reward-xp-projection-review.ts
+var object = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+var safe = (x) => typeof x === "number" && Number.isSafeInteger(x) && x >= 0;
+var PAIRS = Object.freeze({
+  IRONWARDEN: ["guardcraft", "warding"],
+  BASTION: ["guardcraft", "warding"],
+  DREADGUARD: ["might", "warding"],
+  DAWNKEEPER: ["restoration", "sanctity"],
+  WAYFINDER: ["marksmanship", "tracking"],
+  RAVAGER: ["might", "breaking"],
+  HEXWEAVER: ["spellcraft", "hexcraft"],
+  KNIFE_DANCER: ["blade_rhythm", "precision"],
+  STONECALLER: ["resonance", "geomancy"]
+});
+var professionNeed = (l) => Math.floor(Math.floor(90 * Math.pow(l, 1.42) + l * 35) * 1.6);
+var classNeed = (l) => Math.floor(Math.floor(90 * Math.pow(l, 2.09) + l * 35) * 1.6);
+function thresholds(need) {
+  const rows = [0];
+  for (let l = 1; l < 100; l++) rows.push(rows[l - 1] + need(l));
+  return rows;
+}
+var professionThresholds = thresholds(professionNeed);
+var classThresholds = thresholds(classNeed);
+var combinedThresholds = classThresholds.map((n) => 2 * n);
+function knownClassId(x) {
+  return typeof x === "string" && Object.prototype.hasOwnProperty.call(PAIRS, x);
+}
+function savedCombatChoiceLevelV2(raw2) {
+  if (!object(raw2) || !knownClassId(raw2.classId) || !Array.isArray(raw2.classSkills) || raw2.classSkills.length !== 2)
+    throw Error("combat_v2_choice_xp_unverified");
+  const rows = raw2.classSkills, ids = PAIRS[raw2.classId];
+  let xp = 0;
+  for (const id6 of ids) {
+    const matches = rows.filter((s) => object(s) && s.skillId === id6);
+    const row = matches[0];
+    if (matches.length !== 1 || !object(row) || !safe(row.xp) || row.xp > classThresholds[99]) throw Error("combat_v2_choice_xp_unverified");
+    xp += row.xp;
+  }
+  return combatLevelFromXpV2(xp);
+}
+
+// src/server/combat/v2/build-mutations.ts
+var failure = (current, code, at) => ({
+  ok: false,
+  next: current,
+  issues: [{ code, at }]
+});
+var cloneSelection = (x) => ({
+  specializationId: x.specializationId,
+  equipment: { ...x.equipment },
+  activeSkills: x.activeSkills.map((s) => ({ ...s })),
+  talentRanks: { ...x.talentRanks },
+  signaturePassiveIds: [...x.signaturePassiveIds],
+  capstoneId: x.capstoneId
+});
+var validName = (raw2) => typeof raw2 === "string" && raw2.trim().length >= 1 && raw2.trim().length <= 28 && !/[\x00-\x1f\x7f]/.test(raw2);
+var emptyCharacterBuildStateV2 = (characterId) => ({
+  characterId,
+  schemaVersion: BUILD_CONTRACT_VERSION_V2,
+  revision: 0,
+  selectedSlot: null,
+  presets: [null, null]
+});
+function planBuildMutationV2(current, ctx, request) {
+  if (!ctx.authenticatedCharacterId || current.characterId !== ctx.authenticatedCharacterId)
+    return failure(current, "character_mismatch", "characterId");
+  if (current.schemaVersion !== BUILD_CONTRACT_VERSION_V2)
+    return failure(current, "build_schema_unsupported", "schemaVersion");
+  if (ctx.busyReason)
+    return failure(current, "build_switch_blocked_" + ctx.busyReason, "activity");
+  if (!Number.isSafeInteger(current.revision) || current.revision < 0 || !Number.isSafeInteger(request.expectedRevision) || current.revision !== request.expectedRevision)
+    return failure(current, "stale_build_revision", "expectedRevision");
+  if (request.slot !== 0 && request.slot !== 1)
+    return failure(current, "invalid_build_slot", "slot");
+  const preset = current.presets[request.slot];
+  if (request.action === "save") {
+    if (!validName(request.name)) return failure(current, "invalid_build_name", "name");
+    const tested = validateBuildV2(ctx.verified, request.selected, ctx.catalog);
+    if (!tested.valid) return { ok: false, next: current, issues: tested.issues };
+    const replacement = {
+      name: request.name.trim(),
+      selected: cloneSelection(request.selected),
+      savedAtRevision: current.revision + 1
+    };
+    const next = [current.presets[0], current.presets[1]];
+    next[request.slot] = replacement;
+    return { ok: true, issues: [], next: { ...current, revision: current.revision + 1, presets: next } };
+  }
+  if (request.action === "activate") {
+    if (!preset) return failure(current, "empty_build_slot", "slot");
+    const tested = validateBuildV2(ctx.verified, preset.selected, ctx.catalog);
+    if (!tested.valid) return { ok: false, next: current, issues: tested.issues };
+    return { ok: true, issues: [], next: {
+      ...current,
+      revision: current.revision + 1,
+      selectedSlot: request.slot,
+      presets: [current.presets[0], current.presets[1]]
+    } };
+  }
+  if (request.action === "delete") {
+    if (!preset) return failure(current, "empty_build_slot", "slot");
+    const next = [current.presets[0], current.presets[1]];
+    next[request.slot] = null;
+    return { ok: true, issues: [], next: {
+      ...current,
+      revision: current.revision + 1,
+      selectedSlot: current.selectedSlot === request.slot ? null : current.selectedSlot,
+      presets: next
+    } };
+  }
+  return failure(current, "invalid_build_action", "action");
+}
+
+// src/server/combat/v2/choice-loadout-review.ts
+var fail3 = (code) => {
+  throw Error("choice_loadout_" + code);
+};
+function assertChoiceLoadoutStateV2(state, ctx) {
+  if (!ctx.authenticatedAccountId || !ctx.authenticatedCharacterId || state.accountId !== ctx.authenticatedAccountId || state.builds.characterId !== ctx.authenticatedCharacterId || state.classId !== ctx.verified.classId) fail3("ownership");
+  if (state.schema !== "choice-loadout-review-v1" || state.policyVersion !== (ctx.policyVersion ?? CHOICE_POLICY_VERSION) || state.trees.length !== 2 || state.builds.presets.length !== 2 || state.builds.schemaVersion !== 1 || !(state.builds.selectedSlot === null || state.builds.selectedSlot === 0 || state.builds.selectedSlot === 1)) fail3("schema");
+  if (!Number.isSafeInteger(state.builds.revision) || state.builds.revision < 0 || state.builds.revision >= Number.MAX_SAFE_INTEGER) fail3("revision");
+  if (!Array.isArray(ctx.allowedSlots) || ctx.allowedSlots.some((s) => s !== 0 && s !== 1)) fail3("entitlement");
+  if (state.extras !== void 0 && (!Array.isArray(state.extras) || state.extras.length !== 2)) fail3("extras_schema");
+  for (const slot of [0, 1]) {
+    const tree = state.trees[slot], preset = state.builds.presets[slot];
+    if (tree === null !== (preset === null)) fail3("tree_preset_mismatch");
+    if (tree !== null) compileVersionedChoiceNodesV2(state.policyVersion, state.classId, ctx.verified.level, tree);
+    const extra = state.extras?.[slot];
+    if (extra != null && (!preset || !parseLoadoutExtrasV2(extra))) fail3("extras_schema");
+  }
+}
+var frozenTrees = (trees) => Object.freeze(trees.map((t) => t === null ? null : Object.freeze([...t].sort())));
+function initializeChoiceLoadoutsV2(ctx, builds, legacy = [], destination = null) {
+  if (builds.characterId !== ctx.authenticatedCharacterId || !ctx.authenticatedAccountId) fail3("ownership");
+  if (ctx.busyReason) fail3("busy");
+  if (legacy.length && (destination === null || destination !== 0 && destination !== 1 || !builds.presets[destination] || !ctx.allowedSlots.includes(destination))) fail3("migration_destination_required");
+  const trees = [builds.presets[0] ? [] : null, builds.presets[1] ? [] : null];
+  if (destination !== null && legacy.length) trees[destination] = [...legacy];
+  const state = { schema: "choice-loadout-review-v1", accountId: ctx.authenticatedAccountId, classId: ctx.verified.classId, policyVersion: ctx.policyVersion ?? CHOICE_POLICY_VERSION, builds: structuredClone(builds), trees: frozenTrees(trees) };
+  assertChoiceLoadoutStateV2(state, ctx);
+  return Object.freeze(state);
+}
+function planChoiceLoadoutMutationV2(state, ctx, request) {
+  assertChoiceLoadoutStateV2(state, ctx);
+  if (ctx.busyReason) fail3("busy");
+  if (request.expectedRevision !== state.builds.revision) fail3("stale_revision");
+  if (request.slot !== 0 && request.slot !== 1 || !ctx.allowedSlots.includes(request.slot)) fail3("slot_locked");
+  const slot = request.slot, trees = [...state.trees];
+  if (request.action === "create") {
+    if (state.builds.presets[slot] !== null || trees[slot] !== null) fail3("slot_occupied");
+    const selected = request.selected;
+    if (!checkLoadoutGearHandsV2(selected.equipment, ctx)) fail3("gear_hands");
+    const planned2 = planBuildMutationV2(state.builds, ctx, { ...request, action: "save" });
+    if (!planned2.ok) return fail3("create_validation");
+    trees[slot] = [];
+    return Object.freeze({ ...state, builds: planned2.next, trees: frozenTrees(trees) });
+  }
+  if (request.action === "gear") {
+    const preset = state.builds.presets[slot];
+    if (!preset) return fail3("empty_slot");
+    const selected = parseLoadoutGearV2(request.selected);
+    if (!selected) return fail3("gear_invalid");
+    if (!checkLoadoutGearHandsV2(selected, ctx)) return fail3("gear_hands");
+    const planned2 = planBuildMutationV2(state.builds, ctx, { action: "save", slot, expectedRevision: request.expectedRevision, name: preset.name, selected: { ...preset.selected, equipment: selected } });
+    if (!planned2.ok) return fail3("gear_validation");
+    return Object.freeze({ ...state, builds: planned2.next });
+  }
+  if (request.action === "skills") {
+    const preset = state.builds.presets[slot];
+    if (!preset) return fail3("empty_slot");
+    const selected = parseLoadoutSkillsV2(request.selected);
+    if (!selected) return fail3("skills_invalid");
+    const planned2 = planBuildMutationV2(state.builds, ctx, { action: "save", slot, expectedRevision: request.expectedRevision, name: preset.name, selected: { ...selected, equipment: { ...preset.selected.equipment } } });
+    if (!planned2.ok) return fail3("skills_validation");
+    return Object.freeze({ ...state, builds: planned2.next });
+  }
+  if (request.action === "extras") {
+    if (!state.builds.presets[slot]) fail3("empty_slot");
+    const selected = parseLoadoutExtrasV2(request.selected);
+    if (!selected) return fail3("extras_invalid");
+    const problem = checkLoadoutExtrasV2(selected, ctx.extrasCatalog, state.builds.selectedSlot === slot);
+    if (problem) fail3(problem);
+    const extras2 = [state.extras?.[0] ?? null, state.extras?.[1] ?? null];
+    extras2[slot] = selected;
+    return Object.freeze({ ...state, builds: { ...state.builds, revision: state.builds.revision + 1 }, extras: extras2 });
+  }
+  if (request.action === "activate" && state.builds.presets[slot] && !checkLoadoutGearHandsV2(state.builds.presets[slot].selected.equipment, ctx)) fail3("gear_hands");
+  if (request.action === "activate" && ctx.extrasCatalog) {
+    const selected = state.extras?.[slot];
+    if (!selected) return fail3("extras_unresolved");
+    const problem = checkLoadoutExtrasV2(selected, ctx.extrasCatalog, true);
+    if (problem) fail3(problem);
+  }
+  if (request.action === "activate" && state.extras?.[slot] && !ctx.extrasCatalog) fail3("extras_context_unavailable");
+  if (request.action === "tree_route") {
+    const existing = trees[slot];
+    if (existing === null) return fail3("empty_slot");
+    if (state.policyVersion !== CONSTELLATION_POLICY_VERSION_V2 || !Array.isArray(request.nodeIds) || !request.nodeIds.length || request.nodeIds.length > 59 || new Set(request.nodeIds).size !== request.nodeIds.length || request.nodeIds.some((id6) => existing.includes(id6))) return fail3("tree_invalid");
+    const selected = [...existing, ...request.nodeIds];
+    try {
+      compileVersionedChoiceNodesV2(state.policyVersion, state.classId, ctx.verified.level, selected);
+    } catch (e) {
+      if (e instanceof Error && ["combat_v2_choice_budget_or_class", "combat_v2_choice_node_identity", "combat_v2_choice_disconnected_nodes"].includes(e.message)) return fail3("tree_invalid");
+      throw e;
+    }
+    trees[slot] = selected;
+    return Object.freeze({ ...state, builds: { ...state.builds, revision: state.builds.revision + 1 }, trees: frozenTrees(trees) });
+  }
+  if (request.action === "tree") {
+    const existing = trees[slot];
+    if (existing === null) return fail3("empty_slot");
+    const op = request.operation;
+    let selected;
+    if (op.kind === "allocate") {
+      if (existing.includes(op.nodeId)) fail3("duplicate_node");
+      selected = [...existing, op.nodeId];
+    } else if (op.kind === "refund") {
+      if (!existing.includes(op.nodeId)) fail3("missing_node");
+      selected = existing.filter((id6) => id6 !== op.nodeId);
+    } else if (op.kind === "reset") {
+      if (!existing.length) fail3("empty_reset");
+      selected = [];
+    } else return fail3("operation");
+    try {
+      compileVersionedChoiceNodesV2(state.policyVersion, state.classId, ctx.verified.level, selected);
+    } catch (e) {
+      if (e instanceof Error && ["combat_v2_choice_budget_or_class", "combat_v2_choice_node_identity", "combat_v2_choice_disconnected_nodes"].includes(e.message)) return fail3("tree_invalid");
+      throw e;
+    }
+    trees[slot] = selected;
+    return Object.freeze({ ...state, builds: { ...state.builds, revision: state.builds.revision + 1 }, trees: frozenTrees(trees) });
+  }
+  const planned = planBuildMutationV2(state.builds, ctx, request);
+  if (!planned.ok) fail3(planned.issues.map((i) => i.code).join(","));
+  if (request.action === "save" && trees[slot] === null) trees[slot] = [];
+  if (request.action === "delete") trees[slot] = null;
+  const extras = state.extras ? [...state.extras] : void 0;
+  if (extras && request.action === "delete") extras[slot] = null;
+  return Object.freeze({ ...state, builds: planned.next, trees: frozenTrees(trees), ...extras ? { extras } : {} });
+}
+function selectedChoiceLoadoutV2(state, ctx, actorId) {
+  assertChoiceLoadoutStateV2(state, ctx);
+  const slot = state.builds.selectedSlot;
+  if (slot === null || !ctx.allowedSlots.includes(slot)) return fail3("active_slot_required");
+  const preset = state.builds.presets[slot], tree = state.trees[slot];
+  if (!preset || !tree) return fail3("active_slot_required");
+  if (!checkLoadoutGearHandsV2(preset.selected.equipment, ctx)) fail3("gear_hands");
+  if (!validateBuildV2(ctx.verified, preset.selected, ctx.catalog).valid) fail3("active_build_invalid");
+  const extras = state.extras?.[slot] ?? null;
+  if (ctx.extrasCatalog && !extras) fail3("extras_unresolved");
+  if (extras) {
+    const problem = checkLoadoutExtrasV2(extras, ctx.extrasCatalog, true);
+    if (problem) fail3(problem);
+  }
+  if (!actorId) fail3("actor");
+  const source = Object.freeze({ actorId, accountId: state.accountId, characterId: state.builds.characterId, classId: state.classId, level: ctx.verified.level, revision: state.builds.revision + 1, policyVersion: state.policyVersion, selectedNodeIds: Object.freeze([...tree]) });
+  return { slot, revision: state.builds.revision, selected: structuredClone(preset.selected), extras: structuredClone(extras), source, effects: compileVersionedChoiceNodesV2(state.policyVersion, state.classId, ctx.verified.level, tree), releaseActivation: false };
+}
+
+// src/server/combat/v2/choice-tree-view.ts
+var previewCaps = Object.freeze({ ...choice_progression_policy_default.caps });
+var labels = {
+  attackFlat: "Attack",
+  defenseFlat: "Defense",
+  maxHpFlat: "Max HP",
+  healingPowerFlat: "Healing Power",
+  accuracyFlat: "Accuracy",
+  evasionFlat: "Evasion",
+  hasteBps: "Haste",
+  critChanceBps: "Critical Chance",
+  critDamageBps: "Critical Damage",
+  penetrationBps: "Penetration",
+  damageReductionBps: "Damage Reduction",
+  retaliationBps: "Damage Retaliation",
+  wardBps: "Elemental Ward",
+  shieldStrengthBps: "Shield Strength",
+  maxHpBps: "Max HP",
+  defenseBps: "Defense",
+  healingPowerBps: "Healing Power",
+  physicalDamageBps: "Physical Damage",
+  fireDamageBps: "Fire Damage",
+  iceDamageBps: "Ice Damage",
+  shadowDamageBps: "Shadow Damage",
+  arcaneDamageBps: "Arcane Damage",
+  natureDamageBps: "Nature Damage",
+  fireResistanceBps: "Fire Resistance",
+  iceResistanceBps: "Ice Resistance",
+  shadowResistanceBps: "Shadow Resistance",
+  arcaneResistanceBps: "Arcane Resistance",
+  natureResistanceBps: "Nature Resistance"
+};
+function choiceStatLabelV2(stat, amount) {
+  if (!Object.hasOwn(labels, stat) || !Number.isFinite(amount)) throw Error("choice_view_unknown_stat");
+  return { label: labels[stat], value: stat.endsWith("Bps") ? amount / 100 : amount, unit: stat === "critChanceBps" || stat === "wardBps" || stat === "penetrationBps" ? "percentage_points" : stat.endsWith("Bps") ? "percent" : "flat" };
+}
+function projectChoiceTreeV2(view) {
+  const { row, combatLevel } = view;
+  if (row.policyVersion !== CHOICE_POLICY_VERSION) throw Error("choice_view_policy_mismatch");
+  const tree = classChoiceTreeV2(row.classId);
+  const selected = new Set(row.selectedNodeIds), available = new Set(view.availableNodeIds), refundable = new Set(view.refundableNodeIds);
+  const actual = compileChoiceNodesV2(row.classId, combatLevel, row.selectedNodeIds);
+  const nodes = tree.nodes.map((n) => {
+    const allocated = selected.has(n.id), canAllocate = available.has(n.id), canRefund = refundable.has(n.id);
+    const current = actual[n.stat] ?? 0;
+    let effectiveDelta = null;
+    if (canAllocate || canRefund) {
+      const next = compileChoiceNodesV2(row.classId, combatLevel, canAllocate ? [...selected, n.id] : [...selected].filter((id6) => id6 !== n.id));
+      effectiveDelta = (next[n.stat] ?? 0) - current;
+    }
+    const angle = n.spoke / 36 * 2 * Math.PI - Math.PI / 2, radius = n.ring / 6;
+    return {
+      id: n.id,
+      kind: n.kind,
+      ...n.name ? { name: n.name } : {},
+      ...n.tradeoff ? { tradeoff: { stat: n.tradeoff.stat, ...choiceStatLabelV2(n.tradeoff.stat, n.tradeoff.amount) } } : {},
+      stat: n.stat,
+      amount: n.amount,
+      capAmount: previewCaps[n.stat],
+      display: choiceStatLabelV2(n.stat, n.amount),
+      x: Math.round(Math.cos(angle) * radius * 1e4) / 1e4,
+      y: Math.round(Math.sin(angle) * radius * 1e4) / 1e4,
+      root: tree.roots.includes(n.id),
+      allocated,
+      canAllocate,
+      canRefund,
+      state: allocated ? "allocated" : canAllocate ? "available" : "locked",
+      blockReason: view.busy ? "encounter_active" : allocated && !canRefund ? "dependent_nodes" : !allocated && !canAllocate ? view.pointsAvailable === 0 ? "no_points" : "not_connected" : null,
+      effectiveDelta: effectiveDelta === null ? null : choiceStatLabelV2(n.stat, effectiveDelta),
+      capped: canAllocate && effectiveDelta !== null && effectiveDelta < n.amount
+    };
+  });
+  const edges = tree.nodes.flatMap((n) => n.neighbors.filter((other) => n.id < other).map((other) => ({ from: n.id, to: other, active: selected.has(n.id) && selected.has(other) })));
+  const effects = Object.entries(actual).sort(([a], [b]) => a.localeCompare(b)).map(([stat, amount]) => ({ stat, ...choiceStatLabelV2(stat, amount) }));
+  return {
+    characterId: row.characterId,
+    classId: row.classId,
+    version: tree.version,
+    revision: row.revision,
+    name: tree.name,
+    paths: tree.paths,
+    level: combatLevel,
+    pointsTotal: view.pointsTotal,
+    pointsSpent: view.pointsSpent,
+    pointsAvailable: view.pointsAvailable,
+    busy: view.busy,
+    resetAllowed: view.resetAllowed,
+    nodes,
+    edges,
+    effects
+  };
+}
+
+// src/server/combat/v2/stat-tree-constellation-view.ts
+var display = (stat, amount) => ({
+  ...choiceStatLabelV2(stat, amount),
+  label: stat === "hasteBps" || stat === "evasionFlat" ? "Speed" : stat === "shieldStrengthBps" || stat === "healingPowerBps" ? "Ability Power" : choiceStatLabelV2(stat, amount).label
+});
+function projectConstellationViewV2(row, level, busy) {
+  if (row.policyVersion !== CONSTELLATION_POLICY_VERSION_V2) throw Error("choice_view_policy_mismatch");
+  const { tree, effects, pointsTotal, pointsSpent, pointsAvailable, availableNodeIds, refundableNodeIds, resetAllowed } = constellationFrontierV2(row.classId, level, row.selectedNodeIds, busy);
+  const selected = new Set(row.selectedNodeIds), available = new Set(availableNodeIds), refundable = new Set(refundableNodeIds);
+  const nodes = tree.nodes.map((n) => {
+    const allocated = selected.has(n.id), canAllocate = available.has(n.id), canRefund = refundable.has(n.id);
+    const next = canAllocate || canRefund ? compileConstellationV2(row.classId, level, canAllocate ? [...selected, n.id] : [...selected].filter((id6) => id6 !== n.id)) : null;
+    const delta = next ? (next[n.stat] ?? 0) - (effects[n.stat] ?? 0) : null;
+    const trade = n.effects.find((e) => e.amount < 0);
+    return {
+      id: n.id,
+      name: n.name,
+      kind: n.kind,
+      path: n.path,
+      bridge: n.bridge,
+      stat: n.stat,
+      amount: n.amount,
+      capAmount: constellationCapV2(n.stat),
+      display: display(n.stat, n.amount),
+      authoredEffects: n.effects.map((e) => ({ stat: e.stat, amount: e.amount, ...display(e.stat, e.amount) })),
+      ...trade ? { tradeoff: { stat: trade.stat, ...display(trade.stat, trade.amount) } } : {},
+      x: n.mapX / 8,
+      y: n.mapY / 8,
+      root: n.root,
+      allocated,
+      canAllocate,
+      canRefund,
+      state: allocated ? "allocated" : canAllocate ? "available" : "locked",
+      blockReason: busy ? "encounter_active" : allocated && !canRefund ? "dependent_nodes" : !allocated && !canAllocate ? pointsAvailable === 0 ? "no_points" : "not_connected" : null,
+      effectiveDelta: delta === null ? null : display(n.stat, delta),
+      capped: canAllocate && delta !== null && delta < n.amount
+    };
+  });
+  return {
+    characterId: row.characterId,
+    classId: row.classId,
+    version: row.policyVersion,
+    revision: row.revision,
+    name: tree.name,
+    paths: tree.paths,
+    level,
+    pointsTotal,
+    pointsSpent,
+    pointsAvailable,
+    busy,
+    resetAllowed,
+    nodes,
+    edges: tree.nodes.flatMap((n) => n.neighbors.filter((other) => n.id < other).map((other) => ({ from: n.id, to: other, active: selected.has(n.id) && selected.has(other) }))),
+    effects: Object.entries(effects).sort(([a], [b]) => a.localeCompare(b)).map(([stat, amount]) => ({ stat, ...display(stat, amount) }))
+  };
+}
+
+// src/server/combat/v2/choice-allocation-service.ts
+function reachableRefund(classId, level, ids, remove) {
+  try {
+    compileChoiceNodesV2(classId, level, ids.filter((x) => x !== remove));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function makeView(identity, row) {
+  const selected = new Set(row.selectedNodeIds), tree = classChoiceTreeV2(row.classId), by = new Map(tree.nodes.map((n) => [n.id, n]));
+  const pointsTotal = identity.combatLevel - 1, frontier = new Set(tree.roots);
+  for (const id6 of selected) for (const neighbor of by.get(id6).neighbors) frontier.add(neighbor);
+  const available = identity.busy || selected.size >= pointsTotal ? [] : [...frontier].filter((id6) => !selected.has(id6)).sort();
+  const refundable = identity.busy ? [] : [...selected].filter((id6) => reachableRefund(row.classId, identity.combatLevel, row.selectedNodeIds, id6)).sort();
+  return Object.freeze({
+    row,
+    combatLevel: identity.combatLevel,
+    pointsTotal,
+    pointsSpent: selected.size,
+    pointsAvailable: pointsTotal - selected.size,
+    effects: compileChoiceNodesV2(row.classId, identity.combatLevel, row.selectedNodeIds),
+    availableNodeIds: Object.freeze(available),
+    refundableNodeIds: Object.freeze(refundable),
+    resetAllowed: !identity.busy && selected.size > 0,
+    busy: identity.busy
+  });
+}
+
+// src/server/combat/v2/choice-loadout-view-review.ts
+function projectChoiceLoadoutsV2(state, ctx) {
+  assertChoiceLoadoutStateV2(state, ctx);
+  const { builds, classId, policyVersion } = state;
+  return {
+    characterId: builds.characterId,
+    classId,
+    version: policyVersion,
+    revision: builds.revision,
+    level: ctx.verified.level,
+    busy: !!ctx.busyReason,
+    activeSlot: builds.selectedSlot,
+    skillOptions: projectLoadoutSkillOptionsV2(ctx),
+    gearOptions: projectLoadoutGearOptionsV2(ctx),
+    extrasOptions: ctx.extrasCatalog ? { faith: ctx.extrasCatalog.faith.map(({ id: id6, category, label }) => ({ id: id6, category, label })), pets: ctx.extrasCatalog.pets.map(({ id: id6, label }) => ({ id: id6, label })), companions: ctx.extrasCatalog.companions.map(({ id: id6, label, available }) => ({ id: id6, label, available })) } : null,
+    slots: [0, 1].map((slot) => {
+      const preset = builds.presets[slot], ids = state.trees[slot], allowed3 = ctx.allowedSlots.includes(slot);
+      if (!preset || !ids) return { slot, allowed: allowed3, name: null, skillCount: 0, activationAllowed: false, tree: null, gear: null, skills: null, extras: null, extrasIssue: null };
+      const row = { accountId: state.accountId, characterId: builds.characterId, classId, policyVersion, revision: builds.revision, selectedNodeIds: ids };
+      const tree = allowed3 ? { ...policyVersion === CONSTELLATION_POLICY_VERSION_V2 ? projectConstellationViewV2(row, ctx.verified.level, !!ctx.busyReason) : projectChoiceTreeV2(makeView({ accountId: state.accountId, characterId: builds.characterId, classId, combatLevel: ctx.verified.level, busy: !!ctx.busyReason }, row)), loadoutSlot: slot } : null;
+      const extras = allowed3 ? state.extras?.[slot] ?? null : null;
+      const extrasIssue = allowed3 ? extras ? checkLoadoutExtrasV2(extras, ctx.extrasCatalog, true) : ctx.extrasCatalog ? "extras_unresolved" : null : null;
+      return { slot, allowed: allowed3, gear: allowed3 ? { ...preset.selected.equipment } : null, skills: allowed3 ? projectLoadoutSkillsV2(preset.selected) : null, extras, extrasIssue, name: preset.name, skillCount: preset.selected.activeSkills.length, activationAllowed: allowed3 && !ctx.busyReason && !extrasIssue && checkLoadoutGearHandsV2(preset.selected.equipment, ctx) && validateBuildV2(ctx.verified, preset.selected, ctx.catalog).valid, tree };
+    })
+  };
+}
+
+// src/server/combat/v2/choice-loadout-sql-review.ts
+var object2 = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+function lockedChoiceCharacterV2(game, characterId, classId) {
+  const state = game.state;
+  if (!object2(state) || !object2(state.character) || state.character.id !== game.character_id) return fail4("save_scope");
+  const parked = state.otherCharacters === void 0 ? [] : state.otherCharacters;
+  if (!Array.isArray(parked) || parked.length > 4) return fail4("save_scope");
+  const roster = [state.character, ...parked.map((entry2) => {
+    if (!object2(entry2) || !object2(entry2.character)) return fail4("save_scope");
+    return entry2.character;
+  })];
+  const ids = /* @__PURE__ */ new Set();
+  for (const row of roster) {
+    if (!object2(row) || typeof row.id !== "string" || !uuid.test(row.id) || ids.has(row.id)) return fail4("save_scope");
+    ids.add(row.id);
+  }
+  const matches = roster.filter((row) => object2(row) && row.id === characterId);
+  const selected = matches[0];
+  if (matches.length !== 1 || !object2(selected) || selected.classId !== classId) return fail4("save_scope");
+  return selected;
+}
+function lockedChoiceCombatLevelV2(game, characterId, classId) {
+  return savedCombatChoiceLevelV2(lockedChoiceCharacterV2(game, characterId, classId));
+}
+var uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+var fail4 = (code) => {
+  throw Error("choice_loadout_sql_" + code);
+};
+function revision(raw2) {
+  const n = Number(raw2);
+  if (!/^[0-9]+$/.test(raw2) || !Number.isSafeInteger(n) || n < 1 || n >= Number.MAX_SAFE_INTEGER) fail4("revision");
+  return n;
+}
+function transactionalChoiceLoadoutsV2(deps) {
+  if (!deps?.pool || typeof deps.resolveContext !== "function" || typeof deps.resolveInitial !== "function") fail4("dependencies");
+  async function execute(accountId, characterId, command, encounter) {
+    if (!uuid.test(accountId) || !uuid.test(characterId)) fail4("scope");
+    if (command && !/^[A-Za-z0-9_:-]{1,128}$/.test(command.requestId)) fail4("request_id");
+    if (encounter && (command || !/^[A-Za-z0-9_:-]{1,128}$/.test(encounter.reservationId) || !/^[A-Za-z0-9_:-]{1,128}$/.test(encounter.actorId) || typeof encounter.persist !== "function")) fail4("encounter_scope");
+    encounter = encounter ? { ...encounter } : void 0;
+    const mutation = command ? structuredClone(command) : void 0;
+    const fingerprint = mutation ? enemyV2SnapshotDigest(mutation.request) : null;
+    const tx = await deps.pool.connect();
+    let open = false;
+    try {
+      await tx.query("BEGIN");
+      open = true;
+      await tx.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::uuid,0))", [accountId]);
+      const owner = await tx.query("select class_id,level from public.characters where id=$1::uuid and account_id=$2::uuid for update", [characterId, accountId]);
+      const c = owner.rows[0];
+      if (owner.rows.length !== 1 || !c || !Object.hasOwn(CLASS_ROLES_V2, c.class_id) || !Number.isSafeInteger(c.level) || c.level < 1 || c.level > 100) fail4("ownership");
+      const game = await tx.query("select character_id::text,revision::text,state from public.online_game_states where account_id=$1::uuid for update", [accountId]);
+      if (game.rows.length !== 1 || !/^\d+$/.test(game.rows[0].revision) || !Number.isSafeInteger(Number(game.rows[0].revision))) fail4("online_state");
+      const level = lockedChoiceCombatLevelV2(game.rows[0], characterId, c.class_id);
+      const trusted = await deps.resolveContext(tx, { accountId, characterId, classId: c.class_id, level }, structuredClone(game.rows[0]));
+      const ctx = trusted?.context;
+      if (trusted?.activityVerified !== true || !ctx || ctx.authenticatedAccountId !== accountId || ctx.authenticatedCharacterId !== characterId || ctx.verified.classId !== c.class_id || ctx.verified.level !== level) fail4("context");
+      const saved = await tx.query("select account_id::text,revision::text,state from private.combat_v2_choice_loadouts_review_v1 where character_id=$1::uuid for update", [characterId]);
+      if (saved.rows.length > 1) fail4("duplicate");
+      const stored = saved.rows[0];
+      const state = stored ? stored.state : await deps.resolveInitial(tx, ctx, structuredClone(game.rows[0]));
+      assertChoiceLoadoutStateV2(state, ctx);
+      if (mutation?.policyVersion !== void 0 && mutation.policyVersion !== state.policyVersion) fail4("policy_version");
+      if (stored && (stored.account_id !== accountId || revision(stored.revision) !== state.builds.revision)) fail4("corrupt_state");
+      let current = state, receiptRevision = null;
+      if (mutation) {
+        const previous = await tx.query("select revision::text,fingerprint from private.combat_v2_choice_loadout_receipts_review_v1 where character_id=$1::uuid and account_id=$2::uuid and request_id=$3", [characterId, accountId, mutation.requestId]);
+        if (previous.rows.length > 1) fail4("duplicate_receipt");
+        if (previous.rows.length) {
+          const prior = previous.rows[0];
+          receiptRevision = revision(prior.revision);
+          if (!stored || prior.fingerprint !== fingerprint || receiptRevision > state.builds.revision) fail4("request_id_conflict");
+        } else {
+          current = planChoiceLoadoutMutationV2(state, ctx, mutation.request);
+          receiptRevision = current.builds.revision;
+          if (receiptRevision !== state.builds.revision + 1 || receiptRevision >= Number.MAX_SAFE_INTEGER) fail4("write_revision");
+          const args = [characterId, accountId, receiptRevision, JSON.stringify(current)];
+          const write = stored ? await tx.query("update private.combat_v2_choice_loadouts_review_v1 set revision=$3,state=$4::jsonb where character_id=$1::uuid and account_id=$2::uuid and revision=$5 returning revision", [...args, state.builds.revision]) : await tx.query("insert into private.combat_v2_choice_loadouts_review_v1(character_id,account_id,revision,state) values($1::uuid,$2::uuid,$3,$4::jsonb) on conflict(character_id) do nothing returning revision", args);
+          if (write.rows.length !== 1) fail4("cas");
+          const receipt = await tx.query("insert into private.combat_v2_choice_loadout_receipts_review_v1(character_id,account_id,request_id,fingerprint,revision) values($1::uuid,$2::uuid,$3,$4,$5) returning request_id", [characterId, accountId, mutation.requestId, fingerprint, receiptRevision]);
+          if (receipt.rows.length !== 1) fail4("receipt");
+        }
+      }
+      let encounterSource = null;
+      if (encounter) {
+        if (ctx.busyReason) fail4("encounter_busy");
+        if (!stored) fail4("encounter_build_not_persisted");
+        const selected = selectedChoiceLoadoutV2(current, ctx, encounter.actorId);
+        const payload = { reservationId: encounter.reservationId, accountId, characterId, gameRevision: game.rows[0].revision, buildRevision: current.builds.revision, selected };
+        const digest = enemyV2SnapshotDigest(payload);
+        encounterSource = { ...payload, digest };
+        const proof = await encounter.persist(tx, structuredClone(encounterSource), structuredClone(game.rows[0]));
+        if (!proof || proof.reservationId !== payload.reservationId || proof.accountId !== accountId || proof.characterId !== characterId || proof.gameRevision !== payload.gameRevision || proof.buildRevision !== payload.buildRevision || proof.digest !== digest) fail4("encounter_write_proof");
+      }
+      const view = projectChoiceLoadoutsV2(current, ctx);
+      await tx.query("COMMIT");
+      open = false;
+      return { state: structuredClone(current), view, receiptRevision, encounterSource: structuredClone(encounterSource) };
+    } catch (e) {
+      if (open) try {
+        await tx.query("ROLLBACK");
+      } catch {
+      }
+      throw e;
+    } finally {
+      tx.release();
+    }
+  }
+  return {
+    read: (accountId, characterId) => execute(accountId, characterId),
+    mutate: (accountId, characterId, requestId, request, policyVersion) => execute(accountId, characterId, { requestId, request, policyVersion }),
+    freezeSelectedForEncounter: (accountId, characterId, encounter) => execute(accountId, characterId, void 0, encounter)
+  };
+}
+
+// ../apps/mobile/src/core/activity-loadout-routing.ts
+var categories = ["combat", "mining", "woodcutting", "fishing", "herbalism"];
+function reviewActivityLoadoutRoute(input) {
+  if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > 5 || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
+    throw Error("activity_loadout_invalid_context");
+  const seenCategories = /* @__PURE__ */ new Set(), seenSlots = /* @__PURE__ */ new Set(), seenIds = /* @__PURE__ */ new Set();
+  const validPresets = /* @__PURE__ */ new Map();
+  for (const preset of input.availablePresets) {
+    if (!preset || !Number.isInteger(preset.slotIndex) || preset.slotIndex < 0 || preset.slotIndex >= 5 || typeof preset.id !== "string" || !preset.id || preset.id.length > 180 || validPresets.has(preset.slotIndex) || seenIds.has(preset.id))
+      throw Error("activity_loadout_invalid_presets");
+    validPresets.set(preset.slotIndex, preset.id);
+    seenIds.add(preset.id);
+  }
+  for (const binding2 of input.bindings) {
+    if (!binding2 || !categories.includes(binding2.category) || !Number.isInteger(binding2.slotIndex) || binding2.slotIndex < 0 || binding2.slotIndex >= 5 || typeof binding2.presetId !== "string" || !binding2.presetId || binding2.presetId.length > 180 || seenCategories.has(binding2.category) || seenSlots.has(binding2.slotIndex))
+      throw Error("activity_loadout_invalid_binding");
+    seenCategories.add(binding2.category);
+    seenSlots.add(binding2.slotIndex);
+  }
+  const result = (decision, presetId = null) => ({
+    decision,
+    presetId,
+    mayEquip: false,
+    releaseReady: false
+  });
+  if (!input.autoSwitch || !categories.includes(input.activity)) return result("manual");
+  const binding = input.bindings.find((b) => b.category === input.activity);
+  if (!binding) return result("unassigned");
+  if (binding.slotIndex >= input.slotCount) return result("locked");
+  if (validPresets.get(binding.slotIndex) !== binding.presetId) return result("missing");
+  return result("candidate", binding.presetId);
+}
+
+// review/choice-loadout-activity-mapping.ts
+var fail5 = () => {
+  throw Error("choice_activity_mapping_invalid");
+};
+var obj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+function planExistingCombatActivityMappingV2(game, scope, slotCount) {
+  const selected = lockedChoiceCharacterV2(game, scope.characterId, scope.classId);
+  const raw2 = selected.savedLoadouts === void 0 ? [] : selected.savedLoadouts;
+  const bindings = selected.activityLoadoutBindings === void 0 ? [] : selected.activityLoadoutBindings;
+  if (!Array.isArray(raw2) || !Array.isArray(bindings) || raw2.length > 5 || bindings.length > 5) return fail5();
+  const presets = raw2.map((p, i) => {
+    if (!obj(p) || typeof p.id !== "string" || p.classId !== scope.classId) return fail5();
+    return { id: p.id, slotIndex: p.slotIndex === void 0 ? i : p.slotIndex };
+  });
+  const route = reviewActivityLoadoutRoute({ slotCount, autoSwitch: true, activity: "combat", bindings, availablePresets: presets });
+  const binding = bindings.find((b) => b.category === "combat");
+  const source = route.decision === "candidate" ? { presetId: route.presetId, slotIndex: binding.slotIndex } : null;
+  return {
+    combatBuildSlot: 0,
+    source,
+    decision: route.decision,
+    preservedActivityPresets: presets.map((p) => ({ ...p })),
+    existingActivitySlotCount: slotCount,
+    automaticSwitch: selected.activityLoadoutAutoSwitch === true,
+    additionalSlotsGranted: 0,
+    mayEquip: false,
+    migrationApplied: false
+  };
+}
+
+// ../apps/mobile/src/core/progression.ts
+var SKILL_XP_SCALE = 1.6;
+var CHARACTER_XP_SCALE = 8;
+var CHARACTER_XP_EXPONENT = 1.65;
+var CLASS_COMBAT_XP_EXPONENT = 2.09;
+function baseXpForNextLevel(level) {
+  return Math.floor(90 * Math.pow(level, 1.42) + level * 35);
+}
+function skillXpForNextLevel(level) {
+  return Math.floor(baseXpForNextLevel(level) * SKILL_XP_SCALE);
+}
+function characterXpForNextLevel(level) {
+  return Math.floor(90 * Math.pow(level, CHARACTER_XP_EXPONENT) + level * 35) * CHARACTER_XP_SCALE;
+}
+function classCombatSkillXpForNextLevel(level) {
+  return Math.floor(Math.floor(90 * Math.pow(level, CLASS_COMBAT_XP_EXPONENT) + level * 35) * SKILL_XP_SCALE);
+}
+function legacyCharacterXpForNextLevel(level) {
+  return Math.floor(baseXpForNextLevel(level) * CHARACTER_XP_SCALE);
+}
+function levelFromXpWith(totalXp, need) {
+  let level = 1, spent = 0;
+  while (level < 100) {
+    const n = need(level);
+    if (spent + n > totalXp) return level;
+    spent += n;
+    level++;
+  }
+  return 100;
+}
+function characterLevelFromXp(totalXp) {
+  return levelFromXpWith(totalXp, characterXpForNextLevel);
+}
+function totalXpAtLevelWith(level, need) {
+  let xp = 0;
+  for (let l = 1; l < level; l++) xp += need(l);
+  return xp;
+}
+function totalXpAtLevel(level) {
+  return totalXpAtLevelWith(level, skillXpForNextLevel);
+}
+function classCombatSkillTotalXpAtLevel(level) {
+  return totalXpAtLevelWith(level, classCombatSkillXpForNextLevel);
+}
+function legacyCharacterTotalXpAtLevel(level) {
+  return totalXpAtLevelWith(level, legacyCharacterXpForNextLevel);
+}
+function rebasedCombatLevelFromLegacyLevel(level) {
+  return characterLevelFromXp(legacyCharacterTotalXpAtLevel(level));
+}
+
+// ../apps/mobile/src/content/crafting-gold-cost.ts
+function increasedCraftingGoldCost(baseGold) {
+  if (!Number.isSafeInteger(baseGold) || baseGold < 0) throw new Error("invalid_crafting_gold");
+  return Math.ceil(baseGold * 6 / 5);
+}
+function roundEquipmentCraftingGoldCost(gold) {
+  if (!Number.isSafeInteger(gold) || gold < 0) throw new Error("invalid_crafting_gold");
+  return gold === 0 ? 0 : Math.max(100, Math.round(gold / 100) * 100);
+}
+var EQUIPMENT_CRAFT_GOLD_REDUCTION = 400;
+function reducedEquipmentCraftingGoldCost(roundedGold) {
+  if (!Number.isSafeInteger(roundedGold) || roundedGold < 0) throw new Error("invalid_crafting_gold");
+  return roundedGold === 0 ? 0 : Math.max(100, roundedGold - EQUIPMENT_CRAFT_GOLD_REDUCTION);
+}
+function balancedEquipmentCraftingGoldCost(roundedGold, tier, slot) {
+  const discounted = reducedEquipmentCraftingGoldCost(roundedGold);
+  if (discounted === 0) return 0;
+  const large = slot === "weapon" || slot === "offhand" || slot === "chest" || slot === "legs";
+  switch (tier) {
+    case "T1":
+      return Math.max(large ? 500 : 300, discounted);
+    case "T2":
+      return Math.max(large ? 600 : 400, Math.round(discounted * 0.9 / 100) * 100);
+    case "T3":
+      return roundEquipmentCraftingGoldCost(Math.round(discounted * 0.75));
+    case "T4":
+      return roundEquipmentCraftingGoldCost(Math.round(discounted * 0.65));
+    default:
+      return discounted;
+  }
+}
+
+// ../apps/mobile/src/content/equipment_catalog_t1_t9_v33.json
+var equipment_catalog_t1_t9_v33_default = {
+  schemaVersion: "equipment-2.0-v33-10slot-fresh-start",
+  source: "v23 catalog expanded by v33 GitHub integration",
+  slotOrder: [
+    "Helmet",
+    "Chest",
+    "Gloves",
+    "Legs",
+    "Boots",
+    "Weapon",
+    "Off-hand",
+    "Cape",
+    "Amulet",
+    "Ring"
+  ],
+  setThresholds: [
+    2,
+    4,
+    6,
+    8,
+    10
+  ],
+  sets: [
+    {
+      "Set ID": "T1_001",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 2,
+      Class: "Ironwarden",
+      "Class ID": "CLS_001",
+      Role: "Tank",
+      Path: "Foundation",
+      "Set Name": "Oathbound Rampart",
+      "Build Focus": "Reliable mitigation",
+      "Primary Stat": "Max HP",
+      "Secondary Stat": "Armor",
+      "Tertiary Stat": "Tenacity",
+      "2pc Bonus": "+3% Max HP",
+      "3pc Bonus": "+4% Armor",
+      "5pc Bonus": "+2% Ward",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "Yes",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+3% Max HP",
+      "4pc Bonus v33": "+4% Armor",
+      "6pc Bonus v33": "+2% Ward",
+      "8pc Bonus v33": "+3% Max HP.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Armor and +2% Tenacity.",
+      "All 10 Piece Icons Accepted?": "Yes",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_003",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 6,
+      Class: "Ironwarden",
+      "Class ID": "CLS_001",
+      Role: "Tank",
+      Path: "Alternate",
+      "Set Name": "Emberwatch Reprisal",
+      "Build Focus": "Offensive retaliation tank",
+      "Primary Stat": "Power",
+      "Secondary Stat": "Accuracy",
+      "Tertiary Stat": "Penetration",
+      "2pc Bonus": "+3% Power",
+      "3pc Bonus": "+3% Accuracy",
+      "5pc Bonus": "+2% Penetration",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "Yes",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+3% Power",
+      "4pc Bonus v33": "+3% Accuracy",
+      "6pc Bonus v33": "+2% Penetration",
+      "8pc Bonus v33": "+3% Power.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Accuracy and +2% Penetration.",
+      "All 10 Piece Icons Accepted?": "Yes",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_004",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 2,
+      Class: "Bastion",
+      "Class ID": "TANK_02",
+      Role: "Tank",
+      Path: "Foundation",
+      "Set Name": "First Citadel",
+      "Build Focus": "Fortress survival",
+      "Primary Stat": "Max HP",
+      "Secondary Stat": "Ward",
+      "Tertiary Stat": "Armor",
+      "2pc Bonus": "+4% Max HP",
+      "3pc Bonus": "+4% Ward",
+      "5pc Bonus": "+2% Max HP",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+4% Max HP",
+      "4pc Bonus v33": "+4% Ward",
+      "6pc Bonus v33": "+2% Max HP",
+      "8pc Bonus v33": "+3% Max HP.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Ward and +2% Armor.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_006",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 6,
+      Class: "Bastion",
+      "Class ID": "TANK_02",
+      Role: "Tank",
+      Path: "Alternate",
+      "Set Name": "Last Gate",
+      "Build Focus": "Anti-burst / emergency tanking",
+      "Primary Stat": "Armor",
+      "Secondary Stat": "Max HP",
+      "Tertiary Stat": "Tenacity",
+      "2pc Bonus": "+4% Armor",
+      "3pc Bonus": "+3% Max HP",
+      "5pc Bonus": "+2% Tenacity",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+4% Armor",
+      "4pc Bonus v33": "+3% Max HP",
+      "6pc Bonus v33": "+2% Tenacity",
+      "8pc Bonus v33": "+3% Armor.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Max HP and +2% Tenacity.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_007",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 2,
+      Class: "Dreadguard",
+      "Class ID": "TANK_03",
+      Role: "Tank",
+      Path: "Foundation",
+      "Set Name": "Blood-Iron Pact",
+      "Build Focus": "Self-sustain bruiser tank",
+      "Primary Stat": "Max HP",
+      "Secondary Stat": "Power",
+      "Tertiary Stat": "Potency",
+      "2pc Bonus": "+3% Max HP",
+      "3pc Bonus": "+3% Potency",
+      "5pc Bonus": "+2% Potency",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+3% Max HP",
+      "4pc Bonus v33": "+3% Potency",
+      "6pc Bonus v33": "+2% Potency",
+      "8pc Bonus v33": "+3% Max HP.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Power and +2% Potency.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_009",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 6,
+      Class: "Dreadguard",
+      "Class ID": "TANK_03",
+      Role: "Tank",
+      Path: "Alternate",
+      "Set Name": "Doom Bastion",
+      "Build Focus": "Boss control / tenacity",
+      "Primary Stat": "Tenacity",
+      "Secondary Stat": "Penetration",
+      "Tertiary Stat": "Ward",
+      "2pc Bonus": "+4% Tenacity",
+      "3pc Bonus": "+4% Penetration",
+      "5pc Bonus": "+2% Ward",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+4% Tenacity",
+      "4pc Bonus v33": "+4% Penetration",
+      "6pc Bonus v33": "+2% Ward",
+      "8pc Bonus v33": "+3% Tenacity.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Penetration and +2% Ward.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_010",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 2,
+      Class: "Wayfinder",
+      "Class ID": "CLS_003",
+      Role: "Damage",
+      Path: "Foundation",
+      "Set Name": "Falcon Mark",
+      "Build Focus": "Balanced precision damage",
+      "Primary Stat": "Power",
+      "Secondary Stat": "Accuracy",
+      "Tertiary Stat": "Crit Rate",
+      "2pc Bonus": "+3% Power",
+      "3pc Bonus": "+2% Crit Rate",
+      "5pc Bonus": "+2% Accuracy",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+3% Power",
+      "4pc Bonus v33": "+2% Crit Rate",
+      "6pc Bonus v33": "+2% Accuracy",
+      "8pc Bonus v33": "+3% Power.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Accuracy and +2% Crit Rate.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_012",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 6,
+      Class: "Wayfinder",
+      "Class ID": "CLS_003",
+      Role: "Damage",
+      Path: "Alternate",
+      "Set Name": "Startracker",
+      "Build Focus": "Boss accuracy / critical precision",
+      "Primary Stat": "Accuracy",
+      "Secondary Stat": "Crit Damage",
+      "Tertiary Stat": "Penetration",
+      "2pc Bonus": "+4% Accuracy",
+      "3pc Bonus": "+6% Crit Damage",
+      "5pc Bonus": "+2% Crit Damage",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+4% Accuracy",
+      "4pc Bonus v33": "+6% Crit Damage",
+      "6pc Bonus v33": "+2% Crit Damage",
+      "8pc Bonus v33": "+3% Accuracy.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Crit Damage and +2% Penetration.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_013",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 2,
+      Class: "Ravager",
+      "Class ID": "CLS_004",
+      Role: "Damage",
+      Path: "Foundation",
+      "Set Name": "Goremaw Assault",
+      "Build Focus": "Heavy burst",
+      "Primary Stat": "Power",
+      "Secondary Stat": "Crit Damage",
+      "Tertiary Stat": "Max HP",
+      "2pc Bonus": "+3% Power",
+      "3pc Bonus": "+6% Crit Damage",
+      "5pc Bonus": "+2% Power",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+3% Power",
+      "4pc Bonus v33": "+6% Crit Damage",
+      "6pc Bonus v33": "+2% Power",
+      "8pc Bonus v33": "+3% Power.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Crit Damage and +2% Max HP.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_015",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 6,
+      Class: "Ravager",
+      "Class ID": "CLS_004",
+      Role: "Damage",
+      Path: "Alternate",
+      "Set Name": "Sundering Colossus",
+      "Build Focus": "Penetration / elite breaking",
+      "Primary Stat": "Penetration",
+      "Secondary Stat": "Max HP",
+      "Tertiary Stat": "Accuracy",
+      "2pc Bonus": "+4% Penetration",
+      "3pc Bonus": "+3% Max HP",
+      "5pc Bonus": "+2% Penetration",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+4% Penetration",
+      "4pc Bonus v33": "+3% Max HP",
+      "6pc Bonus v33": "+2% Penetration",
+      "8pc Bonus v33": "+3% Penetration.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Max HP and +2% Accuracy.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_016",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 2,
+      Class: "Hexweaver",
+      "Class ID": "CLS_005",
+      Role: "Damage",
+      Path: "Foundation",
+      "Set Name": "Ashen Hex",
+      "Build Focus": "Curse tempo / penetration",
+      "Primary Stat": "Haste",
+      "Secondary Stat": "Penetration",
+      "Tertiary Stat": "Power",
+      "2pc Bonus": "+3% Haste",
+      "3pc Bonus": "+4% Penetration",
+      "5pc Bonus": "+2% Haste",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+3% Haste",
+      "4pc Bonus v33": "+4% Penetration",
+      "6pc Bonus v33": "+2% Haste",
+      "8pc Bonus v33": "+3% Haste.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Penetration and +2% Power.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_018",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 6,
+      Class: "Hexweaver",
+      "Class ID": "CLS_005",
+      Role: "Damage",
+      Path: "Alternate",
+      "Set Name": "Veilpiercer",
+      "Build Focus": "Accuracy / debuff pressure",
+      "Primary Stat": "Accuracy",
+      "Secondary Stat": "Haste",
+      "Tertiary Stat": "Ward",
+      "2pc Bonus": "+4% Accuracy",
+      "3pc Bonus": "+3% Haste",
+      "5pc Bonus": "+2% Accuracy",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+4% Accuracy",
+      "4pc Bonus v33": "+3% Haste",
+      "6pc Bonus v33": "+2% Accuracy",
+      "8pc Bonus v33": "+3% Accuracy.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Haste and +2% Ward.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_019",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 2,
+      Class: "Knife Dancer",
+      "Class ID": "CLS_006",
+      Role: "Damage",
+      Path: "Foundation",
+      "Set Name": "Briarstep Waltz",
+      "Build Focus": "Evasion / haste assassin",
+      "Primary Stat": "Haste",
+      "Secondary Stat": "Evasion",
+      "Tertiary Stat": "Power",
+      "2pc Bonus": "+4% Evasion",
+      "3pc Bonus": "+3% Haste",
+      "5pc Bonus": "+2% Evasion",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+4% Evasion",
+      "4pc Bonus v33": "+3% Haste",
+      "6pc Bonus v33": "+2% Evasion",
+      "8pc Bonus v33": "+3% Haste.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Evasion and +2% Power.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_021",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 6,
+      Class: "Knife Dancer",
+      "Class ID": "CLS_006",
+      Role: "Damage",
+      Path: "Alternate",
+      "Set Name": "Coil Fang",
+      "Build Focus": "Accuracy / wound pressure",
+      "Primary Stat": "Accuracy",
+      "Secondary Stat": "Power",
+      "Tertiary Stat": "Penetration",
+      "2pc Bonus": "+3% Accuracy",
+      "3pc Bonus": "+3% Power",
+      "5pc Bonus": "+2% Power",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+3% Accuracy",
+      "4pc Bonus v33": "+3% Power",
+      "6pc Bonus v33": "+2% Power",
+      "8pc Bonus v33": "+3% Accuracy.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Power and +2% Penetration.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_022",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 2,
+      Class: "Dawnkeeper",
+      "Class ID": "CLS_002",
+      Role: "Support",
+      Path: "Foundation",
+      "Set Name": "Morning Grace",
+      "Build Focus": "Pure healing",
+      "Primary Stat": "Potency",
+      "Secondary Stat": "Haste",
+      "Tertiary Stat": "Ward",
+      "2pc Bonus": "+4% Potency",
+      "3pc Bonus": "+3% Haste",
+      "5pc Bonus": "+2% Potency",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+4% Potency",
+      "4pc Bonus v33": "+3% Haste",
+      "6pc Bonus v33": "+2% Potency",
+      "8pc Bonus v33": "+3% Potency.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Haste and +2% Ward.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_024",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 6,
+      Class: "Dawnkeeper",
+      "Class ID": "CLS_002",
+      Role: "Support",
+      Path: "Alternate",
+      "Set Name": "Sunlit Ward",
+      "Build Focus": "Anti-burst defensive support",
+      "Primary Stat": "Ward",
+      "Secondary Stat": "Tenacity",
+      "Tertiary Stat": "Potency",
+      "2pc Bonus": "+4% Ward",
+      "3pc Bonus": "+4% Tenacity",
+      "5pc Bonus": "+2% Ward",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+4% Ward",
+      "4pc Bonus v33": "+4% Tenacity",
+      "6pc Bonus v33": "+2% Ward",
+      "8pc Bonus v33": "+3% Ward.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Tenacity and +2% Potency.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_025",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 2,
+      Class: "Stonecaller",
+      "Class ID": "CLS_007",
+      Role: "Support",
+      Path: "Foundation",
+      "Set Name": "Earthsong Regalia",
+      "Build Focus": "Balanced support",
+      "Primary Stat": "Potency",
+      "Secondary Stat": "Max HP",
+      "Tertiary Stat": "Armor",
+      "2pc Bonus": "+4% Potency",
+      "3pc Bonus": "+3% Max HP",
+      "5pc Bonus": "+2% Potency",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+4% Potency",
+      "4pc Bonus v33": "+3% Max HP",
+      "6pc Bonus v33": "+2% Potency",
+      "8pc Bonus v33": "+3% Potency.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Max HP and +2% Armor.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T1_027",
+      Tier: "T1",
+      "Tier Name": "Fieldborn",
+      Region: "Asterfall",
+      "Level Min": 2,
+      "Level Max": 11,
+      "Set Unlock Level": 6,
+      Class: "Stonecaller",
+      "Class ID": "CLS_007",
+      Role: "Support",
+      Path: "Alternate",
+      "Set Name": "Runeshaper Chorus",
+      "Build Focus": "Tempo / utility support",
+      "Primary Stat": "Haste",
+      "Secondary Stat": "Tenacity",
+      "Tertiary Stat": "Potency",
+      "2pc Bonus": "+3% Haste",
+      "3pc Bonus": "+4% Tenacity",
+      "5pc Bonus": "+2% Haste",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "T1 is the first craftable equipment tier. All three paths remain sidegrades w...",
+      "2pc Bonus v33": "+3% Haste",
+      "4pc Bonus v33": "+4% Tenacity",
+      "6pc Bonus v33": "+2% Haste",
+      "8pc Bonus v33": "+3% Haste.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Tenacity and +2% Potency.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_001",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 12,
+      Class: "Ironwarden",
+      "Class ID": "CLS_001",
+      Role: "Tank",
+      Path: "Foundation",
+      "Set Name": "Ironbark Bulwark",
+      "Build Focus": "Physical frontline / steady mitigation",
+      "Primary Stat": "Armor",
+      "Secondary Stat": "Max HP",
+      "Tertiary Stat": "Tenacity",
+      "2pc Bonus": "+4% Armor",
+      "3pc Bonus": "+4% Max HP",
+      "5pc Bonus": "+3% Ward",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+4% Armor",
+      "4pc Bonus v33": "+4% Max HP",
+      "6pc Bonus v33": "+3% Ward",
+      "8pc Bonus v33": "+3% Armor.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Max HP and +2% Tenacity.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_003",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 16,
+      Class: "Ironwarden",
+      "Class ID": "CLS_001",
+      Role: "Tank",
+      Path: "Alternate",
+      "Set Name": "Thornwatch Reprisal",
+      "Build Focus": "Retaliation / offensive tank",
+      "Primary Stat": "Power",
+      "Secondary Stat": "Accuracy",
+      "Tertiary Stat": "Penetration",
+      "2pc Bonus": "+4% Power",
+      "3pc Bonus": "+4% Accuracy",
+      "5pc Bonus": "+3% Penetration",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+4% Power",
+      "4pc Bonus v33": "+4% Accuracy",
+      "6pc Bonus v33": "+3% Penetration",
+      "8pc Bonus v33": "+3% Power.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Accuracy and +2% Penetration.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_004",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 12,
+      Class: "Bastion",
+      "Class ID": "TANK_02",
+      Role: "Tank",
+      Path: "Foundation",
+      "Set Name": "Ironwood Citadel",
+      "Build Focus": "Fortress HP / ward",
+      "Primary Stat": "Max HP",
+      "Secondary Stat": "Ward",
+      "Tertiary Stat": "Armor",
+      "2pc Bonus": "+5% Max HP",
+      "3pc Bonus": "+5% Ward",
+      "5pc Bonus": "+3% Max HP",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+5% Max HP",
+      "4pc Bonus v33": "+5% Ward",
+      "6pc Bonus v33": "+3% Max HP",
+      "8pc Bonus v33": "+3% Max HP.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Ward and +2% Armor.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_006",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 16,
+      Class: "Bastion",
+      "Class ID": "TANK_02",
+      Role: "Tank",
+      Path: "Alternate",
+      "Set Name": "Briargate Sentinel",
+      "Build Focus": "Emergency mitigation / counterpressure",
+      "Primary Stat": "Armor",
+      "Secondary Stat": "Tenacity",
+      "Tertiary Stat": "Power",
+      "2pc Bonus": "+5% Armor",
+      "3pc Bonus": "+4% Tenacity",
+      "5pc Bonus": "+3% Tenacity",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+5% Armor",
+      "4pc Bonus v33": "+4% Tenacity",
+      "6pc Bonus v33": "+3% Tenacity",
+      "8pc Bonus v33": "+3% Armor.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Tenacity and +2% Power.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_007",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 12,
+      Class: "Dreadguard",
+      "Class ID": "TANK_03",
+      Role: "Tank",
+      Path: "Foundation",
+      "Set Name": "Blackroot Covenant",
+      "Build Focus": "Sustain / bruiser tank",
+      "Primary Stat": "Max HP",
+      "Secondary Stat": "Power",
+      "Tertiary Stat": "Potency",
+      "2pc Bonus": "+4% Max HP",
+      "3pc Bonus": "+4% Potency",
+      "5pc Bonus": "+3% Potency",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+4% Max HP",
+      "4pc Bonus v33": "+4% Potency",
+      "6pc Bonus v33": "+3% Potency",
+      "8pc Bonus v33": "+3% Max HP.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Power and +2% Potency.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_009",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 16,
+      Class: "Dreadguard",
+      "Class ID": "TANK_03",
+      Role: "Tank",
+      Path: "Alternate",
+      "Set Name": "Hollowthorn Bastion",
+      "Build Focus": "Boss tenacity / penetration",
+      "Primary Stat": "Tenacity",
+      "Secondary Stat": "Penetration",
+      "Tertiary Stat": "Ward",
+      "2pc Bonus": "+5% Tenacity",
+      "3pc Bonus": "+5% Penetration",
+      "5pc Bonus": "+3% Ward",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+5% Tenacity",
+      "4pc Bonus v33": "+5% Penetration",
+      "6pc Bonus v33": "+3% Ward",
+      "8pc Bonus v33": "+3% Tenacity.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Penetration and +2% Ward.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_010",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 12,
+      Class: "Wayfinder",
+      "Class ID": "CLS_003",
+      Role: "Damage",
+      Path: "Foundation",
+      "Set Name": "Ironfeather Pursuit",
+      "Build Focus": "Balanced precision / crit",
+      "Primary Stat": "Power",
+      "Secondary Stat": "Accuracy",
+      "Tertiary Stat": "Crit Rate",
+      "2pc Bonus": "+4% Power",
+      "3pc Bonus": "+2% Crit Rate",
+      "5pc Bonus": "+3% Accuracy",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+4% Power",
+      "4pc Bonus v33": "+2% Crit Rate",
+      "6pc Bonus v33": "+3% Accuracy",
+      "8pc Bonus v33": "+3% Power.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Accuracy and +2% Crit Rate.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_012",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 16,
+      Class: "Wayfinder",
+      "Class ID": "CLS_003",
+      Role: "Damage",
+      Path: "Alternate",
+      "Set Name": "Moonbranch Tracker",
+      "Build Focus": "Boss precision / crit damage",
+      "Primary Stat": "Accuracy",
+      "Secondary Stat": "Crit Damage",
+      "Tertiary Stat": "Penetration",
+      "2pc Bonus": "+5% Accuracy",
+      "3pc Bonus": "+8% Crit Damage",
+      "5pc Bonus": "+3% Crit Damage",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+5% Accuracy",
+      "4pc Bonus v33": "+8% Crit Damage",
+      "6pc Bonus v33": "+3% Crit Damage",
+      "8pc Bonus v33": "+3% Accuracy.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Crit Damage and +2% Penetration.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_013",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 12,
+      Class: "Ravager",
+      "Class ID": "CLS_004",
+      Role: "Damage",
+      Path: "Foundation",
+      "Set Name": "Thornmaw Assault",
+      "Build Focus": "Heavy burst / crit damage",
+      "Primary Stat": "Power",
+      "Secondary Stat": "Crit Damage",
+      "Tertiary Stat": "Max HP",
+      "2pc Bonus": "+4% Power",
+      "3pc Bonus": "+8% Crit Damage",
+      "5pc Bonus": "+3% Power",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+4% Power",
+      "4pc Bonus v33": "+8% Crit Damage",
+      "6pc Bonus v33": "+3% Power",
+      "8pc Bonus v33": "+3% Power.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Crit Damage and +2% Max HP.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_015",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 16,
+      Class: "Ravager",
+      "Class ID": "CLS_004",
+      Role: "Damage",
+      Path: "Alternate",
+      "Set Name": "Rootsplitter Colossus",
+      "Build Focus": "Penetration / elite breaker",
+      "Primary Stat": "Penetration",
+      "Secondary Stat": "Max HP",
+      "Tertiary Stat": "Accuracy",
+      "2pc Bonus": "+5% Penetration",
+      "3pc Bonus": "+4% Max HP",
+      "5pc Bonus": "+3% Penetration",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+5% Penetration",
+      "4pc Bonus v33": "+4% Max HP",
+      "6pc Bonus v33": "+3% Penetration",
+      "8pc Bonus v33": "+3% Penetration.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Max HP and +2% Accuracy.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_016",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 12,
+      Class: "Hexweaver",
+      "Class ID": "CLS_005",
+      Role: "Damage",
+      Path: "Foundation",
+      "Set Name": "Briarhex Vestments",
+      "Build Focus": "Curse tempo / penetration",
+      "Primary Stat": "Haste",
+      "Secondary Stat": "Penetration",
+      "Tertiary Stat": "Power",
+      "2pc Bonus": "+4% Haste",
+      "3pc Bonus": "+5% Penetration",
+      "5pc Bonus": "+3% Haste",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+4% Haste",
+      "4pc Bonus v33": "+5% Penetration",
+      "6pc Bonus v33": "+3% Haste",
+      "8pc Bonus v33": "+3% Haste.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Penetration and +2% Power.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_018",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 16,
+      Class: "Hexweaver",
+      "Class ID": "CLS_005",
+      Role: "Damage",
+      Path: "Alternate",
+      "Set Name": "Hollowveil Weaver",
+      "Build Focus": "Accuracy / debuff utility",
+      "Primary Stat": "Accuracy",
+      "Secondary Stat": "Haste",
+      "Tertiary Stat": "Ward",
+      "2pc Bonus": "+5% Accuracy",
+      "3pc Bonus": "+4% Haste",
+      "5pc Bonus": "+3% Accuracy",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+5% Accuracy",
+      "4pc Bonus v33": "+4% Haste",
+      "6pc Bonus v33": "+3% Accuracy",
+      "8pc Bonus v33": "+3% Accuracy.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Haste and +2% Ward.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_019",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 12,
+      Class: "Knife Dancer",
+      "Class ID": "CLS_006",
+      Role: "Damage",
+      Path: "Foundation",
+      "Set Name": "Thornstep Waltz",
+      "Build Focus": "Evasion / haste tempo",
+      "Primary Stat": "Haste",
+      "Secondary Stat": "Evasion",
+      "Tertiary Stat": "Power",
+      "2pc Bonus": "+5% Evasion",
+      "3pc Bonus": "+4% Haste",
+      "5pc Bonus": "+3% Evasion",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+5% Evasion",
+      "4pc Bonus v33": "+4% Haste",
+      "6pc Bonus v33": "+3% Evasion",
+      "8pc Bonus v33": "+3% Haste.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Evasion and +2% Power.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_021",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 16,
+      Class: "Knife Dancer",
+      "Class ID": "CLS_006",
+      Role: "Damage",
+      Path: "Alternate",
+      "Set Name": "Viperroot Fang",
+      "Build Focus": "Accuracy / penetration wounds",
+      "Primary Stat": "Accuracy",
+      "Secondary Stat": "Power",
+      "Tertiary Stat": "Penetration",
+      "2pc Bonus": "+4% Accuracy",
+      "3pc Bonus": "+4% Power",
+      "5pc Bonus": "+3% Power",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+4% Accuracy",
+      "4pc Bonus v33": "+4% Power",
+      "6pc Bonus v33": "+3% Power",
+      "8pc Bonus v33": "+3% Accuracy.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Power and +2% Penetration.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_022",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 12,
+      Class: "Dawnkeeper",
+      "Class ID": "CLS_002",
+      Role: "Support",
+      Path: "Foundation",
+      "Set Name": "Bloomward Grace",
+      "Build Focus": "Healing throughput",
+      "Primary Stat": "Potency",
+      "Secondary Stat": "Haste",
+      "Tertiary Stat": "Ward",
+      "2pc Bonus": "+5% Potency",
+      "3pc Bonus": "+4% Haste",
+      "5pc Bonus": "+3% Potency",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+5% Potency",
+      "4pc Bonus v33": "+4% Haste",
+      "6pc Bonus v33": "+3% Potency",
+      "8pc Bonus v33": "+3% Potency.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Haste and +2% Ward.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_024",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 16,
+      Class: "Dawnkeeper",
+      "Class ID": "CLS_002",
+      Role: "Support",
+      Path: "Alternate",
+      "Set Name": "Dawnroot Ward",
+      "Build Focus": "Anti-burst / tenacity support",
+      "Primary Stat": "Ward",
+      "Secondary Stat": "Tenacity",
+      "Tertiary Stat": "Potency",
+      "2pc Bonus": "+5% Ward",
+      "3pc Bonus": "+5% Tenacity",
+      "5pc Bonus": "+3% Ward",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+5% Ward",
+      "4pc Bonus v33": "+5% Tenacity",
+      "6pc Bonus v33": "+3% Ward",
+      "8pc Bonus v33": "+3% Ward.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Tenacity and +2% Potency.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_025",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 12,
+      Class: "Stonecaller",
+      "Class ID": "CLS_007",
+      Role: "Support",
+      Path: "Foundation",
+      "Set Name": "Ironroot Regalia",
+      "Build Focus": "Balanced durable support",
+      "Primary Stat": "Potency",
+      "Secondary Stat": "Max HP",
+      "Tertiary Stat": "Armor",
+      "2pc Bonus": "+5% Potency",
+      "3pc Bonus": "+4% Max HP",
+      "5pc Bonus": "+3% Potency",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+5% Potency",
+      "4pc Bonus v33": "+4% Max HP",
+      "6pc Bonus v33": "+3% Potency",
+      "8pc Bonus v33": "+3% Potency.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Max HP and +2% Armor.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T2_027",
+      Tier: "T2",
+      "Tier Name": "Ironwood",
+      Region: "Asterfall",
+      "Level Min": 12,
+      "Level Max": 25,
+      "Set Unlock Level": 16,
+      Class: "Stonecaller",
+      "Class ID": "CLS_007",
+      Role: "Support",
+      Path: "Alternate",
+      "Set Name": "Resonant Grove Chorus",
+      "Build Focus": "Haste / utility cooldown flow",
+      "Primary Stat": "Haste",
+      "Secondary Stat": "Tenacity",
+      "Tertiary Stat": "Potency",
+      "2pc Bonus": "+4% Haste",
+      "3pc Bonus": "+5% Tenacity",
+      "5pc Bonus": "+3% Haste",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 2 Ironwood replaces the legacy Lv6\u201312/entry-Lv12 Asterfall gear band. Sa...",
+      "2pc Bonus v33": "+4% Haste",
+      "4pc Bonus v33": "+5% Tenacity",
+      "6pc Bonus v33": "+3% Haste",
+      "8pc Bonus v33": "+3% Haste.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Tenacity and +2% Potency.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T3_001",
+      Tier: "T3",
+      "Tier Name": "Oathforged",
+      Region: "Asterfall",
+      "Level Min": 26,
+      "Level Max": 39,
+      "Set Unlock Level": 26,
+      Class: "Ironwarden",
+      "Class ID": "CLS_001",
+      Role: "Tank",
+      Path: "Foundation",
+      "Set Name": "Oathsteel Rampart",
+      "Build Focus": "High-reliability mitigation",
+      "Primary Stat": "Max HP",
+      "Secondary Stat": "Armor",
+      "Tertiary Stat": "Ward",
+      "2pc Bonus": "+5% Max HP",
+      "3pc Bonus": "+5% Armor",
+      "5pc Bonus": "+3% Ward",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 3 Oathforged replaces the main Lv13\u201318 legacy Asterfall gear band. Event...",
+      "2pc Bonus v33": "+5% Max HP",
+      "4pc Bonus v33": "+5% Armor",
+      "6pc Bonus v33": "+3% Ward",
+      "8pc Bonus v33": "+3% Max HP.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Armor and +2% Ward.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T3_003",
+      Tier: "T3",
+      "Tier Name": "Oathforged",
+      Region: "Asterfall",
+      "Level Min": 26,
+      "Level Max": 39,
+      "Set Unlock Level": 30,
+      Class: "Ironwarden",
+      "Class ID": "CLS_001",
+      Role: "Tank",
+      Path: "Alternate",
+      "Set Name": "Vaultbreaker Reprisal",
+      "Build Focus": "Offensive tank / penetration",
+      "Primary Stat": "Power",
+      "Secondary Stat": "Accuracy",
+      "Tertiary Stat": "Penetration",
+      "2pc Bonus": "+5% Power",
+      "3pc Bonus": "+5% Accuracy",
+      "5pc Bonus": "+3% Penetration",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 3 Oathforged replaces the main Lv13\u201318 legacy Asterfall gear band. Event...",
+      "2pc Bonus v33": "+5% Power",
+      "4pc Bonus v33": "+5% Accuracy",
+      "6pc Bonus v33": "+3% Penetration",
+      "8pc Bonus v33": "+3% Power.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Accuracy and +2% Penetration.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T3_004",
+      Tier: "T3",
+      "Tier Name": "Oathforged",
+      Region: "Asterfall",
+      "Level Min": 26,
+      "Level Max": 39,
+      "Set Unlock Level": 26,
+      Class: "Bastion",
+      "Class ID": "TANK_02",
+      Role: "Tank",
+      Path: "Foundation",
+      "Set Name": "Oathstone Citadel",
+      "Build Focus": "Maximum fortress durability",
+      "Primary Stat": "Max HP",
+      "Secondary Stat": "Ward",
+      "Tertiary Stat": "Armor",
+      "2pc Bonus": "+6% Max HP",
+      "3pc Bonus": "+6% Ward",
+      "5pc Bonus": "+3% Max HP",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 3 Oathforged replaces the main Lv13\u201318 legacy Asterfall gear band. Event...",
+      "2pc Bonus v33": "+6% Max HP",
+      "4pc Bonus v33": "+6% Ward",
+      "6pc Bonus v33": "+3% Max HP",
+      "8pc Bonus v33": "+3% Max HP.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Ward and +2% Armor.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T3_006",
+      Tier: "T3",
+      "Tier Name": "Oathforged",
+      Region: "Asterfall",
+      "Level Min": 26,
+      "Level Max": 39,
+      "Set Unlock Level": 30,
+      Class: "Bastion",
+      "Class ID": "TANK_02",
+      Role: "Tank",
+      Path: "Alternate",
+      "Set Name": "Rootbound Gate",
+      "Build Focus": "Emergency survival / counterpressure",
+      "Primary Stat": "Armor",
+      "Secondary Stat": "Tenacity",
+      "Tertiary Stat": "Power",
+      "2pc Bonus": "+6% Armor",
+      "3pc Bonus": "+5% Tenacity",
+      "5pc Bonus": "+3% Tenacity",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 3 Oathforged replaces the main Lv13\u201318 legacy Asterfall gear band. Event...",
+      "2pc Bonus v33": "+6% Armor",
+      "4pc Bonus v33": "+5% Tenacity",
+      "6pc Bonus v33": "+3% Tenacity",
+      "8pc Bonus v33": "+3% Armor.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Tenacity and +2% Power.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T3_007",
+      Tier: "T3",
+      "Tier Name": "Oathforged",
+      Region: "Asterfall",
+      "Level Min": 26,
+      "Level Max": 39,
+      "Set Unlock Level": 26,
+      Class: "Dreadguard",
+      "Class ID": "TANK_03",
+      Role: "Tank",
+      Path: "Foundation",
+      "Set Name": "Crimson Oath Covenant",
+      "Build Focus": "Sustain bruiser tank",
+      "Primary Stat": "Max HP",
+      "Secondary Stat": "Power",
+      "Tertiary Stat": "Potency",
+      "2pc Bonus": "+5% Max HP",
+      "3pc Bonus": "+5% Potency",
+      "5pc Bonus": "+3% Potency",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 3 Oathforged replaces the main Lv13\u201318 legacy Asterfall gear band. Event...",
+      "2pc Bonus v33": "+5% Max HP",
+      "4pc Bonus v33": "+5% Potency",
+      "6pc Bonus v33": "+3% Potency",
+      "8pc Bonus v33": "+3% Max HP.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Power and +2% Potency.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T3_009",
+      Tier: "T3",
+      "Tier Name": "Oathforged",
+      Region: "Asterfall",
+      "Level Min": 26,
+      "Level Max": 39,
+      "Set Unlock Level": 30,
+      Class: "Dreadguard",
+      "Class ID": "TANK_03",
+      Role: "Tank",
+      Path: "Alternate",
+      "Set Name": "Hollow Oath Bastion",
+      "Build Focus": "Boss tenacity / penetration",
+      "Primary Stat": "Tenacity",
+      "Secondary Stat": "Penetration",
+      "Tertiary Stat": "Ward",
+      "2pc Bonus": "+6% Tenacity",
+      "3pc Bonus": "+6% Penetration",
+      "5pc Bonus": "+3% Ward",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 3 Oathforged replaces the main Lv13\u201318 legacy Asterfall gear band. Event...",
+      "2pc Bonus v33": "+6% Tenacity",
+      "4pc Bonus v33": "+6% Penetration",
+      "6pc Bonus v33": "+3% Ward",
+      "8pc Bonus v33": "+3% Tenacity.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Penetration and +2% Ward.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T3_010",
+      Tier: "T3",
+      "Tier Name": "Oathforged",
+      Region: "Asterfall",
+      "Level Min": 26,
+      "Level Max": 39,
+      "Set Unlock Level": 26,
+      Class: "Wayfinder",
+      "Class ID": "CLS_003",
+      Role: "Damage",
+      Path: "Foundation",
+      "Set Name": "Oathfeather Pursuit",
+      "Build Focus": "Balanced precision / critical damage",
+      "Primary Stat": "Power",
+      "Secondary Stat": "Accuracy",
+      "Tertiary Stat": "Crit Rate",
+      "2pc Bonus": "+5% Power",
+      "3pc Bonus": "+3% Crit Rate",
+      "5pc Bonus": "+3% Accuracy",
+      "Set Bonus Slots": 10,
+      "Event Name": null,
+      "Character Bound?": "Yes",
+      "Visual Brief Status": "Brief Ready",
+      "UI Card Status": "Not Started",
+      "All 7 Piece Icons Accepted?": "No",
+      Notes: "Tier 3 Oathforged replaces the main Lv13\u201318 legacy Asterfall gear band. Event...",
+      "2pc Bonus v33": "+5% Power",
+      "4pc Bonus v33": "+3% Crit Rate",
+      "6pc Bonus v33": "+3% Accuracy",
+      "8pc Bonus v33": "+3% Power.",
+      "10pc Bonus v33": "Full Set Mastery: +3% Accuracy and +2% Crit Rate.",
+      "All 10 Piece Icons Accepted?": "No",
+      "Legacy Visual Status": "Cleared for fresh generation"
+    },
+    {
+      "Set ID": "T3_012",
+      Tier: "T3",
+      "Tier Name": "Oathforged",
+      Region: "Asterfall",
+      "Level Min": 26,
+      "Level Max": 39,
+      

@@ -1,0 +1,133 @@
+{
+  "artifact": "16299035709",
+  "archiveSha256": "1f5ac53db81655edfe373c3343f6e2ee7aeb8d4cd0879acc1dd2c5600185c885",
+  "sourceSha256": "99e088c52f10a4447b8c2e14a61dd56882eb666182a11bf04b8db21ad4b61009",
+  "bytes": 2311605,
+  "parts": [
+    {
+      "file": "staging-000.txt",
+      "bytes": 96000,
+      "sha256": "e5e429199cd632edf3f87ab411a09dbe7fbdb4bfa3549664abd47bf1ef1a3e93"
+    },
+    {
+      "file": "staging-001.txt",
+      "bytes": 96000,
+      "sha256": "df06e90f06651ab74a8ac345ccc6b85f8388a7c8eeb21345521db11dc82a9acf"
+    },
+    {
+      "file": "staging-002.txt",
+      "bytes": 96000,
+      "sha256": "653cc5243148034f0b681ee79f47abd3950428d2ca40761d181c4a42d1c8b80c"
+    },
+    {
+      "file": "staging-003.txt",
+      "bytes": 96000,
+      "sha256": "4d89986e2fca2484627a7e59f03aaf776068b6ce46331ee7fd6275cb23700380"
+    },
+    {
+      "file": "staging-004.txt",
+      "bytes": 96000,
+      "sha256": "1c6dbcbdfb88a203a49562ea3ea5bccea076bc55c904192da01f0119f81c5ce5"
+    },
+    {
+      "file": "staging-005.txt",
+      "bytes": 96000,
+      "sha256": "58e75440562f5e711132f8b052bf82fae1d73b6c468e7b8c16477d09bab00e65"
+    },
+    {
+      "file": "staging-006.txt",
+      "bytes": 96000,
+      "sha256": "77ffa670e4374982ea3fc4141a47025bcd26c9a61418ce51f0fc163ccd968226"
+    },
+    {
+      "file": "staging-007.txt",
+      "bytes": 96000,
+      "sha256": "83a3e18591f99051ad752ff347d40170f0bf97f8a75e4bcbe9e696bffb1e92e9"
+    },
+    {
+      "file": "staging-008.txt",
+      "bytes": 96000,
+      "sha256": "ae1ff1acf837d958b32dce2f5d96738c27c972db92ae0c1a520cadb08bc488c0"
+    },
+    {
+      "file": "staging-009.txt",
+      "bytes": 96000,
+      "sha256": "85ab26a11fab51c0e7e043de651469bcb134799ddd00526557fa36cf1b0158e4"
+    },
+    {
+      "file": "staging-010.txt",
+      "bytes": 96000,
+      "sha256": "4492dfe52dae672ba3929f706afe0c1a53c972cb0319f0402bf127102e16c0c0"
+    },
+    {
+      "file": "staging-011.txt",
+      "bytes": 96000,
+      "sha256": "56b9124cdc7eda9c8bb8c38e3b1734ea89bf0b0cc81e928b29275a47ce3f168b"
+    },
+    {
+      "file": "staging-012.txt",
+      "bytes": 96000,
+      "sha256": "1a98e84f626410f4b66a2f3c471964f45e286055d9e1cd8eff43ace470db9780"
+    },
+    {
+      "file": "staging-013.txt",
+      "bytes": 96000,
+      "sha256": "4167eef21bafb88fd7c97dfd6bbf58c0bda2f4cb90f81d81a63dfd801f74ba97"
+    },
+    {
+      "file": "staging-014.txt",
+      "bytes": 96000,
+      "sha256": "15be627e6c1cf2a3d01d3441b7f05c085093bf2afddf247b5b112eaf96bcbe5f"
+    },
+    {
+      "file": "staging-015.txt",
+      "bytes": 96000,
+      "sha256": "5761d2b982ac5cee62d8be1ca71d3700aa3af2445c31bde2697f1ac834039034"
+    },
+    {
+      "file": "staging-016.txt",
+      "bytes": 96000,
+      "sha256": "51d315a5e31b3b926450ffb40da0d813a070b3551da1e509dfcd771e63601800"
+    },
+    {
+      "file": "staging-017.txt",
+      "bytes": 96002,
+      "sha256": "4627c83cb7b1f0c6788fd0a57dabb2f9c6f9d61c4be25cf86497a091dafd2e52"
+    },
+    {
+      "file": "staging-018.txt",
+      "bytes": 96004,
+      "sha256": "80fd5a4e3037b8081ef1cf52a4a9c2209cbbd3b54783ef33564e8480255a2c61"
+    },
+    {
+      "file": "staging-019.txt",
+      "bytes": 96000,
+      "sha256": "0c04b28efc4d5f874f79f9b484b962d4449abeedb9594e3b6b71529d5020cd3b"
+    },
+    {
+      "file": "staging-020.txt",
+      "bytes": 96000,
+      "sha256": "1c9e44edb483b0f268666fc4ecfe04c24a9d7ad63affa785c8fb1721911fe928"
+    },
+    {
+      "file": "staging-021.txt",
+      "bytes": 96000,
+      "sha256": "eae7dcf7e129b5da7f0b1dcce495d4209359f1a1d2f2d0906630137cc9133d8c"
+    },
+    {
+      "file": "staging-022.txt",
+      "bytes": 96002,
+      "sha256": "4f9a928f002da1b4e59ed4aecc6ad1cb1c840dbc35aafcc93d86c444ace5581d"
+    },
+    {
+      "file": "staging-023.txt",
+      "bytes": 96000,
+      "sha256": "b950414495e31159afa5d7909923d5d5a8559d32592462ed6013d7cfc44373c0"
+    },
+    {
+      "file": "staging-024.txt",
+      "bytes": 7597,
+      "sha256": "eecc96a64499cb414b4577243c28ab923b2f4e567b8192f9a447a3e45c264e0b"
+    }
+  ]
+}

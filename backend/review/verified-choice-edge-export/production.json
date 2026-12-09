@@ -1,0 +1,133 @@
+{
+  "artifact": "16297768685",
+  "archiveSha256": "9d938c4c5ad7428bc8b28f2e5565e66742706793a369f83d1250563b576c7a1a",
+  "sourceSha256": "fcb3a293abeaa823a2b27539ada08283249526320f9f51682a865d4fcfeec043",
+  "bytes": 2311571,
+  "parts": [
+    {
+      "file": "production-000.txt",
+      "bytes": 96000,
+      "sha256": "9d2745e78aa1ddfa7b9b6ba245634e5d0e6b277e9fbcc26b3b00e7527fad9aab"
+    },
+    {
+      "file": "production-001.txt",
+      "bytes": 96000,
+      "sha256": "fd72888a64e26c394dcba0ce2588e9588c29d69e3f70f451740f33f61c3f7392"
+    },
+    {
+      "file": "production-002.txt",
+      "bytes": 96000,
+      "sha256": "d48121969752575bdf2f85d876f629e8f47e052e43913f6fbb4be592aa7aa899"
+    },
+    {
+      "file": "production-003.txt",
+      "bytes": 96000,
+      "sha256": "a1444bbffff579ae439b808f8e753ffba39925a638e3f8aa34d7a08ba5f59152"
+    },
+    {
+      "file": "production-004.txt",
+      "bytes": 96000,
+      "sha256": "4f07162abc812eb643e301e8b4124117a8fa27fe7c47a1ee3a728a5b3dec4af5"
+    },
+    {
+      "file": "production-005.txt",
+      "bytes": 96000,
+      "sha256": "032da2e867b5c02aae6205650c716d7d454a76bb4ec222be64c5b4b11a707043"
+    },
+    {
+      "file": "production-006.txt",
+      "bytes": 96000,
+      "sha256": "f43398051c20c0f660a601c8bc08911fb9baaa1c9aa9c044ce8c963049723e56"
+    },
+    {
+      "file": "production-007.txt",
+      "bytes": 96000,
+      "sha256": "1deb6828f10ab29c596e0644e8b698137ebad480186e93598faeb544412f8765"
+    },
+    {
+      "file": "production-008.txt",
+      "bytes": 96000,
+      "sha256": "e54a5dddb7d45ac9515f173c278fd4dc0426a395db4b0628f9105a52432786a0"
+    },
+    {
+      "file": "production-009.txt",
+      "bytes": 96000,
+      "sha256": "68d0b7bd4e2ba6122aaa616f779439acf6a8dfd88c46f56f85c859f7ff1f55ff"
+    },
+    {
+      "file": "production-010.txt",
+      "bytes": 96000,
+      "sha256": "465d356cc2543acc5349927d64f27f61980f0400af05f4b14da182540597185a"
+    },
+    {
+      "file": "production-011.txt",
+      "bytes": 96000,
+      "sha256": "d0a1434bc6b5c08845f2fb3895d088158ec68cad84b4fc3a1781cf93a06574d1"
+    },
+    {
+      "file": "production-012.txt",
+      "bytes": 96000,
+      "sha256": "02f0c2760536b2917d87653ca5b3909021661389b0b3d21072398d4c727b1c1e"
+    },
+    {
+      "file": "production-013.txt",
+      "bytes": 96000,
+      "sha256": "50de8a68c34d85257539e648d293880cbecd55ca135a0ff55eb7425af8a06f7f"
+    },
+    {
+      "file": "production-014.txt",
+      "bytes": 96000,
+      "sha256": "313cacb0aca475aa07524df1f09c839c10356830d347646b4b50785f8abe1f5b"
+    },
+    {
+      "file": "production-015.txt",
+      "bytes": 96000,
+      "sha256": "1bfb94612e5d3516aa03536e777ea649c16c29ad001e4853533e2614dcc3847e"
+    },
+    {
+      "file": "production-016.txt",
+      "bytes": 96000,
+      "sha256": "46e2b94be19c82b4e0e9bd0dbec543f0aa32b8478179931a492cb3afa2b31349"
+    },
+    {
+      "file": "production-017.txt",
+      "bytes": 96002,
+      "sha256": "3f22e4e281426fedc9d8f82585739beb699a26b9ce01151ae147722ca731a683"
+    },
+    {
+      "file": "production-018.txt",
+      "bytes": 96004,
+      "sha256": "cd86b0f07b9ff7b7fc7743bed196e0cd481e72866393ea4200293f59d345df7d"
+    },
+    {
+      "file": "production-019.txt",
+      "bytes": 96000,
+      "sha256": "82908e6b19906c7de9476e7f3e512d5908a4da533a068d710271b7e1feeb5c5f"
+    },
+    {
+      "file": "production-020.txt",
+      "bytes": 96000,
+      "sha256": "7a8a984195e1bd8e8cd8eb539cd96ac0f8d2bf02767bcf36e0155085a3031111"
+    },
+    {
+      "file": "production-021.txt",
+      "bytes": 96000,
+      "sha256": "fe480c9cb2bfa0660b7be42d3053054ac2399fc861e963ea2c1488c3f0d40d1a"
+    },
+    {
+      "file": "production-022.txt",
+      "bytes": 96002,
+      "sha256": "b44c484a7ca5331f98db200254627b6e46aab112402e6fb1d3d62d60e9934dc6"
+    },
+    {
+      "file": "production-023.txt",
+      "bytes": 96000,
+      "sha256": "7db9b609f742d6f55df9fc81e37d4a9630807421f1ae2e06837e0ee5c987466a"
+    },
+    {
+      "file": "production-024.txt",
+      "bytes": 7563,
+      "sha256": "56e2f10ccf0a24818b2c63ae9d828f45dbb55357698c04aabec0b5b17c17d1f1"
+    }
+  ]
+}

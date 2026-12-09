@@ -1,0 +1,3630 @@
+: 100
+        },
+        "vitality:17": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "vitality:18": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "vitality:19": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "vitality:20": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "vitality:21": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:22": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "vitality:23": {
+          stat: "shieldStrengthBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Layered Stone",
+          tradeoff: {
+            stat: "physicalDamageBps",
+            amount: -600
+          }
+        },
+        "vitality:24": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:1": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:2": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:3": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:5": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:6": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:7": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:8": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:9": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:10": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:11": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:12": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "defense:13": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:14": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:15": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:16": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:17": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:18": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:19": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:20": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:21": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:22": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:23": {
+          stat: "maxHpBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Living Rampart",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -400
+          }
+        },
+        "defense:24": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:1": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:2": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:3": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:4": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "support:5": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:6": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:7": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:8": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:9": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:10": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:11": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "support:12": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:13": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:14": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:15": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:16": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:17": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:18": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "support:19": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:20": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:21": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:22": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:23": {
+          stat: "healingPowerBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Shared Shelter",
+          tradeoff: {
+            stat: "maxHpBps",
+            amount: -400
+          }
+        },
+        "support:24": {
+          stat: "healingPowerFlat",
+          amount: 1
+        }
+      },
+      links: [
+        [
+          "vitality:9",
+          "vitality:11"
+        ],
+        [
+          "vitality:14",
+          "vitality:16"
+        ],
+        [
+          "vitality:17",
+          "vitality:19"
+        ],
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ],
+        [
+          "support:9",
+          "support:11"
+        ],
+        [
+          "support:14",
+          "support:16"
+        ],
+        [
+          "support:17",
+          "support:19"
+        ]
+      ]
+    },
+    DREADGUARD: {
+      name: "Bloodbound Web",
+      paths: [
+        "Bloodguard",
+        "Dread",
+        "Reprisal"
+      ],
+      focusSectors: [
+        "shadow",
+        "vitality",
+        "defense"
+      ],
+      roots: [
+        "shadow:1",
+        "shadow:2"
+      ],
+      rotationSpokes: 4,
+      overrides: {
+        "shadow:1": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "shadow:2": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "shadow:3": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "shadow:4": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "shadow:5": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "shadow:6": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "shadow:7": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "shadow:8": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "shadow:9": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "shadow:10": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "shadow:11": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "shadow:12": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "shadow:13": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "shadow:14": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "shadow:15": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "shadow:16": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "shadow:17": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "shadow:18": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "shadow:19": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "shadow:20": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "shadow:21": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "shadow:22": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "shadow:23": {
+          stat: "healingPowerBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Blood Price",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -500
+          }
+        },
+        "shadow:24": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:1": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "vitality:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:3": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:4": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "vitality:5": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:6": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "vitality:7": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:8": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "vitality:9": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:10": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "vitality:11": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:12": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "vitality:13": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "vitality:14": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:15": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:16": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "vitality:18": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "vitality:19": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:20": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "vitality:21": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:22": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "vitality:23": {
+          stat: "shadowDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Dread Sovereign",
+          tradeoff: {
+            stat: "damageReductionBps",
+            amount: -300
+          }
+        },
+        "vitality:24": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:1": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:2": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:3": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:4": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:5": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:6": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:7": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:8": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:9": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:10": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:11": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:12": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:13": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:14": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:15": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:16": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:17": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:18": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:19": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:20": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:21": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:22": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:23": {
+          stat: "retaliationBps",
+          amount: 300,
+          kind: "keystone",
+          name: "Cruel Reprisal",
+          tradeoff: {
+            stat: "healingPowerBps",
+            amount: -500
+          }
+        },
+        "defense:24": {
+          stat: "retaliationBps",
+          amount: 100
+        }
+      },
+      links: [
+        [
+          "shadow:10",
+          "shadow:12"
+        ],
+        [
+          "shadow:13",
+          "shadow:15"
+        ],
+        [
+          "shadow:18",
+          "shadow:20"
+        ],
+        [
+          "vitality:9",
+          "vitality:11"
+        ],
+        [
+          "vitality:14",
+          "vitality:16"
+        ],
+        [
+          "vitality:17",
+          "vitality:19"
+        ],
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ]
+      ]
+    },
+    WAYFINDER: {
+      name: "Hunter's Web",
+      paths: [
+        "Marksman",
+        "Skirmisher",
+        "Wild Arrow"
+      ],
+      focusSectors: [
+        "nature",
+        "physical",
+        "ice"
+      ],
+      roots: [
+        "nature:1",
+        "nature:2"
+      ],
+      rotationSpokes: 20,
+      overrides: {
+        "nature:1": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "nature:2": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "nature:3": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:4": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "nature:5": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "nature:6": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "nature:7": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "nature:8": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:9": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "nature:10": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "nature:11": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "nature:12": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "nature:13": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:14": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "nature:15": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "nature:16": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:17": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "nature:18": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "nature:19": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "nature:20": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "nature:21": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:22": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "nature:23": {
+          stat: "critDamageBps",
+          amount: 800,
+          kind: "keystone",
+          name: "Killing Shot",
+          tradeoff: {
+            stat: "maxHpBps",
+            amount: -500
+          }
+        },
+        "nature:24": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:1": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "physical:2": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "physical:3": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:4": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:5": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "physical:6": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "physical:7": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "physical:8": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:9": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:10": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "physical:11": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "physical:12": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "physical:13": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "physical:14": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "physical:15": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:16": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:17": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "physical:18": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "physical:19": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "physical:20": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:21": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:22": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "physical:23": {
+          stat: "hasteBps",
+          amount: 300,
+          kind: "keystone",
+          name: "Never Still",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -500
+          }
+        },
+        "physical:24": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "ice:1": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "ice:3": {
+          stat: "iceDamageBps",
+          amount: 100
+        },
+        "ice:4": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:5": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "ice:6": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "ice:7": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "ice:8": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:9": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "ice:10": {
+          stat: "iceDamageBps",
+          amount: 100
+        },
+        "ice:11": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:12": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "ice:13": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:14": {
+          stat: "iceDamageBps",
+          amount: 100
+        },
+        "ice:15": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "ice:16": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:17": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "ice:18": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "ice:19": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "ice:20": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "ice:21": {
+          stat: "iceDamageBps",
+          amount: 100
+        },
+        "ice:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "ice:23": {
+          stat: "natureDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Stormfletched",
+          tradeoff: {
+            stat: "physicalDamageBps",
+            amount: -600
+          }
+        },
+        "ice:24": {
+          stat: "natureDamageBps",
+          amount: 100
+        }
+      },
+      links: [
+        [
+          "nature:9",
+          "nature:11"
+        ],
+        [
+          "nature:14",
+          "nature:16"
+        ],
+        [
+          "nature:17",
+          "nature:19"
+        ],
+        [
+          "physical:10",
+          "physical:12"
+        ],
+        [
+          "physical:13",
+          "physical:15"
+        ],
+        [
+          "physical:18",
+          "physical:20"
+        ],
+        [
+          "ice:9",
+          "ice:11"
+        ],
+        [
+          "ice:14",
+          "ice:16"
+        ],
+        [
+          "ice:17",
+          "ice:19"
+        ]
+      ]
+    },
+    RAVAGER: {
+      name: "Warpath",
+      paths: [
+        "Crushing Force",
+        "Fury",
+        "Survivor"
+      ],
+      focusSectors: [
+        "physical",
+        "vitality",
+        "defense"
+      ],
+      roots: [
+        "physical:1",
+        "physical:2"
+      ],
+      rotationSpokes: 0,
+      overrides: {
+        "physical:1": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:3": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:4": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:5": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:6": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:7": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "physical:8": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:9": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:10": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:11": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:12": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:13": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:14": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:15": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:16": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "physical:18": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:19": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:20": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:21": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "physical:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:23": {
+          stat: "physicalDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Bonecrusher",
+          tradeoff: {
+            stat: "damageReductionBps",
+            amount: -300
+          }
+        },
+        "physical:24": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "vitality:1": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "vitality:2": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:3": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:5": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "vitality:6": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:7": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "vitality:8": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:9": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "vitality:10": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:11": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:12": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "vitality:13": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:14": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:15": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "vitality:16": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "vitality:18": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:19": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "vitality:20": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "vitality:21": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "vitality:22": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "vitality:23": {
+          stat: "hasteBps",
+          amount: 300,
+          kind: "keystone",
+          name: "Red Mist",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -600
+          }
+        },
+        "vitality:24": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "defense:1": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:2": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:3": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:4": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:5": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:6": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:7": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:8": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:9": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:10": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:11": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:12": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:13": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:14": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:15": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:16": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:17": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:18": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:19": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "defense:20": {
+          stat: "retaliationBps",
+          amount: 100
+        },
+        "defense:21": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:22": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:23": {
+          stat: "maxHpBps",
+          amount: 500,
+          kind: "keystone",
+          name: "Scar Tissue",
+          tradeoff: {
+            stat: "physicalDamageBps",
+            amount: -600
+          }
+        },
+        "defense:24": {
+          stat: "maxHpFlat",
+          amount: 5
+        }
+      },
+      links: [
+        [
+          "physical:10",
+          "physical:12"
+        ],
+        [
+          "physical:13",
+          "physical:15"
+        ],
+        [
+          "physical:18",
+          "physical:20"
+        ],
+        [
+          "vitality:9",
+          "vitality:11"
+        ],
+        [
+          "vitality:14",
+          "vitality:16"
+        ],
+        [
+          "vitality:17",
+          "vitality:19"
+        ],
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ]
+      ]
+    },
+    HEXWEAVER: {
+      name: "Runic Constellation",
+      paths: [
+        "Arcane Force",
+        "Hexes",
+        "Spellguard"
+      ],
+      focusSectors: [
+        "arcane",
+        "shadow",
+        "fire"
+      ],
+      roots: [
+        "arcane:1",
+        "arcane:2"
+      ],
+      rotationSpokes: 28,
+      overrides: {
+        "arcane:1": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "arcane:3": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "arcane:4": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "arcane:5": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:6": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "arcane:7": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "arcane:8": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:9": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "arcane:10": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "arcane:11": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:12": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "arcane:13": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:14": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "arcane:15": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "arcane:16": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:17": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "arcane:18": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "arcane:19": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "arcane:20": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "arcane:21": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "arcane:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "arcane:23": {
+          stat: "arcaneDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Glass Rune",
+          tradeoff: {
+            stat: "maxHpBps",
+            amount: -500
+          }
+        },
+        "arcane:24": {
+          stat: "arcaneDamageBps",
+          amount: 100
+        },
+        "shadow:1": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:3": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:4": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:5": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:6": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "shadow:7": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:8": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:9": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:10": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:11": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "shadow:12": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:13": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:14": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:15": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:16": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:17": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:18": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "shadow:19": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "shadow:20": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:21": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:23": {
+          stat: "shadowDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Deep Curse",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -500
+          }
+        },
+        "shadow:24": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "fire:1": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:2": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:3": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "fire:4": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "fire:5": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "fire:6": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:7": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "fire:8": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:9": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "fire:10": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:11": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "fire:12": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:13": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "fire:14": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:15": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "fire:16": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:17": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "fire:18": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:19": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "fire:20": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "fire:21": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "fire:22": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:23": {
+          stat: "wardBps",
+          amount: 200,
+          kind: "keystone",
+          name: "Sealed Circle",
+          tradeoff: {
+            stat: "arcaneDamageBps",
+            amount: -600
+          }
+        },
+        "fire:24": {
+          stat: "maxHpFlat",
+          amount: 5
+        }
+      },
+      links: [
+        [
+          "arcane:9",
+          "arcane:11"
+        ],
+        [
+          "arcane:14",
+          "arcane:16"
+        ],
+        [
+          "arcane:17",
+          "arcane:19"
+        ],
+        [
+          "shadow:10",
+          "shadow:12"
+        ],
+        [
+          "shadow:13",
+          "shadow:15"
+        ],
+        [
+          "shadow:18",
+          "shadow:20"
+        ],
+        [
+          "fire:9",
+          "fire:11"
+        ],
+        [
+          "fire:14",
+          "fire:16"
+        ],
+        [
+          "fire:17",
+          "fire:19"
+        ]
+      ]
+    },
+    KNIFE_DANCER: {
+      name: "Blade Spiral",
+      paths: [
+        "Precision",
+        "Tempo",
+        "Shadowstep"
+      ],
+      focusSectors: [
+        "physical",
+        "shadow",
+        "nature"
+      ],
+      roots: [
+        "physical:3",
+        "physical:4"
+      ],
+      rotationSpokes: 34,
+      overrides: {
+        "physical:1": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:2": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:3": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:4": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:5": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:6": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:7": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "physical:8": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:9": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:10": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:11": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:12": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:13": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:14": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:15": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:16": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "physical:18": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:19": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:20": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:21": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:22": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:23": {
+          stat: "critDamageBps",
+          amount: 800,
+          kind: "keystone",
+          name: "Perfect Edge",
+          tradeoff: {
+            stat: "maxHpBps",
+            amount: -500
+          }
+        },
+        "physical:24": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "shadow:1": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:3": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "shadow:4": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:5": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "shadow:6": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:7": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:8": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:9": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "shadow:10": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:11": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:12": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:13": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "shadow:14": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:15": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "shadow:16": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:17": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:18": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:19": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:20": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "shadow:21": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "shadow:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:23": {
+          stat: "hasteBps",
+          amount: 300,
+          kind: "keystone",
+          name: "Unbroken Tempo",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -600
+          }
+        },
+        "shadow:24": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "nature:1": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:2": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:3": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:4": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:5": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:6": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "nature:7": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:8": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:9": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:10": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:11": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:12": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:13": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:14": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:15": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:16": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:17": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:18": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "nature:19": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:20": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:21": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:22": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:23": {
+          stat: "evasionFlat",
+          amount: 28,
+          kind: "keystone",
+          name: "Vanish",
+          tradeoff: {
+            stat: "maxHpBps",
+            amount: -400
+          }
+        },
+        "nature:24": {
+          stat: "evasionFlat",
+          amount: 7
+        }
+      },
+      links: [
+        [
+          "physical:10",
+          "physical:12"
+        ],
+        [
+          "physical:13",
+          "physical:15"
+        ],
+        [
+          "physical:18",
+          "physical:20"
+        ],
+        [
+          "shadow:9",
+          "shadow:11"
+        ],
+        [
+          "shadow:14",
+          "shadow:16"
+        ],
+        [
+          "shadow:17",
+          "shadow:19"
+        ],
+        [
+          "nature:10",
+          "nature:12"
+        ],
+        [
+          "nature:13",
+          "nature:15"
+        ],
+        [
+          "nature:18",
+          "nature:20"
+        ]
+      ]
+    },
+    DAWNKEEPER: {
+      name: "Solar Halo",
+      paths: [
+        "Radiance",
+        "Renewal",
+        "Sunward"
+      ],
+      focusSectors: [
+        "fire",
+        "support",
+        "defense"
+      ],
+      roots: [
+        "fire:1",
+        "fire:2"
+      ],
+      rotationSpokes: 32,
+      overrides: {
+        "fire:1": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:3": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "fire:4": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "fire:5": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:6": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:7": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "fire:8": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:9": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "fire:10": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:11": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:12": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "fire:13": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "fire:14": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:15": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:16": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "fire:18": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:19": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:20": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "fire:21": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "fire:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:23": {
+          stat: "fireDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Burning Dawn",
+          tradeoff: {
+            stat: "healingPowerBps",
+            amount: -600
+          }
+        },
+        "fire:24": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "support:1": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:2": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:3": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "support:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:5": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:6": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:7": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:8": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:9": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:10": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "support:11": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:12": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:13": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:14": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "support:15": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:16": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:17": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:18": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:19": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:20": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:21": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "support:22": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:23": {
+          stat: "healingPowerBps",
+          amount: 500,
+          kind: "keystone",
+          name: "Wellspring",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -500
+          }
+        },
+        "support:24": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "defense:1": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:2": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:3": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "defense:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:5": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:6": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:7": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:8": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:9": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "defense:10": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:11": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:12": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:13": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:14": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "defense:15": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:16": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:17": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:18": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:19": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:20": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "defense:21": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:22": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:23": {
+          stat: "shieldStrengthBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Sunward Aegis",
+          tradeoff: {
+            stat: "fireDamageBps",
+            amount: -600
+          }
+        },
+        "defense:24": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        }
+      },
+      links: [
+        [
+          "fire:9",
+          "fire:11"
+        ],
+        [
+          "fire:14",
+          "fire:16"
+        ],
+        [
+          "fire:17",
+          "fire:19"
+        ],
+        [
+          "support:10",
+          "support:12"
+        ],
+        [
+          "support:13",
+          "support:15"
+        ],
+        [
+          "support:18",
+          "support:20"
+        ],
+        [
+          "defense:9",
+          "defense:11"
+        ],
+        [
+          "defense:14",
+          "defense:16"
+        ],
+        [
+          "defense:17",
+          "defense:19"
+        ]
+      ]
+    },
+    STONECALLER: {
+      name: "Rooted Constellation",
+      paths: [
+        "Earthguard",
+        "Restoration",
+        "Stormcraft"
+      ],
+      focusSectors: [
+        "support",
+        "nature",
+        "defense"
+      ],
+      roots: [
+        "support:1",
+        "support:2"
+      ],
+      rotationSpokes: 24,
+      overrides: {
+        "support:1": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:2": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:3": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "support:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:5": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:6": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:7": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "support:8": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:9": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "support:10": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:11": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:12": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:13": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:14": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "support:15": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:16": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:17": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "support:18": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:19": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:20": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "support:21": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:22": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "support:23": {
+          stat: "shieldStrengthBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Bedrock",
+          tradeoff: {
+            stat: "natureDamageBps",
+            amount: -600
+          }
+        },
+        "support:24": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "nature:1": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:2": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "nature:3": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "nature:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:5": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:6": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "nature:7": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "nature:8": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:9": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "nature:10": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "nature:11": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:12": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:13": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "nature:14": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "nature:15": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:16": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "nature:17": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "nature:18": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:19": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "nature:20": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:21": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "nature:22": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "nature:23": {
+          stat: "healingPowerBps",
+          amount: 500,
+          kind: "keystone",
+          name: "Deep Spring",
+          tradeoff: {
+            stat: "natureDamageBps",
+            amount: -600
+          }
+        },
+        "nature:24": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "defense:1": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:3": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "defense:4": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "defense:5": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:6": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:7": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "defense:8": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:9": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "defense:10": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:11": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:12": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "defense:13": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:14": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:15": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "defense:16": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "defense:18": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:19": {
+          stat: "natureDamageBps",
+          amount: 100
+        },
+        "defense:20": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "defense:21": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "defense:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "defense:23": {
+          stat: "natureDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Stormcaller",
+          tradeoff: {
+            stat: "healingPowerBps",
+            amount: -600
+          }
+        },
+        "defense:24": {
+          stat: "natureDamageBps",
+          amount: 100
+        }
+      },
+      links: [
+        [
+          "support:10",
+          "support:12"
+        ],
+        [
+          "support:13",
+          "support:15"
+        ],
+        [
+          "support:18",
+          "support:20"
+        ],
+        [
+          "nature:9",
+          "nature:11"
+        ],
+        [
+          "nature:14",
+          "nature:16"
+        ],
+        [
+          "nature:17",
+          "nature:19"
+        ],
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ]
+      ]
+    }
+  }
+};
+
+// src/server/combat/v2/stat-tree-constellation.generated.ts
+var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
+var P = (name, theme, trade) => ({ name, theme, trade });
+var TREES = {
+  IRONWARDEN: { name: "Iron Bastion", paths: [
+    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps"),
+    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps"),
+    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyFlat", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat")
+  ] },
+  BASTION: { name: "Citadel", paths: [
+    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps"),
+    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat"),
+    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps")
+  ] },
+  DREADGUARD: { name: "Bloodbound Web", paths: [
+    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps"),
+    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat"),
+    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat")
+  ] },
+  WAYFINDER: { name: "Hunter's Web", paths: [
+    // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
+    P("Marksman", ["accuracyFlat", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat"),
+    P("Skirmisher", ["evasionFlat", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps"),
+    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyFlat", "critChanceBps", "evasionFlat"], "defenseFlat")
+  ] },
+  RAVAGER: { name: "Warpath", paths: [
+    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyFlat", "retaliationBps", "maxHpFlat"], "hasteBps"),
+    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionFlat", "physicalDamageBps"], "defenseFlat"),
+    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionFlat", "healingPowerFlat", "maxHpBps"], "attackFlat")
+  ] },
+  HEXWEAVER: { name: "Runic Constellation", paths: [
+    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyFlat", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyFlat", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat"),
+    P("Spellguard", ["wardBps", "maxHpFlat", "evasionFlat", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat")
+  ] },
+  KNIFE_DANCER: { name: "Blade Spiral", paths: [
+    P("Precision", ["critChanceBps", "accuracyFlat", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat"),
+    P("Tempo", ["hasteBps", "attackFlat", "evasionFlat", "critChanceBps", "accuracyFlat", "damageReductionBps"], "defenseFlat"),
+    P("Shadowstep", ["evasionFlat", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyFlat")
+  ] },
+  DAWNKEEPER: { name: "Solar Halo", paths: [
+    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyFlat", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat"),
+    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat"),
+    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps")
+  ] },
+  STONECALLER: { name: "Rooted Constellation", paths: [
+    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps"),
+    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat"),
+    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyFlat", "damageReductionBps"], "defenseFlat")
+  ] }
+};
+var STAT_LABELS = {
+  // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
+  // own projection does (speed = hasteBps/10000 + evasionFlat/1400). Flat and basis-point sources
+  // of one stat share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
+  attackFlat: "Attack",
+  defenseFlat: "Defense",
+  maxHpFlat: "Max HP",
+  healingPowerFlat: "Healing Power",
+  accuracyFlat: "Accuracy",
+  evasionFlat: "Speed",
+  hasteBps: "Speed",
+  critChanceBps: "Critical Chance",
+  damageReductionBps: "Damage Reduction",
+  retaliationBps: "Damage Retaliation",
+  wardBps: "Elemental Ward",
+  shieldStrengthBps: "Shield Strength",
+  maxHpBps: "Max HP",
+  healingPowerBps: "Healing Power",
+  physicalDamageBps: "Physical Damage",
+  fireDamageBps: "Fire Damage",
+  shadowDamageBps: "Shadow Damage",
+  arcaneDamageBps: "Arcane Damage",
+  natureDamageBps: "Nature Damage",
+  arcaneResistanceBps: "Arcane Resistance"
+};
+var MAJOR_NAMES = {
+  attackFlat: ["Honed Strikes", "Brutal Edge", "Killing Intent"],
+  defenseFlat: ["Iron Skin", "Steel Plating", "Stoneguard"],
+  maxHpFlat: ["Hardy Frame", "Deep Reserves", "Lifeblood"],
+  maxHpBps: ["Vigor", "Endurance", "Undying Frame"],
+  healingPowerFlat: ["Mending Touch", "Gentle Hands", "Warm Light"],
+  healingPowerBps: ["Wellspring", "Overflowing Grace", "Second Dawn"],
+  accuracyFlat: ["Keen Eye", "True Aim", "Steady Hand"],
+  evasionFlat: ["Light Feet", "Slip Away", "Blur"],
+  hasteBps: ["Quickening", "Flow", "Swift Hands"],
+  critChanceBps: ["Weak Spots", "Precise Cuts", "Lethal Focus"],
+  damageReductionBps: ["Unbroken", "Hold the Line", "Bastion Stance"],
+  retaliationBps: ["Thorns", "Answer in Kind", "Spiked Guard"],
+  wardBps: ["Runed Shell", "Warding Sigil", "Spell Mantle"],
+  shieldStrengthBps: ["Reinforced Shield", "Barrier Craft", "Layered Guard"],
+  physicalDamageBps: ["Bone Breaker", "Heavy Blows", "Rending"],
+  fireDamageBps: ["Kindled", "Searing Heat", "Sunfire"],
+  shadowDamageBps: ["Umbral Touch", "Night Edge", "Dread Shade"],
+  arcaneDamageBps: ["Spell Weave", "Arcane Surge", "Runic Power"],
+  natureDamageBps: ["Wild Growth", "Storm Call", "Thornroot"],
+  arcaneResistanceBps: ["Null Shell", "Spell Ward", "Anti-Magic"]
+};
+var SMALL = { attackFlat: 1, defenseFlat: 4, maxHpFlat: 5, healingPowerFlat: 1, accuracyFlat: 7, evasionFlat: 7, critChanceBps: 25, damageReductionBps: 50 };
+var smallAmount = (stat) => SMALL[stat] ?? 100;
+function statTreeLabelV2(stat) {
+  return STAT_LABELS[stat] ?? stat;
+}
+function statTreeValueV2(stat, amount) {
+  const sign = amount > 0 ? "+" : amount < 0 ? "\u2212" : "", size = Math.abs(amount);
+  return stat.endsWith("Bps") ? sign + String(Math.round(size) / 100) + "%" : sign + String(Math.round(size));
+}
+var BRANCHES = [
+  { from: 1, side: 1, fan: [22, 34, 43] },
+  { from: 2, side: -1, fan: [15, 25, 33] },
+  { from: 4, side: 1, fan: [9, 16, 22] },
+  { from: 5, side: -1, fan: [7, 13, 18] }
+];
+var BRIDGE = [{ angle: 41, radius: 6.9 }, { angle: 50, radius: 7 }, { angle: 60, radius: 7.1 }, { angle: 70, radius: 7 }, { angle: 80, radius: 6.9 }];
+var TRUNK = 6;
+var rad = (deg) => deg * Math.PI / 180;
+var round = (value) => Math.round(value * 1e3) / 1e3;
+function build(classId) {
+  const def = TREES[classId], nodes = [], used = /* @__PURE__ */ new Map();
+  const link = (a, b) => {
+    a.neighbors.push(b.id);
+    b.neighbors.push(a.id);
+  };
+  const majorName = (stat) => {
+    const n = used.get(stat) ?? 0;
+    used.set(stat, n + 1);
+    return MAJOR_NAMES[stat]?.[n % 3] ?? "Greater " + statTreeLabelV2(stat);
+  };
+  const place = (path, local, kind, effects, name, radius, angle, bridge = false) => {
+    const axis = -90 + path * 120;
+    const node = {
+      id: classId + ":" + path + ":" + local,
+      path,
+      kind,
+      stat: effects[0].stat,
+      amount: effects[0].amount,
+      effects,
+      name,
+      bridge,
+      x: round(radius * Math.sin(rad(angle))),
+      y: round(radius * Math.cos(rad(angle))),
+      mapX: round(radius * Math.cos(rad(axis + angle))),
+      mapY: round(radius * Math.sin(rad(axis + angle))),
+      neighbors: [],
+      root: false
+    };
+    nodes.push(node);
+    return node;
+  };
+  const minor = (stat) => [{ stat, amount: smallAmount(stat) }];
+  const major = (stat, second) => [{ stat, amount: smallAmount(stat) * 3 }, { stat: second, amount: smallAmount(second) }];
+  const outerMajors = [];
+  def.paths.forEach((pathDef, path) => {
+    const theme = pathDef.theme, ends = [];
+    const trunk = [];
+    for (let step = 1; step <= TRUNK; step += 1) {
+      const stat = theme[(step - 1) % 2], node = place(path, "t" + step, "small", minor(stat), statTreeLabelV2(stat), step, 0);
+      if (step === 1) node.root = true;
+      else link(trunk[trunk.length - 1], node);
+      trunk.push(node);
+    }
+    link(trunk[TRUNK - 1], place(path, "k", "keystone", [
+      { stat: theme[0], amount: smallAmount(theme[0]) * 6 },
+      { stat: theme[1], amount: smallAmount(theme[1]) * 3 },
+      { stat: pathDef.trade, amount: -smallAmount(pathDef.trade) * 2 }
+    ], pathDef.name + " Keystone", TRUNK + 1.1, 0));
+    BRANCHES.forEach((branch, index) => {
+      const stat = theme[index], other = theme[index + 2], at = (step) => branch.side * branch.fan[step];
+      const a = place(path, "b" + index + "a", "small", minor(stat), statTreeLabelV2(stat), branch.from + 0.55, at(0));
+      const b = place(path, "b" + index + "b", "small", minor(other), statTreeLabelV2(other), branch.from + 1.1, at(1));
+      const c = place(path, "b" + index + "c", "small", minor(stat), statTreeLabelV2(stat), branch.from + 1.65, at(2));
+      const big = place(path, "b" + index + "n", "notable", major(stat, other), majorName(stat), branch.from + 2.3, at(2) * 1.04);
+      const fork = place(path, "b" + index + "f", "small", minor(other), statTreeLabelV2(other), branch.from + 1.45, at(2) + branch.side * (branch.from < 3 ? 14 : 9));
+      const side = place(path, "b" + index + "m", "notable", major(other, stat), majorName(other), branch.from + 2.05, at(2) + branch.side * (branch.from < 3 ? 19 : 12));
+      link(trunk[branch.from - 1], a);
+      link(a, b);
+      link(b, c);
+      link(c, big);
+      link(b, fork);
+      link(fork, side);
+      ends[index] = side;
+    });
+    outerMajors[path] = ends;
+  });
+  def.paths.forEach((pathDef, path) => {
+    const next = (path + 1) % 3, a = pathDef.theme[0], b = def.paths[next].theme[0];
+    const chain = BRIDGE.map((spot, i) => i === 2 ? place(path, "x" + i, "notable", [{ stat: a, amount: smallAmount(a) * 2 }, { stat: b, amount: smallAmount(b) * 2 }], pathDef.name + " & " + def.paths[next].name, spot.radius, spot.angle, true) : place(path, "x" + i, "small", minor(i < 2 ? a : b), statTreeLabelV2(i < 2 ? a : b), spot.radius, spot.angle, true));
+    link(outerMajors[path][2], chain[0]);
+    for (let i = 1; i < chain.length; i += 1) link(chain[i - 1], chain[i]);
+    link(chain[chain.length - 1], outerMajors[next][3]);
+  });
+  return { classId, name: def.name, paths: def.paths.map((p) => p.name), nodes, byId: new Map(nodes.map((node) => [node.id, node])) };
+}
+var cache = /* @__PURE__ */ new Map();
+function statTreeV2(classId) {
+  let tree = cache.get(classId);
+  if (!tree) {
+    tree = build(classId);
+    cache.set(classId, tree);
+  }
+  return tree;
+}
+function statTreePointsV2(level) {
+  return Math.max(0, Math.min(100, Math.floor(level)) - 1);
+}
+function connected(tree, taken) {
+  const seen = /* @__PURE__ */ new Set(), pending = tree.nodes.filter((node) => node.root && taken.has(node.id)).map((node) => node.id);
+  while (pending.length) {
+    const id6 = pending.pop();
+    if (seen.has(id6)) continue;
+    seen.add(id6);
+    for (const next of tree.byId.get(id6).neighbors) if (taken.has(next) && !seen.has(next)) pending.push(next);
+  }
+  return seen.size === taken.size;
+}
+function statTreeNodeStateV2(tree, taken, id6) {
+  const node = tree.byId.get(id6);
+  if (!node) return "locked";
+  if (taken.has(id6)) return "taken";
+  return node.root || node.neighbors.some((next) => taken.has(next)) ? "available" : "locked";
+}
+function statTreeCanRefundV2(tree, taken, id6) {
+  if (!taken.has(id6)) return false;
+  const rest = new Set(taken);
+  rest.delete(id6);
+  return connected(tree, rest);
+}
+function statTreeTotalsV2(tree, taken) {
+  const totals = /* @__PURE__ */ new Map();
+  for (const id6 of taken) {
+    const node = tree.byId.get(id6);
+    if (node) for (const effect2 of node.effects) totals.set(effect2.stat, (totals.get(effect2.stat) ?? 0) + effect2.amount);
+  }
+  return [...totals].filter(([, amount]) => amount !== 0).map(([stat, amount]) => ({ stat, amount, label: statTreeLabelV2(stat), value: statTreeValueV2(stat, amount) })).sort((a, b) => a.label.localeCompare(b.label));
+}
+function statTreeSanitizeV2(tree, taken, level) {
+  const known2 = taken.filter((id6) => tree.byId.has(id6));
+  return known2.length <= statTreePointsV2(level) && connected(tree, new Set(known2)) ? known2 : [];
+}
+
+// src/server/combat/v2/stat-tree-constellation-authority.ts
+var caps = Object.freeze({ ...choice_progression_policy_default.caps });
+var fail = (reason) => {
+  throw Error("combat_v2_choice_" + reason);
+};
+function compileConstellationV2(classId, level, selected) {
+  if (!Object.hasOwn(CLASS_ROLES_V2, classId) || !Number.isSafeInteger(level) || level < 1 || level > 60 || !Array.isArray(selected) || selected.length > statTreePointsV2(level)) return fail("budget_or_class");
+  const tree = statTreeV2(classId), ids = new Set(selected);
+  if (ids.size !== selected.length || selected.some((id6) => typeof id6 !== "string" || !tree.byId.has(id6))) return fail("node_identity");
+  if (statTreeSanitizeV2(tree, selected, level).length !== selected.length) return fail("disconnected_nodes");
+  const result = /* @__PURE__ */ Object.create(null);
+  for (const { stat, amount } of statTreeTotalsV2(tree, selected)) {
+    if (!Object.hasOwn(caps, stat) || !Number.isSafeInteger(amount)) return fail("invalid_class_tree");
+    result[stat] = Math.min(caps[stat], amount);
+  }
+  return Object.freeze(result);
+}
+function constellationFrontierV2(classId, level, selected, busy) {
+  const effects = compileConstellationV2(classId, level, selected), tree = statTreeV2(classId), taken = new Set(selected), pointsTotal = statTreePointsV2(level);
+  return {
+    effects,
+    tree,
+    pointsTotal,
+    pointsSpent: taken.size,
+    pointsAvailable: pointsTotal - taken.size,
+    availableNodeIds: busy || taken.size >= pointsTotal ? [] : tree.nodes.filter((n) => statTreeNodeStateV2(tree, taken, n.id) === "available").map((n) => n.id).sort(),
+    refundableNodeIds: busy ? [] : tree.nodes.filter((n) => statTreeCanRefundV2(tree, taken, n.id)).map((n) => n.id).sort(),
+    resetAllowed: !busy && taken.size > 0
+  };
+}
+function constellationCapV2(stat) {
+  return caps[stat];
+}
+
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+function isBytes(a) {
+  return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
+}
+function abytes(b, ...lengths) {
+  if (!isBytes(b))
+    throw new Error("Uint8Array expected");
+  if (lengths.length > 0 && !lengths.includes(b.length))
+    throw new Error("Uint8Array expected of length " + lengths + ", got length=" + b.length);
+}
+function aexists(instance, checkFinished = true) {
+  if (instance.destroyed)
+    throw new Error("Hash instance has been destroyed");
+  if (checkFinished && instance.finished)
+    throw new Error("Hash#digest() has already been called");
+}
+function aoutput(out, instance) {
+  abytes(out);
+  const min = instance.outputLen;
+  if (out.length < min) {
+    throw new Error("digestInto() expects output buffer of length at least " + min);
+  }
+}
+function clean(...arrays) {
+  for (let i = 0; i < arrays.length; i++) {
+    arrays[i].fill(0);
+  }
+}
+function createView(arr) {
+  return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
+}
+function rotr(word, shift) {
+  return word << 32 - shift | word >>> shift;
+}
+var hasHexBuiltin = /* @__PURE__ */ (() => (
+  // @ts-ignore
+  typeof Uint8Array.from([]).toHex === "function" && typeof Uint8Array.fromHex === "function"
+))();
+var hexes = /* @__PURE__ */ Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
+function bytesToHex(bytes) {
+  abytes(bytes);
+  if (hasHexBuiltin)
+    return bytes.toHex();
+  let hex = "";
+  for (let i = 0; i < bytes.length; i++) {
+    hex += hexes[bytes[i]];
+  }
+  return hex;
+}
+function utf8ToBytes(str) {
+  if (typeof str !== "string")
+    throw new Error("string expected");
+  return new Uint8Array(new TextEncoder().encode(str));
+}
+function toBytes(data) {
+  if (typeof data === "string")
+    data = utf8ToBytes(data);
+  abytes(data);
+  return data;
+}
+var Hash = class {
+};
+function createHasher(hashCons) {
+  const hashC = (msg) => hashCons().update(toBytes(msg)).digest();
+  const tmp = hashCons();
+  hashC.outputLen = tmp.outputLen;
+  hashC.blockLen = tmp.blockLen;
+  hashC.create = () => hashCons();
+  return hashC;
+}
+
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+function setBigUint64(view, byteOffset, value, isLE) {
+  if (typeof view.setBigUint64 === "function")
+    return view.setBigUint64(byteOffset, value, isLE);
+  const _32n = BigInt(32);
+  const _u32_max = BigInt(4294967295);
+  const wh = Number(value >> _32n & _u32_max);
+  const wl = Number(value & _u32_max);
+  const h = isLE ? 4 : 0;
+  const l = isLE ? 0 : 4;
+  view.setUint32(byteOffset + h, wh, isLE);
+  view.setUint32(byteOffset + l, wl, isLE);
+}
+function Chi(a, b, c) {
+  return a & b ^ ~a & c;
+}
+function Maj(a, b, c) {
+  return a & b ^ a & c ^ b & c;
+}
+var HashMD = class extends Hash {
+  constructor(blockLen, outputLen, padOffset, isLE) {
+    super();
+    this.finished = false;
+    this.length = 0;
+    this.pos = 0;
+    this.destroyed = false;
+    this.blockLen = blockLen;
+    this.outputLen = outputLen;
+    this.padOffset = padOffset;
+    this.isLE = isLE;
+    this.buffer = new Uint8Array(blockLen);
+    this.view = createView(this.buffer);
+  }
+  update(data) {
+    aexists(this);
+    data = toBytes(data);
+    abytes(data);
+    const { view, buffer, blockLen } = this;
+    const len = data.length;
+    for (let pos = 0; pos < len; ) {
+      const take = Math.min(blockLen - this.pos, len - pos);
+      if (take === blockLen) {
+        const dataView = createView(data);
+        for (; blockLen <= len - pos; pos += blockLen)
+          this.process(dataView, pos);
+        continue;
+      }
+      buffer.set(data.subarray(pos, pos + take), this.pos);
+      this.pos += take;
+      pos += take;
+      if (this.pos === blockLen) {
+        this.process(view, 0);
+        this.pos = 0;
+      }
+    }
+    this.length += data.length;
+    this.roundClean();
+    return this;
+  }
+  digestInto(out) {
+    aexists(this);
+    aoutput(out, this);
+    this.finished = true;
+    const { buffer, view, blockLen, isLE } = this;
+    let { pos } = this;
+    buffer[pos++] = 128;
+    clean(this.buffer.subarray(pos));
+    if (this.padOffset > blockLen - pos) {
+      this.process(view, 0);
+      pos = 0;
+    }
+    for (let i = pos; i < blockLen; i++)
+      buffer[i] = 0;
+    setBigUint64(view, blockLen - 8, BigInt(this.length * 8), isLE);
+    this.process(view, 0);
+    const oview = createView(out);
+    const len = this.outputLen;
+    if (len % 4)
+      throw new Error("_sha2: outputLen should be aligned to 32bit");
+    const outLen = len / 4;
+    const state = this.get();
+    if (outLen > state.length)
+      throw new Error("_sha2: outputLen bigger than state");
+    for (let i = 0; i < outLen; i++)
+      oview.setUint32(4 * i, state[i], isLE);
+  }
+  digest() {
+    const { buffer, outputLen } = this;
+    this.digestInto(buffer);
+    const res = buffer.slice(0, outputLen);
+    this.destroy();
+    return res;
+  }
+  _cloneInto(to) {
+    to || (to = new this.constructor());
+    to.set(...this.get());
+    const { blockLen, buffer, length, finished, destroyed, pos } = this;
+    to.destroyed = destroyed;
+    to.finished = finished;
+    to.length = length;
+    to.pos = pos;
+    if (length % blockLen)
+      to.buffer.set(buffer);
+    return to;
+  }
+  clone() {
+    return this._cloneInto();
+  }
+};
+var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
+  1779033703,
+  3144134277,
+  1013904242,
+  2773480762,
+  1359893119,
+  2600822924,
+  528734635,
+  1541459225
+]);
+
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+var SHA256_K = /* @__PURE__ */ Uint32Array.from([
+  1116352408,
+  1899447441,
+  3049323471,
+  3921009573,
+  961987163,
+  1508970993,
+  2453635748,
+  2870763221,
+  3624381080,
+  310598401,
+  607225278,
+  1426881987,
+  1925078388,
+  2162078206,
+  2614888103,
+  3248222580,
+  3835390401,
+  4022224774,
+  264347078,
+  604807628,
+  770255983,
+  1249150122,
+  1555081692,
+  1996064986,
+  2554220882,
+  2821834349,
+  2952996808,
+  3210313671,
+  3336571891,
+  3584528711,
+  113926993,
+  338241895,
+  666307205,
+  773529912,
+  1294757372,
+  1396182291,
+  1695183700,
+  1986661051,
+  2177026350,
+  2456956037,
+  2730485921,
+  2820302411,
+  3259730800,
+  3345764771,
+  3516065817,
+  3600352804,
+  4094571909,
+  275423344,
+  430227734,
+  506948616,
+  659060556,
+  883997877,
+  958139571,
+  1322822218,
+  1537002063,
+  1747873779,
+  1955562222,
+  2024104815,
+  2227730452,
+  2361852424,
+  2428436474,
+  2756734187,
+  3204031479,
+  3329325298
+]);
+var SHA256_W = /* @__PURE__ */ new Uint32Array(64);
+var SHA256 = class extends HashMD {
+  constructor(outputLen = 32) {
+    super(64, outputLen, 8, false);
+    this.A = SHA256_IV[0] | 0;
+    this.B = SHA256_IV[1] | 0;
+    this.C = SHA256_IV[2] | 0;
+    this.D = SHA256_IV[3] | 0;
+    this.E = SHA256_IV[4] | 0;
+    this.F = SHA256_IV[5] | 0;
+    this.G = SHA256_IV[6] | 0;
+    this.H = SHA256_IV[7] | 0;
+  }
+  get() {
+    const { A, B, C, D, E, F, G, H } = this;
+    return [A, B, C, D, E, F, G, H];
+  }
+  // prettier-ignore
+  set(A, B, C, D, E, F, G, H) {
+    this.A = A | 0;
+    this.B = B | 0;
+    this.C = C | 0;
+    this.D = D | 0;
+    this.E = E | 0;
+    this.F = F | 0;
+    this.G = G | 0;
+    this.H = H | 0;
+  }
+  process(view, offset) {
+    for (let i = 0; i < 16; i++, offset += 4)
+      SHA256_W[i] = view.getUint32(offset, false);
+    for (let i = 16; i < 64; i++) {
+      const W15 = SHA256_W[i - 15];
+      const W2 = SHA256_W[i - 2];
+      const s0 = rotr(W15, 7) ^ rotr(W15, 18) ^ W15 >>> 3;
+      const s1 = rotr(W2, 17) ^ rotr(W2, 19) ^ W2 >>> 10;
+      SHA256_W[i] = s1 + SHA256_W[i - 7] + s0 + SHA256_W[i - 16] | 0;
+    }
+    let { A, B, C, D, E, F, G, H } = this;
+    for (let i = 0; i < 64; i++) {
+      const sigma1 = rotr(E, 6) ^ rotr(E, 11) ^ rotr(E, 25);
+      const T1 = H + sigma1 + Chi(E, F, G) + SHA256_K[i] + SHA256_W[i] | 0;
+      const sigma0 = rotr(A, 2) ^ rotr(A, 13) ^ rotr(A, 22);
+      const T2 = sigma0 + Maj(A, B, C) | 0;
+      H = G;
+      G = F;
+      F = E;
+      E = D + T1 | 0;
+      D = C;
+      C = B;
+      B = A;
+      A = T1 + T2 | 0;
+    }
+    A = A + this.A | 0;
+    B = B + this.B | 0;
+    C = C + this.C | 0;
+    D = D + this.D | 0;
+    E = E + this.E | 0;
+    F = F + this.F | 0;
+    G = G + this.G | 0;
+    H = H + this.H | 0;
+    this.set(A, B, C, D, E, F, G, H);
+  }
+  roundClean() {
+    clean(SHA256_W);
+  }
+  destroy() {
+    this.set(0, 0, 0, 0, 0, 0, 0, 0);
+    clean(this.buffer);
+  }
+};
+var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
+
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+var sha2562 = sha256;
+
+// src/server/combat/v2/enemy-engine-authority.ts
+function invalid(suffix) {
+  throw Error("combat_v2_enemy_authority_" + suffix);
+}
+var utf8 = (value) => {
+  const bytes = [];
+  for (const character of value) {
+    let n = character.codePointAt(0);
+    if (n >= 55296 && n <= 57343) n = 65533;
+    if (n < 128) bytes.push(n);
+    else if (n < 2048) bytes.push(192 | n >> 6, 128 | n & 63);
+    else if (n < 65536) bytes.push(224 | n >> 12, 128 | n >> 6 & 63, 128 | n & 63);
+    else bytes.push(240 | n >> 18, 128 | n >> 12 & 63, 128 | n >> 6 & 63, 128 | n & 63);
+  }
+  return new Uint8Array(bytes);
+};
+function enemyV2SnapshotDigest(value) {
+  const visited = /* @__PURE__ */ new WeakSet();
+  const canonical = (entry2, depth) => {
+    if (depth > 24) invalid("invalid_combat_input");
+    if (entry2 === null || typeof entry2 === "string" || typeof entry2 === "boolean") return entry2;
+    if (typeof entry2 === "number") {
+      if (!Number.isFinite(entry2)) invalid("nonfinite_combat_input");
+      return entry2;
+    }
+    if (Array.isArray(entry2)) {
+      if (visited.has(entry2) || entry2.length > 1024) invalid("invalid_combat_input");
+      visited.add(entry2);
+      const result = entry2.map((child) => {
+        if (child === void 0) invalid("invalid_combat_input");
+        return canonical(child, depth + 1);
+      });
+      visited.delete(entry2);
+      return result;
+    }
+    if (entry2 && typeof entry2 === "object") {
+      if (visited.has(entry2) || Object.keys(entry2).length > 256 || Object.getPrototypeOf(entry2) !== Object.prototype && Object.getPrototypeOf(entry2) !== null)
+        invalid("invalid_combat_input");
+      visited.add(entry2);
+      const result = {};
+      for (const key of Object.keys(entry2).sort()) {
+        if (key === "__proto__" || key === "prototype" || key === "constructor") invalid("invalid_combat_input");
+        const child = entry2[key];
+        if (child !== void 0) result[key] = canonical(child, depth + 1);
+      }
+      visited.delete(entry2);
+      return result;
+    }
+    invalid("invalid_combat_input");
+  };
+  const serialized = JSON.stringify(canonical(value, 0));
+  if (!serialized || serialized.length > 1e6) invalid("invalid_combat_input");
+  return bytesToHex(sha2562(utf8(serialized)));
+}
+
+// src/server/coop/normalization.ts
+var COOP_NORMALIZATION_V1 = Object.freeze({
+  version: "coop-normalization-v1",
+  softThreshold: 1.15,
+  primaryRetention: 0.35,
+  secondaryRetention: 0.5,
+  hpRetention: 0.6,
+  primaryHardRatio: 1.25,
+  secondaryHardRatio: 1.25,
+  hpHardRatio: 1.35,
+  flatEffectHardRatio: 0.35,
+  coefficientHardCap: 3
+});
+var ROOTBOUND_ROLE_REFERENCES = Object.freeze({
+  tank: { level: 25, maxHp: 5200, attackPower: 420, healingPower: 180, defense: 1500, accuracy: 680, evasion: 180 },
+  damage: { level: 25, maxHp: 3400, attackPower: 625, healingPower: 120, defense: 750, accuracy: 780, evasion: 250 },
+  support: { level: 25, maxHp: 3800, attackPower: 330, healingPower: 650, defense: 900, accuracy: 700, evasion: 210 }
+});
+
+// src/server/combat/v2/choice-progression-engine-authority.ts
+var CHOICE_POLICY_VERSION = choice_progression_policy_default.version;
+var caps2 = Object.freeze({ ...choice_progression_policy_default.caps });
+var fail2 = (reason) => {
+  throw Error("combat_v2_choice_" + reason);
+};
+var profiles = choice_progression_policy_default.classTrees;
+var scopedId = (cls, localId) => cls + ":" + localId;
+function classChoiceTreeV2(classId) {
+  if (!Object.hasOwn(CLASS_ROLES_V2, classId)) return fail2("budget_or_class");
+  const profile = profiles[classId], local = new Map(choice_progression_policy_default.nodes.map((n) => [n.id, { ...n, ...profile.overrides[n.id], neighbors: [...n.neighbors] }]));
+  for (const n of local.values()) {
+    const t = n.tradeoff;
+    if (!Object.hasOwn(caps2, n.stat) || !Number.isSafeInteger(n.amount) || n.amount <= 0 || n.kind === "keystone" !== Boolean(t) || t && (!Object.hasOwn(caps2, t.stat) || t.stat === n.stat || !Number.isSafeInteger(t.amount) || t.amount >= 0 || t.amount < -1e3)) return fail2("invalid_class_tree");
+  }
+  for (const [a, b] of profile.links) {
+    const one = local.get(a), two = local.get(b);
+    if (!one || !two || a === b || one.neighbors.includes(b) || two.neighbors.includes(a)) return fail2("invalid_class_tree");
+    one.neighbors.push(b);
+    two.neighbors.push(a);
+  }
+  const nodes = Object.freeze([...local.values()].map((n) => Object.freeze({ ...n, id: scopedId(classId, n.id), spoke: (n.spoke + profile.rotationSpokes) % 36, neighbors: Object.freeze(n.neighbors.map((v) => scopedId(classId, v))) })));
+  return Object.freeze({ classId, version: CHOICE_POLICY_VERSION, name: profile.name, paths: Object.freeze([...profile.paths]), roots: Object.freeze(profile.roots.map((v) => scopedId(classId, v))), nodes });
+}
+var classTrees = new Map(Object.keys(CLASS_ROLES_V2).map((cls) => {
+  const tree = classChoiceTreeV2(cls);
+  return [cls, { tree, map: new Map(tree.nodes.map((n) => [n.id, n])) }];
+}));
+function compileChoiceNodesV2(classId, level, selected) {
+  if (!Object.hasOwn(CLASS_ROLES_V2, classId) || !Number.isSafeInteger(level) || level < 1 || level > 100 || !Array.isArray(selected) || selected.length > level - 1) fail2("budget_or_class");
+  const { tree, map } = classTrees.get(classId);
+  const ids = new Set(selected);
+  if (ids.size !== selected.length || selected.some((n) => typeof n !== "string" || !map.has(n))) fail2("node_identity");
+  const reached = /* @__PURE__ */ new Set(), pending = tree.roots.filter((n) => ids.has(n));
+  while (pending.length) {
+    const n = pending.pop();
+    if (reached.has(n)) continue;
+    reached.add(n);
+    for (const other of map.get(n).neighbors) if (ids.has(other) && !reached.has(other)) pending.push(other);
+  }
+  if (reached.size !== ids.size) fail2("disconnected_nodes");
+  const result = /* @__PURE__ */ Object.create(null);
+  for (const n of ids) {
+    const row = map.get(n);
+    result[row.stat] = (result[row.stat] ?? 0) + row.amount;
+    if (row.tradeoff) result[row.tradeoff.stat] = (result[row.tradeoff.stat] ?? 0) + row.tradeoff.amount;
+  }
+  for (const k of Object.keys(result)) result[k] = Math.min(caps2[k], result[k]);
+  return Object.freeze(result);
+}
+function compileVersionedChoiceNodesV2(version, classId, level, selected) {
+  if (version === CONSTELLATION_POLICY_VERSION_V2) return compileConstellationV2(classId, level, selected);
+  if (version === CHOICE_POLICY_VERSION) return compileChoiceNodesV2(classId, level, selected);
+  return fail2("policy_version");
+}
+
+// src/server/combat/v2/choice-loadout-api-review.ts
+var error = (status, code, definitive = false) => ({ status, body: { ok: false, error: code, definitive } });
+var record3 = (x) => !!x && typeof x === "object" && !Array.isArray(x) && Object.getPrototypeOf(x) === Object.prototype;
+var exact2 = (x, keys2) => Object.keys(x).length === keys2.length && keys2.every((k) => Object.hasOwn(x, k));
+var id4 = (x) => typeof x === "string" && /^[A-Za-z0-9_:-]{1,128}$/.test(x);
+async function handlePrivateChoiceLoadoutV2(deps, authorization, body) {
+  try {
+    if (deps.enabled() !== true) return error(404, "feature_disabled");
+    if (typeof authorization !== "string" || authorization.length > 8192 || !/^Bearer [^\s]+$/.test(authorization)) return error(401, "auth_required");
+    const session = await deps.authenticate(authorization.slice(7));
+    if (!session || !id4(session.accountId)) return error(401, "auth_required");
+    if (deps.enabled() !== true || await deps.eligible(session.accountId) !== true || deps.enabled() !== true) return error(404, "feature_disabled");
+    if (!record3(body) || !id4(body.characterId)) return error(400, "invalid_command", true);
+    if (body.policyVersion !== (deps.policyVersion ?? CHOICE_POLICY_VERSION)) return error(409, "policy_changed");
+    if (exact2(body, ["characterId", "policyVersion"])) {
+      const result2 = await deps.store.read(session.accountId, body.characterId);
+      if (result2.view.version !== body.policyVersion) return error(409, "policy_changed");
+      return { status: 200, body: { ok: true, view: result2.view, receiptRevision: null } };
+    }
+    if (!exact2(body, ["characterId", "policyVersion", "requestId", "request"]) || !id4(body.requestId) || !record3(body.request)) return error(400, "invalid_command", true);
+    const r = body.request;
+    if (r.slot !== 0 && r.slot !== 1 || typeof r.expectedRevision !== "number" || !Number.isSafeInteger(r.expectedRevision) || r.expectedRevision < 0) return error(400, "invalid_command", true);
+    const common = { slot: r.slot, expectedRevision: r.expectedRevision };
+    let request;
+    if (r.action === "activate" && exact2(r, ["action", "slot", "expectedRevision"])) request = { ...common, action: "activate" };
+    else if (r.action === "create" && exact2(r, ["action", "slot", "expectedRevision", "name", "skills", "gear"])) {
+      if (typeof r.name !== "string" || r.name.trim().length < 1 || r.name.trim().length > 28) return error(400, "invalid_command", true);
+      const skills = parseLoadoutSkillsV2(r.skills), gear = parseLoadoutGearV2(r.gear);
+      if (!skills || !gear) return error(400, "invalid_command", true);
+      request = { ...common, action: "create", name: r.name, selected: { ...skills, equipment: gear } };
+    } else if (r.action === "gear" && exact2(r, ["action", "slot", "expectedRevision", "selected"])) {
+      const selected = parseLoadoutGearV2(r.selected);
+      if (!selected) return error(400, "invalid_command", true);
+      request = { ...common, action: "gear", selected };
+    } else if (r.action === "skills" && exact2(r, ["action", "slot", "expectedRevision", "selected"])) {
+      const selected = parseLoadoutSkillsV2(r.selected);
+      if (!selected) return error(400, "invalid_command", true);
+      request = { ...common, action: "skills", selected };
+    } else if (r.action === "extras" && exact2(r, ["action", "slot", "expectedRevision", "selected"])) {
+      const selected = parseLoadoutExtrasV2(r.selected);
+      if (!selected) return error(400, "invalid_command", true);
+      request = { ...common, action: "extras", selected };
+    } else if (r.action === "tree_route" && exact2(r, ["action", "slot", "expectedRevision", "nodeIds"])) {
+      if (!Array.isArray(r.nodeIds) || !r.nodeIds.length || r.nodeIds.length > 59 || r.nodeIds.some((n) => !id4(n)) || new Set(r.nodeIds).size !== r.nodeIds.length) return error(400, "invalid_command", true);
+      request = { ...common, action: "tree_route", nodeIds: [...r.nodeIds] };
+    } else if (r.action === "tree" && exact2(r, ["action", "slot", "expectedRevision", "operation"]) && record3(r.operation)) {
+      const op = r.operation;
+      if (op.kind === "reset" && exact2(op, ["kind"])) request = { ...common, action: "tree", operation: { kind: "reset" } };
+      else if ((op.kind === "allocate" || op.kind === "refund") && exact2(op, ["kind", "nodeId"]) && id4(op.nodeId)) request = { ...common, action: "tree", operation: { kind: op.kind, nodeId: op.nodeId } };
+      else return error(400, "invalid_command", true);
+    } else return error(400, "invalid_command", true);
+    const result = await deps.store.mutate(session.accountId, body.characterId, body.requestId, request, body.policyVersion);
+    return { status: 200, body: { ok: true, view: result.view, receiptRevision: result.receiptRevision } };
+  } catch (e) {
+    const code = e instanceof Error ? e.message : "";
+    if (code === "choice_loadout_sql_ownership" || code === "choice_loadout_ownership") return error(404, "character_unavailable");
+    if (["choice_loadout_busy", "choice_loadout_stale_revision", "choice_loadout_slot_locked", "choice_loadout_slot_occupied", "choice_loadout_create_validation", "choice_loadout_empty_slot", "choice_loadout_tree_invalid", "choice_loadout_duplicate_node", "choice_loadout_missing_node", "choice_loadout_empty_reset", "choice_loadout_sql_request_id_conflict", "choice_loadout_empty_build_slot", "choice_loadout_ext

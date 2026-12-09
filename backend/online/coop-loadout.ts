@@ -5,6 +5,10 @@ import {noviceItemId,noviceSetFor} from '../../apps/mobile/src/content/novice-se
 import {createCharacter,effectiveStats,newGame} from '../../apps/mobile/src/core/game';
 import {EARLY_LEVEL_FULL_STRENGTH_LEVEL} from '../../apps/mobile/src/core/early-level-scaling';
 import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
+import type {ConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import {projectConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import {readEncounterTreeV2} from './gameplay-tree-authority-v2';
+import type {GameplayServices} from './gameplay';
 import {activeEquipmentBuildStats} from '../../apps/mobile/src/core/equipment-set-runtime';
 import {canonicalGemMetaV1,equippedCanonicalSocketsV1} from '../../apps/mobile/src/core/gem-progression-v1';
 import {summarizeGemLoadoutV1} from '../src/server/equipment/gems/gem-runtime-v1';
@@ -35,13 +39,18 @@ function referenceStats(classId:ClassId){
 
 /** Only call with a state loaded from online_game_states by the trusted server.
  * HTTP callers supply a selection/revision, never this state or its stats. */
-export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version:number):AuthoritativeLoadoutRecord{
+export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version:number,confirmedTree?:ConfirmedTreeEffectsV2):AuthoritativeLoadoutRecord{
  const character=state.character?rebaseCombatCharacter(state.character):null;if(!character)throw new Error('character_required');
  if(!Number.isSafeInteger(version)||version<1)throw new Error('invalid_game_version');
  const definition=CLASSES.find(row=>row.id===character.classId);if(!definition)throw new Error('unknown_class');
  const role=deriveRole(character.classId);
- const kit=launchPlayer(definition.name,25),reference=referenceStats(character.classId),actual=effectiveStats(state),combatScalingLevel=legacyCharacterLevelFromXp(character.xp),levelScale=combatScalingLevel/25;
- const bonus=activeEquipmentBuildStats(state);
+ const kit=launchPlayer(definition.name,25),reference=referenceStats(character.classId),actual=effectiveStats(state,confirmedTree),combatScalingLevel=legacyCharacterLevelFromXp(character.xp),levelScale=combatScalingLevel/25;
+ const bonus=activeEquipmentBuildStats(state),tree=projectConfirmedTreeEffectsV2(confirmedTree);
+ // Ability Power is a marginal tree contribution, not a second application
+ // of the equipment bonus already used by the legacy dungeon kit.
+ const abilityDelta=confirmedTree?actual.abilityDamage-effectiveStats(state).abilityDamage:0;
+ const healingDelta=confirmedTree?actual.healingPower-effectiveStats(state).healingPower:0;
+ const abilityDamagePct=Math.max(0,Math.min(.5,bonus.abilityDamage+abilityDelta));
  // These gems come from the server-loaded character's *equipped* sockets,
  // including unique forged copies. Never accept client-supplied gem effects.
  const equippedGemEntries=equippedCanonicalSocketsV1(state).flatMap(row=>[
@@ -67,7 +76,7 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  if(companionId)assertCompanionIdle(state,companionId,{allowActiveTrial:true});
  const combatCompanion=companionId?companionOwned(state)[companionId]:undefined;
  if(companionId&&!combatCompanion)throw new Error('missing_companion_progress');
- return {accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:combatPowerRating(state).total,combatScalingLevel,
+ return {accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:combatPowerRating(state,confirmedTree).total,combatScalingLevel,
   dungeonUnlocked:true,legalEquipment,capabilities,abilities:structuredClone(kit.abilities),stats:{
    characterId:character.id,classId:character.classId,displayName:character.name,bodyPresentation:character.bodyPresentation??'male',level:character.level,
    ...(combatCompanion?{combatCompanion:structuredClone(combatCompanion)}:{}),
@@ -75,14 +84,14 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
    attackPower:kit.stats.attackPower*actual.attack/reference.attack*levelScale*(1+bonus.power),
    // The bonus is derived from the exact saved equipped copy. Apply only to
    // dungeon healing output; attack Power, consumables and basic strikes stay separate.
-   healingPower:kit.stats.healingPower*actual.attack/reference.attack*levelScale*(1+bonus.potency)*(1+bonus.healingPower),
+   healingPower:kit.stats.healingPower*actual.attack/reference.attack*levelScale*(1+bonus.potency)*Math.max(0,1+bonus.healingPower+healingDelta)+tree.healingFlat*levelScale,
    defense:kit.stats.defense*actual.defense/reference.defense*levelScale,
    accuracy:kit.stats.accuracy*actual.accuracy/reference.accuracy*levelScale,
    evasion:kit.stats.evasion*actual.evasion/reference.evasion*levelScale,
    critChance:kit.stats.critChance+(actual.critChance-reference.critChance),
    haste:kit.stats.haste+(actual.haste-reference.haste),
    // Equipment Ability Damage (class-skill damage only); omitted at 0 so unchanged loadouts keep their hash.
-   ...(bonus.abilityDamage>0?{abilityDamagePct:Math.min(.5,bonus.abilityDamage)}:{}),
+   ...(abilityDamagePct>0?{abilityDamagePct}:{}),
    ...(actual.critMultiplier!==reference.critMultiplier?{critMultiplier:kit.stats.critMultiplier+(actual.critMultiplier-reference.critMultiplier)}:{}),
    ...(effectGems.length?{effectGems}:{}),
   }};
@@ -104,4 +113,10 @@ export function assessOnlineCoopLoadout(record:AuthoritativeLoadoutRecord,syncLe
  const readiness=evaluateRoleReadiness(record.classId,primary,record.capabilities);
  if(!record.legalEquipment){readiness.ready=false;readiness.failures.push('illegal_equipment');}
  return {normalized,readiness};
+}
+
+/** All callers must supply the server-owned save and its matching revision. */
+export async function deriveConfirmedOnlineCoopLoadout(services:Pick<GameplayServices,'rpc'|'statTreeAuthorityFromMs'>,accountId:string,state:GameState,version:number,serverNow?:number){
+ const projection=await readEncounterTreeV2(services,accountId,state,version,serverNow);
+ return deriveOnlineCoopLoadout(accountId,state,version,projection?.effects);
 }

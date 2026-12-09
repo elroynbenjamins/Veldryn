@@ -11,7 +11,7 @@ import {publicCoopRoomOutcome} from '../src/server/coop/qmode-public-projection'
 import {combatantFromVerifiedSnapshot} from '../src/server/combat/snapshot-adapter';
 import {expeditionEncounterPreview} from '../src/server/combat/expedition-combat-service';
 import type {CoopDecisionCommand,CoopRole} from '../src/shared/coop-types';
-import {deriveOnlineCoopLoadout,onlineCoopLoadoutHash,ONLINE_COOP_BALANCE_VERSION} from './coop-loadout';
+import {deriveConfirmedOnlineCoopLoadout,onlineCoopLoadoutHash,ONLINE_COOP_BALANCE_VERSION} from './coop-loadout';
 import {GameplayError,type GameplayServices} from './gameplay';
 import {frostfallRewardScale} from '../src/server/expeditions/frostfall-endurance';
 import {readFrostfallPracticeEventId} from './frostfall-preview-practice';
@@ -21,7 +21,7 @@ interface Game {state:GameState|null;version:number;serverNow:number;liveEvent?:
 interface Echo {profileId:string;sourceAccountId:string;publishedAtMs:number;record:AuthoritativeLoadoutRecord;}
 export interface OnlineEventExpeditionState {run:EventRun;seed:string;liveEventId:string;}
 interface Loaded {stateVersion:number;eventCursor:number;privateState:OnlineEventExpeditionState;clientProjection:unknown;serverNow:number;}
-type Services=Pick<GameplayServices,'rpc'|'randomId'>;
+type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'>;
 export interface OnlineEventExpeditionStartRequest {requestId:string;eventExpeditionId:string;tier?:number;characterId:string;loadoutId:string;loadoutRevision:number;prelaunchPractice?:true;}
 
 const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -88,7 +88,7 @@ export class OnlineEventExpeditionRuntime{
   if(!Number.isInteger(dailyBudget)||dailyBudget<0||dailyBudget>2)throw new GameplayError('event_reward_budget_unavailable',503);
   const practiceOnly=prelaunchPractice||(frostfall&&dailyBudget===0);
   if(!game.state?.character)throw new GameplayError('character_required');
-  const record=deriveOnlineCoopLoadout(accountId,game.state,game.version);
+  const record=await deriveConfirmedOnlineCoopLoadout(this.services,accountId,game.state,game.version,game.serverNow);
   if(record.characterId!==request.characterId||request.loadoutId!=='current')throw new GameplayError('loadout_not_owned',403);
   // A stale preview after unrelated activity must not block an otherwise eligible run.
   // Freeze and validate the current server-derived character, never the preview revision.

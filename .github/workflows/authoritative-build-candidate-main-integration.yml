@@ -13,9 +13,9 @@ jobs:
   reconcile-main:
     if: github.repository == 'elroynbenjamins/Veldryn' && github.ref == 'refs/heads/fix/2-0-authoritative-build-wiring-pass1'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
-      PINNED_MAIN: 'c44143d7152a14348f14e338869b6d4127742e9d'
+      PINNED_MAIN: '1bd4fdbee0f2eac6b998349cd7262bf3f055d31f'
       CANDIDATE_BRANCH: fix/2-0-authoritative-build-wiring-pass1
     steps:
       - uses: actions/checkout@v4
@@ -60,6 +60,11 @@ jobs:
           a,b=blob(head,route),blob(main,route)
           assert a[a.index('export type ActivityLoadoutCategory'):].replace('reviewActivityLoadoutRoute','resolveActivityLoadoutRoute') == b[b.index('export type ActivityLoadoutCategory'):]
           write(route,b.rstrip()+'\n\n/** Compatibility alias for private review callers; identical pure policy. */\nexport const reviewActivityLoadoutRoute=resolveActivityLoadoutRoute;\n')
+          # Both playability sources also match after the independent rename.
+          play='apps/mobile/src/core/playability.ts'
+          a,b=blob(head,play),blob(main,play)
+          assert a.replace('reviewActivityLoadoutRoute','resolveActivityLoadoutRoute')==b
+          write(play,b)
           # Main's Apple production hold and entitlement removal checks must
           # survive. Apply only the candidate's NodeNext mock path correction.
           apple='apps/mobile/tests/apple-native-auth.cjs'
@@ -103,6 +108,26 @@ jobs:
           pnpm --dir backend build:online
           node tools/verify-gameplay-edge.mjs
           node tools/tests/combat-v2-edge-isolation.test.mjs
+          # Bot commits do not retrigger push workflows. Re-run the exact
+          # canonical context test commands on the merged tree BEFORE publishing.
+          pnpm --dir backend exec esbuild review/choice-loadout-shared-engine.test.ts --bundle --platform=node --format=cjs --outfile=choice-shared-engine-test.cjs
+          node backend/choice-shared-engine-test.cjs
+          pnpm --dir backend exec esbuild review/choice-loadout-dungeon-review.test.ts --bundle --platform=node --format=cjs --outfile=choice-dungeon-review-test.cjs
+          node backend/choice-dungeon-review-test.cjs
+          pnpm --dir backend exec esbuild src/server/combat/v2/__tests__/guild-weekly-concurrency-review.ts --bundle --platform=node --format=cjs --outfile=choice-guild-weekly-review-test.cjs
+          node backend/choice-guild-weekly-review-test.cjs
+          pnpm --dir backend exec esbuild review/choice-loadout-world-boss-review.test.ts --bundle --platform=node --format=cjs --outfile=src/server/combat/v2/__tests__/choice-world-boss-review-bundle.cjs
+          node backend/src/server/combat/v2/__tests__/choice-world-boss-review-bundle.cjs
+          pnpm --dir backend exec esbuild review/choice-loadout-party-event-review.test.ts --bundle --platform=node --format=cjs --outfile=choice-party-event-review-test.cjs
+          node backend/choice-party-event-review-test.cjs
+          pnpm --dir backend exec esbuild review/choice-loadout-canonical-context.test.ts --bundle --platform=node --format=cjs --outfile=choice-context-test.cjs
+          node backend/choice-context-test.cjs
+          pnpm --dir backend exec esbuild review/choice-loadout-encounter-ledger.test.ts --bundle --platform=node --format=cjs --external:@electric-sql/pglite --outfile=choice-encounter-ledger-test.cjs
+          node backend/choice-encounter-ledger-test.cjs
+          pnpm --dir backend exec esbuild review/choice-loadout-staging-http.test.ts --bundle --platform=node --format=cjs --outfile=choice-http-test.cjs
+          node backend/choice-http-test.cjs
+          pnpm --dir backend exec esbuild review/choice-loadout-staging-edge.ts --bundle --platform=node --format=esm --external:npm:* --outfile=choice-loadouts-staging/index.ts
+          pnpm --dir backend exec esbuild review/choice-loadout-production-edge.ts --bundle --platform=node --format=esm --external:npm:* --outfile=choice-loadouts/index.ts
           git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
           git diff --cached --check
       - name: Publish only validated candidate merge

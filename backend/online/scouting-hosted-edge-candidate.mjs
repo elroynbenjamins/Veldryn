@@ -25,7 +25,7 @@ if(env('SUPABASE_URL')===staging&&env('SCOUTING_HOSTED_QA_ENABLED')==='true'){
    if(sql==='BEGIN'){
     const identity=await c.query('select current_user::text as role_name,session_user::text as login_name');
     if(identity.rows.length!==1||identity.rows[0].role_name!=='veldryn_scouting_hosted_login'||identity.rows[0].login_name!=='veldryn_scouting_hosted_login')throw Error('scouting_qa_login_identity');
-    await c.query('SET LOCAL ROLE service_role');
+    await c.query('SET LOCAL ROLE veldryn_scouting_hosted_qa');
    }
    return r;
   },release(discard){c.release(discard===true);}};

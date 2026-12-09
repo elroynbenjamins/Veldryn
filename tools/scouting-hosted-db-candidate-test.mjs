@@ -5,7 +5,7 @@ const {createScoutingHostedDatabaseCandidate}=require('../apps/mobile/.core-buil
 function fixture({wrongRole=false,commitUnknown=false,rollbackFails=false}={}){
  const calls=[],released=[];
  const client={async query(sql,params){calls.push([sql,params]);
-  if(sql.startsWith('select current_user'))return {rows:[{role_name:wrongRole?'postgres':'service_role',login_name:'veldryn_scouting_hosted_login'}]};
+  if(sql.startsWith('select current_user'))return {rows:[{role_name:wrongRole?'postgres':'veldryn_scouting_hosted_qa',login_name:'veldryn_scouting_hosted_login'}]};
   if(sql==='COMMIT'&&commitUnknown)throw Error('connection lost');
   if(sql==='ROLLBACK'&&rollbackFails)throw Error('connection lost');
   return {rows:sql==='select $1'?[{value:params[0]}]:[],command:sql};

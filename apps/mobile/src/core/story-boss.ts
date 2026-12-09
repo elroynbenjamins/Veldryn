@@ -139,7 +139,7 @@ export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupG
 export const FALLEN_KNIGHT_SKILL_KITS:Readonly<Record<ClassId,FallenKnightSkillKit>>={
   IRONWARDEN:{damageShare:.08,guard:.55,pressure:2.58,resilience:1.024},
   BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.4832,resilience:1.089},
-  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:2.136,resilience:1.1954},
+  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:2.1339,resilience:1.1978},
   WAYFINDER:{damageShare:.33,strikeTune:1.2,pressure:0.396,resilience:1.935},
   RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:0.4063,resilience:1.995},
   HEXWEAVER:{damageShare:.35,pressure:0.4305,resilience:1.98},

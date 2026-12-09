@@ -3,7 +3,8 @@ import {EFFECT_GEMS_V1,STAT_GEMS_V1,validateGemCatalogV1} from './gem-catalog-v1
 import {combineGemV1,dismantleGemV1,gemCombineSuccessPercentV1,type GemWallet} from './gem-progression-v1';
 import {applyStatGemsV1,summarizeGemLoadoutV1} from './gem-runtime-v1';
 import {MERGED_GEM_DROP_RELEASE_ENABLED,mergedGemSourceCandidate,previewMergedGemSelection} from './gem-acquisition-v2-candidate';
-import {V1_TO_V2_GEM_CONVERSION} from './gem-catalog-v2';
+import {V1_TO_V2_GEM_CONVERSION,STAT_GEMS_V2,EFFECT_GEMS_V2} from './gem-catalog-v2';
+import {resolveMixedGemIdentity,projectMixedStatGem,MIXED_GEM_RUNTIME_RELEASE_ENABLED} from './gem-mixed-runtime-candidate';
 import {GEM_SOURCE_POOLS_V1,buildGemDropsForSourceV1,gemPoolForSourceV1,settleGemSourceV1,validateGemAcquisitionV1} from './gem-acquisition-v1';
 
 assert.equal(STAT_GEMS_V1.length,12);
@@ -119,3 +120,31 @@ for(const source of GEM_SOURCE_POOLS_V1){
 assert.throws(()=>previewMergedGemSelection('unknown',.5));
 for(const roll of [-1,1,NaN,Infinity])assert.throws(()=>previewMergedGemSelection('COP_004',roll));
 console.log('merged gem candidate tests passed (release disabled)');
+
+assert.equal(MIXED_GEM_RUNTIME_RELEASE_ENABLED,false);
+for(const [generation,stats,effects] of [[1,STAT_GEMS_V1,EFFECT_GEMS_V1],[2,STAT_GEMS_V2,EFFECT_GEMS_V2]] as const){
+ for(const [kind,families] of [['stat',stats],['effect',effects]] as const){
+  for(const family of families)for(const grade of [1,2,3,4,5] as const){
+   for(const raw of [false,true]){
+    const itemId=(raw?'raw_gem:':'gem:')+family.familyId+':g'+grade;
+    assert.deepEqual(resolveMixedGemIdentity(itemId),{itemId,generation,kind,familyId:family.familyId,grade,raw});
+   }
+  }
+ }
+}
+for(const family of STAT_GEMS_V1)for(const grade of [1,2,3,4,5] as const)for(let roll=80;roll<=120;roll+=5){
+ const id='gem:'+family.familyId+':g'+grade;
+ const result=projectMixedStatGem(id,roll);
+ assert.deepEqual(result.legacy,[{stat:family.stat,unit:family.unit,value:Math.round(family.values[grade]*roll/100*1e9)/1e9}]);
+ assert.equal(result.identity.itemId,id);assert.equal(result.rollPercent,roll);assert.equal(result.modern.length,0);
+}
+assert.deepEqual(projectMixedStatGem('gem:stat2_fortitude:g5',120).modern,[
+ {stat:'defense_pct',unit:'relative_percent',value:.03},{stat:'ward_pp',unit:'percentage_points',value:.0132}
+]);
+assert.deepEqual(projectMixedStatGem('gem:stat2_potent:g5').modern,[{stat:'ability_power_pct',unit:'relative_percent',value:.014}]);
+assert.deepEqual(projectMixedStatGem('gem:stat2_swift:g5').modern,[{stat:'speed_pp',unit:'percentage_points',value:.015}]);
+assert.equal(projectMixedStatGem('gem:stat_resolute:g5').legacy[0]?.stat,'tenacity');
+assert.equal(projectMixedStatGem('gem:stat_elusive:g5').legacy[0]?.stat,'evasion');
+for(const id of ['raw_gem:stat2_might:g5','gem:effect2_mercy:g5','gem:stat2_unknown:g1','gem:stat2_might:g6'])assert.throws(()=>projectMixedStatGem(id));
+for(const roll of [79,81,121,NaN])assert.throws(()=>projectMixedStatGem('gem:stat2_might:g5',roll));
+console.log('mixed gem identity and stat projection tests passed (release disabled)');

@@ -16,7 +16,7 @@ import {GameButton} from './GameButton';
 
 import {ActionFeedback} from './ActionFeedback';
 import {enhancementFeedback,enhancementPityBonusPct,type EnhancementFeedbackResult} from '../core/visual-feedback';
-import {canonicalGemMetaV1,effectFamilyCopiesV1,formatGemRollRangeV1,formatGemValueV1,recommendedEffectFamiliesV1,resonanceForFamilyV1} from '../core/gem-progression-v1';
+import {canonicalGemMetaV1,effectFamilyCopiesV1,mixedEffectSocketConflictV2,formatGemRollRangeV1,formatGemValueV1,recommendedEffectFamiliesV1,resonanceForFamilyV1} from '../core/gem-progression-v1';
 import {GEM_GRADE_LABEL_V1,GEM_ROLL_MIN_PERCENT_V1,GEM_ROLL_MAX_PERCENT_V1,GEM_ROLL_STEP_PERCENT_V1} from '../content/gems-v1';
 import {gemPouchText} from '../i18n/gem-pouch-ui';
 import {GemArtwork} from './GemArtwork';
@@ -139,7 +139,8 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
   const currentRollPercent=activeSocketKind==='stat'?enhancement.statGemRollPercent:enhancement.effectGemRollPercent;
   const selectedPerfected=Boolean(selectedGem&&selectedGem.id===equippedGemId&&(currentRollPercent??100)>=GEM_ROLL_MAX_PERCENT_V1);
   const selectedLegacyReroll=Boolean(selectedGem&&selectedGem.id===equippedGemId&&!selectedMeta);
-  const selectedBlocked=Boolean(selectedPerfected||selectedLegacyReroll||(selectedMeta&&activeSocketKind==='effect'&&effectFamilyCopiesV1(state,selectedMeta.familyId,itemId)>=3));
+  const selectedConflict=selectedGem&&activeSocketKind==='effect'?mixedEffectSocketConflictV2(state,itemId,selectedGem.id):undefined;
+  const selectedBlocked=Boolean(selectedConflict||selectedPerfected||selectedLegacyReroll||(selectedMeta&&activeSocketKind==='effect'&&effectFamilyCopiesV1(state,selectedMeta.familyId,itemId)>=3));
   const materialCosts=[{id:'gold',name:gt("Gold"),owned:gold,needed:quote.gold},{id:'TEMPERING_DUST',name:gt("Tempering Dust"),owned:dust,needed:quote.dust},
     ...(quote.cores>0?[{id:'TEMPERING_CORE',name:gt("Tempering Cores"),owned:cores,needed:quote.cores}]:[]),
     ...quote.materials.map(material=>({id:material.itemId,name:itemDef(material.itemId).name,owned:combinedQuantity(state,material.itemId),needed:material.quantity}))];
@@ -200,10 +201,11 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
           const recommended=Boolean(rec&&rec.score>0);
           const perfected=gem.id===equippedGemId&&(currentRollPercent??100)>=GEM_ROLL_MAX_PERCENT_V1;
           const oldGemReroll=gem.id===equippedGemId&&!meta;
-          const blocked=Boolean(perfected||oldGemReroll||(meta&&activeSocketKind==='effect'&&effectFamilyCopiesV1(state,meta.familyId,itemId)>=3));
+          const conflict=activeSocketKind==='effect'?mixedEffectSocketConflictV2(state,itemId,gem.id):undefined;
+          const blocked=Boolean(conflict||perfected||oldGemReroll||(meta&&activeSocketKind==='effect'&&effectFamilyCopiesV1(state,meta.familyId,itemId)>=3));
           return <Pressable key={gem.id} accessibilityRole="button" accessibilityState={{selected:selectedGemId===gem.id,disabled:blocked||busy}} onPress={()=>{setSelectedGemId(gem.id);setPendingGemAction(null)}} disabled={blocked||busy} style={[s.compactCandidate,selectedGemId===gem.id&&s.compactCandidateSelected]}>
             <GemArtwork itemId={gem.id} size={44} framed={false}/>
-            <View style={s.flex}><Text numberOfLines={1} style={[s.socketTitle,{color:gemRarity.color}]}>{gem.name}</Text><Text style={s.compactCandidateMeta} numberOfLines={2}>{(meta&&!gemResultDetail(state,gem.id,itemId).startsWith(GEM_GRADE_LABEL_V1[meta.grade])?GEM_GRADE_LABEL_V1[meta.grade]+' · ':'')+gemResultDetail(state,gem.id,itemId)+' · ×'+combinedQuantity(state,gem.id)}</Text>{recommended?<Text style={s.compactRecommended}>{'★ '+gt("Recommended")}</Text>:null}{gem.id===equippedGemId?<Text style={s.compactRecommended}>{gt("Equipped")}{perfected?' · '+gp('Maximum roll'):''}</Text>:null}{oldGemReroll?<Text style={s.missing}>{gp('Reroll unavailable')}</Text>:blocked&&!perfected?<Text style={s.missing}>{gt("Limit")}</Text>:null}</View>
+            <View style={s.flex}><Text numberOfLines={1} style={[s.socketTitle,{color:gemRarity.color}]}>{gem.name}</Text><Text style={s.compactCandidateMeta} numberOfLines={2}>{(meta&&!gemResultDetail(state,gem.id,itemId).startsWith(GEM_GRADE_LABEL_V1[meta.grade])?GEM_GRADE_LABEL_V1[meta.grade]+' · ':'')+gemResultDetail(state,gem.id,itemId)+' · ×'+combinedQuantity(state,gem.id)}</Text>{recommended?<Text style={s.compactRecommended}>{'★ '+gt("Recommended")}</Text>:null}{gem.id===equippedGemId?<Text style={s.compactRecommended}>{gt("Equipped")}{perfected?' · '+gp('Maximum roll'):''}</Text>:null}{oldGemReroll?<Text style={s.missing}>{gp('Reroll unavailable')}</Text>:blocked&&!perfected?<Text style={s.missing}>{conflict==='generation_overlap'?gl('Overlaps an equipped legacy or merged effect.'):gt("Limit")}</Text>:null}</View>
             {perfected?<Text style={s.compactChooseMax}>MAX</Text>:<SelectMark state={gem.id===equippedGemId?'done':selectedGemId===gem.id?'on':'off'}/>}
           </Pressable>
         })}
@@ -246,7 +248,7 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
       <GameButton title={confirmRisk?gt("Confirm attempt"):feedback?.kind==='upgrade_failure'?gt("Try again · ")+totalChancePct+'%':gt("Enhance to")+' +'+quote.targetRank} loading={busy} disabled={!canUpgrade} onPress={attempt}/>
       {!canUpgrade?<Text accessibilityLiveRegion="polite" style={s.reason}>{unavailable}</Text>:<Text style={s.compactFooterHint}>{gt("Rank protected on failure")}</Text>}
     </View>:null}
-    {tab==='gems'&&gemPickerOpen&&pendingGemAction?(()=>{const pending=pendingGemAction;const affordable=combinedQuantity(state,pending.gemId)>0;return <View style={s.actionFooter}><View style={s.gemConfirmActions}><View style={s.flex}><GameButton title={gt("Cancel")} tone="secondary" disabled={busy} onPress={()=>setPendingGemAction(null)}/></View><View style={s.flex}><GameButton title={pending.kind==='reroll'?gp('Confirm reroll'):gt("Confirm replacement")} loading={busy} disabled={!affordable||busy} onPress={()=>void run(async()=>{await onReplace(pending.gemId);if(pending.kind==='reroll')setRerollNotice(gp('Gem consumed. Your best roll was kept.'));setPendingGemAction(null);setGemPickerOpen(false);setSelectedGemId(null)})}/></View></View></View>})():null}
+    {tab==='gems'&&gemPickerOpen&&pendingGemAction?(()=>{const pending=pendingGemAction;const affordable=combinedQuantity(state,pending.gemId)>0;return <View style={s.actionFooter}><View style={s.gemConfirmActions}><View style={s.flex}><GameButton title={gt("Cancel")} tone="secondary" disabled={busy} onPress={()=>setPendingGemAction(null)}/></View><View style={s.flex}><GameButton title={pending.kind==='reroll'?gp('Confirm reroll'):gt("Confirm replacement")} loading={busy} disabled={!affordable||busy||Boolean(activeSocketKind==='effect'&&mixedEffectSocketConflictV2(state,itemId,pending.gemId))} onPress={()=>void run(async()=>{await onReplace(pending.gemId);if(pending.kind==='reroll')setRerollNotice(gp('Gem consumed. Your best roll was kept.'));setPendingGemAction(null);setGemPickerOpen(false);setSelectedGemId(null)})}/></View></View></View>})():null}
     {tab==='gems'&&gemPickerOpen&&!pendingGemAction?<View style={s.actionFooter}>
       <GameButton title={selectedLegacyReroll?gp('Reroll unavailable'):selectedPerfected?gp('Maximum roll'):equippedGemId?(selectedGem?.id===equippedGemId?gp('Improve roll'):gt("Replace gem")):gt("Socket gem")} disabled={!selectedGem||selectedBlocked||busy} loading={busy} onPress={primaryGemAction}/>
     </View>:null}

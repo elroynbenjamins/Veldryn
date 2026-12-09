@@ -30,7 +30,7 @@ export function ownedNewUltraLuxeCollections(state:GameState,scope:ReviewScope,p
  if(state.character?.id!==scope.characterId)return [];
  const a=state.account;
  if(!Array.isArray(projection?.collectionIds))return [];
- return NEW_ULTRA_LUXE_WARDROBE.filter(c=>c.id!=='ascendant-abyssal-majesty'&&reviewGrantAllowsFullSet(projection,scope,c.id)&&a.unlockedProfileBackgroundIds?.includes(c.ids.background)&&a.unlockedProfileBorderIds?.includes(c.ids.border));
+ return NEW_ULTRA_LUXE_WARDROBE.filter(c=>reviewGrantAllowsFullSet(projection,scope,c.id)&&a.unlockedProfileBackgroundIds?.includes(c.ids.background)&&a.unlockedProfileBorderIds?.includes(c.ids.border));
 }
 /** Existing live categories remain unchanged unless the new set is verified and complete.
  * No locked tiles or total-count inflation for non-owners. */
@@ -40,8 +40,8 @@ export function appendOwnedUltraLuxeWardrobe(categories:WardrobeCategory[],state
  const additions:WardrobeRow[]=owned.flatMap<WardrobeRow>(row=>[
   {kind:'scene',id:row.ids.background,name:row.backgroundName,group:'Ascendant',unlocked:true,equipped:c.profileBackgroundId===row.ids.background},
   {kind:'frame',id:row.ids.border,name:row.borderName,group:'Ascendant',unlocked:true,equipped:c.profileBorderId===row.ids.border},
-  {kind:'pet',id:row.ids.pet,name:row.petName,group:'Ascendant',unlocked:true,equipped:c.selectedCosmeticPetId===row.ids.pet},
-  {kind:'title',id:row.titleId,name:row.titleName,group:'Ascendant',unlocked:true,equipped:c.profileTitle===row.titleName},
+  ...(state.account.unlockedCosmeticPetIds?.includes(row.ids.pet)?[{kind:'pet' as const,id:row.ids.pet,name:row.petName,group:'Ascendant',unlocked:true,equipped:c.selectedCosmeticPetId===row.ids.pet}]:[]),
+  ...(state.account.unlockedTitleIds?.includes(row.titleId)?[{kind:'title' as const,id:row.titleId,name:row.titleName,group:'Ascendant',unlocked:true,equipped:c.profileTitle===row.titleName}]:[]),
  ]);
  return categories.map(category=>{
   const rows=additions.filter(row=>row.kind===category.kind&&!category.rows.some(old=>old.id===row.id));

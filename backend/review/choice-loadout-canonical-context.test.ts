@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {compileGameplayTreeV2,readGameplayTreeV2,GAMEPLAY_TREE_CAPS_V2} from '../online/gameplay-tree-authority-v2';
+import choicePolicy from '../src/server/combat/v2/choice-progression-policy.json';
+import {statTreeV2,statTreeRouteV2} from '../../apps/mobile/src/core/stat-tree-concept-v2';
 import {executeGameCommand,validateGameCommand} from '../../apps/mobile/src/core/game-commands';
 import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
 import {projectConfirmedTreeEffectsV2,treeSpeedDeltaV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
@@ -195,6 +198,22 @@ assert.equal(JSON.stringify(equipped),exactBefore);
 console.log('PASS: single-hunt settlement, zero-node parity, immutable replay and stale/foreign/queued reservation rejection');
 console.log('PASS: shared stats and CP attribution for all classes, three actual story-boss simulators, zero-choice parity, frozen replay, one-time mitigation, no gear replacement, stale snapshot rejection');
 async function main(){
+ assert.deepEqual(GAMEPLAY_TREE_CAPS_V2,choicePolicy.caps);
+ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
+  const tree=statTreeV2(classId);
+  for(const node of tree.nodes){
+   const route=statTreeRouteV2(tree,new Set<string>(),node.id);
+   if(route.length>0&&route.length<=59)assert.deepEqual(compileGameplayTreeV2(classId,60,route),compileConstellationV2(classId,60,route));
+  }
+ }
+ const savedRow={accountId:A,characterId:C,gameRevision:9,buildRevision:3,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,nodes};
+ const rpc=async <T>(name:string,args:Record<string,unknown>)=>{assert.equal(name,'read_gameplay_tree_server_v2');assert.deepEqual(args,{p_account_id:A,p_character_id:C,p_expected_version:9});return savedRow as T;};
+ assert.deepEqual((await readGameplayTreeV2(rpc,A,equipped,9))?.effects,effects);
+ await assert.rejects(readGameplayTreeV2(rpc,P,equipped,9),/scope/);
+ await assert.rejects(readGameplayTreeV2(async <T>()=>({...savedRow,gameRevision:8}) as T,A,equipped,9),/read_scope/);
+ await assert.rejects(readGameplayTreeV2(async <T>()=>({...savedRow,nodes:['foreign-node']}) as T,A,equipped,9),/node_identity/);
+ assert.equal(await readGameplayTreeV2(async <T>()=>({...savedRow,buildRevision:null,nodes:null,policyVersion:null}) as T,A,equipped,9),undefined);
+ console.log('PASS: saved tree server projection, all-class compiler parity and stale/foreign/invalid rejection');
  assert.deepEqual(await readCanonicalChoiceCommerceV2(tx,scope,game()),{premiumSlots:1,existingActivitySlotCount:2});
  let activity:ChoiceActivityEvidenceV2={accountId:A,characterId:C,gameRevision:'9',checked:CHOICE_ACTIVITY_GUARDS_V2,busyReason:null};
  const resolve=createCanonicalChoiceContextResolverV2({resolveCombatSlots:async(_tx,e)=>{assert.deepEqual(e.legacyPresetIndices,[4]);assert.equal(e.combatMapping.decision,'unassigned');assert.equal(e.existingActivitySlotCount,2);return [0,1];},readActivity:async()=>activity});

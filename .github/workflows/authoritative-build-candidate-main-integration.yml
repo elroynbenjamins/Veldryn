@@ -86,7 +86,9 @@ jobs:
             git diff --name-only --diff-filter=U | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          git diff --cached --check
+          # Validate candidate changes relative to the merged main baseline.
+          # Existing whitespace from main is not a candidate regression.
+          git diff --cached --check "$PINNED_MAIN"
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -129,7 +131,9 @@ jobs:
           pnpm --dir backend exec esbuild review/choice-loadout-staging-edge.ts --bundle --platform=node --format=esm --external:npm:* --outfile=choice-loadouts-staging/index.ts
           pnpm --dir backend exec esbuild review/choice-loadout-production-edge.ts --bundle --platform=node --format=esm --external:npm:* --outfile=choice-loadouts/index.ts
           git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
-          git diff --cached --check
+          # Validate candidate changes relative to the merged main baseline.
+          # Existing whitespace from main is not a candidate regression.
+          git diff --cached --check "$PINNED_MAIN"
       - name: Publish only validated candidate merge
         run: |
           set -euo pipefail

@@ -33,7 +33,7 @@ function fixture(initial=guest()){
   signInWithIdToken:async credentials=>{f.googleTokenSignIns++;assert.equal(credentials.provider,'google');assert.equal(credentials.token,'google-id-token');assert.equal(credentials.nonce,'fixture-raw-google-nonce');if(f.session)throw Error('Existing guest must link rather than replace its identity');f.server={...verified(),id:'new-google-user',email:'google@example.test',identities:[{provider:'google'}]};f.session=sessionFor(f.server);return {data:{user:copy(f.server)},error:null};},
  };
  const client={auth,from:()=>{throw Error('Account linking must not depend on a profile write');}};
- f.api=load('online/account.ts',{'expo-linking':{createURL:()=> 'veldryn://auth'},'./supabase':{supabase:client},'./google-signin':{requestNativeGoogleIdentity:async()=>{f.googlePickerCalls++;if(f.onGoogleIdentity)await f.onGoogleIdentity();return {idToken:'google-id-token',nonce:'fixture-raw-google-nonce',email:'google@example.test',displayName:'Google Aster'};}},'../core/auth-callback':callback,'../core/auth-account-link':link});
+ f.api=load('online/account.ts',{'expo-linking':{createURL:()=> 'veldryn://auth'},'./supabase':{supabase:client},'./google-signin.js':{requestNativeGoogleIdentity:async()=>{f.googlePickerCalls++;if(f.onGoogleIdentity)await f.onGoogleIdentity();return {idToken:'google-id-token',nonce:'fixture-raw-google-nonce',email:'google@example.test',displayName:'Google Aster'};}},'../core/auth-callback':callback,'../core/auth-account-link':link});
  return f;
 }
 function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};}

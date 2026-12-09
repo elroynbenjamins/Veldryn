@@ -49,7 +49,11 @@ const assetRoot=path.join(root,'..');
 for(const name of ['celestial_crown','draconic_ruby'])verifyWebp(path.join(assetRoot,'shared',name+'.webp'),name,8*1024);
 for(const source of [registry,borderRegistry,draconicRegistry]){
  for(const match of source.matchAll(/require\(['"]\.\.\/\.\.\/assets\/ascendant\/([^'"]+\.webp)['"]\)/g)){
-  const name=match[1];verifyWebp(path.join(assetRoot,name),name,name.includes('_smooth_pose_atlas')?512*1024:128*1024);
+  const name=match[1];
+  // The two approved replacement Draconic frame textures are individually
+  // hash-pinned by next-premium-frame-assets.cjs; preserve every other budget.
+  const refreshedFrame=name==='draconic/throne_of_embers.webp'||name==='draconic/throne_of_embers_standard.webp';
+  verifyWebp(path.join(assetRoot,name),name,refreshedFrame?160*1024:name.includes('_smooth_pose_atlas')?512*1024:128*1024);
  }
 }
 console.log(`Celestial assets: ${files.length} WebPs, ${total} bytes, public rendering available; wardrobe visibility remains ownership-gated.`);

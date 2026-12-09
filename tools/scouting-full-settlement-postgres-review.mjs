@@ -73,6 +73,14 @@ await db.transaction(async sql=>{
 const repo=createScoutingSqlRepositoryReview(db,true);
 const closed=createScoutingSqlRepositoryReview(db);
 assert.throws(()=>closed.snapshot(A,C),/UNAVAILABLE/);
+// Refuse conversion of a still-running legacy activity; no migration rows
+// or XP can be partially persisted. The original state is restored in this fixture.
+const blockedLegacy={...state,activity:{kind:'exploration',targetId:'SCOUT_GREENFIELDS',startedAtMs:0,lastClaimAtMs:0}};
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(blockedLegacy)]);
+await assert.rejects(repo.migrateAccount({accountId:A,nowMs:0}),/legacy_drain_required/);
+assert.equal((await read('select account_id from public.account_exploration_v1 where account_id=$1',[A])).length,0);
+assert.equal((await read('select character_id from public.character_scouting_access_v1 where account_id=$1',[A])).length,0);
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(state)]);
 const beforeMigration=(await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]))[0];
 const migrations=await Promise.all([repo.migrateAccount({accountId:A,nowMs:0}),repo.migrateAccount({accountId:A,nowMs:0})]);
 assert.equal(migrations.filter(x=>!x.alreadyMigrated).length,1);

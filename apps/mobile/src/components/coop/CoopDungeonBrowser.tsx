@@ -136,10 +136,11 @@ function EventExpeditionCard({language,event,onPress}:{language:Language;event:C
  const {styles:s}=useCoopStyles(makeStyles);
  const st=useSocialText(),available=event.status==='available',definition=liveEventDef(event.liveEventId??''),visuals=definition?liveEventVisuals(definition.visualKey):seasonalIdentity(event)?liveEventVisuals('veilbreak'):undefined;
  const accent=expeditionAccent(event),artwork=seasonalDungeonArtwork(event.id,visuals?.heroBackground);
+ const practiceOnly=event.prelaunchPractice===true||event.rewardedClearsRemaining===0;
  return <Pressable accessibilityRole="button" accessibilityLabel={event.name+'. '+(available?ct(language,'browse.available'):event.lockedReason??ct(language,'event.preview'))} onPress={onPress} style={({pressed})=>[s.eventCard,{borderColor:accent,backgroundColor:accent+'13'},pressed&&s.pressed]}>
    <View style={s.cardRow}>
      {artwork?<Image source={artwork} resizeMode="cover" style={s.eventThumb}/>:<View style={[s.eventFallback,{borderColor:accent}]}><Text style={{color:accent,fontSize:24}}>✦</Text></View>}
-     <View style={s.cardCopy}><Text style={[s.eventName,{color:accent}]}>{event.eventName}</Text><Text numberOfLines={2} style={s.compactCardTitle}>{event.name}</Text><Text style={s.compactCardMeta}>{ct(language,'browse.requiresLevel',{level:event.minLevel})} · {event.prelaunchPractice?st('Practice — no rewards'):`${event.rewardMarks} ${definition?.currencyName??accountText(language,'event currency')}`}</Text><Text style={[s.eventStatus,{color:accent}]}>{event.prelaunchPractice||event.rewardedClearsRemaining===0?st('Practice only'):available?event.rewardedClearsRemaining!==undefined?st('{remaining}/2 rewarded clears left',{remaining:event.rewardedClearsRemaining}):st('LIVE'):ct(language,'event.preview')}</Text></View>
+     <View style={s.cardCopy}><Text style={[s.eventName,{color:accent}]}>{event.eventName}</Text><Text numberOfLines={2} style={s.compactCardTitle}>{event.name}</Text><Text style={s.compactCardMeta}>{ct(language,'browse.requiresLevel',{level:event.minLevel})} · {practiceOnly?st('Practice — no rewards'):`${event.rewardMarks} ${definition?.currencyName??accountText(language,'event currency')}`}</Text><Text style={[s.eventStatus,{color:accent}]}>{practiceOnly?st('Practice only'):available?event.rewardedClearsRemaining!==undefined?st('{remaining}/2 rewarded clears left',{remaining:event.rewardedClearsRemaining}):st('LIVE'):ct(language,'event.preview')}</Text></View>
      <Text style={[s.compactChevron,{color:accent}]}>›</Text>
    </View>
  </Pressable>;

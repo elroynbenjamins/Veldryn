@@ -27,11 +27,14 @@ const supplemental={
  EQ2_BP_T4_SPELLTHREAD_ECHO:['fishing'],
 };
 const allTerms=[...stage.recipes.map(r=>r.terms),...overlay.rows.map(r=>r.terms)];
-assert.equal(allTerms.length,487);
+assert.equal(allTerms.length,484);
+assert.deepEqual(overlay.retiredBlueprintIds,["EQ2_BP_T2_WOODLAND_MENDING","EQ2_BP_T3_AMBERGLASS_WARD","EQ2_BP_T3_MIRAGE_PRECISION"]);
+assert.deepEqual(overlay.retiredPieceIds,["EQ2_RARE_T2_WOODLAND_MENDING","EQ2_RARE_T3_AMBERGLASS_WARD","EQ2_RARE_T3_MIRAGE_PRECISION"]);
+assert(allTerms.every(t=>!overlay.retiredBlueprintIds.includes(t.blueprintId)&&!overlay.retiredPieceIds.includes(t.pieceId)));
 const unique=a=>new Set(a).size===a.length;
 assert(unique(allTerms.map(t=>t.pieceId)));assert(unique(allTerms.map(t=>t.recipeId)));
 assert(allTerms.every(t=>!stage.dungeonExclusiveIds.includes(t.pieceId)));
-const blueprintMap=new Map(policy.blueprints.map(b=>[b.blueprintId,{id:b.blueprintId,tier:b.tier,kind:b.kind,pieceIds:[...b.pieceIds].sort(),sourceFamilies:[...b.sourceFamilies],supplementalFamilies:supplemental[b.blueprintId]??[]}]));
+const blueprintMap=new Map(policy.blueprints.filter(b=>!overlay.retiredBlueprintIds.includes(b.blueprintId)).map(b=>[b.blueprintId,{id:b.blueprintId,tier:b.tier,kind:b.kind,pieceIds:[...b.pieceIds].sort(),sourceFamilies:[...b.sourceFamilies],supplementalFamilies:supplemental[b.blueprintId]??[]}]));
 for(const row of overlay.rows){
  const t=row.terms;
  assert(t.blueprintRequired&&t.blueprintId&&!row.mayLearn&&!row.mayDrop&&!row.mayTrade);
@@ -41,10 +44,10 @@ for(const row of overlay.rows){
  }else blueprintMap.set(t.blueprintId,{id:t.blueprintId,tier:t.tier,kind:'individual',pieceIds:[t.pieceId],sourceFamilies:row.sourceFamilies,supplementalFamilies:[]});
 }
 const blueprints=[...blueprintMap.values()].sort((a,b)=>a.id.localeCompare(b.id)).map(b=>({...b,sourceFamilies:[...new Set([...b.sourceFamilies,...b.supplementalFamilies])].sort(),weight:b.kind==='master'?1:3,knowledgeScope:'account_candidate',futureMarket:true,mayDrop:false,mayLearn:false,mayTrade:false}));
-assert.equal(blueprints.length,22);assert.equal(blueprints.filter(b=>b.kind==='master').length,4);
+assert.equal(blueprints.length,19);assert.equal(blueprints.filter(b=>b.kind==='master').length,4);
 const gated=allTerms.filter(t=>t.blueprintRequired);
-assert.equal(gated.length,38);
-assert.equal(blueprints.flatMap(b=>b.pieceIds).length,38);assert(unique(blueprints.flatMap(b=>b.pieceIds)));
+assert.equal(gated.length,35);
+assert.equal(blueprints.flatMap(b=>b.pieceIds).length,35);assert(unique(blueprints.flatMap(b=>b.pieceIds)));
 for(const b of blueprints)for(const id of b.pieceIds){const t=gated.find(x=>x.pieceId===id);assert(t&&t.blueprintId===b.id&&t.tier===b.tier);}
 assert(allTerms.filter(t=>t.tier===1).every(t=>!t.blueprintRequired));
 const rate=(tier,family)=>skills.includes(family)?({2:100,3:90,4:75,5:60})[tier]:({
@@ -70,9 +73,10 @@ for(const tier of [2,3,4,5])for(const family of families){
  });
  poolRows.push({id:'T'+tier+':'+family,tier,family,chancePpm,referenceSeconds:skills.includes(family)?15:null,entries,sources,expectedHoursAny:perHour?1/(chancePpm/1e6*perHour):null,expectedDaysAnyAtThreeChestsPer14Days:perHour?null:14/(3*chancePpm/1e6),enabled:false});
 }
-assert.equal(poolRows.filter(p=>skills.includes(p.family)).length,16);
-assert.equal(poolRows.flatMap(p=>p.sources).length,64);
+assert.deepEqual(poolRows.filter(p=>skills.includes(p.family)).map(p=>p.id),['T2:mining','T2:fishing','T4:mining','T4:woodcutting','T4:fishing','T4:herbalism','T5:mining','T5:woodcutting','T5:fishing','T5:herbalism']);
+assert.equal(poolRows.flatMap(p=>p.sources).length,40);
+assert(poolRows.every(p=>p.entries.every(e=>!overlay.retiredBlueprintIds.includes(e.blueprintId))));
 assert(unique(poolRows.flatMap(p=>p.sources.map(s=>s.id))));
-const body={schema:'eq2-unified-blueprint-review-v2',status:'STAGED_DISABLED_NOT_AUTHORIZED',releaseEnabled:false,baseRecipeDigest:candidateDigest,overlayDigest:digest,blueprints,pools:poolRows,totals:{blueprints:22,gatedPieces:38,ordinaryPieces:449,exclusiveDungeonPieces:29},assumptions:{gathering:'One independent opportunity per 15 seconds of completed credited action time, persistent carry across claims and activities within character/pool.',explorationEventsPerHour:2,hiddenEliteEventsPerHour:6,dungeonChestsPerHour:2,worldBossChestsPer14Days:3,scenarioOnly:true,marketDemandNotModeled:true,ordinaryRarityModifiersExcluded:true}};
+const body={schema:'eq2-unified-blueprint-review-v2',status:'STAGED_DISABLED_NOT_AUTHORIZED',releaseEnabled:false,baseRecipeDigest:candidateDigest,overlayDigest:digest,blueprints,pools:poolRows,scope:'DISABLED_HISTORICAL_BASE_WITH_CURRENT_RARE_OVERLAY',retiredBlueprintIds:overlay.retiredBlueprintIds,totals:{blueprints:19,gatedPieces:35,ordinaryPieces:449,exclusiveDungeonPieces:29},assumptions:{gathering:'One independent opportunity per 15 seconds of completed credited action time, persistent carry across claims and activities within character/pool.',explorationEventsPerHour:2,hiddenEliteEventsPerHour:6,dungeonChestsPerHour:2,worldBossChestsPer14Days:3,scenarioOnly:true,marketDemandNotModeled:true,ordinaryRarityModifiersExcluded:true}};
 writeFileSync(outputPath,JSON.stringify({...body,digest:hash(body)},null,2)+'\n');
-console.log(JSON.stringify({totals:body.totals,pools:poolRows.length,gatheringNodes:64,t5:poolRows.filter(p=>p.tier===5).map(p=>({family:p.family,entries:p.entries.length,hours:p.expectedHoursAny,days:p.expectedDaysAnyAtThreeChestsPer14Days})),releaseEnabled:false},null,2));
+console.log(JSON.stringify({totals:body.totals,pools:poolRows.length,gatheringNodes:40,t5:poolRows.filter(p=>p.tier===5).map(p=>({family:p.family,entries:p.entries.length,hours:p.expectedHoursAny,days:p.expectedDaysAnyAtThreeChestsPer14Days})),releaseEnabled:false},null,2));

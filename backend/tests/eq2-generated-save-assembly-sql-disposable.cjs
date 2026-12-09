@@ -538,7 +538,11 @@ async function main(){
    assert.throws(()=>extendDisabledCoreRareCatalogueQA(catalogue,overlayText,{...pins,overlayDigest:'0'.repeat(64)}),/rare_overlay_digest/);
    for(const {terms} of stage.recipes)assert.deepEqual(expanded.lookup(terms.recipeId),catalogue.lookup(terms.recipeId));
    const ready=overlay.rows.filter(x=>x.trait===null),blocked=overlay.rows.filter(x=>x.trait!==null);
-   assert.equal(ready.length,12);assert.equal(blocked.length,6);
+   assert.equal(ready.length,12);assert.equal(blocked.length,3);
+   assert.deepEqual(overlay.retiredBlueprintIds,["EQ2_BP_T2_WOODLAND_MENDING","EQ2_BP_T3_AMBERGLASS_WARD","EQ2_BP_T3_MIRAGE_PRECISION"]);
+   assert.deepEqual(overlay.retiredPieceIds,["EQ2_RARE_T2_WOODLAND_MENDING","EQ2_RARE_T3_AMBERGLASS_WARD","EQ2_RARE_T3_MIRAGE_PRECISION"]);
+   for(const id of overlay.retiredBlueprintIds)assert.equal(expanded.lookupBlueprint(id),undefined);
+   for(const id of overlay.retiredPieceIds)assert.equal(expanded.lookupPiece(id),undefined);
    for(const row of blocked){assert.equal(expanded.lookup(row.terms.recipeId),undefined);assert.equal(expanded.lookupBlueprint(row.terms.blueprintId),undefined);}
    const owner={accountId:'QA_rare_overlay_account',characterId:'QA_rare_overlay_hero'},stock=new Map();
    for(const row of ready)for(const input of row.terms.inputs){assert.ok(registered.has(input.itemId),'Unregistered rare material '+input.itemId);stock.set(input.itemId,(stock.get(input.itemId)??0)+input.quantity);}
@@ -587,7 +591,7 @@ async function main(){
      else assert.ok(results.every(x=>x.copy===null));
     }
    }
-   report.rareOverlayQA={base:469,additional:12,blockedTraits:6,crafted:12,versionedRolls:true,releaseEnabled:false};
+   report.rareOverlayQA={base:469,additional:12,blockedTraits:3,retiredExcluded:3,crafted:12,versionedRolls:true,releaseEnabled:false};
   }
   report.scoutingBlueprintRollSettlement=true;
   report.landmarkTitleSettlement=true;

@@ -10,7 +10,7 @@ import type {projectChoiceLoadoutsV2} from './choice-loadout-view-review';
 type Store=ReturnType<typeof transactionalChoiceLoadoutsV2>;
 type View=ReturnType<typeof projectChoiceLoadoutsV2>;
 type Reply={status:200;body:{ok:true;view:View;receiptRevision:number|null}}|{status:number;body:{ok:false;error:string;definitive:boolean}};
-type Deps={store:Store;enabled:()=>boolean;authenticate:(token:string)=>Promise<{accountId:string}|null>;eligible:(accountId:string)=>Promise<boolean>};
+type Deps={store:Store;policyVersion?:string;enabled:()=>boolean;authenticate:(token:string)=>Promise<{accountId:string}|null>;eligible:(accountId:string)=>Promise<boolean>};
 const error=(status:number,code:string,definitive=false):Reply=>({status,body:{ok:false,error:code,definitive}});
 const record=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
 const exact=(x:Record<string,unknown>,keys:string[])=>Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
@@ -23,9 +23,10 @@ export async function handlePrivateChoiceLoadoutV2(deps:Deps,authorization:strin
   if(!session||!id(session.accountId))return error(401,'auth_required');
   if(deps.enabled()!==true||await deps.eligible(session.accountId)!==true||deps.enabled()!==true)return error(404,'feature_disabled');
   if(!record(body)||!id(body.characterId))return error(400,'invalid_command',true);
-  if(body.policyVersion!==CHOICE_POLICY_VERSION)return error(409,'policy_changed'); // preserve an uncertain old receipt
+  if(body.policyVersion!==(deps.policyVersion??CHOICE_POLICY_VERSION))return error(409,'policy_changed'); // preserve an uncertain old receipt
   if(exact(body,['characterId','policyVersion'])){
    const result=await deps.store.read(session.accountId,body.characterId);
+   if(result.view.version!==body.policyVersion)return error(409,'policy_changed');
    return {status:200,body:{ok:true,view:result.view,receiptRevision:null}};
   }
   if(!exact(body,['characterId','policyVersion','requestId','request'])||!id(body.requestId)||!record(body.request))return error(400,'invalid_command',true);
@@ -58,7 +59,7 @@ export async function handlePrivateChoiceLoadoutV2(deps:Deps,authorization:strin
    else if((op.kind==='allocate'||op.kind==='refund')&&exact(op,['kind','nodeId'])&&id(op.nodeId))request={...common,action:'tree',operation:{kind:op.kind,nodeId:op.nodeId}};
    else return error(400,'invalid_command',true);
   }else return error(400,'invalid_command',true);
-  const result=await deps.store.mutate(session.accountId,body.characterId,body.requestId,request);
+  const result=await deps.store.mutate(session.accountId,body.characterId,body.requestId,request,body.policyVersion as string);
   return {status:200,body:{ok:true,view:result.view,receiptRevision:result.receiptRevision}};
  }catch(e){
   const code=e instanceof Error?e.message:'';

@@ -25,15 +25,15 @@ grant execute on function private.luxe_badge_snapshot_v1(uuid) to service_role;
 -- Only server-owned preimages are passed here. Recheck all current entitlements before restore.
 create or replace function private.luxe_badge_restore_allowed_v1(p_account_id uuid,p_badge text) returns boolean
 language plpgsql stable security invoker set search_path='' as $$
-declare ent record; tier integer;
+declare identity jsonb; tier integer;
 begin
  if p_badge in ('auto','none') then return true;end if;
  if p_badge in ('vip','vip_plus','supporter','supporter_3m','supporter_6m','supporter_12m') then
-  select * into ent from private.commerce_entitlements_v1(p_account_id);
-  if p_badge='vip' then return coalesce(ent.vip,false) or coalesce(ent.vip_plus,false);end if;
-  if p_badge='vip_plus' then return coalesce(ent.vip_plus,false);end if;
-  tier:=private.supporter_badge_tier_v2(p_account_id);
-  return coalesce(ent.supporter,false) and coalesce(tier,0)>=case p_badge when 'supporter_12m' then 12 when 'supporter_6m' then 6 when 'supporter_3m' then 3 else 1 end;
+  identity:=private.player_badges_v1(p_account_id);
+  if p_badge='vip' then return coalesce((identity->>'vipAvailable')::boolean,false);end if;
+  if p_badge='vip_plus' then return coalesce((identity->>'vipPlusAvailable')::boolean,false);end if;
+  tier:=(identity->>'supporterTierMonths')::integer;
+  return coalesce((identity->>'supporterAvailable')::boolean,false) and coalesce(tier,0)>=case p_badge when 'supporter_12m' then 12 when 'supporter_6m' then 6 when 'supporter_3m' then 3 else 1 end;
  end if;
  return coalesce(p_badge=any(private.player_badge_unlocks_v1(p_account_id)),false);
 end $$;
@@ -62,7 +62,7 @@ begin
   perform 1 from private.player_badge_preferences_v1 where account_id=p_account_id for update;
   prior_badge:=private.luxe_badge_snapshot_v1(p_account_id);
   update private.player_badge_preferences_v1 set equipped_badge_id=badge,featured_badge_ids=array[badge],show_supporter=false where account_id=p_account_id;
-  if private.luxe_badge_snapshot_v1(p_account_id)->>'id' is distinct from badge then raise exception 'LUXE_BADGE_COMMIT_MISMATCH';end if;
+  if private.luxe_badge_snapshot_v1(p_account_id)->>'id' is distinct from badge or private.player_badges_v1(p_account_id)->>'equippedBadgeId' is distinct from badge then raise exception 'LUXE_BADGE_COMMIT_MISMATCH';end if;
   previous_slots:=private.ultra_luxe_undo_slots_v1(previous_game#>'{state,character}')||jsonb_build_object('luxeBadge',prior_badge);
  $equip$);
  anchor:='next_slots:=private.ultra_luxe_undo_slots_v1(result#>''{gameplay,state,character}'');';
@@ -70,7 +70,7 @@ begin
  d:=replace(d,anchor,'next_slots:=private.ultra_luxe_undo_slots_v1(result#>''{gameplay,state,character}'')||jsonb_build_object(''luxeBadge'',private.luxe_badge_snapshot_v1(p_account_id));');
  anchor:='return result||jsonb_build_object(''undoEquipRequestId'',';
  if position(anchor in d)=0 then raise exception 'LUXE_BADGE_READBACK_DRIFT';end if;
- d:=replace(d,anchor,'return result||jsonb_build_object(''badgeSelection'',jsonb_build_object(''accountId'',p_account_id,''selectedId'',private.luxe_badge_snapshot_v1(p_account_id)->>''id''))||jsonb_build_object(''undoEquipRequestId'',');
+ d:=replace(d,anchor,'return result||jsonb_build_object(''badgeSelection'',jsonb_build_object(''accountId'',p_account_id,''selectedId'',coalesce(private.player_badges_v1(p_account_id)->>''equippedBadgeId'',''none'')))||jsonb_build_object(''undoEquipRequestId'',');
  execute d;
 
  d:=pg_get_functiondef(un);

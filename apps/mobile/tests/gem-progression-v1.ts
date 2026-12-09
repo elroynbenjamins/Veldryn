@@ -1,5 +1,5 @@
 import {GEM_FAMILIES_V2} from '../src/content/gems-v2';
-import {MERGED_GEM_FORGE_RELEASE_ENABLED,previewGemRefineRecipeV2,previewGemCombineRecipeV2,mergedGemRecipeKnowledgeIdV2,isMergedGemRecipeUnlockedV2,gemRefineRecipeV1,gemCombineRecipeV1,GEM_COMBINE_COSTS_V1} from '../src/core/gem-progression-v1';
+import {MERGED_GEM_FORGE_RELEASE_ENABLED,mixedEffectSocketConflictV2,previewGemRefineRecipeV2,previewGemCombineRecipeV2,mergedGemRecipeKnowledgeIdV2,isMergedGemRecipeUnlockedV2,gemRefineRecipeV1,gemCombineRecipeV1,GEM_COMBINE_COSTS_V1} from '../src/core/gem-progression-v1';
 import {upgradeGuideText} from '../src/i18n/upgrade-guide';
 import {createCharacter,newGame} from '../src/core/game';
 import {MERGED_GEM_SOCKET_RELEASE_ENABLED,gemSocketKind,equippedCanonicalStatGemBonusesV1,equippedGemBonuses,equippedEffectGemBonuses,gearEnhancement,normalizeEnhancementGemSlots,replaceGem,socketGem,unsocketGem} from '../src/core/equipment-enhancement';
@@ -278,3 +278,40 @@ for(const operation of [socketGem,replaceGem]){
 }
 ok(JSON.stringify(ownedMixed)===beforeBlocked,'Blocked socket cannot alter ownership or equipment');
 console.log('PASS: merged gem custody and socket recognition; new socket writes disabled');
+
+ // Candidate-only modern sockets are injected into a synthetic save; no
+ // release flag is enabled and no real player state is changed.
+const overlapState=createCharacter(newGame(10),'IRONWARDEN','Overlap Tester','male');
+const overlapGear={weapon:'basic_sword',offhand:offhandId,ring:ringId,chest:chestId};
+const socketFixture=(effectGemId:string)=>({rank:0,failures:0,gemIds:[effectGemId],effectGemId,effectGemRollPercent:115});
+const mixedSaved={...overlapState,character:{...overlapState.character!,equipment:overlapGear,gearEnhancements:{
+ basic_sword:socketFixture('gem:effect2_momentum:g5'),
+}}};
+const legacyCandidate='gem:effect_critical_surge:g5',modernCandidate='gem:effect2_momentum:g5';
+ok(mixedEffectSocketConflictV2(mixedSaved,offhandId,legacyCandidate)==='generation_overlap','Legacy socket must not overlap a modern channel');
+ok(!mixedEffectSocketConflictV2(mixedSaved,'basic_sword',legacyCandidate),'Replacing the only conflicting piece is compatible in preview');
+ok(!mixedEffectSocketConflictV2(mixedSaved,offhandId,'gem:effect_mercy:g5'),'Unrelated legacy and modern effects may coexist');
+const legacySaved={...mixedSaved,character:{...mixedSaved.character!,gearEnhancements:{
+ basic_sword:socketFixture('gem:effect_critical_surge:g5'),
+ [offhandId]:socketFixture('gem:effect_momentum:g5'),
+}}};
+ok(mixedEffectSocketConflictV2(legacySaved,'basic_sword',modernCandidate)==='generation_overlap','Replacing one alias must not hide another legacy channel');
+ok(!mixedEffectSocketConflictV2(legacySaved,ringId,legacyCandidate),'Existing distinct legacy effect families remain independent');
+const cappedSaved={...mixedSaved,character:{...mixedSaved.character!,gearEnhancements:{
+ basic_sword:socketFixture(modernCandidate),[offhandId]:socketFixture(modernCandidate),[ringId]:socketFixture(modernCandidate),
+}}};
+ok(mixedEffectSocketConflictV2(cappedSaved,chestId,modernCandidate)==='family_cap','Fourth modern effect copy is incompatible');
+ok(!mixedEffectSocketConflictV2(cappedSaved,ringId,modernCandidate),'Replacing a modern copy at cap does not add a fourth copy');
+let protectedMixed=storePouchGem(mixedSaved,legacyCandidate,2);
+const beforeOverlap=JSON.stringify(protectedMixed);
+let overlapRejected=false;
+try{socketGem(protectedMixed,offhandId,legacyCandidate,.5)}catch(error){overlapRejected=String(error).includes('same effect is already equipped')}
+ok(overlapRejected&&JSON.stringify(protectedMixed)===beforeOverlap&&gemStorageQuantity(protectedMixed,legacyCandidate)===2,'Rejected overlap cannot consume an owned gem or change sockets');
+protectedMixed={...protectedMixed,character:{...protectedMixed.character!,gearEnhancements:{
+ ...protectedMixed.character!.gearEnhancements,[offhandId]:socketFixture('gem:effect_mercy:g5'),
+}}};
+const beforeReplacement=JSON.stringify(protectedMixed);
+overlapRejected=false;
+try{replaceGem(protectedMixed,offhandId,legacyCandidate,.5)}catch(error){overlapRejected=String(error).includes('same effect is already equipped')}
+ok(overlapRejected&&JSON.stringify(protectedMixed)===beforeReplacement&&gemStorageQuantity(protectedMixed,legacyCandidate)===2,'Rejected replacement preserves both the prior installed gem and the candidate');
+console.log('PASS: mixed generation socket compatibility and rejected custody operations; release remains disabled');

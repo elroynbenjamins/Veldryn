@@ -78,13 +78,18 @@ assert.match(src,/questId:'QST_003',status:gather==='claimed'\?'active':'locked'
 assert.match(src,/disabled:gatherDemo!=='idle'/);
 for(const asset of ['items/resources/greenwood_log.webp','items/resources/copper_ore.webp','items/resources/meadow_perch.webp','ingredient-icons-v1/dewleaf.webp'])assert.ok(fs.existsSync(path.join(__dirname,'../assets',asset)),asset);
 const picker=read('src/screens/ClassSelectScreen.tsx');
-assert.match(picker,/__DEV__&&process\.env\.EXPO_PUBLIC_INTRO_V2_CLASS_PRESENTATION==='1'/);
-assert.match(picker,/if\(cinematic&&item.role!==selected.role\)return null/);
-assert.match(picker,/cinematic\?skillsV2PreviewFor\(selected.id\):null/);
+// Public 2.0 class creation uses the approved class presentation; only the
+// isolated walkthrough above remains behind the visual-QA developer gate.
+assert.match(picker,/const candidate=useMemo\(\(\)=>skillsV2PreviewFor\(selected\.id\),\[selected\.id\]\)/);
+assert.match(picker,/if\(item\.role!==selected\.role\)return null/);
+assert.match(picker,/const selectedLocked=lockedRoles\.includes\(selected\.role\)/);
+assert.match(picker,/candidate\.skills\.slice\(0,allSkills\?candidate\.skills\.length:3\)/);
+assert.match(picker,/candidate\.specializations\.map\(/);
 assert.match(picker,/await onSelect\(selected.id,normalizeCharacterName\(name\),LEGACY_BODY\)/);
 assert.match(picker,/if\(submitting.current\)return/);
 assert.match(picker,/if\(selectedLocked\)\{setConfirming\(false\);setStep\('class'\);return;\}/);
-assert.match(picker,/2.0 design preview · not current combat rules/);
+assert.match(picker,/const CLASS_SECTIONS:readonly ClassSection\[\]=\['Overview','Abilities','Builds'\]/);
+assert.match(picker,/disabled=\{saving\|\|locked\}/);
 assert.match(src,/page==='equipmentLesson'&&<IntroEquipmentLessonV2 onClose=\{\(\)=>setPage\('tutorial'\)\}/);
 assert.match(src,/p==='equipmentLesson'\?'tutorial'/);
 const lesson=read('src/dev/IntroEquipmentLessonV2.tsx');

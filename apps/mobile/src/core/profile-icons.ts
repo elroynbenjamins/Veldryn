@@ -36,6 +36,16 @@ export const PROFILE_ICON_CATALOG:readonly ProfileIconCatalogRow[] = [
  ...PROFILE_COSMETIC_PORTRAITS.map(row=>({id:row.id,name:row.name,group:'Cosmetics',source:wave2SetFor('icon',row.id)?'Cosmetics set · Account ownership':'Cosmetics set · Tester access',artworkReady:row.artworkReady})),
  ...DUNGEON_SHOP_PROFILE_ICONS_V1.map(row=>({id:row.id,name:row.name,group:'Dungeon',source:'Dungeon Marks Shop · '+row.region})),
 ];
+/** New standard portraits may be equipped only after an authoritative set grant.
+ * Do not turn artwork readiness into checkout or legacy tester entitlement. */
+export const STANDARD_REWORK_PROFILE_PORTRAITS:readonly ProfileIconCatalogRow[]=[
+ {id:'cosmetic:nightreaver:portrait-female',name:'Nightreaver (Female)',group:'Cosmetics',source:'Cosmetics set · Account ownership',artworkReady:true},
+ {id:'cosmetic:nightreaver:portrait-male',name:'Nightreaver (Male)',group:'Cosmetics',source:'Cosmetics set · Account ownership',artworkReady:true},
+ {id:'cosmetic:amethyst-sanctum:portrait-female',name:'Amethyst Sanctum (Female)',group:'Cosmetics',source:'Cosmetics set · Account ownership',artworkReady:true},
+ {id:'cosmetic:amethyst-sanctum:portrait-male',name:'Amethyst Sanctum (Male)',group:'Cosmetics',source:'Cosmetics set · Account ownership',artworkReady:true},
+ {id:'cosmetic:sunforged-crown:portrait-female',name:'Sunforged Crown (Female)',group:'Cosmetics',source:'Cosmetics set · Account ownership',artworkReady:true},
+ {id:'cosmetic:sunforged-crown:portrait-male',name:'Sunforged Crown (Male)',group:'Cosmetics',source:'Cosmetics set · Account ownership',artworkReady:true},
+];
 export interface ProfileIconEntry {id:string;name:string;group:string;source:string;unlocked:boolean;artworkReady:boolean;selected:boolean;}
 /** Online legacy rosters require the trusted created_at backfill. Offline rosters use
  * their monotonically allocated LOCAL_CHAR ids, never active/featured order. */
@@ -69,13 +79,14 @@ export function profileIconCollection(state:GameState,nowMs=Date.now()):ProfileI
   row.group==='Starter'||(artworkReady&&owned.has(row.id))
   ||(row.monsterId!==undefined&&(state.account.monsterMasteryPoints?.[row.monsterId!]??0)>=10)
   ||(row.bossId!==undefined&&state.defeatedBossIds.includes(row.bossId))}});
- const known=new Set<string>(portraits.map(row=>row.id));
+ const replacementPortraits=STANDARD_REWORK_PROFILE_PORTRAITS.filter(row=>owned.has(row.id)).map(row=>({...row,artworkReady:true,unlocked:true,selected:selected===row.id}));
+ const known=new Set<string>([...portraits,...replacementPortraits].map(row=>row.id));
  const rewards=LIVE_EVENT_CATALOG.flatMap(event=>[...CLASSES.flatMap(c=>event.milestones(c.id).map(row=>row.reward)),...event.shop.map(row=>row.reward),...event.communityMilestones.flatMap(row=>row.reward?[row.reward]:[]),...event.discoveries.map(row=>row.reward)]);
  const frostfallIds=new Set(LIVE_EVENT_CATALOG.filter(event=>event.id===FROSTFALL_2026_EVENT_ID).flatMap(event=>[...CLASSES.flatMap(c=>event.milestones(c.id).map(row=>row.reward)),...event.shop.map(row=>row.reward),...event.communityMilestones.flatMap(row=>row.reward?[row.reward]:[]),...event.discoveries.map(row=>row.reward)]).filter(row=>row.kind==='profile_icon').map(row=>row.id));
  const revealFrostfall=frostfallRewardsDiscoverable(state.account,nowMs);
  const events=[...new Map(rewards.filter(row=>row.kind==='profile_icon'&&!known.has(row.id)&&(!frostfallIds.has(row.id)||owned.has(row.id)||revealFrostfall)).map(row=>[row.id,row])).values()];
  const privateIcons=ownedUltraLuxeIcons(state).map(row=>({...row,group:'Ascendant',source:'Private account grant.',unlocked:true,artworkReady:true,selected:selected===row.id}));
- return [...base,...privateIcons,...portraits,...events.map(row=>({id:row.id,name:row.name,group:'Event',source:'Earned festival reward.',unlocked:owned.has(row.id),artworkReady:EVENT_PROFILE_ICON_ARTWORK_IDS.has(row.id),selected:selected===row.id}))];
+ return [...base,...privateIcons,...portraits,...replacementPortraits,...events.map(row=>({id:row.id,name:row.name,group:'Event',source:'Earned festival reward.',unlocked:owned.has(row.id),artworkReady:EVENT_PROFILE_ICON_ARTWORK_IDS.has(row.id),selected:selected===row.id}))];
 }
 export function canUseProfileIcon(state:GameState,id:string){return PROFILE_ICON_CATALOG.some(row=>row.id===id&&row.group==='Starter')||profileIconCollection(state).some(row=>row.id===id&&row.unlocked);}
 export function selectProfileIcon(state:GameState,id:string):GameState{

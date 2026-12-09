@@ -15,7 +15,7 @@ const otherClassCharacter=createCharacter(newGame(1000),'WAYFINDER','New Wayfind
 check(otherClassCharacter.character!.profileIconId==='class:WAYFINDER','another class starts with its own portrait');
 check(newlyUnlockedProfileIcons(newGame(1000),otherClassCharacter).length===0,'another class starter icon is not announced');
 check(newlyUnlockedProfileIcons(state,otherClassCharacter).length===0,'changing active class does not announce a free class portrait');
-check(profileIconCollection(state).length===17,'catalog includes class, starters, boss, guild, two Veilbreak and three released Dungeon icons');
+check(profileIconCollection(state).length===18,'catalog includes class, starters, boss, two guild portraits, two Veilbreak and three released Dungeon icons');
 const dungeonIcons=profileIconCollection(state).filter(row=>row.group==='Dungeon');
 check(dungeonIcons.length===3,'all three Dungeon portraits are visible');
 for(const icon of dungeonIcons){
@@ -122,3 +122,11 @@ for(const id of ['ascendant-celestial-crown-icon','ascendant-draconic-ruby-icon'
  check(JSON.stringify(effectiveStats(privateSelection))===before,'private icon grants no power');
 }
 console.log('Profile icon selection, ownership, commands and zero-bonus checks passed');
+
+// New rewards cannot be selected until the authoritative account owns the exact ID.
+for(const id of ["guild:guildmaster-female","cosmetic:nightreaver:portrait-female","cosmetic:nightreaver:portrait-male","cosmetic:amethyst-sanctum:portrait-female","cosmetic:amethyst-sanctum:portrait-male","cosmetic:sunforged-crown:portrait-female","cosmetic:sunforged-crown:portrait-male","ascendant-paradox-eternal-portrait-female","ascendant-paradox-eternal-portrait-male","ascendant-sakura-enchantment-portrait-female","ascendant-sakura-enchantment-portrait-male","ascendant-draconic-dominion-portrait-female","ascendant-draconic-dominion-portrait-male","ascendant-stormforged-sovereign-portrait-female","ascendant-stormforged-sovereign-portrait-male"]){
+ check(!canUseProfileIcon(state,id),'unowned new portrait rejected: '+id);
+ const owner={...state,account:{...state.account,unlockedProfileIconIds:[id]}};
+ check(canUseProfileIcon(owner,id),'owned new portrait selectable: '+id);
+ check(selectProfileIcon(owner,id).account.profileIconId===id,'selected account icon persists: '+id);
+}

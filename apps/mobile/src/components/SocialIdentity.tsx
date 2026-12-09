@@ -28,9 +28,7 @@ export function IdentityArtwork({name,accountId,profileIconId,className,portrait
  const atlas=!portrait&&!guild&&!!profileCosmeticPortraitAtlasCell(iconId);
  const source=portrait??(guild?uiIcons.guild:selectedIcon??(classId?profileIconSource(undefined,classId):uiIcons.account));
  const viewportSize=size-6;
- const artworkScale=1;
- const artworkSize=viewportSize*artworkScale;
- return <View accessibilityLabel={tr('{name} identity icon',{name})} style={[s.avatar,{width:size,height:size,borderRadius:Math.max(radii.sm,Math.round(size*.24))}]}>{atlas?<ProfileIcon id={iconId} classId={classId??'IRONWARDEN'} size={viewportSize}/>:artworkScale===1?<Image accessible={false} source={source} resizeMode="contain" style={{width:viewportSize,height:viewportSize}}/>:<View style={{width:viewportSize,height:viewportSize,overflow:'hidden'}}><Image accessible={false} source={source} resizeMode="contain" style={{position:'absolute',width:artworkSize,height:artworkSize,left:(viewportSize-artworkSize)/2,top:(viewportSize-artworkSize)/2}}/></View>}</View>;
+ return <View accessibilityLabel={tr('{name} identity icon',{name})} style={[s.avatar,{width:size,height:size,borderRadius:Math.max(radii.sm,Math.round(size*.24))}]}>{atlas?<ProfileIcon id={iconId} classId={classId??'IRONWARDEN'} size={viewportSize}/>:<Image accessible={false} source={source} resizeMode="contain" style={{width:viewportSize,height:viewportSize}}/>}</View>;
 }
 export function RoleBadge({role}:{role:PartyRole}){
  const language=useGameLanguage(),tr=(source:string,params?:Record<string,string|number>)=>visualText(language,source,params);

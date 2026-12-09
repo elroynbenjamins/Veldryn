@@ -1,5 +1,5 @@
 import {savedLoadoutProtection} from './activity-loadout-protection';
-import {itemDef} from '../content/items';
+import {itemDef,isMergedGemItemId} from '../content/items';
 import {itemRarity,ItemRarity} from './item-rarity';
 import {effectiveOwnedGearRarity,craftedGearInstances,craftedGearQualityMultiplier} from './crafted-gear-instances';
 import {craftedRarityStatMultiplier} from './crafted-gear-rarity';
@@ -36,6 +36,11 @@ export function upgradeGoldCost(itemId:string,targetRank:number,rarity:ItemRarit
 function safeGem(id:unknown){
   if(typeof id!=='string'||!id||id==='RENEWAL_SIGIL')return undefined;
   try{const item=itemDef(id);return item.type==='gem'?item:undefined}catch{return undefined}
+}
+/** Recognition is not authorization. New sockets remain disabled until both combat engines support them. */
+export const MERGED_GEM_SOCKET_RELEASE_ENABLED=false as const;
+function assertGemSocketRelease(gemId:string){
+ if(isMergedGemItemId(gemId)&&!MERGED_GEM_SOCKET_RELEASE_ENABLED)throw new Error('New gem sockets are not available yet');
 }
 export function gemSocketKind(gemId:string):GemSocketKind{
   const gem=safeGem(gemId);if(!gem)throw new Error('That item is not a gem');
@@ -149,6 +154,7 @@ export function attemptEquipmentUpgrade(state:GameState,itemId:string,roll=Math.
 }
 export function socketGem(state:GameState,itemId:string,gemId:string,randomRoll=Math.random()){
   requireEquipped(state,itemId);const gem=safeGem(gemId);if(!gem)throw new Error('That item is not a gem');
+  assertGemSocketRelease(gemId);
   const kind=gemSocketKind(gemId),enhancement=gearEnhancement(state,itemId);
   if(kind==='stat'&&!gem.gemStat&&!canonicalGemMetaV1(gemId))throw new Error('Stat Gems require a primary stat bonus');
   if(kind==='effect'&&!gem.gemEffect&&!canonicalGemMetaV1(gemId))throw new Error('Effect Gems require a combat effect');
@@ -167,6 +173,7 @@ export function unsocketGem(_state:GameState,_itemId:string,_index:number):GameS
 }
 export function replaceGem(state:GameState,itemId:string,gemId:string,randomRoll=Math.random()){
   requireEquipped(state,itemId);const gem=safeGem(gemId);if(!gem)throw new Error('That item is not a gem');
+  assertGemSocketRelease(gemId);
   const kind=gemSocketKind(gemId),enhancement=gearEnhancement(state,itemId),currentId=kind==='stat'?enhancement.statGemId:enhancement.effectGemId;
   if(!currentId)return socketGem(state,itemId,gemId,randomRoll);
   // A second identical gem acts as a grindstone reroll. The consumable is

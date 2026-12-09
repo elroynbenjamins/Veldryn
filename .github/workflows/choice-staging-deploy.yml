@@ -14,15 +14,17 @@ concurrency:
   cancel-in-progress: false
 jobs:
   staging:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'elroynbenjamins/Veldryn' && github.ref == 'refs/heads/qa/choice-staging-verified-save-pilot-20261209'
     environment: supabase-staging
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       PROJECT_REF: iqfmmpvwanvvmxcftfxw
       CHOICE_SMOKE_CONFIRM: ${{ inputs.confirmation }}
-      APPROVED_CANDIDATE_SHA: 2ab51f2c6ca9c27c82e41205bf1b26342de71a2e
-      APPROVED_RUN_ID: '48285503068'
+      APPROVED_CANDIDATE_SHA: c970a4efc0021fe10ab9381bbd3f48465a83cab4
+      APPROVED_RUN_ID: '48330167250'
+      APPROVED_ARTIFACT_ID: '16299035709'
+      APPROVED_ARTIFACT_DIGEST: 'sha256:1f5ac53db81655edfe373c3343f6e2ee7aeb8d4cd0879acc1dd2c5600185c885'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,18 +41,19 @@ jobs:
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN_ID" | jq -e --arg sha "$APPROVED_CANDIDATE_SHA" '.head_sha == $sha and .status == "completed" and .conclusion == "success"' >/dev/null
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN_ID/jobs" | jq -e '[.jobs[] | select(.name == "canonical-context" or .name == "isolated-transport" or .name == "isolated-client" or .name == "isolated-server")] | length == 4 and all(.conclusion == "success")' >/dev/null
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 48285503068
-          name: choice-loadouts-staging-edge
-          path: verified-choice-edge
-      - name: Verify exact downloaded Edge bundle
+      - name: Verify and extract exact successful staging artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          echo '539bdb5c923ee66fe631514c4e88090953cff524fb996c81724b34c62580cc58  verified-choice-edge/index.ts' | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$APPROVED_ARTIFACT_ID" | jq -e --arg digest "$APPROVED_ARTIFACT_DIGEST" --arg sha "$APPROVED_CANDIDATE_SHA" --arg run "$APPROVED_RUN_ID" '.name == "choice-loadouts-staging-edge" and .expired == false and .digest == $digest and .workflow_run.head_sha == $sha and (.workflow_run.id|tostring) == $run' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$APPROVED_ARTIFACT_ID/zip" > verified-choice-edge.zip
+          echo "${APPROVED_ARTIFACT_DIGEST#sha256:}  verified-choice-edge.zip" | sha256sum -c -
+          test "$(unzip -Z1 verified-choice-edge.zip)" = index.ts
           mkdir -p backend/supabase/functions/choice-loadouts-staging
-          cp verified-choice-edge/index.ts backend/supabase/functions/choice-loadouts-staging/index.ts
+          unzip -p verified-choice-edge.zip index.ts > backend/supabase/functions/choice-loadouts-staging/index.ts
+          test -s backend/supabase/functions/choice-loadouts-staging/index.ts
+          sha256sum backend/supabase/functions/choice-loadouts-staging/index.ts >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -19,10 +19,10 @@ const SIX_ONLY_COLLECTIONS=[
 ] as const;
 const ALL_COLLECTIONS=[...ULTRA_LUXE_GRANT_COLLECTIONS,{...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0],nameStyle:'ascendant-abyssal-name'},{...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[1],nameStyle:'ascendant-paradox-name'},...SIX_ONLY_COLLECTIONS] as const;
 function grantRows(includeCandidates:boolean,includeSix=false){return includeCandidates&&includeSix?ALL_COLLECTIONS:includeCandidates?FOUR_COLLECTIONS:ULTRA_LUXE_GRANT_COLLECTIONS;}
-export function ultraLuxeGrantProjection(raw:unknown,includeCandidates=false,includeSix=false){
+export function ultraLuxeGrantProjection(raw:unknown,includeCandidates=false,includeSix=false,independentPetIds?:unknown){
  const ids=new Set(Array.isArray(raw)?raw.filter((id):id is string=>typeof id==='string'):[]);
  const rows=grantRows(includeCandidates,includeSix).filter(row=>ids.has(row.id));
- return {collectionIds:rows.map(row=>row.id),backgrounds:rows.map(row=>row.background),borders:rows.map(row=>row.border),pets:rows.map(row=>row.pet),icons:rows.flatMap(row=>row.icon?[row.icon]:[]),titles:rows.map(row=>row.title),badges:rows.map(row=>row.badge),nameStyles:rows.flatMap(row=>row.nameStyle?[row.nameStyle]:[])};
+ return {collectionIds:rows.map(row=>row.id),backgrounds:rows.map(row=>row.background),borders:rows.map(row=>row.border),pets:independentPetIds===undefined?rows.map(row=>row.pet):ALL_COLLECTIONS.filter(row=>Array.isArray(independentPetIds)&&independentPetIds.includes(row.pet)).map(row=>row.pet),icons:rows.flatMap(row=>row.icon?[row.icon]:[]),titles:rows.map(row=>row.title),badges:rows.map(row=>row.badge),nameStyles:rows.flatMap(row=>row.nameStyle?[row.nameStyle]:[])};
 }
 const privateId=(id:string)=>id.startsWith('ascendant-')||id.startsWith('ascendant_');
 function replacePrivate(existing:readonly string[]|undefined,verified:readonly string[]){
@@ -34,8 +34,8 @@ function allowed(id:string|undefined,owned:readonly string[]){
 /** Rebuild only reserved private IDs, keeping all earned/ordinary cosmetics intact.
  * Pure and idempotent; no auto-equip, currency, CP or other gameplay change.
  * The caller must supply fresh service-only grant rows, not a client payload. */
-export function withVerifiedUltraLuxeGrants(state:GameState,raw:unknown,includeCandidates=false,includeSix=false):GameState{
- const grants=ultraLuxeGrantProjection(raw,includeCandidates,includeSix);
+export function withVerifiedUltraLuxeGrants(state:GameState,raw:unknown,includeCandidates=false,includeSix=false,independentPetIds?:unknown):GameState{
+ const grants=ultraLuxeGrantProjection(raw,includeCandidates,includeSix,independentPetIds);
  const sanitize=(c:CharacterState):CharacterState=>{
   const title=ALL_COLLECTIONS.find(row=>row.titleName.toLowerCase()===c.profileTitle?.trim().toLowerCase());
   return {...c,

@@ -46365,6 +46365,40 @@ function rawGemItemIdV2(familyId, grade) {
 function gemRecipeIdV2(familyId) {
   return `recipe_gem_${familyId}`;
 }
+var V1_TO_V2_GEM_CONVERSION = {
+  stat_might: "stat2_might",
+  stat_vitality: "stat2_vitality",
+  stat_iron: "stat2_fortitude",
+  stat_ward: "stat2_fortitude",
+  stat_precision: "stat2_sharpness",
+  stat_keen: "stat2_ferocity",
+  stat_savage: "stat2_ferocity",
+  stat_piercing: "stat2_sharpness",
+  stat_swift: "stat2_swift",
+  stat_potent: "stat2_potent",
+  stat_elusive: "stat2_swift",
+  stat_resolute: "stat2_potent",
+  effect_momentum: "effect2_momentum",
+  effect_critical_surge: "effect2_momentum",
+  effect_execution: "effect2_execution",
+  effect_opening_strike: "effect2_predator",
+  effect_predator: "effect2_predator",
+  effect_ruin: "effect2_ruin",
+  effect_bulwark: "effect2_bulwark",
+  effect_unyielding: "effect2_bulwark",
+  effect_aegis: "effect2_aegis",
+  effect_last_stand: "effect2_last_stand",
+  effect_retaliation: "effect2_retaliation",
+  effect_mercy: "effect2_mercy",
+  effect_renewal: "effect2_mercy",
+  effect_benediction: "effect2_benediction",
+  effect_shared_resolve: "effect2_benediction",
+  effect_guardians_gift: "effect2_guardians_gift",
+  effect_sustenance: "effect2_sustenance",
+  effect_battle_rhythm: "effect2_cadence",
+  effect_flow: "effect2_cadence",
+  effect_opportunist: "effect2_opportunist"
+};
 
 // ../apps/mobile/src/content/world-boss-gathering-catalog-review.ts
 var WORLD_BOSS_GATHERING_SLOTS = [
@@ -56097,7 +56131,32 @@ function equippedGemSocketsForCutoverV2(state, includeMerged = true) {
 function effectFamilyCopiesV1(state, familyId, excludeEquipmentItemId) {
   return equippedCanonicalSocketsV1(state).filter((row) => row.equipmentItemId !== excludeEquipmentItemId && canonicalGemMetaV1(row.effectGemId ?? "")?.familyId === familyId).length;
 }
+function mixedEffectSocketConflictV2(state, equipmentItemId, gemId) {
+  const familyOf = (id) => {
+    if (!id) return void 0;
+    const legacy = canonicalGemMetaV1(id);
+    if (legacy?.kind === "effect") return { id: legacy.familyId, generation: 1 };
+    const match = /^gem:(effect2_[a-z_]+):g[1-5]$/.exec(id);
+    if (match && gemFamilyV2(match[1])?.kind === "effect") return { id: match[1], generation: 2 };
+    return void 0;
+  };
+  const next = familyOf(gemId);
+  if (!next) return;
+  const sockets = equippedGemSocketsForCutoverV2(state);
+  const target2 = sockets.findIndex((row) => row.equipmentItemId === equipmentItemId);
+  const remaining = sockets.flatMap((row, index) => {
+    if (index === target2) return [];
+    const family = familyOf(row.effectGemId);
+    return family ? [family] : [];
+  });
+  if (remaining.some((f) => f.generation !== next.generation && (f.generation === 1 ? V1_TO_V2_GEM_CONVERSION[f.id] === next.id : V1_TO_V2_GEM_CONVERSION[next.id] === f.id))) return "generation_overlap";
+  if (next.generation === 2 && remaining.filter((f) => f.id === next.id).length >= GEM_EFFECT_RESONANCE_CAP_V1) return "family_cap";
+  return void 0;
+}
 function assertEffectGemEquipAllowedV1(state, equipmentItemId, gemId) {
+  const conflict = mixedEffectSocketConflictV2(state, equipmentItemId, gemId);
+  if (conflict === "generation_overlap") throw new Error("A legacy or merged gem with the same effect is already equipped on another piece.");
+  if (conflict === "family_cap") throw new Error("This Effect Gem family is already at Resonance III (3/3)");
   const meta = canonicalGemMetaV1(gemId);
   if (!meta || meta.kind !== "effect") return;
   const copies = effectFamilyCopiesV1(state, meta.familyId, equipmentItemId);

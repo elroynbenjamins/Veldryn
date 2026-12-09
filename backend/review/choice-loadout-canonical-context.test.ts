@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {executeGameCommand,validateGameCommand} from '../../apps/mobile/src/core/game-commands';
 import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
 import {projectConfirmedTreeEffectsV2,treeSpeedDeltaV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {resolveCanonicalFirstChoiceV2} from './choice-loadout-initializer';
@@ -170,6 +171,25 @@ assert.throws(()=>projectConfirmedHuntSettlementV2(hunting,huntEnd,{fake:1}),/in
 const strong=projectConfirmedHuntSettlementV2(hunting,huntEnd,{attackFlat:100,defenseFlat:200});
 assert.ok(strong.reward.kills>=legacyClaim.reward.kills);
 assert.notDeepEqual(strong.reward,legacyClaim.reward);
+// Use the SAME ordinary command settlement path, not an alternate hunt
+// engine or additional reward transaction. Host wiring must remain separate.
+const claim={type:'claim'};
+const trusted=(effects:Record<string,number>)=>({accountId:A,confirmedTree:{accountId:A,characterId:C,effects}});
+const commandLegacy=executeGameCommand(hunting,claim,huntEnd,{accountId:A});
+assert.deepEqual(executeGameCommand(hunting,claim,huntEnd,trusted({})),commandLegacy);
+const commandBoosted=executeGameCommand(hunting,claim,huntEnd,trusted({attackFlat:100,defenseFlat:200}));
+assert.ok(commandBoosted.reward!.kills>=commandLegacy.reward!.kills);
+assert.notDeepEqual(commandBoosted.reward,commandLegacy.reward);
+assert.deepEqual(executeGameCommand(hunting,claim,huntEnd,trusted({attackFlat:100,defenseFlat:200})),commandBoosted);
+assert.throws(()=>executeGameCommand(hunting,claim,huntEnd,{accountId:P,confirmedTree:{accountId:A,characterId:C,effects}}),/choice_command_scope/);
+assert.throws(()=>executeGameCommand(hunting,claim,huntEnd,{accountId:A,confirmedTree:{accountId:A,characterId:P,effects}}),/choice_command_scope/);
+assert.throws(()=>validateGameCommand({type:'claim',args:{confirmedTree:{attackFlat:100}}}));
+const queued={...hunting,activity:{...hunting.activity!,queueManaged:true}};
+const queuedLegacy=claimActivity(queued,huntEnd);
+assert.deepEqual(claimActivity(queued,huntEnd,undefined,undefined,{}),queuedLegacy);
+const queuedBoosted=claimActivity(queued,huntEnd,undefined,undefined,{attackFlat:100,defenseFlat:200});
+assert.notDeepEqual(queuedBoosted.reward,queuedLegacy.reward);
+console.log('PASS: existing gameplay command and queue settlement consume trusted tree effects, zero-effect parity and foreign/client input rejection');
 assert.equal(JSON.stringify(hunting),huntBefore);
 assert.equal(JSON.stringify(equipped),exactBefore);
 console.log('PASS: single-hunt settlement, zero-node parity, immutable replay and stale/foreign/queued reservation rejection');

@@ -16,7 +16,7 @@ export function prepareMixedGemCombatFromSavedState(state:GameState){
  const channels=buildMixedTriggerChannels(effects);
  // Preserve exact legacy aggregation and rounding rather than using the
  // modern review's higher precision or changing old snapshot hashes.
- const legacy=summarizeGemLoadoutV1(effects.flatMap(copy=>{
+ const legacy:readonly CombatGemEffect[]=summarizeGemLoadoutV1(effects.flatMap(copy=>{
   const id=resolveMixedGemIdentity(copy.itemId);
   if(!id||id.generation!==1)return [];
   return [{equipmentItemId:copy.instanceId,sockets:{effect:{familyId:id.familyId,grade:id.grade,...(copy.rollPercent===undefined?{}:{rollPercent:copy.rollPercent})}}}];

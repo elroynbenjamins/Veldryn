@@ -1,0 +1,97 @@
+# Candidate only. Never deploy or write main.
+name: Scouting 2.0.1 candidate source and Edge reconciliation
+on:
+  push:
+    branches: ['integration/2-0-1-scouting-release-candidate']
+    paths: ['.github/workflows/scouting-release-candidate-reconcile.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: scouting-release-candidate-reconcile
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/integration/2-0-1-scouting-release-candidate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      REVIEWED_MAIN: 6e00f5c2a763b02159de3040018fb8c441d6ec30
+      EXPECTED_MERGE_BASE: d4911b5e7dc1fe20dc17896700664dbf845e6438
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Reconcile reviewed main without discarding authored source changes
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = integration/2-0-1-scouting-release-candidate
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$REVIEWED_MAIN"
+          if git merge-base --is-ancestor "$REVIEWED_MAIN" HEAD; then
+            echo 'Reviewed main already integrated.'; exit 0
+          fi
+          test "$(git merge-base HEAD "$REVIEWED_MAIN")" = "$EXPECTED_MERGE_BASE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git merge --no-ff --no-commit "$REVIEWED_MAIN"; then
+            test "$(git rev-parse MERGE_HEAD)" = "$REVIEWED_MAIN"
+            conflicts=$(git diff --name-only --diff-filter=U)
+            test -n "$conflicts"
+            while IFS= read -r file; do
+              case "$file" in
+                backend/supabase/functions/gameplay/index.ts|backend/supabase/functions/coop/index.ts)
+                  # Generated artifacts only. Rebuild both from reconciled source below.
+                  git checkout --ours -- "$file"; git add "$file" ;;
+                *) echo "Unexpected source conflict: $file"; exit 1 ;;
+              esac
+            done <<< "$conflicts"
+          fi
+          test -z "$(git diff --name-only --diff-filter=U)"
+          git diff --cached --check
+          # Verify the reviewed overlapping authored changes survived.
+          grep -Fq 'projectExplorationSkillRows(state).map' apps/mobile/src/screens/SkillsScreen.tsx
+          grep -Fq 'onNavigate={onNavigateCraftingSource} onOpenCompanions=' apps/mobile/src/screens/SkillsScreen.tsx
+          grep -Fq "import('./google-signin.js')" apps/mobile/src/online/account.ts
+          grep -Fq "import('./apple-signin.js')" apps/mobile/src/online/account.ts
+          for file in apps/mobile/metro.config.js apps/mobile/src/online/account.ts apps/mobile/tests/apple-native-auth.cjs apps/mobile/tests/auth-account-link.cjs; do
+            test "$(git hash-object "$file")" = "$(git rev-parse "$REVIEWED_MAIN:$file")"
+          done
+      - name: Install pinned dependencies and regenerate canonical bundles
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+      - name: Verify and commit candidate only
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = integration/2-0-1-scouting-release-candidate
+          unexpected=$(git diff --name-only | grep -Ev '^backend/supabase/functions/(gameplay|coop)/index\.ts$' || true)
+          test -z "$unexpected"
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+          git diff --cached --check
+          git fetch origin "refs/heads/$GITHUB_REF_NAME:refs/remotes/origin/$GITHUB_REF_NAME" main
+          test "$(git rev-parse "origin/$GITHUB_REF_NAME")" = "$GITHUB_SHA"
+          test "$(git rev-parse origin/main)" = "$REVIEWED_MAIN"
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+            git commit -m 'Merge reviewed main into Scouting candidate and regenerate Edge bundles'
+          elif ! git diff --cached --quiet; then
+            git commit -m 'build(edge): reconcile Scouting candidate bundles'
+          fi
+          git merge-base --is-ancestor "$REVIEWED_MAIN" HEAD
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+          echo "Candidate commit $(git rev-parse HEAD); exact-head CI still required." >> "$GITHUB_STEP_SUMMARY"
+          echo 'No production or staging deployment, migration, or feature activation.' >> "$GITHUB_STEP_SUMMARY"

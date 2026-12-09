@@ -16,7 +16,8 @@ for(const path of ['src/components/OnlineAccountPanel.tsx','src/screens/MoreScre
 assert.ok(auth.includes("entryRecovery?<")&&auth.includes('requestPasswordRecovery(email)'),'Recovery has its own view using the real provider');
 assert.ok(auth.includes("!auth.session?<")&&auth.includes('creating?')&&auth.includes('setCreating(true)')&&auth.includes('setCreating(false)'),'Sign In and Create Account tabs share the real auth state');
 assert.ok(auth.includes('signInWithPassword(email,password)')&&auth.includes('createOnlineAccount(email,password,username)'),'Password entry retains server-backed sign-in and registration');
-assert.ok(auth.includes('googleSignInConfigured')&&auth.includes('signInOrLinkGoogle()'),'Google entry is only shown when configured');
+assert.ok(auth.includes('googleSignInConfigured')&&auth.includes('signInOrLinkGoogle(null)')&&auth.includes('signInOrLinkGoogle(accountId)'),'Google entry is only shown when configured');
+assert.ok(auth.includes('run(()=>signOut(accountId))'),'Sign-out confirmation retains its original account intent');
 assert.ok(auth.includes('!googleLinked&&googleAccountLinkingEnabled&&<GoogleBrandButton')&&auth.includes('googleLinked&&<View style={s.servicePill}'),'Unverified Google account linking is hidden by default without hiding already-linked status');
 assert.ok(auth.includes('googleAccountLinkingEnabled&&<><GoogleBrandButton'),'Signed-out Google login also waits for verified nonce-bound Android builds');
 const googleSignIn=read('src/online/google-signin.ts');

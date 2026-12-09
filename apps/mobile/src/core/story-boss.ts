@@ -139,13 +139,13 @@ export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupG
 export const FALLEN_KNIGHT_SKILL_KITS:Readonly<Record<ClassId,FallenKnightSkillKit>>={
   IRONWARDEN:{damageShare:.08,guard:.55,pressure:2.58,resilience:1.024},
   BASTION:{damageShare:.06,guard:.42,followupGuard:.16,pressure:2.4832,resilience:1.089},
-  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:2.047,resilience:1.2075},
+  DREADGUARD:{damageShare:.10,guard:.45,recoverPrevented:.3,pressure:2.136,resilience:1.2075},
   WAYFINDER:{damageShare:.33,strikeTune:1.2,pressure:0.396,resilience:1.935},
-  RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:0.4158,resilience:1.9},
-  HEXWEAVER:{damageShare:.35,pressure:0.41,resilience:2.07},
-  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:0.4305,resilience:2},
+  RAVAGER:{damageShare:.30,strikeTune:1.12,pressure:0.4063,resilience:1.995},
+  HEXWEAVER:{damageShare:.35,pressure:0.4305,resilience:1.98},
+  KNIFE_DANCER:{damageShare:.35,strikeTune:1.18,pressure:0.4202,resilience:2.1},
   DAWNKEEPER:{damageShare:.18,heal:.8,pressure:1.99,resilience:1.2075},
-  STONECALLER:{damageShare:.26,guard:.5,recoverPrevented:.2,pressure:1.76,resilience:1.23},
+  STONECALLER:{damageShare:.26,guard:.5,recoverPrevented:.2,pressure:1.68,resilience:1.2915},
 };
 
 /** Share of a class's damage that comes from its class skill (0 for unknown classes). */
@@ -204,7 +204,7 @@ export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
   id:'BOSS_002',name:'The Sand Tyrant',level:45,hp:200000,attack:120,defense:60,
   secondary:{accuracy:.93,evasion:.05,critChance:.08,critMultiplier:1.6,haste:.03},
   maxDurationMs:100_000,phase2At:.66,phase3At:.33,
-  pressure:{IRONWARDEN:4.42,BASTION:5.6375,DREADGUARD:3.45,WAYFINDER:.508,RAVAGER:0.546,HEXWEAVER:.515,KNIFE_DANCER:0.5791,DAWNKEEPER:4.18,STONECALLER:2.5745},
+  pressure:{IRONWARDEN:4.42,BASTION:5.6375,DREADGUARD:3.45,WAYFINDER:0.5461,RAVAGER:0.546,HEXWEAVER:.515,KNIFE_DANCER:0.5791,DAWNKEEPER:4.18,STONECALLER:2.5745},
   resilience:{IRONWARDEN:1.3,BASTION:1.01,DREADGUARD:1.19,WAYFINDER:1.65,RAVAGER:1.7737,HEXWEAVER:1.8,KNIFE_DANCER:1.845,DAWNKEEPER:1.357,STONECALLER:1.332},
   basic:{id:'TYRANT_STRIKE',label:'Tyrant Strike',coeff:1,telegraphMs:0},
   heavy:{id:'TYRANT_CHARGE',label:'Tyrant Charge',coeff:1.62,telegraphMs:900},
@@ -232,6 +232,23 @@ export const FROST_WYRM_ENCOUNTER:StoryBossEncounter={
   maxDurationMs:100_000,phase2At:.68,phase3At:.32,
   pressure:{IRONWARDEN:3.827,BASTION:4.233,DREADGUARD:3.8,WAYFINDER:.3086,RAVAGER:.2968,HEXWEAVER:.3268,KNIFE_DANCER:.311,DAWNKEEPER:3.05,STONECALLER:1.75},
   resilience:{IRONWARDEN:.88,BASTION:.79,DREADGUARD:.68,WAYFINDER:1.571,RAVAGER:1.551,HEXWEAVER:1.526,KNIFE_DANCER:1.714,DAWNKEEPER:.82,STONECALLER:.82},
+  basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
+  heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900},
+  collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250},
+  text:{start:'The Frost Wyrm uncoils from the Wyrmspine roost.',
+    phase2Id:'AIRBORNE_HUNT',phase2Telegraph:'The Wyrm takes to the air',phase2Label:'PHASE II · Airborne Hunt',
+    phase3Id:'WYRMSTORM',phase3Telegraph:'The Wyrmstorm closes in',phase3Label:'PHASE III · Wyrmstorm',
+    enrageId:'ICE_PRISON_COLLAPSE',enrageTelegraph:'Every Ice Prison collapses at once.',enrageLabel:'Ice Prison Collapse',
+    victory:'The Frost Wyrm falls.',defeat:'The Wyrmstorm drives you off the Wyrmspine.'},
+};
+
+// Level-60 review only; not selected by the legacy runtime or reservations.
+export const FROST_WYRM_LAUNCH60_CALIBRATION_CANDIDATE:StoryBossEncounter={
+  id:'BOSS_003',name:'Frost Wyrm',level:60,hp:340000,attack:196,defense:96,
+  secondary:{accuracy:.90,evasion:.20,critChance:.14,critMultiplier:1.75,haste:.05},
+  maxDurationMs:100_000,phase2At:.68,phase3At:.32,
+  pressure:{IRONWARDEN:4.2097,BASTION:4.0213,DREADGUARD:3.8,WAYFINDER:0.3163,RAVAGER:0.3116,HEXWEAVER:0.3431,KNIFE_DANCER:0.3266,DAWNKEEPER:3.05,STONECALLER:1.75},
+  resilience:{IRONWARDEN:0.704,BASTION:0.79,DREADGUARD:.68,WAYFINDER:1.4924,RAVAGER:1.4734,HEXWEAVER:1.4497,KNIFE_DANCER:1.714,DAWNKEEPER:.82,STONECALLER:.82},
   basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
   heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900},
   collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250},

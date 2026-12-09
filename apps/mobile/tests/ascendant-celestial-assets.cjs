@@ -12,7 +12,6 @@ const files=[
  'celestial_orrery.webp',
  'celestial_star.webp',
  'celestial_corona.webp',
- 'celestial_fallback_glow.webp',
  'sovereign_badge_32.webp',
  'sovereign_badge_64.webp',
 ];

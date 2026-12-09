@@ -7,7 +7,7 @@ import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../../apps/mobil
 import type {CombatantDefinition} from '../src/server/combat/types';
 import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,type RegionalBossOutcomeV1,type RegionalCombatReplayCueV1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
 import {deriveOnlineCoopLoadout} from './coop-loadout';
-import {readEncounterTreeV2} from './gameplay-tree-authority-v2';
+import {readEncounterTreeV2,encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
 import {deriveRole} from '../src/server/coop/role-readiness';
 import {GameplayError,type GameplayServices} from './gameplay';
 
@@ -116,7 +116,7 @@ export class OnlineRegionalCombatRuntimeV1{
   const role=deriveRole(loadout.classId),snapshot={...loadout.stats,role};
   const storyBoss=STORY_BOSSES_V1[encounter.contentId];
   const extra=storyBoss?{storyBossSnapshot:storyBoss.snapshot(game.state,tonic,tree?.effects),storyBossBalanceVersion:REGIONAL_STORY_BOSS_BALANCE_VERSION,...(tonic?{storyBossTonicId:tonic.id}:{})}:undefined;
-  const store=new RpcRegionalCombatStore(this.services,accountId,tree?.gameRevision);
+  const store=new RpcRegionalCombatStore(this.services,accountId,encounterTreeAuthorityActiveV2(this.services,game.serverNow)?game.version:undefined);
   const reservation=await startRegionalCombatV1({
    store,
    authorizer:{

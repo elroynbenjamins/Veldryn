@@ -142,7 +142,7 @@ const zeroFaith:GameState={...structuredClone(equipped),account:{...equipped.acc
 assert.equal(accountFaithXp(zeroFaith),0);
 assert.equal(faithLevel(zeroFaith),1);
 assert.deepEqual(projectCurrentChoiceExtrasV2(zeroFaith,null).current.faith,{});
-const pet=collectibleCatalogForState(equipped).find(p=>p.kind==='pet'&&p.target==='attack')!;
+const pet=collectibleCatalogForState(equipped).find(p=>p.id==='PET_018'&&p.kind==='pet'&&p.target==='defense')!;
 assert.ok(pet);
 const companionId='UNIT_002';
 const extraState:GameState={...structuredClone(equipped),account:{...equipped.account,faithProgress:{version:1,earnedXp:totalXpAtLevel(90)},
@@ -161,7 +161,8 @@ assert.equal(extra.actor.abilities.filter(a=>a.tags?.includes('combat_companion'
 assert.ok(extra.actor.abilities.some(a=>a.id==='P:'+companionId+':assist'));
 assert.equal(extra.actor.abilities.filter(a=>!a.tags?.includes('combat_companion')).length,1,'assist never consumes a selected class slot');
 assert.equal(extra.evidence.liveStats.attackPower,deriveOnlineCoopLoadout(A,extraState,9).stats.attackPower);
-assert.ok(extra.evidence.liveStats.attackPower>projected.evidence.liveStats.attackPower,'owned and active pet bonuses enter the canonical stat projection');
+assert.ok(extra.evidence.extras.collection.some(row=>row.target==='defense'&&row.ownedAppliedBps===50&&row.activeAppliedBps===500),'owned and active defensive pet bonuses retain their authored values');
+assert.ok(extra.evidence.extras.multipliers.incomingDamageMultiplier<.91,'defensive pet stacks with Eternal Bastion exactly once');
 const explicitPayload={...liveSnapshot,selected:{...liveSnapshot.selected,extras:extra.evidence.extras.current}};
 const {digest:_old,...explicitBody}=explicitPayload;
 const explicit={...explicitBody,digest:enemyV2SnapshotDigest(explicitBody)};

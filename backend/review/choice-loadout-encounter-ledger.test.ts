@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+import {createCharacter,newGame} from '../../apps/mobile/src/core/game';
+import {characterTotalXpAtLevel} from '../../apps/mobile/src/core/progression';
+import {EQ2_GEAR_ITEMS} from '../../apps/mobile/src/content/equipment-v2-items';
+import {draftCraftedGearInstance} from '../../apps/mobile/src/core/crafted-gear-instances';
+import {combatTotalXpForLevelV2} from '../src/server/progression/v2/combat-xp-curve';
+import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
+import {initializeChoiceLoadoutsV2} from '../src/server/combat/v2/choice-loadout-review';
+import {emptyCharacterBuildStateV2} from '../src/server/combat/v2/build-mutations';
+import {transactionalChoiceLoadoutsV2,type ChoiceLoadoutSqlDepsV2} from '../src/server/combat/v2/choice-loadout-sql-review';
+import {projectCanonicalChoiceInventoryV2} from './choice-loadout-canonical-context';
+import {skillIdV2,variantIdV2,specializationIdV2} from '../src/server/combat/v2/skill-catalog';
+import {launchPlayer} from '../src/server/combat/content/launch-combat';
+import {createChoiceEncounterReviewLedgerV2} from './choice-loadout-encounter-ledger';
+import type {CombatV2SqlPool} from '../src/server/combat/v2/solo-reward-transactional-store';
+
+const A='00000000-0000-4000-8000-000000000001',C='00000000-0000-4000-8000-000000000002',B='00000000-0000-4000-8000-000000000003';
+const cls='WAYFINDER' as const,level=25;
+async function main(){
+ const db=new PGlite();
+ try{
+  await db.exec(`create role anon;create role authenticated;create role service_role;
+   create table public.characters(id uuid primary key,account_id uuid not null,class_id text not null,level integer not null);
+   create table public.online_game_states(account_id uuid primary key,character_id uuid,revision bigint not null,state jsonb);
+   insert into public.characters values ('${C}','${A}','${cls}',25);`);
+  await db.exec(readFileSync('docs/2-0/choice-loadout-storage-review.sql','utf8'));
+  await db.exec(readFileSync('docs/2-0/choice-encounter-storage-review.sql','utf8'));
+  const state=createCharacter(newGame(0),cls,'Ledger fixture');const c=state.character!;
+  c.id=C;c.level=level;c.xp=characterTotalXpAtLevel(level);
+  c.classSkills=[{skillId:'marksmanship',xp:combatTotalXpForLevelV2(level),level:1},{skillId:'tracking',xp:0,level:1}];
+  state.account.longTermAccountScopeId=A;
+  const weapon=EQ2_GEAR_ITEMS.find(x=>x.slot==='weapon'&&x.classRestriction===cls&&x.equipmentTier===1)!;
+  const copy=draftCraftedGearInstance({itemId:weapon.id,ownerCharacterId:C,jobId:'ledger-weapon',createdAtMs:0,roll:.4});
+  c.equipment={weapon:weapon.id};c.equipmentInstanceIds={weapon:copy.id};state.account.craftedGearInstances=[copy];
+  await db.query('insert into public.online_game_states values($1::uuid,$2::uuid,9,$3::jsonb)',[A,C,JSON.stringify(state)]);
+  let tail=Promise.resolve();
+  const pool:CombatV2SqlPool={async connect(){const prior=tail;let unlock!:()=>void;tail=new Promise<void>(r=>{unlock=r;});await prior;return{
+   query:async <Row>(sql:string,params:readonly unknown[]=[])=>({rows:(await db.query<Row>(sql,[...params])).rows}),release:unlock};}};
+  const deps:ChoiceLoadoutSqlDepsV2={pool,resolveContext:async(_tx,scope,game)=>{
+   const inventory=projectCanonicalChoiceInventoryV2(game,scope);
+   return {context:{authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,
+    policyVersion:CONSTELLATION_POLICY_VERSION_V2,verified:inventory.verified,catalog:inventory.catalog,allowedSlots:[0]},activityVerified:true as const};
+  },resolveInitial:async(_tx,ctx)=>initializeChoiceLoadoutsV2(ctx,emptyCharacterBuildStateV2(ctx.authenticatedCharacterId))};
+  const choices=transactionalChoiceLoadoutsV2(deps);
+  await choices.mutate(A,C,'create',{action:'create',slot:0,expectedRevision:0,name:'Ledger',selected:{specializationId:specializationIdV2(cls,'Deadeye'),equipment:{weapon:copy.id},activeSkills:[{skillId:skillIdV2(cls,'Windshot'),variantId:variantIdV2(cls,'Windshot','Gale')}],talentRanks:{},signaturePassiveIds:[],capstoneId:null}});
+  await choices.mutate(A,C,'activate',{action:'activate',slot:0,expectedRevision:1});
+  await choices.mutate(A,C,'node1',{action:'tree',slot:0,expectedRevision:2,operation:{kind:'allocate',nodeId:'WAYFINDER:2:t1'}});
+  const ledger=createChoiceEncounterReviewLedgerV2(deps,true);
+  assert.throws(()=>createChoiceEncounterReviewLedgerV2(deps),/disabled/);
+  const foe=launchPlayer('Ravager',level),enemy={...foe,id:'E',team:'enemies' as const,role:'enemy' as const,abilities:[],stats:{...foe.stats,maxHp:100000,attackPower:1},tags:[]};
+  const scope={accountId:A,characterId:C,reservationId:'ledger-1'};
+  const req={...scope,actorId:'P',encounter:{seed:'private-fixed-ledger-seed',enemies:[enemy],maxDurationMs:40_000},enemySources:[{actorId:'E',kitId:'fixture',revision:1,resistanceBps:{}}]};
+  const first=await ledger.reserve(req);assert.equal(first.duplicate,false);assert.equal(first.reservation.source.buildRevision,3);
+  assert.equal((await ledger.reserve(req)).duplicate,true);
+  await assert.rejects(ledger.reserve({...req,encounter:{...req.encounter,seed:'different'}}),/request_conflict/);
+  await assert.rejects(ledger.resolve({...scope,accountId:B}),/ownership/);
+  await choices.mutate(A,C,'node2',{action:'tree',slot:0,expectedRevision:3,operation:{kind:'allocate',nodeId:'WAYFINDER:2:t2'}});
+  await db.exec('update public.online_game_states set revision=10');
+  const retry=await ledger.reserve(req);assert.equal(retry.duplicate,true);assert.deepEqual(retry.reservation,first.reservation);
+  const resolved=await Promise.all([ledger.resolve(scope),ledger.resolve(scope)]);
+  assert.equal(resolved.filter(x=>x.duplicate).length,1);assert.deepEqual(resolved[0].receipt,resolved[1].receipt);
+  assert.equal(resolved[0].receipt.rewardStatus,'not_granted');
+  const q=await db.query('select state,revision::text as revision from public.online_game_states');assert.equal(q.rows[0].revision,'10');
+  assert.deepEqual(q.rows[0].state,JSON.parse(JSON.stringify(state)));
+  assert.equal((await db.query('select * from private.combat_v2_choice_outcomes_review_v1')).rows.length,1);
+  // A database write failure must not create a partial result. Retry after
+  // removing the fault writes exactly one receipt.
+  const second={...req,reservationId:'ledger-2'};await ledger.reserve(second);
+  await db.exec("alter table private.combat_v2_choice_outcomes_review_v1 add constraint qa_fail check(reservation_id<>'ledger-2')");
+  await assert.rejects(ledger.resolve(second));
+  assert.equal((await db.query('select * from private.combat_v2_choice_outcomes_review_v1')).rows.length,1);
+  await db.exec('alter table private.combat_v2_choice_outcomes_review_v1 drop constraint qa_fail');
+  assert.equal((await ledger.resolve(second)).duplicate,false);
+  assert.equal((await ledger.resolve(second)).duplicate,true);
+  // A tampered JSON value retaining the recorded digest cannot settle.
+  const third={...req,reservationId:'ledger-3'};await ledger.reserve(third);
+  await db.query("update private.combat_v2_choice_encounters_review_v1 set payload=jsonb_set(payload,'{input,seed}',to_jsonb('tampered'::text)) where reservation_id=$1",[third.reservationId]);
+  await assert.rejects(ledger.resolve(third),/snapshot_integrity/);
+  assert.equal((await db.query('select * from private.combat_v2_choice_outcomes_review_v1')).rows.length,2);
+  console.log('PASS: locked immutable reservation, exact replay after save/build changes, owner and request scope, atomic unique result, rollback and tamper rejection; no live grants');
+ }finally{await db.close();}
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

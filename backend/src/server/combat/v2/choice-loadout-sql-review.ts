@@ -44,7 +44,7 @@ export type LockedChoiceEncounterV2={
  readonly digest:string;
 };
 export type ChoiceEncounterWriteProofV2=Pick<LockedChoiceEncounterV2,'reservationId'|'accountId'|'characterId'|'gameRevision'|'buildRevision'|'digest'>;
-type EncounterRequest={reservationId:string;actorId:string;persist:(tx:CombatV2RewardSqlTransaction,source:LockedChoiceEncounterV2)=>Promise<ChoiceEncounterWriteProofV2>};
+type EncounterRequest={reservationId:string;actorId:string;persist:(tx:CombatV2RewardSqlTransaction,source:LockedChoiceEncounterV2,game:LockedChoiceGameV2)=>Promise<ChoiceEncounterWriteProofV2>};
 type Row={account_id:string;revision:string;state:ChoiceLoadoutStateV2};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const fail=(code:string):never=>{throw Error('choice_loadout_sql_'+code);};
@@ -108,7 +108,7 @@ export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
     const payload={reservationId:encounter.reservationId,accountId,characterId,gameRevision:game.rows[0].revision,buildRevision:current.builds.revision,selected};
     const digest=enemyV2SnapshotDigest(payload);
     encounterSource={...payload,digest};
-    const proof=await encounter.persist(tx,structuredClone(encounterSource));
+    const proof=await encounter.persist(tx,structuredClone(encounterSource),structuredClone(game.rows[0]));
     if(!proof||proof.reservationId!==payload.reservationId||proof.accountId!==accountId||proof.characterId!==characterId||
      proof.gameRevision!==payload.gameRevision||proof.buildRevision!==payload.buildRevision||proof.digest!==digest)fail('encounter_write_proof');
    }

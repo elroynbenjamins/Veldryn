@@ -1,3 +1,4 @@
+import {luxeIdentityBoxes} from '../../core/luxe-showcase-identity-layout';
 import {useCosmeticMotionPolicy} from '../anim/motion';
 import {useUltraLuxePetReaction,UltraLuxePetReaction} from './UltraLuxePetReaction';
 import {DraconicBorderLight} from './DraconicBorderLight';
@@ -13,7 +14,7 @@ export type DraconicSceneAssets={
  background:ImageSourcePropType;border:ImageSourcePropType;dragon:ImageSourcePropType;
  smoothPoseAtlas?:ImageSourcePropType;flames:ImageSourcePropType;ember:ImageSourcePropType;fallbackGlow:ImageSourcePropType;
 };
-type Props={assets:DraconicSceneAssets;equippedPetId?:string|null;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
+type Props={assets:DraconicSceneAssets;independentPets?:boolean;equippedPetId?:string|null;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
 
 function useEmberClock(active:boolean,reduceMotion:boolean){
  const [clock]=useState(()=>new Animated.Value(0));
@@ -26,13 +27,14 @@ function useEmberClock(active:boolean,reduceMotion:boolean){
  },[running,clock]);
  return {clock,running};
 }
-export function DraconicDominionPreview({assets,equippedPetId,alternatePetSource,petAccessibilityLabel,portrait,identity,badges,guild,fallback,fullSet=false,active=false,reduceMotion=false}:Props){
+export function DraconicDominionPreview({assets,independentPets=false,equippedPetId,alternatePetSource,petAccessibilityLabel,portrait,identity,badges,guild,fallback,fullSet=false,active=false,reduceMotion=false}:Props){
  const [width,setWidth]=useState(0),{fontScale}=useWindowDimensions();
  const supported=draconicStageSupported(width,fontScale),{clock,running}=useEmberClock(active&&supported,reduceMotion);
  const k=width/S.width;
  const pos=(x:number,y:number,w:number,h:number)=>({position:'absolute' as const,left:x*k,top:y*k,width:w*k,height:h*k});
  const box=(b:{x:number;y:number;w:number;h:number})=>pos(b.x,b.y,b.w,b.h);
- const mode=draconicPetMode(equippedPetId,!!alternatePetSource);
+ const mode=independentPets?(alternatePetSource?'alternate':'none'):draconicPetMode(equippedPetId,!!alternatePetSource);
+ const identityBoxes=independentPets?luxeIdentityBoxes(B,!!alternatePetSource):B;
  const reactionEnabled=running&&mode==='matching';
  const {reaction,trigger}=useUltraLuxePetReaction(reactionEnabled);
  const pulse=useMemo(()=>awakeningEnergy(clock,'draconic'),[clock]);
@@ -56,16 +58,16 @@ export function DraconicDominionPreview({assets,equippedPetId,alternatePetSource
      {running?<UltraLuxePetAura clock={clock} scale={k} theme="draconic" particle={assets.ember}/>:null}
      {reactionEnabled?<UltraLuxePetReaction reaction={reaction} scale={k} theme="draconic" particle={assets.ember} glow={assets.fallbackGlow}/>:null}
     </Animated.View>
-   </>:mode==='alternate'&&alternatePetSource?<><Animated.Image source={assets.fallbackGlow} resizeMode="contain" style={[box(B.glow),{opacity:Animated.add(.55,Animated.multiply(idle.glow,.5))}]}/><Animated.Image source={alternatePetSource} resizeMode="contain" style={[box(B.alternate),{transform:[{translateY:idle.lift},{rotate:idle.tilt},{scaleX:idle.scaleX},{scaleY:idle.scaleY}]}]}/></>:null}
+   </>:mode==='alternate'&&alternatePetSource?(independentPets?<Image source={alternatePetSource} resizeMode="contain" style={box(B.alternate)}/>:<><Animated.Image source={assets.fallbackGlow} resizeMode="contain" style={[box(B.glow),{opacity:Animated.add(.55,Animated.multiply(idle.glow,.5))}]}/><Animated.Image source={alternatePetSource} resizeMode="contain" style={[box(B.alternate),{transform:[{translateY:idle.lift},{rotate:idle.tilt},{scaleX:idle.scaleX},{scaleY:idle.scaleY}]}]}/></>):null}
   </View>
   {reactionEnabled?<Pressable accessibilityRole="button" accessibilityLabel={petAccessibilityLabel??'Vharaxis'} onPress={trigger} hitSlop={{top:5*k,bottom:0,left:0,right:0}} style={box(B.dragon)}/>:mode!=='none'&&petAccessibilityLabel?<View accessible accessibilityLabel={petAccessibilityLabel} pointerEvents="none" style={box(mode==='matching'?B.dragon:B.alternate)}/>:null}
-  <View style={[box(B.plate),s.plate]}/>
-  <View style={[box(B.portrait),s.portrait]}>{portrait}</View>
+  <View style={[box(identityBoxes.plate),s.plate]}/>
+  <View style={[box(identityBoxes.portrait),s.portrait]}>{portrait}</View>
   <UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>
-  <View style={[box(B.identity),s.protected]}>{identity}</View>
-  {badges?<View style={[box(B.badges),s.badges]}>{badges}</View>:null}
+  <View style={[box(identityBoxes.identity),s.protected]}>{identity}</View>
+  {badges?<View style={[box(identityBoxes.badges),s.badges]}>{badges}</View>:null}
   </UltraLuxeIdentityMotionProvider>
-  {guild?<View style={[box(B.guild),s.guild]}>{guild}</View>:null}
+  {guild?<View style={[box(identityBoxes.guild),s.guild]}>{guild}</View>:null}
   <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
    <Image source={assets.border} fadeDuration={0} resizeMode="stretch" style={s.fill}/>
    {running?<UltraLuxeRail clock={clock} scale={k} theme="draconic" particle={assets.ember}/>:null}

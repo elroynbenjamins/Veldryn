@@ -27,9 +27,9 @@ import {pityAnticipation} from '../core/progress-anticipation';
 
 type KindFilter='all'|'stat'|'effect';
 const PITY_SOURCES_V1=[
- {id:'COP_004',name:'Sunscar Dungeon I',pityAt:8},{id:'COP_005',name:'Sunscar Dungeon II',pityAt:8},{id:'COP_006',name:'Sunscar Dungeon III',pityAt:8},
- {id:'COP_007',name:'Frostmarch Dungeon I',pityAt:8},{id:'COP_008',name:'Frostmarch Dungeon II',pityAt:8},{id:'COP_009',name:'Frostmarch Dungeon III',pityAt:8},
- {id:'ZONE_007',name:'Sunscar Elite',pityAt:60},{id:'ZONE_008',name:'Sunscar Elite II',pityAt:60},{id:'ZONE_009',name:'Frostmarch Elite',pityAt:60},{id:'ZONE_010',name:'Regional Boss',pityAt:25},
+ {id:'COP_004',name:'Sunscar Dungeon I',pityAt:32},{id:'COP_005',name:'Sunscar Dungeon II',pityAt:32},{id:'COP_006',name:'Sunscar Dungeon III',pityAt:32},
+ {id:'COP_007',name:'Frostmarch Dungeon I',pityAt:32},{id:'COP_008',name:'Frostmarch Dungeon II',pityAt:32},{id:'COP_009',name:'Frostmarch Dungeon III',pityAt:32},
+ {id:'ZONE_007',name:'Sunscar Elite',pityAt:240},{id:'ZONE_008',name:'Sunscar Elite II',pityAt:240},{id:'ZONE_009',name:'Frostmarch Elite',pityAt:240},{id:'ZONE_010',name:'Regional Boss',pityAt:100},
 ] as const;
 const GRADE_ROMAN:Readonly<Record<number,string>>={1:'I',2:'II',3:'III',4:'IV',5:'V'};
 const CATEGORY_LABEL:Readonly<Record<GemFamilyV2['category'],string>>={stat:'STAT',damage:'DAMAGE',defense:'DEFENSE',support:'SUPPORT',hybrid:'HYBRID'};

@@ -78,7 +78,7 @@ function asterfallRawGemDrop(monster:MonsterDef):MonsterDef['drops'][number]|und
       :monster.level>=10
         ?(monster.attack>=monster.defense*1.7?'stat_swift':'stat_iron')
         :(monster.attack>=monster.defense*1.7?'stat_might':'stat_vitality');
-  const chance=monster.level>=20?.006:monster.level>=16?.0055:monster.level>=10?.005:.004;
+  const chance=monster.level>=20?.0015:monster.level>=16?.001375:monster.level>=10?.00125:.001;
   return {itemId:mobileRawGemItemIdV1(familyId,1),chance,min:1,max:1};
 }
 const enhancementDrops=(monster:MonsterDef):MonsterDef['drops']=>{

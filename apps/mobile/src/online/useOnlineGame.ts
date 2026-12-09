@@ -117,7 +117,7 @@ export function useOnlineGame(){
   if(active.current!==repo)throw new Error('Account changed while saving.');
   invalidatePlayerIdentity(repo.accountId);
   const scope={accountId:repo.accountId,characterId:repo.snapshot?.state.character?.id??''};
-  const result=confirmUltraLuxeFullSetReadback(plan,scope,{replayed:next.ultraLuxeFullSetReplayed,gameplay:next,nameSelection:next.ultraLuxeNameSelection});
+  const result=confirmUltraLuxeFullSetReadback(plan,scope,{replayed:next.ultraLuxeFullSetReplayed,gameplay:next,nameSelection:next.ultraLuxeNameSelection,badgeSelection:next.ultraLuxeBadgeSelection});
   if(result!=='confirmed')throw new Error(result==='superseded'?'Full set selection has since changed.':'Full set equip could not be confirmed.');
   return next;
  };

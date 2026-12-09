@@ -15,6 +15,7 @@ export function paradoxBorderTracks(width:number,height:number,showcase=false,fu
  const k=Math.min(showcase?1.42:1,width/340,height/205);
  const q=Math.min(1,width/SAFE.referenceWidth,height/SAFE.referenceHeight);
  const side=showcase?28*k:SAFE.sideRail*q,rail=showcase?34*k:SAFE.horizontalRail*q;
+ // Refreshed edge-aligned art: keep travelling glints on the shallow rails.
  const phase=PARADOX_BORDER_PHASE;
  const pulse=(t:number,o:number)=>.5-.5*Math.cos(2*Math.PI*(3*(t===1?0:t)+o));
  const energy=(t:number)=>showcase?sample(CURVE.phase,CURVE.energy,t):0;
@@ -30,18 +31,18 @@ export function paradoxBorderTracks(width:number,height:number,showcase=false,fu
  const travel=(t:number)=>sample(PARADOX_GLINT_PHASE,[.14,.22,.42,.82,.86,.82,.5,.22,.14,.14],t);
  const glint=(t:number)=>sample(PARADOX_GLINT_PHASE,PARADOX_GLINT_OPACITY,t);
  const halo=(t:number,o:number)=>.20+.49*pulse(t,o)+(.18+(fullSet&&showcase ? .09 : 0))*energy(t);
- const top=showcase?21*k:rail*.58,bottom=showcase?height-13*k:height-rail*.55;
+ const top=showcase?21*k:rail*.58,bottom=showcase?height-19*k:height-rail*.58;
  const tracks=[
-  make('upper-fold','glint',12,'top',t=>width*travel(t),()=>rail*.45,glint),
-  make('lower-fold','glint',10,'bottom',t=>width*(1-travel(t)),()=>height-rail*.4,glint),
+  make('upper-fold','glint',12,'top',t=>width*travel(t),()=>showcase?10*k:rail*.40,glint),
+  make('lower-fold','glint',10,'bottom',t=>width*(1-travel(t)),()=>height-(showcase?10*k:rail*.40),glint),
   make('hourglass-aura','aura',26,'top',()=>width/2,()=>top,t=>halo(t,.12)),
   make('seal-aura','aura',23,'bottom',()=>width/2,()=>bottom,t=>halo(t,.62)),
   make('hourglass-glint','glint',12,'top',()=>width/2,()=>top,t=>halo(t,.12)),
   make('seal-glint','glint',11,'bottom',()=>width/2,()=>bottom,t=>halo(t,.62)),
  ];
  if(showcase)tracks.push(
-  make('left-crystal','aura',17,'left',()=>18*k,()=>103*k,t=>halo(t,.35)),
-  make('right-crystal','aura',17,'right',()=>width-18*k,()=>103*k,t=>halo(t,.85)),
+  make('left-crystal','aura',17,'left',()=>10*k,()=>96*k,t=>halo(t,.35)),
+  make('right-crystal','aura',17,'right',()=>width-10*k,()=>96*k,t=>halo(t,.85)),
  );
  return tracks;
 }

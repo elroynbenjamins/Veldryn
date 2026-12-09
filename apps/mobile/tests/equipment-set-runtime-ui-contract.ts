@@ -32,7 +32,7 @@ ok(game.includes('secondary.incomingPressureMultiplier')&&(game.includes('1-setC
 ok(!game.includes('setCombat.recoveryMultiplier')&&game.includes('OUT_OF_COMBAT_REGEN_FRACTION=.02'),'Passive recovery is fixed and independent of potency; combat stat math remains separate');
 
 ok(character.includes('ACTIVE SET STATS'),'Character stats must surface live set-only combat stats');
-ok(character.includes('label={profileT(language,"Haste")}'),'Character stats must surface Haste');
+ok(character.includes('helpId="speed" label={profileT(language,"Speed")}')&&character.includes('displayPercent(model.stats.haste??0)')&&character.includes('displayPercent(model.stats.evasion??0)'),'The simplified Speed display retains the actual haste and dodge values');
 ok(character.includes('label={profileT(language,"Armor")}')&&character.includes('label={profileT(language,"Ward")}')&&character.includes('label={profileT(language,"Tenacity")}'),'Character stats must surface V33 defensive set stats');
 
 ok(inspect.includes("row.runtime==='live'?gt(\"LIVE\"):it('HOOK')"),'Item inspect must distinguish live thresholds from conditional hooks');

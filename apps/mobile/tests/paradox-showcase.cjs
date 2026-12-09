@@ -96,14 +96,28 @@ const review=read('components/profile/ParadoxReviewScene.tsx');
 assert(review.includes('reviewEnabled=false')&&review.includes("tier==='hidden'")&&review.includes("fullSet={tier==='ascendant'}"));
 const registry=read('theme/paradox-integration-assets.ts');
 const crypto=require('node:crypto');
+function assertStaticAlphaWebp(b,w,h){
+ assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.readUInt32LE(4)+8,b.length);
+ assert.equal(b.toString('ascii',8,12),'WEBP');
+ const kind=b.toString('ascii',12,16);
+ if(kind==='VP8L'){
+  assert.equal(b[20],0x2f,'lossless WebP signature');
+  const bits=b.readUInt32LE(21);
+  assert.equal((bits&0x3fff)+1,w);assert.equal(((bits>>>14)&0x3fff)+1,h);
+  assert.equal((bits>>>28)&1,1,'alpha flag required');assert.equal(bits>>>29,0,'WebP version');
+ }else{
+  assert.equal(kind,'VP8X');assert(b[20]&16,'alpha flag required');assert(!(b[20]&2),'static texture');
+  assert.equal(b.readUIntLE(24,3)+1,w);assert.equal(b.readUIntLE(27,3)+1,h);
+ }
+}
+
 for(const [name,w,h,bytes,sha] of [
- ['fractured_eternity.webp',1020,615,156512,'d8dae670e0b6600997a741c342eb0f8cd2ee1954e85f77c3c1e593bf2f911f90'],
- ['fractured_eternity_standard.webp',1024,576,148942,'bb012ba154a404d018f5c31ad8a5a715c4eca2f1c90f84dc2523d85689bd7d06'],
+ ['fractured_eternity.webp',1020,615,384882,'7f7473ef9d78304e8317e623395d5ebe15b0220f9c11a4e65cdbef59747f0a58'],
+ ['fractured_eternity_standard.webp',1024,576,363108,'e76d06ce55fa07f89bff87b1825cea13c9cd4747f9ed69ed21f5b6479a950b5f'],
 ]){
  const buf=fs.readFileSync(path.join(__dirname,'../assets/ascendant/paradox',name));
  assert.equal(buf.length,bytes);assert.equal(crypto.createHash('sha256').update(buf).digest('hex'),sha);
- assert.equal(buf.toString('ascii',12,16),'VP8X');assert(buf[20]&16);
- assert.equal(1+buf.readUIntLE(24,3),w);assert.equal(1+buf.readUIntLE(27,3),h);
+ assertStaticAlphaWebp(buf,w,h);
  assert(registry.includes(name));
 }
 for(const name of ['PublicProfileScene.tsx','ProfileScenePreview.tsx','profile/ProfileStage.tsx']){

@@ -55534,7 +55534,7 @@ async function prepareSocialEchoCandidates(services, actorAccountId, minimumLeve
 var digest = (value) => createHash4("sha256").update(JSON.stringify(value)).digest("hex");
 var content = ONLINE_COOP_BALANCE_VERSION;
 var projection = (run, version, seed) => ({ ...projectQModeRun(run, "qmode", seed), stateVersion: version, decisionId: run.currentNodeId, decisionRevision: version });
-function settlement(run, version, seed) {
+function qmodeSettlementForRun(run, version, seed) {
   const mapBaseMarks = frozenRunBaseMarks(run), last = run.lastResolution;
   const node = run.graph.nodes.find((row) => row.nodeId === last.nodeId);
   const cleared = run.persistentState.visitedNodeIds.filter((id) => id !== run.graph.bossNodeId).length;
@@ -55635,7 +55635,7 @@ var OnlineQModeRuntime = class {
     const loaded = await this.services.rpc("load_online_qmode_server_v1", { p_account_id: accountId, p_run_id: runId });
     const pending = loaded.privateState.pending;
     if (!pending || loaded.serverNow < pending.resolvesAtMs) return loaded.clientProjection;
-    const run = pending.run, last = run.lastResolution, final = settlement(run, loaded.stateVersion + 1, loaded.privateState.seed);
+    const run = pending.run, last = run.lastResolution, final = qmodeSettlementForRun(run, loaded.stateVersion + 1, loaded.privateState.seed);
     try {
       return await this.services.rpc("finalize_online_qmode_node_server_v1", { p_account_id: accountId, p_run_id: runId, p_expected_version: loaded.stateVersion, p_private_state: { run, seed: loaded.privateState.seed }, p_client_projection: final.projection, p_node_id: last.nodeId, p_result: last.result, p_start_state_hash: pending.startStateHash, p_enhanced_marks: final.enhancedMarks, p_assistance_marks: final.assistanceMarks });
     } catch (error) {
@@ -55691,7 +55691,7 @@ var OnlineQModeRuntime = class {
     const { run: before, seed } = loaded.privateState, repository = new MemoryQModeRunRepository();
     repository.save(before);
     const domain = new QModeService(repository, seed), run = domain.choose({ runId, controllerAccountId: accountId, optionNodeId: request.optionId, boonId: request.boonId });
-    const final = settlement(run, loaded.stateVersion + 2, seed);
+    const final = qmodeSettlementForRun(run, loaded.stateVersion + 2, seed);
     const chosen = run.graph.nodes.find((node) => node.nodeId === request.optionId);
     const duration = chosen?.kind === "boss" ? 1800 : chosen?.kind === "elite" ? 1400 : chosen?.kind === "battle" ? 900 : 0;
     const resolvesAtMs = loaded.serverNow + duration;

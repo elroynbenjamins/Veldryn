@@ -1,5 +1,6 @@
 /** Private 2.0 choice progression. Nothing here mounts a route or verifies real DB ownership. */
 import policy from './choice-progression-policy.json';
+import {CONSTELLATION_POLICY_VERSION_V2,compileConstellationV2} from './stat-tree-constellation-authority';
 import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from './simplified-speed-policy';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import type {CombatInput,CombatantDefinition,DamageType} from '../types';
@@ -55,6 +56,12 @@ export function compileChoiceNodesV2(classId:ClassIdV2,level:number,selected:rea
  for(const n of ids){const row=map.get(n)!;result[row.stat]=(result[row.stat]??0)+row.amount;if(row.tradeoff)result[row.tradeoff.stat]=(result[row.tradeoff.stat]??0)+row.tradeoff.amount;}
  for(const k of Object.keys(result))result[k]=Math.min(caps[k],result[k]);
  return Object.freeze(result);
+}
+/** Version-specific compiler: old review rows never silently become new nodes. */
+export function compileVersionedChoiceNodesV2(version:string,classId:ClassIdV2,level:number,selected:readonly string[]):Nodes{
+ if(version===CONSTELLATION_POLICY_VERSION_V2)return compileConstellationV2(classId,level,selected);
+ if(version===CHOICE_POLICY_VERSION)return compileChoiceNodesV2(classId,level,selected);
+ return fail('policy_version');
 }
 export interface ChoicePlayerSource{
  readonly actorId:string;readonly accountId:string;readonly characterId:string;
@@ -122,8 +129,7 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
   if(matches.length!==1||!p||!id(p.accountId)||!id(p.characterId)||characters.has(p.characterId)||!Number.isSafeInteger(p.revision)||p.revision<1||a.team!=='players'||a.combatV2?.version!==2||
    !Object.hasOwn(CLASS_ROLES_V2,p.classId)||a.role!==CLASS_ROLES_V2[p.classId]||a.classId!==CLASS_NAMES_V2[p.classId]&&a.classId!==p.classId||a.level!==p.level)fail('player_source');
   characters.add(p.characterId);
-  if(p.policyVersion!==CHOICE_POLICY_VERSION)fail('policy_version');
-  const nodes=compileChoiceNodesV2(p.classId,p.level,p.selectedNodeIds);
+  const nodes=compileVersionedChoiceNodesV2(p.policyVersion,p.classId,p.level,p.selectedNodeIds);
   const outgoing:Partial<Record<Channel,number>>={},resistance:Partial<Record<Channel,number>>={};
   const equipment=gear.find(g=>g.actorId===a.id);
   for(const ch of channels){
@@ -139,7 +145,7 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
   profiles.set(a.id,Object.freeze({outgoing:Object.freeze({}),resistance:Object.freeze({...e.resistanceBps}),damageReductionBps:0,retaliationBps:0,ordinaryIds:ordinaryIds(a)}));
  }
  const final={...input,players:compiled},digest=enemyV2SnapshotDigest(final);
- const effectDigest=enemyV2SnapshotDigest({version:CHOICE_POLICY_VERSION,players,enemies,gear,profiles:[...profiles.entries()]});
+ const effectDigest=enemyV2SnapshotDigest({version:players.every(p=>p.policyVersion===CHOICE_POLICY_VERSION)?CHOICE_POLICY_VERSION:CONSTELLATION_POLICY_VERSION_V2,players,enemies,gear,profiles:[...profiles.entries()]});
  let verified=false;try{verified=verify(input,players,enemies,digest,gear,effectDigest)===true;}catch{}
  if(!verified)fail('unverified_source');
  // Scope freezes the compiled digest and derived values, not mutable client input.

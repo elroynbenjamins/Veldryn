@@ -17,3 +17,6 @@ assert.match(read('src/components/IngredientList.tsx'),/accessibilityHint=\{gt\(
 assert.match(codex,/recipes.slice\(0,recipeLimit\)/);
 assert.match(read('src/core/resource-codex.ts'),/kind:'contracts'/);
 const ts=require('typescript');for(const p of ['src/screens/ResourceCodexScreen.tsx','src/components/WorkshopV2.tsx','src/components/RecipeCard.tsx','src/components/IngredientList.tsx','src/components/GatheringActivityList.tsx']){const ast=ts.createSourceFile(p,read(p),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.deepEqual(ast.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')),[],p+' must parse');}
+
+for(const p of ['src/components/ToolRecipeInlinePanel.tsx','src/components/ItemQuickInspect.tsx']){const c=read(p);assert.match(c,/<ResourceCodexDetailSheet embedded/);const ast=ts.createSourceFile(p,c,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.deepEqual(ast.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')),[],p+' must parse');}
+assert.match(codex,/if\(embedded\)return <View/,'Existing native sheets use embedded Codex details, not a second Modal');

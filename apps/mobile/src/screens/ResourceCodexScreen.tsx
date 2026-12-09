@@ -84,8 +84,8 @@ export function ResourceCodexScreen({state,onNavigateSource,onOpenCompanions}:{s
   {activeView==='Resources'&&selected?<ResourceCodexDetailSheet key={selected.id} state={state} itemId={selected.id} onClose={onClose} onNavigateSource={onNavigateSource} onOpenCompanions={onOpenCompanions} onOpenRecipes={id=>{setIngredientFilterId(id);setActiveView('Recipes');}}/>:null}
  </View>;
 }
-/** Shared live Resource Codex sheet. Opening it does not replace the originating screen. */
-export function ResourceCodexDetailSheet({state,itemId,onClose,onNavigateSource,onOpenCompanions,onOpenRecipes}:{state:GameState;itemId:string;onClose:()=>void;onNavigateSource?:(destination:WorkingTowardDestination)=>void;onOpenCompanions?:()=>void;onOpenRecipes?:(itemId:string)=>void}){
+/** Shared live Resource Codex detail. Embedded mode uses the host's existing scroll/modal surface. */
+export function ResourceCodexDetailSheet({state,itemId,onClose,onNavigateSource,onOpenCompanions,onOpenRecipes,embedded=false}:{state:GameState;itemId:string;embedded?:boolean;onClose:()=>void;onNavigateSource?:(destination:WorkingTowardDestination)=>void;onOpenCompanions?:()=>void;onOpenRecipes?:(itemId:string)=>void}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),language=state.settings.language;
  const a=useCallback((value:string)=>accountText(language,value),[language]);
  const [showRecipes,setShowRecipes]=useState(false),[recipeLimit,setRecipeLimit]=useState(12);
@@ -95,10 +95,8 @@ export function ResourceCodexDetailSheet({state,itemId,onClose,onNavigateSource,
  const details=selected?resourceCodexUse(selected):'';
  const recipes=useMemo(()=>recipeCodexUsesIngredient(itemId,state.character?.classId),[itemId,state.character?.classId]);
  const sellValue=selected&&!selected.virtual?ITEMS.find(item=>item.id===selected.id)?.value:undefined;
- if(!selected)return <GameModalSurface visible presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={onClose}><GameModalHeader domain="gathering" title={ITEMS.find(item=>item.id===itemId)?.name??a('Resource Codex')} onClose={onClose}/><View style={s.detail}><Text style={s.body}>{a('No confirmed source is currently listed for this resource.')}</Text></View></GameModalSurface>;
- return <GameModalSurface visible presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={onClose}>
-   <GameModalHeader domain="gathering" eyebrow={a(selected.companionRelated?'Companions':selected.category).toLocaleUpperCase(language)} title={resourceName(language,selected)} onClose={onClose}/>
-   <ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.detail} showsVerticalScrollIndicator={false}>
+ const header=<GameModalHeader domain="gathering" eyebrow={selected?a(selected.companionRelated?'Companions':selected.category).toLocaleUpperCase(language):undefined} title={selected?resourceName(language,selected):ITEMS.find(item=>item.id===itemId)?.name??a('Resource Codex')} onClose={onClose}/>;
+ const body=selected?<>
     <View style={s.hero}>
      <View style={[s.heroArt,{borderColor:rarityMeta(selected.rarity).color}]}><ResourceArt entry={selected} size={64}/></View>
      <View style={s.heroCopy}><Text style={[s.detailRarity,{color:rarityNameColor(selected.rarity,C.dark,C.text)}]}>{codexText(language,rarityMeta(selected.rarity).label)}</Text><Text style={s.owned}>{a('Owned')}: {quantity.toLocaleString(language)}</Text><Text style={s.muted}>{a('Includes Inventory, Bank and companion storage')}</Text>{sellValue!==undefined?<Text style={s.muted}>{itemDetailText(language,'Sell value · {gold} gold each',{gold:sellValue.toLocaleString(language)})}</Text>:null}</View>
@@ -115,8 +113,12 @@ export function ResourceCodexDetailSheet({state,itemId,onClose,onNavigateSource,
     {showRecipes&&!onOpenRecipes?recipes.slice(0,recipeLimit).map(entry=><Pressable key={entry.id} accessibilityRole="button" accessibilityState={{disabled:!onNavigateSource}} disabled={!onNavigateSource} onPress={()=>{onClose();onNavigateSource?.(recipeCodexDestination(entry));}} style={s.source}><View style={s.sourceCopy}><Text style={s.sourceTitle}>{codexText(language,entry.name)}</Text><Text style={s.sourceDetail}>{entry.recipe.inputs.filter(input=>input.itemId===selected.id).reduce((sum,input)=>sum+input.quantity,0)} × {resourceName(language,selected)} · {codexText(language,entry.skillId)} {a('Level')} {entry.level}</Text></View>{onNavigateSource?<UiIcon name="next" size={18}/>:null}</Pressable>):null}
     {showRecipes&&!onOpenRecipes&&recipes.length>recipeLimit?<Pressable accessibilityRole="button" onPress={()=>setRecipeLimit(n=>n+12)} style={s.secondaryAction}><Text style={s.secondaryText}>{a('Show more')} · {recipes.length-recipeLimit}</Text></Pressable>:null}
     {selected.companionRelated&&onOpenCompanions?<Pressable accessibilityRole="button" onPress={()=>{onClose();onOpenCompanions();}} style={s.secondaryAction}><UiIcon name="companions" size={22}/><Text style={s.secondaryText}>{a('Open Companions')}</Text></Pressable>:null}
-   </ScrollView>
-  </GameModalSurface>;
+ </>:<Text style={s.body}>{a('No confirmed source is currently listed for this resource.')}</Text>;
+ if(embedded)return <View style={s.embeddedDetail}>{header}<View style={s.embeddedBody}>{body}</View></View>;
+ return <GameModalSurface visible presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={onClose}>
+  {header}
+  <ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.detail} showsVerticalScrollIndicator={false}>{body}</ScrollView>
+ </GameModalSurface>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  screen:{flex:1,backgroundColor:C.bg},
@@ -139,6 +141,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  pressed:{opacity:.72},
  empty:{alignItems:'center',justifyContent:'center',padding:24,gap:12},
  detail:{padding:spacing.md,gap:11,paddingBottom:30},
+ embeddedDetail:{borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.bg,padding:spacing.sm,gap:8},embeddedBody:{gap:10},
  hero:{flexDirection:'row',alignItems:'center',gap:14,backgroundColor:C.panel,padding:12,borderWidth:1,borderColor:C.line,borderRadius:radii.md},
  heroArt:{width:74,height:74,backgroundColor:C.panel2,borderWidth:1,borderRadius:radii.md,alignItems:'center',justifyContent:'center'},
  heroCopy:{flex:1,gap:4},detailRarity:{fontSize:13,fontWeight:'700'},

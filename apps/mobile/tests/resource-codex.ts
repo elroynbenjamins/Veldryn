@@ -64,3 +64,7 @@ assert(recipeCodexUsesIngredient('RUNEBOUND_CORE').some(entry=>entry.outputId.st
 
 assert(!resourceCodexSources(highState,coreEntry).some(source=>source.title==='Legendary weekly quest'),'Unrolled quest rarities must not be advertised');
 for(const entry of entries){const sources=resourceCodexSources(highState,entry);assert(sources.every(source=>!!source.title&&!!source.detail),'Incomplete source row: '+entry.id);assert(new Set(sources.map(source=>source.kind+':'+source.title+':'+source.detail)).size===sources.length,'Duplicate source row: '+entry.id);}
+
+const uncatalogued=entries.filter(entry=>!resourceCodexSources(highState,entry).length).map(entry=>entry.id);
+const unspecified=entries.filter(entry=>resourceCodexUse(entry)==='No specific use is listed in the Codex.').map(entry=>entry.id);
+console.log('Resource source audit (level 20 fixture): '+JSON.stringify({entries:entries.length,noListedSource:uncatalogued,noSpecificUse:unspecified}));

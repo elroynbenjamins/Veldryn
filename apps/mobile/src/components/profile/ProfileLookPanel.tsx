@@ -1,6 +1,7 @@
 import {reviewGrantAllowsFullSet} from '../../core/ultra-luxe-review-integration';
 import {ULTRA_LUXE_FULL_SET_DEFINITIONS,verifiedUltraLuxeFullSetPlan} from '../../core/ultra-luxe-full-set-command';
-import {confirmUltraLuxeFullSetReadback,ultraLuxeFullSetEquipped,ultraLuxeFullSetNamePreset,type FullSetPlan,type VerifiedFullSetNames} from '../../core/ultra-luxe-full-set-name';
+import {usePlayerBadges} from '../../online/PlayerBadgeProvider';
+import {luxeFullSetBadge,confirmUltraLuxeFullSetReadback,ultraLuxeFullSetEquipped,ultraLuxeFullSetNamePreset,type FullSetPlan,type VerifiedFullSetNames} from '../../core/ultra-luxe-full-set-name';
 import type {OnlineSnapshot} from '../../core/online-game-repository';
 import {quickCosmeticSets,quickSetEquipped,quickSetSelection,undoQuickSet} from '../../core/profile-quick-set-equip';
 import {ownedUltraLuxeTitleColor} from '../../core/ultra-luxe-titles';
@@ -62,6 +63,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const character=state.character;
  const accountId=useAuthSession().session?.user.id??'';
+ const badges=usePlayerBadges();
  const combinedEnabled=fullSetEnabled||!!fullSetPort;
  const verifiedCollections=useUltraLuxeCollectionProjection(!!character&&(newUltraLuxeHint(state)||combinedEnabled&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-'))),combinedEnabled);
  const verifiedRef=useRef(verifiedCollections);verifiedRef.current=verifiedCollections;
@@ -183,17 +185,18 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
   if(fullSetEnabled&&!fullSetPort&&ultraLuxeFullSetNamePreset(setId))return;
   if(fullSetPort&&ultraLuxeFullSetNamePreset(setId)){
    const owner=accountRef.current,characterId=stateRef.current.character?.id;
-   if(!characterId||selectionScopeRef.current!==scope||pendingRef.current||sentRef.current){setFullSetStatus('Finish saving your current look first.');return;}
+   if(!characterId||selectionScopeRef.current!==scope||pendingRef.current||sentRef.current||badges.busy){setFullSetStatus('Finish saving your current look first.');return;}
    if(!reviewGrantAllowsFullSet(verifiedRef.current,{accountId:owner,characterId},setId)){setFullSetStatus('Full set ownership could not be confirmed.');return;}
    const plan=verifiedUltraLuxeFullSetPlan(stateRef.current,{accountId:owner,characterId},setId,wardrobeEquipped(stateRef.current),fullSetPort.names);
    if(!plan){setFullSetStatus('Full set ownership could not be confirmed.');return;}
    fullSetInFlight.current=true;setFullSetBusy(true);setFullSetStatus('');setTryOn(null);setSheet(null);onNotice?.(null);
    void fullSetPort.apply(plan).then(next=>{
     if(!mounted.current||accountRef.current!==owner||stateRef.current.character?.id!==characterId)return;
-    if(confirmUltraLuxeFullSetReadback(plan,{accountId:owner,characterId},{replayed:next.ultraLuxeFullSetReplayed,gameplay:next,nameSelection:next.ultraLuxeNameSelection})!=='confirmed')throw Error('unconfirmed_full_set');
+    if(confirmUltraLuxeFullSetReadback(plan,{accountId:owner,characterId},{replayed:next.ultraLuxeFullSetReplayed,gameplay:next,nameSelection:next.ultraLuxeNameSelection,badgeSelection:next.ultraLuxeBadgeSelection})!=='confirmed')throw Error('unconfirmed_full_set');
     const confirmed=wardrobeEquipped(next.state);
     selectionRef.current=confirmed;setSelection(confirmed);setCustomTitle(confirmed.title);
-    setFullSetStatus('Full set equipped, including animated name.');
+    void badges.refresh();
+    setFullSetStatus('Luxe set equipped, including badge and animated name.');
    }).catch(()=>{if(mounted.current&&accountRef.current===owner&&stateRef.current.character?.id===characterId)setFullSetStatus('Full set equip could not be confirmed.');}).finally(()=>{fullSetInFlight.current=false;if(mounted.current)setFullSetBusy(false);});
    return;
   }
@@ -264,13 +267,13 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
   {chip==='badge'?<PlayerBadgeSettings/>:chip==='set'?<View style={s.quickSets}>
     <Text style={s.rowName}>{profileT(language,"Sets")} · {quickSets.length}</Text>
     {quickSets.length===0?<Text style={s.rowMeta}>{profileT(language,"No complete sets owned yet.")}</Text>:null}
-    <Text style={s.rowMeta}>{fullSetPort?profileText(language,'Luxe sets equip their animated account name. Pets, titles and badges stay unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
+    <Text style={s.rowMeta}>{fullSetPort?profileText(language,'Luxe sets equip their matching badge and animated name. Pets and titles stay unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
     {fullSetBusy||fullSetStatus?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
     {quickSets.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}>
      <Text style={s.rowName}>{set.name}</Text>
      <View style={s.quickChoices}>
       {set.choices.map(choice=>{
-       const equipped=fullSetPort&&choice.namePresetId?ultraLuxeFullSetEquipped(selection,choice.patch,set.id,fullSetPort.names,{accountId,characterId:character.id}):quickSetEquipped(selection,choice);
+       const equipped=fullSetPort&&choice.namePresetId?(ultraLuxeFullSetEquipped(selection,choice.patch,set.id,fullSetPort.names,{accountId,characterId:character.id})&&badges.accountId===accountId&&badges.equippedBadgeId===luxeFullSetBadge(set.id)):quickSetEquipped(selection,choice);
        return <Pressable key={choice.id} accessibilityRole="button" accessibilityLabel={set.name+', '+choice.name+', '+profileT(language,equipped?"Equipped":"Equip set")}
         accessibilityState={{selected:equipped,disabled:equipped||fullSetBusy}} disabled={equipped||fullSetBusy} onPress={()=>equipSet(set.id,choice.id,set.name)}
         style={({pressed})=>[s.quickChoice,equipped&&s.tileOn,pressed&&s.pressed]}>

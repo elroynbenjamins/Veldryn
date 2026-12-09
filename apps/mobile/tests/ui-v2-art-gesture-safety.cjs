@@ -16,6 +16,7 @@ assert.match(forge,/onResponderTerminate=\{\(\)=>\{dragOrigin.current=null\}\}/)
 assert.match(pager,/onPanResponderTerminationRequest:\(\)=>false/);
 assert.match(art,/<EquipmentArtwork item=\{item\} size=\{size\} compact framed=\{false\}/);
 assert.doesNotMatch(art,/scale:size\/48/);
+assert.match(art,/try\{item=itemDef\(itemId\)\}catch\{return <UiIcon name="inventory"/,'Uncatalogued reward and legacy item IDs retain neutral artwork instead of crashing');
 assert.match(activity,/smallSkillIcons\[id\]:undefined\)\?\?skillIcons\[id\]/);
 assert.doesNotMatch(activity,/\?\? skillIcons.cooking/);
 assert.match(material,/<ReviewMaterialArtworkV2 itemId=\{itemId\} size=\{32\}/);

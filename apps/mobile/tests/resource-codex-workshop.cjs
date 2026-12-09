@@ -11,3 +11,9 @@ assert.match(workshop,/key=\{v.screen\+/);
 assert.match(workshop,/onPress=\{\(\)=>openMaterial\(itemId\)\}/);
 for(const p of ['src/screens/ForgeScreen.tsx','src/screens/ForgeV2Screen.tsx','src/screens/SkillsScreen.tsx'])assert.match(read(p),/onOpenCompanions=/);
 console.log('PASS: shared Codex material sheet, stable Workshop return, all live Forge hosts');
+
+for(const p of ['src/components/RecipeCard.tsx','src/components/GatheringActivityList.tsx'])assert.match(read(p),/<ResourceCodexDetailSheet/);
+assert.match(read('src/components/IngredientList.tsx'),/accessibilityHint=\{gt\('Where to get it'\)\}/);
+assert.match(codex,/recipes.slice\(0,recipeLimit\)/);
+assert.match(read('src/core/resource-codex.ts'),/kind:'contracts'/);
+const ts=require('typescript');for(const p of ['src/screens/ResourceCodexScreen.tsx','src/components/WorkshopV2.tsx','src/components/RecipeCard.tsx','src/components/IngredientList.tsx','src/components/GatheringActivityList.tsx']){const ast=ts.createSourceFile(p,read(p),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.deepEqual(ast.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')),[],p+' must parse');}

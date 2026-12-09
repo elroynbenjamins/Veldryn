@@ -9,7 +9,7 @@ import {ResourceIcon} from '../components/ResourceIcon';
 import {UiIcon} from '../components/UiIcon';
 import {localizeGameplay} from '../i18n/gameplay';
 import {localizedItemName} from '../i18n/starter-item-names';
-import {codexDetailContent} from '../i18n/item-details';
+import {codexDetailContent,itemDetailText} from '../i18n/item-details';
 import type {Language} from '../i18n/languages';
 import {accountText} from '../i18n/account';
 import {RecipeCodexPanel} from './RecipeCodexPanel';
@@ -88,20 +88,20 @@ export function ResourceCodexScreen({state,onNavigateSource,onOpenCompanions}:{s
 export function ResourceCodexDetailSheet({state,itemId,onClose,onNavigateSource,onOpenCompanions,onOpenRecipes}:{state:GameState;itemId:string;onClose:()=>void;onNavigateSource?:(destination:WorkingTowardDestination)=>void;onOpenCompanions?:()=>void;onOpenRecipes?:(itemId:string)=>void}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),language=state.settings.language;
  const a=useCallback((value:string)=>accountText(language,value),[language]);
- const [showRecipes,setShowRecipes]=useState(false);
+ const [showRecipes,setShowRecipes]=useState(false),[recipeLimit,setRecipeLimit]=useState(12);
  const selected=byId.get(itemId);
  const sources=useMemo(()=>selected?resourceCodexSources(state,selected):[],[selected,state]);
  const quantity=selected?resourceCodexQuantity(state,selected):0;
  const details=selected?resourceCodexUse(selected):'';
  const recipes=useMemo(()=>recipeCodexUsesIngredient(itemId,state.character?.classId),[itemId,state.character?.classId]);
  const sellValue=selected&&!selected.virtual?ITEMS.find(item=>item.id===selected.id)?.value:undefined;
- if(!selected)return <GameModalSurface visible presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={onClose}><GameModalHeader domain="gathering" title={a('Resource Codex')} onClose={onClose}/><View style={s.detail}><Text style={s.body}>{a('No confirmed source is currently listed for this resource.')}</Text></View></GameModalSurface>;
+ if(!selected)return <GameModalSurface visible presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={onClose}><GameModalHeader domain="gathering" title={ITEMS.find(item=>item.id===itemId)?.name??a('Resource Codex')} onClose={onClose}/><View style={s.detail}><Text style={s.body}>{a('No confirmed source is currently listed for this resource.')}</Text></View></GameModalSurface>;
  return <GameModalSurface visible presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={onClose}>
    <GameModalHeader domain="gathering" eyebrow={a(selected.companionRelated?'Companions':selected.category).toLocaleUpperCase(language)} title={resourceName(language,selected)} onClose={onClose}/>
    <ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.detail} showsVerticalScrollIndicator={false}>
     <View style={s.hero}>
      <View style={[s.heroArt,{borderColor:rarityMeta(selected.rarity).color}]}><ResourceArt entry={selected} size={64}/></View>
-     <View style={s.heroCopy}><Text style={[s.detailRarity,{color:rarityNameColor(selected.rarity,C.dark,C.text)}]}>{codexText(language,rarityMeta(selected.rarity).label)}</Text><Text style={s.owned}>{a('Owned')}: {quantity.toLocaleString(language)}</Text><Text style={s.muted}>{a('Includes Inventory, Bank and companion storage')}</Text>{sellValue!==undefined?<Text style={s.muted}>{a('Sell value')}: {sellValue.toLocaleString(language)} {a('Gold')}</Text>:null}</View>
+     <View style={s.heroCopy}><Text style={[s.detailRarity,{color:rarityNameColor(selected.rarity,C.dark,C.text)}]}>{codexText(language,rarityMeta(selected.rarity).label)}</Text><Text style={s.owned}>{a('Owned')}: {quantity.toLocaleString(language)}</Text><Text style={s.muted}>{a('Includes Inventory, Bank and companion storage')}</Text>{sellValue!==undefined?<Text style={s.muted}>{itemDetailText(language,'Sell value · {gold} gold each',{gold:sellValue.toLocaleString(language)})}</Text>:null}</View>
     </View>
     <SectionHeadingV2 domain="gathering">{a('Where to get it')}</SectionHeadingV2>
     {sources.length?sources.map((source,index)=>{const canOpen=source.kind==='companion'?!!onOpenCompanions:!!onNavigateSource&&!!source.destination&&source.available!==false;const status=source.status==='locked'?'Locked':source.status==='travel'?'Travel':null;return <Pressable key={source.kind+':'+source.title+':'+index} disabled={!canOpen} accessibilityRole="button" accessibilityState={{disabled:!canOpen}} accessibilityLabel={codexText(language,source.title)} accessibilityHint={canOpen?codexText(language,source.kind==='companion'?'Open Companions':'Open source activity'):undefined} onPress={()=>{onClose();if(source.kind==='companion')onOpenCompanions?.();else if(source.destination)onNavigateSource?.(source.destination)}} style={({pressed})=>[s.source,pressed&&canOpen&&s.pressed]}>
@@ -111,8 +111,9 @@ export function ResourceCodexDetailSheet({state,itemId,onClose,onNavigateSource,
      </Pressable>}):<View style={s.source}><Text style={s.sourceDetail}>{a('No confirmed source is currently listed for this resource.')}</Text></View>}
     <SectionHeadingV2 domain="gathering">{a('Used for')}</SectionHeadingV2>
     <Text style={s.body}>{codexText(language,details)}</Text>
-    {recipes.length>0?<Pressable accessibilityRole="button" accessibilityState={{expanded:showRecipes}} accessibilityLabel={a('View recipes using this resource')} onPress={()=>{if(onOpenRecipes){onClose();onOpenRecipes(selected.id);}else setShowRecipes(value=>!value);}} style={s.secondaryAction}><UiIcon name="skills" size={20}/><Text style={s.secondaryText}>{a('Recipes using this')} · {recipes.length.toLocaleString(language)}</Text><UiIcon name="next" size={17}/></Pressable>:null}
-    {showRecipes&&!onOpenRecipes?recipes.map(entry=><Pressable key={entry.id} accessibilityRole="button" accessibilityState={{disabled:!onNavigateSource}} disabled={!onNavigateSource} onPress={()=>{onClose();onNavigateSource?.(recipeCodexDestination(entry));}} style={s.source}><View style={s.sourceCopy}><Text style={s.sourceTitle}>{codexText(language,entry.name)}</Text><Text style={s.sourceDetail}>{entry.recipe.inputs.filter(input=>input.itemId===selected.id).reduce((sum,input)=>sum+input.quantity,0)} × {resourceName(language,selected)} · {entry.skillId} Lv {entry.level}</Text></View>{onNavigateSource?<UiIcon name="next" size={18}/>:null}</Pressable>):null}
+    {recipes.length>0?<Pressable accessibilityRole="button" accessibilityState={{expanded:onOpenRecipes?undefined:showRecipes}} accessibilityLabel={a('View recipes using this resource')} onPress={()=>{if(onOpenRecipes){onClose();onOpenRecipes(selected.id);}else setShowRecipes(value=>!value);}} style={s.secondaryAction}><UiIcon name="skills" size={20}/><Text style={s.secondaryText}>{a('Recipes using this')} · {recipes.length.toLocaleString(language)}</Text><UiIcon name="next" size={17}/></Pressable>:null}
+    {showRecipes&&!onOpenRecipes?recipes.slice(0,recipeLimit).map(entry=><Pressable key={entry.id} accessibilityRole="button" accessibilityState={{disabled:!onNavigateSource}} disabled={!onNavigateSource} onPress={()=>{onClose();onNavigateSource?.(recipeCodexDestination(entry));}} style={s.source}><View style={s.sourceCopy}><Text style={s.sourceTitle}>{codexText(language,entry.name)}</Text><Text style={s.sourceDetail}>{entry.recipe.inputs.filter(input=>input.itemId===selected.id).reduce((sum,input)=>sum+input.quantity,0)} × {resourceName(language,selected)} · {codexText(language,entry.skillId)} {a('Level')} {entry.level}</Text></View>{onNavigateSource?<UiIcon name="next" size={18}/>:null}</Pressable>):null}
+    {showRecipes&&!onOpenRecipes&&recipes.length>recipeLimit?<Pressable accessibilityRole="button" onPress={()=>setRecipeLimit(n=>n+12)} style={s.secondaryAction}><Text style={s.secondaryText}>{a('Show more')} · {recipes.length-recipeLimit}</Text></Pressable>:null}
     {selected.companionRelated&&onOpenCompanions?<Pressable accessibilityRole="button" onPress={()=>{onClose();onOpenCompanions();}} style={s.secondaryAction}><UiIcon name="companions" size={22}/><Text style={s.secondaryText}>{a('Open Companions')}</Text></Pressable>:null}
    </ScrollView>
   </GameModalSurface>;
@@ -147,5 +148,5 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  sourceCopy:{flex:1,gap:3},sourceTitle:{fontSize:13,fontWeight:'700',color:C.text},sourceDetail:{fontSize:12,lineHeight:17,color:C.muted},sourceHint:{fontSize:11,lineHeight:15,color:C.warning},
  sourceStatus:{fontSize:10,fontWeight:'700',flexShrink:0},
  secondaryAction:{minHeight:44,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.md,backgroundColor:C.panel,paddingHorizontal:12,flexDirection:'row',gap:8,alignItems:'center',justifyContent:'center'},
- secondaryText:{fontSize:13,fontWeight:'700',color:C.text},
+ secondaryText:{fontSize:13,fontWeight:'700',color:C.text,flexShrink:1,textAlign:'center'},
  })};

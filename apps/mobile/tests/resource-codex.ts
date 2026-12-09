@@ -59,5 +59,8 @@ assert(coreSources.some(source=>source.title==='Runebound Miner'&&source.detail.
 assert(coreSources.some(source=>source.title==='Fallen Sentinel'&&source.detail.includes('5.7%')),'Core must expose normalized Sentinel odds');
 assert(coreSources.some(source=>source.title==='Rare monthly quest'&&source.status==='locked'),'Core quest option must explain level gate');
 const highState={...state,character:{...state.character!,level:20}};
-assert(resourceCodexSources(highState,coreEntry).some(source=>source.title==='Rare monthly quest'&&source.detail.includes('3 per claim')&&source.status==='info'),'Core quest option must match eligible reward');
+assert(resourceCodexSources(highState,coreEntry).some(source=>source.title==='Rare monthly quest'&&source.detail.includes('3 per claim')&&source.status==='info'&&source.destination?.kind==='contracts'),'Core quest option must match eligible reward');
 assert(recipeCodexUsesIngredient('RUNEBOUND_CORE').some(entry=>entry.outputId.startsWith('EQ2_')&&entry.recipe.inputs.some(input=>input.itemId==='RUNEBOUND_CORE'&&input.quantity===1)),'Live EQ2 recipes must appear in Core usage');
+
+assert(!resourceCodexSources(highState,coreEntry).some(source=>source.title==='Legendary weekly quest'),'Unrolled quest rarities must not be advertised');
+for(const entry of entries){const sources=resourceCodexSources(highState,entry);assert(sources.every(source=>!!source.title&&!!source.detail),'Incomplete source row: '+entry.id);assert(new Set(sources.map(source=>source.kind+':'+source.title+':'+source.detail)).size===sources.length,'Duplicate source row: '+entry.id);}

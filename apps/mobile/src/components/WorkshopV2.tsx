@@ -16,6 +16,8 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
 import {DisclosureV2,FilterChipV2,ScreenHeadingV2} from './GameUiV2';
 import {ReviewMaterialArtworkV2} from './ReviewMaterialArtworkV2';
+import {useGameplayText} from '../i18n/gameplay';
+import {resourceCodexEntryById} from '../core/resource-codex';
 import {ResourceCodexDetailSheet} from '../screens/ResourceCodexScreen';
 import {hasEq2Icon} from '../theme/eq2-icons.generated';
 import {hasResourceArtwork} from '../theme/resource-assets';
@@ -338,11 +340,11 @@ function RecipeCard({recipe,player,state,onNavigate,openMaterial,s,C}:{recipe:Re
      <View style={s.right}><Text style={[typography.bodyStrong,{color:i.missing?C.warning:C.good,fontVariant:['tabular-nums']}]}>{i.have} / {i.need}</Text><Text style={[s.tiny,{color:C.muted}]}>{i.missing?'need '+i.missing:'ready'}</Text></View>
      <Text style={[typography.body,{color:C.disabled}]}>{open?'⌃':'⌄'}</Text>
     </Pressable>
-    {open?<View style={[s.parts,{backgroundColor:C.stage}]}>{i.parts.length?<Text style={[s.tiny,{color:C.muted}]}>Made from</Text>:null}{i.parts.map(p=><View key={p.itemId} style={s.rowTight}>
+    {open?<View style={[s.parts,{backgroundColor:C.stage}]}>{i.parts.length?<Text style={[s.tiny,{color:C.muted}]}>Made from</Text>:null}{i.parts.map(p=><Pressable key={p.itemId} disabled={!resourceCodexEntryById(p.itemId)} accessibilityRole="button" accessibilityLabel={p.name} onPress={()=>openMaterial(p.itemId)} style={s.rowTight}>
      <MaterialIcon itemId={p.itemId} name={p.name} size={16} box={22} C={C}/>
      <Text style={[typography.caption,s.flex,{color:C.text}]}>{p.name}</Text>
      <Text style={[typography.caption,{color:i.missing&&p.have<Math.ceil(p.perOutput*i.missing)?C.warning:C.muted}]}>{i.missing?p.have+' / '+Math.ceil(p.perOutput*i.missing):fmtPer(p.perOutput)+' each'}</Text>
-    </View>)}
+    </Pressable>)}
      <MaterialSourceLink itemId={i.itemId} name={i.name} state={state} onNavigate={onNavigate} openMaterial={openMaterial} s={s} C={C}/>
     </View>:null}
    </View>;})}
@@ -356,11 +358,12 @@ function MaterialSourceLink({itemId,name,state,onNavigate,openMaterial,s,C}:{ite
   const source=workingTowardItemSourceEntries(state,itemId)[0]?.destination;
   return source?.kind==='skills'&&source.recipeId?source:undefined;
  },[state,itemId,onNavigate]);
- const label='Where to get it ›';
+ const {gt}=useGameplayText();
+ const label=gt('Where to get it')+' ›';
  return <View><Pressable accessibilityRole="button" accessibilityLabel={'Where to get '+name}
   onPress={()=>openMaterial(itemId)} style={({pressed})=>[s.linkRow,pressed&&s.pressed]}>
   <Text style={[typography.bodyStrong,{color:C.accent}]}>{label}</Text>
- </Pressable>{craft&&onNavigate?<Pressable accessibilityRole="button" accessibilityLabel={'Craft '+name} onPress={()=>onNavigate(craft)} style={s.linkRow}><Text style={[typography.bodyStrong,{color:C.accent}]}>Craft it ›</Text></Pressable>:null}</View>;
+ </Pressable>{craft&&onNavigate?<Pressable accessibilityRole="button" accessibilityLabel={'Craft '+name} onPress={()=>onNavigate(craft)} style={s.linkRow}><Text style={[typography.bodyStrong,{color:C.accent}]}>{gt('Craft')} ›</Text></Pressable>:null}</View>;
 }
 
 const STAT_KEYS=['attack','defense','hp'] as const;

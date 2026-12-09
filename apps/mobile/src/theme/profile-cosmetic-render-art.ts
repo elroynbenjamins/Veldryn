@@ -8,6 +8,8 @@ export type Wave2CosmeticArt=Omit<CosmeticArt,'motionProfile'|'matte'>&{
  motionProfile:'tideborne'|'clockwork'|'stormforged'|'crimson-oath';matte?:ImageSourcePropType;
 };
 export type CosmeticRenderArt=CosmeticArt|Wave2CosmeticArt;
+/** Scene-only art can be reviewed independently of a finished frame glow bundle. */
+export type CosmeticSceneEffectArt=Pick<CosmeticRenderArt,'tracks'|'staticEffect'|'effectPeriodMs'>&{motionProfile:CosmeticRenderArt['motionProfile']|'nightreaver'|'amethyst-sanctum'|'sunforged-crown'};
 const readyWave2=WAVE2_ART.filter(row=>wave2Ready('border',row.borderId)&&wave2Ready('effect',row.effectId));
 const art:readonly CosmeticRenderArt[]=[...PROFILE_COSMETIC_ART,...readyWave2];
 export const cosmeticArtByBorder=new Map(art.map(row=>[row.borderId,row]));

@@ -1,4 +1,5 @@
 import {STANDARD_REWORK_FRAME_REVIEW,standardReworkFrameReview,standardReworkSceneReview} from './standard-rework-frame-art';
+import {standardReworkEffectReview} from './standard-rework-effect-review';
 import {standardReworkMotionReview} from './standard-rework-motion-review';
 import {useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -33,6 +34,7 @@ function Preview({theme,setTheme}:{theme:UiThemeId;setTheme:(id:UiThemeId)=>void
  const [reduce,setReduce]=useState(false),[active,setActive]=useState(true),[pet,setPet]=useState(true),[guild,setGuild]=useState(true),[longName,setLongName]=useState(false),[size,setSize]=useState(Number(param('size'))||340);
  const candidateScene=standardReworkSceneReview(set.borderId);
  const candidateMotion=standardReworkMotionReview(set.borderId);
+ const candidateEffect=standardReworkEffectReview(set.effectId);
  const premiumFor=(row:ReviewSet)=>PREMIUM_PROFILE_COSMETICS.find(item=>item.borderId===row.borderId)??null;
  const [icon,setIcon]=useState(profileCosmeticPortraits(initialSet().key)[0]?.id??fixture.character.profileIconId),[premium,setPremium]=useState<PremiumProfileCosmetic|null>(()=>premiumFor(initialSet())),[badge,setBadge]=useState(true);
  const selectSet=(row:ReviewSet)=>{setSet(row);setPremium(premiumFor(row));setIcon(profileCosmeticPortraits(row.key)[0]?.id??fixture.character.profileIconId);};
@@ -42,9 +44,9 @@ function Preview({theme,setTheme}:{theme:UiThemeId;setTheme:(id:UiThemeId)=>void
  return <SafeAreaView style={[s.root,{backgroundColor:C.bg}]}><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} onLayout={cosmeticViewport.onViewportLayout} onScroll={cosmeticViewport.onScroll} scrollEventThrottle={64} contentContainerStyle={s.content}>
  {heading('PROFILE COSMETICS · '+set.tier.toUpperCase()+' · '+set.label)}
  <Text style={{color:C.muted}}>Local review only. No account writes, grants, purchases or publication.</Text>
- {candidateScene?<Text style={{color:C.muted}}>{candidateScene.fullResolution?'Approved HD scene and frame; procedural motion preview only. Final particle art, portraits and ownership integration pending.':'Thumbnail-only scene preview; full-resolution background, portraits and effects pending.'}</Text>:null}
+ {candidateScene?<Text style={{color:C.muted}}>{candidateScene.fullResolution?(candidateEffect?'Approved HD scene, frame and illustrated particles with static fallback. Frame glow, portrait and ownership certification pending.':'Approved HD scene and frame; procedural motion preview only. Final particle art, portraits and ownership integration pending.'):'Thumbnail-only scene preview; full-resolution background, portraits and effects pending.'}</Text>:null}
  <View onLayout={cosmeticViewport.onSceneLayout} style={{width:Math.min(size,Math.max(0,width-24)),alignSelf:'center'}}>
- <PublicProfileScene cosmeticsActive={cosmeticViewport.visible} profile={profile} height={size===260?174:size===480?270:205} showGuild={guild} reduceMotion={reduce} reviewCosmetics={set.tier==='Event'?undefined:{backgroundSources:candidateScene?.sources,borderSource:standardReworkFrameReview(set.borderId),reviewFrameId:set.borderId,borderArt:cosmeticArtByBorder.get(set.borderId),effectArt:cosmeticArtByEffect.get(set.effectId),borderRuntime:candidateMotion??profileCosmeticRuntimeByBorder.get(set.borderId),effectRuntime:candidateMotion??profileCosmeticRuntimeByEffect.get(set.effectId),active,surroundColor:C.bg}}/>
+ <PublicProfileScene cosmeticsActive={cosmeticViewport.visible} profile={profile} height={size===260?174:size===480?270:205} showGuild={guild} reduceMotion={reduce} reviewCosmetics={set.tier==='Event'?undefined:{backgroundSources:candidateScene?.sources,borderSource:standardReworkFrameReview(set.borderId),reviewFrameId:set.borderId,borderArt:cosmeticArtByBorder.get(set.borderId),effectArt:candidateEffect??cosmeticArtByEffect.get(set.effectId),borderRuntime:candidateMotion??profileCosmeticRuntimeByBorder.get(set.borderId),effectRuntime:candidateMotion??profileCosmeticRuntimeByEffect.get(set.effectId),active,surroundColor:C.bg}}/>
  </View>
  {TIERS.map(tier=><View key={tier} style={s.section}>{heading(tier==='Event'?'Event frames':tier+' animated sets')}<View style={s.row}>{SETS.filter(row=>row.tier===tier).map(row=>btn(row.key,row.label,set.key===row.key,()=>selectSet(row)))}</View></View>)}
  {heading('Profile icon')}

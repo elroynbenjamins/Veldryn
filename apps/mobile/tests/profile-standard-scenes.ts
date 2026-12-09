@@ -160,3 +160,26 @@ for(const row of STANDARD_REWORK_MOTION_REVIEW){
 }
 ok(localReview.includes('borderRuntime:candidateMotion??')&&localReview.includes('effectRuntime:candidateMotion??'),'native review receives both candidate layers');
 console.log('PASS three distinct replacement motion previews, bounded loops, no live grants');
+
+// Exact uploaded Nightreaver assets: real transparent PNGs, all three unique
+// illustrated sources in the candidate scene, and a dedicated static fallback.
+const nightDir='assets/profile-cosmetics-wave2/nightreaver/';
+const nightEffectFiles=[
+ ['crescent-slash.png',64,64,4656,'f34276f19ff00426c4f0bab13363914b4bc982825228a471df1e33acdc180371'],
+ ['spirit-wisp.png',64,64,4634,'5960c90461080067cde74834252bd6b4da72ebc2719960b41a49497a3d99cf84'],
+ ['violet-petal.png',64,64,4751,'ca38e19bcef00e7a92959e7d75e13d6f5cfe4cc7f5bf94b0099da1cb6ad83de6'],
+ ['static-effect.png',768,432,6802,'6d511fe63a62234fcab69f3bca0e5b974af0625787d6fcfd11687f57c637d704'],
+] as const;
+const nightEffectSource=readFrameAsset('src/dev/standard-rework-effect-review.ts','utf8');
+for(const [file,w,h,size,hash] of nightEffectFiles){
+ const data=readFrameAsset(nightDir+file);
+ ok(data.length===size&&frameHash('sha256').update(data).digest('hex')===hash,'Nightreaver approved exact effect bytes: '+file);
+ ok(data.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&data.toString('ascii',12,16)==='IHDR'&&data.readUInt32BE(16)===w&&data.readUInt32BE(20)===h&&data[24]===8&&data[25]===6,'Nightreaver RGBA dimensions: '+file);
+ ok(nightEffectSource.includes('profile-cosmetics-wave2/nightreaver/'+file),'Nightreaver exact native art source: '+file);
+}
+ok(nightEffectSource.includes('const sources=[slash,petal,wisp,petal,wisp]')&&nightEffectSource.includes('tracks:runtime.tracks.map'),'all three original particle sprites use the authored five paths');
+ok(localReview.includes('effectArt:candidateEffect??cosmeticArtByEffect.get(set.effectId)')&&publicRenderer.includes('effectArt?<ProfileSceneEffect art={effectArt}'),'bitmap review uses actual shared native effect renderer');
+const sharedMotion=readFrameAsset('src/components/ProfileCosmeticMotion.tsx','utf8');
+ok(sharedMotion.includes('source={art.staticEffect}')&&sharedMotion.includes('ambientParticle(art.motionProfile,i)??t.source'),'native animated and reduced-motion bitmap paths');
+ok(!readFrameAsset('src/theme/profile-cosmetic-render-art.ts','utf8').includes('standard-rework-effect-review'),'candidate effects remain outside live art registry');
+console.log('PASS Nightreaver exact illustrated particle sources, static overlay, and dev-only isolation');

@@ -2,6 +2,8 @@ import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {PGlite} from '@electric-sql/pglite';
+import {CONSTELLATION_POLICY_VERSION_V2,compileConstellationV2} from '../stat-tree-constellation-authority';
+import {statTreeV2,statTreeRouteV2} from '../stat-tree-constellation.generated';
 import {emptyCharacterBuildStateV2} from '../build-mutations';
 import {serverBuildCatalogV2,SKILL_IDENTITIES_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
 import {classChoiceTreeV2} from '../choice-progression-engine-authority';
@@ -36,11 +38,11 @@ async function main(){
   await db.exec(readFileSync(resolve(__dirname,'../../../../../../docs/2-0/choice-loadout-storage-review.sql'),'utf8'));
   let tail=Promise.resolve(),initialCalls=0;const statements:string[]=[];
   const pool:CombatV2SqlPool={async connect(){const prior=tail;let unlock!:()=>void;tail=new Promise<void>(r=>{unlock=r;});await prior;return {query:async <Row>(sql:string,params:readonly unknown[]=[])=>{statements.push(sql);return {rows:(await db.query<Row>(sql,[...params])).rows};},release:unlock};}};
-  const make=()=>transactionalChoiceLoadoutsV2({pool,resolveContext:async(tx,scope,game)=>{
+  const make=(policyVersion:string=CHOICE_POLICY_VERSION)=>transactionalChoiceLoadoutsV2({pool,resolveContext:async(tx,scope,game)=>{
    assert.equal(game.character_id,C);assert.equal(game.revision,'1');assert.deepEqual(game.state,{character:active,otherCharacters:[]});
    const q=await tx.query<{busy:boolean;slot_two:boolean}>('select busy,slot_two from public.online_game_states where account_id=$1::uuid',[scope.accountId]);
    assert.equal(q.rows.length,1);
-   const context:ChoiceLoadoutContextV2={authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:{classId:scope.classId,level:scope.level,ownedInstanceIds:new Set()},catalog:serverBuildCatalogV2({},{}),allowedSlots:q.rows[0].slot_two?[0,1]:[0],...(q.rows[0].busy?{busyReason:'dungeon' as const}:{})};
+   const context:ChoiceLoadoutContextV2={policyVersion,authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:{classId:scope.classId,level:scope.level,ownedInstanceIds:new Set()},catalog:serverBuildCatalogV2({},{}),allowedSlots:q.rows[0].slot_two?[0,1]:[0],...(q.rows[0].busy?{busyReason:'dungeon' as const}:{})};
    return {context,activityVerified:true as const};
   },resolveInitial:async(_tx,ctx)=>{initialCalls++;return initializeChoiceLoadoutsV2(ctx,emptyCharacterBuildStateV2(ctx.authenticatedCharacterId));}});
   const store=make(),roots=classChoiceTreeV2(cls).roots,specs=SPECIALIZATIONS_V2.filter(x=>x.classId===cls);
@@ -130,6 +132,29 @@ async function main(){
   await db.query('delete from public.characters where id=$1::uuid',[C]);
   for(const name of ['loadouts','loadout_receipts'])assert.equal((await db.query('select * from private.combat_v2_choice_'+name+'_review_v1')).rows.length,0);
   console.log('PASS: combined preset/tree transactional readback, replay, revision race, rollback, busy and entitlement guards, selected-only effects, ACL and cascade.');
+  // Recreate a disposable character with the visible constellation policy.
+  await db.query('insert into public.characters values($1::uuid,$2::uuid,$3,75)',[C,A,cls]);
+  const fresh=()=>make(CONSTELLATION_POLICY_VERSION_V2);
+  const api2=(body:unknown)=>handlePrivateChoiceLoadoutV2({...deps,policyVersion:CONSTELLATION_POLICY_VERSION_V2,store:fresh()},'Bearer owner',body);
+  const newRead={characterId:C,policyVersion:CONSTELLATION_POLICY_VERSION_V2};
+  assert.equal((await api2(read)).status,409);
+  const initial=await api2({...createRequest,policyVersion:CONSTELLATION_POLICY_VERSION_V2});
+  assert.ok(initial.body.ok);
+  const route=statTreeRouteV2(statTreeV2(cls),new Set(),cls+':1:k');
+  const routeCommand={...newRead,requestId:'visible-route',request:{action:'tree_route',slot:0,expectedRevision:1,nodeIds:route}};
+  assert.equal((await api2({...routeCommand,request:{...routeCommand.request,nodeIds:[cls+':1:k']}})).status,409);
+  assert.equal((await fresh().read(A,C)).state.builds.revision,1);
+  const applied=await api2(routeCommand);assert.ok(applied.body.ok);if(!applied.body.ok)throw Error('constellation_commit_failed');
+  assert.equal(applied.body.receiptRevision,2);assert.equal(applied.body.view.slots[0].tree?.pointsSpent,route.length);
+  assert.deepEqual(await api2(routeCommand),applied);
+  const reopened=await fresh().read(A,C);
+  assert.deepEqual(reopened.state.trees[0],[...route].sort());
+  assert.equal(reopened.view.version,CONSTELLATION_POLICY_VERSION_V2);
+  assert.deepEqual(await api2({...newRead,requestId:'new-activate',request:{action:'activate',slot:0,expectedRevision:2}}).then(r=>r.status),200);
+  const newFrozen=await fresh().freezeSelectedForEncounter(A,C,{reservationId:'visible-encounter',actorId:'P',persist});
+  assert.deepEqual(newFrozen.encounterSource?.selected.effects,compileConstellationV2(cls,60,route));
+  await assert.rejects(make().read(A,C),/schema/);
+  console.log('PASS: visible constellation API route persists atomically, replays once and freezes confirmed effects');
  }finally{await db.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

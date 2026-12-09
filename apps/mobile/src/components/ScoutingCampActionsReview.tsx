@@ -41,13 +41,16 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  const supplied=food.reduce((n,r)=>n+(foodStock.find(i=>i.id===r.itemId)?.heal??0)*r.quantity,0);
  const validTeam=team.every(id=>available.includes(id));
  const canSend=!!mission&&!!quote?.ok&&quantitiesValid&&team.length>0&&validTeam&&snapshot.camp.active<snapshot.camp.capacity&&(!effectiveXp||!trainingBusy)&&!busy;
- const btn=(label:string,action:()=>void,selected=false,disabled=busy,key=label)=><Pressable key={key} accessibilityRole="button" accessibilityState={{selected,disabled}} onPress={action} disabled={disabled} style={[s.button,{borderColor:selected?C.accent:C.line,opacity:disabled?.5:1}]}><Text style={{color:C.text,fontWeight:'700',textAlign:'center'}}>{label}</Text></Pressable>;
+ const btn=(label:string,action:()=>void,selected=false,disabled=busy,key=label)=><Pressable key={key} accessibilityRole="button" accessibilityState={{selected,disabled}} onPress={action} disabled={disabled} style={[s.button,{borderColor:selected?C.selectionLine:C.secondaryButtonBorder,backgroundColor:selected?C.selection:C.secondaryButton,opacity:disabled?.5:1}]}><Text style={{color:selected?C.text:C.secondaryButtonText,fontWeight:'700',textAlign:'center'}}>{label}</Text></Pressable>;
  if(!mission)return <Text style={{color:C.muted}}>{copy.none}</Text>;
  return <View style={s.root}>
   <View style={s.row}>{missions.map(m=>btn(m.name,()=>setMission(m.missionId),m.missionId===mission.missionId,busy,m.missionId))}</View>
-  <Text style={{color:C.text}}>{copy.gold}: {mission.costs.gold.toLocaleString(language)}</Text>
-  {Object.entries(mission.costs.materials??{}).map(([id,n])=><Text key={id} style={{color:C.muted}}>{ITEMS.find(i=>i.id===id)?.name??id}: {n}</Text>)}
-  <Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Choose companions')}</Text>
+  <View style={[s.costCard,{backgroundColor:C.panel2,borderColor:C.line}]}>
+   <Text style={{color:C.muted,fontSize:12}}>{Math.floor(mission.durationMs/3600000)>0?Math.floor(mission.durationMs/3600000)+'h ':''}{Math.floor(mission.durationMs/60000)%60>0?Math.floor(mission.durationMs/60000)%60+'m':''}</Text>
+   <Text style={{color:wallet.gold>=mission.costs.gold?C.text:C.bad}}>{copy.gold}: {mission.costs.gold.toLocaleString(language)} · {copy.available}: {wallet.gold.toLocaleString(language)}</Text>
+   {Object.entries(mission.costs.materials??{}).map(([id,n])=><Text key={id} style={{color:(wallet.materials[id]??0)>=n?C.muted:C.bad}}>{ITEMS.find(i=>i.id===id)?.name??id}: {n} · {copy.available}: {(wallet.materials[id]??0).toLocaleString(language)}</Text>)}
+  </View>
+  <Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Choose companions')} · {team.length}/3</Text>
   <View style={s.row}>{available.map(id=>btn(companionServerDefinition(id)?.name??id,()=>setTeam(old=>old.includes(id)?old.filter(x=>x!==id):old.length<3?[...old,id]:old),team.includes(id),busy||team.length===3&&!team.includes(id),id))}{team.length?btn(actionCopy.clearTeam,()=>setTeam([]),false,busy,'clear-team'):null}</View>
   {!available.length?<Text style={{color:C.muted,fontSize:12}}>{actionCopy.noCampCompanions}</Text>:null}
   {!validTeam?<Text accessibilityLiveRegion="polite" style={{color:C.warning,fontSize:12}}>{actionCopy.unavailable} {actionCopy.clearTeam}</Text>:null}
@@ -59,4 +62,4 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
   {!mission.special?<Text style={{color:C.muted,fontSize:12}}>{scoutingReviewText(language,'Rare bonus outcome remains hidden until claim.')}</Text>:null}
  </View>;
 }
-const s=StyleSheet.create({root:{gap:10},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{minHeight:44,borderWidth:1,borderRadius:8,padding:10,justifyContent:'center',alignItems:'center'},heading:{fontSize:14,fontWeight:'800'},food:{flexDirection:'row',alignItems:'center',gap:8},input:{width:72,minHeight:44,borderWidth:1,borderRadius:8,padding:8,textAlign:'center'}});
+const s=StyleSheet.create({root:{gap:10},costCard:{borderWidth:1,borderRadius:10,padding:10,gap:4},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{minHeight:44,borderWidth:1,borderRadius:8,padding:10,justifyContent:'center',alignItems:'center'},heading:{fontSize:14,fontWeight:'800'},food:{flexDirection:'row',alignItems:'center',gap:8},input:{width:72,minHeight:44,borderWidth:1,borderRadius:8,padding:8,textAlign:'center'}});

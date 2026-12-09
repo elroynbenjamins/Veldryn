@@ -26,7 +26,7 @@ export function ScoutingActionsReview(props:Props){
 }
 function ScopedActions({state,scope,snapshot,nowMs,onRefresh}:Props){
  const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_ACTION_COPY[language],missionCopy=SCOUT_MISSION_COPY[language],s=useMemo(()=>StyleSheet.create({
- root:{gap:10},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{minHeight:44,borderWidth:1,borderRadius:8,padding:10,justifyContent:'center',alignItems:'center'},heading:{fontSize:14,fontWeight:'800'},body:{fontSize:12,lineHeight:17},selected:{borderWidth:2},disabled:{opacity:.5},
+ root:{gap:10},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{minHeight:44,borderWidth:1,borderRadius:8,padding:10,justifyContent:'center',alignItems:'center'},heading:{fontSize:14,fontWeight:'800'},body:{fontSize:12,lineHeight:17},report:{borderWidth:1,borderRadius:10,padding:10,gap:6},disabled:{opacity:.5},
  }),[]);
  const [loadAttempt,setLoadAttempt]=useState(0);
  const [ready,setReady]=useState(false),[pending,setPending]=useState<PendingScoutAction>(),[busy,setBusy]=useState(false),[error,setError]=useState(false);
@@ -42,6 +42,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh}:Props){
  },[scope.accountId,loadAttempt]);
  const owns=scoutSnapshotMatches(scope,snapshot)&&state.account.longTermAccountScopeId===scope.accountId&&state.character?.id===scope.characterId;
  const running=snapshot.assignments.filter(a=>a.status==='active'||a.status==='completed');
+ const reports=[...running].sort((a,b)=>Number(b.status==='completed')-Number(a.status==='completed')||Date.parse(a.endsAt)-Date.parse(b.endsAt)||a.assignmentId.localeCompare(b.assignmentId));
  const trainingBusy=running.some(a=>a.kind!=='camp'||a.explorationXp>0);
  const busyIds=new Set(running.flatMap(a=>a.companionIds));
  for(const c of [state.character,...(state.otherCharacters??[]).map(r=>r.character)])if(c?.equippedCombatCompanionId)busyIds.add(c.equippedCombatCompanionId);
@@ -52,6 +53,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh}:Props){
  const validTeam=team.every(id=>available.includes(id));
  const scout:ScoutState={accountId:scope.accountId,characterId:scope.characterId,explorationLevel:snapshot.account.level,explorationXp:snapshot.account.xp,discoveredRouteIds:snapshot.character.discoveredRouteIds,visitedZoneIds:snapshot.character.retainedRegionIds,retainedPrerequisiteRouteIds:snapshot.character.retainedPrerequisiteRouteIds};
  const routes=SCOUT_ROUTES.filter(r=>r.released);
+ const mappedCount=routes.filter(r=>snapshot.account.creditedDiscoveryIds.includes(r.legacyId)).length;
  const eligibleRoutes=routes.filter(r=>scoutingAvailability(scout,r,'route')==='available'||scoutingAvailability(scout,r,'practice')==='available');
  const route=eligibleRoutes.find(r=>r.id===selected)??eligibleRoutes.find(r=>scoutingAvailability(scout,r,'route')==='available')??eligibleRoutes[0];
  const run=async(action?:ScoutAction,resolve=false)=>{
@@ -65,18 +67,20 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh}:Props){
    flight.current=false;if(active.current)setBusy(false);
   }
  };
- const button=(label:string,action:()=>void,disabled=false,selected=false,key=label)=><Pressable key={key} accessibilityRole="button" accessibilityState={{disabled,selected}} disabled={disabled} onPress={action} style={[s.button,{borderColor:selected?C.accent:C.line},selected&&s.selected,disabled&&s.disabled]}><Text style={{color:C.text,fontWeight:'700',textAlign:'center'}}>{label}</Text></Pressable>;
+ const button=(label:string,action:()=>void,disabled=false,selected=false,key=label)=><Pressable key={key} accessibilityRole="button" accessibilityState={{disabled,selected}} disabled={disabled} onPress={action} style={[s.button,{borderColor:selected?C.selectionLine:C.secondaryButtonBorder,backgroundColor:selected?C.selection:C.secondaryButton},disabled&&s.disabled]}><Text style={{color:selected?C.text:C.secondaryButtonText,fontWeight:'700',textAlign:'center'}}>{label}</Text></Pressable>;
  if(!owns)return null;
  if(!ready)return <View style={s.root}><Text accessibilityLiveRegion="polite" style={[s.body,{color:error?C.warning:C.muted}]}>{error?copy.storage:copy.loading}</Text>{error?button(copy.retry,()=>setLoadAttempt(n=>n+1),busy):null}</View>;
  if(pending)return <View style={s.root}><Text accessibilityLiveRegion="polite" style={[s.body,{color:C.warning}]}>{pending.characterId!==scope.characterId?copy.other:busy?copy.busy:copy.failed}</Text>{pending.characterId===scope.characterId?<>{button(copy.retry,()=>void run(),busy)}<Text style={[s.body,{color:C.muted}]}>{missionCopy.resolveHint}</Text>{button(missionCopy.resolve,()=>void run(undefined,true),busy)}</>:null}</View>;
  const disabled=busy||trainingBusy||!validTeam;
  const remaining=(endsAt:string)=>{const end=Date.parse(endsAt);if(!Number.isFinite(end)||!Number.isFinite(nowMs))return '—';const seconds=Math.max(0,Math.ceil((end-nowMs)/1000));return seconds>=3600?Math.floor(seconds/3600)+'h '+Math.floor(seconds%3600/60)+'m':Math.floor(seconds/60)+'m '+seconds%60+'s';};
  return <View style={s.root}>
-  <View style={s.row}>{(['Routes','Missions','Reports','Collection'] as const).map(t=>button(scoutingReviewText(language,t),()=>setTab(t),busy,t===tab,t))}</View>
+  <View style={s.row}>{(['Routes','Missions','Reports','Collection'] as const).map(t=>button(scoutingReviewText(language,t)+(t==='Reports'&&running.length?' ('+running.length+')':''),()=>setTab(t),busy,t===tab,t))}</View>
   {tab==='Reports'?<View style={s.root}>
    {!running.length?<Text style={[s.body,{color:C.muted}]}>{copy.noReports}</Text>:null}
-   {running.map(a=><View key={a.assignmentId} style={s.root}>
+   {reports.map(a=><View key={a.assignmentId} style={[s.report,{borderColor:a.status==='completed'?C.selectionLine:C.line,backgroundColor:a.status==='completed'?C.goodSurface:C.panel}]}>
     <Text style={[s.heading,{color:C.text}]}>{a.routeId?routes.find(r=>r.id===a.routeId||r.legacyId===a.routeId)?.name??a.routeId:a.missionId?SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===a.missionId)?.name??SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===a.missionId)?.name??a.missionId:a.kind}</Text>
+    {a.explorationXp>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{a.explorationXp.toLocaleString(language)} XP</Text>:null}
+    <Text style={[s.body,{color:C.muted}]}>{a.companionIds.length?a.companionIds.map(id=>companionServerDefinition(id)?.name??id).join(' · '):copy.guide}</Text>
     <Text style={{color:C.muted}}>{a.characterId!==scope.characterId?scoutingReviewText(language,'Assigned by another character'):a.status==='completed'?scoutingReviewText(language,'Report ready'):copy.waiting}{a.status==='active'?' · '+remaining(a.endsAt):''}</Text>
     {a.status==='active'&&Date.parse(a.endsAt)<=nowMs?button(copy.refresh,onRefresh,busy,false,'refresh-'+a.assignmentId):null}
     {a.characterId===scope.characterId&&a.status==='completed'?button(copy.claim,()=>void run({kind:'claim',assignmentId:a.assignmentId}),busy,false,a.assignmentId):null}
@@ -84,7 +88,7 @@ function ScopedActions({state,scope,snapshot,nowMs,onRefresh}:Props){
    {button(copy.refresh,onRefresh,busy)}
   </View>:null}
   {tab==='Missions'?<ScoutingCampActionsReview state={state} snapshot={snapshot} available={available} trainingBusy={trainingBusy} busy={busy} onSend={command=>void run({kind:'dispatch',command})}/>:null}
-  {tab==='Collection'?<View style={s.root}><Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Account discoveries')} · {snapshot.account.creditedDiscoveryIds.length}/{routes.length}</Text>{routes.map(r=><Text key={r.id} style={{color:snapshot.account.creditedDiscoveryIds.includes(r.legacyId)?C.good:C.muted}}>{r.name} · {snapshot.account.creditedDiscoveryIds.includes(r.legacyId)?missionCopy.discovered:missionCopy.hidden}</Text>)}{SCOUTING_ELITES.filter(e=>snapshot.eliteDiscoveries?.some(d=>d.eliteId===e.id&&d.routeId===e.routeId)).map(e=><View key={e.id} style={s.root}><Text style={[s.heading,{color:C.good}]}>{e.name}</Text><Text style={{color:C.muted}}>{e.location}</Text></View>)}{snapshot.landmarks?.map(m=><View key={m.id} style={s.root}><Text style={[s.heading,{color:C.good}]}>{m.name}</Text><Text style={{color:C.muted}}>{m.description}</Text></View>)}</View>:null}
+  {tab==='Collection'?<View style={s.root}><Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Account discoveries')} · {mappedCount}/{routes.length}</Text>{routes.map(r=><Text key={r.id} style={{color:snapshot.account.creditedDiscoveryIds.includes(r.legacyId)?C.good:C.muted}}>{r.name} · {snapshot.account.creditedDiscoveryIds.includes(r.legacyId)?missionCopy.discovered:missionCopy.hidden}</Text>)}{SCOUTING_ELITES.filter(e=>snapshot.eliteDiscoveries?.some(d=>d.eliteId===e.id&&d.routeId===e.routeId)).map(e=><View key={e.id} style={s.root}><Text style={[s.heading,{color:C.good}]}>{e.name}</Text><Text style={{color:C.muted}}>{e.location}</Text></View>)}{snapshot.landmarks?.map(m=><View key={m.id} style={s.root}><Text style={[s.heading,{color:C.good}]}>{m.name}</Text><Text style={{color:C.muted}}>{m.description}</Text></View>)}</View>:null}
   {tab==='Routes'&&trainingBusy?<Text style={{color:C.muted}}>{copy.waiting}</Text>:null}
   {tab==='Routes'&&!trainingBusy&&!route?<Text style={[s.body,{color:C.muted}]}>{copy.unavailable}</Text>:null}
   {tab==='Routes'&&!trainingBusy&&route?<View style={s.root}>

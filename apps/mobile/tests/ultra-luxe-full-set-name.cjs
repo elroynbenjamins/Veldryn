@@ -27,8 +27,13 @@ for(const [i,set] of ids.entries()){
  assert(!m.ultraLuxeFullSetEquipped(after,after,set,read,scope));
  assert(m.ultraLuxeFullSetEquipped(after,after,set,{...read,selectedId:id},scope));
  const committed={...read,selectedId:id};
- const receipt={replayed:false,gameplay:{accountId:'a',state:{character:{id:'c',profileBackgroundId:after.scene,profileBorderId:after.frame,selectedCosmeticPetId:after.pet,profileTitle:after.title}}},nameSelection:committed};
+ const receipt={replayed:false,gameplay:{accountId:'a',state:{character:{id:'c',profileBackgroundId:after.scene,profileBorderId:after.frame,selectedCosmeticPetId:after.pet,profileTitle:after.title}}},nameSelection:committed,badgeSelection:{accountId:'a',selectedId:m.luxeFullSetBadge(set)}};
  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,scope,receipt),'confirmed');
+ if(m.luxeFullSetBadge(set)){
+  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,scope,{...receipt,badgeSelection:undefined}),'unconfirmed');
+  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,scope,{...receipt,badgeSelection:{accountId:'b',selectedId:m.luxeFullSetBadge(set)}}),'unconfirmed');
+  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,scope,{...receipt,replayed:true,badgeSelection:{accountId:'a',selectedId:'founder'}}),'superseded');
+ }
  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,switched,receipt),'scope-changed');
  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,scope,{...receipt,nameSelection:{...committed,accountId:'b'}}),'unconfirmed');
  assert.equal(m.confirmUltraLuxeFullSetReadback(plan,scope,{...receipt,nameSelection:read}),'unconfirmed');

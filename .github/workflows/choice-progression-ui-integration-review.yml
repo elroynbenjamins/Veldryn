@@ -58,12 +58,13 @@ jobs:
       - run: node --experimental-strip-types tools/test-passive-tree-alternatives-review.mjs
       - run: node --experimental-strip-types tools/test-passive-tree-repository-review.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-client-review.mjs
+      - run: node --experimental-strip-types tools/test-choice-loadout-transport-review.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-ux-review.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-skill-draft-review.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-gear-draft-review.mjs
-      - name: Confirm preview remains absent from live navigation
+      - name: Confirm connected preview remains absent from live navigation until release gate
         run: |
-          if git grep -n -E 'SkillsV2PreviewScreen|ChoiceLoadoutV2Preview|PassiveTreeV2ConnectedPreview' -- apps/mobile/App.tsx backend/online backend/supabase; then
+          if git grep -n -E 'ChoiceLoadoutV2Preview|PassiveTreeV2ConnectedPreview|createOnlineChoiceLoadoutRepositoryV2' -- apps/mobile/App.tsx backend/online backend/supabase; then
             exit 1
           fi
 

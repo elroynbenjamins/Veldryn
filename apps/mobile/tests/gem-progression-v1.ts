@@ -1,3 +1,5 @@
+import {GEM_FAMILIES_V2} from '../src/content/gems-v2';
+import {MERGED_GEM_FORGE_RELEASE_ENABLED,previewGemRefineRecipeV2,previewGemCombineRecipeV2,mergedGemRecipeKnowledgeIdV2,isMergedGemRecipeUnlockedV2,gemRefineRecipeV1,gemCombineRecipeV1,GEM_COMBINE_COSTS_V1} from '../src/core/gem-progression-v1';
 import {upgradeGuideText} from '../src/i18n/upgrade-guide';
 import {createCharacter,newGame} from '../src/core/game';
 import {equippedCanonicalStatGemBonusesV1,equippedGemBonuses,equippedEffectGemBonuses,gearEnhancement,normalizeEnhancementGemSlots,replaceGem,socketGem,unsocketGem} from '../src/core/equipment-enhancement';
@@ -204,3 +206,38 @@ for(const language of ['en','de','es','nl','it','fr','ru','tr'] as const){
  const context=upgradeGuideText(language,'Faith Lv. {level} · {water} Holy Water · {selected}/{total} blessings equipped',{level:10,water:17,selected:2,total:4});
  ok(context.includes('17')&&context.includes('2/4')&&!context.includes('{level}'),'Faith guide interpolation: '+language);
 }
+
+
+ok(MERGED_GEM_FORGE_RELEASE_ENABLED===false,'Do not start new forge jobs until cutover validation');
+for(const family of GEM_FAMILIES_V2){
+ for(const grade of [1,2,3,4,5] as const){
+  const id='gem_refine:'+family.familyId+':g'+grade;
+  const recipe=previewGemRefineRecipeV2(id)!;
+  const cost=GEM_REFINE_COSTS_V1[grade];
+  ok(recipe.inputs[0].itemId==='raw_gem:'+family.familyId+':g'+grade&&recipe.inputs[0].quantity===1,'Refine exact new family only');
+  ok(recipe.output.itemId==='gem:'+family.familyId+':g'+grade&&recipe.output.quantity===1,'Refine preserves grade and quantity');
+  ok(recipe.gold===cost.gold&&recipe.seconds===cost.seconds&&recipe.level===cost.level&&recipe.xp===cost.xp,'Refine economy matches V1');
+  ok(JSON.stringify(recipe.inputs.slice(1))===JSON.stringify(cost.reagents),'Refine reagents match V1');
+  ok(!gemRefineRecipeV1(id),'Live dispatch rejects new refine recipe while gated');
+ }
+ for(const grade of [1,2,3,4] as const){
+  const id='gem_combine:'+family.familyId+':g'+grade;
+  const recipe=previewGemCombineRecipeV2(id)!;
+  const cost=GEM_COMBINE_COSTS_V1[grade];
+  ok(recipe.inputs[0].itemId==='gem:'+family.familyId+':g'+grade&&recipe.inputs[0].quantity===3,'No cross-generation combine');
+  ok(recipe.output.itemId==='gem:'+family.familyId+':g'+(grade+1)&&recipe.output.quantity===1,'Combine exact family and next grade');
+  ok(recipe.gold===cost.gold&&recipe.seconds===cost.seconds&&recipe.xp===cost.xp&&recipe.level===cost.level,'Combine economy matches V1');
+  ok(recipe.successChancePercent===gemCombineSuccessPercentV1(grade),'Combine uses trusted existing odds');
+  ok(!gemCombineRecipeV1(id),'Live dispatch rejects new combine recipe while gated');
+ }
+ const knowledge=mergedGemRecipeKnowledgeIdV2(family.familyId);
+ if(family.kind==='effect'){
+  ok(knowledge==='recipe_gem_'+family.familyId,'Distinct new recipe knowledge key');
+  ok(!isMergedGemRecipeUnlockedV2(family.familyId,['recipe_gem_'+family.familyId.replace(/^effect2_/,'' )]),'Legacy knowledge cannot silently unlock merged recipe');
+  ok(isMergedGemRecipeUnlockedV2(family.familyId,[knowledge!]),'Exact new recipe knowledge unlocks new family');
+ }else ok(!knowledge&&isMergedGemRecipeUnlockedV2(family.familyId,[]),'Stat recipes remain available');
+}
+for(const id of ['gem_refine:stat_might:g1','gem_refine:stat2_missing:g1','gem_refine:stat2_might:g0','gem_refine:stat2_might:g6'])ok(!previewGemRefineRecipeV2(id),'Invalid merged refinement rejected');
+for(const id of ['gem_combine:stat_might:g1','gem_combine:effect2_missing:g1','gem_combine:stat2_might:g5'])ok(!previewGemCombineRecipeV2(id),'Invalid merged combination rejected');
+ok(!!gemRefineRecipeV1('gem_refine:stat_might:g1')&&!!gemCombineRecipeV1('gem_combine:stat_might:g1'),'Legacy jobs remain resolvable');
+console.log('PASS: merged gem recipe candidates preserve identity, grade and cost; release gate closed');

@@ -47,4 +47,13 @@ assert.equal(copy.id,trail.id);assert.equal(copy.targetId,trail.targetId);assert
 assert.ok(!copy.description.includes('Travel to'));
 assert.ok(companionSectionGuideForScouting('Sanctuary',true).body.includes('Scouting Camp'));
 assert.ok(companionSectionGuideForScouting('Expeditions',true).body.includes('Reports'));
-assert.equal(companionSectionGuideForScouting('Expeditions',false).action,'Open Expeditions');
+// The standard guide now points to Exploration even before the full
+// authoritative Scouting cutover. The cutover copy additionally documents
+// the previous-assignment report and retains its original rewards.
+const legacyGuide=companionSectionGuideForScouting('Expeditions',false);
+assert.equal(legacyGuide.section,'Expeditions');
+assert.equal(legacyGuide.action,'Open Exploration');
+assert.ok(legacyGuide.body.includes('Exploration'));
+const cutoverGuide=companionSectionGuideForScouting('Expeditions',true);
+assert.equal(cutoverGuide.action,'Open Exploration');
+assert.ok(cutoverGuide.body.includes('original rewards'));

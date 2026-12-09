@@ -88,3 +88,17 @@ const ambient=read('profile/CelestialStandardEffects.tsx');
 assert(ambient.includes('running?<CelestialBorderLight'),'ordinary celestial rail uses the responsive closed-track renderer');
 assert(read('profile/CelestialBorderLight.tsx').includes('celestialBorderTracks(width,height,showcase)'),'ordinary rail and showcase share numerically tested closed trajectories');
 console.log('Direct artwork, inactive scene cleanup and closed ordinary border motion passed.');
+
+const sharedLayout=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/core/luxe-showcase-identity-layout.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+const layoutMod={exports:{}};new Function('exports','module',sharedLayout)(layoutMod.exports,layoutMod);
+const {LUXE_CENTERED_IDENTITY:b,luxeIdentityBoxes}=layoutMod.exports;
+assert.equal(b.plate.x*2+b.plate.w,340);
+assert(b.portrait.x+b.portrait.w<b.identity.x);
+assert(b.identity.x+b.identity.w<=b.plate.x+b.plate.w);
+assert(b.badges.y+b.badges.h<=b.plate.y+b.plate.h);
+assert(b.guild.y>=b.plate.y+b.plate.h);
+assert.equal(luxeIdentityBoxes(b,true),b);
+for(const name of ['PublicProfileScene','ProfileScenePreview'])assert(read(name+'.tsx').includes('<DraconicDominionPreview independentPets'));
+assert(read('profile/VerifiedCandidateShowcase.tsx').includes('<ParadoxEternalPreview {...props} independentPets'));
+assert(read('profile/NextPremiumShowcaseReview.tsx').includes('LUXE_CENTERED_IDENTITY.plate'));
+console.log('PASS: shared pet-free identity layout and production preview wiring');

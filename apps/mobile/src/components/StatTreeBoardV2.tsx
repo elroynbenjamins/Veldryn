@@ -20,7 +20,7 @@ const MAP_SIZE={small:8,notable:12,keystone:17} as const;
 const STAT_ICONS:Readonly<Record<string,StatIconKind>>={attackFlat:'attack',defenseFlat:'defense',maxHpFlat:'health',maxHpBps:'health',healingPowerFlat:'currentHealth',healingPowerBps:'currentHealth',accuracyFlat:'accuracy',evasionFlat:'evasion',hasteBps:'haste',critChanceBps:'critChance',damageReductionBps:'armor',retaliationBps:'retaliation',wardBps:'ward',shieldStrengthBps:'tenacity',physicalDamageBps:'physical',fireDamageBps:'fire',shadowDamageBps:'shadow',arcaneDamageBps:'arcane',natureDamageBps:'nature',arcaneResistanceBps:'resistance'};
 export const statTreeIconV2=(stat:string):StatIconKind=>STAT_ICONS[stat]??'power';
 
-export function StatTreeBoardV2({classId,level,taken,onChange,footer}:{classId:ClassId;level:number;taken:readonly string[];onChange:(next:readonly string[])=>void;footer?:ReactNode}){
+export function StatTreeBoardV2({classId,level,taken,onChange,footer,blocked=false,confirmedTotals}:{classId:ClassId;level:number;taken:readonly string[];onChange:(next:readonly string[])=>void;footer?:ReactNode;blocked?:boolean;confirmedTotals?:readonly {stat:string;amount:number;label:string;value:string}[]}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width:screen}=useWindowDimensions();
  const [measured,setMeasured]=useState(0),width=Math.min(measured||screen-24,560);
@@ -31,7 +31,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,footer}:{classId:C
  useEffect(()=>{setSelectedId(null);setView('all');},[classId]);
  const takenSet=useMemo(()=>new Set(taken),[taken]);
  const total=statTreePointsV2(level),left=total-taken.length;
- const spent=statTreePathSpentV2(tree,taken),totals=statTreeTotalsV2(tree,taken);
+ const spent=statTreePathSpentV2(tree,taken),totals=confirmedTotals??statTreeTotalsV2(tree,taken);
  const selected=selectedId?tree.byId.get(selectedId):undefined;
  const selectedTaken=selected?takenSet.has(selected.id):false;
  const canRefund=selected?statTreeCanRefundV2(tree,takenSet,selected.id):false;
@@ -89,14 +89,15 @@ export function StatTreeBoardV2({classId,level,taken,onChange,footer}:{classId:C
  const rings=all?[2.6,5,7.3].map(radius=><View key={radius} pointerEvents="none" style={{position:'absolute',left:origin.x-radius*unit,top:origin.y-radius*unit,width:radius*unit*2,height:radius*unit*2,borderRadius:radius*unit,borderWidth:1,borderColor:C.line,opacity:.5}}/>):null;
  const tabs=[{id:'all' as const,label:'All',color:C.accent,count:taken.length},...tree.paths.map((name,path)=>({id:path,label:name,color:pathColors[path],count:spent[path]}))];
  const takeLabel=route.length===0?'':left<route.length?(left<=0?'No points left':'Needs '+route.length+' points · you have '+left):route.length===1?'Spend 1 point':'Take route · '+route.length+' points';
- const take=(id:string)=>onChange(statTreeTakeRouteV2(tree,taken,level,id));
+ const change=(next:readonly string[])=>{if(!blocked)onChange(next);};
+ const take=(id:string)=>change(statTreeTakeRouteV2(tree,taken,level,id));
 
  return <View style={s.root} onLayout={event=>setMeasured(event.nativeEvent.layout.width)}>
   <View style={s.summary}>
    <View style={s.points}><Text style={[typography.hero,{color:left>0?C.good:C.muted,fontVariant:['tabular-nums']}]}>{left}</Text><Text style={[typography.caption,{color:C.muted}]}>{left===1?'point':'points'} left</Text></View>
    <View style={{flex:1,gap:spacing.xs}}>
     <View style={s.between}><Text style={[typography.caption,{color:C.muted,flexShrink:1}]}>{tree.name} · {taken.length} of {total} spent</Text>
-     <Pressable accessibilityRole="button" accessibilityLabel="Reset stat tree" accessibilityState={{disabled:!taken.length}} disabled={!taken.length} onPress={()=>{onChange(statTreeApplyV2(tree,taken,level,{kind:'reset'}));setSelectedId(null);}} hitSlop={12} style={({pressed})=>({opacity:!taken.length?.4:pressed?.72:1})}><Text style={[typography.bodyStrong,{color:C.bad}]}>Reset</Text></Pressable></View>
+     <Pressable accessibilityRole="button" accessibilityLabel="Reset stat tree" accessibilityState={{disabled:blocked||!taken.length}} disabled={blocked||!taken.length} onPress={()=>{change(statTreeApplyV2(tree,taken,level,{kind:'reset'}));setSelectedId(null);}} hitSlop={12} style={({pressed})=>({opacity:blocked||!taken.length?.4:pressed?.72:1})}><Text style={[typography.bodyStrong,{color:C.bad}]}>Reset</Text></Pressable></View>
     <ProgressLineV2 label="Stat points spent" current={taken.length} max={Math.max(1,total)} domain="magic"/>
    </View>
   </View>
@@ -127,20 +128,21 @@ export function StatTreeBoardV2({classId,level,taken,onChange,footer}:{classId:C
      <Text numberOfLines={2} style={[typography.title,{flex:1,color:colorOf(selected)}]}>{selected.name}</Text>
      <View style={[s.badge,{borderColor:colorOf(selected)}]}><Text style={[typography.caption,{color:colorOf(selected),fontWeight:'700'}]}>{selected.bridge?'Bridge · ':''}{STAT_TREE_KIND_LABEL_V2[selected.kind]}</Text></View>
     </View>
-    {selected.effects.map(effect=>{
+    {confirmedTotals?<Text style={[typography.caption,{color:C.muted}]}>Raw route preview · confirmed bonuses below include server caps.</Text>:null}
+    {selected.effects.map((effect,index)=>{
      const before=statTreeStatSumV2(tree,taken,effect.stat),after=selectedTaken?before-effect.amount:before+statTreeStatSumV2(tree,route,effect.stat);
-     return <View key={effect.stat} style={s.between}>
+     return <View key={effect.stat+'-'+index} style={s.between}>
       <View style={s.effect}><StatIcon kind={statTreeIconV2(effect.stat)} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1}]}>{statTreeLabelV2(effect.stat)} <Text style={{color:effect.amount<0?C.bad:C.good,fontWeight:'700'}}>{statTreeValueV2(effect.stat,effect.amount)}</Text></Text></View>
       <Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>{statTreeValueV2(effect.stat,before)||'0'} → <Text style={{color:C.text,fontWeight:'700'}}>{statTreeValueV2(effect.stat,after)||'0'}</Text></Text>
      </View>;
     })}
     {selectedTaken
-     ?<GameButton compact tone="secondary" title={canRefund?'Refund point':'Refund the nodes beyond it first'} disabled={!canRefund} testID="stat-node-refund" onPress={()=>onChange(statTreeApplyV2(tree,taken,level,{kind:'refund',id:selected.id}))}/>
-     :<GameButton compact title={takeLabel} disabled={left<route.length||route.length===0} testID="stat-node-spend" onPress={()=>take(selected.id)}/>}
+     ?<GameButton compact tone="secondary" title={canRefund?'Refund point':'Refund the nodes beyond it first'} disabled={blocked||!canRefund} testID="stat-node-refund" onPress={()=>change(statTreeApplyV2(tree,taken,level,{kind:'refund',id:selected.id}))}/>
+     :<GameButton compact title={takeLabel} disabled={blocked||left<route.length||route.length===0} testID="stat-node-spend" onPress={()=>take(selected.id)}/>}
    </>:<Text style={[typography.body,{color:C.muted}]}>{all?'Tap a path to open it, or tap a green bridge node to mix two paths.':'Tap any node. Far nodes can be taken in one go with their route.'}</Text>}
   </View>
   <View style={s.bonusBlock}>
-   <Text style={[typography.caption,{color:C.muted,fontWeight:'700',letterSpacing:.6}]}>YOUR STAT TREE BONUSES</Text>
+   <Text style={[typography.caption,{color:C.muted,fontWeight:'700',letterSpacing:.6}]}>{confirmedTotals?'CONFIRMED STAT TREE BONUSES':'YOUR STAT TREE BONUSES'}</Text>
    {totals.length?<View style={s.bonusGrid}>{totals.map(row=><View key={row.stat} style={[s.bonus,{borderLeftColor:row.amount<0?C.bad:C.good}]}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><StatIcon kind={statTreeIconV2(row.stat)} size={16}/><Text numberOfLines={1} style={[typography.caption,{flex:1,color:C.muted}]}>{row.label}</Text></View><Text style={[typography.bodyStrong,{color:row.amount<0?C.bad:C.good,fontVariant:['tabular-nums']}]}>{row.value}</Text></View>)}</View>
     :<Text style={[typography.body,{color:C.muted}]}>Nothing yet. Every path starts at the centre; open one and take its first node.</Text>}
   </View>

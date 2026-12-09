@@ -138,7 +138,7 @@ declare v_a public.scouting_assignments_v1%rowtype;v_c public.scouting_claims_v1
  v_xp bigint;v_discovery text;v_reward jsonb;v_replay boolean:=false;
 begin
  if not coalesce((select released from public.scouting_runtime_config_v1 where singleton),false) then raise exception 'SCOUTING_2_NOT_RELEASED';end if;
- if p_account_id is null or p_character_id is null or p_now is null or not isfinite(p_now) or p_request_id is null or p_request_id !~ '^[A-Za-z0-9_-]{8,128}$' or p_assignment_id is null or p_assignment_id !~ '^[A-Za-z0-9:_-]{1,128} raise exception 'INVALID_REQUEST';end if;
+ if p_account_id is null or p_character_id is null or p_now is null or not isfinite(p_now) or p_request_id is null or p_request_id !~ '^[A-Za-z0-9_-]{8,128}$' or p_assignment_id is null or p_assignment_id !~ '^[A-Za-z0-9:_-]{1,128}$' then raise exception 'INVALID_REQUEST';end if;
  perform public.scouting_guide_lock_candidate_v1(p_account_id,p_character_id);
  select * into v_a from public.scouting_assignments_v1 where account_id=p_account_id and assignment_id=p_assignment_id for update;
  if not found or v_a.character_id<>p_character_id then raise exception 'SCOUTING_OWNER_MISMATCH';end if;

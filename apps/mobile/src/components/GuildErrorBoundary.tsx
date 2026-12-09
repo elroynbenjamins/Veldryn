@@ -15,10 +15,10 @@ export class GuildErrorBoundary extends Component<Props,State> {
 }
 
 function GuildCrashFallback({message,stack,onRetry}:{message:string;stack?:string;onRetry:()=>void}){
- return <ScrollView contentContainerStyle={s.root}>
+ return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <Text style={s.title}>Guild could not load</Text>
   <Text style={s.body}>Something went wrong opening the Guild screen. This may be caused by a missing database migration or a temporary server issue.</Text>
-  <View style={s.errorBox}><Text style={s.errorText} selectable>{message}</Text>{stack?<Text style={s.stackText} selectable numberOfLines={12}>{stack}</Text>:null}</View>
+  {__DEV__?<View style={s.errorBox}><Text style={s.errorText} selectable>{message}</Text>{stack?<Text style={s.stackText} selectable numberOfLines={12}>{stack}</Text>:null}</View>:null}
   <Pressable accessibilityRole="button" onPress={onRetry} style={({pressed})=>[s.retry,pressed&&{opacity:.6}]}>
    <Text style={s.retryText}>Retry</Text>
   </Pressable>

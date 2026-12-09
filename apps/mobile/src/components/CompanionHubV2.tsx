@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Animated,Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type LayoutChangeEvent} from 'react-native';
 import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
@@ -17,6 +17,11 @@ import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {useAuthSession} from '../online/AuthSessionProvider';
+import {companionSectionGuideForScouting,companionTutorialContext} from '../core/companion-tutorial';
+import {companionTutorialText} from '../i18n/companion-tutorial';
+import {SCOUTING_2_UI_CUTOVER_RELEASED} from '../core/exploration-scouting-cutover-ui-review';
+import {SectionGuide} from './SectionGuide';
 import {companionContent,companionError,companionLabel,companionTranslator} from '../i18n/companions';
 import {companionCombatAbilityName,companionCombatBondName} from '../i18n/companion-combat-names-de';
 import {companionHubText,type CompanionHubKey} from '../i18n/companion-hub-v2';
@@ -66,6 +71,12 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
  const h=(key:CompanionHubKey,values?:Record<string,string|number>)=>companionHubText(language,key,values),amount=(value:number)=>value.toLocaleString(language);
  const reduceMotion=!!state.settings.reduceMotion;
  const [page,setPage]=useState<Page|null>(()=>initialNavigation?.section==='Codex'||initialNavigation?.section==='Sanctuary'?initialNavigation.section:null);
+ const {session}=useAuthSession();
+ const guideScope=session?.user.id??state.character?.id??'';
+ const guideSection=page??'Collection';
+ const guide=companionSectionGuideForScouting(guideSection,SCOUTING_2_UI_CUTOVER_RELEASED);
+ const guideContext=companionTutorialContext(state,guideSection);
+ const sectionGuide=(header:ReactNode)=><SectionGuide scope={guideScope} area="companions" section={guideSection} guide={{title:guide.title,body:guide.body,detail:guide.hint}} context={companionTutorialText(language,guideContext.text).replace('{name}',()=>guideContext.name??'')} translate={text=>companionTutorialText(language,text)} header={header}/>;
  const [challenges,setChallenges]=useState(false);
  const [role,setRole]=useState<'all'|Role>('all');
  const [sheetId,setSheetId]=useState<string|null>(null),[trainId,setTrainId]=useState<string|null>(null);
@@ -174,7 +185,7 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
   {page?<>
    <Pressable accessibilityRole="button" accessibilityLabel={h('Back to companions')} onPress={()=>{setPage(null);setError('');}} style={({pressed})=>[s.backRow,pressed&&s.pressed]}><Text style={s.backText}>‹ {h('Back to companions')}</Text></Pressable>
    <View style={s.subHeader}>
-    <Text accessibilityRole="header" style={s.title}>{page==='Codex'?h('Codex'):h('Sanctuary')}</Text>
+    {sectionGuide(<Text accessibilityRole="header" style={s.title}>{page==='Codex'?h('Codex'):h('Sanctuary')}</Text>)}
     <View style={s.walletInline}>
      {[{id:'essence',value:economy.companionEssence,label:h('Essence'),tone:C.special},{id:'bondstones',value:economy.bondstones,label:h('Bondstones'),tone:C.info},{id:'gold',value:economy.gold,label:h('Gold'),tone:C.warning}].map(item=><View key={item.id} accessibilityLabel={item.label+' '+amount(item.value)} style={s.walletItem}><ResourceIcon resourceId={item.id} size={16}/><Text style={[s.walletValueSmall,{color:item.tone}]} numberOfLines={1}>{amount(item.value)}</Text></View>)}
     </View>
@@ -185,7 +196,7 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
     :<CompanionCodexV2 state={state} now={now} busy={busy} onAct={command=>act(command)} onOpenCompanion={openSheet}/>}
   </>:<>
   <View style={s.header}>
-   <Text accessibilityRole="header" style={s.title}>{companionTranslator(language)('Companions')}</Text>
+   {sectionGuide(<Text accessibilityRole="header" style={s.title}>{companionTranslator(language)('Companions')}</Text>)}
    <Pressable accessibilityRole="button" accessibilityLabel={h('Sanctuary')} onPress={()=>setPage('Sanctuary')} style={({pressed})=>[s.headerChip,pressed&&s.pressed]}><Text style={s.headerChipText}>{h('Sanctuary')}</Text></Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel={h('Codex')+' · '+h('{owned} of {total}',{owned:ownedCount,total:roster.length})} onPress={()=>setPage('Codex')} style={({pressed})=>[s.headerChip,pressed&&s.pressed]}><Text style={s.headerChipText}>{h('Codex')} · {ownedCount}/{roster.length}</Text></Pressable>
   </View>
@@ -193,7 +204,7 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
 
   {collected?collectedCard:ready.items.length?<View style={s.ready}>
    <View style={s.rowBetween}><Text style={s.readyTitle}>{h('Ready now')}</Text><Text style={s.readyKicker}>{h('Sanctuary')}</Text></View>
-   <View style={s.tiles}>{tiles.map(tile=><View key={tile.kind} style={s.tile}><Text style={[s.tileValue,{color:tile.tone}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.7}>{tile.text}</Text><Text style={s.tileLabel} numberOfLines={2}>{tile.label}</Text></View>)}</View>
+   <View style={s.tiles}>{tiles.map(tile=><View key={tile.kind} accessible accessibilityLabel={tile.label+' · '+tile.text} style={s.tile}><Text style={[s.tileValue,{color:tile.tone}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.7}>{tile.text}</Text><Text style={s.tileLabel} numberOfLines={2}>{tile.label}</Text></View>)}</View>
    <GameButton title={busy?h('Collecting…'):ready.items.every(item=>item.timer)?h('Start timers'):h('Collect all')} loading={busy} disabled={busy} onPress={()=>run(ready.items.map(item=>item.command))}/>
   </View>:<Pressable accessibilityRole="button" onPress={()=>setPage('Sanctuary')} style={({pressed})=>[s.quiet,pressed&&s.pressed]}>
    <View style={s.quietDot}/><Text style={[s.body,s.flex]}>{ready.nextAt?h('Nothing to collect. Next: {time}',{time:waitText(ready.nextAt-now)}):h('Nothing to collect right now.')}</Text><Text style={s.link}>{h('Sanctuary')} ›</Text>

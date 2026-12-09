@@ -9,6 +9,7 @@ on:
       - 'backend/online/**'
       - 'backend/src/**'
       - 'backend/review/choice-loadout-*'
+      - 'backend/supabase/release-candidates/gameplay-tree-authority-v2.sql'
       - 'backend/package.json'
       - 'backend/pnpm-lock.yaml'
       - 'tools/build-online.mjs'
@@ -42,10 +43,16 @@ jobs:
         run: |
           pnpm --dir backend install --frozen-lockfile
           pnpm --dir apps/mobile install --frozen-lockfile
-      - name: Validate routing and regenerate exact candidate
+      - name: Validate saved tree authority and rebuild exact candidate
         run: |
           set -euo pipefail
           node tools/run-mobile-tests.mjs activity-loadout-isolated-review gathering-frozen-settlement-matrix-review gathering-cumulative-tools-review
+          pnpm --dir apps/mobile typecheck
+          pnpm --dir backend build
+          pnpm --dir backend exec esbuild review/choice-loadout-canonical-context.test.ts --bundle --platform=node --format=cjs --outfile=choice-context-test.cjs
+          node backend/choice-context-test.cjs
+          pnpm --dir backend exec esbuild review/choice-loadout-encounter-ledger.test.ts --bundle --platform=node --format=cjs --external:@electric-sql/pglite --outfile=choice-encounter-ledger-test.cjs
+          node backend/choice-encounter-ledger-test.cjs
           pnpm --dir backend build:online
           node tools/verify-gameplay-edge.mjs
           node tools/tests/combat-v2-edge-isolation.test.mjs

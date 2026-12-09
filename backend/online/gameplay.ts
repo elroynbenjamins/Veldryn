@@ -5,6 +5,7 @@ import {executeUltraLuxeFullSetCommand,executeUltraLuxeUndoCommand,FullSetComman
 import {ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_UNDO_COMMAND,ULTRA_LUXE_UNDO_PREFIX,ULTRA_LUXE_REQUEST_PREFIX,canonicalUltraLuxeCollection} from '../../apps/mobile/src/core/ultra-luxe-full-set-command';
 import {reconcileAccountProfileIcon} from '../../apps/mobile/src/core/profile-icons';
 import {executeGameCommand,validateGameCommand,type GameCommandResult} from '../../apps/mobile/src/core/game-commands';
+import {readGameplayTreeV2} from './gameplay-tree-authority-v2';
 import {migrateRetiredCompanionSupplies} from '../../apps/mobile/src/core/retired-companion-supplies';
 import {redeemRemembranceReward,type TrustedRemembranceContext} from './remembrance-redemption';
 import {buildRemembranceFestivalView} from './remembrance-view';
@@ -30,6 +31,9 @@ export interface GameplayServices{
  ultraLuxeFullSetAuthority?:boolean;
  /** Coordinated 2.0 server release policy. Never derive from client payload, save, or QA status. */
  earlyStarterChoiceAuthority?:boolean;
+ /** Default-off until the revision fence is installed and old hunts drained.
+  * A trusted activation timestamp prevents retrospective bonuses on old hunts. */
+ statTreeAuthorityFromMs?:number;
  /** Default-off until the receipt query, shared custody and coordinated release are verified. */
  scoutingIronwoodStoryAuthority?:boolean;
  /** Default-off until the shared save-row custody candidate passes integrated validation. */
@@ -231,6 +235,12 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const mode=await services.rpc<string>('frostfall_light_exchange_mode_2026',{p_account_id:accountId});
    if(mode!=='gold')throw new GameplayError('The gold exchange opens after Frostfall claims close.');
   }
+  // Read only from the service-owned allocation store. The SQL revision fence
+  // invalidates in-flight gameplay if a choice mutation races this calculation.
+  const treeFrom=services.statTreeAuthorityFromMs;
+  const confirmedTree=!adminQa&&state.character&&Number.isSafeInteger(treeFrom)&&treeFrom!>0&&loaded.serverNow>=treeFrom!&&
+   (state.activity?.kind!=='combat'||state.activity.startedAtMs>=treeFrom!)
+   ?await readGameplayTreeV2(services.rpc,accountId,state,loaded.version):undefined;
   let result:GameCommandResult;
   if(command.type==='event_remembrance_redeem'){
    // Resolve only the authenticated account, using the fresh runtime (never the retained display event).
@@ -240,7 +250,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     const next=redeemRemembranceReward(state,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
     result={state:migrateRetiredCompanionSupplies(next),activity:next.activity,contributions:[]};
    }catch(e){throw new GameplayError(e instanceof Error?e.message:'remembrance_rejected');}
-  }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
+  }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true,confirmedTree});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
   // Translate verified actions using the same current content as the simulation, never client weights.
   const contributions=(adminQa?[]:result.contributions).map(event=>{
    let metric='',units=event.units;

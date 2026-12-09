@@ -4,6 +4,7 @@ import {combineGemV1,dismantleGemV1,gemCombineSuccessPercentV1,type GemWallet} f
 import {applyStatGemsV1,summarizeGemLoadoutV1} from './gem-runtime-v1';
 import {MERGED_GEM_DROP_RELEASE_ENABLED,mergedGemSourceCandidate,previewMergedGemSelection} from './gem-acquisition-v2-candidate';
 import {V1_TO_V2_GEM_CONVERSION,STAT_GEMS_V2,EFFECT_GEMS_V2} from './gem-catalog-v2';
+import {summarizeMixedEffectGems,MIXED_EFFECT_RELEASE_ENABLED} from './gem-mixed-effect-candidate';
 import {resolveMixedGemIdentity,projectMixedStatGem,MIXED_GEM_RUNTIME_RELEASE_ENABLED} from './gem-mixed-runtime-candidate';
 import {GEM_SOURCE_POOLS_V1,buildGemDropsForSourceV1,gemPoolForSourceV1,settleGemSourceV1,validateGemAcquisitionV1} from './gem-acquisition-v1';
 
@@ -148,3 +149,38 @@ assert.equal(projectMixedStatGem('gem:stat_elusive:g5').legacy[0]?.stat,'evasion
 for(const id of ['raw_gem:stat2_might:g5','gem:effect2_mercy:g5','gem:stat2_unknown:g1','gem:stat2_might:g6'])assert.throws(()=>projectMixedStatGem(id));
 for(const roll of [79,81,121,NaN])assert.throws(()=>projectMixedStatGem('gem:stat2_might:g5',roll));
 console.log('mixed gem identity and stat projection tests passed (release disabled)');
+
+assert.equal(MIXED_EFFECT_RELEASE_ENABLED,false);
+for(const [generation,families] of [[1,EFFECT_GEMS_V1],[2,EFFECT_GEMS_V2]] as const){
+ for(const family of families)for(const grade of [1,2,3,4,5] as const)for(let roll=80;roll<=120;roll+=5){
+  const itemId='gem:'+family.familyId+':g'+grade;
+  const copies=[1,2,3].map(i=>({instanceId:'copy-'+i,itemId,rollPercent:roll}));
+  for(let n=1;n<=3;n++){
+   const [group]=summarizeMixedEffectGems(copies.slice(0,n));
+   assert.equal(group.generation,generation);
+   assert.equal(group.resonance,n);
+   assert.equal(group.unlockedResonance.length,n-1);
+   assert.equal(group.effects[0].identity.itemId,itemId);
+   assert.equal(group.effects[0].rollPercent,roll);
+   const perCopy=Math.round(family.values[grade]*roll/100*1e9)/1e9;
+   assert.equal(group.totalValue,Math.round(perCopy*n*1e9)/1e9);
+   if(generation===1){
+    const original=summarizeGemLoadoutV1(copies.slice(0,n).map(copy=>({equipmentItemId:copy.instanceId,sockets:{effect:{familyId:family.familyId,grade,rollPercent:roll}}}))).effects[0];
+    assert.equal(group.resonance,original.resonance);
+    assert.ok(Math.abs(group.totalValue-original.totalValue)<=.00000051);
+   }
+  }
+  assert.throws(()=>summarizeMixedEffectGems([...copies,{...copies[0],instanceId:'copy-4'}]),/mixed_effect_family_cap/);
+ }
+}
+for(const legacy of EFFECT_GEMS_V1){
+ const modern=V1_TO_V2_GEM_CONVERSION[legacy.familyId];
+ assert.throws(()=>summarizeMixedEffectGems([{instanceId:'a',itemId:'gem:'+legacy.familyId+':g5'},{instanceId:'b',itemId:'gem:'+modern+':g5'}]),/mixed_effect_generation_overlap/);
+}
+// Existing builds with two old families mapping to one new family remain legal.
+assert.equal(summarizeMixedEffectGems(['effect_momentum','effect_critical_surge'].flatMap(family=>[1,2,3].map(i=>({instanceId:family+i,itemId:'gem:'+family+':g5',rollPercent:120})))).length,2);
+assert.equal(summarizeMixedEffectGems([{instanceId:'a',itemId:'gem:effect_mercy:g5'},{instanceId:'b',itemId:'gem:effect2_execution:g5'}]).length,2);
+assert.equal(summarizeMixedEffectGems([{instanceId:'a',itemId:'gem:effect_mercy:g5'}])[0].effects[0].rollPercent,100);
+for(const itemId of ['raw_gem:effect2_mercy:g5','gem:stat2_might:g5','gem:effect2_unknown:g1'])assert.throws(()=>summarizeMixedEffectGems([{instanceId:'a',itemId}]));
+assert.throws(()=>summarizeMixedEffectGems([{instanceId:'a',itemId:'gem:effect2_mercy:g5'},{instanceId:'a',itemId:'gem:effect2_ruin:g5'}]));
+console.log('mixed effect resonance compatibility tests passed (release disabled)');

@@ -257,9 +257,12 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
   }
 }
 
-export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameState{
+export function settleOutOfCombatRecovery(state:GameState,nowMs:number,confirmedTree?:ConfirmedTreeEffectsV2):GameState{
   if(!state.character||state.activity?.kind==='combat'||!Number.isFinite(nowMs))return state;
-  const maxHp=effectiveStats(state).hp,currentHp=Math.max(1,Math.min(maxHp,state.character.currentHp));
+  const maxHp=effectiveStats(state,confirmedTree).hp,currentHp=Math.max(1,Math.min(maxHp,state.character.currentHp));
+  // A refund or gear change can lower the cap. Never grant a free heal;
+  // clamp only a confirmed projection here, preserving legacy callers.
+  if(confirmedTree&&Object.keys(confirmedTree).length&&state.character.currentHp>maxHp)state={...state,character:{...state.character,currentHp:maxHp}};
   // Do not bank recovery at full HP, or apply an idle interval to later damage.
   if(currentHp>=maxHp)return state.outOfCombatSinceMs===undefined&&state.outOfCombatRegenRemainder===undefined?state:{...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined};
   // Legacy non-combat activities have a trusted settlement timestamp. For an
@@ -278,8 +281,8 @@ export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameStat
   return {...state,character:{...state.character,currentHp:nextHp},outOfCombatSinceMs:nextHp>=maxHp?undefined:since+ticks*OUT_OF_COMBAT_REGEN_INTERVAL_MS,outOfCombatRegenRemainder:nextHp>=maxHp?undefined:units-gained*100};
 }
 
-export function startCombat(state:GameState,monsterId:string,nowMs:number,combatTacticId:CombatTacticId='balanced',huntGoalId:HuntGoalId='open'):GameState{
-  state=settleOutOfCombatRecovery(finishClassDrills(state,nowMs),nowMs);
+export function startCombat(state:GameState,monsterId:string,nowMs:number,combatTacticId:CombatTacticId='balanced',huntGoalId:HuntGoalId='open',confirmedTree?:ConfirmedTreeEffectsV2):GameState{
+  state=settleOutOfCombatRecovery(finishClassDrills(state,nowMs),nowMs,confirmedTree);
   if(!state.character)throw new Error('Create a character first');
   const m=MONSTERS.find(x=>x.id===monsterId);if(!m)throw new Error('Unknown monster');
   // Newly authored chapter encounters have hard level/area gates even if a
@@ -310,11 +313,11 @@ function regionalEquippedTierGap(state:GameState,expectedTier:number,tierOf?:(it
 
 /** Nonpersisted internal review hook. Existing runtime callers omit it. */
 export type QueueBoundaryReview=(settled:GameState,entry:import('./types').QueuedActivity,nowMs:number,previousKind?:ActiveActivity['kind'])=>GameState;
-function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=false,index=0,allowAutoTravel=true,boundaryReview?:QueueBoundaryReview,previousKind?:ActiveActivity['kind']):GameState{
+function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=false,index=0,allowAutoTravel=true,boundaryReview?:QueueBoundaryReview,previousKind?:ActiveActivity['kind'],confirmedTree?:ConfirmedTreeEffectsV2):GameState{
  state=recoverOrphanedFaithPractice(state,nowMs);
  if(!state.character)throw new Error('Create a character first.');
  if(state.activity)throw new Error('Stop the current activity before starting the queue.');
- state=settleOutOfCombatRecovery(state,nowMs);
+ state=settleOutOfCombatRecovery(state,nowMs,confirmedTree);
  const settledCharacter=state.character;
  if(!settledCharacter)throw new Error('Create a character first.');
  const queue=normalizeActivityQueue(settledCharacter.activityQueue,activityQueueCapacity(state)),next=queue[index];
@@ -331,7 +334,7 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
   const launch=allowAutoTravel&&destination&&destination.id!==prepared.currentRegionId
    ?{...prepared,currentRegionId:destination.id}:prepared;
   const started=next.kind==='combat'
-   ?startCombat(launch,next.targetId,nowMs,next.combatTacticId??'balanced',next.huntGoalId??'open')
+   ?startCombat(launch,next.targetId,nowMs,next.combatTacticId??'balanced',next.huntGoalId??'open',confirmedTree)
    :next.kind==='faith'
     ?reserveFaithPractice(launch,next.targetId,next.faithPracticeCount!,nowMs)
     :next.kind==='exploration'
@@ -342,8 +345,8 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
        ?beginProcessingBatch(launch,next.targetId,nowMs,next.craftBatchCount)
      :startGathering(launch,next.targetId,nowMs);
   if(next.kind==='combat'&&settledCharacter.activityQueueCombatRecovery){
-   const firstCycle=combatRuntimeDetails(started,next.targetId).killCycleSeconds;
-   if(simulateCombat(started,next.targetId,firstCycle).stoppedReason)throw new Error('Recover more health before resuming queued combat.');
+   const firstCycle=combatRuntimeDetails(started,next.targetId,nowMs,0,confirmedTree).killCycleSeconds;
+   if(simulateCombat(started,next.targetId,firstCycle,nowMs,confirmedTree).stoppedReason)throw new Error('Recover more health before resuming queued combat.');
   }
   return {...started,activity:{...started.activity!,queueManaged:true,queueGoal:next.goal},character:{...started.character!,activityQueue:queue.filter((_,i)=>i!==index),activityQueuePausedReason:undefined,activityQueueCombatRecovery:next.kind==='combat'?undefined:settledCharacter.activityQueueCombatRecovery}};
  }catch(error){
@@ -352,45 +355,45 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
   return {...state,character:{...settledCharacter,activityQueue:queue,activityQueuePausedReason:reason}};
  }
 }
-export function startNextQueuedActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview){
+export function startNextQueuedActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,confirmedTree?:ConfirmedTreeEffectsV2){
  const previousKind=state.activity?.kind;
  if(state.activity?.queueGoalCompletedAtMs!==undefined&&state.activity.kind!=='combat'&&state.character?.activityQueueCombatRecovery){
   const before=state.activity;
-  state=claimActivity(state,nowMs,boundaryReview).state;
+  state=claimActivity(state,nowMs,boundaryReview,undefined,confirmedTree).state;
   // If the claim already started the next task, never clear it or start twice.
   if(boundaryReview&&state.activity&&(state.activity.kind!==before.kind||state.activity.targetId!==before.targetId||state.activity.startedAtMs!==before.startedAtMs))return state;
   state={...state,activity:null};
  }
- return tryStartNextQueuedActivity(state,nowMs,true,0,true,boundaryReview,previousKind);
+ return tryStartNextQueuedActivity(state,nowMs,true,0,true,boundaryReview,previousKind,confirmedTree);
 }
 function continueCompletedQueueActivity(state:GameState,nowMs:number,source:ActiveActivity,reward:RewardBundle){
  return {...state,activity:{...source,lastClaimAtMs:nowMs,queueGoalCompletedAtMs:source.queueGoalCompletedAtMs??nowMs,progressFraction:reward.nextProgressFraction,sessionKills:(source.sessionKills??0)+(source.kind==='combat'?reward.kills:0),sessionChampions:(source.sessionChampions??0)+(reward.championEncounters?.count??0)}};
 }
-function autoAdvanceActivityQueue(state:GameState,nowMs:number,source:ActiveActivity,reward:RewardBundle,boundaryReview?:QueueBoundaryReview){
+function autoAdvanceActivityQueue(state:GameState,nowMs:number,source:ActiveActivity,reward:RewardBundle,boundaryReview?:QueueBoundaryReview,confirmedTree?:ConfirmedTreeEffectsV2){
  if(!state.character)return state;
  if(!normalizeActivityQueue(state.character.activityQueue,activityQueueCapacity(state)).length){
   if(!source.queueManaged)return state;
   return continueCompletedQueueActivity(state,nowMs,source,reward);
  }
- const next=tryStartNextQueuedActivity(state,nowMs,false,0,true,boundaryReview,source.kind);
+ const next=tryStartNextQueuedActivity(state,nowMs,false,0,true,boundaryReview,source.kind,confirmedTree);
  if(next.activity||!state.character.activityQueueCombatRecovery)return next;
  const safeIndex=state.character.activityQueue?.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false).ready)??-1;
- if(safeIndex>=0)return tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,source.kind);
+ if(safeIndex>=0)return tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,source.kind,confirmedTree);
  return source.kind!=='combat'?continueCompletedQueueActivity(next,nowMs,source,reward):next;
 }
 /** Timed, finite queue entries end cleanly when their work is spent. */
-function startFinishedQueuedActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,previousKind?:ActiveActivity['kind']){
+function startFinishedQueuedActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,previousKind?:ActiveActivity['kind'],confirmedTree?:ConfirmedTreeEffectsV2){
  if(!state.character?.activityQueue?.length)return state;
- return tryStartNextQueuedActivity(state,nowMs,false,0,true,boundaryReview,previousKind);
+ return tryStartNextQueuedActivity(state,nowMs,false,0,true,boundaryReview,previousKind,confirmedTree);
 }
-function recoverCombatQueue(state:GameState,nowMs:number,reason:string,boundaryReview?:QueueBoundaryReview){
+function recoverCombatQueue(state:GameState,nowMs:number,reason:string,boundaryReview?:QueueBoundaryReview,confirmedTree?:ConfirmedTreeEffectsV2){
  if(!state.character)return state;
  const rule=activeIdleRuleForState(state);
  const minimumFood=Math.max(state.settings.stopCombatWhenOutOfFood||rule?.stopIfOutOfFood?1:0,...(rule?.conditions.filter(row=>row.enabled&&row.kind==='food_below').map(row=>row.value+1)??[]));
  state={...state,character:{...state.character,activityQueueCombatRecovery:{needsHealing:reason.toLowerCase().includes('injured'),minimumFood}}};
  const queue=normalizeActivityQueue(state.character!.activityQueue,activityQueueCapacity(state));
  const safeIndex=queue.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false).ready);
- return safeIndex>=0?tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,'combat'):pauseActivityQueue(state,reason);
+ return safeIndex>=0?tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,'combat',confirmedTree):pauseActivityQueue(state,reason);
 }
 function pauseActivityQueue(state:GameState,reason:string){
  if(!state.character||!normalizeActivityQueue(state.character.activityQueue,activityQueueCapacity(state)).length)return state;
@@ -1328,7 +1331,7 @@ export function claimActivity(state:GameState,nowMs:number,boundaryReview?:Queue
  reward.offlineCapReached=nowMs>until&&!!state.activity;
  reward.queuePausedReason=state.character?.activityQueuePausedReason;
  reward.pendingQueue=state.character?.activityQueue;
- return {state:settleOutOfCombatRecovery(state,nowMs),reward};
+ return {state:settleOutOfCombatRecovery(state,nowMs,effects),reward};
 }
 
 /** Candidate single-hunt calculation using the existing offline settlement path.
@@ -1388,7 +1391,7 @@ function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:Queue
 function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,confirmedTree?:ConfirmedTreeEffectsV2){
 
   state=reconcileWeeklyOrderRollover(state,nowMs).state;
-  if(state.character?.classTraining||!state.activity||['faith','alchemy','processing'].includes(state.activity.kind))state=settleOutOfCombatRecovery(state,nowMs);
+  if(state.character?.classTraining||!state.activity||['faith','alchemy','processing'].includes(state.activity.kind))state=settleOutOfCombatRecovery(state,nowMs,confirmedTree);
   if(state.character?.classTraining){const r=settleClassDrills(state,nowMs,offlineCapSeconds(state)),next=reconcileCombatCompanionUnlocks(r.state,nowMs);return {state:next,reward:withCompanionUnlocks(r.reward,state,next)};}
   if(state.activity?.kind==='faith'){
     const source=state.activity;
@@ -1405,7 +1408,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
     const next=commitDailySupplyTimedBoost(nextBase,boost),reconciled=reconcileCombatCompanionUnlocks(next,nowMs);
     // Only actually completed and settled Faith practices advance repeatable contracts.
     const credited=recordSeasonalActivity(reconciled,'faith',reward.faithActions??0,nowMs);
-    const queuedState=!faith.practice&&(source.queueManaged||state.character?.activityQueue?.length)?startFinishedQueuedActivity(credited,nowMs,boundaryReview,source.kind):credited;
+    const queuedState=!faith.practice&&(source.queueManaged||state.character?.activityQueue?.length)?startFinishedQueuedActivity(credited,nowMs,boundaryReview,source.kind,confirmedTree):credited;
     return {state:queuedState,reward:withCompanionUnlocks(reward,state,queuedState)};
   }
   if(state.activity?.kind==='alchemy'){
@@ -1418,7 +1421,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
     const actions=reward.craftingActions??0,next=commitDailySupplyTimedBoost(nextBase,boost);
     const progressed=actions>0?applyTrustedLongTermProgression(next,[{kind:'crafting',contentId:brew.recipeId,units:actions,skillId:'alchemy',startedAtMs:state.activity.lastClaimAtMs}],reward,nowMs,{accountId:longTermAccountScope(state),eventId:`alchemy:${state.character?.id??'unknown'}:${brew.recipeId}:${state.activity.lastClaimAtMs}:${nowMs}`}).state:next;
     const eventApplied=applyEventDiscoveries(applyEventDrops(progressed,reward.eventDrops??[]),reward.eventDiscoveries??[]);
-    const queuedState=!reward.nextBrewRemaining&&(source.queueManaged||state.character?.activityQueue?.length)?startFinishedQueuedActivity(eventApplied,nowMs,boundaryReview,source.kind):eventApplied;
+    const queuedState=!reward.nextBrewRemaining&&(source.queueManaged||state.character?.activityQueue?.length)?startFinishedQueuedActivity(eventApplied,nowMs,boundaryReview,source.kind,confirmedTree):eventApplied;
     return {state:queuedState,reward};
   }
   if(state.activity?.kind==='processing'){
@@ -1434,14 +1437,14 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
     progressed=applyEventDiscoveries(applyEventDrops(progressed,reward.eventDrops??[]),reward.eventDiscoveries??[]);
     progressed=refreshQuests(progressed);
     const finalState=reconcileCombatCompanionUnlocks(progressed,nowMs);
-    const queuedState=(!reward.nextProcessingRemaining||window.expired)&&(source.queueManaged||state.character?.activityQueue?.length)?startFinishedQueuedActivity(finalState,nowMs,boundaryReview,source.kind):finalState;
+    const queuedState=(!reward.nextProcessingRemaining||window.expired)&&(source.queueManaged||state.character?.activityQueue?.length)?startFinishedQueuedActivity(finalState,nowMs,boundaryReview,source.kind,confirmedTree):finalState;
     return {state:queuedState,reward:withCompanionUnlocks(reward,state,queuedState)};
   }
-  if(!state.character||!state.activity){const recovered=settleOutOfCombatRecovery(state,nowMs);return {state:recovered,reward:previewActivityReward(state,nowMs)};}
+  if(!state.character||!state.activity){const recovered=settleOutOfCombatRecovery(state,nowMs,confirmedTree);return {state:recovered,reward:previewActivityReward(state,nowMs)};}
   const idleWindow=idleRuleSettlementWindow(state,nowMs,rateReview,confirmedTree),settledAtMs=idleWindow.settleAtMs,idleStopReason=idleWindow.shouldStop?idleWindow.reason:undefined,supply=idleWindow.supply,boosted=supply.reward;
   const reward:RewardBundle=idleWindow.shouldStop&&!boosted.stoppedReason?{...boosted,stoppedReason:idleStopReason,goalReached:!idleWindow.safety}:boosted;
   if(state.activity.kind!=='combat'){
-    const recovering=settleOutOfCombatRecovery(state,settledAtMs);
+    const recovering=settleOutOfCombatRecovery(state,settledAtMs,confirmedTree);
     const skills=state.skills.map(x=>x.skillId===state.activity!.kind?{...x,xp:x.xp+reward.xp,level:levelFromXp(x.xp+reward.xp)}:x);
     const routed=routeRewards(recovering,reward.items,settledAtMs);
     const exploredRouteIds=state.activity.kind==='exploration'&&reward.kills>0?[...new Set([...(state.exploredRouteIds??[]),state.activity.targetId])]:(state.exploredRouteIds??[]);
@@ -1454,8 +1457,8 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
     const petResult=applyCorePetActivityDrops(eventApplied,petSourceType,state.activity.targetId,reward.kills,`${state.character.id}:${state.activity.lastClaimAtMs}:${settledAtMs}`,undefined,(()=>{const candy=eventCandyWindow(state,'pet');return candy?{startsAtMs:candy.startsAtMs,endsAtMs:candy.endsAtMs,settlementStartsAtMs:state.activity.lastClaimAtMs,settlementEndsAtMs:settledAtMs}:undefined;})());
     const petReward:RewardBundle=petResult.drops.length?{...reward,petDrops:[...(reward.petDrops??[]),...petResult.drops]}:reward;
     const finalState=recordCompanionActivity(petResult.state,'gathering',state.activity.targetId,reward.kills,settledAtMs);
-    const queuedState=idleWindow.shouldStop&&!idleWindow.safety?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward,boundaryReview):idleWindow.shouldStop?pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.'):finalState;
-    const recovered=queuedState.activity?.kind==='combat'?queuedState:settleOutOfCombatRecovery(queuedState,nowMs);
+    const queuedState=idleWindow.shouldStop&&!idleWindow.safety?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward,boundaryReview,confirmedTree):idleWindow.shouldStop?pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.'):finalState;
+    const recovered=queuedState.activity?.kind==='combat'?queuedState:settleOutOfCombatRecovery(queuedState,nowMs,confirmedTree);
     return {state:recovered,reward:withCompanionUnlocks(petReward,state,recovered)};
   }
   const xp=state.character.xp+reward.xp,level=characterLevelFromXp(xp);
@@ -1486,11 +1489,11 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   const petReward:RewardBundle=petResult.drops.length?{...reward,petDrops:petResult.drops}:reward;
   const finalState=recordCompanionActivity(progressed,'combat',state.activity.targetId,reward.kills,settledAtMs);
   const plannedQueueAdvance=idleWindow.shouldStop&&!idleWindow.safety&&!reward.stoppedReason?.includes('injured')&&!reward.stoppedReason?.includes('Out of food');
-  const queuedState=plannedQueueAdvance?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward,boundaryReview):shouldStop?(idleWindow.combatRecovery?recoverCombatQueue(finalState,combatStoppedAtMs,reward.stoppedReason??idleStopReason??'Combat recovery required.',boundaryReview):pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.')):finalState;
+  const queuedState=plannedQueueAdvance?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward,boundaryReview,confirmedTree):shouldStop?(idleWindow.combatRecovery?recoverCombatQueue(finalState,combatStoppedAtMs,reward.stoppedReason??idleStopReason??'Combat recovery required.',boundaryReview,confirmedTree):pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.')):finalState;
   // A combat stop can occur well before the player returns. Apply the recovery
   // window from that exact stop time now, rather than requiring a second claim
   // or a new foreground action before offline healing becomes visible.
-  const recovered=queuedState.activity?queuedState:settleOutOfCombatRecovery(queuedState,nowMs);
+  const recovered=queuedState.activity?queuedState:settleOutOfCombatRecovery(queuedState,nowMs,confirmedTree);
   return {state:recovered,reward:withCompanionUnlocks(petReward,state,recovered)}
 }
 
@@ -1506,11 +1509,11 @@ export function startClassTraining(state:GameState,now:number):GameState{
  return {...settled,activity:null,character:{...settled.character,classTraining:{lastClaimAtMs:now,progressMs:0,focus:'balanced',xpPerDrill:CLASS_DRILL_BASE_XP*characterPermanentMultipliers(settled).skillXpMultiplier}}};
 }
 
-export function stopActivity(state:GameState,nowMs=Date.now()):GameState{
+export function stopActivity(state:GameState,nowMs=Date.now(),confirmedTree?:ConfirmedTreeEffectsV2):GameState{
   state=recoverOrphanedFaithPractice(state,nowMs);
   if(!state.activity&&!state.character?.classTraining)return state;
   const wasCombat=state.activity?.kind==='combat';
-  if(!wasCombat)state=settleOutOfCombatRecovery(state,nowMs);
+  if(!wasCombat)state=settleOutOfCombatRecovery(state,nowMs,confirmedTree);
   const recoverySince=wasCombat?nowMs:state.outOfCombatSinceMs??nowMs;
   if(state.activity?.kind==='faith'){
     const settled=claimActivity(state,state.activity.lastClaimAtMs).state;
@@ -1563,7 +1566,7 @@ export function equipItem(state:GameState,itemId:string):GameState{
   return applyLocalBalanceSnapshot(refreshQuests(temp),Date.now())
 }
 export function equipFood(state:GameState,itemId:string):GameState{if(!state.character)throw new Error('No character');const d=itemDef(itemId);if(d.type!=='food')throw new Error('Not food');if(stackQty(state.inventory.stacks,itemId)<=0)throw new Error('No food available');return {...state,character:{...state.character,equippedFoodId:itemId,foodQueueIds:(state.character.foodQueueIds??[]).filter(id=>id!==itemId)}}}
-export function eatFood(state:GameState,itemId?:string):GameState{if(!state.character)return state;const id=itemId||state.character.equippedFoodId;if(!id)return state;const d=itemDef(id);if(d.type!=='food'||!d.heal)throw new Error('Not food');const maxHp=effectiveStats(state).hp,heal=Math.max(1,Math.ceil(d.heal*characterPermanentMultipliers(state).healingEffectivenessMultiplier));return {...state,inventory:{...state.inventory,stacks:consume(state.inventory.stacks,id,1)},character:{...state.character,currentHp:Math.min(maxHp,state.character.currentHp+heal)}}}
+export function eatFood(state:GameState,itemId?:string,confirmedTree?:ConfirmedTreeEffectsV2):GameState{if(!state.character)return state;const id=itemId||state.character.equippedFoodId;if(!id)return state;const d=itemDef(id);if(d.type!=='food'||!d.heal)throw new Error('Not food');const maxHp=effectiveStats(state,confirmedTree).hp,heal=Math.max(1,Math.ceil(d.heal*characterPermanentMultipliers(state).healingEffectivenessMultiplier));return {...state,inventory:{...state.inventory,stacks:consume(state.inventory.stacks,id,1)},character:{...state.character,currentHp:Math.min(maxHp,state.character.currentHp+heal)}}}
 export function selectHealingPotion(state:GameState,itemId:string):GameState{
  if(!state.character)throw new Error('Create a character first.');
  if(itemId==='none')return {...state,character:{...state.character,equippedHealingPotionId:undefined}};
@@ -2106,9 +2109,9 @@ function fallenKnightDropRoll(state:GameState,seed:string):ItemStack[]{
   return stackItems([],items);
 }
 
-export function previewFallenKnightBattle(state:GameState,nowMs=Date.now(),mode:'story'|'rematch'='story',tonicId?:string):FallenKnightBattleResult{
+export function previewFallenKnightBattle(state:GameState,nowMs=Date.now(),mode:'story'|'rematch'='story',tonicId?:string,confirmedTree?:ConfirmedTreeEffectsV2):FallenKnightBattleResult{
   if(!state.character)throw new Error('No character');
-  return simulateFallenKnightStoryBattle(fallenKnightPlayerSnapshot(state,fallenKnightTonic(state,tonicId)),`${state.character.id}:FALLEN_KNIGHT_${mode.toUpperCase()}:${nowMs}`,mode);
+  return simulateFallenKnightStoryBattle(fallenKnightPlayerSnapshot(state,fallenKnightTonic(state,tonicId),undefined,confirmedTree),`${state.character.id}:FALLEN_KNIGHT_${mode.toUpperCase()}:${nowMs}`,mode);
 }
 
 export function fallenKnightWinChance(state:GameState){const r=regionalReadiness(state).total;if(r<50)return .10;if(r<60)return .18;if(r<70)return .34;if(r<80)return .48;if(r<90)return .64;if(r<100)return .82;return .90;}
@@ -2117,16 +2120,16 @@ function withFallenKnightTonicNote<T extends {message:string;battle?:FallenKnigh
   const tonic=tonicId===undefined?undefined:potionDef(tonicId);
   return tonic&&result.battle?{...result,message:`${result.message} ${tonic.name} used (one tonic per attempt).`}:result;
 }
-export function challengeFallenKnightRematch(state:GameState,nowMs:number,tonicId?:string):{state:GameState;won:boolean;message:string;battle:FallenKnightBattleResult}{
-  return withFallenKnightTonicNote(settleFallenKnightRematch(state,nowMs,tonicId),tonicId);
+export function challengeFallenKnightRematch(state:GameState,nowMs:number,tonicId?:string,confirmedTree?:ConfirmedTreeEffectsV2):{state:GameState;won:boolean;message:string;battle:FallenKnightBattleResult}{
+  return withFallenKnightTonicNote(settleFallenKnightRematch(state,nowMs,tonicId,confirmedTree),tonicId);
 }
-function settleFallenKnightRematch(state:GameState,nowMs:number,tonicId:string|undefined):{state:GameState;won:boolean;message:string;battle:FallenKnightBattleResult}{
+function settleFallenKnightRematch(state:GameState,nowMs:number,tonicId:string|undefined,confirmedTree?:ConfirmedTreeEffectsV2):{state:GameState;won:boolean;message:string;battle:FallenKnightBattleResult}{
   if(!state.character||state.character.level<rebasedCombatLevelFromLegacyLevel(25)||!state.defeatedBossIds.includes('FALLEN_KNIGHT'))throw new Error('Defeat the Fallen Knight in the story first.');
-  state=settleOutOfCombatRecovery(state,nowMs);
+  state=settleOutOfCombatRecovery(state,nowMs,confirmedTree);
   if(!state.character)throw new Error('No character');
   const weekly=fallenKnightWeeklyStatus(state,nowMs);
   if(weekly.remaining<=0)throw new Error('Fallen Knight weekly rematches are complete. Rewards reset with the next UTC week.');
-  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'rematch',tonicId),stats=effectiveStats(state);
+  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'rematch',tonicId,confirmedTree),stats=effectiveStats(state,confirmedTree);
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
   const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
@@ -2161,21 +2164,21 @@ function settleFallenKnightRematch(state:GameState,nowMs:number,tonicId:string|u
   return {state:next,won:true,battle,message:`Fallen Knight weekly clear ${weeklyRecorded.clearNumber}/${weeklyRecorded.status.cap} won${strikes===1?' in one hit':` in ${Math.max(1,Math.round(battle.durationMs/1000))}s`}. +${rewardGold} Gold, +${rewardXp} XP, +${rewardEssence} Essence${weeklyRecorded.bountyTriggered?' · Oathglass Bounty completed: 1 Oathglass Fragment, 1 Tempering Core, 10 Gem Dust, 1 Regional Catalyst':''} · Boss drops: ${dropText} · ${stoneText}.`};
 }
 
-export function challengeFallenKnight(state:GameState,nowMs=Date.now(),tonicId?:string):{state:GameState;won:boolean;message:string;battle?:FallenKnightBattleResult}{
-  return withFallenKnightTonicNote(settleFallenKnightStory(state,nowMs,tonicId),tonicId);
+export function challengeFallenKnight(state:GameState,nowMs=Date.now(),tonicId?:string,confirmedTree?:ConfirmedTreeEffectsV2):{state:GameState;won:boolean;message:string;battle?:FallenKnightBattleResult}{
+  return withFallenKnightTonicNote(settleFallenKnightStory(state,nowMs,tonicId,confirmedTree),tonicId);
 }
-function settleFallenKnightStory(state:GameState,nowMs:number,tonicId:string|undefined):{state:GameState;won:boolean;message:string;battle?:FallenKnightBattleResult}{
+function settleFallenKnightStory(state:GameState,nowMs:number,tonicId:string|undefined,confirmedTree?:ConfirmedTreeEffectsV2):{state:GameState;won:boolean;message:string;battle?:FallenKnightBattleResult}{
   if(!state.character)throw new Error('No character');
-  state=settleOutOfCombatRecovery(state,nowMs);
+  state=settleOutOfCombatRecovery(state,nowMs,confirmedTree);
   if(!state.character)throw new Error('No character');
   if(state.character.level<rebasedCombatLevelFromLegacyLevel(25))return {state,won:false,message:`Reach level ${rebasedCombatLevelFromLegacyLevel(25)} first.`};
-  if(state.defeatedBossIds.includes('FALLEN_KNIGHT'))return settleFallenKnightRematch(state,nowMs,tonicId);
+  if(state.defeatedBossIds.includes('FALLEN_KNIGHT'))return settleFallenKnightRematch(state,nowMs,tonicId,confirmedTree);
   const q14=state.quests.find(q=>q.questId==='QST_014');if(q14 && q14.status==='locked')return {state,won:false,message:'Advance the Asterfall questline before challenging the Fallen Knight.'};
-  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'story',tonicId);
+  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'story',tonicId,confirmedTree);
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
   const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
-  const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(effectiveStats(state).hp,battle.finalPlayerHp||1))};
+  const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(effectiveStats(state,confirmedTree).hp,battle.finalPlayerHp||1))};
   if(!battle.won){
     const next={...state,inventory:{...state.inventory,stacks:inventory},character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
     return {state:next,won:false,battle,message:`Fallen Knight repelled you after ${Math.max(1,Math.round(battle.durationMs/1000))}s. Upgrade gear, improve class progression and bring a buff tonic before the next attempt.`};

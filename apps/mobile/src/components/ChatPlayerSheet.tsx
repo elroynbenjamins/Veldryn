@@ -4,6 +4,7 @@ import {useSocialText} from '../i18n/social';
 import {recentScreenText} from '../i18n/recent-screens';
 import {profileT} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {sharedText} from '../i18n/shared';
 import {useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {ActiveProfileCharacterContext} from './ActiveProfileCharacterContext';
 import {combatPowerRating} from '../core/combat-power';
@@ -63,7 +64,7 @@ export function ChatPlayerSheet({
  useEffect(()=>{dialogRef.current=null;setPendingDialog(null)},[scope]);
  function showAlert(title:string,message?:string,buttons?:AlertButton[]){
   if(scopeRef.current!==scope)return;
-  const next={scope,title,message,buttons:buttons?.length?buttons:[{text:st("OK")}]};
+  const next={scope,title,message,buttons:buttons?.length?buttons:[{text:sharedText(language,'OK')}]};
   dialogRef.current=next;setPendingDialog(next);
  }
  function dismissDialog(){dialogRef.current=null;setPendingDialog(null);}
@@ -196,7 +197,7 @@ export function ChatPlayerSheet({
   <GameModalHeader domain="social" eyebrow={st("PLAYER PROFILE")} title={dialog?.title??profile?.displayName??target.sender_name} onClose={closeSheet} closeDisabled={busy}/>
   {dialog?<View accessibilityViewIsModal style={s.dialogBody}>
    {dialog.message?<Text style={s.dialogMessage}>{dialog.message}</Text>:null}
-   <View style={s.dialogActions}>{dialog.buttons.map((button,index)=><GameButton key={index} title={button.text??st("OK")} tone={button.style==='destructive'?'danger':button.style==='cancel'?'secondary':'primary'} onPress={()=>pressDialog(dialog,index)}/>)}</View>
+   <View style={s.dialogActions}>{dialog.buttons.map((button,index)=><GameButton key={index} title={button.text??sharedText(language,'OK')} tone={button.style==='destructive'?'danger':button.style==='cancel'?'secondary':'primary'} onPress={()=>pressDialog(dialog,index)}/>)}</View>
   </View>:<ScrollView style={s.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll} showsHorizontalScrollIndicator={false}>
     {loading?<View style={s.limitedCard}><CompactPlayerIdentity accountId={message.account_id} badges={message.player_badges} name={message.sender_name} guildTag={message.guild_tag} guildTagColorId={message.guild_tag_color_id} status={st("LOADING PROFILE")}/><ActivityIndicator color={C.accent}/></View>:profile?.accountId===message.account_id?<><PublicProfileScene profile={{...profile,combatPower:profile.character.id===featuredCharacterId?combatPower:undefined}}/>
     {ACCOUNT_SOCIAL_IDENTITY_RELEASED?<ProfileCharacterSelector choices={profile.characterChoices} selectedId={profile.character.id}

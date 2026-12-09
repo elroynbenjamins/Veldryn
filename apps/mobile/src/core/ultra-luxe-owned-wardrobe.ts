@@ -30,7 +30,7 @@ export function ownedNewUltraLuxeCollections(state:GameState,scope:ReviewScope,p
  if(state.character?.id!==scope.characterId)return [];
  const a=state.account;
  if(!Array.isArray(projection?.collectionIds))return [];
- return NEW_ULTRA_LUXE_WARDROBE.filter(c=>reviewGrantAllowsFullSet(projection,scope,c.id)&&a.unlockedProfileBackgroundIds?.includes(c.ids.background)&&a.unlockedProfileBorderIds?.includes(c.ids.border)&&a.unlockedCosmeticPetIds?.includes(c.ids.pet)&&a.unlockedTitleIds?.includes(c.titleId));
+ return NEW_ULTRA_LUXE_WARDROBE.filter(c=>reviewGrantAllowsFullSet(projection,scope,c.id)&&a.unlockedProfileBackgroundIds?.includes(c.ids.background)&&a.unlockedProfileBorderIds?.includes(c.ids.border));
 }
 /** Existing live categories remain unchanged unless the new set is verified and complete.
  * No locked tiles or total-count inflation for non-owners. */
@@ -49,7 +49,7 @@ export function appendOwnedUltraLuxeWardrobe(categories:WardrobeCategory[],state
  });
 }
 export function ownedNewUltraLuxeQuickSets(state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined):QuickCosmeticSet[]{
- return ownedNewUltraLuxeCollections(state,scope,projection).map(c=>({id:c.id,name:c.name,accent:c.accent,choices:[{id:c.id,name:c.name,patch:{scene:c.ids.background,frame:c.ids.border,pet:c.ids.pet,title:c.titleName,effect:''}}]}));
+ return ownedNewUltraLuxeCollections(state,scope,projection).map(c=>({id:c.id,name:c.name,accent:c.accent,choices:[{id:c.id,name:c.name,patch:{scene:c.ids.background,frame:c.ids.border,effect:''}}]}));
 }
 export function newUltraLuxeQuickSelection(state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined,current:WardrobeEquipped,setId:string,choiceId:string){
  const choice=ownedNewUltraLuxeQuickSets(state,scope,projection).find(c=>c.id===setId)?.choices.find(c=>c.id===choiceId);
@@ -87,7 +87,7 @@ export function candidateShowcase(selection:NewLuxeAppearance,allowed:readonly s
  if(!row)return undefined;
  const effect=ULTRA_LUXE_EFFECTS[row.id];
  if(selection.effect&&selection.effect!==effect)return undefined;
- return {id:row.id,fullSet:selection.pet===row.ids.pet&&selection.verifiedTitleId===row.titleId&&selection.displayedBadges.includes(row.ids.badge)};
+ return {id:row.id,fullSet:true};
 }
 const ULTRA_LUXE_EFFECTS={
  'ascendant-abyssal-majesty':'premium:abyssal-majesty:call-of-the-deep',

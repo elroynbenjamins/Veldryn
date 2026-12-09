@@ -28,3 +28,13 @@ export function treeSpeedDeltaV2(existing:number,increment:number){
  const f=(v:number)=>clamp(Math.min(v,.2)+Math.max(0,v-.2)*.5,0,.5);
  return f(Math.max(0,existing+increment))-f(Math.max(0,existing));
 }
+
+/** Display-only metadata from the authenticated gameplay response. It never
+ * becomes part of the save or a source of server combat effects. */
+export type ConfirmedTreeDisplayV2={accountId:string;characterId:string;gameRevision:number;buildRevision:number;effects:ConfirmedTreeEffectsV2};
+export function confirmedTreeDisplayEffectsV2(projection:unknown,scope:{accountId:string|undefined;characterId:string|undefined;gameRevision:number|undefined}):ConfirmedTreeEffectsV2|undefined{
+ if(!projection||typeof projection!=='object'||Array.isArray(projection)||!scope.accountId||!scope.characterId)return undefined;
+ const p=projection as Partial<ConfirmedTreeDisplayV2>;
+ if(p.accountId!==scope.accountId||p.characterId!==scope.characterId||p.gameRevision!==scope.gameRevision||!Number.isSafeInteger(p.gameRevision)||p.gameRevision!<1||!Number.isSafeInteger(p.buildRevision)||p.buildRevision!<1||!p.effects)return undefined;
+ try{projectConfirmedTreeEffectsV2(p.effects);return Object.freeze({...p.effects});}catch{return undefined;}
+}

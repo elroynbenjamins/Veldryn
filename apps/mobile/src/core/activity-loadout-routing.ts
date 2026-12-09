@@ -1,6 +1,6 @@
-/** 2.0 isolated routing policy. No runtime application or slot grants.
+/** 2.0 shared routing policy. This pure function resolves a candidate only; it never equips or grants slots.
  * Activity kind must be resolved from the server's canonical target,
- * not a client-provided category. Actual equip/settlement is a later pass. */
+ * not a client-provided category. The caller owns equipment application and settlement validation. */
 export type ActivityLoadoutCategory='combat'|'mining'|'woodcutting'|'fishing'|'herbalism';
 export type ActivityLoadoutBinding={readonly slotIndex:number;readonly presetId:string;readonly category:ActivityLoadoutCategory};
 const categories:readonly ActivityLoadoutCategory[]=['combat','mining','woodcutting','fishing','herbalism'];

@@ -9,7 +9,7 @@ import {equipmentCraftAvailability} from './equipment-crafting-queue';
 import {processingAvailability} from './processing';
 import {isWinterHearthLightRecipe} from './winter-hearth-2026';
 import {applyCharacterLoadoutFull,characterLoadoutSlotCount,normalizeCharacterLoadouts} from './character-loadouts';
-import {reviewActivityLoadoutRoute} from './activity-loadout-routing-review';
+import {reviewActivityLoadoutRoute} from './activity-loadout-routing';
 
 function resolveCategory(next:{kind:'combat'|'gathering';id:string}):ActivityLoadoutCategory|undefined{
  if(next.kind==='combat')return 'combat';

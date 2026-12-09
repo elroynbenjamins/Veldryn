@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert';
-import {reviewActivityLoadoutRoute} from '../src/core/activity-loadout-routing-review';
+import {reviewActivityLoadoutRoute} from '../src/core/activity-loadout-routing';
 
 import {reviewActivityLoadoutUnlocks,type RegionalLoadoutUnlockProof} from '../src/core/activity-loadout-unlocks-review';
 const regionalProof:RegionalLoadoutUnlockProof={accountId:'qa-account',characterId:'qa-character',

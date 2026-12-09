@@ -14,7 +14,7 @@ import {enemyV2SnapshotDigest} from '../src/server/combat/v2/enemy-engine-author
 import {compileConstellationV2} from '../src/server/combat/v2/stat-tree-constellation-authority';
 import type {LockedChoiceEncounterV2} from '../src/server/combat/v2/choice-loadout-sql-review';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../src/server/combat/v2/build-contract';
-import {createCharacter,newGame,effectiveStats,fallenKnightPlayerSnapshot,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot,claimActivity,projectConfirmedHuntSettlementV2} from '../../apps/mobile/src/core/game';
+import {createCharacter,newGame,effectiveStats,fallenKnightPlayerSnapshot,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot,claimActivity,projectConfirmedHuntSettlementV2,settleOutOfCombatRecovery,previewFallenKnightBattle} from '../../apps/mobile/src/core/game';
 import {simulateFallenKnightStoryBattle,simulateStoryBossBattle,SAND_TYRANT_ENCOUNTER,FROST_WYRM_ENCOUNTER} from '../../apps/mobile/src/core/story-boss';
 import {draftCraftedGearInstance} from '../../apps/mobile/src/core/crafted-gear-instances';
 import {planExistingCombatActivityMappingV2} from './choice-loadout-activity-mapping';
@@ -137,6 +137,25 @@ for(const [bossId,legacy,simulate] of bossCases){
  assert.deepEqual(projectFrozenChoiceStoryBossV2(game(bossFixture),empty,A,bossId).player,normal,'zero allocations preserve the original snapshot');
 }
 assert.equal(JSON.stringify(bossFixture),bossFixtureBefore);
+// Real idle recovery, normal claim command and boss entry share max HP.
+const hpFixture:GameState={...structuredClone(equipped),activity:null,outOfCombatSinceMs:1};
+const baseHp=effectiveStats(hpFixture).hp,hpEffects={maxHpFlat:200};
+hpFixture.character!.currentHp=baseHp;
+const hpEnd=1+3_600_000;
+const hpRaised=effectiveStats(hpFixture,hpEffects).hp;
+assert.equal(hpRaised,baseHp+200);
+assert.deepEqual(settleOutOfCombatRecovery(hpFixture,hpEnd,{}),settleOutOfCombatRecovery(hpFixture,hpEnd));
+assert.ok(settleOutOfCombatRecovery(hpFixture,hpEnd,hpEffects).character!.currentHp>baseHp);
+const hpClaim=executeGameCommand(hpFixture,{type:'claim'},hpEnd,{accountId:A,confirmedTree:{accountId:A,characterId:C,effects:hpEffects}});
+assert.ok(hpClaim.state.character!.currentHp>baseHp);
+assert.ok(hpClaim.state.character!.currentHp<=hpRaised);
+const overCap={...hpFixture,character:{...hpFixture.character!,currentHp:hpRaised+1}};
+assert.equal(settleOutOfCombatRecovery(overCap,hpEnd,hpEffects).character!.currentHp,hpRaised);
+const bossTime=Date.UTC(2026,11,9,10);
+const bossBase=previewFallenKnightBattle(bossFixture,bossTime);
+assert.deepEqual(previewFallenKnightBattle(bossFixture,bossTime,'story',undefined,{}),bossBase);
+assert.equal(previewFallenKnightBattle(bossFixture,bossTime,'story',undefined,hpEffects).playerMaxHp,bossBase.playerMaxHp+200);
+console.log('PASS: confirmed max HP drives idle recovery and existing Fallen Knight preview without changing empty builds');
 for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
  const fixture=createCharacter(newGame(0),classId,'Choice mitigation');
  const normal=fallenKnightPlayerSnapshot(fixture);

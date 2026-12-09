@@ -38,6 +38,10 @@ on:
       - 'apps/mobile/tests/sand-tyrant-gear-balance.ts'
       - 'apps/mobile/tests/frost-wyrm-gear-balance.ts'
       - 'apps/mobile/tests/frost-wyrm-launch60-balance.ts'
+      - 'backend/online/regional-combat.ts'
+      - 'backend/online/tests/sand-tyrant-story-engine.ts'
+      - 'backend/online/tests/regional-combat.ts'
+      - 'backend/src/server/combat/regional-combat-runtime-v1.ts'
       - 'apps/mobile/tests/fallen-knight-ability-power-cap.ts'
       - 'apps/mobile/tests/account-collectibles.ts'
       - 'apps/mobile/tests/combat-buff-boundaries.ts'
@@ -88,10 +92,6 @@ jobs:
             .core-build/apps/mobile/tests/solo-role-hunt-parity.js \
             .core-build/apps/mobile/tests/combat-buff-boundaries.js \
             .core-build/apps/mobile/tests/account-collectibles.js \
-            .core-build/apps/mobile/tests/fallen-knight-gear-food.js \
-            .core-build/apps/mobile/tests/sand-tyrant-gear-balance.js \
-            .core-build/apps/mobile/tests/frost-wyrm-gear-balance.js \
-            .core-build/apps/mobile/tests/frost-wyrm-launch60-balance.js \
             .core-build/apps/mobile/tests/fallen-knight-ability-power-cap.js \
             .core-build/apps/mobile/tests/story-boss-class-abilities.js \
             .core-build/apps/mobile/tests/class-stat-identity.js \
@@ -102,6 +102,19 @@ jobs:
             fi
           done
           exit "$failed"
+      - name: Require all four story-boss regression tests
+        run: |
+          failed=0
+          for test in fallen-knight-gear-food sand-tyrant-gear-balance frost-wyrm-gear-balance frost-wyrm-launch60-balance; do
+            node ".core-build/apps/mobile/tests/$test.js" || { echo "FAILED: $test"; failed=1; }
+          done
+          exit "$failed"
+      - name: Verify authoritative regional boss reservation and reward replay
+        working-directory: backend
+        run: |
+          pnpm exec tsc -p tsconfig.online.json
+          node dist/online/backend/online/tests/regional-combat.js
+          node dist/online/backend/online/tests/sand-tyrant-story-engine.js
       # 2.0 launch gate. Expected red until the 2.0 ordinary-hunt balance is mounted:
       # a level 19 Tank must not out-farm a level 41 Damage class in the same gear tier.
       # Non-blocking so unrelated combat changes are not held up; make it blocking when it turns green.

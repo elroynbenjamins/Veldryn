@@ -100,7 +100,12 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   }else if(op.kind==='reset'){
    if(!existing.length)fail('empty_reset');selected=[];
   }else return fail('operation');
-  compileChoiceNodesV2(state.classId,ctx.verified.level,selected);
+  try{compileChoiceNodesV2(state.classId,ctx.verified.level,selected);}catch(e){
+   // Only proposed invalid player choices are definitive. Corrupt stored trees
+   // or unknown engine failures must remain recoverable, not clear receipts.
+   if(e instanceof Error&&['combat_v2_choice_budget_or_class','combat_v2_choice_node_identity','combat_v2_choice_disconnected_nodes'].includes(e.message))return fail('tree_invalid');
+   throw e;
+  }
   trees[slot]=selected;
   return Object.freeze({...state,builds:{...state.builds,revision:state.builds.revision+1},trees:frozenTrees(trees)});
  }

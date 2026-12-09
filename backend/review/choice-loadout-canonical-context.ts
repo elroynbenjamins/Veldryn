@@ -1,0 +1,141 @@
+/** Canonical gameplay source bridge for the combined choice transaction.
+ * Intentionally not imported by the public Edge entries. This reads the
+ * locked game snapshot and current commerce benefits; no game state is written.
+ * An approved slot migration and all-mode activity guard are still required. */
+import {ITEMS} from '../../apps/mobile/src/content/items';
+import {isReleasedEquipmentItemId} from '../../apps/mobile/src/content/equipment-release';
+import {auditCraftedGearOwnership} from '../../apps/mobile/src/core/crafted-gear-ownership';
+import {isValidCraftedGearQuality} from '../../apps/mobile/src/core/crafted-gear-instances';
+import {EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_CLASS_ALT_WEAPONS} from '../../apps/mobile/src/content/equipment-v2-catalog';
+import {accountEntitlementBenefits,withServerCommerceEntitlements} from '../../apps/mobile/src/core/account-entitlements';
+import type {GameState,CraftedGearInstance} from '../../apps/mobile/src/core/types';
+import {CLASS_ROLES_V2,GEAR_SLOTS_V2,type ClassIdV2,type EquipmentInstanceV2} from '../src/server/combat/v2/build-contract';
+import {serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
+import {lockedChoiceCharacterV2,lockedChoiceCombatLevelV2,type ChoiceLoadoutScopeV2,type LockedChoiceGameV2,type ChoiceLoadoutSqlDepsV2} from '../src/server/combat/v2/choice-loadout-sql-review';
+import type {ChoiceLoadoutContextV2} from '../src/server/combat/v2/choice-loadout-review';
+import type {BuildSlotV2,AuthorizedBuildContextV2} from '../src/server/combat/v2/build-mutations';
+import type {GearDisplayV2} from '../src/server/combat/v2/choice-loadout-gear-review';
+import type {CombatV2RewardSqlTransaction} from '../src/server/combat/v2/solo-reward-transactional-store';
+
+const fail=(code:string):never=>{throw Error('choice_canonical_'+code);};
+const record=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const classes=Object.keys(CLASS_ROLES_V2) as ClassIdV2[];
+const itemsById=new Map(ITEMS.map(item=>[item.id,item] as const));
+const handsByItem=new Map<string,'one'|'two'|'dual'>([
+ ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap(w=>[1,2,3,4,5].map(t=>['EQ2_WEAPON_T'+t+'_'+w.classId,w.hands] as const)),
+ ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap(w=>[1,2,3,4,5].map(t=>['EQ2_ALT_WEAPON_T'+t+'_'+w.classId,w.hands] as const)),
+]);
+const rarity=new Set(['common','uncommon','rare','epic','legendary','mythic']);
+const id=(x:unknown):x is string=>typeof x==='string'&&/^[A-Za-z0-9_:-]{1,128}$/.test(x)&&!['constructor','prototype','__proto__'].includes(x);
+type Busy=NonNullable<AuthorizedBuildContextV2['busyReason']>;
+export const CHOICE_ACTIVITY_GUARDS_V2=['combat','dungeon','world_boss','party_event','guild_pve','equipment_transfer'] as const;
+export type ChoiceActivityEvidenceV2={accountId:string;characterId:string;gameRevision:string;checked:readonly Busy[];busyReason:Busy|null};
+type Commerce={vip:boolean;vip_plus:boolean;supporter:boolean};
+type SlotEvidence={accountId:string;characterId:string;gameRevision:string;premiumSlots:number;existingActivitySlotCount:number;legacyPresetIndices:readonly number[]};
+export type ChoiceCanonicalDepsV2={
+ /** The current two-slot candidate must not reinterpret or remove 1–5 live
+  * activity slots. Require an explicit server-owned approved migration policy. */
+ resolveCombatSlots:(tx:CombatV2RewardSqlTransaction,evidence:SlotEvidence)=>Promise<readonly BuildSlotV2[]>;
+ /** All current encounter/reservation writers must share this transaction
+  * fence. A missing or partial verifier is not proof of an idle character. */
+ readActivity:(tx:CombatV2RewardSqlTransaction,scope:ChoiceLoadoutScopeV2,game:LockedChoiceGameV2)=>Promise<ChoiceActivityEvidenceV2>;
+};
+function validState(game:LockedChoiceGameV2,scope:ChoiceLoadoutScopeV2){
+ const selected=lockedChoiceCharacterV2(game,scope.characterId,scope.classId);
+ if(lockedChoiceCombatLevelV2(game,scope.characterId,scope.classId)!==scope.level||
+  !record(game.state)||!record(game.state.account)||!record(game.state.inventory)||!record(game.state.bank)||!record(game.state.overflow))return fail('save');
+ const state=game.state as unknown as GameState;
+ if(state.account.longTermAccountScopeId!==undefined&&state.account.longTermAccountScopeId!==scope.accountId)return fail('account');
+ if(!Array.isArray(state.inventory.stacks)||!Array.isArray(state.bank.stacks)||!Array.isArray(state.overflow.stacks))return fail('storage');
+ if(state.otherCharacters?.some(entry=>!Array.isArray(entry.inventory?.stacks)||!Array.isArray(entry.overflow?.stacks)))return fail('storage');
+ return {state,selected};
+}
+/** Exact physical ownership only. An item's original crafter is not necessarily
+ * its present holder (Bank is shared). No guessing legacy unmarked copies. */
+export function projectCanonicalChoiceInventoryV2(game:LockedChoiceGameV2,scope:ChoiceLoadoutScopeV2){
+ const {state,selected}=validState(game,scope);
+ const audit=auditCraftedGearOwnership(state);
+ if(audit.problems.length)return fail('inventory_conflict');
+ const raw=state.account.craftedGearInstances??[];
+ if(!Array.isArray(raw))return fail('inventory_conflict');
+ const byId=new Map<string,CraftedGearInstance>();
+ for(const entry of raw){
+  // Longer historical IDs may exist in the save. They are retained but are
+  // not addressable by the current bounded command protocol.
+  if(!entry||typeof entry.id!=='string'||!entry.id||byId.has(entry.id))return fail('inventory_conflict');
+  byId.set(entry.id,entry);
+ }
+ const owned=new Set<string>(),equipment:Record<string,EquipmentInstanceV2>=Object.create(null),gearDisplayById:Record<string,GearDisplayV2>=Object.create(null);
+ const exactCopies: {instanceId:string;itemId:string;location:string}[]=[];
+ const unresolved:string[]=[];
+ for(const loc of audit.linked){
+  if(loc.place==='overflow'||(loc.place!=='bank'&&loc.holderCharacterId!==scope.characterId))continue;
+  const entry=byId.get(loc.instanceId),def=itemsById.get(loc.itemId);
+  if(!entry||entry.itemId!==loc.itemId)return fail('inventory_conflict');
+  if(!id(entry.id)||!def||def.type!=='gear'||!def.slot||!GEAR_SLOTS_V2.includes(def.slot)||!isReleasedEquipmentItemId(def.id)||
+    (def.classRestriction!==undefined&&!classes.includes(def.classRestriction))||
+    (def.requiredLevel!==undefined&&(!Number.isSafeInteger(def.requiredLevel)||def.requiredLevel<1))||
+    !rarity.has(entry.rarity)||!isValidCraftedGearQuality(entry.quality)){
+   unresolved.push(loc.instanceId);continue;
+  }
+  owned.add(entry.id);
+  // Preserve actual live equip restrictions. Set-effect/role mapping in the
+  // older draft is NOT the current live catalog and is not compiled here.
+  equipment[entry.id]={instanceId:entry.id,slot:def.slot,eligibleClasses:def.classRestriction?[def.classRestriction]:classes,
+    requiredLevel:def.requiredLevel??1,...(def.equipmentTier?{tier:'T'+def.equipmentTier}:{})};
+  const hands=handsByItem.get(def.id);
+  gearDisplayById[entry.id]={instanceId:entry.id,label:def.name,rarity:entry.rarity,quality:entry.quality,
+    ...(hands?{hands}:{}),primary:[],bonus:[],innate:[]};
+  exactCopies.push({instanceId:entry.id,itemId:entry.itemId,location:loc.place});
+ }
+ const equipped=record(selected.equipment)?selected.equipment:fail('equipment');
+ const markers=selected.equipmentInstanceIds===undefined?{}:record(selected.equipmentInstanceIds)?selected.equipmentInstanceIds:fail('equipment');
+ const unresolvedEquipped=Object.entries(equipped).filter(([slot,itemId])=>typeof itemId==='string'&&(!id(markers[slot])||!owned.has(markers[slot] as string))).map(([slot,itemId])=>({slot,itemId}));
+ // Existing saved presets are evidence for migration; never truncate, rewrite
+ // or normalize them into the two-slot candidate.
+ const presets=selected.savedLoadouts===undefined?[]:selected.savedLoadouts;
+ if(!Array.isArray(presets))return fail('preset_shape');
+ const legacyPresetIndices:number[]=[];
+ for(let i=0;i<presets.length;i++){
+  const p=presets[i];if(!record(p)||p.classId!==scope.classId)return fail('preset_shape');
+  const slot=p.slotIndex===undefined?i:p.slotIndex;
+  if(typeof slot!=='number'||!Number.isInteger(slot)||slot<0||slot>=5||legacyPresetIndices.includes(slot))return fail('preset_shape');
+  legacyPresetIndices.push(slot);
+ }
+ return {verified:{classId:scope.classId,level:scope.level,ownedInstanceIds:owned},catalog:serverBuildCatalogV2(equipment,{}),
+  gearDisplayById,exactCopies,unresolved,unresolvedEquipped,unlocated: [...audit.unlocatedInstanceIds],unmarkedPhysicalCopies:audit.unmarkedPhysicalCopies,
+  legacyPresetIndices:legacyPresetIndices.sort((a,b)=>a-b)};
+}
+/** Read paid entitlement truth from the same existing server function as live
+ * commerce; do not infer entitlements from client-editable save metadata. */
+export async function readCanonicalChoiceCommerceV2(tx:CombatV2RewardSqlTransaction,scope:ChoiceLoadoutScopeV2,game:LockedChoiceGameV2){
+ const {state}=validState(game,scope);
+ const result=await tx.query<Commerce>('select vip,vip_plus,supporter from private.commerce_entitlements_v1($1::uuid)',[scope.accountId]);
+ const e=result.rows[0];
+ if(result.rows.length!==1||!e||typeof e.vip!=='boolean'||typeof e.vip_plus!=='boolean'||typeof e.supporter!=='boolean')return fail('entitlements');
+ const authoritative=withServerCommerceEntitlements(state,{vip:e.vip,vipPlus:e.vip_plus,supporter:e.supporter,supporterExpiresAt:null});
+ const premiumSlots=accountEntitlementBenefits(authoritative).loadoutSlots;
+ return {premiumSlots,existingActivitySlotCount:Math.min(5,1+premiumSlots)};
+}
+export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV2):ChoiceLoadoutSqlDepsV2['resolveContext']{
+ if(typeof deps?.resolveCombatSlots!=='function'||typeof deps.readActivity!=='function')return fail('dependencies');
+ return async(tx,scope,game)=>{
+  const inventory=projectCanonicalChoiceInventoryV2(game,scope);
+  const commerce=await readCanonicalChoiceCommerceV2(tx,scope,game);
+  const evidence:SlotEvidence={accountId:scope.accountId,characterId:scope.characterId,gameRevision:game.revision,...commerce,legacyPresetIndices:Object.freeze([...inventory.legacyPresetIndices])};
+  const slots=await deps.resolveCombatSlots(tx,Object.freeze(evidence));
+  if(!Array.isArray(slots)||slots.length<1||slots.length>2||!slots.includes(0)||new Set(slots).size!==slots.length||slots.some(s=>s!==0&&s!==1))return fail('combat_slot_policy');
+  const activity=await deps.readActivity(tx,scope,structuredClone(game));
+  if(!activity||activity.accountId!==scope.accountId||activity.characterId!==scope.characterId||activity.gameRevision!==game.revision||
+    !Array.isArray(activity.checked)||activity.checked.length!==CHOICE_ACTIVITY_GUARDS_V2.length||new Set(activity.checked).size!==CHOICE_ACTIVITY_GUARDS_V2.length||
+    CHOICE_ACTIVITY_GUARDS_V2.some(mode=>!activity.checked.includes(mode))||
+    !(activity.busyReason===null||CHOICE_ACTIVITY_GUARDS_V2.includes(activity.busyReason)))return fail('activity_unverified');
+  const {state}=validState(game,scope);
+  const savedActivity=state.character?.id===scope.characterId?state.activity:state.otherCharacters?.find(x=>x.character.id===scope.characterId)?.activity;
+  // A stale external "idle" proof must never bypass the canonical combat flag.
+  const busyReason=savedActivity?.kind==='combat'?'combat':activity.busyReason??undefined;
+  const context:ChoiceLoadoutContextV2={authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:inventory.verified,catalog:inventory.catalog,
+    gearDisplayById:inventory.gearDisplayById,allowedSlots:[...slots],...(busyReason?{busyReason}:{})};
+  return {context,activityVerified:true as const};
+ };
+}

@@ -1,3 +1,4 @@
+import {accountText} from '../i18n/account';
 import {equipmentSetBonusText} from '../i18n/equipment-set-bonus-text';
 import {itemVendorSellGold} from '../core/equipment-vendor-value';
 import {useGameplayText} from '../i18n/gameplay';
@@ -205,7 +206,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
           {item.type==='tool'&&actions?<View style={s.foodActions}>{actions}</View>:null}
           {/* A gem's whole point is its effect, so it is shown before the collapsed details. */}
           {gemEffectsUpFront?<Section title={gt("WHAT IT DOES")}>{otherEffectLines.map((line,index)=><Text key={index} style={s.body}>{'• '+contentText(line)}</Text>)}</Section>:null}
-          {resourceCodexEntryById(item.id)?<><Pressable accessibilityRole="button" accessibilityLabel={gt('Resource Codex')} accessibilityState={{expanded:codexOpen}} onPress={()=>{setCodexOpen(value=>!value);setDetailsOpen(false);}} style={s.disclosure}><Text style={s.bodyStrong}>{gt('Resource Codex')} {codexOpen?'−':'›'}</Text></Pressable>{codexOpen?<ResourceCodexDetailSheet embedded key={item.id} state={state} itemId={item.id} onClose={()=>setCodexOpen(false)} onNavigateSource={onNavigate}/>:null}</>:null}
+          {resourceCodexEntryById(item.id)?<><Pressable accessibilityRole="button" accessibilityLabel={accountText(language,'Resource Codex')} accessibilityState={{expanded:codexOpen}} onPress={()=>{setCodexOpen(value=>!value);setDetailsOpen(false);}} style={s.disclosure}><Text style={s.bodyStrong}>{accountText(language,'Resource Codex')} {codexOpen?'−':'›'}</Text></Pressable>{codexOpen?<ResourceCodexDetailSheet embedded key={item.id} state={state} itemId={item.id} onClose={()=>setCodexOpen(false)} onNavigateSource={onNavigate}/>:null}</>:null}
           {(item.type!=='gear'||!!craftPath||sources.length>0||uses.length>0||otherEffectLines.length>0)?<Pressable accessibilityRole="button" accessibilityLabel={item.type==='gear'?gt("HOW TO GET"):ui('Details & sources')} accessibilityState={{expanded:detailsOpen}} onPress={()=>{setDetailsOpen(value=>!value);setCodexOpen(false);}} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
             <Text style={s.disclosureText}>{item.type==='gear'?gt("HOW TO GET"):ui('Details & sources')}</Text><Text style={s.disclosureMark}>{detailsOpen?'−':'+'}</Text>
           </Pressable>:null}

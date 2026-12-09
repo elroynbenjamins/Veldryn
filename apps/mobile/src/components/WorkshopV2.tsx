@@ -1,3 +1,4 @@
+import {accountText} from '../i18n/account';
 import {rarityMeta} from '../core/item-rarity';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {BackHandler,Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
@@ -358,8 +359,8 @@ function MaterialSourceLink({itemId,name,state,onNavigate,openMaterial,s,C}:{ite
   const source=workingTowardItemSourceEntries(state,itemId)[0]?.destination;
   return source?.kind==='skills'&&source.recipeId?source:undefined;
  },[state,itemId,onNavigate]);
- const {gt}=useGameplayText();
- const label=gt('Where to get it')+' ›';
+ const {gt,language}=useGameplayText();
+ const label=accountText(language,'Where to get it')+' ›';
  return <View><Pressable accessibilityRole="button" accessibilityLabel={'Where to get '+name}
   onPress={()=>openMaterial(itemId)} style={({pressed})=>[s.linkRow,pressed&&s.pressed]}>
   <Text style={[typography.bodyStrong,{color:C.accent}]}>{label}</Text>

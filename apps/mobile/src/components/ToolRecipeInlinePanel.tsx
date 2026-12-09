@@ -1,3 +1,4 @@
+import {accountText} from '../i18n/account';
 import {useMemo,useState} from 'react';
 import {ResourceCodexDetailSheet} from '../screens/ResourceCodexScreen';
 import {resourceCodexEntryById} from '../core/resource-codex';
@@ -59,7 +60,7 @@ export function ToolRecipeInlinePanel({state,tool,blueprintDestination,onNavigat
             <View style={s.track}><View style={[s.fill,{backgroundColor:enough?C.good:C.warning,width:(progress+"%") as `${number}%`}]}/></View>
           </View>
           <Text style={[s.quantity,{color:enough?C.good:C.warning}]}>{f(input.owned)}/{f(input.quantity)}</Text>
-          {resourceCodexEntryById(input.itemId)?<Pressable accessibilityRole="button" accessibilityLabel={gt('Where to get it')+': '+localizedItemName(language,input.itemId)} accessibilityState={{expanded:materialId===input.itemId}} onPress={()=>setMaterialId(old=>old===input.itemId?null:input.itemId)} style={s.find}><Text style={s.findText}>{materialId===input.itemId?'−':'›'}</Text></Pressable>:!enough&&input.source&&onNavigate?<Pressable accessibilityRole="button" accessibilityLabel={gt("Find source")+": "+localizedItemName(language,input.itemId)} hitSlop={6} onPress={()=>onNavigate(input.source!.destination)} style={({pressed})=>[s.find,pressed&&s.pressed]}><Text style={s.findText}>›</Text></Pressable>:<View style={s.find}/>}
+          {resourceCodexEntryById(input.itemId)?<Pressable accessibilityRole="button" accessibilityLabel={accountText(language,'Where to get it')+': '+localizedItemName(language,input.itemId)} accessibilityState={{expanded:materialId===input.itemId}} onPress={()=>setMaterialId(old=>old===input.itemId?null:input.itemId)} style={s.find}><Text style={s.findText}>{materialId===input.itemId?'−':'›'}</Text></Pressable>:!enough&&input.source&&onNavigate?<Pressable accessibilityRole="button" accessibilityLabel={gt("Find source")+": "+localizedItemName(language,input.itemId)} hitSlop={6} onPress={()=>onNavigate(input.source!.destination)} style={({pressed})=>[s.find,pressed&&s.pressed]}><Text style={s.findText}>›</Text></Pressable>:<View style={s.find}/>}
         </View>;
       })}
       <View style={[s.ingredient,s.lastRow]}>

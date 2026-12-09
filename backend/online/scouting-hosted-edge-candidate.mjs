@@ -1,7 +1,7 @@
 // Staging-only hosted scouting alias. Never register this candidate in production.
 import {createScoutingHostedRuntimeCandidate} from './scouting-hosted-runtime-candidate';
 import {releasePolicyLoader,withReleaseGate} from './release-gate';
-import {normalizeScoutingAliasRequest} from './scouting-hosted-route-candidate';
+import {normalizeScoutingAliasRequest,supportsScoutingQaClient} from './scouting-hosted-route-candidate';
 const staging='https://iqfmmpvwanvvmxcftfxw.supabase.co';
 const env=name=>Deno.env.get(name);
 const closed=()=>new Response(JSON.stringify({code:'SCOUTING_UNAVAILABLE'}),{status:404,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
@@ -36,7 +36,7 @@ if(env('SUPABASE_URL')===staging&&env('SCOUTING_HOSTED_QA_ENABLED')==='true'){
   const user=await response.json();
   return user.id===account?{accountId:account}:null;
  }});
- const guarded=withReleaseGate(runtime.handler,releasePolicyLoader(staging,publicKey));
+ const guarded=withReleaseGate(request=>supportsScoutingQaClient(request)?runtime.handler(request):Promise.resolve(new Response(JSON.stringify({code:'APP_UPDATE_REQUIRED',minimumVersion:'2.0.1'}),{status:426,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}})),releasePolicyLoader(staging,publicKey));
  handler=async request=>{const normalized=normalizeScoutingAliasRequest(request);return normalized?guarded(normalized):closed();};
 }
 Deno.serve(handler);

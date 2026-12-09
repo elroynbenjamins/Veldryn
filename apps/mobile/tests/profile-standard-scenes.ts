@@ -49,3 +49,22 @@ for(const row of STANDARD_REWORK_REPLACEMENTS){
  ok(!canUseProfileCosmetic(base,'background',row.sceneId),'pending background not granted to fresh player');
 }
 console.log('PASS standard rework target catalogue and legacy preservation fences');
+
+
+// Owner review fixture: same ownership shape as the production owner, without
+// embedding an account ID or granting anything from the client.
+import {PROFILE_COSMETIC_WARDROBE_COLLECTIONS} from '../src/content/profile-cosmetic-store';
+import {quickCosmeticSets} from '../src/core/profile-quick-set-equip';
+const retainedCollections=PROFILE_COSMETIC_WARDROBE_COLLECTIONS.filter(row=>STANDARD_REWORK_RETAINED_KEYS.some(key=>key===row.id));
+ok(retainedCollections.length===5,'all five retained collections resolve in current wardrobe');
+const retainedOwner={...base,account:{...base.account,entitlements:{...base.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileBorderIds:retainedCollections.map(row=>row.border.itemId),unlockedProfileEffectIds:retainedCollections.map(row=>row.effect.itemId),unlockedProfileIconIds:retainedCollections.flatMap(row=>[...row.set.iconIds])}};
+const ownerChoices=quickCosmeticSets(retainedOwner);
+for(const row of retainedCollections){
+ const choices=ownerChoices.find(set=>set.id===row.id)?.choices;
+ ok(choices?.length===2,'owner can quick-equip both portraits: '+row.id);
+ ok(choices?.every(choice=>choice.patch.frame===row.border.itemId&&choice.patch.effect===row.effect.itemId&&row.set.iconIds.some(id=>id===choice.patch.icon)),'owner receives correct frame and effect: '+row.id);
+}
+const freshChoices=quickCosmeticSets(base);
+ok(retainedCollections.every(row=>!freshChoices.some(set=>set.id===row.id)),'fresh unowned account does not see retained sets in quick equip');
+ok(STANDARD_REWORK_REPLACEMENTS.every(row=>!ownerChoices.some(set=>set.id===row.setKey)),'unfinished replacements never appear in owner quick equip');
+console.log('PASS retained owner quick-equip and pending replacement visibility');

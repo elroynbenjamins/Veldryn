@@ -96,7 +96,7 @@ export function refreshChatFeedsAfterBlock(viewerAccountId:string,blockedId:stri
  const filter=(rows:unknown[])=>rows.filter(row=>!row||typeof row!=='object'||!('account_id' in row)||row.account_id!==blockedId);
  for(const entry of feeds.values()){
   if(entry.accountId!==viewerAccountId)continue;
-  if(blocked)entry.cache.setValue(value=>{
+  if(blocked)entry.cache.setValue((value:unknown)=>{
    if(Array.isArray(value))return filter(value);
    if(value&&typeof value==='object'&&'messages' in value&&Array.isArray(value.messages))return {...value,messages:filter(value.messages)};
    return value;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createCharacter,newGame} from '../../apps/mobile/src/core/game';
 import {draftCraftedGearInstance} from '../../apps/mobile/src/core/crafted-gear-instances';
+import {planExistingCombatActivityMappingV2} from './choice-loadout-activity-mapping';
 import {enhancedGearStatsAtRank} from '../../apps/mobile/src/core/equipment-enhancement';
 import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
 import {EQ2_GEAR_ITEMS} from '../../apps/mobile/src/content/equipment-v2-items';
@@ -35,6 +36,14 @@ for(const copy of [current,bank]){const stats=enhancedGearStatsAtRank(state,copy
 assert.ok(inventory.unresolved.includes(legacy.id));
 assert.ok(inventory.unlocated.includes(missing.id));
 assert.deepEqual(inventory.legacyPresetIndices,[4]);
+assert.equal(planExistingCombatActivityMappingV2(game(),scope,2).decision,'unassigned');
+const bound={...state,character:{...state.character!,activityLoadoutBindings:[{category:'combat' as const,presetId:'old-5',slotIndex:4}],activityLoadoutAutoSwitch:false}};
+assert.equal(planExistingCombatActivityMappingV2(game(bound),scope,2).decision,'locked');
+const mapped=planExistingCombatActivityMappingV2(game(bound),scope,5);
+assert.deepEqual(mapped.source,{presetId:'old-5',slotIndex:4});assert.equal(mapped.additionalSlotsGranted,0);assert.equal(mapped.automaticSwitch,false);
+assert.deepEqual(mapped.preservedActivityPresets,[{id:'old-5',slotIndex:4}]);
+const missingBinding={...bound,character:{...bound.character!,activityLoadoutBindings:[{category:'combat' as const,presetId:'missing',slotIndex:4}]}};
+assert.equal(planExistingCombatActivityMappingV2(game(missingBinding),scope,5).decision,'missing');
 assert.ok(inventory.unresolvedEquipped.some(x=>x.slot==='weapon'));
 assert.equal(JSON.stringify(state),before);
 assert.throws(()=>projectCanonicalChoiceInventoryV2(game({...state,bank:{...state.bank,stacks:[stack(bank),stack(current)]}}),scope),/inventory_conflict/);
@@ -47,7 +56,7 @@ const tx:CombatV2RewardSqlTransaction={query:async <Row>(sql:string,args?:readon
 async function main(){
  assert.deepEqual(await readCanonicalChoiceCommerceV2(tx,scope,game()),{premiumSlots:1,existingActivitySlotCount:2});
  let activity:ChoiceActivityEvidenceV2={accountId:A,characterId:C,gameRevision:'9',checked:CHOICE_ACTIVITY_GUARDS_V2,busyReason:null};
- const resolve=createCanonicalChoiceContextResolverV2({resolveCombatSlots:async(_tx,e)=>{assert.deepEqual(e.legacyPresetIndices,[4]);assert.equal(e.existingActivitySlotCount,2);return [0,1];},readActivity:async()=>activity});
+ const resolve=createCanonicalChoiceContextResolverV2({resolveCombatSlots:async(_tx,e)=>{assert.deepEqual(e.legacyPresetIndices,[4]);assert.equal(e.combatMapping.decision,'unassigned');assert.equal(e.existingActivitySlotCount,2);return [0,1];},readActivity:async()=>activity});
  const ctx=await resolve(tx,scope,game());
  assert.equal(ctx.context.policyVersion,CONSTELLATION_POLICY_VERSION_V2);
  assert.equal(ctx.activityVerified,true);assert.equal(ctx.context.busyReason,undefined);

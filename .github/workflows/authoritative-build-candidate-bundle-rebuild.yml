@@ -54,6 +54,7 @@ jobs:
           pnpm --dir backend exec esbuild review/choice-loadout-encounter-ledger.test.ts --bundle --platform=node --format=cjs --external:@electric-sql/pglite --outfile=choice-encounter-ledger-test.cjs
           node backend/choice-encounter-ledger-test.cjs
           pnpm --dir backend test:online
+          node backend/dist/online/backend/online/tests/compact-gameplay-wire-v1.js
           pnpm --dir backend test:coop-live-social
           pnpm --dir backend build:online
           node tools/verify-gameplay-edge.mjs

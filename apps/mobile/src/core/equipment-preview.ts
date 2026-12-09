@@ -56,15 +56,12 @@ export function previewEquipment(state:GameState,id:string,instanceId?:string|nu
     equipment:{...state.character.equipment,[item.slot]:id}}};
 }
 
-/** Read-only comparison while an ordinary hunt blocks a non-weapon equip.
- * Keep the real equip reducer and command guards unchanged. The detached
- * activity is restored on the projection; nothing is persisted or granted.
+/** Read-only comparison using the actual equip reducer, including active-hunt
+ * rules for every slot. Do not detach combat: that would enable resting HP gains
+ * in the comparison. Nothing here is persisted or granted.
  */
 export function previewEquipmentForComparison(state:GameState,id:string,instanceId?:string|null,source:EquipmentPreviewSource='inventory'):GameState{
-  const item=itemDef(id);
-  if(state.activity?.kind!=='combat'||item.slot==='weapon')return previewEquipment(state,id,instanceId,source);
-  const projected=previewEquipment({...state,activity:null},id,instanceId,source);
-  return {...projected,activity:state.activity};
+  return previewEquipment(state,id,instanceId,source);
 }
 
 /** Direct Equip is offered only for a physically owned, unambiguous copy in an

@@ -53,8 +53,8 @@ export function nextPremiumOrnamentFits(f:OrnamentFrame,radius:number){
  * then the renderer must map x/y to the actual fitted image rectangle.
  * The rail sparkle tracks remain on the metal/ribbon perimeter. */
 export const SAKURA_V2_ANCHORS={
- showcase:{width:1020,height:615,railX:[45,975],fixed:[[510,49],[510,570],[62,55],[958,529],[958,55],[62,529]]},
- standard:{width:1024,height:576,railX:[45,979],fixed:[[512,49],[512,532],[62,55],[962,490],[962,55],[62,490]]},
+ showcase:{width:1020,height:615,railX:[30,990],fixed:[[510,49],[510,579],[36,36],[984,579],[984,36],[36,579]]},
+ standard:{width:1024,height:576,railX:[30,994],fixed:[[512,46],[512,542],[36,34],[988,542],[988,34],[36,542]]},
 } as const;
 export function sakuraV2OrnamentTracks(mode:'showcase'|'standard',fullSet:boolean):OrnamentTrack[]{
  const a=SAKURA_V2_ANCHORS[mode];
@@ -70,8 +70,8 @@ export function sakuraV2OrnamentTracks(mode:'showcase'|'standard',fullSet:boolea
  * Wolf crest, bottom diamond, upper rail jewels and lower rail jewels.
  * Keep the blue pulses subtle; avoid duplicating baked lightning with a second clock. */
 export const STORMFORGED_V2_ANCHORS={
- showcase:{width:1020,height:615,railX:[35,983],fixed:[[510,46],[510,570],[202,49],[769,578],[818,49],[251,578]]},
- standard:{width:1024,height:576,railX:[35,987],fixed:[[512,46],[512,531],[202,49],[771,539],[822,49],[253,539]]},
+ showcase:{width:1020,height:615,railX:[30,990],fixed:[[510,46],[510,579],[36,36],[984,579],[984,36],[36,579]]},
+ standard:{width:1024,height:576,railX:[30,994],fixed:[[512,43],[512,542],[36,34],[988,542],[988,34],[36,542]]},
 } as const;
 export function stormforgedV2OrnamentTracks(mode:'showcase'|'standard',fullSet:boolean):OrnamentTrack[]{
  const a=STORMFORGED_V2_ANCHORS[mode];

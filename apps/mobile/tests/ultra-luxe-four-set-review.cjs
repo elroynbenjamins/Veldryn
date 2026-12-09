@@ -198,3 +198,18 @@ for(const [stem,background,border,pet,asset] of [
  for(const variant of ['petRegular','petPortrait'])assert(pets.some(line=>line.includes(p)&&line.includes(asset+'().'+variant)));
 }
 console.log('PASS: verified audience preview, all-six private name readback, mixed-piece fail-closed handling and dedicated legacy artwork');
+
+// A separately verified pet must be discoverable without a collection entitlement.
+for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
+ const state={character:{id:scope.characterId},account:{unlockedCosmeticPetIds:[row.ids.pet]}};
+ const petGrant={accountId:scope.accountId,collectionIds:[],petIds:[row.ids.pet]};
+ assert.deepEqual(wardrobe.independentlyOwnedLuxePets(state,scope,petGrant),[row.ids.pet]);
+ assert.equal(wardrobe.appendOwnedUltraLuxeWardrobe(blank,state,scope,petGrant).find(c=>c.kind==='pet').rows[0].id,row.ids.pet);
+ assert.equal(wardrobe.ownedNewUltraLuxeQuickSets(state,scope,petGrant).length,0);
+ assert(wardrobe.newUltraLuxePatchAllowed(state,scope,petGrant,{pet:row.ids.pet}));
+ assert(!wardrobe.newUltraLuxePatchAllowed(state,scope,{...petGrant,petIds:[]},{pet:row.ids.pet}));
+ assert(!wardrobe.newUltraLuxePatchAllowed(state,other,petGrant,{pet:row.ids.pet}));
+ assert.equal(wardrobe.candidateAppearanceIds({pet:row.ids.pet,displayedBadges:[]},[],[row.ids.pet]).pet,row.ids.pet);
+ assert.equal(wardrobe.candidateAppearanceIds({pet:row.ids.pet,displayedBadges:[]},[]).pet,undefined);
+}
+console.log('PASS: independent pet wardrobe, no set entitlement and cross-account rejection');

@@ -86,7 +86,11 @@ const approvedFrames=[
 ] as const;
 for(const [file,w,h,size,hash] of approvedFrames){
  const bytes=readFrameAsset('assets/'+file);
- ok(bytes.length===size&&frameHash('sha256').update(bytes).digest('hex')===hash,'approved frame bytes: '+file);
+ const digest=frameHash('sha256').update(bytes).digest('hex');
+ // Temporary exact-byte transition for the owner-uploaded stencil-safe refinement.
+ // Every other frame retains its original single pinned hash.
+ const refinedBriarbound=file==='profile-borders/animated-briarbound-v2.webp'&&bytes.length===229646&&digest==='e940d6d57174081704bab959f70febd153bfa9bc3dfd4f62e1805ca71dba2a74';
+ ok((bytes.length===size&&digest===hash)||refinedBriarbound,'approved frame bytes: '+file);
  if(file.endsWith('.png')){
   ok(bytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&bytes.toString('ascii',12,16)==='IHDR','PNG signature: '+file);
   ok(bytes.readUInt32BE(16)===w&&bytes.readUInt32BE(20)===h&&bytes[25]===6,'RGBA PNG dimensions: '+file);
@@ -105,3 +109,15 @@ for(const row of STANDARD_REWORK_REPLACEMENTS){
 ok(localReview.includes('STANDARD_REWORK_FRAME_REVIEW.map')&&localReview.includes('borderSource:standardReworkFrameReview(set.borderId)'),'new frames selectable in developer preview');
 ok(publicRenderer.includes('const review=__DEV__?reviewCosmetics:undefined;')&&publicRenderer.includes('review.borderSource??borderArt?.border'),'review artwork override is developer-only');
 console.log('PASS eight approved frame assets and three isolated review routes, no live grants');
+
+ // New scene assets must remain local review overrides until the authoritative
+ // catalogue and complete matching bundles are certified together.
+ for(const file of ['profile-backgrounds/bg_nightreaver.webp','profile-backgrounds/bg_sunforged_crown.webp','card-backgrounds/scene_amethyst_sanctum_wide_v2.webp','card-backgrounds/scene_amethyst_sanctum_square_v2.webp']){
+  const data=readFrameAsset('assets/'+file);
+  ok(data.toString('ascii',0,4)==='RIFF'&&data.toString('ascii',8,12)==='WEBP','candidate scene is real WebP: '+file);
+  ok(localFrameRegistry.includes(file),'candidate scene explicitly registered: '+file);
+ }
+ ok(localReview.includes('backgroundSources:candidateScene?.sources'),'candidate background used by actual review renderer');
+ ok(publicRenderer.includes('review?.backgroundSources?<CardBackground sources={review.backgroundSources}'),'scene override follows dev-only review gate');
+ console.log('PASS candidate scene previews use uploaded art, not live release authorization');
+ 

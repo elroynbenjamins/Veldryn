@@ -183,3 +183,14 @@ const sharedMotion=readFrameAsset('src/components/ProfileCosmeticMotion.tsx','ut
 ok(sharedMotion.includes('source={art.staticEffect}')&&sharedMotion.includes('ambientParticle(art.motionProfile,i)??t.source'),'native animated and reduced-motion bitmap paths');
 ok(!readFrameAsset('src/theme/profile-cosmetic-render-art.ts','utf8').includes('standard-rework-effect-review'),'candidate effects remain outside live art registry');
 console.log('PASS Nightreaver exact illustrated particle sources, static overlay, and dev-only isolation');
+
+const otherEffectFiles=[["amethyst-sanctum","crystal-shard.png",64,64,6571,"b0af9dc806cc49b22b37e6b942faf8271cb6da869680f31481e2135f705b9559"],["amethyst-sanctum","crystal-wisp.png",64,64,5323,"04da8b761008ef7035fa2b55945c8811669c5a5219260cd2bd3757009caced06"],["amethyst-sanctum","crystal-petal.png",64,64,5546,"34a72aa4feaeea4c7d3185bc1fcfcee8180dcfc200e1ce9bdbba209aeb0e400f"],["amethyst-sanctum","static-effect.png",768,432,6439,"b86a35669881956a4a5120cdb98cd9843a38dc8cd6871d1831a6ddbb497a8b09"],["sunforged-crown","solar-flare.png",64,64,5267,"5dbc686534754dc7e52db77b9c44c370a51a0dacff76ac90bdc2a8a8e29cb88b"],["sunforged-crown","solar-wisp.png",64,64,4918,"d7c39da9f406283e6dd3643932e0b8ab453e39b2003f3770aa20536e4e0a43f6"],["sunforged-crown","golden-feather.png",64,64,5940,"af3c03baa91ce24cb7fce146431778f0dcbeed8149e9cacc22c67a71498259a7"],["sunforged-crown","static-effect.png",768,432,6088,"238a339e9e3e9533fc94cb9a07305028045fabd916cbe433a2f3cb38de2f7e81"]] as const;
+for(const [key,file,w,h,size,hash] of otherEffectFiles){
+ const relative='profile-cosmetics-wave2/'+key+'/'+file;
+ const data=readFrameAsset('assets/'+relative);
+ ok(data.length===size&&frameHash('sha256').update(data).digest('hex')===hash,'approved effect bytes: '+relative);
+ ok(data.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&data.toString('ascii',12,16)==='IHDR'&&data.readUInt32BE(16)===w&&data.readUInt32BE(20)===h&&data[24]===8&&data[25]===6,'RGBA dimensions: '+relative);
+ ok(nightEffectSource.includes(relative),'native source: '+relative);
+}
+for(const key of ['amethyst-sanctum','sunforged-crown'])ok(nightEffectSource.includes("motionProfile:'"+key+"'"),'distinct effect motion: '+key);
+console.log('PASS all replacement illustrated effect assets, still review-only');

@@ -456,10 +456,12 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
             <Text style={[s.toolBonusValue,{color:rarityMeta(copy.rarity).color}]}>+{gatheringToolPercent(copy.bonus.basisPoints/100)}%</Text>
           </View>
           {equippedSameTier&&!isEquipped&&exactToolCopies.length===1?equippedToolComparison:null}
-          <View style={[s.toolActionRow,stackInspectorActions&&s.toolActionRowStacked]}>
-            <View style={[s.toolActionButton,stackInspectorActions&&s.toolActionButtonStacked]}><GameButton compact title={carried?(isEquipped?gt('Equipped'):gt('Equip')):gt('Withdraw')} loading={inventoryBusyLabel!==null} disabled={!onCommand||inventoryBusyLabel!==null||isEquipped} onPress={()=>void beginInventorySubmission('Updating gathering tool…',async()=>{const result=await onCommand!({type:carried?'equip_tool':'tool_move',args:carried?{id:copy.itemId,instanceId:copy.id}:{instanceId:copy.id,to:'inventory'}});if(result===false)throw new Error('Tool action was not confirmed.');closeInspect()})}/></View>
-            {carried?<View style={[s.toolActionButton,stackInspectorActions&&s.toolActionButtonStacked]}><GameButton compact title={gt('To Bank')} tone="secondary" loading={inventoryBusyLabel!==null} disabled={!onCommand||inventoryBusyLabel!==null||isEquipped} onPress={()=>void beginInventorySubmission('Moving tool to Bank…',async()=>{const result=await onCommand!({type:'tool_move',args:{instanceId:copy.id,to:'bank'}});if(result===false)throw new Error('Tool transfer was not confirmed.');closeInspect()})}/></View>:null}
-            <View style={[s.toolActionButton,stackInspectorActions&&s.toolActionButtonStacked]}><GameButton compact title={gt('Sell')} tone="danger" loading={inventoryBusyLabel!==null} disabled={!onCommand||inventoryBusyLabel!==null||isEquipped||lockedSet.has(copy.itemId)||favoriteSet.has(copy.itemId)||goalProtection.has(copy.itemId)} onPress={()=>{setToolSalePending({instanceId:copy.id,itemId:copy.itemId});closeInspect()}}/></View>
+          <View style={s.toolActionRow}>
+            <GameButton compact title={carried?(isEquipped?gt('Equipped'):gt('Equip')):gt('Withdraw')} loading={inventoryBusyLabel!==null} disabled={!onCommand||inventoryBusyLabel!==null||isEquipped} onPress={()=>void beginInventorySubmission('Updating gathering tool…',async()=>{const result=await onCommand!({type:carried?'equip_tool':'tool_move',args:carried?{id:copy.itemId,instanceId:copy.id}:{instanceId:copy.id,to:'inventory'}});if(result===false)throw new Error('Tool action was not confirmed.');closeInspect()})}/>
+            <EquipmentActionRow scope={copy.id} actions={[
+             ...(carried?[{glyph:'bank' as const,label:gt('To Bank'),loading:inventoryBusyLabel!==null,disabled:!onCommand||inventoryBusyLabel!==null||isEquipped,onPress:()=>void beginInventorySubmission('Moving tool to Bank…',async()=>{const result=await onCommand!({type:'tool_move',args:{instanceId:copy.id,to:'bank'}});if(result===false)throw new Error('Tool transfer was not confirmed.');closeInspect()})}]:[]),
+             {glyph:'sell',label:gt('Sell'),loading:inventoryBusyLabel!==null,disabled:!onCommand||inventoryBusyLabel!==null||isEquipped||lockedSet.has(copy.itemId)||favoriteSet.has(copy.itemId)||goalProtection.has(copy.itemId),onPress:()=>{setToolSalePending({instanceId:copy.id,itemId:copy.itemId});closeInspect()}},
+            ]}/>
           </View>
         </View>;
       })}
@@ -799,10 +801,7 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
   toolSpeedValue:{fontSize:19,lineHeight:24,fontWeight:'900',color:C.good},
   toolBonusValue:{fontSize:19,lineHeight:24,fontWeight:'900',color:C.info},
   toolStatDivider:{height:1,backgroundColor:C.line},
-  toolActionRow:{flexDirection:'row',gap:6,alignItems:'stretch',paddingTop:2},
-  toolActionRowStacked:{flexDirection:'column'},
-  toolActionButton:{flex:1,minWidth:0},
-  toolActionButtonStacked:{flex:0,width:'100%'},
+  toolActionRow:{gap:6,alignItems:'stretch',paddingTop:2},
   toolLegacyStats:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,padding:12,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel2},
   inspectQuickActions:{gap:8},
   inspectAmountRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:7,flexWrap:'wrap'},

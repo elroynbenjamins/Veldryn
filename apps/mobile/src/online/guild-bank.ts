@@ -45,7 +45,8 @@ export async function pendingGuildBankDeposit(){return readPending(await pending
 let writeInFlight=false;
 export async function discardPendingGuildBankDeposit(){
  if(writeInFlight)throw Error('Guild request is still in progress.');
- await AsyncStorage.removeItem(await pendingKey());
+ writeInFlight=true;
+ try{await AsyncStorage.removeItem(await pendingKey());}finally{writeInFlight=false;}
 }
 /** Persist before networking; retry keeps the same server receipt and cannot
  * deduct another copy when the original request timed out. */

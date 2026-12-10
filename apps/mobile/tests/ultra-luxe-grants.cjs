@@ -75,7 +75,18 @@ assert.equal(ultraLuxeGrantProjection(sixIds,false,true).collectionIds.length,2,
 const six=ultraLuxeGrantProjection(sixIds,true,true);
 assert.deepEqual(six.collectionIds,sixIds);
 assert.equal(six.nameStyles.length,6);
-assert.equal(six.icons.length,2,'Do not invent icons for new collections');
+assert.equal(six.icons.length,10,'Two preserved crests plus eight approved Luxe portraits');
+for(const [collection,ids] of Object.entries(mod.exports.ULTRA_LUXE_PORTRAITS_BY_COLLECTION)){
+ assert.equal(ids.length,2);
+ const granted=ultraLuxeGrantProjection([collection],true,true);
+ assert(ids.every(id=>granted.icons.includes(id)));
+ for(const id of ids){
+  assert(!ultraLuxeGrantProjection([],true,true).icons.includes(id));
+  const stale={...base,account:{...base.account,profileIconId:id,unlockedProfileIconIds:[id]},character:{...hero,profileIconId:id}};
+  assert.equal(withVerifiedUltraLuxeGrants(stale,[collection],true,true).account.profileIconId,id);
+  assert.equal(withVerifiedUltraLuxeGrants(stale,[],true,true).account.profileIconId,'class:BASTION');
+ }
+}
 const sixSql=fs.readFileSync(path.join(__dirname,'../../../docs/roadmap/ultra-luxe-six-set-grant-schema-candidate.sql'),'utf8');
 for(const [i,titleName] of [[4,'Sakura Dreamkeeper'],[5,'Stormforged Warden']]){
  const ownId=sixIds[i],row=ultraLuxeGrantProjection([ownId],true,true);

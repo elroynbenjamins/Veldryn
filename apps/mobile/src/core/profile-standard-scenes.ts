@@ -1,3 +1,4 @@
+import {STANDARD_REWORK_REPLACEMENTS} from './profile-standard-replacement-catalogue';
 /** Matching profile scenes for the eight standard animated sets.
  *
  * Pure cosmetic: a scene is owned exactly when its set's frame is owned, it grants no
@@ -17,5 +18,5 @@ export const STANDARD_SET_SCENES:readonly StandardSetScene[]=[
  {setKey:'crimson-oath',setName:'Crimson Oath',sceneId:'cosmetic:crimson-oath:scene',sceneName:'Oathguard Bastion',borderId:'cosmetic:crimson-oath:oathguard'},
 ];
 
-const bySceneId=new Map(STANDARD_SET_SCENES.map(row=>[row.sceneId,row]));
+const bySceneId=new Map([...STANDARD_SET_SCENES,...STANDARD_REWORK_REPLACEMENTS.filter(row=>row.ready)].map(row=>[row.sceneId,row]));
 export function standardSetScene(id:string|null|undefined){return id?bySceneId.get(id)??null:null;}

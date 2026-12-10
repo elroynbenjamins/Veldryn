@@ -82,7 +82,7 @@ equal(titled.title,'Pathfinder','titles are stored by their display name');
 const applied=applyWardrobeEquipped(state,next);
 equal(applied.character!.profileBackgroundId,'bg_veilbreak','applying writes the character record');
 equal(applied.character!.profileBorderId,undefined,'an empty frame clears rather than stores an empty id');
-const effectOwned={...state,account:{...state.account,unlockedProfileEffectIds:['effect_gloamward_wisps']}};
+const effectOwned={...state,account:{...state.account,entitlements:{...state.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileEffectIds:['effect_gloamward_wisps']}};
 const ownedEffects=profileWardrobe(effectOwned,assets,{includeUnreleasedEffects:true}).find(row=>row.kind==='effect')!;
 ok(ownedEffects.rows.find(row=>row.id==='effect_gloamward_wisps')?.unlocked,'effect ownership is account-wide');
 const effectApplied=applyWardrobeEquipped(effectOwned,effectSelected);

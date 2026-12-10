@@ -1,3 +1,4 @@
+import {standardReplacementFor} from '../core/profile-standard-replacement-catalogue';
 import {candidateAppearanceIds,candidateShowcase,candidateVerifiedTitle,verifiedPublicCandidateCollections} from '../core/ultra-luxe-owned-wardrobe';
 import {newLuxeBackground,newLuxeBorder} from '../theme/ultra-luxe-candidate-art';
 import {VerifiedCandidateShowcase,VerifiedCandidateBorderEffects} from './profile/VerifiedCandidateShowcase';
@@ -57,8 +58,10 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const visualSelection=resolveTesterUltraLuxeVisuals({...safe,verifiedTitleId,displayedBadges},{
   background:testerPreview,border:testerPreview,pet:testerPreview,
  });
- const renderBackgroundId=visualSelection.background??safe.background??'asterfall-night';
- const renderBorderId=visualSelection.border??'';
+ const requestedBackground=visualSelection.background??safe.background??'asterfall-night';
+ const requestedBorder=visualSelection.border??'';
+ const renderBackgroundId=standardReplacementFor('scene',requestedBackground)&&!testerPreview?'asterfall-night':requestedBackground;
+ const renderBorderId=standardReplacementFor('border',requestedBorder)&&!testerPreview?'':requestedBorder;
  const renderPetId=visualSelection.pet??'';
  const newBackground=newLuxeBackground(renderBackgroundId);
  const background=newBackground??profileBackgroundPreviewById.get(renderBackgroundId),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===renderBackgroundId);
@@ -66,7 +69,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const active=cosmeticsActive&&(stageActive??true)&&(review?.active??true);
  const animated=PROFILE_ANIMATED_COSMETICS_RELEASED||allowUnreleasedCosmetics||profile.cosmeticsPreview===true;
  const borderAnimated=wave2SetFor('border',renderBorderId)?wave2PublicRenderable('border',renderBorderId):animated;
- const effectAnimated=wave2SetFor('effect',profile.effectId??'')?wave2PublicRenderable('effect',profile.effectId??''):animated;
+ const effectAnimated=standardReplacementFor('effect',profile.effectId??'')?testerPreview:wave2SetFor('effect',profile.effectId??'')?wave2PublicRenderable('effect',profile.effectId??''):animated;
  const equippedBorderArt=!review&&borderAnimated&&renderBorderId?cosmeticArtByBorder.get(renderBorderId):undefined;
  const borderArt=review?.borderArt??equippedBorderArt,effectArt=review?.effectArt??(!review&&effectAnimated&&profile.effectId?cosmeticArtByEffect.get(profile.effectId):undefined);
  const borderRuntime=review?.borderRuntime??(!review&&borderAnimated&&renderBorderId?profileCosmeticRuntimeByBorder.get(renderBorderId):undefined),effectRuntime=review?.effectRuntime??(!review&&effectAnimated&&profile.effectId?profileCosmeticRuntimeByEffect.get(profile.effectId):undefined);

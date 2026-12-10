@@ -1,3 +1,4 @@
+import {STANDARD_REWORK_FRAME_REVIEW} from './profile-standard-replacement-frames';
 import {getAbyssalReviewAssets} from './abyssal-integration-assets';
 import {getParadoxReviewAssets} from './paradox-integration-assets';
 import {DRACONIC_IDS} from '../core/draconic-showcase-layout';
@@ -19,6 +20,7 @@ export const profileBorderSourceById=new Map<string,ImageSourcePropType>([
   // Static surfaces (showcase headline, collections) need every animated frame, not only the animated renderer.
   ['cosmetic:gloamward:arcane-frame',require('../../assets/profile-borders/frame_gloamward.png')],
   ...WAVE2_ART.map(({borderId,border}):[string,ImageSourcePropType]=>[borderId,border]),
+  ...STANDARD_REWORK_FRAME_REVIEW.filter(row=>row.ready).map(row=>[row.borderId,row.source] as [string,ImageSourcePropType]),
   ['frame_frostfall_aurora_bellframe',require('../../assets/profile-borders/frame_frostfall_aurora_bellframe.webp')],
   ['guild-border-silver',require('../../assets/profile-borders/guild-border-silver.png')],
   ['guild-border-emerald',require('../../assets/profile-borders/guild-border-emerald.png')],

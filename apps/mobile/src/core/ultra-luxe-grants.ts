@@ -19,10 +19,17 @@ const SIX_ONLY_COLLECTIONS=[
 ] as const;
 const ALL_COLLECTIONS=[...ULTRA_LUXE_GRANT_COLLECTIONS,{...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0],nameStyle:'ascendant-abyssal-name'},{...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[1],nameStyle:'ascendant-paradox-name'},...SIX_ONLY_COLLECTIONS] as const;
 function grantRows(includeCandidates:boolean,includeSix=false){return includeCandidates&&includeSix?ALL_COLLECTIONS:includeCandidates?FOUR_COLLECTIONS:ULTRA_LUXE_GRANT_COLLECTIONS;}
+/** Only exact collection grants authorize these two portraits per retained Luxe set. */
+export const ULTRA_LUXE_PORTRAITS_BY_COLLECTION:Readonly<Record<string,readonly string[]>>={
+ 'ascendant-paradox-eternal':['ascendant-paradox-eternal-portrait-female','ascendant-paradox-eternal-portrait-male'],
+ 'ascendant-sakura-enchantment':['ascendant-sakura-enchantment-portrait-female','ascendant-sakura-enchantment-portrait-male'],
+ 'ascendant-draconic-dominion':['ascendant-draconic-dominion-portrait-female','ascendant-draconic-dominion-portrait-male'],
+ 'ascendant-stormforged-sovereign':['ascendant-stormforged-sovereign-portrait-female','ascendant-stormforged-sovereign-portrait-male'],
+};
 export function ultraLuxeGrantProjection(raw:unknown,includeCandidates=false,includeSix=false){
  const ids=new Set(Array.isArray(raw)?raw.filter((id):id is string=>typeof id==='string'):[]);
  const rows=grantRows(includeCandidates,includeSix).filter(row=>ids.has(row.id));
- return {collectionIds:rows.map(row=>row.id),backgrounds:rows.map(row=>row.background),borders:rows.map(row=>row.border),pets:[] as string[],icons:rows.flatMap(row=>row.icon?[row.icon]:[]),titles:rows.map(row=>row.title),badges:rows.map(row=>row.badge),nameStyles:rows.flatMap(row=>row.nameStyle?[row.nameStyle]:[])};
+ return {collectionIds:rows.map(row=>row.id),backgrounds:rows.map(row=>row.background),borders:rows.map(row=>row.border),pets:[] as string[],icons:rows.flatMap(row=>[...(row.icon?[row.icon]:[]),...(includeCandidates&&includeSix?ULTRA_LUXE_PORTRAITS_BY_COLLECTION[row.id]??[]:[])]),titles:rows.map(row=>row.title),badges:rows.map(row=>row.badge),nameStyles:rows.flatMap(row=>row.nameStyle?[row.nameStyle]:[])};
 }
 const retiredPetIds=new Set<string>(["ascendant-celestial-aetherion","ascendant-draconic-vharaxis","ascendant-abyssal-nhalzuun","ascendant-paradox-aeon","ascendant-sakura-spirit-fox","ascendant-stormforged-direwolf","premium:celestial-sovereign:aetherion-starborn","premium:draconic-dominion:vharaxis-eternal-flame","premium:abyssal-majesty:nhalzuun-abyssborn","premium:paradox-eternal:aeon-timeless"]);
 const privateId=(id:string)=>id.startsWith('ascendant-')||id.startsWith('ascendant_');

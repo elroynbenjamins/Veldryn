@@ -1,9 +1,10 @@
 import {strict as assert} from 'node:assert';
-import {createCharacter,newGame,previewSandTyrantBattle,sandTyrantPlayerSnapshot} from '../../../apps/mobile/src/core/game';
+import {createCharacter,newGame,previewSandTyrantBattle,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot,fallenKnightPlayerSnapshot,previewFallenKnightBattle} from '../../../apps/mobile/src/core/game';
 import type {GameState} from '../../../apps/mobile/src/core/types';
 import {OnlineRegionalCombatRuntimeV1,resolveStoryBossReservationV1} from '../regional-combat';
 import {REGIONAL_STORY_BOSS_BALANCE_VERSION,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,simulateStoryBossBattle} from '../../../apps/mobile/src/core/story-boss';
 import {createHash,randomUUID} from 'node:crypto';
+import {executeGameCommand} from '../../../apps/mobile/src/core/game-commands';
 import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
 import {compileGameplayTreeV2} from '../gameplay-tree-authority-v2';
@@ -152,6 +153,25 @@ async function main(){
  assert.throws(()=>compileGameplayTreeV2('WAYFINDER',level,[tree.nodes.find(n=>!n.root)!.id]),/disconnected_nodes/);
  const plainTreeBoss=sandTyrantPlayerSnapshot(state);
  assert.deepEqual(sandTyrantPlayerSnapshot(state,undefined,{}),plainTreeBoss);
+ const pen={penetrationBps:2000,shieldStrengthBps:1000,healingPowerFlat:10,maxHpFlat:50};
+ for(const snapshot of [sandTyrantPlayerSnapshot(state,undefined,pen),frostWyrmPlayerSnapshot(state,undefined,pen)]){
+  assert.ok((snapshot.treePenetration??0)>0);
+  assert.ok((snapshot.treeGuardAbilityPower??0)>0);
+  assert.equal(snapshot.treeHealingFlat,10);
+  assert.equal(snapshot.currentHp,snapshot.maxHp);
+ }
+ const plainBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,plainTreeBoss,'tree-pen');
+ const penBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,sandTyrantPlayerSnapshot(state,undefined,{penetrationBps:2000}),'tree-pen');
+ const firstStrike=(b:typeof plainBattle)=>b.events.find(e=>e.type==='player_hit')?.amount??0;
+ assert.ok(firstStrike(penBattle)>=firstStrike(plainBattle),'tree penetration affects actual story-boss strikes');
+ const knightTime=Date.UTC(2026,11,6,12);
+ const knightState={...state,activity:null,defeatedBossIds:[],quests:state.quests.map(q=>q.questId==='QST_014'?{...q,status:'active' as const}:q)};
+ const knightProjection={accountId:'account-1',characterId:knightState.character!.id,gameRevision:7,buildRevision:1,effects:pen};
+ const knight=executeGameCommand(knightState,{type:'boss'},knightTime,{accountId:'account-1',storyBossTree:{activeFromMs:knightTime,projection:knightProjection}});
+ assert.ok(knight.storyBossBattle,'Fallen Knight command resolves a real battle');
+ assert.equal(knight.storyBossBattle!.playerMaxHp,fallenKnightPlayerSnapshot(knightState,undefined,undefined,pen).maxHp);
+ assert.ok(knight.storyBossBattle!.playerMaxHp>previewFallenKnightBattle(knightState,knightTime).playerMaxHp);
+
  const gated=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:Date.UTC(2026,11,6,11)});
  const request={requestId:'tyrant-tree-0001',characterId:state.character!.id,encounterId:'REGCOM_SUN_010_BOSS'};
  const result=await gated.start('account-1',request);

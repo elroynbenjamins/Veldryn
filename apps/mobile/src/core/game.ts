@@ -2063,6 +2063,9 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
   // Choice damage reduction is a distinct passive channel, applied once after
   // the existing ward/equipment/companion/tonic mitigation and its floor.
   const choiceReduction=Math.max(0,Math.min(.08,tree.damageReduction));
+  const baseline=hasEffects?effectiveStats(state):stats;
+  const choicePenetration=Math.max(0,stats.penetration-baseline.penetration);
+  const choiceGuardPower=Math.max(0,stats.abilityDamage-baseline.abilityDamage);
   const effectGems=equippedEffectGemBonuses(state),baseCritChance=CLASSES.find(def=>def.id===character.classId)?.role==='Damage'?.10:.05,setCombat=equipmentSetCombatModifiers(state,baseCritChance,.84);
   // Legacy saved preparations grant nothing; only the tonic brought to this attempt applies.
   const prep=tonic?.effect.kind==='preparation'?tonic.effect:undefined;
@@ -2070,6 +2073,9 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
     name:character.name,classId:character.classId,classSkillLevel:characterClassSkills(character)[0]?.level??1,maxHp:stats.hp,currentHp:Math.max(1,Math.min(stats.hp,character.currentHp||stats.hp)),
     attack:stats.attack,offense:stats.offense,defense:stats.defense,power:stats.power,accuracy:stats.accuracy,evasion:stats.evasion,critChance:stats.critChance,critMultiplier:stats.critMultiplier,haste:stats.haste,
     armorPenetration:characterClassEffects(character).penetration,classHealingMultiplier:stats.classHealing,hexPotency:characterClassEffects(character).potency,
+    ...(choicePenetration>0?{treePenetration:choicePenetration}:{}),
+    ...(choiceGuardPower>0?{treeGuardAbilityPower:choiceGuardPower}:{}),
+    ...(tree.healingFlat>0?{treeHealingFlat:tree.healingFlat}:{}),
     damageMultiplier:Math.max(.7,(1+effectGems.boss_power)*setCombat.penetrationMultiplier)*gear.outgoingDamageMultiplier*(1+(prep?.damageDealtFraction??0)),
     // Stat Gem and set Haste are already included in stats.haste, used by the story-boss attack timer.
     // Do not apply them again through actionSpeedMultiplier.
@@ -2115,9 +2121,9 @@ function fallenKnightDropRoll(state:GameState,seed:string):ItemStack[]{
   return stackItems([],items);
 }
 
-export function previewFallenKnightBattle(state:GameState,nowMs=Date.now(),mode:'story'|'rematch'='story',tonicId?:string):FallenKnightBattleResult{
+export function previewFallenKnightBattle(state:GameState,nowMs=Date.now(),mode:'story'|'rematch'='story',tonicId?:string,confirmedTree?:ConfirmedTreeEffectsV2):FallenKnightBattleResult{
   if(!state.character)throw new Error('No character');
-  return simulateFallenKnightStoryBattle(fallenKnightPlayerSnapshot(state,fallenKnightTonic(state,tonicId)),`${state.character.id}:FALLEN_KNIGHT_${mode.toUpperCase()}:${nowMs}`,mode);
+  return simulateFallenKnightStoryBattle(fallenKnightPlayerSnapshot(state,fallenKnightTonic(state,tonicId),fallenKnightGearReadiness(state),confirmedTree),`${state.character.id}:FALLEN_KNIGHT_${mode.toUpperCase()}:${nowMs}`,mode);
 }
 
 export function fallenKnightWinChance(state:GameState){const r=regionalReadiness(state).total;if(r<50)return .10;if(r<60)return .18;if(r<70)return .34;if(r<80)return .48;if(r<90)return .64;if(r<100)return .82;return .90;}
@@ -2126,16 +2132,16 @@ function withFallenKnightTonicNote<T extends {message:string;battle?:FallenKnigh
   const tonic=tonicId===undefined?undefined:potionDef(tonicId);
   return tonic&&result.battle?{...result,message:`${result.message} ${tonic.name} used (one tonic per attempt).`}:result;
 }
-export function challengeFallenKnightRematch(state:GameState,nowMs:number,tonicId?:string):{state:GameState;won:boolean;message:string;battle:FallenKnightBattleResult}{
-  return withFallenKnightTonicNote(settleFallenKnightRematch(state,nowMs,tonicId),tonicId);
+export function challengeFallenKnightRematch(state:GameState,nowMs:number,tonicId?:string,confirmedTree?:ConfirmedTreeEffectsV2):{state:GameState;won:boolean;message:string;battle:FallenKnightBattleResult}{
+  return withFallenKnightTonicNote(settleFallenKnightRematch(state,nowMs,tonicId,confirmedTree),tonicId);
 }
-function settleFallenKnightRematch(state:GameState,nowMs:number,tonicId:string|undefined):{state:GameState;won:boolean;message:string;battle:FallenKnightBattleResult}{
+function settleFallenKnightRematch(state:GameState,nowMs:number,tonicId:string|undefined,confirmedTree?:ConfirmedTreeEffectsV2):{state:GameState;won:boolean;message:string;battle:FallenKnightBattleResult}{
   if(!state.character||state.character.level<rebasedCombatLevelFromLegacyLevel(25)||!state.defeatedBossIds.includes('FALLEN_KNIGHT'))throw new Error('Defeat the Fallen Knight in the story first.');
   state=settleOutOfCombatRecovery(state,nowMs);
   if(!state.character)throw new Error('No character');
   const weekly=fallenKnightWeeklyStatus(state,nowMs);
   if(weekly.remaining<=0)throw new Error('Fallen Knight weekly rematches are complete. Rewards reset with the next UTC week.');
-  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'rematch',tonicId),stats=effectiveStats(state);
+  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'rematch',tonicId,confirmedTree),stats=effectiveStats(state,confirmedTree);
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
   const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
@@ -2170,21 +2176,21 @@ function settleFallenKnightRematch(state:GameState,nowMs:number,tonicId:string|u
   return {state:next,won:true,battle,message:`Fallen Knight weekly clear ${weeklyRecorded.clearNumber}/${weeklyRecorded.status.cap} won${strikes===1?' in one hit':` in ${Math.max(1,Math.round(battle.durationMs/1000))}s`}. +${rewardGold} Gold, +${rewardXp} XP, +${rewardEssence} Essence${weeklyRecorded.bountyTriggered?' · Oathglass Bounty completed: 1 Oathglass Fragment, 1 Tempering Core, 10 Gem Dust, 1 Regional Catalyst':''} · Boss drops: ${dropText} · ${stoneText}.`};
 }
 
-export function challengeFallenKnight(state:GameState,nowMs=Date.now(),tonicId?:string):{state:GameState;won:boolean;message:string;battle?:FallenKnightBattleResult}{
-  return withFallenKnightTonicNote(settleFallenKnightStory(state,nowMs,tonicId),tonicId);
+export function challengeFallenKnight(state:GameState,nowMs=Date.now(),tonicId?:string,confirmedTree?:ConfirmedTreeEffectsV2):{state:GameState;won:boolean;message:string;battle?:FallenKnightBattleResult}{
+  return withFallenKnightTonicNote(settleFallenKnightStory(state,nowMs,tonicId,confirmedTree),tonicId);
 }
-function settleFallenKnightStory(state:GameState,nowMs:number,tonicId:string|undefined):{state:GameState;won:boolean;message:string;battle?:FallenKnightBattleResult}{
+function settleFallenKnightStory(state:GameState,nowMs:number,tonicId:string|undefined,confirmedTree?:ConfirmedTreeEffectsV2):{state:GameState;won:boolean;message:string;battle?:FallenKnightBattleResult}{
   if(!state.character)throw new Error('No character');
   state=settleOutOfCombatRecovery(state,nowMs);
   if(!state.character)throw new Error('No character');
   if(state.character.level<rebasedCombatLevelFromLegacyLevel(25))return {state,won:false,message:`Reach level ${rebasedCombatLevelFromLegacyLevel(25)} first.`};
-  if(state.defeatedBossIds.includes('FALLEN_KNIGHT'))return settleFallenKnightRematch(state,nowMs,tonicId);
+  if(state.defeatedBossIds.includes('FALLEN_KNIGHT'))return settleFallenKnightRematch(state,nowMs,tonicId,confirmedTree);
   const q14=state.quests.find(q=>q.questId==='QST_014');if(q14 && q14.status==='locked')return {state,won:false,message:'Advance the Asterfall questline before challenging the Fallen Knight.'};
-  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'story',tonicId);
+  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'story',tonicId,confirmedTree);
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
   const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
-  const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(effectiveStats(state).hp,battle.finalPlayerHp||1))};
+  const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(effectiveStats(state,confirmedTree).hp,battle.finalPlayerHp||1))};
   if(!battle.won){
     const next={...state,inventory:{...state.inventory,stacks:inventory},character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
     return {state:next,won:false,battle,message:`Fallen Knight repelled you after ${Math.max(1,Math.round(battle.durationMs/1000))}s. Upgrade gear, improve class progression and bring a buff tonic before the next attempt.`};

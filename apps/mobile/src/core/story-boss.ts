@@ -28,6 +28,10 @@ export interface FallenKnightPlayerSnapshot{
   classSkillLevel?:number;
   /** Verified class passives; optional to keep old story snapshots compatible. */
   armorPenetration?:number;
+  /** Optional frozen tree channels; old receipts have none. */
+  treePenetration?:number;
+  treeGuardAbilityPower?:number;
+  treeHealingFlat?:number;
   hexPotency?:number;
   classHealingMultiplier?:number;
   maxHp:number;
@@ -289,6 +293,9 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   const classRank=Number.isFinite(player.classSkillLevel)?Math.max(1,Math.min(100,Math.floor(player.classSkillLevel!))):1;
   const classScale=1+.3*(classRank-1)/99;
   const armorBreak=classId==='RAVAGER'?clamp(player.armorPenetration??0,0,.05):0;
+  const treePenetration=clamp(player.treePenetration??0,0,.2);
+  const treeGuardPower=1+clamp(player.treeGuardAbilityPower??0,0,.5);
+  const treeHealingFlat=clamp(player.treeHealingFlat??0,0,100);
   const hexPower=classId==='HEXWEAVER'?clamp(player.hexPotency??0,0,.05):0;
   const classHealingScale=clamp(player.classHealingMultiplier??1,1,1.2);
   // Ability power (Harmony tonics) scales everything a class skill does: the
@@ -342,10 +349,10 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       }else{
         const critical=random01(seed,rngIndex++)<clamp(player.critChance,0,.75);
         const variance=.94+random01(seed,rngIndex++)*.12;
-        const bossWard=now<phaseWardUntilMs ? .86 : 1;
+        const bossWard=now<phaseWardUntilMs ? .86+.14*treePenetration : 1;
         // Reads the class's scaled offense, not raw Attack: a Tank's Defense and HP
         // pool is what drives its strikes. See CLASS_COMBAT_SCALING.
-        const base=Math.max(1,player.power*38+(player.offense??player.attack)*14-monster.defense*(1-armorBreak)*15);
+        const base=Math.max(1,player.power*38+(player.offense??player.attack)*14-monster.defense*(1-armorBreak)*(1-treePenetration)*15);
         const offensive=!!classAbility&&now>=nextClassReadyAtMs&&!kit?.guard&&!kit?.heal;
         const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1)/bossResilience;
         const resolve=(raw:number)=>{
@@ -396,11 +403,11 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       // Existing mitigation applies first; an active class guard protects one
       // actual boss hit, with at most one smaller Bastion follow-up.
       if(defensive&&kit!.guard){
-        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.8,kit!.guard*classScale*ap)));
+        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.8,kit!.guard*classScale*ap*treeGuardPower)));
         prevented=incoming-amount;
         if(kit!.followupGuard)fortressFollowup=true;
       }else if(fortressFollowup&&kit?.followupGuard&&!defensive){
-        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.8,kit.followupGuard*classScale*ap)));
+        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.8,kit.followupGuard*classScale*ap*treeGuardPower)));
         prevented=incoming-amount;
         fortressFollowup=false;
       }
@@ -409,8 +416,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       if(defensive){
         // Heals restore a share of the hit taken (Dawnkeeper) or of the damage
         // the guard prevented (Dreadguard, Stonecaller; already ability-scaled).
-        const healBudget=kit!.heal?Math.floor(amount*Math.min(1.5,kit!.heal*classScale*classHealingScale*ap))
-          :Math.floor(prevented*(kit!.recoverPrevented??0)*classScale*classHealingScale);
+        const healBudget=kit!.heal?Math.floor(amount*Math.min(1.5,kit!.heal*classScale*classHealingScale*ap))+Math.floor(treeHealingFlat*ap)
+          :Math.floor(prevented*(kit!.recoverPrevented??0)*classScale*classHealingScale)+(prevented>0&&(kit!.recoverPrevented??0)>0?Math.floor(treeHealingFlat*ap):0);
         if(playerHp>0&&healBudget>0){
           restored=Math.max(0,Math.min(playerMaxHp-playerHp,healBudget));
           if(restored>0)playerHp+=restored;

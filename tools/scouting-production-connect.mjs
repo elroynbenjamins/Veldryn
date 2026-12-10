@@ -97,8 +97,9 @@ if(migrate){
  assert(drain?.phase==='drain' && !drain.gates_passed,'migration_drain_gate');
  const directory=mkdtempSync(join(process.env.RUNNER_TEMP,'scouting-migration-'));
  try{
+  const targets=async()=>(await query("select s.account_id::text as account_id from public.online_game_states s where s.state->'character'->>'id' is not null and (not exists(select 1 from public.account_exploration_v1 e where e.account_id=s.account_id) or not exists(select 1 from public.character_scouting_access_v1 a where a.account_id=s.account_id and a.character_id::text=s.state->'character'->>'id') or exists(select 1 from jsonb_array_elements(coalesce(s.state->'otherCharacters','[]'::jsonb)) parked where not exists(select 1 from public.character_scouting_access_v1 a where a.account_id=s.account_id and a.character_id::text=parked->'character'->>'id'))) order by s.account_id")).map(r=>r.account_id);
   for(let pass=0;pass<4;pass++){
-   const ids=(await query("select s.account_id::text as account_id from public.online_game_states s where s.state->'character'->>'id' is not null and not exists(select 1 from public.account_exploration_v1 e where e.account_id=s.account_id) order by s.account_id")).map(r=>r.account_id);
+   const ids=await targets();
    if(ids.length===0)break;
    assert(ids.length<=10000 && ids.every(id=>/^[a-f0-9-]{36}$/.test(id)),'migration_scope');
    const file=join(directory,`accounts-${pass}.json`);
@@ -116,6 +117,7 @@ if(migrate){
   }
   const final=await census();
   assert(Number(final.unmigrated_playable_saves)===0,'migration_incomplete');
-  console.log(JSON.stringify({phase:'drain',playableSaves:Number(final.playable_saves),unmigrated:0,activated:false}));
+  assert((await targets()).length===0,'migration_roster_access_incomplete');
+  console.log(JSON.stringify({phase:'drain',playableSaves:Number(final.playable_saves),unmigrated:0,missingRosterAccess:0,activated:false}));
  }finally{rmSync(directory,{recursive:true,force:true});}
 }

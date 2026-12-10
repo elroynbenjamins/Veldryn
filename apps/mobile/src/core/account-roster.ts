@@ -1,6 +1,6 @@
 import {accountExplorationProgress} from './account-exploration-progress';
 import type {GameState,CharacterState,SkillState} from './types';
-import {classSkillsFor} from '../content/class-skills';
+import {combinedClassCombatSkillProgress} from './class-skills';
 import {CLASSES} from '../content/classes';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
 import {levelFromXp} from './progression';
@@ -14,15 +14,30 @@ export const CHARACTER_SLOT_THRESHOLDS=[0,250,800] as const;
 export type AccountCharacterRole=(typeof CLASSES)[number]['role'];
 export const REGION_AFK_MILESTONES=['SUNSCAR','FROSTMARCH','ASHLANDS'] as const;
 export type RegionAfkMilestone=(typeof REGION_AFK_MILESTONES)[number];
-const ENABLED_SKILLS=new Set(['mining','woodcutting','fishing','smithing','cooking','herbalism','alchemy','hunting','exploration','tailoring','enchanting','faith','forge']);
-const safeLevel=(row:any)=>Number.isFinite(row?.xp)&&row.xp>=0?levelFromXp(row.xp):1;
+// Hunting is retired; only the current profession roster and one combined Combat skill count.
+const ENABLED_SKILLS=new Set(['mining','woodcutting','fishing','smithing','cooking','herbalism','alchemy','exploration','tailoring','enchanting','faith','forge']);
+const safeLevel=(row:{xp?:number}|null|undefined)=>typeof row?.xp==='number'&&Number.isFinite(row.xp)&&row.xp>=0?levelFromXp(row.xp):1;
 export function characterSkillTotal(skills:SkillState[],character?:CharacterState|null){
  const ordinary=new Set<string>();let total=0;
  for(const s of skills){if(ENABLED_SKILLS.has(s.skillId)&&!ordinary.has(s.skillId)){ordinary.add(s.skillId);total+=safeLevel(s);}}
- if(character)for(const s of (character.classSkills??[])){if(classSkillsFor(character.classId).some(d=>d.id===s.skillId))total+=safeLevel(s);}
+ if(character)total+=combinedClassCombatSkillProgress(character).level;
  return total;
 }
-export function accountSkillLevel(state:GameState){if(!state.character)return 0;let total=characterSkillTotal(state.skills,state.character);for(const entry of state.otherCharacters??[])total+=characterSkillTotal(entry.skills,entry.character);return total;}
+/** Single roster total used by the UI and trusted roster creation. Until an
+ * authoritative account migration exists, retain legacy personal skill credit.
+ * After migration never count historical mirrors, even on parked characters. */
+export function accountSkillLevel(state:GameState){
+ if(!state.character)return 0;
+ const exploration=accountExplorationProgress(state);
+ const faith=state.account.faithProgress;
+ const sharedFaith=faith?.version===1&&Number.isSafeInteger(faith.earnedXp)&&faith.earnedXp>=0?faith:undefined;
+ const personal=(skills:SkillState[],character:CharacterState)=>characterSkillTotal(skills.filter(s=>!(exploration&&s.skillId==='exploration')&&!(sharedFaith&&s.skillId==='faith')),character);
+ let total=personal(state.skills,state.character);
+ for(const entry of state.otherCharacters??[])total+=personal(entry.skills,entry.character);
+ if(exploration)total+=safeLevel(exploration);
+ if(sharedFaith)total+=safeLevel({xp:sharedFaith.earnedXp});
+ return total;
+}
 export function accountCharacters(state:GameState){return [{character:state.character!},...(state.otherCharacters??[])].filter(entry=>entry.character);}
 export function occupiedCharacterRoles(state:GameState):AccountCharacterRole[]{
  const occupied=new Set(accountCharacters(state).map(entry=>CLASSES.find(def=>def.id===entry.character.classId)?.role).filter((role):role is AccountCharacterRole=>!!role));
@@ -31,7 +46,7 @@ export function occupiedCharacterRoles(state:GameState):AccountCharacterRole[]{
 export function unlockedCharacterSlots(state:GameState){
  const saved=Number(state.account.unlockedCharacterSlots??0),earned=Number.isFinite(saved)?Math.max(0,Math.floor(saved)):0;
  const shared=accountExplorationProgress(state);
- const slotTotal=shared?accountSkillLevel({...state,skills:state.skills.filter(s=>s.skillId!=='exploration'),otherCharacters:state.otherCharacters?.map(c=>({...c,skills:c.skills.filter(s=>s.skillId!=='exploration')}))}):accountSkillLevel(state);
+ const slotTotal=accountSkillLevel(state);
  const threshold=CHARACTER_SLOT_THRESHOLDS.filter(n=>n<=slotTotal).length;
  // Existing four/five-character rosters remain readable and switchable; no NEW slot opens beyond three.
  return Math.min(5,Math.max(accountCharacters(state).length,shared?.retainedSlots??1,Math.min(MAX_NEW_ACCOUNT_CHARACTERS,Math.max(1,earned,threshold))));

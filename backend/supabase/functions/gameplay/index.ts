@@ -55035,6 +55035,125 @@ function normalizeQuickNavDestinations(value) {
   });
 }
 
+// ../apps/mobile/src/core/class-skills.ts
+init_meal_buffs();
+init_progression();
+
+// ../apps/mobile/src/core/combat-xp-curve-v2.ts
+var COMBAT_LEVEL_CAP_V2 = 60;
+var F = [0, 0, 1e3, 3816, 9064, 17272, 28912, 44432, 64240, 88728, 118272, 153232, 198011, 254172, 323339, 407250, 507696, 626568, 765834, 927525, 1113752, 1326712, 1568669, 1841951, 2148946, 2492139, 2874073, 3297347, 3764636, 4278665, 4842232, 5458206, 6129505, 6859139, 7650142, 8505609, 9428736, 10422726, 11490881, 12636535, 13863122, 15174077, 16572898, 18063178, 19648542, 21332676, 23119293, 25012203, 27015240, 29132336, 31367408, 33724470, 36207557, 38820799, 41568347, 44454410, 47483251, 50659193, 53986618, 57469869, 61113440];
+function combatLevelFromXpV2(xp) {
+  if (!(xp >= 0)) return 1;
+  let level = 1;
+  while (level < COMBAT_LEVEL_CAP_V2 && F[level + 1] <= xp) level++;
+  return level;
+}
+function combatXpProgressV2(xp) {
+  const level = combatLevelFromXpV2(xp), maxed = level === COMBAT_LEVEL_CAP_V2;
+  const floor = F[level], next = maxed ? floor : F[level + 1];
+  const current = maxed ? 0 : Math.max(0, xp - floor), need = maxed ? 0 : next - floor;
+  return { level, xp, current, need, maxed, ratio: maxed ? 1 : need > 0 ? Math.min(1, current / need) : 0 };
+}
+
+// ../apps/mobile/src/core/class-skills.ts
+var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
+var CLASS_DRILL_BASE_XP = 24;
+var normalizeTrainingFocus = (v) => v === "primary" || v === "secondary" ? v : "balanced";
+function normalizeClassSkills(id2, raw2) {
+  const rows2 = Array.isArray(raw2) ? raw2 : [];
+  return classSkillsFor(id2).map((d) => {
+    const entry2 = rows2.find((r) => r?.skillId === d.id);
+    const xp = typeof entry2?.xp === "number" && Number.isFinite(entry2.xp) ? Math.max(0, Math.min(MAX_CLASS_SKILL_XP, Math.floor(entry2.xp))) : 0;
+    return { skillId: d.id, xp, level: classCombatSkillLevelFromXp(xp) };
+  });
+}
+var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
+function awardCombatClassXp(c, kills, perKill, _firstFocus, firstMultiplier, averageMultiplier) {
+  kills = Number.isFinite(kills) ? Math.floor(kills) : 0;
+  if (kills <= 0 || !Number.isFinite(perKill) || perKill <= 0) return { character: c, awards: characterClassSkills(c).map((s) => ({ skillId: s.skillId, xp: 0 })) };
+  const totalPool = kills * perKill;
+  const result = awardClassSkillXp(c, totalPool);
+  return { character: result.character, awards: result.awards };
+}
+function normalizeClassDrills(raw2) {
+  if (!raw2 || !Number.isSafeInteger(raw2.lastClaimAtMs) || raw2.lastClaimAtMs < 0) return void 0;
+  return { lastClaimAtMs: raw2.lastClaimAtMs, progressMs: Math.min(59999, Math.max(0, Math.floor(Number(raw2.progressMs) || 0))), focus: normalizeTrainingFocus(raw2.focus), xpPerDrill: Math.max(CLASS_DRILL_BASE_XP, Math.min(120, Number(raw2.xpPerDrill) || CLASS_DRILL_BASE_XP)) };
+}
+function trainingFocusShares(focus) {
+  return focus === "primary" ? [0.75, 0.25] : focus === "secondary" ? [0.25, 0.75] : [0.5, 0.5];
+}
+function awardClassSkillXp(c, pool, _focus) {
+  const shares = trainingFocusShares("balanced"), remainders = { ...c.classSkillRemainders ?? {} };
+  if (!Number.isFinite(pool)) pool = 0;
+  const awards = [];
+  const classSkills = characterClassSkills(c).map((s, i) => {
+    const prior = Number.isFinite(remainders[s.skillId]) ? Math.max(0, Math.min(0.999999, remainders[s.skillId])) : 0;
+    const amount = Math.max(0, pool) * shares[i] + prior;
+    const whole = Math.floor(amount + 1e-9), gain = Math.min(MAX_CLASS_SKILL_XP - s.xp, whole);
+    remainders[s.skillId] = s.xp + gain >= MAX_CLASS_SKILL_XP ? 0 : Math.max(0, amount - whole);
+    awards.push({ skillId: s.skillId, xp: gain });
+    return { ...s, xp: s.xp + gain, level: classCombatSkillLevelFromXp(s.xp + gain) };
+  });
+  return { character: { ...c, classSkills, classSkillRemainders: remainders }, awards };
+}
+function characterClassEffects(c) {
+  const [a, b] = characterClassSkills(c).map((s) => (s.level - 1) / 99);
+  const base = { attack: 1, hp: 1, defense: 1, accuracy: 0, evasion: 0, haste: 0, ward: 0, penetration: 0, potency: 0, classHealing: 1 };
+  switch (c.classId) {
+    case "IRONWARDEN":
+      return { ...base, defense: 1 + 0.08 * a, ward: 0.05 * b };
+    case "BASTION":
+      return { ...base, defense: 1 + 0.1 * a, ward: 0.06 * b };
+    case "DREADGUARD":
+      return { ...base, attack: 1 + 0.07 * a, ward: 0.05 * b };
+    case "DAWNKEEPER":
+      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.1 * a, hp: 1 + 0.06 * b, ward: 0.04 * b };
+    case "WAYFINDER":
+      return { ...base, attack: 1 + 0.07 * a, accuracy: 0.04 * b, haste: 0.02 * b };
+    case "RAVAGER":
+      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, penetration: 0.05 * b };
+    case "HEXWEAVER":
+      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, potency: 0.05 * b };
+    case "KNIFE_DANCER":
+      return { ...base, attack: 1 + 0.03 * a, haste: 0.04 * a, accuracy: 0.03 * b, evasion: 0.06 * b };
+    case "STONECALLER":
+      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.08 * a, defense: 1 + 0.08 * b, ward: 0.03 * b };
+  }
+  return base;
+}
+function settleClassDrills(state, now, capSeconds) {
+  const c = state.character, drill = normalizeClassDrills(c?.classTraining);
+  const empty2 = { xp: 0, gold: 0, kills: 0, items: [], elapsedSeconds: 0 };
+  if (!c || !drill || !Number.isFinite(now) || now <= drill.lastClaimAtMs) return { state, reward: empty2 };
+  const rawSpeed = mealSpeedFactor(c, "noncombat");
+  const speed = Number.isFinite(rawSpeed) && rawSpeed > 0 ? rawSpeed : 1;
+  const elapsed = Math.min(Math.max(0, Number.isFinite(capSeconds) ? capSeconds : 0) * 1e3, now - drill.lastClaimAtMs);
+  const total = elapsed * speed + drill.progressMs, actions = Math.floor(total / 6e4);
+  let character = c;
+  const awards = {};
+  const apply = (count) => {
+    if (!count) return;
+    const earned = awardClassSkillXp(character, drill.xpPerDrill * count);
+    character = earned.character;
+    for (const a of earned.awards) awards[a.skillId] = (awards[a.skillId] ?? 0) + a.xp;
+  };
+  let completed = characterClassSkills(c).every((s) => s.level === 100) ? 0 : Math.min(1, actions);
+  apply(completed);
+  const shares = trainingFocusShares("balanced");
+  const remainingToCap = Math.max(...characterClassSkills(character).map((s, i) => Math.max(0, Math.ceil((MAX_CLASS_SKILL_XP - s.xp - (character.classSkillRemainders?.[s.skillId] ?? 0)) / (drill.xpPerDrill * shares[i])))));
+  const rest = Math.min(Math.max(0, actions - completed), remainingToCap);
+  apply(rest);
+  completed += rest;
+  const capped = characterClassSkills(character).every((s) => s.level === 100);
+  character = { ...character, classTraining: capped ? void 0 : { ...drill, lastClaimAtMs: now, progressMs: Math.floor(total % 6e4), focus: "balanced" } };
+  const qualified = capped ? Math.max(0, Math.min(elapsed, (completed * 6e4 - drill.progressMs) / speed)) : elapsed;
+  return { state: { ...state, character }, reward: { ...empty2, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds: Math.floor(qualified / 1e3), trainingActions: completed, classSkillXp: Object.entries(awards).map(([skillId, xp]) => ({ skillId, xp })) } };
+}
+function combinedClassCombatSkillProgress(c) {
+  const xp = characterClassSkills(c).reduce((sum, s) => sum + Math.max(0, s.xp), 0);
+  return combatXpProgressV2(xp);
+}
+
 // ../apps/mobile/src/core/account-roster.ts
 init_progression();
 
@@ -55086,8 +55205,8 @@ function restoreCharacterWorldProgress(entry2) {
 var MAX_NEW_ACCOUNT_CHARACTERS = 3;
 var CHARACTER_SLOT_THRESHOLDS = [0, 250, 800];
 var REGION_AFK_MILESTONES = ["SUNSCAR", "FROSTMARCH", "ASHLANDS"];
-var ENABLED_SKILLS = /* @__PURE__ */ new Set(["mining", "woodcutting", "fishing", "smithing", "cooking", "herbalism", "alchemy", "hunting", "exploration", "tailoring", "enchanting", "faith", "forge"]);
-var safeLevel = (row) => Number.isFinite(row?.xp) && row.xp >= 0 ? levelFromXp(row.xp) : 1;
+var ENABLED_SKILLS = /* @__PURE__ */ new Set(["mining", "woodcutting", "fishing", "smithing", "cooking", "herbalism", "alchemy", "exploration", "tailoring", "enchanting", "faith", "forge"]);
+var safeLevel = (row) => typeof row?.xp === "number" && Number.isFinite(row.xp) && row.xp >= 0 ? levelFromXp(row.xp) : 1;
 function characterSkillTotal(skills, character) {
   const ordinary = /* @__PURE__ */ new Set();
   let total = 0;
@@ -55097,15 +55216,19 @@ function characterSkillTotal(skills, character) {
       total += safeLevel(s);
     }
   }
-  if (character) for (const s of character.classSkills ?? []) {
-    if (classSkillsFor(character.classId).some((d) => d.id === s.skillId)) total += safeLevel(s);
-  }
+  if (character) total += combinedClassCombatSkillProgress(character).level;
   return total;
 }
 function accountSkillLevel(state) {
   if (!state.character) return 0;
-  let total = characterSkillTotal(state.skills, state.character);
-  for (const entry2 of state.otherCharacters ?? []) total += characterSkillTotal(entry2.skills, entry2.character);
+  const exploration = accountExplorationProgress(state);
+  const faith = state.account.faithProgress;
+  const sharedFaith = faith?.version === 1 && Number.isSafeInteger(faith.earnedXp) && faith.earnedXp >= 0 ? faith : void 0;
+  const personal = (skills, character) => characterSkillTotal(skills.filter((s) => !(exploration && s.skillId === "exploration") && !(sharedFaith && s.skillId === "faith")), character);
+  let total = personal(state.skills, state.character);
+  for (const entry2 of state.otherCharacters ?? []) total += personal(entry2.skills, entry2.character);
+  if (exploration) total += safeLevel(exploration);
+  if (sharedFaith) total += safeLevel({ xp: sharedFaith.earnedXp });
   return total;
 }
 function accountCharacters(state) {
@@ -55118,7 +55241,7 @@ function occupiedCharacterRoles(state) {
 function unlockedCharacterSlots(state) {
   const saved = Number(state.account.unlockedCharacterSlots ?? 0), earned = Number.isFinite(saved) ? Math.max(0, Math.floor(saved)) : 0;
   const shared = accountExplorationProgress(state);
-  const slotTotal = shared ? accountSkillLevel({ ...state, skills: state.skills.filter((s) => s.skillId !== "exploration"), otherCharacters: state.otherCharacters?.map((c) => ({ ...c, skills: c.skills.filter((s) => s.skillId !== "exploration") })) }) : accountSkillLevel(state);
+  const slotTotal = accountSkillLevel(state);
   const threshold = CHARACTER_SLOT_THRESHOLDS.filter((n) => n <= slotTotal).length;
   return Math.min(5, Math.max(accountCharacters(state).length, shared?.retainedSlots ?? 1, Math.min(MAX_NEW_ACCOUNT_CHARACTERS, Math.max(1, earned, threshold))));
 }
@@ -58069,125 +58192,6 @@ function equipmentSetCombatModifiers(state, baseCritChance = 0.05, baseAccuracy 
     tenacity: stats4.tenacity,
     stats: stats4
   };
-}
-
-// ../apps/mobile/src/core/class-skills.ts
-init_meal_buffs();
-init_progression();
-
-// ../apps/mobile/src/core/combat-xp-curve-v2.ts
-var COMBAT_LEVEL_CAP_V2 = 60;
-var F = [0, 0, 1e3, 3816, 9064, 17272, 28912, 44432, 64240, 88728, 118272, 153232, 198011, 254172, 323339, 407250, 507696, 626568, 765834, 927525, 1113752, 1326712, 1568669, 1841951, 2148946, 2492139, 2874073, 3297347, 3764636, 4278665, 4842232, 5458206, 6129505, 6859139, 7650142, 8505609, 9428736, 10422726, 11490881, 12636535, 13863122, 15174077, 16572898, 18063178, 19648542, 21332676, 23119293, 25012203, 27015240, 29132336, 31367408, 33724470, 36207557, 38820799, 41568347, 44454410, 47483251, 50659193, 53986618, 57469869, 61113440];
-function combatLevelFromXpV2(xp) {
-  if (!(xp >= 0)) return 1;
-  let level = 1;
-  while (level < COMBAT_LEVEL_CAP_V2 && F[level + 1] <= xp) level++;
-  return level;
-}
-function combatXpProgressV2(xp) {
-  const level = combatLevelFromXpV2(xp), maxed = level === COMBAT_LEVEL_CAP_V2;
-  const floor = F[level], next = maxed ? floor : F[level + 1];
-  const current = maxed ? 0 : Math.max(0, xp - floor), need = maxed ? 0 : next - floor;
-  return { level, xp, current, need, maxed, ratio: maxed ? 1 : need > 0 ? Math.min(1, current / need) : 0 };
-}
-
-// ../apps/mobile/src/core/class-skills.ts
-var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
-var CLASS_DRILL_BASE_XP = 24;
-var normalizeTrainingFocus = (v) => v === "primary" || v === "secondary" ? v : "balanced";
-function normalizeClassSkills(id2, raw2) {
-  const rows2 = Array.isArray(raw2) ? raw2 : [];
-  return classSkillsFor(id2).map((d) => {
-    const entry2 = rows2.find((r) => r?.skillId === d.id);
-    const xp = typeof entry2?.xp === "number" && Number.isFinite(entry2.xp) ? Math.max(0, Math.min(MAX_CLASS_SKILL_XP, Math.floor(entry2.xp))) : 0;
-    return { skillId: d.id, xp, level: classCombatSkillLevelFromXp(xp) };
-  });
-}
-var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
-function awardCombatClassXp(c, kills, perKill, _firstFocus, firstMultiplier, averageMultiplier) {
-  kills = Number.isFinite(kills) ? Math.floor(kills) : 0;
-  if (kills <= 0 || !Number.isFinite(perKill) || perKill <= 0) return { character: c, awards: characterClassSkills(c).map((s) => ({ skillId: s.skillId, xp: 0 })) };
-  const totalPool = kills * perKill;
-  const result = awardClassSkillXp(c, totalPool);
-  return { character: result.character, awards: result.awards };
-}
-function normalizeClassDrills(raw2) {
-  if (!raw2 || !Number.isSafeInteger(raw2.lastClaimAtMs) || raw2.lastClaimAtMs < 0) return void 0;
-  return { lastClaimAtMs: raw2.lastClaimAtMs, progressMs: Math.min(59999, Math.max(0, Math.floor(Number(raw2.progressMs) || 0))), focus: normalizeTrainingFocus(raw2.focus), xpPerDrill: Math.max(CLASS_DRILL_BASE_XP, Math.min(120, Number(raw2.xpPerDrill) || CLASS_DRILL_BASE_XP)) };
-}
-function trainingFocusShares(focus) {
-  return focus === "primary" ? [0.75, 0.25] : focus === "secondary" ? [0.25, 0.75] : [0.5, 0.5];
-}
-function awardClassSkillXp(c, pool, _focus) {
-  const shares = trainingFocusShares("balanced"), remainders = { ...c.classSkillRemainders ?? {} };
-  if (!Number.isFinite(pool)) pool = 0;
-  const awards = [];
-  const classSkills = characterClassSkills(c).map((s, i) => {
-    const prior = Number.isFinite(remainders[s.skillId]) ? Math.max(0, Math.min(0.999999, remainders[s.skillId])) : 0;
-    const amount = Math.max(0, pool) * shares[i] + prior;
-    const whole = Math.floor(amount + 1e-9), gain = Math.min(MAX_CLASS_SKILL_XP - s.xp, whole);
-    remainders[s.skillId] = s.xp + gain >= MAX_CLASS_SKILL_XP ? 0 : Math.max(0, amount - whole);
-    awards.push({ skillId: s.skillId, xp: gain });
-    return { ...s, xp: s.xp + gain, level: classCombatSkillLevelFromXp(s.xp + gain) };
-  });
-  return { character: { ...c, classSkills, classSkillRemainders: remainders }, awards };
-}
-function characterClassEffects(c) {
-  const [a, b] = characterClassSkills(c).map((s) => (s.level - 1) / 99);
-  const base = { attack: 1, hp: 1, defense: 1, accuracy: 0, evasion: 0, haste: 0, ward: 0, penetration: 0, potency: 0, classHealing: 1 };
-  switch (c.classId) {
-    case "IRONWARDEN":
-      return { ...base, defense: 1 + 0.08 * a, ward: 0.05 * b };
-    case "BASTION":
-      return { ...base, defense: 1 + 0.1 * a, ward: 0.06 * b };
-    case "DREADGUARD":
-      return { ...base, attack: 1 + 0.07 * a, ward: 0.05 * b };
-    case "DAWNKEEPER":
-      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.1 * a, hp: 1 + 0.06 * b, ward: 0.04 * b };
-    case "WAYFINDER":
-      return { ...base, attack: 1 + 0.07 * a, accuracy: 0.04 * b, haste: 0.02 * b };
-    case "RAVAGER":
-      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, penetration: 0.05 * b };
-    case "HEXWEAVER":
-      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, potency: 0.05 * b };
-    case "KNIFE_DANCER":
-      return { ...base, attack: 1 + 0.03 * a, haste: 0.04 * a, accuracy: 0.03 * b, evasion: 0.06 * b };
-    case "STONECALLER":
-      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.08 * a, defense: 1 + 0.08 * b, ward: 0.03 * b };
-  }
-  return base;
-}
-function settleClassDrills(state, now, capSeconds) {
-  const c = state.character, drill = normalizeClassDrills(c?.classTraining);
-  const empty2 = { xp: 0, gold: 0, kills: 0, items: [], elapsedSeconds: 0 };
-  if (!c || !drill || !Number.isFinite(now) || now <= drill.lastClaimAtMs) return { state, reward: empty2 };
-  const rawSpeed = mealSpeedFactor(c, "noncombat");
-  const speed = Number.isFinite(rawSpeed) && rawSpeed > 0 ? rawSpeed : 1;
-  const elapsed = Math.min(Math.max(0, Number.isFinite(capSeconds) ? capSeconds : 0) * 1e3, now - drill.lastClaimAtMs);
-  const total = elapsed * speed + drill.progressMs, actions = Math.floor(total / 6e4);
-  let character = c;
-  const awards = {};
-  const apply = (count) => {
-    if (!count) return;
-    const earned = awardClassSkillXp(character, drill.xpPerDrill * count);
-    character = earned.character;
-    for (const a of earned.awards) awards[a.skillId] = (awards[a.skillId] ?? 0) + a.xp;
-  };
-  let completed = characterClassSkills(c).every((s) => s.level === 100) ? 0 : Math.min(1, actions);
-  apply(completed);
-  const shares = trainingFocusShares("balanced");
-  const remainingToCap = Math.max(...characterClassSkills(character).map((s, i) => Math.max(0, Math.ceil((MAX_CLASS_SKILL_XP - s.xp - (character.classSkillRemainders?.[s.skillId] ?? 0)) / (drill.xpPerDrill * shares[i])))));
-  const rest = Math.min(Math.max(0, actions - completed), remainingToCap);
-  apply(rest);
-  completed += rest;
-  const capped = characterClassSkills(character).every((s) => s.level === 100);
-  character = { ...character, classTraining: capped ? void 0 : { ...drill, lastClaimAtMs: now, progressMs: Math.floor(total % 6e4), focus: "balanced" } };
-  const qualified = capped ? Math.max(0, Math.min(elapsed, (completed * 6e4 - drill.progressMs) / speed)) : elapsed;
-  return { state: { ...state, character }, reward: { ...empty2, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds: Math.floor(qualified / 1e3), trainingActions: completed, classSkillXp: Object.entries(awards).map(([skillId, xp]) => ({ skillId, xp })) } };
-}
-function combinedClassCombatSkillProgress(c) {
-  const xp = characterClassSkills(c).reduce((sum, s) => sum + Math.max(0, s.xp), 0);
-  return combatXpProgressV2(xp);
 }
 
 // ../apps/mobile/src/core/game.ts

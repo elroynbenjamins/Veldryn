@@ -129,7 +129,8 @@ assert.ok(!auth.includes('AuthModeChip'),'Legacy pill-style auth control was rem
 assert.ok(account.includes("classEmblemIconArtwork[character.classId]")&&account.includes("character.name")&&account.includes("character.level"),'Account hero shows actual character identity');
 assert.ok(account.includes("accountStatus==='pending'")&&account.includes("accountStatus==='guest'"),'Guest and incomplete secure-account states are distinguished');
 assert.ok(account.includes("onPress={()=>onNavigate('Settings')}"),'Account security action opens existing account settings');
-assert.ok(account.includes("items:['Dungeon','Home','AdventurersJournal','Quests','Events']")&&account.includes("items:['Bestiary','ResourceCodex','SkillGuide','Store','Settings']"),'Adventure and Knowledge modules retain real routes');
+assert.ok(account.includes("items:['Dungeon','Home','AdventurersJournal','Quests','Events']")&&account.includes("items:['Bestiary','ResourceCodex','SkillGuide','Store']"),'Adventure and Knowledge modules retain real routes');
+assert.ok(account.includes("accessibilityLabel={t(language,'more.settings')} onPress={()=>onNavigate('Settings')}")&&account.includes('s.settingsShortcut'),'Settings remains a dedicated accessible account shortcut');
 assert.ok(account.includes("case 'Dungeon':return {title:a('Dungeons')"),'Dedicated Dungeon destination remains available in Account');
 assert.ok(account.includes('accessibilityState={{expanded}}')&&account.includes('expanded&&<View style={s.moduleBody}>')&&account.includes('expandedModules.has(section.id)'),'Modules collapse and expand accessibly');
 assert.ok(account.includes('lockedDestinations')&&account.includes('attentionPriority')&&account.includes('attentionDestinations.slice(0,3)'),'Unlock gating and attention rail remain intact');
@@ -145,7 +146,9 @@ console.log('PASS Account and sign-in refinement: focused email/Google/guest flo
 const moduleRows=[...account.matchAll(/\{id:'([^']+)',label:'[^']+',icon:'[^']+',domain:'[^']+',items:\[([^\]]+)\]\}/g)];
 assert.equal(moduleRows.length,5,'Five stable account modules');
 const destinations=moduleRows.flatMap(row=>[...row[2].matchAll(/'([^']+)'/g)].map(m=>m[1]));
-assert.equal(destinations.length,24,'All existing module destinations including gated Rankings');
+assert.equal(destinations.length,23,'All existing module destinations including gated Rankings, with Settings moved to its dedicated shortcut');
+assert.ok(!destinations.includes('Settings'),'Settings is not duplicated inside the modules');
+assert.equal(new Set([...destinations,'Settings']).size,24,'All original destinations remain accessible');
 assert.equal(new Set(destinations).size,destinations.length,'No duplicate destinations in modules');
 assert.ok(!destinations.includes('Arena')&&!destinations.includes('WorldMilestones'),'Hidden features remain absent');
 assert.ok(account.includes("new Set<AccountModuleId>(['adventure'])")&&account.includes('rememberedModules=next')&&account.includes('useState(rememberedModules)'),'First entry opens Adventure and navigation preserves expanded modules');

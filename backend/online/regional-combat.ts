@@ -63,7 +63,7 @@ function storyBossReplayCues(battle:StoryBossBattleResult,playerName:string):Reg
   else if(event.type==='victory')important.push({atMs:event.atMs,type:'victory'});
   else if(event.type==='defeat')important.push({atMs:event.atMs,type:'wipe'});
   else if(event.type==='boss_hit'&&amount!==undefined)actions.push({atMs:event.atMs,type:'damage',actorName:battle.bossName,targetName:playerName,abilityName:event.label,amount,...(event.critical?{critical:true}:{})});
-  else if(event.type==='player_hit'&&amount!==undefined&&(event.critical||event.skillKind==='damage'))actions.push({atMs:event.atMs,type:'damage',actorName:playerName,targetName:battle.bossName,abilityName:event.skillKind==='damage'?event.label:'Basic Attack',amount,...(event.critical?{critical:true}:{})});
+  else if(event.type==='player_hit'&&amount!==undefined&&(event.critical||event.skillKind==='damage'||event.abilityId==='TREE_RETALIATION'))actions.push({atMs:event.atMs,type:'damage',actorName:playerName,targetName:battle.bossName,abilityName:event.skillKind==='damage'||event.abilityId==='TREE_RETALIATION'?event.label:'Basic Attack',amount,...(event.critical?{critical:true}:{})});
   else if(event.type==='class_skill'&&amount!==undefined)actions.push({atMs:event.atMs,type:event.skillKind==='heal'?'heal':'shield',actorName:playerName,targetName:playerName,abilityName:event.label,amount});
  }
  const sampled=actions.length<=14?actions:Array.from({length:14},(_,i)=>actions[Math.min(actions.length-1,Math.floor(i*actions.length/14))]);

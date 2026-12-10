@@ -2076,6 +2076,9 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
     ...(choicePenetration>0?{treePenetration:choicePenetration}:{}),
     ...(choiceGuardPower>0?{treeGuardAbilityPower:choiceGuardPower}:{}),
     ...(tree.healingFlat>0?{treeHealingFlat:tree.healingFlat}:{}),
+    ...(Object.values(tree.elementalDamage).some(v=>v>0)?{treeDamageChannels:tree.elementalDamage}:{}),
+    ...(Object.values(tree.elementalResistance).some(v=>v>0)?{treeResistanceChannels:tree.elementalResistance}:{}),
+    ...(tree.retaliation>0?{treeRetaliation:tree.retaliation}:{}),
     damageMultiplier:Math.max(.7,(1+effectGems.boss_power)*setCombat.penetrationMultiplier)*gear.outgoingDamageMultiplier*(1+(prep?.damageDealtFraction??0)),
     // Stat Gem and set Haste are already included in stats.haste, used by the story-boss attack timer.
     // Do not apply them again through actionSpeedMultiplier.

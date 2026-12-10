@@ -2,7 +2,7 @@ import {strict as assert} from 'node:assert';
 import {createCharacter,newGame,previewSandTyrantBattle,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot,fallenKnightPlayerSnapshot,previewFallenKnightBattle} from '../../../apps/mobile/src/core/game';
 import type {GameState} from '../../../apps/mobile/src/core/types';
 import {OnlineRegionalCombatRuntimeV1,resolveStoryBossReservationV1} from '../regional-combat';
-import {REGIONAL_STORY_BOSS_BALANCE_VERSION,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,simulateStoryBossBattle} from '../../../apps/mobile/src/core/story-boss';
+import {REGIONAL_STORY_BOSS_BALANCE_VERSION,SAND_TYRANT_ENCOUNTER,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,simulateStoryBossBattle} from '../../../apps/mobile/src/core/story-boss';
 import {createHash,randomUUID} from 'node:crypto';
 import {executeGameCommand} from '../../../apps/mobile/src/core/game-commands';
 import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
@@ -164,6 +164,31 @@ async function main(){
  const penBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,sandTyrantPlayerSnapshot(state,undefined,{penetrationBps:2000}),'tree-pen');
  const firstStrike=(b:typeof plainBattle)=>b.events.find(e=>e.type==='player_hit')?.amount??0;
  assert.ok(firstStrike(penBattle)>=firstStrike(plainBattle),'tree penetration affects actual story-boss strikes');
+ // Freeze typed effects into the snapshot only when present. Legacy/empty
+ // snapshots remain byte-compatible and the same seed produces the same replay.
+ const channelSnapshot=sandTyrantPlayerSnapshot(state,undefined,{physicalDamageBps:1000,fireResistanceBps:2000,retaliationBps:1200});
+ assert.equal(channelSnapshot.treeDamageChannels?.physical,.1);
+ assert.equal(channelSnapshot.treeResistanceChannels?.fire,.2);
+ assert.equal(channelSnapshot.treeRetaliation,.12);
+ const durable={...plainTreeBoss,maxHp:100000,currentHp:100000,attack:30,offense:30,power:30,accuracy:1,evasion:0,defense:10,critChance:0};
+ const seed='tree-channel-regression';
+ const legacyChannel=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,durable,seed);
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,treeRetaliation:0},seed),legacyChannel);
+ const physical=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,treeDamageChannels:channelSnapshot.treeDamageChannels},seed);
+ assert.ok(firstStrike(physical)>firstStrike(legacyChannel),'physical tree bonus increases landed basic damage');
+ const resisted=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,treeResistanceChannels:channelSnapshot.treeResistanceChannels},seed);
+ const hit=(battle:typeof legacyChannel,id:string)=>battle.events.find(e=>e.type==='boss_hit'&&e.abilityId===id)?.amount;
+ assert.ok((hit(resisted,'SOLAR_PILLAR')??Infinity)<(hit(legacyChannel,'SOLAR_PILLAR')??0),'fire resistance applies to Solar Pillar');
+ assert.equal(hit(resisted,'TYRANT_STRIKE'),hit(legacyChannel,'TYRANT_STRIKE'),'fire resistance does not reduce physical hits');
+ const reflected=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,treeRetaliation:.12},seed);
+ const procs=reflected.events.filter(e=>e.abilityId==='TREE_RETALIATION');
+ assert.ok(procs.length>0,'retaliation produces real damage events');
+ for(const proc of procs){
+  assert.ok(reflected.events.some(e=>e.type==='boss_hit'&&e.atMs===proc.atMs-3&&e.playerHp>0));
+  const recent=procs.filter(e=>e.atMs<=proc.atMs&&proc.atMs-e.atMs<5000).reduce((sum,e)=>sum+(e.amount??0),0);
+  assert.ok(recent<=SAND_TYRANT_ENCOUNTER.hp*.001*21,'retaliation obeys the rolling boss budget');
+ }
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,treeRetaliation:.12},seed),reflected);
  const knightTime=Date.UTC(2026,11,6,12);
  const knightState={...state,activity:null,defeatedBossIds:[],quests:state.quests.map(q=>q.questId==='QST_014'?{...q,status:'active' as const}:q)};
  const knightProjection={accountId:'account-1',characterId:knightState.character!.id,gameRevision:7,buildRevision:1,effects:pen};

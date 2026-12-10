@@ -1,3 +1,5 @@
+import {equipmentBonusRange,rollSharedOffhandBonuses,sharedOffhandBonusConfig,equipmentBonusMintVersion} from '../src/core/equipment-bonus-rolls';
+import {sharedOffhandCutoverWeaponStats} from '../src/content/equipment-v2-shared-offhand-contract';
 import assert from 'node:assert/strict';
 import {CLASSES} from '../src/content/classes';
 import {ITEMS,itemDef} from '../src/content/items';
@@ -36,3 +38,22 @@ assert.ok(!equipmentClassCompatible({classRestriction:'WAYFINDER'},'IRONWARDEN')
 assert.ok(!equipmentClassCompatible({classRestrictions:[]},'IRONWARDEN'));
 assert.ok(!equipmentClassCompatible({classRestriction:'WAYFINDER',classRestrictions:['IRONWARDEN']},'IRONWARDEN'));
 console.log('Shared offhand recipe and budget contract: 35 candidates, 45 class/tier pairs');
+
+for(const p of candidates)for(const rarity of ['common','uncommon','rare','epic','legendary','mythic'] as const){
+ const config=sharedOffhandBonusConfig(p.id,rarity)!;
+ const rolls=rollSharedOffhandBonuses(p.id,rarity,'test-receipt',.312345)!;
+ assert.equal(equipmentBonusMintVersion(p.id),8);
+ assert.equal(rolls.length,config.count);
+ assert.equal(rolls[0].stat,p.preferredStat);
+ assert.equal(new Set(rolls.map(r=>r.stat)).size,rolls.length);
+ assert.deepEqual(rolls,rollSharedOffhandBonuses(p.id,rarity,'test-receipt',.312345));
+ for(const roll of rolls){const range=equipmentBonusRange(p.tier,roll.stat,'offhand',rarity,8)!;assert.ok(range&&roll.basisPoints>=range[0]&&roll.basisPoints<=range[1]&&(roll.basisPoints-range[0])%10===0);}
+ assert.ok(!rolls.some(r=>r.stat==='evasion'||r.stat==='healingPower'));
+}
+assert.equal(equipmentBonusMintVersion('EQ2_OFFHAND_T1_IRONWARDEN'),7);
+assert.equal(equipmentBonusRange(1,'ward','offhand','common',7),undefined);
+assert.equal(equipmentBonusRange(1,'penetration','offhand','common',7),undefined);
+for(const tier of EQ2_SHARED_OFFHAND_TIERS)for(const profile of ['attack','attack_defense','attack_health'] as const){
+ const stats=sharedOffhandCutoverWeaponStats(tier,profile);
+ assert.ok(Math.abs(equipmentV2StatBudget(stats)-sharedOffhandWeaponBudget(tier))<=1);
+}

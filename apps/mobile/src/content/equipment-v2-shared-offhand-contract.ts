@@ -41,3 +41,14 @@ export function sharedOffhandBaseStats(tier:SharedOffhandTier,profile:EquipmentV
 export function sharedOffhandWeaponBudget(tier:SharedOffhandTier){
  return EQUIPMENT_V2_T1_SLOT_BUDGET.weapon*tier*EQUIPMENT_V2_TIER_BUDGET_FACTOR;
 }
+
+/** Explicit cutover projection, independent of handedness. Never apply this to
+ * old saved combat snapshots. Round at the item-definition boundary, before
+ * instance quality/rarity and upgrades, matching the existing Forge path.
+ */
+export function sharedOffhandCutoverWeaponStats(tier:SharedOffhandTier,profile:EquipmentV2Profile,sourcePremium=1):EquipmentV2BaseStats{
+ if(!EQ2_SHARED_OFFHAND_TIERS.includes(tier)||!Number.isFinite(sourcePremium)||sourcePremium<1)throw new Error('invalid_weapon_cutover_parameters');
+ const budget=sharedOffhandWeaponBudget(tier)*sourcePremium;
+ const [attack,defense,health]=profile==='attack'?[1,0,0]:profile==='attack_defense'?[.6,.4,0]:profile==='attack_health'?[.6,0,.4]:profile==='defense_health'?[0,2/3,1/3]:profile==='health'?[0,0,1]:[0,1,0];
+ return {attack:Math.round(budget*attack),defense:Math.round(budget*defense),hp:Math.round(budget*health*EQUIPMENT_V2_HP_PER_BUDGET_POINT)};
+}

@@ -41,7 +41,7 @@ export async function planDrain(accountId,loaded,grants,readRpc){
    if(name===(grants?'load_online_game_ultra_luxe_v1':'load_online_game_server_v1'))return structuredClone(loaded);
    if(name===(grants?'read_online_game_receipt_ultra_luxe_v1':'read_online_game_receipt_server_v1'))return null;
    if(name==='guild_skill_effects_server_v1'||name==='winter_hearth_2026_bonus_windows_server_v1'){
-    try{return await readRpc(name,accountId);}catch(error){failedRead=true;failedReadName=name;failedReadCode=/^management query HTTP \d{3}$/.test(error?.message)?error.message.replaceAll(' ','_'):'other';throw Error('required projection unavailable');}
+    try{return await readRpc(name,accountId);}catch(error){failedRead=true;failedReadName=name;failedReadCode=/^management query HTTP \d{3}$/.test(error?.message)?error.message.replaceAll(' ','_').toLowerCase():'other';throw Error('required projection unavailable');}
    }
    if(name===commit){
     assert(!plan&&args.p_expected_version===loaded.version&&args.p_expected_gold===loaded.walletGold,'unexpected commit');
@@ -146,7 +146,14 @@ async function run(){
  const api='https://api.supabase.com/v1/projects/'+project+'/database/query';
  async function sql(query,parameters=[],read_only=true){
   if(direct)return direct(query,parameters,read_only);
-  const res=await fetch(api,{method:'POST',headers:{Authorization:'Bearer '+process.env.SUPABASE_ACCESS_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({query,parameters,read_only}),signal:AbortSignal.timeout(60000)});
+  // The Management API query endpoint takes SQL text, not positional bindings.
+  // Encode values as UTF-8 hex literals so no player payload becomes SQL syntax.
+  const bound=query.replace(/\$(\d+)/g,(_,n)=>{
+   if(Number(n)<1||Number(n)>parameters.length)throw Error('management query parameter invalid');
+   const value=parameters[Number(n)-1];
+   return value===null?'NULL':"convert_from(decode('"+Buffer.from(String(value),'utf8').toString('hex')+"','hex'),'UTF8')";
+  });
+  const res=await fetch(api,{method:'POST',headers:{Authorization:'Bearer '+process.env.SUPABASE_ACCESS_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({query:bound,read_only}),signal:AbortSignal.timeout(60000)});
   if(!res.ok)throw Error('management query HTTP '+res.status);
   const rows=await res.json();
   if(!Array.isArray(rows))throw Error('unexpected management response');

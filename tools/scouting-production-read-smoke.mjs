@@ -20,14 +20,14 @@ assert.equal(keysResponse.status,200,'Production QA key lookup unavailable');
 const keys=await keysResponse.json();
 const service=Array.isArray(keys)?keys.find(k=>k.name==='service_role'&&typeof k.api_key==='string')?.api_key:undefined;
 assert.ok(service,'Production QA admin key unavailable');
-const lookup=await fetch('https://api.supabase.com/v1/projects/nyjwigipamnvpdvpauuv/database/query',{method:'POST',headers:managementHeaders,body:JSON.stringify({query:`select id::text,raw_app_meta_data->>'admin_qa' as admin_qa from auth.users where email='${email}'`,read_only:true}),signal:AbortSignal.timeout(20000)});
+const lookup=await fetch('https://api.supabase.com/v1/projects/nyjwigipamnvpdvpauuv/database/query',{method:'POST',headers:managementHeaders,body:JSON.stringify({query:`select id::text,raw_app_meta_data->>'scouting_qa' as scouting_qa from auth.users where email='${email}'`,read_only:true}),signal:AbortSignal.timeout(20000)});
 assert.equal(lookup.status,200,'Production QA identity lookup unavailable');
 const matches=await lookup.json();
 assert.ok(Array.isArray(matches)&&matches.length<=1);
 const existing=matches[0]?.id;
-if(existing){assert.match(existing,uuid);assert.equal(matches[0].admin_qa,'true','Refusing to reuse an unmarked identity');}
+if(existing){assert.match(existing,uuid);assert.equal(matches[0].scouting_qa,'true','Refusing to reuse an unmarked identity');}
 const password=randomBytes(48).toString('base64url');
-const admin=await fetch(origin+'/auth/v1/admin/users'+(existing?'/'+existing:''),{method:existing?'PUT':'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({...(existing?{}:{email,app_metadata:{admin_qa:true,roles:['admin_qa']}}),password,email_confirm:true}),signal:AbortSignal.timeout(20000)});
+const admin=await fetch(origin+'/auth/v1/admin/users'+(existing?'/'+existing:''),{method:existing?'PUT':'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({...(existing?{}:{email,app_metadata:{scouting_qa:true}}),password,email_confirm:true}),signal:AbortSignal.timeout(20000)});
 assert.ok([200,201].includes(admin.status),'Production QA identity provisioning failed');
 const provisioned=await admin.json();
 assert.match(provisioned.id??'',uuid);

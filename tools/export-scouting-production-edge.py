@@ -7,12 +7,14 @@ import subprocess
 source = Path("build/scouting-hosted-qa/production.ts")
 target = Path("ops/generated/scouting-production-edge")
 target.mkdir(parents=True, exist_ok=True)
+for old in target.glob("part-*.txt"):
+    old.unlink()
 raw = source.read_bytes()
 source_text = raw.decode("utf-8")
 # Text chunks remain valid UTF-8. Reassembly must match the exact build bytes.
 parts = []
-for i in range(0, len(source_text), 16000):
-    chunk = source_text[i:i+16000].encode("utf-8")
+for i in range(0, len(source_text), 240000):
+    chunk = source_text[i:i+240000].encode("utf-8")
     name = f"part-{len(parts):03d}.txt"
     (target / name).write_bytes(chunk)
     parts.append({"name": name, "bytes": len(chunk), "sha256": hashlib.sha256(chunk).hexdigest()})

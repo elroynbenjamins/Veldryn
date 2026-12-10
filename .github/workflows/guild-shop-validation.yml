@@ -23,6 +23,7 @@ on:
       - 'apps/mobile/src/core/guild-*.ts'
       - 'apps/mobile/src/online/guild*.ts'
       - 'apps/mobile/tests/guild-resource-request-safety.cjs'
+      - 'apps/mobile/tests/guild-section-recovery.cjs'
       - 'apps/mobile/tests/guild-token-shop-interactions.cjs'
       - 'apps/mobile/src/content/guild*.ts'
       - 'backend/online/**'
@@ -108,3 +109,4 @@ jobs:
         run: |
           node tests/guild-resource-request-safety.cjs
           node tests/guild-token-shop-interactions.cjs
+          node tests/guild-section-recovery.cjs

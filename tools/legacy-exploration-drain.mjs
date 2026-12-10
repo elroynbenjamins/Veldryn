@@ -180,7 +180,9 @@ async function run(){
   const loaded=(await sql("begin; select public."+fn+"('"+id+"'::uuid) as value from public.online_game_states where account_id='"+id+"'::uuid and state#>>'{activity,kind}'='exploration'; rollback;",[],false))[0]?.value;
   assert(loaded&&loaded.version===Number(row.revision),'scope changed during preview');
   stage='plan';
-  const planned=await planDrain(id,loaded,grantAuthority,async(name,a)=>(await sql('select public.'+name+'($1::uuid) as value',[a]))[0]?.value);
+  // Service-only projection functions require the trusted management query role;
+  // the Management API read_only role cannot execute them.
+  const planned=await planDrain(id,loaded,grantAuthority,async(name,a)=>(await sql('select public.'+name+'($1::uuid) as value',[a],false))[0]?.value);
   plans.push(planned);
  }
  console.log(JSON.stringify({mode:apply?'apply':'preview',accounts:plans.length,explorationXp:plans.reduce((n,p)=>n+p.xpAwarded,0),grantAuthority,grantAuthorityConfirmed:grantMode==='true'||grantMode==='false'}));

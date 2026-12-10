@@ -1988,9 +1988,16 @@ export function equipNoviceSet(state:GameState):GameState{
   }
   // Full-state artwork has no independent cape or unrelated offhand overlay.
   for(const slot of ['cape','offhand'] as GearSlot[]){if(!set.slots.includes(slot)&&equipment[slot]){displace(slot);delete equipment[slot]}}
-  const inv=addBounded(next.inventory.stacks,entitlementStorageCapacity(next,'inventory'),replaced);
+  // Return displaced physical copies to the character's Gear pouch first.
+  // Keep the historical Inventory and Bank path when that pouch is full.
+  const remaining:ItemStack[]=[];
+  for(const stack of replaced){
+    const placed=tryStoreEquipmentInPouch(next,stack);
+    if(placed)next=placed;else remaining.push(stack);
+  }
+  const inv=addBounded(next.inventory.stacks,entitlementStorageCapacity(next,'inventory'),remaining);
   const bank=addBounded(next.bank.stacks,entitlementStorageCapacity(next,'bank'),inv.overflow);
-  if(bank.overflow.length)throw new Error('Free Inventory or Bank space for replaced equipment');
+  if(bank.overflow.length)throw new Error('Free Equipment Pouch, Inventory or Bank space for replaced equipment');
   next={...next,inventory:{...next.inventory,stacks:inv.stacks},bank:{...next.bank,stacks:bank.stacks},character:{...next.character!,equipment,equipmentInstanceIds}};
   if(auditCraftedGearOwnership(next).problems.length)throw new Error('Equipment identity conflict after set swap');
   next.character!.currentHp=Math.min(state.character.currentHp,effectiveStats(next).hp);

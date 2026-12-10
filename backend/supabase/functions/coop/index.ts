@@ -49692,13 +49692,11 @@ var RETAINED_VISIT_IDS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FRO
 init_progression();
 init_meal_buffs();
 
-// ../apps/mobile/src/core/game.ts
-init_meal_buffs();
-
 // ../apps/mobile/src/core/food-queue.ts
 var foodIds = new Set(ITEMS.filter((item) => item.type === "food" && (item.heal ?? 0) > 0).map((item) => item.id));
 
 // ../apps/mobile/src/core/game.ts
+init_meal_buffs();
 init_progression();
 
 // ../apps/mobile/src/core/identity-names.ts
@@ -50883,12 +50881,13 @@ function combatPowerRating(state) {
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats6 = effectiveStats(state), player2 = statScore(stats6, powerLevel, character.classId);
   const role2 = CLASSES.find((def2) => def2.id === character.classId)?.role;
-  const baseScale = earlyLevelBaseStatScale(character.level), baseHp = character.hp * baseScale, baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
+  const baseScale = earlyLevelBaseStatScale(character.level), baseHp = Math.ceil(character.hp * baseScale), baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
   const base = statScore({
     hp: baseHp,
     attack: baseAttack,
     defense: baseDefense,
-    power: Math.round(classScaledPower(character.classId, baseAttack, baseDefense, baseHp) + powerLevel * 3.5),
+    // Match the derived Power term in effectiveStats; keep the rebased rating level weight separate.
+    power: Math.round(classScaledPower(character.classId, baseAttack, baseDefense, baseHp) + legacyCharacterLevelFromXp(character.xp) * 2.5),
     critChance: role2 === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,

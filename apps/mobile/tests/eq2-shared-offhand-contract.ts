@@ -85,3 +85,16 @@ for(const weaponTier of EQ2_SHARED_OFFHAND_TIERS)for(const p of candidates)for(c
  assert.ok(Math.abs(combined-Math.max(equipmentV2StatBudget(old),equipmentV2StatBudget(normal)+equipmentV2StatBudget(accessory)))<1e-8);
  assert.ok(equipmentV2StatBudget(projected)>=equipmentV2StatBudget(normal)-1e-8);
 }
+
+import {draftCraftedGearInstance,normalizeCraftedGearInstances} from '../src/core/crafted-gear-instances';
+import {normalizeEquipmentBonuses} from '../src/core/equipment-bonus-rolls';
+import {startEquipmentCraft} from '../src/core/equipment-crafting-queue';
+for(const p of candidates){
+ const copy=draftCraftedGearInstance({itemId:p.id,ownerCharacterId:hero.character!.id,jobId:'shared-offhand-'+p.id,createdAtMs:1,roll:.3});
+ assert.equal(copy.equipmentBonusRollVersion,8);
+ assert.equal(copy.equipmentBonuses?.[0]?.stat,p.preferredStat);
+ assert.deepEqual(normalizeCraftedGearInstances([copy])[0]?.equipmentBonuses,copy.equipmentBonuses);
+ assert.equal(normalizeEquipmentBonuses(p.id,copy.rarity,copy.equipmentBonuses,7),undefined);
+}
+assert.throws(()=>startEquipmentCraft(hero,'CRAFT_EQ2_OFFHAND_T1_IRONWARDEN',1000),/legacy offhand is no longer craftable/);
+console.log('PASS: shared offhand catalogue, mint receipt preservation, affix ranges, class restrictions and mixed-investment budget');

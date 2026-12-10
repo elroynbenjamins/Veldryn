@@ -26,10 +26,9 @@ export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state
  const p=(text:string)=>progressionText(language,text);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const c=state.character;
- if(!c)return null;
-
  const [tab,setTab]=useState<ExplorationTab>('Routes');
  const [selectedRouteId,setSelectedRouteId]=useState<string|null>(null);
+ if(!c)return null;
 
  const regionId=currentRegionId(state);
  const exploration=explorationSkillView(state);
@@ -70,7 +69,7 @@ export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state
    </Pressable>)}
   </View>
 
-  {tab==='Routes'&&!selectedRouteId&&<RoutesTab currentRoutes={currentRoutes} otherRoutes={otherRoutes} regionId={regionId} scoutSpeed={scoutSpeed} onSelect={setSelectedRouteId} s={s} C={C} p={p} t={t}/>}
+  {tab==='Routes'&&!selectedRouteId&&<RoutesTab currentRoutes={currentRoutes} otherRoutes={otherRoutes} scoutSpeed={scoutSpeed} onSelect={setSelectedRouteId} s={s} C={C} p={p} t={t}/>}
 
   {tab==='Routes'&&selectedRouteId&&routes.find(r=>r.id===selectedRouteId)&&<RouteDispatchPanel route={routes.find(r=>r.id===selectedRouteId)!} scoutSpeed={scoutSpeed} level={level} onDispatch={()=>{void onCommand({type:'explore',args:{id:selectedRouteId}});setSelectedRouteId(null);}} onBack={()=>setSelectedRouteId(null)} s={s} C={C} p={p} t={t}/>}
 
@@ -113,7 +112,7 @@ function ExplorationHeader({level,progress,ratio,gatheringPercent,scoutPercent,d
  </Pressable>;
 }
 
-function RoutesTab({currentRoutes,otherRoutes,regionId,scoutSpeed,onSelect,s,C,p,t}:{currentRoutes:RouteView[];otherRoutes:RouteView[];regionId:string;scoutSpeed:number;onSelect:(id:string)=>void;s:ReturnType<typeof makeStyles>;C:ThemeColors;p:Function;t:Function}){
+function RoutesTab({currentRoutes,otherRoutes,scoutSpeed,onSelect,s,C,p,t}:{currentRoutes:RouteView[];otherRoutes:RouteView[];scoutSpeed:number;onSelect:(id:string)=>void;s:ReturnType<typeof makeStyles>;C:ThemeColors;p:Function;t:Function}){
  const [showOther,setShowOther]=useState(false);
  const mapped=currentRoutes.filter(r=>r.discovered).length;
  return <>
@@ -124,7 +123,7 @@ function RoutesTab({currentRoutes,otherRoutes,regionId,scoutSpeed,onSelect,s,C,p
   {!currentRoutes.length?<Text style={s.bodyMuted}>{p('No scouting surveys are available in this region yet.')}</Text>:null}
   {currentRoutes.map(route=><RouteCard key={route.id} featured route={route} scoutSpeed={scoutSpeed} onSelect={onSelect} s={s} C={C} p={p} t={t}/>)}
 
-  {otherRoutes.length>0&&<Pressable onPress={()=>setShowOther(v=>!v)} accessibilityRole="button" style={s.disclosureRow}>
+  {otherRoutes.length>0&&<Pressable onPress={()=>setShowOther(v=>!v)} accessibilityRole="button" accessibilityState={{expanded:showOther}} style={s.disclosureRow}>
    <Text style={s.disclosureLabel}>{showOther?p('Hide other regions'):p('View other regions')} ({otherRoutes.length})</Text>
    <Text style={s.disclosureArrow}>{showOther?'▲':'▼'}</Text>
   </Pressable>}
@@ -317,7 +316,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  routeActionFeatured:{alignSelf:'stretch',alignItems:'center',justifyContent:'center',minHeight:36,backgroundColor:C.panel2,borderRadius:radii.sm,marginTop:4},
  routeActionLabel:{fontSize:12,fontWeight:'700'},
 
- disclosureRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingVertical:8},
+ disclosureRow:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingVertical:8},
  disclosureLabel:{...typography.caption,color:C.info,fontWeight:'600'},
  disclosureArrow:{fontSize:11,color:C.info},
 

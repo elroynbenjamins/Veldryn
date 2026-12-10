@@ -27,6 +27,12 @@ for(const [width,height] of [[40,40],[44,44],[54,54],[288,180],[400,180],[800,26
  assert.equal(segments[0].width,Math.min(28,width*.28));
 }
 for(const [w,h] of [[0,40],[-1,40],[NaN,40],[40,Infinity]])assert.equal(guildFrameSegments(w,h).length,0);
+const heraldry=fs.readFileSync(path.join(root,'src/components/GuildHeraldry.tsx'),'utf8');
+const surface=heraldry.match(/surface:\{([^}]+)\}/)[1];
+for(const side of ['top','right','bottom','left'])assert.ok(surface.includes(side+':3'),'Guild artwork must meet the thin frame rails: '+side);
+assert.ok(surface.includes("overflow:'hidden'")&&surface.includes('borderRadius:7'),'Only background artwork should clip at the corners');
+assert.ok(heraldry.indexOf('style={[s.surface')<heraldry.indexOf('style={[s.content')&&heraldry.indexOf('style={[s.content')<heraldry.indexOf('{segments.map'),'Surface, content and frame must remain independently layered');
+assert.ok(heraldry.includes('!source&&{top:0,right:0,bottom:0,left:0,borderWidth:1'),'Fallback surface must not retain an empty gutter');
 const social=fs.readFileSync(path.join(root,'src/components/SocialIdentity.tsx'),'utf8');
 const crestStyle=social.match(/guildCrest:\{([^}]+)\}/)[1];
 assert.ok(!/borderWidth|borderRadius|overflow/.test(crestStyle),'No synthetic outline or clipping around decorative crest');

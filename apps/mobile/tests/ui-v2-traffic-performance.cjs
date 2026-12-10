@@ -32,7 +32,7 @@ assert.match(read('src/components/ActivityArtwork.tsx'),/memo\(function Activity
  for(const [stored,runtime,serverNow,now,expected] of cases)assert.equal(needed(stored,runtime,serverNow,now),expected);
  // Exercise the real event reader and real singleflight with a controlled Supabase port.
  const {RequestSingleflight}=await load(read('src/core/request-singleflight.ts'));
- const ts=require('typescript'),vm=require('node:vm');
+ const vm=require('node:vm');
  let session={user:{id:'account-a'},access_token:'token-a'},calls=[];
  const fake={auth:{getSession:async()=>({data:{session}})},rpc(name){
   assert.equal(name,'visible_live_events');
@@ -41,7 +41,10 @@ assert.match(read('src/components/ActivityArtwork.tsx'),/memo\(function Activity
   return query;
  }};
  const mod={exports:{}};
- vm.runInNewContext(ts.transpileModule(events,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:mod.exports,require:name=>name==='./supabase'?{supabase:fake}:name==='../core/request-singleflight'?{RequestSingleflight}:(()=>{throw Error(name)})()});
+ // The source-contract workflow intentionally installs no npm dependencies.
+ // Use Node 22's existing type stripper and inject only the two runtime ports.
+ const eventSource=events.replace(/^import (?:type )?[^\n]+;\n/gm,'').replace(/^export (?=async function)/gm,'');
+ vm.runInNewContext(stripTypeScriptTypes(eventSource)+'\nexports.fetchActiveEventRuntime=fetchActiveEventRuntime;',{exports:mod.exports,supabase:fake,RequestSingleflight});
  const fetchEvent=mod.exports.fetchActiveEventRuntime;
  const first=fetchEvent(100000),joined=fetchEvent(200000),strict=fetchEvent(100000,true);
  await new Promise(setImmediate);

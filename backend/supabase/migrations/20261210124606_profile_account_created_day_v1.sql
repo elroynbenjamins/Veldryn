@@ -8,6 +8,18 @@ declare
  replacement text := '''accountId'',p_target_account_id,''accountCreatedDay'',(select to_char(u.created_at at time zone ''UTC'',''YYYY-MM-DD'') from auth.users u where u.id=p_target_account_id),''displayName''';
 begin
  definition := pg_get_functiondef('public.profile_public_v43(uuid)'::regprocedure);
+ -- Hosted migration timestamps differ: staging 20261210124606, production 20261210125556.
+ -- Only the two exact verified post-deployment definitions may skip replay.
+ if md5(definition) in ('6a57da1f68560f2d45064ec10d155f10','fa1a3839e29bc5ddda3d72695036c4a0') then
+   if md5(pg_get_functiondef('public.profile_character_public_v1(uuid,uuid)'::regprocedure)) <> '761e5e4a5eabce6b56cc2da06c38cec6' or
+      md5(pg_get_functiondef('private.ultra_luxe_project_public_v1(uuid,jsonb)'::regprocedure)) <> '43b75959dbb4f61166fb71cbfe6b2ca7' or
+      has_function_privilege('anon','public.profile_public_v43(uuid)','EXECUTE') or
+      not has_function_privilege('authenticated','public.profile_public_v43(uuid)','EXECUTE') or
+      has_table_privilege('authenticated','auth.users','SELECT') then
+     raise exception 'account date installed but profile security or projection changed; inspect before replay';
+   end if;
+   return;
+ end if;
  -- Exact read-only inspected staging and production definitions (10 Dec 2026).
  if md5(definition) not in ('811d70912b80373f77e01e9ce262d483','4fb5603b73ef75a1b5d0753002998d47') or
     md5(pg_get_functiondef('public.profile_character_public_v1(uuid,uuid)'::regprocedure)) <> '761e5e4a5eabce6b56cc2da06c38cec6' or

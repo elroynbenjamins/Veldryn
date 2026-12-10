@@ -50,6 +50,8 @@ import {ExplorationPanel} from '../components/ExplorationPanel';
 import {ExplorationScreen} from './ExplorationScreen';
 import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 import {SCOUTING_2_UI_CUTOVER_RELEASED} from '../core/exploration-scouting-cutover-ui-review';
+import {accountExplorationProgress} from '../core/account-exploration-progress';
+import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {GatheringActivityList} from '../components/GatheringActivityList';
 import {ZoneSceneArtwork} from '../components/ZoneSceneArtwork';
 import {CraftingRecipeBrowser} from '../components/CraftingRecipeBrowser';
@@ -134,7 +136,7 @@ export function SkillsScreen({state,loadoutRepository,now=Date.now(),onGather,on
   if(initialSkill==='combat-stats')return <StatTreeScreen classId={state.character!.classId} level={combinedClassCombatSkillProgress(state.character!).level} characterLabel={state.character!.name} characterId={state.character!.id} loadoutRepository={loadoutRepository} onClose={onBackToHub}/>;
   if(initialSkill==='combat-abilities')return <SkillsV2PreviewScreen classId={state.character!.classId} level={combinedClassCombatSkillProgress(state.character!).level} characterLabel={state.character!.name} characterId={state.character!.id} loadoutRepository={loadoutRepository} initialTab='skills' onClose={onBackToHub}/>;
   if(!initialSkill||initialSkill==='companion-mastery')return <><SkillHub state={state} now={now} onSelect={onSelectSkill??(()=>{})} onCombat={onOpenCombat} onCharacter={onCharacter} combatV2={combatV2} onOpenCombatBuilds={onOpenCombatBuilds} onCommand={onCommand} initialMasteryInfoOpen={initialSkill==='companion-mastery'} onMasteryClosed={onBackToHub} onOpenTools={()=>setToolsScreen('all')}/>{toolsModal}</>;
-  if(initialSkill==='exploration'&&(SCOUTING_2_UI_CUTOVER_RELEASED||!!onOpenScouting))return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={s.sub}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text><GameButton title={scoutingReviewText(language,'Open Exploration')} disabled={!onOpenScouting} onPress={()=>{onOpenScouting?.();}}/></ScrollView>;
+  if(initialSkill==='exploration'&&(SCOUTING_2_UI_CUTOVER_RELEASED||!!onOpenScouting||!!accountExplorationProgress(state)))return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={s.sub}>{onOpenScouting?scoutingReviewText(language,'Scouting continues while you do other activities.'):SCOUT_ACTION_COPY[language].unavailableExploration}</Text><GameButton title={scoutingReviewText(language,'Open Exploration')} disabled={!onOpenScouting} onPress={()=>{onOpenScouting?.();}}/></ScrollView>;
   if(initialSkill==='exploration')return <ExplorationScreen state={state} now={now} onCommand={onCommand} onBack={onBackToHub}/>;
   const detailKind=initialSkill==='faith'?gt("Devotion skill"):(["mining","woodcutting","fishing","herbalism"] as string[]).includes(initialSkill)?gt("Gathering skill"):gt("Crafting skill");
   return <><ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>

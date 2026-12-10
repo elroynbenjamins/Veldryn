@@ -63,20 +63,37 @@ import {combatReadiness} from '../src/core/combat-presentation';
 const stepById=(id:string)=>firstSessionTutorialSteps().find(row=>row.id===id)!;
 for(const id of ['first_hunt','first_hunt_collect','first_skill','first_skill_collect','first_gear','ironwood_travel','ironwood_scout','gear_check','level_ten','claim_qst001'])ok((tutorialVisual(gap,stepById(id))?.rows.length??0)>0,id+' has icon rows');
 const armorHost=(stacks:{itemId:string;quantity:number}[],gold=0)=>({...gap,character:{...gap.character!,gold},inventory:{...gap.inventory,stacks}}) as typeof gap;
-const gearRows=tutorialVisual(armorHost([{itemId:'COPPER_ORE',quantity:40},{itemId:'GREENWOOD_LOG',quantity:5}],100),stepById('first_gear'))!.rows;
-const gearRow=(id:string)=>gearRows.find(row=>row.id===id)!;
+// Use authored recipe amounts, not old hard-coded prices or component counts.
+const firstIron=tutorialFirstArmorRecipe('IRONWARDEN')!;
+const partRecipes=firstIron.inputs.map(input=>({input,recipe:RECIPES.find(row=>row.output.itemId===input.itemId&&row.repeatableTraining)!}));
+const rawNeeds=new Map<string,number>();
+let totalGold=firstIron.gold;
+for(const {input,recipe} of partRecipes){
+ const batches=Math.ceil(input.quantity/recipe.output.quantity);
+ totalGold+=recipe.gold*batches;
+ for(const raw of recipe.inputs)rawNeeds.set(raw.itemId,(rawNeeds.get(raw.itemId)??0)+raw.quantity*batches);
+}
+const rawStock=[...rawNeeds].map(([itemId,quantity])=>({itemId,quantity}));
+const gearRows=tutorialVisual(armorHost(rawStock,100),stepById('first_gear'))!.rows;
 ok(new Set(gearRows.map(row=>row.id)).size===gearRows.length,'the first-armor checklist never repeats the same material objective');
-ok(gearRow('GREENWOOD_LOG').icon.kind==='item'&&(gearRow('GREENWOOD_LOG').icon as {kind:'item';id:string}).id==='GREENWOOD_LOG','the wood objective uses the Greenwood Log item artwork, not the Woodcutting skill icon');
+for(const {input,recipe} of partRecipes){
+ const row=gearRows.find(row=>row.id===input.itemId);
+ ok(row?.openRecipeId===recipe.id&&row.need===input.quantity,'funded raw ingredients open the correct processing recipe: '+input.itemId);
+}
 const emptyGearRows=tutorialVisual(armorHost([]),stepById('first_gear'))!.rows;
-ok(emptyGearRows.filter(row=>row.id==='GREENWOOD_LOG').length===1&&emptyGearRows.find(row=>row.id==='GREENWOOD_LOG')?.need===5,'duplicate Greenwood Log requirements combine into one 0/5 objective');
-ok(gearRow('COPPER_INGOT').openSkill==='smithing'&&gearRow('COPPER_INGOT').openRecipeId==='SMELT_COPPER_INGOT'&&gearRow('COPPER_INGOT').need===2,'with ore and logs owned the ingot row opens the smelting recipe');
-ok(gearRow('EQ2_GREENWOOD_PLANK').openRecipeId==='EQ2_PROCESS_GREENWOOD_PLANK','the remaining logs cover the plank, so its row opens the saw recipe');
-ok(gearRow('EQ2_STARTER_SOFT_LEATHER').openSkill==='combat'&&gearRow('EQ2_STARTER_SOFT_LEATHER').have===0&&gearRow('EQ2_STARTER_SOFT_LEATHER').need===2,'without pelts the leather row sends the player hunting');
-ok(gearRow('gold').have===100&&gearRow('gold').need===276&&gearRow('gold').done===false,'the gold row totals the piece and its missing parts');
-const fewLogs=tutorialVisual(armorHost([{itemId:'COPPER_ORE',quantity:40},{itemId:'GREENWOOD_LOG',quantity:3}]),stepById('first_gear'))!.rows;
-ok(fewLogs.find(row=>row.id==='EQ2_GREENWOOD_PLANK')?.openSkill==='woodcutting'&&fewLogs.find(row=>row.id==='EQ2_GREENWOOD_PLANK')?.have===1,'logs reserved for smelting are not counted twice');
-const readyRows=tutorialVisual(armorHost([{itemId:'COPPER_INGOT',quantity:2},{itemId:'EQ2_GREENWOOD_PLANK',quantity:1},{itemId:'EQ2_STARTER_SOFT_LEATHER',quantity:1}],200),stepById('first_gear'))!.rows;
-ok(readyRows.filter(row=>row.id!=='craft').every(row=>row.done===true),'with every part and the gold owned only the craft row is left');
+ok(new Set(emptyGearRows.map(row=>row.id)).size===emptyGearRows.length,'missing raw objectives are grouped by raw material ID');
+const woodMissing=rawStock.filter(row=>row.itemId!=='GREENWOOD_LOG');
+const woodRows=tutorialVisual(armorHost(woodMissing),stepById('first_gear'))!.rows;
+const wood=woodRows.find(row=>row.id==='GREENWOOD_LOG');
+ok(wood?.icon.kind==='item'&&wood.icon.id==='GREENWOOD_LOG'&&wood.openSkill==='woodcutting','wood objective uses raw log artwork and navigation');
+ok(wood?.need===rawNeeds.get('GREENWOOD_LOG'),'combined wood requirement counts both processing routes');
+const shortWood=rawStock.map(row=>row.itemId==='GREENWOOD_LOG'?{...row,quantity:Math.max(0,row.quantity-1)}:row);
+const shortRows=tutorialVisual(armorHost(shortWood),stepById('first_gear'))!.rows;
+ok(shortRows.some(row=>row.id==='GREENWOOD_LOG'&&row.have!<row.need!),'shared raw wood cannot be counted twice');
+const gold=gearRows.find(row=>row.id==='gold');
+ok(gold?.need===totalGold&&gold.have===100&&!gold.done,'gold row includes authored processing and armor fees');
+const readyRows=tutorialVisual(armorHost(firstIron.inputs.map(input=>({...input})),firstIron.gold),stepById('first_gear'))!.rows;
+ok(readyRows.filter(row=>row.id!=='craft').every(row=>row.done===true),'owning every part and exact fee leaves only crafting');
 import {tutorialFirstArmorPlan,tutorialFirstArmorRecipe} from '../src/core/first-session-tutorial-visual';
 import {CLASSES} from '../src/content/classes';
 for(const cls of CLASSES){const first=tutorialFirstArmorRecipe(cls.id);ok(!!first&&first.gold<=200&&first.level===1,cls.id+' has an affordable level 1 Workshop piece');}

@@ -59,7 +59,7 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
    })}
    {legacyError?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{SCOUT_ACTION_COPY[language].failed}</Text>:null}
   </View>:null}
-  {(SCOUTING_2_ACTIONS_RELEASED||productionReady)&&scopeMatches&&!mustChooseStarter?<ScoutingActionsReview state={state} scope={{accountId,characterId}} snapshot={snapshot} nowMs={nowMs} onRefresh={reload}/>:null}
+  {(SCOUTING_2_ACTIONS_RELEASED||productionReady)&&scopeMatches&&!mustChooseStarter?<ScoutingActionsReview state={state} scope={{accountId,characterId}} snapshot={snapshot} nowMs={nowMs} onRefresh={reload} onCommand={starterTutorial?.onCommand}/>:null}
   <Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>{SCOUT_ACTION_COPY[language].refresh}</Text></Pressable>
  </View>;
 }

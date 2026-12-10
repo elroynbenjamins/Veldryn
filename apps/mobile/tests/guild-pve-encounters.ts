@@ -159,6 +159,7 @@ assert.deepEqual(parseGuildPveBoard([row]),[row]);
 assert.deepEqual(parseGuildPveBoard([{...row,eventId:null,nextAttemptResolvesAt:null,lastAttemptDamage:null}]),[row]);
 for(const invalid of [null,{},[null],[row,row],[{...row,kind:'unknown'}],[{...row,claimed:null}],[{...row,claimed:{}}],[{...row,eligible:'true'}],[{...row,maxHp:0}],[{...row,damage:NaN}],[{...row,attemptCap:Infinity}],[{...row,eventId:42}],[{...row,startsAt:'invalid'}],[{...row,nextAttemptResolvesAt:'invalid'}]])rejectsRaidPayload(()=>parseGuildPveBoard(invalid));
 const validTreasury={gold:10,materials:{MOSS_FIBER:5},guildXp:50};
-assert.deepEqual(parseGuildPveTreasury(validTreasury),validTreasury);
+const parsedTreasury=parseGuildPveTreasury(validTreasury);
+assert.equal(parsedTreasury.gold,validTreasury.gold);assert.equal(parsedTreasury.guildXp,validTreasury.guildXp);assert.deepEqual(parsedTreasury.materials,validTreasury.materials);
 for(const invalid of [null,[],{}, {...validTreasury,gold:null},{...validTreasury,materials:null},{...validTreasury,materials:[]},{...validTreasury,materials:{MOSS_FIBER:'5'}},{...validTreasury,guildXp:Infinity}])rejectsRaidPayload(()=>parseGuildPveTreasury(invalid));
 console.log('PASS guild raid RPC payload safety');

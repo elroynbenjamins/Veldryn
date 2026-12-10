@@ -1937,16 +1937,18 @@ export function craftRecipe(state:GameState,recipeId:string,nowMs=Date.now(),seq
   // neutral Uncommon/Q50 without acquiring fabricated rolls.
   const receiptKey=`${nowMs}:${boostedState.account.craftedGatheringToolInstances?.length??0}:${r.id}`;
   const craftedTool=tool?mintGatheringTool(tool.id,boostedState.character!.id,receiptKey,nowMs):undefined;
-  const output=addBounded(inv,entitlementStorageCapacity(boostedState,'inventory'),[
-    craftedTool?{itemId:tool!.id,quantity:1,instanceId:craftedTool.id}:{...r.output,quantity:boosted.outputQuantity}
-  ]);
+  const craftedOutput:ItemStack=craftedTool?{itemId:tool!.id,quantity:1,instanceId:craftedTool.id}:{...r.output,quantity:boosted.outputQuantity};
+  // Novice pieces use the same character Gear storage as timed equipment.
+  // If the pouch is full, retain the existing Inventory -> Bank fallback.
+  const pouchPlacement=r.noviceSetId?tryStoreEquipmentInPouch(boostedState,craftedOutput):null;
+  const output=addBounded(inv,entitlementStorageCapacity(boostedState,'inventory'),pouchPlacement?[]:[craftedOutput]);
   inv=output.stacks;
   if(output.overflow.length){
     const b=addBounded(bank,entitlementStorageCapacity(boostedState,'bank'),output.overflow);bank=b.stacks;
     if(b.overflow.length)throw new Error('Inventory and Bank are full');
   }
   const xp=Math.min(totalXpAtLevel(100),sk.xp+boosted.xp);
-  const next={...boostedState,character:{...boostedState.character!,gold:boostedState.character!.gold-r.gold,...(r.noviceSetId?{craftedNoviceItemIds:[...new Set([...(boostedState.character!.craftedNoviceItemIds??[]),r.output.itemId])]}:{})},inventory:{...boostedState.inventory,stacks:inv},bank:{...boostedState.bank,stacks:bank},account:{...boostedState.account,unlockedKnowledgeIds,...(craftedTool?{craftedGatheringToolInstances:[...(boostedState.account.craftedGatheringToolInstances??[]),craftedTool]}:{})},skills:boostedState.skills.map(x=>x.skillId===r.skillId?{...x,xp,level:levelFromXp(xp)}:x)} as GameState;
+  const next={...boostedState,character:{...(pouchPlacement?.character??boostedState.character!),gold:boostedState.character!.gold-r.gold,...(r.noviceSetId?{craftedNoviceItemIds:[...new Set([...(boostedState.character!.craftedNoviceItemIds??[]),r.output.itemId])]}:{})},inventory:{...boostedState.inventory,stacks:inv},bank:{...boostedState.bank,stacks:bank},account:{...boostedState.account,unlockedKnowledgeIds,...(craftedTool?{craftedGatheringToolInstances:[...(boostedState.account.craftedGatheringToolInstances??[]),craftedTool]}:{})},skills:boostedState.skills.map(x=>x.skillId===r.skillId?{...x,xp,level:levelFromXp(xp)}:x)} as GameState;
   const progressed=applyTrustedLongTermProgression(next,[{kind:'crafting',contentId:r.id,units:1}],undefined,nowMs,{accountId:longTermAccountScope(boostedState),eventId:`craft:${state.character.id}:${r.id}:${nowMs}${sequence?`:${sequence}`:""}`}).state;
   return outputDef.type==='gear'?recordCompanionActivity(refreshQuests(grantEventActivity(progressed,'crafting',nowMs)),'crafting',r.output.itemId,r.output.quantity,nowMs):refreshQuests(grantEventActivity(progressed,'crafting',nowMs))
 }
@@ -1966,18 +1968,28 @@ export function equipNoviceSet(state:GameState):GameState{
   for(const slot of set.slots){
     const id=noviceItemId(set.classId,slot);
     if(equipment[slot]===id)continue;
-    if(combinedQty(next,id)<1)throw new Error(`Missing ${itemDef(id).name} in Inventory or Bank`);
-    const consumed=consumeInventoryThenBank(next,id,1);
-    next={...next,inventory:{...next.inventory,stacks:consumed.inventory},bank:{...next.bank,stacks:consumed.bank}};
+    const pouch=equipmentPouch(next);
+    if(pouch.stacks.some(row=>row.itemId===id&&row.instanceId===undefined&&row.quantity>0)){
+      next={...next,character:{...next.character!,equipmentPouch:{...pouch,stacks:consume(pouch.stacks,id,1)}}};
+    }else{
+      if(combinedQty(next,id)<1)throw new Error(`Missing ${itemDef(id).name} in Equipment Pouch, Inventory or Bank`);
+      const consumed=consumeInventoryThenBank(next,id,1);
+      next={...next,inventory:{...next.inventory,stacks:consumed.inventory},bank:{...next.bank,stacks:consumed.bank}};
+    }
     displace(slot);
     equipment[slot]=id;
   }
   // Full-state artwork has no independent cape or unrelated offhand overlay.
   for(const slot of ['cape','offhand'] as GearSlot[]){if(!set.slots.includes(slot)&&equipment[slot]){displace(slot);delete equipment[slot]}}
-  const inv=addBounded(next.inventory.stacks,entitlementStorageCapacity(next,'inventory'),replaced);
+  const remaining:ItemStack[]=[];
+  for(const stack of replaced){
+    const placed=tryStoreEquipmentInPouch(next,stack);
+    if(placed)next=placed;else remaining.push(stack);
+  }
+  const inv=addBounded(next.inventory.stacks,entitlementStorageCapacity(next,'inventory'),remaining);
   const bank=addBounded(next.bank.stacks,entitlementStorageCapacity(next,'bank'),inv.overflow);
-  if(bank.overflow.length)throw new Error('Free Inventory or Bank space for replaced equipment');
-  next={...next,inventory:{...next.inventory,stacks:inv.stacks},bank:{...next.bank,stacks:bank.stacks},character:{...state.character,equipment,equipmentInstanceIds}};
+  if(bank.overflow.length)throw new Error('Free Equipment Pouch, Inventory or Bank space for replaced equipment');
+  next={...next,inventory:{...next.inventory,stacks:inv.stacks},bank:{...next.bank,stacks:bank.stacks},character:{...next.character!,equipment,equipmentInstanceIds}};
   if(auditCraftedGearOwnership(next).problems.length)throw new Error('Equipment identity conflict after set swap');
   next.character!.currentHp=Math.min(state.character.currentHp,effectiveStats(next).hp);
   return refreshQuests(next);

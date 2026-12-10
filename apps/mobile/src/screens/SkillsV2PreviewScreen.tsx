@@ -368,7 +368,7 @@ export function SkillsV2PreviewScreen({
   </SectionV2>
  </View>;
 
- if(loadoutRepository?.classId===classId)return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}><CombinedClassMasteryV2 classId={classId} characterId={loadoutRepository.characterId} evidence={masteryEvidence} reader={masteryReader}/><ChoiceLoadoutV2Preview repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
+ if(loadoutRepository?.classId===classId&&loadoutRepository.characterId===characterId)return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}><CombinedClassMasteryV2 classId={classId} characterId={loadoutRepository.characterId} evidence={masteryEvidence} reader={masteryReader}/><ChoiceLoadoutV2Preview saveOnly initialSection={startTab} repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
  const tabOptions=(['skills','talents','builds'] as const).map(id=>({id,label:TAB_LABELS[id],
   badge:id==='talents'&&available>0?String(available):undefined}));
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}

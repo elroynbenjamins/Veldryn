@@ -6,6 +6,7 @@ import type {GameState,SkillId} from '../core/types';
 import {QUESTS,QUEST_ACTS,type QuestDef} from '../content/quests';
 import {JOURNAL_TITLES_V42} from '../core/adventurers-journal-v42';
 import {journalEntries,questDestination,type JournalFilter,type QuestDestination} from '../core/quest-journal';
+import {accountExplorationProgress} from '../core/account-exploration-progress';
 import {seasonalChallengeDestination} from '../core/quest-challenge-navigation';
 import {recoveredStoryDiscoveries,storyActProgress,storyDiscoveryText,STORY_DISCOVERIES} from '../core/story-chronicle';
 import {localizedQuestLockHint,localizedQuestDestinationText,localizedWeeklyOrderLockReason} from '../i18n/quest-unlock-copy';
@@ -436,7 +437,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
     </>
    </ScrollView>
    <View style={[styles.sheetFooter,{borderColor:C.line}]}>
-    {hasClaim?<GameButton title={p('Claim rewards')} disabled={claimingKey!==null} onPress={submitClaim}/>:chosenStory&&selectedStatus==='active'?<GameButton title={localizedQuestDestinationText(language,chosenStory,'label')} onPress={()=>{const target=questDestination(chosenStory);closeSheet();onNavigate(target)}}/>:chosenChallenge&&selectedStatus==='active'&&challengeDestination?<GameButton title={p(challengeDestination.label)} onPress={()=>{closeSheet();onNavigate(challengeDestination)}}/>:chosenOrder&&selectedStatus==='active'?<>
+    {hasClaim?<GameButton title={p('Claim rewards')} disabled={claimingKey!==null} onPress={submitClaim}/>:chosenStory&&selectedStatus==='active'?<GameButton title={localizedQuestDestinationText(language,chosenStory,'label',accountExplorationProgress(state)?true:undefined)} onPress={()=>{const target=questDestination(chosenStory,accountExplorationProgress(state)?true:undefined);closeSheet();onNavigate(target)}}/>:chosenChallenge&&selectedStatus==='active'&&challengeDestination?<GameButton title={p(challengeDestination.label)} onPress={()=>{closeSheet();onNavigate(challengeDestination)}}/>:chosenOrder&&selectedStatus==='active'?<>
      <GameButton title={weeklyOrderDestinationLabel(language,chosenOrder,'button')} onPress={()=>{closeSheet();onOpenWeeklyOrder(chosenOrder)}}/>
      {chosenQueueable?<View style={styles.actionPair}>
       <View style={styles.flex}><GameButton compact tone="secondary" title={queueFull?p('Queue full'):p('Queue')} disabled={queueFull} onPress={()=>{onQueueWeeklyOrder(chosenOrder);closeSheet()}}/></View>

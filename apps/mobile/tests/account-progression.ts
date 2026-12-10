@@ -3,6 +3,9 @@ import {EQUIPMENT_SETS} from '../src/content/equipment-sets';
 import {createCharacter,newGame} from '../src/core/game';
 import {createAccountCharacter,switchAccountCharacter} from '../src/core/account-actions';
 import {accountCharacters,occupiedCharacterRoles,MAX_NEW_ACCOUNT_CHARACTERS,accountSkillLevel,characterCreationError,characterSkillTotal,projectCharacter,recordAccountProgress,unlockedCharacterSlots,CHARACTER_SLOT_THRESHOLDS} from '../src/core/account-roster';
+import {totalXpAtLevel} from '../src/core/progression';
+import {combinedClassCombatSkillProgress} from '../src/core/class-skills';
+import {combatTotalXpForLevelV2} from '../src/core/combat-xp-curve-v2';
 import {migrateSave} from '../src/core/save-migrations';
 import {orderedCharacterRoster} from '../src/screens/character-roster-order';
 import type {GameState} from '../src/core/types';
@@ -20,7 +23,7 @@ const second=()=>createAccountCharacter(eligible(),'DAWNKEEPER','Rowan','female'
 
 test('exact approved thresholds',()=>{equal(CHARACTER_SLOT_THRESHOLDS,[0,250,800],'three slots only');equal(MAX_NEW_ACCOUNT_CHARACTERS,3,'new character hard cap');});
 test('a new account has no phantom skill levels',()=>{const state=newGame(0);equal(accountSkillLevel(state),0,'uncreated skills');equal(unlockedCharacterSlots(state),1,'first slot');});
-test('fresh character skill total follows enabled XP-derived skills',()=>{equal(accountSkillLevel(first()),13,'11 enabled account skills and 2 class skills');equal(Object.keys(first().character!.equipment),['weapon'],'main weapon only');});
+test('fresh character skill total follows enabled XP-derived skills',()=>{equal(accountSkillLevel(first()),13,'12 enabled skills and one combined Combat skill');equal(Object.keys(first().character!.equipment),['weapon'],'main weapon only');});
 test('249 is locked and 250 unlocks the second character',()=>{const locked=atAccountLevel(first(),249,[50,50,50,50,41]);equal(accountSkillLevel(locked),249,'boundary fixture');throws(()=>createAccountCharacter(locked,'DAWNKEEPER','Alia','male',1000),'249 denied');equal(accountSkillLevel(eligible()),250,'250 fixture');equal(unlockedCharacterSlots(eligible()),2,'250 accepted');});
 test('a purchase cannot unlock a character slot',()=>{const state=first();state.account.entitlements={vip:true,vipPlus:true};state.account.createdCharacterCount=999;throws(()=>createAccountCharacter(state,'DAWNKEEPER','Alia','female',1000),'paid and count bypass denied');});
 test('second character must fill a different role; all same-role classes are locked',()=>{const state=second();equal(accountCharacters(state).length,2,'two contexts');equal(accountSkillLevel(state),accountSkillLevel(eligible())+characterSkillTotal(state.skills,state.character!),'sum of both skills');equal(state.character!.classId,'DAWNKEEPER','support role');equal(state.character!.bodyPresentation,'female','chosen appearance');equal(occupiedCharacterRoles(state),['Tank','Support'],'both roles locked');ok(state.character!.id!=='LOCAL_CHAR_1','unique ID');throws(()=>createAccountCharacter(eligible(),'BASTION','Repeat Tank','male',1000),'second tank rejected');throws(()=>createAccountCharacter(eligible(),'DREADGUARD','Repeat Tank','male',1000),'different class same tank role rejected');});
@@ -77,3 +80,29 @@ test('every class remains available as the first choice, but roster creation exc
 test('permanent ownership is not truncated by claim-history limits',()=>{const state=first();state.account.unlockedCosmeticPetIds=Array.from({length:200},(_,index)=>`legacy_pet_${index}`);state.account.unlockedCosmeticPetIds.push('pet_harvest_fox');const normalized=migrateSave(JSON.parse(JSON.stringify(state)));equal(normalized.account.unlockedCosmeticPetIds!.length,201,'all permanent IDs preserved');});
 
 test('legacy ownership from any character preserves another character selected pet on normalization',()=>{const state=second();state.account.unlockedCosmeticPetIds=[];state.character!.ownedPetIds=['pet_harvest_fox'];state.otherCharacters![0].character.selectedCosmeticPetId='pet_harvest_fox';const migrated=migrateSave(JSON.parse(JSON.stringify(state)));equal(migrated.otherCharacters![0].character.selectedCosmeticPetId,'pet_harvest_fox','ownership union before cleaning inactive selection');equal(migrated.account.unlockedCosmeticPetIds,['pet_harvest_fox'],'one account owner');});
+
+test('shared Faith and Exploration count once; mirrors and active character do not change totals',()=>{
+ let s=second();
+ const faithXp=totalXpAtLevel(60),explorationXp=totalXpAtLevel(40);
+ const stale=(rows:GameState['skills'])=>rows.map(row=>row.skillId==='faith'||row.skillId==='exploration'?{...row,xp:totalXpAtLevel(99),level:99}:row);
+ const legacyTotal=accountSkillLevel(s);
+ s={...s,skills:stale(s.skills),otherCharacters:s.otherCharacters!.map(row=>({...row,skills:stale(row.skills)})),account:{...s.account,longTermAccountScopeId:'roster-account',faithProgress:{version:1,earnedXp:faithXp},explorationProgress:{version:1,accountId:'roster-account',xp:explorationXp,retainedSlots:2}}};
+ equal(accountSkillLevel(s),legacyTotal-4+60+40,'replace four legacy level-one rows with two account levels');
+ equal(accountSkillLevel(projectCharacter(s,'LOCAL_CHAR_1')),accountSkillLevel(s),'switching is invariant');
+ const leveled={...s,account:{...s.account,explorationProgress:{...s.account.explorationProgress!,xp:totalXpAtLevel(41)}}};
+ equal(accountSkillLevel(leveled),accountSkillLevel(s)+1,'shared skill earns one level');
+ const withRetired={...s,skills:[...s.skills,{skillId:'hunting',xp:totalXpAtLevel(100),level:100} as any]};
+ equal(accountSkillLevel(withRetired),accountSkillLevel(s),'retired Hunting is excluded');
+ for(const threshold of [799,800]){
+  const boundary=atAccountLevel(s,threshold,[100,100,100,100,40]);
+  equal(accountSkillLevel(boundary),threshold,'shared account exact boundary');
+  equal(unlockedCharacterSlots(boundary),threshold===800?3:2,'same total drives slots');
+ }
+});
+test('Combat contributes one visible level, not two legacy discipline levels',()=>{
+ const s=first(),baseline=accountSkillLevel(s);
+ const xp=combatTotalXpForLevelV2(30);
+ const character={...s.character!,classSkills:s.character!.classSkills!.map((row,i)=>({...row,xp:i===0?xp:0,level:99}))};
+ equal(combinedClassCombatSkillProgress(character).level,30,'visible combat level');
+ equal(accountSkillLevel({...s,character}),baseline+29,'single visible combat contribution');
+});

@@ -1,3 +1,5 @@
+import {tutorialFirstArmorPlan,tutorialFirstArmorRecipe} from '../src/core/first-session-tutorial-visual';
+import {RECIPES} from '../src/content/skills';
 import {createCharacter,newGame,refreshQuests,startGathering,claimActivity} from '../src/core/game';
 import {dashboardRecommendation} from '../src/core/dashboard';
 import {QUESTS} from '../src/content/quests';
@@ -94,11 +96,9 @@ const gold=gearRows.find(row=>row.id==='gold');
 ok(gold?.need===totalGold&&gold.have===100&&!gold.done,'gold row includes authored processing and armor fees');
 const readyRows=tutorialVisual(armorHost(firstIron.inputs.map(input=>({...input})),firstIron.gold),stepById('first_gear'))!.rows;
 ok(readyRows.filter(row=>row.id!=='craft').every(row=>row.done===true),'owning every part and exact fee leaves only crafting');
-import {tutorialFirstArmorPlan,tutorialFirstArmorRecipe} from '../src/core/first-session-tutorial-visual';
 import {CLASSES} from '../src/content/classes';
 for(const cls of CLASSES){const first=tutorialFirstArmorRecipe(cls.id);ok(!!first&&first.gold<=200&&first.level===1,cls.id+' has an affordable level 1 Workshop piece');}
 // Funded fixture isolates the real Forge reservation, claim and equip path from loot RNG.
-import {RECIPES} from '../src/content/skills';
 import {equipmentCraftAvailability,startEquipmentCraft,claimEquipmentCraft} from '../src/core/equipment-crafting-queue';
 import {equipCraftedGearInstance,auditCraftedGearOwnership,moveCraftedGearInstance} from '../src/core/crafted-gear-ownership';
 for(const cls of CLASSES){

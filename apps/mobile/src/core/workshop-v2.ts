@@ -4,7 +4,7 @@ import type {ClassId,GameState,GearSlot} from './types';
 import type {LaunchProfessionV2} from '../content/equipment-v2-launch-preview-types';
 import {EQUIPMENT_V2_PIECES,EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_CLASS_ALT_WEAPONS} from '../content/equipment-v2-catalog';
 import {eq2SetByCatalogueId} from '../content/equipment-v2-sets';
-import {EQ2_RARE_SET_MATERIAL,EQ2_RARE_SET_STAT_MULTIPLIER,eq2BlueprintKnowledgeId,eq2RareSetRecipe,isEq2LivePiece,isEq2RareSet} from '../content/equipment-v2-ids';
+import {EQ2_RARE_SET_MATERIAL,EQ2_RARE_SET_STAT_MULTIPLIER,eq2BlueprintKnowledgeId,eq2RareSetRecipe,eq2TierScaledRecipe,isEq2LivePiece,isEq2RareSet} from '../content/equipment-v2-ids';
 import {
  EQUIPMENT_V2_AFFIX_RANGES,EQUIPMENT_V2_HP_PER_BUDGET_POINT,EQUIPMENT_V2_PROFILES,EQUIPMENT_V2_RARITIES,
  EQUIPMENT_V2_T1_SLOT_BUDGET,EQUIPMENT_V2_TIER_BUDGET_FACTOR,equipmentV2QualityMultiplier,
@@ -74,7 +74,8 @@ function catalogue(classId:ClassId|undefined,allClasses=false):Catalogue{
  if(hit)return hit;
  const load=(acquisition:'craft'|'dungeon')=>launchPreviewItemsV2({...defaultLaunchPreviewFiltersV2,classScope:allClasses?'all':'compatible',acquisition},classId).filter(isEq2LivePiece).map(p=>{
   const rare=isEq2RareSet(p.setId);
-  return {...p,profile:workshopProfileV2(p),rare,recipe:rare&&p.recipe?eq2RareSetRecipe(p.tier,p.recipe):p.recipe};
+  const recipe=rare&&p.recipe?eq2RareSetRecipe(p.tier,p.recipe):p.recipe;
+  return {...p,profile:workshopProfileV2(p),rare,recipe:recipe&&sharedOffhandCandidateById(p.id)?eq2TierScaledRecipe(p.tier,recipe):recipe};
  });
  const craft=load('craft'),drops=load('dungeon');
  const made:Catalogue={craft,drops,byId:new Map([...craft,...drops].map(p=>[p.id,p] as const)),codex:new Map()};

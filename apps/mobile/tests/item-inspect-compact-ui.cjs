@@ -68,7 +68,7 @@ assert(sheet.includes('compactHeader=width<390||effectiveTextScale>=1.25')&&cont
 assert(sheet.includes('scrollWholeSheet=width<345||height<650||effectiveTextScale>=1.25')&&sheet.includes('{scrollWholeSheet?header:null}')&&sheet.includes('{scrollWholeSheet?footer:null}')&&sheet.includes('{!scrollWholeSheet?footer:null}'),'Narrow, short or scaled layouts must scroll every control while normal layouts retain the fixed action footer');
 assert(sheet.includes('keyboardShouldPersistTaps="handled"'),'Action buttons remain reachable with the quantity keyboard open');
 assert(inventory.includes("inspectQuickButtonStacked:{flex:0,flexShrink:0,width:'100%'}"),'Stacked buttons must use intrinsic heights, not divide the available column space');
-assert((inventory.match(/stackInspectorActions&&s\.inspectQuickButtonStacked/g)||[]).length===2,'Material buttons must retain the non-shrinking stacked style');
+assert((inventory.match(/stackInspectorActions&&s\.inspectQuickButtonStacked/g)||[]).length===4,'Material and consumable controls retain non-shrinking stacked styles');
 assert(inventory.includes("inspectAmountLabelStacked:{flexBasis:'100%'}")&&inventory.includes("maxWidth:'100%',flexShrink:1,flexWrap:'wrap'"),'Long amount labels and scaled steppers must wrap within the available width');
 assert(pouch.includes('<EquipmentActionRow scope=')&&['inventory','bank','sell','salvage'].every(glyph=>pouch.includes("glyph:'"+glyph+"'")),'Gear Pouch shows all four directly accessible glyph actions');
 
@@ -80,6 +80,10 @@ assert(materialQuick.includes('keyboardType="number-pad" selectTextOnFocus')&&ma
 assert(materialQuick.includes('disabled={inventoryBusyLabel!==null||!inspectAmountValid}')&&materialQuick.includes('!inspectAmountValid||inspectLocked||inspectFavorite||goalProtection.has(inspected.id)'),'Blank amounts must disable transfers and sales without bypassing protection');
 assert(materialQuick.includes('amount=inspectAmount')&&materialQuick.includes('quantity:inspectAmount')&&materialQuick.includes('itemVendorSellGold(inspected)*inspectAmount'),'Transfer, sale confirmation and gold preview must share the same clamped amount');
 
+const stackActions=inventory.slice(inventory.indexOf("hasLegacyStack&&inspected.type!=='material'&&inspected.type!=='gear'?<View"),inventory.indexOf('    {legacyStackIndex>=0'));
+assert(stackActions.includes("kind:carried?'sell':'bank_sell'")&&stackActions.includes('quantity:inspectAmount'),'Inventory and Bank stack sales require confirmation for the displayed amount');
+assert(stackActions.includes('goalProtection.has(inspected.id)')&&stackActions.includes('!inspectAmountValid'),'Stack actions retain protection and amount validation');
+assert(!stackActions.includes('onBankSell('),'Bank stack inspection cannot bypass the confirmation handler');
 const quickStart=inventory.indexOf("inspected?.type==='gear'?<View style={s.inspectQuickActions}>");
 assert(quickStart>=0,'Equipment must expose quick actions outside the secondary actions drawer');
 const quick=inventory.slice(quickStart,inventory.indexOf('const inspectActions',quickStart));

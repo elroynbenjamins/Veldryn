@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),ts=require('typescript');
 function load(file,dependencies={}){
  const box={exports:{},URL,URLSearchParams,require:name=>{if(!(name in dependencies))throw Error(`Unexpected dependency ${name}`);return dependencies[name];}};
- vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,box);
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,box);
  return box.exports;
 }
 const callback=load('core/auth-callback.ts'),link=load('core/auth-account-link.ts',{'./auth-callback':callback}),flag=link.GUEST_PASSWORD_PENDING;
@@ -11,9 +11,10 @@ const verified=()=>({...guest(),email:'aster@example.test',is_anonymous:false,em
 const token=user=>`header.${Buffer.from(JSON.stringify({is_anonymous:Boolean(user.is_anonymous),email:user.email||''})).toString('base64url')}.signature`;
 const sessionFor=user=>({access_token:token(user),refresh_token:'test-refresh',user:copy(user)});
 function fixture(initial=guest()){
- const f={server:copy(initial),session:sessionFor(initial),writes:[],refreshes:0,resends:0,signups:0,exchanges:0,googleLinks:0,googleTokenSignIns:0,googlePickerCalls:0,identityReads:0,identityFailure:null,linkFailure:null,onGoogleIdentity:null,readFailure:null,writeFailure:null,refreshFailure:null,sessionReadFailure:null,guestSignIns:0};
+ const f={server:copy(initial),session:sessionFor(initial),writes:[],refreshes:0,resends:0,signups:0,exchanges:0,googleLinks:0,googleTokenSignIns:0,googlePickerCalls:0,signOuts:0,identityReads:0,identityFailure:null,linkFailure:null,onGoogleIdentity:null,readFailure:null,writeFailure:null,refreshFailure:null,sessionReadFailure:null,guestSignIns:0};
  const auth={
   getSession:async()=>({data:{session:f.session},error:f.sessionReadFailure}),
+  signOut:async()=>{f.signOuts++;f.session=null;return {error:null};},
   signInAnonymously:async()=>{f.guestSignIns++;f.session=sessionFor(guest());return {data:{user:f.session.user},error:null};},
   getUser:async()=>({data:{user:copy(f.server)},error:f.readFailure}),
   updateUser:async(attributes,options)=>{
@@ -30,7 +31,7 @@ function fixture(initial=guest()){
   exchangeCodeForSession:async()=>{f.exchanges++;return {error:null};},
   getUserIdentities:async()=>{f.identityReads++;return {data:{identities:copy(f.server.identities??[])},error:f.identityFailure};},
   linkIdentity:async credentials=>{f.googleLinks++;assert.equal(credentials.provider,'google');assert.equal(credentials.nonce,'fixture-raw-google-nonce');assert.ok(credentials.token);if(f.linkFailure)return {data:{user:null},error:f.linkFailure};f.server={...f.server,is_anonymous:false,email:'google@example.test',email_confirmed_at:'2026-10-06T08:00:00Z',identities:[{provider:'google'}]};f.session=sessionFor(f.server);return {data:{user:copy(f.server)},error:null};},
-  signInWithIdToken:async credentials=>{f.googleTokenSignIns++;assert.equal(credentials.provider,'google');assert.equal(credentials.token,'google-id-token');assert.equal(credentials.nonce,'fixture-raw-google-nonce');if(f.session)throw Error('Existing guest must link rather than replace its identity');f.server={...verified(),id:'new-google-user',email:'google@example.test',identities:[{provider:'google'}]};f.session=sessionFor(f.server);return {data:{user:copy(f.server)},error:null};},
+  signInWithIdToken:async credentials=>{f.googleTokenSignIns++;assert.equal(credentials.provider,'google');assert.equal(credentials.token,'google-id-token');assert.equal(credentials.nonce,'fixture-raw-google-nonce');if(f.session)throw Error('Existing guest must link rather than replace its identity');f.server={...verified(),id:'new-google-user',email:'google@example.test',identities:[{provider:'google'}]};f.session=sessionFor(f.server);return {data:{user:copy(f.server),session:f.session},error:null};},
  };
  const client={auth,from:()=>{throw Error('Account linking must not depend on a profile write');}};
  f.api=load('online/account.ts',{'expo-linking':{createURL:()=> 'veldryn://auth'},'./supabase':{supabase:client},'./google-signin.js':{requestNativeGoogleIdentity:async()=>{f.googlePickerCalls++;if(f.onGoogleIdentity)await f.onGoogleIdentity();return {idToken:'google-id-token',nonce:'fixture-raw-google-nonce',email:'google@example.test',displayName:'Google Aster'};}},'../core/auth-callback':callback,'../core/auth-account-link':link});
@@ -165,13 +166,13 @@ function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{reso
  assert.throws(()=>callback.authCallbackCode('veldryn://auth?error=access_denied','veldryn://auth'),/could not be verified/);checks++;
 
  const googleSignedOut=fixture();googleSignedOut.session=null;
- const googleSignedOutUser=await googleSignedOut.api.signInOrLinkGoogle();
+ const googleSignedOutUser=await googleSignedOut.api.signInOrLinkGoogle(null);
  assert.equal(googleSignedOutUser.id,'new-google-user');
  assert.equal(googleSignedOut.googleTokenSignIns,1,'Signed-out Google login uses the nonce-bound ID token');
  assert.equal(googleSignedOut.googleLinks,0,'Signed-out Google login does not link to an old account');checks++;
 
  const googleGuest=fixture();
- const googleUser=await googleGuest.api.signInOrLinkGoogle();
+ const googleUser=await googleGuest.api.signInOrLinkGoogle('guest-a');
  assert.equal(googleGuest.googleLinks,1);assert.equal(googleUser.id,'guest-a');
  assert.equal(googleUser.is_anonymous,false);assert.equal(googleUser.email,'google@example.test');
  assert.equal(googleGuest.refreshes,1,'Google linking refreshes the same VELDRYN session');
@@ -180,7 +181,7 @@ function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{reso
  assert.equal((await googleGuest.api.inspectGoogleAccountConnection('guest-a')).status,'linked','Google account connection uses fresh Supabase identities, not Play Games');checks++;
 
  const existingGoogle=fixture({...verified(),identities:[{provider:'google'}]});
- const already=await existingGoogle.api.signInOrLinkGoogle();
+ const already=await existingGoogle.api.signInOrLinkGoogle('guest-a');
  assert.equal(already.id,'guest-a');assert.equal(existingGoogle.googlePickerCalls,0,'already-linked Google account does not reopen the picker');
  assert.equal(existingGoogle.googleLinks,0,'already-linked Google account does not issue a duplicate mutation');checks++;
 
@@ -191,17 +192,79 @@ function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{reso
  assert.equal((await noGoogle.api.inspectGoogleAccountConnection('guest-a')).status,'error','unavailable status is not mistaken for unlinked');checks++;
 
  const alreadyUsed=fixture();alreadyUsed.linkFailure=Object.assign(Error('identity already exists'),{code:'identity_already_exists'});
- await assert.rejects(()=>alreadyUsed.api.signInOrLinkGoogle(),/another VELDRYN account/);
+ await assert.rejects(()=>alreadyUsed.api.signInOrLinkGoogle('guest-a'),/another VELDRYN account/);
  assert.equal(alreadyUsed.session.user.id,'guest-a','an identity conflict cannot replace existing progress');checks++;
 
  const changedDuringPicker=fixture();changedDuringPicker.onGoogleIdentity=async()=>{
   changedDuringPicker.session=sessionFor({...verified(),id:'different-user'});
  };
- await assert.rejects(()=>changedDuringPicker.api.signInOrLinkGoogle(),/account changed/);
+ await assert.rejects(()=>changedDuringPicker.api.signInOrLinkGoogle('guest-a'),/account changed/);
  assert.equal(changedDuringPicker.googleLinks,0,'account switch during Google picker must stop linking');checks++;
+
+ const wrongGoogleIntent=fixture();
+ await assert.rejects(()=>wrongGoogleIntent.api.signInOrLinkGoogle(null),/account changed/);
+ await assert.rejects(()=>wrongGoogleIntent.api.signInOrLinkGoogle('other-user'),/account changed/);
+ assert.equal(wrongGoogleIntent.googlePickerCalls,0);
+ const freshIntent=fixture();freshIntent.session=null;
+ freshIntent.onGoogleIdentity=async()=>{freshIntent.session=sessionFor({...verified(),id:'replacement-account'});};
+ await assert.rejects(()=>freshIntent.api.signInOrLinkGoogle(null),/account changed/);
+ assert.equal(freshIntent.googleTokenSignIns+freshIntent.googleLinks,0);
+ assert.equal(freshIntent.session.user.id,'replacement-account');checks++;
+
+ const staleLogout=fixture();
+ await assert.rejects(()=>staleLogout.api.signOut('previous-account'),/account changed/);
+ assert.equal(staleLogout.signOuts,0);
+ const pickerStarted=deferred(),pickerDone=deferred();
+ staleLogout.onGoogleIdentity=async()=>{pickerStarted.resolve();await pickerDone.promise;};
+ const linking=staleLogout.api.signInOrLinkGoogle('guest-a');
+ await pickerStarted.promise;
+ const logout=staleLogout.api.signOut('guest-a');
+ staleLogout.session=sessionFor({...verified(),id:'replacement-account'});
+ pickerDone.resolve();
+ await assert.rejects(linking,/account changed/);await assert.rejects(logout,/account changed/);
+ assert.equal(staleLogout.signOuts,0);
+ await staleLogout.api.signOut('replacement-account');
+ assert.equal(staleLogout.signOuts,1);assert.equal(staleLogout.session,null);checks++;
 
  const codeLess=fixture();codeLess.server=verified();
  await codeLess.api.completeMagicLink('veldryn://auth');assert.equal(codeLess.exchanges,0);
  assert.equal((await codeLess.api.refreshCurrentAccountSession()).user.is_anonymous,false,'a code-less callback can discover external verification using the same guest');checks++;
+
+ // Exercise the real AuthSessionProvider: a delayed initial read and a
+ // failed deep link cannot disturb a newer session.
+ const React=require('react'),{act,create}=require('react-test-renderer');
+ globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+ const initial=deferred(),exchange=deferred();
+ let authListener,linkListener,refreshCalls=0,stops=0,unsubscribed=false,removed=false,latest;
+ let providerSession=sessionFor(guest());
+ const alerts=[];
+ const provider=load('online/AuthSessionProvider.tsx',{
+  react:React,'react/jsx-runtime':require('react/jsx-runtime'),
+  'react-native':{AppState:{currentState:'active',addEventListener:()=>({remove(){}})}},
+  'expo-linking':{getInitialURL:async()=>null,addEventListener:(_event,fn)=>{linkListener=fn;return{remove(){removed=true}}}},
+  '../core/game-alerts':{gameAlert:{alert:(...args)=>alerts.push(args)}},
+  '../core/auth-callback':callback,'../core/auth-account-link':link,
+  './account-recovery':{accountRecoveryStorage:{read:async()=>null,write:async()=>{}}},
+  './account':{accountRedirect:()=> 'veldryn://auth',currentSession:async()=>providerSession,completeMagicLink:()=>exchange.promise,
+   refreshCurrentAccountSession:async()=>{refreshCalls++;return providerSession;}},
+  './supabase':{supabase:{auth:{
+   onAuthStateChange:fn=>{authListener=fn;return{data:{subscription:{unsubscribe(){unsubscribed=true}}}}},
+   getSession:()=>initial.promise,startAutoRefresh:async()=>{},stopAutoRefresh:async()=>{stops++},
+  }}},
+ });
+ function Observe(){latest=provider.useAuthSession();return null;}
+ let renderer;
+ await act(async()=>{renderer=create(React.createElement(provider.AuthSessionProvider,null,React.createElement(Observe)));});
+ await act(async()=>{providerSession=null;authListener('SIGNED_OUT',null);});
+ await act(async()=>initial.resolve({data:{session:sessionFor(guest())},error:null}));
+ assert.equal(latest.session,null);assert.equal(refreshCalls,0,'stale initial session cannot refresh after sign-out');
+ await act(async()=>{providerSession=sessionFor(guest());authListener('SIGNED_IN',providerSession);});
+ await act(async()=>{linkListener({url:'veldryn://auth?code=old-confirmation'});});
+ await act(async()=>{providerSession=sessionFor({...verified(),id:'replacement'});authListener('SIGNED_IN',providerSession);});
+ await act(async()=>exchange.reject(Error('old callback expired')));
+ assert.equal(latest.session.user.id,'replacement');assert.equal(latest.error,'');assert.equal(alerts.length,0);assert.equal(refreshCalls,0);
+ await act(async()=>renderer.unmount());
+ assert.ok(unsubscribed&&removed);assert.equal(stops,1,'provider teardown stops auto refresh');
+ checks++;
  console.log(`PASS: ${checks} guest account linking, authenticated resend, verified password, stale JWT, callback and account-switch regressions`);
 })().catch(error=>{console.error(error);process.exitCode=1;});

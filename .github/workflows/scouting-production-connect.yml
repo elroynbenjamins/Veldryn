@@ -1,0 +1,34 @@
+name: Connect Scouting production (protected manual)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Enter CONNECT_SCOUTING_PRODUCTION
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: scouting-production-connection
+  cancel-in-progress: false
+jobs:
+  connect:
+    if: github.ref == 'refs/heads/main'
+    environment: supabase-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated TLS database client
+        run: npm install --prefix "$RUNNER_TEMP/scouting-pg" --no-save --ignore-scripts pg@8.16.3
+      - name: Provision restricted login and Edge secrets
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SCOUTING_CONNECTION_CONFIRM: ${{ inputs.confirmation }}
+          SCOUTING_PG_ROOT: ${{ runner.temp }}/scouting-pg
+        run: node tools/scouting-production-connect.mjs

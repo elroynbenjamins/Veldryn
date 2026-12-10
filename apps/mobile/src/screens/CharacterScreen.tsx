@@ -221,10 +221,10 @@ export function CharacterScreen({state,onEquip,onEquipInstance,onEquipPouch,onUn
       {showSets&&<View style={s.toolContent}>
         <View style={s.setToolCard}>
           <View style={s.sectionHeading}><Text style={s.toolHeading}>{profileText(language,progress.set.name)}</Text><Text style={s.toolMuted}>{progress.equipped}/{progress.pieces.length} {profileText(language,'equipped')}</Text></View>
-          <Text style={s.toolMuted}>{progress.crafted}/{progress.pieces.length} {profileText(language,'crafted')}</Text>
+          <Text style={s.toolMuted}>{profileText(language,'Owned')}: {progress.owned}/{progress.pieces.length} · {progress.crafted}/{progress.pieces.length} {profileText(language,'crafted')}</Text>
           <View style={s.focusButtons}>
             <GameButton compact title={profileT(language,'Equip set')} disabled={busy!==null||!progress.canEquip||progress.equipped===progress.pieces.length} onPress={()=>setConfirming(true)}/>
-            <GameButton compact title={profileT(language,"Craft missing gear")} tone="secondary" disabled={busy!==null||!onCrafting} onPress={()=>onCrafting?.()}/>
+            {progress.hasMissingGear&&onCrafting?<GameButton compact title={profileT(language,"Craft missing gear")} tone="secondary" disabled={busy!==null} onPress={()=>onCrafting?.()}/>:null}
           </View>
         </View>
         <View style={s.sectionHeading}><Text style={s.toolHeading}>{profileT(language,'Equipped sets')}</Text><Text style={s.toolMuted}>{equippedSets.length} {profileT(language,'sets')}</Text></View>

@@ -26,7 +26,7 @@ function checkLoaded(accountId,loaded){
 }
 export async function planDrain(accountId,loaded,grants,readRpc){
  checkLoaded(accountId,loaded);
- let plan,failedRead=false,failedReadName='none',lastRpc='none';
+ let plan,failedRead=false,failedReadName='none',failedReadCode='none',lastRpc='none';
  const token=randomUUID();
  const commit=grants?'commit_online_game_ultra_luxe_v1':'commit_online_game_guild_pve_v1';
  const requestId='ops_legacy_drain_'+createHash('sha256').update(accountId+':'+loaded.version).digest('hex');
@@ -41,7 +41,7 @@ export async function planDrain(accountId,loaded,grants,readRpc){
    if(name===(grants?'load_online_game_ultra_luxe_v1':'load_online_game_server_v1'))return structuredClone(loaded);
    if(name===(grants?'read_online_game_receipt_ultra_luxe_v1':'read_online_game_receipt_server_v1'))return null;
    if(name==='guild_skill_effects_server_v1'||name==='winter_hearth_2026_bonus_windows_server_v1'){
-    try{return await readRpc(name,accountId);}catch{failedRead=true;failedReadName=name;throw Error('required projection unavailable');}
+    try{return await readRpc(name,accountId);}catch(error){failedRead=true;failedReadName=name;failedReadCode=/^management query HTTP \d{3}$/.test(error?.message)?error.message.replaceAll(' ','_'):'other';throw Error('required projection unavailable');}
    }
    if(name===commit){
     assert(!plan&&args.p_expected_version===loaded.version&&args.p_expected_gold===loaded.walletGold,'unexpected commit');
@@ -66,7 +66,7 @@ export async function planDrain(accountId,loaded,grants,readRpc){
  if(!response.ok||!plan||failedRead){
   const body=await response.clone().json().catch(()=>({}));
   const code=typeof body?.error==='string'&&/^[a-z_]{1,80}$/.test(body.error)?body.error:'unavailable';
-  throw Error(`claim_status_${response.status}_plan_${Boolean(plan)}_projection_${failedReadName}_rpc_${lastRpc}_code_${code}`);
+  throw Error(`claim_status_${response.status}_plan_${Boolean(plan)}_projection_${failedReadName}_projection_code_${failedReadCode}_rpc_${lastRpc}_code_${code}`);
  }
  return plan;
 }

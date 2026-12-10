@@ -30,6 +30,16 @@ for(const name of ['ProfileShowcaseSection','ProfileEquippedGearShowcase','Profi
 const source=fs.readFileSync(path.join(__dirname,'../src/components/ChatPlayerSheet.tsx'),'utf8');
 const sandbox={exports:{},require:name=>deps[name]??{}};
 vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,sandbox);
+const dateSource=fs.readFileSync(path.join(__dirname,'../src/components/ProfileAccountSince.tsx'),'utf8');
+const dateSandbox={exports:{},require:name=>deps[name]??{}};
+vm.runInNewContext(ts.transpileModule(dateSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,dateSandbox);
+const {formatProfileAccountDay,accountCreationDayFromSession}=dateSandbox.exports;
+assert.equal(accountCreationDayFromSession('2026-09-06T23:30:00-02:00'),'2026-09-07');
+assert.equal(accountCreationDayFromSession('invalid'),null);
+assert.equal(formatProfileAccountDay('2026-02-30','en'),null);
+assert.equal(formatProfileAccountDay('2026-09-06T12:30:00Z','en'),null);
+assert.equal(formatProfileAccountDay('2026-09-06','en'),new Date('2026-09-06T00:00:00Z').toLocaleDateString('en',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'}));
+for(const language of ['en','de','es','nl','it','fr','ru','tr'])assert.ok(formatProfileAccountDay('2026-09-06',language));
 const Sheet=sandbox.exports.ChatPlayerSheet,noop=()=>{};
 (async()=>{
  let renderer;

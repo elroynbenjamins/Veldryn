@@ -11,6 +11,7 @@ import {buildRemembranceFestivalView} from './remembrance-view';
 import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-chronicle';
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
 import {newGame} from '../../apps/mobile/src/core/game';
+import {encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
 import {validateWinterHearthBonusWindows,validateFrostfallRedeemWindow} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
 import type {GameState} from '../../apps/mobile/src/core/types';
@@ -197,7 +198,16 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    ]);
   }
   const readSnapshot={state,version:loaded.version,serverNow:loaded.serverNow,accountId};
-  if(!body||!command)return json(compactWire?await encodeGameplayWireV1(readSnapshot,accountId,knownWireToken,null,false,hash):readSnapshot);
+  if(!body||!command){
+   // Metadata only: do not persist effects in GameState or a command receipt.
+   // The existing revision fence binds this read to the same authoritative save.
+   const treeEnabled=!adminQa&&encounterTreeAuthorityActiveV2(services,loaded.serverNow);
+   if(treeEnabled&&state.character&&loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
+   const confirmedTreeV2=treeEnabled&&state.character
+     ?await readGameplayTreeV2(services.rpc,accountId,state,loaded.version):undefined;
+   const snapshot=treeEnabled?{...readSnapshot,confirmedTreeV2:confirmedTreeV2??null}:readSnapshot;
+   return json(compactWire?await encodeGameplayWireV1(snapshot,accountId,knownWireToken,null,false,hash):snapshot);
+  }
   if(body.expectedVersion!==loaded.version){
    // Another request may commit this key between the first receipt read and state read.
    const committed=await services.rpc<{response:unknown;requestHash:string}|null>(receiptRpc,{p_account_id:accountId,p_request_id:body.requestId});

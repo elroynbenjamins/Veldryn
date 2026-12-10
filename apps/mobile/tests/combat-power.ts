@@ -2,6 +2,8 @@ import {createCharacter,newGame,effectiveStats} from '../src/core/game';
 import {combatPowerRating,MAX_COMPANION_COMBAT_POWER_SHARE,redistributeCompanionCombatPower} from '../src/core/combat-power';
 import {unlockCombatCompanion,equipCombatCompanion} from '../src/core/combat-companions';
 import {equal,ok} from './account-test-helpers';
+import {confirmedTreeDisplayEffectsV2} from '../src/core/stat-tree-stat-projection-v2';
+import {equipmentScreenModel} from '../src/core/equipment-screen';
 
 const oldSplit=redistributeCompanionCombatPower(7500,2500);
 equal(oldSplit.total,10000,'reweighting must never change total Combat Power');
@@ -54,3 +56,19 @@ equal(JSON.stringify(state),original,'confirmed stats are a pure projection, not
 let rejected=false;try{effectiveStats(state,{unknownStat:1});}catch{rejected=true;}
 ok(rejected,'unknown server effect key is rejected');
 console.log('PASS: confirmed tree stat and CP projection, zero allocation parity and save immutability');
+
+const displayScope={accountId:'owner',characterId:state.character!.id,gameRevision:7};
+const display={...displayScope,buildRevision:3,effects};
+const readback=confirmedTreeDisplayEffectsV2(display,displayScope);
+ok(readback,'same revision authenticated projection accepted');
+equal(equipmentScreenModel(state,readback).stats.attack,projected.attack,'character screen adds the same confirmed attack');
+equal(equipmentScreenModel(state,readback).stats.maxHp,projected.hp,'character screen uses the projected max HP');
+equal(equipmentScreenModel(state,readback).stats.defense,projected.defense,'character screen uses projected defense');
+equal(combatPowerRating(state,readback).total,treeRating.total,'character screen CP uses the same effects');
+for(const mismatch of [{...displayScope,accountId:'other'},{...displayScope,characterId:'other'},{...displayScope,gameRevision:8}]){
+ equal(confirmedTreeDisplayEffectsV2(display,mismatch),undefined,'reject foreign or stale projection');
+}
+equal(confirmedTreeDisplayEffectsV2({...display,effects:{unknownStat:1}},displayScope),undefined,'reject malformed effects');
+equal(confirmedTreeDisplayEffectsV2(null,displayScope),undefined,'empty server build has no tree effects');
+equal(JSON.stringify(state),original,'display path does not alter saved base stats');
+console.log('PASS revision-scoped character stat and CP readback');

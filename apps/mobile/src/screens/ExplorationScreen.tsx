@@ -31,7 +31,7 @@ export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state
  const [selectedRouteId,setSelectedRouteId]=useState<string|null>(null);
  if(!c)return null;
  // A migrated account must never fall back to character-active dispatch.
- if(accountExplorationProgress(state))return <ScrollView contentContainerStyle={s.root}><Panel><Text style={s.bodyMuted}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text>{onBack?<GameButton title={p('Skills')} onPress={onBack}/>:null}</Panel></ScrollView>;
+ if(accountExplorationProgress(state))return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Panel><Text style={s.bodyMuted}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text>{onBack?<GameButton title={p('Skills')} onPress={onBack}/>:null}</Panel></ScrollView>;
 
  const regionId=currentRegionId(state);
  const exploration=explorationSkillView(state);

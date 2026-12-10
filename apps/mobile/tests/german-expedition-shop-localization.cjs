@@ -30,9 +30,9 @@ for(const {id,name} of offers){
  assert.equal(dungeonShopOfferName('de',id,'Renamed server item'), 'Renamed server item','Changed server source should remain unchanged: '+id);
 }
 const approvedPortraitMasters=[
- ['dshop_asterfall_icon','dungeon:asterfall:wardens-lantern','dungeon-asterfall-wardens-lantern.webp','3b1e9bbc946c37d2da0454146763c04a221d0a2305ed44ea844b1818ff4a4a73'],
- ['dshop_sunscar_icon','dungeon:sunscar:solar-vault-key','dungeon-sunscar-solar-vault-key.webp','0963cc3bf00fc59a2521d8f1fb65f4f6aab2be898d87d240459f173ff182ec19'],
- ['dshop_frostmarch_icon','dungeon:frostmarch:resonant-bell','dungeon-frostmarch-resonant-bell.webp','e3d37e8cc2ccaf657a41fb969283fece28e346bc889aaec4c79bf29b774ce690'],
+ ['dshop_asterfall_icon','dungeon:asterfall:wardens-lantern','dungeon-asterfall-wardens-lantern.webp','38bf9b345e69c1cf9e7c854f264276a2fea3f4e15b61aa74d61fea5947318d6d'],
+ ['dshop_sunscar_icon','dungeon:sunscar:solar-vault-key','dungeon-sunscar-solar-vault-key.webp','83eee0fc96fedf6a31dbbba2891c4f133629bebe35f580063a31f931e411a83f'],
+ ['dshop_frostmarch_icon','dungeon:frostmarch:resonant-bell','dungeon-frostmarch-resonant-bell.webp','a8f07c5df842cd801fd58507a3a9e199e3b92cdd93f9ca77f143b8560db7e8b0'],
 ];
 const crypto=require('node:crypto');
 const profileEditor=fs.readFileSync(path.join(app,'src/components/ProfileEditor.tsx'),'utf8');

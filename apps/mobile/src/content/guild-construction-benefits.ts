@@ -33,7 +33,7 @@ export function guildConstructionBenefits(completedTemplateIds:ReadonlySet<strin
 }
 export const GUILD_SHOP_QUALITY_TIER:Readonly<Record<GuildShopQuality,number>>={standard:0,rare:1,epic:2,prestige:3};
 export const GUILD_SHOP_ITEM_QUALITY:Readonly<Record<string,GuildShopQuality>>={
- guild_pet_01:'standard',border_silver:'standard',icon_guild:'standard',emotes_fellowship:'standard',
+ guild_pet_01:'standard',border_silver:'standard',icon_guild:'standard',icon_guild_female:'standard',emotes_fellowship:'standard',
  guild_pet_02:'rare',border_emerald:'rare',emotes_adventure:'rare',
  guild_companion_01:'epic',border_royal:'epic',emotes_legends:'epic',
  guild_companion_02:'prestige',guild_companion_03:'prestige',

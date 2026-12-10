@@ -48,8 +48,6 @@ export const profilePortraitIcons:Record<string,ImageSourcePropType>={
  'starter:gilded-duelist':require('../../assets/profile-icons-v1/gilded-duelist.webp'),
  'starter:runic-scholar':require('../../assets/profile-icons-v1/runic-scholar.webp'),
  'starter:dune-warden':require('../../assets/profile-icons-v1/dune-warden.webp'),
- // Keep the legacy Spirit Lantern until its server-side retirement is coordinated.
- 'event:spirit-lantern':require('../../assets/profile-icons-v1/spirit-lantern.webp'),
  'event:veilbreak-2026-lantern-warden':require('../../assets/profile-icons-v1/veilbreak-2026-lantern-warden_runtime.webp'),
  'event:veilbreak-2026-pumpkin-moon':require('../../assets/profile-icons-v1/veilbreak-2026-pumpkin-moon_runtime.webp'),
  'event:frostfall-2026-snowbell':require('../../assets/profile-icons-v1/frostfall-2026-snowman.webp'),

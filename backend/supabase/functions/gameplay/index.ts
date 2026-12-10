@@ -46086,352 +46086,6 @@ var EQUIPMENT_ITEMS_V33 = equipment_catalog_t1_t9_v33_default.pieces.map((piece)
   };
 });
 
-// ../apps/mobile/src/content/gems-v2.ts
-var GEM_GRADE_LABEL_V2 = { 1: "Cut", 2: "Polished", 3: "Refined", 4: "Flawless", 5: "Radiant" };
-var GEM_GRADE_RARITY_V2 = { 1: "common", 2: "uncommon", 3: "rare", 4: "epic", 5: "mythic" };
-var vals2 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
-var GEM_FAMILIES_V2 = [
-  // ── Stat gems (7) ────────────────────────────────────────────────
-  {
-    familyId: "stat2_might",
-    name: "Might",
-    kind: "stat",
-    category: "stat",
-    values: vals2(0.01, 0.015, 0.02, 0.0275, 0.035),
-    unit: "percent",
-    description: "Increases Attack.",
-    sources: ["Saffron Gate", "Crafting"]
-  },
-  {
-    familyId: "stat2_vitality",
-    name: "Vitality",
-    kind: "stat",
-    category: "stat",
-    values: vals2(0.015, 0.02, 0.0275, 0.0375, 0.05),
-    unit: "percent",
-    description: "Increases Max HP.",
-    sources: ["Saffron Gate", "Shiverlake Descent", "Crafting"]
-  },
-  {
-    familyId: "stat2_fortitude",
-    name: "Fortitude",
-    kind: "stat",
-    category: "stat",
-    values: vals2(7e-3, 0.011, 0.014, 0.019, 0.025),
-    unit: "percent",
-    description: "Increases Armor and Ward.",
-    secondaryDescription: "Also increases Ward.",
-    mergedFrom: ["stat_iron", "stat_ward"],
-    sources: ["Scorchwind Flats", "Caravan of Glass", "Buried Observatory", "Crafting"]
-  },
-  {
-    familyId: "stat2_ferocity",
-    name: "Ferocity",
-    kind: "stat",
-    category: "stat",
-    values: vals2(18e-4, 25e-4, 32e-4, 42e-4, 56e-4),
-    unit: "percentage_point",
-    description: "Increases Critical Chance and Critical Damage.",
-    secondaryDescription: "Also increases Critical Damage.",
-    mergedFrom: ["stat_keen", "stat_savage"],
-    sources: ["Whitepine Hunt", "Choir Caverns", "Crafting"]
-  },
-  {
-    familyId: "stat2_sharpness",
-    name: "Sharpness",
-    kind: "stat",
-    category: "stat",
-    values: vals2(3e-3, 4e-3, 5e-3, 63e-4, 8e-3),
-    unit: "percentage_point",
-    description: "Increases Accuracy and Penetration.",
-    secondaryDescription: "Also increases Penetration.",
-    mergedFrom: ["stat_precision", "stat_piercing"],
-    sources: ["Mirage Basin", "Mirage Well", "Scorchwind Flats", "Crafting"]
-  },
-  {
-    familyId: "stat2_swift",
-    name: "Swift",
-    kind: "stat",
-    category: "stat",
-    values: vals2(5e-3, 7e-3, 9e-3, 0.012, 0.015),
-    unit: "percent",
-    description: "Increases Haste.",
-    sources: ["Buried Observatory", "Crafting"]
-  },
-  {
-    familyId: "stat2_potent",
-    name: "Potent",
-    kind: "stat",
-    category: "stat",
-    values: vals2(5e-3, 7e-3, 9e-3, 0.012, 0.014),
-    unit: "percent",
-    description: "Increases Potency and Tenacity.",
-    secondaryDescription: "Also increases Tenacity.",
-    mergedFrom: ["stat_potent", "stat_resolute"],
-    sources: ["Mirage Basin", "Mirage Well", "Shiverlake Descent", "Crafting"]
-  },
-  // ── Effect gems: Damage (4) ──────────────────────────────────────
-  {
-    familyId: "effect2_momentum",
-    name: "Momentum",
-    kind: "effect",
-    category: "damage",
-    values: vals2(15e-4, 19e-4, 23e-4, 28e-4, 33e-4),
-    unit: "effect",
-    description: "Direct attacks build stacking damage for 4s. Critical hits also grant Haste stacks.",
-    resonance2: "Maximum damage stacks becomes 6; maximum Haste stacks becomes 4.",
-    resonance3: "Both stack types decay one at a time after expiry.",
-    recommendedClasses: ["KNIFE_DANCER", "WAYFINDER", "HEXWEAVER", "RAVAGER"],
-    mergedFrom: ["effect_momentum", "effect_critical_surge"],
-    sources: ["Whitepine Hunt", "Buried Observatory", "Party Contracts"]
-  },
-  {
-    familyId: "effect2_execution",
-    name: "Execution",
-    kind: "effect",
-    category: "damage",
-    values: vals2(8e-3, 0.01, 0.012, 0.015, 0.018),
-    unit: "effect",
-    description: "Deal more damage to enemies below 30% HP.",
-    resonance2: "Activation threshold becomes 35% HP.",
-    resonance3: "Execution is 25% stronger below 15% HP.",
-    recommendedClasses: ["RAVAGER", "KNIFE_DANCER", "DREADGUARD"],
-    sources: ["Tyrant's Crown", "Choir Caverns", "Party Contracts"]
-  },
-  {
-    familyId: "effect2_predator",
-    name: "Predator",
-    kind: "effect",
-    category: "damage",
-    values: vals2(6e-3, 75e-4, 9e-3, 0.011, 0.013),
-    unit: "effect",
-    description: "Deal more damage to Elite and Boss enemies. For the first 8s, also increases all damage.",
-    resonance2: "Opening window becomes 10s. Also affects minibosses and Champions.",
-    resonance3: "Refreshes opening burst once on boss phase. First hit grants +20% Predator effectiveness.",
-    recommendedClasses: ["WAYFINDER", "RAVAGER"],
-    mergedFrom: ["effect_predator", "effect_opening_strike"],
-    sources: ["Caravan of Glass", "Whitepine Hunt", "Saffron Gate", "Resonance Cache"]
-  },
-  {
-    familyId: "effect2_ruin",
-    name: "Ruin",
-    kind: "effect",
-    category: "damage",
-    values: vals2(25e-4, 3e-3, 35e-4, 4e-3, 5e-3),
-    unit: "effect",
-    description: "Deal more damage per different negative effect on the target.",
-    resonance2: "Counts up to 3 negative effects.",
-    resonance3: "A fresh player Mark counts as two effects briefly.",
-    recommendedClasses: ["HEXWEAVER", "WAYFINDER"],
-    sources: ["Mirage Well", "Mirage Basin"]
-  },
-  // ── Effect gems: Defense (4) ─────────────────────────────────────
-  {
-    familyId: "effect2_bulwark",
-    name: "Bulwark",
-    kind: "effect",
-    category: "defense",
-    values: vals2(5e-3, 6e-3, 75e-4, 9e-3, 0.011),
-    unit: "effect",
-    description: "Blocking or defensive abilities grant damage reduction. Taking hits builds stacking Armor and Ward.",
-    resonance2: "DR lasts longer. Maximum defensive stacks becomes 5.",
-    resonance3: "Blocks refresh DR duration. Stacks last 7s.",
-    recommendedClasses: ["IRONWARDEN", "BASTION", "DREADGUARD"],
-    mergedFrom: ["effect_bulwark", "effect_unyielding"],
-    sources: ["Caravan of Glass", "Tyrant's Crown", "Shiverlake Descent", "Party Contracts"]
-  },
-  {
-    familyId: "effect2_aegis",
-    name: "Aegis",
-    kind: "effect",
-    category: "defense",
-    values: vals2(0.01, 0.0125, 0.015, 0.0175, 0.02),
-    unit: "effect",
-    description: "Increase barriers generated by the player.",
-    resonance2: "Expired barriers return a small amount as healing.",
-    resonance3: "Maximum barrier cap increases by 5%.",
-    recommendedClasses: ["BASTION", "STONECALLER"],
-    sources: ["Buried Observatory", "Shiverlake Descent"]
-  },
-  {
-    familyId: "effect2_last_stand",
-    name: "Last Stand",
-    kind: "effect",
-    category: "defense",
-    values: vals2(0.015, 0.019, 0.023, 0.027, 0.032),
-    unit: "effect",
-    description: "Once per combat, low HP triggers strong mitigation.",
-    resonance2: "Activation threshold becomes 35% HP.",
-    resonance3: "Last Stand lasts 8s.",
-    recommendedClasses: ["IRONWARDEN", "DREADGUARD"],
-    sources: ["Tyrant's Crown"]
-  },
-  {
-    familyId: "effect2_retaliation",
-    name: "Retaliation",
-    kind: "effect",
-    category: "defense",
-    values: vals2(0.015, 0.019, 0.023, 0.027, 0.032),
-    unit: "effect",
-    description: "Taking a heavy hit empowers your next damaging ability.",
-    resonance2: "Heavy-hit threshold becomes easier to trigger.",
-    resonance3: "Consuming Retaliation restores a small amount of HP.",
-    recommendedClasses: ["DREADGUARD", "IRONWARDEN"],
-    sources: ["Scorchwind Flats", "Caravan of Glass"]
-  },
-  // ── Effect gems: Support (3) ─────────────────────────────────────
-  {
-    familyId: "effect2_mercy",
-    name: "Mercy",
-    kind: "effect",
-    category: "support",
-    values: vals2(0.035, 0.045, 0.055, 0.065, 0.075),
-    unit: "effect",
-    description: "Overhealing becomes a barrier. Direct heals also leave a heal-over-time.",
-    resonance2: "Barrier cap increases. HoT lasts longer and heals more.",
-    resonance3: "Barrier duration extended. Two HoTs may coexist on a target.",
-    recommendedClasses: ["DAWNKEEPER"],
-    mergedFrom: ["effect_mercy", "effect_renewal"],
-    sources: ["Mirage Basin", "Mirage Well", "Choir Caverns", "Party Contracts"]
-  },
-  {
-    familyId: "effect2_benediction",
-    name: "Benediction",
-    kind: "effect",
-    category: "support",
-    values: vals2(6e-3, 8e-3, 0.01, 0.012, 0.014),
-    unit: "effect",
-    description: "Support abilities empower the next heal or barrier. Buffing allies also grants Potency.",
-    resonance2: "May hold two charges. Potency lasts longer.",
-    resonance3: "Consuming a charge grants Haste. Potency max stacks becomes 3.",
-    recommendedClasses: ["DAWNKEEPER", "STONECALLER"],
-    mergedFrom: ["effect_benediction", "effect_shared_resolve"],
-    sources: ["Buried Observatory", "Choir Caverns"]
-  },
-  {
-    familyId: "effect2_guardians_gift",
-    name: "Guardian's Gift",
-    kind: "effect",
-    category: "support",
-    values: vals2(25e-4, 35e-4, 45e-4, 55e-4, 65e-4),
-    unit: "effect",
-    description: "Barriers placed on allies also grant temporary damage reduction.",
-    resonance2: "The damage reduction lasts longer.",
-    resonance3: "The caster receives half of the mitigation.",
-    recommendedClasses: ["STONECALLER", "BASTION"],
-    sources: ["Shiverlake Descent"]
-  },
-  // ── Effect gems: Hybrid (3) ──────────────────────────────────────
-  {
-    familyId: "effect2_sustenance",
-    name: "Sustenance",
-    kind: "effect",
-    category: "hybrid",
-    values: vals2(15e-4, 2e-3, 25e-4, 3e-3, 35e-4),
-    unit: "effect",
-    description: "Defeating enemies restores a small amount of Max HP.",
-    resonance2: "Elite and Champion kills restore triple.",
-    resonance3: "Excess healing becomes a small barrier.",
-    recommendedClasses: ["DREADGUARD"],
-    sources: ["Saffron Gate", "Whitepine Hunt"]
-  },
-  {
-    familyId: "effect2_cadence",
-    name: "Cadence",
-    kind: "effect",
-    category: "hybrid",
-    values: vals2(4e-3, 5e-3, 6e-3, 75e-4, 9e-3),
-    unit: "effect",
-    description: "Using varied abilities builds Haste. Alternating offense and defense empowers the next opposite ability.",
-    resonance2: "More Haste stacks and longer alternation window.",
-    resonance3: "Stacks decay one at a time. Alternation grants bonus Haste.",
-    recommendedClasses: ["IRONWARDEN", "DAWNKEEPER", "HEXWEAVER", "KNIFE_DANCER"],
-    mergedFrom: ["effect_battle_rhythm", "effect_flow"],
-    sources: ["Choir Caverns", "Buried Observatory", "Party Contracts"]
-  },
-  {
-    familyId: "effect2_opportunist",
-    name: "Opportunist",
-    kind: "effect",
-    category: "hybrid",
-    values: vals2(7e-3, 9e-3, 0.011, 0.013, 0.015),
-    unit: "effect",
-    description: "Applying a new debuff empowers the next direct hit.",
-    resonance2: "Per-target cooldown becomes shorter.",
-    resonance3: "A critical empowered hit extends the triggering effect once.",
-    recommendedClasses: ["HEXWEAVER", "WAYFINDER"],
-    sources: ["Mirage Basin", "Mirage Well", "Party Contracts"]
-  }
-];
-var RAW_GEM_ITEMS_V2 = GEM_FAMILIES_V2.flatMap((family) => [1, 2, 3, 4, 5].map((grade) => ({
-  id: `raw_gem:${family.familyId}:g${grade}`,
-  name: `Unrefined ${family.name} Gem \xB7 G${grade}`,
-  type: "material",
-  rawGemFamilyId: family.familyId,
-  rawGemGrade: grade,
-  value: Math.round(60 * Math.pow(2.1, grade - 1)),
-  rarity: GEM_GRADE_RARITY_V2[grade],
-  passive: `Refine with Enchanting to create a ${GEM_GRADE_LABEL_V2[grade]} ${family.name} Gem.`
-})));
-var GEM_ITEMS_V2 = GEM_FAMILIES_V2.flatMap((family) => [1, 2, 3, 4, 5].map((grade) => ({
-  id: `gem:${family.familyId}:g${grade}`,
-  name: `${GEM_GRADE_LABEL_V2[grade]} ${family.name} Gem`,
-  type: "gem",
-  gemKind: family.kind,
-  gemFamilyId: family.familyId,
-  gemGrade: grade,
-  gemTier: grade,
-  value: Math.round(120 * Math.pow(2.25, grade - 1)),
-  rarity: GEM_GRADE_RARITY_V2[grade],
-  passive: family.description
-})));
-function gemFamilyV2(familyId) {
-  return GEM_FAMILIES_V2.find((row) => row.familyId === familyId);
-}
-function gemItemIdV2(familyId, grade) {
-  return `gem:${familyId}:g${grade}`;
-}
-function rawGemItemIdV2(familyId, grade) {
-  return `raw_gem:${familyId}:g${grade}`;
-}
-function gemRecipeIdV2(familyId) {
-  return `recipe_gem_${familyId}`;
-}
-var V1_TO_V2_GEM_CONVERSION = {
-  stat_might: "stat2_might",
-  stat_vitality: "stat2_vitality",
-  stat_iron: "stat2_fortitude",
-  stat_ward: "stat2_fortitude",
-  stat_precision: "stat2_sharpness",
-  stat_keen: "stat2_ferocity",
-  stat_savage: "stat2_ferocity",
-  stat_piercing: "stat2_sharpness",
-  stat_swift: "stat2_swift",
-  stat_potent: "stat2_potent",
-  stat_elusive: "stat2_swift",
-  stat_resolute: "stat2_potent",
-  effect_momentum: "effect2_momentum",
-  effect_critical_surge: "effect2_momentum",
-  effect_execution: "effect2_execution",
-  effect_opening_strike: "effect2_predator",
-  effect_predator: "effect2_predator",
-  effect_ruin: "effect2_ruin",
-  effect_bulwark: "effect2_bulwark",
-  effect_unyielding: "effect2_bulwark",
-  effect_aegis: "effect2_aegis",
-  effect_last_stand: "effect2_last_stand",
-  effect_retaliation: "effect2_retaliation",
-  effect_mercy: "effect2_mercy",
-  effect_renewal: "effect2_mercy",
-  effect_benediction: "effect2_benediction",
-  effect_shared_resolve: "effect2_benediction",
-  effect_guardians_gift: "effect2_guardians_gift",
-  effect_sustenance: "effect2_sustenance",
-  effect_battle_rhythm: "effect2_cadence",
-  effect_flow: "effect2_cadence",
-  effect_opportunist: "effect2_opportunist"
-};
-
 // ../apps/mobile/src/content/world-boss-gathering-catalog-review.ts
 var WORLD_BOSS_GATHERING_SLOTS = [
   "helmet",
@@ -46670,14 +46324,6 @@ var ITEMS = [
   { id: "FROSTFALL_CHRISTMAS_LIGHTS_2026", name: "Christmas Lights", type: "material", value: 0, rarity: "rare", passive: "Seasonal lights for your guild Winter Hearth Christmas Market. Redeem surplus at the Winter Hearth Exchange in Events." }
 ];
 var itemsById = new Map(ITEMS.map((item) => [item.id, item]));
-var mergedGemItemsById = new Map([...GEM_ITEMS_V2, ...RAW_GEM_ITEMS_V2].map((item) => [item.id, item]));
-if (mergedGemItemsById.size !== GEM_ITEMS_V2.length + RAW_GEM_ITEMS_V2.length || [...mergedGemItemsById.keys()].some((id) => itemsById.has(id))) throw Error("Duplicate merged gem item ID");
-function isMergedGemItemId(id) {
-  return mergedGemItemsById.has(id);
-}
-function mergedGemItemDef(id) {
-  return mergedGemItemsById.get(id);
-}
 if (itemsById.size !== ITEMS.length) throw new Error("Duplicate item IDs in the item catalog");
 var RETIRED_PASSIVE_RECOVERY_GEM_ID = "RENEWAL_SIGIL";
 var RETIRED_RECOVERY_SIGIL = { id: RETIRED_PASSIVE_RECOVERY_GEM_ID, name: "Renewal Sigil", type: "gem", gemTier: 1, value: 560, rarity: "rare", passive: "Retired. Sell for Gold." };
@@ -46702,7 +46348,7 @@ function worldBossGatheringItemDef(id) {
   return item;
 }
 function itemDef(id) {
-  const x = id === RETIRED_PASSIVE_RECOVERY_GEM_ID ? RETIRED_RECOVERY_SIGIL : itemsById.get(id) ?? mergedGemItemDef(id) ?? worldBossGatheringItemDef(id);
+  const x = id === RETIRED_PASSIVE_RECOVERY_GEM_ID ? RETIRED_RECOVERY_SIGIL : itemsById.get(id) ?? worldBossGatheringItemDef(id);
   if (!x) throw new Error(`Unknown item ${id}`);
   return x;
 }
@@ -48498,10 +48144,6 @@ function stackCount(state, tag, now, sourceId) {
 function isEliteTarget(target2) {
   return Boolean(target2.definition.boss || target2.definition.tags?.some((tag) => ["elite", "champion", "miniboss"].includes(tag)));
 }
-function predatorEligible(g, target2) {
-  if (g.sourceFamilyId !== "effect2_predator") return isEliteTarget(target2);
-  return Boolean(target2.definition.boss || target2.definition.tags?.includes("elite") || g.resonance >= 2 && target2.definition.tags?.some((tag) => tag === "champion" || tag === "miniboss"));
-}
 function abilityCategory(ability2) {
   const kinds = new Set(ability2.effects.map((effect2) => effect2.kind));
   if (kinds.has("damage") || kinds.has("dot") || kinds.has("debuff") || kinds.has("interrupt")) return "offense";
@@ -48529,15 +48171,14 @@ function gemOutgoingDamageMultiplierV1(source, target2, now, abilityId, periodic
     }
   }
   const predator = gem(source, "effect_predator");
-  if (predator && predatorEligible(predator, target2)) {
-    const merged = predator.sourceFamilyId === "effect2_predator";
-    const boosted = has(source, merged ? "gem:predator_boost:" + target2.definition.id : "gem:predator_boost", now, source.definition.id);
-    bonus += predator.totalValue * (boosted ? merged ? 1.2 : 1.25 : 1);
+  if (predator && isEliteTarget(target2)) {
+    const boosted = has(source, "gem:predator_boost", now, source.definition.id);
+    bonus += predator.totalValue * (boosted ? 1.25 : 1);
   }
   const opening = gem(source, "effect_opening_strike");
   if (opening) {
     const window = opening.resonance >= 2 ? 1e4 : 8e3;
-    if ((opening.sourceFamilyId === "effect2_predator" ? now < window : now <= window) || has(source, "gem:opening_phase", now, source.definition.id)) bonus += opening.totalValue;
+    if (now <= window || has(source, "gem:opening_phase", now, source.definition.id)) bonus += opening.totalValue;
   }
   const ruin = gem(source, "effect_ruin");
   if (ruin) {
@@ -48636,16 +48277,12 @@ function gemOnDirectHitV1(now, source, target2, abilityId, crit) {
     else if (surge.resonance >= 3) {
       rows2.sort((a, b) => a.expiresAt - b.expiresAt)[0].expiresAt = now + 5e3;
     }
-    if (surge.sourceFamilyId === "effect2_momentum") {
-      const refreshed = active(source, "gem:critical_surge", now, source.definition.id).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
-      for (let i = 0; i < refreshed.length; i++) refreshed[i].expiresAt = now + 5e3 + (surge.resonance >= 3 ? i * 2e3 : 0);
-    }
     setOne(source, source.definition.id, "gem:critical_surge_cd", 1, now + 750, now);
   }
   const predator = gem(source, "effect_predator");
-  if (predator && predatorEligible(predator, target2) && predator.resonance >= 3 && !has(source, "gem:predator_started:" + target2.definition.id, now, source.definition.id)) {
+  if (predator && isEliteTarget(target2) && predator.resonance >= 3 && !has(source, "gem:predator_started:" + target2.definition.id, now, source.definition.id)) {
     setOne(source, source.definition.id, "gem:predator_started:" + target2.definition.id, 1, FOREVER, now);
-    setOne(source, source.definition.id, predator.sourceFamilyId === "effect2_predator" ? "gem:predator_boost:" + target2.definition.id : "gem:predator_boost", 1, now + 8e3, now);
+    setOne(source, source.definition.id, "gem:predator_boost", 1, now + 8e3, now);
   }
   const retaliation = gem(source, "effect_retaliation");
   let selfHeal = 0;
@@ -56104,7 +55741,7 @@ function canonicalGemMetaV1(itemId) {
 function consumeStackV1(stacks, itemId, amount) {
   let left = amount;
   const next = stacks.map((row) => {
-    if (row.itemId !== itemId || row.instanceId !== void 0 || left <= 0) return row;
+    if (row.itemId !== itemId || left <= 0) return row;
     const used = Math.min(left, row.quantity);
     left -= used;
     return { ...row, quantity: row.quantity - used };
@@ -56113,8 +55750,8 @@ function consumeStackV1(stacks, itemId, amount) {
 }
 function addStackV1(stacks, capacity, itemId, quantityToAdd) {
   if (quantityToAdd <= 0) return [...stacks];
-  const index = stacks.findIndex((row) => row.itemId === itemId && row.instanceId === void 0);
-  if (index >= 0) return stacks.map((row, i) => i === index ? { ...row, quantity: row.quantity + quantityToAdd } : row);
+  const existing = stacks.find((row) => row.itemId === itemId);
+  if (existing) return stacks.map((row) => row.itemId === itemId ? { ...row, quantity: row.quantity + quantityToAdd } : row);
   if (stacks.length >= capacity) throw new Error("Inventory and Bank are full");
   return [...stacks, { itemId, quantity: quantityToAdd }];
 }
@@ -56137,9 +55774,6 @@ function combinedGemQuantityV1(state, itemId) {
   return gemStorageQuantity(state, itemId);
 }
 function equippedCanonicalSocketsV1(state) {
-  return equippedGemSocketsForCutoverV2(state, false);
-}
-function equippedGemSocketsForCutoverV2(state, includeMerged = true) {
   if (!state.character) return [];
   const instances = craftedGearInstances(state);
   return Object.entries(state.character.equipment).flatMap(([key, equipmentItemId]) => {
@@ -56159,40 +55793,15 @@ function equippedGemSocketsForCutoverV2(state, includeMerged = true) {
     const ids2 = Array.isArray(raw2?.gemIds) ? raw2.gemIds : [];
     const selectedStat = valid(raw2?.statGemId, "stat") ?? ids2.find((id) => valid(id, "stat"));
     const selectedEffect = valid(raw2?.effectGemId, "effect") ?? ids2.find((id) => valid(id, "effect"));
-    const statGemId = canonicalGemMetaV1(selectedStat ?? "") || includeMerged && isMergedGemItemId(selectedStat ?? "") ? selectedStat : void 0;
-    const effectGemId = canonicalGemMetaV1(selectedEffect ?? "") || includeMerged && isMergedGemItemId(selectedEffect ?? "") ? selectedEffect : void 0;
+    const statGemId = canonicalGemMetaV1(selectedStat ?? "") ? selectedStat : void 0;
+    const effectGemId = canonicalGemMetaV1(selectedEffect ?? "") ? selectedEffect : void 0;
     return [{ equipmentItemId, statGemId, effectGemId, statGemRollPercent: normalizeGemRollPercentV1(raw2?.statGemRollPercent), effectGemRollPercent: normalizeGemRollPercentV1(raw2?.effectGemRollPercent) }];
   });
 }
 function effectFamilyCopiesV1(state, familyId, excludeEquipmentItemId) {
   return equippedCanonicalSocketsV1(state).filter((row) => row.equipmentItemId !== excludeEquipmentItemId && canonicalGemMetaV1(row.effectGemId ?? "")?.familyId === familyId).length;
 }
-function mixedEffectSocketConflictV2(state, equipmentItemId, gemId) {
-  const familyOf = (id) => {
-    if (!id) return void 0;
-    const legacy = canonicalGemMetaV1(id);
-    if (legacy?.kind === "effect") return { id: legacy.familyId, generation: 1 };
-    const match = /^gem:(effect2_[a-z_]+):g[1-5]$/.exec(id);
-    if (match && gemFamilyV2(match[1])?.kind === "effect") return { id: match[1], generation: 2 };
-    return void 0;
-  };
-  const next = familyOf(gemId);
-  if (!next) return;
-  const sockets = equippedGemSocketsForCutoverV2(state);
-  const target2 = sockets.findIndex((row) => row.equipmentItemId === equipmentItemId);
-  const remaining = sockets.flatMap((row, index) => {
-    if (index === target2) return [];
-    const family = familyOf(row.effectGemId);
-    return family ? [family] : [];
-  });
-  if (remaining.some((f) => f.generation !== next.generation && (f.generation === 1 ? V1_TO_V2_GEM_CONVERSION[f.id] === next.id : V1_TO_V2_GEM_CONVERSION[next.id] === f.id))) return "generation_overlap";
-  if (next.generation === 2 && remaining.filter((f) => f.id === next.id).length >= GEM_EFFECT_RESONANCE_CAP_V1) return "family_cap";
-  return void 0;
-}
 function assertEffectGemEquipAllowedV1(state, equipmentItemId, gemId) {
-  const conflict = mixedEffectSocketConflictV2(state, equipmentItemId, gemId);
-  if (conflict === "generation_overlap") throw new Error("A legacy or merged gem with the same effect is already equipped on another piece.");
-  if (conflict === "family_cap") throw new Error("This Effect Gem family is already at Resonance III (3/3)");
   const meta = canonicalGemMetaV1(gemId);
   if (!meta || meta.kind !== "effect") return;
   const copies = effectFamilyCopiesV1(state, meta.familyId, equipmentItemId);
@@ -56202,7 +55811,6 @@ function gemFamilyRecipeIdV1(familyId) {
   return "recipe_gem_" + familyId.replace(/^effect_|^stat_/, "");
 }
 function isGemFamilyRecipeUnlockedV1(state, familyId) {
-  if (MERGED_GEM_FORGE_RELEASE_ENABLED && gemFamilyV2(familyId)) return isMergedGemRecipeUnlockedV2(familyId, state.account.unlockedKnowledgeIds ?? []);
   const family = mobileGemFamilyV1(familyId);
   return Boolean(family && (family.kind === "stat" || (state.account.unlockedKnowledgeIds ?? []).includes(gemFamilyRecipeIdV1(familyId))));
 }
@@ -56217,10 +55825,6 @@ function parseGemRefineRecipeIdV1(recipeId) {
   return { familyId, grade };
 }
 function gemRefineRecipeV1(recipeId) {
-  if (MERGED_GEM_FORGE_RELEASE_ENABLED) {
-    const modern = previewGemRefineRecipeV2(recipeId);
-    if (modern) return modern;
-  }
   const parsed = parseGemRefineRecipeIdV1(recipeId);
   if (!parsed) return void 0;
   const family = mobileGemFamilyV1(parsed.familyId);
@@ -56276,10 +55880,6 @@ function parseGemCombineRecipeIdV1(recipeId) {
   return { familyId, fromGrade };
 }
 function gemCombineRecipeV1(recipeId) {
-  if (MERGED_GEM_FORGE_RELEASE_ENABLED) {
-    const modern = previewGemCombineRecipeV2(recipeId);
-    if (modern) return modern;
-  }
   const parsed = parseGemCombineRecipeIdV1(recipeId);
   if (!parsed) return void 0;
   const family = mobileGemFamilyV1(parsed.familyId);
@@ -56337,61 +55937,6 @@ function claimResonanceCacheV1(state, familyId, nowMs) {
   if (status.radiantCatalysts) next = addCacheRewardV1(next, "RADIANT_CATALYST", status.radiantCatalysts, nowMs);
   return { ...next, account: { ...next.account, resonanceCache: { ...raw2, claimed: true } } };
 }
-var MERGED_GEM_FORGE_RELEASE_ENABLED = false;
-function mergedGemRecipeKnowledgeIdV2(familyId) {
-  const family = gemFamilyV2(familyId);
-  return family?.kind === "effect" ? gemRecipeIdV2(familyId) : void 0;
-}
-function isMergedGemRecipeUnlockedV2(familyId, knowledge) {
-  const family = gemFamilyV2(familyId);
-  if (!family) return false;
-  return family.kind === "stat" || knowledge.includes(mergedGemRecipeKnowledgeIdV2(familyId));
-}
-function previewGemRefineRecipeV2(recipeId) {
-  const match = /^gem_refine:((?:stat2|effect2)_[a-z_]+):g([1-5])$/.exec(recipeId);
-  if (!match) return;
-  const family = gemFamilyV2(match[1]);
-  if (!family) return;
-  const familyId = family.familyId, grade = Number(match[2]), cost = GEM_REFINE_COSTS_V1[grade];
-  return {
-    id: recipeId,
-    familyId,
-    grade,
-    name: "Refine " + family.name + " Gem \xB7 G" + grade,
-    skillId: "enchanting",
-    level: cost.level,
-    xp: cost.xp,
-    gold: cost.gold,
-    seconds: cost.seconds,
-    inputs: [{ itemId: rawGemItemIdV2(familyId, grade), quantity: 1 }, ...cost.reagents.map((row) => ({ ...row }))],
-    output: { itemId: gemItemIdV2(familyId, grade), quantity: 1 }
-  };
-}
-function previewGemCombineRecipeV2(recipeId) {
-  const match = /^gem_combine:((?:stat2|effect2)_[a-z_]+):g([1-4])$/.exec(recipeId);
-  if (!match) return;
-  const family = gemFamilyV2(match[1]);
-  if (!family) return;
-  const familyId = family.familyId, fromGrade = Number(match[2]), cost = GEM_COMBINE_COSTS_V1[fromGrade];
-  const inputs = [{ itemId: gemItemIdV2(familyId, fromGrade), quantity: 3 }];
-  if (cost.dust) inputs.push({ itemId: "GEM_DUST", quantity: cost.dust });
-  if (cost.catalystId) inputs.push({ itemId: cost.catalystId, quantity: 1 });
-  return {
-    id: recipeId,
-    familyId,
-    fromGrade,
-    toGrade: cost.to,
-    successChancePercent: gemCombineSuccessPercentV1(fromGrade),
-    name: GEM_GRADE_LABEL_V2[cost.to] + " " + family.name + " Gem",
-    skillId: "enchanting",
-    level: cost.level,
-    xp: cost.xp,
-    gold: cost.gold,
-    seconds: cost.seconds,
-    inputs,
-    output: { itemId: gemItemIdV2(familyId, cost.to), quantity: 1 }
-  };
-}
 
 // ../apps/mobile/src/core/equipment-enhancement.ts
 var MAX_UPGRADE_RANK = 4;
@@ -56427,10 +55972,6 @@ function safeGem(id) {
   } catch {
     return void 0;
   }
-}
-var MERGED_GEM_SOCKET_RELEASE_ENABLED = false;
-function assertGemSocketRelease(gemId) {
-  if (isMergedGemItemId(gemId) && !MERGED_GEM_SOCKET_RELEASE_ENABLED) throw new Error("New gem sockets are not available yet");
 }
 function gemSocketKind(gemId) {
   const gem2 = safeGem(gemId);
@@ -56550,7 +56091,6 @@ function socketGem(state, itemId, gemId, randomRoll = Math.random()) {
   requireEquipped(state, itemId);
   const gem2 = safeGem(gemId);
   if (!gem2) throw new Error("That item is not a gem");
-  assertGemSocketRelease(gemId);
   const kind = gemSocketKind(gemId), enhancement = gearEnhancement(state, itemId);
   if (kind === "stat" && !gem2.gemStat && !canonicalGemMetaV1(gemId)) throw new Error("Stat Gems require a primary stat bonus");
   if (kind === "effect" && !gem2.gemEffect && !canonicalGemMetaV1(gemId)) throw new Error("Effect Gems require a combat effect");
@@ -56576,7 +56116,6 @@ function replaceGem(state, itemId, gemId, randomRoll = Math.random()) {
   requireEquipped(state, itemId);
   const gem2 = safeGem(gemId);
   if (!gem2) throw new Error("That item is not a gem");
-  assertGemSocketRelease(gemId);
   const kind = gemSocketKind(gemId), enhancement = gearEnhancement(state, itemId), currentId = kind === "stat" ? enhancement.statGemId : enhancement.effectGemId;
   if (!currentId) return socketGem(state, itemId, gemId, randomRoll);
   if (currentId === gemId) {
@@ -57077,10 +56616,28 @@ function settleClassDrills(state, now, capSeconds) {
 init_faith2();
 init_faith();
 
+// ../apps/mobile/src/core/profile-standard-replacement-catalogue.ts
+var STANDARD_REWORK_REPLACEMENTS = [
+  { setKey: "nightreaver", setName: "Nightreaver", sceneId: "cosmetic:nightreaver:scene", sceneName: "Nightreaver", borderId: "cosmetic:nightreaver:frame", effectId: "effect_nightreaver", iconIds: ["cosmetic:nightreaver:portrait-female", "cosmetic:nightreaver:portrait-male"], backgroundFile: "bg_nightreaver.webp", ready: true },
+  { setKey: "amethyst-sanctum", setName: "Amethyst Sanctum", sceneId: "cosmetic:amethyst-sanctum:scene", sceneName: "Amethyst Sanctum", borderId: "cosmetic:amethyst-sanctum:frame", effectId: "effect_amethyst_sanctum", iconIds: ["cosmetic:amethyst-sanctum:portrait-female", "cosmetic:amethyst-sanctum:portrait-male"], backgroundFile: "bg_amethyst_sanctum.webp", ready: true },
+  { setKey: "sunforged-crown", setName: "Sunforged Crown", sceneId: "cosmetic:sunforged-crown:scene", sceneName: "Sunforged Crown", borderId: "cosmetic:sunforged-crown:frame", effectId: "effect_sunforged_crown", iconIds: ["cosmetic:sunforged-crown:portrait-female", "cosmetic:sunforged-crown:portrait-male"], backgroundFile: "bg_sunforged_crown.webp", ready: true }
+];
+function standardReplacementFor(kind, id) {
+  return STANDARD_REWORK_REPLACEMENTS.find((row) => row.ready && (kind === "scene" ? row.sceneId === id : kind === "border" ? row.borderId === id : kind === "effect" ? row.effectId === id : row.iconIds.some((x) => x === id)));
+}
+
 // ../apps/mobile/src/core/ultra-luxe-prestige.ts
 var ULTRA_LUXE_ICONS = [
   { id: "ascendant-celestial-crown-icon", name: "Crown of the Cosmos" },
-  { id: "ascendant-draconic-ruby-icon", name: "Crest of Eternal Embers" }
+  { id: "ascendant-draconic-ruby-icon", name: "Crest of Eternal Embers" },
+  { id: "ascendant-paradox-eternal-portrait-female", name: "Paradox Eternal (Female)" },
+  { id: "ascendant-paradox-eternal-portrait-male", name: "Paradox Eternal (Male)" },
+  { id: "ascendant-sakura-enchantment-portrait-female", name: "Sakura Enchantment (Female)" },
+  { id: "ascendant-sakura-enchantment-portrait-male", name: "Sakura Enchantment (Male)" },
+  { id: "ascendant-draconic-dominion-portrait-female", name: "Draconic Dominion (Female)" },
+  { id: "ascendant-draconic-dominion-portrait-male", name: "Draconic Dominion (Male)" },
+  { id: "ascendant-stormforged-sovereign-portrait-female", name: "Stormforged Sovereign (Female)" },
+  { id: "ascendant-stormforged-sovereign-portrait-male", name: "Stormforged Sovereign (Male)" }
 ];
 function ownedUltraLuxeIcons(state) {
   const owned = new Set(state.account.unlockedProfileIconIds ?? []);
@@ -57129,13 +56686,19 @@ function profileCosmeticsTester(state) {
 function profileAnimatedCosmeticsEnabled(state) {
   return PROFILE_ANIMATED_COSMETICS_RELEASED || profileCosmeticsTester(state);
 }
+function privateAnimatedProfileId(id) {
+  return id.startsWith("cosmetic:") || id.startsWith("premium:") || id.startsWith("ascendant-") || id.startsWith("effect_");
+}
+function privateAnimatedProfileAccess(state, id) {
+  return !privateAnimatedProfileId(id) || profileAnimatedCosmeticsEnabled(state);
+}
 function profileAnimatedPieceEnabled(state, kind, id) {
-  return wave2SetFor(kind, id) ? wave2Owned(state.account, kind, id) : profileAnimatedCosmeticsEnabled(state);
+  return profileAnimatedCosmeticsEnabled(state) && (!wave2SetFor(kind, id) || wave2Owned(state.account, kind, id));
 }
 
 // ../apps/mobile/src/core/profile-icons.ts
 function isRetiredProfileIcon(id) {
-  return !!id && (id.startsWith("creature:") || id.startsWith("companion:") || id.startsWith("pet:") || id === "event:pumpkin-piglet" || id === "event:harvest-guardian");
+  return !!id && (id.startsWith("creature:") || id.startsWith("companion:") || id.startsWith("pet:") || id === "event:pumpkin-piglet" || id === "event:harvest-guardian" || id === "event:spirit-lantern");
 }
 var fallbackProfileIcon = (state) => "class:" + (initialIconCharacter(state)?.classId ?? state.character?.classId ?? "IRONWARDEN");
 var EVENT_PROFILE_ICON_ARTWORK_IDS = /* @__PURE__ */ new Set([
@@ -57155,9 +56718,18 @@ var PROFILE_ICON_CATALOG = [
   { id: "starter:gilded-duelist", name: "Gilded Duelist", group: "Starter", source: "Available from the start." },
   { id: "starter:runic-scholar", name: "Runic Scholar", group: "Starter", source: "Available from the start." },
   { id: "starter:dune-warden", name: "Dune Warden", group: "Starter", source: "Available from the start." },
-  { id: "guild:stormwatch-crest", name: "Stormwatch Crest", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
+  { id: "guild:stormwatch-crest", name: "Guildmaster (Male)", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
+  { id: "guild:guildmaster-female", name: "Guildmaster (Female)", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
   ...PROFILE_COSMETIC_PORTRAITS.map((row) => ({ id: row.id, name: row.name, group: "Cosmetics", source: wave2SetFor("icon", row.id) ? "Cosmetics set \xB7 Account ownership" : "Cosmetics set \xB7 Tester access", artworkReady: row.artworkReady })),
   ...DUNGEON_SHOP_PROFILE_ICONS_V1.map((row) => ({ id: row.id, name: row.name, group: "Dungeon", source: "Dungeon Marks Shop \xB7 " + row.region }))
+];
+var STANDARD_REWORK_PROFILE_PORTRAITS = [
+  { id: "cosmetic:nightreaver:portrait-female", name: "Nightreaver (Female)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true },
+  { id: "cosmetic:nightreaver:portrait-male", name: "Nightreaver (Male)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true },
+  { id: "cosmetic:amethyst-sanctum:portrait-female", name: "Amethyst Sanctum (Female)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true },
+  { id: "cosmetic:amethyst-sanctum:portrait-male", name: "Amethyst Sanctum (Male)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true },
+  { id: "cosmetic:sunforged-crown:portrait-female", name: "Sunforged Crown (Female)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true },
+  { id: "cosmetic:sunforged-crown:portrait-male", name: "Sunforged Crown (Male)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true }
 ];
 function initialIconCharacter(state) {
   const roster = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)].filter((row) => !!row);
@@ -57187,17 +56759,18 @@ function profileIconCollection(state, nowMs = Date.now()) {
   const base = CLASSES.filter((row) => rosterClasses.has(row.id) || selected2 === `class:${row.id}`).map((row) => ({ id: `class:${row.id}`, name: row.name, group: "Class", source: "Your account character class.", unlocked: true, artworkReady: true, selected: selected2 === `class:${row.id}` }));
   const owned = new Set(state.account.unlockedProfileIconIds ?? []);
   const tester = profileCosmeticsTester(state);
-  const portraits = PROFILE_ICON_CATALOG.filter((row) => !wave2SetFor("icon", row.id) || wave2Owned(state.account, "icon", row.id)).filter((row) => (row.group !== "Dungeon" || DUNGEON_MARKS_SHOP_RELEASED || owned.has(row.id)) && (row.group !== "Cosmetics" || PROFILE_COSMETICS_STORE_RELEASED || tester || owned.has(row.id))).map((row) => {
+  const portraits = PROFILE_ICON_CATALOG.filter((row) => privateAnimatedProfileAccess(state, row.id)).filter((row) => !wave2SetFor("icon", row.id) || wave2Owned(state.account, "icon", row.id)).filter((row) => (row.group !== "Dungeon" || DUNGEON_MARKS_SHOP_RELEASED || owned.has(row.id)) && (row.group !== "Cosmetics" || PROFILE_COSMETICS_STORE_RELEASED || tester || owned.has(row.id))).map((row) => {
     const artworkReady = row.group === "Cosmetics" && tester && !wave2SetFor("icon", row.id) ? true : row.artworkReady ?? true;
     return { ...row, artworkReady, selected: selected2 === row.id, unlocked: row.group === "Starter" || artworkReady && owned.has(row.id) };
   });
-  const known2 = new Set(portraits.map((row) => row.id));
+  const replacementPortraits = STANDARD_REWORK_PROFILE_PORTRAITS.filter((row) => standardReplacementFor("icon", row.id) && privateAnimatedProfileAccess(state, row.id) && owned.has(row.id)).map((row) => ({ ...row, artworkReady: true, unlocked: true, selected: selected2 === row.id }));
+  const known2 = new Set([...portraits, ...replacementPortraits].map((row) => row.id));
   const rewards = LIVE_EVENT_CATALOG.flatMap((event) => [...CLASSES.flatMap((c) => event.milestones(c.id).map((row) => row.reward)), ...event.shop.map((row) => row.reward), ...event.communityMilestones.flatMap((row) => row.reward ? [row.reward] : []), ...event.discoveries.map((row) => row.reward)]);
   const frostfallIds = new Set(LIVE_EVENT_CATALOG.filter((event) => event.id === FROSTFALL_2026_EVENT_ID).flatMap((event) => [...CLASSES.flatMap((c) => event.milestones(c.id).map((row) => row.reward)), ...event.shop.map((row) => row.reward), ...event.communityMilestones.flatMap((row) => row.reward ? [row.reward] : []), ...event.discoveries.map((row) => row.reward)]).filter((row) => row.kind === "profile_icon").map((row) => row.id));
   const revealFrostfall = frostfallRewardsDiscoverable(state.account, nowMs);
   const events = [...new Map(rewards.filter((row) => row.kind === "profile_icon" && !isRetiredProfileIcon(row.id) && !known2.has(row.id) && (!frostfallIds.has(row.id) || owned.has(row.id) || revealFrostfall)).map((row) => [row.id, row])).values()];
-  const privateIcons = ownedUltraLuxeIcons(state).map((row) => ({ ...row, group: "Ascendant", source: "Private account grant.", unlocked: true, artworkReady: true, selected: selected2 === row.id }));
-  return [...base, ...privateIcons, ...portraits, ...events.map((row) => ({ id: row.id, name: row.name, group: "Event", source: "Earned festival reward.", unlocked: owned.has(row.id), artworkReady: EVENT_PROFILE_ICON_ARTWORK_IDS.has(row.id), selected: selected2 === row.id }))];
+  const privateIcons = ownedUltraLuxeIcons(state).filter((row) => privateAnimatedProfileAccess(state, row.id)).map((row) => ({ ...row, group: "Ascendant", source: "Private account grant.", unlocked: true, artworkReady: true, selected: selected2 === row.id }));
+  return [...base, ...privateIcons, ...portraits, ...replacementPortraits, ...events.map((row) => ({ id: row.id, name: row.name, group: "Event", source: "Earned festival reward.", unlocked: owned.has(row.id), artworkReady: EVENT_PROFILE_ICON_ARTWORK_IDS.has(row.id), selected: selected2 === row.id }))];
 }
 function canUseProfileIcon(state, id) {
   return !isRetiredProfileIcon(id) && (PROFILE_ICON_CATALOG.some((row) => row.id === id && row.group === "Starter") || profileIconCollection(state).some((row) => row.id === id && row.unlocked));
@@ -57217,7 +56790,9 @@ function normalizeProfileIcon(state) {
 function reconcileAccountProfileIcon(state) {
   if (!state.character) return state;
   const id = state.account.profileIconId;
+  if (id && !privateAnimatedProfileAccess(state, id)) return normalizeProfileIcon(state);
   if (isRetiredProfileIcon(id) || !id && isRetiredProfileIcon(state.character.profileIconId)) return normalizeProfileIcon(state);
+  if (id && STANDARD_REWORK_PROFILE_PORTRAITS.some((row) => row.id === id) && !state.account.unlockedProfileIconIds?.includes(id)) return normalizeProfileIcon(state);
   if (id?.startsWith("ascendant-") && !ownedUltraLuxeIcons(state).some((row) => row.id === id)) return normalizeProfileIcon(state);
   return id ? mirrorProfileIcon(state, id) : normalizeProfileIcon(state);
 }
@@ -61127,6 +60702,47 @@ async function executeUltraLuxeUndoCommand(services2, accountId, raw2) {
   return { replayed: result.replayed, gameplay: { ...gameplay2, accountId }, nameSelection: names, badgeSelection: badge, undoEquipRequestId: null };
 }
 
+// ../apps/mobile/src/core/profile-standard-scenes.ts
+var STANDARD_SET_SCENES = [
+  { setKey: "gloamward", setName: "Gloamward", sceneId: "cosmetic:gloamward:scene", sceneName: "Gloamward Reliquary", borderId: "cosmetic:gloamward:arcane-frame" },
+  { setKey: "frostbound", setName: "Frostbound Chime", sceneId: "cosmetic:frostbound:scene", sceneName: "Chime of the Frozen Spire", borderId: "cosmetic:frostbound:chime-frame" },
+  { setKey: "amberglass", setName: "Amberglass Loop", sceneId: "cosmetic:amberglass:scene", sceneName: "Amberglass Atelier", borderId: "cosmetic:amberglass:loop-frame" },
+  { setKey: "briarbound", setName: "Briarbound", sceneId: "cosmetic:briarbound:scene", sceneName: "Briarbound Hollow", borderId: "cosmetic:briarbound:verdant-frame" },
+  { setKey: "tideborne", setName: "Tideborne", sceneId: "cosmetic:tideborne:scene", sceneName: "Pearl Tide Grotto", borderId: "cosmetic:tideborne:pearlframe" },
+  { setKey: "clockwork", setName: "Clockwork Covenant", sceneId: "cosmetic:clockwork:scene", sceneName: "Covenant Orrery", borderId: "cosmetic:clockwork:mechanism" },
+  { setKey: "stormforged", setName: "Stormforged", sceneId: "cosmetic:stormforged:scene", sceneName: "Thunderforge Peak", borderId: "cosmetic:stormforged:thunderframe" },
+  { setKey: "crimson-oath", setName: "Crimson Oath", sceneId: "cosmetic:crimson-oath:scene", sceneName: "Oathguard Bastion", borderId: "cosmetic:crimson-oath:oathguard" }
+];
+var bySceneId = new Map([...STANDARD_SET_SCENES, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready)].map((row) => [row.sceneId, row]));
+function standardSetScene(id) {
+  return id ? bySceneId.get(id) ?? null : null;
+}
+
+// ../apps/mobile/src/core/ultra-luxe-cosmetics.ts
+var RETIRED_DELUXE_PET_IDS = /* @__PURE__ */ new Set(["ascendant-celestial-aetherion", "ascendant-draconic-vharaxis", "ascendant-abyssal-nhalzuun", "ascendant-paradox-aeon", "ascendant-sakura-spirit-fox", "ascendant-stormforged-direwolf", "premium:celestial-sovereign:aetherion-starborn", "premium:draconic-dominion:vharaxis-eternal-flame", "premium:abyssal-majesty:nhalzuun-abyssborn", "premium:paradox-eternal:aeon-timeless"]);
+function isRetiredDeluxePet(id) {
+  return typeof id === "string" && RETIRED_DELUXE_PET_IDS.has(id);
+}
+
+// ../apps/mobile/src/core/profile-cosmetics.ts
+var BASE_PROFILE_BACKGROUNDS = [
+  { id: "asterfall-night", name: "Asterfall Night", region: "KINGS_ROAD" },
+  { id: "ironwood-dawn", name: "Ironwood Dawn", region: "IRONWOOD" },
+  { id: "silverbrook-mist", name: "Silverbrook Mist", region: "SILVERBROOK" },
+  { id: "oathglass-hall", name: "Oathglass Hall", region: "KINGS_ROAD" }
+];
+function canUseProfileCosmetic(state, kind, id) {
+  if (!id) return kind !== "background";
+  if (kind !== "pet" && !privateAnimatedProfileAccess(state, id)) return false;
+  if (kind === "pet" && isRetiredDeluxePet(id)) return false;
+  if (kind === "border" && wave2SetFor("border", id)) return wave2Owned(state.account, "border", id);
+  if (kind === "background" && BASE_PROFILE_BACKGROUNDS.some((item) => item.id === id)) return true;
+  const scene = kind === "background" ? standardSetScene(id) : null;
+  if (scene) return canUseProfileCosmetic(state, "border", scene.borderId);
+  const owned = kind === "background" ? state.account.unlockedProfileBackgroundIds : kind === "border" ? state.account.unlockedProfileBorderIds : state.account.unlockedCosmeticPetIds;
+  return owned?.includes(id) ?? false;
+}
+
 // ../apps/mobile/src/core/retired-story-rewards.ts
 var RETIRED_CAPE = "OATHGLASS_CAPE";
 var FINALE_QUEST = "QST_015";
@@ -61246,10 +60862,16 @@ var ALL_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, { ...ULTRA_LUXE_CANDIDAT
 function grantRows(includeCandidates, includeSix = false) {
   return includeCandidates && includeSix ? ALL_COLLECTIONS : includeCandidates ? FOUR_COLLECTIONS : ULTRA_LUXE_GRANT_COLLECTIONS;
 }
+var ULTRA_LUXE_PORTRAITS_BY_COLLECTION = {
+  "ascendant-paradox-eternal": ["ascendant-paradox-eternal-portrait-female", "ascendant-paradox-eternal-portrait-male"],
+  "ascendant-sakura-enchantment": ["ascendant-sakura-enchantment-portrait-female", "ascendant-sakura-enchantment-portrait-male"],
+  "ascendant-draconic-dominion": ["ascendant-draconic-dominion-portrait-female", "ascendant-draconic-dominion-portrait-male"],
+  "ascendant-stormforged-sovereign": ["ascendant-stormforged-sovereign-portrait-female", "ascendant-stormforged-sovereign-portrait-male"]
+};
 function ultraLuxeGrantProjection(raw2, includeCandidates = false, includeSix = false) {
   const ids2 = new Set(Array.isArray(raw2) ? raw2.filter((id) => typeof id === "string") : []);
   const rows2 = grantRows(includeCandidates, includeSix).filter((row) => ids2.has(row.id));
-  return { collectionIds: rows2.map((row) => row.id), backgrounds: rows2.map((row) => row.background), borders: rows2.map((row) => row.border), pets: [], icons: rows2.flatMap((row) => row.icon ? [row.icon] : []), titles: rows2.map((row) => row.title), badges: rows2.map((row) => row.badge), nameStyles: rows2.flatMap((row) => row.nameStyle ? [row.nameStyle] : []) };
+  return { collectionIds: rows2.map((row) => row.id), backgrounds: rows2.map((row) => row.background), borders: rows2.map((row) => row.border), pets: [], icons: rows2.flatMap((row) => [...row.icon ? [row.icon] : [], ...includeCandidates && includeSix ? ULTRA_LUXE_PORTRAITS_BY_COLLECTION[row.id] ?? [] : []]), titles: rows2.map((row) => row.title), badges: rows2.map((row) => row.badge), nameStyles: rows2.flatMap((row) => row.nameStyle ? [row.nameStyle] : []) };
 }
 var retiredPetIds = /* @__PURE__ */ new Set(["ascendant-celestial-aetherion", "ascendant-draconic-vharaxis", "ascendant-abyssal-nhalzuun", "ascendant-paradox-aeon", "ascendant-sakura-spirit-fox", "ascendant-stormforged-direwolf", "premium:celestial-sovereign:aetherion-starborn", "premium:draconic-dominion:vharaxis-eternal-flame", "premium:abyssal-majesty:nhalzuun-abyssborn", "premium:paradox-eternal:aeon-timeless"]);
 var privateId = (id) => id.startsWith("ascendant-") || id.startsWith("ascendant_");
@@ -61311,9 +60933,10 @@ var PROFILE_EFFECTS = [
   { id: "effect_briarbound_verdant_whispers", name: "Verdant Whispers", collection: "Briarbound", borderId: "cosmetic:briarbound:verdant-frame", borderName: "Briarbound Verdant Frame", fallbackBorderId: "dungeon:asterfall:briarbound-frame" },
   ...WAVE2_SETS.filter((row) => WAVE2_READY_SET_IDS.includes(row.id)).map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: "" }))
 ];
-var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...PREMIUM_PROFILE_COSMETICS.map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: row.fallbackBorderId }))];
+var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready).map((row) => ({ id: row.effectId, name: row.setKey === "nightreaver" ? "Moonlit Veil" : row.setKey === "amethyst-sanctum" ? "Crystal Reverie" : "Solar Ascendance", collection: row.setName, borderId: row.borderId, borderName: row.setName + " Frame", fallbackBorderId: row.borderId })), ...PREMIUM_PROFILE_COSMETICS.map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: row.fallbackBorderId }))];
 function canUseProfileEffect(state, id) {
   if (!id) return true;
+  if (!privateAnimatedProfileAccess(state, id)) return false;
   if (wave2SetFor("effect", id)) return wave2Owned(state.account, "effect", id);
   return state.account.unlockedProfileEffectIds?.includes(id) ?? false;
 }
@@ -62768,8 +62391,8 @@ function claimAllReadyEquipmentCrafts(state, nowMs, trustedRoll = Math.random())
 }
 var EQUIPMENT_CRAFT_CANCEL_GOLD_REFUND = 0;
 function addStackable(stacks, capacity, itemId, quantityToAdd) {
-  const index = stacks.findIndex((row) => row.itemId === itemId && row.instanceId === void 0);
-  if (index >= 0) return { stacks: stacks.map((row, i) => i === index ? { ...row, quantity: row.quantity + quantityToAdd } : row), remaining: 0 };
+  const existing = stacks.find((row) => row.itemId === itemId);
+  if (existing) return { stacks: stacks.map((row) => row.itemId === itemId ? { ...row, quantity: row.quantity + quantityToAdd } : row), remaining: 0 };
   if (stacks.filter((row) => row.quantity > 0).length >= capacity) return { stacks, remaining: quantityToAdd };
   return { stacks: [...stacks, { itemId, quantity: quantityToAdd }], remaining: 0 };
 }
@@ -65848,8 +65471,9 @@ function executeGameCommand(previous, value, now, options = {}) {
       }
       if (patch.profileTitle !== void 0 && patch.profileTitle.length > 32) throw new Error("invalid_profile_title");
       if (!canUsePrivateTitleText(state, patch.profileTitle)) throw new Error("cosmetic_not_owned");
+      for (const id of [patch.profileIconId, patch.profileBackgroundId, patch.profileBorderId, patch.profileEffectId]) if (id && !privateAnimatedProfileAccess(state, id)) throw new Error("feature_not_released");
       if (patch.profileIconId && !canUseProfileIcon(state, patch.profileIconId)) throw new Error("cosmetic_not_owned");
-      if (patch.profileBackgroundId && !["asterfall-night", "ironwood-dawn", "silverbrook-mist", "oathglass-hall", ...state.account.unlockedProfileBackgroundIds ?? []].includes(patch.profileBackgroundId)) throw new Error("cosmetic_not_owned");
+      if (patch.profileBackgroundId && !canUseProfileCosmetic(state, "background", patch.profileBackgroundId)) throw new Error("cosmetic_not_owned");
       if (patch.profileBorderId && (wave2SetFor("border", patch.profileBorderId) ? !wave2Owned(state.account, "border", patch.profileBorderId) : !state.account.unlockedProfileBorderIds?.includes(patch.profileBorderId))) throw new Error("cosmetic_not_owned");
       if (patch.profileEffectId && !profileAnimatedPieceEnabled(state, "effect", patch.profileEffectId) && patch.profileEffectId !== state.character.profileEffectId) throw new Error("feature_not_released");
       if (patch.profileEffectId && !canUseProfileEffect(state, patch.profileEffectId)) throw new Error("cosmetic_not_owned");
@@ -66706,42 +66330,42 @@ for (const boss2 of SUNSCAR_BOSSES_V20) {
 }
 
 // src/server/equipment/gems/gem-catalog-v1.ts
-var vals3 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
+var vals2 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
 var STAT_GEMS_V1 = [
-  { familyId: "stat_might", name: "Might", stat: "attack", unit: "percent", values: vals3(0.01, 0.015, 0.02, 0.0275, 0.035) },
-  { familyId: "stat_vitality", name: "Vitality", stat: "maxHp", unit: "percent", values: vals3(0.015, 0.02, 0.0275, 0.0375, 0.05) },
-  { familyId: "stat_iron", name: "Iron", stat: "armor", unit: "percent", values: vals3(0.01, 0.015, 0.02, 0.0275, 0.035) },
-  { familyId: "stat_ward", name: "Ward", stat: "ward", unit: "percent", values: vals3(5e-3, 75e-4, 0.01, 0.0125, 0.015) },
-  { familyId: "stat_precision", name: "Precision", stat: "accuracy", unit: "percentage_point", values: vals3(4e-3, 55e-4, 7e-3, 9e-3, 0.011) },
-  { familyId: "stat_keen", name: "Keen", stat: "critRate", unit: "percentage_point", values: vals3(25e-4, 35e-4, 45e-4, 6e-3, 8e-3) },
-  { familyId: "stat_savage", name: "Savage", stat: "critDamage", unit: "percent", values: vals3(0.015, 0.02, 0.025, 0.035, 0.05) },
-  { familyId: "stat_piercing", name: "Piercing", stat: "penetration", unit: "percentage_point", values: vals3(3e-3, 45e-4, 6e-3, 8e-3, 0.01) },
-  { familyId: "stat_swift", name: "Swift", stat: "haste", unit: "percent", values: vals3(5e-3, 7e-3, 9e-3, 0.012, 0.015) },
-  { familyId: "stat_potent", name: "Potent", stat: "potency", unit: "percent", values: vals3(7e-3, 0.01, 0.013, 0.0165, 0.02) },
-  { familyId: "stat_elusive", name: "Elusive", stat: "evasion", unit: "percentage_point", values: vals3(2e-3, 3e-3, 4e-3, 55e-4, 7e-3) },
-  { familyId: "stat_resolute", name: "Resolute", stat: "tenacity", unit: "percent", values: vals3(6e-3, 8e-3, 0.01, 0.013, 0.016) }
+  { familyId: "stat_might", name: "Might", stat: "attack", unit: "percent", values: vals2(0.01, 0.015, 0.02, 0.0275, 0.035) },
+  { familyId: "stat_vitality", name: "Vitality", stat: "maxHp", unit: "percent", values: vals2(0.015, 0.02, 0.0275, 0.0375, 0.05) },
+  { familyId: "stat_iron", name: "Iron", stat: "armor", unit: "percent", values: vals2(0.01, 0.015, 0.02, 0.0275, 0.035) },
+  { familyId: "stat_ward", name: "Ward", stat: "ward", unit: "percent", values: vals2(5e-3, 75e-4, 0.01, 0.0125, 0.015) },
+  { familyId: "stat_precision", name: "Precision", stat: "accuracy", unit: "percentage_point", values: vals2(4e-3, 55e-4, 7e-3, 9e-3, 0.011) },
+  { familyId: "stat_keen", name: "Keen", stat: "critRate", unit: "percentage_point", values: vals2(25e-4, 35e-4, 45e-4, 6e-3, 8e-3) },
+  { familyId: "stat_savage", name: "Savage", stat: "critDamage", unit: "percent", values: vals2(0.015, 0.02, 0.025, 0.035, 0.05) },
+  { familyId: "stat_piercing", name: "Piercing", stat: "penetration", unit: "percentage_point", values: vals2(3e-3, 45e-4, 6e-3, 8e-3, 0.01) },
+  { familyId: "stat_swift", name: "Swift", stat: "haste", unit: "percent", values: vals2(5e-3, 7e-3, 9e-3, 0.012, 0.015) },
+  { familyId: "stat_potent", name: "Potent", stat: "potency", unit: "percent", values: vals2(7e-3, 0.01, 0.013, 0.0165, 0.02) },
+  { familyId: "stat_elusive", name: "Elusive", stat: "evasion", unit: "percentage_point", values: vals2(2e-3, 3e-3, 4e-3, 55e-4, 7e-3) },
+  { familyId: "stat_resolute", name: "Resolute", stat: "tenacity", unit: "percent", values: vals2(6e-3, 8e-3, 0.01, 0.013, 0.016) }
 ];
 var EFFECT_GEMS_V1 = [
-  { familyId: "effect_momentum", name: "Momentum", category: "damage", values: vals3(18e-4, 22e-4, 26e-4, 31e-4, 36e-4), maxEquippedCopies: 3, baseDescription: "Successful direct attacks build stacking damage for 4s; max 5.", resonance2: "Maximum stacks becomes 6.", resonance3: "Stacks decay one at a time after expiry.", triggerCooldownMs: 500, durationMs: 4e3 },
-  { familyId: "effect_execution", name: "Execution", category: "damage", values: vals3(8e-3, 0.01, 0.012, 0.015, 0.018), maxEquippedCopies: 3, baseDescription: "Increases direct and periodic damage to targets below 30% HP.", resonance2: "Activation threshold becomes 35% HP.", resonance3: "Total Execution bonus is 25% stronger below 15% HP." },
-  { familyId: "effect_opening_strike", name: "Opening Strike", category: "damage", values: vals3(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Increases damage for the first 8s of combat.", resonance2: "Duration becomes 10s.", resonance3: "Refreshes once on a flagged boss phase change.", durationMs: 8e3 },
-  { familyId: "effect_predator", name: "Predator", category: "damage", values: vals3(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Increases damage against Elite and Boss enemies.", resonance2: "Also affects minibosses and Champions.", resonance3: "First hit grants +25% Predator effectiveness for 8s." },
-  { familyId: "effect_critical_surge", name: "Critical Surge", category: "damage", values: vals3(2e-3, 25e-4, 3e-3, 35e-4, 4e-3), maxEquippedCopies: 3, baseDescription: "Critical direct hits grant stacking Haste for 5s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "At max stacks, critical hits refresh the oldest stack.", triggerCooldownMs: 750, durationMs: 5e3 },
-  { familyId: "effect_ruin", name: "Ruin", category: "damage", values: vals3(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Increases damage per different qualifying negative effect; max 2.", resonance2: "Counts up to 3 effects.", resonance3: "A fresh player Mark counts as two effects for 4s." },
-  { familyId: "effect_bulwark", name: "Bulwark", category: "defense", values: vals3(6e-3, 75e-4, 9e-3, 0.0105, 0.012), maxEquippedCopies: 3, baseDescription: "Block or qualifying defensive ability grants damage reduction for 4s.", resonance2: "Duration becomes 5s.", resonance3: "Successful blocks refresh duration.", durationMs: 4e3 },
-  { familyId: "effect_aegis", name: "Aegis", category: "defense", values: vals3(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Increases barriers generated by the player.", resonance2: "Naturally expired barriers heal 5% of unused value.", resonance3: "Maximum barrier cap increases by 5%." },
-  { familyId: "effect_last_stand", name: "Last Stand", category: "defense", values: vals3(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "Once per combat, dropping below 30% HP grants DR for 6s.", resonance2: "Threshold becomes 35% HP.", resonance3: "Duration becomes 8s.", durationMs: 6e3 },
-  { familyId: "effect_retaliation", name: "Retaliation", category: "defense", values: vals3(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "A hit of at least 12% Max HP empowers the next damaging ability.", resonance2: "Trigger threshold becomes 10% Max HP.", resonance3: "Consuming Retaliation restores 1% Max HP.", triggerCooldownMs: 8e3 },
-  { familyId: "effect_unyielding", name: "Unyielding", category: "defense", values: vals3(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Taking damage grants stacking Armor and Ward for 5s; max 4.", resonance2: "Maximum stacks becomes 5.", resonance3: "Stacks last 7s.", triggerCooldownMs: 750, durationMs: 5e3 },
-  { familyId: "effect_mercy", name: "Mercy", category: "support", values: vals3(0.04, 0.05, 0.06, 0.07, 0.08), maxEquippedCopies: 3, baseDescription: "A percentage of effective overhealing becomes an 8s barrier; cap 3% target Max HP.", resonance2: "Barrier cap becomes 4% Max HP.", resonance3: "Barrier duration becomes 10s.", durationMs: 8e3 },
-  { familyId: "effect_benediction", name: "Benediction", category: "support", values: vals3(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Support abilities grant a 10s charge empowering the next direct heal or barrier.", resonance2: "May hold 2 charges.", resonance3: "Consuming a charge grants 2% Haste for 4s.", durationMs: 1e4 },
-  { familyId: "effect_guardians_gift", name: "Guardian's Gift", category: "support", values: vals3(25e-4, 35e-4, 45e-4, 55e-4, 65e-4), maxEquippedCopies: 3, baseDescription: "Barrier applied to another player grants them DR for 4s.", resonance2: "Duration becomes 6s.", resonance3: "Caster receives 50% of the DR.", durationMs: 4e3 },
-  { familyId: "effect_renewal", name: "Renewal", category: "support", values: vals3(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Direct healing leaves additional healing over 4s.", resonance2: "Duration becomes 6s and total Renewal healing +20%.", resonance3: "Up to 2 Renewals may coexist per target.", durationMs: 4e3 },
-  { familyId: "effect_shared_resolve", name: "Shared Resolve", category: "support", values: vals3(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Buffing or shielding another player grants Potency for 6s; max 2.", resonance2: "Duration becomes 8s.", resonance3: "Maximum stacks becomes 3.", durationMs: 6e3 },
-  { familyId: "effect_sustenance", name: "Sustenance", category: "hybrid", values: vals3(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Defeating an enemy restores Max HP.", resonance2: "Elite/Champion kills restore 3x.", resonance3: "25% of overheal becomes a barrier capped at 2% Max HP.", triggerCooldownMs: 3e3 },
-  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", category: "hybrid", values: vals3(5e-3, 65e-4, 8e-3, 95e-4, 0.011), maxEquippedCopies: 3, baseDescription: "Alternating offensive and defensive/support abilities empowers the next opposite-category ability.", resonance2: "Alternation window becomes 12s.", resonance3: "Successful alternation grants 2% Haste for 4s.", triggerCooldownMs: 6e3 },
-  { familyId: "effect_flow", name: "Flow", category: "hybrid", values: vals3(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), maxEquippedCopies: 3, baseDescription: "Different consecutive abilities build Haste for 6s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "Stacks decay one at a time after expiry.", durationMs: 6e3 },
-  { familyId: "effect_opportunist", name: "Opportunist", category: "hybrid", values: vals3(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.", resonance2: "Per-target cooldown becomes 3s.", resonance3: "A critical empowered hit extends the triggering effect by 1s once.", triggerCooldownMs: 4e3 }
+  { familyId: "effect_momentum", name: "Momentum", category: "damage", values: vals2(18e-4, 22e-4, 26e-4, 31e-4, 36e-4), maxEquippedCopies: 3, baseDescription: "Successful direct attacks build stacking damage for 4s; max 5.", resonance2: "Maximum stacks becomes 6.", resonance3: "Stacks decay one at a time after expiry.", triggerCooldownMs: 500, durationMs: 4e3 },
+  { familyId: "effect_execution", name: "Execution", category: "damage", values: vals2(8e-3, 0.01, 0.012, 0.015, 0.018), maxEquippedCopies: 3, baseDescription: "Increases direct and periodic damage to targets below 30% HP.", resonance2: "Activation threshold becomes 35% HP.", resonance3: "Total Execution bonus is 25% stronger below 15% HP." },
+  { familyId: "effect_opening_strike", name: "Opening Strike", category: "damage", values: vals2(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Increases damage for the first 8s of combat.", resonance2: "Duration becomes 10s.", resonance3: "Refreshes once on a flagged boss phase change.", durationMs: 8e3 },
+  { familyId: "effect_predator", name: "Predator", category: "damage", values: vals2(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Increases damage against Elite and Boss enemies.", resonance2: "Also affects minibosses and Champions.", resonance3: "First hit grants +25% Predator effectiveness for 8s." },
+  { familyId: "effect_critical_surge", name: "Critical Surge", category: "damage", values: vals2(2e-3, 25e-4, 3e-3, 35e-4, 4e-3), maxEquippedCopies: 3, baseDescription: "Critical direct hits grant stacking Haste for 5s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "At max stacks, critical hits refresh the oldest stack.", triggerCooldownMs: 750, durationMs: 5e3 },
+  { familyId: "effect_ruin", name: "Ruin", category: "damage", values: vals2(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Increases damage per different qualifying negative effect; max 2.", resonance2: "Counts up to 3 effects.", resonance3: "A fresh player Mark counts as two effects for 4s." },
+  { familyId: "effect_bulwark", name: "Bulwark", category: "defense", values: vals2(6e-3, 75e-4, 9e-3, 0.0105, 0.012), maxEquippedCopies: 3, baseDescription: "Block or qualifying defensive ability grants damage reduction for 4s.", resonance2: "Duration becomes 5s.", resonance3: "Successful blocks refresh duration.", durationMs: 4e3 },
+  { familyId: "effect_aegis", name: "Aegis", category: "defense", values: vals2(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Increases barriers generated by the player.", resonance2: "Naturally expired barriers heal 5% of unused value.", resonance3: "Maximum barrier cap increases by 5%." },
+  { familyId: "effect_last_stand", name: "Last Stand", category: "defense", values: vals2(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "Once per combat, dropping below 30% HP grants DR for 6s.", resonance2: "Threshold becomes 35% HP.", resonance3: "Duration becomes 8s.", durationMs: 6e3 },
+  { familyId: "effect_retaliation", name: "Retaliation", category: "defense", values: vals2(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "A hit of at least 12% Max HP empowers the next damaging ability.", resonance2: "Trigger threshold becomes 10% Max HP.", resonance3: "Consuming Retaliation restores 1% Max HP.", triggerCooldownMs: 8e3 },
+  { familyId: "effect_unyielding", name: "Unyielding", category: "defense", values: vals2(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Taking damage grants stacking Armor and Ward for 5s; max 4.", resonance2: "Maximum stacks becomes 5.", resonance3: "Stacks last 7s.", triggerCooldownMs: 750, durationMs: 5e3 },
+  { familyId: "effect_mercy", name: "Mercy", category: "support", values: vals2(0.04, 0.05, 0.06, 0.07, 0.08), maxEquippedCopies: 3, baseDescription: "A percentage of effective overhealing becomes an 8s barrier; cap 3% target Max HP.", resonance2: "Barrier cap becomes 4% Max HP.", resonance3: "Barrier duration becomes 10s.", durationMs: 8e3 },
+  { familyId: "effect_benediction", name: "Benediction", category: "support", values: vals2(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Support abilities grant a 10s charge empowering the next direct heal or barrier.", resonance2: "May hold 2 charges.", resonance3: "Consuming a charge grants 2% Haste for 4s.", durationMs: 1e4 },
+  { familyId: "effect_guardians_gift", name: "Guardian's Gift", category: "support", values: vals2(25e-4, 35e-4, 45e-4, 55e-4, 65e-4), maxEquippedCopies: 3, baseDescription: "Barrier applied to another player grants them DR for 4s.", resonance2: "Duration becomes 6s.", resonance3: "Caster receives 50% of the DR.", durationMs: 4e3 },
+  { familyId: "effect_renewal", name: "Renewal", category: "support", values: vals2(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Direct healing leaves additional healing over 4s.", resonance2: "Duration becomes 6s and total Renewal healing +20%.", resonance3: "Up to 2 Renewals may coexist per target.", durationMs: 4e3 },
+  { familyId: "effect_shared_resolve", name: "Shared Resolve", category: "support", values: vals2(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Buffing or shielding another player grants Potency for 6s; max 2.", resonance2: "Duration becomes 8s.", resonance3: "Maximum stacks becomes 3.", durationMs: 6e3 },
+  { familyId: "effect_sustenance", name: "Sustenance", category: "hybrid", values: vals2(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Defeating an enemy restores Max HP.", resonance2: "Elite/Champion kills restore 3x.", resonance3: "25% of overheal becomes a barrier capped at 2% Max HP.", triggerCooldownMs: 3e3 },
+  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", category: "hybrid", values: vals2(5e-3, 65e-4, 8e-3, 95e-4, 0.011), maxEquippedCopies: 3, baseDescription: "Alternating offensive and defensive/support abilities empowers the next opposite-category ability.", resonance2: "Alternation window becomes 12s.", resonance3: "Successful alternation grants 2% Haste for 4s.", triggerCooldownMs: 6e3 },
+  { familyId: "effect_flow", name: "Flow", category: "hybrid", values: vals2(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), maxEquippedCopies: 3, baseDescription: "Different consecutive abilities build Haste for 6s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "Stacks decay one at a time after expiry.", durationMs: 6e3 },
+  { familyId: "effect_opportunist", name: "Opportunist", category: "hybrid", values: vals2(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.", resonance2: "Per-target cooldown becomes 3s.", resonance3: "A critical empowered hit extends the triggering effect by 1s once.", triggerCooldownMs: 4e3 }
 ];
 function findStatGem(familyId) {
   return STAT_GEMS_V1.find((v) => v.familyId === familyId);
@@ -66959,260 +66583,6 @@ function engineResult(reservation, encounter, seed) {
   };
 }
 
-// src/server/equipment/gems/gem-catalog-v2.ts
-var vals4 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
-var STAT_GEMS_V2 = [
-  {
-    familyId: "stat2_might",
-    name: "Might",
-    primary: { stat: "attack", unit: "percent", values: vals4(0.01, 0.015, 0.02, 0.0275, 0.035) }
-  },
-  {
-    familyId: "stat2_vitality",
-    name: "Vitality",
-    primary: { stat: "maxHp", unit: "percent", values: vals4(0.015, 0.02, 0.0275, 0.0375, 0.05) }
-  },
-  {
-    familyId: "stat2_fortitude",
-    name: "Fortitude",
-    primary: { stat: "armor", unit: "percent", values: vals4(7e-3, 0.011, 0.014, 0.019, 0.025) },
-    secondary: { stat: "ward", unit: "percent", values: vals4(35e-4, 5e-3, 7e-3, 9e-3, 0.011) }
-  },
-  {
-    familyId: "stat2_ferocity",
-    name: "Ferocity",
-    primary: { stat: "critRate", unit: "percentage_point", values: vals4(18e-4, 25e-4, 32e-4, 42e-4, 56e-4) },
-    secondary: { stat: "critDamage", unit: "percent", values: vals4(0.011, 0.014, 0.018, 0.025, 0.035) }
-  },
-  {
-    familyId: "stat2_sharpness",
-    name: "Sharpness",
-    primary: { stat: "accuracy", unit: "percentage_point", values: vals4(3e-3, 4e-3, 5e-3, 63e-4, 8e-3) },
-    secondary: { stat: "penetration", unit: "percentage_point", values: vals4(2e-3, 32e-4, 42e-4, 56e-4, 7e-3) }
-  },
-  {
-    familyId: "stat2_swift",
-    name: "Swift",
-    primary: { stat: "haste", unit: "percent", values: vals4(5e-3, 7e-3, 9e-3, 0.012, 0.015) }
-  },
-  {
-    familyId: "stat2_potent",
-    name: "Potent",
-    primary: { stat: "potency", unit: "percent", values: vals4(5e-3, 7e-3, 9e-3, 0.012, 0.014) },
-    secondary: { stat: "tenacity", unit: "percent", values: vals4(4e-3, 56e-4, 7e-3, 9e-3, 0.011) }
-  }
-];
-var EFFECT_GEMS_V2 = [
-  // ─── Damage (6→4) ───
-  {
-    familyId: "effect2_momentum",
-    name: "Momentum",
-    category: "damage",
-    values: vals4(15e-4, 19e-4, 23e-4, 28e-4, 33e-4),
-    maxEquippedCopies: 3,
-    baseDescription: "Direct attacks build stacking damage for 4s (max 5). Critical hits also grant a Haste stack for 5s (max 3).",
-    resonance2: "Maximum damage stacks becomes 6; maximum Haste stacks becomes 4.",
-    resonance3: "Both stack types decay one at a time after expiry.",
-    triggerCooldownMs: 500,
-    durationMs: 4e3,
-    mergedFrom: ["effect_momentum", "effect_critical_surge"]
-  },
-  {
-    familyId: "effect2_execution",
-    name: "Execution",
-    category: "damage",
-    values: vals4(8e-3, 0.01, 0.012, 0.015, 0.018),
-    maxEquippedCopies: 3,
-    baseDescription: "Increases direct and periodic damage to targets below 30% HP.",
-    resonance2: "Activation threshold becomes 35% HP.",
-    resonance3: "Total Execution bonus is 25% stronger below 15% HP.",
-    mergedFrom: ["effect_execution"]
-  },
-  {
-    familyId: "effect2_predator",
-    name: "Predator",
-    category: "damage",
-    values: vals4(6e-3, 75e-4, 9e-3, 0.011, 0.013),
-    maxEquippedCopies: 3,
-    baseDescription: "Increases damage against Elite and Boss enemies. For the first 8s of combat, also increases all damage.",
-    resonance2: "Opening window becomes 10s; also affects minibosses and Champions.",
-    resonance3: "Refreshes opening burst once on a flagged boss phase. First hit grants +20% Predator effectiveness for 8s.",
-    durationMs: 8e3,
-    mergedFrom: ["effect_predator", "effect_opening_strike"]
-  },
-  {
-    familyId: "effect2_ruin",
-    name: "Ruin",
-    category: "damage",
-    values: vals4(25e-4, 3e-3, 35e-4, 4e-3, 5e-3),
-    maxEquippedCopies: 3,
-    baseDescription: "Increases damage per different qualifying negative effect on target; max 2.",
-    resonance2: "Counts up to 3 effects.",
-    resonance3: "A fresh player Mark counts as two effects for 4s.",
-    mergedFrom: ["effect_ruin"]
-  },
-  // ─── Defense (5→4) ───
-  {
-    familyId: "effect2_bulwark",
-    name: "Bulwark",
-    category: "defense",
-    values: vals4(5e-3, 6e-3, 75e-4, 9e-3, 0.011),
-    maxEquippedCopies: 3,
-    baseDescription: "Blocking or defensive abilities grant damage reduction for 4s. Taking damage builds stacking Armor and Ward (max 4).",
-    resonance2: "DR duration becomes 5s; maximum defensive stacks becomes 5.",
-    resonance3: "Successful blocks refresh DR duration. Stacks last 7s.",
-    triggerCooldownMs: 750,
-    durationMs: 4e3,
-    mergedFrom: ["effect_bulwark", "effect_unyielding"]
-  },
-  {
-    familyId: "effect2_aegis",
-    name: "Aegis",
-    category: "defense",
-    values: vals4(0.01, 0.0125, 0.015, 0.0175, 0.02),
-    maxEquippedCopies: 3,
-    baseDescription: "Increases barriers generated by the player.",
-    resonance2: "Naturally expired barriers heal 5% of unused value.",
-    resonance3: "Maximum barrier cap increases by 5%.",
-    mergedFrom: ["effect_aegis"]
-  },
-  {
-    familyId: "effect2_last_stand",
-    name: "Last Stand",
-    category: "defense",
-    values: vals4(0.015, 0.019, 0.023, 0.027, 0.032),
-    maxEquippedCopies: 3,
-    baseDescription: "Once per combat, dropping below 30% HP grants DR for 6s.",
-    resonance2: "Threshold becomes 35% HP.",
-    resonance3: "Duration becomes 8s.",
-    durationMs: 6e3,
-    mergedFrom: ["effect_last_stand"]
-  },
-  {
-    familyId: "effect2_retaliation",
-    name: "Retaliation",
-    category: "defense",
-    values: vals4(0.015, 0.019, 0.023, 0.027, 0.032),
-    maxEquippedCopies: 3,
-    baseDescription: "A hit of at least 12% Max HP empowers the next damaging ability.",
-    resonance2: "Trigger threshold becomes 10% Max HP.",
-    resonance3: "Consuming Retaliation restores 1% Max HP.",
-    triggerCooldownMs: 8e3,
-    mergedFrom: ["effect_retaliation"]
-  },
-  // ─── Support (5→3) ───
-  {
-    familyId: "effect2_mercy",
-    name: "Mercy",
-    category: "support",
-    values: vals4(0.035, 0.045, 0.055, 0.065, 0.075),
-    maxEquippedCopies: 3,
-    baseDescription: "A portion of overhealing becomes an 8s barrier (cap 3% target Max HP). Direct healing also leaves a heal-over-time for 4s.",
-    resonance2: "Barrier cap becomes 4% Max HP. HoT duration becomes 6s and healing +20%.",
-    resonance3: "Barrier duration becomes 10s. Up to 2 HoTs may coexist per target.",
-    durationMs: 8e3,
-    mergedFrom: ["effect_mercy", "effect_renewal"]
-  },
-  {
-    familyId: "effect2_benediction",
-    name: "Benediction",
-    category: "support",
-    values: vals4(6e-3, 8e-3, 0.01, 0.012, 0.014),
-    maxEquippedCopies: 3,
-    baseDescription: "Support abilities grant a 10s charge empowering the next direct heal or barrier. Buffing or shielding another player also grants Potency for 6s (max 2).",
-    resonance2: "May hold 2 charges. Potency duration becomes 8s.",
-    resonance3: "Consuming a charge grants 2% Haste for 4s. Potency max stacks becomes 3.",
-    durationMs: 1e4,
-    mergedFrom: ["effect_benediction", "effect_shared_resolve"]
-  },
-  {
-    familyId: "effect2_guardians_gift",
-    name: "Guardian's Gift",
-    category: "support",
-    values: vals4(25e-4, 35e-4, 45e-4, 55e-4, 65e-4),
-    maxEquippedCopies: 3,
-    baseDescription: "Barrier applied to another player grants them DR for 4s.",
-    resonance2: "Duration becomes 6s.",
-    resonance3: "Caster receives 50% of the DR.",
-    durationMs: 4e3,
-    mergedFrom: ["effect_guardians_gift"]
-  },
-  // ─── Hybrid (4→3) ───
-  {
-    familyId: "effect2_sustenance",
-    name: "Sustenance",
-    category: "hybrid",
-    values: vals4(15e-4, 2e-3, 25e-4, 3e-3, 35e-4),
-    maxEquippedCopies: 3,
-    baseDescription: "Defeating an enemy restores Max HP.",
-    resonance2: "Elite/Champion kills restore 3x.",
-    resonance3: "25% of overheal becomes a barrier capped at 2% Max HP.",
-    triggerCooldownMs: 3e3,
-    mergedFrom: ["effect_sustenance"]
-  },
-  {
-    familyId: "effect2_cadence",
-    name: "Cadence",
-    category: "hybrid",
-    values: vals4(4e-3, 5e-3, 6e-3, 75e-4, 9e-3),
-    maxEquippedCopies: 3,
-    baseDescription: "Using different abilities consecutively builds Haste (max 3). Alternating offensive and defensive/support abilities empowers the next opposite-category ability.",
-    resonance2: "Maximum Haste stacks becomes 4. Alternation window becomes 12s.",
-    resonance3: "Stacks decay one at a time. Successful alternation grants bonus Haste.",
-    triggerCooldownMs: 6e3,
-    durationMs: 6e3,
-    mergedFrom: ["effect_battle_rhythm", "effect_flow"]
-  },
-  {
-    familyId: "effect2_opportunist",
-    name: "Opportunist",
-    category: "hybrid",
-    values: vals4(7e-3, 9e-3, 0.011, 0.013, 0.015),
-    maxEquippedCopies: 3,
-    baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.",
-    resonance2: "Per-target cooldown becomes 3s.",
-    resonance3: "A critical empowered hit extends the triggering effect by 1s once.",
-    triggerCooldownMs: 4e3,
-    mergedFrom: ["effect_opportunist"]
-  }
-];
-
-// src/server/equipment/gems/gem-runtime-v1.ts
-function effectiveRollPercent(value) {
-  return typeof value === "number" && Number.isInteger(value) && value >= 80 && value <= 120 && (value - 80) % 5 === 0 ? value : 100;
-}
-function summarizeGemLoadoutV1(entries) {
-  const statPercent = {}, statPercentagePoints = {}, groups = /* @__PURE__ */ new Map();
-  for (const entry2 of entries) {
-    if (entry2.sockets.stat) {
-      const d = findStatGem(entry2.sockets.stat.familyId);
-      if (!d) throw new Error("unknown_stat_gem");
-      const target2 = d.unit === "percent" ? statPercent : statPercentagePoints;
-      target2[d.stat] = (target2[d.stat] ?? 0) + d.values[entry2.sockets.stat.grade] * effectiveRollPercent(entry2.sockets.stat.rollPercent) / 100;
-    }
-    if (entry2.sockets.effect) {
-      const g = entry2.sockets.effect;
-      const d = findEffectGem(g.familyId);
-      if (!d) throw new Error("unknown_effect_gem");
-      const grades = groups.get(g.familyId) ?? [];
-      if (grades.length >= d.maxEquippedCopies) throw new Error("effect_gem_resonance_cap");
-      grades.push(g);
-      groups.set(g.familyId, grades);
-    }
-  }
-  const effects = [...groups.entries()].map(([familyId, grades]) => {
-    const d = findEffectGem(familyId);
-    return { familyId, copies: grades.length, resonance: Math.min(3, grades.length), totalValue: Number(grades.reduce((s, g) => s + d.values[g.grade] * effectiveRollPercent(g.rollPercent) / 100, 0).toFixed(6)), grades: grades.map((g) => g.grade).sort() };
-  });
-  return { statPercent, statPercentagePoints, effects };
-}
-
-// online/merged-gem-combat-rehearsal.ts
-function assertNoUnreleasedEquippedGems(state) {
-  if (equippedGemSocketsForCutoverV2(state).some((row) => [row.statGemId, row.effectGemId].some((id) => id !== void 0 && isMergedGemItemId(id))))
-    throw Error("merged_gem_combat_not_released");
-}
-
 // online/coop-loadout.ts
 import { createHash as createHash2 } from "node:crypto";
 
@@ -67268,6 +66638,36 @@ function combatPowerRating(state) {
   return { total: rating.total, player: rating.player, companion: rating.companion, rows: rows2 };
 }
 
+// src/server/equipment/gems/gem-runtime-v1.ts
+function effectiveRollPercent(value) {
+  return typeof value === "number" && Number.isInteger(value) && value >= 80 && value <= 120 && (value - 80) % 5 === 0 ? value : 100;
+}
+function summarizeGemLoadoutV1(entries) {
+  const statPercent = {}, statPercentagePoints = {}, groups = /* @__PURE__ */ new Map();
+  for (const entry2 of entries) {
+    if (entry2.sockets.stat) {
+      const d = findStatGem(entry2.sockets.stat.familyId);
+      if (!d) throw new Error("unknown_stat_gem");
+      const target2 = d.unit === "percent" ? statPercent : statPercentagePoints;
+      target2[d.stat] = (target2[d.stat] ?? 0) + d.values[entry2.sockets.stat.grade] * effectiveRollPercent(entry2.sockets.stat.rollPercent) / 100;
+    }
+    if (entry2.sockets.effect) {
+      const g = entry2.sockets.effect;
+      const d = findEffectGem(g.familyId);
+      if (!d) throw new Error("unknown_effect_gem");
+      const grades = groups.get(g.familyId) ?? [];
+      if (grades.length >= d.maxEquippedCopies) throw new Error("effect_gem_resonance_cap");
+      grades.push(g);
+      groups.set(g.familyId, grades);
+    }
+  }
+  const effects = [...groups.entries()].map(([familyId, grades]) => {
+    const d = findEffectGem(familyId);
+    return { familyId, copies: grades.length, resonance: Math.min(3, grades.length), totalValue: Number(grades.reduce((s, g) => s + d.values[g.grade] * effectiveRollPercent(g.rollPercent) / 100, 0).toFixed(6)), grades: grades.map((g) => g.grade).sort() };
+  });
+  return { statPercent, statPercentagePoints, effects };
+}
+
 // online/coop-loadout.ts
 init_progression();
 
@@ -67316,7 +66716,6 @@ function referenceStats(classId) {
   return effectiveStats(reference);
 }
 function deriveOnlineCoopLoadout(accountId, state, version) {
-  assertNoUnreleasedEquippedGems(state);
   const character = state.character ? rebaseCombatCharacter(state.character) : null;
   if (!character) throw new Error("character_required");
   if (!Number.isSafeInteger(version) || version < 1) throw new Error("invalid_game_version");
@@ -67602,7 +67001,8 @@ var GUILD_SHOP_CATALOGUE = [
   { id: "guild_companion_02", category: "companion", name: "Elite Guild Companion II", guildLevel: 15, tokenCost: 8e3, oneTimePerAccount: true },
   { id: "guild_companion_03", category: "companion", name: "Elite Guild Companion III", guildLevel: 20, tokenCost: 1e4, oneTimePerAccount: true },
   { id: "border_silver", category: "border", name: "Silver Profile Border", guildLevel: 2, tokenCost: 750, oneTimePerAccount: true },
-  { id: "icon_guild", category: "profile_icon", name: "Guild Profile Icon", guildLevel: 4, tokenCost: 1e3, oneTimePerAccount: true },
+  { id: "icon_guild", category: "profile_icon", name: "Guildmaster (Male)", guildLevel: 4, tokenCost: 1e3, oneTimePerAccount: true },
+  { id: "icon_guild_female", category: "profile_icon", name: "Guildmaster (Female)", guildLevel: 4, tokenCost: 1e3, oneTimePerAccount: true },
   { id: "emotes_fellowship", category: "emote_set", name: "Fellowship (5 Emotes)", guildLevel: 5, tokenCost: 1250, oneTimePerAccount: true },
   { id: "border_emerald", category: "border", name: "Emerald Profile Border", guildLevel: 8, tokenCost: 1500, oneTimePerAccount: true },
   { id: "emotes_adventure", category: "emote_set", name: "Adventure (5 Emotes)", guildLevel: 10, tokenCost: 1750, oneTimePerAccount: true },

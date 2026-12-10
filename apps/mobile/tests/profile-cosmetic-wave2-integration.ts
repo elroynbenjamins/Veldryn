@@ -1,5 +1,5 @@
 /** Release integration: exercise the exact checked-in readiness catalogue, not
- * a simulated activation or a tester entitlement. */
+ * a simulated activation. Private release also requires the tester entitlement. */
 import assert from 'node:assert/strict';
 import type {GameState} from '../src/core/types';
 const wave=require('../src/core/profile-cosmetic-wave2') as typeof import('../src/core/profile-cosmetic-wave2');
@@ -22,8 +22,12 @@ assert.deepEqual([...wave.WAVE2_READY_SET_IDS],wave.WAVE2_SETS.map(s=>s.id),'rel
  assert.equal(quickCosmeticSets(base).length,0);
  assert(!PROFILE_COSMETIC_STORE_COLLECTIONS.some(s=>allIds.has(s.border.itemId)));
  for(const set of wave.WAVE2_SETS){
-  const owned:GameState={...base,account:{...base.account,unlockedProfileBorderIds:[set.borderId],unlockedProfileEffectIds:[set.effectId],unlockedProfileIconIds:[...set.iconIds]}};
-  assert(!profileCosmeticsTester(owned));
+  const owned:GameState={...base,account:{...base.account,entitlements:{...base.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileBorderIds:[set.borderId],unlockedProfileEffectIds:[set.effectId],unlockedProfileIconIds:[...set.iconIds]}};
+  assert(profileCosmeticsTester(owned));
+  const denied:GameState={...owned,account:{...owned.account,entitlements:{...owned.account.entitlements,profile_cosmetics_tester_v1:false}}};
+  assert(!rows(denied).some(r=>allIds.has(r.id)));
+  assert.equal(quickCosmeticSets(denied).length,0);
+  for(const [kind,id] of [['profileBorderId',set.borderId],['profileEffectId',set.effectId],['profileIconId',set.iconIds[0]]] as const)assert.throws(()=>executeGameCommand(denied,{type:'profile',args:{[kind]:id}},0),/feature_not_released/);
   const items=rows(owned).filter(r=>allIds.has(r.id));
   assert.equal(items.length,4,set.name+' normal wardrobe exactly four owned pieces');
   assert(items.every(r=>r.unlocked));
@@ -52,8 +56,8 @@ assert.deepEqual([...wave.WAVE2_READY_SET_IDS],wave.WAVE2_SETS.map(s=>s.id),'rel
   assert.equal(quickCosmeticSets(partial).length,0);
   assert.equal(rows(partial).filter(r=>allIds.has(r.id)).length,3);
  }
- const allOwned:GameState={...base,account:{...base.account,unlockedProfileBorderIds:wave.WAVE2_SETS.map(s=>s.borderId),unlockedProfileEffectIds:wave.WAVE2_SETS.map(s=>s.effectId),unlockedProfileIconIds:wave.WAVE2_SETS.flatMap(s=>[...s.iconIds])}};
- assert(!profileCosmeticsTester(allOwned));
+ const allOwned:GameState={...base,account:{...base.account,entitlements:{...base.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileBorderIds:wave.WAVE2_SETS.map(s=>s.borderId),unlockedProfileEffectIds:wave.WAVE2_SETS.map(s=>s.effectId),unlockedProfileIconIds:wave.WAVE2_SETS.flatMap(s=>[...s.iconIds])}};
+ assert(profileCosmeticsTester(allOwned));
  assert.equal(rows(allOwned).filter(r=>allIds.has(r.id)).length,16);
  assert.equal(quickCosmeticSets(allOwned).filter(s=>wave.WAVE2_SETS.some(w=>w.id===s.id)).length,4);
  const first=wave.WAVE2_SETS[0],second=wave.WAVE2_SETS[1];
@@ -63,4 +67,4 @@ assert.deepEqual([...wave.WAVE2_READY_SET_IDS],wave.WAVE2_SETS.map(s=>s.id),'rel
  assert(!wave.wave2PublicRenderable('border',first.effectId));
  assert(!wave.wave2PublicRenderable('icon','unknown-wave2-id'));
 }
-console.log('PASS all four certified sets through ordinary wardrobe, quick equip and authoritative profile command without tester access');
+console.log('PASS all four certified sets through ordinary wardrobe, quick equip and authoritative profile command with tester access and ownership');

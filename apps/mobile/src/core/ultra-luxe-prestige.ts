@@ -5,6 +5,14 @@ import type {PlayerNameStylePreference} from './player-name-style';
 export const ULTRA_LUXE_ICONS=[
  {id:'ascendant-celestial-crown-icon',name:'Crown of the Cosmos'},
  {id:'ascendant-draconic-ruby-icon',name:'Crest of Eternal Embers'},
+ {id:'ascendant-paradox-eternal-portrait-female',name:'Paradox Eternal (Female)'},
+ {id:'ascendant-paradox-eternal-portrait-male',name:'Paradox Eternal (Male)'},
+ {id:'ascendant-sakura-enchantment-portrait-female',name:'Sakura Enchantment (Female)'},
+ {id:'ascendant-sakura-enchantment-portrait-male',name:'Sakura Enchantment (Male)'},
+ {id:'ascendant-draconic-dominion-portrait-female',name:'Draconic Dominion (Female)'},
+ {id:'ascendant-draconic-dominion-portrait-male',name:'Draconic Dominion (Male)'},
+ {id:'ascendant-stormforged-sovereign-portrait-female',name:'Stormforged Sovereign (Female)'},
+ {id:'ascendant-stormforged-sovereign-portrait-male',name:'Stormforged Sovereign (Male)'},
 ] as const;
 export function isUltraLuxeIcon(id:string){return ULTRA_LUXE_ICONS.some(row=>row.id===id);}
 export function ownedUltraLuxeIcons(state:GameState){

@@ -47,3 +47,14 @@ assert.ok(!recipes.includes('craftBatchCount:50')&&!consumables.includes('craftB
 assert.ok(selector.includes('!shared?<><View accessible')&&selector.includes('onEndEditing={()=>{editing.current=false;setDraft(String(lastSelected.current));}}'),'Compact shared editor has no long-range slider; blur cannot overwrite a preset with a stale draft');
 assert.ok(queue.includes("title={gt('Queue')+' '+f(count)}")&&queue.includes("gt('Queue · current task 4h')"),'Queue action names its chosen quantity and discloses the handoff independently');
 assert.ok(consumables.includes('startAction={startAction(recipe)}')&&consumables.includes('startAction={startAction(detail)}'),'Cooking and alchemy use one consistent start action');
+
+ // Both commands must acquire the very same synchronous ref. State-only
+ // disabled flags cannot prevent Start+Queue taps in the same React batch.
+ assert.ok(queue.includes('const actionLock=sharedActionLock??busyRef;'));
+ assert.ok(queue.includes('if(!canSave||actionLock.current)return;actionLock.current=true;'));
+ assert.ok(queue.includes('finally{actionLock.current=false;setBusy(false);onBusyChange?.(false);}'));
+ assert.ok(recipes.includes('sharedCraftCount={quantity} sharedActionLock={startingRef}'));
+ assert.ok(consumables.includes('sharedCraftCount={chosen(recipe)} sharedActionLock={busyRef}'));
+ assert.ok(consumables.includes('sharedCraftCount={chosen(detail)} sharedActionLock={busyRef}'));
+ assert.ok(consumables.includes('if(busyRef.current)return;')&&consumables.includes('busyRef.current=true;setBusy(true)'));
+ console.log('PASS: start and queue share a synchronous cross-action submission guard');

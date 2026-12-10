@@ -4,7 +4,7 @@ begin;
 -- BEGIN OWNERSHIP GUARD
 create or replace function private.is_retired_profile_icon_v1(p_id text)
 returns boolean language sql immutable set search_path=pg_catalog
-as $$ select coalesce(p_id like 'creature:%' or p_id like 'companion:%' or p_id like 'pet:%' or p_id in ('event:pumpkin-piglet','event:harvest-guardian'),false) $$;
+as $$ select coalesce(p_id like 'creature:%' or p_id like 'companion:%' or p_id like 'pet:%' or p_id in ('event:pumpkin-piglet','event:harvest-guardian','event:spirit-lantern'),false) $$;
 revoke all on function private.is_retired_profile_icon_v1(text) from public,anon,authenticated;
 -- Preserve unrelated ownership checks and current function security/ACL.
 do $patch$

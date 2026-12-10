@@ -474,7 +474,7 @@ async function dungeonRosterIdentityRendering() {
     assert.equal(theater().props.closeDisabled, true, 'repeated close cannot dismiss the replay');
     await act(async () => { tree.root.findByType('DungeonCombatStage').props.onPresentationComplete(); });
     assert.equal(theater().props.closeDisabled, false, 'confirmed replay completion unlocks close');
-    const continuation = () => tree.root.findAllByType('GameButton').find(button => button.props.title==='Continue dungeon'||String(button.props.title).startsWith('Next room available in '));
+    const continuation = () => theater().props.footer;
     assert.equal(continuation().props.disabled, true, 'fast or reduced-motion playback still observes cooldown');
     await h.tick(7000);
     assert.equal(continuation().props.disabled, false, 'cooldown expires without another network request');

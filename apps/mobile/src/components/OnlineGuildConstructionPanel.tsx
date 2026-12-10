@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {useGuildConstructionUiText} from '../i18n/guild-construction-ui';
 import {Image,Pressable,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import {GameButton} from './GameButton';
@@ -61,6 +61,8 @@ export function OnlineGuildConstructionPanel({
   const available=snapshot.bank?.balances.find(row=>row.resourceId===initialSelection.resourceId)?.amount??0;
   return String(Math.max(1,Math.min(100,Math.max(0,required-committed),available)));
  }),[busy,setBusy]=useState(false);
+ const mounted=useRef(true),writeLock=useRef(false);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  const [pending,setPending]=useState<PendingGuildDonation|null>(null);
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
  useEffect(()=>{
@@ -70,19 +72,21 @@ export function OnlineGuildConstructionPanel({
   return()=>{active=false;};
  },[]);
  const donate=async(input:{templateId:string;resourceId:string;amount:number})=>{
-  if(busy)return;
-  setBusy(true);setError('');setNotice('');
+  if(!mounted.current||writeLock.current)return;
+  writeLock.current=true;setBusy(true);setError('');setNotice('');
   try{
    const result=await donateOnlineGuildConstruction(input);
+   if(!mounted.current)return;
    setPending(null);
    setNotice(result.alreadyProcessed?ui('Previous project allocation confirmed. No second deduction.'):
     result.completed?ui('Guild Bank allocation accepted. Construction complete!'):ui('Guild Bank supplies allocated to construction.'));
-   await onRewardsChanged?.();
-   await onReload?.();
+   const sync=await Promise.allSettled([Promise.resolve().then(()=>{if(mounted.current)return onRewardsChanged?.()}),Promise.resolve().then(()=>{if(mounted.current)return onReload?.()})]);
+   if(mounted.current&&sync.some(result=>result.status==='rejected'))setError(ui('Current Guild Construction prices are unavailable. Refresh before funding.'));
   }catch(reason){
+   if(!mounted.current)return;
    setError(reason instanceof Error?reason.message:ui('Donation could not be confirmed. Retry your saved request.'));
-   try{setPending(await pendingGuildConstructionDonation());}catch{/* Retain existing receipt state. */}
-  }finally{setBusy(false);}
+   try{const saved=await pendingGuildConstructionDonation();if(mounted.current)setPending(saved);}catch{/* Retain existing receipt state. */}
+  }finally{writeLock.current=false;if(mounted.current)setBusy(false);}
  };
  const confirmFunding=(templateId:string,resourceId:string,amount:number)=>gameAlert.alert(
   ui('Allocate Guild Bank materials?'),
@@ -93,7 +97,7 @@ export function OnlineGuildConstructionPanel({
   ui('Discard pending donation?'),
   ui('Only discard after checking Guild Construction and your balances. If the earlier request succeeded, a new request could spend resources again.'),
   [{text:ui('Keep request'),style:'cancel'},
-   {text:ui('Discard local retry'),style:'destructive',onPress:()=>void discardPendingGuildConstructionDonation().then(()=>setPending(null)).catch(reason=>setError(String(reason)))}],
+   {text:ui('Discard local retry'),style:'destructive',onPress:()=>{if(mounted.current&&!writeLock.current)void discardPendingGuildConstructionDonation().then(()=>{if(mounted.current)setPending(null)}).catch(reason=>{if(mounted.current)setError(String(reason))})}}],
  );
  return <View style={s.root}>
   <SectionHeadingV2 domain="social">{ui('Build something together')}</SectionHeadingV2>

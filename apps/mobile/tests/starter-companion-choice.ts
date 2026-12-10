@@ -109,7 +109,7 @@ console.log('PASS: independent starter companion requirements and idempotent gra
   const selected=executeGameCommand(early,{type:'companion_starter',args:{id}},now,{earlyStarterChoice:true}).state;
   equal(selected.account.starterCombatCompanionId,id);
   deepEqual(selected.account.unlockedCombatCompanionIds,[id]);
-  equal(selected.character?.equippedCombatCompanionId,id);
+  equal(selected.character?.equippedCombatCompanionId,undefined,'early starter must be available for Exploration');
   equal(starterCombatCompanionChoicePending(selected,true),false);
   throws(()=>executeGameCommand(selected,{type:'companion_starter',args:{id:'UNIT_001'}},now,{earlyStarterChoice:true}),/already been chosen/,'one choice per account');
   const unequipped=executeGameCommand(selected,{type:'companion_unequip'},now,{earlyStarterChoice:true}).state;

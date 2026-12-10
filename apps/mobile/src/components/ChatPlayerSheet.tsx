@@ -27,6 +27,7 @@ import {GameButton} from './GameButton';
 import {CompactPlayerIdentity} from './CompactPlayerIdentity';
 import {formatProfileRecordValue,profileAchievementLabel,profileCollectionLabel,profileRecordLabel} from '../core/profile-presentation';
 import {PublicProfileScene} from './PublicProfileScene';
+import {ProfileAccountSince} from './ProfileAccountSince';
 import {ProfileCharacterSelector} from './ProfileCharacterSelector';
 import {ACCOUNT_SOCIAL_IDENTITY_RELEASED} from '../online/social-identity-client-gate';
 import {useAuthSession} from '../online/AuthSessionProvider';
@@ -222,6 +223,7 @@ function ChatPlayerSheetContent({
    <View style={s.dialogActions}>{dialog.buttons.map((button,index)=><GameButton key={index} title={button.text??sharedText(language,'OK')} tone={button.style==='destructive'?'danger':button.style==='cancel'?'secondary':'primary'} onPress={()=>pressDialog(dialog,index)}/>)}</View>
   </View>:<ScrollView style={s.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll} showsHorizontalScrollIndicator={false}>
     {loading?<View style={s.limitedCard}><CompactPlayerIdentity accountId={message.account_id} badges={message.player_badges} name={message.sender_name} guildTag={message.guild_tag} guildTagColorId={message.guild_tag_color_id} status={st("LOADING PROFILE")}/><ActivityIndicator color={C.accent}/></View>:profile?.accountId===message.account_id?<><PublicProfileScene profile={{...profile,combatPower:profile.character.id===featuredCharacterId?combatPower:undefined}}/>
+    <ProfileAccountSince day={profile.accountCreatedDay}/>
     {ACCOUNT_SOCIAL_IDENTITY_RELEASED?<ProfileCharacterSelector choices={profile.characterChoices} selectedId={profile.character.id}
      onSelect={id=>void chooseCharacter(id)} disabled={heroLoading||busy}/>:null}
     {heroLoading?<ActivityIndicator color={C.accent}/>:null}

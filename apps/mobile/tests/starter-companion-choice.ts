@@ -129,6 +129,8 @@ equal(starterHandoffReview({...handoff,enabled:false}).kind,'hidden');
 equal(starterHandoffReview({...handoff,scope:{...handoff.scope,accountId:'foreign'}}).kind,'hidden');
 equal(starterHandoffReview({...handoff,scope:{...handoff.scope,characterId:'foreign'}}).kind,'hidden');
 equal(starterHandoffReview({...handoff,scoutingStarted:true}).kind,'choose','retained routes must not prevent missing starter recruitment');
+equal(starterHandoffReview({...handoff,state:{...scopedEarly,quests:scopedEarly.quests.map(q=>q.questId==='QST_003'?{...q,status:'locked' as const}:q)}}).kind,'choose','starter must be obtainable before the first scouting objective unlocks');
+equal(starterHandoffReview({...handoff,state:{...scopedEarly,quests:scopedEarly.quests.map(q=>q.questId==='QST_002'?{...q,status:'complete' as const}:q)}}).kind,'hidden','starter still requires both introductory quest claims');
 for(const id of ['UNIT_001','UNIT_002','UNIT_003']){
  const selected=chooseStarterCombatCompanion(scopedEarly,id,now,true);
  const next={...handoff,state:selected};

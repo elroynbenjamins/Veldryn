@@ -1,7 +1,7 @@
 import React,{useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
-import {companionContent,companionTranslator,companionLabel} from '../i18n/companions';
+import {companionContent,companionTranslator,bestiaryHeadingText} from '../i18n/companions';
 import {formatLocalizedNumber} from '../i18n/translator';
 import type {GameState} from '../core/types';
 import {MONSTERS} from '../content/monsters';
@@ -25,7 +25,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 export function MonsterMasteryPanel({state}:{state:GameState}){
  const C=useGameTheme(),styles=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage(),t=companionTranslator(language);
- const localized=(value:string)=>companionContent(language,value),label=(value:string)=>companionLabel(language,value);
+ const localized=(value:string)=>companionContent(language,value);
  const num=(value:number)=>formatLocalizedNumber(language,value);
  const percent=(value:number)=>formatLocalizedNumber(language,value*100,{minimumFractionDigits:0,maximumFractionDigits:2});
  const [open,setOpen]=useState(false),[expandedSpeciesId,setExpandedSpeciesId]=useState<string|undefined>();
@@ -86,7 +86,7 @@ export function MonsterMasteryPanel({state}:{state:GameState}){
        <Text style={styles.nextKills}>{t("{value0} kills remaining",{value0:p.killsToNextMilestone})}</Text>
       </View>:<Text style={styles.complete}>{t("All species mastery milestones unlocked.")}</Text>}
       {(p.dropKnowledge||familyKnowledge)?<>
-       <Text style={styles.dropTitle}>{t("KNOWN DROPS")}{familyKnowledge&&!p.dropKnowledge?' · '+localized('TYPE KNOWLEDGE'):''}</Text>
+       <Text style={styles.dropTitle}>{bestiaryHeadingText(language,'Known drops')}{familyKnowledge&&!p.dropKnowledge?' · '+localized('TYPE KNOWLEDGE'):''}</Text>
        <View style={styles.dropList}>{monster.drops.map(drop=>{
         const item=itemDef(drop.itemId),gearMaterial=v33EquipmentMaterialLabel(drop.itemId);
         return <View key={drop.itemId} style={styles.dropRow}>

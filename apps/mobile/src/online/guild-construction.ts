@@ -38,27 +38,35 @@ function validPending(value:unknown):value is PendingGuildDonation{
   &&typeof row.requestKey==='string'&&/^[A-Za-z0-9_-]{8,128}$/.test(row.requestKey)
   &&Number.isSafeInteger(row.amount)&&Number(row.amount)>0&&Number(row.amount)<=1000000;
 }
-export async function pendingGuildConstructionDonation():Promise<PendingGuildDonation|null>{
- const stored=await AsyncStorage.getItem(await pendingKey());
+async function readPending(key:string):Promise<PendingGuildDonation|null>{
+ const stored=await AsyncStorage.getItem(key);
  if(!stored)return null;
  let candidate:unknown;
  try{candidate=JSON.parse(stored);}catch{throw new Error('Saved Guild donation is damaged. Clear the local request before donating again.');}
  if(!validPending(candidate))throw new Error('Saved Guild donation is invalid.');
  return candidate;
 }
+export async function pendingGuildConstructionDonation(){return readPending(await pendingKey());}
+let writeInFlight=false;
 export async function discardPendingGuildConstructionDonation(){
+ if(writeInFlight)throw Error('Guild request is still in progress.');
  await AsyncStorage.removeItem(await pendingKey());
 }
 /** The same receipt survives retries, app closures and network timeouts.
  * A new donation cannot silently replace a receipt that may have succeeded.
  */
-export async function donateOnlineGuildConstruction(
+export async function donateOnlineGuildConstruction(input:{templateId:string;resourceId:string;amount:number}):Promise<DonationResult>{
+ if(writeInFlight)throw Error('Guild request is still in progress.');
+ writeInFlight=true;
+ try{return await donateGuildConstructionOnce(input)}finally{writeInFlight=false;}
+}
+async function donateGuildConstructionOnce(
  input:{templateId:string;resourceId:string;amount:number}
 ):Promise<DonationResult>{
  if(!Number.isSafeInteger(input.amount)||input.amount<=0||input.amount>1000000)
   throw new Error('Choose a valid donation amount.');
- const session=await currentSession(),key=await pendingKey();
- const saved=await pendingGuildConstructionDonation();
+ const session=await currentSession(),key='guild-construction-pending:'+session.user.id;
+ const saved=await readPending(key);
  if(saved&&(saved.templateId!==input.templateId||saved.resourceId!==input.resourceId||saved.amount!==input.amount))
   throw new Error('Resolve the previous donation request before contributing more resources.');
  const receipt:PendingGuildDonation=saved??{

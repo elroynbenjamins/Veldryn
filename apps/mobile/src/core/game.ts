@@ -3,11 +3,11 @@ import {itemVendorSellGold} from './equipment-vendor-value';
 import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './personal-seasonal-state';
 import {creditMonthlyQuestMilestone} from './monthly-quest-milestones';
 import {hasFrozenLegacySeasonalGrant} from './legacy-seasonal-claim';
-import {projectConfirmedTreeEffectsV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
+import {projectConfirmedTreeEffectsV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
 import {combatTimeline} from './combat-timing';
 import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHuntHits} from './combat-hit-timeline';
-import {huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents} from './hunt-active-abilities';
+import {HUNT_CLASS_TECHNIQUES,huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents} from './hunt-active-abilities';
 import {huntClassSurvivalEvents} from './hunt-class-identity';
 import {ordinaryHuntProgressionModifiers,regionalHuntPlan,usesDamageDrivenHunts} from './ordinary-hunt';
 import {balanceZone} from './balance-zone';
@@ -83,7 +83,7 @@ import {huntGoalSnapshot,huntMomentumBonus,normalizeHuntGoalId,type HuntGoalId} 
 import {CHAMPION_DAMAGE_MULTIPLIER,championBonus,isChampionEncounter} from './hunt-champions';
 import {applyDailySupplyCraft,commitDailySupplyTimedBoost,dailySupplyActivityMode,previewDailySupplyTimedReward,dailySupplySpeedMultiplier,dailySupplyCraftWorkSeconds,dailySupplyAdjustTimedCraftReward,dailySupplyCraftCompletionClock} from './daily-supplies';
 import {professionMasteryMultipliers} from './profession-mastery-v40';
-import {regionalSecondaryExchange} from './regional-enemy-stats';
+import {regionalSecondaryExchange,regionalHuntDamageChannel} from './regional-enemy-stats';
 import {classSkillDamageShare,FROST_WYRM_ENCOUNTER,SAND_TYRANT_ENCOUNTER,simulateFallenKnightStoryBattle,simulateStoryBossBattle,type FallenKnightBattleResult,type FallenKnightPlayerSnapshot,type StoryBossBattleResult} from './story-boss';
 import {FALLEN_KNIGHT_CLEAR_REWARD,FALLEN_KNIGHT_WEEKLY_BOUNTY_REWARD,fallenKnightWeeklyStatus,recordFallenKnightWeeklyVictory} from './weekly-boss';
 /** Optional fixed batch count; omitted counts preserve existing AFK-limited production. */
@@ -609,7 +609,10 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   const outgoingPreparation=c.preparation?preparationEffects(c.preparation).outgoing:1;
   // Class skills deliver a share of hunt damage; gear Ability Damage scales only
   // that share, so kill rates are unchanged without it.
-  const skillOutput=1+classSkillDamageShare(c.classId)*Math.max(0,Math.min(.5,stats.abilityDamage??0));
+  const skillShare=classSkillDamageShare(c.classId);
+  const skillOutput=1+skillShare*Math.max(0,Math.min(.5,stats.abilityDamage??0));
+  const treeOutput=treeHuntOutputMultiplierV2(tree.elementalDamage,HUNT_CLASS_TECHNIQUES[c.classId]?.id,skillShare);
+  const treeIncoming=treeResistanceMultiplierV2(tree.elementalResistance,regionalHuntDamageChannel(m));
   const speed=Math.max(COMBAT_SPEED_MIN,Math.min(COMBAT_SPEED_MAX,boostedPower/Math.max(1,expected)))*style.speedMultiplier*tactic.speedMultiplier*modifiers.combatSpeedMultiplier*companion.outputMultiplier*masteryBonuses.damageMultiplier*(1+effectGems.combat_speed)*setOutput*(combatCandy+supplyCombatSpeed-1)*progressionSpeedPenalty*outgoingPreparation;
   // Early regions resolve actual landed attacks rather than scaling an
   // authored monster timer. Crits and misses can change the number of swings;
@@ -618,7 +621,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   const huntOptions=usesDamageDrivenHunts(m.zone)&&!m.boss?{
     zone:m.zone,monsterHp:m.hp,
     playerHit:huntBasePlayerHit(Math.round(stats.offense),m.defense,
-      penetrationMultiplier*masteryBonuses.damageMultiplier*progressionSpeedPenalty*outgoingPreparation*skillOutput)*style.soloHuntDamageMultiplier*classCounter.outputMultiplier*huntProgression.damage,
+      penetrationMultiplier*masteryBonuses.damageMultiplier*progressionSpeedPenalty*outgoingPreparation*skillOutput)*style.soloHuntDamageMultiplier*classCounter.outputMultiplier*huntProgression.damage*treeOutput,
     hitChance:secondary.playerHitChance,critChance:stats.critChance,critMultiplier:stats.critMultiplier,
     haste:stats.haste,enemyHaste:secondary.enemy.haste,
     // Role conversion applies only to ordinary solo-hunt strikes, never bosses or co-op.
@@ -628,9 +631,9 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
     // Starter arc only, and only for a hunt that is actually running: reward forecasts keep the normal search time.
     quickFirstSearch:c.level<10&&state.activity?.kind==='combat'&&state.activity.targetId===monsterId,
   }:undefined;
-  const legacyKillCycleSeconds=m.secondsPerKill*COMBAT_TIME_SCALE*(environment?.actionTimeMultiplier??1)/(speed*skillOutput);
+  const legacyKillCycleSeconds=m.secondsPerKill*COMBAT_TIME_SCALE*(environment?.actionTimeMultiplier??1)/(speed*skillOutput*treeOutput);
   const killCycleSeconds=huntOptions?regionalHuntPlan(huntOptions).cycleSeconds:legacyKillCycleSeconds;
-  return {c,m,stats,tree,modifiers,companion,style,tactic,environment,effectGems,setCombat,secondary,classCounter,boostedDefense,killCycleSeconds,legacyKillCycleSeconds,progressionDamagePenalty,gearAttritionMultiplier,huntOptions};
+  return {c,m,stats,tree,treeOutput,treeIncoming,modifiers,companion,style,tactic,environment,effectGems,setCombat,secondary,classCounter,boostedDefense,killCycleSeconds,legacyKillCycleSeconds,progressionDamagePenalty,gearAttritionMultiplier,huntOptions};
 }
 
 /** Shared ordinary-hunt damage; fractional HP preserves small defensive bonuses. */
@@ -638,7 +641,7 @@ function combatEncounterDamage(runtime:ReturnType<typeof combatRuntimeDetails>,c
  const {m,c,stats,modifiers,companion,style,tactic,effectGems,setCombat,secondary,classCounter,boostedDefense,killCycleSeconds}=runtime;
  const raw=Math.max(1,Math.round(m.attack*COMBAT_MONSTER_DAMAGE_SCALE)-Math.floor(boostedDefense*.58));
  const regionalPressure=(REGIONAL_COMBAT_PRESSURE[balanceZone(m.zone)]??1)*REGIONAL_MONSTER_PRESSURE_MULTIPLIER[regionalMonsterPressureBand(m.id)];
- const damage=Math.max(.1,(raw*.48+m.level*.16)*(REGIONAL_HUNT_DAMAGE_TUNING[balanceZone(m.zone)]??1)*regionalPressure*secondary.incomingPressureMultiplier*classCounter.incomingMultiplier*style.damageTakenMultiplier*tactic.damageTakenMultiplier*(champion?CHAMPION_DAMAGE_MULTIPLIER:1)*modifiers.incomingDamageMultiplier*companion.incomingDamageMultiplier*(1-effectGems.damage_reduction)*Math.max(.5,1-stats.ward)*(c.preparation?preparationEffects(c.preparation).damage:1)*runtime.progressionDamagePenalty*(1-Math.max(0,Math.min(.08,runtime.tree.damageReduction))));
+ const damage=Math.max(.1,(raw*.48+m.level*.16)*(REGIONAL_HUNT_DAMAGE_TUNING[balanceZone(m.zone)]??1)*regionalPressure*secondary.incomingPressureMultiplier*classCounter.incomingMultiplier*style.damageTakenMultiplier*tactic.damageTakenMultiplier*(champion?CHAMPION_DAMAGE_MULTIPLIER:1)*modifiers.incomingDamageMultiplier*companion.incomingDamageMultiplier*(1-effectGems.damage_reduction)*Math.max(.5,1-stats.ward)*(c.preparation?preparationEffects(c.preparation).damage:1)*runtime.progressionDamagePenalty*(1-Math.max(0,Math.min(.08,runtime.tree.damageReduction)))*runtime.treeIncoming);
  // Ravager's Bloodrush converts its offensive investment into modest
  // post-kill sustain. It cannot prevent a lethal hit and remains much weaker
  // when nearly all equipment slots are missing. This belongs to the same
@@ -803,7 +806,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      hits=regionalHuntHits(plan,{monsterDamage:exchange.monsterDamage,fatigueDamage:exchange.fatigue,healingPerEncounter:exchange.healing});
    }else{
      const exchange=combatEncounterDamage(runtime,champion);
-     hits=huntHitEvents({monsterHp:runtime.m.hp,basePlayerHit:huntBasePlayerHit(runtime.stats.offense,runtime.m.defense,runtime.secondary.playerOutputMultiplier),incomingDamage:exchange.damage,healingPerEncounter:exchange.healing,cycleSeconds:attackCadenceSeconds,critChance:runtime.stats.critChance,seed:seedFor(index)});
+     hits=huntHitEvents({monsterHp:runtime.m.hp,basePlayerHit:huntBasePlayerHit(runtime.stats.offense,runtime.m.defense,runtime.secondary.playerOutputMultiplier*runtime.treeOutput),incomingDamage:exchange.damage,healingPerEncounter:exchange.healing,cycleSeconds:attackCadenceSeconds,critChance:runtime.stats.critChance,seed:seedFor(index)});
    }
    const cooldownTiming={combatStartedAtMs:activity.startedAtMs??startsAtMs,encounterStartedAtMs,cycleSeconds:runtime.killCycleSeconds};
    const offensive=huntActiveDamageEvents(hits,{...classTechniqueInput,...cooldownTiming,abilityDamageBonus:runtime.stats.abilityDamage,

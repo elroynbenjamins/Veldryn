@@ -166,9 +166,9 @@ async function main(){
  assert.ok(firstStrike(penBattle)>=firstStrike(plainBattle),'tree penetration affects actual story-boss strikes');
  // Freeze typed effects into the snapshot only when present. Legacy/empty
  // snapshots remain byte-compatible and the same seed produces the same replay.
- const channelSnapshot=sandTyrantPlayerSnapshot(state,undefined,{physicalDamageBps:1000,fireResistanceBps:2000,retaliationBps:1200});
+ const channelSnapshot=sandTyrantPlayerSnapshot(state,undefined,{physicalDamageBps:1000,fireResistanceBps:1200,retaliationBps:1200});
  assert.equal(channelSnapshot.treeDamageChannels?.physical,.1);
- assert.equal(channelSnapshot.treeResistanceChannels?.fire,.2);
+ assert.equal(channelSnapshot.treeResistanceChannels?.fire,.12);
  assert.equal(channelSnapshot.treeRetaliation,.12);
  const durable={...plainTreeBoss,maxHp:100000,currentHp:100000,attack:30,offense:30,power:30,accuracy:1,evasion:0,defense:10,critChance:0};
  const seed='tree-channel-regression';

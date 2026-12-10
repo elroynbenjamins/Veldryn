@@ -20,6 +20,29 @@ export function projectConfirmedTreeEffectsV2(effects?:ConfirmedTreeEffectsV2){
   elementalDamage:{physical:bps('physicalDamageBps'),fire:bps('fireDamageBps'),ice:bps('iceDamageBps'),shadow:bps('shadowDamageBps'),arcane:bps('arcaneDamageBps'),nature:bps('natureDamageBps')},
   elementalResistance:{fire:bps('fireResistanceBps'),ice:bps('iceResistanceBps'),shadow:bps('shadowResistanceBps'),arcane:bps('arcaneResistanceBps'),nature:bps('natureResistanceBps')}};
 }
+/** Shared tree-only channel ceilings match the server allocation policy.
+ * Do not include gear or generic ability power a second time here. */
+export type TreeDamageChannelV2=keyof ReturnType<typeof projectConfirmedTreeEffectsV2>['elementalDamage'];
+export type TreeDamageChannelsV2=ReturnType<typeof projectConfirmedTreeEffectsV2>['elementalDamage'];
+export type TreeResistanceChannelsV2=ReturnType<typeof projectConfirmedTreeEffectsV2>['elementalResistance'];
+export function treeDamageMultiplierV2(channels:TreeDamageChannelsV2|undefined,channel:TreeDamageChannelV2){
+ return 1+clamp(channels?.[channel]??0,0,.15);
+}
+export function treeResistanceMultiplierV2(channels:TreeResistanceChannelsV2|undefined,channel:TreeDamageChannelV2){
+ return channel==='physical'?1:1-clamp(channels?.[channel]??0,0,.12);
+}
+/** Legacy launch-kit channel identities. V2 selected abilities must use their
+ * own authored damage effects, not infer their element from the class name. */
+export function legacyTechniqueChannelV2(id:string|undefined):TreeDamageChannelV2{
+ return id==='HX_CURSE'?'shadow':id==='SC_THUNDER'?'nature':'physical';
+}
+/** Ordinary hunts already use a budgeted skill share for their aggregate
+ * damage-led cadence. Apply typed bonuses to that share, without stacking
+ * physical and elemental multipliers on the same budget. */
+export function treeHuntOutputMultiplierV2(channels:TreeDamageChannelsV2,techniqueId:string|undefined,skillShare:number){
+ const share=clamp(skillShare,0,1);
+ return (1-share)*treeDamageMultiplierV2(channels,'physical')+share*treeDamageMultiplierV2(channels,legacyTechniqueChannelV2(techniqueId));
+}
 /** Provisional compatibility: only the incremental tree Speed is projected
  * against existing haste. Existing unallocated characters are unchanged.
  * Above 20% nominal speed, gains diminish by half; effective gain capped 50%. */

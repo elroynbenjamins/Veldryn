@@ -2,8 +2,10 @@ import {createCharacter,newGame,effectiveStats,startCombat,claimActivity,preview
 import {combatPowerRating,MAX_COMPANION_COMBAT_POWER_SHARE,redistributeCompanionCombatPower} from '../src/core/combat-power';
 import {unlockCombatCompanion,equipCombatCompanion} from '../src/core/combat-companions';
 import {equal,ok} from './account-test-helpers';
-import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2} from '../src/core/stat-tree-stat-projection-v2';
+import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTreeEffectsV2,treeHuntOutputMultiplierV2,treeDamageMultiplierV2,treeResistanceMultiplierV2} from '../src/core/stat-tree-stat-projection-v2';
 import {equipmentScreenModel} from '../src/core/equipment-screen';
+import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
+import {MONSTERS} from '../src/content/monsters';
 
 const oldSplit=redistributeCompanionCombatPower(7500,2500);
 equal(oldSplit.total,10000,'reweighting must never change total Combat Power');
@@ -109,3 +111,24 @@ ok(fed.character!.currentHp<=soloHuntEffectiveStats(fed).hp,'food respects proje
 const penetrationOnly=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',{...soloContext,projection:{...soloContext.projection,effects:{penetrationBps:2000}}});
 ok(activeCombatRuntimeProjection(penetrationOnly)!.killCycleSeconds<=activeCombatRuntimeProjection(baseHunt)!.killCycleSeconds,'tree penetration cannot slow the same hunt');
 console.log('PASS solo tree health cap and incremental penetration');
+
+const channelTree=projectConfirmedTreeEffectsV2({physicalDamageBps:1000,shadowDamageBps:1500,arcaneResistanceBps:1200});
+ok(Math.abs(treeHuntOutputMultiplierV2(channelTree.elementalDamage,'HX_CURSE',.35)-(1.10*.65+1.15*.35))<1e-10,'elemental technique receives its own budget share, never double multiplied');
+ok(Math.abs(treeHuntOutputMultiplierV2(channelTree.elementalDamage,'WF_SHOT',.33)-1.10)<1e-10,'physical class ignores shadow damage');
+equal(treeResistanceMultiplierV2(channelTree.elementalResistance,'physical'),1,'elemental resistance cannot reduce physical strikes');
+equal(treeResistanceMultiplierV2(channelTree.elementalResistance,'arcane'),.88,'matching resistance lowers the incoming channel');
+equal(treeResistanceMultiplierV2(channelTree.elementalResistance,'fire'),1,'unmatched resistance cannot lower the incoming channel');
+equal(treeDamageMultiplierV2(projectConfirmedTreeEffectsV2({physicalDamageBps:9999}).elementalDamage,'physical'),1.15,'damage capped by server allocation policy');
+equal(treeResistanceMultiplierV2(projectConfirmedTreeEffectsV2({iceResistanceBps:9999}).elementalResistance,'ice'),.88,'resistance capped by server allocation policy');
+equal(regionalHuntDamageChannel(MONSTERS.find(m=>m.id==='MOSS_RAT')!),'physical','martial hunt retains physical pressure');
+equal(regionalHuntDamageChannel(MONSTERS.find(m=>m.id==='FIELD_WISP')!),'arcane','wisp uses existing arcane identity');
+equal(regionalHuntDamageChannel(MONSTERS.find(m=>m.id==='VENOM_WEAVER')!),'nature','venom maps to the existing nature channel');
+const physicalHunt=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',{...soloContext,projection:{...soloContext.projection,effects:{physicalDamageBps:1500}}});
+const wrongChannelHunt=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',{...soloContext,projection:{...soloContext.projection,effects:{shadowDamageBps:1500,arcaneResistanceBps:1200}}});
+ok(activeCombatRuntimeProjection(physicalHunt)!.killCycleSeconds<=activeCombatRuntimeProjection(baseHunt)!.killCycleSeconds,'matching physical bonus cannot slow actual hunt cadence');
+equal(activeCombatRuntimeProjection(wrongChannelHunt),activeCombatRuntimeProjection(baseHunt),'irrelevant elemental channels preserve physical hunt cadence');
+equal(previewActivityReward(wrongChannelHunt,end),previewActivityReward(baseHunt,end),'irrelevant elemental channels preserve physical settlement');
+const physicalPreview=previewActivityReward(physicalHunt,end),physicalClaim=claimActivity(physicalHunt,end);
+equal(physicalClaim.reward.kills,physicalPreview.kills,'typed hunt preview and settlement use the same cadence');
+equal(physicalClaim.reward.endHp,physicalPreview.endHp,'typed hunt preview and settlement use the same HP calculation');
+console.log('PASS solo hunt typed damage, resistance limits and settlement parity');

@@ -3,14 +3,7 @@ import {random01} from './rng';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
 import type {ClassId} from './types';
-import type {projectConfirmedTreeEffectsV2} from './stat-tree-stat-projection-v2';
-
-type TreeDamageChannels=ReturnType<typeof projectConfirmedTreeEffectsV2>['elementalDamage'];
-type TreeResistanceChannels=ReturnType<typeof projectConfirmedTreeEffectsV2>['elementalResistance'];
-type TreeDamageChannel=keyof TreeDamageChannels;
-// The two elemental legacy hunt techniques follow their authored launch kit.
-// Other untyped strikes remain physical; selected V2 skills need their own binding.
-const legacyTechniqueChannel=(id:string|undefined):TreeDamageChannel=>id==='HX_CURSE'?'shadow':id==='SC_THUNDER'?'nature':'physical';
+import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
 export type StoryBossEventType=
   'battle_start'|'player_hit'|'player_miss'|'boss_hit'|'boss_miss'|'telegraph'|'phase'|'heal'|'class_skill'|'victory'|'defeat';
@@ -307,8 +300,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   const treePenetration=clamp(player.treePenetration??0,0,.2);
   const treeGuardPower=1+clamp(player.treeGuardAbilityPower??0,0,.5);
   const treeHealingFlat=clamp(player.treeHealingFlat??0,0,100);
-  const treeOutgoing=(channel:TreeDamageChannel)=>1+clamp(player.treeDamageChannels?.[channel]??0,0,1);
-  const treeIncoming=(channel:TreeDamageChannel)=>channel==='physical'?1:1-clamp(player.treeResistanceChannels?.[channel]??0,0,1);
+  const treeOutgoing=(channel:TreeDamageChannel)=>treeDamageMultiplierV2(player.treeDamageChannels,channel);
+  const treeIncoming=(channel:TreeDamageChannel)=>treeResistanceMultiplierV2(player.treeResistanceChannels,channel);
   const retaliation=clamp(player.treeRetaliation??0,0,.12);
   const retaliationHistory:Array<{atMs:number;amount:number}>=[];
   const hexPower=classId==='HEXWEAVER'?clamp(player.hexPotency??0,0,.05):0;
@@ -383,7 +376,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         // A skill strike is its own hit: offensive classes on cooldown, defensive
         // classes on the first landed strike after their guard or heal.
         if((offensive||skillStrikePending)&&bossHp>0&&skillStrikeCoeff>0){
-          const skillAmount=resolve(strikeDamage*skillStrikeCoeff*classScale*skillDamage*treeOutgoing(legacyTechniqueChannel(classAbility?.id)));
+          const skillAmount=resolve(strikeDamage*skillStrikeCoeff*classScale*skillDamage*treeOutgoing(legacyTechniqueChannelV2(classAbility?.id)));
           push({atMs:now+1,type:'player_hit',label:classAbility!.name,abilityId:classAbility!.id,skillKind:'damage',amount:skillAmount,critical});
         }
         skillStrikePending=false;

@@ -14,6 +14,7 @@ import {GameButton} from './GameButton';
 import {StatBar} from './StatBar';
 import {ItemArtwork} from './ItemArtwork';
 import {v33EquipmentMaterialLabel} from '../core/equipment-loot-v33';
+import {equipmentMaterialMetadataText} from '../i18n/equipment-metadata';
 import {equipmentColors,radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
@@ -92,7 +93,7 @@ export function MonsterMasteryPanel({state}:{state:GameState}){
          <ItemArtwork itemId={drop.itemId} size={34}/>
          <View style={styles.flex}>
           <Text style={styles.dropName}>{localized(item.name)}</Text>
-          <Text style={styles.dropMeta}>{(drop.chance*100).toFixed(2)}% · {drop.min}–{drop.max}{gearMaterial?' · '+label(gearMaterial):''}</Text>
+          <Text style={styles.dropMeta}>{(drop.chance*100).toFixed(2)}% · {drop.min}–{drop.max}{gearMaterial?' · '+(equipmentMaterialMetadataText(language,gearMaterial)??gearMaterial):''}</Text>
          </View>
         </View>;
        })}</View>

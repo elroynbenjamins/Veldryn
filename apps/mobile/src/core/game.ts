@@ -259,7 +259,10 @@ export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameStat
   if(!state.character||state.activity?.kind==='combat'||!Number.isFinite(nowMs))return state;
   const maxHp=effectiveStats(state).hp,currentHp=Math.max(1,Math.min(maxHp,state.character.currentHp));
   // Do not bank recovery at full HP, or apply an idle interval to later damage.
-  if(currentHp>=maxHp)return state.outOfCombatSinceMs===undefined&&state.outOfCombatRegenRemainder===undefined?state:{...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined};
+  if(currentHp>=maxHp){
+    if(state.character.currentHp===currentHp&&state.outOfCombatSinceMs===undefined&&state.outOfCombatRegenRemainder===undefined)return state;
+    return {...state,character:{...state.character,currentHp},outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined};
+  }
   // Legacy non-combat activities have a trusted settlement timestamp. For an
   // idle legacy save without a timestamp, begin at the first observation.
   const stored=state.outOfCombatSinceMs;
@@ -320,7 +323,7 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
  try{
   const prepared=boundaryReview?boundaryReview(JSON.parse(JSON.stringify(state)),{...next},nowMs,previousKind):state;
   if(boundaryReview&&(prepared.activity||prepared.character?.id!==settledCharacter.id||prepared.character?.classTraining))throw Error('queue_boundary_invalid_candidate');
-  const readiness=queuedActivityReadiness(prepared,next,allowAutoTravel);
+  const readiness=queuedActivityReadiness(prepared,next,allowAutoTravel,nowMs);
   if(!readiness.ready)throw new Error(readiness.blocker);
   const destination=activityQueueRegion(next);
   // The previous activity has already been settled before this call. Travel
@@ -372,7 +375,7 @@ function autoAdvanceActivityQueue(state:GameState,nowMs:number,source:ActiveActi
  }
  const next=tryStartNextQueuedActivity(state,nowMs,false,0,true,boundaryReview,source.kind);
  if(next.activity||!state.character.activityQueueCombatRecovery)return next;
- const safeIndex=state.character.activityQueue?.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false).ready)??-1;
+ const safeIndex=state.character.activityQueue?.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false,nowMs).ready)??-1;
  if(safeIndex>=0)return tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,source.kind);
  return source.kind!=='combat'?continueCompletedQueueActivity(next,nowMs,source,reward):next;
 }
@@ -387,7 +390,7 @@ function recoverCombatQueue(state:GameState,nowMs:number,reason:string,boundaryR
  const minimumFood=Math.max(state.settings.stopCombatWhenOutOfFood||rule?.stopIfOutOfFood?1:0,...(rule?.conditions.filter(row=>row.enabled&&row.kind==='food_below').map(row=>row.value+1)??[]));
  state={...state,character:{...state.character,activityQueueCombatRecovery:{needsHealing:reason.toLowerCase().includes('injured'),minimumFood}}};
  const queue=normalizeActivityQueue(state.character!.activityQueue,activityQueueCapacity(state));
- const safeIndex=queue.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false).ready);
+ const safeIndex=queue.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false,nowMs).ready);
  return safeIndex>=0?tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,'combat'):pauseActivityQueue(state,reason);
 }
 function pauseActivityQueue(state:GameState,reason:string){
@@ -1468,7 +1471,13 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   const petResult=applyCorePetCombatDrops(progressed,state.activity.targetId,reward.kills,`${state.character.id}:${state.activity.lastClaimAtMs}:${settledAtMs}`,undefined,(()=>{const candy=eventCandyWindow(state,'pet');return candy?{startsAtMs:candy.startsAtMs,endsAtMs:candy.endsAtMs,settlementStartsAtMs:state.activity.lastClaimAtMs,settlementEndsAtMs:settledAtMs}:undefined;})());
   progressed=petResult.state;
   const petReward:RewardBundle=petResult.drops.length?{...reward,petDrops:petResult.drops}:reward;
-  const finalState=recordCompanionActivity(progressed,'combat',state.activity.targetId,reward.kills,settledAtMs);
+  let finalState=recordCompanionActivity(progressed,'combat',state.activity.targetId,reward.kills,settledAtMs);
+  // Progression, mastery or expired preparation can change the final stat cap.
+  // Keep the settled HP within the new cap before a queued hunt can start.
+  if(finalState.character){
+    const currentHp=Math.max(1,Math.min(finalState.character.currentHp,effectiveStats(finalState).hp));
+    if(currentHp!==finalState.character.currentHp)finalState={...finalState,character:{...finalState.character,currentHp}};
+  }
   const plannedQueueAdvance=idleWindow.shouldStop&&!idleWindow.safety&&!reward.stoppedReason?.includes('injured')&&!reward.stoppedReason?.includes('Out of food');
   const queuedState=plannedQueueAdvance?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward,boundaryReview):shouldStop?(idleWindow.combatRecovery?recoverCombatQueue(finalState,combatStoppedAtMs,reward.stoppedReason??idleStopReason??'Combat recovery required.',boundaryReview):pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.')):finalState;
   // A combat stop can occur well before the player returns. Apply the recovery
@@ -1979,9 +1988,16 @@ export function equipNoviceSet(state:GameState):GameState{
   }
   // Full-state artwork has no independent cape or unrelated offhand overlay.
   for(const slot of ['cape','offhand'] as GearSlot[]){if(!set.slots.includes(slot)&&equipment[slot]){displace(slot);delete equipment[slot]}}
-  const inv=addBounded(next.inventory.stacks,entitlementStorageCapacity(next,'inventory'),replaced);
+  // Return displaced physical copies to the character's Gear pouch first.
+  // Keep the historical Inventory and Bank path when that pouch is full.
+  const remaining:ItemStack[]=[];
+  for(const stack of replaced){
+    const placed=tryStoreEquipmentInPouch(next,stack);
+    if(placed)next=placed;else remaining.push(stack);
+  }
+  const inv=addBounded(next.inventory.stacks,entitlementStorageCapacity(next,'inventory'),remaining);
   const bank=addBounded(next.bank.stacks,entitlementStorageCapacity(next,'bank'),inv.overflow);
-  if(bank.overflow.length)throw new Error('Free Inventory or Bank space for replaced equipment');
+  if(bank.overflow.length)throw new Error('Free Equipment Pouch, Inventory or Bank space for replaced equipment');
   next={...next,inventory:{...next.inventory,stacks:inv.stacks},bank:{...next.bank,stacks:bank.stacks},character:{...next.character!,equipment,equipmentInstanceIds}};
   if(auditCraftedGearOwnership(next).problems.length)throw new Error('Equipment identity conflict after set swap');
   next.character!.currentHp=Math.min(state.character.currentHp,effectiveStats(next).hp);

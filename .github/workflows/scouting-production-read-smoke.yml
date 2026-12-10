@@ -1,0 +1,29 @@
+name: Scouting production authenticated read smoke
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: scouting-production-read-smoke
+  cancel-in-progress: false
+jobs:
+  read:
+    if: github.ref == 'refs/heads/main'
+    environment: supabase-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check tools/scouting-production-read-smoke.mjs
+      - name: Verify the deployed Scouting endpoint with the dedicated QA identity
+        env:
+          CHOICE_PROD_QA_ACCOUNT_ID: ${{ secrets.CHOICE_PROD_QA_ACCOUNT_ID }}
+          CHOICE_PROD_QA_CHARACTER_ID: ${{ secrets.CHOICE_PROD_QA_CHARACTER_ID }}
+          CHOICE_PROD_QA_EMAIL: ${{ secrets.CHOICE_PROD_QA_EMAIL }}
+          CHOICE_PROD_QA_PASSWORD: ${{ secrets.CHOICE_PROD_QA_PASSWORD }}
+        run: node tools/scouting-production-read-smoke.mjs

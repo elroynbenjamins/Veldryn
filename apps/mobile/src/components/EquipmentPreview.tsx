@@ -166,7 +166,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     {onSell?<GameButton compact style={s.footerActionCell} title={gl('Sell copy')} icon={<EquipmentActionGlyph name="sell" color={C.warning}/>} tone="secondary" disabled={busy||!canSell} onLongPress={()=>setActionHint(gl('Sell copy'))} onPress={()=>{setActionHint('');onSell?.()}}/>:null}
     {onSalvage?<GameButton compact style={s.footerActionCell} title={gl('Salvage copy')} icon={<EquipmentActionGlyph name="salvage" color={C.dangerButtonText}/>} tone="danger" disabled={busy||!canSalvage} onLongPress={()=>setActionHint(gl('Salvage copy'))} onPress={()=>{setActionHint('');onSalvage?.()}}/>:null}
    </View>:null}
-   {!!actionHint?<Text accessibilityLiveRegion="polite" style={s.actionHint}>{actionHint}</Text>:null}
+   {!!actionHint?<Text accessibilityLiveRegion="polite" style={s.footerActionHint}>{actionHint}</Text>:null}
    {disposalBlocked?<EquipmentDisposalStatus compact sellAllowed={canSell} salvageAllowed={canSalvage} sellReason={sellBlockReason} salvageReason={salvageBlockReason}/>:null}
   </View>;
  return <GameModalSurface visible onClose={busy?()=>{}:onClose} dismissOnBackdrop={!busy} reduceMotion={state.settings.reduceMotion}
@@ -331,7 +331,7 @@ function makeStyles(C:ThemeColors){
   detail:{...typography.caption,color:C.text,lineHeight:18},
   footer:{flexShrink:0,borderTopWidth:1,borderTopColor:C.lineStrong,paddingTop:8,paddingBottom:3,gap:7,backgroundColor:E.panel},
   footerActionRow:{flexDirection:'row',gap:6,flexWrap:'wrap'},footerActionCell:{flex:1,minWidth:44,minHeight:44,paddingHorizontal:4},
-  actionHint:{...typography.caption,color:C.muted,textAlign:'center'},
+  footerActionHint:{...typography.caption,color:C.muted,textAlign:'center'},
 
   errorBox:{paddingVertical:12,gap:12},
   error:{...typography.caption,color:C.bad},

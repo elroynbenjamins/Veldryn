@@ -2,6 +2,7 @@ import type {SocialMessageKey} from './social';
 
 /** Player-facing Russian/Turkish Social, Guild and Dungeon copy. Unknown keys retain English fallback. */
 export const socialEarlyRows={
+  "Next room available in {seconds}s": ["Следующая комната доступна через {seconds} с","Sonraki oda {seconds} sn içinde açılacak"],
   "Minimize battle": ["Свернуть бой","Savaşı küçült"],
   "Guild XP": ["Опыт гильдии","Lonca XP"],
   "Guild Bank": ["Банк гильдии","Lonca bankası"],

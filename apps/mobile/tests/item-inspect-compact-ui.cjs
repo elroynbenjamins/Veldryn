@@ -68,9 +68,9 @@ assert(sheet.includes('compactHeader=width<390||effectiveTextScale>=1.25')&&cont
 assert(sheet.includes('scrollWholeSheet=width<345||height<650||effectiveTextScale>=1.25')&&sheet.includes('{scrollWholeSheet?header:null}')&&sheet.includes('{scrollWholeSheet?footer:null}')&&sheet.includes('{!scrollWholeSheet?footer:null}'),'Narrow, short or scaled layouts must scroll every control while normal layouts retain the fixed action footer');
 assert(sheet.includes('keyboardShouldPersistTaps="handled"'),'Action buttons remain reachable with the quantity keyboard open');
 assert(inventory.includes("inspectQuickButtonStacked:{flex:0,flexShrink:0,width:'100%'}"),'Stacked buttons must use intrinsic heights, not divide the available column space');
-assert((inventory.match(/stackInspectorActions&&s\.inspectQuickButtonStacked/g)||[]).length===4,'Material and gear disposal buttons must all use the non-shrinking stacked style');
+assert((inventory.match(/stackInspectorActions&&s\.inspectQuickButtonStacked/g)||[]).length===4,'Material and consumable controls retain non-shrinking stacked styles');
 assert(inventory.includes("inspectAmountLabelStacked:{flexBasis:'100%'}")&&inventory.includes("maxWidth:'100%',flexShrink:1,flexWrap:'wrap'"),'Long amount labels and scaled steppers must wrap within the available width');
-assert(pouch.includes("transferActionStacked:{flex:0,flexShrink:0,width:'100%'}")&&(pouch.match(/stackDetailActions&&s\.transferActionStacked/g)||[]).length===4,'All four gear pouch action cells must use intrinsic heights when stacked');
+assert(pouch.includes('<EquipmentActionRow scope=')&&['inventory','bank','sell','salvage'].every(glyph=>pouch.includes("glyph:'"+glyph+"'")),'Gear Pouch shows all four directly accessible glyph actions');
 
 // Stackable resources must inherit the toolbar amount and use one clamped value for both actions.
 assert(inventory.includes('setInspectQuantity(stack.instanceId?1:transferAmount(stack.quantity,quantity))'),'Opening a stack must inherit the selected amount, including All, without changing exact-copy actions');
@@ -80,6 +80,10 @@ assert(materialQuick.includes('keyboardType="number-pad" selectTextOnFocus')&&ma
 assert(materialQuick.includes('disabled={inventoryBusyLabel!==null||!inspectAmountValid}')&&materialQuick.includes('!inspectAmountValid||inspectLocked||inspectFavorite||goalProtection.has(inspected.id)'),'Blank amounts must disable transfers and sales without bypassing protection');
 assert(materialQuick.includes('amount=inspectAmount')&&materialQuick.includes('quantity:inspectAmount')&&materialQuick.includes('itemVendorSellGold(inspected)*inspectAmount'),'Transfer, sale confirmation and gold preview must share the same clamped amount');
 
+const stackActions=inventory.slice(inventory.indexOf("hasLegacyStack&&inspected.type!=='material'&&inspected.type!=='gear'?<View"),inventory.indexOf('    {legacyStackIndex>=0'));
+assert(stackActions.includes("kind:carried?'sell':'bank_sell'")&&stackActions.includes('quantity:inspectAmount'),'Inventory and Bank stack sales require confirmation for the displayed amount');
+assert(stackActions.includes('goalProtection.has(inspected.id)')&&stackActions.includes('!inspectAmountValid'),'Stack actions retain protection and amount validation');
+assert(!stackActions.includes('onBankSell('),'Bank stack inspection cannot bypass the confirmation handler');
 const quickStart=inventory.indexOf("inspected?.type==='gear'?<View style={s.inspectQuickActions}>");
 assert(quickStart>=0,'Equipment must expose quick actions outside the secondary actions drawer');
 const quick=inventory.slice(quickStart,inventory.indexOf('const inspectActions',quickStart));
@@ -87,9 +91,9 @@ assert(quick.includes("gl('Compare & Equip')")&&quick.includes("gl('To Bank')")&
 assert(quick.includes("type:'gear_move'")&&quick.includes('inspectedGearReceiptId??null'),'Quick actions must use the resolved exact-copy identity, never an arbitrary first receipt');
 const secondary=inventory.slice(inventory.indexOf('const inspectActions'),inventory.indexOf('if(equipmentPouchOpen)'));
 assert(!secondary.includes('Compare stats')&&!secondary.includes('favoriteSet.has(inspected.id)?gt("Remove favorite")'),'Do not duplicate primary compare or header favorite controls');
-assert(secondary.includes('equipmentCopyDisposalDecision')===false && inventory.includes('inspectedCopySalvage?.allowed')&&inventory.includes('disposalActions={inspectDisposalActions}'),'Do not bypass existing copy-level disposal permissions');
+assert(secondary.includes('equipmentCopyDisposalDecision')===false && inventory.includes('inspectedCopySalvage?.allowed')&&inventory.includes('<EquipmentActionRow scope='),'Do not bypass existing copy-level disposal permissions');
 assert(inventory.includes('setCopyPending({instanceId:selectedCopy.id,method:\'salvage\''),'Salvage must still confirm the selected instance');
-assert(pouch.includes("p('Compare & Equip')")&&pouch.includes("p('To Bank')")&&pouch.includes("p('To Inventory')")&&pouch.includes('disposalActions={selected?'),'Gear Pouch must show transfers together and disposal buttons below them');
+assert(pouch.includes("p('Compare & Equip')")&&pouch.includes("p('To Bank')")&&pouch.includes("p('To Inventory')")&&pouch.includes('<EquipmentActionRow scope='),'Gear Pouch uses a single action row below Compare & Equip');
 assert(pouch.includes('salvageCandidate?.eligible')&&pouch.includes('startSalvage([salvageCandidate.id])'),'Gear pouch disposal must validate the exact selected copy');
 assert(disposal.includes('if(compact)return reasons.length?')&&disposal.includes('equipmentDisposalExplanation(reason)'),'Compact warnings must show real reasons, not duplicate readiness boxes');
 for(const label of ['Details & sources']){

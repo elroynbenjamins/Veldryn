@@ -25,7 +25,7 @@ assert.ok(section.includes("gt('To Bank')")&&section.includes("gt('Sell')"),'Too
 assert.ok(!section.includes('Equip copy')&&!section.includes('Sell copy'),'No copy jargon on tool action buttons');
 assert.ok(section.includes('copy.id')&&section.includes('instanceId:copy.id'),'Each action must target a specific physical tool');
 assert.ok(section.includes('goalProtection.has(copy.itemId)'),'Do not sell protected target resources');
-assert.ok(inventory.includes('stackInspectorActions&&s.toolActionRowStacked')&&inventory.includes('toolActionButtonStacked:{flex:0,width:'),'Large text/narrow screens need full-width touch targets');
+assert.ok(inventory.includes('<EquipmentActionRow scope={copy.id}')&&inventory.includes('toolActionRow:{gap:6'),'Large text/narrow screens need full-width touch targets');
 assert.ok(inventory.includes('hasLegacyStack&&inspectedToolDef')&&inventory.includes("gt('Tier base · No bonus roll')"),'Legacy tools retain tier speed without fabricating a roll');
 
 // Only the exact active copy is tagged Equipped. Other carried copies
@@ -41,7 +41,7 @@ assert.ok(inventory.includes('gatheringToolPercent(equippedSameTierSpeed??0)'),'
 assert.ok(inventory.includes("gt('Tool roll record unavailable · no bonus is assumed.')"),'An unreadable active roll must not be fabricated');
 assert.ok(section.includes("color:rarityMeta(copy.rarity).color"),'Use the verified rarity to accent the bonus stat');
 assert.ok(section.includes("disabled={!onCommand||inventoryBusyLabel!==null||isEquipped}"),'Equipped copy must not re-equip');
-assert.ok(section.includes("disabled={!onCommand||inventoryBusyLabel!==null||isEquipped} onPress={()=>void beginInventorySubmission('Moving tool to Bank…'"),'Active tool cannot be moved to Bank from this sheet');
+assert.ok(section.includes("disabled:!onCommand||inventoryBusyLabel!==null||isEquipped,onPress:()=>void beginInventorySubmission('Moving tool to Bank…'"),'Active tool cannot be moved to Bank from this sheet');
 assert.ok(section.includes('isEquipped||lockedSet.has(copy.itemId)||favoriteSet.has(copy.itemId)||goalProtection.has(copy.itemId)'), 'Active, locked, favorited and goal-protected copies cannot be sold');
 assert.ok(inventory.includes("rarityMeta(equippedSameTierCopy.rarity).label")&&inventory.includes("equippedSameTierCopy.quality"),'Equipped comparison must show verified rarity and quality');
 

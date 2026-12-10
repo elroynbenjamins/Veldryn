@@ -358,6 +358,12 @@ function verifiedGameplaySkillSelection(){
  assert.equal(profile.selectedIds.length,1);
  assert.ok(profile.direct.every(a=>a.id.startsWith('WF_SHOT')));
  assert.deepEqual(compileGameplayCompactSkillsV2('WAYFINDER',1,{...early,activeSkills:[]}).direct,[]);
+ const dawn={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
+ const dawnProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',1,dawn);
+ assert.equal(dawnProfile.direct.length,0);
+ assert.ok(dawnProfile.support?.some(a=>a.id.startsWith('DK_HEAL')&&a.effects.some(e=>e.kind==='heal')));
+ const guard={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:ironwarden:oathwall',variantId:'v2:skill:ironwarden:oathwall:stone_oath'}],talentRanks:{},signaturePassiveIds:[]};
+ assert.ok(compileGameplayCompactSkillsV2('IRONWARDEN',1,guard).support?.some(a=>a.effects.some(e=>e.kind==='shield')));
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function main(){

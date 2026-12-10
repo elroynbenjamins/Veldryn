@@ -6,7 +6,7 @@ import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTree
 import {equipmentScreenModel} from '../src/core/equipment-screen';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,resolveCompactSupportV2,compactSupportCooldownsV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 
 const oldSplit=redistributeCompanionCombatPower(7500,2500);
@@ -183,3 +183,20 @@ ok(directPlan.cycleSeconds<emptyDirect.cycleSeconds,'selected direct damage chan
 const boostedDirect=regionalHuntPlan({...huntOptions,treeDamage:projectConfirmedTreeEffectsV2({natureDamageBps:1500}).elementalDamage});
 ok(boostedDirect.cycleSeconds<=directPlan.cycleSeconds,'matching selected damage type affects actual kill plan');
 console.log('PASS compact selected direct strikes, cooldown and deterministic replay');
+
+const supportProfile:CompactSkillProfileV2={version:COMPACT_SKILL_VERSION_V2,classId:'WAYFINDER',selectedIds:['TEST_SHIELD_HEAL'],direct:[],support:[{id:'TEST_SHIELD_HEAL',name:'Selected Guard',cooldownMs:6000,priority:10,condition:'below50',effects:[{kind:'shield',coeff:2},{kind:'heal',coeff:1}]}],unresolved:[]};
+const supportInput={atMs:1000,hp:80,maxHp:200,incoming:30,baseHealing:0,healingBase:10,healingMultiplier:1,shieldBase:8,shieldMultiplier:1};
+const supportCast=resolveCompactSupportV2(supportProfile,{},supportInput)!;
+equal(supportCast.blocked,16,'shield prevents actual incoming HP damage');
+equal(supportCast.damage,14,'incoming damage reduced once');
+equal(supportCast.healing,10,'direct heal restores only available HP');
+equal(resolveCompactSupportV2(supportProfile,{}, {...supportInput,incoming:0}),undefined,'no support proc from zero damage');
+equal(resolveCompactSupportV2(supportProfile,{}, {...supportInput,hp:200,incoming:10}),undefined,'threshold conditions respected');
+equal(resolveCompactSupportV2(supportProfile,{}, {...supportInput,hp:5,incoming:50})!.healing,0,'heal cannot revive a lethal strike');
+const supportSaved=JSON.parse(JSON.stringify({[supportCast.skill.id]:supportCast.readyAtMs}));
+const supportReload=compactSupportCooldownsV2(supportProfile,supportSaved,2000);
+equal(resolveCompactSupportV2(supportProfile,supportReload,{...supportInput,atMs:2000}),undefined,'partial claim cannot refresh the selected support cooldown');
+equal(resolveCompactSupportV2(supportProfile,supportReload,{...supportInput,atMs:7000})!.blocked,16,'support cooldown reopens at exact boundary');
+ok(resolveCompactSupportV2(supportProfile,{}, {...supportInput,shieldMultiplier:1.5})!.blocked>supportCast.blocked,'Ability Power improves actual shield prevention');
+ok(resolveCompactSupportV2(supportProfile,{}, {...supportInput,healingMultiplier:1.5})!.healing>supportCast.healing,'Ability Power improves actual healing');
+console.log('PASS selected support damage prevention, actual restoration, thresholds and persisted cooldowns');

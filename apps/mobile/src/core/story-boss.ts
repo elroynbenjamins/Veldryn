@@ -2,7 +2,7 @@ import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
-import {assertCompactSkillsV2,compactReadySkillV2,compactStrikeScaleV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactSkillsV2,compactReadySkillV2,compactStrikeScaleV2,resolveCompactSupportV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
 import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
@@ -297,6 +297,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   const classId=Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES,player.classId)?player.classId as ClassId:undefined;
   const compactSkills=player.compactSkills?assertCompactSkillsV2(player.compactSkills,player.classId):undefined;
   const compactReadyAt=new Map<string,number>();
+  const compactSupportReady:CompactSupportCooldownsV2={};
   const classAbility=!compactSkills&&classId?HUNT_CLASS_TECHNIQUES[classId]:undefined;
   const classRank=Number.isFinite(player.classSkillLevel)?Math.max(1,Math.min(100,Math.floor(player.classSkillLevel!))):1;
   const classScale=1+.3*(classRank-1)/99;
@@ -425,10 +426,15 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         prevented=incoming-amount;
         fortressFollowup=false;
       }
+      const support=compactSkills?resolveCompactSupportV2(compactSkills,compactSupportReady,{atMs:now,hp:playerHp,maxHp:playerMaxHp,incoming:amount,baseHealing:0,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap,shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5))}):undefined;
+      if(support){amount=support.damage;compactSupportReady[support.skill.id]=support.readyAtMs;}
       const actualHpLost=Math.min(playerHp,amount);
       playerHp=Math.max(0,playerHp-amount);
       push({atMs:now,type:'boss_hit',label,abilityId,amount,critical});
-      if(defensive){
+      if(support){
+        if(support.blocked>0)push({atMs:now+1,type:'class_skill',label:support.skill.name,abilityId:support.skill.id,skillKind:'shield',amount:support.blocked});
+        if(playerHp>0&&support.healing>0){const healed=Math.min(playerMaxHp-playerHp,support.healing);playerHp+=healed;push({atMs:now+2,type:'class_skill',label:support.skill.name,abilityId:support.skill.id,skillKind:'heal',amount:healed});}
+      }else if(defensive){
         // Heals restore a share of the hit taken (Dawnkeeper) or of the damage
         // the guard prevented (Dreadguard, Stonecaller; already ability-scaled).
         const healBudget=kit!.heal?Math.floor(amount*Math.min(1.5,kit!.heal*classScale*classHealingScale*ap))+Math.floor(treeHealingFlat*ap)

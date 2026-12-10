@@ -230,6 +230,12 @@ async function main(){
  assert.ok(compactBattle.events.some(e=>e.type==='player_hit'&&e.abilityId==='SK2_HEARTSEEKER:v2:0'),'selected compact ability resolves actual boss HP damage');
  assert.ok(!compactBattle.events.some(e=>e.abilityId==='WF_SHOT'),'legacy ability does not execute with a selected compact build');
  assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:JSON.parse(JSON.stringify(compact))},seed),compactBattle);
+ const supportSelection={specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
+ const healerProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,supportSelection);
+ const healer={...durable,classId:'DAWNKEEPER',maxHp:100000,currentHp:40000,attack:100,compactSkills:healerProfile};
+ const healerBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,healer,'compact-healer');
+ assert.ok(healerBattle.events.some(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('DK_HEAL')&&(e.amount??0)>0),'actual selected healing is applied in the story engine');
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,JSON.parse(JSON.stringify(healer)),'compact-healer'),healerBattle);
  const compactRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1});
  const compactStart=await compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-skill'});
  assert.deepEqual(reservations.get(compactStart.receiptId).player.storyBossSnapshot.compactSkills,compact);

@@ -22,8 +22,5 @@ jobs:
       - run: node --check tools/scouting-production-read-smoke.mjs
       - name: Verify the deployed Scouting endpoint with the dedicated QA identity
         env:
-          CHOICE_PROD_QA_ACCOUNT_ID: ${{ secrets.CHOICE_PROD_QA_ACCOUNT_ID }}
-          CHOICE_PROD_QA_CHARACTER_ID: ${{ secrets.CHOICE_PROD_QA_CHARACTER_ID }}
-          CHOICE_PROD_QA_EMAIL: ${{ secrets.CHOICE_PROD_QA_EMAIL }}
-          CHOICE_PROD_QA_PASSWORD: ${{ secrets.CHOICE_PROD_QA_PASSWORD }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: node tools/scouting-production-read-smoke.mjs

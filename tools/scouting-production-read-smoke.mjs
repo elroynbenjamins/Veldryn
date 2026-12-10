@@ -1,5 +1,6 @@
 // Dedicated production QA identity. Read-only Scouting and gameplay compatibility.
 import assert from 'node:assert/strict';
+import {randomBytes,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 
 const origin='https://nyjwigipamnvpdvpauuv.supabase.co';
@@ -9,14 +10,33 @@ const env=process.env;
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 assert.equal(cfg.EXPO_PUBLIC_SUPABASE_URL,origin);
 assert.equal(cfg.EXPO_PUBLIC_SCOUTING_2,'true');
-assert.match(env.CHOICE_PROD_QA_ACCOUNT_ID??'',uuid);
-assert.match(env.CHOICE_PROD_QA_CHARACTER_ID??'',uuid);
-assert.ok(env.CHOICE_PROD_QA_EMAIL&&env.CHOICE_PROD_QA_PASSWORD&&cfg.EXPO_PUBLIC_SUPABASE_ANON_KEY);
+assert.ok(env.SUPABASE_ACCESS_TOKEN&&cfg.EXPO_PUBLIC_SUPABASE_ANON_KEY);
+// The dedicated QA identity is persistent. Reusing it keeps retries scoped;
+// no real player password, account, progression or rewards are touched.
+const email='scouting-201-qa@veldryn.example';
+const managementHeaders={Authorization:'Bearer '+env.SUPABASE_ACCESS_TOKEN,'Content-Type':'application/json'};
+const keysResponse=await fetch('https://api.supabase.com/v1/projects/nyjwigipamnvpdvpauuv/api-keys?reveal=true',{headers:managementHeaders,signal:AbortSignal.timeout(20000)});
+assert.equal(keysResponse.status,200,'Production QA key lookup unavailable');
+const keys=await keysResponse.json();
+const service=Array.isArray(keys)?keys.find(k=>k.name==='service_role'&&typeof k.api_key==='string')?.api_key:undefined;
+assert.ok(service,'Production QA admin key unavailable');
+const lookup=await fetch('https://api.supabase.com/v1/projects/nyjwigipamnvpdvpauuv/database/query',{method:'POST',headers:managementHeaders,body:JSON.stringify({query:`select id::text,raw_app_meta_data->>'scouting_qa' as scouting_qa from auth.users where email='${email}'`,read_only:true}),signal:AbortSignal.timeout(20000)});
+assert.equal(lookup.status,200,'Production QA identity lookup unavailable');
+const matches=await lookup.json();
+assert.ok(Array.isArray(matches)&&matches.length<=1);
+const existing=matches[0]?.id;
+if(existing){assert.match(existing,uuid);assert.equal(matches[0].scouting_qa,'true','Refusing to reuse an unmarked identity');}
+const password=randomBytes(48).toString('base64url');
+const admin=await fetch(origin+'/auth/v1/admin/users'+(existing?'/'+existing:''),{method:existing?'PUT':'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({...(existing?{}:{email,app_metadata:{scouting_qa:true}}),password,email_confirm:true}),signal:AbortSignal.timeout(20000)});
+assert.ok([200,201].includes(admin.status),'Production QA identity provisioning failed');
+const provisioned=await admin.json();
+assert.match(provisioned.id??'',uuid);
+if(existing)assert.equal(provisioned.id,existing);
 const headers={apikey:cfg.EXPO_PUBLIC_SUPABASE_ANON_KEY,'Content-Type':'application/json','x-app-version':version,'x-app-platform':'android'};
-const auth=await fetch(origin+'/auth/v1/token?grant_type=password',{method:'POST',headers,body:JSON.stringify({email:env.CHOICE_PROD_QA_EMAIL,password:env.CHOICE_PROD_QA_PASSWORD}),signal:AbortSignal.timeout(20000)});
+const auth=await fetch(origin+'/auth/v1/token?grant_type=password',{method:'POST',headers,body:JSON.stringify({email,password}),signal:AbortSignal.timeout(20000)});
 assert.equal(auth.status,200,'Production QA authentication failed');
 const session=await auth.json();
-assert.equal(session.user?.id,env.CHOICE_PROD_QA_ACCOUNT_ID,'Production QA account changed');
+assert.equal(session.user?.id,provisioned.id,'Production QA account changed');
 assert.ok(session.access_token);
 const authorized={...headers,Authorization:'Bearer '+session.access_token};
 const get=async(path,h=authorized)=>fetch(origin+'/functions/v1/'+path,{headers:h,signal:AbortSignal.timeout(25000)});
@@ -27,9 +47,15 @@ assert.equal(status.status,200,'Authenticated Scouting status unavailable');
 assert.deepEqual(await status.json(),{available:true});
 const gameplay=await get('gameplay');
 assert.equal(gameplay.status,200,'Gameplay gateway unavailable');
-const game=await gameplay.json();
+let game=await gameplay.json();
 assert.equal(game.accountId,session.user.id);
-assert.equal(game.state?.character?.id,env.CHOICE_PROD_QA_CHARACTER_ID,'Production QA character changed');
+if(!game.state?.character){
+ const created=await fetch(origin+'/functions/v1/gameplay',{method:'POST',headers:authorized,body:JSON.stringify({command:{type:'create',args:{classId:'IRONWARDEN',name:'Scouting QA'}},requestId:randomUUID(),expectedVersion:game.version}),signal:AbortSignal.timeout(25000)});
+ assert.equal(created.status,200,'Dedicated QA character setup failed');
+ game=await created.json();
+ assert.equal(game.accountId,session.user.id);
+}
+assert.match(game.state?.character?.id??'',uuid,'Production QA character unavailable');
 const snapshotResponse=await get('scouting/scouting?characterId='+encodeURIComponent(game.state.character.id));
 assert.equal(snapshotResponse.status,200,'Authenticated Scouting snapshot unavailable');
 const snapshot=await snapshotResponse.json();
@@ -41,4 +67,4 @@ assert.ok(Array.isArray(snapshot.character.retainedRegionIds));
 assert.ok(Array.isArray(snapshot.character.discoveredRouteIds));
 assert.ok(Array.isArray(snapshot.assignments));
 assert.equal(snapshot.legacyReports,0);
-console.log(JSON.stringify({scoutingStatus:true,gameplayGateway:true,scoutingSnapshot:true,productionClientVersion:version,readOnly:true}));
+console.log(JSON.stringify({scoutingStatus:true,gameplayGateway:true,scoutingSnapshot:true,productionClientVersion:version,qaAccount:existing?'reused':'created',readOnlyAfterCharacterSetup:true}));

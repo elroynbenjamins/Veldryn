@@ -14,7 +14,7 @@ const state:GameState={...base,character:{...base.character!,id:'c1'},skills,exp
 const legacy=captureLegacyScoutingRoster('a',state,1000),account=migrateAccountExploration('a',legacy,state);
 assert.equal(ACCOUNT_EXPLORATION_RELEASED,false);
 assert.equal(account.xp,totalXpAtLevel(20)+totalXpAtLevel(10));assert.equal(account.level,levelFromXp(account.xp));
-assert.equal(characterSlotSkillTotal2Review(state),accountSkillLevel(state)-30);
+assert.equal(characterSlotSkillTotal2Review(state,account),accountSkillLevel(state)-30+account.level);
 assert.equal(unlockedCharacterSlots2Review(state,account),unlockedCharacterSlots(state));
 assert.equal(migrateAccountExploration('a',legacy,state,account),account);
 assert.throws(()=>migrateAccountExploration('a',[legacy[0],legacy[0]],state),/invalid_legacy_snapshot/);

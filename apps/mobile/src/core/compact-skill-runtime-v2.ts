@@ -1,28 +1,32 @@
 /** Versioned, server-compiled subset of authored Skills 2.0 for the compact
- * idle and story engines. Direct strikes and reactive direct support in this candidate.
- * No claim that timed effects, resource spends, reactive passives or capstones run
+ * idle and story engines. Direct and periodic damage/restoration, and encounter shields.
+ * No claim that all buff/debuff effects, resource spends, reactive passives or capstones run
  * here; production activation remains off until those mechanics are ready. */
 import {treeDamageMultiplierV2,type TreeDamageChannelsV2,type TreeDamageChannelV2} from './stat-tree-stat-projection-v2';
 import type {ClassId} from './types';
 const VERSION='compact-direct-skills-v2-20261210' as const;
 export type CompactDamageV2={coeff:number;channel:TreeDamageChannelV2};
-export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;damage:readonly CompactDamageV2[]};
-export type CompactSupportEffectV2={kind:'heal'|'shield';coeff:number;belowHpPct?:number;bonus?:number};
+export type CompactDotV2=CompactDamageV2&{durationMs:number;tickMs:number};
+export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;damage:readonly CompactDamageV2[];dots?:readonly CompactDotV2[]};
+export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
 export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[]};
-export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];selectedIds:readonly string[];unresolved:readonly string[]};
+export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;selectedIds:readonly string[];unresolved:readonly string[]};
 export const COMPACT_SKILL_VERSION_V2=VERSION;
 const channels=new Set(['physical','fire','ice','shadow','arcane','nature']);
+const validTiming=(duration:unknown,tick:unknown)=>typeof duration==='number'&&Number.isSafeInteger(duration)&&duration>=500&&duration<=60000&&typeof tick==='number'&&Number.isSafeInteger(tick)&&tick>=500&&tick<=duration&&Math.floor(duration/tick)<=60;
 const safeId=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_:-]{1,128}$/.test(v)&&!['constructor','prototype','__proto__'].includes(v);
 export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:string){
  if(!profile||profile.version!==VERSION||profile.classId!==classId||!Array.isArray(profile.direct)||profile.direct.length>3||!Array.isArray(profile.selectedIds)||profile.selectedIds.length>3||new Set(profile.selectedIds).size!==profile.selectedIds.length||!profile.selectedIds.every(safeId)||!Array.isArray(profile.unresolved)||profile.unresolved.length>32||!profile.unresolved.every(x=>typeof x==='string'&&x.length<=160))throw Error('invalid_compact_skill_profile');
  if(new Set(profile.direct.map(x=>x.id)).size!==profile.direct.length)throw Error('invalid_compact_skill_profile');
  for(const s of profile.direct){
-  if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||!Number.isFinite(s.priority)||!Array.isArray(s.damage)||!s.damage.length||s.damage.length>8||s.damage.some((e:CompactDamageV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)))throw Error('invalid_compact_skill_profile');
+  if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||!Number.isFinite(s.priority)||!Array.isArray(s.damage)||(!s.damage.length&&!s.dots?.length)||s.damage.length>8||s.damage.some((e:CompactDamageV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)))throw Error('invalid_compact_skill_profile');
+  if(s.dots!==undefined&&(!Array.isArray(s.dots)||s.dots.length>8||s.dots.some((e:CompactDotV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||!validTiming(e.durationMs,e.tickMs))))throw Error('invalid_compact_dot');
  }
+ if(profile.timedSupport!==undefined&&profile.timedSupport!==true)throw Error('invalid_compact_support_profile');
  if(profile.support!==undefined){
   if(!Array.isArray(profile.support)||profile.support.length+profile.direct.length>3||new Set([...profile.direct,...profile.support].map(s=>s.id)).size!==profile.direct.length+profile.support.length)throw Error('invalid_compact_support_profile');
   for(const s of profile.support){
-   if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||!Number.isFinite(s.priority)||!['always','below50','below80','threatened'].includes(s.condition)||!Array.isArray(s.effects)||!s.effects.length||s.effects.length>8||s.effects.some((e:CompactSupportEffectV2)=>!['heal','shield'].includes(e.kind)||!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||e.belowHpPct!==undefined&&(!Number.isFinite(e.belowHpPct)||e.belowHpPct<0||e.belowHpPct>.75)||e.bonus!==undefined&&(!Number.isFinite(e.bonus)||e.bonus<0||e.bonus>.4)))throw Error('invalid_compact_support_profile');
+   if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||!Number.isFinite(s.priority)||!['always','below50','below80','threatened'].includes(s.condition)||!Array.isArray(s.effects)||!s.effects.length||s.effects.length>8||s.effects.some((e:CompactSupportEffectV2)=>!['heal','shield','hot'].includes(e.kind)||e.kind==='hot'&&(!profile.timedSupport||!validTiming(e.durationMs,e.tickMs))||!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||e.belowHpPct!==undefined&&(!Number.isFinite(e.belowHpPct)||e.belowHpPct<0||e.belowHpPct>.75)||e.bonus!==undefined&&(!Number.isFinite(e.bonus)||e.bonus<0||e.bonus>.4)))throw Error('invalid_compact_support_profile');
   }
  }
  return profile;
@@ -42,7 +46,8 @@ export function compactStrikeScaleV2(skill:CompactSkillV2|undefined,channels:Tre
 
 /** A support cast answers a real incoming strike. Cooldowns use the persisted
  * absolute activity clock; only an applied benefit consumes a cooldown.
- * Shields here absorb this strike only, not a future multi-hit shield pool.
+ * With timedSupport, unused shields persist for the current encounter and
+ * HoTs are scheduled independently. Older candidate snapshots retain one-hit shields.
  * Support skills with mixed damage effects remain explicitly unresolved. */
 export type CompactSupportCooldownsV2=Record<string,number>;
 export function compactSupportCooldownsV2(profile:CompactSkillProfileV2,raw:CompactSupportCooldownsV2|undefined,atMs:number):CompactSupportCooldownsV2{
@@ -63,16 +68,84 @@ export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Re
   if(atMs+1e-5<(readyAt[skill.id]??0))continue;
   if(skill.condition==='below50'&&prospective>=.5||skill.condition==='below80'&&prospective>=.8)continue;
   const bonus=(e:CompactSupportEffectV2,fraction:number)=>1+(e.belowHpPct!==undefined&&fraction<e.belowHpPct?e.bonus??0:0);
-  // One-hit reactive shield, with a bounded compact-HP conversion. A future
-  // persistent shield pool and duration engine must replace this approximation.
+  // Bound the shield grant in the compact HP model, independently of
+  // how much of it is used by this first incoming strike.
   const shieldBudget=skill.effects.filter(e=>e.kind==='shield').reduce((n,e)=>n+Math.max(0,input.shieldBase)*e.coeff*bonus(e,before)*Math.max(0,input.shieldMultiplier),0);
-  const blocked=Math.min(incoming,maxHp*.35,shieldBudget);
+  const granted=Math.min(maxHp*.35,shieldBudget),blocked=Math.min(incoming,granted);
   const damage=incoming-blocked,after=hp-damage;
   const healBudget=skill.effects.filter(e=>e.kind==='heal').reduce((n,e)=>n+Math.max(0,input.healingBase)*e.coeff*bonus(e,Math.max(0,after/maxHp))*Math.max(0,input.healingMultiplier),0);
   // Base companion/other restoration is credited first. No revival, over-heal,
   // or healing from an attack that never happened.
   const healing=after>0?Math.max(0,Math.min(maxHp-after-Math.max(0,input.baseHealing),maxHp*.35,healBudget)):0;
-  if(blocked>1e-6||healing>1e-6)return {skill,blocked,damage,healing,readyAtMs:atMs+skill.cooldownMs};
+  const hots=profile.timedSupport&&after>0&&after+Math.max(0,input.baseHealing)+healing<maxHp?skill.effects.flatMap((e,index)=>e.kind==='hot'?[{id:skill.id,name:skill.name,index,amount:Math.min(maxHp*.35,Math.max(0,input.healingBase)*e.coeff*Math.max(0,input.healingMultiplier)),nextAtMs:atMs+e.tickMs!,endAtMs:atMs+e.durationMs!,tickMs:e.tickMs!}]:[]).filter(e=>e.amount>0):[];
+  if(blocked>1e-6||healing>1e-6||hots.length)return {skill,blocked,damage,healing,remainingShield:profile.timedSupport?granted-blocked:0,hots,readyAtMs:atMs+skill.cooldownMs};
  }
  return undefined;
+}
+
+/** Deterministic periodic queue. Recasts refresh the same authored effect
+ * rather than multiplying copies; different effects retain distinct ticks.
+ * Only caller-owned encounter state is mutated, never the saved snapshot. */
+export type CompactPeriodicV2={id:string;name:string;index:number;amount:number;nextAtMs:number;endAtMs:number;tickMs:number};
+export function compactApplyPeriodicV2(queue:CompactPeriodicV2[],entries:readonly CompactPeriodicV2[]){
+ for(const e of entries){
+  if(e.amount<=0)continue;
+  const old=queue.findIndex(x=>x.id===e.id&&x.index===e.index);
+  if(old>=0)queue.splice(old,1);
+  queue.push({...e});
+ }
+}
+export function compactNextTickAtV2(queue:readonly CompactPeriodicV2[]){
+ return queue.reduce((min,e)=>Math.min(min,e.nextAtMs),Infinity);
+}
+export function compactPopTickV2(queue:CompactPeriodicV2[],throughMs:number){
+ const at=compactNextTickAtV2(queue);
+ if(at>throughMs+1e-6)return undefined;
+ const row=queue.filter(e=>e.nextAtMs===at).sort((a,b)=>a.id.localeCompare(b.id)||a.index-b.index)[0];
+ if(!row)return undefined;
+ const result={id:row.id,name:row.name,atMs:row.nextAtMs,amount:row.amount};
+ row.nextAtMs+=row.tickMs;
+ if(row.nextAtMs>row.endAtMs+1e-6)queue.splice(queue.indexOf(row),1);
+ return result;
+}
+export function compactDotEntriesV2(skill:CompactSkillV2,atMs:number,basicDamage:number,channels:TreeDamageChannelsV2|undefined,modifier=1):CompactPeriodicV2[]{
+ return (skill.dots??[]).map((e,index)=>({id:skill.id,name:skill.name,index,amount:Math.max(0,basicDamage*e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*modifier),nextAtMs:atMs+e.tickMs,endAtMs:atMs+e.durationMs,tickMs:e.tickMs}));
+}
+export type CompactTimedSupportStateV2={shields:{id:string;name:string;remaining:number}[];hots:CompactPeriodicV2[]};
+export function compactTimedSupportStateV2(profile:CompactSkillProfileV2,raw:CompactTimedSupportStateV2|undefined,atMs:number):CompactTimedSupportStateV2{
+ if(raw===undefined)return {shields:[],hots:[]};
+ if(!raw||!Array.isArray(raw.shields)||!Array.isArray(raw.hots)||raw.shields.length>3||raw.hots.length>24)throw Error('invalid_compact_timed_support_state');
+ const ids=new Set<string>(),keys=new Set<string>();
+ for(const s of raw.shields){
+  const skill=profile.support?.find(x=>x.id===s.id);
+  if(!skill||skill.name!==s.name||!skill.effects.some(e=>e.kind==='shield')||ids.has(s.id)||!Number.isFinite(s.remaining)||s.remaining<=0)throw Error('invalid_compact_shield_state');
+  ids.add(s.id);
+ }
+ for(const e of raw.hots){
+  const skill=profile.support?.find(x=>x.id===e.id),effect=skill?.effects[e.index],key=e.id+':'+e.index;
+  if(!skill||skill.name!==e.name||effect?.kind!=='hot'||e.tickMs!==effect.tickMs||!Number.isFinite(e.amount)||e.amount<=0||!Number.isFinite(e.nextAtMs)||!Number.isFinite(e.endAtMs)||e.nextAtMs<atMs-1||e.nextAtMs>e.endAtMs+1e-6||e.endAtMs>atMs+60001||keys.has(key))throw Error('invalid_compact_hot_state');
+  keys.add(key);
+ }
+ return {shields:raw.shields.map(x=>({...x})),hots:raw.hots.map(x=>({...x}))};
+}
+/** Shields are credited only when damage is actually absorbed. Aggregate
+ * unspent shield is capped at 35% of compact max HP, not multiplied by slots. */
+export function compactAbsorbShieldsV2(state:CompactTimedSupportStateV2,incoming:number,maxHp:number){
+ let remaining=Math.max(0,incoming),budget=Math.max(0,maxHp*.35);
+ const blocked:{id:string;name:string;amount:number}[]=[];
+ for(const shield of state.shields){
+  shield.remaining=Math.min(shield.remaining,budget);budget-=shield.remaining;
+  const amount=Math.min(remaining,shield.remaining);
+  if(amount>0){blocked.push({id:shield.id,name:shield.name,amount});shield.remaining-=amount;remaining-=amount;}
+ }
+ state.shields=state.shields.filter(s=>s.remaining>1e-6);
+ return {damage:remaining,blocked};
+}
+export function compactStoreSupportV2(state:CompactTimedSupportStateV2,response:NonNullable<ReturnType<typeof resolveCompactSupportV2>>,maxHp:number){
+ if(response.remainingShield>0){
+  const room=Math.max(0,maxHp*.35-state.shields.reduce((n,s)=>n+s.remaining,0)),amount=Math.min(room,response.remainingShield);
+  const old=state.shields.find(s=>s.id===response.skill.id);
+  if(amount>0){if(old)old.remaining+=amount;else state.shields.push({id:response.skill.id,name:response.skill.name,remaining:amount});}
+ }
+ compactApplyPeriodicV2(state.hots,response.hots);
 }

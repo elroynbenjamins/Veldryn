@@ -1,6 +1,6 @@
 import {random01} from './rng';
 import {balanceZone} from './balance-zone';
-import {compactReadySkillV2,compactStrikeScaleV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
 import type {HuntActiveAbility} from './hunt-active-abilities';
 
@@ -67,18 +67,29 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   const strikes:RegionalHuntStrike[]=[];
   let enemyHp=monsterHp,finishSeconds=searchSeconds+interval;
   const skillReadyAt=new Map<string,number>();
+  const dots:CompactPeriodicV2[]=[];
   // A genuinely undergeared player keeps attacking for as long as needed.
   // The bound comfortably exceeds the maximum authored early-region HP even
   // with the minimum hit chance; there is never a fabricated killing strike.
   for(let i=0;i<10000;i++){
     const atSeconds=round(searchSeconds+(i+1)*interval);
+    // Tick before a simultaneous new cast; a lethal tick ends the actual
+    // encounter at its own timestamp, not at the following basic swing.
+    let tick;
+    while(enemyHp>0&&(tick=compactPopTickV2(dots,atSeconds*1000))){
+      const damage=Math.min(enemyHp,Math.max(1,Math.round(tick.amount)));
+      enemyHp-=damage;finishSeconds=tick.atMs/1000;
+      strikes.push({actor:'player',atSeconds:finishSeconds,damage,critical:false,activeAbility:{source:'class',id:tick.id,name:tick.name,kind:'damage',amount:damage}});
+    }
+    if(enemyHp<=0)break;
     const landed=random01(seed+':accuracy',i)<clamp(options.hitChance,.55,.99);
     const critical=landed&&random01(seed+':critical',i)<clamp(options.critChance,0,.65);
     const spread=.9+random01(seed+':variance',i)*.2;
     const skill=options.compactSkills?compactReadySkillV2(options.compactSkills,skillReadyAt,atSeconds*1000):undefined;
     if(skill)skillReadyAt.set(skill.id,atSeconds*1000+skill.cooldownMs);
     const scale=options.compactSkills?compactStrikeScaleV2(skill,options.treeDamage,options.abilityPower??0):1;
-    const damage=landed?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier,1,3):1)*scale))):0;
+    const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier,1,3):1)*scale))):0;
+    if(skill&&landed&&enemyHp>damage)compactApplyPeriodicV2(dots,compactDotEntriesV2(skill,atSeconds*1000,options.playerHit,options.treeDamage));
     // Preserve the resolved swing even when the accuracy roll fails. A miss
     // is a zero-damage playback event, never a fabricated hit or extra time.
     strikes.push({actor:'player',atSeconds,damage,critical,...(landed?{}:{missed:true}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});

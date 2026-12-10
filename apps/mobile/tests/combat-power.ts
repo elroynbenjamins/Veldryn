@@ -6,7 +6,7 @@ import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTree
 import {equipmentScreenModel} from '../src/core/equipment-screen';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,resolveCompactSupportV2,compactSupportCooldownsV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactAbsorbShieldsV2,compactStoreSupportV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 
 const oldSplit=redistributeCompanionCombatPower(7500,2500);
@@ -200,3 +200,28 @@ equal(resolveCompactSupportV2(supportProfile,supportReload,{...supportInput,atMs
 ok(resolveCompactSupportV2(supportProfile,{}, {...supportInput,shieldMultiplier:1.5})!.blocked>supportCast.blocked,'Ability Power improves actual shield prevention');
 ok(resolveCompactSupportV2(supportProfile,{}, {...supportInput,healingMultiplier:1.5})!.healing>supportCast.healing,'Ability Power improves actual healing');
 console.log('PASS selected support damage prevention, actual restoration, thresholds and persisted cooldowns');
+
+const dotProfile:CompactSkillProfileV2={...directProfile,direct:[{...directProfile.direct[0],damage:[],dots:[{coeff:.7,channel:'nature',durationMs:4000,tickMs:1000}]}]};
+const dotPlan=regionalHuntPlan({...huntOptions,monsterHp:100,compactSkills:dotProfile});
+const dotTicks=dotPlan.strikes.filter(x=>x.activeAbility?.id==='TEST_SHOT');
+ok(dotTicks.length>0,'DoT applies actual timed damage');
+equal(dotPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0),100,'DoT kill cannot over-award enemy HP');
+const queue:CompactPeriodicV2[]=[];
+compactApplyPeriodicV2(queue,compactDotEntriesV2(dotProfile.direct[0],1000,30,undefined));
+equal(compactPopTickV2(queue,1999),undefined,'no early DoT tick');
+equal(compactPopTickV2(queue,2000)?.amount,30,'first DoT tick uses authored coefficient');
+compactApplyPeriodicV2(queue,compactDotEntriesV2(dotProfile.direct[0],2500,30,undefined));
+equal(queue.length,1,'recast refreshes rather than duplicates DoT');
+equal(compactPopTickV2(queue,3000),undefined,'recast replaces pending tick schedule');
+const timedProfile:CompactSkillProfileV2={...supportProfile,timedSupport:true,support:[{...supportProfile.support![0],effects:[{kind:'shield',coeff:4},{kind:'hot',coeff:1,durationMs:3000,tickMs:1000}]}]};
+const timedCast=resolveCompactSupportV2(timedProfile,{}, {...supportInput,incoming:10})!;
+const timed=compactTimedSupportStateV2(timedProfile,undefined,1000);
+compactStoreSupportV2(timed,timedCast,200);
+equal(timed.shields[0].remaining,22,'unused shield capacity survives the first hit');
+const restoredTimed=compactTimedSupportStateV2(timedProfile,JSON.parse(JSON.stringify(timed)),1500);
+equal(compactAbsorbShieldsV2(restoredTimed,15,200).damage,0,'remaining shield prevents a subsequent hit after reload');
+equal(restoredTimed.shields[0].remaining,7,'only actual absorption consumes the pool');
+equal(compactPopTickV2(restoredTimed.hots,1999),undefined,'HoT cannot heal before first tick');
+equal(compactPopTickV2(restoredTimed.hots,2000)?.amount,10,'HoT has actual scheduled restorative output');
+equal(compactPopTickV2(restoredTimed.hots,2000),undefined,'same elapsed tick cannot be consumed twice');
+console.log('PASS timed skill refresh, exact enemy HP, persisted shield absorption and periodic recovery');

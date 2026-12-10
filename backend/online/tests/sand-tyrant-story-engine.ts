@@ -236,6 +236,10 @@ async function main(){
  const healerBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,healer,'compact-healer');
  assert.ok(healerBattle.events.some(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('DK_HEAL')&&(e.amount??0)>0),'actual selected healing is applied in the story engine');
  assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,JSON.parse(JSON.stringify(healer)),'compact-healer'),healerBattle);
+ const periodicSelection={specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:sunthread',variantId:'v2:skill:dawnkeeper:sunthread:golden_thread'}],talentRanks:{},signaturePassiveIds:[]};
+ const hotProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,periodicSelection);
+ const hotBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...healer,compactSkills:hotProfile},'compact-hot');
+ assert.ok(hotBattle.events.some(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('DK_HOT')&&(e.amount??0)>0),'periodic healing executes in the story engine');
  const compactRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1});
  const compactStart=await compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-skill'});
  assert.deepEqual(reservations.get(compactStart.receiptId).player.storyBossSnapshot.compactSkills,compact);

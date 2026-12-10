@@ -2,7 +2,7 @@ import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
-import {assertCompactSkillsV2,compactReadySkillV2,compactStrikeScaleV2,resolveCompactSupportV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactSkillsV2,compactReadySkillV2,compactStrikeScaleV2,resolveCompactSupportV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
 import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
@@ -298,6 +298,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   const compactSkills=player.compactSkills?assertCompactSkillsV2(player.compactSkills,player.classId):undefined;
   const compactReadyAt=new Map<string,number>();
   const compactSupportReady:CompactSupportCooldownsV2={};
+  const timedSupport:CompactTimedSupportStateV2={shields:[],hots:[]};
+  const compactDots:CompactPeriodicV2[]=[];
   const classAbility=!compactSkills&&classId?HUNT_CLASS_TECHNIQUES[classId]:undefined;
   const classRank=Number.isFinite(player.classSkillLevel)?Math.max(1,Math.min(100,Math.floor(player.classSkillLevel!))):1;
   const classScale=1+.3*(classRank-1)/99;
@@ -354,6 +356,26 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
 
   let now=0;
   while(now<maxDurationMs&&bossHp>0&&playerHp>0){
+    // Timed effects are real scheduled actions. Heal first on equal timestamps,
+    // then damage, then ordinary swings; never process beyond the time limit.
+    const nextHotAt=compactNextTickAtV2(timedSupport.hots),nextDotAt=compactNextTickAtV2(compactDots);
+    const tickAt=Math.min(nextHotAt,nextDotAt);
+    if(tickAt<=Math.min(nextPlayerAt,nextBossAt,maxDurationMs)){
+      now=tickAt;
+      if(nextHotAt<=nextDotAt){
+        const tick=compactPopTickV2(timedSupport.hots,now)!;
+        const amount=Math.min(playerMaxHp-playerHp,tick.amount);
+        if(amount>0){playerHp+=amount;push({atMs:now,type:'class_skill',label:tick.name,abilityId:tick.id,skillKind:'heal',amount});}
+      }else{
+        const tick=compactPopTickV2(compactDots,now)!;
+        const gate=mode==='story'&&phase===1?phase2GateHp:mode==='story'&&phase===2?phase3GateHp:0;
+        const amount=Math.min(bossHp-gate,Math.max(1,Math.round(tick.amount*(now<phaseWardUntilMs?.86+.14*treePenetration:1))));
+        if(amount>0){bossHp-=amount;push({atMs:now,type:'player_hit',label:tick.name,abilityId:tick.id,skillKind:'damage',amount});}
+        if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
+        else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
+      }
+      continue;
+    }
     if(nextPlayerAt<=nextBossAt){
       now=nextPlayerAt;
       const selected=compactSkills?compactReadySkillV2(compactSkills,compactReadyAt,now):undefined;
@@ -378,8 +400,14 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
           bossHp=nextBossHp;
           return dealt;
         };
-        const amount=resolve(strikeDamage*plainStrikeScale*(compactSkills?compactStrikeScaleV2(selected,player.treeDamageChannels,clamp(player.gearAbilityDamage??0,0,.5))*(selected?ap:1):treeOutgoing('physical')));
-        push({atMs:now,type:'player_hit',label:selected?.name??(critical?'Critical strike!':'Strike'),abilityId:selected?.id??'PLAYER_STRIKE',...(selected?{skillKind:'damage' as const}:{}),amount,critical});
+        const scale=compactSkills?compactStrikeScaleV2(selected,player.treeDamageChannels,clamp(player.gearAbilityDamage??0,0,.5))*(selected?ap:1):treeOutgoing('physical');
+        if(scale>0){
+          const amount=resolve(strikeDamage*plainStrikeScale*scale);
+          push({atMs:now,type:'player_hit',label:selected?.name??(critical?'Critical strike!':'Strike'),abilityId:selected?.id??'PLAYER_STRIKE',...(selected?{skillKind:'damage' as const}:{}),amount,critical});
+        }
+        // A DoT snapshots the noncritical, pre-phase-ward strike basis;
+        // phase ward is evaluated at the real tick, not twice at cast.
+        if(selected&&bossHp>0)compactApplyPeriodicV2(compactDots,compactDotEntriesV2(selected,now,base*player.damageMultiplier*(1+hexPower)*plainStrikeScale/bossResilience,player.treeDamageChannels,ap));
         // A skill strike is its own hit: offensive classes on cooldown, defensive
         // classes on the first landed strike after their guard or heal.
         if((offensive||skillStrikePending)&&bossHp>0&&skillStrikeCoeff>0){
@@ -426,11 +454,14 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         prevented=incoming-amount;
         fortressFollowup=false;
       }
+      const absorbed=compactSkills?.timedSupport?compactAbsorbShieldsV2(timedSupport,amount,playerMaxHp):undefined;
+      if(absorbed)amount=absorbed.damage;
       const support=compactSkills?resolveCompactSupportV2(compactSkills,compactSupportReady,{atMs:now,hp:playerHp,maxHp:playerMaxHp,incoming:amount,baseHealing:0,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap,shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5))}):undefined;
-      if(support){amount=support.damage;compactSupportReady[support.skill.id]=support.readyAtMs;}
+      if(support){amount=support.damage;compactSupportReady[support.skill.id]=support.readyAtMs;if(compactSkills?.timedSupport)compactStoreSupportV2(timedSupport,support,playerMaxHp);}
       const actualHpLost=Math.min(playerHp,amount);
       playerHp=Math.max(0,playerHp-amount);
       push({atMs:now,type:'boss_hit',label,abilityId,amount,critical});
+      for(const block of absorbed?.blocked??[])push({atMs:now+1,type:'class_skill',label:block.name,abilityId:block.id,skillKind:'shield',amount:block.amount});
       if(support){
         if(support.blocked>0)push({atMs:now+1,type:'class_skill',label:support.skill.name,abilityId:support.skill.id,skillKind:'shield',amount:support.blocked});
         if(playerHp>0&&support.healing>0){const healed=Math.min(playerMaxHp-playerHp,support.healing);playerHp+=healed;push({atMs:now+2,type:'class_skill',label:support.skill.name,abilityId:support.skill.id,skillKind:'heal',amount:healed});}

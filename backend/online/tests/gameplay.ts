@@ -364,6 +364,10 @@ function verifiedGameplaySkillSelection(){
  assert.ok(dawnProfile.support?.some(a=>a.id.startsWith('DK_HEAL')&&a.effects.some(e=>e.kind==='heal')));
  const guard={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:ironwarden:oathwall',variantId:'v2:skill:ironwarden:oathwall:stone_oath'}],talentRanks:{},signaturePassiveIds:[]};
  assert.ok(compileGameplayCompactSkillsV2('IRONWARDEN',1,guard).support?.some(a=>a.effects.some(e=>e.kind==='shield')));
+ const thread={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:wither'}],talentRanks:{},signaturePassiveIds:[]};
+ assert.ok(compileGameplayCompactSkillsV2('HEXWEAVER',1,thread).direct.some(a=>a.dots?.length),'authored Black Thread periodic effect is compiled');
+ const sunthread={...dawn,activeSkills:[{skillId:'v2:skill:dawnkeeper:sunthread',variantId:'v2:skill:dawnkeeper:sunthread:golden_thread'}]};
+ assert.ok(compileGameplayCompactSkillsV2('DAWNKEEPER',1,sunthread).support?.some(a=>a.effects.some(e=>e.kind==='hot')),'authored Sunthread restoration ticks are compiled');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function main(){

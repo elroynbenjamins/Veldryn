@@ -35,10 +35,10 @@ assert.ok(processingRecipeDef('EQ2_PROCESS_GREENWOOD_PLANK'),'planks are a proce
 assert.ok(ALCHEMY_RECIPES.some(r=>r.output.itemId==='EQ2_WISP_POLISH'),'alchemy components are brewable');
 
 // 2. Pieces and recipes: every live catalogue piece is gear; every craftable live piece has a Forge recipe.
-// Set-less armour and jewellery stay design-only: no item, no recipe.
+// Set-less armour and jewellery were removed from the pinned launch catalogue: no item, no recipe.
 const LIVE_PIECES=LAUNCH_CATALOGUE_PIECES_V2.filter(p=>isEq2LivePiece({slot:p[3],setId:p[6]}));
 const DESIGN_ONLY=LAUNCH_PIECES_V2.filter(p=>!isEq2LivePiece({slot:p[3],setId:p[6]}));
-assert.equal(DESIGN_ONLY.length,75);
+assert.equal(DESIGN_ONLY.length,0);
 for(const [id,,,slot,,classRestriction,setId] of DESIGN_ONLY){
  assert.ok(!setId&&!classRestriction&&slot!=='weapon'&&slot!=='offhand');
  assert.ok(!ITEMS.some(i=>i.id===id),'design-only piece is not an item: '+id);

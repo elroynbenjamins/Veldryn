@@ -1,3 +1,4 @@
+import {EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES} from './equipment-v2-shared-offhand-recipes';
 import type {LaunchPieceTupleV2} from './equipment-v2-launch-preview-types';
 import {LAUNCH_PIECES_V2 as DESIGN_PIECES_V2} from './equipment-v2-launch-preview.generated';
 import {EQUIPMENT_V2_CLASS_ALT_WEAPONS} from './equipment-v2-catalog';
@@ -27,4 +28,10 @@ const ALT_WEAPON_PIECES_V2:readonly LaunchPieceTupleV2[]=DESIGN_PIECES_V2.flatMa
  ] as LaunchPieceTupleV2];
 });
 
-export const LAUNCH_CATALOGUE_PIECES_V2:readonly LaunchPieceTupleV2[]=[...DESIGN_PIECES_V2,...ALT_WEAPON_PIECES_V2];
+/** Candidate release branch only; activation requires the full PR and Edge parity.
+ * Legacy item and recipe IDs remain registered for existing copies and reserved jobs.
+ */
+const SHARED_OFFHAND_PIECES_V2:readonly LaunchPieceTupleV2[]=EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES.map(p=>[
+ p.id,p.name,p.tier,'offhand','all',null,null,null,p.tier===5?'craft_candidate':'t1_t4_craft_review',p.wearLevel,p.recipe,p.classRestrictions,
+]);
+export const LAUNCH_CATALOGUE_PIECES_V2:readonly LaunchPieceTupleV2[]=[...DESIGN_PIECES_V2,...ALT_WEAPON_PIECES_V2,...SHARED_OFFHAND_PIECES_V2];

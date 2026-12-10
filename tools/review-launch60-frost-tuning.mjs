@@ -45,7 +45,7 @@ const summary=profiles.map(profile=>{
   totalWins:rows.reduce((s,r)=>s+r.wins,0),totalCases:rows.length*seeds.length,
   medianDamageVictoryMs:damage[Math.floor(damage.length/2)]??null,byClass};
 });
-console.log(JSON.stringify({status:'REVIEW_ONLY_NOT_APPROVED',releaseBalanceApproved:false,gearPolicy,setEffectsEnabled:false,profiles,seedCount:5,
+console.log(JSON.stringify({status:'REVIEW_ONLY_NOT_APPROVED',releaseBalanceApproved:false,gearPolicy,setEffectsEnabled:false,potionProfile:'none',potionConfig:null,profiles,seedCount:5,
  allocatedCases:profiles.length*seeds.length*162,commonQ75Cases:profiles.length*seeds.length*54,
  robustDefinition:'Same fixed Q75 common specialization and path wins at least 4/5 deterministic seeds without healing potions (retired for story bosses).',
  summary,limits:'Synthetic role baselines, candidate gear, no live acquisition/roll authority; seed outcomes are not population probabilities. No automatic profile selection or boss stat changes.'},null,2));

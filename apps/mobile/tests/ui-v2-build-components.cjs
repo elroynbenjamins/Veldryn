@@ -13,7 +13,8 @@ assert.match(skills,/setResourceOpen\(false\)/);assert.match(skills,/compact&&s.
 assert.match(skills,/hint=\{'Refund '\+node\}/);assert.match(skills,/hint=\{'Add '\+node\}/);
 assert.match(skills,/const renderSkills=\(\)=><View style=\{s.section\}>\s*\{renderActionBar\(\)\}/,'the action bar and class resource lead the Skills tab');
 assert.match(editor,/<TabsV2<'skills'\|'talents'>/);assert.match(editor,/<DisclosureV2 title="Variants"/);
-assert.match(editor,/disabled=\{blocked\|\|!dirty\|\|issues.length>0\}/);
+assert.match(editor,/const dirty=JSON\.stringify\(draft\)!==JSON\.stringify\(initial\),blocked=busy\|\|locked\|\|needsRecovery/);
+assert.match(editor,/disabled=\{blocked\|\|\(!creating&&!dirty\)\|\|issues\.length>0\}/,'existing builds require changes; new builds may use valid defaults; both respect locks and validation');
 assert.match(editor,/onSave\(draft\)/);assert.match(editor,/onRecover/);
 assert.match(loadout,/accessibilityRole="progressbar"/);assert.match(loadout,/expectedRevision:view.revision/);
 // SkillsV2PreviewScreen is routed live by Equipment 2.0; the rest stay out.

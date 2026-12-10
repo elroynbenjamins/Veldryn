@@ -20,8 +20,8 @@ function resolveCategory(next:{kind:'combat'|'gathering';id:string}):ActivityLoa
 
 /** Settle earned rewards before replacing or stopping an activity. Pure and atomic.
  * When auto-switch is enabled and the target category has a bound loadout, applies it. */
-export function transitionActivity(state:GameState,nowMs:number,next?:{kind:'combat'|'gathering';id:string;tacticId?:CombatTacticId;goalId?:HuntGoalId}){
-  const claimed=claimActivity(state,nowMs);
+export function transitionActivity(state:GameState,nowMs:number,next?:{kind:'combat'|'gathering';id:string;tacticId?:CombatTacticId;goalId?:HuntGoalId},soloTree?:import('./stat-tree-stat-projection-v2').SoloHuntTreeContextV2){
+  const claimed=claimActivity(state,nowMs,undefined,undefined,soloTree);
   let stopped=stopActivity(claimed.state,nowMs);
   if(next&&stopped.character?.activityLoadoutAutoSwitch){
     const category=resolveCategory(next);
@@ -37,7 +37,7 @@ export function transitionActivity(state:GameState,nowMs:number,next?:{kind:'com
     }
   }
   const updated=next
-    ?next.kind==='combat'?startCombat(stopped,next.id,nowMs,next.tacticId??'balanced',next.goalId??'open'):startGathering(stopped,next.id,nowMs)
+    ?next.kind==='combat'?startCombat(stopped,next.id,nowMs,next.tacticId??'balanced',next.goalId??'open',soloTree):startGathering(stopped,next.id,nowMs)
     :stopped;
   return {state:updated,reward:claimed.reward};
 }

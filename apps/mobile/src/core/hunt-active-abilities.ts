@@ -48,7 +48,7 @@ export interface HuntActiveAbility {
  * Equipped Ability Damage increases only the shifted class-technique portion.
  */
 export function huntActiveDamageEvents(events:readonly HuntHit[],input:{
- classId:ClassId;classSkillLevel:number;abilityDamageBonus?:number;
+ classId:ClassId;classSkillLevel:number;abilityDamageBonus?:number;skipLegacyClass?:boolean;
  combatStartedAtMs:number;encounterStartedAtMs:number;cycleSeconds:number;
  companion?:{id:string;name:string;abilityId:string;abilityName:string;role:'damage'|'tank'|'support';contributionPct:number;cooldownSeconds:number};
 }):HuntHit[]{
@@ -59,7 +59,7 @@ export function huntActiveDamageEvents(events:readonly HuntHit[],input:{
  // The damage classes have different deterministic hit patterns, not a
  // universal finisher with nine renamed labels. No extra enemy HP is removed.
  // Defensive and restorative classes cast from genuine incoming-hit events.
- if(landed.length>=2&&classPulse!==undefined){
+ if(!input.skipLegacyClass&&landed.length>=2&&classPulse!==undefined){
   const eligible=landed.filter(hit=>timeOf(hit,input.encounterStartedAtMs,input.cycleSeconds)>=classPulse-1e-3);
   const first=landed[0],last=landed[landed.length-1];
   const penultimate=landed[landed.length-2];

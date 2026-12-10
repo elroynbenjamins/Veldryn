@@ -1,0 +1,41 @@
+name: Production choice client validation
+on:
+  push:
+    branches: [fix/2-0-1-production-choice-save-client]
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'backend/**'
+      - 'tools/test-choice-production-client.mjs'
+      - '.github/workflows/production-choice-client-validation.yml'
+permissions:
+  contents: read
+concurrency:
+  group: production-choice-client-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Install backend dependencies imported by mobile choice validation
+        run: pnpm --dir backend install --frozen-lockfile --prefer-offline
+      - run: node --experimental-strip-types tools/test-choice-production-client.mjs
+      - run: pnpm --dir apps/mobile typecheck
+      - run: node apps/mobile/tests/ui-v2-build-components.cjs
+      - run: pnpm --dir apps/mobile exec expo export --platform android --output-dir .choice-production-client-export
+        env:
+          EXPO_NO_DOTENV: '1'
+          EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE: 'true'

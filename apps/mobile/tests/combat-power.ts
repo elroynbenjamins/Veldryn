@@ -1,10 +1,18 @@
-import {createCharacter,newGame} from '../src/core/game';
+import {createCharacter,newGame,effectiveStats,startCombat,claimActivity,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,eatFood,soloHuntEffectiveStats} from '../src/core/game';
 import {earlyLevelBaseStatScale} from '../src/core/early-level-scaling';
 import {classScaledPower,classScaledRating} from '../src/core/class-stat-identity';
 import {characterTotalXpAtLevel,legacyCharacterLevelFromXp} from '../src/core/progression';
 import {combatPowerRating,MAX_COMPANION_COMBAT_POWER_SHARE,redistributeCompanionCombatPower} from '../src/core/combat-power';
 import {unlockCombatCompanion,equipCombatCompanion} from '../src/core/combat-companions';
 import {equal,ok} from './account-test-helpers';
+import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTreeEffectsV2,treeHuntOutputMultiplierV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2} from '../src/core/stat-tree-stat-projection-v2';
+import {equipmentScreenModel} from '../src/core/equipment-screen';
+import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
+import {MONSTERS} from '../src/content/monsters';
+import {COMPACT_SKILL_VERSION_V2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {regionalHuntPlan} from '../src/core/ordinary-hunt';
+import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
+import type {GameState} from '../src/core/types';
 
 const oldSplit=redistributeCompanionCombatPower(7500,2500);
 equal(oldSplit.total,10000,'reweighting must never change total Combat Power');
@@ -51,3 +59,279 @@ for(const level of [1,6,25,60]){
 }
 
 console.log('PASS: Combat Power rating reweights companion to at most 18%, preserves total, and reconciles breakdown');
+
+const original=JSON.stringify(state);
+const baselineStats=effectiveStats(state);
+equal(JSON.stringify(effectiveStats(state,{})),JSON.stringify(baselineStats),'empty tree must preserve all existing stats');
+equal(JSON.stringify(effectiveStats(state,{attackFlat:0})),JSON.stringify(baselineStats),'zero allocation must preserve all existing stats');
+equal(JSON.stringify(combatPowerRating(state,{})),JSON.stringify(withCompanion),'empty tree must preserve CP and breakdown');
+const effects={attackFlat:10,maxHpFlat:20,defenseFlat:5};
+const projected=effectiveStats(state,effects);
+equal(projected.attack,baselineStats.attack+10,'confirmed tree adds attack exactly once');
+equal(projected.hp,Math.ceil(baselineStats.hp+20),'confirmed tree adds HP exactly once');
+equal(projected.defense,baselineStats.defense+5,'confirmed tree adds defense exactly once');
+const treeRating=combatPowerRating(state,effects);
+ok(treeRating.total>withCompanion.total,'positive primary stats increase CP');
+ok((treeRating.rows.find(row=>row.id==='stat_tree')?.value??0)>0,'tree gains attributed separately');
+equal(treeRating.rows.reduce((sum,row)=>sum+row.value,0),treeRating.total,'tree and companion rows reconcile');
+equal(JSON.stringify(state),original,'confirmed stats are a pure projection, not a save mutation');
+let rejected=false;try{effectiveStats(state,{unknownStat:1});}catch{rejected=true;}
+ok(rejected,'unknown server effect key is rejected');
+console.log('PASS: confirmed tree stat and CP projection, zero allocation parity and save immutability');
+
+const displayScope={accountId:'owner',characterId:state.character!.id,gameRevision:7};
+const display={...displayScope,buildRevision:3,effects};
+const readback=confirmedTreeDisplayEffectsV2(display,displayScope);
+ok(readback,'same revision authenticated projection accepted');
+equal(equipmentScreenModel(state,readback).stats.attack,projected.attack,'character screen adds the same confirmed attack');
+equal(equipmentScreenModel(state,readback).stats.maxHp,projected.hp,'character screen uses the projected max HP');
+equal(equipmentScreenModel(state,readback).stats.defense,projected.defense,'character screen uses projected defense');
+equal(combatPowerRating(state,readback).total,treeRating.total,'character screen CP uses the same effects');
+for(const mismatch of [{...displayScope,accountId:'other'},{...displayScope,characterId:'other'},{...displayScope,gameRevision:8}]){
+ equal(confirmedTreeDisplayEffectsV2(display,mismatch),undefined,'reject foreign or stale projection');
+}
+equal(confirmedTreeDisplayEffectsV2({...display,effects:{unknownStat:1}},displayScope),undefined,'reject malformed effects');
+equal(confirmedTreeDisplayEffectsV2(null,displayScope),undefined,'empty server build has no tree effects');
+equal(JSON.stringify(state),original,'display path does not alter saved base stats');
+console.log('PASS revision-scoped character stat and CP readback');
+
+const soloBase=createCharacter(newGame(0),'WAYFINDER','Hunt Tree');
+soloBase.account.longTermAccountScopeId='hunt-owner';
+const soloEffects={attackFlat:100,maxHpFlat:50,defenseFlat:25,accuracyFlat:84,damageReductionBps:800};
+const soloContext={activeFromMs:1000,projection:{accountId:'hunt-owner',characterId:soloBase.character!.id,gameRevision:7,buildRevision:1,effects:soloEffects}};
+const legacyHunt=startCombat(soloBase,'MOSS_RAT',500,'balanced','open',soloContext);
+equal(legacyHunt.activity?.soloHuntTreeV2,undefined,'no allocation applied to a pre-cutover hunt');
+const baseHunt=startCombat(soloBase,'MOSS_RAT',1000);
+const treeHunt=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',soloContext);
+equal(soloHuntTreeEffectsV2(treeHunt),soloEffects,'new hunt freezes the allocation');
+equal(soloHuntTreeEffectsV2(baseHunt),undefined,'legacy start remains unchanged');
+const frozen=JSON.parse(JSON.stringify(treeHunt)) as typeof treeHunt;
+equal(soloHuntTreeEffectsV2(frozen),soloEffects,'offline reload preserves frozen effects');
+ok(activeCombatRuntimeProjection(frozen)!.playerHitChance>=activeCombatRuntimeProjection(baseHunt)!.playerHitChance,'hunt uses projected accuracy');
+ok(activeCombatRuntimeProjection(frozen)!.killCycleSeconds<activeCombatRuntimeProjection(baseHunt)!.killCycleSeconds,'hunt throughput uses tree attack');
+equal(activeCombatHitProjection(frozen,1000)?.playerMaxHp,effectiveStats(frozen,soloEffects).hp,'live hit replay uses frozen max HP');
+const end=1000+120000;
+const preview=previewActivityReward(frozen,end),settled=claimActivity(frozen,end);
+equal(settled.reward.kills,preview.kills,'offline settlement agrees with preview kills');
+equal(settled.reward.endHp,preview.endHp,'offline settlement agrees with preview HP');
+ok(settled.reward.kills>0,'fixture completes real encounters');
+equal(effectiveStats(frozen),effectiveStats(baseHunt),'shared base projection is not contaminated by the solo activity');
+equal(combatPowerRating(frozen),combatPowerRating(baseHunt),'legacy rating remains unchanged without explicit tree input');
+const revised={...soloContext,projection:{...soloContext.projection,buildRevision:2,effects:{attackFlat:1}}};
+equal(claimActivity(frozen,end,undefined,undefined,revised).reward,settled.reward,'later allocation cannot alter the existing hunt interval');
+let foreignRejected=false;
+try{soloHuntTreeEffectsV2({...frozen,character:{...frozen.character!,id:'foreign'}})}catch{foreignRejected=true}
+ok(foreignRejected,'reject a frozen allocation belonging to another character');
+console.log('PASS frozen solo hunt effects, live/AFK parity, legacy cutover and revision isolation');
+
+const hungry={...frozen,character:{...frozen.character!,currentHp:effectiveStats(frozen).hp},inventory:{...frozen.inventory,stacks:[{itemId:'TRAVEL_RATION',quantity:1}]}};
+const fed=eatFood(hungry,'TRAVEL_RATION');
+ok(fed.character!.currentHp>effectiveStats(frozen).hp,'food can restore tree-granted HP');
+ok(fed.character!.currentHp<=soloHuntEffectiveStats(fed).hp,'food respects projected max HP');
+const penetrationOnly=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',{...soloContext,projection:{...soloContext.projection,effects:{penetrationBps:2000}}});
+ok(activeCombatRuntimeProjection(penetrationOnly)!.killCycleSeconds<=activeCombatRuntimeProjection(baseHunt)!.killCycleSeconds,'tree penetration cannot slow the same hunt');
+console.log('PASS solo tree health cap and incremental penetration');
+
+const channelTree=projectConfirmedTreeEffectsV2({physicalDamageBps:1000,shadowDamageBps:1500,arcaneResistanceBps:1200});
+ok(Math.abs(treeHuntOutputMultiplierV2(channelTree.elementalDamage,'HX_CURSE',.35)-(1.10*.65+1.15*.35))<1e-10,'elemental technique receives its own budget share, never double multiplied');
+ok(Math.abs(treeHuntOutputMultiplierV2(channelTree.elementalDamage,'WF_SHOT',.33)-1.10)<1e-10,'physical class ignores shadow damage');
+equal(treeResistanceMultiplierV2(channelTree.elementalResistance,'physical'),1,'elemental resistance cannot reduce physical strikes');
+equal(treeResistanceMultiplierV2(channelTree.elementalResistance,'arcane'),.88,'matching resistance lowers the incoming channel');
+equal(treeResistanceMultiplierV2(channelTree.elementalResistance,'fire'),1,'unmatched resistance cannot lower the incoming channel');
+equal(treeDamageMultiplierV2(projectConfirmedTreeEffectsV2({physicalDamageBps:9999}).elementalDamage,'physical'),1.15,'damage capped by server allocation policy');
+equal(treeResistanceMultiplierV2(projectConfirmedTreeEffectsV2({iceResistanceBps:9999}).elementalResistance,'ice'),.88,'resistance capped by server allocation policy');
+equal(regionalHuntDamageChannel(MONSTERS.find(m=>m.id==='MOSS_RAT')!),'physical','martial hunt retains physical pressure');
+equal(regionalHuntDamageChannel(MONSTERS.find(m=>m.id==='FIELD_WISP')!),'arcane','wisp uses existing arcane identity');
+equal(regionalHuntDamageChannel(MONSTERS.find(m=>m.id==='VENOM_WEAVER')!),'nature','venom maps to the existing nature channel');
+const physicalHunt=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',{...soloContext,projection:{...soloContext.projection,effects:{physicalDamageBps:1500}}});
+const wrongChannelHunt=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',{...soloContext,projection:{...soloContext.projection,effects:{shadowDamageBps:1500,arcaneResistanceBps:1200}}});
+ok(activeCombatRuntimeProjection(physicalHunt)!.killCycleSeconds<=activeCombatRuntimeProjection(baseHunt)!.killCycleSeconds,'matching physical bonus cannot slow actual hunt cadence');
+equal(activeCombatRuntimeProjection(wrongChannelHunt),activeCombatRuntimeProjection(baseHunt),'irrelevant elemental channels preserve physical hunt cadence');
+equal(previewActivityReward(wrongChannelHunt,end),previewActivityReward(baseHunt,end),'irrelevant elemental channels preserve physical settlement');
+const physicalPreview=previewActivityReward(physicalHunt,end),physicalClaim=claimActivity(physicalHunt,end);
+equal(physicalClaim.reward.kills,physicalPreview.kills,'typed hunt preview and settlement use the same cadence');
+equal(physicalClaim.reward.endHp,physicalPreview.endHp,'typed hunt preview and settlement use the same HP calculation');
+console.log('PASS solo hunt typed damage, resistance limits and settlement parity');
+
+const retaliationInput={fraction:.12,actualHpLost:20,defenderMaxHp:400,attackerMaxHp:500,attackerHp:500,atMs:1000,history:[]};
+const firstRetaliation=treeRetaliationDamageV2(retaliationInput);
+ok(firstRetaliation>0,'survived damage can trigger a real counterstrike');
+equal(treeRetaliationDamageV2({...retaliationInput,actualHpLost:0}),0,'fully absorbed damage cannot trigger retaliation');
+equal(treeRetaliationDamageV2({...retaliationInput,attackerHp:1}),1,'retaliation cannot exceed remaining enemy HP');
+const fullBudget=500*.002*21;
+equal(treeRetaliationDamageV2({...retaliationInput,history:[{atMs:999,amount:fullBudget}]}),0,'an exhausted five-second budget cannot be reused');
+equal(treeRetaliationDamageV2({...retaliationInput,atMs:6000,history:[{atMs:1000,amount:fullBudget}]}),firstRetaliation,'budget reopens after five seconds');
+
+
+const directProfile:CompactSkillProfileV2={version:COMPACT_SKILL_VERSION_V2,classId:'WAYFINDER',selectedIds:['TEST_SHOT'],direct:[{id:'TEST_SHOT',name:'Selected Shot',cooldownMs:6000,priority:10,damage:[{coeff:1.4,channel:'nature'}]}],unresolved:[]};
+const huntOptions={zone:'Greenfields',monsterHp:1000,playerHit:30,hitChance:.99,critChance:0,critMultiplier:1.5,haste:0,tempo:1,enemyHaste:0,environmentTimeMultiplier:1,seed:'compact-skill-test',compactSkills:directProfile};
+const directPlan=regionalHuntPlan(huntOptions);
+const directCasts=directPlan.strikes.filter(x=>x.activeAbility);
+ok(directCasts.length>1,'selected active skill produces landed damage');
+for(let i=1;i<directCasts.length;i++)ok(directCasts[i].atSeconds-directCasts[i-1].atSeconds>=6,'selected skill obeys its authored cooldown');
+equal(directPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0),1000,'selected skill kill remains exact HP damage');
+equal(regionalHuntPlan({...huntOptions,compactSkills:JSON.parse(JSON.stringify(directProfile))}),directPlan,'frozen skill snapshot replay is deterministic');
+const emptyDirect=regionalHuntPlan({...huntOptions,compactSkills:{...directProfile,direct:[],selectedIds:[]}});
+ok(emptyDirect.strikes.every(x=>!x.activeAbility),'empty active slots do not manufacture a cast');
+ok(directPlan.cycleSeconds<emptyDirect.cycleSeconds,'selected direct damage changes real encounter cadence');
+const boostedDirect=regionalHuntPlan({...huntOptions,treeDamage:projectConfirmedTreeEffectsV2({natureDamageBps:1500}).elementalDamage});
+ok(boostedDirect.cycleSeconds<=directPlan.cycleSeconds,'matching selected damage type affects actual kill plan');
+console.log('PASS compact selected direct strikes, cooldown and deterministic replay');
+
+const supportProfile:CompactSkillProfileV2={version:COMPACT_SKILL_VERSION_V2,classId:'WAYFINDER',selectedIds:['TEST_SHIELD_HEAL'],direct:[],support:[{id:'TEST_SHIELD_HEAL',name:'Selected Guard',cooldownMs:6000,priority:10,condition:'below50',effects:[{kind:'shield',coeff:2},{kind:'heal',coeff:1}]}],unresolved:[]};
+const supportInput={atMs:1000,hp:80,maxHp:200,incoming:30,baseHealing:0,healingBase:10,healingMultiplier:1,shieldBase:8,shieldMultiplier:1};
+const supportCast=resolveCompactSupportV2(supportProfile,{},supportInput)!;
+equal(supportCast.blocked,16,'shield prevents actual incoming HP damage');
+equal(supportCast.damage,14,'incoming damage reduced once');
+equal(supportCast.healing,10,'direct heal restores only available HP');
+equal(resolveCompactSupportV2(supportProfile,{}, {...supportInput,incoming:0}),undefined,'no support proc from zero damage');
+equal(resolveCompactSupportV2(supportProfile,{}, {...supportInput,hp:200,incoming:10}),undefined,'threshold conditions respected');
+equal(resolveCompactSupportV2(supportProfile,{}, {...supportInput,hp:5,incoming:50})!.healing,0,'heal cannot revive a lethal strike');
+const supportSaved=JSON.parse(JSON.stringify({[supportCast.skill.id]:supportCast.readyAtMs}));
+const supportReload=compactSupportCooldownsV2(supportProfile,supportSaved,2000);
+equal(resolveCompactSupportV2(supportProfile,supportReload,{...supportInput,atMs:2000}),undefined,'partial claim cannot refresh the selected support cooldown');
+equal(resolveCompactSupportV2(supportProfile,supportReload,{...supportInput,atMs:7000})!.blocked,16,'support cooldown reopens at exact boundary');
+ok(resolveCompactSupportV2(supportProfile,{}, {...supportInput,shieldMultiplier:1.5})!.blocked>supportCast.blocked,'Ability Power improves actual shield prevention');
+ok(resolveCompactSupportV2(supportProfile,{}, {...supportInput,healingMultiplier:1.5})!.healing>supportCast.healing,'Ability Power improves actual healing');
+console.log('PASS selected support damage prevention, actual restoration, thresholds and persisted cooldowns');
+
+const dotProfile:CompactSkillProfileV2={...directProfile,direct:[{...directProfile.direct[0],damage:[],dots:[{coeff:.7,channel:'nature',durationMs:4000,tickMs:1000}]}]};
+const dotPlan=regionalHuntPlan({...huntOptions,monsterHp:100,compactSkills:dotProfile});
+const dotTicks=dotPlan.strikes.filter(x=>x.activeAbility?.id==='TEST_SHOT');
+ok(dotTicks.length>0,'DoT applies actual timed damage');
+equal(dotPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0),100,'DoT kill cannot over-award enemy HP');
+const queue:CompactPeriodicV2[]=[];
+compactApplyPeriodicV2(queue,compactDotEntriesV2(dotProfile.direct[0],1000,30,undefined));
+equal(compactPopTickV2(queue,1999),undefined,'no early DoT tick');
+const firstDotTick=compactPopTickV2(queue,2000);
+ok(firstDotTick!==undefined&&Math.abs(firstDotTick.amount-30)<1e-10,'first DoT tick uses authored coefficient');
+compactApplyPeriodicV2(queue,compactDotEntriesV2(dotProfile.direct[0],2500,30,undefined));
+equal(queue.length,1,'recast refreshes rather than duplicates DoT');
+equal(compactPopTickV2(queue,3000),undefined,'recast replaces pending tick schedule');
+const timedProfile:CompactSkillProfileV2={...supportProfile,timedSupport:true,support:[{...supportProfile.support![0],effects:[{kind:'shield',coeff:4},{kind:'hot',coeff:1,durationMs:3000,tickMs:1000}]}]};
+const timedCast=resolveCompactSupportV2(timedProfile,{}, {...supportInput,incoming:10})!;
+const timed=compactTimedSupportStateV2(timedProfile,undefined,1000);
+compactStoreSupportV2(timed,timedCast,200);
+equal(timed.shields[0].remaining,22,'unused shield capacity survives the first hit');
+const restoredTimed=compactTimedSupportStateV2(timedProfile,JSON.parse(JSON.stringify(timed)),1500);
+equal(compactAbsorbShieldsV2(restoredTimed,15,200).damage,0,'remaining shield prevents a subsequent hit after reload');
+equal(restoredTimed.shields[0].remaining,7,'only actual absorption consumes the pool');
+equal(compactPopTickV2(restoredTimed.hots,1999),undefined,'HoT cannot heal before first tick');
+equal(compactPopTickV2(restoredTimed.hots,2000)?.amount,10,'HoT has actual scheduled restorative output');
+equal(compactPopTickV2(restoredTimed.hots,2000),undefined,'same elapsed tick cannot be consumed twice');
+console.log('PASS timed skill refresh, exact enemy HP, persisted shield absorption and periodic recovery');
+
+const modSkill:CompactSkillV2={...directProfile.direct[0],modifiers:[{subject:'enemy',tag:'damage_done',value:-.1,durationMs:5000},{subject:'enemy',tag:'damage_taken',value:.2,durationMs:5000}]};
+const activeModifiers:CompactActiveModifierV2[]=[];
+compactApplyModifiersV2(activeModifiers,modSkill,1000,false);
+equal(activeModifiers.length,0,'a missed cast does not debuff an enemy');
+compactApplyModifiersV2(activeModifiers,modSkill,1000,true);
+equal(compactDamageModifierV2(activeModifiers,1500,'outgoing'),1.2,'target vulnerability modifies actual outgoing damage');
+equal(compactDamageModifierV2(activeModifiers,1500,'incoming'),.9,'enemy weakening reduces actual incoming damage');
+compactApplyModifiersV2(activeModifiers,modSkill,2000,true);
+equal(activeModifiers.length,2,'recast refreshes rather than stacking the same modifier');
+equal(compactDamageModifierV2(activeModifiers,7000,'outgoing'),1,'modifier expires exactly on schedule');
+const modPlan=regionalHuntPlan({...huntOptions,compactSkills:{...directProfile,direct:[modSkill]}});
+ok(modPlan.cycleSeconds<=directPlan.cycleSeconds,'vulnerability improves real hunt cadence');
+ok(modPlan.strikes.some(x=>x.actor==='enemy'&&x.incomingScale===.9),'weakening changes an actual monster swing');
+ok(compactInterruptWindowV2({interruptible:true,telegraphMs:900},5000,4500),'real casting window is interruptible');
+equal(compactInterruptWindowV2({telegraphMs:900},5000,4500),false,'unmarked cast is immune');
+equal(compactInterruptWindowV2({interruptible:true,telegraphMs:900},5000,5000),false,'interrupt cannot cancel a completed cast');
+console.log('PASS compact modifier refresh and expiration, hunt damage lanes and explicit interrupt windows');
+
+const focusProfile:CompactSkillProfileV2={...directProfile,resource:'focus',direct:[{...directProfile.direct[0],resourceSpend:{spend:'all',bonusPerStack:.055}}]};
+const focus=compactResourceStateV2(focusProfile)!;
+equal(focus.stacks,0,'new encounter starts with empty resource');
+equal(compactGainResourceV2(focus,'damage_taken',1000,'BOSS_STRIKE'),undefined,'wrong trigger does not grant Focus');
+equal(compactGainResourceV2(focus,'direct_hit',1000,'TEST_SHOT')?.after,1,'real direct hit earns Focus');
+equal(compactGainResourceV2(focus,'direct_hit',1000,'TEST_SHOT'),undefined,'same source and tick are deduplicated');
+for(let t=2000;t<=6000;t+=1000)compactGainResourceV2(focus,'direct_hit',t,'BASIC');
+equal(focus.stacks,3,'Focus obeys the canonical cap');
+const spendFocus=compactSpendResourceV2(focus,focusProfile.direct[0].resourceSpend);
+equal(spendFocus.spent,3,'all spender consumes only held stacks');
+ok(Math.abs(spendFocus.scale-1.165)<1e-10,'canonical stack coefficient bonus is applied');
+equal(focus.stacks,0,'spend cannot produce negative stacks');
+equal(compactSpendResourceV2(focus,focusProfile.direct[0].resourceSpend).scale,1,'no stacks means no resource bonus');
+const statProfile:CompactSkillProfileV2={...directProfile,classId:soloBase.character!.classId,statBonus:{hp:.05,attack:.06,defense:.06,healing:.05,accuracy:.01,speed:.05,critChance:.04,critMultiplier:.1}};
+const boostedSkillStats=effectiveStats(soloBase,undefined,statProfile),unboostedSkillStats=effectiveStats(soloBase);
+ok(boostedSkillStats.hp>unboostedSkillStats.hp&&boostedSkillStats.defense>unboostedSkillStats.defense&&boostedSkillStats.attack>unboostedSkillStats.attack,'frozen specialization bonuses modify actual compact stats');
+ok(boostedSkillStats.haste>unboostedSkillStats.haste&&boostedSkillStats.critChance>unboostedSkillStats.critChance,'specialization Speed and crit alter combat stats');
+console.log('PASS canonical compact resource caps, deduplication, spends and actual specialization stat projection');
+
+const focusHunt=regionalHuntPlan({...huntOptions,compactSkills:focusProfile});
+ok(focusHunt.strikes.some(x=>(x.resourceSpent??0)>0),'real planned hunt hits generate Focus spent by selected finisher');
+ok(focusHunt.strikes.every(x=>x.resourceAfter===undefined||x.resourceAfter>=0&&x.resourceAfter<=3),'every planned transition obeys Focus cap');
+ok(focusHunt.cycleSeconds<=directPlan.cycleSeconds,'resource-based finisher modifies actual kill cadence');
+equal(regionalHuntPlan({...huntOptions,compactSkills:JSON.parse(JSON.stringify(focusProfile))}),focusHunt,'same saved build and encounter seed reproduce resource transitions');
+const threadProfile:CompactSkillProfileV2={...dotProfile,classId:'HEXWEAVER',resource:'threads',direct:[{...dotProfile.direct[0],resourceSpend:{spend:1,bonusPerStack:.055}}]};
+const threadPlan=regionalHuntPlan({...huntOptions,compactSkills:threadProfile});
+ok(threadPlan.strikes.some(x=>x.activeAbility&&x.resourceAfter===1),'periodic hits earn actual Threads');
+ok(threadPlan.strikes.some(x=>x.resourceSpent===1),'periodic resource is consumed before selected recast');
+const radianceProfile:CompactSkillProfileV2={...timedProfile,classId:'DAWNKEEPER',resource:'radiance',support:[{...timedProfile.support![0],resourceSpend:{spend:1,bonusPerStack:.055}}]};
+const radianceState=compactTimedSupportStateV2(radianceProfile,undefined,1000);
+compactGainResourceV2(radianceState.resource,'shield_granted',1000,'TEST_SHIELD_HEAL');
+compactGainResourceV2(radianceState.resource,'effective_heal',1100,'TEST_SHIELD_HEAL');
+const radianceReload=compactTimedSupportStateV2(radianceProfile,JSON.parse(JSON.stringify(radianceState)),1200);
+equal(radianceReload.resource?.stacks,2,'support resource persists across reload of partial claim');
+equal(compactGainResourceV2(radianceReload.resource,'effective_heal',1100,'TEST_SHIELD_HEAL'),undefined,'reloaded state deduplicates already applied healing');
+const boostedGuard=resolveCompactSupportV2(radianceProfile,{}, {...supportInput,resourceStacks:radianceReload.resource?.stacks})!;
+const unboostedGuard=resolveCompactSupportV2(radianceProfile,{},supportInput)!;
+ok(boostedGuard.blocked+boostedGuard.remainingShield>unboostedGuard.blocked+unboostedGuard.remainingShield,'held resource increases actual shield budget');
+compactSpendResourceV2(radianceReload.resource,boostedGuard.skill.resourceSpend);
+equal(radianceReload.resource?.stacks,1,'successful support cast consumes held stack');
+compactResetResourceV2(radianceReload.resource);
+equal(radianceReload.resource?.stacks,0,'next monster resets support resource');
+equal(compactHuntResourceV2({...focusProfile,classId:'RAVAGER',resource:'fury'},'offense'),undefined,'mixed-source Fury cannot be estimated from incomplete lane');
+console.log('PASS deterministic hunt resource transitions and persisted real support resource');
+
+
+// Use the established progression-valid regional fixtures, not a level-one
+// character transplanted into an end-of-chapter hunt. The latter can have
+// only mandatory fatigue (no positive enemy hit) under pressure normalization.
+// Discover an eligible hit in an independent no-retaliation control FIRST;
+// it must be before the first kill, with actual HP loss and a surviving player.
+let longHunt:GameState|undefined,procAt=0;
+const diagnostic:Array<{region:string;preparation:string;enemySwings:number;damagingSwings:number;stopped:string}>=[];
+for(const def of REGIONAL_COMBAT_FIXTURES.slice(1,7)){
+ for(const preparation of ['underprepared','prepared'] as const){
+  const ready=regionalCombatFixture(def,preparation,'WAYFINDER');
+  ready.account.longTermAccountScopeId='hunt-owner';
+  // Empty slots increase pressure without an impossible level mismatch.
+  const character={...ready.character!,equipment:preparation==='underprepared'?{}:ready.character!.equipment};
+  const base={...ready,character};
+  const context={activeFromMs:1000,projection:{accountId:'hunt-owner',characterId:character.id,gameRevision:7,buildRevision:1,effects:{maxHpFlat:500,retaliationBps:1200}}};
+  // This matches the established regional test harness: the activity is
+  // already started; the snapshot is exactly the one produced by freeze.
+  const frozen={accountId:'hunt-owner',characterId:character.id,buildRevision:1,effects:context.projection.effects};
+  const candidate:GameState={...base,character:{...character,currentHp:effectiveStats(base,context.projection.effects).hp},activity:{kind:'combat',targetId:def.monsterId,combatTacticId:'balanced',startedAtMs:1000,lastClaimAtMs:1000,sessionKills:0,combatEnemyHp:MONSTERS.find(m=>m.id===def.monsterId)!.hp,soloHuntTreeV2:frozen}};
+  const control:GameState={...candidate,activity:{...candidate.activity!,soloHuntTreeV2:{...frozen,effects:{maxHpFlat:500}}}};
+  let enemySwings=0,damagingSwings=0,stopped='',lastAt=-1;
+  for(let at=1100;at<=181000;at+=100){
+   const frame=activeCombatHitProjection(control,at)!;
+   if(frame.stoppedReason||(frame.cursor.projected.activity?.sessionKills??0)>0){stopped=frame.stoppedReason||'first kill';break;}
+   if(frame.lastHit?.actor!=='enemy'||frame.lastHit.atMs===lastAt)continue;
+   lastAt=frame.lastHit.atMs;enemySwings++;
+   if(frame.lastHit.damage<=0)continue;
+   damagingSwings++;
+   if(frame.playerHp<=1||frame.enemyHp<=0)continue;
+   const reflected=activeCombatHitProjection(candidate,at)!;
+   ok(reflected.lastSkillEffects.some(e=>e.name==='Damage Retaliation'&&(e.amount??0)>0),'real surviving enemy HP loss triggers retaliation');
+   ok(reflected.enemyHp<frame.enemyHp,'real retaliation removes additional enemy HP');
+   longHunt=candidate;procAt=at;break;
+  }
+  diagnostic.push({region:def.regionName,preparation,enemySwings,damagingSwings,stopped});
+  if(longHunt)break;
+ }
+ if(longHunt)break;
+}
+ok(longHunt&&procAt>0,'regional fixtures must contain a surviving damaging enemy swing: '+JSON.stringify(diagnostic));
+if(!longHunt)throw Error('retaliation_fixture_missing');
+const partialRetaliation=claimActivity(longHunt,procAt);
+equal(partialRetaliation.reward.kills,0,'partial retaliation must not award an unfinished encounter');
+ok((partialRetaliation.state.activity?.soloHuntRetaliationV2?.length??0)>0,'partial claim persists rolling retaliation budget');
+const reloadedRetaliation=JSON.parse(JSON.stringify(partialRetaliation.state)) as typeof partialRetaliation.state;
+const nextRetaliation=previewActivityReward(reloadedRetaliation,procAt+250);
+const nextClaim=claimActivity(reloadedRetaliation,procAt+250);
+equal(nextClaim.reward.endHp,nextRetaliation.endHp,'reloaded retaliation settlement matches forecast');
+equal(nextClaim.reward.nextCombatEnemyHp,nextRetaliation.nextCombatEnemyHp,'reloaded retaliation preserves actual enemy HP');
+console.log('PASS actual solo retaliation, five-second caps, partial-claim history and replay feedback');

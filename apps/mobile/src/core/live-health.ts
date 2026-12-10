@@ -1,4 +1,4 @@
-import {effectiveStats,previewActivityReward,settleOutOfCombatRecovery} from './game';
+import {soloHuntEffectiveStats,previewActivityReward,settleOutOfCombatRecovery} from './game';
 import {advanceAutoEatFoodSelection} from './food-queue';
 import type {GameState,RewardBundle} from './types';
 
@@ -20,5 +20,5 @@ export function liveHealthState(state:GameState,nowMs:number,reward?:RewardBundl
   return {...stack,quantity:stack.quantity-quantity};
  });
  const nextFood=advanceAutoEatFoodSelection(state.character,stacks);
- return {...state,character:{...state.character,...nextFood,currentHp:Math.max(1,Math.min(effectiveStats(state).hp,preview.endHp??state.character.currentHp))},inventory:{...state.inventory,stacks}};
+ return {...state,character:{...state.character,...nextFood,currentHp:Math.max(1,Math.min(soloHuntEffectiveStats(state).hp,preview.endHp??state.character.currentHp))},inventory:{...state.inventory,stacks}};
 }

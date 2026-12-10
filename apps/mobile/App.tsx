@@ -606,8 +606,8 @@ function VeldrynApp(){
     confirmed:online.snapshot?{accountId:online.snapshot.accountId,character:online.snapshot.state.character}:null};
   const stagingChoiceScope=stagingChoiceScopeV2({...choiceScopeInput,enabled:serverGameplayEnabled&&process.env.EXPO_PUBLIC_STAGING_CHOICE_SAVE==='true'});
   const productionChoiceScope=productionChoiceScopeV2({...choiceScopeInput,enabled:serverGameplayEnabled&&productionChoiceClientEnabledV2(process.env.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE)});
-  const stagingChoiceRepository=useMemo(()=>stagingChoiceScope?createStagingChoiceRepositoryV2(stagingChoiceScope):undefined,[stagingChoiceScope?.accountId,stagingChoiceScope?.characterId,stagingChoiceScope?.classId]);
-  const productionChoiceRepository=useMemo(()=>productionChoiceScope?createProductionChoiceRepositoryV2(productionChoiceScope):undefined,[productionChoiceScope?.accountId,productionChoiceScope?.characterId,productionChoiceScope?.classId]);
+  const stagingChoiceRepository=useMemo(()=>stagingChoiceScope?createStagingChoiceRepositoryV2({...stagingChoiceScope,onConfirmedWrite:online.refreshAfterExternalWrite}):undefined,[stagingChoiceScope?.accountId,stagingChoiceScope?.characterId,stagingChoiceScope?.classId,online.refreshAfterExternalWrite]);
+  const productionChoiceRepository=useMemo(()=>productionChoiceScope?createProductionChoiceRepositoryV2({...productionChoiceScope,onConfirmedWrite:online.refreshAfterExternalWrite}):undefined,[productionChoiceScope?.accountId,productionChoiceScope?.characterId,productionChoiceScope?.classId,online.refreshAfterExternalWrite]);
   const [approvedChoiceRepository,setApprovedChoiceRepository]=useState<ReturnType<typeof createProductionChoiceRepositoryV2>|undefined>();
   // The backend owns pilot eligibility. Never mount a writable production
   // editor just because a store build contains the transport. Probe only

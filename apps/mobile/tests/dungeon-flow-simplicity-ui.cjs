@@ -39,8 +39,9 @@ assert(run.includes("Objectives & mechanics")&&run.includes("run.mode==='live'&&
 assert(run.includes('<CombatTheaterModal visible')&&run.includes('<DungeonCombatStage run={run}'),'Run must retain cinematic combat for Live and Solo');
 assert(stage.includes('CombatAttackSprite')&&stage.includes('CombatImpactBurst'),'Animated attack and impact effects remain in the Live combat stage');
 assert(theater.includes('{footer?<View style={[s.footer')&&theater.includes('paddingBottom:Math.max(insets.bottom,12)'), 'Combat theater keeps the main action fixed above device safe area');
-assert(run.includes("st('Continue dungeon')")&&run.includes("terminal?st('View rewards')")&&run.includes('onPresentationComplete={()=>setBattlePresentationReady(true)}'), 'Victory and run-end actions are accessible without using the top-right close control');
+assert(run.includes("st('Continue dungeon')")&&run.includes("terminal?st('View rewards')")&&run.includes('onPresentationComplete={()=>setPresentedReplayKey(replayKey)}'), 'Victory and run-end actions are accessible without using the top-right close control');
 assert(stage.includes('previewEnemyRoster?.length')&&stage.includes('previewArchetypes??[]')&&run.includes('setEntryCombatEnemies(option?.encounterPreview?.enemies??[])')&&run.includes('setEntryCombatArchetypes(option?.encounterPreview?.archetypes??[])'), 'Echo opening animations prefer actual server-revealed enemies, retaining archetype fallback for older servers');
+assert(run.includes('closeDisabled={closeBlocked}')&&run.includes('if(closeBlocked)return')&&run.includes('presentedReplayKey===replayKey'),'Close must honor current replay completion');
 assert(stage.includes('const complete=Boolean(replay&&!pending')&&run.includes('battlePresentationReady&&!inCombat'), 'Preview animations never claim a combat victory or enable continuation before real settlement');
 assert(route.includes('option.votes??0'),'Live vote totals derive from server options');
 assert(route.includes('myVotedNodeId===option.nodeId'),'Player portrait must appear only on their recorded route');
@@ -71,7 +72,7 @@ assert(run.includes('initiallyOpen={run.presenceSummary.safetyAiCount>0}'),'Live
 assert(lobby.includes('Math.max(148,Math.min(208,height*.23))'),'Live lobby artwork stays compact on small phones');
 
 assert(run.includes('needsBoon')&&run.includes('selectedBoonId')&&run.includes('draftOffers!.map')&&run.includes('run.artifactOffers'),'Echo rooms must offer a real three-choice boon selection');
-assert(run.includes('onChoose?.(nodeId,needsBoon?selectedBoonId:undefined)'),'Chosen boon must be submitted together with the next room');
+assert(run.includes('onChoose(nodeId,needsBoon?selectedBoonId:undefined)'),'Chosen boon must be submitted together with the next room');
 assert(screen.includes('...(boonId?{boonId}:{})'),'The boon ID must travel through the idempotent server command');
 const boonRuntime=fs.readFileSync(path.join(root,'../../backend/src/server/coop/room-boon-choices.ts'),'utf8');
 assert(boonRuntime.includes('generateBoonOffer(')&&boonRuntime.includes('chosenRoomBoons'),'Server decides offered boons and prevents repeated claims');

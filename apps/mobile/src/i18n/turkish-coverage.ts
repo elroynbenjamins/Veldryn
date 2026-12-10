@@ -1358,7 +1358,7 @@ export const TURKISH_COVERAGE = {
   "APPEARANCE & PROFILE": "GÖRÜNÜM VE PROFİL",
   "Choose your appearance. Your equipped items determine your stats.": "Görünümünü seç. Özelliklerini kuşandığın eşyalar belirler.",
   "Equip {name}?": "{name} kuşanılsın mı?",
-  "Uses pieces you own in Inventory or Bank. Replaced gear returns to storage, and your profile icon stays unchanged.": "Envanterinde veya Bankada sahip olduğun parçaları kullanır. Değiştirilen ekipman depoya döner ve profil simgen aynı kalır.",
+  "Uses pieces you own in Gear, Inventory or Bank. Replaced gear returns to storage, and your profile icon stays unchanged.": "Ekipman çantası, envanter veya bankadaki parçalarını kullanır. Değiştirilen ekipman depoya döner, profil simgen değişmez.",
   "Equip set": "Seti kuşan",
   "{name} equipped.": "{name} kuşanıldı.",
   "Action failed. Please try again.": "İşlem başarısız oldu. Lütfen yeniden dene.",

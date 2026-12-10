@@ -6,7 +6,7 @@ import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTree
 import {equipmentScreenModel} from '../src/core/equipment-screen';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 
 const oldSplit=redistributeCompanionCombatPower(7500,2500);
@@ -243,3 +243,22 @@ ok(compactInterruptWindowV2({interruptible:true,telegraphMs:900},5000,4500),'rea
 equal(compactInterruptWindowV2({telegraphMs:900},5000,4500),false,'unmarked cast is immune');
 equal(compactInterruptWindowV2({interruptible:true,telegraphMs:900},5000,5000),false,'interrupt cannot cancel a completed cast');
 console.log('PASS compact modifier refresh and expiration, hunt damage lanes and explicit interrupt windows');
+
+const focusProfile:CompactSkillProfileV2={...directProfile,resource:'focus',direct:[{...directProfile.direct[0],resourceSpend:{spend:'all',bonusPerStack:.055}}]};
+const focus=compactResourceStateV2(focusProfile)!;
+equal(focus.stacks,0,'new encounter starts with empty resource');
+equal(compactGainResourceV2(focus,'damage_taken',1000,'BOSS_STRIKE'),undefined,'wrong trigger does not grant Focus');
+equal(compactGainResourceV2(focus,'direct_hit',1000,'TEST_SHOT')?.after,1,'real direct hit earns Focus');
+equal(compactGainResourceV2(focus,'direct_hit',1000,'TEST_SHOT'),undefined,'same source and tick are deduplicated');
+for(let t=2000;t<=6000;t+=1000)compactGainResourceV2(focus,'direct_hit',t,'BASIC');
+equal(focus.stacks,3,'Focus obeys the canonical cap');
+const spendFocus=compactSpendResourceV2(focus,focusProfile.direct[0].resourceSpend);
+equal(spendFocus.spent,3,'all spender consumes only held stacks');
+ok(Math.abs(spendFocus.scale-1.165)<1e-10,'canonical stack coefficient bonus is applied');
+equal(focus.stacks,0,'spend cannot produce negative stacks');
+equal(compactSpendResourceV2(focus,focusProfile.direct[0].resourceSpend).scale,1,'no stacks means no resource bonus');
+const statProfile:CompactSkillProfileV2={...directProfile,classId:soloBase.character!.classId,statBonus:{hp:.05,attack:.06,defense:.06,healing:.05,accuracy:.01,speed:.05,critChance:.04,critMultiplier:.1}};
+const boostedSkillStats=effectiveStats(soloBase,undefined,statProfile),unboostedSkillStats=effectiveStats(soloBase);
+ok(boostedSkillStats.hp>unboostedSkillStats.hp&&boostedSkillStats.defense>unboostedSkillStats.defense&&boostedSkillStats.attack>unboostedSkillStats.attack,'frozen specialization bonuses modify actual compact stats');
+ok(boostedSkillStats.haste>unboostedSkillStats.haste&&boostedSkillStats.critChance>unboostedSkillStats.critChance,'specialization Speed and crit alter combat stats');
+console.log('PASS canonical compact resource caps, deduplication, spends and actual specialization stat projection');

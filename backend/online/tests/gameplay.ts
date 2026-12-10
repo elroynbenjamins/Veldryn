@@ -357,6 +357,10 @@ function verifiedGameplaySkillSelection(){
  const profile=compileGameplayCompactSkillsV2('WAYFINDER',1,early);
  assert.equal(profile.selectedIds.length,1);
  assert.ok(profile.direct.every(a=>a.id.startsWith('WF_SHOT')));
+ assert.equal(profile.resource,'focus');
+ assert.ok(profile.direct.some(a=>a.resourceSpend?.spend===1));
+ const deadeye=compileGameplayCompactSkillsV2('WAYFINDER',20,{...early,specializationId:'v2:spec:wayfinder:deadeye'});
+ assert.ok(Math.abs((deadeye.statBonus?.critChance??0)-.04)<1e-8,'Deadeye actual crit bonus derived from authored compiler');
  assert.deepEqual(compileGameplayCompactSkillsV2('WAYFINDER',1,{...early,activeSkills:[]}).direct,[]);
  const dawn={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const dawnProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',1,dawn);

@@ -12,7 +12,7 @@ import {validateBuildV2} from '../src/server/combat/v2/build-contract';
 import {CLASS_NAMES_V2,serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
 import {launchPlayer} from '../src/server/combat/content/launch-combat';
 import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
-import {COMPACT_SKILL_VERSION_V2,assertCompactSkillsV2,type CompactSkillProfileV2,type CompactSkillV2,type CompactDotV2,type CompactModifierV2,type CompactSupportSkillV2,type CompactSupportEffectV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactSkillsV2,type CompactSkillProfileV2,type CompactSkillV2,type CompactDotV2,type CompactModifierV2,type CompactSpendV2,type CompactSupportSkillV2,type CompactSupportEffectV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import type {TreeDamageChannelV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 
 export const GAMEPLAY_TREE_CAPS_V2:Readonly<Record<string,number>>=Object.freeze({"physicalDamageBps":1500,"critChanceBps":1000,"accuracyFlat":84,"evasionFlat":210,"hasteBps":1000,"defenseBps":1600,"maxHpBps":1800,"healingPowerBps":1800,"shieldStrengthBps":1500,"wardBps":600,"fireDamageBps":1500,"fireResistanceBps":1200,"iceDamageBps":1500,"iceResistanceBps":1200,"shadowDamageBps":1500,"shadowResistanceBps":1200,"arcaneDamageBps":1500,"arcaneResistanceBps":1200,"natureDamageBps":1500,"natureResistanceBps":1200,"attackFlat":100,"defenseFlat":200,"maxHpFlat":500,"healingPowerFlat":100,"damageReductionBps":800,"retaliationBps":1200,"critDamageBps":3000,"penetrationBps":2000});
@@ -46,12 +46,15 @@ export function compileGameplaySkillSelectionV2(classId:ClassId,level:number,raw
  * execute. This is a disabled release candidate, not full Skills 2.0 parity. */
 export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:unknown):CompactSkillProfileV2{
  const selected=compileGameplaySkillSelectionV2(classId,level,raw);
- const actor=compileServerSkillBuildV2(true,{actor:launchPlayer(CLASS_NAMES_V2[classId],level),verified:{classId,level,ownedInstanceIds:new Set()},selected:{...selected,equipment:{}},ownedItemsById:{},setsById:{}},true);
+ const baseline=launchPlayer(CLASS_NAMES_V2[classId],level);
+ const actor=compileServerSkillBuildV2(true,{actor:baseline,verified:{classId,level,ownedInstanceIds:new Set()},selected:{...selected,equipment:{}},ownedItemsById:{},setsById:{}},true);
  const direct:CompactSkillV2[]=[],support:CompactSupportSkillV2[]=[],unresolved:string[]=[];
  const channels=new Set(['physical','fire','ice','shadow','arcane','nature']);
  for(const a of actor.abilities){
   const enemyTargets=['current_target','all_enemies','random_enemy','interruptible_casting_enemy'];
   const allyTargets=['self','lowest_hp_ally','lowest_hp_ally_with_dot','two_lowest_hp_allies','all_allies','threatened_ally'];
+  const resourceSpend:CompactSpendV2|undefined=a.combatV2?.spend?{spend:a.combatV2.spend,bonusPerStack:a.combatV2.bonusPerStack??.05}:undefined;
+  const taunt=a.effects.some(e=>e.kind==='taunt'&&enemyTargets.includes(e.target??a.target));
   const interrupt=a.effects.some(e=>e.kind==='interrupt'&&enemyTargets.includes(e.target??a.target));
   const interruptOnly=interrupt&&(a.aiCondition==='target_casting'||a.target==='interruptible_casting_enemy');
   const eligible=(a.aiCondition===undefined||a.aiCondition==='always'||interruptOnly)&&enemyTargets.includes(a.target);
@@ -70,14 +73,17 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
   });
   const directEligible=eligible&&(damage.length>0||dots.length>0||interrupt||modifiers.length>0)||condition==='always'&&modifiers.length>0&&!effects.length;
   const supportEligible=!directEligible&&condition!==undefined&&effects.length>0&&!a.effects.some(e=>e.kind==='damage'||e.kind==='dot');
-  if(directEligible)direct.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,damage,...(dots.length?{dots}:{}),...(modifiers.length?{modifiers}:{}),...(interrupt?{interrupt:true as const}:{}),...(interruptOnly?{interruptOnly:true as const}:{})});
-  if(supportEligible)support.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,condition:condition!,effects});
+  if(directEligible)direct.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,damage,...(dots.length?{dots}:{}),...(modifiers.length?{modifiers}:{}),...(interrupt?{interrupt:true as const}:{}),...(interruptOnly?{interruptOnly:true as const}:{}),...(taunt?{taunt:true as const}:{}),...(resourceSpend?{resourceSpend}:{})});
+  if(supportEligible)support.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,condition:condition!,effects,...(resourceSpend?{resourceSpend}:{})});
   if((!directEligible&&!supportEligible)||a.effects.some(e=>(directEligible?e.kind!=='damage'&&e.kind!=='dot'&&!(e.kind==='interrupt'&&interrupt)&&!((e.kind==='buff'||e.kind==='debuff')&&(e.tag==='damage_done'||e.tag==='damage_taken')&&modifiers.some(m=>m.tag===e.tag&&m.value===e.value&&m.durationMs===e.durationMs)):e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||e.flat||e.executeBonus||e.lifestealPct||e.penetrationPct||e.bonusVsDebuffed||e.consumeOwnedDotFraction||e.additionalExecuteBonus||e.shieldReflectPct)||a.combatV2||a.castTimeMs>0||a.aiCondition==='ally_below_50_or_dot')unresolved.push(a.id);
  }
- if(selected.specializationId)unresolved.push('specialization_stat_projection');
+ // Permanent specialization and rank modifiers are derived once from the
+ // canonical compiler; the compact stat model has probability-based ratings.
+ const b=baseline.stats,s=actor.stats;
+ const statBonus={hp:s.maxHp/b.maxHp-1,attack:s.attackPower/b.attackPower-1,defense:s.defense/b.defense-1,healing:s.healingPower/b.healingPower-1,accuracy:(s.accuracy-b.accuracy)/1400,speed:s.haste-b.haste+(s.evasion-b.evasion)/1400,critChance:s.critChance-b.critChance,critMultiplier:s.critMultiplier-b.critMultiplier};
  if(Object.keys(selected.talentRanks).length)unresolved.push('talent_runtime');
  if(selected.capstoneId)unresolved.push('capstone_runtime');
- return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support,timedSupport:true as const}:{}),selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
+ return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support,timedSupport:true as const}:{}),statBonus,resource:actor.combatV2!.resource,selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
 }
 type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
 export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameState,version:number,includeSkills=false){

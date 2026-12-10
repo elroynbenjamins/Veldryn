@@ -229,6 +229,8 @@ async function main(){
  const compactBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:compact},seed);
  assert.ok(compactBattle.events.some(e=>e.type==='player_hit'&&e.abilityId==='SK2_HEARTSEEKER:v2:0'),'selected compact ability resolves actual boss HP damage');
  assert.ok(!compactBattle.events.some(e=>e.abilityId==='WF_SHOT'),'legacy ability does not execute with a selected compact build');
+ assert.ok(compactBattle.events.some(e=>e.type==='resource_gain'&&e.resourceAfter===1),'story boss earns canonical Focus from actual hit');
+ assert.ok(compactBattle.events.some(e=>e.type==='resource_spend'&&(e.resourceBefore??0)>(e.resourceAfter??0)),'selected story finisher spends held Focus');
  assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:JSON.parse(JSON.stringify(compact))},seed),compactBattle);
  const supportSelection={specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
  const healerProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,supportSelection);

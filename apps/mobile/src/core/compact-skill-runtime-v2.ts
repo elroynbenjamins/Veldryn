@@ -5,23 +5,31 @@
  * here; production activation remains off until those mechanics are ready. */
 import {treeDamageMultiplierV2,type TreeDamageChannelsV2,type TreeDamageChannelV2} from './stat-tree-stat-projection-v2';
 import type {ClassId} from './types';
+import {RESOURCE_BY_CLASS_V2,RESOURCE_CAP_V2,TRIGGERS_V2,type CombatV2Resource,type ResourceTriggerV2} from './class-resource-policy-v2';
 const VERSION='compact-direct-skills-v2-20261210' as const;
 export type CompactDamageV2={coeff:number;channel:TreeDamageChannelV2};
 export type CompactDotV2=CompactDamageV2&{durationMs:number;tickMs:number};
+export type CompactSpendV2={spend:'all'|number;bonusPerStack:number};
+export type CompactStatBonusV2={hp:number;attack:number;defense:number;healing:number;accuracy:number;speed:number;critChance:number;critMultiplier:number};
 export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_taken';value:number;durationMs:number};
-export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;damage:readonly CompactDamageV2[];dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true};
+export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;damage:readonly CompactDamageV2[];dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
 export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
-export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[]};
-export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;selectedIds:readonly string[];unresolved:readonly string[]};
+export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];resourceSpend?:CompactSpendV2};
+export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;selectedIds:readonly string[];unresolved:readonly string[]};
 export const COMPACT_SKILL_VERSION_V2=VERSION;
 const channels=new Set(['physical','fire','ice','shadow','arcane','nature']);
 const validTiming=(duration:unknown,tick:unknown)=>typeof duration==='number'&&Number.isSafeInteger(duration)&&duration>=500&&duration<=60000&&typeof tick==='number'&&Number.isSafeInteger(tick)&&tick>=500&&tick<=duration&&Math.floor(duration/tick)<=60;
+const validSpend=(s:CompactSpendV2|undefined)=>s===undefined||!!s&&(s.spend==='all'||Number.isSafeInteger(s.spend)&&s.spend>=1&&s.spend<=5)&&Number.isFinite(s.bonusPerStack)&&s.bonusPerStack>=0&&s.bonusPerStack<=.12;
 const safeId=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_:-]{1,128}$/.test(v)&&!['constructor','prototype','__proto__'].includes(v);
 export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:string){
  if(!profile||profile.version!==VERSION||profile.classId!==classId||!Array.isArray(profile.direct)||profile.direct.length>3||!Array.isArray(profile.selectedIds)||profile.selectedIds.length>3||new Set(profile.selectedIds).size!==profile.selectedIds.length||!profile.selectedIds.every(safeId)||!Array.isArray(profile.unresolved)||profile.unresolved.length>32||!profile.unresolved.every(x=>typeof x==='string'&&x.length<=160))throw Error('invalid_compact_skill_profile');
+ if(profile.resource!==undefined&&profile.resource!==RESOURCE_BY_CLASS_V2[profile.classId])throw Error('invalid_compact_resource');
+ if(profile.statBonus!==undefined){const b=profile.statBonus;const bounded=(v:number,lo:number,hi:number)=>Number.isFinite(v)&&v>=lo&&v<=hi;
+  if(!bounded(b.hp,-.100001,.150001)||!bounded(b.attack,-.100001,.150001)||!bounded(b.defense,-.100001,.200001)||!bounded(b.healing,-.100001,.150001)||!bounded(b.accuracy,-200/1400,200/1400)||!bounded(b.speed,-.5,.5)||!bounded(b.critChance,-.75,.75)||!bounded(b.critMultiplier,-2,2))throw Error('invalid_compact_stat_bonus');}
  if(new Set(profile.direct.map(x=>x.id)).size!==profile.direct.length)throw Error('invalid_compact_skill_profile');
  for(const s of profile.direct){
   if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||!Number.isFinite(s.priority)||!Array.isArray(s.damage)||(!s.damage.length&&!s.dots?.length&&!s.modifiers?.length&&!s.interrupt)||s.damage.length>8||s.damage.some((e:CompactDamageV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)))throw Error('invalid_compact_skill_profile');
+  if(!validSpend(s.resourceSpend)||s.resourceSpend&&!profile.resource||s.taunt!==undefined&&s.taunt!==true)throw Error('invalid_compact_resource_spend');
   if(s.interrupt!==undefined&&s.interrupt!==true||s.interruptOnly!==undefined&&(s.interruptOnly!==true||s.interrupt!==true))throw Error('invalid_compact_interrupt');
   if(s.modifiers!==undefined&&(!Array.isArray(s.modifiers)||s.modifiers.length>8||s.modifiers.some((e:CompactModifierV2)=>!['self','enemy'].includes(e.subject)||!['damage_done','damage_taken'].includes(e.tag)||!Number.isFinite(e.value)||Math.abs(e.value)>.5||!Number.isSafeInteger(e.durationMs)||e.durationMs<500||e.durationMs>60000)))throw Error('invalid_compact_modifier');
   if(s.dots!==undefined&&(!Array.isArray(s.dots)||s.dots.length>8||s.dots.some((e:CompactDotV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||!validTiming(e.durationMs,e.tickMs))))throw Error('invalid_compact_dot');
@@ -30,6 +38,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  if(profile.support!==undefined){
   if(!Array.isArray(profile.support)||profile.support.length+profile.direct.length>3||new Set([...profile.direct,...profile.support].map(s=>s.id)).size!==profile.direct.length+profile.support.length)throw Error('invalid_compact_support_profile');
   for(const s of profile.support){
+   if(!validSpend(s.resourceSpend)||s.resourceSpend&&!profile.resource)throw Error('invalid_compact_resource_spend');
    if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||!Number.isFinite(s.priority)||!['always','below50','below80','threatened'].includes(s.condition)||!Array.isArray(s.effects)||!s.effects.length||s.effects.length>8||s.effects.some((e:CompactSupportEffectV2)=>!['heal','shield','hot'].includes(e.kind)||e.kind==='hot'&&(!profile.timedSupport||!validTiming(e.durationMs,e.tickMs))||!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||e.belowHpPct!==undefined&&(!Number.isFinite(e.belowHpPct)||e.belowHpPct<0||e.belowHpPct>.75)||e.bonus!==undefined&&(!Number.isFinite(e.bonus)||e.bonus<0||e.bonus>.4)))throw Error('invalid_compact_support_profile');
   }
  }
@@ -64,23 +73,24 @@ export function compactSupportCooldownsV2(profile:CompactSkillProfileV2,raw:Comp
  }
  return out;
 }
-export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Readonly<CompactSupportCooldownsV2>,input:{atMs:number;hp:number;maxHp:number;incoming:number;baseHealing:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number}){
+export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Readonly<CompactSupportCooldownsV2>,input:{atMs:number;hp:number;maxHp:number;incoming:number;baseHealing:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;resourceStacks?:number}){
  const {atMs,hp,maxHp,incoming}=input;
  if(![atMs,hp,maxHp,incoming,input.baseHealing,input.healingBase,input.healingMultiplier,input.shieldBase,input.shieldMultiplier].every(Number.isFinite)||hp<=0||maxHp<=0||incoming<=0)return undefined;
  const before=Math.max(0,Math.min(1,hp/maxHp)),prospective=Math.max(0,(hp-incoming)/maxHp);
  for(const skill of [...(profile.support??[])].sort((a,b)=>b.priority-a.priority||a.id.localeCompare(b.id))){
   if(atMs+1e-5<(readyAt[skill.id]??0))continue;
   if(skill.condition==='below50'&&prospective>=.5||skill.condition==='below80'&&prospective>=.8)continue;
+  const spendScale=compactResourceSpendPreviewV2(input.resourceStacks??0,skill.resourceSpend).scale;
   const bonus=(e:CompactSupportEffectV2,fraction:number)=>1+(e.belowHpPct!==undefined&&fraction<e.belowHpPct?e.bonus??0:0);
   // Bound the shield grant in the compact HP model, independently of
   // how much of it is used by this first incoming strike.
   const shieldBudget=skill.effects.filter(e=>e.kind==='shield').reduce((n,e)=>n+Math.max(0,input.shieldBase)*e.coeff*bonus(e,before)*Math.max(0,input.shieldMultiplier),0);
-  const granted=Math.min(maxHp*.35,shieldBudget),blocked=Math.min(incoming,granted);
+  const granted=Math.min(maxHp*.35,shieldBudget*spendScale),blocked=Math.min(incoming,granted);
   const damage=incoming-blocked,after=hp-damage;
   const healBudget=skill.effects.filter(e=>e.kind==='heal').reduce((n,e)=>n+Math.max(0,input.healingBase)*e.coeff*bonus(e,Math.max(0,after/maxHp))*Math.max(0,input.healingMultiplier),0);
   // Base companion/other restoration is credited first. No revival, over-heal,
   // or healing from an attack that never happened.
-  const healing=after>0?Math.max(0,Math.min(maxHp-after-Math.max(0,input.baseHealing),maxHp*.35,healBudget)):0;
+  const healing=after>0?Math.max(0,Math.min(maxHp-after-Math.max(0,input.baseHealing),maxHp*.35,healBudget*spendScale)):0;
   const hots=profile.timedSupport&&after>0&&after+Math.max(0,input.baseHealing)+healing<maxHp?skill.effects.flatMap((e,index)=>e.kind==='hot'?[{id:skill.id,name:skill.name,index,amount:Math.min(maxHp*.35,Math.max(0,input.healingBase)*e.coeff*Math.max(0,input.healingMultiplier)),nextAtMs:atMs+e.tickMs!,endAtMs:atMs+e.durationMs!,tickMs:e.tickMs!}]:[]).filter(e=>e.amount>0):[];
   if(blocked>1e-6||healing>1e-6||hots.length)return {skill,blocked,damage,healing,remainingShield:profile.timedSupport?granted-blocked:0,hots,readyAtMs:atMs+skill.cooldownMs};
  }
@@ -175,4 +185,32 @@ export function compactDamageModifierV2(active:readonly CompactActiveModifierV2[
  * and enrage cannot be interrupted. */
 export function compactInterruptWindowV2(strike:{interruptible?:boolean;telegraphMs:number},strikeAtMs:number,atMs:number){
  return strike.interruptible===true&&strike.telegraphMs>0&&atMs>=strikeAtMs-strike.telegraphMs&&atMs<strikeAtMs;
+}
+
+/** Server-authored resource caps and trigger identities are shared with the
+ * canonical engine. Compact encounter clocks reset at the next enemy.
+ * Reactive passive multipliers and capstone effects are not yet translated. */
+export type CompactResourceStateV2={resource:CombatV2Resource;stacks:number;lastEarnedAt:Record<string,number>};
+export function compactResourceStateV2(profile:CompactSkillProfileV2|undefined):CompactResourceStateV2|undefined{
+ return profile?.resource?{resource:profile.resource,stacks:0,lastEarnedAt:{}}:undefined;
+}
+export function compactGainResourceV2(state:CompactResourceStateV2|undefined,trigger:ResourceTriggerV2,atMs:number,sourceId:string){
+ if(!state||!TRIGGERS_V2[state.resource].includes(trigger)||!Number.isFinite(atMs)||atMs<0||!safeId(sourceId)||/^(GEM_|COMPANION_|V2_CAPSTONE|V2_PASSIVE|V2_TOTEM|V2_COUNTER)/.test(sourceId))return undefined;
+ const key=trigger+':'+sourceId;
+ if(state.lastEarnedAt[key]===atMs)return undefined;
+ state.lastEarnedAt[key]=atMs;
+ if(state.stacks>=RESOURCE_CAP_V2[state.resource])return undefined;
+ const before=state.stacks;state.stacks++;
+ return {before,after:state.stacks};
+}
+export function compactResourceSpendPreviewV2(stacks:number,config:CompactSpendV2|undefined){
+ const available=Math.max(0,Math.min(5,Math.floor(stacks)));
+ const spent=config?Math.min(available,config.spend==='all'?available:config.spend):0;
+ return {spent,scale:Math.min(1.6,1+spent*(config?.bonusPerStack??0))};
+}
+export function compactSpendResourceV2(state:CompactResourceStateV2|undefined,config:CompactSpendV2|undefined){
+ const result=compactResourceSpendPreviewV2(state?.stacks??0,config);
+ if(!state||!result.spent)return {...result,change:undefined};
+ const before=state.stacks;state.stacks-=result.spent;
+ return {...result,change:{before,after:state.stacks}};
 }

@@ -204,7 +204,7 @@ export function createCharacter(state:GameState,classId:ClassId,name='Adventurer
     inventory:{...state.inventory,stacks:[{itemId:'TRAVEL_RATION',quantity:10},{itemId:'COOKED_MEADOW_PERCH',quantity:10}]},settings:{...state.settings,seenItemIds:[...new Set([...(state.settings.seenItemIds??[]),'TRAVEL_RATION'])]}}
 }
 
-export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2){
+export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2,compactProfile?:CompactSkillProfileV2){
   // Empty allocations are exactly equivalent to the legacy baseline.
   if(confirmedTree!==undefined){projectConfirmedTreeEffectsV2(confirmedTree);if(Object.values(confirmedTree).every(value=>value===0))confirmedTree=undefined;}
   const c=state.character;if(!c)return {hp:0,attack:0,defense:0,power:0,offense:0,critChance:0,critMultiplier:1.5,accuracy:.84,evasion:.04,haste:.05,armor:0,ward:0,tenacity:0,potency:0,penetration:0,classHealing:1,abilityDamage:0,healingPower:0};
@@ -237,7 +237,9 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
   const prep=c.preparation?preparationEffects(c.preparation):undefined;if(prep)attack*=prep.attack;
   const tree=projectConfirmedTreeEffectsV2(confirmedTree);
   if(confirmedTree){hp=Math.max(1,Math.ceil((hp+tree.hp)*tree.hpMultiplier));attack=Math.max(0,attack+tree.attack);defense=Math.max(0,(defense+tree.defense)*tree.defenseMultiplier);}
-  const treeSpeed=confirmedTree?treeSpeedDeltaV2(setStats.haste+mastery.haste,tree.nominalSpeed):0;
+  const skillBonus=compactProfile?assertCompactSkillsV2(compactProfile,c.classId).statBonus:undefined;
+  if(skillBonus){hp=Math.max(1,Math.ceil(hp*(1+skillBonus.hp)));attack=Math.max(0,attack*(1+skillBonus.attack));defense=Math.max(0,defense*(1+skillBonus.defense));}
+  const treeSpeed=confirmedTree||skillBonus?treeSpeedDeltaV2(setStats.haste+mastery.haste,tree.nominalSpeed+(skillBonus?.speed??0)):0;
   const role=CLASSES.find(def=>def.id===c.classId)?.role,baseCritChance=role==='Damage'?.10:.05,baseEvasion=role==='Damage'?.07:.04;
   // Power and offense are scaled by this class's own stat vector, so Tanks
   // convert Defense and HP into throughput instead of reading Attack alone.
@@ -247,24 +249,25 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
     hp,attack,defense,power:Math.round(basePower*(1+setStats.power)),
     // Attack-scale throughput: equals Attack for Damage/Support classes.
     offense:classScaledOffense(c.classId,attack,defense,hp),
-    critChance:confirmedTree?Math.max(0,Math.min(.75,baseCritChance+setStats.critRate+tree.critChance)):Math.min(.75,baseCritChance+setStats.critRate),
-    critMultiplier:confirmedTree?Math.max(1,1.5+setStats.critDamage+tree.critDamage):1.5+setStats.critDamage,
-    accuracy:confirmedTree?Math.max(0,Math.min(.99,.84+setStats.accuracy+mastery.accuracy+tree.accuracy)):Math.min(.99,.84+setStats.accuracy+mastery.accuracy),
-    evasion:confirmedTree?Math.max(0,Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion+treeSpeed*.25)):Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion),
+    critChance:confirmedTree||skillBonus?Math.max(0,Math.min(.75,baseCritChance+setStats.critRate+tree.critChance+(skillBonus?.critChance??0))):Math.min(.75,baseCritChance+setStats.critRate),
+    critMultiplier:confirmedTree||skillBonus?Math.max(1,Math.min(3,1.5+setStats.critDamage+tree.critDamage+(skillBonus?.critMultiplier??0))):1.5+setStats.critDamage,
+    accuracy:confirmedTree||skillBonus?Math.max(0,Math.min(.99,.84+setStats.accuracy+mastery.accuracy+tree.accuracy+(skillBonus?.accuracy??0))):Math.min(.99,.84+setStats.accuracy+mastery.accuracy),
+    evasion:confirmedTree||skillBonus?Math.max(0,Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion+treeSpeed*.25)):Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion),
     haste:.05+setStats.haste+mastery.haste+treeSpeed,
     armor:setStats.armor,
     // Stack equipment and class wards multiplicatively.
     ward:confirmedTree?Math.max(0,Math.min(1,1-(1-setStats.ward)*(1-mastery.ward)+tree.ward)):1-(1-setStats.ward)*(1-mastery.ward),
     tenacity:setStats.tenacity,potency:setStats.potency+mastery.potency,
     penetration:confirmedTree?Math.max(0,Math.min(1,setStats.penetration+mastery.penetration+tree.penetration)):setStats.penetration+mastery.penetration,
-     classHealing:mastery.classHealing*(1+(confirmedTree?Math.max(0,Math.min(.5,setStats.healingPower+tree.abilityPower)):setStats.healingPower)),
+     classHealing:mastery.classHealing*(1+(skillBonus?.healing??0))*(1+(confirmedTree?Math.max(0,Math.min(.5,setStats.healingPower+tree.abilityPower)):setStats.healingPower)),
      abilityDamage:confirmedTree?Math.max(0,Math.min(.5,setStats.abilityDamage+tree.abilityPower)):setStats.abilityDamage,healingPower:confirmedTree?Math.max(0,Math.min(.5,setStats.healingPower+tree.abilityPower)):setStats.healingPower,
   }
 }
 
 /** Only the active solo hunt uses its frozen allocation. Other modes keep their own stat authority. */
 export function soloHuntEffectiveStats(state:GameState,targetId=state.activity?.targetId){
- return effectiveStats(state,state.activity?.kind==='combat'&&state.activity.targetId===targetId?soloHuntTreeEffectsV2(state):undefined);
+ const active=state.activity?.kind==='combat'&&state.activity.targetId===targetId;
+ return effectiveStats(state,active?soloHuntTreeEffectsV2(state):undefined,active?state.activity?.soloHuntTreeV2?.compactSkills:undefined);
 }
 
 export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameState{
@@ -561,7 +564,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   const confirmedTree=state.activity?.targetId===monsterId?soloHuntTreeEffectsV2(state):undefined,tree=projectConfirmedTreeEffectsV2(confirmedTree);
   const savedSkills=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?state.activity.soloHuntTreeV2?.compactSkills:undefined;
   const compactSkills=savedSkills?assertCompactSkillsV2(savedSkills,c.classId):undefined;
-  const m=baseMonster,stats=effectiveStats(state,confirmedTree),modifiers=characterPermanentMultipliers(state),companion=companionCombatContribution(state);
+  const m=baseMonster,stats=effectiveStats(state,confirmedTree,compactSkills),modifiers=characterPermanentMultipliers(state),companion=companionCombatContribution(state);
   // Resolve overlapping mastery once for this encounter. A family bonus
   // never leaks to a monster with a different authored enemy type.
   const masteryBonuses=monsterMasteryCombatBonuses(state,monsterId);
@@ -2148,11 +2151,11 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
   const character=state.character;if(!character)throw new Error('No character');
   const tree=projectConfirmedTreeEffectsV2(confirmedTree);
   const hasEffects=confirmedTree!==undefined&&Object.values(confirmedTree).some(value=>value!==0);
-  const stats=effectiveStats(state,hasEffects?confirmedTree:undefined),multipliers=characterPermanentMultipliers(state),companion=companionCombatContribution(state),style=classCombatStyle(character.classId);
+  const stats=effectiveStats(state,hasEffects?confirmedTree:undefined,compactSkills),multipliers=characterPermanentMultipliers(state),companion=companionCombatContribution(state),style=classCombatStyle(character.classId);
   // Choice damage reduction is a distinct passive channel, applied once after
   // the existing ward/equipment/companion/tonic mitigation and its floor.
   const choiceReduction=Math.max(0,Math.min(.08,tree.damageReduction));
-  const baseline=hasEffects?effectiveStats(state):stats;
+  const baseline=hasEffects?effectiveStats(state,undefined,compactSkills):stats;
   const choicePenetration=Math.max(0,stats.penetration-baseline.penetration);
   const choiceGuardPower=Math.max(0,stats.abilityDamage-baseline.abilityDamage);
   const effectGems=equippedEffectGemBonuses(state),baseCritChance=CLASSES.find(def=>def.id===character.classId)?.role==='Damage'?.10:.05,setCombat=equipmentSetCombatModifiers(state,baseCritChance,.84);
@@ -2234,7 +2237,7 @@ function settleFallenKnightRematch(state:GameState,nowMs:number,tonicId:string|u
   if(!state.character)throw new Error('No character');
   const weekly=fallenKnightWeeklyStatus(state,nowMs);
   if(weekly.remaining<=0)throw new Error('Fallen Knight weekly rematches are complete. Rewards reset with the next UTC week.');
-  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'rematch',tonicId,confirmedTree,compactSkills),stats=effectiveStats(state,confirmedTree);
+  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'rematch',tonicId,confirmedTree,compactSkills),stats=effectiveStats(state,confirmedTree,compactSkills);
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
   const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
@@ -2283,7 +2286,7 @@ function settleFallenKnightStory(state:GameState,nowMs:number,tonicId:string|und
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
   const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
-  const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(effectiveStats(state,confirmedTree).hp,battle.finalPlayerHp||1))};
+  const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(effectiveStats(state,confirmedTree,compactSkills).hp,battle.finalPlayerHp||1))};
   if(!battle.won){
     const next={...state,inventory:{...state.inventory,stacks:inventory},character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
     return {state:next,won:false,battle,message:`Fallen Knight repelled you after ${Math.max(1,Math.round(battle.durationMs/1000))}s. Upgrade gear, improve class progression and bring a buff tonic before the next attempt.`};

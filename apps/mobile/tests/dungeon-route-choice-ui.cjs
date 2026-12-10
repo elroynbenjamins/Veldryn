@@ -7,7 +7,7 @@ const overview=read('src/components/coop/CoopRunOverview.tsx');
 const choices=read('src/components/coop/DungeonRouteChoices.tsx');
 const presentation=read('src/components/coop/dungeon-room-presentation.ts');
 assert(!presentation.includes("event:{name:'Event room'"),'Retired resource-only Event Rooms are not advertised in the dungeon UI');
-assert(overview.includes('<DungeonRouteChoices options={run.options} combatMarksRemaining={Math.max(0,(run.combatMarksCap??25)-(run.combatMarksEarned??0))} mode={run.mode} phase={run.phase} busy={busy||(needsBoon&&!selectedBoonId)} onChoose={onChoose?chooseRoom:undefined} myVotedNodeId={myVotedNodeId} selfVoter={selfVoter}/>'),'Dungeon run wraps one-tap choices to show a battle-entry transition while retaining player vote identity');
+assert(overview.includes('<DungeonRouteChoices options={run.options} combatMarksRemaining={Math.max(0,(run.combatMarksCap??25)-(run.combatMarksEarned??0))} mode={run.mode} phase={run.phase} busy={busy||(needsBoon&&!selectedBoonId)||(run.mode===\'qmode\'&&(theaterOpen||enteringCombat||Boolean(enteringUtility)||inCombat||soloCooldownSeconds>0))} onChoose={onChoose?chooseRoom:undefined} myVotedNodeId={myVotedNodeId} selfVoter={selfVoter}/>'),'Dungeon run wraps one-tap choices to show a battle-entry transition while retaining player vote identity');
 assert(!overview.includes('run.options.map(option=><FantasyPanel'),'Old per-room text panels are removed');
 assert(choices.includes('onPress={()=>onChoose?.(option.nodeId)}'),'Room tap uses the existing authoritative choose/vote callback');
 
@@ -37,7 +37,7 @@ const contract=read('src/core/coop-presentation.ts');
 assert(model.includes('selectedNodeId:projection.selectedNodeId,selectedNodeKind'),'Pending room kind is projected from the server-visible route graph');
 assert(contract.includes('isCoopBattleResolving')&&contract.includes('isCoopCombatNodeKind'),'Combat is explicitly classified independently of room resolution');
 assert(overview.includes('const inCombat=isCoopBattleResolving(run)'),'Generic room resolution must never trigger battle UI');
-assert(overview.includes("onChoose&&run.mode==='qmode'&&isCoopCombatNodeKind(option?.kind)"),'Q-Mode opens battle immediately only when a real combat room is tapped');
+assert(overview.includes("run.mode==='qmode'&&isCoopCombatNodeKind(option.kind)"),'Q-Mode opens battle immediately only when a real combat room is tapped');
 assert(!overview.includes("['battle','elite','boss','risk']"),'Risk encounters are non-combat and cannot auto-open the battle theater');
 assert(overview.includes("if(!inCombat&&(!run.lastCombat||run.lastCombat.nodeId===enterFromNode.current))"),'Server-confirmed Q-Mode combat must not auto-close because pendingCombat is Live-only');
 assert(overview.includes("run.phase==='resolving_node'&&!inCombat"),'Forge and other utility rooms use a normal non-combat progress surface');

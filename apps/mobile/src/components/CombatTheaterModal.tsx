@@ -8,12 +8,12 @@ import {type ThemeColors} from '../theme/theme';
  * An immersive presentation for authoritative combat replays and raid status.
  * This surface never starts a fight or computes damage/rewards.
  */
-export function CombatTheaterModal({visible,onClose,title,eyebrow,subtitle,compactHeader=false,tone='dungeon',reduceMotion=false,closeLabel='Minimize battle',footer,children}:PropsWithChildren<{
- visible:boolean;onClose:()=>void;title:string;eyebrow:string;subtitle?:string;compactHeader?:boolean;tone?:'dungeon'|'event'|'guild'|'companion';reduceMotion?:boolean;closeLabel?:string;footer?:ReactNode;
+export function CombatTheaterModal({visible,onClose,title,eyebrow,subtitle,compactHeader=false,tone='dungeon',reduceMotion=false,closeLabel='Minimize battle',closeDisabled=false,footer,children}:PropsWithChildren<{
+ visible:boolean;onClose:()=>void;title:string;eyebrow:string;subtitle?:string;compactHeader?:boolean;tone?:'dungeon'|'event'|'guild'|'companion';reduceMotion?:boolean;closeLabel?:string;closeDisabled?:boolean;footer?:ReactNode;
 }>){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),insets=useSafeAreaInsets();
  const accent=tone==='event'?C.special:tone==='guild'?C.warning:tone==='companion'?C.info:C.accent;
- return <Modal visible={visible} animationType={reduceMotion?'none':'fade'} onRequestClose={onClose} statusBarTranslucent hardwareAccelerated>
+ return <Modal visible={visible} animationType={reduceMotion?'none':'fade'} onRequestClose={()=>{if(!closeDisabled)onClose();}} statusBarTranslucent hardwareAccelerated>
   <View style={s.root}>
    <View style={[s.header,compactHeader&&s.headerCompact,{paddingTop:Math.max(insets.top,12)}]}>
     <View style={[s.heading,compactHeader&&s.headingCompact]}>
@@ -21,7 +21,7 @@ export function CombatTheaterModal({visible,onClose,title,eyebrow,subtitle,compa
      <Text accessibilityRole="header" numberOfLines={2} style={[s.title,compactHeader&&s.titleCompact]}>{title}</Text>
      {subtitle?<Text style={s.subtitle}>{subtitle}</Text>:null}
     </View>
-    <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={({pressed})=>[s.close,compactHeader&&s.closeCompact,pressed&&s.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} accessibilityState={{disabled:closeDisabled}} disabled={closeDisabled} onPress={()=>{if(!closeDisabled)onClose();}} style={({pressed})=>[s.close,compactHeader&&s.closeCompact,closeDisabled&&s.closeDisabled,pressed&&s.pressed]}>
      <Text style={s.closeText}>×</Text>
     </Pressable>
    </View>
@@ -40,7 +40,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  heading:{flex:1,minWidth:0,gap:3},eyebrow:{fontSize:10,lineHeight:14,letterSpacing:1.2,fontWeight:'900',color:C.accent},
  title:{fontSize:21,lineHeight:26,fontWeight:'900',color:C.text},subtitle:{fontSize:11,lineHeight:16,color:C.muted},
  close:{width:46,height:46,alignItems:'center',justifyContent:'center',borderRadius:12,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
- closeText:{fontSize:28,lineHeight:34,fontWeight:'400',color:C.text},pressed:{opacity:.7},
+ closeText:{fontSize:28,lineHeight:34,fontWeight:'400',color:C.text},pressed:{opacity:.7},closeDisabled:{opacity:.4},
  scroll:{flex:1},content:{flexGrow:1,gap:14,paddingHorizontal:12,paddingTop:16},
  footer:{paddingHorizontal:12,paddingTop:10,borderTopWidth:1,borderColor:C.line,backgroundColor:C.panel},
 });}

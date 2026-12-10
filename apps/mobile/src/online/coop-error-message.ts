@@ -4,6 +4,7 @@
  * can share one definition without pulling in the co-op network client.
  */
 const COOP_ERROR_LABELS:Record<string,string>={
+ node_resolving:'The battle is still resolving. Please try again in a few seconds.',
  account_already_participating:'This account is already in a dungeon run. Finish or leave it first.',
  social_echo_unavailable:'That ally is no longer available. Try someone else.',
  echo_no_longer_eligible:'That ally is no longer eligible for this dungeon.',

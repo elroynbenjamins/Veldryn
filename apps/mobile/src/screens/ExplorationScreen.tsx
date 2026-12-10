@@ -206,7 +206,6 @@ function ReportsTab({s,C,p}:{s:ReturnType<typeof makeStyles>;C:ThemeColors;p:Fun
 }
 
 function CollectionTab({routes,discoveredCount,totalRoutes,s,C,p,t}:{routes:RouteView[];discoveredCount:number;totalRoutes:number;s:ReturnType<typeof makeStyles>;C:ThemeColors;p:Function;t:Function}){
- const discoveredRoutes=routes.filter(r=>r.discovered);
  const ratio=totalRoutes>0?discoveredCount/totalRoutes:0;
  const zones=[...new Set(routes.filter(r=>r.available).map(r=>r.zoneId))];
 
@@ -221,10 +220,10 @@ function CollectionTab({routes,discoveredCount,totalRoutes,s,C,p,t}:{routes:Rout
    const zoneName=WORLD_ZONES.find(z=>z.id===zoneId)?.name??zoneId;
    const zoneRoutes=routes.filter(r=>r.zoneId===zoneId&&r.available);
    const zoneMapped=zoneRoutes.filter(r=>r.discovered).length;
-   return <View key={zoneId}>
-    <View style={s.sectionRow}>
-     <Text style={s.sectionLabel}>{zoneName.toUpperCase()}</Text>
-     <Text style={s.sectionProgress}>{zoneMapped}/{zoneRoutes.length}</Text>
+   return <View key={zoneId} style={s.collectionCard}>
+    <View style={s.collectionRegion}>
+     <View style={s.routeThumbnail}><ZoneSceneArtwork regionId={zoneId} muted={zoneMapped===0}/></View>
+     <View style={s.discoveryInfo}><Text style={s.routeName}>{zoneName}</Text><Text style={[s.discoveryMeta,zoneMapped===zoneRoutes.length&&{color:C.good}]}>{zoneMapped}/{zoneRoutes.length} {t('MAPPED')}</Text></View>
     </View>
     {zoneRoutes.map(r=><View key={r.id} style={s.discoveryRow}>
      <View style={[s.discoveryDot,{backgroundColor:r.discovered?C.info:C.disabled}]}/>
@@ -337,6 +336,8 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  emptyText:{...typography.caption,color:C.muted,textAlign:'center',maxWidth:280},
  emptyHint:{...typography.caption,color:C.disabled,fontWeight:'700'},
 
+ collectionCard:{borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel,padding:spacing.sm,gap:4},
+ collectionRegion:{flexDirection:'row',alignItems:'center',gap:10},
  collectionHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
  collectionCount:{...typography.bodyStrong,color:C.text},
  progressTrack:{height:5,borderRadius:3,backgroundColor:C.panel2,overflow:'hidden'},

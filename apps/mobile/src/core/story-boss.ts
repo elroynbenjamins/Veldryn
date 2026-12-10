@@ -2,16 +2,20 @@ import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
+import {assertCompactSkillsV2,compactReadySkillV2,compactStrikeScaleV2,resolveCompactSupportV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
+import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
 export type StoryBossEventType=
-  'battle_start'|'player_hit'|'player_miss'|'boss_hit'|'boss_miss'|'telegraph'|'phase'|'heal'|'class_skill'|'victory'|'defeat';
+  'battle_start'|'player_hit'|'player_miss'|'boss_hit'|'boss_miss'|'telegraph'|'phase'|'heal'|'class_skill'|'interrupt'|'resource_gain'|'resource_spend'|'victory'|'defeat';
 
 export interface StoryBossEvent{
   atMs:number;
   type:StoryBossEventType;
   label:string;
   abilityId?:string;
+  resourceBefore?:number;
+  resourceAfter?:number;
   /** True server-resolved player class skill outcome, never a cosmetic cast. */
   skillKind?:'damage'|'shield'|'heal';
   amount?:number;
@@ -28,6 +32,14 @@ export interface FallenKnightPlayerSnapshot{
   classSkillLevel?:number;
   /** Verified class passives; optional to keep old story snapshots compatible. */
   armorPenetration?:number;
+  /** Optional frozen tree channels; old receipts have none. */
+  treePenetration?:number;
+  treeGuardAbilityPower?:number;
+  treeHealingFlat?:number;
+  treeDamageChannels?:TreeDamageChannels;
+  treeResistanceChannels?:TreeResistanceChannels;
+  treeRetaliation?:number;
+  compactSkills?:CompactSkillProfileV2;
   hexPotency?:number;
   classHealingMultiplier?:number;
   maxHp:number;
@@ -155,7 +167,7 @@ export function classSkillDamageShare(classId:string):number{
 
 /** One boss strike in the fixed rotation: every sixth attack is the collapse,
  * every other third attack is the heavy strike, the rest are basic strikes. */
-export interface StoryBossStrike{id:string;label:string;coeff:number;telegraphMs:number}
+export interface StoryBossStrike{id:string;label:string;coeff:number;telegraphMs:number;damageChannel?:TreeDamageChannel;interruptible?:boolean}
 /** A solo boss on the 2.0 story-boss engine. Stats use the compact monster scale. */
 export interface StoryBossEncounter{
   id:string;name:string;level:number;hp:number;attack:number;defense:number;
@@ -182,8 +194,8 @@ export function fallenKnightEncounter():StoryBossEncounter{
     secondary:regionalEnemySecondaryStats(monster),maxDurationMs:FALLEN_KNIGHT_MAX_DURATION_MS,phase2At:.65,phase3At:.30,
     pressure:classPressure(kit=>kit.pressure??1),resilience:classPressure(kit=>kit.resilience??1),
     basic:{id:'FALLEN_SLASH',label:'Fallen Slash',coeff:1,telegraphMs:0},
-    heavy:{id:'OATHBREAKER',label:'Oathbreaker',coeff:1.62,telegraphMs:900},
-    collapse:{id:'OATHGLASS_COLLAPSE',label:'Oathglass Collapse',coeff:1.38,telegraphMs:1250},
+    heavy:{id:'OATHBREAKER',label:'Oathbreaker',coeff:1.62,telegraphMs:900,interruptible:true},
+    collapse:{id:'OATHGLASS_COLLAPSE',label:'Oathglass Collapse',coeff:1.38,telegraphMs:1250,damageChannel:'arcane'},
     text:{start:'The Fallen Knight raises the oathglass blade.',
       phase2Id:'OATHGLASS_WARD',phase2Telegraph:'Oathglass Ward forming',phase2Label:'PHASE II · Oathglass Ward',
       phase3Id:'LAST_OATH',phase3Telegraph:'The Last Oath ignites',phase3Label:'PHASE III · Last Oath',
@@ -207,8 +219,8 @@ export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
   pressure:{IRONWARDEN:5.5569,BASTION:5.6375,DREADGUARD:4.9251,WAYFINDER:0.5461,RAVAGER:0.5351,HEXWEAVER:0.735,KNIFE_DANCER:0.5791,DAWNKEEPER:4.18,STONECALLER:2.523},
   resilience:{IRONWARDEN:0.9692,BASTION:1.01,DREADGUARD:1.0271,WAYFINDER:1.65,RAVAGER:1.7914,HEXWEAVER:1.7177,KNIFE_DANCER:1.845,DAWNKEEPER:1.357,STONECALLER:1.3453},
   basic:{id:'TYRANT_STRIKE',label:'Tyrant Strike',coeff:1,telegraphMs:0},
-  heavy:{id:'TYRANT_CHARGE',label:'Tyrant Charge',coeff:1.62,telegraphMs:900},
-  collapse:{id:'SOLAR_PILLAR',label:'Solar Pillar',coeff:1.38,telegraphMs:1250},
+  heavy:{id:'TYRANT_CHARGE',label:'Tyrant Charge',coeff:1.62,telegraphMs:900,interruptible:true},
+  collapse:{id:'SOLAR_PILLAR',label:'Solar Pillar',coeff:1.38,telegraphMs:1250,damageChannel:'fire'},
   text:{start:'The Sand Tyrant rises from the dunes.',
     phase2Id:'CROWN_OF_PILLARS',phase2Telegraph:'Crown of Pillars rising',phase2Label:'PHASE II · Crown of Pillars',
     phase3Id:'TYRANT_SANDSTORM',phase3Telegraph:'The Tyrant Sandstorm closes in',phase3Label:'PHASE III · Tyrant Sandstorm',
@@ -242,8 +254,8 @@ export const FROST_WYRM_ENCOUNTER:StoryBossEncounter={
   pressure:{IRONWARDEN:3.827,BASTION:4.233,DREADGUARD:3.8,WAYFINDER:.3086,RAVAGER:.2968,HEXWEAVER:.3268,KNIFE_DANCER:.311,DAWNKEEPER:3.05,STONECALLER:1.75},
   resilience:{IRONWARDEN:.88,BASTION:.79,DREADGUARD:.68,WAYFINDER:1.571,RAVAGER:1.551,HEXWEAVER:1.526,KNIFE_DANCER:1.714,DAWNKEEPER:.82,STONECALLER:.82},
   basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
-  heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900},
-  collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250},
+  heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900,interruptible:true},
+  collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250,damageChannel:'ice'},
   text:{start:'The Frost Wyrm uncoils from the Wyrmspine roost.',
     phase2Id:'AIRBORNE_HUNT',phase2Telegraph:'The Wyrm takes to the air',phase2Label:'PHASE II · Airborne Hunt',
     phase3Id:'WYRMSTORM',phase3Telegraph:'The Wyrmstorm closes in',phase3Label:'PHASE III · Wyrmstorm',
@@ -259,8 +271,8 @@ export const FROST_WYRM_LAUNCH60_CALIBRATION_CANDIDATE:StoryBossEncounter={
   pressure:{IRONWARDEN:4.2097,BASTION:4.0213,DREADGUARD:3.108,WAYFINDER:0.3163,RAVAGER:0.3116,HEXWEAVER:0.3431,KNIFE_DANCER:0.3266,DAWNKEEPER:3.1567,STONECALLER:1.5604},
   resilience:{IRONWARDEN:0.704,BASTION:0.79,DREADGUARD:0.736,WAYFINDER:1.4924,RAVAGER:1.4734,HEXWEAVER:1.4497,KNIFE_DANCER:1.714,DAWNKEEPER:0.7534,STONECALLER:0.8938},
   basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
-  heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900},
-  collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250},
+  heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900,interruptible:true},
+  collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250,damageChannel:'ice'},
   text:{start:'The Frost Wyrm uncoils from the Wyrmspine roost.',
     phase2Id:'AIRBORNE_HUNT',phase2Telegraph:'The Wyrm takes to the air',phase2Label:'PHASE II · Airborne Hunt',
     phase3Id:'WYRMSTORM',phase3Telegraph:'The Wyrmstorm closes in',phase3Label:'PHASE III · Wyrmstorm',
@@ -285,10 +297,25 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   // Boss techniques use the same authored identities as ordinary hunts and
   // dungeons, but cooldowns are anchored to this encounter's own clock.
   const classId=Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES,player.classId)?player.classId as ClassId:undefined;
-  const classAbility=classId?HUNT_CLASS_TECHNIQUES[classId]:undefined;
+  const compactSkills=player.compactSkills?assertCompactSkillsV2(player.compactSkills,player.classId):undefined;
+  const compactReadyAt=new Map<string,number>();
+  const compactSupportReady:CompactSupportCooldownsV2={};
+  const timedSupport:CompactTimedSupportStateV2={shields:[],hots:[]};
+  const compactDots:CompactPeriodicV2[]=[];
+  const compactModifiers:CompactActiveModifierV2[]=[];
+  const classResource=compactResourceStateV2(compactSkills);
+  let interruptedBossAttack=0;
+  const classAbility=!compactSkills&&classId?HUNT_CLASS_TECHNIQUES[classId]:undefined;
   const classRank=Number.isFinite(player.classSkillLevel)?Math.max(1,Math.min(100,Math.floor(player.classSkillLevel!))):1;
   const classScale=1+.3*(classRank-1)/99;
   const armorBreak=classId==='RAVAGER'?clamp(player.armorPenetration??0,0,.05):0;
+  const treePenetration=clamp(player.treePenetration??0,0,.2);
+  const treeGuardPower=1+clamp(player.treeGuardAbilityPower??0,0,.5);
+  const treeHealingFlat=clamp(player.treeHealingFlat??0,0,100);
+  const treeOutgoing=(channel:TreeDamageChannel)=>treeDamageMultiplierV2(player.treeDamageChannels,channel);
+  const treeIncoming=(channel:TreeDamageChannel)=>treeResistanceMultiplierV2(player.treeResistanceChannels,channel);
+  const retaliation=clamp(player.treeRetaliation??0,0,.12);
+  const retaliationHistory:Array<{atMs:number;amount:number}>=[];
   const hexPower=classId==='HEXWEAVER'?clamp(player.hexPotency??0,0,.05):0;
   const classHealingScale=clamp(player.classHealingMultiplier??1,1,1.2);
   // Ability power (Harmony tonics) scales everything a class skill does: the
@@ -319,6 +346,10 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   let nextPlayerAt=650,nextBossAt=1800;
   const push=(event:Omit<StoryBossEvent,'playerHp'|'bossHp'|'phase'>)=>events.push({...event,playerHp:Math.max(0,Math.round(playerHp)),bossHp:Math.max(0,Math.round(bossHp)),phase:phase as 1|2|3});
   push({atMs:0,type:'battle_start',label:boss.text.start});
+  const resourceEvent=(type:'resource_gain'|'resource_spend',atMs:number,id:string,change:{before:number;after:number}|undefined)=>{
+    if(change&&classResource)push({atMs,type,label:classResource.resource,abilityId:id,resourceBefore:change.before,resourceAfter:change.after});
+  };
+  const gain=(trigger:Parameters<typeof compactGainResourceV2>[1],atMs:number,id:string)=>resourceEvent('resource_gain',atMs,id,compactGainResourceV2(classResource,trigger,atMs,id));
 
   const enterPhase=(atMs:number,next:2|3)=>{
     phase=next;phasesReached.push(next);
@@ -334,20 +365,46 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
 
   let now=0;
   while(now<maxDurationMs&&bossHp>0&&playerHp>0){
+    // Timed effects are real scheduled actions. Heal first on equal timestamps,
+    // then damage, then ordinary swings; never process beyond the time limit.
+    const nextHotAt=compactNextTickAtV2(timedSupport.hots),nextDotAt=compactNextTickAtV2(compactDots);
+    const tickAt=Math.min(nextHotAt,nextDotAt);
+    if(tickAt<=Math.min(nextPlayerAt,nextBossAt,maxDurationMs)){
+      now=tickAt;
+      if(nextHotAt<=nextDotAt){
+        const tick=compactPopTickV2(timedSupport.hots,now)!;
+        const amount=Math.min(playerMaxHp-playerHp,tick.amount);
+        if(amount>0){playerHp+=amount;push({atMs:now,type:'class_skill',label:tick.name,abilityId:tick.id,skillKind:'heal',amount});gain('effective_heal',now,tick.id);}
+      }else{
+        const tick=compactPopTickV2(compactDots,now)!;
+        const gate=mode==='story'&&phase===1?phase2GateHp:mode==='story'&&phase===2?phase3GateHp:0;
+        const amount=Math.min(bossHp-gate,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(compactModifiers,now,'outgoing')*(now<phaseWardUntilMs?.86+.14*treePenetration:1))));
+        if(amount>0){bossHp-=amount;push({atMs:now,type:'player_hit',label:tick.name,abilityId:tick.id,skillKind:'damage',amount});gain('periodic_hit',now,tick.id);}
+        if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
+        else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
+      }
+      continue;
+    }
     if(nextPlayerAt<=nextBossAt){
       now=nextPlayerAt;
+      const upcoming=bossAttackCount+1,upcomingStrike=upcoming%6===0?boss.collapse:upcoming%3===0?boss.heavy:boss.basic;
+      const targetCasting=interruptedBossAttack!==upcoming&&compactInterruptWindowV2(upcomingStrike,nextBossAt,now);
+      const selected=compactSkills?compactReadySkillV2(compactSkills,compactReadyAt,now,targetCasting):undefined;
+      if(selected)compactReadyAt.set(selected.id,now+selected.cooldownMs);
+      const spent=compactSpendResourceV2(classResource,selected?.resourceSpend);
+      if(selected)resourceEvent('resource_spend',now,selected.id,spent.change);
       const hit=random01(seed,rngIndex++)<=playerHitChance;
       if(!hit){
         push({atMs:now,type:'player_miss',label:'Your strike misses.',abilityId:'PLAYER_STRIKE'});
       }else{
         const critical=random01(seed,rngIndex++)<clamp(player.critChance,0,.75);
         const variance=.94+random01(seed,rngIndex++)*.12;
-        const bossWard=now<phaseWardUntilMs ? .86 : 1;
+        const bossWard=now<phaseWardUntilMs ? .86+.14*treePenetration : 1;
         // Reads the class's scaled offense, not raw Attack: a Tank's Defense and HP
         // pool is what drives its strikes. See CLASS_COMBAT_SCALING.
-        const base=Math.max(1,player.power*38+(player.offense??player.attack)*14-monster.defense*(1-armorBreak)*15);
+        const base=Math.max(1,player.power*38+(player.offense??player.attack)*14-monster.defense*(1-armorBreak)*(1-treePenetration)*15);
         const offensive=!!classAbility&&now>=nextClassReadyAtMs&&!kit?.guard&&!kit?.heal;
-        const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1)/bossResilience;
+        const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1)/bossResilience*compactDamageModifierV2(compactModifiers,now,'outgoing');
         const resolve=(raw:number)=>{
           let nextBossHp=Math.max(0,bossHp-Math.max(1,Math.round(raw)));
           if(mode==='story'&&phase===1&&nextBossHp<=phase2GateHp)nextBossHp=Math.max(1,phase2GateHp);
@@ -356,12 +413,20 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
           bossHp=nextBossHp;
           return dealt;
         };
-        const amount=resolve(strikeDamage*plainStrikeScale);
-        push({atMs:now,type:'player_hit',label:critical?'Critical strike!':'Strike',abilityId:'PLAYER_STRIKE',amount,critical});
+        const scale=compactSkills?compactStrikeScaleV2(selected,player.treeDamageChannels,clamp(player.gearAbilityDamage??0,0,.5))*(selected?ap:1):treeOutgoing('physical');
+        if(scale>0){
+          const beforeBossHp=bossHp,amount=resolve(strikeDamage*plainStrikeScale*scale*spent.scale);
+          push({atMs:now,type:'player_hit',label:selected?.name??(critical?'Critical strike!':'Strike'),abilityId:selected?.id??'PLAYER_STRIKE',...(selected?{skillKind:'damage' as const}:{}),amount,critical});
+          if(bossHp<beforeBossHp)gain('direct_hit',now,selected?.id??'BASIC');
+        }
+        // A DoT snapshots the noncritical, pre-phase-ward strike basis;
+        // phase ward is evaluated at the real tick, not twice at cast.
+        if(selected&&bossHp>0)compactApplyPeriodicV2(compactDots,compactDotEntriesV2(selected,now,base*player.damageMultiplier*(1+hexPower)*plainStrikeScale/bossResilience,player.treeDamageChannels,ap));
+        if(selected?.interrupt&&targetCasting&&bossHp>0){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);}
         // A skill strike is its own hit: offensive classes on cooldown, defensive
         // classes on the first landed strike after their guard or heal.
         if((offensive||skillStrikePending)&&bossHp>0&&skillStrikeCoeff>0){
-          const skillAmount=resolve(strikeDamage*skillStrikeCoeff*classScale*skillDamage);
+          const skillAmount=resolve(strikeDamage*skillStrikeCoeff*classScale*skillDamage*treeOutgoing(legacyTechniqueChannelV2(classAbility?.id)));
           push({atMs:now+1,type:'player_hit',label:classAbility!.name,abilityId:classAbility!.id,skillKind:'damage',amount:skillAmount,critical});
         }
         skillStrikePending=false;
@@ -369,6 +434,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
         else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
       }
+      if(selected){compactApplyModifiersV2(compactModifiers,selected,now,hit);if(selected.taunt&&bossHp>0)gain('taunt',now,selected.id);}
       nextPlayerAt+=playerAttackIntervalMs;
       continue;
     }
@@ -379,38 +445,50 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
     const strike=bossAttackCount%6===0?boss.collapse:bossAttackCount%3===0?boss.heavy:boss.basic;
     const abilityId=strike.id,label=strike.label,coeff=strike.coeff,telegraph=strike.telegraphMs;
     if(telegraph)push({atMs:Math.max(0,now-telegraph),type:'telegraph',label:`${label} incoming`,abilityId});
+    if(interruptedBossAttack===bossAttackCount){nextBossAt+=attackInterval;continue;}
 
     const bossAccuracy=clamp(bossSecondary.accuracy+(phase===3?.025:0),.55,.99);
     const bossHitChance=clamp(bossAccuracy-player.evasion,.55,.99);
     if(random01(seed,rngIndex++)>bossHitChance){
-      push({atMs:now,type:'boss_miss',label:`${label} misses.`,abilityId});
+      push({atMs:now,type:'boss_miss',label:`${label} misses.`,abilityId});gain('evade',now,abilityId);
     }else{
       const bossCritChance=clamp(bossSecondary.critChance+(phase===3?.08:0),0,.55);
       const critical=random01(seed,rngIndex++)<bossCritChance;
       const variance=.95+random01(seed,rngIndex++)*.10;
       const raw=monster.attack*.29+monster.level*.14;
       const phaseDamage=phase===3?1.18:phase===2?1.06:1;
-      const incoming=Math.max(1,Math.round(raw*(1-mitigation(player.defense))*coeff*phaseDamage*variance*player.incomingDamageMultiplier*(kit?.pressure??1)*(critical?bossSecondary.critMultiplier:1)));
+      const incoming=Math.max(1,Math.round(raw*(1-mitigation(player.defense))*coeff*phaseDamage*variance*player.incomingDamageMultiplier*(kit?.pressure??1)*(critical?bossSecondary.critMultiplier:1)*treeIncoming(strike.damageChannel??'physical')*compactDamageModifierV2(compactModifiers,now,'incoming')));
       let amount=incoming,prevented=0,restored=0;
       const defensive=!!classAbility&&now>=nextClassReadyAtMs&&!!(kit?.guard||kit?.heal);
       // Existing mitigation applies first; an active class guard protects one
       // actual boss hit, with at most one smaller Bastion follow-up.
       if(defensive&&kit!.guard){
-        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.8,kit!.guard*classScale*ap)));
+        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.8,kit!.guard*classScale*ap*treeGuardPower)));
         prevented=incoming-amount;
         if(kit!.followupGuard)fortressFollowup=true;
       }else if(fortressFollowup&&kit?.followupGuard&&!defensive){
-        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.8,kit.followupGuard*classScale*ap)));
+        amount=Math.max(1,incoming-Math.round(incoming*Math.min(.8,kit.followupGuard*classScale*ap*treeGuardPower)));
         prevented=incoming-amount;
         fortressFollowup=false;
       }
+      const absorbed=compactSkills?.timedSupport?compactAbsorbShieldsV2(timedSupport,amount,playerMaxHp):undefined;
+      if(absorbed)amount=absorbed.damage;
+      const support=compactSkills?resolveCompactSupportV2(compactSkills,compactSupportReady,{atMs:now,hp:playerHp,maxHp:playerMaxHp,incoming:amount,baseHealing:0,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap,shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5)),resourceStacks:classResource?.stacks}):undefined;
+      if(support){const spentSupport=compactSpendResourceV2(classResource,support.skill.resourceSpend);resourceEvent('resource_spend',now,support.skill.id,spentSupport.change);amount=support.damage;compactSupportReady[support.skill.id]=support.readyAtMs;const stored=compactSkills?.timedSupport?compactStoreSupportV2(timedSupport,support,playerMaxHp):0;if(support.blocked+stored>0)gain('shield_granted',now,support.skill.id);}
+      const actualHpLost=Math.min(playerHp,amount);
       playerHp=Math.max(0,playerHp-amount);
       push({atMs:now,type:'boss_hit',label,abilityId,amount,critical});
-      if(defensive){
+      if(actualHpLost>0)gain('damage_taken',now,abilityId);
+      if((absorbed?.blocked.length??0)>0||(support?.blocked??0)>0)gain('shield_absorb',now,abilityId);
+      for(const block of absorbed?.blocked??[])push({atMs:now+1,type:'class_skill',label:block.name,abilityId:block.id,skillKind:'shield',amount:block.amount});
+      if(support){
+        if(support.blocked>0)push({atMs:now+1,type:'class_skill',label:support.skill.name,abilityId:support.skill.id,skillKind:'shield',amount:support.blocked});
+        if(playerHp>0&&support.healing>0){const healed=Math.min(playerMaxHp-playerHp,support.healing);playerHp+=healed;push({atMs:now+2,type:'class_skill',label:support.skill.name,abilityId:support.skill.id,skillKind:'heal',amount:healed});if(healed>0)gain('effective_heal',now,support.skill.id);}
+      }else if(defensive){
         // Heals restore a share of the hit taken (Dawnkeeper) or of the damage
         // the guard prevented (Dreadguard, Stonecaller; already ability-scaled).
-        const healBudget=kit!.heal?Math.floor(amount*Math.min(1.5,kit!.heal*classScale*classHealingScale*ap))
-          :Math.floor(prevented*(kit!.recoverPrevented??0)*classScale*classHealingScale);
+        const healBudget=kit!.heal?Math.floor(amount*Math.min(1.5,kit!.heal*classScale*classHealingScale*ap))+Math.floor(treeHealingFlat*ap)
+          :Math.floor(prevented*(kit!.recoverPrevented??0)*classScale*classHealingScale)+(prevented>0&&(kit!.recoverPrevented??0)>0?Math.floor(treeHealingFlat*ap):0);
         if(playerHp>0&&healBudget>0){
           restored=Math.max(0,Math.min(playerMaxHp-playerHp,healBudget));
           if(restored>0)playerHp+=restored;
@@ -430,6 +508,21 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         // A residual fortress layer is protective, not a second ability cast.
         push({atMs:now+1,type:'class_skill',label:classAbility!.name,
           abilityId:classAbility!.id,skillKind:'shield',amount:prevented});
+      }
+      // Mirror the existing V2 passive retaliation lane: HP lost plus max-HP
+      // scaling and a rolling five-second regional-boss budget. No proc on a
+      // miss, lethal hit, heal, or shield-only event; never bypass story gates.
+      if(retaliation>0&&playerHp>0&&actualHpLost>0&&bossHp>0){
+        while(retaliationHistory.length&&now-retaliationHistory[0].atMs>=5000)retaliationHistory.shift();
+        const gate=mode==='story'&&phase===1?phase2GateHp:mode==='story'&&phase===2?phase3GateHp:0;
+        const reflected=Math.floor(treeRetaliationDamageV2({fraction:retaliation,actualHpLost,defenderMaxHp:playerMaxHp,attackerMaxHp:bossMaxHp,attackerHp:bossHp-gate,atMs:now,history:retaliationHistory,regionalBoss:true}));
+        if(reflected>0){
+          bossHp-=reflected;
+          retaliationHistory.push({atMs:now,amount:reflected});
+          push({atMs:now+3,type:'player_hit',label:'Damage Retaliation',abilityId:'TREE_RETALIATION',amount:reflected});
+          if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now+3,2);
+          else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now+3,3);
+        }
       }
     }
     nextBossAt+=attackInterval;

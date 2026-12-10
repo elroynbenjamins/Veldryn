@@ -1,5 +1,6 @@
 import type {MonsterDef} from '../content/monsters';
 import {encounterIdentity} from './encounter-identity';
+import type {TreeDamageChannelV2} from './stat-tree-stat-projection-v2';
 
 export interface RegionalEnemySecondaryStats{
   accuracy:number;
@@ -39,6 +40,23 @@ const BY_PROFILE:Record<string,RegionalEnemySecondaryStats>={
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 const expectedCrit=(chance:number,multiplier:number)=>1+clamp(chance,0,.75)*Math.max(0,multiplier-1);
 
+/** Compact hunts have one incoming pressure budget rather than individual
+ * authored attack abilities. Keep martial profiles physical and explicitly
+ * classify elemental variants using their existing monster identities. */
+const HUNT_CHANNEL_OVERRIDES:Readonly<Partial<Record<string,TreeDamageChannelV2>>>={
+ CINDER_TITAN:'fire',FROSTNEEDLE_BROOD:'ice',RIME_STALKER:'ice',
+ SNOW_TREANT:'nature',BELLWRAITH:'shadow',MIRAGE_SHADE:'shadow',
+};
+export function regionalHuntDamageChannel(monster:MonsterDef):TreeDamageChannelV2{
+ const explicit=Object.hasOwn(HUNT_CHANNEL_OVERRIDES,monster.id)?HUNT_CHANNEL_OVERRIDES[monster.id]:undefined;
+ if(explicit)return explicit;
+ switch(encounterIdentity(monster).id){
+  case 'ARCANE_FLICKER':case 'RUNECASTER':return 'arcane';
+  case 'VENOM_AMBUSH':return 'nature';
+  case 'REVENANT':return 'shadow';
+  default:return 'physical';
+ }
+}
 export function regionalEnemySecondaryStats(monster:MonsterDef):RegionalEnemySecondaryStats{
   return BY_PROFILE[encounterIdentity(monster).id]??NEUTRAL;
 }

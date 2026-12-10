@@ -158,8 +158,8 @@ export function GuildDiscoveryFlow({onJoined}:{onJoined:()=>void}){
    </Panel>:null}
   </>:null}
 
-  {page!=='welcome'?<View style={s.headingRow}>
-   <View style={s.flex}><ScreenHeadingV2 domain="social" backLabel={tr("Back to previous Guild screen")} onBack={back} title={page==='find'?tr("Find a Guild"):page==='create'?tr("Create a Guild"):tr("Guild Details")}/></View>
+  {page!=='welcome'&&page!=='create'?<View style={s.headingRow}>
+   <View style={s.flex}><ScreenHeadingV2 domain="social" backLabel={tr("Back to previous Guild screen")} onBack={back} title={page==='find'?tr("Find a Guild"):tr("Guild Details")}/></View>
   </View>:null}
 
   {(page==='welcome'||page==='find'||page==='create')&&(levelLoading||playerLevel===null||levelLocked())?<Panel style={s.unlockPanel}>
@@ -212,7 +212,7 @@ export function GuildDiscoveryFlow({onJoined}:{onJoined:()=>void}){
   </>:null}
 
   {page==='create'?<>
-   <GuildBoardHero title={tr("Found a new Guild")} subtitle={tr("Choose a name and a permanent identity your members can be proud of.")} compact/>
+   <GuildBoardHero title={tr("Found a new Guild")} subtitle={tr("Choose a name and a permanent identity your members can be proud of.")} compact onBack={back} backLabel={tr("Back to previous Guild screen")}/>
    <Panel>
     <SectionHeadingV2 domain="social">{tr("Guild preview")}</SectionHeadingV2>
     <View style={s.preview}><GuildCrest size={68}/><View style={s.flex}><Text numberOfLines={2} style={s.guildTitle}>{normalizeGuildName(name)||tr("Your Guild Name")}</Text><Text style={s.muted}>{tag?'['+tag+']':'[TAG]'} · {tr('Founder')}</Text></View></View>
@@ -250,7 +250,7 @@ function styles(C:ThemeColors){const social=gameplayAccentV2(C,'social'),quest=g
  root:{padding:spacing.md,gap:10,paddingBottom:20},unlockPanel:{gap:5},unlockTitle:{color:C.text,fontSize:13,fontWeight:'800'},levelHint:{color:C.muted,fontSize:12,lineHeight:17},flex:{flex:1,minWidth:0},entryPanel:{gap:8,padding:10},center:{alignItems:'flex-start',gap:5,paddingVertical:2,paddingHorizontal:0},centerText:{color:C.muted,fontSize:12,lineHeight:18},
  benefits:{borderTopWidth:StyleSheet.hairlineWidth,borderColor:C.line,paddingTop:12,marginTop:5,gap:6},sectionRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:7},muted:{color:C.muted,fontSize:12,lineHeight:17},mutedCenter:{color:C.muted,fontSize:12,textAlign:'center'},stat:{color:C.muted,fontSize:12,fontWeight:'700'},capacity:{flexDirection:'row',alignItems:'center',gap:8,marginTop:7},
  policy:{flexDirection:'row',alignItems:'center',gap:5},policyDot:{width:7,height:7,borderRadius:4},policyText:{fontSize:12,fontWeight:'800'},count:{color:C.muted,fontSize:12,fontWeight:'700'},
- guildName:{color:C.text,fontSize:14,lineHeight:19,fontWeight:'800'},guildTitle:{color:C.text,fontSize:20,lineHeight:26,fontWeight:'800'},guildCard:{minHeight:102,flexDirection:'row',alignItems:'center',gap:10,padding:12},onArtText:{color:GUILD_ART_TEXT.text},onArtMuted:{color:GUILD_ART_TEXT.muted},detailStatus:{marginTop:10},pressed:{opacity:.76},
+ guildName:{color:C.text,fontSize:14,lineHeight:19,fontWeight:'800'},guildTitle:{color:C.text,fontSize:20,lineHeight:26,fontWeight:'800'},guildCard:{minHeight:100,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:14,paddingVertical:12,padding:12},onArtText:{color:GUILD_ART_TEXT.text},onArtMuted:{color:GUILD_ART_TEXT.muted},detailStatus:{marginTop:10},pressed:{opacity:.76},
  metaRow:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:10,marginTop:5},motto:{color:C.muted,fontSize:12,lineHeight:17,fontStyle:'italic',marginTop:5},chevron:{color:social,fontSize:25,lineHeight:30},
  invite:{gap:8,paddingTop:10,borderTopWidth:StyleSheet.hairlineWidth,borderColor:C.line},inviteActions:{flexDirection:'row',flexWrap:'wrap',gap:8},pendingLine:{paddingVertical:6,gap:3},
  headingRow:{flexDirection:'row',alignItems:'center',gap:10},

@@ -109,7 +109,7 @@ console.log('PASS: independent starter companion requirements and idempotent gra
   const selected=executeGameCommand(early,{type:'companion_starter',args:{id}},now,{earlyStarterChoice:true}).state;
   equal(selected.account.starterCombatCompanionId,id);
   deepEqual(selected.account.unlockedCombatCompanionIds,[id]);
-  equal(selected.character?.equippedCombatCompanionId,id);
+  equal(selected.character?.equippedCombatCompanionId,undefined,'early starter must be available for Exploration');
   equal(starterCombatCompanionChoicePending(selected,true),false);
   throws(()=>executeGameCommand(selected,{type:'companion_starter',args:{id:'UNIT_001'}},now,{earlyStarterChoice:true}),/already been chosen/,'one choice per account');
   const unequipped=executeGameCommand(selected,{type:'companion_unequip'},now,{earlyStarterChoice:true}).state;
@@ -128,11 +128,14 @@ equal(starterHandoffReview(handoff).kind,'choose');
 equal(starterHandoffReview({...handoff,enabled:false}).kind,'hidden');
 equal(starterHandoffReview({...handoff,scope:{...handoff.scope,accountId:'foreign'}}).kind,'hidden');
 equal(starterHandoffReview({...handoff,scope:{...handoff.scope,characterId:'foreign'}}).kind,'hidden');
-equal(starterHandoffReview({...handoff,scoutingStarted:true}).kind,'hidden');
+equal(starterHandoffReview({...handoff,scoutingStarted:true}).kind,'choose','retained routes must not prevent missing starter recruitment');
+equal(starterHandoffReview({...handoff,state:{...scopedEarly,quests:scopedEarly.quests.map(q=>q.questId==='QST_003'?{...q,status:'locked' as const}:q)}}).kind,'choose','starter must be obtainable before the first scouting objective unlocks');
+equal(starterHandoffReview({...handoff,state:{...scopedEarly,quests:scopedEarly.quests.map(q=>q.questId==='QST_002'?{...q,status:'complete' as const}:q)}}).kind,'hidden','starter still requires both introductory quest claims');
 for(const id of ['UNIT_001','UNIT_002','UNIT_003']){
  const selected=chooseStarterCombatCompanion(scopedEarly,id,now,true);
  const next={...handoff,state:selected};
- deepEqual(starterHandoffReview(next),{kind:'introduce',companionId:id,equipped:true});
+ deepEqual(starterHandoffReview(next),{kind:'introduce',companionId:id,equipped:false});
+ deepEqual(starterHandoffReview({...next,state:{...selected,character:{...selected.character!,equippedCombatCompanionId:id}}}),{kind:'introduce',companionId:id,equipped:true});
  equal(starterHandoffReview({...next,introAcknowledged:true}).kind,'hidden');
  deepEqual(starterHandoffReview({...next,state:{...selected,character:{...selected.character!,equippedCombatCompanionId:undefined}}}),{kind:'introduce',companionId:id,equipped:false});
  equal(starterHandoffReview({...next,state:{...selected,account:{...selected.account,unlockedCombatCompanionIds:[]}}}).kind,'hidden');

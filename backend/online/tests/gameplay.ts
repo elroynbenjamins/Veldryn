@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
+import * as mobileResourcePolicy from '../../../apps/mobile/src/core/class-resource-policy-v2';
+import * as canonicalResourcePolicy from '../../src/server/combat/v2/class-resource-policy-v2';
 import {gameplayHandler,GameplayError,type GameplayServices} from '../gameplay';
+import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
+import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
+import {compileGameplayTreeV2,compileGameplaySkillSelectionV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
+import {confirmedTreeDisplayEffectsV2} from '../../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
+import {decodeWireSnapshotV1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
 import {totalXpAtLevel,characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import type {GameState} from '../../../apps/mobile/src/core/types';
 import {createCraftedGearInstance} from '../../../apps/mobile/src/core/crafted-gear-instances';
@@ -8,7 +16,7 @@ import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-compani
 import {EQUIPMENT_ITEMS_V33} from '../../../apps/mobile/src/content/equipment-items-v33';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
-import {createCharacter,effectiveStats,newGame} from '../../../apps/mobile/src/core/game';
+import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection} from '../../../apps/mobile/src/core/game';
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
 import {gemRefineRecipeIdV1,gemRefineRecipeV1} from '../../../apps/mobile/src/core/gem-progression-v1';
@@ -229,10 +237,157 @@ async function telemetryDoesNotDelayResponse(){
  release();await Promise.all(handed);assert.equal(settled,1,'the handed telemetry still completes');
  console.log('PASS committed reply is not delayed by best-effort telemetry when the host provides a background hook');
 }
+async function confirmedTreeReadback(){
+ const accountId='tree-owner';
+ let state=createCharacter(newGame(0),'WAYFINDER','Tree Readback');
+ state={...state,character:awardClassSkillXp(state.character!,10000).character};
+ const characterId=state.character!.id,level=combinedClassCombatSkillProgress(state.character!).level;
+ const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyFlat')!;
+ assert.ok(root&&level>1&&level<=60);
+ const effects=compileGameplayTreeV2('WAYFINDER',level,[root.id]);
+ let version=7,buildRevision=1,reads=0,mode:'normal'|'foreign'|'stale'|'empty'='normal';
+ const services:GameplayServices={
+  authenticate:async token=>token==='tree-token'?accountId:null,
+  randomId:()=>{throw Error('unexpected_random');},randomRoll:()=>{throw Error('unexpected_random');},
+  compactSnapshotWireV1:true,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   assert.equal(args.p_account_id,accountId);
+   if(name==='record_player_activity_server_v1')return null as T;
+   if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:1000,characterId,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
+   if(name==='read_gameplay_tree_server_v2'){
+    reads++;assert.equal(args.p_character_id,characterId);assert.equal(args.p_expected_version,version);
+    if(mode==='stale')throw Error('stale_state');
+    return {accountId:mode==='foreign'?'another-owner':accountId,characterId,gameRevision:version,buildRevision,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:mode==='empty',nodes:mode==='empty'?null:[root.id]} as T;
+   }
+   throw Error('unexpected_rpc:'+name);
+  },
+ };
+ const headers={Authorization:'Bearer tree-token'};
+ const url='https://example.invalid/gameplay';
+ const disabled=await gameplayHandler(services)(new Request(url,{headers}));
+ assert.equal(disabled.status,200);assert.equal((await disabled.json()).confirmedTreeV2,undefined);assert.equal(reads,0);
+ const handler=gameplayHandler({...services,statTreeAuthorityFromMs:1});
+ assert.equal((await handler(new Request(url))).status,401);assert.equal(reads,0);
+ const before=JSON.stringify(state);
+ const full=await handler(new Request(url,{headers:{...headers,[COMPACT_WIRE_HEADER_V1]:COMPACT_WIRE_MODE_V1}}));
+ assert.equal(full.status,200);
+ const decoded=decodeWireSnapshotV1(await full.json(),accountId,null,false);
+ const scoped=confirmedTreeDisplayEffectsV2(decoded.snapshot.confirmedTreeV2,{accountId,characterId,gameRevision:version});
+ assert.deepEqual(scoped,{...effects});
+ const gameplayState=decoded.snapshot.state as unknown as GameState;
+ assert.ok(effectiveStats(gameplayState,scoped).accuracy>effectiveStats(gameplayState).accuracy);
+ assert.ok(combatPowerRating(gameplayState,scoped).total>=combatPowerRating(gameplayState).total);
+ assert.equal(Object.hasOwn(gameplayState,'confirmedTreeV2'),false);
+ assert.equal(JSON.stringify(state),before);
+ assert.ok(decoded.baseline);
+ const repeat=await handler(new Request(url,{headers:{...headers,[COMPACT_WIRE_HEADER_V1]:COMPACT_WIRE_MODE_V1,[COMPACT_WIRE_TOKEN_HEADER_V1]:decoded.baseline!.token}}));
+ assert.equal(repeat.status,200);
+ const reopened=decodeWireSnapshotV1(await repeat.json(),accountId,decoded.baseline,false);
+ assert.deepEqual(reopened.snapshot.confirmedTreeV2,decoded.snapshot.confirmedTreeV2);
+ version++;buildRevision++;mode='empty';
+ const empty=await handler(new Request(url,{headers}));
+ assert.equal(empty.status,200);assert.equal((await empty.json()).confirmedTreeV2,null);
+ mode='foreign';assert.equal((await handler(new Request(url,{headers}))).status,503);
+ mode='stale';assert.equal((await handler(new Request(url,{headers}))).status,409);
+ console.log('PASS authenticated Stat Tree readback, compact parity, reset, owner/revision rejection and no saved stat mutation');
+}
+
+async function confirmedSoloHuntSettlement(){
+ const accountId='solo-tree-owner',characterId='11111111-1111-4111-8111-111111111111';
+ let state=createCharacter(newGame(0),'WAYFINDER','Solo Tree Tester');
+ state={...state,character:{...awardClassSkillXp(state.character!,10000).character,id:characterId}};
+ const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyFlat')!;
+ const effects={...compileGameplayTreeV2('WAYFINDER',combinedClassCombatSkillProgress(state.character!).level,[root.id])};
+ let version=7,clock=1000,buildRevision=1,nodes=[root.id],commits=0;
+ const receipts=new Map<string,{requestHash:string;response:unknown}>();
+ const services:GameplayServices={
+  authenticate:async token=>token==='solo-token'?accountId:null,
+  randomId:()=>characterId,randomRoll:()=>.25,soloStatTreeAuthorityFromMs:1,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_online_command_outcome_server_v1'||name==='guild_quest_record_contributions_v1')return null as T;
+   assert.equal(args.p_account_id,accountId);
+   if(name==='record_player_activity_server_v1')return null as T;
+   if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:clock,characterId,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
+   if(name==='read_online_game_receipt_server_v1')return (receipts.get(String(args.p_request_id))??null) as T;
+   if(name==='read_gameplay_tree_server_v2'){
+    assert.equal(args.p_character_id,characterId);assert.equal(args.p_expected_version,version);
+    return {accountId,characterId,gameRevision:version,buildRevision,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes} as T;
+   }
+   if(name==='commit_online_game_guild_pve_v1'){
+    assert.equal(args.p_expected_version,version);
+    const response=args.p_response as {state:GameState;version:number};
+    state=structuredClone(response.state);version=response.version;commits++;
+    receipts.set(String(args.p_request_id),{requestHash:String(args.p_request_hash),response:structuredClone(response)});
+    return response as T;
+   }
+   throw Error('unexpected_rpc:'+name);
+  },
+ };
+ const handler=gameplayHandler(services),url='https://example.invalid/gameplay',headers={Authorization:'Bearer solo-token'};
+ const post=(command:unknown,requestId:string,expectedVersion=version)=>handler(new Request(url,{method:'POST',headers,body:JSON.stringify({command,requestId,expectedVersion})}));
+ const start={type:'start',args:{kind:'combat',id:'MOSS_RAT'}};
+ assert.equal((await post({...start,args:{...start.args,soloHuntTreeV2:{effects:{attackFlat:10000}}}},'solo-inject-01')).status,400);
+ assert.equal(commits,0);
+ const started=await post(start,'solo-start-01');assert.equal(started.status,200);
+ assert.deepEqual(state.activity?.soloHuntTreeV2?.effects,effects);
+ const reload=await handler(new Request(url,{headers}));assert.equal(reload.status,200);
+ const snapshot=await reload.json();
+ assert.deepEqual(snapshot.state.activity.soloHuntTreeV2.effects,effects);
+ const legacy={...state,activity:{...state.activity!,soloHuntTreeV2:undefined}};
+ assert.ok(activeCombatRuntimeProjection(state)!.playerHitChance>=activeCombatRuntimeProjection(legacy)!.playerHitChance);
+ clock+=120000;const expected=previewActivityReward(state,clock);
+ // Simulate a later accepted allocation change independently of this hunt.
+ nodes=[];buildRevision++;version++;
+ const claimVersion=version;
+ const claimed=await post({type:'claim'},'solo-claim-01');assert.equal(claimed.status,200);
+ const payload=await claimed.json();
+ assert.equal(payload.reward.kills,expected.kills);assert.equal(payload.reward.endHp,expected.endHp);
+ assert.equal(commits,2);
+ const replay=await post({type:'claim'},'solo-claim-01',claimVersion);
+ assert.equal(replay.status,200);assert.deepEqual(await replay.json(),payload);assert.equal(commits,2);
+ console.log('PASS server solo start, frozen allocation reload, offline settlement and idempotent claim');
+}
+
+function verifiedGameplaySkillSelection(){
+ for(const field of ['RESOURCE_BY_CLASS_V2','RESOURCE_NAME_V2','RESOURCE_CAP_V2','TRIGGERS_V2'] as const)assert.deepEqual(mobileResourcePolicy[field],canonicalResourcePolicy[field],'mobile resource policy drift: '+field);
+ const early={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{},signaturePassiveIds:[]};
+ assert.deepEqual(compileGameplaySkillSelectionV2('WAYFINDER',1,early),early);
+ assert.throws(()=>compileGameplaySkillSelectionV2('HEXWEAVER',1,early),/unknown_skill/);
+ assert.throws(()=>compileGameplaySkillSelectionV2('WAYFINDER',1,{...early,activeSkills:[...early.activeSkills,...early.activeSkills]}),/duplicate_skill/);
+ assert.throws(()=>compileGameplaySkillSelectionV2('WAYFINDER',1,{...early,activeSkills:[{...early.activeSkills[0],variantId:'v2:skill:wayfinder:windshot:swift'}]}),/variant_locked/);
+ assert.throws(()=>compileGameplaySkillSelectionV2('WAYFINDER',1,{...early,attackPower:99999}),/skill_selection/);
+ assert.throws(()=>compileGameplaySkillSelectionV2('WAYFINDER',1,{...early,capstoneId:'v2:capstone:wayfinder:perfect_aim'}),/capstone_locked/);
+ const profile=compileGameplayCompactSkillsV2('WAYFINDER',1,early);
+ assert.equal(profile.selectedIds.length,1);
+ assert.ok(profile.direct.every(a=>a.id.startsWith('WF_SHOT')));
+ assert.equal(profile.resource,'focus');
+ assert.ok(profile.direct.some(a=>a.resourceSpend?.spend===1));
+ const deadeye=compileGameplayCompactSkillsV2('WAYFINDER',20,{...early,specializationId:'v2:spec:wayfinder:deadeye'});
+ assert.ok(Math.abs((deadeye.statBonus?.critChance??0)-.04)<1e-8,'Deadeye actual crit bonus derived from authored compiler');
+ assert.deepEqual(compileGameplayCompactSkillsV2('WAYFINDER',1,{...early,activeSkills:[]}).direct,[]);
+ const dawn={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
+ const dawnProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',1,dawn);
+ assert.equal(dawnProfile.direct.length,0);
+ assert.ok(dawnProfile.support?.some(a=>a.id.startsWith('DK_HEAL')&&a.effects.some(e=>e.kind==='heal')));
+ const guard={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:ironwarden:oathwall',variantId:'v2:skill:ironwarden:oathwall:stone_oath'}],talentRanks:{},signaturePassiveIds:[]};
+ assert.ok(compileGameplayCompactSkillsV2('IRONWARDEN',1,guard).support?.some(a=>a.effects.some(e=>e.kind==='shield')));
+ const thread={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:wither'}],talentRanks:{},signaturePassiveIds:[]};
+ assert.ok(compileGameplayCompactSkillsV2('HEXWEAVER',1,thread).direct.some(a=>a.dots?.length),'authored Black Thread periodic effect is compiled');
+ const sunthread={...dawn,activeSkills:[{skillId:'v2:skill:dawnkeeper:sunthread',variantId:'v2:skill:dawnkeeper:sunthread:golden_thread'}]};
+ assert.ok(compileGameplayCompactSkillsV2('DAWNKEEPER',1,sunthread).support?.some(a=>a.effects.some(e=>e.kind==='hot')),'authored Sunthread restoration ticks are compiled');
+ const crush={...early,activeSkills:[{skillId:'v2:skill:ravager:crush_guard',variantId:'v2:skill:ravager:crush_guard:shatter'}]};
+ assert.ok(compileGameplayCompactSkillsV2('RAVAGER',1,crush).direct.some(a=>a.modifiers?.some(m=>m.subject==='enemy'&&m.tag==='damage_taken')),'authored Crush Guard vulnerability is compiled');
+ const nullScript={...early,activeSkills:[{skillId:'v2:skill:hexweaver:null_script',variantId:'v2:skill:hexweaver:null_script:silence_script'}]};
+ assert.ok(compileGameplayCompactSkillsV2('HEXWEAVER',1,nullScript).direct.some(a=>a.interrupt&&a.interruptOnly),'authored Null Script retains its casting condition');
+ console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
+}
 async function main(){
+ verifiedGameplaySkillSelection();
  await telemetryDoesNotDelayResponse();
  await frostfallGoldExchangeAuthority();
  await latencyReadOverlap();
+ await confirmedTreeReadback();
+ await confirmedSoloHuntSettlement();
  await fullSetHttpRouting();
  await grantAuthoritySurvivesFullSetPause();
  let state:GameState|null=null,version=0,commits=0,clock=1700000000000,transportFailure=false,suppressLiveEvent=false,generatedIds=0,blockedDeleteCharacterId:string|null=null,deletedCommitCharacterId:string|null=null;

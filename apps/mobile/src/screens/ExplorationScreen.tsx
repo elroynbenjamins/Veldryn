@@ -1,4 +1,5 @@
-import {explorationSkillView} from '../core/account-exploration-progress';
+import {accountExplorationProgress,explorationSkillView} from '../core/account-exploration-progress';
+import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
 import {useMemo,useState} from 'react';
@@ -29,6 +30,8 @@ export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state
  const [tab,setTab]=useState<ExplorationTab>('Routes');
  const [selectedRouteId,setSelectedRouteId]=useState<string|null>(null);
  if(!c)return null;
+ // A migrated account must never fall back to character-active dispatch.
+ if(accountExplorationProgress(state))return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Panel><Text style={s.bodyMuted}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text>{onBack?<GameButton title={p('Skills')} onPress={onBack}/>:null}</Panel></ScrollView>;
 
  const regionId=currentRegionId(state);
  const exploration=explorationSkillView(state);

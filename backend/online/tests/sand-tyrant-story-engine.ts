@@ -1,9 +1,14 @@
 import {strict as assert} from 'node:assert';
-import {createCharacter,newGame,previewSandTyrantBattle,sandTyrantPlayerSnapshot} from '../../../apps/mobile/src/core/game';
+import {createCharacter,newGame,previewSandTyrantBattle,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot,fallenKnightPlayerSnapshot,previewFallenKnightBattle} from '../../../apps/mobile/src/core/game';
 import type {GameState} from '../../../apps/mobile/src/core/types';
 import {OnlineRegionalCombatRuntimeV1,resolveStoryBossReservationV1} from '../regional-combat';
-import {REGIONAL_STORY_BOSS_BALANCE_VERSION,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,simulateStoryBossBattle} from '../../../apps/mobile/src/core/story-boss';
-import {createHash} from 'node:crypto';
+import {REGIONAL_STORY_BOSS_BALANCE_VERSION,SAND_TYRANT_ENCOUNTER,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,simulateStoryBossBattle} from '../../../apps/mobile/src/core/story-boss';
+import {createHash,randomUUID} from 'node:crypto';
+import {executeGameCommand} from '../../../apps/mobile/src/core/game-commands';
+import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
+import {characterTotalXpAtLevel,characterLevelFromXp} from '../../../apps/mobile/src/core/progression';
+import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
+import {compileGameplayTreeV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
 import type {GameplayServices} from '../gameplay';
 
 // The live Sand Tyrant receipt resolves on the 2.0 story-boss engine, not the
@@ -14,11 +19,23 @@ const reservations=new Map<string,any>(),results=new Map<string,any>(),settlemen
 const tonicSpends:string[]=[];
 const ids=['55555555-5555-4555-8555-555555555555','66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777','88888888-8888-4888-8888-888888888888','99999999-9999-4999-8999-999999999999','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','cccccccc-cccc-4ccc-8ccc-cccccccccccc','dddddddd-dddd-4ddd-8ddd-dddddddddddd','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333','44444444-4444-4444-8444-444444444444'];
 let idIndex=0;
+let treeNodes:readonly string[]|undefined,treeReadAccount='account-1',rejectTreeReservation=false;
+let selectedSkills:unknown=null;
+const treeReservations:Record<string,unknown>[]=[];
 const services:GameplayServices={
  async authenticate(){return 'account-1';},
  async rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{
   if(name==='load_online_game_server_v1')return {state,version:7,serverNow:Date.UTC(2026,11,6,12),characterId:state.character!.id,walletGold:0,guildMember:false,communityProgress:{}} as T;
   if(name==='regional_combat_access_server_v1')return {allowed:true} as T;
+  if(name==='read_gameplay_tree_server_v2'){
+   assert.equal(args.p_expected_version,7);assert.equal(args.p_account_id,'account-1');assert.equal(args.p_character_id,state.character!.id);
+   return {accountId:treeReadAccount,characterId:state.character!.id,gameRevision:7,buildRevision:1,classId:state.character!.classId,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes:treeNodes,characterLevel:state.character!.level,skills:selectedSkills} as T;
+  }
+  if(name==='reserve_regional_combat_tree_server_v2'){
+   assert.equal(args.p_expected_version,7);assert.equal(args.p_tonic_id,null);
+   if(rejectTreeReservation)throw Error('stale_state');
+   treeReservations.push({...args});name='reserve_regional_combat_server_v1';delete args.p_tonic_id;
+  }
   if(name==='reserve_regional_combat_server_v1'||name==='reserve_regional_combat_with_tonic_server_v1'){
    const prior=[...reservations.values()].find(row=>row.requestId===String(args.p_request_id));
    if(prior){if(prior.requestHash!==String(args.p_request_hash))throw new Error('idempotency_key_conflict');return structuredClone(prior) as T;}
@@ -121,6 +138,166 @@ async function main(){
  await assert.rejects(runtime.start('account-1',{requestId:'tyrant-0006',characterId:state.character!.id,encounterId:'REGCOM_SUN_010_BOSS',tonicId:'RIVERHEART_DRAUGHT'}),/invalid_tonic_selection/,'Healing potions are not boss tonics');
  await assert.rejects(runtime.start('account-1',{requestId:'tyrant-0007',characterId:state.character!.id,encounterId:'REGCOM_SUN_006_STANDARD',tonicId:'GREATER_WARD_TONIC'}),/invalid_tonic_selection/,'Only the regional boss accepts a tonic');
  assert.equal(reservations.size,4,'Refused tonic requests reserve nothing');
+ // The same server route can freeze a trusted saved allocation, but never
+ // accepts node IDs or computed stats from a request. Default-off legacy cases
+ // above perform no choice reads and use the original reservation RPC.
+ state={...state,account:{...state.account,longTermAccountScopeId:'account-1'},character:awardClassSkillXp(state.character!,10000).character};
+ const level=combinedClassCombatSkillProgress(state.character!).level;
+ assert.ok(level>1&&level<=60);
+ const tree=statTreeV2('WAYFINDER');
+ const root=tree.nodes.find(n=>n.root&&n.stat==='accuracyFlat')!;
+ assert.ok(root);
+ treeNodes=[root.id];
+ const effects=compileGameplayTreeV2('WAYFINDER',level,treeNodes);
+ assert.ok(effects.accuracyFlat>0);
+ assert.throws(()=>compileGameplayTreeV2('WAYFINDER',1,treeNodes!),/budget_or_class/);
+ assert.throws(()=>compileGameplayTreeV2('WAYFINDER',level,[root.id,root.id]),/node_identity/);
+ assert.throws(()=>compileGameplayTreeV2('WAYFINDER',level,[tree.nodes.find(n=>!n.root)!.id]),/disconnected_nodes/);
+ const plainTreeBoss=sandTyrantPlayerSnapshot(state);
+ assert.deepEqual(sandTyrantPlayerSnapshot(state,undefined,{}),plainTreeBoss);
+ const pen={penetrationBps:2000,shieldStrengthBps:1000,healingPowerFlat:10,maxHpFlat:50};
+ for(const snapshot of [sandTyrantPlayerSnapshot(state,undefined,pen),frostWyrmPlayerSnapshot(state,undefined,pen)]){
+  assert.ok((snapshot.treePenetration??0)>0);
+  assert.ok((snapshot.treeGuardAbilityPower??0)>0);
+  assert.equal(snapshot.treeHealingFlat,10);
+  assert.equal(snapshot.currentHp,snapshot.maxHp);
+ }
+ const plainBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,plainTreeBoss,'tree-pen');
+ const penBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,sandTyrantPlayerSnapshot(state,undefined,{penetrationBps:2000}),'tree-pen');
+ const firstStrike=(b:typeof plainBattle)=>b.events.find(e=>e.type==='player_hit')?.amount??0;
+ assert.ok(firstStrike(penBattle)>=firstStrike(plainBattle),'tree penetration affects actual story-boss strikes');
+ // Freeze typed effects into the snapshot only when present. Legacy/empty
+ // snapshots remain byte-compatible and the same seed produces the same replay.
+ const channelSnapshot=sandTyrantPlayerSnapshot(state,undefined,{physicalDamageBps:1000,fireResistanceBps:1200,retaliationBps:1200});
+ assert.equal(channelSnapshot.treeDamageChannels?.physical,.1);
+ assert.equal(channelSnapshot.treeResistanceChannels?.fire,.12);
+ assert.equal(channelSnapshot.treeRetaliation,.12);
+ const durable={...plainTreeBoss,maxHp:100000,currentHp:100000,attack:30,offense:30,power:30,accuracy:1,evasion:0,defense:10,critChance:0};
+ const seed='tree-channel-regression';
+ const legacyChannel=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,durable,seed);
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,treeRetaliation:0},seed),legacyChannel);
+ const physical=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,treeDamageChannels:channelSnapshot.treeDamageChannels},seed);
+ assert.ok(firstStrike(physical)>firstStrike(legacyChannel),'physical tree bonus increases landed basic damage');
+ const resisted=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,treeResistanceChannels:channelSnapshot.treeResistanceChannels},seed);
+ const hit=(battle:typeof legacyChannel,id:string)=>battle.events.find(e=>e.type==='boss_hit'&&e.abilityId===id)?.amount;
+ assert.ok((hit(resisted,'SOLAR_PILLAR')??Infinity)<(hit(legacyChannel,'SOLAR_PILLAR')??0),'fire resistance applies to Solar Pillar');
+ assert.equal(hit(resisted,'TYRANT_STRIKE'),hit(legacyChannel,'TYRANT_STRIKE'),'fire resistance does not reduce physical hits');
+ const reflected=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,treeRetaliation:.12},seed);
+ const procs=reflected.events.filter(e=>e.abilityId==='TREE_RETALIATION');
+ assert.ok(procs.length>0,'retaliation produces real damage events');
+ for(const proc of procs){
+  assert.ok(reflected.events.some(e=>e.type==='boss_hit'&&e.atMs===proc.atMs-3&&e.playerHp>0));
+  const recent=procs.filter(e=>e.atMs<=proc.atMs&&proc.atMs-e.atMs<5000).reduce((sum,e)=>sum+(e.amount??0),0);
+  assert.ok(recent<=SAND_TYRANT_ENCOUNTER.hp*.001*21,'retaliation obeys the rolling boss budget');
+ }
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,treeRetaliation:.12},seed),reflected);
+ const knightTime=Date.UTC(2026,11,6,12);
+ const knightState={...state,activity:null,defeatedBossIds:[],quests:state.quests.map(q=>q.questId==='QST_014'?{...q,status:'active' as const}:q)};
+ const knightProjection={accountId:'account-1',characterId:knightState.character!.id,gameRevision:7,buildRevision:1,effects:pen};
+ const knight=executeGameCommand(knightState,{type:'boss'},knightTime,{accountId:'account-1',storyBossTree:{activeFromMs:knightTime,projection:knightProjection}});
+ assert.ok(knight.storyBossBattle,'Fallen Knight command resolves a real battle');
+ assert.equal(knight.storyBossBattle!.playerMaxHp,fallenKnightPlayerSnapshot(knightState,undefined,undefined,pen).maxHp);
+ assert.ok(knight.storyBossBattle!.playerMaxHp>previewFallenKnightBattle(knightState,knightTime).playerMaxHp);
+
+ const gated=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:Date.UTC(2026,11,6,11)});
+ const request={requestId:'tyrant-tree-0001',characterId:state.character!.id,encounterId:'REGCOM_SUN_010_BOSS'};
+ const result=await gated.start('account-1',request);
+ const treePlayer=reservations.get(result.receiptId).player;
+ assert.ok(treePlayer.storyBossSnapshot.accuracy>plainTreeBoss.accuracy,'saved root affects frozen boss stats');
+ assert.deepEqual(treePlayer.storyBossSnapshot,sandTyrantPlayerSnapshot(state,undefined,effects));
+ treeNodes=[]; // After reservation, later tree changes cannot affect the replay.
+ const expectedTree=resolveStoryBossReservationV1(reservations.get(result.receiptId),'regional:'+reservations.get(result.receiptId).serverSeed+':'+result.receiptId);
+ const resolvedTree=await gated.resolve('account-1',result.receiptId);
+ assert.equal(resolvedTree.result.eventDigest,expectedTree?.eventDigest);
+ assert.equal(treeReservations.length,1);
+ treeReadAccount='different-account';
+ await assert.rejects(gated.start('account-1',{...request,requestId:'tyrant-tree-wrong'}),/choice_stats_read_scope/);
+ treeReadAccount='account-1';rejectTreeReservation=true;
+ await assert.rejects(gated.start('account-1',{...request,requestId:'tyrant-tree-stale'}),/stale_state/);
+ assert.equal(treeReservations.length,1,'failed revision or scope never reserves a battle');
+ rejectTreeReservation=false;
+ const skillRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,regionalSkillTreeAuthorityFromMs:1});
+ selectedSkills={specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:heartseeker',variantId:'v2:skill:wayfinder:heartseeker:execution'}],talentRanks:{},signaturePassiveIds:[]};
+ const selectedRequest={requestId:'regional-skills-01',characterId:state.character!.id,encounterId:'REGCOM_SUN_006_STANDARD'};
+ // Earlier legacy tests deliberately use an inconsistent pre-rebase fixture.
+ // Reject it for skill selection; then supply a consistent earned-XP snapshot.
+ const savedCharacter=state.character!;
+ const beforeRejected=reservations.size;
+ state={...state,character:{...savedCharacter,level:45,xp:characterTotalXpAtLevel(44)}};
+ await assert.rejects(skillRuntime.start('account-1',selectedRequest),/choice_stats_skill_character_level_mismatch/);
+ assert.equal(reservations.size,beforeRejected,'stale level cannot reserve a skill encounter');
+ state={...state,character:{...savedCharacter,level:45,xp:characterTotalXpAtLevel(45)}};
+ assert.equal(characterLevelFromXp(state.character!.xp),state.character!.level);
+ const selectedStart=await skillRuntime.start('account-1',selectedRequest);
+ const selectedPlayer=reservations.get(selectedStart.receiptId).player;
+ assert.equal(selectedPlayer.regionalSkillTreeVersion,'regional-skills-v2-20261210');
+ assert.equal(selectedPlayer.regionalSkillBuildRevision,1);
+ assert.equal(selectedPlayer.combatV2.specializationId,'v2:spec:wayfinder:deadeye');
+ assert.ok(selectedPlayer.abilities.some((a:{id:string})=>a.id==='SK2_HEARTSEEKER:v2:0'));
+ assert.ok(!selectedPlayer.abilities.some((a:{id:string})=>a.id==='WF_SHOT'),'unselected legacy abilities are removed');
+ const compact=compileGameplayCompactSkillsV2('WAYFINDER',state.character!.level,selectedSkills);
+ const compactBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:compact},seed);
+ assert.ok(compactBattle.events.some(e=>e.type==='player_hit'&&e.abilityId==='SK2_HEARTSEEKER:v2:0'),'selected compact ability resolves actual boss HP damage');
+ assert.ok(!compactBattle.events.some(e=>e.abilityId==='WF_SHOT'),'legacy ability does not execute with a selected compact build');
+ assert.ok(compactBattle.events.some(e=>e.type==='resource_gain'&&e.resourceAfter===1),'story boss earns canonical Focus from actual hit');
+ assert.ok(compactBattle.events.some(e=>e.type==='resource_spend'&&(e.resourceBefore??0)>(e.resourceAfter??0)),'selected story finisher spends held Focus');
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:JSON.parse(JSON.stringify(compact))},seed),compactBattle);
+ const supportSelection={specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
+ const healerProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,supportSelection);
+ const healer={...durable,classId:'DAWNKEEPER',maxHp:100000,currentHp:40000,attack:100,compactSkills:healerProfile};
+ const healerBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,healer,'compact-healer');
+ assert.ok(healerBattle.events.some(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('DK_HEAL')&&(e.amount??0)>0),'actual selected healing is applied in the story engine');
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,JSON.parse(JSON.stringify(healer)),'compact-healer'),healerBattle);
+ const periodicSelection={specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:sunthread',variantId:'v2:skill:dawnkeeper:sunthread:golden_thread'}],talentRanks:{},signaturePassiveIds:[]};
+ const hotProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,periodicSelection);
+ const hotBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...healer,compactSkills:hotProfile},'compact-hot');
+ assert.ok(hotBattle.events.some(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('DK_HOT')&&(e.amount??0)>0),'periodic healing executes in the story engine');
+ const interruptSelection={specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:null_script',variantId:'v2:skill:hexweaver:null_script:silence_script'}],talentRanks:{},signaturePassiveIds:[]};
+ const interruptProfile=compileGameplayCompactSkillsV2('HEXWEAVER',45,interruptSelection);
+ const interrupter={...durable,classId:'HEXWEAVER',haste:.5,actionSpeedMultiplier:2,compactSkills:interruptProfile};
+ const interruptBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,interrupter,'compact-interrupt');
+ assert.ok(interruptBattle.events.some(e=>e.type==='interrupt'&&e.abilityId?.startsWith('HX_NULL')),'selected interrupt executes during actual eligible boss cast');
+ assert.ok(interruptBattle.events.some(e=>e.type==='boss_hit'&&e.abilityId==='SOLAR_PILLAR'),'protected collapse is not suppressed');
+ const compactRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1});
+ const compactStart=await compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-skill'});
+ assert.deepEqual(reservations.get(compactStart.receiptId).player.storyBossSnapshot.compactSkills,compact);
+ selectedSkills=null;
+ // Consolidation of #2497: the live revision-fenced path must keep the original
+ // persisted actor and server seed across a lost start response and build reset.
+ const frozenSelected=structuredClone(reservations.get(selectedStart.receiptId));
+ const selectedRetry=await skillRuntime.start('account-1',selectedRequest);
+ assert.equal(selectedRetry.receiptId,selectedStart.receiptId);
+ assert.deepEqual(reservations.get(selectedStart.receiptId),frozenSelected,'retry cannot replace the persisted actor or server seed');
+ const beforeSkillSettlement=settlements.length;
+ // Reject damaged versioned receipts before committing results or rewards.
+ try{
+  for(const [damage,expected] of [
+   [(row:any)=>{row.player.regionalSkillTreeVersion='unknown';},/invalid_regional_skill_tree_receipt/],
+   [(row:any)=>{delete row.player.combatV2;},/invalid_regional_skill_tree_receipt/],
+   [(row:any)=>{row.contentId='invalid';},/regional_combat_receipt_content_mismatch/],
+   [(row:any)=>{row.accountId='different-account';},/regional_combat_owner_mismatch/],
+  ] as const){
+   const damaged=structuredClone(frozenSelected);damage(damaged);
+   reservations.set(selectedStart.receiptId,damaged);
+   await assert.rejects(skillRuntime.resolve('account-1',selectedStart.receiptId),expected);
+   assert.equal(results.has(selectedStart.receiptId),false,'invalid receipt must not commit');
+   assert.equal(settlements.length,beforeSkillSettlement,'invalid receipt must not award');
+  }
+ }finally{reservations.set(selectedStart.receiptId,frozenSelected);}
+ const selectedResult=await skillRuntime.resolve('account-1',selectedStart.receiptId);
+ assert.ok(selectedResult.result.eventDigest);
+ const selectedReplay=await skillRuntime.resolve('account-1',selectedStart.receiptId);
+ assert.equal(selectedReplay.duplicate,true);
+ assert.deepEqual(selectedReplay.result,selectedResult.result,'build edits cannot alter receipt replay');
+ // Simulate loss of the result in this disposable mock only: re-executing the
+ // original frozen actor and seed must independently reproduce the whole result.
+ results.delete(selectedStart.receiptId);
+ const resimulated=await skillRuntime.resolve('account-1',selectedStart.receiptId);
+ assert.deepEqual(resimulated.result,selectedResult.result,'same frozen actor and seed reproduce the result');
+ assert.ok(settlements.slice(beforeSkillSettlement).every(row=>row.p_receipt_key==='regional:'+selectedStart.receiptId),'all reward retries use the same receipt key');
+ const unchanged=await gated.start('account-1',{...selectedRequest,requestId:'regional-skills-disabled'});
+ assert.equal(reservations.get(unchanged.receiptId).player.combatV2,undefined,'skill gate disabled preserves legacy actors');
+ console.log('PASS saved Stat Tree regional reservation: server scope, frozen stat bonus, immutable replay and revision fence RPC');
  console.log('PASS Sand Tyrant regional receipt resolves on the 2.0 story-boss engine, with one server-spent buff tonic per attempt');
 }
 main().catch(error=>{console.error(error);process.exit(1);});

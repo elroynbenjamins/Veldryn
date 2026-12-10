@@ -308,8 +308,8 @@ export function localizedQuestLockHint(language:Language,state:Pick<GameState,'c
 }
 /** The destination itself is never modified: this only localizes its player-facing
  * button/hint using its original authored source and current canonical content. */
-export function localizedQuestDestinationText(language:Language,def:QuestDef,field:'label'|'hint'):string{
- const source=questDestination(def)[field];
+export function localizedQuestDestinationText(language:Language,def:QuestDef,field:'label'|'hint',scoutingEnabled?:boolean):string{
+ const source=questDestination(def,scoutingEnabled)[field];
  const monster=MONSTERS.find(row=>row.id===def.targetId);
  if((def.kind==='kills'||def.kind==='boss')&&monster){
   if(field==='label'&&source===`Visit ${monster.zone}`)return questUnlockText(language,'Visit {zone}',{zone:monster.zone});

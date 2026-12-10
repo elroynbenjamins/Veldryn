@@ -285,7 +285,10 @@ export function chooseStarterCombatCompanion<T extends CombatCompanionStateHost>
  const choice=starterCombatCompanionChoices(clean).find(def=>def.id===id);
  if(!choice)throw new Error('Choose an available starter companion.');
  const unlocked=unlockCombatCompanion(clean,choice.id,nowMs);
- return {...unlocked,character:{...unlocked.character!,equippedCombatCompanionId:choice.id},account:{...unlocked.account,starterCombatCompanionId:choice.id}} as T;
+ // Early recruits must remain free for the first Scouting assignment. Retain the
+ // old auto-equip behavior for players already past the legacy story milestone.
+ const character=earlyStarterChoice&&!claimedQuest(clean,'QST_005')?unlocked.character!:{...unlocked.character!,equippedCombatCompanionId:choice.id};
+ return {...unlocked,character,account:{...unlocked.account,starterCombatCompanionId:choice.id}} as T;
 }
 /** Reconcile the three starter companions independently against their own authored requirements. */
 export function reconcileCombatCompanionUnlocks<T extends CombatCompanionStateHost>(state:T,nowMs=Date.now()):T{

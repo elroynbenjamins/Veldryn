@@ -7,7 +7,7 @@ import {companionCombatContribution} from '../core/combat-companions';
 import {WORLD_ZONES} from '../content/world-map';
 import {combatMotionProfile} from '../core/combat-motion';
 import {combatPresentation} from '../core/combat-presentation';
-import {activeCombatHitProjection,effectiveStats} from '../core/game';
+import {activeCombatHitProjection,soloHuntEffectiveStats} from '../core/game';
 import {displayStat,displayStatPrecise} from '../core/stat-display';
 import {GameState} from '../core/types';
 import {radii,typography,type ThemeColors} from '../theme/theme';
@@ -26,7 +26,7 @@ export function BattleStage({state,monster,elapsedSeconds,cycleSeconds}:{state:G
  // combatPresentation runs stat/tactic math each tick — memoize so re-renders without
  // meaningful inputs skip the recompute.
  const view=useMemo(()=>combatPresentation(state,monster,elapsedSeconds,cycleSeconds),[state,monster,elapsedSeconds,cycleSeconds]);
- const stats=useMemo(()=>effectiveStats(state),[state]);
+ const stats=useMemo(()=>soloHuntEffectiveStats(state,monster.id),[state,monster.id]);
  // Solo hunts apply passive combat bonuses. Do not fabricate per-hit skill casts.
  const combatLevel=useMemo(()=>combinedClassCombatSkillProgress(state.character!),[state.character]);
  const companionBonus=useMemo(()=>companionCombatContribution(state),[state]);

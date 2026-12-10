@@ -35,8 +35,8 @@ export function scoutingOnlineTutorial(snapshot:ScoutingSnapshotProjection,accou
  const state:ScoutState={accountId,characterId,explorationLevel:snapshot.account.level,explorationXp:snapshot.account.xp,discoveredRouteIds:snapshot.character.discoveredRouteIds,visitedZoneIds:snapshot.character.retainedRegionIds,retainedPrerequisiteRouteIds:snapshot.character.retainedPrerequisiteRouteIds??[]};
  const starter=SCOUT_ROUTES.filter(r=>['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK','SCOUT_IRONWOOD'].includes(r.legacyId));
  const next=starter.find(r=>scoutingAvailability(state,r,'route')==='available');
- if(next)return {phase:'route',title:'Map your next route',body:'Choose the free local guide. First-time route mapping is guaranteed, and no food or companion is needed.',label:next.name,routeId:next.id} as const;
+ if(next)return {phase:'route',title:'Map your next route',body:'Choose an available companion. First-time route mapping is guaranteed and no food is needed.',label:next.name,routeId:next.id} as const;
  const practice=starter.filter(r=>scoutingAvailability(state,r,'practice')==='available').sort((a,b)=>b.xp/b.seconds-a.xp/a.seconds)[0];
- if(practice)return {phase:'practice',title:'Train Exploration',body:'Repeat a mapped route with the free guide. Five-minute practice earns XP towards the next route requirement.',label:practice.name,routeId:practice.id} as const;
+ if(practice)return {phase:'practice',title:'Train Exploration',body:'Repeat a mapped route with an available companion. Five-minute practice earns XP towards the next route requirement.',label:practice.name,routeId:practice.id} as const;
  return {phase:'unavailable',title:'Refresh Exploration',body:'Your next route could not be verified. No progress has been changed.',label:'Routes'} as const;
 }

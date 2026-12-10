@@ -21,5 +21,5 @@ export function scoutingCutoverPreflightReview(accountId:string,state:GameState,
  const captured=captureLegacyScoutingRoster(accountId,state,nowMs),account=migrateAccountExploration(accountId,captured,state);
  const slotsBefore=unlockedCharacterSlots(state),slotsAfter=unlockedCharacterSlots2Review(state,account);
  if(slotsAfter<slotsBefore)blockers.push('slot_regression');
- return {account,characters:captured,slotsBefore,slotsAfter,skillTotalAfter:characterSlotSkillTotal2Review(state),blockers,readyForCutover:!blockers.length};
+ return {account,characters:captured,slotsBefore,slotsAfter,skillTotalAfter:characterSlotSkillTotal2Review(state,account),blockers,readyForCutover:!blockers.length};
 }

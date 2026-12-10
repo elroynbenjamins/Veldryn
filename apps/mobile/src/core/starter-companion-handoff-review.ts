@@ -10,11 +10,11 @@ export function starterHandoffReview(input:{enabled:boolean;scope:StarterHandoff
  const {enabled,scope,state}=input;
  if(!enabled||!scope.accountId||!scope.characterId||state.account.longTermAccountScopeId!==scope.accountId||state.character?.id!==scope.characterId)return {kind:'hidden'};
  // Do not interrupt a returning player, a pending story reward or an existing scouting assignment.
- if(!['QST_001','QST_002'].every(id=>state.quests.some(q=>q.questId===id&&q.status==='claimed'))||!state.quests.some(q=>q.questId==='QST_003'&&q.status==='active')||input.scoutingStarted)return {kind:'hidden'};
+ if(!['QST_001','QST_002'].every(id=>state.quests.some(q=>q.questId===id&&q.status==='claimed'))||!state.quests.some(q=>q.questId==='QST_003'&&q.status==='active') )return {kind:'hidden'};
  const owned=state.account.unlockedCombatCompanionIds??[];
  const chosen=state.account.starterCombatCompanionId;
  if(!chosen&&!owned.some(id=>starterIds.has(id))&&starterCombatCompanionChoicePending(state,true))return {kind:'choose'};
- if(input.introAcknowledged||!chosen||!starterIds.has(chosen)||!owned.includes(chosen)||!combatCompanionDef(chosen))return {kind:'hidden'};
+ if(input.scoutingStarted||input.introAcknowledged||!chosen||!starterIds.has(chosen)||!owned.includes(chosen)||!combatCompanionDef(chosen))return {kind:'hidden'};
  return {kind:'introduce',companionId:chosen,equipped:state.character.equippedCombatCompanionId===chosen};
 }
 

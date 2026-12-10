@@ -187,7 +187,8 @@ equal(dotPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0),
 const queue:CompactPeriodicV2[]=[];
 compactApplyPeriodicV2(queue,compactDotEntriesV2(dotProfile.direct[0],1000,30,undefined));
 equal(compactPopTickV2(queue,1999),undefined,'no early DoT tick');
-equal(compactPopTickV2(queue,2000)?.amount,30,'first DoT tick uses authored coefficient');
+const firstDotTick=compactPopTickV2(queue,2000);
+ok(firstDotTick!==undefined&&Math.abs(firstDotTick.amount-30)<1e-10,'first DoT tick uses authored coefficient');
 compactApplyPeriodicV2(queue,compactDotEntriesV2(dotProfile.direct[0],2500,30,undefined));
 equal(queue.length,1,'recast refreshes rather than duplicates DoT');
 equal(compactPopTickV2(queue,3000),undefined,'recast replaces pending tick schedule');

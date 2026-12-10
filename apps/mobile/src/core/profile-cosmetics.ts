@@ -1,4 +1,5 @@
 import type {GameState} from './types';
+import {privateAnimatedProfileAccess} from './profile-cosmetic-access';
 import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
 import {standardSetScene} from './profile-standard-scenes';
 import {LIVE_EVENT_CATALOG} from '../content/live-events';
@@ -14,6 +15,7 @@ export const BASE_PROFILE_BACKGROUNDS=[
 export const GUILD_TOKEN_PROFILE_BORDERS=new Set(['guild-border-silver','guild-border-emerald','guild-border-royal']);
 export function canUseProfileCosmetic(state:GameState,kind:'background'|'border'|'pet',id:string){
   if(!id)return kind!=='background';
+  if(kind!=='pet'&&!privateAnimatedProfileAccess(state,id))return false;
   if(kind==='pet'&&isRetiredDeluxePet(id))return false;
   if(kind==='border'&&wave2SetFor('border',id))return wave2Owned(state.account,'border',id);
   if(kind==='background'&&BASE_PROFILE_BACKGROUNDS.some(item=>item.id===id))return true;
@@ -26,6 +28,7 @@ export function canUseProfileCosmetic(state:GameState,kind:'background'|'border'
 
 /** Future event assets must stay out of the profile gallery until their event releases. */
 export function profileCosmeticReleased(state:GameState,kind:'background'|'border',id:string,nowMs=Date.now()){
+  if(!privateAnimatedProfileAccess(state,id))return false;
   if(kind==='background'&&BASE_PROFILE_BACKGROUNDS.some(item=>item.id===id))return true;
   if(kind==='border'&&GUILD_TOKEN_PROFILE_BORDERS.has(id))return true;
   if(kind==='border'&&wave2SetFor('border',id))return wave2Owned(state.account,'border',id);

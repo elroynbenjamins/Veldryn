@@ -1,0 +1,43 @@
+name: Migrate Scouting production (protected manual)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Enter MIGRATE_SCOUTING_PRODUCTION
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: scouting-production-connection
+  cancel-in-progress: false
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    environment: supabase-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: npm install --prefix "$RUNNER_TEMP/scouting-pg" --no-save --ignore-scripts pg@8.16.3
+      - run: node tools/build-scouting-hosted-edge.mjs
+      - run: deno cache build/scouting-hosted-qa/production-migrate.ts
+      - name: Rotate restricted connection, close legacy dispatch, migrate accounts
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SCOUTING_CONNECTION_CONFIRM: ${{ inputs.confirmation }}
+          SCOUTING_PRODUCTION_MIGRATE: 'true'
+          SCOUTING_PG_ROOT: ${{ runner.temp }}/scouting-pg
+        run: node tools/scouting-production-connect.mjs

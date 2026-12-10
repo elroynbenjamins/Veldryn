@@ -18,7 +18,8 @@ export function guildJoinRequirementText(accountLevel:number|null,guildMinimumLe
 }
 /** Surface human-readable backend rejections instead of Postgres exception identifiers. */
 export function guildAccessError(reason:unknown):string{
- const message=reason instanceof Error?reason.message:String(reason??'');
+ const raw=typeof reason==='string'?reason:reason&&typeof reason==='object'&&'message' in reason&&typeof reason.message==='string'?reason.message:'';
+ const message=raw.trim();
  const normalized=message.trim().toLowerCase();
  const higher=normalized.match(/^minimum_level_(\d+)$/);
  if(higher)return `This Guild requires a Level ${higher[1]} character.`;
@@ -28,6 +29,8 @@ export function guildAccessError(reason:unknown):string{
  if(normalized==='invite_only')return 'This Guild accepts invitations only.';
  if(normalized==='already_in_guild')return 'You are already in a Guild.';
  if(normalized==='guild_not_found')return 'This Guild no longer exists. Return to the Guild directory.';
+ if(normalized==='guild_tag_taken')return 'This Guild TAG is no longer available. Choose another TAG.';
+ if(normalized==='guild_tag_blocked'||normalized==='guild_tag_invalid_format')return 'Choose an available three-letter Guild TAG.';
  if(normalized==='link_account_required')return 'Link your guest account before creating a Guild.';
  if(normalized==='auth_required'||normalized==='authentication_required')return 'Sign in before accessing Guilds.';
  return message||'Guild service unavailable. Please retry.';

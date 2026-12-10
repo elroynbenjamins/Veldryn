@@ -10,22 +10,22 @@ export function OnlineGuildTokenShopPanel({onRewardsChanged,onOpenConstruction}:
  const [pending,setPending]=useState<string|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const inFlight=useRef(false),mounted=useRef(true),syncRequired=useRef(false);
  const refresh=async()=>{
-  if(inFlight.current)return;
+  if(!mounted.current||inFlight.current)return;
   inFlight.current=true;setLoading(true);setError('');
-  try{const [next]=await Promise.all([loadOnlineGuildTokenShop(),syncRequired.current?onRewardsChanged?.():undefined]);syncRequired.current=false;if(mounted.current)setSnapshot(next)}
+  try{const [next]=await Promise.all([loadOnlineGuildTokenShop(),syncRequired.current?Promise.resolve().then(()=>{if(mounted.current)return onRewardsChanged?.()}):undefined]);syncRequired.current=false;if(mounted.current)setSnapshot(next)}
   catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:ui('Unable to load the Guild Token Shop.'))}
   finally{inFlight.current=false;if(mounted.current)setLoading(false)}
  };
  useEffect(()=>{mounted.current=true;void refresh();return()=>{mounted.current=false}},[]);
  const mutate=async(key:string,operation:()=>Promise<string>,rewardChanged=false)=>{
-  if(inFlight.current||syncRequired.current)return;
+  if(!mounted.current||inFlight.current||syncRequired.current)return;
   inFlight.current=true;setPending(key);setError('');setNotice('');
   try{
    const confirmation=await operation();
    if(!mounted.current)return;
    setNotice(confirmation);
    // A sync failure must never report a confirmed payment as a failed purchase.
-   const results=await Promise.allSettled([loadOnlineGuildTokenShop(),Promise.resolve().then(()=>rewardChanged?onRewardsChanged?.():undefined)]);
+   const results=await Promise.allSettled([loadOnlineGuildTokenShop(),Promise.resolve().then(()=>rewardChanged&&mounted.current?onRewardsChanged?.():undefined)]);
    if(!mounted.current)return;
    if(results[0].status==='fulfilled')setSnapshot(results[0].value);
    if(results.some(result=>result.status==='rejected')){syncRequired.current=true;setError(ui('Reward confirmed. Refresh to sync your balance and collection before continuing.'))}

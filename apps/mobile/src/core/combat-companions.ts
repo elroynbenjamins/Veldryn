@@ -239,6 +239,7 @@ export function companionUnlockRequirementMet(state:CombatCompanionStateHost,req
   // Companion ownership is account-wide. Any one qualifying character can
   // satisfy a character-bound milestone, including an inactive roster slot.
   const characters=[state.character,...(state.otherCharacters??[]).map(row=>row.character)].filter((row):row is HostCharacter=>!!row);
+  if(requirement.alternativeScouting&&(state.account.companionUnlockProgress?.[requirement.alternativeScouting.target]??0)>=requirement.alternativeScouting.amount)return true;
   if(requirement.type==='monster_mastery')return monsterMasteryRankFromKills(normalizeMonsterMastery(state.account.monsterMasteryPoints)[target]??0)>=amount||(state.account.companionUnlockProgress?.[target]??0)>=amount;
   if(target==='ASTERFALL_MASTERY_20_ALL')return Object.values(normalizeMonsterMastery(state.account.monsterMasteryPoints)).filter(n=>monsterMasteryRankFromKills(n)>=20).length>=amount||(state.account.companionUnlockProgress?.[target]??0)>=amount;
   if(requirement.type==='meta'&&target.startsWith('COMPANION_BOND:')){
@@ -284,7 +285,10 @@ export function chooseStarterCombatCompanion<T extends CombatCompanionStateHost>
  const choice=starterCombatCompanionChoices(clean).find(def=>def.id===id);
  if(!choice)throw new Error('Choose an available starter companion.');
  const unlocked=unlockCombatCompanion(clean,choice.id,nowMs);
- return {...unlocked,character:{...unlocked.character!,equippedCombatCompanionId:choice.id},account:{...unlocked.account,starterCombatCompanionId:choice.id}} as T;
+ // Early recruits must remain free for the first Scouting assignment. Retain the
+ // old auto-equip behavior for players already past the legacy story milestone.
+ const character=earlyStarterChoice&&!claimedQuest(clean,'QST_005')?unlocked.character!:{...unlocked.character!,equippedCombatCompanionId:choice.id};
+ return {...unlocked,character,account:{...unlocked.account,starterCombatCompanionId:choice.id}} as T;
 }
 /** Reconcile the three starter companions independently against their own authored requirements. */
 export function reconcileCombatCompanionUnlocks<T extends CombatCompanionStateHost>(state:T,nowMs=Date.now()):T{

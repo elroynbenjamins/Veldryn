@@ -4,7 +4,7 @@ const ts=require('typescript'),React=require('react'),{act,create}=require('reac
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const ctx=React.createContext(null),calls=[],powerCalls=[],reports=[],blocks=[],cacheChanges=[],friendCalls=[],relationshipChanges=[],blockedCallbacks=[];let closed=0,reportFailure=false,viewer='self',deferFriend=false,resolveFriend,deferBlock=false,resolveBlock;
 let failNext=false,resolveManual;
-const row=(account,id)=>({accountId:account,displayName:account,character:{id,name:id},characterChoices:[{id:'main'},{id:'alt'}],achievementShowcaseIds:[],recordShowcaseIds:[],collectionShowcase:[],equippedGear:[]});
+const row=(account,id)=>({accountId:account,displayName:account,accountCreatedDay:'2026-09-06',character:{id,name:id},characterChoices:[{id:'main'},{id:'alt'}],achievementShowcaseIds:[],recordShowcaseIds:[],collectionShowcase:[],equippedGear:[]});
 const deps={
  react:React,'react/jsx-runtime':require('react/jsx-runtime'),
  'react-native':{ActivityIndicator:'ActivityIndicator',Pressable:'Pressable',ScrollView:'ScrollView',Text:'Text',View:'View',StyleSheet:{create:x=>x,hairlineWidth:1},useWindowDimensions:()=>({width:400,fontScale:1})},
@@ -26,10 +26,20 @@ const deps={
  '../core/profile-prestige':{profileRecordPrestige:()=>({})},
  './GameModalSurface':{GameModalSurface:'GameModalSurface',GameModalHeader:'GameModalHeader'},
 };
-for(const name of ['ProfileShowcaseSection','ProfileEquippedGearShowcase','ProfileFavoriteHighlights','GameButton','CompactPlayerIdentity','PublicProfileScene','ProfileCharacterSelector'])deps['./'+name]={[name]:name};
+for(const name of ['ProfileShowcaseSection','ProfileEquippedGearShowcase','ProfileFavoriteHighlights','GameButton','CompactPlayerIdentity','PublicProfileScene','ProfileCharacterSelector','ProfileAccountSince','EquipmentActionRow'])deps['./'+name]={[name]:name};
 const source=fs.readFileSync(path.join(__dirname,'../src/components/ChatPlayerSheet.tsx'),'utf8');
 const sandbox={exports:{},require:name=>deps[name]??{}};
 vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,sandbox);
+const dateSource=fs.readFileSync(path.join(__dirname,'../src/components/ProfileAccountSince.tsx'),'utf8');
+const dateSandbox={exports:{},require:name=>deps[name]??{}};
+vm.runInNewContext(ts.transpileModule(dateSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,dateSandbox);
+const {formatProfileAccountDay,accountCreationDayFromSession}=dateSandbox.exports;
+assert.equal(accountCreationDayFromSession('2026-09-06T23:30:00-02:00'),'2026-09-07');
+assert.equal(accountCreationDayFromSession('invalid'),null);
+assert.equal(formatProfileAccountDay('2026-02-30','en'),null);
+assert.equal(formatProfileAccountDay('2026-09-06T12:30:00Z','en'),null);
+assert.equal(formatProfileAccountDay('2026-09-06','en'),new Date('2026-09-06T00:00:00Z').toLocaleDateString('en',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'}));
+for(const language of ['en','de','es','nl','it','fr','ru','tr'])assert.ok(formatProfileAccountDay('2026-09-06',language));
 const Sheet=sandbox.exports.ChatPlayerSheet,noop=()=>{};
 (async()=>{
  let renderer;
@@ -40,6 +50,7 @@ const Sheet=sandbox.exports.ChatPlayerSheet,noop=()=>{};
  assert.deepEqual(calls.at(-1),['self','main']);assert.equal(scene().character.id,'main');assert.equal(scene().combatPower,1234);assert.equal(select().selectedId,'main');assert.equal(powerCalls.length,0);
  await act(async()=>{select().onSelect('alt');});
  assert.equal(scene().character.id,'alt');assert.equal(scene().combatPower,undefined);
+ assert.equal(renderer.root.findByType('ProfileAccountSince').props.day,'2026-09-06','account date survives a hero switch');
  await act(async()=>renderer.update(element(null)));
  await act(async()=>renderer.update(element('self')));
  assert.equal(scene().character.id,'main','reopening resets manual selection to active gameplay hero');
@@ -53,22 +64,23 @@ const Sheet=sandbox.exports.ChatPlayerSheet,noop=()=>{};
  await act(async()=>renderer.update(element('other','main')));
  assert.deepEqual(calls.at(-1),['other',undefined]);assert.equal(scene().character.id,'alt');assert.equal(scene().combatPower,99);assert.deepEqual(powerCalls,['other']);
  const button=title=>renderer.root.findAllByType('GameButton').find(x=>x.props.title===title);
- const action=title=>renderer.root.findAllByType('Pressable').find(x=>x.findAllByType('Text').some(t=>t.props.children===title));
- await act(async()=>action('Block').props.onPress());
+ const glyph=name=>renderer.root.findByType('EquipmentActionRow').props.actions.find(x=>x.glyph===name);
+ const action=async title=>{await act(async()=>glyph('more').onPress());await act(async()=>button(title).props.onPress());};
+ await action('Block');
  assert.equal(renderer.root.findAllByType('GameModalSurface').length,1,'confirmation must remain in the existing native modal');
  await act(async()=>button('Cancel').props.onPress());assert.equal(blocks.length,0);
- await act(async()=>action('Report').props.onPress());
+ await action('Report');
  const report=button('Harassment / spam').props.onPress;
  await act(async()=>{report();report();});
  assert.deepEqual(reports,[['other','harassment_spam','chat-message']],'double confirmation submits exactly once with chat evidence');
  assert.ok(button('OK'),'report feedback stays in the profile sheet');
  await act(async()=>button('OK').props.onPress());
  reportFailure=true;
- await act(async()=>action('Report').props.onPress());
+ await action('Report');
  await act(async()=>button('Name / profile').props.onPress());
  assert.ok(renderer.root.findAllByType('Text').some(t=>t.props.children==='offline'),'report failure is visible');
  await act(async()=>button('OK').props.onPress());
- await act(async()=>action('Block').props.onPress());
+ await action('Block');
  const block=button('Block').props.onPress;
  await act(async()=>{block();block();});
  assert.deepEqual(blocks,[['other',true]]);
@@ -83,16 +95,16 @@ const Sheet=sandbox.exports.ChatPlayerSheet,noop=()=>{};
  // callback must not close the new sheet, change its friendship or hold its lock.
  await act(async()=>renderer.update(element('other')));
  deferFriend=true;
- const add=button('Add friend').props.onPress;
+ const add=glyph('friend').onPress;
  await act(async()=>{add();add();});
  assert.deepEqual(friendCalls,['other'],'two synchronous friend taps make one request');
  await act(async()=>renderer.update(element('next')));
- assert.ok(button('Add friend'));assert.equal(button('Add friend').props.disabled,false);
+ assert.ok(glyph('friend'));assert.equal(glyph('friend').disabled,false);
  await act(async()=>resolveFriend());
  assert.ok(!relationshipChanges.some(([id,next])=>id==='other'&&next==='outgoing_pending'),'old relationship result must not notify a replacement sheet');
- assert.ok(button('Add friend'));assert.equal(button('Add friend').props.disabled,false);
+ assert.ok(glyph('friend'));assert.equal(glyph('friend').disabled,false);
  deferFriend=false;deferBlock=true;
- await act(async()=>action('Block').props.onPress());
+ await action('Block');
  await act(async()=>button('Block').props.onPress());
  const closedBefore=closed;
  await act(async()=>renderer.update(element('third')));
@@ -100,11 +112,11 @@ const Sheet=sandbox.exports.ChatPlayerSheet,noop=()=>{};
  assert.equal(closed,closedBefore,'late block completion cannot close another player');
  assert.deepEqual(blockedCallbacks,['other'],'only the completed visible block notifies the old parent');
  assert.deepEqual(cacheChanges.at(-1),['self','next',true],'acknowledged block still invalidates the correct account cache');
- assert.equal(button('Add friend').props.disabled,false);
+ assert.equal(glyph('friend').disabled,false);
  // An auth change must also unmount old dialog callbacks, even when the
  // inspected account and chat message happen to be identical.
  deferBlock=false;
- await act(async()=>action('Report').props.onPress());
+ await action('Report');
  const oldConfirm=button('Harassment / spam').props.onPress;
  const reportsBefore=reports.length;
  viewer='different-viewer';

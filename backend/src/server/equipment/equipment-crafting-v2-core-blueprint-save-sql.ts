@@ -57,8 +57,10 @@ function scoutBlueprintSourceCeiling(kind:'exploration'|'exploration_elite',targ
  if(!target.startsWith('scout2:'))return undefined;
  const routeId=target.slice('scout2:'.length);
  const route=EXPLORATION_ROUTES.find(r=>r.id===routeId);
- if(FROSTMARCH_SCOUT_ADDITIONS_V2.some(r=>r.id===routeId)||route?.zoneId==='FROSTMARCH')return 5;
- if(route?.zoneId==='SUNSCAR')return 4;
+ // The canonical route catalogue uses chapter IDs, not continent IDs.
+ // Keep the historical Frostmarch aliases for frozen review proof replay only.
+ if(FROSTMARCH_SCOUT_ADDITIONS_V2.some(r=>r.id===routeId)||route&&['FROSTMARCH','THAWGATE','WHITEPINE_REACH','SHIVERLAKE','WYRMSPINE'].includes(route.zoneId))return 5;
+ if(route&&['SUNSCAR','SAFFRON_GATE','SCORCHWIND_FLATS','MIRAGE_BASIN','TYRANTS_CROWN'].includes(route.zoneId))return 4;
  if(route&&['GREENFIELDS','SILVERBROOK','IRONWOOD','OLD_MINES','KINGS_ROAD'].includes(route.zoneId))return 2;
  return undefined;
 }

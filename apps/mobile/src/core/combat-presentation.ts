@@ -1,6 +1,6 @@
 import {MonsterDef} from '../content/monsters';
 import {CLASSES} from '../content/classes';
-import {effectiveStats} from './game';
+import {soloHuntEffectiveStats} from './game';
 import {CombatTacticId,GameState} from './types';
 import {classCombatStyle} from './class-combat';
 import {characterPermanentMultipliers} from './permanent-boosts';
@@ -13,7 +13,7 @@ const COMBAT_MONSTER_DAMAGE_SCALE=1.13;
 
 export type CombatSafety='safe'|'steady'|'dangerous';
 export function combatReadiness(state:GameState,monster:MonsterDef,_challengeId?:never,_affixId?:never,tacticId:CombatTacticId='balanced'){
-  const tuned=monster,stats=effectiveStats(state),tactic=combatTactic(tacticId);
+  const tuned=monster,stats=soloHuntEffectiveStats(state,monster.id),tactic=combatTactic(tacticId);
   const baseCritChance=CLASSES.find(def=>def.id===state.character?.classId)?.role==='Damage'?.10:.05,secondary=regionalSecondaryExchange(stats,tuned,baseCritChance);
   const power=Math.max(1,Math.round(stats.power));
   const baseRecommendedPower=(tuned.attack*1.2+tuned.defense*.8+tuned.level*2.2)*COMBAT_EXPECTED_SCALE;
@@ -25,7 +25,7 @@ export function combatReadiness(state:GameState,monster:MonsterDef,_challengeId?
   return {power,recommendedPower,percent:Math.max(1,Math.round(ratio*100)),safety,tactic,secondary};
 }
 export function combatPresentation(state:GameState,monster:MonsterDef,elapsedSeconds:number,cycleSeconds:number){
-  const tacticId=state.activity?.kind==='combat'&&state.activity.targetId===monster.id?state.activity.combatTacticId??'balanced':'balanced',tactic=combatTactic(tacticId),tuned=monster,stats=effectiveStats(state);
+  const tacticId=state.activity?.kind==='combat'&&state.activity.targetId===monster.id?state.activity.combatTacticId??'balanced':'balanced',tactic=combatTactic(tacticId),tuned=monster,stats=soloHuntEffectiveStats(state,monster.id);
   const multipliers=characterPermanentMultipliers(state);
   const style=classCombatStyle(state.character!.classId),baseCritChance=CLASSES.find(def=>def.id===state.character!.classId)?.role==='Damage'?.10:.05;
   const secondary=regionalSecondaryExchange(stats,tuned,baseCritChance);

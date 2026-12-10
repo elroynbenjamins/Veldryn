@@ -41,6 +41,9 @@ ok(guildJoinRequirementText(6).includes('1 level to go'),'Level 6 should receive
 ok(guildAccessError(new Error('GUILD_LEVEL_7_REQUIRED')).includes('Reach Level 7'),'Backend level rejection must be human readable');
 ok(guildAccessError(new Error('MINIMUM_LEVEL_15')).includes('Level 15'),'Per-Guild minimum level rejection must be human readable');
 ok(guildAccessError(new Error('guild_full')).includes('full'),'Other Guild rejection types must stay actionable');
+ok(guildAccessError({message:'LINK_ACCOUNT_REQUIRED',code:'P0001',details:null,hint:null}).includes('Link your guest account'),'PostgREST structured errors must preserve link-account guidance');
+ok(guildAccessError({message:'GUILD_TAG_TAKEN',code:'P0001'}).includes('no longer available'),'Concurrent tag reservations must be actionable');
+ok(guildAccessError({})==='Guild service unavailable. Please retry.','Unknown objects must not render as object Object');
 ok(onlineSocial.includes("from('characters').select('level').eq('account_id',session.user.id)"),'Membership eligibility must use the highest level among this account\'s characters');
 ok(discovery.includes("disabled={busy||levelLoading||levelLocked(selected.minimum_level)"),'Join/apply buttons must block accounts below Level 7');
 ok(discovery.includes("disabled={busy||levelLoading||levelLocked()"),'Guild creation must block accounts below Level 7');

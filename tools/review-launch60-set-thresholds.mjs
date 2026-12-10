@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-const [templatesPath,expandedPath,inheritedPath]=process.argv.slice(2);
+const [templatesPath,expandedPath,inheritedPath,earlierPath]=process.argv.slice(2);
 assert(templatesPath&&expandedPath&&inheritedPath);
 const read=p=>JSON.parse(readFileSync(p,'utf8'));
 const pin=(p,expected)=>{const b=readFileSync(p);assert.equal(createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),expected);return JSON.parse(b);};

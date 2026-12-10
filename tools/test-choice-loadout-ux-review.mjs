@@ -24,5 +24,10 @@ assert.match(tree,/optionRow:\{minHeight:44/);
 assert.match(tree,/allowSwipeDismissal=\{false\}/);
 assert.match(theme,/touchTargetMin=44/);
 assert.match(theme,/touchTargetPreferred=48/);
-assert.doesNotMatch(read('apps/mobile/App.tsx'),/ChoiceLoadoutV2Preview|ChoiceLoadoutExtrasV2|SkillsV2PreviewScreen/);
+const live=read('apps/mobile/App.tsx');
+assert.doesNotMatch(live,/ChoiceLoadoutV2Preview|ChoiceLoadoutExtrasV2|PassiveTreeV2ConnectedPreview/);
+if(/loadoutRepository=\{choiceRepository\}/.test(live)){
+ assert.match(live,/productionChoiceRepository\.probeAvailability\(\)/);
+ assert.match(live,/approvedChoiceRepository===productionChoiceRepository\?productionChoiceRepository:undefined/);
+}
 console.log('PASS: structural compact UX, picker search, explicit recovery/discard, non-color status, touch targets, progressive route controls and live isolation. Native layout QA still required.');

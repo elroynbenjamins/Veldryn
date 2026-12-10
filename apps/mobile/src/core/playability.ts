@@ -20,8 +20,8 @@ function resolveCategory(next:{kind:'combat'|'gathering';id:string}):ActivityLoa
 
 /** Settle earned rewards before replacing or stopping an activity. Pure and atomic.
  * When auto-switch is enabled and the target category has a bound loadout, applies it. */
-export function transitionActivity(state:GameState,nowMs:number,next?:{kind:'combat'|'gathering';id:string;tacticId?:CombatTacticId;goalId?:HuntGoalId}){
-  const claimed=claimActivity(state,nowMs);
+export function transitionActivity(state:GameState,nowMs:number,next?:{kind:'combat'|'gathering';id:string;tacticId?:CombatTacticId;goalId?:HuntGoalId},soloTree?:import('./stat-tree-stat-projection-v2').SoloHuntTreeContextV2){
+  const claimed=claimActivity(state,nowMs,undefined,undefined,soloTree);
   let stopped=stopActivity(claimed.state,nowMs);
   if(next&&stopped.character?.activityLoadoutAutoSwitch){
     const category=resolveCategory(next);
@@ -37,7 +37,7 @@ export function transitionActivity(state:GameState,nowMs:number,next?:{kind:'com
     }
   }
   const updated=next
-    ?next.kind==='combat'?startCombat(stopped,next.id,nowMs,next.tacticId??'balanced',next.goalId??'open'):startGathering(stopped,next.id,nowMs)
+    ?next.kind==='combat'?startCombat(stopped,next.id,nowMs,next.tacticId??'balanced',next.goalId??'open',soloTree):startGathering(stopped,next.id,nowMs)
     :stopped;
   return {state:updated,reward:claimed.reward};
 }
@@ -60,7 +60,7 @@ export function settleStartupActivity(state:GameState,nowMs:number):{state:GameS
 export function recipeAvailability(state:GameState,recipeId:string){
   if(isWinterHearthLightRecipe(recipeId))return processingAvailability(state,recipeId,1,true);
   const recipe=recipeDef(recipeId);
-  if(!recipe)return {ready:false,reason:'Unknown recipe',inputs:[]};
+  if(!recipe)return {ready:false,reason:recipeId.startsWith('CRAFT_NOVICE_')?'Legacy novice equipment can no longer be crafted. Use the Equipment Workshop.':'Unknown recipe',inputs:[]};
   const learned=!recipe.requiredKnowledgeId||(state.account.unlockedKnowledgeIds??[]).includes(recipe.requiredKnowledgeId);
   const sourceInputs=learned||!recipe.knowledgeItemId?recipe.inputs:[{itemId:recipe.knowledgeItemId,quantity:1},...recipe.inputs];
   const inputs=sourceInputs.map(input=>({ ...input,

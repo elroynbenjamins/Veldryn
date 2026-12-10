@@ -95,7 +95,7 @@ async function main(){
   await q('insert into eq2_save_qa.characters values($1,$2)',[foreign.characterId,foreign.accountId]);
   assert.equal(SAVE_SCOUT_DISCOVERY_RELEASED,false);
   const scoutKey='scouting-fixture-entropy-key-123456789';
-  const survey={accountId:p.accountId,characterId:p.characterId,completionId:'scout_discovery_0',routeId:'SCOUT2_FROST_WYRMSPINE',kind:'survey',explorationLevelAtDispatch:50,companionCount:1,trainingMinutes:480,endsAtMs:1000,settled:true,policyVersion:SCOUT_ELITE_DISCOVERY_POLICY};
+  const survey={accountId:p.accountId,characterId:p.characterId,completionId:'scout_discovery_0',routeId:'SCOUT_FROSTMARCH_WYRMSPINE',kind:'survey',explorationLevelAtDispatch:50,companionCount:1,trainingMinutes:480,endsAtMs:1000,settled:true,policyVersion:SCOUT_ELITE_DISCOVERY_POLICY};
   const outcomes=new Map();
   for(let i=0;i<1000&&outcomes.size<2;i++){
    const s={...survey,completionId:'scout_discovery_'+i};
@@ -133,7 +133,7 @@ async function main(){
   await q('delete from eq2_save_qa.assembly_blueprints where account_id=$1',[p.accountId]);
   const scoutCompletion=(completionId,bp,kind='exploration',status='settled',digest=stage.candidateDigest)=>{
    const recipe=bp===null?null:stage.recipes.find(r=>r.terms.blueprintId===bp).terms.recipeId;
-   return q('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',[completionId,p.accountId,p.characterId,kind,kind==='exploration'?'scout2:SCOUT2_FROST_WYRMSPINE':'SCOUT_ELITE_WYRMSPINE',status,recipe,digest]);
+   return q('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',[completionId,p.accountId,p.characterId,kind,kind==='exploration'?'scout2:SCOUT_FROSTMARCH_WYRMSPINE':'SCOUT_ELITE_WYRMSPINE',status,recipe,digest]);
   };
   await scoutCompletion('scout-pending',rare.blueprintId,'exploration','pending');
   await assert.rejects(()=>acquireScoutingBlueprintQA(db,catalogue,p,'scout-pending'),/invalid_scouting_completion/);
@@ -506,8 +506,8 @@ async function main(){
   await assert.rejects(()=>q('delete from eq2_save_qa.special_scout_titles where account_id=$1',[dispatchOwner.accountId]),/scouting_elite_evidence_immutable/);
   // Use the actual pinned 469-recipe catalogue, never a fake recipe ID.
   const rollKey='qa-blueprint-entropy-key-123456789';
-  const baseRoll={completion_id:'roll_0',account_id:p.accountId,character_id:p.characterId,source_kind:'exploration',source_target:'scout2:SCOUT2_FROST_WYRMSPINE',committed:true,eligible:true,policy:SCOUT_BLUEPRINT_ROLL_POLICY,catalogue_digest:stage.candidateDigest,key_digest:scoutBlueprintKeyDigestQA(rollKey)};
-  for(const [kind,target,allowed] of [['exploration','scout2:SCOUT2_FROST_WYRMSPINE',['EQ2_BP_RARE_T5_SHARDRUNNER','EQ2_BP_RARE_T5_DAWNSPIRE']],['exploration_elite','SCOUT_ELITE_WYRMSPINE',['EQ2_BP_RARE_T5_BLOODSTEEL']]]){
+  const baseRoll={completion_id:'roll_0',account_id:p.accountId,character_id:p.characterId,source_kind:'exploration',source_target:'scout2:SCOUT_FROSTMARCH_WYRMSPINE',committed:true,eligible:true,policy:SCOUT_BLUEPRINT_ROLL_POLICY,catalogue_digest:stage.candidateDigest,key_digest:scoutBlueprintKeyDigestQA(rollKey)};
+  for(const [kind,target,allowed] of [['exploration','scout2:SCOUT_FROSTMARCH_WYRMSPINE',['EQ2_BP_RARE_T5_SHARDRUNNER','EQ2_BP_RARE_T5_DAWNSPIRE']],['exploration_elite','SCOUT_ELITE_WYRMSPINE',['EQ2_BP_RARE_T5_BLOODSTEEL']]]){
    const selected=new Map();
    for(let i=0;i<100000&&selected.size<2;i++){
     const r={...baseRoll,source_kind:kind,source_target:target,completion_id:'roll_'+kind+'_'+i};
@@ -538,7 +538,11 @@ async function main(){
    assert.throws(()=>extendDisabledCoreRareCatalogueQA(catalogue,overlayText,{...pins,overlayDigest:'0'.repeat(64)}),/rare_overlay_digest/);
    for(const {terms} of stage.recipes)assert.deepEqual(expanded.lookup(terms.recipeId),catalogue.lookup(terms.recipeId));
    const ready=overlay.rows.filter(x=>x.trait===null),blocked=overlay.rows.filter(x=>x.trait!==null);
-   assert.equal(ready.length,12);assert.equal(blocked.length,6);
+   assert.equal(ready.length,12);assert.equal(blocked.length,3);
+   assert.deepEqual(overlay.retiredBlueprintIds,["EQ2_BP_T2_WOODLAND_MENDING","EQ2_BP_T3_AMBERGLASS_WARD","EQ2_BP_T3_MIRAGE_PRECISION"]);
+   assert.deepEqual(overlay.retiredPieceIds,["EQ2_RARE_T2_WOODLAND_MENDING","EQ2_RARE_T3_AMBERGLASS_WARD","EQ2_RARE_T3_MIRAGE_PRECISION"]);
+   for(const id of overlay.retiredBlueprintIds)assert.equal(expanded.lookupBlueprint(id),undefined);
+   for(const id of overlay.retiredPieceIds)assert.equal(expanded.lookupPiece(id),undefined);
    for(const row of blocked){assert.equal(expanded.lookup(row.terms.recipeId),undefined);assert.equal(expanded.lookupBlueprint(row.terms.blueprintId),undefined);}
    const owner={accountId:'QA_rare_overlay_account',characterId:'QA_rare_overlay_hero'},stock=new Map();
    for(const row of ready)for(const input of row.terms.inputs){assert.ok(registered.has(input.itemId),'Unregistered rare material '+input.itemId);stock.set(input.itemId,(stock.get(input.itemId)??0)+input.quantity);}
@@ -568,7 +572,7 @@ async function main(){
    const v1=baseRoll,v2={...baseRoll,policy:SCOUT_BLUEPRINT_OVERLAY_ROLL_POLICY,catalogue_digest:overlay.digest};
    assert.equal(decideScoutingBlueprintRollQA(catalogue,v1,rollKey),decideScoutingBlueprintRollQA(expanded,v1,rollKey));
    assert.throws(()=>decideScoutingBlueprintRollQA(catalogue,v2,rollKey),/catalogue_mismatch/);
-   for(const [kind,target] of [['exploration','scout2:SCOUT2_FROST_WYRMSPINE'],['exploration_elite','SCOUT_ELITE_WYRMSPINE']]){
+   for(const [kind,target] of [['exploration','scout2:SCOUT_FROSTMARCH_WYRMSPINE'],['exploration_elite','SCOUT_ELITE_WYRMSPINE']]){
     const selected=new Map(),entries=scoutingBlueprintPoolReviewQA()[kind].entries;
     for(let i=0;i<100000&&selected.size<3;i++){
      const r={...v2,source_kind:kind,source_target:target,completion_id:'roll_v2_'+kind+'_'+i};
@@ -587,7 +591,7 @@ async function main(){
      else assert.ok(results.every(x=>x.copy===null));
     }
    }
-   report.rareOverlayQA={base:469,additional:12,blockedTraits:6,crafted:12,versionedRolls:true,releaseEnabled:false};
+   report.rareOverlayQA={base:469,additional:12,blockedTraits:3,retiredExcluded:3,crafted:12,versionedRolls:true,releaseEnabled:false};
   }
   report.scoutingBlueprintRollSettlement=true;
   report.landmarkTitleSettlement=true;

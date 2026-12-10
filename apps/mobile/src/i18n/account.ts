@@ -7,6 +7,10 @@ import {dungeonGuideText} from './dungeon-home-guide';
 // Each row contains English, German, Spanish, Dutch, Italian and French.
 // English source keys also let owned views translate core-generated presentation text.
 export const accountTranslationRows = {
+  "Show more": ["Show more","Mehr anzeigen","Mostrar más","Meer tonen","Mostra altro","Afficher plus"],
+  "Show less": ["Show less","Weniger anzeigen","Mostrar menos","Minder tonen","Mostra meno","Afficher moins"],
+  "Open the Veldryn Store": ["Open the Veldryn Store","Öffne den Veldryn-Shop","Abre la tienda de Veldryn","Open de Veldryn-winkel","Apri il negozio di Veldryn","Ouvre la boutique Veldryn"],
+  "Dismiss": ["Dismiss","Schließen","Descartar","Sluiten","Chiudi","Fermer"],
   "Adventure": ["Adventure","Abenteuer","Aventura","Avontuur","Avventura","Aventure"],
   "Rewards & bonuses": ["Rewards & bonuses","Belohnungen & Boni","Recompensas y bonificaciones","Beloningen en bonussen","Ricompense e bonus","Récompenses et bonus"],
   "Character & collection": ["Character & collection","Charakter & Sammlung","Personaje y colección","Personage en collectie","Personaggio e collezione","Personnage et collection"],
@@ -1739,7 +1743,11 @@ export const accountTranslationRows = {
 export type AccountKey=keyof typeof accountTranslationRows;
 const languages:readonly Language[]=['en','de','es','nl','it','fr','ru','tr'];
 // Newly introduced module labels support all eight UI languages without altering the six-column legacy contract.
-const accountModuleExtraLocales:Partial<Record<AccountKey,readonly [string,string]>>={
+const accountModuleExtraLocales:Partial<Record<AccountKey,readonly [string,string]>>={
+  'Show more':['Показать ещё','Daha fazla göster'],
+  'Show less':['Показать меньше','Daha az göster'],
+  'Open the Veldryn Store':['Открыть магазин Veldryn','Veldryn Mağazasını aç'],
+  'Dismiss':['Закрыть','Kapat'],
   'Adventure':['Приключения','Macera'],
   'Social':['Общение','Sosyal'],
   'Rewards & bonuses':['Награды и бонусы','Ödüller ve bonuslar'],

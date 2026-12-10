@@ -5,8 +5,8 @@
     432
   ],
   "portraitSize": [
-    256,
-    256
+    512,
+    512
   ],
   "effectPeriodMs": 13200,
   "glowClockMs": 12000,
@@ -270,24 +270,6 @@
     }
   ],
   "files": {
-    "justicar.png": {
-      "size": [
-        256,
-        256
-      ],
-      "mode": "RGBA",
-      "bytes": 118184,
-      "sha256": "f14624c3e1f75c148d5bedb753a0d9b7922508c06bc6df3c8c87864faacc7541"
-    },
-    "knight.png": {
-      "size": [
-        256,
-        256
-      ],
-      "mode": "RGBA",
-      "bytes": 109736,
-      "sha256": "ed1824ae26b4ce19f921b20f50cacbca2eef7163053bc826cde473b75d452b48"
-    },
     "oath-glint.png": {
       "size": [
         64,
@@ -332,6 +314,24 @@
       "mode": "RGBA",
       "bytes": 8708,
       "sha256": "bd3a8b09cac2e35e0fb12b7613bac5928d78fa356e4d6b64677acdaa1a527587"
+    },
+    "justicar.webp": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "sha256": "d6497db4d70d017dde87153c2a2c07e0b34740576751d5a17cb88f82846f1f3b",
+      "bytes": 257164
+    },
+    "knight.webp": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "sha256": "40b969f6dc0f6a3e9b871a3f5c536420d5cd1a010d7c0140f0d7791a32e08c8f",
+      "bytes": 255632
     }
   },
   "historicalReviewMetrics": [
@@ -431,5 +431,6 @@
         1
       ]
     }
-  ]
+  ],
+  "portraitTreatment": "Owner-approved 512px lossless WebP remaster; original portrait IDs preserved"
 }

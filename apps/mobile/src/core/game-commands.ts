@@ -1,3 +1,5 @@
+import {canUseProfileCosmetic} from './profile-cosmetics';
+import {accountExplorationProgress} from './account-exploration-progress';
 import type {BodyPresentation,ClassId,GameState,GearSlot,RewardBundle,GatheringToolTier} from './types';
 import * as game from './game';
 import {migrateRetiredStoryRewards} from './retired-story-rewards';
@@ -8,9 +10,10 @@ import {attemptEquipmentUpgrade,replaceGem,socketGem,unsocketGem} from './equipm
 import {canUsePrivateTitleText} from './ultra-luxe-grants';
 import {selectProfileIcon,canUseProfileIcon,reconcileAccountProfileIcon} from './profile-icons';
 import {canUseProfileEffect} from './profile-effects';
-import {profileAnimatedPieceEnabled} from './profile-cosmetic-access';
+import {profileAnimatedPieceEnabled,privateAnimatedProfileAccess} from './profile-cosmetic-access';
 import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
 import {transitionActivity} from './playability';
+import {freezeSoloHuntTreeV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
 import {SUPPORTED_LANGUAGES} from '../i18n/languages';
 import {normalizeQuickNavDestinations,QUICK_NAV_DESTINATIONS} from './quick-navigation';
 import * as companions from './combat-companions';
@@ -217,13 +220,15 @@ export function settingsForOnlineCommand(value:GameState['settings']):GameState[
 }
 
 /** The caller provides a trusted clock, character ID and random roll on the server. */
-export function executeGameCommand(previous:GameState,value:unknown,now:number,options:{characterId?:string;randomRoll?:number;accountId?:string;eventId?:string;adminQa?:boolean;earlyStarterChoice?:boolean}={}):GameCommandResult{
+export function executeGameCommand(previous:GameState,value:unknown,now:number,options:{characterId?:string;randomRoll?:number;accountId?:string;eventId?:string;adminQa?:boolean;earlyStarterChoice?:boolean;soloTree?:SoloHuntTreeContextV2;storyBossTree?:SoloHuntTreeContextV2}={}):GameCommandResult{
  const command=validateGameCommand(value),a=command.args??{},activity=previous.activity,contributions:VerifiedActivity[]=[];
  let state=ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous),now)),reward:RewardBundle|undefined,message:string|undefined,won:boolean|undefined,storyBossBattle:FallenKnightBattleResult|undefined,upgrade:GameCommandResult['upgrade'],forgeResults:ForgeCraftResult[]|undefined;
  if(!Number.isSafeInteger(now)||now<previous.createdAtMs)throw new Error('invalid_server_clock');
  // The trusted account ID must be present before converting legacy rewards or
  // granting account-bound titles, including on a quest-only command.
  if(options.accountId)state.account.longTermAccountScopeId=options.accountId;
+ // A migrated account must never earn additional XP in the old dispatch lane.
+ if(accountExplorationProgress(state)&&(command.type==='explore'||command.type==='companion_assignment_start'||(command.type==='queue_add'&&a.kind==='exploration')))throw Error('legacy_exploration_dispatch_closed');
  // Reconcile retired story rewards within the same authoritative command write.
  state=reconcileAccountProfileIcon(migrateRetiredStoryRewards(state,now));
  state=migrateRetiredCompanionSupplies(state);
@@ -234,7 +239,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  // running and uses the same category through its own activity settlement.
  if(state.account.equipmentCraftingQueue?.length)state=advanceForgeSupply(state,now);
  const credit=(source:GameState['activity'],earned:RewardBundle)=>{if(!source||earned.kills<=0)return;if(source.kind==='combat')contributions.push({kind:'combat',contentId:source.targetId,units:earned.kills,startedAtMs:Math.max(source.lastClaimAtMs,now-earned.elapsedSeconds*1000)});else if(['mining','woodcutting','fishing','herbalism'].includes(source.kind))contributions.push({kind:'gathering',contentId:source.targetId,units:earned.kills,startedAtMs:Math.max(source.lastClaimAtMs,now-earned.elapsedSeconds*1000)});};
- const settle=()=>{const source=state.activity,result=game.claimActivity(state,now);state=result.state;reward=result.reward;if(result.reward.activityResults){for(const segment of result.reward.activityResults){const {activity,reward:earned}=segment;if(earned.kills>0&&(activity.kind==='combat'||['mining','woodcutting','fishing','herbalism'].includes(activity.kind)))contributions.push({kind:activity.kind==='combat'?'combat':'gathering',contentId:activity.targetId,units:earned.kills,startedAtMs:activity.lastClaimAtMs});}}else credit(source,result.reward);};
+ const settle=()=>{const source=state.activity,result=game.claimActivity(state,now,undefined,undefined,options.soloTree);state=result.state;reward=result.reward;if(result.reward.activityResults){for(const segment of result.reward.activityResults){const {activity,reward:earned}=segment;if(earned.kills>0&&(activity.kind==='combat'||['mining','woodcutting','fishing','herbalism'].includes(activity.kind)))contributions.push({kind:activity.kind==='combat'?'combat':'gathering',contentId:activity.targetId,units:earned.kills,startedAtMs:activity.lastClaimAtMs});}}else credit(source,result.reward);};
  const settleAndStop=()=>{settle();state=game.stopActivity(state,now);};
  // Settle before any mutation that can alter past activity rates, food, gear or inventory.
  // Event weekly contracts are automatic. Keep the retired accept command
@@ -301,7 +306,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'faith_blessing':{
    state=updateFaithPreference(state,'blessing',text(a,'id'));
    // Switching off an HP blessing may lower maximum HP. Never leave current HP above it.
-   if(state.character)state.character.currentHp=Math.min(state.character.currentHp,game.effectiveStats(state).hp);
+   if(state.character)state.character.currentHp=Math.min(state.character.currentHp,game.soloHuntEffectiveStats(state).hp);
    break;
   }
   case 'faith_favorite':state=updateFaithPreference(state,'favorite',text(a,'id'),a.enabled===true);break;
@@ -386,13 +391,13 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
     if(queuedAfter<queuedBefore)break;
     state=game.stopActivity(state,now);
    }
-   state=game.startNextQueuedActivity(state,now);break;
+   state=game.startNextQueuedActivity(state,now,undefined,options.soloTree);break;
   }
-  case 'start':{const kind=oneOf(a.kind,['combat','gathering']),tacticId=a.tacticId===undefined?undefined:oneOf(a.tacticId,COMBAT_TACTIC_IDS),goalId=a.goalId===undefined?undefined:oneOf(a.goalId,HUNT_GOAL_IDS);if(kind!=='combat'&&(tacticId||goalId))throw new Error('invalid_combat_activity_option');state=transitionActivity(state,now,{kind,id:text(a,'id'),...(tacticId?{tacticId}: {}),...(goalId?{goalId}: {})}).state;break;}
+  case 'start':{const kind=oneOf(a.kind,['combat','gathering']),tacticId=a.tacticId===undefined?undefined:oneOf(a.tacticId,COMBAT_TACTIC_IDS),goalId=a.goalId===undefined?undefined:oneOf(a.goalId,HUNT_GOAL_IDS);if(kind!=='combat'&&(tacticId||goalId))throw new Error('invalid_combat_activity_option');state=transitionActivity(state,now,{kind,id:text(a,'id'),...(tacticId?{tacticId}: {}),...(goalId?{goalId}: {})},options.soloTree).state;break;}
   case 'explore':state=game.startExploration(state,text(a,'id'),now);break;
   case 'stop':state=game.stopActivity(state,now);break;
   case 'travel':state=game.travelToRegion(state,text(a,'id'),now).state;break;
-  case 'boss':{const result=game.challengeFallenKnight(state,now,a.tonicId===undefined?undefined:text(a,'tonicId',64));state=result.state;message=result.message;won=result.won;storyBossBattle=result.battle;if(won)contributions.push({kind:'boss',contentId:'FALLEN_KNIGHT',units:1});break;}
+  case 'boss':{const frozen=freezeSoloHuntTreeV2(state,now,options.storyBossTree??options.soloTree);const result=game.challengeFallenKnight(state,now,a.tonicId===undefined?undefined:text(a,'tonicId',64),frozen?.effects,frozen?.compactSkills);state=result.state;message=result.message;won=result.won;storyBossBattle=result.battle;if(won)contributions.push({kind:'boss',contentId:'FALLEN_KNIGHT',units:1});break;}
    case 'craft':{
     const id=text(a,'id'),count=a.quantity===undefined?1:integer(a,'quantity',1,999),timed=timedEquipmentRecipe(id);
     if(isTimedProcessingRecipe(id))throw new Error('Repeatable processing must be started as a timed batch.');
@@ -468,7 +473,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
    state=equipCraftedGearInstance(state,text(a,'instanceId',180));
    // The previous hunt interval was settled with the old loadout above.
    // Exact-copy swaps preserve current HP, capped by the new maximum, in every activity.
-   if(healthBeforeSwap!==undefined&&state.character)state.character.currentHp=Math.min(healthBeforeSwap,game.effectiveStats(state).hp);
+   if(healthBeforeSwap!==undefined&&state.character)state.character.currentHp=Math.min(healthBeforeSwap,game.soloHuntEffectiveStats(state).hp);
    message='Equipment copy equipped';break;
   }
   case 'gear_unequip':{
@@ -635,8 +640,11 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
    for(const [key,input] of Object.entries(a)){if(input!==null&&(typeof input!=='string'||input.length>80))throw new Error('invalid_profile');patch[key]=input===null?undefined:input as string;}
    if(patch.profileTitle!==undefined&&patch.profileTitle.length>32)throw new Error('invalid_profile_title');
    if(!canUsePrivateTitleText(state,patch.profileTitle))throw new Error('cosmetic_not_owned');
+   // Authoritative shared command boundary: even a stale/accidental ownership
+   // grant cannot equip a private animated collection without release access.
+   for(const id of [patch.profileIconId,patch.profileBackgroundId,patch.profileBorderId,patch.profileEffectId])if(id&&!privateAnimatedProfileAccess(state,id))throw new Error('feature_not_released');
    if(patch.profileIconId&&!canUseProfileIcon(state,patch.profileIconId))throw new Error('cosmetic_not_owned');
-   if(patch.profileBackgroundId&&!['asterfall-night','ironwood-dawn','silverbrook-mist','oathglass-hall',...(state.account.unlockedProfileBackgroundIds??[])].includes(patch.profileBackgroundId))throw new Error('cosmetic_not_owned');
+   if(patch.profileBackgroundId&&!canUseProfileCosmetic(state,'background',patch.profileBackgroundId))throw new Error('cosmetic_not_owned');
    if(patch.profileBorderId&&(wave2SetFor('border',patch.profileBorderId)?!wave2Owned(state.account,'border',patch.profileBorderId):!state.account.unlockedProfileBorderIds?.includes(patch.profileBorderId)))throw new Error('cosmetic_not_owned');
    if(patch.profileEffectId&&!profileAnimatedPieceEnabled(state,'effect',patch.profileEffectId)&&patch.profileEffectId!==state.character.profileEffectId)throw new Error('feature_not_released');
    if(patch.profileEffectId&&!canUseProfileEffect(state,patch.profileEffectId))throw new Error('cosmetic_not_owned');

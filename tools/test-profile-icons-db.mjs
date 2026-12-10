@@ -53,7 +53,9 @@ try{
  assert.equal(await owns('pet','EVT_PET_011'),true);
  assert.equal(await owns('profile_icon','event:spirit-lantern'),false);
  state.account.unlockedProfileIconIds.push('event:spirit-lantern');
- assert.equal(await owns('profile_icon','event:spirit-lantern'),true);
+ assert.equal(await owns('profile_icon','event:spirit-lantern'),false);
+ state.account.unlockedProfileIconIds.push('event:veilbreak-2026-lantern-warden');
+ assert.equal(await owns('profile_icon','event:veilbreak-2026-lantern-warden'),true);
  assert.equal(await owns('skin','starting'),false);
  const read=async()=>(await db.query('select * from public.guild_identities_v3($1)',[[other]])).rows[0];
  assert.equal((await read()).profile_icon_id,'class:BASTION');

@@ -9,6 +9,7 @@ import {HERB_NODES} from '../content/herbalism';
 import {MONSTERS} from '../content/monsters';
 import {FAITH_TIERS,HOLY_WATER_ID} from '../content/faith';
 import {EXPLORATION_ROUTES} from '../content/exploration';
+import {accountExplorationProgress} from '../core/account-exploration-progress';
 import {ALCHEMY_RECIPES} from '../content/alchemy';
 import {WORLD_ZONES} from '../content/world-map';
 import {itemDef} from '../content/items';
@@ -37,11 +38,13 @@ export function ActivityQueuePlanner({state,onCommand}:{state:GameState;onComman
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const {height}=useWindowDimensions();
+ const companionOnly=!!accountExplorationProgress(state);
+ const queueActivities=companionOnly?activities.filter(row=>row.skillId!=='exploration'):activities;
  const [skillId,setSkillId]=useState<QueueSkillId>("woodcutting"),[chooseSkill,setChooseSkill]=useState(false);
  const [regionFilter,setRegionFilter]=useState(state.currentRegionId);
  const availableRegions=activityQueueAvailableRegions(state);
  const selectedRegion=availableRegions.some(row=>row.id===regionFilter)?regionFilter:state.currentRegionId;
- const nodes=activities.filter(row=>row.skillId===skillId&&(!activityQueueRegion({kind:queueKindForSkill(row.skillId),targetId:row.id})||activityQueueRegion({kind:queueKindForSkill(row.skillId),targetId:row.id})?.id===selectedRegion)),combat=skillId==='combat',faith=skillId==='faith',alchemy=skillId==='alchemy',processing=skillId==='smithing'||skillId==='tailoring'||skillId==='cooking',exploration=skillId==='exploration',queueKind=queueKindForSkill(skillId);
+ const nodes=queueActivities.filter(row=>row.skillId===skillId&&(!activityQueueRegion({kind:queueKindForSkill(row.skillId),targetId:row.id})||activityQueueRegion({kind:queueKindForSkill(row.skillId),targetId:row.id})?.id===selectedRegion)),combat=skillId==='combat',faith=skillId==='faith',alchemy=skillId==='alchemy',processing=skillId==='smithing'||skillId==='tailoring'||skillId==='cooking',exploration=skillId==='exploration',queueKind=queueKindForSkill(skillId);
  const [open,setOpen]=useState(false),[choose,setChoose]=useState(false),[selected,setSelected]=useState(''),[kind,setKind]=useState<ActivityQueueGoal['kind']>('item_quantity'),[amount,setAmount]=useState('500'),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [faithAll,setFaithAll]=useState(false);
  const [handoffChoice,setHandoffChoice]=useState<'2h'|'4h'|'6h'|'keep_running'>('4h');
@@ -63,7 +66,7 @@ export function ActivityQueuePlanner({state,onCommand}:{state:GameState;onComman
  const currentIssue=currentGoal&&state.activity?currentActivityHandoffGoalIssue(state,state.activity.targetId,currentGoal):undefined;
  const close=()=>{if(!busy)setOpen(false);};
  const launch=()=>{
-  const active=activities.find(row=>row.id===state.activity?.targetId),entry=active??activities.find(row=>queuedActivityPlanningReadiness(state,{kind:queueKindForSkill(row.skillId),targetId:row.id,...(row.skillId==='faith'?{faithPracticeCount:1}:{})}).ready)??activities[0],saved=active?state.activity?.queueGoal:undefined;
+  const active=queueActivities.find(row=>row.id===state.activity?.targetId),entry=active??queueActivities.find(row=>queuedActivityPlanningReadiness(state,{kind:queueKindForSkill(row.skillId),targetId:row.id,...(row.skillId==='faith'?{faithPracticeCount:1}:{})}).ready)??activities[0],saved=active?state.activity?.queueGoal:undefined;
   const selectedKind=saved?.kind??(entry.skillId==='combat'?'session_kills':entry.skillId==='exploration'?'duration_seconds':'item_quantity');
   const selectedItem=activities.find(row=>row.id===entry.id)?.itemId;
   const storedNow=selectedItem?[...state.inventory.stacks,...state.bank.stacks,...state.overflow.stacks].reduce((sum,row)=>sum+(row.itemId===selectedItem?row.quantity:0),0):0;
@@ -72,7 +75,7 @@ export function ActivityQueuePlanner({state,onCommand}:{state:GameState;onComman
   setFaithAll(false);setHandoffChoice('4h');setSkillId(entry.skillId);setSelected(entry.id);setKind(selectedKind);setAmount(String(saved?(saved.kind==='duration_seconds'?saved.value/60:saved.value):entry.skillId==='faith'||entry.skillId==='alchemy'?1:defaultValue));setError('');setChoose(false);setChooseSkill(false);setOpen(true);
  };
  const save=async()=>{
-  if(!node||!valid||targetReached||targetIssue||currentIssue||(!alchemy&&!faith&&!processing&&!goal)||busy||!ready.ready||(!current&&full))return;
+  if(!node||(companionOnly&&exploration)||!valid||targetReached||targetIssue||currentIssue||(!alchemy&&!faith&&!processing&&!goal)||busy||!ready.ready||(!current&&full))return;
   setBusy(true);setError('');
   try{
    await onCommand({type:current?'queue_set_goal':'queue_add',args:current?{id:node.id,goal}:{kind:queueKind,id:node.id,...(faith?{count:faithAll?'all':count}:alchemy||processing?{}:{goal}),...(needsHandoff&&state.activity?(keepRunning?{keepCurrentRunning:true}:{handoffTargetId:state.activity.targetId,handoffGoal:currentGoal}):{})}});
@@ -94,7 +97,7 @@ export function ActivityQueuePlanner({state,onCommand}:{state:GameState;onComman
     {activityQueueCrossRegionAllowed(state)&&selectedRegion!==state.currentRegionId?<Text style={s.meta}>{state.settings.autoTravelQueuedActivities?gt('Auto-travel is enabled for safe queue handoffs.'):gt('Auto-travel is off. Enable it in Settings or travel manually before starting this activity.')}</Text>:null}
     <Text style={s.label}>{gt("Skill")}</Text>
     <Pressable accessibilityRole="button" accessibilityLabel={gt("Choose queue skill")} accessibilityState={{expanded:chooseSkill}} disabled={busy} onPress={()=>{setChooseSkill(value=>!value);setChoose(false);}} style={s.selection}><ActivityArtwork id={skillId}/><Text style={[s.name,s.flex]}>{gl(skills.find(row=>row.id===skillId)?.label)}</Text><Image source={uiIcons.next} style={s.icon}/></Pressable>
-    {chooseSkill?<View style={s.options}>{skills.map(skill=>{
+    {chooseSkill?<View style={s.options}>{skills.filter(skill=>!companionOnly||skill.id!=='exploration').map(skill=>{
      const availability=queueSkillReadiness({...state,currentRegionId:selectedRegion},skill.id),disabled=busy||!availability.ready;
      return <Pressable key={skill.id} accessibilityRole="radio" accessibilityState={{checked:skillId===skill.id,disabled}} disabled={disabled} onPress={()=>{setSkillId(skill.id);const available=activities.filter(row=>row.skillId===skill.id&&(!activityQueueRegion({kind:queueKindForSkill(row.skillId),targetId:row.id})||activityQueueRegion({kind:queueKindForSkill(row.skillId),targetId:row.id})?.id===selectedRegion));setSelected((available.find(row=>queuedActivityPlanningReadiness(state,{kind:queueKindForSkill(skill.id),targetId:row.id,...(skill.id==='faith'?{faithPracticeCount:1}:{})}).ready)??available[0])?.id??'');setKind(skill.id==='combat'?'session_kills':skill.id==='exploration'?'duration_seconds':'item_quantity');setAmount(skill.id==='combat'?'500':skill.id==='faith'||skill.id==='alchemy'?'1':skill.id==='exploration'?'240':'500');setChooseSkill(false);setChoose(false);setError('');}} style={[s.option,{flexDirection:'row',alignItems:'center',gap:10},!availability.ready&&s.disabled]}><ActivityArtwork id={skill.id} size={28}/><View style={s.flex}><Text style={s.name}>{gl(skill.label)}</Text>{!availability.ready?<Text style={s.meta}>{gl(availability.blocker)}</Text>:null}</View></Pressable>;
     })}</View>:null}

@@ -21,6 +21,7 @@ import {buildOwnedCompanionCombatant} from '../../../../backend/src/server/compa
 import {GameModalSurface,GameModalHeader} from './GameModalSurface';
 import {UiIcon} from './UiIcon';
 import {GameButton} from './GameButton';
+import {EquipmentActionGlyph} from './EquipmentActionGlyph';
 import {MonsterPortraitFrame} from './MonsterPortraitFrame';
 import {companionArtSource} from '../theme/companion-art';
 import {CompanionProgressMoment,isCompanionProgressMoment} from './CompanionProgressMoment';
@@ -94,7 +95,7 @@ export function CompanionTrainingV50Panel({state,now,onCommand,onNavigateSource,
   {model?<View style={[s.hero,{borderColor:companionRarityBorder(model.def.rarity,C.dark)}]}><View style={s.heroHead}>{companionArtSource(model.def.id)?<Image accessibilityLabel={model.def.name} source={companionArtSource(model.def.id)} resizeMode="contain" style={{width:76,height:76}}/>:null}<View style={s.flex}><Text style={s.eyebrow}>{t('COMPANION TRAINING')}</Text><Text style={s.heroName}>{model.def.name}</Text><Text style={s.copy}>{companionContent(language,rarity?.label??model.def.rarity)} · <Text style={{color:companionRoleTone(model.def.role,C),fontWeight:'700'}}>{label(model.def.role)}</Text></Text></View></View>
     {progress?<><View style={s.progressHeading}><Text style={s.progressText}>{ascentBlocked?t("Ascension required"):t("Companion XP {value0}{value1}",{value0:progress.xp.toLocaleString(),value1:xpTarget?' / '+xpTarget.toLocaleString():''})}</Text><Text style={s.progressText}>{t("Lv. {value0}",{value0:progress.level})} / {ascentCap}</Text></View><View style={s.track}><View style={[s.fill,{width:(Math.max(0,xpPct)+'%') as any}]}/></View>{(progress.bankedXp??0)>0?<Text style={s.ready}>{t('Stored XP: {value0}',{value0:amount(progress.bankedXp??0)})}{ascentBlocked?' · '+t('Applied automatically after ascension'):''}</Text>:null}</>:<Text style={s.lockBadge}>{t("LOCKED")}</Text>}
   </View>:null}
-  {showPicker?<GameButton compact tone="secondary" title={t('Change companion')} disabled={busy} onPress={()=>setTab('Roster')}/>:null}
+  {showPicker?<GameButton compact tone="secondary" title={t('Change companion')} icon={<EquipmentActionGlyph name="swap" color={C.secondaryButtonText}/>} style={{width:44,minWidth:44,minHeight:44,paddingHorizontal:4}} disabled={busy} onPress={()=>setTab('Roster')}/>:null}
   {model?.owned&&progress?<CompanionBondProgressPanel
    progress={progress} companionId={selection} claims={state.account.companionBondRewardClaims??[]}
    traitName={companionCombatBondName(language,model.def.id,model.def.bondTrait.name)}
@@ -121,7 +122,7 @@ export function CompanionTrainingV50Panel({state,now,onCommand,onNavigateSource,
       <Text style={s.copy}>{t('{value0} Gold', {value0:amount(quartersUpgrade.cost.gold)})}</Text>
       {quartersUpgrade.materials.map(item=>{const source=companionHousingMaterialSource(item.itemId);return <View key={item.itemId} style={s.quartersMaterial}>
         <Text style={[s.quartersResource,item.owned>=item.quantity?s.done:s.ready]}>{item.owned>=item.quantity?'✓ ':'○ '}{companionMaterialName(item.itemId)} · {amount(item.owned)}/{amount(item.quantity)}</Text>
-        {item.owned<item.quantity&&source&&source.kind!=='info'?<GameButton compact tone="secondary" title={t('Go')} onPress={()=>openSource(source)}/>:null}
+        {item.owned<item.quantity&&source&&source.kind!=='info'?<GameButton compact tone="secondary" title={t('Go')} icon={<EquipmentActionGlyph name="next" color={C.secondaryButtonText}/>} style={{width:44,minWidth:44,minHeight:44,paddingHorizontal:4}} onPress={()=>openSource(source)}/>:null}
       </View>})}
       <GameButton title={quartersUpgrade.ready?t('Upgrade Quarters'):t('Materials Required')} disabled={busy||!quartersUpgrade.ready} onPress={()=>act('companion_housing_upgrade',{id:selection})}/>
     </View>:<Text style={s.done}>{t('Housing fully upgraded.')}</Text>}

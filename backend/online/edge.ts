@@ -24,7 +24,19 @@ async function authenticatePlayer(token:string){
  const meta=user.app_metadata??{};
  return {accountId:user.id,adminQa:meta.admin_qa===true||(Array.isArray(meta.roles)&&meta.roles.includes('admin_qa'))};
 }
+// Separate regional-only gate. General hunt/Co-op settlement is not activated here.
+const treeFrom=Number(Deno.env.get('REGIONAL_STAT_TREE_ACTIVE_FROM_MS')??'0');
+if(Deno.env.get('REGIONAL_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger(treeFrom)||treeFrom<=0))throw Error('choice_stats_activation_configuration');
+// The generated public Edge build deliberately shims the private compiler.
+ // Until an independently reviewed release adapter replaces that boundary,
+ // no env switch may mount these incomplete candidate skill lanes.
+ if(Deno.env.get('REGIONAL_SKILL_TREE_AUTHORITY')==='true'||Deno.env.get('COMPACT_SKILL_TREE_AUTHORITY')==='true')
+  throw Error('combat_v2_skills_not_available_in_live_edge_bundle');
+const soloTreeFrom=Number(Deno.env.get('SOLO_STAT_TREE_ACTIVE_FROM_MS')??'0');
+if(Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger(soloTreeFrom)||soloTreeFrom<=0))throw Error('solo_choice_stats_activation_configuration');
 const services:GameplayServices={
+ soloStatTreeAuthorityFromMs:Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'?soloTreeFrom:undefined,
+ statTreeAuthorityFromMs:Deno.env.get('REGIONAL_STAT_TREE_AUTHORITY')==='true'?treeFrom:undefined,
  compactSnapshotWireV1:Deno.env.get('GAMEPLAY_COMPACT_WIRE_V1')==='true',
  // Both opt-in flags require the unified server schema and completed rendering QA.
  ultraLuxeGrantAuthority:Deno.env.get('ULTRA_LUXE_GRANT_AUTHORITY')==='true',
@@ -36,6 +48,18 @@ const services:GameplayServices={
  background:typeof EdgeRuntime!=='undefined'&&typeof EdgeRuntime?.waitUntil==='function'?work=>EdgeRuntime!.waitUntil!(work):undefined,
  randomId:()=>crypto.randomUUID(),randomRoll:()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,
 };
+// Default off. Enable only after the cutover and custody migrations, and
+// regenerate the committed gameplay Edge bundle before deployment.
+if(Deno.env.get('SCOUTING_HOSTED_GATEWAY_V1')==='true'){
+ services.scoutingCutoverPhase=async accountId=>{
+  try{
+   const phase=await services.rpc<unknown>('scouting_cutover_phase_server_v1',{p_account_id:accountId});
+   if(phase==='legacy'||phase==='drain'||phase==='scouting')return phase;
+  }catch{/* fail closed for new legacy dispatch only */}
+  throw new GameplayError('scouting_cutover_unavailable',503);
+ };
+ services.scoutingHostedCustodyAuthority=true;
+}
 // Off until the reviewed service-only RPCs and storage are installed and tested.
 if(Deno.env.get('REMEMBRANCE_2026_AUTHORITY')==='true'){
  services.remembranceAuthority=async accountId=>{

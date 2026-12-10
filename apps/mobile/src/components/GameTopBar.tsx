@@ -1,7 +1,7 @@
 import {ThemedNavigationIcon} from './ThemedNavigationIcon';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
-import {effectiveStats,previewActivityReward} from '../core/game';
+import {soloHuntEffectiveStats,previewActivityReward} from '../core/game';
 import {displayStat} from '../core/stat-display';
 import {bucketedMs} from '../core/use-delayed-busy';
 import {formatGameNumber} from '../core/number-format';
@@ -71,7 +71,7 @@ export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,on
   const [saveFailed,setSaveFailed]=useState(false);
   const [draft,setDraft]=useState<QuickNavDestination[]>(active);
   useEffect(()=>{if(!open)setDraft(active)},[open,active]);
-  const maxHp=useMemo(()=>Math.max(1,effectiveStats(state).hp),[state]);
+  const maxHp=useMemo(()=>Math.max(1,soloHuntEffectiveStats(state).hp),[state]);
   const currentHp=Math.max(0,Math.min(maxHp,healthState.character?.currentHp??0)),hpRatio=currentHp/maxHp,hpPercent=`${currentHp<=0?0:currentHp>=maxHp?100:Math.max(1,Math.min(99,Math.floor(hpRatio*100)))}%`,hpFillWidth=`${hpRatio*100}%` as `${number}%`,hpColor=hpRatio<=.25?C.bad:hpRatio<=.5?C.warning:C.good;
   const activity=state.activity;
   const environment=activity?environmentForActivity(activity):environmentForZone(currentRegionId(state),nowMs);

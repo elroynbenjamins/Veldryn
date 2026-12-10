@@ -169,7 +169,7 @@ jobs:
           cmp docs/2-0/asterfall-frostmarch-material-family-review-v1.json "$p/other"
           node tools/review-eq2-catalogue-material-crosswalk.mjs "$p/recipes" "$p/core" "$p/expansion" "$p/arms" "$p/t5" > "$o/crosswalk.json"
           node tools/review-eq2-individual-recipes.mjs "$p/recipes" "$p/core" "$p/expansion" "$p/arms" "$p/t5" > "$o/bills.json"
-          node tools/review-eq2-server-catalogue-registration.mjs "$o/bills.json" "$o/crosswalk.json" "$o/stage.json" "$p/rareInherited" "$p/rareExpansion" > "$o/registration.json"
+          node tools/review-eq2-server-catalogue-registration.mjs "$o/bills.json" "$o/crosswalk.json" "$o/stage.json" "$p/rareInherited" "$p/rareExpansion" "$p" > "$o/registration.json"
           node tools/review-eq2-complete-template-candidates.mjs "$o/crosswalk.json" "$o/stage.json" "$p/expanded" "$p/rareInherited" "$p/rareExpansion" "$o/templates.json"
           node tools/check-eq2-ui-assembly-contract.mjs "$o/stage.json" "$o/templates.json" "$o/ui-custody-coverage.json"
           node tools/review-eq2-core-combat-source-policy.mjs "$o/bills.json" > "$o/combat-source-policy.json"

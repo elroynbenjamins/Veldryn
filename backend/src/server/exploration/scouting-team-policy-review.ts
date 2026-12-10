@@ -2,10 +2,12 @@
 import {companionServerDefinition} from '../companions/content';
 import type {OwnedCompanionSnapshot} from '../companions/domain';
 const fail=(why:string):never=>{throw Error(why)};
-const regionOrigin=(zone:string)=>zone==='SUNSCAR'?'REG_SUNSCAR':zone==='FROSTMARCH'?'REG_FROSTMARCH':'REG_001';
+const sunscarZones=new Set(['SUNSCAR','SAFFRON_GATE','SCORCHWIND_FLATS','MIRAGE_BASIN','TYRANTS_CROWN']);
+const frostmarchZones=new Set(['FROSTMARCH','THAWGATE','WHITEPINE_REACH','SHIVERLAKE','WYRMSPINE']);
+const regionOrigin=(zone:string)=>sunscarZones.has(zone)?'REG_SUNSCAR':frostmarchZones.has(zone)?'REG_FROSTMARCH':'REG_001';
 export function scoutingPreferredAffinities(route:{zoneId:string}):readonly string[]{
- if(route.zoneId==='SUNSCAR')return ['primal','radiant'];
- if(route.zoneId==='FROSTMARCH')return ['arcane','construct'];
+ if(sunscarZones.has(route.zoneId))return ['primal','radiant'];
+ if(frostmarchZones.has(route.zoneId))return ['arcane','construct'];
  if(route.zoneId==='OLD_MINES')return ['construct','umbral'];
  if(route.zoneId==='KINGS_ROAD')return ['radiant','umbral'];
  if(route.zoneId==='SILVERBROOK')return ['arcane','primal'];

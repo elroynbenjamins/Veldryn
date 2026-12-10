@@ -1,7 +1,7 @@
 import React,{useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
-import {companionContent,companionTranslator,companionLabel} from '../i18n/companions';
+import {companionContent,companionTranslator,bestiaryHeadingText} from '../i18n/companions';
 import {formatLocalizedNumber} from '../i18n/translator';
 import type {GameState} from '../core/types';
 import {MONSTERS} from '../content/monsters';
@@ -14,6 +14,7 @@ import {GameButton} from './GameButton';
 import {StatBar} from './StatBar';
 import {ItemArtwork} from './ItemArtwork';
 import {v33EquipmentMaterialLabel} from '../core/equipment-loot-v33';
+import {equipmentMaterialMetadataText} from '../i18n/equipment-metadata';
 import {equipmentColors,radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
@@ -24,7 +25,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 export function MonsterMasteryPanel({state}:{state:GameState}){
  const C=useGameTheme(),styles=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage(),t=companionTranslator(language);
- const localized=(value:string)=>companionContent(language,value),label=(value:string)=>companionLabel(language,value);
+ const localized=(value:string)=>companionContent(language,value);
  const num=(value:number)=>formatLocalizedNumber(language,value);
  const percent=(value:number)=>formatLocalizedNumber(language,value*100,{minimumFractionDigits:0,maximumFractionDigits:2});
  const [open,setOpen]=useState(false),[expandedSpeciesId,setExpandedSpeciesId]=useState<string|undefined>();
@@ -85,14 +86,14 @@ export function MonsterMasteryPanel({state}:{state:GameState}){
        <Text style={styles.nextKills}>{t("{value0} kills remaining",{value0:p.killsToNextMilestone})}</Text>
       </View>:<Text style={styles.complete}>{t("All species mastery milestones unlocked.")}</Text>}
       {(p.dropKnowledge||familyKnowledge)?<>
-       <Text style={styles.dropTitle}>{t("KNOWN DROPS")}{familyKnowledge&&!p.dropKnowledge?' · '+localized('TYPE KNOWLEDGE'):''}</Text>
+       <Text style={styles.dropTitle}>{bestiaryHeadingText(language,'Known drops')}{familyKnowledge&&!p.dropKnowledge?' · '+localized('TYPE KNOWLEDGE'):''}</Text>
        <View style={styles.dropList}>{monster.drops.map(drop=>{
         const item=itemDef(drop.itemId),gearMaterial=v33EquipmentMaterialLabel(drop.itemId);
         return <View key={drop.itemId} style={styles.dropRow}>
          <ItemArtwork itemId={drop.itemId} size={34}/>
          <View style={styles.flex}>
           <Text style={styles.dropName}>{localized(item.name)}</Text>
-          <Text style={styles.dropMeta}>{(drop.chance*100).toFixed(2)}% · {drop.min}–{drop.max}{gearMaterial?' · '+label(gearMaterial):''}</Text>
+          <Text style={styles.dropMeta}>{(drop.chance*100).toFixed(2)}% · {drop.min}–{drop.max}{gearMaterial?' · '+(equipmentMaterialMetadataText(language,gearMaterial)??gearMaterial):''}</Text>
          </View>
         </View>;
        })}</View>

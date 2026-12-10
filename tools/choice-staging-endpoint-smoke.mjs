@@ -1,4 +1,4 @@
-// Dedicated staging QA account only. No gameplay, equipment, XP or reward writes.
+// Dedicated staging QA account only. Choice writes advance gameplay CAS, but never alter equipment, XP or rewards.
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -25,6 +25,15 @@ async function call(body,{auth=true,status=200,platform='android'}={}){
 }
 async function game(){const response=await fetch(base+'/functions/v1/gameplay',{headers:authorized,signal:AbortSignal.timeout(20000)});assert.equal(response.status,200);const data=await response.json();assert.equal(data.accountId,session.user.id);assert.ok(data.state?.character);return data;}
 const before=await game();const char=before.state.character;
+assert.ok(Number.isSafeInteger(before.version)&&before.version>=1,'Invalid gameplay revision');
+let expectedGameRevision=before.version;
+async function verifyGameRevision(increment,label){
+ expectedGameRevision+=increment;
+ const current=await game();
+ assert.equal(current.state.character.id,char.id,'QA character changed: '+label);
+ assert.equal(current.version,expectedGameRevision,'Gameplay revision mismatch: '+label);
+ for(const key of ['xp','gold','equipment','equipmentInstanceIds','savedLoadouts'])assert.deepEqual(current.state.character[key],char[key],'Gameplay data changed: '+key+' ('+label+')');
+}
 assert.ok(!before.state.activity,'QA account must be idle');
 const read={characterId:char.id,policyVersion};
 await call(read,{auth:false,status:401});
@@ -36,7 +45,9 @@ if(!view.slots[0].tree){
  const opts=view.skillOptions,specializationId=opts.specializations.find(s=>s.unlocked)?.id??null;
  const request={...read,requestId:randomUUID(),request:{action:'create',slot:0,expectedRevision:view.revision,name:'Combat',gear:{},skills:{specializationId,capstoneId:null,activeSkills:[],talentRanks:{},signaturePassiveIds:[]}}};
  const created=await call(request);assert.equal(created.receiptRevision,view.revision+1);
+ await verifyGameRevision(1,'create');
  assert.deepEqual(await call(request),created);
+ await verifyGameRevision(0,'create replay');
  view=(await call(read)).view;
  assert.equal(view.revision,created.receiptRevision);
 }
@@ -49,12 +60,15 @@ const allocate={...read,requestId:randomUUID(),request:{action:'tree_route',slot
 let committed;
 try {
  committed=await call(allocate);assert.equal(committed.receiptRevision,view.revision+1);
+ await verifyGameRevision(1,'allocation');
  assert.deepEqual(await call(allocate),committed);
+ await verifyGameRevision(0,'allocation replay');
  const reopened=(await call(read,{platform:'ios'})).view;
  assert.equal(reopened.revision,committed.receiptRevision);
  assert.deepEqual(reopened.slots[0].tree.nodes.filter(n=>n.allocated).map(n=>n.id).sort(),[...picked,node.id].sort());
  await call({...allocate,requestId:randomUUID()},{status:409});
  await call({...read,requestId:randomUUID(),request:{action:'activate',slot:0,expectedRevision:reopened.revision}},{status:409});
+ await verifyGameRevision(0,'stale allocation and blocked activation');
 } finally {
  // Only undo our own allocation, and only if the expected revision and exact
  // selection still match. Never reset a pre-existing tree or overwrite edits.
@@ -63,6 +77,7 @@ try {
  if(current.revision===view.revision+1&&JSON.stringify(ids)===JSON.stringify([...picked,node.id].sort())){
   const refunded=await call({...read,requestId:randomUUID(),request:{action:'tree',slot:0,expectedRevision:current.revision,operation:{kind:'refund',nodeId:node.id}}});
   assert.equal(refunded.receiptRevision,current.revision+1);
+  await verifyGameRevision(1,'refund');
   assert.deepEqual((await call(read)).view.slots[0].tree.nodes.filter(n=>n.allocated).map(n=>n.id).sort(),picked);
  }else if(JSON.stringify(ids)!==JSON.stringify(picked)){throw Error('QA tree changed concurrently; manual reconciliation required');}
 }
@@ -94,7 +109,9 @@ const skillEdit={...read,requestId:randomUUID(),request:{action:'skills',slot:0,
 try{
  const saved=await call(skillEdit);
  assert.equal(saved.receiptRevision,skillView.revision+1);
+ await verifyGameRevision(1,'skills save');
  assert.deepEqual(await call(skillEdit),saved);
+ await verifyGameRevision(0,'skills replay');
  const reopened=(await call(read,{platform:'ios'})).view;
  assert.equal(reopened.revision,saved.receiptRevision);
  assert.deepEqual(reopened.slots[0].skills,changedSkills);
@@ -102,12 +119,14 @@ try{
  assert.deepEqual(reopened.slots[0].gear,slot.gear);
  assert.deepEqual(reopened.slots[0].extras,slot.extras);
  await call({...skillEdit,requestId:randomUUID()},{status:409});
+ await verifyGameRevision(0,'stale skills save');
 }finally{
  // Restore only our own exact edit, with CAS and independent readback.
  const current=(await call(read)).view;
  if(current.revision===skillView.revision+1&&same(current.slots[0].skills,changedSkills)){
   const restored=await call({...read,requestId:randomUUID(),request:{action:'skills',slot:0,expectedRevision:current.revision,selected:originalSkills}});
   assert.equal(restored.receiptRevision,current.revision+1);
+  await verifyGameRevision(1,'skills restoration');
   const reopened=(await call(read)).view;
   assert.deepEqual(reopened.slots[0].skills,originalSkills);
   assert.deepEqual(pickedIds(reopened),pickedIds(skillView));
@@ -115,6 +134,5 @@ try{
  }else if(!same(current.slots[0].skills,originalSkills))throw Error('QA abilities changed concurrently; manual reconciliation required');
 }
 console.log(talent?'PASS ability and talent persistence, replay, independent tree/gear, restoration':'PASS ability persistence, replay, independent tree/gear, restoration; talent not exercised (requires free unlocked talent point)');
-const after=await game();assert.equal(after.version,before.version,'Gameplay save revision changed during choice-only smoke');
-for(const key of ['xp','gold','equipment','equipmentInstanceIds','savedLoadouts'])assert.deepEqual(after.state.character[key],char[key],'Gameplay data changed: '+key);
-console.log('PASS authenticated staging creation/reopen, allocation, exact replay, stale revision, iOS read, refund, abilities, no gameplay data mutation');
+await verifyGameRevision(0,'final readback');
+console.log('PASS authenticated staging creation/reopen, allocation, exact replay, stale revision, iOS read, refund, abilities, exactly-once gameplay revision increments, unchanged gameplay data');

@@ -107,5 +107,5 @@ export function firstSessionTutorialForScoutingCutover(state:FirstSessionTutoria
  const prior=replay?replayFirstSessionTutorialStep(state,completed):firstSessionTutorialStep(state,completed);
  if(!enabled||!state.character||!['QST_001','QST_002'].every(id=>state.quests.some(q=>q.questId===id&&q.status==='claimed'))||!state.quests.some(q=>q.questId==='QST_003'&&q.status==='active'))return prior;
  if(!replay&&completed.includes('scouting2_open'))return undefined;
- return {id:'scouting2_open',questId:'QST_003',eyebrow:'EXPLORATION',title:'Map the trail to Ironwood',body:'Send a free local guide from Exploration. Collect each route report and practice to unlock the Ironwood trail. No companion is required.',hint:'Open Exploration to see your next step. Scouting has its own timer; your character can continue other activities.',actionLabel:'Open Exploration',destination:'Skills',highlightPrimary:'Skills'};
+ return {id:'scouting2_open',questId:'QST_003',eyebrow:'EXPLORATION',title:'Map the trail to Ironwood',body:'Recruit your first companion, then send them from Exploration. Collect each route report and practice to unlock the Ironwood trail.',hint:'Open Exploration to see your next step. Scouting has its own timer; your character can continue other activities.',actionLabel:'Open Exploration',destination:'Skills',highlightPrimary:'Skills'};
 }

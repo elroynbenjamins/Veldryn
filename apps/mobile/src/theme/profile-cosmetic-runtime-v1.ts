@@ -1,3 +1,5 @@
+import {STANDARD_REWORK_MOTION_REVIEW} from './profile-standard-replacement-motion';
+import {standardReplacementFor} from '../core/profile-standard-replacement-catalogue';
 export type ProfileParticleKind='arcane'|'snowflake'|'ember'|'leaf'|'firefly';
 export type ProfileMotionProfile='gloamward'|'frostbound'|'amberglass'|'briarbound'|'celestial'|'draconic'|'abyssal'|'paradox'|'nightreaver'|'amethyst-sanctum'|'sunforged-crown';
 export interface ProfileProceduralTrack{
@@ -68,5 +70,6 @@ export function isPremiumCosmeticMotion(profile:string):profile is 'celestial'|'
 export function usesArtworkGlowAnchors(profile:ProfileMotionProfile){
  return profile==='gloamward'||profile==='frostbound'||profile==='amberglass'||profile==='briarbound'||profile==='nightreaver'||profile==='amethyst-sanctum'||profile==='sunforged-crown';
 }
-export const profileCosmeticRuntimeByBorder=new Map(PROFILE_COSMETIC_RUNTIME.map(row=>[row.borderId,row]));
-export const profileCosmeticRuntimeByEffect=new Map(PROFILE_COSMETIC_RUNTIME.map(row=>[row.effectId,row]));
+const renderRuntime=[...PROFILE_COSMETIC_RUNTIME,...STANDARD_REWORK_MOTION_REVIEW.filter(row=>standardReplacementFor('border',row.borderId))];
+export const profileCosmeticRuntimeByBorder=new Map(renderRuntime.map(row=>[row.borderId,row]));
+export const profileCosmeticRuntimeByEffect=new Map(renderRuntime.map(row=>[row.effectId,row]));

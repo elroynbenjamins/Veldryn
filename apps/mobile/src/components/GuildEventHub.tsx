@@ -16,7 +16,10 @@ import {GuildBannerArtwork,GuildFrameSwatch} from './GuildHeraldry';
 type Props={characterId?:string;live:boolean;canOpen:boolean;reduceMotion?:boolean;onOpen:()=>void};
 const milestones=[0,25,50,75,100] as const;
 /** Read-only seasonal directory. Live contributions and rewards remain on the existing guild event screen. */
-export function GuildEventHub({characterId,live,canOpen,reduceMotion,onOpen}:Props){
+export function GuildEventHub(props:Props){
+ return <ScopedGuildEventHub key={JSON.stringify([props.characterId??null,props.live])} {...props}/>;
+}
+function ScopedGuildEventHub({characterId,live,canOpen,reduceMotion,onOpen}:Props){
  const C=useGameTheme(),language=useGameLanguage();
  const gl=(value:string)=>localizeGameplay(language,value),fmt=(value:number)=>value.toLocaleString(language);
  const now=Date.now(),grant=useEventPreviewAccess(live?undefined:characterId,now);

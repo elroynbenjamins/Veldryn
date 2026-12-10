@@ -1,0 +1,8 @@
+# Production Scouting dormant foundation
+Applied on production project nyjwigipamnvpdvpauuv on 2026-12-09, migration ledger 20261209210919 (scouting_production_dormant_foundation_v1). The companion and queued Exploration cleanup preceded this change. Source SQL archived here from the actual applied migration ledger.
+
+This is the production-specific counterpart of 20261209093403_exploration_hosted_dormant_foundation_v1.sql plus the global phase RPC and canonical account projection guard. The staging QA scope and roles are deliberately absent. Do not apply both foundations to the same database. Do not use blanket db push while the project migration histories diverge. Before a future blanket push, reconcile the equivalent foundation migration and ledger timestamps explicitly; do not mark unrelated migrations as applied.
+
+Verified after applying: private phase=legacy, gates_passed=false, released=false, 5 guards installed, 0 private history records, 0 captured accounts, authenticated clients cannot read history. No player saves, rewards, balances, or release flags were changed. No Edge function was deployed as part of this migration.
+
+Remaining activation dependencies: finish the legacy running Exploration settlement, provide a production-specific authenticated hosted runtime with restricted database credentials (not the staging QA alias), wire the mobile endpoint, and migrate account projections through the canonical transaction. Preserve the global legacy phase until the coordinated server/client rollout and drain are ready. The production gate must not be opened simply because its schema exists.

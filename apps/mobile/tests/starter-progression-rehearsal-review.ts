@@ -4,6 +4,8 @@
 import {assert} from './test-assert';
 import {CLASSES} from '../src/content/classes';
 import {tutorialFirstArmorRecipe} from '../src/core/first-session-tutorial-visual';
+import {RECIPES} from '../src/content/skills';
+import {processingAvailability,startProcessingBatch} from '../src/core/processing';
 import {equipmentCraftAvailability,startEquipmentCraft,claimEquipmentCraft} from '../src/core/equipment-crafting-queue';
 import {equipCraftedGearInstance} from '../src/core/crafted-gear-ownership';
 import {claimActivity,claimQuest,createCharacter,newGame,startCombat,startGathering,stopActivity} from '../src/core/game';
@@ -40,11 +42,26 @@ for(const c of CLASSES){
  s=stopActivity(s,start+35*minute);
  const first=tutorialFirstArmorRecipe(c.id);
  assert.ok(first,c.id+' has no Equipment 2.0 starter armor recipe');
- const recipe=first!.id,availability=equipmentCraftAvailability(s,recipe,start+35*minute);
+ const recipe=first!.id;
+ let craftAt=start+35*minute;
+ // Process earned raw materials using real timed batches; no resources or gold are granted.
+ for(const input of first!.inputs){
+  const held=[...s.inventory.stacks,...s.bank.stacks].filter(row=>row.itemId===input.itemId).reduce((n,row)=>n+row.quantity,0);
+  if(held>=input.quantity)continue;
+  const part=RECIPES.find(row=>row.output.itemId===input.itemId&&row.repeatableTraining);
+  if(!part)continue;
+  const batches=Math.ceil((input.quantity-held)/part.output.quantity);
+  if(!processingAvailability(s,part.id,batches,false,craftAt).ready)continue;
+  s=startProcessingBatch(s,part.id,batches,craftAt);
+  craftAt+=Math.ceil(s.activity!.processing!.cycleSeconds*batches)*1000;
+  s=claimActivity(s,craftAt).state;
+  s=stopActivity(s,craftAt);
+ }
+ const availability=equipmentCraftAvailability(s,recipe,craftAt);
  const goldBefore=s.character!.gold;
  let equipped=false;
  if(availability.ready){
-  const started=startEquipmentCraft(s,recipe,start+35*minute);
+  const started=startEquipmentCraft(s,recipe,craftAt);
   const claimed=claimEquipmentCraft(started.state,started.job.id,started.job.completesAtMs+1,.5);
   s=equipCraftedGearInstance(claimed.state,claimed.instance.id);
   equipped=Object.values(s.character!.equipment).includes(first!.output.itemId);

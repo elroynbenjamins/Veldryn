@@ -3,6 +3,7 @@ import {itemVendorSellGold} from './equipment-vendor-value';
 import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './personal-seasonal-state';
 import {creditMonthlyQuestMilestone} from './monthly-quest-milestones';
 import {hasFrozenLegacySeasonalGrant} from './legacy-seasonal-claim';
+import {projectConfirmedTreeEffectsV2,treeSpeedDeltaV2,type ConfirmedTreeEffectsV2} from './stat-tree-stat-projection-v2';
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
 import {combatTimeline} from './combat-timing';
 import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHuntHits} from './combat-hit-timeline';
@@ -201,7 +202,9 @@ export function createCharacter(state:GameState,classId:ClassId,name='Adventurer
     inventory:{...state.inventory,stacks:[{itemId:'TRAVEL_RATION',quantity:10},{itemId:'COOKED_MEADOW_PERCH',quantity:10}]},settings:{...state.settings,seenItemIds:[...new Set([...(state.settings.seenItemIds??[]),'TRAVEL_RATION'])]}}
 }
 
-export function effectiveStats(state:GameState){
+export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2){
+  // Empty allocations are exactly equivalent to the legacy baseline.
+  if(confirmedTree!==undefined){projectConfirmedTreeEffectsV2(confirmedTree);if(Object.values(confirmedTree).every(value=>value===0))confirmedTree=undefined;}
   const c=state.character;if(!c)return {hp:0,attack:0,defense:0,power:0,offense:0,critChance:0,critMultiplier:1.5,accuracy:.84,evasion:.04,haste:.05,armor:0,ward:0,tenacity:0,potency:0,penetration:0,classHealing:1,abilityDamage:0,healingPower:0};
   const baseScale=earlyLevelBaseStatScale(c.level);
   let hp=c.hp*baseScale,attack=c.attack*baseScale,defense=c.defense*baseScale;
@@ -230,6 +233,9 @@ export function effectiveStats(state:GameState){
   const faithBlessing=selectedFaithBlessing(state,'combat');
   if(faithBlessing?.family==='hp')hp=Math.ceil(hp*(1+faithBlessing.bonus));
   const prep=c.preparation?preparationEffects(c.preparation):undefined;if(prep)attack*=prep.attack;
+  const tree=projectConfirmedTreeEffectsV2(confirmedTree);
+  if(confirmedTree){hp=Math.max(1,Math.ceil((hp+tree.hp)*tree.hpMultiplier));attack=Math.max(0,attack+tree.attack);defense=Math.max(0,(defense+tree.defense)*tree.defenseMultiplier);}
+  const treeSpeed=confirmedTree?treeSpeedDeltaV2(setStats.haste+mastery.haste,tree.nominalSpeed):0;
   const role=CLASSES.find(def=>def.id===c.classId)?.role,baseCritChance=role==='Damage'?.10:.05,baseEvasion=role==='Damage'?.07:.04;
   // Power and offense are scaled by this class's own stat vector, so Tanks
   // convert Defense and HP into throughput instead of reading Attack alone.
@@ -239,18 +245,18 @@ export function effectiveStats(state:GameState){
     hp,attack,defense,power:Math.round(basePower*(1+setStats.power)),
     // Attack-scale throughput: equals Attack for Damage/Support classes.
     offense:classScaledOffense(c.classId,attack,defense,hp),
-    critChance:Math.min(.75,baseCritChance+setStats.critRate),
-    critMultiplier:1.5+setStats.critDamage,
-    accuracy:Math.min(.99,.84+setStats.accuracy+mastery.accuracy),
-    evasion:Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion),
-    haste:.05+setStats.haste+mastery.haste,
+    critChance:confirmedTree?Math.max(0,Math.min(.75,baseCritChance+setStats.critRate+tree.critChance)):Math.min(.75,baseCritChance+setStats.critRate),
+    critMultiplier:confirmedTree?Math.max(1,1.5+setStats.critDamage+tree.critDamage):1.5+setStats.critDamage,
+    accuracy:confirmedTree?Math.max(0,Math.min(.99,.84+setStats.accuracy+mastery.accuracy+tree.accuracy)):Math.min(.99,.84+setStats.accuracy+mastery.accuracy),
+    evasion:confirmedTree?Math.max(0,Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion+treeSpeed*.25)):Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion),
+    haste:.05+setStats.haste+mastery.haste+treeSpeed,
     armor:setStats.armor,
     // Stack equipment and class wards multiplicatively.
-    ward:1-(1-setStats.ward)*(1-mastery.ward),
+    ward:confirmedTree?Math.max(0,Math.min(1,1-(1-setStats.ward)*(1-mastery.ward)+tree.ward)):1-(1-setStats.ward)*(1-mastery.ward),
     tenacity:setStats.tenacity,potency:setStats.potency+mastery.potency,
-    penetration:setStats.penetration+mastery.penetration,
-     classHealing:mastery.classHealing*(1+setStats.healingPower),
-     abilityDamage:setStats.abilityDamage,healingPower:setStats.healingPower,
+    penetration:confirmedTree?Math.max(0,Math.min(1,setStats.penetration+mastery.penetration+tree.penetration)):setStats.penetration+mastery.penetration,
+     classHealing:mastery.classHealing*(1+(confirmedTree?Math.max(0,Math.min(.5,setStats.healingPower+tree.abilityPower)):setStats.healingPower)),
+     abilityDamage:confirmedTree?Math.max(0,Math.min(.5,setStats.abilityDamage+tree.abilityPower)):setStats.abilityDamage,healingPower:confirmedTree?Math.max(0,Math.min(.5,setStats.healingPower+tree.abilityPower)):setStats.healingPower,
   }
 }
 

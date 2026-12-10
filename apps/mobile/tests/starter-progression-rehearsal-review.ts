@@ -3,10 +3,13 @@
  */
 import {assert} from './test-assert';
 import {CLASSES} from '../src/content/classes';
-import {noviceRecipeId} from '../src/content/novice-sets';
-import {claimActivity,claimQuest,craftRecipe,createCharacter,equipItem,newGame,startCombat,startGathering,stopActivity} from '../src/core/game';
+import {tutorialFirstArmorRecipe} from '../src/core/first-session-tutorial-visual';
+import {RECIPES} from '../src/content/skills';
+import {processingAvailability,startProcessingBatch} from '../src/core/processing';
+import {equipmentCraftAvailability,startEquipmentCraft,claimEquipmentCraft} from '../src/core/equipment-crafting-queue';
+import {equipCraftedGearInstance} from '../src/core/crafted-gear-ownership';
+import {claimActivity,claimQuest,createCharacter,newGame,startCombat,startGathering,stopActivity} from '../src/core/game';
 import {executeGameCommand} from '../src/core/game-commands';
-import {recipeAvailability} from '../src/core/playability';
 import {normalizeSave} from '../src/core/save-normalization';
 import {autoEatFoodOrder} from '../src/core/food-queue';
 const start=Date.UTC(2026,11,2,12),minute=60_000;
@@ -34,19 +37,38 @@ for(const c of CLASSES){
  s=startGathering(s,'GREENFIELDS_COPPER_OUTCROP',start+15*minute);
  s=claimActivity(s,start+25*minute).state;
  s=stopActivity(s,start+25*minute);
+ if(s.quests.find(row=>row.questId==='QST_002')?.status==='complete')s=claimQuest(s,'QST_002',start+25*minute);
  s=startGathering(s,'GREENWOOD_TREE',start+25*minute);
  s=claimActivity(s,start+35*minute).state;
  s=stopActivity(s,start+35*minute);
- const recipe=noviceRecipeId(c.id,'chest');
- const availability=recipeAvailability(s,recipe);
+ const first=tutorialFirstArmorRecipe(c.id);
+ assert.ok(first,c.id+' has no Equipment 2.0 starter armor recipe');
+ const recipe=first!.id;
+ let craftAt=start+35*minute;
+ // Process earned raw materials using real timed batches; no resources or gold are granted.
+ for(const input of first!.inputs){
+  const held=[...s.inventory.stacks,...s.bank.stacks].filter(row=>row.itemId===input.itemId).reduce((n,row)=>n+row.quantity,0);
+  if(held>=input.quantity)continue;
+  const part=RECIPES.find(row=>row.output.itemId===input.itemId&&row.repeatableTraining);
+  if(!part)continue;
+  const batches=Math.ceil((input.quantity-held)/part.output.quantity);
+  if(!processingAvailability(s,part.id,batches,false,craftAt).ready)continue;
+  s=startProcessingBatch(s,part.id,batches,craftAt);
+  craftAt+=Math.ceil(s.activity!.processing!.cycleSeconds*batches)*1000;
+  s=claimActivity(s,craftAt).state;
+  s=stopActivity(s,craftAt);
+ }
+ const availability=equipmentCraftAvailability(s,recipe,craftAt);
  const goldBefore=s.character!.gold;
  let equipped=false;
  if(availability.ready){
-  s=craftRecipe(s,recipe,start+35*minute);
-  s=equipItem(s,recipe.replace(/^CRAFT_/,''));
-  equipped=s.character?.equipment.chest===recipe.replace(/^CRAFT_/,'');
-  assert.ok(equipped,c.id+' crafted novice chest could not be equipped');
+  const started=startEquipmentCraft(s,recipe,craftAt);
+  const claimed=claimEquipmentCraft(started.state,started.job.id,started.job.completesAtMs+1,.5);
+  s=equipCraftedGearInstance(claimed.state,claimed.instance.id);
+  equipped=Object.values(s.character!.equipment).includes(first!.output.itemId);
+  assert.ok(equipped,c.id+' crafted Equipment 2.0 armor could not be equipped');
  }
+ assert.ok(equipped,c.id+' did not complete starter armor with earned quest rewards and materials: '+availability.reason);
  reports.push({classId:c.id,role:c.role,kills:hunt.reward.kills,foodConsumed:hunt.reward.foodConsumed??0,stoppedReason:hunt.reward.stoppedReason??null,huntQuestStatus,goldBeforeUpgrade:goldBefore,recipe,recipeReady:availability.ready,reason:availability.reason,inputs:availability.inputs,equipped});
 }
 assert.equal(reports.length,9,'all classes must be represented');

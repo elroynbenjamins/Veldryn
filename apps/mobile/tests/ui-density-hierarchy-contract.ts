@@ -284,7 +284,7 @@ ok(character.includes("baseGrid:{flexDirection:'row',flexWrap:'wrap'")&&characte
 ok(character.includes('s.focusButtons')&&character.includes("tone={selectedDecision?'secondary':'primary'}")&&character.includes("onPress={()=>openEnhancement('upgrade')}"),'Character equipment must keep a clear primary action and secondary swap');
 ok(!character.includes("title={showLoadouts?'Hide guides':'Build guides'}"),'Build Guides disclosure must not be duplicated by a second global button');
 ok(character.includes('disclosureOpen:{borderColor:C.info,backgroundColor:C.infoSurface}'),'Character secondary disclosures must show a clean selected/open state');
-ok(character.includes('<GameButton compact title={profileT(language,\'Equip set\')}')&&character.includes('<GameButton compact title={profileT(language,"Craft missing gear")}')&&character.includes('onPress={()=>setConfirming(true)}'),"Novice-set utility actions must stay compact");
+ok(character.includes('<GameButton compact title={profileT(language,\'Equip set\')}')&&!character.includes('Craft missing gear')&&character.includes('onPress={()=>setConfirming(true)}'),"Legacy equip stays compact without retired crafting actions");
 
 const empty=read('src/components/EmptyState.tsx');
 ok(empty.includes('padding:spacing.lg'),'Empty states must avoid excessive vertical padding');

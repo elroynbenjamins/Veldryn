@@ -9,3 +9,6 @@ For a reviewed local operator run (credentials in local environment only), insta
 
 ## Verified preview run 48400083465
 The frozen installs, compilation and canonical synthetic settlement test passed. The protected environment supplied an empty SUPABASE_ACCESS_TOKEN, so the live preview stopped before any database request. Configure the token in the GitHub environment; set the actual deployed grant-authority variable before apply. The branch now also supports manual preview dispatch. No automatic apply or production deployment.
+
+## Direct TLS operator connection
+The same canonical settlement operator now accepts `LEGACY_DRAIN_DATABASE_URL` (the trusted production or staging postgres direct/session-pooler URI, never transaction pooler) and `LEGACY_DRAIN_DATABASE_CA_FILE` (local certificate file). It invokes psql through stdin, requires verify-full TLS, retains the original load RPC's rollback-only preview, and uses the existing CAS commit RPC for explicit apply. No credentials in arguments, output, repository or chat. Direct mode is preferred when the management token is unavailable. The preview workflow can alternatively obtain the URI and CA from protected environment secrets; it remains preview-only. Explicit grant-authority confirmation and fresh expected account count are still required for apply. The live direct connection has not yet been exercised.

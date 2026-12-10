@@ -2,6 +2,8 @@
 // no new SQL function or database grants. Uses the existing gameplay handler.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {spawn} from 'node:child_process';
+import {existsSync} from 'node:fs';
 import {randomUUID,randomInt,createHash} from 'node:crypto';
 const require=createRequire(import.meta.url);
 const {gameplayHandler}=require('../backend/dist/online/backend/online/gameplay.js');
@@ -78,16 +80,65 @@ async function selfTest(){
  await assert.rejects(()=>planDrain(account,{...loaded,state:{...state,activity:null}},false,async()=>null));
  console.log('PASS canonical claim, earned XP, legacy stop, non-legacy queue preservation and preview isolation');
 }
+// Optional direct, operator-owned PostgreSQL transport. No password on argv,
+// no private query, output, or connection details printed. Require full TLS.
+function directTransport(value,ca){
+ let url;
+ try{url=new URL(value);}catch{throw Error('direct database configuration invalid');}
+ const host=url.hostname,user=decodeURIComponent(url.username),password=decodeURIComponent(url.password);
+ const direct=host==='db.'+project+'.supabase.co'&&user==='postgres';
+ const session=/^[a-z0-9-]+\.pooler\.supabase\.com$/.test(host)&&user==='postgres.'+project;
+ if(!['postgres:','postgresql:'].includes(url.protocol)||!(direct||session)||!password||url.pathname!=='/postgres'||url.search||url.hash||!['','5432'].includes(url.port)||!ca||!existsSync(ca))throw Error('direct database configuration invalid');
+ const env={...process.env,PGHOST:host,PGPORT:'5432',PGDATABASE:'postgres',PGUSER:user,PGPASSWORD:password,PGSSLMODE:'verify-full',PGSSLROOTCERT:ca,PGCONNECT_TIMEOUT:'10',PGOPTIONS:'-c statement_timeout=60000 -c lock_timeout=5000'};
+ // Never inherit a connection service or a different TLS server name.
+ for(const k of ['PGHOSTADDR','PGSERVICE','PGSERVICEFILE','PGPASSFILE','PGSSLCERT','PGSSLKEY','PGSSLCRL','PGSSLCRLDIR'])delete env[k];
+ delete env.LEGACY_DRAIN_DATABASE_URL;delete env.SUPABASE_ACCESS_TOKEN;
+ const literal=v=>v===null?'NULL':"convert_from(decode('"+Buffer.from(String(v),'utf8').toString('hex')+"','hex'),'UTF8')";
+ return async(query,parameters=[],readOnly=true)=>{
+  const bound=query.replace(/\$(\d+)/g,(_,n)=>{
+   if(Number(n)<1||Number(n)>parameters.length)throw Error('direct query parameters invalid');
+   return literal(parameters[Number(n)-1]);
+  });
+  // The load RPC is intentionally wrapped in a rollback transaction by its caller.
+  // All other reads return a JSON array; commit responses are wrapped identically.
+  let command;
+  if(/^begin; /i.test(bound)&&/; rollback;$/i.test(bound)){
+   const inner=bound.slice(7,-11);
+   command="begin; select coalesce(json_agg(q),'[]'::json) from ("+inner+") q; rollback;";
+  }else{
+   if(!/^select /i.test(bound))throw Error('direct query shape invalid');
+   command=(readOnly?"begin read only; ":"begin; ")+"select coalesce(json_agg(q),'[]'::json) from ("+bound.replace(/;$/,'')+") q; commit;";
+  }
+  const raw=await new Promise((resolve,reject)=>{
+   const child=spawn('psql',['-X','-q','-A','-t','-v','ON_ERROR_STOP=1'],{env,stdio:['pipe','pipe','pipe'],windowsHide:true});
+   const chunks=[];let size=0;
+   const timer=setTimeout(()=>{child.kill();reject(Error('direct database timeout'));},75_000);
+   child.stdout.on('data',chunk=>{size+=chunk.length;if(size>16*1024*1024){child.kill();reject(Error('direct database response too large'));}else chunks.push(chunk);});
+   // Drain stderr, never print SQL or server error detail containing player data.
+   child.stderr.resume();child.stdin.on('error',()=>{});
+   child.on('error',()=>{clearTimeout(timer);reject(Error('direct database client unavailable'));});
+   child.on('close',code=>{clearTimeout(timer);if(code===0)resolve(Buffer.concat(chunks).toString('utf8').trim());else reject(Error('direct database query failed'));});
+   child.stdin.end(command+'\n');
+  });
+  let rows;try{rows=JSON.parse(raw);}catch{throw Error('unexpected direct database response');}
+  if(!Array.isArray(rows))throw Error('unexpected direct database response');
+  return rows;
+ };
+}
+
 async function run(){
  const apply=process.argv.includes('--apply');
  assert([production,staging].includes(project),'unexpected project');
- if(!process.env.SUPABASE_ACCESS_TOKEN?.trim())throw Error('management token not configured');
+ const directUrl=process.env.LEGACY_DRAIN_DATABASE_URL?.trim();
+ const direct=directUrl?directTransport(directUrl,process.env.LEGACY_DRAIN_DATABASE_CA_FILE):undefined;
+ if(!direct&&!process.env.SUPABASE_ACCESS_TOKEN?.trim())throw Error('management token not configured');
  if(apply){
   assert(grantMode==='true'||grantMode==='false','match deployed ULTRA_LUXE_GRANT_AUTHORITY first');
   assert.equal(process.env.LEGACY_DRAIN_CONFIRM,'SETTLE_EXISTING_EXPLORATION_'+project,'explicit project confirmation required');
  }
  const api='https://api.supabase.com/v1/projects/'+project+'/database/query';
  async function sql(query,parameters=[],read_only=true){
+  if(direct)return direct(query,parameters,read_only);
   const res=await fetch(api,{method:'POST',headers:{Authorization:'Bearer '+process.env.SUPABASE_ACCESS_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({query,parameters,read_only}),signal:AbortSignal.timeout(60000)});
   if(!res.ok)throw Error('management query HTTP '+res.status);
   const rows=await res.json();
@@ -95,7 +146,7 @@ async function run(){
   return rows;
  }
  const list=()=>sql("select account_id::text as account_id,revision from public.online_game_states where state#>>'{activity,kind}'='exploration' order by account_id");
- console.log('Management token configured; reading aggregate settlement scope');
+ console.log((direct?'Direct TLS database connection':'Management token')+' configured; reading aggregate settlement scope');
  const rows=await list();
  console.log(JSON.stringify({candidateAccounts:rows.length}));
  assert(rows.length<=100,'unexpected scope');
@@ -127,6 +178,6 @@ async function run(){
 }
 if(process.argv.includes('--self-test'))await selfTest();else await run().catch(error=>{
  // Never log a private save, account identifier, SQL response or secret.
- console.error('Legacy drain stopped; recheck current counts before retry. '+(/^(management token not configured|management query HTTP \d{3}|unexpected management response)$/.test(error?.message)?error.message:'guard or settlement failed'));
+ console.error('Legacy drain stopped; recheck current counts before retry. '+(/^(management token not configured|management query HTTP \d{3}|unexpected management response|direct database (?:configuration invalid|timeout|response too large|client unavailable|query failed)|unexpected direct database response)$/.test(error?.message)?error.message:'guard or settlement failed'));
  process.exitCode=1;
 });

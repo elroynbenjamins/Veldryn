@@ -43,8 +43,22 @@ function bonusPercent(bps:number){return bps===0?'—':(bps>0?'+':'')+(bps/100).
 function bonusDifference(bps:number){return bps===0?'—':(bps>0?'+':'')+(bps/100).toFixed(1)+'%';}
 function statColor(C:ThemeColors,delta:number){return delta>0?C.good:delta<0?C.bad:C.muted;}
 
+type FooterGlyph='inventory'|'bank'|'gear'|'sell'|'salvage';
+type GlyphLine=[number,number,number,number];
+// Small native line glyphs: no font, emoji, or extra native dependency needed.
+const footerGlyphLines:Record<FooterGlyph,GlyphLine[]>={
+ inventory:[[5,8,8,5],[8,5,16,5],[16,5,19,8],[19,8,19,20],[19,20,5,20],[5,20,5,8],[9,5,9,2],[9,2,15,2],[15,2,15,5],[8,12,16,12],[16,12,16,16],[16,16,8,16],[8,16,8,12]],
+ bank:[[2,9,12,3],[12,3,22,9],[2,9,22,9],[5,11,5,19],[12,11,12,19],[19,11,19,19],[3,21,21,21]],
+ gear:[[4,5,12,2],[12,2,20,5],[20,5,20,13],[20,13,16,19],[16,19,12,22],[12,22,8,19],[8,19,4,13],[4,13,4,5],[8,11,11,14],[11,14,16,9]],
+ sell:[[3,5,6,2],[6,2,12,2],[12,2,15,5],[15,5,15,10],[15,10,12,13],[12,13,6,13],[6,13,3,10],[3,10,3,5],[9,5,9,10],[17,9,20,11],[20,11,22,14],[22,14,22,18],[22,18,19,21],[19,21,13,21],[13,21,10,18],[10,18,10,16],[16,14,16,18]],
+ salvage:[[4,20,13,11],[7,22,16,13],[4,20,7,22],[9,7,14,2],[14,2,22,10],[22,10,17,15],[17,15,9,7]]
+};
+function EquipmentActionGlyph({name,color}:{name:FooterGlyph;color:string}){
+ return <View style={{width:24,height:24}}>{footerGlyphLines[name].map(([x1,y1,x2,y2],i)=>{const dx=x2-x1,dy=y2-y1,length=Math.hypot(dx,dy);return <View key={i} style={{position:'absolute',width:length,height:1.8,borderRadius:1,backgroundColor:color,left:(x1+x2-length)/2,top:(y1+y2-1.8)/2,transform:[{rotate:`${Math.atan2(dy,dx)*180/Math.PI}deg`}]}}/>})}</View>;
+}
+
 /** Inventory's single, authoritative compare-before-equipping surface.
- * Every loadout stat and roll is visible; storage and disposal stay separated at the footer. */
+ * Every loadout stat and roll is visible; secondary actions share a compact glyph row. */
 export function EquipmentPreview({state,itemId,instanceId,source='inventory',onClose,onEquip,onInspect,favorite,locked,onToggleFavorite,onToggleLock,onSell,onSalvage,canSell=false,canSalvage=false,sellBlockReason,salvageBlockReason,onStoreInGear,canStoreInGear=false,onMoveToBank,onMoveToInventory}:Props){
  const {gt,gl,language}=useGameplayText();
  const formatBonus=(value:string)=>germanPercentSpacing(language,value);
@@ -53,7 +67,14 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  const {height,width,fontScale}=useWindowDimensions();
  const compactGermanNames=language==='de'&&width<=380&&Math.max(fontScale,state.settings.textScale)<=1;
  const [busy,setBusy]=useState(false),[busyAction,setBusyAction]=useState<'equip'|'gear'|'bank'|'inventory'|null>(null),[error,setError]=useState('');
- useEffect(()=>{setBusy(false);setBusyAction(null);setError('');},[itemId,instanceId,source]);
+ const [actionHint,setActionHint]=useState<{label:string}|null>(null);
+ const showActionHint=(label:string)=>setActionHint({label});
+ useEffect(()=>{setBusy(false);setBusyAction(null);setError('');setActionHint(null);},[itemId,instanceId,source]);
+ useEffect(()=>{
+  if(!actionHint)return;
+  const timer=setTimeout(()=>setActionHint(null),2400);
+  return ()=>clearTimeout(timer);
+ },[actionHint]);
  if(!itemId)return null;
  async function moveToBank(){
   if(!onMoveToBank||busy)return;
@@ -133,8 +154,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  const shortScreen=height<690||fontScale>=1.3;
  const compactBonusRows=width<380||fontScale>=1.2||(language==='de'&&(width<=420||state.settings.textScale>=1.2));
  const scrollWithActions=width<355||shortScreen||fontScale>=1.25;
- const stackFooterActions=width<355||fontScale>=1.25||(language==='de'&&(width<=380||state.settings.textScale>=1.2));
- // Storage and disposal remain visible instead of being hidden in a disclosure.
+ // All available secondary actions remain directly accessible; only exceptionally narrow layouts may wrap.
  const hasStorageActions=Boolean(onStoreInGear||onMoveToInventory||onMoveToBank);
  const hasDisposalActions=Boolean(onSell||onSalvage);
  const disposalBlocked=Boolean((onSell&&!canSell)||(onSalvage&&!canSalvage));
@@ -145,19 +165,16 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
    {!!blocked?<Text style={s.warning}>{blocked}</Text>:null}
    {onEquip&&!alreadyEquipped&&!blocked&&state.activity?.kind==='combat'?<Text style={s.note}>{gt('Equipment swaps keep your hunt running. Health is not restored.')}</Text>:null}
    {onEquip?<GameButton title={alreadyEquipped?gl('Currently equipped'):busy&&busyAction==='equip'?gl('Equipping…'):old?gl('Swap Equipment'):gt('Equip {slot}',{slot:gl(slot)})}
-    loading={busy&&busyAction==='equip'} disabled={alreadyEquipped||!!blocked||busy} onPress={()=>void submit()}/>:null}
-   {hasStorageActions?<View style={[s.footerActionRow,stackFooterActions&&s.footerActionRowStacked]}>
-    {onMoveToInventory?<View style={[s.footerActionCell,stackFooterActions&&s.footerActionCellStacked]}><GameButton compact title={gearText('To Inventory')} tone="secondary" loading={busy&&busyAction==='inventory'} disabled={busy} onPress={()=>void moveToInventory()}/></View>:null}
-    {onMoveToBank?<View style={[s.footerActionCell,stackFooterActions&&s.footerActionCellStacked]}><GameButton compact title={gearText('To Bank')} tone="secondary" loading={busy&&busyAction==='bank'} disabled={busy} onPress={()=>void moveToBank()}/></View>:null}
-    {onStoreInGear?<View style={[s.footerActionCell,stackFooterActions&&s.footerActionCellStacked]}><GameButton compact title={canStoreInGear?gearText('Store in Gear'):gearText('Gear storage full')} tone="secondary" disabled={!canStoreInGear||busy} loading={busy&&busyAction==='gear'} onPress={()=>void storeInGear()}/></View>:null}
+    loading={busy&&busyAction==='equip'} disabled={alreadyEquipped||!!blocked||busy} onPress={()=>{setActionHint(null);return submit()}}/>:null}
+   {(hasStorageActions||hasDisposalActions)?<View style={s.footerActionRow}>
+    {onMoveToInventory?<GameButton compact style={s.footerActionCell} title={gearText('To Inventory')} icon={<EquipmentActionGlyph name="inventory" color={C.secondaryButtonText}/>} tone="secondary" loading={busy&&busyAction==='inventory'} disabled={busy} onLongPress={()=>showActionHint(gearText('To Inventory'))} onPress={()=>{setActionHint(null);return moveToInventory()}}/>:null}
+    {onMoveToBank?<GameButton compact style={s.footerActionCell} title={gearText('To Bank')} icon={<EquipmentActionGlyph name="bank" color={C.secondaryButtonText}/>} tone="secondary" loading={busy&&busyAction==='bank'} disabled={busy} onLongPress={()=>showActionHint(gearText('To Bank'))} onPress={()=>{setActionHint(null);return moveToBank()}}/>:null}
+    {onStoreInGear?<GameButton compact style={s.footerActionCell} title={canStoreInGear?gearText('Store in Gear'):gearText('Gear storage full')} icon={<EquipmentActionGlyph name="gear" color={C.secondaryButtonText}/>} tone="secondary" disabled={!canStoreInGear||busy} loading={busy&&busyAction==='gear'} onLongPress={()=>showActionHint(gearText('Store in Gear'))} onPress={()=>{setActionHint(null);return storeInGear()}}/>:null}
+    {onSell?<GameButton compact style={s.footerActionCell} title={gl('Sell copy')} icon={<EquipmentActionGlyph name="sell" color={C.warning}/>} tone="secondary" disabled={busy||!canSell} onLongPress={()=>showActionHint(gl('Sell copy'))} onPress={()=>{setActionHint(null);onSell?.()}}/>:null}
+    {onSalvage?<GameButton compact style={s.footerActionCell} title={gl('Salvage copy')} icon={<EquipmentActionGlyph name="salvage" color={C.dangerButtonText}/>} tone="danger" disabled={busy||!canSalvage} onLongPress={()=>showActionHint(gl('Salvage copy'))} onPress={()=>{setActionHint(null);onSalvage?.()}}/>:null}
    </View>:null}
-   {hasDisposalActions?<View style={s.footerDisposal}>
-    <View style={[s.footerActionRow,stackFooterActions&&s.footerActionRowStacked]}>
-     {onSell?<View style={[s.footerActionCell,stackFooterActions&&s.footerActionCellStacked]}><GameButton compact title={gl('Sell copy')} tone="secondary" disabled={busy||!canSell} onPress={()=>onSell?.()}/></View>:null}
-     {onSalvage?<View style={[s.footerActionCell,stackFooterActions&&s.footerActionCellStacked]}><GameButton compact title={gl('Salvage copy')} tone="danger" disabled={busy||!canSalvage} onPress={()=>onSalvage?.()}/></View>:null}
-    </View>
-    {disposalBlocked?<EquipmentDisposalStatus compact sellAllowed={canSell} salvageAllowed={canSalvage} sellReason={sellBlockReason} salvageReason={salvageBlockReason}/>:null}
-   </View>:null}
+   {actionHint?<Text accessibilityLiveRegion="polite" style={s.footerActionHint}>{actionHint.label}</Text>:null}
+   {disposalBlocked?<EquipmentDisposalStatus compact sellAllowed={canSell} salvageAllowed={canSalvage} sellReason={sellBlockReason} salvageReason={salvageBlockReason}/>:null}
   </View>;
  return <GameModalSurface visible onClose={busy?()=>{}:onClose} dismissOnBackdrop={!busy} reduceMotion={state.settings.reduceMotion}
   backdropLabel={gl('Close equipment comparison')}
@@ -320,9 +337,8 @@ function makeStyles(C:ThemeColors){
   note:{...typography.caption,color:C.muted,lineHeight:17},
   detail:{...typography.caption,color:C.text,lineHeight:18},
   footer:{flexShrink:0,borderTopWidth:1,borderTopColor:C.lineStrong,paddingTop:8,paddingBottom:3,gap:7,backgroundColor:E.panel},
-  footerActionRow:{flexDirection:'row',gap:8,flexWrap:'wrap'},footerActionCell:{flex:1,minWidth:0},
-  footerActionRowStacked:{flexDirection:'column',flexWrap:'nowrap'},footerActionCellStacked:{flex:0,flexShrink:0,width:'100%'},
-  footerDisposal:{gap:6,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.lineStrong,paddingTop:8},
+  footerActionRow:{flexDirection:'row',gap:6,flexWrap:'wrap'},footerActionCell:{flex:1,minWidth:44,minHeight:44,flexBasis:44,paddingHorizontal:4},
+  footerActionHint:{...typography.caption,color:C.muted,textAlign:'center'},
 
   errorBox:{paddingVertical:12,gap:12},
   error:{...typography.caption,color:C.bad},

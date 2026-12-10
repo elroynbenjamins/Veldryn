@@ -54,8 +54,8 @@ import {SeasonalPeriod,seasonalQuestBoard,recordSeasonalActivity} from './season
 import {characterPermanentMultipliers} from './permanent-boosts';
 import {gatheringEventRewards,timedEventRewards,applyEventDiscoveries,applyEventDrops,grantEventActivity,eventCandyUtilityMultiplier} from './live-events';
 import {DEFAULT_QUICK_NAV_DESTINATIONS} from './quick-navigation';
-import {unlockedCharacterSlots,accountRegionAfkUnlocked} from './account-roster';
-import {accountEntitlementBenefits,entitlementStorageCapacity} from './account-entitlements';
+import {offlineCapSeconds} from './offline-cap';
+import {entitlementStorageCapacity} from './account-entitlements';
 import {isGemPouchItemId,tryStoreGemInPouch,gemPouch} from './gem-pouch';
 import {isEquipmentPouchItemId,tryStoreEquipmentInPouch,equipmentPouch} from './equipment-pouch';
 import {auditCraftedGearOwnership} from './crafted-gear-ownership';
@@ -73,7 +73,7 @@ import {monsterMasteryCombatBonuses,recordMonsterMastery} from './monster-master
 import {awardClassSkillXp,awardCombatClassXp,characterClassEffects,characterClassSkills,CLASS_DRILL_BASE_XP,settleClassDrills} from './class-skills';
 import {reserveFaithPractice,settleFaithPractice,cancelFaithPractice,normalizeFaith,selectedFaithBlessing} from './faith';
 import {FAITH_TIERS,HOLY_WATER_ID} from '../content/faith';
-import {previewAlchemyReward,alchemyRefund,startAlchemyBatch,startAlchemyUntilLimited,alchemyAvailability,preparationEffects,spendPreparationEncounter} from './alchemy';
+import {previewAlchemyReward,alchemyRefund,startAlchemyBatch,startAlchemyUntilLimited,alchemyRunCapacity,preparationEffects,spendPreparationEncounter} from './alchemy';
 import {previewProcessingReward,processingRefund,startProcessingBatch,startProcessingUntilLimited,processingRunCapacity} from './processing';
 import {potionDef,type PotionDefinition} from '../content/alchemy';
 import {applyTrustedLongTermProgression,reconcileWeeklyOrderRollover} from './long-term-progression-runtime';
@@ -93,11 +93,9 @@ import {FALLEN_KNIGHT_CLEAR_REWARD,FALLEN_KNIGHT_WEEKLY_BOUNTY_REWARD,fallenKnig
 export function beginAlchemyBatch(state:GameState,recipeId:string,nowMs:number,batches?:number){
  const ready=finishClassDrills(state,nowMs);
  if(batches===undefined)return startAlchemyUntilLimited(ready,recipeId,nowMs,offlineCapSeconds(ready));
- const status=alchemyAvailability(ready,recipeId,1);
+ const status=alchemyRunCapacity(ready,recipeId,offlineCapSeconds(ready));
  if(!status.ready)throw new Error(status.reason);
- const cycle=professionActionPace(ready,status.recipe!,'batch').cycleSeconds;
- const capacity=Math.min(status.maxBatches,Math.floor(offlineCapSeconds(ready)/cycle));
- if(!Number.isSafeInteger(batches)||batches<1||batches>capacity)throw new Error('Selected brew count exceeds available materials, Gold or AFK time.');
+ if(!Number.isSafeInteger(batches)||batches<1||batches>status.availableBatches)throw new Error('Selected brew count exceeds available materials, Gold or AFK time.');
  return startAlchemyBatch(ready,recipeId,batches,nowMs);
 }
 export function beginProcessingBatch(state:GameState,recipeId:string,nowMs:number,batches?:number){
@@ -123,11 +121,7 @@ function withCompanionUnlocks(reward:RewardBundle,before:GameState,after:GameSta
   return companionUnlocks.length?{...reward,companionUnlocks}:reward;
 }
 
-export const BASE_OFFLINE_CAP_HOURS=8;
-export const FREE_OFFLINE_CAP_HOURS=24;
-export const MAX_OFFLINE_CAP_HOURS=30;
-/** Base cap retained for content/tests; actual saves use offlineCapSeconds(state). */
-export const OFFLINE_CAP_SECONDS=BASE_OFFLINE_CAP_HOURS*60*60;
+export {BASE_OFFLINE_CAP_HOURS,FREE_OFFLINE_CAP_HOURS,MAX_OFFLINE_CAP_HOURS,OFFLINE_CAP_SECONDS,offlineCapBreakdown,offlineCapSeconds} from './offline-cap';
 const COMBAT_SPEED_MIN=.68;
 const COMBAT_SPEED_MAX=1.3;
 export const COMBAT_TIME_SCALE=1.16;
@@ -157,31 +151,7 @@ export const OUT_OF_COMBAT_REGEN_FRACTION=.02;
 export const OUT_OF_COMBAT_REGEN_FRACTION_PER_MINUTE=OUT_OF_COMBAT_REGEN_FRACTION/5;
 export const GATHER_TIME_SCALE=1.25;
 
-export function offlineCapBreakdown(state:GameState){
-  const questMilestone=state.quests.some(q=>q.questId==='QST_005'&&q.status==='claimed');
-  const unlockedSlots=unlockedCharacterSlots(state);
-  const secondSlot=unlockedSlots>=2;
-  const thirdSlot=unlockedSlots>=3;
-  const guildMember=state.account.guildMember;
-  const firstBoss=state.defeatedBossIds.length>0;
-  const benefits=accountEntitlementBenefits(state),vip=benefits.vip,vipPlus=benefits.vipPlus,supporter=benefits.supporter;
-  const sources=[
-    {id:'region_sunscar',name:'Unlock Sunscar',category:'progression' as const,hours:accountRegionAfkUnlocked(state,'SUNSCAR')?2:0,earned:accountRegionAfkUnlocked(state,'SUNSCAR')},
-    {id:'quest_milestone',name:'Claim chapter 5',category:'progression' as const,hours:questMilestone?2:0,earned:questMilestone},
-    {id:'first_boss',name:'Defeat first boss',category:'progression' as const,hours:firstBoss?2:0,earned:firstBoss},
-    {id:'character_slot_2',name:'Unlock character slot #2',category:'progression' as const,hours:secondSlot?2:0,earned:secondSlot},
-    {id:'guild',name:'Join a guild',category:'progression' as const,hours:guildMember?2:0,earned:guildMember},
-    {id:'character_slot_3',name:'Unlock character slot #3',category:'progression' as const,hours:thirdSlot?2:0,earned:thirdSlot},
-    {id:'region_frostmarch',name:'Unlock Frostmarch',category:'progression' as const,hours:accountRegionAfkUnlocked(state,'FROSTMARCH')?2:0,earned:accountRegionAfkUnlocked(state,'FROSTMARCH')},
-    {id:'region_ashlands',name:'Unlock Ashlands',category:'progression' as const,hours:accountRegionAfkUnlocked(state,'ASHLANDS')?2:0,earned:accountRegionAfkUnlocked(state,'ASHLANDS')},
-    {id:'vip',name:'VIP',category:'paid' as const,hours:vip?2:0,earned:vip},
-    {id:'vip_plus',name:'VIP+',category:'paid' as const,hours:vipPlus?2:0,earned:vipPlus},
-    {id:'supporter',name:'Supporter',category:'paid' as const,hours:supporter?2:0,earned:supporter},
-  ];
-  const earnedHours=sources.reduce((sum,source)=>sum+source.hours,0),hours=Math.min(MAX_OFFLINE_CAP_HOURS,BASE_OFFLINE_CAP_HOURS+earnedHours);
-  return {baseHours:BASE_OFFLINE_CAP_HOURS,freeMaxHours:FREE_OFFLINE_CAP_HOURS,maxHours:MAX_OFFLINE_CAP_HOURS,hours,sources};
-}
-export function offlineCapSeconds(state:GameState){return offlineCapBreakdown(state).hours*60*60}
+
 
 export function newGame(nowMs:number):GameState{return {
   version:6,createdAtMs:nowMs,character:null,inventory:{stacks:[],capacity:30},bank:{stacks:[],capacity:120},overflow:{stacks:[],expiresAtMs:null},activity:null,currentRegionId:'GREENFIELDS',
@@ -375,9 +345,11 @@ export function startNextQueuedActivity(state:GameState,nowMs:number,boundaryRev
  const previousKind=state.activity?.kind;
  if(state.activity?.queueGoalCompletedAtMs!==undefined&&state.activity.kind!=='combat'&&state.character?.activityQueueCombatRecovery){
   const before=state.activity;
-  state=claimActivity(state,nowMs,boundaryReview).state;
-  // If the claim already started the next task, never clear it or start twice.
-  if(boundaryReview&&state.activity&&(state.activity.kind!==before.kind||state.activity.targetId!==before.targetId||state.activity.startedAtMs!==before.startedAtMs))return state;
+  const queuedBefore=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state)).length;
+  state=claimActivity(state,nowMs,boundaryReview,undefined,soloTree).state;
+  // A natural handoff must be retained for all callers, not just review hooks.
+  const queuedAfter=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state)).length;
+  if(queuedAfter<queuedBefore||(state.activity&&(state.activity.kind!==before.kind||state.activity.targetId!==before.targetId||state.activity.startedAtMs!==before.startedAtMs)))return state;
   state={...state,activity:null};
  }
  return tryStartNextQueuedActivity(state,nowMs,true,0,true,boundaryReview,previousKind,soloTree);

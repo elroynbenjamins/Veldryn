@@ -168,7 +168,7 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
      <Pressable accessibilityRole="button" accessibilityLabel={t(language,'more.settings')} onPress={()=>onNavigate('Settings')} style={({pressed})=>[s.accountShortcut,s.settingsShortcut,pressed&&s.pressed]}>
       <LineworkIcon name="settings" size={22} tint={C.accentSoft}/><Text style={s.settingsShortcutTitle}>{t(language,'more.settings')}</Text>
      </Pressable>
-     <DiscordButton label="Discord" style={s.discordShortcut} onPress={()=>void Linking.openURL('https://discord.gg/cnUDHhQ7Qb')}/>
+     <DiscordButton label={a('Join Discord')} style={s.discordShortcut} onPress={()=>void Linking.openURL('https://discord.gg/cnUDHhQ7Qb')}/>
     </View>
     {FEATURE_HUB_QA_ENABLED&&onOpenFeaturePreview?<View style={s.quickSection}>
        <Text style={s.sectionLabel}>FEATURE HUB QA · DEVELOPER ONLY</Text>

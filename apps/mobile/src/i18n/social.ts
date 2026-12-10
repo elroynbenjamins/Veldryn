@@ -7,6 +7,7 @@ import {socialEarlyText} from './social-early-coverage';
 
 // Columns are German, Spanish, Dutch, Italian and French; keys are the English catalog.
 export const socialTranslationRows = {
+  "Next room available in {seconds}s":["Nächster Raum in {seconds} s verfügbar","Siguiente sala disponible en {seconds}s","Volgende kamer beschikbaar over {seconds}s","Prossima stanza disponibile tra {seconds}s","Prochaine salle disponible dans {seconds}s"],
   "Minimize battle": ["Kampf minimieren","Minimizar combate","Gevecht minimaliseren","Riduci battaglia","Réduire le combat"],
   "Materials": ["Materialien","Materiales","Materialen","Materiali","Matériaux"],
   "Guild XP": ["Gilden-EP","EXP del gremio","Gilde-XP","PE di gilda","XP de guilde"],

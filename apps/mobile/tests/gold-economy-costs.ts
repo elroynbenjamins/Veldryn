@@ -63,7 +63,7 @@ ok(ALCHEMY_RECIPES.every(recipe=>RECIPES.find(entry=>entry.id===recipe.id)?.gold
 ok(GUILD_COMPONENT_RECIPES.every(recipe=>RECIPES.find(entry=>entry.id===recipe.id)?.gold===recipe.gold),'Guild materials must not be charged twice');
 ok(TOOL_RECIPES.every(recipe=>RECIPES.find(entry=>entry.id===recipe.id)?.gold===recipe.gold),'Tool recipes must match their preview costs');
 ok(TOOL_RECIPES.every(recipe=>GATHERING_TOOLS.find(entry=>recipe.output.itemId===entry.id)?.recipe.gold===recipe.gold),'Tool definition prices must match craft charges');
-ok(NOVICE_RECIPES.every(recipe=>RECIPES.find(entry=>entry.id===recipe.id)?.gold===recipe.gold),'Novice equipment must not be charged twice');
+ok(NOVICE_RECIPES.every(recipe=>!RECIPES.some(entry=>entry.id===recipe.id)),'Retired novice recipes must not be sold or charged');
 ok(V33_EQUIPMENT_RECIPES.every(recipe=>RECIPES.find(entry=>entry.id===recipe.id)?.gold===recipe.gold),'Regional equipment must not be charged twice');
 ok(EQUIPMENT_FORGE_GOLD_MULTIPLIER===3,'The base triple forge multiplier remains intact');
 ok(GEM_REFINE_COSTS_V1[1].gold===90&&GEM_REFINE_COSTS_V1[5].gold===9600,'Gem refinement fees increase 20%');

@@ -18,7 +18,7 @@ export function questDestination(def:QuestDef,scoutingEnabled:boolean=SCOUTING_2
   if((def.kind==='kills'||def.kind==='boss')&&monster)return {tab:'World',zoneId:WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id,label:`Visit ${monster.zone}`,hint:`${monster.name} · character level ${monster.unlockLevel}. Collect hunt rewards on Home to update kill objectives.`};
   if(def.kind==='exploration'){
     const route=EXPLORATION_ROUTES.find(row=>row.id===def.targetId),zone=WORLD_ZONES.find(row=>row.id===route?.zoneId);
-    if(scoutingEnabled)return {tab:'Skills',skillId:'exploration',mode:'gathering',label:'Open Exploration',hint:'Map the required route in Exploration with the free guide or an idle companion. Collect the report; personal travel and combat access remain separate.'};
+    if(scoutingEnabled)return {tab:'Skills',skillId:'exploration',mode:'gathering',label:'Open Exploration',hint:'Map the required route in Exploration with an idle companion. Collect the report; personal travel and combat access remain separate.'};
     return {tab:'World',zoneId:route?.zoneId,label:`Travel to ${zone?.name??'the scouting region'}`,hint:`Travel to ${zone?.name??'the scouting region'} first. Then open Skills → Exploration and scout ${route?.name??'the route'} to discover the encounter.`};
   }
   if(def.kind==='equip')return {tab:'Inventory',label:'Open equipment',hint:'Equip gear from Inventory. Items in Bank must be withdrawn first.'};
@@ -34,7 +34,7 @@ export function questDestination(def:QuestDef,scoutingEnabled:boolean=SCOUTING_2
 export function scoutingJournalCopy(def:QuestDef,enabled:boolean=SCOUTING_2_UI_CUTOVER_RELEASED):QuestDef{
  if(!enabled||def.kind!=='exploration')return def;
  const route=EXPLORATION_ROUTES.find(r=>r.id===def.targetId);
- return {...def,description:'Map '+(route?.name??'the required route')+' in Exploration and collect the report.',story:'Send a free local guide or an idle companion to explore. Practice mapped routes to meet the next Exploration level requirement. Collect the report; travel and combat access still have separate requirements.'};
+ return {...def,description:'Map '+(route?.name??'the required route')+' in Exploration and collect the report.',story:'Send an idle companion to explore. Practice mapped routes to meet the next Exploration level requirement. Collect the report; travel and combat access still have separate requirements.'};
 }
 export function journalEntries(state:GameState,filter:JournalFilter,query:string){
   const search=query.trim().toLowerCase();

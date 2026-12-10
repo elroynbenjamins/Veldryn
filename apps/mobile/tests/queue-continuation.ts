@@ -21,6 +21,17 @@ eq(completed.reward.elapsedSeconds,180,'remaining time is credited after the fin
 eq(completed.reward.stoppedReason,undefined,'continued activity is not reported as stopped');
 ok(completed.reward.items.some(row=>row.itemId==='GREENWOOD_LOG'),'woodcutting rewards retained');
 ok(completed.reward.items.some(row=>row.itemId==='MEADOW_PERCH'),'fishing rewards retained');
+// A manual Start Queue arriving at the natural boundary must not skip the
+// next action that the same command has already started during settlement.
+const boundaryStart=executeGameCommand(state,{type:'queue_start'},t+60_000);
+eq(boundaryStart.state.activity?.targetId,'MEADOW_PERCH_POOL','Manual start at boundary retains the automatically started entry');
+eq(boundaryStart.state.activity?.startedAtMs,t+60_000,'Boundary handoff is not restarted');
+eq(boundaryStart.state.character?.activityQueue?.length,0,'Only the intended queued entry is consumed');
+eq(boundaryStart.reward?.elapsedSeconds,60,'Boundary command preserves elapsed settlement reward');
+const lateStart=executeGameCommand(state,{type:'queue_start'},t+180_000);
+eq(lateStart.state.activity?.targetId,'MEADOW_PERCH_POOL','Late manual start retains the final continuing activity');
+eq(lateStart.state.activity?.queueGoalCompletedAtMs,t+120_000,'Late manual start preserves completed goal');
+eq(lateStart.reward?.elapsedSeconds,180,'Late start retains all settled segments');
 const repeated=claimActivity(completed.state,t+180_000);
 eq(repeated.reward.kills,0,'repeated claim cannot duplicate rewards');
 eq(repeated.state.activity?.queueGoalCompletedAtMs,t+120_000,'completed goal cannot retrigger');

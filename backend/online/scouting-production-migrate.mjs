@@ -22,7 +22,7 @@ try{
    await sql.query("select pg_advisory_xact_lock_shared(hashtextextended('scouting-hosted-cutover-v1',0))");
    const rows=(await sql.query("select g.phase,g.gates_passed,r.released,private.scouting_production_account_v1()::text as account_id from private.scouting_hosted_cutover_v1 g cross join public.scouting_runtime_config_v1 r where g.singleton and r.singleton")).rows;
    if(rows.length!==1||rows[0].phase!=='drain'||rows[0].gates_passed!==false||rows[0].released!==false||rows[0].account_id!==id)throw Error('migration_operator_gate_closed');
-   return migrateCanonicalScoutingReview(sql,id);
+   return migrateCanonicalScoutingReview(sql,id,'hosted-drain');
   });
   const result=await migrate(),again=await migrate();
   if(!again.alreadyMigrated||again.xp!==result.xp||again.retainedSlots!==result.retainedSlots||again.characters!==result.characters)throw Error('migration_operator_replay');

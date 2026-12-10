@@ -1097,8 +1097,12 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   // checkpoint. Do not replay hours of combat on every presentation tick
   // while a request is trying to reach the server. No settlement math changes.
   const recoveryPreviewNow=serverGameplayEnabled&&(online.busy||online.pending)?online.snapshot?.serverNow??now:now;
-  const activityPreviewMs=activityRewardPreviewClock(recoveryPreviewNow,state?.activity??undefined,!!state?.character?.classTraining);
-  const activityPreview=useMemo(()=>state?.character?previewActivityReward(state,activityPreviewMs):undefined,[state,activityPreviewMs]);
+  // Equipment is shown immediately, but the elapsed hunt belongs to the old
+  // authoritative loadout until the server confirms the swap.
+  const optimisticEquipmentSource=serverGameplayEnabled?online.snapshot?.optimisticEquipmentSource:undefined;
+  const rewardPreviewState=optimisticEquipmentSource&&optimisticEquipmentSource.state.character?.id===state?.character?.id?optimisticEquipmentSource.state:state;
+  const activityPreviewMs=activityRewardPreviewClock(recoveryPreviewNow,rewardPreviewState?.activity??undefined,!!rewardPreviewState?.character?.classTraining);
+  const activityPreview=useMemo(()=>rewardPreviewState?.character?previewActivityReward(rewardPreviewState,activityPreviewMs):undefined,[rewardPreviewState,activityPreviewMs]);
   // Shell projections depend on the save and presentation clock, not tab, chat,
   // modal or cosmetic-preview changes. Keep the existing time-sensitive cadence.
   const shellAttentionReady=versionGateChecked&&!versionGateOwnsScreen&&ready&&(!serverGameplayEnabled||(!auth.loading&&!online.loading&&!!auth.session&&!auth.recovering&&!!online.snapshot));

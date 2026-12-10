@@ -54029,6 +54029,48 @@ function processingRefund(processing) {
   return { items: processing.inputsPerBatch.map((input) => ({ itemId: input.itemId, quantity: input.quantity * processing.remainingBatches })), gold: processing.goldPerBatch * processing.remainingBatches };
 }
 
+// ../apps/mobile/src/core/food-queue.ts
+var MAX_FOOD_BACKUPS = 4;
+var foodIds = new Set(ITEMS.filter((item) => item.type === "food" && (item.heal ?? 0) > 0).map((item) => item.id));
+function normalizeFoodQueueIds(value, selectedId) {
+  if (value === void 0 || value === null) return [];
+  if (!Array.isArray(value) || value.length > MAX_FOOD_BACKUPS) throw new Error("Invalid food queue.");
+  const seen = new Set(selectedId ? [selectedId] : []);
+  const ids2 = [];
+  for (const id of value) {
+    if (typeof id !== "string" || !foodIds.has(id) || seen.has(id)) throw new Error("Invalid food queue.");
+    seen.add(id);
+    ids2.push(id);
+  }
+  if (ids2.length && !selectedId) throw new Error("Select an auto-eat food before adding backups.");
+  return ids2;
+}
+function autoEatFoodOrder(character) {
+  const selected2 = character?.equippedFoodId;
+  if (!selected2 || !foodIds.has(selected2)) return [];
+  return [selected2, ...normalizeFoodQueueIds(character?.foodQueueIds, selected2)];
+}
+function queuedFoodQuantity(character, stacks, consumed = []) {
+  const ids2 = new Set(autoEatFoodOrder(character));
+  const spent = /* @__PURE__ */ new Map();
+  for (const row of consumed) spent.set(row.itemId, (spent.get(row.itemId) ?? 0) + row.quantity);
+  return Math.max(0, stacks.reduce((sum, row) => sum + (ids2.has(row.itemId) ? row.quantity : 0), 0) - [...spent].reduce((sum, [id, quantity2]) => sum + (ids2.has(id) ? quantity2 : 0), 0));
+}
+function advanceAutoEatFoodSelection(character, stacks) {
+  const order = autoEatFoodOrder(character);
+  const available = new Set(stacks.filter((row) => row.quantity > 0).map((row) => row.itemId));
+  const next = order.findIndex((id) => available.has(id));
+  if (next < 0) return { equippedFoodId: order[order.length - 1] ?? character.equippedFoodId, foodQueueIds: [] };
+  return { equippedFoodId: order[next], foodQueueIds: order.slice(next + 1).filter((id) => available.has(id)) };
+}
+function setAutoEatFoodQueue(state, value) {
+  if (!state.character) throw new Error("Create a character first.");
+  const ids2 = normalizeFoodQueueIds(value, state.character.equippedFoodId);
+  for (const id of ids2) if (!state.inventory.stacks.some((row) => row.itemId === id && row.quantity > 0))
+    throw new Error("Queued food must be carried in Inventory.");
+  return { ...state, character: { ...state.character, foodQueueIds: ids2 } };
+}
+
 // ../apps/mobile/src/core/activity-queue.ts
 var BASE_ACTIVITY_QUEUE = 2;
 var MAX_ACTIVITY_QUEUE = 3;
@@ -54209,7 +54251,7 @@ function activityQueueLabel(activity) {
   if (activity.kind === "alchemy" || activity.kind === "processing") return [(activity.kind === "alchemy" ? alchemyRecipeDef(activity.targetId) : processingRecipeDef(activity.targetId))?.name ?? activity.targetId, activity.craftBatchCount !== void 0 ? `${activity.craftBatchCount.toLocaleString()} batches` : "Use available materials"].join(" \xB7 ");
   return [[...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId)?.name ?? activity.targetId, activity.goal ? activityQueueGoalLabel(activity.goal) : void 0].filter(Boolean).join(" \xB7 ");
 }
-function queuedActivityReadiness(state, activity, allowAutoTravel = true) {
+function queuedActivityReadiness(state, activity, allowAutoTravel = true, nowMs = Date.now()) {
   if (!activity) return { ready: false, blocker: void 0 };
   if (!state.character) return { ready: false, blocker: "Create a character first." };
   const goalIssue = activityQueueGoalIssue(state, activity);
@@ -54223,7 +54265,7 @@ function queuedActivityReadiness(state, activity, allowAutoTravel = true) {
     const recovery = state.character.activityQueueCombatRecovery;
     if (recovery?.needsHealing && state.character.currentHp <= 1) return { ready: false, blocker: "Heal before resuming queued combat." };
     if (recovery && recovery.minimumFood > 0) {
-      const food = state.inventory.stacks.find((row) => row.itemId === state.character?.equippedFoodId)?.quantity ?? 0;
+      const food = queuedFoodQuantity(state.character, state.inventory.stacks);
       if (food < recovery.minimumFood) return { ready: false, blocker: `Restock equipped food (${recovery.minimumFood} required) before queued combat.` };
     }
     return { ready: true, blocker: void 0 };
@@ -54253,7 +54295,7 @@ function queuedActivityReadiness(state, activity, allowAutoTravel = true) {
     return availability.ready ? { ready: true, blocker: void 0 } : { ready: false, blocker: availability.reason };
   }
   if (activity.kind === "processing") {
-    const availability = processingAvailability(state, activity.targetId, activity.craftBatchCount ?? 1, true);
+    const availability = processingAvailability(state, activity.targetId, activity.craftBatchCount ?? 1, true, nowMs);
     return availability.ready ? { ready: true, blocker: void 0 } : { ready: false, blocker: availability.reason };
   }
   const gather = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
@@ -54356,50 +54398,6 @@ function combineActivityRewards(results) {
 
 // ../apps/mobile/src/core/game.ts
 init_meal_buffs();
-
-// ../apps/mobile/src/core/food-queue.ts
-var MAX_FOOD_BACKUPS = 4;
-var foodIds = new Set(ITEMS.filter((item) => item.type === "food" && (item.heal ?? 0) > 0).map((item) => item.id));
-function normalizeFoodQueueIds(value, selectedId) {
-  if (value === void 0 || value === null) return [];
-  if (!Array.isArray(value) || value.length > MAX_FOOD_BACKUPS) throw new Error("Invalid food queue.");
-  const seen = new Set(selectedId ? [selectedId] : []);
-  const ids2 = [];
-  for (const id of value) {
-    if (typeof id !== "string" || !foodIds.has(id) || seen.has(id)) throw new Error("Invalid food queue.");
-    seen.add(id);
-    ids2.push(id);
-  }
-  if (ids2.length && !selectedId) throw new Error("Select an auto-eat food before adding backups.");
-  return ids2;
-}
-function autoEatFoodOrder(character) {
-  const selected2 = character?.equippedFoodId;
-  if (!selected2 || !foodIds.has(selected2)) return [];
-  return [selected2, ...normalizeFoodQueueIds(character?.foodQueueIds, selected2)];
-}
-function queuedFoodQuantity(character, stacks, consumed = []) {
-  const ids2 = new Set(autoEatFoodOrder(character));
-  const spent = /* @__PURE__ */ new Map();
-  for (const row of consumed) spent.set(row.itemId, (spent.get(row.itemId) ?? 0) + row.quantity);
-  return Math.max(0, stacks.reduce((sum, row) => sum + (ids2.has(row.itemId) ? row.quantity : 0), 0) - [...spent].reduce((sum, [id, quantity2]) => sum + (ids2.has(id) ? quantity2 : 0), 0));
-}
-function advanceAutoEatFoodSelection(character, stacks) {
-  const order = autoEatFoodOrder(character);
-  const available = new Set(stacks.filter((row) => row.quantity > 0).map((row) => row.itemId));
-  const next = order.findIndex((id) => available.has(id));
-  if (next < 0) return { equippedFoodId: order[order.length - 1] ?? character.equippedFoodId, foodQueueIds: [] };
-  return { equippedFoodId: order[next], foodQueueIds: order.slice(next + 1).filter((id) => available.has(id)) };
-}
-function setAutoEatFoodQueue(state, value) {
-  if (!state.character) throw new Error("Create a character first.");
-  const ids2 = normalizeFoodQueueIds(value, state.character.equippedFoodId);
-  for (const id of ids2) if (!state.inventory.stacks.some((row) => row.itemId === id && row.quantity > 0))
-    throw new Error("Queued food must be carried in Inventory.");
-  return { ...state, character: { ...state.character, foodQueueIds: ids2 } };
-}
-
-// ../apps/mobile/src/core/game.ts
 init_progression();
 
 // ../apps/mobile/src/core/identity-names.ts
@@ -59580,7 +59578,10 @@ function effectiveStats(state) {
 function settleOutOfCombatRecovery(state, nowMs) {
   if (!state.character || state.activity?.kind === "combat" || !Number.isFinite(nowMs)) return state;
   const maxHp = effectiveStats(state).hp, currentHp = Math.max(1, Math.min(maxHp, state.character.currentHp));
-  if (currentHp >= maxHp) return state.outOfCombatSinceMs === void 0 && state.outOfCombatRegenRemainder === void 0 ? state : { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0 };
+  if (currentHp >= maxHp) {
+    if (state.character.currentHp === currentHp && state.outOfCombatSinceMs === void 0 && state.outOfCombatRegenRemainder === void 0) return state;
+    return { ...state, character: { ...state.character, currentHp }, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0 };
+  }
   const stored = state.outOfCombatSinceMs;
   const since = typeof stored === "number" && Number.isFinite(stored) ? stored : Math.min(nowMs, state.activity?.lastClaimAtMs ?? state.character.classTraining?.lastClaimAtMs ?? nowMs);
   if (nowMs < since) return state;
@@ -59626,7 +59627,7 @@ function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index 
   try {
     const prepared = boundaryReview ? boundaryReview(JSON.parse(JSON.stringify(state)), { ...next }, nowMs, previousKind) : state;
     if (boundaryReview && (prepared.activity || prepared.character?.id !== settledCharacter.id || prepared.character?.classTraining)) throw Error("queue_boundary_invalid_candidate");
-    const readiness = queuedActivityReadiness(prepared, next, allowAutoTravel);
+    const readiness = queuedActivityReadiness(prepared, next, allowAutoTravel, nowMs);
     if (!readiness.ready) throw new Error(readiness.blocker);
     const destination = activityQueueRegion(next);
     const launch = allowAutoTravel && destination && destination.id !== prepared.currentRegionId ? { ...prepared, currentRegionId: destination.id } : prepared;
@@ -59663,7 +59664,7 @@ function autoAdvanceActivityQueue(state, nowMs, source, reward3, boundaryReview)
   }
   const next = tryStartNextQueuedActivity(state, nowMs, false, 0, true, boundaryReview, source.kind);
   if (next.activity || !state.character.activityQueueCombatRecovery) return next;
-  const safeIndex = state.character.activityQueue?.findIndex((entry2) => entry2.kind !== "combat" && queuedActivityReadiness(state, entry2, false).ready) ?? -1;
+  const safeIndex = state.character.activityQueue?.findIndex((entry2) => entry2.kind !== "combat" && queuedActivityReadiness(state, entry2, false, nowMs).ready) ?? -1;
   if (safeIndex >= 0) return tryStartNextQueuedActivity(state, nowMs, false, safeIndex, false, boundaryReview, source.kind);
   return source.kind !== "combat" ? continueCompletedQueueActivity(next, nowMs, source, reward3) : next;
 }
@@ -59677,7 +59678,7 @@ function recoverCombatQueue(state, nowMs, reason, boundaryReview) {
   const minimumFood = Math.max(state.settings.stopCombatWhenOutOfFood || rule?.stopIfOutOfFood ? 1 : 0, ...rule?.conditions.filter((row) => row.enabled && row.kind === "food_below").map((row) => row.value + 1) ?? []);
   state = { ...state, character: { ...state.character, activityQueueCombatRecovery: { needsHealing: reason.toLowerCase().includes("injured"), minimumFood } } };
   const queue = normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state));
-  const safeIndex = queue.findIndex((entry2) => entry2.kind !== "combat" && queuedActivityReadiness(state, entry2, false).ready);
+  const safeIndex = queue.findIndex((entry2) => entry2.kind !== "combat" && queuedActivityReadiness(state, entry2, false, nowMs).ready);
   return safeIndex >= 0 ? tryStartNextQueuedActivity(state, nowMs, false, safeIndex, false, boundaryReview, "combat") : pauseActivityQueue(state, reason);
 }
 function pauseActivityQueue(state, reason) {
@@ -60644,7 +60645,11 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
   })());
   progressed = petResult.state;
   const petReward = petResult.drops.length ? { ...reward3, petDrops: petResult.drops } : reward3;
-  const finalState = recordCompanionActivity(progressed, "combat", state.activity.targetId, reward3.kills, settledAtMs);
+  let finalState = recordCompanionActivity(progressed, "combat", state.activity.targetId, reward3.kills, settledAtMs);
+  if (finalState.character) {
+    const currentHp = Math.max(1, Math.min(finalState.character.currentHp, effectiveStats(finalState).hp));
+    if (currentHp !== finalState.character.currentHp) finalState = { ...finalState, character: { ...finalState.character, currentHp } };
+  }
   const plannedQueueAdvance = idleWindow.shouldStop && !idleWindow.safety && !reward3.stoppedReason?.includes("injured") && !reward3.stoppedReason?.includes("Out of food");
   const queuedState = plannedQueueAdvance ? autoAdvanceActivityQueue(finalState, settledAtMs, state.activity, reward3, boundaryReview) : shouldStop ? idleWindow.combatRecovery ? recoverCombatQueue(finalState, combatStoppedAtMs, reward3.stoppedReason ?? idleStopReason ?? "Combat recovery required.", boundaryReview) : pauseActivityQueue(finalState, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState;
   const recovered = queuedState.activity ? queuedState : settleOutOfCombatRecovery(queuedState, nowMs);
@@ -61208,9 +61213,15 @@ function equipNoviceSet(state) {
       delete equipment[slot];
     }
   }
-  const inv = addBounded(next.inventory.stacks, entitlementStorageCapacity(next, "inventory"), replaced);
+  const remaining = [];
+  for (const stack of replaced) {
+    const placed = tryStoreEquipmentInPouch(next, stack);
+    if (placed) next = placed;
+    else remaining.push(stack);
+  }
+  const inv = addBounded(next.inventory.stacks, entitlementStorageCapacity(next, "inventory"), remaining);
   const bank = addBounded(next.bank.stacks, entitlementStorageCapacity(next, "bank"), inv.overflow);
-  if (bank.overflow.length) throw new Error("Free Inventory or Bank space for replaced equipment");
+  if (bank.overflow.length) throw new Error("Free Equipment Pouch, Inventory or Bank space for replaced equipment");
   next = { ...next, inventory: { ...next.inventory, stacks: inv.stacks }, bank: { ...next.bank, stacks: bank.stacks }, character: { ...next.character, equipment, equipmentInstanceIds } };
   if (auditCraftedGearOwnership(next).problems.length) throw new Error("Equipment identity conflict after set swap");
   next.character.currentHp = Math.min(state.character.currentHp, effectiveStats(next).hp);
@@ -65038,10 +65049,18 @@ function executeGameCommand(previous, value, now, options = {}) {
     case "queue_clear":
       state = clearActivityQueue(state);
       break;
-    case "queue_start":
-      if (state.activity || state.character?.classTraining) settleAndStop();
+    case "queue_start": {
+      const queuedBefore = normalizeActivityQueue(state.character?.activityQueue, activityQueueCapacity(state)).length;
+      if (!queuedBefore) throw new Error("Action queue is empty.");
+      if (state.activity || state.character?.classTraining) {
+        settle();
+        const queuedAfter = normalizeActivityQueue(state.character?.activityQueue, activityQueueCapacity(state)).length;
+        if (queuedAfter < queuedBefore) break;
+        state = stopActivity(state, now);
+      }
       state = startNextQueuedActivity(state, now);
       break;
+    }
     case "start": {
       const kind = oneOf(a.kind, ["combat", "gathering"]), tacticId = a.tacticId === void 0 ? void 0 : oneOf(a.tacticId, COMBAT_TACTIC_IDS), goalId = a.goalId === void 0 ? void 0 : oneOf(a.goalId, HUNT_GOAL_IDS);
       if (kind !== "combat" && (tacticId || goalId)) throw new Error("invalid_combat_activity_option");
@@ -65149,16 +65168,18 @@ function executeGameCommand(previous, value, now, options = {}) {
       break;
     }
     case "gear_equip": {
-      const healthBeforeSwap = state.activity?.kind === "combat" ? state.character?.currentHp : void 0;
+      const healthBeforeSwap = state.character?.currentHp;
       state = equipCraftedGearInstance(state, text2(a, "instanceId", 180));
       if (healthBeforeSwap !== void 0 && state.character) state.character.currentHp = Math.min(healthBeforeSwap, effectiveStats(state).hp);
       message = "Equipment copy equipped";
       break;
     }
-    case "gear_unequip":
+    case "gear_unequip": {
       state = unequipCraftedGearInstance(state, text2(a, "instanceId", 180));
+      if (state.character) state.character.currentHp = Math.min(state.character.currentHp, effectiveStats(state).hp);
       message = "Equipment copy unequipped";
       break;
+    }
     case "gear_move":
       state = moveCraftedGearInstance(state, text2(a, "instanceId", 180), oneOf(a.to, ["inventory", "bank", "equipment_pouch"]));
       message = "Equipment copy transferred";
@@ -66620,12 +66641,13 @@ function combatPowerRating(state) {
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats4 = effectiveStats(state), player = statScore(stats4, powerLevel, character.classId);
   const role = CLASSES.find((def2) => def2.id === character.classId)?.role;
-  const baseScale = earlyLevelBaseStatScale(character.level), baseHp = character.hp * baseScale, baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
+  const baseScale = earlyLevelBaseStatScale(character.level), baseHp = Math.ceil(character.hp * baseScale), baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
   const base = statScore({
     hp: baseHp,
     attack: baseAttack,
     defense: baseDefense,
-    power: Math.round(classScaledPower(character.classId, baseAttack, baseDefense, baseHp) + powerLevel * 3.5),
+    // Match the derived Power term in effectiveStats; keep the rebased rating level weight separate.
+    power: Math.round(classScaledPower(character.classId, baseAttack, baseDefense, baseHp) + legacyCharacterLevelFromXp(character.xp) * 2.5),
     critChance: role === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,

@@ -1,4 +1,7 @@
 import {createCharacter,newGame} from '../src/core/game';
+import {earlyLevelBaseStatScale} from '../src/core/early-level-scaling';
+import {classScaledPower,classScaledRating} from '../src/core/class-stat-identity';
+import {characterTotalXpAtLevel,legacyCharacterLevelFromXp} from '../src/core/progression';
 import {combatPowerRating,MAX_COMPANION_COMBAT_POWER_SHARE,redistributeCompanionCombatPower} from '../src/core/combat-power';
 import {unlockCombatCompanion,equipCombatCompanion} from '../src/core/combat-companions';
 import {equal,ok} from './account-test-helpers';
@@ -33,5 +36,18 @@ const noGearPower=combatPowerRating(noGear);
 ok(withCompanion.player>=noGearPower.player,'Equipped gear must not reduce the personal Combat Power rating');
 equal(noGearPower.rows.find(row=>row.id==='build')?.value,0,
  'No equipment means no gear/set/gem build contribution');
+
+// The class-base breakdown uses the same primary-stat and derived Power rules
+// as combat, while the independent rebased Combat Power level weight remains 17.
+for(const level of [1,6,25,60]){
+ const character={...state.character!,level,xp:characterTotalXpAtLevel(level),equipment:{},equipmentInstanceIds:{}};
+ const fixture={...state,character};
+ const scale=earlyLevelBaseStatScale(level),hp=Math.ceil(character.hp*scale),attack=character.attack*scale,defense=character.defense*scale;
+ const power=Math.round(classScaledPower(character.classId,attack,defense,hp)+legacyCharacterLevelFromXp(character.xp)*2.5);
+ const expected=Math.round(1.04*(classScaledRating(character.classId,attack,defense,hp)+power*4+level*17+.05*220+1.5*18+.84*45+.04*50+.05*150));
+ const rating=combatPowerRating(fixture);
+ equal(rating.rows.find(row=>row.id==='base')?.value,expected,'Class base rating matches combat Power at level '+level);
+ equal(rating.rows.reduce((sum,row)=>sum+row.value,0),rating.total,'Corrected attribution preserves total at level '+level);
+}
 
 console.log('PASS: Combat Power rating reweights companion to at most 18%, preserves total, and reconciles breakdown');

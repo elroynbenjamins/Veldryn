@@ -49692,13 +49692,11 @@ var RETAINED_VISIT_IDS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FRO
 init_progression();
 init_meal_buffs();
 
-// ../apps/mobile/src/core/game.ts
-init_meal_buffs();
-
 // ../apps/mobile/src/core/food-queue.ts
 var foodIds = new Set(ITEMS.filter((item) => item.type === "food" && (item.heal ?? 0) > 0).map((item) => item.id));
 
 // ../apps/mobile/src/core/game.ts
+init_meal_buffs();
 init_progression();
 
 // ../apps/mobile/src/core/identity-names.ts
@@ -50883,12 +50881,13 @@ function combatPowerRating(state) {
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats6 = effectiveStats(state), player2 = statScore(stats6, powerLevel, character.classId);
   const role2 = CLASSES.find((def2) => def2.id === character.classId)?.role;
-  const baseScale = earlyLevelBaseStatScale(character.level), baseHp = character.hp * baseScale, baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
+  const baseScale = earlyLevelBaseStatScale(character.level), baseHp = Math.ceil(character.hp * baseScale), baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
   const base = statScore({
     hp: baseHp,
     attack: baseAttack,
     defense: baseDefense,
-    power: Math.round(classScaledPower(character.classId, baseAttack, baseDefense, baseHp) + powerLevel * 3.5),
+    // Match the derived Power term in effectiveStats; keep the rebased rating level weight separate.
+    power: Math.round(classScaledPower(character.classId, baseAttack, baseDefense, baseHp) + legacyCharacterLevelFromXp(character.xp) * 2.5),
     critChance: role2 === "Damage" ? 0.1 : 0.05,
     critMultiplier: 1.5,
     accuracy: 0.84,
@@ -53430,30 +53429,23 @@ function coopEntryHandler(services) {
         console.error("coop_entry_loadout_invalid", error instanceof Error ? error.message : "unknown");
       }
       const character = gameState.character, combatPower = combatPowerRating(gameState).total;
+      const participation = await services.rpc("online_coop_entry_state_server_v1", { p_account_id: accountId });
+      let rewardBudget;
+      try {
+        rewardBudget = await services.rpc("online_coop_reward_budget_server_v1", { p_account_id: accountId });
+      } catch {
+      }
+      const liveRecruitment = await services.rpc("browse_online_coop_lfg_server_v1", { p_account_id: accountId });
       const runtime = loaded.liveEvent, activeLiveEventId = runtime?.enabled && loaded.serverNow >= runtime.startsAtMs && loaded.serverNow < runtime.endsAtMs ? runtime.eventId : void 0;
-      const readRewardBudget = async () => {
-        try {
-          return await services.rpc("online_coop_reward_budget_server_v1", { p_account_id: accountId });
-        } catch {
-          return void 0;
-        }
-      };
-      const readFrostfallDailyBudget = async () => {
-        if (!activeLiveEventId?.startsWith("EVT_ANNUAL_012_") || !runtime?.modules?.includes("expedition")) return void 0;
+      const frostfallPracticeId = await readFrostfallPracticeEventId(services, accountId);
+      let frostfallDailyBudget;
+      if (activeLiveEventId?.startsWith("EVT_ANNUAL_012_") && runtime?.modules?.includes("expedition")) {
         try {
           const budget = await services.rpc("online_event_expedition_daily_budget_server_v1", { p_account_id: accountId, p_event_id: activeLiveEventId });
-          if (Number.isInteger(budget) && budget >= 0 && budget <= 2) return budget;
+          if (Number.isInteger(budget) && budget >= 0 && budget <= 2) frostfallDailyBudget = budget;
         } catch {
         }
-        return void 0;
-      };
-      const [participation, rewardBudget, frostfallPracticeId, frostfallDailyBudget] = await Promise.all([
-        services.rpc("online_coop_entry_state_server_v1", { p_account_id: accountId }),
-        readRewardBudget(),
-        readFrostfallPracticeEventId(services, accountId),
-        readFrostfallDailyBudget()
-      ]);
-      const liveRecruitment = await services.rpc("browse_online_coop_lfg_server_v1", { p_account_id: accountId });
+      }
       return json({
         ...participation,
         serverNow: loaded.serverNow,
@@ -57361,37 +57353,18 @@ function releasePolicyLoader(url2, publicKey) {
   };
 }
 
-// ../apps/mobile/src/core/request-singleflight.ts
-var RequestSingleflight = class {
-  constructor() {
-    this.pending = /* @__PURE__ */ new Map();
-  }
-  run(key, read) {
-    const existing = this.pending.get(key);
-    if (existing) return existing;
-    const request = Promise.resolve().then(read);
-    this.pending.set(key, request);
-    void request.finally(() => {
-      if (this.pending.get(key) === request) this.pending.delete(key);
-    }).catch(() => {
-    });
-    return request;
-  }
-};
-
 // online/coop-edge.ts
 var url = Deno.env.get("SUPABASE_URL");
 var serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 var anonKey = Deno.env.get("SUPABASE_ANON_KEY");
 if (!url || !serviceKey || !anonKey) throw new Error("server_configuration_missing");
-var authReads = new RequestSingleflight();
 Deno.serve(withReleaseGate(coopHandler({
-  authenticate: (token) => authReads.run(token, async () => {
+  authenticate: async (token) => {
     const response = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anonKey, Authorization: `Bearer ${token}` } });
     if (!response.ok) return null;
     const user = await response.json();
     return typeof user.id === "string" ? user.id : null;
-  }),
+  },
   rpc: async (name, args) => {
     const response = await fetch(`${url}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" }, body: JSON.stringify(args) });
     const body = await response.json();

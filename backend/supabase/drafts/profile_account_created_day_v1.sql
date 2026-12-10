@@ -9,6 +9,12 @@ declare
  replacement text := '''accountId'',p_target_account_id,''accountCreatedDay'',(select to_char(u.created_at at time zone ''UTC'',''YYYY-MM-DD'') from auth.users u where u.id=p_target_account_id),''displayName''';
 begin
  definition := pg_get_functiondef('public.profile_public_v43(uuid)'::regprocedure);
+ -- Exact read-only inspected staging and production definitions (10 Dec 2026).
+ if md5(definition) not in ('811d70912b80373f77e01e9ce262d483','4fb5603b73ef75a1b5d0753002998d47') or
+    md5(pg_get_functiondef('public.profile_character_public_v1(uuid,uuid)'::regprocedure)) <> '761e5e4a5eabce6b56cc2da06c38cec6' or
+    md5(pg_get_functiondef('private.ultra_luxe_project_public_v1(uuid,jsonb)'::regprocedure)) <> '43b75959dbb4f61166fb71cbfe6b2ca7' then
+   raise exception 'profile RPC or cosmetic projection drift; inspect before patching';
+ end if;
  if position('accountCreatedDay' in definition)>0 then
    raise exception 'account creation field already exists; inspect before retrying';
  end if;

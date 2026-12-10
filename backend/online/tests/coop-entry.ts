@@ -71,6 +71,36 @@ async function main(){
  assert.equal(beforeBoss.dungeons.find((row:{id:string})=>row.id==='EXP_003')?.available,false,'Sunscar remains chapter-locked');
  assert.equal(beforeBoss.dungeons.find((row:{id:string})=>row.id==='EXP_003')?.lockedReason,'Defeat the Fallen Knight (Chapter I) to unlock Sunscar dungeons.');
 
+ // Hold the required participation read until the optional independent
+ // projections have started. This catches accidental sequential round trips.
+ let releaseParticipation!:(value:unknown)=>void;
+ const started:string[]=[];
+ const concurrent=coopEntryHandler({authenticate:async()=> 'owned-account',rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+  assert.equal(args.p_account_id,'owned-account');
+  started.push(name);
+  if(name==='record_player_activity_server_v1')return null as T;
+  if(name==='load_online_game_server_v1')return {state,version:7,serverNow:1000,liveEvent:{eventId:'EVT_ANNUAL_012_2026',enabled:true,startsAtMs:0,endsAtMs:10_000,modules:['expedition']}} as T;
+  if(name==='online_coop_entry_state_server_v1')return await new Promise<unknown>(resolve=>{releaseParticipation=resolve;}) as T;
+  if(name==='online_coop_reward_budget_server_v1')throw Error('optional_budget_unavailable');
+  if(name==='frostfall_prelaunch_practice_event_server_v1')return null as T;
+  if(name==='online_event_expedition_daily_budget_server_v1')return 1 as T;
+  if(name==='browse_online_coop_lfg_server_v1')return [] as T;
+  throw Error('unexpected_rpc:'+name);
+ }});
+ const pendingEntry=concurrent(request('entry'));
+ await new Promise<void>(resolve=>setTimeout(resolve,0));
+ assert.deepEqual(started,[
+  'record_player_activity_server_v1','load_online_game_server_v1',
+  'online_coop_entry_state_server_v1','online_coop_reward_budget_server_v1',
+  'frostfall_prelaunch_practice_event_server_v1','online_event_expedition_daily_budget_server_v1'
+ ],'All four independent projections start before participation resolves; recruitment cleanup stays separate');
+ releaseParticipation({activeRunProjection:null});
+ const concurrentResponse=await pendingEntry;
+ assert.equal(concurrentResponse.status,200,'Optional budget failure cannot block entry');
+ const concurrentProjection=await concurrentResponse.json();
+ assert.equal(concurrentProjection.rewardBudget,undefined,'Failed optional budget is not fabricated');
+ assert.ok(concurrentProjection.eventExpeditions.some((row:{rewardedClearsRemaining?:number})=>row.rewardedClearsRemaining===1),'Seasonal reward budget preserved');
+ assert.equal(started.at(-1),'browse_online_coop_lfg_server_v1');
  console.log('PASS co-op entry authorization, read-only catalog and retired Echo sharing controls');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

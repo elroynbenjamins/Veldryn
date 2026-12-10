@@ -44,18 +44,27 @@ export function coopEntryHandler(services:Services){return async(request:Request
    console.error('coop_entry_loadout_invalid',error instanceof Error?error.message:'unknown');
   }
   const character=gameState.character!,combatPower=combatPowerRating(gameState).total;
-  const participation=await services.rpc<Record<string,unknown>>('online_coop_entry_state_server_v1',{p_account_id:accountId});
-  // Optional until the read-only projection migration is released. Missing
-  // budget data never prevents browsing or fabricates remaining charges.
-  let rewardBudget:unknown;
-  try{rewardBudget=await services.rpc('online_coop_reward_budget_server_v1',{p_account_id:accountId});}catch{/* Old server schema: hide counts until migrated. */}
-  const liveRecruitment=await services.rpc<unknown[]>('browse_online_coop_lfg_server_v1',{p_account_id:accountId});
   const runtime=loaded.liveEvent,activeLiveEventId=runtime?.enabled&&loaded.serverNow>=runtime.startsAtMs&&loaded.serverNow<runtime.endsAtMs?runtime.eventId:undefined;
-  const frostfallPracticeId=await readFrostfallPracticeEventId(services,accountId);
-  let frostfallDailyBudget:number|undefined;
-  if(activeLiveEventId?.startsWith('EVT_ANNUAL_012_')&&runtime?.modules?.includes('expedition')){
-   try{const budget=await services.rpc<number>('online_event_expedition_daily_budget_server_v1',{p_account_id:accountId,p_event_id:activeLiveEventId});if(Number.isInteger(budget)&&budget>=0&&budget<=2)frostfallDailyBudget=budget;}catch{/* Service not migrated yet: do not fabricate the account's remaining reward count. */}
-  }
+  // These independent account-scoped reads do not depend on each other.
+  // Keep the activity write and authoritative game-state load in their original order.
+  // Optional projections remain best-effort; do not fabricate missing budgets.
+  const readRewardBudget=async():Promise<unknown>=>{
+   try{return await services.rpc('online_coop_reward_budget_server_v1',{p_account_id:accountId});}catch{return undefined;}
+  };
+  const readFrostfallDailyBudget=async():Promise<number|undefined>=>{
+   if(!activeLiveEventId?.startsWith('EVT_ANNUAL_012_')||!runtime?.modules?.includes('expedition'))return undefined;
+   try{const budget=await services.rpc<number>('online_event_expedition_daily_budget_server_v1',{p_account_id:accountId,p_event_id:activeLiveEventId});if(Number.isInteger(budget)&&budget>=0&&budget<=2)return budget;}catch{/* Service not migrated yet. */}
+   return undefined;
+  };
+  const [participation,rewardBudget,frostfallPracticeId,frostfallDailyBudget]=await Promise.all([
+   services.rpc<Record<string,unknown>>('online_coop_entry_state_server_v1',{p_account_id:accountId}),
+   readRewardBudget(),
+   readFrostfallPracticeEventId(services,accountId),
+   readFrostfallDailyBudget(),
+  ]);
+  // This RPC also deletes expired recruitment posts; keep it separate from
+  // the read-only batch and preserve its required failure behavior.
+  const liveRecruitment=await services.rpc<unknown[]>('browse_online_coop_lfg_server_v1',{p_account_id:accountId});
   return json({...participation,serverNow:loaded.serverNow,gameVersion:loaded.version,characterCombatPower:combatPower,liveRecruitment,...(rewardBudget?{rewardBudget}:{}),
    dungeons:Object.values(EXPEDITIONS).filter(listedRegularDungeon).map(def=>({id:def.id,name:def.name,region:def.region,baseMarks:def.baseMarks,expectedMarksByTier:Object.fromEntries(tiers.map(tier=>[tier,baseMarks(def.baseMarks,tier)])),minLevel:regularDungeonTierRequiredLevel(def,1),recommendedLevel:Math.max(regularDungeonTierRequiredLevel(def,1),rebaseLevel(def.recommendedLevel)),recommendedLiveTier:!regularDungeonEntryError(def,gameState,character.level,combatPower)&&prepared?.assessment.readiness.ready?regularDungeonReadyTier(def,character.level,prepared.assessment.readiness.normalizedScore,combatPower):undefined,recommendedPower:regularDungeonTierRequiredPower(def,1),itemDropRates:[],bossVariants:publishedRegularDungeon(def)?publishedDungeonBossVariants(def.id):[],companionCounterIds:possibleDungeonCompanionCounters(def.id),syncLevel:def.recommendedLevel,available:!regularDungeonEntryError(def,gameState,character.level,combatPower,1,'qmode'),lockedReason:regularDungeonLockedReason(def,gameState,character.level,combatPower,'qmode'),difficulties:tiers,tierMinLevels:Object.fromEntries(tiers.map(tier=>[tier,regularDungeonTierRequiredLevel(def,tier)])),tierMinPower:Object.fromEntries(tiers.map(tier=>[tier,regularDungeonTierRequiredPower(def,tier)])),preBossRoomMin:7,preBossRoomMax:7,estimatedMinutes:{min:8,max:12}})),
    eventExpeditions:eventExpeditionPreviews(loaded.serverNow).map(def=>{const matches=Boolean(activeLiveEventId&&activeLiveEventId.startsWith(`${def.liveEventSeriesId}_`)),levelReady=character.level>=(isFrostfallEventExpedition(def.id)?def.minLevel:rebaseLevel(def.minLevel)),prelaunchPractice=isFrostfallEventExpedition(def.id)&&Boolean(frostfallPracticeId)&&!matches,moduleReady=prelaunchPractice||!isFrostfallEventExpedition(def.id)||runtime?.modules?.includes('expedition')===true,available=(matches||prelaunchPractice)&&moduleReady&&levelReady&&prepared?.assessment.readiness.ready===true;return {...def,...(isFrostfallEventExpedition(def.id)?{rewardMarks:Math.round(def.rewardMarks*1.5),routeNodeCount:undefined,endurance:{checkpointInterval:7,maxNormalRooms:42},...(prelaunchPractice?{prelaunchPractice:true as const}:matches&&frostfallDailyBudget!==undefined?{rewardedClearsRemaining:frostfallDailyBudget}:{})}:{}),minLevel:isFrostfallEventExpedition(def.id)?def.minLevel:rebaseLevel(def.minLevel),tiers:isFrostfallEventExpedition(def.id)?[1,2,3,4,5]:[1],tierMinLevels:isFrostfallEventExpedition(def.id)?[10,15,20,25,30]:[rebaseLevel(def.minLevel)],tierRewardMarks:isFrostfallEventExpedition(def.id)?[1,2,3,4,5].map(tier=>Math.round(eventTierRewardMarks(def,tier)*1.5)):[def.rewardMarks],status:available?'available' as const:'preview' as const,liveEventId:prelaunchPractice?frostfallPracticeId:matches?activeLiveEventId:undefined,lockedReason:available?undefined:!matches&&!prelaunchPractice?`Available only while ${def.eventName} is active.`:!moduleReady?'Seasonal expedition is not yet available.':!levelReady?`Requires level ${isFrostfallEventExpedition(def.id)?def.minLevel:rebaseLevel(def.minLevel)}`:'Current co-op loadout is not expedition-ready.'};}),

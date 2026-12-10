@@ -3,10 +3,11 @@
  */
 import {assert} from './test-assert';
 import {CLASSES} from '../src/content/classes';
-import {noviceRecipeId} from '../src/content/novice-sets';
-import {claimActivity,claimQuest,craftRecipe,createCharacter,equipItem,newGame,startCombat,startGathering,stopActivity} from '../src/core/game';
+import {tutorialFirstArmorRecipe} from '../src/core/first-session-tutorial-visual';
+import {equipmentCraftAvailability,startEquipmentCraft,claimEquipmentCraft} from '../src/core/equipment-crafting-queue';
+import {equipCraftedGearInstance} from '../src/core/crafted-gear-ownership';
+import {claimActivity,claimQuest,createCharacter,newGame,startCombat,startGathering,stopActivity} from '../src/core/game';
 import {executeGameCommand} from '../src/core/game-commands';
-import {recipeAvailability} from '../src/core/playability';
 import {normalizeSave} from '../src/core/save-normalization';
 import {autoEatFoodOrder} from '../src/core/food-queue';
 const start=Date.UTC(2026,11,2,12),minute=60_000;
@@ -37,15 +38,17 @@ for(const c of CLASSES){
  s=startGathering(s,'GREENWOOD_TREE',start+25*minute);
  s=claimActivity(s,start+35*minute).state;
  s=stopActivity(s,start+35*minute);
- const recipe=noviceRecipeId(c.id,'chest');
- const availability=recipeAvailability(s,recipe);
+ const first=tutorialFirstArmorRecipe(c.id);
+ assert.ok(first,c.id+' has no Equipment 2.0 starter armor recipe');
+ const recipe=first!.id,availability=equipmentCraftAvailability(s,recipe,start+35*minute);
  const goldBefore=s.character!.gold;
  let equipped=false;
  if(availability.ready){
-  s=craftRecipe(s,recipe,start+35*minute);
-  s=equipItem(s,recipe.replace(/^CRAFT_/,''));
-  equipped=s.character?.equipment.chest===recipe.replace(/^CRAFT_/,'');
-  assert.ok(equipped,c.id+' crafted novice chest could not be equipped');
+  const started=startEquipmentCraft(s,recipe,start+35*minute);
+  const claimed=claimEquipmentCraft(started.state,started.job.id,started.job.completesAtMs+1,.5);
+  s=equipCraftedGearInstance(claimed.state,claimed.instance.id);
+  equipped=Object.values(s.character!.equipment).includes(first!.output.itemId);
+  assert.ok(equipped,c.id+' crafted Equipment 2.0 armor could not be equipped');
  }
  reports.push({classId:c.id,role:c.role,kills:hunt.reward.kills,foodConsumed:hunt.reward.foodConsumed??0,stoppedReason:hunt.reward.stoppedReason??null,huntQuestStatus,goldBeforeUpgrade:goldBefore,recipe,recipeReady:availability.ready,reason:availability.reason,inputs:availability.inputs,equipped});
 }

@@ -28,8 +28,8 @@ async function pendingKey(){
  const session=await auth();
  return 'guild-bank-pending:'+session.user.id;
 }
-export async function pendingGuildBankDeposit():Promise<PendingGuildBankDeposit|null>{
- const raw=await AsyncStorage.getItem(await pendingKey());
+async function readPending(key:string):Promise<PendingGuildBankDeposit|null>{
+ const raw=await AsyncStorage.getItem(key);
  if(!raw)return null;
  let obj:unknown;
  try{obj=JSON.parse(raw);}catch{throw new Error('Saved Guild Bank deposit is unreadable.');}
@@ -41,16 +41,24 @@ export async function pendingGuildBankDeposit():Promise<PendingGuildBankDeposit|
    throw new Error('Saved Guild Bank deposit is invalid.');
  return row as unknown as PendingGuildBankDeposit;
 }
+export async function pendingGuildBankDeposit(){return readPending(await pendingKey());}
+let writeInFlight=false;
 export async function discardPendingGuildBankDeposit(){
+ if(writeInFlight)throw Error('Guild request is still in progress.');
  await AsyncStorage.removeItem(await pendingKey());
 }
 /** Persist before networking; retry keeps the same server receipt and cannot
  * deduct another copy when the original request timed out. */
 export async function depositOnlineGuildBank(input:{resourceId:string;amount:number}):Promise<GuildBankDepositReceipt>{
+ if(writeInFlight)throw Error('Guild request is still in progress.');
+ writeInFlight=true;
+ try{return await depositGuildBankOnce(input)}finally{writeInFlight=false;}
+}
+async function depositGuildBankOnce(input:{resourceId:string;amount:number}):Promise<GuildBankDepositReceipt>{
  if(typeof input.resourceId!=='string'||!Number.isSafeInteger(input.amount)||
     input.amount<=0||input.amount>1000000)throw new Error('Enter a valid deposit amount.');
- const session=await auth(),key=await pendingKey();
- const old=await pendingGuildBankDeposit();
+ const session=await auth(),key='guild-bank-pending:'+session.user.id;
+ const old=await readPending(key);
  if(old&&(old.resourceId!==input.resourceId||old.amount!==input.amount))
   throw new Error('Resolve the pending Guild Bank deposit first.');
  const request:PendingGuildBankDeposit=old??{

@@ -96,7 +96,7 @@ async function passwordThenNewIdentity(){
    if(successor==='callback')await h.api.requestPasswordRecovery('bravo@example.test');
    const put=h.hold(request=>request.type==='update');
    const save=h.api.updateAccountPassword(password,A);await put.entered;
-   const later=successor==='signin'?h.api.signInWithPassword('bravo@example.test',password):successor==='signout'?h.api.signOut():h.api.completeMagicLink('veldryn://auth?code=synthetic-code');
+   const later=successor==='signin'?h.api.signInWithPassword('bravo@example.test',password):successor==='signout'?h.api.signOut(A):h.api.completeMagicLink('veldryn://auth?code=synthetic-code');
    await turn();
    assert.equal(h.requests.filter(request=>['password','pkce','signout'].includes(request.type)).length,0,'later explicit identity intent waits for the pending password mutation');
    put.release();await save;await later;
@@ -121,7 +121,7 @@ async function queuedOldOwnerAndFailure(){
 
   const put=h.hold(request=>request.type==='update');
   const failure=h.api.updateAccountPassword(password,B).then(()=>({ok:true}),error=>({error}));await put.entered;
-  const nextLogin=h.api.signInWithPassword('alpha@example.test',password),thenLogout=h.api.signOut();
+  const nextLogin=h.api.signInWithPassword('alpha@example.test',password),thenLogout=h.api.signOut(A);
   put.release(json({msg:'Synthetic password rejected',code:'weak_password'},422));
   assert.match((await failure).error?.message??'',/Synthetic password rejected/);
   await nextLogin;await thenLogout;assert.equal(h.snapshot(),null,'a rejected operation does not poison the queue or reorder multiple later intents');

@@ -55,6 +55,7 @@ import {unlockedCharacterSlots,accountRegionAfkUnlocked} from './account-roster'
 import {accountEntitlementBenefits,entitlementStorageCapacity} from './account-entitlements';
 import {isGemPouchItemId,tryStoreGemInPouch,gemPouch} from './gem-pouch';
 import {isEquipmentPouchItemId,tryStoreEquipmentInPouch,equipmentPouch} from './equipment-pouch';
+import {auditCraftedGearOwnership} from './crafted-gear-ownership';
 import {equippedGatheringTools,reservedGatheringTool,gatheringPacing,gatheringToolRarityChanceMultiplier,gatheringToolSkillXpMultiplier} from './gathering-tools';
 import {mintGatheringTool,validateGatheringToolRoll} from './gathering-tool-rolls';
 import {gatheringToolDef} from '../content/gathering-tools';
@@ -1960,22 +1961,30 @@ export function craftRecipe(state:GameState,recipeId:string,nowMs=Date.now(),seq
 export function equipNoviceSet(state:GameState):GameState{
   if(!state.character)throw new Error('No character');
   const set=noviceSetFor(state.character.classId),equipment={...state.character.equipment};
+  const equipmentInstanceIds={...(state.character.equipmentInstanceIds??{})};
+  if(auditCraftedGearOwnership(state).problems.length)throw new Error('Equipment identity conflict; contact support before equipping a set');
   let next=state;const replaced:ItemStack[]=[];
+  const displace=(slot:GearSlot)=>{
+    const itemId=equipment[slot],instanceId=equipmentInstanceIds[slot];
+    if(itemId)replaced.push({itemId,quantity:1,...(instanceId?{instanceId}:{})});
+    delete equipmentInstanceIds[slot];
+  };
   for(const slot of set.slots){
     const id=noviceItemId(set.classId,slot);
     if(equipment[slot]===id)continue;
     if(combinedQty(next,id)<1)throw new Error(`Missing ${itemDef(id).name} in Inventory or Bank`);
     const consumed=consumeInventoryThenBank(next,id,1);
     next={...next,inventory:{...next.inventory,stacks:consumed.inventory},bank:{...next.bank,stacks:consumed.bank}};
-    if(equipment[slot])replaced.push({itemId:equipment[slot]!,quantity:1});
+    displace(slot);
     equipment[slot]=id;
   }
   // Full-state artwork has no independent cape or unrelated offhand overlay.
-  for(const slot of ['cape','offhand'] as GearSlot[]){if(!set.slots.includes(slot)&&equipment[slot]){replaced.push({itemId:equipment[slot]!,quantity:1});delete equipment[slot]}}
+  for(const slot of ['cape','offhand'] as GearSlot[]){if(!set.slots.includes(slot)&&equipment[slot]){displace(slot);delete equipment[slot]}}
   const inv=addBounded(next.inventory.stacks,entitlementStorageCapacity(next,'inventory'),replaced);
   const bank=addBounded(next.bank.stacks,entitlementStorageCapacity(next,'bank'),inv.overflow);
   if(bank.overflow.length)throw new Error('Free Inventory or Bank space for replaced equipment');
-  next={...next,inventory:{...next.inventory,stacks:inv.stacks},bank:{...next.bank,stacks:bank.stacks},character:{...state.character,equipment}};
+  next={...next,inventory:{...next.inventory,stacks:inv.stacks},bank:{...next.bank,stacks:bank.stacks},character:{...state.character,equipment,equipmentInstanceIds}};
+  if(auditCraftedGearOwnership(next).problems.length)throw new Error('Equipment identity conflict after set swap');
   next.character!.currentHp=Math.min(state.character.currentHp,effectiveStats(next).hp);
   return refreshQuests(next);
 }

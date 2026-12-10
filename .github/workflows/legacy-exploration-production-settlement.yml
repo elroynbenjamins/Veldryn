@@ -1,0 +1,93 @@
+name: Settle legacy Exploration (protected manual)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Preview only or settle the reviewed scope
+        type: choice
+        options: [preview, apply]
+        default: preview
+        required: true
+      expected_accounts:
+        description: Exact fresh preview count (required for apply)
+        type: number
+        default: 0
+        required: true
+      grant_authority:
+        description: Actual deployed gameplay ULTRA_LUXE_GRANT_AUTHORITY
+        type: choice
+        options: ['true', 'false']
+        required: true
+      confirmation:
+        description: Apply only - enter SETTLE_EXISTING_EXPLORATION
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: legacy-exploration-production-settlement
+  cancel-in-progress: false
+jobs:
+  operator:
+    if: github.ref == 'refs/heads/main'
+    environment: supabase-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout reviewed settlement engine (not moving main)
+        uses: actions/checkout@v4
+        with:
+          ref: 'e54c87fcca12cb405171c58adbabb8b1fa74d40e'
+          persist-credentials: false
+      - name: Install Node and pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - run: pnpm --dir backend exec tsc -p tsconfig.online.json
+      - run: node tools/legacy-exploration-drain.mjs --self-test
+      - name: Preview or apply exact production scope
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          LEGACY_DRAIN_DATABASE_URL: ${{ secrets.LEGACY_DRAIN_DATABASE_URL }}
+          LEGACY_DRAIN_DATABASE_CA: ${{ secrets.LEGACY_DRAIN_DATABASE_CA }}
+          LEGACY_DRAIN_PROJECT: nyjwigipamnvpdvpauuv
+          LEGACY_DRAIN_GRANT_AUTHORITY: ${{ inputs.grant_authority }}
+          LEGACY_DRAIN_EXPECTED_ACCOUNTS: ${{ inputs.expected_accounts }}
+          MODE: ${{ inputs.mode }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "e54c87fcca12cb405171c58adbabb8b1fa74d40e"
+          test "$LEGACY_DRAIN_GRANT_AUTHORITY" = true || test "$LEGACY_DRAIN_GRANT_AUTHORITY" = false
+          if [ -n "${LEGACY_DRAIN_DATABASE_URL:-}" ] && [ -n "${LEGACY_DRAIN_DATABASE_CA:-}" ]; then
+            umask 077
+            export LEGACY_DRAIN_DATABASE_CA_FILE="$RUNNER_TEMP/legacy-drain-ca.pem"
+            trap 'rm -f "$LEGACY_DRAIN_DATABASE_CA_FILE"' EXIT
+            printf '%s\n' "$LEGACY_DRAIN_DATABASE_CA" > "$LEGACY_DRAIN_DATABASE_CA_FILE"
+            command -v psql >/dev/null
+          elif [ -n "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+            unset LEGACY_DRAIN_DATABASE_URL
+          else
+            echo '::error::Configure a protected management token or direct database URI and CA. No credentials were printed.'
+            exit 1
+          fi
+          unset LEGACY_DRAIN_DATABASE_CA
+          case "$MODE" in
+            preview)
+              node tools/legacy-exploration-drain.mjs
+              ;;
+            apply)
+              test "$CONFIRMATION" = SETTLE_EXISTING_EXPLORATION
+              [[ "$LEGACY_DRAIN_EXPECTED_ACCOUNTS" =~ ^[0-9]+$ ]]
+              test "$LEGACY_DRAIN_EXPECTED_ACCOUNTS" -gt 0
+              test "$LEGACY_DRAIN_EXPECTED_ACCOUNTS" -le 100
+              export LEGACY_DRAIN_CONFIRM="SETTLE_EXISTING_EXPLORATION_$LEGACY_DRAIN_PROJECT"
+              node tools/legacy-exploration-drain.mjs --apply
+              ;;
+            *) exit 1 ;;
+          esac

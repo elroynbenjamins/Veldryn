@@ -19,7 +19,7 @@ import {eq2BlueprintKnowledgeId,eq2RareSetRecipe,eq2RuntimeSetId,eq2TierScaledRe
 
 export interface Eq2GearItemDef{
  id:string;name:string;type:'gear';slot:GearSlot;attack:number;defense:number;hp:number;readiness:number;value:number;
- rarity:ItemRarity;requiredLevel:number;equipmentTier:number;classRestriction?:ClassId;equipmentSetId?:string;
+ rarity:ItemRarity;requiredLevel:number;equipmentTier:number;classRestriction?:ClassId; classRestrictions?:readonly ClassId[];equipmentSetId?:string;
 }
 export interface Eq2BlueprintItemDef{id:string;name:string;type:'quest';value:number;rarity:ItemRarity;knowledgeUnlockId:string;passive:string}
 export interface Eq2GearRecipe{

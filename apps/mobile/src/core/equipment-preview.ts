@@ -1,3 +1,4 @@
+import {equipmentClassCompatible} from './equipment-class-compatibility';
 import {itemDef} from '../content/items';
 import {craftedGearInstances} from './crafted-gear-instances';
 import {equipCraftedGearInstance} from './crafted-gear-ownership';
@@ -26,7 +27,7 @@ export function previewEquipment(state:GameState,id:string,instanceId?:string|nu
   if(!state.character)throw new Error('No character');
   const item=itemDef(id);
   if(item.type!=='gear'||!item.slot)throw new Error('Only equipment can be previewed');
-  if(item.classRestriction&&item.classRestriction!==state.character.classId)
+  if(!equipmentClassCompatible(item,state.character.classId))
     throw new Error('This equipment belongs to another class');
   if(state.character.level<(item.requiredLevel??1))
     throw new Error(`Requires character level ${item.requiredLevel}`);

@@ -68,7 +68,7 @@ console.log('PASS: authored equipment sheets resolve every current catalogue pie
 
 // Square icon frames must remain independent of text and overlay badges.
 const characterScreen=fs.readFileSync('src/screens/CharacterScreen.tsx','utf8');
-const equipmentSlot=fs.readFileSync('src/components/EquipmentSlot.tsx','utf8');
+const equipmentSlot=fs.readFileSync('src/components/EquipmentSlot.tsx','utf8').replace(/\r\n/g,'\n');
 const profileGear=fs.readFileSync('src/components/ProfileEquippedGearShowcase.tsx','utf8');
 const quickInspect=fs.readFileSync('src/components/ItemQuickInspect.tsx','utf8');
 const gatheringTool=fs.readFileSync('src/components/GatheringToolArtwork.tsx','utf8');

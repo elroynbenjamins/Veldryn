@@ -54144,12 +54144,16 @@ function startAlchemyBatch(state, recipeId, batches, nowMs) {
     activity: { kind: "alchemy", targetId: recipe2.id, startedAtMs: nowMs, lastClaimAtMs: nowMs, progressFraction: 0, bonusSnapshot: bonuses, skillAffinity: captureSkillAffinity(state, "alchemy"), brew }
   };
 }
-function startAlchemyUntilLimited(state, recipeId, nowMs, afkCapSeconds) {
+function alchemyRunCapacity(state, recipeId, afkCapSeconds) {
   const status = alchemyAvailability(state, recipeId, 1);
+  const cycleSeconds = status.ready && status.recipe ? professionActionPace(state, status.recipe, "batch").cycleSeconds : 0;
+  const timeBatches = cycleSeconds > 0 && Number.isFinite(afkCapSeconds) ? Math.max(0, Math.floor(Math.max(0, afkCapSeconds) / cycleSeconds)) : 0;
+  return { ...status, timeBatches, availableBatches: status.ready ? Math.min(status.maxBatches, timeBatches) : 0 };
+}
+function startAlchemyUntilLimited(state, recipeId, nowMs, afkCapSeconds) {
+  const status = alchemyRunCapacity(state, recipeId, afkCapSeconds);
   if (!status.ready) throw new Error(status.reason);
-  const pace = professionActionPace(state, status.recipe, "batch");
-  const timeBatches = Math.floor(afkCapSeconds / pace.cycleSeconds);
-  const batches = Math.min(status.maxBatches, timeBatches, MAX_ALCHEMY_BATCHES);
+  const batches = status.availableBatches;
   if (batches < 1) throw new Error("Not enough AFK time for one brewing cycle.");
   return startAlchemyBatch(state, status.recipe.id, batches, nowMs);
 }
@@ -54409,6 +54413,272 @@ function processingRefund(processing) {
   return { items: processing.inputsPerBatch.map((input) => ({ itemId: input.itemId, quantity: input.quantity * processing.remainingBatches })), gold: processing.goldPerBatch * processing.remainingBatches };
 }
 
+// ../apps/mobile/src/core/class-skills.ts
+init_meal_buffs();
+init_progression();
+
+// ../apps/mobile/src/core/combat-xp-curve-v2.ts
+var COMBAT_LEVEL_CAP_V2 = 60;
+var F = [0, 0, 1e3, 3816, 9064, 17272, 28912, 44432, 64240, 88728, 118272, 153232, 198011, 254172, 323339, 407250, 507696, 626568, 765834, 927525, 1113752, 1326712, 1568669, 1841951, 2148946, 2492139, 2874073, 3297347, 3764636, 4278665, 4842232, 5458206, 6129505, 6859139, 7650142, 8505609, 9428736, 10422726, 11490881, 12636535, 13863122, 15174077, 16572898, 18063178, 19648542, 21332676, 23119293, 25012203, 27015240, 29132336, 31367408, 33724470, 36207557, 38820799, 41568347, 44454410, 47483251, 50659193, 53986618, 57469869, 61113440];
+function combatLevelFromXpV2(xp) {
+  if (!(xp >= 0)) return 1;
+  let level = 1;
+  while (level < COMBAT_LEVEL_CAP_V2 && F[level + 1] <= xp) level++;
+  return level;
+}
+function combatXpProgressV2(xp) {
+  const level = combatLevelFromXpV2(xp), maxed = level === COMBAT_LEVEL_CAP_V2;
+  const floor = F[level], next = maxed ? floor : F[level + 1];
+  const current = maxed ? 0 : Math.max(0, xp - floor), need = maxed ? 0 : next - floor;
+  return { level, xp, current, need, maxed, ratio: maxed ? 1 : need > 0 ? Math.min(1, current / need) : 0 };
+}
+
+// ../apps/mobile/src/core/class-skills.ts
+var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
+var CLASS_DRILL_BASE_XP = 24;
+var normalizeTrainingFocus = (v) => v === "primary" || v === "secondary" ? v : "balanced";
+function normalizeClassSkills(id2, raw2) {
+  const rows3 = Array.isArray(raw2) ? raw2 : [];
+  return classSkillsFor(id2).map((d) => {
+    const entry2 = rows3.find((r) => r?.skillId === d.id);
+    const xp = typeof entry2?.xp === "number" && Number.isFinite(entry2.xp) ? Math.max(0, Math.min(MAX_CLASS_SKILL_XP, Math.floor(entry2.xp))) : 0;
+    return { skillId: d.id, xp, level: classCombatSkillLevelFromXp(xp) };
+  });
+}
+var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
+function awardCombatClassXp(c, kills, perKill, _firstFocus, firstMultiplier, averageMultiplier) {
+  kills = Number.isFinite(kills) ? Math.floor(kills) : 0;
+  if (kills <= 0 || !Number.isFinite(perKill) || perKill <= 0) return { character: c, awards: characterClassSkills(c).map((s) => ({ skillId: s.skillId, xp: 0 })) };
+  const totalPool = kills * perKill;
+  const result = awardClassSkillXp(c, totalPool);
+  return { character: result.character, awards: result.awards };
+}
+function normalizeClassDrills(raw2) {
+  if (!raw2 || !Number.isSafeInteger(raw2.lastClaimAtMs) || raw2.lastClaimAtMs < 0) return void 0;
+  return { lastClaimAtMs: raw2.lastClaimAtMs, progressMs: Math.min(59999, Math.max(0, Math.floor(Number(raw2.progressMs) || 0))), focus: normalizeTrainingFocus(raw2.focus), xpPerDrill: Math.max(CLASS_DRILL_BASE_XP, Math.min(120, Number(raw2.xpPerDrill) || CLASS_DRILL_BASE_XP)) };
+}
+function trainingFocusShares(focus) {
+  return focus === "primary" ? [0.75, 0.25] : focus === "secondary" ? [0.25, 0.75] : [0.5, 0.5];
+}
+function awardClassSkillXp(c, pool, _focus) {
+  const shares = trainingFocusShares("balanced"), remainders = { ...c.classSkillRemainders ?? {} };
+  if (!Number.isFinite(pool)) pool = 0;
+  const awards = [];
+  const classSkills = characterClassSkills(c).map((s, i) => {
+    const prior = Number.isFinite(remainders[s.skillId]) ? Math.max(0, Math.min(0.999999, remainders[s.skillId])) : 0;
+    const amount = Math.max(0, pool) * shares[i] + prior;
+    const whole = Math.floor(amount + 1e-9), gain = Math.min(MAX_CLASS_SKILL_XP - s.xp, whole);
+    remainders[s.skillId] = s.xp + gain >= MAX_CLASS_SKILL_XP ? 0 : Math.max(0, amount - whole);
+    awards.push({ skillId: s.skillId, xp: gain });
+    return { ...s, xp: s.xp + gain, level: classCombatSkillLevelFromXp(s.xp + gain) };
+  });
+  return { character: { ...c, classSkills, classSkillRemainders: remainders }, awards };
+}
+function characterClassEffects(c) {
+  const [a, b] = characterClassSkills(c).map((s) => (s.level - 1) / 99);
+  const base = { attack: 1, hp: 1, defense: 1, accuracy: 0, evasion: 0, haste: 0, ward: 0, penetration: 0, potency: 0, classHealing: 1 };
+  switch (c.classId) {
+    case "IRONWARDEN":
+      return { ...base, defense: 1 + 0.08 * a, ward: 0.05 * b };
+    case "BASTION":
+      return { ...base, defense: 1 + 0.1 * a, ward: 0.06 * b };
+    case "DREADGUARD":
+      return { ...base, attack: 1 + 0.07 * a, ward: 0.05 * b };
+    case "DAWNKEEPER":
+      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.1 * a, hp: 1 + 0.06 * b, ward: 0.04 * b };
+    case "WAYFINDER":
+      return { ...base, attack: 1 + 0.07 * a, accuracy: 0.04 * b, haste: 0.02 * b };
+    case "RAVAGER":
+      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, penetration: 0.05 * b };
+    case "HEXWEAVER":
+      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, potency: 0.05 * b };
+    case "KNIFE_DANCER":
+      return { ...base, attack: 1 + 0.03 * a, haste: 0.04 * a, accuracy: 0.03 * b, evasion: 0.06 * b };
+    case "STONECALLER":
+      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.08 * a, defense: 1 + 0.08 * b, ward: 0.03 * b };
+  }
+  return base;
+}
+function settleClassDrills(state, now, capSeconds) {
+  const c = state.character, drill = normalizeClassDrills(c?.classTraining);
+  const empty2 = { xp: 0, gold: 0, kills: 0, items: [], elapsedSeconds: 0 };
+  if (!c || !drill || !Number.isFinite(now) || now <= drill.lastClaimAtMs) return { state, reward: empty2 };
+  const rawSpeed = mealSpeedFactor(c, "noncombat");
+  const speed = Number.isFinite(rawSpeed) && rawSpeed > 0 ? rawSpeed : 1;
+  const elapsed = Math.min(Math.max(0, Number.isFinite(capSeconds) ? capSeconds : 0) * 1e3, now - drill.lastClaimAtMs);
+  const total = elapsed * speed + drill.progressMs, actions = Math.floor(total / 6e4);
+  let character = c;
+  const awards = {};
+  const apply = (count) => {
+    if (!count) return;
+    const earned = awardClassSkillXp(character, drill.xpPerDrill * count);
+    character = earned.character;
+    for (const a of earned.awards) awards[a.skillId] = (awards[a.skillId] ?? 0) + a.xp;
+  };
+  let completed = characterClassSkills(c).every((s) => s.level === 100) ? 0 : Math.min(1, actions);
+  apply(completed);
+  const shares = trainingFocusShares("balanced");
+  const remainingToCap = Math.max(...characterClassSkills(character).map((s, i) => Math.max(0, Math.ceil((MAX_CLASS_SKILL_XP - s.xp - (character.classSkillRemainders?.[s.skillId] ?? 0)) / (drill.xpPerDrill * shares[i])))));
+  const rest = Math.min(Math.max(0, actions - completed), remainingToCap);
+  apply(rest);
+  completed += rest;
+  const capped = characterClassSkills(character).every((s) => s.level === 100);
+  character = { ...character, classTraining: capped ? void 0 : { ...drill, lastClaimAtMs: now, progressMs: Math.floor(total % 6e4), focus: "balanced" } };
+  const qualified = capped ? Math.max(0, Math.min(elapsed, (completed * 6e4 - drill.progressMs) / speed)) : elapsed;
+  return { state: { ...state, character }, reward: { ...empty2, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds: Math.floor(qualified / 1e3), trainingActions: completed, classSkillXp: Object.entries(awards).map(([skillId, xp]) => ({ skillId, xp })) } };
+}
+function combinedClassCombatSkillProgress(c) {
+  const xp = characterClassSkills(c).reduce((sum, s) => sum + Math.max(0, s.xp), 0);
+  return combatXpProgressV2(xp);
+}
+
+// ../apps/mobile/src/core/account-roster.ts
+init_progression();
+
+// ../apps/mobile/src/core/character-world-progress.ts
+var COMPLETED = /* @__PURE__ */ new Set(["complete", "claimed"]);
+function hasCompletedQuest(entry2, questId) {
+  return entry2.quests.some((quest) => quest.questId === questId && COMPLETED.has(quest.status));
+}
+function snapshotCharacterWorldProgress(state) {
+  return {
+    outOfCombatSinceMs: state.outOfCombatSinceMs,
+    outOfCombatRegenRemainder: state.outOfCombatRegenRemainder,
+    unlockedMonsterIds: [...state.unlockedMonsterIds],
+    exploredRouteIds: [...state.exploredRouteIds ?? []],
+    defeatedBossIds: [...state.defeatedBossIds]
+  };
+}
+function legacyWorldProgress(entry2) {
+  const routes = /* @__PURE__ */ new Set();
+  const region = entry2.currentRegionId;
+  const inSunscar = region === "SUNSCAR" || region === "SAFFRON_GATE" || region === "SCORCHWIND_FLATS" || region === "MIRAGE_BASIN" || region === "TYRANTS_CROWN";
+  const inFrostmarch = region === "FROSTMARCH" || region === "THAWGATE" || region === "WHITEPINE_REACH" || region === "SHIVERLAKE" || region === "WYRMSPINE";
+  if (hasCompletedQuest(entry2, "QST_003") || ["OLD_MINES", "KINGS_ROAD"].includes(region) || inSunscar || inFrostmarch) routes.add("SCOUT_IRONWOOD");
+  if (["KINGS_ROAD"].includes(region) || inSunscar || inFrostmarch || ["QST_012", "QST_013", "QST_014"].some((id2) => hasCompletedQuest(entry2, id2))) routes.add("SCOUT_OLD_MINES");
+  if (inSunscar || inFrostmarch || hasCompletedQuest(entry2, "QST_010")) routes.add("SCOUT_KINGS_ROAD");
+  if (inFrostmarch) routes.add("SCOUT_SUNSCAR");
+  const defeatedBossIds = hasCompletedQuest(entry2, "QST_014") ? ["FALLEN_KNIGHT"] : [];
+  const unlocked = /* @__PURE__ */ new Set(["MOSS_RAT"]);
+  for (const quest of QUESTS) {
+    if (quest.kind === "kills" && quest.targetId && hasCompletedQuest(entry2, quest.id)) unlocked.add(quest.targetId);
+  }
+  for (const route of EXPLORATION_ROUTES) {
+    if (routes.has(route.id) && route.unlockMonsterId) unlocked.add(route.unlockMonsterId);
+  }
+  return { unlockedMonsterIds: [...unlocked], exploredRouteIds: [...routes], defeatedBossIds };
+}
+function restoreCharacterWorldProgress(entry2) {
+  const legacy = legacyWorldProgress(entry2);
+  return {
+    outOfCombatSinceMs: entry2.outOfCombatSinceMs,
+    outOfCombatRegenRemainder: entry2.outOfCombatRegenRemainder,
+    unlockedMonsterIds: Array.isArray(entry2.unlockedMonsterIds) ? [...entry2.unlockedMonsterIds] : legacy.unlockedMonsterIds,
+    exploredRouteIds: Array.isArray(entry2.exploredRouteIds) ? [...entry2.exploredRouteIds] : legacy.exploredRouteIds,
+    defeatedBossIds: Array.isArray(entry2.defeatedBossIds) ? [...entry2.defeatedBossIds] : legacy.defeatedBossIds
+  };
+}
+
+// ../apps/mobile/src/core/account-roster.ts
+var MAX_NEW_ACCOUNT_CHARACTERS = 3;
+var CHARACTER_SLOT_THRESHOLDS = [0, 250, 800];
+var REGION_AFK_MILESTONES = ["SUNSCAR", "FROSTMARCH", "ASHLANDS"];
+var ENABLED_SKILLS = /* @__PURE__ */ new Set(["mining", "woodcutting", "fishing", "smithing", "cooking", "herbalism", "alchemy", "exploration", "tailoring", "enchanting", "faith", "forge"]);
+var safeLevel = (row) => typeof row?.xp === "number" && Number.isFinite(row.xp) && row.xp >= 0 ? levelFromXp(row.xp) : 1;
+function characterSkillTotal(skills, character) {
+  const ordinary = /* @__PURE__ */ new Set();
+  let total = 0;
+  for (const s of skills) {
+    if (ENABLED_SKILLS.has(s.skillId) && !ordinary.has(s.skillId)) {
+      ordinary.add(s.skillId);
+      total += safeLevel(s);
+    }
+  }
+  if (character) total += combinedClassCombatSkillProgress(character).level;
+  return total;
+}
+function accountSkillLevel(state) {
+  if (!state.character) return 0;
+  const exploration = accountExplorationProgress(state);
+  const faith = state.account.faithProgress;
+  const sharedFaith = faith?.version === 1 && Number.isSafeInteger(faith.earnedXp) && faith.earnedXp >= 0 ? faith : void 0;
+  const personal = (skills, character) => characterSkillTotal(skills.filter((s) => !(exploration && s.skillId === "exploration") && !(sharedFaith && s.skillId === "faith")), character);
+  let total = personal(state.skills, state.character);
+  for (const entry2 of state.otherCharacters ?? []) total += personal(entry2.skills, entry2.character);
+  if (exploration) total += safeLevel(exploration);
+  if (sharedFaith) total += safeLevel({ xp: sharedFaith.earnedXp });
+  return total;
+}
+function accountCharacters(state) {
+  return [{ character: state.character }, ...state.otherCharacters ?? []].filter((entry2) => entry2.character);
+}
+function occupiedCharacterRoles(state) {
+  const occupied = new Set(accountCharacters(state).map((entry2) => CLASSES.find((def) => def.id === entry2.character.classId)?.role).filter((role) => !!role));
+  return ["Tank", "Damage", "Support"].filter((role) => occupied.has(role));
+}
+function unlockedCharacterSlots(state) {
+  const saved = Number(state.account.unlockedCharacterSlots ?? 0), earned = Number.isFinite(saved) ? Math.max(0, Math.floor(saved)) : 0;
+  const shared = accountExplorationProgress(state);
+  const slotTotal = accountSkillLevel(state);
+  const threshold = CHARACTER_SLOT_THRESHOLDS.filter((n) => n <= slotTotal).length;
+  return Math.min(5, Math.max(accountCharacters(state).length, shared?.retainedSlots ?? 1, Math.min(MAX_NEW_ACCOUNT_CHARACTERS, Math.max(1, earned, threshold))));
+}
+var MILESTONE_ZONE_ID = { SUNSCAR: "SAFFRON_GATE", FROSTMARCH: "THAWGATE" };
+function accountRegionAfkUnlocked(state, id2) {
+  const zoneId = MILESTONE_ZONE_ID[id2] ?? id2;
+  const zone = WORLD_ZONES.find((row) => row.id === zoneId);
+  if (!zone || worldZoneInDevelopment(zone)) return false;
+  if (state.account.earnedAfkRegionIds?.includes(id2)) return true;
+  const targetIndex = WORLD_ZONES.findIndex((row) => row.id === zoneId);
+  const roster = [{ character: state.character, currentRegionId: state.currentRegionId, defeatedBossIds: state.defeatedBossIds, exploredRouteIds: state.exploredRouteIds }, ...state.otherCharacters ?? []];
+  return roster.some((entry2) => {
+    if (!entry2.character) return false;
+    const visitedIndex = WORLD_ZONES.findIndex((row) => row.id === entry2.currentRegionId);
+    if (visitedIndex >= targetIndex && !worldZoneInDevelopment(WORLD_ZONES[visitedIndex])) return true;
+    const personal = { ...state, character: entry2.character, defeatedBossIds: entry2.defeatedBossIds ?? [], exploredRouteIds: entry2.exploredRouteIds ?? [] };
+    return !regionTravelLockReason(personal, zone);
+  });
+}
+function recordAccountProgress(state) {
+  const slots2 = unlockedCharacterSlots(state);
+  const regions2 = REGION_AFK_MILESTONES.filter((id2) => accountRegionAfkUnlocked(state, id2));
+  const forgeMastery1050Earned = state.account.forgeMastery1050Earned === true || Number(state.account.unlockedCharacterSlots ?? 0) >= 4 || accountSkillLevel(state) >= 1050;
+  return { ...state, account: { ...state.account, unlockedCharacterSlots: slots2, forgeMastery1050Earned, earnedAfkRegionIds: [...regions2] } };
+}
+
+// ../apps/mobile/src/core/offline-cap.ts
+var BASE_OFFLINE_CAP_HOURS = 8;
+var FREE_OFFLINE_CAP_HOURS = 24;
+var MAX_OFFLINE_CAP_HOURS = 30;
+var OFFLINE_CAP_SECONDS = BASE_OFFLINE_CAP_HOURS * 60 * 60;
+function offlineCapBreakdown(state) {
+  const questMilestone = state.quests.some((q2) => q2.questId === "QST_005" && q2.status === "claimed");
+  const unlockedSlots = unlockedCharacterSlots(state);
+  const secondSlot = unlockedSlots >= 2;
+  const thirdSlot = unlockedSlots >= 3;
+  const guildMember = state.account.guildMember;
+  const firstBoss = state.defeatedBossIds.length > 0;
+  const benefits = accountEntitlementBenefits(state), vip = benefits.vip, vipPlus = benefits.vipPlus, supporter = benefits.supporter;
+  const sources = [
+    { id: "region_sunscar", name: "Unlock Sunscar", category: "progression", hours: accountRegionAfkUnlocked(state, "SUNSCAR") ? 2 : 0, earned: accountRegionAfkUnlocked(state, "SUNSCAR") },
+    { id: "quest_milestone", name: "Claim chapter 5", category: "progression", hours: questMilestone ? 2 : 0, earned: questMilestone },
+    { id: "first_boss", name: "Defeat first boss", category: "progression", hours: firstBoss ? 2 : 0, earned: firstBoss },
+    { id: "character_slot_2", name: "Unlock character slot #2", category: "progression", hours: secondSlot ? 2 : 0, earned: secondSlot },
+    { id: "guild", name: "Join a guild", category: "progression", hours: guildMember ? 2 : 0, earned: guildMember },
+    { id: "character_slot_3", name: "Unlock character slot #3", category: "progression", hours: thirdSlot ? 2 : 0, earned: thirdSlot },
+    { id: "region_frostmarch", name: "Unlock Frostmarch", category: "progression", hours: accountRegionAfkUnlocked(state, "FROSTMARCH") ? 2 : 0, earned: accountRegionAfkUnlocked(state, "FROSTMARCH") },
+    { id: "region_ashlands", name: "Unlock Ashlands", category: "progression", hours: accountRegionAfkUnlocked(state, "ASHLANDS") ? 2 : 0, earned: accountRegionAfkUnlocked(state, "ASHLANDS") },
+    { id: "vip", name: "VIP", category: "paid", hours: vip ? 2 : 0, earned: vip },
+    { id: "vip_plus", name: "VIP+", category: "paid", hours: vipPlus ? 2 : 0, earned: vipPlus },
+    { id: "supporter", name: "Supporter", category: "paid", hours: supporter ? 2 : 0, earned: supporter }
+  ];
+  const earnedHours = sources.reduce((sum, source) => sum + source.hours, 0), hours = Math.min(MAX_OFFLINE_CAP_HOURS, BASE_OFFLINE_CAP_HOURS + earnedHours);
+  return { baseHours: BASE_OFFLINE_CAP_HOURS, freeMaxHours: FREE_OFFLINE_CAP_HOURS, maxHours: MAX_OFFLINE_CAP_HOURS, hours, sources };
+}
+function offlineCapSeconds(state) {
+  return offlineCapBreakdown(state).hours * 60 * 60;
+}
+
 // ../apps/mobile/src/core/food-queue.ts
 var MAX_FOOD_BACKUPS = 4;
 var foodIds = new Set(ITEMS.filter((item) => item.type === "food" && (item.heal ?? 0) > 0).map((item) => item.id));
@@ -54502,7 +54772,10 @@ function activityQueueCrossRegionAllowed(state) {
 }
 function activityQueueSchedulingIssue(state, activity) {
   if (activity.kind === "exploration" && accountExplorationProgress(state)) return "Use Scouting to explore this route.";
-  if (activity.kind === "faith" || activity.kind === "alchemy" || activity.kind === "processing") return void 0;
+  if (activity.kind === "faith") return FAITH_TIERS.some((tier) => tier.id === activity.targetId) ? void 0 : "Queued Faith practice is no longer available.";
+  if (activity.kind === "alchemy") return alchemyRecipeDef(activity.targetId) ? void 0 : "Queued alchemy recipe is no longer available.";
+  if (activity.kind === "processing") return processingRecipeDef(activity.targetId) ? void 0 : "Queued processing recipe is no longer available.";
+  if (activity.kind === "combat" && MONSTERS.some((monster) => monster.id === activity.targetId && monster.boss)) return "Boss encounters cannot be queued.";
   const required = activityQueueRegion(activity);
   if (!required) return "This activity has no valid region. Choose a different activity.";
   if (required.id === state.currentRegionId) return void 0;
@@ -54639,11 +54912,12 @@ function queuedActivityReadiness(state, activity, allowAutoTravel = true, nowMs 
   if (activity.kind === "combat") {
     const monster = MONSTERS.find((row) => row.id === activity.targetId);
     if (!monster) return { ready: false, blocker: "Queued monster is no longer available." };
+    if (monster.boss) return { ready: false, blocker: "Boss encounters cannot be queued." };
     if (encounterLockRequirement(state, monster)) return { ready: false, blocker: `${monster.name} is not unlocked yet.` };
     const locationIssue2 = activityQueueLocationIssue(state, activity, allowAutoTravel);
     if (locationIssue2) return { ready: false, blocker: locationIssue2 };
     const recovery = state.character.activityQueueCombatRecovery;
-    if (recovery?.needsHealing && state.character.currentHp <= 1) return { ready: false, blocker: "Heal before resuming queued combat." };
+    if (state.character.currentHp <= 1) return { ready: false, blocker: "Heal before resuming queued combat." };
     if (recovery && recovery.minimumFood > 0) {
       const food = queuedFoodQuantity(state.character, state.inventory.stacks);
       if (food < recovery.minimumFood) return { ready: false, blocker: `Restock equipped food (${recovery.minimumFood} required) before queued combat.` };
@@ -54661,6 +54935,7 @@ function queuedActivityReadiness(state, activity, allowAutoTravel = true, nowMs 
   if (activity.kind === "exploration") {
     const route = EXPLORATION_ROUTES.find((row) => row.id === activity.targetId);
     if (!route) return { ready: false, blocker: "Queued exploration route is no longer available." };
+    if (accountExplorationProgress(state)) return { ready: false, blocker: "Use Scouting to explore this route." };
     const locationIssue2 = activityQueueLocationIssue(state, activity, allowAutoTravel);
     if (locationIssue2) return { ready: false, blocker: locationIssue2 };
     if (state.character.level < route.requiredLevel) return { ready: false, blocker: `Reach character level ${route.requiredLevel} for ${route.name}.` };
@@ -54671,12 +54946,16 @@ function queuedActivityReadiness(state, activity, allowAutoTravel = true, nowMs 
     return { ready: true, blocker: void 0 };
   }
   if (activity.kind === "alchemy") {
-    const availability = alchemyAvailability(state, activity.targetId, activity.craftBatchCount ?? 1);
-    return availability.ready ? { ready: true, blocker: void 0 } : { ready: false, blocker: availability.reason };
+    const count = activity.craftBatchCount ?? 1, availability = alchemyAvailability(state, activity.targetId, count);
+    if (!availability.ready) return { ready: false, blocker: availability.reason };
+    const capacity = alchemyRunCapacity(state, activity.targetId, offlineCapSeconds(state));
+    return count <= capacity.availableBatches ? { ready: true } : { ready: false, blocker: "Selected brew count exceeds available AFK time." };
   }
   if (activity.kind === "processing") {
-    const availability = processingAvailability(state, activity.targetId, activity.craftBatchCount ?? 1, true, nowMs);
-    return availability.ready ? { ready: true, blocker: void 0 } : { ready: false, blocker: availability.reason };
+    const count = activity.craftBatchCount ?? 1, availability = processingAvailability(state, activity.targetId, count, true, nowMs);
+    if (!availability.ready) return { ready: false, blocker: availability.reason };
+    const capacity = processingRunCapacity(state, activity.targetId, offlineCapSeconds(state), true, nowMs);
+    return count <= capacity.availableBatches ? { ready: true } : { ready: false, blocker: "Selected processing count exceeds available AFK time." };
   }
   const gather = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
   if (!gather) return { ready: false, blocker: "Queued gathering activity is no longer available." };
@@ -54723,7 +55002,7 @@ function activityCanAdvanceCondition(state, condition) {
   }
   return false;
 }
-function activityQueueHandoffStatus(state) {
+function activityQueueHandoffStatus(state, nowMs = Date.now()) {
   const queue = normalizeActivityQueue(state.character?.activityQueue, activityQueueCapacity(state)), next = queue[0], character = state.character, activity = state.activity;
   const rule = character?.activeIdleRuleIdV40 ? character.idleRulesV40?.find((row) => row.id === character.activeIdleRuleIdV40) : void 0;
   const nonSafetyApplicable = rule?.conditions.some((condition) => condition.kind !== "food_below" && condition.kind !== "free_slots_below" && activityCanAdvanceCondition(state, condition)) ?? false;
@@ -54733,7 +55012,7 @@ function activityQueueHandoffStatus(state) {
   const finiteReservation = activity?.kind === "alchemy" || activity?.kind === "faith" || activity?.kind === "processing";
   const sources = [queueGoal ? activityQueueGoalLabel(queueGoal) : void 0, huntGoal?.label, finiteReservation ? "Reserved work complete" : void 0, !completed && nonSafetyApplicable ? rule?.name : void 0].filter(Boolean);
   const safetyEnabled = !!rule && (rule.stopIfOutOfFood || rule.stopIfRewardsWouldOverflow || rule.conditions.some((condition) => condition.enabled && (condition.kind === "food_below" || condition.kind === "free_slots_below")));
-  const readiness = queuedActivityReadiness(state, next);
+  const readiness = queuedActivityReadiness(state, next, true, nowMs);
   return { armed: !!activity && !!next && !completed && (!!queueGoal || !!huntGoal || finiteReservation || nonSafetyApplicable), sourceLabel: sources.join(" + ") || void 0, nextLabel: next ? activityQueueLabel(next) : void 0, safetyEnabled, nextReady: readiness.ready, nextBlocker: readiness.blocker };
 }
 
@@ -55040,239 +55319,6 @@ function normalizeQuickNavDestinations(value) {
     used.add(next);
     return next;
   });
-}
-
-// ../apps/mobile/src/core/class-skills.ts
-init_meal_buffs();
-init_progression();
-
-// ../apps/mobile/src/core/combat-xp-curve-v2.ts
-var COMBAT_LEVEL_CAP_V2 = 60;
-var F = [0, 0, 1e3, 3816, 9064, 17272, 28912, 44432, 64240, 88728, 118272, 153232, 198011, 254172, 323339, 407250, 507696, 626568, 765834, 927525, 1113752, 1326712, 1568669, 1841951, 2148946, 2492139, 2874073, 3297347, 3764636, 4278665, 4842232, 5458206, 6129505, 6859139, 7650142, 8505609, 9428736, 10422726, 11490881, 12636535, 13863122, 15174077, 16572898, 18063178, 19648542, 21332676, 23119293, 25012203, 27015240, 29132336, 31367408, 33724470, 36207557, 38820799, 41568347, 44454410, 47483251, 50659193, 53986618, 57469869, 61113440];
-function combatLevelFromXpV2(xp) {
-  if (!(xp >= 0)) return 1;
-  let level = 1;
-  while (level < COMBAT_LEVEL_CAP_V2 && F[level + 1] <= xp) level++;
-  return level;
-}
-function combatXpProgressV2(xp) {
-  const level = combatLevelFromXpV2(xp), maxed = level === COMBAT_LEVEL_CAP_V2;
-  const floor = F[level], next = maxed ? floor : F[level + 1];
-  const current = maxed ? 0 : Math.max(0, xp - floor), need = maxed ? 0 : next - floor;
-  return { level, xp, current, need, maxed, ratio: maxed ? 1 : need > 0 ? Math.min(1, current / need) : 0 };
-}
-
-// ../apps/mobile/src/core/class-skills.ts
-var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
-var CLASS_DRILL_BASE_XP = 24;
-var normalizeTrainingFocus = (v) => v === "primary" || v === "secondary" ? v : "balanced";
-function normalizeClassSkills(id2, raw2) {
-  const rows3 = Array.isArray(raw2) ? raw2 : [];
-  return classSkillsFor(id2).map((d) => {
-    const entry2 = rows3.find((r) => r?.skillId === d.id);
-    const xp = typeof entry2?.xp === "number" && Number.isFinite(entry2.xp) ? Math.max(0, Math.min(MAX_CLASS_SKILL_XP, Math.floor(entry2.xp))) : 0;
-    return { skillId: d.id, xp, level: classCombatSkillLevelFromXp(xp) };
-  });
-}
-var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
-function awardCombatClassXp(c, kills, perKill, _firstFocus, firstMultiplier, averageMultiplier) {
-  kills = Number.isFinite(kills) ? Math.floor(kills) : 0;
-  if (kills <= 0 || !Number.isFinite(perKill) || perKill <= 0) return { character: c, awards: characterClassSkills(c).map((s) => ({ skillId: s.skillId, xp: 0 })) };
-  const totalPool = kills * perKill;
-  const result = awardClassSkillXp(c, totalPool);
-  return { character: result.character, awards: result.awards };
-}
-function normalizeClassDrills(raw2) {
-  if (!raw2 || !Number.isSafeInteger(raw2.lastClaimAtMs) || raw2.lastClaimAtMs < 0) return void 0;
-  return { lastClaimAtMs: raw2.lastClaimAtMs, progressMs: Math.min(59999, Math.max(0, Math.floor(Number(raw2.progressMs) || 0))), focus: normalizeTrainingFocus(raw2.focus), xpPerDrill: Math.max(CLASS_DRILL_BASE_XP, Math.min(120, Number(raw2.xpPerDrill) || CLASS_DRILL_BASE_XP)) };
-}
-function trainingFocusShares(focus) {
-  return focus === "primary" ? [0.75, 0.25] : focus === "secondary" ? [0.25, 0.75] : [0.5, 0.5];
-}
-function awardClassSkillXp(c, pool, _focus) {
-  const shares = trainingFocusShares("balanced"), remainders = { ...c.classSkillRemainders ?? {} };
-  if (!Number.isFinite(pool)) pool = 0;
-  const awards = [];
-  const classSkills = characterClassSkills(c).map((s, i) => {
-    const prior = Number.isFinite(remainders[s.skillId]) ? Math.max(0, Math.min(0.999999, remainders[s.skillId])) : 0;
-    const amount = Math.max(0, pool) * shares[i] + prior;
-    const whole = Math.floor(amount + 1e-9), gain = Math.min(MAX_CLASS_SKILL_XP - s.xp, whole);
-    remainders[s.skillId] = s.xp + gain >= MAX_CLASS_SKILL_XP ? 0 : Math.max(0, amount - whole);
-    awards.push({ skillId: s.skillId, xp: gain });
-    return { ...s, xp: s.xp + gain, level: classCombatSkillLevelFromXp(s.xp + gain) };
-  });
-  return { character: { ...c, classSkills, classSkillRemainders: remainders }, awards };
-}
-function characterClassEffects(c) {
-  const [a, b] = characterClassSkills(c).map((s) => (s.level - 1) / 99);
-  const base = { attack: 1, hp: 1, defense: 1, accuracy: 0, evasion: 0, haste: 0, ward: 0, penetration: 0, potency: 0, classHealing: 1 };
-  switch (c.classId) {
-    case "IRONWARDEN":
-      return { ...base, defense: 1 + 0.08 * a, ward: 0.05 * b };
-    case "BASTION":
-      return { ...base, defense: 1 + 0.1 * a, ward: 0.06 * b };
-    case "DREADGUARD":
-      return { ...base, attack: 1 + 0.07 * a, ward: 0.05 * b };
-    case "DAWNKEEPER":
-      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.1 * a, hp: 1 + 0.06 * b, ward: 0.04 * b };
-    case "WAYFINDER":
-      return { ...base, attack: 1 + 0.07 * a, accuracy: 0.04 * b, haste: 0.02 * b };
-    case "RAVAGER":
-      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, penetration: 0.05 * b };
-    case "HEXWEAVER":
-      return { ...base, attack: 1 + 0.07 * a + 0.02 * b, potency: 0.05 * b };
-    case "KNIFE_DANCER":
-      return { ...base, attack: 1 + 0.03 * a, haste: 0.04 * a, accuracy: 0.03 * b, evasion: 0.06 * b };
-    case "STONECALLER":
-      return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.08 * a, defense: 1 + 0.08 * b, ward: 0.03 * b };
-  }
-  return base;
-}
-function settleClassDrills(state, now, capSeconds) {
-  const c = state.character, drill = normalizeClassDrills(c?.classTraining);
-  const empty2 = { xp: 0, gold: 0, kills: 0, items: [], elapsedSeconds: 0 };
-  if (!c || !drill || !Number.isFinite(now) || now <= drill.lastClaimAtMs) return { state, reward: empty2 };
-  const rawSpeed = mealSpeedFactor(c, "noncombat");
-  const speed = Number.isFinite(rawSpeed) && rawSpeed > 0 ? rawSpeed : 1;
-  const elapsed = Math.min(Math.max(0, Number.isFinite(capSeconds) ? capSeconds : 0) * 1e3, now - drill.lastClaimAtMs);
-  const total = elapsed * speed + drill.progressMs, actions = Math.floor(total / 6e4);
-  let character = c;
-  const awards = {};
-  const apply = (count) => {
-    if (!count) return;
-    const earned = awardClassSkillXp(character, drill.xpPerDrill * count);
-    character = earned.character;
-    for (const a of earned.awards) awards[a.skillId] = (awards[a.skillId] ?? 0) + a.xp;
-  };
-  let completed = characterClassSkills(c).every((s) => s.level === 100) ? 0 : Math.min(1, actions);
-  apply(completed);
-  const shares = trainingFocusShares("balanced");
-  const remainingToCap = Math.max(...characterClassSkills(character).map((s, i) => Math.max(0, Math.ceil((MAX_CLASS_SKILL_XP - s.xp - (character.classSkillRemainders?.[s.skillId] ?? 0)) / (drill.xpPerDrill * shares[i])))));
-  const rest = Math.min(Math.max(0, actions - completed), remainingToCap);
-  apply(rest);
-  completed += rest;
-  const capped = characterClassSkills(character).every((s) => s.level === 100);
-  character = { ...character, classTraining: capped ? void 0 : { ...drill, lastClaimAtMs: now, progressMs: Math.floor(total % 6e4), focus: "balanced" } };
-  const qualified = capped ? Math.max(0, Math.min(elapsed, (completed * 6e4 - drill.progressMs) / speed)) : elapsed;
-  return { state: { ...state, character }, reward: { ...empty2, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds: Math.floor(qualified / 1e3), trainingActions: completed, classSkillXp: Object.entries(awards).map(([skillId, xp]) => ({ skillId, xp })) } };
-}
-function combinedClassCombatSkillProgress(c) {
-  const xp = characterClassSkills(c).reduce((sum, s) => sum + Math.max(0, s.xp), 0);
-  return combatXpProgressV2(xp);
-}
-
-// ../apps/mobile/src/core/account-roster.ts
-init_progression();
-
-// ../apps/mobile/src/core/character-world-progress.ts
-var COMPLETED = /* @__PURE__ */ new Set(["complete", "claimed"]);
-function hasCompletedQuest(entry2, questId) {
-  return entry2.quests.some((quest) => quest.questId === questId && COMPLETED.has(quest.status));
-}
-function snapshotCharacterWorldProgress(state) {
-  return {
-    outOfCombatSinceMs: state.outOfCombatSinceMs,
-    outOfCombatRegenRemainder: state.outOfCombatRegenRemainder,
-    unlockedMonsterIds: [...state.unlockedMonsterIds],
-    exploredRouteIds: [...state.exploredRouteIds ?? []],
-    defeatedBossIds: [...state.defeatedBossIds]
-  };
-}
-function legacyWorldProgress(entry2) {
-  const routes = /* @__PURE__ */ new Set();
-  const region = entry2.currentRegionId;
-  const inSunscar = region === "SUNSCAR" || region === "SAFFRON_GATE" || region === "SCORCHWIND_FLATS" || region === "MIRAGE_BASIN" || region === "TYRANTS_CROWN";
-  const inFrostmarch = region === "FROSTMARCH" || region === "THAWGATE" || region === "WHITEPINE_REACH" || region === "SHIVERLAKE" || region === "WYRMSPINE";
-  if (hasCompletedQuest(entry2, "QST_003") || ["OLD_MINES", "KINGS_ROAD"].includes(region) || inSunscar || inFrostmarch) routes.add("SCOUT_IRONWOOD");
-  if (["KINGS_ROAD"].includes(region) || inSunscar || inFrostmarch || ["QST_012", "QST_013", "QST_014"].some((id2) => hasCompletedQuest(entry2, id2))) routes.add("SCOUT_OLD_MINES");
-  if (inSunscar || inFrostmarch || hasCompletedQuest(entry2, "QST_010")) routes.add("SCOUT_KINGS_ROAD");
-  if (inFrostmarch) routes.add("SCOUT_SUNSCAR");
-  const defeatedBossIds = hasCompletedQuest(entry2, "QST_014") ? ["FALLEN_KNIGHT"] : [];
-  const unlocked = /* @__PURE__ */ new Set(["MOSS_RAT"]);
-  for (const quest of QUESTS) {
-    if (quest.kind === "kills" && quest.targetId && hasCompletedQuest(entry2, quest.id)) unlocked.add(quest.targetId);
-  }
-  for (const route of EXPLORATION_ROUTES) {
-    if (routes.has(route.id) && route.unlockMonsterId) unlocked.add(route.unlockMonsterId);
-  }
-  return { unlockedMonsterIds: [...unlocked], exploredRouteIds: [...routes], defeatedBossIds };
-}
-function restoreCharacterWorldProgress(entry2) {
-  const legacy = legacyWorldProgress(entry2);
-  return {
-    outOfCombatSinceMs: entry2.outOfCombatSinceMs,
-    outOfCombatRegenRemainder: entry2.outOfCombatRegenRemainder,
-    unlockedMonsterIds: Array.isArray(entry2.unlockedMonsterIds) ? [...entry2.unlockedMonsterIds] : legacy.unlockedMonsterIds,
-    exploredRouteIds: Array.isArray(entry2.exploredRouteIds) ? [...entry2.exploredRouteIds] : legacy.exploredRouteIds,
-    defeatedBossIds: Array.isArray(entry2.defeatedBossIds) ? [...entry2.defeatedBossIds] : legacy.defeatedBossIds
-  };
-}
-
-// ../apps/mobile/src/core/account-roster.ts
-var MAX_NEW_ACCOUNT_CHARACTERS = 3;
-var CHARACTER_SLOT_THRESHOLDS = [0, 250, 800];
-var REGION_AFK_MILESTONES = ["SUNSCAR", "FROSTMARCH", "ASHLANDS"];
-var ENABLED_SKILLS = /* @__PURE__ */ new Set(["mining", "woodcutting", "fishing", "smithing", "cooking", "herbalism", "alchemy", "exploration", "tailoring", "enchanting", "faith", "forge"]);
-var safeLevel = (row) => typeof row?.xp === "number" && Number.isFinite(row.xp) && row.xp >= 0 ? levelFromXp(row.xp) : 1;
-function characterSkillTotal(skills, character) {
-  const ordinary = /* @__PURE__ */ new Set();
-  let total = 0;
-  for (const s of skills) {
-    if (ENABLED_SKILLS.has(s.skillId) && !ordinary.has(s.skillId)) {
-      ordinary.add(s.skillId);
-      total += safeLevel(s);
-    }
-  }
-  if (character) total += combinedClassCombatSkillProgress(character).level;
-  return total;
-}
-function accountSkillLevel(state) {
-  if (!state.character) return 0;
-  const exploration = accountExplorationProgress(state);
-  const faith = state.account.faithProgress;
-  const sharedFaith = faith?.version === 1 && Number.isSafeInteger(faith.earnedXp) && faith.earnedXp >= 0 ? faith : void 0;
-  const personal = (skills, character) => characterSkillTotal(skills.filter((s) => !(exploration && s.skillId === "exploration") && !(sharedFaith && s.skillId === "faith")), character);
-  let total = personal(state.skills, state.character);
-  for (const entry2 of state.otherCharacters ?? []) total += personal(entry2.skills, entry2.character);
-  if (exploration) total += safeLevel(exploration);
-  if (sharedFaith) total += safeLevel({ xp: sharedFaith.earnedXp });
-  return total;
-}
-function accountCharacters(state) {
-  return [{ character: state.character }, ...state.otherCharacters ?? []].filter((entry2) => entry2.character);
-}
-function occupiedCharacterRoles(state) {
-  const occupied = new Set(accountCharacters(state).map((entry2) => CLASSES.find((def) => def.id === entry2.character.classId)?.role).filter((role) => !!role));
-  return ["Tank", "Damage", "Support"].filter((role) => occupied.has(role));
-}
-function unlockedCharacterSlots(state) {
-  const saved = Number(state.account.unlockedCharacterSlots ?? 0), earned = Number.isFinite(saved) ? Math.max(0, Math.floor(saved)) : 0;
-  const shared = accountExplorationProgress(state);
-  const slotTotal = accountSkillLevel(state);
-  const threshold = CHARACTER_SLOT_THRESHOLDS.filter((n) => n <= slotTotal).length;
-  return Math.min(5, Math.max(accountCharacters(state).length, shared?.retainedSlots ?? 1, Math.min(MAX_NEW_ACCOUNT_CHARACTERS, Math.max(1, earned, threshold))));
-}
-var MILESTONE_ZONE_ID = { SUNSCAR: "SAFFRON_GATE", FROSTMARCH: "THAWGATE" };
-function accountRegionAfkUnlocked(state, id2) {
-  const zoneId = MILESTONE_ZONE_ID[id2] ?? id2;
-  const zone = WORLD_ZONES.find((row) => row.id === zoneId);
-  if (!zone || worldZoneInDevelopment(zone)) return false;
-  if (state.account.earnedAfkRegionIds?.includes(id2)) return true;
-  const targetIndex = WORLD_ZONES.findIndex((row) => row.id === zoneId);
-  const roster = [{ character: state.character, currentRegionId: state.currentRegionId, defeatedBossIds: state.defeatedBossIds, exploredRouteIds: state.exploredRouteIds }, ...state.otherCharacters ?? []];
-  return roster.some((entry2) => {
-    if (!entry2.character) return false;
-    const visitedIndex = WORLD_ZONES.findIndex((row) => row.id === entry2.currentRegionId);
-    if (visitedIndex >= targetIndex && !worldZoneInDevelopment(WORLD_ZONES[visitedIndex])) return true;
-    const personal = { ...state, character: entry2.character, defeatedBossIds: entry2.defeatedBossIds ?? [], exploredRouteIds: entry2.exploredRouteIds ?? [] };
-    return !regionTravelLockReason(personal, zone);
-  });
-}
-function recordAccountProgress(state) {
-  const slots2 = unlockedCharacterSlots(state);
-  const regions2 = REGION_AFK_MILESTONES.filter((id2) => accountRegionAfkUnlocked(state, id2));
-  const forgeMastery1050Earned = state.account.forgeMastery1050Earned === true || Number(state.account.unlockedCharacterSlots ?? 0) >= 4 || accountSkillLevel(state) >= 1050;
-  return { ...state, account: { ...state.account, unlockedCharacterSlots: slots2, forgeMastery1050Earned, earnedAfkRegionIds: [...regions2] } };
 }
 
 // ../apps/mobile/src/core/gem-pouch.ts
@@ -60102,11 +60148,9 @@ function recordFallenKnightWeeklyVictory(state, nowMs) {
 function beginAlchemyBatch(state, recipeId, nowMs, batches) {
   const ready = finishClassDrills(state, nowMs);
   if (batches === void 0) return startAlchemyUntilLimited(ready, recipeId, nowMs, offlineCapSeconds(ready));
-  const status = alchemyAvailability(ready, recipeId, 1);
+  const status = alchemyRunCapacity(ready, recipeId, offlineCapSeconds(ready));
   if (!status.ready) throw new Error(status.reason);
-  const cycle = professionActionPace(ready, status.recipe, "batch").cycleSeconds;
-  const capacity = Math.min(status.maxBatches, Math.floor(offlineCapSeconds(ready) / cycle));
-  if (!Number.isSafeInteger(batches) || batches < 1 || batches > capacity) throw new Error("Selected brew count exceeds available materials, Gold or AFK time.");
+  if (!Number.isSafeInteger(batches) || batches < 1 || batches > status.availableBatches) throw new Error("Selected brew count exceeds available materials, Gold or AFK time.");
   return startAlchemyBatch(ready, recipeId, batches, nowMs);
 }
 function beginProcessingBatch(state, recipeId, nowMs, batches) {
@@ -60131,10 +60175,6 @@ function withCompanionUnlocks(reward3, before, after) {
   const companionUnlocks = companionUnlocksBetween(before, after);
   return companionUnlocks.length ? { ...reward3, companionUnlocks } : reward3;
 }
-var BASE_OFFLINE_CAP_HOURS = 8;
-var FREE_OFFLINE_CAP_HOURS = 24;
-var MAX_OFFLINE_CAP_HOURS = 30;
-var OFFLINE_CAP_SECONDS = BASE_OFFLINE_CAP_HOURS * 60 * 60;
 var COMBAT_SPEED_MIN = 0.68;
 var COMBAT_SPEED_MAX = 1.3;
 var COMBAT_TIME_SCALE = 1.16;
@@ -60151,33 +60191,6 @@ var OUT_OF_COMBAT_REGEN_INTERVAL_MS = 5 * 60 * 1e3;
 var OUT_OF_COMBAT_REGEN_FRACTION = 0.02;
 var OUT_OF_COMBAT_REGEN_FRACTION_PER_MINUTE = OUT_OF_COMBAT_REGEN_FRACTION / 5;
 var GATHER_TIME_SCALE = 1.25;
-function offlineCapBreakdown(state) {
-  const questMilestone = state.quests.some((q2) => q2.questId === "QST_005" && q2.status === "claimed");
-  const unlockedSlots = unlockedCharacterSlots(state);
-  const secondSlot = unlockedSlots >= 2;
-  const thirdSlot = unlockedSlots >= 3;
-  const guildMember = state.account.guildMember;
-  const firstBoss = state.defeatedBossIds.length > 0;
-  const benefits = accountEntitlementBenefits(state), vip = benefits.vip, vipPlus = benefits.vipPlus, supporter = benefits.supporter;
-  const sources = [
-    { id: "region_sunscar", name: "Unlock Sunscar", category: "progression", hours: accountRegionAfkUnlocked(state, "SUNSCAR") ? 2 : 0, earned: accountRegionAfkUnlocked(state, "SUNSCAR") },
-    { id: "quest_milestone", name: "Claim chapter 5", category: "progression", hours: questMilestone ? 2 : 0, earned: questMilestone },
-    { id: "first_boss", name: "Defeat first boss", category: "progression", hours: firstBoss ? 2 : 0, earned: firstBoss },
-    { id: "character_slot_2", name: "Unlock character slot #2", category: "progression", hours: secondSlot ? 2 : 0, earned: secondSlot },
-    { id: "guild", name: "Join a guild", category: "progression", hours: guildMember ? 2 : 0, earned: guildMember },
-    { id: "character_slot_3", name: "Unlock character slot #3", category: "progression", hours: thirdSlot ? 2 : 0, earned: thirdSlot },
-    { id: "region_frostmarch", name: "Unlock Frostmarch", category: "progression", hours: accountRegionAfkUnlocked(state, "FROSTMARCH") ? 2 : 0, earned: accountRegionAfkUnlocked(state, "FROSTMARCH") },
-    { id: "region_ashlands", name: "Unlock Ashlands", category: "progression", hours: accountRegionAfkUnlocked(state, "ASHLANDS") ? 2 : 0, earned: accountRegionAfkUnlocked(state, "ASHLANDS") },
-    { id: "vip", name: "VIP", category: "paid", hours: vip ? 2 : 0, earned: vip },
-    { id: "vip_plus", name: "VIP+", category: "paid", hours: vipPlus ? 2 : 0, earned: vipPlus },
-    { id: "supporter", name: "Supporter", category: "paid", hours: supporter ? 2 : 0, earned: supporter }
-  ];
-  const earnedHours = sources.reduce((sum, source) => sum + source.hours, 0), hours = Math.min(MAX_OFFLINE_CAP_HOURS, BASE_OFFLINE_CAP_HOURS + earnedHours);
-  return { baseHours: BASE_OFFLINE_CAP_HOURS, freeMaxHours: FREE_OFFLINE_CAP_HOURS, maxHours: MAX_OFFLINE_CAP_HOURS, hours, sources };
-}
-function offlineCapSeconds(state) {
-  return offlineCapBreakdown(state).hours * 60 * 60;
-}
 function newGame(nowMs) {
   return {
     version: 6,
@@ -60377,8 +60390,10 @@ function startNextQueuedActivity(state, nowMs, boundaryReview, soloTree) {
   const previousKind = state.activity?.kind;
   if (state.activity?.queueGoalCompletedAtMs !== void 0 && state.activity.kind !== "combat" && state.character?.activityQueueCombatRecovery) {
     const before = state.activity;
-    state = claimActivity(state, nowMs, boundaryReview).state;
-    if (boundaryReview && state.activity && (state.activity.kind !== before.kind || state.activity.targetId !== before.targetId || state.activity.startedAtMs !== before.startedAtMs)) return state;
+    const queuedBefore = normalizeActivityQueue(state.character?.activityQueue, activityQueueCapacity(state)).length;
+    state = claimActivity(state, nowMs, boundaryReview, void 0, soloTree).state;
+    const queuedAfter = normalizeActivityQueue(state.character?.activityQueue, activityQueueCapacity(state)).length;
+    if (queuedAfter < queuedBefore || state.activity && (state.activity.kind !== before.kind || state.activity.targetId !== before.targetId || state.activity.startedAtMs !== before.startedAtMs)) return state;
     state = { ...state, activity: null };
   }
   return tryStartNextQueuedActivity(state, nowMs, true, 0, true, boundaryReview, previousKind, soloTree);

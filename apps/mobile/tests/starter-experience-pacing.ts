@@ -1,3 +1,5 @@
+import {characterTotalXpAtLevel} from '../src/core/progression';
+import {itemDef} from '../src/content/items';
 import {tutorialFirstArmorPlan,tutorialFirstArmorRecipe} from '../src/core/first-session-tutorial-visual';
 import {RECIPES} from '../src/content/skills';
 import {createCharacter,newGame,refreshQuests,startGathering,claimActivity} from '../src/core/game';
@@ -111,7 +113,15 @@ for(const cls of CLASSES){
  const claimed=claimEquipmentCraft(queued.state,queued.job.id,queued.job.completesAtMs+1,.5);
  let ready=claimed.state;
  if(ready.bank.stacks.some(row=>row.instanceId===claimed.instance.id))ready=moveCraftedGearInstance(ready,claimed.instance.id,'inventory');
- const equipped= equipCraftedGearInstance(ready,claimed.instance.id);
+ // Crafting is available at level 1; wearing the authored piece may require level 2.
+ const wearLevel=itemDef(first.output.itemId).requiredLevel??1;
+ if(ready.character!.level<wearLevel){
+  let rejected=false;
+  try{equipCraftedGearInstance(ready,claimed.instance.id);}catch(error){rejected=String(error).includes('Requires level '+wearLevel);}
+  ok(rejected,'The exact copy respects its authored wear level: '+cls.id);
+  ready={...ready,character:{...ready.character!,level:wearLevel,xp:characterTotalXpAtLevel(wearLevel)}};
+ }
+ const equipped=equipCraftedGearInstance(ready,claimed.instance.id);
  ok(Object.values(equipped.character!.equipment).includes(first.output.itemId),'First EQ2 armor equips: '+cls.id);
  ok(Object.values(equipped.character!.equipmentInstanceIds??{}).includes(claimed.instance.id),'Exact copy ID survives equip: '+cls.id);
  ok(auditCraftedGearOwnership(equipped).consistent,'Starter armor custody is consistent: '+cls.id);

@@ -1,4 +1,5 @@
 import {SCOUTING_2_UI_CUTOVER_RELEASED} from './exploration-scouting-cutover-ui-review';
+import {accountExplorationProgress} from './account-exploration-progress';
 import {QUESTS,QuestDef} from '../content/quests';
 import {MONSTERS} from '../content/monsters';
 import {WORLD_ZONES} from '../content/world-map';
@@ -40,7 +41,7 @@ export function journalEntries(state:GameState,filter:JournalFilter,query:string
   const search=query.trim().toLowerCase();
   const hasCurrent=state.quests.some(quest=>quest.status==='active'||quest.status==='complete'),nextLocked=state.quests.find(quest=>quest.status==='locked')?.questId;
   return QUESTS.flatMap((original,index)=>{
-    const def=scoutingJournalCopy(original);
+    const def=scoutingJournalCopy(original,SCOUTING_2_UI_CUTOVER_RELEASED||!!accountExplorationProgress(state));
     const quest=state.quests.find(item=>item.questId===def.id);
     if(!quest)return [];
     const matches=filter==='boss'?def.kind==='boss':filter==='all'||(filter==='current'?quest.status==='active'||quest.status==='complete'||(!hasCurrent&&quest.questId===nextLocked):quest.status===filter);

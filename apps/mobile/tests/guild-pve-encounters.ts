@@ -151,3 +151,14 @@ assert.deepEqual(guildPveView(weeklyFrost,frostNow).milestones.map(m=>[m.gold,m.
 assert.equal(guildPveView(weeklyFrost,frostNow).attemptsRemaining,3);
 assert.equal(guildPveView({...weeklyFrost,attemptsUsed:3},frostNow).canContribute,false);
 assert.equal(guildPveActivitySummary('event',weeklyFrost.startsAt,true).includes('Three attempts per account'),true);
+
+import {parseGuildPveBoard,parseGuildPveTreasury} from '../src/core/guild-pve-encounters';
+function rejectsRaidPayload(fn:()=>unknown){let rejected=false;try{fn()}catch{rejected=true}assert.equal(rejected,true);}
+assert.deepEqual(parseGuildPveBoard([]),[]);
+assert.deepEqual(parseGuildPveBoard([row]),[row]);
+assert.deepEqual(parseGuildPveBoard([{...row,eventId:null,nextAttemptResolvesAt:null,lastAttemptDamage:null}]),[row]);
+for(const invalid of [null,{},[null],[row,row],[{...row,kind:'unknown'}],[{...row,claimed:null}],[{...row,claimed:{}}],[{...row,eligible:'true'}],[{...row,maxHp:0}],[{...row,damage:NaN}],[{...row,attemptCap:Infinity}],[{...row,eventId:42}],[{...row,startsAt:'invalid'}],[{...row,nextAttemptResolvesAt:'invalid'}]])rejectsRaidPayload(()=>parseGuildPveBoard(invalid));
+const validTreasury={gold:10,materials:{MOSS_FIBER:5},guildXp:50};
+assert.deepEqual(parseGuildPveTreasury(validTreasury),validTreasury);
+for(const invalid of [null,[],{}, {...validTreasury,gold:null},{...validTreasury,materials:null},{...validTreasury,materials:[]},{...validTreasury,materials:{MOSS_FIBER:'5'}},{...validTreasury,guildXp:Infinity}])rejectsRaidPayload(()=>parseGuildPveTreasury(invalid));
+console.log('PASS guild raid RPC payload safety');

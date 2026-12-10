@@ -56,7 +56,7 @@ for(const total of [0,1,2,29,30,31,399,1000000,987654321]){
   assert.equal(partition(total,count).reduce((a,b)=>a+b,0),total);
  }
 }
-assert.ok(reader.includes("membership.account_id+':'+membership.guild_id+':'+(characterId??'unknown')") && reader.includes('await myGuild()'), 'Prefetch cache must remain membership-verified and character-scoped');
+assert.ok(reader.includes("membership.account_id+':'+membership.guild_id+':'+(characterId??'unknown')") && reader.includes('await myGuild(!force)'), 'Prefetch cache must remain membership-verified and character-scoped; forced reads cannot join passive membership checks');
 assert.ok(guild.includes('prefetchGuildPveBoard(raidCharacterId)') && guild.includes("onlineSection!=='Home'"), 'Warm raid data only on Guild Home');
 assert.ok(board.includes('treasuryLastRead.current<60000') && board.includes('treasuryRead.current'), 'Treasury requests must be throttled and singleflight');
 assert.ok(theater.includes('arenaHeight=Math.max') && theater.includes('fontScale>=1.4') && screen.includes('frostfall_wide_v2.webp'), 'Responsive arena and seasonal asset');

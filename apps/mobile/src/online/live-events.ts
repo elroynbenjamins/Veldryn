@@ -25,6 +25,9 @@ export async function fetchActiveEventRuntime(nowMs=Date.now(),authoritativeSche
     // PostgREST projects only fields this caller consumes; leave the legacy RPC and ordering intact.
     const supabase=client;
     const query=supabase.rpc('visible_live_events').select('event_id,starts_at,ends_at,grace_ends_at,claim_ends_at,priority,modules');
+    // Keep the wire credential equal to the singleflight key even if Auth
+    // refreshes or switches accounts before PostgREST sends the request.
+    query.setHeader('Authorization','Bearer '+session.access_token);
     // Match load_online_game_server_v1: undated entries do not own an online gameplay window.
     const {data,error}=await (authoritativeSchedule?query.not('starts_at','is',null).not('ends_at','is',null):query).limit(1);
     if(error)throw error;

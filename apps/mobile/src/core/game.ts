@@ -261,6 +261,11 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
   }
 }
 
+/** Only the active solo hunt uses its frozen allocation. Other modes keep their own stat authority. */
+export function soloHuntEffectiveStats(state:GameState,targetId=state.activity?.targetId){
+ return effectiveStats(state,state.activity?.kind==='combat'&&state.activity.targetId===targetId?soloHuntTreeEffectsV2(state):undefined);
+}
+
 export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameState{
   if(!state.character||state.activity?.kind==='combat'||!Number.isFinite(nowMs))return state;
   const maxHp=effectiveStats(state).hp,currentHp=Math.max(1,Math.min(maxHp,state.character.currentHp));

@@ -305,7 +305,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'faith_blessing':{
    state=updateFaithPreference(state,'blessing',text(a,'id'));
    // Switching off an HP blessing may lower maximum HP. Never leave current HP above it.
-   if(state.character)state.character.currentHp=Math.min(state.character.currentHp,game.effectiveStats(state).hp);
+   if(state.character)state.character.currentHp=Math.min(state.character.currentHp,game.soloHuntEffectiveStats(state).hp);
    break;
   }
   case 'faith_favorite':state=updateFaithPreference(state,'favorite',text(a,'id'),a.enabled===true);break;
@@ -460,7 +460,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
    state=equipCraftedGearInstance(state,text(a,'instanceId',180));
    // The previous hunt interval was settled with the old loadout above.
    // Clamp HP against the new maximum without healing a combatant for swapping.
-   if(healthBeforeSwap!==undefined&&state.character)state.character.currentHp=Math.min(healthBeforeSwap,game.effectiveStats(state).hp);
+   if(healthBeforeSwap!==undefined&&state.character)state.character.currentHp=Math.min(healthBeforeSwap,game.soloHuntEffectiveStats(state).hp);
    message='Equipment copy equipped';break;
   }
   case 'gear_unequip':state=unequipCraftedGearInstance(state,text(a,'instanceId',180));message='Equipment copy unequipped';break;

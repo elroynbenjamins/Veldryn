@@ -50,7 +50,7 @@ import {characterLoadoutSlotCount,normalizeCharacterLoadouts} from '../core/char
 
 type Busy='save'|GearSlot|null;
 
-export function CharacterScreen({state,onEquip,onEquipInstance,onEquipPouch,onUnequip,onEquipSet,onCrafting,onInventory,onSave,onUpgrade,onSocket,onReplaceGem,onGemRefine,onGemCombine,onGemDismantle,onGemCacheClaim,children,companions,loadouts,onProfile,onCompanions}:{state:GameState;onEquip?:(itemId:string)=>Promise<void>|void;onEquipInstance?:(instanceId:string)=>Promise<void>|void;onEquipPouch?:(itemId:string)=>Promise<void>|void;onUnequip:(slot:GearSlot)=>Promise<void>|void;onEquipSet:()=>Promise<void>|void;onCrafting:()=>void;onInventory:()=>void;onSave:()=>Promise<void>|void;onUpgrade:(itemId:string)=>Promise<void>|void;onSocket:(itemId:string,gemId:string)=>Promise<void>|void;onReplaceGem:(itemId:string,gemId:string)=>Promise<void>|void;onGemRefine:(familyId:string,grade:1|2|3|4|5)=>Promise<void>|void;onGemCombine:(familyId:string,grade:1|2|3|4)=>Promise<void>|void;onGemDismantle:(gemId:string,quantity:number)=>Promise<void>|void;onGemCacheClaim:(familyId:string)=>Promise<void>|void;onProfile?:()=>void;onCompanions?:()=>void;children?:React.ReactNode;companions?:React.ReactNode;loadouts?:React.ReactNode}){
+export function CharacterScreen({state,onEquip,onEquipInstance,onEquipPouch,onUnequip,onEquipSet,onInventory,onSave,onUpgrade,onSocket,onReplaceGem,onGemRefine,onGemCombine,onGemDismantle,onGemCacheClaim,children,companions,loadouts,onProfile,onCompanions}:{state:GameState;onEquip?:(itemId:string)=>Promise<void>|void;onEquipInstance?:(instanceId:string)=>Promise<void>|void;onEquipPouch?:(itemId:string)=>Promise<void>|void;onUnequip:(slot:GearSlot)=>Promise<void>|void;onEquipSet:()=>Promise<void>|void;onInventory:()=>void;onSave:()=>Promise<void>|void;onUpgrade:(itemId:string)=>Promise<void>|void;onSocket:(itemId:string,gemId:string)=>Promise<void>|void;onReplaceGem:(itemId:string,gemId:string)=>Promise<void>|void;onGemRefine:(familyId:string,grade:1|2|3|4|5)=>Promise<void>|void;onGemCombine:(familyId:string,grade:1|2|3|4)=>Promise<void>|void;onGemDismantle:(gemId:string,quantity:number)=>Promise<void>|void;onGemCacheClaim:(familyId:string)=>Promise<void>|void;onProfile?:()=>void;onCompanions?:()=>void;children?:React.ReactNode;companions?:React.ReactNode;loadouts?:React.ReactNode}){
   const language=useGameLanguage();
   const {gl,gt}=useGameplayText();
   const ui=(label:string)=>equipmentPouchText(language,label);
@@ -219,14 +219,14 @@ export function CharacterScreen({state,onEquip,onEquipInstance,onEquipPouch,onUn
       <Pressable accessibilityRole="button" accessibilityState={{expanded:showSets}} onPress={()=>setShowSets(value=>!value)} style={s.toolDisclosure}><LineworkIcon name="collection" size={20} tint={gearAccent}/><Text style={[s.rollLabel,{color:gearAccent,flex:1}]}>{profileT(language,'Equipped sets')}</Text><Text style={s.detailStats}>{equippedSets.length}</Text><Text style={s.allStatsText}>{showSets?'⌃':'›'}</Text></Pressable>
       {!selectedDecision?<Pressable accessibilityRole="button" onPress={()=>setGemCodexOpen(true)} style={s.toolSecondaryLink}><Text style={s.allStatsText}>{profileT(language,'Gem Codex')} ›</Text></Pressable>:null}
       {showSets&&<View style={s.toolContent}>
-        <View style={s.setToolCard}>
+        {progress.owned>0?<View style={s.setToolCard}>
           <View style={s.sectionHeading}><Text style={s.toolHeading}>{profileText(language,progress.set.name)}</Text><Text style={s.toolMuted}>{progress.equipped}/{progress.pieces.length} {profileText(language,'equipped')}</Text></View>
           <Text style={s.toolMuted}>{profileText(language,'Owned')}: {progress.owned}/{progress.pieces.length} · {progress.crafted}/{progress.pieces.length} {profileText(language,'crafted')}</Text>
           <View style={s.focusButtons}>
             <GameButton compact title={profileT(language,'Equip set')} disabled={busy!==null||!progress.canEquip||progress.equipped===progress.pieces.length} onPress={()=>setConfirming(true)}/>
-            {progress.hasMissingGear&&onCrafting?<GameButton compact title={profileT(language,"Craft missing gear")} tone="secondary" disabled={busy!==null} onPress={()=>onCrafting?.()}/>:null}
+            
           </View>
-        </View>
+        </View>:null}
         <View style={s.sectionHeading}><Text style={s.toolHeading}>{profileT(language,'Equipped sets')}</Text><Text style={s.toolMuted}>{equippedSets.length} {profileT(language,'sets')}</Text></View>
         {equippedSets.length===0?<Text style={s.toolMuted}>{profileT(language,'No matching set pieces equipped yet.')}</Text>:null}
         {visibleSets.map(set=>{const count=equippedSetPieceCount(character.equipment,set!);const nextBonus=(isLiveSixPieceBonus(set!)?[2,4,6,8,10]:[2,4,8,10]).find(pieces=>count<pieces);return <View key={set!.id} style={s.setToolCard}>

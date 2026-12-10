@@ -1,4 +1,4 @@
-import {assertNoUnreleasedEquippedGems} from './merged-gem-combat-rehearsal';
+import {assertNoUnreleasedEquippedGems} from './merged-gem-release-guard';
 import {createHash} from 'node:crypto';
 import {CLASSES} from '../../apps/mobile/src/content/classes';
 import {itemDef} from '../../apps/mobile/src/content/items';

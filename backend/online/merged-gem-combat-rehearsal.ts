@@ -1,6 +1,5 @@
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {equippedGemSocketsForCutoverV2} from '../../apps/mobile/src/core/gem-progression-v1';
-import {isMergedGemItemId} from '../../apps/mobile/src/content/items';
 import {projectMixedStatGem,resolveMixedGemIdentity} from '../src/server/equipment/gems/gem-mixed-runtime-candidate';
 import {buildMixedTriggerChannels} from '../src/server/combat/gem-merged-trigger-candidate';
 import {summarizeGemLoadoutV1} from '../src/server/equipment/gems/gem-runtime-v1';
@@ -27,12 +26,7 @@ export function prepareMixedGemCombatFromSavedState(state:GameState){
  }));
  return {statProjections,effectGems:[...legacy,...modern],releaseEnabled:false as const};
 }
-/** A mixed save must not silently publish an incomplete combat snapshot.
- * Legacy-only publication remains byte-for-byte unchanged. */
-export function assertNoUnreleasedEquippedGems(state:GameState){
- if(equippedGemSocketsForCutoverV2(state).some(row=>[row.statGemId,row.effectGemId].some(id=>id!==undefined&&isMergedGemItemId(id))))
-  throw Error('merged_gem_combat_not_released');
-}
+export {assertNoUnreleasedEquippedGems} from './merged-gem-release-guard';
 
 
 /** Apply only the new stat contribution to an already legacy-inclusive

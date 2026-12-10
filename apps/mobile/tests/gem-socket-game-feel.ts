@@ -35,7 +35,7 @@ ok(modal.includes('Installed gems cannot be removed')&&modal.includes('permanent
 ok(modal.includes('gt("Replace gem?")')&&modal.includes('pendingGemAction'),'replacement must require a confirmation step');
 ok(!modal.includes("kind:'extract'")&&!modal.includes('onUnsocket'),'gem extraction must have no active UI entry point');
 ok(!modal.includes('gemUnsocketCostForStateV1'),'replacement no longer uses extraction fees');
-ok(modal.includes('canAffordFee')&&modal.includes('disabled={!affordable||busy}'),'a gem must be owned for replacement');
+ok(modal.includes('canAffordFee=combinedQuantity(state,next.id)>0')&&modal.includes('affordable=combinedQuantity(state,pending.gemId)>0')&&modal.includes("disabled={!affordable||busy||Boolean(activeSocketKind==='effect'&&mixedEffectSocketConflictV2(state,itemId,pending.gemId))}"),'a gem must be owned for replacement');
 ok(modal.includes('setPendingGemAction(null);setGemPickerOpen(false)'),'successful replacement should dismiss confirmation and picker');
 ok(modal.includes('gemResultDetail(state,current.id,itemId,true)} → {gemResultDetail(state,next.id,itemId)'),'replacement confirmation must compare current and projected effects');
 ok(modal.includes("selectedGem.id===equippedGemId?'reroll':'replace'"),'replacement and duplicate reroll actions must stage confirmation before spending');

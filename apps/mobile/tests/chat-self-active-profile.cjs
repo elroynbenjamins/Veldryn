@@ -26,7 +26,7 @@ const deps={
  '../core/profile-prestige':{profileRecordPrestige:()=>({})},
  './GameModalSurface':{GameModalSurface:'GameModalSurface',GameModalHeader:'GameModalHeader'},
 };
-for(const name of ['ProfileShowcaseSection','ProfileEquippedGearShowcase','ProfileFavoriteHighlights','GameButton','CompactPlayerIdentity','PublicProfileScene','ProfileCharacterSelector'])deps['./'+name]={[name]:name};
+for(const name of ['ProfileShowcaseSection','ProfileEquippedGearShowcase','ProfileFavoriteHighlights','GameButton','CompactPlayerIdentity','PublicProfileScene','ProfileCharacterSelector','ProfileAccountSince'])deps['./'+name]={[name]:name};
 const source=fs.readFileSync(path.join(__dirname,'../src/components/ChatPlayerSheet.tsx'),'utf8');
 const sandbox={exports:{},require:name=>deps[name]??{}};
 vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,sandbox);

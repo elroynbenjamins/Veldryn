@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
 import {gameplayHandler,GameplayError,type GameplayServices} from '../gameplay';
+import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
+import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
+import {compileGameplayTreeV2} from '../gameplay-tree-authority-v2';
+import {confirmedTreeDisplayEffectsV2} from '../../../apps/mobile/src/core/stat-tree-stat-projection-v2';
+import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
+import {decodeWireSnapshotV1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
 import {totalXpAtLevel,characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import type {GameState} from '../../../apps/mobile/src/core/types';
 import {createCraftedGearInstance} from '../../../apps/mobile/src/core/crafted-gear-instances';
@@ -229,10 +235,66 @@ async function telemetryDoesNotDelayResponse(){
  release();await Promise.all(handed);assert.equal(settled,1,'the handed telemetry still completes');
  console.log('PASS committed reply is not delayed by best-effort telemetry when the host provides a background hook');
 }
+async function confirmedTreeReadback(){
+ const accountId='tree-owner';
+ let state=createCharacter(newGame(0),'WAYFINDER','Tree Readback');
+ state={...state,character:awardClassSkillXp(state.character!,10000).character};
+ const characterId=state.character!.id,level=combinedClassCombatSkillProgress(state.character!).level;
+ const root=statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyFlat')!;
+ assert.ok(root&&level>1&&level<=60);
+ const effects=compileGameplayTreeV2('WAYFINDER',level,[root.id]);
+ let version=7,buildRevision=1,reads=0,mode:'normal'|'foreign'|'stale'|'empty'='normal';
+ const services:GameplayServices={
+  authenticate:async token=>token==='tree-token'?accountId:null,
+  randomId:()=>{throw Error('unexpected_random');},randomRoll:()=>{throw Error('unexpected_random');},
+  compactSnapshotWireV1:true,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   assert.equal(args.p_account_id,accountId);
+   if(name==='record_player_activity_server_v1')return null as T;
+   if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:1000,characterId,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
+   if(name==='read_gameplay_tree_server_v2'){
+    reads++;assert.equal(args.p_character_id,characterId);assert.equal(args.p_expected_version,version);
+    if(mode==='stale')throw Error('stale_state');
+    return {accountId:mode==='foreign'?'another-owner':accountId,characterId,gameRevision:version,buildRevision,classId:'WAYFINDER',policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:mode==='empty',nodes:mode==='empty'?null:[root.id]} as T;
+   }
+   throw Error('unexpected_rpc:'+name);
+  },
+ };
+ const headers={Authorization:'Bearer tree-token'};
+ const url='https://example.invalid/gameplay';
+ const disabled=await gameplayHandler(services)(new Request(url,{headers}));
+ assert.equal(disabled.status,200);assert.equal((await disabled.json()).confirmedTreeV2,undefined);assert.equal(reads,0);
+ const handler=gameplayHandler({...services,statTreeAuthorityFromMs:1});
+ assert.equal((await handler(new Request(url))).status,401);assert.equal(reads,0);
+ const before=JSON.stringify(state);
+ const full=await handler(new Request(url,{headers:{...headers,[COMPACT_WIRE_HEADER_V1]:COMPACT_WIRE_MODE_V1}}));
+ assert.equal(full.status,200);
+ const decoded=decodeWireSnapshotV1(await full.json(),accountId,null,false);
+ const scoped=confirmedTreeDisplayEffectsV2(decoded.snapshot.confirmedTreeV2,{accountId,characterId,gameRevision:version});
+ assert.deepEqual(scoped,effects);
+ const gameplayState=decoded.snapshot.state as unknown as GameState;
+ assert.ok(effectiveStats(gameplayState,scoped).accuracy>effectiveStats(gameplayState).accuracy);
+ assert.ok(combatPowerRating(gameplayState,scoped).total>=combatPowerRating(gameplayState).total);
+ assert.equal(Object.hasOwn(gameplayState,'confirmedTreeV2'),false);
+ assert.equal(JSON.stringify(state),before);
+ assert.ok(decoded.baseline);
+ const repeat=await handler(new Request(url,{headers:{...headers,[COMPACT_WIRE_HEADER_V1]:COMPACT_WIRE_MODE_V1,[COMPACT_WIRE_TOKEN_HEADER_V1]:decoded.baseline!.token}}));
+ assert.equal(repeat.status,200);
+ const reopened=decodeWireSnapshotV1(await repeat.json(),accountId,decoded.baseline,false);
+ assert.deepEqual(reopened.snapshot.confirmedTreeV2,decoded.snapshot.confirmedTreeV2);
+ version++;buildRevision++;mode='empty';
+ const empty=await handler(new Request(url,{headers}));
+ assert.equal(empty.status,200);assert.equal((await empty.json()).confirmedTreeV2,null);
+ mode='foreign';assert.equal((await handler(new Request(url,{headers}))).status,503);
+ mode='stale';assert.equal((await handler(new Request(url,{headers}))).status,409);
+ console.log('PASS authenticated Stat Tree readback, compact parity, reset, owner/revision rejection and no saved stat mutation');
+}
+
 async function main(){
  await telemetryDoesNotDelayResponse();
  await frostfallGoldExchangeAuthority();
  await latencyReadOverlap();
+ await confirmedTreeReadback();
  await fullSetHttpRouting();
  await grantAuthoritySurvivesFullSetPause();
  let state:GameState|null=null,version=0,commits=0,clock=1700000000000,transportFailure=false,suppressLiveEvent=false,generatedIds=0,blockedDeleteCharacterId:string|null=null,deletedCommitCharacterId:string|null=null;

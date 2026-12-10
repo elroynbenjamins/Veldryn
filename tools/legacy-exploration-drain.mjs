@@ -156,7 +156,8 @@ async function run(){
   const res=await fetch(api,{method:'POST',headers:{Authorization:'Bearer '+process.env.SUPABASE_ACCESS_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({query:bound,read_only}),signal:AbortSignal.timeout(60000)});
   if(!res.ok){
    const detail=(await res.text()).toLowerCase();
-   const reason=['permission denied','cannot execute','invalid input syntax','does not exist','statement timeout','syntax error','read-only','read only','not authorized','unsupported','invalid query'].find(x=>detail.includes(x))?.replaceAll(' ','_')??'other';
+   const denied=detail.match(/permission denied for (table|relation|function|schema) ([a-z0-9_]+)/);
+   const reason=denied?`permission_denied_${denied[1]}_${denied[2]}`:['permission denied','cannot execute','invalid input syntax','does not exist','statement timeout','syntax error','read-only','read only','not authorized','unsupported','invalid query'].find(x=>detail.includes(x))?.replaceAll(' ','_')??'other';
    throw Error('management query HTTP '+res.status+' '+reason);
   }
   const rows=await res.json();

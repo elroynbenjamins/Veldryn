@@ -1437,3 +1437,17 @@ export function companionContent(language:Language,value:string):string{
  return companionLabel(language,value);
 }
 
+
+/** Sentence-case headings for the player-facing monster codex and mastery panels. */
+const bestiaryHeadingRows={
+ 'Regions & zones':['Regionen & Gebiete','Regiones y zonas','Regio’s en zones','Regioni e zone','Régions et zones','Регионы и зоны','Bölgeler ve alanlar'],
+ 'Discovered members':['Entdeckte Mitglieder','Miembros descubiertos','Ontdekte leden','Membri scoperti','Membres découverts','Обнаруженные представители','Keşfedilen üyeler'],
+ 'Next milestone':['Nächster Meilenstein','Siguiente hito','Volgende mijlpaal','Prossimo traguardo','Prochain palier','Следующий этап','Sonraki dönüm noktası'],
+ 'Species mastery':['Artenmeisterschaft','Maestría de especie','Soortmeesterschap','Maestria della specie','Maîtrise de l’espèce','Мастерство вида','Tür ustalığı'],
+ 'Type mastery':['Typenmeisterschaft','Maestría de tipo','Typemeesterschap','Maestria del tipo','Maîtrise du type','Мастерство типа','Tip ustalığı'],
+ 'Known drops':['Bekannte Beute','Botín conocido','Bekende buit','Bottino noto','Butin connu','Известная добыча','Bilinen ganimetler'],
+} as const;
+export function bestiaryHeadingText(language:Language,key:keyof typeof bestiaryHeadingRows):string{
+ const index=(['de','es','nl','it','fr','ru','tr'] as readonly string[]).indexOf(language);
+ return index<0?key:bestiaryHeadingRows[key][index]??key;
+}

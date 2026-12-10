@@ -11,11 +11,12 @@ import {accountEntitlementBenefits} from './account-entitlements';
 import {FAITH_TIERS} from '../content/faith';
 import {EXPLORATION_ROUTES,unmetScoutingPrerequisite} from '../content/exploration';
 import {faithLevel,faithPracticeAvailability,allFaithPracticeCount} from './faith';
-import {alchemyAvailability} from './alchemy';
+import {alchemyAvailability,alchemyRunCapacity} from './alchemy';
 import {ALCHEMY_RECIPES,alchemyRecipeDef} from '../content/alchemy';
 import {itemDef} from '../content/items';
 import {encounterLockRequirement,regionTravelAvailability,regionTravelLockReason} from './world-navigation';
-import {processingAvailability,processingRecipeDef} from './processing';
+import {processingAvailability,processingRecipeDef,processingRunCapacity} from './processing';
+import {offlineCapSeconds} from './offline-cap';
 import {queuedFoodQuantity} from './food-queue';
 
 export const BASE_ACTIVITY_QUEUE=2;
@@ -83,7 +84,10 @@ export function activityQueueAvailableRegions(state:GameState){
 /** Called at queue creation, without requiring auto-travel to be switched on. */
 export function activityQueueSchedulingIssue(state:GameState,activity:Pick<QueuedActivity,'kind'|'targetId'>):string|undefined{
  if(activity.kind==='exploration'&&accountExplorationProgress(state))return 'Use Scouting to explore this route.';
- if(activity.kind==='faith'||activity.kind==='alchemy'||activity.kind==='processing')return undefined;
+ if(activity.kind==='faith')return FAITH_TIERS.some(tier=>tier.id===activity.targetId)?undefined:'Queued Faith practice is no longer available.';
+ if(activity.kind==='alchemy')return alchemyRecipeDef(activity.targetId)?undefined:'Queued alchemy recipe is no longer available.';
+ if(activity.kind==='processing')return processingRecipeDef(activity.targetId)?undefined:'Queued processing recipe is no longer available.';
+ if(activity.kind==='combat'&&MONSTERS.some(monster=>monster.id===activity.targetId&&monster.boss))return 'Boss encounters cannot be queued.';
  const required=activityQueueRegion(activity);
  if(!required)return 'This activity has no valid region. Choose a different activity.';
  if(required.id===state.currentRegionId)return undefined;
@@ -314,11 +318,12 @@ export function queuedActivityReadiness(state:GameState,activity:QueuedActivity|
  if(activity.kind==='combat'){
   const monster=MONSTERS.find(row=>row.id===activity.targetId);
   if(!monster)return {ready:false,blocker:'Queued monster is no longer available.'};
+  if(monster.boss)return {ready:false,blocker:'Boss encounters cannot be queued.'};
   if(encounterLockRequirement(state,monster))return {ready:false,blocker:`${monster.name} is not unlocked yet.`};
   const locationIssue=activityQueueLocationIssue(state,activity,allowAutoTravel);
   if(locationIssue)return {ready:false,blocker:locationIssue};
   const recovery=state.character.activityQueueCombatRecovery;
-  if(recovery?.needsHealing&&state.character.currentHp<=1)return {ready:false,blocker:'Heal before resuming queued combat.'};
+  if(state.character.currentHp<=1)return {ready:false,blocker:'Heal before resuming queued combat.'};
   if(recovery&&recovery.minimumFood>0){
    const food=queuedFoodQuantity(state.character,state.inventory.stacks);
    if(food<recovery.minimumFood)return {ready:false,blocker:`Restock equipped food (${recovery.minimumFood} required) before queued combat.`};
@@ -336,6 +341,7 @@ export function queuedActivityReadiness(state:GameState,activity:QueuedActivity|
  if(activity.kind==='exploration'){
   const route=EXPLORATION_ROUTES.find(row=>row.id===activity.targetId);
   if(!route)return {ready:false,blocker:'Queued exploration route is no longer available.'};
+  if(accountExplorationProgress(state))return {ready:false,blocker:'Use Scouting to explore this route.'};
   const locationIssue=activityQueueLocationIssue(state,activity,allowAutoTravel);
   if(locationIssue)return {ready:false,blocker:locationIssue};
   if(state.character.level<route.requiredLevel)return {ready:false,blocker:`Reach character level ${route.requiredLevel} for ${route.name}.`};
@@ -346,12 +352,16 @@ export function queuedActivityReadiness(state:GameState,activity:QueuedActivity|
   return {ready:true,blocker:undefined};
  }
  if(activity.kind==='alchemy'){
-  const availability=alchemyAvailability(state,activity.targetId,activity.craftBatchCount??1);
-  return availability.ready?{ready:true,blocker:undefined}:{ready:false,blocker:availability.reason};
+  const count=activity.craftBatchCount??1,availability=alchemyAvailability(state,activity.targetId,count);
+  if(!availability.ready)return {ready:false,blocker:availability.reason};
+  const capacity=alchemyRunCapacity(state,activity.targetId,offlineCapSeconds(state));
+  return count<=capacity.availableBatches?{ready:true}:{ready:false,blocker:'Selected brew count exceeds available AFK time.'};
  }
  if(activity.kind==='processing'){
-  const availability=processingAvailability(state,activity.targetId,activity.craftBatchCount??1,true,nowMs);
-  return availability.ready?{ready:true,blocker:undefined}:{ready:false,blocker:availability.reason};
+  const count=activity.craftBatchCount??1,availability=processingAvailability(state,activity.targetId,count,true,nowMs);
+  if(!availability.ready)return {ready:false,blocker:availability.reason};
+  const capacity=processingRunCapacity(state,activity.targetId,offlineCapSeconds(state),true,nowMs);
+  return count<=capacity.availableBatches?{ready:true}:{ready:false,blocker:'Selected processing count exceeds available AFK time.'};
  }
  const gather=[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId);
  if(!gather)return {ready:false,blocker:'Queued gathering activity is no longer available.'};
@@ -392,7 +402,7 @@ export function activityCanAdvanceCondition(state:GameState,condition:IdleStopCo
  }
  return false;
 }
-export function activityQueueHandoffStatus(state:GameState):ActivityQueueHandoffStatus{
+export function activityQueueHandoffStatus(state:GameState,nowMs=Date.now()):ActivityQueueHandoffStatus{
  const queue=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state)),next=queue[0],character=state.character,activity=state.activity;
  const rule=character?.activeIdleRuleIdV40?character.idleRulesV40?.find(row=>row.id===character.activeIdleRuleIdV40):undefined;
  const nonSafetyApplicable=rule?.conditions.some(condition=>condition.kind!=='food_below'&&condition.kind!=='free_slots_below'&&activityCanAdvanceCondition(state,condition))??false;
@@ -402,6 +412,6 @@ export function activityQueueHandoffStatus(state:GameState):ActivityQueueHandoff
  const finiteReservation=activity?.kind==='alchemy'||activity?.kind==='faith'||activity?.kind==='processing';
  const sources=[queueGoal?activityQueueGoalLabel(queueGoal):undefined,huntGoal?.label,finiteReservation?'Reserved work complete':undefined,!completed&&nonSafetyApplicable?rule?.name:undefined].filter(Boolean) as string[];
  const safetyEnabled=!!rule&&(rule.stopIfOutOfFood||rule.stopIfRewardsWouldOverflow||rule.conditions.some(condition=>condition.enabled&&(condition.kind==='food_below'||condition.kind==='free_slots_below')));
- const readiness=queuedActivityReadiness(state,next);
+ const readiness=queuedActivityReadiness(state,next,true,nowMs);
  return {armed:!!activity&&!!next&&!completed&&(!!queueGoal||!!huntGoal||finiteReservation||nonSafetyApplicable),sourceLabel:sources.join(' + ')||undefined,nextLabel:next?activityQueueLabel(next):undefined,safetyEnabled,nextReady:readiness.ready,nextBlocker:readiness.blocker};
 }

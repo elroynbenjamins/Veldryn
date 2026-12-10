@@ -5,6 +5,8 @@ import {activityStopPresentation} from '../src/core/activity-stop-presentation';
 import {totalXpAtLevel,characterTotalXpAtLevel} from '../src/core/progression';
 import {normalizeSave} from '../src/core/save-normalization';
 import {weeklyOrderBoardForState} from '../src/core/long-term-progression-runtime';
+import {alchemyRunCapacity} from '../src/core/alchemy';
+import {processingRunCapacity} from '../src/core/processing';
 
 function ok(value:unknown,message:string){if(!value)throw new Error(message)}
 function rejects(fn:()=>unknown,message:string){let caught=false;try{fn()}catch{caught=true}ok(caught,message)}
@@ -104,6 +106,28 @@ rejects(()=>executeGameCommand(futureExact,{type:'queue_start'},now),'Unfunded e
 rejects(()=>validateGameCommand({type:'queue_add',args:{kind:'processing',id:'SMELT_COPPER_INGOT',count:0}}),'Zero batches rejected');
 rejects(()=>validateGameCommand({type:'queue_add',args:{kind:'alchemy',id:'BREW_DEWLEAF_DRAUGHT',count:10001}}),'Oversized brew count rejected');
 const exactFunded={...futureExact,character:{...futureExact.character!,gold:100000},inventory:{...futureExact.inventory,stacks:[...futureExact.inventory.stacks,{itemId:'COPPER_ORE',quantity:100},{itemId:'GREENWOOD_LOG',quantity:100}]}};
+// Fully funded oversized reservations must be blocked by AFK capacity before
+// launching, without touching resources or shrinking the requested count.
+const bulkFunded={...exactBase,character:{...exactBase.character!,gold:10000000},inventory:{...exactBase.inventory,stacks:[{itemId:'COPPER_ORE',quantity:100000},{itemId:'GREENWOOD_LOG',quantity:100000},{itemId:'DEWLEAF',quantity:100000}]}};
+for(const [kind,id,capacity] of [
+ ['processing','SMELT_COPPER_INGOT',processingRunCapacity(bulkFunded,'SMELT_COPPER_INGOT',offlineCapSeconds(bulkFunded),true,now)],
+ ['alchemy','BREW_DEWLEAF_DRAUGHT',alchemyRunCapacity(bulkFunded,'BREW_DEWLEAF_DRAUGHT',offlineCapSeconds(bulkFunded))]
+] as const){
+ ok(capacity.availableBatches>0&&capacity.availableBatches<capacity.maxBatches,'Fixture is limited by AFK time: '+id);
+ const exact={kind,targetId:id,craftBatchCount:capacity.availableBatches};
+ const oversized={...exact,craftBatchCount:capacity.availableBatches+1};
+ ok(queuedActivityReadiness(bulkFunded,exact,true,now).ready,'Exact AFK capacity is ready: '+id);
+ ok(!queuedActivityReadiness(bulkFunded,oversized,true,now).ready,'Oversized funded queue must not be ready: '+id);
+ ok(queuedActivityReadiness(bulkFunded,oversized,true,now).blocker?.includes('AFK time'),'AFK blocker is explicit: '+id);
+ const queued=enqueueActivity(bulkFunded,oversized),before=JSON.stringify(queued);
+ rejects(()=>executeGameCommand(queued,{type:'queue_start'},now),'Oversized queue start must fail: '+id);
+ ok(JSON.stringify(queued)===before,'Rejected start must not consume resources or queue entry: '+id);
+}
+for(const kind of ['faith','alchemy','processing'] as const){
+ rejects(()=>enqueueActivity(exactBase,{kind,targetId:'UNKNOWN_RECIPE',...(kind==='faith'?{faithPracticeCount:1}: {})}),'Invalid portable target rejected: '+kind);
+}
+const injuredWithoutRecovery={...exactBase,character:{...exactBase.character!,currentHp:1}};
+ok(!queuedActivityReadiness(injuredWithoutRecovery,{kind:'combat',targetId:'MOSS_RAT'},true,now).ready,'Injury blocks combat even without an existing recovery marker');
 const exactStarted=executeGameCommand(exactFunded,{type:'queue_start'},now).state;
 ok(exactStarted.activity?.processing?.totalBatches===2,'Exactly two batches reserved when materials become available');
 let processingQueued=createCharacter(newGame(now),'WAYFINDER','Processing Queue');

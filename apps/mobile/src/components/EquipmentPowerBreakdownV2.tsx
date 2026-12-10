@@ -61,7 +61,7 @@ export function EquipmentPowerBreakdownV2({
  const C=useGameTheme();
  if(!evidence){
   return <Panel><Text style={[typography.body,{color:C.muted}]}>
-   Equipment 2.0 breakdown unavailable until the server verifies the item and its rolls.
+   Equipment breakdown unavailable until the server verifies the item and its rolls.
   </Text></Panel>;
  }
  const affixes=evidence.affixSources;
@@ -78,7 +78,7 @@ export function EquipmentPowerBreakdownV2({
        shields or magical damage-over-time. pp means percentage points.
      </Text>:null}
    {evidence.baseSources.length===0?
-     <Text style={[typography.caption,{color:C.muted}]}>No Equipment 2.0 gear selected.</Text>:
+     <Text style={[typography.caption,{color:C.muted}]}>No equipment selected.</Text>:
      evidence.baseSources.map(item=><View key={item.instanceId}
        style={[styles.item,{borderColor:C.line}]}>
       <View style={styles.heading}>
@@ -100,7 +100,7 @@ export function EquipmentPowerBreakdownV2({
   <Panel style={styles.panel}>
    <Text style={[typography.bodyStrong,{color:C.text}]}>Set thresholds</Text>
    {evidence.setEffects.length===0?
-    <Text style={[typography.caption,{color:C.muted}]}>No active Equipment 2.0 set bonuses.</Text>:
+    <Text style={[typography.caption,{color:C.muted}]}>No active equipment set bonuses.</Text>:
     evidence.setEffects.map(set=><View key={set.thresholdId} style={styles.effect}>
      <Text style={[typography.bodyStrong,{color:C.text}]}>{setName(set.thresholdId)}</Text>
      {set.effects.map((fx,i)=><Text key={i} style={[typography.caption,{color:C.accent}]}>

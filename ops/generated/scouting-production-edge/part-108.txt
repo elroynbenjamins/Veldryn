@@ -1,0 +1,154 @@
+e Ingot", "Sunscar", 3, "smithing", [], null, 3, [["DUNEWOOD", 4], ["SUNSTONE_ORE", 6]]],
+  ["SUNSTONE_ORE", "Sunstone Ore", "Sunscar", 3, "gather", ["Scorchwind Flats"], 26, null, null],
+  ["WHITEPINE_LOG", "Whitepine Log", "Frostmarch", 5, "frostmarch gather candidate", [], 48, null, null],
+  ["WINTERMINT", "Wintermint", "Frostmarch", 5, "frostmarch gather candidate", [], 49, null, null],
+  ["WISP_DUST", "Wisp Dust", "Asterfall", 1, "legacy enemy candidate", ["FIELD_WISP"], 2, null, null],
+  ["WOLF_PELT", "Wolf Pelt", "Asterfall", 2, "legacy enemy candidate", ["IRONWOOD_WOLF"], 7, null, null]
+];
+
+// ../apps/mobile/src/content/equipment-v2-materials.ts
+var EQ2_TUPLES = LAUNCH_MATERIALS_V2.filter((row) => row[0].startsWith("EQ2_"));
+var TIER_VALUE = [0, 6, 14, 40, 90, 160];
+var TIER_RARITY = ["common", "common", "common", "uncommon", "uncommon", "rare"];
+var crafted = (row) => !!row[8]?.length;
+var EQ2_MATERIAL_ITEMS = EQ2_TUPLES.map((row) => {
+  const [id2, name, region, tier] = row;
+  const inputValue = crafted(row) ? (row[8] ?? []).reduce((sum, [, q2]) => sum + q2, 0) : 1;
+  return {
+    id: id2,
+    name,
+    type: "material",
+    value: Math.round(TIER_VALUE[tier] * (crafted(row) ? Math.max(2, inputValue * 0.8) : 1)),
+    rarity: TIER_RARITY[tier] ?? "common",
+    passive: `Equipment 2.0 crafting material from ${region}.`
+  };
+});
+var EQ2_MATERIAL_IDS = new Set(EQ2_MATERIAL_ITEMS.map((item) => item.id));
+var TIER_PROCESS = [
+  null,
+  { level: 1, xp: 60, gold: 20, seconds: 40 },
+  { level: 8, xp: 130, gold: 40, seconds: 48 },
+  { level: 26, xp: 340, gold: 160, seconds: 150 },
+  { level: 34, xp: 470, gold: 260, seconds: 200 },
+  { level: 46, xp: 820, gold: 560, seconds: 360 }
+];
+var verb = { smithing: "Forge", tailoring: "Weave", woodcutting: "Saw", alchemy: "Brew" };
+var processRows = EQ2_TUPLES.filter(crafted);
+var recipeFor = (row) => {
+  const [id2, name, , tier, profession] = row, band = TIER_PROCESS[tier];
+  return {
+    id: "EQ2_PROCESS_" + id2.slice(4),
+    name: `${verb[profession] ?? "Make"} ${name}`,
+    level: band.level,
+    xp: band.xp,
+    gold: band.gold,
+    seconds: band.seconds,
+    inputs: (row[8] ?? []).map(([itemId, quantity]) => ({ itemId, quantity })),
+    output: { itemId: id2, quantity: row[7] ?? 1 }
+  };
+};
+var EQ2_PROCESSING_RECIPES = processRows.filter((row) => row[4] !== "alchemy").map((row) => ({
+  ...recipeFor(row),
+  skillId: row[4] === "tailoring" ? "tailoring" : "smithing",
+  repeatableTraining: true
+}));
+var EQ2_ALCHEMY_RECIPES = processRows.filter((row) => row[4] === "alchemy").map((row) => ({ ...recipeFor(row), skillId: "alchemy" }));
+var EQ2_MINING_NODES = [
+  { id: "EQ2_MIRAGE_GLASS_DRIFT", skillId: "mining", name: "Glassbound Dust Drift", unlockLevel: 34, seconds: 54, xp: 120, itemId: "EQ2_GLASSBOUND_DUST", min: 1, max: 2, zoneId: "MIRAGE_BASIN" },
+  { id: "EQ2_FROSTSALT_CRUST", skillId: "mining", name: "Frostsalt Crust", unlockLevel: 46, seconds: 62, xp: 180, itemId: "EQ2_FROSTSALT", min: 1, max: 2, zoneId: "THAWGATE" }
+];
+var EQ2_WOODCUTTING_NODES = [
+  { id: "EQ2_CHARBARK_STAND", skillId: "woodcutting", name: "Charbark Stand", unlockLevel: 33, seconds: 53, xp: 108, itemId: "CHARBARK", min: 1, max: 1, zoneId: "SCORCHWIND_FLATS" }
+];
+var EQ2_HERB_NODES = [
+  { id: "EQ2_THORN_FIBRE_TANGLE", name: "Thorn Fibre Tangle", itemId: "EQ2_THORN_FIBRE", zoneId: "IRONWOOD", unlockLevel: 8, seconds: 40, xp: 20 },
+  { id: "EQ2_DUNE_FIBRE_TUFT", name: "Dune Fibre Tufts", itemId: "EQ2_DUNE_FIBRE", zoneId: "SAFFRON_GATE", unlockLevel: 26, seconds: 92, xp: 215 },
+  { id: "EQ2_SOUL_FIBRE_BED", name: "Soul Fibre Bed", itemId: "EQ2_SOUL_FIBRE", zoneId: "SCORCHWIND_FLATS", unlockLevel: 34, seconds: 104, xp: 245 },
+  { id: "EQ2_SAFFRON_REED_BED", name: "Saffron Reed Bed", itemId: "SAFFRON_REED", zoneId: "MIRAGE_BASIN", unlockLevel: 32, seconds: 100, xp: 235 },
+  { id: "EQ2_MIRAGE_BLOOM_PATCH", name: "Mirage Bloom Patch", itemId: "MIRAGE_BLOOM", zoneId: "MIRAGE_BASIN", unlockLevel: 36, seconds: 108, xp: 255 },
+  { id: "EQ2_FROSTFLAX_FIELD", name: "Frostflax Field", itemId: "EQ2_FROSTFLAX", zoneId: "THAWGATE", unlockLevel: 46, seconds: 118, xp: 310 }
+];
+var EQ2_MONSTER_DROPS = {
+  MOSS_RAT: [{ itemId: "EQ2_MOSS_RAT_PELT", chance: 0.45, min: 1, max: 1 }],
+  ROADSIDE_BOAR: [{ itemId: "EQ2_MOSS_RAT_PELT", chance: 0.2, min: 1, max: 1 }],
+  VENOM_WEAVER: [{ itemId: "EQ2_THORN_FIBRE", chance: 0.3, min: 1, max: 2 }],
+  SUNSCAR_SCORPION: [{ itemId: "EQ2_SUNSCAR_SCALE", chance: 0.4, min: 1, max: 1 }, { itemId: "EQ2_SUNSCAR_HIDE", chance: 0.3, min: 1, max: 1 }],
+  SAFFRON_MARAUDER: [{ itemId: "EQ2_ASH_FEATHER", chance: 0.35, min: 1, max: 1 }, { itemId: "EQ2_SUNSCAR_HIDE", chance: 0.3, min: 1, max: 1 }],
+  DUSTVEIL_RUNNER: [{ itemId: "EQ2_ASH_FEATHER", chance: 0.35, min: 1, max: 1 }, { itemId: "EQ2_SUNSCAR_HIDE", chance: 0.4, min: 1, max: 1 }],
+  DUNE_ORACLE: [{ itemId: "EQ2_MIRAGE_ESSENCE", chance: 0.2, min: 1, max: 1 }],
+  GLASS_DUNE_STRIDER: [{ itemId: "EQ2_SUNSCAR_SCALE", chance: 0.4, min: 1, max: 1 }],
+  SANDPLATE_JUGGERNAUT: [{ itemId: "EQ2_SUNSCAR_SCALE", chance: 0.45, min: 1, max: 2 }],
+  MIRAGE_SHADE: [{ itemId: "EQ2_MIRAGE_ESSENCE", chance: 0.35, min: 1, max: 1 }],
+  PRISM_HEXER: [{ itemId: "EQ2_MIRAGE_ESSENCE", chance: 0.35, min: 1, max: 1 }],
+  GLASSBOUND_SENTINEL: [{ itemId: "EQ2_GLASSBOUND_PLATE", chance: 0.35, min: 1, max: 1 }],
+  OBSERVATORY_KEEPER: [{ itemId: "EQ2_GLASSBOUND_DUST", chance: 0.3, min: 1, max: 2 }],
+  ROYAL_SANDGUARD: [{ itemId: "EQ2_GLASSBOUND_PLATE", chance: 0.35, min: 1, max: 1 }],
+  CROWN_EXECUTIONER: [{ itemId: "EQ2_GLASSBOUND_PLATE", chance: 0.3, min: 1, max: 1 }],
+  FROSTWOLF: [{ itemId: "EQ2_RIMEWOLF_HIDE", chance: 0.4, min: 1, max: 1 }, { itemId: "EQ2_RIME_FANG", chance: 0.25, min: 1, max: 1 }],
+  ICEBOUND_RAIDER: [{ itemId: "EQ2_SNOWHORN_FUR", chance: 0.35, min: 1, max: 2 }, { itemId: "EQ2_SNOWHORN_HORN", chance: 0.25, min: 1, max: 1 }],
+  RIME_BERSERKER: [{ itemId: "EQ2_SNOWHORN_FUR", chance: 0.35, min: 1, max: 2 }, { itemId: "EQ2_SNOWHORN_HORN", chance: 0.25, min: 1, max: 1 }],
+  BELLWRAITH: [{ itemId: "EQ2_FROSTCLOTH", chance: 0.35, min: 1, max: 1 }, { itemId: "EQ2_FROSTBOUND_INSIGNIA", chance: 0.2, min: 1, max: 1 }],
+  CHOIR_HUNTER: [{ itemId: "EQ2_FROSTCLOTH", chance: 0.3, min: 1, max: 1 }, { itemId: "EQ2_FROSTBOUND_INSIGNIA", chance: 0.25, min: 1, max: 1 }],
+  LAKEBOUND_SPECTER: [{ itemId: "EQ2_FROSTCLOTH", chance: 0.3, min: 1, max: 1 }, { itemId: "EQ2_FROSTBOUND_INSIGNIA", chance: 0.2, min: 1, max: 1 }],
+  FROSTNEEDLE_BROOD: [{ itemId: "EQ2_NEEDLEFANG_PELT", chance: 0.4, min: 1, max: 1 }],
+  RIME_STALKER: [{ itemId: "EQ2_RIMECAP_HEART", chance: 0.3, min: 1, max: 1 }, { itemId: "EQ2_RIME_ESSENCE", chance: 0.3, min: 1, max: 1 }],
+  SNOW_TREANT: [{ itemId: "EQ2_RIMECAP_HEART", chance: 0.25, min: 1, max: 1 }, { itemId: "EQ2_RIME_ESSENCE", chance: 0.3, min: 1, max: 1 }]
+};
+
+// ../apps/mobile/src/content/herbalism.ts
+var HERB_NODES = [
+  { id: "DEWLEAF_PATCH", name: "Dewleaf Patch", itemId: "DEWLEAF", zoneId: "GREENFIELDS", unlockLevel: 1, seconds: 30, xp: 9 },
+  { id: "RIVER_MINT_BED", name: "River Mint Bed", itemId: "RIVER_MINT", zoneId: "SILVERBROOK", unlockLevel: 8, seconds: 40, xp: 20 },
+  { id: "IRONBLOOM_THICKET", name: "Ironbloom Thicket", itemId: "IRONBLOOM", zoneId: "IRONWOOD", unlockLevel: 18, seconds: 50, xp: 38 },
+  { id: "CAVELICHEN_COLONY", name: "Cavelichen Colony", itemId: "CAVELICHEN", zoneId: "OLD_MINES", unlockLevel: 30, seconds: 60, xp: 68 },
+  { id: "CROWN_SAGE_GROVE", name: "Crown Sage Grove", itemId: "CROWN_SAGE", zoneId: "KINGS_ROAD", unlockLevel: 45, seconds: 70, xp: 110 },
+  { id: "OATHBLOSSOM_PATCH", name: "Oathblossom Patch", itemId: "OATHBLOSSOM", zoneId: "KINGS_ROAD", unlockLevel: 60, seconds: 80, xp: 170 },
+  { id: "SUNSCALE_BLOOM", name: "Sunscale Bloom", itemId: "SUNSCALE", zoneId: "SAFFRON_GATE", unlockLevel: 26, seconds: 92, xp: 215 },
+  { id: "FROSTBELL_FLOWER", name: "Frostbell Flower", itemId: "FROSTBLOOM", zoneId: "THAWGATE", unlockLevel: 46, seconds: 118, xp: 310 },
+  { id: "WINTERMINT_PATCH", name: "Wintermint Patch", itemId: "WINTERMINT", zoneId: "THAWGATE", unlockLevel: 48, seconds: 122, xp: 325 },
+  { id: "MIRAGE_SALTBLOOM", name: "Mirage Saltbloom", itemId: "SUNSCALE", zoneId: "MIRAGE_BASIN", unlockLevel: 36, seconds: 108, xp: 250 },
+  { id: "ASTRAL_SAGE", name: "Observatory Astral Sage", itemId: "SUNSCALE", zoneId: "TYRANTS_CROWN", unlockLevel: 43, seconds: 124, xp: 305 },
+  { id: "WHITEPINE_FROSTBELL", name: "Whitepine Frostbell Thicket", itemId: "FROSTBLOOM", zoneId: "WHITEPINE_REACH", unlockLevel: 53, seconds: 132, xp: 340 },
+  { id: "ASHEN_MYRRH_GROVE", name: "Ashen Myrrh Grove", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 71, seconds: 145, xp: 440 },
+  ...EQ2_HERB_NODES,
+  { id: "ASHEN_MYRRH_CROWN", name: "Ashen Myrrh Crown", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 86, seconds: 164, xp: 560 }
+].map((node) => ({ ...node, skillId: "herbalism", min: 1, max: 1, difficultyMultiplier: 1, recommendedToolTier: 0 }));
+var HERB_ITEMS = [
+  { id: "DEWLEAF", name: "Dewleaf", type: "material", value: 2, rarity: "common" },
+  { id: "RIVER_MINT", name: "River Mint", type: "material", value: 4, rarity: "common" },
+  { id: "IRONBLOOM", name: "Ironbloom", type: "material", value: 8, rarity: "uncommon" },
+  { id: "CAVELICHEN", name: "Cavelichen", type: "material", value: 14, rarity: "uncommon" },
+  { id: "CROWN_SAGE", name: "Crown Sage", type: "material", value: 22, rarity: "rare" },
+  { id: "OATHBLOSSOM", name: "Oathblossom", type: "material", value: 32, rarity: "rare" },
+  { id: "SUNSCALE", name: "Sunscale Bloom", type: "material", value: 48, rarity: "rare" },
+  { id: "FROSTBLOOM", name: "Frostbell Flower", type: "material", value: 72, rarity: "rare" },
+  { id: "ASHEN_MYRRH", name: "Ashen Myrrh", type: "material", value: 105, rarity: "epic" },
+  { id: "ASTERFALL_BOTANICAL_ESSENCE", name: "Asterfall Botanical Essence", type: "material", value: 55, rarity: "rare", passive: "A rare concentrated botanical reagent from Asterfall harvesting." },
+  { id: "SUNSCAR_BOTANICAL_ESSENCE", name: "Sunscar Botanical Essence", type: "material", value: 110, rarity: "rare", passive: "A rare concentrated botanical reagent from Sunscar harvesting." },
+  { id: "FROSTMARCH_BOTANICAL_ESSENCE", name: "Frostmarch Botanical Essence", type: "material", value: 180, rarity: "epic", passive: "A rare concentrated botanical reagent from Frostmarch harvesting." },
+  { id: "ASHLANDS_BOTANICAL_ESSENCE", name: "Ashlands Botanical Essence", type: "material", value: 300, rarity: "epic", passive: "A rare concentrated botanical reagent from Ashlands harvesting." }
+];
+
+// ../apps/mobile/src/content/alchemy.ts
+var COMBAT_POTION_CRAFT_COST_MULTIPLIER = 5;
+var COMBAT_POTION_XP_MULTIPLIER = 3;
+var POTIONS = [
+  { id: "DEWLEAF_DRAUGHT", name: "Dewleaf Draught", tier: 1, effect: { kind: "healing", maxHpFraction: 0.2 }, description: "Restore 20% max HP in boss fights or dungeons. Not usable in ordinary hunts." },
+  { id: "RIVERHEART_DRAUGHT", name: "Riverheart Draught", tier: 2, effect: { kind: "healing", maxHpFraction: 0.35 }, description: "Restore 35% max HP in boss fights or dungeons. Not usable in ordinary hunts." },
+  { id: "OATHBLOOM_DRAUGHT", name: "Oathbloom Draught", tier: 3, effect: { kind: "healing", maxHpFraction: 0.5 }, description: "Restore 50% max HP in boss fights or dungeons. Not usable in ordinary hunts." },
+  { id: "VIGOR_TONIC", name: "Vigor Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.05, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 30 }, description: "+5% damage throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "GREATER_VIGOR_TONIC", name: "Greater Vigor Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.1, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 45 }, description: "+10% damage throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "OATH_VIGOR_TONIC", name: "Oath Vigor Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.15, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 60 }, description: "+15% damage throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "WARD_TONIC", name: "Ward Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.05, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 30 }, description: "5% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "GREATER_WARD_TONIC", name: "Greater Ward Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.1, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 45 }, description: "10% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "OATH_WARD_TONIC", name: "Oath Ward Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0, damageReductionFraction: 0.15, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0, encounters: 60 }, description: "15% less damage taken throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "HARMONY_TONIC", name: "Harmony Tonic", tier: 1, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.02, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.1, encounters: 30 }, description: "+2% damage and +10% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "GREATER_HARMONY_TONIC", name: "Greater Harmony Tonic", tier: 2, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.04, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.2, encounters: 45 }, description: "+4% damage and +20% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." },
+  { id: "OATH_HARMONY_TONIC", name: "Oath Harmony Tonic", tier: 3, effect: { kind: "preparation", attackFraction: 0, damageDealtFraction: 0.06, damageReductionFraction: 0, healingStrengthFraction: 0, shieldStrengthFraction: 0, abilityPowerFraction: 0.3, encounters: 60 }, description: "+6% damage and +30% ability power (class skills hit, heal and shield harder) throughout one dungeon run or boss fight. One tonic per run or boss attempt, consumed even on failure." }
+];
+var ALCHEMY_EQUIPMENT_INFUSIONS = Object.freeze([
+  { id: "VERDANT_BINDING_RESIN", name: "Verdant Binding Resin", rarity: "rare", value: 70, description: "A dewleaf resin that binds first-tier gear." },
+  { id: "IRONWOOD_BINDING_RESIN", name: "Ironwood Binding Resin", rarity: "rare", value: 115, description: "A thorn-infused resin made with Ironwood resources for second-tier gear." },
+  { id: "OATHGLASS_SOLVENT", name: "Oathglass Solvent", rarity: "rare", value: 310, description: "An Asterfall solvent that can be refined into Sunscar binders." },
+  { id: "SUNSCAR_DUNE_BINDER", name: "Dune Binding Resin", rarity: "rare", value: 350, description: "An early Sunscar resin used in third-tier equipment." },
+  { id: "GLASSBOUND_BINDER", name: "Glassbound Binding Resin", r

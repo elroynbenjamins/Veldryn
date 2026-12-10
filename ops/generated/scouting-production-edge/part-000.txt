@@ -1,0 +1,143 @@
+// online/scouting-hosted-db-candidate.ts
+function createScoutingHostedDatabaseCandidate(pool, target2 = "qa") {
+  return { async transaction(work) {
+    const c = await pool.connect();
+    let begun = false, committing = false, discard = false;
+    try {
+      const begin = await c.query("BEGIN");
+      if (begin.command !== "BEGIN") throw Error("scouting_begin_unconfirmed");
+      begun = true;
+      await c.query("SET LOCAL statement_timeout = '10s'");
+      await c.query("SET LOCAL lock_timeout = '3s'");
+      const identity = await c.query("select current_user::text as role_name,session_user::text as login_name");
+      const row = identity.rows[0];
+      const expected = target2 === "production" ? { role: "veldryn_scouting_production", login: "veldryn_scouting_production_login" } : { role: "veldryn_scouting_hosted_qa", login: "veldryn_scouting_hosted_login" };
+      if (identity.rows.length !== 1 || row?.role_name !== expected.role || row.login_name !== expected.login) throw Error("scouting_database_identity");
+      const tx = { async query(sql, params) {
+        const result = await c.query(sql, params);
+        return { rows: result.rows };
+      } };
+      const value = await work(tx);
+      committing = true;
+      const commit = await c.query("COMMIT");
+      if (commit.command !== "COMMIT") throw Error("scouting_commit_unconfirmed");
+      begun = false;
+      return value;
+    } catch (error) {
+      discard = true;
+      if (begun && !committing) {
+        try {
+          await c.query("ROLLBACK");
+        } catch {
+        }
+      }
+      if (committing) throw Error("scouting_commit_unconfirmed");
+      throw error;
+    } finally {
+      try {
+        c.release(discard);
+      } catch {
+      }
+    }
+  } };
+}
+
+// online/scouting-sql-store-review.ts
+import { isDeepStrictEqual as isDeepStrictEqual2 } from "node:util";
+
+// online/scouting-game-save-codec-review.ts
+import { isDeepStrictEqual } from "node:util";
+
+// ../apps/mobile/src/core/companion-mastery.ts
+var COMPANION_MASTERY_MAX_STAT_BONUS = 0.05;
+var COMPANION_MASTERY_MAX_XP_BONUS = 0.1;
+var COMPANION_MASTERY_MAX_ASSIST_BONUS = 0.05;
+function companionMasteryXpForNext(level) {
+  const safe2 = Math.max(1, Math.min(99, Math.floor(Number.isFinite(level) ? level : 1)));
+  return Math.floor(120 + 16 * safe2 + 1.75 * Math.pow(safe2, 1.45));
+}
+var COMPANION_MASTERY_MAX_XP = Array.from({ length: 99 }, (_, i) => companionMasteryXpForNext(i + 1)).reduce((a, b) => a + b, 0);
+function normalizeCompanionMasteryXp(value) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.min(COMPANION_MASTERY_MAX_XP, Math.max(0, Math.floor(value))) : 0;
+}
+function companionMasteryProgress(value) {
+  const xp = normalizeCompanionMasteryXp(value);
+  let level = 1, spent = 0;
+  while (level < 100 && spent + companionMasteryXpForNext(level) <= xp) {
+    spent += companionMasteryXpForNext(level);
+    level++;
+  }
+  return { level, xp, current: xp - spent, need: level === 100 ? 0 : companionMasteryXpForNext(level), maxXp: COMPANION_MASTERY_MAX_XP };
+}
+function companionMasteryBonuses(value) {
+  const { level } = companionMasteryProgress(value), fraction = (level - 1) / 99;
+  return {
+    level,
+    statPct: COMPANION_MASTERY_MAX_STAT_BONUS * fraction,
+    companionXpPct: COMPANION_MASTERY_MAX_XP_BONUS * fraction,
+    assistPct: COMPANION_MASTERY_MAX_ASSIST_BONUS * fraction
+  };
+}
+var companionMasteryStatMultiplier = (value) => 1 + companionMasteryBonuses(value).statPct;
+function companionMasteryCompanionXp(raw2, masteryXp) {
+  if (!Number.isFinite(raw2) || raw2 <= 0) return 0;
+  return Math.max(0, Math.floor(raw2 * (1 + companionMasteryBonuses(masteryXp).companionXpPct) + 0.5));
+}
+function awardCompanionMasteryXp(account, amount2) {
+  const xp = normalizeCompanionMasteryXp(account.companionMasteryXp);
+  const gain = Number.isFinite(amount2) ? Math.max(0, Math.floor(amount2)) : 0;
+  if (gain === 0 || xp === COMPANION_MASTERY_MAX_XP) return account;
+  return { ...account, companionMasteryXp: Math.min(COMPANION_MASTERY_MAX_XP, xp + gain) };
+}
+function companionMasteryAward(source2, options = {}) {
+  if (source2 === "training") {
+    const days = Math.max(0, Math.min(7, Math.floor(options.days ?? 0)));
+    const eligible = Math.max(0, Math.min(3, Math.floor(options.eligible ?? 0)));
+    return days && eligible ? days * (12 + 6 * eligible) : 0;
+  }
+  if (source2 === "expedition") {
+    const hours = Math.max(0, Math.min(72, Number.isFinite(options.hours) ? options.hours : 0));
+    return Math.round(65 + hours * 15 + (options.grade === "S" ? 45 : options.grade === "A" ? 25 : options.grade === "B" ? 10 : 0));
+  }
+  const floor = Math.max(1, Math.min(30, Math.floor(options.floor ?? 1)));
+  return 35 + floor * 7 + (options.boss ? 60 : 0) + (options.firstClear ? 45 : 0);
+}
+
+// ../apps/mobile/src/content/event-companions-v2.ts
+var eventNames = { turning_of_the_age: "Turning of the Age", heartbond_festival: "Heartbond Festival", bloomwake: "Bloomwake", suncrest_games: "Suncrest Games", starfall_nights: "Starfall Nights", harvestwake: "Harvestwake", veilbreak: "The Veilbreak", frostfall_festival: "Frostfall Festival", merchant_guild_festival: "Merchant / Guild Festival" };
+var seeds = [
+  { id: "EVT_UNIT_001", name: "Keeper of First Dawn", rarity: "elite", role: "support", event: "turning_of_the_age", description: "Fast support pulses improve tempo and recovery for pressured allies." },
+  { id: "EVT_UNIT_002", name: "Vowbound Cherub", rarity: "prestige", role: "support", event: "heartbond_festival", description: "Restorative support with extra defensive stability for vulnerable allies." },
+  { id: "EVT_UNIT_003", name: "Bloomwarden", rarity: "elite", role: "tank", event: "bloomwake", description: "A durable seasonal tank built around strong bark-like mitigation." },
+  { id: "EVT_UNIT_004", name: "Suncrest Champion", rarity: "prestige", role: "damage", event: "suncrest_games", description: "A radiant damage specialist with strong finishing pressure." },
+  { id: "EVT_UNIT_005", name: "Astral Wayfarer", rarity: "elite", role: "damage", event: "starfall_nights", description: "A fast astral damage specialist with frequent active pressure." },
+  { id: "EVT_UNIT_006", name: "Harvest Guardian", rarity: "elite", role: "tank", event: "harvestwake", description: "A harvest-themed tank focused on sustained mitigation." },
+  { id: "EVT_UNIT_007", name: "Veil Hound", rarity: "elite", role: "damage", event: "veilbreak", description: "A shadow damage specialist that excels at finishing weakened enemies." },
+  { id: "EVT_UNIT_008", name: "Hollow Knightling", rarity: "elite", role: "tank", event: "veilbreak", description: "A hollow suit of enchanted armor that anchors the front line behind a heavy ward shield." },
+  { id: "EVT_UNIT_011", name: "Lantern Keeper", rarity: "elite", role: "support", event: "veilbreak", description: "A lantern-bearing spirit that stabilizes allies with wardlight and recovery pulses." },
+  { id: "EVT_UNIT_009", name: "Frostbell Herald", rarity: "elite", role: "support", event: "frostfall_festival", description: "A rapid winter healer whose bell pulse softens incoming burst damage." },
+  { id: "EVT_UNIT_012", name: "Rimeshard Wolverine", rarity: "elite", role: "damage", event: "frostfall_festival", description: "A stocky frost-clawed winter hunter that exposes a target to follow-up strikes." },
+  { id: "EVT_UNIT_013", name: "Hearthguard Ram", rarity: "elite", role: "tank", event: "frostfall_festival", description: "A woolly winter guardian with a bell-forged reflecting shield." },
+  { id: "EVT_UNIT_010", name: "Caravan Sentinel", rarity: "elite", role: "support", event: "merchant_guild_festival", description: "A flexible support companion with balanced recovery, defense, and tempo." }
+];
+var EVENT_IDENTITY_COPY = {
+  EVT_UNIT_001: { activeName: "First Dawn", activeDescription: "Grants a stronger support pulse with improved tempo and protection.", activeKind: "utility", activeValue: 0.05, passiveKind: "haste", passiveValue: 0.02, passiveDescription: "New Year Tempo: slightly faster support cadence.", bondName: "Dawn Renewed", bondKind: "utility", bondValue: 0.04, bondDescription: "Bond 10 strengthens the Keeper\u2019s First Dawn support pulse." },
+  EVT_UNIT_002: { activeName: "Vow Link", activeDescription: "Restores the weakest ally while reinforcing the Vowbound Cherub\u2019s protective role.", activeKind: "utility", activeValue: 0.05, passiveKind: "damage_reduction", passiveValue: 0.02, passiveDescription: "Shared Vow: modestly steadier defensive support.", bondName: "Unbroken Promise", bondKind: "utility", bondValue: 0.04, bondDescription: "Bond 10 improves the Cherub\u2019s restorative support." },
+  EVT_UNIT_003: { activeName: "Living Bastion", activeDescription: "Reduces incoming pressure with stronger bark-like mitigation.", activeKind: "damage_reduction", activeValue: 0.067, passiveKind: "damage_reduction", passiveValue: 0.04, passiveDescription: "Living Bark: increased companion durability.", bondName: "Deep Roots", bondKind: "damage_reduction", bondValue: 0.03, bondDescription: "Bond 10 further strengthens Bloomwarden mitigation." },
+  EVT_UNIT_004: { activeName: "Solar Momentum", activeDescription: "A radiant strike with increased damage and finishing pressure.", activeKind: "damage", activeValue: 1.08, passiveKind: "haste", passiveValue: 0.01, passiveDescription: "Champion Tempo: slightly faster combat rhythm.", bondName: "Final Radiance", bondKind: "execute", bondValue: 0.05, bondDescription: "Bond 10 increases damage against wounded enemies." },
+  EVT_UNIT_005: { activeName: "Starfall Mark", activeDescription: "A quick astral strike designed around frequent pressure and finishing bursts.", activeKind: "damage", activeValue: 1.08, passiveKind: "haste", passiveValue: 0.02, passiveDescription: "Astral Tempo: faster natural combat cadence.", bondName: "Falling Star", bondKind: "execute", bondValue: 0.04, bondDescription: "Bond 10 strengthens finishing Starfall pressure." },
+  EVT_UNIT_006: { activeName: "Harvest Bulwark", activeDescription: "Converts incoming pressure into stronger seasonal mitigation.", activeKind: "damage_reduction", activeValue: 0.066, passiveKind: "damage_reduction", passiveValue: 0.04, passiveDescription: "Stored Harvest: increased defensive stability.", bondName: "Autumn Reserve", bondKind: "damage_reduction", bondValue: 0.03, bondDescription: "Bond 10 reinforces the Guardian\u2019s mitigation." },
+  EVT_UNIT_007: { activeName: "Veil Rend", activeDescription: "A shadow strike with strong finishing pressure against weakened enemies.", activeKind: "damage", activeValue: 1.08, passiveKind: "execute", passiveValue: 0.07, passiveDescription: "Veil Hunter: dangerous against low-health targets.", bondName: "Deep Gloom", bondKind: "execute", bondValue: 0.03, bondDescription: "Bond 10 sharpens Veil Hound finishers." },
+  EVT_UNIT_008: { activeName: "Hollow Ward", activeDescription: "Raises a heavy ward that reduces incoming pressure and protects the front line.", activeKind: "damage_reduction", activeValue: 0.07, passiveKind: "damage_reduction", passiveValue: 0.04, passiveDescription: "Hollow Armor: steadier mitigation during prolonged fights.", bondName: "Unbroken Ward", bondKind: "damage_reduction", bondValue: 0.03, bondDescription: "Bond 10 strengthens Hollow Knightling mitigation." },
+  EVT_UNIT_011: { activeName: "Lantern Grace", activeDescription: "Restores the weakest ally and briefly accelerates recovery cadence.", activeKind: "utility", activeValue: 0.05, passiveKind: "haste", passiveValue: 0.025, passiveDescription: "Wardlight: slightly faster support cadence.", bondName: "Last Lantern", bondKind: "utility", bondValue: 0.04, bondDescription: "Bond 10 strengthens Lantern Keeper restorative support." },
+  EVT_UNIT_009: { activeName: "Frostbell Cycle", activeDescription: "Heals the lowest-HP ally below 80% HP and reduces damage taken by 2.5% for 4s.", activeKind: "heal", activeValue: 0.05, passiveKind: "cooldown_reduction", passiveValue: 0.12, passiveDescription: "Winter Cadence: 12% shorter base cooldown; +1% companion haste in standalone combat.", bondName: "Grand Bell", bondKind: "heal", bondValue: 0.04, bondDescription: "Grand Bell: +4% Frostbell Cycle healing." },
+  EVT_UNIT_012: { activeName: "Rimeshard Mark", activeDescription: "Claw strike; the target takes 2.5% more damage for 5s.", activeKind: "damage", activeValue: 1.06, passiveKind: "haste", passiveValue: 0.01, passiveDescription: "Aurora Pursuit: +1% companion haste in standalone combat.", bondName: "Shattering Trail", bondKind: "damage", bondValue: 0.03, bondDescription: "Shattering Trail: +3% Rimeshard Mark damage." },
+  EVT_UNIT_013: { activeName: "Hearthguard Aegis", activeDescription: "Shields the owner (self in standalone combat) and reflects 10% of absorbed damage.", activeKind: "shield", activeValue: 0.052, passiveKind: "damage_reduction", passiveValue: 0.01, passiveDescription: "Woolen Bulwark: +1% companion defense in standalone combat.", bondName: "Hearthbound Vow", bondKind: "shield", bondValue: 0.04, bondDescription: "Hearthbound Vow: +4% shield strength and +5 percentage points of absorbed-damage reflection." },
+  EVT_UNIT_010: { activeName: "Caravan Formation", activeDescription: "A flexible restorative support pulse with modest defensive and tempo advantages.", activeKind: "utility", activeValue: 0.05, passiveKind: "haste", passiveValue: 0.02, passiveDescription: "Roadwise: slightly faster support cadence.", bondName: "Long Road", bondKind: "cooldown_reduction", bondValue: 0.04, bondDescription: "Bond 10 shortens Caravan Sentinel support cycles." }
+};
+var effectFor = (role) => role === "damage" ? "damage" : role === "tank" ? "damage_reduction" : "haste";
+var eventAscensionMaterials = (rarity) => rarity === "prestige" ? [{ tier: 1, itemId: "EVENT_BONDBLOOM", quantity: 4 }, { tier: 2, itemId: "EVENT_BONDBLOOM", quantity: 9 }, { tier: 3, itemId: "TRIAL_SANCTUARY_MATERIAL", quantity: 6 }, { tier: "mastery", itemId: "TRIAL_SANCTUARY_MATERIAL", quantity: 10 }] : rarity === "elite" ? [{ tier: 1, itemId: "EVENT_BONDBLOOM", quantity: 4 }, { tier: 2, itemId: "EVENT_BONDBLOOM", quantity: 9 }, { tier: 3, itemId: "TRIAL_SANCTUARY_MATERIAL", quantity: 5 }] : [{ tier: 1, itemId: "EVENT_BONDBLOOM", quantity: 4 }, { tier: 2, itemId: "EVENT_BONDBLOOM", quantity: 9 }];
+var baseStats = (role, rarity) => ({ hp: rarity === "prestige" ? 225 : 205, power: role === "damage" ? rarity === "prestige" ? 28 : 25 : 18, defense: role === "tank" ? rarity === "prestige" ? 27 : 24 : 15, attackSpeed: 2.2 });
+var EVENT_COMPANIONS = seeds.map((seed) => {
+  const effect2 = effectFor(seed.role), copy = EVENT_IDENTITY_COPY[seed.id], amount2 = copy?.activeValue ?? (effect2 === "damage" ? 1.08 : effect2 === "damage_reduction" ? 0.06 : 0.05);
+  return { id: seed.id, name: seed.name, description: seed.description, archetype: `Event ${seed.role}`, role: seed.role, rarity: seed.rarity, origin: { id: `EVENT_${seed.event.toUpperCase()}`, name: eventNames[seed.event] ?? seed.event.replaceAll("_", " "), type: "event" }, unlockRequirements: [{ type: "event_challenge", target: seed.event, description: `Earn ${seed.name} from ${eventNames[seed.event] ?? seed.event.replaceAll("_", " ")}.` }], baseStats: baseStats(seed.role, seed.rarity), activeAbility: { id: `${seed.id}_ACTIVE`, name: copy?.activeName ?? `${seed.name} Signature`, description: copy?.activeDescription ?? seed.description, cooldownSeconds: seed.id === "EVT_UNIT_009" ? 21 : seed.id === "EVT_UNIT_013" ? 24 : seed.rarity === "prestige" ? 24 : 20, target: seed.role === "support" ? "Lowest-HP ally" : seed.role === "tank" ? "Owner" : "Priority target", effect: { kind: copy?.activeKind ?? effect2, value: amount2, description: copy?.activeDescription ?? seed.description, durationSeconds: 5 }, scaling: { baseValue: amount2, perLevel: (copy?.activeKind ?? effect2) === "damage" ? 4e-3 : 1e-3, maxValue: (copy?.activeKind ?? effect2) === "

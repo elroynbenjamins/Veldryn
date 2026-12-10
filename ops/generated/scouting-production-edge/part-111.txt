@@ -1,0 +1,299 @@
+ !authored.bonuses.length || authored.pieces.length !== itemIds2.length || !authored.pieces.every((p) => itemIds2.includes(p.id))) return null;
+  return [...authored.bonuses].sort((a, b) => a.pieces - b.pieces).map((b) => ({ pieces: b.pieces, text: `+${b.percent}% ${AFFIX_LABEL[b.affix] ?? "Max HP"}` }));
+}
+function historicalTiers(classId, role, count) {
+  if (!classId) return null;
+  const list = HISTORICAL_T5.get(classId);
+  const row = list?.[Math.min(list.length - 1, ROLE_RANK[role])];
+  if (!row || !STAT_RE.test(row.two)) return null;
+  const texts = [row.two, row.four, row.six || row.four];
+  return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
+}
+function generatedTiers(tier, role, count, rare = false) {
+  const base2 = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats4 = ROLE_STATS[role];
+  return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base2 : i === 1 ? base2 : base2 * 1.5, stats4[Math.min(i, 2)]) }));
+}
+var grouped = /* @__PURE__ */ new Map();
+for (const [id2, name, tier, , role, classRestriction, setId, setName] of LAUNCH_PIECES_V2) {
+  if (!setId) continue;
+  const row = grouped.get(setId) ?? { name: setName ?? name, tier, role, ...classRestriction ? { classId: classRestriction } : {}, itemIds: [] };
+  row.itemIds.push(id2);
+  grouped.set(setId, row);
+}
+var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
+  id: eq2RuntimeSetId(row.tier, catalogueSetId),
+  catalogueSetId,
+  name: row.name,
+  tier: row.tier,
+  role: row.role,
+  ...row.classId ? { classId: row.classId } : {},
+  itemIds: row.itemIds,
+  region: row.name.split(" ")[0],
+  // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
+  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId))).map((b) => ({ ...b, text: simplifyStats(b.text) }))
+}));
+var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
+
+// ../apps/mobile/src/core/workshop-v2.ts
+var ROLE_PROFILE_ORDER = {
+  tank: ["defense_health", "defense", "health", "attack_defense"],
+  damage: ["attack", "attack_health", "attack_defense"],
+  support: ["health", "attack_health", "defense_health"],
+  all: ["attack_defense", "defense_health", "attack_health", "attack", "defense", "health"]
+};
+var catalogueProfiles = new Map([
+  ...EQUIPMENT_V2_PIECES.map((p) => [p.id, p.profile]),
+  ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
+    "EQ2_WEAPON_T" + tier + "_" + p.classId,
+    p.profile
+  ])),
+  ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
+    "EQ2_ALT_WEAPON_T" + tier + "_" + p.classId,
+    p.profile
+  ]))
+]);
+var catalogueWeaponHands = new Map([
+  ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
+    "EQ2_WEAPON_T" + tier + "_" + p.classId,
+    p.hands
+  ])),
+  ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
+    "EQ2_ALT_WEAPON_T" + tier + "_" + p.classId,
+    p.hands
+  ]))
+]);
+function workshopProfileV2(piece) {
+  const allowed3 = EQUIPMENT_V2_PROFILES[piece.slot], known = catalogueProfiles.get(piece.id);
+  if (known && allowed3.includes(known)) return known;
+  return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed3.includes(p)) ?? allowed3[0];
+}
+function workshopStatsV2(piece, quality) {
+  const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) : void 0;
+  const handBudget = hands && hands !== "one" ? (EQUIPMENT_V2_T1_SLOT_BUDGET.weapon + EQUIPMENT_V2_T1_SLOT_BUDGET.offhand) / EQUIPMENT_V2_T1_SLOT_BUDGET.weapon : 1;
+  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * handBudget;
+  const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
+  return { attack: total * split[0], defense: total * split[1], hp: total * split[2] * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
+}
+
+// ../apps/mobile/src/content/equipment-v2-items.ts
+var round = (n) => Math.round(n);
+var pieces = LAUNCH_CATALOGUE_PIECES_V2.map(([id2, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel, recipe2]) => ({ id: id2, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2 })).filter(isEq2LivePiece);
+var EQ2_GEAR_ITEMS = pieces.map((p) => {
+  const stats4 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
+  return {
+    id: p.id,
+    name: p.name,
+    type: "gear",
+    slot: p.slot,
+    attack: round(stats4.attack),
+    defense: round(stats4.defense),
+    hp: round(stats4.hp),
+    readiness: Math.max(1, Math.ceil(p.wearLevel / 4)),
+    value: Math.max(10, p.wearLevel * p.tier * 12),
+    // Base rarity is Common: the Forge's 2.0 roll supplies the instance rarity.
+    rarity: "common",
+    requiredLevel: p.wearLevel,
+    equipmentTier: p.tier,
+    ...p.classRestriction ? { classRestriction: p.classRestriction } : {},
+    ...p.setId ? { equipmentSetId: eq2RuntimeSetId(p.tier, p.setId) } : {}
+  };
+});
+var blueprintSets = /* @__PURE__ */ new Map();
+for (const p of pieces) {
+  const bp = p.recipe?.[6];
+  if (!bp) continue;
+  const row = blueprintSets.get(bp);
+  blueprintSets.set(bp, { setName: p.setName ?? p.name, tier: p.tier, pieces: (row?.pieces ?? 0) + 1 });
+}
+var EQ2_BLUEPRINT_ITEMS = [...blueprintSets].map(([id2, row]) => ({
+  id: id2,
+  name: `${row.setName} Blueprint`,
+  type: "quest",
+  value: 0,
+  rarity: "epic",
+  knowledgeUnlockId: eq2BlueprintKnowledgeId(id2),
+  passive: `Master blueprint. Crafting any ${row.setName} piece learns all ${row.pieces} pieces for your account and uses this copy.`
+}));
+var EQ2_GEAR_RECIPES = pieces.flatMap((p) => {
+  if (!p.recipe) return [];
+  const [, profession, level, baseGold, baseXp, seconds, blueprintId, tupleInputs] = p.recipe;
+  const catalogueRecipe = { gold: baseGold, xp: baseXp, inputs: tupleInputs.map(([itemId, quantity]) => ({ itemId, quantity })) };
+  const { gold, xp, inputs } = eq2TierScaledRecipe(p.tier, isEq2RareSet(p.setId) ? eq2RareSetRecipe(p.tier, catalogueRecipe) : catalogueRecipe);
+  return [{
+    id: "CRAFT_" + p.id,
+    name: p.name,
+    skillId: profession,
+    level,
+    xp,
+    gold,
+    seconds,
+    inputs: inputs.map(({ itemId, quantity }) => ({ itemId, quantity })),
+    output: { itemId: p.id, quantity: 1 },
+    characterLevel: 1,
+    ...p.classRestriction ? { classId: p.classRestriction } : {},
+    ...blueprintId ? { requiredKnowledgeId: eq2BlueprintKnowledgeId(blueprintId), knowledgeItemId: blueprintId } : {}
+  }];
+});
+var EQ2_BLUEPRINT_MONSTER_DROPS = {
+  WYRMSPINE_GUARDIAN: [{ itemId: "EQ2_BP_RARE_T5_CITADEL", chance: 4e-3, min: 1, max: 1 }],
+  STORMGLASS_COLOSSUS: [{ itemId: "EQ2_BP_RARE_T5_CITADEL", chance: 5e-3, min: 1, max: 1 }],
+  RIME_BERSERKER: [{ itemId: "EQ2_BP_RARE_T5_BLOODSTEEL", chance: 4e-3, min: 1, max: 1 }],
+  CHOIR_DEFILER: [{ itemId: "EQ2_BP_RARE_T5_BLOODSTEEL", chance: 5e-3, min: 1, max: 1 }],
+  FROSTNEEDLE_BROOD: [{ itemId: "EQ2_BP_RARE_T5_SHARDRUNNER", chance: 4e-3, min: 1, max: 1 }],
+  LAKEBOUND_SPECTER: [{ itemId: "EQ2_BP_RARE_T5_SHARDRUNNER", chance: 4e-3, min: 1, max: 1 }],
+  BELLWRAITH: [{ itemId: "EQ2_BP_RARE_T5_DAWNSPIRE", chance: 4e-3, min: 1, max: 1 }],
+  CHOIR_HUNTER: [{ itemId: "EQ2_BP_RARE_T5_DAWNSPIRE", chance: 4e-3, min: 1, max: 1 }]
+};
+
+// ../apps/mobile/src/content/world-boss-gathering-catalog-review.ts
+var WORLD_BOSS_GATHERING_SLOTS = [
+  "helmet",
+  "chest",
+  "gloves",
+  "legs",
+  "boots",
+  "weapon",
+  "offhand",
+  "cape",
+  "amulet",
+  "ring"
+];
+var SETS = {
+  hollowroot: {
+    bossId: "hollowroot",
+    name: "Rootbound Harvester",
+    skill: "woodcutting",
+    region: "Asterfall",
+    setId: "WB64_ROOTBOUND_HARVESTER",
+    chestId: "WB64_ROOTBOUND_CACHE",
+    prefix: "Rootbound",
+    primaryMaterial: { itemId: "IRONWOOD_LOG", min: 8, max: 16 },
+    secondaryMaterial: { itemId: "CROWNWOOD_LOG", min: 1, max: 3 },
+    goldMin: 500,
+    goldMax: 900
+  },
+  sunscar: {
+    bossId: "sunscar",
+    name: "Sunforged Prospector",
+    skill: "mining",
+    region: "Sunscar",
+    setId: "WB64_SUNFORGED_PROSPECTOR",
+    chestId: "WB64_SUNFORGED_CACHE",
+    prefix: "Sunforged",
+    primaryMaterial: { itemId: "SUNSTONE_ORE", min: 8, max: 14 },
+    secondaryMaterial: { itemId: "BLACKGLASS_ORE", min: 1, max: 2 },
+    goldMin: 700,
+    goldMax: 1200
+  },
+  frostmarch: {
+    bossId: "frostmarch",
+    name: "Rimebound Angler",
+    skill: "fishing",
+    region: "Frostmarch",
+    setId: "WB64_RIMEBOUND_ANGLER",
+    chestId: "WB64_RIMEBOUND_CACHE",
+    prefix: "Rimebound",
+    primaryMaterial: { itemId: "ICEFIN", min: 8, max: 14 },
+    secondaryMaterial: { itemId: "BELLFIN_SCALE", min: 1, max: 2 },
+    goldMin: 900,
+    goldMax: 1500
+  }
+};
+var WORLD_BOSS_GATHERING_SETS_V64 = Object.values(SETS);
+var SLOT_TITLE = {
+  helmet: "Crown",
+  chest: "Vest",
+  gloves: "Grips",
+  legs: "Legguards",
+  boots: "Trailboots",
+  weapon: "Implement",
+  offhand: "Focus",
+  cape: "Mantle",
+  amulet: "Charm",
+  ring: "Band"
+};
+var WORLD_BOSS_GATHERING_PIECES_V64 = WORLD_BOSS_GATHERING_SETS_V64.flatMap((set) => WORLD_BOSS_GATHERING_SLOTS.map((slot) => ({
+  itemId: `${set.setId}_${slot.toUpperCase()}`,
+  name: `${set.prefix} ${SLOT_TITLE[slot]}`,
+  slot,
+  setId: set.setId,
+  skill: set.skill,
+  primaryStat: "gathering_speed",
+  combatPowerBonus: 0
+})));
+var PIECES_BY_ID = new Map(WORLD_BOSS_GATHERING_PIECES_V64.map((piece) => [piece.itemId, piece]));
+function gatheringEquipmentDefinitionReview(itemId) {
+  const piece = PIECES_BY_ID.get(itemId);
+  if (!piece) return void 0;
+  const set = WORLD_BOSS_GATHERING_SETS_V64.find((row) => row.setId === piece.setId);
+  return {
+    ...piece,
+    kind: "gathering",
+    source: "world_boss_chest_only",
+    rollVersion: 96,
+    bossId: set.bossId,
+    region: set.region,
+    setName: set.name,
+    hands: piece.slot === "weapon" ? "one" : void 0,
+    combatStats: { attack: 0, defense: 0, hp: 0 },
+    combatPowerBonus: 0,
+    equipRequirementsFinalized: false,
+    marketEligibilityFinalized: false,
+    releaseReady: false
+  };
+}
+
+// ../apps/mobile/src/content/items.ts
+var BASE_ITEMS = [
+  ...NOVICE_ITEMS,
+  { id: "HOLY_WATER", name: "Holy Water", type: "material", value: 0, rarity: "uncommon" },
+  ...TOOL_ITEMS,
+  ...TOOL_BLUEPRINT_ITEMS,
+  ...HERB_ITEMS,
+  ...POTION_ITEMS,
+  ...ALCHEMY_EQUIPMENT_INFUSION_ITEMS,
+  // Enhancement economy. Gems are intentionally scarce drops; tempering materials are universal.
+  { id: "GEM_DUST", name: "Gem Dust", type: "material", value: 18, rarity: "uncommon" },
+  { id: "REGIONAL_CATALYST", name: "Regional Catalyst", type: "material", value: 650, rarity: "epic" },
+  { id: "RADIANT_CATALYST", name: "Radiant Catalyst", type: "material", value: 2400, rarity: "mythic" },
+  ...RAW_GEM_ITEMS_V1,
+  ...GEM_ITEMS_V1,
+  { id: "TEMPERING_DUST", name: "Tempering Dust", type: "material", value: 22, rarity: "uncommon" },
+  { id: "ASTERFALL_MINERAL_ESSENCE", name: "Asterfall Mineral Essence", type: "material", value: 75, rarity: "rare", passive: "Rare concentrated ore resonance from Mining in Greenfields and the Old Mines. Used for early equipment enchanting." },
+  { id: "TEMPERING_CORE", name: "Tempering Core", type: "material", value: 180, rarity: "rare" },
+  { id: "EMBER_SHARD", name: "Ember Shard", type: "gem", gemStat: "attack", gemPercent: 0.02, gemTier: 1, value: 320, rarity: "rare" },
+  { id: "EMBERHEART_GEM", name: "Emberheart Gem", type: "gem", gemStat: "attack", gemPercent: 0.05, gemTier: 2, value: 1900, rarity: "legendary" },
+  { id: "WARD_SHARD", name: "Ward Shard", type: "gem", gemStat: "defense", gemPercent: 0.02, gemTier: 1, value: 320, rarity: "rare" },
+  { id: "WARDHEART_GEM", name: "Wardheart Gem", type: "gem", gemStat: "defense", gemPercent: 0.05, gemTier: 2, value: 1900, rarity: "legendary" },
+  { id: "VITALITY_SHARD", name: "Vitality Shard", type: "gem", gemStat: "hp", gemPercent: 0.02, gemTier: 1, value: 320, rarity: "rare" },
+  { id: "VITALITY_HEART_GEM", name: "Vitality Heart Gem", type: "gem", gemStat: "hp", gemPercent: 0.05, gemTier: 2, value: 1900, rarity: "legendary" },
+  // Effect Gems occupy the dedicated Effect socket. They modify combat behavior rather than primary stats.
+  { id: "SWIFT_SIGIL", name: "Swift Sigil", type: "gem", gemKind: "effect", gemEffect: "combat_speed", gemEffectValue: 0.02, gemTier: 1, value: 520, rarity: "rare", passive: "+2% combat speed while equipped" },
+  { id: "BOSSBANE_SIGIL", name: "Bossbane Sigil", type: "gem", gemKind: "effect", gemEffect: "boss_power", gemEffectValue: 0.03, gemTier: 1, value: 620, rarity: "rare", passive: "+3% combat power against bosses" },
+  { id: "BULWARK_SIGIL", name: "Bulwark Sigil", type: "gem", gemKind: "effect", gemEffect: "damage_reduction", gemEffectValue: 0.02, gemTier: 1, value: 620, rarity: "rare", passive: "-2% incoming combat damage" },
+  // Runtime pack weapon identities; numeric budgets retained from the prior primary weapons.
+  { id: "basic_sword", name: "Basic Sword", type: "gear", slot: "weapon", attack: 4, readiness: 1, value: 10 },
+  { id: "basic_tower_shield", name: "Basic Tower Shield", type: "gear", slot: "weapon", attack: 3, defense: 1, readiness: 1, value: 10 },
+  { id: "basic_chained_weapon", name: "Basic Chained Weapon", type: "gear", slot: "weapon", attack: 5, readiness: 1, value: 10 },
+  { id: "basic_mace", name: "Basic Mace", type: "gear", slot: "weapon", attack: 3, defense: 1, readiness: 1, value: 10 },
+  { id: "basic_bow", name: "Basic Bow", type: "gear", slot: "weapon", attack: 5, readiness: 1, value: 10 },
+  { id: "basic_two_handed_weapon", name: "Basic Two-Handed Weapon", type: "gear", slot: "weapon", attack: 6, defense: -1, readiness: 1, value: 10 },
+  { id: "basic_wand", name: "Basic Wand", type: "gear", slot: "weapon", attack: 4, readiness: 1, value: 10 },
+  { id: "basic_main_hand_blade", name: "Basic Main-Hand Blade", type: "gear", slot: "weapon", attack: 4, readiness: 1, value: 10 },
+  { id: "basic_staff", name: "Basic Staff", type: "gear", slot: "weapon", attack: 4, hp: 5, readiness: 1, value: 10 },
+  { id: "TRAVEL_RATION", name: "Travel Ration", type: "food", heal: 15, readiness: 1, value: 5 },
+  { id: "COOKED_MEADOW_PERCH", name: "Cooked Meadow Perch", type: "food", heal: 20, readiness: 2, value: 10 },
+  { id: "COOKED_SILVERFIN", name: "Cooked Silverfin", type: "food", heal: 22, readiness: 3, value: 15 },
+  { id: "ROASTED_ROOTSTREAM_TROUT", name: "Roasted Rootstream Trout", type: "food", heal: 34, readiness: 4, value: 25 },
+  { id: "SEARED_RIVER_EEL", name: "Seared River Eel", type: "food", heal: 44, readiness: 5, value: 34 },
+  { id: "IRONWOOD_STEW", name: "Ironwood Hunter Stew", type: "food", heal: 77, readiness: 7, value: 62 },
+  { id: "SUNSCAR_SPICED_PLATTER", name: "Sunscar Spiced Platter", type: "food", heal: 123, readiness: 11, value: 175, rarity: "uncommon" },
+  { id: "COPPER_ORE", name: "Copper Ore", type: "material", value: 5 },
+  { id: "OATHSTONE_ORE", name: "Oathstone Ore", type: "material", value: 32 },
+  { id: "CROWNWOOD_LOG", name: "Crownwood Log", type: "material", value: 30 },
+  { id: "OATHSCALE_PIKE", name: "Oathscale Pike", type: "material", value: 32 },
+  { id: "COPPER_INGOT", name: "Copper Ingot", type: "material", value: 28 },
+  { id: "ASTER_IRON_INGOT", name: "Aster-Iron Ingot", type: "material", value: 64 },
+  { id: "OATHSTONE_INGOT", name: "Oathstone Ingot", type: "material", value: 145 },
+  { id: "REINFORCED_FITTING", name: "Reinforced Fitting", type: "material", value: 155 },
+  { id: "

@@ -1,0 +1,311 @@
+Y = 30;
+var GEM_POUCH_UPGRADES = [
+  { capacity: 40, cost: 5e3, level: 10 },
+  { capacity: 50, cost: 15e3, level: 20 },
+  { capacity: 60, cost: 4e4, level: 35 },
+  { capacity: 75, cost: 1e5, level: 50 },
+  { capacity: 100, cost: 25e4, level: 70 }
+];
+function isGemPouchItemId(itemId) {
+  try {
+    const item = itemDef(itemId);
+    return item.type === "gem" || !!item.rawGemFamilyId;
+  } catch {
+    return false;
+  }
+}
+function normalizeGemPouch(raw2) {
+  const value = raw2 && typeof raw2 === "object" && !Array.isArray(raw2) ? raw2 : {};
+  const capacity = [GEM_POUCH_BASE_CAPACITY, ...GEM_POUCH_UPGRADES.map((t) => t.capacity)].includes(Number(value.capacity)) ? Number(value.capacity) : GEM_POUCH_BASE_CAPACITY;
+  const grouped2 = /* @__PURE__ */ new Map();
+  for (const stack of Array.isArray(value.stacks) ? value.stacks : []) {
+    if (!stack || typeof stack.itemId !== "string" || !isGemPouchItemId(stack.itemId) || stack.instanceId !== void 0 || !Number.isSafeInteger(stack.quantity) || stack.quantity <= 0) continue;
+    const next = (grouped2.get(stack.itemId) ?? 0) + stack.quantity;
+    if (Number.isSafeInteger(next)) grouped2.set(stack.itemId, next);
+  }
+  return { capacity, stacks: [...grouped2].map(([itemId, quantity]) => ({ itemId, quantity })) };
+}
+function gemPouch(state) {
+  return normalizeGemPouch(state.account.gemPouch);
+}
+function addStack(stacks, capacity, itemId, quantity) {
+  const index = stacks.findIndex((row) => row.itemId === itemId && row.instanceId === void 0);
+  if (index >= 0) {
+    const next = stacks.map((row) => ({ ...row }));
+    const amount2 = next[index].quantity + quantity;
+    if (!Number.isSafeInteger(amount2)) throw new Error("Gem stack quantity is too large");
+    next[index].quantity = amount2;
+    return next;
+  }
+  if (stacks.filter((row) => row.quantity > 0).length >= capacity) return null;
+  return [...stacks, { itemId, quantity }];
+}
+function tryStoreGemInPouch(state, itemId, quantity) {
+  if (!isGemPouchItemId(itemId)) return null;
+  if (!Number.isSafeInteger(quantity) || quantity < 1) throw new Error("Invalid gem quantity");
+  const pouch = gemPouch(state), stored = addStack(pouch.stacks, pouch.capacity, itemId, quantity);
+  return stored ? { ...state, account: { ...state.account, gemPouch: { ...pouch, stacks: stored } } } : null;
+}
+
+// ../apps/mobile/src/core/equipment-pouch.ts
+var EQUIPMENT_POUCH_BASE_CAPACITY = 30;
+var EQUIPMENT_POUCH_UPGRADES = [
+  { capacity: 40, cost: 1e4, level: 10 },
+  { capacity: 50, cost: 3e4, level: 20 },
+  { capacity: 60, cost: 8e4, level: 35 },
+  { capacity: 75, cost: 2e5, level: 50 },
+  { capacity: 100, cost: 5e5, level: 70 }
+];
+function isEquipmentPouchItemId(id2) {
+  try {
+    return itemDef(id2).type === "gear";
+  } catch {
+    return false;
+  }
+}
+function equipmentPouchForCharacter(character) {
+  const raw2 = character?.equipmentPouch;
+  const capacity = raw2 && [EQUIPMENT_POUCH_BASE_CAPACITY, ...EQUIPMENT_POUCH_UPGRADES.map((row) => row.capacity)].includes(raw2.capacity) ? raw2.capacity : EQUIPMENT_POUCH_BASE_CAPACITY;
+  return { capacity, stacks: Array.isArray(raw2?.stacks) ? raw2.stacks.map((row) => ({ ...row })) : [] };
+}
+function tryStoreEquipmentInPouch(state, stack, ownerCharacterId = state.character?.id) {
+  if (!ownerCharacterId || !isEquipmentPouchItemId(stack.itemId) || !Number.isSafeInteger(stack.quantity) || stack.quantity !== 1) return null;
+  const active = state.character?.id === ownerCharacterId;
+  const index = active ? -1 : state.otherCharacters?.findIndex((row) => row.character.id === ownerCharacterId) ?? -1;
+  const character = active ? state.character : index >= 0 ? state.otherCharacters[index].character : void 0;
+  if (!character) return null;
+  const pouch = equipmentPouchForCharacter(character);
+  if (pouch.stacks.length >= pouch.capacity) return null;
+  if (stack.instanceId && pouch.stacks.some((row) => row.instanceId === stack.instanceId)) throw new Error("Duplicate equipment copy");
+  const updated = { ...character, equipmentPouch: { ...pouch, stacks: [...pouch.stacks, { ...stack }] } };
+  if (active) return { ...state, character: updated };
+  return { ...state, otherCharacters: state.otherCharacters.map((row, i) => i === index ? { ...row, character: updated } : row) };
+}
+
+// ../apps/mobile/src/core/crafted-gear-rarity.ts
+var CRAFTED_MYTHIC_CHANCE = 1e-3;
+var CRAFTED_LEGENDARY_CHANCE = 2e-3;
+var CRAFTED_EPIC_CHANCE = 6e-3;
+var CRAFTED_RARE_CHANCE = 0.03;
+var CRAFTED_UNCOMMON_CHANCE = 0.07;
+var CRAFTED_COMMON_CHANCE = 1 - (CRAFTED_MYTHIC_CHANCE + CRAFTED_LEGENDARY_CHANCE + CRAFTED_EPIC_CHANCE + CRAFTED_RARE_CHANCE + CRAFTED_UNCOMMON_CHANCE);
+
+// ../apps/mobile/src/core/weapon-bonus-rolls.ts
+var WEAPON_BONUS_LABELS = {
+  maxHp: "Max HP",
+  armor: "Armor",
+  ward: "Ward",
+  tenacity: "Tenacity",
+  critRate: "Crit Rate",
+  haste: "Haste",
+  penetration: "Penetration",
+  accuracy: "Accuracy",
+  potency: "Potency",
+  evasion: "Evasion",
+  critDamage: "Crit Damage",
+  abilityDamage: "Ability Damage",
+  healingPower: "Healing Power"
+};
+var LAUNCH_SAFE_BONUS_STATS = ["maxHp", "armor", "critRate", "critDamage", "accuracy", "evasion", "haste"];
+var ABILITY_POWER_BONUS_STATS = [...LAUNCH_SAFE_BONUS_STATS, "abilityDamage", "healingPower"];
+
+// ../apps/mobile/src/core/equipment-bonus-rolls.ts
+var BONUS_LABELS = {
+  ...WEAPON_BONUS_LABELS
+};
+
+// ../apps/mobile/src/core/gem-progression-v1.ts
+var GEM_COMBINE_COSTS_V1 = {
+  1: { to: 2, copies: 3, dust: 0, gold: 1800, seconds: 5 * 60, level: 8, xp: 140 },
+  2: { to: 3, copies: 3, dust: 5, gold: 6e3, seconds: 15 * 60, level: 20, xp: 420 },
+  3: { to: 4, copies: 3, dust: 15, gold: 21600, seconds: 45 * 60, level: 40, xp: 1200, catalystId: "REGIONAL_CATALYST" },
+  4: { to: 5, copies: 3, dust: 40, gold: 72e3, seconds: 2 * 60 * 60, level: 60, xp: 3200, catalystId: "RADIANT_CATALYST" }
+};
+
+// ../apps/mobile/src/core/equipment-enhancement.ts
+var UPGRADE_TIER_GOLD_MULTIPLIER = Object.freeze({
+  T1: 1,
+  T2: 1.25,
+  T3: 1.5,
+  T4: 1.85,
+  T5: 2.25,
+  T6: 2.75,
+  T7: 3.3,
+  T8: 4,
+  T9: 5
+});
+
+// ../apps/mobile/src/content/class-icon-colors.ts
+var CLASS_ICON_ACCENT = {
+  IRONWARDEN: "#70BDFA",
+  BASTION: "#C98342",
+  DREADGUARD: "#A4536C",
+  DAWNKEEPER: "#F1DE75",
+  WAYFINDER: "#9EC57F",
+  RAVAGER: "#EB6A43",
+  HEXWEAVER: "#C4A0FA",
+  KNIFE_DANCER: "#E968AF",
+  STONECALLER: "#54C8BE"
+};
+
+// ../apps/mobile/src/content/equipment-sets.ts
+var classIdByCatalogName = {
+  Ironwarden: "IRONWARDEN",
+  Bastion: "BASTION",
+  Dreadguard: "DREADGUARD",
+  Dawnkeeper: "DAWNKEEPER",
+  Wayfinder: "WAYFINDER",
+  Ravager: "RAVAGER",
+  Hexweaver: "HEXWEAVER",
+  "Knife Dancer": "KNIFE_DANCER",
+  Stonecaller: "STONECALLER"
+};
+var paletteByTier = {
+  T1: { accent: "#8fb7d9", surface: "#172331" },
+  T2: { accent: "#9fbd82", surface: "#1b281d" },
+  T3: { accent: "#d1a66b", surface: "#2b2118" },
+  T4: { accent: "#d77d62", surface: "#2a1918" },
+  T5: { accent: "#b58be0", surface: "#21182d" },
+  T6: { accent: "#6fd5c5", surface: "#142b2b" },
+  T7: { accent: "#7bb8e8", surface: "#17273a" },
+  T8: { accent: "#d9b75f", surface: "#2b2414" },
+  T9: { accent: "#e18b59", surface: "#2c1b16" }
+};
+var piecesBySet = /* @__PURE__ */ new Map();
+for (const piece of equipment_catalog_t1_t9_v33_default.pieces) {
+  const setId = String(piece["Set ID"]);
+  const list = piecesBySet.get(setId) ?? [];
+  list.push(String(piece["Piece ID"]));
+  piecesBySet.set(setId, list);
+}
+var EQUIPMENT_SETS = equipment_catalog_t1_t9_v33_default.sets.map((set) => {
+  const palette = paletteByTier[String(set.Tier)] ?? paletteByTier.T1;
+  const classId = classIdByCatalogName[String(set.Class)];
+  return {
+    id: String(set["Set ID"]),
+    name: String(set["Set Name"]),
+    classId,
+    itemIds: piecesBySet.get(String(set["Set ID"])) ?? [],
+    twoPiece: String(set["2pc Bonus v33"]),
+    fourPiece: String(set["4pc Bonus v33"]),
+    sixPiece: String(set["6pc Bonus v33"]),
+    eightPiece: String(set["8pc Bonus v33"]),
+    tenPiece: String(set["10pc Bonus v33"]),
+    source: `${String(set.Region)} \xB7 ${String(set["Build Focus"])}`,
+    accent: CLASS_ICON_ACCENT[classId],
+    surface: palette.surface,
+    tier: String(set.Tier),
+    region: String(set.Region),
+    path: String(set.Path),
+    requiredLevel: Number(set["Set Unlock Level"]),
+    buildFocus: String(set["Build Focus"])
+  };
+});
+var EQ2_EQUIPMENT_SETS = EQ2_SETS.map((set) => {
+  const palette = paletteByTier["T" + set.tier] ?? paletteByTier.T1, text2 = (n) => set.bonusTiers.find((b) => b.pieces === n)?.text ?? "";
+  return {
+    id: set.id,
+    name: set.name,
+    classId: set.classId,
+    itemIds: set.itemIds,
+    twoPiece: text2(2),
+    fourPiece: text2(4),
+    sixPiece: text2(6),
+    eightPiece: "",
+    tenPiece: "",
+    source: `${set.region} \xB7 Equipment 2.0`,
+    accent: set.classId ? CLASS_ICON_ACCENT[set.classId] : palette.accent,
+    surface: palette.surface,
+    tier: "T" + set.tier,
+    region: set.region,
+    path: set.role,
+    buildFocus: set.role,
+    requiredLevel: 1,
+    bonusTiers: set.bonusTiers
+  };
+});
+var setsById = new Map([...EQUIPMENT_SETS, ...EQ2_EQUIPMENT_SETS].map((set) => [set.id, set]));
+function equipmentSetDef(id2) {
+  return id2 ? setsById.get(id2) : void 0;
+}
+
+// ../apps/mobile/src/core/class-skills.ts
+var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
+
+// ../apps/mobile/src/core/profile-cosmetic-wave2.ts
+var WAVE2_SETS = [
+  { id: "tideborne", name: "Tideborne", borderId: "cosmetic:tideborne:pearlframe", borderName: "Tideborne Pearlframe", effectId: "effect_tideborne_tidal_reverie", effectName: "Tidal Reverie", iconIds: ["cosmetic:tideborne:portrait-siren", "cosmetic:tideborne:portrait-corsair"], iconNames: ["Tideborne Siren", "Tideborne Corsair"] },
+  { id: "clockwork", name: "Clockwork Covenant", borderId: "cosmetic:clockwork:mechanism", borderName: "Clockwork Mechanism", effectId: "effect_clockwork_aetherwork_pulse", effectName: "Aetherwork Pulse", iconIds: ["cosmetic:clockwork:portrait-artificer", "cosmetic:clockwork:portrait-engineer"], iconNames: ["Covenant Artificer", "Covenant Engineer"] },
+  { id: "stormforged", name: "Stormforged", borderId: "cosmetic:stormforged:thunderframe", borderName: "Stormforged Thunderframe", effectId: "effect_stormforged_static_surge", effectName: "Static Surge", iconIds: ["cosmetic:stormforged:portrait-tempest", "cosmetic:stormforged:portrait-sentinel"], iconNames: ["Stormforged Tempest", "Stormforged Sentinel"] },
+  { id: "crimson-oath", name: "Crimson Oath", borderId: "cosmetic:crimson-oath:oathguard", borderName: "Crimson Oathguard", effectId: "effect_crimson_oath_scarlet_reverence", effectName: "Scarlet Reverence", iconIds: ["cosmetic:crimson-oath:portrait-justicar", "cosmetic:crimson-oath:portrait-knight"], iconNames: ["Crimson Justicar", "Crimson Knight"] }
+];
+var WAVE2_READY_SET_IDS = ["tideborne", "clockwork", "stormforged", "crimson-oath"];
+function wave2SetFor(kind, id2) {
+  return WAVE2_SETS.find((row) => kind === "border" ? row.borderId === id2 : kind === "effect" ? row.effectId === id2 : row.iconIds.some((icon) => icon === id2));
+}
+
+// ../apps/mobile/src/core/profile-cosmetic-icons.ts
+var PROFILE_COSMETIC_PORTRAITS = [
+  { id: "cosmetic:gloamward:portrait-seer", name: "Gloamward Seer", collectionId: "gloamward", presentation: "female", artworkReady: true },
+  { id: "cosmetic:gloamward:portrait-magus", name: "Gloamward Magus", collectionId: "gloamward", presentation: "male", artworkReady: true },
+  { id: "cosmetic:frostbound:portrait-oracle", name: "Frostbound Oracle", collectionId: "frostbound", presentation: "female", artworkReady: true },
+  { id: "cosmetic:frostbound:portrait-warden", name: "Frostbound Warden", collectionId: "frostbound", presentation: "male", artworkReady: true },
+  { id: "cosmetic:amberglass:portrait-duelist", name: "Amberglass Duelist", collectionId: "amberglass", presentation: "female", artworkReady: true },
+  { id: "cosmetic:amberglass:portrait-vanguard", name: "Amberglass Vanguard", collectionId: "amberglass", presentation: "male", artworkReady: true },
+  { id: "cosmetic:briarbound:portrait-ranger", name: "Briarbound Ranger", collectionId: "briarbound", presentation: "female", artworkReady: true },
+  { id: "cosmetic:briarbound:portrait-warden", name: "Briarbound Warden", collectionId: "briarbound", presentation: "male", artworkReady: true },
+  ...WAVE2_SETS.filter((row) => WAVE2_READY_SET_IDS.includes(row.id)).flatMap((row) => row.iconIds.map((id2, i) => ({ id: id2, name: row.iconNames[i], collectionId: row.id, presentation: i === 0 ? "female" : "male", artworkReady: true })))
+];
+
+// ../apps/mobile/src/core/profile-icons.ts
+var PROFILE_ICON_CATALOG = [
+  { id: "starter:hooded-ranger", name: "Hooded Ranger", group: "Starter", source: "Available from the start." },
+  { id: "starter:armored-sentinel", name: "Armored Sentinel", group: "Starter", source: "Available from the start." },
+  { id: "starter:masked-spellcaster", name: "Masked Spellcaster", group: "Starter", source: "Available from the start." },
+  { id: "starter:traveling-alchemist", name: "Traveling Alchemist", group: "Starter", source: "Available from the start." },
+  { id: "starter:dawn-priestess", name: "Dawn Priestess", group: "Starter", source: "Available from the start." },
+  { id: "starter:stonebound-explorer", name: "Stonebound Explorer", group: "Starter", source: "Available from the start." },
+  { id: "starter:gilded-duelist", name: "Gilded Duelist", group: "Starter", source: "Available from the start." },
+  { id: "starter:runic-scholar", name: "Runic Scholar", group: "Starter", source: "Available from the start." },
+  { id: "starter:dune-warden", name: "Dune Warden", group: "Starter", source: "Available from the start." },
+  { id: "guild:stormwatch-crest", name: "Stormwatch Crest", group: "Guild", source: "Guild Token Shop \xB7 Guild Level 4" },
+  ...PROFILE_COSMETIC_PORTRAITS.map((row) => ({ id: row.id, name: row.name, group: "Cosmetics", source: wave2SetFor("icon", row.id) ? "Cosmetics set \xB7 Account ownership" : "Cosmetics set \xB7 Tester access", artworkReady: row.artworkReady })),
+  ...DUNGEON_SHOP_PROFILE_ICONS_V1.map((row) => ({ id: row.id, name: row.name, group: "Dungeon", source: "Dungeon Marks Shop \xB7 " + row.region }))
+];
+
+// ../apps/mobile/src/core/collection-sets-v45.ts
+var COLLECTION_SETS_V45 = [
+  {
+    id: "asterfall_cuisine_runtime",
+    name: "Asterfall Cuisine",
+    description: "Prepare and collect Asterfall meals that already exist in the runtime item catalogue.",
+    theme: "profession",
+    enabled: true,
+    members: [
+      { kind: "item", id: "COOKED_SILVERFIN", label: "Cooked Silverfin" },
+      { kind: "item", id: "SEARED_RIVER_EEL", label: "Seared River Eel" },
+      { kind: "item", id: "IRONWOOD_STEW", label: "Ironwood Hunter Stew" },
+      { kind: "item", id: "ROASTED_OATHSCALE", label: "Roasted Oathscale Pike" }
+    ],
+    reward: { kind: "profile_unlock", ref: "PROFILE_ASTERFALL_GOURMAND", label: "Asterfall Gourmand profile accent" }
+  },
+  {
+    id: "oathbound_rampart_runtime",
+    name: "Oathbound Rampart",
+    description: "Collect all ten pieces of the V33 Oathbound Rampart set.",
+    theme: "combat",
+    enabled: true,
+    members: equipmentSetDef("T1_001").itemIds.map((id2) => ({ kind: "item", id: id2, label: itemDef(id2).name })),
+    reward: { kind: "cosmetic_unlock", ref: "COSMETIC_OATHBOUND_RAMPART", label: "Oathbound Rampart display accent" }
+  }
+];
+
+// ../apps/mobile/src/core/launch-readiness-v47.ts
+var CURRENT_SKILL_IDS = ["mining", "woodcutting", "fishing", "smithing", "cooking", "herbalism", "alchemy", "exploration", "tailoring", "enchanting", "faith"];
+var itemIds = new Set(ITEMS.map((row) => row.id));
+var zoneIds = new Set(WORLD_ZONES.map((row) => row.id));
+var skillIds = new Set(CURRENT_SKILL_IDS);
+
+// ../apps/mobile/src/core/adventurers-journal-v42.ts
+var TIERS = ["novice", "adventurer", "veteran", "master", "grandmaster"];
+var ladder = (category, key, name, metricKey, targets, descriptions, title2) => targets.map((target2, index) => (

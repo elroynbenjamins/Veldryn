@@ -1,0 +1,212 @@
+, operation, requestId2) => s.cancelledRequests?.find((r) => r.action.operation === operation && r.action.requestId === requestId2);
+var nonce2 = (id2) => /^[A-Za-z0-9_-]{8,128}$/.test(id2);
+var own = (s, a, c, now) => {
+  if (!a || !c || s.activeCharacterId !== void 0 && s.activeCharacterId !== c || s.ledger.account.accountId !== a || s.ledger.characters[c]?.accountId !== a || s.ledger.characters[c]?.characterId !== c || !Number.isSafeInteger(now) || now < 0) throw Error("owner_or_clock_invalid");
+};
+function projectScoutingTransactionReview(s, accountId, characterId, now) {
+  own(s, accountId, characterId, now);
+  const l = s.ledger, a = l.account, c = l.characters[characterId];
+  const status = (r) => r.status === "claimed" ? "claimed" : r.endsAt <= now ? "completed" : "active";
+  const assignments = [
+    ...l.training.map((r) => ({ assignmentId: r.requestId, characterId: r.characterId, kind: r.kind, routeId: r.routeId, status: status(r), endsAt: new Date(r.endsAt).toISOString(), companionIds: [...r.companionIds], explorationXp: r.xp })),
+    ...allCamps(l).map((r) => ({ assignmentId: r.assignmentId, characterId: r.characterId, kind: "camp", missionId: r.missionId, status: status(r), endsAt: new Date(r.endsAt).toISOString(), companionIds: [...r.companionIds], explorationXp: r.explorationXp }))
+  ];
+  const camp = scoutingCampOverview(c, { ...l.authority, campAssignments: allCamps(l) }, l.training, l.pensLevel, now);
+  return {
+    account: { accountId: a.accountId, xp: a.xp, level: a.level, creditedDiscoveryIds: [...a.creditedDiscoveryIds], retainedSlots: a.retainedSlots },
+    character: { characterId, retainedRegionIds: [...c.visitedZoneIds], retainedAreaIds: [...s.retainedAreaIdsByCharacter?.[characterId] ?? []], discoveredRouteIds: [...c.discoveredRouteIds], retainedPrerequisiteRouteIds: [...c.retainedPrerequisiteRouteIds ?? []] },
+    assignments,
+    camp: { level: l.pensLevel, capacity: camp.capacity, active: camp.active },
+    legacyReports: l.authority.legacyAssignments.filter((x) => x.status !== "claimed" && x.status !== "cancelled").length,
+    eliteDiscoveries: Object.values(s.surveyOutcomes).flatMap((e) => e?.accountId === accountId && e.settled && e.discovered ? [{ eliteId: e.eliteId, routeId: e.routeId, completionId: e.completionId }] : []),
+    landmarks: specialScoutingCollection(accountId, (l.specialClaims ?? []).map((r) => r.landmark)).filter((r) => r.discovered).map((r) => ({ id: r.id, name: r.name, description: r.description }))
+  };
+}
+function publicDispatch(s, accountId, characterId, requestId2, now, existing) {
+  const snapshot = projectScoutingTransactionReview(s, accountId, characterId, now), assignment = snapshot.assignments.find((a) => a.assignmentId === requestId2);
+  if (!assignment) throw Error("assignment_projection_missing");
+  return { requestId: requestId2, assignmentId: assignment.assignmentId, endsAt: Date.parse(assignment.endsAt), companionIds: assignment.companionIds, explorationXp: assignment.explorationXp, status: assignment.status === "claimed" ? "claimed" : "active", idempotentReplay: existing, assignment, snapshot };
+}
+var ScoutingSettlementTransactionReview = class {
+  constructor(store, enabled = false, seed = () => randomBytes(32).toString("hex")) {
+    this.store = store;
+    this.enabled = enabled;
+    this.seed = seed;
+  }
+  store;
+  enabled;
+  seed;
+  snapshot(accountId, characterId) {
+    if (!this.enabled) throw Error("SCOUTING_UNAVAILABLE");
+    return this.store.transact(accountId, (s, now) => ({ state: s, value: projectScoutingTransactionReview(s, accountId, characterId, now) }));
+  }
+  dispatch(accountId, characterId, body) {
+    if (!this.enabled) throw Error("SCOUTING_DISPATCH_CLOSED");
+    const { requestId: requestId2, command } = parseScoutingDispatchBody(body);
+    return this.store.transact(accountId, (s, now) => {
+      own(s, accountId, characterId, now);
+      if (cancelled(s, "dispatch", requestId2)) throw Error("scouting_request_cancelled");
+      const existing = s.ledger.training.some((r2) => r2.requestId === requestId2) || allCamps(s.ledger).some((r2) => r2.requestId === requestId2);
+      if (command.kind === "camp") {
+        const r2 = dispatchCampOrSpecial(s, accountId, characterId, command, requestId2, now, this.seed);
+        const next2 = { ...s, ledger: r2.ledger };
+        return { state: next2, value: publicDispatch(next2, accountId, characterId, requestId2, now, existing) };
+      }
+      const r = dispatchTrainingReview(s.ledger, accountId, characterId, { ...command, requestId: requestId2 }, now);
+      let surveys = s.surveys;
+      if (command.kind === "survey") {
+        const route = SCOUT_ROUTES.find((row) => row.id === r.receipt.routeId);
+        if (!route || !r.receipt.trainingMinutes) throw Error("invalid_survey");
+        if (existing && !Object.hasOwn(surveys, requestId2)) throw Error("survey_terms_missing");
+        if (!existing) surveys = { ...surveys, [requestId2]: { accountId, characterId, completionId: requestId2, routeId: route.legacyId, kind: "survey", explorationLevelAtDispatch: s.ledger.account.level, companionCount: r.receipt.companionIds.length, trainingMinutes: r.receipt.trainingMinutes, endsAtMs: r.receipt.endsAt, policyVersion: SCOUT_ELITE_DISCOVERY_POLICY, secret: this.seed() } };
+      }
+      const next = { ...s, ledger: r.ledger, surveys };
+      return { state: next, value: publicDispatch(next, accountId, characterId, requestId2, now, existing) };
+    });
+  }
+  /** Explicitly resolve an uncertain nonce under the same account lock. A
+   * cancellation is a durable tombstone; a delayed original request cannot
+   * execute after it. Never cancel a dispatched assignment or claw back rewards. */
+  resolve(accountId, characterId, body) {
+    if (!this.enabled) throw Error("SCOUTING_RESOLUTION_CLOSED");
+    const action = parseScoutingResolveBody(body);
+    return this.store.transact(accountId, (s, now) => {
+      own(s, accountId, characterId, now);
+      const prior = cancelled(s, action.operation, action.requestId);
+      if (prior) {
+        if (prior.characterId !== characterId || !isDeepStrictEqual3(prior.action, action)) throw Error("nonce_conflict");
+        return { state: s, value: { requestId: action.requestId, operation: action.operation, outcome: "cancelled", snapshot: projectScoutingTransactionReview(s, accountId, characterId, now) } };
+      }
+      let committed = false;
+      if (action.operation === "dispatch") {
+        const existing = s.ledger.training.find((r) => r.requestId === action.requestId) ?? allCamps(s.ledger).find((r) => r.requestId === action.requestId);
+        if (existing) {
+          if (existing.characterId !== characterId) throw Error("owner_mismatch");
+          if (action.command.kind === "camp") dispatchCampOrSpecial(s, accountId, characterId, action.command, action.requestId, now, () => {
+            throw Error("unexpected_resolution_draw");
+          });
+          else dispatchTrainingReview(s.ledger, accountId, characterId, { ...action.command, requestId: action.requestId }, now);
+          committed = true;
+        }
+      } else {
+        const binding = s.claimRequests.find((r) => r.requestId === action.requestId);
+        if (binding) {
+          if (binding.characterId !== characterId || binding.assignmentId !== action.assignmentId || !Object.hasOwn(s.claims, action.assignmentId)) throw Error("claim_request_conflict");
+          committed = true;
+        }
+      }
+      const next = committed ? s : { ...s, cancelledRequests: [...s.cancelledRequests ?? [], { characterId, action }] };
+      return { state: next, value: { requestId: action.requestId, operation: action.operation, outcome: committed ? "committed" : "cancelled", snapshot: projectScoutingTransactionReview(next, accountId, characterId, now) } };
+    });
+  }
+  claim(accountId, characterId, body) {
+    if (!this.enabled) throw Error("SCOUTING_CLAIM_CLOSED");
+    const { requestId: requestId2, assignmentId } = parseScoutingClaimBody(body);
+    if (!nonce2(assignmentId)) throw Error("invalid_assignment");
+    return this.store.transact(accountId, (s, now) => {
+      own(s, accountId, characterId, now);
+      if (cancelled(s, "claim", requestId2)) throw Error("scouting_request_cancelled");
+      const assignment = s.ledger.training.find((r) => r.requestId === assignmentId) ?? allCamps(s.ledger).find((r) => r.requestId === assignmentId);
+      if (!assignment || assignment.accountId !== accountId || assignment.characterId !== characterId) throw Error("owner_mismatch");
+      const prior = s.claimRequests.find((r) => r.requestId === requestId2);
+      if (prior && (prior.characterId !== characterId || prior.assignmentId !== assignmentId)) throw Error("claim_request_conflict");
+      const binding = { requestId: requestId2, characterId, assignmentId };
+      const existing = Object.hasOwn(s.claims, assignmentId) ? s.claims[assignmentId] : void 0;
+      if (existing) {
+        const next2 = prior ? s : { ...s, claimRequests: [...s.claimRequests, binding] };
+        return { state: next2, value: { ...structuredClone(existing), requestId: requestId2, idempotentReplay: true, snapshot: projectScoutingTransactionReview(next2, accountId, characterId, now) } };
+      }
+      if (prior || s.ledger.claims.some((r) => r.requestId === assignmentId) || (s.ledger.specialClaims ?? []).some((r) => r.requestId === assignmentId)) throw Error("claim_receipt_inconsistent");
+      if ((s.ledger.specialMissions ?? []).some((r) => r.requestId === assignmentId)) {
+        const settled2 = claimSpecialScoutingReview(s.ledger, accountId, characterId, assignmentId, now);
+        const receipt2 = { assignmentId, explorationXpAwarded: 0, reward: { materials: structuredClone(settled2.claim.materials), landmark: structuredClone(settled2.claim.landmark) } };
+        const next2 = { ...s, ledger: settled2.ledger, claims: { ...s.claims, [assignmentId]: receipt2 }, claimRequests: [...s.claimRequests, binding] };
+        return { state: next2, value: { ...structuredClone(receipt2), requestId: requestId2, idempotentReplay: false, snapshot: projectScoutingTransactionReview(next2, accountId, characterId, now) } };
+      }
+      const settled = claimScoutingReview(s.ledger, accountId, characterId, assignmentId, now);
+      let surveyOutcomes = s.surveyOutcomes;
+      let discovery = null;
+      if ("kind" in assignment && assignment.kind === "survey") {
+        const terms = Object.hasOwn(s.surveys, assignmentId) ? s.surveys[assignmentId] : void 0;
+        if (!terms || terms.accountId !== accountId || terms.characterId !== characterId || terms.completionId !== assignmentId || terms.endsAtMs !== assignment.endsAt) throw Error("survey_terms_missing");
+        const { secret, ...frozen } = terms;
+        discovery = decideEliteDiscoveryReview({ ...frozen, settled: true }, secret, now);
+        surveyOutcomes = { ...surveyOutcomes, [assignmentId]: discovery };
+      }
+      const reward2 = {};
+      if (settled.claim.discoveryId) reward2.discoveryId = settled.claim.discoveryId;
+      if (settled.claim.companionReward) {
+        reward2.companionReward = structuredClone(settled.claim.companionReward);
+        reward2.grade = settled.claim.grade;
+      }
+      if (discovery?.discovered) reward2.eliteDiscovery = structuredClone(discovery);
+      const receipt = { assignmentId, explorationXpAwarded: settled.claim.xp, reward: Object.keys(reward2).length ? reward2 : null };
+      const next = { ...s, ledger: settled.ledger, surveyOutcomes, claims: { ...s.claims, [assignmentId]: receipt }, claimRequests: [...s.claimRequests, binding] };
+      return { state: next, value: { ...structuredClone(receipt), requestId: requestId2, idempotentReplay: false, snapshot: projectScoutingTransactionReview(next, accountId, characterId, now) } };
+    });
+  }
+};
+
+// ../apps/mobile/src/core/exploration-scouting-cutover-review.ts
+var SCOUT_CUTOVER_VERSION = "scouting-2-legacy-access-v1";
+var ENTRY_ROUTE = { OLD_MINES: "SCOUT_IRONWOOD", KINGS_ROAD: "SCOUT_OLD_MINES", SAFFRON_GATE: "SCOUT_KINGS_ROAD", SCORCHWIND_FLATS: "SCOUT_SUNSCAR", MIRAGE_BASIN: "SCOUT_SUNSCAR_SCORCHWIND", TYRANTS_CROWN: "SCOUT_SUNSCAR_MIRAGE", THAWGATE: "SCOUT_SUNSCAR_CROWN", WHITEPINE_REACH: "SCOUT_FROSTMARCH", SHIVERLAKE: "SCOUT_FROSTMARCH_WHITEPINE", WYRMSPINE: "SCOUT_FROSTMARCH_SHIVERLAKE" };
+var releasedRegions = WORLD_ZONES.filter((z) => !worldZoneInDevelopment(z));
+var orderedUnique = (ids) => [...new Set(ids)].sort();
+function inheritedPrerequisites(regionIds) {
+  const result = /* @__PURE__ */ new Set();
+  for (const region of regionIds) {
+    let id2 = ENTRY_ROUTE[region];
+    while (id2 && !result.has(id2)) {
+      const route = SCOUT_ROUTES.find((r) => r.legacyId === id2 && r.released);
+      if (!route) break;
+      result.add(id2);
+      id2 = route.prerequisite;
+    }
+  }
+  return orderedUnique([...result]);
+}
+function captureLegacyScoutingAccess(accountId, state, capturedAtMs) {
+  if (!accountId || !state.character?.id || !Number.isSafeInteger(capturedAtMs) || capturedAtMs < 0) throw Error("invalid_cutover_owner");
+  const regionIds = releasedRegions.filter((z) => regionTravelAvailability(state, z) === "available").map((z) => z.id);
+  const areaIds = [];
+  const regularEncounterIds = MONSTERS.filter((m) => !m.boss && releasedRegions.some((z) => z.name === m.zone) && encounterUnlocked(state, m)).map((m) => m.id);
+  const skill2 = state.skills.find((s) => s.skillId === "exploration");
+  return {
+    version: SCOUT_CUTOVER_VERSION,
+    accountId,
+    characterId: state.character.id,
+    capturedAtMs,
+    regionIds: orderedUnique(regionIds),
+    areaIds: orderedUnique(areaIds),
+    regularEncounterIds: orderedUnique(regularEncounterIds),
+    prerequisiteRouteIds: inheritedPrerequisites(regionIds),
+    completedRouteIds: orderedUnique(state.exploredRouteIds ?? []),
+    explorationXp: skill2?.xp ?? 0,
+    explorationLevel: skill2?.level ?? 1
+  };
+}
+function captureLegacyScoutingRoster(accountId, state, capturedAtMs) {
+  const rows = [];
+  if (state.character) rows.push(captureLegacyScoutingAccess(accountId, state, capturedAtMs));
+  for (const parked of state.otherCharacters ?? []) {
+    if (rows.some((r) => r.characterId === parked.character.id)) throw Error("duplicate_character");
+    rows.push(captureLegacyScoutingAccess(accountId, { ...state, character: parked.character, inventory: parked.inventory, overflow: parked.overflow, activity: parked.activity, skills: parked.skills, quests: parked.quests, currentRegionId: parked.currentRegionId, unlockedMonsterIds: parked.unlockedMonsterIds ?? [], exploredRouteIds: parked.exploredRouteIds ?? [], defeatedBossIds: parked.defeatedBossIds ?? [], otherCharacters: [] }, capturedAtMs));
+  }
+  return rows;
+}
+
+// online/scouting-cutover-preflight-review.ts
+function scoutingCutoverPreflightReview(accountId, state, nowMs) {
+  if (!state.character || !accountId || state.account.longTermAccountScopeId && state.account.longTermAccountScopeId !== accountId) throw Error("owner_mismatch");
+  const roster = [{ character: state.character, skills: state.skills, activity: state.activity }, ...state.otherCharacters ?? []];
+  if (roster.length > 5 || new Set(roster.map((row) => row.character.id)).size !== roster.length) throw Error("invalid_roster");
+  const blockers = [];
+  for (const row of roster) {
+    const exploration = row.skills.filter((s) => s.skillId === "exploration");
+    if (exploration.length > 1 || exploration.some((s) => !Number.isSafeInteger(s.xp) || s.xp < 0)) throw Error("invalid_exploration_snapshot");
+    if (row.activity?.kind === "exploration") blockers.push("legacy_foreground:" + row.character.id);
+    if ((row.character.activityQueue ?? []).some((a) => a.kind === "exploration")) blockers.push("legacy_queue:" + row.character.id);
+  }
+  const legacy = state.account.companionAssignments ?? [];
+  if (new Set(legacy.map((a) => a.assignmentId)).size !== legacy.length) throw Error("duplicate_legacy_assignment");
+  for (const a of 

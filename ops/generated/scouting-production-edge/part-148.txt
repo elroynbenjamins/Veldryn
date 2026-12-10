@@ -1,0 +1,188 @@
+eased === true && rows[0].policy_version === "full-scouting-hosted-v1";
+  });
+}
+function createScoutingProductionRuntime(input) {
+  const db = createScoutingHostedDatabaseCandidate(input.pool, "production");
+  const engine = new ScoutingSettlementTransactionReview(createScoutingSqlStoreProduction(db), true);
+  const migrate = async (accountId) => {
+    if (accountId !== input.accountId) throw Error("scouting_production_owner");
+    return db.transaction(async (sql) => {
+      await sql.query("select pg_advisory_xact_lock_shared(hashtextextended('scouting-hosted-cutover-v1',0))");
+      const gate = (await sql.query("select g.phase,g.gates_passed,r.released,r.policy_version,private.scouting_production_account_v1()::text as account_id from private.scouting_hosted_cutover_v1 g cross join public.scouting_runtime_config_v1 r where g.singleton and r.singleton")).rows;
+      if (gate.length !== 1 || gate[0].account_id !== accountId || gate[0].phase !== "scouting" || !gate[0].gates_passed || !gate[0].released || gate[0].policy_version !== "full-scouting-hosted-v1") throw Error("scouting_production_closed");
+      return migrateCanonicalScoutingReview(sql, accountId);
+    });
+  };
+  const repository = {
+    snapshot: async (a, c) => {
+      if (a !== input.accountId) throw Error("scouting_production_owner");
+      await migrate(a);
+      return engine.snapshot(a, c);
+    },
+    dispatch: (i) => engine.dispatch(i.accountId, i.characterId, { ...i.command, requestId: i.requestId }),
+    claim: (i) => engine.claim(i.accountId, i.characterId, { assignmentId: i.assignmentId, requestId: i.requestId }),
+    resolve: (i) => engine.resolve(i.accountId, i.characterId, i.command),
+    migrateAccount: (i) => migrate(i.accountId)
+  };
+  return createScoutingHttpHandlerReview(new ScoutingHttpApplication(new ScoutingApplicationService(repository, () => ({ phase: "scouting", releaseGatesPassed: true }))), input.authenticate, true);
+}
+
+// online/scouting-production-pool.mjs
+var project = "nyjwigipamnvpdvpauuv";
+var login = "veldryn_scouting_production_login";
+var uuid4 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+function assertScoutingProductionDbUrl(value) {
+  let valid2 = false;
+  try {
+    const u = new URL(value), user = decodeURIComponent(u.username);
+    const direct = u.hostname === "db." + project + ".supabase.co" && user === login;
+    const pooler = /^[a-z0-9-]+\.pooler\.supabase\.com$/.test(u.hostname) && user === login + "." + project;
+    valid2 = ["postgres:", "postgresql:"].includes(u.protocol) && !!u.password && u.pathname === "/postgres" && !u.search && !u.hash && (u.port === "" || u.port === "5432" || pooler && u.port === "6543") && (direct || pooler);
+  } catch {
+  }
+  if (!valid2) throw Error("scouting_production_db_target");
+}
+async function openScoutingProductionPool(connectionString, ca) {
+  assertScoutingProductionDbUrl(connectionString);
+  if (!ca || !ca.includes("-----BEGIN CERTIFICATE-----")) throw Error("scouting_production_ca_missing");
+  const { default: pg } = await import("npm:pg@8.16.3");
+  const raw2 = new pg.Pool({ connectionString, max: 2, connectionTimeoutMillis: 5e3, idleTimeoutMillis: 1e4, ssl: { ca, rejectUnauthorized: true } });
+  return { forAccount(accountId) {
+    if (!uuid4.test(accountId)) throw Error("scouting_production_account");
+    return { async connect() {
+      const c = await raw2.connect();
+      return { async query(sql, params) {
+        const r = await c.query(sql, params);
+        if (sql === "BEGIN") {
+          const identity = await c.query("select current_user::text as role_name,session_user::text as login_name");
+          if (identity.rows.length !== 1 || identity.rows[0].role_name !== login || identity.rows[0].login_name !== login) throw Error("scouting_production_login_identity");
+          await c.query("SET LOCAL ROLE veldryn_scouting_production");
+          await c.query("select set_config('veldryn.scouting_account_id',$1,true)", [accountId]);
+        }
+        return r;
+      }, release(discard) {
+        c.release(discard === true);
+      } };
+    } };
+  }, close: () => raw2.end() };
+}
+
+// ../apps/mobile/src/core/app-release-policy.ts
+function compareVersions(a, b) {
+  const parts = (s) => s.trim().split(".").map((part) => Number.parseInt(part.replace(/\D.*$/, ""), 10) || 0);
+  const left = parts(a), right = parts(b);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const difference = (left[i] ?? 0) - (right[i] ?? 0);
+    if (difference) return difference > 0 ? 1 : -1;
+  }
+  return 0;
+}
+function requiredAppVersion(policy3, now = Date.now()) {
+  return policy3.forceAfterMs !== void 0 && now >= policy3.forceAfterMs && compareVersions(policy3.latestVersion, policy3.minimumVersion) > 0 ? policy3.latestVersion : policy3.minimumVersion;
+}
+function appPolicyFromRow(data) {
+  if (![data.latest_version, data.minimum_version].every((value) => typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value))) throw new Error("invalid_release_policy");
+  const forceAfterMs = data.force_after ? Date.parse(String(data.force_after)) : void 0;
+  if (forceAfterMs !== void 0 && !Number.isFinite(forceAfterMs)) throw new Error("invalid_release_policy");
+  return { latestVersion: String(data.latest_version), minimumVersion: String(data.minimum_version), forceAfterMs, title: String(data.title ?? data.update_title ?? "VELDRYN has been updated"), message: String(data.message ?? data.update_message ?? "This version is no longer supported. Update to continue your adventure."), maintenanceMode: data.maintenance_mode === true, maintenanceMessage: String(data.maintenance_message ?? "VELDRYN is temporarily unavailable while maintenance is completed.") };
+}
+
+// online/scouting-hosted-route-candidate.ts
+function supportsScoutingQaClient(request) {
+  const version = request.headers.get("x-app-version") ?? "";
+  return /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version) && compareVersions(version, "2.0.1") >= 0;
+}
+
+// online/release-gate.ts
+var cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Cache-Control": "no-store" };
+var json2 = (body, status) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+function withReleaseGate(handler2, loadPolicies, now = Date.now) {
+  return async (request) => {
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    if (!request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)) return json2({ error: "auth_required" }, 401);
+    try {
+      const platform = request.headers.get("x-app-platform");
+      const policies = await loadPolicies();
+      const rows = policies.filter((row) => platform && ["android", "other", "ios"].includes(platform) ? row.platform === platform : row.platform !== "ios");
+      if (!rows.length || platform === "ios" && rows.length !== 1) throw new Error("release_policy_unavailable");
+      const version = request.headers.get("x-app-version") ?? "0.1.0";
+      for (const row of rows) {
+        const policy3 = appPolicyFromRow(row);
+        if (policy3.maintenanceMode) return json2({ error: "app_maintenance", policy: row }, 503);
+        if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, requiredAppVersion(policy3, now())) < 0) return json2({ error: "app_update_required", policy: row }, 426);
+      }
+    } catch {
+      return json2({ error: "release_policy_unavailable" }, 503);
+    }
+    const response = await handler2(request);
+    const headers = new Headers(response.headers);
+    Object.entries(cors).forEach(([key, value]) => headers.set(key, value));
+    return new Response(response.body, { status: response.status, headers });
+  };
+}
+function releasePolicyLoader(url, publicKey) {
+  let pending;
+  const load = async () => {
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 5e3);
+    try {
+      const response = await fetch(`${url}/rest/v1/app_release_policy?select=*`, { headers: { apikey: publicKey }, signal: controller.signal });
+      if (!response.ok) throw new Error("release_policy_unavailable");
+      const rows = await response.json();
+      if (!Array.isArray(rows)) throw new Error("release_policy_unavailable");
+      return rows;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  return () => {
+    if (!pending) pending = load().finally(() => {
+      pending = void 0;
+    });
+    return pending;
+  };
+}
+
+// online/scouting-production-edge.mjs
+var production = "https://nyjwigipamnvpdvpauuv.supabase.co";
+var env = (name) => Deno.env.get(name);
+var json3 = (code, status) => new Response(JSON.stringify({ code }), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+var handler = async () => json3("SCOUTING_UNAVAILABLE", 404);
+if (env("SUPABASE_URL") === production && env("SCOUTING_PRODUCTION_ENABLED") === "true") {
+  const key = env("SUPABASE_ANON_KEY"), url = env("SCOUTING_PRODUCTION_DATABASE_URL"), ca = env("SCOUTING_PRODUCTION_DATABASE_CA");
+  if (!key || !url || !ca) throw Error("scouting_production_configuration_missing");
+  const pool = await openScoutingProductionPool(url, ca);
+  handler = withReleaseGate(async (request) => {
+    if (!supportsScoutingQaClient(request)) return json3("APP_UPDATE_REQUIRED", 426);
+    const u = new URL(request.url);
+    for (const prefix of ["/functions/v1/scouting", "/scouting"]) {
+      if (u.pathname.startsWith(prefix + "/scouting")) {
+        u.pathname = u.pathname.slice(prefix.length);
+        break;
+      }
+    }
+    if (!/^\/scouting(?:\/(?:dispatch|claim|resolve|status))?$/.test(u.pathname)) return json3("NOT_FOUND", 404);
+    const auth2 = request.headers.get("authorization") ?? "";
+    if (!/^Bearer [^\s]+$/.test(auth2)) return json3("AUTH_REQUIRED", 401);
+    let owner2;
+    try {
+      const r = await fetch(production + "/auth/v1/user", { headers: { apikey: key, Authorization: auth2 }, signal: AbortSignal.timeout(5e3) });
+      if (!r.ok) return json3("AUTH_REQUIRED", 401);
+      owner2 = (await r.json()).id;
+      if (typeof owner2 !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(owner2)) return json3("AUTH_REQUIRED", 401);
+    } catch {
+      return json3("AUTH_UNAVAILABLE", 503);
+    }
+    const scoped = pool.forAccount(owner2);
+    if (u.pathname === "/scouting/status") {
+      if (request.method !== "GET" || u.searchParams.size !== 0) return json3("INVALID_REQUEST", 400);
+      try {
+        return new Response(JSON.stringify({ available: await scoutingProductionAvailable(scoped) }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+      } catch {
+        return json3("SCOUTING_UNAVAILABLE", 503);
+      }
+    }
+    const runtime = createScoutingProductionRuntime({ pool: scoped, accountId: owner2, authenticate: async (value) => value === auth2 ? { accountId: owner2 } : null });
+    return runtime(new Request(u, request));
+  }, releasePolicyLoader(production, key));
+}
+Deno.serve(handler);

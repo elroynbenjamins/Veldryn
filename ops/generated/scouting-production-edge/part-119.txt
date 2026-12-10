@@ -1,0 +1,688 @@
+resonance3: "25% of overheal becomes a barrier capped at 2% Max HP.", triggerCooldownMs: 3e3 },
+  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", category: "hybrid", values: vals3(5e-3, 65e-4, 8e-3, 95e-4, 0.011), maxEquippedCopies: 3, baseDescription: "Alternating offensive and defensive/support abilities empowers the next opposite-category ability.", resonance2: "Alternation window becomes 12s.", resonance3: "Successful alternation grants 2% Haste for 4s.", triggerCooldownMs: 6e3 },
+  { familyId: "effect_flow", name: "Flow", category: "hybrid", values: vals3(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), maxEquippedCopies: 3, baseDescription: "Different consecutive abilities build Haste for 6s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "Stacks decay one at a time after expiry.", durationMs: 6e3 },
+  { familyId: "effect_opportunist", name: "Opportunist", category: "hybrid", values: vals3(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.", resonance2: "Per-target cooldown becomes 3s.", resonance3: "A critical empowered hit extends the triggering effect by 1s once.", triggerCooldownMs: 4e3 }
+];
+var EFFECT_GEM_REVIEW_MULTIPLIERS_V2 = Object.freeze({
+  effect_momentum: 1.25,
+  effect_execution: 1.5,
+  effect_opening_strike: 1.5,
+  effect_predator: 1.25,
+  effect_critical_surge: 1.25,
+  effect_ruin: 1.25,
+  effect_bulwark: 1.25,
+  effect_aegis: 1.25,
+  effect_last_stand: 1.5,
+  effect_retaliation: 1.5,
+  effect_unyielding: 1.25,
+  effect_mercy: 1.25,
+  effect_benediction: 1.5,
+  effect_guardians_gift: 1.25,
+  effect_renewal: 1.5,
+  effect_shared_resolve: 1.25,
+  effect_sustenance: 1.5,
+  effect_battle_rhythm: 1.5,
+  effect_flow: 1.25,
+  effect_opportunist: 1.5
+});
+function scaledGemValuesV2(values, factor) {
+  return Object.freeze(Object.fromEntries([1, 2, 3, 4, 5].map((g) => [
+    g,
+    Math.round(values[g] * factor * 1e9) / 1e9
+  ])));
+}
+var RETIRED_STAT_GEM_FAMILIES_REVIEW_V2 = Object.freeze(["stat_resolute"]);
+var STAT_GEM_BASELINE_REVIEW_V2 = Object.freeze([
+  { familyId: "stat_might", name: "Might", stat: "power", unit: "percent", values: vals3(4e-3, 5e-3, 65e-4, 8e-3, 0.01) },
+  { familyId: "stat_vitality", name: "Vitality", stat: "maxHp", unit: "percent", values: vals3(6e-3, 8e-3, 0.01, 0.0125, 0.015) },
+  { familyId: "stat_iron", name: "Iron", stat: "armor", unit: "percent", values: vals3(5e-3, 65e-4, 8e-3, 0.01, 0.0125) },
+  { familyId: "stat_ward", name: "Ward", stat: "ward", unit: "percent", values: vals3(5e-3, 65e-4, 8e-3, 0.01, 0.0125) },
+  { familyId: "stat_precision", name: "Precision", stat: "accuracy", unit: "percentage_point", values: vals3(3e-3, 4e-3, 5e-3, 65e-4, 8e-3) },
+  { familyId: "stat_keen", name: "Keen", stat: "critRate", unit: "percentage_point", values: vals3(2e-3, 3e-3, 4e-3, 5e-3, 6e-3) },
+  { familyId: "stat_savage", name: "Savage", stat: "critDamage", unit: "percent", values: vals3(0.01, 0.013, 0.016, 0.02, 0.025) },
+  { familyId: "stat_piercing", name: "Piercing", stat: "penetration", unit: "percentage_point", values: vals3(25e-4, 35e-4, 45e-4, 6e-3, 75e-4) },
+  { familyId: "stat_swift", name: "Swift", stat: "haste", unit: "percent", values: vals3(35e-4, 45e-4, 55e-4, 65e-4, 8e-3) },
+  { familyId: "stat_potent", name: "Potent", stat: "potency", unit: "percent", values: vals3(5e-3, 65e-4, 8e-3, 0.01, 0.012) },
+  { familyId: "stat_elusive", name: "Elusive", stat: "evasion", unit: "percentage_point", values: vals3(2e-3, 25e-4, 3e-3, 4e-3, 5e-3) }
+].map((def) => Object.freeze({ ...def, values: Object.freeze(def.values) })));
+var STAT_GEMS_REVIEW_V2 = Object.freeze(
+  STAT_GEM_BASELINE_REVIEW_V2.map((def) => Object.freeze({ ...def, values: scaledGemValuesV2(def.values, 2) }))
+);
+var EFFECT_GEMS_REVIEW_V2 = Object.freeze(
+  EFFECT_GEM_BASELINE_REVIEW_V2.map((def) => {
+    const factor = EFFECT_GEM_REVIEW_MULTIPLIERS_V2[def.familyId];
+    if (!factor) throw Error("gem_v2_missing_effect_magnitude");
+    return Object.freeze({ ...def, values: scaledGemValuesV2(def.values, factor) });
+  })
+);
+var SIMPLIFIED_GEM_POLICY_V2 = "gem-balance-simplified-stats-v2";
+var simplifiedGemStats = Object.freeze({
+  stat_might: "attack_pct",
+  stat_vitality: "max_hp_pct",
+  stat_iron: "defense_pct",
+  stat_ward: "ward_pp",
+  stat_precision: "accuracy_pp",
+  stat_keen: "crit_rate_pp",
+  stat_savage: "crit_damage_pct",
+  stat_piercing: "penetration_pp",
+  stat_swift: "speed_pp",
+  stat_potent: "ability_power_pct"
+});
+var SIMPLIFIED_STAT_GEMS_V2 = Object.freeze(STAT_GEMS_REVIEW_V2.filter((d) => Object.hasOwn(simplifiedGemStats, d.familyId)).map((d) => {
+  const stat = simplifiedGemStats[d.familyId];
+  return Object.freeze({
+    familyId: d.familyId,
+    name: d.name,
+    stat,
+    unit: stat.endsWith("_pp") ? "percentage_points" : "relative_percent",
+    values: d.values,
+    policy: SIMPLIFIED_GEM_POLICY_V2,
+    releaseEnabled: false
+  });
+}));
+var SIMPLIFIED_RETIRED_STAT_GEMS_V2 = Object.freeze(["stat_elusive", "stat_resolute"]);
+
+// src/server/combat/v2/choice-progression-policy.json
+var choice_progression_policy_default = {
+  version: "choice-progression-review-v7-build-paths",
+  releaseEnabled: false,
+  starts: {
+    IRONWARDEN: [
+      "defense:1",
+      "defense:2"
+    ],
+    BASTION: [
+      "vitality:1",
+      "vitality:2"
+    ],
+    DREADGUARD: [
+      "shadow:1",
+      "shadow:2"
+    ],
+    WAYFINDER: [
+      "nature:1",
+      "nature:2"
+    ],
+    RAVAGER: [
+      "physical:1",
+      "physical:2"
+    ],
+    HEXWEAVER: [
+      "arcane:1",
+      "arcane:2"
+    ],
+    KNIFE_DANCER: [
+      "physical:3",
+      "physical:4"
+    ],
+    DAWNKEEPER: [
+      "fire:1",
+      "fire:2"
+    ],
+    STONECALLER: [
+      "support:1",
+      "support:2"
+    ]
+  },
+  caps: {
+    physicalDamageBps: 1500,
+    critChanceBps: 1e3,
+    accuracyFlat: 84,
+    evasionFlat: 210,
+    hasteBps: 1e3,
+    defenseBps: 1600,
+    maxHpBps: 1800,
+    healingPowerBps: 1800,
+    shieldStrengthBps: 1500,
+    wardBps: 600,
+    fireDamageBps: 1500,
+    fireResistanceBps: 1200,
+    iceDamageBps: 1500,
+    iceResistanceBps: 1200,
+    shadowDamageBps: 1500,
+    shadowResistanceBps: 1200,
+    arcaneDamageBps: 1500,
+    arcaneResistanceBps: 1200,
+    natureDamageBps: 1500,
+    natureResistanceBps: 1200,
+    attackFlat: 100,
+    defenseFlat: 200,
+    maxHpFlat: 500,
+    healingPowerFlat: 100,
+    damageReductionBps: 800,
+    retaliationBps: 1200,
+    critDamageBps: 3e3,
+    penetrationBps: 2e3
+  },
+  nodes: [
+    {
+      id: "physical:1",
+      cluster: "physical",
+      ring: 1,
+      spoke: 0,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "physical:5",
+        "physical:2",
+        "physical:6"
+      ]
+    },
+    {
+      id: "physical:2",
+      cluster: "physical",
+      ring: 1,
+      spoke: 1,
+      kind: "small",
+      cost: 1,
+      stat: "physicalDamageBps",
+      amount: 100,
+      neighbors: [
+        "physical:1",
+        "physical:6",
+        "physical:3"
+      ]
+    },
+    {
+      id: "physical:3",
+      cluster: "physical",
+      ring: 1,
+      spoke: 2,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "physical:2",
+        "physical:7",
+        "physical:4",
+        "physical:8"
+      ]
+    },
+    {
+      id: "physical:4",
+      cluster: "physical",
+      ring: 1,
+      spoke: 3,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "physical:3",
+        "physical:8"
+      ]
+    },
+    {
+      id: "physical:5",
+      cluster: "physical",
+      ring: 2,
+      spoke: 0,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "physical:1",
+        "physical:9",
+        "physical:6",
+        "shadow:8"
+      ]
+    },
+    {
+      id: "physical:6",
+      cluster: "physical",
+      ring: 2,
+      spoke: 1,
+      kind: "small",
+      cost: 1,
+      stat: "critChanceBps",
+      amount: 100,
+      neighbors: [
+        "physical:1",
+        "physical:2",
+        "physical:5",
+        "physical:10",
+        "physical:7",
+        "physical:11"
+      ]
+    },
+    {
+      id: "physical:7",
+      cluster: "physical",
+      ring: 2,
+      spoke: 2,
+      kind: "small",
+      cost: 1,
+      stat: "hasteBps",
+      amount: 100,
+      neighbors: [
+        "physical:3",
+        "physical:6",
+        "physical:11",
+        "physical:8"
+      ]
+    },
+    {
+      id: "physical:8",
+      cluster: "physical",
+      ring: 2,
+      spoke: 3,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "physical:3",
+        "physical:4",
+        "physical:7",
+        "physical:12",
+        "fire:5"
+      ]
+    },
+    {
+      id: "physical:9",
+      cluster: "physical",
+      ring: 3,
+      spoke: 0,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "physical:5",
+        "physical:13",
+        "physical:10",
+        "physical:14"
+      ]
+    },
+    {
+      id: "physical:10",
+      cluster: "physical",
+      ring: 3,
+      spoke: 1,
+      kind: "small",
+      cost: 1,
+      stat: "retaliationBps",
+      amount: 100,
+      neighbors: [
+        "physical:6",
+        "physical:9",
+        "physical:14",
+        "physical:11"
+      ]
+    },
+    {
+      id: "physical:11",
+      cluster: "physical",
+      ring: 3,
+      spoke: 2,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "physical:6",
+        "physical:7",
+        "physical:10",
+        "physical:15",
+        "physical:12",
+        "physical:16"
+      ]
+    },
+    {
+      id: "physical:12",
+      cluster: "physical",
+      ring: 3,
+      spoke: 3,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "physical:8",
+        "physical:11",
+        "physical:16"
+      ]
+    },
+    {
+      id: "physical:13",
+      cluster: "physical",
+      ring: 4,
+      spoke: 0,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "physical:9",
+        "physical:17",
+        "physical:14",
+        "shadow:16"
+      ]
+    },
+    {
+      id: "physical:14",
+      cluster: "physical",
+      ring: 4,
+      spoke: 1,
+      kind: "small",
+      cost: 1,
+      stat: "physicalDamageBps",
+      amount: 100,
+      neighbors: [
+        "physical:9",
+        "physical:10",
+        "physical:13",
+        "physical:18",
+        "physical:15",
+        "physical:19"
+      ]
+    },
+    {
+      id: "physical:15",
+      cluster: "physical",
+      ring: 4,
+      spoke: 2,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "physical:11",
+        "physical:14",
+        "physical:19",
+        "physical:16"
+      ]
+    },
+    {
+      id: "physical:16",
+      cluster: "physical",
+      ring: 4,
+      spoke: 3,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "physical:11",
+        "physical:12",
+        "physical:15",
+        "physical:20",
+        "fire:13"
+      ]
+    },
+    {
+      id: "physical:17",
+      cluster: "physical",
+      ring: 5,
+      spoke: 0,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "physical:13",
+        "physical:21",
+        "physical:18",
+        "physical:22"
+      ]
+    },
+    {
+      id: "physical:18",
+      cluster: "physical",
+      ring: 5,
+      spoke: 1,
+      kind: "small",
+      cost: 1,
+      stat: "damageReductionBps",
+      amount: 100,
+      neighbors: [
+        "physical:14",
+        "physical:17",
+        "physical:22",
+        "physical:19"
+      ]
+    },
+    {
+      id: "physical:19",
+      cluster: "physical",
+      ring: 5,
+      spoke: 2,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "physical:14",
+        "physical:15",
+        "physical:18",
+        "physical:23",
+        "physical:20",
+        "physical:24"
+      ]
+    },
+    {
+      id: "physical:20",
+      cluster: "physical",
+      ring: 5,
+      spoke: 3,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "physical:16",
+        "physical:19",
+        "physical:24"
+      ]
+    },
+    {
+      id: "physical:21",
+      cluster: "physical",
+      ring: 6,
+      spoke: 0,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "physical:17",
+        "physical:22",
+        "shadow:24"
+      ]
+    },
+    {
+      id: "physical:22",
+      cluster: "physical",
+      ring: 6,
+      spoke: 1,
+      kind: "small",
+      cost: 1,
+      stat: "physicalDamageBps",
+      amount: 100,
+      neighbors: [
+        "physical:17",
+        "physical:18",
+        "physical:21",
+        "physical:23"
+      ]
+    },
+    {
+      id: "physical:23",
+      cluster: "physical",
+      ring: 6,
+      spoke: 2,
+      kind: "notable",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 12,
+      neighbors: [
+        "physical:19",
+        "physical:22",
+        "physical:24"
+      ]
+    },
+    {
+      id: "physical:24",
+      cluster: "physical",
+      ring: 6,
+      spoke: 3,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "physical:19",
+        "physical:20",
+        "physical:23",
+        "fire:21"
+      ]
+    },
+    {
+      id: "fire:1",
+      cluster: "fire",
+      ring: 1,
+      spoke: 4,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "fire:5",
+        "fire:2",
+        "fire:6"
+      ]
+    },
+    {
+      id: "fire:2",
+      cluster: "fire",
+      ring: 1,
+      spoke: 5,
+      kind: "small",
+      cost: 1,
+      stat: "fireDamageBps",
+      amount: 100,
+      neighbors: [
+        "fire:1",
+        "fire:6",
+        "fire:3"
+      ]
+    },
+    {
+      id: "fire:3",
+      cluster: "fire",
+      ring: 1,
+      spoke: 6,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "fire:2",
+        "fire:7",
+        "fire:4",
+        "fire:8"
+      ]
+    },
+    {
+      id: "fire:4",
+      cluster: "fire",
+      ring: 1,
+      spoke: 7,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "fire:3",
+        "fire:8"
+      ]
+    },
+    {
+      id: "fire:5",
+      cluster: "fire",
+      ring: 2,
+      spoke: 4,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "physical:8",
+        "fire:1",
+        "fire:9",
+        "fire:6"
+      ]
+    },
+    {
+      id: "fire:6",
+      cluster: "fire",
+      ring: 2,
+      spoke: 5,
+      kind: "small",
+      cost: 1,
+      stat: "fireResistanceBps",
+      amount: 100,
+      neighbors: [
+        "fire:1",
+        "fire:2",
+        "fire:5",
+        "fire:10",
+        "fire:7",
+        "fire:11"
+      ]
+    },
+    {
+      id: "fire:7",
+      cluster: "fire",
+      ring: 2,
+      spoke: 6,
+      kind: "small",
+      cost: 1,
+      stat: "hasteBps",
+      amount: 100,
+      neighbors: [
+        "fire:3",
+        "fire:6",
+        "fire:11",
+        "fire:8"
+      ]
+    },
+    {
+      id: "fire:8",
+      cluster: "fire",
+      ring: 2,
+      spoke: 7,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "fire:3",
+        "fire:4",
+        "fire:7",
+        "fire:12",
+        "arcane:5"
+      ]
+    },
+    {
+      id: "fire:9",
+      cluster: "fire",
+      ring: 3,
+      spoke: 4,
+      kind: "small",
+      cost: 1,
+      stat: "accuracyFlat",
+      amount: 7,
+      neighbors: [
+        "fire:5",
+        "fire:13",
+        "fire:10",
+        "fire:14"
+      ]
+    },
+    {
+ 

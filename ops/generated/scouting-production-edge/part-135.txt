@@ -1,0 +1,230 @@
+tfall_" + bundle.itemId.toLowerCase() + "_100",
+      reward: { kind: "crafting_material", id: bundle.itemId, name: bundle.name + " \xD7100", rarity: "uncommon", quantity: 100, tier: bundle.tier },
+      currency: "common",
+      cost: bundle.frostfallTokens,
+      limit: 1,
+      perUtcWeek: 1
+    }))
+  ],
+  choices: [
+    { id: "snow_patrols", name: "Snow Patrols", description: "Keep roads clear and defend travelers during the festival.", bonusLabel: "+20% Frostbell Tokens from combat", dropMultipliers: { combat: 1.2 } },
+    { id: "hearth_supplies", name: "Hearth Supplies", description: "Gather fuel, fish, herbs, and provisions for winter feasts.", bonusLabel: "+20% Frostbell Tokens from gathering", dropMultipliers: { gathering: 1.2 } },
+    { id: "gift_workshop", name: "Gift Workshop", description: "Craft decorations, gifts, and supplies for the festival.", bonusLabel: "+20% Frostbell Tokens from crafting", dropMultipliers: { crafting: 1.2 } },
+    { id: "winter_champions", name: "Winter Champions", description: "Challenge powerful threats before they reach the celebrations.", bonusLabel: "+20% boss Frostbell Tokens", dropMultipliers: { boss: 1.2 } }
+  ],
+  dailyGifts: gifts2.map((gift) => ({ ...gift, rewardCurrency: Math.floor(gift.rewardCurrency * 0.8) })),
+  communityEnabled: false,
+  // Superseded by the guild-only Winter Hearth market; shared event track stays disabled.
+  communityGoal: 1e5,
+  communityMilestones: [
+    { percent: 25, rewardCurrency: 200, rewardPrestige: 0 },
+    { percent: 50, rewardCurrency: 350, rewardPrestige: 1 },
+    { percent: 75, rewardCurrency: 500, rewardPrestige: 1 },
+    { percent: 100, rewardCurrency: 750, rewardPrestige: 2, reward: { kind: "title", id: "title_hearth_builder", name: "Hearth Builder", rarity: "epic" } }
+  ],
+  discoveries: [
+    { id: "snowbell_fragment", name: "Snowbell Fragment", description: "A tiny frozen bell-clapper found after ordinary combat.", source: "combat", chance: 3e-3, required: 5, reward: { kind: "title", id: "title_snowbell_seeker", name: "Snowbell Seeker", rarity: "rare" } },
+    { id: "gift_ribbon_scrap", name: "Enchanted Ribbon Scrap", description: "A festive ribbon hidden among gathered supplies.", source: "gathering", chance: 0.015, required: 5, reward: { kind: "title", id: "title_ribbon_finder", name: "Ribbon Finder", rarity: "rare" } },
+    { id: "aurora_bell_shard", name: "Aurora Bell Shard", description: "A resonant shard carried by eligible event bosses.", source: "boss", chance: 0.25, required: 1, reward: { kind: "emote", id: "emote_aurora_chime", name: "Aurora Hug", rarity: "epic" } }
+  ]
+};
+
+// ../apps/mobile/src/content/event-currency-promotion.ts
+var VEILBREAK_CURRENCY_PROMOTION = {
+  eventId: "EVT_ANNUAL_010_2026",
+  startsAtMs: Date.parse("2026-10-19T05:48:31Z"),
+  endsAtMs: Date.parse("2026-11-03T00:00:00Z"),
+  bonusBps: 5e3
+};
+var FROSTFALL_HOLIDAY_PROMOTION = {
+  eventId: "EVT_ANNUAL_012_2026",
+  catchupStartsAtMs: Date.parse("2026-12-20T00:00:00Z"),
+  christmasStartsAtMs: Date.parse("2026-12-24T00:00:00Z"),
+  endsAtMs: Date.parse("2026-12-27T00:00:00Z"),
+  catchupEnabled: false
+};
+
+// ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
+var ZERO = Object.freeze({
+  gatheringSpeedBps: 0,
+  skillXpBps: 0,
+  combatXpBps: 0
+});
+
+// ../apps/mobile/src/core/winter-hearth-2026.ts
+var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
+var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
+var WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP = 250;
+var WINTER_HEARTH_LIGHTS_PER_BATCH = 5;
+var WEEK_MS = 7 * 864e5;
+var BATCH_CAP = WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP / WINTER_HEARTH_LIGHTS_PER_BATCH;
+
+// ../apps/mobile/src/content/event-collectible-content-active.ts
+var FROSTFALL_PETS = [
+  { id: "EVT_PET_015", kind: "pet", name: "Snowbell Pup", bonusFamilyId: "EVT_PET_015", target: "fishingSpeed", ownedBps: 50, activeBps: 200, collectionGroup: "event", source: "Frostfall Festival \xB7 December", event: "frostfall_festival", rarity: "Common", buff: "+2% Fishing Speed", description: "A fluffy winter pup with a bell collar and scarf." },
+  { id: "EVT_PET_017", kind: "pet", name: "Aurora Fox", bonusFamilyId: "EVT_PET_017", target: "skillXp", ownedBps: 50, activeBps: 500, collectionGroup: "event", source: "Frostfall Festival \xB7 December", event: "frostfall_festival", rarity: "Mythic", buff: "+5% Offline Skill XP", description: "A luminous frost fox wrapped in aurora ribbons and ice crystal ornaments." }
+];
+var EVENT_PET_COLLECTIBLES = [
+  { id: "EVT_PET_013", kind: "pet", name: "Gloomkin", bonusFamilyId: "EVT_PET_013", target: "dropChance", ownedBps: 50, activeBps: 300, collectionGroup: "event", source: "The Veilbreak \xB7 October", event: "veilbreak", rarity: "Rare", buff: "+3% relative Combat Drop Chance", description: "A playful void kitten carrying a small spectral lantern." },
+  { id: "EVT_PET_014", kind: "pet", name: "Lantern Mimic", bonusFamilyId: "EVT_PET_014", target: "dungeonReward", ownedBps: 50, activeBps: 400, collectionGroup: "event", source: "The Veilbreak \xB7 October", event: "veilbreak", rarity: "Epic", buff: "+4% Dungeon Reward Quantity Chance", description: "A compact mimic filled with ghost-fire and lantern light." },
+  ...FROSTFALL_REWARDS_RELEASED ? FROSTFALL_PETS : []
+];
+
+// ../apps/mobile/src/content/core-pets.ts
+var CORE_PET_ACTIVE_BPS = { Normal: 200, Rare: 300, Epic: 400, Mythic: 500 };
+var pet = (id2, name, region, target2, rarity, source2) => ({
+  id: id2,
+  kind: "pet",
+  name,
+  bonusFamilyId: id2,
+  target: target2,
+  ownedBps: 50,
+  activeBps: CORE_PET_ACTIVE_BPS[rarity],
+  source: source2,
+  collectionGroup: "core",
+  region,
+  nativeSize: rarity === "Epic" || rarity === "Mythic" ? 64 : 48,
+  rarity,
+  description: `A permanent ${region} pet collectible.`
+});
+var CORE_PET_COLLECTIBLES = [
+  pet("PET_001", "Pebblemole", "Asterfall", "gatheringYield", "Normal", "Discovery while mining Copper Veins"),
+  pet("PET_002", "Cinderchip", "Asterfall", "craftingSpeed", "Normal", "Discovery while mining Aster-Iron Veins"),
+  pet("PET_003", "Twiglet", "Asterfall", "gatheringYield", "Normal", "Discovery while cutting Greenwood Trees"),
+  pet("PET_004", "Mossback Pup", "Asterfall", "characterXp", "Rare", "Rare drop from Ironwood Wolf"),
+  pet("PET_005", "Silverfin", "Asterfall", "fishingSpeed", "Normal", "Discovery while fishing Silverbrook Shoals"),
+  pet("PET_006", "Lantern Carp Fry", "Asterfall", "fishingSpeed", "Normal", "Discovery while fishing Oathscale Pools"),
+  pet("PET_007", "Briarbud", "Asterfall", "herbalismSpeed", "Normal", "Discovery while gathering Ironbloom"),
+  pet("PET_008", "Gloamcap", "Asterfall", "herbalismSpeed", "Normal", "Discovery while gathering Cavelichen"),
+  pet("PET_009", "Tusklet", "Asterfall", "dropChance", "Normal", "Drop from Roadside Boar"),
+  pet("PET_010", "Redfeather Chick", "Asterfall", "cookingSpeed", "Normal", "Discovery while scouting the Greenfields"),
+  pet("PET_011", "Forge Spark", "Asterfall", "craftingSpeed", "Rare", "Rare discovery while mining Oathstone Seams"),
+  pet("PET_012", "Mini Wretch", "Asterfall", "dropChance", "Rare", "Rare drop from Lantern Wretch"),
+  pet("PET_013", "Mapwing", "Asterfall", "skillXp", "Normal", "Discovery while surveying the King's Road"),
+  pet("PET_014", "Pack Mimic", "Asterfall", "materialPreservation", "Epic", "Epic discovery while surveying the Old Mines"),
+  pet("PET_015", "Coinmouse", "Asterfall", "gold", "Normal", "Discovery while mapping Silverbrook"),
+  pet("PET_016", "Echo Wisp", "Asterfall", "actionSpeed", "Epic", "Epic drop from Echo Bat"),
+  pet("PET_017", "Campfox", "Asterfall", "skillXp", "Normal", "Discovery while tracing Ironwood paths"),
+  pet("PET_018", "Oathling", "Asterfall", "defense", "Mythic", "0.025% drop from Oathglass Revenant"),
+  pet("PET_019", "Duneling", "Sunscar", "gatheringYield", "Rare", "Rare drop from Sunscar Scorpion"),
+  pet("PET_020", "Mirage Minnow", "Sunscar", "fishingSpeed", "Normal", "Discovery while charting the Sunscar glasslands"),
+  pet("PET_021", "Sunscarab", "Sunscar", "craftingSpeed", "Rare", "Rare discovery while gathering Sunscale Bloom"),
+  pet("PET_022", "Tiny Sphinx", "Sunscar", "skillXp", "Epic", "Epic drop from Dune Oracle"),
+  pet("PET_023", "Tyrant Larva", "Sunscar", "characterXp", "Mythic", "0.025% drop from Glassbound Sentinel"),
+  pet("PET_034", "Glasswing Jerboa", "Sunscar", "gold", "Normal", "Drop from Glass Dune Strider"),
+  pet("PET_035", "Mirage Kit", "Sunscar", "actionSpeed", "Rare", "Rare discovery while gathering Mirage Saltbloom"),
+  pet("PET_036", "Crownscale Hatchling", "Sunscar", "defense", "Epic", "Epic drop from Royal Sandguard in Tyrant's Crown"),
+  pet("PET_024", "Snowpuff Hare", "Frostmarch", "actionSpeed", "Normal", "Discovery while following the Frostmarch bells"),
+  pet("PET_025", "Rimecap", "Frostmarch", "herbalismSpeed", "Rare", "Rare discovery while gathering Frostbell Flowers"),
+  pet("PET_026", "Bellfin Fry", "Frostmarch", "fishingSpeed", "Rare", "Rare drop from Frostwolf"),
+  pet("PET_027", "Choir Pebble", "Frostmarch", "defense", "Epic", "Epic drop from Bellwraith"),
+  pet("PET_028", "Wyrmling Flake", "Frostmarch", "skillXp", "Mythic", "0.025% drop from Choir Hunter"),
+  pet("PET_037", "Whitepine Owlet", "Frostmarch", "characterXp", "Rare", "Rare drop from Snow Treant"),
+  pet("PET_038", "Rime Otter", "Frostmarch", "fishingSpeed", "Epic", "Epic drop from Lakebound Specter in Shiverlake"),
+  pet("PET_039", "Iceglass Minnow", "Frostmarch", "gatheringYield", "Normal", "Discovery while fishing the Shiverlake Icefin Pool"),
+  pet("PET_029", "Coalbug", "Ashlands", "craftingSpeed", "Rare", "Rare drop from Blackglass Mireling"),
+  pet("PET_030", "Sootling", "Ashlands", "materialPreservation", "Rare", "Rare discovery while gathering Ashen Myrrh"),
+  pet("PET_031", "Ember Eel Fry", "Ashlands", "fishingSpeed", "Normal", "Discovery while reading the Ashlands smoke"),
+  pet("PET_032", "Forge Imp", "Ashlands", "craftingSpeed", "Epic", "Epic drop from Cinder Titan"),
+  pet("PET_033", "Cinder Crownling", "Ashlands", "dropChance", "Mythic", "0.025% drop from Ashen Revenant"),
+  pet("PET_040", "Emberfin Tadpole", "Ashlands", "healingEffectiveness", "Normal", "Discovery while fishing Emberfin Deepwater"),
+  pet("PET_041", "Blackglass Newt", "Ashlands", "defense", "Rare", "Rare discovery while mining Deep Blackglass Veins"),
+  pet("PET_042", "Heartfire Salamander", "Ashlands", "materialPreservation", "Epic", "Epic discovery while cutting Heartfire Cinderwood")
+];
+var CORE_PET_IDS = new Set(CORE_PET_COLLECTIBLES.map((row) => row.id));
+function validateCorePetCatalog(catalog2 = CORE_PET_COLLECTIBLES) {
+  const expected = Array.from({ length: 42 }, (_, index) => `PET_${String(index + 1).padStart(3, "0")}`).sort();
+  const actual = catalog2.map((row) => row.id).sort();
+  if (actual.length !== 42) throw new Error(`Canonical core pet catalog must contain 42 pets, got ${actual.length}.`);
+  if (actual.join("|") !== expected.join("|")) throw new Error("Canonical core pet IDs must remain PET_001 through PET_042.");
+  for (const row of catalog2) {
+    const rarity = row.rarity;
+    if (row.kind !== "pet" || row.collectionGroup !== "core" || row.ownedBps !== 50 || row.activeBps !== CORE_PET_ACTIVE_BPS[rarity]) throw new Error(`Invalid core pet ${row.id}.`);
+  }
+  for (const region of ["Asterfall", "Sunscar", "Frostmarch", "Ashlands"]) {
+    const rows = catalog2.filter((row) => row.region === region);
+    const expectedCounts = region === "Asterfall" ? { Normal: 12, Rare: 3, Epic: 2, Mythic: 1 } : { Normal: 2, Rare: 3, Epic: 2, Mythic: 1 };
+    for (const [rarity, count] of Object.entries(expectedCounts)) if (rows.filter((row) => row.rarity === rarity).length !== count) throw new Error(`${region} must contain ${count} ${rarity} pets.`);
+  }
+}
+validateCorePetCatalog();
+
+// ../apps/mobile/src/content/guild-pets-v1.ts
+var GUILD_PET_COLLECTIBLES = [
+  {
+    id: "GUILD_PET_001",
+    kind: "pet",
+    name: "Stormwatch Fox",
+    bonusFamilyId: "GUILD_PET_001",
+    target: "guildContribution",
+    ownedBps: 50,
+    activeBps: 200,
+    source: "Guild Token Shop \xB7 Guild Level 3",
+    collectionGroup: "profile",
+    region: "Guild",
+    nativeSize: 48,
+    rarity: "Rare",
+    description: "A loyal guild scout with a watchful silver tail."
+  },
+  {
+    id: "GUILD_PET_002",
+    kind: "pet",
+    name: "Oathwood Wyrmling",
+    bonusFamilyId: "GUILD_PET_002",
+    target: "skillXp",
+    ownedBps: 50,
+    activeBps: 300,
+    source: "Guild Token Shop \xB7 Guild Level 7",
+    collectionGroup: "profile",
+    region: "Guild",
+    nativeSize: 64,
+    rarity: "Epic",
+    description: "A tiny guardian hatched under an ancient guild oath."
+  }
+];
+
+// ../apps/mobile/src/content/dungeon-shop-collectibles-v1.ts
+var reward = (id2, kind, name, target2, region, activeBps) => ({
+  id: id2,
+  kind,
+  name,
+  bonusFamilyId: id2,
+  target: target2,
+  ownedBps: 50,
+  activeBps,
+  rarity: "Epic",
+  collectionGroup: "profile",
+  region,
+  source: "Dungeon Marks Shop \xB7 " + region,
+  nativeSize: kind === "pet" ? 64 : void 0,
+  description: "A permanent " + region + " Dungeon Marks collectible."
+});
+var DUNGEON_SHOP_COLLECTIBLES_V1 = [
+  reward("dungeon:asterfall:briarbound-frame", "border", "Briarbound Frame", "gatheringYield", "Asterfall", 200),
+  reward("dungeon:asterfall:rootbound-sanctuary", "background", "Rootbound Sanctuary", "hp", "Asterfall", 200),
+  reward("DUNGEON_PET_ASTERFALL_001", "pet", "Oathroot Seedling", "healingEffectiveness", "Asterfall", 300),
+  reward("dungeon:sunscar:amberglass-loop", "border", "Amberglass Loop", "craftingSpeed", "Sunscar", 200),
+  reward("dungeon:sunscar:buried-observatory", "background", "Buried Observatory", "skillXp", "Sunscar", 200),
+  reward("DUNGEON_PET_SUNSCAR_001", "pet", "Vaultscarab", "dropChance", "Sunscar", 300),
+  reward("dungeon:frostmarch:frostbound-chime", "border", "Frostbound Chime", "fishingSpeed", "Frostmarch", 200),
+  reward("dungeon:frostmarch:shiverlake-reflections", "background", "Shiverlake Reflections", "defense", "Frostmarch", 200),
+  reward("DUNGEON_PET_FROSTMARCH_001", "pet", "Choirbell Sprite", "actionSpeed", "Frostmarch", 300)
+];
+var DUNGEON_SHOP_PROFILE_ICONS_V1 = [
+  { id: "dungeon:asterfall:wardens-lantern", name: "Warden's Lantern", rarity: "Rare", group: "Dungeon", region: "Asterfall" },
+  { id: "dungeon:sunscar:solar-vault-key", name: "Solar Vault Key", rarity: "Rare", group: "Dungeon", region: "Sunscar" },
+  { id: "dungeon:frostmarch:resonant-bell", name: "Resonant Bell", rarity: "Rare", group: "Dungeon", region: "Frostmarch" }
+];
+
+// ../apps/mobile/src/content/collectibles.ts
+var entry = (id2, kind, name, target2, source2, activeBps = 200, requiredCharacterLevel, collectionGroup = "profile") => ({ id: id2, kind, name, bonusFamilyId: id2, target: target2, ownedBps: 50, activeBps, source: source2, requiredCharacterLevel, collectionGroup });
+var PROFILE_COLLECTIBLES = [
+  entry("ironwood-dawn", "background", "Ironwood Dawn", "skillXp", "Reach character level 10", 200, 10, "profile"),
+  entry("silverbrook-mist", "background", "Silverbrook Mist", "gatheringYield", "Reach character level 20", 200, 20, "profile"),
+  entry("oathglass-hall", "background", "Oathglass Hall", "hp", "Reach character level 25", 200, 25, "profile"),
+  entry("guild-border-silver", "border", "Fellowship Silver", "guildContribution", "Guild Token Shop \xB7 Guild Level 2", 200, void 0, "profile"),
+  entry("guild-border-emerald", "border", "Verdant Covenant", "skillXp", "Guild Token Shop \xB7 Guild Level 8", 200, void 0, "profile"),
+  entry("guild-border-royal", "border", "Royal Concord", "defense", "Guild Token Shop \xB7 Guild Level 14", 200, void 0, "profile"),
+  entry("bg_harvestwake", "background", "Golden Fields", "gold", "Harvestwake event shop", 200, void 0, "event"),
+  entry("bg_grand_storehouse", "background", "Grand Storehouse", "gatheringYield", "Harvestwake reputation milestone", 200, void 0, "event"),
+  entry("bg_s

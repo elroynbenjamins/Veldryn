@@ -1,0 +1,197 @@
+"soul_lantern",
+    "original_ally_heal",
+    24e3,
+    "Bounded secondary heal on a different ally; no healing loops."
+  ),
+  executable(
+    "RELIC_GLACIAL_CROWN",
+    "Glacial Crown",
+    "artifact",
+    "frostbind",
+    "original_direct_hit",
+    2e4,
+    "Slow on original direct hit; bosses must retain cast counterplay."
+  )
+]);
+var catalog = new Map(DUNGEON_REWARDS_V2.map((row) => [row.id, row]));
+var DUNGEON_REWARD_V2_TOTALS = Object.freeze({
+  boons: DUNGEON_REWARDS_V2.filter((row) => row.type === "boon").length,
+  artifacts: DUNGEON_REWARDS_V2.filter((row) => row.type === "artifact").length,
+  executable: DUNGEON_REWARDS_V2.filter((row) => row.stage === "engine_hook").length,
+  pending: DUNGEON_REWARDS_V2.filter((row) => row.stage === "needs_engine_hook").length
+});
+
+// src/server/combat/v2/dungeon-reward-engine-v2.ts
+var EXECUTABLE_DUNGEON_REWARDS_V2 = Object.freeze([
+  "ROOM_BOON_BLOODTHIRST",
+  "ROOM_BOON_LAST_STAND",
+  "ROOM_BOON_CRIPPLING_BLOWS",
+  "ROOM_BOON_BURST_WINDOW",
+  "RELIC_TEMPORAL_ECHO",
+  "RELIC_GLACIAL_CROWN"
+]);
+var recognized = new Set(EXECUTABLE_DUNGEON_REWARDS_V2);
+
+// src/server/combat/v2/reactive-passive-runtime.ts
+var REACTIVE_PASSIVES_V2 = {
+  IRONWARDEN: ["Steady Guard", "Last Bastion", "Stand Together", "Vengeful Rhythm"],
+  BASTION: ["Immovability", "Last Refuge", "Seismic Guard", "Unbroken Line"],
+  DREADGUARD: ["Pain Dividend", "Scar Pact", "Oppressive Gaze", "Predator", "Unbroken Will"],
+  WAYFINDER: ["Relentless Arrows", "Trail Sense", "Second Wind"],
+  RAVAGER: ["Adrenaline", "Relentless", "Unchained", "Kill Sustain"],
+  HEXWEAVER: ["Thread Focus", "Void Memory", "Calm Mind"],
+  KNIFE_DANCER: ["Endless Dance", "Critical Tempo", "Countercraft", "Exit Wound"],
+  DAWNKEEPER: ["Last Light", "Grace"],
+  STONECALLER: ["Echo Flow", "Harmonic Circle"]
+};
+var REACTIVE_PASSIVE_COUNT_V2 = Object.values(REACTIVE_PASSIVES_V2).reduce((n, x) => n + x.length, 0);
+
+// src/shared/companion-affinity-catalog.ts
+var COMPANION_AFFINITY_BY_ID = {
+  UNIT_001: "wild",
+  UNIT_002: "construct",
+  UNIT_003: "arcane",
+  UNIT_004: "primal",
+  UNIT_005: "arcane",
+  UNIT_006: "radiant",
+  UNIT_007: "umbral",
+  UNIT_008: "radiant",
+  UNIT_009: "arcane",
+  UNIT_010: "construct",
+  UNIT_011: "umbral",
+  UNIT_012: "construct",
+  UNIT_013: "wild",
+  UNIT_014: "primal",
+  UNIT_015: "radiant",
+  UNIT_016: "radiant",
+  UNIT_017: "wild",
+  UNIT_018: "arcane",
+  UNIT_019: "construct",
+  UNIT_020: "arcane",
+  UNIT_021: "primal",
+  UNIT_022: "construct",
+  UNIT_023: "primal",
+  UNIT_024: "umbral",
+  GUILD_UNIT_001: "construct",
+  GUILD_UNIT_002: "wild",
+  GUILD_UNIT_003: "radiant",
+  EVT_UNIT_001: "radiant",
+  EVT_UNIT_002: "radiant",
+  EVT_UNIT_003: "primal",
+  EVT_UNIT_004: "radiant",
+  EVT_UNIT_005: "arcane",
+  EVT_UNIT_006: "primal",
+  EVT_UNIT_007: "umbral",
+  EVT_UNIT_008: "umbral",
+  EVT_UNIT_009: "arcane",
+  EVT_UNIT_010: "construct",
+  EVT_UNIT_011: "radiant",
+  EVT_UNIT_012: "arcane",
+  EVT_UNIT_013: "primal"
+};
+function companionAffinityById(id2) {
+  return COMPANION_AFFINITY_BY_ID[id2] ?? "wild";
+}
+
+// src/server/companions/content.ts
+var raw = [
+  ["UNIT_001", "Ironwood Hound", "damage", "standard", "REG_001", 180, 22, 12, 2, "damage", 1],
+  ["UNIT_002", "Runebound Sentry", "tank", "standard", "REG_001", 260, 14, 24, 2.6, "shield", 0.06],
+  ["UNIT_003", "Silverbrook Sprite", "support", "standard", "REG_001", 150, 12, 10, 2.2, "heal", 0.04],
+  ["UNIT_004", "Briarhorn Cub", "damage", "rare", "REG_001", 230, 25, 18, 2.4, "damage", 1.2],
+  ["UNIT_005", "Lantern Wisp", "support", "rare", "REG_001", 145, 18, 11, 2, "interrupt", 0.55],
+  ["UNIT_006", "Oathbound Page", "tank", "rare", "REG_001", 290, 16, 25, 2.8, "shield", 0.05],
+  ["UNIT_007", "Gloamknife Shade", "damage", "elite", "REG_001", 155, 29, 10, 1.7, "damage", 1.45],
+  ["UNIT_008", "Dawnwing", "support", "elite", "REG_001", 180, 14, 14, 2.3, "shield", 0.04],
+  ["UNIT_009", "Echo Stalker", "damage", "elite", "REG_001", 175, 27, 13, 1.9, "damage", 1.25],
+  ["UNIT_010", "Forge Automaton", "damage", "rare", "REG_001", 205, 26, 20, 2.9, "damage", 1.35],
+  ["UNIT_011", "Veyren's Memory", "support", "elite", "REG_001", 190, 21, 16, 2.4, "damage", 0.85],
+  ["UNIT_012", "Oathglass Knightling", "support", "prestige", "REG_001", 220, 23, 21, 2.2, "utility", 0.25],
+  ["UNIT_013", "Dune Stalker", "damage", "rare", "REG_SUNSCAR", 190, 27, 15, 2.2, "damage", 1.1],
+  ["UNIT_014", "Oasis Djinnling", "support", "elite", "REG_SUNSCAR", 205, 18, 15, 2.2, "heal", 0.05],
+  ["UNIT_015", "Solar Scarab", "tank", "elite", "REG_SUNSCAR", 205, 18, 25, 2.2, "shield", 0.05],
+  ["UNIT_016", "Tyrant's Heir", "tank", "prestige", "REG_SUNSCAR", 225, 18, 25, 2.2, "shield", 0.06],
+  ["UNIT_017", "Rime Wolf Pup", "damage", "rare", "REG_FROSTMARCH", 190, 27, 15, 2.2, "damage", 1.1],
+  ["UNIT_018", "Bell Sprite", "support", "elite", "REG_FROSTMARCH", 205, 18, 15, 2.2, "heal", 0.05],
+  ["UNIT_019", "Choir Golem", "tank", "elite", "REG_FROSTMARCH", 205, 18, 25, 2.2, "shield", 0.05],
+  ["UNIT_020", "Wyrm Echo", "damage", "prestige", "REG_FROSTMARCH", 225, 27, 15, 2.2, "damage", 1.18],
+  ["UNIT_021", "Obsidian Drakelet", "damage", "rare", "REG_ASHLANDS", 190, 27, 15, 2.2, "damage", 1.1],
+  ["UNIT_022", "Forge Custodian", "tank", "elite", "REG_ASHLANDS", 205, 18, 25, 2.2, "shield", 0.05],
+  ["UNIT_023", "Primal Spark", "damage", "elite", "REG_ASHLANDS", 205, 27, 15, 2.2, "damage", 1.14],
+  ["UNIT_024", "Regent Shade", "support", "prestige", "REG_ASHLANDS", 225, 18, 15, 2.2, "heal", 0.06],
+  ["GUILD_UNIT_001", "Stormwatch Sentinel", "tank", "elite", "GUILD_TOKEN_SHOP", 205, 18, 25, 2.2, "mitigation", 0.07],
+  ["GUILD_UNIT_002", "Oathbound Seeker", "damage", "elite", "GUILD_TOKEN_SHOP", 205, 27, 15, 2, "damage", 1.08],
+  ["GUILD_UNIT_003", "Dawncall Herald", "support", "elite", "GUILD_TOKEN_SHOP", 205, 18, 15, 2.2, "utility", 0.05],
+  ["EVT_UNIT_001", "Keeper of First Dawn", "support", "elite", "EVENT_TURNING_OF_THE_AGE", 205, 18, 15, 2.2, "utility", 0.05],
+  ["EVT_UNIT_002", "Vowbound Cherub", "support", "prestige", "EVENT_HEARTBOND_FESTIVAL", 225, 18, 15, 2.2, "utility", 0.05],
+  ["EVT_UNIT_003", "Bloomwarden", "tank", "elite", "EVENT_BLOOMWAKE", 205, 18, 24, 2.2, "mitigation", 0.06],
+  ["EVT_UNIT_004", "Suncrest Champion", "damage", "prestige", "EVENT_SUNCREST_GAMES", 225, 28, 15, 2.2, "damage", 1.08],
+  ["EVT_UNIT_005", "Astral Wayfarer", "damage", "elite", "EVENT_STARFALL_NIGHTS", 205, 25, 15, 2.2, "damage", 1.08],
+  ["EVT_UNIT_006", "Harvest Guardian", "tank", "elite", "EVENT_HARVESTWAKE", 205, 18, 24, 2.2, "mitigation", 0.06],
+  ["EVT_UNIT_007", "Veil Hound", "damage", "elite", "EVENT_VEILBREAK", 205, 25, 15, 2.2, "damage", 1.08],
+  ["EVT_UNIT_008", "Hollow Knightling", "tank", "elite", "EVENT_VEILBREAK", 205, 18, 24, 2.2, "mitigation", 0.07],
+  ["EVT_UNIT_011", "Lantern Keeper", "support", "elite", "EVENT_VEILBREAK", 205, 18, 15, 2.2, "utility", 0.05],
+  ["EVT_UNIT_009", "Frostbell Herald", "support", "elite", "EVENT_FROSTFALL_FESTIVAL", 205, 18, 15, 2.2, "heal", 0.05],
+  ["EVT_UNIT_012", "Rimeshard Wolverine", "damage", "elite", "EVENT_FROSTFALL_FESTIVAL", 205, 25, 15, 2, "damage", 1.06],
+  ["EVT_UNIT_013", "Hearthguard Ram", "tank", "elite", "EVENT_FROSTFALL_FESTIVAL", 215, 18, 24, 2.4, "shield", 0.052],
+  ["EVT_UNIT_010", "Caravan Sentinel", "support", "elite", "EVENT_MERCHANT_GUILD_FESTIVAL", 205, 18, 15, 2.2, "utility", 0.05]
+];
+var COMPANION_IDENTITY_PROFILES = {
+  // Existing Asterfall companions have gameplay identities, not only generic role actives.
+  // Keep these modest: rarity and investment remain the source of total power.
+  UNIT_001: { activeName: "Hamstring Pounce", activeDamageMultiplier: 1.04, activeExecuteBonus: 0.05, activeCooldownMultiplier: 0.97, bond: { activeExecuteBonus: 0.04, activeCooldownMultiplier: 0.96 } },
+  UNIT_002: { activeName: "Rune Brace", activeShieldMultiplier: 1.05, activeReflectPct: 0.015, bond: { activeShieldMultiplier: 1.04, activeReflectPct: 0.02 } },
+  UNIT_003: { activeName: "Silver Current", activeHealMultiplier: 1.07, activeCooldownMultiplier: 0.94, bond: { activeHealMultiplier: 1.05 } },
+  UNIT_004: { activeName: "Briar Charge", activeDamageMultiplier: 1.06, bond: { activeDamageMultiplier: 1.04 } },
+  UNIT_005: { activeName: "Lantern Snuff", activeCooldownMultiplier: 0.92, hasteBonus: 0.015, bond: { activeCooldownMultiplier: 0.94 } },
+  UNIT_006: { activeName: "Page's Vow", activeShieldMultiplier: 1.09, bond: { activeShieldMultiplier: 1.05 } },
+  UNIT_007: { activeName: "Gloamstep", activeDamageMultiplier: 1.03, activeExecuteBonus: 0.1, bond: { activeExecuteBonus: 0.05 } },
+  UNIT_008: { activeName: "Dawn Pinion", activeShieldMultiplier: 1.08, activeCooldownMultiplier: 0.97, bond: { activeShieldMultiplier: 1.06 } },
+  UNIT_009: { activeName: "Echo Rend", activeDamageMultiplier: 1.07, bond: { activeDamageMultiplier: 1.035 } },
+  UNIT_010: { activeName: "Siege Bolt", activeDamageMultiplier: 1.08, activeCooldownMultiplier: 1.04, bond: { activeDamageMultiplier: 1.05 } },
+  UNIT_011: { activeName: "Memory Command", activeDamageMultiplier: 1.04, bond: { activeCooldownMultiplier: 0.96 } },
+  UNIT_012: { activeName: "Oathglass Reflection", utilityMultiplier: 1.1, activeCooldownMultiplier: 0.96, bond: { utilityMultiplier: 1.04 } },
+  UNIT_013: { activeName: "Venom Pounce", basicDamageMultiplier: 1.02, activeDamageMultiplier: 1.04, activeExecuteBonus: 0.05, hasteBonus: 0.015, bond: { activeExecuteBonus: 0.03, hasteBonus: 0.01 } },
+  UNIT_014: { activeName: "Mirage Spring", activeHealMultiplier: 1.12, activeCooldownMultiplier: 0.95, hasteBonus: 0.02, bond: { activeHealMultiplier: 1.08, hasteBonus: 0.02 } },
+  UNIT_015: { activeName: "Solar Carapace", activeShieldMultiplier: 1.15, activeReflectPct: 0.08, defenseMultiplier: 1.02, bond: { activeReflectPct: 0.04, defenseMultiplier: 1.02 } },
+  UNIT_016: { activeName: "Crownward", activeShieldMultiplier: 1.12, defenseMultiplier: 1.04, basicDamageMultiplier: 1.03, bond: { activeShieldMultiplier: 1.06, defenseMultiplier: 1.02 } },
+  UNIT_017: { activeName: "Rimefang Rush", activeDamageMultiplier: 1.04, activeExecuteBonus: 0.06, hasteBonus: 0.02, bond: { activeExecuteBonus: 0.03, activeCooldownMultiplier: 0.96 } },
+  UNIT_018: { activeName: "Resonant Chime", activeHealMultiplier: 1.08, activeCooldownMultiplier: 0.9, hasteBonus: 0.015, bond: { activeHealMultiplier: 1.05, hasteBonus: 0.02 } },
+  UNIT_019: { activeName: "Choir Ward", activeShieldMultiplier: 1.1, defenseMultiplier: 1.05, basicDamageMultiplier: 1.04, bond: { defenseMultiplier: 1.02, activeShieldMultiplier: 1.05 } },
+  UNIT_020: { activeName: "Wyrm's Verdict", activeDamageMultiplier: 1.08, activeExecuteBonus: 0.07, bond: { activeDamageMultiplier: 1.04, activeCooldownMultiplier: 0.96 } },
+  UNIT_021: { activeName: "Obsidian Rend", activeDamageMultiplier: 1.06, basicDamageMultiplier: 1.04, hasteBonus: 0.01, bond: { activeExecuteBonus: 0.04 } },
+  UNIT_022: { activeName: "Forge Barrier", activeShieldMultiplier: 1.13, defenseMultiplier: 1.04, activeReflectPct: 0.05, bond: { activeReflectPct: 0.04 } },
+  UNIT_023: { activeName: "Primal Arc", activeDamageMultiplier: 1.06, hasteBonus: 0.03, activeCooldownMultiplier: 0.96, bond: { activeDamageMultiplier: 1.03 } },
+  UNIT_024: { activeName: "Regent's Decree", activeHealMultiplier: 1.08, activeCooldownMultiplier: 0.94, hasteBonus: 0.02, defenseMultiplier: 1.02, bond: { activeHealMultiplier: 1.05, defenseMultiplier: 1.02 } },
+  GUILD_UNIT_001: { activeName: "Stormwatch Aegis", mitigationMultiplier: 1.12, defenseMultiplier: 1.04, bond: { mitigationMultiplier: 1.06, defenseMultiplier: 1.02 } },
+  GUILD_UNIT_002: { activeName: "Oathstrike", activeDamageMultiplier: 1.06, activeExecuteBonus: 0.055, bond: { activeExecuteBonus: 0.025 } },
+  GUILD_UNIT_003: { activeName: "Dawncall", utilityMultiplier: 1.06, hasteBonus: 0.018, bond: { utilityMultiplier: 1.04 } },
+  EVT_UNIT_001: { activeName: "First Dawn", utilityMultiplier: 1.08, activeHealMultiplier: 1.05, activeCooldownMultiplier: 0.95, hasteBonus: 0.02, bond: { utilityMultiplier: 1.04, hasteBonus: 0.01 } },
+  EVT_UNIT_002: { activeName: "Vow Link", utilityMultiplier: 1.06, activeHealMultiplier: 1.12, defenseMultiplier: 1.02, bond: { activeHealMultiplier: 1.05, defenseMultiplier: 1.02 } },
+  EVT_UNIT_003: { activeName: "Living Bastion", mitigationMultiplier: 1.12, defenseMultiplier: 1.04, bond: { mitigationMultiplier: 1.06, defenseMultiplier: 1.02 } },
+  EVT_UNIT_004: { activeName: "Solar Momentum", activeDamageMultiplier: 1.08, activeExecuteBonus: 0.05, hasteBonus: 0.01, bond: { activeDamageMultiplier: 1.04 } },
+  EVT_UNIT_005: { activeName: "Starfall Mark", activeDamageMultiplier: 1.06, activeCooldownMultiplier: 0.94, hasteBonus: 0.02, bond: { activeExecuteBonus: 0.04 } },
+  EVT_UNIT_006: { activeName: "Harvest Bulwark", mitigationMultiplier: 1.1, defenseMultiplier: 1.04, bond: { mitigationMultiplier: 1.05, defenseMultiplier: 1.02 } },
+  EVT_UNIT_007: { activeName: "Veil Rend", activeDamageMultiplier: 1.06, activeExecuteBonus: 0.07, hasteBonus: 0.01, bond: { activeExecuteBonus: 0.03 } },
+  EVT_UNIT_008: { activeName: "Gravebell Ward", mitigationMultiplier: 1.12, defenseMultiplier: 1.04, activeCooldownMultiplier: 0.96, bond: { mitigationMultiplier: 1.05, defenseMultiplier: 1.02 } },
+  EVT_UNIT_011: { activeName: "Lantern Grace", utilityMultiplier: 1.06, activeHealMultiplier: 1.08, activeCooldownMultiplier: 0.94, hasteBonus: 0.025, bond: { activeHealMultiplier: 1.05, hasteBonus: 0.01 } },
+  EVT_UNIT_009: { activeName: "Frostbell Cycle", activeHealMultiplier: 1.05, activeCooldownMultiplier: 0.88, hasteBonus: 0.01, bond: { activeHealMultiplier: 1.04 } },
+  EVT_UNIT_012: { activeName: "Rimeshard Mark", activeDamageMultiplier: 1.03, hasteBonus: 0.01, bond: { activeDamageMultiplier: 1.03 } },
+  EVT_UNIT_013: { activeName: "Hearthguard Aegis", activeShieldMultiplier: 0.98, activeReflectPct: 0.1, defenseMultiplier: 1.01, bond: { activeReflectPct: 0.05, activeShieldMultiplier: 1.04 } },
+  EVT_UNIT_010: { activeName: "Caravan Formation", utilityMultiplier: 1.05, activeHealMultiplier: 1.05, defenseMultiplier: 1.02, hasteBonus: 0.02, bond: { activeCooldownMultiplier: 0.96 } }
+};
+var cooldown = (rarity, role) => 1e3 * (role === "damage" ? rarity === "prestige" ? 18 : 20 : rarity === "prestige" ? 22 : 24);
+var target = (role, kind) => kind === "damage" ? { assistTarget: "current_target", standaloneTarget: "current_target" } : kind === "interrupt" ? { assistTarget: "interruptible_casting_enemy", standaloneTarget: "interruptible_casting_enemy" } : role === "tank" ? { assistTarget: "owner", standaloneTarget: "self" } : { assistTarget: "owner", standaloneTarget: "lowest_hp_ally" };
+var effect = (kind) => kind === "damage" ? "damage" : kind === "shield" ? "shield" : kind === "interrupt" ? "interrupt" : kind === "heal" ? "heal" : kind === "mitigation" ? "mitigation" : "utility";
+var COMPANION_SERVER_DEFINITIONS = raw.map(([id2, name, role, rarity, originId, hp, power, defense, attackSpeed, kind, coeff]) => ({
+  id: id2,
+  name,
+  role,
+  rarity,
+  affinity: companionAffinityById(id2),
+  originId,
+  baseStats: { hp, power, defense, attackSpeed },
+  tags: [role, rarity, originId, companionAffinityById(id2), `affinity:${companionAffinityById(id2)}`],
+  active: { id: `${id2}_ACTIVE`, name: COMPANION_IDENTITY_PROFILES[id2]?.activeName ?? `${name} Signature`, cooldownMs: cooldown(rarity, role), baseCoeff: coeff, perLevelCoeff: kind === "damage" ? 4e-3 : 6e-4, effectKind: effect(kind), targeting: target(role, kind) },
+  identity: COMPANION_IDENTITY_PROFILES[id2],
+  visual: rarity === "prestige" ? { rarityFrame: "prestige", summonEffect: "prestige_summon", idleEffect: "prestige_idle", profileFrame: "prestige_profile", masteryMarker: "prestige_mastery", nameplateTreatment: "prestige_nameplate", animationRef: `${id2}_prestige_entry`, rarityIcon: "\u2605", rarityLabel: "Prestige", accessibilityLabel: "Prestige combat companion. Star rarity icon and ornate structured fr

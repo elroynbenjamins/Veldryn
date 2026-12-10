@@ -1,0 +1,925 @@
+  spoke: 13,
+      kind: "small",
+      cost: 1,
+      stat: "wardBps",
+      amount: 100,
+      neighbors: [
+        "support:14",
+        "support:17",
+        "support:22",
+        "support:19"
+      ]
+    },
+    {
+      id: "support:19",
+      cluster: "support",
+      ring: 5,
+      spoke: 14,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "support:14",
+        "support:15",
+        "support:18",
+        "support:23",
+        "support:20",
+        "support:24"
+      ]
+    },
+    {
+      id: "support:20",
+      cluster: "support",
+      ring: 5,
+      spoke: 15,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "support:16",
+        "support:19",
+        "support:24"
+      ]
+    },
+    {
+      id: "support:21",
+      cluster: "support",
+      ring: 6,
+      spoke: 12,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "arcane:24",
+        "support:17",
+        "support:22"
+      ]
+    },
+    {
+      id: "support:22",
+      cluster: "support",
+      ring: 6,
+      spoke: 13,
+      kind: "small",
+      cost: 1,
+      stat: "shieldStrengthBps",
+      amount: 100,
+      neighbors: [
+        "support:17",
+        "support:18",
+        "support:21",
+        "support:23"
+      ]
+    },
+    {
+      id: "support:23",
+      cluster: "support",
+      ring: 6,
+      spoke: 14,
+      kind: "notable",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 5,
+      neighbors: [
+        "support:19",
+        "support:22",
+        "support:24"
+      ]
+    },
+    {
+      id: "support:24",
+      cluster: "support",
+      ring: 6,
+      spoke: 15,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "support:19",
+        "support:20",
+        "support:23",
+        "nature:21"
+      ]
+    },
+    {
+      id: "nature:1",
+      cluster: "nature",
+      ring: 1,
+      spoke: 16,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "nature:5",
+        "nature:2",
+        "nature:6"
+      ]
+    },
+    {
+      id: "nature:2",
+      cluster: "nature",
+      ring: 1,
+      spoke: 17,
+      kind: "small",
+      cost: 1,
+      stat: "natureDamageBps",
+      amount: 100,
+      neighbors: [
+        "nature:1",
+        "nature:6",
+        "nature:3"
+      ]
+    },
+    {
+      id: "nature:3",
+      cluster: "nature",
+      ring: 1,
+      spoke: 18,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "nature:2",
+        "nature:7",
+        "nature:4",
+        "nature:8"
+      ]
+    },
+    {
+      id: "nature:4",
+      cluster: "nature",
+      ring: 1,
+      spoke: 19,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "nature:3",
+        "nature:8"
+      ]
+    },
+    {
+      id: "nature:5",
+      cluster: "nature",
+      ring: 2,
+      spoke: 16,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "support:8",
+        "nature:1",
+        "nature:9",
+        "nature:6"
+      ]
+    },
+    {
+      id: "nature:6",
+      cluster: "nature",
+      ring: 2,
+      spoke: 17,
+      kind: "small",
+      cost: 1,
+      stat: "natureResistanceBps",
+      amount: 100,
+      neighbors: [
+        "nature:1",
+        "nature:2",
+        "nature:5",
+        "nature:10",
+        "nature:7",
+        "nature:11"
+      ]
+    },
+    {
+      id: "nature:7",
+      cluster: "nature",
+      ring: 2,
+      spoke: 18,
+      kind: "small",
+      cost: 1,
+      stat: "hasteBps",
+      amount: 100,
+      neighbors: [
+        "nature:3",
+        "nature:6",
+        "nature:11",
+        "nature:8"
+      ]
+    },
+    {
+      id: "nature:8",
+      cluster: "nature",
+      ring: 2,
+      spoke: 19,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "nature:3",
+        "nature:4",
+        "nature:7",
+        "nature:12",
+        "ice:5"
+      ]
+    },
+    {
+      id: "nature:9",
+      cluster: "nature",
+      ring: 3,
+      spoke: 16,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "nature:5",
+        "nature:13",
+        "nature:10",
+        "nature:14"
+      ]
+    },
+    {
+      id: "nature:10",
+      cluster: "nature",
+      ring: 3,
+      spoke: 17,
+      kind: "small",
+      cost: 1,
+      stat: "natureDamageBps",
+      amount: 100,
+      neighbors: [
+        "nature:6",
+        "nature:9",
+        "nature:14",
+        "nature:11"
+      ]
+    },
+    {
+      id: "nature:11",
+      cluster: "nature",
+      ring: 3,
+      spoke: 18,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "nature:6",
+        "nature:7",
+        "nature:10",
+        "nature:15",
+        "nature:12",
+        "nature:16"
+      ]
+    },
+    {
+      id: "nature:12",
+      cluster: "nature",
+      ring: 3,
+      spoke: 19,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "nature:8",
+        "nature:11",
+        "nature:16"
+      ]
+    },
+    {
+      id: "nature:13",
+      cluster: "nature",
+      ring: 4,
+      spoke: 16,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "support:16",
+        "nature:9",
+        "nature:17",
+        "nature:14"
+      ]
+    },
+    {
+      id: "nature:14",
+      cluster: "nature",
+      ring: 4,
+      spoke: 17,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerBps",
+      amount: 100,
+      neighbors: [
+        "nature:9",
+        "nature:10",
+        "nature:13",
+        "nature:18",
+        "nature:15",
+        "nature:19"
+      ]
+    },
+    {
+      id: "nature:15",
+      cluster: "nature",
+      ring: 4,
+      spoke: 18,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "nature:11",
+        "nature:14",
+        "nature:19",
+        "nature:16"
+      ]
+    },
+    {
+      id: "nature:16",
+      cluster: "nature",
+      ring: 4,
+      spoke: 19,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "nature:11",
+        "nature:12",
+        "nature:15",
+        "nature:20",
+        "ice:13"
+      ]
+    },
+    {
+      id: "nature:17",
+      cluster: "nature",
+      ring: 5,
+      spoke: 16,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "nature:13",
+        "nature:21",
+        "nature:18",
+        "nature:22"
+      ]
+    },
+    {
+      id: "nature:18",
+      cluster: "nature",
+      ring: 5,
+      spoke: 17,
+      kind: "small",
+      cost: 1,
+      stat: "critChanceBps",
+      amount: 100,
+      neighbors: [
+        "nature:14",
+        "nature:17",
+        "nature:22",
+        "nature:19"
+      ]
+    },
+    {
+      id: "nature:19",
+      cluster: "nature",
+      ring: 5,
+      spoke: 18,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "nature:14",
+        "nature:15",
+        "nature:18",
+        "nature:23",
+        "nature:20",
+        "nature:24"
+      ]
+    },
+    {
+      id: "nature:20",
+      cluster: "nature",
+      ring: 5,
+      spoke: 19,
+      kind: "small",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 7,
+      neighbors: [
+        "nature:16",
+        "nature:19",
+        "nature:24"
+      ]
+    },
+    {
+      id: "nature:21",
+      cluster: "nature",
+      ring: 6,
+      spoke: 16,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "support:24",
+        "nature:17",
+        "nature:22"
+      ]
+    },
+    {
+      id: "nature:22",
+      cluster: "nature",
+      ring: 6,
+      spoke: 17,
+      kind: "small",
+      cost: 1,
+      stat: "natureDamageBps",
+      amount: 100,
+      neighbors: [
+        "nature:17",
+        "nature:18",
+        "nature:21",
+        "nature:23"
+      ]
+    },
+    {
+      id: "nature:23",
+      cluster: "nature",
+      ring: 6,
+      spoke: 18,
+      kind: "notable",
+      cost: 1,
+      stat: "evasionFlat",
+      amount: 14,
+      neighbors: [
+        "nature:19",
+        "nature:22",
+        "nature:24"
+      ]
+    },
+    {
+      id: "nature:24",
+      cluster: "nature",
+      ring: 6,
+      spoke: 19,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "nature:19",
+        "nature:20",
+        "nature:23",
+        "ice:21"
+      ]
+    },
+    {
+      id: "ice:1",
+      cluster: "ice",
+      ring: 1,
+      spoke: 20,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "ice:5",
+        "ice:2",
+        "ice:6"
+      ]
+    },
+    {
+      id: "ice:2",
+      cluster: "ice",
+      ring: 1,
+      spoke: 21,
+      kind: "small",
+      cost: 1,
+      stat: "iceDamageBps",
+      amount: 100,
+      neighbors: [
+        "ice:1",
+        "ice:6",
+        "ice:3"
+      ]
+    },
+    {
+      id: "ice:3",
+      cluster: "ice",
+      ring: 1,
+      spoke: 22,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "ice:2",
+        "ice:7",
+        "ice:4",
+        "ice:8"
+      ]
+    },
+    {
+      id: "ice:4",
+      cluster: "ice",
+      ring: 1,
+      spoke: 23,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "ice:3",
+        "ice:8"
+      ]
+    },
+    {
+      id: "ice:5",
+      cluster: "ice",
+      ring: 2,
+      spoke: 20,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "nature:8",
+        "ice:1",
+        "ice:9",
+        "ice:6"
+      ]
+    },
+    {
+      id: "ice:6",
+      cluster: "ice",
+      ring: 2,
+      spoke: 21,
+      kind: "small",
+      cost: 1,
+      stat: "iceResistanceBps",
+      amount: 100,
+      neighbors: [
+        "ice:1",
+        "ice:2",
+        "ice:5",
+        "ice:10",
+        "ice:7",
+        "ice:11"
+      ]
+    },
+    {
+      id: "ice:7",
+      cluster: "ice",
+      ring: 2,
+      spoke: 22,
+      kind: "small",
+      cost: 1,
+      stat: "hasteBps",
+      amount: 100,
+      neighbors: [
+        "ice:3",
+        "ice:6",
+        "ice:11",
+        "ice:8"
+      ]
+    },
+    {
+      id: "ice:8",
+      cluster: "ice",
+      ring: 2,
+      spoke: 23,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "ice:3",
+        "ice:4",
+        "ice:7",
+        "ice:12",
+        "defense:5"
+      ]
+    },
+    {
+      id: "ice:9",
+      cluster: "ice",
+      ring: 3,
+      spoke: 20,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "ice:5",
+        "ice:13",
+        "ice:10",
+        "ice:14"
+      ]
+    },
+    {
+      id: "ice:10",
+      cluster: "ice",
+      ring: 3,
+      spoke: 21,
+      kind: "small",
+      cost: 1,
+      stat: "iceDamageBps",
+      amount: 100,
+      neighbors: [
+        "ice:6",
+        "ice:9",
+        "ice:14",
+        "ice:11"
+      ]
+    },
+    {
+      id: "ice:11",
+      cluster: "ice",
+      ring: 3,
+      spoke: 22,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "ice:6",
+        "ice:7",
+        "ice:10",
+        "ice:15",
+        "ice:12",
+        "ice:16"
+      ]
+    },
+    {
+      id: "ice:12",
+      cluster: "ice",
+      ring: 3,
+      spoke: 23,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "ice:8",
+        "ice:11",
+        "ice:16"
+      ]
+    },
+    {
+      id: "ice:13",
+      cluster: "ice",
+      ring: 4,
+      spoke: 20,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "nature:16",
+        "ice:9",
+        "ice:17",
+        "ice:14"
+      ]
+    },
+    {
+      id: "ice:14",
+      cluster: "ice",
+      ring: 4,
+      spoke: 21,
+      kind: "small",
+      cost: 1,
+      stat: "damageReductionBps",
+      amount: 100,
+      neighbors: [
+        "ice:9",
+        "ice:10",
+        "ice:13",
+        "ice:18",
+        "ice:15",
+        "ice:19"
+      ]
+    },
+    {
+      id: "ice:15",
+      cluster: "ice",
+      ring: 4,
+      spoke: 22,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "ice:11",
+        "ice:14",
+        "ice:19",
+        "ice:16"
+      ]
+    },
+    {
+      id: "ice:16",
+      cluster: "ice",
+      ring: 4,
+      spoke: 23,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "ice:11",
+        "ice:12",
+        "ice:15",
+        "ice:20",
+        "defense:13"
+      ]
+    },
+    {
+      id: "ice:17",
+      cluster: "ice",
+      ring: 5,
+      spoke: 20,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "ice:13",
+        "ice:21",
+        "ice:18",
+        "ice:22"
+      ]
+    },
+    {
+      id: "ice:18",
+      cluster: "ice",
+      ring: 5,
+      spoke: 21,
+      kind: "small",
+      cost: 1,
+      stat: "wardBps",
+      amount: 100,
+      neighbors: [
+        "ice:14",
+        "ice:17",
+        "ice:22",
+        "ice:19"
+      ]
+    },
+    {
+      id: "ice:19",
+      cluster: "ice",
+      ring: 5,
+      spoke: 22,
+      kind: "small",
+      cost: 1,
+      stat: "attackFlat",
+      amount: 1,
+      neighbors: [
+        "ice:14",
+        "ice:15",
+        "ice:18",
+        "ice:23",
+        "ice:20",
+        "ice:24"
+      ]
+    },
+    {
+      id: "ice:20",
+      cluster: "ice",
+      ring: 5,
+      spoke: 23,
+      kind: "small",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 1,
+      neighbors: [
+        "ice:16",
+        "ice:19",
+        "ice:24"
+      ]
+    },
+    {
+      id: "ice:21",
+      cluster: "ice",
+      ring: 6,
+      spoke: 20,
+      kind: "small",
+      cost: 1,
+      stat: "maxHpFlat",
+      amount: 5,
+      neighbors: [
+        "nature:24",
+        "ice:17",
+        "ice:22"
+      ]
+    },
+    {
+      id: "ice:22",
+      cluster: "ice",
+      ring: 6,
+      spoke: 21,
+      kind: "small",
+      cost: 1,
+      stat: "iceDamageBps",
+      amount: 100,
+      neighbors: [
+        "ice:17",
+        "ice:18",
+        "ice:21",
+        "ice:23"
+      ]
+    },
+    {
+      id: "ice:23",
+      cluster: "ice",
+      ring: 6,
+      spoke: 22,
+      kind: "notable",
+      cost: 1,
+      stat: "healingPowerFlat",
+      amount: 5,
+      neighbors: [
+        "ice:19",
+        "ice:22",
+        "ice:24"
+      ]
+    },
+    {
+      id: "ice:24",
+      cluster: "ice",
+      ring: 6,
+      spoke: 23,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "ice:19",
+        "ice:20",
+        "ice:23",
+        "defense:21"
+      ]
+    },
+    {
+      id: "defense:1",
+      cluster: "defense",
+      ring: 1,
+      spoke: 24,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "defense:5",
+        "defense:2",
+        "defense:6"
+      ]
+    },
+    {
+      id: "defense:2",
+      cluster: "defense",
+      ring: 1,
+      spoke: 25,
+      kind: "small",
+      cost: 1,
+      stat: "damageReductionBps",
+      amount: 100,
+      neighbors: [
+        "defense:1",
+        "defense:6",
+        "defense:3"
+      ]
+    },
+    {
+      id: "defense:3",
+      cluster: "defense",
+      ring: 1,
+      spoke: 26,
+      kind: "small",
+      cost: 1,
+      stat: "defenseFlat",
+      amount: 4,
+      neighbors: [
+        "defense:2",
+        "defense:7",
+        "defense:4",
+        "defense:8"
+      ]
+    },

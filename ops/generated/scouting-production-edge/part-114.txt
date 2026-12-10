@@ -1,0 +1,319 @@
+L_SANDGUARD: { level: 48, hp: 1420, attack: 101, defense: 67, xp: 915, gold: 55, secondsPerKill: 48, unlockLevel: 47 },
+  FROSTWOLF: { level: 51, hp: 1390, attack: 97, defense: 63, xp: 940, gold: 53, secondsPerKill: 45, unlockLevel: 51 },
+  ICEBOUND_RAIDER: { level: 54, hp: 1510, attack: 106, defense: 68, xp: 1060, gold: 59, secondsPerKill: 47, unlockLevel: 53 },
+  SNOW_TREANT: { level: 58, hp: 1780, attack: 117, defense: 80, xp: 1250, gold: 66, secondsPerKill: 49, unlockLevel: 57 },
+  BELLWRAITH: { level: 61, hp: 1930, attack: 125, defense: 82, xp: 1370, gold: 73, secondsPerKill: 51, unlockLevel: 60 },
+  RIME_STALKER: { level: 65, hp: 2110, attack: 136, defense: 88, xp: 1580, gold: 84, secondsPerKill: 54, unlockLevel: 64 },
+  LAKEBOUND_SPECTER: { level: 68, hp: 2280, attack: 145, defense: 94, xp: 1750, gold: 90, secondsPerKill: 56, unlockLevel: 67 },
+  CHOIR_HUNTER: { level: 70, hp: 2540, attack: 153, defense: 99, xp: 1880, gold: 98, secondsPerKill: 59, unlockLevel: 69 },
+  WYRMSPINE_GUARDIAN: { level: 73, hp: 2890, attack: 165, defense: 115, xp: 2180, gold: 114, secondsPerKill: 63, unlockLevel: 72 }
+};
+var REGIONAL_CHAPTER_NEW_MONSTER_IDS = /* @__PURE__ */ new Set([
+  "DUSTVEIL_RUNNER",
+  "SANDPLATE_JUGGERNAUT",
+  "PRISM_HEXER",
+  "CROWN_EXECUTIONER",
+  "RIME_BERSERKER",
+  "FROSTNEEDLE_BROOD",
+  "CHOIR_DEFILER",
+  "STORMGLASS_COLOSSUS"
+]);
+var PREPARED_MONSTERS = MONSTERS_RAW.map((monster) => ({
+  ...monster,
+  ...REGIONAL_25_LEVEL_REBALANCE[monster.id] ?? {},
+  // Equipment 2.0 hunt materials join each monster's authored loot before normalisation.
+  drops: [...monster.drops, ...EQ2_MONSTER_DROPS[monster.id] ?? [], ...EQ2_BLUEPRINT_MONSTER_DROPS[monster.id] ?? []]
+}));
+var MONSTERS = PREPARED_MONSTERS.map((monster) => {
+  const holyWater = HOLY_WATER_SOURCES.find((source2) => source2.monsterId === monster.id);
+  const advancedScale = ADVANCED_MONSTER_REGIONS.has(monster.zone) ? ADVANCED_REGION_MONSTER_MULTIPLIER : 1;
+  return {
+    ...monster,
+    // Regional chapter levels are now authored in the XP-rebased character scale.
+    // Preserve legacy Asterfall/Ashlands rebase behavior to avoid unrelated changes.
+    unlockLevel: SUNSCAR_CHAPTER_ZONE_NAMES.has(monster.zone) || FROSTMARCH_CHAPTER_ZONE_NAMES.has(monster.zone) ? monster.unlockLevel : rebasedCombatLevelFromLegacyLevel(monster.unlockLevel),
+    // Reduce other chance-based combat drops by 5% relative to their existing
+    // chance. Holy Water's dedicated Faith catalog already contains the final
+    // whole-percent rates after this 5% cut and a further 15% reduction.
+    // Preserve guaranteed boss drops and the 50% standard-material rule.
+    // This normalized table also feeds the player-visible loot preview.
+    drops: [...monster.drops, ...holyWater ? [{ itemId: HOLY_WATER_ID, chance: holyWater.chance, min: holyWater.min, max: holyWater.max }] : [], ...enhancementDrops(monster)].map((drop) => {
+      const ordinaryMaterial = !monster.boss && drop.itemId !== HOLY_WATER_ID && itemDef(drop.itemId).type === "material";
+      const relativeChanceScale = drop.itemId === HOLY_WATER_ID ? 1 : drop.chance < 1 ? 0.95 : 1;
+      const toolBlueprintScale = toolBlueprintItemIds.has(drop.itemId) ? TOOL_BLUEPRINT_DROP_MULTIPLIER : 1;
+      const adjustedChance = drop.chance * (ordinaryMaterial ? 0.5 : 1) * relativeChanceScale * toolBlueprintScale;
+      return { ...drop, chance: toolBlueprintScale !== 1 ? roundDownToolBlueprintDropChance(adjustedChance) : adjustedChance };
+    }),
+    // Idle combat uses authored cycle duration rather than HP to calculate kills.
+    // Scale both the displayed combat stats and cycle time, so 20% more HP
+    // actually costs time; leave XP, loot chances, and early regions untouched.
+    secondsPerKill: Math.ceil(monster.secondsPerKill * MONSTER_TIME_SCALE * advancedScale),
+    hp: Math.ceil(monster.hp * MONSTER_STAT_SCALE * advancedScale),
+    attack: Math.ceil(monster.attack * MONSTER_STAT_SCALE * advancedScale),
+    defense: Math.ceil(monster.defense * MONSTER_STAT_SCALE * advancedScale)
+  };
+});
+
+// ../apps/mobile/src/content/enemy-families.ts
+var ENEMY_FAMILIES = [
+  {
+    "id": "UNDEAD",
+    "name": "Undead",
+    "description": "Revenants, wraiths, spirits bound to death and the oathfallen.",
+    "monsterIds": [
+      "CHOIR_DEFILER",
+      "LANTERN_WRETCH",
+      "DROWNED_PILGRIM",
+      "OATHBOUND_SQUIRE",
+      "BANNER_SHADE",
+      "FALLEN_SENTINEL",
+      "OATHGLASS_REVENANT",
+      "BELLWRAITH",
+      "LAKEBOUND_SPECTER",
+      "ASHEN_REVENANT"
+    ]
+  },
+  {
+    "id": "HUMAN",
+    "name": "Humans",
+    "description": "Living mortal raiders, scouts, soldiers and spellcasters.",
+    "monsterIds": [
+      "DUSTVEIL_RUNNER",
+      "PRISM_HEXER",
+      "CROWN_EXECUTIONER",
+      "RIME_BERSERKER",
+      "RUNEBOUND_MINER",
+      "DUNE_ORACLE",
+      "SAFFRON_MARAUDER",
+      "ROYAL_SANDGUARD",
+      "ICEBOUND_RAIDER",
+      "CHOIR_HUNTER"
+    ]
+  },
+  {
+    "id": "ORC",
+    "name": "Orcs",
+    "description": "Orc warriors and raiders. Reserved for future enemy content.",
+    "monsterIds": []
+  },
+  {
+    "id": "BEAST",
+    "name": "Beasts",
+    "description": "Natural predators, wildlife and monstrous animals.",
+    "monsterIds": [
+      "MOSS_RAT",
+      "ROADSIDE_BOAR",
+      "SILVERFIN_SWARM",
+      "IRONWOOD_WOLF",
+      "MIRE_HERON",
+      "IRONBACK_MOLE",
+      "ECHO_BAT",
+      "GLASS_DUNE_STRIDER",
+      "FROSTWOLF",
+      "RIME_STALKER"
+    ]
+  },
+  {
+    "id": "VERMIN",
+    "name": "Vermin",
+    "description": "Arachnids, insects and smaller venomous swarms.",
+    "monsterIds": [
+      "FROSTNEEDLE_BROOD",
+      "VENOM_WEAVER",
+      "CAVE_SKITTER",
+      "GLOAM_MITE",
+      "SUNSCAR_SCORPION"
+    ]
+  },
+  {
+    "id": "NATURE",
+    "name": "Natureborn",
+    "description": "Living plants, treants and creatures of corrupted growth.",
+    "monsterIds": [
+      "THORNLING",
+      "BRIAR_HUSK",
+      "ANCIENT_TREANT",
+      "SNOW_TREANT",
+      "BLACKGLASS_MIRELING"
+    ]
+  },
+  {
+    "id": "CONSTRUCT",
+    "name": "Constructs",
+    "description": "Animated guardians, sentinels and artificial protectors.",
+    "monsterIds": [
+      "SANDPLATE_JUGGERNAUT",
+      "GLASSBOUND_SENTINEL",
+      "OBSERVATORY_KEEPER",
+      "WYRMSPINE_GUARDIAN"
+    ]
+  },
+  {
+    "id": "ELEMENTAL",
+    "name": "Elementals",
+    "description": "Living elemental forces, embers and magical wisps.",
+    "monsterIds": [
+      "STORMGLASS_COLOSSUS",
+      "FIELD_WISP",
+      "CINDER_TITAN"
+    ]
+  },
+  {
+    "id": "SPIRIT",
+    "name": "Spirits",
+    "description": "Mirage-born noncorporeal entities.",
+    "monsterIds": [
+      "MIRAGE_SHADE"
+    ]
+  },
+  {
+    "id": "GIANT",
+    "name": "Giants",
+    "description": "Trolls and other massive living giants.",
+    "monsterIds": [
+      "FOREST_TROLL"
+    ]
+  }
+];
+var FAMILY_BY_MONSTER = new Map(
+  ENEMY_FAMILIES.flatMap((family) => family.monsterIds.map((id2) => [id2, family]))
+);
+var ORDINARY_MONSTER_IDS = new Set(MONSTERS.filter((monster) => !monster.boss).map((monster) => monster.id));
+
+// ../apps/mobile/src/core/monster-mastery.ts
+var MONSTER_MASTERY_MAX_RANK = 30;
+var MONSTER_MASTERY_MAX_KILLS = 1500;
+function monsterMasteryKillsForRank(rank) {
+  const r = Number.isFinite(rank) ? Math.max(0, Math.min(MONSTER_MASTERY_MAX_RANK, Math.floor(rank))) : 0;
+  return Math.round(20 * r + 900 * r * (r - 1) / (30 * 29));
+}
+function monsterMasteryRankFromKills(kills) {
+  const points = Number.isFinite(kills) ? Math.max(0, Math.floor(kills)) : 0;
+  let rank = 0;
+  while (rank < MONSTER_MASTERY_MAX_RANK && points >= monsterMasteryKillsForRank(rank + 1)) rank++;
+  return rank;
+}
+function normalizeMonsterMastery(raw2) {
+  const input = raw2 && typeof raw2 === "object" && !Array.isArray(raw2) ? raw2 : {};
+  return Object.fromEntries(MONSTERS.filter((m) => !m.boss).flatMap((m) => {
+    const n = input[m.id];
+    return typeof n === "number" && Number.isFinite(n) && Number.isSafeInteger(n) && n > 0 ? [[m.id, Math.min(MONSTER_MASTERY_MAX_KILLS, n)]] : [];
+  }));
+}
+
+// ../apps/mobile/src/core/companion-housing.ts
+var COMPANION_HOUSING_BONUSES = [
+  { trainingXpPct: 0, statPct: 0, essenceDiscountPct: 0 },
+  { trainingXpPct: 5, statPct: 1, essenceDiscountPct: 3 },
+  { trainingXpPct: 10, statPct: 2, essenceDiscountPct: 6 },
+  { trainingXpPct: 15, statPct: 3, essenceDiscountPct: 10 }
+];
+function companionHousingBonuses(tier) {
+  const index = Number.isFinite(tier) ? Math.max(0, Math.min(3, Math.floor(tier))) : 0;
+  return COMPANION_HOUSING_BONUSES[index];
+}
+function companionHousingTrainingXpMultiplier(tier) {
+  return 1 + companionHousingBonuses(tier).trainingXpPct / 100;
+}
+function companionHousingStatMultiplier(tier) {
+  return 1 + companionHousingBonuses(tier).statPct / 100;
+}
+function normalizeCompanionHousingTiers(raw2) {
+  if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return {};
+  return Object.fromEntries(Object.entries(raw2).filter(([id2, tier]) => id2.length <= 80 && typeof tier === "number" && Number.isInteger(tier) && tier >= 0).slice(0, 150).map(([id2, tier]) => [id2, Math.min(3, tier)]));
+}
+function companionHousingEarnedTier(level) {
+  if (!Number.isFinite(level)) return 0;
+  return level > 25 ? 3 : level > 20 ? 2 : level > 10 ? 1 : 0;
+}
+function companionHousingTier(companionId, tiers) {
+  return Math.max(0, Math.min(3, Math.floor(tiers?.[companionId] ?? 0)));
+}
+
+// ../apps/mobile/src/core/combat-companions.ts
+var STARTER_COMPANION_IDS = ["UNIT_001", "UNIT_002", "UNIT_003"];
+var starterCompanionIds = new Set(STARTER_COMPANION_IDS);
+var isStarterCompanionId = (id2) => typeof id2 === "string" && starterCompanionIds.has(id2);
+function companionCanRecruitFromRequirements(def) {
+  return COMBAT_COMPANIONS.some((row) => row.id === def.id) && !isStarterCompanionId(def.id) && def.origin.type !== "event" && def.origin.id !== "GUILD_TOKEN_SHOP" && def.unlockRequirements.length > 0;
+}
+var defaultCompanionSanctuary = () => ({ trainingGroundLevel: 0, essenceBasinLevel: 0, bondHallLevel: 0, expeditionPensLevel: 0, masteryChamberLevel: 0 });
+var defaultOwnedCompanionProgress = (nowMs = Date.now()) => ({ level: 1, xp: 0, ascensionTier: 0, bondLevel: 1, bondXp: 0, bondTraitUnlocked: false, obtainedAtMs: nowMs });
+var legacyOwnedCompanionProgress = () => ({ level: 10, xp: 0, ascensionTier: 0, bondLevel: 2, bondXp: 0, bondTraitUnlocked: false });
+var int = (value, min = 0, max = Number.MAX_SAFE_INTEGER) => Math.max(min, Math.min(max, Math.floor(Number(value) || 0)));
+var uniqueKnown = (values) => [...new Set(values.filter((id2) => typeof id2 === "string" && !!combatCompanionDef(id2)))];
+function companionXpToNextLevel(rarity, level) {
+  if (level >= COMPANION_RARITY_CONFIG[rarity].maxLevel) return 0;
+  return Math.max(1, Math.round(COMPANION_LEVEL_CURVE.baseXp * Math.pow(COMPANION_LEVEL_CURVE.xpGrowth, Math.max(0, level - 1)) * COMPANION_RARITY_CONFIG[rarity].xpRequiredMultiplier));
+}
+function companionMaxLevel(def) {
+  return COMPANION_RARITY_CONFIG[def.rarity].maxLevel;
+}
+function companionRemainingLifetimeXp(def, level, xp = 0) {
+  let remaining = 0;
+  for (let current = Math.max(1, level); current < companionMaxLevel(def); current++) remaining += companionXpToNextLevel(def.rarity, current);
+  return Math.max(0, remaining - Math.max(0, Math.floor(xp)));
+}
+function requiredAscensionTierForLevel(def, level) {
+  const caps2 = COMPANION_STAGE_CAPS[def.rarity];
+  for (let tier = 0; tier < 4; tier++) if (level <= caps2[tier]) return tier;
+  return 3;
+}
+function normalizeProgress(def, value, fallback) {
+  const max = companionMaxLevel(def), level = int(value?.level ?? fallback.level, 1, max);
+  const inferred = requiredAscensionTierForLevel(def, level), ascensionTier = Math.max(inferred, int(value?.ascensionTier ?? fallback.ascensionTier, 0, 3));
+  let bondLevel = int(value?.bondLevel ?? fallback.bondLevel, 1, COMPANION_BOND_CONFIG.maxLevel);
+  const rawBondXp = int(value?.bondXp ?? fallback.bondXp);
+  let normalizedBondXp = value?.bondCurveVersion === 2 ? Math.max(bondThreshold(bondLevel), rawBondXp) : rebaseLegacyBondXp(bondLevel, rawBondXp);
+  while (bondLevel < 10 && normalizedBondXp >= bondThreshold(bondLevel + 1)) bondLevel++;
+  if (bondLevel >= 10) normalizedBondXp = bondThreshold(10);
+  const cap = COMPANION_STAGE_CAPS[def.rarity][ascensionTier];
+  const safeLevel2 = Math.min(level, cap, max), nextXp = companionXpToNextLevel(def.rarity, safeLevel2);
+  return {
+    level: safeLevel2,
+    xp: safeLevel2 >= Math.min(cap, max) ? 0 : Math.min(int(value?.xp ?? fallback.xp), Math.max(0, nextXp - 1)),
+    bankedXp: safeLevel2 >= max ? 0 : Math.min(int(value?.bankedXp ?? fallback.bankedXp), companionRemainingLifetimeXp(def, safeLevel2)),
+    ascensionTier,
+    bondLevel,
+    bondXp: normalizedBondXp,
+    bondCurveVersion: 2,
+    bondTraitUnlocked: bondLevel >= 10,
+    mastered: def.rarity === "prestige" && safeLevel2 === 35 && value?.mastered === true,
+    obtainedAtMs: Number.isFinite(value?.obtainedAtMs) ? value.obtainedAtMs : fallback.obtainedAtMs,
+    originalEventReleaseYear: int(value?.originalEventReleaseYear ?? fallback.originalEventReleaseYear, 0) || void 0,
+    veteranCosmeticEligible: value?.veteranCosmeticEligible === true || fallback.veteranCosmeticEligible === true,
+    selectedTechniqueId: typeof value?.selectedTechniqueId === "string" && value.selectedTechniqueId.startsWith(`${def.id}_`) ? value.selectedTechniqueId : void 0
+  };
+}
+function normalizeSanctuary(value) {
+  const out = defaultCompanionSanctuary();
+  for (const key of Object.keys(COMPANION_SANCTUARY_CONFIG)) out[key + "Level"] = int(value?.[key + "Level"], 0, COMPANION_SANCTUARY_CONFIG[key].maxLevel);
+  out.lastTrainingClaimAtMs = Number.isFinite(value?.lastTrainingClaimAtMs) ? Math.max(0, value.lastTrainingClaimAtMs) : void 0;
+  out.lastEssenceClaimAtMs = Number.isFinite(value?.lastEssenceClaimAtMs) ? Math.max(0, value.lastEssenceClaimAtMs) : void 0;
+  return out;
+}
+function migrateLegacyCombatCompanionAccount(input) {
+  const account = { ...input?.account ?? {}, companionPhase2Profile: { ...input?.account?.companionPhase2Profile, showcaseSlotsUnlocked: input?.account?.companionPhase2Profile?.showcaseSlotsUnlocked ?? 1 } };
+  const legacyOwned = uniqueKnown([
+    ...Array.isArray(account.unlockedCombatCompanionIds) ? account.unlockedCombatCompanionIds : [],
+    ...Array.isArray(account.ownedCombatUnitIds) ? account.ownedCombatUnitIds : [],
+    ...Array.isArray(account.unlockedCombatUnitIds) ? account.unlockedCombatUnitIds : [],
+    ...Array.isArray(account.ownedCompanionIds) ? account.ownedCompanionIds : [],
+    ...Array.isArray(input?.ownedCombatUnitIds) ? input.ownedCombatUnitIds : []
+  ]);
+  const sources = [account.combatCompanionProgress, account.combatUnitProgress, account.companionProgress, input?.combatUnitProgress].filter(Boolean);
+  const merged = {};
+  for (const source2 of sources) if (source2 && typeof source2 === "object") Object.assign(merged, source2);
+  const progress = {};
+  for (const id2 of legacyOwned) {
+    const def = combatCompanionDef(id2);
+    progress[id2] = normalizeProgress(def, merged[id2], legacyOwnedCompanionProgress());
+  }
+  const explicitStarter = isStarterCompanionId(account.starterCombatCompanionId) && legacyOwned.includes(account.starterCombatCompanionId) ? account.starterCombatCompanionId : void 0;
+  const legacyStarter = explicitStarter ?? legacyOwned.find(isStarterCompanionId);
+  const followup = isStarterCompanionId(account.starterFollowupCombatCompanionId) && legacyOwned.includes(account.starterFollowupCombatCompanionId) ? account.starterFollowupCombatCompanionId : void 0;
+  const third = isStarterCompanionId(account.starterThirdCombatCompanionId) && legacyOwned.includes(account.starterThirdCombatCompanionId) ? account.starterThirdCombatCompanionId : void 0;
+  return {
+    unlockedCombatCompanionIds: legacyOwned,
+    combatCompanionProgress: progress,
+    companionUnlockProgress: Object.fromEntries(Object.entries(account.companionUnlockProgress ?? {}).filter(([, value]) => 

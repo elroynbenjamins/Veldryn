@@ -1,0 +1,288 @@
+arity: "epic", value: 640, description: "A reinforced resin made from late-Sunscar Glassbound cores for fourth-tier equipment." },
+  { id: "SUNFUSED_FIXATIVE", name: "Sunfused Fixative", rarity: "epic", value: 720, description: "A heat-stable fixative for Sunscar equipment." },
+  { id: "RIMEWARD_DISTILLATE", name: "Rimeward Distillate", rarity: "epic", value: 1320, description: "A frostbound distillate for Frostmarch equipment." },
+  { id: "CINDERHEART_ELIXIR", name: "Cinderheart Elixir", rarity: "legendary", value: 1600, description: "A volatile Ashlands elixir for capstone equipment." }
+]);
+var potionDefById = (itemId) => POTIONS.find((p) => p.id === itemId);
+var recipe = (potionId, level, seconds, xp, gold, inputs, suffix = "") => ({
+  id: `BREW_${potionId}${suffix}`,
+  name: POTIONS.find((p) => p.id === potionId).name,
+  skillId: "alchemy",
+  level,
+  seconds,
+  xp,
+  gold,
+  inputs,
+  output: { itemId: potionId, quantity: 1 }
+});
+var ALCHEMY_RECIPES = [
+  recipe("DEWLEAF_DRAUGHT", 1, 60, 60, 4, [{ itemId: "DEWLEAF", quantity: 2 }]),
+  recipe("VIGOR_TONIC", 1, 75, 115, 8, [{ itemId: "DEWLEAF", quantity: 4 }]),
+  recipe("WARD_TONIC", 1, 90, 195, 12, [{ itemId: "DEWLEAF", quantity: 5 }]),
+  recipe("HARMONY_TONIC", 1, 100, 220, 14, [{ itemId: "DEWLEAF", quantity: 6 }]),
+  recipe("RIVERHEART_DRAUGHT", 25, 105, 315, 18, [{ itemId: "RIVER_MINT", quantity: 5 }]),
+  recipe("GREATER_VIGOR_TONIC", 25, 120, 475, 28, [{ itemId: "RIVER_MINT", quantity: 3 }, { itemId: "IRONBLOOM", quantity: 2 }]),
+  recipe("GREATER_WARD_TONIC", 25, 135, 700, 40, [{ itemId: "IRONBLOOM", quantity: 3 }, { itemId: "RIVER_MINT", quantity: 3 }]),
+  recipe("GREATER_HARMONY_TONIC", 25, 145, 760, 46, [{ itemId: "RIVER_MINT", quantity: 3 }, { itemId: "IRONBLOOM", quantity: 4 }]),
+  recipe("OATHBLOOM_DRAUGHT", 60, 150, 1075, 60, [{ itemId: "DEWLEAF", quantity: 4 }, { itemId: "OATHBLOSSOM", quantity: 2 }]),
+  recipe("OATH_VIGOR_TONIC", 60, 165, 1550, 90, [{ itemId: "CAVELICHEN", quantity: 3 }, { itemId: "OATHBLOSSOM", quantity: 3 }]),
+  recipe("OATH_WARD_TONIC", 60, 180, 2e3, 120, [{ itemId: "CROWN_SAGE", quantity: 3 }, { itemId: "OATHBLOSSOM", quantity: 3 }]),
+  recipe("OATH_HARMONY_TONIC", 60, 190, 2150, 135, [{ itemId: "CROWN_SAGE", quantity: 4 }, { itemId: "OATHBLOSSOM", quantity: 3 }]),
+  recipe("GREATER_VIGOR_TONIC", 25, 132, 550, 32, [{ itemId: "SUNSCALE", quantity: 2 }, { itemId: "RIVER_MINT", quantity: 2 }], "_SUNSCAR"),
+  recipe("OATH_VIGOR_TONIC", 60, 174, 1700, 98, [{ itemId: "WINTERMINT", quantity: 2 }, { itemId: "OATHBLOSSOM", quantity: 2 }], "_FROSTMARCH"),
+  recipe("OATH_WARD_TONIC", 60, 190, 2150, 128, [{ itemId: "ASHEN_MYRRH", quantity: 2 }, { itemId: "FROSTBLOOM", quantity: 2 }], "_ASHLANDS"),
+  { id: "BREW_VERDANT_BINDING_RESIN", name: "Verdant Binding Resin", skillId: "alchemy", level: 1, seconds: 90, xp: 95, gold: 18, inputs: [{ itemId: "DEWLEAF", quantity: 5 }, { itemId: "MOSS_FIBER", quantity: 12 }, { itemId: "WISP_DUST", quantity: 3 }, { itemId: "ASTERFALL_BOTANICAL_ESSENCE", quantity: 1 }], output: { itemId: "VERDANT_BINDING_RESIN", quantity: 1 } },
+  // Five-resin optional batch: 20% less rare Essence, modestly more common supplies; no XP or time shortcut.
+  { id: "BREW_VERDANT_BINDING_RESIN_BULK", name: "Bulk Verdant Binding Resin", skillId: "alchemy", level: 1, seconds: 450, xp: 475, gold: 91, inputs: [{ itemId: "DEWLEAF", quantity: 35 }, { itemId: "MOSS_FIBER", quantity: 60 }, { itemId: "WISP_DUST", quantity: 20 }, { itemId: "ASTERFALL_BOTANICAL_ESSENCE", quantity: 4 }], output: { itemId: "VERDANT_BINDING_RESIN", quantity: 5 } },
+  // Available at the start of T2: all inputs come from Ironwood hunts or woodcutting, without backtracking to Greenfields.
+  { id: "BREW_IRONWOOD_BINDING_RESIN", name: "Ironwood Binding Resin", skillId: "alchemy", level: 8, seconds: 115, xp: 200, gold: 35, inputs: [{ itemId: "IRONWOOD_LOG", quantity: 6 }, { itemId: "THORN_SAP", quantity: 6 }, { itemId: "IRONWOOD_FANG", quantity: 2 }], output: { itemId: "IRONWOOD_BINDING_RESIN", quantity: 1 } },
+  { id: "BREW_OATHGLASS_SOLVENT", name: "Oathglass Solvent", skillId: "alchemy", level: 20, seconds: 135, xp: 420, gold: 55, inputs: [{ itemId: "IRONBLOOM", quantity: 4 }, { itemId: "OATHGLASS_SHARD", quantity: 4 }, { itemId: "ECHO_QUARTZ", quantity: 2 }, { itemId: "ASTERFALL_BOTANICAL_ESSENCE", quantity: 1 }], output: { itemId: "OATHGLASS_SOLVENT", quantity: 1 } },
+  // T3 can be assembled entirely from the first Sunscar monster and local gathering.
+  { id: "BREW_SUNSCAR_DUNE_BINDER", name: "Dune Binding Resin", skillId: "alchemy", level: 20, seconds: 135, xp: 360, gold: 60, inputs: [{ itemId: "DUNEWOOD", quantity: 4 }, { itemId: "SUNSCALE", quantity: 2 }, { itemId: "SUNSTONE_ORE", quantity: 3 }], output: { itemId: "SUNSCAR_DUNE_BINDER", quantity: 1 } },
+  // T4 needs the level-40 Glassbound Sentinel; no King's Road trophies are mandatory.
+  { id: "BREW_GLASSBOUND_BINDER", name: "Glassbound Binding Resin", skillId: "alchemy", level: 34, seconds: 160, xp: 700, gold: 95, inputs: [{ itemId: "SUNSTONE_ORE", quantity: 4 }, { itemId: "ASTRAL_SCRIPT", quantity: 1 }, { itemId: "GLASSBOUND_CORE", quantity: 1 }], output: { itemId: "GLASSBOUND_BINDER", quantity: 1 } },
+  // Legacy Oathglass Solvent remains valuable without being mandatory for T3 or T4.
+  { id: "REFINE_OATHGLASS_TO_DUNE_BINDER", name: "Refine Oathglass into Dune Binder", skillId: "alchemy", level: 20, seconds: 140, xp: 360, gold: 60, inputs: [{ itemId: "OATHGLASS_SOLVENT", quantity: 1 }, { itemId: "DUNEWOOD", quantity: 3 }, { itemId: "AMBERGLASS", quantity: 1 }], output: { itemId: "SUNSCAR_DUNE_BINDER", quantity: 1 } },
+  { id: "REFINE_OATHGLASS_TO_GLASSBOUND_BINDER", name: "Refine Oathglass into Glassbound Binder", skillId: "alchemy", level: 34, seconds: 160, xp: 700, gold: 95, inputs: [{ itemId: "OATHGLASS_SOLVENT", quantity: 1 }, { itemId: "SUNSTONE_ORE", quantity: 4 }, { itemId: "GLASSBOUND_CORE", quantity: 1 }], output: { itemId: "GLASSBOUND_BINDER", quantity: 1 } },
+  { id: "BREW_SUNFUSED_FIXATIVE", name: "Sunfused Fixative", skillId: "alchemy", level: 49, seconds: 165, xp: 950, gold: 110, inputs: [{ itemId: "SUNSCALE", quantity: 3 }, { itemId: "AMBERGLASS", quantity: 2 }, { itemId: "SCORPION_VENOM", quantity: 2 }], output: { itemId: "SUNFUSED_FIXATIVE", quantity: 1 } },
+  { id: "BREW_RIMEWARD_DISTILLATE", name: "Rimeward Distillate", skillId: "alchemy", level: 76, seconds: 195, xp: 1750, gold: 220, inputs: [{ itemId: "WINTERMINT", quantity: 3 }, { itemId: "RIMEGLASS", quantity: 2 }, { itemId: "RIME_RESIN", quantity: 3 }], output: { itemId: "RIMEWARD_DISTILLATE", quantity: 1 } },
+  { id: "BREW_CINDERHEART_ELIXIR", name: "Cinderheart Elixir", skillId: "alchemy", level: 96, seconds: 225, xp: 3e3, gold: 420, inputs: [{ itemId: "ASHEN_MYRRH", quantity: 4 }, { itemId: "BLACKGLASS_CORE", quantity: 2 }, { itemId: "CINDER_HEART", quantity: 1 }], output: { itemId: "CINDERHEART_ELIXIR", quantity: 1 } },
+  // Equipment 2.0 alchemical components (Wisp Polish, Dune Resin, Winter Oil, Venom-Treated Grip).
+  ...EQ2_ALCHEMY_RECIPES
+].map((recipe2) => {
+  const combatPotion = POTIONS.some((potion) => potion.id === recipe2.output.itemId);
+  const costMultiplier = combatPotion ? COMBAT_POTION_CRAFT_COST_MULTIPLIER : 1;
+  const isTonic = potionDefById(recipe2.output.itemId)?.effect.kind === "preparation";
+  return {
+    ...recipe2,
+    xp: recipe2.xp * (combatPotion ? COMBAT_POTION_XP_MULTIPLIER : 1),
+    gold: increasedCraftingGoldCost(recipe2.gold) * costMultiplier,
+    inputs: [
+      ...recipe2.inputs.map((input) => ({ ...input, quantity: input.quantity * costMultiplier })),
+      ...isTonic ? [{ itemId: "HOLY_WATER", quantity: 3 }, { itemId: "TEMPERING_DUST", quantity: 2 }] : []
+    ]
+  };
+});
+var POTION_VENDOR_VALUE = {
+  healing: { 1: 12, 2: 60, 3: 215 },
+  preparation: { 1: 45, 2: 105, 3: 460 }
+};
+var POTION_ITEMS = POTIONS.map((potion) => ({
+  id: potion.id,
+  name: potion.name,
+  type: "potion",
+  value: POTION_VENDOR_VALUE[potion.effect.kind][potion.tier],
+  // Rarity is deliberately left on its original name match: retiering it here would flip
+  // Riverheart Draught from common to uncommon, which is a separate presentation change.
+  rarity: potion.id.includes("OATH") ? "rare" : potion.id.includes("GREATER") ? "uncommon" : "common",
+  passive: potion.description
+}));
+var ALCHEMY_EQUIPMENT_INFUSION_ITEMS = ALCHEMY_EQUIPMENT_INFUSIONS.map((infusion) => ({ id: infusion.id, name: infusion.name, type: "material", value: infusion.value, rarity: infusion.rarity, passive: infusion.description }));
+
+// ../apps/mobile/src/content/equipment-path-stats.ts
+var EQUIPMENT_PATH_HP_PER_POINT = 4;
+var FULL_SET_BUDGET = 73;
+var NEUTRAL_ANCHOR = 0.26;
+var ORIGINAL_FULL_SET_SHARES = {
+  attack: 21 / FULL_SET_BUDGET,
+  defense: 33 / FULL_SET_BUDGET,
+  hp: 19 / FULL_SET_BUDGET
+};
+var ALTERNATE_BUDGET_SHIFTS = {
+  IRONWARDEN: { attack: 0.035, defense: -0.022, hp: -0.013 },
+  BASTION: { attack: 0, defense: -0.035, hp: 0.035 },
+  DREADGUARD: { attack: 0.035, defense: -0.022, hp: -0.013 },
+  DAWNKEEPER: { attack: -0.035, defense: 0.022, hp: 0.013 },
+  WAYFINDER: { attack: 0.035, defense: -0.022, hp: -0.013 },
+  RAVAGER: { attack: 0.035, defense: -0.022, hp: -0.013 },
+  HEXWEAVER: { attack: 0.035, defense: -0.022, hp: -0.013 },
+  KNIFE_DANCER: { attack: 0.035, defense: -0.022, hp: -0.013 },
+  STONECALLER: { attack: -0.035, defense: 0.035, hp: 0 }
+};
+function equipmentStatsForSetPath(classId, path, base2) {
+  if (path !== "Foundation" && path !== "Alternate") throw new Error("Unknown equipment set path: " + path);
+  if (!Number.isFinite(base2.attack) || !Number.isFinite(base2.defense) || !Number.isFinite(base2.hp) || base2.attack < 0 || base2.defense < 0 || base2.hp < 0) throw new Error("Invalid base equipment stats");
+  const shift = ALTERNATE_BUDGET_SHIFTS[classId];
+  if (!shift) throw new Error("Unknown equipment class: " + classId);
+  const budget = base2.attack + base2.defense + base2.hp / EQUIPMENT_PATH_HP_PER_POINT;
+  const sign = path === "Alternate" ? 1 : -1;
+  const neutralAttack = (1 - NEUTRAL_ANCHOR) * base2.attack + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.attack;
+  const neutralDefense = (1 - NEUTRAL_ANCHOR) * base2.defense + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.defense;
+  const neutralHpBudget = (1 - NEUTRAL_ANCHOR) * (base2.hp / EQUIPMENT_PATH_HP_PER_POINT) + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.hp;
+  const round2 = (value) => Number(value.toFixed(6));
+  return {
+    attack: round2(neutralAttack + sign * budget * shift.attack),
+    defense: round2(neutralDefense + sign * budget * shift.defense),
+    hp: round2((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
+  };
+}
+
+// ../apps/mobile/src/content/equipment-items-v33.ts
+var classIdByName2 = { Ironwarden: "IRONWARDEN", Bastion: "BASTION", Dreadguard: "DREADGUARD", Dawnkeeper: "DAWNKEEPER", Wayfinder: "WAYFINDER", Ravager: "RAVAGER", Hexweaver: "HEXWEAVER", "Knife Dancer": "KNIFE_DANCER", Stonecaller: "STONECALLER" };
+var slotByName2 = { Helmet: "helmet", Chest: "chest", Gloves: "gloves", Legs: "legs", Boots: "boots", Weapon: "weapon", "Off-hand": "offhand", Cape: "cape", Amulet: "amulet", Ring: "ring" };
+var rarityByTier = { T1: "common", T2: "uncommon", T3: "rare", T4: "rare", T5: "epic", T6: "epic", T7: "legendary", T8: "legendary", T9: "mythic" };
+var slotWeight = {
+  helmet: { attack: 0, defense: 4, hp: 8 },
+  chest: { attack: 0, defense: 7, hp: 16 },
+  gloves: { attack: 1, defense: 3, hp: 6 },
+  legs: { attack: 0, defense: 5, hp: 12 },
+  boots: { attack: 1, defense: 3, hp: 7 },
+  weapon: { attack: 9, defense: 0, hp: 0 },
+  offhand: { attack: 3, defense: 6, hp: 4 },
+  cape: { attack: 1, defense: 3, hp: 9 },
+  amulet: { attack: 3, defense: 1, hp: 8 },
+  ring: { attack: 3, defense: 1, hp: 6 }
+};
+var EQUIPMENT_ITEMS_V33 = equipment_catalog_t1_t9_v33_default.pieces.map((piece) => {
+  const tier = String(piece.Tier), slot = slotByName2[String(piece.Slot)], level = Math.max(1, Number(piece["Req Level"]), TIER_CHARACTER_LEVEL_FLOOR[tier] ?? 1);
+  const weight = slotWeight[slot], scale = Number(tier.slice(1));
+  const classId = classIdByName2[String(piece.Class)];
+  if (!classId || !weight) throw new Error("Invalid V33 equipment class or slot: " + String(piece["Piece ID"]));
+  const pathStats = equipmentStatsForSetPath(classId, String(piece.Path), {
+    attack: weight.attack * scale,
+    defense: weight.defense * scale,
+    hp: weight.hp * scale
+  });
+  return {
+    id: String(piece["Piece ID"]),
+    name: String(piece["Item Name"]),
+    type: "gear",
+    slot,
+    ...pathStats,
+    readiness: Math.max(1, Math.ceil(level / 4)),
+    value: Math.max(10, level * scale * 12),
+    rarity: rarityByTier[tier] ?? "common",
+    classRestriction: classIdByName2[String(piece.Class)],
+    requiredLevel: rebasedCombatLevelFromLegacyLevel(level),
+    equipmentSetId: String(piece["Set ID"])
+  };
+});
+
+// ../apps/mobile/src/core/equipment-crafting-v2-foundation.ts
+var EQUIPMENT_V2_HP_PER_BUDGET_POINT = 4;
+var EQUIPMENT_V2_TIER_BUDGET_FACTOR = 1.08;
+var EQUIPMENT_V2_T1_SLOT_BUDGET = {
+  helmet: 6,
+  chest: 11,
+  gloves: 5.5,
+  legs: 8,
+  boots: 5.75,
+  cape: 6.25,
+  weapon: 9,
+  offhand: 10,
+  amulet: 6,
+  ring: 5.5
+};
+var EQUIPMENT_V2_PROFILES = {
+  helmet: ["defense", "health", "defense_health"],
+  chest: ["defense", "health", "defense_health"],
+  gloves: ["attack", "attack_defense"],
+  legs: ["defense", "health", "defense_health"],
+  boots: ["attack", "defense", "attack_health", "defense_health"],
+  cape: ["health", "attack_health", "defense_health"],
+  weapon: ["attack", "attack_defense", "attack_health"],
+  offhand: ["attack", "defense", "attack_defense", "defense_health"],
+  amulet: ["attack", "health", "attack_health"],
+  ring: ["attack", "health", "attack_health"]
+};
+function equipmentV2QualityMultiplier(quality) {
+  if (!Number.isInteger(quality) || quality < 0 || quality > 100) throw new Error("Quality must be an integer 0..100");
+  return 0.75 + quality * 5e-3;
+}
+
+// ../apps/mobile/src/content/equipment-v2-catalog.ts
+var EQUIPMENT_V2_SETS = [
+  {
+    "id": "EQ2_SET_FIELDBORN_GUARD",
+    "tier": 1,
+    "name": "Fieldborn Guard",
+    "role": "tank",
+    "material": "steel",
+    "pieces": [
+      {
+        "id": "EQ2_FIELDBORN_GUARD_HELMET",
+        "slot": "helmet",
+        "profile": "defense_health"
+      },
+      {
+        "id": "EQ2_FIELDBORN_GUARD_CHEST",
+        "slot": "chest",
+        "profile": "defense"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "armor",
+        "percent": 1
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_FIELDBORN_TRAIL",
+    "tier": 1,
+    "name": "Fieldborn Trail",
+    "role": "damage",
+    "material": "leather",
+    "pieces": [
+      {
+        "id": "EQ2_FIELDBORN_TRAIL_GLOVES",
+        "slot": "gloves",
+        "profile": "attack"
+      },
+      {
+        "id": "EQ2_FIELDBORN_TRAIL_BOOTS",
+        "slot": "boots",
+        "profile": "attack_health"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "accuracy",
+        "percent": 0.6
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_FIELDBORN_ACOLYTE",
+    "tier": 1,
+    "name": "Fieldborn Acolyte",
+    "role": "support",
+    "material": "cloth",
+    "pieces": [
+      {
+        "id": "EQ2_FIELDBORN_ACOLYTE_CAPE",
+        "slot": "cape",
+        "profile": "health"
+      },
+      {
+        "id": "EQ2_FIELDBORN_ACOLYTE_AMULET",
+        "slot": "amulet",
+        "profile": "attack_health"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "affix": "potency",
+        "percent": 1
+      }
+    ]
+  },
+  {
+    "id": "EQ2_SET_IRONWOOD_SENTINEL",
+    "tier": 2,
+    "name": "Ironwood Sentinel",
+    "role": "tank",
+    "material": "steel",
+    "pieces": [
+      {
+        "id": "EQ2_IRONWOOD_SENTINEL_CHEST",
+        "slot": "chest",
+        "profile": "defense_health"
+      },
+      {
+        "id": "EQ2_IRONWOOD_SENTINEL_LEGS",
+        "slot": "legs",
+        "p

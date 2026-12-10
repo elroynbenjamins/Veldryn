@@ -1,0 +1,238 @@
+se, reason: "companion_unavailable" };
+    if (busy.has(id2)) return { ok: false, reason: "companion_busy" };
+    if (input.equippedCompanionIds.has(id2)) return { ok: false, reason: "equipped_companion_cannot_be_assigned" };
+    if (input.lockedTrialCompanionIds?.has(id2)) return { ok: false, reason: "trial_companion_cannot_be_assigned" };
+    if ((mission.minimumLevel ?? 1) > p.level) return { ok: false, reason: "companion_below_mission_level" };
+    if ((mission.minimumBondLevel ?? 1) > p.bondLevel) return { ok: false, reason: "companion_below_mission_bond" };
+    if (mission.requiredRarities && !mission.requiredRarities.includes(d.rarity)) return { ok: false, reason: "companion_rarity_not_allowed" };
+    if (mission.requiredOriginId && d.originId !== mission.requiredOriginId) return { ok: false, reason: "companion_origin_not_allowed" };
+  }
+  for (const [role, count] of Object.entries(mission.requiredRoles ?? {})) if (count && (roleCounts(ids)[role] ?? 0) < count) return { ok: false, reason: `mission_requires_${role}` };
+  for (const requirement of mission.requirements ?? []) if (!companionMissionRequirementSatisfied(requirement, ids, input.owned)) return { ok: false, reason: `mission_requirement_${requirement.type}` };
+  const power = companionTeamPower(ids, input.owned);
+  return { ok: true, mission, power, grade: predictedCompanionMissionGrade(input.missionId, ids, input.owned), bonusRequirementMet: missionBonusSatisfied(input.missionId, ids, input.owned) };
+}
+function claimCompanionAssignment(input) {
+  if (input.assignment.status === "claimed") throw new Error("companion_assignment_already_claimed");
+  if (input.assignment.status === "cancelled") throw new Error("companion_assignment_cancelled");
+  if (input.serverNowMs < Date.parse(input.assignment.endsAt)) throw new Error("companion_assignment_not_complete");
+  const mission = companionMission(input.assignment.missionId);
+  if (!mission || mission.missionVersion !== input.assignment.missionVersion) throw new Error("companion_mission_version_unavailable");
+  const completed = input.assignment.status === "active" ? { ...input.assignment, status: "completed" } : input.assignment, grade = predictedCompanionMissionGrade(mission.id, completed.companionIds, input.owned), mult = grade === "S" ? 1.5 : grade === "A" ? 1.25 : grade === "B" ? 1.1 : 1, bonusRequirementMet = missionBonusSatisfied(mission.id, completed.companionIds, input.owned), bonusMult = bonusRequirementMet ? 1.1 : 1, specialty = bonusRequirementMet ? mission.specialtyBonus : void 0, xpMult = specialty?.companionXpMultiplier ?? 1, bondMult = specialty?.bondXpMultiplier ?? 1, materialMult = specialty?.materialMultiplier ?? 1, essenceMult = specialty?.essenceMultiplier ?? 1;
+  const bondstoneRoll = hash(`${completed.seed}|bondstone`) % 1e3, bondstones = mission.bondstoneEligible && input.bondstonesClaimedThisWeek < 1 && grade !== "C" && bondstoneRoll < (grade === "S" ? 60 : 25) ? 1 : 0;
+  const perXp = Math.round(mission.baseRewards.companionXp * mult * xpMult), perBond = Math.max(1, Math.round(mission.baseRewards.bondXp * COMPANION_EXPEDITION_BOND_RATE * mult * bondMult));
+  const chance = Math.min(COMPANION_EXPEDITION_BONUS_CHANCE_CAP, Math.max(0, mission.bonusRewardChanceByGrade?.[grade] ?? 0)), bonusRoll = hash(`${completed.seed}|bonus`) % 1e4 / 1e4, bonusRewardGranted = bonusRequirementMet && !!mission.bonusRewards && bonusRoll < chance;
+  const materials = {};
+  for (const [id2, q2] of Object.entries(mission.baseRewards.materials ?? {})) materials[id2] = Math.max(1, Math.round(q2 * mult * materialMult));
+  if (bonusRewardGranted) for (const [id2, q2] of Object.entries(mission.bonusRewards?.materials ?? {})) materials[id2] = (materials[id2] ?? 0) + q2;
+  const reward2 = { companionEssence: Math.round(mission.baseRewards.companionEssence * mult * bonusMult * essenceMult) + (bonusRewardGranted ? mission.bonusRewards?.companionEssence ?? 0 : 0), gold: Math.round(mission.baseRewards.gold * mult) + (bonusRewardGranted ? mission.bonusRewards?.gold ?? 0 : 0), companionXp: perXp, bondXp: perBond, bondstones, materials, companionXpById: Object.fromEntries(completed.companionIds.map((id2) => [id2, perXp])), bondXpById: Object.fromEntries(completed.companionIds.map((id2) => [id2, perBond])), bonusRewardGranted };
+  return { assignment: { ...completed, status: "claimed", claimedAt: new Date(input.serverNowMs).toISOString(), performanceGrade: grade, rewardSnapshot: reward2 }, reward: reward2 };
+}
+
+// src/server/companions/policy.ts
+var COMPANION_ROLE = Object.fromEntries(COMPANION_SERVER_DEFINITIONS.map((x) => [x.id, x.role]));
+var COMPANION_RARITY = Object.fromEntries(COMPANION_SERVER_DEFINITIONS.map((x) => [x.id, x.rarity]));
+var RARITY_MAX_LEVEL = COMPANION_RARITY_MAX_LEVEL;
+var STAGE_CAPS = { standard: [10, 20, 20, 20], rare: [10, 20, 25, 25], elite: [10, 20, 25, 30], prestige: [10, 20, 25, 35] };
+function companionLevelCap(companionId, ascensionTier) {
+  const rarity = COMPANION_RARITY[companionId];
+  if (!rarity) throw new Error("unknown_companion");
+  const tier = Math.max(0, Math.min(3, Math.floor(ascensionTier)));
+  return Math.min(RARITY_MAX_LEVEL[rarity], STAGE_CAPS[rarity][tier]);
+}
+
+// src/server/companions/progression-v2.ts
+var XP_MULT = { standard: 1, rare: 1.08, elite: 1.16, prestige: 1.25 };
+var BOND_THRESHOLDS = [0, 270, 630, 1110, 1740, 2520, 3480, 4620, 5970, 7560];
+var LEGACY_BOND_THRESHOLDS2 = [0, 90, 210, 370, 580, 840, 1160, 1540, 1990, 2520];
+function companionXpToNextServer(companionId, level) {
+  const def = companionServerDefinition(companionId);
+  if (!def) throw new Error("unknown_companion");
+  if (level >= COMPANION_RARITY_MAX_LEVEL[def.rarity]) return 0;
+  return Math.max(1, Math.round(65 * Math.pow(1.16, Math.max(0, level - 1)) * XP_MULT[def.rarity]));
+}
+function awardCompanionXpServer(input) {
+  const def = companionServerDefinition(input.progress.companionId);
+  if (!def) throw new Error("unknown_companion");
+  let p = { ...input.progress }, remaining = Math.max(0, Math.floor(input.amount));
+  const rarityMax = COMPANION_RARITY_MAX_LEVEL[def.rarity], currentCap = Math.min(companionLevelCap(def.id, p.ascensionTier), Number.isFinite(input.maxLevelCap) ? Math.max(1, Math.floor(input.maxLevelCap)) : 35);
+  while (remaining > 0 && p.level < Math.min(rarityMax, currentCap)) {
+    const needed = companionXpToNextServer(def.id, p.level) - p.xp;
+    if (remaining < needed) {
+      p.xp += remaining;
+      remaining = 0;
+      break;
+    }
+    remaining -= needed;
+    p.level++;
+    p.xp = 0;
+  }
+  if (p.level >= currentCap && currentCap < rarityMax) {
+    p.xp = 0;
+    let lifetimeCapacity = 0;
+    for (let level = p.level; level < rarityMax; level++) lifetimeCapacity += companionXpToNextServer(def.id, level);
+    const prior = Math.min(lifetimeCapacity, Math.max(0, Math.floor(p.bankedXp ?? 0))), bankedXp = Math.min(lifetimeCapacity, prior + remaining);
+    p.bankedXp = bankedXp;
+    return { progress: p, companionEssence: input.companionEssence, overflow: normalizeOverflow(input.overflow, input.serverNowMs), convertedEssence: 0, droppedXp: Math.max(0, remaining - (bankedXp - prior)) };
+  }
+  if (p.level >= rarityMax && remaining > 0) {
+    const overflow = normalizeOverflow(input.overflow, input.serverNowMs), room2 = Math.max(0, COMPANION_MAX_XP_WEEKLY_ESSENCE_CAP - overflow.essenceConvertedThisWeek), converted = Math.min(room2, Math.floor(remaining * COMPANION_MAX_XP_ESSENCE_RATE));
+    return { progress: { ...p, xp: 0 }, companionEssence: input.companionEssence + converted, overflow: { ...overflow, essenceConvertedThisWeek: overflow.essenceConvertedThisWeek + converted }, convertedEssence: converted, droppedXp: remaining };
+  }
+  return { progress: p, companionEssence: input.companionEssence, overflow: normalizeOverflow(input.overflow, input.serverNowMs), convertedEssence: 0, droppedXp: 0 };
+}
+function normalizeOverflow(value, nowMs) {
+  const weekKey = companionTrialWeekKey(nowMs);
+  return value?.weekKey === weekKey ? { weekKey, essenceConvertedThisWeek: Math.max(0, Math.floor(value.essenceConvertedThisWeek)) } : { weekKey, essenceConvertedThisWeek: 0 };
+}
+function rebaseLegacyBondXp2(level, rawXp) {
+  const index = Math.max(0, Math.min(9, level - 1)), oldFloor = LEGACY_BOND_THRESHOLDS2[index];
+  if (level >= 10) return BOND_THRESHOLDS[9];
+  const oldNext = LEGACY_BOND_THRESHOLDS2[index + 1], newFloor = BOND_THRESHOLDS[index], newNext = BOND_THRESHOLDS[index + 1];
+  const earned = rawXp < oldFloor ? rawXp : rawXp - oldFloor, ratio = Math.max(0, Math.min(1, earned / Math.max(1, oldNext - oldFloor)));
+  return Math.min(newNext - 1, newFloor + Math.round((newNext - newFloor) * ratio));
+}
+function awardCompanionBondXpServer(progress, amount2) {
+  let level = Math.max(1, Math.min(10, progress.bondLevel));
+  let total = Math.max(BOND_THRESHOLDS[level - 1], progress.bondCurveVersion === 2 ? progress.bondXp : rebaseLegacyBondXp2(level, progress.bondXp)) + Math.max(0, Math.floor(amount2));
+  while (level < 10 && total >= BOND_THRESHOLDS[level]) level++;
+  if (level >= 10) return { ...progress, bondLevel: 10, bondXp: BOND_THRESHOLDS[9], bondCurveVersion: 2, bondTraitUnlocked: true };
+  return { ...progress, bondLevel: level, bondXp: total, bondCurveVersion: 2, bondTraitUnlocked: progress.bondTraitUnlocked };
+}
+
+// ../apps/mobile/src/core/companion-provisions.ts
+var COMPANION_STAMINA_HP_PER_POINT = 10;
+function companionExpeditionStaminaCost(durationHours) {
+  const hours = Math.max(1, Math.min(24, Math.ceil(durationHours)));
+  return Math.min(300, Math.max(50, Math.ceil(hours / 8) * 50));
+}
+function companionExpeditionProvisionPolicy(durationHours) {
+  const stamina = companionExpeditionStaminaCost(durationHours);
+  return { stamina, healingHpEquivalent: stamina * COMPANION_STAMINA_HP_PER_POINT, bondXpBonusPercent: 5, rewardBonusPercent: 3 };
+}
+function scoutingFoodTerms(food2) {
+  const fail9 = () => {
+    throw Error("invalid_food");
+  };
+  if (!Array.isArray(food2) || food2.length > ITEMS.length) return fail9();
+  const quantities = {};
+  let hp = 0;
+  for (const row of food2) {
+    if (!row || typeof row.itemId !== "string") return fail9();
+    const item = ITEMS.find((i) => i.id === row.itemId);
+    if (!item || item.type !== "food" || !item.heal || Object.prototype.hasOwnProperty.call(quantities, row.itemId) || !Number.isSafeInteger(row.quantity) || row.quantity < 1) return fail9();
+    quantities[row.itemId] = row.quantity;
+    hp += item.heal * row.quantity;
+    if (!Number.isSafeInteger(hp)) return fail9();
+  }
+  return { quantities, healingHp: hp };
+}
+
+// ../apps/mobile/src/core/account-exploration-progress.ts
+function normalizeAccountExplorationProgress(value) {
+  if (!value || typeof value !== "object") return;
+  const v = value;
+  if (v.version !== 1 || typeof v.accountId !== "string" || !v.accountId || v.accountId.length > 128 || typeof v.xp !== "number" || !Number.isSafeInteger(v.xp) || v.xp < 0 || typeof v.retainedSlots !== "number" || !Number.isInteger(v.retainedSlots) || v.retainedSlots < 1 || v.retainedSlots > 5) return;
+  return { version: 1, accountId: v.accountId, xp: v.xp, retainedSlots: v.retainedSlots };
+}
+function accountExplorationProgress(state) {
+  const p = normalizeAccountExplorationProgress(state.account.explorationProgress);
+  return p && state.account.longTermAccountScopeId === p.accountId ? p : void 0;
+}
+
+// ../apps/mobile/src/core/equipment-vendor-value.ts
+var forgeGoldCostByItemId = new Map(V33_EQUIPMENT_RECIPES.map((recipe2) => [recipe2.output.itemId, recipe2.gold]));
+
+// ../apps/mobile/src/core/meal-buffs.ts
+var MAX_MEAL_BUFF_HOURS = 24;
+var MAX_MEAL_BUFF_SECONDS = MAX_MEAL_BUFF_HOURS * 3600;
+
+// ../apps/mobile/src/core/faith.ts
+var MAX_XP = totalXpAtLevel(100);
+
+// ../apps/mobile/src/core/monthly-quest-milestones.ts
+var GRACE_MS = 7 * 24 * 60 * 60 * 1e3;
+var MAX_XP2 = totalXpAtLevel(100);
+
+// ../apps/mobile/src/core/legacy-seasonal-claim.ts
+var LEGACY_SEASONAL_CLAIM_CUTOFF_MS = Date.UTC(2026, 11, 1);
+
+// ../apps/mobile/src/core/class-stat-identity.ts
+var CLASS_EQUIPMENT_ATTACK_SHARE = Object.freeze({
+  IRONWARDEN: 0.45,
+  BASTION: 0.4,
+  DREADGUARD: 0.5,
+  WAYFINDER: 0.6,
+  RAVAGER: 0.65,
+  HEXWEAVER: 0.6,
+  KNIFE_DANCER: 0.65,
+  DAWNKEEPER: 0.45,
+  STONECALLER: 0.55
+});
+var LEGACY_POWER_WEIGHTS = Object.freeze({ attack: 1.5, defense: 0.8, hp: 0.08 });
+var LEGACY_RATING_WEIGHTS = Object.freeze({ attack: 18, defense: 11, hp: 0.7 });
+var CLASS_SCALING_SEEDS = Object.freeze({
+  IRONWARDEN: { shares: [0.3, 0.4, 0.3], defensePerAttack: 2.23203, hpPerAttack: 6.20063, offenseAtReference: 1.638 },
+  BASTION: { shares: [0.28, 0.42, 0.3], defensePerAttack: 2.40045, hpPerAttack: 5.6882, offenseAtReference: 1.676 },
+  DREADGUARD: { shares: [0.4, 0.33, 0.27], defensePerAttack: 1.7335, hpPerAttack: 5.5131, offenseAtReference: 1.466 },
+  DAWNKEEPER: { shares: [0.45, 0.25, 0.3], defensePerAttack: 1.50975, hpPerAttack: 4.03345, offenseAtReference: 1.17 },
+  STONECALLER: { shares: [0.45, 0.2, 0.35], defensePerAttack: 0.99013, hpPerAttack: 3.58745, offenseAtReference: 1.033 }
+});
+var ATTACK_SCALED = Object.freeze({
+  shares: [1, 0, 0],
+  reference: Object.freeze({ defensePerAttack: 0, hpPerAttack: 0 }),
+  scaled: false,
+  offenseAtReference: 1,
+  powerAtReference: 0,
+  ratingAtReference: 0
+});
+var CLASS_COMBAT_SCALING = Object.freeze(
+  Object.fromEntries(Object.keys(CLASS_EQUIPMENT_ATTACK_SHARE).map((id2) => {
+    const seed = CLASS_SCALING_SEEDS[id2];
+    if (!seed) return [id2, ATTACK_SCALED];
+    const atReference = (w) => w.attack + w.defense * seed.defensePerAttack + w.hp * seed.hpPerAttack;
+    return [id2, Object.freeze({
+      shares: seed.shares,
+      reference: Object.freeze({ defensePerAttack: seed.defensePerAttack, hpPerAttack: seed.hpPerAttack }),
+      scaled: true,
+      offenseAtReference: seed.offenseAtReference,
+      powerAtReference: atReference(LEGACY_POWER_WEIGHTS),
+      ratingAtReference: atReference(LEGACY_RATING_WEIGHTS)
+    })];
+  }))
+);
+
+// ../apps/mobile/src/content/frostfall-christmas-sale.ts
+var FROSTFALL_CHRISTMAS_SALE_START_MS = Date.parse("2026-12-25T00:00:00Z");
+var FROSTFALL_CHRISTMAS_SALE_END_MS = Date.parse("2026-12-29T00:00:00Z");
+var FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS = 240 * 3600;
+
+// ../apps/mobile/src/content/veilbreak-event.ts
+function veilbreakCompanionMilestones(_classId) {
+  return ["EVT_UNIT_008", "EVT_UNIT_007"].map((id2) => EVENT_COMPANIONS.find((companion) => companion.id === id2)).map((companion, index) => ({ points: index === 0 ? 16e3 : 2e4, reward: { kind: "companion", id: companion.id, name: companion.name, rarity: "epic" } }));
+}
+var gifts = [
+  { day: 1, rewardCurrency: 100, rewardPrestige: 0 },
+  { day: 2, rewardCurrency: 150, rewardPrestige: 0 },
+  { day: 3, rewardCurrency: 200, rewardPrestige: 0 },
+  { day: 4, rewardCurrency: 250, rewardPrestige: 0 },
+  { day: 5, rewardCurrency: 300, rewardPrestige: 0 },
+  { day: 6, rewardCurrency: 400, rewardPrestige: 0 },
+  { day: 7, rewardCurrency: 500, rewardPrestige: 1 }
+];
+var VEILBREAK_EVENT = {
+  id: "EVT_ANNUAL_010_2026",
+  name: "The Veilbreak",
+  summary: "The boundary between Asterfall and the Gloam thins. Reinforce lantern wards, hunt escaped shades, and recover what crossed the veil.",
+  currencyId: "VEIL_SHARD",
+  currencyName: "Veil Shards",
+  prestigeCurrencyId: "LANTERN_EMBER",
+  prestigeCurrencyName: "Lantern Embers",
+  accent: "#f47a36",
+  progressionName: "Veil Reputation",
+  maxProgress: 2e4,
+  claimGraceDays: 7,
+  visualKey: "veilbreak",
+  signature: { kind: "ritual", label: "SIGNATURE \xB7 BREACH WATCH", title: "Hold the veil together while hunting what slips through", description: "Veilbreak is the darkest annual event. Normal activities reinforce the ward effort, discoveries represent objects crossing the veil, and Gloam Breach is the season\u2019s persistent expedition.", highlights: ["Ward-focused seasonal projects", "Gloam-touched discovery chase", "Gloam Breach seasonal expedition"] },
+  ui: {
+    prepareTitle: "Pre

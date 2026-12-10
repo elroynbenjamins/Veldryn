@@ -1,0 +1,761 @@
+ "wardBps",
+          amount: 100
+        },
+        "fire:4": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "fire:5": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "fire:6": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:7": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "fire:8": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:9": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "fire:10": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:11": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "fire:12": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:13": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "fire:14": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:15": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "fire:16": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:17": {
+          stat: "maxHpBps",
+          amount: 100
+        },
+        "fire:18": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "fire:19": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "fire:20": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "fire:21": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "fire:22": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "fire:23": {
+          stat: "wardBps",
+          amount: 200,
+          kind: "keystone",
+          name: "Sealed Circle",
+          tradeoff: {
+            stat: "arcaneDamageBps",
+            amount: -600
+          }
+        },
+        "fire:24": {
+          stat: "maxHpFlat",
+          amount: 5
+        }
+      },
+      links: [
+        [
+          "arcane:9",
+          "arcane:11"
+        ],
+        [
+          "arcane:14",
+          "arcane:16"
+        ],
+        [
+          "arcane:17",
+          "arcane:19"
+        ],
+        [
+          "shadow:10",
+          "shadow:12"
+        ],
+        [
+          "shadow:13",
+          "shadow:15"
+        ],
+        [
+          "shadow:18",
+          "shadow:20"
+        ],
+        [
+          "fire:9",
+          "fire:11"
+        ],
+        [
+          "fire:14",
+          "fire:16"
+        ],
+        [
+          "fire:17",
+          "fire:19"
+        ]
+      ]
+    },
+    KNIFE_DANCER: {
+      name: "Blade Spiral",
+      paths: [
+        "Precision",
+        "Tempo",
+        "Shadowstep"
+      ],
+      focusSectors: [
+        "physical",
+        "shadow",
+        "nature"
+      ],
+      roots: [
+        "physical:3",
+        "physical:4"
+      ],
+      rotationSpokes: 34,
+      overrides: {
+        "physical:1": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:2": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:3": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:4": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:5": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:6": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:7": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "physical:8": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:9": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:10": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:11": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:12": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:13": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:14": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:15": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:16": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "physical:18": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:19": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "physical:20": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "physical:21": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "physical:22": {
+          stat: "critDamageBps",
+          amount: 300
+        },
+        "physical:23": {
+          stat: "critDamageBps",
+          amount: 800,
+          kind: "keystone",
+          name: "Perfect Edge",
+          tradeoff: {
+            stat: "maxHpBps",
+            amount: -500
+          }
+        },
+        "physical:24": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "shadow:1": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:3": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "shadow:4": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:5": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "shadow:6": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:7": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:8": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:9": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "shadow:10": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:11": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:12": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:13": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "shadow:14": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:15": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "shadow:16": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:17": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:18": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "shadow:19": {
+          stat: "penetrationBps",
+          amount: 200
+        },
+        "shadow:20": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "shadow:21": {
+          stat: "physicalDamageBps",
+          amount: 100
+        },
+        "shadow:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "shadow:23": {
+          stat: "hasteBps",
+          amount: 300,
+          kind: "keystone",
+          name: "Unbroken Tempo",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -600
+          }
+        },
+        "shadow:24": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "nature:1": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:2": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:3": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:4": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:5": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:6": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "nature:7": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:8": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:9": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:10": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:11": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:12": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:13": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:14": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:15": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:16": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:17": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:18": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "nature:19": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "nature:20": {
+          stat: "evasionFlat",
+          amount: 7
+        },
+        "nature:21": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "nature:22": {
+          stat: "shadowDamageBps",
+          amount: 100
+        },
+        "nature:23": {
+          stat: "evasionFlat",
+          amount: 28,
+          kind: "keystone",
+          name: "Vanish",
+          tradeoff: {
+            stat: "maxHpBps",
+            amount: -400
+          }
+        },
+        "nature:24": {
+          stat: "evasionFlat",
+          amount: 7
+        }
+      },
+      links: [
+        [
+          "physical:10",
+          "physical:12"
+        ],
+        [
+          "physical:13",
+          "physical:15"
+        ],
+        [
+          "physical:18",
+          "physical:20"
+        ],
+        [
+          "shadow:9",
+          "shadow:11"
+        ],
+        [
+          "shadow:14",
+          "shadow:16"
+        ],
+        [
+          "shadow:17",
+          "shadow:19"
+        ],
+        [
+          "nature:10",
+          "nature:12"
+        ],
+        [
+          "nature:13",
+          "nature:15"
+        ],
+        [
+          "nature:18",
+          "nature:20"
+        ]
+      ]
+    },
+    DAWNKEEPER: {
+      name: "Solar Halo",
+      paths: [
+        "Radiance",
+        "Renewal",
+        "Sunward"
+      ],
+      focusSectors: [
+        "fire",
+        "support",
+        "defense"
+      ],
+      roots: [
+        "fire:1",
+        "fire:2"
+      ],
+      rotationSpokes: 32,
+      overrides: {
+        "fire:1": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:2": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:3": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "fire:4": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "fire:5": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:6": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:7": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "fire:8": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:9": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "fire:10": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:11": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:12": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "fire:13": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "fire:14": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:15": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:16": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:17": {
+          stat: "accuracyFlat",
+          amount: 7
+        },
+        "fire:18": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:19": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "fire:20": {
+          stat: "critChanceBps",
+          amount: 100
+        },
+        "fire:21": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "fire:22": {
+          stat: "attackFlat",
+          amount: 1
+        },
+        "fire:23": {
+          stat: "fireDamageBps",
+          amount: 400,
+          kind: "keystone",
+          name: "Burning Dawn",
+          tradeoff: {
+            stat: "healingPowerBps",
+            amount: -600
+          }
+        },
+        "fire:24": {
+          stat: "fireDamageBps",
+          amount: 100
+        },
+        "support:1": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:2": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:3": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "support:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:5": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:6": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:7": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:8": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:9": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:10": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "support:11": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:12": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:13": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:14": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "support:15": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:16": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:17": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "support:18": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:19": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "support:20": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "support:21": {
+          stat: "hasteBps",
+          amount: 100
+        },
+        "support:22": {
+          stat: "healingPowerBps",
+          amount: 100
+        },
+        "support:23": {
+          stat: "healingPowerBps",
+          amount: 500,
+          kind: "keystone",
+          name: "Wellspring",
+          tradeoff: {
+            stat: "defenseBps",
+            amount: -500
+          }
+        },
+        "support:24": {
+          stat: "healingPowerFlat",
+          amount: 1
+        },
+        "defense:1": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:2": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:3": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "defense:4": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:5": {
+          stat: "damageReductionBps",
+          amount: 100
+        },
+        "defense:6": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:7": {
+          stat: "defenseFlat",
+          amount: 4
+        },
+        "defense:8": {
+          stat: "shieldStrengthBps",
+          amount: 100
+        },
+        "defense:9": {
+          stat: "wardBps",
+          amount: 100
+        },
+        "defense:10": {
+          stat: "maxHpFlat",
+          amount: 5
+        },
+        "defense:11": {
+          stat: "damageRed

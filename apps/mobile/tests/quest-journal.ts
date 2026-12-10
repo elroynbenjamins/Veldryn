@@ -19,6 +19,12 @@ ok(journalEntries(state,'all',' ferrymen ').length===1,'Search includes authored
 ok(journalEntries(state,'claimed','').length===0,'Empty completed filter');
 ok(questDestination(QUESTS[0]).zoneId==='GREENFIELDS','Rat quest navigates to region');
 ok(questDestination(QUESTS[2]).tab==='World'&&questDestination(QUESTS[2]).zoneId==='IRONWOOD','Hound trail teaches travel to Ironwood before exploration');
+const migratedJournal={...state,account:{...state.account,longTermAccountScopeId:'journal-test',explorationProgress:{version:1 as const,accountId:'journal-test',xp:0,retainedSlots:1}}};
+const migratedTrail=journalEntries(migratedJournal,'all','').find(r=>r.def.id==='QST_003')!.def;
+ok(migratedTrail.story.includes('idle companion')&&!migratedTrail.story.includes('free local guide'),'Migrated Journal teaches companion-only Exploration');
+ok(questDestination(migratedTrail,true).skillId==='exploration','Migrated Journal opens Exploration rather than demanding character travel');
+const foreignJournal={...migratedJournal,account:{...migratedJournal.account,longTermAccountScopeId:'foreign'}};
+ok(journalEntries(foreignJournal,'all','').find(r=>r.def.id==='QST_003')!.def.story===QUESTS[2].story,'A foreign migration marker cannot switch Journal mode');
 ok(questDestination(QUESTS[3]).tab==='Inventory','Equip quest destination');
 ok(questDestination(QUESTS[6]).tab==='Skills','Gatherable item destination');
 ok(questDestination(QUESTS[13]).zoneId==='KINGS_ROAD','Boss destination');

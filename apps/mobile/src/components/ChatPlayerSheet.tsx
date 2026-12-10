@@ -24,6 +24,7 @@ import {ProfileShowcaseSection} from './ProfileShowcaseSection';
 import {ProfileEquippedGearShowcase} from './ProfileEquippedGearShowcase';
 import {ProfileFavoriteHighlights} from './ProfileFavoriteHighlights';
 import {GameButton} from './GameButton';
+import {EquipmentActionRow} from './EquipmentActionRow';
 import {CompactPlayerIdentity} from './CompactPlayerIdentity';
 import {formatProfileRecordValue,profileAchievementLabel,profileCollectionLabel,profileRecordLabel} from '../core/profile-presentation';
 import {PublicProfileScene} from './PublicProfileScene';
@@ -187,6 +188,11 @@ function ChatPlayerSheetContent({
  async function acceptRequest(){if(!relationship.requestId){await loadRelationship();return;}await runRelationship(async()=>{await respondFriendRequest(relationship.requestId!,true);setRelationshipAndNotify({relationship:'friend'});});}
  async function declineRequest(){if(!relationship.requestId){await loadRelationship();return;}await runRelationship(async()=>{await respondFriendRequest(relationship.requestId!,false);setRelationshipAndNotify({relationship:'none'});});}
  function confirmBlock(){showAlert(st('Block {name}?',{name:target.sender_name}),st("Their messages will be hidden and they will be removed from your social lists."),[{text:st("Cancel"),style:'cancel'},{text:st("Block"),style:'destructive',onPress:async()=>{if(!beginAction())return;try{await setPlayerBlocked(target.account_id,true);refreshChatFeedsAfterBlock(session?.user.id??'',target.account_id,true);if(currentScope()){setRelationshipAndNotify({relationship:'none'});onBlocked(target.account_id);onClose();}}catch(error){showAlert(st("Block player"),socialErrorMessage(error,st("Unable to block player.")));}finally{endAction()}}}]);}
+ function openModerationMenu(){
+  const buttons:AlertButton[]=[{text:st("Cancel"),style:'cancel'},{text:st("Block"),onPress:confirmBlock},{text:st("Report"),onPress:reportPlayer}];
+  if(relationship.relationship==='friend'&&!relationshipLoading)buttons.push({text:st("Remove friend"),onPress:confirmRemoveFriend});
+  showAlert(st("PLAYER ACTIONS"),undefined,buttons);
+ }
  async function submitReport(reason:SocialReportReason){if(!beginAction())return;try{const result=await reportSocialPlayer(target.account_id,reason,reason==='harassment_spam'?target.message_id:undefined);showAlert(st("Report player"),result==='already_reported'?st("You already submitted this report recently."):st("Report submitted for review. Blocking is separate and remains your choice."))}catch(error){showAlert(st("Report player"),socialErrorMessage(error,st("Unable to submit this report.")))}finally{endAction()}}
  function reportPlayer(){showAlert(st('Report {name}',{name:target.sender_name}),st("Choose what needs review."),[{text:st("Cancel"),style:'cancel'},{text:st("Name / profile"),onPress:()=>void submitReport('identity')},{text:st("Harassment / spam"),style:'destructive',onPress:()=>void submitReport('harassment_spam')}]);}
  async function inviteToParty(){if(!beginAction())return;try{const result=await sendPartyInvitation(target.account_id);showAlert(st("Party invitation"),result.status==='already_pending'?st("A Party invitation is already pending."):st("Party invitation sent for 24 hours."));await loadInviteCapabilities()}catch(error){showAlert(st("Party invitation"),socialErrorMessage(error,st("Unable to send Party invitation.")))}finally{endAction()}}
@@ -202,18 +208,21 @@ function ChatPlayerSheetContent({
  const socialActions=isSelf?<View style={s.selfNotice}><Text style={s.selfNoticeLabel}>{st("THIS IS YOUR PROFILE")}</Text><Text style={s.selfNoticeText}>{st("Edit your biography, favorites, privacy and showcases from Account → Profile.")}</Text></View>:<View style={s.actionArea}>
   <View style={s.actionHead}><Text style={s.hint}>{st("PLAYER ACTIONS")}</Text><View style={[s.relationshipPill,relationshipPresentation.tone==='friend'&&s.relationshipFriend]}>{relationshipLoading?<ActivityIndicator size="small" color={gameplayAccentV2(C,'social')}/>:<Text style={[s.relationshipText,relationshipPresentation.tone==='friend'&&s.relationshipFriendText]}>{relationshipPresentation.status}</Text>}</View></View>
   {relationshipError?<Text style={s.relationshipError}>{st("Friend status could not refresh; showing the last known state.")}</Text>:null}
-  <View style={[s.actions,stackActions&&s.actionsStack]}>
-   {relationship.relationship==='none'?<View style={[s.primaryAction,stackActions&&s.actionStack]}><GameButton title={st("Add friend")} disabled={busy||relationshipLoading} onPress={()=>addFriend()}/></View>:null}
-   {relationship.relationship==='friend'?<View style={[s.primaryAction,stackActions&&s.actionStack]}><GameButton title={st("Remove friend")} tone="secondary" disabled={busy||relationshipLoading} onPress={confirmRemoveFriend}/></View>:null}
+  <EquipmentActionRow scope={target.account_id} actions={[
+   ...(relationship.relationship==='none'?[{glyph:'friend' as const,label:st("Add friend"),disabled:busy||relationshipLoading,onPress:()=>addFriend()}]:[]),
+   ...(inviteCapabilities?.party.available?[{glyph:'party' as const,label:st("Invite to Party"),disabled:busy||inviteLoading,onPress:()=>inviteToParty()}]:[]),
+   ...(inviteCapabilities?.guild.available?[{glyph:'guild' as const,label:st("Invite to Guild"),disabled:busy||inviteLoading,onPress:()=>inviteToGuild()}]:[]),
+   {glyph:'more',label:st("Block")+' / '+st("Report")+(relationship.relationship==='friend'?' / '+st("Remove friend"):''),disabled:busy,onPress:openModerationMenu},
+  ]}/>
+  {relationship.relationship==='outgoing_pending'||relationship.relationship==='incoming_pending'?<View style={[s.actions,stackActions&&s.actionsStack]}>
    {relationship.relationship==='outgoing_pending'?<View style={[s.primaryAction,stackActions&&s.actionStack]}><GameButton title={relationship.requestId?st("Cancel request"):st("Refresh request")} tone="secondary" disabled={busy||relationshipLoading} onPress={()=>cancelRequest()}/></View>:null}
    {relationship.relationship==='incoming_pending'?<><View style={[s.primaryAction,stackActions&&s.actionStack]}><GameButton title={relationship.requestId?st("Accept request"):st("Refresh request")} disabled={busy||relationshipLoading} onPress={()=>acceptRequest()}/></View><View style={[s.secondaryAction,stackActions&&s.actionStack]}><GameButton title={st("Decline")} tone="secondary" disabled={busy||relationshipLoading||!relationship.requestId} onPress={()=>declineRequest()}/></View></>:null}
-   <Pressable accessibilityRole="button" disabled={busy} onPress={confirmBlock} style={({pressed})=>[s.blockButton,stackActions&&s.actionStack,(pressed||busy)&&s.pressed]}><Text style={s.blockText}>{st("Block")}</Text></Pressable>
-   <Pressable accessibilityRole="button" disabled={busy} onPress={reportPlayer} style={({pressed})=>[s.reportButton,stackActions&&s.actionStack,(pressed||busy)&&s.pressed]}><Text style={s.reportText}>{st("Report")}</Text></Pressable>
-  </View>
-  {showInviteActions?<><View style={s.inviteHead}><Text style={s.hint}>{st("DIRECT INVITATIONS")}</Text>{inviteLoading?<ActivityIndicator size="small" color={gameplayAccentV2(C,'social')}/>:null}</View><View style={[s.actions,stackActions&&s.actionsStack]}>
-   {inviteCapabilities?.party.available?<View style={[s.primaryAction,stackActions&&s.actionStack]}><GameButton title={st("Invite to Party")} tone="secondary" disabled={busy||inviteLoading} onPress={()=>inviteToParty()}/></View>:inviteCapabilities?.party.pending?<View style={[s.primaryAction,stackActions&&s.actionStack]}><GameButton title={st("Party invite sent")} tone="secondary" disabled onPress={()=>{}}/></View>:null}
-   {inviteCapabilities?.guild.available?<View style={[s.primaryAction,stackActions&&s.actionStack]}><GameButton title={st("Invite to Guild")} tone="secondary" disabled={busy||inviteLoading} onPress={()=>inviteToGuild()}/></View>:inviteCapabilities?.guild.pending?<View style={[s.primaryAction,stackActions&&s.actionStack]}><GameButton title={st("Guild invite sent")} tone="secondary" disabled onPress={()=>{}}/></View>:null}
-  </View>{partyInviteHint?<Text style={s.inviteError}>{partyInviteHint}</Text>:null}</>:inviteError?<Text style={s.inviteError}>{st("Direct invitations are temporarily unavailable.")}</Text>:null}
+  </View>:null}
+  {showInviteActions?<>{inviteLoading?<ActivityIndicator size="small" color={gameplayAccentV2(C,'social')}/>:null}
+   {inviteCapabilities?.party.pending?<Text style={s.inviteError}>{st("Party invite sent")}</Text>:null}
+   {inviteCapabilities?.guild.pending?<Text style={s.inviteError}>{st("Guild invite sent")}</Text>:null}
+   {partyInviteHint?<Text style={s.inviteError}>{partyInviteHint}</Text>:null}
+  </>:inviteError?<Text style={s.inviteError}>{st("Direct invitations are temporarily unavailable.")}</Text>:null}
  </View>;
 
  return <GameModalSurface visible presentation="sheet" reduceMotion={reduceMotion} onClose={closeSheet} dismissOnBackdrop={!busy} backdropLabel="Close player profile" surfaceStyle={s.sheet}>
@@ -248,5 +257,5 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  bioCard:{gap:3,padding:10,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},bioLabel:{fontSize:11,color:C.accent,fontWeight:'900'},bio:{...typography.body,color:C.text,lineHeight:20},
  selfNotice:{gap:2,marginTop:spacing.sm,padding:spacing.sm,borderWidth:1,borderColor:gameplayAccentV2(C,'social'),borderRadius:radii.md,backgroundColor:C.panelRaised},selfNoticeLabel:{...typography.caption,color:gameplayAccentV2(C,'social'),fontWeight:'900'},selfNoticeText:{...typography.caption,color:C.muted},
  actionArea:{gap:6,marginTop:spacing.sm},actionHead:{minHeight:28,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},inviteHead:{minHeight:24,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:2},inviteError:{fontSize:11,lineHeight:12,color:C.muted},hint:{...typography.caption,color:C.muted,textTransform:'uppercase'},relationshipPill:{minHeight:24,minWidth:82,alignItems:'center',justifyContent:'center',paddingHorizontal:7,paddingVertical:3,borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.panel2},relationshipFriend:{borderColor:C.good,backgroundColor:C.goodSurface},relationshipText:{fontSize:11,color:C.muted,fontWeight:'900'},relationshipFriendText:{color:C.good},relationshipError:{fontSize:11,lineHeight:12,color:C.warning},
- actions:{flexDirection:'row',flexWrap:'wrap',gap:6},actionsStack:{flexDirection:'column'},primaryAction:{flex:1,minWidth:124},secondaryAction:{minWidth:92},actionStack:{flex:0,width:'100%',minWidth:0},blockButton:{minWidth:76,minHeight:44,alignItems:'center',justifyContent:'center',paddingHorizontal:10,borderRadius:radii.md,backgroundColor:C.panel2,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line},blockText:{...typography.bodyStrong,color:C.bad},reportButton:{minWidth:76,minHeight:44,alignItems:'center',justifyContent:'center',paddingHorizontal:10,borderRadius:radii.md,backgroundColor:C.panel2,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line},reportText:{...typography.bodyStrong,color:C.warning},pressed:{opacity:.62},
+ actions:{flexDirection:'row',flexWrap:'wrap',gap:6},actionsStack:{flexDirection:'column'},primaryAction:{flex:1,minWidth:124},secondaryAction:{minWidth:92},actionStack:{flex:0,width:'100%',minWidth:0},pressed:{opacity:.62},
 });}

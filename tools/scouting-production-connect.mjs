@@ -97,7 +97,18 @@ if(migrate){
  assert(drain?.phase==='drain' && !drain.gates_passed,'migration_drain_gate');
  const directory=mkdtempSync(join(process.env.RUNNER_TEMP,'scouting-migration-'));
  try{
-  const targets=async()=>(await query("select s.account_id::text as account_id from public.online_game_states s where s.state->'character'->>'id' is not null and (not exists(select 1 from public.account_exploration_v1 e where e.account_id=s.account_id) or not exists(select 1 from public.character_scouting_access_v1 a where a.account_id=s.account_id and a.character_id::text=s.state->'character'->>'id') or exists(select 1 from jsonb_array_elements(coalesce(s.state->'otherCharacters','[]'::jsonb)) parked where not exists(select 1 from public.character_scouting_access_v1 a where a.account_id=s.account_id and a.character_id::text=parked->'character'->>'id'))) order by s.account_id")).map(r=>r.account_id);
+  const targets=async()=>(await query(`select s.account_id::text as account_id
+    from public.online_game_states s where s.state->'character'->>'id' is not null and (
+      not exists(select 1 from public.account_exploration_v1 e where e.account_id=s.account_id)
+      or not exists(select 1 from public.character_scouting_access_v1 a where a.account_id=s.account_id and a.character_id::text=s.state->'character'->>'id')
+      or exists(select 1 from jsonb_array_elements(coalesce(s.state->'otherCharacters','[]'::jsonb)) parked
+        where not exists(select 1 from public.character_scouting_access_v1 a where a.account_id=s.account_id and a.character_id::text=parked->'character'->>'id'))
+      or coalesce((select sum(coalesce((select (skill->>'xp')::bigint
+        from jsonb_array_elements(coalesce(row->'skills','[]'::jsonb)) skill
+        where skill->>'skillId'='exploration' limit 1),0))
+        from jsonb_array_elements(jsonb_build_array(s.state)||coalesce(s.state->'otherCharacters','[]'::jsonb)) row),0)
+        > coalesce((select e.xp from public.account_exploration_v1 e where e.account_id=s.account_id),0)
+    ) order by s.account_id`)).map(r=>r.account_id);
   for(let pass=0;pass<4;pass++){
    const ids=await targets();
    if(ids.length===0)break;
@@ -117,7 +128,7 @@ if(migrate){
   }
   const final=await census();
   assert(Number(final.unmigrated_playable_saves)===0,'migration_incomplete');
-  assert((await targets()).length===0,'migration_roster_access_incomplete');
-  console.log(JSON.stringify({phase:'drain',playableSaves:Number(final.playable_saves),unmigrated:0,missingRosterAccess:0,activated:false}));
+  assert((await targets()).length===0,'migration_roster_or_progress_incomplete');
+  console.log(JSON.stringify({phase:'drain',playableSaves:Number(final.playable_saves),unmigrated:0,missingRosterAccess:0,uncapturedLegacyXp:0,activated:false}));
  }finally{rmSync(directory,{recursive:true,force:true});}
 }

@@ -14,6 +14,8 @@ import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 import {SCOUT_MISSION_COPY} from '../i18n/scouting-missions-review';
 import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {useGameTheme} from '../theme/ThemeContext';
+import {ZoneSceneArtwork} from './ZoneSceneArtwork';
+import {WORLD_ZONES} from '../content/world-map';
 type Props={state:GameState;snapshot:ScoutingSnapshotProjection;available:string[];trainingBusy:boolean;busy:boolean;onSend:(command:ScoutingDispatchCommand)=>void};
 export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy,busy,onSend}:Props){
  const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_MISSION_COPY[language],actionCopy=SCOUT_ACTION_COPY[language];
@@ -23,6 +25,9 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
   ...SPECIAL_SCOUTING_MISSIONS.filter(m=>m.materials.every(r=>ITEMS.some(i=>i.id===r.itemId))&&!snapshot.assignments.some(a=>a.missionId===m.id)).map(m=>({missionId:m.id,name:m.name,routeId:'scout2:'+m.routeId,requiredExplorationLevel:m.level,minimumPenLevel:m.camp,durationMs:m.minutes*60000,costs:{gold:m.gold,materials:{} as Record<string,number>},special:true})),
  ].filter(m=>SCOUT_ROUTES.some(r=>r.id===m.routeId&&r.released)&&snapshot.character.discoveredRouteIds.includes(m.routeId.replace(/^scout2:/,''))&&m.requiredExplorationLevel<=snapshot.account.level&&m.minimumPenLevel<=snapshot.camp.level);
  const mission=missions.find(m=>m.missionId===missionId)??missions[0];
+ const [showMissions,setShowMissions]=useState(false);
+ const regionFor=(routeId:string)=>SCOUT_ROUTES.find(r=>r.id===routeId)?.zoneId;
+ const regionName=(id:string)=>WORLD_ZONES.find(z=>z.id===id)?.name??id;
  const effectiveXp=!!mission&&!mission.special&&earnXp;
  const foodStock=useMemo(()=>{
   const counts:Record<string,number>={};for(const row of [...state.inventory.stacks,...state.bank.stacks])if(row.instanceId===undefined)counts[row.itemId]=(counts[row.itemId]??0)+row.quantity;
@@ -43,8 +48,21 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  const canSend=!!mission&&!!quote?.ok&&quantitiesValid&&team.length>0&&validTeam&&snapshot.camp.active<snapshot.camp.capacity&&(!effectiveXp||!trainingBusy)&&!busy;
  const btn=(label:string,action:()=>void,selected=false,disabled=busy,key=label)=><Pressable key={key} accessibilityRole="button" accessibilityState={{selected,disabled}} onPress={action} disabled={disabled} style={[s.button,{borderColor:selected?C.selectionLine:C.secondaryButtonBorder,backgroundColor:selected?C.selection:C.secondaryButton,opacity:disabled?.5:1}]}><Text style={{color:selected?C.text:C.secondaryButtonText,fontWeight:'700',textAlign:'center'}}>{label}</Text></Pressable>;
  if(!mission)return <Text style={{color:C.muted}}>{copy.none}</Text>;
+ const regionId=regionFor(mission.routeId);
  return <View style={s.root}>
-  <View style={s.row}>{missions.map(m=>btn(m.name,()=>setMission(m.missionId),m.missionId===mission.missionId,busy,m.missionId))}</View>
+  <View style={[s.hero,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
+   {regionId?<View style={[s.panorama,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={regionId}/></View>:null}
+   <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{mission.name}</Text>
+   {regionId?<Text style={[s.meta,{color:C.muted}]}>{regionName(regionId)}</Text>:null}
+  </View>
+  {missions.length>1?<Pressable accessibilityRole="button" accessibilityState={{expanded:showMissions,disabled:busy}} disabled={busy} onPress={()=>setShowMissions(v=>!v)} style={[s.button,{borderColor:C.line,backgroundColor:C.panel,opacity:busy?.5:1}]}><Text style={{color:C.info,fontWeight:'700',textAlign:'center'}}>{scoutingReviewText(language,'Missions')} ({missions.length}) {showMissions?'▴':'▾'}</Text></Pressable>:null}
+  {showMissions?<View style={s.root}>{missions.filter(m=>m.missionId!==mission.missionId).map(m=>{
+   const id=regionFor(m.routeId);
+   return <Pressable key={m.missionId} accessibilityRole="button" accessibilityLabel={m.name} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>{setMission(m.missionId);setShowMissions(false);}} style={[s.option,{borderColor:C.line,backgroundColor:C.panel,opacity:busy?.5:1}]}>
+    {id?<View style={[s.thumb,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={id}/></View>:null}
+    <View style={s.optionText}><Text style={[s.heading,{color:C.text}]}>{m.name}</Text>{id?<Text style={[s.meta,{color:C.muted}]}>{regionName(id)}</Text>:null}</View><Text style={{color:C.info}}>›</Text>
+   </Pressable>;
+  })}</View>:null}
   <View style={[s.costCard,{backgroundColor:C.panel2,borderColor:C.line}]}>
    <Text style={{color:C.muted,fontSize:12}}>{Math.floor(mission.durationMs/3600000)>0?Math.floor(mission.durationMs/3600000)+'h ':''}{Math.floor(mission.durationMs/60000)%60>0?Math.floor(mission.durationMs/60000)%60+'m':''}</Text>
    <Text style={{color:wallet.gold>=mission.costs.gold?C.text:C.bad}}>{copy.gold}: {mission.costs.gold.toLocaleString(language)} · {copy.available}: {wallet.gold.toLocaleString(language)}</Text>
@@ -62,4 +80,4 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
   {!mission.special?<Text style={{color:C.muted,fontSize:12}}>{scoutingReviewText(language,'Rare bonus outcome remains hidden until claim.')}</Text>:null}
  </View>;
 }
-const s=StyleSheet.create({root:{gap:10},costCard:{borderWidth:1,borderRadius:10,padding:10,gap:4},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{minHeight:44,borderWidth:1,borderRadius:8,padding:10,justifyContent:'center',alignItems:'center'},heading:{fontSize:14,fontWeight:'800'},food:{flexDirection:'row',alignItems:'center',gap:8},input:{width:72,minHeight:44,borderWidth:1,borderRadius:8,padding:8,textAlign:'center'}});
+const s=StyleSheet.create({root:{gap:10},hero:{borderWidth:1,borderRadius:10,padding:8,gap:5},panorama:{height:110,borderRadius:8,overflow:'hidden'},meta:{fontSize:12,lineHeight:17},option:{minHeight:58,borderWidth:1,borderRadius:8,padding:6,flexDirection:'row',alignItems:'center',gap:8},thumb:{width:66,height:48,borderRadius:6,overflow:'hidden'},optionText:{flex:1,minWidth:0,gap:2},costCard:{borderWidth:1,borderRadius:10,padding:10,gap:4},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{minHeight:44,borderWidth:1,borderRadius:8,padding:10,justifyContent:'center',alignItems:'center'},heading:{fontSize:14,fontWeight:'800'},food:{flexDirection:'row',alignItems:'center',gap:8},input:{width:72,minHeight:44,borderWidth:1,borderRadius:8,padding:8,textAlign:'center'}});

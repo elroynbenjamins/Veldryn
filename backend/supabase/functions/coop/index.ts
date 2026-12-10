@@ -50616,7 +50616,7 @@ var EQ2_EQUIPMENT_SETS = EQ2_SETS.map((set) => {
     sixPiece: text4(6),
     eightPiece: "",
     tenPiece: "",
-    source: `${set.region} \xB7 Equipment 2.0`,
+    source: set.region,
     accent: set.classId ? CLASS_ICON_ACCENT[set.classId] : palette.accent,
     surface: palette.surface,
     tier: "T" + set.tier,

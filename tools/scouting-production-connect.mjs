@@ -54,17 +54,27 @@ await query(`alter role ${login} login`,false);
 assert(process.env.SCOUTING_PG_ROOT,'pg_operator_dependency');
 const require=createRequire(join(process.env.SCOUTING_PG_ROOT,'package.json'));
 const {Client}=require('pg');
-const client=new Client({connectionString:url,ssl:{ca,rejectUnauthorized:true},connectionTimeoutMillis:10000});
-try{
- await client.connect();
- const identity=(await client.query('select current_user::text as role_name,session_user::text as login_name')).rows[0];
- assert(identity?.role_name===login && identity?.login_name===login,'restricted_login_identity');
- await client.query('begin');
- await client.query('set local role veldryn_scouting_production');
- const delegated=(await client.query('select current_user::text as role_name')).rows[0];
- assert.equal(delegated?.role_name,'veldryn_scouting_production','restricted_role_delegation');
- await client.query('rollback');
-}finally{await client.end().catch(()=>{});}
+let connected=false;
+for(let attempt=1;attempt<=6;attempt++){
+ const client=new Client({connectionString:url,ssl:{ca,rejectUnauthorized:true},connectionTimeoutMillis:10000});
+ try{
+  await client.connect();
+  const identity=(await client.query('select current_user::text as role_name,session_user::text as login_name')).rows[0];
+  assert(identity?.role_name===login && identity?.login_name===login,'restricted_login_identity');
+  await client.query('begin');
+  await client.query('set local role veldryn_scouting_production');
+  const delegated=(await client.query('select current_user::text as role_name')).rows[0];
+  assert.equal(delegated?.role_name,'veldryn_scouting_production','restricted_role_delegation');
+  await client.query('rollback');
+  connected=true;
+  break;
+ }catch(error){
+  if(error?.code!=='28P01'||attempt===6)throw Error('restricted_login_connection_failed');
+  console.log(JSON.stringify({poolerPasswordRefreshAttempt:attempt}));
+  await new Promise(resolve=>setTimeout(resolve,15000));
+ }finally{await client.end().catch(()=>{});}
+}
+assert(connected,'restricted_login_connection_failed');
 const enabled=(await query(`select rolcanlogin from pg_roles where rolname='${login}'`))[0];
 assert(enabled?.rolcanlogin===true,'restricted_login_enable');
 const names=new Set((await request('/secrets')).map(s=>s.name));

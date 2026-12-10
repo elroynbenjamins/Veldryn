@@ -295,6 +295,8 @@ export function queuedActivityPlanningReadiness(state:GameState,activity:QueuedA
   const recipe=processingRecipeDef(activity.targetId),level=state.skills.find(row=>row.skillId===recipe?.skillId)?.level??0;
   if(!state.character)return {ready:false,blocker:'Create a character first.'};
   if(!recipe)return {ready:false,blocker:'Queued processing recipe is no longer available.'};
+  if(recipe.classId&&recipe.classId!==state.character.classId)return {ready:false,blocker:'This recipe belongs to another class.'};
+  if(state.character.level<(recipe.characterLevel??1))return {ready:false,blocker:`Requires character level ${recipe.characterLevel}.`};
   return level>=recipe.level?{ready:true}:{ready:false,blocker:`Requires ${recipe.skillId} level ${recipe.level}.`};
  }
  const recipe=alchemyRecipeDef(activity.targetId),level=state.skills.find(row=>row.skillId==='alchemy')?.level??0;
@@ -302,7 +304,7 @@ export function queuedActivityPlanningReadiness(state:GameState,activity:QueuedA
  if(!recipe)return {ready:false,blocker:'Queued alchemy recipe is no longer available.'};
  return level>=recipe.level?{ready:true}:{ready:false,blocker:`Requires Alchemy level ${recipe.level}.`};
 }
-export function queuedActivityReadiness(state:GameState,activity:QueuedActivity|undefined,allowAutoTravel=true):QueuedActivityReadiness{
+export function queuedActivityReadiness(state:GameState,activity:QueuedActivity|undefined,allowAutoTravel=true,nowMs=Date.now()):QueuedActivityReadiness{
  if(!activity)return {ready:false,blocker:undefined as string|undefined};
  if(!state.character)return {ready:false,blocker:'Create a character first.'};
  const goalIssue=activityQueueGoalIssue(state,activity);
@@ -346,7 +348,7 @@ export function queuedActivityReadiness(state:GameState,activity:QueuedActivity|
   return availability.ready?{ready:true,blocker:undefined}:{ready:false,blocker:availability.reason};
  }
  if(activity.kind==='processing'){
-  const availability=processingAvailability(state,activity.targetId,activity.craftBatchCount??1,true);
+  const availability=processingAvailability(state,activity.targetId,activity.craftBatchCount??1,true,nowMs);
   return availability.ready?{ready:true,blocker:undefined}:{ready:false,blocker:availability.reason};
  }
  const gather=[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId);

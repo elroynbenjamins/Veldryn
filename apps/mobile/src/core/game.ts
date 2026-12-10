@@ -321,7 +321,7 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
  try{
   const prepared=boundaryReview?boundaryReview(JSON.parse(JSON.stringify(state)),{...next},nowMs,previousKind):state;
   if(boundaryReview&&(prepared.activity||prepared.character?.id!==settledCharacter.id||prepared.character?.classTraining))throw Error('queue_boundary_invalid_candidate');
-  const readiness=queuedActivityReadiness(prepared,next,allowAutoTravel);
+  const readiness=queuedActivityReadiness(prepared,next,allowAutoTravel,nowMs);
   if(!readiness.ready)throw new Error(readiness.blocker);
   const destination=activityQueueRegion(next);
   // The previous activity has already been settled before this call. Travel
@@ -373,7 +373,7 @@ function autoAdvanceActivityQueue(state:GameState,nowMs:number,source:ActiveActi
  }
  const next=tryStartNextQueuedActivity(state,nowMs,false,0,true,boundaryReview,source.kind);
  if(next.activity||!state.character.activityQueueCombatRecovery)return next;
- const safeIndex=state.character.activityQueue?.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false).ready)??-1;
+ const safeIndex=state.character.activityQueue?.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false,nowMs).ready)??-1;
  if(safeIndex>=0)return tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,source.kind);
  return source.kind!=='combat'?continueCompletedQueueActivity(next,nowMs,source,reward):next;
 }
@@ -388,7 +388,7 @@ function recoverCombatQueue(state:GameState,nowMs:number,reason:string,boundaryR
  const minimumFood=Math.max(state.settings.stopCombatWhenOutOfFood||rule?.stopIfOutOfFood?1:0,...(rule?.conditions.filter(row=>row.enabled&&row.kind==='food_below').map(row=>row.value+1)??[]));
  state={...state,character:{...state.character,activityQueueCombatRecovery:{needsHealing:reason.toLowerCase().includes('injured'),minimumFood}}};
  const queue=normalizeActivityQueue(state.character!.activityQueue,activityQueueCapacity(state));
- const safeIndex=queue.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false).ready);
+ const safeIndex=queue.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false,nowMs).ready);
  return safeIndex>=0?tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,'combat'):pauseActivityQueue(state,reason);
 }
 function pauseActivityQueue(state:GameState,reason:string){

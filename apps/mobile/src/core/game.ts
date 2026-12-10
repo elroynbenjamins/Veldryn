@@ -1966,9 +1966,13 @@ export function equipNoviceSet(state:GameState):GameState{
   for(const slot of set.slots){
     const id=noviceItemId(set.classId,slot);
     if(equipment[slot]===id)continue;
-    if(combinedQty(next,id)<1)throw new Error(`Missing ${itemDef(id).name} in Inventory or Bank`);
-    const consumed=consumeInventoryThenBank(next,id,1);
-    next={...next,inventory:{...next.inventory,stacks:consumed.inventory},bank:{...next.bank,stacks:consumed.bank}};
+    // Novice items use legacy item-ID custody; never consume a unique copy by type.
+    const hasLegacy=(stacks:ItemStack[])=>stacks.some(row=>row.itemId===id&&row.instanceId===undefined&&row.quantity>0);
+    const pouch=equipmentPouch(next);
+    if(hasLegacy(next.inventory.stacks))next={...next,inventory:{...next.inventory,stacks:consume(next.inventory.stacks,id,1)}};
+    else if(hasLegacy(next.bank.stacks))next={...next,bank:{...next.bank,stacks:consume(next.bank.stacks,id,1)}};
+    else if(hasLegacy(pouch.stacks))next={...next,character:{...next.character!,equipmentPouch:{...pouch,stacks:consume(pouch.stacks,id,1)}}};
+    else throw new Error(`Missing ${itemDef(id).name} in Inventory, Bank or Equipment Pouch`);
     displace(slot);
     equipment[slot]=id;
   }
@@ -1977,7 +1981,7 @@ export function equipNoviceSet(state:GameState):GameState{
   const inv=addBounded(next.inventory.stacks,entitlementStorageCapacity(next,'inventory'),replaced);
   const bank=addBounded(next.bank.stacks,entitlementStorageCapacity(next,'bank'),inv.overflow);
   if(bank.overflow.length)throw new Error('Free Inventory or Bank space for replaced equipment');
-  next={...next,inventory:{...next.inventory,stacks:inv.stacks},bank:{...next.bank,stacks:bank.stacks},character:{...state.character,equipment,equipmentInstanceIds}};
+  next={...next,inventory:{...next.inventory,stacks:inv.stacks},bank:{...next.bank,stacks:bank.stacks},character:{...next.character!,equipment,equipmentInstanceIds}};
   if(auditCraftedGearOwnership(next).problems.length)throw new Error('Equipment identity conflict after set swap');
   next.character!.currentHp=Math.min(state.character.currentHp,effectiveStats(next).hp);
   return refreshQuests(next);

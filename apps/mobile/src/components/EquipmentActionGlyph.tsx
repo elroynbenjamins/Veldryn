@@ -25,6 +25,6 @@ const footerGlyphLines:Record<FooterGlyph,GlyphLine[]>={
  salvage:[[4,20,13,11],[7,22,16,13],[4,20,7,22],[9,7,14,2],[14,2,22,10],[22,10,17,15],[17,15,9,7]]
 };
 export function EquipmentActionGlyph({name,color}:{name:FooterGlyph;color:string}){
- return <View style={{width:24,height:24}}>{footerGlyphLines[name].map(([x1,y1,x2,y2],i)=>{const dx=x2-x1,dy=y2-y1,length=Math.hypot(dx,dy);return <View key={i} style={{position:'absolute',width:length,height:1.8,borderRadius:1,backgroundColor:color,left:(x1+x2-length)/2,top:(y1+y2-1.8)/2,transform:[{rotate:`${Math.atan2(dy,dx)*180/Math.PI}deg`}]}}/>})}</View>;
+ return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{width:24,height:24}}>{footerGlyphLines[name].map(([x1,y1,x2,y2],i)=>{const dx=x2-x1,dy=y2-y1,length=Math.hypot(dx,dy);return <View key={i} style={{position:'absolute',width:length,height:1.8,borderRadius:1,backgroundColor:color,left:(x1+x2-length)/2,top:(y1+y2-1.8)/2,transform:[{rotate:`${Math.atan2(dy,dx)*180/Math.PI}deg`}]}}/>})}</View>;
 }
 

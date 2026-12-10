@@ -1,13 +1,15 @@
 /** Versioned, server-compiled subset of authored Skills 2.0 for the compact
  * idle and story engines. Direct and periodic damage/restoration, and encounter shields.
- * No claim that all buff/debuff effects, resource spends, reactive passives or capstones run
+ * Includes bounded damage modifiers and explicitly interruptible story casts.
+ * No claim that all status effects, resource spends, reactive passives or capstones run
  * here; production activation remains off until those mechanics are ready. */
 import {treeDamageMultiplierV2,type TreeDamageChannelsV2,type TreeDamageChannelV2} from './stat-tree-stat-projection-v2';
 import type {ClassId} from './types';
 const VERSION='compact-direct-skills-v2-20261210' as const;
 export type CompactDamageV2={coeff:number;channel:TreeDamageChannelV2};
 export type CompactDotV2=CompactDamageV2&{durationMs:number;tickMs:number};
-export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;damage:readonly CompactDamageV2[];dots?:readonly CompactDotV2[]};
+export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_taken';value:number;durationMs:number};
+export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;damage:readonly CompactDamageV2[];dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true};
 export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
 export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[]};
 export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;selectedIds:readonly string[];unresolved:readonly string[]};
@@ -19,7 +21,9 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  if(!profile||profile.version!==VERSION||profile.classId!==classId||!Array.isArray(profile.direct)||profile.direct.length>3||!Array.isArray(profile.selectedIds)||profile.selectedIds.length>3||new Set(profile.selectedIds).size!==profile.selectedIds.length||!profile.selectedIds.every(safeId)||!Array.isArray(profile.unresolved)||profile.unresolved.length>32||!profile.unresolved.every(x=>typeof x==='string'&&x.length<=160))throw Error('invalid_compact_skill_profile');
  if(new Set(profile.direct.map(x=>x.id)).size!==profile.direct.length)throw Error('invalid_compact_skill_profile');
  for(const s of profile.direct){
-  if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||!Number.isFinite(s.priority)||!Array.isArray(s.damage)||(!s.damage.length&&!s.dots?.length)||s.damage.length>8||s.damage.some((e:CompactDamageV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)))throw Error('invalid_compact_skill_profile');
+  if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||!Number.isFinite(s.priority)||!Array.isArray(s.damage)||(!s.damage.length&&!s.dots?.length&&!s.modifiers?.length&&!s.interrupt)||s.damage.length>8||s.damage.some((e:CompactDamageV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)))throw Error('invalid_compact_skill_profile');
+  if(s.interrupt!==undefined&&s.interrupt!==true||s.interruptOnly!==undefined&&(s.interruptOnly!==true||s.interrupt!==true))throw Error('invalid_compact_interrupt');
+  if(s.modifiers!==undefined&&(!Array.isArray(s.modifiers)||s.modifiers.length>8||s.modifiers.some((e:CompactModifierV2)=>!['self','enemy'].includes(e.subject)||!['damage_done','damage_taken'].includes(e.tag)||!Number.isFinite(e.value)||Math.abs(e.value)>.5||!Number.isSafeInteger(e.durationMs)||e.durationMs<500||e.durationMs>60000)))throw Error('invalid_compact_modifier');
   if(s.dots!==undefined&&(!Array.isArray(s.dots)||s.dots.length>8||s.dots.some((e:CompactDotV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||!validTiming(e.durationMs,e.tickMs))))throw Error('invalid_compact_dot');
  }
  if(profile.timedSupport!==undefined&&profile.timedSupport!==true)throw Error('invalid_compact_support_profile');
@@ -33,8 +37,8 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
 }
 /** Pick only selected, ready skills; stable ordering even after JSON reload.
  * Hunt callers use the elapsed encounter clock, story callers the fight clock. */
-export function compactReadySkillV2(profile:CompactSkillProfileV2,readyAt:ReadonlyMap<string,number>,nowMs:number){
- return [...profile.direct].sort((a,b)=>b.priority-a.priority||a.id.localeCompare(b.id)).find(s=>nowMs+1e-6>=(readyAt.get(s.id)??0));
+export function compactReadySkillV2(profile:CompactSkillProfileV2,readyAt:ReadonlyMap<string,number>,nowMs:number,targetCasting=false){
+ return [...profile.direct].sort((a,b)=>b.priority-a.priority||a.id.localeCompare(b.id)).find(s=>(!s.interruptOnly||targetCasting)&&nowMs+1e-6>=(readyAt.get(s.id)??0));
 }
 /** Replace one basic swing, do not append another free attack. The existing
  * compact baseline corresponds to the launch kit's .70 basic coefficient.
@@ -148,4 +152,27 @@ export function compactStoreSupportV2(state:CompactTimedSupportStateV2,response:
   if(amount>0){if(old)old.remaining+=amount;else state.shields.push({id:response.skill.id,name:response.skill.name,remaining:amount});}
  }
  compactApplyPeriodicV2(state.hots,response.hots);
+}
+
+/** Only damage_done and damage_taken are translated in the compact lane.
+ * Recast refreshes the same source and effect; distinct sources combine.
+ * The per-lane cap is a compact balance guard, not a new global V2 policy. */
+export type CompactActiveModifierV2=CompactModifierV2&{id:string;index:number;startsAtMs:number;endsAtMs:number};
+export function compactApplyModifiersV2(active:CompactActiveModifierV2[],skill:CompactSkillV2,atMs:number,landed:boolean){
+ for(let i=active.length-1;i>=0;i--)if(active[i].endsAtMs<=atMs)active.splice(i,1);
+ for(const [index,e] of (skill.modifiers??[]).entries()){
+  if(e.subject==='enemy'&&!landed)continue;
+  const old=active.findIndex(m=>m.id===skill.id&&m.index===index);
+  if(old>=0)active.splice(old,1);
+  active.push({...e,id:skill.id,index,startsAtMs:atMs,endsAtMs:atMs+e.durationMs});
+ }
+}
+export function compactDamageModifierV2(active:readonly CompactActiveModifierV2[],atMs:number,lane:'outgoing'|'incoming'){
+ const sum=active.filter(e=>e.startsAtMs<=atMs&&atMs<e.endsAtMs&&(lane==='outgoing'?(e.subject==='self'&&e.tag==='damage_done'||e.subject==='enemy'&&e.tag==='damage_taken'):(e.subject==='self'&&e.tag==='damage_taken'||e.subject==='enemy'&&e.tag==='damage_done'))).reduce((n,e)=>n+e.value,0);
+ return 1+Math.max(-.30,Math.min(.30,sum));
+}
+/** Require a real authored casting window. Basic swings, phase transitions
+ * and enrage cannot be interrupted. */
+export function compactInterruptWindowV2(strike:{interruptible?:boolean;telegraphMs:number},strikeAtMs:number,atMs:number){
+ return strike.interruptible===true&&strike.telegraphMs>0&&atMs>=strikeAtMs-strike.telegraphMs&&atMs<strikeAtMs;
 }

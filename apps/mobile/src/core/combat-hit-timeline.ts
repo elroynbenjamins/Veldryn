@@ -85,7 +85,7 @@ export function regionalHuntHits(plan:RegionalHuntPlan,input:{monsterDamage:numb
   const hits:HuntHit[]=plan.strikes.map((strike,index)=>({
     fraction:Math.min(1,strike.atSeconds/plan.cycleSeconds),
     actor:strike.actor,
-    damage:strike.actor==='enemy'?Math.max(0,input.monsterDamage)/attacks:strike.damage,
+    damage:strike.actor==='enemy'?Math.max(0,input.monsterDamage)/attacks*(strike.incomingScale??1):strike.damage,
     healing:0,
     critical:strike.critical,
     ...(strike.missed?{missed:true}:{}),

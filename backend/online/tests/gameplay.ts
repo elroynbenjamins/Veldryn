@@ -368,6 +368,10 @@ function verifiedGameplaySkillSelection(){
  assert.ok(compileGameplayCompactSkillsV2('HEXWEAVER',1,thread).direct.some(a=>a.dots?.length),'authored Black Thread periodic effect is compiled');
  const sunthread={...dawn,activeSkills:[{skillId:'v2:skill:dawnkeeper:sunthread',variantId:'v2:skill:dawnkeeper:sunthread:golden_thread'}]};
  assert.ok(compileGameplayCompactSkillsV2('DAWNKEEPER',1,sunthread).support?.some(a=>a.effects.some(e=>e.kind==='hot')),'authored Sunthread restoration ticks are compiled');
+ const crush={...early,activeSkills:[{skillId:'v2:skill:ravager:crush_guard',variantId:'v2:skill:ravager:crush_guard:shatter'}]};
+ assert.ok(compileGameplayCompactSkillsV2('RAVAGER',1,crush).direct.some(a=>a.modifiers?.some(m=>m.subject==='enemy'&&m.tag==='damage_taken')),'authored Crush Guard vulnerability is compiled');
+ const nullScript={...early,activeSkills:[{skillId:'v2:skill:hexweaver:null_script',variantId:'v2:skill:hexweaver:null_script:silence_script'}]};
+ assert.ok(compileGameplayCompactSkillsV2('HEXWEAVER',1,nullScript).direct.some(a=>a.interrupt&&a.interruptOnly),'authored Null Script retains its casting condition');
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function main(){

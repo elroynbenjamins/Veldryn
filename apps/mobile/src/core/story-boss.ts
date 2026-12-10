@@ -2,12 +2,12 @@ import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
-import {assertCompactSkillsV2,compactReadySkillV2,compactStrikeScaleV2,resolveCompactSupportV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactSkillsV2,compactReadySkillV2,compactStrikeScaleV2,resolveCompactSupportV2,compactDotEntriesV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
 import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
 export type StoryBossEventType=
-  'battle_start'|'player_hit'|'player_miss'|'boss_hit'|'boss_miss'|'telegraph'|'phase'|'heal'|'class_skill'|'victory'|'defeat';
+  'battle_start'|'player_hit'|'player_miss'|'boss_hit'|'boss_miss'|'telegraph'|'phase'|'heal'|'class_skill'|'interrupt'|'victory'|'defeat';
 
 export interface StoryBossEvent{
   atMs:number;
@@ -165,7 +165,7 @@ export function classSkillDamageShare(classId:string):number{
 
 /** One boss strike in the fixed rotation: every sixth attack is the collapse,
  * every other third attack is the heavy strike, the rest are basic strikes. */
-export interface StoryBossStrike{id:string;label:string;coeff:number;telegraphMs:number;damageChannel?:TreeDamageChannel}
+export interface StoryBossStrike{id:string;label:string;coeff:number;telegraphMs:number;damageChannel?:TreeDamageChannel;interruptible?:boolean}
 /** A solo boss on the 2.0 story-boss engine. Stats use the compact monster scale. */
 export interface StoryBossEncounter{
   id:string;name:string;level:number;hp:number;attack:number;defense:number;
@@ -192,7 +192,7 @@ export function fallenKnightEncounter():StoryBossEncounter{
     secondary:regionalEnemySecondaryStats(monster),maxDurationMs:FALLEN_KNIGHT_MAX_DURATION_MS,phase2At:.65,phase3At:.30,
     pressure:classPressure(kit=>kit.pressure??1),resilience:classPressure(kit=>kit.resilience??1),
     basic:{id:'FALLEN_SLASH',label:'Fallen Slash',coeff:1,telegraphMs:0},
-    heavy:{id:'OATHBREAKER',label:'Oathbreaker',coeff:1.62,telegraphMs:900},
+    heavy:{id:'OATHBREAKER',label:'Oathbreaker',coeff:1.62,telegraphMs:900,interruptible:true},
     collapse:{id:'OATHGLASS_COLLAPSE',label:'Oathglass Collapse',coeff:1.38,telegraphMs:1250,damageChannel:'arcane'},
     text:{start:'The Fallen Knight raises the oathglass blade.',
       phase2Id:'OATHGLASS_WARD',phase2Telegraph:'Oathglass Ward forming',phase2Label:'PHASE II · Oathglass Ward',
@@ -217,7 +217,7 @@ export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
   pressure:{IRONWARDEN:5.5569,BASTION:5.6375,DREADGUARD:4.9251,WAYFINDER:0.5461,RAVAGER:0.5351,HEXWEAVER:0.735,KNIFE_DANCER:0.5791,DAWNKEEPER:4.18,STONECALLER:2.523},
   resilience:{IRONWARDEN:0.9692,BASTION:1.01,DREADGUARD:1.0271,WAYFINDER:1.65,RAVAGER:1.7914,HEXWEAVER:1.7177,KNIFE_DANCER:1.845,DAWNKEEPER:1.357,STONECALLER:1.3453},
   basic:{id:'TYRANT_STRIKE',label:'Tyrant Strike',coeff:1,telegraphMs:0},
-  heavy:{id:'TYRANT_CHARGE',label:'Tyrant Charge',coeff:1.62,telegraphMs:900},
+  heavy:{id:'TYRANT_CHARGE',label:'Tyrant Charge',coeff:1.62,telegraphMs:900,interruptible:true},
   collapse:{id:'SOLAR_PILLAR',label:'Solar Pillar',coeff:1.38,telegraphMs:1250,damageChannel:'fire'},
   text:{start:'The Sand Tyrant rises from the dunes.',
     phase2Id:'CROWN_OF_PILLARS',phase2Telegraph:'Crown of Pillars rising',phase2Label:'PHASE II · Crown of Pillars',
@@ -252,7 +252,7 @@ export const FROST_WYRM_ENCOUNTER:StoryBossEncounter={
   pressure:{IRONWARDEN:3.827,BASTION:4.233,DREADGUARD:3.8,WAYFINDER:.3086,RAVAGER:.2968,HEXWEAVER:.3268,KNIFE_DANCER:.311,DAWNKEEPER:3.05,STONECALLER:1.75},
   resilience:{IRONWARDEN:.88,BASTION:.79,DREADGUARD:.68,WAYFINDER:1.571,RAVAGER:1.551,HEXWEAVER:1.526,KNIFE_DANCER:1.714,DAWNKEEPER:.82,STONECALLER:.82},
   basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
-  heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900},
+  heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900,interruptible:true},
   collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250,damageChannel:'ice'},
   text:{start:'The Frost Wyrm uncoils from the Wyrmspine roost.',
     phase2Id:'AIRBORNE_HUNT',phase2Telegraph:'The Wyrm takes to the air',phase2Label:'PHASE II · Airborne Hunt',
@@ -269,7 +269,7 @@ export const FROST_WYRM_LAUNCH60_CALIBRATION_CANDIDATE:StoryBossEncounter={
   pressure:{IRONWARDEN:4.2097,BASTION:4.0213,DREADGUARD:3.108,WAYFINDER:0.3163,RAVAGER:0.3116,HEXWEAVER:0.3431,KNIFE_DANCER:0.3266,DAWNKEEPER:3.1567,STONECALLER:1.5604},
   resilience:{IRONWARDEN:0.704,BASTION:0.79,DREADGUARD:0.736,WAYFINDER:1.4924,RAVAGER:1.4734,HEXWEAVER:1.4497,KNIFE_DANCER:1.714,DAWNKEEPER:0.7534,STONECALLER:0.8938},
   basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
-  heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900},
+  heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900,interruptible:true},
   collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250,damageChannel:'ice'},
   text:{start:'The Frost Wyrm uncoils from the Wyrmspine roost.',
     phase2Id:'AIRBORNE_HUNT',phase2Telegraph:'The Wyrm takes to the air',phase2Label:'PHASE II · Airborne Hunt',
@@ -300,6 +300,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   const compactSupportReady:CompactSupportCooldownsV2={};
   const timedSupport:CompactTimedSupportStateV2={shields:[],hots:[]};
   const compactDots:CompactPeriodicV2[]=[];
+  const compactModifiers:CompactActiveModifierV2[]=[];
+  let interruptedBossAttack=0;
   const classAbility=!compactSkills&&classId?HUNT_CLASS_TECHNIQUES[classId]:undefined;
   const classRank=Number.isFinite(player.classSkillLevel)?Math.max(1,Math.min(100,Math.floor(player.classSkillLevel!))):1;
   const classScale=1+.3*(classRank-1)/99;
@@ -369,7 +371,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       }else{
         const tick=compactPopTickV2(compactDots,now)!;
         const gate=mode==='story'&&phase===1?phase2GateHp:mode==='story'&&phase===2?phase3GateHp:0;
-        const amount=Math.min(bossHp-gate,Math.max(1,Math.round(tick.amount*(now<phaseWardUntilMs?.86+.14*treePenetration:1))));
+        const amount=Math.min(bossHp-gate,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(compactModifiers,now,'outgoing')*(now<phaseWardUntilMs?.86+.14*treePenetration:1))));
         if(amount>0){bossHp-=amount;push({atMs:now,type:'player_hit',label:tick.name,abilityId:tick.id,skillKind:'damage',amount});}
         if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
         else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
@@ -378,7 +380,9 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
     }
     if(nextPlayerAt<=nextBossAt){
       now=nextPlayerAt;
-      const selected=compactSkills?compactReadySkillV2(compactSkills,compactReadyAt,now):undefined;
+      const upcoming=bossAttackCount+1,upcomingStrike=upcoming%6===0?boss.collapse:upcoming%3===0?boss.heavy:boss.basic;
+      const targetCasting=interruptedBossAttack!==upcoming&&compactInterruptWindowV2(upcomingStrike,nextBossAt,now);
+      const selected=compactSkills?compactReadySkillV2(compactSkills,compactReadyAt,now,targetCasting):undefined;
       if(selected)compactReadyAt.set(selected.id,now+selected.cooldownMs);
       const hit=random01(seed,rngIndex++)<=playerHitChance;
       if(!hit){
@@ -391,7 +395,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         // pool is what drives its strikes. See CLASS_COMBAT_SCALING.
         const base=Math.max(1,player.power*38+(player.offense??player.attack)*14-monster.defense*(1-armorBreak)*(1-treePenetration)*15);
         const offensive=!!classAbility&&now>=nextClassReadyAtMs&&!kit?.guard&&!kit?.heal;
-        const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1)/bossResilience;
+        const strikeDamage=base*variance*player.damageMultiplier*(1+hexPower)*bossWard*(critical?player.critMultiplier:1)/bossResilience*compactDamageModifierV2(compactModifiers,now,'outgoing');
         const resolve=(raw:number)=>{
           let nextBossHp=Math.max(0,bossHp-Math.max(1,Math.round(raw)));
           if(mode==='story'&&phase===1&&nextBossHp<=phase2GateHp)nextBossHp=Math.max(1,phase2GateHp);
@@ -408,6 +412,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         // A DoT snapshots the noncritical, pre-phase-ward strike basis;
         // phase ward is evaluated at the real tick, not twice at cast.
         if(selected&&bossHp>0)compactApplyPeriodicV2(compactDots,compactDotEntriesV2(selected,now,base*player.damageMultiplier*(1+hexPower)*plainStrikeScale/bossResilience,player.treeDamageChannels,ap));
+        if(selected?.interrupt&&targetCasting&&bossHp>0){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});}
         // A skill strike is its own hit: offensive classes on cooldown, defensive
         // classes on the first landed strike after their guard or heal.
         if((offensive||skillStrikePending)&&bossHp>0&&skillStrikeCoeff>0){
@@ -419,6 +424,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
         else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
       }
+      if(selected)compactApplyModifiersV2(compactModifiers,selected,now,hit);
       nextPlayerAt+=playerAttackIntervalMs;
       continue;
     }
@@ -429,6 +435,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
     const strike=bossAttackCount%6===0?boss.collapse:bossAttackCount%3===0?boss.heavy:boss.basic;
     const abilityId=strike.id,label=strike.label,coeff=strike.coeff,telegraph=strike.telegraphMs;
     if(telegraph)push({atMs:Math.max(0,now-telegraph),type:'telegraph',label:`${label} incoming`,abilityId});
+    if(interruptedBossAttack===bossAttackCount){nextBossAt+=attackInterval;continue;}
 
     const bossAccuracy=clamp(bossSecondary.accuracy+(phase===3?.025:0),.55,.99);
     const bossHitChance=clamp(bossAccuracy-player.evasion,.55,.99);
@@ -440,7 +447,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       const variance=.95+random01(seed,rngIndex++)*.10;
       const raw=monster.attack*.29+monster.level*.14;
       const phaseDamage=phase===3?1.18:phase===2?1.06:1;
-      const incoming=Math.max(1,Math.round(raw*(1-mitigation(player.defense))*coeff*phaseDamage*variance*player.incomingDamageMultiplier*(kit?.pressure??1)*(critical?bossSecondary.critMultiplier:1)*treeIncoming(strike.damageChannel??'physical')));
+      const incoming=Math.max(1,Math.round(raw*(1-mitigation(player.defense))*coeff*phaseDamage*variance*player.incomingDamageMultiplier*(kit?.pressure??1)*(critical?bossSecondary.critMultiplier:1)*treeIncoming(strike.damageChannel??'physical')*compactDamageModifierV2(compactModifiers,now,'incoming')));
       let amount=incoming,prevented=0,restored=0;
       const defensive=!!classAbility&&now>=nextClassReadyAtMs&&!!(kit?.guard||kit?.heal);
       // Existing mitigation applies first; an active class guard protects one

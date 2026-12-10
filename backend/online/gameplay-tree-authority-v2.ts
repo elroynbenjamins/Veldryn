@@ -12,7 +12,7 @@ import {validateBuildV2} from '../src/server/combat/v2/build-contract';
 import {CLASS_NAMES_V2,serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
 import {launchPlayer} from '../src/server/combat/content/launch-combat';
 import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
-import {COMPACT_SKILL_VERSION_V2,assertCompactSkillsV2,type CompactSkillProfileV2,type CompactSkillV2,type CompactDotV2,type CompactSupportSkillV2,type CompactSupportEffectV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactSkillsV2,type CompactSkillProfileV2,type CompactSkillV2,type CompactDotV2,type CompactModifierV2,type CompactSupportSkillV2,type CompactSupportEffectV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import type {TreeDamageChannelV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 
 export const GAMEPLAY_TREE_CAPS_V2:Readonly<Record<string,number>>=Object.freeze({"physicalDamageBps":1500,"critChanceBps":1000,"accuracyFlat":84,"evasionFlat":210,"hasteBps":1000,"defenseBps":1600,"maxHpBps":1800,"healingPowerBps":1800,"shieldStrengthBps":1500,"wardBps":600,"fireDamageBps":1500,"fireResistanceBps":1200,"iceDamageBps":1500,"iceResistanceBps":1200,"shadowDamageBps":1500,"shadowResistanceBps":1200,"arcaneDamageBps":1500,"arcaneResistanceBps":1200,"natureDamageBps":1500,"natureResistanceBps":1200,"attackFlat":100,"defenseFlat":200,"maxHpFlat":500,"healingPowerFlat":100,"damageReductionBps":800,"retaliationBps":1200,"critDamageBps":3000,"penetrationBps":2000});
@@ -50,21 +50,29 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
  const direct:CompactSkillV2[]=[],support:CompactSupportSkillV2[]=[],unresolved:string[]=[];
  const channels=new Set(['physical','fire','ice','shadow','arcane','nature']);
  for(const a of actor.abilities){
-  const eligible=(a.aiCondition===undefined||a.aiCondition==='always')&&['current_target','all_enemies','random_enemy'].includes(a.target);
-  const damage=a.effects.flatMap(e=>e.kind==='damage'&&(!e.target||['current_target','all_enemies','random_enemy'].includes(e.target))&&typeof e.coeff==='number'&&e.coeff>0&&channels.has(e.damageType??'physical')?[{coeff:e.coeff,channel:(e.damageType??'physical') as TreeDamageChannelV2}]:[]);
-  const dots:CompactDotV2[]=a.effects.flatMap(e=>e.kind==='dot'&&(!e.target||['current_target','all_enemies','random_enemy'].includes(e.target))&&typeof e.coeff==='number'&&e.coeff>0&&channels.has(e.damageType??'physical')?[{coeff:e.coeff,channel:(e.damageType??'physical') as TreeDamageChannelV2,durationMs:e.durationMs??3000,tickMs:e.tickMs??1000}]:[]);
-  const condition=a.aiCondition===undefined||a.aiCondition==='always'?'always':a.aiCondition==='self_below_50'||a.aiCondition==='ally_below_50'||a.aiCondition==='ally_below_50_or_dot'?'below50':a.aiCondition==='ally_below_80'?'below80':a.aiCondition==='ally_below_80_or_targeted'?'threatened':undefined;
+  const enemyTargets=['current_target','all_enemies','random_enemy','interruptible_casting_enemy'];
   const allyTargets=['self','lowest_hp_ally','lowest_hp_ally_with_dot','two_lowest_hp_allies','all_allies','threatened_ally'];
+  const interrupt=a.effects.some(e=>e.kind==='interrupt'&&enemyTargets.includes(e.target??a.target));
+  const interruptOnly=interrupt&&(a.aiCondition==='target_casting'||a.target==='interruptible_casting_enemy');
+  const eligible=(a.aiCondition===undefined||a.aiCondition==='always'||interruptOnly)&&enemyTargets.includes(a.target);
+  const damage=a.effects.flatMap(e=>e.kind==='damage'&&(!e.target||enemyTargets.includes(e.target))&&typeof e.coeff==='number'&&e.coeff>0&&channels.has(e.damageType??'physical')?[{coeff:e.coeff,channel:(e.damageType??'physical') as TreeDamageChannelV2}]:[]);
+  const dots:CompactDotV2[]=a.effects.flatMap(e=>e.kind==='dot'&&(!e.target||enemyTargets.includes(e.target))&&typeof e.coeff==='number'&&e.coeff>0&&channels.has(e.damageType??'physical')?[{coeff:e.coeff,channel:(e.damageType??'physical') as TreeDamageChannelV2,durationMs:e.durationMs??3000,tickMs:e.tickMs??1000}]:[]);
+  const condition=a.aiCondition===undefined||a.aiCondition==='always'?'always':a.aiCondition==='self_below_50'||a.aiCondition==='ally_below_50'||a.aiCondition==='ally_below_50_or_dot'?'below50':a.aiCondition==='ally_below_80'?'below80':a.aiCondition==='ally_below_80_or_targeted'?'threatened':undefined;
+  const modifiers:CompactModifierV2[]=a.effects.flatMap(e=>{
+   const target=e.target??a.target,subject=allyTargets.includes(target)?'self':enemyTargets.includes(target)?'enemy':undefined;
+   if((e.kind!=='buff'&&e.kind!=='debuff')||!subject||e.tag!=='damage_done'&&e.tag!=='damage_taken'||typeof e.value!=='number'||typeof e.durationMs!=='number')return [];
+   return [{subject,tag:e.tag,value:e.value,durationMs:e.durationMs}];
+  });
   const effects:CompactSupportEffectV2[]=a.effects.flatMap(e=>{
    if((e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||!allyTargets.includes(e.target??a.target)||typeof e.coeff!=='number'||e.coeff<=0)return [];
    const belowHpPct=e.kind==='heal'?e.healBelowHpPct:e.shieldBelowHpPct,bonus=e.kind==='heal'?e.healBonus:e.shieldBonus;
    return [{kind:e.kind,coeff:e.coeff,...(e.kind==='hot'?{durationMs:e.durationMs??3000,tickMs:e.tickMs??1000}:{}),...(belowHpPct===undefined?{}:{belowHpPct}),...(bonus===undefined?{}:{bonus})}];
   });
-  const directEligible=eligible&&(damage.length>0||dots.length>0);
+  const directEligible=eligible&&(damage.length>0||dots.length>0||interrupt||modifiers.length>0)||condition==='always'&&modifiers.length>0&&!effects.length;
   const supportEligible=!directEligible&&condition!==undefined&&effects.length>0&&!a.effects.some(e=>e.kind==='damage'||e.kind==='dot');
-  if(directEligible)direct.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,damage,...(dots.length?{dots}:{} )});
+  if(directEligible)direct.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,damage,...(dots.length?{dots}:{}),...(modifiers.length?{modifiers}:{}),...(interrupt?{interrupt:true as const}:{}),...(interruptOnly?{interruptOnly:true as const}:{})});
   if(supportEligible)support.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,condition:condition!,effects});
-  if((!directEligible&&!supportEligible)||a.effects.some(e=>(directEligible?e.kind!=='damage'&&e.kind!=='dot':e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||e.flat||e.executeBonus||e.lifestealPct||e.penetrationPct||e.bonusVsDebuffed||e.consumeOwnedDotFraction||e.additionalExecuteBonus||e.shieldReflectPct)||a.combatV2||a.castTimeMs>0||a.aiCondition==='ally_below_50_or_dot')unresolved.push(a.id);
+  if((!directEligible&&!supportEligible)||a.effects.some(e=>(directEligible?e.kind!=='damage'&&e.kind!=='dot'&&!(e.kind==='interrupt'&&interrupt)&&!((e.kind==='buff'||e.kind==='debuff')&&(e.tag==='damage_done'||e.tag==='damage_taken')&&modifiers.some(m=>m.tag===e.tag&&m.value===e.value&&m.durationMs===e.durationMs)):e.kind!=='heal'&&e.kind!=='shield'&&e.kind!=='hot')||e.flat||e.executeBonus||e.lifestealPct||e.penetrationPct||e.bonusVsDebuffed||e.consumeOwnedDotFraction||e.additionalExecuteBonus||e.shieldReflectPct)||a.combatV2||a.castTimeMs>0||a.aiCondition==='ally_below_50_or_dot')unresolved.push(a.id);
  }
  if(selected.specializationId)unresolved.push('specialization_stat_projection');
  if(Object.keys(selected.talentRanks).length)unresolved.push('talent_runtime');

@@ -62,6 +62,7 @@ function storyBossReplayCues(battle:StoryBossBattleResult,playerName:string):Reg
   const amount=event.amount===undefined?undefined:Number(event.amount.toFixed(2));
   if(event.type==='phase')important.push({atMs:event.atMs,type:'phase',actorName:battle.bossName,abilityName:event.label});
   else if(event.type==='telegraph')important.push({atMs:event.atMs,type:'cast',actorName:battle.bossName,targetName:playerName,abilityName:event.label.replace(/ incoming$/,'')});
+  else if(event.type==='interrupt')important.push({atMs:event.atMs,type:'interrupt',actorName:playerName,targetName:battle.bossName,abilityName:event.label});
   else if(event.type==='victory')important.push({atMs:event.atMs,type:'victory'});
   else if(event.type==='defeat')important.push({atMs:event.atMs,type:'wipe'});
   else if(event.type==='boss_hit'&&amount!==undefined)actions.push({atMs:event.atMs,type:'damage',actorName:battle.bossName,targetName:playerName,abilityName:event.label,amount,...(event.critical?{critical:true}:{})});

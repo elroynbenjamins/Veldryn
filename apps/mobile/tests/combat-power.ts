@@ -6,7 +6,7 @@ import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTree
 import {equipmentScreenModel} from '../src/core/equipment-screen';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactAbsorbShieldsV2,compactStoreSupportV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 
 const oldSplit=redistributeCompanionCombatPower(7500,2500);
@@ -225,3 +225,21 @@ equal(compactPopTickV2(restoredTimed.hots,1999),undefined,'HoT cannot heal befor
 equal(compactPopTickV2(restoredTimed.hots,2000)?.amount,10,'HoT has actual scheduled restorative output');
 equal(compactPopTickV2(restoredTimed.hots,2000),undefined,'same elapsed tick cannot be consumed twice');
 console.log('PASS timed skill refresh, exact enemy HP, persisted shield absorption and periodic recovery');
+
+const modSkill:CompactSkillV2={...directProfile.direct[0],modifiers:[{subject:'enemy',tag:'damage_done',value:-.1,durationMs:5000},{subject:'enemy',tag:'damage_taken',value:.2,durationMs:5000}]};
+const activeModifiers:CompactActiveModifierV2[]=[];
+compactApplyModifiersV2(activeModifiers,modSkill,1000,false);
+equal(activeModifiers.length,0,'a missed cast does not debuff an enemy');
+compactApplyModifiersV2(activeModifiers,modSkill,1000,true);
+equal(compactDamageModifierV2(activeModifiers,1500,'outgoing'),1.2,'target vulnerability modifies actual outgoing damage');
+equal(compactDamageModifierV2(activeModifiers,1500,'incoming'),.9,'enemy weakening reduces actual incoming damage');
+compactApplyModifiersV2(activeModifiers,modSkill,2000,true);
+equal(activeModifiers.length,2,'recast refreshes rather than stacking the same modifier');
+equal(compactDamageModifierV2(activeModifiers,7000,'outgoing'),1,'modifier expires exactly on schedule');
+const modPlan=regionalHuntPlan({...huntOptions,compactSkills:{...directProfile,direct:[modSkill]}});
+ok(modPlan.cycleSeconds<=directPlan.cycleSeconds,'vulnerability improves real hunt cadence');
+ok(modPlan.strikes.some(x=>x.actor==='enemy'&&x.incomingScale===.9),'weakening changes an actual monster swing');
+ok(compactInterruptWindowV2({interruptible:true,telegraphMs:900},5000,4500),'real casting window is interruptible');
+equal(compactInterruptWindowV2({telegraphMs:900},5000,4500),false,'unmarked cast is immune');
+equal(compactInterruptWindowV2({interruptible:true,telegraphMs:900},5000,5000),false,'interrupt cannot cancel a completed cast');
+console.log('PASS compact modifier refresh and expiration, hunt damage lanes and explicit interrupt windows');

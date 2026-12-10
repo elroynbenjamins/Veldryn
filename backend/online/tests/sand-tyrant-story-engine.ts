@@ -240,6 +240,12 @@ async function main(){
  const hotProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',45,periodicSelection);
  const hotBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...healer,compactSkills:hotProfile},'compact-hot');
  assert.ok(hotBattle.events.some(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId?.startsWith('DK_HOT')&&(e.amount??0)>0),'periodic healing executes in the story engine');
+ const interruptSelection={specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:null_script',variantId:'v2:skill:hexweaver:null_script:silence_script'}],talentRanks:{},signaturePassiveIds:[]};
+ const interruptProfile=compileGameplayCompactSkillsV2('HEXWEAVER',45,interruptSelection);
+ const interrupter={...durable,classId:'HEXWEAVER',haste:.5,actionSpeedMultiplier:2,compactSkills:interruptProfile};
+ const interruptBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,interrupter,'compact-interrupt');
+ assert.ok(interruptBattle.events.some(e=>e.type==='interrupt'&&e.abilityId?.startsWith('HX_NULL')),'selected interrupt executes during actual eligible boss cast');
+ assert.ok(interruptBattle.events.some(e=>e.type==='boss_hit'&&e.abilityId==='SOLAR_PILLAR'),'protected collapse is not suppressed');
  const compactRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1});
  const compactStart=await compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-skill'});
  assert.deepEqual(reservations.get(compactStart.receiptId).player.storyBossSnapshot.compactSkills,compact);

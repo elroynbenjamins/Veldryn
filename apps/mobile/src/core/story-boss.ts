@@ -3,7 +3,7 @@ import {random01} from './rng';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
 import type {ClassId} from './types';
-import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
+import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
 export type StoryBossEventType=
   'battle_start'|'player_hit'|'player_miss'|'boss_hit'|'boss_miss'|'telegraph'|'phase'|'heal'|'class_skill'|'victory'|'defeat';
@@ -452,11 +452,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       // miss, lethal hit, heal, or shield-only event; never bypass story gates.
       if(retaliation>0&&playerHp>0&&actualHpLost>0&&bossHp>0){
         while(retaliationHistory.length&&now-retaliationHistory[0].atMs>=5000)retaliationHistory.shift();
-        const strike=playerMaxHp*retaliation*.3;
-        const budget=bossMaxHp*.001*(1+retaliation*10000/60);
-        const spent=retaliationHistory.reduce((total,row)=>total+row.amount,0);
         const gate=mode==='story'&&phase===1?phase2GateHp:mode==='story'&&phase===2?phase3GateHp:0;
-        const reflected=Math.max(0,Math.floor(Math.min(actualHpLost*retaliation+strike,playerMaxHp*.015+strike,budget-spent,bossHp-gate)));
+        const reflected=Math.floor(treeRetaliationDamageV2({fraction:retaliation,actualHpLost,defenderMaxHp:playerMaxHp,attackerMaxHp:bossMaxHp,attackerHp:bossHp-gate,atMs:now,history:retaliationHistory,regionalBoss:true}));
         if(reflected>0){
           bossHp-=reflected;
           retaliationHistory.push({atMs:now,amount:reflected});

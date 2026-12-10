@@ -43,6 +43,19 @@ export function treeHuntOutputMultiplierV2(channels:TreeDamageChannelsV2,techniq
  const share=clamp(skillShare,0,1);
  return (1-share)*treeDamageMultiplierV2(channels,'physical')+share*treeDamageMultiplierV2(channels,legacyTechniqueChannelV2(techniqueId));
 }
+/** Actual-health-loss retaliation, shared by compact hunts and story bosses.
+ * Retain the existing V2 passive lane's 12% ceiling, health-scaled strike
+ * and rolling per-enemy five-second budget. No RNG or cooldown reset. */
+export type TreeRetaliationEntryV2={atMs:number;amount:number};
+export function treeRetaliationDamageV2(input:{fraction:number;actualHpLost:number;defenderMaxHp:number;attackerMaxHp:number;attackerHp:number;atMs:number;history:readonly TreeRetaliationEntryV2[];regionalBoss?:boolean}){
+ const {actualHpLost,defenderMaxHp,attackerMaxHp,attackerHp,atMs}=input;
+ const fraction=clamp(input.fraction,0,.12);
+ if(![fraction,actualHpLost,defenderMaxHp,attackerMaxHp,attackerHp,atMs].every(Number.isFinite)||fraction<=0||actualHpLost<=0||defenderMaxHp<=0||attackerMaxHp<=0||attackerHp<=0)return 0;
+ const strike=defenderMaxHp*fraction*.3;
+ const budget=attackerMaxHp*(input.regionalBoss ? .001 : .002)*(1+fraction*10000/60);
+ const spent=input.history.filter(e=>atMs-e.atMs<5000&&e.atMs<=atMs+1e-3).reduce((sum,e)=>sum+e.amount,0);
+ return Math.max(0,Math.min(actualHpLost*fraction+strike,defenderMaxHp*.015+strike,budget-spent,attackerHp));
+}
 /** Provisional compatibility: only the incremental tree Speed is projected
  * against existing haste. Existing unallocated characters are unchanged.
  * Above 20% nominal speed, gains diminish by half; effective gain capped 50%. */

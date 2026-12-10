@@ -2,7 +2,7 @@ import {createCharacter,newGame,effectiveStats,startCombat,claimActivity,preview
 import {combatPowerRating,MAX_COMPANION_COMBAT_POWER_SHARE,redistributeCompanionCombatPower} from '../src/core/combat-power';
 import {unlockCombatCompanion,equipCombatCompanion} from '../src/core/combat-companions';
 import {equal,ok} from './account-test-helpers';
-import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTreeEffectsV2,treeHuntOutputMultiplierV2,treeDamageMultiplierV2,treeResistanceMultiplierV2} from '../src/core/stat-tree-stat-projection-v2';
+import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTreeEffectsV2,treeHuntOutputMultiplierV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2} from '../src/core/stat-tree-stat-projection-v2';
 import {equipmentScreenModel} from '../src/core/equipment-screen';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
@@ -132,3 +132,37 @@ const physicalPreview=previewActivityReward(physicalHunt,end),physicalClaim=clai
 equal(physicalClaim.reward.kills,physicalPreview.kills,'typed hunt preview and settlement use the same cadence');
 equal(physicalClaim.reward.endHp,physicalPreview.endHp,'typed hunt preview and settlement use the same HP calculation');
 console.log('PASS solo hunt typed damage, resistance limits and settlement parity');
+
+const retaliationInput={fraction:.12,actualHpLost:20,defenderMaxHp:400,attackerMaxHp:500,attackerHp:500,atMs:1000,history:[]};
+const firstRetaliation=treeRetaliationDamageV2(retaliationInput);
+ok(firstRetaliation>0,'survived damage can trigger a real counterstrike');
+equal(treeRetaliationDamageV2({...retaliationInput,actualHpLost:0}),0,'fully absorbed damage cannot trigger retaliation');
+equal(treeRetaliationDamageV2({...retaliationInput,attackerHp:1}),1,'retaliation cannot exceed remaining enemy HP');
+const fullBudget=500*.002*21;
+equal(treeRetaliationDamageV2({...retaliationInput,history:[{atMs:999,amount:fullBudget}]}),0,'an exhausted five-second budget cannot be reused');
+equal(treeRetaliationDamageV2({...retaliationInput,atMs:6000,history:[{atMs:1000,amount:fullBudget}]}),firstRetaliation,'budget reopens after five seconds');
+const retaliationContext={...soloContext,projection:{...soloContext.projection,effects:{maxHpFlat:500,retaliationBps:1200}}};
+const durableHunt=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',retaliationContext);
+// Deliberately use a long encounter to exercise an actual incoming hit before
+// the kill. The fixture starts from a real frozen allocation and empty history.
+const longHunt={...durableHunt,character:{...durableHunt.character!,currentHp:effectiveStats(durableHunt,retaliationContext.projection.effects).hp},activity:{...durableHunt.activity!,targetId:'FOREST_TROLL'}};
+const noRetaliation={...longHunt,activity:{...longHunt.activity,soloHuntTreeV2:{...longHunt.activity.soloHuntTreeV2!,effects:{maxHpFlat:500}}}};
+let procAt=0;
+for(let at=1250;at<=30000;at+=250){
+ const frame=activeCombatHitProjection(longHunt,at);
+ if(frame?.lastSkillEffects?.some(e=>e.name==='Damage Retaliation')){
+  procAt=at;
+  ok(frame.enemyHp<=activeCombatHitProjection(noRetaliation,at)!.enemyHp,'real retaliation removes enemy HP');
+  break;
+ }
+}
+ok(procAt>0,'long encounter produces actual retaliation feedback');
+const partialRetaliation=claimActivity(longHunt,procAt);
+equal(partialRetaliation.reward.kills,0,'partial retaliation must not award an unfinished encounter');
+ok((partialRetaliation.state.activity?.soloHuntRetaliationV2?.length??0)>0,'partial claim persists rolling retaliation budget');
+const reloadedRetaliation=JSON.parse(JSON.stringify(partialRetaliation.state)) as typeof partialRetaliation.state;
+const nextRetaliation=previewActivityReward(reloadedRetaliation,procAt+250);
+const nextClaim=claimActivity(reloadedRetaliation,procAt+250);
+equal(nextClaim.reward.endHp,nextRetaliation.endHp,'reloaded retaliation settlement matches forecast');
+equal(nextClaim.reward.nextCombatEnemyHp,nextRetaliation.nextCombatEnemyHp,'reloaded retaliation preserves actual enemy HP');
+console.log('PASS actual solo retaliation, five-second caps, partial-claim history and replay feedback');

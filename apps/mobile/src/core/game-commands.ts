@@ -385,7 +385,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'explore':state=game.startExploration(state,text(a,'id'),now);break;
   case 'stop':state=game.stopActivity(state,now);break;
   case 'travel':state=game.travelToRegion(state,text(a,'id'),now).state;break;
-  case 'boss':{const result=game.challengeFallenKnight(state,now,a.tonicId===undefined?undefined:text(a,'tonicId',64),freezeSoloHuntTreeV2(state,now,options.storyBossTree??options.soloTree)?.effects);state=result.state;message=result.message;won=result.won;storyBossBattle=result.battle;if(won)contributions.push({kind:'boss',contentId:'FALLEN_KNIGHT',units:1});break;}
+  case 'boss':{const frozen=freezeSoloHuntTreeV2(state,now,options.storyBossTree??options.soloTree);const result=game.challengeFallenKnight(state,now,a.tonicId===undefined?undefined:text(a,'tonicId',64),frozen?.effects,frozen?.compactSkills);state=result.state;message=result.message;won=result.won;storyBossBattle=result.battle;if(won)contributions.push({kind:'boss',contentId:'FALLEN_KNIGHT',units:1});break;}
    case 'craft':{
     const id=text(a,'id'),count=a.quantity===undefined?1:integer(a,'quantity',1,999),timed=timedEquipmentRecipe(id);
     if(isTimedProcessingRecipe(id))throw new Error('Repeatable processing must be started as a timed batch.');

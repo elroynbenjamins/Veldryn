@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {gameplayHandler,GameplayError,type GameplayServices} from '../gameplay';
 import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
-import {compileGameplayTreeV2,compileGameplaySkillSelectionV2} from '../gameplay-tree-authority-v2';
+import {compileGameplayTreeV2,compileGameplaySkillSelectionV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
 import {confirmedTreeDisplayEffectsV2} from '../../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {decodeWireSnapshotV1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
@@ -354,6 +354,10 @@ function verifiedGameplaySkillSelection(){
  assert.throws(()=>compileGameplaySkillSelectionV2('WAYFINDER',1,{...early,activeSkills:[{...early.activeSkills[0],variantId:'v2:skill:wayfinder:windshot:swift'}]}),/variant_locked/);
  assert.throws(()=>compileGameplaySkillSelectionV2('WAYFINDER',1,{...early,attackPower:99999}),/skill_selection/);
  assert.throws(()=>compileGameplaySkillSelectionV2('WAYFINDER',1,{...early,capstoneId:'v2:capstone:wayfinder:perfect_aim'}),/capstone_locked/);
+ const profile=compileGameplayCompactSkillsV2('WAYFINDER',1,early);
+ assert.equal(profile.selectedIds.length,1);
+ assert.ok(profile.direct.every(a=>a.id.startsWith('WF_SHOT')));
+ assert.deepEqual(compileGameplayCompactSkillsV2('WAYFINDER',1,{...early,activeSkills:[]}).direct,[]);
  console.log('PASS saved skills validated by class, character level, slots, variants and capstone gates');
 }
 async function main(){

@@ -2,6 +2,7 @@ import {MONSTERS} from '../content/monsters';
 import {random01} from './rng';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
+import {assertCompactSkillsV2,compactReadySkillV2,compactStrikeScaleV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
 import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
@@ -36,6 +37,7 @@ export interface FallenKnightPlayerSnapshot{
   treeDamageChannels?:TreeDamageChannels;
   treeResistanceChannels?:TreeResistanceChannels;
   treeRetaliation?:number;
+  compactSkills?:CompactSkillProfileV2;
   hexPotency?:number;
   classHealingMultiplier?:number;
   maxHp:number;
@@ -293,7 +295,9 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   // Boss techniques use the same authored identities as ordinary hunts and
   // dungeons, but cooldowns are anchored to this encounter's own clock.
   const classId=Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES,player.classId)?player.classId as ClassId:undefined;
-  const classAbility=classId?HUNT_CLASS_TECHNIQUES[classId]:undefined;
+  const compactSkills=player.compactSkills?assertCompactSkillsV2(player.compactSkills,player.classId):undefined;
+  const compactReadyAt=new Map<string,number>();
+  const classAbility=!compactSkills&&classId?HUNT_CLASS_TECHNIQUES[classId]:undefined;
   const classRank=Number.isFinite(player.classSkillLevel)?Math.max(1,Math.min(100,Math.floor(player.classSkillLevel!))):1;
   const classScale=1+.3*(classRank-1)/99;
   const armorBreak=classId==='RAVAGER'?clamp(player.armorPenetration??0,0,.05):0;
@@ -351,6 +355,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   while(now<maxDurationMs&&bossHp>0&&playerHp>0){
     if(nextPlayerAt<=nextBossAt){
       now=nextPlayerAt;
+      const selected=compactSkills?compactReadySkillV2(compactSkills,compactReadyAt,now):undefined;
+      if(selected)compactReadyAt.set(selected.id,now+selected.cooldownMs);
       const hit=random01(seed,rngIndex++)<=playerHitChance;
       if(!hit){
         push({atMs:now,type:'player_miss',label:'Your strike misses.',abilityId:'PLAYER_STRIKE'});
@@ -371,8 +377,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
           bossHp=nextBossHp;
           return dealt;
         };
-        const amount=resolve(strikeDamage*plainStrikeScale*treeOutgoing('physical'));
-        push({atMs:now,type:'player_hit',label:critical?'Critical strike!':'Strike',abilityId:'PLAYER_STRIKE',amount,critical});
+        const amount=resolve(strikeDamage*plainStrikeScale*(compactSkills?compactStrikeScaleV2(selected,player.treeDamageChannels,clamp(player.gearAbilityDamage??0,0,.5))*(selected?ap:1):treeOutgoing('physical')));
+        push({atMs:now,type:'player_hit',label:selected?.name??(critical?'Critical strike!':'Strike'),abilityId:selected?.id??'PLAYER_STRIKE',...(selected?{skillKind:'damage' as const}:{}),amount,critical});
         // A skill strike is its own hit: offensive classes on cooldown, defensive
         // classes on the first landed strike after their guard or heal.
         if((offensive||skillStrikePending)&&bossHp>0&&skillStrikeCoeff>0){

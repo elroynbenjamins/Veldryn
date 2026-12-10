@@ -11,7 +11,7 @@ import {buildRemembranceFestivalView} from './remembrance-view';
 import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-chronicle';
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
 import {newGame} from '../../apps/mobile/src/core/game';
-import {encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
+import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
 import {validateWinterHearthBonusWindows,validateFrostfallRedeemWindow} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
 import type {GameState} from '../../apps/mobile/src/core/types';
@@ -35,6 +35,8 @@ export interface GameplayServices{
  statTreeAuthorityFromMs?:number;
  /** Independent regional standard/elite skills cutover; never enables co-op. */
  regionalSkillTreeAuthorityFromMs?:number;
+ /** Development candidate: direct compact skills only; keep disabled for release. */
+ compactSkillTreeAuthorityFromMs?:number;
  /** Separate default-off solo hunt activation. Frozen allocations survive settlement. */
  soloStatTreeAuthorityFromMs?:number;
  /** Default-off until the receipt query, shared custody and coordinated release are verified. */
@@ -261,9 +263,12 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   if(soloActive&&state.character&&loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
   const storyBossActive=!adminQa&&command.type==='boss'&&encounterTreeAuthorityActiveV2(services,loaded.serverNow);
   if(storyBossActive&&state.character&&loaded.characterId!==state.character.id)throw new GameplayError('stale_state',409);
-  const soloProjection=(soloActive||storyBossActive)&&state.character?await readGameplayTreeV2(services.rpc,accountId,state,loaded.version):undefined;
-  const soloTree=soloActive&&soloProjection?{activeFromMs:services.soloStatTreeAuthorityFromMs!,projection:soloProjection}:undefined;
-  const storyBossTree=storyBossActive&&soloProjection?{activeFromMs:services.statTreeAuthorityFromMs!,projection:soloProjection}:undefined;
+  const compactEnabled=!adminQa&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.compactSkillTreeAuthorityFromMs},loaded.serverNow);
+  const soloProjection=(soloActive||storyBossActive)&&state.character?await readGameplayTreeV2(services.rpc,accountId,state,loaded.version,compactEnabled):undefined;
+  const compactSkills=compactEnabled&&soloProjection?.skills&&state.character?compileGameplayCompactSkillsV2(state.character.classId,state.character.level,soloProjection.skills):undefined;
+  const projection=soloProjection?{...soloProjection,...(compactSkills?{compactSkills}:{})}:undefined;
+  const soloTree=soloActive&&projection?{activeFromMs:services.soloStatTreeAuthorityFromMs!,projection}:undefined;
+  const storyBossTree=storyBossActive&&projection?{activeFromMs:services.statTreeAuthorityFromMs!,projection}:undefined;
   let result:GameCommandResult;
   if(command.type==='event_remembrance_redeem'){
    // Resolve only the authenticated account, using the fresh runtime (never the retained display event).

@@ -89,6 +89,7 @@ export function regionalHuntHits(plan:RegionalHuntPlan,input:{monsterDamage:numb
     healing:0,
     critical:strike.critical,
     ...(strike.missed?{missed:true}:{}),
+    ...(strike.activeAbility?{activeAbility:{...strike.activeAbility}}:{}),
     index,
   }));
   // Fatigue lands just before the finishing blow and cannot retroactively

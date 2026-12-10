@@ -1,5 +1,8 @@
 import {random01} from './rng';
 import {balanceZone} from './balance-zone';
+import {compactReadySkillV2,compactStrikeScaleV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
+import type {HuntActiveAbility} from './hunt-active-abilities';
 
 /** Region-specific search time is the anti-farming floor (2 seconds less than\n * the previous baseline in every region); actual Attack,
  * Defense, accuracy, crit and haste determine the fight itself. */
@@ -34,11 +37,14 @@ export interface RegionalHuntOptions {
   /** New characters find the first enemy of a hunt quickly. Applies only to the
    * first encounter after starting (seed index 0), so it never raises long-run kill rates. */
   quickFirstSearch?:boolean;
+  compactSkills?:CompactSkillProfileV2;
+  treeDamage?:TreeDamageChannelsV2;
+  abilityPower?:number;
 }
 /** Search time of a new character's first encounter after starting a hunt. */
 export const QUICK_FIRST_SEARCH_SECONDS=1.5;
 export interface RegionalHuntStrike {
-  actor:'player'|'enemy'; atSeconds:number; damage:number; critical:boolean; missed?:boolean;
+  actor:'player'|'enemy'; atSeconds:number; damage:number; critical:boolean; missed?:boolean; activeAbility?:HuntActiveAbility;
 }
 export interface RegionalHuntPlan {
   cycleSeconds:number; searchSeconds:number; fightSeconds:number;
@@ -60,6 +66,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   const enemyInterval=round(clamp(3.5/clamp(1+options.enemyHaste,.65,2),2,5));
   const strikes:RegionalHuntStrike[]=[];
   let enemyHp=monsterHp,finishSeconds=searchSeconds+interval;
+  const skillReadyAt=new Map<string,number>();
   // A genuinely undergeared player keeps attacking for as long as needed.
   // The bound comfortably exceeds the maximum authored early-region HP even
   // with the minimum hit chance; there is never a fabricated killing strike.
@@ -68,10 +75,13 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     const landed=random01(seed+':accuracy',i)<clamp(options.hitChance,.55,.99);
     const critical=landed&&random01(seed+':critical',i)<clamp(options.critChance,0,.65);
     const spread=.9+random01(seed+':variance',i)*.2;
-    const damage=landed?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier,1,3):1)))):0;
+    const skill=options.compactSkills?compactReadySkillV2(options.compactSkills,skillReadyAt,atSeconds*1000):undefined;
+    if(skill)skillReadyAt.set(skill.id,atSeconds*1000+skill.cooldownMs);
+    const scale=options.compactSkills?compactStrikeScaleV2(skill,options.treeDamage,options.abilityPower??0):1;
+    const damage=landed?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier,1,3):1)*scale))):0;
     // Preserve the resolved swing even when the accuracy roll fails. A miss
     // is a zero-damage playback event, never a fabricated hit or extra time.
-    strikes.push({actor:'player',atSeconds,damage,critical,...(landed?{}:{missed:true})});
+    strikes.push({actor:'player',atSeconds,damage,critical,...(landed?{}:{missed:true}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});
     if(damage>0)enemyHp-=damage;
     finishSeconds=atSeconds;
     if(enemyHp<=0)break;

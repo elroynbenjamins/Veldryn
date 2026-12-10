@@ -9,7 +9,11 @@ import {projectConfirmedTreeEffectsV2,type ConfirmedTreeEffectsV2} from '../../a
 import type {GameState,ClassId} from '../../apps/mobile/src/core/types';
 import {parseLoadoutSkillsV2,type LoadoutSkillsV2} from '../src/server/combat/v2/choice-loadout-skills-review';
 import {validateBuildV2} from '../src/server/combat/v2/build-contract';
-import {serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
+import {CLASS_NAMES_V2,serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
+import {launchPlayer} from '../src/server/combat/content/launch-combat';
+import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
+import {COMPACT_SKILL_VERSION_V2,assertCompactSkillsV2,type CompactSkillProfileV2,type CompactSkillV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
+import type {TreeDamageChannelV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 
 export const GAMEPLAY_TREE_CAPS_V2:Readonly<Record<string,number>>=Object.freeze({"physicalDamageBps":1500,"critChanceBps":1000,"accuracyFlat":84,"evasionFlat":210,"hasteBps":1000,"defenseBps":1600,"maxHpBps":1800,"healingPowerBps":1800,"shieldStrengthBps":1500,"wardBps":600,"fireDamageBps":1500,"fireResistanceBps":1200,"iceDamageBps":1500,"iceResistanceBps":1200,"shadowDamageBps":1500,"shadowResistanceBps":1200,"arcaneDamageBps":1500,"arcaneResistanceBps":1200,"natureDamageBps":1500,"natureResistanceBps":1200,"attackFlat":100,"defenseFlat":200,"maxHpFlat":500,"healingPowerFlat":100,"damageReductionBps":800,"retaliationBps":1200,"critDamageBps":3000,"penetrationBps":2000});
 const fail=(reason:string):never=>{throw Error('choice_stats_'+reason);};
@@ -36,6 +40,25 @@ export function compileGameplaySkillSelectionV2(classId:ClassId,level:number,raw
  const validation=validateBuildV2({classId,level,ownedInstanceIds:new Set()},{...selected,equipment:{}},serverBuildCatalogV2({},{}));
  if(!validation.valid)return fail('skill_selection_'+validation.issues.map(x=>x.code).join(','));
  return selected;
+}
+/** Compile from the canonical server catalog, not client-provided coefficients.
+ * Deliberately retain diagnostics for features the compact engine cannot yet
+ * execute. This is a disabled release candidate, not full Skills 2.0 parity. */
+export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:unknown):CompactSkillProfileV2{
+ const selected=compileGameplaySkillSelectionV2(classId,level,raw);
+ const actor=compileServerSkillBuildV2(true,{actor:launchPlayer(CLASS_NAMES_V2[classId],level),verified:{classId,level,ownedInstanceIds:new Set()},selected:{...selected,equipment:{}},ownedItemsById:{},setsById:{}},true);
+ const direct:CompactSkillV2[]=[],unresolved:string[]=[];
+ const channels=new Set(['physical','fire','ice','shadow','arcane','nature']);
+ for(const a of actor.abilities){
+  const eligible=(a.aiCondition===undefined||a.aiCondition==='always')&&['current_target','all_enemies','random_enemy'].includes(a.target);
+  const damage=a.effects.flatMap(e=>e.kind==='damage'&&(!e.target||['current_target','all_enemies','random_enemy'].includes(e.target))&&typeof e.coeff==='number'&&e.coeff>0&&channels.has(e.damageType??'physical')?[{coeff:e.coeff,channel:(e.damageType??'physical') as TreeDamageChannelV2}]:[]);
+  if(eligible&&damage.length)direct.push({id:a.id,name:a.name,cooldownMs:a.cooldownMs,priority:a.priority,damage});
+  if(!eligible||a.effects.some(e=>e.kind!=='damage'||e.flat||e.executeBonus||e.lifestealPct||e.penetrationPct||e.bonusVsDebuffed||e.consumeOwnedDotFraction||e.additionalExecuteBonus)||a.combatV2||a.castTimeMs>0)unresolved.push(a.id);
+ }
+ if(selected.specializationId)unresolved.push('specialization_stat_projection');
+ if(Object.keys(selected.talentRanks).length)unresolved.push('talent_runtime');
+ if(selected.capstoneId)unresolved.push('capstone_runtime');
+ return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
 }
 type Rpc=<T>(name:string,args:Record<string,unknown>)=>Promise<T>;
 export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameState,version:number,includeSkills=false){

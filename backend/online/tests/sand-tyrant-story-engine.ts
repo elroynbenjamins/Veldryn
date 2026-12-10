@@ -7,7 +7,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {executeGameCommand} from '../../../apps/mobile/src/core/game-commands';
 import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
-import {compileGameplayTreeV2} from '../gameplay-tree-authority-v2';
+import {compileGameplayTreeV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
 import type {GameplayServices} from '../gameplay';
 
 // The live Sand Tyrant receipt resolves on the 2.0 story-boss engine, not the
@@ -225,6 +225,14 @@ async function main(){
  assert.equal(selectedPlayer.combatV2.specializationId,'v2:spec:wayfinder:deadeye');
  assert.ok(selectedPlayer.abilities.some((a:{id:string})=>a.id==='SK2_HEARTSEEKER:v2:0'));
  assert.ok(!selectedPlayer.abilities.some((a:{id:string})=>a.id==='WF_SHOT'),'unselected legacy abilities are removed');
+ const compact=compileGameplayCompactSkillsV2('WAYFINDER',state.character!.level,selectedSkills);
+ const compactBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:compact},seed);
+ assert.ok(compactBattle.events.some(e=>e.type==='player_hit'&&e.abilityId==='SK2_HEARTSEEKER:v2:0'),'selected compact ability resolves actual boss HP damage');
+ assert.ok(!compactBattle.events.some(e=>e.abilityId==='WF_SHOT'),'legacy ability does not execute with a selected compact build');
+ assert.deepEqual(simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:JSON.parse(JSON.stringify(compact))},seed),compactBattle);
+ const compactRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1});
+ const compactStart=await compactRuntime.start('account-1',{...request,requestId:'tyrant-compact-skill'});
+ assert.deepEqual(reservations.get(compactStart.receiptId).player.storyBossSnapshot.compactSkills,compact);
  selectedSkills=null;
  const selectedResult=await skillRuntime.resolve('account-1',selectedStart.receiptId);
  assert.ok(selectedResult.result.eventDigest);

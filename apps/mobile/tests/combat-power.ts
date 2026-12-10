@@ -6,6 +6,8 @@ import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTree
 import {equipmentScreenModel} from '../src/core/equipment-screen';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
+import {COMPACT_SKILL_VERSION_V2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 
 const oldSplit=redistributeCompanionCombatPower(7500,2500);
 equal(oldSplit.total,10000,'reweighting must never change total Combat Power');
@@ -166,3 +168,18 @@ const nextClaim=claimActivity(reloadedRetaliation,procAt+250);
 equal(nextClaim.reward.endHp,nextRetaliation.endHp,'reloaded retaliation settlement matches forecast');
 equal(nextClaim.reward.nextCombatEnemyHp,nextRetaliation.nextCombatEnemyHp,'reloaded retaliation preserves actual enemy HP');
 console.log('PASS actual solo retaliation, five-second caps, partial-claim history and replay feedback');
+
+const directProfile:CompactSkillProfileV2={version:COMPACT_SKILL_VERSION_V2,classId:'WAYFINDER',selectedIds:['TEST_SHOT'],direct:[{id:'TEST_SHOT',name:'Selected Shot',cooldownMs:6000,priority:10,damage:[{coeff:1.4,channel:'nature'}]}],unresolved:[]};
+const huntOptions={zone:'Greenfields',monsterHp:1000,playerHit:30,hitChance:.99,critChance:0,critMultiplier:1.5,haste:0,tempo:1,enemyHaste:0,environmentTimeMultiplier:1,seed:'compact-skill-test',compactSkills:directProfile};
+const directPlan=regionalHuntPlan(huntOptions);
+const directCasts=directPlan.strikes.filter(x=>x.activeAbility);
+ok(directCasts.length>1,'selected active skill produces landed damage');
+for(let i=1;i<directCasts.length;i++)ok(directCasts[i].atSeconds-directCasts[i-1].atSeconds>=6,'selected skill obeys its authored cooldown');
+equal(directPlan.strikes.filter(x=>x.actor==='player').reduce((n,x)=>n+x.damage,0),1000,'selected skill kill remains exact HP damage');
+equal(regionalHuntPlan({...huntOptions,compactSkills:JSON.parse(JSON.stringify(directProfile))}),directPlan,'frozen skill snapshot replay is deterministic');
+const emptyDirect=regionalHuntPlan({...huntOptions,compactSkills:{...directProfile,direct:[],selectedIds:[]}});
+ok(emptyDirect.strikes.every(x=>!x.activeAbility),'empty active slots do not manufacture a cast');
+ok(directPlan.cycleSeconds<emptyDirect.cycleSeconds,'selected direct damage changes real encounter cadence');
+const boostedDirect=regionalHuntPlan({...huntOptions,treeDamage:projectConfirmedTreeEffectsV2({natureDamageBps:1500}).elementalDamage});
+ok(boostedDirect.cycleSeconds<=directPlan.cycleSeconds,'matching selected damage type affects actual kill plan');
+console.log('PASS compact selected direct strikes, cooldown and deterministic replay');

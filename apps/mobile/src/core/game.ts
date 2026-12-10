@@ -4,6 +4,7 @@ import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './persona
 import {creditMonthlyQuestMilestone} from './monthly-quest-milestones';
 import {hasFrozenLegacySeasonalGrant} from './legacy-seasonal-claim';
 import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
+import {assertCompactSkillsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
 import {combatTimeline} from './combat-timing';
 import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHuntHits} from './combat-hit-timeline';
@@ -558,6 +559,8 @@ function regionalHuntSeed(state:GameState,monsterId:string,index:number){
 function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),elapsedForSupply=0){
   const c=state.character!,baseMonster=MONSTERS.find(x=>x.id===monsterId)!;
   const confirmedTree=state.activity?.targetId===monsterId?soloHuntTreeEffectsV2(state):undefined,tree=projectConfirmedTreeEffectsV2(confirmedTree);
+  const savedSkills=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?state.activity.soloHuntTreeV2?.compactSkills:undefined;
+  const compactSkills=savedSkills?assertCompactSkillsV2(savedSkills,c.classId):undefined;
   const m=baseMonster,stats=effectiveStats(state,confirmedTree),modifiers=characterPermanentMultipliers(state),companion=companionCombatContribution(state);
   // Resolve overlapping mastery once for this encounter. A family bonus
   // never leaks to a monster with a different authored enemy type.
@@ -610,8 +613,8 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   // Class skills deliver a share of hunt damage; gear Ability Damage scales only
   // that share, so kill rates are unchanged without it.
   const skillShare=classSkillDamageShare(c.classId);
-  const skillOutput=1+skillShare*Math.max(0,Math.min(.5,stats.abilityDamage??0));
-  const treeOutput=treeHuntOutputMultiplierV2(tree.elementalDamage,HUNT_CLASS_TECHNIQUES[c.classId]?.id,skillShare);
+  const skillOutput=compactSkills?1:1+skillShare*Math.max(0,Math.min(.5,stats.abilityDamage??0));
+  const treeOutput=treeHuntOutputMultiplierV2(tree.elementalDamage,HUNT_CLASS_TECHNIQUES[c.classId]?.id,compactSkills?0:skillShare);
   const treeIncoming=treeResistanceMultiplierV2(tree.elementalResistance,regionalHuntDamageChannel(m));
   const speed=Math.max(COMBAT_SPEED_MIN,Math.min(COMBAT_SPEED_MAX,boostedPower/Math.max(1,expected)))*style.speedMultiplier*tactic.speedMultiplier*modifiers.combatSpeedMultiplier*companion.outputMultiplier*masteryBonuses.damageMultiplier*(1+effectGems.combat_speed)*setOutput*(combatCandy+supplyCombatSpeed-1)*progressionSpeedPenalty*outgoingPreparation;
   // Early regions resolve actual landed attacks rather than scaling an
@@ -621,7 +624,8 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   const huntOptions=usesDamageDrivenHunts(m.zone)&&!m.boss?{
     zone:m.zone,monsterHp:m.hp,
     playerHit:huntBasePlayerHit(Math.round(stats.offense),m.defense,
-      penetrationMultiplier*masteryBonuses.damageMultiplier*progressionSpeedPenalty*outgoingPreparation*skillOutput)*style.soloHuntDamageMultiplier*classCounter.outputMultiplier*huntProgression.damage*treeOutput,
+      penetrationMultiplier*masteryBonuses.damageMultiplier*progressionSpeedPenalty*outgoingPreparation*skillOutput)*style.soloHuntDamageMultiplier*classCounter.outputMultiplier*huntProgression.damage*(compactSkills?1-skillShare:treeOutput),
+    ...(compactSkills?{compactSkills,treeDamage:tree.elementalDamage,abilityPower:stats.abilityDamage}:{}),
     hitChance:secondary.playerHitChance,critChance:stats.critChance,critMultiplier:stats.critMultiplier,
     haste:stats.haste,enemyHaste:secondary.enemy.haste,
     // Role conversion applies only to ordinary solo-hunt strikes, never bosses or co-op.
@@ -633,7 +637,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   }:undefined;
   const legacyKillCycleSeconds=m.secondsPerKill*COMBAT_TIME_SCALE*(environment?.actionTimeMultiplier??1)/(speed*skillOutput*treeOutput);
   const killCycleSeconds=huntOptions?regionalHuntPlan(huntOptions).cycleSeconds:legacyKillCycleSeconds;
-  return {c,m,stats,tree,treeOutput,treeIncoming,modifiers,companion,style,tactic,environment,effectGems,setCombat,secondary,classCounter,boostedDefense,killCycleSeconds,legacyKillCycleSeconds,progressionDamagePenalty,gearAttritionMultiplier,huntOptions};
+  return {c,m,stats,tree,compactSkills,treeOutput,treeIncoming,modifiers,companion,style,tactic,environment,effectGems,setCombat,secondary,classCounter,boostedDefense,killCycleSeconds,legacyKillCycleSeconds,progressionDamagePenalty,gearAttritionMultiplier,huntOptions};
 }
 
 /** Shared ordinary-hunt damage; fractional HP preserves small defensive bonuses. */
@@ -694,7 +698,7 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
    });
    // The retaliation forecast uses the actual offensive budget and guard
    // order, but assumes a surviving character, as all sustain forecasts do.
-   const offensive=runtime.tree.retaliation>0?huntActiveDamageEvents(hits,{...timing,classId:runtime.c.classId,classSkillLevel,abilityDamageBonus:runtime.stats.abilityDamage}):hits;
+   const offensive=runtime.tree.retaliation>0&&!runtime.compactSkills?huntActiveDamageEvents(hits,{...timing,classId:runtime.c.classId,classSkillLevel,abilityDamageBonus:runtime.stats.abilityDamage}):hits;
    const guarded=huntTankGuardEvents(offensive,{...timing,companion:equippedGuardCompanion?{
     id:equippedGuardCompanion.id,name:equippedGuardCompanion.name,
     abilityId:equippedGuardCompanion.activeAbility.id,abilityName:equippedGuardCompanion.activeAbility.name,
@@ -702,7 +706,7 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
     cooldownSeconds:equippedGuardCompanion.activeAbility.cooldownSeconds,
     incomingDamageMultiplier:runtime.companion.incomingDamageMultiplier,
    }:undefined});
-   const cast=huntClassSurvivalEvents(guarded,{classId:runtime.c.classId,classSkillLevel,...timing,classHealingMultiplier:runtime.stats.classHealing});
+   const cast=runtime.compactSkills?guarded:huntClassSurvivalEvents(guarded,{classId:runtime.c.classId,classSkillLevel,...timing,classHealingMultiplier:runtime.stats.classHealing});
    seconds+=plan.cycleSeconds;
    if(runtime.tree.retaliation>0){
     let targetHp=runtime.m.hp;
@@ -833,13 +837,13 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      hits=huntHitEvents({monsterHp:runtime.m.hp,basePlayerHit:huntBasePlayerHit(runtime.stats.offense,runtime.m.defense,runtime.secondary.playerOutputMultiplier*runtime.treeOutput),incomingDamage:exchange.damage,healingPerEncounter:exchange.healing,cycleSeconds:attackCadenceSeconds,critChance:runtime.stats.critChance,seed:seedFor(index)});
    }
    const cooldownTiming={combatStartedAtMs:activity.startedAtMs??startsAtMs,encounterStartedAtMs,cycleSeconds:runtime.killCycleSeconds};
-   const offensive=huntActiveDamageEvents(hits,{...classTechniqueInput,...cooldownTiming,abilityDamageBonus:runtime.stats.abilityDamage,
+   const offensive=huntActiveDamageEvents(hits,{...classTechniqueInput,...cooldownTiming,abilityDamageBonus:runtime.stats.abilityDamage,skipLegacyClass:!!runtime.compactSkills,
      companion:commonCompanion?{...commonCompanion,contributionPct:Math.max(0,1-1/runtime.companion.outputMultiplier)}:undefined});
    const heals=huntSupportHealEvents(offensive,{...cooldownTiming,
      companion:commonCompanion?{...commonCompanion,healingPctPerHour:runtime.companion.directHealingPctPerHour}:undefined});
    const guarded=huntTankGuardEvents(heals,{...cooldownTiming,
      companion:commonCompanion?{...commonCompanion,incomingDamageMultiplier:runtime.companion.incomingDamageMultiplier}:undefined});
-   return huntClassSurvivalEvents(guarded,{...classTechniqueInput,...cooldownTiming,classHealingMultiplier:runtime.stats.classHealing});
+   return runtime.compactSkills?guarded:huntClassSurvivalEvents(guarded,{...classTechniqueInput,...cooldownTiming,classHealingMultiplier:runtime.stats.classHealing});
  };
  if(enemyHp===undefined||!Number.isFinite(enemyHp)){
    const champion=isChampionEncounter(c.id,activity?.startedAtMs??startsAtMs,monsterId,activity?.sessionKills??0);
@@ -2100,7 +2104,7 @@ export function fallenKnightTonic(state:GameState,tonicId?:string):PotionDefinit
  * never extracted from GameState or a request body. Omitted/empty effects preserve
  * existing boss snapshots exactly. Typed damage and ability choices need their
  * own engine binding; do not treat them as generic Attack. */
-export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefinition,gear=fallenKnightGearReadiness(state),confirmedTree?:ConfirmedTreeEffectsV2):FallenKnightPlayerSnapshot{
+export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefinition,gear=fallenKnightGearReadiness(state),confirmedTree?:ConfirmedTreeEffectsV2,compactSkills?:CompactSkillProfileV2):FallenKnightPlayerSnapshot{
   const character=state.character;if(!character)throw new Error('No character');
   const tree=projectConfirmedTreeEffectsV2(confirmedTree);
   const hasEffects=confirmedTree!==undefined&&Object.values(confirmedTree).some(value=>value!==0);
@@ -2124,6 +2128,7 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
     ...(Object.values(tree.elementalDamage).some(v=>v>0)?{treeDamageChannels:tree.elementalDamage}:{}),
     ...(Object.values(tree.elementalResistance).some(v=>v>0)?{treeResistanceChannels:tree.elementalResistance}:{}),
     ...(tree.retaliation>0?{treeRetaliation:tree.retaliation}:{}),
+    ...(compactSkills?{compactSkills:assertCompactSkillsV2(compactSkills,character.classId)}:{}),
     damageMultiplier:Math.max(.7,(1+effectGems.boss_power)*setCombat.penetrationMultiplier)*gear.outgoingDamageMultiplier*(1+(prep?.damageDealtFraction??0)),
     // Stat Gem and set Haste are already included in stats.haste, used by the story-boss attack timer.
     // Do not apply them again through actionSpeedMultiplier.
@@ -2137,8 +2142,8 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
 
 /** Sand Tyrant fights are resolved by the server from a full-health snapshot: the
  * regional encounter neither reads nor spends current HP, food or potions. */
-export function sandTyrantPlayerSnapshot(state:GameState,tonic?:PotionDefinition,confirmedTree?:ConfirmedTreeEffectsV2):FallenKnightPlayerSnapshot{
-  const snapshot=fallenKnightPlayerSnapshot(state,tonic,sandTyrantGearReadiness(state),confirmedTree);
+export function sandTyrantPlayerSnapshot(state:GameState,tonic?:PotionDefinition,confirmedTree?:ConfirmedTreeEffectsV2,compactSkills?:CompactSkillProfileV2):FallenKnightPlayerSnapshot{
+  const snapshot=fallenKnightPlayerSnapshot(state,tonic,sandTyrantGearReadiness(state),confirmedTree,compactSkills);
   return {...snapshot,currentHp:snapshot.maxHp};
 }
 export function previewSandTyrantBattle(state:GameState,seed:string,tonicId?:string):StoryBossBattleResult{
@@ -2149,8 +2154,8 @@ export function previewSandTyrantBattle(state:GameState,seed:string,tonicId?:str
 /** Frost Wyrm fights are resolved by the server from a full-health snapshot, exactly
  * like the Sand Tyrant: the regional encounter neither reads nor spends current HP,
  * food or potions. Only the T5 gear check differs. */
-export function frostWyrmPlayerSnapshot(state:GameState,tonic?:PotionDefinition,confirmedTree?:ConfirmedTreeEffectsV2):FallenKnightPlayerSnapshot{
-  const snapshot=fallenKnightPlayerSnapshot(state,tonic,frostWyrmGearReadiness(state),confirmedTree);
+export function frostWyrmPlayerSnapshot(state:GameState,tonic?:PotionDefinition,confirmedTree?:ConfirmedTreeEffectsV2,compactSkills?:CompactSkillProfileV2):FallenKnightPlayerSnapshot{
+  const snapshot=fallenKnightPlayerSnapshot(state,tonic,frostWyrmGearReadiness(state),confirmedTree,compactSkills);
   return {...snapshot,currentHp:snapshot.maxHp};
 }
 export function previewFrostWyrmBattle(state:GameState,seed:string,tonicId?:string):StoryBossBattleResult{
@@ -2169,9 +2174,9 @@ function fallenKnightDropRoll(state:GameState,seed:string):ItemStack[]{
   return stackItems([],items);
 }
 
-export function previewFallenKnightBattle(state:GameState,nowMs=Date.now(),mode:'story'|'rematch'='story',tonicId?:string,confirmedTree?:ConfirmedTreeEffectsV2):FallenKnightBattleResult{
+export function previewFallenKnightBattle(state:GameState,nowMs=Date.now(),mode:'story'|'rematch'='story',tonicId?:string,confirmedTree?:ConfirmedTreeEffectsV2,compactSkills?:CompactSkillProfileV2):FallenKnightBattleResult{
   if(!state.character)throw new Error('No character');
-  return simulateFallenKnightStoryBattle(fallenKnightPlayerSnapshot(state,fallenKnightTonic(state,tonicId),fallenKnightGearReadiness(state),confirmedTree),`${state.character.id}:FALLEN_KNIGHT_${mode.toUpperCase()}:${nowMs}`,mode);
+  return simulateFallenKnightStoryBattle(fallenKnightPlayerSnapshot(state,fallenKnightTonic(state,tonicId),fallenKnightGearReadiness(state),confirmedTree,compactSkills),`${state.character.id}:FALLEN_KNIGHT_${mode.toUpperCase()}:${nowMs}`,mode);
 }
 
 export function fallenKnightWinChance(state:GameState){const r=regionalReadiness(state).total;if(r<50)return .10;if(r<60)return .18;if(r<70)return .34;if(r<80)return .48;if(r<90)return .64;if(r<100)return .82;return .90;}
@@ -2180,16 +2185,16 @@ function withFallenKnightTonicNote<T extends {message:string;battle?:FallenKnigh
   const tonic=tonicId===undefined?undefined:potionDef(tonicId);
   return tonic&&result.battle?{...result,message:`${result.message} ${tonic.name} used (one tonic per attempt).`}:result;
 }
-export function challengeFallenKnightRematch(state:GameState,nowMs:number,tonicId?:string,confirmedTree?:ConfirmedTreeEffectsV2):{state:GameState;won:boolean;message:string;battle:FallenKnightBattleResult}{
-  return withFallenKnightTonicNote(settleFallenKnightRematch(state,nowMs,tonicId,confirmedTree),tonicId);
+export function challengeFallenKnightRematch(state:GameState,nowMs:number,tonicId?:string,confirmedTree?:ConfirmedTreeEffectsV2,compactSkills?:CompactSkillProfileV2):{state:GameState;won:boolean;message:string;battle:FallenKnightBattleResult}{
+  return withFallenKnightTonicNote(settleFallenKnightRematch(state,nowMs,tonicId,confirmedTree,compactSkills),tonicId);
 }
-function settleFallenKnightRematch(state:GameState,nowMs:number,tonicId:string|undefined,confirmedTree?:ConfirmedTreeEffectsV2):{state:GameState;won:boolean;message:string;battle:FallenKnightBattleResult}{
+function settleFallenKnightRematch(state:GameState,nowMs:number,tonicId:string|undefined,confirmedTree?:ConfirmedTreeEffectsV2,compactSkills?:CompactSkillProfileV2):{state:GameState;won:boolean;message:string;battle:FallenKnightBattleResult}{
   if(!state.character||state.character.level<rebasedCombatLevelFromLegacyLevel(25)||!state.defeatedBossIds.includes('FALLEN_KNIGHT'))throw new Error('Defeat the Fallen Knight in the story first.');
   state=settleOutOfCombatRecovery(state,nowMs);
   if(!state.character)throw new Error('No character');
   const weekly=fallenKnightWeeklyStatus(state,nowMs);
   if(weekly.remaining<=0)throw new Error('Fallen Knight weekly rematches are complete. Rewards reset with the next UTC week.');
-  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'rematch',tonicId,confirmedTree),stats=effectiveStats(state,confirmedTree);
+  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'rematch',tonicId,confirmedTree,compactSkills),stats=effectiveStats(state,confirmedTree);
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
   const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
@@ -2224,17 +2229,17 @@ function settleFallenKnightRematch(state:GameState,nowMs:number,tonicId:string|u
   return {state:next,won:true,battle,message:`Fallen Knight weekly clear ${weeklyRecorded.clearNumber}/${weeklyRecorded.status.cap} won${strikes===1?' in one hit':` in ${Math.max(1,Math.round(battle.durationMs/1000))}s`}. +${rewardGold} Gold, +${rewardXp} XP, +${rewardEssence} Essence${weeklyRecorded.bountyTriggered?' · Oathglass Bounty completed: 1 Oathglass Fragment, 1 Tempering Core, 10 Gem Dust, 1 Regional Catalyst':''} · Boss drops: ${dropText} · ${stoneText}.`};
 }
 
-export function challengeFallenKnight(state:GameState,nowMs=Date.now(),tonicId?:string,confirmedTree?:ConfirmedTreeEffectsV2):{state:GameState;won:boolean;message:string;battle?:FallenKnightBattleResult}{
-  return withFallenKnightTonicNote(settleFallenKnightStory(state,nowMs,tonicId,confirmedTree),tonicId);
+export function challengeFallenKnight(state:GameState,nowMs=Date.now(),tonicId?:string,confirmedTree?:ConfirmedTreeEffectsV2,compactSkills?:CompactSkillProfileV2):{state:GameState;won:boolean;message:string;battle?:FallenKnightBattleResult}{
+  return withFallenKnightTonicNote(settleFallenKnightStory(state,nowMs,tonicId,confirmedTree,compactSkills),tonicId);
 }
-function settleFallenKnightStory(state:GameState,nowMs:number,tonicId:string|undefined,confirmedTree?:ConfirmedTreeEffectsV2):{state:GameState;won:boolean;message:string;battle?:FallenKnightBattleResult}{
+function settleFallenKnightStory(state:GameState,nowMs:number,tonicId:string|undefined,confirmedTree?:ConfirmedTreeEffectsV2,compactSkills?:CompactSkillProfileV2):{state:GameState;won:boolean;message:string;battle?:FallenKnightBattleResult}{
   if(!state.character)throw new Error('No character');
   state=settleOutOfCombatRecovery(state,nowMs);
   if(!state.character)throw new Error('No character');
   if(state.character.level<rebasedCombatLevelFromLegacyLevel(25))return {state,won:false,message:`Reach level ${rebasedCombatLevelFromLegacyLevel(25)} first.`};
-  if(state.defeatedBossIds.includes('FALLEN_KNIGHT'))return settleFallenKnightRematch(state,nowMs,tonicId,confirmedTree);
+  if(state.defeatedBossIds.includes('FALLEN_KNIGHT'))return settleFallenKnightRematch(state,nowMs,tonicId,confirmedTree,compactSkills);
   const q14=state.quests.find(q=>q.questId==='QST_014');if(q14 && q14.status==='locked')return {state,won:false,message:'Advance the Asterfall questline before challenging the Fallen Knight.'};
-  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'story',tonicId,confirmedTree);
+  const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'story',tonicId,confirmedTree,compactSkills);
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
   const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.

@@ -30,7 +30,7 @@ const sections:ReadonlyArray<{id:AccountModuleId;label:string;icon:MoreDestinati
   {id:'social',label:'Social',icon:'Guild',domain:'social',items:['Party','Recruitment','Friends','Guild','Rankings']},
   {id:'rewards',label:'Rewards & bonuses',icon:'DailySupplies',domain:'quests',items:['DailySupplies','RewardsInbox','AccountBonuses','NewUnlocks']},
   {id:'collection',label:'Character & collection',icon:'Profile',domain:'magic',items:['Activity','Profile','Companions','Collections','MasteryHall']},
-  {id:'account',label:'Knowledge & account',icon:'ResourceCodex',domain:'inventory',items:['Bestiary','ResourceCodex','SkillGuide','Store','Settings']},
+  {id:'account',label:'Knowledge & account',icon:'ResourceCodex',domain:'inventory',items:['Bestiary','ResourceCodex','SkillGuide','Store']},
 ];
 // Device-session presentation only; never written to a character or server save.
 let rememberedModules:ReadonlySet<AccountModuleId>=new Set<AccountModuleId>(['adventure']);
@@ -164,7 +164,12 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
         <Text style={s.releaseNotesIcon}>≡</Text><Text style={s.releaseTitle}>{a("Detailed Patch Notes")}</Text><UiIcon name="next" size={18}/>
       </Pressable>
     </View>:null}
-    <DiscordButton label={a('Join Discord')} onPress={()=>void Linking.openURL('https://discord.gg/cnUDHhQ7Qb')}/>
+    <View style={s.accountShortcutRow}>
+     <Pressable accessibilityRole="button" accessibilityLabel={t(language,'more.settings')} onPress={()=>onNavigate('Settings')} style={({pressed})=>[s.accountShortcut,s.settingsShortcut,pressed&&s.pressed]}>
+      <LineworkIcon name="settings" size={22} tint={C.accentSoft}/><Text style={s.settingsShortcutTitle}>{t(language,'more.settings')}</Text>
+     </Pressable>
+     <DiscordButton label="Discord" style={s.discordShortcut} onPress={()=>void Linking.openURL('https://discord.gg/cnUDHhQ7Qb')}/>
+    </View>
     {FEATURE_HUB_QA_ENABLED&&onOpenFeaturePreview?<View style={s.quickSection}>
        <Text style={s.sectionLabel}>FEATURE HUB QA · DEVELOPER ONLY</Text>
        {([
@@ -273,6 +278,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   headerAttentionValue:{fontSize:12,color:C.notification,fontWeight:'900'},
   releaseRow:{minHeight:48,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:10,borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel},
   accountShortcutRow:{flexDirection:'row',gap:6},
+  settingsShortcut:{flex:1,minHeight:48,justifyContent:'center',paddingVertical:11,borderRadius:6,borderWidth:1,borderColor:C.lineStrong},
+  settingsShortcutTitle:{...typography.bodyStrong,color:C.text,flexShrink:1,textAlign:'center'},
+  discordShortcut:{flex:1,paddingHorizontal:8},
   accountShortcut:{flex:1,minWidth:0,minHeight:44,flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:8,borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel},
   storeShortcut:{borderWidth:1.5,borderColor:C.warning,backgroundColor:C.panelRaised,justifyContent:'center',gap:6},
   storeShortcutTitle:{flex:0,flexShrink:1,color:C.warning,fontWeight:'800'},

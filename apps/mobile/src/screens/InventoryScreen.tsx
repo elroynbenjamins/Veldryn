@@ -30,6 +30,7 @@ import {EmptyState} from '../components/EmptyState';
 import {ActionFeedback} from '../components/ActionFeedback';
 import {GameButton} from '../components/GameButton';
 import {EquipmentActionRow} from '../components/EquipmentActionRow';
+import {EquipmentActionGlyph} from '../components/EquipmentActionGlyph';
 import {Panel} from '../components/Panel';
 import {radii,spacing,touchTargetMin,typography,equipmentTheme,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -376,12 +377,12 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
       </View>
     </View>
     <View style={[s.inspectQuickButtons,stackInspectorActions&&s.inspectQuickButtonsStacked]}>
-      <View style={[s.inspectQuickButton,stackInspectorActions&&s.inspectQuickButtonStacked]}><GameButton compact title={(carried?gt('Deposit {count}',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language)}):gt('Withdraw {count}',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language)}))+(carried&&gemDepositDestination(state,inspected.id)==='gem_pouch'?' · Gem Pouch':'')} tone="secondary" loading={inventoryBusyLabel!==null} disabled={inventoryBusyLabel!==null||!inspectAmountValid} onPress={()=>{const id=inspected.id,amount=inspectAmount;
+      <View style={[s.inspectQuickButton,stackInspectorActions&&s.inspectQuickButtonStacked]}><GameButton compact title={(carried?gt('Deposit {count}',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language)}):gt('Withdraw {count}',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language)}))+(carried&&gemDepositDestination(state,inspected.id)==='gem_pouch'?' · Gem Pouch':'')} icon={<EquipmentActionGlyph name={carried?'bank':'inventory'} color={C.secondaryButtonText}/>} iconLabel={carried&&gemDepositDestination(state,inspected.id)==='gem_pouch'?' · Gem Pouch':formatGameNumber(inspectAmount,state.settings.numberMode,language)} tone="secondary" loading={inventoryBusyLabel!==null} disabled={inventoryBusyLabel!==null||!inspectAmountValid} onPress={()=>{const id=inspected.id,amount=inspectAmount;
         if(carried)runInventory({kind:'deposit',itemId:id,quantity:amount},()=>onDeposit(id,amount));
         else runInventory({kind:'withdraw',itemId:id,quantity:amount},()=>onWithdraw(id,amount));
         closeInspect();
       }}/></View>
-      {inspected.value>0?<View style={[s.inspectQuickButton,stackInspectorActions&&s.inspectQuickButtonStacked]}><GameButton compact title={gt('Sell {count} · {gold}g',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language),gold:formatGameNumber(itemVendorSellGold(inspected)*inspectAmount,state.settings.numberMode,language)})} tone="secondary" disabled={inventoryBusyLabel!==null||!inspectAmountValid||inspectLocked||inspectFavorite||goalProtection.has(inspected.id)} onPress={()=>{setPending({kind:carried?'sell':'bank_sell',item:inspected,quantity:inspectAmount});closeInspect()}}/></View>:null}
+      {inspected.value>0?<View style={[s.inspectQuickButton,stackInspectorActions&&s.inspectQuickButtonStacked]}><GameButton compact title={gt('Sell {count} · {gold}g',{count:formatGameNumber(inspectAmount,state.settings.numberMode,language),gold:formatGameNumber(itemVendorSellGold(inspected)*inspectAmount,state.settings.numberMode,language)})} icon={<EquipmentActionGlyph name="sell" color={C.warning}/>} iconLabel={formatGameNumber(itemVendorSellGold(inspected)*inspectAmount,state.settings.numberMode,language)+'g'} tone="secondary" disabled={inventoryBusyLabel!==null||!inspectAmountValid||inspectLocked||inspectFavorite||goalProtection.has(inspected.id)} onPress={()=>{setPending({kind:carried?'sell':'bank_sell',item:inspected,quantity:inspectAmount});closeInspect()}}/></View>:null}
     </View>
   </View>:inspected?.type==='gear'?<View style={s.inspectQuickActions}>
     {carried?<GameButton title={directInspectEquip?gt('Equip {slot}',{slot:gl(inspected.slot??'equipment')}):gl('Compare & Equip')} loading={directInspectEquip&&inventoryBusyLabel!==null} disabled={inventoryBusyLabel!==null||(!!selectedCopy&&(!onCommand||!inspectedGearReceiptId))} onPress={()=>{

@@ -1,0 +1,7 @@
+# Production choice-saving pilot (2026-12-09)
+
+Production choice-loadouts Edge v2 is deployed with JWT verification and the owner-only server configuration `feature.combat_choice_save.pilot`. Save-only; no combat or reward activation. The configuration is audited and can be disabled without an Edge deployment. The existing gameplay and coop functions were not replaced.
+
+The deployed function preserves the exact previously CI-approved production bundle core (source SHA-256 `fcb3a293abeaa823a2b27539ada08283249526320f9f51682a865d4fcfeec043`, artifact 16297768685), replaces only the final Deno entry with the separately mock-tested gate and transaction wrapper from candidate b3e4ee15244e91c21b342f763bcf1e6a1400c379, and retains JWT verification. Gate source SHA-256: f985175ad116cb66619b494351090d0b5ce0f985be50bc62bc37302bca451b1c. Deployed index.ts SHA-256: 86fc6070fca82bfcadcc51a40e7647952e61bd4826abe86d0e6e1eb3e12642fc. Deployed core.ts SHA-256: 5058dcc3e57fc03a73fed191bec2059b4642ad32484ca31e5910a9f089dd0fbe. Supabase bundle SHA-256: 470930738be9e355f076a6fdde9670c7b0a88772867993944bedda78b71444d7. No authenticated owner save smoke has been completed yet.
+
+Store builds can carry the production transport, but the client must obtain an authenticated read-only successful view for the exact account/character before opening the save-only editor. Other accounts retain the practice preview. The editor cannot change gear, extras or activate a combat loadout. Production effects require the separate full combat runtime cutover.

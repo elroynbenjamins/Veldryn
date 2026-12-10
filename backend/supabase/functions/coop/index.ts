@@ -50112,6 +50112,9 @@ function effectiveOwnedGearRarity(state, itemId, ownerCharacterId = state.charac
   return bestCraftedInstanceForItem(state, itemId, ownerCharacterId)?.rarity ?? itemRarity(itemDef(itemId));
 }
 
+// ../apps/mobile/src/core/daily-supplies.ts
+var DAILY_SUPPLY_CHARGE_SECONDS = 2 * 60 * 60;
+
 // ../apps/mobile/src/core/gem-progression-v1.ts
 init_progression();
 var GEM_COMBINE_COSTS_V1 = {
@@ -50157,6 +50160,12 @@ function equippedCanonicalSocketsV1(state) {
     return [{ equipmentItemId, statGemId, effectGemId, statGemRollPercent: normalizeGemRollPercentV1(raw2?.statGemRollPercent), effectGemRollPercent: normalizeGemRollPercentV1(raw2?.effectGemRollPercent) }];
   });
 }
+
+// ../apps/mobile/src/core/balance-projection.ts
+init_progression();
+
+// ../apps/mobile/src/core/working-toward.ts
+var gatherDefs = [...GATHERING, ...HERB_NODES];
 
 // ../apps/mobile/src/core/equipment-enhancement.ts
 var MAX_UPGRADE_RANK = 4;
@@ -50701,9 +50710,6 @@ var JOURNAL_ACHIEVEMENTS_V42 = [
   ...ladder("collections", "beast_scholar", "Beast Scholar", "bestiary.completion_percent", [10, 25, 50, 75, 100], ["Reach 10% Bestiary completion.", "Reach 25% Bestiary completion.", "Reach 50% Bestiary completion.", "Reach 75% Bestiary completion.", "Reach 100% Bestiary completion."], title("beast_scholar")),
   ...ladder("account", "orderbound", "Orderbound", "weekly_orders.completed", [4, 20, 100, 300, 750], ["Complete four Weekly Orders.", "Complete 20 Weekly Orders.", "Complete 100 Weekly Orders.", "Complete 300 Weekly Orders.", "Complete 750 Weekly Orders."], title("orderbound"))
 ];
-
-// ../apps/mobile/src/core/daily-supplies.ts
-var DAILY_SUPPLY_CHARGE_SECONDS = 2 * 60 * 60;
 
 // ../apps/mobile/src/core/story-boss.ts
 var SAND_TYRANT_ENCOUNTER = {
@@ -52389,12 +52395,6 @@ var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...STANDARD_REWORK_REPLACEMENTS.f
 
 // ../apps/mobile/src/core/equipment-crafting-queue.ts
 init_progression();
-
-// ../apps/mobile/src/core/balance-projection.ts
-init_progression();
-
-// ../apps/mobile/src/core/working-toward.ts
-var gatherDefs = [...GATHERING, ...HERB_NODES];
 
 // ../apps/mobile/src/core/activity-loadout-selection-storage.ts
 init_faith();

@@ -1,3 +1,5 @@
+import {isRetiredStandardOffhandId,sharedOffhandCandidateById} from '../content/equipment-v2-shared-offhand-contract';
+import {equipmentClassCompatible} from './equipment-class-compatibility';
 import {accountExplorationProgress,gatheringActivityKind,nextExplorationGatheringLevel} from './account-exploration-progress';
 import {itemVendorSellGold} from './equipment-vendor-value';
 import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './personal-seasonal-state';
@@ -1614,7 +1616,7 @@ export function equipItemFromEquipmentPouch(state:GameState,itemId:string):GameS
   if(!state.character)throw new Error('No character');
   const def=itemDef(itemId);
   if(def.type!=='gear'||!def.slot)throw new Error('Not gear');
-  if(def.classRestriction&&def.classRestriction!==state.character.classId)throw new Error('This gear belongs to another class');
+  if(!equipmentClassCompatible(def,state.character.classId))throw new Error('This gear belongs to another class');
   if(state.character.level<(def.requiredLevel??1))throw new Error(`Requires character level ${def.requiredLevel}`);
   if(state.character.equipmentInstanceIds?.[def.slot])throw new Error('Select the exact equipped copy before replacing uniquely identified gear');
   const pouch=equipmentPouch(state),index=pouch.stacks.findIndex(row=>row.itemId===itemId&&row.instanceId===undefined&&row.quantity>0);
@@ -1633,7 +1635,7 @@ export function equipItemFromEquipmentPouch(state:GameState,itemId:string):GameS
 }
 export function equipItem(state:GameState,itemId:string):GameState{
   if(!state.character)throw new Error('No character');const d=itemDef(itemId);if(d.type!=='gear'||!d.slot)throw new Error('Not gear');
-  if(d.classRestriction&&d.classRestriction!==state.character.classId)throw new Error('This gear belongs to another class');
+  if(!equipmentClassCompatible(d,state.character.classId))throw new Error('This gear belongs to another class');
   if(state.character.level<(d.requiredLevel??1))throw new Error(`Requires character level ${d.requiredLevel}`);
   if(state.character.equipmentInstanceIds?.[d.slot])throw new Error('Select the exact equipped copy before replacing uniquely identified gear');
   let stacks=consume(state.inventory.stacks,itemId,1);const old=state.character.equipment[d.slot];if(old)stacks=stackItems(stacks,[{itemId:old,quantity:1}]);
@@ -1994,6 +1996,8 @@ export function craftRecipe(state:GameState,recipeId:string,nowMs=Date.now(),seq
   if(recipeId.startsWith('BREW_'))throw new Error('Timed alchemy recipes must be started as a batch.');
   if(recipeId.startsWith('CRAFT_NOVICE_'))throw new Error('Legacy novice equipment can no longer be crafted. Use the Equipment Workshop.');
   const r=recipeDef(recipeId);if(!r)throw new Error('Unknown recipe');
+  if(isRetiredStandardOffhandId(r.output.itemId))throw new Error('This legacy offhand is no longer craftable. Use the Equipment Workshop.');
+  if(sharedOffhandCandidateById(r.output.itemId))throw new Error('Shared offhands must be crafted through the timed Equipment Workshop.');
   if(isWinterHearthLightRecipe(recipeId))throw new Error('Winter Hearth Lights must be crafted as timed processing.');
   if(r.classId&&r.classId!==state.character.classId&&!r.v33SetId)throw new Error('This recipe belongs to another class');
   if(state.character.level<(r.characterLevel??1))throw new Error(`Requires character level ${r.characterLevel}`);

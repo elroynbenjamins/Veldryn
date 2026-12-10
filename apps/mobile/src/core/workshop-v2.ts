@@ -1,11 +1,13 @@
+import {sharedOffhandCandidateById} from '../content/equipment-v2-shared-offhand-contract';
+import {sharedOffhandBonusConfig,equipmentBonusRange} from './equipment-bonus-rolls';
 import type {ClassId,GameState,GearSlot} from './types';
 import type {LaunchProfessionV2} from '../content/equipment-v2-launch-preview-types';
-import {EQUIPMENT_V2_PIECES,EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_CLASS_ALT_WEAPONS} from '../content/equipment-v2-catalog';
+import {workshopProfileV2,workshopStatsV2} from './equipment-v2-base-stats';
+export {workshopProfileV2,workshopStatsV2} from './equipment-v2-base-stats';
 import {eq2SetByCatalogueId} from '../content/equipment-v2-sets';
-import {EQ2_RARE_SET_MATERIAL,EQ2_RARE_SET_STAT_MULTIPLIER,eq2BlueprintKnowledgeId,eq2RareSetRecipe,isEq2LivePiece,isEq2RareSet} from '../content/equipment-v2-ids';
+import {EQ2_RARE_SET_MATERIAL,eq2BlueprintKnowledgeId,eq2RareSetRecipe,eq2TierScaledRecipe,isEq2LivePiece,isEq2RareSet} from '../content/equipment-v2-ids';
 import {
- EQUIPMENT_V2_AFFIX_RANGES,EQUIPMENT_V2_HP_PER_BUDGET_POINT,EQUIPMENT_V2_PROFILES,EQUIPMENT_V2_RARITIES,
- EQUIPMENT_V2_T1_SLOT_BUDGET,EQUIPMENT_V2_TIER_BUDGET_FACTOR,equipmentV2QualityMultiplier,
+ EQUIPMENT_V2_AFFIX_RANGES,EQUIPMENT_V2_RARITIES,
  type EquipmentV2Affix,type EquipmentV2BaseStats,type EquipmentV2Profile,
 } from './equipment-crafting-v2-foundation';
 import {defaultLaunchPreviewFiltersV2,launchMaterialV2,launchPreviewItemsV2,type LaunchPreviewPieceV2} from './equipment-launch-preview-v2';
@@ -31,38 +33,8 @@ const ROLE_AFFIXES:Readonly<Record<'tank'|'damage'|'support',readonly EquipmentV
  damage:['critRate','critDamage','haste','penetration','abilityDamage','accuracy'],
  support:['potency','healingPower','ward','haste','maxHp'],
 };
-const ROLE_PROFILE_ORDER:Readonly<Record<WorkshopPieceV2['role'],readonly EquipmentV2Profile[]>>={
- tank:['defense_health','defense','health','attack_defense'],
- damage:['attack','attack_health','attack_defense'],
- support:['health','attack_health','defense_health'],
- all:['attack_defense','defense_health','attack_health','attack','defense','health'],
-};
 const REGION_RE=/^(\S+)\s/;
 
-// Class weapons are separate from the armour/set catalogue. Register both the primary
-// and alternate archetypes explicitly so the Workshop never guesses their profile from role.
-const catalogueProfiles=new Map([
- ...EQUIPMENT_V2_PIECES.map(p=>[p.id,p.profile] as const),
- ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap(p=>([1,2,3,4,5] as const).map(tier=>[
-  'EQ2_WEAPON_T'+tier+'_'+p.classId,p.profile,
- ] as const)),
- ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap(p=>([1,2,3,4,5] as const).map(tier=>[
-  'EQ2_ALT_WEAPON_T'+tier+'_'+p.classId,p.profile,
- ] as const)),
-]);
-const catalogueWeaponHands=new Map([
- ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap(p=>([1,2,3,4,5] as const).map(tier=>[
-  'EQ2_WEAPON_T'+tier+'_'+p.classId,p.hands,
- ] as const)),
- ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap(p=>([1,2,3,4,5] as const).map(tier=>[
-  'EQ2_ALT_WEAPON_T'+tier+'_'+p.classId,p.hands,
- ] as const)),
-]);
-export function workshopProfileV2(piece:Pick<LaunchPreviewPieceV2,'id'|'slot'|'role'>):EquipmentV2Profile{
- const allowed=EQUIPMENT_V2_PROFILES[piece.slot],known=catalogueProfiles.get(piece.id);
- if(known&&allowed.includes(known))return known;
- return ROLE_PROFILE_ORDER[piece.role].find(p=>allowed.includes(p))??allowed[0];
-}
 
 type Catalogue={craft:readonly WorkshopPieceV2[];drops:readonly WorkshopPieceV2[];byId:ReadonlyMap<string,WorkshopPieceV2>;codex:Map<string,ReturnType<typeof buildCodex>>};
 const catalogues=new Map<string,Catalogue>();
@@ -71,7 +43,8 @@ function catalogue(classId:ClassId|undefined,allClasses=false):Catalogue{
  if(hit)return hit;
  const load=(acquisition:'craft'|'dungeon')=>launchPreviewItemsV2({...defaultLaunchPreviewFiltersV2,classScope:allClasses?'all':'compatible',acquisition},classId).filter(isEq2LivePiece).map(p=>{
   const rare=isEq2RareSet(p.setId);
-  return {...p,profile:workshopProfileV2(p),rare,recipe:rare&&p.recipe?eq2RareSetRecipe(p.tier,p.recipe):p.recipe};
+  const recipe=rare&&p.recipe?eq2RareSetRecipe(p.tier,p.recipe):p.recipe;
+  return {...p,profile:workshopProfileV2(p),rare,recipe:recipe&&sharedOffhandCandidateById(p.id)?eq2TierScaledRecipe(p.tier,recipe):recipe};
  });
  const craft=load('craft'),drops=load('dungeon');
  const made:Catalogue={craft,drops,byId:new Map([...craft,...drops].map(p=>[p.id,p] as const)),codex:new Map()};
@@ -131,17 +104,6 @@ export function workshopSetV2(setId:string,classId?:ClassId,allClasses=false){
 }
 export function workshopPieceV2(pieceId:string,classId?:ClassId,allClasses=false){return catalogue(classId,allClasses).byId.get(pieceId);}
 
-/** Common base roll at the given quality. */
-export function workshopStatsV2(piece:Pick<WorkshopPieceV2,'id'|'tier'|'slot'|'profile'>&{rare?:boolean},quality:number):EquipmentV2BaseStats{
- const hands=piece.slot==='weapon'?catalogueWeaponHands.get(piece.id):undefined;
- const handBudget=hands&&hands!=='one'
-  ?(EQUIPMENT_V2_T1_SLOT_BUDGET.weapon+EQUIPMENT_V2_T1_SLOT_BUDGET.offhand)
-   /EQUIPMENT_V2_T1_SLOT_BUDGET.weapon:1;
- const total=EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot]*piece.tier*EQUIPMENT_V2_TIER_BUDGET_FACTOR
-  *equipmentV2QualityMultiplier(quality)*(piece.rare?EQ2_RARE_SET_STAT_MULTIPLIER:1)*handBudget;
- const p=piece.profile,split=p==='attack'?[1,0,0]:p==='defense'?[0,1,0]:p==='health'?[0,0,1]:p==='attack_defense'?[.6,.4,0]:p==='attack_health'?[.6,0,.4]:[0,2/3,1/3];
- return {attack:total*split[0],defense:total*split[1],hp:total*split[2]*EQUIPMENT_V2_HP_PER_BUDGET_POINT};
-}
 /** Display name of the rare hunt drop a rare set of this tier needs, if the tier has rare sets. */
 export function workshopRareMaterialV2(tier:number){const m=EQ2_RARE_SET_MATERIAL[tier];return m?{...m,name:readable(m.itemId)}:null;}
 export function workshopSumStatsV2(list:readonly EquipmentV2BaseStats[]):EquipmentV2BaseStats{
@@ -187,6 +149,11 @@ const SIMPLIFIED_AFFIX_LABEL_V2:Readonly<Record<EquipmentV2Affix,string|null>>={
  critRate:'Crit Rate',critDamage:'Crit Damage',haste:'Speed',penetration:'Penetration',accuracy:'Accuracy',
  potency:'Ability Power',abilityDamage:'Ability Power',healingPower:'Ability Power'};
 export function workshopBonusStatsV2(piece:WorkshopPieceV2){
+ const shared=sharedOffhandBonusConfig(piece.id,'common');
+ if(shared)return shared.pool.flatMap(affix=>{
+  const label=SIMPLIFIED_AFFIX_LABEL_V2[affix as EquipmentV2Affix],range=equipmentBonusRange(shared.tier,affix,'offhand','common',8);
+  return label&&range?[{affix:affix as EquipmentV2Affix,label:label+(affix===shared.preferred?' (Guaranteed)':''),range:'+'+fmt1(range[0]/100)+'–'+fmt1(range[1]/100)+'%'}]:[];
+ });
  const role=piece.role==='all'?'damage':piece.role,common=EQUIPMENT_V2_RARITIES[0].rollBand;
  const rows=new Map<string,{affix:EquipmentV2Affix;label:string;lo:number;hi:number}>();
  for(const affix of ROLE_AFFIXES[role]){

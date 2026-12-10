@@ -1,3 +1,4 @@
+import {equipmentClassCompatible} from './equipment-class-compatibility';
 import {ITEMS,itemDef} from '../content/items';
 import {craftedGearInstances} from './crafted-gear-instances';
 import {equipmentPouch} from './equipment-pouch';
@@ -10,7 +11,7 @@ export function availableEquipmentForSlot(state:GameState,slot:GearSlot){
  if(!character)return [];
  const owned=new Set(state.inventory.stacks.filter(stack=>stack.quantity>0).map(stack=>stack.itemId));
  return ITEMS.filter(item=>owned.has(item.id)&&item.type==='gear'&&isReleasedEquipmentItemId(item.id)&&item.slot===slot
-  &&(!item.classRestriction||item.classRestriction===character.classId)
+  &&equipmentClassCompatible(item,character.classId)
   &&character.level>=(item.requiredLevel??1));
 }
 
@@ -27,7 +28,7 @@ export function availableEquipmentChoicesForSlot(state:GameState,slot:GearSlot):
    if(stack.quantity<=0)continue;
    const item=itemDef(stack.itemId);
    if(item.type!=='gear'||item.slot!==slot||!isReleasedEquipmentItemId(item.id)
-     ||item.classRestriction&&item.classRestriction!==character.classId
+     ||!equipmentClassCompatible(item,character.classId)
      ||character.level<(item.requiredLevel??1))continue;
    if(stack.instanceId){
     const record=records.get(stack.instanceId);

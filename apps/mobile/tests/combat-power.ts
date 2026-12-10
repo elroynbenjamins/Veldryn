@@ -6,7 +6,7 @@ import {confirmedTreeDisplayEffectsV2,soloHuntTreeEffectsV2,projectConfirmedTree
 import {equipmentScreenModel} from '../src/core/equipment-screen';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 
 const oldSplit=redistributeCompanionCombatPower(7500,2500);
@@ -262,3 +262,29 @@ const boostedSkillStats=effectiveStats(soloBase,undefined,statProfile),unboosted
 ok(boostedSkillStats.hp>unboostedSkillStats.hp&&boostedSkillStats.defense>unboostedSkillStats.defense&&boostedSkillStats.attack>unboostedSkillStats.attack,'frozen specialization bonuses modify actual compact stats');
 ok(boostedSkillStats.haste>unboostedSkillStats.haste&&boostedSkillStats.critChance>unboostedSkillStats.critChance,'specialization Speed and crit alter combat stats');
 console.log('PASS canonical compact resource caps, deduplication, spends and actual specialization stat projection');
+
+const focusHunt=regionalHuntPlan({...huntOptions,compactSkills:focusProfile});
+ok(focusHunt.strikes.some(x=>(x.resourceSpent??0)>0),'real planned hunt hits generate Focus spent by selected finisher');
+ok(focusHunt.strikes.every(x=>x.resourceAfter===undefined||x.resourceAfter>=0&&x.resourceAfter<=3),'every planned transition obeys Focus cap');
+ok(focusHunt.cycleSeconds<=directPlan.cycleSeconds,'resource-based finisher modifies actual kill cadence');
+equal(regionalHuntPlan({...huntOptions,compactSkills:JSON.parse(JSON.stringify(focusProfile))}),focusHunt,'same saved build and encounter seed reproduce resource transitions');
+const threadProfile:CompactSkillProfileV2={...dotProfile,classId:'HEXWEAVER',resource:'threads',direct:[{...dotProfile.direct[0],resourceSpend:{spend:1,bonusPerStack:.055}}]};
+const threadPlan=regionalHuntPlan({...huntOptions,compactSkills:threadProfile});
+ok(threadPlan.strikes.some(x=>x.activeAbility&&x.resourceAfter===1),'periodic hits earn actual Threads');
+ok(threadPlan.strikes.some(x=>x.resourceSpent===1),'periodic resource is consumed before selected recast');
+const radianceProfile:CompactSkillProfileV2={...timedProfile,classId:'DAWNKEEPER',resource:'radiance',support:[{...timedProfile.support![0],resourceSpend:{spend:1,bonusPerStack:.055}}]};
+const radianceState=compactTimedSupportStateV2(radianceProfile,undefined,1000);
+compactGainResourceV2(radianceState.resource,'shield_granted',1000,'TEST_SHIELD_HEAL');
+compactGainResourceV2(radianceState.resource,'effective_heal',1100,'TEST_SHIELD_HEAL');
+const radianceReload=compactTimedSupportStateV2(radianceProfile,JSON.parse(JSON.stringify(radianceState)),1200);
+equal(radianceReload.resource?.stacks,2,'support resource persists across reload of partial claim');
+equal(compactGainResourceV2(radianceReload.resource,'effective_heal',1100,'TEST_SHIELD_HEAL'),undefined,'reloaded state deduplicates already applied healing');
+const boostedGuard=resolveCompactSupportV2(radianceProfile,{}, {...supportInput,resourceStacks:radianceReload.resource?.stacks})!;
+const unboostedGuard=resolveCompactSupportV2(radianceProfile,{},supportInput)!;
+ok(boostedGuard.blocked+boostedGuard.remainingShield>unboostedGuard.blocked+unboostedGuard.remainingShield,'held resource increases actual shield budget');
+compactSpendResourceV2(radianceReload.resource,boostedGuard.skill.resourceSpend);
+equal(radianceReload.resource?.stacks,1,'successful support cast consumes held stack');
+compactResetResourceV2(radianceReload.resource);
+equal(radianceReload.resource?.stacks,0,'next monster resets support resource');
+equal(compactHuntResourceV2({...focusProfile,classId:'RAVAGER',resource:'fury'},'offense'),undefined,'mixed-source Fury cannot be estimated from incomplete lane');
+console.log('PASS deterministic hunt resource transitions and persisted real support resource');

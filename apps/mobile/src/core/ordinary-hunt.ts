@@ -1,6 +1,6 @@
 import {random01} from './rng';
 import {balanceZone} from './balance-zone';
-import {compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {compactReadySkillV2,compactStrikeScaleV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactApplyModifiersV2,compactDamageModifierV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import type {TreeDamageChannelsV2} from './stat-tree-stat-projection-v2';
 import type {HuntActiveAbility} from './hunt-active-abilities';
 
@@ -44,7 +44,7 @@ export interface RegionalHuntOptions {
 /** Search time of a new character's first encounter after starting a hunt. */
 export const QUICK_FIRST_SEARCH_SECONDS=1.5;
 export interface RegionalHuntStrike {
-  actor:'player'|'enemy'; atSeconds:number; damage:number; critical:boolean; missed?:boolean; activeAbility?:HuntActiveAbility; incomingScale?:number;
+  actor:'player'|'enemy'; atSeconds:number; damage:number; critical:boolean; missed?:boolean; activeAbility?:HuntActiveAbility; incomingScale?:number; resourceBefore?:number; resourceAfter?:number; resourceSpent?:number;
 }
 export interface RegionalHuntPlan {
   cycleSeconds:number; searchSeconds:number; fightSeconds:number;
@@ -67,6 +67,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
   const strikes:RegionalHuntStrike[]=[];
   let enemyHp=monsterHp,finishSeconds=searchSeconds+interval;
   const skillReadyAt=new Map<string,number>();
+  const resource=compactHuntResourceV2(options.compactSkills,'offense');
   const dots:CompactPeriodicV2[]=[];
   const modifiers:CompactActiveModifierV2[]=[];
   const casts:{skill:CompactSkillV2;atMs:number;landed:boolean}[]=[];
@@ -81,7 +82,8 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     while(enemyHp>0&&(tick=compactPopTickV2(dots,atSeconds*1000))){
       const damage=Math.min(enemyHp,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(modifiers,tick.atMs,'outgoing'))));
       enemyHp-=damage;finishSeconds=tick.atMs/1000;
-      strikes.push({actor:'player',atSeconds:finishSeconds,damage,critical:false,activeAbility:{source:'class',id:tick.id,name:tick.name,kind:'damage',amount:damage}});
+      const gained=compactGainResourceV2(resource,'periodic_hit',tick.atMs,tick.id);
+      strikes.push({actor:'player',atSeconds:finishSeconds,damage,critical:false,...(gained?{resourceBefore:gained.before,resourceAfter:gained.after}:{}),activeAbility:{source:'class',id:tick.id,name:tick.name,kind:'damage',amount:damage}});
     }
     if(enemyHp<=0)break;
     const landed=random01(seed+':accuracy',i)<clamp(options.hitChance,.55,.99);
@@ -89,13 +91,16 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     const spread=.9+random01(seed+':variance',i)*.2;
     const skill=options.compactSkills?compactReadySkillV2(options.compactSkills,skillReadyAt,atSeconds*1000):undefined;
     if(skill)skillReadyAt.set(skill.id,atSeconds*1000+skill.cooldownMs);
+    const beforeResource=resource?.stacks;
+    const spent=compactSpendResourceV2(resource,skill?.resourceSpend);
     const scale=options.compactSkills?compactStrikeScaleV2(skill,options.treeDamage,options.abilityPower??0):1;
-    const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier,1,3):1)*scale*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')))):0;
+    const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier,1,3):1)*scale*spent.scale*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')))):0;
     if(skill&&skill.modifiers?.length){compactApplyModifiersV2(modifiers,skill,atSeconds*1000,landed);casts.push({skill,atMs:atSeconds*1000,landed});}
+    if(damage>0)compactGainResourceV2(resource,'direct_hit',atSeconds*1000,skill?.id??'BASIC');
     if(skill&&landed&&enemyHp>damage)compactApplyPeriodicV2(dots,compactDotEntriesV2(skill,atSeconds*1000,options.playerHit,options.treeDamage));
     // Preserve the resolved swing even when the accuracy roll fails. A miss
     // is a zero-damage playback event, never a fabricated hit or extra time.
-    strikes.push({actor:'player',atSeconds,damage,critical,...(landed?{}:{missed:true}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});
+    strikes.push({actor:'player',atSeconds,damage,critical,...(resource&&beforeResource!==undefined&&(beforeResource!==resource.stacks||spent.spent)?{resourceBefore:beforeResource,resourceAfter:resource.stacks,resourceSpent:spent.spent}:{}),...(landed?{}:{missed:true}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});
     if(damage>0)enemyHp-=damage;
     finishSeconds=atSeconds;
     if(enemyHp<=0)break;

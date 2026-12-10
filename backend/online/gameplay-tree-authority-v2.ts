@@ -81,6 +81,13 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
  // canonical compiler; the compact stat model has probability-based ratings.
  const b=baseline.stats,s=actor.stats;
  const statBonus={hp:s.maxHp/b.maxHp-1,attack:s.attackPower/b.attackPower-1,defense:s.defense/b.defense-1,healing:s.healingPower/b.healingPower-1,accuracy:(s.accuracy-b.accuracy)/1400,speed:s.haste-b.haste+(s.evasion-b.evasion)/1400,critChance:s.critChance-b.critChance,critMultiplier:s.critMultiplier-b.critMultiplier};
+ // Explicitly record the remaining split-lane hunt limitation rather than
+ // pretending mixed incoming/outgoing class resources already have parity.
+ const resource=actor.combatV2!.resource;
+ if(['guard','dread','fury'].includes(resource))unresolved.push('hunt_mixed_resource_lane');
+ if(resource==='rhythm')unresolved.push('hunt_evade_resource_trigger');
+ if(['barrier','radiance','resonance'].includes(resource)&&direct.some(a=>a.resourceSpend))unresolved.push('hunt_support_resource_offensive_spend');
+ if(['focus','threads','rhythm'].includes(resource)&&support.some(a=>a.resourceSpend))unresolved.push('hunt_offense_resource_support_spend');
  if(Object.keys(selected.talentRanks).length)unresolved.push('talent_runtime');
  if(selected.capstoneId)unresolved.push('capstone_runtime');
  return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support,timedSupport:true as const}:{}),statBonus,resource:actor.combatV2!.resource,selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);

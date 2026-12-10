@@ -125,9 +125,10 @@ export function compactPopTickV2(queue:CompactPeriodicV2[],throughMs:number){
 export function compactDotEntriesV2(skill:CompactSkillV2,atMs:number,basicDamage:number,channels:TreeDamageChannelsV2|undefined,modifier=1):CompactPeriodicV2[]{
  return (skill.dots??[]).map((e,index)=>({id:skill.id,name:skill.name,index,amount:Math.max(0,basicDamage*e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*modifier),nextAtMs:atMs+e.tickMs,endAtMs:atMs+e.durationMs,tickMs:e.tickMs}));
 }
-export type CompactTimedSupportStateV2={shields:{id:string;name:string;remaining:number}[];hots:CompactPeriodicV2[]};
+export type CompactTimedSupportStateV2={shields:{id:string;name:string;remaining:number}[];hots:CompactPeriodicV2[];resource?:CompactResourceStateV2};
 export function compactTimedSupportStateV2(profile:CompactSkillProfileV2,raw:CompactTimedSupportStateV2|undefined,atMs:number):CompactTimedSupportStateV2{
- if(raw===undefined)return {shields:[],hots:[]};
+ const initialResource=compactHuntResourceV2(profile,'support');
+ if(raw===undefined)return {shields:[],hots:[],...(initialResource?{resource:initialResource}:{})};
  if(!raw||!Array.isArray(raw.shields)||!Array.isArray(raw.hots)||raw.shields.length>3||raw.hots.length>24)throw Error('invalid_compact_timed_support_state');
  const ids=new Set<string>(),keys=new Set<string>();
  for(const s of raw.shields){
@@ -140,7 +141,14 @@ export function compactTimedSupportStateV2(profile:CompactSkillProfileV2,raw:Com
   if(!skill||skill.name!==e.name||effect?.kind!=='hot'||e.tickMs!==effect.tickMs||!Number.isFinite(e.amount)||e.amount<=0||!Number.isFinite(e.nextAtMs)||!Number.isFinite(e.endAtMs)||e.nextAtMs<atMs-1||e.nextAtMs>e.endAtMs+1e-6||e.endAtMs>atMs+60001||keys.has(key))throw Error('invalid_compact_hot_state');
   keys.add(key);
  }
- return {shields:raw.shields.map(x=>({...x})),hots:raw.hots.map(x=>({...x}))};
+ if(raw.resource!==undefined){
+  const r=raw.resource;
+  if(!initialResource||!r||r.resource!==initialResource.resource||!Number.isSafeInteger(r.stacks)||r.stacks<0||r.stacks>RESOURCE_CAP_V2[r.resource]||!r.lastEarnedAt||typeof r.lastEarnedAt!=='object'||Array.isArray(r.lastEarnedAt))throw Error('invalid_compact_hunt_resource');
+  const entries=Object.entries(r.lastEarnedAt);
+  if(entries.length>32||entries.some(([key,value])=>!['effective_heal','shield_granted','shield_absorb'].some(t=>key.startsWith(t+':'))||!safeId(key.slice(key.indexOf(':')+1))||!Number.isFinite(value)||value<0||value>atMs+1))throw Error('invalid_compact_hunt_resource');
+  initialResource.stacks=r.stacks;initialResource.lastEarnedAt={...r.lastEarnedAt};
+ }
+ return {shields:raw.shields.map(x=>({...x})),hots:raw.hots.map(x=>({...x})),...(initialResource?{resource:initialResource}:{})};
 }
 /** Shields are credited only when damage is actually absorbed. Aggregate
  * unspent shield is capped at 35% of compact max HP, not multiplied by slots. */
@@ -156,12 +164,14 @@ export function compactAbsorbShieldsV2(state:CompactTimedSupportStateV2,incoming
  return {damage:remaining,blocked};
 }
 export function compactStoreSupportV2(state:CompactTimedSupportStateV2,response:NonNullable<ReturnType<typeof resolveCompactSupportV2>>,maxHp:number){
+ let storedShield=0;
  if(response.remainingShield>0){
   const room=Math.max(0,maxHp*.35-state.shields.reduce((n,s)=>n+s.remaining,0)),amount=Math.min(room,response.remainingShield);
   const old=state.shields.find(s=>s.id===response.skill.id);
-  if(amount>0){if(old)old.remaining+=amount;else state.shields.push({id:response.skill.id,name:response.skill.name,remaining:amount});}
+  if(amount>0){storedShield=amount;if(old)old.remaining+=amount;else state.shields.push({id:response.skill.id,name:response.skill.name,remaining:amount});}
  }
  compactApplyPeriodicV2(state.hots,response.hots);
+ return storedShield;
 }
 
 /** Only damage_done and damage_taken are translated in the compact lane.
@@ -213,4 +223,19 @@ export function compactSpendResourceV2(state:CompactResourceStateV2|undefined,co
  if(!state||!result.spent)return {...result,change:undefined};
  const before=state.stacks;state.stacks-=result.spent;
  return {...result,change:{before,after:state.stacks}};
+}
+
+/** A deterministic hunt has two currently separate lanes: planned outgoing
+ * damage and actual HP settlement. Only resources whose earning sources live
+ * entirely in one lane are enabled here; no speculative damage-taken or shield
+ * credits in the planner, and no parallel pools for the same resource.
+ * Rhythm earns from real planned hits; ordinary hunts have no enemy-evade roll.
+ * Guard/Dread/Fury and cross-lane spenders require the unified encounter loop. */
+export function compactHuntResourceV2(profile:CompactSkillProfileV2|undefined,lane:'offense'|'support'){
+ if(!profile?.resource)return undefined;
+ const supported=lane==='offense'?['focus','threads','rhythm']:['barrier','radiance','resonance'];
+ return supported.includes(profile.resource)?compactResourceStateV2(profile):undefined;
+}
+export function compactResetResourceV2(state:CompactResourceStateV2|undefined){
+ if(state){state.stacks=0;state.lastEarnedAt={};}
 }

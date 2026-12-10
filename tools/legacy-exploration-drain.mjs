@@ -26,7 +26,7 @@ function checkLoaded(accountId,loaded){
 }
 export async function planDrain(accountId,loaded,grants,readRpc){
  checkLoaded(accountId,loaded);
- let plan,failedRead=false;
+ let plan,failedRead=false,lastRpc='none';
  const token=randomUUID();
  const commit=grants?'commit_online_game_ultra_luxe_v1':'commit_online_game_guild_pve_v1';
  const requestId='ops_legacy_drain_'+createHash('sha256').update(accountId+':'+loaded.version).digest('hex');
@@ -35,6 +35,7 @@ export async function planDrain(accountId,loaded,grants,readRpc){
   ultraLuxeGrantAuthority:grants,earlyStarterChoiceAuthority:true,
   randomId:randomUUID,randomRoll:()=>randomInt(0,4294967296)/4294967296,
   rpc:async(name,args)=>{
+   lastRpc=name;
    if(name==='record_online_command_outcome_server_v1')return null;
    assert.equal(args.p_account_id,accountId,'operator account boundary');
    if(name===(grants?'load_online_game_ultra_luxe_v1':'load_online_game_server_v1'))return structuredClone(loaded);
@@ -62,7 +63,11 @@ export async function planDrain(accountId,loaded,grants,readRpc){
   }
  });
  const response=await handler(new Request('https://operator.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({requestId,expectedVersion:loaded.version,command:{type:'claim',args:{}}})}));
- assert(response.ok&&plan&&!failedRead,'canonical settlement rejected');
+ if(!response.ok||!plan||failedRead){
+  const body=await response.clone().json().catch(()=>({}));
+  const code=typeof body?.error==='string'&&/^[a-z_]{1,80}$/.test(body.error)?body.error:'unavailable';
+  throw Error(`claim_status_${response.status}_plan_${Boolean(plan)}_projection_${failedRead}_rpc_${lastRpc}_code_${code}`);
+ }
  return plan;
 }
 async function selfTest(){
@@ -127,6 +132,8 @@ function directTransport(value,ca){
 }
 
 async function run(){
+ let stage='start',index=0;
+ try{
  const apply=process.argv.includes('--apply');
  assert([production,staging].includes(project),'unexpected project');
  const directUrl=process.env.LEGACY_DRAIN_DATABASE_URL?.trim();
@@ -153,12 +160,14 @@ async function run(){
  if(apply)assert.equal(rows.length,Number(process.env.LEGACY_DRAIN_EXPECTED_ACCOUNTS),'scope changed; preview again');
  const plans=[];
  for(const row of rows){
+  index++;stage='load';
   const id=row.account_id;assert(uuid.test(id));
   // Existing load RPC performs an INSERT ON CONFLICT DO NOTHING. Roll the
   // transaction back even for existing accounts so preview never persists.
   const fn=grantAuthority?'load_online_game_ultra_luxe_v1':'load_online_game_server_v1';
   const loaded=(await sql("begin; select public."+fn+"('"+id+"'::uuid) as value from public.online_game_states where account_id='"+id+"'::uuid and state#>>'{activity,kind}'='exploration'; rollback;",[],false))[0]?.value;
   assert(loaded&&loaded.version===Number(row.revision),'scope changed during preview');
+  stage='plan';
   const planned=await planDrain(id,loaded,grantAuthority,async(name,a)=>(await sql('select public.'+name+'($1::uuid) as value',[a]))[0]?.value);
   plans.push(planned);
  }
@@ -175,6 +184,12 @@ async function run(){
   committed++;
  }
  console.log(JSON.stringify({committed,remaining:(await list()).length}));
+ }catch(error){
+  const message=error instanceof Error?error.message:'';
+  const safe=/^claim_status_\d+_plan_(?:true|false)_projection_(?:true|false)_rpc_[a-z0-9_]+_code_[a-z_]+$/.test(message)?message:'other';
+  console.error(JSON.stringify({diagnosticStage:stage,diagnosticIndex:index,diagnosticCode:safe}));
+  throw error;
+ }
 }
 if(process.argv.includes('--self-test'))await selfTest();else await run().catch(error=>{
  // Never log a private save, account identifier, SQL response or secret.

@@ -80,6 +80,26 @@ ok(readyRows.filter(row=>row.id!=='craft').every(row=>row.done===true),'with eve
 import {tutorialFirstArmorPlan,tutorialFirstArmorRecipe} from '../src/core/first-session-tutorial-visual';
 import {CLASSES} from '../src/content/classes';
 for(const cls of CLASSES){const first=tutorialFirstArmorRecipe(cls.id);ok(!!first&&first.gold<=200&&first.level===1,cls.id+' has an affordable level 1 Workshop piece');}
+// Funded fixture isolates the real Forge reservation, claim and equip path from loot RNG.
+import {RECIPES} from '../src/content/skills';
+import {equipmentCraftAvailability,startEquipmentCraft,claimEquipmentCraft} from '../src/core/equipment-crafting-queue';
+import {equipCraftedGearInstance,auditCraftedGearOwnership,moveCraftedGearInstance} from '../src/core/crafted-gear-ownership';
+for(const cls of CLASSES){
+ const first=tutorialFirstArmorRecipe(cls.id)!;
+ const initial=createCharacter(newGame(10_000),cls.id,'Starter Forge');
+ const funded={...initial,character:{...initial.character!,gold:first.gold},inventory:{...initial.inventory,stacks:first.inputs.map(input=>({...input}))}};
+ ok(RECIPES.some(row=>row.id===first.id),'Starter recipe is in live catalogue: '+cls.id);
+ ok(equipmentCraftAvailability(funded,first.id,10_000).ready,'Starter recipe can actually reserve: '+cls.id);
+ const queued=startEquipmentCraft(funded,first.id,10_000);
+ const claimed=claimEquipmentCraft(queued.state,queued.job.id,queued.job.completesAtMs+1,.5);
+ let ready=claimed.state;
+ if(ready.bank.stacks.some(row=>row.instanceId===claimed.instance.id))ready=moveCraftedGearInstance(ready,claimed.instance.id,'inventory');
+ const equipped= equipCraftedGearInstance(ready,claimed.instance.id);
+ ok(Object.values(equipped.character!.equipment).includes(first.output.itemId),'First EQ2 armor equips: '+cls.id);
+ ok(Object.values(equipped.character!.equipmentInstanceIds??{}).includes(claimed.instance.id),'Exact copy ID survives equip: '+cls.id);
+ ok(auditCraftedGearOwnership(equipped).consistent,'Starter armor custody is consistent: '+cls.id);
+ ok((equipped.character!.craftedNoviceItemIds??[]).length===0,'No legacy crafting history minted: '+cls.id);
+}
 ok(QUESTS.filter(row=>row.id==='QST_001'||row.id==='QST_002').reduce((sum,row)=>sum+(row.rewardGold??0),fresh.character!.gold)>=Math.max(...CLASSES.map(cls=>tutorialFirstArmorPlan({...armorHost([]),character:{...gap.character!,classId:cls.id,gold:0}} as typeof gap)!.gold.need)),'starting gold plus the first two objectives pays for the first armor piece and its parts for every class');
 ok(gearRows.some(row=>row.id==='craft'&&row.icon.kind==='skill'&&row.icon.id==='smithing'),'the craft row uses the class crafting skill icon');
 // New characters start well below their class baseline and reach it by level 12.

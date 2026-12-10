@@ -15,6 +15,7 @@ import {ALCHEMY_RECIPES,alchemyRecipeDef} from '../content/alchemy';
 import {itemDef} from '../content/items';
 import {encounterLockRequirement,regionTravelAvailability,regionTravelLockReason} from './world-navigation';
 import {processingAvailability,processingRecipeDef} from './processing';
+import {queuedFoodQuantity} from './food-queue';
 
 export const BASE_ACTIVITY_QUEUE=2;
 export const MAX_ACTIVITY_QUEUE=3;
@@ -315,7 +316,7 @@ export function queuedActivityReadiness(state:GameState,activity:QueuedActivity|
   const recovery=state.character.activityQueueCombatRecovery;
   if(recovery?.needsHealing&&state.character.currentHp<=1)return {ready:false,blocker:'Heal before resuming queued combat.'};
   if(recovery&&recovery.minimumFood>0){
-   const food=state.inventory.stacks.find(row=>row.itemId===state.character?.equippedFoodId)?.quantity??0;
+   const food=queuedFoodQuantity(state.character,state.inventory.stacks);
    if(food<recovery.minimumFood)return {ready:false,blocker:`Restock equipped food (${recovery.minimumFood} required) before queued combat.`};
   }
   return {ready:true,blocker:undefined};

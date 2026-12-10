@@ -28,7 +28,7 @@ import {normalizeProgressionGoals} from './progression-goals-v40';
 import {normalizeIdleRuleSets,validateActiveIdleRuleId} from './idle-rules-v40';
 import {COMBAT_TACTIC_IDS} from './combat-tactics';
 import {HUNT_GOAL_IDS} from './hunt-goals';
-import {activityQueueCrossRegionAllowed,activityQueueCapacity,clearActivityQueue,enqueueActivity,moveQueuedActivity,removeQueuedActivity,normalizeActivityQueueGoal,activityQueueGoalIssue,currentActivityHandoffGoalIssue,currentActivityNeedsQueueHandoff} from './activity-queue';
+import {normalizeActivityQueue,activityQueueCrossRegionAllowed,activityQueueCapacity,clearActivityQueue,enqueueActivity,moveQueuedActivity,removeQueuedActivity,normalizeActivityQueueGoal,activityQueueGoalIssue,currentActivityHandoffGoalIssue,currentActivityNeedsQueueHandoff} from './activity-queue';
 import {activateDailySupplyBoost,claimDailySupplies,DAILY_SUPPLY_BOOST_TYPES,dailySupplyBoostLabel} from './daily-supplies';
 import {bulkSalvageSelected,bulkSellSelected,bulkTransferSelected} from './inventory-bulk';
 import {applyBulkInventoryProtection} from './inventory-protection-bulk';
@@ -375,7 +375,19 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'queue_remove':state=removeQueuedActivity(state,integer(a,'index',0,activityQueueCapacity(state)-1));break;
   case 'queue_move':state=moveQueuedActivity(state,integer(a,'index',0,activityQueueCapacity(state)-1),oneOf(a.direction,['up','down']));break;
   case 'queue_clear':state=clearActivityQueue(state);break;
-  case 'queue_start':if(state.activity||state.character?.classTraining)settleAndStop();state=game.startNextQueuedActivity(state,now);break;
+  case 'queue_start':{
+   const queuedBefore=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state)).length;
+   if(!queuedBefore)throw new Error('Action queue is empty.');
+   if(state.activity||state.character?.classTraining){
+    settle();
+    // Settlement may already consume one or more entries at their natural
+    // boundaries. Do not stop or skip the work the player just requested.
+    const queuedAfter=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state)).length;
+    if(queuedAfter<queuedBefore)break;
+    state=game.stopActivity(state,now);
+   }
+   state=game.startNextQueuedActivity(state,now);break;
+  }
   case 'start':{const kind=oneOf(a.kind,['combat','gathering']),tacticId=a.tacticId===undefined?undefined:oneOf(a.tacticId,COMBAT_TACTIC_IDS),goalId=a.goalId===undefined?undefined:oneOf(a.goalId,HUNT_GOAL_IDS);if(kind!=='combat'&&(tacticId||goalId))throw new Error('invalid_combat_activity_option');state=transitionActivity(state,now,{kind,id:text(a,'id'),...(tacticId?{tacticId}: {}),...(goalId?{goalId}: {})}).state;break;}
   case 'explore':state=game.startExploration(state,text(a,'id'),now);break;
   case 'stop':state=game.stopActivity(state,now);break;

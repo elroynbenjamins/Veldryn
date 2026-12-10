@@ -19,6 +19,7 @@ const tonicSpends:string[]=[];
 const ids=['55555555-5555-4555-8555-555555555555','66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777','88888888-8888-4888-8888-888888888888','99999999-9999-4999-8999-999999999999','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','cccccccc-cccc-4ccc-8ccc-cccccccccccc','dddddddd-dddd-4ddd-8ddd-dddddddddddd','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333','44444444-4444-4444-8444-444444444444'];
 let idIndex=0;
 let treeNodes:readonly string[]|undefined,treeReadAccount='account-1',rejectTreeReservation=false;
+let selectedSkills:unknown=null;
 const treeReservations:Record<string,unknown>[]=[];
 const services:GameplayServices={
  async authenticate(){return 'account-1';},
@@ -27,7 +28,7 @@ const services:GameplayServices={
   if(name==='regional_combat_access_server_v1')return {allowed:true} as T;
   if(name==='read_gameplay_tree_server_v2'){
    assert.equal(args.p_expected_version,7);assert.equal(args.p_account_id,'account-1');assert.equal(args.p_character_id,state.character!.id);
-   return {accountId:treeReadAccount,characterId:state.character!.id,gameRevision:7,buildRevision:1,classId:state.character!.classId,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes:treeNodes} as T;
+   return {accountId:treeReadAccount,characterId:state.character!.id,gameRevision:7,buildRevision:1,classId:state.character!.classId,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes:treeNodes,characterLevel:state.character!.level,skills:selectedSkills} as T;
   }
   if(name==='reserve_regional_combat_tree_server_v2'){
    assert.equal(args.p_expected_version,7);assert.equal(args.p_tonic_id,null);
@@ -213,6 +214,23 @@ async function main(){
  treeReadAccount='account-1';rejectTreeReservation=true;
  await assert.rejects(gated.start('account-1',{...request,requestId:'tyrant-tree-stale'}),/stale_state/);
  assert.equal(treeReservations.length,1,'failed revision or scope never reserves a battle');
+ rejectTreeReservation=false;
+ const skillRuntime=new OnlineRegionalCombatRuntimeV1({...services,randomId:randomUUID,statTreeAuthorityFromMs:1,regionalSkillTreeAuthorityFromMs:1});
+ selectedSkills={specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:heartseeker',variantId:'v2:skill:wayfinder:heartseeker:execution'}],talentRanks:{},signaturePassiveIds:[]};
+ const selectedRequest={requestId:'regional-skills-01',characterId:state.character!.id,encounterId:'REGCOM_SUN_006_STANDARD'};
+ const selectedStart=await skillRuntime.start('account-1',selectedRequest);
+ const selectedPlayer=reservations.get(selectedStart.receiptId).player;
+ assert.equal(selectedPlayer.regionalSkillTreeVersion,'regional-skills-v2-20261210');
+ assert.equal(selectedPlayer.regionalSkillBuildRevision,1);
+ assert.equal(selectedPlayer.combatV2.specializationId,'v2:spec:wayfinder:deadeye');
+ assert.ok(selectedPlayer.abilities.some((a:{id:string})=>a.id==='SK2_HEARTSEEKER:v2:0'));
+ assert.ok(!selectedPlayer.abilities.some((a:{id:string})=>a.id==='WF_SHOT'),'unselected legacy abilities are removed');
+ selectedSkills=null;
+ const selectedResult=await skillRuntime.resolve('account-1',selectedStart.receiptId);
+ assert.ok(selectedResult.result.eventDigest);
+ assert.equal((await skillRuntime.resolve('account-1',selectedStart.receiptId)).result.eventDigest,selectedResult.result.eventDigest,'build edits cannot alter receipt replay');
+ const unchanged=await gated.start('account-1',{...selectedRequest,requestId:'regional-skills-disabled'});
+ assert.equal(reservations.get(unchanged.receiptId).player.combatV2,undefined,'skill gate disabled preserves legacy actors');
  console.log('PASS saved Stat Tree regional reservation: server scope, frozen stat bonus, immutable replay and revision fence RPC');
  console.log('PASS Sand Tyrant regional receipt resolves on the 2.0 story-boss engine, with one server-spent buff tonic per attempt');
 }

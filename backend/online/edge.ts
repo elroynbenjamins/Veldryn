@@ -27,11 +27,14 @@ async function authenticatePlayer(token:string){
 // Separate regional-only gate. General hunt/Co-op settlement is not activated here.
 const treeFrom=Number(Deno.env.get('REGIONAL_STAT_TREE_ACTIVE_FROM_MS')??'0');
 if(Deno.env.get('REGIONAL_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger(treeFrom)||treeFrom<=0))throw Error('choice_stats_activation_configuration');
+const regionalSkillTreeFrom=Number(Deno.env.get('REGIONAL_SKILL_TREE_ACTIVE_FROM_MS')??'0');
+if(Deno.env.get('REGIONAL_SKILL_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger(regionalSkillTreeFrom)||regionalSkillTreeFrom<=0||Deno.env.get('REGIONAL_STAT_TREE_AUTHORITY')!=='true'||regionalSkillTreeFrom<treeFrom))throw Error('regional_choice_skills_activation_configuration');
 const soloTreeFrom=Number(Deno.env.get('SOLO_STAT_TREE_ACTIVE_FROM_MS')??'0');
 if(Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger(soloTreeFrom)||soloTreeFrom<=0))throw Error('solo_choice_stats_activation_configuration');
 const services:GameplayServices={
  soloStatTreeAuthorityFromMs:Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'?soloTreeFrom:undefined,
  statTreeAuthorityFromMs:Deno.env.get('REGIONAL_STAT_TREE_AUTHORITY')==='true'?treeFrom:undefined,
+ regionalSkillTreeAuthorityFromMs:Deno.env.get('REGIONAL_SKILL_TREE_AUTHORITY')==='true'?regionalSkillTreeFrom:undefined,
  compactSnapshotWireV1:Deno.env.get('GAMEPLAY_COMPACT_WIRE_V1')==='true',
  // Both opt-in flags require the unified server schema and completed rendering QA.
  ultraLuxeGrantAuthority:Deno.env.get('ULTRA_LUXE_GRANT_AUTHORITY')==='true',

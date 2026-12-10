@@ -33,6 +33,8 @@ export interface GameplayServices{
  earlyStarterChoiceAuthority?:boolean;
  /** Regional candidate only; default off until migration and balance validation. */
  statTreeAuthorityFromMs?:number;
+ /** Independent regional standard/elite skills cutover; never enables co-op. */
+ regionalSkillTreeAuthorityFromMs?:number;
  /** Separate default-off solo hunt activation. Frozen allocations survive settlement. */
  soloStatTreeAuthorityFromMs?:number;
  /** Default-off until the receipt query, shared custody and coordinated release are verified. */

@@ -14,8 +14,17 @@ async function request<T>(path:string,init?:RequestInit,expectedAccountId?:strin
  if(!scoutingOnlineConfigured||!base||!supabase)throw Error('Scouting 2.0 server is not configured.');
  const session=(await supabase.auth.getSession()).data.session;if(!session)throw Error('Sign in to use Scouting.');
  if(expectedAccountId!==undefined&&session.user.id!==expectedAccountId)throw Error('scouting_session_changed');
- const response=await fetch(base+path,{...init,headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json',...(init?.headers??{})}});
- const payload=await response.json();if(!response.ok)throw new ScoutingRequestError(payload?.message??payload?.code??'Scouting request failed.',response.status);return payload as T;
+ // An unavailable endpoint must not leave the UI busy indefinitely. Aborting
+ // a POST is ambiguous; the durable action queue retains its original nonce.
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),20_000);
+ try{
+  const response=await fetch(base+path,{...init,signal:controller.signal,headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json',...(init?.headers??{})}});
+  let payload;try{payload=await response.json();}catch{throw new ScoutingRequestError('Scouting response unavailable.',response.status);}
+  if(!response.ok)throw new ScoutingRequestError(typeof payload?.code==='string'?payload.code:'Scouting request failed.',response.status);
+  if(!payload||typeof payload!=='object'||Array.isArray(payload))throw new ScoutingRequestError('Scouting response unavailable.',response.status);
+  return payload as T;
+ }finally{clearTimeout(timeout);}
 }
 export const scoutingClient={
  status:(expectedAccountId:string)=>request<{available:boolean}>('/scouting/status',undefined,expectedAccountId),

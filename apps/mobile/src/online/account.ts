@@ -83,9 +83,11 @@ export async function completeMagicLink(url:string){
  });
 }
 
-export async function signOut(){
+export async function signOut(expectedAccountId:string){
  return mutateAccount(async()=>{
   if(!supabase)return;
+  const session=await currentSession();
+  if(!expectedAccountId||session?.user.id!==expectedAccountId)throw new Error('Your signed-in account changed. Reopen Account and try again.');
   const {error}=await supabase.auth.signOut();
   if(error)throw error;
  });
@@ -140,37 +142,50 @@ export async function inspectGoogleAccountConnection(accountId:string):Promise<G
  * account. With an existing guest/email session it links Google to that exact
  * Supabase user, preserving the VELDRYN UUID and server-owned progress.
  */
-export async function signInOrLinkGoogle(){
+export async function signInOrLinkGoogle(expectedAccountId:string|null){
  return mutateAccount(async()=>{
   const client=supabase;if(!client)throw new Error('Online services are not configured in this build.');
-  const before=await currentSession();
+  // Match Apple: capture the user's explicit intent at the calling screen,
+  // not whichever session happens to exist when the queued action runs.
+  const ensureSession=async()=>{
+   const session=await currentSession();
+   if((session?.user.id??null)!==expectedAccountId)throw new Error('Your signed-in account changed. Reopen Account and try again.');
+   return session;
+  };
+  const before=await ensureSession();
   if(before){
    // A fresh server identity read avoids relying on an outdated session snapshot.
    // Check *before* opening Google's picker when the identity is already linked.
    const {data:existing,error:identityError}=await client.auth.getUserIdentities();
    if(identityError)accountFailure(identityError);
-   const latest=await currentSession();
-   if(!latest||latest.user.id!==before.user.id)throw new Error('Your signed-in account changed. Reopen Account and try again.');
-   if(existing.identities.some(item=>item.provider==='google'))return latest.user;
+   const latest=await ensureSession();
+   if(existing.identities.some(item=>item.provider==='google')){
+    if(!latest||latest.user.is_anonymous)throw new Error('Could not verify the Google account link.');
+    return latest.user;
+   }
   }
   const {requestNativeGoogleIdentity}=await import('./google-signin.js');
   const identity=await requestNativeGoogleIdentity();
+  await ensureSession();
   if(before){
-   const latest=await currentSession();
-   if(!latest||latest.user.id!==before.user.id)throw new Error('Your signed-in account changed. Reopen Account and try again.');
    const {error}=await client.auth.linkIdentity({provider:'google',token:identity.idToken,nonce:identity.nonce});
    if(error)accountFailure(error);
    // The link writes to the existing Supabase UUID. Never sign in as another
    // Google user, create a replacement account, or silently merge progress.
+   await ensureSession();
    const refreshed=await client.auth.refreshSession();
    if(refreshed.error)throw refreshed.error;
    const after=await currentSession();
    if(!after||after.user.id!==before.user.id||refreshed.data.user?.id!==before.user.id)
     throw new Error('Google link verification could not confirm your original VELDRYN account. Reopen Account and check the connection before signing out.');
-   return refreshed.data.user;
+   const verified=await client.auth.getUserIdentities();
+   const latest=await ensureSession();
+   if(verified.error||!verified.data?.identities.some(item=>item.provider==='google')||!latest||latest.user.is_anonymous)throw new Error('Could not verify the Google account link.');
+   return latest.user;
   }
   const {data,error}=await client.auth.signInWithIdToken({provider:'google',token:identity.idToken,nonce:identity.nonce});
   if(error)accountFailure(error);
+  if(!data.user||!data.session||data.session.user.id!==data.user.id)throw new Error('Google sign-in could not be completed.');
   return data.user;
  });
 }
@@ -270,6 +285,7 @@ export async function signInOrLinkApple(expectedAccountId:string|null){
   if(before){
    const {error}=await client.auth.linkIdentity({provider:'apple',token:identity.idToken,nonce:identity.nonce});
    if(error)appleAccountFailure(error);
+   await ensureSession();
    const refreshed=await client.auth.refreshSession();
    if(refreshed.error)throw new Error('Could not verify the Apple account link.');
    const latest=await ensureSession();

@@ -17,6 +17,7 @@ import {ItemArtwork} from './ItemArtwork';
 import {DisposalPreview} from './DisposalPreview';
 import {GameButton} from './GameButton';
 import {EquipmentActionRow} from './EquipmentActionRow';
+import {EquipmentActionGlyph} from './EquipmentActionGlyph';
 import {EquipmentPreview} from './EquipmentPreview';
 import {ItemQuickInspect} from './ItemQuickInspect';
 import {EquipmentDisposalStatus} from './EquipmentDisposalStatus';
@@ -227,7 +228,7 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
      </Pressable>;
    })}
   </View>
-  {pages>1?<View style={s.paging}><GameButton compact title={p('Previous')} tone="secondary" disabled={shownPage===0} onPress={()=>{setSelectedIndex(null);setPage(value=>Math.max(0,value-1))}}/><Text style={s.meta}>{shownPage+1}/{pages}</Text><GameButton compact title={p('Next')} tone="secondary" disabled={shownPage>=pages-1} onPress={()=>{setSelectedIndex(null);setPage(value=>Math.min(pages-1,value+1))}}/></View>:null}
+  {pages>1?<View style={s.paging}><GameButton compact title={p('Previous')} icon={<EquipmentActionGlyph name="next" color={C.secondaryButtonText}/>} style={{minWidth:44,minHeight:44,transform:[{scaleX:-1}]}} tone="secondary" disabled={shownPage===0} onPress={()=>{setSelectedIndex(null);setPage(value=>Math.max(0,value-1))}}/><Text style={s.meta}>{shownPage+1}/{pages}</Text><GameButton compact title={p('Next')} icon={<EquipmentActionGlyph name="next" color={C.secondaryButtonText}/>} style={{minWidth:44,minHeight:44}} tone="secondary" disabled={shownPage>=pages-1} onPress={()=>{setSelectedIndex(null);setPage(value=>Math.min(pages-1,value+1))}}/></View>:null}
   <View style={s.upgrade}><View style={s.flex}><Text style={s.itemName}>{upgrade?p('Next: {count} slots',{count:upgrade.capacity}):p('Maximum capacity reached')}</Text>{upgrade?<Text style={s.meta}>{p('Level {level} · {gold} Gold',{level:upgrade.level,gold:upgrade.cost.toLocaleString(language)})}</Text>:null}</View>
     <GameButton compact title={p(upgrade?'Upgrade':'Maxed')} tone="secondary" disabled={!canUpgrade||!onAction} onPress={()=>onAction?.({type:'equipment_pouch_upgrade'})}/></View>
   <GameModalSurface visible={pendingSale!==null} reduceMotion={state.settings.reduceMotion} dismissOnBackdrop={!busy&&!disposalBusy} onClose={()=>{if(!saleInFlight.current&&!disposalBusy&&!busy)setPendingSale(null)}} surfaceStyle={s.modal}>

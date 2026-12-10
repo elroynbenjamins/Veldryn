@@ -128,11 +128,12 @@ equal(starterHandoffReview(handoff).kind,'choose');
 equal(starterHandoffReview({...handoff,enabled:false}).kind,'hidden');
 equal(starterHandoffReview({...handoff,scope:{...handoff.scope,accountId:'foreign'}}).kind,'hidden');
 equal(starterHandoffReview({...handoff,scope:{...handoff.scope,characterId:'foreign'}}).kind,'hidden');
-equal(starterHandoffReview({...handoff,scoutingStarted:true}).kind,'hidden');
+equal(starterHandoffReview({...handoff,scoutingStarted:true}).kind,'choose','retained routes must not prevent missing starter recruitment');
 for(const id of ['UNIT_001','UNIT_002','UNIT_003']){
  const selected=chooseStarterCombatCompanion(scopedEarly,id,now,true);
  const next={...handoff,state:selected};
- deepEqual(starterHandoffReview(next),{kind:'introduce',companionId:id,equipped:true});
+ deepEqual(starterHandoffReview(next),{kind:'introduce',companionId:id,equipped:false});
+ deepEqual(starterHandoffReview({...next,state:{...selected,character:{...selected.character!,equippedCombatCompanionId:id}}}),{kind:'introduce',companionId:id,equipped:true});
  equal(starterHandoffReview({...next,introAcknowledged:true}).kind,'hidden');
  deepEqual(starterHandoffReview({...next,state:{...selected,character:{...selected.character!,equippedCombatCompanionId:undefined}}}),{kind:'introduce',companionId:id,equipped:false});
  equal(starterHandoffReview({...next,state:{...selected,account:{...selected.account,unlockedCombatCompanionIds:[]}}}).kind,'hidden');

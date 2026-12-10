@@ -36,8 +36,8 @@ assert.match(read('src/components/ActivityArtwork.tsx'),/memo\(function Activity
  let session={user:{id:'account-a'},access_token:'token-a'},calls=[];
  const fake={auth:{getSession:async()=>({data:{session}})},rpc(name){
   assert.equal(name,'visible_live_events');
-  const filters=[];
-  const query={select:()=>query,not:(...args)=>{filters.push(args);return query;},limit:()=>new Promise(resolve=>calls.push({filters,resolve}))};
+  const filters=[];let authorization;
+  const query={select:()=>query,setHeader:(name,value)=>{assert.equal(name,'Authorization');authorization=value;return query;},not:(...args)=>{filters.push(args);return query;},limit:()=>new Promise(resolve=>calls.push({filters,authorization,resolve}))};
   return query;
  }};
  const mod={exports:{}};
@@ -50,12 +50,14 @@ assert.match(read('src/components/ActivityArtwork.tsx'),/memo\(function Activity
  await new Promise(setImmediate);
  assert.equal(calls.length,2,'identical session/mode joins; strict schedule remains separate');
  assert.equal(calls[0].filters.length,0);assert.equal(calls[1].filters.length,2);
+ assert.equal(calls[0].authorization,'Bearer token-a');assert.equal(calls[1].authorization,'Bearer token-a');
  const row={event_id:'event',starts_at:null,ends_at:null};
  calls[0].resolve({data:[row]});calls[1].resolve({data:[]});
  assert.equal((await first).startsAtMs,40000);assert.equal((await joined).startsAtMs,140000);assert.equal(await strict,undefined);
  const later=fetchEvent(300000);await new Promise(setImmediate);assert.equal(calls.length,3,'completed schedule is not cached');
  session={user:{id:'account-a'},access_token:'token-b'};
  const rotated=fetchEvent(300000);await new Promise(setImmediate);assert.equal(calls.length,4,'rotated credentials cannot join old reads');
+ assert.equal(calls[2].authorization,'Bearer token-a');assert.equal(calls[3].authorization,'Bearer token-b');
  calls[2].resolve({data:[]});calls[3].resolve({data:[]});await Promise.all([later,rotated]);
  session=null;assert.equal(await fetchEvent(),undefined);assert.equal(calls.length,4,'no anonymous schedule RPC');
  const m=await load(metrics);m.enableNetworkRequestMetrics(true);m.setNetworkMetricsRoute('Home');

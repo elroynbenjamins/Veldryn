@@ -148,10 +148,10 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
      <Text style={s.securityArrow}>›</Text>
     </Pressable>:null}
     <View style={s.accountShortcutRow}>
-     <Pressable accessibilityRole="button" accessibilityLabel={a('Store')} accessibilityHint={a('Open the Veldryn Store')} onPress={()=>onNavigate('Store')} style={({pressed})=>[s.accountShortcut,{flex:3},pressed&&s.pressed]}>
-      <UiIcon name="rewards" size={20}/><Text style={s.releaseTitle}>{a('Store')}</Text><UiIcon name="next" size={16}/>
+     <Pressable accessibilityRole="button" accessibilityLabel={a('Store')} accessibilityHint={a('Open the Veldryn Store')} onPress={()=>onNavigate('Store')} style={({pressed})=>[s.accountShortcut,s.storeShortcut,{flex:35},pressed&&s.pressed]}>
+      <LineworkIcon name="store" size={22} tint={C.warning}/><Text style={[s.releaseTitle,s.storeShortcutTitle]}>{a('Store')}</Text>
      </Pressable>
-     {onOpenRoadmap?<Pressable accessibilityRole="button" accessibilityLabel={a('Community Roadmap')} accessibilityHint={a('Vote on upcoming features and improvements')} onPress={onOpenRoadmap} style={({pressed})=>[s.accountShortcut,{flex:7},pressed&&s.pressed]}>
+     {onOpenRoadmap?<Pressable accessibilityRole="button" accessibilityLabel={a('Community Roadmap')} accessibilityHint={a('Vote on upcoming features and improvements')} onPress={onOpenRoadmap} style={({pressed})=>[s.accountShortcut,{flex:65},pressed&&s.pressed]}>
       <UiIcon name="world" size={20}/><Text style={s.releaseTitle} numberOfLines={1}>{a('Community Roadmap')}</Text><UiIcon name="next" size={16}/>
      </Pressable>:null}
     </View>
@@ -273,7 +273,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   headerAttentionValue:{fontSize:12,color:C.notification,fontWeight:'900'},
   releaseRow:{minHeight:48,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:10,borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel},
   accountShortcutRow:{flexDirection:'row',gap:6},
-  accountShortcut:{flex:1,minWidth:0,minHeight:42,flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:8,borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel},
+  accountShortcut:{flex:1,minWidth:0,minHeight:44,flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:8,borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel},
+  storeShortcut:{borderWidth:1.5,borderColor:C.warning,backgroundColor:C.panelRaised,justifyContent:'center',gap:6},
+  storeShortcutTitle:{flex:0,flexShrink:1,color:C.warning,fontWeight:'800'},
   releaseGroup:{borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel,paddingHorizontal:10,paddingTop:10},
   releaseGroupTitle:{fontSize:11,fontWeight:'700',color:C.muted},
   releaseLink:{minHeight:48,flexDirection:'row',alignItems:'center',gap:10,paddingVertical:8},

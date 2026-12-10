@@ -44399,8 +44399,8 @@ var catalogueWeaponHands = new Map([
   ]))
 ]);
 function workshopProfileV2(piece) {
-  const allowed2 = EQUIPMENT_V2_PROFILES[piece.slot], known2 = catalogueProfiles.get(piece.id);
-  if (known2 && allowed2.includes(known2)) return known2;
+  const allowed2 = EQUIPMENT_V2_PROFILES[piece.slot], known3 = catalogueProfiles.get(piece.id);
+  if (known3 && allowed2.includes(known3)) return known3;
   return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed2.includes(p)) ?? allowed2[0];
 }
 function workshopStatsV2(piece, quality) {
@@ -44724,8 +44724,8 @@ var RETIRED_PASSIVE_RECOVERY_GEM_ID = "RENEWAL_SIGIL";
 var RETIRED_RECOVERY_SIGIL = { id: RETIRED_PASSIVE_RECOVERY_GEM_ID, name: "Renewal Sigil", type: "gem", gemTier: 1, value: 560, rarity: "rare", passive: "Retired. Sell for Gold." };
 var worldBossGatheringItems = /* @__PURE__ */ new Map();
 function worldBossGatheringItemDef(id) {
-  const known2 = worldBossGatheringItems.get(id);
-  if (known2) return known2;
+  const known3 = worldBossGatheringItems.get(id);
+  if (known3) return known3;
   const piece = id.startsWith("WB64_") ? gatheringEquipmentDefinitionReview(id) : void 0;
   if (!piece) return void 0;
   const item = {
@@ -45356,6 +45356,41 @@ if (recipesById.size !== RECIPES.length) throw new Error("Duplicate recipe IDs i
 // ../apps/mobile/src/core/legacy-seasonal-claim.ts
 var LEGACY_SEASONAL_CLAIM_CUTOFF_MS = Date.UTC(2026, 11, 1);
 
+// ../apps/mobile/src/core/stat-tree-stat-projection-v2.ts
+var keys = ["attackFlat", "defenseFlat", "defenseBps", "maxHpFlat", "maxHpBps", "healingPowerFlat", "accuracyFlat", "evasionFlat", "hasteBps", "critChanceBps", "critDamageBps", "wardBps", "shieldStrengthBps", "healingPowerBps", "penetrationBps", "damageReductionBps", "retaliationBps", "physicalDamageBps", "fireDamageBps", "iceDamageBps", "shadowDamageBps", "arcaneDamageBps", "natureDamageBps", "fireResistanceBps", "iceResistanceBps", "shadowResistanceBps", "arcaneResistanceBps", "natureResistanceBps"];
+var known = new Set(keys);
+var clamp2 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+function projectConfirmedTreeEffectsV2(effects) {
+  if (effects !== void 0 && (!effects || typeof effects !== "object" || Array.isArray(effects) || Object.entries(effects).some(([k, v]) => !known.has(k) || !Number.isSafeInteger(v) || Math.abs(v) > 1e4))) throw Error("invalid_confirmed_tree_effects");
+  const get2 = (k) => effects?.[k] ?? 0, bps = (k) => get2(k) / 1e4;
+  const nominalSpeed = bps("hasteBps") + get2("evasionFlat") / 1400;
+  const abilityPower = bps("healingPowerBps") + bps("shieldStrengthBps");
+  return {
+    attack: get2("attackFlat"),
+    defense: get2("defenseFlat"),
+    defenseMultiplier: 1 + bps("defenseBps"),
+    hp: get2("maxHpFlat"),
+    hpMultiplier: 1 + bps("maxHpBps"),
+    healingFlat: get2("healingPowerFlat"),
+    accuracy: get2("accuracyFlat") / 1400,
+    nominalSpeed,
+    abilityPower,
+    critChance: bps("critChanceBps"),
+    critDamage: bps("critDamageBps"),
+    ward: bps("wardBps"),
+    penetration: bps("penetrationBps"),
+    damageReduction: bps("damageReductionBps"),
+    retaliation: bps("retaliationBps"),
+    elementalDamage: { physical: bps("physicalDamageBps"), fire: bps("fireDamageBps"), ice: bps("iceDamageBps"), shadow: bps("shadowDamageBps"), arcane: bps("arcaneDamageBps"), nature: bps("natureDamageBps") },
+    elementalResistance: { fire: bps("fireResistanceBps"), ice: bps("iceResistanceBps"), shadow: bps("shadowResistanceBps"), arcane: bps("arcaneResistanceBps"), nature: bps("natureResistanceBps") }
+  };
+}
+function treeSpeedDeltaV2(existing, increment) {
+  if (!Number.isFinite(existing) || !Number.isFinite(increment)) throw Error("invalid_tree_speed");
+  const f = (v) => clamp2(Math.min(v, 0.2) + Math.max(0, v - 0.2) * 0.5, 0, 0.5);
+  return f(Math.max(0, existing + increment)) - f(Math.max(0, existing));
+}
+
 // ../apps/mobile/src/content/frostfall-christmas-sale.ts
 var FROSTFALL_CHRISTMAS_SALE_START_MS = Date.parse("2026-12-25T00:00:00Z");
 var FROSTFALL_CHRISTMAS_SALE_END_MS = Date.parse("2026-12-29T00:00:00Z");
@@ -45773,7 +45808,7 @@ var WORLD_ZONES = [
 }));
 
 // src/server/combat/calculations.ts
-var clamp2 = (v, min, max) => Math.max(min, Math.min(max, v));
+var clamp3 = (v, min, max) => Math.max(min, Math.min(max, v));
 function roleAdjustedAttackPower(input) {
   const attack = Math.max(0, input.attackPower);
   if (input.team !== "players" || input.role === "damage" || input.role === "enemy") return attack;
@@ -45782,13 +45817,13 @@ function roleAdjustedAttackPower(input) {
 }
 function defenseMitigation(defense, mitigationConstant) {
   const raw2 = defense / Math.max(1, defense + mitigationConstant);
-  return clamp2(raw2, COMBAT_LIMITS.mitigationMin, COMBAT_LIMITS.mitigationMax);
+  return clamp3(raw2, COMBAT_LIMITS.mitigationMin, COMBAT_LIMITS.mitigationMax);
 }
 function hitChance(accuracy, evasion, accuracyScale) {
-  return clamp2(0.75 + (accuracy - evasion) / accuracyScale, COMBAT_LIMITS.hitChanceMin, COMBAT_LIMITS.hitChanceMax);
+  return clamp3(0.75 + (accuracy - evasion) / accuracyScale, COMBAT_LIMITS.hitChanceMin, COMBAT_LIMITS.hitChanceMax);
 }
 function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation, variance, crit = false, critMultiplier = COMBAT_LIMITS.defaultCritMultiplier) {
-  const varianceClamped = clamp2(variance, COMBAT_LIMITS.damageVarianceMin, COMBAT_LIMITS.damageVarianceMax);
+  const varianceClamped = clamp3(variance, COMBAT_LIMITS.damageVarianceMin, COMBAT_LIMITS.damageVarianceMax);
   const normal = Math.max(1, attackPowerValue * abilityCoeff * varianceClamped * (1 - mitigation));
   return crit ? normal * critMultiplier : normal;
 }
@@ -47109,7 +47144,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     const v2Evasion = target2.definition.tags?.includes("combat-v2") ? modifier(target2, "evasion", now) : 0;
     const sourceGear = v2Encounter ? source.definition.combatV2?.equipmentEffects : void 0;
     const targetGear = v2Encounter ? target2.definition.combatV2?.equipmentEffects : void 0;
-    const hc = clamp2(hitChance(
+    const hc = clamp3(hitChance(
       source.definition.stats.accuracy * (1 + sync(source, "accuracy_pct")),
       target2.definition.stats.evasion * (1 + sync(target2, "evasion_rating_pct")) + v2Evasion,
       accuracyScale
@@ -47134,7 +47169,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       return;
     }
     const v2Defense = v2Encounter && (target2.definition.tags?.includes("combat-v2") || Boolean(dungeonRewards) && target2.definition.team === "enemies") ? Math.max(0.7, Math.min(1.3, 1 + modifier(target2, "defense_pct", now))) : 1;
-    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp2((effect2.penetrationPct ?? 0) + (sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : 0;
+    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp3((effect2.penetrationPct ?? 0) + (sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : 0;
     const eq2TimedDefense = eq2PrivateHit && effect2.damageType !== void 0 && effect2.damageType !== "true" ? eq2PrivateHit.timedStat(target2.definition.id, now, "defense") : void 0;
     const privateDefense = privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true" ? privateDamageGem.defenseFraction(now, target2) : 0;
     const effectiveDefense = effect2.damageType === "true" ? 0 : gemEffectiveDefenseV1(target2, now) * v2Defense * (1 - authoredPenetration) * (1 + (effect2.damageType === "physical" ? sync(target2, "armor_pct") : 0)) * (1 + privateDefense);
@@ -47149,14 +47184,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         amount: eq2TimedDefense.pct,
         detail: "private_qa_timed_defense_used"
       });
-    const crit = (actionRoll ? actionRoll("crit") : rng.next(`${now}:${source.definition.id}:${abilityId}:crit`)) < clamp2(source.definition.stats.critChance + sync(source, "crit_chance_pp") + modifier(source, "crit", now) + modifier(target2, "crit_taken", now), 0, 0.75);
+    const crit = (actionRoll ? actionRoll("crit") : rng.next(`${now}:${source.definition.id}:${abilityId}:crit`)) < clamp3(source.definition.stats.critChance + sync(source, "crit_chance_pp") + modifier(source, "crit", now) + modifier(target2, "crit_taken", now), 0, 0.75);
     const qmodeStrike = input.enemyDamageProfile === "qmode-v1" && source.definition.team === "enemies" && target2.definition.team === "players" && eventType === "damage";
     const varianceRoll = actionRoll ? actionRoll("var") : rng.next(`${now}:${abilityId}:var`);
     const variance = qmodeStrike ? 0.925 + varianceRoll * 0.2 : 0.95 + varianceRoll * 0.1;
     const heavyHit = qmodeStrike && !crit && rng.next(`${now}:${source.definition.id}:${target2.definition.id}:${abilityId}:heavy`) * 2 < 0.04;
     const roleAttack = roleAdjustedAttackPower({ team: source.definition.team, role: source.definition.role, attackPower: source.definition.stats.attackPower, defense: source.definition.stats.defense, maxHp: source.definition.stats.maxHp, healingPower: source.definition.stats.healingPower });
     const isMarked = v2Encounter && Boolean(source.definition.combatV2) && target2.modifiers.some((m) => m.kind === "debuff" && m.sourceId === source.definition.id && m.tag === "damage_taken" && m.expiresAt > now);
-    const critBoost = v2Encounter && Boolean(source.definition.combatV2) ? clamp2(effect2.critMultiplierBonus ?? 0, 0, 0.5) + (crit && isMarked ? clamp2(effect2.criticalDamageBonusVsMarked ?? 0, 0, 0.2) : 0) : 0;
+    const critBoost = v2Encounter && Boolean(source.definition.combatV2) ? clamp3(effect2.critMultiplierBonus ?? 0, 0, 0.5) + (crit && isMarked ? clamp3(effect2.criticalDamageBonusVsMarked ?? 0, 0, 0.2) : 0) : 0;
     let raw2 = damageAfterMitigation(roleAttack, effect2.coeff ?? 0, mit, variance, crit, source.definition.stats.critMultiplier * (1 + sync(source, "crit_damage_pct")) + critBoost) + (effect2.flat ?? 0);
     if (heavyHit) raw2 *= 1.1;
     raw2 *= 1 + (effect2.damageType === "physical" ? sync(source, "physical_damage_pct") : 0);
@@ -47173,15 +47208,15 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     raw2 *= Math.max(0.1, 1 + modifier(source, "damage_done", now));
     raw2 *= Math.max(0.1, 1 + modifier(target2, "damage_taken", now));
     raw2 *= gemIncomingDamageMultiplierV1(target2, now);
-    if (hpPct(target2) < clamp2(effect2.executeBelowHpPct ?? 0, 0, 1)) raw2 *= 1 + clamp2(effect2.executeBonus ?? 0, 0, 1);
-    if (effect2.bonusVsDebuffed && target2.modifiers.some((m) => m.kind === "debuff" && m.expiresAt > now)) raw2 *= 1 + clamp2(effect2.bonusVsDebuffed, 0, 0.2);
-    if (isMarked && crit) raw2 *= 1 + clamp2(effect2.criticalHitBonusVsMarked ?? 0, 0, 0.15);
-    if (v2Encounter && source.definition.combatV2 && hpPct(target2) < clamp2(effect2.additionalExecuteBelowHpPct ?? 0, 0, 0.5))
-      raw2 *= 1 + clamp2(effect2.additionalExecuteBonus ?? 0, 0, target2.definition.boss ? 0.08 : 0.15);
+    if (hpPct(target2) < clamp3(effect2.executeBelowHpPct ?? 0, 0, 1)) raw2 *= 1 + clamp3(effect2.executeBonus ?? 0, 0, 1);
+    if (effect2.bonusVsDebuffed && target2.modifiers.some((m) => m.kind === "debuff" && m.expiresAt > now)) raw2 *= 1 + clamp3(effect2.bonusVsDebuffed, 0, 0.2);
+    if (isMarked && crit) raw2 *= 1 + clamp3(effect2.criticalHitBonusVsMarked ?? 0, 0, 0.15);
+    if (v2Encounter && source.definition.combatV2 && hpPct(target2) < clamp3(effect2.additionalExecuteBelowHpPct ?? 0, 0, 0.5))
+      raw2 *= 1 + clamp3(effect2.additionalExecuteBonus ?? 0, 0, target2.definition.boss ? 0.08 : 0.15);
     if (v2Encounter && eventType === "damage" && !abilityId.startsWith("V2_CAPSTONE") && source.definition.combatV2?.capstoneId?.endsWith(":final_verdict") && hpPct(target2) < 0.3)
       raw2 *= target2.definition.boss ? 1.08 : 1.18;
     if (v2Encounter && eventType === "damage" && source.definition.combatV2 && source.definition.team === "players" && abilityId !== "BASIC" && !abilityId.startsWith("V2_") && source.definition.abilities.some((a) => a.id === abilityId))
-      raw2 *= 1 + clamp2(sourceGear?.abilityDamagePct ?? 0, 0, 1);
+      raw2 *= 1 + clamp3(sourceGear?.abilityDamagePct ?? 0, 0, 1);
     if (privateDamageGem) {
       const bonuses = privateDamageGem.onSuccessfulHit(now, source, target2, effect2, abilityId, eventType, crit);
       raw2 *= 1 + bonuses.reduce((n, x) => n + x.fraction, 0);
@@ -47223,7 +47258,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       if (i >= 0) {
         const [dot] = target2.periodic.splice(i, 1);
         const ticks = Math.max(0, Math.floor((dot.expiresAt - dot.nextTickAt) / Math.max(1, dot.tickMs)) + 1);
-        const fraction = clamp2(effect2.consumeOwnedDotFraction ?? 0, 0, 0.5);
+        const fraction = clamp3(effect2.consumeOwnedDotFraction ?? 0, 0, 0.5);
         const rupture = Math.min(
           source.definition.stats.attackPower * (target2.definition.boss ? 0.35 : 0.65),
           source.definition.stats.attackPower * Math.max(0, dot.coeff) * ticks * fraction
@@ -47242,13 +47277,13 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     if (v2Encounter && targetGear && effect2.damageType && effect2.damageType !== "physical" && effect2.damageType !== "true") {
-      raw2 *= 1 - clamp2(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
+      raw2 *= 1 - clamp3(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
     }
     if (choiceAuthority !== void 0) raw2 *= choiceDamageMultiplierV2(choiceProfiles, source.definition.id, target2.definition.id, effect2.damageType, abilityId);
     raw2 *= 1 - sync(target2, "damage_reduction_pct");
     if (privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true") {
       for (const row of privateDamageGem.incomingReductions(now, target2)) {
-        raw2 *= 1 - clamp2(row.fraction, 0, 1);
+        raw2 *= 1 - clamp3(row.fraction, 0, 1);
         events.push({
           atMs: now,
           type: "gem_state",
@@ -47470,7 +47505,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (eventType === "damage" && source.combatV2 && !abilityId.startsWith("V2_") && (effect2.lifestealPct ?? 0) > 0 && dealt > 0 && source.alive) {
       const healed = Math.min(
         source.definition.stats.maxHp - source.hp,
-        dealt * clamp2((effect2.lifestealPct ?? 0) * (1 + sync(source, "lifesteal_strength_pct")), 0, 0.2) * (1 + sync(source, "healing_received_pct"))
+        dealt * clamp3((effect2.lifestealPct ?? 0) * (1 + sync(source, "lifesteal_strength_pct")), 0, 0.2) * (1 + sync(source, "healing_received_pct"))
       );
       if (healed > 0) {
         source.hp += healed;
@@ -47712,14 +47747,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   };
   const thresholdSupportMultiplier = (source, target2, abilityId, threshold, bonus) => {
     if (!source.alive || !target2.alive || !source.combatV2 || source.definition.team !== "players" || target2.definition.team !== "players" || !abilityId.includes(":v2:") || !source.definition.abilities.some((a) => a.id === abilityId) || threshold === void 0 || bonus === void 0 || !Number.isFinite(threshold) || !Number.isFinite(bonus) || threshold <= 0 || threshold > 0.75 || hpPct(target2) >= threshold) return 1;
-    return 1 + clamp2(bonus, 0, 0.4);
+    return 1 + clamp3(bonus, 0, 0.4);
   };
   const applyHeal = (now, source, target2, effect2, abilityId, eventType = "heal") => {
     if (!target2.alive) return;
     const direct = eventType === "heal", sourceMult = direct ? gemHealingMultiplierV1(source, now) : 1, receivedMult = Math.max(0, 1 + modifier(target2, "healing_received", now));
     const v2HealBonus = direct ? thresholdSupportMultiplier(source, target2, abilityId, effect2.healBelowHpPct, effect2.healBonus) : 1;
     const authoredClassHeal = v2Encounter && source.definition.team === "players" && Boolean(source.definition.combatV2) && source.definition.abilities.some((a) => a.id === abilityId);
-    const forgeHealMultiplier = authoredClassHeal ? 1 + clamp2(source.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct ?? 0, 0, 1) : 1;
+    const forgeHealMultiplier = authoredClassHeal ? 1 + clamp3(source.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct ?? 0, 0, 1) : 1;
     const hpBeforeHeal = target2.hp;
     const amount = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * sourceMult * receivedMult * (source.definition.alchemyModifiers?.healing ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * v2HealBonus * (direct && source.combatV2 ? reactiveHealingMultiplierV2(source, target2, now) : 1) * forgeHealMultiplier * (direct ? privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "heal") ?? 1 : 1) * // Derived Renewal and Restorative Bloom already include original heal multipliers.
     (eventType === "hot_tick" && (abilityId === "GEM_RENEWAL" || abilityId === "V2_EQUIPMENT_TRAIT:restorative_bloom") ? 1 : (1 + sync(source, "healing_done_pct")) * (1 + sync(target2, "healing_received_pct"))));
@@ -47881,7 +47916,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const forgeStatusDuration = (source, target2, abilityId, baseDurationMs) => {
     if (!v2Encounter || source.definition.team !== "enemies" || source.definition.boss || target2.definition.team !== "players" || !target2.definition.combatV2 || !source.definition.abilities.some((a) => a.id === abilityId))
       return baseDurationMs;
-    const tenacity = clamp2(target2.definition.combatV2.equipmentEffects?.tenacityPp ?? 0, 0, 1);
+    const tenacity = clamp3(target2.definition.combatV2.equipmentEffects?.tenacityPp ?? 0, 0, 1);
     return Math.max(1, Math.round(baseDurationMs * (1 - tenacity)));
   };
   const applyEffect = (now, source, target2, effect2, abilityId) => {
@@ -47889,7 +47924,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (effect2.kind === "heal") return applyHeal(now, source, target2, effect2, abilityId);
     if (effect2.kind === "shield") {
       if (v2Encounter && !target2.alive) return;
-      const requested = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? 1 + clamp2(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
+      const requested = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? 1 + clamp3(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
       const privateAegis = privateDamageGem?.aegisBarrier(now, source, target2, abilityId, requested, effect2);
       const amt = privateAegis?.amount ?? (enemyV2Effects && target2.definition.team === "enemies" ? enemyV2AllowedShieldAmount(target2.definition.stats.maxHp, target2.shield, requested) : requested);
       target2.shield += amt;
@@ -47915,7 +47950,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           expiresAtMs: row.expiresAt,
           detail: "private_qa_defense_earned:" + row.familyId
         });
-      if (effect2.shieldReflectPct && amt > 0) (target2.reflectiveShields ??= []).push({ remaining: amt, rate: clamp2(effect2.shieldReflectPct, 0, 0.5), sourceId: source.definition.id });
+      if (effect2.shieldReflectPct && amt > 0) (target2.reflectiveShields ??= []).push({ remaining: amt, rate: clamp3(effect2.shieldReflectPct, 0, 0.5), sourceId: source.definition.id });
       gemOnShieldAppliedV1(now, source, target2);
       gemConsumeSupportChargeV1(now, source);
       emitGemState(now);
@@ -47932,7 +47967,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     }
     if (effect2.kind === "dot" || effect2.kind === "hot") {
       const isHex = effect2.kind === "dot" && (effect2.damageType === "shadow" || effect2.damageType === "arcane" || effect2.damageType === "nature");
-      const hexBonus = isHex && v2Encounter ? clamp2(source.definition.combatV2?.equipmentEffects?.hexPotencyPct ?? 0, 0, 1) : 0;
+      const hexBonus = isHex && v2Encounter ? clamp3(source.definition.combatV2?.equipmentEffects?.hexPotencyPct ?? 0, 0, 1) : 0;
       const expiresAt = now + (effect2.kind === "dot" ? forgeStatusDuration(source, target2, abilityId, effect2.durationMs ?? 3e3) : effect2.durationMs ?? 3e3);
       const harmfulResist = effect2.kind === "dot" && source.definition.team === "enemies" && target2.definition.team === "players" ? sync(target2, "harmful_effect_resist_pct") : 0;
       const periodic = {
@@ -48738,7 +48773,7 @@ var COMPANION_PROVING_GROUNDS_2 = [
 
 // src/server/companions/combat-adapter.ts
 var COMMON_MAX_INVESTMENT_MULTIPLIER = 1.5;
-var clamp3 = (value, min, max) => Math.max(min, Math.min(max, value));
+var clamp4 = (value, min, max) => Math.max(min, Math.min(max, value));
 var ROLE_ANCHORS = {
   damage: { hp: 180, power: 22, defense: 12, attackSpeed: 2 },
   tank: { hp: 260, power: 14, defense: 24, attackSpeed: 2.6 },
@@ -48747,19 +48782,19 @@ var ROLE_ANCHORS = {
 function companionBalancedBaseStats(def) {
   const a = ROLE_ANCHORS[def.role], b = def.baseStats;
   return {
-    hp: a.hp * clamp3(b.hp / a.hp, 0.95, 1.05),
-    power: a.power * clamp3(b.power / a.power, 0.95, 1.05),
-    defense: a.defense * clamp3(b.defense / a.defense, 0.95, 1.05),
-    attackSpeed: a.attackSpeed * clamp3(b.attackSpeed / a.attackSpeed, 0.9, 1.1)
+    hp: a.hp * clamp4(b.hp / a.hp, 0.95, 1.05),
+    power: a.power * clamp4(b.power / a.power, 0.95, 1.05),
+    defense: a.defense * clamp4(b.defense / a.defense, 0.95, 1.05),
+    attackSpeed: a.attackSpeed * clamp4(b.attackSpeed / a.attackSpeed, 0.9, 1.1)
   };
 }
 function companionVerifiedHousingStatMultiplier(progress) {
-  return clamp3(Number.isFinite(progress.housingStatMultiplier) ? progress.housingStatMultiplier : 1, 1, 1.03);
+  return clamp4(Number.isFinite(progress.housingStatMultiplier) ? progress.housingStatMultiplier : 1, 1, 1.03);
 }
 function companionInvestmentMultiplier(def, progress) {
   const max = COMPANION_RARITY_MAX_LEVEL[def.rarity];
   const endpoint = COMMON_MAX_INVESTMENT_MULTIPLIER * COMPANION_RARITY_TARGET[def.rarity];
-  const fraction = max <= 1 ? 1 : clamp3((progress.level - 1) / (max - 1), 0, 1);
+  const fraction = max <= 1 ? 1 : clamp4((progress.level - 1) / (max - 1), 0, 1);
   return 1 + (endpoint - 1) * fraction;
 }
 function identityModifiers(def, progress) {
@@ -48830,20 +48865,20 @@ function engineEffects(def, progress, context) {
       return [{ kind: "buff", value: -Math.max(0.01, levelCoeff * identity.mitigationMultiplier), durationMs: 5e3, tag: "damage_taken" }];
     case "utility":
     default:
-      if (def.id === "UNIT_012") return [{ kind: "buff", value: clamp3(0.05 * identity.utilityMultiplier * (1 + tDamage), 0.03, 0.07), durationMs: 6e3, tag: "damage_done" }];
-      if (def.role === "support" && context.mode !== "character_assist") return [{ kind: "heal", coeff: clamp3(levelCoeff * 0.18, 0.035, 0.08) * (1 + tHeal) * identity.activeHealMultiplier * identity.utilityMultiplier, tag: "companion_utility" }];
-      return def.role === "support" ? [{ kind: "buff", value: clamp3(levelCoeff * identity.utilityMultiplier, 0.03, 0.07), durationMs: 5e3, tag: "damage_done" }] : [{ kind: "damage", coeff: Math.max(0.05, levelCoeff * identity.activeDamageMultiplier), tag: "companion_active" }];
+      if (def.id === "UNIT_012") return [{ kind: "buff", value: clamp4(0.05 * identity.utilityMultiplier * (1 + tDamage), 0.03, 0.07), durationMs: 6e3, tag: "damage_done" }];
+      if (def.role === "support" && context.mode !== "character_assist") return [{ kind: "heal", coeff: clamp4(levelCoeff * 0.18, 0.035, 0.08) * (1 + tHeal) * identity.activeHealMultiplier * identity.utilityMultiplier, tag: "companion_utility" }];
+      return def.role === "support" ? [{ kind: "buff", value: clamp4(levelCoeff * identity.utilityMultiplier, 0.03, 0.07), durationMs: 5e3, tag: "damage_done" }] : [{ kind: "damage", coeff: Math.max(0.05, levelCoeff * identity.activeDamageMultiplier), tag: "companion_active" }];
   }
 }
 function buildCompanionCombatant(def, progress, context) {
   if (progress.companionId !== def.id) throw new Error("companion_progress_definition_mismatch");
-  const base = companionBalancedBaseStats(def), identity = identityModifiers(def, progress), scale = companionInvestmentMultiplier(def, progress), synergy = clamp3(context.teamSynergyMultiplier ?? 1, 1, 1.06), hasteBonus = clamp3(context.teamHasteBonus ?? 0, 0, 0.06), cooldownChange = effectValue(progress, "cooldown"), target2 = resolvedTarget(def, context);
+  const base = companionBalancedBaseStats(def), identity = identityModifiers(def, progress), scale = companionInvestmentMultiplier(def, progress), synergy = clamp4(context.teamSynergyMultiplier ?? 1, 1, 1.06), hasteBonus = clamp4(context.teamHasteBonus ?? 0, 0, 0.06), cooldownChange = effectValue(progress, "cooldown"), target2 = resolvedTarget(def, context);
   const bond = progress.bondTraitUnlocked ? 1.03 : 1, ascension = 1 + progress.ascensionTier * 6e-3, mastery = Math.min(1.05, Math.max(1, Number.isFinite(progress.masteryStatMultiplier) ? progress.masteryStatMultiplier : 1)), derived = scale * synergy * bond * ascension * mastery * companionVerifiedHousingStatMultiplier(progress);
   const maxHp = Math.round(base.hp * derived), attackPower = Number((base.power * derived).toFixed(2));
   const standalone = context.mode !== "character_assist";
   const healingPower = standalone ? def.role === "support" ? maxHp * 2.5 : def.role === "tank" ? maxHp * 2 : attackPower * 0.35 : base.power * (def.role === "support" ? 0.9 : 0.35) * derived;
   const ability3 = { id: def.active.id, name: def.active.name, cooldownMs: Math.max(3e3, Math.round(def.active.cooldownMs * identity.activeCooldownMultiplier * (1 + cooldownChange))), castTimeMs: 0, target: def.active.effectKind === "interrupt" ? "interruptible_casting_enemy" : def.id === "UNIT_008" ? "lowest_hp_ally_with_dot" : target2.target, exactTargetId: target2.exactTargetId, effects: engineEffects(def, progress, context), priority: def.role === "support" ? 85 : def.role === "tank" ? 80 : 70, aiCondition: def.active.effectKind === "interrupt" ? "target_casting" : def.id === "UNIT_008" ? "ally_below_50_or_dot" : def.active.effectKind === "heal" ? "ally_below_80" : "always", tags: ["combat_companion", def.role, context.mode, ...techniqueEffects(progress).map((x) => `technique:${x.kind}:${x.value}`)] };
-  return { id: def.id, name: def.name, team: "players", role: def.role, level: progress.level, stats: { maxHp, attackPower, healingPower: Number(healingPower.toFixed(2)), defense: Number((base.defense * derived * identity.defenseMultiplier * (1 + clamp3(effectValue(progress, "defense"), -0.15, 0.15))).toFixed(2)), accuracy: Math.min(0.98, 0.84 + progress.level * 2e-3), evasion: Math.min(0.22, 0.04 + (def.role === "damage" ? 0.03 : 0)), critChance: def.role === "damage" ? 0.1 : 0.05, critMultiplier: 1.5, haste: Math.min(0.45, 0.04 + hasteBonus + identity.hasteBonus + Math.max(0, 2.5 - base.attackSpeed) * 0.03 + clamp3(effectValue(progress, "haste"), -0.15, 0.15)) }, basicAttackMs: Math.max(850, Math.round(base.attackSpeed * 1e3)), basicAttackCoeff: (def.role === "damage" ? 0.72 : def.role === "tank" ? 0.46 : 0.4) * identity.basicDamageMultiplier, abilities: [ability3], tags: ["combat_companion", def.rarity, def.originId, context.mode] };
+  return { id: def.id, name: def.name, team: "players", role: def.role, level: progress.level, stats: { maxHp, attackPower, healingPower: Number(healingPower.toFixed(2)), defense: Number((base.defense * derived * identity.defenseMultiplier * (1 + clamp4(effectValue(progress, "defense"), -0.15, 0.15))).toFixed(2)), accuracy: Math.min(0.98, 0.84 + progress.level * 2e-3), evasion: Math.min(0.22, 0.04 + (def.role === "damage" ? 0.03 : 0)), critChance: def.role === "damage" ? 0.1 : 0.05, critMultiplier: 1.5, haste: Math.min(0.45, 0.04 + hasteBonus + identity.hasteBonus + Math.max(0, 2.5 - base.attackSpeed) * 0.03 + clamp4(effectValue(progress, "haste"), -0.15, 0.15)) }, basicAttackMs: Math.max(850, Math.round(base.attackSpeed * 1e3)), basicAttackCoeff: (def.role === "damage" ? 0.72 : def.role === "tank" ? 0.46 : 0.4) * identity.basicDamageMultiplier, abilities: [ability3], tags: ["combat_companion", def.rarity, def.originId, context.mode] };
 }
 function buildOwnedCompanionCombatant(progress, context) {
   const def = companionServerDefinition(progress.companionId);
@@ -49273,9 +49308,9 @@ var PERMANENT_BOOSTS_BASE = {
 init_faith2();
 
 // ../apps/mobile/src/core/account-entitlements.ts
-function has2(state, ...keys) {
+function has2(state, ...keys2) {
   const entitlements = state.account.entitlements ?? {};
-  return keys.some((key) => entitlements[key] === true);
+  return keys2.some((key) => entitlements[key] === true);
 }
 function accountEntitlementBenefits(state) {
   const vipPlus = has2(state, "vip_plus", "vipplus", "vip+");
@@ -50789,7 +50824,11 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
     settings: { ...state.settings, seenItemIds: [.../* @__PURE__ */ new Set([...state.settings.seenItemIds ?? [], "TRAVEL_RATION"])] }
   };
 }
-function effectiveStats(state) {
+function effectiveStats(state, confirmedTree) {
+  if (confirmedTree !== void 0) {
+    projectConfirmedTreeEffectsV2(confirmedTree);
+    if (Object.values(confirmedTree).every((value) => value === 0)) confirmedTree = void 0;
+  }
   const c = state.character;
   if (!c) return { hp: 0, attack: 0, defense: 0, power: 0, offense: 0, critChance: 0, critMultiplier: 1.5, accuracy: 0.84, evasion: 0.04, haste: 0.05, armor: 0, ward: 0, tenacity: 0, potency: 0, penetration: 0, classHealing: 1, abilityDamage: 0, healingPower: 0 };
   const baseScale = earlyLevelBaseStatScale(c.level);
@@ -50829,6 +50868,13 @@ function effectiveStats(state) {
   if (faithBlessing?.family === "hp") hp = Math.ceil(hp * (1 + faithBlessing.bonus));
   const prep = c.preparation ? preparationEffects(c.preparation) : void 0;
   if (prep) attack *= prep.attack;
+  const tree = projectConfirmedTreeEffectsV2(confirmedTree);
+  if (confirmedTree) {
+    hp = Math.max(1, Math.ceil((hp + tree.hp) * tree.hpMultiplier));
+    attack = Math.max(0, attack + tree.attack);
+    defense = Math.max(0, (defense + tree.defense) * tree.defenseMultiplier);
+  }
+  const treeSpeed = confirmedTree ? treeSpeedDeltaV2(setStats.haste + mastery.haste, tree.nominalSpeed) : 0;
   const role2 = CLASSES.find((def) => def.id === c.classId)?.role, baseCritChance = role2 === "Damage" ? 0.1 : 0.05, baseEvasion = role2 === "Damage" ? 0.07 : 0.04;
   const basePower = Math.round(classScaledPower(c.classId, attack, defense, hp) + legacyCharacterLevelFromXp(c.xp) * 2.5);
   return {
@@ -50838,20 +50884,20 @@ function effectiveStats(state) {
     power: Math.round(basePower * (1 + setStats.power)),
     // Attack-scale throughput: equals Attack for Damage/Support classes.
     offense: classScaledOffense(c.classId, attack, defense, hp),
-    critChance: Math.min(0.75, baseCritChance + setStats.critRate),
-    critMultiplier: 1.5 + setStats.critDamage,
-    accuracy: Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy),
-    evasion: Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion),
-    haste: 0.05 + setStats.haste + mastery.haste,
+    critChance: confirmedTree ? Math.max(0, Math.min(0.75, baseCritChance + setStats.critRate + tree.critChance)) : Math.min(0.75, baseCritChance + setStats.critRate),
+    critMultiplier: confirmedTree ? Math.max(1, 1.5 + setStats.critDamage + tree.critDamage) : 1.5 + setStats.critDamage,
+    accuracy: confirmedTree ? Math.max(0, Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy + tree.accuracy)) : Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy),
+    evasion: confirmedTree ? Math.max(0, Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion + treeSpeed * 0.25)) : Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion),
+    haste: 0.05 + setStats.haste + mastery.haste + treeSpeed,
     armor: setStats.armor,
     // Stack equipment and class wards multiplicatively.
-    ward: 1 - (1 - setStats.ward) * (1 - mastery.ward),
+    ward: confirmedTree ? Math.max(0, Math.min(1, 1 - (1 - setStats.ward) * (1 - mastery.ward) + tree.ward)) : 1 - (1 - setStats.ward) * (1 - mastery.ward),
     tenacity: setStats.tenacity,
     potency: setStats.potency + mastery.potency,
-    penetration: setStats.penetration + mastery.penetration,
-    classHealing: mastery.classHealing * (1 + setStats.healingPower),
-    abilityDamage: setStats.abilityDamage,
-    healingPower: setStats.healingPower
+    penetration: confirmedTree ? Math.max(0, Math.min(1, setStats.penetration + mastery.penetration + tree.penetration)) : setStats.penetration + mastery.penetration,
+    classHealing: mastery.classHealing * (1 + (confirmedTree ? Math.max(0, Math.min(0.5, setStats.healingPower + tree.abilityPower)) : setStats.healingPower)),
+    abilityDamage: confirmedTree ? Math.max(0, Math.min(0.5, setStats.abilityDamage + tree.abilityPower)) : setStats.abilityDamage,
+    healingPower: confirmedTree ? Math.max(0, Math.min(0.5, setStats.healingPower + tree.abilityPower)) : setStats.healingPower
   };
 }
 
@@ -50871,11 +50917,12 @@ var statScore = (stats6, level, classId) => Math.max(0, Math.round(
   // actually fights with, or it understates every Tank build. See CLASS_COMBAT_SCALING.
   (classScaledRating(classId, stats6.attack, stats6.defense, stats6.hp) + (stats6.power ?? 0) * 4 + level * COMBAT_POWER_LEVEL_WEIGHT + (stats6.critChance ?? 0) * 220 + (stats6.critMultiplier ?? 1.5) * 18 + (stats6.accuracy ?? 0.84) * 45 + (stats6.evasion ?? 0.04) * 50 + (stats6.haste ?? 0.05) * 150 + (stats6.armor ?? 0) * 110 + (stats6.ward ?? 0) * 140 + (stats6.tenacity ?? 0) * 60 + (stats6.potency ?? 0) * 80 + (stats6.penetration ?? 0) * 135 + Math.max(0, (stats6.classHealing ?? 1) - 1) * 80)
 ));
-function combatPowerRating(state) {
+function combatPowerRating(state, confirmedTree) {
   const character = state.character;
   if (!character) return { total: 0, player: 0, companion: 0, rows: [] };
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
-  const stats6 = effectiveStats(state), player2 = statScore(stats6, powerLevel, character.classId);
+  const stats6 = effectiveStats(state, confirmedTree), player2 = statScore(stats6, powerLevel, character.classId);
+  const beforeTree = confirmedTree ? statScore(effectiveStats(state), powerLevel, character.classId) : player2;
   const role2 = CLASSES.find((def2) => def2.id === character.classId)?.role;
   const baseScale = earlyLevelBaseStatScale(character.level), baseHp = character.hp * baseScale, baseAttack = character.attack * baseScale, baseDefense = character.defense * baseScale;
   const base = statScore({
@@ -50891,7 +50938,7 @@ function combatPowerRating(state) {
   }, powerLevel, character.classId);
   const unequipped = { ...state, character: { ...character, equipment: {}, equipmentInstanceIds: {} } };
   const withoutGear = statScore(effectiveStats(unequipped), powerLevel, character.classId);
-  const build = player2 - withoutGear;
+  const build = beforeTree - withoutGear;
   const passive2 = withoutGear - base;
   const id = character.equippedCombatCompanionId, def = id ? combatCompanionDef(id) : void 0, progress = id ? state.account.combatCompanionProgress?.[id] : void 0;
   const contribution = companionCombatContribution(state);
@@ -50902,6 +50949,7 @@ function combatPowerRating(state) {
     { id: "build", label: "Gear, sets & gems", value: build, detail: "Equipped stat gains and build effects" },
     { id: "passives", label: "Other character bonuses", value: passive2, detail: "Class training, Faith, preparation and permanent boosts" }
   ];
+  if (confirmedTree && Object.values(confirmedTree).some((value) => value !== 0)) rows2.push({ id: "stat_tree", label: "Stat Tree", value: player2 - beforeTree, detail: "Confirmed active-build stat contribution; conditional combat effects not rated separately" });
   if (rating.reallocated > 0) rows2.push({ id: "allocation", label: "Personal power weighting", value: rating.reallocated, detail: "Combat Power shifted from the companion rating; actual stats and effects are unchanged" });
   rows2.push({ id: "companion", label: "Combat companion", value: rating.companion, detail: def && progress ? `${def.name} \xB7 Lv. ${progress.level} \xB7 Bond ${progress.bondLevel}` : "No combat companion equipped" });
   return { total: rating.total, player: rating.player, companion: rating.companion, rows: rows2 };
@@ -53322,7 +53370,7 @@ var emotes_default = [
 // ../apps/mobile/src/core/chat-emotes.ts
 var rows = emotes_default;
 var catalog = new Map(rows.map((row) => [row.id, row]));
-var known = new Set(catalog.keys());
+var known2 = new Set(catalog.keys());
 
 // ../apps/mobile/src/dev/debug-tools.ts
 init_progression();
@@ -53885,7 +53933,7 @@ function makeRegionalChestController(services) {
 import { createHash as createHash4 } from "node:crypto";
 
 // src/server/companions/character-assist.ts
-var clamp4 = (n, min, max) => Math.max(min, Math.min(max, n));
+var clamp5 = (n, min, max) => Math.max(min, Math.min(max, n));
 function signatureAssistEffects(id, maxHp) {
   switch (id) {
     case "UNIT_001":
@@ -53926,7 +53974,7 @@ function applyCharacterCompanionAssist(owner, progress) {
   const value = (kind2) => technique?.companionId === def.id ? technique.effects.filter((e) => e.kind === kind2).reduce((sum, e) => sum + e.value, 0) : 0;
   const identity = def.identity ?? {}, bond = progress.bondTraitUnlocked ? identity.bond ?? {} : {};
   const multiplier = (key) => (identity[key] ?? 1) * (bond[key] ?? 1);
-  const budget = clamp4(0.07 * COMPANION_RARITY_TARGET[def.rarity] * (0.55 + 0.35 * progress.level / COMPANION_RARITY_MAX_LEVEL[def.rarity] + 0.1 * progress.bondLevel / 10) * (1 + value("damage")) * def.active.cooldownMs / active3.cooldownMs, 0.015, 0.12);
+  const budget = clamp5(0.07 * COMPANION_RARITY_TARGET[def.rarity] * (0.55 + 0.35 * progress.level / COMPANION_RARITY_MAX_LEVEL[def.rarity] + 0.1 * progress.bondLevel / 10) * (1 + value("damage")) * def.active.cooldownMs / active3.cooldownMs, 0.015, 0.12);
   const kind = def.active.effectKind, ownerHp = owner.stats.maxHp;
   const baseDamageCoeff = budget * owner.basicAttackCoeff * active3.cooldownMs / Math.max(850, owner.basicAttackMs);
   const effectActive = active3.effects[0];
@@ -53934,7 +53982,7 @@ function applyCharacterCompanionAssist(owner, progress) {
   let effects;
   if (kind === "damage") {
     target2 = "current_target";
-    effects = [{ kind: "damage", coeff: baseDamageCoeff * multiplier("activeDamageMultiplier"), executeBelowHpPct: 0.3, executeBonus: clamp4(effectActive?.executeBonus ?? 0, 0, 0.3), ...def.id === "UNIT_009" ? { bonusVsDebuffed: 0.12 } : {}, tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
+    effects = [{ kind: "damage", coeff: baseDamageCoeff * multiplier("activeDamageMultiplier"), executeBelowHpPct: 0.3, executeBonus: clamp5(effectActive?.executeBonus ?? 0, 0, 0.3), ...def.id === "UNIT_009" ? { bonusVsDebuffed: 0.12 } : {}, tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "interrupt") {
     target2 = "interruptible_casting_enemy";
     condition = "target_casting";
@@ -53942,20 +53990,20 @@ function applyCharacterCompanionAssist(owner, progress) {
   } else if (kind === "shield") {
     target2 = def.id === "UNIT_008" ? "lowest_hp_ally_with_dot" : "self";
     condition = def.id === "UNIT_008" ? "ally_below_50_or_dot" : "always";
-    effects = [{ kind: "shield", flat: ownerHp * budget * 0.67 * (1 + value("shield_strength")) * multiplier("activeShieldMultiplier"), shieldReflectPct: clamp4(effectActive?.shieldReflectPct ?? 0, 0, 0.3), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
+    effects = [{ kind: "shield", flat: ownerHp * budget * 0.67 * (1 + value("shield_strength")) * multiplier("activeShieldMultiplier"), shieldReflectPct: clamp5(effectActive?.shieldReflectPct ?? 0, 0, 0.3), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "heal") {
     target2 = "lowest_hp_ally";
     condition = "ally_below_80";
     effects = [{ kind: "heal", flat: ownerHp * budget * 0.6 * (1 + value("heal_strength")) * multiplier("activeHealMultiplier"), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "mitigation") {
-    effects = [{ kind: "buff", value: -clamp4(def.active.baseCoeff * multiplier("mitigationMultiplier") * (1 + value("shield_strength") * 0.5), 0.035, 0.1), durationMs: 6e3, tag: "damage_taken" }];
+    effects = [{ kind: "buff", value: -clamp5(def.active.baseCoeff * multiplier("mitigationMultiplier") * (1 + value("shield_strength") * 0.5), 0.035, 0.1), durationMs: 6e3, tag: "damage_taken" }];
   } else {
-    effects = [{ kind: "buff", value: clamp4((def.id === "UNIT_012" ? 0.05 : def.active.baseCoeff) * multiplier("utilityMultiplier") * (1 + value("damage")), 0.035, 0.075), durationMs: 6e3, tag: "damage_done" }, ...def.id === "UNIT_012" ? [] : [{ kind: "heal", flat: ownerHp * budget * 0.2 * (1 + value("heal_strength")), tag: "companion_utility_heal" }]];
+    effects = [{ kind: "buff", value: clamp5((def.id === "UNIT_012" ? 0.05 : def.active.baseCoeff) * multiplier("utilityMultiplier") * (1 + value("damage")), 0.035, 0.075), durationMs: 6e3, tag: "damage_done" }, ...def.id === "UNIT_012" ? [] : [{ kind: "heal", flat: ownerHp * budget * 0.2 * (1 + value("heal_strength")), tag: "companion_utility_heal" }]];
   }
   const ability3 = { ...active3, id: `${owner.id}:${def.id}:assist`, name: `${def.name}: ${active3.name}`, target: target2, aiCondition: condition, effects, tags: ["combat_companion", def.id, def.role, `companion_signature:${def.id}`] };
-  const extraHaste = clamp4(value("haste") + (def.id === "UNIT_005" ? 0.015 : 0), -0.15, 0.15);
-  const extraDefense = clamp4(value("defense"), -0.15, 0.15);
-  const stats6 = extraHaste || extraDefense ? { ...owner.stats, haste: clamp4(owner.stats.haste + extraHaste, 0, 0.75), defense: owner.stats.defense * (1 + extraDefense) } : owner.stats;
+  const extraHaste = clamp5(value("haste") + (def.id === "UNIT_005" ? 0.015 : 0), -0.15, 0.15);
+  const extraDefense = clamp5(value("defense"), -0.15, 0.15);
+  const stats6 = extraHaste || extraDefense ? { ...owner.stats, haste: clamp5(owner.stats.haste + extraHaste, 0, 0.75), defense: owner.stats.defense * (1 + extraDefense) } : owner.stats;
   return { ...owner, stats: stats6, abilities: [...owner.abilities, ability3], tags: [...owner.tags ?? [], `companion:${def.id}`] };
 }
 
@@ -56284,7 +56332,7 @@ init_progression();
 import { createHash as createHash8 } from "node:crypto";
 
 // src/server/expeditions/event-boss-mechanics.ts
-var clamp5 = (value, min, max) => Math.max(min, Math.min(max, value));
+var clamp6 = (value, min, max) => Math.max(min, Math.min(max, value));
 var phase = (id, hpPct2, name, damageType, damageCoeff, debuffTag, debuffValue) => ({
   id: `${id}_${name.replace(/[^A-Z0-9]+/gi, "_").toUpperCase()}`,
   name,
@@ -56310,7 +56358,7 @@ var ability2 = (id, name, damageType, coeff, cooldownMs, castTimeMs) => ({
   effects: [{ kind: "damage", coeff, damageType }]
 });
 function eventBossMechanicProfile(input) {
-  const count = clamp5(Math.trunc(input.objectiveCount), 0, input.objectiveMax), missing = Math.max(0, input.objectiveMax - count);
+  const count = clamp6(Math.trunc(input.objectiveCount), 0, input.objectiveMax), missing = Math.max(0, input.objectiveMax - count);
   switch (input.eventId) {
     case "EVENT_TURNING_CHRONICLE_VAULT": {
       const thresholds2 = [0.78, 0.55, 0.32], extra = thresholds2.slice(0, missing).map((hp, index) => phase("EVENT_TURNING_BOSS", hp, `Chronicle Fracture ${index + 1}`, "arcane", 0.34, "damage_taken", 0.04));
@@ -56351,7 +56399,7 @@ function eventBossMechanicProfile(input) {
     }
     case "EVENT_FROSTFALL_AURORA_HOLLOW": {
       const thresholds2 = [0.8, 0.55, 0.3], extra = thresholds2.slice(0, missing).map((hp, index) => phase("EVENT_FROSTFALL_BOSS", hp, `Deep Freeze ${index + 1}`, "ice", 0.3, "damage_done", -0.04));
-      const nova = "EVENT_FROSTFALL_BOSS_NOVA", novaMultiplier = clamp5(1 - count * 0.08, 0.7, 1), absoluteZero = count === 0 && input.mechanicStatus === "critical" ? [ability2("EVENT_FROSTFALL_BOSS_ABSOLUTE_ZERO", "Absolute Zero", "ice", 0.72, 17e3, 1800)] : [];
+      const nova = "EVENT_FROSTFALL_BOSS_NOVA", novaMultiplier = clamp6(1 - count * 0.08, 0.7, 1), absoluteZero = count === 0 && input.mechanicStatus === "critical" ? [ability2("EVENT_FROSTFALL_BOSS_ABSOLUTE_ZERO", "Absolute Zero", "ice", 0.72, 17e3, 1800)] : [];
       return { profileId: `frostfall-hearths-${count}-${input.mechanicStatus}`, label: "Deep Freeze", summary: missing ? `${missing} unlit hearth${missing === 1 ? "" : "s"} allow extra Deep Freeze phases. Lit hearths reduce Aurora Shatter by ${Math.round((1 - novaMultiplier) * 100)}%${absoluteZero.length ? "; critical Warmth also enables Absolute Zero." : "."}` : "All Festival Hearths are lit: no extra Deep Freeze phases and Aurora Shatter is reduced by 24%.", tone: missing >= 2 || absoluteZero.length ? "danger" : missing === 1 ? "mixed" : "benefit", tuning: { profileId: `frostfall-hearths-${count}`, addPhases: extra, addAbilities: absoluteZero, abilityDamageMultipliers: { [nova]: novaMultiplier } } };
     }
     default:
@@ -56459,14 +56507,14 @@ var MemoryEventRunRepository = class {
     this.requests.set(`${run.accountIds[0]}:${run.requestId}`, run.id);
   }
 };
-var clamp6 = (value, min, max) => Math.max(min, Math.min(max, value));
+var clamp7 = (value, min, max) => Math.max(min, Math.min(max, value));
 var definitionFor = (eventId) => {
   const definition = EVENT_EXPEDITIONS.find((item) => item.id === eventId);
   if (!definition) throw new Error("unknown_event_expedition");
   return definition;
 };
 function eventMechanicProjection(run) {
-  const definition = definitionFor(run.eventId), config = definition.mechanic, value = clamp6(run.mechanic?.value ?? config.startValue, 0, config.maxValue);
+  const definition = definitionFor(run.eventId), config = definition.mechanic, value = clamp7(run.mechanic?.value ?? config.startValue, 0, config.maxValue);
   const status = value <= config.lowThreshold ? "critical" : value >= config.highThreshold ? "strong" : "steady";
   const strongerWarmth = isFrostfallV4(run.graph) && (run.tier ?? 1) >= 3;
   const bossAttackMultiplier = status === "critical" ? strongerWarmth ? 1.24 : config.lowBossAttackMultiplier : status === "strong" ? strongerWarmth ? 0.88 : config.highBossAttackMultiplier : 1;
@@ -56476,21 +56524,21 @@ function eventMechanicProjection(run) {
   return { id: config.id, label: config.label, description: config.description, value, maxValue: config.maxValue, lowThreshold: config.lowThreshold, highThreshold: config.highThreshold, status, bossAttackMultiplier, rewardBonus, bossEffect };
 }
 function eventObjectiveProjection(run) {
-  const definition = definitionFor(run.eventId), config = definition.objective, count = clamp6(run.objective?.count ?? config.startCount, 0, config.maxCount);
+  const definition = definitionFor(run.eventId), config = definition.objective, count = clamp7(run.objective?.count ?? config.startCount, 0, config.maxCount);
   const completed = count >= config.maxCount;
   let bossAttackMultiplier = 1, bossHpMultiplier = 1, bossDefenseMultiplier = 1, rewardBonus = 0, preBossHealPct = 0, effectText = "";
   const points = count;
   switch (config.effect) {
     case "boss_attack_down":
-      bossAttackMultiplier = clamp6(1 - points * config.perPoint, 0.5, 1);
+      bossAttackMultiplier = clamp7(1 - points * config.perPoint, 0.5, 1);
       effectText = `Boss attack -${Math.round((1 - bossAttackMultiplier) * 100)}% from ${count}/${config.maxCount} ${config.label.toLowerCase()}.`;
       break;
     case "boss_hp_down":
-      bossHpMultiplier = clamp6(1 - points * config.perPoint, 0.5, 1);
+      bossHpMultiplier = clamp7(1 - points * config.perPoint, 0.5, 1);
       effectText = `Boss maximum health -${Math.round((1 - bossHpMultiplier) * 100)}% from ${count}/${config.maxCount} ${config.label.toLowerCase()}.`;
       break;
     case "boss_defense_down":
-      bossDefenseMultiplier = clamp6(1 - points * config.perPoint, 0.5, 1);
+      bossDefenseMultiplier = clamp7(1 - points * config.perPoint, 0.5, 1);
       effectText = `Boss defense -${Math.round((1 - bossDefenseMultiplier) * 100)}% from ${count}/${config.maxCount} ${config.label.toLowerCase()}.`;
       break;
     case "reward_bonus":
@@ -56498,7 +56546,7 @@ function eventObjectiveProjection(run) {
       effectText = `+${rewardBonus} event currency if the run clears with ${count}/${config.maxCount} ${config.label.toLowerCase()}.`;
       break;
     case "preboss_heal":
-      preBossHealPct = clamp6(points * config.perPoint, 0, 0.75);
+      preBossHealPct = clamp7(points * config.perPoint, 0, 0.75);
       effectText = `Surviving party members recover ${Math.round(preBossHealPct * 100)}% max health before the final boss.`;
       break;
   }
@@ -56508,7 +56556,7 @@ function eventSyncLevel(definition, players) {
   const range = definition.levelScaling;
   if (!range) return void 0;
   const average = Math.round(players.reduce((sum, player2) => sum + player2.level, 0) / Math.max(1, players.length));
-  return clamp6(average, range.minLevel, range.maxLevel);
+  return clamp7(average, range.minLevel, range.maxLevel);
 }
 var displayId = (value) => value.replace(/^EVENT_[A-Z]+_BOSS_/, "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
 function eventBossMechanicProjection(run) {
@@ -56542,7 +56590,7 @@ function effectiveEventNode(run, node) {
         next.reactionLabel = "Chronicle Seals stabilized this route";
       } else if (mechanic.status === "critical" && battleLike) {
         next.kind = "elite";
-        next.risk = clamp6(next.risk + 0.12, 0.75, 1.4);
+        next.risk = clamp7(next.risk + 0.12, 0.75, 1.4);
         next.mechanicDelta = (next.mechanicDelta ?? 0) - 2;
         next.encounterAttackMultiplier = 1.08;
         prefix("Temporal Fracture");
@@ -56557,19 +56605,19 @@ function effectiveEventNode(run, node) {
         next.reactionLabel = "Restored vows opened a safe refuge";
       } else if (mechanic.status === "critical" && node.kind === "risk") {
         next.mechanicDelta = (next.mechanicDelta ?? 0) - 4;
-        next.risk = clamp6(next.risk + 0.08, 0.75, 1.4);
+        next.risk = clamp7(next.risk + 0.08, 0.75, 1.4);
         prefix("Fractured Vow");
       }
       break;
     case "EVENT_BLOOMWAKE_THORNHEART_GROVE":
       if (objective.count >= 2 && node.kind === "risk") {
         next.mechanicDelta = Math.min(-1, (next.mechanicDelta ?? 0) + 5);
-        next.risk = clamp6(next.risk - 0.08, 0.75, 1.4);
+        next.risk = clamp7(next.risk - 0.08, 0.75, 1.4);
         prefix("Heartroot-Guided");
       }
       if (mechanic.status === "critical" && battleLike) {
         next.kind = "elite";
-        next.risk = clamp6(next.risk + 0.1, 0.75, 1.4);
+        next.risk = clamp7(next.risk + 0.1, 0.75, 1.4);
         next.encounterAttackMultiplier = 1.08;
         prefix("Feral Bloom");
       }
@@ -56593,12 +56641,12 @@ function effectiveEventNode(run, node) {
       if (objective.count >= 2 && node.kind === "risk") {
         const delta = next.mechanicDelta ?? 0;
         next.mechanicDelta = delta < 0 ? Math.ceil(delta / 2) : delta;
-        next.risk = clamp6(next.risk - 0.08, 0.75, 1.4);
+        next.risk = clamp7(next.risk - 0.08, 0.75, 1.4);
         prefix("Anchored Route");
       }
       if (mechanic.status === "critical" && battleLike) {
         next.kind = "elite";
-        next.risk = clamp6(next.risk + 0.12, 0.75, 1.4);
+        next.risk = clamp7(next.risk + 0.12, 0.75, 1.4);
         next.encounterAttackMultiplier = 1.1;
         prefix("Rift Surge");
       }
@@ -56610,7 +56658,7 @@ function effectiveEventNode(run, node) {
       }
       if (mechanic.status === "critical" && battleLike) {
         next.kind = "elite";
-        next.risk = clamp6(next.risk + 0.12, 0.75, 1.4);
+        next.risk = clamp7(next.risk + 0.12, 0.75, 1.4);
         next.encounterAttackMultiplier = 1.1;
         prefix("Blackout Assault");
       }
@@ -56624,7 +56672,7 @@ function effectiveEventNode(run, node) {
       }
       if (objective.count === 0 && node.kind === "risk") {
         next.mechanicDelta = (next.mechanicDelta ?? 0) - 3;
-        next.risk = clamp6(next.risk + 0.08, 0.75, 1.4);
+        next.risk = clamp7(next.risk + 0.08, 0.75, 1.4);
         prefix("Empty-Wagon Gamble");
       }
       break;
@@ -56635,7 +56683,7 @@ function effectiveEventNode(run, node) {
       }
       if (mechanic.status === "critical" && battleLike) {
         next.kind = "elite";
-        next.risk = clamp6(next.risk + 0.1, 0.75, 1.4);
+        next.risk = clamp7(next.risk + 0.1, 0.75, 1.4);
         next.encounterAttackMultiplier = isFrostfallV4(run.graph) && (run.tier ?? 1) >= 3 ? 1.16 : 1.08;
         prefix("Deep Freeze");
       }
@@ -56736,11 +56784,11 @@ var EventExpeditionService = class {
       const definition = definitionFor(run.eventId);
       if (selected2.mechanicDelta) {
         const currentValue = run.mechanic?.value ?? definition.mechanic.startValue;
-        run.mechanic = { id: definition.mechanic.id, value: clamp6(currentValue + selected2.mechanicDelta, 0, definition.mechanic.maxValue) };
+        run.mechanic = { id: definition.mechanic.id, value: clamp7(currentValue + selected2.mechanicDelta, 0, definition.mechanic.maxValue) };
       }
       if (selected2.objectiveDelta) {
         const currentCount = run.objective?.count ?? definition.objective.startCount;
-        run.objective = { id: definition.objective.id, count: clamp6(currentCount + selected2.objectiveDelta, 0, definition.objective.maxCount) };
+        run.objective = { id: definition.objective.id, count: clamp7(currentCount + selected2.objectiveDelta, 0, definition.objective.maxCount) };
       }
     }
     if (!result.success) run.phase = "failed";

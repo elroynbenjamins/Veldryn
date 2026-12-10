@@ -8,6 +8,8 @@ import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
 import {COMPACT_SKILL_VERSION_V2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactApplyModifiersV2,compactDamageModifierV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
+import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
+import type {GameState} from '../src/core/types';
 
 const oldSplit=redistributeCompanionCombatPower(7500,2500);
 equal(oldSplit.total,10000,'reweighting must never change total Combat Power');
@@ -143,38 +145,7 @@ equal(treeRetaliationDamageV2({...retaliationInput,attackerHp:1}),1,'retaliation
 const fullBudget=500*.002*21;
 equal(treeRetaliationDamageV2({...retaliationInput,history:[{atMs:999,amount:fullBudget}]}),0,'an exhausted five-second budget cannot be reused');
 equal(treeRetaliationDamageV2({...retaliationInput,atMs:6000,history:[{atMs:1000,amount:fullBudget}]}),firstRetaliation,'budget reopens after five seconds');
-const retaliationContext={...soloContext,projection:{...soloContext.projection,effects:{maxHpFlat:500,retaliationBps:1200}}};
-const durableHunt=startCombat(soloBase,'MOSS_RAT',1000,'balanced','open',retaliationContext);
-// Synthetic undergeared high-pressure encounter: bypass navigation only in
-// this fixture, reset enemy HP and retain the genuine server-frozen tree.
-// First establish an actual surviving enemy HP-loss event on the matched
-// no-retaliation control; never pass just because a counter event appears.
-const target=MONSTERS.find(m=>m.id==='FALLEN_SENTINEL')!;
-const bareHunt={...durableHunt,character:{...durableHunt.character!,equipment:{}},activity:{...durableHunt.activity!,targetId:target.id,combatEnemyHp:target.hp,progressFraction:0}};
-const longHunt={...bareHunt,character:{...bareHunt.character,currentHp:effectiveStats(bareHunt,retaliationContext.projection.effects).hp}};
-const noRetaliation={...longHunt,activity:{...longHunt.activity,soloHuntTreeV2:{...longHunt.activity.soloHuntTreeV2!,effects:{maxHpFlat:500}}}};
-let procAt=0;
-for(let at=1250;at<=120000;at+=250){
- const control=activeCombatHitProjection(noRetaliation,at)!;
- if(control.lastHit?.actor==='enemy'&&control.lastHit.damage>0&&control.playerHp>1&&control.enemyHp>0){
-  procAt=at;
-  const frame=activeCombatHitProjection(longHunt,at)!;
-  ok(frame.lastSkillEffects.some(e=>e.name==='Damage Retaliation'&&(e.amount??0)>0),'real surviving enemy HP loss triggers retaliation');
-  ok(frame.enemyHp<control.enemyHp,'real retaliation removes additional enemy HP');
-  break;
- }
- if(control.stoppedReason)break;
-}
-ok(procAt>0,'fixture must contain a surviving damaging enemy swing');
-const partialRetaliation=claimActivity(longHunt,procAt);
-equal(partialRetaliation.reward.kills,0,'partial retaliation must not award an unfinished encounter');
-ok((partialRetaliation.state.activity?.soloHuntRetaliationV2?.length??0)>0,'partial claim persists rolling retaliation budget');
-const reloadedRetaliation=JSON.parse(JSON.stringify(partialRetaliation.state)) as typeof partialRetaliation.state;
-const nextRetaliation=previewActivityReward(reloadedRetaliation,procAt+250);
-const nextClaim=claimActivity(reloadedRetaliation,procAt+250);
-equal(nextClaim.reward.endHp,nextRetaliation.endHp,'reloaded retaliation settlement matches forecast');
-equal(nextClaim.reward.nextCombatEnemyHp,nextRetaliation.nextCombatEnemyHp,'reloaded retaliation preserves actual enemy HP');
-console.log('PASS actual solo retaliation, five-second caps, partial-claim history and replay feedback');
+
 
 const directProfile:CompactSkillProfileV2={version:COMPACT_SKILL_VERSION_V2,classId:'WAYFINDER',selectedIds:['TEST_SHOT'],direct:[{id:'TEST_SHOT',name:'Selected Shot',cooldownMs:6000,priority:10,damage:[{coeff:1.4,channel:'nature'}]}],unresolved:[]};
 const huntOptions={zone:'Greenfields',monsterHp:1000,playerHit:30,hitChance:.99,critChance:0,critMultiplier:1.5,haste:0,tempo:1,enemyHaste:0,environmentTimeMultiplier:1,seed:'compact-skill-test',compactSkills:directProfile};
@@ -295,3 +266,55 @@ compactResetResourceV2(radianceReload.resource);
 equal(radianceReload.resource?.stacks,0,'next monster resets support resource');
 equal(compactHuntResourceV2({...focusProfile,classId:'RAVAGER',resource:'fury'},'offense'),undefined,'mixed-source Fury cannot be estimated from incomplete lane');
 console.log('PASS deterministic hunt resource transitions and persisted real support resource');
+
+
+// Use the established progression-valid regional fixtures, not a level-one
+// character transplanted into an end-of-chapter hunt. The latter can have
+// only mandatory fatigue (no positive enemy hit) under pressure normalization.
+// Discover an eligible hit in an independent no-retaliation control FIRST;
+// it must be before the first kill, with actual HP loss and a surviving player.
+let longHunt:GameState|undefined,procAt=0;
+const diagnostic:Array<{region:string;preparation:string;enemySwings:number;damagingSwings:number;stopped:string}>=[];
+for(const def of REGIONAL_COMBAT_FIXTURES.slice(1,7)){
+ for(const preparation of ['underprepared','prepared'] as const){
+  const ready=regionalCombatFixture(def,preparation,'WAYFINDER');
+  ready.account.longTermAccountScopeId='hunt-owner';
+  // Empty slots increase pressure without an impossible level mismatch.
+  const character={...ready.character!,equipment:preparation==='underprepared'?{}:ready.character!.equipment};
+  const base={...ready,character};
+  const context={activeFromMs:1000,projection:{accountId:'hunt-owner',characterId:character.id,gameRevision:7,buildRevision:1,effects:{maxHpFlat:500,retaliationBps:1200}}};
+  // This matches the established regional test harness: the activity is
+  // already started; the snapshot is exactly the one produced by freeze.
+  const frozen={accountId:'hunt-owner',characterId:character.id,buildRevision:1,effects:context.projection.effects};
+  const candidate:GameState={...base,character:{...character,currentHp:effectiveStats(base,context.projection.effects).hp},activity:{kind:'combat',targetId:def.monsterId,combatTacticId:'balanced',startedAtMs:1000,lastClaimAtMs:1000,sessionKills:0,combatEnemyHp:MONSTERS.find(m=>m.id===def.monsterId)!.hp,soloHuntTreeV2:frozen}};
+  const control:GameState={...candidate,activity:{...candidate.activity!,soloHuntTreeV2:{...frozen,effects:{maxHpFlat:500}}}};
+  let enemySwings=0,damagingSwings=0,stopped='',lastAt=-1;
+  for(let at=1100;at<=181000;at+=100){
+   const frame=activeCombatHitProjection(control,at)!;
+   if(frame.stoppedReason||(frame.cursor.projected.activity?.sessionKills??0)>0){stopped=frame.stoppedReason||'first kill';break;}
+   if(frame.lastHit?.actor!=='enemy'||frame.lastHit.atMs===lastAt)continue;
+   lastAt=frame.lastHit.atMs;enemySwings++;
+   if(frame.lastHit.damage<=0)continue;
+   damagingSwings++;
+   if(frame.playerHp<=1||frame.enemyHp<=0)continue;
+   const reflected=activeCombatHitProjection(candidate,at)!;
+   ok(reflected.lastSkillEffects.some(e=>e.name==='Damage Retaliation'&&(e.amount??0)>0),'real surviving enemy HP loss triggers retaliation');
+   ok(reflected.enemyHp<frame.enemyHp,'real retaliation removes additional enemy HP');
+   longHunt=candidate;procAt=at;break;
+  }
+  diagnostic.push({region:def.regionName,preparation,enemySwings,damagingSwings,stopped});
+  if(longHunt)break;
+ }
+ if(longHunt)break;
+}
+ok(longHunt&&procAt>0,'regional fixtures must contain a surviving damaging enemy swing: '+JSON.stringify(diagnostic));
+if(!longHunt)throw Error('retaliation_fixture_missing');
+const partialRetaliation=claimActivity(longHunt,procAt);
+equal(partialRetaliation.reward.kills,0,'partial retaliation must not award an unfinished encounter');
+ok((partialRetaliation.state.activity?.soloHuntRetaliationV2?.length??0)>0,'partial claim persists rolling retaliation budget');
+const reloadedRetaliation=JSON.parse(JSON.stringify(partialRetaliation.state)) as typeof partialRetaliation.state;
+const nextRetaliation=previewActivityReward(reloadedRetaliation,procAt+250);
+const nextClaim=claimActivity(reloadedRetaliation,procAt+250);
+equal(nextClaim.reward.endHp,nextRetaliation.endHp,'reloaded retaliation settlement matches forecast');
+equal(nextClaim.reward.nextCombatEnemyHp,nextRetaliation.nextCombatEnemyHp,'reloaded retaliation preserves actual enemy HP');
+console.log('PASS actual solo retaliation, five-second caps, partial-claim history and replay feedback');

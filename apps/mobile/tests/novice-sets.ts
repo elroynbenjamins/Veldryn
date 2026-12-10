@@ -45,6 +45,21 @@ for(const set of NOVICE_SETS){
     ok(effectiveStats(equipped).defense>effectiveStats(initial).defense,'Armor affects gameplay stats');
     ok(equipped.character!.currentHp<=effectiveStats(equipped).hp,'Health remains bounded');
     ok(count(equipped,CLASSES.find(candidate=>candidate.id===set.classId)!.starterEquipment.weapon)===1,'Starting weapon preserved in storage');
+    // A fully crafted set may be split between worn gear and the Equipment Pouch.
+    const pouchSlots=['weapon','helmet','ring'] as const;
+    const partialEquipment={...equipped.character!.equipment};
+    for(const slot of pouchSlots)delete partialEquipment[slot];
+    const pouchState:GameState={...equipped,character:{...equipped.character!,equipment:partialEquipment,equipmentPouch:{capacity:30,stacks:pouchSlots.map(slot=>({itemId:noviceItemId(set.classId,slot),quantity:1}))}}};
+    const partial=noviceSetProgress(pouchState);
+    ok(partial.crafted===10&&partial.equipped===7&&partial.owned===10&&partial.canEquip&&!partial.hasMissingGear,'Fully owned pouch set offers equip, not crafting');
+    const pouchBefore=JSON.stringify(pouchState);
+    const pouchEquipped=equipNoviceSet(pouchState);
+    ok(noviceSetProgress(pouchEquipped).equipped===10&&pouchEquipped.character!.equipmentPouch!.stacks.length===0,'Bulk equip consumes the three pouch copies');
+    ok(JSON.stringify(pouchState)===pouchBefore,'Pouch set equip does not mutate prior state');
+    const sold:GameState={...pouchState,character:{...pouchState.character!,equipmentPouch:{capacity:30,stacks:pouchState.character!.equipmentPouch!.stacks.slice(1)}}};
+    const soldProgress=noviceSetProgress(sold);
+    ok(soldProgress.crafted===10&&soldProgress.owned===9&&!soldProgress.canEquip&&soldProgress.hasMissingGear,'Craft history is not proof of present ownership');
+    rejects(()=>equipNoviceSet(sold),'A truly missing piece must not be granted');
     const again=equipNoviceSet(equipped);
     for(const slot of set.slots)ok(count(again,noviceItemId(set.classId,slot))===1,'Repeat equip cannot duplicate gear');
     const loaded=migrateSave(JSON.parse(JSON.stringify(equipped)));

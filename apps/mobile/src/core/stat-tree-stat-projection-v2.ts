@@ -85,7 +85,7 @@ export function freezeSoloHuntTreeV2(state:import('./types').GameState,nowMs:num
  const effects=confirmedTreeDisplayEffectsV2(p,{accountId:state.account.longTermAccountScopeId,characterId:state.character.id,gameRevision:p.gameRevision});
  if(!effects)throw Error('invalid_solo_tree_scope');
  if(Object.values(effects).every(value=>value===0)&&!p.compactSkills)return undefined;
- return {accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,...(p.compactSkills?{compactSkills:structuredClone(p.compactSkills)}:{})};
+ return {accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,...(p.compactSkills?{compactSkills:JSON.parse(JSON.stringify(p.compactSkills)) as NonNullable<SoloHuntTreeSnapshotV2['compactSkills']>}:{})};
 }
 export function soloHuntTreeEffectsV2(state:import('./types').GameState):ConfirmedTreeEffectsV2|undefined{
  const p=state.activity?.kind==='combat'?state.activity.soloHuntTreeV2:undefined;

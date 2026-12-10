@@ -8,8 +8,8 @@
 import type {AbilityDefinition,CombatantDefinition,CombatantState,CombatEvent,CombatV2Resource,CombatV2State} from '../types';
 import {reactiveResourceSpendMultiplierV2} from './reactive-passive-runtime';
 
-import {RESOURCE_CAP_V2,TRIGGERS_V2,type ResourceTriggerV2} from '../../../../../apps/mobile/src/core/class-resource-policy-v2';
-export {RESOURCE_BY_CLASS_V2,RESOURCE_NAME_V2,RESOURCE_CAP_V2,type ResourceTriggerV2} from '../../../../../apps/mobile/src/core/class-resource-policy-v2';
+import {RESOURCE_CAP_V2,TRIGGERS_V2,type ResourceTriggerV2} from './class-resource-policy-v2';
+export {RESOURCE_BY_CLASS_V2,RESOURCE_NAME_V2,RESOURCE_CAP_V2,type ResourceTriggerV2} from './class-resource-policy-v2';
 
 export function initCombatResourceV2(def:CombatantDefinition):CombatV2State|undefined{
   const resource=def.combatV2?.resource;

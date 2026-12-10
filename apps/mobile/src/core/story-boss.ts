@@ -474,7 +474,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       const absorbed=compactSkills?.timedSupport?compactAbsorbShieldsV2(timedSupport,amount,playerMaxHp):undefined;
       if(absorbed)amount=absorbed.damage;
       const support=compactSkills?resolveCompactSupportV2(compactSkills,compactSupportReady,{atMs:now,hp:playerHp,maxHp:playerMaxHp,incoming:amount,baseHealing:0,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap,shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5)),resourceStacks:classResource?.stacks}):undefined;
-      if(support){const spentSupport=compactSpendResourceV2(classResource,support.skill.resourceSpend);resourceEvent('resource_spend',now,support.skill.id,spentSupport.change);amount=support.damage;compactSupportReady[support.skill.id]=support.readyAtMs;if(compactSkills?.timedSupport)compactStoreSupportV2(timedSupport,support,playerMaxHp);if(support.blocked+support.remainingShield>0)gain('shield_granted',now,support.skill.id);}
+      if(support){const spentSupport=compactSpendResourceV2(classResource,support.skill.resourceSpend);resourceEvent('resource_spend',now,support.skill.id,spentSupport.change);amount=support.damage;compactSupportReady[support.skill.id]=support.readyAtMs;const stored=compactSkills?.timedSupport?compactStoreSupportV2(timedSupport,support,playerMaxHp):0;if(support.blocked+stored>0)gain('shield_granted',now,support.skill.id);}
       const actualHpLost=Math.min(playerHp,amount);
       playerHp=Math.max(0,playerHp-amount);
       push({atMs:now,type:'boss_hit',label,abilityId,amount,critical});

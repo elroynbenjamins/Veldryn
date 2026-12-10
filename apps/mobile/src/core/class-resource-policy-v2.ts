@@ -1,4 +1,6 @@
-/** Authored resource policy shared by server and compact encounter engines. */
+/** Mirror of backend/src/server/combat/v2/class-resource-policy-v2.ts.
+ * The standalone backend rootDir and mobile package remain isolated; the online
+ * contract test requires exact policy parity. Do not edit one copy alone. */
 export const RESOURCE_BY_CLASS_V2 = {
   IRONWARDEN:'guard',BASTION:'barrier',DREADGUARD:'dread',WAYFINDER:'focus',
   RAVAGER:'fury',HEXWEAVER:'threads',KNIFE_DANCER:'rhythm',DAWNKEEPER:'radiance',

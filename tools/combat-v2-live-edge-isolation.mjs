@@ -33,6 +33,20 @@ const SHIM_LABELS=new Map([
 ]);
 const SHIM_IMPORTS=new Map([...SHIM_LABELS].map(([source,label])=>[label,source]));
 const DISABLED='throw Error("combat_v2_not_available_in_live_edge_bundle");';
+// Only these two reviewed online adapters may reference the private compiler.
+// Real implementations stay available to Node tests, not the live bundle.
+const ONLINE_COMPILER_SHIMS=new Map([
+ ['../src/server/combat/v2/choice-loadout-skills-review','legacy-blocked-skill-selection'],
+ ['../src/server/combat/v2/build-contract','legacy-blocked-skill-validation'],
+ ['../src/server/combat/v2/skill-catalog','legacy-blocked-skill-catalog'],
+ ['../src/server/combat/v2/skill-effects','legacy-blocked-skill-compiler'],
+]);
+const ONLINE_COMPILER_NEUTRAL=new Map([
+ ['legacy-blocked-skill-selection',`export function parseLoadoutSkillsV2(){ ${DISABLED} }`],
+ ['legacy-blocked-skill-validation',`export function validateBuildV2(){ ${DISABLED} }`],
+ ['legacy-blocked-skill-catalog',`export const CLASS_NAMES_V2=Object.freeze({}); export function serverBuildCatalogV2(){ ${DISABLED} }`],
+ ['legacy-blocked-skill-compiler',`export function compileServerSkillBuildV2(){ ${DISABLED} }`],
+]);
 const neutral={
  './v2/resource-runtime':`
 const blocked=()=>{ ${DISABLED} };
@@ -136,12 +150,20 @@ export function liveEdgeCombatV2IsolationPlugin(){
   name:'live-edge-combat-v2-isolation',
   setup(build){
    build.onResolve({filter:/.*/},args=>{
-    if(!args.importer.replaceAll(String.fromCharCode(92),'/').endsWith(ENGINE_SUFFIX))return;
+    const importer=args.importer.replaceAll(String.fromCharCode(92),'/');
+    const onlineTree=importer.endsWith('/backend/online/gameplay-tree-authority-v2.ts');
+    const onlineRegional=importer.endsWith('/backend/online/regional-combat.ts');
+    const compilerShim=ONLINE_COMPILER_SHIMS.get(args.path);
+    if(compilerShim&&(onlineTree||onlineRegional&&compilerShim==='legacy-blocked-skill-compiler'))
+      return {path:compilerShim,namespace:'live-edge-v2-disabled'};
+    if(!importer.endsWith(ENGINE_SUFFIX))return;
     if(!args.path.startsWith('./v2/')&&args.path!=='./enemy-v2-status-rules')return;
     if(!ALLOWED.has(args.path))throw Error('unexpected_combat_v2_legacy_shim:'+args.path);
     return {path:SHIM_LABELS.get(args.path)??args.path,namespace:'live-edge-v2-disabled'};
    });
    build.onLoad({filter:/.*/,namespace:'live-edge-v2-disabled'},args=>{
+    const compiler=ONLINE_COMPILER_NEUTRAL.get(args.path);
+    if(compiler!==undefined)return {contents:compiler,loader:'js'};
     const source=SHIM_IMPORTS.get(args.path)??args.path;
     if(!ALLOWED.has(source)||!Object.hasOwn(neutral,source)||
        (SHIM_LABELS.has(source)&&SHIM_LABELS.get(source)!==args.path))

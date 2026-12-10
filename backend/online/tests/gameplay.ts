@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import * as mobileResourcePolicy from '../../../apps/mobile/src/core/class-resource-policy-v2';
+import * as canonicalResourcePolicy from '../../src/server/combat/v2/class-resource-policy-v2';
 import {gameplayHandler,GameplayError,type GameplayServices} from '../gameplay';
 import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
@@ -347,6 +349,7 @@ async function confirmedSoloHuntSettlement(){
 }
 
 function verifiedGameplaySkillSelection(){
+ for(const field of ['RESOURCE_BY_CLASS_V2','RESOURCE_NAME_V2','RESOURCE_CAP_V2','TRIGGERS_V2'] as const)assert.deepEqual(mobileResourcePolicy[field],canonicalResourcePolicy[field],'mobile resource policy drift: '+field);
  const early={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{},signaturePassiveIds:[]};
  assert.deepEqual(compileGameplaySkillSelectionV2('WAYFINDER',1,early),early);
  assert.throws(()=>compileGameplaySkillSelectionV2('HEXWEAVER',1,early),/unknown_skill/);

@@ -16,6 +16,23 @@ const unrelated='/repo/backend/online/coop.ts';
 assert.equal(resolve({path:'./v2/resource-runtime',importer:unrelated}),undefined,
  'Unrelated modules must not be silently rewritten');
 assert.equal(resolve({path:'./calculation',importer:engine}),undefined);
+for(const [path,exportName] of [
+ ['choice-loadout-skills-review','parseLoadoutSkillsV2'],
+ ['build-contract','validateBuildV2'],
+ ['skill-catalog','serverBuildCatalogV2'],
+ ['skill-effects','compileServerSkillBuildV2'],
+]){
+ const imported='../src/server/combat/v2/'+path;
+ const tree='/repo/backend/online/gameplay-tree-authority-v2.ts';
+ const resolved=resolve({path:imported,importer:tree});
+ assert.equal(resolved?.namespace,'live-edge-v2-disabled');
+ const shim=load({path:resolved.path,namespace:resolved.namespace});
+ const m=await import('data:text/javascript;base64,'+Buffer.from(shim.contents,'utf8').toString('base64'));
+ assert.throws(()=>m[exportName]({}),/not_available_in_live/);
+ assert.equal(resolve({path:imported,importer:unrelated}),undefined,'no general bypass for private modules');
+ if(path==='skill-effects')assert.equal(resolve({path:imported,importer:'/repo/backend/online/regional-combat.ts'})?.namespace,'live-edge-v2-disabled');
+}
+
 assert.throws(()=>resolve({path:'./v2/unexpected-new-runtime',importer:engine}),
  /unexpected_combat_v2_legacy_shim/,'A new experimental hook must fail closed');
 for(const path of [

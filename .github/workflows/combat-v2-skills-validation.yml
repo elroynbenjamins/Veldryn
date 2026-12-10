@@ -312,6 +312,12 @@ jobs:
         run: pnpm --dir backend exec tsc -p tsconfig.online.json
       - name: Reject build spoofing and verify disabled transport
         run: node backend/dist/online/backend/online/tests/combat-v2-build-auth-boundary.js
+      - name: Validate saved Stat Tree and compact skill candidates without stale bundle dependency
+        run: |
+          node backend/dist/online/backend/online/tests/gameplay.js
+          node backend/dist/online/backend/online/tests/sand-tyrant-story-engine.js
+      - name: Validate shared compact combat core
+        run: node tools/run-mobile-tests.mjs combat-power
 
   legacy_edge_isolation:
     name: Live Edge isolation and legacy combat parity

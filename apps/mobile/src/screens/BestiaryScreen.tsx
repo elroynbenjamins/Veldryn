@@ -17,6 +17,7 @@ import {GameModalSurface,GameModalHeader} from '../components/GameModalSurface';
 import {ItemArtwork} from '../components/ItemArtwork';
 import {itemDef} from '../content/items';
 import {v33EquipmentMaterialLabel} from '../core/equipment-loot-v33';
+import {equipmentMaterialMetadataText} from '../i18n/equipment-metadata';
 import {companionContent,companionLabel,companionTranslator} from '../i18n/companions';
 import {formatLocalizedNumber} from '../i18n/translator';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
@@ -171,7 +172,7 @@ export function BestiaryScreen({state}:{state:GameState}){
       const item=itemDef(drop.itemId),material=v33EquipmentMaterialLabel(drop.itemId);
       return <View key={drop.itemId} style={s.dropRow}>
        <ItemArtwork itemId={drop.itemId} size={36}/>
-       <View style={s.flex}><Text style={s.dropName}>{translated(item.name)}</Text><Text style={s.meta}>{completeDrops||selected.monster.boss?(drop.chance*100).toFixed(2)+'% · '+drop.min+'–'+drop.max: t('Rates unlock at mastery Rank 10')}{material?' · '+companionLabel(language,material):''}</Text></View>
+       <View style={s.flex}><Text style={s.dropName}>{translated(item.name)}</Text><Text style={s.meta}>{completeDrops||selected.monster.boss?(drop.chance*100).toFixed(2)+'% · '+drop.min+'–'+drop.max: t('Rates unlock at mastery Rank 10')}{material?' · '+(equipmentMaterialMetadataText(language,material)??material):''}</Text></View>
       </View>;
      }):<Text style={s.meta}>{t('No known drops')}</Text>}
     </View>

@@ -107,7 +107,7 @@ if(migrate){
    // The child receives only these named values. pg's Node compatibility code
    // also probes optional PG* environment names during client construction.
    const child=spawnSync('deno',['run','--allow-env',`--allow-net=${host}:5432`,`--allow-read=${file}`,'build/scouting-hosted-qa/production-migrate.ts'],{
-    stdio:'inherit',timeout:50*60*1000,
+    stdio:'inherit',timeout:110*60*1000,
     env:{PATH:process.env.PATH,HOME:process.env.HOME,DENO_DIR:process.env.DENO_DIR,SUPABASE_URL:`https://${project}.supabase.co`,SCOUTING_PRODUCTION_DATABASE_URL:url,SCOUTING_PRODUCTION_DATABASE_CA:ca,SCOUTING_PRODUCTION_MIGRATION_IDS_FILE:file,SCOUTING_PRODUCTION_MIGRATION_CONFIRM:'MIGRATE_DRAINED_PRODUCTION_ACCOUNTS'},
    });
    assert(child.status===0,'migration_operator_failed');

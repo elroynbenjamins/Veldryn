@@ -3191,7 +3191,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "APPEARANCE & PROFILE": "ВНЕШНОСТЬ И ПРОФИЛЬ",
   "Choose your appearance. Your equipped items determine your stats.": "Выберите внешность. Характеристики определяются надетыми предметами.",
   "Equip {name}?": "Надеть {name}?",
-  "Uses pieces you own in Inventory or Bank. Replaced gear returns to storage, and your profile icon stays unchanged.": "Используются ваши предметы из инвентаря или банка. Заменённое снаряжение возвращается в хранилище, значок профиля не меняется.",
+  "Uses pieces you own in Gear, Inventory or Bank. Replaced gear returns to storage, and your profile icon stays unchanged.": "Используются ваши предметы из сумки снаряжения, инвентаря или банка. Заменённое снаряжение возвращается в хранилище, значок профиля не меняется.",
   "Equip set": "Надеть набор",
   "{name} equipped.": "Надето: {name}.",
   "Action failed. Please try again.": "Не удалось выполнить действие. Повторите попытку.",

@@ -41,7 +41,7 @@ export async function planDrain(accountId,loaded,grants,readRpc){
    if(name===(grants?'load_online_game_ultra_luxe_v1':'load_online_game_server_v1'))return structuredClone(loaded);
    if(name===(grants?'read_online_game_receipt_ultra_luxe_v1':'read_online_game_receipt_server_v1'))return null;
    if(name==='guild_skill_effects_server_v1'||name==='winter_hearth_2026_bonus_windows_server_v1'){
-    try{return await readRpc(name,accountId);}catch(error){failedRead=true;failedReadName=name;failedReadCode=/^management query HTTP \d{3}$/.test(error?.message)?error.message.replaceAll(' ','_').toLowerCase():'other';throw Error('required projection unavailable');}
+    try{return await readRpc(name,accountId);}catch(error){failedRead=true;failedReadName=name;failedReadCode=/^management query HTTP \d{3} [a-z_-]+$/.test(error?.message)?error.message.replaceAll(' ','_').toLowerCase():'other';throw Error('required projection unavailable');}
    }
    if(name===commit){
     assert(!plan&&args.p_expected_version===loaded.version&&args.p_expected_gold===loaded.walletGold,'unexpected commit');
@@ -154,7 +154,11 @@ async function run(){
    return value===null?'NULL':"convert_from(decode('"+Buffer.from(String(value),'utf8').toString('hex')+"','hex'),'UTF8')";
   });
   const res=await fetch(api,{method:'POST',headers:{Authorization:'Bearer '+process.env.SUPABASE_ACCESS_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({query:bound,read_only}),signal:AbortSignal.timeout(60000)});
-  if(!res.ok)throw Error('management query HTTP '+res.status);
+  if(!res.ok){
+   const detail=(await res.text()).toLowerCase();
+   const reason=['permission denied','cannot execute','invalid input syntax','does not exist','statement timeout','syntax error','read-only','read only','not authorized','unsupported','invalid query'].find(x=>detail.includes(x))?.replaceAll(' ','_')??'other';
+   throw Error('management query HTTP '+res.status+' '+reason);
+  }
   const rows=await res.json();
   if(!Array.isArray(rows))throw Error('unexpected management response');
   return rows;

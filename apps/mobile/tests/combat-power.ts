@@ -1,4 +1,4 @@
-import {createCharacter,newGame} from '../src/core/game';
+import {createCharacter,newGame,effectiveStats} from '../src/core/game';
 import {combatPowerRating,MAX_COMPANION_COMBAT_POWER_SHARE,redistributeCompanionCombatPower} from '../src/core/combat-power';
 import {unlockCombatCompanion,equipCombatCompanion} from '../src/core/combat-companions';
 import {equal,ok} from './account-test-helpers';
@@ -35,3 +35,22 @@ equal(noGearPower.rows.find(row=>row.id==='build')?.value,0,
  'No equipment means no gear/set/gem build contribution');
 
 console.log('PASS: Combat Power rating reweights companion to at most 18%, preserves total, and reconciles breakdown');
+
+const original=JSON.stringify(state);
+const baselineStats=effectiveStats(state);
+equal(JSON.stringify(effectiveStats(state,{})),JSON.stringify(baselineStats),'empty tree must preserve all existing stats');
+equal(JSON.stringify(effectiveStats(state,{attackFlat:0})),JSON.stringify(baselineStats),'zero allocation must preserve all existing stats');
+equal(JSON.stringify(combatPowerRating(state,{})),JSON.stringify(withCompanion),'empty tree must preserve CP and breakdown');
+const effects={attackFlat:10,maxHpFlat:20,defenseFlat:5};
+const projected=effectiveStats(state,effects);
+equal(projected.attack,baselineStats.attack+10,'confirmed tree adds attack exactly once');
+equal(projected.hp,Math.ceil(baselineStats.hp+20),'confirmed tree adds HP exactly once');
+equal(projected.defense,baselineStats.defense+5,'confirmed tree adds defense exactly once');
+const treeRating=combatPowerRating(state,effects);
+ok(treeRating.total>withCompanion.total,'positive primary stats increase CP');
+ok((treeRating.rows.find(row=>row.id==='stat_tree')?.value??0)>0,'tree gains attributed separately');
+equal(treeRating.rows.reduce((sum,row)=>sum+row.value,0),treeRating.total,'tree and companion rows reconcile');
+equal(JSON.stringify(state),original,'confirmed stats are a pure projection, not a save mutation');
+let rejected=false;try{effectiveStats(state,{unknownStat:1});}catch{rejected=true;}
+ok(rejected,'unknown server effect key is rejected');
+console.log('PASS: confirmed tree stat and CP projection, zero allocation parity and save immutability');

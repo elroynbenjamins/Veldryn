@@ -2,18 +2,19 @@ import {NOVICE_ITEMS,NOVICE_RECIPES,NOVICE_SETS,noviceItemId,noviceRecipeId} fro
 import {CLASSES} from '../src/content/classes';
 import {ITEMS,itemDef} from '../src/content/items';
 import {RECIPES} from '../src/content/skills';
-import {createCharacter,newGame,craftRecipe,equipNoviceSet,equipItem,unequipItem,effectiveStats} from '../src/core/game';
+import {createCharacter,newGame,craftRecipe,equipNoviceSet,equipItem,equipItemFromEquipmentPouch,unequipItem,effectiveStats} from '../src/core/game';
 import {noviceSetProgress} from '../src/core/character-appearance';
 import {recipeAvailability} from '../src/core/playability';
 import {migrateSave} from '../src/core/save-migrations';
 import {GameState} from '../src/core/types';
+import {equipmentPouch} from '../src/core/equipment-pouch';
 import {EQ2_GEAR_ITEMS} from '../src/content/equipment-v2-items';
 import {draftCraftedGearInstance} from '../src/core/crafted-gear-instances';
 import {auditCraftedGearOwnership,equipCraftedGearInstance,moveCraftedGearInstance} from '../src/core/crafted-gear-ownership';
 
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 function rejects(action:()=>unknown,message:string){let failed=false;try{action()}catch{failed=true}ok(failed,message)}
-function count(state:GameState,id:string){return [...state.inventory.stacks,...state.bank.stacks,...state.overflow.stacks].filter(s=>s.itemId===id).reduce((n,s)=>n+s.quantity,0)+Object.values(state.character!.equipment).filter(item=>item===id).length}
+function count(state:GameState,id:string){return [...equipmentPouch(state).stacks,...state.inventory.stacks,...state.bank.stacks,...state.overflow.stacks].filter(s=>s.itemId===id).reduce((n,s)=>n+s.quantity,0)+Object.values(state.character!.equipment).filter(item=>item===id).length}
 
 ok(NOVICE_SETS.length===9&&NOVICE_ITEMS.length===90&&NOVICE_RECIPES.length===90,'Nine complete ten-piece sets and ninety unique piece recipes');
 ok(new Set(ITEMS.map(item=>item.id)).size===ITEMS.length,'No item ID collisions');
@@ -34,8 +35,9 @@ for(const set of NOVICE_SETS){
       ok(recipeAvailability(state,recipeId).ready,'Workshop eligibility agrees with core');
       state=craftRecipe(state,recipeId);
       ok(count(state,id)===1,'Crafted one piece into storage');
+      ok(equipmentPouch(state).stacks.some(row=>row.itemId===id&&row.quantity===1),'New novice gear enters Equipment Pouch');
       ok(state.character!.craftedNoviceItemIds!.includes(id),'Crafting history records each piece');
-      if(slot==='chest')ok(equipItem(state,id).character!.equipment.chest===id,'Single armor piece equips independently');
+      if(slot==='chest')ok(equipItemFromEquipmentPouch(state,id).character!.equipment.chest===id,'Single armor piece equips independently');
     }
     const cost=NOVICE_RECIPES.filter(recipe=>recipe.classId===set.classId).reduce((sum,recipe)=>sum+recipe.gold,0);
     ok(state.character!.gold===1000-cost,'Exact crafting cost deducted');
@@ -58,11 +60,13 @@ for(const set of NOVICE_SETS){
     ok(noviceSetProgress(restored).pieces.every(piece=>piece.equipped)&&count(restored,'OATHGLASS_CAPE')===1,'Set equip stores incompatible cape');
     const foreignId=noviceItemId(other.classId,'chest');
     rejects(()=>equipItem({...state,inventory:{...state.inventory,stacks:[...state.inventory.stacks,{itemId:foreignId,quantity:1}]}},foreignId),'Cross-class equip rejected');
-    const missing={...state,inventory:{...state.inventory,stacks:state.inventory.stacks.filter(stack=>stack.itemId!==noviceItemId(set.classId,'helmet'))}};
+    const missing={...state,character:{...state.character!,equipmentPouch:{...equipmentPouch(state),stacks:equipmentPouch(state).stacks.filter(stack=>stack.itemId!==noviceItemId(set.classId,'helmet'))}}};
     rejects(()=>equipNoviceSet(missing),'Missing piece cannot be granted by equip-all');
-    const bankOnly={...state,bank:{...state.bank,stacks:[...state.bank.stacks,...state.inventory.stacks.filter(stack=>itemDef(stack.itemId).noviceSetId)]},inventory:{...state.inventory,stacks:state.inventory.stacks.filter(stack=>!itemDef(stack.itemId).noviceSetId)}};
+    const bankOnly={...state,bank:{...state.bank,stacks:[...state.bank.stacks,...equipmentPouch(state).stacks]},character:{...state.character!,equipmentPouch:{...equipmentPouch(state),stacks:[]}}};
+    const inventoryOnly={...bankOnly,inventory:{...state.inventory,stacks:[...state.inventory.stacks,...equipmentPouch(state).stacks]},bank:state.bank};
+    ok(noviceSetProgress(equipNoviceSet(inventoryOnly)).pieces.every(piece=>piece.equipped),'Legacy Inventory pieces remain supported');
     ok(noviceSetProgress(equipNoviceSet(bankOnly)).pieces.every(piece=>piece.equipped),'Equip-all consumes owned Bank pieces');
-    const cramped:GameState={...equipped,character:{...equipped.character!,equipment:{...equipped.character!.equipment,weapon:CLASSES.find(candidate=>candidate.id===set.classId)!.starterEquipment.weapon,cape:'OATHGLASS_CAPE'}},inventory:{stacks:[],capacity:0},bank:{stacks:[{itemId:noviceItemId(set.classId,'weapon'),quantity:1}],capacity:1}};
+    const cramped:GameState={...equipped,character:{...equipped.character!,equipment:{...equipped.character!.equipment,weapon:CLASSES.find(candidate=>candidate.id===set.classId)!.starterEquipment.weapon,cape:'OATHGLASS_CAPE'},equipmentPouch:{capacity:30,stacks:Array.from({length:30},()=>({itemId:'OATHGLASS_CAPE',quantity:1}))}},inventory:{stacks:[],capacity:0},bank:{stacks:[{itemId:noviceItemId(set.classId,'weapon'),quantity:1}],capacity:1}};
     const crampedBefore=JSON.stringify(cramped);
     rejects(()=>equipNoviceSet(cramped),'Cannot discard replaced gear when storage is full');
     ok(JSON.stringify(cramped)===crampedBefore,'Failed bulk equip is atomic');
@@ -85,7 +89,7 @@ for(const set of NOVICE_SETS){
  ok(auditCraftedGearOwnership(swapped).consistent,'Novice swap preserves exact custody');
  ok(Object.keys(swapped.character!.equipmentInstanceIds??{}).length===0,'No stale instance IDs on novice slots');
  ok(JSON.stringify(swapped.account.craftedGearInstances)===JSON.stringify(copies),'Original quality and bonuses preserved');
- for(const copy of copies)ok(swapped.inventory.stacks.some(row=>row.instanceId===copy.id&&row.itemId===copy.itemId&&row.quantity===1)||swapped.bank.stacks.some(row=>row.instanceId===copy.id&&row.itemId===copy.itemId&&row.quantity===1),'Displaced copy remains tagged in storage');
+ for(const copy of copies)ok(equipmentPouch(swapped).stacks.some(row=>row.instanceId===copy.id&&row.itemId===copy.itemId&&row.quantity===1),'Displaced copy remains tagged in Equipment Pouch');
  let ready=swapped;
  if(ready.bank.stacks.some(row=>row.instanceId===copies[0].id))ready=moveCraftedGearInstance(ready,copies[0].id,'inventory');
  const reequipped=equipCraftedGearInstance(ready,copies[0].id);
@@ -103,7 +107,11 @@ const legacy=migrateSave(JSON.parse(JSON.stringify(fresh)));
 ok(noviceSetProgress(legacy).crafted===0,'Old saves get no free crafting history');
 rejects(()=>craftRecipe({...rich,character:{...rich.character!,gold:0}},noviceRecipeId('IRONWARDEN','chest')),'Insufficient gold fails');
 rejects(()=>craftRecipe(fresh,noviceRecipeId('IRONWARDEN','chest')),'Insufficient materials fail');
-const noRoom:GameState={...rich,inventory:{stacks:[],capacity:0},bank:{...rich.bank,capacity:3}};
+const fullPouch={capacity:30,stacks:Array.from({length:30},()=>({itemId:'OATHGLASS_CAPE',quantity:1}))};
+const fallback:GameState={...rich,character:{...rich.character!,equipmentPouch:fullPouch}};
+const fallbackCraft=craftRecipe(fallback,noviceRecipeId('IRONWARDEN','chest'));
+ok(fallbackCraft.inventory.stacks.some(row=>row.itemId===noviceItemId('IRONWARDEN','chest')),'Full pouch falls back to Inventory');
+const noRoom:GameState={...fallback,inventory:{stacks:[],capacity:0},bank:{...rich.bank,capacity:3}};
 const noRoomBefore=JSON.stringify(noRoom);
 rejects(()=>craftRecipe(noRoom,noviceRecipeId('IRONWARDEN','chest')),'Craft output requires storage');
 ok(JSON.stringify(noRoom)===noRoomBefore,'Failed craft does not spend materials or record history');

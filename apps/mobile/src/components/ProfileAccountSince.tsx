@@ -14,6 +14,7 @@ export function formatProfileAccountDay(value:unknown,language:string):string|nu
 export function ProfileAccountSince({day}:{day?:string|null}){
  const language=useGameLanguage(),C=useGameTheme(),date=formatProfileAccountDay(day,language);
  if(!date)return null;
- return <View style={s.row}><UiIcon name="calendar" size={18}/><Text style={[s.label,{color:C.muted}]}>{profileT(language,'Adventurer since {date}',{date})}</Text></View>;
+ const label=language==='ru'?`Искатель приключений с ${date}`:language==='tr'?`${date} tarihinden beri maceracı`:profileT(language,'Adventurer since {date}',{date});
+ return <View style={s.row}><UiIcon name="calendar" size={18}/><Text style={[s.label,{color:C.muted}]}>{label}</Text></View>;
 }
 const s=StyleSheet.create({row:{flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:8,paddingVertical:4},label:{...typography.caption,flexShrink:1}});

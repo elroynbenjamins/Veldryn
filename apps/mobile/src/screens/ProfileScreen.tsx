@@ -11,7 +11,7 @@ import {labelCaseV2} from '../ui/label-case';
 import {GameButton} from '../components/GameButton';
 import {ProfileScenePreview} from '../components/ProfileScenePreview';
 import {PublicProfileScene} from '../components/PublicProfileScene';
-import {ProfileAccountSince} from '../components/ProfileAccountSince';
+import {ProfileAccountSince,accountCreationDayFromSession} from '../components/ProfileAccountSince';
 import {ProfileCharacterSelector} from '../components/ProfileCharacterSelector';
 import {ACCOUNT_SOCIAL_IDENTITY_RELEASED} from '../online/social-identity-client-gate';
 import {ProfileShowcaseSection} from '../components/ProfileShowcaseSection';
@@ -100,7 +100,7 @@ export function ProfileScreen({state,onNavigate}:{state:GameState;onNavigate?:(d
     {publicSelf?<Text style={s.socialLabel}>{socialIdentityT(language,'Social name')} · {publicSelf.displayName}</Text>:null}
    </View>
    {publicSelf?<PublicProfileScene profile={publicSelf} showGuild={false} active/>:<ProfileScenePreview state={state} backgroundId={background} active/>}
-   <ProfileAccountSince day={publicSelf?.accountCreatedDay??session?.user.created_at?.slice(0,10)}/>
+   <ProfileAccountSince day={(publicSelf?.accountId===session?.user.id?publicSelf?.accountCreatedDay:null)??accountCreationDayFromSession(session?.user.created_at)}/>
   </View>
   {publicSelf&&ACCOUNT_SOCIAL_IDENTITY_RELEASED?<ProfileCharacterSelector choices={publicSelf.characterChoices} selectedId={publicSelf.character.id} onSelect={id=>void selectPublicHero(id)} disabled={loadingPublic}/>:null}
   {publicError?<View accessibilityRole="alert" style={s.syncCard}><View style={s.flex}><Text style={s.syncTitle}>{profileT(language,"Online profile could not refresh")}</Text><Text style={s.syncText}>{profileT(language,"Your local identity is still shown safely. Retry to refresh privacy and showcase selections.")}</Text></View><View style={s.syncButton}><GameButton compact title={profileT(language,"Retry")} tone="secondary" onPress={()=>refreshPublic()}/></View></View>:null}
